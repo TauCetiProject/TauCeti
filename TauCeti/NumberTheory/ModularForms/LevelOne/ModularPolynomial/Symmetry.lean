@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.FunctionField
 public import TauCeti.LinearAlgebra.Matrix.PrimitiveRepsCard
-import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.BivariatePolynomial
 
 /-!
 # Symmetry and bidegree of the classical modular polynomial
@@ -24,32 +23,19 @@ The divisibility and diagonal arguments adapt Xiangmiao Yin's formalization of
 
 public noncomputable section
 
-open FixedDetMatrices Matrix.GeneralLinearGroup Polynomial
-open TauCeti.RiemannSurface TauCeti.RiemannSurface.MeromorphicFunction
+open FixedDetMatrices Polynomial
 open scoped Polynomial.Bivariate
 
 namespace TauCeti.ModularForm
 
 private theorem modularPolynomial_dvd_swap (n : ℕ) [NeZero n] :
     modularPolynomial n ∣ Bivariate.swap (modularPolynomial n) := by
-  let p := Bivariate.swap (modularPolynomial n)
-  let q := p.map (mapRingHom (Int.castRingHom ℂ))
-  have hmem : q ∈ RingHom.ker (aevalAeval (R := ℂ) meromorphicJ
-      (meromorphicJTransform (scaleGL n) val_det_scaleGL_pos)).toRingHom := by
-    rw [RingHom.mem_ker]
-    apply MeromorphicFunction.ext
-    intro τ
-    have h := aevalAeval_apply_of_eq_coe (f := meromorphicJ)
-      (g := meromorphicJTransform (scaleGL n) val_det_scaleGL_pos) (t := τ) (x := j τ)
-      (by simp) (meromorphicJTransform_apply ..) q
-    dsimp only [q] at h
-    rw [coe_aevalAeval_eq_evalEval, ← eval₂_eval₂RingHom_apply] at h
-    have hz := aevalAeval_j_scaleGL_smul_swap_modularPolynomial (n := n) τ
-    rw [aevalAeval_eq_eval₂] at hz
-    simpa using h.trans (congrArg ((↑) : ℂ → OnePoint ℂ) hz)
-  rw [ker_aevalAeval_j_scaleGL_smul_eq_span_modularPolynomial, Ideal.mem_span_singleton] at hmem
-  exact (map_dvd_map (mapRingHom (Int.castRingHom ℂ)) (map_injective _ Int.cast_injective)
-    (monic_modularPolynomial n)).mp hmem
+  apply (map_dvd_map (mapRingHom (Int.castRingHom ℂ)) (map_injective _ Int.cast_injective)
+    (monic_modularPolynomial n)).mp
+  rw [← Ideal.mem_span_singleton, ← ker_aevalAeval_j_scaleGL_smul_eq_span_modularPolynomial,
+    RingHom.mem_ker]
+  exact aevalAeval_meromorphicJTransform_eq_zero val_det_scaleGL_pos
+    (aevalAeval_j_scaleGL_smul_swap_modularPolynomial (n := n))
 
 private theorem modularPolynomial_not_anti {n : ℕ} [NeZero n] (hn : 1 < n) :
     Bivariate.swap (modularPolynomial n) ≠ -modularPolynomial n := by
@@ -94,6 +80,12 @@ theorem swap_modularPolynomial {n : ℕ} [NeZero n] (hn : 1 < n) :
       Bivariate.swap (modularPolynomial n) = modularPolynomial n * ↑u := hu.symm
       _ = modularPolynomial n * (-1) := congrArg (modularPolynomial n * ·) (by simp [← hqu])
       _ = -modularPolynomial n := mul_neg_one (modularPolynomial n)
+
+/-- The level-one modular polynomial changes sign when its variables are exchanged. -/
+-- Rewrite the transpose before `modularPolynomial_one` expands its argument.
+@[simp↓] theorem swap_modularPolynomial_one :
+    Bivariate.swap (modularPolynomial 1) = -modularPolynomial 1 := by
+  rw [modularPolynomial_one, map_sub, Bivariate.swap_Y, Bivariate.swap_X, neg_sub]
 
 /-- Above level one the transposed modular polynomial is monic. -/
 theorem monic_swap_modularPolynomial {n : ℕ} [NeZero n] (hn : 1 < n) :
