@@ -607,12 +607,16 @@ theorem pageOneEquiv_pageMap (s : ℤ) (n : ℕ) (x : 𝓕.page 1 s n) :
     𝓖.pageOneEquiv s n (pageMap f hf 1 s n x) =
       (homologyMap (mapQuotient f hf s (s + 1)) n).hom (𝓕.pageOneEquiv s n x) := by
   obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
-  exact (homologyMap_moduleCatHomologyClass (CochainComplex.next ℕ n) (𝓕.toGr s n) (𝓕.d_toGr s n)
-    (mapQuotient f hf s (s + 1)) (𝓖.toGr s n) (𝓖.d_toGr s n) (almostCyclesMap f hf 1 s n)
-    (fun _ ↦ by
+  have h := homologyMap_moduleCatHomologyClass (CochainComplex.next ℕ n) (𝓕.toGr s n)
+    (𝓕.d_toGr s n) (mapQuotient f hf s (s + 1)) (𝓖.toGr s n) (𝓖.d_toGr s n)
+    (almostCyclesMap f hf 1 s n) (fun _ ↦ by
       -- Both sides are the class of `f x` in `G^s/G^{s+1}`.
       rw [toGr_apply, toGr_apply, mapQuotient_f_mk]
-      rfl) x).symm
+      rfl) x
+  rw [moduleCatHomologyClass_apply, moduleCatHomologyClass_apply] at h
+  rw [Submodule.mkQ_apply, pageMap_mk, pageOneEquiv_mk, pageOneEquiv_mk, toFirstPage_apply,
+    toFirstPage_apply]
+  exact h.symm
 
 end Map
 

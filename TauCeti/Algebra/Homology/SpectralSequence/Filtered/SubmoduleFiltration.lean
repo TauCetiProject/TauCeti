@@ -384,7 +384,7 @@ theorem d_toQuotientX (x : S) :
 
 /-- The cohomology class in `Hⁿ(F^a/F^b)` of the image of an element `x` of a submodule
 `S ≤ F^a Kⁿ` all of whose elements have their differential in `F^b`. -/
-@[expose] def quotientHomologyClass : S →ₗ[R] (𝓕.quotient a b).homology n :=
+def quotientHomologyClass : S →ₗ[R] (𝓕.quotient a b).homology n :=
   (𝓕.quotient a b).moduleCatHomologyClass (CochainComplex.next ℕ n) (𝓕.toQuotientX hS)
     (𝓕.d_toQuotientX hS hd)
 

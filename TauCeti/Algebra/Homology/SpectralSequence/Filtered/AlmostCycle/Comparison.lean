@@ -117,60 +117,6 @@ theorem homologyMap_quotientMap_toQuotientHomology {a b c d : ℤ} (hca : c ≤ 
   exact congrArg _ (Subtype.ext (Submodule.coe_inclusion le_rfl x))
 
 include hr in
-/-- An almost cycle whose class in `Hⁿ(F^s/F^{s+r})` vanishes vanishes on page `r`: it is
-`a + dw` with `a ∈ F^{s+r}` and `w ∈ F^s`. -/
-theorem mem_sup_of_toQuotientHomology_eq_zero (a b : ℤ) (ha : a = s) (hb : b = s + r) {n : ℕ}
-    (x : 𝓕.almostCycles r s n) (hx : 𝓕.toQuotientHomology a b ha.le hb.le n x = 0) :
-    (x : K.X n) ∈ 𝓕.almostCycles (r - 1) (s + 1) n ⊔ 𝓕.almostBoundaries (r - 1) s n := by
-  subst a b
-  -- An element of `F^{s+r}` whose differential lies in `F^{s+r}` is an almost cycle of
-  -- filtration `s + 1` and depth `r - 1`.
-  have hmem {y : K.X n} (hy : y ∈ 𝓕.F (s + r) n)
-      (hdy : (K.d n (n + 1)).hom y ∈ 𝓕.F (s + r) (n + 1)) :
-      y ∈ 𝓕.almostCycles (r - 1) (s + 1) n :=
-    𝓕.mem_almostCycles_iff.2
-      ⟨𝓕.antitone n (by omega) hy, by rwa [show s + 1 + (r - 1) = s + r by omega]⟩
-  cases n with
-  | zero =>
-    rw [toQuotientHomology, quotientHomologyClass_eq_zero_iff_mem_F] at hx
-    exact Submodule.mem_sup_left (hmem hx (𝓕.d_mem_F_of_mem_almostCycles x.property))
-  | succ m =>
-    rw [toQuotientHomology, quotientHomologyClass_eq_zero_iff_exists_sub_d_mem] at hx
-    obtain ⟨w, hw, hxw⟩ := hx
-    refine Submodule.mem_sup.2 ⟨_, hmem hxw ?_, _, (𝓕.mem_almostBoundaries_succ_iff).2
-      ⟨w, 𝓕.mem_almostCycles_iff.2 ⟨𝓕.antitone m (by omega) hw, ?_⟩, rfl⟩, sub_add_cancel _ _⟩
-    · rw [map_sub, K.d_comp_d_apply m (m + 1) (m + 1 + 1), sub_zero]
-      exact 𝓕.d_mem_F_of_mem_almostCycles x.property
-    · rw [show s - (r - 1) + (r - 1) = s by omega]
-      exact 𝓕.d_mem s m hw
-
-/-- **The projection of `Hⁿ(F^s/F^{s+r})` onto page `r`**: the class of an almost cycle `x` of
-depth `r` in `Hⁿ(F^a/F^b)`, `a = s` and `b = s + r`, is sent to the class of `x` on page `r`. -/
-def quotientHomologyToPage (a b : ℤ) (ha : a = s) (hb : b = s + r) (n : ℕ) :
-    (𝓕.quotient a b).homology n →ₗ[R] 𝓕.page r s n :=
-  Submodule.factor (fun x hx ↦ by
-      rw [Submodule.mem_comap, Submodule.coe_subtype]
-      exact 𝓕.mem_sup_of_toQuotientHomology_eq_zero hr a b ha hb x hx) ∘ₗ
-    ((𝓕.toQuotientHomology a b ha.le hb.le n).quotKerEquivOfSurjective
-      (𝓕.toQuotientHomology_surjective a b ha hb n)).symm.toLinearMap
-
-@[simp]
-theorem quotientHomologyToPage_toQuotientHomology (a b : ℤ) (ha : a = s) (hb : b = s + r)
-    (n : ℕ) (x : 𝓕.almostCycles r s n) :
-    𝓕.quotientHomologyToPage hr a b ha hb n (𝓕.toQuotientHomology a b ha.le hb.le n x) =
-      Submodule.Quotient.mk x := by
-  rw [quotientHomologyToPage, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearMap.quotKerEquivOfSurjective_symm_apply]
-  exact Submodule.factor_mk _ x
-
-/-- Every element of page `r` comes from a class of `Hⁿ(F^s/F^{s+r})`. -/
-theorem quotientHomologyToPage_surjective (a b : ℤ) (ha : a = s) (hb : b = s + r) (n : ℕ) :
-    Function.Surjective (𝓕.quotientHomologyToPage hr a b ha hb n) := by
-  intro y
-  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ y
-  exact ⟨_, 𝓕.quotientHomologyToPage_toQuotientHomology hr a b ha hb n x⟩
-
-include hr in
 /-- The class in `Hⁿ(F^{s-r+1}/F^{s+1})` of an almost cycle of filtration `s` and depth `r` vanishes
 exactly when the almost cycle vanishes on page `r`. -/
 theorem toQuotientHomology_eq_zero_iff_mem_sup (c d : ℤ) (hc : c = s - r + 1) (hd : d = s + 1)
@@ -207,6 +153,42 @@ theorem toQuotientHomology_eq_zero_iff_mem_sup (c d : ℤ) (hc : c = s - r + 1) 
         𝓕.mem_F_of_mem_almostCycles hw, ?_⟩
       rw [← hab, add_sub_cancel_right]
       exact 𝓕.mem_F_of_mem_almostCycles ha
+
+include hr in
+/-- An almost cycle whose class in `Hⁿ(F^s/F^{s+r})` vanishes vanishes on page `r`. -/
+theorem mem_sup_of_toQuotientHomology_eq_zero (a b : ℤ) (ha : a = s) (hb : b = s + r) {n : ℕ}
+    (x : 𝓕.almostCycles r s n) (hx : 𝓕.toQuotientHomology a b ha.le hb.le n x = 0) :
+    (x : K.X n) ∈ 𝓕.almostCycles (r - 1) (s + 1) n ⊔ 𝓕.almostBoundaries (r - 1) s n := by
+  -- Its class in `Hⁿ(F^{s-r+1}/F^{s+1})`, the image of its class in `Hⁿ(F^s/F^{s+r})`, vanishes.
+  refine (𝓕.toQuotientHomology_eq_zero_iff_mem_sup hr (s - r + 1) (s + 1) rfl rfl x).1 ?_
+  rw [← 𝓕.homologyMap_quotientMap_toQuotientHomology (show s - r + 1 ≤ a by omega)
+    (show s + 1 ≤ b by omega) ha.le hb.le n x, hx, map_zero]
+
+/-- **The projection of `Hⁿ(F^s/F^{s+r})` onto page `r`**: the class of an almost cycle `x` of
+depth `r` in `Hⁿ(F^a/F^b)`, `a = s` and `b = s + r`, is sent to the class of `x` on page `r`. -/
+def quotientHomologyToPage (a b : ℤ) (ha : a = s) (hb : b = s + r) (n : ℕ) :
+    (𝓕.quotient a b).homology n →ₗ[R] 𝓕.page r s n :=
+  Submodule.factor (fun x hx ↦ by
+      rw [Submodule.mem_comap, Submodule.coe_subtype]
+      exact 𝓕.mem_sup_of_toQuotientHomology_eq_zero hr a b ha hb x hx) ∘ₗ
+    ((𝓕.toQuotientHomology a b ha.le hb.le n).quotKerEquivOfSurjective
+      (𝓕.toQuotientHomology_surjective a b ha hb n)).symm.toLinearMap
+
+@[simp]
+theorem quotientHomologyToPage_toQuotientHomology (a b : ℤ) (ha : a = s) (hb : b = s + r)
+    (n : ℕ) (x : 𝓕.almostCycles r s n) :
+    𝓕.quotientHomologyToPage hr a b ha hb n (𝓕.toQuotientHomology a b ha.le hb.le n x) =
+      Submodule.Quotient.mk x := by
+  rw [quotientHomologyToPage, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.quotKerEquivOfSurjective_symm_apply]
+  exact Submodule.factor_mk _ x
+
+/-- Every element of page `r` comes from a class of `Hⁿ(F^s/F^{s+r})`. -/
+theorem quotientHomologyToPage_surjective (a b : ℤ) (ha : a = s) (hb : b = s + r) (n : ℕ) :
+    Function.Surjective (𝓕.quotientHomologyToPage hr a b ha hb n) := by
+  intro y
+  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ y
+  exact ⟨_, 𝓕.quotientHomologyToPage_toQuotientHomology hr a b ha hb n x⟩
 
 /-- **The inclusion of page `r` into `Hⁿ(F^{s-r+1}/F^{s+1})`**: the class of an almost cycle `x` of
 filtration `s` and depth `r` on page `r` is sent to its class in `Hⁿ(F^c/F^d)`, `c = s - r + 1` and
