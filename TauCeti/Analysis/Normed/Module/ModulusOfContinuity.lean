@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.MetricSpace.Bounded
 
+import Mathlib.Analysis.Normed.Affine.AddTorsor
+
 /-!
 # The modulus of continuity
 
@@ -39,7 +41,8 @@ The weighted variant bounds `‖c • g a - g b‖` for a real scalar `|c| ≤ H
   property for a continuous map on a compact space.
 * `TauCeti.modulusOfContinuity_natCast_mul_le`, `TauCeti.modulusOfContinuity_mul_le`: the bounds
   `ω(f, m δ) ≤ m ω(f, δ)` and `ω(f, l δ) ≤ (1 + l) ω(f, δ)` on a convex domain.
-* `TauCeti.norm_sub_le_add_mul_min_dist_div`: the modulus-of-continuity bound.
+* `TauCeti.norm_sub_le_add_mul_min_dist_div`: the oscillation bound from a uniform-continuity
+  pair `δ`, `η`.
 * `TauCeti.norm_smul_sub_le_add_mul_min_dist_div`: its weighted variant.
 
 ## References
@@ -100,7 +103,9 @@ variable {Y : Type*} [PseudoMetricSpace Y]
 /-- The modulus of continuity `ω(f, δ)` of a map between pseudometric spaces: the supremum of
 `dist (f x) (f y)` over the pairs of points with `dist x y ≤ δ`. For a continuous map on a compact
 space this set of reals is bounded (`TauCeti.dist_le_modulusOfContinuity`); for `δ < 0` it is
-empty and `ω(f, δ) = 0`. -/
+empty and `ω(f, δ) = 0`. If the set is unbounded (for instance for a map on a noncompact space
+that is not uniformly continuous), `sSup` takes the junk value `0`, so the API is meaningful for
+continuous maps on compact spaces. -/
 noncomputable def modulusOfContinuity (f : X → Y) (δ : ℝ) : ℝ :=
   sSup {d | ∃ x y, dist x y ≤ δ ∧ d = dist (f x) (f y)}
 
@@ -158,27 +163,23 @@ theorem modulusOfContinuity_natCast_mul_le (hs : Convex ℝ s) [CompactSpace s] 
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · rw [Nat.cast_zero, zero_mul] at hxy ⊢
     exact (dist_le_modulusOfContinuity f hxy).trans_eq (modulusOfContinuity_zero f)
-  -- The points `p k = x + (min (k / m) 1) • (y - x)` run from `x` to `y` in steps of
+  -- The points `p k = lineMap x y (min (k / m) 1)` run from `x` to `y` in steps of
   -- length `dist x y / m`.
   have ht (k : ℕ) : min ((k : ℝ) / m) 1 ∈ Set.Icc (0 : ℝ) 1 :=
     ⟨le_min (by positivity) zero_le_one, min_le_right _ _⟩
-  let p (k : ℕ) : s := ⟨x + min ((k : ℝ) / m) 1 • ((y : E) - x),
-    hs.add_smul_sub_mem x.property y.property (ht k)⟩
+  let p (k : ℕ) : s := ⟨AffineMap.lineMap (x : E) y (min ((k : ℝ) / m) 1),
+    hs.lineMap_mem x.property y.property (ht k)⟩
   have hm' : (0 : ℝ) < m := by exact_mod_cast hm
   have hp0 : p 0 = x := by ext; simp [p]
   have hpm : p m = y := by ext; simp [p, hm'.ne']
   have hstep (k : ℕ) (hk : k < m) : dist (p k) (p (k + 1)) ≤ δ := by
     have hk1 : ((k : ℝ) + 1) / m ≤ 1 := (div_le_one hm').2 (by exact_mod_cast hk)
     have hk0 : (k : ℝ) / m ≤ 1 := (div_le_div_of_nonneg_right (by linarith) hm'.le).trans hk1
-    have hp : (p (k + 1) : E) - p k = (m : ℝ)⁻¹ • ((y : E) - x) := by
-      simp only [p, Nat.cast_add, Nat.cast_one, min_eq_left hk1, min_eq_left hk0]
-      rw [add_sub_add_left_eq_sub, ← sub_smul]
-      congr 1
-      field_simp
-      ring
-    rw [Subtype.dist_eq, dist_eq_norm] at hxy
-    rw [dist_comm, Subtype.dist_eq, dist_eq_norm, hp, norm_smul, Real.norm_eq_abs,
-      abs_of_pos (by positivity), inv_mul_le_iff₀ hm', norm_sub_rev]
+    have hd : dist ((k : ℝ) / m) ((k + 1) / m) = (m : ℝ)⁻¹ := by
+      rw [dist_comm, Real.dist_eq, ← sub_div, add_sub_cancel_left, abs_of_pos (by positivity),
+        one_div]
+    rw [Subtype.dist_eq, dist_lineMap_lineMap, Nat.cast_add_one, min_eq_left hk0,
+      min_eq_left hk1, hd, inv_mul_le_iff₀ hm', ← Subtype.dist_eq]
     exact hxy
   calc dist (f x) (f y) = dist (f (p 0)) (f (p m)) := by rw [hp0, hpm]
     _ ≤ ∑ k ∈ Finset.range m, dist (f (p k)) (f (p (k + 1))) :=

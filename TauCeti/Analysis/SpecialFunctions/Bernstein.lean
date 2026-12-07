@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bernstein
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.Normed.Module.ModulusOfContinuity
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The rate of convergence of the Bernstein polynomials
