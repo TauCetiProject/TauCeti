@@ -61,6 +61,9 @@ apply as well to other replacements with a rate tending to zero.
 
 The taming form is a hypothesis here. Taming forms of `J_N` on a disc bundle are constructed as
 bilinear forms on `E × N` by `TauCeti.exists_forall_div_two_mul_norm_sq_le_normalLinearization`.
+For a normal line `N = ℂ`, the coupling form `K π^* ω + dλ`, read as a field of two-vectors on `V`,
+is such a taming field, and the mass estimate with it in place of the hypothesis is in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.MassBound`.
 
 ## References
 

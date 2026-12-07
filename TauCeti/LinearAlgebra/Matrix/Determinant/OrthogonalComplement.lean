@@ -10,7 +10,7 @@ import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Jacobi's identity for the orthogonal complement of a frame

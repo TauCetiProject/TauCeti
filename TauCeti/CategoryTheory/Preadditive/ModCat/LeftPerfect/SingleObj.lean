@@ -49,15 +49,12 @@ For a ring `A` and left modules in the universe of `A`, the following are equiva
 The categorical theorem also characterizes left perfectness by equality of flat and projective
 dimensions; its ring form needs flat dimension of modules over a ring, which is not stated here.
 
-In particular, over a left perfect ring every left module has a projective cover
-(`TauCeti.IsLeftPerfectRing.exists_isProjectiveCover`), extending the semiprimary case
-`TauCeti.exists_isProjectiveCover`.
-
 The modules are taken in the universe of `A` because the categorical theorem concerns modules over
-`SingleObj Aᵐᵒᵖ` with values in the universe of its morphisms.
+`SingleObj Aᵐᵒᵖ` with values in the universe of its morphisms. The implication from 1 to 2 holds
+for left modules in any universe (`TauCeti.IsLeftPerfectRing.exists_isProjectiveCover`).
 
 Each condition is translated across the equivalence `ModuleCat A ≌ ModCat (SingleObj Aᵐᵒᵖ)`:
-projective covers by `CategoryTheory.Equivalence.hasProjectiveCover_functor_obj_iff` and
+projective covers by `CategoryTheory.Functor.hasProjectiveCover_obj_iff` and
 `TauCeti.hasProjectiveCover_iff_exists_isProjectiveCover`, subobjects by
 `CategoryTheory.Equivalence.subobjectOrderIso` and `ModuleCat.subobjectModule`, flatness by
 `TauCeti.Module.balancedFlat_iff_flat_singleObj`, principal right ideals by
@@ -68,15 +65,12 @@ projective covers by `CategoryTheory.Equivalence.hasProjectiveCover_functor_obj_
 
 ## Main results
 
-* `TauCeti.IsLeftPerfectRing.exists_isProjectiveCover`: every module over a left perfect ring has
-  a projective cover.
 * `TauCeti.isLeftPerfectRing_tfae`: Bass's Theorem P, the eleven conditions above are equivalent.
 
 ## References
 
 * H. Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
-  Trans. Amer. Math. Soc. 95 (1960), 466–488, Theorem P, pp. 467–468, and Lemma 2.6 with the
-  paragraph after it, p. 473, for the projective covers over a left perfect ring.
+  Trans. Amer. Math. Soc. 95 (1960), 466–488, Theorem P, pp. 467–468.
 * F. W. Anderson, K. R. Fuller, *Rings and Categories of Modules*, 2nd ed., GTM 13, Springer
   (1992), Theorem 28.4, pp. 315–316, for the conditions on maximal submodules and flat modules.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., GTM 131, Springer (2001),
@@ -166,18 +160,6 @@ private theorem projective_functor_obj_iff (M : Type u) [AddCommGroup M] [Module
       Module.Projective A M := by
   rw [ModuleCat.projective_moduleCatEquivModCat_functor_obj_iff, IsProjective.iff_projective]
 
-/-- **Over a left perfect ring every module has a projective cover** (Bass, Lemma 2.6 and the
-paragraph after it; Lam, Proposition (24.12), for right modules): the canonical surjection from
-the free module `M →₀ A` restricts to a projective cover of `M` on a submodule of `M →₀ A`. No
-finiteness is assumed of `M`. -/
-theorem IsLeftPerfectRing.exists_isProjectiveCover [IsLeftPerfectRing A] (M : Type u)
-    [AddCommGroup M] [Module A M] :
-    ∃ P : Submodule A (M →₀ A),
-      IsProjectiveCover (Finsupp.linearCombination A id ∘ₗ P.subtype) := by
-  rw [← hasProjectiveCover_iff_exists_isProjectiveCover,
-    ← (moduleCatEquivModCat.{u} A).hasProjectiveCover_functor_obj_iff]
-  exact IsLeftPerfectCategory.hasProjectiveCover (C := SingleObj Aᵐᵒᵖ) _
-
 /-! ### The conditions of Theorem P, translated one at a time -/
 
 /-- Projective covers of all modules. -/
@@ -187,9 +169,9 @@ private theorem forall_hasProjectiveCover_iff :
         IsProjectiveCover (Finsupp.linearCombination A id ∘ₗ P.subtype) := by
   let E := moduleCatEquivModCat.{u} A
   refine ⟨fun h M _ _ ↦ ?_, fun h F ↦ ?_⟩
-  · rw [← hasProjectiveCover_iff_exists_isProjectiveCover, ← E.hasProjectiveCover_functor_obj_iff]
-    exact h _
-  · exact (E.symm.hasProjectiveCover_functor_obj_iff F).1
+  · exact (hasProjectiveCover_iff_exists_isProjectiveCover (ModuleCat.of A M)).1
+      ((E.functor.hasProjectiveCover_obj_iff _).1 (h _))
+  · exact (E.inverse.hasProjectiveCover_obj_iff F).1
       ((hasProjectiveCover_iff_exists_isProjectiveCover _).2 (h _))
 
 /-- Projective covers of semisimple modules. -/
@@ -200,10 +182,11 @@ private theorem forall_isSemisimple_hasProjectiveCover_iff :
           IsProjectiveCover (Finsupp.linearCombination A id ∘ₗ P.subtype) := by
   let E := moduleCatEquivModCat.{u} A
   refine ⟨fun h M _ _ hM ↦ ?_, fun h F hF ↦ ?_⟩
-  · rw [← hasProjectiveCover_iff_exists_isProjectiveCover, ← E.hasProjectiveCover_functor_obj_iff]
-    exact h _ ((submoduleOrderIsoSubobject A M).complementedLattice_iff.1
-      ((isSemisimpleModule_iff A M).1 hM))
-  · refine (E.symm.hasProjectiveCover_functor_obj_iff F).1
+  · refine (hasProjectiveCover_iff_exists_isProjectiveCover (ModuleCat.of A M)).1
+      ((E.functor.hasProjectiveCover_obj_iff _).1 (h _ ?_))
+    exact (submoduleOrderIsoSubobject A M).complementedLattice_iff.1
+      ((isSemisimpleModule_iff A M).1 hM)
+  · refine (E.inverse.hasProjectiveCover_obj_iff F).1
       ((hasProjectiveCover_iff_exists_isProjectiveCover _).2 (h _ ?_))
     exact (isSemisimpleModule_iff A _).2
       ((subobjectOrderIsoSubmodule A F).complementedLattice_iff.1 hF)

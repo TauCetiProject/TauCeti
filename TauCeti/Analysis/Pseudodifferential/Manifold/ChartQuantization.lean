@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Chart
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
 import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -56,6 +57,8 @@ of order `m - k`
 
 * `OpenPartialHomeomorph.isProperlySupported_chartQuantization`: a chart quantization is properly
   supported.
+* `OpenPartialHomeomorph.chartQuantization_smulLeft`: multiplying the symbol by a function `θ`
+  equal to `1` on the support of `φ` does not change the chart quantization.
 * `OpenPartialHomeomorph.chartQuantization_eq_mulLeft_comp_comp_mulLeft`: localization, the chart
   quantization of the symbol of a chart compression of `P` by `φ` and `ψ` is `φ P ψ`, with the
   cutoffs read on `M`.
@@ -138,6 +141,16 @@ def chartQuantization (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (a : Cl
       ← smul_eq_mul, ← quantizeSchwartzValue_smul_right]
     rw [map_smul]
 
+/-- The chart quantization of `a` is the pullback through the cutoff `φ` of `Op(a) v`, for the
+Schwartz function `v = ψ · (u ∘ e⁻¹)`. -/
+theorem chartQuantization_eq_complexCutoffPullback (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (a : ClassicalSymbol n ℂ ℂ m) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    e.chartQuantization he φ ψ a u =
+      e.complexCutoffPullback he φ (ContMDiffMap.ofContDiff
+        (quantizeSchwartzValue a.toSymbol.coefficient (cutoffPushforwardSchwartz he ψ u))
+        (a.toSymbol.contDiff_quantizeSchwartzValue _)) :=
+  (rfl)
+
 /-- On the chart source, the chart quantization of `a` is `φ · Op(a) v` read through the chart,
 for the Schwartz function `v = ψ · (u ∘ e⁻¹)`. -/
 theorem chartQuantization_apply_of_mem (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
@@ -204,6 +217,24 @@ theorem chartQuantization_eq_smul (φ ψ : 𝓓(⟨e.target, e.open_target⟩, �
     ring
   · rw [chartQuantization_apply_of_notMem he φ ψ a u hp,
       chartQuantization_apply_of_notMem he φ ψ b u hp, mul_zero]
+
+/-- **Localizing the symbol of a chart quantization.** If `θ` is equal to `1` on the support of
+`φ`, the chart quantization of `θ a` by `φ` and `ψ` is that of `a`, since `Op(θ a) = θ Op(a)` and
+`φ θ = φ`. -/
+theorem chartQuantization_smulLeft (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    {θ : CoordinateSpace n → ℂ} (hθ : ContDiff ℝ ∞ θ) (hθφ : ∀ y ∈ tsupport φ, θ y = 1)
+    (a : ClassicalSymbol n ℂ ℂ m) :
+    e.chartQuantization he φ ψ (ClassicalSymbol.smulLeft hθ a) = e.chartQuantization he φ ψ a := by
+  ext u p
+  by_cases hp : p ∈ e.source
+  · rw [chartQuantization_apply_of_mem he φ ψ _ u (cutoffPushforwardSchwartz_apply he ψ u) hp,
+      chartQuantization_apply_of_mem he φ ψ a u (cutoffPushforwardSchwartz_apply he ψ u) hp,
+      ClassicalSymbol.toSymbol_smulLeft, Symbol.quantizeSchwartzValue_smulLeft]
+    by_cases hφp : φ (e p) = 0
+    · simp [hφp]
+    · rw [hθφ _ (subset_tsupport _ hφp), one_smul]
+  · rw [chartQuantization_apply_of_notMem he φ ψ _ u hp,
+      chartQuantization_apply_of_notMem he φ ψ a u hp]
 
 /-- The chart quantization is supported in the image of the support of `φ` under the inverse of
 the chart. -/
