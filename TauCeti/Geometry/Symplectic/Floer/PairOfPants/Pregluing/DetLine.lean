@@ -38,7 +38,7 @@ for long necks and that its action on orientations is independent of the choices
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.DetLine`).
 * **Long necks.** For `D = D_u` and `D' = D_{w_R}`, and every bound `C`, the gluing map along
   every right inverse of norm at most `C` is bijective for every large `R`
-  (`eventually_forall_bijective_endGluingKerMap_preglueEnd`, in the namespace
+  (`eventually_forall_endGluingKerMap_bijective_preglueEnd`, in the namespace
   `TauCeti.SymplecticForm`), so the isomorphism exists. For two choices of stabilizers and
   right inverses of norm at most `C`, the two isomorphisms
   `det D_u ⊗ det D_v ≃ det D_{w_R}` differ by a positive factor for every large `R`
@@ -88,7 +88,7 @@ map `E₁ × E₂ → E'` (`TauCeti.ConformalBandChart.endGluingKerMap`) of the 
 every right inverse `Q` of norm at most `C` of `D_{w_R}` stabilized by the glued stabilizer is a
 bijection, so that `TauCeti.SymplecticForm.floerCylinderEndGluingDetLineEquiv` is defined along
 `Q`. -/
-theorem eventually_forall_bijective_endGluingKerMap_preglueEnd
+theorem eventually_forall_endGluingKerMap_bijective_preglueEnd
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (q : Puncture) (hHs : ContDiff ℝ 2 (uncurry (H q))) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -184,7 +184,7 @@ theorem eventually_forall_bijective_endGluingKerMap_preglueEnd
   exact hbij R hR _ hM' hM'B hcore hend
 
 /-- **For long necks the glued orientation along the pre-glued pair of pants does not depend on
-the choices.** Under the hypotheses of `eventually_forall_bijective_endGluingKerMap_preglueEnd`,
+the choices.** Under the hypotheses of `eventually_forall_endGluingKerMap_bijective_preglueEnd`,
 let `(ι₁, ι₂)` and `(ι₁', ι₂')` be two choices of finite-dimensional stabilizers of `D_u` and of
 the reading `N` of `D_v` in the end chart, supported away from the glued ends and making the
 stabilized operators onto with bounded right inverses. Then for every bound `C` and every large

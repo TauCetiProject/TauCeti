@@ -23,7 +23,13 @@ determinant lines at an end (`TauCeti.Floer.endGluingDetLineEquiv`) applies to F
 
 ## Main definitions
 
+* `TauCeti.SymplecticForm.endModelRotationLpEquiv`: the multiplication by `G` as an isomorphism
+  of `L²`.
 * `TauCeti.SymplecticForm.detLineEndModelRotationEquiv`: the isomorphism `det D_v ≃ det N`.
+
+## Main statements
+
+* `TauCeti.SymplecticForm.endModelRotationLpEquiv_comp_floerSobolevOperator`: `G ∘ D_v = N`.
 
 ## References
 
@@ -34,12 +40,57 @@ determinant lines at an end (`TauCeti.Floer.endGluingDetLineEquiv`) applies to F
 public section
 
 open Function MeasureTheory TauCeti.ThricePuncturedSphere
+open scoped ENNReal
 
 namespace TauCeti.SymplecticForm
 
 open Floer ContinuousLinearMap StripSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **Multiplication by the rotation of the end chart on `L²`.** Along a map `v` of the cylinder
+for which the rotation `G = a' + b' J_t(v)` of the end chart of `q`
+(`TauCeti.Floer.endModelRotation`) and the rotation `a' - b' J_t(v)` by `-J` are essentially
+bounded, multiplication by `G` is an isomorphism of `L²`, with inverse the multiplication by the
+rotation by `-J`. -/
+noncomputable def endModelRotationLpEquiv (q : Puncture) (Jq : ℝ → V → AlmostComplexStructure V)
+    (v : ℝ × ℝ → V)
+    (hG : MemLp (fun ζ ↦ endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ) ∞ stripMeasure)
+    (hG' : MemLp (fun ζ ↦ endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ) ∞ stripMeasure) :
+    Lp V 2 stripMeasure ≃L[ℝ] Lp V 2 stripMeasure :=
+  .ofContinuousLinearMap (Lp.operatorMultiplication 2 (hG.toLp _))
+    (Lp.operatorMultiplication 2 (hG'.toLp _))
+    (Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id _ _
+      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ))
+    (Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id _ _
+      (.of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ))
+
+/-- `TauCeti.SymplecticForm.endModelRotationLpEquiv` is the multiplication by the rotation of the
+end chart. -/
+theorem coe_endModelRotationLpEquiv (q : Puncture) (Jq : ℝ → V → AlmostComplexStructure V)
+    (v : ℝ × ℝ → V)
+    (hG : MemLp (fun ζ ↦ endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ) ∞ stripMeasure)
+    (hG' : MemLp (fun ζ ↦ endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ) ∞ stripMeasure) :
+    (endModelRotationLpEquiv q Jq v hG hG' : Lp V 2 stripMeasure →L[ℝ] Lp V 2 stripMeasure) =
+      Lp.operatorMultiplication 2 (hG.toLp _) :=
+  (rfl)
+
+/-- **The linearized operator of a Floer cylinder read in the end chart.** Composed with the
+multiplication by the rotation `G = a' + b' J_t(v)` of the end chart, the Sobolev realization of
+the linearized operator `D_v` is the operator `N = G ∘ D_v` of the rotated coefficient field. -/
+theorem endModelRotationLpEquiv_comp_floerSobolevOperator (ω : SymplecticForm V) (q : Puncture)
+    {Jq : ℝ → V → AlmostComplexStructure V} {v : ℝ × ℝ → V}
+    (hG : MemLp (fun ζ ↦ endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ) ∞ stripMeasure)
+    (hG' : MemLp (fun ζ ↦ endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ) ∞ stripMeasure)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hM : MemLp (ω.floerJetCoeff J Ks Kt v) ∞ stripMeasure) :
+    (endModelRotationLpEquiv q Jq v hG hG' : Lp V 2 stripMeasure →L[ℝ] Lp V 2 stripMeasure).comp
+        (ω.floerSobolevOperator 2 J Ks Kt v) =
+      (jetOperator 2 stripMeasure fun ζ ↦
+          (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+            (ω.floerJetCoeff J Ks Kt v ζ)).comp (CylinderSobolev.H1 V).subtypeL := by
+  rw [coe_endModelRotationLpEquiv, floerSobolevOperator_def,
+    jetOperator_comp_eq_operatorMultiplication_comp hG hM, ContinuousLinearMap.comp_assoc]
 
 /-- **The determinant line of a Floer cylinder read in the end chart.** Let `v` be a `C¹` map of
 the cylinder whose linearized operator `D_v : W^{1,2}(ℝ × S¹) → L²` for the end datum
@@ -66,26 +117,17 @@ noncomputable def detLineEndModelRotationEquiv (ω : SymplecticForm V) (q : Punc
           (CylinderSobolev.H1 V).subtypeL :
             CylinderSobolev.H1 V →L[ℝ] Lp V 2 stripMeasure) :
         CylinderSobolev.H1 V →ₗ[ℝ] Lp V 2 stripMeasure).detLine :=
+  letI hB := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
   LinearMap.detLineCongr _ (LinearEquiv.refl ℝ _)
-    (ContinuousLinearEquiv.ofContinuousLinearMap
-      (Lp.operatorMultiplication 2
-        ((memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB).1.toLp _))
-      (Lp.operatorMultiplication 2
-        ((memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB).2.1.toLp _))
-      (Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id _ _
-        (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ))
-      (Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id _ _
-        (.of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ))).toLinearEquiv
-    (by
-      -- `N` is `D_v` followed by the multiplication by `G`, which is the forward map of the
-      -- equivalence; both sides of the square are this composite.
-      rw [floerSobolevOperator_def, jetOperator_comp_eq_operatorMultiplication_comp
-        (memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB).1
-        (memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB).2.2]
-      rfl)
+    (endModelRotationLpEquiv q Jq v hB.1 hB.2.1).toLinearEquiv
+    (by rw [LinearEquiv.refl_toLinearMap, LinearMap.comp_id,
+      ← endModelRotationLpEquiv_comp_floerSobolevOperator ω q hB.1 hB.2.1 hB.2.2,
+      ContinuousLinearMap.toLinearMap_comp,
+      ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap])
 
 /-- `TauCeti.SymplecticForm.detLineEndModelRotationEquiv` is the transport of determinant lines
-along the identity of `W^{1,2}` and the multiplication by the rotation of the end chart. -/
+along the identity of `W^{1,2}` and the multiplication by the rotation of the end chart
+(`TauCeti.SymplecticForm.endModelRotationLpEquiv`). -/
 theorem detLineEndModelRotationEquiv_def (ω : SymplecticForm V) (q : Puncture)
     {H : Puncture → ℝ → V → ℝ} (hHs : ContDiff ℝ 2 (uncurry (H q)))
     {Jq : ℝ → V → AlmostComplexStructure V}
@@ -93,22 +135,13 @@ theorem detLineEndModelRotationEquiv_def (ω : SymplecticForm V) (q : Puncture)
     {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v) {Bv : ℝ}
     (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ‖ ≤ Bv) :
+    letI hB := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
     ω.detLineEndModelRotationEquiv q hHs hJq hv hvB = LinearMap.detLineCongr _
-      (LinearEquiv.refl ℝ _)
-      (ContinuousLinearEquiv.ofContinuousLinearMap
-        (Lp.operatorMultiplication 2
-          ((memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB).1.toLp _))
-        (Lp.operatorMultiplication 2
-          ((memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB).2.1.toLp _))
-        (Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id _ _
-          (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ))
-        (Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id _ _
-          (.of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ))).toLinearEquiv
-      (by
-        rw [floerSobolevOperator_def, jetOperator_comp_eq_operatorMultiplication_comp
-          (memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB).1
-          (memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB).2.2]
-        rfl) :=
+      (LinearEquiv.refl ℝ _) (endModelRotationLpEquiv q Jq v hB.1 hB.2.1).toLinearEquiv
+      (by rw [LinearEquiv.refl_toLinearMap, LinearMap.comp_id,
+        ← endModelRotationLpEquiv_comp_floerSobolevOperator ω q hB.1 hB.2.1 hB.2.2,
+        ContinuousLinearMap.toLinearMap_comp,
+        ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap]) :=
   (rfl)
 
 end TauCeti.SymplecticForm
