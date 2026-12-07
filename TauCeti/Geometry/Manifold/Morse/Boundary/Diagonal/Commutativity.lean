@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Cohomology
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.LeafExchange
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology
 
 /-!
 # Graded commutativity of the Morse cup product on cohomology

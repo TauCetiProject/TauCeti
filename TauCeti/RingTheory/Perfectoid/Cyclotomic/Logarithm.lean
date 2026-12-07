@@ -5,7 +5,8 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
+public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Frobenius
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Logarithm
 
 /-!
@@ -19,12 +20,18 @@ primitive system of roots of unity in the tilt of a perfectoid integer ring.
 
 The construction uses any `ℤ_p`-algebra structure on `W(S)`; the canonical one is supplied by
 `TauCeti.WittVector.padicIntHom`. No primitivity assumption is needed for convergence.
-Nonvanishing of the resulting period, its Frobenius and Galois identities, and comparison
-with the de Rham logarithm are not asserted here.
+
+Frobenius multiplies the period by `p`: the continuous extension of Witt Frobenius to the
+completed envelope sends `t = log[ε]` to `p t`
+(`TauCeti.Perfectoid.wittFrobenius_cyclotomicLogarithm`), because `φ([ε]) = [ε]^p` and the
+logarithm turns `p`-th powers into multiples by `p`.
+Nonvanishing of the period, its Galois identity, and comparison with the de Rham logarithm
+are not asserted here.
 
 ## References
 
 * J.-M. Fontaine, *Le corps des périodes p-adiques*, Astérisque 223 (1994), §2.3.3–2.3.4.
+* O. Brinon and B. Conrad, *CMI summer school notes on p-adic Hodge theory*, §9.1.
 -/
 
 public noncomputable section
@@ -117,5 +124,21 @@ theorem evalₐ_cyclotomicLogarithm {k N : ℕ} (hN : p ^ k ≤ N) :
   rw [cyclotomicLogarithm_eq_logOneAdd]
   simpa only [coe_muPD, dividedPowers_dpow_algebraMap_mu] using
     periodPDEnvelopeCompletion.evalₐ_logOneAdd p W (xi p ε) (muPD p ε) hN
+
+/-- **Frobenius multiplies the cyclotomic logarithm by `p`:** `φ(log[ε]) = p log[ε]` for the
+continuous extension `φ` of Witt Frobenius to the completed envelope. No primitivity assumption
+on `ε` is needed. -/
+@[simp]
+theorem wittFrobenius_cyclotomicLogarithm :
+    periodPDEnvelopeCompletion.wittFrobenius p S (xi p ε) (cyclotomicLogarithm p ε) =
+      p * cyclotomicLogarithm p ε := by
+  have hF : (periodPDEnvelope.wittFrobenius p S (xi p ε)).mapPeriodPDEnvelopeCompletion =
+      periodPDEnvelopeCompletion.wittFrobenius p S (xi p ε) :=
+    periodPDEnvelopeCompletion.wittFrobenius_unique p S _ _
+      (periodPDEnvelope.wittFrobenius p S (xi p ε)).mapPeriodPDEnvelopeCompletion_of
+  rw [cyclotomicLogarithm_eq_logOneAdd, ← hF, periodPDEnvelopeCompletion.map_logOneAdd p W
+    (xi p ε) _ (periodPDEnvelope.isDPMorphism_wittFrobenius p S (xi p ε)), ← nsmul_eq_mul]
+  refine periodPDEnvelopeCompletion.logOneAdd_eq_nsmul p W (xi p ε) ?_
+  simp [mu_eq]
 
 end TauCeti.Perfectoid

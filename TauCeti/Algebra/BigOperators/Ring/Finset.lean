@@ -59,6 +59,12 @@ antisymmetric kernel, expressing it as the negative pairing of its row sums with
 
 `Finset.prod_eq_one_or_neg_one`: a finite product of elements each equal to `1` or `-1` is
 `1` or `-1`.
+
+## Extracting exponents from products of powers
+
+`Finset.eq_of_prod_pow_mul_eq`: over an additively torsion-free commutative ring, if
+`(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and some `r ≠ 0`, then
+`u a = w a` for every `a`.
 -/
 
 public section
@@ -186,5 +192,26 @@ theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
   prod_induction f (fun x ↦ x = 1 ∨ x = -1)
     (fun _ _ ha hb ↦ by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp)
     (Or.inl rfl) hf
+
+/-- Over an additively torsion-free commutative ring, if
+`(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and `r ≠ 0`, then
+`u a = w a` for every `a`. -/
+theorem eq_of_prod_pow_mul_eq {ι R : Type*} [Fintype ι] [CommRing R] [IsAddTorsionFree R]
+    {u w : ι → ℕ} {r : R} (hr : r ≠ 0)
+    (h : ∀ x : ι → R, (∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r) (a : ι) :
+    u a = w a := by
+  classical
+  let x : ι → R := fun b ↦ if b = a then 2 else 1
+  have hprod (v : ι → ℕ) : ∏ b, x b ^ v b = (2 : R) ^ v a := by
+    rw [prod_eq_single a (fun b _ hb ↦ by simp [x, hb]) (by simp)]; simp [x]
+  have heq : ((2 : ℤ) ^ u a - (2 : ℤ) ^ w a) • r = 0 := by
+    have hx := h x
+    simp only [hprod] at hx
+    rw [zsmul_eq_mul]
+    push_cast
+    rw [sub_mul, hx, sub_self]
+  have hpow : (2 : ℤ) ^ u a = (2 : ℤ) ^ w a :=
+    sub_eq_zero.mp (by_contra fun hne ↦ hr ((IsAddTorsionFree.zsmul_eq_zero_iff_right hne).mp heq))
+  exact pow_right_injective₀ (by decide : (0 : ℤ) < 2) (by decide) hpow
 
 end Finset

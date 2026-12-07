@@ -228,6 +228,12 @@ theorem grade_eq_one_iff (g : unitaryAntiunitary H) :
   · exact iff_of_true rfl h
   · exact iff_of_false (by decide) h
 
+/-- An element of `UA(H)` is odd exactly when its grade is the generator of `ℤ/2`. -/
+theorem grade_ne_one_iff (g : unitaryAntiunitary H) :
+    grade H g ≠ 1 ↔ grade H g = Multiplicative.ofAdd 1 := by
+  rw [grade_apply]
+  split_ifs <;> decide
+
 /-- On a nonzero space an element of `UA(H)` is odd exactly when it is conjugate linear. -/
 theorem grade_eq_ofAdd_one_iff [Nontrivial H] (g : unitaryAntiunitary H) :
     grade H g = Multiplicative.ofAdd 1 ↔
@@ -476,6 +482,13 @@ def grade : ProjectiveUnitaryAntiunitary H →* Multiplicative (ZMod 2) :=
 theorem grade_mk (g : unitaryAntiunitary H) :
     grade H (g : ProjectiveUnitaryAntiunitary H) = unitaryAntiunitary.grade H g :=
   (rfl)
+
+/-- The even part of `PUA(H)` is the image `PU(H)` of the complex-linear isometric
+equivalences. -/
+theorem ker_grade : (grade H).ker =
+    ((QuotientGroup.mk' (scalar H).range).comp (ofLinearIsometryEquiv H)).range := by
+  -- Both sides are the image in the quotient of the even part of `UA(H)`.
+  rw [grade, QuotientGroup.ker_lift, MonoidHom.range_comp, range_ofLinearIsometryEquiv]
 
 end ProjectiveUnitaryAntiunitary
 

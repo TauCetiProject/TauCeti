@@ -91,21 +91,6 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- Mean oscillation at most `δ λ` on the balls of radius at most `R₀` implies mean oscillation at
-most `δ' λ` there for `δ ≤ δ'`. -/
-private theorem forall_setAverage_le_of_le {Omega : Set E}
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam δ δ' R₀ : ℝ} (hδ : δ ≤ δ')
-    (hlam : 0 ≤ lam)
-    (hosc : ∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-      UniformlyEllipticOn Omega (fun _ => A) lam Lam ∧
-        ⨍ w in ball z ρ, Omega.indicator
-          (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam)
-    (z : E) (ρ : ℝ) (hρ : 0 < ρ) (hρR : ρ ≤ R₀) :
-    ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ, UniformlyEllipticOn Omega (fun _ => A) lam Lam ∧
-      ⨍ w in ball z ρ, Omega.indicator
-        (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ' * lam :=
-  (hosc z ρ hρ hρR).imp fun _ hA => ⟨hA.1, hA.2.trans (mul_le_mul_of_nonneg_right hδ hlam)⟩
-
 /-- **The adjoint estimate on Reifenberg-flat domains, `2 ≤ q < ∞`.** There are `C` and
 `0 < δ < 1`, depending only on `n`, `q`, `λ` and `Λ`, such that under the hypotheses of
 `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat` the solution
@@ -161,7 +146,8 @@ private theorem exists_memLp_gradient_and_eLpNorm_le_transpose {q : ℝ≥0∞} 
         (continuous_id.matrix_transpose.comp_aestronglyMeasurable ham) hfin hw hR₀
         (hflat.mono (min_le_left _ _) le_rfl) (fun z ρ hρ hρR => by
           obtain ⟨A, hA, hAosc⟩ :=
-            forall_setAverage_le_of_le (min_le_left _ _) hlam.le hosc z ρ hρ hρR
+            forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le hlam.le (min_le_left _ _) hosc
+              z ρ hρ hρR
           exact ⟨Aᵀ, hA.transpose, by simpa only [hT] using hAosc⟩) hG) v g hg2 hgq hv
     refine ⟨hmem, hle.trans ?_⟩
     -- `max (1 / λ) (C (1 + r)) ≤ max (1 / λ) C (1 + r)`, since `1 + r ≥ 1`.
@@ -374,9 +360,11 @@ theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_isReifenbergFlat
       (Lam := Lam) hlam
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun {Omega a F R₀} hb ha ham hR₀ hflat hosc hF => ?_⟩
   obtain ⟨u, hu, -⟩ := hex ha ham hb.measure_lt_top.ne hR₀ (hflat.mono (min_le_left _ _) le_rfl)
-    (forall_setAverage_le_of_le (min_le_left _ _) hlam.le hosc) F hF
+    (forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le hlam.le (min_le_left _ _) hosc)
+    F hF
   exact ⟨u, hu, fun w hw => huniq hb ha ham hR₀ (hflat.mono (min_le_right _ _) le_rfl)
-    (forall_setAverage_le_of_le (min_le_right _ _) hlam.le hosc) hw hu⟩
+    (forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le hlam.le (min_le_right _ _) hosc)
+    hw hu⟩
 
 end PDE
 

@@ -62,6 +62,9 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
   trivial representation.
 * `Representation.periodAction_baseChange`: base change of an intertwining map commutes with
   `Representation.periodAction`.
+* `Representation.periodAction_eq_baseChange_of_smul_eq`,
+  `Representation.baseChange_eq_id_of_periodAction_eq_on_spanning`: an element acting trivially on
+  `B` acts by `(ρ g).baseChange B`, which equals `LinearMap.id` when it fixes a `B`-spanning set.
 * `Representation.periodInvariants.map_injective`: `D_B` preserves injectivity of intertwining maps.
 * `Representation.linearIndependent_coe_periodInvariants`: elements of `D_B(V)` that are
   independent over `E` are independent over `B` in `B ⊗[F] V`.
@@ -151,6 +154,38 @@ theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module
   | tmul b v => simp [f.isIntertwining]
   | add x y hx hy => simp [hx, hy]
 
+/-- If `g : G` acts trivially on `B`, then `ρ.periodAction B g` coincides with the `B`-linear
+base change `(ρ g).baseChange B`. -/
+theorem periodAction_eq_baseChange_of_smul_eq {g : G} (hg : ∀ b : B, g • b = b)
+    (x : B ⊗[F] V) :
+    ρ.periodAction B g x = (ρ g).baseChange B x := by
+  have hid : (MulSemiringAction.toAlgHom F B g).toLinearMap = LinearMap.id :=
+    LinearMap.ext hg
+  rw [periodAction_apply, hid, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_def]
+
+/-- If `g : G` acts trivially on `B` and fixes a `B`-spanning subset `S` of `B ⊗[F] V`, then
+`(ρ g).baseChange B = LinearMap.id`. -/
+theorem baseChange_eq_id_of_periodAction_eq_on_spanning {g : G} (hg : ∀ b : B, g • b = b)
+    {S : Set (B ⊗[F] V)} (hspan : Submodule.span B S = ⊤)
+    (hfix : ∀ x ∈ S, ρ.periodAction B g x = x) :
+    (ρ g).baseChange B = LinearMap.id := by
+  refine LinearMap.ext_on hspan fun x hx ↦ ?_
+  rw [← periodAction_eq_baseChange_of_smul_eq ρ hg, hfix x hx, LinearMap.id_apply]
+
+/-- Base change along a representation equivalence `e : ρ₁.Equiv ρ₂` preserves and reflects
+eigenvectors of the diagonal `G`-action `periodAction B`. -/
+theorem periodAction_eq_smul_iff_of_equiv {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module F V₁]
+    [AddCommMonoid V₂] [Module F V₂] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
+    (e : ρ₁.Equiv ρ₂) (g : G) (c : B) (v : B ⊗[F] V₁) :
+    ρ₂.periodAction B g (e.toLinearEquiv.toLinearMap.baseChange B v) =
+        c • e.toLinearEquiv.toLinearMap.baseChange B v ↔
+      ρ₁.periodAction B g v = c • v := by
+  have hact : ρ₂.periodAction B g (e.toLinearEquiv.toLinearMap.baseChange B v) =
+      e.toLinearEquiv.toLinearMap.baseChange B (ρ₁.periodAction B g v) :=
+    periodAction_baseChange e.toIntertwiningMap g v
+  rw [hact, ← map_smul, ← LinearEquiv.coe_baseChange]
+  exact (e.toLinearEquiv.baseChange F B V₁ V₂).injective.eq_iff
+
 variable (B) in
 /-- The diagonal period action on `B ⊗[F] V`, packaged as an `F`-linear representation of `G`. -/
 noncomputable def periodRepresentation : Representation F G (B ⊗[F] V) :=
@@ -235,6 +270,33 @@ theorem periodInvariants.map_comp (g : ρ₂.IntertwiningMap ρ₃) (f : ρ₁.I
       (periodInvariants.map B E g).comp (periodInvariants.map B E f) := by
   ext x
   simp [LinearMap.baseChange_comp]
+
+/-- A representation equivalence `e : ρ₁.Equiv ρ₂` induces an `E`-linear equivalence between the
+period invariants `ρ₁.periodInvariants B E` and `ρ₂.periodInvariants B E`. -/
+def periodInvariantsEquiv (e : ρ₁.Equiv ρ₂) :
+    ρ₁.periodInvariants B E ≃ₗ[E] ρ₂.periodInvariants B E :=
+  LinearEquiv.ofLinearMap (periodInvariants.map B E e.toIntertwiningMap)
+    (periodInvariants.map B E e.symm.toIntertwiningMap)
+    (by
+      rw [← periodInvariants.map_comp, ← periodInvariants.map_id B E (ρ := ρ₂)]
+      congr 1; ext; simp)
+    (by
+      rw [← periodInvariants.map_comp, ← periodInvariants.map_id B E (ρ := ρ₁)]
+      congr 1; ext; simp)
+
+/-- Applying `periodInvariantsEquiv` agrees with `e.toLinearMap.baseChange B` on underlying
+elements of `B ⊗[F] V₁`. -/
+@[simp]
+theorem periodInvariantsEquiv_apply_coe (e : ρ₁.Equiv ρ₂) (x : ρ₁.periodInvariants B E) :
+    (periodInvariantsEquiv B E e x : B ⊗[F] V₂) = e.toLinearMap.baseChange B x := by
+  simp [periodInvariantsEquiv, periodInvariants.coe_map]
+
+/-- Applying the inverse of `periodInvariantsEquiv` agrees with `e.symm.toLinearMap.baseChange B`
+on underlying elements of `B ⊗[F] V₂`. -/
+@[simp]
+theorem periodInvariantsEquiv_symm_apply_coe (e : ρ₁.Equiv ρ₂) (y : ρ₂.periodInvariants B E) :
+    ((periodInvariantsEquiv B E e).symm y : B ⊗[F] V₁) = e.symm.toLinearMap.baseChange B y := by
+  simp [periodInvariantsEquiv, periodInvariants.coe_map]
 
 end Functoriality
 
@@ -362,6 +424,16 @@ theorem periodComparison_bijective_of_retract (r : ρ₁.IntertwiningMap ρ₂)
     periodComparison_surjective_of_surjective B E r.toLinearMap r.isIntertwining
       (Function.RightInverse.surjective (g := s.toLinearMap) fun y ↦
         congrArg (fun φ : ρ₂.IntertwiningMap ρ₂ ↦ φ y) hrs) hbij.2⟩
+
+/-- Bijectivity (`B`-admissibility) of Fontaine's comparison map is invariant under representation
+equivalences. -/
+theorem periodComparison_bijective_iff_of_equiv (e : ρ₁.Equiv ρ₂) :
+    Function.Bijective (ρ₁.periodComparison B E) ↔
+      Function.Bijective (ρ₂.periodComparison B E) :=
+  ⟨periodComparison_bijective_of_retract B E e.toIntertwiningMap e.symm.toIntertwiningMap
+      (by ext; simp),
+    periodComparison_bijective_of_retract B E e.symm.toIntertwiningMap e.toIntertwiningMap
+      (by ext; simp)⟩
 
 end ComparisonFunctoriality
 

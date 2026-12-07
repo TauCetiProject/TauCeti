@@ -346,14 +346,8 @@ theorem exists_character_eq_of_commute [Field k] [IsAlgClosed k] [Group G] (W : 
     (hcomm g h).apply_apply v
   obtain ⟨v, hv⟩ := exists_ne (0 : W)
   -- The line through `v` is stable, hence everything: `W` is one-dimensional.
-  have hev : ∀ g, ∃ a : k, W.ρ g v = a • v := fun g => ⟨c g, hc g v⟩
-  have hline : Representation.lineSubrepresentation W.ρ v hev = ⊤ :=
-    (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left
-      (Representation.isAtom_lineSubrepresentation W.ρ hev hv).1
-  have hfin : Module.finrank k W = 1 := by
-    refine (finrank_eq_one_iff_of_ne_zero v hv).mpr ?_
-    rw [← Representation.toSubmodule_lineSubrepresentation W.ρ v hev, hline,
-      Subrepresentation.toSubmodule_top]
+  have hfin : Module.finrank k W = 1 :=
+    hW.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g => ⟨c g, hc g v⟩
   let χ : G →* k :=
     { toFun := c
       map_one' := Representation.map_one_of_forall_apply_eq_smul W.ρ hc

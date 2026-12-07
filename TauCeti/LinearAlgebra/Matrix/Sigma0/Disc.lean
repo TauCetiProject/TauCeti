@@ -396,6 +396,12 @@ one (`TauCeti.Matrix.sigma0Chart_mul_sigma0RefineChart`). -/
 noncomputable def sigma0RefineChart (b : O ⧸ Ideal.span {π * π'}) : sigma0Submonoid I hI :=
   sigma0Chart π' (sigma0RefineOffset π π' s hs s' hs' b)
 
+/-- The refining chart of a disc `E` is the chart `!![π', e; 0, 1]` of the refining offset `e`. -/
+theorem sigma0RefineChart_def (b : O ⧸ Ideal.span {π * π'}) :
+    (sigma0RefineChart π π' s hs s' hs' b : sigma0Submonoid I hI) =
+      sigma0Chart π' (sigma0RefineOffset π π' s hs s' hs' b) :=
+  (rfl)
+
 /-- The chart of a disc of radius `|π π'|` factors through the chart of the disc of radius `|π|`
 containing it. -/
 theorem sigma0Chart_mul_sigma0RefineChart (b : O ⧸ Ideal.span {π * π'}) :
