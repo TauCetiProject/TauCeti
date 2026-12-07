@@ -121,7 +121,7 @@ theorem norm_value_ofDet_sub_optimalValue_le_of_isGreedy [Fintype A] [Nonempty A
     ‖M.value γ (ofDet π) - M.optimalValue γ‖ ≤ 2 * γ / (1 - γ) * ‖v - M.optimalValue γ‖ := by
   set V := M.value γ (ofDet π)
   set V' := M.optimalValue γ
-  have hγ' : (γ : ℝ) < 1 := hγ
+  have hγ' : (γ : ℝ) < 1 := by exact_mod_cast hγ
   -- `T^π V = V`, `T^π v = T v` and `T V' = V'`, so `V - V'` splits through `T^π v = T v`.
   have hsplit : V - V' = (M.bellmanEval γ (ofDet π) V - M.bellmanEval γ (ofDet π) v) +
       (M.bellman γ v - M.bellman γ V') := by
