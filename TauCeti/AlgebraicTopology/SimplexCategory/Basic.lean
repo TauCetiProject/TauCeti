@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
+public import Mathlib.CategoryTheory.Widesubcategory
 
 /-!
 # Basic properties of the simplex category
@@ -103,4 +104,32 @@ theorem gluing_hom_ext {X : SimplexCategory} {Y : SimplexCategory} {Z : SimplexC
     have he : X.len + (i.val - X.len) = i.val := by omega
     simpa [he] using h
 
+/-- Degeneracy maps in equal dimensions with numerically equal collapsed indices are
+heterogeneously equal. -/
+lemma σ_heq_of_eq {n m : ℕ} (h : n = m) {i : Fin (n + 1)} {j : Fin (m + 1)}
+    (hij : i.val = j.val) : HEq (σ i) (σ j) := by
+  subst h
+  exact heq_of_eq (congrArg σ (Fin.ext hij))
+
+/-- Transport along an object equality in `SimplexCategory` preserves vertex indices. -/
+lemma eqToHom_toOrderHom_val {x y : SimplexCategory} (h : x = y) (i : Fin (x.len + 1)) :
+    ((eqToHom h).toOrderHom i).val = i.val := by
+  subst h
+  rfl
+
 end SimplexCategory
+
+namespace CategoryTheory.WideSubcategory
+
+/-- Conjugating a morphism in a wide subcategory of `SimplexCategory` by `eqToHom` preserves
+vertex values, casting the input vertex along the domain equality. -/
+lemma eqToHom_comp_comp_eqToHom_toOrderHom_val
+    {P : MorphismProperty SimplexCategory} [P.IsMultiplicative]
+    {X X' Y Y' : WideSubcategory P}
+    (hX : X' = X) (hY : Y = Y') (f : X ⟶ Y) (j : Fin (X'.obj.len + 1)) :
+    ((eqToHom hX ≫ f ≫ eqToHom hY).hom.toOrderHom j).val =
+      (f.hom.toOrderHom (j.cast (congrArg (fun Z ↦ Z.obj.len + 1) hX))).val := by
+  subst hX hY
+  simp
+
+end CategoryTheory.WideSubcategory

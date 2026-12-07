@@ -33,7 +33,9 @@ invariants and admissibility for `ρ.comp φ` along `l'` equal those for `ρ` al
   `Representation.range_periodComparisonFilter`,
   `Representation.periodComparisonFilter_surjective_iff_span_eq_top`
 * `Representation.periodComparisonFilter_surjective_of_le`,
+  `Representation.periodComparisonFilter_injective_top_iff`,
   `Representation.periodComparisonFilter_surjective_top_iff`,
+  `Representation.periodComparisonFilter_bijective_top_iff`,
   `Representation.periodComparisonFilter_surjective_of_periodComparison_surjective`
 * `Representation.periodInvariantsFilter_comp`,
   `Representation.periodComparisonFilter_surjective_comp_iff`,
@@ -125,12 +127,32 @@ theorem periodComparisonFilter_surjective_of_le (ρ : Representation F G V) {l l
   rw [← LinearMap.range_eq_top, range_periodComparisonFilter] at h ⊢
   exact eq_top_mono (Submodule.span_mono (ρ.periodInvariantsFilter_antitone hle)) h
 
+/-- Injectivity of `periodComparisonFilter B E ⊤` equals injectivity of `periodComparison B E`. -/
+theorem periodComparisonFilter_injective_top_iff (ρ : Representation F G V) :
+    Function.Injective (ρ.periodComparisonFilter B E ⊤) ↔
+      Function.Injective (ρ.periodComparison B E) := by
+  let e := AlgebraTensorModule.congr (LinearEquiv.refl B B)
+    (LinearEquiv.ofEq _ _ (periodInvariantsFilter_top (B := B) (E := E) ρ))
+  have h : ⇑(ρ.periodComparisonFilter B E ⊤) = ⇑(ρ.periodComparison B E) ∘ ⇑e :=
+    funext fun a ↦ by
+      induction a using TensorProduct.inductionOn with
+      | tmul b x => simp [e, periodComparisonFilter_tmul, periodComparison_tmul]
+      | add x y hx hy => simp only [map_add, Function.comp_apply, hx, hy]
+  rw [h, EquivLike.injective_comp]
+
 /-- Surjectivity of `periodComparisonFilter B E ⊤` equals surjectivity of `periodComparison B E`. -/
 theorem periodComparisonFilter_surjective_top_iff (ρ : Representation F G V) :
     Function.Surjective (ρ.periodComparisonFilter B E ⊤) ↔
       Function.Surjective (ρ.periodComparison B E) := by
   rw [← LinearMap.range_eq_top, range_periodComparisonFilter, periodInvariantsFilter_top,
     ← LinearMap.range_eq_top, range_periodComparison]
+
+/-- Bijectivity of `periodComparisonFilter B E ⊤` equals bijectivity of `periodComparison B E`. -/
+theorem periodComparisonFilter_bijective_top_iff (ρ : Representation F G V) :
+    Function.Bijective (ρ.periodComparisonFilter B E ⊤) ↔
+      Function.Bijective (ρ.periodComparison B E) :=
+  and_congr (periodComparisonFilter_injective_top_iff ρ)
+    (periodComparisonFilter_surjective_top_iff ρ)
 
 /-- Global admissibility implies admissibility along every filter `l`. -/
 theorem periodComparisonFilter_surjective_of_periodComparison_surjective

@@ -36,9 +36,13 @@ therefore (`TauCeti.coverTwistSign`)
 `s' φ = ∏ s χ`, over the sign characters `χ` of `Λ` with `χ|H = φ`,
 
 which is `+` when `φ` is not a restriction
-(`TauCeti.coverTwistSign_eq_one_of_forall_domRestrict_ne`). That the oriented determinant signs
-of the twisted normal operators of `C'` are these products is an analytic statement not proved
-here; at the level of kernels, the splitting is proved for double covers in
+(`TauCeti.coverTwistSign_eq_one_of_forall_domRestrict_ne`). For the double cover defined by a
+nonzero `ι` and a restriction `φ = χ|ker ι`, the oriented determinant sign of the twisted normal
+operator of `C'` is this product `s χ * s (χ + ι)`
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`, matching
+`TauCeti.coverTwistSign_ker_domRestrict`); for the characters that are not restrictions, and for
+covers of higher degree, the identification is not proved here. At the level of kernels, the
+splitting is proved for double covers in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`
 (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict`), and for covers of
 every finite degree its consequence modulo `2`, for spaces of twisted maps, that the dimension for
@@ -94,10 +98,15 @@ weights are unchanged because of the identities `TauCeti.torusWeightSeries_castS
 `f_(C) = f_(C after the flip) · f_(C')(t ^ 2)`, where `C'` is the double cover defined by `ι` with
 the signs `s'` of `C` before the flip (`TauCeti.torusWeightSeries_eq_mul_expand_coverTwistSign`).
 This identity of power series is consistent with the torus born in twice the class carrying the
-label of this double cover; that it does carry it would follow once the cover signs are
-identified with the determinant signs of the cover, which is not proved here. Since changing
-`s ι` reverses the untwisted sign of the double cover (`TauCeti.coverTwistSign_ker_update`), the
-signs `s'` are those of the double cover of `C` after the flip with the untwisted sign reversed.
+label of this double cover. That it does carry it needs the cover signs to be the determinant
+signs of the twisted normal operators of the new torus, which is not proved here. For the model
+operator on the double cover with coefficients pulled back from `C`, the signs of the restricted
+characters are the cover signs
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`); identifying
+the new torus's operators with that model operator, and the sign `+` of the other characters,
+remain open. Since changing `s ι` reverses the untwisted
+sign of the double cover (`TauCeti.coverTwistSign_ker_update`), the signs `s'` are those of the
+double cover of `C` after the flip with the untwisted sign reversed.
 The resulting invariance of the weighted count is
 `TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.TwistSign`.
 

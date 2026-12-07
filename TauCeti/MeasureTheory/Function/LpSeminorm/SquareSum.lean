@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
@@ -27,7 +28,9 @@ theorem exchanges the sum with the integral, so `‖(∑ᵢ fᵢ²)^{1/2}‖₂�
 
 The inequality interchanges a square sum with an `Lᵖ` norm. It is how square function estimates,
 such as the Littlewood–Paley inequality, combine with estimates for the individual pieces.
-A constant factor comes out of such a square sum (`ENNReal.tsum_mul_sq_rpow_inv_two`).
+A constant factor comes out of such a square sum (`ENNReal.tsum_mul_sq_rpow_inv_two`, and
+`ENNReal.sum_mul_sq_rpow_inv_two` for finite sums), and the tails of a finite square sum tend to
+`0` (`ENNReal.tendsto_tsum_indicator_compl_sq_rpow`).
 -/
 
 public section
@@ -44,6 +47,29 @@ theorem tsum_mul_sq_rpow_inv_two {ι : Type*} (c : ℝ≥0∞) (z : ι → ℝ�
   rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]
   congr 1
   exact_mod_cast ENNReal.pow_rpow_inv_natCast two_ne_zero c
+
+/-- A constant factor comes out of a finite `ℓ²` norm in `[0, ∞]`:
+`(∑_{i ∈ s} (c zᵢ)²)^{1/2} = c (∑_{i ∈ s} zᵢ²)^{1/2}`. -/
+theorem sum_mul_sq_rpow_inv_two {ι : Type*} (s : Finset ι) (c : ℝ≥0∞) (z : ι → ℝ≥0∞) :
+    (∑ i ∈ s, (c * z i) ^ 2) ^ (2⁻¹ : ℝ) = c * (∑ i ∈ s, z i ^ 2) ^ (2⁻¹ : ℝ) := by
+  rw [← Finset.tsum_subtype, ← Finset.tsum_subtype]
+  exact tsum_mul_sq_rpow_inv_two c fun i : s ↦ z i
+
+open Filter Topology in
+/-- The tail `(∑_{i ∉ s} aᵢ²)^{1/2}` of the `ℓ²` norm of a square-summable family in `[0, ∞]` tends
+to `0` as the finite set `s` grows. -/
+theorem tendsto_tsum_indicator_compl_sq_rpow {ι : Type*} {a : ι → ℝ≥0∞}
+    (ha : ∑' i, a i ^ 2 ≠ ∞) :
+    Tendsto (fun s : Finset ι ↦ (∑' i, ((s : Set ι)ᶜ).indicator a i ^ 2) ^ (2⁻¹ : ℝ)) atTop
+      (𝓝 0) := by
+  have hind (A : Set ι) (i : ι) : A.indicator a i ^ 2 = A.indicator (fun i ↦ a i ^ 2) i := by
+    by_cases h : i ∈ A <;> simp [h]
+  have h0 : Tendsto (fun s : Finset ι ↦ ∑' i, ((s : Set ι)ᶜ).indicator a i ^ 2) atTop (𝓝 0) :=
+    (ENNReal.tendsto_tsum_compl_atTop_zero ha).congr fun s ↦ by
+      simp_rw [hind]
+      exact tsum_subtype ((s : Set ι)ᶜ) fun i ↦ a i ^ 2
+  have h := ((ENNReal.continuous_rpow_const (y := (2⁻¹ : ℝ))).tendsto 0).comp h0
+  rwa [ENNReal.zero_rpow_of_pos (by norm_num)] at h
 
 end ENNReal
 

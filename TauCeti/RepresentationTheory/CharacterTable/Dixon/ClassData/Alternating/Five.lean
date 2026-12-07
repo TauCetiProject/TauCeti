@@ -497,6 +497,7 @@ theorem structureConstantTable_alternatingGroupFiveClassData :
           [0, 4, 3, 1, 1]],
        [[0, 0, 0, 0, 1], [0, 4, 3, 5, 0], [0, 4, 3, 5, 5], [0, 4, 3, 1, 1],
           [12, 0, 3, 1, 5]]] := by
+  rw [ClassData.structureConstantTable_eq_ofClasses, ClassData.classes_eq_map_image]
   decide +kernel
 
 private theorem orderOf_alternatingGroupFiveDoubleTransposition :

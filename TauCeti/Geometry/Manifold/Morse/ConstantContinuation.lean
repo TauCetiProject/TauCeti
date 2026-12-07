@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.Morse.IntervalBase
+public import TauCeti.Analysis.Calculus.Morse.IntervalBase.Basic
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Stable.Transversality
 public import TauCeti.Geometry.Manifold.VectorField.Prod
@@ -172,7 +172,7 @@ theorem isMIntegralCurve_constantContinuationField_and_tendsto_iff (hC : 0 < C) 
   · rintro ⟨⟨hγ₁, hγ₂⟩, hp, hq⟩
     obtain ⟨hy, hflow⟩ := hX.mem_unstableSet_inter_stableSet_of_isMIntegralCurve hγ₁
       ((continuous_fst.tendsto _).comp hp) ((continuous_fst.tendsto _).comp hq)
-    obtain ⟨τ, hτ⟩ := exists_eq_intervalBaseOrbit_of_isIntegralCurve hC hγ₂
+    obtain ⟨τ, hτ⟩ := exists_eq_intervalBaseOrbit_of_isIntegralCurve hγ₂
       ((continuous_snd.tendsto _).comp hp) ((continuous_snd.tendsto _).comp hq)
     exact ⟨_, hy, τ, funext fun s ↦ Prod.ext (congrFun hflow s) (congrFun hτ s)⟩
   · rintro ⟨y, hy, τ, rfl⟩

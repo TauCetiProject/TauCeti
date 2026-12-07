@@ -91,20 +91,14 @@ theorem exists_eq_eval [Finite ι] (ψ : F) (w : ι → periodicSequences R S) :
     ∃ k : ℕ, ∀ i : ι, ψ (w i) = ψ (const R S ((w i).val k)) := by
   by_cases hD : Nontrivial D
   · obtain ⟨N, hN_pos, hN_per⟩ := exists_periodic_of_finite w
-    let ιN : (Fin N → S) →+* periodicSequences R S :=
-      { toFun g := ⟨fun n ↦ g ⟨n % N, Nat.mod_lt n hN_pos⟩,
-          (mem_periodicSequences_iff ..).mpr ⟨N, hN_pos, fun n ↦ by simp [Nat.add_mod_right]⟩⟩
-        map_one' := rfl
-        map_mul' _ _ := rfl
-        map_zero' := rfl
-        map_add' _ _ := rfl }
+    let ιN := (ofFin R S N hN_pos).toRingHom
     obtain ⟨k, f, hf⟩ :=
       ((RingHomClass.toRingHom ψ).comp ιN).toNatAlgHom.exists_eq_comp_piEvalAlgHom
     refine ⟨k.val, fun i ↦ ?_⟩
     have hw : ιN (fun j ↦ (w i).val j.val) = w i :=
-      Subtype.ext (funext fun n ↦ (hN_per i).map_mod_nat n)
+      Subtype.ext (funext fun n ↦ by simpa [ιN] using (hN_per i).map_mod_nat n)
     have hc : ιN (Function.const (Fin N) ((w i).val k.val)) = const R S ((w i).val k.val) :=
-      Subtype.ext (funext fun n ↦ by simp [ιN])
+      ofFin_const N hN_pos ((w i).val k.val)
     have h1 := AlgHom.congr_fun hf (fun j ↦ (w i).val j.val)
     have h2 := AlgHom.congr_fun hf (Function.const (Fin N) ((w i).val k.val))
     simp only [RingHom.toNatAlgHom_apply, RingHom.coe_comp, RingHom.coe_coe,

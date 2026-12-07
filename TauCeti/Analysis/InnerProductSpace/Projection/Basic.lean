@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Jon Crall, GPT-6
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Algebra.Group.Semiconj
@@ -198,6 +199,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   a basis is nonzero, the projections onto `(𝕜 ∙ v)ᗮ` of the other basis vectors span it.
 * `Submodule.starProjection_comp_eq_self_iff`: `P_U T = T` if and only if the range of `T` lies
   in `U`.
+* `ContinuousLinearMap.starProjection_topologicalClosure_range_le_iff`: the projection onto the
+  closure of the range of `a` lies under a star projection `r` if and only if `r * a = a`.
 * `Submodule.apply_starProjection_eq_of_forall_mem_orthogonal`,
   `Submodule.mul_starProjection_eq_self`, `Submodule.commute_starProjection_orthogonal_iff`,
   `Submodule.apply_mem_of_commute_starProjection`: additive maps vanishing on `Uᗮ` factor through
@@ -877,6 +880,18 @@ theorem rank_comp_starProjection_le {F : Type*} [TopologicalSpace F] [AddCommMon
   rw [toLinearMap_comp]
   exact Cardinal.lift_le_nat_iff.mp <| (V.lift_rank_comp_starProjection_le (T : E →ₗ[𝕜] F)).trans
     (by simpa using hV)
+
+/-- The orthogonal projection onto the closure of the range of `a` lies under a star projection
+`r` exactly when `r` fixes `a`: `r * a = a`. -/
+theorem starProjection_topologicalClosure_range_le_iff [CompleteSpace E] {r : E →L[𝕜] E}
+    (hr : IsStarProjection r) (a : E →L[𝕜] E) :
+    a.range.topologicalClosure.starProjection ≤ r ↔ r * a = a := by
+  have hclosed := IsIdempotentElem.isClosed_range hr.isIdempotentElem
+  obtain ⟨_, hr'⟩ := isStarProjection_iff_eq_starProjection_range.1 hr
+  rw [hr', Submodule.starProjection_le_starProjection_iff, mul_def,
+    Submodule.starProjection_comp_eq_self_iff]
+  exact ⟨(Submodule.le_topologicalClosure _).trans,
+    fun h => Submodule.topologicalClosure_minimal _ h hclosed⟩
 
 end ContinuousLinearMap
 

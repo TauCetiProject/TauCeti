@@ -118,6 +118,13 @@ noncomputable def gradedCochainComplexXEquiv (p : ℤ) :
     (gradedCochainComplex ℳ dM hdeg hsq).X p ≃ₗ[R] ℳ p :=
   (eqToIso (gradedCochainComplex_X p)).toLinearEquiv
 
+/-- The degree-`p` term of `gradedCochainComplex` is zero when `ℳ p` is. -/
+theorem subsingleton_gradedCochainComplex_X {p : ℤ} (hp : ℳ p = ⊥) :
+    Subsingleton ((gradedCochainComplex ℳ dM hdeg hsq).X p) :=
+  subsingleton_of_forall_eq 0 fun x ↦ (gradedCochainComplexXEquiv p).injective <| by
+    rw [map_zero, Subtype.ext_iff, ZeroMemClass.coe_zero]
+    exact (Submodule.mem_bot R).1 (hp.le (gradedCochainComplexXEquiv p x).property)
+
 /-- Under `gradedCochainComplexXEquiv`, the differential of `gradedCochainComplex` is `dM`. -/
 theorem gradedCochainComplexXEquiv_d (p : ℤ) (x : (gradedCochainComplex ℳ dM hdeg hsq).X p) :
     (gradedCochainComplexXEquiv (p + 1)

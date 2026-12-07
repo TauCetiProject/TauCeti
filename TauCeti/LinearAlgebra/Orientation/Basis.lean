@@ -22,7 +22,10 @@ opposite is positive for any orientation (`TauCeti.exists_basis_orientation_eq_o
 one-vector bases define the same orientation exactly when their vectors lie on the same ray
 (`Module.Basis.orientation_eq_iff_sameRay`). A basis `(t)` of the line `R` itself gives `u` times
 the standard orientation exactly when `u t > 0`
-(`Module.Basis.orientation_eq_units_smul_singleton_iff`).
+(`Module.Basis.orientation_eq_units_smul_singleton_iff`). Moving the vector at position `i` of a
+basis indexed by `Fin (n + 1)` to the front, or the first vector to position `i`, multiplies its
+orientation by `(-1) ^ i` (`Module.Basis.orientation_reindex_cycleRange`,
+`Module.Basis.orientation_reindex_cycleRange_symm`).
 -/
 
 public section
@@ -65,6 +68,22 @@ theorem orientation_eq_iff_sameRay (b b' : Basis ι R E) :
     sameRay_smul_right_iff_of_ne (b.ne_zero default) (b.isUnit_det b').ne_zero]
 
 end Unique
+
+/-- Moving the vector at position `i` of a basis to the front multiplies its orientation by
+`(-1) ^ i`. -/
+theorem orientation_reindex_cycleRange {n : ℕ} (B : Basis (Fin (n + 1)) R E) (i : Fin (n + 1)) :
+    (B.reindex i.cycleRange).orientation = (-1 : Rˣ) ^ (i : ℕ) • B.orientation := by
+  rw [Basis.orientation_reindex, Orientation.reindex_perm, Fin.sign_cycleRange]
+  simp
+
+/-- Moving the first vector of a basis to position `i` multiplies its orientation by
+`(-1) ^ i`. -/
+theorem orientation_reindex_cycleRange_symm {n : ℕ} (B : Basis (Fin (n + 1)) R E)
+    (i : Fin (n + 1)) :
+    (B.reindex i.cycleRange.symm).orientation = (-1 : Rˣ) ^ (i : ℕ) • B.orientation := by
+  rw [Basis.orientation_reindex, Orientation.reindex_perm, Equiv.Perm.sign_symm,
+    Fin.sign_cycleRange]
+  simp
 
 end Module.Basis
 
