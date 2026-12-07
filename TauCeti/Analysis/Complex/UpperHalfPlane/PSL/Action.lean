@@ -48,7 +48,7 @@ Mathlib's `GL(2, ℝ)`-invariance).
 * `Matrix.GLPos.toPSL_smul` — the det-normalized projective representative
   `Matrix.GLPos.toPSL g` of a `GL(2, ℝ)⁺` element acts on `ℍ` exactly as the original element.
 * `TauCeti.ModularGroup.coe_T_zpow_smul` — the integral powers of `T` act by horizontal
-  translations, preserving the imaginary part by `TauCeti.ModularGroup.im_coe_T_zpow_smul`.
+  translations.
 * `TauCeti.UpperHalfPlane.pslS_smul` — `TauCeti.pslS` (the `PSL(2, ℝ)` image of
   `ModularGroup.S`) acts on `ℍ` as `ModularGroup.S` does; `re_pslS_smul` gives its effect on
   the real part, up to the `normSq` factor.
@@ -269,10 +269,5 @@ namespace TauCeti.ModularGroup
 theorem coe_T_zpow_smul (n : ℤ) (z : ℍ) :
     (_root_.ModularGroup.T : PSL(2, ℤ)) ^ n • z = (n : ℝ) +ᵥ z := by
   rw [← QuotientGroup.mk_zpow, UpperHalfPlane.pslMk_smul, UpperHalfPlane.modular_T_zpow_smul]
-
-/-- Every integral power of the projective translation `T` preserves the imaginary part. -/
-theorem im_coe_T_zpow_smul (n : ℤ) (z : ℍ) :
-    ((_root_.ModularGroup.T : PSL(2, ℤ)) ^ n • z).im = z.im := by
-  rw [coe_T_zpow_smul, vadd_im]
 
 end TauCeti.ModularGroup

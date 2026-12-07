@@ -112,8 +112,8 @@ public theorem exists_reduced_halfTurnWord {n : List ℕ} {g : PSL(2, ℤ)} (hg 
     have hshift : halfTurn (n.take k.val).sum * ((T : PSL(2, ℤ)) ^ n.sum) ^ m =
         ((T : PSL(2, ℤ)) ^ n.sum) ^ m * halfTurn c := by
       -- Conjugating by the period translation shifts the centre by one period per power.
-      rw [periodTranslation_zpow, hcenter, halfTurn_add, zpow_neg, mul_assoc, mul_assoc,
-        inv_mul_cancel, mul_one]
+      rw [periodTranslation_zpow, hcenter, halfTurn_add]
+      group
     obtain ⟨l', hmem', hl', heq⟩ := exists_reduced_cons c l hl
     refine ⟨m, l', fun a ha ↦ (hmem' a ha).elim (fun e ↦ e.symm ▸ hc) (hmem a), hl', ?_⟩
     rw [← mul_assoc, hshift, mul_assoc, heq]
@@ -143,9 +143,9 @@ private theorem centerNormSq_eq (a : ℤ) (z : UpperHalfPlane) :
 
 private theorem centerNormSq_halfTurn_lt_one (a : ℤ) (z : UpperHalfPlane)
     (hz : 1 < centerNormSq a z) : centerNormSq a (halfTurn a • z) < 1 := by
-  rw [centerNormSq, coe_halfTurn_smul, sub_right_comm, sub_self, zero_sub, one_div,
-    Complex.normSq_neg, Complex.normSq_inv]
-  exact inv_lt_one_of_one_lt₀ hz
+  rw [centerNormSq, coe_halfTurn_smul]
+  simpa only [centerNormSq, sub_sub_cancel_left, one_div, Complex.normSq_neg, Complex.normSq_inv] using
+    inv_lt_one_of_one_lt₀ hz
 
 private theorem one_lt_centerNormSq_of_one_lt_im (a : ℤ) {z : UpperHalfPlane} (hz : 1 < z.im) :
     1 < centerNormSq a z := by
@@ -215,7 +215,7 @@ public theorem cycleGroup_cuspStabilizer (n : List ℕ) (hdigits : ∀ a ∈ n, 
     obtain ⟨m, l, hmem, hl, rfl⟩ := exists_reduced_halfTurnWord hg.1
     cases l with
     | nil =>
-      rw [← halfTurnWord, halfTurnWord_nil, mul_one]
+      simp only [List.map_nil, List.prod_nil, mul_one]
       exact Subgroup.zpow_mem_zpowers _ m
     | cons a l =>
       obtain ⟨r, hr⟩ := Subgroup.mem_zpowers_iff.mp hg.2
@@ -223,7 +223,7 @@ public theorem cycleGroup_cuspStabilizer (n : List ℕ) (hdigits : ∀ a ∈ n, 
       have hz : 1 < z.im := by norm_num [z, UpperHalfPlane.mk_im]
       have him : (((a :: l).map halfTurn).prod • z).im = z.im := by
         have heq := congrArg (fun g : PSL(2, ℤ) ↦ (g • z).im) hr
-        simpa only [mul_smul, periodTranslation_zpow, im_coe_T_zpow_smul] using heq.symm
+        simpa only [mul_smul, periodTranslation_zpow, coe_T_zpow_smul, vadd_im] using heq.symm
       have hout := one_lt_centerNormSq_of_one_lt_im a (him.symm ▸ hz)
       rw [centerNormSq] at hout
       exact (not_lt_of_gt hout (normSq_sub_prod_halfTurn_smul_lt_one hdigits hz a l hmem hl)).elim
