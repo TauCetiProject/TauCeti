@@ -49,8 +49,9 @@ entries `⟪s eⱼ, ∇_X (s eₖ)⟫` (`CovariantDerivative.inner_orthonormalFr
 which makes it linear in `v` at every point. If `∇` is metric-compatible, then `Γ_s (X)` is
 skew-adjoint (`CovariantDerivative.orthonormalFrameConnectionMatrix_mem_skewAdjoint`), since the
 inner products `⟪s v, s w⟫ = ⟪v, w⟫` are constant. Its entries are the values of the covector
-fields `⟪s eⱼ, ∇ (s eₖ)⟫`, so it is smooth where `s` and `∇` are
-(`CovariantDerivative.contMDiffOn_orthonormalFrameConnectionMatrix`).
+fields `⟪s eⱼ, ∇ (s eₖ)⟫`, so it is smooth where `s` and `∇` are, after composing with any
+continuous linear map `L` out of the endomorphisms of `V`, for instance the identity
+(`CovariantDerivative.contMDiffOn_clm_comp_orthonormalFrameConnectionMatrix`).
 
 **The transformation law.** If `s' = s · g` near `b` for a map `g` into `O(V)`, so that
 `s' y v = s y (g y v)`, then the Leibniz rule gives
@@ -87,8 +88,9 @@ local orthonormal frame through every point.
 
 * `CovariantDerivative.orthonormalFrameConnectionMatrix_apply_apply`:
   `Γ_s (X) v = (s b)⁻¹ (∇_X (s · v))`.
-* `CovariantDerivative.contMDiffOn_orthonormalFrameConnectionMatrix`: the connection matrix is
-  smooth where the frames and `∇` are.
+* `CovariantDerivative.contMDiffOn_clm_comp_orthonormalFrameConnectionMatrix`: the connection
+  matrix, composed with any continuous linear map `L` (for instance the identity), is smooth where
+  the frames and `∇` are.
 * `CovariantDerivative.orthonormalFrameConnectionMatrix_mem_skewAdjoint`: for a metric connection
   the connection matrix is skew-adjoint.
 * `CovariantDerivative.orthonormalFrameConnectionMatrix_of_eventuallyEq_smul`: the transformation
