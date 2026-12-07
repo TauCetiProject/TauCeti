@@ -49,18 +49,6 @@ variable {V : Type x} [AddCommGroup V] [Module k V] [Comodule k H V]
 
 attribute [local instance] Comodule.baseChange
 
-/-- The identification `(K ⊗[k] H) ⧸ I_K ≅ K ⊗[k] (H ⧸ I)` sends the class of `1 ⊗ h` to
-`1 ⊗` the class of `h`, read through the underlying linear map. -/
-private theorem quotientBaseChangeIso_hom_hom_mk_one_tmul (I : HopfIdeal k H) (h : H) :
-    (quotientBaseChangeIso (K := K) I).hom.hom.toLinearMap
-        (Ideal.Quotient.mk (baseChangeHopfIdeal (K := K) I).toIdeal ((1 : K) ⊗ₜ[k] h)) =
-      (1 : K) ⊗ₜ[k] Ideal.Quotient.mk I.toIdeal h :=
-  -- The lemma applies the isomorphism through the categorical coercion, which agrees with the
-  -- underlying linear map only up to unfolding, so it is used through `Eq.trans`.
-  (quotientBaseChangeIso_hom_apply (K := K) I _).trans (by
-    rw [baseChangeMap_apply_tmul, _root_.CommHopfAlgCat.mkQuotient_apply,
-      Ideal.Quotient.mkₐ_eq_mk])
-
 omit [Comodule k H V] in
 /-- A `k`-linear map `H ⧸ I → (K ⊗[k] H) ⧸ I_K` sending the class of `h` to the class of `1 ⊗ h`
 stays injective after tensoring with any `V`, when `K` is faithfully flat over `k`: up to the
@@ -78,7 +66,8 @@ private theorem lTensor_injective_of_apply_mk [Module.FaithfullyFlat k K] (I : H
     | tmul w y =>
       obtain ⟨h, rfl⟩ := Ideal.Quotient.mk_surjective y
       rw [LinearMap.lTensor_tmul, LinearMap.lTensor_tmul, hg, LinearMap.restrictScalars_apply,
-        quotientBaseChangeIso_hom_hom_mk_one_tmul, TensorProduct.leftComm_tmul]
+        CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom, quotientBaseChangeIso_hom_hom_mk_tmul,
+        TensorProduct.leftComm_tmul]
   refine (injective_iff_map_eq_zero _).mpr fun x hx ↦
     (Module.FaithfullyFlat.one_tmul_eq_zero_iff k _ (A := K) x).mp ?_
   rw [← hι x, hx, map_zero, map_zero]
