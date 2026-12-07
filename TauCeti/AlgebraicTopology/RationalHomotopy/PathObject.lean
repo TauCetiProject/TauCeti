@@ -145,21 +145,20 @@ theorem dgTensorDifferential_tensorIntegralFrom_add_tensorIntegralFrom_dgTensorD
       simp [c, this, GradedTensorProduct.tmul, Algebra.algebraMap_eq_smul_one,
         TensorProduct.smul_tmul']
     | add u v hu hv => simp only [map_add, hu, hv]
-  -- The differential of `A ⊗ Λ(t, dt)` is the endomorphism `dA ⊗ 1 + τ ⊗ d` of the contraction.
-  have hd (v : A ⊗[K] PolynomialInterval K) :
-      dgTensorDifferential 𝒜 _ dA (derivative' (R := K)).trivSqZeroExtDifferential
-        (GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X]) v) =
-      GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X])
-        ((dA.rTensor (PolynomialInterval K) +
-          TensorProduct.map ((InternalGrading.ofDecomposition 𝒜).koszulTwist 1)
-            (derivative' (R := K)).trivSqZeroExtDifferential : Module.End K _) v) := by
-    induction v using TensorProduct.inductionOn with
-    | tmul x y => exact (dgTensorDifferential_tmul x y).trans (by simp)
-    | add u v hu hv => simp only [map_add, hu, hv]
   rw [hw]
-  simpa [c, hd, tensorIntegralFrom] using
+  -- By `dgTensorDifferential_of`, the differential of `A ⊗ Λ(t, dt)` is the endomorphism
+  -- `dA ⊗ 1 + τ ⊗ d` of the contraction.
+  simpa [c, dgTensorDifferential_of, tensorIntegralFrom] using
     congrArg (GradedTensorProduct.of K 𝒜 (trivSqZeroExtGrading K K[X] K[X]))
       (LinearMap.congr_fun c.dM_comp_homotopy_add_homotopy_comp_dM w)
+
+/-- On cohomology every evaluation `id_A ⊗ ε_a : A ⊗ Λ(t, dt) → A` is a left inverse of the
+inclusion `ι : A → A ⊗ Λ(t, dt)`, since `(id ⊗ ε_a) ∘ ι` is the identity. -/
+theorem leftInverse_cohomologyMap_tensorEval_dgTensorIncludeLeft (hA : IsDGAlgebra 𝒜 dA)
+    (a : K) : Function.LeftInverse (tensorEval hA a).cohomologyMap
+      (dgTensorIncludeLeft hA (isDGAlgebra K)).cohomologyMap := fun x ↦ by
+  rw [← GradedAlgHom.comp_apply, ← DGAlgHom.cohomologyMap_comp,
+    tensorEval_comp_dgTensorIncludeLeft, DGAlgHom.cohomologyMap_id, GradedAlgHom.id_apply]
 
 /-- In characteristic zero the composite `ι ∘ (id ⊗ ε_a)` of an evaluation with the inclusion
 `ι : A → A ⊗ Λ(t, dt)` is the identity on cohomology. -/
@@ -174,23 +173,18 @@ theorem cohomologyMap_dgTensorIncludeLeft_comp_tensorEval [CharZero K] (hA : IsD
 quasi-isomorphism, with inverse on cohomology induced by the inclusion `x ↦ x ⊗ 1`. -/
 theorem tensorEval_cohomologyMap_bijective [CharZero K] (hA : IsDGAlgebra 𝒜 dA) (a : K) :
     Function.Bijective (tensorEval hA a).cohomologyMap := by
-  have h₁ := congrArg DGAlgHom.cohomologyMap (tensorEval_comp_dgTensorIncludeLeft hA a)
-  have h₂ := cohomologyMap_dgTensorIncludeLeft_comp_tensorEval hA a
-  rw [DGAlgHom.cohomologyMap_comp, DGAlgHom.cohomologyMap_id] at h₁
-  rw [DGAlgHom.cohomologyMap_comp] at h₂
+  have h := cohomologyMap_dgTensorIncludeLeft_comp_tensorEval hA a
+  rw [DGAlgHom.cohomologyMap_comp] at h
   exact Function.bijective_iff_has_inverse.mpr
     ⟨(dgTensorIncludeLeft hA (isDGAlgebra K)).cohomologyMap,
-      fun x ↦ by simpa using DFunLike.congr_fun h₂ x,
-      fun x ↦ by simpa using DFunLike.congr_fun h₁ x⟩
+      fun x ↦ by simpa using DFunLike.congr_fun h x,
+      leftInverse_cohomologyMap_tensorEval_dgTensorIncludeLeft hA a⟩
 
 /-- In characteristic zero the inclusion `A → A ⊗ Λ(t, dt)`, `x ↦ x ⊗ 1`, is a
 quasi-isomorphism. -/
 theorem dgTensorIncludeLeft_cohomologyMap_bijective [CharZero K] (hA : IsDGAlgebra 𝒜 dA) :
     Function.Bijective (dgTensorIncludeLeft hA (isDGAlgebra K)).cohomologyMap := by
-  have hinv : Function.LeftInverse (tensorEval hA 0).cohomologyMap
-      (dgTensorIncludeLeft hA (isDGAlgebra K)).cohomologyMap := fun x ↦ by
-    rw [← GradedAlgHom.comp_apply, ← DGAlgHom.cohomologyMap_comp,
-      tensorEval_comp_dgTensorIncludeLeft, DGAlgHom.cohomologyMap_id, GradedAlgHom.id_apply]
+  have hinv := leftInverse_cohomologyMap_tensorEval_dgTensorIncludeLeft hA (0 : K)
   exact ⟨hinv.injective,
     (hinv.rightInverse_of_injective (tensorEval_cohomologyMap_bijective hA 0).1).surjective⟩
 

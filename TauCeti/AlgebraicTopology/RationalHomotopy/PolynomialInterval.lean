@@ -324,9 +324,9 @@ theorem derivative_fst_integralFrom [CharZero K] (a : K) (x : PolynomialInterval
   induction x.snd using Polynomial.induction_on' with
   | add p q hp hq => simp only [inr_add, map_add, fst_add, hp, hq]
   | monomial n c =>
-    rw [integralFrom_inr_monomial, ← C_mul_X_pow_eq_monomial]
-    simp [derivative_pow, ← mul_assoc]
-    simpa using congrArg C (div_mul_cancel₀ c (Nat.cast_add_one_ne_zero (R := K) n))
+    have hc : C (c / (n + 1)) * ((n : K[X]) + 1) = C c := by
+      simpa using congrArg C (div_mul_cancel₀ c (Nat.cast_add_one_ne_zero (R := K) n))
+    simp [integralFrom_inr_monomial, derivative_pow, ← mul_assoc, hc, C_mul_X_pow_eq_monomial]
 
 /-- In characteristic zero the differential of the integral `∫ₐᵗ x` is the component `x.snd dt`
 of `x` in degree `1`. -/
