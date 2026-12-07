@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
--- `Bialgebra.CounitAlgebra` and its identification with the coefficient algebra live here.
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+-- `Bialgebra.CounitAlgebra` and its identification with the coefficient algebra live here.
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality

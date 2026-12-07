@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.RingTheory.HahnSeries.DualNumber
 
@@ -20,7 +20,7 @@ Let `G` be the affine group over a commutative ring `k` with commutative coordin
 reduction `LG(R[ε]) → LG(R)` along `ε ↦ 0`, the loops over `R[ε]` that are the identity modulo
 `ε`.
 
-Laurent series over `R[ε]` are dual numbers over `R⸨t⸩` (`HahnSeries.dualNumberAlgEquiv`), so
+Laurent series over `R[ε]` are dual numbers over `R⸨t⸩` (`HahnSeries.dualNumberEquiv`), so
 `LG(R[ε]) = G(R⸨t⸩[ε])`, and the points of `G(R⸨t⸩[ε])` over the identity are the points
 `1 + ε x` of the tangent vectors `x` of `G` with values in `R⸨t⸩`
 (`Derivation.mem_ker_mapValue_fstHom_iff`). Hence `derivationMulEquivLoopTangentKer k H R`
@@ -31,9 +31,10 @@ is natural in `R` (`mapValue_mapAlgHom_dualNumberMap_derivationMulEquivLoopTange
 homomorphism of groups acts on these loops by its differential
 (`mapDomain_derivationMulEquivLoopTangentKer`).
 
-The kernel is a group, not a Lie algebra: the bracket is second-order data. Through this
-identification the bracket of `Lie(LG)(R)` is the convolution bracket of the tangent vectors
-`Lie(G)(R⸨t⸩)` (`Derivation.instLieRingCounitAlgebra`). When the augmentation cotangent space of
+The kernel is a group, not a Lie algebra: the bracket is second-order data. Transporting the
+convolution bracket of `Lie(G)(R⸨t⸩)` (`Derivation.instLieRingCounitAlgebra`) through this
+identification gives `Lie(LG)(R)` a bracket; its comparison with the bracket from second-order
+dual-number points is not done here. When the augmentation cotangent space of
 `H` is finite projective over `k`, so that `𝔤 = Lie(G)` is its dual,
 `tensorAddEquivLoopTangentKer k H R` writes `Lie(LG)(R) = R⸨t⸩ ⊗[k] 𝔤 = 𝔤⸨t⸩`: the tensor
 `f ⊗ ξ` is the loop `1 + ε f ξ`. Under this identification the convolution bracket is the
@@ -41,9 +42,8 @@ coefficientwise bracket `[f ⊗ ξ, f' ⊗ ξ'] = f f' ⊗ [ξ, ξ']`
 (`Derivation.tangentScalarExtensionLieEquiv`).
 
 Nothing here needs `k` to be a field or `R` to be reduced. The identification of Laurent series
-over `R[ε]` with dual numbers over `R⸨t⸩` uses that `R[ε]` is free of rank two over `R`; Laurent
-series over an `R`-algebra that is not finite free do not commute with the tensor product in this
-way.
+over `R[ε]` with dual numbers over `R⸨t⸩` uses that `R[ε]` is free of rank two over `R`; for an
+arbitrary `R`-algebra, Laurent series need not commute with the tensor product in this way.
 
 ## Main definitions
 
@@ -112,7 +112,7 @@ theorem mem_loopTangentKer_iff {g : WithConv (H →ₐ[k] R[ε]⸨X⸩)} :
 private noncomputable def loopTangentHom :
     Multiplicative (Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)) →*
       WithConv (H →ₐ[k] R[ε]⸨X⸩) where
-  toFun x := AlgHom.mapValue (HahnSeries.dualNumberAlgEquiv k).symm.toAlgHom
+  toFun x := AlgHom.mapValue (HahnSeries.dualNumberEquiv k).symm.toAlgHom
     x.toAdd.dualNumberPoint
   map_one' := by rw [toAdd_one, Derivation.dualNumberPoint_zero, map_one]
   map_mul' x y := by rw [toAdd_mul, Derivation.dualNumberPoint_add, map_mul]
@@ -120,34 +120,33 @@ private noncomputable def loopTangentHom :
 private theorem loopTangentHom_apply
     (x : Multiplicative (Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩))) :
     loopTangentHom k H R x =
-      AlgHom.mapValue (HahnSeries.dualNumberAlgEquiv k).symm.toAlgHom x.toAdd.dualNumberPoint :=
+      AlgHom.mapValue (HahnSeries.dualNumberEquiv k).symm.toAlgHom x.toAdd.dualNumberPoint :=
   (rfl)
 
 private theorem loopTangentHom_mem
     (x : Multiplicative (Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩))) :
     loopTangentHom k H R x ∈ loopTangentKer k H R := by
-  rw [mem_loopTangentKer_iff, loopTangentHom_apply, ← MonoidHom.comp_apply,
-    ← AlgHom.mapValue_comp, HahnSeries.mapAlgHom_fstHom_comp_dualNumberAlgEquiv_symm]
+  rw [mem_loopTangentKer_iff, loopTangentHom_apply, AlgHom.mapValue_mapValue,
+    HahnSeries.mapAlgHom_fstHom_comp_dualNumberEquiv_symm]
   exact Derivation.mapValue_fstHom_dualNumberPoint _
 
 private theorem loopTangentHom_injective : Function.Injective (loopTangentHom k H R) := by
   intro x y hxy
   rw [loopTangentHom_apply, loopTangentHom_apply] at hxy
   exact Multiplicative.toAdd.injective <| Derivation.dualNumberPoint_injective <|
-    AlgHom.mapValue_injective (HahnSeries.dualNumberAlgEquiv k).symm.injective hxy
+    AlgHom.mapValue_injective (HahnSeries.dualNumberEquiv k).symm.injective hxy
 
 private theorem exists_loopTangentHom_eq {g : WithConv (H →ₐ[k] R[ε]⸨X⸩)}
     (hg : g ∈ loopTangentKer k H R) : ∃ x, loopTangentHom k H R x = g := by
   -- The point of `G(R⸨t⸩[ε])` read off from `g` lies over the identity, so it is some `1 + ε x`.
-  have hg' : AlgHom.mapValue (HahnSeries.dualNumberAlgEquiv k).toAlgHom g ∈
+  have hg' : AlgHom.mapValue (HahnSeries.dualNumberEquiv k).toAlgHom g ∈
       (AlgHom.mapValue (H := H) (fstHom k R⸨X⸩ R⸨X⸩)).ker := by
-    rw [MonoidHom.mem_ker, ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp,
-      HahnSeries.fstHom_comp_dualNumberAlgEquiv]
+    rw [MonoidHom.mem_ker, AlgHom.mapValue_mapValue, HahnSeries.fstHom_comp_dualNumberEquiv]
     exact mem_loopTangentKer_iff.1 hg
   obtain ⟨x, hx⟩ := Derivation.mem_ker_mapValue_fstHom_iff.1 hg'
   refine ⟨.ofAdd x, ?_⟩
-  rw [loopTangentHom_apply, toAdd_ofAdd, hx, ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp,
-    AlgEquiv.symm_comp, AlgHom.mapValue_id, MonoidHom.id_apply]
+  rw [loopTangentHom_apply, toAdd_ofAdd, hx, AlgHom.mapValue_mapValue, AlgEquiv.symm_comp,
+    AlgHom.mapValue_id, MonoidHom.id_apply]
 
 /-- **The Lie algebra of the formal loop group.** The tangent vectors of `G` with values in
 `R⸨t⸩`, the derivations of `H` at the counit, are the loops over `R[ε]` that are the identity
@@ -166,7 +165,7 @@ variable {k H R}
 theorem coe_derivationMulEquivLoopTangentKer_apply
     (x : Multiplicative (Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩))) :
     (derivationMulEquivLoopTangentKer k H R x : WithConv (H →ₐ[k] R[ε]⸨X⸩)) =
-      AlgHom.mapValue (HahnSeries.dualNumberAlgEquiv k).symm.toAlgHom
+      AlgHom.mapValue (HahnSeries.dualNumberEquiv k).symm.toAlgHom
         x.toAdd.dualNumberPoint :=
   (rfl)
 
@@ -181,7 +180,7 @@ theorem coeff_derivationMulEquivLoopTangentKer_apply_ofConv
         inr ((Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩ (x.toAdd h)).coeff n) := by
   rw [coe_derivationMulEquivLoopTangentKer_apply, AlgHom.mapValue_apply, ofConv_toConv,
     AlgHom.comp_apply,
-    AlgEquiv.coe_toAlgHom, HahnSeries.coeff_dualNumberAlgEquiv_symm,
+    AlgEquiv.coe_toAlgHom, HahnSeries.coeff_dualNumberEquiv_symm,
     Derivation.dualNumberPoint_apply]
   simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
 
@@ -210,10 +209,10 @@ theorem mapValue_mapAlgHom_dualNumberMap_derivationMulEquivLoopTangentKer {S : T
         (.ofAdd (Derivation.mapValue (HahnSeries.mapAlgHom f) x.toAdd)) := by
   rw [coe_derivationMulEquivLoopTangentKer_apply, coe_derivationMulEquivLoopTangentKer_apply,
     toAdd_ofAdd,
-    ← Derivation.mapValue_dualNumberMap_dualNumberPoint, ← MonoidHom.comp_apply,
-    ← AlgHom.mapValue_comp, ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp]
+    ← Derivation.mapValue_dualNumberMap_dualNumberPoint, AlgHom.mapValue_mapValue,
+    AlgHom.mapValue_mapValue]
   exact congrArg (AlgHom.mapValue · _) <| AlgHom.ext fun y ↦
-    HahnSeries.mapAlgHom_dualNumberMap_dualNumberAlgEquiv_symm k f y
+    HahnSeries.mapAlgHom_dualNumberMap_dualNumberEquiv_symm k f y
 
 /-- **The differential by dual-number points.** The homomorphism of loop groups given by a
 bialgebra morphism `φ : H' →ₐc[k] H` carries the loop `1 + ε x` to the loop `1 + ε dφ(x)`, for

@@ -26,18 +26,18 @@ coefficients in an arbitrary `A`-algebra `B` are in general not `B ⊗ A⸨t⸩`
 
 ## Main definitions
 
-* `HahnSeries.dualNumberAlgEquiv R`: the isomorphism `A[ε]⟦Γ⟧ ≃ₐ[R] A⟦Γ⟧[ε]`, for the
+* `HahnSeries.dualNumberEquiv R`: the isomorphism `A[ε]⟦Γ⟧ ≃ₐ[R] A⟦Γ⟧[ε]`, for the
   coefficientwise algebra structures `HahnSeries.instAlgebra`.
 
 ## Main results
 
-* `HahnSeries.fst_dualNumberAlgEquiv`, `HahnSeries.snd_dualNumberAlgEquiv`: the two components
+* `HahnSeries.fst_dualNumberEquiv`, `HahnSeries.snd_dualNumberEquiv`: the two components
   are the coefficientwise classical and infinitesimal parts.
-* `HahnSeries.coeff_dualNumberAlgEquiv_symm`: the inverse pairs the coefficients.
-* `HahnSeries.fstHom_comp_dualNumberAlgEquiv`,
-  `HahnSeries.mapAlgHom_fstHom_comp_dualNumberAlgEquiv_symm`: the isomorphism and its inverse are
+* `HahnSeries.coeff_dualNumberEquiv_symm`: the inverse pairs the coefficients.
+* `HahnSeries.fstHom_comp_dualNumberEquiv`,
+  `HahnSeries.mapAlgHom_fstHom_comp_dualNumberEquiv_symm`: the isomorphism and its inverse are
   compatible with the reductions `ε ↦ 0`.
-* `HahnSeries.mapAlgHom_dualNumberMap_dualNumberAlgEquiv_symm`: the isomorphism is natural in the
+* `HahnSeries.mapAlgHom_dualNumberMap_dualNumberEquiv_symm`: the isomorphism is natural in the
   coefficient algebra.
 -/
 
@@ -57,7 +57,7 @@ private theorem commute_single_zero_eps_mapAlgHom_inlAlgHom (x : A⟦Γ⟧) :
     rw [coeff_single_zero_mul, coeff_mul_single_zero]
     exact (commute_eps_left _).eq
 
-/-- The inverse of `HahnSeries.dualNumberAlgEquiv`, as the algebra homomorphism out of the dual
+/-- The inverse of `HahnSeries.dualNumberEquiv`, as the algebra homomorphism out of the dual
 numbers sending `a + ε b` to `a + ε b` read coefficientwise. -/
 private noncomputable def ofDualNumberAlgHom : A⟦Γ⟧[ε] →ₐ[R] A[ε]⟦Γ⟧ :=
   DualNumber.lift ⟨(mapAlgHom (inlAlgHom R A A), single 0 ε),
@@ -86,7 +86,7 @@ private theorem ofDualNumberAlgHom_toDualNumber (x : A[ε]⟦Γ⟧) :
 /-- **Hahn series with dual-number coefficients.** A series over `A[ε]` is the dual number over
 `A⟦Γ⟧` whose classical and infinitesimal parts are the coefficientwise classical and
 infinitesimal parts of the series. -/
-noncomputable def dualNumberAlgEquiv : A[ε]⟦Γ⟧ ≃ₐ[R] A⟦Γ⟧[ε] :=
+noncomputable def dualNumberEquiv : A[ε]⟦Γ⟧ ≃ₐ[R] A⟦Γ⟧[ε] :=
   AlgEquiv.symm
     { ofDualNumberAlgHom R with
       invFun := toDualNumber R
@@ -95,49 +95,49 @@ noncomputable def dualNumberAlgEquiv : A[ε]⟦Γ⟧ ≃ₐ[R] A⟦Γ⟧[ε] :=
 
 /-- The classical part of the image of a series is the series of classical parts. -/
 @[simp]
-theorem fst_dualNumberAlgEquiv (x : A[ε]⟦Γ⟧) :
-    (dualNumberAlgEquiv R x).fst = mapAlgHom (fstHom R A A) x := by
-  simp [dualNumberAlgEquiv, toDualNumber, mapAlgHom_apply]
+theorem fst_dualNumberEquiv (x : A[ε]⟦Γ⟧) :
+    (dualNumberEquiv R x).fst = mapAlgHom (fstHom R A A) x := by
+  simp [dualNumberEquiv, toDualNumber, mapAlgHom_apply]
 
 /-- The infinitesimal part of the image of a series is the series of infinitesimal parts. -/
 @[simp]
-theorem snd_dualNumberAlgEquiv (x : A[ε]⟦Γ⟧) :
-    (dualNumberAlgEquiv R x).snd = x.map ((sndHom A A).restrictScalars R) := by
-  simp [dualNumberAlgEquiv, toDualNumber]
+theorem snd_dualNumberEquiv (x : A[ε]⟦Γ⟧) :
+    (dualNumberEquiv R x).snd = x.map ((sndHom A A).restrictScalars R) := by
+  simp [dualNumberEquiv, toDualNumber]
 
 /-- The inverse isomorphism pairs the coefficients of the classical and infinitesimal parts. -/
 @[simp]
-theorem coeff_dualNumberAlgEquiv_symm (x : A⟦Γ⟧[ε]) (g : Γ) :
-    ((dualNumberAlgEquiv R).symm x).coeff g = inl (x.fst.coeff g) + inr (x.snd.coeff g) :=
+theorem coeff_dualNumberEquiv_symm (x : A⟦Γ⟧[ε]) (g : Γ) :
+    ((dualNumberEquiv R).symm x).coeff g = inl (x.fst.coeff g) + inr (x.snd.coeff g) :=
   coeff_ofDualNumberAlgHom R x g
 
 /-- The coefficientwise classical part of the inverse image of a dual number is its classical
 part. -/
 @[simp]
-theorem mapAlgHom_fstHom_dualNumberAlgEquiv_symm (x : A⟦Γ⟧[ε]) :
-    mapAlgHom (fstHom R A A) ((dualNumberAlgEquiv R).symm x) = x.fst := by
-  rw [← fst_dualNumberAlgEquiv, AlgEquiv.apply_symm_apply]
+theorem mapAlgHom_fstHom_dualNumberEquiv_symm (x : A⟦Γ⟧[ε]) :
+    mapAlgHom (fstHom R A A) ((dualNumberEquiv R).symm x) = x.fst := by
+  rw [← fst_dualNumberEquiv, AlgEquiv.apply_symm_apply]
 
 /-- The classical part of a series over `A[ε]` is the classical part of its image. -/
-theorem fstHom_comp_dualNumberAlgEquiv :
-    (fstHom R A⟦Γ⟧ A⟦Γ⟧).comp (dualNumberAlgEquiv R).toAlgHom =
+theorem fstHom_comp_dualNumberEquiv :
+    (fstHom R A⟦Γ⟧ A⟦Γ⟧).comp (dualNumberEquiv R).toAlgHom =
       mapAlgHom (Γ := Γ) (fstHom R A A) :=
-  AlgHom.ext (fst_dualNumberAlgEquiv R)
+  AlgHom.ext (fst_dualNumberEquiv R)
 
 /-- The classical part of a dual number over `A⟦Γ⟧` is the coefficientwise classical part of its
 inverse image. -/
-theorem mapAlgHom_fstHom_comp_dualNumberAlgEquiv_symm :
+theorem mapAlgHom_fstHom_comp_dualNumberEquiv_symm :
     (mapAlgHom (Γ := Γ) (fstHom R A A)).comp
-        (dualNumberAlgEquiv (Γ := Γ) (A := A) R).symm.toAlgHom =
+        (dualNumberEquiv (Γ := Γ) (A := A) R).symm.toAlgHom =
       fstHom R A⟦Γ⟧ A⟦Γ⟧ :=
-  AlgHom.ext (mapAlgHom_fstHom_dualNumberAlgEquiv_symm R)
+  AlgHom.ext (mapAlgHom_fstHom_dualNumberEquiv_symm R)
 
 /-- **Naturality in the coefficients.** For `f : A →ₐ[R] B`, applying `f` to both parts of the
 coefficients corresponds to applying `f` to both parts of the dual number. -/
-theorem mapAlgHom_dualNumberMap_dualNumberAlgEquiv_symm {B : Type*} [Semiring B] [Algebra R B]
+theorem mapAlgHom_dualNumberMap_dualNumberEquiv_symm {B : Type*} [Semiring B] [Algebra R B]
     (f : A →ₐ[R] B) (x : A⟦Γ⟧[ε]) :
-    mapAlgHom f.dualNumberMap ((dualNumberAlgEquiv R).symm x) =
-      (dualNumberAlgEquiv R).symm ((mapAlgHom (Γ := Γ) f).dualNumberMap x) := by
+    mapAlgHom f.dualNumberMap ((dualNumberEquiv R).symm x) =
+      (dualNumberEquiv R).symm ((mapAlgHom (Γ := Γ) f).dualNumberMap x) := by
   ext g <;> simp
 
 end HahnSeries
