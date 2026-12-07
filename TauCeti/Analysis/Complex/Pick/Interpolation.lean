@@ -114,40 +114,63 @@ theorem eq_of_posSemidef_pickMatrix {z w : ι → ℂ} (hP : (pickMatrix z w).Po
   exact sub_eq_zero.mp (norm_eq_zero.mp
     ((pow_eq_zero_iff two_ne_zero).mp (le_antisymm (by linarith) (by positivity))))
 
-/-- Moving the points by the disc automorphism `φ_a` changes the Pick matrix by a congruence. -/
-private lemma posSemidef_pickMatrix_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1)
-    {z : ι → ℂ} (hz : ∀ i, ‖z i‖ < 1) (w : ι → ℂ) :
-    (pickMatrix (fun i ↦ (z i - a) / (1 - conj a * z i)) w).PosSemidef ↔
-      (pickMatrix z w).PosSemidef := by
+/-- Moving the points by the disc automorphism `φ_a(ξ) = (ξ - a) / (1 - conj a * ξ)` multiplies
+the entry `(i, j)` of the Pick matrix by `(1 - ‖a‖ ^ 2)⁻¹ * d i * conj (d j)`, where
+`d i = 1 - conj a * z i`. -/
+theorem pickMatrix_moebius_left_apply {a : ℂ} (ha : ‖a‖ < 1) {z : ι → ℂ}
+    (hz : ∀ i, ‖z i‖ < 1) (w : ι → ℂ) (i j : ι) :
+    pickMatrix (fun i ↦ (z i - a) / (1 - conj a * z i)) w i j =
+      ((1 - ‖a‖ ^ 2)⁻¹ : ℝ) * ((1 - conj a * z i) * pickMatrix z w i j *
+        conj (1 - conj a * z j)) := by
   have hden i := one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz i).le ha
   have hr := one_sub_sq_norm_pos_of_norm_lt_one ha
   have ha' := one_sub_mul_conj_eq_ofReal a
   have ha0 : 1 - a * conj a ≠ 0 := by rw [ha']; exact_mod_cast hr.ne'
-  refine posSemidef_iff_of_apply_eq_mul_mul_conj (inv_pos.mpr hr) hden fun i j ↦ ?_
   have hj' : conj (1 - conj a * z j) ≠ 0 := (map_ne_zero _).mpr (hden j)
-  rw [RCLike.ofReal_eq_complex_ofReal, pickMatrix_apply, pickMatrix_apply,
+  rw [pickMatrix_apply, pickMatrix_apply,
     one_sub_unitDiscMoebiusFormula_mul_conj_unitDiscMoebiusFormula (hden i) (hden j),
     Complex.ofReal_inv, ← ha']
   field_simp
 
-/-- Moving the values by the disc automorphism `φ_b` changes the Pick matrix by a congruence
-when every value lies in the closed unit disc. -/
-private lemma posSemidef_pickMatrix_moebius_right_iff {b : ℂ} (hb : ‖b‖ < 1)
-    {z w : ι → ℂ} (hw : ∀ i, ‖w i‖ ≤ 1) :
-    (pickMatrix z (fun i ↦ (w i - b) / (1 - conj b * w i))).PosSemidef ↔
-      (pickMatrix z w).PosSemidef := by
+/-- Moving the points by the disc automorphism `φ_a` changes the Pick matrix by a congruence, so
+it does not change positive semidefiniteness. -/
+theorem posSemidef_pickMatrix_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1)
+    {z : ι → ℂ} (hz : ∀ i, ‖z i‖ < 1) (w : ι → ℂ) :
+    (pickMatrix (fun i ↦ (z i - a) / (1 - conj a * z i)) w).PosSemidef ↔
+      (pickMatrix z w).PosSemidef :=
+  posSemidef_iff_of_apply_eq_mul_mul_conj (inv_pos.mpr (one_sub_sq_norm_pos_of_norm_lt_one ha))
+    (fun i ↦ one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz i).le ha)
+    (pickMatrix_moebius_left_apply ha hz w)
+
+/-- Moving the values by the disc automorphism `φ_b(ξ) = (ξ - b) / (1 - conj b * ξ)` multiplies
+the entry `(i, j)` of the Pick matrix by `(1 - ‖b‖ ^ 2) * e i * conj (e j)`, where
+`e i = (1 - conj b * w i)⁻¹`, when every value lies in the closed unit disc. -/
+theorem pickMatrix_moebius_right_apply {b : ℂ} (hb : ‖b‖ < 1) {z w : ι → ℂ}
+    (hw : ∀ i, ‖w i‖ ≤ 1) (i j : ι) :
+    pickMatrix z (fun i ↦ (w i - b) / (1 - conj b * w i)) i j =
+      ((1 - ‖b‖ ^ 2 : ℝ) : ℂ) * ((1 - conj b * w i)⁻¹ * pickMatrix z w i j *
+        conj (1 - conj b * w j)⁻¹) := by
   have hden i := one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw i) hb
-  have hr := one_sub_sq_norm_pos_of_norm_lt_one hb
   have hb' := one_sub_mul_conj_eq_ofReal b
-  refine posSemidef_iff_of_apply_eq_mul_mul_conj hr (fun i ↦ inv_ne_zero (hden i)) fun i j ↦ ?_
   have hj' : conj (1 - conj b * w j) ≠ 0 := (map_ne_zero _).mpr (hden j)
-  rw [RCLike.ofReal_eq_complex_ofReal, pickMatrix_apply, pickMatrix_apply,
+  rw [pickMatrix_apply, pickMatrix_apply,
     one_sub_unitDiscMoebiusFormula_mul_conj_unitDiscMoebiusFormula (hden i) (hden j),
     ← hb', map_inv₀]
   field_simp
 
+/-- Moving the values by the disc automorphism `φ_b` changes the Pick matrix by a congruence
+when every value lies in the closed unit disc, so it does not change positive
+semidefiniteness. -/
+theorem posSemidef_pickMatrix_moebius_right_iff {b : ℂ} (hb : ‖b‖ < 1)
+    {z w : ι → ℂ} (hw : ∀ i, ‖w i‖ ≤ 1) :
+    (pickMatrix z (fun i ↦ (w i - b) / (1 - conj b * w i))).PosSemidef ↔
+      (pickMatrix z w).PosSemidef :=
+  posSemidef_iff_of_apply_eq_mul_mul_conj (one_sub_sq_norm_pos_of_norm_lt_one hb)
+    (fun i ↦ inv_ne_zero (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw i) hb))
+    (pickMatrix_moebius_right_apply hb hw)
+
 /-- Interpolation is unchanged when the points are moved by the disc automorphism `φ_a`. -/
-private lemma exists_interpolating_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1) {z : ι → ℂ}
+theorem exists_interpolating_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1) {z : ι → ℂ}
     (hz : ∀ i, ‖z i‖ < 1) (w : ι → ℂ) :
     (∃ f, IsSchurFunction f ∧ ∀ i, f (z i) = w i) ↔
       ∃ g, IsSchurFunction g ∧ ∀ i, g ((z i - a) / (1 - conj a * z i)) = w i := by
@@ -167,7 +190,7 @@ private lemma exists_interpolating_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1)
 
 /-- Interpolation is unchanged when the values are moved by the disc automorphism `φ_b`, if some
 point `z i₀ = 0` carries the value `b` and every value lies in the closed unit disc. -/
-private lemma exists_interpolating_moebius_right_iff {b : ℂ} (hb : ‖b‖ < 1) {z w : ι → ℂ}
+theorem exists_interpolating_moebius_right_iff {b : ℂ} (hb : ‖b‖ < 1) {z w : ι → ℂ}
     (hw : ∀ i, ‖w i‖ ≤ 1) {i₀ : ι} (hz₀ : z i₀ = 0) (hw₀ : w i₀ = b) :
     (∃ f, IsSchurFunction f ∧ ∀ i, f (z i) = w i) ↔
       ∃ g, IsSchurFunction g ∧ ∀ i, g (z i) = (w i - b) / (1 - conj b * w i) := by
@@ -191,7 +214,7 @@ private lemma exists_interpolating_moebius_right_iff {b : ℂ} (hb : ‖b‖ < 1
 
 /-- A Schur function vanishing at `0` takes the values `w j` at the nonzero points `z j` exactly
 when its divided difference at `0` takes the values `w j / z j`. -/
-private lemma exists_interpolating_option_zero_iff {z w : Option ι → ℂ} (hz₀ : z none = 0)
+theorem exists_interpolating_option_zero_iff {z w : Option ι → ℂ} (hz₀ : z none = 0)
     (hw₀ : w none = 0) (hz : ∀ j, z (some j) ≠ 0) :
     (∃ f, IsSchurFunction f ∧ ∀ o, f (z o) = w o) ↔
       ∃ h, IsSchurFunction h ∧ ∀ j, h (z (some j)) = w (some j) / z (some j) := by
@@ -212,7 +235,7 @@ private lemma exists_interpolating_option_zero_iff {z w : Option ι → ℂ} (hz
 
 /-- A Pick matrix whose point `z none` and value `w none` are `0` is positive semidefinite exactly
 when the Pick matrix of the other points and the values `w j / z j` is. -/
-private lemma posSemidef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
+theorem posSemidef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
     (hz₀ : z none = 0) (hw₀ : w none = 0) (hz : ∀ j, z (some j) ≠ 0)
     (hz₁ : ∀ j, ‖z (some j)‖ < 1) :
     (pickMatrix z w).PosSemidef ↔
