@@ -36,6 +36,53 @@ variable {S : Scheme.{u}} {E : EllipticCurveGeom S}
 
 variable {N : ℕ}
 
+/-- A point has exact order `N` as soon as an ideal sheaf equal to its divisor of multiples is a
+subgroup scheme. The transport is done once here, along the equality as a whole: rewriting the
+dependent fields separately would keep the old inclusion in a proof argument. -/
+theorem isOfExactOrder_of_multiplesDivisor_eq {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
+    {I : E.carrier.IdealSheafData} (hI : E.multiplesDivisor P N = I)
+    (h : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
+      IsMonHom (Over.homMk I.subschemeι :
+        Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap)) :
+    E.IsOfExactOrder P N := by
+  subst hI
+  exact isOfExactOrder_def.mpr h
+
+section Generator
+
+variable (E) [NeZero N]
+
+/-- For a homomorphism from the constant cyclic group, the divisor of the multiples
+of its generator is the divisor of the whole family of sections. -/
+theorem multiplesDivisor_ofAdd_one
+    (φ : Multiplicative (ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) :
+    E.multiplesDivisor (φ (.ofAdd 1)) N = E.pointsDivisor φ := by
+  rw [multiplesDivisor_eq_pointsDivisor]
+  let e : Fin N ≃ Multiplicative (ZMod N) :=
+    ((ZMod.finEquiv N).toEquiv.trans (Equiv.addRight 1)).trans Multiplicative.ofAdd
+  have he (a : Fin N) : φ (.ofAdd 1) ^ (a.val + 1) = φ (e a) := by
+    rw [← map_pow]
+    congr 1
+    apply Multiplicative.toAdd.injective
+    simp only [toAdd_pow, toAdd_ofAdd, nsmul_eq_mul, Nat.cast_add, Nat.cast_one,
+      _root_.mul_one, e, Equiv.trans_apply, RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv,
+      Equiv.coe_addRight, ZMod.finEquiv_apply]
+  simp_rw [he]
+  exact E.pointsDivisor_comp_equiv φ e
+
+omit [NeZero N] in
+/-- An automorphism of the indexing cyclic group leaves the subgroup divisor unchanged. -/
+theorem multiplesDivisor_indexAut
+    (φ : Multiplicative (ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
+    (σ : MulAut (Multiplicative (ZMod N))) :
+    E.multiplesDivisor (φ (σ (.ofAdd 1))) N = E.multiplesDivisor (φ (.ofAdd 1)) N := by
+  obtain rfl | _ := eq_zero_or_neZero N
+  · simp only [multiplesDivisor_zero]
+  exact (E.multiplesDivisor_ofAdd_one (φ.comp σ.toMonoidHom)).trans
+    ((E.pointsDivisor_comp_equiv φ σ.toEquiv).trans (E.multiplesDivisor_ofAdd_one φ).symm)
+
+end Generator
+
 /-- A naive point of exact order is a Drinfeld point of exact order where the level is invertible.
 This implication is valid over arbitrary, possibly nonreduced base schemes. -/
 theorem IsOfNaiveExactOrder.isOfExactOrder
@@ -55,25 +102,9 @@ theorem IsOfNaiveExactOrder.isOfExactOrder
     rw [this, map_one]
   have hgrp := hφ.exists_grpObj_isMonHom_pointsDivisor hN hkill
   have hI : E.multiplesDivisor P N = E.pointsDivisor φ := by
-    rw [multiplesDivisor_eq_pointsDivisor]
-    let e : Fin N ≃ Multiplicative (ZMod N) :=
-      ((ZMod.finEquiv N).toEquiv.trans (Equiv.addRight 1)).trans Multiplicative.ofAdd
-    have he (a : Fin N) : P ^ (a.val + 1) = φ (e a) := by
-      rw [← hφ1, ← map_pow]
-      congr 1
-      apply Multiplicative.toAdd.injective
-      simp only [toAdd_pow, toAdd_ofAdd, nsmul_eq_mul, Nat.cast_add, Nat.cast_one,
-        _root_.mul_one, e, Equiv.trans_apply, RingEquiv.toEquiv_eq_coe,
-        RingEquiv.coe_toEquiv, Equiv.coe_addRight, ZMod.finEquiv_apply]
-    simp_rw [he]
-    exact E.pointsDivisor_comp_equiv φ e
-  -- Transport the subgroup predicate as a whole; rewriting its dependent structure fields
-  -- separately would retain the old inclusion's proof argument.
-  let H (I : E.carrier.IdealSheafData) : Prop :=
-    ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
-      IsMonHom (Over.homMk I.subschemeι : Over.mk (I.subschemeι ≫ E.structureMap) ⟶
-        Over.mk E.structureMap)
-  exact isOfExactOrder_def.mpr ((congrArg H hI).mpr hgrp)
+    rw [← hφ1]
+    exact E.multiplesDivisor_ofAdd_one φ
+  exact isOfExactOrder_of_multiplesDivisor_eq hI hgrp
 
 /-- Drinfeld and naive exact order agree where the level is invertible. -/
 @[simp]
