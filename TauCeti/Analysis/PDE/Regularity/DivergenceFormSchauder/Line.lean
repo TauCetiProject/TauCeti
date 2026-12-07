@@ -104,18 +104,9 @@ theorem setIntegral_mul_gradient_intervalDomainEquivL_restrictL_mul_deriv_eq {t�
   set ψ : 𝓓(Omega, ℝ) := lineEquiv.toContinuousLinearEquiv.transportTestFunction ℝ hmaps φ
   have hψ : ∀ y, ψ y = φ (y 0) := fun y => by
     simp [ψ, ContinuousLinearEquiv.transportTestFunction_apply]
-  have hdψ : ∀ y, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) y = lineEquiv (deriv φ (y 0)) := by
-    intro y
-    rw [← lineEquiv_ofLp_zero (∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) y)]
-    congr 1
-    have h := ContinuousLinearEquiv.inner_gradient_transportTestFunction
-      lineEquiv.toContinuousLinearEquiv hmaps φ y (lineEquiv 1)
-    have h1 : ⟪lineEquiv 1, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) y⟫_ℝ =
-        (∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) y) 0 := by
-      rw [PiLp.inner_apply, Fin.sum_univ_one, lineEquiv_apply_zero]
-      simp
-    rw [← h1, h]
-    simp [gradient_eq_deriv']
+  have hdψ : ∀ y, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) y = lineEquiv (deriv φ (y 0)) := fun y => by
+    rw [show (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) = fun y => φ (y 0) from funext hψ]
+    exact gradient_comp_apply_zero φ y
   -- Off the interval domain, `ψ` and its gradient vanish.
   have hzero : ∀ x, x ∉ intervalDomain t₀ t₁ → φ (x 0) = 0 ∧ deriv φ (x 0) = 0 := by
     intro x hx
@@ -151,43 +142,31 @@ private theorem uniformlyEllipticOn_holderOnWith_lineEquiv_apply_zero_zero
     (hI : MapsTo lineEquiv I S) :
     (∀ t ∈ I, lam ≤ a (lineEquiv t) 0 0 ∧ a (lineEquiv t) 0 0 ≤ Lam) ∧
       HolderOnWith Ka α (fun t => a (lineEquiv t) 0 0) I := by
-  -- The entry `A₀₀` is the bilinear form of `A` on the unit vector `lineEquiv 1`.
+  -- The entry `A₀₀` is the bilinear form of `A` on the unit vector `lineEquiv 1`, which is
+  -- `1`-Lipschitz in the bilinear form.
   have he : ∀ A : Matrix (Fin 1) (Fin 1) ℝ,
-      A 0 0 = matrixBilinearForm A (lineEquiv 1) (lineEquiv 1) := fun A => by
+      matrixBilinearForm A (lineEquiv 1) (lineEquiv 1) = A 0 0 := fun A => by
     simp [matrixBilinearForm_apply, dotProduct, Matrix.mulVec]
-  refine ⟨fun t ht => ⟨?_, (abs_le.1 (h.abs_apply_le (hI ht) 0 0)).2⟩,
-    HolderOnWith.of_dist_le fun t ht s hs => ?_⟩
+  have hev : LipschitzWith 1
+      fun B : EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ =>
+        B (lineEquiv 1) (lineEquiv 1) :=
+    LipschitzWith.of_dist_le_mul fun B B' => by
+      simpa [dist_eq_norm] using (B - B').le_opNorm₂ (lineEquiv 1) (lineEquiv 1)
+  refine ⟨fun t ht => ⟨?_, (abs_le.1 (h.abs_apply_le (hI ht) 0 0)).2⟩, ?_⟩
   · simpa [Matrix.toQuadraticForm'_apply, dotProduct, Matrix.mulVec] using
       h.lower_bound (hI ht) (lineEquiv 1)
-  calc dist (a (lineEquiv t) 0 0) (a (lineEquiv s) 0 0)
-      = ‖(matrixBilinearForm (a (lineEquiv t)) - matrixBilinearForm (a (lineEquiv s)))
-          (lineEquiv 1) (lineEquiv 1)‖ := by
-        rw [Real.dist_eq, he (a (lineEquiv t)), he (a (lineEquiv s)), Real.norm_eq_abs,
-          sub_apply, sub_apply]
-    _ ≤ ‖matrixBilinearForm (a (lineEquiv t)) - matrixBilinearForm (a (lineEquiv s))‖ *
-          ‖lineEquiv 1‖ * ‖lineEquiv 1‖ := ContinuousLinearMap.le_opNorm₂ _ _ _
-    _ = dist (matrixBilinearForm (a (lineEquiv t))) (matrixBilinearForm (a (lineEquiv s))) := by
-        rw [LinearIsometryEquiv.norm_map, norm_one, mul_one, mul_one]
-        exact (dist_eq_norm (matrixBilinearForm (a (lineEquiv t)))
-          (matrixBilinearForm (a (lineEquiv s)))).symm
-    _ ≤ Ka * dist (lineEquiv t) (lineEquiv s) ^ (α : ℝ) := haK.dist_le (hI ht) (hI hs)
-    _ = Ka * dist t s ^ (α : ℝ) := by rw [LinearIsometryEquiv.dist_map]
+  simpa [Function.comp_def, he] using
+    hev.comp_holderOnWith (haK.comp_lipschitzOnWith lineEquiv.lipschitzWith.lipschitzOnWith hI)
 
 /-- Along `TauCeti.PDE.lineEquiv`, the coordinate `-G₀` of an `α`-Hölder field `G` on `S` is
 `α`-Hölder with the same constant on every set of `ℝ` carried into `S`. -/
 private theorem holderOnWith_neg_lineEquiv_apply_zero {S : Set (EuclideanSpace ℝ (Fin 1))}
     {G : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)} {KG α : ℝ≥0}
     (hGK : HolderOnWith KG α G S) {I : Set ℝ} (hI : MapsTo lineEquiv I S) :
-    HolderOnWith KG α (fun t => -G (lineEquiv t) 0) I :=
-  HolderOnWith.of_dist_le fun t ht s hs => by
-    calc dist (-G (lineEquiv t) 0) (-G (lineEquiv s) 0)
-        = ‖(G (lineEquiv t) - G (lineEquiv s)) 0‖ := by
-          rw [dist_neg_neg, dist_eq_norm, PiLp.sub_apply]
-      _ ≤ ‖G (lineEquiv t) - G (lineEquiv s)‖ := PiLp.norm_apply_le _ _
-      _ ≤ KG * dist (lineEquiv t) (lineEquiv s) ^ (α : ℝ) := by
-          rw [← dist_eq_norm]
-          exact hGK.dist_le (hI ht) (hI hs)
-      _ = KG * dist t s ^ (α : ℝ) := by rw [LinearIsometryEquiv.dist_map]
+    HolderOnWith KG α (fun t => -G (lineEquiv t) 0) I := by
+  -- The map `v ↦ -v 0` is the isometry `lineEquiv.symm` followed by negation.
+  simpa [Function.comp_def] using (isometry_neg.comp lineEquiv.symm.isometry).comp_holderOnWith
+    (hGK.comp_lipschitzOnWith lineEquiv.lipschitzWith.lipschitzOnWith hI)
 
 /-- A datum `f ∈ L^q(S)`, for `S` containing the interval domain `(t₀, t₁)`, lies in `L^q` of the
 real interval along `TauCeti.PDE.lineEquiv`, with at most its norm on `S`. -/
@@ -200,7 +179,7 @@ private theorem memLp_comp_lineEquiv_and_toReal_eLpNorm_le {t₀ t₁ : ℝ}
         (eLpNorm f q (volume.restrict S)).toReal := by
   have hfI := hf.mono_measure (Measure.restrict_mono hS le_rfl)
   refine ⟨hfI.comp_measurePreserving measurePreserving_lineEquiv_restrict, ?_⟩
-  rw [show (fun t => f (lineEquiv t)) = f ∘ lineEquiv from rfl,
+  rw [← Function.comp_def,
     eLpNorm_comp_measurePreserving hfI.aestronglyMeasurable measurePreserving_lineEquiv_restrict]
   exact ENNReal.toReal_mono hf.eLpNorm_lt_top.ne
     (eLpNorm_mono_measure _ (Measure.restrict_mono hS le_rfl))
