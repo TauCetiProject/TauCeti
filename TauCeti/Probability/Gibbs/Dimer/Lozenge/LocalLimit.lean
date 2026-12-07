@@ -30,11 +30,12 @@ statistics.
 
 Local limits of finite measures are unique (`TauCeti.LocalConvergence.unique`), local limits of
 probability measures are probability measures (`TauCeti.LocalConvergence.isProbabilityMeasure`),
-a constant family converges to itself around the origin (`TauCeti.localConvergence_const`),
-shifting every vertex `v_k` by `w` shifts the limit (`TauCeti.LocalConvergence.add_const`), and
-local limits pass to reindexings such as subsequences (`TauCeti.LocalConvergence.comp`). Since
-cylinders are clopen and the space of probability measures on `TriEdge → Bool` is weakly compact,
-local convergence of probability measures is the weak convergence of the translated measures
+a constant family converges to itself around the origin
+(`MeasureTheory.Measure.localConvergence_const`), shifting every vertex `v_k` by `w` shifts the
+limit (`TauCeti.LocalConvergence.add_const`), and local limits pass to reindexings such as
+subsequences (`TauCeti.LocalConvergence.comp`). Since cylinders are clopen and the space of
+probability measures on `TriEdge → Bool` is weakly compact, local convergence of probability
+measures is the weak convergence of the translated measures
 (`TauCeti.localConvergence_iff_tendsto`), in particular weak convergence itself around the origin
 (`TauCeti.localConvergence_zero_iff_tendsto`). It is enough that the masses of the configurations
 containing every edge of a translated window converge, the criterion by correlation functions
@@ -128,8 +129,8 @@ theorem localConvergence_zero_iff :
 
 /-- The mass of a cylinder under the translate `τ_{−w *} μ` of a measure is the mass under `μ` of
 the translated cylinder. -/
-theorem map_neg_vadd_setOf_forall_mem_eq (μ : Measure (TriEdge → Bool)) (w : ℤ × ℤ)
-    (E : Finset TriEdge) (σ : TriEdge → Bool) :
+theorem _root_.MeasureTheory.Measure.map_neg_vadd_setOf_forall_mem_eq
+    (μ : Measure (TriEdge → Bool)) (w : ℤ × ℤ) (E : Finset TriEdge) (σ : TriEdge → Bool) :
     μ.map (-w +ᵥ ·) {ω | ∀ e ∈ E, ω e = σ e} = μ {ω | ∀ e ∈ E, ω (w +ᵥ e) = σ e} := by
   have hC : MeasurableSet {ω : TriEdge → Bool | ∀ e ∈ E, ω e = σ e} :=
     FullShift.measurableSet_cylinder E σ
@@ -144,7 +145,7 @@ theorem localConvergence_iff_map :
     LocalConvergence l μ v ν ↔ ∀ (E : Finset TriEdge) (σ : TriEdge → Bool),
       Tendsto (fun k => (μ k).map (-v k +ᵥ ·) {ω | ∀ e ∈ E, ω e = σ e}) l
         (𝓝 (ν {ω | ∀ e ∈ E, ω e = σ e})) := by
-  simp only [map_neg_vadd_setOf_forall_mem_eq, localConvergence_iff]
+  simp only [Measure.map_neg_vadd_setOf_forall_mem_eq, localConvergence_iff]
 
 /-- **Local limits are unique**: two finite local limits of the same measures around the same
 vertices along a non-trivial filter are equal. -/
@@ -161,7 +162,7 @@ theorem LocalConvergence.isProbabilityMeasure [l.NeBot] (h : LocalConvergence l 
     hμ.mono fun k hk => hk.measure_univ.symm⟩
 
 /-- A constant family of measures converges locally to itself around the origin. -/
-theorem localConvergence_const (μ : Measure (TriEdge → Bool)) :
+theorem _root_.MeasureTheory.Measure.localConvergence_const (μ : Measure (TriEdge → Bool)) :
     LocalConvergence l (fun _ => μ) (fun _ => 0) μ := fun E σ => by
   simp only [zero_vadd]
   exact tendsto_const_nhds
@@ -174,7 +175,7 @@ theorem LocalConvergence.add_const (h : LocalConvergence l μ v ν) (w : ℤ × 
   classical
   have hE := h (E.image (w +ᵥ ·)) fun e => σ (-w +ᵥ e)
   simp only [Finset.forall_mem_image, neg_vadd_vadd] at hE
-  simpa only [map_neg_vadd_setOf_forall_mem_eq, add_vadd] using hE
+  simpa only [Measure.map_neg_vadd_setOf_forall_mem_eq, add_vadd] using hE
 
 /-- Local convergence along a filter implies local convergence along every finer filter. -/
 theorem LocalConvergence.mono_left {l' : Filter ι} (h : LocalConvergence l μ v ν) (hl : l' ≤ l) :
