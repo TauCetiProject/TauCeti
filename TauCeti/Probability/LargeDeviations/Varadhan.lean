@@ -287,11 +287,8 @@ variable {ι X : Type*} {l : Filter ι} {ε : ι → ℝ≥0} {I : X → ℝ≥0
 
 /-- **Lower bound from the Laplace principle.** On a completely regular space, at an inverse speed
 tending to `0`, the Laplace principle implies the lower bound of the large deviation principle on
-every open set `G`. For `x ∈ G` and a level `z < -I x`, a continuous `g : X → [0, 1]` with
-`g x = 0` and `g = 1` off `G` gives the test function `z * g`. Its exponential moment is at most
-`μ i G` plus an error of rate at most `z`, and the principle of the largest term bounds the rate of
-`μ i G` below by `z`. Neither total mass `1` nor a good rate function is needed: the total masses
-have rate at most `0` by `LaplacePrinciple.tendsto_log_measure_univ`. -/
+every open set `G`: `-(⨅ x ∈ G, I x) ≤ liminf ε i * log (μ i G)`. Neither total mass `1` nor a
+good rate function is needed, and the rate function need not be lower semicontinuous. -/
 theorem LaplacePrinciple.le_liminf_coe_mul_log_measure [TopologicalSpace X]
     [CompletelyRegularSpace X] [MeasurableSpace X] {μ : ι → Measure X}
     (h : LaplacePrinciple l ε μ I) (hε : Tendsto ε l (𝓝 0)) {G : Set X} (hG : IsOpen G) :
@@ -303,14 +300,14 @@ theorem LaplacePrinciple.le_liminf_coe_mul_log_measure [TopologicalSpace X]
   refine EReal.ge_of_forall_gt_iff_ge.1 fun z hz => ?_
   have hz0 : z ≤ 0 :=
     EReal.coe_nonpos.1 (hz.le.trans (EReal.neg_le_zero.2 (EReal.coe_ennreal_nonneg _)))
-  -- The test function `z * g` vanishes at `x`, is nonpositive, and equals `z` off `G`.
+  -- For `x ∈ G` and a level `z < -I x`, a continuous `g : X → [0, 1]` with `g x = 0` and `g = 1`
+  -- off `G` gives the test function `z * g`, which vanishes at `x`, is nonpositive, and equals
+  -- `z` off `G`. Its exponential moment is at most `μ i G` plus an error of rate at most `z`, and
+  -- the principle of the largest term bounds the rate of `μ i G` below by `z`.
   obtain ⟨g, hg, hgx, hgG⟩ := CompletelyRegularSpace.completely_regular_isOpen x G hG hx
   obtain ⟨f, hf⟩ : ∃ f : X →ᵇ ℝ, ∀ y, f y = z * g y :=
-    ⟨.ofNormedAddCommGroup (fun y => z * g y) (continuous_const.mul
-      (continuous_subtypeVal.comp hg)) |z| fun y => by
-        rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs,
-          abs_of_nonneg (unitInterval.nonneg (g y))]
-        exact mul_le_of_le_one_right (abs_nonneg z) (unitInterval.le_one (g y)), fun _ => rfl⟩
+    ⟨z • (BoundedContinuousFunction.mkOfCompact ⟨((↑) : unitInterval → ℝ),
+      continuous_subtypeVal⟩).compContinuous ⟨g, hg⟩, fun _ => rfl⟩
   -- The exponential moment of `f` is at most `μ i G + exp (z / ε i) * μ i univ`.
   have hint (i : ι) : ∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε i)) ∂μ i ≤
       μ i G + ENNReal.ofReal (Real.exp (z / ε i)) * μ i Set.univ := by
@@ -351,11 +348,8 @@ variable [PseudoEMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ
 
 /-- **Upper bound from the Laplace principle.** On a pseudo-extended-metric space, for a good rate
 function, the Laplace principle implies the upper bound of the large deviation principle on every
-closed set `F`. For a level `c ≤ 0` the test function `c * (1 - thickenedIndicator δ F)` vanishes
-on `F` and equals `c` off the `δ`-thickening of `F`, so it bounds the measure of `F` by its
-exponential moment, whose rate is at most the larger of `c` and the negated infimum of the rate
-function over the thickening; goodness makes the latter tend to the negated infimum over `F` as
-`δ` tends to `0`. -/
+closed set `F`: `limsup ε i * log (μ i F) ≤ -(⨅ x ∈ F, I x)`. No condition on the inverse speed
+and no total mass `1` is needed. -/
 theorem LaplacePrinciple.limsup_coe_mul_log_measure_le (h : LaplacePrinciple l ε μ I)
     (hI : IsGoodRateFunction I) {F : Set X} (hF : IsClosed F) :
     limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i F)) l ≤
@@ -363,18 +357,17 @@ theorem LaplacePrinciple.limsup_coe_mul_log_measure_le (h : LaplacePrinciple l �
   rcases l.eq_or_neBot with rfl | hl
   · simp
   refine EReal.le_of_forall_lt_iff_le.1 fun z hz => ?_
+  -- Goodness gives a `δ`-thickening of `F` over which the negated infimum of `I` is below `z`.
   obtain ⟨δ, hδ, hδz⟩ := hI.exists_neg_coe_biInf_cthickening_lt hF hz
-  -- The test function `c * (1 - thickenedIndicator δ F)` at the level `c = min z 0`.
+  -- At the level `c = min z 0`, the test function `c * (1 - thickenedIndicator δ F)` vanishes on
+  -- `F` and equals `c` off the thickening, so it bounds the measure of `F` by its exponential
+  -- moment, whose rate is at most the larger of `c` and the negated infimum of `I` over the
+  -- thickening.
   set c := min z 0
   have hg (y : X) : (0 : ℝ) ≤ 1 - thickenedIndicator hδ F y :=
     sub_nonneg.2 (NNReal.coe_le_one.2 (thickenedIndicator_le_one hδ F y))
   obtain ⟨f, hf⟩ : ∃ f : X →ᵇ ℝ, ∀ y, f y = c * (1 - thickenedIndicator hδ F y) :=
-    ⟨.ofNormedAddCommGroup (fun y => c * (1 - thickenedIndicator hδ F y))
-      (continuous_const.mul (continuous_const.sub
-        (NNReal.continuous_coe.comp (thickenedIndicator hδ F).continuous))) |c| fun y => by
-        rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (hg y)]
-        exact mul_le_of_le_one_right (abs_nonneg c)
-          (sub_le_self 1 (thickenedIndicator hδ F y).coe_nonneg), fun _ => rfl⟩
+    ⟨c • (1 - (thickenedIndicator hδ F).comp _ NNReal.isometry_coe.lipschitzWith), fun _ => rfl⟩
   calc limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i F)) l
       ≤ limsup (fun i => ((ε i : ℝ) : EReal) *
           ENNReal.log (∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε i)) ∂μ i)) l := by
