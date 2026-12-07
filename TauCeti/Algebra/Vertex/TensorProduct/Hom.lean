@@ -40,7 +40,8 @@ def tensorProductHomLeft : A.Hom (A.tensorProduct B) where
   toLinearMap := (TensorProduct.mk R V W).flip B.vacuum
   map_vacuum' := (A.tensorProduct_vacuum B).symm
   map_ncoeff_field_apply' a b n := by
-    simpa only [VertexOperator.ncoeff_rTensor, LinearMap.rTensor_tmul] using
+    simpa only [LinearMap.toFun_eq_coe, LinearMap.flip_apply, TensorProduct.mk_apply,
+      VertexOperator.ncoeff_rTensor, LinearMap.rTensor_tmul] using
       congrArg (fun f => (f[[n]]) (b ⊗ₜ[R] B.vacuum))
         (A.tensorProduct_field_left B a).symm
 
@@ -49,7 +50,8 @@ def tensorProductHomRight : B.Hom (A.tensorProduct B) where
   toLinearMap := TensorProduct.mk R V W A.vacuum
   map_vacuum' := (A.tensorProduct_vacuum B).symm
   map_ncoeff_field_apply' a b n := by
-    simpa only [VertexOperator.ncoeff_lTensor, LinearMap.lTensor_tmul] using
+    simpa only [LinearMap.toFun_eq_coe, TensorProduct.mk_apply,
+      VertexOperator.ncoeff_lTensor, LinearMap.lTensor_tmul] using
       congrArg (fun f => (f[[n]]) (A.vacuum ⊗ₜ[R] b))
         (A.tensorProduct_field_right B a).symm
 
