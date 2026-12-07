@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Basic
 public import TauCeti.Combinatorics.SimpleGraph.CompleteMultipartite
-public import TauCeti.Combinatorics.SimpleGraph.Spectrum
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 import TauCeti.Combinatorics.SimpleGraph.LineGraph.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.RootRepresentation
 
