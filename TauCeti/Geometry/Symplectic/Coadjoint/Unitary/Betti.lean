@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Coadjoint.Unitary.EulerCharacteristic
 public import TauCeti.Geometry.Symplectic.Coadjoint.Unitary.GroupRootPlane
 import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Data.Fin.Tuple.Sort
+import TauCeti.Data.Finset.Inversions
 import TauCeti.GroupTheory.Perm.Poincare
 
 /-!
@@ -45,12 +47,13 @@ one over the Lie algebra of the diagonal torus (`TauCeti.map_lieSubalgebraOfSubg
 with roots `α_(a b)(i diag(θ)) = θ_a - θ_b`, `a < b`. The form `B` identifies `i diag(s)` with
 `ν_s` (`TauCeti.unitaryGroupTraceForm_symm_unitaryTorusLieMap`). The Weyl group element with
 coordinate permutation `σ` sends `i diag(s)` to `i diag(s ∘ σ⁻¹)`
-(`TauCeti.unitaryAdjointRepresentation_permutationUnitary_unitaryTorusLieMap`). Finally, for the
+(`TauCeti.weylOrbitPoint_eq_unitaryGroupTorusPoint`,
+`TauCeti.unitaryAdjointRepresentation_permutationUnitary_unitaryTorusLieMap`). Finally, for the
 regular element `X = i diag(0, -1, …, -(n - 1))`, the roots with `α(p) α(X) > 0` at
 `p = i diag(θ)` are those of the pairs inverted by `θ`, so the Morse index of the height of `X` at
 `p` is `2 N(θ)`. For injective `s`, `N(s ∘ σ)` is a Coxeter length
 (`TauCeti.card_filter_lt_and_comp_lt_eq_permCoxeterSystem_length`), and the rearrangements of
-`E_i` are the `E_l`, inverting `n - 1 - l` pairs (`TauCeti.card_filter_lt_and_single_lt`).
+`E_i` are the `E_l`, inverting `n - 1 - l` pairs (`Finset.card_univ_inversions_single`).
 
 ## Main results
 
@@ -91,53 +94,21 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti
 
-section Weyl
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The point `i diag(s)` of the Lie algebra of the diagonal torus of `U(n)`, as a left-invariant
-derivation. -/
-private abbrev torusLiePoint (s : ι → ℝ) :
-    (Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix ι ι ℂ))
-      (unitaryTorus ι)).toSubmodule :=
-  ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩
-
-/-- The trace form identifies `i diag(s)` with the covector `⟨diag(s), ·⟩`. -/
-private theorem unitaryGroupTraceForm_torusLiePoint (s : ι → ℝ) :
-    unitaryGroupTraceForm ι
-        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := Unitary.model (Matrix ι ι ℂ))
-          (G := unitary (Matrix ι ι ℂ)) BoundarylessManifold.isInteriorPoint (torusLiePoint s)) =
-      unitaryTorusDualInclusion ι s ∘ₗ (unitaryLieAlgebraEquiv ι).toLinearEquiv.toLinearMap :=
-  (congrArg _ (LieEquiv.apply_symm_apply _ _)).trans
-    (unitaryGroupTraceForm_symm_unitaryTorusLieMap s)
-
-/-- The Weyl group class of a normalizer element `g` acts on `i diag(s)` by conjugation by `g`. -/
-private theorem coe_weylOrbitPoint_normalizerQuotientMk (s : ι → ℝ)
-    (g : Subgroup.normalizer (unitaryTorus ι : Set (unitaryGroup ι ℂ))) :
-    (Lie.weylOrbitPoint (map_lieSubalgebraOfSubgroup_unitaryTorus (ι := ι)).symm
-        (torusLiePoint s) (Subgroup.normalizerQuotientMk (unitaryTorus ι) g)).val =
-      (unitaryLieAlgebraEquiv ι).symm
-        (unitaryAdjointRepresentation ι g (unitaryTorusLieMap ι s)) := by
-  -- The Weyl action is the adjoint action `Ad_g`, which is conjugation by `g` on `𝔲(n)`.
-  rw [Subgroup.normalizerQuotientMk_apply, Lie.coe_weylOrbitPoint,
-    Subgroup.coe_weylAdjointRepresentation_mk_apply,
-    Lie.leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, LieEquiv.apply_symm_apply,
-    Lie.tangentAd_apply, ← Lie.adjointRepresentation_apply (𝕜 := ℝ), LieEquiv.eq_symm_apply,
-    unitaryLieAlgebraEquiv_adjointRepresentation, LieEquiv.apply_symm_apply]
-
-end Weyl
-
 section Fin
 
 variable {n : ℕ}
 
-private theorem weylOrbitPoint_eq_unitaryGroupTorusPoint (s : Fin n → ℝ)
-    (w : (unitaryTorus (Fin n)).normalizerQuotient) :
-    Lie.weylOrbitPoint map_lieSubalgebraOfSubgroup_unitaryTorus.symm (torusLiePoint s) w =
-      unitaryGroupTorusPoint (s ∘ ⇑(unitaryTorusNormalizerQuotientMulEquivPerm w)⁻¹) := by
-  obtain ⟨σ, rfl⟩ := unitaryTorusNormalizerQuotientMulEquivPerm.symm.surjective w
-  rw [MulEquiv.apply_symm_apply, unitaryTorusNormalizerQuotientMulEquivPerm_symm_apply]
-  exact Subtype.ext ((coe_weylOrbitPoint_normalizerQuotientMk s _).trans (by simp))
+/-- The trace form identifies `i diag(s)` with the covector `⟨diag(s), ·⟩`. -/
+private theorem unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint (s : Fin n → ℝ) :
+    unitaryGroupTraceForm (Fin n)
+        (leftInvariantDerivationLieEquivGroupLieAlgebra
+          (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))
+          (G := unitary (Matrix (Fin n) (Fin n) ℂ)) BoundarylessManifold.isInteriorPoint
+          (unitaryTorusLieSubalgebraPoint s)) =
+      unitaryTorusDualInclusion (Fin n) s ∘ₗ
+        (unitaryLieAlgebraEquiv (Fin n)).toLinearEquiv.toLinearMap := by
+  rw [coe_unitaryTorusLieSubalgebraPoint, LieEquiv.apply_symm_apply,
+    unitaryGroupTraceForm_symm_unitaryTorusLieMap]
 
 /-- The regular element `X = i diag(0, -1, …, -(n - 1))` of the Lie algebra of the torus. -/
 private abbrev regularPoint (n : ℕ) : unitaryGroupTorusLieSubspace (Fin n) :=
@@ -183,9 +154,9 @@ theorem bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_two_mul_e
     |>.bettiNumber_quotient_stabilizer_coadjointRepresentation_two_mul_eq_ncard k
     isMaximalTorus_unitaryTorus isInvariantForm_unitaryGroupTraceForm
     separatingLeft_unitaryGroupTraceForm (fun p ↦ finrank_unitaryGroupRootPlane p.property.ne)
-    map_lieSubalgebraOfSubgroup_unitaryTorus.symm (torusLiePoint s)
+    unitaryGroupTorusLieSubspace_eq_map_lieSubalgebraOfSubgroup (unitaryTorusLieSubalgebraPoint s)
     (fun p ↦ (unitaryGroupRoot_regularPoint_pos p).ne') j
-  rw [unitaryGroupTraceForm_torusLiePoint] at h
+  rw [unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint] at h
   rw [h, ← Set.ncard_image_of_injective _ unitaryGroupTorusPoint_injective]
   congr 1
   ext p
@@ -228,10 +199,13 @@ theorem prod_smul_sum_monomial_bettiNumber_unitaryTorusDualInclusion_comp_eq_sum
     |>.card_stabilizer_smul_sum_monomial_bettiNumber_eq_sum_X_pow k
     isMaximalTorus_unitaryTorus isInvariantForm_unitaryGroupTraceForm
     separatingLeft_unitaryGroupTraceForm (fun p ↦ finrank_unitaryGroupRootPlane p.property.ne)
-    map_lieSubalgebraOfSubgroup_unitaryTorus.symm (torusLiePoint s)
+    unitaryGroupTorusLieSubspace_eq_map_lieSubalgebraOfSubgroup (unitaryTorusLieSubalgebraPoint s)
     (fun p ↦ (unitaryGroupRoot_regularPoint_pos p).ne')
-  rw [unitaryGroupTraceForm_torusLiePoint,
-    natCard_stabilizer_weylAdjointRepresentation_unitaryTorus] at h
+  have hs : unitaryTorusLieSubalgebraPoint s =
+      ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩ :=
+    Subtype.ext (coe_unitaryTorusLieSubalgebraPoint s)
+  rw [unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint, hs,
+    natCard_stabilizer_weylAdjointRepresentation_unitaryTorus, ← hs] at h
   rw [h]
   exact Fintype.sum_equiv E _ _ fun w ↦ by
     rw [weylOrbitPoint_eq_unitaryGroupTorusPoint, card_filter_unitaryGroupRoot_mul_pos]
@@ -265,12 +239,6 @@ theorem prod_mul_bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_
     rw [Finset.mem_range, not_lt, Nat.succ_le_iff] at hj
     rw [bettiNumber_eq_zero_of_finrank_lt _ 𝓘(ℝ, _) k hj, mul_zero]
 
-/-- For injective `s`, sorted increasingly by `τ = Tuple.sort s`, the composite `s ∘ τ` is strictly
-monotone. -/
-private theorem strictMono_comp_sort {s : Fin n → ℝ} (hs : Function.Injective s) :
-    StrictMono (s ∘ Tuple.sort s) :=
-  (Tuple.monotone_sort s).strictMono_of_injective (hs.comp (Tuple.sort s).injective)
-
 /-- **Betti numbers of the full flag manifold of `U(n)`.** For `s ∈ ℝⁿ` with distinct entries,
 the coadjoint orbit of `U(n)` through `⟨diag(s), ·⟩` is the full flag manifold `U(n) / T`, and its
 Betti number `b_j(U(n) / T; k)` is the number of permutations whose Coxeter length, the number of
@@ -293,7 +261,7 @@ theorem bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_eq_ncard_
   congr 1
   ext ρ
   simp only [Set.mem_image, Set.mem_ofPred_eq,
-    card_filter_lt_and_comp_lt_eq_permCoxeterSystem_length (strictMono_comp_sort hs)]
+    card_filter_lt_and_comp_lt_eq_permCoxeterSystem_length (Tuple.strictMono_comp_sort hs)]
   exact ⟨fun ⟨_, hσ, hρ⟩ ↦ hρ ▸ hσ, fun hρ ↦ ⟨Tuple.sort s * ρ, by rwa [inv_mul_cancel_left],
     inv_mul_cancel_left _ _⟩⟩
 
@@ -353,10 +321,11 @@ theorem bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_single_comp
       simp only [Set.mem_ofPred_eq, Set.mem_range, Set.mem_image, Pi.single_comp_equiv]
       constructor
       · rintro ⟨⟨σ, rfl⟩, hθ⟩
-        exact ⟨_, by rwa [card_filter_lt_and_single_lt zero_lt_one] at hθ, rfl⟩
+        exact ⟨_, by rwa [← Finset.inversions_univ,
+          Finset.card_univ_inversions_single zero_lt_one] at hθ, rfl⟩
       · rintro ⟨l, hl, rfl⟩
         exact ⟨⟨Equiv.swap i l, by rw [Equiv.symm_swap, Equiv.swap_apply_left]⟩,
-          by rw [card_filter_lt_and_single_lt zero_lt_one, hl]⟩
+          by rw [← Finset.inversions_univ, Finset.card_univ_inversions_single zero_lt_one, hl]⟩
     rw [hset, Set.ncard_image_of_injective _ (Pi.single_left_injective one_ne_zero)]
     by_cases hm : m < n
     · rw [ite_eq_left ⟨even_two_mul m, by omega⟩, Set.ncard_eq_one]

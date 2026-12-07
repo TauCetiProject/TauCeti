@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Coadjoint.Height
 public import TauCeti.Algebra.Lie.Unitary.Killing
 public import TauCeti.Geometry.Symplectic.Coadjoint.Unitary
 public import TauCeti.GroupTheory.Perm.Parabolic
+import TauCeti.Data.Finset.Inversions
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
@@ -64,7 +65,7 @@ and `X = i diag(x)`:
 
 Two examples check the formulas: on the projective space `ℂP^(n-1)`, the orbit through `i E_(j j)`
 on a wall of the Weyl chamber, the indices are `2 (n - 1 - j)`, twice the number of pairs inverted
-by `E_j` (`TauCeti.card_filter_lt_and_single_lt`,
+by `E_j` (`Finset.card_univ_inversions_single`,
 `TauCeti.sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap_single`), and on the full flag
 manifold of `U(3)` they are `6, 4, 4, 2, 2, 0`
 (`TauCeti.map_sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap_fin_three`), as the Poincaré
@@ -433,30 +434,6 @@ theorem ker_heightHessian_unitaryTorusLieMap_eq_ker_ad_iff (s x : ι → ℝ) :
 
 /-! ### Examples -/
 
-/-- **The pairs inverted by an indicator.** For `c > 0`, the pairs `a < b` inverted by
-`Pi.single l c`, that is, with `Pi.single l c b < Pi.single l c a`, are the pairs `(l, b)` with
-`l < b`, so there are `n - 1 - l` of them. -/
-theorem card_filter_lt_and_single_lt {n : ℕ} {M : Type*} [Zero M] [LinearOrder M] {c : M}
-    (hc : 0 < c) (l : Fin n) :
-    #{p : Fin n × Fin n | p.1 < p.2 ∧ (Pi.single l c : Fin n → M) p.2 <
-        (Pi.single l c : Fin n → M) p.1} = n - 1 - l := by
-  rw [← Fin.card_Ioi]
-  -- A pair `a < b` counts exactly when `a = l`, and it is then determined by `b ∈ (l, n)`.
-  have hcount (p : Fin n × Fin n) :
-      (p.1 < p.2 ∧ (Pi.single l c : Fin n → M) p.2 < (Pi.single l c : Fin n → M) p.1) ↔
-        p.1 = l ∧ l < p.2 := by
-    by_cases h₁ : p.1 = l
-    · subst h₁
-      by_cases h₂ : p.2 = p.1 <;> simp [h₂, hc, lt_iff_le_and_ne]
-    · by_cases h₂ : p.2 = l <;> simp [h₁, h₂, hc.not_gt]
-  rw [Finset.filter_congr fun p _ ↦ hcount p]
-  refine Finset.card_bij (fun p _ ↦ p.2) (fun p hp ↦ ?_) (fun p hp q hq hpq ↦ ?_) fun b hb ↦ ?_
-  · rw [Finset.mem_filter] at hp
-    exact Finset.mem_Ioi.mpr hp.2.2
-  · rw [Finset.mem_filter] at hp hq
-    exact Prod.ext (hp.2.1.trans hq.2.1.symm) hpq
-  · exact ⟨(l, b), by simpa using Finset.mem_Ioi.mp hb, rfl⟩
-
 /-- **The heights on `ℂP^(n-1)`.** The coadjoint orbit of `U(n)` through `i E_(j j)`, the
 projective space `ℂP^(n-1)`, lies on a wall of the Weyl chamber. At its torus point `i E_(j j)` the
 height of a regular `X = i diag(x)`, with `x` strictly antitone, has Morse index `2 (n - 1 - j)`.
@@ -468,8 +445,8 @@ theorem sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap_single {n : ℕ} 
         (unitaryTorusLieMap (Fin n) x)).toQuadraticMap =
       2 * (n - 1 - j) := by
   rw [sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap,
-    ← card_filter_lt_and_single_lt (zero_lt_one' ℝ) j, ← Fintype.card_subtype,
-    ← Fintype.card_subtype]
+    ← Finset.card_univ_inversions_single (zero_lt_one' ℝ) j, Finset.inversions_univ,
+    ← Fintype.card_subtype, ← Fintype.card_subtype]
   -- Since `x` is strictly antitone, a pair `a < b` counts when `E_j` inverts it.
   refine congrArg (2 * ·) (Fintype.card_congr ((Equiv.subtypeEquivRight fun q ↦ ?_).trans
     (Equiv.subtypeSubtypeEquivSubtypeInter _ fun p : Fin n × Fin n ↦
