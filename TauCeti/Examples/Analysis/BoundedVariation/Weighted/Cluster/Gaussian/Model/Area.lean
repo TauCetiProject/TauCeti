@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Area
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.Probability.Distributions.Gaussian.Basic
 
 /-!
 # Checks: model interface areas for two cells
@@ -54,12 +55,12 @@ theorem modelInterfaceArea_two (x : simplexTangent (Fin 2)) :
   simp [gaussianPDFReal_def, Real.sqrt_eq_rpow, Real.rpow_neg Real.two_pi_pos.le, neg_div]
 
 /-- `A^m_01(t u) = φ(t)` along the unit vector `u = (e_0 − e_1)/√2`. -/
-example (t : ℝ) :
+theorem modelInterfaceArea_two_smul (t : ℝ) :
     modelInterfaceArea 2 0 1 (t • modelInterfaceNormal 1 0) =
       ENNReal.ofReal (gaussianPDFReal 0 1 t) := by
   rw [modelInterfaceArea_two, norm_smul, ← Submodule.norm_coe,
     norm_modelInterfaceNormal (by decide), mul_one,
     Real.norm_eq_abs]
-  simp [gaussianPDFReal_def, sq_abs]
+  rcases abs_choice t with h | h <;> simp [h, Probability.gaussianPDFReal_zero_neg]
 
 end TauCeti.Examples.GaussianModelArea

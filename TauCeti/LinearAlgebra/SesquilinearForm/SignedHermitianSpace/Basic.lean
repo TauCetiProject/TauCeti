@@ -150,6 +150,14 @@ def diagonal {n : Type*} [Fintype n] [DecidableEq n] (a : n → K) (ha : ∀ i, 
     have := (mul_right_mem_nonZeroDivisors_eq_zero_iff (ha₀ j)).1 hj
     exact (map_eq_zero_iff _ (RingHomInvPair.toRingEquiv σ σ).injective).1 this
 
+/-- The form of `⟨a₁, …, aₙ⟩` is the sesquilinear form of the diagonal matrix
+`diag (a₁, …, aₙ)`. -/
+theorem diagonal_form {n : Type*} [Fintype n] [DecidableEq n] (a : n → K)
+    (ha : ∀ i, σ (a i) = ε • a i) (ha₀ : ∀ i, a i ∈ nonZeroDivisors K) :
+    (diagonal σ ε a ha ha₀).form =
+      Matrix.toLinearMapₛₗ₂' K σ (RingHom.id K) (Matrix.diagonal a) := by
+  rw [diagonal]
+
 /-- The form of `⟨a₁, …, aₙ⟩` is `∑ σ (x i) * a i * y i`. -/
 @[simp]
 theorem diagonal_form_apply {n : Type*} [Fintype n] [DecidableEq n] (a : n → K)

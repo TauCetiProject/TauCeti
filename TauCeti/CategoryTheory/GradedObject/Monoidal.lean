@@ -57,7 +57,10 @@ facts about these coproducts which are used to compare homology of tensor produc
   (`CategoryTheory.GradedObject.mapBifunctorMapObjNegIso`).
 * For graded objects indexed by an additive group, tensoring with a graded object which is the
   tensor unit in every degree gives, in each degree, the coproduct of all the terms of the other
-  factor (`CategoryTheory.GradedObject.Monoidal.tensorObjIsoSigmaOfIsoTensorUnit`).
+  factor (`CategoryTheory.GradedObject.Monoidal.tensorObjIsoSigmaOfIsoTensorUnit`). If it is the
+  tensor unit in the degrees satisfying a predicate `S` and zero in the others, the tensor product
+  in degree `n` is the coproduct of the terms `Y q` with `S (n - q)`
+  (`CategoryTheory.GradedObject.Monoidal.tensorObjIsoSigmaOfIsoTensorUnitOfIsZero`).
 -/
 
 public section
@@ -600,6 +603,61 @@ lemma ι_tensorObjIsoSigmaOfIsoTensorUnit_inv (eX : ∀ p, X p ≅ 𝟙_ C) (n q
   simp [tensorObjIsoSigmaOfIsoTensorUnit]
 
 end TensorUnit
+
+section TensorUnitOfIsZero
+
+variable [AddGroup I] [MonoidalCategory C] [HasZeroMorphisms C] (X Y : GradedObject I C)
+  [HasTensor X Y] [∀ q, (tensorRight (Y q)).PreservesZeroMorphisms] (S : I → Prop)
+  [DecidablePred S] (n : I) [HasCoproduct fun q : {q // S (n - q)} ↦ Y q]
+
+/-- **Tensoring with a graded object which is the unit in some degrees and zero in the others.**
+If `X p` is isomorphic to the tensor unit when `S p` holds and is zero otherwise, the tensor
+product `X ⊗ Y` in degree `n` is the coproduct of the `Y q` with `S (n - q)`: the summand
+`X (n - q) ⊗ Y q ≅ 𝟙_ C ⊗ Y q ≅ Y q` goes to the summand `Y q`, and the other summands vanish. -/
+def tensorObjIsoSigmaOfIsoTensorUnitOfIsZero (eX : ∀ p, S p → (X p ≅ 𝟙_ C))
+    (hX : ∀ p, ¬S p → IsZero (X p)) :
+    tensorObj X Y n ≅ ∐ fun q : {q // S (n - q)} ↦ Y q where
+  hom := tensorObjDesc fun p q h ↦
+    if hp : S p then
+      (eX p hp).hom ▷ Y q ≫ (λ_ (Y q)).hom ≫
+        Sigma.ι (fun q : {q // S (n - q)} ↦ Y q) ⟨q, eq_sub_of_add_eq h ▸ hp⟩
+    else 0
+  inv := Sigma.desc fun q ↦ (λ_ (Y q.val)).inv ≫ (eX (n - q.val) q.property).inv ▷ Y q.val ≫
+    ιTensorObj X Y (n - q.val) q.val n (sub_add_cancel n q.val)
+  hom_inv_id := by
+    refine tensorObj_ext _ _ fun p q h ↦ ?_
+    obtain rfl : p = n - q := eq_sub_of_add_eq h
+    by_cases hp : S (n - q)
+    · simp [ι_tensorObjDesc_assoc, hp, ← comp_whiskerRight_assoc]
+    · exact ((tensorRight (Y q)).map_isZero (hX _ hp)).eq_of_src _ _
+  inv_hom_id := by
+    refine Sigma.hom_ext _ _ fun q ↦ ?_
+    simp [ι_tensorObjDesc, q.property, ← comp_whiskerRight_assoc]
+
+/-- On a summand `X p ⊗ Y q` with `S p`, the isomorphism
+`tensorObjIsoSigmaOfIsoTensorUnitOfIsZero` is `X p ⊗ Y q ≅ 𝟙_ C ⊗ Y q ≅ Y q` followed by the
+inclusion of the summand `Y q`. -/
+@[reassoc (attr := simp)]
+lemma ι_tensorObjIsoSigmaOfIsoTensorUnitOfIsZero_hom (eX : ∀ p, S p → (X p ≅ 𝟙_ C))
+    (hX : ∀ p, ¬S p → IsZero (X p)) (p q : I) (h : p + q = n) (hp : S p) :
+    ιTensorObj X Y p q n h ≫ (tensorObjIsoSigmaOfIsoTensorUnitOfIsZero X Y S n eX hX).hom =
+      (eX p hp).hom ▷ Y q ≫ (λ_ (Y q)).hom ≫
+        Sigma.ι (fun q : {q // S (n - q)} ↦ Y q) ⟨q, eq_sub_of_add_eq h ▸ hp⟩ := by
+  simp [tensorObjIsoSigmaOfIsoTensorUnitOfIsZero, ι_tensorObjDesc, hp]
+
+/-- On the summand `Y q`, the inverse of `tensorObjIsoSigmaOfIsoTensorUnitOfIsZero` is
+`Y q ≅ 𝟙_ C ⊗ Y q ≅ X (n - q) ⊗ Y q` followed by the inclusion of the summand
+`X (n - q) ⊗ Y q`. -/
+@[reassoc (attr := simp)]
+lemma ι_tensorObjIsoSigmaOfIsoTensorUnitOfIsZero_inv (eX : ∀ p, S p → (X p ≅ 𝟙_ C))
+    (hX : ∀ p, ¬S p → IsZero (X p)) (q : {q // S (n - q)}) :
+    Sigma.ι (fun q : {q // S (n - q)} ↦ Y q) q ≫
+        (tensorObjIsoSigmaOfIsoTensorUnitOfIsZero X Y S n eX hX).inv =
+      (λ_ (Y q.val)).inv ≫ (eX (n - q.val) q.property).inv ▷ Y q.val ≫
+        ιTensorObj X Y (n - q.val) q.val n (sub_add_cancel n q.val) := by
+  simp [tensorObjIsoSigmaOfIsoTensorUnitOfIsZero]
+
+end TensorUnitOfIsZero
 
 end Monoidal
 

@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -204,8 +205,8 @@ theorem toReal_eLpNorm_iteratedFDeriv_two_comp_le [μ.IsAddHaarMeasure]
   have hv : ContDiffOn ℝ 2 (u ∘ e) (e ⁻¹' U) :=
     hu.comp (e : E →L[ℝ] E).contDiff.contDiffOn (mapsTo_preimage _ _)
   have hdet : |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ≤ lam ^ (-((Module.finrank ℝ E : ℝ) / 2)) := by
-    have h2 := (e.symm : E →L[ℝ] E).abs_det_le_opNorm_pow
-    rw [e.det_coe_symm] at h2
+    have h2 := (e.symm : E →L[ℝ] E).norm_det_le_opNorm_pow
+    rw [Real.norm_eq_abs, e.det_coe_symm] at h2
     refine h2.trans ((pow_le_pow_left₀ (norm_nonneg _) hesn _).trans_eq ?_)
     rw [Real.sqrt_eq_rpow, ← Real.rpow_neg hlam.le, ← Real.rpow_natCast, ← Real.rpow_mul hlam.le]
     ring_nf

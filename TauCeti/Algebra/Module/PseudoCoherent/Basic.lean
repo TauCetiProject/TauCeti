@@ -10,6 +10,7 @@ public import Mathlib.Data.ENat.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Module.Projective.Schanuel
+public import TauCeti.RingTheory.Coherent.Basic
 
 import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.LinearAlgebra.Projection
@@ -65,6 +66,9 @@ step at a time, which shows that pseudocoherence is pseudocoherence in every fin
   `m`-pseudocoherent.
 * `TauCeti.Huber.IsPseudoCoherentOver.pi`: finite products of `m`-pseudocoherent modules are
   `m`-pseudocoherent.
+* `TauCeti.Huber.IsPseudoCoherentOver.of_isCoherentRing`,
+  `TauCeti.Huber.IsPseudoCoherentOver.top_iff_finitePresentation`: over a coherent ring, a module
+  is pseudocoherent exactly when it is finitely presented.
 * `TauCeti.Huber.IsPseudoCoherentOver.of_isNoetherianRing`: over a noetherian ring, finitely
   generated modules are pseudocoherent.
 
@@ -397,21 +401,35 @@ theorem succ_iff_ker {F : Type*} [AddCommGroup F] [Module R F] [Module.Free R F]
     IsPseudoCoherentOver R M (m + 1) ↔ IsPseudoCoherentOver R (ker f) m :=
   ⟨fun h ↦ h.ker_of_projective hf, succ_of_ker hf⟩
 
-private theorem of_isNoetherianRing_aux [IsNoetherianRing R] : ∀ (n : ℕ) (K : Type u)
-    [AddCommGroup K] [Module R K] [Module.Finite R K], IsPseudoCoherentOver R K n
-  | 0, _, _, _, _ => zero_iff.mpr ‹_›
+private theorem of_isCoherent_aux [IsCoherentRing R] : ∀ (n : ℕ) (K : Type u)
+    [AddCommGroup K] [Module R K] [Module.IsCoherent R K], IsPseudoCoherentOver R K n
+  | 0, _, _, _, _ => zero_iff.mpr inferInstance
   | n + 1, K, _, _, _ => by
     obtain ⟨k, f, hf⟩ := Module.Finite.exists_fin' R K
-    have : Module.Finite R (ker f) := Module.Finite.iff_fg.mpr (IsNoetherian.noetherian _)
     rw [Nat.cast_succ]
-    exact succ_iff.mpr ⟨k, f, hf, of_isNoetherianRing_aux n _⟩
+    exact succ_iff.mpr ⟨k, f, hf, of_isCoherent_aux n _⟩
+
+/-- **Over a coherent ring, finitely presented modules are pseudocoherent.** The kernel of a
+surjection onto a finitely presented module from a finite free module is again finitely presented,
+being a finitely generated submodule of a coherent module, so a finite free resolution can be
+continued indefinitely. -/
+theorem of_isCoherentRing [IsCoherentRing R] [Module.FinitePresentation R M] :
+    IsPseudoCoherentOver R M ⊤ := by
+  have : Module.IsCoherent R M := IsCoherentRing.isCoherent_of_finitePresentation
+  obtain ⟨_, f, hf⟩ := Module.Finite.exists_fin' R M
+  exact top_iff.mpr fun n ↦ (of_isCoherent_aux n _).of_equiv (f.quotKerEquivOfSurjective hf)
+
+/-- **Over a coherent ring, pseudocoherence is finite presentation.** -/
+theorem top_iff_finitePresentation [IsCoherentRing R] :
+    IsPseudoCoherentOver R M ⊤ ↔ Module.FinitePresentation R M :=
+  ⟨fun h ↦ h.finitePresentation le_top, fun _ ↦ of_isCoherentRing⟩
 
 /-- **Over a noetherian ring, finitely generated modules are pseudocoherent** (Stacks,
 Tag 066E). -/
 theorem of_isNoetherianRing [IsNoetherianRing R] [Module.Finite R M] :
-    IsPseudoCoherentOver R M ⊤ := by
-  obtain ⟨_, f, hf⟩ := Module.Finite.exists_fin' R M
-  exact top_iff.mpr fun n ↦ (of_isNoetherianRing_aux n _).of_equiv (f.quotKerEquivOfSurjective hf)
+    IsPseudoCoherentOver R M ⊤ :=
+  have := Module.finitePresentation_of_finite R M
+  of_isCoherentRing
 
 end IsPseudoCoherentOver
 

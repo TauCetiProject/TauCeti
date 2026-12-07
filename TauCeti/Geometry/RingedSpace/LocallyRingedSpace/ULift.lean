@@ -326,6 +326,14 @@ theorem uliftMap_stalkMap_comp_uliftStalkIso_hom (x : X.carrier) :
         CommRingCat.uliftFunctor.{v}.map (f.stalkMap x) :=
   stalkMap_mk_comp_uliftStalkIso_hom f _ (fun _ ↦ rfl) x
 
+/-- The stalk-ring equivalences intertwine a lifted stalk map with the original stalk map. -/
+theorem uliftStalkRingEquiv_stalkMap (x : X.carrier)
+    (s : (ulift.{v} Y).presheaf.stalk (ULift.up (f.base x))) :
+    uliftStalkRingEquiv.{v} X x (((uliftMap.{v} f).stalkMap (ULift.up x)).hom s) =
+      (f.stalkMap x).hom (uliftStalkRingEquiv.{v} Y (f.base x) s) := by
+  -- The ring equivalence applies the hom of `uliftStalkIso` and then takes `ULift.down`.
+  exact congrArg (fun m ↦ (m.hom s).down) (uliftMap_stalkMap_comp_uliftStalkIso_hom.{v} f x)
+
 /-- The universe lift of an open immersion is an open immersion. -/
 instance [H : IsOpenImmersion f] : IsOpenImmersion (uliftMap.{v} f) := by
   refine IsOpenImmersion.of_stalk_iso _ ((Homeomorph.ulift.symm.isOpenEmbedding.comp

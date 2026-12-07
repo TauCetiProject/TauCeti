@@ -99,6 +99,8 @@ for `t ≤ 0`.
 A two-sided real exponential with positive decay rate is little-o of every real power of
 `|x|` outside compact subsets of the real line.
 
+On a seminormed group, the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded by `1`.
+
 A positive real raised to a finitely supported sum of exponents is the product of the powers:
 `a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i`, the `finsum` form of `Real.rpow_sum_of_pos`.
 
@@ -225,6 +227,8 @@ with the corresponding integral of `q`-th powers.
   nonnegative on `μ.support`.
 * `TauCeti.continuousOn_rpow_mul_comp_add`: continuity on `(0, ∞)` of
   `t ↦ t ^ q * g (c * t ^ p + φ)` for any continuous `g : ℝ → ℝ`.
+* `TauCeti.abs_min_norm_rpow_one_le_one`: the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
+  by `1`.
 -/
 
 public section
@@ -606,6 +610,14 @@ theorem mul_rpow_mul_mul_rpow_of_add_eq_one {t x y a b : ℝ} (ht : 0 ≤ t) (ha
   simp only [mul_rpow_of_nonneg_left ht]
   rw [mul_mul_mul_comm, ← rpow_of_add_eq ht one_ne_zero hab, rpow_one]
 
+/-- Normalizing the second base by a positive first base gives the product formula for the
+scalar weighted geometric mean. The identity holds for any real second base and weight. -/
+theorem mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow (t : ℝ) {a b : ℝ} (ha : 0 < a) :
+    a * (a⁻¹ * b) ^ t = a ^ (1 - t) * b ^ t := by
+  simpa only [mul_one, one_rpow, one_mul, mul_inv_cancel_left₀ ha.ne'] using
+    (mul_rpow_mul_mul_rpow_of_add_eq_one (x := 1) (y := a⁻¹ * b)
+      (a := 1 - t) (b := t) ha.le (sub_add_cancel 1 t)).symm
+
 /-- Two real powers of a nonnegative base, each raised to a further real power, combine into one
 power: `(x ^ y) ^ a (x ^ z) ^ b = x ^ w` for `0 ≤ x` and `y a + z b = w ≠ 0`. -/
 theorem rpow_rpow_mul_rpow_rpow_of_add_eq {x y z a b w : ℝ} (hx : 0 ≤ x) (hw : w ≠ 0)
@@ -904,5 +916,11 @@ theorem continuousOn_rpow_mul_comp_add {c p q φ : ℝ} {g : ℝ → ℝ} (hg : 
     (hg.comp_continuousOn ((continuousOn_const.mul
       (ContinuousOn.rpow_const continuousOn_id fun _ ht ↦ Or.inl (Set.mem_Ioi.mp ht).ne')).add
       continuousOn_const))
+
+/-- The truncated cusp `min (‖x‖ ^ a) 1` has absolute value at most `1`. -/
+theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddCommGroup E] (a : ℝ) (x : E) :
+    |min (‖x‖ ^ a) 1| ≤ 1 := by
+  rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
+  exact min_le_right _ _
 
 end TauCeti

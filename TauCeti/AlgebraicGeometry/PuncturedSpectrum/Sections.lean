@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Hartogs
 public import TauCeti.AlgebraicGeometry.PuncturedSpectrum
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
+public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
@@ -55,6 +56,8 @@ In the flat and in the finite normal case, the same bijectivity says that the ba
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.Spec.presheaf_map_leTop_bijective_of_flat`: the flat case.
+* `TauCeti.IsLocalRing.isQuasiAffine_puncturedSpectrum`: the punctured spectrum of a Noetherian
+  local ring is quasi-affine.
 * `TauCeti.IsLocalRing.isIso_appTop_ι_puncturedSpectrum`: the case `B = A`, as an isomorphism
   from the functions on `Spec A` to those on its punctured spectrum.
 * `TauCeti.IsLocalRing.isPullback_puncturedSpectrum_toSpecΓ`: reconstruction of an affine
@@ -158,6 +161,10 @@ open CategoryTheory.Limits
 
 variable (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
 
+/-- The punctured spectrum of a Noetherian local ring is a quasi-affine scheme. -/
+instance isQuasiAffine_puncturedSpectrum : (puncturedSpectrum A).toScheme.IsQuasiAffine :=
+  .of_isImmersion (puncturedSpectrum A).ι
+
 /-- **Algebraic Hartogs on the punctured spectrum.** For a Noetherian local ring of depth at least
 two, restriction of global functions from `Spec A` to its punctured spectrum is an isomorphism. -/
 theorem isIso_appTop_ι_puncturedSpectrum (hdepth : 2 ≤ depth (ModuleCat.of A A)) :
@@ -182,8 +189,6 @@ theorem isPullback_puncturedSpectrum_toSpecΓ
       (Spec.map ((Scheme.ΓSpecIso (.of A)).inv ≫
         (f ≫ (puncturedSpectrum A).ι).appTop)) := by
   let U := puncturedSpectrum A
-  have : CompactSpace U.toScheme := isCompact_iff_compactSpace.mp
-    (isCompact_puncturedSpectrum_of_fg_maximalIdeal A (IsNoetherian.noetherian _))
   have : IsIso U.ι.appTop := isIso_appTop_ι_puncturedSpectrum A hdepth
   -- Restriction to `U` is an isomorphism on functions, so `Γ(V, ⊤)` is its own base change.
   have H : IsPushout ((Scheme.ΓSpecIso (.of A)).inv ≫ U.ι.appTop)

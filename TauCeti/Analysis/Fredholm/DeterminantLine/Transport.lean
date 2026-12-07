@@ -58,9 +58,10 @@ characterized by `TauCeti.detLineOrientationTransport_rayOfNeZero` and satisfies
 (`TauCeti.detLineOrientationTransport_trans`) laws, and is the identity along a constant path
 (`TauCeti.detLineOrientationTransport_const`). Since the negative of a coherent family is coherent
 (`TauCeti.IsDetLineCoherentOn.neg`), the opposite orientation is transported to the opposite
-orientation (`TauCeti.detLineOrientationTransport_neg`). Only orientations are transported: a line
-bundle carries no canonical linear isomorphism between distant fibres, and none is constructed
-here.
+orientation (`TauCeti.detLineOrientationTransport_neg`), and more generally transport commutes with
+scaling orientations by units (`TauCeti.detLineOrientationTransport_units_smul`). Only orientations
+are transported: a line bundle carries no canonical linear isomorphism between distant fibres, and
+none is constructed here.
 
 This is how the determinant lines of linearized operators are oriented: an orientation fixed at a
 reference operator, for instance the complex orientation of a complex-linear operator
@@ -113,7 +114,8 @@ by invertibility: the determinant sign of the endpoint is positive.
   along a path of invertible operators preserves the orientation given by invertibility.
 * `TauCeti.detLineOrientationTransport_self`, `TauCeti.detLineOrientationTransport_symm`,
   `TauCeti.detLineOrientationTransport_trans`, `TauCeti.detLineOrientationTransport_neg`,
-  `TauCeti.detLineOrientationTransport_const`: the laws of orientation transport.
+  `TauCeti.detLineOrientationTransport_units_smul`, `TauCeti.detLineOrientationTransport_const`: the
+  laws of orientation transport.
 * `TauCeti.detLineOrientationTransport_rayOfNeZero_apply_tmul`: transport commutes with linear
   maps `det (T t) ⊗ det (T' t) → det (S t)` which carry coherent pairs to coherent families.
 
@@ -629,6 +631,19 @@ theorem detLineOrientationTransport_neg (hT : ContinuousOn T (uIcc a b))
   rw [detLineOrientationTransport_rayOfNeZero hT hF hv]
   -- Negation of rays is negation of representatives (`neg_rayOfNeZero`, which holds by `rfl`).
   exact detLineOrientationTransport_rayOfNeZero hT hF hv.neg
+
+/-- Orientation transport commutes with scaling orientations by units. -/
+@[simp]
+theorem detLineOrientationTransport_units_smul (hT : ContinuousOn T (uIcc a b))
+    (hF : ∀ t ∈ uIcc a b, IsFredholm (T t)) (u : ℝˣ)
+    (o : Module.Ray ℝ (T a : E →ₗ[ℝ] F).detLine) :
+    detLineOrientationTransport a b hT hF (u • o) =
+      u • detLineOrientationTransport a b hT hF o := by
+  induction o using Module.Ray.ind with | h v₀ hv₀ => ?_
+  obtain ⟨v, rfl, hv⟩ := exists_isDetLineCoherentOn_Icc hT hF left_mem_uIcc hv₀
+  simp only [smul_rayOfNeZero, Units.smul_def]
+  rw [detLineOrientationTransport_rayOfNeZero hT hF hv, smul_rayOfNeZero]
+  exact detLineOrientationTransport_rayOfNeZero hT hF (hv.smul u.ne_zero)
 
 /-- Along a constant path, orientation transport is the identity. -/
 @[simp]

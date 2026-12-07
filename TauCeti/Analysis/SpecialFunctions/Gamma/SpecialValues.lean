@@ -29,7 +29,7 @@ trigamma function `ψ′` at the half-integers `n - 1/2`.
 * `Complex.polygamma_apply_one`: for `n ≥ 1`, `ψ⁽ⁿ⁾(1) = (-1)ⁿ⁺¹ n! ζ(n + 1)`.
 * `Complex.polygamma_apply_one_half`: for `n ≥ 1`,
   `ψ⁽ⁿ⁾(1/2) = (-1)ⁿ⁺¹ n! (2ⁿ⁺¹ - 1) ζ(n + 1)`.
-* `Complex.deriv_digamma_one`: `ψ′(1) = π² / 6`.
+* `Complex.deriv_digamma_one` and `Real.deriv_digamma_one`: `ψ′(1) = π² / 6`.
 * `Complex.deriv_digamma_one_half`: `ψ′(1/2) = π² / 2`.
 * `Complex.deriv_digamma_nat_sub_half`: for `n ≥ 1`,
   `ψ′(n - 1/2) = π² / 2 - 4 ∑_{k = 1}^{n - 1} 1 / (2k - 1)²`.
@@ -140,3 +140,14 @@ theorem deriv_digamma_nat_sub_half {n : ℕ} (hn : 1 ≤ n) :
   linear_combination -h
 
 end Complex
+
+namespace Real
+
+/-- The derivative of real digamma at `1`: `ψ′(1) = ζ(2) = π² / 6` (DLMF 5.4.12). -/
+theorem deriv_digamma_one : deriv digamma 1 = π ^ 2 / 6 := by
+  have h := TauCeti.iteratedDeriv_digamma_ofReal 1 (x := 1) fun m h ↦ by
+    linarith [m.cast_nonneg (α := ℝ)]
+  rw [iteratedDeriv_one, iteratedDeriv_one, Complex.ofReal_one, Complex.deriv_digamma_one] at h
+  exact_mod_cast h.symm
+
+end Real

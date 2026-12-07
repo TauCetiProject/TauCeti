@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Data.EReal.Operations
 import TauCeti.Data.EReal.Quantale
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
+import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -180,8 +181,7 @@ theorem coe_two_mul_le_logarithmicEnergyKernel {V : ℝ → ℝ} {b : ℝ}
 theorem tendsto_logarithmicConfinement_of_eventually_le_div_log {V : ℝ → ℝ} {c : ℝ}
     (hc : 2 < c) (hV : ∀ᶠ x in cocompact ℝ, c ≤ V x / Real.log |x|) :
     Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop := by
-  have habs : Tendsto (fun x : ℝ ↦ |x|) (cocompact ℝ) atTop := by
-    exact (tendsto_norm_cocompact_atTop (E := ℝ)).congr Real.norm_eq_abs
+  have habs := tendsto_abs_cocompact_atTop
   have hcoeff : 0 < c / 2 - 1 := by linarith
   have hlead := (Real.tendsto_log_atTop.comp habs).atTop_mul_const hcoeff
   have herr : Tendsto (fun x : ℝ ↦ -(Real.log (|x| + 1) - Real.log |x|))
@@ -198,8 +198,7 @@ theorem tendsto_logarithmicConfinement_of_eventually_le_div_log {V : ℝ → ℝ
 /-- The quadratic potential of the Gaussian beta gas is confining. -/
 theorem tendsto_logarithmicConfinement_sq_div_two :
     Tendsto (logarithmicConfinement (fun x : ℝ ↦ x ^ 2 / 2)) (cocompact ℝ) atTop := by
-  have habs : Tendsto (fun x : ℝ ↦ |x|) (cocompact ℝ) atTop := by
-    exact (tendsto_norm_cocompact_atTop (E := ℝ)).congr Real.norm_eq_abs
+  have habs := tendsto_abs_cocompact_atTop
   refine tendsto_atTop_mono' _ ?_ habs
   filter_upwards [habs.eventually_ge_atTop 8] with x hx
   have hpos : 0 < 1 + |x| := by positivity

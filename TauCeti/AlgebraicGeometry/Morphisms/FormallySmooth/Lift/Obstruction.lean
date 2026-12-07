@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.DerivationSheaf
+public import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Derivation.Sheaf
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Sheaf
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.SheafH.Basic
 public import Mathlib.Algebra.Category.Grp.AB

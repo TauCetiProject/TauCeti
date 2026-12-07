@@ -10,7 +10,7 @@ public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 public import TauCeti.NumberTheory.HeckeRing.GL2.CosetDecomposition
 public import TauCeti.NumberTheory.HeckeRing.GL2.Delta0
 public import TauCeti.NumberTheory.HeckeRing.GLn.OfIntMatrix
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 

@@ -29,7 +29,10 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 A continuous homogeneous polynomial `v ↦ m (v, …, v)` over a nontrivially normed field that
 vanishes on a neighbourhood of a single point vanishes everywhere
-(`ContinuousMultilinearMap.apply_diag_eq_zero_of_eventuallyEq`).
+(`ContinuousMultilinearMap.apply_diag_eq_zero_of_eventuallyEq`). Over the same fields, a function
+analytic at `x` that vanishes on a neighbourhood of points arbitrarily close to `x` vanishes on a
+neighbourhood of `x` (`AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq`), without any
+connectedness: this is the local step of the identity principle.
 
 Over an `RCLike` field, a function analytic at `p` vanishes on a neighbourhood of `p` exactly when
 its restriction `t ↦ f (p + t • v)` to every line through `p` vanishes on a neighbourhood of `0`.
@@ -59,6 +62,10 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
 
 * `ContinuousMultilinearMap.apply_diag_eq_zero_of_eventuallyEq`: a continuous homogeneous
   polynomial vanishing near a point vanishes identically.
+* `AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq`,
+  `AnalyticAt.eventuallyEq_of_frequently_eventuallyEq`: over any nontrivially normed field, a
+  function analytic at `x` that vanishes near points arbitrarily close to `x` vanishes near `x`,
+  and likewise for two functions that agree near such points.
 * `AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul`: an analytic function
   vanishes near `p` exactly when all its restrictions to lines through `p` vanish near `0`.
 * `AnalyticAt.eventuallyEq_zero_iff_forall_iteratedFDeriv_eq_zero`,
@@ -89,6 +96,7 @@ normed field) lives in `TauCeti.Analysis.Analytic.SingularDirection`.
 public section
 
 open Filter Metric Topology
+open scoped ENNReal NNReal
 
 section NontriviallyNormedField
 
@@ -114,6 +122,55 @@ theorem ContinuousMultilinearMap.apply_diag_eq_zero_of_eventuallyEq {n : ℕ}
     ext k
     exact hzero.apply_eq_zero k (v - v₀)
   exact (hq.hasSum_sub (Metric.mem_eball.2 (edist_lt_top v v₀))).unique hsum
+
+/-- The case of a complete codomain of `AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq`.
+The proof is adapted from the closure step of Mathlib's
+`AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero_aux`
+(`Mathlib/Analysis/Analytic/Uniqueness.lean`). -/
+private theorem AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq_zero_of_completeSpace
+    [CompleteSpace F] {f : E → F} {x : E} (hf : AnalyticAt 𝕜 f x)
+    (h : ∃ᶠ y in 𝓝 x, f =ᶠ[𝓝 y] 0) : f =ᶠ[𝓝 x] 0 := by
+  -- Re-expand the power series of `f` at `x` around a point `y` near which `f` vanishes and with
+  -- `edist y x < r / 2`; its coefficients vanish, and it converges on a ball around `y` containing
+  -- `x`.
+  obtain ⟨p, r, hp⟩ := hf
+  obtain ⟨y, hy0, hyx⟩ : ∃ y, f =ᶠ[𝓝 y] 0 ∧ y ∈ Metric.eball x (r / 2) :=
+    (h.and_eventually (Metric.eball_mem_nhds x (ENNReal.half_pos hp.r_pos.ne'))).exists
+  have hA : (‖y - x‖₊ : ℝ≥0∞) < r / 2 := by
+    rwa [Metric.mem_eball, eDist_eq_eNorm_sub] at hyx
+  have hq : HasFPowerSeriesOnBall f (p.changeOrigin (y - x)) y (r / 2) := by
+    have := hp.changeOrigin (hA.trans_le ENNReal.half_le_self)
+    simp only [add_sub_cancel] at this
+    refine this.mono (ENNReal.half_pos hp.r_pos.ne') ?_
+    refine ENNReal.le_sub_of_add_le_left ENNReal.coe_ne_top ?_
+    exact (add_le_add hA.le le_rfl).trans (ENNReal.add_halves r).le
+  have hzero : HasFPowerSeriesAt 0 (p.changeOrigin (y - x)) y := hq.hasFPowerSeriesAt.congr hy0
+  filter_upwards [Metric.isOpen_eball.mem_nhds (by rwa [Metric.mem_eball, edist_comm] at hyx)]
+    with z hz
+  refine (hq.hasSum_sub hz).unique ?_
+  convert hasSum_zero (α := F) using 1
+  ext n
+  exact hzero.apply_eq_zero n _
+
+/-- **Vanishing near accumulating points.** If `f` is analytic at `x` and vanishes on a
+neighbourhood of points arbitrarily close to `x`, then `f` vanishes on a neighbourhood of `x`. No
+connectedness is needed. -/
+theorem AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq {f : E → F} {x : E}
+    (hf : AnalyticAt 𝕜 f x) (h : ∃ᶠ y in 𝓝 x, f =ᶠ[𝓝 y] 0) : f =ᶠ[𝓝 x] 0 := by
+  -- Pass to the completion of `F`, as in Mathlib's identity principle.
+  let e : F →L[𝕜] UniformSpace.Completion F := UniformSpace.Completion.toComplL
+  have he : (e ∘ f) =ᶠ[𝓝 x] 0 :=
+    ((e.analyticAt _).comp hf).eventuallyEq_zero_of_frequently_eventuallyEq_zero_of_completeSpace
+      (h.mono fun y hy ↦ hy.mono fun z hz ↦ by simp [hz])
+  exact he.mono fun z hz ↦ UniformSpace.Completion.coe_injective F (by simpa [e] using hz)
+
+/-- **Agreement near accumulating points.** If `f` and `g` are analytic at `x` and agree on a
+neighbourhood of points arbitrarily close to `x`, then they agree on a neighbourhood of `x`. -/
+theorem AnalyticAt.eventuallyEq_of_frequently_eventuallyEq {f g : E → F} {x : E}
+    (hf : AnalyticAt 𝕜 f x) (hg : AnalyticAt 𝕜 g x) (h : ∃ᶠ y in 𝓝 x, f =ᶠ[𝓝 y] g) :
+    f =ᶠ[𝓝 x] g :=
+  eventuallyEq_iff_sub.2 <| (hf.sub hg).eventuallyEq_zero_of_frequently_eventuallyEq <|
+    h.mono fun _ hy ↦ eventuallyEq_iff_sub.1 hy
 
 end NontriviallyNormedField
 

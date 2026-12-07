@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Network.Eulerian.Basic
+public import TauCeti.Combinatorics.Network.OutgoingArrows
 public import TauCeti.Combinatorics.Digraph.Arborescence
 
 /-!
@@ -71,9 +72,10 @@ theorem exists_isLastExit (c : ArrowWalk Q s t) {x : V} (hx : x ∈ c.vertices)
     fun h ↦ hafter (List.mem_of_mem_dropLast h)⟩
 
 /-- An arrow is a last exit exactly when it is the last traversed arrow with its source. -/
-theorem isLastExit_iff_getLast?_filter [DecidableEq V] (c : ArrowWalk Q s t) (e : Q x y) :
+theorem isLastExit_iff_getLast?_outgoingArrows [DecidableEq V] (c : ArrowWalk Q s t) (e : Q x y) :
     c.IsLastExit e ↔
-      (c.arrows.filter fun a ↦ decide (a.1 = x)).getLast? = some ⟨x, y, e⟩ := by
+      (c.outgoingArrows x).getLast? = some ⟨x, y, e⟩ := by
+  rw [outgoingArrows_def]
   constructor
   · rintro ⟨before, after, hc, hafter⟩
     have hfilter : (after.arrows.filter fun a ↦ decide (a.1 = x)) = [] := by
@@ -115,8 +117,8 @@ theorem IsLastExit.eq {c : ArrowWalk Q s t} {z : V} {e : Q x y} {f : Q x z}
     (he : c.IsLastExit e) (hf : c.IsLastExit f) :
     (⟨y, e⟩ : Σ w, Q x w) = ⟨z, f⟩ := by
   classical
-  have he' := (isLastExit_iff_getLast?_filter c e).mp he
-  have hf' := (isLastExit_iff_getLast?_filter c f).mp hf
+  have he' := (isLastExit_iff_getLast?_outgoingArrows c e).mp he
+  have hf' := (isLastExit_iff_getLast?_outgoingArrows c f).mp hf
   exact eq_of_heq (Sigma.mk.inj_iff.mp (Option.some.inj (he'.symm.trans hf'))).2
 
 /-- Read backwards, the last visit to the target of a last exit precedes the last

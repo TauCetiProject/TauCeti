@@ -172,16 +172,15 @@ theorem hermiteBetaPartition_pos (hβ : 0 < β) (n : ℕ) : 0 < hermiteBetaParti
 @[simp]
 theorem hermiteBetaWeight_one (β : ℝ) (x : Fin 1 → ℝ) :
     hermiteBetaWeight β 1 x = rexp (-(β / 4) * x 0 ^ 2) := by
-  simp [hermiteBetaWeight_eq, Matrix.det_unique, Matrix.vandermonde_apply]
+  rw [← betaGasWeight_quadratic_eq_hermite, betaGasWeight_one_size]
+  ring_nf
 
 /-- The partition function of the one-point Hermite beta ensemble is `√(4π / β)`. -/
 @[simp]
 theorem hermiteBetaPartition_one (β : ℝ) : hermiteBetaPartition β 1 = √(4 * π / β) := by
-  have h := (volume_preserving_funUnique (Fin 1) ℝ).integral_comp'
-    (g := fun y ↦ rexp (-(β / 4) * y ^ 2))
-  rw [integral_gaussian, div_div_eq_mul_div, mul_comm π 4] at h
-  rw [hermiteBetaPartition_def, funext (hermiteBetaWeight_one β)]
-  exact h
+  have h (y : ℝ) : rexp (-(β / 2) * (y ^ 2 / 2)) = rexp (-(β / 4) * y ^ 2) := by ring_nf
+  rw [← betaGasPartitionFunction_quadratic_eq_hermite, betaGasPartitionFunction_one_size, funext h,
+    integral_gaussian, div_div_eq_mul_div, mul_comm π 4]
 
 /-- The **normalized Hermite beta density**, the weight divided by the partition function. -/
 def hermiteBetaPDFReal (β : ℝ) (n : ℕ) (x : Fin n → ℝ) : ℝ :=
@@ -277,12 +276,7 @@ theorem isProbabilityMeasure_hermiteBetaEnsemble (hβ : 0 < β) (n : ℕ) :
 /-- For `β = 0` and `n ≠ 0` the weight is the constant `1`, which is not integrable, so the
 partition function takes the value `0` and the Hermite beta ensemble is the zero measure. -/
 theorem hermiteBetaEnsemble_zero_left (hn : n ≠ 0) : hermiteBetaEnsemble 0 n = 0 := by
-  have hZ : hermiteBetaPartition 0 n = 0 := by
-    simp [hermiteBetaPartition_def, hermiteBetaWeight_def, Measure.real, volume_pi,
-      Measure.pi_univ, hn]
-  have hp : hermiteBetaPDF 0 n = 0 := funext fun x ↦ by
-    simp [hermiteBetaPDF_def, hermiteBetaPDFReal_def, hZ]
-  rw [hermiteBetaEnsemble_def, hp, withDensity_zero]
+  rw [← betaGasMeasure_quadratic_eq_hermite, betaGasMeasure_zero_beta hn]
 
 /-- Integrating against the Hermite beta ensemble is integrating against its real density with
 respect to Lebesgue measure. -/
@@ -302,20 +296,15 @@ theorem measurePreserving_comp_perm_hermiteBetaEnsemble (β : ℝ) (n : ℕ)
 the centred Gaussian of variance `2 / β`, whose density is proportional to `exp (-β x² / 4)`. -/
 theorem hermiteBetaEnsemble_one_map_eval_zero (hβ : 0 < β) :
     (hermiteBetaEnsemble β 1).map (fun x ↦ x 0) = gaussianReal 0 (2 / β).toNNReal := by
-  let e := MeasurableEquiv.funUnique (Fin 1) ℝ
-  have he : ⇑e = fun x ↦ x 0 := by
-    rw [MeasurableEquiv.funUnique_apply, Fin.default_eq_zero]
-  have hvol : MeasurePreserving e volume volume := volume_preserving_funUnique (Fin 1) ℝ
   have hv : (2 / β).toNNReal ≠ 0 := by simpa using hβ
-  have hpdf : hermiteBetaPDF β 1 = gaussianPDF 0 (2 / β).toNNReal ∘ e := by
-    funext x
-    simp only [Function.comp_apply, hermiteBetaPDF_def, gaussianPDF_def, gaussianPDFReal_def,
-      hermiteBetaPDFReal_def, hermiteBetaPartition_one, hermiteBetaWeight_one, he,
-      Real.coe_toNNReal _ (by positivity : 0 ≤ 2 / β)]
-    congr 1
-    field_simp
-    ring_nf
-  rw [← he, hermiteBetaEnsemble_def, hpdf, e.measurableEmbedding.map_withDensity_comp,
-    hvol.map_eq, gaussianReal_of_var_ne_zero 0 hv]
+  rw [← betaGasMeasure_quadratic_eq_hermite, betaGasMeasure_one_size_map_eval_zero,
+    ← betaGasPartitionFunction_one_size, betaGasPartitionFunction_quadratic_eq_hermite,
+    hermiteBetaPartition_one, gaussianReal_of_var_ne_zero 0 hv]
+  congr 1
+  funext y
+  simp only [gaussianPDF_def, gaussianPDFReal_def, Real.coe_toNNReal _ (by positivity : 0 ≤ 2 / β)]
+  congr 1
+  field_simp
+  ring_nf
 
 end TauCeti.Probability

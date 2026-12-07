@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
+public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
 
 /-!
 # Twist maps of an open strip
@@ -29,6 +30,12 @@ the vertical).
 * `TauCeti.IsOpenStripTwistLift ℓ J F`: `F` is a positive twist lift with period `ℓ` on the open
   strip `ℝ × J`.
 * `TauCeti.IsMonotoneTwistMap ℓ J F`: `F` is a monotone twist map of the open strip `ℝ × J`.
+
+## Main results
+
+* `TauCeti.IsOpenStripTwistLift.congr`, `TauCeti.IsMonotoneTwistMap.congr`: both predicates only
+  see the values of `F` on the strip, so they pass to every open partial homeomorphism that agrees
+  with `F` on its source (`OpenPartialHomeomorph.EqOnSource`, written `F ≈ G`).
 
 ## Implementation notes
 
@@ -112,5 +119,57 @@ theorem IsOpenStripTwistLift.mapsTo_symm {ℓ : ℝ} {J : Set ℝ}
     {F : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ)} (hF : IsOpenStripTwistLift ℓ J F) :
     MapsTo F.symm (univ ×ˢ J) (univ ×ˢ J) :=
   by simpa only [hF.source_eq, hF.target_eq] using F.mapsTo_symm
+
+section Congr
+
+variable {ℓ : ℝ} {J : Set ℝ} {F G : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ)}
+
+namespace IsOpenStripTwistLift
+
+/-- **Twist lifts of the open strip only see the strip.** An open partial homeomorphism that agrees
+with a twist lift `F` of the open strip `ℝ × J` on its source, the strip, is again a twist lift of
+the open strip. -/
+theorem congr (hF : IsOpenStripTwistLift ℓ J F) (h : F ≈ G) : IsOpenStripTwistLift ℓ J G := by
+  have he : ∀ x, ∀ y ∈ J, G (x, y) = F (x, y) := fun x y hy =>
+    (h.eqOn (by simpa [hF.source_eq] using hy)).symm
+  refine
+    { period_pos := hF.period_pos
+      nonempty := hF.nonempty
+      isOpen := hF.isOpen
+      ordConnected := hF.ordConnected
+      source_eq := h.source_eq ▸ hF.source_eq
+      target_eq := h.target_eq ▸ hF.target_eq
+      apply_add_period := fun x y hy => by
+        rw [he _ _ hy, he _ _ hy, hF.apply_add_period x y hy]
+      strictMonoOn_fst := fun x => (hF.strictMonoOn_fst x).congr fun y hy => by rw [he x y hy]
+      lower_end := fun c hc => ?_
+      upper_end := fun c hc => ?_ }
+  · obtain ⟨d, hd, hlt⟩ := hF.lower_end c hc
+    exact ⟨d, hd, fun x y hy hyd => he x y hy ▸ hlt x y hy hyd⟩
+  · obtain ⟨d, hd, hlt⟩ := hF.upper_end c hc
+    exact ⟨d, hd, fun x y hy hyd => he x y hy ▸ hlt x y hy hyd⟩
+
+end IsOpenStripTwistLift
+
+namespace IsMonotoneTwistMap
+
+/-- **Monotone twist maps only see the strip.** An open partial homeomorphism that agrees with a
+monotone twist map `F` of the open strip `ℝ × J` on its source, the strip, is again a monotone twist
+map of the open strip. -/
+theorem congr (hF : IsMonotoneTwistMap ℓ J F) (h : F ≈ G) : IsMonotoneTwistMap ℓ J G where
+  toIsOpenStripTwistLift := hF.toIsOpenStripTwistLift.congr h
+  contDiffOn := hF.contDiffOn.congr fun p hp => (h.eqOn (hF.source_eq ▸ hp)).symm
+  contDiffOn_symm := hF.contDiffOn_symm.congr fun p hp =>
+    (h.symm'.eqOn (by simpa [hF.target_eq] using hp)).symm
+  fderiv_fst_pos p hp := by
+    have hev : G =ᶠ[nhds p] F := by
+      filter_upwards [hF.isOpen_strip.mem_nhds hp] with q hq
+      exact (h.eqOn (hF.source_eq ▸ hq)).symm
+    rw [hev.fderiv_eq]
+    exact hF.fderiv_fst_pos p hp
+
+end IsMonotoneTwistMap
+
+end Congr
 
 end TauCeti

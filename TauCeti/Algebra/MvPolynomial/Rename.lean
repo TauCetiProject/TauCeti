@@ -36,6 +36,7 @@ discarding `X a` and renaming back.
 
 ## Main results
 
+* `IsRegular.rename_equiv`: equivalence renaming preserves regular polynomials.
 * `MvPolynomial.coeff_rename_eq_embDomain`: injective renaming embeds the coefficient vector
   along the induced map of exponents.
 * `MvPolynomial.killCompl_X_of_notMem_range`: a variable outside the range of an injective
@@ -57,6 +58,18 @@ discarding `X a` and renaming back.
 -/
 
 public section
+
+/-- Renaming variables by an equivalence preserves regular polynomials. -/
+theorem IsRegular.rename_equiv {σ τ R : Type*} [CommSemiring R]
+    {p : MvPolynomial σ R} (hp : IsRegular p) (e : σ ≃ τ) :
+    IsRegular (MvPolynomial.rename e p) := by
+  suffices h : IsLeftRegular (MvPolynomial.rename e p) from
+    ⟨h, h.right_of_commute (Commute.all _)⟩
+  intro a b hab
+  apply MvPolynomial.rename_injective e.symm e.symm.injective
+  apply hp.left
+  simpa only [map_mul, MvPolynomial.rename_rename, Equiv.symm_comp_self,
+    MvPolynomial.rename_id_apply] using congrArg (MvPolynomial.rename e.symm) hab
 
 namespace MvPolynomial
 

@@ -20,16 +20,21 @@ that membership in the summation range is the only case distinction left.
 This file records the resulting two statements: outside `Finset.Icc a b`, the terms of a strictly
 bounded complex vanish, while its cohomology vanishes under the corresponding cohomological
 bounds. They are the finiteness input to alternating-sum (Euler characteristic) computations over
-a bounded complex. It also records that the canonical truncation `K.truncGE a` keeps an upper
-bound of `K`, and describes the canonical truncation `τ_{≤ n} K` of a complex strictly bounded
-below by `n` and the cokernel of `τ_{≤ n} K ⟶ K`. The canonical maps between lower truncations at
-different bounds are `CochainComplex.truncGETransition`.
+a bounded complex. It also records that a strict upper bound passes along a morphism which is an
+epimorphism in each degree, and that the canonical truncation `K.truncGE a` keeps an upper bound
+of `K`. It describes the canonical truncation `τ_{≤ n} K` of a complex strictly bounded below by
+`n`, and the cokernel sequence `K.shortComplexTruncLE n` of the inclusion `K.truncLE n ⟶ K`: the
+inclusion is a quasi-isomorphism when `K` is exact in degrees `> n`, and the cokernel is exact in
+degrees at most `n` and keeps the strict bounds of `K`. The canonical maps between lower
+truncations at different bounds are `CochainComplex.truncGETransition`.
 
 ## Main results
 
 * `CochainComplex.isZero_X_of_notMem_Icc`: the terms vanish outside the bounding interval.
 * `CochainComplex.isZero_homology_of_notMem_Icc`: the cohomology vanishes outside the
   bounding interval.
+* `CochainComplex.isStrictlyLE_of_epi`: a strict upper bound passes along a morphism which is an
+  epimorphism in each degree.
 * `CochainComplex.isStrictlyLE_truncGE`: the truncation `K.truncGE a` is strictly bounded above
   by any strict upper bound of `K`.
 * `CochainComplex.isZero_truncLE_X_of_ne`, `CochainComplex.truncLEXIsoHomology`: if `K` is
@@ -38,6 +43,10 @@ different bounds are `CochainComplex.truncGETransition`.
 * `CochainComplex.isGE_shortComplexTruncLE_X₃`,
   `CochainComplex.isStrictlyGE_shortComplexTruncLE_X₃`: the cokernel of `K.truncLE n ⟶ K` is
   exact in degrees at most `n` and keeps the strict lower bounds of `K`.
+* `CochainComplex.quasiIso_shortComplexTruncLE_f`,
+  `CochainComplex.isStrictlyLE_shortComplexTruncLE_X₃`: the inclusion `K.truncLE n ⟶ K` is a
+  quasi-isomorphism when `K` is exact in degrees `> n`, and its cokernel keeps the strict upper
+  bounds of `K`.
 * `CochainComplex.truncGETransition`: canonical maps between lower truncations at different bounds.
 -/
 
@@ -64,6 +73,12 @@ theorem isZero_homology_of_notMem_Icc (K : CochainComplex A ℤ) (a b : ℤ) [K.
     IsZero (K.homology n) := by
   obtain h | h : n < a ∨ b < n := by simp only [Finset.mem_Icc] at hn; omega
   exacts [K.isZero_of_isGE a n h, K.isZero_of_isLE b n h]
+
+/-- A cochain complex receiving a morphism that is an epimorphism in each degree from a complex
+strictly bounded above by `n` is strictly bounded above by `n`. -/
+theorem isStrictlyLE_of_epi {K L : CochainComplex A ℤ} (f : K ⟶ L) [∀ i, Epi (f.f i)] (n : ℤ)
+    [K.IsStrictlyLE n] : L.IsStrictlyLE n :=
+  (L.isStrictlyLE_iff n).2 fun i hi ↦ (K.isZero_of_isStrictlyLE n i hi).of_epi (f.f i)
 
 /-- The canonical truncation `K.truncGE a` of a complex strictly bounded above by `b` is still
 strictly bounded above by `b`: its terms are those of `K` in degrees `> a`, a quotient of `K.X a`
@@ -143,6 +158,19 @@ instance isStrictlyGE_shortComplexTruncLE_X₃ (m n : ℤ) [K.IsStrictlyGE m] :
   have := ((K.shortComplexTruncLE_shortExact n).map_of_exact
     (HomologicalComplex.eval C (ComplexShape.up ℤ) i)).epi_g
   exact IsZero.of_epi ((K.shortComplexTruncLE n).g.f i) (K.isZero_of_isStrictlyGE m i hi)
+
+/-- The inclusion `K.truncLE n ⟶ K` of the canonical truncation, the first map of
+`K.shortComplexTruncLE n`, is a quasi-isomorphism when `K` is exact in degrees `> n`. -/
+instance quasiIso_shortComplexTruncLE_f (n : ℤ) [K.IsLE n] :
+    QuasiIso (K.shortComplexTruncLE n).f := by
+  dsimp [HomologicalComplex.shortComplexTruncLE]
+  exact (K.quasiIso_ιTruncLE_iff n).2 inferInstance
+
+/-- The cokernel of the inclusion `K.truncLE n ⟶ K` is a quotient of `K`, so it is strictly
+bounded above by any strict upper bound of `K`. -/
+instance isStrictlyLE_shortComplexTruncLE_X₃ (n b : ℤ) [K.IsStrictlyLE b] :
+    (K.shortComplexTruncLE n).X₃.IsStrictlyLE b :=
+  isStrictlyLE_of_epi (K := K) (K.shortComplexTruncLE n).g b
 
 end Abelian
 

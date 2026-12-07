@@ -47,6 +47,8 @@ non-Lipschitz functions in `C(X, ℝ)`.
   `e`.
 * `TauCeti.ExtendedLipschitzSeminorm.convex_setOf_le` and `balanced_setOf_le`: its sublevel sets
   are convex and balanced.
+* `TauCeti.ExtendedLipschitzSeminorm.preimage_image_mk_setOf_le`: every sublevel set is
+  saturated for the quotient by the scalar line.
 
 ## References
 
@@ -135,6 +137,18 @@ theorem map_sub_smul_self (a : E) (r : ℝ) : L (a - r • e) = L a := by
   rw [sub_eq_add_neg, ← neg_smul, L.map_add_smul_self]
 
 /-! ### Sublevel sets -/
+
+/-- Every sublevel set of `L` is saturated for the quotient by the scalar line `ℝ ∙ e`. -/
+@[simp]
+theorem preimage_image_mk_setOf_le (r : ℝ≥0∞) :
+    Submodule.Quotient.mk (p := ℝ ∙ e) ⁻¹'
+      (Submodule.Quotient.mk (p := ℝ ∙ e) '' {a | L a ≤ r}) = {a | L a ≤ r} := by
+  refine Set.Subset.antisymm ?_ (Set.subset_preimage_image _ _)
+  rintro a ⟨b, hb, hab⟩
+  have hz : L (b - a) = 0 := L.eq_zero_iff.mpr ((Submodule.Quotient.eq _).mp hab)
+  have heq : L b = L a := by
+    simpa only [add_sub_cancel] using L.map_add_of_eq_zero (a := a) hz
+  exact Set.mem_ofPred.mpr (heq ▸ Set.mem_ofPred.mp hb)
 
 /-- The sublevel sets of an extended Lipschitz seminorm are convex. -/
 theorem convex_setOf_le (c : ℝ≥0∞) : Convex ℝ {a | L a ≤ c} := by

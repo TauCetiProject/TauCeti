@@ -27,7 +27,8 @@ identifies the annihilator of `q` with the dual of `p`
 The dual map `f^* : N^* → M^*` of a linear map `f : M → N` exchanges kernel and cokernel up to
 duality. Over any commutative ring, `ker f^*` is the space of functionals vanishing on `range f`,
 which is `(coker f)^*` (`LinearMap.kerDualMapEquiv`). Over a field, `coker f^* = M^* ⧸ range f^*`
-is `(ker f)^*` by restriction (`LinearMap.cokerDualMapEquiv`).
+is `(ker f)^*` by restriction (`LinearMap.cokerDualMapEquiv`). So `ker f^*` is finite-dimensional
+when `coker f` is, and `coker f^*` when `ker f` is.
 
 The linear algebra of Lagrange multipliers follows over a field: if `DF` does not map `ker D` onto
 its codomain, then some nonzero functional `f` makes `f ∘ DF` a pullback `g ∘ D`
@@ -145,6 +146,18 @@ noncomputable def cokerDualMapEquiv : (Dual K M ⧸ range f.dualMap) ≃ₗ[K] D
 theorem cokerDualMapEquiv_mk_apply (θ : Dual K M) (u : ker f) :
     f.cokerDualMapEquiv (Submodule.Quotient.mk θ) u = θ u := by
   simp [cokerDualMapEquiv]
+
+/-- The kernel of `f^*` is finite-dimensional when the cokernel of `f` is: it is the dual of the
+cokernel (`LinearMap.kerDualMapEquiv`). -/
+instance finiteDimensional_ker_dualMap [FiniteDimensional K (N ⧸ range f)] :
+    FiniteDimensional K (ker f.dualMap) :=
+  Module.Finite.equiv f.kerDualMapEquiv.symm
+
+/-- The cokernel of `f^*` is finite-dimensional when the kernel of `f` is: it is the dual of the
+kernel (`LinearMap.cokerDualMapEquiv`). -/
+instance finiteDimensional_quotient_range_dualMap [FiniteDimensional K (ker f)] :
+    FiniteDimensional K (Dual K M ⧸ range f.dualMap) :=
+  Module.Finite.equiv f.cokerDualMapEquiv.symm
 
 /-- The `finrank` of the kernel of `f^*` equals the `finrank` of the cokernel of `f`. When the
 cokernel is finite-dimensional this says the two spaces have the same dimension. -/

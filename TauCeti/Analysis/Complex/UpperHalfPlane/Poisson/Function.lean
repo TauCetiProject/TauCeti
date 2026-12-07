@@ -42,6 +42,8 @@ times the density of the Poisson measure:
 * `TauCeti.upperHalfPlanePoissonIntegralFun_const`: `P[c] = c` on the upper half-plane.
 * `TauCeti.lpPairing_upperHalfPlanePoissonKernel`: on `L^p` with `1 ≤ p`, `P[h](z)` is the Hölder
   pairing of `h` with the Poisson kernel, so it is a continuous linear functional of `h`.
+* `TauCeti.isPoissonFinite_withDensity_inv_norm_sq_of_le`: if `‖h‖ ≥ δ > 0` on `ℝ`, then
+  `dx / |h(x)|²` is Poisson-finite.
 * `TauCeti.enorm_upperHalfPlanePoissonIntegralFun_le`: `P[h]` is dominated by the Poisson integral
   of the measure `|h| dx`.
 * `TauCeti.integrable_upperHalfPlanePoissonKernel_smul`: for `h ∈ L¹(Π)` the integrand of `P[h]` is
@@ -50,6 +52,9 @@ times the density of the Poisson measure:
   `P[h]` is taken componentwise.
 * `TauCeti.upperHalfPlanePoissonIntegralFun_eq_upperHalfPlanePoissonIntegral_withDensity`: for a
   nonnegative `h`, `P[h]` is the Poisson integral of the measure `h dx`.
+* `TauCeti.upperHalfPlanePoissonIntegralFun_eq_integral_div_ofReal_sub_sub_integral_conj`: for
+  `h ∈ L²(ℝ)`, `P[h](z) = (1 / (2πi)) (∫ h(x) / (x - z) dx - ∫ h(x) / (x - conj z) dx)` off the
+  real axis.
 * `TauCeti.upperHalfPlaneSchwarzIntegralFun`,
   `TauCeti.upperHalfPlaneSchwarzIntegralFunNormalized`: the Schwarz integrals `S[h]` and `S⁰[h]`
   of a complex function.
@@ -139,6 +144,27 @@ theorem isPoissonFinite_withDensity_enorm {E : Type*} [NormedAddCommGroup E] [No
   rw [norm_smul, Real.norm_of_nonneg (by positivity), NNReal.smul_def, smul_eq_mul, coe_nnNorm,
     mul_comm]
 
+/-- For a real `f` integrable for the Poisson measure, the measure `f⁺(x) dx` is
+Poisson-finite. -/
+theorem isPoissonFinite_withDensity_ofReal {f : ℝ → ℝ}
+    (hf : Integrable f upperHalfPlanePoissonMeasure) :
+    IsPoissonFinite (volume.withDensity fun x ↦ ENNReal.ofReal (f x)) :=
+  (isPoissonFinite_withDensity_enorm hf).mono
+    (withDensity_mono (.of_forall fun x ↦ Real.ofReal_le_eNorm (f x)))
+
+/-- If `h` is measurable and `‖h x‖ ≥ δ > 0` on the real axis, then the measure `dx / |h(x)|²` is
+Poisson-finite. -/
+theorem isPoissonFinite_withDensity_inv_norm_sq_of_le {E : Type*} [NormedAddCommGroup E]
+    {h : ℝ → E} (hh : AEStronglyMeasurable h upperHalfPlanePoissonMeasure) {δ : ℝ} (hδ : 0 < δ)
+    (hle : ∀ x, δ ≤ ‖h x‖) :
+    IsPoissonFinite (volume.withDensity fun x ↦ ENNReal.ofReal (‖h x‖ ^ 2)⁻¹) := by
+  refine isPoissonFinite_withDensity_ofReal <| Integrable.of_bound
+    (hh.norm.aemeasurable.pow_const 2).inv.aestronglyMeasurable (δ ^ 2)⁻¹
+    (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  gcongr
+  exact hle x
+
 /-- **`P[h]` is dominated by the Poisson integral of `|h| dx`.** On the open upper half-plane,
 `‖P[h](z)‖ₑ ≤ ∫ P(z, x) |h(x)| dx`. -/
 theorem enorm_upperHalfPlanePoissonIntegralFun_le (h : ℝ → ℂ) {z : ℂ} (hz : 0 < z.im) :
@@ -215,6 +241,27 @@ theorem upperHalfPlanePoissonIntegralFun_eq_upperHalfPlanePoissonIntegral_withDe
   funext x
   rw [NNReal.smul_def, smul_eq_mul, Complex.real_smul]
   push_cast
+  ring
+
+/-- For `f ∈ L²(ℝ)` and `w` off the real axis, `x ↦ f(x) / (x - w)` is integrable. -/
+theorem integrable_div_ofReal_sub_of_memLp {f : ℝ → ℂ} {w : ℂ} (hw : w.im ≠ 0)
+    (hf : MemLp f 2 volume) : Integrable fun x : ℝ ↦ f x / ((x : ℂ) - w) :=
+  (memLp_one_iff_integrable.1 ((memLp_inv_ofReal_sub hw).mul (r := 1) hf)).congr
+    (.of_forall fun _ ↦ (div_eq_inv_mul _ _).symm)
+
+/-- For `f ∈ L²(ℝ)`, the Poisson integral is a difference of Cauchy integrals:
+`P[f](z) = (1 / (2πi)) (∫ f(x) / (x - z) dx - ∫ f(x) / (x - conj z) dx)` off the real axis. -/
+theorem upperHalfPlanePoissonIntegralFun_eq_integral_div_ofReal_sub_sub_integral_conj
+    {f : ℝ → ℂ} {z : ℂ} (hf : MemLp f 2 volume) (hz : z.im ≠ 0) :
+    upperHalfPlanePoissonIntegralFun f z = (2 * π * I)⁻¹ *
+      ((∫ x : ℝ, f x / ((x : ℂ) - z)) - ∫ x : ℝ, f x / ((x : ℂ) - conj z)) := by
+  have hz' : (conj z).im ≠ 0 := by simpa using hz
+  rw [upperHalfPlanePoissonIntegralFun_def,
+    ← integral_sub (integrable_div_ofReal_sub_of_memLp hz hf)
+      (integrable_div_ofReal_sub_of_memLp hz' hf), ← integral_const_mul]
+  congr 1
+  ext x
+  rw [Complex.real_smul, ofReal_upperHalfPlanePoissonKernel]
   ring
 
 /-! ### Schwarz integrals of a function -/

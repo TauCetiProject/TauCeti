@@ -43,6 +43,7 @@ for `Nat.card`.
   the count of `Γ \ G / K` times the relative index.
 * `TauCeti.card_doubleCoset_mul_card_inf_conj_smul`: the double-coset size formula
   `|KsH| · |K ⊓ sHs⁻¹| = |K| · |H|`.
+* `TauCeti.card_mul_mul_card_inf`: its case `s = 1`, `|HK| · |H ⊓ K| = |H| · |K|`.
 * `TauCeti.card_doubleCoset_eq_card_mul_relIndex`: the same formula as an index,
   `|KsH| = |K| · [sHs⁻¹ : K ⊓ sHs⁻¹]`.
 * `Subgroup.sum_card_quotToDoubleCoset`: the sizes of the double cosets add up to `|G|`.
@@ -104,6 +105,13 @@ theorem card_doubleCoset_mul_card_inf_conj_smul (s : G) (H K : Subgroup G) :
     exact Subgroup.card_mul_index _
   rw [hdc, Subgroup.card_orbit_quotientGroup_mk_eq_relIndex_inf, mul_assoc,
     mul_comm ((K ⊓ MulAut.conj s • H : Subgroup G).relIndex K), hK, mul_comm]
+
+/-- **The product-set size formula**: `|HK| · |H ⊓ K| = |H| · |K|`, the double-coset size formula
+`TauCeti.card_doubleCoset_mul_card_inf_conj_smul` at `s = 1`. -/
+theorem card_mul_mul_card_inf (H K : Subgroup G) :
+    Nat.card ((H : Set G) * (K : Set G)) * Nat.card (H ⊓ K : Subgroup G) =
+      Nat.card H * Nat.card K := by
+  simpa [DoubleCoset.doubleCoset] using card_doubleCoset_mul_card_inf_conj_smul 1 K H
 
 /-- **The double-coset size formula, as an index**: `|KsH| = |K| · [sHs⁻¹ : K ⊓ sHs⁻¹]`.
 

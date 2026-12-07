@@ -52,6 +52,16 @@ identities as the product of the two factors.
   of `m ↦ p / f m`.
 * `MonoidHom.commute_apply_mk_one_apply_one_mk`: a homomorphism out of `M × N` sends the two
   factors to commuting elements.
+* `MonoidHom.apply_mk_one_mul_apply_one_mk`: a homomorphism out of `M × N` sends `(m, n)` to
+  the product of its values on `(m, 1)` and `(1, n)`.
+* `MonoidHom.apply_one_mk_mul`: a homomorphism out of `M × N` is multiplicative on `{1} × N`.
+* `MonoidHom.apply_mk_one_of_comp_inl_eq_id`,
+  `MonoidHom.apply_eq_mul_apply_one_mk_of_comp_inl_eq_id`,
+  `MonoidHom.commute_apply_one_mk_of_comp_inl_eq_id`: a homomorphism `f : M × N →* M` that is the
+  identity on `M` sends `(m, 1)` to `m` and `(m, n)` to `m * f (1, n)`, and sends the second
+  factor to elements commuting with all of `M`.
+* `MonoidHom.apply_apply_one_mk_eq_one_of_comp_eq_comp_fst`: if `g.comp f = g.comp (fst M N)`,
+  then `g` kills `f (1, n)`.
 * `MonoidHom.apply_mk_one_apply_one_mk`: for an action `f : M × N →* MulAut G`, acting by `(1, n)`
   and then by `(m, 1)` is acting by `(m, n)`.
 * `MonoidHom.apply_eq_apply_symm_fst_of_forall`: a homomorphism killing the second factor of a
@@ -127,6 +137,56 @@ commuting elements. -/]
 theorem commute_apply_mk_one_apply_one_mk {P : Type*} [MulOneClass P] (f : M × N →* P) (m : M)
     (n : N) : Commute (f (m, 1)) (f (1, n)) :=
   (commute_inl_inr m n).map f
+
+/-- A homomorphism out of a product sends `(m, n)` to the product of its values on `(m, 1)` and
+`(1, n)`. -/
+@[to_additive /-- An additive homomorphism out of a product sends `(m, n)` to the sum of its
+values on `(m, 0)` and `(0, n)`. -/]
+theorem apply_mk_one_mul_apply_one_mk {P : Type*} [MulOneClass P] (f : M × N →* P) (m : M)
+    (n : N) : f (m, 1) * f (1, n) = f (m, n) := by
+  rw [← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
+
+/-- A homomorphism out of a product is multiplicative on the second factor: it sends
+`(1, a * b)` to the product of its values on `(1, a)` and `(1, b)`. -/
+@[to_additive /-- An additive homomorphism out of a product is additive on the second factor: it
+sends `(0, a + b)` to the sum of its values on `(0, a)` and `(0, b)`. -/]
+theorem apply_one_mk_mul {P : Type*} [MulOneClass P] (f : M × N →* P) (a b : N) :
+    f (1, a * b) = f (1, a) * f (1, b) :=
+  map_mul (f.comp (inr M N)) a b
+
+/-- A homomorphism `f : M × N →* M` that is the identity on the first factor sends `(m, 1)`
+to `m`. -/
+@[to_additive /-- An additive homomorphism `f : M × N →+ M` that is the identity on the first
+factor sends `(m, 0)` to `m`. -/]
+theorem apply_mk_one_of_comp_inl_eq_id {f : M × N →* M} (hf : f.comp (inl M N) = id M) (m : M) :
+    f (m, 1) = m :=
+  DFunLike.congr_fun hf m
+
+/-- A homomorphism `f : M × N →* M` that is the identity on the first factor sends `(m, n)` to
+`m * f (1, n)`. -/
+@[to_additive /-- An additive homomorphism `f : M × N →+ M` that is the identity on the first
+factor sends `(m, n)` to `m + f (0, n)`. -/]
+theorem apply_eq_mul_apply_one_mk_of_comp_inl_eq_id {f : M × N →* M}
+    (hf : f.comp (inl M N) = id M) (m : M) (n : N) : f (m, n) = m * f (1, n) := by
+  rw [← f.apply_mk_one_mul_apply_one_mk, apply_mk_one_of_comp_inl_eq_id hf]
+
+/-- A homomorphism `f : M × N →* M` that is the identity on the first factor sends the second
+factor into the centralizer of `M`: `f (1, n)` commutes with every `m`. -/
+@[to_additive /-- An additive homomorphism `f : M × N →+ M` that is the identity on the first
+factor sends the second factor into the additive centralizer of `M`: `f (0, n)` additively
+commutes with every `m`. -/]
+theorem commute_apply_one_mk_of_comp_inl_eq_id {f : M × N →* M} (hf : f.comp (inl M N) = id M)
+    (m : M) (n : N) : Commute m (f (1, n)) := by
+  simpa only [apply_mk_one_of_comp_inl_eq_id hf m] using f.commute_apply_mk_one_apply_one_mk m n
+
+/-- If `f : M × N →* M` agrees with the first projection after composing with `g : M →* P`, then
+`g` kills the image of the second factor: `g (f (1, n)) = 1`. -/
+@[to_additive /-- If `f : M × N →+ M` agrees with the first projection after composing with
+`g : M →+ P`, then `g` kills the image of the second factor: `g (f (0, n)) = 0`. -/]
+theorem apply_apply_one_mk_eq_one_of_comp_eq_comp_fst {P : Type*} [MulOneClass P]
+    {f : M × N →* M} {g : M →* P} (h : g.comp f = g.comp (fst M N)) (n : N) :
+    g (f (1, n)) = 1 := by
+  simpa only [comp_apply, coe_fst, map_one] using DFunLike.congr_fun h (1, n)
 
 /-- For an action `f : M × N →* MulAut G` of a product, acting by `(1, n)` and then by `(m, 1)`
 is acting by `(m, n)`. -/
@@ -257,6 +317,52 @@ theorem ofProdCoprod_symm_apply (x : A × B) :
       inl x.1 * inr x.2 := (rfl)
 
 end ofProdCoprod
+
+section
+
+variable {X Y P A B : Type*} [One X] [One Y] [CommGroup P] [Group A] [Group B]
+  {p : X × Y → P} {a : X → A} {b : Y → B}
+  (hp : Subgroup.closure (Set.range p) = ⊤)
+  (ha : Subgroup.closure (Set.range a) = ⊤) (hb : Subgroup.closure (Set.range b) = ⊤)
+  (h : ∀ z, p z = p (z.1, 1) * p (1, z.2))
+  (fst : P →* A) (snd : P →* B) (inl : A →* P) (inr : B →* P)
+  (hfst : ∀ z, fst (p z) = a z.1) (hsnd : ∀ z, snd (p z) = b z.2)
+  (hinl : ∀ x, inl (a x) = p (x, 1)) (hinr : ∀ y, inr (b y) = p (1, y))
+
+/-- The identities of `MulEquiv.ofProdCoprod` can be checked on generating families
+indexed by `X`, `Y`, and `X × Y`, using the decomposition into components padded by `1`. -/
+@[to_additive ofProdCoprodOfGenerators
+/-- The identities of `AddEquiv.ofProdCoprod` can be checked on generating families
+indexed by `X`, `Y`, and `X × Y`, using the decomposition into components padded by `0`. -/]
+def ofProdCoprodOfGenerators : P ≃* A × B :=
+  have hpone : p (1, 1) = 1 :=
+    left_eq_mul.mp (h (1, 1))
+  have hza : a 1 = 1 := by rw [← hfst (1, 1), hpone, map_one]
+  have hzb : b 1 = 1 := by rw [← hsnd (1, 1), hpone, map_one]
+  ofProdCoprod fst snd inl inr
+    (MonoidHom.eq_of_eqOn_dense hp (by
+      rintro _ ⟨z, rfl⟩
+      simpa only [MonoidHom.comp_apply, MonoidHom.coprod_apply, MonoidHom.prod_apply,
+        MonoidHom.id_apply, hfst, hsnd, hinl, hinr] using (h z).symm))
+    (MonoidHom.eq_of_eqOn_dense ha (by rintro _ ⟨x, rfl⟩; simp [hinl, hfst]))
+    (MonoidHom.eq_of_eqOn_dense hb (by rintro _ ⟨y, rfl⟩; simp [hinr, hfst, hza]))
+    (MonoidHom.eq_of_eqOn_dense ha (by rintro _ ⟨x, rfl⟩; simp [hinl, hsnd, hzb]))
+    (MonoidHom.eq_of_eqOn_dense hb (by rintro _ ⟨y, rfl⟩; simp [hinr, hsnd]))
+
+/-- The forward equivalence `ofProdCoprodOfGenerators` is given by the two projections. -/
+@[to_additive (attr := simp) ofProdCoprodOfGenerators_apply]
+theorem ofProdCoprodOfGenerators_apply (z : P) :
+    ofProdCoprodOfGenerators hp ha hb h fst snd inl inr hfst hsnd hinl hinr z =
+      (fst z, snd z) := (rfl)
+
+/-- The inverse equivalence `ofProdCoprodOfGenerators` multiplies the two inclusions. -/
+@[to_additive (attr := simp) ofProdCoprodOfGenerators_symm_apply
+/-- The inverse equivalence `ofProdCoprodOfGenerators` adds the two inclusions. -/]
+theorem ofProdCoprodOfGenerators_symm_apply (z : A × B) :
+    (ofProdCoprodOfGenerators hp ha hb h fst snd inl inr hfst hsnd hinl hinr).symm z =
+      inl z.1 * inr z.2 := (rfl)
+
+end
 
 end MulEquiv
 

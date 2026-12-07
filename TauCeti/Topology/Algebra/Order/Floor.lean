@@ -26,7 +26,8 @@ the twisted periodization `(y, t) ↦ ψ^⌊t⌋ (G (y, fract t))` is near `z` t
 followed by `ψ^⌊z.2⌋`. Near points
 whose second coordinate lies in `(0, 1)`, any periodization agrees with `G` itself.
 
-Away from the natural numbers, the natural floor `⌊·⌋₊` is locally constant.
+Away from the natural numbers, the natural floor `⌊·⌋₊` is locally constant, and just to the left
+of any point `x` it equals `⌈x⌉₊ - 1`.
 
 ## Main results
 
@@ -41,6 +42,7 @@ Away from the natural numbers, the natural floor `⌊·⌋₊` is locally consta
   `(0, 1)`, a map read through `Int.fract` of the second coordinate agrees with the map.
 * `TauCeti.eventually_natFloor_eq`: `⌊y⌋₊ = ⌊x⌋₊` for all `y` near a point `x` which is not a
   natural number.
+* `Nat.eventually_floor_eq_ceil_sub_one_nhdsLT`: `⌊y⌋₊ = ⌈x⌉₊ - 1` for all `y` just left of `x`.
 -/
 
 public section
@@ -145,3 +147,26 @@ theorem eventually_natFloor_eq {R : Type*} [Semiring R] [LinearOrder R] [IsStric
     exact (Nat.floor_eq_iff ((Nat.cast_nonneg _).trans hy.1.le)).mpr ⟨hy.1.le, hy.2⟩
 
 end TauCeti
+
+namespace Nat
+
+open Filter Topology
+
+/-- Just to the left of `x`, the integer part is `⌈x⌉₊ - 1`. -/
+theorem eventually_floor_eq_ceil_sub_one_nhdsLT {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [FloorSemiring R] [TopologicalSpace R] [OrderClosedTopology R]
+    (x : R) : ∀ᶠ y in 𝓝[<] x, ⌊y⌋₊ = ⌈x⌉₊ - 1 := by
+  rcases le_or_gt x 0 with hx | hx
+  · filter_upwards [self_mem_nhdsWithin] with y hy
+    rw [Nat.floor_of_nonpos ((Set.mem_Iio.mp hy).le.trans hx), Nat.ceil_eq_zero.mpr hx]
+  · have h1 : 1 ≤ ⌈x⌉₊ := Nat.one_le_iff_ne_zero.mpr (Nat.ceil_pos.mpr hx).ne'
+    have hm : ((⌈x⌉₊ - 1 : ℕ) : R) < x := by
+      rw [Nat.cast_sub h1, Nat.cast_one, sub_lt_iff_lt_add]
+      exact Nat.ceil_lt_add_one hx.le
+    filter_upwards [Ioo_mem_nhdsLT hm] with y ⟨hy1, hy2⟩
+    rw [Nat.floor_eq_iff ((Nat.cast_nonneg _).trans hy1.le)]
+    refine ⟨hy1.le, ?_⟩
+    rw [Nat.cast_sub h1, Nat.cast_one, sub_add_cancel]
+    exact hy2.trans_le (Nat.le_ceil x)
+
+end Nat

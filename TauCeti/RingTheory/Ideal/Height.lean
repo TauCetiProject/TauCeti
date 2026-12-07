@@ -14,6 +14,8 @@ import TauCeti.RingTheory.Ideal.Quotient.Operations
 /-!
 # Height bounds and detection of units
 
+The height of an ideal depends only on its radical, which has the same minimal primes.
+
 In a local ring of finite Krull dimension `n + 1`, the maximal ideal is the only prime of height
 greater than `n`. This complements Mathlib's `Ideal.height_eq_ringKrullDim_iff`.
 
@@ -22,7 +24,8 @@ Indeed, a nonunit generates a proper principal ideal, and a minimal prime over t
 height at most one by Krull's principal ideal theorem. Applied to a discriminant, this detects
 étaleness of a finite free algebra using only primes of height at most one. By the same theorem,
 a minimal prime over the principal ideal of an element lying in no minimal prime has height
-exactly one.
+exactly one. Conversely, in any commutative ring, a prime of height one containing such an element
+is minimal over its principal ideal.
 
 A prime of finite positive height contains a prime of height exactly one, found along a chain of
 primes of maximal length. In a domain the nonzero primes are those of positive height, so every
@@ -48,10 +51,15 @@ a chain of primes below a minimal prime `Q` over `P` contracts to a chain of the
 
 ## Main results
 
+* `Ideal.height_radical`: the height of an ideal equals that of its radical.
 * `Ideal.lt_height_iff_eq_maximalIdeal`: in a local ring of Krull dimension `n + 1`, a prime has
   height greater than `n` iff it is the maximal ideal.
+* `Ideal.one_le_height_of_mem_minimalPrimes_span_singleton`: a minimal prime over the principal
+  ideal of an element lying in no minimal prime has positive height.
 * `Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton`: in a Noetherian ring, a minimal
   prime over the principal ideal of an element lying in no minimal prime has height one.
+* `Ideal.mem_minimalPrimes_span_singleton_of_height_eq_one`: conversely, a prime of height one
+  containing an element lying in no minimal prime is minimal over its principal ideal.
 * `Ideal.exists_le_isPrime_height_eq_one`: a prime of finite positive height contains a prime of
   height one.
 * `Ideal.exists_isPrime_height_eq_one_of_not_isField`: a domain which is not a field and whose
@@ -76,6 +84,11 @@ public section
 
 namespace Ideal
 
+/-- The height of an ideal depends only on its radical. -/
+@[simp]
+theorem height_radical {R : Type*} [CommRing R] (I : Ideal R) : I.radical.height = I.height := by
+  rw [height_eq_inf_minimalPrimes, radical_minimalPrimes, ← height_eq_inf_minimalPrimes]
+
 section IsLocalRing
 
 variable {R : Type*} [CommRing R] [IsLocalRing R]
@@ -95,6 +108,15 @@ theorem lt_height_iff_eq_maximalIdeal {n : ℕ} (hdim : ringKrullDim R = n + 1) 
 
 end IsLocalRing
 
+/-- A minimal prime over the principal ideal of an element lying in no minimal prime has positive
+height: it contains that element, so it is not a minimal prime. -/
+theorem one_le_height_of_mem_minimalPrimes_span_singleton {R : Type*} [CommRing R] {f : R}
+    (hf : ∀ q ∈ minimalPrimes R, f ∉ q) {P : Ideal R} (hP : P ∈ (span {f}).minimalPrimes) :
+    1 ≤ P.height := by
+  have := hP.isPrime
+  rw [Order.one_le_iff_ne_zero, Ne, height_eq_zero_iff]
+  exact fun h ↦ hf P h (hP.le (mem_span_singleton_self f))
+
 /-- In a Noetherian ring, a minimal prime over the principal ideal of an element lying in no
 minimal prime has height one. This applies in particular to a nonzerodivisor `f`, see
 `notMem_nonZeroDivisors_of_mem_mem_minimalPrimes`. -/
@@ -103,9 +125,21 @@ theorem height_eq_one_of_mem_minimalPrimes_span_singleton {R : Type*} [CommRing 
     (hP : P ∈ (span {f}).minimalPrimes) : P.height = 1 := by
   have := hP.isPrime
   -- Krull's principal ideal theorem gives `ht P ≤ 1`; as `f ∈ P`, `P` is not a minimal prime.
-  refine le_antisymm (height_le_one_of_isPrincipal_of_mem_minimalPrimes _ P hP) ?_
-  rw [Order.one_le_iff_ne_zero, Ne, height_eq_zero_iff]
-  exact fun h ↦ hf P h (hP.le (mem_span_singleton_self f))
+  exact le_antisymm (height_le_one_of_isPrincipal_of_mem_minimalPrimes _ P hP)
+    (one_le_height_of_mem_minimalPrimes_span_singleton hf hP)
+
+/-- A prime of height one containing an element lying in no minimal prime is minimal over the
+principal ideal of that element. This is the converse of
+`Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton`; it applies in particular to a
+nonzerodivisor `f`, see `notMem_nonZeroDivisors_of_mem_mem_minimalPrimes`. -/
+theorem mem_minimalPrimes_span_singleton_of_height_eq_one {R : Type*} [CommRing R] {f : R}
+    (hf : ∀ q ∈ minimalPrimes R, f ∉ q) {P : Ideal R} [P.IsPrime] (hfP : f ∈ P)
+    (hP : P.height = 1) : P ∈ (span {f}).minimalPrimes := by
+  have : P.FiniteHeight := ⟨Or.inr (by rw [hP]; exact ENat.one_ne_top)⟩
+  refine mem_minimalPrimes_of_height_le ((span_singleton_le_iff_mem _).mpr hfP) (hP.trans_le ?_)
+  -- Every minimal prime over `f` contains `f`, so it is not a minimal prime of `R`.
+  rw [height_eq_inf_minimalPrimes]
+  exact le_iInf₂ fun q hq ↦ one_le_height_of_mem_minimalPrimes_span_singleton hf hq
 
 /-- A prime `p` of finite positive height contains a prime of height one. In a domain, every
 nonzero prime has positive height, see `Ideal.height_eq_zero_iff_eq_bot`. -/

@@ -53,6 +53,10 @@ row sums of the signless Laplacian. This gives
 support with the real matrix spectrum, and `SimpleGraph.sum_lapSpectrum` gives its sum.
 `SimpleGraph.lapSpectrum_eq_map_lapEigenvalues` relates the multiset to the sorted list.
 
+The second-moment identity `SimpleGraph.sum_map_sq_lapSpectrum` is adapted from
+`ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the project `lean-ASGT`
+(https://github.com/bjbraams/lean-ASGT).
+
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012),
@@ -147,6 +151,17 @@ theorem lapSpectrum_eq_map_lapEigenvalues :
   rw [G.lapSpectrum_eq_roots_charpoly, G.lapEigenvalues_def]
   simpa only [RCLike.ofReal_real_eq_id, Function.id_comp] using
     (G.isHermitian_lapMatrix ℝ).roots_charpoly_eq_eigenvalues₀
+
+/-- The sum of the squares of the Laplacian eigenvalues is `∑ᵥ dᵥ² + 2m`, where `m` is the
+number of edges. -/
+@[simp]
+theorem sum_map_sq_lapSpectrum :
+    (G.lapSpectrum.map (· ^ 2)).sum = ∑ v, (G.degree v : ℝ) ^ 2 + 2 * #G.edgeFinset := by
+  have h := G.trace_sq_degMatrix_add_smul_adjMatrix ℝ (-1)
+  rw [neg_one_smul, ← sub_eq_add_neg, ← lapMatrix, neg_one_sq, one_mul] at h
+  rw [lapSpectrum_eq_map_lapEigenvalues, Multiset.map_map, lapEigenvalues_def, ← h]
+  exact ((G.isHermitian_lapMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow 2).trans
+    RCLike.re_to_real
 
 /-- The sum of `G.lapEigenvalues`, counted with multiplicity, is twice the number of edges of `G`.
 See Brouwer and Haemers, *Spectra of Graphs*, §1.3. -/
@@ -245,5 +260,12 @@ theorem algebraicConnectivity_pos_iff_connected (h : 2 ≤ Fintype.card V) :
   rw [G.algebraicConnectivity_of_two_le h, lapEigenvalues_pos_iff, Fin.val_mk,
     ← card_connectedComponent_eq_one_iff, Nat.card_eq_fintype_card]
   omega
+
+variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [DecidableRel H.Adj]
+
+/-- Isomorphic graphs have the same Laplacian spectrum. -/
+theorem Iso.lapSpectrum_eq (e : G ≃g H) : G.lapSpectrum = H.lapSpectrum := by
+  rw [lapSpectrum_eq_roots_charpoly, lapSpectrum_eq_roots_charpoly, ← e.reindex_lapMatrix,
+    charpoly_reindex]
 
 end SimpleGraph

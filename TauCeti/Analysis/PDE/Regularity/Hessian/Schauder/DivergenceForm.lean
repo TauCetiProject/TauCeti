@@ -40,6 +40,17 @@ it has exactly one weak solution `u`, and the element `v` of `C^{2,α}(Ω)` it a
 equation in non-divergence form, `∑ᵢⱼ (∂ᵢaⁱʲ ∂ⱼv + aⁱʲ ∂ᵢ∂ⱼv) = d - f`, at every point of `Ω`, with
 `d` the weak divergence of `G`. So the weak solution of the energy method and the classical
 solution of the Schauder theory are the same function.
+
+The `C^{2,α}` norm of the solution is bounded uniformly in the coefficients
+(`TauCeti.PDE.exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le`, and
+`TauCeti.PDE.exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le` for `φ = 0`):
+if `a` is elliptic with constants `λ, Λ` and `Da` is bounded by `K` and `α`-Hölder with constant
+`K` on `Ω`, then
+
+`‖v‖_{C^{2,α}(Ω)} ≤ C (‖f‖_{C^{0,α}(Ω)} + ‖d‖_{C^{0,α}(Ω)} + ‖φ‖_{C^{2,α}(Ω)})`,
+
+with the norms of `f` and `d` given by bounds on their values and Hölder constants, and `C`
+depending only on `Ω`, `α`, `λ`, `Λ` and `K` (Gilbarg–Trudinger, Theorem 6.6).
 This is the linear step of the regularity bootstrap for quasilinear equations
 `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G`, whose frozen coefficient `x ↦ A(x, u(x))` is `C^{1,α}` on `Ω` once
 `∇u` is `α`-Hölder on `closure Ω`.
@@ -54,8 +65,8 @@ This is the linear step of the regularity bootstrap for quasilinear equations
 * **A classical solution.** Written in non-divergence form, the operator is
   `L w = ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼw + ∑ⱼ bʲ ∂ⱼw` with `bʲ = ∑ᵢ ∂ᵢaⁱʲ`. Its coefficients are bounded and
   `α`-Hölder on `Ω`: the derivatives of `a` are bounded since they are Hölder on a bounded set, so
-  `a` itself is Lipschitz on the Lipschitz domain `Ω`
-  (`Set.IsLipschitzDomain.exists_holderOnWith_of_holderOnWith_fderiv`).
+  `a` itself is `α`-Hölder on the Lipschitz domain `Ω`, with a constant depending only on `Ω`, `α`
+  and the bounds on `a` and `Da` (`Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le`).
   The Dirichlet problem `L v = -f`, `v = φ` on `∂Ω`, therefore has a solution `v ∈ C^{2,α}(Ω)`
   (Gilbarg–Trudinger, Theorem 6.14; in the `TauCeti.CkHolderSpaceOn` namespace,
   `existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOperatorL_eq`).
@@ -71,12 +82,17 @@ This is the linear step of the regularity bootstrap for quasilinear equations
   boundary values are equal, by Lax–Milgram and the Poincaré inequality
   (`TauCeti.PDE.UniformlyEllipticOn.eq_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq`), so
   `u = U₀ + g`, and `u` agrees almost everywhere with `v`.
+* **The estimate.** The coefficients of `L` have `C^{0,α}(Ω)` norms bounded in terms of `Ω`, `α`,
+  `Λ` and `K` alone, so the a priori estimate of the non-divergence operator with boundary values
+  (`TauCeti.CkHolderSpaceOn.exists_norm_le_mul_norm_nonDivergenceOperatorL_add_norm`) bounds
+  `‖v‖_{C^{2,α}(Ω)}` by `‖L v‖_{C^{0,α}(Ω)} + ‖φ‖_{C^{2,α}(Ω)}`, and `L v = d - f`.
 
 ## References
 
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
-  Theorem 6.14 (the Dirichlet problem in `C^{2,α}`), Theorem 8.3 (uniqueness of weak solutions) and
-  the discussion of divergence-form operators at the beginning of Chapter 8.
+  Theorem 6.6 (the global Schauder estimate), Theorem 6.14 (the Dirichlet problem in `C^{2,α}`),
+  Theorem 8.3 (uniqueness of weak solutions) and the discussion of divergence-form operators at the
+  beginning of Chapter 8.
 -/
 
 public section
@@ -94,29 +110,96 @@ section Regularity
 
 variable {n : ℕ} {α : ℝ≥0} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
-/-- The non-divergence coefficients of `-∂ᵢ(aⁱʲ ∂ⱼ·)` with `C^{1,α}` entries on a bounded Lipschitz
-domain: the entries `aⁱʲ` and the sums `∑ᵢ ∂ᵢaⁱʲ` are elements of the bounded `α`-Hölder
-functions on `Ω`. -/
-private theorem exists_holderSpace_coeff {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+/-- The non-divergence coefficients of `-∂ᵢ(aⁱʲ ∂ⱼ·)` with bounded `C^{1,α}` entries on a bounded
+Lipschitz domain, with a bound on their norms: there is `K'`, depending only on `Ω`, `α`, `Λ`, `L`
+and `K`, such that if `|aⁱʲ| ≤ Λ` and `‖Daⁱʲ‖ ≤ L` on `Ω` and `Daⁱʲ` is `α`-Hölder with constant `K`
+on `Ω`, then the entries `aⁱʲ` and the sums `∑ᵢ ∂ᵢaⁱʲ` are elements of the bounded `α`-Hölder
+functions on `Ω` of norm at most `K'`. -/
+private theorem exists_forall_exists_holderSpace_coeff_and_norm_le {E' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E']
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hLip : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E') (hα : 0 < α)
-    (hα1 : α ≤ 1) {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {Lam : ℝ} (hab : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ∀ i j, |a x i j| ≤ Lam)
-    (haC : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) Ω) {Ka : ℝ≥0}
-    (hda : ∀ i j, HolderOnWith Ka α (fderiv ℝ fun x => a x i j) Ω) :
-    ∃ (A : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ) (B : Fin (n + 1) → HolderSpace α Ω ℝ),
-      (∀ i j (x : Ω), A i j x = a x i j) ∧ ∀ j (x : Ω),
-        B j x = ∑ i, fderiv ℝ (fun y => a y i j) x (EuclideanSpace.single i 1) := by
-  -- The entries are bounded on `Ω` with Hölder derivatives, so they are `α`-Hölder on `Ω`.
-  choose C hC using fun i j => hLip.exists_holderOnWith_of_holderOnWith_fderiv hb hα1
-    (fun x hx => ((haC i j).differentiableOn one_ne_zero).differentiableAt (Ω.isOpen.mem_nhds hx))
-    (fun x hx => (Real.norm_eq_abs _).trans_le (hab x hx i j)) (hda i j)
-  exact ⟨fun i j => HolderSpace.ofHolderOnWith hα hb (hC i j), fun j => ∑ i,
-    HolderSpace.ofHolderOnWith hα hb ((ContinuousLinearMap.apply ℝ ℝ
-      (EuclideanSpace.single i 1)).lipschitzWith.comp_holderOnWith (hda i j)),
-    fun i j x => HolderSpace.ofHolderOnWith_apply _ _ _ x, fun j x => by
-      rw [HolderSpace.sum_apply]
-      exact Finset.sum_congr rfl fun i _ => HolderSpace.ofHolderOnWith_apply _ _ _ x⟩
+    (hα1 : α ≤ 1) (Lam : ℝ) (L K : ℝ≥0) :
+    ∃ K' : ℝ≥0, ∀ a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ∀ i j, |a x i j| ≤ Lam) →
+      (∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) Ω) →
+      (∀ i j, ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        ‖fderiv ℝ (fun y => a y i j) x‖ ≤ L) →
+      (∀ i j, HolderOnWith K α (fderiv ℝ fun x => a x i j) Ω) →
+      ∃ (A : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ) (B : Fin (n + 1) → HolderSpace α Ω ℝ),
+        (∀ i j (x : Ω), A i j x = a x i j) ∧
+        (∀ j (x : Ω), B j x = ∑ i, fderiv ℝ (fun y => a y i j) x (EuclideanSpace.single i 1)) ∧
+        (∀ i j, ‖A i j‖ ≤ K') ∧ ∀ j, ‖B j‖ ≤ K' := by
+  obtain ⟨CH, hCH⟩ := hLip.exists_holderOnWith_of_norm_fderiv_le hb hα1
+  have he (i : Fin (n + 1)) : ‖EuclideanSpace.single i (1 : ℝ)‖ = 1 := by simp
+  refine ⟨max (Lam.toNNReal + CH * (L + Lam.toNNReal)) ((n + 1) * L + (n + 1) * K),
+    fun a hab haC hdaL hda => ?_⟩
+  have habN (i j) (x) (hx : x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :
+      ‖a x i j‖ ≤ (Lam.toNNReal : ℝ) :=
+    (Real.norm_eq_abs _).trans_le ((hab x hx i j).trans (Real.le_coe_toNNReal _))
+  -- The entries are bounded on `Ω` with bounded derivatives, so they are `α`-Hölder on `Ω`.
+  have hA (i j) : HolderOnWith (CH * (L + Lam.toNNReal)) α (fun x => a x i j) Ω :=
+    hCH (fun x hx => ((haC i j).differentiableOn one_ne_zero).differentiableAt
+      (Ω.isOpen.mem_nhds hx)) (habN i j) (hdaL i j)
+  -- Each partial derivative `∂ᵢaⁱʲ` is `α`-Hölder with the constant of `Daⁱʲ`.
+  have hBi (i j) : HolderOnWith K α
+      (fun x => fderiv ℝ (fun y => a y i j) x (EuclideanSpace.single i 1)) Ω :=
+    HolderOnWith.of_dist_le fun x hx y hy => by
+      rw [dist_eq_norm, ← sub_apply]
+      refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+      rw [he, mul_one, ← dist_eq_norm]
+      exact (hda i j).dist_le hx hy
+  have hB (j) := HolderOnWith.fintype_sum fun i => hBi i j
+  refine ⟨fun i j => HolderSpace.ofHolderOnWith hα hb (hA i j),
+    fun j => HolderSpace.ofHolderOnWith hα hb (hB j),
+    fun i j x => HolderSpace.ofHolderOnWith_apply _ _ _ x,
+    fun j x => HolderSpace.ofHolderOnWith_apply _ _ _ x, fun i j => ?_, fun j => ?_⟩
+  · refine (HolderSpace.norm_ofHolderOnWith_le hα hb (by positivity) (habN i j) _).trans ?_
+    exact_mod_cast le_max_left _ _
+  · refine (HolderSpace.norm_ofHolderOnWith_le hα hb (M := (n + 1) * L) (by positivity)
+      (fun x hx => ?_) _).trans ?_
+    · calc ‖∑ i, fderiv ℝ (fun y => a y i j) x (EuclideanSpace.single i 1)‖
+          ≤ ∑ _i : Fin (n + 1), (L : ℝ) := (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ =>
+            ((ContinuousLinearMap.le_opNorm _ _).trans_eq (by rw [he, mul_one])).trans
+              (hdaL i j x hx))
+        _ = (n + 1) * L := by simp
+    · simp only [Fintype.card_fin]
+      exact_mod_cast le_max_right _ _
+
+/-- Ellipticity of `a` on `Ω` passes to its entries `A` read in the bounded `α`-Hölder functions. -/
+private theorem mul_norm_sq_le_toQuadraticForm'_of_apply_eq
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
+    (ha : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
+    {A : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ} (hA : ∀ i j (x : Ω), A i j x = a x i j)
+    (x : Ω) (ξ : EuclideanSpace ℝ (Fin (n + 1))) :
+    lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ A i j x).toQuadraticForm' ξ := by
+  rw [show (Matrix.of fun i j ↦ A i j x) = a x from Matrix.ext fun i j => by simp [hA]]
+  exact ha.lower_bound x.property ξ
+
+/-- The non-divergence form of `-∂ᵢ(aⁱʲ ∂ⱼ·)`: with `A` the entries of `a` and `B` the sums
+`∑ᵢ ∂ᵢaⁱʲ`, the operator `TauCeti.CkHolderSpaceOn.nonDivergenceOperatorL` with coefficients `A`,
+`B` and `0`, applied to `v ∈ C^{2,α}(Ω)` and evaluated at `x ∈ Ω`, is
+`∑ᵢⱼ (∂ᵢaⁱʲ ∂ⱼw + aⁱʲ ∂ᵢ∂ⱼw)` at `x`, for every `w` agreeing with `v` on `Ω`. -/
+private theorem nonDivergenceOperatorL_apply_eq_sum_sum {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hLip : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E') (hα1 : α ≤ 1)
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {A : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ} {B : Fin (n + 1) → HolderSpace α Ω ℝ}
+    (hA : ∀ i j (x : Ω), A i j x = a x i j)
+    (hB : ∀ j (x : Ω), B j x = ∑ i, fderiv ℝ (fun y => a y i j) x (EuclideanSpace.single i 1))
+    (v : CkHolderSpaceOn 2 α Ω ℝ) {w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    (hwv : ∀ x : Ω, w x = v x) (x : Ω) :
+    CkHolderSpaceOn.nonDivergenceOperatorL hLip hb hα1 A B 0 v x = ∑ i, ∑ j,
+      (fderiv ℝ (fun y => a y i j) x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ i) *
+          fderiv ℝ w x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ j) +
+        a x i j * fderiv ℝ (fderiv ℝ w) x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ i)
+          (EuclideanSpace.basisFun (Fin (n + 1)) ℝ j)) := by
+  rw [CkHolderSpaceOn.nonDivergenceOperatorL_apply hLip hb hα1 v hwv]
+  simp only [hA, hB, HolderSpace.zero_apply, zero_mul, add_zero, EuclideanSpace.basisFun_apply,
+    Finset.sum_add_distrib, Finset.sum_mul]
+  -- Swap `+` and the order of the sum over the derivatives of the coefficients.
+  rw [add_comm, Finset.sum_comm (f := fun i j => fderiv ℝ (fun y => a y i j) x
+    (EuclideanSpace.single i 1) * fderiv ℝ w x (EuclideanSpace.single j 1))]
 
 /-- **A classical solution.** Under the hypotheses of
 `TauCeti.PDE.exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn`, there is
@@ -141,39 +224,29 @@ private theorem exists_sub_mem_vanishingOnFrontierSubmodule_and_sum_sum_eq_neg
   have hLip : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain
       (EuclideanSpace ℝ (Fin n)) :=
     hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin
-  have hab : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ∀ i j, |a x i j| ≤ Lam :=
-    fun x hx i j => by
-      simpa using ha.upper_bound hx (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
   -- Solve `L v = -f`, `v = φ` on `∂Ω`, with `L` the non-divergence form of the operator.
-  obtain ⟨A, B, hA, hB⟩ := exists_holderSpace_coeff hb hLip hα hα1.le hab haC hda
+  obtain ⟨L, hL⟩ : ∃ L : ℝ≥0, ∀ i j, ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      ‖fderiv ℝ (fun y => a y i j) x‖ ≤ L := by
+    -- `Daⁱʲ` is Hölder on the bounded set `Ω`, hence bounded there.
+    choose L hL using fun i j => ((hda i j).isBounded_image hb).exists_norm_le
+    refine ⟨∑ i, ∑ j, (L i j).toNNReal, fun i j x hx =>
+      (hL i j _ ⟨x, hx, rfl⟩).trans ((Real.le_coe_toNNReal _).trans ?_)⟩
+    exact_mod_cast (Finset.single_le_sum (f := fun j => (L i j).toNNReal) (fun _ _ => by positivity)
+      (Finset.mem_univ j)).trans (Finset.single_le_sum (f := fun i => ∑ j, (L i j).toNNReal)
+        (fun _ _ => by positivity) (Finset.mem_univ i))
+  obtain ⟨K', hK'⟩ := exists_forall_exists_holderSpace_coeff_and_norm_le hb hLip hα hα1.le Lam L Ka
+  obtain ⟨A, B, hA, hB, -, -⟩ := hK' a (fun x hx i j => ha.abs_apply_le hx i j) haC hL hda
   set F := HolderSpace.ofHolderOnWith hα hb hf
   have hF : ∀ x : Ω, F x = f x := HolderSpace.ofHolderOnWith_apply hα hb hf
-  have hell : ∀ (x : Ω) (ξ : EuclideanSpace ℝ (Fin (n + 1))),
-      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ A i j x).toQuadraticForm' ξ := fun x ξ => by
-    rw [show (Matrix.of fun i j ↦ A i j x) = a x from Matrix.ext fun i j => by simp [hA]]
-    exact ha.lower_bound x.property ξ
   obtain ⟨v, ⟨hv, hLv⟩, -⟩ :=
     CkHolderSpaceOn.existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOperatorL_eq
-      hLip hb hα1 hα hbdry ha.pos hell (c := 0) (b := B) (fun _ => le_rfl) (-F) φ
+      hLip hb hα1 hα hbdry ha.pos (mul_norm_sq_le_toQuadraticForm'_of_apply_eq ha hA) (c := 0)
+      (b := B) (fun _ => le_rfl) (-F) φ
   refine ⟨v, hv, fun w hwv x hx => ?_⟩
-  -- At `x ∈ Ω`, the equation `L v = -f` reads `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼw + ∑ⱼ (∑ᵢ ∂ᵢaⁱʲ) ∂ⱼw = -f`.
+  -- At `x ∈ Ω`, the equation `L v = -f` reads `∑ᵢⱼ (∂ᵢaⁱʲ ∂ⱼw + aⁱʲ ∂ᵢ∂ⱼw) = -f`.
   have hLx := congrArg (fun g : HolderSpace α Ω ℝ => g ⟨x, hx⟩) hLv
-  simp only [CkHolderSpaceOn.nonDivergenceOperatorL_apply hLip hb hα1.le v hwv,
-    HolderSpace.neg_apply, hF, hA, hB, HolderSpace.zero_apply, zero_mul, add_zero] at hLx
-  -- Regroup the left side into the two sums of `L v`: swap `+` and the order of the first sum.
-  have hsum : ∑ i, ∑ j,
-      (fderiv ℝ (fun y => a y i j) x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ i) *
-          fderiv ℝ w x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ j) +
-        a x i j * fderiv ℝ (fderiv ℝ w) x (EuclideanSpace.basisFun (Fin (n + 1)) ℝ i)
-          (EuclideanSpace.basisFun (Fin (n + 1)) ℝ j)) =
-      ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ w) x (EuclideanSpace.single i 1)
-          (EuclideanSpace.single j 1) +
-        ∑ j, (∑ i, fderiv ℝ (fun y => a y i j) x (EuclideanSpace.single i 1)) *
-          fderiv ℝ w x (EuclideanSpace.single j 1) := by
-    simp only [EuclideanSpace.basisFun_apply, Finset.sum_add_distrib, Finset.sum_mul]
-    rw [add_comm, Finset.sum_comm (f := fun i j => fderiv ℝ (fun y => a y i j) x
-      (EuclideanSpace.single i 1) * fderiv ℝ w x (EuclideanSpace.single j 1))]
-  rw [hsum, hLx]
+  simpa only [nonDivergenceOperatorL_apply_eq_sum_sum hb hLip hα1.le hA hB v hwv,
+    HolderSpace.neg_apply, hF] using hLx
 
 /-- **A classical solution is a weak solution.** Under the hypotheses of
 `TauCeti.PDE.exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn`, with
@@ -366,8 +439,138 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn
   obtain ⟨v, hv, huv⟩ :=
     exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn hb hbdry hα hα1
       ha haC hda hf hG hg 0 (g := 0) (by simp)
-      (by rw [W1p.value_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
+      (by rw [map_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
   exact ⟨v, by simpa using hv, huv⟩
+
+/-- **The global Schauder estimate for the divergence-form Dirichlet problem, uniform in the
+coefficients.** Let `0 < α < 1`, let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{2,α}` boundary,
+and fix ellipticity constants `λ, Λ` and a bound `K`. There is a constant `C`, depending only on
+`Ω`, `α`, `λ`, `Λ` and `K`, with the following property. Let `a` be uniformly elliptic on `Ω` with
+constants `λ, Λ`, with entries `C¹` on `Ω` whose derivatives are bounded by `K` and `α`-Hölder with
+constant `K` on `Ω`. Let `f` be bounded by `M_f` and `α`-Hölder with constant `K_f` on `Ω`, let the
+vector field `G` have a weak divergence `d` on `Ω` bounded by `M_d` and `α`-Hölder with constant
+`K_d` there, and let `φ ∈ C^{2,α}(Ω)` be represented by `g ∈ H¹(Ω)`. If `u ∈ H¹(Ω)` is a weak
+solution of
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω`, `u = φ` on `∂Ω`,
+
+that is `u - g ∈ H¹₀(Ω)` and `∫_Ω ⟨a ∇u, ∇ψ⟩ = ∫_Ω ⟨G, ∇ψ⟩ + ∫_Ω f ψ` for every test function `ψ`,
+then `u` agrees almost everywhere on `Ω` with an element `v` of `C^{2,α}(Ω)` such that `v - φ`
+vanishes on `∂Ω` and
+
+`‖v‖_{C^{2,α}(Ω)} ≤ C (M_f + K_f + M_d + K_d + ‖φ‖_{C^{2,α}(Ω)})`.
+
+The `C^{2,α}` norm bounds the values of `v` and its derivatives through order two on `Ω` and the
+Hölder constant of `D²v` there. The constant sees the coefficients only through `λ`, `Λ` and their
+`C^{1,α}` bound `K`, which is what an estimate for a family of frozen coefficients, such as the
+coefficients `x ↦ A(x, u(x))` of a quasilinear equation, needs. -/
+theorem exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
+    (hα1 : α < 1) (lam Lam : ℝ) (K : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧
+      ∀ a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+      UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam →
+      (∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) Ω) →
+      (∀ i j, ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        ‖fderiv ℝ (fun y => a y i j) x‖ ≤ K) →
+      (∀ i j, HolderOnWith K α (fderiv ℝ fun x => a x i j) Ω) →
+      ∀ (f d : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
+        (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))) (Mf Kf Md Kd : ℝ≥0),
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |f x| ≤ Mf) →
+      HolderOnWith Kf α f Ω → HasWeakDivergenceOn volume Ω G d →
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |d x| ≤ Md) →
+      HolderOnWith Kd α d Ω →
+      ∀ (φ : CkHolderSpaceOn 2 α Ω ℝ) (u g : W1p volume Ω 2),
+      u - g ∈ w1p0Submodule volume Ω 2 → W1p.value g =ᵐ[volume.restrict Ω] φ.extend →
+      (∀ ψ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+        (∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          ∫ x in Ω, f x * ψ x) →
+      ∃ v : CkHolderSpaceOn 2 α Ω ℝ,
+        v - φ ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ ∧
+        W1p.value u =ᵐ[volume.restrict Ω] v.extend ∧ ‖v‖ ≤ C * (Mf + Kf + Md + Kd + ‖φ‖) := by
+  -- Without `0 < λ` no coefficient field is uniformly elliptic and there is nothing to prove.
+  by_cases hlam : 0 < lam
+  swap
+  · exact ⟨0, le_rfl, fun a ha => absurd ha.pos hlam⟩
+  have hLip : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain
+      (EuclideanSpace ℝ (Fin n)) :=
+    hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin
+  -- The non-divergence coefficients have norms bounded by `K'`, and the a priori estimate of the
+  -- non-divergence operator holds with these bounds.
+  obtain ⟨K', hK'⟩ := exists_forall_exists_holderSpace_coeff_and_norm_le hb hLip hα hα1.le Lam K K
+  obtain ⟨C, hC0, hC⟩ :=
+    CkHolderSpaceOn.exists_norm_le_mul_norm_nonDivergenceOperatorL_add_norm hLip hb hα hα1 hbdry
+      hlam K'
+  refine ⟨C, hC0, fun a ha haC hdaK hda f d G Mf Kf Md Kd hfM hf hG hdM hd φ u g hug hg hu => ?_⟩
+  -- The weak solution is the classical solution `v`, which solves the non-divergence equation.
+  obtain ⟨v, hv, huv, hLv⟩ :=
+    (existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_value_ae_eq_extend hb hbdry hα
+      hα1 ha haC hda hf hG hd φ hg).2 u hug hu
+  refine ⟨v, hv, huv, ?_⟩
+  obtain ⟨A, B, hA, hB, hAK, hBK⟩ := hK' a (fun x hx i j => ha.abs_apply_le hx i j) haC hdaK hda
+  -- Its right-hand side `d - f` as an element of `C^{0,α}(Ω)`, with norm at most `M + K`.
+  set F := HolderSpace.ofHolderOnWith hα hb (hd.sub hf)
+  have hLF : CkHolderSpaceOn.nonDivergenceOperatorL hLip hb hα1.le A B 0 v = F :=
+    HolderSpace.ext fun x => by
+      rw [nonDivergenceOperatorL_apply_eq_sum_sum hb hLip hα1.le hA hB v v.extend_apply x,
+        hLv x x.property, HolderSpace.ofHolderOnWith_apply, Pi.sub_apply]
+  have hF : ‖F‖ ≤ Mf + Kf + Md + Kd := by
+    refine (HolderSpace.norm_ofHolderOnWith_le hα hb (M := Md + Mf) (by positivity)
+      (fun x hx => ?_) _).trans_eq (by push_cast; ring)
+    rw [Pi.sub_apply, Real.norm_eq_abs]
+    exact (abs_sub _ _).trans (add_le_add (hdM x hx) (hfM x hx))
+  calc ‖v‖ ≤ C * (‖CkHolderSpaceOn.nonDivergenceOperatorL hLip hb hα1.le A B 0 v‖ + ‖φ‖) :=
+        hC A B 0 (mul_norm_sq_le_toQuadraticForm'_of_apply_eq ha hA) hAK hBK (by simp)
+          (fun _ => le_rfl) v φ hv
+    _ ≤ C * (Mf + Kf + Md + Kd + ‖φ‖) := by
+      rw [hLF]
+      gcongr
+
+/-- **The global Schauder estimate for the divergence-form Dirichlet problem with zero boundary
+values, uniform in the coefficients.** Let `0 < α < 1`, let `Ω ⊆ ℝ^{n+1}` be a bounded open set
+with `C^{2,α}` boundary, and fix ellipticity constants `λ, Λ` and a bound `K`. There is a constant
+`C`, depending only on `Ω`, `α`, `λ`, `Λ` and `K`, such that the following holds for every `a`
+uniformly elliptic on `Ω` with constants `λ, Λ`, with entries `C¹` on `Ω` whose derivatives are
+bounded by `K` and `α`-Hölder with constant `K` on `Ω`, every `f` bounded by `M_f` and `α`-Hölder
+with constant `K_f` on `Ω`, and every vector field `G` with a weak divergence `d` on `Ω` bounded by
+`M_d` and `α`-Hölder with constant `K_d` there. If `u ∈ H¹₀(Ω)` is a weak solution of
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω`, `u = 0` on `∂Ω`,
+
+that is `∫_Ω ⟨a ∇u, ∇ψ⟩ = ∫_Ω ⟨G, ∇ψ⟩ + ∫_Ω f ψ` for every test function `ψ`, then `u` agrees
+almost everywhere on `Ω` with an element `v` of `C^{2,α}(Ω)` vanishing on `∂Ω` with
+`‖v‖_{C^{2,α}(Ω)} ≤ C (M_f + K_f + M_d + K_d)`. -/
+theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
+    (hα1 : α < 1) (lam Lam : ℝ) (K : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧
+      ∀ a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+      UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam →
+      (∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) Ω) →
+      (∀ i j, ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        ‖fderiv ℝ (fun y => a y i j) x‖ ≤ K) →
+      (∀ i j, HolderOnWith K α (fderiv ℝ fun x => a x i j) Ω) →
+      ∀ (f d : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
+        (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))) (Mf Kf Md Kd : ℝ≥0),
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |f x| ≤ Mf) →
+      HolderOnWith Kf α f Ω → HasWeakDivergenceOn volume Ω G d →
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |d x| ≤ Md) →
+      HolderOnWith Kd α d Ω → ∀ u : W1p0 volume Ω 2,
+      (∀ ψ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 (u : W1p volume Ω 2) (W1p.ofTestFunctionₗ volume Ω 2 ψ) =
+        (∫ x in Ω, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          ∫ x in Ω, f x * ψ x) →
+      ∃ v ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ,
+        W1p.value (u : W1p volume Ω 2) =ᵐ[volume.restrict Ω] v.extend ∧
+          ‖v‖ ≤ C * (Mf + Kf + Md + Kd) := by
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le hb hbdry hα hα1
+      lam Lam K
+  refine ⟨C, hC0, fun a ha haC hdaK hda f d G Mf Kf Md Kd hfM hf hG hdM hd u hu => ?_⟩
+  obtain ⟨v, hv, huv, hvC⟩ := hC a ha haC hdaK hda f d G Mf Kf Md Kd hfM hf hG hdM hd 0 u 0
+    (by simp) (by rw [map_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
+  exact ⟨v, by simpa using hv, huv, by simpa using hvC⟩
 
 end Regularity
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.BoundaryTransmission
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Reflection.Limit
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.Analysis.Complex.UpperHalfPlane.LocallyUniform
 
 /-!
 # The infinite-time reflection numerator
@@ -20,6 +21,10 @@ This file adds the limit `b(∞, z) = ρ(∞, z) a(∞, z)` of the reflection nu
 on the upper half-plane:
 
 * `b(t, z) → b(∞, z)` (`TauCeti.tendsto_diracScatteringB`), and `b(∞, ·)` is holomorphic;
+* `b(t, ·) → b(∞, ·)` uniformly on every half-plane `{Im z ≥ η}`, `η > 0`
+  (`TauCeti.tendstoUniformlyOn_diracScatteringB`), since there `a(t, ·)` and `ρ(t, ·)` converge
+  uniformly, `|a(t, z)| ≤ exp (‖q‖² / η)` and `|ρ(∞, z)| ≤ 1`; hence locally uniformly on the
+  open upper half-plane (`TauCeti.tendstoLocallyUniformlyOn_diracScatteringB`);
 * `|a(∞, z)|² - |b(∞, z)|² ≥ 1`, hence `|b(∞, z)| < |a(∞, z)|` and `|ρ(∞, z)| < 1`
   (`TauCeti.one_le_norm_diracScatteringALimit_sq_sub_norm_diracScatteringBLimit_sq`,
   `TauCeti.norm_diracScatteringRhoLimit_lt_one`);
@@ -72,8 +77,52 @@ theorem tendsto_diracScatteringB (hz : 0 < z.im) :
     Tendsto (fun t ↦ diracScatteringB q t z) atTop (𝓝 (diracScatteringBLimit q z)) := by
   refine ((tendsto_diracScatteringRho hq hz).mul (tendsto_diracScatteringA hq hz)).congr' ?_
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-  rw [diracScatteringRho_def, div_mul_cancel₀ _ (diracScatteringA_ne_zero_of_im_nonneg
-    (hq.integrableOn_Icc_of_Ici one_le_two) ht hz.le)]
+  exact diracScatteringRho_mul_diracScatteringA (hq.integrableOn_Icc_of_Ici one_le_two) ht hz.le
+
+/-- **Uniform convergence of the reflection numerators.** For a square-integrable potential and
+`η > 0`, `b(t, ·) → b(∞, ·)` uniformly on the half-plane `{Im z ≥ η}`. -/
+theorem tendstoUniformlyOn_diracScatteringB {η : ℝ} (hη : 0 < η) :
+    TendstoUniformlyOn (fun t z ↦ diracScatteringB q t z) (diracScatteringBLimit q)
+      atTop {z | η ≤ z.im} := by
+  set K := Real.exp (lpNorm q 2 (volume.restrict (Ici 0)) ^ 2 / η)
+  have hK : 0 < K := Real.exp_pos _
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  have hρ := Metric.tendstoUniformlyOn_iff.1 (tendstoUniformlyOn_diracScatteringRho hq hη)
+    (ε / (2 * K)) (by positivity)
+  have ha := Metric.tendstoUniformlyOn_iff.1 (tendstoUniformlyOn_diracScatteringA hq hη)
+    (ε / 2) (half_pos hε)
+  filter_upwards [hρ, ha, eventually_ge_atTop (0 : ℝ)] with t hρt hat ht z hz
+  have hz' : η ≤ z.im := hz
+  have hpos : 0 < z.im := hη.trans_le hz'
+  have hρ1 := norm_diracScatteringRhoLimit_le_one hq hpos
+  have haK := norm_diracScatteringA_le_exp hq ht hη hz'
+  have h1 := hρt z hz
+  have h2 := hat z hz
+  rw [dist_eq_norm] at h1 h2 ⊢
+  rw [← diracScatteringRho_mul_diracScatteringA (hq.integrableOn_Icc_of_Ici one_le_two) ht
+    hpos.le, diracScatteringBLimit_def]
+  calc ‖diracScatteringRhoLimit q z * diracScatteringALimit q z -
+        diracScatteringRho q t z * diracScatteringA q t z‖
+      = ‖(diracScatteringRhoLimit q z - diracScatteringRho q t z) * diracScatteringA q t z +
+          diracScatteringRhoLimit q z * (diracScatteringALimit q z - diracScatteringA q t z)‖ := by
+        congr 1; ring
+    _ ≤ ‖diracScatteringRhoLimit q z - diracScatteringRho q t z‖ * ‖diracScatteringA q t z‖ +
+          ‖diracScatteringRhoLimit q z‖ * ‖diracScatteringALimit q z - diracScatteringA q t z‖ :=
+        (norm_add_le _ _).trans (add_le_add (norm_mul_le _ _) (norm_mul_le _ _))
+    _ < ε / (2 * K) * K + 1 * (ε / 2) := by
+        refine add_lt_add_of_lt_of_le ?_ ?_
+        · exact mul_lt_mul_of_lt_of_le_of_nonneg_of_pos h1 haK (norm_nonneg _) hK
+        · exact mul_le_mul hρ1 h2.le (norm_nonneg _) zero_le_one
+    _ = ε := by field_simp; ring
+
+/-- For a square-integrable potential, `b(t, ·) → b(∞, ·)` locally uniformly on the open upper
+half-plane. -/
+theorem tendstoLocallyUniformlyOn_diracScatteringB :
+    TendstoLocallyUniformlyOn (fun t z ↦ diracScatteringB q t z) (diracScatteringBLimit q)
+      atTop {z | 0 < z.im} :=
+  tendstoLocallyUniformlyOn_of_forall_tendstoUniformlyOn_le_im fun _ hη ↦
+    tendstoUniformlyOn_diracScatteringB hq hη
 
 /-- For a square-integrable potential, `b(∞, ·)` is holomorphic on the upper half-plane. -/
 theorem differentiableOn_diracScatteringBLimit :

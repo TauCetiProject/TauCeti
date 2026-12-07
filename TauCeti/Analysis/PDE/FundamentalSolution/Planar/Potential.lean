@@ -245,6 +245,13 @@ theorem planarNewtonianKernel_comp_convolution (g : E → F) :
   have hg : (g ∘ e.symm) ∘ e.toLinearEquiv.toAddEquiv = g := funext fun x ↦ by simp
   rwa [hg] at h
 
+/-- The planar Newtonian potential in isometric coordinates as an integral:
+`((G ∘ e) ⋆ f)(x) = ∫ G(e y - e x) f(y) dy`. -/
+theorem planarNewtonianKernel_comp_convolution_apply {f : E → ℝ} (x : E) :
+    ((planarNewtonianKernel ∘ e) ⋆ f) x = ∫ y, planarNewtonianKernel (e y - e x) * f y := by
+  rw [convolution_eq_swap]
+  simp [planarNewtonianKernel_sub_comm (e x)]
+
 /-- The planar Newtonian potential `(G ∘ e) ⋆ g` of a `C^k` function `g` with compact support, in
 the coordinates of a linear isometry `e`, is `C^k`. -/
 theorem contDiff_planarNewtonianKernel_comp_convolution {k : ℕ∞} (hg : ContDiff ℝ k g)

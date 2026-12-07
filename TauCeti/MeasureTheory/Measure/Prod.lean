@@ -65,6 +65,8 @@ For a countable first factor with measurable singletons, the converse is charact
 `MeasureTheory.Measure.aemeasurable_uncurry_prod_iff`. Mapping an indexed family over a product
 then gives a measure bind (`MeasureTheory.Measure.map_uncurry_prod_eq_bind_map`), with evaluation
 specializations for function-valued and product laws.
+Almost-everywhere properties of the two factors hold jointly at the two coordinates of almost
+every point of the product (`MeasureTheory.Measure.ae_prod_fst_and_snd`).
 
 `MeasureTheory.MeasurePreserving.prodMap_of_sfinite_imp` combines measure-preserving maps
 on both factors when s-finiteness of the right measure is reflected, using Mathlib’s
@@ -156,6 +158,14 @@ theorem ae_ae_snd_of_ae_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpa
     {P : α × β → Prop} (h : ∀ᵐ p ∂μ.prod ν, P p) :
     ∀ᵐ y ∂ν, ∀ᵐ x ∂μ, P (x, y) :=
   ae_ae_of_ae_prod (measurePreserving_swap.quasiMeasurePreserving.ae h)
+
+/-- If `P` holds `μ`-a.e. and `Q` holds `ν`-a.e., then `P z.1 ∧ Q z.2` holds for
+`μ.prod ν`-a.e. `z`. -/
+theorem ae_prod_fst_and_snd {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} {P : α → Prop} {Q : β → Prop}
+    (hP : ∀ᵐ x ∂μ, P x) (hQ : ∀ᵐ y ∂ν, Q y) :
+    ∀ᵐ z ∂μ.prod ν, P z.1 ∧ Q z.2 :=
+  (quasiMeasurePreserving_fst.ae hP).and (quasiMeasurePreserving_snd.ae hQ)
 
 /-- Partitioning a measure on `X × ι` (for a countable discrete space `ι`) into vertical singleton
 slices `univ ×ˢ {i}` and projecting onto `X` recovers `μ.map Prod.fst` for every measure `μ`. -/

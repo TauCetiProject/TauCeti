@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Convex.LogMajorization
 public import TauCeti.Analysis.InnerProductSpace.NormDet
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 
@@ -37,11 +38,15 @@ the image of `B`.
   dimensions, some orthonormal families attain this bound.
 * `LinearMap.prod_singularValues_comp_le`: **Horn's product inequality**
   `∏_{i < k} σᵢ(A B) ≤ ∏_{i < k} σᵢ(A) σᵢ(B)`, for every `k` and maps between different spaces.
+* `LinearMap.isWeaklyLogMajorizedBy_singularValues_comp`: Horn's inequality restated as the weak
+  log-majorization of the singular values of `A B` by the products `σᵢ(A) σᵢ(B)`.
+* `LinearMap.sum_singularValues_comp_le`: the resulting weak majorization
+  `∑_{i < k} σᵢ(A B) ≤ ∑_{i < k} σᵢ(A) σᵢ(B)`.
 
 ## References
 
 * R. A. Horn and C. R. Johnson, *Topics in Matrix Analysis*, Cambridge University Press, 1991,
-  Lemma 3.3.1 and Theorem 3.3.4.
+  Lemma 3.3.1, Theorem 3.3.4 and Theorem 3.3.14.
 * A. W. Marshall, I. Olkin and B. C. Arnold, *Inequalities: Theory of Majorization and Its
   Applications*, 2nd ed., Springer, 2011, 9.H.1.
 -/
@@ -185,5 +190,40 @@ theorem prod_singularValues_comp_le (A : F →ₗ[𝕜] G) (B : E →ₗ[𝕜] F
     exact mul_le_mul hAR hBW (normDet_nonneg _) hA
   · rw [normDet_eq_zero_iff_ker_ne_bot.2 hker, mul_zero]
     exact mul_nonneg hA hB
+
+/-- **Horn's product inequality as weak log-majorization.** For every length `n`, the first `n`
+singular values of `A B` are weakly log-majorized by the coordinatewise products of the first `n`
+singular values of `A` and of `B`. -/
+theorem isWeaklyLogMajorizedBy_singularValues_comp (A : F →ₗ[𝕜] G) (B : E →ₗ[𝕜] F) (n : ℕ) :
+    TauCeti.IsWeaklyLogMajorizedBy (fun i : Fin n ↦ (A ∘ₗ B).singularValues i)
+      (fun i : Fin n ↦ A.singularValues i * B.singularValues i) where
+  antitone_left _ _ h := (A ∘ₗ B).singularValues_antitone h
+  antitone_right _ _ h := mul_le_mul (A.singularValues_antitone h) (B.singularValues_antitone h)
+    (B.singularValues_nonneg _) (A.singularValues_nonneg _)
+  nonneg_left i := (A ∘ₗ B).singularValues_nonneg i
+  nonneg_right i := mul_nonneg (A.singularValues_nonneg i) (B.singularValues_nonneg i)
+  prod_le k := by
+    -- A product over the indices `i : Fin n` with `i < k` is a partial product over `range`.
+    have hrange (f : ℕ → ℝ) :
+        ∏ i : Fin n with i.val < k, f i = ∏ i ∈ Finset.range (min k n), f i := by
+      rw [prod_filter, Fin.prod_univ_eq_prod_range (fun i ↦ if i < k then f i else 1),
+        ← prod_filter]
+      congr 1
+      ext i
+      simp [lt_min_iff, and_comm]
+    rw [hrange (A ∘ₗ B).singularValues, hrange fun i ↦ A.singularValues i * B.singularValues i]
+    exact prod_singularValues_comp_le A B _
+
+/-- **Weak majorization of the singular values of a product.** For `A : F →ₗ[𝕜] G` and
+`B : E →ₗ[𝕜] F`, the sum of the `k` largest singular values of `A B` is at most
+`∑_{i < k} σᵢ(A) σᵢ(B)`, for every `k` (Horn–Johnson, *Topics in Matrix Analysis*,
+Theorem 3.3.14). -/
+theorem sum_singularValues_comp_le (A : F →ₗ[𝕜] G) (B : E →ₗ[𝕜] F) (k : ℕ) :
+    ∑ i ∈ Finset.range k, (A ∘ₗ B).singularValues i ≤
+      ∑ i ∈ Finset.range k, A.singularValues i * B.singularValues i := by
+  have h := (isWeaklyLogMajorizedBy_singularValues_comp A B k).isWeaklyMajorizedBy.prefixSum_le k
+  rwa [TauCeti.prefixSum_eq_sum_range k (A ∘ₗ B).singularValues,
+    TauCeti.prefixSum_eq_sum_range k fun i ↦ A.singularValues i * B.singularValues i,
+    min_self] at h
 
 end LinearMap

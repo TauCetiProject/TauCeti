@@ -82,13 +82,22 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 * `AlgebraicGeometry.IsAffineOpen.nonvanishingLocus`: on an affine open, `X_s` is affine;
   `AlgebraicGeometry.IsAffineOpen.inf_nonvanishingLocus`: if `V` is affine and `V ≤ W`,
   then `V ∩ X_t` is affine for a section `t` over `W`;
+* `AlgebraicGeometry.Scheme.Modules.isAffineHom_nonvanishingLocus_ι`: the inclusion of the
+  nonvanishing locus of a global section is affine;
+* `AlgebraicGeometry.Scheme.Modules.isCompact_nonvanishingLocus`: the nonvanishing locus of a
+  section over a quasi-compact open is quasi-compact;
 * `AlgebraicGeometry.Scheme.Modules.exists_mem_nonvanishingLocus_of_isAffineOpen`: every point of
   an affine open `U` lies in `X_s` for some section `s` over `U`;
+* `AlgebraicGeometry.Scheme.Modules.exists_finset_iSup_nonvanishingLocus_eq_top`: on a
+  quasi-compact scheme, finitely many nonvanishing loci from a pointwise cover already cover it;
 * `AlgebraicGeometry.Scheme.Modules.mem_nonvanishingLocus_sub`: subtracting a section vanishing
   at `x` from one generating at `x` leaves a section generating at `x`;
 * `AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSections` and
   `AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_restrictAppIso_inv`: the nonvanishing locus
   of a pulled-back or restricted section is the preimage;
+* `AlgebraicGeometry.Scheme.Hom.preimage_nonvanishingLocus_eq_of_iso`: two morphisms along which
+  the pullbacks of `M` are identified, compatibly with the pullbacks of a global section `s`, have
+  the same preimage of `X_s`;
 * `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_tmulRight` and
   `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_tensorPowSection`: `X_{s ⊗ t} = X_s ∩ X_t`,
   and `X_{sᵏ} = X_s` for `k > 0`;
@@ -445,6 +454,28 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.inf_nonvanishingLocus {V W : X.Ope
   rw [← nonvanishingLocus_map (homOfLE hVW) t]
   exact hV.nonvanishingLocus _
 
+/-- The inclusion of the nonvanishing locus of a global section of an invertible sheaf is an
+affine morphism. -/
+instance isAffineHom_nonvanishingLocus_ι (s : Γ(M, ⊤)) :
+    IsAffineHom (M.nonvanishingLocus s).ι where
+  isAffine_preimage V hV := by
+    rw [Scheme.Opens.isAffineOpen_ι_preimage_iff]
+    exact hV.inf_nonvanishingLocus le_top s
+
+/-- **Nonvanishing loci are quasi-compact over quasi-compact opens.** If `U` is quasi-compact, the
+nonvanishing locus of every section of an invertible sheaf over `U` is quasi-compact: it is the
+union of its intersections with finitely many affine opens covering `U`, which are affine.
+The proof is adapted from Mathlib's `AlgebraicGeometry.Scheme.isCompact_basicOpen`. -/
+theorem isCompact_nonvanishingLocus {U : X.Opens} (hU : IsCompact (U : Set X)) (s : Γ(M, U)) :
+    IsCompact (M.nonvanishingLocus s : Set X) := by
+  refine isCompact_iff_finite_and_eq_biUnion_affineOpens.mpr ?_
+  obtain ⟨t, ht, e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hU
+  let g : t → X.affineOpens := fun V ↦ ⟨V.val ⊓ M.nonvanishingLocus s,
+    V.val.property.inf_nonvanishingLocus ((le_iSup₂ V.val V.property).trans_eq e.symm) s⟩
+  have : Finite t := ht.to_subtype
+  refine ⟨Set.range g, Set.finite_range g, ?_⟩
+  rw [iSup_range, ← iSup_inf_eq, iSup_subtype, ← e, inf_eq_right.mpr (nonvanishingLocus_le s)]
+
 variable (M) in
 /-- **Sections over an affine open generate the stalks.** Every point `x` of an affine open `U`
 lies in the nonvanishing locus of some section of an invertible sheaf over `U`. -/
@@ -465,6 +496,20 @@ theorem exists_mem_nonvanishingLocus_of_isAffineOpen {U : X.Opens} (hU : IsAffin
   refine ⟨⟨hxf, ?_⟩, hxf, hxV⟩
   rw [SetLike.mem_coe, X.mem_basicOpen _ _ hx, map_pow]
   exact ((X.mem_basicOpen _ _ hx).mp hxf).pow n
+
+variable (M) in
+/-- **Finitely many nonvanishing loci cover a quasi-compact scheme.** If every point `x` of a
+quasi-compact scheme lies in the nonvanishing locus of a chosen global section `t x`, then the
+loci of finitely many of these sections already cover the scheme. -/
+theorem exists_finset_iSup_nonvanishingLocus_eq_top [CompactSpace X] (t : X → Γ(M, ⊤))
+    (ht : ∀ x, x ∈ M.nonvanishingLocus (t x)) :
+    ∃ T : Finset X, ⨆ x : T, M.nonvanishingLocus (t x) = ⊤ := by
+  obtain ⟨T, hT⟩ := isCompact_univ.elim_finite_subcover
+    (fun x ↦ (M.nonvanishingLocus (t x) : Set X)) (fun x ↦ (M.nonvanishingLocus (t x)).isOpen)
+    fun x _ ↦ Set.mem_iUnion.mpr ⟨x, ht x⟩
+  refine ⟨T, top_unique fun x _ ↦ ?_⟩
+  obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (hT (Set.mem_univ x))
+  exact Opens.mem_iSup.mpr ⟨⟨y, hy⟩, hxy⟩
 
 section Pullback
 
@@ -563,6 +608,24 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSectionsLE
       V ⊓ g ⁻¹ᵁ M.nonvanishingLocus s := by
   rw [Scheme.Hom.pullbackSectionsLE_apply, nonvanishingLocus_map,
     Scheme.Hom.nonvanishingLocus_pullbackSections]
+
+/-- **Identified pullbacks of a section have the same nonvanishing preimages.** Let `f g : Y ⟶ X`
+and let `φ : f^* M ≅ g^* M` carry the pullback of a global section `s` along `f` to its pullback
+along `g`. Then `f⁻¹ X_s = g⁻¹ X_s`. For the action and the second projection of a descent datum,
+this says that the nonvanishing locus of an invariant section is stable. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_nonvanishingLocus_eq_of_iso
+    {Y : Scheme.{u}} (f g : Y ⟶ X) (φ : (pullback f).obj M ≅ (pullback g).obj M) {s : Γ(M, ⊤)}
+    (hs : φ.hom.app ⊤ (f.pullbackSections M ⊤ s) = g.pullbackSections M ⊤ s) :
+    f ⁻¹ᵁ M.nonvanishingLocus s = g ⁻¹ᵁ M.nonvanishingLocus s :=
+  -- The open `f ⁻¹ᵁ ⊤` is `⊤` by definition (`Scheme.Hom.preimage_top`), so the pullback of `s`
+  -- along `f` is a global section of `f^* M`, to which `φ` applies.
+  calc f ⁻¹ᵁ M.nonvanishingLocus s
+      = ((pullback f).obj M).nonvanishingLocus (f.pullbackSections M ⊤ s) :=
+        (f.nonvanishingLocus_pullbackSections s).symm
+    _ = ((pullback g).obj M).nonvanishingLocus (φ.hom.app ⊤ (f.pullbackSections M ⊤ s)) :=
+        (nonvanishingLocus_hom_app φ _).symm
+    _ = g ⁻¹ᵁ M.nonvanishingLocus s :=
+        (congrArg _ hs).trans (g.nonvanishingLocus_pullbackSections s)
 
 end Pullback
 

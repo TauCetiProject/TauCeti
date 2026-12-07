@@ -62,6 +62,10 @@ the last variable is kept. Specializing the base variables in this form gives th
 `(optionEquivLeft R (Fin n) (rename finSuccEquivLast f)).map (eval α)`
 (`MvPolynomial.eval_optionEquivRight`), whose value at `β` is the value of `f` at `Fin.snoc α β`
 (`MvPolynomial.polynomial_eval_map_optionEquivLeft_rename_finSuccEquivLast`).
+More generally, specializing the coefficients of `optionEquivLeft R σ f` at a point `s` with
+values in an `R`-algebra `A` and the polynomial variable at `y` evaluates `f` at the point
+`Option.elim · y s` (`MvPolynomial.optionEquivLeft_elim_aeval`); for real polynomials and complex
+points, this is how a real polynomial singled out in one variable is evaluated off the real line.
 
 -/
 
@@ -321,6 +325,18 @@ theorem eval_optionEquivRight {σ : Type*} (x : σ → R) (g : MvPolynomial (Opt
     eval (Polynomial.C ∘ x) (optionEquivRight R σ g) = (optionEquivLeft R σ g).map (eval x) := by
   have h := eval₂Hom_optionEquivRight_optionEquivLeft_symm (RingHom.id R) x (optionEquivLeft R σ g)
   rwa [AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply, Polynomial.mapRingHom_id] at h
+
+/-- Evaluating the coefficients of `optionEquivLeft R σ f` at `s` in an `R`-algebra `A` and then
+the polynomial variable at `y` is evaluating `f` at the point `fun x ↦ Option.elim x y s`. For
+`A = R` this is Mathlib's `MvPolynomial.optionEquivLeft_elim_eval`. -/
+theorem optionEquivLeft_elim_aeval {σ A : Type*} [CommSemiring A] [Algebra R A] (s : σ → A)
+    (y : A) (f : MvPolynomial (Option σ) R) :
+    aeval (fun x ↦ Option.elim x y s) f =
+      ((optionEquivLeft R σ f).map (aeval (R := R) s).toRingHom).eval y := by
+  induction f using MvPolynomial.induction_on with
+  | C r => simp [optionEquivLeft_C]
+  | add p q hp hq => simp only [map_add, Polynomial.map_add, Polynomial.eval_add, hp, hq]
+  | mul_X p i hp => cases i <;> simp [optionEquivLeft_X_none, optionEquivLeft_X_some, hp]
 
 section Last
 

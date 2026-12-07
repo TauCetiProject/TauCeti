@@ -74,6 +74,8 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
 * `Unitization.starLift_comp_inr`: the lift of a star homomorphism restricts to it on `A`.
 * `Unitization.mem_range_starMap_iff`: the image of `Unitization.starMap φ` consists of the
   elements whose component in the nonunital algebra lies in the image of `φ`.
+* `Unitization.starMap_zero_apply`: the zero star homomorphism induces the scalar part
+  `(r, a) ↦ (r, 0)` on unitizations.
 * `Unitization.prodStarAlgEquiv`: for a unital star algebra `A`, the splitting
   `Unitization R A ≃⋆ₐ[R] A × R`, `(r, a) ↦ (r • 1 + a, r)`.
 * `Unitization.oneAddInrSubOne`: for unital `B`, the star monoid homomorphism
@@ -556,6 +558,11 @@ theorem mem_range_starMap_iff {φ : A →⋆ₙₐ[R] B} {x : Unitization R B} :
     x ∈ Set.range (starMap φ) ↔ x.snd ∈ Set.range φ := by
   refine ⟨fun ⟨y, hy⟩ ↦ ⟨y.snd, by rw [← hy, snd_starMap]⟩, fun ⟨a, ha⟩ ↦ ?_⟩
   exact ⟨inl x.fst + (a : Unitization R A), Unitization.ext (by simp) (by simp [ha])⟩
+
+/-- The map of unitizations induced by the zero star homomorphism keeps only the scalar part:
+it sends `(r, a)` to `(r, 0)`. -/
+theorem starMap_zero_apply (x : Unitization R A) : starMap (0 : A →⋆ₙₐ[R] B) x = inl x.fst := by
+  ext <;> simp
 
 end Unitization
 

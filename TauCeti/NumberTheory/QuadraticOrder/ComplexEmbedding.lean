@@ -336,4 +336,22 @@ theorem map_toSubalgebra_intAddMulOrder_eq_complexOrder {K : Type*} [Field K] [N
   rw [hcomp]
   exact map_toSubalgebra_eq_complexOrder _ hD4 _
 
+/-- **The ring of integers embeds into `complexOrder (discr K)`**: for an imaginary quadratic
+number field `K` and any complex embedding `φ : K →+* ℂ`, the image of an algebraic integer
+`x : 𝓞 K` lies in the embedded maximal order `complexOrder (discr K)`. -/
+theorem apply_coe_mem_complexOrder {K : Type*} [Field K] [NumberField K]
+    (hK : Module.finrank ℚ K = 2) (hD0 : NumberField.discr K ≤ 0) (φ : K →+* ℂ)
+    (x : NumberField.RingOfIntegers K) :
+    φ x ∈ complexOrder (NumberField.discr K) hD0
+      (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K) := by
+  have hx : φ x ∈ ((GlobalNumberFields.intAddMulOrder K 1).toSubalgebra).map φ.toIntAlgHom :=
+    ⟨x, by
+      simp only [GlobalNumberFields.NumberFieldOrder.intAddMulOrder_one,
+        GlobalNumberFields.maximalNumberFieldOrder_toSubalgebra, Subalgebra.coe_toSubsemiring,
+        SetLike.mem_coe]
+      exact x.isIntegral_coe, rfl⟩
+  rw [map_toSubalgebra_intAddMulOrder_eq_complexOrder hK hD0] at hx
+  convert hx using 2
+  simp
+
 end TauCeti.QuadraticOrder

@@ -9,6 +9,8 @@ public import TauCeti.KnotTheory.Grid.Commutation.Decomposition
 public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Decomposition
 
 import TauCeti.Data.Finset.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Composite domains cut at the turn point

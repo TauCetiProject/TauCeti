@@ -42,7 +42,8 @@ measured from a base point, commutes with affine combinations
 (`Complex.im_conj_mul_smul_add_smul_sub`).
 A real-bilinear map is unchanged by conjugating both arguments exactly when it vanishes at
 `(1, I)` and `(I, 1)` (`LinearMap.forall_apply_conj_apply_conj_eq_iff`).
-Multiplication by `I` and by `-I` are mutually inverse on any complex multiplication action.
+Multiplication by `I` and by `-I` are mutually inverse on any complex multiplication action,
+and multiplying twice by `I` is negation in a complex module (`Complex.I_smul_I_smul`).
 Multiplication by `I` squares to `-1` as a real-linear endomorphism of a complex module
 (`Complex.toLinearMap_I_comp_toLinearMap_I`), so it negates a real scalar multiple it surrounds
 (`Complex.I_smul_smul_I_smul`).
@@ -62,9 +63,11 @@ conjugacy `g z = w * f z * w⁻¹` by a unit `w` between two such maps holds eve
 at `I` (`Units.conj_complexAlgHom_apply`).
 
 The real part `ℜ a = (a + a*) / 2` of an element of a complex star module is `a` corrected by
-half its skew difference `a* - a` (`TauCeti.realPart_eq_add_half_star_sub`). Since every element
-of a complex star algebra is a complex combination of skew-adjoint ones, an element commuting with
-every skew-adjoint element commutes with everything
+half its skew difference `a* - a` (`TauCeti.realPart_eq_add_half_star_sub`). Every element `a` of
+a complex star module is a complex combination of skew-adjoint ones, its skew-adjoint part plus `I`
+times the skew-adjoint part of `-I • a` (`TauCeti.skewAdjointPart_add_I_smul_skewAdjointPart`).
+Hence, in a complex star algebra, an element commuting with every skew-adjoint element commutes
+with everything
 (`TauCeti.commute_of_forall_mem_skewAdjoint_commute`). For a real-linear `J`
 with `J ∘ J = -1`, the map `a + b i ↦ a - b J` from `ℂ` is multiplicative
 (`TauCeti.re_smul_sub_im_smul_apply_mul`). Multiplication by `-I` is a real linear equivalence
@@ -171,6 +174,10 @@ theorem I_smul_neg_I_smul {X : Type*} [MulAction ℂ X] (x : X) : I • (-I • 
 /-- Multiplication by `I` undoes multiplication by `-I`. -/
 theorem neg_I_smul_I_smul {X : Type*} [MulAction ℂ X] (x : X) : -I • (I • x) = x := by
   rw [smul_smul, neg_mul, I_mul_I, neg_neg, one_smul]
+
+/-- Multiplying twice by `I` is negation. -/
+theorem I_smul_I_smul {X : Type*} [AddCommGroup X] [Module ℂ X] (x : X) : I • I • x = -x := by
+  rw [smul_smul, I_mul_I, neg_one_smul]
 
 /-- Multiplication by `I` squares to `-1` as a real-linear endomorphism of a complex module. -/
 theorem toLinearMap_I_comp_toLinearMap_I {W : Type*} [AddCommGroup W] [Module ℂ W] [Module ℝ W]
@@ -366,6 +373,16 @@ theorem realPart_eq_add_half_star_sub {A : Type*} [AddCommGroup A] [Module ℂ A
     (ℜ a : A) = a + (2 : ℝ)⁻¹ • (star a - a) := by
   rw [realPart_apply_coe]
   module
+
+/-- An element of a complex star module is its skew-adjoint part plus `I` times the skew-adjoint
+part of `-I • a`: every element is a complex combination of skew-adjoint ones. -/
+theorem skewAdjointPart_add_I_smul_skewAdjointPart {A : Type*} [AddCommGroup A] [Module ℂ A]
+    [StarAddMonoid A] [StarModule ℂ A] (a : A) :
+    (skewAdjointPart ℝ a : A) + Complex.I • (skewAdjointPart ℝ (-Complex.I • a) : A) = a := by
+  simp only [skewAdjointPart_apply_coe, invOf_eq_inv, star_smul, Complex.star_def, map_neg,
+    Complex.conj_I, neg_neg]
+  match_scalars <;> simp only [map_inv₀, map_ofNat] <;>
+    linear_combination (-1 / 2 : ℂ) * Complex.I_sq
 
 open scoped ComplexStarModule in
 /-- In a complex star algebra, an element commuting with every skew-adjoint element commutes with

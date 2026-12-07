@@ -54,9 +54,6 @@ instance : botOrdinal.Full where
 
 /-- Every top-preserving map between mixed ordinals is realized by a cell. -/
 instance : topOrdinal.Full := by
-  have : botPreservingToTopPreservingOp.Full := by
-    rw [← topBotIsoCat_inverse]
-    infer_instance
   let F := dualHom minus plus ⋙ botOrdinal.op ⋙ botPreservingToTopPreservingOp.leftOp
   -- The top interpretation uses these same cell and finite-order reversals.
   have h : F = topOrdinal := by

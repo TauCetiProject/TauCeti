@@ -196,12 +196,10 @@ instance isIso_wittVectorSheafFrobenius [h : X.IsPerfect p] :
     rw [ConcreteCategory.isIso_iff_bijective, wittVectorSheafFrobenius_hom_app]
     -- `Γ(X, U)` is a perfect ring in which `p` vanishes; it has characteristic `p` unless it is
     -- the zero ring, over which every Witt vector vanishes.
-    cases subsingleton_or_nontrivial Γ(X, U.unop)
+    rcases subsingleton_or_charP h.natCast_eq_zero U.unop with _ | _
     · have : Subsingleton (WittVector p Γ(X, U.unop)) := inferInstance
       exact ⟨fun _ _ _ ↦ this.elim _ _, fun y ↦ ⟨y, this.elim _ _⟩⟩
-    · have : CharP Γ(X, U.unop) p := (CharP.charP_iff_prime_eq_zero Fact.out).2
-        (natCast_app_eq_zero h.natCast_eq_zero U.unop)
-      exact WittVector.frobenius_bijective p Γ(X, U.unop)
+    · exact WittVector.frobenius_bijective p Γ(X, U.unop)
   have : IsIso ((sheafToPresheaf _ _).map (X.wittVectorSheafFrobenius p)) :=
     (NatIso.isIso_of_isIso_app (X.wittVectorSheafFrobenius p).hom :)
   exact isIso_of_reflects_iso _ (sheafToPresheaf _ _)

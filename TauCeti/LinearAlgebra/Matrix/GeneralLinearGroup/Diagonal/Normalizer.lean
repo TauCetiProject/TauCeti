@@ -33,14 +33,16 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
   conjugation by `permutationGL σ * diagGL t`.
 * `TauCeti.permutationGL_mul_mul_inv`: conjugation by a permutation matrix is reindexing along
   the permutation, `Equiv.reindexGL`.
-* `TauCeti.permutationGL_swap_inv` and `TauCeti.permutationGL_swap_mul_self`: the permutation
-  matrix of a transposition is its own inverse and squares to `1`.
+* `TauCeti.permutationGL_swap_inv`, `TauCeti.permutationGL_swap_mul_self`, and
+  `TauCeti.permutationGL_swap_self`: the permutation matrix of a transposition is its own inverse,
+  squares to `1`, and equals `1` when both indices coincide.
 * `TauCeti.map_permutationGL`: a ring homomorphism maps permutation matrices to permutation
   matrices.
 * `TauCeti.det_permutationGL`: the determinant of a permutation matrix is the sign of the
   permutation.
-* `TauCeti.diagGL_mul_permutationGL` and `TauCeti.permutationGL_mul_diagGL`: moving a
-  permutation matrix past a diagonal one, in either direction, relabels the diagonal entries.
+* `TauCeti.diagGL_mul_permutationGL`, `TauCeti.permutationGL_mul_diagGL`, and
+  `TauCeti.permutationGL_mul_diagGL_mulSingle`: moving a permutation matrix past a diagonal one,
+  in either direction, relabels the diagonal entries.
 * `TauCeti.diagGL_mul_permutationGL_injective` and `TauCeti.diagGL_mul_permutationGL_inj`: over a
   nontrivial semiring both factors of a monomial matrix `diagGL d * permutationGL σ` are
   determined by the product; `TauCeti.permutationGL_mul_diagGL_inj` is the same statement for
@@ -155,6 +157,11 @@ theorem permutationGL_swap_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι] {
     permutationGL (k := k) (Equiv.swap a b) * permutationGL (k := k) (Equiv.swap a b) = 1 := by
   rw [← map_mul, Equiv.swap_mul_self, map_one]
 
+/-- The permutation matrix of a trivial transposition `Equiv.swap a a` is the identity. -/
+theorem permutationGL_swap_self {ι : Type*} [Fintype ι] [DecidableEq ι] {a : ι} :
+    permutationGL (k := k) (Equiv.swap a a) = 1 := by
+  rw [Equiv.swap_self, ← Equiv.Perm.one_def, map_one]
+
 /-- Moving a permutation matrix past a diagonal one relabels the diagonal entries. -/
 theorem diagGL_mul_permutationGL {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : Equiv.Perm ι)
     (t : ι → kˣ) :
@@ -170,6 +177,16 @@ theorem permutationGL_mul_diagGL {ι : Type*} [Fintype ι] [DecidableEq ι] (σ 
     (d : ι → kˣ) :
     permutationGL (k := k) σ * diagGL d = diagGL (fun i ↦ d (σ⁻¹ i)) * permutationGL (k := k) σ :=
   mul_diagGL_of_coe_eq_permMatrix _ σ⁻¹ (permutationGL_coe σ) d
+
+/-- Moving a single-coordinate diagonal matrix past a permutation matrix shifts its active index
+from `i` to `σ i`. -/
+theorem permutationGL_mul_diagGL_mulSingle {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (σ : Equiv.Perm ι) (i : ι) (x : kˣ) :
+    permutationGL (k := k) σ * diagGL (Pi.mulSingle i x) =
+      diagGL (Pi.mulSingle (σ i) x) * permutationGL (k := k) σ := by
+  rw [permutationGL_mul_diagGL]
+  congr 2
+  exact Pi.mulSingle_comp_equiv σ.symm i x
 
 /-- Conjugating a diagonal matrix by a permutation matrix relabels its diagonal entries. -/
 @[simp]

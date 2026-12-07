@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Weight.Matrix
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Picard
 import Mathlib.Algebra.Order.Field.Rat
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Line-bundle specialization on regular models

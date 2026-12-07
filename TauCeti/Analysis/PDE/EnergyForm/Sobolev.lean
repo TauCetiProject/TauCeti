@@ -17,18 +17,19 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.Topology.Instances.Matrix
 
 /-!
-# The divergence-form energy form on `H¹(Ω)`, and Gårding's inequality
+# The divergence-form energy form on `H¹(Ω)`
 
 This file defines the weak energy form
 
 `a(u, v) = ∫_Ω aⁱʲ ∂ⱼu ∂ᵢv + bⁱ ∂ᵢu v + c u v`
 
-of a divergence-form operator `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u`, and proves **Gårding's
-inequality** `a(u, u) ≥ α‖u‖²_{H¹} - β‖u‖²_{L²}` and the lower bounds used to establish
-coercivity on `H¹₀(Ω)` under suitable hypotheses. `TauCeti.PDE.energyIntegrand` is the
-pointwise jet form and `TauCeti.PDE.energyFormIntegral` its integral against a measure, stated
-for raw jet fields `X → ℝ × EuclideanSpace ℝ ι`; this file joins them with the Sobolev space
-`TauCeti.W1p`.
+of a divergence-form operator `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` on the Sobolev space
+`H¹(Ω) = W^{1,2}(Ω)`, establishes its integrability, algebraic properties, symmetry, and
+boundedness, and bundles it as a continuous bilinear map on `H¹(Ω)` and `H¹₀(Ω)`.
+`TauCeti.PDE.energyIntegrand` is the pointwise jet form and `TauCeti.PDE.energyFormIntegral` its
+integral against a measure, stated for raw jet fields `X → ℝ × EuclideanSpace ℝ ι`; this file
+joins them with the Sobolev space `TauCeti.W1p`. Gårding's inequality and the coercivity lower
+bounds live in `TauCeti/Analysis/PDE/EnergyForm/Garding.lean`.
 
 ## The energy form on Sobolev functions
 
@@ -40,55 +41,19 @@ functions is integrable as soon as their pointwise bilinear form is essentially 
 `TauCeti.PDE.UniformlyEllipticOn.integrable_energyIntegrand_jetField` constructs that hypothesis
 from measurable bounded coefficients.
 
-## Gårding, and what coercivity needs
+Boundedness comes from the pointwise operator-norm bound `Λ + β + γ` on the energy integrand
+together with Cauchy--Schwarz (`TauCeti.PDE.UniformlyEllipticOn.norm_energyFormH1_le`).
+Bilinearity and that bound package the form as a bundled continuous bilinear map on `H¹(Ω)`
+(`TauCeti.PDE.energyFormH1L`), by restricting the existing `TauCeti.PDE.energyFormLpVariable`
+along the Sobolev jet inclusion. Restricting further along the closed-subspace inclusion gives
+`TauCeti.PDE.energyFormH1L0` on `H¹₀(Ω)`. These forms have the shape required by Lax--Milgram;
+coercivity lower bounds are proved in `TauCeti/Analysis/PDE/EnergyForm/Garding.lean` and packaged
+into `IsCoercive` by `TauCeti.PDE.isCoercive_energyFormH1L0` in
+`TauCeti/Analysis/PDE/DirichletProblem.lean`.
 
-The pointwise Gårding bound absorbs the drift by Young's inequality, paying for it out of half
-of the ellipticity floor, and integrating it gives
-
-`a(u, u) ≥ (λ/2)‖∇u‖²_{L²} - (β²/2λ)‖u‖²_{L²}`
-
-for every `u ∈ H¹(Ω)`, with `λ` the lower ellipticity constant, `β` a bound for the drift and
-`c ≥ 0` (`TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self`). This is *not yet*
-coercivity, and under the hypotheses assumed here the negative `L²` term cannot be dropped:
-`c ≥ 0` allows `c = 0`, and then on a domain of finite measure a nonzero constant lies in
-`H¹(Ω)` with zero gradient, so no lower bound by a positive multiple of `‖u‖²_{H¹}` holds. It
-is the weakness of `c ≥ 0` that is responsible, not `H¹(Ω)` itself: a mass coefficient bounded
-below by a constant `δ` satisfying `β² < 4λδ` controls constants too. A positive Young
-parameter `ε` between `β²/(4δ)` and `λ` makes both coefficients in
-`TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_of_mass_lower_bound_with_parameter`
-positive.
-
-A **Poincaré inequality** `‖u‖_{L²} ≤ P‖∇u‖_{L²}` closes the gap, and
-`TauCeti.W1p.norm_value_le_mul_norm_gradient_of_subset_slab` supplies one on `H¹₀(Ω)` for a
-domain trapped in a slab. The resulting bound
-
-`a(u, u) ≥ (λ² - β²P²)/(2λ(P² + 1)) · ‖u‖²_{H¹}`
-
-holds outright (`TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_poincare`),
-and it *is* coercivity once its constant is positive, for which
-`TauCeti.PDE.energyFormH1_poincare_constant_pos` supplies the sufficient smallness condition
-`βP < λ` relating the drift to the ellipticity and the domain; with no drift there is no
-smallness condition at all. The condition is what this estimate needs, not a proof that
-coercivity fails without it; when coercivity is genuinely unavailable, the Fredholm alternative
-(`TauCeti/Analysis/PDE/FredholmAlternative.lean`) takes the place of Lax--Milgram.
-
-Boundedness is the other half of the pair the energy method needs, and it comes from the
-pointwise operator-norm bound `Λ + β + γ` on the energy integrand together with Cauchy--Schwarz
-(`TauCeti.PDE.UniformlyEllipticOn.norm_energyFormH1_le`). Bilinearity and that bound package the
-form as a bundled continuous bilinear map on `H¹(Ω)`
-(`TauCeti.PDE.energyFormH1L`), by restricting the existing
-`TauCeti.PDE.energyFormLpVariable` along the Sobolev jet inclusion. Restricting further along the
-closed-subspace inclusion gives `TauCeti.PDE.energyFormH1L0` on `H¹₀(Ω)`. These forms have the
-shape required by Lax--Milgram. The Poincaré route gives coercivity on `H¹₀(Ω)` when `βP < λ`.
-The mass condition `β² < 4λδ` instead gives coercivity on all of `H¹(Ω)`, with explicit
-constant `min (λ - ε) (δ - β²/(4ε))` for a suitable `ε`, independently of the domain. This file
-supplies both lower bounds and does not package an `IsCoercive` proof; that packaging is
-`TauCeti.PDE.isCoercive_energyFormH1L0` in `TauCeti/Analysis/PDE/DirichletProblem.lean`.
-
-Everything is stated with explicit constants `λ, Λ, β, γ, P`, and coefficient bounds are
-inline hypotheses `∀ x ∈ Ω, ‖b x‖ ≤ β` rather than a bespoke predicate. No boundary regularity
-of `Ω` is used anywhere: the Poincaré hypothesis is carried explicitly, and the interior
-estimates do not see the boundary.
+Everything is stated with explicit constants `λ, Λ, β, γ`, and coefficient bounds are inline
+hypotheses `∀ x ∈ Ω, ‖b x‖ ≤ β` rather than a bespoke predicate. No boundary regularity of `Ω`
+is used anywhere.
 
 ## Main declarations
 
@@ -100,7 +65,8 @@ estimates do not see the boundary.
   through its jet where the coefficients do not all vanish.
 * `TauCeti.PDE.aestronglyMeasurable_energyFormH1`: for coefficients jointly measurable in a
   parameter and in space, the energy form is a.e. strongly measurable in the parameter.
-* `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral`: the energy form with no lower-order
+* `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral`,
+  `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral_inner`: the energy form with no lower-order
   terms is the integral of `⟨a ∇u, ∇v⟩`.
 * `TauCeti.PDE.energyFormH1_eq_zero_of_gradient_eq_zero`: with no mass term, a left argument
   with vanishing gradient has zero energy against everything.
@@ -135,32 +101,6 @@ estimates do not see the boundary.
   `v ∈ W^{1,q}(Ω)` the drift- and mass-free form `u ↦ a(u, v)` is continuous on `W^{1,p}(Ω)`.
 * `TauCeti.PDE.UniformlyEllipticOn.norm_energyFormH1_le`: boundedness of the energy form, with
   explicit constant `Λ + β + γ`.
-* `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self`: Gårding's inequality on `H¹(Ω)`.
-* `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_norm`: the equivalent form with an
-  `H¹` norm and a negative `L²` term.
-* `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_norm_of_norm_le`, in
-  `TauCeti/Analysis/PDE/EnergyForm/InverseCoercive.lean`: the same form with no sign condition on
-  the mass coefficient, only a bound `‖c‖ ≤ γ`.
-* `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_of_mass_lower_bound`: the bound
-  retaining an arbitrary mass floor `δ` with the half split.
-* `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self_of_mass_lower_bound_with_parameter`:
-  the mass-floor bound with any positive Young parameter.
-* `TauCeti.PDE.UniformlyEllipticOn.min_mul_norm_sq_le_energyFormH1_self_of_mass_lower_bound`:
-  the `H¹`-norm lower bound with constant `min (λ/2) (δ - β²/(2λ))`.
-* `TauCeti.PDE.mul_norm_sq_le_of_gradient_sub_value_bound`: a Poincaré inequality turns a
-  lower bound `A ‖∇u‖² - B ‖u‖² ≤ q` into `(A - BP²)/(P² + 1) · ‖u‖²_{H¹} ≤ q`.
-* `TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_poincare`: the lower bound
-  by `‖u‖²_{H¹}` obtained from a Poincaré inequality, and
-  `TauCeti.PDE.energyFormH1_poincare_constant_pos`,
-  the smallness condition `βP < λ` under which it is coercivity.
-* `TauCeti.PDE.UniformlyEllipticOn.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift`: the
-  lower bound `λ‖∇u‖²_{L²} ≤ a(u, u)` when the drift vanishes, and
-  `TauCeti.PDE.UniformlyEllipticOn.div_mul_norm_sq_le_energyFormH1_self_of_zero_drift`: the
-  corresponding `H¹`-norm lower bound for any function satisfying a Poincaré inequality.
-* `TauCeti.PDE.mul_norm_gradient_sq_le_energyFormH1_self`: `λ‖∇u‖² ≤ a(u, u)` if `b = 0` a.e., and
-  `TauCeti.PDE.garding_energyFormH1_self_of_mass_lower_bound_with_parameter`: the Gårding bound
-  `(λ - ε)‖∇u‖² + (δ - β²/(4ε))‖u‖² ≤ a(u, u)`, `ε > 0`, from a.e. bounds `λ‖ξ‖² ≤ ξ ⬝ a ξ`,
-  `‖b‖ ≤ β`, `δ ≤ c` (`0 ≤ c` in the first); the uniformly elliptic versions follow.
 * `TauCeti.PDE.abs_energyFormH1_sub_energyFormH1_le`: `|B(u, v) - B'(u, v)| ≤ (Λ + β + γ) ‖u‖ ‖v‖`
   when the coefficient differences are bounded by `Λ, β, γ`.
 * `TauCeti.PDE.norm_energyFormH1L_le_of_bounds`: the bundled form's operator-norm bound, stated
@@ -168,9 +108,8 @@ estimates do not see the boundary.
 
 ## References
 
-L. C. Evans, *Partial Differential Equations*, Section 6.2 (energy estimates and Gårding's
-inequality); D. Gilbarg and N. Trudinger, *Elliptic Partial Differential Equations of Second
-Order*, Chapter 8.
+L. C. Evans, *Partial Differential Equations*, Section 6.2 (energy estimates); D. Gilbarg and
+N. Trudinger, *Elliptic Partial Differential Equations of Second Order*, Chapter 8.
 -/
 
 public section
@@ -220,11 +159,9 @@ theorem jetField_ofTestFunctionₗ_ae [FiniteDimensional ℝ E] (φ : 𝓓(Omega
 
 private theorem jetField_zero_ae : jetField (0 : W1p mu Omega p) =ᵐ[mu.restrict Omega] 0 := by
   have hval : W1p.value (0 : W1p mu Omega p) = 0 := by
-    rw [← W1p.valueL_apply]
-    exact map_zero (W1p.valueL (mu := mu) (Omega := Omega) (p := p))
+    exact map_zero (W1p.value (mu := mu) (Omega := Omega) (p := p))
   have hgrad : W1p.gradient (0 : W1p mu Omega p) = 0 := by
-    rw [← W1p.gradientL_apply]
-    exact map_zero (W1p.gradientL (mu := mu) (Omega := Omega) (p := p))
+    exact map_zero (W1p.gradient (mu := mu) (Omega := Omega) (p := p))
   filter_upwards [Lp.coeFn_zero (E := ℝ) (p := p) (μ := mu.restrict Omega),
     Lp.coeFn_zero (E := E) (p := p) (μ := mu.restrict Omega)] with x hx hy
   rw [jetField_apply, hval, hgrad]
@@ -259,7 +196,7 @@ section Domain
 variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)}
   {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
   {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
-  {lam Lam beta gamma P : ℝ}
+  {lam Lam beta gamma : ℝ}
 
 /-- Measurable coefficients bounded almost everywhere on `Ω` define an essentially bounded field
 of pointwise energy forms. Only the displayed upper bound on the principal part is needed;
@@ -623,6 +560,16 @@ theorem energyFormH1_zero_zero_eq_setIntegral (a : EuclideanSpace ℝ ι → Mat
   rw [energyFormH1_def]
   simp
 
+/-- The drift- and mass-free energy form on `H¹(Ω)` as the integral of `⟪a ∇u, ∇v⟫` over `Ω`. -/
+theorem energyFormH1_zero_zero_eq_setIntegral_inner [DecidableEq ι]
+    (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (u v : W1p mu Omega 2) :
+    energyFormH1 a 0 0 u v = ∫ x in Omega,
+      ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (a x) (W1p.gradient u x), W1p.gradient v x⟫_ℝ ∂mu := by
+  rw [energyFormH1_zero_zero_eq_setIntegral]
+  refine integral_congr_ae (.of_forall fun x => ?_)
+  dsimp only
+  rw [real_inner_comm, Matrix.inner_toEuclideanCLM, matrixBilinearForm_apply]
+
 /-- The constant-coefficient energy form of `w ∈ H¹(Ω)` against a test function `ψ` is
 `∑ⱼ ∫ (∂_{cⱼ} ψ) ∂ⱼw`, where `cⱼ = Aᵀ j` is the `j`-th column of `A`. -/
 theorem energyFormH1_ofTestFunctionₗ_eq_sum {A : Matrix ι ι ℝ} (w : W1p mu Omega 2)
@@ -672,15 +619,25 @@ theorem energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 {a : EuclideanSpace ℝ
       ∫ x in Omega, f x * φ x ∂mu :=
     integral_congr_ae ((W1p.value_ofTestFunctionₗ_ae (p := 2) φ).mono fun x hx => by
       simp only [hx])
-  have h₂ : ∫ x in Omega, ⟪F x, W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 φ) x⟫_ℝ ∂mu =
-      ∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
-    rw [W1p.gradient_ofTestFunctionₗ]
-    exact integral_congr_ae ((gradientTestFunctionLp_apply_ae 2 φ).mono fun x hx => by
-      simp only [hx])
   dsimp only
-  rw [h₁, h₂]
+  rw [h₁, W1p.setIntegral_inner_gradient_ofTestFunctionₗ]
   simp only [Pi.neg_apply, inner_neg_left, integral_neg]
   ring
+
+open scoped Gradient in
+/-- The case `f = 0` of `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0`: an equation
+`B(u, φ) = -∫_Ω ⟨F, ∇φ⟩` tested against `H¹₀(Ω)` holds for test functions in the form
+`B(u, φ) = ∫_Ω ⟨-F, ∇φ⟩`. -/
+theorem energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_eq_neg_integral
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {u : W1p mu Omega 2}
+    (hu : ∀ φ : W1p0 mu Omega 2, energyFormH1 a b c u (φ : W1p mu Omega 2) =
+      -∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p mu Omega 2) x⟫_ℝ ∂mu) (φ : 𝓓(Omega, ℝ)) :
+    energyFormH1 a b c u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      ∫ x in Omega, ⟪(-F) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
+  simpa using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (f := 0)
+    (fun w => by simpa using hu w) φ
 
 /-- The Sobolev energy form vanishes at zero in its left argument. -/
 @[simp]
@@ -793,55 +750,6 @@ theorem energyFormH1_zero_drift_transpose_apply (u v : W1p mu Omega 2) :
     energyFormH1 (fun x => (a x)ᵀ) 0 c u v = energyFormH1 a 0 c v u :=
   energyFormIntegral_zero_drift_transpose_apply
 
-/-- The coefficient in
-`TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_poincare` is positive under the
-smallness condition `βP < λ` relating the drift bound, the Poincaré constant and the ellipticity;
-that is the sufficient condition under which the estimate is coercivity. -/
-theorem energyFormH1_poincare_constant_pos (hbeta : 0 ≤ beta) (hP : 0 ≤ P)
-    (hsmall : beta * P < lam) :
-    0 < (lam ^ 2 - beta ^ 2 * P ^ 2) / (2 * lam * (P ^ 2 + 1)) := by
-  have hlam : 0 < lam := (mul_nonneg hbeta hP).trans_lt hsmall
-  have hD : 0 < 2 * lam * (P ^ 2 + 1) := by positivity
-  refine div_pos ?_ hD
-  nlinarith [mul_nonneg hbeta hP]
-
-/-- The smallness condition `βP < λ` survives replacing the drift bound `β` and the Poincaré
-constant `P` by their nonnegative parts, so the hypotheses `0 ≤ β` and `0 ≤ P` of
-`TauCeti.PDE.energyFormH1_poincare_constant_pos` may be dropped from its users. -/
-theorem max_mul_max_lt_of_mul_lt (hlam : 0 < lam) (hsmall : beta * P < lam) :
-    max beta 0 * max P 0 < lam := by
-  rcases max_choice beta 0 with hb | hb <;> rcases max_choice P 0 with hP | hP <;>
-    rw [hb, hP] <;> linarith
-
-/-- The ball form of `TauCeti.PDE.max_mul_max_lt_of_mul_lt`: `β(2R) < λ` gives
-`max β 0 * (2 * max R 0) < λ`. -/
-theorem max_mul_two_mul_max_lt_of_mul_two_mul_lt {R : ℝ} (hlam : 0 < lam)
-    (hsmall : beta * (2 * R) < lam) : max beta 0 * (2 * max R 0) < lam := by
-  have := max_mul_max_lt_of_mul_lt hlam hsmall
-  rwa [show max (2 * R) 0 = 2 * max R 0 by
-    rw [mul_max_of_nonneg _ _ zero_le_two, mul_zero]] at this
-
-/-- **From a gradient-minus-value lower bound to an `H¹`-norm lower bound.** If
-`A ‖∇u‖²_{L²} - B ‖u‖²_{L²} ≤ q` with `0 ≤ A + B` and `u` satisfies the Poincaré inequality
-`‖u‖_{L²} ≤ P ‖∇u‖_{L²}`, then
-
-`(A - B P²)/(P² + 1) · ‖u‖²_{H¹} ≤ q`.
-
-This is the `H¹` algebra shared by the Poincaré lower bounds for the energy form. -/
-theorem mul_norm_sq_le_of_gradient_sub_value_bound {A B q : ℝ}
-    {u : W1p mu Omega 2} (hAB : 0 ≤ A + B)
-    (hlower : A * ‖W1p.gradient u‖ ^ 2 - B * ‖W1p.value u‖ ^ 2 ≤ q)
-    (hu : ‖W1p.value u‖ ≤ P * ‖W1p.gradient u‖) :
-    (A - B * P ^ 2) / (P ^ 2 + 1) * ‖u‖ ^ 2 ≤ q := by
-  have hP : 0 < P ^ 2 + 1 := by positivity
-  have hnorm := W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u
-  have hsq : ‖W1p.value u‖ ^ 2 ≤ P ^ 2 * ‖W1p.gradient u‖ ^ 2 := by
-    have := mul_self_le_mul_self (norm_nonneg (W1p.value u)) hu
-    nlinarith [this]
-  refine le_trans ?_ hlower
-  rw [div_mul_eq_mul_div, div_le_iff₀ hP, hnorm]
-  nlinarith [mul_nonneg hAB (sub_nonneg.2 hsq)]
-
 /-- Shortcut seminormed group instance on `W^{1,2}(Ω)` to aid instance search for continuous
 bilinear forms. -/
 noncomputable local instance instSeminormedAddCommGroupW1p :
@@ -862,47 +770,6 @@ theorem integrable_energyIntegrand_jetField
   refine (hcoeff.integrable_bilinear_apply (Lp.memLp (jetLpL u)) (Lp.memLp (jetLpL v))).congr ?_
   filter_upwards [jetLpL_apply_ae u, jetLpL_apply_ae v] with x hu hv
   rw [hu, hv]
-
-/-- **The drift-free energy dominates the Dirichlet energy.** If the drift vanishes almost
-everywhere on `Ω`, the principal coefficient satisfies `λ‖ξ‖² ≤ ξ ⬝ a(x) ξ` and the mass
-coefficient satisfies `0 ≤ c(x)` for almost every `x ∈ Ω`, and the energy density is essentially
-bounded, then `λ‖∇u‖²_{L²} ≤ a(u, u)` for every `u ∈ H¹(Ω)`. Only the lower quadratic bound on
-`a` enters, with no symmetry; for an inverse-coercive `a` it is part of
-`TauCeti.PDE.IsUniformlyEllipticAE.ae_bounds`. -/
-theorem mul_norm_gradient_sq_le_energyFormH1_self
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (hb : b =ᵐ[mu.restrict Omega] 0)
-    (ha : ∀ᵐ x ∂mu.restrict Omega, ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
-    (hc : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ c x) (u : W1p mu Omega 2) :
-    lam * ‖W1p.gradient u‖ ^ 2 ≤ energyFormH1 a b c u u := by
-  have hcoeff0 : MemLp (fun x => energyIntegrand (a x) ((0 : EuclideanSpace ℝ ι →
-      EuclideanSpace ℝ ι) x) (c x)) ⊤ (mu.restrict Omega) :=
-    hcoeff.ae_eq (hb.mono fun x hx => by rw [hx])
-  have key := integral_mul_norm_snd_sq_le_energyFormIntegral_zero_drift_self
-    (μ := mu.restrict Omega) (a := a) (c := c) (U := jetField u) ha hc
-    ((integrable_norm_jetField_snd_sq u).const_mul lam)
-    (integrable_energyIntegrand_jetField hcoeff0 u u)
-  rw [energyFormH1_congr_ae .rfl hb .rfl, ← integral_norm_jetField_snd_sq_eq_norm_gradient_sq u,
-    ← integral_const_mul, energyFormH1_def]
-  exact key.trans_eq (energyFormIntegral_def _ _ _ _ _ _)
-
-/-- **Gårding's inequality** with a Young parameter `ε > 0`, from an essentially bounded energy
-density and the bounds `λ‖ξ‖² ≤ ξ ⬝ a ξ`, `‖b‖ ≤ β` and `δ ≤ c` almost everywhere on `Ω`. -/
-theorem garding_energyFormH1_self_of_mass_lower_bound_with_parameter {delta eps : ℝ}
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (ha : ∀ᵐ x ∂mu.restrict Omega, ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
-    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
-    (hc_lower : ∀ᵐ x ∂mu.restrict Omega, delta ≤ c x) (heps : 0 < eps) (u : W1p mu Omega 2) :
-    (lam - eps) * ‖W1p.gradient u‖ ^ 2 +
-        (delta - beta ^ 2 / (4 * eps)) * ‖W1p.value u‖ ^ 2 ≤ energyFormH1 a b c u u := by
-  have hgrad := integrable_norm_jetField_snd_sq u
-  have hval := integrable_jetField_fst_sq u
-  have key := garding_energyFormIntegral_self_of_mass_lower_bound_of_bounds_with_parameter
-    (mu.restrict Omega) a b c (jetField u) (mu := delta) heps ha hb_bound hc_lower
-    ((hgrad.const_mul _).add (hval.const_mul _)) (integrable_energyIntegrand_jetField hcoeff u u)
-  rwa [integral_add (hgrad.const_mul _) (hval.const_mul _), integral_const_mul, integral_const_mul,
-    integral_norm_jetField_snd_sq_eq_norm_gradient_sq, integral_jetField_fst_sq_eq_norm_value_sq,
-    energyFormIntegral_def, ← energyFormH1_def] at key
 
 /-- Adding an essentially bounded function `c'` to the mass coefficient adds the weighted `L²`
 pairing `∫_Ω c' u v` to the Sobolev energy form. No boundary or coercivity assumption is needed. -/
@@ -1273,13 +1140,13 @@ theorem continuous_energyFormIntegral_jetField_left {p q : ℝ≥0∞} [Fact (1 
     (mu.restrict Omega) q p (hG.toLp G)
   have hL : (fun u : W1p mu Omega p =>
       energyFormIntegral (mu.restrict Omega) a 0 0 (jetField u) (jetField v)) =
-      fun u => L (W1p.gradientL u) := funext fun u => by
+      fun u => L (W1p.gradient u) := funext fun u => by
     rw [energyFormIntegral_zero_zero_eq_integral, ContinuousLinearMap.lpPairing_eq_integral]
     refine integral_congr_ae ?_
     filter_upwards [hG.coeFn_toLp] with x hx
-    simp only [ContinuousLinearMap.id_apply, hx, W1p.gradientL_apply, jetField_apply, G]
+    simp only [ContinuousLinearMap.id_apply, hx, jetField_apply, G]
   rw [hL]
-  exact L.continuous.comp W1p.gradientL.continuous
+  exact L.continuous.comp W1p.gradient.continuous
 
 /-- **Boundedness of the energy form on `H¹(Ω)`.** For a uniformly elliptic principal coefficient
 with upper constant `Λ`, a drift bounded by `β` and a mass coefficient bounded by `γ`,
@@ -1288,8 +1155,9 @@ with upper constant `Λ`, a drift bounded by `β` and a mass coefficient bounded
 
 The constant is the sum of the three coefficient bounds, an explicit pointwise operator-norm
 bound for the energy integrand; the passage from the pointwise bound to the integrated one is
-Cauchy--Schwarz. Together with `garding_energyFormH1_self` this is the pair of estimates the
-energy method needs. -/
+Cauchy--Schwarz. Together with `TauCeti.PDE.UniformlyEllipticOn.garding_energyFormH1_self` (in
+`TauCeti/Analysis/PDE/EnergyForm/Garding.lean`) this is the pair of estimates the energy method
+needs. -/
 theorem norm_energyFormH1_le (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
@@ -1298,196 +1166,6 @@ theorem norm_energyFormH1_le (h : UniformlyEllipticOn (Omega : Set (EuclideanSpa
   norm_energyFormH1_le_of_bounds h.upper_nonneg
     (ae_mem_restrict.mono fun _x hx eta xi => h.upper_bound hx eta xi)
     (ae_mem_restrict.mono hb_bound) (ae_mem_restrict.mono hc_bound) u v
-
-/-- Gårding's inequality with a mass floor and any positive Young parameter `ε`. The
-coefficients `λ - ε` and `δ - β²/(4ε)` can both be positive exactly when `β² < 4λδ`.
-The estimate itself also holds when either coefficient is nonpositive. -/
-theorem garding_energyFormH1_self_of_mass_lower_bound_with_parameter {delta eps : ℝ}
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_lower : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), delta ≤ c x)
-    (heps : 0 < eps) (u : W1p mu Omega 2) :
-    (lam - eps) * ‖W1p.gradient u‖ ^ 2 +
-        (delta - beta ^ 2 / (4 * eps)) * ‖W1p.value u‖ ^ 2 ≤ energyFormH1 a b c u u :=
-  PDE.garding_energyFormH1_self_of_mass_lower_bound_with_parameter
-    (memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-      (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound)
-    (ae_mem_restrict.mono fun _x hx ξ => by
-      simpa only [Matrix.toQuadraticForm'_apply] using h.lower_bound hx ξ)
-    (ae_mem_restrict.mono hb_bound) (ae_mem_restrict.mono hc_lower) heps u
-
-/-- Gårding's inequality with a lower bound `δ` for the mass coefficient. The gradient
-coefficient is `λ/2` and the value coefficient is `δ - β²/(2λ)`. The estimate holds for
-arbitrary `δ`, including negative lower bounds. -/
-theorem garding_energyFormH1_self_of_mass_lower_bound {delta : ℝ}
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_lower : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), delta ≤ c x)
-    (u : W1p mu Omega 2) :
-    lam / 2 * ‖W1p.gradient u‖ ^ 2 +
-        (delta - beta ^ 2 / (2 * lam)) * ‖W1p.value u‖ ^ 2 ≤ energyFormH1 a b c u u := by
-  convert h.garding_energyFormH1_self_of_mass_lower_bound_with_parameter ha hb hc
-    hb_bound hc_bound hc_lower (half_pos h.pos) u using 1
-  ring
-
-/-- **Gårding's inequality on `H¹(Ω)`.** For a uniformly elliptic principal coefficient with
-lower constant `λ`, a drift bounded by `β` and a nonnegative mass coefficient,
-
-`(λ/2)‖∇u‖²_{L²} - (β²/2λ)‖u‖²_{L²} ≤ a(u, u)`
-
-for every `u ∈ H¹(Ω)`. The drift is absorbed by Young's inequality at the cost of half of the
-ellipticity floor, which is where the negative `L²` term comes from. Under the stated general
-assumption `c ≥ 0`, either a Poincaré inequality or a sufficiently positive mass lower bound is
-needed to eliminate that term. -/
-theorem garding_energyFormH1_self
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) (u : W1p mu Omega 2) :
-    lam / 2 * ‖W1p.gradient u‖ ^ 2 - beta ^ 2 / (2 * lam) * ‖W1p.value u‖ ^ 2
-      ≤ energyFormH1 a b c u u := by
-  simpa only [sub_eq_add_neg, zero_add, neg_mul] using
-    garding_energyFormH1_self_of_mass_lower_bound h ha hb hc hb_bound hc_bound hc_nonneg u
-
-/-- **Gårding's inequality in `H¹`-norm form.** This is the equivalent restatement
-
-`(λ/2)‖u‖²_{H¹} - (λ/2 + β²/2λ)‖u‖²_{L²} ≤ a(u,u)`.
--/
-theorem garding_energyFormH1_self_norm
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) (u : W1p mu Omega 2) :
-    lam / 2 * ‖u‖ ^ 2 - (lam / 2 + beta ^ 2 / (2 * lam)) * ‖W1p.value u‖ ^ 2
-      ≤ energyFormH1 a b c u u := by
-  rw [W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq]
-  convert garding_energyFormH1_self h ha hb hc hb_bound hc_bound hc_nonneg u using 1
-  ring
-
-/-- A lower bound in the full Sobolev norm with constant `min (λ - ε) (δ - β²/(4ε))`.
-Positive coefficients give coercivity on all of `H¹(Ω)`, independently of the domain. -/
-theorem min_mul_norm_sq_le_energyFormH1_self_of_mass_lower_bound_with_parameter {delta eps : ℝ}
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_lower : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), delta ≤ c x)
-    (heps : 0 < eps) (u : W1p mu Omega 2) :
-    min (lam - eps) (delta - beta ^ 2 / (4 * eps)) * ‖u‖ ^ 2 ≤ energyFormH1 a b c u u := by
-  refine le_trans ?_ (garding_energyFormH1_self_of_mass_lower_bound_with_parameter h ha hb hc
-    hb_bound hc_bound hc_lower heps u)
-  rw [W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq, mul_add, add_comm]
-  exact add_le_add (mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg _))
-    (mul_le_mul_of_nonneg_right (min_le_right _ _) (sq_nonneg _))
-
-/-- A lower bound for the energy form in the full `H¹` norm, with constant
-`min (λ/2) (δ - β²/(2λ))`. This gives coercivity on all of `H¹(Ω)` when `δ > β²/(2λ)`,
-without a Poincaré inequality or a boundary condition. -/
-theorem min_mul_norm_sq_le_energyFormH1_self_of_mass_lower_bound {delta : ℝ}
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_lower : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), delta ≤ c x)
-    (u : W1p mu Omega 2) :
-    min (lam / 2) (delta - beta ^ 2 / (2 * lam)) * ‖u‖ ^ 2 ≤ energyFormH1 a b c u u := by
-  have hgrad : lam - lam / 2 = lam / 2 := by ring
-  have hden : 4 * (lam / 2) = 2 * lam := by ring
-  simpa only [hgrad, hden] using
-    h.min_mul_norm_sq_le_energyFormH1_self_of_mass_lower_bound_with_parameter ha hb hc
-      hb_bound hc_bound hc_lower (half_pos h.pos) u
-
-/-- **An energy-form lower bound from a Poincaré inequality.** If `u ∈ H¹(Ω)` satisfies
-`‖u‖_{L²} ≤ P‖∇u‖_{L²}` then
-
-`(λ² - β²P²)/(2λ(P² + 1)) · ‖u‖²_{H¹} ≤ a(u, u)`.
-
-The estimate holds for every `P` for which the Poincaré bound is available; it *is* coercivity once
-its constant is positive, for which `TauCeti.PDE.energyFormH1_poincare_constant_pos` supplies the
-sufficient smallness condition `βP < λ` relating the drift to the ellipticity and the domain. The
-Poincaré hypothesis is carried on the single vector `u`, so a caller may supply it from membership
-in `W^{1,2}_0(Ω)`, as the slab and ball corollaries in
-`TauCeti.Analysis.PDE.EnergyForm.Poincare` do, or from any other source. -/
-theorem mul_norm_sq_le_energyFormH1_self_of_poincare
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) {u : W1p mu Omega 2}
-    (hu : ‖W1p.value u‖ ≤ P * ‖W1p.gradient u‖) :
-    (lam ^ 2 - beta ^ 2 * P ^ 2) / (2 * lam * (P ^ 2 + 1)) * ‖u‖ ^ 2
-      ≤ energyFormH1 a b c u u := by
-  have hlam : 0 < lam := h.pos
-  have hAB : 0 ≤ lam / 2 + beta ^ 2 / (2 * lam) := by positivity
-  have key := mul_norm_sq_le_of_gradient_sub_value_bound (P := P) hAB
-    (garding_energyFormH1_self h ha hb hc hb_bound hc_bound hc_nonneg u) hu
-  convert key using 1
-  field_simp
-
-/-- **The drift-free energy dominates the Dirichlet energy.** When the drift vanishes on `Ω`
-and the mass coefficient is nonnegative, uniform ellipticity integrates to
-
-`λ‖∇u‖²_{L²} ≤ a(u, u)`
-
-for every `u ∈ H¹(Ω)`. With no drift there is nothing for Young's inequality to absorb, so this
-keeps the full ellipticity constant where `garding_energyFormH1_self` is left with `λ/2`. -/
-theorem mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_zero : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), b x = 0)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) (u : W1p mu Omega 2) :
-    lam * ‖W1p.gradient u‖ ^ 2 ≤ energyFormH1 a b c u u := by
-  have hmem := ae_mem_restrict (mu := mu) (Omega := Omega)
-  rw [energyFormH1_congr_ae .rfl (hmem.mono hb_zero) .rfl]
-  exact mul_norm_gradient_sq_le_energyFormH1_self
-    (h.memLp_energyIntegrand_zero_drift ha hc hc_bound) .rfl
-    (hmem.mono fun x hx xi => by
-      simpa [Matrix.toQuadraticForm'_apply] using h.lower_bound hx xi)
-    (hmem.mono hc_nonneg) u
-
-/-- **An `H¹`-norm lower bound with no drift.** When the drift vanishes on `Ω` there is no
-condition: a Poincaré inequality alone gives
-
-`λ/(P² + 1) · ‖u‖²_{H¹} ≤ a(u, u)`.
-
-This is the case of a divergence-form operator `-∂ᵢ(aⁱʲ ∂ⱼu) + c u`. The constant is the one
-the ellipticity floor gives directly, without the factor `2` that Young's inequality costs when
-a drift has to be absorbed. -/
-theorem div_mul_norm_sq_le_energyFormH1_self_of_zero_drift
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_zero : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), b x = 0)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) {u : W1p mu Omega 2}
-    (hu : ‖W1p.value u‖ ≤ P * ‖W1p.gradient u‖) :
-    lam / (P ^ 2 + 1) * ‖u‖ ^ 2 ≤ energyFormH1 a b c u u := by
-  have key := mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift h ha hc hb_zero
-    hc_bound hc_nonneg u
-  simpa using mul_norm_sq_le_of_gradient_sub_value_bound (P := P) (by simpa using h.pos.le)
-    (A := lam) (B := 0) (by simpa using key) hu
 
 end UniformlyEllipticOn
 

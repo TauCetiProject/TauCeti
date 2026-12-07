@@ -21,8 +21,10 @@ For a weakly regular pair `(a, b)` on a module `M`, powers `bʲ` remain regular 
 regular on `M`. Their powered scalar images intersect in `(aʳ bˢ)M`, without a flatness
 assumption. For `M = R`, this gives the corresponding powered principal-ideal intersection.
 These results supply torsion-freeness of principal-adic completions, patching over
-`D(a) ∪ D(b)`, and powered principal intersections. Over a Noetherian local ring, a pair `a, b`
-extending `f` to a weakly regular sequence `f, a, b` stays weakly regular modulo every power of `f`
+`D(a) ∪ D(b)`, and powered principal intersections. In ideal form for `M = R`,
+`TauCeti.mem_span_singleton_of_mul_mem_swap` says that `a` is a nonzerodivisor modulo `(b)`.
+Over a Noetherian local ring, a pair `a, b` extending `f` to a weakly regular sequence `f, a, b`
+stays weakly regular modulo every power of `f`
 (`RingTheory.Sequence.IsWeaklyRegular.isWeaklyRegular_quotSMulTop_pow`).
 
 This file also records `TauCeti.eq_zero_or_isSMulRegular_quotSMulTop_pow` (extending regularity
@@ -108,6 +110,21 @@ theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_quotient_pow_smul_top 
     IsSMulRegular (M ⧸ (Ideal.span {b} ^ n • ⊤ : Submodule R M)) a := by
   rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
   simpa only [pow_one] using h.isSMulRegular_quotSMulTop_pow_swap n 1
+
+/-- If `a` is regular in `R` and `b` is a nonzerodivisor modulo `a`, then `a` is a nonzerodivisor
+modulo `b`: `a z ∈ (b)` forces `z ∈ (b)`. This is the swap of the weakly regular pair `(a, b)`
+in ideal form; `b` need not be regular in `R`. -/
+theorem TauCeti.mem_span_singleton_of_mul_mem_swap {a b : R} (ha : IsLeftRegular a)
+    (hb : ∀ z, b * z ∈ Ideal.span {a} → z ∈ Ideal.span {a}) {z : R}
+    (hz : a * z ∈ Ideal.span {b}) : z ∈ Ideal.span {b} := by
+  have h : IsWeaklyRegular R [a, b] := by
+    rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff]
+    refine ⟨ha.isSMulRegular, (isSMulRegular_quotient_iff_mem_of_smul_mem _ b).mpr fun y hy ↦ ?_⟩
+    rw [← Submodule.ideal_span_singleton_smul, Ideal.smul_eq_mul, Ideal.mul_top] at hy ⊢
+    exact hb y hy
+  have := h.isSMulRegular_quotient_pow_smul_top 1
+  rw [pow_one, Ideal.smul_eq_mul, Ideal.mul_top, isSMulRegular_quotient_iff_mem_of_smul_mem] at this
+  exact this z hz
 
 namespace RingTheory.Sequence.IsWeaklyRegular
 

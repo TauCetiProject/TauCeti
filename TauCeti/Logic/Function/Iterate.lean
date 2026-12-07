@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Logic.Function.Iterate
 
 /-!
@@ -16,6 +17,8 @@ criterion for simulating the iterates of one function by another, and
 which cancel `j` steps of a left inverse against `n ≥ j` steps of the map it inverts, and `j`
 steps of a map against `n ≥ j` steps of its left inverse, and
 `Function.iterate_comp_right_apply`, which computes the iterates of precomposition with a map.
+For a self-equivalence `e`, `Equiv.iterate_apply_iterate_symm_apply` and
+`Equiv.iterate_symm_apply_iterate_apply` cancel `n` steps of `e` against `n` steps of `e.symm`.
 
 Read `f : α → α` and `g : β → β` as the one-step transitions of two discrete-time systems and
 `Φ : α → β` as a translation of the states of the first into states of the second. Say that `g`
@@ -39,6 +42,8 @@ single steps have to be inspected, and the lengths of the stretches never have t
   `f` is a left inverse of `g`.
 * `Function.iterate_comp_right_apply`: the iterates of precomposition with `f` are precomposition
   with the iterates of `f`.
+* `Equiv.iterate_apply_iterate_symm_apply`, `Equiv.iterate_symm_apply_iterate_apply`: the
+  iterates of a self-equivalence and of its inverse cancel.
 -/
 
 public section
@@ -85,3 +90,19 @@ theorem iterate_comp_right_apply {α β : Type*} (f : α → α) (n : ℕ) (x : 
   | succ n ih => rw [iterate_succ_apply', ih, iterate_succ, comp_assoc]
 
 end Function
+
+namespace Equiv
+
+/-- `n` steps of a self-equivalence `e` cancel `n` steps of `e.symm`. -/
+@[simp]
+theorem iterate_apply_iterate_symm_apply {α : Type*} (e : α ≃ α) (n : ℕ) (a : α) :
+    e^[n] (e.symm^[n] a) = a :=
+  e.rightInverse_symm.iterate n a
+
+/-- `n` steps of `e.symm` cancel `n` steps of a self-equivalence `e`. -/
+@[simp]
+theorem iterate_symm_apply_iterate_apply {α : Type*} (e : α ≃ α) (n : ℕ) (a : α) :
+    e.symm^[n] (e^[n] a) = a :=
+  e.leftInverse_symm.iterate n a
+
+end Equiv

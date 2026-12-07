@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 -- Reuse the private `(0+)` keyhole contour helpers from `Loop/Integral.lean`.
 import all TauCeti.Analysis.SpecialFunctions.Hypergeometric.Loop.Integral

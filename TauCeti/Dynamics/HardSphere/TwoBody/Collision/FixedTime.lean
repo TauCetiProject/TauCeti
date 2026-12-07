@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.Map
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Shear
+import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # The two-body map at a fixed time has unit Jacobian

@@ -17,7 +17,13 @@ The difference is linear over the algebra by `evalDerivation_pow_leibniz`, which
 `TauCeti.LieAlgebra.ad_pow_expChar_pow_apply`, and annihilates horizontal sections.
 `pCurvature_restrictScalars` identifies this difference as an endomorphism over the base.
 
-* N. M. Katz, *Nilpotent connections and the monodromy theorem*, (5.0.4)–(5.0.9).
+The `p`-curvature is `p`-linear in the derivation, `ψ(a • D) = a ^ p • ψ(D)`, for every
+connection (`pCurvature_smul`): Hochschild's formula `Derivation.pPow_smul` for `(a • D).pPow p`
+and Deligne's identity `Derivation.smul_pow_char_of_leibniz` for the `p`-th power of the
+covariant derivative `a • ∇_D` contribute the same correction term, which cancels.
+
+* N. M. Katz, *Nilpotent connections and the monodromy theorem*, (5.0.4)–(5.0.9) and
+  Proposition 5.2.
   <https://www.numdam.org/item/PMIHES_1970__39__175_0/>
 -/
 
@@ -83,6 +89,28 @@ with the first one iterated `p` times. -/
 theorem pCurvature_apply (D : Derivation R A A) (m : M) :
     c.pCurvature p D m = (c.evalDerivation D ^ p) m - c.evalDerivation (D.pPow p) m := by
   rw [← LinearMap.restrictScalars_apply R, pCurvature_restrictScalars, LinearMap.sub_apply]
+
+/-- In exponential characteristic `1`, the `p`-curvature vanishes: `D.pPow 1 = D`. -/
+@[simp]
+theorem pCurvature_one [ExpChar A 1] (D : Derivation R A A) : c.pCurvature 1 D = 0 := by
+  ext m
+  simp
+
+/-- **Katz's `p`-linearity** (Katz, Proposition 5.2, (5.2.0)): the `p`-curvature along `a • D`
+is `a ^ p` times the `p`-curvature along `D`. No flatness is needed. -/
+@[simp]
+theorem pCurvature_smul (a : A) (D : Derivation R A A) :
+    c.pCurvature p (a • D) = a ^ p • c.pCurvature p D := by
+  rcases expChar_is_prime_or_one A p with hp | rfl
+  · have : Fact p.Prime := ⟨hp⟩
+    have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
+    -- Hochschild's formula for `(a • D).pPow p` and Deligne's identity for
+    -- `(a • ∇_D) ^ p` produce the same correction term `((a • D)^[p - 1] a) • ∇_D`.
+    ext m
+    simp [Derivation.pPow_smul, D.smul_pow_char_of_leibniz p (c.evalDerivation_leibniz D),
+      smul_sub]
+  · ext m
+    simp
 
 /-- The `p`-curvature of a connection annihilates every horizontal section. -/
 theorem pCurvature_apply_eq_zero_of_apply_eq_zero (D : Derivation R A A) {m : M}

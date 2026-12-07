@@ -62,6 +62,8 @@ This file records general-purpose facts about open subsets of schemes.
   open contained in its basic open.
 * `AlgebraicGeometry.Scheme.restrictionAlgebra`: for opens `V ≤ U`, `Γ(X, V)` as a
   `Γ(X, U)`-algebra through restriction of functions.
+* `AlgebraicGeometry.Scheme.algebraMap_section_basicOpen`: the algebra map from `Γ(X, U)` to the
+  sections over a basic open is restriction of functions.
 * `AlgebraicGeometry.Scheme.exists_finite_affineOpens_cover`: a quasi-compact open is covered by
   finitely many affine opens contained in it, in the form used by sheaf gluing.
 * `AlgebraicGeometry.IsAffineOpen.fromSpec_appLE_self` and
@@ -70,6 +72,10 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Spec.map_appLE_basicOpen_algebraMap`: the section map of a spectral
   morphism on principal opens sends a numerator to its ring-map image.
 * `AlgebraicGeometry.Scheme.Hom.congr_appLE`: equal scheme morphisms induce equal section maps.
+* `AlgebraicGeometry.Scheme.Hom.resLE_appTop_topIso_inv`: on global sections, the restriction
+  `f.resLE U V e` of a morphism to open subschemes is the section map `f.appLE U V e`.
+* `AlgebraicGeometry.Scheme.opensRange_homOfLE_sup_eq_top`: if `T ≤ V ⊔ W` for opens
+  `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`.
 * `CategoryTheory.CommSq.preimage_preimage_eq` and
   `CategoryTheory.CommSq.app_comp_app_eq_app_comp_appLE`: the two paths around a commutative
   square induce equal inverse images and equal section maps.
@@ -340,6 +346,14 @@ theorem _root_.AlgebraicGeometry.Scheme.algebraMap_restrictionAlgebra {V : X.Ope
     (hVU : V ≤ U) :
     letI := Scheme.restrictionAlgebra hVU
     algebraMap Γ(X, U) Γ(X, V) = (X.presheaf.map (homOfLE hVU).op).hom :=
+  RingHom.algebraMap_toAlgebra _
+
+/-- The algebra map of Mathlib's instance
+`AlgebraicGeometry.Scheme.algebra_section_section_basicOpen` is restriction of functions from `U`
+to the basic open of `r`. -/
+theorem _root_.AlgebraicGeometry.Scheme.algebraMap_section_basicOpen (r : Γ(X, U)) :
+    algebraMap Γ(X, U) Γ(X, X.basicOpen r) =
+      (X.presheaf.map (homOfLE (X.basicOpen_le r)).op).hom :=
   RingHom.algebraMap_toAlgebra _
 
 /-- **Global sections are determined by their restrictions to the affine opens.** -/
@@ -661,6 +675,12 @@ theorem Scheme.Hom.congr_appLE {g : X ⟶ Y} (e : f = g) (U : Y.Opens) (V : X.Op
   subst e
   rfl
 
+/-- If `T ≤ V ⊔ W` for opens `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`. -/
+lemma Scheme.opensRange_homOfLE_sup_eq_top {T V W : X.Opens} (hV : V ≤ T) (hW : W ≤ T)
+    (h : T ≤ V ⊔ W) : (X.homOfLE hV).opensRange ⊔ (X.homOfLE hW).opensRange = ⊤ := by
+  simpa only [Scheme.opensRange_homOfLE, ← Scheme.Hom.preimage_sup, Scheme.Opens.ι_preimage_self,
+    top_le_iff] using T.ι.preimage_mono h
+
 /-- A pointwise form of `AlgebraicGeometry.Scheme.Hom.naturality`: pulling back along `f` the
 restriction of a section of `Y` is restricting its pullback. -/
 theorem Scheme.Hom.app_presheaf_map_apply {U₁ U₂ : Y.Opens} (hU : U₂ ≤ U₁) (s : Γ(Y, U₁)) :
@@ -737,6 +757,14 @@ theorem Scheme.Hom.morphismRestrict_app_appIso_hom_eq_appLE_iff {Z : Scheme.{u}}
     ← CommRingCat.comp_apply (X.presheaf.map _), ← Functor.map_comp]
   -- The two composites of restrictions are the same morphism of the thin category of opens.
   rfl
+
+/-- On global sections of open subschemes, the restriction `f.resLE U V e : V ⟶ U` is the section
+map `f.appLE U V e`, read through the identifications `Scheme.Opens.topIso`. -/
+theorem Scheme.Hom.resLE_appTop_topIso_inv {U : Y.Opens} {V : X.Opens} (e : V ≤ f ⁻¹ᵁ U)
+    (r : Γ(Y, U)) :
+    (f.resLE U V e).appTop (U.topIso.inv r) = V.topIso.inv (f.appLE U V e r) := by
+  rw [Scheme.Hom.appTop, Scheme.Hom.resLE_app_top, CommRingCat.comp_apply,
+    CommRingCat.comp_apply, Iso.inv_hom_id_apply]
 
 end AlgebraicGeometry
 

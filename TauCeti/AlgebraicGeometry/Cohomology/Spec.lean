@@ -60,8 +60,7 @@ def cohomologyZeroTrivialSpecLinearEquiv :
     Cohomology (InvertibleSheaf.trivial (Spec A)).obj 0 ≃ₗ[R] A :=
   letI : Algebra R Γ(Spec A, ⊤) :=
     (((Spec A).baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
-  ((trivialCohomologyBaseLinearEquiv R _ 0).trans ((cohomologyZeroBaseLinearEquiv R _ _).trans
-    (structureSheafSectionsBaseLinearEquiv R _))).trans
+  (trivialCohomologyZeroBaseLinearEquiv R (Spec A)).trans
     (AlgEquiv.ofCommutes (e := (Scheme.ΓSpecIso A).commRingCatIsoToRingEquiv) fun r ↦ by
       rw [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_Spec_app_apply]
       exact (Scheme.ΓSpecIso A).inv_hom_id_apply (algebraMap R A r)).toLinearEquiv
@@ -75,7 +74,7 @@ theorem cohomologyZeroTrivialSpecLinearEquiv_apply
       (cohomologyZeroBaseLinearEquiv R _ (SheafOfModules.unit (Spec A).ringCatSheaf)
         (trivialCohomologyBaseLinearEquiv R _ 0 x)) := by
   simp only [cohomologyZeroTrivialSpecLinearEquiv, LinearEquiv.trans_apply,
-    structureSheafSectionsBaseLinearEquiv_apply]
+    trivialCohomologyZeroBaseLinearEquiv_apply]
   rfl
 
 /-- Under `cohomologyZeroTrivialSpecLinearEquiv`, an element `a` of `A` is the class of the global
@@ -87,7 +86,7 @@ theorem cohomologyZeroTrivialSpecLinearEquiv_symm_apply (a : A) :
         ((cohomologyZeroBaseLinearEquiv R _ (SheafOfModules.unit (Spec A).ringCatSheaf)).symm
           ((Scheme.ΓSpecIso A).inv a)) := by
   simp only [cohomologyZeroTrivialSpecLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-    structureSheafSectionsBaseLinearEquiv_symm_apply]
+    trivialCohomologyZeroBaseLinearEquiv_symm_apply]
   rfl
 
 end TauCeti.AlgebraicGeometry

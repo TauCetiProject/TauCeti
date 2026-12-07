@@ -164,20 +164,19 @@ private theorem bimoduleContinuationMap_twistedDifferential_single [DecidableEq 
       ∑ z, tmul R A (q.negOnePow • (op (mP x z) • α)) (ν z w) := by
     rw [← mk_apply, map_sum, Finset.smul_sum]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
-    rw [mk_apply, ← balance, negOnePow_smul_eq_negOnePowCast_smul (R := R),
-      negOnePow_smul_eq_negOnePowCast_smul (R := R), smul_tmul]
+    rw [mk_apply, ← balance, units_smul_tmul]
   -- The two `mQ` sums cancel through the sign identity
   -- `(-1) ^ q (-1) ^ (ind x - indQ z - 1) = -(-1) ^ (q + indQ z - ind x)`.
   have h₂ : q.negOnePow • tmul R A α
       (∑ z, (ind x - indQ z - 1).negOnePow • (op (mQ z w) • ν x z)) +
       ∑ y, (q + (indQ y - ind x)).negOnePow • tmul R A α (op (mQ y w) • ν x y) = 0 := by
-    rw [← mk_apply, map_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
+    rw [tmul_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_eq_zero fun z _ ↦ ?_
     have hsign : q.negOnePow * (ind x - indQ z - 1).negOnePow =
         -(q + (indQ z - ind x)).negOnePow := by
       rw [← Int.negOnePow_succ]
       exact negOnePow_mul_negOnePow_of_even ⟨ind x - indQ z - 1, by ring⟩
-    rw [map_zsmul_unit, smul_smul, hsign, mk_apply, Units.neg_smul, neg_add_cancel]
+    rw [tmul_units_smul, smul_smul, hsign, Units.neg_smul, neg_add_cancel]
   rw [h₁, add_assoc, h₂, add_zero]
 
 

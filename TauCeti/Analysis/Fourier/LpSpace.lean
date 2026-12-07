@@ -54,6 +54,8 @@ transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
 * `MeasureTheory.Lp.fourierTransformₗᵢ_apply`: the linear isometry `Lp.fourierTransformₗᵢ` is the
   Fourier transform `𝓕` on `L²`.
 * `MeasureTheory.Lp.coeFn_fourierInv`: `𝓕⁻ f ξ = 𝓕 f (-ξ)` almost everywhere, for `f ∈ L²`.
+* `MeasureTheory.Lp.eLpNorm_fourier_eq`: Plancherel, `‖𝓕 f‖_{L²} = ‖f‖_{L²}` for the
+  representative of `𝓕 f`.
 * `MeasureTheory.Lp.fourier_dilateLp`: the `L²` Fourier transform turns the normalized dilation
   `D_r` of `L²` into `D_{r⁻¹}`.
 
@@ -196,6 +198,13 @@ theorem coeFn_fourierInv (f : Lp F 2 (volume : Measure E)) :
     _ = ∫ ξ, φ ξ • 𝓕 f (-ξ) := by
         rw [toTemperedDistribution_apply, ← integral_neg_eq_self]
         simp [ψ, SchwartzMap.compCLMOfContinuousLinearEquiv_apply]
+
+/-- **Plancherel's theorem** for the `L²` seminorm of the representative of `𝓕 f`:
+`‖𝓕 f‖_{L²} = ‖f‖_{L²}`. -/
+@[simp]
+theorem eLpNorm_fourier_eq (f : Lp F 2 (volume : Measure E)) :
+    eLpNorm (𝓕 f : Lp F 2 (volume : Measure E)) 2 volume = ‖f‖ₑ := by
+  rw [← Lp.eNorm_def, ← ofReal_norm, Lp.norm_fourier_eq, ofReal_norm]
 
 /-! ### Dilations -/
 

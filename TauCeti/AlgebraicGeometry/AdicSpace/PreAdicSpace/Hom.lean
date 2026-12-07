@@ -461,6 +461,10 @@ theorem isIso_of_isIso_toHom (f : X ⟶ Y)
   have : IsIso (forgetToPresheafedSpace.map f) := hf
   isIso_of_reflects_iso f forgetToPresheafedSpace
 
+/-- The underlying map of an isomorphism of pre-adic spaces is a homeomorphism. -/
+theorem isHomeomorph_base_of_isIso (f : X ⟶ Y) [IsIso f] : IsHomeomorph f.base :=
+  (TopCat.homeoOfIso (forgetToTop.mapIso (asIso f))).isHomeomorph
+
 end ReflectsIsomorphisms
 
 end PreAdicSpace

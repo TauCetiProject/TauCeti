@@ -135,7 +135,8 @@ through `TopPair.uliftIntSingularHomologyIso`, is therefore a map of integral lo
 `Hₘ(M, M ∖ S; ℤ) ⊗ Hₙ(N, N ∖ T; ℤ) ⟶ Hₘ₊ₙ(M × N, M × N ∖ S × T; ℤ)`,
 
 the local cross product (`TauCeti.localHomologyCross`). It commutes with restriction to smaller
-sets (`TauCeti.localHomologyCross_comp_localHomologyRestriction`). On the images of absolute
+sets (`TauCeti.localHomologyCross_comp_localHomologyRestriction`) and is natural for continuous
+maps of the factors (`TauCeti.localHomologyCross_comp_localHomologyMap`). On the images of absolute
 classes it is the image of the singular cross product
 (`TauCeti.localHomologyCross_singularHomologyπ_tmul`). At a point `(x, y)` with a chart of `M` at
 `x`, the Künneth map is an isomorphism onto the local homology of `M × N` at `(x, y)`,
@@ -171,6 +172,9 @@ so the cross product of two local orientations is a local orientation
   local cross product is the Künneth map of the product of pairs.
 * `TauCeti.localHomologyCross_comp_localHomologyRestriction`: the local cross product commutes with
   restriction.
+* `TauCeti.localHomologyCross_comp_localHomologyMap`,
+  `TauCeti.localHomologyRestriction_localHomologyCross_localHomologyMap_tmul`: the local cross
+  product is natural for maps of the factors.
 * `TauCeti.localHomologyCross_singularHomologyπ_tmul`: on the images of absolute classes the local
   cross product is the singular cross product.
 * `TauCeti.IsLocalOrientation.localHomologyCross`: the cross product of local orientations is a
@@ -877,6 +881,76 @@ theorem localHomologyCross_comp_localHomologyRestriction {S S' : Set M} {T T' : 
       id_tensorHom_id]
     exact (congrArg (TopCat.ofHom _ ≫ ·) (ofSubsetMap_fst (g := 𝟙 (TopCat.of (M × N))) _)).trans
       ((Category.comp_id _).trans (Category.id_comp _).symm)))
+
+/-- **Naturality of the local cross product.** For continuous maps `f : M → M'` and
+`g : N → N'` and sets with `f⁻¹(S') ⊆ S` and `g⁻¹(T') ⊆ T`, the local cross product along `S × T`
+followed by the map of local homology induced by `f × g` is the local cross product along
+`S' × T'` of the images under `f` and `g`. -/
+@[reassoc]
+theorem localHomologyCross_comp_localHomologyMap {M' N' : Type} [TopologicalSpace M']
+    [TopologicalSpace N'] (f : C(M, M')) (g : C(N, N')) {S : Set M}
+    {T : Set N} {S' : Set M'} {T' : Set N'} (hf : f ⁻¹' S' ⊆ S) (hg : g ⁻¹' T' ⊆ T) (m n : ℕ)
+    (hfg : f.prodMap g ⁻¹' (S' ×ˢ T') ⊆ S ×ˢ T := fun _ hp ↦ ⟨hf hp.1, hg hp.2⟩) :
+    localHomologyCross S T m n ≫
+        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (f.prodMap g) hfg (m + n) =
+      (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f hf m ⊗ₘ
+          localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg n) ≫
+        localHomologyCross S' T' m n := by
+  have hf' : MapsTo (TopCat.ofHom f) (Sᶜ : Set (TopCat.of M)) (S'ᶜ : Set (TopCat.of M')) :=
+    (mapsTo_preimage _ _).mono_left (compl_subset_compl.2 hf)
+  have hg' : MapsTo (TopCat.ofHom g) (Tᶜ : Set (TopCat.of N)) (T'ᶜ : Set (TopCat.of N')) :=
+    (mapsTo_preimage _ _).mono_left (compl_subset_compl.2 hg)
+  have hnat := GradedObject.Monoidal.ιTensorObj
+      (fun p ↦ (ofSubset (Sᶜ : Set (TopCat.of M))).singularHomology (ModuleCat.of ℤ ℤ) p)
+      (fun q ↦ (ofSubset (Tᶜ : Set (TopCat.of N))).singularHomology (ModuleCat.of ℤ ℤ) q)
+      m n (m + n) rfl ≫=
+    singularHomologyKunnethPair_naturality ℤ _ _ (TopCat.ofHom f) (TopCat.ofHom g) hf' hg' (m + n)
+  rw [GradedObject.Monoidal.ι_tensorHom_assoc] at hnat
+  rw [← cancel_mono (uliftIntSingularHomologyIso _ (m + n)).hom]
+  simp only [localHomologyMap_def, Category.assoc,
+    singularHomologyMap_comp_uliftIntSingularHomologyIso_hom]
+  rw [localHomologyCross_comp_uliftIntSingularHomologyIso_hom_assoc,
+    localHomologyCross_comp_uliftIntSingularHomologyIso_hom, tensorHom_comp_tensorHom_assoc,
+    singularHomologyMap_comp_uliftIntSingularHomologyIso_hom,
+    singularHomologyMap_comp_uliftIntSingularHomologyIso_hom, ← tensorHom_comp_tensorHom_assoc,
+    reassoc_of% hnat, ← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp]
+  -- Both maps of pairs have the underlying map `f × g` of `M × N`.
+  congr 3
+  refine congrArg (fun φ ↦ TopPair.singularHomologyMap φ (ModuleCat.of ℤ ℤ) (m + n))
+    (TopPair.hom_ext_of_fst _ ?_)
+  rw [Hom.fst_comp, Hom.fst_comp, prodPairIso_hom_fst S T, prodPairIso_hom_fst S' T']
+  -- `erw`: the maps of pairs are typed on `TopCat.of M ⊗ TopCat.of N`, which is `TopCat.of (M × N)`
+  -- only after unfolding.
+  erw [ofSubsetMap_fst, ofSubsetMap_fst]
+  rfl
+
+/-- **Naturality of the local cross product at points.** Let `f : M → M'` and `g : N → N'` be
+continuous maps for which `x` and `y` are the only preimages of `S'` and `T'`. For classes `a` at
+`x` and `b` at `y`, the local cross product of their images under `f` and `g`, restricted to any
+`P ⊆ S' × T'` whose preimage under `f × g` is `{(x, y)}`, is the image under `f × g` of the local
+cross product of `a` and `b` at `(x, y)`. -/
+theorem localHomologyRestriction_localHomologyCross_localHomologyMap_tmul {M' N' : Type}
+    [TopologicalSpace M'] [TopologicalSpace N'] (f : C(M, M')) (g : C(N, N')) {x : M} {y : N}
+    {S' : Set M'} {T' : Set N'} {P : Set (M' × N')} (hf : f ⁻¹' S' ⊆ {x}) (hg : g ⁻¹' T' ⊆ {y})
+    (hP : P ⊆ S' ×ˢ T') (hfg : f.prodMap g ⁻¹' P ⊆ {(x, y)}) {m n : ℕ}
+    (a : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) {x} m)
+    (b : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) {y} n) :
+    localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) hP (m + n)
+        (localHomologyCross S' T' m n
+          (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f hf m a ⊗ₜ
+            localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg n b)) =
+      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (f.prodMap g) hfg (m + n)
+        (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge
+          (m + n) (localHomologyCross {x} {y} m n (a ⊗ₜ b))) := by
+  have hnat := ConcreteCategory.congr_hom
+    (localHomologyCross_comp_localHomologyMap f g hf hg m n) (a ⊗ₜ b)
+  simp only [ConcreteCategory.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul] at hnat
+  -- Restricting after `f × g` is mapping along `f × g` after restricting.
+  rw [← hnat]
+  exact ConcreteCategory.congr_hom
+    ((localHomologyMap_comp_localHomologyRestriction _ _ hP _ _).trans
+      (localHomologyRestriction_comp_localHomologyMap _ _ _ hfg _).symm)
+    (localHomologyCross {x} {y} m n (a ⊗ₜ b))
 
 /-- **The local cross product of the images of absolute classes.** For `S ⊆ M`, `T ⊆ N` and
 classes `a ∈ Hₘ(M; ℤ)` and `b ∈ Hₙ(N; ℤ)`, the local cross product of the images of `a` in

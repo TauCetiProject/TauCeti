@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 public import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -168,16 +169,6 @@ theorem rankOneOperator_indicator (y : ℝ) :
     rw [indicator_of_mem hx, Pi.one_apply, eNorm_one]]
   simp [Real.volume_Icc]
 
-/-- The indicator of `[0, 1]` has `∫ |v|^{4/3} = 1`. -/
-private theorem lintegral_eNorm_indicator_rpow :
-    ∫⁻ x, ‖(Icc (0 : ℝ) 1).indicator (1 : ℝ → ℝ) x‖ₑ ^ (4 / 3 : ℝ) = 1 := by
-  have hfun : (fun x => ‖(Icc (0 : ℝ) 1).indicator (1 : ℝ → ℝ) x‖ₑ ^ (4 / 3 : ℝ)) =
-      (Icc 0 1).indicator 1 := by
-    ext x
-    by_cases hx : x ∈ Icc (0 : ℝ) 1 <;> simp [hx]
-  rw [hfun, lintegral_indicator_one measurableSet_Icc, Real.volume_Icc]
-  norm_num
-
 /-- A bound `∫ (S v)² ≤ C (∫ |v|^{4/3})^{3/2}` for every `v` fails with every finite `C` as soon as
 `∫ (S v)² = ∞` for the indicator `v` of `[0, 1]`. -/
 private theorem not_exists_of_lintegral_indicator_eq_top {S : (ℝ → ℝ) → ℝ → ℝ≥0∞}
@@ -187,7 +178,9 @@ private theorem not_exists_of_lintegral_indicator_eq_top {S : (ℝ → ℝ) → 
   rintro ⟨C, hC, h⟩
   have hv := h ((Icc 0 1).indicator 1)
     ((aemeasurable_const (b := (1 : ℝ))).indicator measurableSet_Icc)
-  rw [hS, lintegral_eNorm_indicator_rpow, ENNReal.one_rpow, mul_one] at hv
+  rw [hS,
+    lintegral_enorm_rpow_indicator_one volume measurableSet_Icc.nullMeasurableSet (by norm_num),
+    Real.volume_Icc, sub_zero, ENNReal.ofReal_one, ENNReal.one_rpow, mul_one] at hv
   exact hC (top_unique hv)
 
 /-- **Not of strong type `(4/3, 2)`.** No finite constant `C` bounds

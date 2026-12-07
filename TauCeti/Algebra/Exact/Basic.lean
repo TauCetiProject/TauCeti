@@ -19,7 +19,8 @@ surjection `e` with `f = e ∘ g` and `h' = h ∘ e` to `range f = ker h`
 
 An exact pair of linear maps `M₁ → M₂ → M₃` stays exact after conjugating each term by a
 semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearEquiv`); this
-transports resolutions from one ring to an isomorphic one.
+transports resolutions from one ring to an isomorphic one. Over a single ring, the conjugated pair
+is exact exactly when the original one is (`LinearEquiv.symm_comp_comp_exact_iff_exact`).
 -/
 
 public section
@@ -67,3 +68,22 @@ theorem conj_semilinearEquiv {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
     (by ext; simp) h
 
 end Function.Exact
+
+namespace LinearEquiv
+
+variable {R : Type*} [Semiring R] {M₁ M₂ M₃ N₁ N₂ N₃ : Type*} [AddCommMonoid M₁]
+  [AddCommMonoid M₂] [AddCommMonoid M₃] [AddCommMonoid N₁] [AddCommMonoid N₂] [AddCommMonoid N₃]
+  [Module R M₁] [Module R M₂] [Module R M₃] [Module R N₁] [Module R N₂] [Module R N₃]
+
+/-- **Exactness is invariant under conjugation by linear equivalences.** For linear equivalences
+`eᵢ : Mᵢ ≃ Nᵢ`, the pair `e₂⁻¹ ∘ f ∘ e₁`, `e₃⁻¹ ∘ g ∘ e₂` is exact exactly when `f : N₁ → N₂`,
+`g : N₂ → N₃` is. -/
+theorem symm_comp_comp_exact_iff_exact (e₁ : M₁ ≃ₗ[R] N₁) (e₂ : M₂ ≃ₗ[R] N₂) (e₃ : M₃ ≃ₗ[R] N₃)
+    (f : N₁ →ₗ[R] N₂) (g : N₂ →ₗ[R] N₃) :
+    Function.Exact (e₂.symm.toLinearMap ∘ₗ f ∘ₗ e₁.toLinearMap)
+        (e₃.symm.toLinearMap ∘ₗ g ∘ₗ e₂.toLinearMap) ↔
+      Function.Exact f g := by
+  rw [← LinearMap.comp_assoc e₂.toLinearMap, conj_symm_exact_iff_exact, precomp_exact_iff_exact,
+    postcomp_exact_iff_exact]
+
+end LinearEquiv

@@ -133,6 +133,19 @@ theorem coeff_glnHeckePolynomial_of_lt (q : A) (T : Fin (n + 1) → A) {k : ℕ}
   simp only [coeff_C_mul_X_pow, ite_eq_right_iff]
   omega
 
+/-- The `i`-th coefficient of the reciprocal Hecke polynomial `(glnHeckePolynomial n q T).reflect n`
+is `(-1)^i q^{i(i-1)/2} Tᵢ`. -/
+theorem coeff_reflect_glnHeckePolynomial (q : A) (T : Fin (n + 1) → A) (i : Fin (n + 1)) :
+    ((glnHeckePolynomial n q T).reflect n).coeff i =
+      (-1) ^ (i : ℕ) * q ^ (i : ℕ).choose 2 * T i := by
+  rw [coeff_reflect, revAt_le i.is_le, coeff_glnHeckePolynomial]
+
+/-- The reciprocal Hecke polynomial `(glnHeckePolynomial n q T).reflect n` has no coefficients
+beyond degree `n`. -/
+theorem coeff_reflect_glnHeckePolynomial_of_lt (q : A) (T : Fin (n + 1) → A) {k : ℕ} (hk : n < k) :
+    ((glnHeckePolynomial n q T).reflect n).coeff k = 0 := by
+  rw [coeff_reflect, revAt_eq_self_of_lt hk, coeff_glnHeckePolynomial_of_lt q T hk]
+
 /-- The coefficient of `X^i` in the Hecke polynomial, read from the other end: it is
 `(-1)^{n-i} q^{(n-i)(n-i-1)/2} T_{n-i}`. -/
 theorem coeff_glnHeckePolynomial_val (q : A) (T : Fin (n + 1) → A) (i : Fin (n + 1)) :
@@ -272,6 +285,19 @@ theorem glnHeckePolynomial_pow_mul_comp (q c : A) (T : Fin (n + 1) → A) :
   rw [comp_C_mul_X_coeff, coeff_C_mul, coeff_glnHeckePolynomial_val,
     coeff_glnHeckePolynomial_val, Fin.val_rev, Nat.add_sub_add_right, ← pow_mul_pow_sub c i.is_le]
   ring
+
+/-- Substituting `a X` into the reciprocal Hecke polynomial twists the eigenvalues `Tᵢ` by `a^i`. -/
+theorem reflect_glnHeckePolynomial_comp_C_mul_X (q a : A) (T : Fin (n + 1) → A) :
+    ((glnHeckePolynomial n q T).reflect n).comp (C a * X) =
+      (glnHeckePolynomial n q fun i ↦ a ^ (i : ℕ) * T i).reflect n := by
+  ext k
+  rw [comp_C_mul_X_coeff]
+  rcases le_or_gt k n with hk | hk
+  · obtain ⟨i, rfl⟩ : ∃ i : Fin (n + 1), (i : ℕ) = k := ⟨⟨k, Nat.lt_succ_of_le hk⟩, rfl⟩
+    rw [coeff_reflect_glnHeckePolynomial, coeff_reflect_glnHeckePolynomial]
+    ring
+  · rw [coeff_reflect_glnHeckePolynomial_of_lt q T hk, zero_mul,
+      coeff_reflect_glnHeckePolynomial_of_lt q _ hk]
 
 /-- **Twisting the Hecke polynomial scales its roots**: when `T₀ ≠ 0`, replacing each `Tᵢ` by
 `c^i Tᵢ` gives `Polynomial.scaleRoots` of the Hecke polynomial by `c`. -/

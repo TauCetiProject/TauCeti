@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Catalan
+public import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 public import TauCeti.Probability.Distributions.Semicircle.LocationScale
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Probability.Moments.Basic

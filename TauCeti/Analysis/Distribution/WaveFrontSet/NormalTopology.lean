@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Compact
 import TauCeti.Analysis.Distribution.TestFunction.Montel
 import TauCeti.Analysis.LocallyConvex.Bounded
 import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 
 /-!
 # Distributions with wave front set in a cone and their normal topology
@@ -45,12 +46,11 @@ The normal topology is the coarsest topology finer than both the topology of `�
 locally convex topology defined by these seminorms. Here `𝓓'(Ω)` carries Mathlib's topology of
 uniform convergence on compact sets of test functions; Brouder, Dang and Hélein use the strong
 topology of uniform convergence on bounded sets, which is the same since bounded sets of test
-functions are relatively compact. The normal topology makes `𝓓'_Γ(Ω)` a Hausdorff topological
-group, on which multiplication by each complex scalar is continuous, in which a net converges
-exactly when it converges in `𝓓'(Ω)` and in every seminorm (in fact, convergence in `𝓓'(Ω)` with
-eventual boundedness in every seminorm suffices), and a map into
-`𝓓'_Γ(Ω)` is continuous exactly when its composite with the inclusion into `𝓓'(Ω)` and its
-composites with all the seminorms are continuous. For `Γ ⊆ Γ'` the inclusion
+functions are relatively compact. The normal topology makes `𝓓'_Γ(Ω)` a Hausdorff complex
+topological vector space, in which a net converges exactly when it converges in `𝓓'(Ω)` and in
+every seminorm (in fact, convergence in `𝓓'(Ω)` with eventual boundedness in every seminorm
+suffices), and a map into `𝓓'_Γ(Ω)` is continuous exactly when its composite with the inclusion
+into `𝓓'(Ω)` and its composites with all the seminorms are continuous. For `Γ ⊆ Γ'` the inclusion
 `𝓓'_Γ(Ω) → 𝓓'_Γ'(Ω)` is continuous, and multiplication by a smooth real-valued function,
 differentiation and restriction to an open subset are continuous linear maps of these spaces.
 Continuity into `𝓓'_Γ(Ω)` is local: a map is continuous when its restrictions to the members of
@@ -64,6 +64,8 @@ an open cover of `Ω` are, since a seminorm `‖T‖_{φ,V,N}` is bounded by the
 * `TauCeti.WaveFrontSpace Ω Γ`: the space `𝓓'_Γ(Ω)` with the normal topology.
 * `TauCeti.WaveFrontSpace.seminorm`: the seminorm `‖T‖_{φ,V,N}`, the best constant in the
   decay estimate (`TauCeti.WaveFrontSpace.seminorm_le_iff`).
+* `TauCeti.WaveFrontSpace.instContinuousSMulComplex`: `𝓓'_Γ(Ω)` is a complex topological vector
+  space.
 * `TauCeti.WaveFrontSpace.tendsto_nhds_iff`,
   `TauCeti.WaveFrontSpace.tendsto_nhds_of_eventually_seminorm_le`,
   `TauCeti.WaveFrontSpace.continuous_iff`, `TauCeti.WaveFrontSpace.continuous_of_le`,
@@ -89,8 +91,8 @@ an open cover of `Ω` are, since a seminorm `‖T‖_{φ,V,N}` is bounded by the
   hypocontinuity of bilinear operations is proved.
 * `TauCeti.WaveFrontSpace.inclusionCLM`, `TauCeti.WaveFrontSpace.smulLeftCLM`,
   `TauCeti.WaveFrontSpace.lineDerivCLM`, `TauCeti.WaveFrontSpace.restrictCLM`: the
-  inclusion for a larger cone, multiplication by a smooth real-valued function, differentiation
-  and restriction as continuous linear maps.
+  inclusion for a larger cone, multiplication by a smooth real-valued function (which localizes
+  the cone over its support), differentiation and restriction as continuous linear maps.
 * `TauCeti.WaveFrontSpace.seminorm_inclusionCLM`,
   `TauCeti.WaveFrontSpace.seminorm_smulLeftCLM`,
   `TauCeti.WaveFrontSpace.seminorm_lineDerivCLM_le`,
@@ -187,29 +189,31 @@ theorem withOrder_order (i : WaveFrontSeminormIndex Ω Γ) (M : ℕ) :
     (i.withOrder M).order = M :=
   (rfl)
 
-/-- The data `(g φ, V, N)` of the seminorm `‖g ·‖_{φ,V,N}` for the data `i = (φ, V, N)`: the
-cutoff `g φ` has support in that of `φ`. -/
-def smulLeft {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (i : WaveFrontSeminormIndex Ω Γ) :
-    WaveFrontSeminormIndex Ω Γ :=
+/-- The data `(g φ, V, N)` of the seminorm `‖g ·‖_{φ,V,N}` of `𝓓'_Γ(Ω)` for the data
+`i = (φ, V, N)` of a seminorm of `𝓓'_Γ'(Ω)`, when `Γ'` contains the part of `Γ` over the support of
+`g`: the cutoff `g φ` has support in those of `g` and `φ`. -/
+def smulLeft {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
+    (i : WaveFrontSeminormIndex Ω Γ') : WaveFrontSeminormIndex Ω Γ :=
   { i with
     cutoff := TestFunction.smulLeftCLM hg i.cutoff
-    disjoint := i.disjoint.mono_left
-      (prod_mono ((TestFunction.tsupport_smulLeftCLM_subset hg _).trans inter_subset_right)
-        subset_rfl) }
+    disjoint := disjoint_left.2 fun p hp hpΓ ↦ by
+      have hp₁ := TestFunction.tsupport_smulLeftCLM_subset hg _ hp.1
+      exact disjoint_left.1 i.disjoint ⟨hp₁.2, hp.2⟩ (hΓ ⟨hpΓ, hp₁.1, mem_univ _⟩) }
 
 @[simp]
-theorem smulLeft_cutoff {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (i : WaveFrontSeminormIndex Ω Γ) :
-    (i.smulLeft hg).cutoff = TestFunction.smulLeftCLM hg i.cutoff :=
+theorem smulLeft_cutoff {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
+    (i : WaveFrontSeminormIndex Ω Γ') :
+    (i.smulLeft hg hΓ).cutoff = TestFunction.smulLeftCLM hg i.cutoff :=
   (rfl)
 
 @[simp]
-theorem smulLeft_cone {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (i : WaveFrontSeminormIndex Ω Γ) :
-    (i.smulLeft hg).cone = i.cone :=
+theorem smulLeft_cone {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
+    (i : WaveFrontSeminormIndex Ω Γ') : (i.smulLeft hg hΓ).cone = i.cone :=
   (rfl)
 
 @[simp]
-theorem smulLeft_order {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (i : WaveFrontSeminormIndex Ω Γ) :
-    (i.smulLeft hg).order = i.order :=
+theorem smulLeft_order {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
+    (i : WaveFrontSeminormIndex Ω Γ') : (i.smulLeft hg hΓ).order = i.order :=
   (rfl)
 
 /-- The data `(∂_v φ, V, N)` of the seminorm `‖·‖_{∂_v φ,V,N}` for the data `i = (φ, V, N)`: the
@@ -547,11 +551,20 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → WaveFrontSpac
   ⟨fun h ↦ ⟨continuous_toDistribution.comp h, fun i ↦ (continuous_seminorm i).comp h⟩,
     fun ⟨h₁, h₂⟩ ↦ continuous_of_le h₁ fun i ↦ ⟨_, h₂ i, fun _ ↦ le_rfl⟩⟩
 
-instance : ContinuousConstSMul ℂ (WaveFrontSpace Ω Γ) where
-  continuous_const_smul c := continuous_iff.2
-    ⟨(continuous_toDistribution.const_smul c).congr fun u ↦ (map_smul toDistribution c u).symm,
+/-- `𝓓'_Γ(Ω)` is a complex topological vector space: multiplication by scalars is jointly
+continuous, since it is so on `𝓓'(Ω)` (`CompactConvergenceCLM.instContinuousSMul`) and each
+seminorm satisfies `‖c • u‖_{φ,V,N} = ‖c‖ ‖u‖_{φ,V,N}`. -/
+instance instContinuousSMulComplex : ContinuousSMul ℂ (WaveFrontSpace Ω Γ) where
+  continuous_smul := continuous_iff.2
+    ⟨(continuous_fst.smul (continuous_toDistribution.comp continuous_snd)).congr
+        fun p ↦ (map_smul toDistribution p.1 p.2).symm,
       fun i ↦ by
-      simpa only [map_smul_eq_mul] using (continuous_seminorm i).const_mul ‖c‖⟩
+      simp only [map_smul_eq_mul]
+      exact continuous_fst.norm.mul ((continuous_seminorm i).comp continuous_snd)⟩
+
+/-- `𝓓'_Γ(Ω)` is a real topological vector space, by restriction of the complex scalars. -/
+instance instContinuousSMulReal : ContinuousSMul ℝ (WaveFrontSpace Ω Γ) :=
+  IsScalarTower.continuousSMul ℂ
 
 /-- A linear map into `𝓓'_Γ(Ω)` whose composite with the inclusion into `𝓓'(Ω)` is continuous,
 and each of whose seminorms `‖A ·‖_{φ,V,N}` is bounded by a continuous seminorm, is continuous. -/
@@ -798,27 +811,34 @@ section SmulLeft
 
 variable {g : E → ℝ}
 
-/-- Multiplication `T ↦ g T` by a smooth real function on `𝓓'_Γ(Ω)`, a continuous linear map:
-the seminorm `‖g T‖_{φ,V,N}` is the seminorm `‖T‖_{gφ,V,N}`. -/
-def smulLeftCLM (hg : ContDiff ℝ ∞ g) : WaveFrontSpace Ω Γ →L[ℂ] WaveFrontSpace Ω Γ :=
+/-- Multiplication `T ↦ g T` by a smooth real function, a continuous linear map from `𝓓'_Γ(Ω)` to
+`𝓓'_Γ'(Ω)` whenever `Γ'` contains the part of `Γ` over the support of `g`, since
+`WF(g T) ⊆ WF(T) ∩ (supp g × E)`: the seminorm `‖g T‖_{φ,V,N}` is the seminorm `‖T‖_{gφ,V,N}`.
+For `Γ' = Γ` this is multiplication on `𝓓'_Γ(Ω)`; for a cutoff `g` it localizes the cone over the
+support of `g`. -/
+def smulLeftCLM (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ') :
+    WaveFrontSpace Ω Γ →L[ℂ] WaveFrontSpace Ω Γ' :=
   let A := mkLinearMap (Distribution.smulLeftCLM hg).toLinearMap (fun _ _ ↦ by ext; simp)
-    (fun T hT ↦ ((waveFrontSet_smulLeftCLM_subset T hg).trans inter_subset_left).trans hT)
+    (fun T hT ↦ (waveFrontSet_smulLeftCLM_subset T hg).trans
+      ((inter_subset_inter_left _ hT).trans hΓ))
   ⟨A, continuous_linearMap_of_le A
     ((Distribution.smulLeftCLM hg).continuous.comp continuous_toDistribution) fun i ↦
-      ⟨WaveFrontSpace.seminorm (i.smulLeft hg), continuous_seminorm _, fun u ↦
-        (seminorm_eq_of_localFourier_eq (i := i) (j := i.smulLeft hg) (v := u) rfl rfl
+      ⟨WaveFrontSpace.seminorm (i.smulLeft hg hΓ), continuous_seminorm _, fun u ↦
+        (seminorm_eq_of_localFourier_eq (i := i) (j := i.smulLeft hg hΓ) (v := u) rfl rfl
           fun _ _ ↦ localFourier_smulLeftCLM _ hg _ _).le⟩⟩
 
 @[simp]
-theorem toDistribution_smulLeftCLM (hg : ContDiff ℝ ∞ g) (u : WaveFrontSpace Ω Γ) :
-    (smulLeftCLM hg u).toDistribution = Distribution.smulLeftCLM hg u.toDistribution :=
+theorem toDistribution_smulLeftCLM (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
+    (u : WaveFrontSpace Ω Γ) :
+    (smulLeftCLM hg hΓ u).toDistribution = Distribution.smulLeftCLM hg u.toDistribution :=
   (rfl)
 
 /-- The seminorm `‖g T‖_{φ,V,N}` is the seminorm `‖T‖_{gφ,V,N}`. -/
 @[simp]
-theorem seminorm_smulLeftCLM (hg : ContDiff ℝ ∞ g) (i : WaveFrontSeminormIndex Ω Γ)
-    (u : WaveFrontSpace Ω Γ) :
-    WaveFrontSpace.seminorm i (smulLeftCLM hg u) = WaveFrontSpace.seminorm (i.smulLeft hg) u :=
+theorem seminorm_smulLeftCLM (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
+    (i : WaveFrontSeminormIndex Ω Γ') (u : WaveFrontSpace Ω Γ) :
+    WaveFrontSpace.seminorm i (smulLeftCLM hg hΓ u) =
+      WaveFrontSpace.seminorm (i.smulLeft hg hΓ) u :=
   seminorm_eq_of_localFourier_eq rfl rfl fun η _ ↦ by
     rw [toDistribution_smulLeftCLM, localFourier_smulLeftCLM,
       WaveFrontSeminormIndex.smulLeft_cutoff]

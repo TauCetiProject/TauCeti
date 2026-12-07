@@ -169,16 +169,18 @@ theorem localModularCyclotomicCharacter_apply (σ : Field.absoluteGaloisGroup K)
 /-- `σ ζ = ζ ^ χ_N(σ)` for every `N`-th root of unity `ζ`. -/
 theorem localModularCyclotomicCharacter_spec (σ : Field.absoluteGaloisGroup K)
     {ζ : (AlgebraicClosure K)ˣ} (hζ : ζ ∈ rootsOfUnity N (AlgebraicClosure K)) :
-    σ.toRingEquiv ζ = ζ ^ (localModularCyclotomicCharacter K N σ : ZMod N).val :=
-  haveI : NeZero N := .of_neZero_natCast K
-  modularCyclotomicCharacter.spec _ _ σ.toRingEquiv hζ
+    σ.toRingEquiv ζ = ζ ^ (localModularCyclotomicCharacter K N σ : ZMod N).val := by
+  have : NeZero N := .of_neZero_natCast K
+  rw [localModularCyclotomicCharacter_apply]
+  exact modularCyclotomicCharacter.spec _ _ σ.toRingEquiv hζ
 
 /-- If `σ ζ = ζ ^ c` for every `N`-th root of unity `ζ`, then `c = χ_N(σ)`. -/
 theorem localModularCyclotomicCharacter_unique (σ : Field.absoluteGaloisGroup K) {c : ZMod N}
     (hc : ∀ ζ ∈ rootsOfUnity N (AlgebraicClosure K), σ.toRingEquiv ζ = ζ ^ c.val) :
-    c = localModularCyclotomicCharacter K N σ :=
-  haveI : NeZero N := .of_neZero_natCast K
-  modularCyclotomicCharacter.unique _ _ σ.toRingEquiv hc
+    c = localModularCyclotomicCharacter K N σ := by
+  have : NeZero N := .of_neZero_natCast K
+  rw [localModularCyclotomicCharacter_apply]
+  exact modularCyclotomicCharacter.unique _ _ σ.toRingEquiv hc
 
 /-- The cyclotomic character mod `N` is continuous for the Krull topology. -/
 theorem continuous_localModularCyclotomicCharacter :
@@ -191,10 +193,13 @@ variable {K N} in
 of `G_K` is surjective. -/
 theorem surjective_localModularCyclotomicCharacter_of_irreducible
     (hirr : Irreducible (Polynomial.cyclotomic N K)) :
-    Function.Surjective (localModularCyclotomicCharacter K N) :=
-  haveI : NeZero N := .of_neZero_natCast K
+    Function.Surjective (localModularCyclotomicCharacter K N) := by
+  have : NeZero N := .of_neZero_natCast K
+  intro u
   -- `Field.absoluteGaloisGroup K` is by definition `Gal(AlgebraicClosure K/K)`.
-  modularCyclotomicCharacter_surjective_of_irreducible (K := K) _ hirr
+  obtain ⟨σ, hσ⟩ := modularCyclotomicCharacter_surjective_of_irreducible
+    (HasEnoughRootsOfUnity.natCard_rootsOfUnity (AlgebraicClosure K) N) hirr u
+  exact ⟨σ, (localModularCyclotomicCharacter_apply K N σ).trans hσ⟩
 
 end Modular
 
