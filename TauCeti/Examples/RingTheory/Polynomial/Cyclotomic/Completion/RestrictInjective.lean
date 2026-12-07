@@ -17,9 +17,9 @@ import TauCeti.RingTheory.AdicCompletion.Noetherian
 Over `ℤ` the cyclotomic polynomial `Φ₂ = q + 1` is related to `Φ₁ = q - 1` with witnessing ideal
 `(2)`, as `Φ₂ = Φ₁ + 2`. Hence the `(q ^ 2 - 1)`-adic completion of `ℤ[q]` embeds in the
 `(q - 1)`-adic one, the restriction from the orders `{1, 2}` to `{1}` is injective, and the full
-integral cyclotomic completion embeds in its restriction to order one. On the other hand
-`Φ₆ - q Φ₁ = 1`: the comaximal pair `Φ₁`, `Φ₆` is not related, and inside `{Φ₁, Φ₆}` no chain of
-the relation leads from `Φ₁` to `Φ₆`.
+integral cyclotomic completion embeds in its restriction to order one; `Φ₁` monic-separates
+`{Φ₁, Φ₂}`. On the other hand `Φ₆ - q Φ₁ = 1`: the comaximal pair `Φ₁`, `Φ₆` is not related, and
+`Φ₁` does not monic-separate `{Φ₁, Φ₆}`.
 -/
 
 public section
@@ -50,16 +50,30 @@ theorem not_radicalRel_cyclotomic_one_six :
   isCoprime_cyclotomic_one_six.not_radicalRel (cyclotomic.monic 6 ℤ)
     (not_isUnit_of_natDegree_pos _ (by rw [natDegree_cyclotomic]; decide))
 
-/-- Inside `{Φ₁, Φ₆}` no chain of the relation leads from `Φ₁` to `Φ₆`, although `1` and `6` are
-joined through `2` in the set of all orders. -/
-example : ¬ReflTransGen (fun a b ↦ a ∈ ({cyclotomic 1 ℤ, cyclotomic 6 ℤ} : Set ℤ[X]) ∧
-    b ∈ ({cyclotomic 1 ℤ, cyclotomic 6 ℤ} : Set ℤ[X]) ∧ RadicalRel a b)
-    (cyclotomic 1 ℤ) (cyclotomic 6 ℤ) := by
+/-! ### Monic separation -/
+
+/-- Starting at `Φ₁` reaches `{Φ₁, Φ₂}` over `ℤ`, in one step `Φ₁ ⇒_ℤ Φ₂`. -/
+example : MonicSeparates {cyclotomic 1 ℤ} {cyclotomic 1 ℤ, cyclotomic 2 ℤ} := by
+  refine monicSeparates_iff.2 fun g hg ↦ ⟨cyclotomic 1 ℤ, rfl, ?_⟩
+  rcases hg with rfl | rfl
+  · exact .refl
+  · exact .single ⟨.inl rfl, .inr rfl,
+      (cycloAdjacent_int_iff.2 (.inr ⟨2, Nat.prime_two, 1, one_pos, .inr rfl⟩)).radicalRel⟩
+
+/-- The empty set separates no nonempty set. -/
+example : ¬MonicSeparates (∅ : Set ℤ[X]) {cyclotomic 1 ℤ} := by
+  simp
+
+/-- `Φ₁` does not separate `{Φ₁, Φ₆}`: no chain of the relation inside `{Φ₁, Φ₆}` leads from `Φ₁`
+to `Φ₆`, although `1` and `6` are joined through `2` in the set of all orders. -/
+example : ¬MonicSeparates {cyclotomic 1 ℤ} {cyclotomic 1 ℤ, cyclotomic 6 ℤ} := by
+  intro h
+  obtain ⟨f, rfl, hf⟩ := monicSeparates_iff.1 h (cyclotomic 6 ℤ) (.inr rfl)
   -- Every polynomial reachable from `Φ₁` inside `{Φ₁, Φ₆}` is `Φ₁`.
   suffices h : ∀ c, ReflTransGen (fun a b ↦ a ∈ ({cyclotomic 1 ℤ, cyclotomic 6 ℤ} : Set ℤ[X]) ∧
       b ∈ ({cyclotomic 1 ℤ, cyclotomic 6 ℤ} : Set ℤ[X]) ∧ RadicalRel a b) (cyclotomic 1 ℤ) c →
       c = cyclotomic 1 ℤ from
-    fun hc ↦ cyclotomic_injective.ne (by decide : (6 : ℕ) ≠ 1) (h _ hc)
+    cyclotomic_injective.ne (by decide : (6 : ℕ) ≠ 1) (h _ hf)
   intro c hc
   induction hc with
   | refl => rfl
