@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.SupercriticalMultiplication
+public import TauCeti.Data.Real.NatCastLtMul
 import TauCeti.Analysis.Sobolev.BesselPotential.FractionalLeibniz
 import TauCeti.Analysis.Sobolev.BesselPotential.Holder
 import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
@@ -69,13 +70,6 @@ open scoped ENNReal NNReal SchwartzMap BesselPotentialSpace
 variable {E F G K : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
   [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- An order `s` with `s p` above the dimension of `E`, for an exponent `p ≥ 0`, is positive, so
-that `H^{s,p}(E, F)` embeds in `Lᵖ` (`BesselPotentialSpace.inclusionLp`). -/
-theorem TauCeti.pos_of_finrank_lt_mul {s : ℝ} {p : ℝ≥0} (hsp : (finrank ℝ E : ℝ) < s * p) :
-    0 < s :=
-  pos_of_mul_pos_left ((finrank ℝ E).cast_nonneg.trans_lt hsp) p.coe_nonneg
 
 namespace SchwartzMap
 
@@ -155,10 +149,10 @@ pointwise product of `u ∈ H^{s,p}(E, ℂ)` and `v ∈ H^{s,p}(E, K)` is the `L
 element of `H^{s,p}(E, K)`. -/
 private theorem exists_inclusionLp_ae_eq_smul (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p)
     (u : H^{s, p}(E, ℂ)) (v : H^{s, p}(E, K)) :
-    ∃ w : H^{s, p}(E, K), inclusionLp (pos_of_finrank_lt_mul hsp).le w =ᵐ[volume]
-      fun x ↦ inclusionLp (pos_of_finrank_lt_mul hsp).le u x •
-        inclusionLp (pos_of_finrank_lt_mul hsp).le v x := by
-  set hs := (pos_of_finrank_lt_mul hsp).le
+    ∃ w : H^{s, p}(E, K), inclusionLp (pos_of_natCast_lt_mul hsp).le w =ᵐ[volume]
+      fun x ↦ inclusionLp (pos_of_natCast_lt_mul hsp).le u x •
+        inclusionLp (pos_of_natCast_lt_mul hsp).le v x := by
+  set hs := (pos_of_natCast_lt_mul hsp).le
   obtain ⟨C, hC⟩ := SchwartzMap.exists_norm_toBesselPotentialSpaceCLM_smulLeftCLM_le (K := K)
     (by exact_mod_cast hp) ENNReal.coe_ne_top (finrank_div_toReal_lt hp hsp)
   obtain ⟨f, hf⟩ := exists_tendsto_toBesselPotentialSpaceCLM u
@@ -213,10 +207,10 @@ variable [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] [FiniteDim
 coordinates `uᵢ` of `u` with the functions `B (bᵢ, v)`. -/
 private theorem exists_inclusionLp_ae_eq_bilin (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p)
     (B : F →L[ℂ] G →L[ℂ] K) (u : H^{s, p}(E, F)) (v : H^{s, p}(E, G)) :
-    ∃ w : H^{s, p}(E, K), inclusionLp (pos_of_finrank_lt_mul hsp).le w =ᵐ[volume]
-      fun x ↦ B (inclusionLp (pos_of_finrank_lt_mul hsp).le u x)
-        (inclusionLp (pos_of_finrank_lt_mul hsp).le v x) := by
-  set hs := (pos_of_finrank_lt_mul hsp).le
+    ∃ w : H^{s, p}(E, K), inclusionLp (pos_of_natCast_lt_mul hsp).le w =ᵐ[volume]
+      fun x ↦ B (inclusionLp (pos_of_natCast_lt_mul hsp).le u x)
+        (inclusionLp (pos_of_natCast_lt_mul hsp).le v x) := by
+  set hs := (pos_of_natCast_lt_mul hsp).le
   set b := finBasis ℂ F
   set c : Fin (finrank ℂ F) → F →L[ℂ] ℂ := fun i ↦ LinearMap.toContinuousLinearMap (b.coord i)
   choose w hw using fun i ↦ exists_inclusionLp_ae_eq_smul hp hsp (postcomp E s p (c i) u)
@@ -258,7 +252,7 @@ theorem MemSobolev.exists_memSobolev_bilin_of_finrank_lt_mul (hp : 1 < p)
     (hv : MemSobolev s p (v : 𝓢'(E, G))) :
     ∃ w : Lp K p (volume : Measure E), (w =ᵐ[volume] fun x ↦ B (u x) (v x)) ∧
       MemSobolev s p (w : 𝓢'(E, K)) := by
-  set hs := (pos_of_finrank_lt_mul hsp).le
+  set hs := (pos_of_natCast_lt_mul hsp).le
   obtain ⟨w, hw⟩ := exists_inclusionLp_ae_eq_bilin hp hsp B hu.toBesselPotentialSpace
     hv.toBesselPotentialSpace
   refine ⟨inclusionLp hs w, ?_, memSobolev_inclusionLp hs w⟩
@@ -285,17 +279,17 @@ application, `(u, v) ↦ (x ↦ B (u x) (v x))`, as a bounded complex bilinear m
 `BesselPotentialSpace.eq_bilinOfFinrankLtMulL_iff`. -/
 def bilinOfFinrankLtMulL (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p) (B : F →L[ℂ] G →L[ℂ] K) :
     H^{s, p}(E, F) →L[ℂ] H^{s, p}(E, G) →L[ℂ] H^{s, p}(E, K) :=
-  ContinuousLinearMap.bilinOfAeEq B (inclusionLp (pos_of_finrank_lt_mul hsp).le)
-    (inclusionLp (pos_of_finrank_lt_mul hsp).le)
-    (inclusionLp_injective (pos_of_finrank_lt_mul hsp).le) (exists_inclusionLp_ae_eq_bilin hp hsp B)
+  ContinuousLinearMap.bilinOfAeEq B (inclusionLp (pos_of_natCast_lt_mul hsp).le)
+    (inclusionLp (pos_of_natCast_lt_mul hsp).le)
+    (inclusionLp_injective (pos_of_natCast_lt_mul hsp).le) (exists_inclusionLp_ae_eq_bilin hp hsp B)
 
 /-- The `Lᵖ` function of the product `bilinOfFinrankLtMulL s hp hsp B u v` is the pointwise
 application of `B` to the `Lᵖ` functions of `u` and `v`. -/
 theorem coeFn_inclusionLp_bilinOfFinrankLtMulL (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p)
     (B : F →L[ℂ] G →L[ℂ] K) (u : H^{s, p}(E, F)) (v : H^{s, p}(E, G)) :
-    inclusionLp (pos_of_finrank_lt_mul hsp).le (bilinOfFinrankLtMulL s hp hsp B u v) =ᵐ[volume]
-      fun x ↦ B (inclusionLp (pos_of_finrank_lt_mul hsp).le u x)
-        (inclusionLp (pos_of_finrank_lt_mul hsp).le v x) :=
+    inclusionLp (pos_of_natCast_lt_mul hsp).le (bilinOfFinrankLtMulL s hp hsp B u v) =ᵐ[volume]
+      fun x ↦ B (inclusionLp (pos_of_natCast_lt_mul hsp).le u x)
+        (inclusionLp (pos_of_natCast_lt_mul hsp).le v x) :=
   ContinuousLinearMap.coeFn_bilinOfAeEq (hiZ := inclusionLp_injective _)
     (h := exists_inclusionLp_ae_eq_bilin hp hsp B) u v
 
@@ -304,9 +298,9 @@ whose `Lᵖ` function is the pointwise application of `B` to those of `u` and `v
 theorem eq_bilinOfFinrankLtMulL_iff (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p)
     (B : F →L[ℂ] G →L[ℂ] K) {u : H^{s, p}(E, F)} {v : H^{s, p}(E, G)} {w : H^{s, p}(E, K)} :
     w = bilinOfFinrankLtMulL s hp hsp B u v ↔
-      inclusionLp (pos_of_finrank_lt_mul hsp).le w =ᵐ[volume]
-        fun x ↦ B (inclusionLp (pos_of_finrank_lt_mul hsp).le u x)
-          (inclusionLp (pos_of_finrank_lt_mul hsp).le v x) :=
+      inclusionLp (pos_of_natCast_lt_mul hsp).le w =ᵐ[volume]
+        fun x ↦ B (inclusionLp (pos_of_natCast_lt_mul hsp).le u x)
+          (inclusionLp (pos_of_natCast_lt_mul hsp).le v x) :=
   ContinuousLinearMap.eq_bilinOfAeEq_iff (hiZ := inclusionLp_injective _)
     (h := exists_inclusionLp_ae_eq_bilin hp hsp B)
 
@@ -340,8 +334,8 @@ theorem toDistr_bilinOfFinrankLtMulL_eq_toDistr_bilinOfFinrankLtMulL {s₀ s₁ 
     (hv : v₀.toDistr = v₁.toDistr) :
     (bilinOfFinrankLtMulL s₀ hp₀ hsp₀ B u₀ v₀).toDistr =
       (bilinOfFinrankLtMulL s₁ hp₁ hsp₁ B u₁ v₁).toDistr := by
-  rw [toDistr_eq_toDistr_iff_inclusionLp_ae_eq (pos_of_finrank_lt_mul hsp₀).le
-    (pos_of_finrank_lt_mul hsp₁).le] at hu hv ⊢
+  rw [toDistr_eq_toDistr_iff_inclusionLp_ae_eq (pos_of_natCast_lt_mul hsp₀).le
+    (pos_of_natCast_lt_mul hsp₁).le] at hu hv ⊢
   filter_upwards [coeFn_inclusionLp_bilinOfFinrankLtMulL hp₀ hsp₀ B u₀ v₀,
     coeFn_inclusionLp_bilinOfFinrankLtMulL hp₁ hsp₁ B u₁ v₁, hu, hv] with x h₁ h₂ h₃ h₄
   rw [h₁, h₂, h₃, h₄]

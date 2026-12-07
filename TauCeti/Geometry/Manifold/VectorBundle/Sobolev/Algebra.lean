@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Surjective
-import TauCeti.Analysis.Sobolev.BesselPotential.Product
+public import TauCeti.Data.Real.NatCastLtMul
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
@@ -479,9 +479,9 @@ spaces in the `Lᵖ` sections. -/
 private theorem homProduct_besselPotentialToLp [SigmaCompactSpace M]
     (α : P₁.besselPotentialSpace s p) (ξ : P₂.besselPotentialSpace s p)
     {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {σ : ∀ x, V₁ x}
-    (hφ : (besselPotentialToLp P₁ (A.hom (𝕜 := ℝ) h) (TauCeti.pos_of_finrank_lt_mul hsp).le hp
+    (hφ : (besselPotentialToLp P₁ (A.hom (𝕜 := ℝ) h) (TauCeti.pos_of_natCast_lt_mul hsp).le hp
       α).Represents φ)
-    (hσ : (besselPotentialToLp P₂ A (TauCeti.pos_of_finrank_lt_mul hsp).le hp ξ).Represents σ) :
+    (hσ : (besselPotentialToLp P₂ A (TauCeti.pos_of_natCast_lt_mul hsp).le hp ξ).Represents σ) :
     LocallyIntegrableSection 𝓘(ℝ, E) F₂ (fun x ↦ φ x (σ x)) ∧
       ∃ z, P₃.besselPotentialToDistribution s p z = ofSection 𝓘(ℝ, E) F₂ fun x ↦ φ x (σ x) := by
   have := A.compactSpace
@@ -508,7 +508,7 @@ private def besselPotentialHomMulL [SigmaCompactSpace M] :
       P₃.besselPotentialSpace s p :=
   homMulOfEmbedding
     (toBundleDistribution_besselPotentialToLp P₃ (A.ofBaseSet h)
-      (TauCeti.pos_of_finrank_lt_mul hsp).le hp)
+      (TauCeti.pos_of_natCast_lt_mul hsp).le hp)
     (homProduct_besselPotentialToLp P₁ P₂ P₃ A h hp hsp)
     P₃.besselPotentialToDistribution_injective
 
@@ -525,7 +525,7 @@ private theorem besselPotentialToDistribution_besselPotentialHomMulL [SigmaCompa
       ofSection 𝓘(ℝ, E) F₂ fun x ↦ φ x (σ x) :=
   distribution_homMulOfEmbedding
     (toBundleDistribution_besselPotentialToLp P₃ (A.ofBaseSet h)
-      (TauCeti.pos_of_finrank_lt_mul hsp).le hp)
+      (TauCeti.pos_of_natCast_lt_mul hsp).le hp)
     (homProduct_besselPotentialToLp P₁ P₂ P₃ A h hp hsp)
     P₃.besselPotentialToDistribution_injective
     (represents_of_toBundleDistribution_eq hφ (by

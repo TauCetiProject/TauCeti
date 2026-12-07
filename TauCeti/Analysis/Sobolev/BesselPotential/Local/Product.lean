@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.BesselPotential.Algebra
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
 import TauCeti.Analysis.Sobolev.BesselPotential.Product
+import TauCeti.Data.Real.NatCastLtMul
 
 /-!
 # Products of locally `H^{s,p}` functions
@@ -190,7 +191,7 @@ theorem isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_mul {p : ℝ≥0} [Fact 
     (hb' : ∀ ℓ : B →L[ℝ] ℝ,
       (ofFun Ω (fun y ↦ (ℓ (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s p x) :
     (ofFun Ω (fun y ↦ (g y (a y) (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s p x :=
-  isLocallyMemSobolevAt_ofFun_bilin_of (TauCeti.pos_of_finrank_lt_mul hsp).le
+  isLocallyMemSobolevAt_ofFun_bilin_of (TauCeti.pos_of_natCast_lt_mul hsp).le
     (fun α β hα hβ ↦
       hα.exists_memSobolev_bilin_of_finrank_lt_mul hp hsp (ContinuousLinearMap.mul ℂ ℂ) hβ)
     (fun φ w v hw hv ↦ hv ▸ hw.smulLeftCLM_schwartzMap (by exact_mod_cast hp) ENNReal.coe_ne_top φ)
