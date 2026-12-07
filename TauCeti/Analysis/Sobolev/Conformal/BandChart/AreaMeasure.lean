@@ -116,6 +116,33 @@ theorem areaMeasure_preimage_bandCoord_le (hρ : AEMeasurable ρ (volume.restric
       rwa [mem_preimage, Φ.bandCoord_chart hζ.2]), mul_zero]
     exact zero_le
 
+/-- Read along the chart, almost every point of the strip lands where the weight is positive. -/
+theorem ae_pos_comp_chart (hρ : IsWeight U ρ) : ∀ᵐ ζ ∂stripMeasure, 0 < ρ (Φ.chart ζ) :=
+  Φ.quasiMeasurePreserving_chart.ae ((ae_restrict_mem hρ.isOpen.measurableSet).mono hρ.pos)
+
+/-- The chart is quasi-measure-preserving from the strip to `U` with its area measure. -/
+theorem quasiMeasurePreserving_chart_areaMeasure (hρ : IsWeight U ρ) :
+    QuasiMeasurePreserving Φ.chart stripMeasure (areaMeasure U ρ) :=
+  Φ.quasiMeasurePreserving_chart.mono_right hρ.volume_restrict_absolutelyContinuous
+
+/-- The band coordinates are quasi-measure-preserving from `U` with its area measure to the
+strip. -/
+theorem quasiMeasurePreserving_bandCoord_areaMeasure :
+    QuasiMeasurePreserving Φ.bandCoord (areaMeasure U ρ) stripMeasure :=
+  Φ.quasiMeasurePreserving_bandCoord.mono_left areaMeasure_absolutelyContinuous
+
+/-- Almost every point of `U` is not the center, for the area measure. -/
+theorem ae_ne_center_areaMeasure : ∀ᵐ z ∂areaMeasure U ρ, z ≠ Φ.center :=
+  areaMeasure_absolutelyContinuous.ae_le Φ.ae_ne_center
+
+/-- The conformal factor `r √ρ` of the metric `ρ (ds² + dt²)` read in the chart is almost
+everywhere measurable on the strip. -/
+theorem aemeasurable_scale_mul_sqrt_comp_chart (hρ : IsWeight U ρ) :
+    AEMeasurable (fun ζ ↦ Φ.scale ζ * √(ρ (Φ.chart ζ))) stripMeasure :=
+  Φ.continuous_scale.measurable.aemeasurable.mul (Real.continuous_sqrt.measurable.comp_aemeasurable
+    ((hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet).comp_quasiMeasurePreserving
+      Φ.quasiMeasurePreserving_chart))
+
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
 /-- **The pointwise bound in the metric.** If `g` is `r⁻¹ 1_N h` read in the band coordinates,

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.AreaMeasure
-import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Transfer of `W^{1,p}` between the cylinder and a planar domain along a conformal band chart
@@ -26,9 +25,11 @@ with the power `2 / p`.
 * **The `Lᵖ` isometry.** Along the chart, the area measure `ρ ds dt` is `c² ds dt`, for
   `c² = ρ(φ) r²` (`TauCeti.ConformalBandChart.lintegral_areaMeasure_eq`). So with the **area scale**
   `a = c ^ (2 / p)` (`TauCeti.ConformalBandChart.areaScale`), whose `p`-th power is `c²`
-  (`TauCeti.ConformalBandChart.areaScale_rpow`), `h ↦ (h / a) ∘ ψ` is a linear isometric
+  (`TauCeti.ConformalBandChart.areaScale_rpow`), is an `Lᵖ` scale for the area measure
+  (`TauCeti.ConformalBandChart.isLpScale_areaScale`), and `h ↦ (h / a) ∘ ψ` is a linear isometric
   equivalence `TauCeti.ConformalBandChart.areaLpEquiv` from `Lᵖ` of the strip `ℝ × [0, 1]` onto
-  `Lᵖ(U, ρ ds dt)` for `1 ≤ p < ∞`, with inverse `g ↦ a · (g ∘ φ)`.
+  `Lᵖ(U, ρ ds dt)` for `1 ≤ p < ∞`, with inverse `g ↦ a · (g ∘ φ)`: the `Lᵖ` isometry
+  `TauCeti.ConformalBandChart.IsLpScale.lpEquiv` of the area scale.
 * **The jet coefficient.** The orthonormal jet of the transferred section `β · (ξ ∘ ψ)`
   (`TauCeti.ConformalBandChart.transferSection`) at `φ(ζ)` is `1 / c` times the image of the jet
   `(ξ, ∂s ξ, ∂t ξ)` of `ξ` at `ζ` under the jet coefficient of the transfer
@@ -95,40 +96,6 @@ namespace ConformalBandChart
 
 variable {U : Set (ℝ × ℝ)} (Φ : ConformalBandChart U) {ρ : ℝ × ℝ → ℝ}
 
-/-! ### The area measure read along the chart -/
-
-section Area
-
-/-- Read along the chart, almost every point of the strip lands where the weight is positive. -/
-theorem ae_pos_comp_chart (hρ : IsWeight U ρ) :
-    ∀ᵐ ζ ∂StripSobolev.stripMeasure, 0 < ρ (Φ.chart ζ) :=
-  Φ.quasiMeasurePreserving_chart.ae ((ae_restrict_mem hρ.isOpen.measurableSet).mono hρ.pos)
-
-/-- The chart is quasi-measure-preserving from the strip to `U` with its area measure. -/
-theorem quasiMeasurePreserving_chart_areaMeasure (hρ : IsWeight U ρ) :
-    QuasiMeasurePreserving Φ.chart StripSobolev.stripMeasure (areaMeasure U ρ) :=
-  Φ.quasiMeasurePreserving_chart.mono_right hρ.volume_restrict_absolutelyContinuous
-
-/-- The band coordinates are quasi-measure-preserving from `U` with its area measure to the
-strip. -/
-theorem quasiMeasurePreserving_bandCoord_areaMeasure :
-    QuasiMeasurePreserving Φ.bandCoord (areaMeasure U ρ) StripSobolev.stripMeasure :=
-  Φ.quasiMeasurePreserving_bandCoord.mono_left areaMeasure_absolutelyContinuous
-
-/-- Almost every point of `U` is not the center, for the area measure. -/
-theorem ae_ne_center_areaMeasure : ∀ᵐ z ∂areaMeasure U ρ, z ≠ Φ.center :=
-  areaMeasure_absolutelyContinuous.ae_le Φ.ae_ne_center
-
-/-- The conformal factor `r √ρ` of the metric `ρ (ds² + dt²)` read in the chart is almost
-everywhere measurable on the strip. -/
-theorem aemeasurable_scale_mul_sqrt_comp_chart (hρ : IsWeight U ρ) :
-    AEMeasurable (fun ζ ↦ Φ.scale ζ * √(ρ (Φ.chart ζ))) StripSobolev.stripMeasure :=
-  Φ.continuous_scale.measurable.aemeasurable.mul (Real.continuous_sqrt.measurable.comp_aemeasurable
-    ((hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet).comp_quasiMeasurePreserving
-      Φ.quasiMeasurePreserving_chart))
-
-end Area
-
 /-! ### The `Lᵖ` isometry between the strip and the domain with its area measure -/
 
 section Lp
@@ -138,7 +105,8 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {p : ℝ≥0∞}
 /-- The **area scale** of a conformal band chart for the exponent `p`: at a point `ζ` of the
 cylinder, the conformal factor `r √ρ` of the metric `ρ (ds² + dt²)` read in the chart, raised to
 the power `2 / p`. Its `p`-th power `ρ(φ(ζ)) r²` is the density of the area measure `ρ ds dt` read
-in the chart (`ConformalBandChart.areaScale_rpow`), so dividing by it carries `Lᵖ` of the strip
+in the chart (`ConformalBandChart.areaScale_rpow`), so it is an `Lᵖ` scale for the area measure
+(`ConformalBandChart.isLpScale_areaScale`), and dividing by it carries `Lᵖ` of the strip
 isometrically to `Lᵖ(U, ρ ds dt)` (`ConformalBandChart.areaLpEquiv`). -/
 def areaScale (p : ℝ≥0∞) (ρ : ℝ × ℝ → ℝ) (ζ : ℝ × ℝ) : ℝ :=
   (Φ.scale ζ * √(ρ (Φ.chart ζ))) ^ (2 / p.toReal)
@@ -168,163 +136,52 @@ theorem aemeasurable_areaScale (hρ : IsWeight U ρ) :
     AEMeasurable (Φ.areaScale p ρ) StripSobolev.stripMeasure :=
   (Φ.aemeasurable_scale_mul_sqrt_comp_chart hρ).pow_const _
 
-/-- The `p`-th power of the extended norm of a multiple of a value by the area scale is the
-density of the area measure read in the chart times the `p`-th power of the extended norm of the
-value. -/
-private theorem eNorm_areaScale_smul_rpow (hp₀ : p ≠ 0) (hp : p ≠ ∞) {ζ : ℝ × ℝ}
-    (hζ : 0 < ρ (Φ.chart ζ)) (w : W) :
-    ‖Φ.areaScale p ρ ζ • w‖ₑ ^ p.toReal =
-      ENNReal.ofReal (ρ (Φ.chart ζ) * Φ.scale ζ ^ 2) * ‖w‖ₑ ^ p.toReal := by
-  rw [eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg,
-    Real.eNorm_eq_ofReal (Φ.areaScale_nonneg ζ),
-    ENNReal.ofReal_rpow_of_nonneg (Φ.areaScale_nonneg ζ) ENNReal.toReal_nonneg,
-    Φ.areaScale_rpow hp₀ hp hζ.le]
-
-/-- Reading a function on `U` in the chart and multiplying by the area scale carries its `Lᵖ` norm
-for the area measure to its `Lᵖ` norm on the strip. -/
-theorem eLpNorm_areaScale_smul_comp_chart (hρ : IsWeight U ρ) (hp₀ : p ≠ 0) (hp : p ≠ ∞)
-    {g : ℝ × ℝ → W} (hg : AEStronglyMeasurable g (areaMeasure U ρ)) :
-    eLpNorm (fun ζ ↦ Φ.areaScale p ρ ζ • g (Φ.chart ζ)) p StripSobolev.stripMeasure =
-      eLpNorm g p (areaMeasure U ρ) := by
-  have hm : AEStronglyMeasurable (fun ζ ↦ Φ.areaScale p ρ ζ • g (Φ.chart ζ))
-      StripSobolev.stripMeasure :=
-    (Φ.aemeasurable_areaScale hρ).aestronglyMeasurable.smul
-      (hg.comp_quasiMeasurePreserving (Φ.quasiMeasurePreserving_chart_areaMeasure hρ))
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hm,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hg,
-    Φ.lintegral_areaMeasure_eq (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet)]
-  congr 1
-  refine lintegral_congr_ae ?_
-  filter_upwards [Φ.ae_pos_comp_chart hρ] with ζ hζ
-  rw [Φ.eNorm_areaScale_smul_rpow hp₀ hp hζ]
-
-/-- Reading a function on the strip in the band coordinates and dividing by the area scale carries
-its `Lᵖ` norm on the strip to its `Lᵖ` norm for the area measure on `U`. -/
-theorem eLpNorm_inv_areaScale_smul_comp_bandCoord (hρ : IsWeight U ρ) (hp₀ : p ≠ 0) (hp : p ≠ ∞)
-    {h : ℝ × ℝ → W} (hh : AEStronglyMeasurable h StripSobolev.stripMeasure) :
-    eLpNorm (fun z ↦ (Φ.areaScale p ρ (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z)) p
-        (areaMeasure U ρ) =
-      eLpNorm h p StripSobolev.stripMeasure := by
-  have hm : AEStronglyMeasurable (fun z ↦ (Φ.areaScale p ρ (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z))
-      (areaMeasure U ρ) :=
-    ((Φ.aemeasurable_areaScale hρ).comp_quasiMeasurePreserving
-      Φ.quasiMeasurePreserving_bandCoord_areaMeasure).inv.aestronglyMeasurable.smul
-      (hh.comp_quasiMeasurePreserving Φ.quasiMeasurePreserving_bandCoord_areaMeasure)
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hm,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hh,
-    Φ.lintegral_areaMeasure_eq (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet)]
-  congr 1
-  refine lintegral_congr_ae ?_
-  filter_upwards [Φ.ae_pos_comp_chart hρ, StripSobolev.stripMeasure_eq_restrict_univ_prod_Ico ▸
-    ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ico)] with ζ hζ hζI
-  have ha := Φ.areaScale_pos (p := p) hζ
-  rw [Φ.bandCoord_chart hζI.2, ← Φ.eNorm_areaScale_smul_rpow hp₀ hp hζ, smul_inv_smul₀ ha.ne']
-
-/-- Reading an `Lᵖ` function on `U` with its area measure in the chart and multiplying by the area
-scale gives an `Lᵖ` function on the strip. -/
-theorem memLp_areaScale_smul_comp_chart (hρ : IsWeight U ρ) (hp₀ : p ≠ 0) (hp : p ≠ ∞)
-    {g : ℝ × ℝ → W} (hg : MemLp g p (areaMeasure U ρ)) :
-    MemLp (fun ζ ↦ Φ.areaScale p ρ ζ • g (Φ.chart ζ)) p StripSobolev.stripMeasure := by
-  rw [memLp_iff, Φ.eLpNorm_areaScale_smul_comp_chart hρ hp₀ hp hg.aestronglyMeasurable]
-  exact hg
-
-/-- Reading an `Lᵖ` function on the strip in the band coordinates and dividing by the area scale
-gives an `Lᵖ` function on `U` with its area measure. -/
-theorem memLp_inv_areaScale_smul_comp_bandCoord (hρ : IsWeight U ρ) (hp₀ : p ≠ 0) (hp : p ≠ ∞)
-    {h : ℝ × ℝ → W} (hh : MemLp h p StripSobolev.stripMeasure) :
-    MemLp (fun z ↦ (Φ.areaScale p ρ (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z)) p
-      (areaMeasure U ρ) := by
-  rw [memLp_iff, Φ.eLpNorm_inv_areaScale_smul_comp_bandCoord hρ hp₀ hp hh.aestronglyMeasurable]
-  exact hh
+/-- For `0 < p < ∞` and a weight `ρ` on `U`, the area scale is an `Lᵖ` scale for the area measure
+`ρ ds dt`: by the change of variables `ConformalBandChart.lintegral_areaMeasure_eq`, the integral
+for the area measure is the integral on the strip, with the density `ρ(φ(ζ)) r²`, the `p`-th power
+of the area scale, of the integrand read in the chart. -/
+theorem isLpScale_areaScale (hρ : IsWeight U ρ) (hp₀ : p ≠ 0) (hp : p ≠ ∞) :
+    Φ.IsLpScale (areaMeasure U ρ) p (Φ.areaScale p ρ) where
+  ne_zero := hp₀
+  ne_top := hp
+  absolutelyContinuous := areaMeasure_absolutelyContinuous
+  quasiMeasurePreserving_chart := Φ.quasiMeasurePreserving_chart_areaMeasure hρ
+  aemeasurable := Φ.aemeasurable_areaScale hρ
+  ae_ne_zero := (Φ.ae_pos_comp_chart hρ).mono fun _ hζ ↦ (Φ.areaScale_pos hζ).ne'
+  lintegral_eq G := by
+    rw [Φ.lintegral_areaMeasure_eq (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet)]
+    refine lintegral_congr_ae ?_
+    filter_upwards [Φ.ae_pos_comp_chart hρ] with ζ hζ
+    rw [Real.eNorm_eq_ofReal (Φ.areaScale_nonneg ζ),
+      ENNReal.ofReal_rpow_of_nonneg (Φ.areaScale_nonneg ζ) ENNReal.toReal_nonneg,
+      Φ.areaScale_rpow hp₀ hp hζ.le]
 
 variable [Fact (1 ≤ p)]
-
-/-- Reading an `Lᵖ` function on `U` with its area measure in the chart, multiplied by the area
-scale, as a linear isometry into `Lᵖ` of the strip. Its inverse is
-`ConformalBandChart.areaLpEquiv`. -/
-private def areaPullLp (hρ : IsWeight U ρ) (hp₀ : p ≠ 0) (hp : p ≠ ∞) :
-    Lp W p (areaMeasure U ρ) →ₗᵢ[ℝ] Lp W p StripSobolev.stripMeasure where
-  toFun g := (Φ.memLp_areaScale_smul_comp_chart hρ hp₀ hp (Lp.memLp g)).toLp _
-  map_add' g h := by
-    have hq := Φ.quasiMeasurePreserving_chart_areaMeasure hρ
-    refine Lp.ext ?_
-    filter_upwards [MemLp.coeFn_toLp
-        (Φ.memLp_areaScale_smul_comp_chart hρ hp₀ hp (Lp.memLp (g + h))),
-      Lp.coeFn_add
-        ((Φ.memLp_areaScale_smul_comp_chart hρ hp₀ hp (Lp.memLp g)).toLp _)
-        ((Φ.memLp_areaScale_smul_comp_chart hρ hp₀ hp (Lp.memLp h)).toLp _),
-      MemLp.coeFn_toLp (Φ.memLp_areaScale_smul_comp_chart hρ hp₀ hp (Lp.memLp g)),
-      MemLp.coeFn_toLp (Φ.memLp_areaScale_smul_comp_chart hρ hp₀ hp (Lp.memLp h)),
-      hq.ae (Lp.coeFn_add g h)] with ζ h₁ h₂ h₃ h₄ h₅
-    rw [h₁, h₂, Pi.add_apply, h₃, h₄, h₅, Pi.add_apply, smul_add]
-  map_smul' c g := by
-    have hq := Φ.quasiMeasurePreserving_chart_areaMeasure hρ
-    refine Lp.ext ?_
-    filter_upwards [MemLp.coeFn_toLp
-        (Φ.memLp_areaScale_smul_comp_chart hρ hp₀ hp (Lp.memLp (c • g))),
-      Lp.coeFn_smul c
-        ((Φ.memLp_areaScale_smul_comp_chart hρ hp₀ hp (Lp.memLp g)).toLp _),
-      MemLp.coeFn_toLp (Φ.memLp_areaScale_smul_comp_chart hρ hp₀ hp (Lp.memLp g)),
-      hq.ae (Lp.coeFn_smul c g)] with ζ h₁ h₂ h₃ h₄
-    rw [RingHom.id_apply, h₂, h₁, Pi.smul_apply, h₃, h₄, Pi.smul_apply, smul_comm]
-  norm_map' g := by
-    rw [LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_toLp,
-      Φ.eLpNorm_areaScale_smul_comp_chart hρ hp₀ hp (Lp.aestronglyMeasurable g),
-      Lp.norm_def]
-
-private theorem coeFn_areaPullLp (hρ : IsWeight U ρ) (hp₀ : p ≠ 0) (hp : p ≠ ∞)
-    (g : Lp W p (areaMeasure U ρ)) :
-    Φ.areaPullLp hρ hp₀ hp g =ᵐ[StripSobolev.stripMeasure]
-      fun ζ ↦ Φ.areaScale p ρ ζ • g (Φ.chart ζ) :=
-  MemLp.coeFn_toLp (Φ.memLp_areaScale_smul_comp_chart hρ hp₀ hp (Lp.memLp g))
-
-private theorem areaPullLp_toLp (hρ : IsWeight U ρ) (hp₀ : p ≠ 0) (hp : p ≠ ∞)
-    (h : Lp W p StripSobolev.stripMeasure) :
-    Φ.areaPullLp hρ hp₀ hp
-      ((Φ.memLp_inv_areaScale_smul_comp_bandCoord hρ hp₀ hp (Lp.memLp h)).toLp _) =
-        h := by
-  refine Lp.ext ?_
-  filter_upwards [Φ.coeFn_areaPullLp hρ hp₀ hp
-      ((Φ.memLp_inv_areaScale_smul_comp_bandCoord hρ hp₀ hp (Lp.memLp h)).toLp _),
-    (Φ.quasiMeasurePreserving_chart_areaMeasure hρ).ae
-      (MemLp.coeFn_toLp (Φ.memLp_inv_areaScale_smul_comp_bandCoord hρ hp₀ hp
-        (Lp.memLp h))),
-    Φ.ae_pos_comp_chart hρ, StripSobolev.stripMeasure_eq_restrict_univ_prod_Ico ▸
-      ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ico)] with ζ h₁ h₂ hζ hζI
-  rw [h₁, h₂, Φ.bandCoord_chart hζI.2, smul_inv_smul₀ (Φ.areaScale_pos hζ).ne']
 
 /-- **The `Lᵖ` isometry along a conformal band chart for the area measure.** For `1 ≤ p < ∞` and
 a weight `ρ` on `U`, the chart `φ` identifies `Lᵖ` of the strip `ℝ × [0, 1]` isometrically with
 `Lᵖ(U, ρ ds dt)`: a function `h` on the strip goes to `z ↦ h(ζ) / a(ζ)` for the band coordinates
 `ζ` of `z` and the area scale `a = (r √ρ) ^ (2 / p)` (`coeFn_areaLpEquiv`), and the inverse
-multiplies a function on `U` read in the chart by the area scale (`coeFn_areaLpEquiv_symm`). -/
+multiplies a function on `U` read in the chart by the area scale (`coeFn_areaLpEquiv_symm`). It is
+the `Lᵖ` isometry of the area scale (`ConformalBandChart.isLpScale_areaScale`). -/
 def areaLpEquiv (hρ : IsWeight U ρ) (hp : p ≠ ∞) :
     Lp W p StripSobolev.stripMeasure ≃ₗᵢ[ℝ] Lp W p (areaMeasure U ρ) :=
-  (LinearIsometryEquiv.ofSurjective (Φ.areaPullLp hρ (zero_lt_one.trans_le Fact.out).ne' hp)
-    fun h ↦ ⟨_, Φ.areaPullLp_toLp hρ _ hp h⟩).symm
+  (Φ.isLpScale_areaScale hρ (zero_lt_one.trans_le Fact.out).ne' hp).lpEquiv
 
 /-- The inverse of the `Lᵖ` isometry along the chart reads a function on `U` in the chart and
 multiplies it by the area scale. -/
 theorem coeFn_areaLpEquiv_symm (hρ : IsWeight U ρ) (hp : p ≠ ∞) (g : Lp W p (areaMeasure U ρ)) :
     (Φ.areaLpEquiv hρ hp).symm g =ᵐ[StripSobolev.stripMeasure]
-      fun ζ ↦ Φ.areaScale p ρ ζ • g (Φ.chart ζ) := by
-  rw [areaLpEquiv, LinearIsometryEquiv.symm_symm]
-  exact Φ.coeFn_areaPullLp hρ (zero_lt_one.trans_le Fact.out).ne' hp g
+      fun ζ ↦ Φ.areaScale p ρ ζ • g (Φ.chart ζ) :=
+  IsLpScale.coeFn_lpEquiv_symm _ g
 
 /-- The `Lᵖ` isometry along the chart reads a function on the strip in the band coordinates and
 divides it by the area scale. -/
 theorem coeFn_areaLpEquiv (hρ : IsWeight U ρ) (hp : p ≠ ∞)
     (h : Lp W p StripSobolev.stripMeasure) :
     Φ.areaLpEquiv hρ hp h =ᵐ[areaMeasure U ρ]
-      fun z ↦ (Φ.areaScale p ρ (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z) := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  have heq : Φ.areaLpEquiv hρ hp h =
-      (Φ.memLp_inv_areaScale_smul_comp_bandCoord hρ hp₀ hp (Lp.memLp h)).toLp _ := by
-    refine (Φ.areaLpEquiv hρ hp).symm.injective ?_
-    rw [LinearIsometryEquiv.symm_apply_apply, areaLpEquiv, LinearIsometryEquiv.symm_symm]
-    exact (Φ.areaPullLp_toLp hρ hp₀ hp h).symm
-  rw [heq]
-  exact MemLp.coeFn_toLp _
+      fun z ↦ (Φ.areaScale p ρ (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z) :=
+  IsLpScale.coeFn_lpEquiv _ h
 
 end Lp
 
@@ -370,16 +227,6 @@ theorem norm_areaTransferCoeff_le (β : ℝ × ℝ → ℝ) (ζ : ℝ × ℝ) :
   rw [areaTransferCoeff_def, norm_smul, Real.norm_of_nonneg hc]
   exact mul_le_mul_of_nonneg_left (Φ.norm_transferCoeff_le ρ β ζ) hc
 
-/-- For `p ≥ 2` the exponent `2 / p - 1` of the conformal factor in the `W^{1,p}` jet coefficient
-of the transfer is nonpositive, also for `p = ∞`, where `2 / p.toReal = 0`. -/
-private theorem two_div_toReal_sub_one_nonpos (hp : 2 ≤ p) : 2 / p.toReal - 1 ≤ 0 := by
-  rcases eq_or_ne p ∞ with rfl | hpt
-  · simp
-  · have h2 : (2 : ℝ) ≤ p.toReal := by
-      simpa using (ENNReal.toReal_le_toReal (by simp) hpt).2 hp
-    rw [sub_nonpos, div_le_one₀ (by linarith)]
-    exact h2
-
 /-- For `p ≥ 2`, where the conformal factor `r √ρ` read in the chart is at least `m > 0`, the
 `W^{1,p}` jet coefficient of the transfer is at most `m ^ (2 / p - 1)` times the jet coefficient of
 the transfer. -/
@@ -387,9 +234,11 @@ theorem norm_areaTransferCoeff_le_mul_norm_transferCoeff (hp : 2 ≤ p) (β : �
     (hm : 0 < m) {ζ : ℝ × ℝ} (hc : m ≤ Φ.scale ζ * √(ρ (Φ.chart ζ))) :
     ‖Φ.areaTransferCoeff (V := V) p ρ β ζ‖ ≤
       m ^ (2 / p.toReal - 1) * ‖Φ.transferCoeff (V := V) ρ β ζ‖ := by
+  -- The exponent `2 / p - 1` is nonpositive, also for `p = ∞`, where `2 / p.toReal = 0`.
+  have hexp : 2 / p.toReal - 1 ≤ 0 :=
+    sub_nonpos.2 (by simpa using (ENNReal.natCast_div_toReal_mem_Icc (n := 2) (by simpa)).2)
   rw [areaTransferCoeff_def, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (by linarith) _)]
-  exact mul_le_mul_of_nonneg_right
-    (Real.rpow_le_rpow_of_nonpos hm hc (two_div_toReal_sub_one_nonpos hp)) (norm_nonneg _)
+  exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hm hc hexp) (norm_nonneg _)
 
 /-- For `p ≥ 2`, the `W^{1,p}` jet coefficient of the transfer is essentially bounded if the jet
 coefficient of the transfer is and the conformal factor `r √ρ` read in the chart is almost
@@ -406,8 +255,8 @@ theorem memLp_areaTransferCoeff_of_le (hρ : IsWeight U ρ) (hp : 2 ≤ p) {β :
       exact Φ.norm_areaTransferCoeff_le_mul_norm_transferCoeff hp β hm hζ)
 
 /-- **Orthonormal jets along a conformal band chart.** Let `ξ` be a section of the cylinder of
-period one in the angular coordinate, differentiable at `ζ`, whose reading `ξ ∘ ψ` in the band
-coordinates is differentiable at `w = φ(ζ)`, let `β` be differentiable at `w`, and let `ρ(w) > 0`.
+period one in the angular coordinate whose reading `ξ ∘ ψ` in the band coordinates is
+differentiable at `w = φ(ζ)`, let `β` be differentiable at `w`, and let `ρ(w) > 0`.
 Then the orthonormal jet of `β · (ξ ∘ ψ)` at `w` is the image of the jet of `ξ` at `ζ` under the
 `W^{1,p}` jet coefficient of the transfer, divided by the area scale. -/
 theorem orthonormalJet_transferSection_chart {β : ℝ × ℝ → ℝ} {ξ : ℝ × ℝ → V}
@@ -462,11 +311,8 @@ theorem coeFn_areaTransfer (hρ : IsWeight U ρ) (hp : p ≠ ∞) {β : ℝ × �
     (hN : MemLp (Φ.areaTransferCoeff (V := V) p ρ β) ∞ StripSobolev.stripMeasure)
     (f : Lp (V × V × V) p StripSobolev.stripMeasure) :
     Φ.areaTransfer hρ hp β f =ᵐ[areaMeasure U ρ] fun z ↦ (Φ.areaScale p ρ (Φ.bandCoord z))⁻¹ •
-      Φ.areaTransferCoeff p ρ β (Φ.bandCoord z) (f (Φ.bandCoord z)) := by
-  filter_upwards [Φ.coeFn_areaLpEquiv hρ hp
-      (jetOperator p StripSobolev.stripMeasure (Φ.areaTransferCoeff p ρ β) f),
-    Φ.quasiMeasurePreserving_bandCoord_areaMeasure.ae (coeFn_jetOperator hN f)] with z h₁ h₂
-  rw [areaTransfer_apply, h₁, h₂]
+      Φ.areaTransferCoeff p ρ β (Φ.bandCoord z) (f (Φ.bandCoord z)) :=
+  IsLpScale.coeFn_lpEquiv_jetOperator _ hN f
 
 /-- The transfer along the chart is bounded by any bound of its `W^{1,p}` jet coefficient. -/
 theorem norm_areaTransfer_apply_le (hρ : IsWeight U ρ) (hp : p ≠ ∞) {β : ℝ × ℝ → ℝ}
@@ -568,18 +414,8 @@ theorem jetOperator_areaTransfer {W : Type*} [NormedAddCommGroup W] [NormedSpace
     (f : Lp (V × V × V) p StripSobolev.stripMeasure) :
     jetOperator p (areaMeasure U ρ) M (Φ.areaTransfer hρ hp β f) =
       Φ.areaLpEquiv hρ hp (jetOperator p StripSobolev.stripMeasure
-        (fun ζ ↦ (M (Φ.chart ζ)).comp (Φ.areaTransferCoeff p ρ β ζ)) f) := by
-  have hMφ : MemLp (fun ζ ↦ (M (Φ.chart ζ)).comp (Φ.areaTransferCoeff p ρ β ζ)) ∞
-      StripSobolev.stripMeasure :=
-    (hM.comp_quasiMeasurePreserving_top
-      (Φ.quasiMeasurePreserving_chart_areaMeasure hρ)).clm_comp ∞ hN
-  refine Lp.ext ?_
-  filter_upwards [coeFn_jetOperator hM (Φ.areaTransfer hρ hp β f), Φ.coeFn_areaTransfer hρ hp hN f,
-    Φ.coeFn_areaLpEquiv hρ hp (jetOperator p StripSobolev.stripMeasure
-      (fun ζ ↦ (M (Φ.chart ζ)).comp (Φ.areaTransferCoeff p ρ β ζ)) f),
-    Φ.quasiMeasurePreserving_bandCoord_areaMeasure.ae (coeFn_jetOperator hMφ f),
-    Φ.ae_ne_center_areaMeasure] with z h₁ h₂ h₃ h₄ hz
-  rw [h₁, h₂, h₃, h₄, map_smul, ContinuousLinearMap.comp_apply, Φ.chart_bandCoord hz]
+        (fun ζ ↦ (M (Φ.chart ζ)).comp (Φ.areaTransferCoeff p ρ β ζ)) f) :=
+  IsLpScale.jetOperator_lpEquiv_jetOperator _ hN hM f
 
 /-- **First-order operators read back along a conformal band chart, on `W^{1,p}`.** The value of a
 first-order operator on `U` with an essentially bounded coefficient field `M` on orthonormal jets,
@@ -590,15 +426,8 @@ theorem areaLpEquiv_symm_jetOperator {W : Type*} [NormedAddCommGroup W] [NormedS
     (hM : MemLp M ∞ (areaMeasure U ρ)) (f : Lp (V × V × V) p (areaMeasure U ρ)) :
     (Φ.areaLpEquiv hρ hp).symm (jetOperator p (areaMeasure U ρ) M f) =
       jetOperator p StripSobolev.stripMeasure (fun ζ ↦ M (Φ.chart ζ))
-        ((Φ.areaLpEquiv hρ hp).symm f) := by
-  have hq := Φ.quasiMeasurePreserving_chart_areaMeasure hρ
-  have hMφ : MemLp (fun ζ ↦ M (Φ.chart ζ)) ∞ StripSobolev.stripMeasure :=
-    hM.comp_quasiMeasurePreserving_top hq
-  refine Lp.ext ?_
-  filter_upwards [Φ.coeFn_areaLpEquiv_symm hρ hp (jetOperator p (areaMeasure U ρ) M f),
-    coeFn_jetOperator hMφ ((Φ.areaLpEquiv hρ hp).symm f), Φ.coeFn_areaLpEquiv_symm hρ hp f,
-    hq.ae (coeFn_jetOperator hM f)] with ζ h₁ h₂ h₃ h₄
-  rw [h₁, h₂, h₃, h₄, map_smul]
+        ((Φ.areaLpEquiv hρ hp).symm f) :=
+  IsLpScale.lpEquiv_symm_jetOperator _ hM f
 
 end Transfer
 
