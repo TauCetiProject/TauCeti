@@ -77,9 +77,9 @@ theorem frameLinearForm_hostEmbedding_mem {ι : Type*} {b c : ℂ} {Λ : Submodu
     (hx : x i ∈ (I : FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s))⁻¹) :
     P.frameLinearForm s b w i (fun τ ↦ c * P.hostEmbedding s τ.1 (x τ.2)) ∈ Λ := by
   obtain ⟨r, hr⟩ := I.trace_mul_complexConj_mem_of_differentIdeal_le hI hx hw
-  rw [frameLinearForm_hostEmbedding, ← hr, ← IsScalarTower.algebraMap_apply, mul_comm,
-    ← Algebra.smul_def]
-  exact Λ.smul_mem r hbc
+  rw [frameLinearForm_hostEmbedding, ← hr, mul_comm (b * c)]
+  simpa only [Algebra.smul_def, IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField ℂ]
+    using Λ.smul_mem r hbc
 
 /-- Even away from the period lattice, the frame form sends rational translates to torsion
 points of the one-variable lattice. This uses only that the combined scale `b * c` is a period. -/
@@ -97,10 +97,9 @@ theorem frameLinearForm_hostEmbedding_mem_torsionPoints {ι : Type*} {b c : ℂ}
     rw [Algebra.smul_def (R := 𝓞 P.baseField),
       IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField ℂ]
     simp [r, zsmul_eq_mul, mul_left_comm, mul_comm, mul_assoc]
-  rw [frameLinearForm_hostEmbedding, Submodule.restrictScalars_mem, ← natCast_zsmul,
-    Int.natCast_natAbs]
-  rcases le_total 0 n with h | h
-  · simpa only [abs_of_nonneg h, t] using hmem
-  · simpa only [abs_of_nonpos h, neg_zsmul, t] using Λ.neg_mem hmem
+  rw [frameLinearForm_hostEmbedding, Submodule.restrictScalars_mem]
+  -- In the quotient, multiplication by `n` and `n.natAbs` have the same kernel.
+  simpa only [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul, natAbs_nsmul_eq_zero,
+    t] using hmem
 
 end TauCeti.OneSidedBound.Parameters
