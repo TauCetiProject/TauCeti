@@ -40,9 +40,9 @@ for `1 ≤ p < ∞` and every `ε > 0`,
   `‖f - 𝓕⁻ v‖_p ≤ ε` and `‖g - v‖₁ ≤ ε`
   (`MeasureTheory.MemLp.exists_fourierInv_contDiff_hasCompactSupport_eLpNorm_sub_le`);
 * there is a smooth compactly supported `w` with `‖f - 𝓕⁻ w‖_p ≤ ε` and `‖g - w‖₁ ≤ ε`
-  (`MeasureTheory.MemLp.exists_contDiff_hasCompactSupport_eLpNorm_fourierInv_sub_le`);
+  (`MeasureTheory.MemLp.exists_contDiff_hasCompactSupport_eLpNorm_sub_le`);
 * if `1 < p` and `V` is nontrivial, `w` can moreover be taken to vanish near the origin
-  (`MemLp.exists_contDiff_hasCompactSupport_zero_notMem_tsupport_eLpNorm_fourierInv_sub_le`).
+  (`MemLp.exists_contDiff_hasCompactSupport_zero_notMem_tsupport_eLpNorm_sub_le`).
   This fails for `p = 1`: then `∫ 𝓕⁻ w = w 0 = 0`, and the integral is continuous for the `L¹`
   norm, so such `𝓕⁻ w` cannot approximate a function with nonzero integral.
 
@@ -222,9 +222,10 @@ private theorem exists_fourierInv_hasCompactSupport_step (hp : p ≠ ⊤) {g : V
     rw [fourier_comp_smul_of_pos _ hs, hK₁, one_smul]
   obtain ⟨s, hs₁, hs₂, hs : 0 < s⟩ := ((h₁.eventually (gt_mem_nhds hδ.bot_lt)).and
     ((h₂.eventually (gt_mem_nhds hδ.bot_lt)).and eventually_mem_nhdsWithin)).exists
-  have hid := Real.fourierInv_fourier_convolution_eq (hχsd s) (hχs.comp_smul hs.ne') hg
   have hKs := (hχsd s).integrable_fourier_of_hasCompactSupport (hχs.comp_smul hs.ne')
     (μ := volume)
+  have hid := Real.fourierInv_fourier_convolution_eq (hχsd s).continuous
+    ((hχsd s).continuous.integrable_of_hasCompactSupport (hχs.comp_smul hs.ne')) hKs hg
   refine ⟨_, hKs.integrable_convolution _ hg, ?_, fun hd ↦ ?_, ?_, hs₂⟩ <;> rw [hid]
   · exact (hχs.comp_smul hs.ne').smul_right
   · exact (hχsd s).smul hd
@@ -256,7 +257,9 @@ private theorem exists_hasCompactSupport_step [Fact (1 ≤ p)] (hp : p ≠ ⊤) 
     (memLp_one_iff_integrable.2 hg)
   obtain ⟨s, hs₁, hs₂, hs : 0 < s⟩ := ((h₁.eventually (gt_mem_nhds hδ.bot_lt)).and
     ((h₂.eventually (gt_mem_nhds hδ.bot_lt)).and eventually_mem_nhdsWithin)).exists
-  rw [← Real.fourierInv_smul_eq_convolution (hχsd s) (hχs.comp_smul hs.ne') hg] at hs₁
+  rw [← Real.fourierInv_smul_eq_convolution (hχsd s).continuous
+    ((hχsd s).continuous.integrable_of_hasCompactSupport (hχs.comp_smul hs.ne'))
+    ((hχsd s).integrable_fourier_of_hasCompactSupport (hχs.comp_smul hs.ne')) hg] at hs₁
   exact ⟨_, memLp_one_iff_integrable.1 <|
     (memLp_one_iff_integrable.2 hg).of_eLpNorm_sub_lt_top (hs₂.trans_le le_top),
     (hχs.comp_smul hs.ne').smul_right, fun hd ↦ (hχsd s).smul hd, hs₁, hs₂⟩
@@ -293,8 +296,9 @@ private theorem eLpNorm_fourierInv_one_sub_smul_sub_le (hp : 1 ≤ p) {χ : V �
     fun_prop
   have hL : ‖(lsmul ℂ ℂ : ℂ →L[ℂ] X →L[ℂ] X)‖ₑ ≤ 1 := by
     simpa [eNorm_eq_nnNorm] using ENNReal.coe_le_coe.2 opNNNorm_lsmul_le
-  rw [hdiff, eLpNorm_neg, Real.fourierInv_smul_eq_convolution hχtd (hχs.comp_smul ht.ne') hw,
-    hkernel,
+  rw [hdiff, eLpNorm_neg, Real.fourierInv_smul_eq_convolution hχtd.continuous
+    (hχtd.continuous.integrable_of_hasCompactSupport (hχs.comp_smul ht.ne'))
+    (hχtd.integrable_fourier_of_hasCompactSupport (hχs.comp_smul ht.ne')) hw, hkernel,
     ← Measure.eLpNorm_rpow_neg_smul_comp_inv_smul volume (𝓕⁻ χ) ht _ p]
   calc _ ≤ ‖(lsmul ℂ ℂ : ℂ →L[ℂ] X →L[ℂ] X)‖ₑ *
         eLpNorm (fun y ↦ t ^ (-(finrank ℝ V : ℝ)) • 𝓕⁻ χ (t⁻¹ • y)) p volume *
@@ -379,7 +383,7 @@ theorem exists_fourierInv_contDiff_hasCompactSupport_eLpNorm_sub_le {f g : V →
 `Lᵖ ∩ 𝓕⁻¹(L¹)`.** Let `1 ≤ p < ∞` and let `f ∈ Lᵖ(V; X)` agree almost everywhere with the inverse
 Fourier transform of an integrable `g`. For every `ε > 0` there is a smooth compactly supported
 `w` with `‖f - 𝓕⁻ w‖_p ≤ ε` and `‖g - w‖₁ ≤ ε`. -/
-theorem exists_contDiff_hasCompactSupport_eLpNorm_fourierInv_sub_le {f g : V → X}
+theorem exists_contDiff_hasCompactSupport_eLpNorm_sub_le {f g : V → X}
     (hf : MemLp f p volume) (hp : 1 ≤ p) (hp' : p ≠ ⊤) (hg : Integrable g)
     (hfg : f =ᵐ[volume] 𝓕⁻ g) {ε : ENNReal} (hε : ε ≠ 0) :
     ∃ w : V → X, ContDiff ℝ ∞ w ∧ HasCompactSupport w ∧
@@ -399,14 +403,14 @@ theorem exists_contDiff_hasCompactSupport_eLpNorm_fourierInv_sub_le {f g : V →
 almost everywhere with the inverse Fourier transform of an integrable `g`. For every `ε > 0` there
 is a smooth compactly supported `w` vanishing on a neighbourhood of the origin with
 `‖f - 𝓕⁻ w‖_p ≤ ε` and `‖g - w‖₁ ≤ ε`. -/
-theorem exists_contDiff_hasCompactSupport_zero_notMem_tsupport_eLpNorm_fourierInv_sub_le
+theorem exists_contDiff_hasCompactSupport_zero_notMem_tsupport_eLpNorm_sub_le
     [Nontrivial V] {f g : V → X} (hf : MemLp f p volume) (hp : 1 < p) (hp' : p ≠ ⊤)
     (hg : Integrable g) (hfg : f =ᵐ[volume] 𝓕⁻ g) {ε : ENNReal} (hε : ε ≠ 0) :
     ∃ w : V → X, ContDiff ℝ ∞ w ∧ HasCompactSupport w ∧ 0 ∉ tsupport w ∧
       eLpNorm (f - 𝓕⁻ w) p volume ≤ ε ∧ eLpNorm (g - w) 1 volume ≤ ε := by
   have hε₂ : ε / 2 ≠ 0 := (ENNReal.half_pos hε).ne'
   obtain ⟨w₀, hd₀, hc₀, e₀, e₀'⟩ :=
-    hf.exists_contDiff_hasCompactSupport_eLpNorm_fourierInv_sub_le hp.le hp' hg hfg hε₂
+    hf.exists_contDiff_hasCompactSupport_eLpNorm_sub_le hp.le hp' hg hfg hε₂
   obtain ⟨w, hd, hc, h0, e₁, e₁'⟩ := exists_zero_notMem_tsupport_step hp hp' hd₀ hc₀ hε₂
   refine ⟨w, hd, hc, h0, ?_, ?_⟩
   · exact eLpNorm_sub_le_of_le_half hp.le ((eLpNorm_sub_comm _ _ _ _).trans_le e₀) e₁.le
