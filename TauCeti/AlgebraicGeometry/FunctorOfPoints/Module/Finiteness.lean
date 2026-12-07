@@ -13,7 +13,6 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Affine
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Colimits
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Monoidal
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
-import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Category.ModuleCat.Kernels
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Module.FinitePresentation
@@ -268,11 +267,6 @@ theorem IsFinitePresentation.cokernel (f : M ⟶ N) (hM : M.IsFiniteType)
     .quotient (Submodule.fg_range _)
   exact .of_equiv e
 
-/-- The value of the biproduct `M ⊞ N` at a point is the product of the values of `M` and `N`. -/
-private noncomputable def biprodObjLinearEquiv {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
-    (M.obj x × N.obj x) ≃ₗ[A] (M ⊞ N).obj x :=
-  ((evalAt x).mapBiprod M N ≪≫ ModuleCat.biprodIsoProd _ _).toLinearEquiv.symm
-
 /-- The biproduct of two modules of finite type is of finite type. -/
 theorem IsFiniteType.biprod (hM : M.IsFiniteType) (hN : N.IsFiniteType) :
     (M ⊞ N).IsFiniteType :=
@@ -286,12 +280,6 @@ theorem IsFinitePresentation.biprod (hM : M.IsFinitePresentation)
     (hN : N.IsFinitePresentation) : (M ⊞ N).IsFinitePresentation :=
   ⟨fun x ↦ have := hM.finitePresentation x; have := hN.finitePresentation x
     .of_equiv (biprodObjLinearEquiv x)⟩
-
-/-- The value of a finite biproduct `⨁ M` at a point is the product of the values of the `M i`. -/
-private noncomputable def biproductObjLinearEquiv {ι : Type} [Finite ι] (M : ι → Module F)
-    {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
-    (∀ i, (M i).obj x) ≃ₗ[A] (⨁ M).obj x :=
-  ((evalAt x).mapBiproduct M ≪≫ ModuleCat.biproductIsoPi _).toLinearEquiv.symm
 
 /-- A finite biproduct of modules of finite type is of finite type. -/
 theorem IsFiniteType.biproduct {ι : Type} [Finite ι] (M : ι → Module F)
