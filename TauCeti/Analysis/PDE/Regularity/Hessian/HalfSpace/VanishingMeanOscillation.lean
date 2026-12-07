@@ -1030,9 +1030,9 @@ hyperplane, in the sense that its first-order part lies in `W^{1,p}_0(H)`, with
 
 `‖D²u‖_{Lᵖ(H)} ≤ C (‖f‖_{Lᵖ(H)} + r₀⁻² ‖u‖_{Lᵖ(H)})`.
 
-The radius `r₀` does not depend on `H`; it is any radius at which the VMO modulus of `a` is below
-the threshold of `TauCeti.PDE.exists_norm_iteratedGradient_le_of_vmoModulus_le_of_inner_lt`. This
-is the half-space counterpart of the whole-space estimate
+There is such a radius `r₀`, independent of `H`; any radius with `η_a(16 r₀) ≤ δ` works in
+`TauCeti.PDE.exists_norm_iteratedGradient_le_of_vmoModulus_le_of_inner_lt`, which states the
+estimate for a given `r₀`. This is the half-space counterpart of the whole-space estimate
 `TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO`. -/
 theorem exists_norm_iteratedGradient_le_of_memVMO_of_inner_lt {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
@@ -1050,9 +1050,9 @@ theorem exists_norm_iteratedGradient_le_of_memVMO_of_inner_lt {p : ℝ≥0∞} [
   obtain ⟨C, δ, hδ, hC⟩ :=
     exists_norm_iteratedGradient_le_of_vmoModulus_le_of_inner_lt (n := n) hp hp_top lam Lam
   refine ⟨C, fun {a} hvmo hell => ?_⟩
-  obtain ⟨r, hr, hη⟩ := (memVMO_iff.1 hvmo).2 _ (ENNReal.ofReal_pos.2 hδ)
-  refine ⟨r / 16, by positivity, hC hvmo.memBMO.locallyIntegrable hell (by positivity) ?_⟩
-  rwa [mul_div_cancel₀ r (by norm_num : (16 : ℝ) ≠ 0)]
+  obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le (ENNReal.ofReal_pos.2 hδ)
+    (by norm_num : (0 : ℝ) < 16)
+  exact ⟨r₀, hr₀, hC hvmo.memBMO.locallyIntegrable hell hr₀ hη⟩
 
 end PDE
 

@@ -591,9 +591,9 @@ oscillation. Then there is a radius `r₀ > 0` such that every `u ∈ W^{2,p}(�
 
 `‖D²u‖_{Lᵖ} ≤ C (‖f‖_{Lᵖ} + r₀⁻² ‖u‖_{Lᵖ})`.
 
-The radius `r₀` is any radius at which the VMO modulus of `a` is below the threshold of
+There is such a radius `r₀`; any radius with `η_a(16 r₀) ≤ δ` works in
 `TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le`, which states
-the estimate in terms of the modulus. -/
+the estimate for a given `r₀`. -/
 theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO (hp : 1 < p)
     (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
@@ -609,9 +609,9 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO (hp : 1 < 
   obtain ⟨C, δ, hδ, hC⟩ :=
     exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le (n := n) hp hp_top lam Lam
   refine ⟨C, fun {a} hvmo hell => ?_⟩
-  obtain ⟨r, hr, hη⟩ := (memVMO_iff.1 hvmo).2 _ (ENNReal.ofReal_pos.2 hδ)
-  refine ⟨r / 16, by positivity, hC hvmo.memBMO.locallyIntegrable hell (by positivity) ?_⟩
-  rwa [mul_div_cancel₀ r (by norm_num : (16 : ℝ) ≠ 0)]
+  obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le (ENNReal.ofReal_pos.2 hδ)
+    (by norm_num : (0 : ℝ) < 16)
+  exact ⟨r₀, hr₀, hC hvmo.memBMO.locallyIntegrable hell hr₀ hη⟩
 
 /-- **Moving bounded lower-order terms to the right side.** If `b` and `c` are measurable with
 `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere, and `u ∈ W^{2,p}(ℝ^{n+1})` solves
