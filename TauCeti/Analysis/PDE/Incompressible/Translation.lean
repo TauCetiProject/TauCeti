@@ -13,11 +13,15 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
 /-!
 # Translation of solenoidal fields and of weak solutions
 
-Translation `u ↦ u (· + h)` by a vector `h` is a linear isometric equivalence of `Lᵖ(E; E)` that
-preserves `Lᵖ_σ(E)` and commutes with weak derivatives. So it acts on `Lᵖ_σ(E)`
-(`TauCeti.translateSolenoidalLpL`) and on `W^{1,p}_σ(E)` (`TauCeti.SolenoidalW1p.translateL`), and
-for `p = 2` the forms of the linear Stokes system satisfy `∫ ⟪τ_h u, v⟫ = ∫ ⟪u, τ_{-h} v⟫`,
-`∫ ⟪τ_h F, ∇v⟫ = ∫ ⟪F, ∇τ_{-h} v⟫` and `∫ ⟪∇τ_h u, ∇v⟫ = ∫ ⟪∇u, ∇τ_{-h} v⟫`.
+Translation `u ↦ u (· + h)` by a vector `h` is a linear isometric equivalence of `Lᵖ(E; E)`
+(`MeasureTheory.Measure.translateLp`) that preserves `Lᵖ_σ(E)`, and translation on the Sobolev
+space `W^{1,p}(E; E)` (`TauCeti.WeakDerivStep.translateLIE`) translates the field and its weak
+derivative. These restrict to translations of `Lᵖ_σ(E)` (`TauCeti.translateSolenoidalLpL`) and of
+`W^{1,p}_σ(E)` (`TauCeti.SolenoidalW1p.translateL`), which are actions of `E` by isometries.
+The bound `‖u (· + h) - u‖_p ≤ ‖h‖ ‖∇u‖_p` is the translation estimate for weak derivatives
+(`TauCeti.HasWeakLineDerivOn.eLpNorm_comp_add_sub_le`). For `p = 2` the forms of the linear
+Stokes system satisfy `∫ ⟪τ_h u, v⟫ = ∫ ⟪u, τ_{-h} v⟫`, `∫ ⟪τ_h F, ∇v⟫ = ∫ ⟪F, ∇τ_{-h} v⟫` and
+`∫ ⟪∇τ_h u, ∇v⟫ = ∫ ⟪∇u, ∇τ_{-h} v⟫`.
 
 Testing the linear Stokes system against `τ_{-h} v` shows that translates of its weak solutions are
 weak solutions for the translated forces (`TauCeti.IsLinearStokesSolution.translate`). The
@@ -29,8 +33,11 @@ with initial values in `H¹` is proved.
 
 ## Main declarations
 
+* `TauCeti.translateSolenoidalLpL`: translation on `Lᵖ_σ(E)`.
 * `TauCeti.SolenoidalW1p.translateL`: translation on `W^{1,p}_σ(E)`, with
   `TauCeti.SolenoidalW1p.coe_toLpL_translateL` and `TauCeti.SolenoidalW1p.weakFDerivL_translateL`.
+* `TauCeti.translateSolenoidalLpL_add`, `TauCeti.SolenoidalW1p.translateL_add`: translations
+  compose, and they preserve norms.
 * `TauCeti.SolenoidalW1p.norm_translateLp_toLpL_sub_le`: `‖u (· + h) - u‖_p ≤ ‖h‖ ‖∇u‖_p`.
 * `TauCeti.IsLinearStokesSolution.translate`: translates of weak solutions of the linear Stokes
   system are weak solutions.
@@ -50,20 +57,6 @@ open scoped ENNReal InnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- Translations of almost everywhere equal functions are almost everywhere equal, also between
-different exponents. -/
-theorem coeFn_translateLp_ae_eq {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {q r : ℝ≥0∞} [Fact (1 ≤ q)] [Fact (1 ≤ r)] (h : E) {x : Lp F q (volume : Measure E)}
-    {y : Lp F r (volume : Measure E)} (hxy : ⇑x =ᵐ[volume] ⇑y) :
-    ⇑((volume : Measure E).translateLp q h x) =ᵐ[volume]
-      ⇑((volume : Measure E).translateLp r h y) := by
-  filter_upwards [Measure.coeFn_translateLp (mu := volume) h x,
-    Measure.coeFn_translateLp (mu := volume) h y,
-    (measurePreserving_add_right volume h).quasiMeasurePreserving.ae_eq_comp hxy]
-    with z h₁ h₂ h₃
-  rw [h₁, h₂]
-  exact h₃
-
 variable (E p) in
 /-- **Translation on `Lᵖ_σ(E)`.** Translation by `h` sends a solenoidal field `u` to the solenoidal
 field `x ↦ u (x + h)`. -/
@@ -82,42 +75,34 @@ theorem coe_translateSolenoidalLpL_apply (h : E)
       (volume : Measure E).translateLp p h u :=
   (rfl)
 
+/-- Translation by zero on `Lᵖ_σ(E)` is the identity. -/
+@[simp]
+theorem translateSolenoidalLpL_zero (u : (solenoidalLp E p (volume : Measure E)).toSubmodule) :
+    translateSolenoidalLpL E p 0 u = u :=
+  Subtype.ext (by rw [coe_translateSolenoidalLpL_apply, Measure.translateLp_zero])
+
+/-- Translating by `h₁ + h₂` on `Lᵖ_σ(E)` is translating by `h₂` and then by `h₁`. -/
+theorem translateSolenoidalLpL_add (h₁ h₂ : E)
+    (u : (solenoidalLp E p (volume : Measure E)).toSubmodule) :
+    translateSolenoidalLpL E p (h₁ + h₂) u =
+      translateSolenoidalLpL E p h₁ (translateSolenoidalLpL E p h₂ u) :=
+  Subtype.ext (by simp only [coe_translateSolenoidalLpL_apply, Measure.translateLp_add,
+    LinearIsometryEquiv.trans_apply])
+
+/-- Translation on `Lᵖ_σ(E)` preserves the norm. -/
+theorem norm_translateSolenoidalLpL (h : E)
+    (u : (solenoidalLp E p (volume : Measure E)).toSubmodule) :
+    ‖translateSolenoidalLpL E p h u‖ = ‖u‖ := by
+  rw [← Submodule.norm_coe, coe_translateSolenoidalLpL_apply, LinearIsometryEquiv.norm_map,
+    Submodule.norm_coe]
+
 namespace SolenoidalW1p
-
-/-- Translating a field of `W^{1,p}(E; E)` translates its class in `Lᵖ`. -/
-theorem topBaseL_translateLIE (h : E)
-    (u : WeakDerivStep volume ⊤ p
-      (ContinuousLinearMap.id ℝ (Lp E p ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    WeakDerivStep.topBaseL _ (WeakDerivStep.translateLIE h u) =
-      (volume : Measure E).translateLp p h (WeakDerivStep.topBaseL _ u) := by
-  have hae : ae ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) = ae volume := by
-    rw [Measure.restrict_coe_opens_top]
-  refine Lp.ext ?_
-  filter_upwards [(WeakDerivStep.prev_translateLIE_ae h u).filter_mono hae.ge,
-    Measure.coeFn_translateLp (mu := volume) h (WeakDerivStep.topBaseL _ u)] with x hx₁ hx₂
-  rw [hx₂]
-  simp only [WeakDerivStep.coeFn_topBaseL, ContinuousLinearMap.id_apply, Function.comp_apply]
-  exact hx₁
-
-/-- Translating a field of `W^{1,p}(E; E)` translates its weak derivative in `Lᵖ`. -/
-theorem topWeakFDerivL_translateLIE (h : E)
-    (u : WeakDerivStep volume ⊤ p
-      (ContinuousLinearMap.id ℝ (Lp E p ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    WeakDerivStep.topWeakFDerivL _ (WeakDerivStep.translateLIE h u) =
-      (volume : Measure E).translateLp p h (WeakDerivStep.topWeakFDerivL _ u) := by
-  have hae : ae ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) = ae volume := by
-    rw [Measure.restrict_coe_opens_top]
-  refine Lp.ext ?_
-  filter_upwards [(WeakDerivStep.weakFDeriv_translateLIE_ae h u).filter_mono hae.ge,
-    Measure.coeFn_translateLp (mu := volume) h (WeakDerivStep.topWeakFDerivL _ u)] with x hx₁ hx₂
-  rw [hx₂]
-  simp only [WeakDerivStep.coeFn_topWeakFDerivL, Function.comp_apply]
-  exact hx₁
 
 /-- Translation preserves the solenoidal subspace of `W^{1,p}(E; E)`. -/
 theorem translateLIE_mem_solenoidalW1pSubmodule (h : E) (u : SolenoidalW1p E p volume) :
     WeakDerivStep.translateLIE h (subtypeₗᵢ E p volume u) ∈ solenoidalW1pSubmodule E p volume := by
-  rw [mem_solenoidalW1pSubmodule_iff, topBaseL_translateLIE, translateLp_mem_solenoidalLp_iff]
+  rw [mem_solenoidalW1pSubmodule_iff, WeakDerivStep.topBaseL_translateLIE,
+    translateLp_mem_solenoidalLp_iff]
   exact mem_solenoidalW1pSubmodule_iff.1 u.subtypeₗᵢ_mem
 
 variable (E p) in
@@ -143,13 +128,36 @@ theorem subtypeₗᵢ_translateL (h : E) (u : SolenoidalW1p E p volume) :
 theorem coe_toLpL_translateL (h : E) (u : SolenoidalW1p E p volume) :
     (toLpL E p volume (translateL E p h u) : Lp E p (volume : Measure E)) =
       (volume : Measure E).translateLp p h (toLpL E p volume u) := by
-  rw [coe_toLpL_apply, coe_toLpL_apply, subtypeₗᵢ_translateL, topBaseL_translateLIE]
+  rw [coe_toLpL_apply, coe_toLpL_apply, subtypeₗᵢ_translateL, WeakDerivStep.topBaseL_translateLIE]
 
 /-- Translation on `W^{1,p}_σ(E)` translates the weak derivative in `Lᵖ`. -/
 theorem weakFDerivL_translateL (h : E) (u : SolenoidalW1p E p volume) :
     weakFDerivL E p volume (translateL E p h u) =
       (volume : Measure E).translateLp p h (weakFDerivL E p volume u) := by
-  rw [weakFDerivL_apply, weakFDerivL_apply, subtypeₗᵢ_translateL, topWeakFDerivL_translateLIE]
+  rw [weakFDerivL_apply, weakFDerivL_apply, subtypeₗᵢ_translateL,
+    WeakDerivStep.topWeakFDerivL_translateLIE]
+
+/-- Translation by zero on `W^{1,p}_σ(E)` is the identity. -/
+@[simp]
+theorem translateL_zero (u : SolenoidalW1p E p volume) : translateL E p 0 u = u :=
+  ext (WeakDerivStep.ext_prev_weakFDeriv (by
+    rw [subtypeₗᵢ_translateL, WeakDerivStep.prev_translateLIE, Measure.translateLp_zero]) (by
+    rw [subtypeₗᵢ_translateL, WeakDerivStep.weakFDeriv_translateLIE, Measure.translateLp_zero]))
+
+/-- Translating by `h₁ + h₂` on `W^{1,p}_σ(E)` is translating by `h₂` and then by `h₁`. -/
+theorem translateL_add (h₁ h₂ : E) (u : SolenoidalW1p E p volume) :
+    translateL E p (h₁ + h₂) u = translateL E p h₁ (translateL E p h₂ u) :=
+  ext (WeakDerivStep.ext_prev_weakFDeriv (by
+    simp only [subtypeₗᵢ_translateL, WeakDerivStep.prev_translateLIE, Measure.translateLp_add,
+      LinearIsometryEquiv.trans_apply]) (by
+    simp only [subtypeₗᵢ_translateL, WeakDerivStep.weakFDeriv_translateLIE,
+      Measure.translateLp_add, LinearIsometryEquiv.trans_apply]))
+
+/-- Translation on `W^{1,p}_σ(E)` preserves the norm. -/
+@[simp]
+theorem norm_translateL (h : E) (u : SolenoidalW1p E p volume) : ‖translateL E p h u‖ = ‖u‖ := by
+  rw [← (subtypeₗᵢ E p volume).norm_map, subtypeₗᵢ_translateL, LinearIsometryEquiv.norm_map,
+    (subtypeₗᵢ E p volume).norm_map]
 
 /-- **Translation differences are controlled by the gradient.** For `u ∈ W^{1,p}_σ(E)`,
 `‖u (· + h) - u‖_p ≤ ‖h‖ ‖∇u‖_p`. -/
@@ -268,7 +276,7 @@ theorem translate (hd : finrank ℝ E ∈ Icc 2 4) (hab : a < b) (h : E)
     (((translateSolenoidalLpL E 2 h).continuous.comp_continuousOn hw)) ?_ (by simp only
       [Function.comp_apply, hw₀])
   · rw [coe_toLpL_translateL]
-    exact coeFn_translateLp_ae_eq h (coeFn_toLpL_ae_eq_toLpFourL hd (u t))
+    exact Measure.coeFn_translateLp_ae_eq h (coeFn_toLpL_ae_eq_toLpFourL hd (u t))
   · filter_upwards [hwu] with t ht
     refine Subtype.ext ?_
     rw [Function.comp_apply, coe_translateSolenoidalLpL_apply, ← ht, coe_toLpL_translateL]

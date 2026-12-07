@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.MildSolution.Basic
 public import TauCeti.Analysis.PDE.Incompressible.WeakSolution
 public import TauCeti.Analysis.Sobolev.GraphStep.SobolevEmbedding
-import TauCeti.Analysis.ODE.WeaklySingular.Lp
+import TauCeti.Analysis.PDE.Incompressible.MildSolution.FujitaKato
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.LinearStokes
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.ProdiSerrin
 import TauCeti.Analysis.PDE.Incompressible.WeakStrongUniqueness
@@ -25,25 +25,26 @@ almost every time,
 `u(t) = e^{νtΔ} u₀ - ∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u ⊗ u)(s) ds`,
 
 as constructed in `TauCeti.Analysis.PDE.Incompressible.MildSolution.FujitaKato`. This file proves
-that such a solution is a Leray–Hopf solution (`TauCeti.IsLerayHopfSolution`) with no force: it
-takes values in `H¹_σ` at almost every time, it agrees almost everywhere with a path continuous in
-time with values in `L²_σ(E)` that starts at `u₀`, and it satisfies the energy equality
-`‖u(t)‖² + 2ν ∫₀ᵗ ‖∇u‖² = ‖u₀‖²` at every time of `[0, T]`. Every Leray–Hopf solution with the
-same initial datum agrees with it at almost every time. The datum `u₀` lies in `L²`, so the energy
-class needs no extra hypothesis.
+that such a solution agrees at almost every time with a Leray–Hopf solution `v`
+(`TauCeti.IsLerayHopfSolution`) with no force and initial value `u₀`, with values in `H¹_σ`. This
+`v` agrees almost everywhere with a path `w` continuous in time with values in `L²_σ(E)` that
+starts at `u₀`, and it satisfies the energy equality `‖w t‖² + 2ν ∫₀ᵗ ‖∇v‖² = ‖u₀‖²` at every
+time of `[0, T]`. Every Leray–Hopf solution with the same viscosity, no force and the same initial
+value `u₀` agrees with `u` at almost every time. The datum `u₀` lies in `L²`, so the energy class
+needs no extra hypothesis.
 
 ## Main results
 
-* `TauCeti.eq_six_of_finrank_eq_three` and `TauCeti.two_div_four_add_finrank_div_eq_one`: in
-  dimension three the Sobolev conjugate of `2` is `6`, and the class `L⁴(0, T; L⁶)` of Fujita–Kato
-  solutions is the Prodi–Serrin class `2/4 + 3/6 = 1`.
-* `TauCeti.IsNavierStokesMildSolutionAE.memLp_four_sobolevEmbeddingTopL`: a Fujita–Kato solution
-  lies in `L⁴(0, T; L⁶)`.
-* `TauCeti.IsNavierStokesMildSolutionAE.exists_isNavierStokesWeakSolution`: it is a weak solution.
-* `TauCeti.IsNavierStokesMildSolutionAE.exists_isLerayHopfSolution`: it is a Leray–Hopf solution,
-  continuous in time with values in `L²_σ(E)`, with the energy equality.
+* `TauCeti.SolenoidalW1p.ae_coeFn_toLpL_ae_eq_sobolevEmbeddingTopL`: a path in `H¹_σ` agreeing with
+  `u` has the same fields as the image of `u` in `L⁶`, which lies in the Prodi–Serrin class
+  `L⁴(0, T; L⁶)` (`TauCeti.WeakDerivStep.memLp_four_sobolevEmbeddingTopL`).
+* `TauCeti.IsNavierStokesMildSolutionAE.exists_isNavierStokesWeakSolution`: a Fujita–Kato solution
+  agrees with a weak solution.
+* `TauCeti.IsNavierStokesMildSolutionAE.exists_isLerayHopfSolution`: it agrees with a Leray–Hopf
+  solution `v`, which agrees with a path `w` continuous in time with values in `L²_σ(E)` and
+  satisfies the energy equality.
 * `TauCeti.IsNavierStokesMildSolutionAE.ae_eq_of_isLerayHopfSolution`: every Leray–Hopf solution
-  with the same initial datum agrees with it at almost every time.
+  with the same viscosity, no force and the same initial value agrees with it at almost every time.
 
 ## The argument
 
@@ -53,12 +54,14 @@ solution `v` continuous in time with values in `L²_σ(E)`
 (`TauCeti.exists_isLinearStokesSolution`). Duhamel's formula for `v`
 (`TauCeti.IsLinearStokesSolution.coe_eq_stokesSemigroup_add_setIntegral_oseenConvolutionL`) is the
 integral equation of `u`, with its Duhamel integral taken in `L²` instead of `L⁶`. The two
-integrals converge at almost every time and have the same integrand up to null sets, so `v = u` at
-almost every time. Since `B(u, u) = div (u ⊗ u)`, `v` is then a weak solution of the Navier–Stokes
-equations (`TauCeti.IsLinearStokesSolution.isNavierStokesWeakSolution`). It lies in the
-Prodi–Serrin class `L⁴(0, T; L⁶)`, so it is a Leray–Hopf solution with the energy equality
+integrals converge at almost every time and have the same integrand up to null sets
+(`TauCeti.integral_oseenConvolutionL_ae_eq`), so `v = u` at almost every time. Since
+`B(u, u) = div (u ⊗ u)`, `v` is then a weak solution of the Navier–Stokes equations
+(`TauCeti.IsLinearStokesSolution.isNavierStokesWeakSolution`). It lies in the Prodi–Serrin class
+`L⁴(0, T; L⁶)`, so it is a Leray–Hopf solution with the energy equality
 (`TauCeti.IsNavierStokesWeakSolution.isLerayHopfSolution_of_memLp`), and weak–strong uniqueness
-(`TauCeti.IsLerayHopfSolution.ae_eq_of_memLp`) identifies every Leray–Hopf solution with it.
+(`TauCeti.IsLerayHopfSolution.ae_eq_of_memLp`) identifies with it every Leray–Hopf solution with the
+same viscosity, no force and the same initial value.
 
 ## References
 
@@ -79,35 +82,12 @@ namespace TauCeti
 
 open Filter MeasureTheory Module Set TopologicalSpace ContinuousLinearMap SolenoidalW1p
 open scoped ENNReal NNReal InnerProductSpace
-open WeakDerivStep (sobolevEmbeddingTopL coeFn_sobolevEmbeddingTopL)
+open WeakDerivStep (sobolevEmbeddingTopL coeFn_sobolevEmbeddingTopL
+  memLp_four_sobolevEmbeddingTopL)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ r)]
   [ENNReal.HolderTriple r r p] {ν T : ℝ}
-
-/-! ### The exponents -/
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ p)] [Fact (1 ≤ r)]
-  [ENNReal.HolderTriple r r p] in
-/-- **The Sobolev conjugate of `2` in dimension three** is `6`: `1/6 + 1/3 = 1/2`. -/
-theorem eq_six_of_finrank_eq_three (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
-    (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) : r = 6 := by
-  have h := toReal_inv_add_inv_eq_inv two_ne_zero hexp
-  rw [hE, ENNReal.toReal_ofNat] at h
-  have h6 : r.toReal = 6 := by
-    have h' : r.toReal⁻¹ = 6⁻¹ := by norm_num at h ⊢; linarith
-    exact inv_injective h'
-  rw [← ENNReal.ofReal_toReal hr, h6, ENNReal.ofReal_ofNat]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ p)] [Fact (1 ≤ r)]
-  [ENNReal.HolderTriple r r p] in
-/-- **The Fujita–Kato class is a Prodi–Serrin class.** In dimension three the Sobolev conjugate
-`r = 6` of `2` and the time exponent `4` satisfy `2/4 + d/r = 1`, that is `2/4 + 3/6 = 1`. -/
-theorem two_div_four_add_finrank_div_eq_one (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
-    (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
-    2 / ((4 : ℝ≥0) : ℝ) + finrank ℝ E / r.toReal = 1 := by
-  rw [eq_six_of_finrank_eq_three hE hr hexp, hE]
-  norm_num
 
 /-! ### The Duhamel integrals -/
 
@@ -140,7 +120,7 @@ private theorem ae_subtypeₗᵢ_eq {ν : ℝ≥0} (hν : ν ≠ 0) {V : ℝ →
   filter_upwards [(isNavierStokesMildSolutionAE_iff _).1 hW', hvw,
     ae_restrict_mem measurableSet_Ioo,
     ae_intervalIntegrable_oseenConvolutionL_tensorLpL_four hν' le_rfl ENNReal.ofNat_ne_top
-      (e := 1 / 4) (by norm_num) (by rw [ENNReal.toReal_ofNat]; ring) hV,
+      (e := 1 / 4) (by norm_num) (by rw [ENNReal.toReal_ofNat]; ring) hV hV,
     ae_intervalIntegrable_oseenConvolutionL (p := p) (by norm_num) hqr hν' hW hW]
     with t hWt hwt ht h₂ hr
   -- Duhamel's formula for the linear Stokes solution, with its Oseen integral in `L²`.
@@ -152,17 +132,11 @@ private theorem ae_subtypeₗᵢ_eq {ν : ℝ≥0} (hν : ν ≠ 0) {V : ℝ →
   have hD : ⇑(∫ s in Ioc 0 t, oseenConvolutionL le_rfl ((ν : ℝ) * (t - s))
       (tensorLpL 2 (V s) (V s))) =ᵐ[volume]
         ⇑(oseenDuhamel (ENNReal.HolderTriple.le r r p) ν W W t) := by
-    rw [oseenDuhamel_def, intervalIntegral.integral_of_le ht.1.le]
-    refine h₂.1.coeFn_integral_Lp_ae_eq hr.1 (.of_forall fun s ↦ ?_)
-    rcases lt_or_ge 0 ((ν : ℝ) * (t - s)) with hs | hs
-    · refine (coeFn_oseenConvolutionL _ hs _).trans (EventuallyEq.trans (.of_eq ?_)
-        (coeFn_oseenConvolutionL _ hs _).symm)
-      refine convolution_congr _ .rfl ?_
-      filter_upwards [coeFn_tensorLpL (p := 2) (V s) (V s), coeFn_tensorLpL (p := p) (W s) (W s),
-        hVu s, hWu s] with x h₁ h₂ h₃ h₄
-      rw [h₁, h₂, h₃, h₄]
-    · rw [oseenConvolutionL_of_nonpos _ hs, oseenConvolutionL_of_nonpos _ hs]
-      exact (Lp.coeFn_zero _ _ _).trans (Lp.coeFn_zero _ _ _).symm
+    rw [oseenDuhamel_def, ← intervalIntegral.integral_of_le ht.1.le]
+    refine integral_oseenConvolutionL_ae_eq le_rfl _ ht.1.le (fun s ↦ ?_) h₂ hr
+    filter_upwards [coeFn_tensorLpL (p := 2) (V s) (V s), coeFn_tensorLpL (p := p) (W s) (W s),
+      hVu s, hWu s] with x h₁ h₂ h₃ h₄
+    rw [h₁, h₂, h₃, h₄]
   refine WeakDerivStep.ext (Lp.ext (ae_restrict_of_ae ?_))
   have hv : ⇑(WeakDerivStep.prev _ (subtypeₗᵢ E 2 volume (v t))) =
       ⇑(toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E)) := by
@@ -172,28 +146,21 @@ private theorem ae_subtypeₗᵢ_eq {ν : ℝ≥0} (hν : ν ≠ 0) {V : ℝ →
   filter_upwards [hD, hWt, hWu t] with x h₂ h₃ h₄
   rw [Pi.sub_apply, h₂, ← h₄, h₃, Pi.sub_apply]
 
-namespace IsNavierStokesMildSolutionAE
-
-variable {hr : r ≠ ∞} {hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹}
-
-/-- **Fujita–Kato solutions lie in the Prodi–Serrin class `(q, r) = (4, 6)`.** The image in
-`Lʳ` of a path `u ∈ L⁴(0, T; H¹)` under the Sobolev embedding lies in `L⁴(0, T; Lʳ)`. In dimension
-three `r = 6` (`TauCeti.eq_six_of_finrank_eq_three`), and `2/4 + 3/6 = 1`
-(`TauCeti.two_div_four_add_finrank_div_eq_one`). -/
-theorem memLp_four_sobolevEmbeddingTopL (hu' : MemLp u 4 (volume.restrict (Ioo 0 T))) :
-    MemLp (fun t ↦ sobolevEmbeddingTopL hr hexp (u t)) 4 (volume.restrict (Ioo 0 T)) :=
-  (sobolevEmbeddingTopL (F := E) hr hexp).comp_memLp' hu'
-
 /-- A path in `H¹_σ` that agrees with `u` at almost every time has, at almost every time, the same
 field as the image of `u` under the Sobolev embedding. -/
-theorem ae_coeFn_toLpL_ae_eq {v : ℝ → SolenoidalW1p E 2 (volume : Measure E)}
-    (hvu : ∀ᵐ t ∂volume.restrict (Ioo 0 T), subtypeₗᵢ E 2 volume (v t) = u t) :
-    ∀ᵐ t ∂volume.restrict (Ioo 0 T),
-      ⇑(toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E)) =ᵐ[volume]
-        sobolevEmbeddingTopL hr hexp (u t) := by
+theorem SolenoidalW1p.ae_coeFn_toLpL_ae_eq_sobolevEmbeddingTopL {hr : r ≠ ∞}
+    {hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹} {μ : Measure ℝ}
+    {v : ℝ → SolenoidalW1p E 2 (volume : Measure E)}
+    (hvu : ∀ᵐ t ∂μ, subtypeₗᵢ E 2 volume (v t) = u t) :
+    ∀ᵐ t ∂μ, ⇑(toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E)) =ᵐ[volume]
+      sobolevEmbeddingTopL hr hexp (u t) := by
   filter_upwards [hvu] with t ht
   rw [coe_toLpL_apply, WeakDerivStep.coeFn_topBaseL, ContinuousLinearMap.id_apply, ht]
   exact (coeFn_sobolevEmbeddingTopL hr hexp (u t)).symm
+
+namespace IsNavierStokesMildSolutionAE
+
+variable {hr : r ≠ ∞} {hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹}
 
 /-- **Fujita–Kato solutions are weak solutions.** Let `E` have dimension three, so that `r = 6`
 and `p = 3`, and let `ν > 0` and `T > 0`. A path `u ∈ L⁴(0, T; H¹)` whose image in `Lʳ` is a mild
@@ -215,8 +182,7 @@ theorem exists_isNavierStokesWeakSolution (hE : finrank ℝ E = 3) (hν : 0 < ν
   obtain ⟨v, w, hL, hw, hvw, hw₀⟩ :=
     exists_isLinearStokesSolution (f := 0) hν hT.le integrableOn_zero hF u₀
   have hW : MemLp (fun t ↦ sobolevEmbeddingTopL hr hexp (u t)) ((4 : ℝ≥0) : ℝ≥0∞)
-      (volume.restrict (Ioo 0 T)) := by
-    simpa using memLp_four_sobolevEmbeddingTopL (hr := hr) (hexp := hexp) hu'
+      (volume.restrict (Ioo 0 T)) := memLp_four_sobolevEmbeddingTopL hu'
   lift ν to ℝ≥0 using hν.le
   have hvu := ae_subtypeₗᵢ_eq (by exact_mod_cast hν.ne') hV hW
     (two_div_four_add_finrank_div_eq_one hE hr hexp)
@@ -246,15 +212,12 @@ theorem exists_isLerayHopfSolution (hE : finrank ℝ E = 3) (hν : 0 < ν) (hT :
         ∀ t ∈ Icc 0 T, ‖w t‖ ^ 2 + 2 * ν * ∫ s in 0..t, gradientForm volume (v s) (v s) =
           ‖u₀‖ ^ 2 := by
   have hd : finrank ℝ E ∈ Icc 2 4 := by rw [hE]; norm_num
-  have hr' : (finrank ℝ E : ℝ≥0∞) < r := by
-    rw [eq_six_of_finrank_eq_three hE hr hexp, hE]
-    norm_num
+  have hr' := finrank_lt_of_finrank_eq_three hE hr hexp
   have hqr := two_div_four_add_finrank_div_eq_one hE hr hexp
   have hW : MemLp (fun t ↦ sobolevEmbeddingTopL hr hexp (u t)) ((4 : ℝ≥0) : ℝ≥0∞)
-      (volume.restrict (Ioo 0 T)) := by
-    simpa using memLp_four_sobolevEmbeddingTopL (hr := hr) (hexp := hexp) hu'
+      (volume.restrict (Ioo 0 T)) := memLp_four_sobolevEmbeddingTopL hu'
   obtain ⟨v, hvu, hv⟩ := hu.exists_isNavierStokesWeakSolution hE hν hT hu'
-  have hvW := ae_coeFn_toLpL_ae_eq (hr := hr) (hexp := hexp) hvu
+  have hvW := ae_coeFn_toLpL_ae_eq_sobolevEmbeddingTopL (hr := hr) (hexp := hexp) hvu
   obtain ⟨w, hw, hvw, hw₀⟩ :=
     hv.exists_continuousOn_ae_eq_of_memLp hd integrableOn_zero hr' hqr hW hvW
   refine ⟨v, hvu, hv.isLerayHopfSolution_of_memLp hd integrableOn_zero hr' hqr hW hvW, w, hw, hvw,
@@ -276,16 +239,13 @@ theorem ae_eq_of_isLerayHopfSolution (hE : finrank ℝ E = 3) (hν : 0 < ν)
   rcases le_or_gt T 0 with hT | hT
   · simp [Ioo_eq_empty_of_le hT]
   have hd : finrank ℝ E ∈ Icc 2 4 := by rw [hE]; norm_num
-  have hr' : (finrank ℝ E : ℝ≥0∞) < r := by
-    rw [eq_six_of_finrank_eq_three hE hr hexp, hE]
-    norm_num
+  have hr' := finrank_lt_of_finrank_eq_three hE hr hexp
   have hW : MemLp (fun t ↦ sobolevEmbeddingTopL hr hexp (u t)) ((4 : ℝ≥0) : ℝ≥0∞)
-      (volume.restrict (Ioo 0 T)) := by
-    simpa using memLp_four_sobolevEmbeddingTopL (hr := hr) (hexp := hexp) hu'
+      (volume.restrict (Ioo 0 T)) := memLp_four_sobolevEmbeddingTopL hu'
   obtain ⟨z, hzu, hz⟩ := hu.exists_isNavierStokesWeakSolution hE hν hT hu'
   filter_upwards [hv.ae_eq_of_memLp hd hν hz integrableOn_zero hr'
     (two_div_four_add_finrank_div_eq_one hE hr hexp) hW
-    (ae_coeFn_toLpL_ae_eq (hr := hr) (hexp := hexp) hzu), hzu] with t h₁ h₂
+    (ae_coeFn_toLpL_ae_eq_sobolevEmbeddingTopL (hr := hr) (hexp := hexp) hzu), hzu] with t h₁ h₂
   rw [h₁, h₂]
 
 end IsNavierStokesMildSolutionAE

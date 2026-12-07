@@ -109,9 +109,9 @@ theorem isNavierStokesMildSolutionAE_of_finrank_eq_two (hd : finrank ℝ E = 2) 
   rw [isNavierStokesMildSolutionAE_iff]
   filter_upwards [huU, hwu, ae_restrict_mem measurableSet_Ioo,
     ae_intervalIntegrable_oseenConvolutionL_tensorLpL_four hν le_rfl ENNReal.ofNat_ne_top
-      (e := 1 / 4) (by norm_num) (by rw [hd, ENNReal.toReal_ofNat]; ring) hU₄,
+      (e := 1 / 4) (by norm_num) (by rw [hd, ENNReal.toReal_ofNat]; ring) hU₄ hU₄,
     ae_intervalIntegrable_oseenConvolutionL_tensorLpL_four hν (ENNReal.HolderTriple.le 4 4 2)
-      ENNReal.ofNat_ne_top le_rfl (by rw [hd, ENNReal.toReal_ofNat]; norm_num) hU₄]
+      ENNReal.ofNat_ne_top le_rfl (by rw [hd, ENNReal.toReal_ofNat]; norm_num) hU₄ hU₄]
     with t hUt hwt ht h₂ h₄
   -- Duhamel's formula for the linear Stokes system, with its Oseen integral in `L²`.
   have hO : IntegrableOn (fun s ↦ oseenConvolutionL le_rfl ((ν : ℝ) * (t - s))

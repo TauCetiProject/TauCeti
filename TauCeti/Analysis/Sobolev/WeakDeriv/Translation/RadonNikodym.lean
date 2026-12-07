@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Translation
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.Lp
@@ -55,6 +56,9 @@ operator by a density `k` with `‖k‖ ≤ 1`, and `g = h • k` is a weak deri
   dominated by a locally integrable majorant is a weak derivative bounded by the majorant.
 * `TauCeti.HasRNP.exists_hasWeakLineDerivOn_of_frequently_eLpNorm_inv_smul_sub_le`: bounded `Lᵖ`
   difference quotients give an `Lᵖ` weak derivative, for `1 < p ≤ ∞`.
+* `TauCeti.HasRNP.exists_hasWeakLineDerivOn_of_frequently_norm_translateLp_sub_le`: the same for
+  `f ∈ Lᵖ`, in terms of the translates `MeasureTheory.Measure.translateLp` and the steps
+  `1 / (n + 1)`.
 
 ## References
 
@@ -234,5 +238,30 @@ theorem HasRNP.exists_hasWeakLineDerivOn_of_frequently_eLpNorm_inv_smul_sub_le
             exact mul_le_mul_of_nonneg_right (Real.le_norm_self _) (abs_nonneg _)
   have hg : eLpNorm g p μ ≤ C := (eLpNorm_mono_ae hgm hgb).trans hH
   exact ⟨g, hg.trans_lt ENNReal.coe_lt_top, hg, hfg⟩
+
+/-- **Bounded difference quotients along `1 / (n + 1)` are weak derivatives.** Let `X` have the
+Radon–Nikodým property, let `1 < p ≤ ∞`, `f ∈ Lᵖ(μ; X)` and `v ∈ E`. If
+`(n + 1) ‖f (· + v / (n + 1)) - f‖_p ≤ M` for infinitely many `n`, then `f` has a weak derivative
+`g` along `v` on the whole space, with `‖g‖_p ≤ M`. -/
+theorem HasRNP.exists_hasWeakLineDerivOn_of_frequently_norm_translateLp_sub_le
+    [μ.IsAddHaarMeasure] (hX : HasRNP X) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (f : Lp X p μ)
+    (v : E) {M : ℝ}
+    (hM : ∃ᶠ n : ℕ in atTop,
+      ((n : ℝ) + 1) * ‖μ.translateLp p ((1 / ((n : ℝ) + 1)) • v) f - f‖ ≤ M) :
+    ∃ g : E → X, MemLp g p μ ∧ eLpNorm g p μ ≤ ENNReal.ofReal M ∧
+      HasWeakLineDerivOn μ ⊤ f g v := by
+  have hs : Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 1)) atTop (𝓝[≠] 0) :=
+    tendsto_nhdsWithin_iff.2 ⟨tendsto_one_div_add_atTop_nhds_zero_nat,
+      .of_forall fun n ↦ mem_compl_singleton_iff.2 (by positivity)⟩
+  refine hX.exists_hasWeakLineDerivOn_of_frequently_eLpNorm_inv_smul_sub_le hp
+    ((Lp.memLp f).locallyIntegrable hp.le) v M.toNNReal (hs.frequently (hM.mono fun n hn ↦ ?_))
+  have hfun : (fun x ↦ (1 / ((n : ℝ) + 1))⁻¹ • (f (x + (1 / ((n : ℝ) + 1)) • v) - f x)) =
+      ((n : ℝ) + 1) • fun x ↦ f (x + (1 / ((n : ℝ) + 1)) • v) - f x := by
+    ext x
+    rw [one_div, inv_inv, Pi.smul_apply]
+  rw [hfun, eLpNorm_const_smul, ← Measure.enorm_translateLp_sub, ← ofReal_norm,
+    ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _),
+    Real.norm_of_nonneg (by positivity)]
+  exact ENNReal.ofReal_le_ofReal hn
 
 end TauCeti

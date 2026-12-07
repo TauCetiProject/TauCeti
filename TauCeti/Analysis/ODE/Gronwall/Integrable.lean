@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The integral Grönwall inequality with an integrable kernel
@@ -30,6 +31,10 @@ Energy estimates for evolution equations produce such a recurrence with a consta
 takes the closed form `φ t ≤ c exp (K (t - a))` (`TauCeti.le_mul_exp_of_le_add_mul_integral`).
 This corollary asks `φ` itself to be integrable. The forward form needs only `K φ` integrable,
 which is weaker when `K = 0`.
+
+In an energy estimate `y t + ν D t ≤ c + ∫ₐᵗ β y` with a nonnegative continuous dissipation term
+`D`, the dissipation can be kept on the left: `y t + ν D t ≤ c exp (∫ₐᵗ β)` at almost every `t`
+(`TauCeti.ae_add_mul_le_mul_exp`).
 
 The sign of the kernel matters: `u ≡ 1/2`, `β ≡ -1` and `α = 1` satisfy the hypothesis on
 `[0, 1]`, yet `1/2 > e^{-1}`.
@@ -182,5 +187,36 @@ theorem le_mul_exp_abs_integral_of_le_add_abs_integral_mul {u β : ℝ → ℝ} 
       exact h s hs
     exact le_mul_exp_integral_of_le_add_integral_mul_rev hβ hβ₀ hβu
       (ae_restrict_of_forall_mem measurableSet_Icc h') ⟨le_rfl, hle⟩ (h' t ⟨le_rfl, hle⟩)
+
+/-- **Grönwall's inequality with a nonnegative correction.** Let `β ≥ 0` be integrable on
+`[a, b]` with `β y` integrable on `(a, b)`, let `ν ≥ 0`, and let `D` be continuous on `[a, b]` and
+nonnegative on `[a, ∞)`. If `y t + ν D t ≤ c + ∫ₐᵗ β y` for almost every `t ∈ (a, b)`, then
+`y t + ν D t ≤ c exp (∫ₐᵗ β)` for almost every `t ∈ (a, b)`. The correction `ν D`, for instance
+a dissipation term in an energy estimate, need not appear under the integral. -/
+theorem ae_add_mul_le_mul_exp {a b ν c : ℝ} {y D β : ℝ → ℝ} (hab : a < b) (hν : 0 ≤ ν)
+    (hβ₀ : ∀ s, 0 ≤ β s) (hβ : IntegrableOn β (Icc a b))
+    (hβy : IntegrableOn (fun s ↦ β s * y s) (Ioo a b)) (hDc : ContinuousOn D (Icc a b))
+    (hD₀ : ∀ t, a ≤ t → 0 ≤ D t)
+    (h : ∀ᵐ t ∂volume.restrict (Ioo a b), y t + ν * D t ≤ c + ∫ s in a..t, β s * y s) :
+    ∀ᵐ t ∂volume.restrict (Ioo a b), y t + ν * D t ≤ c * Real.exp (∫ s in a..t, β s) := by
+  have hβyI : IntegrableOn (fun s ↦ β s * y s) (Icc a b) := by
+    rwa [integrableOn_Icc_iff_integrableOn_Ioo]
+  have hβy' : IntegrableOn (fun s ↦ β s * (y s + ν * D s)) (Icc a b) :=
+    (hβyI.add
+      (hβ.mul_continuousOn ((continuousOn_const (c := ν)).mul hDc) isCompact_Icc)).congr_fun
+      (fun s _ ↦ by simp only [Pi.add_apply, Pi.mul_apply]; ring) measurableSet_Icc
+  have h' : ∀ᵐ t ∂volume.restrict (Ioo a b), y t + ν * D t ≤
+      c + ∫ s in a..t, β s * (y s + ν * D s) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioo, h] with t ht h
+    refine h.trans (add_le_add le_rfl (intervalIntegral.integral_mono_on ht.1.le
+      (hβy.intervalIntegrable_of_mem_Icc (left_mem_Icc.2 hab.le) (Ioo_subset_Icc_self ht))
+      ((hβy'.mono_set Ioo_subset_Icc_self).intervalIntegrable_of_mem_Icc
+        (left_mem_Icc.2 hab.le) (Ioo_subset_Icc_self ht)) fun s hs ↦ ?_))
+    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (mul_nonneg hν (hD₀ s hs.1)))
+      (hβ₀ s)
+  filter_upwards [ae_restrict_mem measurableSet_Ioo, h'] with t ht h
+  exact le_mul_exp_integral_of_le_add_integral_mul (u := fun s ↦ y s + ν * D s) hβ
+    (.of_forall hβ₀) hβy' (by rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc]; exact h')
+    (Ioo_subset_Icc_self ht) h
 
 end TauCeti

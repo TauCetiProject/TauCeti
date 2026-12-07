@@ -379,7 +379,7 @@ private theorem integral_two_mul_inner_sub_crossDeriv_le (hd : finrank ℝ E ∈
 inequality of `u`, the energy equality of `v` and the identity for the cross term, combined with
 the integrated pointwise
 estimate `TauCeti.integral_two_mul_inner_sub_crossDeriv_le`. -/
-private theorem ae_norm_sub_sq_le_add_integral (hd : finrank ℝ E ∈ Icc 2 4)
+private theorem ae_norm_sub_sq_add_dissipation_le_add_integral (hd : finrank ℝ E ∈ Icc 2 4)
     (hr : (finrank ℝ E : ℝ≥0∞) < r) (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) {κ C : ℝ}
     (hC : ∀ (z v : SolenoidalW1p E 2 (volume : Measure E)) (W : Lp E r (volume : Measure E)),
       ⇑(toLpL E 2 volume v : Lp E 2 (volume : Measure E)) =ᵐ[volume] ⇑W →
@@ -420,34 +420,6 @@ variable {ν a b : ℝ} {f : ℝ → Lp E 2 (volume : Measure E)}
   {u₀ v₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
   {u v : ℝ → SolenoidalW1p E 2 (volume : Measure E)}
   {r : ℝ≥0∞} [Fact (1 ≤ r)] {q : ℝ≥0} {w : ℝ → Lp E r (volume : Measure E)}
-
-/-- Grönwall's inequality for `y + ν D`, where `D ≥ 0` is continuous and only `y` appears under
-the integral. -/
-private theorem ae_add_mul_le_mul_exp {a b ν c : ℝ} {y D β : ℝ → ℝ} (hab : a < b) (hν : 0 ≤ ν)
-    (hβ₀ : ∀ s, 0 ≤ β s) (hβ : IntegrableOn β (Icc a b))
-    (hβy : IntegrableOn (fun s ↦ β s * y s) (Ioo a b)) (hDc : ContinuousOn D (Icc a b))
-    (hD₀ : ∀ t, a ≤ t → 0 ≤ D t)
-    (h : ∀ᵐ t ∂volume.restrict (Ioo a b), y t + ν * D t ≤ c + ∫ s in a..t, β s * y s) :
-    ∀ᵐ t ∂volume.restrict (Ioo a b), y t + ν * D t ≤ c * Real.exp (∫ s in a..t, β s) := by
-  have hβyI : IntegrableOn (fun s ↦ β s * y s) (Icc a b) := by
-    rwa [integrableOn_Icc_iff_integrableOn_Ioo]
-  have hβy' : IntegrableOn (fun s ↦ β s * (y s + ν * D s)) (Icc a b) :=
-    (hβyI.add
-      (hβ.mul_continuousOn ((continuousOn_const (c := ν)).mul hDc) isCompact_Icc)).congr_fun
-      (fun s _ ↦ by simp only [Pi.add_apply, Pi.mul_apply]; ring) measurableSet_Icc
-  have h' : ∀ᵐ t ∂volume.restrict (Ioo a b), y t + ν * D t ≤
-      c + ∫ s in a..t, β s * (y s + ν * D s) := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioo, h] with t ht h
-    refine h.trans (add_le_add le_rfl (intervalIntegral.integral_mono_on ht.1.le
-      (hβy.intervalIntegrable_of_mem_Icc (left_mem_Icc.2 hab.le) (Ioo_subset_Icc_self ht))
-      ((hβy'.mono_set Ioo_subset_Icc_self).intervalIntegrable_of_mem_Icc
-        (left_mem_Icc.2 hab.le) (Ioo_subset_Icc_self ht)) fun s hs ↦ ?_))
-    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (mul_nonneg hν (hD₀ s hs.1)))
-      (hβ₀ s)
-  filter_upwards [ae_restrict_mem measurableSet_Ioo, h'] with t ht h
-  exact le_mul_exp_integral_of_le_add_integral_mul (u := fun s ↦ y s + ν * D s) hβ
-    (.of_forall hβ₀) hβy' (by rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc]; exact h')
-    (Ioo_subset_Icc_self ht) h
 
 /-- **Weak–strong stability with dissipation.** In dimension `d ∈ {2, 3, 4}`, let `d < r ≤ ∞` and
 `2 / q + d / r = 1`. There is a constant `C ≥ 0`, depending only on `E`, `r` and `q`, such that the
@@ -496,9 +468,10 @@ theorem exists_ae_norm_sub_sq_add_integral_le_mul_exp_of_memLp (hd : finrank ℝ
     filter_upwards [ae_le_lpNorm_exponent_top hιz] with s hs
     rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
     exact pow_le_pow_left₀ (norm_nonneg _) hs 2
-  have hgr := ae_norm_sub_sq_le_add_integral hd hr hqr (κ := ν / 2) (C := K)
+  have hgr := ae_norm_sub_sq_add_dissipation_le_add_integral hd hr hqr (κ := ν / 2) (C := K)
     (fun z v W h ↦ hC (half_pos hν) z v W h) hab hu hv hf hw hvw hβy
-  rw [show 2 * (ν - ν / 2) = ν by ring] at hgr
+  have hκ : 2 * (ν - ν / 2) = ν := by ring
+  rw [hκ] at hgr
   -- The dissipation `∫ₐᵗ ‖∇(u - v)‖²` is nonnegative and continuous on `[a, b]`; Grönwall.
   have hDi : IntegrableOn (fun s ↦ gradientForm volume (u s - v s) (u s - v s)) (uIcc a b) := by
     rw [uIcc_of_le hab.le, integrableOn_Icc_iff_integrableOn_Ioo]

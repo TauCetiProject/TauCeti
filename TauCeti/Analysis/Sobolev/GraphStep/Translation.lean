@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
+public import TauCeti.Analysis.Sobolev.GraphStep.WholeSpace
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 
@@ -29,6 +30,9 @@ along a long neck.
 * `TauCeti.WeakDerivStep.translateLIE`: translation by `h` on `W^{1,p}(E, F)`.
 * `TauCeti.WeakDerivStep.prev_translateLIE`, `TauCeti.WeakDerivStep.weakFDeriv_translateLIE`:
   it translates the field and its weak derivative in `Lᵖ`.
+* `TauCeti.WeakDerivStep.topBaseL_translateLIE`,
+  `TauCeti.WeakDerivStep.topWeakFDerivL_translateLIE`: the same for the field and its weak
+  derivative as classes in `Lᵖ(mu)`.
 
 ## References
 
@@ -159,6 +163,34 @@ theorem weakFDeriv_translateLIE_ae (h : E)
       fun x ↦ weakFDeriv _ u (x + h) := by
   rw [weakFDeriv_translateLIE]
   exact Measure.coeFn_translateLp h _
+
+/-- Translation translates the field as a class in `Lᵖ(mu)`. -/
+theorem topBaseL_translateLIE (h : E)
+    (u : WeakDerivStep mu ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict ((⊤ : Opens E) : Set E))))) :
+    topBaseL _ (translateLIE h u) = mu.translateLp p h (topBaseL _ u) := by
+  have hae : ae (mu.restrict ((⊤ : Opens E) : Set E)) = ae mu := by
+    rw [Measure.restrict_coe_opens_top]
+  refine Lp.ext ?_
+  filter_upwards [(prev_translateLIE_ae h u).filter_mono hae.ge,
+    Measure.coeFn_translateLp (mu := mu) h (topBaseL _ u)] with x hx₁ hx₂
+  rw [hx₂]
+  simp only [coeFn_topBaseL, ContinuousLinearMap.id_apply, Function.comp_apply]
+  exact hx₁
+
+/-- Translation translates the weak derivative as a class in `Lᵖ(mu)`. -/
+theorem topWeakFDerivL_translateLIE (h : E)
+    (u : WeakDerivStep mu ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict ((⊤ : Opens E) : Set E))))) :
+    topWeakFDerivL _ (translateLIE h u) = mu.translateLp p h (topWeakFDerivL _ u) := by
+  have hae : ae (mu.restrict ((⊤ : Opens E) : Set E)) = ae mu := by
+    rw [Measure.restrict_coe_opens_top]
+  refine Lp.ext ?_
+  filter_upwards [(weakFDeriv_translateLIE_ae h u).filter_mono hae.ge,
+    Measure.coeFn_translateLp (mu := mu) h (topWeakFDerivL _ u)] with x hx₁ hx₂
+  rw [hx₂]
+  simp only [coeFn_topWeakFDerivL, Function.comp_apply]
+  exact hx₁
 
 /-- The inverse of translation by `h` is translation by `-h`. -/
 @[simp]
