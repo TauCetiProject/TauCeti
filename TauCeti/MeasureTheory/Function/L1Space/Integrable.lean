@@ -83,7 +83,10 @@ unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`).
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
 An almost everywhere measurable real variable lies in `L²` if and only if its extended second
-moment is finite (`AEMeasurable.memLp_two_iff_lintegral_ofReal_sq_ne_top`).
+moment is finite (`AEMeasurable.memLp_two_iff_lintegral_ofReal_sq_ne_top`). An almost everywhere
+measurable extended-real function sandwiched almost everywhere between coercions of two
+integrable real functions has integrable `.toReal`
+(`AEMeasurable.integrable_ereal_toReal_of_le_of_le`).
 
 Mathlib's real-linear isometry `MeasureTheory.withDensitySMulLI`, multiplication by a weight
 `w : α → ℝ≥0` from `L¹(w μ)` to `L¹(μ)`, is `w • u` almost everywhere
@@ -311,6 +314,21 @@ theorem _root_.AEMeasurable.integrable_inv_toReal_withDensity {Ω : Type*} {mΩ 
     hw.fun_inv.mono_ac (withDensity_absolutelyContinuous μ w)
   simpa only [ENNReal.toReal_inv] using
     integrable_toReal_of_lintegral_ne_top hi (hle.trans_lt (measure_lt_top μ _)).ne
+
+/-- An almost everywhere measurable `EReal`-valued function sandwiched almost everywhere between
+coercions of two integrable real functions has integrable `.toReal`. -/
+theorem _root_.AEMeasurable.integrable_ereal_toReal_of_le_of_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} {u v : Ω → ℝ} {g : Ω → EReal} (hg : AEMeasurable g μ)
+    (hu : Integrable u μ) (hv : Integrable v μ)
+    (hgu : ∀ᵐ x ∂μ, (u x : EReal) ≤ g x) (hgv : ∀ᵐ x ∂μ, g x ≤ (v x : EReal)) :
+    Integrable (fun x ↦ (g x).toReal) μ := by
+  refine integrable_of_le_of_le hg.ereal_toReal.aestronglyMeasurable ?_ ?_ hu hv
+  · filter_upwards [hgu, hgv] with x hl ht
+    exact EReal.coe_le_coe_iff.mp
+      (hl.trans (EReal.le_coe_toReal (lt_of_le_of_lt ht (EReal.coe_lt_top _)).ne))
+  · filter_upwards [hgu, hgv] with x hl ht
+    exact EReal.coe_le_coe_iff.mp
+      ((EReal.coe_toReal_le (lt_of_lt_of_le (EReal.bot_lt_coe _) hl).ne').trans ht)
 
 /-- An integrable function vanishing almost everywhere outside a set stays integrable when an
 operator-valued function bounded on that set is applied to it. -/
