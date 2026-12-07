@@ -43,6 +43,8 @@ polynomial ring. These specializations detect equality, and recover each homogen
   the last variable and along every inclusion `Fin d → Fin e`.
 * `TauCeti.SymmetricFunction.isSymmetric_specialization`: every specialization is a symmetric
   polynomial.
+* `TauCeti.SymmetricFunction.rename_specialization`: renaming a specialization along a bijection
+  `Fin m ≃ Fin d` gives the specialization to `d` variables.
 * `TauCeti.SymmetricFunction.homogeneousComponent_specialization`: the component of degree `n` of a
   specialization is the specialization of the component of degree `n`.
 
@@ -278,6 +280,14 @@ theorem isSymmetric_specialization (d : ℕ) (x : SymmetricFunction R) :
     rw [specialization_of]
     exact (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n d f).prop).1
   | add x y hx hy => rw [map_add]; exact hx.add hy
+
+/-- **A specialization does not depend on how the alphabet is numbered**: renaming the
+specialization to `m` variables along a bijection `Fin m ≃ Fin d` gives the specialization to `d`
+variables. -/
+theorem rename_specialization {m d : ℕ} (g : Fin m ≃ Fin d) (x : SymmetricFunction R) :
+    rename g (specialization R m x) = specialization R d x := by
+  obtain rfl : m = d := by simpa using Fintype.card_congr g
+  exact isSymmetric_specialization m x g
 
 /-- **The homogeneous component of degree `n` of a specialization** is the specialization of the
 component of degree `n`. -/
