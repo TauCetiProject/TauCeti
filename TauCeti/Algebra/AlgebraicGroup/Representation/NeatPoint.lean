@@ -290,16 +290,11 @@ a faithful representation, hence is the identity. So `-1` is not a neat point of
 theorem IsNeatPoint.eq_one_of_isOfFinOrder {g : WithConv (H →ₐ[k] K)} (hg : IsNeatPoint g)
     (hfin : IsOfFinOrder g) : g = 1 := by
   obtain ⟨M, hM⟩ := Comodule.exists_isFaithful (k := k) (H := H)
-  -- The action on the faithful comodule `M`, as a monoid hom to the general linear group.
-  let ρ : WithConv (H →ₐ[k] K) →* GeneralLinearGroup K (K ⊗[k] M) :=
-    { toFun g := LinearMap.GeneralLinearGroup.ofLinearEquiv (Comodule.pointsAction M g)
-      map_one' := by rw [map_one, LinearMap.GeneralLinearGroup.ofLinearEquiv_one]
-      map_mul' g h := by rw [map_mul, LinearMap.GeneralLinearGroup.ofLinearEquiv_mul] }
-  have hρ : Function.Injective ρ := fun g h hgh ↦
-    Comodule.pointsAction_injective_of_isFaithful hM <| LinearEquiv.toLinearMap_injective <| by
-      simpa only [ρ, MonoidHom.coe_mk, OneHom.coe_mk,
-        LinearMap.GeneralLinearGroup.val_ofLinearEquiv] using congrArg Units.val hgh
-  exact hρ (((hg M).eq_one_of_isOfFinOrder (ρ.isOfFinOrder hfin)).trans (map_one ρ).symm)
+  refine Comodule.eq_one_of_ofLinearEquiv_pointsAction_eq_one_of_isFaithful hM <|
+    (hg M).eq_one_of_isOfFinOrder <| isOfFinOrder_iff_pow_eq_one.mpr ?_
+  obtain ⟨n, hn, hgn⟩ := hfin.exists_pow_eq_one
+  exact ⟨n, hn, by rw [← LinearMap.GeneralLinearGroup.ofLinearEquiv_pow, ← map_pow, hgn, map_one,
+    LinearMap.GeneralLinearGroup.ofLinearEquiv_one]⟩
 
 /-- A neat point has finite order exactly when it is the identity. -/
 theorem IsNeatPoint.isOfFinOrder_iff {g : WithConv (H →ₐ[k] K)} (hg : IsNeatPoint g) :
