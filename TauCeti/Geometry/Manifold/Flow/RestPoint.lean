@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
-public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import TauCeti.Geometry.Manifold.VectorField.ZeroIndex
 import TauCeti.Analysis.Calculus.Deriv.FixedVector
 import TauCeti.Analysis.Calculus.ParametricFDeriv
