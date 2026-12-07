@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Fourier.FourierType.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
@@ -26,20 +27,21 @@ Banach space, `ι` an index type and `1 ≤ p, q, r ≤ ∞`. This file determin
   inequality for mixed norms (`TauCeti.eLpNorm_eLpNorm_swap_le`) moves the `ℓʳ` norm inside the
   `L^q` norm, since `r ≤ q`, and back outside the `Lᵖ` norm, since `p ≤ r`:
   `‖𝓕 f‖_{L^q(ℓʳ)} ≤ ‖(‖𝓕 fᵢ‖_q)ᵢ‖_{ℓʳ} ≤ A ‖(‖fᵢ‖_p)ᵢ‖_{ℓʳ} ≤ A ‖f‖_{Lᵖ(ℓʳ)}`.
-* `TauCeti.not_fourierBound_lp_of_lt`: for `r < p`, a nonzero `X` and an infinite `ι`, the space
-  `ℓʳ(ι; X)` has no Fourier bound at `(p, q)`. Place `N` disjoint translates of `𝟙_{B(0, 1)}` in
-  `N` different coordinates: the `Lᵖ` norm grows like `N ^ (1 / p)`, while the `L^q` norm of the
-  Fourier transform grows like `N ^ (1 / r)`.
-* `TauCeti.not_fourierBound_lp_of_gt`: in the same way for `q < r`, with `𝟙_{B(0, 1)}` modulated
-  by `N` well-separated frequencies: the `Lᵖ` norm grows like `N ^ (1 / r)`, while the `L^q` norm
-  of the Fourier transform grows like `N ^ (1 / q)`.
-* `TauCeti.FourierBound.exists_fourierBound_lp_iff`: if a nonzero `X` has a Fourier bound at the
-  conjugate exponents `(p, q)` and `ι` is countably infinite, then `ℓʳ(ι; X)` has a Fourier bound
-  at `(p, q)` if and only if `p ≤ r ≤ q`.
-* `TauCeti.exists_fourierBound_lp_complex_iff`: by the Hausdorff–Young inequality, for
-  `1 ≤ p ≤ 2` with conjugate exponent `q`, the scalar space `ℓʳ(ι)` has Fourier type `p` if and
-  only if `p ≤ r ≤ q`, that is, if and only if `p` is at most both `r` and the conjugate exponent
-  of `r`.
+* `TauCeti.not_fourierBound_lp_of_lt`: for `r < p`, a nonzero `V`, a nonzero `X` and an infinite
+  `ι`, the space `ℓʳ(ι; X)` has no Fourier bound at `(p, q)`. Place `N` disjoint translates of
+  `𝟙_{B(0, 1)}` in `N` different coordinates: the `Lᵖ` norm grows like `N ^ (1 / p)`, while the
+  `L^q` norm of the Fourier transform grows like `N ^ (1 / r)`.
+* `TauCeti.not_fourierBound_lp_of_gt`: in the same way for `q < r`, again for a nonzero `V`, a
+  nonzero `X` and an infinite `ι`, with `𝟙_{B(0, 1)}` modulated by `N` well-separated
+  frequencies: the `Lᵖ` norm grows like `N ^ (1 / r)`, while the `L^q` norm of the Fourier
+  transform grows like `N ^ (1 / q)`.
+* `TauCeti.FourierBound.exists_fourierBound_lp_iff`: for a nonzero `V`, if a nonzero `X` has a
+  Fourier bound at the conjugate exponents `(p, q)` and `ι` is countably infinite, then
+  `ℓʳ(ι; X)` has a Fourier bound at `(p, q)` if and only if `p ≤ r ≤ q`.
+* `TauCeti.exists_fourierBound_lp_complex_iff`: by the Hausdorff–Young inequality, for a nonzero
+  `V`, a countably infinite `ι` and `1 ≤ p ≤ 2` with conjugate exponent `q`, the scalar space
+  `ℓʳ(ι)` has Fourier type `p` if and only if `p ≤ r ≤ q`, that is, if and only if `p` is at most
+  both `r` and the conjugate exponent of `r`.
 
 ## References
 
@@ -77,7 +79,8 @@ theorem FourierBound.lp [Countable ι] (hpr : p ≤ r) (hrq : r ≤ q) (hq : q �
   have hfpi (i : ι) : MemLp (fun x ↦ f x i) p :=
     hfp.of_le ((ev i).continuous.comp_aestronglyMeasurable hfp.aestronglyMeasurable) <|
       .of_forall fun x ↦ lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' (f x) i
-  have hFf (ξ : V) (i : ι) : 𝓕 f ξ i = 𝓕 (fun x ↦ f x i) ξ := ((ev i).fourier_comp hf ξ).symm
+  have hFf (ξ : V) (i : ι) : 𝓕 f ξ i = 𝓕 (fun x ↦ f x i) ξ := by
+    simpa only [ev, lp.evalCLM_apply] using ((ev i).fourier_comp hf ξ).symm
   -- Both mixed norms are taken of jointly strongly measurable functions of `(i, x)`.
   obtain ⟨g, hg, hfg⟩ := hfp.aestronglyMeasurable
   have hF : AEStronglyMeasurable (fun z : ι × V ↦ 𝓕 (fun x ↦ f x z.1) z.2)
@@ -208,8 +211,7 @@ private theorem fourier_sumSingle_apply {S : Finset ι} {z : ι → V → X}
     (hz : ∀ i, Integrable (z i)) {j : ι} (hj : j ∈ S) (ξ : V) :
     𝓕 (sumSingle r S z) ξ j = 𝓕 (z j) ξ := by
   have := (lp.evalCLM ℂ (fun _ : ι ↦ X) r j).fourier_comp (integrable_sumSingle S hz) ξ
-  simp only [lp.evalCLM, LinearMap.mkContinuous_apply, lp.evalₗ_apply, sumSingle_apply, hj,
-    ↓reduceIte] at this
+  simp only [lp.evalCLM_apply, sumSingle_apply, hj, ↓reduceIte] at this
   exact this.symm
 
 omit [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V]
