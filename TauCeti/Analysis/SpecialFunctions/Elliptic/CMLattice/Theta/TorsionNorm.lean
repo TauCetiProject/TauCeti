@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSection
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.OrderTwoDoubling
 import Mathlib.Analysis.Normed.Ring.Ultra
+import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Value
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Topology.Algebra.Valued.NormedValued
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.ValuationIntegrality
@@ -27,12 +28,18 @@ Moreover, projective separation of `(t / 2 ^ j, v)` (`2 ^ j * v ∈ Λ`) implies
 `T_{t / 2 ^ (i + 1)} θ 0` and `T_{t / 2 ^ i} σ 0` have ultrametric norm `1`, whence `x(u)` and
 `y(u)` are integral at every torsion point `u` with `‖ι (T_u θ 0)‖ = 1`, the halving-point nodes
 `x(t / 2 ^ (i + 1))` are pairwise separated by norm `1`, and `‖ι (x'(t / 2 ^ (i + 1)))‖ = 1`.
+The cubic section `G = y θ³`, a root of `G² + a₁ σ² θ G = σ⁶ + σ² θ⁴`, and hence every monomial
+`θ^a (σ²)^b G^c`, have integral torsion values in their degrees
+(`norm_twistedTranslate_cubicSection_zero_le_one`,
+`norm_twistedTranslate_monomialSection_zero_le_one`).
 
 ## Provenance
 
 Adapted and generalized from `New.CMLattice.norm_squarePair_two_pow_mul`,
-`New.CMLattice.max_norm_torsionValue`, `New.CMLattice.hasIntegralValues_sigma`, and
-`New.CMLattice.hasIntegralValues_theta` in `grh/src/Lib/CM/Integrality/TorsionValues.lean`, and
+`New.CMLattice.max_norm_torsionValue`, `New.CMLattice.hasIntegralValues_sigma`,
+`New.CMLattice.hasIntegralValues_theta`, `New.CMLattice.hasIntegralValues_translatedYThetaCube`,
+and `New.CMLattice.hasIntegralValues_monomialSection` in
+`grh/src/Lib/CM/Integrality/TorsionValues.lean`, and
 `New.CMLattice.norm_det_squarePair_halvingPoint`,
 `New.CMLattice.norm_torsionValue_theta_halvingPoint`,
 `New.CMLattice.norm_torsionValue_sigma_halvingPoint`,
@@ -353,80 +360,57 @@ theorem norm_deriv_translatedX_div_two_pow_succ (h : L.IsNormalizedPointed t a�
 
 /-! ### Monomial sections -/
 
-/-- In degree `n`, the torsion value at `u` is the `n`-th power of the twisting factor at `u`
-times the value at `u`. -/
-private theorem twistedTranslate_nsmul_zero (n : ℕ) (u : ℂ) (f : ℂ → ℂ) :
-    (n • ZLattice.sigmaSignData L.lattice).twistedTranslate u f 0 =
-      (ZLattice.sigmaSignData L.lattice).twistedTranslate u 1 0 ^ n * f u := by
-  simp only [AppellHumbertData.twistedTranslate_apply, AppellHumbertData.form_nsmul,
-    _root_.smul_apply, zero_add, Pi.one_apply, mul_one, ← exp_natCast_mul]
-  simp only [nsmul_eq_mul]
-  congr 2
-  ring
-
-/-- In an ultrametric field, a root `g` of `g² + A g = B` with `‖A‖, ‖B‖ ≤ 1` has `‖g‖ ≤ 1`. -/
-private theorem norm_le_one_of_sq_add_mul_eq {g A B : K} (hA : ‖A‖ ≤ 1) (hB : ‖B‖ ≤ 1)
-    (h : g ^ 2 + A * g = B) : ‖g‖ ≤ 1 := by
-  by_contra! hg
-  have hle : ‖g‖ ^ 2 ≤ max ‖B‖ (‖A‖ * ‖g‖) := by
-    rw [← norm_pow, ← norm_mul, ← norm_neg (A * g), show g ^ 2 = B + -(A * g) by rw [← h]; ring]
-    exact IsUltrametricDist.norm_add_le_max _ _
-  have hlt : max ‖B‖ (‖A‖ * ‖g‖) < ‖g‖ ^ 2 :=
-    max_lt (hB.trans_lt (one_lt_pow₀ hg two_ne_zero))
-      ((mul_le_of_le_one_left (norm_nonneg _) hA).trans_lt (by nlinarith))
-  exact hle.not_gt hlt
-
-/-- **Integral torsion values of the cubic section.** At every torsion point `u`, the torsion
-value of `G = L.cubicSection t a₁` in degree `3` is ultrametrically integral, since it is a root
-of the curve equation `G² + a₁ σ² θ G = σ⁶ + σ² θ⁴` with integral coefficients. -/
+/-- If `‖ι a₁ ^ 4 - 64‖ = 1`, then at every torsion point `u` the image under `ι` of the
+degree-`3` torsion value of `G = L.cubicSection t a₁` has norm at most `1`. -/
 theorem norm_twistedTranslate_cubicSection_zero_le_one (h : L.IsNormalizedPointed t a₁)
     (ι : ℂ →+* K) (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) {u : ℂ} {n : ℕ} (hn : n ≠ 0)
     (hnu : (n : ℂ) * u ∈ L.lattice) :
     ‖ι ((3 • ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.cubicSection t a₁) 0)‖ ≤
       1 := by
-  set c := (ZLattice.sigmaSignData L.lattice).twistedTranslate u 1 0
-  have hσ := h.norm_twistedTranslate_reducedSigma_zero_le_one ι hdisc hn hnu
-  have hθ := h.norm_twistedTranslate_translatedTheta_zero_le_one ι hdisc hn hnu
-  rw [← one_nsmul (ZLattice.sigmaSignData L.lattice), twistedTranslate_nsmul_zero, pow_one]
-    at hσ hθ
+  set c := (ZLattice.sigmaSignData L.lattice).torsionValue 1 u
+  have hσ : ‖ι (c * L.reducedSigma u)‖ ≤ 1 := by
+    rw [← pow_one c, ← AppellHumbertData.torsionValue_nsmul, one_nsmul,
+      AppellHumbertData.torsionValue_def]
+    exact h.norm_twistedTranslate_reducedSigma_zero_le_one ι hdisc hn hnu
+  have hθ : ‖ι (c * L.translatedTheta t u)‖ ≤ 1 := by
+    rw [← pow_one c, ← AppellHumbertData.torsionValue_nsmul, one_nsmul,
+      AppellHumbertData.torsionValue_def]
+    exact h.norm_twistedTranslate_translatedTheta_zero_le_one ι hdisc hn hnu
   have ha₁ : ‖ι a₁‖ ≤ 1 := IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one four_ne_zero
     hdisc.le (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one K 64)
-  rw [twistedTranslate_nsmul_zero]
-  refine norm_le_one_of_sq_add_mul_eq (A := ι a₁ * ι (c * L.reducedSigma u) ^ 2 *
-      ι (c * L.translatedTheta t u))
-    (B := ι (c * L.reducedSigma u) ^ 6 + ι (c * L.reducedSigma u) ^ 2 *
+  -- the curve equation `G² + a₁ σ² θ G = σ⁶ + σ² θ⁴` at `u`, scaled by `c⁶`
+  have heq := congrArg (fun z ↦ ι (c ^ 6 * z)) (h.cubicSection_sq_add u)
+  simp only [map_mul, map_add, map_pow] at heq
+  rw [← AppellHumbertData.torsionValue_def, AppellHumbertData.torsionValue_nsmul]
+  refine IsUltrametricDist.norm_le_one_of_sq_add_mul_eq
+    (a := ι a₁ * ι (c * L.reducedSigma u) ^ 2 * ι (c * L.translatedTheta t u))
+    (b := ι (c * L.reducedSigma u) ^ 6 + ι (c * L.reducedSigma u) ^ 2 *
       ι (c * L.translatedTheta t u) ^ 4) ?_ ?_ ?_
   · simp only [norm_mul, norm_pow]
     bound
   · refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_) <;>
       simp only [norm_mul, norm_pow] <;> bound
-  · have := congrArg (fun z ↦ ι (c ^ 6 * z)) (h.cubicSection_sq_add u)
-    simp only [map_mul, map_add, map_pow] at this ⊢
-    linear_combination this
+  · simp only [map_mul, map_pow]
+    linear_combination heq
 
-/-- **Integral torsion values of the monomial sections** (§3.1 (d)). At every torsion point `u`,
-the torsion value of `M_{(a, b, c)} = θ^a (σ²)^b G^c` in its degree `a + 2b + 3c` is
-ultrametrically integral. -/
+/-- If `‖ι a₁ ^ 4 - 64‖ = 1`, then at every torsion point `u` the image under `ι` of the torsion
+value of the monomial section `θ^a (σ²)^b G^c` in its degree `a + 2b + 3c` has norm at most `1`. -/
 theorem norm_twistedTranslate_monomialSection_zero_le_one (h : L.IsNormalizedPointed t a₁)
     (ι : ℂ →+* K) (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) {u : ℂ} {n : ℕ} (hn : n ≠ 0)
     (hnu : (n : ℂ) * u ∈ L.lattice) (a b c : ℕ) :
     ‖ι (((a + 2 * b + 3 * c) • ZLattice.sigmaSignData L.lattice).twistedTranslate u
       (L.monomialSection t a₁ a b c) 0)‖ ≤ 1 := by
+  set D := ZLattice.sigmaSignData L.lattice
   have hσ := h.norm_twistedTranslate_reducedSigma_zero_le_one ι hdisc hn hnu
   have hθ := h.norm_twistedTranslate_translatedTheta_zero_le_one ι hdisc hn hnu
   have hG := h.norm_twistedTranslate_cubicSection_zero_le_one ι hdisc hn hnu
-  rw [← one_nsmul (ZLattice.sigmaSignData L.lattice), twistedTranslate_nsmul_zero, pow_one]
-    at hσ hθ
-  rw [twistedTranslate_nsmul_zero] at hG ⊢
-  rw [monomialSection_apply]
-  have heq : (ZLattice.sigmaSignData L.lattice).twistedTranslate u 1 0 ^ (a + 2 * b + 3 * c) *
-      (L.translatedTheta t u ^ a * (L.reducedSigma u ^ 2) ^ b * L.cubicSection t a₁ u ^ c) =
-      ((ZLattice.sigmaSignData L.lattice).twistedTranslate u 1 0 * L.translatedTheta t u) ^ a *
-        (((ZLattice.sigmaSignData L.lattice).twistedTranslate u 1 0 * L.reducedSigma u) ^ 2) ^ b *
-        ((ZLattice.sigmaSignData L.lattice).twistedTranslate u 1 0 ^ 3 *
-          L.cubicSection t a₁ u) ^ c := by
-    ring
-  rw [heq]
+  rw [← AppellHumbertData.torsionValue_def] at hσ hθ hG ⊢
+  have hD : (a + 2 * b + 3 * c) • D = a • D + b • (2 • D) + c • (3 • D) := by
+    rw [add_nsmul, add_nsmul, mul_nsmul, mul_nsmul]
+  rw [hD, monomialSection_eq_mul_pow, AppellHumbertData.torsionValue_add_mul,
+    AppellHumbertData.torsionValue_add_mul, AppellHumbertData.torsionValue_nsmul_pow,
+    AppellHumbertData.torsionValue_nsmul_pow, AppellHumbertData.torsionValue_nsmul_pow,
+    AppellHumbertData.torsionValue_nsmul_pow]
   simp only [map_mul, map_pow, norm_mul, norm_pow] at hσ hθ hG ⊢
   bound
 
