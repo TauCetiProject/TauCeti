@@ -70,6 +70,8 @@ theorem finrankK0_mul (x y : ExactK0 (finiteModulesExactStructure k[G])) :
     Function.comp_apply, AddMonoidHom.mul_apply]
   rw [← map_mul, ExactK0.of_mul_of, finrankK0_fdRepK0RingEquiv_of,
     finrankK0_fdRepK0RingEquiv_of, finrankK0_fdRepK0RingEquiv_of]
+  -- The bundled `FDRep` tensor product has carrier `TensorProduct k V W`; expose it
+  -- so that Mathlib's tensor-product dimension formula applies to the inherited module.
   change (Module.finrank k (TensorProduct k V W) : ℤ) = _
   rw [Module.finrank_tensorProduct, Nat.cast_mul]
 
