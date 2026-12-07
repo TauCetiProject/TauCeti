@@ -13,7 +13,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalAverage
 `PeriodicAveraging.mean` specializes Mathlib's normalized interval average to the interval
 from zero to a period. It is the time-average used to form the averaged vector field of a
 periodic ODE `x′ = ε f(t, x)`. `PeriodicAveraging.mean_eq_smul_integral` gives the Bochner integral
-formula, and the evaluation and linearity lemmas describe how the mean acts on functions.
+formula, `PeriodicAveraging.integral_eq_smul_mean` recovers the integral from the mean over a
+nonzero period, and the evaluation and linearity lemmas describe how the mean acts on functions.
 `PeriodicAveraging.norm_mean_le` and `PeriodicAveraging.norm_mean_le_of_forall_norm_le` bound
 the mean by the mean of the norm and by a uniform bound on the function.
 -/
@@ -38,6 +39,11 @@ theorem mean_def (P : ℝ) (f : ℝ → E) : mean P f = ⨍ t in (0 : ℝ)..P, f
 /-- The mean over `P` is the oriented Bochner interval integral scaled by `P⁻¹`. -/
 theorem mean_eq_smul_integral (P : ℝ) (f : ℝ → E) : mean P f = P⁻¹ • ∫ t in 0..P, f t := by
   rw [mean_def, interval_average_eq, sub_zero]
+
+/-- Over a nonzero period `P`, the oriented integral from `0` to `P` is `P` times the mean. -/
+theorem integral_eq_smul_mean {P : ℝ} (hP : P ≠ 0) (f : ℝ → E) :
+    ∫ t in 0..P, f t = P • mean P f := by
+  rw [mean_eq_smul_integral, smul_smul, mul_inv_cancel₀ hP, one_smul]
 
 /-- The mean of the zero function is zero. -/
 @[simp]
@@ -91,9 +97,9 @@ theorem _root_.ContinuousLinearMap.mean_comp {F : Type*}
 /-- The mean of a constant `c` over a nonzero period in a real Banach space is `c`. -/
 @[simp]
 theorem mean_const [CompleteSpace E] {P : ℝ} (hP : P ≠ 0) (c : E) : mean P (fun _ => c) = c := by
-  have hconst : (∫ _ in 0..P, c) = P • c := by
-    rw [intervalIntegral.integral_const, sub_zero]
-  rw [mean_eq_smul_integral, hconst, smul_smul, inv_mul_cancel₀ hP, one_smul]
+  have h := integral_eq_smul_mean hP fun _ => c
+  rw [intervalIntegral.integral_const, sub_zero] at h
+  exact (smul_right_injective E hP h).symm
 
 /-- The norm of the period mean is at most the period mean of the norm. By
 `PeriodicAveraging.mean_eq_smul_integral`, the right-hand side is `P⁻¹ * ∫ t in 0..P, ‖f t‖`.

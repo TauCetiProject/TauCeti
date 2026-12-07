@@ -81,8 +81,7 @@ theorem primitive_period {P : ℝ} {f : ℝ → E} (hf : IntervalIntegrable f vo
   · rw [primitive_def, intervalIntegral.intervalIntegral_eq_integral_uIoc,
       integral_of_not_completeSpace hE, smul_zero]
   rw [primitive_def, intervalIntegral.integral_sub hf intervalIntegrable_const,
-    intervalIntegral.integral_const, sub_zero, mean_eq_smul_integral, smul_smul,
-    mul_inv_cancel₀ hP, one_smul, sub_self]
+    integral_eq_smul_mean hP, intervalIntegral.integral_const, sub_zero, sub_self]
 
 /-- The mean-subtracted primitive of an integrable `P`-periodic function is `P`-periodic. -/
 theorem primitive_periodic {P : ℝ} {f : ℝ → E} (hp : Function.Periodic f P)
