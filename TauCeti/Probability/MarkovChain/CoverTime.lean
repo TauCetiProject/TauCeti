@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Order.Lattice
-public import TauCeti.Probability.MarkovChain.MeanHittingTime
+public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 
 /-!
 # Cover times of a Markov chain

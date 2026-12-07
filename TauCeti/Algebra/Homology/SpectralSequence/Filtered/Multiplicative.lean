@@ -69,6 +69,14 @@ product descends to page `r` (`CochainComplex.SubmoduleFiltration.pageProduct`):
   (`CochainComplex.SubmoduleFiltration.pageOneEquiv`), the product on page `1` is the product on
   the first page (`CochainComplex.SubmoduleFiltration.pageOneEquiv_pageProduct`).
 
+The products are natural. Let `L₁`, `L₂`, `L₀` be filtered complexes with a multiplicative product
+`ν` obeying the Leibniz rule, and `f₁ : K₁ ⟶ L₁`, `f₂ : K₂ ⟶ L₂`, `f₀ : K₀ ⟶ L₀` filtered maps
+carrying `μ` to `ν`: `f₀ (μ a b) = ν (f₁ a) (f₂ b)`. Then the maps of pages they induce carry the
+product of `μ` on page `r` to that of `ν`
+(`CochainComplex.SubmoduleFiltration.pageMap_pageProduct`), and likewise on the first page
+`E₁ = H(F^s/F^{s+1})` (`CochainComplex.SubmoduleFiltration.homologyMap_firstPageProduct`) and on
+the second page (`CochainComplex.SubmoduleFiltration.secondPageMap_secondPageProduct`).
+
 The filtration is given degreewise by submodules rather than by subobjects of `K` in the category of
 complexes, as in `CochainComplex.filtrationFunctor`, because multiplicativity is a condition on
 elements.
@@ -90,6 +98,9 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 * `pageD_pageProduct`: `d_r` is a derivation of the product on page `r`.
 * `pageSuccEquiv_pageProduct`: the product on page `r + 1` is induced by the product on page `r`.
 * `pageOneEquiv_pageProduct`: the product on page `1` is the product on the first page.
+* `pageMap_pageProduct`, `homologyMap_firstPageProduct`, `secondPageMap_secondPageProduct`: the
+  products on page `r`, on the first page and on the second page are natural in filtered maps
+  carrying one product to the other.
 
 ## References
 
@@ -475,6 +486,86 @@ theorem pageOneEquiv_pageProduct (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h
   -- Both sides are represented by the product of the underlying elements.
   refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
   simp only [coe_almostCyclesProduct_apply, coe_filteredProduct_apply]
+
+/-! ### Naturality of the products -/
+
+section Naturality
+
+variable {L₁ L₂ L₀ : CochainComplex (ModuleCat.{v} R) ℕ}
+  {𝓖₁ : SubmoduleFiltration L₁} {𝓖₂ : SubmoduleFiltration L₂} {𝓖₀ : SubmoduleFiltration L₀}
+  (ν : ∀ p q n : ℕ, p + q = n → L₁.X p →ₗ[R] L₂.X q →ₗ[R] L₀.X n)
+  (hν : ∀ (p q n : ℕ) (h : p + q = n) (a : L₁.X p) (b : L₂.X q),
+    (L₀.d n (n + 1)).hom (ν p q n h a b) =
+      ν (p + 1) q (n + 1) ((Nat.succ_add p q).trans (congrArg Nat.succ h))
+          ((L₁.d p (p + 1)).hom a) b +
+        (-1 : ℤ) ^ p • ν p (q + 1) (n + 1) ((Nat.add_succ p q).trans (congrArg Nat.succ h)) a
+          ((L₂.d q (q + 1)).hom b))
+  (hνF : ∀ (s t : ℤ) (p q n : ℕ) (h : p + q = n) {a : L₁.X p} {b : L₂.X q},
+    a ∈ 𝓖₁.F s p → b ∈ 𝓖₂.F t q → ν p q n h a b ∈ 𝓖₀.F (s + t) n)
+  (f₁ : K₁ ⟶ L₁) (hf₁ : ∀ (s : ℤ) (n : ℕ) {x : K₁.X n}, x ∈ 𝓕₁.F s n → (f₁.f n).hom x ∈ 𝓖₁.F s n)
+  (f₂ : K₂ ⟶ L₂) (hf₂ : ∀ (s : ℤ) (n : ℕ) {x : K₂.X n}, x ∈ 𝓕₂.F s n → (f₂.f n).hom x ∈ 𝓖₂.F s n)
+  (f₀ : K₀ ⟶ L₀) (hf₀ : ∀ (s : ℤ) (n : ℕ) {x : K₀.X n}, x ∈ 𝓕₀.F s n → (f₀.f n).hom x ∈ 𝓖₀.F s n)
+  (hfμ : ∀ (p q n : ℕ) (h : p + q = n) (a : K₁.X p) (b : K₂.X q),
+    (f₀.f n).hom (μ p q n h a b) = ν p q n h ((f₁.f p).hom a) ((f₂.f q).hom b))
+
+include hfμ in
+/-- **The products on the pages are natural**: filtered maps `f₁`, `f₂`, `f₀` carrying the
+product `μ` to the product `ν`, `f₀ (μ a b) = ν (f₁ a) (f₂ b)`, carry the product on page `r` of
+`μ` to that of `ν`:
+
+`f₀ (x y) = (f₁ x) (f₂ y)`   for `x` in `E_r^{s,p}` and `y` in `E_r^{t,q}`. -/
+theorem pageMap_pageProduct (r s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n)
+    (x : 𝓕₁.page r s p) (y : 𝓕₂.page r t q) :
+    pageMap f₀ hf₀ r u n (pageProduct μ hμ hμF r s t u hu p q n h x y) =
+      pageProduct ν hν hνF r s t u hu p q n h (pageMap f₁ hf₁ r s p x)
+        (pageMap f₂ hf₂ r t q y) := by
+  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
+  obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ y
+  simp only [Submodule.mkQ_apply, pageProduct_mk, pageMap_mk]
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  simp only [coe_almostCyclesMap_apply, coe_almostCyclesProduct_apply]
+  exact hfμ p q n h x y
+
+include hfμ in
+/-- **The product on the first page is natural**: filtered maps carrying the product `μ` to the
+product `ν` carry the product on `E₁ = H(F^s/F^{s+1})` of `μ` to that of `ν`, through the maps
+they induce on the cohomology of the graded pieces. -/
+theorem homologyMap_firstPageProduct (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n)
+    (x : 𝓕₁.firstPage s p) (y : 𝓕₂.firstPage t q) :
+    (homologyMap (mapQuotient f₀ hf₀ u (u + 1)) n).hom
+        (firstPageProduct μ hμ hμF s t u hu p q n h x y) =
+      firstPageProduct ν hν hνF s t u hu p q n h
+        ((homologyMap (mapQuotient f₁ hf₁ s (s + 1)) p).hom x)
+        ((homologyMap (mapQuotient f₂ hf₂ t (t + 1)) q).hom y) := by
+  -- Read both sides on page `1` through `pageOneEquiv`, where the products are natural.
+  obtain ⟨x, rfl⟩ := (𝓕₁.pageOneEquiv s p).surjective x
+  obtain ⟨y, rfl⟩ := (𝓕₂.pageOneEquiv t q).surjective y
+  rw [← pageOneEquiv_pageProduct, ← pageOneEquiv_pageMap, ← pageOneEquiv_pageMap,
+    ← pageOneEquiv_pageMap, ← pageOneEquiv_pageProduct,
+    pageMap_pageProduct μ hμ hμF ν hν hνF f₁ hf₁ f₂ hf₂ f₀ hf₀ hfμ]
+
+include hfμ in
+/-- **The product on the second page is natural**: filtered maps carrying the product `μ` to the
+product `ν` carry the product on `E₂ = ker d₁ / im d₁` of `μ` to that of `ν`. -/
+theorem secondPageMap_secondPageProduct (s t u : ℤ) (hu : s + t = u) (p q n : ℕ)
+    (h : p + q = n) (x : 𝓕₁.secondPage s p) (y : 𝓕₂.secondPage t q) :
+    secondPageMap f₀ hf₀ u n (secondPageProduct μ hμ hμF s t u hu p q n h x y) =
+      secondPageProduct ν hν hνF s t u hu p q n h (secondPageMap f₁ hf₁ s p x)
+        (secondPageMap f₂ hf₂ t q y) := by
+  -- The second page is the cohomology of `d₁` on the first page, where the products are natural.
+  exact TauCeti.BigradedDifferential.homologyMap_homologyProduct
+    (firstPageProduct μ hμ hμF)
+    (fun hs ht hu hu' _ _ _ _ _ h _ _ x y ↦
+      firstPageD_firstPageProduct μ hμ hμF hs ht hu hu' rfl rfl h rfl x y)
+    (firstPageProduct ν hν hνF)
+    (fun hs ht hu hu' _ _ _ _ _ h _ _ x y ↦
+      firstPageD_firstPageProduct ν hν hνF hs ht hu hu' rfl rfl h rfl x y)
+    _ _ _ _ _ _
+    (fun s t u hu p q n h x y ↦
+      homologyMap_firstPageProduct μ hμ hμF ν hν hνF f₁ hf₁ f₂ hf₂ f₀ hf₀ hfμ s t u hu p q n h x y)
+    s t u hu p q n h x y
+
+end Naturality
 
 end Product
 

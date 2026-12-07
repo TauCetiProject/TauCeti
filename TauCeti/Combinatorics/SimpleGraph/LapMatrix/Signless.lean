@@ -51,7 +51,7 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
 * `SimpleGraph.mem_signlessLapSpectrum_iff`: its support is the real matrix spectrum.
 * `SimpleGraph.sum_signlessLapSpectrum`: its sum is twice the edge count.
 * `SimpleGraph.signlessLapMatrix_apply_self`, `SimpleGraph.signlessLapMatrix_apply_of_ne`: the
-  entries of `Q`.
+  entries of `Q`, and `SimpleGraph.signlessLapMatrix_bot`: `Q = 0` for the empty graph.
 * `SimpleGraph.isSymm_signlessLapMatrix`, `SimpleGraph.isHermitian_signlessLapMatrix`: `Q` is
   symmetric.
 * `SimpleGraph.transpose_signlessLapMatrix`, `SimpleGraph.conjTranspose_signlessLapMatrix`:
@@ -213,6 +213,12 @@ theorem signlessLapMatrix_apply_of_ne {R : Type*} [AddMonoidWithOne R] {i j : V}
     G.signlessLapMatrix R i j = G.adjMatrix R i j := by
   simp [signlessLapMatrix, degMatrix, h]
 
+/-- The signless Laplacian of the empty graph is zero. -/
+@[simp]
+theorem signlessLapMatrix_bot (R : Type*) [AddMonoidWithOne R] :
+    (⊥ : SimpleGraph V).signlessLapMatrix R = 0 := by
+  simp [signlessLapMatrix_def]
+
 /-- Each entry of the signless Laplacian is nonnegative. -/
 theorem signlessLapMatrix_apply_nonneg {R : Type*} [AddMonoidWithOne R] [Preorder R]
     [AddLeftMono R] [ZeroLEOneClass R] (i j : V) : 0 ≤ G.signlessLapMatrix R i j := by
@@ -230,10 +236,8 @@ theorem signlessLapMatrix_apply_nonneg {R : Type*} [AddMonoidWithOne R] [Preorde
     |G.lapMatrix R i j| = G.signlessLapMatrix R i j := by
   by_cases h : i = j
   · subst j
-    simp [lapMatrix, degMatrix, abs_of_nonneg (Nat.cast_nonneg' (α := R) (G.degree i))]
-  · have hL : G.lapMatrix R i j = -G.adjMatrix R i j := by
-      simp [lapMatrix, degMatrix, h]
-    rw [hL, abs_neg, abs_of_nonneg (G.adjMatrix_apply_nonneg i j),
+    simp [abs_of_nonneg (Nat.cast_nonneg' (α := R) (G.degree i))]
+  · rw [G.lapMatrix_apply_of_ne h, abs_neg, abs_of_nonneg (G.adjMatrix_apply_nonneg i j),
       signlessLapMatrix_apply_of_ne _ h]
 
 /-- The signless Laplacian is symmetric. -/
@@ -385,11 +389,9 @@ theorem signDiagonal_mul_lapMatrix_mul_signDiagonal (R : Type*) [NonAssocRing R]
   ext i j
   rw [mul_diagonal, diagonal_mul]
   rcases eq_or_ne i j with rfl | hij
-  · have hL : G.lapMatrix R i i = G.degree i := by simp [lapMatrix, degMatrix]
-    rw [hL, signlessLapMatrix_apply_self]
+  · rw [lapMatrix_apply_self, signlessLapMatrix_apply_self]
     cases c i <;> simp
-  · have hL : G.lapMatrix R i j = -G.adjMatrix R i j := by simp [lapMatrix, degMatrix, hij]
-    rw [hL, signlessLapMatrix_apply_of_ne _ hij]
+  · rw [G.lapMatrix_apply_of_ne hij, signlessLapMatrix_apply_of_ne _ hij]
     by_cases ha : G.Adj i j
     · have hc := c.valid ha
       simp only [adjMatrix_apply, ha, ↓reduceIte]

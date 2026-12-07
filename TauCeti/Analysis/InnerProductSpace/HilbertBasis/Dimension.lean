@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Prod
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Reindex
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 public import TauCeti.Analysis.Normed.Lp.Basic
+import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.Analysis.Real.Cardinality
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
@@ -96,6 +97,8 @@ laws (`TauCeti.hilbertDim_prodLp`, `Submodule.hilbertDim_add_hilbertDim_quotient
   `TauCeti.nonempty_hilbertBasis_nat_iff`, `TauCeti.nonempty_linearIsometryEquiv_lp_nat_iff`:
   separability, countably infinite Hilbert dimension, and characterization of `ℓ²(ℕ, 𝕜)` up to
   unitary equivalence.
+* `TauCeti.exists_countable_linearIsometry_lp_of_separableSpace`: a separable inner product space
+  embeds isometrically into `ℓ²(ι, 𝕜)` for a countable `ι`.
 * `Orthonormal.lift_mk_le_of_forall_inner_eq_zero`: an orthonormal family is no larger than any
   family to which only `0` is orthogonal.
 * `ContinuousLinearMap.lift_hilbertDim_le_of_denseRange`: monotonicity along operators with dense
@@ -706,6 +709,16 @@ theorem nonempty_linearIsometryEquiv_of_separableSpace_of_not_finiteDimensional
   obtain ⟨eE⟩ := nonempty_linearIsometryEquiv_lp_nat_iff.2 ⟨inferInstance, hE⟩
   obtain ⟨eF⟩ := nonempty_linearIsometryEquiv_lp_nat_iff.2 ⟨inferInstance, hF⟩
   exact ⟨eE.trans eF.symm⟩
+
+/-- Every separable inner product space `E` over `𝕜`, complete or not, embeds linearly and
+isometrically into `ℓ²(ι, 𝕜)` for some countable index type `ι`, namely the index type of a
+Hilbert basis of the completion of `E`. -/
+theorem exists_countable_linearIsometry_lp_of_separableSpace (𝕜 : Type*) (E : Type u) [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [TopologicalSpace.SeparableSpace E] :
+    ∃ (ι : Type u) (_ : Countable ι), Nonempty (E →ₗᵢ[𝕜] ℓ²(ι, 𝕜)) := by
+  obtain ⟨w, b, -⟩ := exists_hilbertBasis 𝕜 (UniformSpace.Completion E)
+  exact ⟨w, b.orthonormal.countable_of_separableSpace,
+    ⟨b.repr.toLinearIsometry.comp UniformSpace.Completion.toComplₗᵢ⟩⟩
 
 /-- `ℓ²(ℕ, 𝕜)` and `ℓ²(ℤ, 𝕜)` both have Hilbert dimension `ℵ₀` and are linearly isometrically
 equivalent. -/

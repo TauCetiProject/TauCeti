@@ -54,6 +54,13 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
   The space `Q` is aspherical exactly when `i_{Q*}` is injective over `ℤ` in every degree
   (`isAspherical_iff_forall_injective_homologyMap_directMap_constContractibleLoop` in the namespace
   `TauCeti.BrownModel`).
+* If `π₂(Q, x)` is nontrivial, the kernel of `i_{Q*}` in degree `0` contains a copy of the
+  coefficient ring, an infinite cyclic subgroup over `ℤ`
+  (`exists_injective_homologyMap_directMap_constContractibleLoop_zero` in `TauCeti.BrownModel`).
+  The map `i_{Q*}` vanishes in every negative degree `-(n + 1)`
+  (`TauCeti.BrownModel.homologyMap_directMap_constContractibleLoop_succ_eq_zero`), and if moreover
+  `π_{j+2}(Q, x)` vanishes for `j ≤ n`, then over `ℤ` its kernel there is `π_{n+3}(Q, x)`
+  (`TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv`).
 * For an aspherical `Q`, such as a torus `ι → S¹` (`Circle.isAspherical_pi`), `i_Q` is a weak
   homotopy equivalence, so `i_{Q*}` is an isomorphism for every DG local system on `𝓛₀Q`, not only
   for `𝓕` (`TauCeti.BrownModel.quasiIso_directMap_constContractibleLoop`): no choice of DG
@@ -68,6 +75,8 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
 * `TauCeti.BrownModel.constContractibleLoopPullbackSingularHomologyIso`:
   `H^{-n}(i_Q^* 𝓕 ⊗ K_m) ≅ H_n(P_{⋆→Q} 𝓛₀Q; R)` in singular homology.
 * `TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopIso`: `ker i_{Q*} ≅ H~_n(Ω²Q)`.
+* `TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv`:
+  `ker i_{Q*} ≅ π_{n+3}(Q, x)` below the first nontrivial higher homotopy group.
 
 ## Main results
 
@@ -80,6 +89,10 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
   detect.
 * `TauCeti.BrownModel.exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two`: the
   mod-two kernel of `i_{Q*}` is nonzero.
+* `exists_injective_homologyMap_directMap_constContractibleLoop_zero` in `TauCeti.BrownModel`:
+  **Proposition 5.11, case `k = 2`**, a copy of the coefficient ring in the kernel in degree `0`.
+* `TauCeti.BrownModel.homologyMap_directMap_constContractibleLoop_succ_eq_zero`: `i_{Q*}` vanishes
+  in negative degrees.
 * `isAspherical_iff_forall_injective_homologyMap_directMap_constContractibleLoop` in the namespace
   `TauCeti.BrownModel`: `Q` is aspherical exactly when `i_{Q*}` is injective.
 * `TauCeti.BrownModel.quasiIso_directMap_constContractibleLoop`: for aspherical `Q`, `i_{Q*}` is an
@@ -410,6 +423,42 @@ theorem kernelHomologyMapDirectMapConstContractibleLoopIso_inv_ι (n : ℕ) :
   simp only [kernel.mapIso, kernel.lift_ι]
   rw [kernelBasedConstContractibleMoorePathsInclusionIso_inv_ι_assoc]
 
+/-- **Proposition 5.11 of Barraud–Damian–Humilière–Oancea, case `k = 2`.** In the setting of
+`TauCeti.BrownModel.homologyMap_directMap_moorePathFromSingularHomologyIso_hom`, if `π₂(Q, x)` is
+nontrivial, the kernel of the direct map `i_{Q*} : H(Q; i_Q^* 𝓕) → H(𝓛₀Q; 𝓕)` in degree `0`
+contains a copy of the coefficient ring `R`; for `R = ℤ` this is an infinite cyclic subgroup. -/
+theorem exists_injective_homologyMap_directMap_constContractibleLoop_zero
+    [Nontrivial (π_ 2 Q x)] :
+    ∃ f : R →ₗ[R] (M.cocycle.coefficientCochainComplex
+        ((DGLocalSystem.pullback R constContractibleLoop rfl).obj
+          (fibrationLocalSystem R (ContinuousMap.const Unit (constContractibleLoop x))
+            (constContractibleLoop x))).isDGRightModule).homology 0,
+      Function.Injective f ∧ ∀ r, (homologyMap (ν.directMap (fibrationLocalSystem R
+        (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) 0).hom
+          (f r) = 0 := by
+  obtain ⟨g, hg, hg0⟩ := exists_injective_singularHomology_basedConstContractibleMoorePaths_zero
+    (R := R) x
+  let e := (M.constContractibleLoopPullbackSingularHomologyIso Q x 0).symm.toLinearEquiv
+  exact ⟨e.toLinearMap ∘ₗ g, e.injective.comp hg, fun r ↦
+    (homologyMap_directMap_constContractibleLoop_inv_eq_zero_iff Q x M N ν hk_mem hk (g r)).2
+      (hg0 r)⟩
+
+/-- **The direct map of the constant loops vanishes in negative cohomological degrees.** In the
+setting of `TauCeti.BrownModel.homologyMap_directMap_moorePathFromSingularHomologyIso_hom`, the
+homology of `𝓛₀Q` with coefficients in `𝓕 = C_*(Ω𝓛₀Q)` is that of a point, so `i_{Q*}` is zero in
+degree `-(n + 1)` and its kernel there is all of `H(Q; i_Q^* 𝓕)`. -/
+theorem homologyMap_directMap_constContractibleLoop_succ_eq_zero (n : ℕ) :
+    homologyMap (ν.directMap (fibrationLocalSystem R
+        (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x)))
+      (-(n + 1 : ℕ)) = 0 := by
+  have h0 : homologyMap ((singularChains R).map
+      (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))) (n + 1) = 0 :=
+    singularHomologyMap_basedConstContractibleMoorePathsInclusion_succ_eq_zero
+      (ModuleCat.of R R) Q x n
+  rw [← cancel_mono (N.moorePathFromSingularHomologyIso (n + 1)).hom,
+    homologyMap_directMap_moorePathFromSingularHomologyIso_hom Q x M N ν hk_mem hk, h0,
+    comp_zero, zero_comp]
+
 end DirectMap
 
 /-- **Proposition 5.11 of Barraud–Damian–Humilière–Oancea.** Let `Q` be a path-connected space,
@@ -560,6 +609,76 @@ theorem quasiIso_directMap_constContractibleLoop (hQ : IsAspherical Q x)
     QuasiIso (ν.directMap 𝓕) :=
   M.quasiIso_directMap N
     (hQ.isWeakHomotopyEquivalence_constContractibleLoop.mooreLoopSpaceMap rfl) ν hk_mem hk 𝓕
+
+end BrownModel
+
+namespace BrownModel
+
+variable {Q x} [PathConnectedSpace Q] {H : Type*} {P S : Type} {ind : P → ℤ} {indS : S → ℤ}
+
+section Integral
+
+variable {M : BrownModel Q x H ℤ P ind}
+  {N : BrownModel (contractibleLoops Q) (constContractibleLoop x) H ℤ S indS}
+  (ν : RowFiniteContinuationCocycle
+    (M.cocycle.map (loopChainMap ℤ constContractibleLoop rfl)) N.cocycle)
+  {k : P → cubicalChainModule (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) H ℤ}
+  (hk_mem : ∀ y, k y ∈ cubicalChainModuleGrading
+    (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) H ℤ (-ind y - 1))
+  (hk : ∀ y, cubicalChainModuleDifferential
+      (MoorePathFrom (contractibleLoops Q) (constContractibleLoop x)) H ℤ (k y) +
+      rowFiniteSignedMap (R := ℤ)
+        (A := loopChainAlgebra (contractibleLoops Q) (constContractibleLoop x) ℤ)
+        (𝒜 := cubicalChainGrading
+          (MooreLoopSpace (contractibleLoops Q) (constContractibleLoop x)) ℤ) k
+        ((M.cocycle.map (loopChainMap ℤ constContractibleLoop rfl)).m y) =
+    cubicalChainModuleLinearMap ℤ (MoorePathFrom.map constContractibleLoop rfl)
+        (M.comparison y) -
+      Finsupp.linearCombination
+        (loopChainAlgebra (contractibleLoops Q) (constContractibleLoop x) ℤ) N.comparison (ν.ν y))
+
+include hk_mem hk
+
+/-- **Proposition 5.11 of Barraud–Damian–Humilière–Oancea, case `k > 2`.** Let `Q` be a
+path-connected space, `x` a point of `Q`, `𝓕 = C_*(Ω𝓛₀Q)` the DG local system of the inclusion
+of the constant loop `⋆` at `x` into `𝓛₀Q`, `M` and `N` Brown models at `x` and `⋆` over `ℤ`, and
+`ν` a continuation cocycle lifting the constant loops `i_Q : Q → 𝓛₀Q` up to a homotopy `k`. If
+`π_{j+2}(Q, x)` vanishes for `j ≤ n`, the first possibly nontrivial higher homotopy group being
+`π_{n+3}(Q, x)`, then the kernel of the direct map `i_{Q*} : H(Q; i_Q^* 𝓕) → H(𝓛₀Q; 𝓕)` in degree
+`-(n + 1)`, which is the whole group `H(Q; i_Q^* 𝓕)` there
+(`TauCeti.BrownModel.homologyMap_directMap_constContractibleLoop_succ_eq_zero`), is isomorphic to
+`π_{n+3}(Q, x)`. -/
+def kernelHomologyMapDirectMapConstContractibleLoopAddEquiv (n : ℕ)
+    (hQ : ∀ j ≤ n, Subsingleton (π_ (j + 2) Q x)) :
+    Additive (π_ (n + 3) Q x) ≃+ ↑(kernel (homologyMap (ν.directMap (fibrationLocalSystem ℤ
+      (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x)))
+        (-(n + 1 : ℕ))) : ModuleCat.{0} ℤ) :=
+  (basedConstContractibleMoorePathsHomologyAddEquiv x n hQ).trans
+    (kernelIsoOfEq
+        (homologyMap_directMap_constContractibleLoop_succ_eq_zero Q x M N ν hk_mem hk n) ≪≫
+      kernelZeroIsoSource ≪≫
+      M.constContractibleLoopPullbackSingularHomologyIso Q x (n + 1)).symm.toLinearEquiv.toAddEquiv
+
+/-- `TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv`, followed by the
+inclusion of the kernel of `i_{Q*}`, is the Hurewicz isomorphism
+`TauCeti.basedConstContractibleMoorePathsHomologyAddEquiv` of the path space `P_{⋆→Q} 𝓛₀Q`,
+followed by the inverse of `TauCeti.BrownModel.constContractibleLoopPullbackSingularHomologyIso`. -/
+theorem kernel_ι_kernelHomologyMapDirectMapConstContractibleLoopAddEquiv_apply (n : ℕ)
+    (hQ : ∀ j ≤ n, Subsingleton (π_ (j + 2) Q x)) (a : Additive (π_ (n + 3) Q x)) :
+    kernel.ι (homologyMap (ν.directMap (fibrationLocalSystem ℤ
+        (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x)))
+        (-(n + 1 : ℕ)))
+        (kernelHomologyMapDirectMapConstContractibleLoopAddEquiv ν hk_mem hk n hQ a) =
+      (M.constContractibleLoopPullbackSingularHomologyIso Q x (n + 1)).inv
+        (basedConstContractibleMoorePathsHomologyAddEquiv x n hQ a) := by
+  have h : (kernelIsoOfEq
+      (homologyMap_directMap_constContractibleLoop_succ_eq_zero Q x M N ν hk_mem hk n) ≪≫
+      kernelZeroIsoSource ≪≫ M.constContractibleLoopPullbackSingularHomologyIso Q x (n + 1)).inv ≫
+        kernel.ι _ = (M.constContractibleLoopPullbackSingularHomologyIso Q x (n + 1)).inv := by
+    simp [kernelZeroIsoSource_inv]
+  exact ConcreteCategory.congr_hom h _
+
+end Integral
 
 end BrownModel
 

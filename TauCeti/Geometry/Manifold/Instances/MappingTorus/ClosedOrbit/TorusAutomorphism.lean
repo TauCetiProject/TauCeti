@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.CatMap
 public import TauCeti.Dynamics.TorusAutomorphism.Torsion.Zeta
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Lefschetz
-public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorsionLabel
+public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorsionLabel.Torus
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Matrix.CokernelIndex
 

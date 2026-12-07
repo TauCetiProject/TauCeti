@@ -29,6 +29,10 @@ induces a forcing equivalence, and so do the following constructions:
   map, in particular to the nonzero elements of `RO(P)`: forcing with `P` is forcing
   with these nonzero elements, ordered as in the Boolean algebra.
 
+An order isomorphism of preorders extends uniquely to an order isomorphism of their completions
+compatible with given completion maps into complete Boolean algebras. In particular every
+automorphism of a preorder extends to an automorphism of its completion.
+
 Finally, a preorder is forcing equivalent to the one-condition order, whose completion is the
 two-element algebra `Prop`, exactly when it is nonempty and any two of its conditions are
 compatible.
@@ -36,12 +40,17 @@ compatible.
 ## Main declarations
 
 * `TauCeti.Forcing.CompletionMap.comp`: precomposition of a completion map with a dense map.
+* `TauCeti.Forcing.CompletionMap.compOrderIso`: precomposition of a completion map with an order
+  isomorphism.
 * `TauCeti.Forcing.CompletionMap.trans`: postcomposition of a completion map with an order
   isomorphism.
 * `TauCeti.Forcing.CompletionMap.subtypeNeBot`: the inclusion of the nonzero elements of a Boolean
   algebra is a completion map.
 * `TauCeti.Forcing.CompletionMap.toProp`: the completion map into the two-element algebra `Prop`
   of a nonempty preorder whose conditions are pairwise compatible.
+* `TauCeti.Forcing.CompletionMap.orderIsoOfOrderIso`,
+  `TauCeti.Forcing.CompletionMap.eq_orderIsoOfOrderIso`: the order isomorphism of completions
+  induced by an order isomorphism of preorders, and its uniqueness.
 * `TauCeti.Forcing.ForcingEquivalent`: isomorphism of regular-open completions.
 * `TauCeti.Forcing.nonempty_regularCompletion_orderIso_iff`: `RO(P)` is isomorphic to a complete
   Boolean algebra exactly when `P` has a completion map into it.
@@ -94,6 +103,15 @@ theorem coe_comp (e : CompletionMap Q B) (f : P →o Q)
     ⇑(e.comp f hf hd) = e ∘ f :=
   (rfl)
 
+/-- Precomposition of a completion map of `Q` with an order isomorphism `φ : P ≃o Q`. -/
+def compOrderIso (e : CompletionMap Q B) (φ : P ≃o Q) : CompletionMap P B :=
+  e.comp φ (fun _ _ ⟨s, hsp, hsp'⟩ ↦ ⟨φ.symm s, φ.symm_apply_le.2 hsp, φ.symm_apply_le.2 hsp'⟩)
+    fun q ↦ ⟨φ.symm q, (φ.apply_symm_apply q).le⟩
+
+@[simp]
+theorem coe_compOrderIso (e : CompletionMap Q B) (φ : P ≃o Q) : ⇑(e.compOrderIso φ) = e ∘ φ :=
+  (rfl)
+
 /-- Postcomposition of a completion map with an order isomorphism of Boolean algebras. -/
 def trans (e : CompletionMap P B) (φ : B ≃o C) : CompletionMap P C where
   toFun p := φ (e p)
@@ -126,6 +144,61 @@ theorem coe_subtypeNeBot : ⇑(subtypeNeBot B) = Subtype.val :=
   (rfl)
 
 end BooleanAlgebra
+
+section CompleteBooleanAlgebra
+
+variable {R : Type*} {E : Type*} [Preorder R] [CompleteBooleanAlgebra B] [CompleteBooleanAlgebra C]
+  [CompleteBooleanAlgebra E]
+
+/-- The order isomorphism of completions induced by an order isomorphism of conditions: for
+completion maps `e : P → B` and `f : Q → C` into complete Boolean algebras, an order isomorphism
+`π : P ≃o Q` extends to the unique order isomorphism `B ≃o C` sending `e p` to `f (π p)`
+(`TauCeti.Forcing.CompletionMap.eq_orderIsoOfOrderIso`). For an automorphism of `P`, this is the
+automorphism of its completion through which it acts on Boolean-valued names. Being an order
+isomorphism, it preserves arbitrary suprema and infima and the Boolean operations. -/
+def orderIsoOfOrderIso (e : CompletionMap P B) (f : CompletionMap Q C) (π : P ≃o Q) : B ≃o C :=
+  e.regularCompletionOrderIso.symm.trans (f.compOrderIso π).regularCompletionOrderIso
+
+/-- The induced isomorphism sends the image of `p` to the image of `π p`. -/
+@[simp]
+theorem orderIsoOfOrderIso_apply (e : CompletionMap P B) (f : CompletionMap Q C) (π : P ≃o Q)
+    (p : P) : e.orderIsoOfOrderIso f π (e p) = f (π p) := by
+  rw [orderIsoOfOrderIso, OrderIso.trans_apply, ← e.regularCompletionOrderIso_regularCondition,
+    OrderIso.symm_apply_apply, regularCompletionOrderIso_regularCondition, coe_compOrderIso,
+    Function.comp_apply]
+
+/-- Uniqueness of the induced isomorphism: it is the only order isomorphism `B ≃o C` sending
+`e p` to `f (π p)` for every condition `p`. -/
+theorem eq_orderIsoOfOrderIso {e : CompletionMap P B} {f : CompletionMap Q C} {π : P ≃o Q}
+    {ψ : B ≃o C} (hψ : ∀ p, ψ (e p) = f (π p)) : ψ = e.orderIsoOfOrderIso f π := by
+  have h : e.regularCompletionOrderIso.trans ψ = (f.compOrderIso π).regularCompletionOrderIso :=
+    eq_regularCompletionOrderIso _ fun p ↦ by
+      rw [OrderIso.trans_apply, regularCompletionOrderIso_regularCondition, hψ, coe_compOrderIso,
+        Function.comp_apply]
+  rw [orderIsoOfOrderIso, ← h, ← OrderIso.trans_assoc, OrderIso.symm_trans_self,
+    OrderIso.refl_trans]
+
+@[simp]
+theorem orderIsoOfOrderIso_refl (e : CompletionMap P B) :
+    e.orderIsoOfOrderIso e (OrderIso.refl P) = OrderIso.refl B :=
+  (eq_orderIsoOfOrderIso fun _ ↦ rfl).symm
+
+@[simp]
+theorem orderIsoOfOrderIso_symm (e : CompletionMap P B) (f : CompletionMap Q C) (π : P ≃o Q) :
+    (e.orderIsoOfOrderIso f π).symm = f.orderIsoOfOrderIso e π.symm :=
+  eq_orderIsoOfOrderIso fun q ↦ by
+    rw [OrderIso.symm_apply_eq, orderIsoOfOrderIso_apply, OrderIso.apply_symm_apply]
+
+@[simp]
+theorem orderIsoOfOrderIso_trans (e : CompletionMap P B) (f : CompletionMap Q C)
+    (g : CompletionMap R E) (π : P ≃o Q) (σ : Q ≃o R) :
+    (e.orderIsoOfOrderIso f π).trans (f.orderIsoOfOrderIso g σ) =
+      e.orderIsoOfOrderIso g (π.trans σ) :=
+  eq_orderIsoOfOrderIso fun p ↦ by
+    rw [OrderIso.trans_apply, orderIsoOfOrderIso_apply, orderIsoOfOrderIso_apply,
+      OrderIso.trans_apply]
+
+end CompleteBooleanAlgebra
 
 /-- The constant map with value `⊤` from a nonempty preorder in which any two conditions are
 compatible into the two-element algebra `Prop` is a completion map. -/
@@ -182,9 +255,7 @@ theorem forcingEquivalent_of_dense (f : P →o Q)
 
 /-- Order-isomorphic preorders are forcing equivalent. -/
 theorem _root_.OrderIso.forcingEquivalent (φ : P ≃o Q) : ForcingEquivalent P Q :=
-  forcingEquivalent_of_dense φ.toOrderHom
-    (fun _ _ ⟨s, hsp, hsp'⟩ ↦ ⟨φ.symm s, φ.symm_apply_le.2 hsp, φ.symm_apply_le.2 hsp'⟩)
-    fun q ↦ ⟨φ.symm q, (φ.apply_symm_apply q).le⟩
+  ⟨(regularCompletionMap.compOrderIso φ).regularCompletionOrderIso⟩
 
 /-- A preorder is forcing equivalent to its antisymmetrization. -/
 theorem forcingEquivalent_antisymmetrization :

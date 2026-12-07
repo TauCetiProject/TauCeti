@@ -196,8 +196,7 @@ private theorem exists_coefficient_eq_sharp_sub_ofSpatial {a : Symbol n V W m}
   have hsm := isSmoothing_sharp_sub_ofSpatial hab (ψ.smooth ⊤)
     (fun x ξ ↦ coefficient_smulLeft (ψ.smooth ⊤) b (x, ξ)) hc hca
   obtain ⟨R, hR⟩ := isSmoothing_iff.1 hsm μ
-  refine ⟨R, isSmoothing_iff.2 fun μ' ↦ (isSmoothing_iff.1 hsm μ').imp fun _ h ↦ h.trans hR.symm,
-    ?_, hR⟩
+  refine ⟨R, hsm.of_coefficient_eq hR, ?_, hR⟩
   exact (((hasCompactSpatialSupport_smulLeft _ hψ b).sharp hc).sub
     (((hasCompactSpatialSupport_ofSpatial_iff _).2 hψ.smul_right).inclusion _)).of_coefficient_eq
       hR

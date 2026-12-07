@@ -48,6 +48,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
   refinements of the labelling.
 * `TauCeti.leviSubgroup_le_blockTriangularGroup`: the Levi subgroup is contained in the block
   upper triangular subgroup.
+* `TauCeti.blockTriangularGroup_inf_leviSubgroup_le`: a block-diagonal block triangular element
+  stays block triangular for any ranking `b'` whose strict inequalities between indices with the
+  same label are strict inequalities of `b`.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
@@ -59,6 +62,9 @@ The definitions are adapted from the Lean project grh-lean, also called riemann-
 `src/Lib/General/Groups/BesselGroups.lean` (declarations `New.parabolic`, `New.agreeWithOneOn`,
 `New.unitriangular`, `New.levi`, `New.parahoric`). Here the Levi and parahoric subgroups are
 stated for any index type, commutative ring, and ideal.
+`TauCeti.blockTriangularGroup_inf_leviSubgroup_le` is adapted from
+`New.IsBorelMatrix.of_mem_blockDiagAlg` in `src/Lib/DiscreteSeries/Holomorphic/ModelFunction.lean`
+of the same project (commit `72fead1`).
 -/
 
 public section
@@ -212,6 +218,19 @@ variable {τ} in
 theorem leviSubgroup_le_blockTriangularGroup [LinearOrder α] :
     leviSubgroup τ R ≤ blockTriangularGroup R τ :=
   fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦ (mem_leviSubgroup τ).mp hg _ _ hji.ne'
+
+variable {τ} in
+/-- A block-diagonal element of `blockTriangularGroup R b` for the labelling `τ` lies in
+`blockTriangularGroup R b'` for every ranking `b'` whose strict inequalities between indices with
+the same label are strict inequalities of `b`. -/
+theorem blockTriangularGroup_inf_leviSubgroup_le {β γ : Type*} [LinearOrder β] [LinearOrder γ]
+    {b : n → β} {b' : n → γ} (h : ∀ i j, τ i = τ j → b' j < b' i → b j < b i) :
+    blockTriangularGroup R b ⊓ leviSubgroup τ R ≤ blockTriangularGroup R b' := by
+  rintro g ⟨hg, hl⟩
+  refine mem_blockTriangularGroup_iff.mpr fun i j hij ↦ ?_
+  by_cases hτ : τ i = τ j
+  · exact mem_blockTriangularGroup_iff.mp hg (h i j hτ hij)
+  · exact (mem_leviSubgroup τ).mp hl i j hτ
 
 /-- Every invertible diagonal matrix lies in `leviSubgroup τ R`. -/
 theorem diagGL_mem_leviSubgroup (t : n → Rˣ) :

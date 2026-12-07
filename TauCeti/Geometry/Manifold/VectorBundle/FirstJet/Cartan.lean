@@ -78,6 +78,10 @@ particular the graph of the first jet `y ↦ j¹s(y)` of a section is tangent to
   to the Cartan distribution.
 * `TauCeti.FirstJetBundle.zeroSectionTangentEquiv_symm_mem_cartanDistribution_iff`: the Cartan
   distribution along the zero section, in the canonical splitting `TₓM × J¹Vₓ`.
+* `TauCeti.FirstJetBundle.exists_eq_zeroSectionTangentEquiv_symm_ofDeriv`: every vector of the
+  Cartan distribution at a zero jet is `(a, B)` for a tangent vector `a` and a homomorphism `B`.
+* `TauCeti.FirstJetBundle.mvfderiv_trivializationAt_snd_fst_zeroSection`: along the zero section,
+  the differential of the value coordinate of a first-jet chart is the Cartan form.
 
 ## References
 
@@ -445,6 +449,46 @@ theorem zeroSectionTangentEquiv_symm_ofDeriv_mem_cartanDistribution
       cartanDistribution I F V (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x) :=
   (zeroSectionTangentEquiv_symm_mem_cartanDistribution_iff x a _).2
     (congrArg (fun T ↦ T B) (value_comp_ofDeriv I F x))
+
+/-- Every tangent vector of the Cartan distribution at the zero jet over `x` is `(a, B)`, in the
+canonical splitting `TₓM × J¹Vₓ` along the zero section, for a tangent vector `a` of `M` and the
+first jet of a homomorphism `B : TₓM →L Vₓ`. -/
+theorem exists_eq_zeroSectionTangentEquiv_symm_ofDeriv [∀ x, IsTopologicalAddGroup (V x)]
+    [∀ x, ContinuousSMul 𝕜 (V x)] {x : M}
+    {u : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F)))
+      (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x)}
+    (hu : u ∈ cartanDistribution I F V (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x)) :
+    ∃ (a : TangentSpace I x) (B : TangentSpace I x →L[𝕜] V x),
+      u = (Bundle.zeroSectionTangentEquiv (I := I) x).symm (a, ofDeriv I F x B) := by
+  set p := Bundle.zeroSectionTangentEquiv (I := I) x u
+  have hp : u = (Bundle.zeroSectionTangentEquiv (I := I) x).symm (p.1, p.2) :=
+    ((Bundle.zeroSectionTangentEquiv (I := I) x).symm_apply_apply u).symm
+  rw [hp, zeroSectionTangentEquiv_symm_mem_cartanDistribution_iff] at hu
+  obtain ⟨B, hB⟩ : p.2 ∈ LinearMap.range (ofDeriv I F (V := V) x).toLinearMap := by
+    rw [range_ofDeriv, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+    exact hu
+  rw [ContinuousLinearMap.coe_coe] at hB
+  exact ⟨p.1, B, hp.trans (by rw [hB])⟩
+
+/-- Along the zero section of `J¹V`, the differential of the value coordinate in the first-jet
+chart at `b₀` is the Cartan form read in the trivialization of `V` at `b₀`. -/
+theorem mvfderiv_trivializationAt_snd_fst_zeroSection {b₀ x : M}
+    (hx : x ∈ baseSet (H := H) F V b₀)
+    (v : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F)))
+      (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x)) :
+    mvfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F)))
+        (fun z ↦ (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) b₀ z).2.1)
+        (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x) v =
+      (trivializationAt F V b₀).continuousLinearMapAt 𝕜 x
+        (cartanForm I F V (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x) v) := by
+  have h := continuousLinearMapAt_cartanForm (I := I) (V := V) (b₀ := b₀)
+    (j := zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x) hx v
+  -- The zero jet has derivative coordinate `0` in every trivialization.
+  have h0 : (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) b₀
+      (zeroSection (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x)).2 = 0 := by
+    rw [Trivialization.zeroSection (R := 𝕜) _ (by rw [baseSet_trivializationAt]; exact hx)]
+  rw [h0, Prod.snd_zero, zero_apply, sub_zero] at h
+  exact h.symm
 
 /-- **The Cartan distribution in the charts of `J¹V`.** Near a first jet `j₀`, the Cartan
 distribution is the preimage, under the derivative of the chart at `j₀`, of the kernel of the

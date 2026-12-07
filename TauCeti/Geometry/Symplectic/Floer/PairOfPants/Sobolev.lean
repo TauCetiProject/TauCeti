@@ -321,14 +321,6 @@ theorem norm_sub_endCenter_sq_le_mul_inv_cylindricalWeight (q : Puncture) {z : �
   rw [← div_eq_mul_inv, le_div_iff₀ (isWeight_cylindricalWeight.pos z hz)]
   exact norm_sub_endCenter_sq_mul_cylindricalWeight_le q hz h
 
-/-- The distance from a point of the positive end chart of `q` to the center of the end:
-`|φ'_q(s, t) - c_q| = |b_q| exp (∓2πs)`, with the sign of the end. -/
-theorem norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter (q : Puncture) (ζ : ℝ × ℝ) :
-    ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ =
-      ‖q.endScale‖ * exp (-(2 * π * (q.endSign * ζ.1))) := by
-  rw [positiveEndChart_apply, equivRealProdCLM_symm_endChart, norm_cylindricalEndLift_sub_endCenter]
-  simp [endRadius_def]
-
 /-- **The `W^{1,2}` density on the ends, from the weighted density.** On the part `±s ≥ 0` of the
 end `q`, the `W^{1,2}` density `‖∂s ζ‖² + ‖∂t ζ‖² + ‖ζ‖²` of `ζ = ξ ∘ φ_q` in the end coordinates
 is at most twice the Jacobian of `φ_q` times the weighted density

@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.Topology
+
 /-!
 # Pulling back group-level moment maps along equivariant maps
 
@@ -18,7 +21,9 @@ fundamental vector fields to fundamental vector fields
 pulls back (`TauCeti.SmoothTwoForm.IsMomentMap.mpullback`), and the defect of `μ ∘ f` is the
 defect of `μ` along `f` (`TauCeti.momentDefect_comp`). In particular an equivariant
 symplectomorphism `f`, for which `f^* σ = τ`, carries group-level moment maps of `(M, σ)` to those
-of `(N, τ)`.
+of `(N, τ)`. For a map `f` which is equivariant and symplectic only on an open set `S`, such as a
+partial diffeomorphism, a group-level moment map `μ'` of `(N, τ)` with `μ (f y₀) = μ' y₀` at some
+`y₀ ∈ S` agrees with `μ ∘ f` on some `G`-invariant open neighbourhood of `y₀`.
 
 ## Main results
 
@@ -26,6 +31,10 @@ of `(N, τ)`.
   `(g, f y)`.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback`: pullback of a group-level moment map
   along a smooth equivariant map.
+* `exists_isOpen_forall_apply_eq_of_apply_eq`, in the namespace
+  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`: along a map which is equivariant and symplectic
+  only on an open set, two group-level moment maps agreeing at one point agree on a `G`-invariant
+  open neighbourhood of it.
 
 ## References
 
@@ -90,6 +99,58 @@ theorem mpullback {EN HN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [
       mfderiv_fundamentalVectorField_of_map_smul (hf.mdifferentiableAt (by simp))
         ((ContMDiffSMul.contMDiff_smul_const (n := 1) y).mdifferentiableAt one_ne_zero) (hfg · y) ξ
   apply_smul g y := by rw [Function.comp_apply, Function.comp_apply, hfg, h.apply_smul]
+
+open Set Pointwise in
+/-- **Group-level moment maps agree near an orbit along an equivariant symplectic map.** Let
+`f : N → M` be differentiable on an open set `S`, satisfy `f (g • y) = g • f y` for `y ∈ S`, and
+pull `σ` back to `τ` at the points of `S`. Let `μ` and `μ'` be group-level moment maps of `(M, σ)`
+and `(N, τ)` with `μ (f y₀) = μ' y₀` for some `y₀ ∈ S`. Then `μ ∘ f = μ'` on some `G`-invariant
+open neighbourhood of `y₀`. -/
+theorem exists_isOpen_forall_apply_eq_of_apply_eq {EN HN : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [CompleteSpace EN] [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] [IsManifold IN ∞ N] [MulAction G N]
+    [ContMDiffSMul I IN ∞ G N] (h : σ.IsEquivariantMomentMap μ) {τ : SmoothTwoForm IN N}
+    {μ' : N → Module.Dual ℝ (GroupLieAlgebra I G)} (h' : τ.IsEquivariantMomentMap μ')
+    {f : N → M} {S : Set N} (hS : IsOpen S) (hf : ∀ y ∈ S, MDifferentiableAt IN I' f y)
+    (hfg : ∀ (g : G), ∀ y ∈ S, f (g • y) = g • f y)
+    (hfσ : ∀ y ∈ S, ∀ v w : TangentSpace IN y,
+      σ.eval₂ (f y) (mfderiv IN I' f y v) (mfderiv IN I' f y w) = τ.eval₂ y v w)
+    {y₀ : N} (hy₀ : y₀ ∈ S) (hμ : μ (f y₀) = μ' y₀) :
+    ∃ W : Set N, IsOpen W ∧ y₀ ∈ W ∧ (∀ g : G, ∀ y ∈ W, g • y ∈ W) ∧ ∀ y ∈ W, μ (f y) = μ' y := by
+  have : LocallyPathConnectedSpace N := IN.locallyPathConnectedSpace_of_chartedSpace N
+  have : ContinuousSMul G N := ContMDiffSMul.continuousSMul (I := I) (I' := IN) ∞
+  set C := connectedComponentIn S y₀
+  have hC : IsOpen C := hS.connectedComponentIn
+  have hCS : C ⊆ S := connectedComponentIn_subset S y₀
+  have hy₀C : y₀ ∈ C := mem_connectedComponentIn hy₀
+  -- On `S`, `f` relates the fundamental vector fields, so `μ ∘ f` and `μ'` have components with
+  -- the same differential; they are equal on the connected component `C`.
+  have hgen (y : N) (hy : y ∈ S) (ξ : GroupLieAlgebra I G) :
+      mfderiv IN I' f y (InfinitesimalAction.fundamental I G IN N ξ y) =
+        InfinitesimalAction.fundamental I G I' M ξ (f y) := by
+    simpa only [InfinitesimalAction.fundamental_apply] using
+      mfderiv_fundamentalVectorField_of_map_smul (hf y hy)
+        ((ContMDiffSMul.contMDiff_smul_const (n := 1) y).mdifferentiableAt one_ne_zero)
+        (fun g ↦ hfg g y hy) ξ
+  have hC₀ : ∀ y ∈ C, μ (f y) = μ' y := by
+    intro y hy
+    refine LinearMap.ext fun ξ ↦ sub_eq_zero.1 ?_
+    have hdiff : MDifferentiableOn IN 𝓘(ℝ) (fun z ↦ μ (f z) ξ - μ' z ξ) C := fun z hz ↦
+      (((h.mdifferentiableAt ξ (f z)).comp z (hf z (hCS hz))).sub
+        (h'.mdifferentiableAt ξ z)).mdifferentiableWithinAt
+    refine (hdiff.apply_eq_of_mfderiv_eq_zero hC isPreconnected_connectedComponentIn
+      (fun z hz ↦ h'.mfderiv_comp_sub_eq_zero h.toIsMomentMap (hf z (hCS hz)) (hgen z (hCS hz))
+        (hfσ z (hCS hz)) ξ) hy hy₀C).trans ?_
+    rw [hμ, sub_self]
+  -- By coadjoint equivariance they also agree on the translates of `C`.
+  have hmem {y : N} : y ∈ ⋃ g : G, g • C ↔ ∃ g : G, ∃ c ∈ C, g • c = y := by
+    simp only [mem_iUnion, mem_smul_set]
+  refine ⟨⋃ g : G, g • C, isOpen_iUnion fun g ↦ hC.smul g, hmem.2 ⟨1, y₀, hy₀C, one_smul G y₀⟩,
+    fun g y hy ↦ ?_, fun y hy ↦ ?_⟩
+  · obtain ⟨k, c, hc, rfl⟩ := hmem.1 hy
+    exact hmem.2 ⟨g * k, c, hc, mul_smul g k c⟩
+  · obtain ⟨g, c, hc, rfl⟩ := hmem.1 hy
+    rw [hfg g c (hCS hc), h.apply_smul, hC₀ c hc, h'.apply_smul]
 
 end IsEquivariantMomentMap
 

@@ -262,6 +262,22 @@ theorem IsLtDistributiveLaw.iInf_sSup_eq [CompleteLattice B] (h : IsLtDistributi
     ⨅ i, sSup (S i) = ⨆ f : ∀ i, S i, ⨅ i, (f i : B) :=
   h ι hι S
 
+/-- Under the `<κ`-distributive law, a meet of fewer than `κ` indexed suprema is the supremum, over
+choice functions, of the corresponding meets. This is the indexed form of
+`TauCeti.Forcing.IsLtDistributiveLaw.iInf_sSup_eq`, and the analogue of `iInf_iSup_eq` for
+completely distributive lattices. -/
+theorem IsLtDistributiveLaw.iInf_iSup_eq [CompleteLattice B] (h : IsLtDistributiveLaw κ B)
+    {ι : Type w} (hι : #ι < κ) {β : ι → Sort*} (g : ∀ i, β i → B) :
+    ⨅ i, ⨆ j, g i j = ⨆ f : ∀ i, β i, ⨅ i, g i (f i) := by
+  refine le_antisymm ?_ le_iInf_iSup
+  have hlaw := h.iInf_sSup_eq hι fun i ↦ Set.range (g i)
+  simp only [sSup_range] at hlaw
+  rw [hlaw]
+  -- A choice of a member of each range is the image of a choice of indices.
+  refine iSup_le fun f ↦ ?_
+  choose j hj using fun i ↦ (f i).property
+  exact le_iSup_of_le j (iInf_mono fun i ↦ (hj i).ge)
+
 /-- The distributive law for a larger cardinal implies the law for a smaller one. -/
 theorem IsLtDistributiveLaw.mono [CompleteLattice B] (h : IsLtDistributiveLaw κ B)
     (hκ : κ' ≤ κ) : IsLtDistributiveLaw κ' B :=
