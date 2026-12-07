@@ -169,11 +169,9 @@ which are their intersections. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.preimage_finite_product {Y : Scheme.{u}} (f : X ⟶ Y)
     {J : Type*} [Finite J] (U : J → Y.Opens) :
     f ⁻¹ᵁ ∏ᶜ U = ∏ᶜ fun j ↦ f ⁻¹ᵁ U j := by
-  classical
   have := Fintype.ofFinite J
-  exact (congrArg (f ⁻¹ᵁ ·) (CompleteLattice.finite_product_eq_finset_image_inf U id)).trans <|
-    (f.preimage_finset_inf _ U).trans
-      (CompleteLattice.finite_product_eq_finset_image_inf (fun j ↦ f ⁻¹ᵁ U j) id).symm
+  rw [CompleteLattice.finite_product_eq_finset_univ_inf, f.preimage_finset_inf,
+    CompleteLattice.finite_product_eq_finset_univ_inf]
 
 /-- Along an affine morphism, the inverse images of a family of opens whose nonempty finite
 intersections are affine again have affine nonempty finite intersections. -/
