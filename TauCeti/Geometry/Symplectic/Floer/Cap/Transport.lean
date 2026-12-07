@@ -469,15 +469,9 @@ theorem transportAlong_fromPath_mk {x : X} {γ₀ : Ω X x}
         FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (F.conjLoopPath.symm.trans
           ((d.map F.basepointPath.conjLoop.continuous).trans
             F.basepointPath.conjLoopContraction))) := by
-  -- the inverse of the class of a path of loops is the class of the reversed path
-  have hinv : inv (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk F.conjLoopPath)) =
-      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk F.conjLoopPath.symm) :=
-    IsIso.inv_eq_of_hom_inv_id (by
-      rw [FundamentalGroupoid.comp_eq, Path.Homotopic.Quotient.mk_symm,
-        Path.Homotopic.Quotient.trans_symm]
-      exact (FundamentalGroupoid.id_eq_path_refl _).symm)
   rw [transportAlong_def, transport_def, HomotopyWith.conjLoopHom_def, IsIso.inv_comp,
-    IsIso.inv_inv, hinv, FundamentalGroupoid.map_map, ← Path.Homotopic.Quotient.mk_map]
+    IsIso.inv_inv, FundamentalGroupoid.inv_fromPath_mk, FundamentalGroupoid.map_map,
+    ← Path.Homotopic.Quotient.mk_map]
   -- composites of path classes are the classes of the concatenated paths
   rw [Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.mk_trans,
     ← FundamentalGroupoid.comp_eq, ← FundamentalGroupoid.comp_eq]
