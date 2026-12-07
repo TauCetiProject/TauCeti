@@ -163,15 +163,20 @@ theorem Functor.isProarrowEquipment_toPseudofunctor
     (hiso : ∀ {a b : C} (f : a ⟶ b), IsIso (Φ.map f)) :
     Φ.toPseudofunctor.IsProarrowEquipment where
   bijective_obj :=
-    ⟨fun ⟨a⟩ ⟨b⟩ h ↦ congrArg LocallyDiscrete.mk (hobj.injective (congrArg LocallyDiscrete.as h)),
-      fun ⟨d⟩ ↦ let ⟨c, hc⟩ := hobj.surjective d; ⟨⟨c⟩, LocallyDiscrete.ext hc⟩⟩
-  full_mapFunctor _ _ :=
+    ⟨fun ⟨a⟩ ⟨b⟩ h ↦ by
+      simp only [Functor.toPseudofunctor_obj] at h
+      exact congrArg LocallyDiscrete.mk (hobj.injective (LocallyDiscrete.mk.inj h)),
+      fun ⟨d⟩ ↦ by
+        obtain ⟨c, hc⟩ := hobj.surjective d
+        exact ⟨⟨c⟩, by simp only [Functor.toPseudofunctor_obj, hc]⟩⟩
+  full_mapFunctor := fun ⟨_⟩ ⟨_⟩ ↦
     ⟨fun {f g} η ↦ by
       obtain ⟨f⟩ := f
       obtain ⟨g⟩ := g
-      exact ⟨eqToHom (Discrete.ext
-        (Φ.map_injective (congrArg Discrete.as (LocallyDiscrete.eq_of_hom η)))),
-        Subsingleton.elim _ _⟩⟩
+      have hη := congrArg Discrete.as (LocallyDiscrete.eq_of_hom η)
+      simp only [PrelaxFunctor.mapFunctor_obj, Functor.toPseudofunctor_map,
+        Quiver.Hom.toLoc_as] at hη
+      exact ⟨eqToHom (Discrete.ext (Φ.map_injective hη)), Subsingleton.elim _ _⟩⟩
   faithful_mapFunctor _ _ := ⟨fun _ ↦ Subsingleton.elim _ _⟩
   isLeftAdjoint_map {a b} f := by
     obtain ⟨a⟩ := a
@@ -186,8 +191,13 @@ discrete bicategories. -/
 instance Pseudofunctor.isProarrowEquipment_coreInclusion (C : Type u₁) [Category.{v₁} C] :
     (Core.inclusion C).toPseudofunctor.IsProarrowEquipment :=
   (Core.inclusion C).isProarrowEquipment_toPseudofunctor
-    ⟨fun ⟨_⟩ ⟨_⟩ h ↦ congrArg Core.mk h, fun d ↦ ⟨⟨d⟩, rfl⟩⟩
-    (fun f ↦ f.iso.isIso_hom)
+    ⟨fun ⟨_⟩ ⟨_⟩ h ↦ by
+        simp only [Core.inclusion_obj] at h
+        exact congrArg Core.mk h,
+      fun d ↦ ⟨⟨d⟩, by simp only [Core.inclusion_obj]⟩⟩
+    (fun f ↦ by
+      rw [Core.inclusion_map]
+      exact f.iso.isIso_hom)
 
 /-- The identity pseudofunctor on the locally discrete bicategory of a groupoid is a proarrow
 equipment. -/
