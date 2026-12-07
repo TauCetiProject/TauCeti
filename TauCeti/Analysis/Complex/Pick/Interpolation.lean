@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Complex.Pick.SchurUnstep
 import Mathlib.Data.Fintype.Option
 import TauCeti.Analysis.Complex.Conformal.Moebius
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -98,29 +99,22 @@ theorem norm_le_one_of_posSemidef_pickMatrix {z w : ι → ℂ} (hP : (pickMatri
 equal values. -/
 theorem eq_of_posSemidef_pickMatrix {z w : ι → ℂ} (hP : (pickMatrix z w).PosSemidef) {i j : ι}
     (hz : ‖z i‖ < 1) (hij : z i = z j) : w i = w j := by
-  have h := sub_nonneg.mpr (hP.apply_mul_apply_le_apply_mul_apply i j)
+  have h := hP.normSq_le i j
   have hr := one_sub_sq_norm_pos_of_norm_lt_one hz
-  have hd : 1 - z i * conj (z i) = ((1 - ‖z i‖ ^ 2 : ℝ) : ℂ) := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  have hd : 1 - z i * conj (z j) = ((1 - ‖z i‖ ^ 2 : ℝ) : ℂ) := by
+    rw [← hij, Complex.mul_conj, Complex.normSq_eq_norm_sq]
     push_cast
     ring
-  have hd0 : ((1 - ‖z i‖ ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
-  have key : pickMatrix z w i i * pickMatrix z w j j - pickMatrix z w i j * pickMatrix z w j i =
-      ((-Complex.normSq (w i - w j) / (1 - ‖z i‖ ^ 2) ^ 2 : ℝ) : ℂ) := by
-    rw [show ((-Complex.normSq (w i - w j) / (1 - ‖z i‖ ^ 2) ^ 2 : ℝ) : ℂ) =
-        -((w i - w j) * conj (w i - w j)) / ((1 - ‖z i‖ ^ 2 : ℝ) : ℂ) ^ 2 by
-      rw [Complex.mul_conj]
-      push_cast
-      ring]
-    simp only [pickMatrix_apply, ← hij, hd, map_sub]
-    field_simp
-    ring
-  rw [key, Complex.zero_le_real] at h
-  have hq : 0 < (1 - ‖z i‖ ^ 2) ^ 2 := by positivity
-  have h' := mul_nonneg h hq.le
-  rw [div_mul_cancel₀ _ hq.ne'] at h'
-  exact sub_eq_zero.mp
-    (Complex.normSq_eq_zero.mp (le_antisymm (by linarith) (Complex.normSq_nonneg _)))
+  rw [pickMatrix_apply_self, pickMatrix_apply_self, pickMatrix_apply, hd, ← hij,
+    RCLike.normSq_eq_def', RCLike.re_to_complex, RCLike.re_to_complex, Complex.ofReal_re,
+    Complex.ofReal_re, norm_div, Complex.norm_of_nonneg hr.le, mul_comm (w i)] at h
+  have hd2 : 0 < (1 - ‖z i‖ ^ 2) ^ 2 := by positivity
+  rw [div_pow, div_mul_div_comm, ← sq] at h
+  have h' : ‖1 - conj (w j) * w i‖ ^ 2 ≤ (1 - ‖w i‖ ^ 2) * (1 - ‖w j‖ ^ 2) :=
+    (div_le_div_iff_of_pos_right hd2).mp h
+  have key := norm_sq_one_sub_conj_mul_sub_norm_sq_sub (w i) (w j)
+  exact sub_eq_zero.mp (norm_eq_zero.mp
+    ((pow_eq_zero_iff two_ne_zero).mp (le_antisymm (by linarith) (by positivity))))
 
 /-- Moving the points by the disc automorphism `φ_a` changes the Pick matrix by a congruence. -/
 private lemma posSemidef_pickMatrix_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1)
@@ -134,7 +128,7 @@ private lemma posSemidef_pickMatrix_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1
     push_cast
     ring
   have ha0 : 1 - a * conj a ≠ 0 := by rw [ha']; exact_mod_cast hr.ne'
-  refine posSemidef_iff_of_apply_eq_mul_mul_star (inv_pos.mpr hr) hden fun i j ↦ ?_
+  refine posSemidef_iff_of_apply_eq_mul_mul_conj (inv_pos.mpr hr) hden fun i j ↦ ?_
   have hj' : conj (1 - conj a * z j) ≠ 0 := (map_ne_zero _).mpr (hden j)
   rw [RCLike.ofReal_eq_complex_ofReal, pickMatrix_apply, pickMatrix_apply,
     one_sub_unitDiscMoebiusFormula_mul_conj_unitDiscMoebiusFormula (hden i) (hden j),
@@ -153,7 +147,7 @@ private lemma posSemidef_pickMatrix_moebius_right_iff {b : ℂ} (hb : ‖b‖ < 
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
     push_cast
     ring
-  refine posSemidef_iff_of_apply_eq_mul_mul_star hr (fun i ↦ inv_ne_zero (hden i)) fun i j ↦ ?_
+  refine posSemidef_iff_of_apply_eq_mul_mul_conj hr (fun i ↦ inv_ne_zero (hden i)) fun i j ↦ ?_
   have hj' : conj (1 - conj b * w j) ≠ 0 := (map_ne_zero _).mpr (hden j)
   rw [RCLike.ofReal_eq_complex_ofReal, pickMatrix_apply, pickMatrix_apply,
     one_sub_unitDiscMoebiusFormula_mul_conj_unitDiscMoebiusFormula (hden i) (hden j),
@@ -243,7 +237,7 @@ private lemma posSemidef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
     ext (i | i) (j | j) <;> simp [hz₀, hw₀]
   have : Invertible (1 : Matrix PUnit PUnit ℂ) := invertibleOne
   rw [hblk, PosDef.fromBlocks₂₂ _ _ PosDef.one]
-  refine posSemidef_iff_of_apply_eq_mul_mul_star one_pos (fun j ↦ hz j) fun i j ↦ ?_
+  refine posSemidef_iff_of_apply_eq_mul_mul_conj one_pos (fun j ↦ hz j) fun i j ↦ ?_
   have hj : conj (z (some j)) ≠ 0 := (map_ne_zero _).mpr (hz j)
   have hi := hz i
   have hij := hzz i j
@@ -251,7 +245,7 @@ private lemma posSemidef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
   field_simp
   ring
 
-/-- Both sides of Pick's theorem for points `z` in the open unit disc. -/
+/-- Pick's theorem for every injective family `z` of points in the open unit disc. -/
 private def PickIff (α : Type*) : Prop :=
   ∀ z w : α → ℂ, Injective z → (∀ i, ‖z i‖ < 1) →
     ((∃ f, IsSchurFunction f ∧ ∀ i, f (z i) = w i) ↔ (pickMatrix z w).PosSemidef)
@@ -298,7 +292,7 @@ private lemma pickIff_option_of_apply_none_eq_zero {α : Type*} (IH : PickIff α
     · intro hP
       have hd : pickMatrix z w none none = 0 := by simp [hbb]
       have hc (j : Option α) : w j = w none := by
-        have h := hP.apply_eq_zero_of_apply_self_eq_zero hd j
+        have h := hP.eq_zero_of_apply_self_eq_zero_left hd (b := j)
         rw [pickMatrix_apply, hz₀, zero_mul, sub_zero, div_one, sub_eq_zero] at h
         have h' := mul_left_cancel₀ hb0 (h.symm.trans hbb.symm)
         simpa using congrArg conj h'
