@@ -5,12 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Nat.Defs
-public import Mathlib.Algebra.Group.TypeTags.Basic
-public import Mathlib.CategoryTheory.Center.Basic
-public import Mathlib.CategoryTheory.Profunctor.Bicategory
-public import Mathlib.CategoryTheory.SingleObj
-public import Mathlib.GroupTheory.Submonoid.Center
 public import TauCeti.CategoryTheory.Profunctor.Comp
 
 /-!
@@ -24,31 +18,29 @@ morphisms on Mathlib's `CategoryTheory.Profunctor`:
 * Functoriality of `Profunctor.whiskerLeft₂` (`whiskerLeft₂Map`, `whiskerLeft₂IdIso`,
   `whiskerLeft₂CompIso`).
 * Vertical identity `framedId`, vertical composition `framedVComp` (with supplied composite
-  functors so no `eqToHom` leaks into globular cells), unit cells
+  frames selected by equality witnesses, allowing canonical globular statements without casts),
+  unit cells
   `CategoryTheory.Functor.profunctorUnitMap`, and the vertical unit, associativity, and
   functoriality laws.
 * Horizontal composition `framedHComp` on `Profunctor.comp`, the interchange law
   `framedHComp_framedVComp`, and naturality of `Profunctor.leftUnitor`, `Profunctor.rightUnitor`,
   and `Profunctor.associator` against arbitrary framed cells.
-* The Yoneda equivalence `TauCeti.CategoryTheory.Profunctor.idHomWhiskerLeft₂Equiv` identifying
+* The Yoneda equivalence `CategoryTheory.Functor.idHomWhiskerLeft₂Equiv` identifying
   framed morphisms `Profunctor.id ⟶ Profunctor.id.whiskerLeft₂ F G` with natural transformations
-  `G ⟶ F` (compatibly with `CategoryTheory.Functor.profunctorUnitMap` and `framedVComp`), the
-  monoid isomorphism `TauCeti.CategoryTheory.Profunctor.idEndMulEquiv :
-  End (Profunctor.id (C := C)) ≃* CatCenter C`, and its specialization
-  `TauCeti.CategoryTheory.Profunctor.singleObjIdEndMulEquiv` to `SingleObj M`, yielding a concrete
-  witness (`M = Multiplicative ℕ`) that globular endomorphisms of `Profunctor.id` need not be
-  subsingleton.
+  `G ⟶ F`, compatibly with functor units and vertical composition.
 
+Center computations and the non-flatness example are in `Profunctor.Center` and
+`Profunctor.Examples`.
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of
   Categories 20 (2008), no. 18, 650–738, Examples 2.5 and 4.15.
-* `Mathlib.CategoryTheory.Profunctor.Basic`, `Comp`, `Bicategory`.
+* `Mathlib.CategoryTheory.Profunctor.Basic`, `Comp`.
 -/
 
 public section
 
-universe w v u
+universe w v u u₁ u₂
 
 open Opposite
 
@@ -191,8 +183,9 @@ lemma framedId_app_app_apply (P : Profunctor.{w} C D) (X : C) (Y : Dᵒᵖ) (p :
   dsimp only [framedId]
   exact whiskerLeft₂IdIso_inv_app_app_apply P X Y p
 
-/-- Vertical composition of framed morphisms of profunctors, taking the composite frame functors
-explicitly so that no `eqToHom` is required in downstream globular identities. -/
+/-- Vertical composition of framed morphisms of profunctors. The result frames are implicit and
+selected by explicit equality witnesses. Transport remains in the general operation; canonical
+globular identities can be stated without casts when the frame equalities are reflexive. -/
 def framedVComp {P : Profunctor.{w} A B} {Q : Profunctor.{w} C D} {R : Profunctor.{w} E F'}
     {F₁ : A ⥤ C} {G₁ : B ⥤ D} {F₂ : C ⥤ E} {G₂ : D ⥤ F'} {F₃ : A ⥤ E} {G₃ : B ⥤ F'}
     (α : P ⟶ Q.whiskerLeft₂ F₁ G₁) (β : Q ⟶ R.whiskerLeft₂ F₂ G₂)
@@ -214,7 +207,8 @@ lemma framedVComp_app_app_apply {P : Profunctor.{w} A B} {Q : Profunctor.{w} C D
   subst hF hG
   rfl
 
-lemma framedVComp_congr {P : Profunctor.{w} A B} {Q : Profunctor.{w} C D}
+/-- Changing the chosen output frames factors vertical composition through their transport. -/
+lemma framedVComp_trans_eq_comp_eqToHom {P : Profunctor.{w} A B} {Q : Profunctor.{w} C D}
     {R : Profunctor.{w} E F'}
     {F₁ : A ⥤ C} {G₁ : B ⥤ D} {F₂ : C ⥤ E} {G₂ : D ⥤ F'} {F₃ : A ⥤ E} {G₃ : B ⥤ F'}
     {F₃' : A ⥤ E} {G₃' : B ⥤ F'}
@@ -225,22 +219,45 @@ lemma framedVComp_congr {P : Profunctor.{w} A B} {Q : Profunctor.{w} C D}
   subst hF' hG'
   simp [framedVComp]
 
+/-- Postcomposing a framed cell with a globular cell is ordinary composition after restriction. -/
+@[simp]
+lemma framedVComp_globular_right {P : Profunctor.{w} A B} {Q R : Profunctor.{w} C D}
+    {F : A ⥤ C} {G : B ⥤ D} (α : P ⟶ Q.whiskerLeft₂ F G) (β : Q ⟶ R) :
+    framedVComp α (β ≫ R.whiskerLeft₂IdIso.inv) (Functor.comp_id F) (Functor.comp_id G) =
+      α ≫ whiskerLeft₂Map β F G := by
+  ext X Y p
+  -- Identity frames and their transports reduce to identity functions on each component.
+  rfl
+
+/-- Precomposing a framed cell with a globular cell is ordinary composition. -/
+@[simp]
+lemma framedVComp_globular_left {P Q : Profunctor.{w} A B} {R : Profunctor.{w} C D}
+    {F : A ⥤ C} {G : B ⥤ D} (α : P ⟶ Q) (β : Q ⟶ R.whiskerLeft₂ F G) :
+    framedVComp (α ≫ Q.whiskerLeft₂IdIso.inv) β (Functor.id_comp F) (Functor.id_comp G) =
+      α ≫ β := by
+  ext X Y p
+  -- The identity-frame isomorphism and the transports act identically on components.
+  rfl
+
+/-- The vertical identity is a left unit, with the output frames chosen to be those of the cell. -/
 @[simp]
 lemma framedId_framedVComp {P : Profunctor.{w} A B} {Q : Profunctor.{w} C D}
     {F : A ⥤ C} {G : B ⥤ D} (α : P ⟶ Q.whiskerLeft₂ F G) :
     framedVComp (framedId P) α (Functor.id_comp F) (Functor.id_comp G) = α := by
   ext X Y p
-  dsimp only [framedVComp, framedId, whiskerLeft₂IdIso, whiskerLeft₂CompIso, whiskerLeft₂Map]
+  -- Identity composition is definitionally the original frame, so its transport is reflexive.
   rfl
 
+/-- The vertical identity is a right unit, with the output frames chosen to be those of the cell. -/
 @[simp]
 lemma framedVComp_framedId {P : Profunctor.{w} A B} {Q : Profunctor.{w} C D}
     {F : A ⥤ C} {G : B ⥤ D} (α : P ⟶ Q.whiskerLeft₂ F G) :
     framedVComp α (framedId Q) (Functor.comp_id F) (Functor.comp_id G) = α := by
   ext X Y p
-  dsimp only [framedVComp, framedId, whiskerLeft₂IdIso, whiskerLeft₂CompIso, whiskerLeft₂Map]
+  -- Identity composition is definitionally the original frame, so its transport is reflexive.
   rfl
 
+/-- Vertical composition is associative when both sides use the same output frames. -/
 lemma framedVComp_assoc {P : Profunctor.{w} A B} {Q : Profunctor.{w} C D}
     {R : Profunctor.{w} E F'} {S : Profunctor.{w} A' B'}
     {F₁ : A ⥤ C} {G₁ : B ⥤ D} {F₂ : C ⥤ E} {G₂ : D ⥤ F'} {F₃ : E ⥤ A'} {G₃ : F' ⥤ B'}
@@ -256,7 +273,7 @@ lemma framedVComp_assoc {P : Profunctor.{w} A B} {Q : Profunctor.{w} C D}
       framedVComp α (framedVComp β γ hF₂₃ hG₂₃) hF' hG' := by
   subst hF₁₂ hG₁₂ hF₂₃ hG₂₃ hF hG
   ext X Y p
-  dsimp only [framedVComp, whiskerLeft₂CompIso, whiskerLeft₂Map]
+  -- After substituting the frame equalities, both composites evaluate to the same nested function.
   rfl
 
 end Vertical
@@ -287,20 +304,63 @@ lemma profunctorUnitMap_app_app_apply {C : Type*} [Category.{v} C] {D : Type*} [
   dsimp only [profunctorUnitMap]
   rfl
 
+/-- The unit cell of the identity functor is the vertical identity cell. -/
 @[simp]
 lemma profunctorUnitMap_id (C : Type*) [Category.{v} C] :
     (𝟭 C).profunctorUnitMap = Profunctor.framedId (Profunctor.id (C := C)) := by
   ext X Y f
   dsimp only [profunctorUnitMap, Profunctor.framedId, Profunctor.whiskerLeft₂IdIso]
 
+/-- Vertical composition of functor unit cells is the unit cell of the chosen composite functor. -/
 @[simp]
-lemma profunctorUnitMap_comp {C : Type*} [Category.{v} C] {D : Type*} [Category.{v} D]
+lemma framedVComp_profunctorUnitMap {C : Type*} [Category.{v} C] {D : Type*} [Category.{v} D]
     {E : Type*} [Category.{v} E] (F : C ⥤ D) (G : D ⥤ E) (FG : C ⥤ E) (h : F ⋙ G = FG) :
     Profunctor.framedVComp F.profunctorUnitMap G.profunctorUnitMap h h =
       FG.profunctorUnitMap := by
   subst h
   ext X Y f
   exact Profunctor.framedVComp_app_app_apply F.profunctorUnitMap G.profunctorUnitMap rfl rfl X Y f
+
+/-- The underlying natural transformation `F.profunctorUnitMap` to the restricted identity
+profunctor is an isomorphism if and only if `F.map` is
+bijective on every hom set. -/
+theorem isIso_profunctorUnitMap_iff_map_bijective {C : Type u₁} [Category.{v} C]
+    {D : Type u₂} [Category.{v} D] (F : C ⥤ D) :
+    IsIso F.profunctorUnitMap ↔ ∀ X Y : C, Function.Bijective (F.map : (X ⟶ Y) → _) := by
+  have heq : ∀ X Y : C, (⇑(ConcreteCategory.hom ((F.profunctorUnitMap.app X).app (op Y)))) =
+      (F.map : (Y ⟶ X) → _) := fun X Y ↦ funext fun f ↦ F.profunctorUnitMap_app_app_apply X (op Y) f
+  constructor
+  · intro h Y X
+    have hx := (NatTrans.isIso_iff_isIso_app F.profunctorUnitMap).mp h X
+    have hy := (NatTrans.isIso_iff_isIso_app (F.profunctorUnitMap.app X)).mp hx (op Y)
+    rw [← heq X Y]
+    exact (isIso_iff_bijective ((F.profunctorUnitMap.app X).app (op Y))).mp hy
+  · intro hbij
+    rw [NatTrans.isIso_iff_isIso_app]
+    intro X
+    rw [NatTrans.isIso_iff_isIso_app]
+    intro ⟨Y⟩
+    rw [isIso_iff_bijective, heq X Y]
+    exact hbij Y X
+
+/-- The underlying natural transformation `F.profunctorUnitMap` to the restricted identity
+profunctor is an isomorphism if and only if `F` admits a
+`Functor.FullyFaithful` witness. -/
+theorem isIso_profunctorUnitMap_iff_nonempty_fullyFaithful {C : Type u₁} [Category.{v} C]
+    {D : Type u₂} [Category.{v} D] (F : C ⥤ D) :
+    IsIso F.profunctorUnitMap ↔ Nonempty F.FullyFaithful :=
+  (isIso_profunctorUnitMap_iff_map_bijective F).trans
+    (Functor.FullyFaithful.nonempty_iff_map_bijective F).symm
+
+/-- The underlying natural transformation `F.profunctorUnitMap` to the restricted identity
+profunctor is an isomorphism if and only if `F` is full and
+faithful. -/
+theorem isIso_profunctorUnitMap_iff {C : Type u₁} [Category.{v} C] {D : Type u₂} [Category.{v} D]
+    (F : C ⥤ D) :
+    IsIso F.profunctorUnitMap ↔ F.Full ∧ F.Faithful :=
+  (isIso_profunctorUnitMap_iff_nonempty_fullyFaithful F).trans
+    ⟨fun ⟨h⟩ ↦ ⟨h.full, h.faithful⟩,
+      fun ⟨hfull, hfaith⟩ ↦ ⟨@Functor.FullyFaithful.ofFullyFaithful _ _ _ _ F hfull hfaith⟩⟩
 
 end CategoryTheory.Functor
 
@@ -310,97 +370,115 @@ section Horizontal
 
 open Limits Types
 
+-- The two middle categories have independent object universes. Explicit residual universes
+-- select the same standard type-valued coend instances on both rows without inverting maxima.
 private def framedHCompAppMap {A : Type*} [Category* A] {B : Type u} [Category* B]
-    {C : Type*} [Category* C] {A' : Type*} [Category* A'] {B' : Type u} [Category* B']
+    {C : Type*} [Category* C] {A' : Type*} [Category* A'] {B' : Type u₁} [Category* B']
     {C' : Type*} [Category* C']
-    {P : Profunctor.{max u w} A B} {P' : Profunctor.{max u w} B C}
-    {Q : Profunctor.{max u w} A' B'} {Q' : Profunctor.{max u w} B' C'}
+    {P : Profunctor.{max u u₁ w} A B} {P' : Profunctor.{max u u₁ w} B C}
+    {Q : Profunctor.{max u u₁ w} A' B'} {Q' : Profunctor.{max u u₁ w} B' C'}
     {F : A ⥤ A'} {G : B ⥤ B'} {H : C ⥤ C'}
     (α : P ⟶ Q.whiskerLeft₂ F G) (β : P' ⟶ Q'.whiskerLeft₂ G H)
     (X : A) (Y : C) (b : B) :
     ((P.compDiagram P' X Y).obj (op b)).obj b ⟶
-      chosenCoend (Q.compDiagram Q' (F.obj X) (H.obj Y)) :=
+      @chosenCoend _ _ _ _ (Q.compDiagram Q' (F.obj X) (H.obj Y))
+        (instChosenCoendsType.{max u u₁ w}) :=
   ↾fun x : (P.obj X).obj (op b) × (P'.obj b).obj (op Y) ↦
-    chosenCoend.ι (Q.compDiagram Q' (F.obj X) (H.obj Y))
+    @chosenCoend.ι _ _ _ _ (Q.compDiagram Q' (F.obj X) (H.obj Y))
+        (instChosenCoendsType.{max u u₁ w})
       (G.obj b) ((α.app X).app (op b) x.1, (β.app b).app (op Y) x.2)
 
 private lemma framedHCompAppMap_condition {A : Type*} [Category* A] {B : Type u} [Category* B]
-    {C : Type*} [Category* C] {A' : Type*} [Category* A'] {B' : Type u} [Category* B']
+    {C : Type*} [Category* C] {A' : Type*} [Category* A'] {B' : Type u₁} [Category* B']
     {C' : Type*} [Category* C']
-    {P : Profunctor.{max u w} A B} {P' : Profunctor.{max u w} B C}
-    {Q : Profunctor.{max u w} A' B'} {Q' : Profunctor.{max u w} B' C'}
+    {P : Profunctor.{max u u₁ w} A B} {P' : Profunctor.{max u u₁ w} B C}
+    {Q : Profunctor.{max u u₁ w} A' B'} {Q' : Profunctor.{max u u₁ w} B' C'}
     {F : A ⥤ A'} {G : B ⥤ B'} {H : C ⥤ C'}
     (α : P ⟶ Q.whiskerLeft₂ F G) (β : P' ⟶ Q'.whiskerLeft₂ G H)
     (X : A) (Y : C) ⦃b₁ b₂ : B⦄ (g : b₁ ⟶ b₂) :
     ((P.compDiagram P' X Y).map g.op).app b₁ ≫
-        framedHCompAppMap α β X Y b₁ =
+        framedHCompAppMap.{w} α β X Y b₁ =
       ((P.compDiagram P' X Y).obj (op b₂)).map g ≫
-        framedHCompAppMap α β X Y b₂ := by
+        framedHCompAppMap.{w} α β X Y b₂ := by
   ext ⟨p, p'⟩
   have hα := types_congr_hom ((α.app X).naturality g.op) p
   have hβ := types_congr_hom (NatTrans.congr_app (β.naturality g) (op Y)) p'
   have hcond := types_congr_hom
-    (chosenCoend.condition (Q.compDiagram Q' (F.obj X) (H.obj Y)) (G.map g))
+    (@chosenCoend.condition _ _ _ _ (Q.compDiagram Q' (F.obj X) (H.obj Y))
+        (instChosenCoendsType.{max u u₁ w}) _ _ (G.map g))
     ((α.app X).app (op b₂) p, (β.app b₁).app (op Y) p')
-  have step₁ : chosenCoend.ι (Q.compDiagram Q' (F.obj X) (H.obj Y)) (G.obj b₁)
+  have step₁ : @chosenCoend.ι _ _ _ _ (Q.compDiagram Q' (F.obj X) (H.obj Y))
+        (instChosenCoendsType.{max u u₁ w}) (G.obj b₁)
       ((α.app X).app (op b₁) ((P.obj X).map g.op p), (β.app b₁).app (op Y) p') =
-    chosenCoend.ι (Q.compDiagram Q' (F.obj X) (H.obj Y)) (G.obj b₁)
+    @chosenCoend.ι _ _ _ _ (Q.compDiagram Q' (F.obj X) (H.obj Y))
+        (instChosenCoendsType.{max u u₁ w}) (G.obj b₁)
       ((Q.obj (F.obj X)).map (G.map g).op ((α.app X).app (op b₂) p), (β.app b₁).app (op Y) p') :=
-    congrArg (fun u ↦ chosenCoend.ι (Q.compDiagram Q' (F.obj X) (H.obj Y))
+    congrArg (fun u ↦ @chosenCoend.ι _ _ _ _ (Q.compDiagram Q' (F.obj X) (H.obj Y))
+        (instChosenCoendsType.{max u u₁ w})
       (G.obj b₁) (u, (β.app b₁).app (op Y) p')) hα
-  have step₃ : chosenCoend.ι (Q.compDiagram Q' (F.obj X) (H.obj Y)) (G.obj b₂)
+  have step₃ : @chosenCoend.ι _ _ _ _ (Q.compDiagram Q' (F.obj X) (H.obj Y))
+        (instChosenCoendsType.{max u u₁ w}) (G.obj b₂)
       ((α.app X).app (op b₂) p, (Q'.map (G.map g)).app _ ((β.app b₁).app (op Y) p')) =
-    chosenCoend.ι (Q.compDiagram Q' (F.obj X) (H.obj Y)) (G.obj b₂)
+    @chosenCoend.ι _ _ _ _ (Q.compDiagram Q' (F.obj X) (H.obj Y))
+        (instChosenCoendsType.{max u u₁ w}) (G.obj b₂)
       ((α.app X).app (op b₂) p, (β.app b₂).app (op Y) ((P'.map g).app (op Y) p')) :=
-    congrArg (fun v ↦ chosenCoend.ι (Q.compDiagram Q' (F.obj X) (H.obj Y))
+    congrArg (fun v ↦ @chosenCoend.ι _ _ _ _ (Q.compDiagram Q' (F.obj X) (H.obj Y))
+        (instChosenCoendsType.{max u u₁ w})
       (G.obj b₂) ((α.app X).app (op b₂) p, v)) hβ.symm
   exact step₁.trans (hcond.trans step₃)
 
 private def framedHCompApp {A : Type*} [Category* A] {B : Type u} [Category* B]
-    {C : Type*} [Category* C] {A' : Type*} [Category* A'] {B' : Type u} [Category* B']
+    {C : Type*} [Category* C] {A' : Type*} [Category* A'] {B' : Type u₁} [Category* B']
     {C' : Type*} [Category* C']
-    {P : Profunctor.{max u w} A B} {P' : Profunctor.{max u w} B C}
-    {Q : Profunctor.{max u w} A' B'} {Q' : Profunctor.{max u w} B' C'}
+    {P : Profunctor.{max u u₁ w} A B} {P' : Profunctor.{max u u₁ w} B C}
+    {Q : Profunctor.{max u u₁ w} A' B'} {Q' : Profunctor.{max u u₁ w} B' C'}
     {F : A ⥤ A'} {G : B ⥤ B'} {H : C ⥤ C'}
     (α : P ⟶ Q.whiskerLeft₂ F G) (β : P' ⟶ Q'.whiskerLeft₂ G H)
     (X : A) (Y : Cᵒᵖ) :
-    ((P.comp P').obj X).obj Y ⟶ (((Q.comp Q').whiskerLeft₂ F H).obj X).obj Y :=
-  chosenCoend.desc (framedHCompAppMap α β X Y.unop) (framedHCompAppMap_condition α β X Y.unop)
+    ((P.comp.{max u u₁ w} P').obj X).obj Y ⟶
+      (((Q.comp.{max u u₁ w} Q').whiskerLeft₂ F H).obj X).obj Y :=
+  chosenCoend.desc (framedHCompAppMap.{w} α β X Y.unop)
+    (framedHCompAppMap_condition.{w} α β X Y.unop)
 
 private lemma framedHCompApp_ι {A : Type*} [Category* A] {B : Type u} [Category* B]
-    {C : Type*} [Category* C] {A' : Type*} [Category* A'] {B' : Type u} [Category* B']
+    {C : Type*} [Category* C] {A' : Type*} [Category* A'] {B' : Type u₁} [Category* B']
     {C' : Type*} [Category* C']
-    {P : Profunctor.{max u w} A B} {P' : Profunctor.{max u w} B C}
-    {Q : Profunctor.{max u w} A' B'} {Q' : Profunctor.{max u w} B' C'}
+    {P : Profunctor.{max u u₁ w} A B} {P' : Profunctor.{max u u₁ w} B C}
+    {Q : Profunctor.{max u u₁ w} A' B'} {Q' : Profunctor.{max u u₁ w} B' C'}
     {F : A ⥤ A'} {G : B ⥤ B'} {H : C ⥤ C'}
     (α : P ⟶ Q.whiskerLeft₂ F G) (β : P' ⟶ Q'.whiskerLeft₂ G H)
     (X : A) (Y : Cᵒᵖ) (b : B) (p : (P.obj X).obj (op b)) (p' : (P'.obj b).obj Y) :
-    framedHCompApp α β X Y (chosenCoend.ι (P.compDiagram P' X Y.unop) b (p, p')) =
-      chosenCoend.ι (Q.compDiagram Q' (F.obj X) (H.obj Y.unop)) (G.obj b)
+    framedHCompApp.{w} α β X Y (@chosenCoend.ι _ _ _ _ (P.compDiagram P' X Y.unop)
+        (instChosenCoendsType.{max u u₁ w}) b (p, p')) =
+      @chosenCoend.ι _ _ _ _ (Q.compDiagram Q' (F.obj X) (H.obj Y.unop))
+        (instChosenCoendsType.{max u u₁ w}) (G.obj b)
         ((α.app X).app (op b) p, (β.app b).app Y p') := by
   rcases Y with ⟨Y⟩
-  exact congrArg (fun φ ↦ φ (p, p')) (chosenCoend.ι_desc (framedHCompAppMap α β X Y)
-    (framedHCompAppMap_condition α β X Y) b)
+  let : ChosenCoendsOfShape B (Type (max u u₁ w)) := instChosenCoendsType.{max u u₁ w}
+  exact congrArg (fun φ ↦ φ (p, p')) (chosenCoend.ι_desc
+    (framedHCompAppMap.{w} α β X Y)
+    (framedHCompAppMap_condition.{w} α β X Y) b)
 
 /-- Horizontal composition of framed morphisms of profunctors. -/
 def framedHComp {A : Type*} [Category* A] {B : Type u} [Category* B] {C : Type*} [Category* C]
-    {A' : Type*} [Category* A'] {B' : Type u} [Category* B'] {C' : Type*} [Category* C']
-    {P : Profunctor.{max u w} A B} {P' : Profunctor.{max u w} B C}
-    {Q : Profunctor.{max u w} A' B'} {Q' : Profunctor.{max u w} B' C'}
+    {A' : Type*} [Category* A'] {B' : Type u₁} [Category* B'] {C' : Type*} [Category* C']
+    {P : Profunctor.{max u u₁ w} A B} {P' : Profunctor.{max u u₁ w} B C}
+    {Q : Profunctor.{max u u₁ w} A' B'} {Q' : Profunctor.{max u u₁ w} B' C'}
     {F : A ⥤ A'} {G : B ⥤ B'} {H : C ⥤ C'}
     (α : P ⟶ Q.whiskerLeft₂ F G) (β : P' ⟶ Q'.whiskerLeft₂ G H) :
-    P.comp P' ⟶ (Q.comp Q').whiskerLeft₂ F H where
+    P.comp.{max u u₁ w} P' ⟶ (Q.comp.{max u u₁ w} Q').whiskerLeft₂ F H where
   app X :=
-    { app Y := framedHCompApp α β X Y
+    { app Y := framedHCompApp.{w} α β X Y
       naturality Y Y' g := by
         apply chosenCoend.hom_ext
         intro b
         ext ⟨p, p'⟩
         have hβ := types_congr_hom ((β.app b).naturality g) p'
-        have lhs := (congrArg (framedHCompApp α β X Y') (comp_obj_map_ι P P' X g b p p')).trans
-          (framedHCompApp_ι α β X Y' b p ((P'.obj b).map g p'))
-        have rhs := (congrArg (((Q.comp Q').whiskerLeft₂ F H).obj X |>.map g)
-          (framedHCompApp_ι α β X Y b p p')).trans
+        have lhs := (congrArg (framedHCompApp.{w} α β X Y')
+          (comp_obj_map_ι.{max u u₁ w} P P' X g b p p')).trans
+          (framedHCompApp_ι.{w} α β X Y' b p ((P'.obj b).map g p'))
+        have rhs := (congrArg (((Q.comp.{max u u₁ w} Q').whiskerLeft₂ F H).obj X |>.map g)
+          (framedHCompApp_ι.{w} α β X Y b p p')).trans
           (comp_obj_map_ι Q Q' (F.obj X) (H.map g.unop).op (G.obj b) _ _)
         exact lhs.trans ((congrArg (fun v ↦ chosenCoend.ι
           (Q.compDiagram Q' (F.obj X) (H.obj Y'.unop)) (G.obj b) ((α.app X).app (op b) p, v))
@@ -412,10 +490,11 @@ def framedHComp {A : Type*} [Category* A] {B : Type u} [Category* B] {C : Type*}
     intro b
     ext ⟨p, p'⟩
     have hα := types_congr_hom (NatTrans.congr_app (α.naturality f) (op b)) p
-    have lhs := (congrArg (framedHCompApp α β X' Y) (comp_map_app_ι P P' f Y b p p')).trans
-      (framedHCompApp_ι α β X' Y b ((P.map f).app (op b) p) p')
-    have rhs := (congrArg ((((Q.comp Q').whiskerLeft₂ F H).map f).app Y)
-      (framedHCompApp_ι α β X Y b p p')).trans
+    have lhs := (congrArg (framedHCompApp.{w} α β X' Y)
+      (comp_map_app_ι.{max u u₁ w} P P' f Y b p p')).trans
+      (framedHCompApp_ι.{w} α β X' Y b ((P.map f).app (op b) p) p')
+    have rhs := (congrArg ((((Q.comp.{max u u₁ w} Q').whiskerLeft₂ F H).map f).app Y)
+      (framedHCompApp_ι.{w} α β X Y b p p')).trans
       (comp_map_app_ι Q Q' (F.map f) (op (H.obj Y.unop)) (G.obj b) _ _)
     exact lhs.trans ((congrArg (fun u ↦ chosenCoend.ι
       (Q.compDiagram Q' (F.obj X') (H.obj Y.unop)) (G.obj b) (u, (β.app b).app Y p'))
@@ -423,59 +502,49 @@ def framedHComp {A : Type*} [Category* A] {B : Type u} [Category* B] {C : Type*}
 
 @[simp]
 lemma framedHComp_app_app_ι {A : Type*} [Category* A] {B : Type u} [Category* B]
-    {C : Type*} [Category* C] {A' : Type*} [Category* A'] {B' : Type u} [Category* B']
+    {C : Type*} [Category* C] {A' : Type*} [Category* A'] {B' : Type u₁} [Category* B']
     {C' : Type*} [Category* C']
-    {P : Profunctor.{max u w} A B} {P' : Profunctor.{max u w} B C}
-    {Q : Profunctor.{max u w} A' B'} {Q' : Profunctor.{max u w} B' C'}
+    {P : Profunctor.{max u u₁ w} A B} {P' : Profunctor.{max u u₁ w} B C}
+    {Q : Profunctor.{max u u₁ w} A' B'} {Q' : Profunctor.{max u u₁ w} B' C'}
     {F : A ⥤ A'} {G : B ⥤ B'} {H : C ⥤ C'}
     (α : P ⟶ Q.whiskerLeft₂ F G) (β : P' ⟶ Q'.whiskerLeft₂ G H)
     (X : A) (Y : Cᵒᵖ) (b : B) (p : (P.obj X).obj (op b)) (p' : (P'.obj b).obj Y) :
-    dsimp% ((framedHComp α β).app X).app Y
-        (chosenCoend.ι (P.compDiagram P' X Y.unop) b (p, p')) =
-      chosenCoend.ι (Q.compDiagram Q' (F.obj X) (H.obj Y.unop)) (G.obj b)
+    dsimp% ((framedHComp.{w} α β).app X).app Y
+        (@chosenCoend.ι _ _ _ _ (P.compDiagram P' X Y.unop)
+        (instChosenCoendsType.{max u u₁ w}) b (p, p')) =
+      @chosenCoend.ι _ _ _ _ (Q.compDiagram Q' (F.obj X) (H.obj Y.unop))
+        (instChosenCoendsType.{max u u₁ w}) (G.obj b)
         ((α.app X).app (op b) p, (β.app b).app Y p') :=
-  framedHCompApp_ι α β X Y b p p'
+  framedHCompApp_ι.{w} α β X Y b p p'
 
+/-- Horizontal composition preserves vertical identity cells. -/
 @[simp]
 lemma framedHComp_framedId {A : Type*} [Category* A] {B : Type u} [Category* B]
-    {C : Type*} [Category* C] (P : Profunctor.{max u w} A B) (P' : Profunctor.{max u w} B C) :
-    framedHComp (framedId P) (framedId P') = framedId (P.comp P') := by
-  refine comp_hom_ext fun X Y b p p' ↦ ?_
-  exact framedHComp_app_app_ι (framedId P) (framedId P') X Y b p p'
+    {C : Type*} [Category* C] (P : Profunctor.{max u w} A B)
+    (P' : Profunctor.{max u w} B C) :
+    framedHComp.{w} (framedId P) (framedId P') = framedId (P.comp.{max u w} P') := by
+  refine comp_hom_ext.{max u w} fun X Y b p p' ↦ ?_
+  exact framedHComp_app_app_ι.{w} (framedId P) (framedId P') X Y b p p'
 
 /-- Interchange law for vertical and horizontal composition of framed morphisms of profunctors. -/
 lemma framedHComp_framedVComp {A : Type*} [Category* A] {B : Type u} [Category* B]
-    {C : Type*} [Category* C] {A' : Type*} [Category* A'] {B' : Type u} [Category* B']
-    {C' : Type*} [Category* C'] {A'' : Type*} [Category* A''] {B'' : Type u} [Category* B'']
+    {C : Type*} [Category* C] {A' : Type*} [Category* A'] {B' : Type u₁} [Category* B']
+    {C' : Type*} [Category* C'] {A'' : Type*} [Category* A''] {B'' : Type u₂} [Category* B'']
     {C'' : Type*} [Category* C'']
-    {P : Profunctor.{max u w} A B} {P' : Profunctor.{max u w} B C}
-    {Q : Profunctor.{max u w} A' B'} {Q' : Profunctor.{max u w} B' C'}
-    {R : Profunctor.{max u w} A'' B''} {R' : Profunctor.{max u w} B'' C''}
+    {P : Profunctor.{max u u₁ u₂ w} A B} {P' : Profunctor.{max u u₁ u₂ w} B C}
+    {Q : Profunctor.{max u u₁ u₂ w} A' B'} {Q' : Profunctor.{max u u₁ u₂ w} B' C'}
+    {R : Profunctor.{max u u₁ u₂ w} A'' B''} {R' : Profunctor.{max u u₁ u₂ w} B'' C''}
     {F : A ⥤ A'} {G : B ⥤ B'} {H : C ⥤ C'}
     {F' : A' ⥤ A''} {G' : B' ⥤ B''} {H' : C' ⥤ C''}
     {F'' : A ⥤ A''} {G'' : B ⥤ B''} {H'' : C ⥤ C''}
     (α : P ⟶ Q.whiskerLeft₂ F G) (α' : Q ⟶ R.whiskerLeft₂ F' G')
     (β : P' ⟶ Q'.whiskerLeft₂ G H) (β' : Q' ⟶ R'.whiskerLeft₂ G' H')
     (hF : F ⋙ F' = F'') (hG : G ⋙ G' = G'') (hH : H ⋙ H' = H'') :
-    framedHComp (framedVComp α α' hF hG) (framedVComp β β' hG hH) =
-      framedVComp (framedHComp α β) (framedHComp α' β') hF hH := by
+    framedHComp.{max u u₁ u₂ w} (framedVComp α α' hF hG) (framedVComp β β' hG hH) =
+      framedVComp (framedHComp.{max u u₁ u₂ w} α β) (framedHComp.{max u u₁ u₂ w} α' β') hF hH := by
   subst hF hG hH
-  refine comp_hom_ext fun X Y b p p' ↦ ?_
-  have hR : ((framedVComp (framedHComp α β) (framedHComp α' β') rfl rfl).app X).app Y
-        (chosenCoend.ι (P.compDiagram P' X Y.unop) b (p, p')) =
-      ((framedHComp α' β').app (F.obj X)).app (op (H.obj Y.unop))
-        (((framedHComp α β).app X).app Y (chosenCoend.ι (P.compDiagram P' X Y.unop) b (p, p'))) :=
-    framedVComp_app_app_apply (framedHComp α β) (framedHComp α' β') rfl rfl X Y
-      (chosenCoend.ι (P.compDiagram P' X Y.unop) b (p, p'))
-  have hL₁ : ((framedVComp α α' rfl rfl).app X).app (op b) p =
-      (α'.app (F.obj X)).app (op (G.obj b)) ((α.app X).app (op b) p) :=
-    framedVComp_app_app_apply α α' rfl rfl X (op b) p
-  have hL₂ : ((framedVComp β β' rfl rfl).app b).app Y p' =
-      (β'.app (G.obj b)).app (op (H.obj Y.unop)) ((β.app b).app Y p') :=
-    framedVComp_app_app_apply β β' rfl rfl b Y p'
-  have hR' := framedHComp_app_app_ι α' β' (F.obj X) (op (H.obj Y.unop)) (G.obj b)
-    ((α.app X).app (op b) p) ((β.app b).app Y p')
-  rw [hR, framedHComp_app_app_ι, hL₁, hL₂, framedHComp_app_app_ι, hR']
+  refine comp_hom_ext.{max u u₁ u₂ w} fun X Y b p p' ↦ ?_
+  -- Both sides send the generator to the pair of the two pointwise composite cells.
   rfl
 
 /-- Naturality of `Profunctor.leftUnitor` against an arbitrary framed morphism. -/
@@ -486,28 +555,9 @@ lemma leftUnitor_naturality_framed {A B C D : Type u}
     framedHComp F.profunctorUnitMap α ≫ whiskerLeft₂Map Q.leftUnitor.hom F G =
       P.leftUnitor.hom ≫ α := by
   refine comp_hom_ext fun X Y a f p ↦ ?_
-  have h1 := types_comp_apply (((framedHComp F.profunctorUnitMap α).app X).app Y)
-    (((whiskerLeft₂Map Q.leftUnitor.hom F G).app X).app Y)
-    (chosenCoend.ι (Profunctor.id.compDiagram P X Y.unop) a (f, p))
-  have h2 := types_comp_apply ((P.leftUnitor.hom.app X).app Y) ((α.app X).app Y)
-    (chosenCoend.ι (Profunctor.id.compDiagram P X Y.unop) a (f, p))
-  have hL₁ := framedHComp_app_app_ι F.profunctorUnitMap α X Y a f p
-  have hu := Functor.profunctorUnitMap_app_app_apply F X (op a) f
-  have hL₂ := leftUnitor_hom_app_app_ι Q (F.obj X) (op (G.obj Y.unop))
-    (F.obj a) (F.map f) ((α.app a |>.app Y) p)
-  have hR₁ := leftUnitor_hom_app_app_ι P X Y a f p
-  have lhsEq :
-      ((framedHComp F.profunctorUnitMap α ≫ whiskerLeft₂Map Q.leftUnitor.hom F G).app X).app Y
-        (chosenCoend.ι (Profunctor.id.compDiagram P X Y.unop) a (f, p)) =
-      ((Q.map (F.map f)).app (op (G.obj Y.unop))) ((α.app a |>.app Y) p) := by
-    rw [NatTrans.comp_app, NatTrans.comp_app, h1, whiskerLeft₂Map_app_app, hL₁, hu]
-    exact hL₂
-  have rhsEq : ((P.leftUnitor.hom ≫ α).app X).app Y
-      (chosenCoend.ι (Profunctor.id.compDiagram P X Y.unop) a (f, p)) =
-      (α.app X |>.app Y) (((P.map f).app Y) p) := by
-    rw [NatTrans.comp_app, NatTrans.comp_app, h2]
-    exact congrArg _ hR₁
-  rw [lhsEq, rhsEq]
+  erw [comp_app_app_apply, comp_app_app_apply, whiskerLeft₂Map_app_app,
+    framedHComp_app_app_ι, Functor.profunctorUnitMap_app_app_apply,
+    leftUnitor_hom_app_app_ι, leftUnitor_hom_app_app_ι]
   exact (types_congr_hom (NatTrans.congr_app (α.naturality f) Y) p).symm
 
 /-- Naturality of `Profunctor.leftUnitor` phrased via `framedVComp`. -/
@@ -519,10 +569,8 @@ lemma framedVComp_leftUnitor_naturality {A B C D : Type u}
         (Functor.comp_id F) (Functor.comp_id G) =
       framedVComp (P.leftUnitor.hom ≫ P.whiskerLeft₂IdIso.inv) α
         (Functor.id_comp F) (Functor.id_comp G) := by
-  refine NatTrans.ext (funext fun X ↦ NatTrans.ext (funext fun Y ↦
-    ConcreteCategory.hom_ext _ _ fun x ↦ ?_))
-  exact types_congr_hom
-    (NatTrans.congr_app (NatTrans.congr_app (leftUnitor_naturality_framed α) X) Y) x
+  rw [framedVComp_globular_right, framedVComp_globular_left]
+  exact leftUnitor_naturality_framed α
 
 /-- Naturality of `Profunctor.rightUnitor` against an arbitrary framed morphism. -/
 lemma rightUnitor_naturality_framed {A B C D : Type u}
@@ -532,28 +580,9 @@ lemma rightUnitor_naturality_framed {A B C D : Type u}
     framedHComp α G.profunctorUnitMap ≫ whiskerLeft₂Map Q.rightUnitor.hom F G =
       P.rightUnitor.hom ≫ α := by
   refine comp_hom_ext fun X Y b p g ↦ ?_
-  have h1 := types_comp_apply (((framedHComp α G.profunctorUnitMap).app X).app Y)
-    (((whiskerLeft₂Map Q.rightUnitor.hom F G).app X).app Y)
-    (chosenCoend.ι (P.compDiagram Profunctor.id X Y.unop) b (p, g))
-  have h2 := types_comp_apply ((P.rightUnitor.hom.app X).app Y) ((α.app X).app Y)
-    (chosenCoend.ι (P.compDiagram Profunctor.id X Y.unop) b (p, g))
-  have hL₁ := framedHComp_app_app_ι α G.profunctorUnitMap X Y b p g
-  have hu := Functor.profunctorUnitMap_app_app_apply G b Y g
-  have hL₂ := rightUnitor_hom_app_app_ι Q (F.obj X) (op (G.obj Y.unop))
-    (G.obj b) ((α.app X |>.app (op b)) p) (G.map g)
-  have hR₁ := rightUnitor_hom_app_app_ι P X Y b p g
-  have lhsEq :
-      ((framedHComp α G.profunctorUnitMap ≫ whiskerLeft₂Map Q.rightUnitor.hom F G).app X).app Y
-        (chosenCoend.ι (P.compDiagram Profunctor.id X Y.unop) b (p, g)) =
-      ((Q.obj (F.obj X)).map (G.map g).op) ((α.app X |>.app (op b)) p) := by
-    rw [NatTrans.comp_app, NatTrans.comp_app, h1, whiskerLeft₂Map_app_app, hL₁, hu]
-    exact hL₂
-  have rhsEq : ((P.rightUnitor.hom ≫ α).app X).app Y
-      (chosenCoend.ι (P.compDiagram Profunctor.id X Y.unop) b (p, g)) =
-      (α.app X |>.app Y) ((P.obj X |>.map g.op) p) := by
-    rw [NatTrans.comp_app, NatTrans.comp_app, h2]
-    exact congrArg _ hR₁
-  rw [lhsEq, rhsEq]
+  erw [comp_app_app_apply, comp_app_app_apply, whiskerLeft₂Map_app_app,
+    framedHComp_app_app_ι, Functor.profunctorUnitMap_app_app_apply,
+    rightUnitor_hom_app_app_ι, rightUnitor_hom_app_app_ι]
   exact (types_congr_hom ((α.app X).naturality g.op) p).symm
 
 /-- Naturality of `Profunctor.rightUnitor` phrased via `framedVComp`. -/
@@ -565,16 +594,15 @@ lemma framedVComp_rightUnitor_naturality {A B C D : Type u}
         (Functor.comp_id F) (Functor.comp_id G) =
       framedVComp (P.rightUnitor.hom ≫ P.whiskerLeft₂IdIso.inv) α
         (Functor.id_comp F) (Functor.id_comp G) := by
-  refine NatTrans.ext (funext fun X ↦ NatTrans.ext (funext fun Y ↦
-    ConcreteCategory.hom_ext _ _ fun x ↦ ?_))
-  exact types_congr_hom
-    (NatTrans.congr_app (NatTrans.congr_app (rightUnitor_naturality_framed α) X) Y) x
+  rw [framedVComp_globular_right, framedVComp_globular_left]
+  exact rightUnitor_naturality_framed α
 
 /-- Naturality of `Profunctor.associator` against arbitrary framed morphisms. -/
 lemma associator_naturality_framed {A B C D A' B' C' D' : Type u}
     [Category* A] [Category* B] [Category* C] [Category* D]
     [Category* A'] [Category* B'] [Category* C'] [Category* D']
-    {P : Profunctor.{max u w} A B} {P' : Profunctor.{max u w} B C} {P'' : Profunctor.{max u w} C D}
+    {P : Profunctor.{max u w} A B} {P' : Profunctor.{max u w} B C}
+    {P'' : Profunctor.{max u w} C D}
     {Q : Profunctor.{max u w} A' B'} {Q' : Profunctor.{max u w} B' C'}
     {Q'' : Profunctor.{max u w} C' D'}
     {F : A ⥤ A'} {G : B ⥤ B'} {H : C ⥤ C'} {K : D ⥤ D'}
@@ -583,49 +611,15 @@ lemma associator_naturality_framed {A B C D A' B' C' D' : Type u}
     framedHComp (framedHComp α β) γ ≫ whiskerLeft₂Map (Q.associator Q' Q'').hom F K =
       (P.associator P' P'').hom ≫ framedHComp α (framedHComp β γ) := by
   refine comp_comp_hom_ext fun X Y b c p q r ↦ ?_
-  have h1 := types_comp_apply (((framedHComp (framedHComp α β) γ).app X).app Y)
-    (((whiskerLeft₂Map (Q.associator Q' Q'').hom F K).app X).app Y)
-    (chosenCoend.ι ((P.comp P').compDiagram P'' X Y.unop) c
-      (chosenCoend.ι (P.compDiagram P' X c) b (p, q), r))
-  have h2 := types_comp_apply (((P.associator P' P'').hom.app X).app Y)
-    (((framedHComp α (framedHComp β γ)).app X).app Y)
-    (chosenCoend.ι ((P.comp P').compDiagram P'' X Y.unop) c
-      (chosenCoend.ι (P.compDiagram P' X c) b (p, q), r))
-  have hL₁ := framedHComp_app_app_ι (framedHComp α β) γ X Y c
-    (chosenCoend.ι (P.compDiagram P' X c) b (p, q)) r
-  have hL₂ := framedHComp_app_app_ι α β X (op c) b p q
-  have hL₃ := associator_hom_app_app_ι Q Q' Q'' (F.obj X) (op (K.obj Y.unop))
-    (G.obj b) (H.obj c) ((α.app X |>.app (op b)) p) ((β.app b |>.app (op c)) q)
-    ((γ.app c |>.app Y) r)
-  have hR₁ := associator_hom_app_app_ι P P' P'' X Y b c p q r
-  have hR₂ := framedHComp_app_app_ι α (framedHComp β γ) X Y b p
-    (chosenCoend.ι (P'.compDiagram P'' b Y.unop) c (q, r))
-  have hR₃ := framedHComp_app_app_ι β γ b Y c q r
-  have lhsEq : ((framedHComp (framedHComp α β) γ ≫
-      whiskerLeft₂Map (Q.associator Q' Q'').hom F K).app X).app Y
-      (chosenCoend.ι ((P.comp P').compDiagram P'' X Y.unop) c
-        (chosenCoend.ι (P.compDiagram P' X c) b (p, q), r)) =
-      chosenCoend.ι (Q.compDiagram (Q'.comp Q'') (F.obj X) (K.obj Y.unop)) (G.obj b)
-        ((α.app X |>.app (op b)) p,
-          chosenCoend.ι (Q'.compDiagram Q'' (G.obj b) (K.obj Y.unop)) (H.obj c)
-            ((β.app b |>.app (op c)) q, (γ.app c |>.app Y) r)) := by
-    rw [NatTrans.comp_app, NatTrans.comp_app, h1, whiskerLeft₂Map_app_app, hL₁, hL₂]
-    exact hL₃
-  have rhsEq : (((P.associator P' P'').hom ≫ framedHComp α (framedHComp β γ)).app X).app Y
-      (chosenCoend.ι ((P.comp P').compDiagram P'' X Y.unop) c
-        (chosenCoend.ι (P.compDiagram P' X c) b (p, q), r)) =
-      chosenCoend.ι (Q.compDiagram (Q'.comp Q'') (F.obj X) (K.obj Y.unop)) (G.obj b)
-        ((α.app X |>.app (op b)) p,
-          chosenCoend.ι (Q'.compDiagram Q'' (G.obj b) (K.obj Y.unop)) (H.obj c)
-            ((β.app b |>.app (op c)) q, (γ.app c |>.app Y) r)) := by
-    rw [NatTrans.comp_app, NatTrans.comp_app, h2, hR₁, hR₂, hR₃]
-  exact lhsEq.trans rhsEq.symm
+  -- Both sides evaluate to the same nested coend generator containing the three cell values.
+  rfl
 
 /-- Naturality of `Profunctor.associator` phrased via `framedVComp`. -/
 lemma framedVComp_associator_naturality {A B C D A' B' C' D' : Type u}
     [Category* A] [Category* B] [Category* C] [Category* D]
     [Category* A'] [Category* B'] [Category* C'] [Category* D']
-    {P : Profunctor.{max u w} A B} {P' : Profunctor.{max u w} B C} {P'' : Profunctor.{max u w} C D}
+    {P : Profunctor.{max u w} A B} {P' : Profunctor.{max u w} B C}
+    {P'' : Profunctor.{max u w} C D}
     {Q : Profunctor.{max u w} A' B'} {Q' : Profunctor.{max u w} B' C'}
     {Q'' : Profunctor.{max u w} C' D'}
     {F : A ⥤ A'} {G : B ⥤ B'} {H : C ⥤ C'} {K : D ⥤ D'}
@@ -636,20 +630,16 @@ lemma framedVComp_associator_naturality {A B C D A' B' C' D' : Type u}
         (Functor.comp_id F) (Functor.comp_id K) =
       framedVComp ((P.associator P' P'').hom ≫ ((P.comp (P'.comp P'')).whiskerLeft₂IdIso.inv))
         (framedHComp α (framedHComp β γ)) (Functor.id_comp F) (Functor.id_comp K) := by
-  refine NatTrans.ext (funext fun X ↦ NatTrans.ext (funext fun Y ↦
-    ConcreteCategory.hom_ext _ _ fun x ↦ ?_))
-  exact types_congr_hom
-    (NatTrans.congr_app (NatTrans.congr_app (associator_naturality_framed α β γ) X) Y) x
+  rw [framedVComp_globular_right, framedVComp_globular_left]
+  exact associator_naturality_framed α β γ
 
 end Horizontal
 
 end CategoryTheory.Profunctor
 
-namespace TauCeti.CategoryTheory.Profunctor
+namespace CategoryTheory.Functor
 
 open _root_.CategoryTheory _root_.CategoryTheory.Profunctor Opposite
-
-section YonedaAndCenter
 
 /-- Framed cells between identity profunctors from `C` to `D` with frames `(F, G)` are in
 bijection with natural transformations `G ⟶ F`. -/
@@ -658,35 +648,27 @@ def idHomWhiskerLeft₂Equiv {C : Type*} [Category.{v} C] {D : Type*} [Category.
     (_root_.CategoryTheory.Profunctor.id (C := C) ⟶
       (_root_.CategoryTheory.Profunctor.id (C := D)).whiskerLeft₂ F G) ≃ (G ⟶ F) where
   toFun α :=
-    { app X := (α.app X).app (op X) (𝟙 X)
+    { app X := yonedaEquiv (α.app X)
       naturality X Y f := by
-        have h₁ := types_congr_hom ((α.app Y).naturality f.op) (𝟙 Y)
-        have h₂ := types_congr_hom (NatTrans.congr_app (α.naturality f) (op X)) (𝟙 X)
-        have hs₁ := congrArg ((α.app Y).app (op X)) (Category.comp_id f)
-        have hs₂ := congrArg ((α.app Y).app (op X)) (Category.id_comp f)
-        exact h₁.symm.trans (hs₁.trans (hs₂.symm.trans h₂)) }
+        have h := congrArg yonedaEquiv (α.naturality f)
+        dsimp only [Profunctor.id] at h
+        erw [← yonedaEquiv_naturality, yonedaEquiv_comp] at h
+        exact h }
   invFun τ :=
-    { app X :=
-        { app Y := TypeCat.ofHom fun f ↦ G.map f ≫ τ.app X
-          naturality Y Y' g := by
-            ext f
-            dsimp only [_root_.CategoryTheory.Profunctor.id, whiskerLeft₂]
-            exact G.map_comp_assoc g.unop f (τ.app X) }
+    { app X := yonedaEquiv.symm (τ.app X)
       naturality X X' f := by
-        ext Y g
-        -- `Profunctor.id` acts by pre-composition with `f` and `whiskerLeft₂` by post-composition.
-        change Y.unop ⟶ X at g
-        change G.map (g ≫ f) ≫ τ.app X' = (G.map g ≫ τ.app X) ≫ F.map f
-        rw [G.map_comp, Category.assoc, τ.naturality, Category.assoc] }
+        apply yonedaEquiv.injective
+        dsimp only [Profunctor.id]
+        erw [← yonedaEquiv_naturality, Equiv.apply_symm_apply,
+          yonedaEquiv_comp, Equiv.apply_symm_apply]
+        exact τ.naturality f }
   left_inv α := by
-    ext X Y f
-    rcases Y with ⟨Y⟩
-    have h := types_congr_hom ((α.app X).naturality f.op) (𝟙 X)
-    exact h.symm.trans (congrArg ((α.app X).app (op Y)) (Category.comp_id f))
+    apply NatTrans.ext
+    funext X
+    exact yonedaEquiv.symm_apply_apply (α.app X)
   right_inv τ := by
     ext X
-    change G.map (𝟙 X) ≫ τ.app X = τ.app X
-    simp
+    exact (yonedaEquiv (F := (Profunctor.id.whiskerLeft₂ F G).obj X)).apply_symm_apply (τ.app X)
 
 @[simp]
 lemma idHomWhiskerLeft₂Equiv_apply_app {C : Type*} [Category.{v} C] {D : Type*} [Category.{v} D]
@@ -713,6 +695,8 @@ lemma idHomWhiskerLeft₂Equiv_profunctorUnitMap {C : Type*} [Category.{v} C]
   ext X
   simp
 
+/-- The framed Yoneda equivalence sends vertical composition to horizontal composition of
+transformations. -/
 lemma idHomWhiskerLeft₂Equiv_framedVComp {C : Type*} [Category.{v} C]
     {D : Type*} [Category.{v} D] {E : Type*} [Category.{v} E]
     {F₁ G₁ : C ⥤ D} {F₂ G₂ : D ⥤ E}
@@ -723,160 +707,9 @@ lemma idHomWhiskerLeft₂Equiv_framedVComp {C : Type*} [Category.{v} C]
     idHomWhiskerLeft₂Equiv (F₁ ⋙ F₂) (G₁ ⋙ G₂) (framedVComp α β rfl rfl) =
       idHomWhiskerLeft₂Equiv F₁ G₁ α ◫ idHomWhiskerLeft₂Equiv F₂ G₂ β := by
   ext X
-  have h := types_congr_hom ((β.app (F₁.obj X)).naturality
-    ((α.app X).app (op X) (𝟙 X)).op) (𝟙 (F₁.obj X))
-  have hM : (β.app (F₁.obj X)).app (op (G₁.obj X)) ((α.app X).app (op X) (𝟙 X)) =
-      (β.app (F₁.obj X)).app (op (G₁.obj X))
-        (((_root_.CategoryTheory.Profunctor.id (C := D)).obj (F₁.obj X)).map
-          ((α.app X).app (op X) (𝟙 X)).op (𝟙 (F₁.obj X))) :=
-    congrArg ((β.app (F₁.obj X)).app (op (G₁.obj X))) (Category.comp_id _).symm
-  have hnat := (idHomWhiskerLeft₂Equiv F₂ G₂ β).naturality ((α.app X).app (op X) (𝟙 X))
-  have hL : ((framedVComp α β rfl rfl).app X).app (op X) (𝟙 X) =
-      (β.app (F₁.obj X)).app (op (G₁.obj X)) ((α.app X).app (op X) (𝟙 X)) :=
-    framedVComp_app_app_apply α β rfl rfl X (op X) (𝟙 X)
-  have htot : (β.app (F₁.obj X)).app (op (G₁.obj X)) ((α.app X).app (op X) (𝟙 X)) =
-      (idHomWhiskerLeft₂Equiv F₂ G₂ β).app (G₁.obj X) ≫
-        F₂.map ((α.app X).app (op X) (𝟙 X)) :=
-    hM.trans (h.trans hnat)
-  change ((framedVComp α β rfl rfl).app X).app (op X) (𝟙 X) =
-    (idHomWhiskerLeft₂Equiv F₁ G₁ α ◫ idHomWhiskerLeft₂Equiv F₂ G₂ β).app X
-  rw [hL, htot, NatTrans.hcomp_app]
-  rfl
+  erw [idHomWhiskerLeft₂Equiv_apply_app, framedVComp_app_app_apply, cast_eq,
+    NatTrans.hcomp_app]
+  exact (map_yonedaEquiv (β.app (F₁.obj X)) ((α.app X).app (op X) (𝟙 X))).symm.trans
+    ((idHomWhiskerLeft₂Equiv F₂ G₂ β).naturality ((α.app X).app (op X) (𝟙 X)))
 
-/-- The monoid of endomorphisms of `Profunctor.id (C := C)` is isomorphic to the center
-`CatCenter C` of `C`. -/
-def idEndMulEquiv (C : Type u) [Category.{v} C] :
-    End (_root_.CategoryTheory.Profunctor.id (C := C)) ≃* CatCenter C :=
-  let eIso : (_root_.CategoryTheory.Profunctor.id (C := C) ⟶
-        _root_.CategoryTheory.Profunctor.id (C := C)) ≃
-      (_root_.CategoryTheory.Profunctor.id (C := C) ⟶
-        (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂ (𝟭 C) (𝟭 C)) :=
-    { toFun := (· ≫ (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂IdIso.inv)
-      invFun := (· ≫ (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂IdIso.hom)
-      left_inv := fun η ↦ by simp
-      right_inv := fun η ↦ by simp }
-  let e : End (_root_.CategoryTheory.Profunctor.id (C := C)) ≃ CatCenter C :=
-    (Equiv.mk End.asHom End.of (fun _ ↦ rfl) (fun _ ↦ rfl) :
-        End (_root_.CategoryTheory.Profunctor.id (C := C)) ≃
-          (_root_.CategoryTheory.Profunctor.id (C := C) ⟶
-            _root_.CategoryTheory.Profunctor.id (C := C))).trans
-      (eIso.trans ((idHomWhiskerLeft₂Equiv (𝟭 C) (𝟭 C)).trans
-        (Equiv.mk End.of End.asHom (fun _ ↦ rfl) (fun _ ↦ rfl))))
-  { toEquiv := e
-    map_mul' α β := by
-      have hcomp :
-          (α * β).asHom ≫ (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂IdIso.inv =
-            framedVComp
-              (β.asHom ≫ (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂IdIso.inv)
-              (α.asHom ≫ (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂IdIso.inv)
-              rfl rfl := by
-        rw [End.mul_asHom]
-        rfl
-      ext X
-      dsimp only [e, eIso, Equiv.trans, Equiv.coe_fn_mk, Function.comp_apply]
-      rw [hcomp]
-      have hmul := NatTrans.congr_app (idHomWhiskerLeft₂Equiv_framedVComp
-        (β.asHom ≫ (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂IdIso.inv)
-        (α.asHom ≫ (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂IdIso.inv)) X
-      rw [NatTrans.hcomp_app] at hmul
-      dsimp only [Functor.id_obj, Functor.id_map] at hmul
-      have hmul' : (idHomWhiskerLeft₂Equiv (𝟭 C) (𝟭 C)
-          (framedVComp
-            (β.asHom ≫ (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂IdIso.inv)
-            (α.asHom ≫ (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂IdIso.inv)
-            rfl rfl)).app X =
-          (idHomWhiskerLeft₂Equiv (𝟭 C) (𝟭 C) (α.asHom ≫
-            (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂IdIso.inv)).app X ≫
-          (idHomWhiskerLeft₂Equiv (𝟭 C) (𝟭 C) (β.asHom ≫
-            (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂IdIso.inv)).app X :=
-        hmul
-      have hnat := ((idHomWhiskerLeft₂Equiv (𝟭 C) (𝟭 C)
-        (β.asHom ≫ (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂IdIso.inv)).naturality
-        ((idHomWhiskerLeft₂Equiv (𝟭 C) (𝟭 C)
-          (α.asHom ≫ (_root_.CategoryTheory.Profunctor.id (C := C)).whiskerLeft₂IdIso.inv)).app X))
-      dsimp only [Functor.id_obj, Functor.id_map] at hnat
-      dsimp only [CatCenter.app]
-      rw [End.mul_asHom, NatTrans.comp_app]
-      exact hmul'.trans hnat }
-
-@[simp]
-lemma idEndMulEquiv_apply_app {C : Type u} [Category.{v} C]
-    (α : End (_root_.CategoryTheory.Profunctor.id (C := C))) (X : C) :
-    (idEndMulEquiv C α).app X = (α.asHom.app X).app (op X) (𝟙 X) := by
-  dsimp only [idEndMulEquiv, CatCenter.app, idHomWhiskerLeft₂Equiv]
-  rfl
-
-@[simp]
-lemma idEndMulEquiv_symm_apply_asHom_app_app_apply {C : Type u} [Category.{v} C]
-    (z : CatCenter C) (X : C) (Y : Cᵒᵖ) (f : Y.unop ⟶ X) :
-    (((idEndMulEquiv C).symm z).asHom.app X).app Y f = f ≫ z.app X := by
-  dsimp only [idEndMulEquiv, idHomWhiskerLeft₂Equiv]
-  rfl
-
-/-- For a monoid `M`, the endomorphisms of `Profunctor.id` on `SingleObj M` are isomorphic as a
-monoid to the center `Submonoid.center M`. -/
-def singleObjIdEndMulEquiv (M : Type u) [Monoid M] :
-    End (_root_.CategoryTheory.Profunctor.id (C := SingleObj M)) ≃* Submonoid.center M :=
-  (idEndMulEquiv (SingleObj M)).trans
-    { toFun := fun z ↦ ⟨z.app (SingleObj.star M), Submonoid.mem_center_iff.mpr fun g ↦ by
-        have h : (g : SingleObj.star M ⟶ SingleObj.star M) ≫ z.app (SingleObj.star M) =
-            z.app (SingleObj.star M) ≫ g := z.naturality g
-        simpa [SingleObj.comp_as_mul] using h.symm⟩
-      invFun := fun z ↦ End.of (SingleObj.natTrans z.val fun g ↦ by
-        have h : g * z.val = z.val * g := Submonoid.mem_center_iff.mp z.property g
-        simpa [SingleObj.comp_as_mul] using h.symm)
-      left_inv := fun z ↦ by
-        ext ⟨⟩
-        rfl
-      right_inv := fun z ↦ by
-        ext
-        rfl
-      map_mul' := fun x y ↦ by
-        ext
-        rfl }
-
-@[simp]
-lemma singleObjIdEndMulEquiv_apply_coe {M : Type u} [Monoid M]
-    (α : End (_root_.CategoryTheory.Profunctor.id (C := SingleObj M))) :
-    (singleObjIdEndMulEquiv M α : M) = (α.asHom.app (SingleObj.star M)).app (op (SingleObj.star M))
-      (𝟙 (SingleObj.star M)) := by
-  dsimp only [singleObjIdEndMulEquiv]
-  exact idEndMulEquiv_apply_app α (SingleObj.star M)
-
-@[simp]
-lemma singleObjIdEndMulEquiv_symm_apply_asHom_app_app_apply {M : Type u} [Monoid M]
-    (z : Submonoid.center M) (X : SingleObj M) (Y : (SingleObj M)ᵒᵖ) (f : Y.unop ⟶ X) :
-    (((singleObjIdEndMulEquiv M).symm z).asHom.app X).app Y f = (z : M) * f := by
-  dsimp only [singleObjIdEndMulEquiv]
-  exact idEndMulEquiv_symm_apply_asHom_app_app_apply _ X Y f
-
-/-- Whenever the center of a monoid `M` is nontrivial, the globular endomorphisms of
-`Profunctor.id (C := SingleObj M)` do not form a subsingleton. -/
-theorem not_subsingleton_id_hom_of_nontrivial_center (M : Type u) [Monoid M]
-    [Nontrivial (Submonoid.center M)] :
-    ¬ Subsingleton (_root_.CategoryTheory.Profunctor.id (C := SingleObj M) ⟶
-      _root_.CategoryTheory.Profunctor.id) := by
-  intro h
-  have : Subsingleton (End (_root_.CategoryTheory.Profunctor.id (C := SingleObj M))) :=
-    ⟨fun α β ↦ End.ext (Subsingleton.elim α.asHom β.asHom)⟩
-  have hsub : Subsingleton (Submonoid.center M) :=
-    (singleObjIdEndMulEquiv M).symm.injective.subsingleton
-  exact not_subsingleton (Submonoid.center M) hsub
-
-/-- The globular endomorphisms of `Profunctor.id` on `SingleObj (Multiplicative ℕ)` do not form a
-subsingleton. -/
-theorem not_subsingleton_id_hom_singleObj_multiplicative_nat :
-    ¬ Subsingleton (_root_.CategoryTheory.Profunctor.id (C := SingleObj (Multiplicative ℕ)) ⟶
-      _root_.CategoryTheory.Profunctor.id) := by
-  have : Nontrivial (Submonoid.center (Multiplicative ℕ)) := by
-    refine ⟨⟨⟨Multiplicative.ofAdd 0, Submonoid.one_mem _⟩,
-      ⟨Multiplicative.ofAdd 1, Submonoid.mem_center_iff.mpr fun g ↦ mul_comm g _⟩, ?_⟩⟩
-    intro h
-    have h' : (0 : ℕ) = 1 := congrArg (fun x : Submonoid.center (Multiplicative ℕ) ↦
-      Multiplicative.toAdd (x : Multiplicative ℕ)) h
-    omega
-  exact not_subsingleton_id_hom_of_nontrivial_center (Multiplicative ℕ)
-
-end YonedaAndCenter
-
-end TauCeti.CategoryTheory.Profunctor
+end CategoryTheory.Functor

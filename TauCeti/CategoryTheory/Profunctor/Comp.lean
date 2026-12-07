@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Profunctor.Comp
+public import TauCeti.CategoryTheory.Limits.Shapes.Coend.Types
 
 /-!
 # Evaluation and extensionality lemmas for `Profunctor.comp`
 
 This file provides public extensionality and `chosenCoend.ι` evaluation lemmas for Mathlib's
-profunctor composition `Profunctor.comp`, whiskering, unitors, and associator.
+profunctor composition `Profunctor.comp`, whiskering, unitors, and associator. To prove equality
+of transformations out of a composite, use `comp_hom_ext` (or `comp_comp_hom_ext` for a nested
+composite), then compute on the generators with the evaluation lemmas without unfolding coends.
 
 ## References
 
@@ -20,13 +23,19 @@ profunctor composition `Profunctor.comp`, whiskering, unitors, and associator.
 
 public section
 
-universe w u
+universe w u u₁
 
 open Opposite
 
 namespace CategoryTheory.Profunctor
 
 open Limits Types
+
+/-- Evaluate a composite of transformations of profunctors at an element. -/
+lemma comp_app_app_apply {A B : Type*} [Category* A] [Category* B]
+    {P Q R : Profunctor.{w} A B} (α : P ⟶ Q) (β : Q ⟶ R)
+    (X : A) (Y : Bᵒᵖ) (p : (P.obj X).obj Y) :
+    ((α ≫ β).app X).app Y p = (β.app X).app Y ((α.app X).app Y p) := rfl
 
 /-- Extensionality for natural transformations out of `P.comp P'` on chosen coend inclusions
 `chosenCoend.ι`. -/
@@ -51,22 +60,24 @@ lemma comp_hom_ext {A : Type*} [Category* A] {B : Type u} [Category* B]
 /-- Extensionality for natural transformations out of `(P.comp P').comp P''` on double
 `chosenCoend.ι` inclusions. -/
 lemma comp_comp_hom_ext {A : Type*} [Category* A] {B : Type u} [Category* B]
-    {C : Type u} [Category* C] {D : Type*} [Category* D]
-    {P : Profunctor.{max u w} A B} {P' : Profunctor.{max u w} B C} {P'' : Profunctor.{max u w} C D}
-    {R : Profunctor.{max u w} A D} {α β : (P.comp P').comp P'' ⟶ R}
+    {C : Type u₁} [Category* C] {D : Type*} [Category* D]
+    {P : Profunctor.{max u u₁ w} A B} {P' : Profunctor.{max u u₁ w} B C}
+    {P'' : Profunctor.{max u u₁ w} C D}
+    {R : Profunctor.{max u u₁ w} A D} {α β : (P.comp.{max u u₁ w} P').comp.{max u u₁ w} P'' ⟶ R}
     (h : ∀ (X : A) (Y : Dᵒᵖ) (b : B) (c : C)
       (p : (P.obj X).obj (op b)) (q : (P'.obj b).obj (op c)) (r : (P''.obj c).obj Y),
-      ((α.app X).app Y) (chosenCoend.ι ((P.comp P').compDiagram P'' X Y.unop) c
+      ((α.app X).app Y) (chosenCoend.ι ((P.comp.{max u u₁ w} P').compDiagram P'' X Y.unop) c
           (chosenCoend.ι (P.compDiagram P' X c) b (p, q), r)) =
-        ((β.app X).app Y) (chosenCoend.ι ((P.comp P').compDiagram P'' X Y.unop) c
+        ((β.app X).app Y) (chosenCoend.ι ((P.comp.{max u u₁ w} P').compDiagram P'' X Y.unop) c
           (chosenCoend.ι (P.compDiagram P' X c) b (p, q), r))) :
     α = β := by
-  refine comp_hom_ext fun X Y c y r ↦ ?_
-  -- Apply coend extensionality to the inner coend variable `y : ((P.comp P').obj X).obj (op c)`.
+  refine comp_hom_ext.{max u u₁ w} (P := P.comp.{max u u₁ w} P') (P' := P'')
+    fun X Y c y r ↦ ?_
+  -- Apply coend extensionality to the inner coend variable.
   have keyFun : (↾fun y ↦ ((α.app X).app Y)
-        (chosenCoend.ι ((P.comp P').compDiagram P'' X Y.unop) c (y, r))) =
+        (chosenCoend.ι ((P.comp.{max u u₁ w} P').compDiagram P'' X Y.unop) c (y, r))) =
       (↾fun y ↦ ((β.app X).app Y)
-        (chosenCoend.ι ((P.comp P').compDiagram P'' X Y.unop) c (y, r))) := by
+        (chosenCoend.ι ((P.comp.{max u u₁ w} P').compDiagram P'' X Y.unop) c (y, r))) := by
     apply chosenCoend.hom_ext
     intro b
     ext ⟨p, q⟩
