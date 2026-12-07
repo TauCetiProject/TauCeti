@@ -13,6 +13,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
+import TauCeti.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import Mathlib.Topology.DiscreteSubset
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
@@ -287,14 +288,13 @@ theorem mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero
       modelWithCornersSelf_coe_symm, Function.comp_def, id_eq]
   rw [hf.mfderiv, hw]
   simp only [mfld_simps, fderivWithin_univ]
-  rw [← toSpanSingleton_deriv]
   -- The identifications `tangentSpaceCastModel` of the tangent spaces with `ℂ` are linear
   -- equivalences, so they do not affect vanishing.
   refine ((tangentSpaceCastModel 𝓘(ℂ) x).arrowCongr
     (tangentSpaceCastModel 𝓘(ℂ) (f x)).symm).map_eq_zero_iff.trans ?_
   -- Read the zero map on the tangent space at `x` as the zero map on `ℂ`.
-  change ContinuousLinearMap.toSpanSingleton ℂ _ = (0 : ℂ →L[ℂ] ℂ) ↔ _
-  rw [← ContinuousLinearMap.toSpanSingleton_zero ℂ, ContinuousLinearMap.toSpanSingleton_inj]
+  change fderiv ℂ _ _ = (0 : ℂ →L[ℂ] ℂ) ↔ _
+  exact fderiv_eq_zero_iff_deriv_eq_zero
 
 section PreferredCharts
 

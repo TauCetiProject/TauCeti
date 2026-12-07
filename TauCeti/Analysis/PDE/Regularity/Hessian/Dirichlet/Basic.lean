@@ -21,6 +21,7 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.Sobolev.Wkp.InteriorMorrey
 import TauCeti.Data.ENNReal.Mul
+import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -76,6 +77,12 @@ into the a priori estimates of the Dirichlet problem `L u = f` in `Ω`,
   which needs only a `C^{1,1}` boundary): by Gilbarg–Trudinger's Lemma 9.16 a solution in
   `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` lies in `W^{2,q}(Ω) ∩ W^{1,q}_0(Ω)` for every finite `q ≥ p`, in
   particular for some `q > n`.
+* **The `Lᵖ` bound.** For `b = 0`, `c ≤ 0` and `n ≤ p < ∞`, on a bounded Lipschitz domain, the
+  Aleksandrov–Bakelman–Pucci estimate makes uniqueness quantitative: a solution of `L u = f` in
+  `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` satisfies `‖u‖_{Lᵖ} ≤ C ‖f‖_{Lᵖ}`, with `C` depending only on `Ω`,
+  `p` and the ellipticity constant `λ` of `A`, and not otherwise on `A` or `c` (in the `TauCeti`
+  namespace,
+  `exists_norm_value_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_isLipschitzDomain`).
 * **Gilbarg–Trudinger, Lemma 9.17.** For `c ≤ 0` and `1 < p < ∞`, the uniqueness removes the
   `Lᵖ` norm of `u`: `‖u‖_{W^{2,p}} ≤ C ‖L u‖`
   (`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq`).
@@ -395,6 +402,125 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_isLipschitz
       (ENNReal.lt_two_mul_of_le (zero_lt_one.trans_le Fact.out).ne' hp_top hpn) hΩ hb hu0
   exact eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_continuousOn
     Module.finrank_pos hpn hb hA hc hcont huū hfr heq fun _ hK _ => ⟨Omega, hK, le_rfl, u, .rfl⟩
+
+/-- The Aleksandrov–Bakelman–Pucci step of the `Lᵖ` bound below. Let `Ω ⊆ F` be a bounded open set
+of dimension `n`, let `n ≤ p`, and let `u ∈ W^{2,p}(Ω)` agree almost everywhere with a function `ū`
+continuous on `closure Ω` and vanishing on `frontier Ω`. If `u` solves `tr (A ∘ D²u) + c u = f`
+almost everywhere on `Ω`, with `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫`, `c ≤ 0` and `f ∈ Lⁿ(Ω)`, then
+`|ū| ≤ diam Ω / (n λ |B(0, 1)|^{1/n}) ‖f‖_{Lⁿ(Ω)}` on `Ω`. -/
+private theorem abs_le_mul_eLpNorm_of_traceCLM_comp_iteratedGradient_add_mul_eq [Nontrivial F]
+    (hpn : (finrank ℝ F : ℝ≥0∞) ≤ p) {Omega : Opens F} (hb : Bornology.IsBounded (Omega : Set F))
+    {lam : ℝ} (hlam : 0 < lam) {A : F → F →L[ℝ] F}
+    (hA : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {c : F → ℝ} (hc : ∀ᵐ x ∂volume.restrict (Omega : Set F), c x ≤ 0)
+    {u : Wkp (volume : Measure F) Omega p 2} {ū : F → ℝ}
+    (hcont : ContinuousOn ū (closure (Omega : Set F)))
+    (huū : ⇑(value 2 u) =ᵐ[volume.restrict (Omega : Set F)] ū)
+    (hfr : EqOn ū 0 (frontier (Omega : Set F))) {f : F → ℝ}
+    (hf : eLpNorm f (finrank ℝ F) (volume.restrict (Omega : Set F)) ≠ ∞)
+    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set F),
+      traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) + c x * value 2 u x = f x)
+    {x : F} (hx : x ∈ Omega) :
+    |ū x| ≤ diam (Omega : Set F) / (finrank ℝ F * lam *
+        (volume (ball (0 : F) 1)).toReal ^ (finrank ℝ F : ℝ)⁻¹) *
+      (eLpNorm f (finrank ℝ F) (volume.restrict (Omega : Set F))).toReal := by
+  have : Fact (1 ≤ (finrank ℝ F : ℝ≥0∞)) := ⟨Nat.one_le_cast.2 Module.finrank_pos⟩
+  have : IsFiniteMeasure (volume.restrict (Omega : Set F)) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  have hK : 0 ≤ diam (Omega : Set F) / (finrank ℝ F * lam *
+      (volume (ball (0 : F) 1)).toReal ^ (finrank ℝ F : ℝ)⁻¹) := by
+    positivity
+  -- `u ∈ W^{2,n}(Ω)`, and the negative parts of `f` and `-f` are at most `|f|`.
+  set v := ofExponentLEL hpn 2 u
+  have hv := value_ofExponentLEL_ae hpn 2 u
+  have hD := iteratedGradient_ofExponentLEL_ae hpn 1 u
+  have hfm := aestronglyMeasurable_of_eLpNorm_ne_top hf
+  have hfneg := eLpNorm_negPart_le hfm (finrank ℝ F)
+  have hfpos := (eLpNorm_negPart_le hfm.neg (finrank ℝ F)).trans_eq (eLpNorm_neg f _ _)
+  -- The Aleksandrov–Bakelman–Pucci estimate for `v` and for `-v`.
+  have hle := PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_mul hb rfl
+    v hcont (hv.trans huū) hlam hA hc (ne_top_of_le_ne_top hf hfneg) (by
+      filter_upwards [heq, hv, hD] with y hy hvy hDy
+      rw [hvy, hDy, hy]) le_rfl (fun z hz => (hfr hz).le) hx
+  have hge := PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_mul hb rfl
+    (-v) hcont.neg ((value_neg_ae 2 v).trans (hv.trans huū).neg) hlam hA hc
+    (f := -f) (ne_top_of_le_ne_top hf hfpos) (by
+      filter_upwards [heq, hv, hD, value_neg_ae 2 v, iteratedGradient_neg_ae 1 v]
+        with y hy hvy hDy hnv hnD
+      simp only [hnv, hnD, Pi.neg_apply]
+      rw [ContinuousLinearMap.comp_neg, map_neg, hvy, hDy]
+      linarith [hy]) le_rfl (fun z hz => by simp [hfr hz]) hx
+  rw [zero_add] at hle hge
+  rw [Pi.neg_apply] at hge
+  rw [abs_le]
+  exact ⟨by linarith [hge.trans (mul_le_mul_of_nonneg_left (ENNReal.toReal_mono hf hfpos) hK)],
+    hle.trans (mul_le_mul_of_nonneg_left (ENNReal.toReal_mono hf hfneg) hK)⟩
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- **The `Lᵖ` bound for the Dirichlet problem with strong solutions, uniformly in the
+coefficients.** Let `Ω` be a bounded Lipschitz domain in a nontrivial finite-dimensional real inner
+product space `F` of dimension `n`, modelled on `E` (`Set.IsLipschitzDomain`), let `n ≤ p < ∞` and
+`λ > 0`. There is a constant `C`, depending only on `Ω`, `p` and `λ`, with the following property.
+Let `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` and `c(x) ≤ 0` for almost every `x ∈ Ω`. If
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves `tr (A ∘ D²u) + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`,
+then `‖u‖_{Lᵖ(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`. Nothing else is assumed of `A` and `c`: this is the
+quantitative form of
+`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_isLipschitzDomain`, by the
+Aleksandrov–Bakelman–Pucci estimate (Gilbarg–Trudinger, Theorem 9.1). -/
+theorem exists_norm_value_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_isLipschitzDomain
+    [Nontrivial F] (hp_top : p ≠ ⊤) (hpn : (finrank ℝ F : ℝ≥0∞) ≤ p) {Omega : Opens F}
+    (hΩ : (Omega : Set F).IsLipschitzDomain E) (hb : Bornology.IsBounded (Omega : Set F))
+    {lam : ℝ} (hlam : 0 < lam) :
+    ∃ C : ℝ, ∀ {A : F → F →L[ℝ] F} {c : F → ℝ},
+      (∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
+      (∀ᵐ x ∂volume.restrict (Omega : Set F), c x ≤ 0) →
+      ∀ (u : Wkp (volume : Measure F) Omega p 2)
+        (f : Lp ℝ p ((volume : Measure F).restrict (Omega : Set F))),
+        firstOrder 1 u ∈ w1p0Submodule volume Omega p →
+        (∀ᵐ x ∂volume.restrict (Omega : Set F),
+          traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) + c x * value 2 u x = f x) →
+        ‖value 2 u‖ ≤ C * ‖f‖ := by
+  set n := finrank ℝ F
+  set μ := (volume : Measure F).restrict (Omega : Set F)
+  have : IsFiniteMeasure μ := isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  -- The constant of the Aleksandrov–Bakelman–Pucci estimate, and those of the Hölder inequalities
+  -- `‖f‖_{Lⁿ} ≤ |Ω|^{1/n - 1/p} ‖f‖_{Lᵖ}` and `‖u‖_{Lᵖ} ≤ |Ω|^{1/p} sup |u|`.
+  set K := diam (Omega : Set F) / (n * lam * (volume (ball (0 : F) 1)).toReal ^ (n : ℝ)⁻¹)
+  have ha_ne : μ univ ^ (1 / (n : ℝ≥0∞).toReal - 1 / p.toReal) ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 (one_div_le_one_div_of_le
+      (by simp [n, Module.finrank_pos]) (ENNReal.toReal_mono hp_top hpn))) (measure_ne_top _ _)
+  have hb_ne : μ univ ^ p.toReal⁻¹ ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg) (measure_ne_top _ _)
+  refine ⟨(μ univ ^ p.toReal⁻¹).toReal * K *
+    (μ univ ^ (1 / (n : ℝ≥0∞).toReal - 1 / p.toReal)).toReal,
+    fun {A c} hA hc u f hu0 heq => ?_⟩
+  -- By Morrey's embedding, `u` has a representative `ū` continuous on `closure Ω`, zero on `∂Ω`.
+  obtain ⟨ū, hcont, huū, hfr⟩ :=
+    exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomain hp_top
+      (ENNReal.lt_two_mul_of_le (zero_lt_one.trans_le Fact.out).ne' hp_top hpn) hΩ hb hu0
+  have hfn : eLpNorm f n μ ≤ eLpNorm f p μ * μ univ ^ (1 / (n : ℝ≥0∞).toReal - 1 / p.toReal) :=
+    eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpn (Lp.aestronglyMeasurable f)
+  have hfn_ne : eLpNorm f n μ ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top (Lp.eLpNorm_ne_top f) ha_ne) hfn
+  -- `|ū| ≤ K ‖f‖_{Lⁿ}` on `Ω`, so `‖u‖_{Lᵖ} ≤ |Ω|^{1/p} K ‖f‖_{Lⁿ}`.
+  have hbound : eLpNorm (value 2 u) p μ ≤ μ univ ^ p.toReal⁻¹ *
+      ENNReal.ofReal (K * (eLpNorm f n μ).toReal) := by
+    refine eLpNorm_le_of_ae_bound (Lp.aestronglyMeasurable _) ?_
+    filter_upwards [huū, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ
+    rw [hx, Real.norm_eq_abs]
+    exact abs_le_mul_eLpNorm_of_traceCLM_comp_iteratedGradient_add_mul_eq hpn hb hlam hA hc hcont
+      huū hfr hfn_ne heq hxΩ
+  rw [Lp.norm_def, Lp.norm_def]
+  calc (eLpNorm (value 2 u) p μ).toReal ≤ (μ univ ^ p.toReal⁻¹).toReal *
+        (K * (eLpNorm f n μ).toReal) := by
+        have := ENNReal.toReal_mono (ENNReal.mul_ne_top hb_ne ENNReal.ofReal_ne_top) hbound
+        rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at this
+    _ ≤ (μ univ ^ p.toReal⁻¹).toReal * (K * ((eLpNorm f p μ).toReal *
+        (μ univ ^ (1 / (n : ℝ≥0∞).toReal - 1 / p.toReal)).toReal)) := by
+        gcongr
+        have := ENNReal.toReal_mono (ENNReal.mul_ne_top (Lp.eLpNorm_ne_top f) ha_ne) hfn
+        rwa [ENNReal.toReal_mul] at this
+    _ = _ := by ring
 
 /-- **Uniqueness for the Dirichlet problem with strong solutions and a drift.** Let `Ω ⊆ F` be a
 bounded open set of dimension `n` whose image under a linear isometry `e : F ≃ₗᵢ[ℝ] ℝ × E` is a
