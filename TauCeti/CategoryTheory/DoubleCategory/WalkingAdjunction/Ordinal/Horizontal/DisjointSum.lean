@@ -60,18 +60,24 @@ theorem precomp_comp_minusOrdinal_mixed_eq_gluing (r : minus ⟶ plus) :
     apply WideSubcategory.ext
     apply _root_.SimplexCategory.ext
     simp [_root_.AugmentedSimplexCategory.adjoinBot_obj, card_ofCard]
+  have htensor :
+      (MonoidalCategory.tensorRight (ofCard (topOrdinal.obj r).obj.len)).op =
+        MonoidalCategory.tensorRight (op (ofCard (topOrdinal.obj r).obj.len)) :=
+    CategoryTheory.Functor.ext
+      (fun X ↦ by
+        simp only [Functor.op_obj, Functor.flip_obj_obj, MonoidalCategory.curriedTensor_obj_obj,
+          op_tensorObj, op_unop])
+      (fun X Y f ↦ by
+        simp only [Functor.op_obj, Functor.flip_obj_obj, MonoidalCategory.curriedTensor_obj_obj,
+          op_tensorObj, op_unop, Functor.op_map, Functor.flip_obj_map,
+          MonoidalCategory.curriedTensor_map_app, op_whiskerRight, Quiver.Hom.op_unop,
+          eqToHom_refl, Category.comp_id, Category.id_comp])
   have hgluing := congrArg Functor.op <|
     _root_.AugmentedSimplexCategory.wideSubcategoryInclusion_preservesTop_comp_tensorRight_eq_gluing
       (ofCard (topOrdinal.obj r).obj.len)
   rw [hobj] at hgluing
-  -- `(F ⋙ G).op` is definitionally `F.op ⋙ G.op`, and `(tensorRight A).op` is
-  -- definitionally `MonoidalCategory.tensorRight (op A)`.
-  change _ = botOrdinal ⋙ botPreservingToTopPreservingOp ⋙
-    ((𝟭 TopPreserving).prod'
-        ((Functor.const TopPreserving).obj
-          (topPreservingOpToBotPreserving.obj (op (topOrdinal.obj r)))) ⋙
-      EndpointGluing.functor ⋙ _root_.AugmentedSimplexCategory.inclusion).op
-  rw [← hgluing]
+  rw [← htensor, ← hgluing]
+  -- `(F ⋙ G).op` is definitionally `F.op ⋙ G.op`.
   rfl
 
 /-- Left whiskering a positive-to-negative cell by a negative-to-positive path
@@ -132,11 +138,12 @@ theorem uncurry_precomposing_comp_minusOrdinal_comp_cut :
   · -- Unfold `prodOpEquiv`, `Prod.swap`, and `Functor.prod` to cancel the adjoint pair.
     change topPreservingOpToBotPreserving.map
       (botPreservingToTopPreservingOp.map (botOrdinal.map β)) = botOrdinal.map β
-    exact BotPreserving.hom_ext' <| by
-      simp only [topPreservingOpToBotPreserving_map_toOrderHom,
-        botPreservingToTopPreservingOp_map_toOrderHom]
-      exact OrderHom.leftAdjoint_rightAdjoint (botOrdinal.map β).hom.toOrderHom
-        (BotPreserving.hom_toOrderHom_zero (botOrdinal.map β))
+    have h : topPreservingOpToBotPreserving.map
+        (botPreservingToTopPreservingOp.map (botOrdinal.map β)) =
+        eqToHom rfl ≫ botOrdinal.map β ≫ eqToHom rfl :=
+      Functor.congr_hom botPreservingToTopPreservingOp_comp_topPreservingOpToBotPreserving
+        (botOrdinal.map β)
+    simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using h
   · -- Unfold `prodOpEquiv`, `Prod.swap`, and `Functor.prod` to cancel the adjoint pair.
     change (botPreservingToTopPreservingOp.map
       (topPreservingOpToBotPreserving.map (topOrdinal.map α).op)).unop = topOrdinal.map α
@@ -206,7 +213,7 @@ theorem precomp_comp_minusOrdinal_comp_cut_mixed (p : minus ⟶ plus) :
 
 /-- Undoing cuts identifies two-variable mixed-to-negative horizontal composition
 under `minusOrdinal` with `botTopOrdinalSum ⋙ uncut`, in reversed factor order. -/
-theorem uncurry_precomposing_comp_minusOrdinal_mixed :
+theorem uncurry_precomposing_comp_minusOrdinal_mixed_eq_uncut :
     Functor.uncurry.obj (precomposing minus plus minus) ⋙ minusOrdinal =
       (topOrdinal.prod botOrdinal) ⋙
         CategoryTheory.Prod.swap _ _ ⋙ botTopOrdinalSum ⋙ uncut := by
@@ -219,17 +226,17 @@ the disjoint ordinal sum of their bottom-preserving and top-preserving ordinals.
 theorem minusOrdinal_obj_mixed_comp_eq_uncut (p : minus ⟶ plus) (r : plus ⟶ minus) :
     minusOrdinal.obj (p ≫ r) =
       uncut.obj (botTopOrdinalSum.obj (botOrdinal.obj r, topOrdinal.obj p)) :=
-  Functor.congr_obj uncurry_precomposing_comp_minusOrdinal_mixed (p, r)
+  Functor.congr_obj uncurry_precomposing_comp_minusOrdinal_mixed_eq_uncut (p, r)
 
 /-- Interpreting horizontal pasting of mixed cells via `minusOrdinal` equals undoing
 cuts on `botTopOrdinalSum.map`, with explicit boundary transports. -/
-theorem minusOrdinal_map_whiskerRight_comp_whiskerLeft_mixed
+theorem minusOrdinal_map_whiskerRight_comp_whiskerLeft_mixed_eq_uncut
     {p q : minus ⟶ plus} {r s : plus ⟶ minus} (α : p ⟶ q) (β : r ⟶ s) :
     minusOrdinal.map (α ▷ r ≫ q ◁ β) =
       eqToHom (minusOrdinal_obj_mixed_comp_eq_uncut p r) ≫
         uncut.map (botTopOrdinalSum.map (botOrdinal.map β, topOrdinal.map α)) ≫
           eqToHom (minusOrdinal_obj_mixed_comp_eq_uncut q s).symm :=
-  Functor.congr_hom uncurry_precomposing_comp_minusOrdinal_mixed
+  Functor.congr_hom uncurry_precomposing_comp_minusOrdinal_mixed_eq_uncut
     (X := (p, r)) (Y := (q, s)) (α, β)
 
 end TauCeti.WalkingAdjunction

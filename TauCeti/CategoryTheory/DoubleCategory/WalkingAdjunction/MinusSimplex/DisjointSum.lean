@@ -53,7 +53,7 @@ theorem botTopOrdinalSum_comp_uncut_comp_minusSimplex :
   apply minusSimplexIso.symm.comp_functor_injective
   simp only [IsoCat.symm_functor, minusSimplexIso_inverse_eq_minusOrdinal]
   rw [Functor.assoc, Functor.assoc, minusSimplex_comp_minusOrdinal, Functor.comp_id,
-    Functor.assoc, Functor.assoc, uncurry_precomposing_comp_minusOrdinal_mixed]
+    Functor.assoc, Functor.assoc, uncurry_precomposing_comp_minusOrdinal_mixed_eq_uncut]
   -- Unfolding Functor.prod and Prod.swap cancels the swaps and identifies the product of
   -- identity functors with the identity, leaving the two strict inverse laws below.
   exact (congrArg₂ (fun H J ↦ H.prod J ⋙ botTopOrdinalSum ⋙ uncut)
