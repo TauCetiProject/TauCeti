@@ -13,11 +13,15 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Parametrix
 # Division by an elliptic classical symbol
 
 Let `a` be a classical symbol of order `m` whose principal symbol `a_m` is invertible at every
-nonzero frequency, and let `c` be a classical symbol of order `μ`. This file solves the equation
-`a # b = c` for a classical symbol `b` of order `μ - m`, modulo smoothing symbols, so that
-`Op(a) Op(b) = Op(c)` up to an operator of order `-∞`. When `a` is the symbol of an elliptic
-differential operator `P`, this is how the symbol of a solution `u = Op(b) f` of `P u = Op(c) f`
-is found; with `c = 1` it is the right parametrix of `a`.
+nonzero frequency, and let `c` be a classical symbol of order `μ` vanishing at the positions
+outside a closed set `K`. Given a compactly supported smooth function `χ` equal to `1` on `K`,
+this file solves the equation `a # b = c` for a classical symbol `b` of order `μ - m` vanishing
+outside the support of `χ`, modulo smoothing symbols, so that `Op(a) Op(b) = Op(c)` up to an
+operator of order `-∞`. When `a` is the symbol of an elliptic differential operator `P`, this is
+how the symbol of a solution `u = Op(b) f` of `P u = Op(c) f` is found. The support hypothesis
+excludes `c = 1`: only the formal quotient below specializes to the formal inverse
+`TauCeti.ClassicalSymbol.rightInverseTerms`, and the right parametrix of `a` is
+`TauCeti.ClassicalSymbol.exists_sharpTerms_eq_right`.
 
 * **Formal division**, in `TauCeti.Analysis.Pseudodifferential.Symbol.Parametrix`. The
   homogeneous terms `b_{μ-m-k}` of a formal solution are determined by the recursion

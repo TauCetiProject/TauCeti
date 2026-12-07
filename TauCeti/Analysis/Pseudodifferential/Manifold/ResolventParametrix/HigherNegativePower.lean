@@ -47,7 +47,7 @@ this uses two cutoffs: the symbols of `A^{-(σ - 1)}` live in the support of `ψ
 * `TauCeti.exists_negPow_add_one_chartSobolevRealization_eq_chartSobolevQuantization_sub`: if
   `A^{-σ}` is a chart quantization of classical symbols modulo operators gaining every order, so is
   `A^{-(σ + 1)}`, with the principal symbols divided by those of `P`.
-* `exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub_of_one_lt`
+* `exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub_of_mem_Ioo`
   (in the namespace `TauCeti`): for `1 < σ < 2`, the negative power `A^{-σ}` of an operator of
   Laplace type is a chart quantization of classical symbols of order `-2 σ` with principal symbols
   `ψᵢ q ^ (-σ)`.
@@ -388,7 +388,7 @@ frequencies `‖ξ‖ > 2`, such that for every `s ≥ 0` there is a bounded ope
 the chart quantization `H⁰(M) → H^{2 σ}(M)` of the `cᵢ` read in `L²(M, μ)`. The symbols `cᵢ` do not
 depend on `s`, so `A^{-σ} - ∑ᵢ θᵢ Op(cᵢ) φᵢ` maps `L²(M, μ)` into every `H^{2 s}(M)`. -/
 theorem
-    exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub_of_one_lt
+    exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub_of_mem_Ioo
     (hD : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0)
     (hφψ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1)
@@ -404,7 +404,7 @@ theorem
         (ContMDiffMap.complexifyLinearMap D.val) (zero_le_two : (0 : ℝ) ≤ 2) u) (u : Lp ℂ 2 μ)))
     (hker : (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
       (zero_le_two : (0 : ℝ) ≤ 2)).ker = ⊥)
-    {σ : ℝ≥0} (hσ : 1 < σ) (hσ2 : σ < 2) :
+    {σ : ℝ≥0} (hσ : σ ∈ Set.Ioo 1 2) :
     ∃ μ' : ℝ, 0 < μ' ∧ ∃ (k' : ι → (Fin n → ℕ) ⊕ Fin n → ℕ)
       (s' : ι → Finset ((Fin n → ℕ) ⊕ Fin n)) (v' : ∀ i α, Fin (k' i α) → CoordinateSpace n)
       (b' : ι → (Fin n → ℕ) ⊕ Fin n → CoordinateSpace n → ℂ →L[ℂ] ℂ)
@@ -429,9 +429,9 @@ theorem
                 ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _) -
               chartSobolevToLp μ he φ hμ hφ (by positivity) ∘L S := by
   -- Write `σ = τ + 1` with `0 < τ < 1`.
-  obtain ⟨τ, rfl⟩ : ∃ τ : ℝ≥0, σ = τ + 1 := ⟨σ - 1, (tsub_add_cancel_of_le hσ.le).symm⟩
-  have hτ0 : 0 < τ := (lt_add_iff_pos_left 1).1 hσ
-  have hτ1 : τ < 1 := lt_of_add_lt_add_right (hσ2.trans_eq one_add_one_eq_two.symm)
+  obtain ⟨τ, rfl⟩ : ∃ τ : ℝ≥0, σ = τ + 1 := ⟨σ - 1, (tsub_add_cancel_of_le hσ.1.le).symm⟩
+  have hτ0 : 0 < τ := (lt_add_iff_pos_left 1).1 hσ.1
+  have hτ1 : τ < 1 := lt_of_add_lt_add_right (hσ.2.trans_eq one_add_one_eq_two.symm)
   have hsuppψχ (i : ι) : tsupport (ψ i) ⊆ tsupport (χ i) := fun x hx ↦
     subset_tsupport _ (by simp [hψχ i x hx])
   -- The symbols of `D` near the supports of the `χᵢ`.
