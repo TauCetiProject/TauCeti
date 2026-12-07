@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Isometry
+public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
 
 /-!
 # Twisting a signed hermitian form by a self-adjoint automorphism
