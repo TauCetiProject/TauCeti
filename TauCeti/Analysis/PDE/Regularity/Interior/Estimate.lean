@@ -587,7 +587,7 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_seminorm_le_of_th
   have hC : 1 ≤ 1 + C₂ + Fintype.card ι ^ 2 * C₁ := by linarith
   interval_cases l
   · -- The value: `|U|_{0,2} = ‖u‖_{L²(V)}`.
-    rw [pow_zero, one_mul, Wkp.seminorm_zero_apply_eq_norm_value_firstOrder, Wkp.firstOrder_one,
+    rw [pow_zero, one_mul, Wkp.seminorm_zero_apply, ← Wkp.value_firstOrder, Wkp.firstOrder_one,
       hU, Lp.norm_def, eLpNorm_congr_ae (W1p.value_restrictL_ae hVΩ u)]
     exact (Lp.toReal_eLpNorm_restrict_mono _ hVT hΩ).trans ((le_add_of_nonneg_left
       (by positivity)).trans (le_mul_of_one_le_left hP hC))
