@@ -88,7 +88,7 @@ lemma comp_obj_map_ι {A : Type*} [Category* A] {B : Type u} [Category* B]
       chosenCoend.ι (P.compDiagram P' X Y'.unop) b (p, (P'.obj b).map g p') := by
   rcases Y with ⟨Y⟩
   rcases Y' with ⟨Y'⟩
-  exact (chosenCoend.map_ι_apply (P.compDiagramMap P' (𝟙 X) g.unop) b (p, p')).trans
+  exact (chosenCoend.ι_map_apply (P.compDiagramMap P' (𝟙 X) g.unop) b (p, p')).trans
     (by simp)
 
 /-- Evaluation of `((P.comp P').map f).app Y` on a chosen coend inclusion `chosenCoend.ι`. -/
@@ -99,7 +99,7 @@ lemma comp_map_app_ι {A : Type*} [Category* A] {B : Type u} [Category* B]
     ((P.comp P').map f).app Y (chosenCoend.ι (P.compDiagram P' X Y.unop) b (p, p')) =
       chosenCoend.ι (P.compDiagram P' X' Y.unop) b ((P.map f).app (op b) p, p') := by
   rcases Y with ⟨Y⟩
-  exact (chosenCoend.map_ι_apply (P.compDiagramMap P' f (𝟙 Y)) b (p, p')).trans
+  exact (chosenCoend.ι_map_apply (P.compDiagramMap P' f (𝟙 Y)) b (p, p')).trans
     (by simp)
 
 /-- Evaluation of `P.whiskerLeft f` on a chosen coend inclusion `chosenCoend.ι`. -/
@@ -111,7 +111,7 @@ lemma whiskerLeft_app_app_ι {A B C : Type u}
       chosenCoend.ι (P.compDiagram R X Y.unop) b (p, (f.app b).app Y q) := by
   rcases Y with ⟨Y⟩
   rw [whiskerLeft_app_app]
-  exact chosenCoend.map_ι_apply
+  exact chosenCoend.ι_map_apply
     (F := P.compDiagram Q X Y) (G := P.compDiagram R X Y) _ b (p, q)
 
 /-- Evaluation of `Profunctor.whiskerRight R f` on a chosen coend inclusion `chosenCoend.ι`. -/
@@ -124,7 +124,7 @@ lemma whiskerRight_app_app_ι {A B C : Type u}
       chosenCoend.ι (Q.compDiagram R X Y.unop) b ((f.app X).app (op b) p, r) := by
   rcases Y with ⟨Y⟩
   rw [whiskerRight_app_app]
-  exact chosenCoend.map_ι_apply
+  exact chosenCoend.ι_map_apply
     (F := P.compDiagram R X Y) (G := Q.compDiagram R X Y) _ b (p, r)
 
 /-- Evaluation of `P.leftUnitor.hom` on a chosen coend inclusion `chosenCoend.ι`. -/

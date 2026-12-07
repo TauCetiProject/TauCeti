@@ -24,7 +24,7 @@ universe w v u
 
 /-- A map of chosen coends in types acts on a generator by the corresponding component. -/
 @[simp]
-lemma chosenCoend.map_ι_apply {J : Type u} [Category.{v} J]
+lemma chosenCoend.ι_map_apply {J : Type u} [Category.{v} J]
     {F G : Jᵒᵖ ⥤ J ⥤ Type w} [ChosenCoendsOfShape J (Type w)]
     (f : F ⟶ G) (j : J) (x : (F.obj (op j)).obj j) :
     chosenCoend.map f (chosenCoend.ι F j x) =
