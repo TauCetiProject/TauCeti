@@ -39,7 +39,9 @@ symplectic area is the difference of the actions of the two half-circles, parame
 For a loop `x : [0, 1] → V`, the integral of `λ` along it is the loop area
 `a(x) = ½ ∫₀¹ ω(x(t), x'(t)) dt` (`TauCeti.SymplecticForm.loopArea`). If the bottom and top sides
 of a map `u` on `[a, b] × [0, 1]` agree, so that each `t ↦ u(s, t)` is a loop, the rectangle
-formula says that the symplectic area of `u` is `a(u(b, ·)) - a(u(a, ·))`
+formula, which in general also has the integrals of `λ` along the bottom and top sides
+(`TauCeti.SymplecticForm.integral_symplecticForm_fderiv_eq_loopArea_sub_sub_integral`),
+says that the symplectic area of `u` is `a(u(b, ·)) - a(u(a, ·))`
 (`TauCeti.SymplecticForm.integral_symplecticForm_fderiv_eq_loopArea_sub`). In particular the loop
 area of a closed loop is the symplectic area of the cone `r x(t)` bounding it
 (`TauCeti.SymplecticForm.integral_symplecticForm_fderiv_smul_eq_loopArea`). Reparametrizing one
@@ -301,6 +303,45 @@ theorem hasDerivAt_loopArea_add_smul (ω : SymplecticForm V) {γ ξ : ℝ → V}
   · simp
   · simp
 
+/-- **The symplectic area of a map on a rectangle, by its vertical and horizontal sides.** Let `u`
+be `C²` near `[a, b] × [0, 1]`. Then the symplectic area of `u` over the rectangle is the area
+`½ ∫₀¹ ω(γ, γ') dt` of the path `γ = u(b, ·)` minus that of `u(a, ·)`, minus half the difference of
+the integrals of `ω(γ, γ')` along the top side `s ↦ u(s, 1)` and the bottom side `s ↦ u(s, 0)`. -/
+theorem integral_symplecticForm_fderiv_eq_loopArea_sub_sub_integral (ω : SymplecticForm V)
+    (hab : a ≤ b) (hu : ∀ z ∈ Icc a b ×ˢ Icc 0 1, ContDiffAt ℝ 2 u z) :
+    ∫ z in Icc a b ×ˢ Icc 0 1,
+        ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) =
+      ω.loopArea (fun t ↦ u (b, t)) - ω.loopArea (fun t ↦ u (a, t)) -
+        (1 / 2 : ℝ) * ((∫ s in a..b, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s)) -
+          ∫ s in a..b, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s)) := by
+  have hR : Icc a b ×ˢ Icc (0 : ℝ) 1 = Icc (a, 0) (b, 1) := (Icc_prod_Icc _ _ _ _)
+  -- The partial derivatives of `u` are the derivatives of its restrictions to lines.
+  have hpartial {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc (0 : ℝ) 1) :
+      HasDerivAt (fun s ↦ u (s, t)) (fderiv ℝ u (s, t) (1, 0)) s ∧
+        HasDerivAt (fun t ↦ u (s, t)) (fderiv ℝ u (s, t) (0, 1)) t := by
+    have hd := ((hu (s, t) ⟨hs, ht⟩).differentiableAt (by norm_num)).hasFDerivAt
+    exact ⟨hd.comp_hasDerivAt s ((hasDerivAt_id s).prodMk (hasDerivAt_const s t)),
+      hd.comp_hasDerivAt t ((hasDerivAt_const t s).prodMk (hasDerivAt_id t))⟩
+  -- The vertical sides integrate the primitive along the paths `t ↦ u(s, t)`.
+  have hvert {s : ℝ} (hs : s ∈ Icc a b) :
+      ∫ t in (0 : ℝ)..1, ω (u (s, t)) (fderiv ℝ u (s, t) (0, 1)) =
+        ∫ t in (0 : ℝ)..1, ω (u (s, t)) (deriv (fun t ↦ u (s, t)) t) := by
+    refine intervalIntegral.integral_congr fun t ht ↦ ?_
+    rw [uIcc_of_le zero_le_one] at ht
+    rw [(hpartial hs ht).2.deriv]
+  -- The horizontal sides integrate the primitive along the paths `s ↦ u(s, c)`.
+  have hhor {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1) :
+      ∫ s in a..b, ω (u (s, c)) (fderiv ℝ u (s, c) (1, 0)) =
+        ∫ s in a..b, ω (u (s, c)) (deriv (fun s ↦ u (s, c)) s) := by
+    refine intervalIntegral.integral_congr fun s hs ↦ ?_
+    rw [uIcc_of_le hab] at hs
+    rw [(hpartial hs hc).1.deriv]
+  have harea := ω.integral_fderiv_apply_prod_Icc (Prod.mk_le_mk.2 ⟨hab, zero_le_one⟩) (hR ▸ hu)
+  rw [hvert ⟨hab, le_rfl⟩, hvert ⟨le_rfl, hab⟩, hhor ⟨zero_le_one, le_rfl⟩,
+    hhor ⟨le_rfl, zero_le_one⟩, ← hR] at harea
+  rw [loopArea_def, loopArea_def, stdComplexLineReal_eq, stdComplexLineImag_eq, harea]
+  ring
+
 /-- **The symplectic area of a cylinder.** Let `u` be `C²` near `[a, b] × [0, 1]`, with
 `u(s, 1) = u(s, 0)` for `s ∈ [a, b]`, so that each `t ↦ u(s, t)` is a loop. Then the symplectic
 area of `u` over the rectangle is the area of the loop at `s = b` minus the area of the loop at
@@ -311,36 +352,17 @@ theorem integral_symplecticForm_fderiv_eq_loopArea_sub (ω : SymplecticForm V) (
     ∫ z in Icc a b ×ˢ Icc 0 1,
         ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) =
       ω.loopArea (fun t ↦ u (b, t)) - ω.loopArea (fun t ↦ u (a, t)) := by
-  have hR : Icc a b ×ˢ Icc (0 : ℝ) 1 = Icc (a, 0) (b, 1) := (Icc_prod_Icc _ _ _ _)
-  -- The partial derivatives of `u` are the derivatives of its restrictions to lines.
-  have hpartial {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc (0 : ℝ) 1) :
-      HasDerivAt (fun s ↦ u (s, t)) (fderiv ℝ u (s, t) (1, 0)) s ∧
-        HasDerivAt (fun t ↦ u (s, t)) (fderiv ℝ u (s, t) (0, 1)) t := by
-    have hd := ((hu (s, t) ⟨hs, ht⟩).differentiableAt (by norm_num)).hasFDerivAt
-    exact ⟨hd.comp_hasDerivAt s ((hasDerivAt_id s).prodMk (hasDerivAt_const s t)),
-      hd.comp_hasDerivAt t ((hasDerivAt_const t s).prodMk (hasDerivAt_id t))⟩
-  -- The vertical sides integrate the primitive along the loops `t ↦ u(s, t)`.
-  have hvert {s : ℝ} (hs : s ∈ Icc a b) :
-      ∫ t in (0 : ℝ)..1, ω (u (s, t)) (fderiv ℝ u (s, t) (0, 1)) =
-        ∫ t in (0 : ℝ)..1, ω (u (s, t)) (deriv (fun t ↦ u (s, t)) t) := by
-    refine intervalIntegral.integral_congr fun t ht ↦ ?_
-    rw [uIcc_of_le zero_le_one] at ht
-    rw [(hpartial hs ht).2.deriv]
   -- The bottom and top sides agree, so their contributions cancel.
-  have hhor : ∫ s in a..b, ω (u (s, 1)) (fderiv ℝ u (s, 1) (1, 0)) =
-      ∫ s in a..b, ω (u (s, 0)) (fderiv ℝ u (s, 0) (1, 0)) := by
+  have hhor : ∫ s in a..b, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
+      ∫ s in a..b, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s) := by
     rw [intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le hab,
       integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
     refine setIntegral_congr_fun measurableSet_Ioo fun s hs ↦ ?_
-    have hs' : s ∈ Icc a b := Ioo_subset_Icc_self hs
     have heq : (fun s ↦ u (s, 1)) =ᶠ[𝓝 s] fun s ↦ u (s, 0) :=
       eventually_of_mem (Icc_mem_nhds hs.1 hs.2) hper
-    rw [← (hpartial hs' ⟨zero_le_one, le_rfl⟩).1.deriv,
-      ← (hpartial hs' ⟨le_rfl, zero_le_one⟩).1.deriv, heq.deriv_eq, hper s hs']
-  have harea := ω.integral_fderiv_apply_prod_Icc (Prod.mk_le_mk.2 ⟨hab, zero_le_one⟩) (hR ▸ hu)
-  rw [hvert ⟨hab, le_rfl⟩, hvert ⟨le_rfl, hab⟩, hhor, ← hR] at harea
-  rw [loopArea_def, loopArea_def, stdComplexLineReal_eq, stdComplexLineImag_eq, harea]
-  ring
+    rw [heq.deriv_eq, hper s (Ioo_subset_Icc_self hs)]
+  rw [ω.integral_symplecticForm_fderiv_eq_loopArea_sub_sub_integral hab hu, hhor, sub_self,
+    mul_zero, sub_zero]
 
 /-- **The symplectic area of a cylinder with vanishing ends.** Let `u` be `C²` near
 `[a, b] × [0, 1]`, with `u(s, 1) = u(s, 0)` for `s ∈ [a, b]`, and let `u` vanish on the slices

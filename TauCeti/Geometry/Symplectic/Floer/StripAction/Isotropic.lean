@@ -76,40 +76,21 @@ theorem integral_symplecticForm_fderiv_eq_loopArea_sub_of_isIsotropic (hL₀ : �
     ∫ z in Icc a b ×ˢ Icc 0 1,
         ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) =
       ω.loopArea (fun t ↦ u (b, t)) - ω.loopArea (fun t ↦ u (a, t)) := by
-  have hR : Icc a b ×ˢ Icc (0 : ℝ) 1 = Icc (a, 0) (b, 1) := (Icc_prod_Icc _ _ _ _)
-  -- The partial derivatives of `u` are the derivatives of its restrictions to lines.
-  have hpartial {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc (0 : ℝ) 1) :
-      HasDerivAt (fun s ↦ u (s, t)) (fderiv ℝ u (s, t) (1, 0)) s ∧
-        HasDerivAt (fun t ↦ u (s, t)) (fderiv ℝ u (s, t) (0, 1)) t := by
-    have hd := ((hu (s, t) ⟨hs, ht⟩).differentiableAt (by norm_num)).hasFDerivAt
-    exact ⟨hd.comp_hasDerivAt s ((hasDerivAt_id s).prodMk (hasDerivAt_const s t)),
-      hd.comp_hasDerivAt t ((hasDerivAt_const t s).prodMk (hasDerivAt_id t))⟩
-  -- The vertical sides integrate the primitive along the paths `t ↦ u(s, t)`.
-  have hvert {s : ℝ} (hs : s ∈ Icc a b) :
-      ∫ t in (0 : ℝ)..1, ω (u (s, t)) (fderiv ℝ u (s, t) (0, 1)) =
-        ∫ t in (0 : ℝ)..1, ω (u (s, t)) (deriv (fun t ↦ u (s, t)) t) := by
-    refine intervalIntegral.integral_congr fun t ht ↦ ?_
-    rw [uIcc_of_le zero_le_one] at ht
-    rw [(hpartial hs ht).2.deriv]
   -- Along a horizontal side in an isotropic `L`, both `u` and `∂_s u` lie in `L`, where `ω`
   -- vanishes.
-  have hhor {c : ℝ} {L : Submodule ℝ V} (hL : ω.IsIsotropic L) (hc : c ∈ Icc (0 : ℝ) 1)
+  have hhor {c : ℝ} {L : Submodule ℝ V} (hL : ω.IsIsotropic L)
       (hcL : ∀ s ∈ Icc a b, u (s, c) ∈ L) :
-      ∫ s in a..b, ω (u (s, c)) (fderiv ℝ u (s, c) (1, 0)) = 0 := by
+      ∫ s in a..b, ω (u (s, c)) (deriv (fun s ↦ u (s, c)) s) = 0 := by
     rw [intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
     refine setIntegral_eq_zero_of_forall_eq_zero fun s hs ↦ ?_
     have hs' : s ∈ Icc a b := Ioo_subset_Icc_self hs
-    have hmem : fderiv ℝ u (s, c) (1, 0) ∈ L := by
-      rw [← (hpartial hs' hc).1.deriv, ← fderiv_apply_one_eq_deriv]
-      exact fderiv_apply_mem_of_eventually_sub_mem L.isClosed_of_finiteDimensional
-        (eventually_of_mem (Icc_mem_nhds hs.1 hs.2) fun y hy ↦
-          L.sub_mem (hcL y hy) (hcL s hs')) 1
-    exact isIsotropic_iff.1 hL _ (hcL s hs') _ hmem
-  have harea := ω.integral_fderiv_apply_prod_Icc (Prod.mk_le_mk.2 ⟨hab, zero_le_one⟩) (hR ▸ hu)
-  rw [hvert ⟨hab, le_rfl⟩, hvert ⟨le_rfl, hab⟩, hhor hL₁ ⟨zero_le_one, le_rfl⟩ hu1,
-    hhor hL₀ ⟨le_rfl, zero_le_one⟩ hu0, ← hR] at harea
-  rw [loopArea_def, loopArea_def, stdComplexLineReal_eq, stdComplexLineImag_eq, harea]
-  ring
+    refine isIsotropic_iff.1 hL _ (hcL s hs') _ ?_
+    rw [← fderiv_apply_one_eq_deriv]
+    exact fderiv_apply_mem_of_eventually_sub_mem L.isClosed_of_finiteDimensional
+      (eventually_of_mem (Icc_mem_nhds hs.1 hs.2) fun y hy ↦
+        L.sub_mem (hcL y hy) (hcL s hs')) 1
+  rw [ω.integral_symplecticForm_fderiv_eq_loopArea_sub_sub_integral hab hu, hhor hL₁ hu1,
+    hhor hL₀ hu0, sub_self, mul_zero, sub_zero]
 
 end Area
 
