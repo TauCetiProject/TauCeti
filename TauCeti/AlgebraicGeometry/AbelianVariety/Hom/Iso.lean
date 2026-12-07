@@ -121,6 +121,20 @@ lemma dim_eq_of_iso {A B : AbelianVariety K} (e : A ≅ B) :
     A.dim = B.dim :=
   (isoToScheme e).hom.homeomorph.isHomeomorph.topologicalKrullDim_eq
 
+/-- Forgetting an abelian variety to its underlying scheme over `Spec K` reflects isomorphisms:
+`Hom.toOverFunctor` is the fully faithful inclusion into commutative group objects followed by
+the forgetful functors of `CommGrp`, `Grp` and `Mon`, the last of which reflects isomorphisms. -/
+instance : (Hom.toOverFunctor (K := K)).ReflectsIsomorphisms :=
+  inferInstanceAs (inducedFunctor (fun A : AbelianVariety K ↦ CommGrp.mk A.toOver) ⋙
+    CommGrp.forget₂Grp _ ⋙ Grp.forget₂Mon _ ⋙ Mon.forget _).ReflectsIsomorphisms
+
+/-- The underlying scheme morphism of an isomorphism of abelian varieties is an isomorphism. -/
+instance isIso_toSchemeHom {A B : AbelianVariety K} (f : A ⟶ B) [IsIso f] :
+    IsIso (Hom.toSchemeHom f) :=
+  -- `Hom.toSchemeHom f` is `(Hom.toOverHom f).left`, which `Over.forget_map` identifies (by `rfl`)
+  -- with the image of `Hom.toOverFunctor.map f` under `Over.forget`.
+  (Over.forget (Spec (.of K))).map_isIso (Hom.toOverFunctor.map f)
+
 /-- A homomorphism of abelian varieties is an isomorphism if its underlying scheme map is one. -/
 lemma isIso_of_isIso_toSchemeHom {A B : AbelianVariety K} (f : A ⟶ B)
     [IsIso (Hom.toSchemeHom f)] : IsIso f := by
@@ -129,11 +143,13 @@ lemma isIso_of_isIso_toSchemeHom {A B : AbelianVariety K} (f : A ⟶ B)
     exact ‹IsIso (Hom.toSchemeHom f)›
   have : IsIso (Hom.toOverFunctor.map f) :=
     isIso_of_reflects_iso (Hom.toOverHom f) (Over.forget (Spec (.of K)))
-  have : (Hom.toOverFunctor (K := K)).ReflectsIsomorphisms := by
-    unfold Hom.toOverFunctor CommGrp.forget Grp.forget
-    exact reflectsIsomorphisms_comp
-      (inducedFunctor (fun A : AbelianVariety K ↦ CommGrp.mk A.toOver)) _
   exact isIso_of_reflects_iso f Hom.toOverFunctor
+
+/-- A homomorphism of abelian varieties is an isomorphism if and only if its underlying scheme
+map is one. -/
+lemma isIso_toSchemeHom_iff {A B : AbelianVariety K} (f : A ⟶ B) :
+    IsIso (Hom.toSchemeHom f) ↔ IsIso f :=
+  ⟨fun _ ↦ isIso_of_isIso_toSchemeHom f, fun _ ↦ inferInstance⟩
 
 end
 

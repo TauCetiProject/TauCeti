@@ -263,17 +263,12 @@ lemma Hom.toSchemeHom_comp_hom {A B : AbelianVariety K} (f : A ⟶ B) :
   (Hom.toOverHom f).w
 
 /-- The underlying scheme morphism of any homomorphism of abelian varieties is proper. -/
-lemma isProper_toSchemeHom {A B : AbelianVariety K} (f : A ⟶ B) : IsProper (Hom.toSchemeHom f) := by
+instance isProper_toSchemeHom {A B : AbelianVariety K} (f : A ⟶ B) :
+    IsProper (Hom.toSchemeHom f) := by
   have : IsProper (Hom.toSchemeHom f ≫ B.toOver.hom) := by
     rw [Hom.toSchemeHom_comp_hom]
     infer_instance
   exact IsProper.of_comp _ B.toOver.hom
-
-/-- The underlying scheme morphism of a homomorphism of abelian varieties is separated. -/
-instance isSeparated_toSchemeHom {A B : AbelianVariety K} (f : A ⟶ B) :
-    IsSeparated (Hom.toSchemeHom f) :=
-  have := isProper_toSchemeHom f
-  inferInstance
 
 /-- Two homomorphisms of abelian varieties are equal when their underlying scheme morphisms are
 equal. -/

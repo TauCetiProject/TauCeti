@@ -45,8 +45,7 @@ structure IsSimple (A : AbelianVariety K) : Prop where
 
 /-- A simple abelian variety has positive dimension. -/
 theorem IsSimple.dim_pos (hA : IsSimple A) : 0 < A.dim :=
-  lt_of_le_of_ne ((topologicalKrullDimAt_nonneg A.zeroPoint).trans
-    (topologicalKrullDimAt_le A.zeroPoint)) hA.dim_ne_zero.symm
+  lt_of_le_of_ne A.dim_nonneg hA.dim_ne_zero.symm
 
 /-- The trivial abelian variety is not simple. -/
 @[simp]
@@ -71,7 +70,7 @@ theorem dim_lt_of_isClosedImmersion_of_not_isIso (i : B ⟶ A)
 theorem IsSimple.of_iso (hA : IsSimple A) (e : A ≅ B) : IsSimple B := by
   refine ⟨dim_eq_of_iso e ▸ hA.dim_ne_zero, fun i hi ↦ ?_⟩
   have hcomp : IsClosedImmersion (Hom.toSchemeHom (i ≫ e.inv)) := by
-    rw [Hom.toSchemeHom_comp, ← isoToScheme_inv]
+    rw [Hom.toSchemeHom_comp]
     infer_instance
   rcases hA.dim_eq_zero_or_isIso (i ≫ e.inv) hcomp with h | h
   · exact Or.inl h
@@ -90,8 +89,7 @@ theorem isSimple_of_dim_eq_one (hA : A.dim = 1) : IsSimple A := by
     have hB := dim_lt_of_isClosedImmersion_of_not_isIso i h
     rw [hA] at hB
     have hle : B.dim ≤ 0 := (ENat.WithBot.lt_add_one_iff (m := 0)).mp (by simpa using hB)
-    exact hle.antisymm ((topologicalKrullDimAt_nonneg B.zeroPoint).trans
-      (topologicalKrullDimAt_le B.zeroPoint))
+    exact hle.antisymm B.dim_nonneg
 
 /-- The product of two abelian varieties of nonzero dimension is not simple. -/
 theorem not_isSimple_prod (hA : A.dim ≠ 0) (hB : B.dim ≠ 0) : ¬ IsSimple (A.prod B) := by
