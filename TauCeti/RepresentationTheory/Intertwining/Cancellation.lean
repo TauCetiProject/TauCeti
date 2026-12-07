@@ -22,7 +22,7 @@ the trivial line cancels from every direct sum.
 This is the Krull–Schmidt–Azumaya cancellation of a summand with local endomorphism ring
 (`TauCeti.nonempty_linearEquiv_of_prod_linearEquiv_of_isLocalRing_end`), applied to the
 `k[G]`-modules of the representations. The trivial line is a simple `k[G]`-module, so its
-endomorphisms form a division ring, which is local.
+endomorphism ring is local (`TauCeti.IsSimpleModule.isLocalRing_end`).
 
 ## Main results
 
@@ -50,16 +50,10 @@ theorem nonempty_equiv_trivial_prod_iff {ρ : Representation k G V} {σ : Repres
     Nonempty (((trivial k G k).prod ρ).Equiv ((trivial k G k).prod σ)) ↔
       Nonempty (ρ.Equiv σ) := by
   refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨e⟩ ↦ ⟨(Equiv.refl _).prodCongr e⟩⟩
-  -- The trivial line is a simple `k[G]`-module, so its endomorphism ring is a division ring and
-  -- hence local.
+  -- The trivial line is a simple `k[G]`-module, so its endomorphism ring is local
+  -- (`TauCeti.IsSimpleModule.isLocalRing_end`).
   have : IsSimpleModule k[G] (trivial k G k).asModule :=
     (irreducible_iff_isSimpleModule_asModule _).mp inferInstance
-  have : IsLocalRing (Module.End k[G] (trivial k G k).asModule) := by
-    let := Module.End.instDivisionRing (R := k[G]) (M := (trivial k G k).asModule)
-    refine IsLocalRing.of_isUnit_or_isUnit_one_sub_self fun f ↦ ?_
-    rcases eq_or_ne f 0 with hf | hf
-    · simp [hf]
-    · exact .inl hf.isUnit
   rw [TauCeti.Representation.nonempty_equiv_iff]
   exact TauCeti.nonempty_linearEquiv_of_prod_linearEquiv_of_isLocalRing_end
     ⟨LinearEquiv.prodComm _ _ _ ≪≫ₗ ((trivial k G k).prodAsModuleEquiv ρ).symm ≪≫ₗ

@@ -924,17 +924,17 @@ def scalarImaginaryEquiv : Octonion R ≃ₗ[R] R × imaginary R where
   toFun x := (⅟2 * trace x, ⟨_, sub_invOf_two_mul_trace_smul_one_mem_imaginary x⟩)
   map_add' x y := by
     refine Prod.ext ?_ (Subtype.ext ?_)
-    · simp only [Prod.fst_add]
-      rw [map_add, mul_add]
-    · simp only [Prod.snd_add, Submodule.coe_add]
-      rw [map_add, mul_add, add_smul]
-      abel
+    · simp only [Prod.fst_add, map_add]
+      ring
+    · simp only [Prod.snd_add, Submodule.coe_add, map_add]
+      module
   map_smul' c x := by
     refine Prod.ext ?_ (Subtype.ext ?_)
-    · simp only [Prod.smul_fst, RingHom.id_apply, smul_eq_mul]
-      rw [_root_.map_smul, smul_eq_mul, mul_left_comm]
-    · simp only [Prod.smul_snd, RingHom.id_apply, Submodule.coe_smul]
-      rw [_root_.map_smul, smul_eq_mul, smul_sub, smul_smul, mul_left_comm]
+    · simp only [Prod.smul_fst, RingHom.id_apply, _root_.map_smul, smul_eq_mul]
+      ring
+    · simp only [Prod.smul_snd, RingHom.id_apply, Submodule.coe_smul, _root_.map_smul,
+        smul_eq_mul]
+      module
   invFun p := p.1 • 1 + p.2
   left_inv x := add_sub_cancel _ x
   right_inv p := by

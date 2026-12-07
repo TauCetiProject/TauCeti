@@ -109,6 +109,13 @@ noncomputable def octonionRepEquivTrivialProd (ρ : Γ →* automorphismGroup R 
     · simp [trace_map_of_mem_automorphismGroup (ρ γ).property,
         map_one_of_mem_automorphismGroup (ρ γ).property]
 
+/-- The linear equivalence underlying `octonionRepEquivTrivialProd ρ` is the scalar/imaginary
+splitting `scalarImaginaryEquiv R`. -/
+@[simp]
+theorem toLinearEquiv_octonionRepEquivTrivialProd (ρ : Γ →* automorphismGroup R (Octonion R)) :
+    (octonionRepEquivTrivialProd ρ).toLinearEquiv = scalarImaginaryEquiv R := by
+  rw [octonionRepEquivTrivialProd, Representation.Equiv.toLinearEquiv_mk']
+
 /-- The scalar component of `octonionRepEquivTrivialProd ρ x` is half the trace of `x`. -/
 @[simp]
 theorem octonionRepEquivTrivialProd_apply_fst (ρ : Γ →* automorphismGroup R (Octonion R))
