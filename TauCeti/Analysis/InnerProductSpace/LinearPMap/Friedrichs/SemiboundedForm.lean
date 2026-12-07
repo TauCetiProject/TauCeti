@@ -23,7 +23,7 @@ The closure extends the form of `S`, keeps the lower bound `γ`, is closed, and 
 every admissible shift (`LinearPMap.IsFormCore.dense_toFormSpace`). The form domain consists of the
 limits in `E` of sequences `xₙ` of the domain of `S` that are Cauchy for the form,
 `re ⟪S (xₙ - xₘ), xₙ - xₘ⟫_𝕜 - γ * ‖xₙ - xₘ‖ ^ 2 → 0`, and along such sequences the closed form is
-the limit of `⟪S xₙ, yₙ⟫_𝕜` (Kato, Chapter VI, §1.3).
+the limit of `⟪S xₙ, yₙ⟫_𝕜` (Kato, Chapter VI, §1.4, Theorem 1.17).
 
 ## Main declarations
 
@@ -207,9 +207,9 @@ private theorem exists_tendsto_toFriedrichsSpace {s : ℕ → S.domain} {x : E}
   refine ⟨u, tendsto_nhds_unique (((friedrichsInclusion hS).continuous.tendsto u).comp hu) ?_, hu⟩
   simpa only [Function.comp_def, friedrichsInclusion_toFriedrichsSpace] using hsx
 
-/-- **The domain of the closed form** (Kato, Chapter VI, §1.3). A vector `x` of `E` lies in it
-exactly when it is the limit in `E` of a sequence `xₙ` of the domain of `S` that is Cauchy for the
-form: `re ⟪S (xₙ - xₘ), xₙ - xₘ⟫_𝕜 - γ * ‖xₙ - xₘ‖ ^ 2 → 0` as `n, m → ∞`. -/
+/-- **The domain of the closed form** (Kato, Chapter VI, §1.4, Theorem 1.17). A vector `x` of
+`E` lies in it exactly when it is the limit in `E` of a sequence `xₙ` of the domain of `S` that is
+Cauchy for the form: `re ⟪S (xₙ - xₘ), xₙ - xₘ⟫_𝕜 - γ * ‖xₙ - xₘ‖ ^ 2 → 0` as `n, m → ∞`. -/
 theorem mem_domain_friedrichsClosedForm_iff {x : E} :
     x ∈ (friedrichsClosedForm hS).domain ↔
       ∃ s : ℕ → S.domain, Tendsto (fun n ↦ (s n : E)) atTop (𝓝 x) ∧
@@ -235,8 +235,8 @@ theorem mem_domain_friedrichsClosedForm_iff {x : E} :
     obtain ⟨u, hu, -⟩ := exists_tendsto_toFriedrichsSpace hS hsx hs
     exact ⟨u, hu⟩
 
-/-- **The values of the closed form** (Kato, Chapter VI, §1.3). If sequences `xₙ` and `yₙ` of the
-domain of `S` converge in `E` to `x` and `y` and are Cauchy for the form, then
+/-- **The values of the closed form** (Kato, Chapter VI, §1.4, Theorem 1.17). If sequences `xₙ`
+and `yₙ` of the domain of `S` converge in `E` to `x` and `y` and are Cauchy for the form, then
 `⟪S xₙ, yₙ⟫_𝕜` converges to the closed form at `(x, y)`. -/
 theorem tendsto_inner_friedrichsClosedForm_form {s t : ℕ → S.domain}
     {x y : (friedrichsClosedForm hS).domain}
