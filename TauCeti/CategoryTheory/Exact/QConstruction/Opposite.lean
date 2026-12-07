@@ -171,7 +171,7 @@ theorem opFunctor_map_homMk {X Y M P : C} {p : M ⟶ X} (hp : E.IsDeflation p) {
 
 /-- **Quotient objects and subobjects interchanged.** Let `X ↞ M ↣ Y` be a span of `E.op`, so
 that its legs `f` and `g` are the opposites of an inflation `f.unop : X.unop ↣ M.unop` and a
-deflation `g.unop : Y.unop ↞ M.unop` of `E`, and let `X.unop ↞ P ↣ Y.unop` be a pullback of this
+deflation `g.unop : Y.unop ↠ M.unop` of `E`, and let `X.unop ↞ P ↣ Y.unop` be a pullback of this
 cospan. The functor `unopFunctor E` sends the Q-morphism of the span to the Q-morphism of the
 pullback span of `E`. -/
 theorem unopFunctor_map_homMk {X Y M : Cᵒᵖ} {P : C} {f : M ⟶ X} (hf : E.op.IsDeflation f)
