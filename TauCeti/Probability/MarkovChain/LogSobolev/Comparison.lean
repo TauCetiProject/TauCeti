@@ -32,6 +32,20 @@ namespace ProbabilityTheory.Kernel
 
 variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S]
 
+private theorem dirichletForms_eq_zero_of_neg {κ κ' : Kernel S S} {μ ν : Measure S}
+    {a : ℝ} (ha : a < 0)
+    (hE : ∀ f, κ'.dirichletForm ν f ≤ a * κ.dirichletForm μ f) :
+    (∀ f, κ.dirichletForm μ f = 0) ∧ (∀ f, κ'.dirichletForm ν f = 0) := by
+  have hform (f : S → ℝ) : κ.dirichletForm μ f = 0 := by
+    apply le_antisymm _ (κ.dirichletForm_nonneg μ f)
+    by_contra h
+    have hneg := mul_neg_of_neg_of_pos ha (lt_of_not_ge h)
+    exact (not_lt_of_ge (κ'.dirichletForm_nonneg ν f)) ((hE f).trans_lt hneg)
+  refine ⟨hform, fun f => ?_⟩
+  have := hE f
+  rw [hform f, mul_zero] at this
+  exact le_antisymm this (κ'.dirichletForm_nonneg ν f)
+
 private theorem dirichletForm_eq_zero_of_ae_eq_const {κ : Kernel S S} {μ : Measure S}
     (hμ : κ.Invariant μ) {f : S → ℝ} {c : ℝ}
     (hf : f =ᵐ[μ] fun _ => c) : κ.dirichletForm μ f = 0 := by
@@ -69,11 +83,16 @@ private theorem dirichletForm_eq_zero_of_forall_entropy_sq_eq_zero {κ : Kernel 
 
 private theorem logSobolevConstant_le_scaled_rayleigh (κ κ' : Kernel S S)
     (μ ν : Measure S) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (hν : ∀ x, ν {x} ≠ 0) {a : ℝ} (ha : 0 ≤ a)
+    (hν : ∀ x, ν {x} ≠ 0) {a : ℝ}
     (hE : ∀ f, κ'.dirichletForm ν f ≤ a * κ.dirichletForm μ f)
     (f : S → ℝ) (hf : μ.entropy (fun x => f x ^ 2) ≠ 0) :
     κ'.logSobolevConstant ν ≤ (⨆ x, μ.real {x} / ν.real {x}) * a *
       (κ.dirichletForm μ f / μ.entropy (fun x => f x ^ 2)) := by
+  rcases le_or_gt 0 a with ha | ha
+  swap
+  · obtain ⟨hform, hform'⟩ := dirichletForms_eq_zero_of_neg ha hE
+    rw [κ'.logSobolevConstant_eq_zero_of_forall_dirichletForm_eq_zero ν hform',
+      hform f, zero_div, mul_zero]
   let M := ⨆ x, μ.real {x} / ν.real {x}
   have hu : 0 < μ.entropy (fun x => f x ^ 2) :=
     (μ.entropy_sq_nonneg_finite f).lt_of_ne' hf
@@ -100,12 +119,17 @@ private theorem logSobolevConstant_le_scaled_rayleigh (κ κ' : Kernel S S)
       apply (le_div_iff₀ hu).mpr
       nlinarith only [hmul]
 
-private theorem logSobolevConstant_le_of_dirichletForm_le_of_nonneg (κ κ' : Kernel S S)
+private theorem logSobolevConstant_le_of_dirichletForm_le_of_probabilityMeasure (κ κ' : Kernel S S)
     (μ ν : Measure S) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (hμ : κ.Invariant μ) (hν : ∀ x, ν {x} ≠ 0) {a : ℝ} (ha : 0 ≤ a)
+    (hμ : κ.Invariant μ) (hν : ∀ x, ν {x} ≠ 0) {a : ℝ}
     (hE : ∀ f, κ'.dirichletForm ν f ≤ a * κ.dirichletForm μ f) :
     κ'.logSobolevConstant ν ≤
       (⨆ x, μ.real {x} / ν.real {x}) * a * κ.logSobolevConstant μ := by
+  rcases le_or_gt 0 a with ha | ha
+  swap
+  · obtain ⟨hform, hform'⟩ := dirichletForms_eq_zero_of_neg ha hE
+    rw [κ.logSobolevConstant_eq_zero_of_forall_dirichletForm_eq_zero μ hform,
+      κ'.logSobolevConstant_eq_zero_of_forall_dirichletForm_eq_zero ν hform', mul_zero]
   by_cases ht : ∃ f : S → ℝ, μ.entropy (fun x => f x ^ 2) ≠ 0
   · obtain ⟨f, hf⟩ := ht
     let M := ⨆ x, μ.real {x} / ν.real {x}
@@ -120,7 +144,7 @@ private theorem logSobolevConstant_le_of_dirichletForm_le_of_nonneg (κ κ' : Ke
     have hle : κ'.logSobolevConstant ν ≤ sInf ((fun g => M * a * Q g) '' tests) := by
       refine le_csInf ⟨_, f, hf, rfl⟩ ?_
       rintro _ ⟨g, hg, rfl⟩
-      exact logSobolevConstant_le_scaled_rayleigh κ κ' μ ν hν ha hE g hg
+      exact logSobolevConstant_le_scaled_rayleigh κ κ' μ ν hν hE g hg
     rw [himage, Real.sInf_smul_of_nonneg (mul_nonneg hM ha), smul_eq_mul] at hle
     simpa only [logSobolevConstant_def, M, Q, tests] using hle
   · have hzero : ∀ f : S → ℝ, μ.entropy (fun x => f x ^ 2) = 0 := by simpa using ht
@@ -144,7 +168,7 @@ theorem logSobolevConstant_le_of_dirichletForm_le (κ κ' : Kernel S S) (μ ν :
   rcases le_or_gt 0 a with ha | ha
   · by_cases hνprob : ν Set.univ = 1
     · have : IsProbabilityMeasure ν := ⟨hνprob⟩
-      exact logSobolevConstant_le_of_dirichletForm_le_of_nonneg κ κ' μ ν hμ hν ha hE
+      exact logSobolevConstant_le_of_dirichletForm_le_of_probabilityMeasure κ κ' μ ν hμ hν hE
     · obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure μ
       have hM : 0 ≤ ⨆ z, μ.real {z} / ν.real {z} :=
         (div_nonneg measureReal_nonneg measureReal_nonneg).trans
@@ -152,15 +176,7 @@ theorem logSobolevConstant_le_of_dirichletForm_le (κ κ' : Kernel S S) (μ ν :
             (Set.finite_range _).bddAbove x)
       exact (κ'.logSobolevConstant_nonpos_of_measure_univ_ne_one ν hνprob).trans
         (mul_nonneg (mul_nonneg hM ha) (κ.logSobolevConstant_nonneg μ))
-  · have hform (f : S → ℝ) : κ.dirichletForm μ f = 0 := by
-      apply le_antisymm _ (κ.dirichletForm_nonneg μ f)
-      by_contra h
-      have hneg := mul_neg_of_neg_of_pos ha (lt_of_not_ge h)
-      exact (not_lt_of_ge (κ'.dirichletForm_nonneg ν f)) ((hE f).trans_lt hneg)
-    have hform' (f : S → ℝ) : κ'.dirichletForm ν f = 0 := by
-      have := hE f
-      rw [hform f, mul_zero] at this
-      exact le_antisymm this (κ'.dirichletForm_nonneg ν f)
+  · obtain ⟨hform, hform'⟩ := dirichletForms_eq_zero_of_neg ha hE
     rw [κ.logSobolevConstant_eq_zero_of_forall_dirichletForm_eq_zero μ hform,
       κ'.logSobolevConstant_eq_zero_of_forall_dirichletForm_eq_zero ν hform', mul_zero]
 
