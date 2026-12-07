@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Basic
+public import TauCeti.LinearAlgebra.Pi.Telescope
 public import TauCeti.RingTheory.AdicCompletion.Principal
 import Mathlib.Algebra.FiveLemma
 import Mathlib.LinearAlgebra.Finsupp.Span
@@ -40,23 +41,17 @@ Hausdorff. Derived completeness is not closed under direct sums: if `f` is a non
 not a unit, the free module `⊕_ℕ R` is not derived `f`-complete, although `R` is when it is
 `f`-adically complete.
 
-More generally, a sequence `a` of scalars has the telescope map `(xₖ) ↦ (xₖ - aₖ • xₖ₊₁)`
-(`TauCeti.seqTelescope`), the shift map of the tower `M ←a₀ M ←a₁ ⋯`. These maps compute derived
-Hom out of localizations at countably generated multiplicative sets, such as the localization of
-`R[q]` at all `q ^ m - 1`. If such a map is injective and every `aₖ` acts surjectively, then
-`M = 0` (`TauCeti.subsingleton_of_injective_seqTelescope`).
+The telescope map of `f` is the telescope map of the constant sequence `f`
+(`TauCeti.seqTelescope_const`), and its basic properties are special cases of those of
+`TauCeti.seqTelescope`.
 
 ## Main definitions
 
 * `TauCeti.telescope M f`: the map `(xₙ) ↦ (xₙ - f • xₙ₊₁)` on `ℕ → M`.
-* `TauCeti.seqTelescope M a`: the map `(xₖ) ↦ (xₖ - aₖ • xₖ₊₁)` on `ℕ → M`.
 * `TauCeti.IsDerivedComplete I M`: `M` is derived `I`-complete.
 
 ## Main results
 
-* `TauCeti.bijective_seqTelescope_iff_of_linearEquiv`,
-  `TauCeti.subsingleton_of_injective_seqTelescope`: invariance of bijectivity of the telescope
-  map of a sequence of scalars under linear equivalences, and Nakayama's lemma for it.
 * `TauCeti.isDerivedComplete_iff_lim_eq_bot_and_subsingleton_limOne`: `M` is derived
   `I`-complete if and only if every tower `M ←f M ←f ⋯` with `f ∈ I` has vanishing `lim` and
   `lim¹`.
@@ -112,57 +107,6 @@ open Finset Function
 open scoped Pointwise
 
 namespace TauCeti
-
-section SeqTelescope
-
-variable {R : Type*} [CommSemiring R] {M : Type*} [AddCommGroup M] [Module R M]
-  {N : Type*} [AddCommGroup N] [Module R N]
-
-variable (M) in
-/-- The telescope map `(xₖ) ↦ (xₖ - aₖ • xₖ₊₁)` of a sequence `a` of scalars, on sequences in `M`.
-It is the shift map of the tower `M ←a₀ M ←a₁ M ← ⋯`, whose transition `Mₖ₊₁ → Mₖ` is
-multiplication by `aₖ`: its kernel is the module of families with `xₖ = aₖ • xₖ₊₁` for all `k`, and
-its cokernel is `lim¹` of the tower. For a constant sequence it is `TauCeti.telescope M f`
-(`TauCeti.seqTelescope_const`). -/
-def seqTelescope (a : ℕ → R) : (ℕ → M) →ₗ[R] (ℕ → M) :=
-  LinearMap.id - LinearMap.pi fun k ↦ a k • LinearMap.proj (k + 1)
-
-/-- The `k`-th term of the telescope of `x` is `xₖ - aₖ • xₖ₊₁`. -/
-@[simp]
-theorem seqTelescope_apply (a : ℕ → R) (x : ℕ → M) (k : ℕ) :
-    seqTelescope M a x k = x k - a k • x (k + 1) :=
-  (rfl)
-
-/-- The telescope map of a sequence of scalars commutes with a linear map applied termwise. -/
-theorem compLeft_comp_seqTelescope (a : ℕ → R) (g : M →ₗ[R] N) :
-    g.compLeft ℕ ∘ₗ seqTelescope M a = seqTelescope N a ∘ₗ g.compLeft ℕ := by
-  ext x k
-  simp
-
-/-- The telescope map of a sequence of scalars is bijective on `M` if and only if it is bijective
-on a module linearly equivalent to `M`. -/
-theorem bijective_seqTelescope_iff_of_linearEquiv (e : M ≃ₗ[R] N) (a : ℕ → R) :
-    Bijective (seqTelescope M a) ↔ Bijective (seqTelescope N a) := by
-  have he : Bijective (e.toLinearMap.compLeft ℕ) :=
-    ⟨e.injective.comp_left, e.surjective.comp_left⟩
-  rw [← Bijective.of_comp_iff' he, ← LinearMap.coe_comp, compLeft_comp_seqTelescope,
-    LinearMap.coe_comp, Bijective.of_comp_iff _ he]
-
-/-- **Nakayama's lemma for telescopes.** If the telescope map of `a` is injective on `M` and every
-`aₖ` acts surjectively on `M`, then `M = 0`. -/
-theorem subsingleton_of_injective_seqTelescope {a : ℕ → R} (h : Injective (seqTelescope M a))
-    (ha : ∀ k, Surjective fun y : M ↦ a k • y) : Subsingleton M := by
-  choose s hs using ha
-  refine subsingleton_of_forall_eq 0 fun y ↦ ?_
-  -- Lift `y` step by step along multiplication by `aₖ` to a family `(xₖ)` with `x₀ = y` and
-  -- `xₖ = aₖ • xₖ₊₁`, which the telescope map sends to zero.
-  let x : ℕ → M := fun k ↦ Nat.rec (motive := fun _ ↦ M) y (fun k z ↦ s k z) k
-  have hx : seqTelescope M a x = seqTelescope M a 0 := by
-    ext k
-    simp [x, hs]
-  exact congrFun (h hx) 0
-
-end SeqTelescope
 
 variable {R : Type*} [CommRing R] {I J : Ideal R}
   {M : Type*} [AddCommGroup M] [Module R M] {N : Type*} [AddCommGroup N] [Module R N]
