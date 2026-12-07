@@ -32,7 +32,7 @@ rather than another model of the trivial module.
 
 * `TauCeti.nonempty_linearEquiv_trivial_of_isPGroup`: every simple module is the trivial line.
 * `TauCeti.eq_finrankK0_smul_trivial_of_isPGroup`: dimension determines every class.
-* `TauCeti.pGroupFinrankK0Equiv`: dimension is an additive equivalence with `ℤ`.
+* `TauCeti.pGroupFinrankK0Equiv`: dimension is a ring equivalence with `ℤ`.
 * `TauCeti.mem_range_indK0_iff_of_isPGroup`: the image of induction is detected by dimension.
 * `TauCeti.nsmul_one_mem_range_indK0_bot_iff_of_isPGroup`: the optimal induction multiplier.
 
@@ -95,13 +95,20 @@ theorem eq_finrankK0_smul_trivial_of_isPGroup (hG : IsPGroup p G)
     (isExhaustiveSimpleFamily_trivial_of_isPGroup p hG)
   exact finrank_eq_one_of_isSimpleModule_of_isPGroup p hG _
 
-/-- Dimension identifies the exact Grothendieck group of a finite `p`-group in characteristic
+/-- Dimension identifies the exact Grothendieck ring of a finite `p`-group in characteristic
 `p` with `ℤ`. Its inverse sends an integer to that multiple of the trivial line's class. -/
 noncomputable def pGroupFinrankK0Equiv (hG : IsPGroup p G) :
-    ExactK0 (finiteModulesExactStructure k[G]) ≃+ ℤ := by
+    ExactK0 (finiteModulesExactStructure k[G]) ≃+* ℤ := by
   letI : IsArtinianRing k[G] := IsArtinianRing.of_finite k k[G]
-  exact finrankK0Equiv k k[G] _ (isExhaustiveSimpleFamily_trivial_of_isPGroup p hG)
-    (finrank_eq_one_of_isSimpleModule_of_isPGroup p hG _)
+  exact
+    { __ := finrankK0Equiv k k[G] _ (isExhaustiveSimpleFamily_trivial_of_isPGroup p hG)
+        (finrank_eq_one_of_isSimpleModule_of_isPGroup p hG _)
+      map_mul' := fun x y ↦ by
+        let e := finrankK0Equiv k k[G] _
+          (isExhaustiveSimpleFamily_trivial_of_isPGroup p hG)
+          (finrank_eq_one_of_isSimpleModule_of_isPGroup p hG _)
+        change e (x * y) = e x * e y
+        simpa only [e, finrankK0Equiv_apply] using finrankK0_mul x y }
 
 /-- The dimension equivalence agrees with the dimension homomorphism. -/
 @[simp]
@@ -111,14 +118,6 @@ theorem pGroupFinrankK0Equiv_apply (hG : IsPGroup p G)
   let : IsArtinianRing k[G] := IsArtinianRing.of_finite k k[G]
   unfold pGroupFinrankK0Equiv
   exact finrankK0Equiv_apply _ _ _ _ _ _
-
-/-- The inverse dimension equivalence sends an integer to a multiple of the trivial class. -/
-@[simp]
-theorem pGroupFinrankK0Equiv_symm_apply (hG : IsPGroup p G) (n : ℤ) :
-    (pGroupFinrankK0Equiv p hG).symm n = n •
-      ExactK0.of (FGModuleCat.of k[G] (Representation.trivial k G k).asModule) := by
-  rw [eq_finrankK0_smul_trivial_of_isPGroup p hG ((pGroupFinrankK0Equiv p hG).symm n),
-    ← pGroupFinrankK0Equiv_apply p hG, AddEquiv.apply_symm_apply]
 
 /-- For a finite `p`-group in characteristic `p`, induction of the trivial class from `S`
 is the index of `S` times the trivial class of the whole group. -/
