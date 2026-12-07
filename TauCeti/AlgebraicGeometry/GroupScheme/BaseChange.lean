@@ -12,6 +12,8 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.GrpLimits
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 
+import TauCeti.AlgebraicGeometry.Cover.Open
+
 /-!
 # Points of the base change of a group scheme
 
@@ -20,7 +22,8 @@ over category, lifted to group objects. This file identifies the points of the b
 points of `G` over the same test scheme viewed over the old base, through the pullback
 adjunction, and shows that this identification is multiplicative. On underlying morphisms, the
 identity, product and inverse of points of the base change project to those of `G`. Base change
-of group schemes preserves finite limits.
+of group schemes preserves finite limits. Homomorphisms of group schemes over `S` that agree after
+base change to the members of an open cover of `S` are equal.
 
 ## Main declarations
 
@@ -34,6 +37,8 @@ of group schemes preserves finite limits.
   law of a base change projects to the group law of the original group scheme.
 * `TauCeti.GroupScheme.pullbackMapGrp_preservesFiniteLimits`: base change of group schemes
   preserves finite limits.
+* `AlgebraicGeometry.Scheme.OpenCover.grp_hom_ext`: homomorphisms of group schemes are determined
+  by their base changes to the members of an open cover of the base.
 
 The naturality lemma in the test scheme is adapted from Axel Delaval, Jie Xu, and Shitan Xu's
 Jacobian library, release `baef7723da528551b7d2f93bd9a9a53303b04dbc`,
@@ -52,9 +57,9 @@ open CategoryTheory MonoidalCategory
 open scoped CategoryTheory.MonObj
 namespace TauCeti.GroupScheme
 
-open AlgebraicGeometry
+open _root_.AlgebraicGeometry
 
-universe u
+universe u v
 
 variable {X Y : Scheme.{u}}
 
@@ -257,3 +262,20 @@ noncomputable instance pullbackMapGrp_preservesFiniteLimits (s : Y ⟶ X) :
   Limits.preservesFiniteLimits_of_reflects_of_preserves _ (Grp.forget (Over Y))
 
 end TauCeti.GroupScheme
+
+namespace AlgebraicGeometry.Scheme.OpenCover
+
+/-- Homomorphisms of group schemes over `S` that agree after base change to the members of an open
+cover `𝒰` of `S` are equal. -/
+theorem grp_hom_ext {S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) {G H : Grp (Over S)} {a b : G ⟶ H}
+    (h : ∀ i, (Over.pullback (𝒰.f i)).mapGrp.map a = (Over.pullback (𝒰.f i)).mapGrp.map b) :
+    a = b := by
+  apply Grp.hom_ext
+  refine 𝒰.hom_ext_of_counit fun i ↦ ?_
+  have ha := (Over.mapPullbackAdj (𝒰.f i)).counit.naturality a.hom.hom
+  have hb := (Over.mapPullbackAdj (𝒰.f i)).counit.naturality b.hom.hom
+  rw [Functor.id_map] at ha hb
+  rw [← ha, ← hb]
+  exact congr((Over.map (𝒰.f i)).map $(h i).hom.hom ≫ _)
+
+end AlgebraicGeometry.Scheme.OpenCover

@@ -34,6 +34,8 @@ on base-changed points with the action on their transposes.
 Finally, `CategoryTheory.Over.mapGrpPullbackComp` lifts Mathlib's `Over.pullbackComp` to group
 objects: base change of group objects along `f ≫ g` is base change along `g` followed by base change
 along `f`. `CategoryTheory.Over.mapGrpPullbackCompOfEq` restates it for any `b` with `f ≫ g = b`.
+Consequently, by `CategoryTheory.Over.mapGrp_map_pullback_comp_eq`, homomorphisms of group objects
+that agree after base change along `g` and then along `f` agree after base change along `f ≫ g`.
 -/
 
 public section
@@ -233,6 +235,16 @@ theorem mapGrpPullbackComp_inv_app_hom_hom {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ 
   simp only [mapGrpPullbackComp, Iso.trans_inv, NatTrans.comp_app, Grp.comp', Mon.comp_hom',
     Functor.mapGrpCompIso_inv_app_hom_hom, Functor.mapGrpNatIso_inv_app_hom_hom]
   exact Category.id_comp _
+
+/-- Homomorphisms of group objects that agree after base change along `g` and then along `f`
+agree after base change along `f ≫ g`. -/
+theorem mapGrp_map_pullback_comp_eq {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) {G H : Grp (Over Z)}
+    {a b : G ⟶ H}
+    (h : (Over.pullback f).mapGrp.map ((Over.pullback g).mapGrp.map a) =
+      (Over.pullback f).mapGrp.map ((Over.pullback g).mapGrp.map b)) :
+    (Over.pullback (f ≫ g)).mapGrp.map a = (Over.pullback (f ≫ g)).mapGrp.map b := by
+  rw [← NatIso.naturality_2 (mapGrpPullbackComp f g) a,
+    ← NatIso.naturality_2 (mapGrpPullbackComp f g) b, Functor.comp_map, Functor.comp_map, h]
 
 /-- Base change of group objects along `a : Y ⟶ Z` followed by base change along `f : X ⟶ Y` is
 base change along any `b : X ⟶ Z` with `f ≫ a = b`. For instance, when `Z` is terminal, this
