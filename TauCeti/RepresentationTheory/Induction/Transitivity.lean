@@ -385,9 +385,12 @@ noncomputable def Rep.indFunctorSubgroupOfIso {S T : Subgroup G} (h : S ≤ T) :
         Rep.indFunctor.{max u v z} k T.subtype ≅
       Rep.resFunctor.{max u v z} (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom ⋙
         Rep.indFunctor.{max u v z} k S.subtype :=
-  Rep.indFunctorCompIso.{u, v, v, v, z} _ _ ≪≫
-    (Rep.indFunctorCompIso.{u, v, v, v, z} _ _).symm ≪≫
-    Functor.isoWhiskerRight (Rep.indFunctorMulEquivIso.{u, v, v, z} _) _
+  Rep.indFunctorCompIso.{u, v, v, v, z} (S.subgroupOf T).subtype T.subtype ≪≫
+    (Rep.indFunctorCompIso.{u, v, v, v, z}
+      (Subgroup.subgroupOfEquivOfLe h).toMonoidHom S.subtype).symm ≪≫
+    Functor.isoWhiskerRight
+      (Rep.indFunctorMulEquivIso.{u, v, v, z} (Subgroup.subgroupOfEquivOfLe h))
+      (Rep.indFunctor.{max u v z} k S.subtype)
 
 /-- Induction in stages through `S ≤ T ≤ G` sends the nested generator with group coordinates
 `g` and `t` to the generator with coordinate `t * g`. -/
@@ -401,8 +404,7 @@ lemma Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk {S T : Subgroup G} (h 
         (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom A).ρ ((t : G) * g) a := by
   simp only [Rep.indFunctorSubgroupOfIso, Iso.trans_hom, NatTrans.comp_app,
     Rep.hom_comp, Representation.IntertwiningMap.comp_apply, Iso.symm_hom,
-    Functor.isoWhiskerRight, Functor.mapIso_hom,
-    Functor.whiskeringRight_obj_map_app, Rep.indFunctor_map]
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Rep.indFunctor_map]
   rw [Rep.indFunctorCompIso_hom_app_hom_apply_mk_mk]
   rw [Rep.indFunctorCompIso_inv_app_hom_apply_mk]
   simp only [Rep.indFunctor_obj]
