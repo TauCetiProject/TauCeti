@@ -397,8 +397,6 @@ theorem toClassFunction_greenCuspidal_congr [Finite k] (K : Type*) [Field K] [Al
       (greenCuspidal (k := k) K η₂).toClassFunction n := by
   refine Subtype.ext (funext fun g ↦ ?_)
   rw [toClassFunction_apply, toClassFunction_apply]
-  exact greenCuspidal_ofEnd_congr_of_isUnit K (by
-    rw [Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin]
-    exact (Matrix.GeneralLinearGroup.toLin g).isUnit) hη
+  exact greenCuspidal_ofEnd_congr_of_isUnit K (Matrix.isUnit_toLin'_coe g) hη
 
 end TauCeti.HallAlgebra
