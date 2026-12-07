@@ -328,10 +328,8 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classi
   have hBK (i : ι) : ∀ x ∉ Kψ i, ∀ ξ z, ((ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ)
       ((ψ i).contDiff.smul contDiff_const)).comp (expansionRightParametrix
         (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N)).coefficient
-          ((x, ξ), z) = 0 := fun x hx ξ z ↦ by
-    by_cases hz : z ∈ Λ
-    · simp [coefficient_ofSpatial _ _ _ _ hz, image_eq_zero_of_notMem_tsupport hx]
-    · exact coefficient_of_notMem _ _ hz
+          ((x, ξ), z) = 0 := fun x hx ξ z ↦
+    coefficient_ofSpatial_smul_id_comp_eq_zero_of_notMem_tsupport (ψ i).contDiff _ hx ξ z
   obtain rfl : Q = fun z i ↦ ((ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ)
       ((ψ i).contDiff.smul contDiff_const)).comp (expansionRightParametrix
         (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N)).toSymbol z :=

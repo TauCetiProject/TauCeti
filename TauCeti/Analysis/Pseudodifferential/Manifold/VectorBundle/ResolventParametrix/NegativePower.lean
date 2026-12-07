@@ -22,8 +22,8 @@ Hermitian metric of the complexification of `g`
 (`Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace`), with domain
 `H²(M; ℂ ⊗ V)`. This file describes the negative powers `A^{-σ}`, `0 < σ < 1`, of `A` when it is
 self-adjoint, strictly positive and has compact resolvent, through Seeley's resolvent parametrix
-`G(z)` of `P - z` on the Sobolev scale of `ℂ ⊗ V`, in the namespace `TauCeti`:
-`exists_sectionChartSobolevExtension_comp_sectionChartSobolevQuantization_sub_smul_eq_add`.
+`G(z)` of `P - z` on the Sobolev scale of `ℂ ⊗ V`, as constructed in
+`TauCeti.exists_sectionChartSobolevExtension_comp_sectionChartSobolevQuantization_sub_smul_eq_add`.
 It is the bundle form of the description of the negative powers of a scalar operator of Laplace
 type in `TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.NegativePower`.
 
@@ -377,7 +377,7 @@ theorem exists_negPow_sectionChartSobolevRealization_eq_integral_sectionChartSob
 open ParameterSymbol in
 /-- **The negative powers on a vector bundle are chart quantizations of Seeley's symbol.** Let `P`,
 `g`, the charts, frames and cutoffs and the realization `A` of `P_ℂ` in `L²(ℂ ⊗ V, μ)` be as in
-the namespace `TauCeti`,
+the preceding theorem
 `exists_negPow_sectionChartSobolevRealization_eq_integral_sectionChartSobolevQuantization_sub`,
 so that `A` is self-adjoint, strictly positive and has compact resolvent, and let `0 < σ < 1`. On
 an open set `Λ` of spectral parameters containing the closed negative real axis, chosen
