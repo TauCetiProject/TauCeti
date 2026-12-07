@@ -12,10 +12,8 @@ public import Mathlib.CategoryTheory.Limits.Shapes.WidePullbacks
 
 When `J` is nonempty, morphisms out of `widePushout B X f` correspond bijectively to families of
 morphisms `e : ∀ j : J, X j ⟶ A` satisfying `f i ≫ e i = f j ≫ e j` for all `i, j : J`
-(`TauCeti.CategoryTheory.Limits.widePushoutHomEquiv`), constructed by composing
-`(colimit.isColimit (wideSpan B X f)).homEquiv` with the head-forgetting equivalence via
-`WidePushoutShape.mkCocone`. For wide pushouts of constant copies of a morphism `φ : B ⟶ X`, any
-map `σ : J' → J` induces a functorial reindexing morphism
+(`TauCeti.CategoryTheory.Limits.widePushoutHomEquiv`). For wide pushouts of constant copies of a
+morphism `φ : B ⟶ X`, any map `σ : J' → J` induces a functorial reindexing morphism
 `TauCeti.CategoryTheory.Limits.widePushoutReindex φ σ`.
 
 ## Main definitions

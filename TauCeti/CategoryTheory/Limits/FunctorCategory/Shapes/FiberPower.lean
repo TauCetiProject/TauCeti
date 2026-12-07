@@ -24,7 +24,7 @@ Projections (`Multiequalizer.ι`), compatibility (`Multiequalizer.condition`), l
 (`Multiequalizer.lift`), and extensionality (`Multiequalizer.hom_ext`) are therefore supplied
 directly by Mathlib's `Multiequalizer` API. We add functorial index reindexing
 (`TauCeti.CategoryTheory.Limits.fiberPower.reindex`) and the concrete evaluation equivalence
-(`TauCeti.CategoryTheory.Limits.fiberPowerObjEquiv`) via `Multifork.IsLimit.sectionsEquiv`.
+(`TauCeti.CategoryTheory.Limits.fiberPowerObjEquiv`) for Čech-type fibre powers `E ×_Y ⋯ ×_Y E`.
 
 ## References
 
@@ -66,7 +66,7 @@ noncomputable def fiberPowerEvalIsLimit (p : E ⟶ Y) (J : Type w') (A : C) :
     ((evaluation C (Type (max w w'))).obj A) (limit.isLimit (fiberPowerIndex p J).multicospan)
 
 /-- Evaluation of `(fiberPower p J).obj A` identifies sections with families `e : J → E.obj A`
-whose entries have a common image under `p.app A`, via `Multifork.IsLimit.sectionsEquiv`. -/
+whose entries have a common image under `p.app A`. -/
 noncomputable def fiberPowerObjEquiv (p : E ⟶ Y) (J : Type w') (A : C) :
     (fiberPower p J).obj A ≃ { e : J → E.obj A // ∀ i j : J, p.app A (e i) = p.app A (e j) } :=
   (Multifork.IsLimit.sectionsEquiv (fiberPowerEvalIsLimit p J A)).symm.trans
@@ -103,7 +103,7 @@ agree. -/
   exact ULift.ext h
 
 /-- Naturality of `fiberPowerObjEquiv` under morphisms `g : A ⟶ A'` in `C`. -/
-@[simp] theorem fiberPowerObjEquiv_map_val (p : E ⟶ Y) (J : Type w') {A A' : C} (g : A ⟶ A')
+theorem fiberPowerObjEquiv_map_val (p : E ⟶ Y) (J : Type w') {A A' : C} (g : A ⟶ A')
     (e : (fiberPower p J).obj A) (j : J) :
     (fiberPowerObjEquiv p J A' ((fiberPower p J).map g e)).val j =
       E.map g ((fiberPowerObjEquiv p J A e).val j) := by
@@ -111,7 +111,8 @@ agree. -/
   exact congr_arg ULift.down (NatTrans.naturality_apply (Multiequalizer.ι (fiberPowerIndex p J) j)
     g e)
 
-/-- Reindexing a fibre power along `σ : J' → J`, defined via `Multiequalizer.lift`. -/
+/-- Reindexing a fibre power along `σ : J' → J`, whose `j'`-th projection is the `(σ j')`-th
+projection. -/
 noncomputable def fiberPower.reindex (p : E ⟶ Y) {J J' : Type w'} (σ : J' → J) :
     fiberPower p J ⟶ fiberPower p J' :=
   Multiequalizer.lift (fiberPowerIndex p J') (fiberPower p J)
@@ -133,7 +134,7 @@ noncomputable def fiberPower.reindex (p : E ⟶ Y) {J J' : Type w'} (σ : J' →
   ConcreteCategory.congr_hom (congr_app (fiberPower.reindex_ι p σ j') A) e
 
 /-- Pointwise action of `fiberPower.reindex` under `fiberPowerObjEquiv`. -/
-@[simp] theorem fiberPowerObjEquiv_reindex_app_val (p : E ⟶ Y) {J J' : Type w'} (σ : J' → J)
+theorem fiberPowerObjEquiv_reindex_app_val (p : E ⟶ Y) {J J' : Type w'} (σ : J' → J)
     (A : C) (e : (fiberPower p J).obj A) (j' : J') :
     (fiberPowerObjEquiv p J' A ((fiberPower.reindex p σ).app A e)).val j' =
       (fiberPowerObjEquiv p J A e).val (σ j') := by

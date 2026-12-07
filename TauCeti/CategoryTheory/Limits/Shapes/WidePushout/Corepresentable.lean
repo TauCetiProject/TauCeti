@@ -84,12 +84,18 @@ noncomputable def fiberPowerCorepresentableByOfCorepresentableBy (J : Type w) [N
         exact hY.homEquiv.injective.eq_iff.symm).trans
     (fiberPowerObjEquiv p J A).symm
   homEquiv_comp f g := fiberPower.obj_ext fun j ↦ by
-    apply ULift.ext
-    rw [← fiberPowerObjEquiv_apply_val, ← fiberPowerObjEquiv_apply_val]
-    simp only [Equiv.trans_apply, Equiv.apply_symm_apply, fiberPowerObjEquiv_map_val,
+    have hnat := NatTrans.naturality_apply (Multiequalizer.ι (fiberPowerIndex p J) j) f
+      (((widePushoutHomEquiv (fun _ : J ↦ φ) _).trans <|
+        ((Equiv.piCongrRight fun _ : J ↦ hE.homEquiv).subtypeEquiv fun _ ↦
+          forall₂_congr fun _ _ ↦ by
+            simp only [Equiv.piCongrRight_apply, Pi.map_apply, hp]
+            exact hY.homEquiv.injective.eq_iff.symm).trans
+        (fiberPowerObjEquiv p J _).symm) g)
+    simp only [Equiv.trans_apply, multiequalizer_ι_fiberPowerObjEquiv_symm,
       Equiv.subtypeEquiv_apply, Equiv.piCongrRight_apply, Pi.map_apply,
       widePushoutHomEquiv_apply_coe, hE.homEquiv_comp, Functor.map_comp,
-      ConcreteCategory.comp_apply]
+      ConcreteCategory.comp_apply] at hnat ⊢
+    exact hnat.symm
 
 /-- The corepresentation equivalence sends `g` to the fibre-power element whose `j`-th component
 is `hE.homEquiv (WidePushout.ι _ j ≫ g)`. -/
@@ -100,11 +106,11 @@ theorem fiberPowerCorepresentableByOfCorepresentableBy_homEquiv_apply
       (fiberPowerObjEquiv p J A).symm
         ⟨fun j ↦ hE.homEquiv (WidePushout.ι (fun _ : J ↦ φ) j ≫ g),
           fun j₁ j₂ ↦ by simp only [hp, WidePushout.arrow_ι_assoc (arrows := fun _ : J ↦ φ)]⟩ := by
-  refine fiberPower.obj_ext fun j ↦ ULift.ext ?_
-  rw [← fiberPowerObjEquiv_apply_val, ← fiberPowerObjEquiv_apply_val]
+  refine fiberPower.obj_ext fun j ↦ ?_
   simp only [fiberPowerCorepresentableByOfCorepresentableBy, Equiv.trans_apply,
-    Equiv.apply_symm_apply, Equiv.subtypeEquiv_apply, Equiv.piCongrRight_apply, Pi.map_apply,
-    widePushoutHomEquiv_apply_coe]
+    multiequalizer_ι_fiberPowerObjEquiv_symm, Equiv.subtypeEquiv_apply, Equiv.piCongrRight_apply,
+    Pi.map_apply, widePushoutHomEquiv_apply_coe]
+  rfl
 
 /-- The `j`-th component of the corepresenting section of `g` is
 `ULift.up (hE.homEquiv (WidePushout.ι _ j ≫ g))`. -/
