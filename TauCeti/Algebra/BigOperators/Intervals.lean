@@ -96,6 +96,8 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
   `i + 1`.
 * `Finset.two_mul_sum_Ico_zero_sub_sum_Ico_zero`: twice `∑_{0 ≤ j < k} j - ∑_{k ≤ j < 0} j` is
   `k (k - 1)` for every `k : ℤ`.
+* `Finset.two_mul_sum_Ico_zero_natCast`: its unsigned case `2 ∑_{0 ≤ j < n} j = n (n - 1)` for
+  `n : ℕ`.
 * `Finset.card_Ico_sub_card_Ico`,
   `Finset.two_mul_sum_Ico_zero_sub_sub_sum_Ico_zero_sub`,
   `Finset.six_mul_sum_Ico_zero_sq_sub_sum_Ico_zero_sq`,
@@ -455,6 +457,13 @@ theorem two_mul_sum_Ico_zero_sub_sum_Ico_zero (k : ℤ) :
     have := sum_Ico_zero_add_one_sub_sum_Ico_add_one_zero (fun j => j) (-(i : ℤ) - 1)
     rw [sub_add_cancel] at this
     linear_combination ih - 2 * this
+
+/-- Gauss's sum over the integer interval `[0, n)` for `n : ℕ`: `2 ∑_{0 ≤ j < n} j = n (n - 1)`,
+the case of `Finset.two_mul_sum_Ico_zero_sub_sum_Ico_zero` whose reverse interval is empty. -/
+theorem two_mul_sum_Ico_zero_natCast (n : ℕ) :
+    2 * ∑ j ∈ Ico (0 : ℤ) n, j = n * (n - 1) := by
+  have := two_mul_sum_Ico_zero_sub_sum_Ico_zero (n : ℤ)
+  rwa [Ico_eq_empty_of_le (Int.natCast_nonneg n), sum_empty, sub_zero] at this
 
 /-- The signed cardinality of the integer interval between `a` and `b` is `b - a`:
 `#(Ico a b) - #(Ico b a) = b - a` for all `a b : ℤ`. -/

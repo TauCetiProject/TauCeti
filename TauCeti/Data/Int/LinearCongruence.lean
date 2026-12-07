@@ -21,8 +21,6 @@ solution `h = (n + 1) / 2`.
 
 * `Int.exists_nonneg_lt_and_dvd_mul_sub`: an integer in `[0, m)` solving
   `a * r ≡ b (mod m)` when `a` is coprime to `m`.
-* `Int.exists_lt_add_mul_modEq`: with `a` coprime to `0 < n`, every residue class modulo `n`
-  contains `c + i * a` for some natural number `i < n`.
 * `Int.two_mul_add_one_ediv_two_modEq`: for odd `n`, `2 * ((n + 1) / 2) ≡ 1 (mod n)`.
 -/
 
@@ -44,17 +42,6 @@ lemma exists_nonneg_lt_and_dvd_mul_sub (a b : ℤ) (m : ℕ) (hm_pos : 0 < m)
   refine ⟨(r.val : ℤ), Int.natCast_nonneg _, by exact_mod_cast r.val_lt, ?_⟩
   rw [← neg_sub, mul_comm]
   exact dvd_neg.mpr hr
-
-/-- With `a` coprime to `0 < n`, every residue class modulo `n` contains `c + i * a` for some
-natural number `i < n`: the steps `c, c + a, c + 2 a, …` meet every class modulo `n` within `n`
-steps. -/
-theorem exists_lt_add_mul_modEq (a : ℤ) {n : ℕ} (hn : 0 < n) (ha : Int.gcd a n = 1) (c d : ℤ) :
-    ∃ i : ℕ, i < n ∧ c + i * a ≡ d [ZMOD n] := by
-  obtain ⟨r, hr0, hrn, hdvd⟩ := exists_nonneg_lt_and_dvd_mul_sub a (d - c) n hn ha
-  refine ⟨r.toNat, by omega, Int.modEq_iff_dvd.mpr ?_⟩
-  rw [Int.toNat_of_nonneg hr0]
-  convert hdvd.neg_right using 1
-  ring
 
 /-- For odd `n`, the integer `(n + 1) / 2` is an inverse of `2` modulo `n`. -/
 theorem two_mul_add_one_ediv_two_modEq {n : ℤ} (hn : Odd n) : 2 * ((n + 1) / 2) ≡ 1 [ZMOD n] := by
