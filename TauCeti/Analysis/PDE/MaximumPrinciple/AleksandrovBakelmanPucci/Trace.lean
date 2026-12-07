@@ -39,6 +39,15 @@ there (`TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_nonneg_le_frontier_of_w
 form applies to strong solutions in `W^{2,p}(Ω)` with `p < n` that interior regularity places in
 `W^{2,n}` away from the boundary.
 
+For uniformly elliptic `A`, `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫`, the principle is quantitative: this is the
+**Aleksandrov–Bakelman–Pucci estimate** in trace form. If `f ≤ tr (A ∘ D²u)` almost everywhere on
+`Ω` and `ū ≤ m` on `frontier Ω`, then `ū ≤ m + diam Ω / (n λ |B(0, 1)|^{1/n}) ‖f⁻‖_{Lⁿ(Ω)}` on `Ω`
+(`TauCeti.PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient`). The same holds
+for `f ≤ tr (A ∘ D²u) + c u` with `c ≤ 0`, when `m ≥ 0`
+(`TauCeti.PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_mul`). The
+constant depends on the coefficients only through `λ`, which is what a priori estimates uniform in
+the coefficients need.
+
 The coefficients need no regularity, not even measurability, and `A(x)` need not be symmetric.
 This is the uniqueness input for strong solutions of the Dirichlet problem: two solutions in
 `W^{2,n}(Ω)` with the same continuous boundary values agree. The sign condition `c ≤ 0` cannot be
@@ -72,6 +81,14 @@ Hessian is self-adjoint almost everywhere (`TauCeti.Wkp.adjoint_iteratedGradient
 
 For `c ≤ 0`, apply the case `c = 0` on the open set `{x ∈ Ω | ū x > m}`, where `ū > 0` and hence
 `tr (A ∘ D²u) ≥ -c ū ≥ 0`, and whose frontier points satisfy `ū ≤ m`.
+
+For the quantitative estimate, the Aleksandrov measure estimate
+(`TauCeti.PDE.addHaar_ball_le_lintegral_abs_det_iteratedGradient`) bounds
+`|B(0, (ū x - m) / diam Ω)|` by the integral of `|det D²u|` over the upper contact set, where `-D²u`
+is positive. There the pointwise bound
+(`TauCeti.PDE.abs_det_le_negPart_div_finrank_pow_div_det_symmPart`) and `det S ≥ λⁿ` give
+`|det D²u| ≤ (f⁻ / (n λ))ⁿ`, so `|B(0, 1)| ((ū x - m) / diam Ω)ⁿ ≤ (‖f⁻‖_{Lⁿ} / (n λ))ⁿ`. A
+zeroth-order term `c ≤ 0` is handled on the same superlevel set as above.
 
 For `u ∈ W^{2,n}_loc(Ω)`, suppose that `ū x > m` and pick `m < m' < ū x`. The open set
 `S = {y ∈ Ω | ū y > m'}` contains `x`, and its closure is a compact subset of `Ω`, since `ū ≤ m` on
@@ -648,6 +665,162 @@ theorem setLIntegral_ofReal_norm_pow_div_det_ne_top {μ : Measure F} {s : Set F}
     (pow_le_pow_left₀ (norm_nonneg _) hx _) (pow_pos hlam _) hdet)
 
 end Drift
+
+section Estimate
+
+open Metric
+
+/-- The measure step of the Aleksandrov–Bakelman–Pucci estimate for uniformly elliptic operators:
+if `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫`, `f ≤ tr (A ∘ D²u)` almost everywhere on `Ω` and `ū ≤ m` on
+`frontier Ω`, then `|B(0, (ū x - m) / diam Ω)| ≤ ∫_Ω (f⁻ / (n λ))ⁿ = (‖f⁻‖_{Lⁿ(Ω)} / (n λ))ⁿ`. -/
+private theorem volume_ball_le_ofReal_eLpNorm_negPart_div_pow
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hp : p = finrank ℝ F) (u : Wkp volume Ω p 2)
+    (hcont : ContinuousOn ū (closure Ω)) (hū : Wkp.value 2 u =ᵐ[volume.restrict Ω] ū)
+    {lam : ℝ} (hlam : 0 < lam) (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫)
+    {f : F → ℝ} (hf : eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω) ≠ ∞)
+    (hL : ∀ᵐ x ∂volume.restrict Ω, f x ≤ traceCLM ℝ F (A x ∘L Wkp.iteratedGradient 1 u x))
+    (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) :
+    volume (ball (0 : F) ((ū x - m) / diam (Ω : Set F))) ≤ ENNReal.ofReal
+      (((eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω)).toReal /
+        (finrank ℝ F * lam)) ^ finrank ℝ F) := by
+  set n := finrank ℝ F
+  have hn : 1 ≤ n := one_le_finrank_of_eq hp
+  have hΓΩ : upperContactSet ū Ω ⊆ Ω := upperContactSet_subset
+  refine (addHaar_ball_le_lintegral_abs_det_iteratedGradient hΩb hp u hcont hū hm hx).trans
+    (((lintegral_mono_ae (g := fun y => ENNReal.ofReal ((f y)⁻ / (n * lam)) ^ n) ?_).trans
+      (lintegral_mono_set hΓΩ)).trans_eq ?_)
+  · filter_upwards [ae_restrict_of_ae_restrict_of_subset hΓΩ hA,
+      ae_restrict_of_ae_restrict_of_subset hΓΩ hL] with y hAy hLy
+    by_cases hpos : (-(Wkp.iteratedGradient 1 u y : F →L[ℝ] F)).IsPositive
+    · rw [indicator_of_mem hpos, ← ENNReal.ofReal_pow (by positivity)]
+      -- `|det D²u| ≤ (f⁻ / n)ⁿ / det S ≤ (f⁻ / n)ⁿ / λⁿ` for the symmetric part `S` of `A`.
+      refine ENNReal.ofReal_le_ofReal ((abs_det_le_negPart_div_finrank_pow_div_det_symmPart hpos
+        (fun ξ hξ => (mul_pos hlam (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hAy ξ)) hLy).trans ?_)
+      calc _ ≤ ((f y)⁻ / n) ^ n / lam ^ n :=
+            div_le_div_of_nonneg_left (by positivity) (pow_pos hlam _)
+              (ContinuousLinearMap.pow_finrank_le_det_two_inv_smul_add_adjoint hlam.le hAy)
+        _ = _ := by rw [← div_pow, div_div]
+    · rw [indicator_of_notMem hpos]
+      exact zero_le
+  -- `∫_Ω (f⁻ / (n λ))ⁿ = ‖f⁻ / (n λ)‖ⁿ_{Lⁿ(Ω)}`.
+  have hg : eLpNorm ((n * lam)⁻¹ • fun y => (f y)⁻) n (volume.restrict Ω) = ENNReal.ofReal
+      ((eLpNorm (fun y => (f y)⁻) n (volume.restrict Ω)).toReal / (n * lam)) := by
+    rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (by positivity), div_eq_inv_mul,
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal hf]
+  have h := lintegral_rpow_eNorm_eq_rpow_eLpNorm' (μ := volume.restrict (Ω : Set F))
+    (f := (n * lam)⁻¹ • fun y => (f y)⁻) (q := (n : ℝ≥0∞).toReal) (by simp; omega)
+  rw [← eLpNorm_eq_eLpNorm' (by simp; omega) (by simp)
+    ((aestronglyMeasurable_of_eLpNorm_ne_top hf).const_smul _), hg] at h
+  simp only [ENNReal.toReal_natCast, ENNReal.rpow_natCast] at h
+  rw [ENNReal.ofReal_pow (by positivity), ← h]
+  refine lintegral_congr fun y => ?_
+  rw [Pi.smul_apply, smul_eq_mul, inv_mul_eq_div, Real.eNorm_of_nonneg (by positivity)]
+
+/-- **The Aleksandrov–Bakelman–Pucci estimate for uniformly elliptic operators in trace form**
+(Gilbarg–Trudinger, Theorem 9.1 with `b = 0` and `c = 0`). Let `Ω` be a bounded open subset of a
+real inner product space of dimension `n`, and let `u ∈ W^{2,n}(Ω)` have a representative `ū`
+continuous on `closure Ω`. Let `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` for almost every `x ∈ Ω`, with `λ > 0`, and
+let `f⁻ ∈ Lⁿ(Ω)`. If `f ≤ tr (A ∘ D²u)` almost everywhere on `Ω` and `ū ≤ m` on `frontier Ω`, then
+for every `x ∈ Ω`
+
+`ū x ≤ m + diam Ω / (n λ |B(0, 1)|^{1/n}) ‖f⁻‖_{Lⁿ(Ω)}`.
+
+The constant depends on the coefficients only through the ellipticity constant `λ`: nothing else is
+assumed of `A`, not even measurability, and `A` need not be symmetric. -/
+theorem le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hp : p = finrank ℝ F) (u : Wkp volume Ω p 2)
+    (hcont : ContinuousOn ū (closure Ω)) (hū : Wkp.value 2 u =ᵐ[volume.restrict Ω] ū)
+    {lam : ℝ} (hlam : 0 < lam) (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫)
+    {f : F → ℝ} (hf : eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω) ≠ ∞)
+    (hL : ∀ᵐ x ∂volume.restrict Ω, f x ≤ traceCLM ℝ F (A x ∘L Wkp.iteratedGradient 1 u x))
+    (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) :
+    ū x ≤ m + diam (Ω : Set F) / (finrank ℝ F * lam *
+        (volume (ball (0 : F) 1)).toReal ^ (finrank ℝ F : ℝ)⁻¹) *
+      (eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω)).toReal := by
+  set n := finrank ℝ F
+  set N := (eLpNorm (fun y => (f y)⁻) n (volume.restrict Ω)).toReal
+  have hn : 1 ≤ n := one_le_finrank_of_eq hp
+  have : Nontrivial F := Module.nontrivial_of_finrank_pos hn
+  rcases le_or_gt (ū x) m with hxm | hxm
+  · exact hxm.trans (le_add_of_nonneg_right (mul_nonneg (div_nonneg diam_nonneg (by positivity))
+      ENNReal.toReal_nonneg))
+  have hdiam : 0 < diam (Ω : Set F) :=
+    diam_pos (infinite_of_mem_nhds x (Ω.isOpen.mem_nhds hx)).nontrivial hΩb
+  set R := (ū x - m) / diam (Ω : Set F)
+  have hR : 0 < R := div_pos (sub_pos.2 hxm) hdiam
+  set ω := (volume (ball (0 : F) 1)).toReal
+  have hω : 0 < ω := ENNReal.toReal_pos (measure_ball_pos volume 0 one_pos).ne'
+    measure_ball_lt_top.ne
+  -- `Rⁿ |B(0, 1)| ≤ (‖f⁻‖_{Lⁿ} / (n λ))ⁿ`, so `R |B(0, 1)|^{1/n} ≤ ‖f⁻‖_{Lⁿ} / (n λ)`.
+  have hball :=
+    volume_ball_le_ofReal_eLpNorm_negPart_div_pow hΩb hp u hcont hū hlam hA hf hL hm hx
+  rw [Measure.addHaar_ball _ _ hR.le, ← ENNReal.ofReal_toReal measure_ball_lt_top.ne,
+    ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_le_ofReal_iff (by positivity)] at hball
+  have hRω : R * ω ^ (n : ℝ)⁻¹ ≤ N / (n * lam) := by
+    refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) (by omega : n ≠ 0)).1 ?_
+    rwa [mul_pow, Real.rpow_inv_natCast_pow hω.le (by omega)]
+  -- `ū x - m = R diam Ω ≤ diam Ω ‖f⁻‖_{Lⁿ} / (n λ |B(0, 1)|^{1/n})`.
+  have hle : R ≤ N / (n * lam * ω ^ (n : ℝ)⁻¹) := by
+    rw [le_div_iff₀ (by positivity)]
+    calc R * (n * lam * ω ^ (n : ℝ)⁻¹) = R * ω ^ (n : ℝ)⁻¹ * (n * lam) := by ring
+      _ ≤ N / (n * lam) * (n * lam) := by gcongr
+      _ = N := div_mul_cancel₀ _ (by positivity)
+  calc ū x = m + R * diam (Ω : Set F) := by
+        rw [div_mul_cancel₀ _ hdiam.ne']
+        ring
+    _ ≤ m + N / (n * lam * ω ^ (n : ℝ)⁻¹) * diam (Ω : Set F) := by gcongr
+    _ = _ := by ring
+
+/-- **The Aleksandrov–Bakelman–Pucci estimate for uniformly elliptic operators in trace form, with
+a zeroth-order term** (Gilbarg–Trudinger, Theorem 9.1 with `b = 0`). Let `Ω` be a bounded open
+subset of a real inner product space of dimension `n`, and let `u ∈ W^{2,n}(Ω)` have a
+representative `ū` continuous on `closure Ω`. Let `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` and `c(x) ≤ 0` for
+almost every `x ∈ Ω`, with `λ > 0`, and let `f⁻ ∈ Lⁿ(Ω)`. If `f ≤ tr (A ∘ D²u) + c u` almost
+everywhere on `Ω` and `ū ≤ m` on `frontier Ω` with `m ≥ 0`, then for every `x ∈ Ω`
+
+`ū x ≤ m + diam Ω / (n λ |B(0, 1)|^{1/n}) ‖f⁻‖_{Lⁿ(Ω)}`.
+
+The constant depends on the coefficients only through the ellipticity constant `λ`: nothing else is
+assumed of `A` and `c`, not even measurability, and `A` need not be symmetric. -/
+theorem le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_mul
+    (hΩb : Bornology.IsBounded (Ω : Set F)) (hp : p = finrank ℝ F) (u : Wkp volume Ω p 2)
+    (hcont : ContinuousOn ū (closure Ω)) (hū : Wkp.value 2 u =ᵐ[volume.restrict Ω] ū)
+    {lam : ℝ} (hlam : 0 < lam) (hA : ∀ᵐ x ∂volume.restrict Ω, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫)
+    {c : F → ℝ} (hc : ∀ᵐ x ∂volume.restrict Ω, c x ≤ 0) {f : F → ℝ}
+    (hf : eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω) ≠ ∞)
+    (hL : ∀ᵐ x ∂volume.restrict Ω,
+      f x ≤ traceCLM ℝ F (A x ∘L Wkp.iteratedGradient 1 u x) + c x * Wkp.value 2 u x)
+    (hm0 : 0 ≤ m) (hm : ∀ z ∈ frontier (Ω : Set F), ū z ≤ m) {x : F} (hx : x ∈ Ω) :
+    ū x ≤ m + diam (Ω : Set F) / (finrank ℝ F * lam *
+        (volume (ball (0 : F) 1)).toReal ^ (finrank ℝ F : ℝ)⁻¹) *
+      (eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω)).toReal := by
+  have hn : 1 ≤ finrank ℝ F := one_le_finrank_of_eq hp
+  have : Nontrivial F := Module.nontrivial_of_finrank_pos hn
+  rcases le_or_gt (ū x) m with hxm | hxm
+  · exact hxm.trans (le_add_of_nonneg_right (mul_nonneg (div_nonneg diam_nonneg (by positivity))
+      ENNReal.toReal_nonneg))
+  -- Apply the case `c = 0` on `V = {y ∈ Ω | m < ū y}`, where `c u ≤ 0`.
+  obtain ⟨V, hVΩ, hxV, hVm, hcV⟩ :=
+    exists_le_and_mem_and_le_frontier_and_mul_value_nonpos hcont hū hc hm0 hm hx hxm
+  have hVsub {P : F → Prop} (h : ∀ᵐ y ∂volume.restrict Ω, P y) :
+      ∀ᵐ y ∂volume.restrict (V : Set F), P y :=
+    ae_restrict_of_ae_restrict_of_subset hVΩ h
+  have hNV : eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict (V : Set F)) ≤
+      eLpNorm (fun y => (f y)⁻) (finrank ℝ F) (volume.restrict Ω) :=
+    eLpNorm_mono_measure _ (Measure.restrict_mono hVΩ le_rfl)
+  have key := le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient (hΩb.subset hVΩ) hp
+    (Wkp.restrictL hVΩ 2 u) (hcont.mono (closure_mono hVΩ))
+    ((Wkp.value_restrictL_ae hVΩ 2 u).trans (hVsub hū)) hlam (hVsub hA)
+    (ne_top_of_le_ne_top hf hNV) (by
+      filter_upwards [hVsub hL, hcV, Wkp.iteratedGradient_restrictL_ae hVΩ 1 u] with y hy hcy hD
+      rw [hD]
+      linarith) hVm hxV
+  -- The diameter and the norm only grow from `V` to `Ω`.
+  refine key.trans (add_le_add_right (mul_le_mul (div_le_div_of_nonneg_right
+    (diam_mono hVΩ hΩb) (by positivity)) (ENNReal.toReal_mono hf hNV) ENNReal.toReal_nonneg
+    (div_nonneg diam_nonneg (by positivity))) _)
+
+end Estimate
 
 end PDE
 
