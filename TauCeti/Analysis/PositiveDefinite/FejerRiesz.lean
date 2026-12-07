@@ -354,6 +354,13 @@ private lemma rootMultiplicity_eq_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X
       hzero q₁ h₁ _ hβ, hzero q₂ h₂ _ hβ] at h
     omega
 
+/-- Replacing `Q` by `C c * Q` multiplies `Q * reflect N (Q.map conj)` by `C (c * conj c)`. -/
+private lemma C_mul_mul_reflect {N : ℕ} (c : ℂ) (Q : ℂ[X]) :
+    C c * Q * reflect N ((C c * Q).map (starRingEnd ℂ)) =
+      C (c * conj c) * (Q * reflect N (Q.map (starRingEnd ℂ))) := by
+  rw [Polynomial.map_mul, map_C, reflect_C_mul, C_mul]
+  ring
+
 /-- Two polynomials `q₁`, `q₂` of degree at most `N` with no zero in the open unit disc,
 `0 < q₁.coeff 0 * conj (q₂.coeff 0)` and
 `q₁ * reflect N (q₁.map conj) = q₂ * reflect N (q₂.map conj)` are equal. -/
@@ -385,10 +392,7 @@ private lemma eq_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X]} (hq₁ : q₁.
   -- the constants have the same norm, and `c₁ * conj c₂` is positive
   have hnorm : C (c₁ * conj c₁) * (Q * reflect N (Q.map (starRingEnd ℂ))) =
       C (c₂ * conj c₂) * (Q * reflect N (Q.map (starRingEnd ℂ))) := by
-    rw [e₁, e₂, Polynomial.map_mul, Polynomial.map_mul, map_C, map_C, reflect_C_mul,
-      reflect_C_mul] at heq
-    rw [C_mul, C_mul]
-    linear_combination heq
+    rwa [e₁, e₂, C_mul_mul_reflect, C_mul_mul_reflect] at heq
   have h := C_inj.1 (mul_right_cancel₀ hQ hnorm)
   rw [Complex.mul_conj', Complex.mul_conj'] at h
   have hn : ‖c₁‖ = ‖c₂‖ := by
