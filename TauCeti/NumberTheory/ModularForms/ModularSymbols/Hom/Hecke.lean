@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Basic
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.GroupTheory.Coset.RightCosetFamily
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.Diagonal.PrimeCosets
 
@@ -74,9 +75,9 @@ commutes with `U_q` for `q ∣ N`. This is the commutativity of the Hecke operat
 * `TauCeti.ModularSymbol.heckeU_mul`, `TauCeti.ModularSymbol.heckeU_pow`,
   `TauCeti.ModularSymbol.commute_heckeU`: `U_{p q} = U_p U_q`, `U_{q^n} = U_q^n`, and the `U_q`
   commute, on all additive maps `Δ₀ →+ V`.
-* `TauCeti.ModularSymbol.heckeU_slash_scale`: on `Symb_{Γ₀(N)}(V)`, `U_q` commutes with the slash
-  by `!![p, 0; 0, 1]` for `p` coprime to `q`.
-* `TauCeti.ModularSymbol.heckeT_heckeT`, `TauCeti.ModularSymbol.heckeU_heckeT`: on
+* `TauCeti.ModularSymbol.heckeU_slash_scale_comm`: on `Symb_{Γ₀(N)}(V)`, `U_q` commutes with the
+  slash by `!![p, 0; 0, 1]` for `p` coprime to `q`.
+* `TauCeti.ModularSymbol.heckeT_heckeT_comm`, `TauCeti.ModularSymbol.heckeU_heckeT_comm`: on
   `Symb_{Γ₀(N)}(V)`, `T_p` commutes with `T_q` for all primes `p` and `q`, and with `U_q` for `q`
   coprime to `p`; `TauCeti.ModularSymbol.commute_heckeTSymb`,
   `TauCeti.ModularSymbol.commute_heckeTSymb_heckeUSymb` and
@@ -449,7 +450,7 @@ theorem commute_heckeU (p q : ℕ) : Commute (heckeU act p) (heckeU act q) := by
 variable (act) in
 /-- `(φ ∣ U_q) ∣ U_p = (φ ∣ U_p) ∣ U_q` for every additive map `φ : Δ₀ →+ V`
 (`commute_heckeU`). -/
-theorem heckeU_heckeU (p q : ℕ) (φ : degreeZero ℤ →+ V) :
+theorem heckeU_heckeU_comm (p q : ℕ) (φ : degreeZero ℤ →+ V) :
     heckeU act p (heckeU act q φ) = heckeU act q (heckeU act p φ) := by
   rw [← mul_apply_eq_comp (heckeU act p), (commute_heckeU act p q).eq, mul_apply_eq_comp]
 
@@ -460,37 +461,38 @@ for `p` coprime to `q`: `(φ ∣ !![p, 0; 0, 1]) ∣ U_q = (φ ∣ U_q) ∣ !![p
 `φ ∣ !![p, 0; 0, 1] ∣ !![1, b; 0, q]` and `φ ∣ !![1, p b mod q; 0, q] ∣ !![p, 0; 0, 1]` agree,
 since the two products lie in the same right coset of `Γ₀(N)`, and `b ↦ p b mod q` permutes
 `Fin q`. -/
-theorem heckeU_slash_scale (hact : IsSlashExtension act ρ) {p q : ℕ} (hp : 0 < p)
+theorem heckeU_slash_scale_comm (hact : IsSlashExtension act ρ) {p q : ℕ} (hp : 0 < p)
     (hpN : p.Coprime N) (hpq : p.Coprime q) {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) :
     heckeU act q (slash act (Sigma0.scale N p hp hpN) φ) =
       slash act (Sigma0.scale N p hp hpN) (heckeU act q φ) := by
   rw [heckeU_def, slashSum_apply, slashSum_apply, map_sum]
-  -- Reindex by `b ↦ p b mod q`, which is injective, hence bijective, on `Fin q`.
-  have hf : Function.Bijective fun b : Fin q ↦ (⟨p * b % q, Nat.mod_lt _ b.pos⟩ : Fin q) := by
-    refine Finite.injective_iff_bijective.mp fun b c hbc ↦ Fin.ext ?_
-    have h : p * b ≡ p * c [MOD q] := congrArg Fin.val hbc
-    exact (Nat.ModEq.cancel_left_of_coprime hpq.symm h).eq_of_lt_of_lt b.isLt c.isLt
-  refine Fintype.sum_bijective _ hf _ _ fun b ↦ ?_
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · simp
+  have : NeZero q := ⟨hq.ne'⟩
+  -- Reindex by the permutation `b ↦ p b mod q` of `Fin q`.
+  refine Fintype.sum_equiv (TauCeti.mulModEquiv q hpq) _ _ fun b ↦ ?_
+  have hb : TauCeti.mulModEquiv q hpq b = ⟨p * b % q, Nat.mod_lt _ hq⟩ :=
+    Fin.ext (TauCeti.mulModEquiv_apply_val q hpq b)
   obtain ⟨γ, hγ⟩ := Sigma0.exists_scale_mul_upperTri_eq (N := N) p hp hpN b
   rw [slash_slash, hγ, ← slash_slash, slash_gamma0ToSigma0_eq_self hact hφ γ.property,
-    slash_slash]
+    slash_slash, hb]
 
 /-- **`T_p` commutes with `U_q`** on the modular symbols of level `Γ₀(N)`, for a prime `p` coprime
 to `q`: `(φ ∣ T_p) ∣ U_q = (φ ∣ U_q) ∣ T_p`. -/
-theorem heckeU_heckeT (hact : IsSlashExtension act ρ) {p q : ℕ} [Fact p.Prime]
+theorem heckeU_heckeT_comm (hact : IsSlashExtension act ρ) {p q : ℕ} [Fact p.Prime]
     (hpq : p.Coprime q) {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) :
     heckeU act q (heckeT act p φ) = heckeT act p (heckeU act q φ) := by
   have hp : p.Prime := Fact.out
   by_cases hpN : p ∣ N
-  · rw [heckeT_of_dvd hpN, heckeU_heckeU]
+  · rw [heckeT_of_dvd hpN, heckeU_heckeU_comm]
   rw [heckeT_of_coprime ((Nat.Prime.coprime_iff_not_dvd hp).mpr hpN), LinearMap.add_apply,
-    LinearMap.add_apply, map_add, heckeU_slash_scale hact hp.pos _ hpq hφ, heckeU_heckeU]
+    LinearMap.add_apply, map_add, heckeU_slash_scale_comm hact hp.pos _ hpq hφ, heckeU_heckeU_comm]
 
 /-- **`T_p` and `T_q` commute** on the modular symbols of level `Γ₀(N)`, for all primes `p` and
 `q`: `(φ ∣ T_q) ∣ T_p = (φ ∣ T_p) ∣ T_q`. For `p ≠ q`, the diagonal terms commute with each other,
-with `U_p` and with `U_q` (`heckeU_slash_scale`), and `U_p` commutes with `U_q`
+with `U_p` and with `U_q` (`heckeU_slash_scale_comm`), and `U_p` commutes with `U_q`
 (`commute_heckeU`). -/
-theorem heckeT_heckeT (hact : IsSlashExtension act ρ) {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
+theorem heckeT_heckeT_comm (hact : IsSlashExtension act ρ) {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
     {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) :
     heckeT act p (heckeT act q φ) = heckeT act q (heckeT act p φ) := by
   have hp : p.Prime := Fact.out
@@ -500,15 +502,16 @@ theorem heckeT_heckeT (hact : IsSlashExtension act ρ) {p q : ℕ} [Fact p.Prime
   have hcop : p.Coprime q := (Nat.coprime_primes hp hq).mpr hpq
   -- If `q ∣ N` (respectively `p ∣ N`), then `T_q = U_q` (respectively `T_p = U_p`).
   by_cases hqN : q ∣ N
-  · rw [heckeT_of_dvd hqN, heckeU_heckeT hact hcop hφ]
+  · rw [heckeT_of_dvd hqN, heckeU_heckeT_comm hact hcop hφ]
   by_cases hpN : p ∣ N
-  · rw [heckeT_of_dvd hpN, heckeU_heckeT hact hcop.symm hφ]
+  · rw [heckeT_of_dvd hpN, heckeU_heckeT_comm hact hcop.symm hφ]
   have hpN' := (Nat.Prime.coprime_iff_not_dvd hp).mpr hpN
   have hqN' := (Nat.Prime.coprime_iff_not_dvd hq).mpr hqN
   rw [heckeT_of_coprime hpN', heckeT_of_coprime hqN']
   simp only [LinearMap.add_apply, map_add]
-  rw [heckeU_slash_scale hact hp.pos hpN' hcop hφ, heckeU_slash_scale hact hq.pos hqN' hcop.symm hφ,
-    slash_slash, slash_slash, (Sigma0.commute_scale_scale p q _ _ _ _).eq, heckeU_heckeU]
+  rw [heckeU_slash_scale_comm hact hp.pos hpN' hcop hφ,
+    heckeU_slash_scale_comm hact hq.pos hqN' hcop.symm hφ, slash_slash, slash_slash,
+    (Sigma0.commute_scale_scale p q _ _ _ _).eq, heckeU_heckeU_comm]
   abel
 
 /-- **`T_p` and `T_q` commute** as endomorphisms of `Symb_{Γ₀(N)}(V)`, for all primes `p` and
@@ -516,24 +519,24 @@ theorem heckeT_heckeT (hact : IsSlashExtension act ρ) {p q : ℕ} [Fact p.Prime
 theorem commute_heckeTSymb (hact : IsSlashExtension act ρ) (p q : ℕ) [Fact p.Prime]
     [Fact q.Prime] : Commute (heckeTSymb hact p) (heckeTSymb hact q) :=
   LinearMap.ext fun φ ↦ Subtype.ext <| by
-    simp [heckeT_heckeT hact φ.property]
+    simp [heckeT_heckeT_comm hact φ.property]
 
 /-- **`T_p` and `U_q` commute** as endomorphisms of `Symb_{Γ₀(N)}(V)`, for primes `p` and
 `q ∣ N`. -/
 theorem commute_heckeTSymb_heckeUSymb (hact : IsSlashExtension act ρ) (p q : ℕ) [Fact p.Prime]
     [Fact q.Prime] (hqN : q ∣ N) : Commute (heckeTSymb hact p) (heckeUSymb hact q hqN) := by
   by_cases hpN : p ∣ N
-  · exact LinearMap.ext fun φ ↦ Subtype.ext <| by simp [heckeT_of_dvd hpN, heckeU_heckeU]
+  · exact LinearMap.ext fun φ ↦ Subtype.ext <| by simp [heckeT_of_dvd hpN, heckeU_heckeU_comm]
   have hpq : p.Coprime q :=
     ((Nat.Prime.coprime_iff_not_dvd Fact.out).mpr hpN).coprime_dvd_right hqN
-  exact LinearMap.ext fun φ ↦ Subtype.ext <| by simp [heckeU_heckeT hact hpq φ.property]
+  exact LinearMap.ext fun φ ↦ Subtype.ext <| by simp [heckeU_heckeT_comm hact hpq φ.property]
 
 /-- **`U_q` and `U_{q'}` commute** as endomorphisms of `Symb_{Γ₀(N)}(V)`, for primes `q, q' ∣ N`.
 -/
 theorem commute_heckeUSymb (hact : IsSlashExtension act ρ) (q q' : ℕ) [Fact q.Prime]
     [Fact q'.Prime] (hqN : q ∣ N) (hq'N : q' ∣ N) :
     Commute (heckeUSymb hact q hqN) (heckeUSymb hact q' hq'N) :=
-  LinearMap.ext fun φ ↦ Subtype.ext <| by simp [heckeU_heckeU]
+  LinearMap.ext fun φ ↦ Subtype.ext <| by simp [heckeU_heckeU_comm]
 
 end Commutation
 

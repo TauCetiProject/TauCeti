@@ -256,15 +256,8 @@ theorem upperTri_one (b : Fin 1) : upperTri N 1 b = 1 :=
 `U_p` and of `U_q` are the elements of `U_{p q}`, each obtained once, through the mixed-radix
 bijection `finProdFinEquiv : Fin p × Fin q ≃ Fin (p q)`, `(a, b) ↦ b + q a`. -/
 theorem upperTri_mul_upperTri (p q : ℕ) (a : Fin p) (b : Fin q) :
-    upperTri N p a * upperTri N q b = upperTri N (p * q) (finProdFinEquiv (a, b)) := by
-  refine Subtype.ext ?_
-  rw [Submonoid.coe_mul, coe_upperTri, coe_upperTri, coe_upperTri]
-  ext i j
-  fin_cases i <;> fin_cases j
-  · simp
-  · simp [Matrix.mul_apply, Fin.sum_univ_two, add_comm, mul_comm]
-  · simp
-  · simp
+    upperTri N p a * upperTri N q b = upperTri N (p * q) (finProdFinEquiv (a, b)) :=
+  toGL_injective <| by simp only [map_mul, toGL_upperTri, upperTriRep_mul_upperTriRep]
 
 /-- The diagonal elements `!![p, 0; 0, 1]` and `!![q, 0; 0, 1]` of `Σ₀(N)` commute. -/
 theorem commute_scale_scale (p q : ℕ) (hp : 0 < p) (hpN : p.Coprime N) (hq : 0 < q)
