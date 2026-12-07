@@ -16,6 +16,10 @@ Consequently, any measure-valued map generates the same σ-algebra as its joint 
 without a measurability assumption. These identities let laws and independence of random
 measures be checked through their evaluation processes.
 
+Pushforward along a map that induces the domain measurable space is injective on measures
+(`MeasureTheory.Measure.map_injective_of_comap`). This lets equalities of laws be pulled back
+along maps such as the underlying-measure map of point measures.
+
 A random measure with sigma-finite average is almost surely sigma-finite. More precisely,
 one fixed measurable exhaustion of the average has finite mass for almost every realization,
 simultaneously on all its sets. No topology or probability normalization is required.
