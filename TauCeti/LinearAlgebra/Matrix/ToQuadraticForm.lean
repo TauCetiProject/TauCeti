@@ -22,6 +22,9 @@ kept apart from the signature theory so that consumers needing only these rules 
 * `Matrix.isometryEquivCongr`: congruence by a matrix with unit determinant is an isometry.
 * `Matrix.isometryEquivFromBlocks`: a block-diagonal matrix gives the product of the forms.
 * `Matrix.isometryEquivReindex`: reindexing transports the coordinates of the form.
+* `Matrix.isometryEquivFromBlocksOfMulEq`: if `A` is symmetric and `A U = B`, the coordinate
+  change `(u, v) ↦ (u + U v, v)` is an isometry from the form of `[[A, B], [Bᵀ, D]]` onto the
+  product of the forms of `A` and of `D - Bᵀ U`.
 
 ## Main results
 
@@ -31,6 +34,8 @@ kept apart from the signature theory so that consumers needing only these rules 
 * `Matrix.toQuadraticForm'_transpose`: a matrix and its transpose carry the same form.
 * `Matrix.toQuadraticForm'_add_transpose`: the form of `A + Aᵀ` is twice the form of `A`.
 * `Matrix.toQuadraticForm'_diagonal`: a diagonal matrix gives a weighted sum of squares.
+* `Matrix.fromBlocks_eq_mul_mul_transpose`: the congruence of `[[A, B], [Bᵀ, D]]` to a block
+  diagonal matrix when `A` is symmetric and `A U = B`.
 * `Matrix.equivalent_toQuadraticForm'_fromBlocks`: if `A` is symmetric and `A U = B`, the form of
   `[[A, B], [Bᵀ, D]]` is equivalent to the product of the forms of `A` and of `D - Bᵀ U`.
 -/
@@ -118,19 +123,54 @@ def isometryEquivReindex (e : ι ≃ κ) (A : Matrix ι ι R) :
     have hx : LinearEquiv.funCongrLeft R R e x = x ∘ e := funext fun _ => by simp
     simp [toQuadraticForm'_apply, hx, submatrix_mulVec_equiv]
 
-/-- If `A` is symmetric and `A U = B`, then the quadratic form of `[[A, B], [Bᵀ, D]]` is
-isometric to the product of the quadratic forms of `A` and of `D - Bᵀ U`. -/
-theorem equivalent_toQuadraticForm'_fromBlocks {m n : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] (A : Matrix m m R)
-    {B : Matrix m n R} (D : Matrix n n R) {U : Matrix m n R} (hA : Aᵀ = A) (hU : A * U = B) :
-    (fromBlocks A B Bᵀ D).toQuadraticForm'.Equivalent
-      (A.toQuadraticForm'.prod (D - Bᵀ * U).toQuadraticForm') := by
+section SchurComplement
+
+variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+
+/-- If `A` is symmetric and `A U = B`, then `[[A, B], [Bᵀ, D]]` is the congruence
+`P [[A, 0], [0, D - Bᵀ U]] Pᵀ` with `P = [[1, 0], [Uᵀ, 1]]`. -/
+theorem fromBlocks_eq_mul_mul_transpose (A : Matrix m m R) {B : Matrix m n R} (D : Matrix n n R)
+    {U : Matrix m n R} (hA : Aᵀ = A) (hU : A * U = B) :
+    fromBlocks A B Bᵀ D =
+      fromBlocks 1 0 Uᵀ 1 * fromBlocks A 0 0 (D - Bᵀ * U) * (fromBlocks 1 0 Uᵀ 1)ᵀ := by
   have hL : Uᵀ * A = Bᵀ := by rw [← hU, Matrix.transpose_mul, hA]
-  have hP : IsUnit (fromBlocks 1 0 Uᵀ 1 : Matrix (m ⊕ n) (m ⊕ n) R).det := by
-    simp [det_fromBlocks_zero₁₂]
   have hPt : (fromBlocks 1 0 Uᵀ 1 : Matrix (m ⊕ n) (m ⊕ n) R)ᵀ = fromBlocks 1 U 0 1 := by
     simp [fromBlocks_transpose]
-  rw [fromBlocks_eq_mul_fromBlocks_zero_mul A D hU hL, ← hPt]
-  exact ⟨(isometryEquivCongr hP _).trans (isometryEquivFromBlocks _ _)⟩
+  rw [hPt, ← fromBlocks_eq_mul_fromBlocks_zero_mul A D hU hL]
+
+/-- If `A` is symmetric and `A U = B`, then the coordinate change `(u, v) ↦ (u + U v, v)` is an
+isometry from the quadratic form of `[[A, B], [Bᵀ, D]]` onto the product of the quadratic forms
+of `A` and of `D - Bᵀ U`. -/
+@[expose]
+noncomputable def isometryEquivFromBlocksOfMulEq (A : Matrix m m R) {B : Matrix m n R}
+    (D : Matrix n n R) {U : Matrix m n R} (hA : Aᵀ = A) (hU : A * U = B) :
+    (fromBlocks A B Bᵀ D).toQuadraticForm'.IsometryEquiv
+      (A.toQuadraticForm'.prod (D - Bᵀ * U).toQuadraticForm') where
+  toLinearEquiv :=
+    ((isometryEquivCongr (P := fromBlocks 1 0 Uᵀ 1) (by simp [det_fromBlocks_zero₁₂])
+      (fromBlocks A 0 0 (D - Bᵀ * U))).trans (isometryEquivFromBlocks A (D - Bᵀ * U))).toLinearEquiv
+  map_app' x := by
+    rw [fromBlocks_eq_mul_mul_transpose A D hA hU]
+    exact ((isometryEquivCongr (P := fromBlocks 1 0 Uᵀ 1) (by simp [det_fromBlocks_zero₁₂])
+      (fromBlocks A 0 0 (D - Bᵀ * U))).trans (isometryEquivFromBlocks A (D - Bᵀ * U))).map_app x
+
+/-- The isometry `Matrix.isometryEquivFromBlocksOfMulEq` sends `x = (u, v)` to `(u + U v, v)`. -/
+theorem isometryEquivFromBlocksOfMulEq_apply (A : Matrix m m R) {B : Matrix m n R}
+    (D : Matrix n n R) {U : Matrix m n R} (hA : Aᵀ = A) (hU : A * U = B) (x : m ⊕ n → R) :
+    isometryEquivFromBlocksOfMulEq A D hA hU x =
+      (x ∘ Sum.inl + U *ᵥ (x ∘ Sum.inr), x ∘ Sum.inr) := by
+  rw [← QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
+  ext i <;> simp [isometryEquivFromBlocksOfMulEq, isometryEquivCongr, isometryEquivFromBlocks,
+    QuadraticMap.IsometryEquiv.trans, toLin_eq_toLin', fromBlocks_transpose, fromBlocks_mulVec]
+
+/-- If `A` is symmetric and `A U = B`, then the quadratic form of `[[A, B], [Bᵀ, D]]` is
+equivalent to the product of the quadratic forms of `A` and of `D - Bᵀ U`. -/
+theorem equivalent_toQuadraticForm'_fromBlocks (A : Matrix m m R) {B : Matrix m n R}
+    (D : Matrix n n R) {U : Matrix m n R} (hA : Aᵀ = A) (hU : A * U = B) :
+    (fromBlocks A B Bᵀ D).toQuadraticForm'.Equivalent
+      (A.toQuadraticForm'.prod (D - Bᵀ * U).toQuadraticForm') :=
+  ⟨isometryEquivFromBlocksOfMulEq A D hA hU⟩
+
+end SchurComplement
 
 end Matrix
