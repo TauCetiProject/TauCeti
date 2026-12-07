@@ -30,7 +30,7 @@ to the vanishing case `Fintype.card κ < k`, and to polarization operators
 
 * `Matrix.quantumMinor_mul_transpose_eq_sum`: for any `k : ℕ` and `a, b : Fin k → ι`,
   `(X * Dᵀ).quantumMinor ((k : K) - 1) a b` equals the sum over `s : Fin k → κ` of
-  `(of fun i j ↦ X (a i) (s j)).columnDet * (List.ofFn fun j ↦ D (b j) (s j)).prod`.
+  `(X.submatrix a s).columnDet * (List.ofFn fun j ↦ D (b j) (s j)).prod`.
 * `Matrix.quantumMinor_mul_transpose_eq_zero_of_card_lt`: when `Fintype.card κ < k`,
   `(X * Dᵀ).quantumMinor ((k : K) - 1) a b = 0`.
 * `Matrix.quantumMinor_mul_transpose_eq_columnDet_mul_columnDet`: for square `n × n` matrices
@@ -70,7 +70,7 @@ private lemma sum_commutator_columnDet [DecidableEq ι] {k : ℕ} (X : Matrix ι
               if j = r then 1 else X (a (i.succAbove (σ j))) (s' j)).prod
           else 0)) =
       - ∑ p : Fin (k + 1), (-1 : ℤ) ^ p.val •
-          (if a p = b₀ then (of fun x y ↦ X (a (p.succAbove x)) (s' y)).columnDet else 0) := by
+          (if a p = b₀ then (X.submatrix (a ∘ p.succAbove) s').columnDet else 0) := by
   have hlhs := TauCeti.sum_sign_smul_comp_eq_sum_cons_removeNth
     (fun u : Fin (k + 1) → Fin (k + 1) ↦
       if a (u r.succ) = b₀ then
@@ -84,7 +84,7 @@ private lemma sum_commutator_columnDet [DecidableEq ι] {k : ℕ} (X : Matrix ι
       if a (u 0) = b₀ then (List.ofFn fun j : Fin k ↦ X (a (u j.succ)) (s' j)).prod else 0) id
   simp only [Fin.cons_zero, Fin.cons_succ, Function.comp_apply, Fin.removeNth, id_eq] at hrhs
   have hcol : ∑ p : Fin (k + 1), (-1 : ℤ) ^ p.val •
-      (if a p = b₀ then (of fun x y ↦ X (a (p.succAbove x)) (s' y)).columnDet else 0) =
+      (if a p = b₀ then (X.submatrix (a ∘ p.succAbove) s').columnDet else 0) =
       ∑ τ : Perm (Fin (k + 1)), sign τ •
         (if a (τ 0) = b₀ then (List.ofFn fun j : Fin k ↦ X (a (τ j.succ)) (s' j)).prod else 0) := by
     rw [hrhs]
@@ -115,8 +115,8 @@ single-factor commutator terms. -/
 private lemma mul_columnDet_commutator [DecidableEq ι] [DecidableEq κ] {k : ℕ} (X D : Matrix ι κ A)
     (hDX : ∀ b t a s, D b t * X a s = X a s * D b t + if a = b ∧ s = t then 1 else 0)
     (a : Fin (k + 1) → ι) (b₀ : ι) (i : Fin (k + 1)) (s₀ : κ) (s' : Fin k → κ) :
-    X (a i) s₀ * D b₀ s₀ * (of fun x y ↦ X (a (i.succAbove x)) (s' y)).columnDet =
-      (X (a i) s₀ * (of fun x y ↦ X (a (i.succAbove x)) (s' y)).columnDet) * D b₀ s₀ +
+    X (a i) s₀ * D b₀ s₀ * (X.submatrix (a ∘ i.succAbove) s').columnDet =
+      (X (a i) s₀ * (X.submatrix (a ∘ i.succAbove) s').columnDet) * D b₀ s₀ +
         ∑ r : Fin k, ∑ σ : Perm (Fin k), sign σ •
           (if a (i.succAbove (σ r)) = b₀ ∧ s' r = s₀ then
             X (a i) s₀ * (List.ofFn fun j : Fin k ↦
@@ -125,7 +125,7 @@ private lemma mul_columnDet_commutator [DecidableEq ι] [DecidableEq κ] {k : �
   rw [columnDet_apply, Finset.mul_sum, Finset.mul_sum, Finset.sum_mul, Finset.sum_comm,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  simp only [of_apply]
+  simp only [submatrix_apply, Function.comp_apply]
   rw [mul_assoc, mul_smul_comm, List.mul_prod_ofFn_of_commutator (D b₀ s₀)
     (fun j ↦ X (a (i.succAbove (σ j))) (s' j))
     (fun j ↦ if a (i.succAbove (σ j)) = b₀ ∧ s' j = s₀ then 1 else 0) (fun j ↦ hDX _ _ _ _)]
@@ -153,7 +153,7 @@ private lemma sum_commutator_columnDet_slot [DecidableEq ι] [Fintype κ] [Decid
               if j = r then 1 else X (a (i.succAbove (σ j))) (s' j)).prod
           else 0) =
       - ∑ p : Fin (k + 1), (-1 : ℤ) ^ p.val •
-          (if a p = b₀ then (of fun x y ↦ X (a (p.succAbove x)) (s' y)).columnDet else 0) := by
+          (if a p = b₀ then (X.submatrix (a ∘ p.succAbove) s').columnDet else 0) := by
   rw [← sum_commutator_columnDet X hXX a b₀ s' r]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Finset.smul_sum, Finset.sum_comm (s := (univ : Finset κ))]; congr 1
@@ -178,9 +178,10 @@ private lemma sum_commutator_cancel [DecidableEq ι] [Fintype κ] [DecidableEq �
       - ∑ p : Fin (k + 1), (-1 : ℤ) ^ p.val •
           ∑ s' : Fin k → κ,
             (if a p = b 0 then (k : A) else 0) *
-              ((of fun x y ↦ X (a (p.succAbove x)) (s' y)).columnDet *
+              ((X.submatrix (a ∘ p.succAbove) s').columnDet *
                 (List.ofFn fun j ↦ D (b j.succ) (s' j)).prod) := by
   simp_rw [Finset.smul_sum]
+  -- Align the RHS to `∑ s', -∑ p, ...` and reorder the LHS from `(i, s₀, s')` to `(s', s₀, i)`.
   rw [Finset.sum_comm (s := (univ : Finset (Fin (k + 1)))) (t := (univ : Finset (Fin k → κ))),
     ← Finset.sum_neg_distrib]
   rw [Finset.sum_comm (s := (univ : Finset (Fin (k + 1)))) (t := (univ : Finset κ)),
@@ -188,6 +189,8 @@ private lemma sum_commutator_cancel [DecidableEq ι] [Fintype κ] [DecidableEq �
       Finset.sum_comm (s := (univ : Finset (Fin (k + 1)))) (t := (univ : Finset (Fin k → κ))),
     Finset.sum_comm (s := (univ : Finset κ)) (t := (univ : Finset (Fin k → κ)))]
   refine Finset.sum_congr rfl fun s' _ ↦ ?_
+  -- Factor out the `D`-product and reorder `(s₀, i, r)` to `(r, i, s₀)` for
+  -- `sum_commutator_columnDet_slot`.
   simp_rw [← smul_mul_assoc, ← Finset.sum_mul]
   rw [Finset.sum_comm (s := (univ : Finset κ)) (t := (univ : Finset (Fin (k + 1)))),
     Finset.sum_congr rfl fun _ _ ↦ by
@@ -206,13 +209,13 @@ private lemma sum_columnDet_succ_mul_list_prod [Fintype κ] {k : ℕ} (X D : Mat
     (a b : Fin (k + 1) → ι) :
     ∑ i : Fin (k + 1), (-1 : ℤ) ^ i.val •
         ∑ s₀ : κ, ∑ s' : Fin k → κ,
-          (X (a i) s₀ * (of fun x y ↦ X (a (i.succAbove x)) (s' y)).columnDet) * D (b 0) s₀ *
+          (X (a i) s₀ * (X.submatrix (a ∘ i.succAbove) s').columnDet) * D (b 0) s₀ *
             (List.ofFn fun j ↦ D (b j.succ) (s' j)).prod =
       ∑ s : Fin (k + 1) → κ,
-        (of fun i j ↦ X (a i) (s j)).columnDet * (List.ofFn fun j ↦ D (b j) (s j)).prod := by
+        (X.submatrix a s).columnDet * (List.ofFn fun j ↦ D (b j) (s j)).prod := by
   have hcons := (Equiv.sum_comp (Fin.consEquiv fun _ : Fin (k + 1) ↦ κ)
     (fun s : Fin (k + 1) → κ ↦
-      (of fun i j ↦ X (a i) (s j)).columnDet * (List.ofFn fun j ↦ D (b j) (s j)).prod)).symm
+      (X.submatrix a s).columnDet * (List.ofFn fun j ↦ D (b j) (s j)).prod)).symm
   rw [hcons, Fintype.sum_prod_type]
   simp_rw [Finset.smul_sum]
   rw [Finset.sum_comm]
@@ -223,7 +226,7 @@ private lemma sum_columnDet_succ_mul_list_prod [Fintype κ] {k : ℕ} (X D : Mat
   congr 1
   · rw [columnDet_succ_column_zero]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [Fin.consEquiv_apply, of_apply, Fin.cons_zero]
+    simp only [Fin.consEquiv_apply, submatrix_apply, Fin.cons_zero, submatrix_submatrix]
     rw [smul_mul_assoc]
     congr 2
   · rw [List.ofFn_succ, List.prod_cons]
@@ -240,7 +243,7 @@ theorem quantumMinor_mul_transpose_eq_sum [DecidableEq ι] [Fintype κ] [Decidab
     {k : ℕ} (a b : Fin k → ι) :
     (X * Dᵀ).quantumMinor ((k : K) - 1) a b =
       ∑ s : Fin k → κ,
-        (of fun i j ↦ X (a i) (s j)).columnDet * (List.ofFn fun j ↦ D (b j) (s j)).prod := by
+        (X.submatrix a s).columnDet * (List.ofFn fun j ↦ D (b j) (s j)).prod := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -249,7 +252,9 @@ theorem quantumMinor_mul_transpose_eq_sum [DecidableEq ι] [Fintype κ] [Decidab
     rw [quantumMinor_succ_column_zero]
     have hparam : ((k + 1 : ℕ) : K) - 1 - 1 = (k : K) - 1 := by push_cast; ring
     have hparam0 : ((k + 1 : ℕ) : K) - 1 = (k : K) := by push_cast; ring
-    simp_rw [hparam, ih, hparam0, map_natCast, Fin.removeNth, Fin.tail, add_mul, smul_add,
+    have hrem (i : Fin (k + 1)) : i.removeNth a = a ∘ i.succAbove := by
+      ext j; simp [Fin.removeNth]
+    simp_rw [hparam, ih, hparam0, map_natCast, hrem, Fin.tail, add_mul, smul_add,
       Finset.sum_add_distrib]
     have hE (i : Fin (k + 1)) : (X * Dᵀ) (a i) (b 0) = ∑ s₀ : κ, X (a i) s₀ * D (b 0) s₀ := by
       simp [Matrix.mul_apply]
@@ -270,8 +275,7 @@ theorem quantumMinor_mul_transpose_eq_zero_of_card_lt [DecidableEq ι] [Fintype 
   refine Finset.sum_eq_zero fun s _ ↦ ?_
   have hnotinj : ¬ Function.Injective s := fun hinj ↦
     hk.not_ge (by simpa using Fintype.card_le_of_injective s hinj)
-  have hsub : (of fun i j ↦ X (a i) (s j)) = X.submatrix a s := by ext i j; simp
-  rw [hsub, columnDet_submatrix_eq_zero_of_not_injective X hXX a hnotinj, zero_mul]
+  rw [columnDet_submatrix_eq_zero_of_not_injective X hXX a hnotinj, zero_mul]
 
 /-- **The abstract Capelli identity (square form).** For square `n × n` matrices `X, D` satisfying
 the canonical commutation relations (`hXX`, `hDD`, `hDX`), the Capelli determinant of `X * Dᵀ`
@@ -283,28 +287,20 @@ theorem quantumMinor_mul_transpose_eq_columnDet_mul_columnDet {n : ℕ}
     (hDX : ∀ b t a s, D b t * X a s = X a s * D b t + if a = b ∧ s = t then 1 else 0) :
     (X * Dᵀ).quantumMinor ((n : K) - 1) id id = X.columnDet * D.columnDet := by
   rw [quantumMinor_mul_transpose_eq_sum X D hXX hDX]
-  simp only [id_eq]
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.filter Function.Injective))
     (fun s _ hs ↦ by
-      have hsub : (of fun i j ↦ X i (s j)) = X.submatrix id s := by ext i j; simp
-      rw [hsub, columnDet_submatrix_eq_zero_of_not_injective X hXX id (by simpa using hs),
-        zero_mul])]
+      rw [columnDet_submatrix_eq_zero_of_not_injective X hXX id (by simpa using hs), zero_mul])]
   have hbij : ∑ s ∈ Finset.univ.filter Function.Injective,
-      (of fun i j ↦ X i (s j)).columnDet * (List.ofFn fun j ↦ D j (s j)).prod =
+      (X.submatrix id s).columnDet * (List.ofFn fun j ↦ D (id j) (s j)).prod =
       ∑ τ : Perm (Fin n),
-        (of fun i j ↦ X i (τ j)).columnDet * (List.ofFn fun j ↦ D j (τ j)).prod :=
+        (X.submatrix id τ).columnDet * (List.ofFn fun j ↦ D j (τ j)).prod :=
     Finset.sum_bij (fun s hs ↦ Equiv.ofBijective s
       (Finite.injective_iff_bijective.mp (Finset.mem_filter.mp hs).right))
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ funext fun i ↦ Equiv.congr_fun h i)
       (fun τ _ ↦ ⟨τ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, τ.injective⟩, by ext i; simp⟩)
       (fun _ _ ↦ rfl)
   rw [hbij]
-  have hperm (τ : Perm (Fin n)) :
-      (of fun i j ↦ X i (τ j)).columnDet = sign τ • X.columnDet := by
-    have hsub : (of fun i j ↦ X i (τ j)) = X.submatrix id τ := by
-      ext i j; simp only [of_apply, submatrix_apply, id_eq]
-    rw [hsub, columnDet_permute' X hXX τ]
-  simp_rw [hperm, smul_mul_assoc, ← mul_smul_comm, ← Finset.mul_sum]
+  simp_rw [columnDet_permute' X hXX, smul_mul_assoc, ← mul_smul_comm, ← Finset.mul_sum]
   congr 1
   rw [← columnDet_transpose_of_commute D hDD, columnDet_apply]
   refine Finset.sum_congr rfl fun τ _ ↦ ?_
