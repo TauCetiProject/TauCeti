@@ -59,6 +59,7 @@ theorem eRank_fromBlocks_zero₁₂_zero₂₁ [IsDomain R] (A : Matrix m p R) (
     (equivMapOfInjective (LinearMap.inr R (m → R) (n → R)) LinearMap.inr_injective
       (span R (range D.col))).lift_rank_eq
   simp only [Cardinal.toENat_lift] at hA hD
+  -- `eRank` is `toENat` of `cRank`, the rank of the span of the columns (definition of `cRank`).
   simp only [← toENat_cRank, cRank]
   rw [h, map_add, hA, hD]
 
@@ -75,6 +76,7 @@ theorem eRank_fromBlocks_zero₁₂_of_mul_eq [IsDomain R] [Fintype m] (A : Matr
     subst hL
     ext (j | j) (i | i) <;> simp [e, mulVec, dotProduct, Matrix.mul_apply]
   rw [← eRank_fromBlocks_zero₁₂_zero₂₁]
+  -- `eRank` is `toENat` of `cRank`, the rank of the span of the columns (definition of `cRank`).
   simp only [← toENat_cRank, cRank]
   rw [hcol, range_comp, ← LinearEquiv.coe_toLinearMap, ← map_span, LinearEquiv.rank_map_eq]
 
