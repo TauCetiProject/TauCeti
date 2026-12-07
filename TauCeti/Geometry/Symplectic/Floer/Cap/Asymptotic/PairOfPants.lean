@@ -318,11 +318,6 @@ private theorem exists_transportAlong_pairOfPantsOutputHomotopy_eq
   rw [hG r t hr]
   simp [sweepFamily, sweepMap]
 
-/-- Along an input end the end chart and the clamped end chart agree at the heights `s ≥ 0`. -/
-private theorem endClampChart_of_ne_inf {q : Puncture} (hq : q ≠ .inf) {z : ℝ × ℝ}
-    (hz : 0 ≤ z.1) : endClampChart q z = endChart q z :=
-  endClampChart_of_nonneg (by rwa [Puncture.endSign_eq_one hq, one_mul])
-
 /-- At a time `r ∈ (0, 1)`, the reversed input homotopy of an input end is the loop of `u` along
 the end at the height `max (log (r / (1 - r))) 0`, read through the clamped end chart. -/
 private theorem pairOfPantsInputHomotopy_symm_apply_of_mem_Ioo
@@ -336,8 +331,8 @@ private theorem pairOfPantsInputHomotopy_symm_apply_of_mem_Ioo
     rw [unitInterval.coe_symm_eq]
     exact ⟨by linarith [hr.2], by linarith [hr.1]⟩
   rw [ContinuousMap.HomotopyWith.symm_apply, pairOfPantsInputHomotopy_apply_of_mem_Ioo hu hq hγ hr',
-    Function.comp_apply, endClampChart_of_ne_inf hq (le_max_right _ _), unitInterval.coe_symm_eq,
-    sub_sub_cancel, ← Real.log_inv, inv_div]
+    Function.comp_apply, endClampChart_of_ne_inf_of_nonneg hq (le_max_right _ _),
+    unitInterval.coe_symm_eq, sub_sub_cancel, ← Real.log_inv, inv_div]
 
 end Deformation
 
@@ -628,7 +623,7 @@ theorem RawCap.area_transportAlong_pairOfPantsInputHomotopy (hφ : IsSmoothForm 
     rw [hv, Function.comp_apply, Function.comp_apply, endClampChart_add_one]
   have hvsrc : ∀ᶠ s in atTop, ∀ t, v (s, t) ∈ Φ.source := by
     filter_upwards [hsrc, eventually_ge_atTop 0] with s hs hs₀ t
-    rw [hv, Function.comp_apply, endClampChart_of_ne_inf hq (z := (s, t)) hs₀]
+    rw [hv, Function.comp_apply, endClampChart_of_ne_inf_of_nonneg hq (z := (s, t)) hs₀]
     exact hs t
   have hvconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (v (s, t)) - ξ t‖ +
       ‖fderiv ℝ (Φ ∘ v) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε := by
@@ -637,26 +632,35 @@ theorem RawCap.area_transportAlong_pairOfPantsInputHomotopy (hφ : IsSmoothForm 
     have heq : Φ ∘ v =ᶠ[𝓝 (s, t)] Φ ∘ u ∘ endChart q :=
       (endClampChart_eventuallyEq (by rwa [Puncture.endSign_eq_one hq, one_mul])).fun_comp
         (Φ ∘ u)
-    rw [heq.fderiv_eq, hv, Function.comp_apply, endClampChart_of_ne_inf hq (z := (s, t)) hs₀.le]
+    rw [heq.fderiv_eq, hv, Function.comp_apply,
+      endClampChart_of_ne_inf_of_nonneg hq (z := (s, t)) hs₀.le]
     exact hs t
-  have hlim := RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong hφ hdφ hvd hvp hξ hξp
-    hξΦ hvsrc hvconv (pairOfPantsInputHomotopy hu.continuousOn hq hγ).symm
+  -- On `(0, ∞) × [0, 1]`, which has full measure in the half-cylinder, the end agrees with `v`
+  -- near every point, so the two pullbacks have the same integral.
+  have hnhds (z : ℝ × ℝ) (hz : z ∈ Ioi (0 : ℝ) ×ˢ Icc (0 : ℝ) 1) : u ∘ endChart q =ᶠ[𝓝 z] v :=
+    ((endClampChart_eventuallyEq (by rw [Puncture.endSign_eq_one hq, one_mul]; exact hz.1)).fun_comp
+      u).symm
+  have hae : Ioi (0 : ℝ) ×ˢ Icc (0 : ℝ) 1 =ᵐ[volume] Ici 0 ×ˢ Icc 0 1 := by
+    rw [Measure.volume_eq_prod]
+    exact Measure.set_prod_ae_eq Ioi_ae_eq_Ici Filter.EventuallyEqSet.rfl
+  have hmeas : MeasurableSet (Ioi (0 : ℝ) ×ˢ Icc (0 : ℝ) 1) :=
+    measurableSet_Ioi.prod measurableSet_Icc
+  have hvint : IntegrableOn (fun z ↦ φ (v z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0),
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)]) (Ici 0 ×ˢ Icc 0 1) :=
+    ((hint.congr_set_ae hae).congr_fun (fun z hz ↦
+      (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) (u ∘ endChart q) φ z (1, 0) (0, 1)).symm.trans
+        ((congrArg (fun η ↦ η ![(1, 0), (0, 1)])
+          ((hnhds z hz).mpullback_eq (I := 𝓘(ℝ, ℝ × ℝ)) φ)).trans
+          (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) v φ z (1, 0) (0, 1)))) hmeas).congr_set_ae
+      hae.symm
+  have e := RawCap.area_transportAlong_eq_sub_setIntegral hφ hdφ hvd hvp hξ hξp hξΦ hvsrc hvconv
+    hvint (pairOfPantsInputHomotopy hu.continuousOn hq hγ).symm
     (pairOfPantsInputHomotopy_symm_apply_of_mem_Ioo hu.continuousOn hq hγ) h' h
     (RawCap.transportAlong (pairOfPantsInputHomotopy hu.continuousOn hq hγ) D)
-  rw [RawCap.transportAlong_symm_transportAlong] at hlim
-  have e := tendsto_nhds_unique ((tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod tendsto_id
-    measurableSet_Icc hint).congr' ?_) hlim
-  · rw [e]
-    abel
-  · filter_upwards [eventually_ge_atTop 0] with S hS
-    have hEq : EqOn (u ∘ endChart q) v (Icc (0, 0) (S, 1)) := fun z hz ↦
-      congrArg u (endClampChart_of_ne_inf hq hz.1.1).symm
-    rw [id, Icc_prod_Icc]
-    refine ((hφ.of_le (by norm_num)).setIntegral_eq_rectangleIntegral_of_eqOn
-      (hvd.of_le (by simp)) (Prod.mk_le_mk.2 ⟨hS, zero_le_one⟩) hEq).trans
-      (rectangleIntegral_congr fun z hz ↦ hEq (by
-      rw [uIcc_of_le hS, uIcc_of_le zero_le_one] at hz
-      exact ⟨⟨hz.1.1, hz.2.1⟩, ⟨hz.1.2, hz.2.2⟩⟩))
+  rw [RawCap.transportAlong_symm_transportAlong, ← setIntegral_congr_set hae,
+    ← setIntegral_apply_mfderiv_congr φ hmeas hnhds, setIntegral_congr_set hae] at e
+  rw [e]
+  exact (sub_add_cancel _ _).symm
 
 end Area
 

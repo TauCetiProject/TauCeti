@@ -140,6 +140,11 @@ theorem endClampChart_of_nonneg {q : Puncture} {z : ℝ × ℝ} (hz : 0 ≤ q.en
     endClampChart q z = endChart q z := by
   rw [endClampChart, heightClamp_of_nonneg hz, Puncture.endSign_mul_endSign_mul]
 
+/-- Along an input end the clamped end chart is the end chart at the heights `s ≥ 0`. -/
+theorem endClampChart_of_ne_inf_of_nonneg {q : Puncture} (hq : q ≠ .inf) {z : ℝ × ℝ}
+    (hz : 0 ≤ z.1) : endClampChart q z = endChart q z :=
+  endClampChart_of_nonneg (by rwa [Puncture.endSign_eq_one hq, one_mul])
+
 /-- The clamped end chart agrees with the end chart near every point with `±s > 0`. -/
 theorem endClampChart_eventuallyEq {q : Puncture} {z : ℝ × ℝ}
     (hz : 0 < q.endSign * z.1) : endClampChart q =ᶠ[𝓝 z] endChart q := by
