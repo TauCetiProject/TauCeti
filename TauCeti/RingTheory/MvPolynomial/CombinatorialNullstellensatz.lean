@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RingTheory.Nullstellensatz
-import Mathlib.Data.Finset.Finsupp
+public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Data.Finsupp.PWO
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
-import Mathlib.Tactic.Linarith
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.Order.WellQuasiOrder
 import TauCeti.RingTheory.MvPolynomial.Ideal.Pow
@@ -23,8 +22,9 @@ import TauCeti.RingTheory.MvPolynomial.TaylorJet
 
 This file proves a weighted form of the Combinatorial Nullstellensatz with multiplicity over an
 arbitrary field `K`. Each variable `u : ι` is assigned a positive integer `κ u` and weight
-`1 / κ u`. Given at least `∏ u, κ u` distinct points `z t : ι → K` at which each `X u ^ κ u`
-agrees with a polynomial `g u` whose monomials all have weight strictly less than `1`, every
+`1 / κ u`. The upper bound below shows that the multiplicity theorem's lower bound forces
+exactly `∏ u, κ u` distinct points. Given at least `∏ u, κ u` distinct points `z t : ι → K` at which
+each `X u ^ κ u` agrees with a polynomial `g u` whose monomials all have weight `< 1`, every
 nonzero polynomial `f : MvPolynomial ι K` that vanishes to order `d` at all points `z t`
 (meaning `f ∈ MvPolynomial.vanishingIdeal K {z t} ^ d`) has a monomial of weight at least `d`.
 The theorem `exists_eval_eq_linearMap_of_mem_span` supplies the weight-below-one equations from a
@@ -32,6 +32,8 @@ span condition for use in this Nullstellensatz.
 
 ## Main results
 
+* `TauCeti.card_le_prod_of_eval_eq_pow`: at most `∏ u, κ u` distinct common zeros of the
+  weighted power relations, by weighted division and the Chinese remainder theorem.
 * `TauCeti.exists_le_weight_of_mem_vanishingIdeal_pow`: weighted Combinatorial Nullstellensatz
   with multiplicity.
 * `TauCeti.exists_eval_eq_linearMap_of_mem_span`: a span condition yields low-weight polynomial
@@ -132,7 +134,92 @@ private lemma mem_of_forall_weightedBasis_mem [Finite ι] {κ : ι → ℕ}
   rw [← weightedBasis_zero κ g α]
   exact weightedBasis_mem_of_weight_le hκ hg (hN α hα) α 0 (by simp)
 
+/-- The evaluation of `weightedBasis κ g β γ` at `x` is zero if a relation indexed by the
+support of `γ` vanishes at `x`. -/
+private lemma eval_weightedBasis_eq_zero {κ : ι → ℕ} {g : ι → MvPolynomial ι K}
+    (β γ : ι →₀ ℕ) (x : ι → K) (h : ∃ u ∈ γ.support, eval x (g u) = x u ^ κ u) :
+    eval x (weightedBasis κ g β γ) = 0 := by
+  obtain ⟨u, hu, he⟩ := h
+  have hfactor : aeval x (aeval (fun i ↦ X i ^ κ i - g i) (monomial γ (1 : K))) = 0 := by
+    rw [comp_aeval_apply]
+    refine MvPolynomial.aeval_eq_zero _ _ fun d hd ↦ ?_
+    have hdγ : d = γ :=
+      Finset.mem_singleton.mp (support_monomial_subset (MvPolynomial.mem_support_iff.mpr hd))
+    subst d
+    exact ⟨u, hu, by simp only [map_sub, map_pow, aeval_X, aeval_eq_eval, he, sub_self]⟩
+  rw [← aeval_eq_eval, weightedBasis, map_mul, hfactor, mul_zero]
+
 end CommRing
+
+/-- The finite-family step of the weighted zero bound: after passing to the fraction field,
+weighted division spans the values at common zeros by the monomials with exponents below `κ`. -/
+private theorem fintypeCard_le_prod_of_eval_eq_pow [CommRing K] [IsDomain K] [Fintype ι] [Fintype S]
+    (g : ι → MvPolynomial ι K) (κ : ι → ℕ) (hκ : ∀ u, 0 < κ u)
+    (z : S → ι → K) (hz : z.Injective)
+    (hg_weight : ∀ u, ∀ α ∈ (g u).support, weight (fun u : ι ↦ (κ u : ℝ))⁻¹ α < 1)
+    (hg_eval : ∀ u t, eval (z t) (g u) = z t u ^ κ u) : Fintype.card S ≤ ∏ u : ι, κ u := by
+  classical
+  let f := algebraMap K (FractionRing K)
+  let g' : ι → MvPolynomial ι (FractionRing K) := map f ∘ g
+  let z' (t : S) : ι → FractionRing K := f ∘ z t
+  have hz' : z'.Injective := fun _ _ h ↦ hz <| funext fun u ↦
+    IsFractionRing.injective K (FractionRing K) (congrFun h u)
+  have hw' u α (hα : α ∈ (g' u).support) := hg_weight u α (support_map_subset _ _ hα)
+  have he' u t : eval (z' t) (g' u) = z' t u ^ κ u := by
+    calc
+      eval (z' t) (g' u) = f (eval (z t) (g u)) := (map_eval f _ _).symm
+      _ = f (z t u) ^ κ u := by rw [hg_eval, map_pow]
+  let E : MvPolynomial ι (FractionRing K) →ₗ[FractionRing K] (S → FractionRing K) :=
+    LinearMap.pi fun t ↦ (aeval (z' t)).toLinearMap
+  let v : univ.finsupp (range ∘ κ) → S → FractionRing K := fun α ↦ E (monomial α 1)
+  have hE_eval (p : MvPolynomial ι (FractionRing K)) (t : S) : E p t = eval (z' t) p := by
+    simp only [E, LinearMap.pi_apply, AlgHom.toLinearMap_apply, aeval_eq_eval]
+  have hE : Function.Surjective E := by
+    intro y
+    obtain ⟨p, hp⟩ := exists_forall_coeff_taylor_eq hz' {0} (fun x ↦ y x.1)
+    refine ⟨p, funext fun t ↦ ?_⟩
+    rw [hE_eval, ← constantCoeff_taylor, constantCoeff_eq]
+    exact hp t ⟨0, by simp⟩
+  have hmem (p : MvPolynomial ι (FractionRing K)) : E p ∈ span (FractionRing K) (Set.range v) :=
+    Submodule.mem_comap.mp (TauCeti.mem_of_forall_weightedBasis_mem hκ hw' (p := p) <|
+      fun _ _ β γ hβ _ ↦ Submodule.mem_comap.mpr <| by
+        by_cases hγ : γ = 0
+        · rw [hγ, TauCeti.weightedBasis_zero]
+          exact subset_span ⟨⟨β, by simpa [mem_finsupp_iff]⟩, rfl⟩
+        · obtain ⟨u, hu⟩ := Finsupp.support_nonempty_iff.2 hγ
+          have hzero : E (TauCeti.weightedBasis κ g' β γ) = 0 := by
+            funext t
+            rw [hE_eval, Pi.zero_apply]
+            exact eval_weightedBasis_eq_zero β γ (z' t) ⟨u, hu, he' u t⟩
+          rw [hzero]
+          exact zero_mem _)
+  have hspan : span (FractionRing K) (Set.range v) = ⊤ := Submodule.eq_top_iff'.2 (hE.forall.2 hmem)
+  simpa [Module.finrank_pi, Finset.card_finsupp] using finrank_le_of_span_eq_top hspan
+
+/-- Over an integral domain in finitely many variables, the relations `X u ^ κ u - g u` have
+at most `∏ u, κ u` distinct common zeros if every `κ u` is positive and each monomial of
+`g u` has weight less than `1` for the weights `1 / κ u`. The family of zeros need not be
+assumed finite. This adapts the order-one case of Alpöge and Sernau's weighted-division spanning
+argument in grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic,
+PBC), `New.exists_le_weight_of_mem_vanishingIdeal_pow`. -/
+theorem card_le_prod_of_eval_eq_pow [CommRing K] [IsDomain K] [Fintype ι]
+    (g : ι → MvPolynomial ι K) (κ : ι → ℕ) (hκ : ∀ u, 0 < κ u)
+    (z : S → ι → K) (hz : z.Injective)
+    (hg_weight : ∀ u, ∀ α ∈ (g u).support, weight (fun u : ι ↦ (κ u : ℝ))⁻¹ α < 1)
+    (hg_eval : ∀ u t, eval (z t) (g u) = z t u ^ κ u) :
+    ENat.card S ≤ (↑(∏ u : ι, κ u) : ℕ∞) := by
+  cases finite_or_infinite S with
+  | inl h =>
+    let := Fintype.ofFinite S
+    simpa only [ENat.card_eq_coe_fintype_card, Nat.cast_le] using
+      fintypeCard_le_prod_of_eval_eq_pow g κ hκ z hz hg_weight hg_eval
+  | inr h =>
+    let e : Fin ((∏ u : ι, κ u) + 1) → S := Infinite.natEmbedding S ∘ Fin.val
+    have he : e.Injective := (Infinite.natEmbedding S).injective.comp Fin.val_injective
+    have hcard := fintypeCard_le_prod_of_eval_eq_pow g κ hκ (z ∘ e)
+      (hz.comp he) hg_weight (fun u t ↦ hg_eval u (e t))
+    rw [Fintype.card_fin] at hcard
+    omega
 
 /-- **Weighted Combinatorial Nullstellensatz with multiplicity.** Give each variable `u : ι` the
 weight `1 / κ u`. Take at least `∏ u, κ u` distinct points `z t : ι → K` at which each `X u ^ κ u`

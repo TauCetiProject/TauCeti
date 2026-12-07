@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Variables
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.Ideal.Defs
 
 import Mathlib.RingTheory.Ideal.Span
@@ -24,7 +25,8 @@ denominator dividing `c ^ T`.
 
 Over a commutative ring, evaluation also respects congruences modulo an element or an ideal: if
 `xᵢ - tᵢ` lies in an ideal `I` for every variable `Xᵢ` occurring in `p`, then `p(x) - p(t) ∈ I`;
-in particular, coordinatewise divisibility by `d` implies `d ∣ p(x) - p(t)`.
+in particular, coordinatewise divisibility by `d` implies `d ∣ p(x) - p(t)`. The same holds for
+the values at points of an algebra of a polynomial over the base ring.
 
 Over an ordered field, evaluating a polynomial at a coordinatewise rational map
 `x ↦ (a ↦ N_a(x) / D_a(x))` on a domain where the denominators appearing in `p` do not vanish can
@@ -33,6 +35,9 @@ positive on the domain (`MvPolynomial.exists_pos_eval_eq_mul_eval_div`).
 
 When the coordinates of an evaluation lie in the base semiring of an algebra, applying a
 base-linear functional to the resulting value is again polynomial in those coordinates.
+
+Evaluating an integer polynomial does not depend on the `ℤ`-algebra structure of the target, such
+as the `MvPolynomial` one on a polynomial ring over `ℤ` next to `algebraInt`.
 
 For a predicate on variables, `MvPolynomial.specializeExcept` keeps the variables satisfying it
 as polynomial variables and specializes the other variables and coefficients along a ring
@@ -45,6 +50,10 @@ isomorphisms and by reindexing.
 ## Main results
 
 * `MvPolynomial.exists_eval_eq_linearMap`: a base-linear image of an evaluation at base points.
+* `MvPolynomial.aeval_eq_eval₂_intCastRingHom`: evaluating an integer polynomial along any
+  `ℤ`-algebra structure is evaluation along `Int.castRingHom`, and
+  `MvPolynomial.eval_eval₂_intCastRingHom` evaluates an integer polynomial in univariate
+  polynomials at a point where they take integer values.
 * `MvPolynomial.specializeExcept` keeps selected variables and specializes the rest;
   `MvPolynomial.specializeExcept_injective` gives an injectivity criterion.
 * `MvPolynomial.pow_mul_eval_mem`: `c ^ T p(x)` lies in a subsemiring containing `c`, the
@@ -88,6 +97,24 @@ theorem exists_eval_eq_linearMap {R S : Type*} [CommSemiring R] [CommSemiring S]
     simp only [map_mul, eval_X, Function.comp_apply, hp']
     rw [mul_comm (eval _ p), ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
 
+/-- Evaluating an integer polynomial does not depend on the `ℤ`-algebra structure of the target:
+it is evaluation along `Int.castRingHom`. -/
+theorem aeval_eq_eval₂_intCastRingHom {A : Type*} [CommRing A] [Algebra ℤ A] (f : σ → A)
+    (p : MvPolynomial σ ℤ) : aeval f p = eval₂ (Int.castRingHom A) f p := by
+  rw [aeval_def, RingHom.ext_int (algebraMap ℤ A) (Int.castRingHom A)]
+
+/-- Evaluating at `x` an integer polynomial in univariate polynomials `G i` gives the integer
+polynomial evaluated at the values of the `G i` at `x`, when these are integers `g i`. -/
+theorem eval_eval₂_intCastRingHom {K : Type*} [CommRing K] (p : MvPolynomial σ ℤ)
+    (G : σ → Polynomial K) (g : σ → ℤ) (x : K) (hG : ∀ i, (G i).eval x = g i) :
+    (eval₂ (Int.castRingHom (Polynomial K)) G p).eval x = (aeval g p : ℤ) := by
+  rw [← Polynomial.coe_evalRingHom, eval₂_comp_left, aeval_eq_eval₂_intCastRingHom]
+  conv_rhs => rw [← eq_intCast (Int.castRingHom K), eval₂_comp_left]
+  congr 1
+  · exact RingHom.ext_int _ _
+  · ext i
+    simp [hG]
+
 variable {S subS : Type*} [CommSemiring S] [SetLike subS S] [SubsemiringClass subS S]
 
 /-- **Clearing denominators in a polynomial value.** If the coefficients of `p` lie in a
@@ -121,6 +148,13 @@ theorem eval_sub_eval_mem {R : Type*} [CommRing R] (p : MvPolynomial σ R) {I : 
       ring
     rw [hlin]
     exact I.add_mem (I.mul_mem_right _ hp) (I.mul_mem_left _ (h i))
+
+/-- The values of a polynomial over `R` at points of an `R`-algebra `S` that agree modulo an
+ideal `I` of `S` agree modulo `I`. -/
+theorem aeval_sub_aeval_mem {R S : Type*} [CommSemiring R] [CommRing S] [Algebra R S]
+    (p : MvPolynomial σ R) {I : Ideal S} {x t : σ → S} (h : ∀ i, x i - t i ∈ I) :
+    aeval x p - aeval t p ∈ I := by
+  simpa only [aeval_def, eval₂_eq_eval_map] using eval_sub_eval_mem (map (algebraMap R S) p) h
 
 /-- The values of a polynomial at points whose coordinates on `p.vars` agree modulo an ideal `I`
 agree modulo `I`. -/

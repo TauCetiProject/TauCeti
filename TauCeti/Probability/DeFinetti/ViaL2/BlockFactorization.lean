@@ -9,9 +9,9 @@ public import TauCeti.Probability.Exchangeability.CondExp
 public import TauCeti.Probability.Process.Cylinder
 public import TauCeti.Probability.Process.Tail.ConditionalLaw.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.DeFinetti.ViaL2.WindowProduct
 import TauCeti.Probability.Process.Tail.ConditionalLaw.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # The finite-block factorization, via `L²`

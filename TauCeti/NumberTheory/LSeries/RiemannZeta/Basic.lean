@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 public import Mathlib.NumberTheory.LSeries.SumCoeff
 import Mathlib.Analysis.PSeriesComplex
+import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.NumberTheory.LSeries.Linearity
 import TauCeti.Algebra.BigOperators.Intervals
@@ -109,6 +110,21 @@ theorem hasSum_nat_rpow_neg_riemannZeta_re {s : ℝ} (hs : 1 < s) :
   rw [← hasSum_nat_add_iff' 1]
   simpa [Real.zero_rpow (by linarith : -s ≠ 0)] using
     hasSum_nat_add_one_rpow_neg_riemannZeta_re hs
+
+/-- As `s` approaches one, the real series `∑ n ^ (-2s)` tends to `π² / 6`. -/
+theorem tendsto_tsum_nat_rpow_neg_two_mul :
+    Tendsto (fun s : ℝ ↦ ∑' n : ℕ, (n : ℝ) ^ (-(2 * s))) (𝓝 1) (𝓝 (Real.pi ^ 2 / 6)) := by
+  have harg : Tendsto (fun s : ℝ ↦ ((2 * s : ℝ) : ℂ)) (𝓝 1) (𝓝 2) := by
+    have hc : Continuous fun s : ℝ ↦ ((2 * s : ℝ) : ℂ) := by fun_prop
+    simpa using (hc.continuousAt (x := (1 : ℝ))).tendsto
+  have hz := ((differentiableAt_riemannZeta (by norm_num : (2 : ℂ) ≠ 1)).continuousAt.tendsto.comp
+    harg).re
+  rw [riemannZeta_two] at hz
+  refine (show Tendsto (fun s : ℝ ↦ (riemannZeta (2 * s : ℝ)).re) (𝓝 1)
+    (𝓝 (Real.pi ^ 2 / 6)) by simpa [← Complex.ofReal_pow] using hz).congr' ?_
+  filter_upwards [lt_mem_nhds (show (1 / 2 : ℝ) < 1 by norm_num)] with s hs
+  exact (hasSum_nat_rpow_neg_riemannZeta_re
+    (by linarith : 1 < 2 * s)).tsum_eq.symm
 
 /-- For real `s > 1`, the real series `∑_{m ≥ 1} m ^ (-s)` over the positive integers sums to
 `(s - 1)⁻¹ + Re ζ₀(s)`, the pole of `riemannZeta` at `1` split off with `riemannZeta₀`. -/

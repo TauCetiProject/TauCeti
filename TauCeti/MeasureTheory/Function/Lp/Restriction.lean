@@ -20,7 +20,8 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 
 This file provides the continuous map from `Lᵖ` to `L¹` obtained by restricting to a
 finite-measure set, together with the corresponding set-integral map.  These constructions are
-useful whenever an `Lᵖ` identity is tested against integrals on finite-measure sets. It also
+useful whenever an `Lᵖ` identity is tested against integrals on finite-measure sets. On `L¹`
+the set-integral map exists for every set, without finiteness of its measure. It also
 collects facts about restricting `Lᵖ` classes and their representatives to measurable or
 finite-measure sets.
 
@@ -37,6 +38,10 @@ finite-measure sets.
 * `Set.setIntegralLp`: integration on a finite-measure set as a continuous linear map on
   `Lᵖ`.
 * `Set.setIntegralLp_apply`: the pointwise formula for this map.
+* `MeasureTheory.L1.setIntegralCLM`: integration on an arbitrary set as a continuous linear map on
+  `L¹`, with the pointwise formula `MeasureTheory.L1.setIntegralCLM_apply`, the contraction
+  bound `MeasureTheory.L1.norm_setIntegralCLM_le_one` and its agreement
+  `Set.setIntegralLp_one_eq_setIntegralCLM` with `Set.setIntegralLp` on finite-measure sets.
 * `MeasureTheory.Lp.integralPositiveLinearMap`: integration against a finite measure as a
   positive linear functional on real `Lᵖ`.
 * `TauCeti.totallyBounded_restrict_of_forall_eqOn`: restricting a totally bounded family of `Lᵖ`
@@ -45,6 +50,8 @@ finite-measure sets.
   finite-measure set.
 * `TauCeti.setIntegral_norm_le_toReal_eLpNorm_restrict`: on a set of measure at most one, the
   integral of the norm is at most the `Lᵖ` norm.
+* `TauCeti.eNorm_setIntegral_le_rpow_mul_eLpNorm`: Hölder's inequality on a set `s`,
+  `‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}` for `1 ≤ p`.
 * `MeasureTheory.MemLp.coeFn_toLp_indicator_restrict`: recover a function from its zero extension
   on a measurable subset.
 * `MeasureTheory.Lp.toReal_eLpNorm_restrict_mono`: the `Lᵖ` seminorm of an element of `Lᵖ(Ω)` on
@@ -59,6 +66,11 @@ finite-measure sets.
   `MeasureTheory.Lp.coeFn_restrictOfSubsetL`, the bound
   `MeasureTheory.Lp.norm_restrictOfSubsetL_le` and its compatibility
   `MeasureTheory.Lp.restrictOfSubsetL_LpToLpRestrictCLM` with `MeasureTheory.LpToLpRestrictCLM`.
+* `MeasureTheory.Lp.norm_le_norm_restrictOfSubsetL_add_norm_restrictOfSubsetL`: if `s, t ⊆ u`
+  cover `u`, then `‖f‖ ≤ ‖f|s‖ + ‖f|t‖` for `f ∈ Lᵖ(μ|u)`, the case of two sets of gluing `Lᵖ`
+  classes along a finite cover (`MeasureTheory.Lp.exists_ae_eq_norm_le_sum_of_subset_iUnion`). So
+  an operator into `Lᵖ(μ|u)` is dominated by its two restrictions, and is compact as soon as they
+  are (`IsCompactOperator.of_norm_le_mul_sum`).
 * `MeasureTheory.MemLp.integrableOn_of_subset` and
   `MeasureTheory.MemLp.integrableOn_norm_sub_sq_of_subset`: a function in `Lᵖ(t)`, `1 ≤ p`, is
   integrable on every subset of `t` of finite measure, and for `p = 2` so is its squared distance
@@ -79,6 +91,21 @@ finite-measure sets.
 public section
 
 noncomputable section
+
+namespace MeasureTheory.L1
+
+variable {α E : Type*} (𝕜 : Type*) [MeasurableSpace α] {ν : Measure α}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+
+/-- The `L¹` integral of a class is the Bochner integral of any function almost everywhere equal
+to its representative. -/
+private theorem integralCLM'_eq_integral_of_ae_eq (f : Lp E 1 ν) {g : α → E} (hfg : f =ᵐ[ν] g) :
+    integralCLM' 𝕜 f = ∫ x, g x ∂ν := by
+  rw [← integral_eq', integral_eq_integral]
+  exact integral_congr_ae hfg
+
+end MeasureTheory.L1
 
 namespace Set
 
@@ -117,11 +144,71 @@ def setIntegralLp (s : Set E) (hμs : μ s < ∞) :
 theorem setIntegralLp_apply (s : Set E) (hμs : μ s < ∞)
     (f : Lp F p μ) :
     setIntegralLp (𝕜 := 𝕜) s hμs f = ∫ x in s, f x ∂μ := by
-  rw [setIntegralLp, ContinuousLinearMap.comp_apply, ← L1.integral_eq' 𝕜,
-    L1.integral_eq_integral]
-  exact integral_congr_ae (LpToL1RestrictCLM_coeFn s hμs f)
+  rw [setIntegralLp, ContinuousLinearMap.comp_apply]
+  exact L1.integralCLM'_eq_integral_of_ae_eq 𝕜 _ (LpToL1RestrictCLM_coeFn s hμs f)
 
 end Set
+
+namespace MeasureTheory.L1
+
+variable {α E : Type*} (𝕜 : Type*) [MeasurableSpace α] {μ : Measure α}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+
+/-- Integration over a set `s` as a continuous linear map on `L¹(μ)`. Unlike
+`Set.setIntegralLp`, it needs no finiteness of `μ s`.
+
+This map continues [Tau Ceti PR #46825](https://github.com/TauCetiProject/TauCeti/pull/46825)
+by elorist. -/
+def setIntegralCLM (s : Set α) : Lp E 1 μ →L[𝕜] E :=
+  (integralCLM' 𝕜).comp (LpToLpRestrictCLM α E 𝕜 μ 1 s)
+
+variable {𝕜} in
+/-- The set integral of an `L¹` class over `s` is the set integral of its representative. -/
+@[simp]
+theorem setIntegralCLM_apply (s : Set α) (f : Lp E 1 μ) :
+    setIntegralCLM 𝕜 s f = ∫ x in s, f x ∂μ := by
+  rw [setIntegralCLM, ContinuousLinearMap.comp_apply]
+  exact integralCLM'_eq_integral_of_ae_eq 𝕜 _ (LpToLpRestrictCLM_coeFn 𝕜 s f)
+
+/-- Integration over the empty set is the zero map on `L¹`. -/
+@[simp]
+theorem setIntegralCLM_empty : setIntegralCLM 𝕜 (∅ : Set α) = (0 : Lp E 1 μ →L[𝕜] E) := by
+  ext f
+  simp
+
+/-- Integration over the whole space is the `L¹` integral `MeasureTheory.L1.integralCLM'`. -/
+theorem setIntegralCLM_univ : setIntegralCLM 𝕜 (Set.univ : Set α) =
+      integralCLM' (α := α) (E := E) (μ := μ) 𝕜 := by
+  ext f
+  rw [setIntegralCLM_apply, Measure.restrict_univ]
+  exact (integralCLM'_eq_integral_of_ae_eq 𝕜 f .rfl).symm
+
+variable {𝕜} in
+open scoped ENNReal in
+/-- On `L¹`, integration over a set of finite measure as provided by `Set.setIntegralLp` is
+`MeasureTheory.L1.setIntegralCLM`. -/
+@[simp]
+theorem _root_.Set.setIntegralLp_one_eq_setIntegralCLM (s : Set α) (hμs : μ s < ∞) :
+    Set.setIntegralLp (F := E) (p := 1) (𝕜 := 𝕜) s hμs = setIntegralCLM 𝕜 s := by
+  ext f
+  rw [Set.setIntegralLp_apply, setIntegralCLM_apply]
+
+end MeasureTheory.L1
+
+namespace MeasureTheory.L1
+
+variable {α E 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+
+/-- Integration over a set is a contraction on `L¹`. -/
+theorem norm_setIntegralCLM_le_one (s : Set α) : ‖setIntegralCLM (μ := μ) (E := E) 𝕜 s‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ ?_
+  rw [setIntegralCLM, ContinuousLinearMap.comp_apply, ← integral_eq', one_mul]
+  exact (norm_integral_le _).trans (norm_Lp_toLp_restrict_le s f)
+
+end MeasureTheory.L1
 
 namespace MeasureTheory.Lp
 
@@ -217,6 +304,19 @@ theorem setIntegral_norm_le_toReal_eLpNorm_restrict (hp : 1 ≤ p) {s : Set α} 
     (ENNReal.rpow_le_one ?_
       (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg one_ne_zero hp))
   rwa [Measure.restrict_apply_univ]
+
+/-- Hölder's inequality on a set `s` against the integral: for `1 ≤ p`,
+`‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}`, with the `Lᵖ` norm taken on `s`. -/
+theorem eNorm_setIntegral_le_rpow_mul_eLpNorm [NormedSpace ℝ F] (hp : 1 ≤ p) {s : Set α}
+    {g : α → F} (hg : AEStronglyMeasurable g (μ.restrict s)) :
+    ‖∫ x in s, g x ∂μ‖ₑ ≤ μ s ^ (1 - 1 / p.toReal) * eLpNorm g p (μ.restrict s) := by
+  calc ‖∫ x in s, g x ∂μ‖ₑ ≤ eLpNorm g 1 (μ.restrict s) := by
+        rw [eLpNorm_one_eq_lintegral_eNorm hg]
+        exact eNorm_integral_le_lintegral_eNorm _
+    _ ≤ eLpNorm g p (μ.restrict s) * μ.restrict s univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) :=
+        eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hg
+    _ = _ := by
+        rw [Measure.restrict_apply_univ, ENNReal.toReal_one, div_one, mul_comm]
 
 end TauCeti
 
@@ -423,6 +523,21 @@ theorem Lp.restrictOfSubsetL_LpToLpRestrictCLM {𝕜 : Type*} [NormedRing 𝕜] 
     ae_restrict_of_ae_restrict_of_subset hst (LpToLpRestrictCLM_coeFn 𝕜 t f),
     LpToLpRestrictCLM_coeFn 𝕜 s f] with x h₁ h₂ h₃
   rw [h₁, h₂, h₃]
+
+/-- **The `Lᵖ` norm over a cover by two sets.** If `s, t ⊆ u` cover `u`, the norm of
+`f ∈ Lᵖ(μ|u)` is at most the sum of the norms of its restrictions to `s` and to `t`. The sets need
+not be disjoint or measurable. -/
+theorem Lp.norm_le_norm_restrictOfSubsetL_add_norm_restrictOfSubsetL {u : Set X} (hs : s ⊆ u)
+    (ht : t ⊆ u) (hu : u ⊆ s ∪ t) (f : Lp F p (μ.restrict u)) :
+    ‖f‖ ≤ ‖Lp.restrictOfSubsetL hs f‖ + ‖Lp.restrictOfSubsetL ht f‖ := by
+  -- Glue the two restrictions back along the cover `{s, t}` of `u`; the glued class is `f`.
+  obtain ⟨G, hG, hGle⟩ := Lp.exists_ae_eq_norm_le_sum_of_subset_iUnion (u := fun b => cond b s t)
+    (fun x hx => by simpa [or_comm] using hu hx)
+    (fun b => Bool.rec (motive := fun b => Lp F p (μ.restrict (cond b s t)))
+      (Lp.restrictOfSubsetL ht f) (Lp.restrictOfSubsetL hs f) b)
+    (fun b => by cases b <;> exact Lp.coeFn_restrictOfSubsetL _ f)
+  rw [Fintype.sum_bool] at hGle
+  exact (congrArg norm (Lp.ext hG)).ge.trans hGle
 
 end RestrictOfSubset
 

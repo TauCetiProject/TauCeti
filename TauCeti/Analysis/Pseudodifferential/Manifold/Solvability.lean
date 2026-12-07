@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 public import TauCeti.Geometry.Manifold.Sobolev.Pairing
+import TauCeti.Analysis.Fredholm.Compatibility
 import TauCeti.Analysis.Pseudodifferential.Manifold.Adjoint
 import TauCeti.Analysis.Pseudodifferential.Manifold.Rellich
 import TauCeti.Geometry.Manifold.Measure.PositiveDensity
@@ -65,6 +66,9 @@ so it is bijective. With `σ` its inverse, `Π = 1 - σ ∘ Ψ` is a continuous 
 compatibility conditions, which lie in the closed range of `P` by the smooth case, so by density it
 maps `H^{s - m}(M)` into that range. An `f` with `Ψ f = 0` is `Π f`. So the range of `P` is the
 kernel of `Ψ`, and `Ψ`, which is onto, identifies the cokernel of `P` with `ℂᵈ`.
+This step holds for any closed subspace and pairing
+(`TauCeti.mem_of_forall_apply_eq_zero_of_denseRange`,
+`TauCeti.finrank_quotient_eq_finrank_of_forall_mem_iff`).
 
 ## Main results
 
@@ -227,59 +231,17 @@ theorem IsClassicalElliptic.exists_eq_iff_forall_integral_inner_eq_zero
   rw [← chartSobolevExtension_toChartSobolevSpace_of_mem hP hψ' le_rfl]
   exact hx
 
-variable (μ) in
-/-- The compatibility functionals `f ↦ (⟨vᵢ, f⟩)ᵢ` on `H^t(M)`, for a basis `vᵢ` of the smooth
-solutions of `Q v = 0`. -/
-private def compatibilityCLM {d : Type*} (b : Module.Basis d ℂ (LinearMap.ker Q))
-    (t : ℝ) : chartSobolevSpace hc' φ t →L[ℂ] (d → ℂ) :=
-  ContinuousLinearMap.pi fun i ↦ chartSobolevPairing μ hc' φ (b i) t
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-private theorem compatibilityCLM_apply {d : Type*}
-    (b : Module.Basis d ℂ (LinearMap.ker Q)) {t : ℝ} (f : chartSobolevSpace hc' φ t) (i : d) :
-    compatibilityCLM μ b t f i = chartSobolevPairing μ hc' φ (b i) t f :=
-  rfl
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- The compatibility functionals of `f` vanish exactly when the pairing of `f` with every smooth
-solution of `Q v = 0` vanishes. -/
-private theorem compatibilityCLM_eq_zero_iff {d : Type*}
+/-- The pairing of order `t` of a smooth `v` with its own element of `H^t(M)` vanishes only for
+`v = 0`, as `μ` is positive on nonempty open sets. -/
+private theorem eq_zero_of_chartSobolevPairing_toChartSobolevSpace_self_eq_zero
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1)
-    (b : Module.Basis d ℂ (LinearMap.ker Q)) {t : ℝ} {f : chartSobolevSpace hc' φ t} :
-    compatibilityCLM μ b t f = 0 ↔ ∀ v, Q v = 0 → chartSobolevPairing μ hc' φ v t f = 0 := by
-  refine ⟨fun hf v hv ↦ ?_, fun hf ↦ funext fun i ↦ ?_⟩
-  · -- The conjugate-linear functional `w ↦ ⟨w, f⟩` on the kernel of `Q` vanishes on the basis.
-    have h : (ContinuousLinearMap.apply ℂ ℂ f).toLinearMap ∘ₛₗ chartSobolevPairingₛₗ hμ hφ t ∘ₛₗ
-        (LinearMap.ker Q).subtype = 0 :=
-      b.ext fun i ↦ by simpa [compatibilityCLM_apply] using congr_fun hf i
-    simpa using LinearMap.congr_fun h ⟨v, hv⟩
-  · rw [compatibilityCLM_apply, Pi.zero_apply]
-    exact hf _ (b i).property
-
-/-- The compatibility functionals restricted to the smooth solutions of `Q v = 0` form an
-isomorphism onto `ℂᵈ`, as `μ` is positive on nonempty open sets. -/
-private theorem bijective_compatibilityCLM_toChartSobolevSpace {d : Type*} [Finite d]
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1)
-    (b : Module.Basis d ℂ (LinearMap.ker Q)) (t : ℝ) :
-    Function.Bijective ((compatibilityCLM μ (hc' := hc') (φ := φ) b t).toLinearMap ∘ₗ
-      toChartSobolevSpace hc' φ t ∘ₗ (LinearMap.ker Q).subtype) := by
-  have := Fintype.ofFinite d
-  have : FiniteDimensional ℂ (LinearMap.ker Q) := b.finiteDimensional_of_finite
+    (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1) {t : ℝ}
+    {v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hv : chartSobolevPairing μ hc' φ v t (toChartSobolevSpace hc' φ t v) = 0) : v = 0 := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have hinj : Function.Injective ((compatibilityCLM μ (hc' := hc') (φ := φ) b t).toLinearMap ∘ₗ
-      toChartSobolevSpace hc' φ t ∘ₗ (LinearMap.ker Q).subtype) := by
-    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-      Submodule.subtype_apply] at hv
-    -- `v` is orthogonal to the kernel of `Q`, in particular to itself.
-    have h := (compatibilityCLM_eq_zero_iff hμ hφ b).1 hv _ v.property
-    rw [chartSobolevPairing_toChartSobolevSpace hμ hφ, ← ContMDiffMap.inner_toL2,
-      inner_self_eq_zero, ← map_zero (ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ)] at h
-    exact Subtype.ext (ContMDiffMap.toL2_injective μ h)
-  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (by simp [Module.finrank_eq_card_basis b])).1 hinj⟩
+  rw [chartSobolevPairing_toChartSobolevSpace hμ hφ, ← ContMDiffMap.inner_toL2,
+    inner_self_eq_zero, ← map_zero (ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ)] at hv
+  exact ContMDiffMap.toL2_injective μ hv
 
 /-- **Solvability on the Sobolev scale.** Let `P` be an elliptic classical pseudodifferential
 operator of order `m` on a compact manifold, with formal adjoint `Q` for a finite measure `μ` with a
@@ -300,43 +262,20 @@ theorem IsClassicalElliptic.mem_range_chartSobolevExtension_iff
     (chartSobolevExtension_toChartSobolevSpace_of_mem hP hψ le_rfl) ⟨x, hx⟩ hv, fun hf ↦ ?_⟩
   have := hPe.finiteDimensional_ker_of_forall_integral_inner_eq hμ hP
     (isProperlySupported_of_compactSpace Q) fun u v _ _ ↦ hPQ u v
-  set b := Module.finBasis ℂ (LinearMap.ker Q)
-  -- The compatibility functionals `Ψ`, and a linear right inverse `σ` of `Ψ` with values in the
-  -- smooth solutions of `Q v = 0`, continuous as its domain `ℂᵈ` is finite-dimensional.
-  set Ψ := compatibilityCLM μ (hc' := hc') (φ := φ) b (s - m)
-  set E :=
-    LinearEquiv.ofBijective _ (bijective_compatibilityCLM_toChartSobolevSpace hμ hφ b (s - m))
-  set σ := toChartSobolevSpace hc' φ (s - m) ∘ₗ (LinearMap.ker Q).subtype ∘ₗ E.symm.toLinearMap
-  have hσ (z) : σ z = toChartSobolevSpace hc' φ (s - m) (E.symm z : LinearMap.ker Q) := by
-    simp [σ]
-  have hΨσ (z) : Ψ (σ z) = z := by
-    have h := E.apply_symm_apply z
-    simp only [E, LinearEquiv.ofBijective_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-      Submodule.subtype_apply] at h
-    rw [hσ]
-    exact h
-  set R := LinearMap.range (chartSobolevExtension hc ψ hc' φ P s (s - m)).toLinearMap
-  have hR : IsClosed (R : Set (chartSobolevSpace hc' φ (s - m))) :=
-    (hPe.isFredholm_chartSobolevExtension hP hψ hφ s).isClosed_range
-  -- The projection `1 - σ Ψ` maps `H^{s - m}(M)` into the range of `P`: by density, it suffices to
-  -- check it on smooth functions, which it maps to smooth functions orthogonal to `ker Q`.
-  have hproj (y : chartSobolevSpace hc' φ (s - m)) : y - σ (Ψ y) ∈ R := by
-    refine (chartReading hc' φ (s - m)).denseRange_toRangeClosure.induction_on y
-      (hR.preimage (continuous_id.sub
-        (σ.continuous_of_finiteDimensional.comp Ψ.continuous))) fun g ↦ ?_
-    set w : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-      ↑(E.symm (Ψ (toChartSobolevSpace hc' φ (s - m) g)))
-    have hΨ : Ψ (toChartSobolevSpace hc' φ (s - m) (g - w)) = 0 := by
-      rw [map_sub, map_sub, ← hσ, hΨσ, sub_self]
-    have hgw : ∀ v, Q v = 0 → ∫ x, ⟪v x, (g - w) x⟫_ℂ ∂μ = 0 := fun v hv ↦ by
-      rw [← chartSobolevPairing_toChartSobolevSpace hμ hφ v (s - m)]
-      exact (compatibilityCLM_eq_zero_iff hμ hφ b).1 hΨ v hv
-    obtain ⟨u, hu⟩ := (hPe.exists_eq_iff_forall_integral_inner_eq_zero hμ hPQ _).2 hgw
-    refine ⟨toChartSobolevSpace hc ψ s u, ?_⟩
-    rw [ContinuousLinearMap.coe_coe, chartSobolevExtension_toChartSobolevSpace_of_mem hP hψ le_rfl,
-      hu, hσ, map_sub]
-  have hΨf : Ψ f = 0 := (compatibilityCLM_eq_zero_iff hμ hφ b).2 hf
-  simpa [hΨf] using hproj f
+  -- The range of `P` is closed, and a smooth `g` satisfying the compatibility conditions is in it
+  -- by the smooth case.
+  refine mem_of_forall_apply_eq_zero_of_denseRange (B := chartSobolevPairingₛₗ hμ hφ (s - m))
+    (K := LinearMap.ker Q) (chartReading hc' φ (s - m)).denseRange_toRangeClosure
+    (fun v _ hv ↦ eq_zero_of_chartSobolevPairing_toChartSobolevSpace_self_eq_zero hμ hφ
+      (by simpa using hv))
+    (hPe.isFredholm_chartSobolevExtension hP hψ hφ s).isClosed_range (fun g hg ↦ ?_)
+    fun v hv ↦ by simpa using hf v hv
+  obtain ⟨u, hu⟩ := (hPe.exists_eq_iff_forall_integral_inner_eq_zero hμ hPQ g).2 fun v hv ↦ by
+    rw [← chartSobolevPairing_toChartSobolevSpace hμ hφ v (s - m)]
+    simpa using hg v hv
+  refine ⟨toChartSobolevSpace hc ψ s u, ?_⟩
+  rw [ContinuousLinearMap.coe_coe, chartSobolevExtension_toChartSobolevSpace_of_mem hP hψ le_rfl,
+    hu]
 
 /-- **The cokernel of an elliptic operator is the kernel of its formal adjoint.** Let `P` be an
 elliptic classical pseudodifferential operator of order `m` on a compact manifold, with formal
@@ -356,19 +295,11 @@ theorem IsClassicalElliptic.finrank_quotient_range_chartSobolevExtension
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   have := hPe.finiteDimensional_ker_of_forall_integral_inner_eq hμ hP
     (isProperlySupported_of_compactSpace Q) fun u v _ _ ↦ hPQ u v
-  set b := Module.finBasis ℂ (LinearMap.ker Q)
-  set Ψ := compatibilityCLM μ (hc' := hc') (φ := φ) b (s - m)
-  -- The range of `P` is the kernel of the compatibility functionals, which are onto `ℂᵈ`.
-  have hrange : LinearMap.range (chartSobolevExtension hc ψ hc' φ P s (s - m)).toLinearMap =
-      LinearMap.ker Ψ.toLinearMap := by
-    ext f
-    rw [hPe.mem_range_chartSobolevExtension_iff hμ hPQ hψ hφ s, LinearMap.mem_ker,
-      ContinuousLinearMap.coe_coe, compatibilityCLM_eq_zero_iff hμ hφ b]
-  have hsurj : Function.Surjective Ψ.toLinearMap := fun z ↦
-    have ⟨w, hw⟩ := (bijective_compatibilityCLM_toChartSobolevSpace hμ hφ b (s - m)).2 z
-    ⟨_, hw⟩
-  rw [hrange, (Ψ.toLinearMap.quotKerEquivOfSurjective hsurj).finrank_eq]
-  simp
+  exact finrank_quotient_eq_finrank_of_forall_mem_iff (D := toChartSobolevSpace hc' φ (s - m))
+    (B := chartSobolevPairingₛₗ hμ hφ (s - m))
+    (fun v _ hv ↦ eq_zero_of_chartSobolevPairing_toChartSobolevSpace_self_eq_zero hμ hφ
+      (by simpa using hv))
+    fun f ↦ by simpa using hPe.mem_range_chartSobolevExtension_iff hμ hPQ hψ hφ s f
 
 /-- **The index of an elliptic operator is `dim ker P - dim ker Q`.** Let `P` be an elliptic
 classical pseudodifferential operator of order `m` on a compact manifold, with formal adjoint `Q`

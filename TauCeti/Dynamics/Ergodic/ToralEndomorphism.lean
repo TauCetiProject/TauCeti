@@ -96,7 +96,7 @@ theorem toralEndomorphism_iterate_coe_pi (A : Matrix ι ι ℤ) (n : ℕ) (t : �
       fun k ↦ ((((A.map ((↑) : ℤ → ℝ)).toLin' ^ n) t k : ℝ) : UnitAddCircle) := by
   have hsemi : Function.Semiconj (fun t : ι → ℝ ↦ fun i ↦ (t i : UnitAddCircle))
       (A.map ((↑) : ℤ → ℝ)).toLin' (toralEndomorphism A) := fun t ↦ by
-    rw [toLin'_apply, toralEndomorphism_coe_pi]
+    rw [toLin'_apply', mulVecLin_apply, toralEndomorphism_coe_pi]
   rw [← hsemi.iterate_right n t, FunLike.coe_pow_eq_iterate]
 
 /-- The identity matrix induces the identity of the torus. -/

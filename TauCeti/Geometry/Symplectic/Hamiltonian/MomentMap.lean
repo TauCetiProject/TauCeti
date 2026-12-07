@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Geometry.Manifold.VectorField.InfinitesimalAction
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
+public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import Mathlib.Algebra.Lie.Cochain
 
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -19,6 +20,7 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Symplectic.Hamiltonian.Bracket
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Moment maps of infinitesimal actions
@@ -81,7 +83,10 @@ tangent to the level at `x` exactly when `df_x` vanishes on every `Z_M x`
 (`TauCeti.SmoothTwoForm.IsMomentMap.mem_ker_differential_iff_of_isHamiltonianVectorField`).
 Hence the moment map is conserved along the integral curves of `X` on which `df` vanishes on every
 `Z_M`, as it does for an invariant `f`
-(`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_isMIntegralCurveOn`).
+(`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_isMIntegralCurveOn`). For a nondegenerate form
+and a subspace `S` of `𝔤`, the `σ_x`-orthogonal of the orbit directions `S · x` consists of the
+`v` with `dμ_x(v)` vanishing on `S`
+(`TauCeti.SmoothTwoForm.IsMomentMap.mem_orthogonal_map_eval_iff`).
 
 The failure of a moment map to be infinitesimally equivariant is measured by its **cocycle**, the
 Lie algebra `2`-cochain `c(Z, Z') = σ(Z_M, Z'_M) - μ_{⁅Z, Z'⁆}` on `𝔤` at each point, with values
@@ -187,6 +192,17 @@ theorem mdifferentiableAt (h : σ.IsMomentMap a μ) (Z : 𝔤) (x : M) :
     MDifferentiableAt I 𝓘(ℝ) (fun y ↦ μ y Z) x :=
   (h.contMDiff Z).mdifferentiableAt (by simp)
 
+/-- **A moment map is continuous** into the dual `𝔤*` of a finite-dimensional Lie algebra, with its
+module topology: in a basis `b` of `𝔤`, `μ x = ∑ᵢ μ x (b i) • b^*_i` has smooth coefficients. -/
+protected theorem continuous [FiniteDimensional ℝ 𝔤] [TopologicalSpace (Module.Dual ℝ 𝔤)]
+    [IsModuleTopology ℝ (Module.Dual ℝ 𝔤)] (h : σ.IsMomentMap a μ) : Continuous μ := by
+  have := IsModuleTopology.toContinuousAdd ℝ (Module.Dual ℝ 𝔤)
+  let b := Module.finBasis ℝ 𝔤
+  have hμ : μ = fun x ↦ ∑ i, μ x (b i) • b.coord i :=
+    funext fun x ↦ (b.sum_dual_apply_smul_coord (μ x)).symm
+  rw [hμ]
+  exact continuous_finsetSum _ fun i _ ↦ (h.contMDiff (b i)).continuous.smul continuous_const
+
 /-- **The levels of a moment map are closed.** The level `μ⁻¹(c)` is the intersection of the levels
 `μ_Z⁻¹(c Z)` of the continuous components. -/
 theorem isClosed_preimage_singleton (h : σ.IsMomentMap a μ) (c : Module.Dual ℝ 𝔤) :
@@ -226,6 +242,17 @@ theorem neg (h : σ.IsMomentMap a μ) : (-σ).IsMomentMap a fun x ↦ -μ x wher
   isHamiltonianVectorField Z := isHamiltonianVectorField_iff.2 fun x v ↦ by
     simp only [LinearMap.neg_apply]
     rw [mvfderiv_fun_neg, SmoothBundleForm.eval₂_neg, h.eval₂_apply, _root_.neg_apply]
+
+/-- A real multiple `c • μ` of a moment map for `σ` is a moment map of the same action for the
+form `c • σ`. -/
+theorem smul (h : σ.IsMomentMap a μ) (c : ℝ) : (c • σ).IsMomentMap a fun x ↦ c • μ x where
+  contMDiff Z := by
+    simp only [LinearMap.smul_apply, smul_eq_mul]
+    exact contMDiff_const.mul (h.contMDiff Z)
+  isHamiltonianVectorField Z := isHamiltonianVectorField_iff.2 fun x v ↦ by
+    simp only [LinearMap.smul_apply]
+    rw [mvfderiv_const_smul (h.mdifferentiableAt Z x) c, SmoothForm.eval₂_smul, h.eval₂_apply,
+      _root_.smul_apply]
 
 /-- **Restriction of moment maps.** Along a Lie algebra homomorphism `f : 𝔥 → 𝔤`, for instance the
 inclusion of a Lie subalgebra, a moment map `μ` of `a` gives the moment map `x ↦ μ x ∘ f` of the
@@ -267,14 +294,32 @@ theorem prod {F H' N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [Topolo
       (h.isHamiltonianVectorField Z).prod (h'.isHamiltonianVectorField Z) (h.mdifferentiableAt Z)
         (h'.mdifferentiableAt Z)
 
+/-- **Moment maps along a symplectic map relating the actions.** Let `φ : M → N` be differentiable
+at `x`, pull `τ` back to `σ` at `x`, and send `Z_M(x)` to `Z_N(φ x)` for every `Z`. Then for
+moment maps `μ` of `(M, σ)` and `μ'` of `(N, τ)`, the components of `μ' ∘ φ` and `μ` have the same
+differential at `x`. -/
+theorem mfderiv_comp_sub_eq_zero {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold I' ∞ N] {τ : SmoothTwoForm I' N}
+    {b : InfinitesimalAction 𝔤 I' N} {μ' : N → Module.Dual ℝ 𝔤} (h : σ.IsMomentMap a μ)
+    (h' : τ.IsMomentMap b μ') {φ : M → N} {x : M} (hφ : MDifferentiableAt I I' φ x)
+    (hφa : ∀ Z, mfderiv I I' φ x (a Z x) = b Z (φ x))
+    (hφσ : ∀ v w : TangentSpace I x,
+      τ.eval₂ (φ x) (mfderiv I I' φ x v) (mfderiv I I' φ x w) = σ.eval₂ x v w)
+    (Z : 𝔤) : mfderiv I 𝓘(ℝ) (fun y ↦ μ' (φ y) Z - μ y Z) x = 0 := by
+  have hcomp : MDifferentiableAt I 𝓘(ℝ) (fun y ↦ μ' (φ y) Z) x :=
+    (h'.mdifferentiableAt Z (φ x)).comp x hφ
+  rw [← mvfderiv_eq_zero_iff, mvfderiv_fun_sub hcomp (h.mdifferentiableAt Z x), sub_eq_zero]
+  ext v
+  rw [← h.eval₂_apply, ← hφσ, hφa, h'.eval₂_apply]
+  exact mvfderiv_comp_apply (g := fun z ↦ μ' z Z) x (h'.mdifferentiableAt Z (φ x)) hφ v
+
 /-- Two moment maps of the same action have components differing by functions with vanishing
 differential. -/
 theorem mfderiv_sub_eq_zero (h : σ.IsMomentMap a μ) (h' : σ.IsMomentMap a μ') (Z : 𝔤)
-    (x : M) : mfderiv I 𝓘(ℝ) (fun y ↦ μ' y Z - μ y Z) x = 0 := by
-  rw [← mvfderiv_eq_zero_iff, mvfderiv_fun_sub (h'.mdifferentiableAt Z x)
-    (h.mdifferentiableAt Z x), sub_eq_zero]
-  ext v
-  rw [← h.eval₂_apply, ← h'.eval₂_apply]
+    (x : M) : mfderiv I 𝓘(ℝ) (fun y ↦ μ' y Z - μ y Z) x = 0 :=
+  h.mfderiv_comp_sub_eq_zero h' mdifferentiableAt_id (fun Z ↦ by rw [mfderiv_id]; rfl)
+    (fun v w ↦ by rw [mfderiv_id]; rfl) Z
 
 /-- **Comparing a moment map with a model Hamiltonian.** Let `f : M → V` be differentiable at `x`
 and pull a symplectic form `ω₀` on `V` back to `σ` at `x`, let `f` send `Z_M(x)` to `X`, and let
@@ -460,6 +505,15 @@ theorem differential_add_const (h : σ.IsMomentMap a μ) (ν : Module.Dual ℝ �
     (h.add_const ν).differential = h.differential :=
   (h.add_const ν).differential_eq_differential h
 
+/-- **Regular values transfer between moment maps along an inclusion of levels.** Two moment
+maps of the same action have the same differential, so if the level `μ⁻¹(c)` lies in the level
+`μ'⁻¹(c')` and `c'` is a regular value of `μ'`, then `c` is a regular value of `μ`. -/
+theorem forall_differential_surjective_of_forall_eq_imp (h : σ.IsMomentMap a μ)
+    (h' : σ.IsMomentMap a μ') {c c' : Module.Dual ℝ 𝔤} (hlevel : ∀ x, μ x = c → μ' x = c')
+    (hreg' : ∀ x, μ' x = c' → Function.Surjective (h'.differential x)) :
+    ∀ x, μ x = c → Function.Surjective (h.differential x) := fun x hx ↦
+  h'.differential_eq_differential h ▸ hreg' x (hlevel x hx)
+
 /-- The differential of the moment map `x ↦ μ x ∘ f` of an action restricted along a Lie algebra
 homomorphism `f : 𝔥 → 𝔤` is the differential of `μ` composed with `f`. -/
 @[simp]
@@ -485,6 +539,17 @@ theorem ker_differential (h : σ.IsMomentMap a μ) (x : M) :
   simp only [LinearMap.mem_ker, LinearMap.BilinForm.mem_orthogonal_iff, LinearMap.ext_iff,
     InfinitesimalAction.mem_orbitTangent_iff, forall_exists_index, forall_apply_eq_imp_iff,
     SmoothForm.bilinFormAt_apply, h.differential_apply_eq_eval₂, LinearMap.zero_apply]
+
+/-- A tangent vector `v` lies in the `σ_x`-orthogonal of the orbit directions `S · x` of a
+subspace `S` of `𝔤` exactly when `dμ_x(v)` vanishes on `S`: the subspace version of
+`TauCeti.SmoothTwoForm.IsMomentMap.ker_differential`. -/
+theorem mem_orthogonal_map_eval_iff (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate) {x : M}
+    {S : Submodule ℝ 𝔤} {v : TangentSpace I x} :
+    v ∈ (hσ.symplecticFormAt x).orthogonal (S.map (a.eval x)) ↔
+      ∀ Z ∈ S, h.differential x v Z = 0 := by
+  simp only [SymplecticForm.mem_orthogonal_iff, Submodule.mem_map, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂, IsNondegenerate.symplecticFormAt_apply,
+    InfinitesimalAction.eval_apply, h.differential_apply_eq_eval₂]
 
 /-- The differential of a moment map along a Hamiltonian vector field `X` of `f`:
 `⟨dμ_x(X x), Z⟩ = -df_x(Z_M x)`. -/
@@ -589,7 +654,7 @@ theorem momentCocycle_apply (σ : SmoothTwoForm I M) (a : InfinitesimalAction �
   simp only [momentCocycle, ← LieModule.Cohomology.twoCochain_val_apply, LinearMap.compr₂_apply,
     LinearMap.sub_apply, LinearMap.compl₁₂_apply, InfinitesimalAction.eval_apply,
     SmoothForm.bilinFormAt_apply, LieHom.coe_toLinearMap, LieModule.toEnd_apply_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The cocycle of `μ` vanishes at `x` exactly when `σ(Z_M x, Z'_M x) = μ(x)(⁅Z, Z'⁆)` for all
 `Z, Z'`: the pointwise infinitesimal-equivariance condition. -/
@@ -612,7 +677,7 @@ theorem momentCocycle_add_const (σ : SmoothTwoForm I M) (a : InfinitesimalActio
   refine DFunLike.ext _ _ fun Z ↦ LinearMap.ext fun Z' ↦ ?_
   simp only [momentCocycle_apply, LieModule.Cohomology.add_apply_apply,
     LieModule.Cohomology.d₁₂_apply_apply_ofTrivial, LinearMap.add_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   rw [← map_neg, ← map_add]
   congr 1
   ring
@@ -755,7 +820,7 @@ private theorem eval₂_sub_lie_add (h : σ.IsMomentMap a μ) (hσ : σ.IsClosed
     ((a.contMDiff Z x).mdifferentiableAt (by simp))
   rw [(SmoothForm.isClosed_def σ).1 hσ] at hd
   simp only [← SmoothBundleForm.eval₂_apply, h.mvfderiv_eval₂ hσ, ← h.eval₂_apply, hb,
-    SmoothBundleForm.eval₂_neg_left, Pi.zero_apply, ContinuousAlternatingMap.coe_zero] at hd
+    SmoothBundleForm.eval₂_neg_left, Pi.zero_apply, FunLike.coe_zero] at hd
   simp only [← lie_skew X Z, map_neg, Pi.neg_apply, SmoothBundleForm.eval₂_neg_left] at hd
   have hj : μ x ⁅X, ⁅Y, Z⁆⁆ + μ x ⁅Y, ⁅Z, X⁆⁆ + μ x ⁅Z, ⁅X, Y⁆⁆ = 0 := by
     rw [← map_add, ← map_add, lie_jacobi, map_zero]

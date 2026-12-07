@@ -58,7 +58,8 @@ are dense in `H^s`, the completion of the Schwartz functions for any of these we
 * `BesselPotentialSpace.fourierFun`: the Fourier transform of `u ∈ H^s` as a function, with
   `BesselPotentialSpace.one_add_norm_sq_rpow_smul_fourierFun` relating it to `J^s u`; it is
   linear almost everywhere (`BesselPotentialSpace.fourierFun_add`,
-  `BesselPotentialSpace.fourierFun_smul`).
+  `BesselPotentialSpace.fourierFun_smul`); for `s ≥ 0` it is the `L²` Fourier transform of the
+  `L²` function of `u` (`BesselPotentialSpace.coeFn_fourier_inclusionLp`).
 * `BesselPotentialSpace.norm_sq_eq_integral_one_add_norm_sq_rpow_mul_norm_fourierFun_sq`:
   Plancherel's formula for the `H^s` norm.
 * `BesselPotentialSpace.mul_norm_sq_le_integral_mul_norm_fourierFun_sq`,
@@ -148,6 +149,14 @@ theorem fourierFun_inclusion {r : ℝ} (h : r ≤ s) (u : H^{s}(E, F)) :
     fourierFun_apply]
   congr 4
   ring
+
+/-- For `s ≥ 0`, the `L²` Fourier transform of the `L²` function of `u ∈ H^s` is, almost
+everywhere, the Fourier transform `BesselPotentialSpace.fourierFun u`. -/
+theorem coeFn_fourier_inclusionLp (hs : 0 ≤ s) (u : H^{s}(E, F)) :
+    ⇑(𝓕 (inclusionLp hs u) : Lp F 2 (volume : Measure E)) =ᵐ[volume] u.fourierFun := by
+  filter_upwards [fourierFun_inclusion hs u] with ξ hξ
+  rw [← hξ, fourierFun_apply, neg_zero, zero_div, Real.rpow_zero, Complex.ofReal_one, one_smul,
+    toLp_inclusion]
 
 /-- The pointwise form of Plancherel's formula: `‖𝓕 (J^s u) ξ‖² = ⟨ξ⟩ ^ (2s) ‖𝓕 u ξ‖²`. -/
 private theorem norm_fourier_toLp_sq (u : H^{s}(E, F)) (ξ : E) :

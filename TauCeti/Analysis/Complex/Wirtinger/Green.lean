@@ -156,8 +156,9 @@ theorem integral_ball_smul_conjWirtingerDeriv_eq_circleIntegral_of_diffContOnCl 
   have hcirc : Tendsto (fun r ↦ ∮ z in C(c, r), g z • ξ z) (𝓝[<] R)
       (𝓝 (∮ z in C(c, R), g z • ξ z)) :=
     (ContinuousOn.continuousOn_circleIntegral (f := fun z ↦ g z • ξ z) (hgc.smul hξc) R
-      ⟨hR.le, le_rfl⟩).tendsto.mono_left
-      (nhdsWithin_le_of_mem (mem_of_superset (Ioo_mem_nhdsLT hR) Ioo_subset_Icc_self))
+      ⟨neg_le_self hR.le, le_rfl⟩).tendsto.mono_left
+      (nhdsWithin_le_of_mem (mem_of_superset (Ioo_mem_nhdsLT (neg_lt_self hR))
+        Ioo_subset_Icc_self))
   exact tendsto_nhds_unique_of_eventuallyEq
     (IntegrableOn.tendsto_integral_ball_nhdsLT
       (integrableOn_ball_smul_conjWirtingerDeriv hgc hξ))

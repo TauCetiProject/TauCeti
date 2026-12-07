@@ -202,6 +202,10 @@ instance [HasFiniteLimits A] : (additiveFunctor D A).IsClosedUnderFiniteLimits w
 /-- Finite colimits of additive functors are additive when the target has finite colimits. -/
 instance [HasFiniteColimits A] : (additiveFunctor D A).IsClosedUnderFiniteColimits where
 
+/-- Additive functors have colimits of every size supported by the target category. -/
+instance [HasColimitsOfSize.{w, w'} A] : HasColimitsOfSize.{w, w'} (D ⥤+ A) where
+  has_colimits_of_shape _ _ := inferInstance
+
 /-- Additive functors have filtered colimits of every size supported by the target category. -/
 instance [HasFilteredColimitsOfSize.{w, w'} A] : HasFilteredColimitsOfSize.{w, w'} (D ⥤+ A) where
   HasColimitsOfShape _ _ _ := inferInstance

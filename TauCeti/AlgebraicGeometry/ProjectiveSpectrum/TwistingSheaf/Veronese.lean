@@ -59,6 +59,9 @@ inclusion `A^{(d)} → A` multiplies degrees by `d`.
 * `AlgebraicGeometry.Proj.twistingSheaf.bijective_comapVeronese_basicOpen`: for `g ∈ A^{(d)}`
   homogeneous of positive degree, the pullback from `D₊(g) ⊆ Proj A^{(d)}` to its full preimage
   `D₊(g) ⊆ Proj A` is bijective.
+* `AlgebraicGeometry.Proj.twistingSheaf.comap_comapVeronese_comap_eq`: the pullback along the
+  Veronese contraction is natural with respect to graded ring homomorphisms, which makes the
+  comparisons glue over the charts of a relative `Proj`.
 * `AlgebraicGeometry.Proj.pullbackVeroneseTwistingSheafIso`: for the inverse Veronese isomorphism
   `v : Proj A ⟶ Proj A^{(d)}`, the canonical isomorphism `v^* 𝒪(n) ≅ 𝒪(d n)`.
 
@@ -206,6 +209,99 @@ theorem comapVeronese_smul
   rfl
 
 end Proj.twistingSheaf
+
+section Naturality
+
+namespace Proj.twistingSheaf
+
+variable {R₁ A₁ R₂ A₂ B₁ B₂ τ₁ τ₂ : Type u} [CommRing R₁] [CommRing A₁] [Algebra R₁ A₁]
+  [CommRing R₂] [CommRing A₂] [Algebra R₂ A₂]
+  {𝒜₁ : ℕ → Submodule R₁ A₁} [GradedAlgebra 𝒜₁] {𝒜₂ : ℕ → Submodule R₂ A₂} [GradedAlgebra 𝒜₂]
+  [CommRing B₁] [SetLike τ₁ B₁] [AddSubgroupClass τ₁ B₁] {ℬ₁ : ℕ → τ₁} [GradedRing ℬ₁]
+  [CommRing B₂] [SetLike τ₂ B₂] [AddSubgroupClass τ₂ B₂] {ℬ₂ : ℕ → τ₂} [GradedRing ℬ₂]
+
+/-- **The Veronese comparison of twisting sheaves is natural.** Let `ψᵢ : Bᵢ → Aᵢ^{(d)}` be graded
+ring homomorphisms into Veronese subalgebras, and `r : A₁ → A₂`, `r' : B₁ → B₂` graded ring
+homomorphisms with `ψ₂ ∘ r' = r^{(d)} ∘ ψ₁`, where `r^{(d)}` is the restriction of `r` to the
+Veronese subalgebras. Then pulling a section of `𝒪(n)` on `Proj B₁` back along `ψ₁`, then to
+`𝒪(d n)` on `Proj A₁` along the Veronese contraction, then along `r`, agrees with pulling it back
+along `r'`, then `ψ₂`, then the Veronese contraction of `A₂`, over any opens for which both
+composites are defined. -/
+theorem comap_comapVeronese_comap_eq
+    (ψ₁ : ℬ₁ →+*ᵍ veroneseGrading 𝒜₁ d)
+    (hψ₁ : HomogeneousIdeal.irrelevant (veroneseGrading 𝒜₁ d) ≤
+      (HomogeneousIdeal.irrelevant ℬ₁).map ψ₁)
+    (ψ₂ : ℬ₂ →+*ᵍ veroneseGrading 𝒜₂ d)
+    (hψ₂ : HomogeneousIdeal.irrelevant (veroneseGrading 𝒜₂ d) ≤
+      (HomogeneousIdeal.irrelevant ℬ₂).map ψ₂)
+    (r : 𝒜₁ →+*ᵍ 𝒜₂)
+    (hr : HomogeneousIdeal.irrelevant 𝒜₂ ≤ (HomogeneousIdeal.irrelevant 𝒜₁).map r)
+    (r' : ℬ₁ →+*ᵍ ℬ₂)
+    (hr' : HomogeneousIdeal.irrelevant ℬ₂ ≤ (HomogeneousIdeal.irrelevant ℬ₁).map r')
+    (e : ψ₂.comp r' = (veroneseMap d r).comp ψ₁) {n : ℤ}
+    {W : (Proj ℬ₁).Opens} {W₁ : (Proj (veroneseGrading 𝒜₁ d)).Opens} {V₁ : (Proj 𝒜₁).Opens}
+    {W₂ : (Proj ℬ₂).Opens} {W₂' : (Proj (veroneseGrading 𝒜₂ d)).Opens} {V₂ : (Proj 𝒜₂).Opens}
+    (h₁ : W₁.carrier ⊆ ProjectiveSpectrum.comap ψ₁ hψ₁ ⁻¹' W.carrier)
+    (h₂ : V₁ ≤ (veroneseIso 𝒜₁ d).inv ⁻¹ᵁ W₁)
+    (h₃ : V₂.carrier ⊆ ProjectiveSpectrum.comap r hr ⁻¹' V₁.carrier)
+    (h₄ : W₂.carrier ⊆ ProjectiveSpectrum.comap r' hr' ⁻¹' W.carrier)
+    (h₅ : W₂'.carrier ⊆ ProjectiveSpectrum.comap ψ₂ hψ₂ ⁻¹' W₂.carrier)
+    (h₆ : V₂ ≤ (veroneseIso 𝒜₂ d).inv ⁻¹ᵁ W₂') (s : Γ(twistingSheaf ℬ₁ n, W)) :
+    comap r hr h₃ (comapVeronese h₂ (comap ψ₁ hψ₁ h₁ s)) =
+      comapVeronese h₆ (comap ψ₂ hψ₂ h₅ (comap r' hr' h₄ s)) := by
+  have hP (y : Proj 𝒜₂) : ProjectiveSpectrum.comap ψ₁ hψ₁
+      ((veroneseIso 𝒜₁ d).inv (ProjectiveSpectrum.comap r hr y)) =
+        ProjectiveSpectrum.comap r' hr' (ProjectiveSpectrum.comap ψ₂ hψ₂
+          ((veroneseIso 𝒜₂ d).inv y)) := by
+    have h : map r hr ≫ (veroneseIso 𝒜₁ d).inv ≫ map ψ₁ hψ₁ =
+        (veroneseIso 𝒜₂ d).inv ≫ map ψ₂ hψ₂ ≫ map r' hr' := by
+      rw [← Category.assoc, map_comp_veroneseIso_inv, Category.assoc, ← map_comp,
+        map_congr e.symm _ (HomogeneousIdeal.irrelevant_le_map_comp hr' hψ₂), map_comp]
+    exact congrArg (fun f ↦ f y) h
+  refine ext fun z ↦ ?_
+  let := ProjectiveSpectrum.isPrime z.val
+  let := ProjectiveSpectrum.isPrime ((veroneseIso 𝒜₁ d).inv (ProjectiveSpectrum.comap r hr z.val))
+  let := ProjectiveSpectrum.isPrime ((veroneseIso 𝒜₂ d).inv z.val)
+  simp only [comap_apply, comapVeronese_apply]
+  -- The section formulas use scheme points, while `localizationsMap_def` uses projective
+  -- spectrum points. `erw` identifies these carriers at this boundary; ordinary `rw` does not.
+  erw [localizationsMap_def r hr z.val, localizationsMap_def ψ₁ hψ₁ _,
+    localizationsMap_def ψ₂ hψ₂ _, localizationsMap_def r' hr' _]
+  simp only [← RingHom.comp_apply]
+  -- Compose the localization homomorphisms using Mathlib's API; `erw` also identifies
+  -- the scheme-point and projective-spectrum presentations in the prime-ideal instances.
+  erw [← Localization.localRingHom_comp _ _ _ ψ₁.toRingHom rfl
+      (veronese 𝒜₁ d).val.toRingHom _,
+    ← Localization.localRingHom_comp _ _ _
+      ((veronese 𝒜₁ d).val.toRingHom.comp ψ₁.toRingHom) _ r.toRingHom _,
+    ← Localization.localRingHom_comp _ _ _ r'.toRingHom rfl ψ₂.toRingHom rfl,
+    ← Localization.localRingHom_comp _ _ _ (ψ₂.toRingHom.comp r'.toRingHom) _
+      (veronese 𝒜₂ d).val.toRingHom _]
+  have ering : ((veronese 𝒜₂ d).val.toRingHom.comp ψ₂.toRingHom).comp r'.toRingHom =
+      (r.toRingHom.comp (veronese 𝒜₁ d).val.toRingHom).comp ψ₁.toRingHom := by
+    ext b
+    exact congrArg Subtype.val (DFunLike.congr_fun e b)
+  have hp : (⟨ProjectiveSpectrum.comap ψ₁ hψ₁
+      ((veroneseIso 𝒜₁ d).inv (ProjectiveSpectrum.comap r hr z.val)),
+        h₁ (h₂ (h₃ z.property))⟩ : W) =
+      ⟨ProjectiveSpectrum.comap r' hr' (ProjectiveSpectrum.comap ψ₂ hψ₂
+        ((veroneseIso 𝒜₂ d).inv z.val)), h₄ (h₅ (h₆ z.property))⟩ :=
+    Subtype.ext (hP z.val)
+  let eval (p : W) (f : B₁ →+* A₂)
+      (hf : p.val.asHomogeneousIdeal.toIdeal = z.val.asHomogeneousIdeal.toIdeal.comap f) :=
+    let := ProjectiveSpectrum.isPrime p.val
+    Localization.localRingHom _ _ f hf (s.val p)
+  -- Package the dependent source ideal so rewriting the point also transports the section value.
+  change eval ⟨_, h₁ (h₂ (h₃ z.property))⟩
+      ((r.toRingHom.comp (veronese 𝒜₁ d).val.toRingHom).comp ψ₁.toRingHom) _ =
+    eval ⟨_, h₄ (h₅ (h₆ z.property))⟩
+      (((veronese 𝒜₂ d).val.toRingHom.comp ψ₂.toRingHom).comp r'.toRingHom) _
+  simp only [hp, ering]
+
+end Proj.twistingSheaf
+
+end Naturality
+
 
 namespace Proj
 

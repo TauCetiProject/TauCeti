@@ -10,6 +10,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.LocallyUniform
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
 
@@ -18,10 +19,12 @@ import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
 
 Let the potential be square-integrable on the positive half-line and let the spectral parameter
 lie in the open upper half-plane. Then the primitive of the potential times the Riccati variable
-converges absolutely, with a common majorant above every positive imaginary height. The
-transmission coefficients converge, uniformly on each such half-plane, to the exponential of the
-full Riccati primitive. The limit is holomorphic in the open upper half-plane and tends to `1`
-as the imaginary part of the spectral parameter tends to infinity.
+converges absolutely, with a common majorant above every positive imaginary height. On the
+half-plane `{Im z ≥ η}`, `η > 0`, the transmission coefficients are bounded uniformly in time
+by `exp (‖q‖² / η)` (`TauCeti.norm_diracScatteringA_le_exp`), and they converge uniformly there
+to the exponential of the full Riccati primitive, which obeys the same bound
+(`TauCeti.norm_diracScatteringALimit_le_exp`). The limit is holomorphic in the open upper
+half-plane and tends to `1` as the imaginary part of the spectral parameter tends to infinity.
 
 ## References
 
@@ -80,6 +83,30 @@ theorem tendstoUniformlyOn_intervalIntegral_mul_diracScatteringRiccati
   filter_upwards [ae_restrict_mem (μ := volume) (s := Ioi t) measurableSet_Ioi] with s hs
   exact hdom s (Ioi_subset_Ioi ht hs)
 
+/-- For a potential square-integrable on the positive half-line, `t ≥ 0` and `Im z ≥ η > 0`, the
+real part of the Riccati primitive `∫₀ᵗ q(s) r(s, z) ds` is at most `‖q‖² / η`, where `‖q‖` is the
+`L²` norm on the positive half-line. -/
+theorem re_intervalIntegral_mul_diracScatteringRiccati_le_of_le_im
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) {t η : ℝ} (ht : 0 ≤ t) (hη : 0 < η)
+    (hz : η ≤ z.im) :
+    (∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s z).re ≤
+      lpNorm q 2 (volume.restrict (Ici 0)) ^ 2 / η := by
+  have hz' := hη.trans_le hz
+  refine (re_intervalIntegral_mul_diracScatteringRiccati_le
+    (hq.mono_measure (Measure.restrict_mono Icc_subset_Ici_self le_rfl)) ht hz').trans ?_
+  exact (div_le_div_of_nonneg_right (pow_le_pow_left₀ lpNorm_nonneg
+    (lpNorm_mono_measure hq (Measure.restrict_mono Icc_subset_Ici_self le_rfl)) 2)
+      hz'.le).trans (div_le_div_of_nonneg_left (sq_nonneg _) hη hz)
+
+/-- **A uniform bound on the transmission coefficients.** For a potential square-integrable on the
+positive half-line, `t ≥ 0` and `Im z ≥ η > 0`, `|a(t, z)| ≤ exp (‖q‖² / η)`. -/
+theorem norm_diracScatteringA_le_exp (hq : MemLp q 2 (volume.restrict (Ici 0))) {t η : ℝ}
+    (ht : 0 ≤ t) (hη : 0 < η) (hz : η ≤ z.im) :
+    ‖diracScatteringA q t z‖ ≤ Real.exp (lpNorm q 2 (volume.restrict (Ici 0)) ^ 2 / η) := by
+  rw [diracScatteringA_eq_exp_integral_mul_riccati (hq.integrableOn_Icc_of_Ici one_le_two) ht
+    (hη.le.trans hz), norm_exp]
+  exact Real.exp_le_exp.2 (re_intervalIntegral_mul_diracScatteringRiccati_le_of_le_im hq ht hη hz)
+
 /-- For a potential square-integrable on the positive half-line, the finite transmission
 coefficients converge to `diracScatteringALimit q` uniformly on the half-plane `Im z ≥ η` for
 every `η > 0`. -/
@@ -88,23 +115,14 @@ theorem tendstoUniformlyOn_diracScatteringA (hq : MemLp q 2 (volume.restrict (Ic
     TendstoUniformlyOn (fun t z ↦ diracScatteringA q t z) (diracScatteringALimit q)
       atTop {z | η ≤ z.im} := by
   let C := lpNorm q 2 (volume.restrict (Ici 0)) ^ 2 / η
-  let P (t : ℝ) (z : ℂ) := ∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s z
-  have hqI (t : ℝ) : MemLp q 2 (volume.restrict (Icc 0 t)) :=
-    hq.mono_measure (Measure.restrict_mono Icc_subset_Ici_self le_rfl)
   have hqi (t : ℝ) : IntegrableOn q (Icc 0 t) := hq.integrableOn_Icc_of_Ici one_le_two
   have hp := tendstoUniformlyOn_intervalIntegral_mul_diracScatteringRiccati hq hη
-  have hbound (t : ℝ) (ht : 0 ≤ t) (z : ℂ) (hz : η ≤ z.im) : (P t z).re ≤ C := by
-    have hz' := hη.trans_le hz
-    refine (re_intervalIntegral_mul_diracScatteringRiccati_le (hqI t) ht hz').trans ?_
-    exact (div_le_div_of_nonneg_right (pow_le_pow_left₀ lpNorm_nonneg
-      (lpNorm_mono_measure hq (Measure.restrict_mono Icc_subset_Ici_self le_rfl)) 2)
-        hz'.le).trans (div_le_div_of_nonneg_left (sq_nonneg _) hη hz)
   have hbdd : BddAbove ((fun z ↦ (∫ s in Ioi 0, q s * diracScatteringRiccati q s z).re) ''
       {z | η ≤ z.im}) := by
     refine ⟨C, forall_mem_image.mpr fun z hz ↦ le_of_tendsto
       (continuous_re.continuousAt.tendsto.comp (hp.tendsto_at hz)) ?_⟩
     filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-    exact hbound t ht z (mem_ofPred.mp hz)
+    exact re_intervalIntegral_mul_diracScatteringRiccati_le_of_le_im hq ht hη (mem_ofPred.mp hz)
   refine (hp.comp_cexp hbdd).congr ?_
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht z hz
   exact (diracScatteringA_eq_exp_integral_mul_riccati (hqi t) ht
@@ -114,13 +132,9 @@ theorem tendstoUniformlyOn_diracScatteringA (hq : MemLp q 2 (volume.restrict (Ic
 coefficients converge locally uniformly on the open upper half-plane. -/
 theorem tendstoLocallyUniformlyOn_diracScatteringA (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     TendstoLocallyUniformlyOn (fun t z ↦ diracScatteringA q t z) (diracScatteringALimit q)
-      atTop {z | 0 < z.im} := by
-  refine tendstoLocallyUniformlyOn_of_forall_exists_nhds fun z hz ↦ ?_
-  have hz' : 0 < z.im := mem_ofPred.mp hz
-  refine ⟨{w | z.im / 2 ≤ w.im}, mem_nhdsWithin_of_mem_nhds ?_,
-    tendstoUniformlyOn_diracScatteringA hq (half_pos hz')⟩
-  exact mem_of_superset ((isOpen_lt continuous_const continuous_im).mem_nhds (half_lt_self hz'))
-    fun _ hw ↦ mem_ofPred.mpr (mem_ofPred.mp hw).le
+      atTop {z | 0 < z.im} :=
+  tendstoLocallyUniformlyOn_of_forall_tendstoUniformlyOn_le_im fun _ hη ↦
+    tendstoUniformlyOn_diracScatteringA hq hη
 
 /-- For a potential square-integrable on the positive half-line, the infinite-time transmission
 coefficient is holomorphic in the open upper half-plane. -/
@@ -148,6 +162,15 @@ theorem diracScatteringALimit_eq_of_tendsto (hq : MemLp q 2 (volume.restrict (Ic
     (hz : 0 < z.im) {w : ℂ} (h : Tendsto (fun t ↦ diracScatteringA q t z) atTop (𝓝 w)) :
     diracScatteringALimit q z = w :=
   tendsto_nhds_unique (tendsto_diracScatteringA hq hz) h
+
+/-- For a potential square-integrable on the positive half-line and `Im z ≥ η > 0`,
+`|a(∞, z)| ≤ exp (‖q‖² / η)`. -/
+theorem norm_diracScatteringALimit_le_exp (hq : MemLp q 2 (volume.restrict (Ici 0))) {η : ℝ}
+    (hη : 0 < η) (hz : η ≤ z.im) :
+    ‖diracScatteringALimit q z‖ ≤ Real.exp (lpNorm q 2 (volume.restrict (Ici 0)) ^ 2 / η) := by
+  refine le_of_tendsto (tendsto_diracScatteringA hq (hη.trans_le hz)).norm ?_
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+  exact norm_diracScatteringA_le_exp hq ht hη hz
 
 /-- The infinite scattering function at every spectral point depends only on the
 almost-everywhere class of the potential on the positive half-line. -/
@@ -220,6 +243,25 @@ theorem norm_inv_diracScatteringALimit_le_one_of_memLp (hq : MemLp q 2 (volume.r
   norm_inv_diracScatteringALimit_le_one (hq.locallyIntegrableOn one_le_two)
     (integrableOn_mul_diracScatteringRiccati hq hz) (le_of_lt hz)
 
+/-- **Cauchy–Schwarz for the Riccati primitive.** For a potential square-integrable on the positive
+half-line, `Im z > 0` and a part `s` of the positive half-line,
+`‖∫_s q(u) r(u, z) du‖ ≤ ‖q‖_{L²(s)} ‖q‖_{L²(0, ∞)} / Im z`. -/
+theorem norm_setIntegral_mul_diracScatteringRiccati_le
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) {s : Set ℝ} (hs : s ⊆ Ici 0) (hz : 0 < z.im) :
+    ‖∫ u in s, q u * diracScatteringRiccati q u z‖ ≤
+      lpNorm q 2 (volume.restrict s) * (lpNorm q 2 (volume.restrict (Ici 0)) / z.im) := by
+  have hle : volume.restrict s ≤ volume.restrict (Ici 0) := Measure.restrict_mono hs le_rfl
+  have hr := memLp_diracScatteringRiccati hq hz
+  calc ‖∫ u in s, q u * diracScatteringRiccati q u z‖
+      ≤ ∫ u in s, ‖q u‖ * ‖diracScatteringRiccati q u z‖ := by
+        simpa only [norm_mul] using
+          norm_integral_le_integral_norm (fun u ↦ q u * diracScatteringRiccati q u z)
+    _ ≤ lpNorm q 2 (volume.restrict s) *
+          lpNorm (fun u ↦ diracScatteringRiccati q u z) 2 (volume.restrict s) :=
+        (hq.mono_measure hle).integral_norm_mul_norm_le_lpNorm_mul_lpNorm (hr.mono_measure hle)
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+        ((lpNorm_mono_measure hr hle).trans (lpNorm_diracScatteringRiccati_le hq hz)) lpNorm_nonneg
+
 /-- For a potential square-integrable on the positive half-line, the infinite-time transmission
 coefficient tends to `1` along any path whose imaginary part tends to infinity. -/
 theorem tendsto_diracScatteringALimit_of_tendsto_im {q : ℝ → ℂ}
@@ -233,14 +275,8 @@ theorem tendsto_diracScatteringALimit_of_tendsto_im {q : ℝ → ℂ}
   have hP : Tendsto (fun i ↦ ∫ s in Ioi 0, q s * diracScatteringRiccati q s (z i)) l (𝓝 0) := by
     refine squeeze_zero_norm' ?_ hb
     filter_upwards [hz.eventually_gt_atTop (0 : ℝ)] with i hi
-    let r := fun s ↦ diracScatteringRiccati q s (z i)
-    have hr := memLp_diracScatteringRiccati hq hi
     rw [← integral_Ici_eq_integral_Ioi]
-    calc
-      ‖∫ s, q s * r s ∂μ‖ ≤ ∫ s, ‖q s‖ * ‖r s‖ ∂μ := by
-        simpa only [norm_mul] using (norm_integral_le_integral_norm (fun s ↦ q s * r s) (μ := μ))
-      _ ≤ C * lpNorm r 2 μ := hq.integral_norm_mul_norm_le_lpNorm_mul_lpNorm hr
-      _ ≤ _ := mul_le_mul_of_nonneg_left (lpNorm_diracScatteringRiccati_le hq hi) lpNorm_nonneg
+    exact norm_setIntegral_mul_diracScatteringRiccati_le hq subset_rfl hi
   have h := continuous_exp.continuousAt.tendsto.comp hP
   simpa only [Function.comp_def, exp_zero, diracScatteringALimit_def] using h
 

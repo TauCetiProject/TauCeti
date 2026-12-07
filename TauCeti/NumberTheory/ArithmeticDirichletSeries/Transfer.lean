@@ -102,8 +102,7 @@ theorem primeCount_sub_mul_logIntegral_isLittleO
   have hintegral :
       (fun x ↦ ∫ t in (2 : ℝ)..x, (primeTheta K S t - δ * t) / (t * Real.log t ^ 2)) =o[atTop]
         fun x : ℝ ↦ x / Real.log x :=
-    Real.isLittleO_integral_div_mul_log_sq
-      (fun x _ ↦ intervalIntegrable_primeTheta_sub_const_mul S δ 2 x) h.isBigO
+    Real.isLittleO_integral_div_mul_log_sq h.isBigO
   have hconst := Real.isLittleO_const_div_log (2 * δ / Real.log 2)
   refine ((hboundary.add hintegral).add hconst).congr' ?_ EventuallyEq.rfl
   filter_upwards [eventually_ge_atTop (2 : ℝ)] with x hx

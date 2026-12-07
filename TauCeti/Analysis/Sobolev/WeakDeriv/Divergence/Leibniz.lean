@@ -13,7 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Distribution.TestFunction.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # The product rule for the weak divergence

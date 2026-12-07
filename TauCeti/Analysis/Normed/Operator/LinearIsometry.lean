@@ -44,6 +44,15 @@ open scoped Matrix
 
 namespace LinearIsometry
 
+/-- The range of a semilinear isometry from a complete space is complete. -/
+instance completeSpace_range {R S E F : Type*} [Semiring R] [Semiring S]
+    [SeminormedAddCommGroup E] [Module R E] [CompleteSpace E]
+    [SeminormedAddCommGroup F] [Module S F] {σ : R →+* S} [RingHomSurjective σ]
+    (f : E →ₛₗᵢ[σ] F) : CompleteSpace (LinearMap.range f.toLinearMap) := by
+  apply (completeSpace_coe_iff_isComplete (s := (LinearMap.range f.toLinearMap : Set F))).2
+  simpa only [LinearMap.coe_range, LinearIsometry.coe_toLinearMap] using
+    f.isometry.isUniformInducing.isComplete_range
+
 section LinearIndependent
 
 variable {R ι E F : Type*} [Semiring R] [NormedAddCommGroup E] [SeminormedAddCommGroup F]

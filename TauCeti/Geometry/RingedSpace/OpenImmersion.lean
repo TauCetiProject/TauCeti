@@ -38,6 +38,10 @@ presheafed spaces of rings, whose stalk maps are isomorphisms
   immersion through an open immersion gives an open immersion.
 * `AlgebraicGeometry.LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv`: an open immersion of
   locally ringed spaces identifies the local rings of its source with those of its target.
+* `AlgebraicGeometry.LocallyRingedSpace.IsOpenImmersion.isPullback`: a commutative square of
+  locally ringed spaces whose side `U ⟶ X` is an open immersion and whose side `V ⟶ Y` is a
+  monomorphism is a pullback square once the image of `U` contains the preimage of the image of
+  `V`.
 -/
 
 public section
@@ -136,5 +140,23 @@ noncomputable def IsOpenImmersion.stalkRingEquiv {X Y : LocallyRingedSpace.{u}} 
 theorem IsOpenImmersion.stalkRingEquiv_apply {X Y : LocallyRingedSpace.{u}} (f : X ⟶ Y)
     [IsOpenImmersion f] (x : X) (a : Y.presheaf.stalk (f.base x)) :
     IsOpenImmersion.stalkRingEquiv f x a = (f.stalkMap x).hom a := (rfl)
+
+/-- **Open immersions with matching images form pullback squares.** In a commutative square of
+locally ringed spaces whose side `iU : U ⟶ X` is an open immersion and whose side `iV : V ⟶ Y` is a
+monomorphism, if the preimage under `f : X ⟶ Y` of the image of `iV` lies in the image of `iU`,
+then `U` is the pullback of `V` along `f`. This is the analogue for locally ringed spaces of
+`AlgebraicGeometry.IsOpenImmersion.isPullback`. -/
+theorem IsOpenImmersion.isPullback {U V X Y : LocallyRingedSpace.{u}} (g : U ⟶ V) (iU : U ⟶ X)
+    (iV : V ⟶ Y) (f : X ⟶ Y) [IsOpenImmersion iU] [Mono iV] (H : iU ≫ f = g ≫ iV)
+    (H' : f.base ⁻¹' Set.range iV.base ⊆ Set.range iU.base) : IsPullback g iU iV f := by
+  -- A cone `s` factors through `iU`, since `f` sends the image of `s.snd` into that of `iV`.
+  have hs (s : Limits.PullbackCone iV f) : Set.range s.snd.base ⊆ Set.range iU.base := by
+    rintro _ ⟨x, rfl⟩
+    refine H' ⟨s.fst.base x, ?_⟩
+    rw [← ConcreteCategory.comp_apply, ← comp_base, s.condition, comp_base,
+      ConcreteCategory.comp_apply]
+  refine ⟨⟨H.symm⟩, ⟨Limits.PullbackCone.IsLimit.mk _ (fun s ↦ lift iU s.snd (hs s))
+    (fun s ↦ ?_) (fun s ↦ lift_fac _ _ _) fun s m _ hm ↦ lift_uniq _ _ _ _ hm⟩⟩
+  rw [← cancel_mono iV, Category.assoc, ← H, lift_fac_assoc, s.condition]
 
 end AlgebraicGeometry.LocallyRingedSpace

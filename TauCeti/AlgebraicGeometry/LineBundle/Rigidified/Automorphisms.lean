@@ -358,6 +358,23 @@ lemma range_toLineBundleClass :
   rw [mem_range_toLineBundleClass_iff, Set.mem_ofPred_eq, LineBundleClass.pullback_mk,
     LineBundleClass.mk_eq_one_iff, InvertibleSheaf.pullback_obj_obj]
 
+/-- Pulling a product with a rigidified factor back along the section recovers the base factor. -/
+theorem lineBundleClassPullback_lineBundleClassPullback_mul_toLineBundleClass
+    {p : Y ⟶ T} (h : s ≫ p = 𝟙 T)
+    (a : LineBundleClass T) (b : RigidifiedLineBundleClass s) :
+    LineBundleClass.pullback s (LineBundleClass.pullback p a * toLineBundleClass b) = a := by
+  rw [LineBundleClass.pullback_mul, LineBundleClass.pullback_pullback_of_comp_eq_id h,
+    lineBundleClassPullback_toLineBundleClass_eq_one, mul_one]
+
+/-- Dividing a class by the pullback of its restriction gives the class of a rigidified bundle. -/
+theorem div_lineBundleClassPullback_lineBundleClassPullback_mem_range_toLineBundleClass
+    {p : Y ⟶ T} (h : s ≫ p = 𝟙 T) (c : LineBundleClass Y) :
+    c / LineBundleClass.pullback p (LineBundleClass.pullback s c) ∈
+      Set.range (toLineBundleClass : RigidifiedLineBundleClass s → LineBundleClass Y) := by
+  rw [range_toLineBundleClass, Set.mem_ofPred_eq]
+  simp only [LineBundleClass.pullback_div, LineBundleClass.pullback_pullback_of_comp_eq_id h,
+    div_self']
+
 /-- If `s` is a section of `p : Y ⟶ T`, then forgetting the rigidification and passing to the
 quotient by the line-bundle classes pulled back along `p` is a bijection from the classes of
 line bundles rigidified along `s` onto `Pic(Y) / p^* Pic(T)`. -/
@@ -365,30 +382,24 @@ theorem mk_toLineBundleClass_bijective {p : Y ⟶ T} (h : s ≫ p = 𝟙 T) :
     Function.Bijective fun a : RigidifiedLineBundleClass s ↦
       (QuotientGroup.mk (toLineBundleClass a) :
         LineBundleClass Y ⧸ (LineBundleClass.pullbackHom p).range) := by
-  have hsp (c : LineBundleClass T) :
-      LineBundleClass.pullbackHom s (LineBundleClass.pullbackHom p c) = c := by
-    rw [← MonoidHom.comp_apply, LineBundleClass.pullbackHom_comp, h,
-      LineBundleClass.pullbackHom_id, MonoidHom.id_apply]
-  have hrange (a : RigidifiedLineBundleClass s) :
-      LineBundleClass.pullbackHom s (toLineBundleClass a) = 1 := by
-    have ha := Set.mem_range_self (f := toLineBundleClass) a
-    rwa [range_toLineBundleClass, Set.mem_ofPred_eq, ← LineBundleClass.pullbackHom_apply] at ha
   refine ⟨fun a b hab ↦ toLineBundleClass_injective_of_comp_eq_id h ?_, fun q ↦ ?_⟩
   · obtain ⟨c, hc⟩ := QuotientGroup.eq.mp hab
     -- Pulling `c` back along `p` and then along `s` recovers `c`, while both classes pull back
     -- to the trivial class along `s`; so `c = 1`.
+    have hproduct : LineBundleClass.pullback p c * toLineBundleClass a = toLineBundleClass b := by
+      rw [← LineBundleClass.pullbackHom_apply, hc]
+      simp [mul_comm]
     have hc1 : c = 1 := by
-      rw [← hsp c, hc, map_mul, map_inv, hrange, hrange, inv_one, one_mul]
-    rw [hc1, map_one, eq_comm, inv_mul_eq_one] at hc
-    exact hc
+      simpa only [lineBundleClassPullback_lineBundleClassPullback_mul_toLineBundleClass h,
+        lineBundleClassPullback_toLineBundleClass_eq_one] using
+        congrArg (LineBundleClass.pullback s) hproduct
+    simpa only [hc1, LineBundleClass.pullback_one, one_mul] using hproduct
   · obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective q
     -- Correct `a` by the pullback of its restriction along `s` to land in the kernel of `s^*`.
-    obtain ⟨r, hr⟩ : a * (LineBundleClass.pullbackHom p (LineBundleClass.pullbackHom s a))⁻¹ ∈
-        Set.range (toLineBundleClass : RigidifiedLineBundleClass s → _) := by
-      rw [range_toLineBundleClass, Set.mem_ofPred_eq, ← LineBundleClass.pullbackHom_apply,
-        map_mul, map_inv, hsp, mul_inv_cancel]
+    obtain ⟨r, hr⟩ :=
+      div_lineBundleClassPullback_lineBundleClassPullback_mem_range_toLineBundleClass h a
     refine ⟨r, QuotientGroup.eq.mpr ⟨LineBundleClass.pullbackHom s a, ?_⟩⟩
-    rw [hr, mul_inv_rev, inv_inv, inv_mul_cancel_right]
+    simp [hr, div_eq_mul_inv]
 
 end RigidifiedLineBundleClass
 

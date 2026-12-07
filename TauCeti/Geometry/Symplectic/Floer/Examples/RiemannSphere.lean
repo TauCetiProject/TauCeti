@@ -99,7 +99,7 @@ the Riemann sphere is simply connected.
 
 These are the coefficient data of capped Floer theory on `CP¹` for the actual symplectic form and
 the actual first Chern number. The computations for arbitrary homomorphisms `ω` and `c` on the round
-sphere are in `TauCeti.Geometry.Symplectic.Floer.Examples.Sphere`.
+sphere are in `TauCeti.Geometry.Symplectic.Floer.Examples.Sphere.Basic`.
 
 ## Main definitions
 
@@ -402,8 +402,8 @@ theorem forall_finite_neg_area_lt_indicator_range_nsmul_riemannSphere_iff {R : T
     (∀ C : ℝ, {γ | (Set.range fun k : ℕ ↦ k • (m • riemannSphereGenerator)).indicator
         (fun _ ↦ r) γ ≠ 0 ∧ (-PeriodGroup.area _ _) γ < C}.Finite) ↔ m < 0 := by
   have harea : (-PeriodGroup.area _ _) (m • riemannSphereGenerator) = -m := by simp
-  rw [forall_finite_lt_indicator_range_nsmul_iff (by rw [harea]; exact_mod_cast neg_ne_zero.2 hm)
-    hr, harea]
+  rw [forall_finite_lt_indicator_range_nsmul_iff (AddMonoidHom.nsmul_left_injective_of_map_ne_zero _
+    (ne_of_eq_of_ne harea (by exact_mod_cast neg_ne_zero.2 hm))) hr, harea]
   exact_mod_cast neg_pos
 
 /-- **The opposite valuation reverses the geometric series.** For the valuation `+ω` instead of
@@ -417,7 +417,8 @@ theorem forall_finite_area_lt_indicator_range_nsmul_riemannSphere_iff {R : Type*
     (∀ C : ℝ, {γ | (Set.range fun k : ℕ ↦ k • (m • riemannSphereGenerator)).indicator
         (fun _ ↦ r) γ ≠ 0 ∧ PeriodGroup.area _ _ γ < C}.Finite) ↔ 0 < m := by
   have harea : PeriodGroup.area _ _ (m • riemannSphereGenerator) = m := by simp
-  rw [forall_finite_lt_indicator_range_nsmul_iff (by rw [harea]; exact_mod_cast hm) hr, harea]
+  rw [forall_finite_lt_indicator_range_nsmul_iff (AddMonoidHom.nsmul_left_injective_of_map_ne_zero _
+    (ne_of_eq_of_ne harea (by exact_mod_cast hm))) hr, harea]
   exact Int.cast_pos
 
 /-- **The comparison of the quantum geometric series on the Riemann sphere.** The comparison

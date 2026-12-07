@@ -357,7 +357,7 @@ theorem lid_comp_differential (hA : IsDGAlgebra 𝒜 dA) (hN : IsDGLeftModule hA
     (lid R A N).toLinearMap ∘ₗ differential hA.isDGRightModule hN =
       dN ∘ₗ (lid R A N).toLinearMap := by
   refine hom_ext_of_mem (ℳ := 𝒜) fun hx n ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [differential_tmul_of_mem hA.isDGRightModule hN hx, map_add, map_smul,
     lid_tmul, lid_tmul, lid_tmul, hN.leibniz hx n,
     negOnePow_smul_eq_negOnePowCast_smul (R := R), negOnePowCast_eq_intCast]
@@ -368,7 +368,7 @@ theorem rid_comp_differential (hA : IsDGAlgebra 𝒜 dA) (hM : IsDGRightModule h
     (rid R A M).toLinearMap ∘ₗ differential hM hA.isDGLeftModule =
       dM ∘ₗ (rid R A M).toLinearMap := by
   refine hom_ext_of_mem (ℳ := ℳ) fun hx a ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [differential_tmul_of_mem hM hA.isDGLeftModule hx, map_add, map_smul,
     rid_tmul, rid_tmul, rid_tmul, hM.leibniz hx a,
     negOnePow_smul_eq_negOnePowCast_smul (R := R), negOnePowCast_eq_intCast]

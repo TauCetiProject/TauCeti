@@ -232,6 +232,21 @@ theorem walkEquivOfSimpleGraph_symm_apply (H : SimpleGraph α)
     (p : (Graph.ofSimpleGraph H).Walk x y) :
     (H.walkEquivOfSimpleGraph x y).symm p = p.toSimpleGraph := (rfl)
 
+/-- Endpoint-indexed walks in a simple graph are equivalent to endpoint-indexed walks in its
+associated `Graph`. -/
+def sigmaWalkEquivOfSimpleGraph (H : SimpleGraph α) :
+    (Σ u v : α, H.Walk u v) ≃ Σ u v : α, (Graph.ofSimpleGraph H).Walk u v :=
+  Equiv.sigmaCongrRight fun u ↦ Equiv.sigmaCongrRight fun v ↦ H.walkEquivOfSimpleGraph u v
+
+@[simp]
+theorem sigmaWalkEquivOfSimpleGraph_apply (H : SimpleGraph α) (w : Σ u v : α, H.Walk u v) :
+    H.sigmaWalkEquivOfSimpleGraph w = ⟨w.1, w.2.1, w.2.2.toGraph⟩ := (rfl)
+
+@[simp]
+theorem sigmaWalkEquivOfSimpleGraph_symm_apply (H : SimpleGraph α)
+    (w : Σ u v : α, (Graph.ofSimpleGraph H).Walk u v) :
+    H.sigmaWalkEquivOfSimpleGraph.symm w = ⟨w.1, w.2.1, w.2.2.toSimpleGraph⟩ := (rfl)
+
 namespace Walk
 
 @[simp]
@@ -379,6 +394,14 @@ theorem disjoint_support_liftToGraph_iff {s t s' t' : G.vertexSet}
 theorem length_liftToGraph (p : G.toSimpleGraph.Walk x y) :
     p.liftToGraph.length = p.length := by
   induction p <;> simp_all
+
+/-- Walks with the same vertex sequence have the same length, even when one records edge labels
+and the other lies in the underlying simple graph. -/
+theorem length_eq_of_support_unattach_eq (q : G.toSimpleGraph.Walk x y) (p : G.Walk x y)
+    (hsupport : q.support.unattach = p.support) : q.length = p.length := by
+  have := congrArg List.length hsupport
+  simpa only [List.length_unattach, SimpleGraph.Walk.length_support,
+    Graph.Walk.length_support, Nat.add_right_cancel_iff] using this
 
 /-- A lifted walk is a path exactly when the simplified walk is a path. -/
 @[simp]

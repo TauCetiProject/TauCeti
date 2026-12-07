@@ -167,7 +167,7 @@ theorem exists_norm_le_of_spatialSecondFDerivL_eq_zero (hα₀ : 0 < α) (hα₁
         (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT),
       (∀ p, r₀ < dist p z₀ → spatialSecondFDerivL u p = 0) →
       ‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα₁.le a b c u‖ +
-        ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖ + ‖valueL u‖) := by
+        ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖ + ‖valueL u‖) := by
   -- The constant-coefficient estimate, uniform over the frozen matrices.
   obtain ⟨C₀, hC₀, hconst⟩ :=
     exists_norm_le_euclideanParabolicOperatorL_const (ι := ι) hα₀ hα₁
@@ -184,7 +184,7 @@ theorem exists_norm_le_of_spatialSecondFDerivL_eq_zero (hα₀ : 0 < α) (hα₁
   -- The coefficient bound gives the upper ellipticity bound.
   have hup := toQuadraticForm'_le_of_norm_coeff_le ha
   set X := ‖euclideanParabolicOperatorL hα₁.le a b c u‖
-  set τ := ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖
+  set τ := ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖
   set v := ‖valueL u‖
   -- The constant-coefficient estimate for the matrix frozen at `z₀`, and the perturbation.
   have h₀ := hconst (Matrix.of fun i j ↦ a i j z₀) (hlow z₀) (hup z₀) T hT u

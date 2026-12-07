@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.NumberTheory.Padics.BilinearForm.Classification.Compartment
 import TauCeti.NumberTheory.Padics.BilinearForm.Classification.NoAdjacentOdd
 import TauCeti.NumberTheory.Padics.BilinearForm.SignWalking
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Order.Interval.Finset.Basic
 
 /-!

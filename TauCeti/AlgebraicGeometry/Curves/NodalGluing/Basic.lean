@@ -764,7 +764,7 @@ disjoint union that represents it in the glued curve. -/
   exact (quotientMapOnComplNodeSetHomeomorph_apply d x).symm
 
 -- The bodies of `complFlagPointSet` and `complNodeSet` are exposed: the restricted sheafed spaces
--- of `NodalGluing/Normalization.lean` are indexed by these open sets, and their points must
+-- of `NodalGluing/Normalization/Basic.lean` are indexed by these open sets, and their points must
 -- unfold to the subtypes of `(flagPointSet d)ᶜ` and `(nodeSet d)ᶜ` used by
 -- `isOpenEmbedding_domRestrict_quotient_mk`.
 /-- The complement of the flag points, an open subset of the normalization. -/

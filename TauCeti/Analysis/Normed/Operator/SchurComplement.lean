@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
@@ -36,6 +37,11 @@ equivalent, with explicit constants depending only on `‖A⁻¹‖`, `‖B‖` 
   (`ContinuousLinearEquiv.norm_schurComplement_sub_schurComplement_le`). This bounds the variation
   of the Schur complement of a family of block operators by the variation of its blocks, as long
   as the inverses of the upper left blocks stay bounded.
+
+* **Continuity.** For families of blocks continuous on a set of parameters, the block operators
+  (`ContinuousOn.clm_coprod_prod_coprod`) and, when the upper left blocks are invertible, the
+  Schur complements (`ContinuousOn.continuousLinearEquiv_schurComplement`) are continuous on that
+  set.
 
 In an adiabatic or Lyapunov–Schmidt reduction, where `A` is a uniformly invertible fast block and
 `S` the slow operator, these transfer uniform estimates for the slow operator to the full
@@ -176,3 +182,31 @@ theorem norm_schurComplement_sub_schurComplement_le (A' : E₁ ≃L[𝕜] F₁) 
   exact (norm_sub_le _ _).trans (by gcongr)
 
 end ContinuousLinearEquiv
+
+section Continuity
+
+variable {𝕜 E₁ E₂ F₁ F₂ X : Type*} [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [SeminormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
+  [SeminormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [SeminormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+  [TopologicalSpace X] {s : Set X} {B : X → E₂ →L[𝕜] F₁} {C : X → E₁ →L[𝕜] F₂}
+  {D : X → E₂ →L[𝕜] F₂}
+
+/-- The block operators `(A x B x; C x D x)` of families of blocks continuous on `s` form a family
+continuous on `s`. -/
+theorem ContinuousOn.clm_coprod_prod_coprod {A : X → E₁ →L[𝕜] F₁} (hA : ContinuousOn A s)
+    (hB : ContinuousOn B s) (hC : ContinuousOn C s) (hD : ContinuousOn D s) :
+    ContinuousOn (fun x ↦ ((A x).coprod (B x)).prod ((C x).coprod (D x))) s :=
+  (prodL 𝕜).continuous.comp_continuousOn
+    (((coprodEquivL 𝕜).continuous.comp_continuousOn (hA.prodMk hB)).prodMk
+      ((coprodEquivL 𝕜).continuous.comp_continuousOn (hC.prodMk hD)))
+
+/-- The Schur complements `D x - C x (A x)⁻¹ B x` of families of blocks continuous on `s`, with
+invertible upper left blocks `A x`, form a family continuous on `s`. -/
+theorem ContinuousOn.continuousLinearEquiv_schurComplement {A : X → E₁ ≃L[𝕜] F₁}
+    (hA : ContinuousOn (fun x ↦ (A x : E₁ →L[𝕜] F₁)) s) (hB : ContinuousOn B s)
+    (hC : ContinuousOn C s) (hD : ContinuousOn D s) :
+    ContinuousOn (fun x ↦ (A x).schurComplement (B x) (C x) (D x)) s := by
+  simp only [ContinuousLinearEquiv.schurComplement_def]
+  exact hD.sub (hC.clm_comp (hA.continuousLinearEquiv_symm.clm_comp hB))
+
+end Continuity

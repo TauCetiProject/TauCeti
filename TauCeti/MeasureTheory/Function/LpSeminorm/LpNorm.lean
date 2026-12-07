@@ -22,6 +22,10 @@ the `lpNorm` form of Mathlib's `MeasureTheory.eLpNorm_le_mul_eLpNorm_of_ae_le_mu
 multiplication by a bounded measurable coefficient, as for the lower-order terms of a
 differential operator.
 
+A pointwise bound `‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` by functions dominated by `f` bounds the `Lᵖ` norm by
+a sum for `1 ≤ p`, `lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`
+(`MeasureTheory.lpNorm_le_sum_lpNorm_of_ae_le_sum`).
+
 Scaling by a constant `c ≥ 0` multiplies the `Lᵖ` norm by `c`
 (`MeasureTheory.lpNorm_const_smul_of_nonneg`). More generally, scalar multiplication by a function
 bounded by `c` multiplies the `Lᵖ` norm by at most `c`
@@ -71,6 +75,30 @@ theorem lpNorm_le_mul_lpNorm_of_ae_le_mul {f : α → F} {g : α → G} {c : ℝ
   rw [← toReal_eLpNorm, ← toReal_eLpNorm, ← ENNReal.toReal_ofReal hc, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hg.eLpNorm_ne_top)
     (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hf h p)
+
+/-- **A pointwise bound by a sum bounds `lpNorm` by a sum.** For `1 ≤ p`, if
+`‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` and each `g i` is almost everywhere strongly measurable with
+`‖g i x‖ ≤ ‖f x‖`, both for almost every `x`, then
+`lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`. No integrability is assumed: if `f` is not in
+`Lᵖ(μ)`, its norm is `0`. -/
+theorem lpNorm_le_sum_lpNorm_of_ae_le_sum (hp : 1 ≤ p) {ι : Type*} {s : Finset ι} {f : α → F}
+    {g : ι → α → G} (hg : ∀ i ∈ s, AEStronglyMeasurable (g i) μ)
+    (hgf : ∀ i ∈ s, ∀ᵐ x ∂μ, ‖g i x‖ ≤ ‖f x‖) (hfg : ∀ᵐ x ∂μ, ‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖) :
+    lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ := by
+  by_cases hf : MemLp f p μ
+  · have hgm (i : ι) (hi : i ∈ s) : MemLp (g i) p μ := hf.of_le (hg i hi) (hgf i hi)
+    calc lpNorm f p μ ≤ 1 * lpNorm (∑ i ∈ s, fun x ↦ ‖g i x‖) p μ :=
+          lpNorm_le_mul_lpNorm_of_ae_le_mul hf.aestronglyMeasurable
+            (memLp_finsetSum' _ fun i hi ↦ (hgm i hi).norm) <| hfg.mono fun x hx ↦ by
+              rwa [one_mul, Finset.sum_apply,
+                Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
+      _ ≤ ∑ i ∈ s, lpNorm (fun x ↦ ‖g i x‖) p μ := by
+          rw [one_mul]
+          exact lpNorm_sum_le (fun i hi ↦ (hgm i hi).norm) hp
+      _ = ∑ i ∈ s, lpNorm (g i) p μ :=
+          Finset.sum_congr rfl fun i hi ↦ lpNorm_norm (hgm i hi).aestronglyMeasurable p
+  · rw [lpNorm_of_not_memLp hf]
+    exact Finset.sum_nonneg fun _ _ ↦ lpNorm_nonneg
 
 /-- If `g` is integrable and `eLpNorm f 1 μ ≤ eLpNorm g 1 μ`, then
 `∫ x, ‖f x‖ ∂μ ≤ ∫ x, ‖g x‖ ∂μ`. No measurability hypothesis on `f` is needed: finiteness of

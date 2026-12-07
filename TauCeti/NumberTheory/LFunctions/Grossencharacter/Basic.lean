@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteCompo
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.LocalField.Uniformizer
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -230,7 +229,8 @@ theorem finiteConductor_dvd_finitePart (χ : Grossencharacter K 𝔪) :
   refine (le_iInf fun v ↦ ?_).trans
     (Ideal.iInf_maxPowDividing_eq χ.toHeckeCharacter.finiteConductor_ne_bot).le
   -- `maxPowDividing` is the prime power recorded by the conductor exponent.
-  rw [HeightOneSpectrum.maxPowDividing, χ.toHeckeCharacter.count_finiteConductor]
+  rw [HeightOneSpectrum.maxPowDividing, ← Ideal.count_associates_factors_eq_multiplicity,
+    χ.toHeckeCharacter.count_finiteConductor]
   exact (Ideal.dvd_iff_le.mp (𝔪.pow_exponent_dvd_finitePart v)).trans
     (Ideal.pow_le_pow_right (χ.conductorExponent_le_exponent v))
 
@@ -281,16 +281,8 @@ theorem toHeckeCharacter_primeIdele (χ : Grossencharacter K 𝔪) (v : HeightOn
     (hu : Valued.v (u : v.adicCompletion K) = WithZero.exp (-1)) :
     ((χ.toHeckeCharacter.finiteComponent v u : ℂˣ) : ℂ) =
       χ.unitaryWeight.val v.asIdeal * (v.asIdeal.absNorm : ℂ) ^ (χ.idealShift : ℂ) := by
-  -- Split `χ = χ_u ‖·‖ ^ shift`; a uniformizer idele has norm `N(v)⁻¹`.
-  rw [← χ.toHeckeCharacter.unitaryPart_mul_normPow_shift, HeckeCharacter.finiteComponent_mul,
-    ContinuousMonoidHom.mul_apply, Units.val_mul, ← χ.unitaryWeight_apply v hv u hu]
-  -- `N(v)` is a natural number, so its argument is `0 ≠ π` and `(N(v)⁻¹) ^ s = N(v) ^ (-s)`.
-  have harg : (v.asIdeal.absNorm : ℂ).arg ≠ Real.pi := by
-    rw [Complex.natCast_arg]
-    exact Real.pi_ne_zero.symm
-  simp [IdeleClassGroup.ofAdicCompletion_apply,
-    coe_ideleNorm_ofAdicCompletion_of_valued_eq_exp_neg_one v hu, idealShift_def,
-    Complex.inv_cpow _ _ harg, Complex.cpow_neg]
+  rw [HeckeCharacter.coe_finiteComponent_eq_unitaryPart_mul_cpow _ v hu,
+    ← χ.unitaryWeight_apply v hv u hu, idealShift_def, Complex.ofReal_neg]
 
 /-! ### The presentation of a ray class character -/
 
@@ -369,6 +361,15 @@ theorem lFunctionC_def (χ : Grossencharacter K 𝔪) :
     χ.lFunctionC = meromorphicContinuation (1 + χ.idealShift) fun s ↦
       LSeries (normCoeff K χ.unitaryWeight.toIdealArithmeticFunction) (s - χ.idealShift) :=
   (rfl)
+
+/-- Read the L-function in the unshifted coordinate, where the coefficients are those of the
+unitary ideal weight. -/
+theorem lFunctionC_add_idealShift (χ : Grossencharacter K 𝔪) (s : ℂ) :
+    χ.lFunctionC (s + χ.idealShift) =
+      meromorphicContinuation 1
+        (LSeries (normCoeff K χ.unitaryWeight.toIdealArithmeticFunction)) s := by
+  rw [χ.lFunctionC_def, meromorphicContinuation_comp_sub_ofReal]
+  simp only [add_sub_cancel_right]
 
 /-- The presented L-function is in meromorphic normal form on the plane. -/
 theorem meromorphicNFOn_lFunctionC (χ : Grossencharacter K 𝔪) :

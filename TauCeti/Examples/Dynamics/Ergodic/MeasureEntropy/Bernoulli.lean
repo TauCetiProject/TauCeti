@@ -13,6 +13,7 @@ public import Mathlib.Dynamics.SymbolicDynamics.Basic
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Shift
 import TauCeti.Dynamics.SymbolicDynamics.Shift
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
+import TauCeti.Probability.ProductMeasure
 import Mathlib.Probability.Independence.InfinitePi
 
 /-!
@@ -62,6 +63,13 @@ theorem coordZero_apply (x : ℕ → Bool) : coordZero x = x 0 :=
 theorem measurable_coordZero : Measurable coordZero :=
   measurable_pi_apply 0
 
+/-- The itinerary of the coordinate label under the one-sided shift reads the first `n`
+coordinates. -/
+theorem iteratedPartitionLabel_shift_coordZero (n : ℕ) :
+    iteratedPartitionLabel (shift Bool) coordZero n = fun x i ↦ x i.val := by
+  rw [show coordZero = fun x ↦ x 0 from funext coordZero_apply]
+  exact iteratedPartitionLabel_shift_eval_zero Bool n
+
 /-- Every word of length `n` has mass `2⁻¹ ^ n` under `n` independent fair bits. -/
 theorem pi_fairBit_real_singleton {n : ℕ} (w : Fin n → Bool) :
     (Measure.pi fun _ : Fin n ↦ fairBit).real {w} = 2⁻¹ ^ n := by
@@ -84,24 +92,16 @@ theorem countablePartitionEntropy_block_fairBit {ι : Type*} {n : ℕ} {k : Fin 
     (hk : Function.Injective k) :
     countablePartitionEntropy (Measure.infinitePi fun _ : ι ↦ fairBit) (fun x i ↦ x (k i)) =
       ENNReal.ofReal (n * log 2) := by
-  have hm : Measurable fun x : ι → Bool ↦ fun i : Fin n ↦ x (k i) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
-  -- The block of coordinates `k` pushes the i.i.d. law forward to `n` i.i.d. fair bits.
-  have hmap : (Measure.infinitePi fun _ : Fin n ↦ fairBit) =
-      (Measure.infinitePi fun _ : ι ↦ fairBit).map (fun x i ↦ x (k i)) :=
-    (Measure.map_infinitePi_infinitePi_of_inj (Ω := fun _ : ι ↦ Bool)
-      (P := fun _ ↦ fairBit) hk).symm
-  rw [← countablePartitionEntropy_pi_fairBit, ← Measure.infinitePi_eq_pi, hmap]
+  rw [← countablePartitionEntropy_pi_fairBit, ← Measure.infinitePi_eq_pi]
   exact countablePartitionEntropy_comp_of_measurePreserving
-    (hm.measurePreserving _) measurable_id
+    (measurePreserving_infinitePi_comp_of_injective (fun _ ↦ fairBit) hk) measurable_id
 
 /-- **Check.** For the fair Bernoulli shift the length-`n` itinerary of the coordinate label
 has entropy `n log 2`. -/
 theorem countablePartitionEntropy_iteratedPartitionLabel_fairBernoulli (n : ℕ) :
     countablePartitionEntropy fairBernoulli (iteratedPartitionLabel (shift Bool) coordZero n) =
       ENNReal.ofReal (n * log 2) := by
-  have hcoord : coordZero = fun x ↦ x 0 := funext coordZero_apply
-  rw [hcoord, iteratedPartitionLabel_shift_eval_zero]
+  rw [iteratedPartitionLabel_shift_coordZero]
   exact countablePartitionEntropy_block_fairBit Fin.val_injective
 
 /-- **Check.** For the fair Bernoulli shift the coordinate label has entropy rate `log 2`. -/

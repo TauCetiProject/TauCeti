@@ -15,8 +15,9 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 Let `S_0, …, S_(n+1)` be generating functions on `E × E`, with the convention `p = ∂_q S`,
 `P = -∂_Q S`. An **open chain** with endpoints `q`, `Q` and internal vertices
-`a = (a_0, …, a_n)` has vertices `q_0 = q`, `q_(i+1) = a_i`, `q_(n+2) = Q` and edges
-`(q_k, q_(k+1))` (`TauCeti.openChainEdge`), and its **open-chain action** is
+`a = (a_0, …, a_n)` has vertices `q_0 = q`, `q_(i+1) = a_i`, `q_(n+2) = Q`
+(`TauCeti.openChainVertex`) and edges `(q_k, q_(k+1))` (`TauCeti.openChainVertexEdge`, on a normed
+space the continuous linear maps `TauCeti.openChainEdge`), and its **open-chain action** is
 
 `F(q, Q, a) = Σ_k S_k(q_k, q_(k+1))`
 
@@ -59,8 +60,12 @@ configuration, not other critical points of `a ↦ F(q, Q, a)`.
 
 ## Main definitions
 
+* `TauCeti.openChainVertex x`, `TauCeti.openChainVertexEdge k x`: the vertices
+  `q, a_0, …, a_n, Q` and the edge `(q_k, q_(k+1))` of the open chain `x = ((q, Q), a)`, for points
+  of an arbitrary type.
 * `TauCeti.openChainEdge k`: the edge `(q_k, q_(k+1))` of an open chain, as a continuous linear
-  function of the endpoints and internal vertices.
+  function of the endpoints and internal vertices
+  (`TauCeti.openChainEdge_apply_eq_openChainVertexEdge`).
 * `TauCeti.openChainAction S`: the open-chain action `Σ_k S_k(q_k, q_(k+1))`.
 
 ## Main results
@@ -97,6 +102,126 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ}
 
+/-! ### The vertices and edges of an open chain -/
+
+section Vertex
+
+open Function
+
+variable {M : Type*}
+
+/-- The vertices `q_0 = q`, `q_(i+1) = a_i` for `i ≤ n` and `q_(n+2) = Q` of the open chain with
+endpoints `(q, Q)` and internal vertices `a`, for points of an arbitrary type. -/
+def openChainVertex (x : (M × M) × (Fin (n + 1) → M)) : Fin (n + 3) → M :=
+  Fin.cons x.1.1 (Fin.snoc x.2 x.1.2)
+
+/-- The first vertex is the endpoint `q`. -/
+@[simp]
+theorem openChainVertex_zero (x : (M × M) × (Fin (n + 1) → M)) : openChainVertex x 0 = x.1.1 :=
+  (rfl)
+
+/-- The vertex `i + 1` is the internal vertex `a_i`. -/
+@[simp]
+theorem openChainVertex_succ_castSucc (x : (M × M) × (Fin (n + 1) → M)) (i : Fin (n + 1)) :
+    openChainVertex x i.castSucc.succ = x.2 i := by
+  simp [openChainVertex]
+
+/-- The vertex `i + 1` is the internal vertex `a_i`, with its index written as `i.succ.castSucc`. -/
+theorem openChainVertex_castSucc_succ (x : (M × M) × (Fin (n + 1) → M)) (i : Fin (n + 1)) :
+    openChainVertex x i.succ.castSucc = x.2 i := by
+  rw [← Fin.succ_castSucc, openChainVertex_succ_castSucc]
+
+/-- The last vertex is the endpoint `Q`. -/
+@[simp]
+theorem openChainVertex_last (x : (M × M) × (Fin (n + 1) → M)) :
+    openChainVertex x (Fin.last (n + 2)) = x.1.2 := by
+  rw [← Fin.succ_last, openChainVertex, Fin.cons_succ, Fin.snoc_last]
+
+/-- Moving the internal vertex `a_i` to `y` moves the vertex `i + 1` of the chain to `y`. -/
+theorem openChainVertex_update (x : (M × M) × (Fin (n + 1) → M))
+    (i : Fin (n + 1)) (y : M) :
+    openChainVertex (x.1, update x.2 i y) = update (openChainVertex x) i.castSucc.succ y := by
+  simp only [openChainVertex, Fin.snoc_update, Fin.cons_update]
+
+/-- The edge `(q_k, q_(k+1))` of the open chain with endpoints `(q, Q)` and internal vertices `a`,
+for points of an arbitrary type. On a normed space it is `TauCeti.openChainEdge k`
+(`TauCeti.openChainEdge_apply_eq_openChainVertexEdge`). -/
+def openChainVertexEdge (k : Fin (n + 2)) (x : (M × M) × (Fin (n + 1) → M)) : M × M :=
+  (openChainVertex x k.castSucc, openChainVertex x k.succ)
+
+/-- An edge joins two consecutive vertices. -/
+theorem openChainVertexEdge_def (k : Fin (n + 2)) (x : (M × M) × (Fin (n + 1) → M)) :
+    openChainVertexEdge k x = (openChainVertex x k.castSucc, openChainVertex x k.succ) :=
+  (rfl)
+
+/-- The first edge is `(q, a_0)`. -/
+@[simp]
+theorem openChainVertexEdge_zero (x : (M × M) × (Fin (n + 1) → M)) :
+    openChainVertexEdge 0 x = (x.1.1, x.2 0) := by
+  have h := openChainVertex_succ_castSucc x 0
+  rw [Fin.castSucc_zero] at h
+  rw [openChainVertexEdge_def, Fin.castSucc_zero, openChainVertex_zero, h]
+
+/-- The last edge is `(a_n, Q)`. -/
+@[simp]
+theorem openChainVertexEdge_last (x : (M × M) × (Fin (n + 1) → M)) :
+    openChainVertexEdge (Fin.last (n + 1)) x = (x.2 (Fin.last n), x.1.2) := by
+  rw [openChainVertexEdge_def, Fin.succ_last, openChainVertex_last, ← Fin.succ_last,
+    openChainVertex_castSucc_succ]
+
+/-- The edge `i + 1` starts at the internal vertex `a_i`. -/
+@[simp]
+theorem fst_openChainVertexEdge_succ (i : Fin (n + 1)) (x : (M × M) × (Fin (n + 1) → M)) :
+    (openChainVertexEdge i.succ x).1 = x.2 i :=
+  openChainVertex_castSucc_succ x i
+
+/-- The edge `i` ends at the internal vertex `a_i`. -/
+@[simp]
+theorem snd_openChainVertexEdge_castSucc (i : Fin (n + 1)) (x : (M × M) × (Fin (n + 1) → M)) :
+    (openChainVertexEdge i.castSucc x).2 = x.2 i :=
+  openChainVertex_succ_castSucc x i
+
+/-- The internal edge `i + 1` joins the internal vertices `a_i` and `a_(i+1)`. -/
+theorem openChainVertexEdge_succ_castSucc (j : Fin n) (x : (M × M) × (Fin (n + 1) → M)) :
+    openChainVertexEdge j.castSucc.succ x = (x.2 j.castSucc, x.2 j.succ) := by
+  rw [openChainVertexEdge_def, ← Fin.succ_castSucc, openChainVertex_succ_castSucc,
+    Fin.succ_castSucc, openChainVertex_succ_castSucc]
+
+/-- The edges after the first do not involve the endpoint `q`. -/
+theorem openChainVertexEdge_succ_apply_eq (i : Fin (n + 1)) (q q' Q : M) (a : Fin (n + 1) → M) :
+    openChainVertexEdge i.succ ((q, Q), a) = openChainVertexEdge i.succ ((q', Q), a) := by
+  simp only [openChainVertexEdge_def, openChainVertex, ← Fin.succ_castSucc, Fin.cons_succ]
+
+/-- Moving the internal vertex `a_i` to `y` moves the end of the edge `i` and the start of the edge
+`i + 1` to `y`, and no other edge. -/
+theorem openChainVertexEdge_update (x : (M × M) × (Fin (n + 1) → M)) (i : Fin (n + 1)) (y : M)
+    (k : Fin (n + 2)) :
+    openChainVertexEdge k (x.1, update x.2 i y) =
+      (if k = i.succ then y else (openChainVertexEdge k x).1,
+        if k = i.castSucc then y else (openChainVertexEdge k x).2) := by
+  have h : k.castSucc = i.castSucc.succ ↔ k = i.succ := by
+    rw [Fin.succ_castSucc, Fin.castSucc_inj]
+  simp only [openChainVertexEdge_def, openChainVertex_update, update_apply, Fin.succ_inj, h]
+
+/-- Moving the internal vertex `a_i` to `y` changes the open-chain sum `Σ_k S_k(q_k, q_(k+1))` only
+in the two edges at `a_i`. -/
+theorem sum_openChainVertexEdge_update {N : Type*} [AddCommMonoid N]
+    (S : Fin (n + 2) → M × M → N) (x : (M × M) × (Fin (n + 1) → M)) (i : Fin (n + 1)) (y : M) :
+    ∑ k, S k (openChainVertexEdge k (x.1, update x.2 i y)) =
+      S i.castSucc ((openChainVertexEdge i.castSucc x).1, y) +
+        (S i.succ (y, (openChainVertexEdge i.succ x).2) +
+          ∑ k ∈ (Finset.univ.erase i.castSucc).erase i.succ, S k (openChainVertexEdge k x)) := by
+  have hne : i.succ ≠ i.castSucc := (Fin.castSucc_lt_succ (i := i)).ne'
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i.castSucc),
+    ← Finset.add_sum_erase _ _ (Finset.mem_erase.2 ⟨hne, Finset.mem_univ _⟩)]
+  refine congrArg₂ _ (by simp [openChainVertexEdge_update, hne.symm])
+    (congrArg₂ _ (by simp [openChainVertexEdge_update, hne]) (Finset.sum_congr rfl fun k hk ↦ ?_))
+  obtain ⟨hk₁, hk₂⟩ : k ≠ i.succ ∧ k ≠ i.castSucc :=
+    ⟨(Finset.mem_erase.1 hk).1, (Finset.mem_erase.1 (Finset.mem_erase.1 hk).2).1⟩
+  simp [openChainVertexEdge_update, hk₁, hk₂]
+
+end Vertex
+
 /-! ### Open chains and their action -/
 
 /-- The edge `(q_k, q_(k+1))` of the open chain with vertices `q_0 = q`, `q_(i+1) = a_i` for
@@ -109,29 +234,41 @@ def openChainEdge (k : Fin (n + 2)) : ((E × E) × (Fin (n + 1) → E)) →L[ℝ
       ((snd ℝ E E).comp (fst ℝ (E × E) (Fin (n + 1) → E)))
       (fun i ↦ (proj i).comp (snd ℝ (E × E) (Fin (n + 1) → E))) k)
 
+/-- On a normed space, the edges of `TauCeti.openChainEdge` join consecutive vertices. -/
+theorem openChainEdge_apply_eq_openChainVertexEdge (k : Fin (n + 2))
+    (x : (E × E) × (Fin (n + 1) → E)) :
+    openChainEdge k x = openChainVertexEdge k x := by
+  refine Prod.ext ?_ ?_
+  · induction k using Fin.cases with
+    | zero => simp [openChainEdge]
+    | succ i => simp [openChainEdge]
+  · induction k using Fin.lastCases with
+    | last => simp [openChainEdge]
+    | cast i => simp [openChainEdge]
+
 /-- The first edge starts at the endpoint `q`. -/
 @[simp]
 theorem fst_openChainEdge_zero (x : (E × E) × (Fin (n + 1) → E)) :
     (openChainEdge 0 x).1 = x.1.1 := by
-  simp [openChainEdge]
+  rw [openChainEdge_apply_eq_openChainVertexEdge, openChainVertexEdge_zero]
 
 /-- The edge `i + 1` starts at the internal vertex `a_i`. -/
 @[simp]
 theorem fst_openChainEdge_succ (i : Fin (n + 1)) (x : (E × E) × (Fin (n + 1) → E)) :
     (openChainEdge i.succ x).1 = x.2 i := by
-  simp [openChainEdge]
+  rw [openChainEdge_apply_eq_openChainVertexEdge, fst_openChainVertexEdge_succ]
 
 /-- The edge `i` ends at the internal vertex `a_i`. -/
 @[simp]
 theorem snd_openChainEdge_castSucc (i : Fin (n + 1)) (x : (E × E) × (Fin (n + 1) → E)) :
     (openChainEdge i.castSucc x).2 = x.2 i := by
-  simp [openChainEdge]
+  rw [openChainEdge_apply_eq_openChainVertexEdge, snd_openChainVertexEdge_castSucc]
 
 /-- The last edge ends at the endpoint `Q`. -/
 @[simp]
 theorem snd_openChainEdge_last (x : (E × E) × (Fin (n + 1) → E)) :
     (openChainEdge (Fin.last (n + 1)) x).2 = x.1.2 := by
-  simp [openChainEdge]
+  rw [openChainEdge_apply_eq_openChainVertexEdge, openChainVertexEdge_last]
 
 /-- The first edge ends at the internal vertex `a_0`. -/
 @[simp]
@@ -148,29 +285,23 @@ theorem fst_openChainEdge_last (x : (E × E) × (Fin (n + 1) → E)) :
 /-- The first edge is `(q, a_0)`. -/
 theorem openChainEdge_zero (x : (E × E) × (Fin (n + 1) → E)) :
     openChainEdge 0 x = (x.1.1, x.2 0) := by
-  rw [← Fin.castSucc_zero, Prod.ext_iff, snd_openChainEdge_castSucc, Fin.castSucc_zero,
-    fst_openChainEdge_zero]
-  exact ⟨rfl, rfl⟩
+  rw [openChainEdge_apply_eq_openChainVertexEdge, openChainVertexEdge_zero]
 
 /-- The last edge is `(a_n, Q)`. -/
 theorem openChainEdge_last (x : (E × E) × (Fin (n + 1) → E)) :
     openChainEdge (Fin.last (n + 1)) x = (x.2 (Fin.last n), x.1.2) := by
-  rw [Prod.ext_iff, snd_openChainEdge_last, ← Fin.succ_last, fst_openChainEdge_succ]
-  exact ⟨rfl, rfl⟩
+  rw [openChainEdge_apply_eq_openChainVertexEdge, openChainVertexEdge_last]
 
 /-- The internal edge `i + 1` joins the internal vertices `a_i` and `a_(i+1)`. -/
 theorem openChainEdge_succ_castSucc (i : Fin n) (x : (E × E) × (Fin (n + 1) → E)) :
     openChainEdge i.castSucc.succ x = (x.2 i.castSucc, x.2 i.succ) := by
-  rw [Prod.ext_iff, fst_openChainEdge_succ, Fin.succ_castSucc, snd_openChainEdge_castSucc]
-  exact ⟨rfl, rfl⟩
+  rw [openChainEdge_apply_eq_openChainVertexEdge, openChainVertexEdge_succ_castSucc]
 
 /-- The edges after the first do not involve the endpoint `q`. -/
 theorem openChainEdge_succ_apply_eq (i : Fin (n + 1)) (q q' Q : E) (a : Fin (n + 1) → E) :
     openChainEdge i.succ ((q, Q), a) = openChainEdge i.succ ((q', Q), a) := by
-  refine Prod.ext (by simp) ?_
-  induction i using Fin.lastCases with
-  | last => simp only [Fin.succ_last, snd_openChainEdge_last]
-  | cast j => simp only [Fin.succ_castSucc, snd_openChainEdge_castSucc]
+  rw [openChainEdge_apply_eq_openChainVertexEdge, openChainEdge_apply_eq_openChainVertexEdge]
+  exact openChainVertexEdge_succ_apply_eq i q q' Q a
 
 /-- The **open-chain action** `F(q, Q, a) = Σ_k S_k(q_k, q_(k+1))` of the generating functions
 `S_0, …, S_(n+1)`, on the chain with vertices `q_0 = q`, `q_(i+1) = a_i` and `q_(n+2) = Q`. -/

@@ -218,33 +218,12 @@ theorem mem_range_convIndicator_iff {f : compactlySupported R G R} :
     refine ⟨ofCoeff a, compactlySupported.ext fun x ↦ ?_⟩
     rw [convIndicator_apply, ha, compactlySupportedRightInvariantEquiv_apply_mk]
 
-/-- On `K`, convolution of an element supported on `K` with the indicator of the kernel of
-`r : K →* Q` reads off the coefficient of its pushforward along `r`. -/
-theorem convIndicator_mapDomain_subtype_apply {Q : Type*} [Group Q]
-    {K : Subgroup G} (r : K →* Q) (hUker : (U : Subgroup G) = r.ker.map K.subtype)
-    (a : R[K]) (x : K) :
-    (convIndicator R U hU (mapDomain K.subtype a) : LocallyConstant G R) x =
-      (mapDomain r a).coeff (r x) := by
-  classical
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb =>
-    simp only [mapDomain_add, map_add, Submodule.coe_add, LocallyConstant.coe_add,
-      Pi.add_apply, coeff_add, Finsupp.add_apply, ha, hb]
-  | single y c =>
-    rw [mapDomain_single, mapDomain_single, convIndicator_single_apply, coeff_single,
-      Finsupp.single_apply]
-    apply if_congr ?_ rfl rfl
-    have he : (K.subtype y)⁻¹ * (x : G) = K.subtype (y⁻¹ * x) := by simp
-    rw [he, ← OpenSubgroup.mem_toSubgroup, hUker, ← Subgroup.mem_comap,
-      Subgroup.comap_map_eq_self_of_injective K.subtype_injective]
-    simp [inv_mul_eq_one]
-
-/-- Convolution with the indicator of `U ≤ K` extends a group-algebra element supported on `K`
-by zero outside `K`. -/
+/-- Convolution with the indicator of `U ≤ K` vanishes outside `K` if the group-algebra
+input is supported on `K`. -/
+@[simp]
 theorem convIndicator_mapDomain_subtype_apply_of_notMem {K : Subgroup G}
     (hUK : (U : Subgroup G) ≤ K) (a : R[K]) {x : G} (hx : x ∉ K) :
-    (convIndicator R U hU (mapDomain K.subtype a) : LocallyConstant G R) x = 0 := by
+    (convIndicator R U hU (mapDomain ((↑) : K → G) a) : LocallyConstant G R) x = 0 := by
   classical
   by_contra h
   obtain ⟨y, hy, u, hu, rfl⟩ := Set.mem_mul.1 (support_convIndicator_subset _ h)

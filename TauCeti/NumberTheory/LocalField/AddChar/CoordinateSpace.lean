@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 public import TauCeti.MeasureTheory.Group.LocalFieldScaling
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 public import TauCeti.NumberTheory.LocalField.CoordinateBox
 public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Order.Filter.Pi
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -33,7 +34,9 @@ normalizations of the test functions in the equal-rank Rankin–Selberg and Gode
 integrals. The same product volume calculation applies to rectangular matrices.
 
 The coordinate boxes `TauCeti.valuationBox K ι m = (P ^ m)^ι` have the volume of `P ^ m` raised
-to the number of coordinates (`AddChar.pi_selfDualMeasure_valuationBox`).
+to the number of coordinates (`AddChar.pi_selfDualMeasure_valuationBox`). For a bilinear form `B`
+on `K^ι`, the annihilator of `(P ^ m)^ι` for the pairing `ψ (B (u, w))` is the preimage of
+`(P ^ (-ν - m))^ι` under the Gram matrix of `B` (`AddChar.coe_characterAnnihilator_valuationBox`).
 -/
 
 public section
@@ -186,5 +189,22 @@ theorem fourierIntegral_fourierIntegral_traceBilinForm {ι : Type*} [Fintype ι]
       forall_trace_mul_eq_one_iff_forall_valuation_le (setOf_eq_one_mem_nhds_zero hψ) h1 m Y
   · intro m
     rw [AddSubgroup.coe_matrix, Set.volume_matrix, Valuation.coe_leAddSubgroup, hvolume]
+
+omit [MeasurableSpace K] [BorelSpace K] in
+/-- **The annihilator of a coordinate box.** For a continuous nontrivial `ψ` and a bilinear form
+`B` on `K^ι`, the annihilator of `(P ^ m)^ι` for the character pairing `ψ (B (u, w))` is the
+preimage of `(P ^ (-ν(ψ) - m))^ι` under the Gram matrix of `B`. -/
+theorem coe_characterAnnihilator_valuationBox {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hψ : Continuous ψ) (h1 : ψ ≠ 1) {B : LinearMap.BilinForm K (ι → K)} (m : ℤ) :
+    ((valuationBox K ι m).characterAnnihilator ψ B : Set (ι → K)) =
+      Matrix.toLin' (LinearMap.BilinForm.toMatrix' B) ⁻¹'
+        (valuationBox K ι (-ψ.conductorExponent - m) : Set (ι → K)) := by
+  set A := LinearMap.BilinForm.toMatrix' B
+  have hB : ∀ u w, B u w = u ⬝ᵥ A.mulVec w := fun u w ↦ by
+    rw [← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
+  ext w
+  simp only [SetLike.mem_coe, AddSubgroup.mem_characterAnnihilator, mem_preimage,
+    Matrix.toLin'_apply', Matrix.mulVecLin_apply, mem_valuationBox, hB]
+  exact forall_dotProduct_eq_one_iff_forall_valuation_le (setOf_eq_one_mem_nhds_zero hψ) h1 m _
 
 end AddChar

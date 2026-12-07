@@ -35,6 +35,8 @@ along the differential-symbol presentation `Sₙ ⧸ Rₙ ≃ₗ[A] Ωⁿ`
 
 * `TauCeti.DeRham.freeDifferential_relations`: the free differential kills every relation.
 * `TauCeti.DeRham.d_elementary`: the value of `d` on elementary forms.
+* `TauCeti.DeRham.d_smul_of_D_eq_zero`: `d` commutes with multiplication by scalars
+  with vanishing Kähler differential.
 * `TauCeti.DeRham.d_unique`: the elementary-form rule determines `d`.
 * `TauCeti.DeRham.d_comp_d`: `d ∘ d = 0`.
 * `TauCeti.DeRham.oneEquiv_d_zeroEquiv_symm`: in degree zero, `d` is the universal derivation.
@@ -129,6 +131,14 @@ theorem d_elementary (c : B) (v : Fin n → B) :
       ιMulti B (n + 1) (Fin.cons (D A B c) fun i => D A B (v i)) := by
   rw [d, liftSymbols_elementary, freeDifferential_sym]
 
+/-- `d (c • dv₀ ∧ ⋯ ∧ dvₙ₋₁)` is the wedge of the differentials of the entries of
+`Fin.cons c v`; this is `d_elementary` with `D` taken entrywise. -/
+theorem d_elementary_cons (c : B) (v : Fin n → B) :
+    d A B n (elementary A c v) =
+      ιMulti B (n + 1) fun i => D A B ((Fin.cons c v : Fin (n + 1) → B) i) := by
+  rw [d_elementary]
+  exact congrArg (ιMulti B (n + 1)) (Fin.comp_cons (D A B) c v).symm
+
 /-- `d` composed with the evaluation of symbols is the free differential. -/
 theorem d_comp_symbolMap : d A B n ∘ₗ symbolMap A B n = freeDifferential A B n :=
   symbols_hom_ext fun c v => by simp
@@ -216,6 +226,14 @@ theorem d_smul (b : B) (ω : Forms A B n) :
     d A B n (b • ω) =
       TauCeti.ExteriorAlgebra.wedgeLeft (D A B b) n ω + b • d A B n ω :=
   Subtype.ext (by simp [coe_d, KaehlerDeRham.extDeriv_smul])
+
+/-- The de Rham differential commutes with multiplication by a scalar whose Kähler
+differential vanishes. -/
+theorem d_smul_of_D_eq_zero {b : B} (hb : D A B b = 0) (ω : Forms A B n) :
+    d A B n (b • ω) = b • d A B n ω := by
+  have hw : TauCeti.ExteriorAlgebra.wedgeLeft (D A B b) n ω = 0 :=
+    Subtype.ext (by simp [hb])
+  rw [d_smul, hw, zero_add]
 
 end
 

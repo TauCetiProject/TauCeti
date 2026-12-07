@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
@@ -49,6 +50,8 @@ and hence transfer from a closed immersion composite `i ≫ f` to `i.ker.subsche
 (`AlgebraicGeometry.Scheme.Hom.isFinite_ker_subschemeι_comp`,
 `AlgebraicGeometry.Scheme.Hom.flat_ker_subschemeι_comp`,
 `AlgebraicGeometry.Scheme.Hom.locallyOfFinitePresentation_ker_subschemeι_comp`).
+When the composite is finite and flat, the rank is preserved as well
+(`AlgebraicGeometry.Scheme.Hom.finrank_ker_subschemeι_comp`).
 
 The instance stating that finiteness of a morphism is local on the target
 (`AlgebraicGeometry.isZariskiLocalAtTarget_isFinite`) is in
@@ -68,6 +71,11 @@ open CategoryTheory
 namespace AlgebraicGeometry
 
 universe u
+
+/-- The spectrum of a module-finite `R`-algebra is finite over `Spec R`. -/
+instance isFinite_SpecMap_algebraMap (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
+    [Module.Finite R S] : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
+  (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
 
 /-- A finite morphism to the spectrum of a commutative ring has module-finite global sections,
 for any `R`-algebra structure on `Γ(X, ⊤)` given by the map of global sections. -/
@@ -179,6 +187,16 @@ instance isFinite_ker_subschemeι_comp [IsFinite (i ≫ f)] : IsFinite (i.ker.su
 /-- If `i : Z ⟶ X` is a closed immersion with `i ≫ f` flat, then `V(i.ker) ⟶ S` is flat. -/
 instance flat_ker_subschemeι_comp [Flat (i ≫ f)] : Flat (i.ker.subschemeι ≫ f) := by
   rw [← (Iso.inv_comp_eq (asIso i.toImage)).mpr (i.toImage_imageι_assoc f).symm]; infer_instance
+
+/-- For a closed immersion `i` with `i ≫ f` finite and flat, the closed subscheme cut out by
+`i.ker` has the same rank over the base. -/
+lemma finrank_ker_subschemeι_comp [Flat (i ≫ f)] [IsFinite (i ≫ f)] :
+    (i.ker.subschemeι ≫ f).finrank = (i ≫ f).finrank := by
+  calc
+    (i.ker.subschemeι ≫ f).finrank =
+        (i.toImage ≫ i.ker.subschemeι ≫ f).finrank :=
+      (finrank_comp_left_of_isIso i.toImage (i.ker.subschemeι ≫ f)).symm
+    _ = (i ≫ f).finrank := congrArg Scheme.Hom.finrank (i.toImage_imageι_assoc f)
 
 /-- If `i : Z ⟶ X` is a closed immersion with `i ≫ f` locally of finite presentation, then
 `V(i.ker) ⟶ S` is locally of finite presentation. -/

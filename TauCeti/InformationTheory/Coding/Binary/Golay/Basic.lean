@@ -178,8 +178,9 @@ private def messageEquiv : Fin 16 × Fin 256 ≃ (Fin 12 → ZMod 2) :=
   (Equiv.prodCongr finFunctionFinEquiv.symm finFunctionFinEquiv.symm).trans
     ((Fin.appendEquiv 4 8).trans (Equiv.piCongrRight fun _ ↦ (ZMod.finEquiv 2).toEquiv))
 
-private def weightTable (i : Fin 16) (j : Fin 256) : ℕ :=
-  (((#[
+-- Rows `0` to `7` of `weightTable`.
+private def weightTableLow : Array (Array (Array ℕ)) :=
+  #[
     #[
       #[0, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 12, 8, 12],
       #[8, 8, 8, 8, 8, 8, 8, 8, 8, 12, 12, 8, 8, 8, 12, 12],
@@ -315,7 +316,11 @@ private def weightTable (i : Fin 16) (j : Fin 256) : ℕ :=
       #[8, 12, 12, 12, 12, 12, 12, 16, 12, 12, 12, 16, 16, 16, 12, 16],
       #[16, 12, 12, 12, 12, 12, 12, 16, 12, 16, 16, 16, 16, 12, 16, 16],
       #[12, 16, 12, 16, 12, 12, 16, 16, 12, 16, 16, 12, 12, 16, 12, 16],
-      #[12, 16, 16, 12, 16, 16, 16, 16, 12, 12, 16, 16, 16, 16, 16, 16]],
+      #[12, 16, 16, 12, 16, 16, 16, 16, 12, 12, 16, 16, 16, 16, 16, 16]]]
+
+-- Rows `8` to `15` of `weightTable`.
+private def weightTableHigh : Array (Array (Array ℕ)) :=
+  #[
     #[
       #[8, 8, 8, 8, 8, 8, 12, 12, 8, 8, 8, 8, 12, 8, 8, 12],
       #[8, 12, 8, 12, 12, 8, 8, 12, 8, 8, 12, 12, 8, 12, 8, 12],
@@ -452,7 +457,10 @@ private def weightTable (i : Fin 16) (j : Fin 256) : ℕ :=
       #[12, 16, 16, 16, 16, 16, 12, 16, 12, 16, 16, 16, 12, 16, 16, 16],
       #[12, 12, 16, 16, 16, 12, 12, 16, 16, 16, 16, 16, 16, 16, 16, 16],
       #[12, 16, 12, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 24]]]
-  )[i.val]!)[j.val / 16]!)[j.val % 16]!
+
+private def weightTable (i : Fin 16) (j : Fin 256) : ℕ :=
+  let row := if i.val < 8 then weightTableLow[i.val]! else weightTableHigh[i.val - 8]!
+  (row[j.val / 16]!)[j.val % 16]!
 
 -- Separate certificates keep each kernel computation within the default resource limits.
 private theorem weightTable_correct_0 :

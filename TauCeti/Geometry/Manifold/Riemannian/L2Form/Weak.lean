@@ -29,8 +29,10 @@ Their adjoints are the **weak** operators of distribution theory:
 
 As adjoints they are closed, and on an oriented boundaryless manifold they are densely defined
 and extend `d` and `d*` on compactly supported smooth forms, because `d*` is formally adjoint to
-`d` there (`TauCeti.compactlySupportedForms.inner_toL2Form_mextDerivₗ`). The weak exterior
-derivative still squares to zero on smooth exact forms
+`d` there (`TauCeti.compactlySupportedForms.inner_toL2Form_mextDerivₗ`). In particular `d` on
+compactly supported smooth forms is closable (`TauCeti.L2Form.isClosable_toL2Operator_mextDerivₗ`),
+and so is `d*` (`TauCeti.L2Form.isClosable_toL2Operator_codifferential`).
+The weak exterior derivative still squares to zero on smooth exact forms
 (`TauCeti.L2Form.range_toL2Operator_mextDerivₗ_le_ker_weakExtDeriv`), so these operators form a
 Hilbert complex, whose Hodge decomposition is in
 `TauCeti.Geometry.Manifold.Riemannian.L2Form.HodgeDecomposition`. A compactly supported smooth
@@ -322,6 +324,38 @@ theorem dense_domain_weakCodifferential (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + l = m) :
     Dense ((weakCodifferential I M k).domain : Set (L2Form I M (k + 1))) :=
   (dense_domain_toL2Operator _).mono (toL2Operator_codifferential_le_weakCodifferential o hkl).1
+
+/-- On an oriented boundaryless manifold, the adjoint of the weak codifferential extends the
+exterior derivative of compactly supported smooth forms. -/
+theorem toL2Operator_mextDerivₗ_le_adjoint_weakCodifferential
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) :
+    toL2Operator (compactlySupportedForms.mextDerivₗ I M k) ≤ (weakCodifferential I M k)† :=
+  LinearPMap.le_adjoint_adjoint (dense_domain_toL2Operator _)
+    (dense_domain_weakCodifferential o hkl)
+
+/-- On an oriented boundaryless manifold, the adjoint of the weak exterior derivative extends the
+codifferential of compactly supported smooth forms. -/
+theorem toL2Operator_codifferential_le_adjoint_weakExtDeriv
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) :
+    toL2Operator (codifferential o hkl) ≤ (weakExtDeriv o hkl)† :=
+  LinearPMap.le_adjoint_adjoint (dense_domain_toL2Operator _) (dense_domain_weakExtDeriv o hkl)
+
+/-- On an oriented boundaryless manifold, the exterior derivative of compactly supported smooth
+forms is closable as an operator on `L²` forms, since its adjoint, the weak codifferential, is
+densely defined. -/
+theorem isClosable_toL2Operator_mextDerivₗ (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) :
+    (toL2Operator (compactlySupportedForms.mextDerivₗ I M k)).IsClosable :=
+  LinearPMap.isClosable_of_dense_adjoint_domain (dense_domain_toL2Operator _)
+    (dense_domain_weakCodifferential o hkl)
+
+/-- On an oriented boundaryless manifold, the codifferential of compactly supported smooth forms
+is closable as an operator on `L²` forms, since its adjoint, the weak exterior derivative, is
+densely defined. -/
+theorem isClosable_toL2Operator_codifferential (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) : (toL2Operator (codifferential o hkl)).IsClosable :=
+  LinearPMap.isClosable_of_dense_adjoint_domain (dense_domain_toL2Operator _)
+    (dense_domain_weakExtDeriv o hkl)
 
 /-- On an oriented boundaryless manifold, a compactly supported smooth form is weakly closed
 exactly when it is closed. -/

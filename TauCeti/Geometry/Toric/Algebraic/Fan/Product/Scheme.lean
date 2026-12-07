@@ -46,9 +46,11 @@ public section
 
 open AlgebraicGeometry CategoryTheory Limits
 
+universe v
+
 namespace TauCeti.Toric
 
-variable {N N' : Type} {V V' : Type*} [AddCommGroup N] [AddCommGroup N']
+variable {N N' : Type} {V V' : Type v} [AddCommGroup N] [AddCommGroup N']
   [AddCommGroup V] [AddCommGroup V'] [Module ℝ V] [Module ℝ V']
   {i : N →+ V} {i' : N' →+ V'}
 
@@ -254,7 +256,7 @@ end Fan
 
 namespace FanHom
 
-variable {N₀ N₁ N₂ : Type} {V₀ V₁ V₂ : Type*} [AddCommGroup N₀] [AddCommGroup N₁]
+variable {N₀ N₁ N₂ : Type} {V₀ V₁ V₂ : Type v} [AddCommGroup N₀] [AddCommGroup N₁]
   [AddCommGroup N₂] [AddCommGroup V₀] [AddCommGroup V₁] [AddCommGroup V₂] [Module ℝ V₀]
   [Module ℝ V₁] [Module ℝ V₂] {i₀ : N₀ →+ V₀} {i₁ : N₁ →+ V₁} {i₂ : N₂ →+ V₂}
   {Phi : Fan i} {Psi : Fan i'} {Omega : Fan i₀} {Phi₁ : Fan i₁} {Psi₁ : Fan i₂}

@@ -7,11 +7,18 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Schwartz
-public import TauCeti.Analysis.PDE.Wave.DuhamelStrichartz
+public import TauCeti.Analysis.PDE.Wave.Classical.Basic
+public import TauCeti.Analysis.PDE.Wave.Duhamel.Strichartz
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import Mathlib.Order.Filter.AtTopBot.Interval
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
+import TauCeti.Analysis.PDE.Wave.DistributionalUniqueness
+import TauCeti.Analysis.PDE.Wave.WeakSolution
 import TauCeti.Analysis.SpecificLimits.DyadicSum
+import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Series
 
@@ -94,7 +101,20 @@ When the data are `L²` functions `f₀`, `g₀` and the forcing is a function `
 integrable on `[0, T]`, with blocks `Gⱼ(s) = Pⱼ G₀(s)`, any such sum agrees with Duhamel's formula
 `waveDuhamelSolution ℂ f₀ g₀ G₀ t` for almost every `t ∈ [0, T]`
 (`ContDiffBump.ae_ae_eq_waveDuhamelSolution_of_tendsto`), so the series extends Duhamel's formula
-to these data and forcings.
+to these data and forcings. In particular, for Schwartz data `f₀`, `g₀` and zero forcing the sum is
+the classical solution `TauCeti.waveSolution f₀ g₀ t` for almost every `t ∈ [0, T]`
+(`ContDiffBump.ae_ae_eq_waveSolution_of_tendsto`). Schwartz functions lie in `\dot B^γ_{2,1}` for
+every `γ > -n / 2` (`SchwartzMap.memHomogeneousBesov_two`), so they are admissible data whenever
+`γ - 1 > -n / 2`, which holds at every wave-admissible pair in dimension `n ≥ 3`.
+
+For `1 < r ≤ ∞`, the sum `U` is the only weak solution of the Cauchy problem in
+`L¹([0, T]; L^r_x)`, and hence in each Strichartz class `L^q([0, T]; L^r_x)` above: every weak
+solution `V` in that class, tested as above against smooth `θ`, agrees with `U` for almost every
+`t ∈ [0, T]`
+(`ContDiffBump.ae_eq_of_hasSum_setIntegral_smul_inner_of_tendsto_sum_waveDuhamelSolution_block`).
+This is the uniqueness theorem for the wave equation in `L¹_t L^r_x`
+(`TauCeti.ae_eq_of_forall_setIntegral_deriv_deriv_smul_integral_inner_sub_eq`), applied to `V` and
+`U`.
 
 ## The argument
 
@@ -128,10 +148,14 @@ and in `L^r` are both limits in measure, so they agree almost everywhere
   the pairs `(∞, r)`.
 * `ContDiffBump.ae_ae_eq_waveDuhamelSolution_of_tendsto`: for `L²` data and forcing the series sums
   to Duhamel's formula.
+* `ContDiffBump.ae_ae_eq_waveSolution_of_tendsto`: for Schwartz data and zero forcing the series
+  sums to the classical solution.
 * `ContDiffBump.hasSum_integral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block`: the sum of
   the series solves the forced wave equation on `(0, T)` in the sense of distributions.
 * `ContDiffBump.hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block`: the sum of
   the series is a weak solution of the Cauchy problem on `[0, T)` with the data `f` and `g`.
+* `ContDiffBump.ae_eq_of_hasSum_setIntegral_smul_inner_of_tendsto_sum_waveDuhamelSolution_block`:
+  it is the only weak solution in `L¹([0, T]; L^r_x)`.
 
 ## References
 
@@ -360,12 +384,11 @@ theorem exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block {q : �
 the pairs `(∞, r)`.** Let `E` be nontrivial of dimension `n`, let `Pⱼ` be the homogeneous
 Littlewood–Paley blocks built from `φ`, let `2 ≤ r ≤ ∞` and `γ = n / 2 - n / r`. Let `(q₁, r₁)` be
 wave-admissible with `2 ≤ q₁ ≤ ∞` and `2 ≤ r₁`, with Hölder conjugates `p₁` and `r₁'`, where
-`q₁ = 2` only if `1 + (n - 1) / r₁ = (n - 1) / 2` in dimension `n ≥ 4`, and put
-`γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that the following holds for every `T`, all
-data `f ∈ \dot B^γ_{2,1}` and `g ∈ \dot B^{γ - 1}_{2,1}`, and every family `F(s)` of tempered
-distributions whose blocks `Gⱼ(s) = Pⱼ F(s)` at the times `s ∈ [0, T]` are `L²` functions,
-integrable on `[0, T]`, with `∑ⱼ 2^{j(γ + γ₁ - 1)} ‖Gⱼ‖_{L^{p₁}([0, T]; L^{r₁'}_x)} < ∞`: the
-dyadic series
+`q₁ = 2` only in dimension `n ≥ 4`, and put `γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such
+that the following holds for every `T`, all data `f ∈ \dot B^γ_{2,1}` and
+`g ∈ \dot B^{γ - 1}_{2,1}`, and every family `F(s)` of tempered distributions whose blocks
+`Gⱼ(s) = Pⱼ F(s)` at the times `s ∈ [0, T]` are `L²` functions, integrable on `[0, T]`, with
+`∑ⱼ 2^{j(γ + γ₁ - 1)} ‖Gⱼ‖_{L^{p₁}([0, T]; L^{r₁'}_x)} < ∞`: the dyadic series
 
 `∑ⱼ (cos(tD) Pⱼ f + D⁻¹ sin(tD) Pⱼ g + ∫₀ᵗ D⁻¹ sin((t - s)D) Gⱼ(s) ds)`
 
@@ -381,8 +404,7 @@ theorem exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block {r 
     [r₁'.HolderConjugate r₁] (hq₁ : 2 ≤ q₁) (hr₁ : 2 ≤ r₁)
     (hqr₁ : 2 * (q₁⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2)
-    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E ∧
-      1 + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
+    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E) :
     ∃ C : ℝ≥0, ∀ (T : ℝ) (f : HomogeneousBesovSpace ℂ φ ((Module.finrank ℝ E : ℝ) / 2 -
         Module.finrank ℝ E * (r⁻¹).toReal) 2 1)
       (g : HomogeneousBesovSpace ℂ φ ((Module.finrank ℝ E : ℝ) / 2 -
@@ -440,9 +462,47 @@ theorem ae_ae_eq_waveDuhamelSolution_of_tendsto {r : ℝ≥0∞} [Fact (1 ≤ r)
     ((φ.tendsto_sum_fourierMultiplierCLM_littlewoodPaley hm _).congr fun N ↦ ?_)
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   -- The blocks of the Besov data are the `L²` blocks of `f₀` and `g₀`.
-  rw [fourierMultiplierCLM_waveDuhamelSolution _ _ _ hGt,
+  rw [fourierMultiplierCLM_waveDuhamelSolution _ _ _ hGt.waveSinPropagator_sub_apply,
     HomogeneousBesovSpace.block_eq_fourierMultiplierCLM hf (hm j),
     HomogeneousBesovSpace.block_eq_fourierMultiplierCLM hg (hm j)]
+
+/-- **For Schwartz data the dyadic series sums to the classical solution.** Let `f₀` and `g₀` be
+Schwartz functions, given as elements `f ∈ \dot B^γ_{2,b}` and `g ∈ \dot B^{γ'}_{2,b'}`; for
+`γ, γ' > -n / 2` and `b, b' ≠ 0` they are such elements by `SchwartzMap.memHomogeneousBesov_two`.
+If the dyadic series of the free wave equation
+
+`∑ⱼ (cos(tD) Pⱼ f + D⁻¹ sin(tD) Pⱼ g)`
+
+converges in `L^r` to `U(t)` for almost every `t ∈ [0, T]`, then `U(t)` is the classical solution
+`TauCeti.waveSolution f₀ g₀ t` of `∂ₜ²u = Δu`, `u(0) = f₀`, `∂ₜu(0) = g₀`, for almost every
+`t ∈ [0, T]`. So with zero forcing and Schwartz data, the sums of
+`ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block` and
+`ContDiffBump.exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block` are the
+classical solution. -/
+theorem ae_ae_eq_waveSolution_of_tendsto {r : ℝ≥0∞} [Fact (1 ≤ r)] {γ γ' : ℝ} {b b' : ℝ≥0∞}
+    {f : HomogeneousBesovSpace ℂ φ γ 2 b} {g : HomogeneousBesovSpace ℂ φ γ' 2 b'}
+    {f₀ g₀ : 𝓢(E, ℂ)} (hf : f.toDistr = f₀) (hg : g.toDistr = g₀) {T : ℝ}
+    {U : ℝ → Lp ℂ r (volume : Measure E)}
+    (hU : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ℤ ↦ eLpNorm (⇑(U t) -
+      ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) 0 t)) r volume) atTop (𝓝 0)) :
+    ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), ⇑(U t) =ᵐ[volume] waveSolution f₀ g₀ t := by
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
+    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+  have hf₀ : f.toDistr = ((f₀.toLp 2 : Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) := by
+    rw [hf, Lp.toTemperedDistribution_toLp_eq]
+  have hg₀ : g.toDistr = ((g₀.toLp 2 : Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) := by
+    rw [hg, Lp.toTemperedDistribution_toLp_eq]
+  have hU' : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ℤ ↦ eLpNorm (⇑(U t) -
+      ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j)
+        (fun τ ↦ Lp.fourierMultiplierCLM ℂ (m j) ((0 : ℝ → Lp ℂ 2 (volume : Measure E)) τ)) t))
+        r volume) atTop (𝓝 0) := by
+    simpa only [Pi.zero_apply, map_zero, ← Pi.zero_def] using hU
+  have h := φ.ae_ae_eq_waveDuhamelSolution_of_tendsto hf₀ hg₀ hm
+    (integrableOn_zero : IntegrableOn (0 : ℝ → Lp ℂ 2 (volume : Measure E)) (Set.Icc 0 T)) hU'
+  filter_upwards [h] with t ht
+  rw [waveDuhamelSolution_zero_forcing] at ht
+  exact ht.trans (waveSolution_ae_eq_waveCosPropagator_add_waveSinPropagator f₀ g₀ t).symm
 
 omit [Nontrivial E] in
 /-- **The sum of the dyadic Duhamel series solves the forced wave equation.** Let
@@ -488,7 +548,8 @@ theorem hasSum_integral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block {r q 
       ∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t =
         waveDuhamelSolution ℂ (∑ j ∈ s, f.block j) (∑ j ∈ s, g.block j) (∑ j ∈ s, G j) t :=
     (waveDuhamelSolution_sum s _ _ fun j _ ↦ ((hG j).mono_set
-      (Set.uIcc_subset_Icc ⟨le_rfl, ht.1.trans ht.2⟩ ht)).intervalIntegrable).symm
+      (Set.uIcc_subset_Icc ⟨le_rfl, ht.1.trans ht.2⟩ ht)).intervalIntegrable
+        |>.waveSinPropagator_sub_apply).symm
   have hae' : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ℤ ↦
       eLpNorm (⇑(U t) - ⇑(waveDuhamelSolution ℂ (∑ j ∈ s, f.block j) (∑ j ∈ s, g.block j)
         (∑ j ∈ s, G j) t)) r volume) atTop (𝓝 0) := by
@@ -561,5 +622,126 @@ theorem hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block {r
     ψ hθ hθT hθ'T).sub hdata using 1
   · exact funext fun j ↦ (add_sub_cancel_left _ _).symm
   · ring
+
+omit [Nontrivial E] in
+/-- The pairings `t ↦ ∫ ⟪ψ(x), U(t)(x)⟫ dx` of a limit `U` of the dyadic Duhamel series in `L^r` at
+almost every `t ∈ [0, T]` with Schwartz functions are almost everywhere strongly measurable on
+`[0, T]`, as almost everywhere limits of those of the partial sums, which are continuous on
+`[0, T]` with values in `L²`. -/
+private theorem aestronglyMeasurable_integral_inner_of_tendsto_sum_waveDuhamelSolution_block
+    {r : ℝ≥0∞} [Fact (1 ≤ r)] {γ γ' : ℝ} {b b' : ℝ≥0∞} {f : HomogeneousBesovSpace ℂ φ γ 2 b}
+    {g : HomogeneousBesovSpace ℂ φ γ' 2 b'} {T : ℝ} (hT : 0 ≤ T)
+    {G : ℤ → ℝ → Lp ℂ 2 (volume : Measure E)} (hG : ∀ j, IntegrableOn (G j) (Set.Icc 0 T))
+    {U : ℝ → Lp ℂ r (volume : Measure E)}
+    (hae : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ℤ ↦ eLpNorm (⇑(U t) -
+      ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t)) r volume) atTop
+        (𝓝 0))
+    (ψ : 𝓢(E, ℂ)) :
+    AEStronglyMeasurable (fun t ↦ ∫ x, ⟪ψ x, U t x⟫_ℂ) (volume.restrict (Set.Icc 0 T)) := by
+  have : ((1 - r⁻¹)⁻¹).HolderConjugate r :=
+    (ENNReal.HolderConjugate.inv_one_sub_inv' Fact.out).symm
+  refine aestronglyMeasurable_integral_inner_of_tendsto_eLpNorm_sub (l := atTop)
+    (u := fun s t ↦ ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t))
+    (U := fun t ↦ ⇑(U t)) (ψ.memLp (1 - r⁻¹)⁻¹ volume) (ae_of_all _ fun t ↦ Lp.memLp (U t))
+    (ae_of_all _ fun t s ↦ (ψ.memLp 2 volume).integrable_inner_of_holderConjugate (Lp.memLp _))
+    (fun s ↦ ?_) hae
+  -- The partial sums are continuous on `[0, T]` with values in `L²`.
+  have hc : ContinuousOn (fun t ↦ ∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t)
+      (Set.Icc 0 T) :=
+    continuousOn_finsetSum s fun j _ ↦
+      continuousOn_waveDuhamelSolution_of_integrableOn _ _ le_rfl hT (hG j)
+  have hm : AEStronglyMeasurable (fun t ↦ ⟪ψ.toLp 2 volume,
+      ∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t⟫_ℂ)
+        (volume.restrict (Set.Icc 0 T)) :=
+    ((continuous_const.inner continuous_id).comp_continuousOn hc).aestronglyMeasurable
+      measurableSet_Icc
+  exact hm.congr (ae_of_all _ fun t ↦ (ψ.integral_inner_eq_inner_toLp _).symm)
+
+omit [Nontrivial E] in
+open scoped ContDiff in
+/-- **The sum of the dyadic Duhamel series is the unique weak solution in `L¹([0, T]; L^r_x)`.**
+Let `1 < r ≤ ∞`, let `f ∈ \dot B^γ_{2,1}` and `g ∈ \dot B^{γ'}_{2,1}` with `γ, γ' ≤ n / 2`, let
+`Gⱼ : ℝ → L²(E)`, `j ∈ ℤ`, be integrable on `[0, T]`, `T ≥ 0`, and let `U : ℝ → L^r` be a limit of
+the dyadic Duhamel series
+
+`∑ⱼ (cos(tD) Pⱼ f + D⁻¹ sin(tD) Pⱼ g + ∫₀ᵗ D⁻¹ sin((t - s)D) Gⱼ(s) ds)`
+
+in `L^r` for almost every `t ∈ [0, T]` and in `L^q([0, T]; L^r_x)` for some `1 ≤ q`, with
+`‖U‖_{L^q([0, T]; L^r_x)}` finite. The sums of
+`ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block` and
+`ContDiffBump.exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block` are such limits,
+by their Strichartz estimates. Let `V : ℝ → L^r` have `t ↦ ‖V(t)‖_r` integrable on `[0, T]`, with
+each pairing `t ↦ ∫ ⟪ψ(x), V(t)(x)⟫ dx` with a Schwartz function `ψ` almost everywhere strongly
+measurable there, and let `V` be a weak solution of the same Cauchy problem `∂ₜ²V - ΔV = ∑ⱼ Gⱼ`,
+`V(0) = f`, `∂ₜV(0) = g` on `[0, T)`, in the sense in which `U` is one
+(`ContDiffBump.hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block`), tested
+against `θ(t) ψ(x)` for every Schwartz function `ψ` and every smooth real `θ` with
+`θ(T) = θ'(T) = 0`:
+
+`∑ⱼ ∫₀ᵀ θ(t) ⟪ψ, Gⱼ(t)⟫ dt = ∫₀ᵀ θ''(t) ∫ ⟪ψ(x), V(t)(x)⟫ dx dt`
+`  - ∫₀ᵀ θ(t) ∫ ⟪Δψ(x), V(t)(x)⟫ dx dt - θ(0) ⟨g, conj ψ⟩ + θ'(0) ⟨f, conj ψ⟩`.
+
+Then `V(t) = U(t)` for almost every `t ∈ [0, T]`. So the Cauchy problem with Besov data and dyadic
+forcing has exactly one weak solution in `L¹([0, T]; L^r_x)`, and in each Strichartz class
+`L^q([0, T]; L^r_x)`, `q ≥ 1`, that contains it; in particular any two limits of the series agree
+almost everywhere on `[0, T]`. -/
+theorem ae_eq_of_hasSum_setIntegral_smul_inner_of_tendsto_sum_waveDuhamelSolution_block
+    {r q : ℝ≥0∞} [Fact (1 ≤ r)] (hr : r ≠ 1) (hq : 1 ≤ q) {γ γ' : ℝ}
+    (hγ : γ ≤ (Module.finrank ℝ E : ℝ) / 2) (hγ' : γ' ≤ (Module.finrank ℝ E : ℝ) / 2)
+    {f : HomogeneousBesovSpace ℂ φ γ 2 1} {g : HomogeneousBesovSpace ℂ φ γ' 2 1} {T : ℝ}
+    (hT : 0 ≤ T) {G : ℤ → ℝ → Lp ℂ 2 (volume : Measure E)}
+    (hG : ∀ j, IntegrableOn (G j) (Set.Icc 0 T)) {U : ℝ → Lp ℂ r (volume : Measure E)}
+    (hae : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ℤ ↦ eLpNorm (⇑(U t) -
+      ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t)) r volume) atTop
+        (𝓝 0))
+    (hlim : Tendsto (fun s : Finset ℤ ↦ eLpNorm (fun t ↦ eLpNorm (⇑(U t) -
+      ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t)) r volume) q
+        (volume.restrict (Set.Icc 0 T))) atTop (𝓝 0))
+    (hU : eLpNorm (fun t ↦ ‖U t‖ₑ) q (volume.restrict (Set.Icc 0 T)) ≠ ⊤)
+    {V : ℝ → Lp ℂ r (volume : Measure E)} (hV : IntegrableOn (fun t ↦ ‖V t‖) (Set.Icc 0 T))
+    (hVm : ∀ ψ : 𝓢(E, ℂ), AEStronglyMeasurable (fun t ↦ ∫ x, ⟪ψ x, V t x⟫_ℂ)
+      (volume.restrict (Set.Icc 0 T)))
+    (hVsol : ∀ (ψ : 𝓢(E, ℂ)) (θ : ℝ → ℝ), ContDiff ℝ ∞ θ → θ T = 0 → deriv θ T = 0 →
+      HasSum (fun j ↦ ∫ t in Set.Icc 0 T, θ t • ⟪ψ.toLp 2, G j t⟫_ℂ)
+        ((∫ t in Set.Icc 0 T, deriv (deriv θ) t • ∫ x, ⟪ψ x, V t x⟫_ℂ) -
+          (∫ t in Set.Icc 0 T, θ t • ∫ x, ⟪(Δ ψ) x, V t x⟫_ℂ) -
+          θ 0 • HomogeneousBesovSpace.realization
+            (HomogeneousBesovSpace.realizationCondition_two_of_le hγ' le_rfl) g
+            (SchwartzMap.conjCLM ψ) +
+          deriv θ 0 • HomogeneousBesovSpace.realization
+            (HomogeneousBesovSpace.realizationCondition_two_of_le hγ le_rfl) f
+            (SchwartzMap.conjCLM ψ))) :
+    V =ᵐ[volume.restrict (Set.Icc 0 T)] U := by
+  set ρ := volume.restrict (Set.Icc (0 : ℝ) T)
+  -- `t ↦ ‖U t‖_r` lies in `L^q`, hence in `L¹`, on `[0, T]`.
+  have hUq : MemLp (fun t ↦ ‖U t‖ₑ) q ρ := memLp_iff.2 (lt_top_iff_ne_top.2 hU)
+  have hU1 : IntegrableOn (fun t ↦ ‖U t‖) (Set.Icc 0 T) := by
+    have h1 := hUq.mono_exponent hq
+    refine (integrable_toReal_of_lintegral_ne_top h1.aestronglyMeasurable.aemeasurable ?_).congr
+      (ae_of_all _ fun t ↦ toReal_eNorm _)
+    convert h1.eLpNorm_ne_top using 1
+    rw [eLpNorm_one_eq_lintegral_eNorm]
+    · simp
+    · exact h1.aestronglyMeasurable
+  -- The pairings of `U` are measurable, as limits of those of the partial sums.
+  have hUm := φ.aestronglyMeasurable_integral_inner_of_tendsto_sum_waveDuhamelSolution_block hT hG
+    hae
+  refine ae_eq_of_forall_setIntegral_deriv_deriv_smul_integral_inner_sub_eq hr hV hU1 hVm hUm
+    fun ψ θ hθ hθT hθ'T ↦ ?_
+  -- `U` is a weak solution with the same data and forcing, tested against `θ` read in `ℂ`.
+  have hθd : Differentiable ℝ θ := hθ.differentiable (by simp)
+  have hθd' : Differentiable ℝ (deriv θ) :=
+    (contDiff_infty_iff_deriv.1 hθ).2.differentiable (by simp)
+  have hd : deriv (fun t ↦ (θ t : ℂ)) = fun t ↦ ((deriv θ t : ℝ) : ℂ) :=
+    funext fun t ↦ (hθd t).hasDerivAt.ofReal_comp.deriv
+  have hdd : deriv (deriv fun t ↦ (θ t : ℂ)) = fun t ↦ ((deriv (deriv θ) t : ℝ) : ℂ) := by
+    rw [hd]
+    exact funext fun t ↦ (hθd' t).hasDerivAt.ofReal_comp.deriv
+  have hUsol := φ.hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block hq hγ hγ'
+    hT hG hae hlim ψ (θ := fun t ↦ (θ t : ℂ))
+    ((Complex.ofRealCLM.contDiff.comp hθ).of_le (by simp)) (by simp [hθT]) (by simp [hd, hθ'T])
+  rw [hdd, hd] at hUsol
+  simp only [← Complex.real_smul] at hUsol
+  linear_combination (hVsol ψ θ hθ hθT hθ'T).unique hUsol
 
 end ContDiffBump

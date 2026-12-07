@@ -41,6 +41,8 @@ parameters. Hence base change preserves algebraicity on the identity component.
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.AlgebraicInfinityType.baseChange_baseChange`: base change of
+  algebraic infinity types is transitive in a tower.
 * `TauCeti.GlobalNumberFields.AlgebraicInfinityType.toContinuous_baseChange`,
   `TauCeti.GlobalNumberFields.FiniteOrderInfinityType.toContinuous_baseChange`: base change
   commutes with the passage to continuous parameters.
@@ -167,6 +169,17 @@ def baseChange : AlgebraicInfinityType K →+ AlgebraicInfinityType L :=
 theorem baseChange_apply (n : AlgebraicInfinityType K) (τ : L →+* ℂ) :
     baseChange L n τ = n (τ.comp (algebraMap K L)) :=
   (rfl)
+
+/-- **Base change is transitive**: base change along `K → L → M` in two steps is base change
+along the composite. In particular, a type of `M` pulled back from `K` is the pullback of the
+type of `L` pulled back from `K`. -/
+@[simp]
+theorem baseChange_baseChange {M : Type*} [Field M] [Algebra L M] [Algebra K M]
+    [IsScalarTower K L M] (n : AlgebraicInfinityType K) :
+    baseChange M (baseChange L n) = baseChange M n := by
+  funext τ
+  rw [baseChange_apply, baseChange_apply, baseChange_apply, RingHom.comp_assoc,
+    ← IsScalarTower.algebraMap_eq]
 
 /-- **Base change commutes with the passage to continuous parameters** for algebraic infinity
 types. -/

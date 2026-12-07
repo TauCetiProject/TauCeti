@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
-import TauCeti.Analysis.Sobolev.Cylinder.Glued.Index
+import TauCeti.Analysis.Sobolev.Strip.Glued.Index
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.Continuation
+import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.ModelData
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
@@ -49,7 +51,7 @@ coefficient field `TauCeti.gluedCoeff` of the two comparison operators from `x�
 to `x₊`, for every neck length `R ≥ 1`. Their coefficient fields are constant near the glued
 ends, equal to that of the stationary cylinder over `y`. The additivity of the index under linear
 gluing on the cylinder
-(`TauCeti.CylinderSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq`)
+(`TauCeti.StripSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq`)
 then gives the sum of the indices for long necks.
 
 ## References
@@ -69,41 +71,6 @@ namespace TauCeti.SymplecticForm
 section Interpolation
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- The cylinder `x(t) + β(s) (x'(t) - x(t))` from the loop `x` to the loop `x'`, the smooth path
-`TauCeti.smoothSegmentPath` from `x(t)` to `x'(t)` in each loop. -/
-private noncomputable def loopInterpolation (x x' : ℝ → V) (z : ℝ × ℝ) : V :=
-  smoothSegmentPath (x z.2) (x' z.2) z.1
-
-private theorem contDiff_loopInterpolation {x x' : ℝ → V} (hx : ContDiff ℝ 1 x)
-    (hx' : ContDiff ℝ 1 x') : ContDiff ℝ 1 (loopInterpolation x x') := by
-  have h : loopInterpolation x x' = fun z ↦ x z.2 + smoothTransition z.1 • (x' z.2 - x z.2) :=
-    funext fun z ↦ smoothSegmentPath_def _ _ z.1
-  rw [h]
-  exact (hx.comp contDiff_snd).add ((smoothTransition.contDiff.comp contDiff_fst).smul
-    ((hx'.comp contDiff_snd).sub (hx.comp contDiff_snd)))
-
-/-- The interpolating cylinder from `x` to `x'` has loops converging uniformly to `x` at `-∞` and
-to `x'` at `+∞`, with slice defects for the vector fields of `x` and `x'` tending uniformly to
-zero there. -/
-private theorem tendstoUniformlyOn_loopInterpolation {X X' : ℝ → V → V} {x x' : ℝ → V}
-    (hx : ∀ t, HasDerivAt x (X t (x t)) t) (hx' : ∀ t, HasDerivAt x' (X' t (x' t)) t) :
-    (TendstoUniformlyOn (fun s t ↦ loopInterpolation x x' (s, t)) x atBot (Icc 0 1) ∧
-      TendstoUniformlyOn (fun s t ↦ sliceDefect X (loopInterpolation x x') (s, t)) 0 atBot
-        (Icc 0 1)) ∧
-    (TendstoUniformlyOn (fun s t ↦ loopInterpolation x x' (s, t)) x' atTop (Icc 0 1) ∧
-      TendstoUniformlyOn (fun s t ↦ sliceDefect X' (loopInterpolation x x') (s, t)) 0 atTop
-        (Icc 0 1)) :=
-  have hbot := tendstoUniformly_and_sliceDefect_of_eventuallyEq (u := loopInterpolation x x') hx
-    ((eventually_lt_atBot 0).mono fun _ hs _ ↦ eventually_of_mem
-      ((isOpen_lt continuous_fst continuous_const).mem_nhds hs) fun _ hw ↦
-        smoothSegmentPath_of_nonpos _ _ (le_of_lt hw))
-  have htop := tendstoUniformly_and_sliceDefect_of_eventuallyEq (u := loopInterpolation x x') hx'
-    ((eventually_gt_atTop 1).mono fun _ hs _ ↦ eventually_of_mem
-      ((isOpen_lt continuous_const continuous_fst).mem_nhds hs) fun _ hw ↦
-        smoothSegmentPath_of_one_le _ _ (le_of_lt hw))
-  ⟨⟨hbot.1.tendstoUniformlyOn, hbot.2.tendstoUniformlyOn⟩,
-    ⟨htop.1.tendstoUniformlyOn, htop.2.tendstoUniformlyOn⟩⟩
 
 /-- The cylinder `x₋ + β(s + R) (y - x₋) + β(s - R) (x₊ - y)` obtained by gluing the interpolating
 cylinders from `x₋` to `y` and from `y` to `x₊` along a neck of length `2 R`. -/
@@ -130,7 +97,7 @@ private theorem gluedLoopInterpolation_of_neg {xm y xp : ℝ → V} {R : ℝ} (h
 private theorem gluedLoopInterpolation_of_nonneg {xm y xp : ℝ → V} {R : ℝ} (hR : 1 ≤ R) {s : ℝ}
     (hs : 0 ≤ s) (t : ℝ) :
     gluedLoopInterpolation xm y xp R (s, t) = loopInterpolation y xp (s - R, t) := by
-  simp only [gluedLoopInterpolation, loopInterpolation,
+  simp only [gluedLoopInterpolation, loopInterpolation_apply,
     smoothSegmentPath_of_one_le _ _ (show 1 ≤ s + R by linarith), smoothSegmentPath_def]
 
 /-- The glued cylinder runs from `x₋` to `x₊`, for `R ≥ 0`. -/
@@ -149,14 +116,14 @@ private theorem tendstoUniformlyOn_gluedLoopInterpolation {Xm Xp : ℝ → V →
     (u := gluedLoopInterpolation xm y xp R) hxm
     ((eventually_lt_atBot (-R)).mono fun _ hs _ ↦ eventually_of_mem
       ((isOpen_lt continuous_fst continuous_const).mem_nhds hs) fun w (hw : w.1 < -R) ↦ by
-        simp [gluedLoopInterpolation, loopInterpolation,
+        simp [gluedLoopInterpolation, loopInterpolation_apply,
           smoothSegmentPath_of_nonpos _ _ (show w.1 + R ≤ 0 by linarith),
           smoothTransition.zero_of_nonpos (show w.1 - R ≤ 0 by linarith)])
   have htop := tendstoUniformly_and_sliceDefect_of_eventuallyEq
     (u := gluedLoopInterpolation xm y xp R) hxp
     ((eventually_gt_atTop (R + 1)).mono fun _ hs _ ↦ eventually_of_mem
       ((isOpen_lt continuous_const continuous_fst).mem_nhds hs) fun w (hw : R + 1 < w.1) ↦ by
-        simp only [gluedLoopInterpolation, loopInterpolation,
+        simp only [gluedLoopInterpolation, loopInterpolation_apply,
           smoothSegmentPath_of_one_le _ _ (show 1 ≤ w.1 + R by linarith),
           smoothTransition.one_of_one_le (show 1 ≤ w.1 - R by linarith), one_smul]
         abel)
@@ -213,24 +180,6 @@ section Unitary
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- The data `(i, 0, H_{(s, t)})` of the continuation homotopy from `H` to `H'` are cylindrical
-near the ends with radius `1`, along every map. -/
-private theorem isCylindricalNearEnds_continuationHomotopy_ofComplexModule {H H' : ℝ → F → ℝ}
-    (hH : ContDiff ℝ 2 (uncurry H)) (hH' : ContDiff ℝ 2 (uncurry H')) (u : ℝ × ℝ → F) :
-    Floer.IsCylindricalNearEnds (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-      (fun _ _ ↦ 0) (Floer.continuationHomotopy H H')
-      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) H H' 1 u where
-  almostComplex_eq_of_le_neg _ _ := rfl
-  almostComplex_eq_of_le _ _ := rfl
-  hamiltonianS_eq_zero _ _ := rfl
-  hamiltonianT_eq_of_le_neg _ hz :=
-    funext (Floer.continuationHomotopy_of_nonpos (hz.trans (by norm_num)))
-  hamiltonianT_eq_of_le _ hz := funext (Floer.continuationHomotopy_of_one_le hz)
-  contDiffAt_almostComplex _ := contDiffAt_const
-  contDiffAt_hamiltonianS _ := contDiffAt_const
-  contDiffAt_hamiltonianT _ := (Floer.contDiff_uncurry_continuationHomotopy hH hH').contDiffAt
-
 /-- The data `(i, 0, H_{(s, t)})` of the glued Hamiltonian are cylindrical near the ends with
 radius `R + 1`, along every map, for `R ≥ 0`. -/
 private theorem isCylindricalNearEnds_gluedContinuationHomotopy {Hm H₀ Hp : ℝ → F → ℝ}
@@ -282,7 +231,7 @@ private theorem memLp_and_isFredholm_floerSobolevOperator_loopInterpolation
         (fun _ _ ↦ 0) (Floer.continuationHomotopy H H') (loopInterpolation x x')).IsFredholm := by
   have hH₂ : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
   have hH'₂ : ContDiff ℝ 2 (uncurry H') := hH'.of_le (by norm_num)
-  have hcyl := isCylindricalNearEnds_continuationHomotopy_ofComplexModule hH₂ hH'₂
+  have hcyl := Floer.isCylindricalNearEnds_continuationHomotopy_ofComplexModule hH₂ hH'₂
     (loopInterpolation x x')
   have hu := contDiff_loopInterpolation
     (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH₂.of_le one_le_two) hx)
@@ -304,7 +253,7 @@ private theorem tendstoUniformlyOn_curry_floerJetCoeff_loopInterpolation_atTop (
   (tendstoUniformlyOn_const _ atTop _).congr <| (eventually_ge_atTop 1).mono fun s hs t _ ↦
     floerJetCoeff_const_congr ω J₀ rfl
       (funext (Floer.continuationHomotopy_of_one_le (z := (s, t)) hs)).symm
-      (smoothSegmentPath_of_one_le _ _ hs).symm
+      (loopInterpolation_of_one_le x y hs t).symm
 
 /-- The coefficient field of the comparison operator from `y` to `x'` converges at `-∞`, uniformly
 in time, to that of the stationary cylinder over `y` with the data `(J₀, 0, H₀)`. -/
@@ -317,7 +266,7 @@ private theorem tendstoUniformlyOn_curry_floerJetCoeff_loopInterpolation_atBot (
   (tendstoUniformlyOn_const _ atBot _).congr <| (eventually_le_atBot 0).mono fun s hs t _ ↦
     floerJetCoeff_const_congr ω J₀ rfl
       (funext (Floer.continuationHomotopy_of_nonpos (z := (s, t)) hs)).symm
-      (smoothSegmentPath_of_nonpos _ _ hs).symm
+      (loopInterpolation_of_nonpos y x' hs t).symm
 
 /-- **The glued coefficient field.** For `R ≥ 1`, gluing the coefficient fields of the comparison
 operators from `x₋` to `y` and from `y` to `x₊` along a neck of length `2 R` gives the coefficient
@@ -381,7 +330,8 @@ private theorem index_floerSobolevOperator_loopInterpolation_eq_add
     hH₀per hXp hHp hHpper hy hyper hnd₀ hxp hxpper hndp
   rw [floerSobolevOperator_def] at hD₁ hD₂
   obtain ⟨R₀, hR₀⟩ :=
-    CylinderSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq hM₁L hM₂L
+    StripSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq
+      ENNReal.ofNat_ne_top hM₁L hM₂L
       (tendstoUniformlyOn_curry_floerJetCoeff_loopInterpolation_atTop ω J₀ Hm H₀ xm y)
       (tendstoUniformlyOn_curry_floerJetCoeff_loopInterpolation_atBot ω J₀ H₀ Hp y xp) hD₁ hD₂
   set R := max R₀ 1
@@ -401,7 +351,7 @@ private theorem index_floerSobolevOperator_loopInterpolation_eq_add
   have hcylG := isCylindricalNearEnds_gluedContinuationHomotopy hHm₂ (hH₀.of_le (by norm_num))
     hHp₂ (zero_le_one.trans hR) (gluedLoopInterpolation xm y xp R)
   have hcylC (u : ℝ × ℝ → F) :=
-    isCylindricalNearEnds_continuationHomotopy_ofComplexModule hHm₂ hHp₂ u
+    Floer.isCylindricalNearEnds_continuationHomotopy_ofComplexModule hHm₂ hHp₂ u
   have hKG := contDiff_uncurry_gluedContinuationHomotopy hHm₂ (hH₀.of_le (by norm_num)) hHp₂ R
   have hKC := Floer.contDiff_uncurry_continuationHomotopy hHm₂ hHp₂
   have hdata := index_floerSobolevOperator_eq_of_cylindrical_data ω hcylG (hcylC _) hJ₀
@@ -414,65 +364,6 @@ private theorem index_floerSobolevOperator_loopInterpolation_eq_add
     hw (contDiff_loopInterpolation hxmc hxpc) hXm hxm hndm hwxm hwδm hvxm hvδm
     hXp hxp hndp hwxp hwδp hvxp hvδp hG'
   exact (hmap.trans hdata).trans hGi
-
-/-- **Reduction to the comparison operators.** The operator of any Floer data cylindrical near the
-ends, with compatible almost complex structures, along a map from `x` to `x'` has the index of the
-operator of the data `(i, 0, H_{(s, t)})` of the continuation homotopy along the interpolating
-cylinder from `x` to `x'`. -/
-private theorem index_floerSobolevOperator_eq_loopInterpolation
-    (hω : ∀ v w, ω v w = (inner ℂ v w).im) {Hm Hp : ℝ → F → ℝ} {Km Kp : ℝ≥0}
-    (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension Hm))
-    (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHmper : Periodic Hm 1)
-    (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension Hp))
-    (hHp : ContDiff ℝ 3 (uncurry Hp)) (hHpper : Periodic Hp 1) {xm xp : ℝ → F}
-    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t) (hxmper : Periodic xm 1)
-    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hXm 0 1) (xm 0))
-    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) (hxpper : Periodic xp 1)
-    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hXp 0 1) (xp 0))
-    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ}
-    {Jm Jp : ℝ → F → AlmostComplexStructure F} {R : ℝ} {u : ℝ × ℝ → F}
-    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
-    (hJ : ContDiff ℝ 1 fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt))
-    (hJc : ∀ z y, ω.Compatible (J z y)) (hu : ContDiff ℝ 1 u)
-    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
-    (hδm : TendstoUniformlyOn
-      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u (s, t)) 0 atBot
-        (Icc 0 1))
-    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
-    (hδp : TendstoUniformlyOn
-      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u (s, t)) 0 atTop
-        (Icc 0 1)) :
-    (ω.floerSobolevOperator 2 (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
-        u).index =
-      (ω.floerSobolevOperator 2
-        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (Floer.continuationHomotopy Hm Hp) (loopInterpolation xm xp)).index := by
-  let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
-  have hA : ∀ (_ : ℝ × ℝ) (_ : F), ω.Compatible (AlmostComplexStructure.ofComplexModule F) :=
-    fun _ _ ↦ ω.compatible_ofComplexModule_of_forall_eq_im_inner hω
-  have hJ₀ : ContDiff ℝ 1 fun _ : (ℝ × ℝ) × F ↦
-      (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap :=
-    contDiff_const
-  have hHm₂ : ContDiff ℝ 2 (uncurry Hm) := hHm.of_le (by norm_num)
-  have hHp₂ : ContDiff ℝ 2 (uncurry Hp) := hHp.of_le (by norm_num)
-  have hcylC (v : ℝ × ℝ → F) :=
-    isCylindricalNearEnds_continuationHomotopy_ofComplexModule hHm₂ hHp₂ v
-  have hKC := Floer.contDiff_uncurry_continuationHomotopy hHm₂ hHp₂
-  obtain ⟨⟨hvxm, hvδm⟩, ⟨hvxp, hvδp⟩⟩ := tendstoUniformlyOn_loopInterpolation hxm hxp
-  -- Along `u`, the comparison data give a Fredholm operator, with the index of the given data.
-  have hF := ω.isFredholm_floerSobolevOperator_of_cylindrical hω (hcylC u) hu.continuous hXm hHm
-    hHmper hxm hxmper hndm huxm hXp hHp hHpper hxp hxpper hndp huxp le_rfl ENNReal.ofNat_ne_top
-  have hdata := index_floerSobolevOperator_eq_of_cylindrical_data ω (hcylC u) hcyl hJ₀
-    contDiff_const hKC hJ hKs hKt hA hJc hu hXm hxm hndm huxm hδm hXp hxp hndp huxp hδp hF
-  -- The comparison operator along `u` has the index of the comparison operator along the
-  -- interpolating cylinder.
-  have hmap := index_floerSobolevOperator_eq_of_cylindrical ω (hcylC u) hJ₀ contDiff_const hKC hA
-    hu (contDiff_loopInterpolation
-      (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHm₂.of_le one_le_two) hxm)
-      (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHp₂.of_le one_le_two) hxp))
-    hXm hxm hndm huxm hδm hvxm hvδm hXp hxp hndp huxp hδp hvxp hvδp hF
-  exact hdata.trans hmap.symm
 
 /-- **The index of the linearized Floer operator is additive under catenation.** Let `F` be a
 finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`, and let

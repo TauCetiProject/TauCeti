@@ -26,7 +26,12 @@ This file records the open embeddings produced by the two colimits used to attac
   range of `f'` (`TauCeti.TopCat.image_compl_range_of_isPushout`), sends open subsets of that
   complement to open subsets (`TauCeti.TopCat.isOpen_image_of_isPushout`), and so restricts to an
   open embedding on it when the range of `f` is closed
-  (`TauCeti.TopCat.isOpenEmbedding_domRestrict_compl_range_of_isPushout`).
+  (`TauCeti.TopCat.isOpenEmbedding_domRestrict_compl_range_of_isPushout`). The set-level facts
+  about pushouts of types transfer as well: the ranges of `g'` and `f'` meet exactly along the
+  image of `A` (`TauCeti.TopCat.range_inter_range_of_isPushout`), and away from that image the
+  pushout is the union of the images of the complements of the two attaching ranges
+  (`TauCeti.TopCat.compl_range_comp_eq_union_image_compl_ranges_of_isPushout`), which are
+  disjoint (`TauCeti.TopCat.disjoint_images_compl_ranges_of_isPushout`).
 * Coproducts: the injections of a colimit cofan in `TopCat` are open embeddings
   (`TauCeti.TopCat.isOpenEmbedding_inj_of_isColimit`).
 
@@ -58,6 +63,28 @@ of `f` onto the complement of the range of `f'`. -/
 theorem image_compl_range_of_isPushout (sq : IsPushout g f f' g') :
     g' '' (Set.range f)ᶜ = (Set.range f')ᶜ :=
   Types.image_compl_range_of_isPushout ((forget TopCat).map_isPushout sq)
+
+open Set in
+/-- The two maps into a topological pushout have intersecting ranges precisely along the
+image of the attaching space. -/
+theorem range_inter_range_of_isPushout (sq : IsPushout g f f' g') :
+    range g' ∩ range f' = range (g' ∘ f) :=
+  Types.range_inter_range_of_isPushout ((forget TopCat).map_isPushout sq)
+
+open Set in
+/-- The two complements of the attaching ranges map to disjoint subsets of the pushout. -/
+theorem disjoint_images_compl_ranges_of_isPushout (sq : IsPushout g f f' g') :
+    Disjoint (g' '' (range f)ᶜ) (f' '' (range g)ᶜ) :=
+  Types.disjoint_images_compl_ranges_of_isPushout ((forget TopCat).map_isPushout sq)
+
+open Set in
+/-- Away from the image of the attaching space, every pushout point comes from a piece
+away from its attaching range. -/
+theorem compl_range_comp_eq_union_image_compl_ranges_of_isPushout
+    (sq : IsPushout g f f' g') :
+    (range (g' ∘ f))ᶜ = g' '' (range f)ᶜ ∪ f' '' (range g)ᶜ :=
+  Types.compl_range_comp_eq_union_image_compl_ranges_of_isPushout
+    ((forget TopCat).map_isPushout sq)
 
 /-- In a pushout square in `TopCat`, the map opposite to `f'` sends open subsets of the complement
 of the range of `f` to open subsets. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
+public import TauCeti.Order.Fin.Interlacing
 public import Mathlib.Data.Int.Interval
 public import Mathlib.SetTheory.Cardinal.Finite
 
@@ -38,7 +39,8 @@ each row is then a consequence (`TauCeti.GTPattern.entry_anti`), not an extra hy
 
 The engine of the file is `TauCeti.GTPattern.truncateEquiv`: deleting the top row identifies the
 patterns with `n + 1` rows and top row `l` with the patterns with `n` rows whose own top row
-interlaces `l`.  This is the combinatorial shadow of the `GL (n+1) ↓ GL n` branching rule, and it
+interlaces `l`, in the sense of `TauCeti.Interlaces` (whose argument order puts the shorter row
+first).  This is the combinatorial shadow of the `GL (n+1) ↓ GL n` branching rule, and it
 is what makes the patterns with a prescribed top row finite and countable.  Read off at `n = 1` it
 gives a unique pattern for each top row, and at `n = 2` the count `(λ₀ - λ₁ + 1).toNat`, which for
 a dominant top row `λ₁ ≤ λ₀` is `λ₀ - λ₁ + 1`, the dimension of the irreducible representation of
@@ -50,7 +52,6 @@ a dominant top row `λ₁ ≤ λ₀` is `λ₀ - λ₁ + 1`, the dimension of th
 * `TauCeti.GTPattern.topRow` and `TauCeti.GTPattern.topWeight`: the longest row, the highest weight
   the pattern refines, the second packaged as a `TauCeti.DominantWeight`.
 * `TauCeti.GTPattern.rowWeight`: the weight whose coordinates are consecutive row-sum differences.
-* `TauCeti.Interlaces`: the betweenness relation `lᵢ ≥ mᵢ ≥ lᵢ₊₁` between two integer sequences.
 * `TauCeti.GTPattern.truncate` and `TauCeti.GTPattern.extend`: deleting and prepending a top row.
 
 ## Main results
@@ -62,8 +63,6 @@ a dominant top row `λ₁ ≤ λ₀` is `λ₀ - λ₁ + 1`, the dimension of th
   so the polynomial patterns are cut out by the top row alone.
 * `TauCeti.GTPattern.abs_le_sum_abs`: every entry is bounded in absolute value by the sum of the
   absolute values of the finitely many informative entries.
-* `TauCeti.Interlaces.antitone`: an interlacing sequence is weakly decreasing, so a sequence
-  interlacing a dominant weight is dominant.
 * `TauCeti.GTPattern.truncateEquiv`: patterns with `n + 1` rows and top row `l` correspond to
   patterns with `n` rows whose top row interlaces `l`.
 * `TauCeti.GTPattern.finite_topRow_eq`: only finitely many patterns share a top row.
@@ -296,47 +295,6 @@ instance uniqueTopWeightZero (l : DominantWeight 0) :
 
 end GTPattern
 
-/-! ### Interlacing -/
-
-/-- `TauCeti.Interlaces l m` says that the integer sequence `m : Fin n → ℤ` **interlaces** the
-longer sequence `l : Fin (n + 1) → ℤ`: `lᵢ ≥ mᵢ ≥ lᵢ₊₁` for every `i`.  This is the betweenness
-condition relating consecutive rows of a Gelfand-Tsetlin pattern.
-
-No dominance is assumed: `l` and `m` are arbitrary integer sequences and the relation is purely
-combinatorial.  When `l` *is* dominant it acquires its representation-theoretic reading: every `m`
-interlacing `l` is then dominant too (the two inequalities give `mᵢ₊₁ ≤ lᵢ₊₁ ≤ mᵢ`), and such `m`
-are exactly the highest weights of the constituents of `V_l` restricted along
-`GL n ↪ GL (n + 1)`. -/
-def Interlaces {n : ℕ} (l : Fin (n + 1) → ℤ) (m : Fin n → ℤ) : Prop :=
-  ∀ i : Fin n, m i ≤ l i.castSucc ∧ l i.succ ≤ m i
-
-/-- Interlacing unfolded: the pair of inequalities at each index.  This is the introduction and
-elimination rule for `TauCeti.Interlaces`, whose body is not exposed. -/
-@[simp]
-theorem interlaces_iff {n : ℕ} {l : Fin (n + 1) → ℤ} {m : Fin n → ℤ} :
-    Interlaces l m ↔ ∀ i : Fin n, m i ≤ l i.castSucc ∧ l i.succ ≤ m i :=
-  Iff.rfl
-
-/-- Half of the interlacing condition: `mᵢ ≤ lᵢ`. -/
-theorem Interlaces.le_castSucc {n : ℕ} {l : Fin (n + 1) → ℤ} {m : Fin n → ℤ}
-    (h : Interlaces l m) (i : Fin n) : m i ≤ l i.castSucc := (h i).1
-
-/-- The other half of the interlacing condition: `lᵢ₊₁ ≤ mᵢ`. -/
-theorem Interlaces.succ_le {n : ℕ} {l : Fin (n + 1) → ℤ} {m : Fin n → ℤ}
-    (h : Interlaces l m) (i : Fin n) : l i.succ ≤ m i := (h i).2
-
-/-- **An interlacing sequence is weakly decreasing.**  The two interlacing inequalities at
-adjacent indices meet at the same entry of `l`, giving `mᵢ₊₁ ≤ lᵢ₊₁ ≤ mᵢ`; no assumption on `l` is
-needed.  In particular a sequence interlacing a dominant weight is itself dominant, which is what
-packages the output of `TauCeti.GTPattern.truncateEquiv` as a `TauCeti.DominantWeight`. -/
-theorem Interlaces.antitone {n : ℕ} {l : Fin (n + 1) → ℤ} {m : Fin n → ℤ} (h : Interlaces l m) :
-    Antitone m := by
-  cases n with
-  | zero => exact fun i => i.elim0
-  | succ _ =>
-    exact Fin.antitone_iff_succ_le.mpr fun i =>
-      (h.le_castSucc i.succ).trans (by simpa using h.succ_le i.castSucc)
-
 namespace GTPattern
 
 variable {n : ℕ}
@@ -377,13 +335,13 @@ theorem rowWeight_truncate (P : GTPattern (n + 1)) (r : Fin n) :
 /-- The row below the top of a pattern interlaces its top row: the pattern's own witness that
 `TauCeti.GTPattern.truncate` lands where `TauCeti.GTPattern.extend` expects it. -/
 theorem interlaces_topRow_truncate (P : GTPattern (n + 1)) :
-    Interlaces P.topRow (truncate P).topRow :=
-  interlaces_iff.mpr fun i =>
+    Interlaces (truncate P).topRow P.topRow :=
+  interlaces_succ_iff.mpr fun i =>
     ⟨by simpa using P.entry_le_entry_succ_row i.isLt (by omega),
       by simpa using P.entry_succ_succ_le_entry (i := (i : ℕ)) (j := n) (by omega)⟩
 
 /-- Prepend the row `l` on top of a pattern with `n` rows whose own top row it interlaces. -/
-def extend (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces l Q.topRow) :
+def extend (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces Q.topRow l) :
     GTPattern (n + 1) where
   entry i j := if j = n + 1 then (if hi : i < n + 1 then l ⟨i, hi⟩ else 0) else Q i j
   zeros' := by
@@ -408,29 +366,29 @@ def extend (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces l Q.topRo
       simp only [ite_eq_right hne, ite_eq_right hne']
       exact Q.interlacing' hij (by omega)
 
-theorem extend_apply (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces l Q.topRow)
+theorem extend_apply (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces Q.topRow l)
     (i j : ℕ) :
     extend Q l h i j = if j = n + 1 then (if hi : i < n + 1 then l ⟨i, hi⟩ else 0) else Q i j :=
   (rfl)
 
 @[simp]
-theorem extend_apply_of_ne (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces l Q.topRow)
+theorem extend_apply_of_ne (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces Q.topRow l)
     {i j : ℕ} (hj : j ≠ n + 1) : extend Q l h i j = Q i j := by
   rw [extend_apply, ite_eq_right hj]
 
 @[simp]
-theorem extend_apply_top (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces l Q.topRow)
+theorem extend_apply_top (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces Q.topRow l)
     {i : ℕ} (hi : i < n + 1) : extend Q l h i (n + 1) = l ⟨i, hi⟩ := by
   rw [extend_apply, ite_eq_left rfl, dite_eq_left hi]
 
 /-- Prepending a row leaves the cells past the end of the new row empty.  This is not `@[simp]`:
 `entry_eq_zero_of_le` already rewrites it, being the general normal form for an out-of-row cell. -/
-theorem extend_apply_top_of_le (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces l Q.topRow)
+theorem extend_apply_top_of_le (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces Q.topRow l)
     {i : ℕ} (hi : n + 1 ≤ i) : extend Q l h i (n + 1) = 0 := by
   rw [extend_apply, ite_eq_left rfl, dite_eq_right (by omega)]
 
 @[simp]
-theorem topRow_extend (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces l Q.topRow) :
+theorem topRow_extend (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces Q.topRow l) :
     (extend Q l h).topRow = l := by
   funext i
   rw [topRow_apply, extend_apply_top Q l h i.isLt]
@@ -438,7 +396,7 @@ theorem topRow_extend (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlace
 /-- Prepending a top row preserves every earlier row-weight coordinate. -/
 @[simp↓]
 theorem rowWeight_extend_castSucc (Q : GTPattern n) (l : Fin (n + 1) → ℤ)
-    (h : Interlaces l Q.topRow) (r : Fin n) :
+    (h : Interlaces Q.topRow l) (r : Fin n) :
     (extend Q l h).rowWeight r.castSucc = Q.rowWeight r := by
   have hsucc : r.val + 1 ≠ n + 1 := by omega
   have hne : r.val ≠ n + 1 := by omega
@@ -448,7 +406,7 @@ theorem rowWeight_extend_castSucc (Q : GTPattern n) (l : Fin (n + 1) → ℤ)
 /-- The last row weight is the new top-row sum minus the previous top-row sum. -/
 @[simp↓]
 theorem rowWeight_extend_last (Q : GTPattern n) (l : Fin (n + 1) → ℤ)
-    (h : Interlaces l Q.topRow) :
+    (h : Interlaces Q.topRow l) :
     (extend Q l h).rowWeight (Fin.last n) = (∑ i, l i) - ∑ i, Q.topRow i := by
   have hsum := sum_rowWeight (extend Q l h)
   rw [Fin.sum_univ_castSucc, topRow_extend] at hsum
@@ -457,7 +415,7 @@ theorem rowWeight_extend_last (Q : GTPattern n) (l : Fin (n + 1) → ℤ)
   omega
 
 @[simp]
-theorem truncate_extend (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces l Q.topRow) :
+theorem truncate_extend (Q : GTPattern n) (l : Fin (n + 1) → ℤ) (h : Interlaces Q.topRow l) :
     truncate (extend Q l h) = Q := by
   ext i j
   rw [truncate_apply]
@@ -493,7 +451,7 @@ combinatorial sets and nothing more (for a non-dominant `l` both sides are empty
 weights, which are again dominant, and a basis vector of `V_l` is a choice of interlacing weight
 together with a basis vector of the corresponding constituent. -/
 def truncateEquiv (l : Fin (n + 1) → ℤ) :
-    {P : GTPattern (n + 1) // P.topRow = l} ≃ {Q : GTPattern n // Interlaces l Q.topRow} where
+    {P : GTPattern (n + 1) // P.topRow = l} ≃ {Q : GTPattern n // Interlaces Q.topRow l} where
   toFun := fun ⟨P, hP⟩ => ⟨truncate P, hP ▸ interlaces_topRow_truncate P⟩
   invFun Q := ⟨extend Q.val l Q.property, topRow_extend _ _ _⟩
   left_inv := by rintro ⟨P, rfl⟩; exact Subtype.ext (extend_truncate P)
@@ -507,7 +465,7 @@ theorem truncateEquiv_apply_coe (l : Fin (n + 1) → ℤ)
 
 @[simp]
 theorem truncateEquiv_symm_apply_coe (l : Fin (n + 1) → ℤ)
-    (Q : {Q : GTPattern n // Interlaces l Q.topRow}) :
+    (Q : {Q : GTPattern n // Interlaces Q.topRow l}) :
     ((truncateEquiv l).symm Q).val = extend Q.val l Q.property :=
   (rfl)
 
@@ -550,8 +508,8 @@ instance finite_topRow_eq_and (l : Fin n → ℤ) (p : GTPattern n → Prop) :
 /-- A one-row pattern is nothing but its top row: for each `l` there is exactly one pattern with
 top row `l`. -/
 instance uniqueTopRowOne (l : Fin 1 → ℤ) : Unique {P : GTPattern 1 // P.topRow = l} := by
-  haveI : Unique {Q : GTPattern 0 // Interlaces l Q.topRow} :=
-    ⟨⟨⟨default, interlaces_iff.mpr fun i => i.elim0⟩⟩,
+  haveI : Unique {Q : GTPattern 0 // Interlaces Q.topRow l} :=
+    ⟨⟨⟨default, interlaces_succ_iff.mpr fun i => i.elim0⟩⟩,
       fun _ => Subtype.ext (Subsingleton.elim _ _)⟩
   exact (truncateEquiv l).unique
 
@@ -581,11 +539,11 @@ and for `λ₀ < λ₁` there is no such pattern at all.  On a dominant top row,
 `(λ₀, λ₁)`. -/
 theorem card_topRow_two_eq_toNat_sub_add_one (l : Fin 2 → ℤ) :
     Nat.card {P : GTPattern 2 // P.topRow = l} = (l 0 - l 1 + 1).toNat := by
-  have e₂ : {Q : GTPattern 1 // Interlaces l Q.topRow} ≃ {m : Fin 1 → ℤ // Interlaces l m} :=
+  have e₂ : {Q : GTPattern 1 // Interlaces Q.topRow l} ≃ {m : Fin 1 → ℤ // Interlaces m l} :=
     Equiv.subtypeEquiv equivOne fun _ => Iff.rfl
-  have e₃ : {m : Fin 1 → ℤ // Interlaces l m} ≃ Set.Icc (l 1) (l 0) :=
+  have e₃ : {m : Fin 1 → ℤ // Interlaces m l} ≃ Set.Icc (l 1) (l 0) :=
     { toFun := fun m => ⟨m.val 0, ⟨m.property.succ_le 0, m.property.le_castSucc 0⟩⟩
-      invFun := fun x => ⟨fun _ => x.val, interlaces_iff.mpr fun i => by
+      invFun := fun x => ⟨fun _ => x.val, interlaces_succ_iff.mpr fun i => by
         obtain rfl : i = 0 := Subsingleton.elim _ _
         exact ⟨x.property.2, x.property.1⟩⟩
       left_inv := fun m => by

@@ -29,7 +29,7 @@ locally integrable function (`TauCeti.D1p0.exists_hasWeakFDerivOn`).
 ## The argument
 
 On the bounded convex set `U` the weak gradients of the elements of `W^{1,p}(U)` form a closed
-subset of `Lᵖ(U, E)` (`TauCeti.W1p.isClosed_range_gradientL_of_convex`, from the Poincaré–Wirtinger
+subset of `Lᵖ(U, E)` (`TauCeti.W1p.isClosed_range_gradient_of_convex`, from the Poincaré–Wirtinger
 inequality). It contains the restriction to `U` of the gradient of every test function on `Ω`, and
 restriction from `Lᵖ(Ω, E)` to `Lᵖ(U, E)` is continuous, so it contains the restriction of every
 element of their closure `D^{1,p}_0(Ω)`.
@@ -65,9 +65,9 @@ theorem D1p0.exists_w1p_gradient_ae_eq {U : Opens E} (hU : U ≤ Omega)
     Lp.LpToLpOfMeasureLeSMul (by simp) hle
   -- The gradients of `W^{1,p}(U)` form a closed set, which contains the restricted gradient of
   -- every test function.
-  have hclosed := W1p.isClosed_range_gradientL_of_convex (mu := mu) (p := p) hconv hb
+  have hclosed := W1p.isClosed_range_gradient_of_convex (mu := mu) (p := p) hconv hb
   have htest : ∀ φ : 𝓓(Omega, ℝ), ρ (gradientTestFunctionLp p φ) ∈ range
-      (W1p.gradientL : W1p mu U p →L[ℝ] Lp E p (mu.restrict U)) := by
+      (W1p.gradient : W1p mu U p →L[ℝ] Lp E p (mu.restrict U)) := by
     intro φ
     refine ⟨W1p.restrictL hU (W1p.ofTestFunctionₗ mu Omega p φ), Lp.ext ?_⟩
     have hφU : ∀ᵐ x ∂mu.restrict U, gradientTestFunctionLp (mu := mu) p φ x =
@@ -77,17 +77,17 @@ theorem D1p0.exists_w1p_gradient_ae_eq {U : Opens E} (hU : U ≤ Omega)
     filter_upwards [W1p.gradient_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) hU φ,
       Lp.coeFn_LpToLpOfMeasureLeSMul (by simp) hle (gradientTestFunctionLp (mu := mu) p φ), hφU]
       with x hw hρ hφ
-    rw [W1p.gradientL_apply, hw, hρ, hφ]
+    rw [hw, hρ, hφ]
   -- So does the restriction of every element of `D^{1,p}_0(Ω)`, their limits.
   have hu : (u : Lp E p (mu.restrict Omega)) ∈
-      ρ ⁻¹' range (W1p.gradientL : W1p mu U p →L[ℝ] Lp E p (mu.restrict U)) := by
+      ρ ⁻¹' range (W1p.gradient : W1p mu U p →L[ℝ] Lp E p (mu.restrict U)) := by
     have hsub : closure (range (gradientTestFunctionLp (mu := mu) (Omega := Omega) p)) ⊆
-        ρ ⁻¹' range (W1p.gradientL : W1p mu U p →L[ℝ] Lp E p (mu.restrict U)) :=
+        ρ ⁻¹' range (W1p.gradient : W1p mu U p →L[ℝ] Lp E p (mu.restrict U)) :=
       closure_minimal (range_subset_iff.2 htest) (hclosed.preimage ρ.continuous)
     exact hsub (coe_d1p0Submodule (mu := mu) (Omega := Omega) (p := p) ▸ u.property)
   obtain ⟨v, hv⟩ := hu
   refine ⟨v, ?_⟩
-  rw [← W1p.gradientL_apply, hv]
+  rw [hv]
   exact Lp.coeFn_LpToLpOfMeasureLeSMul (by simp) hle _
 
 /-- **Elements of `D^{1,p}_0(E)` are weak gradients.** Every `u ∈ D^{1,p}_0(E)` on the whole space

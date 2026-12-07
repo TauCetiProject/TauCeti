@@ -15,6 +15,7 @@ public import Mathlib.Data.ZMod.Units
 public import TauCeti.Data.Nat.GCD
 import TauCeti.Data.ZMod.GCD
 import TauCeti.Data.ZMod.MulCastHom
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Units and coprimality over `ZMod d`
@@ -114,6 +115,12 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
 * `ZMod.mul_inv_eq_iff_eq_mul_of_isUnit`: for a unit `a` of `ZMod d`, `b a⁻¹ = c` exactly
   when `b = c a`. Its consumer is the moment identities of the multiplicative energy in
   `TauCeti/NumberTheory/Burgess/MultiplicativeEnergy.lean`.
+* `ZMod.mem_of_pow_mem_of_odd`: a unit modulo `2 ^ (n + 1)` lies in a subgroup as soon as an
+  odd power of it does, since the unit group has order `2 ^ n`. Its consumers are the dyadic
+  sign arguments in `TauCeti/NumberTheory/NumberField/Cyclotomic/RealSubfield.lean` and
+  `TauCeti/NumberTheory/NumberField/Cyclotomic/CMDyadicSplitting.lean`.
+* `ZMod.natCast_val_intCast_mul_eq` and `ZMod.castHom_unitsMap`: reducing `((ε * u).val : ℕ)` and
+  `ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u)` to `ZMod m` along a divisibility `m ∣ n`.
 -/
 
 public section
@@ -429,3 +436,29 @@ theorem ZMod.unitsMap_eq_of_zpow_of_unitsMap_eq {p m n : ℕ} (hp : 1 < p)
   have hkj : k = (p ^ n).totient * j + 1 := by omega
   rw [hra, map_zpow, hkj, zpow_add_one, zpow_mul, zpow_natCast, ZMod.pow_totient, one_zpow,
     one_mul]
+
+/-- **Odd powers detect subgroup membership modulo `2 ^ (n + 1)`.** The unit group of
+`ZMod (2 ^ (n + 1))` has order `2 ^ n`, so raising to an odd power is a bijection on it, and a unit
+lies in a subgroup `H` as soon as an odd power of it does. -/
+theorem ZMod.mem_of_pow_mem_of_odd {n i : ℕ} (H : Subgroup (ZMod (2 ^ (n + 1)))ˣ)
+    {v : (ZMod (2 ^ (n + 1)))ˣ} (hi : Odd i) (hv : v ^ i ∈ H) : v ∈ H := by
+  have hcard : Nat.card (ZMod (2 ^ (n + 1)))ˣ = 2 ^ n := by
+    simp only [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient,
+      Nat.totient_prime_pow_succ Nat.prime_two, Nat.reduceSub, mul_one]
+  exact Subgroup.mem_of_pow_mem_of_coprime_index
+    ((hi.coprime_two_right.pow_right n).symm.coprime_dvd_left (H.index_dvd_card.trans hcard.dvd)) hv
+
+/-- Reducing the canonical representative of `ε * u` in `ZMod n` modulo a divisor `m ∣ n` gives
+`(ε : ZMod m) * (ZMod.unitsMap hm u : ZMod m)`. -/
+theorem ZMod.natCast_val_intCast_mul_eq {n m : ℕ} [NeZero n] (hm : m ∣ n)
+    (ε : ℤ) (u : (ZMod n)ˣ) :
+    (((ε * (u : ZMod n)).val : ℕ) : ZMod m) = (ε : ZMod m) * (ZMod.unitsMap hm u : ZMod m) := by
+  rw [← ZMod.cast_eq_val, ← ZMod.castHom_apply (h := hm), map_mul, map_intCast,
+    ZMod.castHom_apply, ← ZMod.unitsMap_val hm]
+
+/-- Applying `ZMod.castHom` after `ZMod.unitsMap` along `m ∣ k ∣ n` agrees with `ZMod.unitsMap`
+directly to `ZMod m`. -/
+theorem ZMod.castHom_unitsMap {n k m : ℕ} (hmk : m ∣ k) (hkn : k ∣ n) (u : (ZMod n)ˣ) :
+    ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u : ZMod k) =
+      (ZMod.unitsMap (hmk.trans hkn) u : ZMod m) := by
+  rw [ZMod.castHom_apply, ← ZMod.unitsMap_val hmk, ← MonoidHom.comp_apply, ZMod.unitsMap_comp]

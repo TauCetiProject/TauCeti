@@ -112,7 +112,7 @@ private theorem IsCohenMacaulay.localizedModule_of_depth_eq {p : Ideal R} [p.IsP
     rcases subsingleton_or_nontrivial (LocalizedModule p.primeCompl M) with _ | _
     · exact isCohenMacaulay_of_subsingleton
     -- `p` is associated to `M`, hence minimal in its support, so `dim Supp M_p = 0`.
-    have hp := TauCeti.depth_localizedModule_eq_zero_iff.1 hn
+    have hp := (Ideal.FG.depth_localizedModule_eq_zero_iff (IsNoetherian.noetherian p)).1 hn
     rw [h.associatedPrimes_eq_minimalPrimes] at hp
     exact isCohenMacaulay_localizedModule_of_mem_minimalPrimes hp
   | succ n ih =>
@@ -123,7 +123,8 @@ private theorem IsCohenMacaulay.localizedModule_of_depth_eq {p : Ideal R} [p.IsP
       annihilator_le_of_mem_support (p := ⟨p, ‹_›⟩) (mem_support_iff.2 ‹_›)
     -- No associated prime `q ⊇ p` of `M` exists: `q` would be minimal in the support, hence `p`,
     -- while `depth M_p ≠ 0` says that `p` is not associated.
-    have hp : p ∉ associatedPrimes R M := TauCeti.one_le_depth_localizedModule_iff.1 <| by
+    have hp : p ∉ associatedPrimes R M :=
+      (Ideal.FG.one_le_depth_localizedModule_iff (IsNoetherian.noetherian p)).1 <| by
       rw [hn]
       exact_mod_cast Nat.succ_pos n
     obtain ⟨x, hxp, reg⟩ := (p.exists_mem_isSMulRegular_iff (M := M)).2 fun q hq hpq ↦ by

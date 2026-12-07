@@ -203,17 +203,11 @@ theorem comapOfSurjective_comapOfSurjective (I : HopfIdeal R L) (g : K →ₐc[R
 /-- Pulling a Hopf ideal back along a bialgebra equivalence and then along its inverse recovers the
 original ideal. -/
 theorem comapOfSurjective_bialgEquiv_symm_apply (I : HopfIdeal R H) (e : H ≃ₐc[R] K) :
-    comapOfSurjective
-        (I.comapOfSurjective e.symm.toBialgHom
-          (by simpa only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom] using
-            EquivLike.surjective e.symm))
-        e.toBialgHom
-          (by simpa only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom] using
-            EquivLike.surjective e) = I := by
+    comapOfSurjective (I.comapOfSurjective e.symm.toBialgHom e.symm.surjective) e.toBialgHom
+      e.surjective = I := by
   ext h
-  rw [mem_comapOfSurjective, mem_comapOfSurjective]
-  simp only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom,
-    e.symm_apply_apply]
+  refine mem_comapOfSurjective.trans (mem_comapOfSurjective.trans ?_)
+  simp only [BialgEquiv.coe_toBialgHom, e.symm_apply_apply]
 
 section Flat
 

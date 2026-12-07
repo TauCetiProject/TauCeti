@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+public import Mathlib.Topology.PartialHomeomorph.Defs
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Function.Holder
@@ -49,16 +50,24 @@ metric space on the smaller concentric balls (`TauCeti.memLpLoc_ball_iff`); with
 `Lᵖ` function agrees almost everywhere with its precise representative.
 
 Membership for `μ` passes to every measure bounded by a finite multiple of `μ`
-(`TauCeti.MemLpLoc.of_measure_le_smul`, `TauCeti.memLpLoc_smul_measure_iff`). Two additive Haar
+(`TauCeti.MemLpLoc.of_measure_le_smul`, `TauCeti.memLpLoc_smul_measure_iff`), and it does not
+change when `μ` is restricted to `U` (`TauCeti.memLpLoc_restrict_iff`) or reweighted by a density
+continuous and positive on `U` (`TauCeti.memLpLoc_withDensity_iff`): such a density is bounded
+above and below by positive constants on each compact subset of `U`. Two additive Haar
 measures on a locally compact group
 are proportional on every compact set, so the class does not depend on the choice of Haar
 measure (`TauCeti.memLpLoc_iff_of_isAddHaarMeasure`). Compact sets correspond under a
 homeomorphism, which carries the class for `μ` to the class for the image measure
-(`Homeomorph.memLpLoc_comp_iff`). Since the image of an additive Haar measure under a continuous
-linear equivalence is an additive Haar measure, a continuous linear equivalence `E ≃L[ℝ] E₁` onto
-a finite-dimensional space carries the class of `E₁` to that of `E` for any choice of Haar
-measures (`ContinuousLinearEquiv.memLpLoc_comp_right_iff`). Thus the class on a finite-dimensional
-space needs no inner product or preferred basis.
+(`Homeomorph.memLpLoc_comp_iff`). More generally, a partial homeomorphism `e` carries the class of
+its source for `μ` to the class of its target for the image measure `(μ.restrict e.source).map e`
+(`PartialHomeomorph.memLpLoc_source_iff`); its target need not be open, as for charts of
+manifolds with boundary. Almost everywhere measurability on the source transports in the same
+way when the source and target are measurable
+(`PartialHomeomorph.aemeasurable_restrict_source_iff`). Since the image of an additive Haar
+measure under a continuous linear equivalence is an additive Haar measure, a continuous linear
+equivalence `E ≃L[ℝ] E₁` onto a finite-dimensional space carries the class of `E₁` to that of
+`E` for any choice of Haar measures (`ContinuousLinearEquiv.memLpLoc_comp_right_iff`). Thus the
+class on a finite-dimensional space needs no inner product or preferred basis.
 
 Local `Lᵖ` membership on `V` pulls back along the first projection to `V × Y` for a product with
 a measure finite on compact sets (`TauCeti.MemLpLoc.comp_fst`); the case `p = 1` is
@@ -164,6 +173,12 @@ theorem memLpLoc_smul_measure_iff {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠
   ⟨MemLpLoc.of_measure_le_smul (ENNReal.inv_ne_top.2 hc₀) <| by
       rw [smul_smul, ENNReal.inv_mul_cancel hc₀ hc, one_smul],
     MemLpLoc.of_measure_le_smul hc le_rfl⟩
+
+/-- Restricting the measure to `U` does not change the local `Lᵖ` class of `U`. -/
+@[simp]
+theorem memLpLoc_restrict_iff : MemLpLoc p U f (μ.restrict U) ↔ MemLpLoc p U f μ := by
+  simp only [memLpLoc_iff]
+  exact forall₂_congr fun _ hKU ↦ by rw [Measure.restrict_restrict_of_subset hKU]
 
 /-- The zero function belongs to every local `Lᵖ` class. -/
 @[simp]
@@ -288,6 +303,35 @@ theorem memLpLoc_indicator_of_forall_eventually_norm_le [IsFiniteMeasureOnCompac
   · rw [Set.indicator_of_mem hwV]
     exact (hw (hVU hwV) hwV).trans (le_max_left _ _)
   · simp [Set.indicator_of_notMem hwV]
+
+/-- **Positive continuous densities.** Reweighting `μ` by a density that is continuous and
+positive on `U` does not change the local `Lᵖ` class of `U`. No bound on the density, or on its
+inverse, is needed on the whole of `U`. -/
+theorem memLpLoc_withDensity_iff {w : X → ℝ} (hw : ContinuousOn w U)
+    (hpos : ∀ x ∈ U, 0 < w x) :
+    MemLpLoc p U f (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) ↔ MemLpLoc p U f μ := by
+  simp only [memLpLoc_iff]
+  refine forall₂_congr fun K hKU ↦ forall_congr' fun hK ↦ ?_
+  rw [restrict_withDensity hK.measurableSet]
+  -- On the compact set `K` the density lies between `c⁻¹` and `C` for positive constants.
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hw.mono hKU)
+  obtain ⟨c, hc⟩ := hK.exists_bound_of_continuousOn
+    ((hw.mono hKU).inv₀ fun x hx ↦ (hpos x (hKU hx)).ne')
+  constructor
+  · refine MemLp.of_measure_le_smul (c := ENNReal.ofReal c) ENNReal.ofReal_ne_top ?_
+    calc μ.restrict K = (μ.restrict K).withDensity 1 := withDensity_one.symm
+      _ ≤ (μ.restrict K).withDensity (ENNReal.ofReal c • fun x ↦ ENNReal.ofReal (w x)) := by
+        refine withDensity_mono (ae_restrict_of_forall_mem hK.measurableSet fun x hx ↦ ?_)
+        have hwx := hpos x (hKU hx)
+        have hcx : (w x)⁻¹ ≤ c := (le_abs_self _).trans (Real.norm_eq_abs _ ▸ hc x hx)
+        have h1 : 1 ≤ c * w x := by rwa [inv_le_iff_one_le_mul₀' hwx, mul_comm] at hcx
+        simpa [← ENNReal.ofReal_mul ((inv_nonneg.2 hwx.le).trans hcx)] using
+          ENNReal.ofReal_le_ofReal h1
+      _ = _ := withDensity_smul' _ _ ENNReal.ofReal_ne_top
+  · refine MemLp.of_measure_le_smul (c := ENNReal.ofReal C) ENNReal.ofReal_ne_top ?_
+    rw [← withDensity_const]
+    exact withDensity_mono (ae_restrict_of_forall_mem hK.measurableSet fun x hx ↦
+      ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (Real.norm_eq_abs _ ▸ hC x hx)))
 
 end Measurable
 
@@ -576,7 +620,107 @@ open TauCeti
 
 variable {X Y F : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
   [TopologicalSpace Y] [MeasurableSpace Y] [BorelSpace Y] [NormedAddCommGroup F]
-  {μ : Measure X} {p : ℝ≥0∞} {U : Set Y} {f : Y → F}
+  {μ : Measure X} {p : ℝ≥0∞}
+
+section PartialHomeomorph
+
+open Set
+
+variable {s : Set X}
+
+/-- The image of `μ` restricted to a measurable subset `s` of the source of a partial homeomorphism
+`e`, with measurable image, is concentrated on `e '' s`, where `e.symm` is continuous; so `e.symm`
+is almost everywhere measurable for it. -/
+theorem PartialHomeomorph.aemeasurable_symm_map_restrict (e : PartialHomeomorph X Y)
+    (hs : MeasurableSet s) (hse : s ⊆ e.source) (hes : MeasurableSet (e '' s)) :
+    AEMeasurable e.symm ((μ.restrict s).map e) := by
+  have he : AEMeasurable e (μ.restrict s) := (e.continuousOn.mono hse).aemeasurable hs
+  have hconc : ∀ᵐ y ∂(μ.restrict s).map e, y ∈ e '' s :=
+    (ae_map_iff he hes).2 <| ae_restrict_of_forall_mem hs fun x hx ↦ mem_image_of_mem e hx
+  have := (e.continuousOn_symm.mono (e.image_source_eq_target ▸ image_mono hse)).aemeasurable
+    hes (μ := (μ.restrict s).map e)
+  rwa [Measure.restrict_eq_self_of_ae_mem hconc] at this
+
+/-- Pushing `μ` restricted to a measurable subset `s` of the source of a partial homeomorphism `e`,
+with measurable image, forward by `e` and back by `e.symm` recovers `μ.restrict s`. -/
+theorem PartialHomeomorph.map_symm_map_restrict (e : PartialHomeomorph X Y)
+    (hs : MeasurableSet s) (hse : s ⊆ e.source) (hes : MeasurableSet (e '' s)) :
+    ((μ.restrict s).map e).map e.symm = μ.restrict s := by
+  have hleft : e.symm ∘ e =ᵐ[μ.restrict s] id :=
+    ae_restrict_of_forall_mem hs fun x hx ↦ e.left_inv (hse hx)
+  rw [AEMeasurable.map_map_of_aemeasurable (e.aemeasurable_symm_map_restrict hs hse hes)
+    ((e.continuousOn.mono hse).aemeasurable hs), Measure.map_congr hleft, Measure.map_id]
+
+/-- **Transport by a partial homeomorphism.** A partial homeomorphism `e` with measurable source and
+target carries almost everywhere measurability on its source for `μ` to almost everywhere
+measurability of `f ∘ e.symm` for the image measure `(μ.restrict e.source).map e`. -/
+theorem PartialHomeomorph.aemeasurable_restrict_source_iff {β : Type*} [MeasurableSpace β]
+    {f : X → β} (e : PartialHomeomorph X Y) (hs : MeasurableSet e.source)
+    (ht : MeasurableSet e.target) :
+    AEMeasurable f (μ.restrict e.source) ↔
+      AEMeasurable (f ∘ e.symm) ((μ.restrict e.source).map e) := by
+  have hes : MeasurableSet (e '' e.source) := e.image_source_eq_target ▸ ht
+  have he : AEMeasurable e (μ.restrict e.source) := e.continuousOn.aemeasurable hs
+  refine ⟨fun h ↦ ?_, fun h ↦ (h.comp_aemeasurable he).congr ?_⟩
+  · rw [← e.map_symm_map_restrict hs subset_rfl hes] at h
+    exact h.comp_aemeasurable (e.aemeasurable_symm_map_restrict hs subset_rfl hes)
+  · filter_upwards [ae_restrict_mem hs] with x hx
+    simp only [Function.comp_apply, e.left_inv hx]
+
+variable [T2Space X] [T2Space Y] {f : X → F}
+
+/-- On a compact subset `K` of the source of a partial homeomorphism `e`, `f` is `Lᵖ` exactly when
+`f ∘ e.symm` is `Lᵖ` for the image of `μ` restricted to `K`. -/
+theorem PartialHomeomorph.memLp_restrict_iff_map (e : PartialHomeomorph X Y) {K : Set X}
+    (hK : IsCompact K) (hKs : K ⊆ e.source) :
+    MemLp f p (μ.restrict K) ↔ MemLp (f ∘ e.symm) p ((μ.restrict K).map e) := by
+  have hKm := hK.measurableSet
+  have he : AEMeasurable e (μ.restrict K) := (e.continuousOn.mono hKs).aemeasurable hKm
+  have hLm : MeasurableSet (e '' K) :=
+    (hK.image_of_continuousOn (e.continuousOn.mono hKs)).measurableSet
+  constructor
+  · intro h
+    rw [← e.map_symm_map_restrict hKm hKs hLm] at h
+    exact (memLp_map_measure_iff h.aestronglyMeasurable
+      (e.aemeasurable_symm_map_restrict hKm hKs hLm)).1 h
+  · intro h
+    refine ((memLp_map_measure_iff h.aestronglyMeasurable he).1 h).ae_eq ?_
+    filter_upwards [ae_restrict_mem hKm] with x hx
+    simp only [Function.comp_apply, e.left_inv (hKs hx)]
+
+/-- **Transport by a partial homeomorphism.** A partial homeomorphism `e` with measurable source
+carries the local `Lᵖ` class of its source for `μ` to the local `Lᵖ` class of its target for the
+image measure `(μ.restrict e.source).map e`. -/
+theorem PartialHomeomorph.memLpLoc_source_iff (e : PartialHomeomorph X Y)
+    (hs : MeasurableSet e.source) :
+    MemLpLoc p e.source f μ ↔
+      MemLpLoc p e.target (f ∘ e.symm) ((μ.restrict e.source).map e) := by
+  have he : AEMeasurable e (μ.restrict e.source) := e.continuousOn.aemeasurable hs
+  -- On a compact subset `L` of the target, the image measure is the image of `μ` restricted to
+  -- the compact set `e.symm '' L`.
+  have hrestr {L : Set Y} (hL : IsCompact L) (hLt : L ⊆ e.target) :
+      ((μ.restrict e.source).map e).restrict L = (μ.restrict (e.symm '' L)).map e := by
+    rw [Measure.restrict_map_of_aemeasurable he hL.measurableSet, Measure.restrict_restrict' hs,
+      e.symm_image_eq_source_inter_preimage hLt, inter_comm]
+  have hsymmL {L : Set Y} (hL : IsCompact L) (hLt : L ⊆ e.target) : IsCompact (e.symm '' L) :=
+    hL.image_of_continuousOn (e.continuousOn_symm.mono hLt)
+  simp only [memLpLoc_iff]
+  constructor
+  · intro h L hLt hL
+    rw [hrestr hL hLt, ← e.memLp_restrict_iff_map (hsymmL hL hLt)
+      (e.symm_image_target_eq_source ▸ image_mono hLt)]
+    exact h _ (e.symm_image_target_eq_source ▸ image_mono hLt) (hsymmL hL hLt)
+  · intro h K hKs hK
+    have hLt : e '' K ⊆ e.target := e.image_source_eq_target ▸ image_mono hKs
+    have hL : IsCompact (e '' K) := hK.image_of_continuousOn (e.continuousOn.mono hKs)
+    have := h _ hLt hL
+    have hKe : e.symm '' (e '' K) = K := e.toPartialEquiv.symm_image_image_of_subset_source hKs
+    rwa [hrestr hL hLt, hKe,
+      ← e.memLp_restrict_iff_map hK hKs] at this
+
+end PartialHomeomorph
+
+variable {U : Set Y} {f : Y → F}
 
 /-- **Transport by a homeomorphism.** Precomposing with a homeomorphism `e` carries the local
 `Lᵖ` class of the image measure `μ.map e` on `U` to the local `Lᵖ` class of `μ` on `e ⁻¹' U`:

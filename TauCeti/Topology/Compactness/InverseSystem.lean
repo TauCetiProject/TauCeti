@@ -9,6 +9,7 @@ public import Mathlib.Order.DirectedInverseSystem
 public import Mathlib.Topology.Separation.Hausdorff
 -- Non-public: the functors out of the index category that the unbundled data assemble into, and
 -- Mathlib's limit theorems for them, occur only inside the proofs.
+import Mathlib.CategoryTheory.CofilteredSystem
 import Mathlib.CategoryTheory.Functor.OfSequence
 import Mathlib.Topology.Category.TopCat.Limits.Konig
 
@@ -33,6 +34,8 @@ mathematics is Mathlib's Kőnig lemma for cofiltered systems and is not reproved
 * `TauCeti.exists_forall_map_eq_of_compact_t2`: an inverse system of nonempty compact Hausdorff
   spaces over a directed index has a compatible family.
 * `TauCeti.exists_forall_map_eq_of_finite`: the same for a system of nonempty finite types.
+* `TauCeti.exists_forall_map_eq_and_eq_of_surjective`: in a system of finite types with surjective
+  transition maps, every element of a single `X i` extends to a compatible family.
 * `TauCeti.exists_forall_map_eq_of_codirected_of_finite`: the finite statement for a
   `DirectedSystem` over a codirected index, the form in which a system of finite quotients is
   usually written.
@@ -100,6 +103,34 @@ theorem exists_forall_map_eq_of_finite [∀ i, Finite (X i)] [∀ i, Nonempty (X
   let _ : ∀ i, TopologicalSpace (X i) := fun _ ↦ ⊥
   have : ∀ i, DiscreteTopology (X i) := fun _ ↦ ⟨rfl⟩
   exact exists_forall_map_eq_of_compact_t2 f fun _ _ _ ↦ continuous_of_discreteTopology
+
+open CategoryTheory in
+/-- An inverse system of types, read as a functor `ιᵒᵖ ⥤ Type w`. -/
+private def typeFunctor (f : ∀ ⦃i j⦄, i ≤ j → X j → X i) [InverseSystem f] : ιᵒᵖ ⥤ Type w where
+  obj i := X i.unop
+  map h := ↾(f (leOfHom h.unop))
+  map_id i := by ext x; exact InverseSystem.map_self (f := f) x
+  map_comp g h := by ext x; exact (InverseSystem.map_map (f := f) _ _ x).symm
+
+open CategoryTheory in
+/-- **Kőnig's lemma for surjective systems.** In an inverse system of finite types over a directed
+preorder whose transition maps are surjective, every element `y` of a single `X i` is the `i`-th
+component of a compatible family. In particular the projections from the inverse limit to the
+`X i` are surjective. -/
+theorem exists_forall_map_eq_and_eq_of_surjective [∀ i, Finite (X i)]
+    (f : ∀ ⦃i j⦄, i ≤ j → X j → X i) [InverseSystem f]
+    (hf : ∀ ⦃i j⦄ (h : i ≤ j), Function.Surjective (f h)) {i : ι} (y : X i) :
+    ∃ x : ∀ i, X i, (∀ ⦃i j⦄ (h : i ≤ j), f h (x j) = x i) ∧ x i = y := by
+  -- Every `X j` is nonempty: it receives a map from `X k`, for a common upper bound `k` of `i`
+  -- and `j`, and `X k` is nonempty because it maps onto `X i`, which contains `y`.
+  have : ∀ j : ιᵒᵖ, Nonempty ((typeFunctor f).obj j) := fun j ↦ by
+    obtain ⟨k, hik, hjk⟩ := directed_of (· ≤ ·) i j.unop
+    obtain ⟨z, -⟩ := hf hik y
+    exact ⟨f hjk z⟩
+  have : ∀ j : ιᵒᵖ, Finite ((typeFunctor f).obj j) := fun j ↦ inferInstanceAs (Finite (X j.unop))
+  obtain ⟨⟨x, hx⟩, hxy⟩ := (typeFunctor f).eval_section_surjective_of_surjective
+    (fun _ _ h ↦ hf (leOfHom h.unop)) (Opposite.op i) y
+  exact ⟨fun j ↦ x (Opposite.op j), fun _ _ h ↦ hx (homOfLE h).op, hxy⟩
 
 end Directed
 
