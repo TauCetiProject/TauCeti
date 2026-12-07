@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Prod
 import Mathlib.Tactic.Abel
 
@@ -87,26 +88,20 @@ theorem blockTriangular_mul (a a' : Module.End R V) (b b' : Module.End R W)
 `Module.End R (V × W)`. -/
 def blockTriangularUnit {R V W : Type*} [Semiring R] [AddCommGroup V] [Module R V]
     [AddCommMonoid W] [Module R W] (a : (Module.End R V)ˣ) (b : (Module.End R W)ˣ)
-    (x : W →ₗ[R] V) : (Module.End R (V × W))ˣ where
-  val := blockTriangular a.val b.val x
-  inv := blockTriangular a⁻¹.val b⁻¹.val (-(a⁻¹.val ∘ₗ x ∘ₗ b⁻¹.val))
-  val_inv := by
-    rw [blockTriangular_mul, blockTriangular_eq_one_iff]
-    exact ⟨a.mul_inv, b.mul_inv, LinearMap.ext fun w ↦ by
-      simp [show a.val (a⁻¹.val (x (b⁻¹.val w))) = x (b⁻¹.val w) from
-        LinearMap.congr_fun a.mul_inv _]⟩
-  inv_val := by
-    rw [blockTriangular_mul, blockTriangular_eq_one_iff]
-    exact ⟨a.inv_mul, b.inv_mul, LinearMap.ext fun w ↦ by
-      simp [show b⁻¹.val (b.val w) = w from LinearMap.congr_fun b.inv_mul w]⟩
+    (x : W →ₗ[R] V) : (Module.End R (V × W))ˣ :=
+  LinearMap.GeneralLinearGroup.ofLinearEquiv
+    (LinearEquiv.prodComm R V W ≪≫ₗ
+      (LinearMap.GeneralLinearGroup.toLinearEquiv b).skewProd
+        (LinearMap.GeneralLinearGroup.toLinearEquiv a) x ≪≫ₗ
+      LinearEquiv.prodComm R W V)
 
 /-- The underlying endomorphism of `blockTriangularUnit a b x` is `blockTriangular a b x`. -/
 @[simp]
 theorem coe_blockTriangularUnit {R V W : Type*} [Semiring R] [AddCommGroup V] [Module R V]
     [AddCommMonoid W] [Module R W] (a : (Module.End R V)ˣ) (b : (Module.End R W)ˣ)
     (x : W →ₗ[R] V) :
-    (blockTriangularUnit a b x : Module.End R (V × W)) = blockTriangular a.val b.val x :=
-  (rfl)
+    (blockTriangularUnit a b x : Module.End R (V × W)) = blockTriangular a.val b.val x := by
+  ext <;> simp [blockTriangularUnit]
 
 end BlockTriangular
 
