@@ -76,7 +76,8 @@ theorem IsPairwiseMarkov.factorizes_of_pos (h : G.IsPairwiseMarkov p) (hp : ∀ 
     G.Factorizes p := by
   classical
   let : ∀ v, MeasurableSpace (X v) := fun _ => ⊤
-  have : ∀ v, MeasurableSingletonClass (X v) := fun _ => ⟨fun _ => trivial⟩
+  have : ∀ v, MeasurableSingletonClass (X v) := fun _ =>
+    ⟨fun _ => MeasurableSpace.measurableSet_top⟩
   -- The counting normalizer at `v` is the margin on the other variables, which is positive and
   -- finite.
   have hZ : ∀ v x, siteNormalizer (fun _ => Measure.count) p v x ≠ 0 ∧
