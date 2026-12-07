@@ -48,7 +48,7 @@ theorem differentiable_of_eq_div_sin {f H : ℂ → ℂ} (hf : Differentiable �
     refine ((hf ν₀).div hs hs₀).congr_of_eventuallyEq ?_
     filter_upwards [hs.continuousAt.eventually_ne hs₀] with ν hν
     exact hH ν fun m hm => hν (by rw [hm, sin_int_mul_pi])
-  obtain ⟨n, rfl⟩ : ∃ n : ℤ, (n : ℂ) = ν₀ := not_not.mp hν₀
+  obtain ⟨n, rfl⟩ : ∃ n : ℤ, (n : ℂ) = ν₀ := not_not.mp (mt mem_integerComplement_iff.mpr hν₀)
   have hb : (π : ℂ) * (-1) ^ n ≠ 0 :=
     mul_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) (zpow_ne_zero _ (by norm_num))
   -- The slope of `sin νπ` at `n` is `π cos nπ = π (−1)ⁿ`.
@@ -64,6 +64,6 @@ theorem differentiable_of_eq_div_sin {f H : ℂ → ℂ} (hf : Differentiable �
     exact (hf n).hasDerivAt
   · filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (n : ℂ) one_pos),
       self_mem_nhdsWithin] with ν hν hne
-    exact hH ν (TauCeti.ne_intCast_of_mem_ball hν hne)
+    exact hH ν (TauCeti.ne_intCast_of_mem_ball hν (Set.mem_compl_singleton_iff.mp hne))
 
 end Complex

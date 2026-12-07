@@ -68,8 +68,9 @@ theorem pi_div_two_mul_cpow_one_half (z : ℂ) :
     push_cast
     field_simp
   have hsqrt : (((2 / π) ^ 2 : ℝ) : ℂ) ^ (1 / 2 : ℂ) = 2 / π := by
-    rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, ← ofReal_cpow ha, ← Real.sqrt_eq_rpow,
-      Real.sqrt_sq (by positivity), ofReal_div, ofReal_ofNat]
+    have h : (((2 / π) ^ 2 : ℝ) : ℂ) ^ ((1 / 2 : ℝ) : ℂ) = ((2 / π : ℝ) : ℂ) := by
+      rw [← ofReal_cpow ha, ← Real.sqrt_eq_rpow, Real.sqrt_sq (by positivity)]
+    simpa only [ofReal_div, ofReal_one, ofReal_ofNat] using h
   rw [hbase, ofReal_mul_cpow ha, hsqrt]
   field_simp
 

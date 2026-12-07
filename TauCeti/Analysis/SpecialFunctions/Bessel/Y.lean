@@ -26,8 +26,8 @@ and at an integer order `n` it is
 with the principal power in Mathlib's `Complex.besselJ`. At an integer order the quotient
 10.2.3 is `0/0`, because `J_{−n} = (−1)ⁿ J_n`. This file shows that the two cases glue together:
 for every `z ≠ 0`, `ν ↦ Y_ν(z)` is entire, and each integer value 10.2.4 is the limit of the
-quotient 10.2.3. The proof is the removable-singularity argument: near `n`, both the numerator
-and `sin νπ` vanish to first order at `n`, so the quotient is the ratio of their slopes at `n`,
+quotient 10.2.3. The proof is the removable-singularity argument: the numerator vanishes at `n`
+and `sin νπ` has a simple zero there, so the extension takes the ratio of their slopes at `n`,
 which is holomorphic there and takes the value 10.2.4 by l'Hôpital's rule
 (`Complex.differentiable_of_eq_div_sin`). Since
 `∂_ν J_ν(z)` is holomorphic in `z`, `Y_ν` is holomorphic on the slit plane for every order.

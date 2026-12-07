@@ -96,15 +96,17 @@ theorem besselI_def (ν z : ℂ) :
 theorem besselI_zero (ν : ℂ) : besselI ν 0 = if ν = 0 then 1 else 0 := by
   split_ifs with h <;> simp [besselI, h, regularizedHGFunCoeff]
 
-/-- The order derivative of `μ ↦ I_μ(0)`, which is `1` at `μ = 0` and `0` elsewhere, vanishes
-everywhere: the function is locally constant off `0` and discontinuous at `0`. -/
+/-- For `μ ↦ I_μ(0)`, which is `1` at `μ = 0` and `0` elsewhere, `deriv` returns `0` everywhere.
+The function is locally constant off `0`; at `0` it is discontinuous, so `deriv` returns its
+default value `0`. -/
 theorem deriv_besselI_left_zero (μ : ℂ) : deriv (fun μ => besselI μ 0) μ = 0 := by
   simp only [besselI_zero]
   rcases eq_or_ne μ 0 with rfl | hμ
   · refine deriv_zero_of_not_differentiableAt fun hd => ?_
     have h := hd.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := {0}ᶜ))
     have h0 : Tendsto (fun μ : ℂ => if μ = 0 then (1 : ℂ) else 0) (𝓝[≠] 0) (𝓝 0) :=
-      tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun μ hμ => (ite_eq_right hμ).symm)
+      tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun μ hμ =>
+        (ite_eq_right (Set.mem_compl_singleton_iff.mp hμ)).symm)
     simpa using tendsto_nhds_unique h h0
   · refine (Filter.EventuallyEq.deriv_eq (f := fun _ => (0 : ℂ)) ?_).trans (deriv_const μ 0)
     filter_upwards [isOpen_ne.mem_nhds hμ] with ν hν
