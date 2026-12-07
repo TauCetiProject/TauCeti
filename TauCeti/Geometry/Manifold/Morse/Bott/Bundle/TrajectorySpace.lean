@@ -194,8 +194,8 @@ theorem eq_of_apply_eq_of_unstableEndpoint_eq (ha : a ∈ e.baseSet) {z z' : Z}
           fun s hs ↦ hT s (hs.trans (min_le_left _ _)),
         ← hY.snd_trivialization_unstableEndpoint e hYe (hz'a.symm ▸ ha)
           fun s hs ↦ hT' s (hs.trans (min_le_right _ _)), hzz']
-    rw [← e.symm_apply_mk_proj (e.mem_source.2 (hT S (min_le_left _ _))),
-      ← e.symm_apply_mk_proj (e.mem_source.2 (hT' S (min_le_right _ _))), hπS, hsnd]
+    refine e.eq_of_apply_eq (hT S (min_le_left _ _)) (hT' S (min_le_right _ _)) (Prod.ext ?_ hsnd)
+    rw [e.coe_fst' (hT S (min_le_left _ _)), e.coe_fst' (hT' S (min_le_right _ _)), hπS]
   have h := congrArg (hY.flow (-S)) hS
   rwa [← Flow.map_add, ← Flow.map_add, neg_add_cancel, Flow.map_zero_apply,
     Flow.map_zero_apply] at h
@@ -224,9 +224,8 @@ theorem exists_apply_eq_and_unstableEndpoint_eq (ha : a ∈ e.baseSet) {y : B}
         rw [hX.apply_flow hY hπ hYX, hπz]
         exact hT s hs,
       ← Flow.map_add, add_neg_cancel, Flow.map_zero_apply, e.apply_symm_apply' hwT]
-  rw [← e.symm_apply_mk_proj (x := hY.unstableEndpoint (hY.flow (-T) w))
-      (e.mem_source.2 (hza.symm ▸ ha)), ← e.symm_apply_mk_proj (x := ε) (e.mem_source.2 (hε ▸ ha)),
-    hza, hε, hsnd]
+  refine e.eq_of_apply_eq (hza.symm ▸ ha) (hε.symm ▸ ha) (Prod.ext ?_ hsnd)
+  rw [e.coe_fst' (hza.symm ▸ ha), e.coe_fst' (hε.symm ▸ ha), hza, hε]
 
 end Lift
 
@@ -331,6 +330,7 @@ theorem exists_orbitQuotient_homeomorph_prod (hX : IsBottAdaptedPseudoGradient f
     ha (s := (⋃ p ∈ ({a} : Set B), hX.flow.unstableSet p) ∩
       (⋃ q ∈ ({b} : Set B), hX.flow.stableSet q) ∩ {y | f y = c})
     fun y hy ↦ by simpa using hy.1.1
+  -- `Homeomorph.setCongr` is built from `Set.equivOfEq`, which keeps the underlying point.
   have hsc (w) : ((Homeomorph.setCongr hslice w : ↥(π ⁻¹' _)) : Z) = w := (rfl)
   refine ⟨ΦZ.trans ((Homeomorph.setCongr hslice).trans
     (Φ.trans (ΦB.symm.prodCongr (Homeomorph.refl _)))), fun z y hzy ↦ ?_, fun γ ↦ ?_⟩
