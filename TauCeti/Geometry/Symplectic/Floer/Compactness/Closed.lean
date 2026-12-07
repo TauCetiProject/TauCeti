@@ -51,6 +51,15 @@ the energy density of a `C³` solution for one member of the family is continuou
   `σ² = rᵢ² ρᵢ(cᵢ) ≤ C (rᵢ² + ∫_{B_{rᵢ}(cᵢ)} ρᵢ)`. Since `rᵢ → 0`, the energy of the disc, and
   hence of every disc about `z₀`, is eventually at least a threshold `δ` small compared with
   `σ² / C`.
+* **Small energy on a small disc, small scaled energy density.** For every `η > 0` there is
+  `δ > 0` such that a solution on a closed disc `closedBall z₀ s` with `s² + ∫_{B_s(z₀)} ρ < δ` has
+  `s² ρ(z₀) < η`, whatever the image of the disc
+  (`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt`).
+  Hofer's lemma (`TauCeti.hofer_of_continuousOn_closedBall`) and the disc estimate above first give
+  `s √ρ < 4 σ` on `closedBall z₀ (s / 2)` for a fixed `σ`. Then `e ∘ u` is Lipschitz with constant
+  of order `1 / s` there, so a disc of radius proportional to `s` about `z₀` has image of radius
+  less than `l`, and the mean-value inequality on it gives the bound. This is the form in which
+  small energy enters the analysis of the necks between a bubble and its attachment point.
 * **Compactness off finitely many points.** A sequence of solutions on an open set `Ω` with Floer
   energy at most `E₀` has a subsequence converging off a finite set `Z ⊆ Ω` of bubbling points with
   `#Z * δ ≤ E₀`: energy at least `δ` concentrates at every point of `Z`, the energy densities are
@@ -299,6 +308,69 @@ theorem continuousOn_floerEnergyDensity_rescale_of_parametric {W : Set (P × (�
     (hΩ.inter (hW.preimage (by fun_prop))) (fun _ hy ↦ hy.2) (hu.mono inter_subset_left)).comp
       (by fun_prop) hs)
 
+/-- **The mean-value inequality at the scale of Hofer's lemma.** Under the hypotheses of
+`IsNondegenerate.exists_pos_forall_le_setIntegral_floerEnergyDensity_of_sqrt_le`, there are
+`σ > 0`, `δ > 0` and `C' ≥ 0` with the following property, for every parameter `p ∈ C`. Let `u` be
+a solution on an open set `Ω ⊆ D` containing the closed disc of radius `σ / N` about `z₀`, with
+`N > 0` and `2 B ≤ N`, on which `√ρ ≤ 2 N`. If `(σ / N)² + ∫_{B_{σ/N}(z₀)} ρ < δ`, then
+`(σ / N)² ρ(z₀) ≤ C' ((σ / N)² + ∫_{B_{σ/N}(z₀)} ρ)`. On such a disc `e ∘ u` is Lipschitz with
+constant of order `N`, so the image of the disc lies within the Lebesgue number of the mean-value
+inequality `IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_dist_lt`. -/
+private theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_sqrt_le
+    (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
+    (he_inj : Injective e) {W : Set (P × (ℝ × ℝ))} {C : Set P} {D : Set (ℝ × ℝ)} (hW : IsOpen W)
+    (hC : IsCompact C) (hD : IsCompact D) (hCDW : C ×ˢ D ⊆ W)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α (uncurry J))
+      (W ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
+      (W ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
+      (W ×ˢ (extChartAt I α).target))
+    (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ x, (hω.symplecticFormAt x).Tames (J p z x)) {c B : ℝ}
+    (hc : 0 < c)
+    (hJc : ∀ p ∈ C, ∀ z ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      hω.symplecticFormAt x v (J p z x v))
+    (hBs : ∀ p ∈ C, ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks p z) x)‖ ≤ B)
+    (hBt : ∀ p ∈ C, ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt p z) x)‖ ≤ B) :
+    ∃ σ > 0, ∃ δ > 0, ∃ C' ≥ 0, ∀ ⦃p : P⦄ ⦃u : ℝ × ℝ → M⦄ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃z₀ : ℝ × ℝ⦄ ⦃N : ℝ⦄,
+      p ∈ C → IsOpen Ω → Ω ⊆ D → ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u Ω →
+      (∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p y (u y))
+        (ω.perturbedMFDeriv (Ks p) (Kt p) u y).toLinearMap) →
+      0 < N → 2 * B ≤ N → closedBall z₀ (σ / N) ⊆ Ω →
+      (∀ y ∈ closedBall z₀ (σ / N), √(ω.floerEnergyDensity (Ks p) (Kt p) u y) ≤ 2 * N) →
+      IntegrableOn (ω.floerEnergyDensity (Ks p) (Kt p) u) (ball z₀ (σ / N)) →
+      (σ / N) ^ 2 + ∫ y in ball z₀ (σ / N), ω.floerEnergyDensity (Ks p) (Kt p) u y < δ →
+      (σ / N) ^ 2 * ω.floerEnergyDensity (Ks p) (Kt p) u z₀ ≤
+        C' * ((σ / N) ^ 2 + ∫ y in ball z₀ (σ / N), ω.floerEnergyDensity (Ks p) (Kt p) u y) := by
+  obtain ⟨l, hl, δ, hδ, C', hC', hmv⟩ :=
+    hω.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_dist_lt
+      (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj hW hC hD hCDW hJ hXs hXt
+      hJt
+  refine ⟨l / (2 * (2 * √(4 / c) + 1)), by positivity, δ, hδ, C', hC',
+    fun p u Ω z₀ N hp hΩ hΩD hu hfl hN0 hBN hrΩ hρ hint hE ↦ ?_⟩
+  set σ := l / (2 * (2 * √(4 / c) + 1))
+  have hr0 : 0 < σ / N := div_pos (by positivity) hN0
+  have hρ0 {y : ℝ × ℝ} (hy : y ∈ Ω) : 0 ≤ ω.floerEnergyDensity (Ks p) (Kt p) u y :=
+    floerEnergyDensity_nonneg hω (hJt p hp y (hΩD hy) _) (hfl y hy)
+  -- Since `ρ ≤ 4 N²` on the disc, `e ∘ u` is Lipschitz there with constant `L` of order `N`, and
+  -- `L σ / N < l`.
+  have hLip := hω.lipschitzOnWith_comp_of_floerEnergyDensity_le (A := 4 * N ^ 2)
+    (convex_closedBall z₀ (σ / N)) (fun y ↦ J p y (u y)) hc (fun y _ ↦ he _)
+    (fun y hy ↦ ((hu.mdifferentiableOn (by norm_num)).mdifferentiableAt (hΩ.mem_nhds (hrΩ hy))))
+    (fun y hy ↦ hJc p hp y (hΩD (hrΩ hy)) _) (fun y hy ↦ hBs p hp y (hΩD (hrΩ hy)) _)
+    (fun y hy ↦ hBt p hp y (hΩD (hrΩ hy)) _) (fun y hy ↦ hfl y (hrΩ hy)) fun y hy ↦ by
+      rw [← Real.sq_sqrt (hρ0 (hrΩ hy))]
+      nlinarith [hρ y hy, Real.sqrt_nonneg (ω.floerEnergyDensity (Ks p) (Kt p) u y)]
+  have hB0 : 0 ≤ B :=
+    (norm_nonneg _).trans (hBs p hp z₀ (hΩD (hrΩ (mem_closedBall_self hr0.le))) (u z₀))
+  have hdist (y : ℝ × ℝ) (hy : y ∈ closedBall z₀ (σ / N)) : dist (e (u y)) (e (u z₀)) < l := by
+    refine (hLip.dist_le_mul y hy z₀ (mem_closedBall_self hr0.le)).trans_lt ?_
+    rw [Real.coe_toNNReal _ (by positivity)]
+    exact (mul_le_mul_of_nonneg_left (mem_closedBall.1 hy) (by positivity)).trans_lt
+      (two_mul_sqrt_add_mul_div_lt hc hN0 hBN hl)
+  exact hmv hp hΩ hr0.le hrΩ (hrΩ.trans hΩD) hu
+    (fun y hy ↦ hfl y (hrΩ (ball_subset_closedBall hy))) hdist hint hE
+
 /-- **Energy on the discs of Hofer's lemma, over a compact parameter window.** Under the hypotheses
 of the mean-value inequality on a closed manifold
 (`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_dist_lt`), with the
@@ -335,12 +407,9 @@ theorem IsNondegenerate.exists_pos_forall_le_setIntegral_floerEnergyDensity_of_s
       closedBall z₀ (σ / N) ⊆ T →
       (∀ y ∈ closedBall z₀ (σ / N), √(ω.floerEnergyDensity (Ks p) (Kt p) u y) ≤ 2 * N) →
       (σ / N) ^ 2 < κ → δ ≤ ∫ y in T, ω.floerEnergyDensity (Ks p) (Kt p) u y := by
-  obtain ⟨l, hl, δ, hδ, C', hC', hmv⟩ :=
-    hω.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_dist_lt
-      (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj hW hC hD hCDW hJ hXs hXt
-      hJt
-  set σ := l / (2 * (2 * √(4 / c) + 1))
-  have hσ : 0 < σ := by positivity
+  obtain ⟨σ, hσ, δ, hδ, C', hC', hmv⟩ :=
+    hω.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_sqrt_le he he_inj hW hC hD hCDW hJ hXs
+      hXt hJt hc hJc hBs hBt
   refine ⟨σ, hσ, min (δ / 2) (σ ^ 2 / (4 * (C' + 1))), by positivity,
     min (δ / 2) (σ ^ 2 / (2 * (C' + 1))), by positivity,
     fun p u Ω T z₀ N hp hΩ hΩD hu hfl hT hTΩ hint hN hN0 hBN hrT hρ hκ ↦ ?_⟩
@@ -349,22 +418,6 @@ theorem IsNondegenerate.exists_pos_forall_le_setIntegral_floerEnergyDensity_of_s
   have hrΩ : closedBall z₀ (σ / N) ⊆ Ω := hrT.trans hTΩ
   have hρ0 {y : ℝ × ℝ} (hy : y ∈ Ω) : 0 ≤ ω.floerEnergyDensity (Ks p) (Kt p) u y :=
     floerEnergyDensity_nonneg hω (hJt p hp y (hΩD hy) _) (hfl y hy)
-  -- Since `ρ ≤ 4 N²` on the disc, `e ∘ u` is Lipschitz there with constant `L` of order `N`, and
-  -- `L σ / N < l`.
-  have hLip := hω.lipschitzOnWith_comp_of_floerEnergyDensity_le (A := 4 * N ^ 2)
-    (convex_closedBall z₀ (σ / N)) (fun y ↦ J p y (u y)) hc (fun y _ ↦ he _)
-    (fun y hy ↦ ((hu.mdifferentiableOn (by norm_num)).mdifferentiableAt (hΩ.mem_nhds (hrΩ hy))))
-    (fun y hy ↦ hJc p hp y (hΩD (hrΩ hy)) _) (fun y hy ↦ hBs p hp y (hΩD (hrΩ hy)) _)
-    (fun y hy ↦ hBt p hp y (hΩD (hrΩ hy)) _) (fun y hy ↦ hfl y (hrΩ hy)) fun y hy ↦ by
-      rw [← Real.sq_sqrt (hρ0 (hrΩ hy))]
-      nlinarith [hρ y hy, Real.sqrt_nonneg (ω.floerEnergyDensity (Ks p) (Kt p) u y)]
-  have hB0 : 0 ≤ B :=
-    (norm_nonneg _).trans (hBs p hp z₀ (hΩD (hrΩ (mem_closedBall_self hr0.le))) (u z₀))
-  have hdist (y : ℝ × ℝ) (hy : y ∈ closedBall z₀ (σ / N)) : dist (e (u y)) (e (u z₀)) < l := by
-    refine (hLip.dist_le_mul y hy z₀ (mem_closedBall_self hr0.le)).trans_lt ?_
-    rw [Real.coe_toNNReal _ (by positivity)]
-    exact (mul_le_mul_of_nonneg_left (mem_closedBall.1 hy) (by positivity)).trans_lt
-      (two_mul_sqrt_add_mul_div_lt hc hN0 hBN hl)
   -- The energy of the open disc is at most that of `T`, which is small.
   have hI : ∫ y in ball z₀ (σ / N), ω.floerEnergyDensity (Ks p) (Kt p) u y ≤
       ∫ y in T, ω.floerEnergyDensity (Ks p) (Kt p) u y :=
@@ -372,8 +425,7 @@ theorem IsNondegenerate.exists_pos_forall_le_setIntegral_floerEnergyDensity_of_s
       (Eventually.of_forall fun y hy ↦ hrT (ball_subset_closedBall hy))
   have hδE := hE.trans_le (min_le_left _ _)
   have hκδ := hκ.trans_le (min_le_left _ _)
-  have h := hmv hp hΩ hr0.le hrΩ (hrΩ.trans hΩD) hu
-    (fun y hy ↦ hfl y (hrΩ (ball_subset_closedBall hy))) hdist
+  have h := hmv hp hΩ hΩD hu hfl hN0 hBN hrΩ hρ
     (hint.mono_set (ball_subset_closedBall.trans hrT)) (by linarith)
   -- So `σ² = (σ / N)² ρ(z₀) ≤ C' ((σ / N)² + ∫_T ρ) ≤ σ² / 2 + σ² / 4`.
   have hcentre : (σ / N) ^ 2 * ω.floerEnergyDensity (Ks p) (Kt p) u z₀ = σ ^ 2 := by
@@ -474,6 +526,241 @@ theorem IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_floerEnergyD
       ((le_max_right _ _).trans hNi) hsub (fun y hy ↦ hevi.2 y ((mem_closedBall'.1 hy).trans
         ((div_le_iff₀ hN0).2 (by simpa [mul_comm] using hsi)))) hr2).not_gt hSi
   exact hfalse.exists.elim fun _ h ↦ h
+
+/-- If `s² < (σ / (|B| + 1))²` with `s, σ > 0`, then `2 B ≤ 4 σ / s`. This is the radius condition
+under which the bound `2 B ≤ N` of
+`IsNondegenerate.exists_pos_forall_le_setIntegral_floerEnergyDensity_of_sqrt_le` holds for
+`N ≥ 4 σ / s`. -/
+private theorem two_mul_le_four_mul_div_of_sq_lt {s σ B : ℝ} (hs : 0 < s) (hσ : 0 < σ)
+    (h : s ^ 2 < (σ / (|B| + 1)) ^ 2) : 2 * B ≤ 4 * σ / s := by
+  have hsB : s * (|B| + 1) < σ := (lt_div_iff₀ (by positivity)).1 <|
+    (pow_lt_pow_iff_left₀ hs.le (by positivity) two_ne_zero).1 h
+  rw [le_div_iff₀ hs]
+  nlinarith [le_abs_self B, abs_nonneg B, mul_le_mul_of_nonneg_right (le_abs_self B) hs.le]
+
+/-- **Hofer's lemma bounds the scaled energy density on discs of small energy.** Under the
+hypotheses of `IsNondegenerate.exists_pos_forall_le_setIntegral_floerEnergyDensity_of_sqrt_le`,
+there are `σ > 0` and `δ > 0` with the following property, for every parameter `p ∈ C`. Let `u` be
+a solution on an open set `Ω ⊆ D` containing the closed disc `closedBall z₀ s`, with integrable
+Floer energy density `ρ` on the open disc. If `s² < δ` and `∫_{B_s(z₀)} ρ < δ`, then
+`s √ρ(z₀) < 4 σ`. Otherwise Hofer's lemma for `√ρ` on the disc of radius `3 s / 4` gives a point
+`x'` and a disc of radius `σ / √ρ(x') ≤ s / 4` about it, inside `B_s(z₀)`, on which `√ρ` is at most
+`2 √ρ(x')`; such a disc carries energy at least `δ`. -/
+private theorem IsNondegenerate.exists_pos_forall_mul_sqrt_floerEnergyDensity_lt
+    (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
+    (he_inj : Injective e) {W : Set (P × (ℝ × ℝ))} {C : Set P} {D : Set (ℝ × ℝ)} (hW : IsOpen W)
+    (hC : IsCompact C) (hD : IsCompact D) (hCDW : C ×ˢ D ⊆ W)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α (uncurry J))
+      (W ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
+      (W ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
+      (W ×ˢ (extChartAt I α).target))
+    (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ x, (hω.symplecticFormAt x).Tames (J p z x)) {c B : ℝ}
+    (hc : 0 < c)
+    (hJc : ∀ p ∈ C, ∀ z ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      hω.symplecticFormAt x v (J p z x v))
+    (hBs : ∀ p ∈ C, ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks p z) x)‖ ≤ B)
+    (hBt : ∀ p ∈ C, ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt p z) x)‖ ≤ B) :
+    ∃ σ > 0, ∃ δ > 0, ∀ ⦃p : P⦄ ⦃u : ℝ × ℝ → M⦄ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃z₀ : ℝ × ℝ⦄ ⦃s : ℝ⦄,
+      p ∈ C → IsOpen Ω → Ω ⊆ D → ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u Ω →
+      (∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p y (u y))
+        (ω.perturbedMFDeriv (Ks p) (Kt p) u y).toLinearMap) →
+      closedBall z₀ s ⊆ Ω → IntegrableOn (ω.floerEnergyDensity (Ks p) (Kt p) u) (ball z₀ s) →
+      s ^ 2 < δ → ∫ y in ball z₀ s, ω.floerEnergyDensity (Ks p) (Kt p) u y < δ →
+      s * √(ω.floerEnergyDensity (Ks p) (Kt p) u z₀) < 4 * σ := by
+  obtain ⟨σ, hσ, δ, hδ, κ, hκ, hdisc⟩ :=
+    hω.exists_pos_forall_le_setIntegral_floerEnergyDensity_of_sqrt_le he he_inj hW hC hD hCDW hJ
+      hXs hXt hJt hc hJc hBs hBt
+  refine ⟨σ, hσ, min (min δ κ) ((σ / (|B| + 1)) ^ 2), by positivity,
+    fun p u Ω z₀ s hp hΩ hΩD hu hfl hsΩ hint hs hE ↦ ?_⟩
+  by_contra! hge
+  set ρ := ω.floerEnergyDensity (Ks p) (Kt p) u
+  have hs0 : 0 < s := by
+    by_contra! h
+    nlinarith [Real.sqrt_nonneg (ρ z₀)]
+  have hρc : ContinuousOn ρ Ω :=
+    continuousOn_floerEnergyDensity_of_parametric hXs hXt hΩ (fun y hy ↦ hCDW ⟨hp, hΩD hy⟩) hu
+  -- Hofer's lemma for `√ρ` on the disc of radius `3 s / 4` about `z₀`.
+  obtain ⟨ε', hε', x', hε's, hx', hle, hball⟩ := hofer_of_continuousOn_closedBall z₀
+    (by positivity : 0 < s / 4) (ϕ := fun y ↦ √(ρ y))
+    (Real.continuous_sqrt.comp_continuousOn
+      (hρc.mono ((closedBall_subset_closedBall (by linarith)).trans hsΩ)))
+    fun _ _ ↦ Real.sqrt_nonneg _
+  set N := √(ρ x')
+  have hσN : σ ≤ ε' * N := by
+    linarith [show s / 4 * √(ρ z₀) = s * √(ρ z₀) / 4 by ring]
+  have hN0 : 0 < N := pos_of_mul_pos_right (hσ.trans_le hσN) hε'.le
+  have hrs : σ / N ≤ s / 4 := ((div_le_iff₀ hN0).2 hσN).trans hε's
+  -- The bound `s² < (σ / (|B| + 1))²` gives `2 B ≤ 4 σ / s ≤ N`.
+  have hBN : 2 * B ≤ N := (two_mul_le_four_mul_div_of_sq_lt hs0 hσ
+    (hs.trans_le (min_le_right _ _))).trans ((div_le_iff₀ hs0).2 (by
+      linarith [mul_le_mul_of_nonneg_right hε's hN0.le]))
+  have hsub : closedBall x' (σ / N) ⊆ ball z₀ s := fun y hy ↦ mem_ball.2 <| by
+    linarith [dist_triangle y x' z₀, mem_closedBall.1 hy]
+  have hκ' : (σ / N) ^ 2 < κ := by
+    have h₁ : (σ / N) ^ 2 ≤ (s / 4) ^ 2 := pow_le_pow_left₀ (by positivity) hrs 2
+    nlinarith [(hs.trans_le (min_le_left _ _)).trans_le (min_le_right δ κ)]
+  have hδE := hdisc hp hΩ hΩD hu hfl measurableSet_ball (ball_subset_closedBall.trans hsΩ) hint
+    rfl hN0 hBN hsub
+    (fun y hy ↦ hball y ((dist_comm x' y).trans_le ((mem_closedBall.1 hy).trans
+      ((div_le_iff₀ hN0).2 hσN)))) hκ'
+  linarith [hE.trans_le ((min_le_left _ _).trans (min_le_left δ κ))]
+
+/-- **Hofer's bound on the disc of half the radius.** Under the hypotheses of
+`IsNondegenerate.exists_pos_forall_mul_sqrt_floerEnergyDensity_lt`, there are `σ > 0` and `δ > 0`
+such that, for every parameter `p ∈ C`, a solution on an open set `Ω ⊆ D` containing the closed
+disc `closedBall z₀ s`, with integrable Floer energy density `ρ` on the open disc and
+`s² + ∫_{B_s(z₀)} ρ < δ`, has `s √ρ(y) < 8 σ` at every point `y` of `closedBall z₀ (s / 2)`: the
+closed disc of radius `s / 2` about `y` lies in `closedBall z₀ s`. -/
+private theorem IsNondegenerate.exists_pos_forall_mul_sqrt_floerEnergyDensity_lt_closedBall_half
+    (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
+    (he_inj : Injective e) {W : Set (P × (ℝ × ℝ))} {C : Set P} {D : Set (ℝ × ℝ)} (hW : IsOpen W)
+    (hC : IsCompact C) (hD : IsCompact D) (hCDW : C ×ˢ D ⊆ W)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α (uncurry J))
+      (W ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
+      (W ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
+      (W ×ˢ (extChartAt I α).target))
+    (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ x, (hω.symplecticFormAt x).Tames (J p z x)) {c B : ℝ}
+    (hc : 0 < c)
+    (hJc : ∀ p ∈ C, ∀ z ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      hω.symplecticFormAt x v (J p z x v))
+    (hBs : ∀ p ∈ C, ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks p z) x)‖ ≤ B)
+    (hBt : ∀ p ∈ C, ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt p z) x)‖ ≤ B) :
+    ∃ σ > 0, ∃ δ > 0, ∀ ⦃p : P⦄ ⦃u : ℝ × ℝ → M⦄ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃z₀ : ℝ × ℝ⦄ ⦃s : ℝ⦄,
+      p ∈ C → IsOpen Ω → Ω ⊆ D → ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u Ω →
+      (∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p y (u y))
+        (ω.perturbedMFDeriv (Ks p) (Kt p) u y).toLinearMap) →
+      closedBall z₀ s ⊆ Ω → IntegrableOn (ω.floerEnergyDensity (Ks p) (Kt p) u) (ball z₀ s) →
+      s ^ 2 + ∫ y in ball z₀ s, ω.floerEnergyDensity (Ks p) (Kt p) u y < δ →
+      ∀ y ∈ closedBall z₀ (s / 2), s * √(ω.floerEnergyDensity (Ks p) (Kt p) u y) < 8 * σ := by
+  obtain ⟨σ, hσ, δ, hδ, hhof⟩ := hω.exists_pos_forall_mul_sqrt_floerEnergyDensity_lt he he_inj
+    hW hC hD hCDW hJ hXs hXt hJt hc hJc hBs hBt
+  refine ⟨σ, hσ, δ, hδ, fun p u Ω z₀ s hp hΩ hΩD hu hfl hsΩ hint hE y hy ↦ ?_⟩
+  have hyz := mem_closedBall.1 hy
+  have hb : ball y (s / 2) ⊆ ball z₀ s := ball_subset_ball' (by linarith)
+  have hint0 : 0 ≤ᵐ[volume.restrict (ball z₀ s)] ω.floerEnergyDensity (Ks p) (Kt p) u :=
+    ae_restrict_of_forall_mem measurableSet_ball fun w hw ↦
+      floerEnergyDensity_nonneg hω (hJt p hp w (hΩD (hsΩ (ball_subset_closedBall hw))) _)
+        (hfl w (hsΩ (ball_subset_closedBall hw)))
+  have hE0 := integral_nonneg_of_ae hint0
+  have h := hhof hp hΩ hΩD hu hfl ((closedBall_subset_closedBall' (by linarith)).trans hsΩ)
+    (hint.mono_set hb) (by nlinarith [sq_nonneg s])
+    ((setIntegral_mono_set hint hint0 (Eventually.of_forall hb)).trans_lt
+      (by linarith [sq_nonneg s]))
+  linarith
+
+/-- The arithmetic closing the bound on the scaled energy density: from the mean-value inequality
+`(λ s)² ρ ≤ C' X` on the disc of radius `λ s`, with `X ≤ s² + E` and `s² + E < η λ² / (C' + 1)`,
+it follows that `s² ρ < η`. -/
+private theorem sq_mul_lt_of_mul_sq_mul_le {lam s ρ C' X E η : ℝ} (hlam : 0 < lam) (hC' : 0 ≤ C')
+    (hE0 : 0 ≤ s ^ 2 + E) (h : (lam * s) ^ 2 * ρ ≤ C' * X) (hX : X ≤ s ^ 2 + E)
+    (hsE : s ^ 2 + E < η * lam ^ 2 / (C' + 1)) : s ^ 2 * ρ < η := by
+  have h₁ := (lt_div_iff₀ (by positivity : (0 : ℝ) < C' + 1)).1 hsE
+  have h₂ : lam ^ 2 * (s ^ 2 * ρ) < lam ^ 2 * η := by
+    nlinarith [mul_le_mul_of_nonneg_left hX hC']
+  exact lt_of_mul_lt_mul_left h₂ (by positivity)
+
+/-- **Small energy on a small disc bounds the scaled energy density of Floer solutions in a closed
+manifold, uniformly over a compact parameter window.** Let `ω` be a nondegenerate two-form on a
+compact boundaryless manifold `M`. Let the structures `J_p(z, x)` and the Hamiltonian vector fields
+of `K_{s,p}` and `K_{t,p}` depend on a parameter `p` of a finite-dimensional normed space `P`, and,
+read in the chart at every point `α`, be jointly `C²` on `W × (extChartAt I α).target` for an open
+set `W ⊆ P × (ℝ × ℝ)` containing `C × D`, for a compact window `C` of parameters and a compact
+window `D` of the domain, with `J_p(z, x)` tamed by `ω` for `p ∈ C` and `z ∈ D`. Let `e : M → F` be
+an injective differentiable map into a normed space, such as the Whitney embedding, with the
+structures uniformly tame with respect to `e`, `c ‖d e v‖² ≤ ω(v, J_p v)` with `c > 0`, and the
+pushforwards `d e (X_{K_{s,p}})`, `d e (X_{K_{t,p}})` at most `B`.
+
+For every `η > 0` there is `δ > 0` with the following property. Let `u` be a `C³` solution of the
+Floer equation `(du - X_{K_p})^{0,1} = 0` for `J_p(z, u)` on an open set `Ω ⊆ D`, for a parameter
+`p ∈ C`, and let `Ω` contain the closed disc `closedBall z₀ s`, `s ≥ 0`, on whose interior the Floer
+energy density `ρ = ω(∂ₛu - X_{K_{s,p}}, ∂ₜu - X_{K_{t,p}})` is integrable. If
+`s² + ∫_{B_s(z₀)} ρ < δ`, then `s² ρ(z₀) < η`.
+
+No condition is put on the image of the disc, unlike the mean-value inequality
+`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_dist_lt`. Discs are balls for
+the sup norm of `ℝ × ℝ`. For the unperturbed equation and a fixed structure this is the
+scale-invariant statement
+`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt`; here the
+radius is assumed small as well, as in the mean-value inequality for the perturbed equation, whose
+constant terms do not scale with the disc. -/
+theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt
+    (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
+    (he_inj : Injective e) {W : Set (P × (ℝ × ℝ))} {C : Set P} {D : Set (ℝ × ℝ)} (hW : IsOpen W)
+    (hC : IsCompact C) (hD : IsCompact D) (hCDW : C ×ˢ D ⊆ W)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α (uncurry J))
+      (W ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
+      (W ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
+      (W ×ˢ (extChartAt I α).target))
+    (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ x, (hω.symplecticFormAt x).Tames (J p z x)) {c B : ℝ}
+    (hc : 0 < c)
+    (hJc : ∀ p ∈ C, ∀ z ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      hω.symplecticFormAt x v (J p z x v))
+    (hBs : ∀ p ∈ C, ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks p z) x)‖ ≤ B)
+    (hBt : ∀ p ∈ C, ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt p z) x)‖ ≤ B)
+    {η : ℝ} (hη : 0 < η) :
+    ∃ δ > 0, ∀ ⦃p : P⦄ ⦃u : ℝ × ℝ → M⦄ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃z₀ : ℝ × ℝ⦄ ⦃s : ℝ⦄,
+      p ∈ C → IsOpen Ω → Ω ⊆ D → ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u Ω →
+      (∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p y (u y))
+        (ω.perturbedMFDeriv (Ks p) (Kt p) u y).toLinearMap) →
+      0 ≤ s → closedBall z₀ s ⊆ Ω →
+      IntegrableOn (ω.floerEnergyDensity (Ks p) (Kt p) u) (ball z₀ s) →
+      s ^ 2 + ∫ y in ball z₀ s, ω.floerEnergyDensity (Ks p) (Kt p) u y < δ →
+      s ^ 2 * ω.floerEnergyDensity (Ks p) (Kt p) u z₀ < η := by
+  obtain ⟨σ, hσ, δ₀, hδ₀, hhalf⟩ :=
+    hω.exists_pos_forall_mul_sqrt_floerEnergyDensity_lt_closedBall_half he he_inj hW hC hD hCDW
+      hJ hXs hXt hJt hc hJc hBs hBt
+  obtain ⟨σ₀, hσ₀, δ₂, hδ₂, C', hC', hmv⟩ :=
+    hω.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_sqrt_le he he_inj hW hC hD hCDW hJ hXs
+      hXt hJt hc hJc hBs hBt
+  /- By `hhalf`, `√ρ ≤ 2 N` on `closedBall z₀ (s / 2)` for `N = 4 σ₁ / s` with `σ₁ = max σ σ₀`, so
+  the mean-value inequality `hmv` applies on the disc of radius `σ₀ / N = λ s` about `z₀`. -/
+  set σ₁ := max σ σ₀
+  have hσ₁ : 0 < σ₁ := hσ.trans_le (le_max_left _ _)
+  set lam := σ₀ / (4 * σ₁) with hlamdef
+  have hlam : 0 < lam := by positivity
+  refine ⟨min (min δ₀ δ₂) (min ((σ₁ / (|B| + 1)) ^ 2) (η * lam ^ 2 / (C' + 1))), by positivity,
+    fun p u Ω z₀ s hp hΩ hΩD hu hfl hs hsΩ hint hE ↦ ?_⟩
+  rcases hs.eq_or_lt with rfl | hs0
+  · simpa using hη
+  set ρ := ω.floerEnergyDensity (Ks p) (Kt p) u
+  have hint0 : 0 ≤ᵐ[volume.restrict (ball z₀ s)] ρ :=
+    ae_restrict_of_forall_mem measurableSet_ball fun y hy ↦
+      floerEnergyDensity_nonneg hω (hJt p hp y (hΩD (hsΩ (ball_subset_closedBall hy))) _)
+        (hfl y (hsΩ (ball_subset_closedBall hy)))
+  have hE0 := integral_nonneg_of_ae hint0
+  have hEδ := hE.trans_le (min_le_left _ _)
+  have hEδ' := hE.trans_le (min_le_right _ _)
+  set N := 4 * σ₁ / s with hNdef
+  have hN0 : 0 < N := by positivity
+  have hrl : σ₀ / N = lam * s := by
+    rw [hNdef, hlamdef]
+    field_simp
+  have hrs : σ₀ / N ≤ s / 2 := by
+    have hlam1 : lam ≤ 1 / 4 := by
+      rw [div_le_iff₀ (by positivity)]
+      linarith [le_max_right σ σ₀]
+    rw [hrl]
+    nlinarith
+  have hBN : 2 * B ≤ N := two_mul_le_four_mul_div_of_sq_lt hs0 hσ₁ (by
+    linarith [min_le_left ((σ₁ / (|B| + 1)) ^ 2) (η * lam ^ 2 / (C' + 1))])
+  have hbr : ball z₀ (σ₀ / N) ⊆ ball z₀ s := ball_subset_ball (hrs.trans (by linarith))
+  have hr2 : (σ₀ / N) ^ 2 ≤ s ^ 2 := pow_le_pow_left₀ (by positivity) (hrs.trans (by linarith)) 2
+  have hIr := setIntegral_mono_set hint hint0 (Eventually.of_forall hbr)
+  have h := hmv hp hΩ hΩD hu hfl hN0 hBN
+    ((closedBall_subset_closedBall (hrs.trans (by linarith))).trans hsΩ) (fun y hy ↦ by
+      have h := hhalf hp hΩ hΩD hu hfl hsΩ hint (hEδ.trans_le (min_le_left _ _)) y
+        (closedBall_subset_closedBall hrs hy)
+      rw [hNdef, show 2 * (4 * σ₁ / s) = 8 * σ₁ / s by ring, le_div_iff₀ hs0]
+      nlinarith [le_max_left σ σ₀])
+    (hint.mono_set hbr) (by linarith [min_le_right δ₀ δ₂])
+  exact sq_mul_lt_of_mul_sq_mul_le hlam hC' (add_nonneg (sq_nonneg s) hE0)
+    (by rw [← hrl]; exact h) (add_le_add hr2 hIr) (hEδ'.trans_le (min_le_right _ _))
 
 /-- **Gromov–Floer compactness in a closed manifold off finitely many points, over a compact
 parameter window.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`,

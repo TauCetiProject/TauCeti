@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Puncture
 public import TauCeti.Geometry.Symplectic.Floer.Chart.Structure
-import TauCeti.Analysis.Calculus.FDeriv.CircleMap
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.RCLike.OperatorNorm
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
@@ -334,58 +333,6 @@ private theorem IsNondegenerate.exists_neck_estimates_chart (hω : ω.IsNondegen
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- **A circle of small scaled energy density has small image.** Let `u` be `C¹` and
-`J₀`-holomorphic on an open set `U` containing the circle `|w - w₀| = t`, `t > 0`, read in the
-complex coordinate, with `|w - w₀|² ρ(w) ≤ η` on the circle, and let `J₀` be uniformly tame with
-respect to `e : M → F` with constant `c > 0`. Then any two points of the circle have images
-within `2π √(η / c)` of each other through `e`: the derivative of `e ∘ u` is at most
-`2 √(η / c) / t` on the circle. -/
-private theorem IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_circle
-    (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M) {e : M → F}
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
-    {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
-    (hhol : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J₀.almostComplexStructureAt (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap)
-    {w₀ : ℂ} {t η : ℝ} (ht : 0 < t) (hcU : ∀ w : ℂ, ‖w - w₀‖ = t → equivRealProdCLM w ∈ U)
-    (hη : ∀ w : ℂ, ‖w - w₀‖ = t →
-      ‖w - w₀‖ ^ 2 * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w) ≤ η)
-    {z z' : ℂ} (hz : ‖z - w₀‖ = t) (hz' : ‖z' - w₀‖ = t) :
-    dist (e (u (equivRealProdCLM z))) (e (u (equivRealProdCLM z'))) ≤ 2 * π * √(η / c) := by
-  set L' : ℂ ≃L[ℝ] ℝ × ℝ := equivRealProdCLM
-  have hL'1 : ‖(L' : ℂ →L[ℝ] ℝ × ℝ)‖ ≤ 1 :=
-    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w ↦ by
-      have h := norm_le_norm_equivRealProdCLM_symm (L' w)
-      rw [L'.symm_apply_apply] at h
-      rwa [one_mul, ContinuousLinearEquiv.coe_coe]
-  have hud {w : ℂ} (hw : ‖w - w₀‖ = t) :=
-    (hu.mdifferentiableOn one_ne_zero).mdifferentiableAt (hU.mem_nhds (hcU w hw))
-  have hfd {w : ℂ} (hw₁ : t ≤ ‖w - w₀‖) (hw₂ : ‖w - w₀‖ ≤ t) :
-      ‖fderiv ℝ ((e ∘ u) ∘ L') w‖ ≤ 2 * (√(η / t ^ 2 / c) + 0) := by
-    have hwt : ‖w - w₀‖ = t := le_antisymm hw₂ hw₁
-    have hρη : ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (L' w) ≤ η / t ^ 2 := by
-      rw [le_div_iff₀ (by positivity), mul_comm, ← hwt]
-      exact hη w hwt
-    rw [L'.comp_right_fderiv]
-    refine ((ContinuousLinearMap.opNorm_comp_le _ _).trans
-      (mul_le_of_le_one_right (norm_nonneg _) hL'1)).trans ?_
-    exact hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc (he _) (hud hwt) (hJc _)
-      (norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e _)
-      (norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e _) (hhol _ (hcU w hwt)) hρη
-  rw [dist_eq_norm]
-  refine (norm_sub_le_of_norm_fderiv_le_annulus (u := (e ∘ u) ∘ L')
-    (fun w hw₁ hw₂ ↦ (mdifferentiableAt_iff_differentiableAt.1
-      ((he _).comp _ (hud (le_antisymm hw₂ hw₁)))).comp w L'.differentiableAt)
-    (fun w hw₁ hw₂ ↦ hfd hw₁ hw₂) ⟨hz.ge, hz.le⟩ ⟨hz'.ge, hz'.le⟩).trans_eq ?_
-  rw [show η / t ^ 2 / c = η / c / t ^ 2 by ring, Real.sqrt_div' _ (sq_nonneg t),
-    Real.sqrt_sq ht.le]
-  field_simp
-  ring
-
 section Closed
 
 variable [CompactSpace M]
@@ -560,9 +507,13 @@ private theorem IsNondegenerate.exists_strictMono_annulus_of_tendsto_setIntegral
       (hScl (by linarith)) (half_pos (ha n)).le
       ((hu n).continuousOn.comp L'.continuous.continuousOn fun w hw ↦ hAU n w (hsubA hw)) hpS
       (fun z hz ↦ hsep _ _ ⟨hpS.1, ball_subset_closedBall hpS.2⟩
-        ((hω.dist_le_of_sq_mul_floerEnergyDensity_le_circle J₀ he hc hJc (hU n) (hu n) (hhol n)
-          (half_pos (ha n)) (fun w hw ↦ hAU n w (hsubA ⟨hw.ge, hw.le.trans hab'⟩))
-          (fun w hw ↦ (hη w ⟨hw.ge, hw.le.trans hab'⟩).le) hz (hp n)).trans_lt hηm))
+        ((hω.dist_le_of_sq_mul_floerEnergyDensity_le_circle
+          (J := fun _ x ↦ J₀.almostComplexStructureAt x) (hU n) (hu n) (hhol n) (fun _ _ ↦ he _)
+          hc (fun _ _ ↦ hJc _) (fun _ _ ↦ norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e _)
+          (fun _ _ ↦ norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e _) (half_pos (ha n))
+          (fun w hw ↦ hAU n w (hsubA ⟨hw.ge, hw.le.trans hab'⟩))
+          (fun w hw ↦ (hη w ⟨hw.ge, hw.le.trans hab'⟩).le) hz (hp n)).trans_lt
+            (by rwa [zero_mul, add_zero])))
       fun ρ' hρ' hS z hz ↦ ?_
     exact ((hneck (ha n) (hU n) (hu n) (hhol n) (hAU n) hEb.le hEbδ).1 hρ' hS
       (fun w hw ↦ (hη w ⟨hw.1, hw.2.trans hρ'⟩).le) z hz (p n)

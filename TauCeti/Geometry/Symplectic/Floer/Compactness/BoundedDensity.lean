@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Analysis.Calculus.Equicontinuity
+import TauCeti.Analysis.Calculus.FDeriv.CircleMap
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.Compactness.Compact
@@ -34,6 +36,11 @@ respect to `e`: `c ‖d e v‖² ≤ ω(v, J v)` for a constant `c > 0`.
 * **Lipschitz bounds where the energy density is bounded.** On a convex set where the density is at
   most `A`, the map `e ∘ u` is Lipschitz with constant `2 (√(A / c) + B)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.lipschitzOnWith_comp_of_floerEnergyDensity_le`).
+* **Circles of small scaled energy density have small image.** If `|w - w₀|² ρ ≤ η` on the circle
+  `|w - w₀| = t` of the complex coordinate `w` of `ℝ × ℝ` (`Complex.equivRealProdCLM`), any two of
+  its points have images within `2π (√(η / c) + B t)` through `e`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_circle`). This
+  bounds the images of the circles of the necks in bubbling.
 * **Compactness where the energy density is bounded.** A sequence of solutions on an open set
   `Ω` of the domain with values in a compact set `K ⊆ M`, on which `e` is injective, and with
   energy densities bounded on every compact subset of `Ω`, has a subsequence converging locally
@@ -167,6 +174,64 @@ theorem IsNondegenerate.lipschitzOnWith_comp_of_floerEnergyDensity_le (hω : ω.
   · rw [← NNReal.coe_le_coe, coe_nnNorm]
     exact (hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc (he z hz) (hu z hz) (hJc z hz)
       (hBs z hz) (hBt z hz) (hfloer z hz) (hρ z hz)).trans (Real.le_coe_toNNReal _)
+
+open Complex in
+open scoped Real in
+/-- **A circle of small scaled energy density has small image.** Let `u` be `C¹` and solve the
+Floer equation `(du - X_K)^{0,1} = 0` for `J(z, u)` on an open set `U ⊆ ℝ × ℝ` containing the
+circle `|w - w₀| = t`, `t > 0`, read in the complex coordinate. Let `e : M → F` be differentiable
+at the points of `u(U)`, with the structures uniformly tame with respect to `e` along `u`,
+`c ‖d e v‖² ≤ ω(v, J v)` with `c > 0`, and the pushforwards `d e (X_{K_s})`, `d e (X_{K_t})` at most
+`B` along `u`. If `|w - w₀|² ρ(w) ≤ η` on the circle, for the Floer energy density `ρ`, then any two
+points of the circle have images within `2π (√(η / c) + B t)` of each other through `e`. -/
+theorem IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_circle (hω : ω.IsNondegenerate)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
+    (he : ∀ z ∈ U, MDifferentiableAt I 𝓘(ℝ, F) e (u z)) {c B : ℝ} (hc : 0 < c)
+    (hJc : ∀ z ∈ U, ∀ v,
+      c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J z (u z) v))
+    (hBs : ∀ z ∈ U, ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (Ks z) (u z))‖ ≤ B)
+    (hBt : ∀ z ∈ U, ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (Kt z) (u z))‖ ≤ B)
+    {w₀ : ℂ} {t η : ℝ} (ht : 0 < t) (hcU : ∀ w : ℂ, ‖w - w₀‖ = t → equivRealProdCLM w ∈ U)
+    (hη : ∀ w : ℂ, ‖w - w₀‖ = t →
+      ‖w - w₀‖ ^ 2 * ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) ≤ η)
+    {z z' : ℂ} (hz : ‖z - w₀‖ = t) (hz' : ‖z' - w₀‖ = t) :
+    dist (e (u (equivRealProdCLM z))) (e (u (equivRealProdCLM z'))) ≤
+      2 * π * (√(η / c) + B * t) := by
+  set L' : ℂ ≃L[ℝ] ℝ × ℝ := equivRealProdCLM
+  have hL'1 : ‖(L' : ℂ →L[ℝ] ℝ × ℝ)‖ ≤ 1 :=
+    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w ↦ by
+      have h := norm_le_norm_equivRealProdCLM_symm (L' w)
+      rw [L'.symm_apply_apply] at h
+      rwa [one_mul, ContinuousLinearEquiv.coe_coe]
+  have hud {w : ℂ} (hw : ‖w - w₀‖ = t) :=
+    (hu.mdifferentiableOn one_ne_zero).mdifferentiableAt (hU.mem_nhds (hcU w hw))
+  -- On the circle, `ρ ≤ η / t²` bounds the derivative of `e ∘ u ∘ L'`.
+  have hfd {w : ℂ} (hw₁ : t ≤ ‖w - w₀‖) (hw₂ : ‖w - w₀‖ ≤ t) :
+      ‖fderiv ℝ ((e ∘ u) ∘ L') w‖ ≤ 2 * (√(η / t ^ 2 / c) + B) := by
+    have hwt : ‖w - w₀‖ = t := le_antisymm hw₂ hw₁
+    have hρη : ω.floerEnergyDensity Ks Kt u (L' w) ≤ η / t ^ 2 := by
+      rw [le_div_iff₀ (by positivity), mul_comm, ← hwt]
+      exact hη w hwt
+    rw [L'.comp_right_fderiv]
+    refine ((ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_of_le_one_right (norm_nonneg _) hL'1)).trans ?_
+    have hwU := hcU w hwt
+    exact hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc (he _ hwU) (hud hwt) (hJc _ hwU)
+      (hBs _ hwU) (hBt _ hwU) (hfl _ hwU) hρη
+  rw [dist_eq_norm]
+  refine (norm_sub_le_of_norm_fderiv_le_annulus (u := (e ∘ u) ∘ L')
+    (fun w hw₁ hw₂ ↦ (mdifferentiableAt_iff_differentiableAt.1
+      ((he _ (hcU w (le_antisymm hw₂ hw₁))).comp _ (hud (le_antisymm hw₂ hw₁)))).comp w
+        L'.differentiableAt)
+    (fun w hw₁ hw₂ ↦ hfd hw₁ hw₂) ⟨hz.ge, hz.le⟩ ⟨hz'.ge, hz'.le⟩).trans_eq ?_
+  rw [show η / t ^ 2 / c = η / c / t ^ 2 by ring, Real.sqrt_div' _ (sq_nonneg t),
+    Real.sqrt_sq ht.le]
+  field_simp
+  ring
 
 /-- **Floer solutions in a manifold converge where their energy density is bounded.** Let `uₙ`
 solve the Floer equation `(du - X_{Kₙ})^{0,1} = 0` on an open set `Ω ⊆ ℝ × ℝ`, for perturbations
