@@ -48,8 +48,8 @@ same namespace.
   in the namespace `TauCeti.SymplecticForm`), kills the cokernel of `D_{w_R}` for long necks
   whenever its coefficient field is essentially bounded
   (`TauCeti.SymplecticForm.orthogonal_range_floerConformalSobolevOperator_capped_eq_bot`), as
-  `eventually_orthogonal_range_preglueAffineEnd_eq_bot_of_cappedExchange` in the namespace
-  `TauCeti.SymplecticForm` shows.
+  `eventually_orthogonal_range_floerConformalSobolevOperator_cappedExchange_preglueAffineEnd_eq_bot`
+  in the namespace `TauCeti.SymplecticForm` shows.
 * **The range is closed.** With the ends above, the coefficient field of `D_{w_R}` is essentially
   bounded (`memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueAffineEnd`) and the
   range of `D_{w_R}` is closed
@@ -458,9 +458,9 @@ eventually_surjective_floerConformalSobolevOperator_cappedExchangePerturbation_p
   -- For long necks the cokernel of `D_{w_R}` vanishes once its coefficient field is essentially
   -- bounded.
   have hcok :=
-    ω.eventually_orthogonal_range_preglueAffineEnd_eq_bot_of_cappedExchange hH hHs hL hc₀ hc₁ hJ
-      (hJe inf (by decide)) hJeq_inf (hx inf (by decide)) hxp hu hF_inf hv hvp hvF hκ hux' hdux'
-      hvx hdvx hT hC₀ hCv hest hestv
+    eventually_orthogonal_range_floerConformalSobolevOperator_cappedExchange_preglueAffineEnd_eq_bot
+      ω hH hHs hL hc₀ hc₁ hJ (hJe inf (by decide)) hJeq_inf (hx inf (by decide)) hxp hu hF_inf hv
+      hvp hvF hκ hux' hdux' hvx hdvx hT hC₀ hCv hest hestv
   filter_upwards [hcok, eventually_gt_atTop 2] with R hR hR2
   -- The coefficient field of `D_{w_R}` is essentially bounded, so its cokernel vanishes.
   have hM := ω.memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueAffineEnd hH
