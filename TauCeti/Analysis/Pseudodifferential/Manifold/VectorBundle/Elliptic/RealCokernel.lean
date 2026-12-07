@@ -197,15 +197,7 @@ theorem isCompl_range_ker_of_isFormalAdjoint
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := G)
     (V := W)
-  refine ⟨Submodule.disjoint_def.2 fun f hf hD'f ↦ ?_,
-    codisjoint_iff.2 (eq_top_iff.2 fun f _ ↦ ?_)⟩
-  · -- `∫ ‖D u‖² dμ = ∫ ⟪u, D' (D u)⟫ dμ = 0`.
-    obtain ⟨u, rfl⟩ := hf
-    refine eq_zero_of_integral_inner_self_eq_zero (μ := μ)
-      (ContMDiffSection.isClosed_tsupport _).isCompact ?_
-    rw [hDD'.integral_inner_eq (.inl (ContMDiffSection.isClosed_tsupport _).isCompact),
-      LinearMap.mem_ker.1 hD'f]
-    simp
+  refine ⟨hDD'.disjoint_range_ker, codisjoint_iff.2 (eq_top_iff.2 fun f _ ↦ ?_)⟩
   · -- Decompose `1 ⊗ f = D_ℂ u + v` with `D'_ℂ v = 0` and take real parts.
     obtain ⟨_, ⟨u, rfl⟩, v, hv, huv⟩ := Submodule.mem_sup.1
       ((isCompl_and_finiteDimensional_complexifyLinearMap hμ hD hDe hDD').1.sup_eq_top ▸

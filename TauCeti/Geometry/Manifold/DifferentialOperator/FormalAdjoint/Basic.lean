@@ -64,6 +64,10 @@ every compactly supported smooth function `φ`.
   `LinearMap.IsFormalAdjoint.isFormalAdjoint_comp_add_comp`: on a compact manifold, the range of
   an operator meets the kernel of its formal adjoint only in `0`, and Laplacians are formally
   self-adjoint.
+* `LinearMap.IsFormalAdjoint.disjoint_range_ker_of_restrictScalars`,
+  `LinearMap.IsFormalAdjoint.ker_comp_add_comp_eq_inf_ker_of_restrictScalars`: the same facts for
+  operators linear over a larger ring of scalars, such as `ℂ`, whose restrictions to `ℝ` are formal
+  adjoints.
 * `LinearMap.IsFormalAdjoint.unique`: uniqueness of formal adjoints.
 * `LinearMap.IsFormalAdjoint.formalAdjoint_eq`,
   `LinearMap.IsFormalAdjoint.formalAdjoint_formalAdjoint`: the formal adjoint is characterized by
@@ -357,6 +361,39 @@ theorem IsFormalAdjoint.isFormalAdjoint_comp_add_comp (hPQ : P.IsFormalAdjoint Q
       (ContMDiffSection.integrable_inner (.inl hs)),
     hPQ.integral_inner_eq (.inr ht), hRR'.symm.integral_inner_eq (.inr ht),
     ← hPQ.symm.integral_inner_eq (.inl hs), ← hRR'.integral_inner_eq (.inl hs)]
+
+section RestrictScalars
+
+/-! The facts above, read for operators linear over a larger ring of scalars `𝕜`, such as `ℂ`,
+whose restrictions to `ℝ` are formal adjoints. -/
+
+variable {𝕜 : Type*} [Semiring 𝕜] [SMul ℝ 𝕜] [Module 𝕜 Cₛ^∞⟮I; F, V⟯]
+  [IsScalarTower ℝ 𝕜 Cₛ^∞⟮I; F, V⟯] [Module 𝕜 Cₛ^∞⟮I; F', W⟯] [IsScalarTower ℝ 𝕜 Cₛ^∞⟮I; F', W⟯]
+  [Module 𝕜 Cₛ^∞⟮I; F'', U⟯] [IsScalarTower ℝ 𝕜 Cₛ^∞⟮I; F'', U⟯]
+
+omit [IsContinuousRiemannianBundle F V] [IsContinuousRiemannianBundle F'' U] in
+/-- `LinearMap.IsFormalAdjoint.disjoint_range_ker` for `𝕜`-linear operators whose restrictions to
+`ℝ` are formal adjoints: the range of `A` meets the kernel of `B` trivially. -/
+theorem IsFormalAdjoint.disjoint_range_ker_of_restrictScalars
+    {A : Cₛ^∞⟮I; F, V⟯ →ₗ[𝕜] Cₛ^∞⟮I; F', W⟯} {B : Cₛ^∞⟮I; F', W⟯ →ₗ[𝕜] Cₛ^∞⟮I; F, V⟯}
+    (hAB : (A.restrictScalars ℝ).IsFormalAdjoint (B.restrictScalars ℝ) μ) :
+    Disjoint (range A) (ker B) := by
+  have h := hAB.disjoint_range_ker
+  rwa [range_restrictScalars, ker_restrictScalars, Submodule.disjoint_restrictScalars_iff] at h
+
+/-- `LinearMap.IsFormalAdjoint.ker_comp_add_comp_eq_inf_ker` for `𝕜`-linear operators whose
+restrictions to `ℝ` are formal adjoints: the kernel of the Laplacian `A B + C' C` is
+`ker B ⊓ ker C`. -/
+theorem IsFormalAdjoint.ker_comp_add_comp_eq_inf_ker_of_restrictScalars
+    {A : Cₛ^∞⟮I; F, V⟯ →ₗ[𝕜] Cₛ^∞⟮I; F', W⟯} {B : Cₛ^∞⟮I; F', W⟯ →ₗ[𝕜] Cₛ^∞⟮I; F, V⟯}
+    {C : Cₛ^∞⟮I; F', W⟯ →ₗ[𝕜] Cₛ^∞⟮I; F'', U⟯} {C' : Cₛ^∞⟮I; F'', U⟯ →ₗ[𝕜] Cₛ^∞⟮I; F', W⟯}
+    (hAB : (A.restrictScalars ℝ).IsFormalAdjoint (B.restrictScalars ℝ) μ)
+    (hCC' : (C.restrictScalars ℝ).IsFormalAdjoint (C'.restrictScalars ℝ) μ) :
+    ker (A ∘ₗ B + C' ∘ₗ C) = ker B ⊓ ker C := by
+  ext u
+  simpa using SetLike.ext_iff.1 (hAB.ker_comp_add_comp_eq_inf_ker hCC') u
+
+end RestrictScalars
 
 end Laplacian
 

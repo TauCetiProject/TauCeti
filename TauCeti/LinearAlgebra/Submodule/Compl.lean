@@ -40,6 +40,11 @@ A complement in a finite flat module over a local ring is finite free
 So a complemented submodule of full rank is the whole module
 (`Submodule.eq_top_of_isCompl_of_finrank_eq`).
 
+**Complexes.** In a complex `V₁ --P--> V₂ --Q--> V₃` with maps `P'` and `Q'` back, the range of
+`P` and the elements killed by `P'` and `Q` are complementary inside `ker Q` as soon as the range of
+`P` meets the kernel of `P'` trivially and they span `ker Q`. This is the linear algebra behind the
+Hodge decomposition of an elliptic complex.
+
 ## Main results
 
 * `Submodule.isCompl_comap_subtype_iff`: two submodules restrict to a complementary pair of
@@ -56,6 +61,10 @@ So a complemented submodule of full rank is the whole module
   finite flat module with the module's rank is the whole module.
 * `Submodule.finrank_lt_of_isCompl_of_ne_bot`: over a domain satisfying rank-nullity, a nonzero
   summand of a finite torsion-free module has a complement of strictly smaller rank.
+* `LinearMap.mem_range_sup_ker_inf_ker_of_sub_mem`,
+  `LinearMap.isCompl_comap_range_comap_ker_inf_ker_of_disjoint`: in a complex
+  `V₁ --P--> V₂ --Q--> V₃` with maps `P'` and `Q'` back, the linear algebra of a Hodge
+  decomposition `ker Q = range P ⊕ (ker P' ⊓ ker Q)`.
 -/
 
 public section
@@ -179,3 +188,43 @@ theorem finrank_lt_of_isCompl_of_ne_bot {R : Type u} {M : Type v} [Ring R] [IsDo
   omega
 
 end Submodule
+
+/-! ### Complexes with maps back -/
+
+namespace LinearMap
+
+variable {R V₁ V₂ V₃ : Type*} [Ring R] [AddCommGroup V₁] [Module R V₁] [AddCommGroup V₂]
+  [Module R V₂] [AddCommGroup V₃] [Module R V₃] {P : V₁ →ₗ[R] V₂} {P' : V₂ →ₗ[R] V₁}
+  {Q : V₂ →ₗ[R] V₃} {Q' : V₃ →ₗ[R] V₂}
+
+/-- In a complex `V₁ --P--> V₂ --Q--> V₃`, `Q ∘ P = 0`, with maps `P'` and `Q'` back such that the
+range of `Q'` meets the kernel of `Q` trivially, let `f` be killed by `Q` and `w` be such that
+`f - (P P' + Q' Q) w` is killed by `P'` and `Q`. Then `Q' (Q w) = 0`, so `f` is the sum of
+`P (P' w)` and an element killed by `P'` and `Q`. -/
+theorem mem_range_sup_ker_inf_ker_of_sub_mem
+    (hd : Disjoint (range Q') (ker Q)) (hQP : Q ∘ₗ P = 0) {f w : V₂} (hf : f ∈ ker Q)
+    (hw : f - (P ∘ₗ P' + Q' ∘ₗ Q) w ∈ ker P' ⊓ ker Q) :
+    f ∈ range P ⊔ (ker P' ⊓ ker Q) := by
+  -- `Q' (Q w)` lies in the range of `Q'` and, since `Q f = 0`, in the kernel of `Q`, so it is `0`.
+  have hQw : Q' (Q w) = 0 := by
+    refine Submodule.disjoint_def.1 hd _ ⟨_, rfl⟩ ?_
+    have h := mem_ker.1 hw.2
+    have hQPw : Q (P (P' w)) = 0 := by simpa using LinearMap.congr_fun hQP (P' w)
+    rw [mem_ker]
+    simpa [mem_ker.1 hf, hQPw] using h
+  have hf' : f = P (P' w) + (f - (P ∘ₗ P' + Q' ∘ₗ Q) w) := by simp [hQw]
+  rw [hf']
+  exact Submodule.add_mem_sup ⟨_, rfl⟩ hw
+
+/-- In a complex `V₁ --P--> V₂ --Q--> V₃` with a map `P'` back, if the range of `P` meets the
+kernel of `P'` trivially and `ker Q = range P ⊔ (ker P' ⊓ ker Q)`, then inside `ker Q` the range of
+`P` and the elements killed by `P'` and `Q` are complementary. -/
+theorem isCompl_comap_range_comap_ker_inf_ker_of_disjoint
+    (hd : Disjoint (range P) (ker P')) (hker : ker Q = range P ⊔ (ker P' ⊓ ker Q)) :
+    IsCompl ((range P).comap (ker Q).subtype) ((ker P' ⊓ ker Q).comap (ker Q).subtype) := by
+  refine Submodule.isCompl_comap_subtype_iff.2 ⟨?_, ?_⟩
+  · exact Submodule.disjoint_def.2 fun x hx hx' ↦ Submodule.disjoint_def.1 hd _ hx.2 hx'.2.1
+  · rw [inf_eq_right.2 (le_sup_left.trans hker.ge), inf_eq_right.2 inf_le_right]
+    exact hker.le
+
+end LinearMap
