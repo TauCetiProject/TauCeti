@@ -27,37 +27,15 @@ open scoped Matrix.Norms.Frobenius
 
 namespace Matrix
 
-variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
+variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
 
-/-- The trace pairing is bounded by the product of the Frobenius norms. -/
-theorem norm_trace_mul_le_frobenius (A : Matrix m n 𝕜) (B : Matrix n m 𝕜) :
-    ‖(A * B).trace‖ ≤ ‖A‖ * ‖B‖ := by
-  simpa only [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_conjTranspose,
-    frobenius_norm_conjTranspose] using norm_inner_le_norm (𝕜 := 𝕜) Aᴴ B
-
-/-- Left multiplication by an orthogonal projection contracts the Frobenius norm. -/
-theorem frobenius_norm_mul_left_le_of_isStarProjection
-    (A : Matrix m n 𝕜) {P : Matrix m m 𝕜} (hP : IsStarProjection P) : ‖P * A‖ ≤ ‖A‖ := by
-  classical
-  have hsum : P * P + (1 - P) * (1 - P) = (1 : Matrix m m 𝕜) := by
-    rw [hP.isIdempotentElem.eq, hP.one_sub.isIdempotentElem.eq]
-    abel
-  have hsplit : (P * A)ᴴ * (P * A) + ((1 - P) * A)ᴴ * ((1 - P) * A) = Aᴴ * A := by
-    calc
-      _ = Aᴴ * ((P * P + (1 - P) * (1 - P)) * A) := by
-        simp only [conjTranspose_mul, hP.isSelfAdjoint.isHermitian.eq,
-          hP.one_sub.isSelfAdjoint.isHermitian.eq, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
-      _ = _ := by rw [hsum, Matrix.one_mul]
-  have hsq := congrArg (fun M : Matrix n n 𝕜 ↦ RCLike.re M.trace) hsplit
-  simp only [trace_add, map_add, re_trace_conjTranspose_mul_self] at hsq
-  nlinarith [sq_nonneg ‖(1 - P) * A‖, norm_nonneg (P * A), norm_nonneg A]
-
-/-- Right multiplication by an orthogonal projection contracts the Frobenius norm. -/
-theorem frobenius_norm_mul_right_le_of_isStarProjection
-    (A : Matrix m n 𝕜) {P : Matrix n n 𝕜} (hP : IsStarProjection P) : ‖A * P‖ ≤ ‖A‖ := by
-  rw [← frobenius_norm_conjTranspose (A * P), conjTranspose_mul,
-    hP.isSelfAdjoint.isHermitian.eq, ← frobenius_norm_conjTranspose A]
-  exact frobenius_norm_mul_left_le_of_isStarProjection Aᴴ hP
+private theorem trace_crossing_mul_eq_zero {R : Type*} [CommRing R] [DecidableEq n]
+    {P D : Matrix n n R} (X : Matrix n n R) (hP : IsIdempotentElem P) (hD : Commute P D) :
+    (P * X * (1 - P) * D).trace = 0 := by
+  have hzero : (1 - P) * D * P = 0 := by
+    rw [Matrix.mul_assoc, ← hD.eq, ← Matrix.mul_assoc, hP.one_sub_mul_self, Matrix.zero_mul]
+  rw [Matrix.mul_assoc (P * X), trace_mul_cycle]
+  simp only [hzero, Matrix.zero_mul, trace_zero]
 
 /-- If `D` commutes with the reference projection `P`, moving `P` to an idempotent
 `Q` changes `tr(PD)` by at most `‖D‖ ‖Q - P‖²`, in the Frobenius norm. -/
@@ -81,21 +59,17 @@ theorem norm_trace_sub_mul_le_of_commute (P Q D : Matrix n n 𝕜)
     rw [hu, hEP, hE]
     dsimp [E]
     noncomm_ring
-  have hz₁ : (P * Q * (1 - P) * D).trace = 0 := by
-    rw [Matrix.mul_assoc (P * Q), Matrix.mul_assoc P, trace_mul_comm P,
-      Matrix.mul_assoc Q, Matrix.mul_assoc (1 - P), ← hD.eq,
-      ← Matrix.mul_assoc (1 - P), hP.one_sub_mul_self, zero_mul, mul_zero, trace_zero]
+  have hz₁ := trace_crossing_mul_eq_zero Q hP.isIdempotentElem hD
   have hz₂ : ((1 - P) * Q * P * D).trace = 0 := by
-    rw [Matrix.mul_assoc ((1 - P) * Q), Matrix.mul_assoc (1 - P), trace_mul_comm (1 - P),
-      Matrix.mul_assoc Q, hD.eq, Matrix.mul_assoc D,
-      hP.mul_one_sub_self, mul_zero, mul_zero, trace_zero]
+    simpa only [sub_sub_cancel] using
+      trace_crossing_mul_eq_zero Q hP.isIdempotentElem.one_sub ((Commute.one_left D).sub_left hD)
   have ht : (E * D).trace = -(E * (E * ((U : Matrix n n 𝕜) * D))).trace := by
     conv_lhs => rw [hsplit]
     simp only [add_mul, neg_mul, trace_add, trace_neg, hz₁, hz₂, add_zero]
     simp only [Matrix.mul_assoc]
   rw [ht, norm_neg]
   calc
-    _ ≤ ‖E‖ * ‖E * ((U : Matrix n n 𝕜) * D)‖ := norm_trace_mul_le_frobenius _ _
+    _ ≤ ‖E‖ * ‖E * ((U : Matrix n n 𝕜) * D)‖ := norm_trace_mul_le_frobenius_norm_mul _ _
     _ ≤ ‖E‖ * (‖E‖ * ‖(U : Matrix n n 𝕜) * D‖) := by
       gcongr
       exact frobenius_norm_mul _ _
@@ -113,7 +87,7 @@ theorem frobenius_norm_mul_one_sub_le_norm_lie (P A : Matrix n n 𝕜) (hP : IsS
   have h : P * ⁅P, A⁆ = P * A * (1 - P) := by
     simp only [Ring.lie_def, mul_sub, mul_one, ← Matrix.mul_assoc, hP.isIdempotentElem.eq]
   rw [← h]
-  exact frobenius_norm_mul_left_le_of_isStarProjection _ hP
+  exact hP.frobenius_norm_mul_le_left _
 
 /-- The difference of crossing blocks is bounded by twice the projection displacement
 times the Frobenius norm of the matrix. -/
@@ -129,8 +103,8 @@ theorem frobenius_norm_mul_one_sub_sub_le (P Q A : Matrix n n 𝕜)
       gcongr <;> apply frobenius_norm_mul
     _ ≤ ‖Q - P‖ * ‖A‖ + ‖A‖ * ‖P - Q‖ := by
       gcongr
-      · exact A.frobenius_norm_mul_right_le_of_isStarProjection hQ.one_sub
-      · exact A.frobenius_norm_mul_left_le_of_isStarProjection hP
+      · exact hQ.one_sub.frobenius_norm_mul_le_right A
+      · exact hP.frobenius_norm_mul_le_left A
     _ = _ := by rw [norm_sub_rev P Q]; ring
 
 /-- Moving the cut in a quadratic crossing trace has an error controlled by the
@@ -164,7 +138,7 @@ theorem norm_trace_crossing_sub_le (P Q A B : Matrix n n 𝕜)
   calc
     _ ≤ ‖((X Q - X P) * Y Q).trace‖ + ‖(X P * (Y Q - Y P)).trace‖ := norm_add_le _ _
     _ ≤ ‖X Q - X P‖ * ‖Y Q‖ + ‖X P‖ * ‖Y Q - Y P‖ := by
-      gcongr <;> apply norm_trace_mul_le_frobenius
+      gcongr <;> apply norm_trace_mul_le_frobenius_norm_mul
     _ ≤ (2 * ‖Q - P‖ * ‖A‖) * ‖⁅Q, B⁆‖ + ‖⁅P, A⁆‖ * (2 * ‖Q - P‖ * ‖B‖) :=
       add_le_add
         (mul_le_mul (frobenius_norm_mul_one_sub_sub_le P Q A hP hQ) hY
@@ -199,18 +173,5 @@ theorem norm_trace_crossing_sub_le_of_le (P Q A B : Matrix n n 𝕜)
   calc
     _ ≤ 2 * ‖Q - P‖ * (δ * (ζ + 2 * ‖Q - P‖ * δ) + ζ * δ) := by gcongr
     _ = _ := by ring
-
-/-- Conjugating a matrix by a unitary moves it by the Frobenius norm of the commutator.
-In particular this computes the displacement when the matrix is an orthogonal projection. -/
-theorem UnitaryGroup.frobenius_norm_conj_sub_eq_norm_lie (U : unitaryGroup n 𝕜) (P : Matrix n n 𝕜) :
-    ‖(U : Matrix n n 𝕜) * P * (U : Matrix n n 𝕜)ᴴ - P‖ = ‖⁅P, (U : Matrix n n 𝕜)⁆‖ := by
-  have hU : (U : Matrix n n 𝕜) * (U : Matrix n n 𝕜)ᴴ = 1 :=
-    (mem_unitaryGroup_iff.mp U.property)
-  have heq : (U : Matrix n n 𝕜) * P * (U : Matrix n n 𝕜)ᴴ - P =
-      ⁅(U : Matrix n n 𝕜), P⁆ * (U : Matrix n n 𝕜)ᴴ := by
-    rw [Ring.lie_def, sub_mul, Matrix.mul_assoc P, hU, mul_one]
-  rw [heq, ← star_eq_conjTranspose, ← UnitaryGroup.inv_val,
-    UnitaryGroup.frobenius_norm_mul_right]
-  simp only [Ring.lie_def, norm_sub_rev]
 
 end Matrix
