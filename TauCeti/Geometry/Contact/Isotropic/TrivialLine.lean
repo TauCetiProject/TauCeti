@@ -323,7 +323,7 @@ theorem exists_partialDiffeomorph_comp_eq_comap_mfderiv_of_isHorizontalMap
       (hβd q _ _ u' hu').symm.trans (hβk q u')
     rw [hα', hβ', hσu]
     field_simp [(hk₀ q).ne', (hk'₀ q).ne']
-  obtain ⟨φ₀, hsrc, hφi, hφ⟩ :=
+  obtain ⟨φ₀, hsrc, hφi, hφ, -⟩ :=
     exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isHorizontalMap i' j' hi'α hj'β hα hβ
       hdim ((hc.mul hk).div₀ hk' fun q ↦ (hk'₀ q).ne')
       (fun q ↦ div_pos (mul_pos (hc₀ q) (hk₀ q)) (hk'₀ q))
