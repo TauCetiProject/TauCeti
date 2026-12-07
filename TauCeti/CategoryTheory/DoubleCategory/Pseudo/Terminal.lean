@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
-public import Mathlib.CategoryTheory.Discrete.Basic
+public import Mathlib.CategoryTheory.PUnit
 public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
 
 /-!
 # The terminal pseudo double category
 
 The discrete one-object category `Discrete PUnit.{u + 1}` carries a unique pseudo double category
-structure whose loose arrows and cells are singletons (`PUnit.{u + 1}`). Every cell is invertible,
-its loose bicategory `LooseBicat (Discrete PUnit.{u + 1})` is strict, and each globular
+structure whose loose arrows and cells are singletons in independent universes. Every cell is
+invertible, its loose bicategory `LooseBicat (Discrete PUnit.{u + 1})` is strict, and each globular
 hom-category `LooseHom a b` is equivalent to `Discrete PUnit.{u + 1}`.
 
 ## Main declarations
@@ -36,7 +36,7 @@ hom-category `LooseHom a b` is equivalent to `Discrete PUnit.{u + 1}`.
 
 public section
 
-universe u
+universe u w x
 
 namespace TauCeti
 
@@ -44,9 +44,9 @@ open CategoryTheory PseudoDoubleCategoryStruct
 
 /-- The terminal pseudo double category operations on `Discrete PUnit.{u + 1}`. -/
 instance instPseudoDoubleCategoryStructDiscretePUnit :
-    PseudoDoubleCategoryStruct.{u, u, u, u} (Discrete PUnit.{u + 1}) where
-  Loose _ _ := PUnit.{u + 1}
-  Cell _ _ _ _ := PUnit.{u + 1}
+    PseudoDoubleCategoryStruct.{u, u, w, x} (Discrete PUnit.{u + 1}) where
+  Loose _ _ := PUnit.{w + 1}
+  Cell _ _ _ _ := PUnit.{x + 1}
   looseId _ := PUnit.unit
   looseComp _ _ := PUnit.unit
   cellId _ := PUnit.unit
@@ -62,7 +62,7 @@ instance instPseudoDoubleCategoryStructDiscretePUnit :
 
 /-- The terminal pseudo double category on `Discrete PUnit.{u + 1}`. -/
 instance instPseudoDoubleCategoryDiscretePUnit :
-    PseudoDoubleCategory.{u, u, u, u} (Discrete PUnit.{u + 1}) where
+    PseudoDoubleCategory.{u, u, w, x} (Discrete PUnit.{u + 1}) where
   id_vcomp _ := rfl
   vcomp_id _ := rfl
   vcomp_assoc _ _ _ _ _ _ _ _ _ _ _ := rfl
@@ -84,51 +84,48 @@ instance instPseudoDoubleCategoryDiscretePUnit :
 
 namespace PseudoDoubleCategory.Terminal
 
-instance uniqueLoose (a b : Discrete PUnit.{u + 1}) : Unique (Loose a b) :=
-  inferInstanceAs (Unique PUnit.{u + 1})
+instance uniqueLoose (a b : Discrete PUnit.{u + 1}) : Unique (Loose.{u, u, w, x} a b) :=
+  inferInstanceAs (Unique PUnit.{w + 1})
 
 instance uniqueCell {a b c d : Discrete PUnit.{u + 1}}
-    (m : Loose a b) (n : Loose c d) (f : a ⟶ c) (g : b ⟶ d) : Unique (Cell m n f g) :=
-  inferInstanceAs (Unique PUnit.{u + 1})
+    (m : Loose.{u, u, w, x} a b) (n : Loose c d) (f : a ⟶ c) (g : b ⟶ d) : Unique (Cell m n f g) :=
+  inferInstanceAs (Unique PUnit.{x + 1})
 
+/-- Every cell of the terminal pseudo double category with invertible tight frames is
+invertible. -/
 instance isIsoCell {a b c d : Discrete PUnit.{u + 1}}
-    {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} [IsIso f] [IsIso g]
-    (α : Cell m n f g) : IsIsoCell α :=
+    {m : Loose.{u, u, w, x} a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} [IsIso f] [IsIso g]
+    (α : Cell.{u, u, w, x} m n f g) : IsIsoCell α :=
   ⟨⟨PUnit.unit, rfl, rfl⟩⟩
 
-instance strictLooseBicat : Bicategory.Strict (LooseBicat (Discrete PUnit.{u + 1})) where
-  id_comp _ := Subsingleton.elim (α := PUnit.{u + 1}) _ _
-  comp_id _ := Subsingleton.elim (α := PUnit.{u + 1}) _ _
-  assoc _ _ _ := Subsingleton.elim (α := PUnit.{u + 1}) _ _
-  leftUnitor_eqToIso _ := Iso.ext (Subsingleton.elim (α := PUnit.{u + 1}) _ _)
-  rightUnitor_eqToIso _ := Iso.ext (Subsingleton.elim (α := PUnit.{u + 1}) _ _)
-  associator_eqToIso _ _ _ := Iso.ext (Subsingleton.elim (α := PUnit.{u + 1}) _ _)
+/-- The loose bicategory of the terminal pseudo double category is strict. -/
+instance strictLooseBicat :
+    Bicategory.Strict.{x, w, u} (LooseBicat (Discrete PUnit.{u + 1})) where
+  id_comp _ := Subsingleton.elim (α := PUnit.{w + 1}) _ _
+  comp_id _ := Subsingleton.elim (α := PUnit.{w + 1}) _ _
+  assoc _ _ _ := Subsingleton.elim (α := PUnit.{w + 1}) _ _
+  leftUnitor_eqToIso _ := Iso.ext (Subsingleton.elim (α := PUnit.{x + 1}) _ _)
+  rightUnitor_eqToIso _ := Iso.ext (Subsingleton.elim (α := PUnit.{x + 1}) _ _)
+  associator_eqToIso _ _ _ := Iso.ext (Subsingleton.elim (α := PUnit.{x + 1}) _ _)
 
-/-- Equivalence between each globular hom-category `LooseHom a b` of the terminal pseudo double
-category and `Discrete PUnit.{u + 1}`. The body is exposed so `functor` and `inverse` compute in
-hom-category statements. -/
-@[expose]
+/-- Equivalence between each globular hom-category of the terminal pseudo double category
+and the discrete singleton category. -/
 def looseHomEquivDiscretePUnit (a b : Discrete PUnit.{u + 1}) :
-    LooseHom a b ≌ Discrete PUnit.{u + 1} where
-  functor :=
-    { obj := fun _ => Discrete.mk PUnit.unit
-      map := fun _ => 𝟙 (Discrete.mk PUnit.unit) }
-  inverse :=
-    { obj := fun _ => (PUnit.unit : LooseHom a b)
-      map := fun _ => 𝟙 _
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => by simp }
+    LooseHom.{u, u, w, x} a b ≌ Discrete PUnit.{u + 1} where
+  functor := Functor.star _
+  inverse := Functor.fromPUnit PUnit.unit
   unitIso := NatIso.ofComponents (fun _ => Iso.refl _) (fun _ => rfl)
-  counitIso := NatIso.ofComponents (fun _ => Iso.refl _) (fun _ => Subsingleton.elim _ _)
+  counitIso := Functor.punitExt _ _
 
 @[simp]
-theorem looseHomEquivDiscretePUnit_functor_obj (a b : Discrete PUnit.{u + 1}) (m : LooseHom a b) :
-    (looseHomEquivDiscretePUnit a b).functor.obj m = Discrete.mk PUnit.unit := (rfl)
+theorem looseHomEquivDiscretePUnit_functor (a b : Discrete PUnit.{u + 1}) :
+    (looseHomEquivDiscretePUnit.{u, w, x} a b).functor =
+      Functor.star (LooseHom.{u, u, w, x} a b) := (rfl)
 
 @[simp]
-theorem looseHomEquivDiscretePUnit_inverse_obj (a b : Discrete PUnit.{u + 1})
-    (x : Discrete PUnit.{u + 1}) :
-    (looseHomEquivDiscretePUnit a b).inverse.obj x = (PUnit.unit : LooseHom a b) := (rfl)
+theorem looseHomEquivDiscretePUnit_inverse (a b : Discrete PUnit.{u + 1}) :
+    (looseHomEquivDiscretePUnit.{u, w, x} a b).inverse =
+      Functor.fromPUnit (C := LooseHom.{u, u, w, x} a b) PUnit.unit := (rfl)
 
 end PseudoDoubleCategory.Terminal
 

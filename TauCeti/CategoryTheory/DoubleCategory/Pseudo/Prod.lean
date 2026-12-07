@@ -67,6 +67,19 @@ instance instPseudoDoubleCategoryStructProd :
 
 namespace PseudoDoubleCategory.Prod
 
+/-- Loose arrows in a product are determined by their two components. -/
+@[ext]
+theorem loose_ext {a b : D × E} {m n : Loose a b} (h₁ : m.1 = n.1) (h₂ : m.2 = n.2) :
+    m = n :=
+  Prod.ext h₁ h₂
+
+/-- Cells in a product are determined by their two components. -/
+@[ext]
+theorem cell_ext {a b c d : D × E} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} {α β : Cell m n f g} (h₁ : α.1 = β.1) (h₂ : α.2 = β.2) :
+    α = β :=
+  Prod.ext h₁ h₂
+
 @[simp]
 theorem looseId_fst (a : D × E) : (looseId a).1 = looseId a.1 := (rfl)
 
@@ -289,8 +302,16 @@ theorem cellIsoEquiv_symm_apply_inv {a b c d : D × E} {m : Loose a b} {n : Loos
 @[simp]
 theorem isIsoCell_iff {a b c d : D × E} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} [IsIso f] [IsIso g]
-    [IsIso f.1] [IsIso g.1] [IsIso f.2] [IsIso g.2] (α : Cell m n f g) :
+    (α : Cell m n f g) :
+    letI : IsIso f.1 := (CategoryTheory.Prod.fst D E).map_isIso f
+    letI : IsIso g.1 := (CategoryTheory.Prod.fst D E).map_isIso g
+    letI : IsIso f.2 := (CategoryTheory.Prod.snd D E).map_isIso f
+    letI : IsIso g.2 := (CategoryTheory.Prod.snd D E).map_isIso g
     IsIsoCell α ↔ IsIsoCell α.1 ∧ IsIsoCell α.2 := by
+  have : IsIso f.1 := (CategoryTheory.Prod.fst D E).map_isIso f
+  have : IsIso g.1 := (CategoryTheory.Prod.fst D E).map_isIso g
+  have : IsIso f.2 := (CategoryTheory.Prod.snd D E).map_isIso f
+  have : IsIso g.2 := (CategoryTheory.Prod.snd D E).map_isIso g
   have hf₁ : (inv f).1 = inv f.1 := (CategoryTheory.Prod.fst D E).map_inv f
   have hg₁ : (inv g).1 = inv g.1 := (CategoryTheory.Prod.fst D E).map_inv g
   have hf₂ : (inv f).2 = inv f.2 := (CategoryTheory.Prod.snd D E).map_inv f
@@ -372,38 +393,30 @@ instance instPseudoDoubleCategoryProd :
 
 namespace PseudoDoubleCategory.Prod
 
-/-- First projection functor on globular hom-categories of `D × E`. The body is exposed so its
-object and morphism maps compute in hom-category statements. -/
+-- The object maps are exposed so the dependent morphism equations below typecheck.
+/-- First projection functor on globular hom-categories of `D × E`. -/
 @[expose]
 def fstLooseHom (a b : D × E) : LooseHom a b ⥤ LooseHom a.1 b.1 where
   obj m := Prod.fst m
   map α := Prod.fst α
 
-/-- Second projection functor on globular hom-categories of `D × E`. The body is exposed so its
-object and morphism maps compute in hom-category statements. -/
+/-- Second projection functor on globular hom-categories of `D × E`. -/
 @[expose]
 def sndLooseHom (a b : D × E) : LooseHom a b ⥤ LooseHom a.2 b.2 where
   obj m := Prod.snd m
   map α := Prod.snd α
 
-/-- Pairing functor into the globular hom-category of `D × E`. The body is exposed so its object
-and morphism maps compute in hom-category statements. -/
+/-- Pairing functor into the globular hom-category of `D × E`. -/
 @[expose]
 def prodLooseHom (a b : D × E) : LooseHom a.1 b.1 × LooseHom a.2 b.2 ⥤ LooseHom a b where
   obj m := (m.1, m.2)
   map α := (α.1, α.2)
-  map_id m := Prod.ext
-    ((LooseHom.id_def (D := D) m.1).trans
-      (congrArg Prod.fst (LooseHom.id_def (D := D × E) (m := (m.1, m.2)))).symm)
-    ((LooseHom.id_def (D := E) m.2).trans
-      (congrArg Prod.snd (LooseHom.id_def (D := D × E) (m := (m.1, m.2)))).symm)
-  map_comp α β := Prod.ext
-    ((LooseHom.comp_def (D := D) α.1 β.1).trans
-      (congrArg Prod.fst
-        (LooseHom.comp_def (D := D × E) (α := (α.1, α.2)) (β := (β.1, β.2)))).symm)
-    ((LooseHom.comp_def (D := E) α.2 β.2).trans
-      (congrArg Prod.snd
-        (LooseHom.comp_def (D := D × E) (α := (α.1, α.2)) (β := (β.1, β.2)))).symm)
+  map_id _ := Prod.ext
+    (by simp [LooseHom.id_def (a := a) (b := b)])
+    (by simp [LooseHom.id_def (a := a) (b := b)])
+  map_comp _ _ := Prod.ext
+    (by simp [LooseHom.comp_def (a := a) (b := b)])
+    (by simp [LooseHom.comp_def (a := a) (b := b)])
 
 @[simp]
 theorem fstLooseHom_obj (a b : D × E) (m : LooseHom a b) :
@@ -430,12 +443,12 @@ theorem prodLooseHom_map {a b : D × E} {m n : LooseHom a.1 b.1 × LooseHom a.2 
     (prodLooseHom a b).map α = (α.1, α.2) := (rfl)
 
 @[simp]
-theorem fstProdSnd_comp_prodLooseHom (a b : D × E) :
+theorem fstLooseHom_prod'_sndLooseHom_comp_prodLooseHom (a b : D × E) :
     ((fstLooseHom a b).prod' (sndLooseHom a b)) ⋙ prodLooseHom a b = 𝟭 (LooseHom a b) :=
   Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
 
 @[simp]
-theorem prodLooseHom_comp_fstProdSnd (a b : D × E) :
+theorem prodLooseHom_comp_fstLooseHom_prod'_sndLooseHom (a b : D × E) :
     prodLooseHom a b ⋙ ((fstLooseHom a b).prod' (sndLooseHom a b)) =
       𝟭 (LooseHom a.1 b.1 × LooseHom a.2 b.2) :=
   Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
@@ -445,14 +458,14 @@ theorem prodLooseHom_comp_fstProdSnd (a b : D × E) :
 def looseHomEquiv (a b : D × E) : LooseHom a b ≌ LooseHom a.1 b.1 × LooseHom a.2 b.2 where
   functor := (fstLooseHom a b).prod' (sndLooseHom a b)
   inverse := prodLooseHom a b
-  unitIso := eqToIso (fstProdSnd_comp_prodLooseHom a b).symm
-  counitIso := eqToIso (prodLooseHom_comp_fstProdSnd a b)
+  unitIso := eqToIso (fstLooseHom_prod'_sndLooseHom_comp_prodLooseHom a b).symm
+  counitIso := eqToIso (prodLooseHom_comp_fstLooseHom_prod'_sndLooseHom a b)
   functor_unitIso_comp _ := by
     simp only [eqToIso.hom, eqToHom_app, eqToHom_map, eqToHom_trans, eqToHom_refl]
 
+-- The exposed object and 1-cell maps determine the types in the map and map₂ equations.
 /-- Strict pseudofunctor from `LooseBicat (D × E)` to Mathlib's product bicategory
-`LooseBicat D × LooseBicat E`. The body is exposed so its object and 1-cell maps compute in
-downstream bicategory statements. -/
+`LooseBicat D × LooseBicat E`. -/
 @[expose]
 def looseBicatToProd :
     StrictPseudofunctor (LooseBicat (D × E)) (LooseBicat D × LooseBicat E) :=
@@ -462,16 +475,20 @@ def looseBicatToProd :
       map₂ α := (Prod.fst α, Prod.snd α)
       map_id _ := rfl
       map_comp _ _ := rfl
-      map₂_id m := CategoryTheory.Prod.hom_ext
-        ((congrArg Prod.fst (LooseHom.id_def (D := D × E) (m := m))).trans
-          (LooseHom.id_def (D := D) (m := Prod.fst m)).symm)
-        ((congrArg Prod.snd (LooseHom.id_def (D := D × E) (m := m))).trans
-          (LooseHom.id_def (D := E) (m := Prod.snd m)).symm)
-      map₂_comp α β := CategoryTheory.Prod.hom_ext
-        ((congrArg Prod.fst (LooseHom.comp_def (D := D × E) (α := α) (β := β))).trans
-          (LooseHom.comp_def (D := D) (α := Prod.fst α) (β := Prod.fst β)).symm)
-        ((congrArg Prod.snd (LooseHom.comp_def (D := D × E) (α := α) (β := β))).trans
-          (LooseHom.comp_def (D := E) (α := Prod.snd α) (β := Prod.snd β)).symm)
+      map₂_id := fun {a b} _ => CategoryTheory.Prod.hom_ext
+        (by simp [LooseHom.id_def (a := a.obj) (b := b.obj),
+          LooseHom.id_def (a := a.obj.1) (b := b.obj.1)])
+        (by simp [LooseHom.id_def (a := a.obj) (b := b.obj),
+          LooseHom.id_def (a := a.obj.2) (b := b.obj.2)])
+      map₂_comp := fun {a b _ _ _} _ _ => CategoryTheory.Prod.hom_ext
+        (by simp [Bicategory.prod_homCategory_comp_fst (LooseBicat D) (LooseBicat E)
+          (⟨a.obj.1⟩, ⟨a.obj.2⟩) (⟨b.obj.1⟩, ⟨b.obj.2⟩),
+          LooseHom.comp_def (a := a.obj) (b := b.obj),
+          LooseHom.comp_def (a := a.obj.1) (b := b.obj.1)])
+        (by simp [Bicategory.prod_homCategory_comp_snd (LooseBicat D) (LooseBicat E)
+          (⟨a.obj.1⟩, ⟨a.obj.2⟩) (⟨b.obj.1⟩, ⟨b.obj.2⟩),
+          LooseHom.comp_def (a := a.obj) (b := b.obj),
+          LooseHom.comp_def (a := a.obj.2) (b := b.obj.2)])
       map₂_whisker_left _ _ _ _ := CategoryTheory.Prod.hom_ext (by simp) (by simp)
       map₂_whisker_right _ _ := CategoryTheory.Prod.hom_ext (by simp) (by simp)
       map₂_left_unitor _ := CategoryTheory.Prod.hom_ext (by simp) (by simp)
@@ -479,8 +496,7 @@ def looseBicatToProd :
       map₂_associator _ _ _ := CategoryTheory.Prod.hom_ext (by simp) (by simp) }
 
 /-- Strict pseudofunctor from Mathlib's product bicategory `LooseBicat D × LooseBicat E` to
-`LooseBicat (D × E)`. The body is exposed so its object and 1-cell maps compute in downstream
-bicategory statements. -/
+`LooseBicat (D × E)`. -/
 @[expose]
 def looseBicatOfProd :
     StrictPseudofunctor (LooseBicat D × LooseBicat E) (LooseBicat (D × E)) :=
@@ -490,22 +506,16 @@ def looseBicatOfProd :
       map₂ α := (α.1, α.2)
       map_id _ := rfl
       map_comp _ _ := rfl
-      map₂_id := fun {a b} m => Prod.ext
-        ((@LooseHom.id_def D _ _ a.1.obj b.1.obj m.1).trans
-          (congrArg Prod.fst
-            (@LooseHom.id_def (D × E) _ _ (a.1.obj, a.2.obj) (b.1.obj, b.2.obj) (m.1, m.2))).symm)
-        ((@LooseHom.id_def E _ _ a.2.obj b.2.obj m.2).trans
-          (congrArg Prod.snd
-            (@LooseHom.id_def (D × E) _ _ (a.1.obj, a.2.obj) (b.1.obj, b.2.obj) (m.1, m.2))).symm)
-      map₂_comp := fun {a b _ _ _} α β => Prod.ext
-        ((@LooseHom.comp_def D _ _ a.1.obj b.1.obj _ _ _ α.1 β.1).trans
-          (congrArg Prod.fst
-            (@LooseHom.comp_def (D × E) _ _ (a.1.obj, a.2.obj) (b.1.obj, b.2.obj)
-              _ _ _ (α.1, α.2) (β.1, β.2))).symm)
-        ((@LooseHom.comp_def E _ _ a.2.obj b.2.obj _ _ _ α.2 β.2).trans
-          (congrArg Prod.snd
-            (@LooseHom.comp_def (D × E) _ _ (a.1.obj, a.2.obj) (b.1.obj, b.2.obj)
-              _ _ _ (α.1, α.2) (β.1, β.2))).symm)
+      map₂_id := fun {a b} _ => Prod.ext
+        (by simp [LooseHom.id_def (a := (a.1.obj, a.2.obj)) (b := (b.1.obj, b.2.obj)),
+          LooseHom.id_def (a := a.1.obj) (b := b.1.obj)])
+        (by simp [LooseHom.id_def (a := (a.1.obj, a.2.obj)) (b := (b.1.obj, b.2.obj)),
+          LooseHom.id_def (a := a.2.obj) (b := b.2.obj)])
+      map₂_comp := fun {a b _ _ _} _ _ => Prod.ext
+        (by simp [LooseHom.comp_def (a := (a.1.obj, a.2.obj)) (b := (b.1.obj, b.2.obj)),
+          LooseHom.comp_def (a := a.1.obj) (b := b.1.obj)])
+        (by simp [LooseHom.comp_def (a := (a.1.obj, a.2.obj)) (b := (b.1.obj, b.2.obj)),
+          LooseHom.comp_def (a := a.2.obj) (b := b.2.obj)])
       map₂_whisker_left _ _ _ _ := Prod.ext (by simp) (by simp)
       map₂_whisker_right _ _ := Prod.ext (by simp) (by simp)
       map₂_left_unitor _ := Prod.ext (by simp) (by simp)
@@ -537,12 +547,12 @@ theorem looseBicatOfProd_map₂ {a b : LooseBicat D × LooseBicat E} {m n : a �
     (looseBicatOfProd (D := D) (E := E)).map₂ α = (α.1, α.2) := (rfl)
 
 @[simp]
-theorem looseBicatToProd_comp_ofProd :
+theorem looseBicatToProd_comp_looseBicatOfProd :
     (looseBicatToProd (D := D) (E := E)).comp looseBicatOfProd = StrictPseudofunctor.id _ :=
   StrictPseudofunctor.hext (fun _ => rfl) (fun _ => HEq.rfl) (fun _ => HEq.rfl)
 
 @[simp]
-theorem looseBicatOfProd_comp_toProd :
+theorem looseBicatOfProd_comp_looseBicatToProd :
     (looseBicatOfProd (D := D) (E := E)).comp looseBicatToProd = StrictPseudofunctor.id _ :=
   StrictPseudofunctor.hext (fun _ => rfl) (fun _ => HEq.rfl) (fun _ => HEq.rfl)
 
