@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Complex.Circle
--- Proof-only: the circle is infinite.
+-- Proof-only: the circle is infinite, and the values of a reflected polynomial.
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
@@ -38,14 +39,10 @@ namespace Polynomial
 theorem eval_reflect_map_conj {P : ℂ[X]} {N : ℕ} (hP : P.natDegree ≤ N) {x : ℂ}
     (hx : x ≠ 0) :
     (reflect N (P.map (starRingEnd ℂ))).eval x = x ^ N * conj (P.eval (conj x)⁻¹) := by
-  let _ : Invertible x⁻¹ := invertibleOfNonzero (inv_ne_zero hx)
-  have h := eval₂_reflect_mul_pow (RingHom.id ℂ) x⁻¹ N (P.map (starRingEnd ℂ))
-    (by rwa [natDegree_map])
-  rw [invOf_eq_inv, inv_inv, ← eval, ← eval, eval_map] at h
-  have h2 : eval₂ (starRingEnd ℂ) x⁻¹ P = conj (P.eval (conj x)⁻¹) := by
-    rw [← map_inv₀, ← eval₂_hom, starRingEnd_self_apply]
-  rw [h2] at h
-  rw [← h, mul_comm, mul_assoc, ← mul_pow, inv_mul_cancel₀ hx, one_pow, mul_one]
+  have h := eval_reflect_comp_X_sub_C (a₀ := 0) (d := N) (P := P.map (starRingEnd ℂ))
+    (by rwa [natDegree_map]) hx
+  simp only [C_0, sub_zero, comp_X] at h
+  rw [h, ← eval_map_apply, map_inv₀, starRingEnd_self_apply]
 
 /-- On the unit circle, the conjugate reflection `reflect N (P.map conj)` of a complex polynomial
 `P` of degree at most `N` takes the value `z ^ N * conj (P z)`. -/

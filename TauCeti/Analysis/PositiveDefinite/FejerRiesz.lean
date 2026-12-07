@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Complex.Circle
 -- The remaining imports are proof-only: the circle exponential `Circle.exp` and its derivative,
--- `z * conj z = 1` on the circle, and the values of the conjugate reflection of a polynomial.
+-- `z * conj z = 1` on the circle, and the coefficients, roots and values of reflected
+-- polynomials.
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Polynomial.Circle
 
@@ -32,9 +34,9 @@ is real and positive. Here `0 < q.coeff 0` is the order of the `ComplexOrder` sc
 
 We work with the polynomial `P = ∑ k, a k X ^ (k + n)`, so that `p z = conj z ^ n * P z` on the
 circle. Since `p` is real there, `P` equals its conjugate reflection `X ^ (2 n) * conj P (1 / X)`,
-so its nonzero roots come in pairs `ζ`, `(conj ζ)⁻¹`. A root on the circle is a double root, since
-otherwise `p` changes sign along the circle there. Existence goes by induction on `n`: divide out
-`(X - C η) * (X - C (conj η)⁻¹)` for a root `η` with `1 ≤ ‖η‖`, which divides `p` by
+so its nonzero roots come in pairs `ζ`, `(conj ζ)⁻¹`. A root on the circle has multiplicity at
+least two, since otherwise `p` changes sign along the circle there. Existence goes by induction on
+`n`: divide out `(X - C η) * (X - C (conj η)⁻¹)` for a root `η` with `1 ≤ ‖η‖`, which divides `p` by
 `‖z - η‖ ^ 2` on the circle, and multiply the outer factor of the quotient by `X - C η`.
 Uniqueness goes by induction too: the product of `q` and its conjugate reflection is determined
 by `‖q‖ ^ 2` on the circle, and two outer factors share each root, which can then be divided out.
@@ -76,7 +78,7 @@ private lemma coeff_two_mul_eq {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2 * 
     (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) :
     P.coeff (2 * n) = conj (P.coeff 0) := by
   conv_lhs => rw [← reflect_map_conj_eq hP hnn]
-  rw [coeff_reflect, revAt_le le_rfl, Nat.sub_self, coeff_map]
+  rw [coeff_reflect_self, coeff_map]
 
 /-- The roots of a polynomial as in `reflect_map_conj_eq` come in pairs `ζ`, `(conj ζ)⁻¹`. -/
 private lemma eval_inv_conj_eq_zero {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2 * n)
@@ -84,9 +86,10 @@ private lemma eval_inv_conj_eq_zero {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤
     (hroot : P.eval ζ = 0) : P.eval (conj ζ)⁻¹ = 0 := by
   rcases eq_or_ne ζ 0 with rfl | hζ
   · simpa using hroot
-  rw [← reflect_map_conj_eq hP hnn,
-    eval_reflect_map_conj hP (inv_ne_zero ((_root_.map_ne_zero _).2 hζ)), map_inv₀,
-    starRingEnd_self_apply, inv_inv, hroot, map_zero, mul_zero]
+  rw [← reflect_map_conj_eq hP hnn, ← IsRoot.def,
+    isRoot_reflect_inv_iff _ (by rwa [natDegree_map]) ((_root_.map_ne_zero _).2 hζ),
+    isRoot_map_iff (starRingEnd ℂ).injective]
+  exact hroot
 
 /-- For `‖η‖ = 1`, `(conj η)⁻¹ = η`. -/
 private lemma inv_conj_eq_self {η : ℂ} (h : ‖η‖ = 1) : (conj η)⁻¹ = η := by
@@ -243,7 +246,7 @@ private lemma exists_eq_mul_root_pair {n : ℕ} {P : ℂ[X]} (hP : P.natDegree �
       linarith
     rw [← mul_divByMonic_eq_iff_isRoot.2 hη, eval_mul, eval_sub, eval_X, eval_C] at h'
     exact (mul_eq_zero.1 h').resolve_left hne
-  · -- a root on the circle is a double root
+  · -- a root on the circle has multiplicity at least two
     -- `ζ'` is `η` as a point of the circle, so `(ζ' : ℂ)` is `η` by definition
     let ζ' : Circle := ⟨η, mem_sphere_zero_iff_norm.2 heq.symm⟩
     rw [inv_conj_eq_self heq.symm]
@@ -474,14 +477,15 @@ private theorem exists_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
   obtain ⟨q₀, hq1, hq2, hq3⟩ := hasOuterFactor n _ hP0 (natDegree_toPolynomial_le n a)
     (fun z ↦ by rw [conj_pow_mul_eval_toPolynomial]; exact hnonneg z)
   have hc : q₀.coeff 0 ≠ 0 := by rw [coeff_zero_eq_eval_zero]; exact hq2 0 (by simp)
-  set u : ℂ := (‖q₀.coeff 0‖ : ℂ) / q₀.coeff 0
-  have hu : ‖u‖ = 1 := by simp [u, hc]
-  refine ⟨C u * q₀, (natDegree_C_mul_le _ _).trans hq1, fun w hw ↦ ?_, ?_, fun z ↦ ?_⟩
+  obtain ⟨u, hu⟩ : ∃ u : Circle, (u : ℂ) * q₀.coeff 0 = ‖q₀.coeff 0‖ :=
+    ⟨_, Circle.exp_neg_arg_mul_self _⟩
+  refine ⟨C (u : ℂ) * q₀, (natDegree_C_mul_le _ _).trans hq1, fun w hw ↦ ?_, ?_, fun z ↦ ?_⟩
   · rw [eval_mul, eval_C]
-    exact mul_ne_zero (norm_ne_zero_iff.1 (by rw [hu]; exact one_ne_zero)) (hq2 w hw)
-  · rw [coeff_C_mul, div_mul_cancel₀ _ hc]
+    exact mul_ne_zero (Circle.coe_ne_zero u) (hq2 w hw)
+  · rw [coeff_C_mul, hu]
     exact_mod_cast norm_pos_iff.2 hc
-  · rw [← conj_pow_mul_eval_toPolynomial, hq3, eval_mul, eval_C, norm_mul, hu, one_mul]
+  · rw [← conj_pow_mul_eval_toPolynomial, hq3, eval_mul, eval_C, norm_mul, Circle.norm_coe,
+      one_mul]
 
 /-- On the circle, `q * reflect n (q.map conj)` takes the value `z ^ n * ‖q z‖ ^ 2`. -/
 private lemma eval_mul_reflect_circle {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ n) (z : Circle) :
