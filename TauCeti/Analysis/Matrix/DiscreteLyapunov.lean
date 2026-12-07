@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -28,8 +29,9 @@ along which the form of a positive definite matrix tends to zero tends to zero, 
 orthonormal eigenbasis of `P` (`Matrix.PosDef.tendsto_re_dotProduct_mulVec_nhds_zero_iff`).
 
 Conversely, if the powers of `G` tend to zero and `A - Gᴴ * A * G` is positive definite, then `A`
-is positive definite, with no hypothesis on `A`: the form `q` decreases along each orbit to its
-value `0` at the limit. This is the direction of the Householder–John theorem from convergence to
+is positive definite. No separate Hermitian or positive semidefinite hypothesis on `A` is needed:
+the form `q` decreases along each orbit to its value `0` at the limit. This converse of Stein's
+theorem is the step that proves the Householder–John theorem in the direction from convergence to
 positive definiteness.
 
 ## Main results
@@ -56,13 +58,6 @@ namespace Matrix
 
 variable {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
 
-/-- The form of `A - Gᴴ * A * G` at `x` is the form of `A` at `x` minus the form of `A` at
-`G *ᵥ x`. -/
-private theorem dotProduct_sub_conjTranspose_mul_mul_mulVec (A G : Matrix ι ι 𝕜) (x : ι → 𝕜) :
-    star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ x = star x ⬝ᵥ A *ᵥ x - star (G *ᵥ x) ⬝ᵥ A *ᵥ (G *ᵥ x) := by
-  simp only [sub_mulVec, dotProduct_sub, star_mulVec, ← mulVec_mulVec, dotProduct_mulVec,
-    vecMul_vecMul]
-
 /-- If `A` is positive semidefinite and `A - Gᴴ * A * G` is positive definite, then the powers of
 `G` tend to zero: the form `x ↦ re (star x ⬝ᵥ A *ᵥ x)` strictly decreases under `G`, and this
 forces `G` to be topologically nilpotent. -/
@@ -73,7 +68,8 @@ theorem isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableE
   -- The form of `A - Gᴴ * A * G` is the decrement of `q` under `G`.
   have hstep (x : ι → 𝕜) :
       RCLike.re (star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ x) = q x - q (G *ᵥ x) := by
-    simp only [q, dotProduct_sub_conjTranspose_mul_mul_mulVec, map_sub]
+    simp only [q, sub_mulVec, dotProduct_sub, star_dotProduct_conjTranspose_mul_mul_mulVec,
+      map_sub]
   refine tendsto_iff_forall_tendsto_mulVec.2 fun v ↦ ?_
   rw [zero_mulVec]
   -- The decrements along the orbit `G ^ k *ᵥ v` are summable, since their partial sums
@@ -87,12 +83,13 @@ theorem isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableE
     linarith [hA.re_dotProduct_nonneg (G ^ n *ᵥ v)]
   exact hG.tendsto_re_dotProduct_mulVec_nhds_zero_iff.1 hsum.tendsto_atTop_zero
 
-/-- If the powers of `G` tend to zero, then the only matrix `S` with `Gᴴ * S * G = S` is zero:
-`S = (G ^ k)ᴴ * S * G ^ k` for each `k`, and the right side tends to zero. -/
+/-- If the powers of `G` tend to zero, then the only matrix `S` with `Gᴴ * S * G = S` is zero. -/
 theorem eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq {R : Type*}
     [Semiring R] [StarRing R] [TopologicalSpace R] [IsTopologicalSemiring R]
     [ContinuousStar R] [T2Space R] [DecidableEq ι] {G S : Matrix ι ι R}
     (hG : IsTopologicallyNilpotent G) (hS : Gᴴ * S * G = S) : S = 0 := by
+  -- `S = (G ^ k)ᴴ * S * G ^ k` for each `k`, and the right side tends to zero.
+  unfold IsTopologicallyNilpotent at hG
   have hGc : Tendsto (fun k ↦ (G ^ k)ᴴ) atTop (𝓝 0) := by
     have h := (continuous_id.matrix_conjTranspose.tendsto 0).comp hG
     simp only [id_eq, conjTranspose_zero] at h
@@ -111,7 +108,8 @@ theorem eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq {R : Typ
 
 /-- The converse of `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: if the
 powers of `G` tend to zero and `A - Gᴴ * A * G` is positive definite, then `A` is positive
-definite. The lemma has no hypothesis on `A`: that `A` is Hermitian is part of the conclusion. -/
+definite. No separate Hermitian or positive semidefinite hypothesis on `A` is needed: that `A` is
+Hermitian is part of the conclusion. -/
 theorem posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableEq ι]
     {A G : Matrix ι ι 𝕜} (hG : IsTopologicallyNilpotent G) (hP : (A - Gᴴ * A * G).PosDef) :
     A.PosDef := by
@@ -128,7 +126,8 @@ theorem posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [
   set q : (ι → 𝕜) → ℝ := fun x ↦ RCLike.re (star x ⬝ᵥ A *ᵥ x)
   have hstep (x : ι → 𝕜) :
       RCLike.re (star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ x) = q x - q (G *ᵥ x) := by
-    simp only [q, dotProduct_sub_conjTranspose_mul_mul_mulVec, map_sub]
+    simp only [q, sub_mulVec, dotProduct_sub, star_dotProduct_conjTranspose_mul_mul_mulVec,
+      map_sub]
   refine PosDef.of_dotProduct_mulVec_pos hA fun x hx ↦
     RCLike.pos_iff.2 ⟨?_, hA.im_star_dotProduct_mulVec_self x⟩
   -- Along the orbit `G ^ k *ᵥ x` the form `q` decreases and tends to `q 0 = 0`.
@@ -138,6 +137,7 @@ theorem posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [
     linarith [hP.posSemidef.re_dotProduct_nonneg (G ^ k *ᵥ x)]
   have hq : Continuous q := by fun_prop
   have hlim : Tendsto (fun k ↦ q (G ^ k *ᵥ x)) atTop (𝓝 0) := by
+    unfold IsTopologicallyNilpotent at hG
     have h := tendsto_iff_forall_tendsto_mulVec.1 hG x
     rw [zero_mulVec] at h
     simpa [q, Function.comp_def] using (hq.tendsto 0).comp h
