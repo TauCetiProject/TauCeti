@@ -67,6 +67,8 @@ with `L²` methods.
 * `Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace_inner_tmul_tmul`,
   `complexificationInnerProductSpace_inner_eq_sesqComplexification`: it is the sesquilinear
   complexification of `g`.
+* `Bundle.ContMDiffRiemannianMetric.re_inner_complexificationInnerProductSpace`: the real part of
+  the Hermitian metric is the complexified metric.
 * `Bundle.ContMDiffRiemannianMetric.continuousFiberNorm_complexification`: the norm of the
   complexified metric is continuous on the total space.
 * `Bundle.ContMDiffRiemannianMetric.complexificationNormedAddCommGroup_norm_sq`:
@@ -309,6 +311,17 @@ theorem complexificationInnerProductSpace_inner_eq_sesqComplexification
       rw [complexificationInnerProductSpace_inner_tmul_tmul,
         LinearMap.BilinForm.sesqComplexification_tmul_tmul,
         ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
+
+/-- The real part of the Hermitian metric of the complexification is the complexified metric,
+`Re ⟪v, w⟫ = g_ℂ(v, w)`. -/
+@[simp]
+theorem re_inner_complexificationInnerProductSpace (g : ContMDiffRiemannianMetric IB n F E)
+    (x : B) (v w : ℂ ⊗[ℝ] E x) :
+    letI := g.complexificationNormedAddCommGroup x
+    letI := g.complexificationInnerProductSpace x
+    (Inner.inner ℂ v w).re = g.complexification.inner x v w := by
+  rw [complexificationInnerProductSpace_inner_eq_complexification]
+  simp
 
 /-- The norm of the complexified metric is continuous on the total space of the
 complexification. -/

@@ -44,7 +44,8 @@ nonzero `ι`, or all four (`TauCeti.domRestrictHom_injective_or_exists_or_forall
 A homomorphism `φ : ker ι → ℤ/2` on the double cover is pulled back from `G` exactly when it
 vanishes at `g₀ + g₀` for some, equivalently every, `g₀` with `ι g₀ = 1`
 (`AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`). The sign lines of the double cover not
-pulled back from `C` are those with `φ (g₀ + g₀) = 1`.
+pulled back from `C` are those with `φ (g₀ + g₀) = 1`
+(`AddMonoidHom.exists_eq_one_and_apply_add_self_eq_one_of_forall_domRestrict_ne`).
 
 For a homomorphism `f : G' →+ G` with image of finite index and a finite target `B`, only finitely
 many homomorphisms `G →+ B` have a given pullback along `f`
@@ -76,6 +77,8 @@ factors through a double cover.
   kernel of a nonzero `ι` are `0` and `ι`.
 * `AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`: a homomorphism `ker ι → ℤ/2` is a
   restriction exactly when it vanishes at `g₀ + g₀`, for `ι g₀ = 1`.
+* `AddMonoidHom.exists_eq_one_and_apply_add_self_eq_one_of_forall_domRestrict_ne`: a
+  homomorphism `ker ι → ℤ/2` that is not a restriction is `1` at `g₀ + g₀` for some `ι g₀ = 1`.
 * `TauCeti.setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two`: on a lattice of rank two, the
   homomorphisms to `ℤ/2` not vanishing on the kernel of a nonzero `ι` are `χ` and `χ + ι`.
 * `TauCeti.domRestrictHom_injective_or_exists_or_forall_eq_zero`: on a lattice of rank two, the
@@ -176,6 +179,19 @@ theorem exists_domRestrict_ker_eq_iff_zmod_two {ι : G →+ ZMod 2} {g₀ : G} (
     rw [e, map_add, map_nsmul, h, smul_zero, add_zero, map_add]
   · ext ⟨g, hg⟩
     simp [mem_ker.1 hg]
+
+/-- **Homomorphisms on a double cover not pulled back from the base.** If `φ : ker ι →+ ℤ/2` is not
+the restriction of any homomorphism `G →+ ℤ/2`, then `ι` is nonzero (otherwise `φ` is the
+restriction of itself), so `ι g₀ = 1` for some `g₀`, and `φ (g₀ + g₀) = 1`
+(`AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`). -/
+theorem exists_eq_one_and_apply_add_self_eq_one_of_forall_domRestrict_ne {ι : G →+ ZMod 2}
+    {φ : ι.ker →+ ZMod 2} (hφ : ∀ χ : G →+ ZMod 2, χ.domRestrict ι.ker ≠ φ) :
+    ∃ g₀ : G, ι g₀ = 1 ∧ φ ⟨g₀ + g₀, add_self_mem_ker_zmod_two ι g₀⟩ = 1 := by
+  rcases eq_or_ne ι 0 with rfl | hι
+  · exact (hφ (φ.comp ((AddMonoidHom.id G).codRestrict _ fun g ↦ by simp)) (by ext; simp)).elim
+  obtain ⟨g₀, hg₀⟩ := ι.exists_eq_one_of_ne_zero hι
+  exact ⟨g₀, hg₀, ZMod.ne_zero_iff_eq_one.1 fun h ↦
+    ((exists_domRestrict_ker_eq_iff_zmod_two hg₀).2 h).elim fun χ hχ ↦ hφ χ hχ⟩
 
 /-- **A character to `ℤ/p` for a subgroup of index divisible by `p`.** For a prime `p` dividing the
 finite index of `H`, the subgroup `H` lies in the kernel of a nonzero homomorphism

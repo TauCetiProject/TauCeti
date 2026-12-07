@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Projectivization.Constructions
 public import TauCeti.Geometry.Manifold.AnalyticSubmanifold.DefiningEquations
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
+import TauCeti.Geometry.Manifold.Complex.Immersion
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
 
 /-!
 # The word `121` Bott–Samelson variety is a compact complex threefold
@@ -32,8 +34,12 @@ This file shows that `X` is a compact complex analytic submanifold of `ℂP² ×
 dimension three (`TauCeti.BottSamelson.isMAnalyticSubmanifold_variety`,
 `TauCeti.BottSamelson.isCompact_variety`), so that it carries a complex manifold structure for which
 its inclusion is a holomorphic embedding
-(`TauCeti.IsMAnalyticSubmanifold.exists_isSmoothEmbedding`).
-This is the manifold on which forms and moment maps of the ambient product restrict to `X`.
+(`TauCeti.IsMAnalyticSubmanifold.exists_isSmoothEmbedding`). This file fixes such a structure
+(`TauCeti.BottSamelson.varietyChartedSpace`), making `X` a complex analytic threefold and a real
+manifold modelled on `ℂ³` whose inclusion is an analytic embedding
+(`TauCeti.BottSamelson.isSmoothEmbedding_subtypeVal_variety`). This is the manifold on which forms
+and moment maps of the ambient product restrict to `X`, in
+`TauCeti.Geometry.Symplectic.BottSamelson.Restriction`.
 
 **Local equations.** On the product `U_i × U_j × U_k` of standard affine opens, where the `i`-th,
 `j`-th and `k`-th homogeneous coordinates of the three points are nonzero, normalize these
@@ -51,6 +57,10 @@ chart (`TauCeti.isMAnalyticSubmanifold_iff_locally_eq_zero`).
 ## Main definitions
 
 * `TauCeti.BottSamelson.variety`: the word `121` Bott–Samelson variety in `ℂP² × ℂP² × ℂP²`.
+* `TauCeti.BottSamelson.varietyChartedSpace` (the instance
+  `TauCeti.BottSamelson.instChartedSpaceVariety`) and `TauCeti.BottSamelson.instIsManifoldVariety`:
+  its complex analytic structure, with underlying real manifold
+  `TauCeti.BottSamelson.instIsManifoldRealVariety`.
 
 ## Main results
 
@@ -61,6 +71,9 @@ chart (`TauCeti.isMAnalyticSubmanifold_iff_locally_eq_zero`).
   analytic submanifold.
 * `TauCeti.BottSamelson.isClosed_variety`, `TauCeti.BottSamelson.isCompact_variety`: it is closed,
   hence compact.
+* `TauCeti.BottSamelson.isSmoothEmbedding_subtypeVal_variety`,
+  `TauCeti.BottSamelson.isSmoothEmbedding_subtypeVal_variety_real`: its inclusion is an analytic
+  embedding, and a smooth embedding of the underlying real manifolds.
 
 ## References
 
@@ -362,5 +375,59 @@ theorem isClosed_variety : IsClosed variety := by
 /-- The word `121` Bott–Samelson variety is compact. -/
 theorem isCompact_variety : IsCompact variety :=
   isClosed_variety.isCompact
+
+/-! ### The complex manifold structure of the variety -/
+
+/-- The variety carries a complex analytic manifold structure, modelled on `ℂ³`, for which its
+inclusion into `ℂP² × ℂP² × ℂP²` is an analytic embedding. -/
+theorem exists_isSmoothEmbedding_subtypeVal_variety :
+    ∃ C : ChartedSpace (Fin 3 → ℂ) variety, letI := C
+      IsManifold 𝓘(ℂ, Fin 3 → ℂ) ω variety ∧
+        Manifold.IsSmoothEmbedding 𝓘(ℂ, Fin 3 → ℂ)
+          (𝓘(ℂ, Fin 2 → ℂ).prod (𝓘(ℂ, Fin 2 → ℂ).prod 𝓘(ℂ, Fin 2 → ℂ))) ω
+          (Subtype.val : variety → ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)) :=
+  (isMAnalyticSubmanifold_variety
+    (ContinuousLinearEquiv.ofFinrankEq (by simp))).exists_isSmoothEmbedding
+
+/-- **The atlas of the variety**, modelled on `ℂ³`: an atlas for which the inclusion into
+`ℂP² × ℂP² × ℂP²` is an analytic embedding. Any two such atlases have the same analytic maximal
+atlas, since a chart of one is analytic for the other through the embedding. -/
+@[instance_reducible]
+noncomputable def varietyChartedSpace : ChartedSpace (Fin 3 → ℂ) variety :=
+  exists_isSmoothEmbedding_subtypeVal_variety.choose
+
+noncomputable instance instChartedSpaceVariety : ChartedSpace (Fin 3 → ℂ) variety :=
+  varietyChartedSpace
+
+/-- **The variety is a complex analytic threefold**: a `C^r` manifold over `ℂ` for every `r`,
+including `ω`. -/
+instance instIsManifoldVariety (r : ℕ∞ω) : IsManifold 𝓘(ℂ, Fin 3 → ℂ) r variety :=
+  exists_isSmoothEmbedding_subtypeVal_variety.choose_spec.1.of_le le_top
+
+/-- **The underlying real manifold of the variety**: with the same charts, a real `C^r` manifold
+modelled on `ℂ³` for every `r`. -/
+instance instIsManifoldRealVariety (r : ℕ∞ω) : IsManifold 𝓘(ℝ, Fin 3 → ℂ) r variety :=
+  (instIsManifoldVariety r).restrictScalars ℝ
+
+instance instCompactSpaceVariety : CompactSpace variety :=
+  isCompact_iff_compactSpace.1 isCompact_variety
+
+/-- **The variety is an embedded complex submanifold of `ℂP² × ℂP² × ℂP²`**: its inclusion is a
+`C^r` embedding for every `r`, analytic for `r = ω`. -/
+theorem isSmoothEmbedding_subtypeVal_variety (r : ℕ∞ω) :
+    Manifold.IsSmoothEmbedding 𝓘(ℂ, Fin 3 → ℂ)
+      (𝓘(ℂ, Fin 2 → ℂ).prod (𝓘(ℂ, Fin 2 → ℂ).prod 𝓘(ℂ, Fin 2 → ℂ))) r
+      (Subtype.val : variety → ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)) :=
+  exists_isSmoothEmbedding_subtypeVal_variety.choose_spec.2.of_le le_top
+
+/-- **The underlying real embedding of the variety.** Its inclusion into `ℂP² × ℂP² × ℂP²` is a
+`C^r` embedding of the underlying real manifolds, for every `r`. -/
+theorem isSmoothEmbedding_subtypeVal_variety_real (r : ℕ∞ω) :
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin 3 → ℂ)
+      (𝓘(ℝ, Fin 2 → ℂ).prod (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 2 → ℂ))) r
+      (Subtype.val : variety → ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)) := by
+  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+    ((isSmoothEmbedding_iff_isSmoothEmbedding_restrictScalars_and_mdifferentiable (by simp)).1
+      (isSmoothEmbedding_subtypeVal_variety ω)).1.of_le le_top
 
 end TauCeti.BottSamelson
