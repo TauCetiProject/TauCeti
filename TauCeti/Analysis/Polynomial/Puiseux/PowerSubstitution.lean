@@ -23,17 +23,18 @@ substituted disc fits inside the original disc.
 
 Over a disc rather than a punctured disc, with roots allowed to collide at the centre, the
 continuous roots extend across the centre
-(`TauCeti.Polynomial.exists_continuousOn_prod_X_sub_C_add_pow`). The family need not be separable
-off the centre: it suffices that it has the same number `e` of distinct roots at every other point,
-as for a family `Qᵏ` with `Q` separable off the centre. After the substitution `y = c + ζ ^ n`,
-`e ! ∣ n`, the family splits as `∏ᵢ (X - u_i(ζ)) ^ lᵢ`, with `e` roots `u_i` continuous on the whole
-disc and distinct off the centre, and constant multiplicities `lᵢ`. The distinct roots are the
-roots of `∏_{w} (X - w)` over the distinct roots `w`, a separable family whose coefficients are
-continuous off the centre (`Polynomial.continuousAt_coeff_prod_roots_toFinset`); a continuous root
-keeps its multiplicity there (`Polynomial.eventually_count_roots_eq`), which is therefore constant
-on the connected punctured disc. Each root function converges at the centre to a root of the
-central member (`TauCeti.Polynomial.exists_isRoot_tendsto_of_continuousOn`), and the factorization
-passes to the limit (`TauCeti.Polynomial.eq_prod_X_sub_C_pow_of_continuousAt`, in
+(`TauCeti.Polynomial.exists_continuousOn_roots_add_pow_eq_sum_nsmul`). The family need not be
+separable off the centre: it suffices that it has the same number `e` of distinct roots at every
+other point, as for a family `Qᵏ` with `Q` separable off the centre. After the substitution
+`y = c + ζ ^ n`, `e ! ∣ n`, the roots of the family are `∑ᵢ lᵢ • {u_i(ζ)}`, with `e` roots `u_i`
+continuous on the whole disc and distinct off the centre, and constant multiplicities `lᵢ`. The
+distinct roots are the roots of `∏_{w} (X - w)` over the distinct roots `w`, a separable family
+whose coefficients are continuous off the centre
+(`Polynomial.continuousAt_coeff_prod_roots_toFinset`); a continuous root keeps its multiplicity
+there (`Polynomial.eventually_count_roots_eq`), which is therefore constant on the connected
+punctured disc. Each root function converges at the centre to a root of the central member
+(`TauCeti.Polynomial.exists_isRoot_tendsto_of_continuousOn`), and the factorization passes to the
+limit (`TauCeti.Polynomial.eq_prod_X_sub_C_pow_of_continuousAt`, in
 `TauCeti.Topology.Algebra.Polynomial.Basic`).
 
 The analytic version, with ambient root functions on an open simply connected domain, is
@@ -109,7 +110,8 @@ theorem exists_continuousMap_prod_X_sub_C_powerSubstitution
   exact ⟨r, fun b => ⟨(hr b).1, (Sym.toMonic_ofFn_eq_of_forall_isRoot (hmonic _) (hdeg _)
     (hr b).1 (hr b).2).symm.trans (Sym.toMonic_ofFn _)⟩⟩
 
-/-- The punctured-disc stage of `TauCeti.Polynomial.exists_continuousOn_prod_X_sub_C_add_pow`:
+/-- The punctured-disc stage of
+`TauCeti.Polynomial.exists_continuousOn_roots_add_pow_eq_sum_nsmul`:
 a family which off the centre is monic of degree `d`, separable, with continuous coefficients,
 splits after the substitution `y = c + ζ ^ n` over the punctured disc into linear factors with
 continuous, pairwise distinct roots. -/
@@ -148,6 +150,14 @@ private theorem exists_continuousOn_prod_X_sub_C_add_pow_of_ne {F : ℂ → ℂ[
     simpa [hv_apply _ hζ] using (hr ((), ⟨ζ, hζ⟩)).1
   exact ⟨v, hvc, hvF, hvinj⟩
 
+/-- The coefficients of `F (c + ζ ^ n)` are continuous at `ζ = 0` when those of `F` are
+continuous on a disc about `c`. -/
+private theorem continuousAt_coeff_add_pow {F : ℂ → ℂ[X]} {c : ℂ} {R : ℝ} {n k : ℕ}
+    (hF : ContinuousOn (fun y => (F y).coeff k) (ball c R)) (h0 : c + 0 ^ n ∈ ball c R) :
+    ContinuousAt (fun ζ : ℂ => (F (c + ζ ^ n)).coeff k) 0 :=
+  (hF.continuousAt (isOpen_ball.mem_nhds h0)).comp_of_eq (f := fun ζ : ℂ => c + ζ ^ n)
+    (by fun_prop) rfl
+
 /-- The roots at the centre, from those nearby: if off `ζ = 0` the roots of `F (c + ζ ^ n)` are
 `∑ᵢ lᵢ • {u_i(ζ)}`, with the `u_i` continuous on the disc, then so are those of `F c`, since the
 factorization passes to the limit. -/
@@ -177,8 +187,7 @@ private theorem roots_eq_sum_nsmul_singleton_of_continuousOn {F : ℂ → ℂ[X]
     simpa using h.symm
   have h0 := eq_prod_X_sub_C_pow_of_continuousAt (F := fun ζ : ℂ => F (c + ζ ^ n)) (c := 0)
     (u := u) (l := l)
-    (fun k hk => ((hF k (hsum ▸ hk)).continuousAt (isOpen_ball.mem_nhds
-      (hpow 0 (mem_ball_self hR')))).comp_of_eq (f := fun ζ : ℂ => c + ζ ^ n) (by fun_prop) rfl)
+    (fun k hk => continuousAt_coeff_add_pow (hF k (hsum ▸ hk)) (hpow 0 (mem_ball_self hR')))
     (eventually_of_mem (ball_mem_nhds 0 hR') fun ζ hζ => (hdeg _ (hpow ζ hζ)).trans_le hsum.ge)
     (fun i => (huc i).continuousAt (ball_mem_nhds 0 hR')) (by
       filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (ball_mem_nhds 0 hR')] with ζ hζ0 hζ
@@ -231,13 +240,11 @@ private theorem exists_continuousOn_roots_toFinset_add_pow {F : ℂ → ℂ[X]} 
   have hlim (i : Fin e) : ∃ w, Tendsto (v i) (𝓝[≠] 0) (𝓝 w) := by
     obtain ⟨w, -, hw⟩ := exists_isRoot_tendsto_of_continuousOn
       (by simp [Complex.rank_real_complex]) (d := d) (F := fun ζ : ℂ => F (c + ζ ^ n))
-      (fun k hk => ((hF k hk).continuousAt (isOpen_ball.mem_nhds
-        (hpow 0 (mem_ball_self hR')))).comp_of_eq (f := fun ζ : ℂ => c + ζ ^ n) (by fun_prop) rfl)
+      (fun k hk => continuousAt_coeff_add_pow (hF k hk) (hpow 0 (mem_ball_self hR')))
       (eventually_of_mem (ball_mem_nhds 0 hR') fun ζ hζ => hFdeg _ (hpow ζ hζ)) hR' (hvc i)
-      fun ζ hζ => (mem_roots (hmonic _ (hpow ζ hζ.1)).ne_zero).1 (Multiset.mem_toFinset.1
-        (show v i ζ ∈ (F (c + ζ ^ n)).roots.toFinset.val by
-          rw [hvroots ζ hζ]
-          exact Multiset.mem_map_of_mem _ (Finset.mem_univ_val i)))
+      fun ζ hζ => (mem_roots (hmonic _ (hpow ζ hζ.1)).ne_zero).1 (by
+        rw [← Multiset.mem_toFinset, ← Finset.mem_val, hvroots ζ hζ]
+        exact Multiset.mem_map_of_mem _ (Finset.mem_univ_val i))
     exact ⟨w, hw⟩
   choose w hw using hlim
   set u : Fin e → ℂ → ℂ := fun i => update (v i) 0 (w i)
@@ -281,11 +288,11 @@ private theorem count_roots_add_pow_eq {F : ℂ → ℂ[X]} {c : ℂ} {d e n : �
 `d` for `y` in the disc `ball c R`, with coefficients continuous on the disc, and with the same
 number `e` of distinct roots at every point except possibly the centre `c`. After the
 substitution `y = c + ζ ^ n`, with `e ! ∣ n` and the disc `ball 0 R'` mapped into `ball c R`, the
-family splits on the whole disc `ball 0 R'` as `∏ᵢ (X - u_i(ζ)) ^ lᵢ`: its roots are `e`
-continuous functions `u_i`, pairwise distinct for `ζ ≠ 0`, with constant multiplicities `lᵢ ≥ 1`.
+roots of the family on the whole disc `ball 0 R'` are `∑ᵢ lᵢ • {u_i(ζ)}`: `e` continuous functions
+`u_i`, pairwise distinct for `ζ ≠ 0`, with constant multiplicities `lᵢ ≥ 1`.
 At `ζ = 0` the `u_i(0)` list the roots of `F c`, with the multiplicities `lᵢ` added up over equal
 values. When every `F y`, `y ≠ c`, is separable, `e = d` and every `lᵢ` is one. -/
-theorem exists_continuousOn_prod_X_sub_C_add_pow {F : ℂ → ℂ[X]} {c : ℂ} {d e n : ℕ}
+theorem exists_continuousOn_roots_add_pow_eq_sum_nsmul {F : ℂ → ℂ[X]} {c : ℂ} {d e n : ℕ}
     {R R' : ℝ} (hF : ∀ i ≤ d, ContinuousOn (fun y => (F y).coeff i) (ball c R))
     (hmonic : ∀ y ∈ ball c R, (F y).Monic) (hdeg : ∀ y ∈ ball c R, (F y).natDegree = d)
     (hcard : ∀ y ∈ ball c R, y ≠ c → (F y).roots.toFinset.card = e) (hn : n ≠ 0)
@@ -301,10 +308,9 @@ theorem exists_continuousOn_prod_X_sub_C_add_pow {F : ℂ → ℂ[X]} {c : ℂ} 
   obtain ⟨u, huc, hroots, huinj⟩ :=
     exists_continuousOn_roots_toFinset_add_pow hF hmonic hdeg hcard hn hR hR' hdvd
   have hmem (i : Fin e) {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) R' \ {0}) :
-      u i ζ ∈ (F (c + ζ ^ n)).roots :=
-    Multiset.mem_toFinset.1 (show u i ζ ∈ (F (c + ζ ^ n)).roots.toFinset.val by
-      rw [hroots ζ hζ]
-      exact Multiset.mem_map_of_mem _ (Finset.mem_univ_val i))
+      u i ζ ∈ (F (c + ζ ^ n)).roots := by
+    rw [← Multiset.mem_toFinset, ← Finset.mem_val, hroots ζ hζ]
+    exact Multiset.mem_map_of_mem _ (Finset.mem_univ_val i)
   -- off the centre, the multiplicity of the root `u i ζ` is locally constant, hence constant on
   -- the connected punctured disc
   have hζ₀ : ((R' / 2 : ℝ) : ℂ) ∈ ball (0 : ℂ) R' \ {0} := by

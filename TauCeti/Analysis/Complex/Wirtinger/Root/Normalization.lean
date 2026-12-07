@@ -86,10 +86,10 @@ there, with a multiplicity on each disc. When `ν` and `μ` are Hölder continuo
 `TauCeti.Analysis.Complex.Wirtinger.Root.Regularity`).
 
 The proof first extends the distinct roots over the punctured disc across the centre, with
-constant multiplicities (`TauCeti.Polynomial.exists_continuousOn_prod_X_sub_C_add_pow`). Off the
-centre a branch agrees with the `C¹` branch through its root given by
+constant multiplicities (`TauCeti.Polynomial.exists_continuousOn_roots_add_pow_eq_sum_nsmul`).
+Off the centre a branch agrees with the `C¹` branch through its root given by
 `TauCeti.exists_root_branches_conjWirtingerDeriv_add_add_eq_zero_of_card_toFinset_le`, which it
-follows by continuity (`TauCeti.eventually_apply_eq_of_eventually_exists_mem`), and the chain rule
+follows by continuity (`TauCeti.eventually_apply_eq_of_eventually_mem_map`), and the chain rule
 `TauCeti.conjWirtingerDeriv_comp_eq_conj_smul` pulls its equation back along `ζ ↦ x + ζⁿ`.
 The continuous branch acquires no point mass at the centre
 (`TauCeti.HasWeakConjWirtingerDerivOn.of_diff_singleton`).
@@ -107,6 +107,16 @@ open Finset Filter Metric Polynomial Topology ComplexConjugate MeasureTheory
 namespace TauCeti
 
 variable {m : ℕ} {b : ℕ → ℂ → ℂ} {x : ℂ} {r : ℝ} {R : ℂ → Multiset ℂ}
+
+/-- A branch value `u i` of positive multiplicity `l i` lies in `∑ⱼ lⱼ • {u j}`. -/
+private theorem mem_sum_nsmul_singleton {d : ℕ} {u : Fin d → ℂ} {l : Fin d → ℕ} {i : Fin d}
+    (hl : 0 < l i) : u i ∈ ∑ j, l j • ({u j} : Multiset ℂ) :=
+  Multiset.mem_sum.2 ⟨i, mem_univ i, Multiset.mem_nsmul.2 ⟨hl.ne', Multiset.mem_singleton_self _⟩⟩
+
+/-- Distinct branch values stay distinct when labelled with their multiplicities. -/
+private theorem injective_labelled {d : ℕ} {u : Fin d → ℂ} (l : Fin d → ℕ)
+    (hu : Function.Injective u) : Function.Injective fun i ↦ (u i, l i) :=
+  fun _ _ h ↦ hu (congrArg Prod.fst h)
 
 /-- The coefficients of `∏_{w ∈ R(y)} (X - w)` are `±b_j(y)` or `±1`, hence continuous where the
 `b_j` are. -/
@@ -154,17 +164,12 @@ private theorem contDiffAt_and_conjWirtingerDeriv_add_smul_eq_zero {n d : ℕ}
     (eventually_of_mem hnhds heq)
   have hhc : Continuous h := by fun_prop
   -- near `ζ`, the root `u` is the branch through `u ζ` composed with `h`
-  have hmem : ∀ᶠ z in 𝓝 ζ, ∃ w ∈ (R (h ζ)).toFinset, v w (h z) = u z := by
-    filter_upwards [hroot, (hhc.tendsto ζ).eventually hRv] with z hz hzR
-    obtain ⟨w, hw, hwe⟩ := Multiset.mem_map.1 (hzR ▸ hz)
-    exact ⟨w, Multiset.mem_toFinset.2 hw, hwe⟩
-  have huζ : u ζ ∈ R (h ζ) := hroot.self_of_nhds
-  obtain ⟨hvζ, hvc, hveq⟩ := hv (u ζ) huζ
+  obtain ⟨hvζ, hvc, hveq⟩ := hv (u ζ) hroot.self_of_nhds
   have huv : u =ᶠ[𝓝 ζ] v (u ζ) ∘ h :=
-    (eventually_apply_eq_of_eventually_exists_mem (f := fun w z ↦ v w (h z))
-      (fun w hw ↦ ⟨(hv w (Multiset.mem_toFinset.1 hw)).1,
-        (hv w (Multiset.mem_toFinset.1 hw)).2.1.continuousAt.comp_of_eq hhc.continuousAt rfl⟩)
-      hu hmem).mono fun _ h ↦ h.symm
+    (eventually_apply_eq_of_eventually_mem_map (f := fun w z ↦ v w (h z))
+      (fun w hw ↦ ⟨(hv w hw).1, (hv w hw).2.1.continuousAt.comp_of_eq hhc.continuousAt rfl⟩)
+      hu ((hroot.and (hhc.continuousAt.eventually hRv)).mono fun _ hz ↦ hz.2 ▸ hz.1)).mono
+      fun _ h ↦ h.symm
   have hderiv : HasDerivAt h (n * ζ ^ (n - 1)) ζ := (hasDerivAt_pow n ζ).const_add x
   refine ⟨(hvc.comp ζ (by fun_prop)).congr_of_eventuallyEq huv, ?_⟩
   -- the chain rule pulls `\bar∂v` back along `h`
@@ -194,14 +199,15 @@ private theorem exists_continuousOn_root_branches {n d : ℕ} {R' : ℝ}
       ∀ ζ ∈ ball (0 : ℂ) R', ζ ≠ 0 → Function.Injective fun i ↦ u i ζ := by
   have hmonic (y : ℂ) : ((R y).map fun w ↦ X - C w).prod.Monic :=
     monic_multiset_prod_of_monic _ _ fun w _ ↦ monic_X_sub_C w
-  obtain ⟨u, l, hl, huc, hroots, hinj⟩ := Polynomial.exists_continuousOn_prod_X_sub_C_add_pow
-    (F := fun y ↦ ((R y).map fun w ↦ X - C w).prod) (c := x) (d := m)
-    (fun k hk ↦ continuousOn_coeff_prod_X_sub_C hb hR hk) (fun y _ ↦ hmonic y)
-    (fun y hy ↦ by
-      rw [natDegree_multiset_prod_of_monic _ (by simp [monic_X_sub_C]), Multiset.map_map]
-      simp [(hR y hy).1])
-    (fun y hy hyx ↦ by rw [roots_multiset_prod_X_sub_C]; exact hcard y hy hyx)
-    hn hR'n hdvd
+  obtain ⟨u, l, hl, huc, hroots, hinj⟩ :=
+    Polynomial.exists_continuousOn_roots_add_pow_eq_sum_nsmul
+      (F := fun y ↦ ((R y).map fun w ↦ X - C w).prod) (c := x) (d := m)
+      (fun k hk ↦ continuousOn_coeff_prod_X_sub_C hb hR hk) (fun y _ ↦ hmonic y)
+      (fun y hy ↦ by
+        rw [natDegree_multiset_prod_of_monic _ (by simp [monic_X_sub_C]), Multiset.map_map]
+        simp [(hR y hy).1])
+      (fun y hy hyx ↦ by rw [roots_multiset_prod_X_sub_C]; exact hcard y hy hyx)
+      hn hR'n hdvd
   exact ⟨u, l, hl, huc, fun ζ hζ ↦ by simpa using hroots ζ hζ, hinj⟩
 
 /-- A continuous function on `ball 0 R'` that solves the pulled-back equation classically off the
@@ -293,8 +299,7 @@ theorem exists_root_branches_hasWeakConjWirtingerDerivOn (hr : 0 < r)
       ((huc i).continuousAt (isOpen_ball.mem_nhds hζ))
       (eventually_of_mem (isOpen_ball.mem_nhds hζ) fun z hz ↦ by
         rw [hroots z hz]
-        exact Multiset.mem_sum.2 ⟨i, mem_univ i, Multiset.mem_nsmul.2 ⟨(hl i).ne',
-          Multiset.mem_singleton_self _⟩⟩)
+        exact mem_sum_nsmul_singleton (hl i))
   have hρ : ball (0 : ℂ) (R' / 2) ⊆ ball 0 R' := ball_subset_ball (half_le_self hR'.le)
   exact ⟨R' / 2, half_pos hR', u, l, hl, fun ζ hζ ↦ hroots ζ (hρ hζ),
     fun ζ hζ ↦ hinj ζ (hρ hζ), fun i ↦ (huc i).mono hρ, fun i ζ hζ hζ0 ↦ hcl i ζ (hρ hζ) hζ0,
@@ -348,8 +353,7 @@ private theorem descendPow_hasWeakConjWirtingerDerivOn
       R (x + t ^ Function.minimalPeriod σ a) := fun t ht ↦ by
     obtain ⟨ζ, hζ, -, htk, hvζ⟩ := exists_pow_eq_and_descendPow_eq hρ hρ1 hc hn hσ hinj a ht
     rw [hvζ, htk, hroots ζ hζ]
-    exact Multiset.mem_sum.2 ⟨a, mem_univ a, Multiset.mem_nsmul.2 ⟨(hl a).ne',
-      Multiset.mem_singleton_self _⟩⟩
+    exact mem_sum_nsmul_singleton (hl a)
   have hpow : Set.MapsTo (fun t : ℂ ↦ x + t ^ Function.minimalPeriod σ a) (ball 0 (ρ ^ n))
       (ball x r) := fun t ht ↦ by
     have hle : (ρ ^ n) ^ Function.minimalPeriod σ a ≤ r :=
@@ -407,7 +411,7 @@ private theorem exists_perm_root_branches (hr : 0 < r)
   have hc := Complex.isPrimitiveRoot_exp n hn
   obtain ⟨σ, hσ⟩ := exists_perm_pow_apply_eq_of_map_eq_pow (u := fun i ζ ↦ (u i ζ, l i)) hρ
     hc.pow_eq_one hn (fun i ↦ (huc i).prodMk continuousOn_const)
-    (fun ζ hζ hζ0 _ _ h ↦ hinj ζ hζ hζ0 (congrArg Prod.fst h)) hg
+    (fun ζ hζ hζ0 ↦ injective_labelled l (hinj ζ hζ hζ0)) hg
   exact ⟨ρ, hρ, hρ1, min_le_right _ _, _, hc, u, l, σ, g, hl, huc, hroots, hinj, hg, hσ⟩
 
 open scoped Classical in
@@ -427,10 +431,8 @@ private theorem eq_sum_nsmul_map_nthRoots_descendPow [∀ i, NeZero (n / Functio
       (nthRoots (Function.minimalPeriod σ q.out) s).map
         (descendPow (n / Function.minimalPeriod σ q.out) (u q.out)) := by
   classical
-  have hinj' : ∀ ζ ∈ ball (0 : ℂ) ρ, ζ ≠ 0 → Function.Injective fun i ↦ (u i ζ, l i) :=
-    fun ζ hζ hζ0 _ _ h ↦ hinj ζ hζ hζ0 (congrArg Prod.fst h)
   obtain ⟨-, -, hcov, -⟩ := eq_sum_map_nthRoots_descendPow (u := fun i ζ ↦ (u i ζ, l i)) hρ hρ1
-    hc hn hσ' hinj' hg hδ hδρ
+    hc hn hσ' (fun ζ hζ hζ0 ↦ injective_labelled l (hinj ζ hζ hζ0)) hg hδ hδρ
   have hdesc (q : Fin d) : descendPow (n / Function.minimalPeriod σ q) (fun ζ ↦ (u q ζ, l q)) =
       fun t ↦ (descendPow (n / Function.minimalPeriod σ q) (u q) t, l q) := by
     funext t
@@ -440,17 +442,15 @@ private theorem eq_sum_nsmul_map_nthRoots_descendPow [∀ i, NeZero (n / Functio
   have hδn : δ ^ (d + 1) ≤ ρ ^ n := (pow_le_of_le_one hδ.le hδ1 (Nat.succ_ne_zero d)).trans hδρ
   have hR' : R (x + s) = ((g s).map fun p : ℂ × ℕ ↦ p.2 • ({p.1} : Multiset ℂ)).sum := by
     obtain ⟨ζ, hζ, rfl⟩ := ball_subset_image_pow_ball hρ.le hρ1 le_rfl (ball_subset_ball hδn hs)
-    rw [hg ζ hζ, hroots ζ hζ, Multiset.map_map, Finset.sum_eq_multiset_sum]
-    rfl
+    simp only [hg ζ hζ, hroots ζ hζ, Multiset.map_map, Function.comp_def,
+      Finset.sum_eq_multiset_sum]
   -- expanding each labelled value `(v t, k)` into `k` copies of `v t`
   rw [hR', hcov s hs, ← Multiset.coe_mapAddMonoidHom, map_sum, ← Multiset.coe_sumAddMonoidHom,
     map_sum]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
-  simp only [hdesc, Multiset.coe_sumAddMonoidHom, Multiset.coe_mapAddMonoidHom, Multiset.map_map,
-    Function.comp_def, Multiset.sum_map_nsmul]
-  rw [show (fun t ↦ ({descendPow (n / Function.minimalPeriod σ q.out) (u q.out) t} :
-      Multiset ℂ)) = (fun w ↦ {w}) ∘ descendPow (n / Function.minimalPeriod σ q.out) (u q.out)
-      from rfl, ← Multiset.map_map, Multiset.sum_map_singleton]
+  simp only [hdesc, Multiset.coe_sumAddMonoidHom, Multiset.coe_mapAddMonoidHom]
+  conv_rhs => rw [← Multiset.sum_map_singleton (Multiset.map _ _)]
+  simp only [Multiset.map_map, Function.comp_def, Multiset.sum_map_nsmul]
 
 /-- **Normalization of the root multigraph across a collision, with branch multiplicities.** Let
 `b₁, …, b_m` be `C¹` on the disc `ball x r`, `r > 0`, with `b_j(y) = e_j(R(y))` for multisets
@@ -530,8 +530,8 @@ theorem exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn (hr : 0 < r)
   have hlk : ∑ q : Quotient (Equiv.Perm.SameCycle.setoid σ),
       l q.out * Function.minimalPeriod σ q.out = m := by
     have h := congrArg Multiset.card (hRs 0 (mem_ball_self (by positivity)))
-    simp only [add_zero, Multiset.card_sum, Multiset.card_nsmul, Multiset.card_map, nthRoots,
-      IsAlgClosed.card_roots_eq_natDegree, natDegree_X_pow_sub_C] at h
+    simp only [add_zero, Multiset.card_sum, Multiset.card_nsmul, Multiset.card_map,
+      nthRoots_zero_right, Multiset.card_replicate] at h
     rw [← h, (hR x (mem_ball_self hr)).1]
   exact ⟨Quotient (Equiv.Perm.SameCycle.setoid σ), inferInstance,
     fun q ↦ Function.minimalPeriod σ q.out, fun q ↦ l q.out,

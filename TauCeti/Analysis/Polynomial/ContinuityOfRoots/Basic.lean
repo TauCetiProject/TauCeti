@@ -507,12 +507,9 @@ theorem eventually_count_roots_eq {B Z : Type*} [TopologicalSpace B] [Topologica
   have hv' : ∀ w ∈ (F (h ζ₁)).roots.toFinset, v w (h ζ₁) = w ∧ ContinuousAt (v w) (h ζ₁) :=
     fun w hw => hv w (Multiset.mem_toFinset.1 hw)
   -- near `ζ₁`, the root `u` follows the branch through `u ζ₁`
-  have hmem : ∀ᶠ ζ in 𝓝 ζ₁, ∃ w ∈ (F (h ζ₁)).roots.toFinset, v w (h ζ) = u ζ := by
-    filter_upwards [hroot, hh.eventually hroots] with ζ hζ hζr
-    obtain ⟨w, hw, hwe⟩ := Multiset.mem_map.1 (hζr ▸ hζ)
-    exact ⟨w, Multiset.mem_toFinset.2 hw, hwe⟩
-  have hfollow := eventually_apply_eq_of_eventually_exists_mem (f := fun w ζ => v w (h ζ))
-    (fun w hw => ⟨(hv' w hw).1, (hv' w hw).2.comp hh⟩) hu hmem
+  have hfollow := eventually_apply_eq_of_eventually_mem_map (f := fun w ζ => v w (h ζ))
+    (fun w hw => ⟨(hv w hw).1, (hv w hw).2.comp hh⟩) hu
+    ((hroot.and (hh.eventually hroots)).mono fun _ hζ => hζ.2 ▸ hζ.1)
   -- and the branches stay apart, so the multiplicity does not change along it
   filter_upwards [hfollow, hh.eventually hroots,
     hh.eventually (eventually_injOn_of_continuousAt hv')] with ζ hζ hζr hζinj
