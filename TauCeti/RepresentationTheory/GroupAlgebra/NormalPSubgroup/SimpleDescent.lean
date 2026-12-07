@@ -24,12 +24,11 @@ module, and inflating it back along the quotient map recovers the original modul
 
 * `IsPGroup.isTrivial_ofModule'_comp_subtype`: a finite normal `p`-subgroup of `E` acts
   trivially on a simple `k[E]`-module.
+* `TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule'`: the descent of a
+  simple module to a quotient group is simple over the quotient group algebra.
 * `IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk'`: a simple
   `k[E]`-module descends to a simple `k[E ⧸ Q]`-module on the same carrier, linearly
   equivalent over `k[E]` to the inflation of the descent.
-
-The descent-simplicity lemma `TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule'`
-used in the last result is stated in `TauCeti.RepresentationTheory.Induction.Restriction`.
 
 ## References
 
@@ -68,6 +67,21 @@ theorem IsPGroup.isTrivial_ofModule'_comp_subtype (hQ : IsPGroup p Q) [Q.Normal]
     rw [htriv]
     exact Representation.isTrivial_def _ q⟩
 
+/-- **The descent of a simple module is simple.** Let `Q` be a normal subgroup of `E` acting
+trivially on a simple `k[E]`-module `S`. Then the descent of `S` to the quotient group
+`E ⧸ Q`, on the same carrier, is simple as a `k[E ⧸ Q]`-module. -/
+theorem TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule' [Q.Normal]
+    (S : Type w) [AddCommGroup S] [Module k S] [Module k[E] S] [IsScalarTower k k[E] S]
+    [IsSimpleModule k[E] S]
+    [Representation.IsTrivial
+      ((Representation.ofModule' (k := k) (G := E) S).comp Q.subtype)] :
+    IsSimpleModule k[E ⧸ Q]
+      ((Representation.ofModule' (k := k) (G := E) S).ofQuotient Q).asModule := by
+  have hρ : (Representation.ofModule' (k := k) (G := E) S).IsIrreducible :=
+    (TauCeti.Representation.isIrreducible_ofModule'_iff S).mpr inferInstance
+  exact (Representation.irreducible_iff_isSimpleModule_asModule _).mp
+    ((Representation.isIrreducible_ofQuotient_iff _ Q).mpr hρ)
+
 /-- **A simple module descends through a normal `p`-subgroup.** Let `Q` be a finite normal
 `p`-subgroup of `E` and let `S` be a simple `k[E]`-module over a field `k` of characteristic
 `p`. Then `S`, on the same carrier, carries a representation of the quotient group `E ⧸ Q`
@@ -82,7 +96,7 @@ theorem IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk
   have := IsPGroup.isTrivial_ofModule'_comp_subtype (k := k) (E := E) (p := p) (Q := Q)
     hQ S
   refine ⟨(Representation.ofModule' (k := k) (G := E) S).ofQuotient Q,
-    TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule' (k := k) (G := E)
+    TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule' (k := k) (E := E)
       (Q := Q) S, ⟨?_⟩⟩
   rw [Representation.ofQuotient_comp_mk']
   exact (TauCeti.Representation.ofModule'AsModuleEquiv S).symm
