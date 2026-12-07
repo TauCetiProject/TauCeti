@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -166,8 +167,9 @@ theorem derivative_mk_inv_smul {S : Type*} [CommRing S] [Algebra A S] (s : ℕ �
   have hn : ((n + 1 : ℕ) : A) * algebraMap ℚ A ((n + 1 : ℕ) : ℚ)⁻¹ = 1 := by
     rw [← map_natCast (algebraMap ℚ A), ← map_mul,
       mul_inv_cancel₀ (Nat.cast_ne_zero.mpr n.succ_ne_zero), map_one]
-  rw [coeff_derivative, coeff_mk, coeff_mk, ← Nat.cast_add_one, ← map_natCast (algebraMap A S),
-    ← Algebra.commutes, ← Algebra.smul_def, smul_smul, hn, one_smul]
+  rw [coeff_derivative, coeff_mk, coeff_mk, ← Nat.cast_add_one]
+  -- Express the factor `n + 1` as a scalar of `A`, next to `(n + 1)⁻¹`.
+  rw [← nsmul_eq_mul', ← Nat.cast_smul_eq_nsmul A, smul_smul, hn, one_smul]
 
 /-- A power series with constant coefficient one has logarithm `∑ sₙ Xⁿ / n` exactly when
 `∑ sₙ₊₁ Xⁿ` is its logarithmic derivative, that is, when `(∑ sₙ₊₁ Xⁿ) * f = f'`. -/
@@ -183,12 +185,6 @@ theorem logOf_eq_mk_iff {f : A⟦X⟧} (hf : constantCoeff f = 1) (s : ℕ → A
   · rw [derivative_mk_inv_smul, ← logDeriv_def]
     exact (hunit.mul_right_cancel h).symm
   · simp [constantCoeff_logOf hf]
-
-/-- The exponential of a power series without constant term has constant coefficient one. -/
-@[simp]
-theorem constantCoeff_subst_exp {g : A⟦X⟧} (hg : constantCoeff g = 0) :
-    constantCoeff ((exp A).subst g) = 1 := by
-  rw [constantCoeff_subst_of_constantCoeff_zero' hg, constantCoeff_exp, map_one]
 
 /-- The formal exponential undoes the formal logarithm: `exp (log f) = f` when `f` has constant
 coefficient one. -/

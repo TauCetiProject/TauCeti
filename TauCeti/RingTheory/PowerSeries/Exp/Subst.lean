@@ -36,6 +36,7 @@ The universal case `exp (X₀ + X₁) = exp X₀ * exp X₁` in two variables is
 * `PowerSeries.rescale_subst_eq_mul_subst_exp_of_rescale_eq`: pull a rescaled factorization with
   a substitutable exponent back along a linear series, using
   `PowerSeries.subst_rescale_of_degree_eq_one`.
+* `PowerSeries.constantCoeff_subst_exp`: `exp g` has constant coefficient one when `g` has none.
 * `PowerSeries.derivative_subst_exp` and `PowerSeries.eq_subst_exp_of_derivative_eq_mul`: the
   chain rule `(exp g)′ = g′ exp g`, and its converse: a series `f` with constant coefficient one
   and `f′ = g′ f` is `exp g`. Here the coefficients of `g` lie in any algebra over the
@@ -173,6 +174,13 @@ section Derivative
 
 variable {S : Type*} [CommRing S] [Algebra A S]
 
+/-- The exponential of a power series without constant term has constant coefficient one. The
+coefficients lie in any algebra `S` over the `ℚ`-algebra `A`. -/
+@[simp]
+theorem constantCoeff_subst_exp {g : S⟦X⟧} (hg : constantCoeff g = 0) :
+    constantCoeff ((exp A).subst g) = 1 := by
+  rw [constantCoeff_subst_of_constantCoeff_zero' hg, constantCoeff_exp, map_one]
+
 /-- **The chain rule for the exponential**: `(exp g)′ = g′ exp g` for a substitutable series `g`
 with coefficients in an algebra `S` over the `ℚ`-algebra `A`. -/
 theorem derivative_subst_exp {g : S⟦X⟧} (hg : HasSubst g) :
@@ -191,8 +199,8 @@ theorem eq_subst_exp_of_derivative_eq_mul {f g : S⟦X⟧} (hg : constantCoeff g
   have : HasUniqueDiv S := .of_module_rat S
   have hsub : HasSubst g := HasSubst.of_constantCoeff_zero' hg
   refine eq_of_mul_derivative_eq_mul (u := 1) (w := d⁄dX g) (by rw [map_one]; exact one_mem _)
-    ?_ (by rw [one_mul, h]) (by rw [one_mul, derivative_subst_exp hsub])
-  rw [hf, constantCoeff_subst_of_constantCoeff_zero' hg, constantCoeff_exp, map_one]
+    (by rw [hf, constantCoeff_subst_exp hg]) (by rw [one_mul, h])
+    (by rw [one_mul, derivative_subst_exp hsub])
 
 end Derivative
 
