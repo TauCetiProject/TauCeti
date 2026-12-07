@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Analysis.Matrix.Sqrt
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.WithDensity
@@ -76,6 +77,10 @@ and scaled density has a positive lower bound on each ball
 * `TauCeti.Probability.ae_exists_sub_eq_mul_multivariateGaussian_vecMulVec_self` — at a rank-one
   covariance `c cᵀ` the law is almost surely on the line through `m` in the direction `c`;
 * `TauCeti.Probability.multivariateGaussian_eq_withDensity` — the density presentation of the law;
+* `TauCeti.Probability.integral_multivariateGaussianPDFReal` — the density integrates to `1`;
+* `TauCeti.Probability.multivariateGaussian_eq_tilted` — the law is Lebesgue measure tilted by
+  `x ↦ -⟪x - m, S⁻¹ (x - m)⟫ / 2`, the Gibbs-measure presentation through which entropies and
+  divergences relative to a Gaussian reduce to entropies relative to Lebesgue measure;
 * `TauCeti.Probability.hasPDF_of_hasLaw_multivariateGaussian` and
   `TauCeti.Probability.pdf_eq_multivariateGaussianPDF_of_hasLaw_multivariateGaussian` — the `HasPDF`
   bridge
@@ -544,6 +549,44 @@ theorem multivariateGaussian_eq_withDensity (hS : S.PosDef) (m : EuclideanSpace 
   rw [← ENNReal.ofReal_mul (by positivity), hnorm, abs_of_pos (by positivity), hdetR, hrpow]
   congr 1
   ring
+
+/-- The density of a nondegenerate multivariate Gaussian law has total mass `1`. -/
+theorem lintegral_multivariateGaussianPDF (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    ∫⁻ x, multivariateGaussianPDF m S x = 1 := by
+  rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ,
+    ← multivariateGaussian_eq_withDensity hS, measure_univ]
+
+/-- The real density of a nondegenerate multivariate Gaussian law is integrable. -/
+theorem integrable_multivariateGaussianPDFReal (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    Integrable (multivariateGaussianPDFReal m S) := by
+  simpa using integrable_toReal_of_lintegral_ne_top (μ := volume)
+    (measurable_multivariateGaussianPDF m S).aemeasurable
+    (by simp [lintegral_multivariateGaussianPDF hS m])
+
+/-- The real density of a nondegenerate multivariate Gaussian law integrates to `1`. -/
+theorem integral_multivariateGaussianPDFReal (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    ∫ x, multivariateGaussianPDFReal m S x = 1 := by
+  simp_rw [← toReal_multivariateGaussianPDF]
+  rw [integral_toReal (measurable_multivariateGaussianPDF m S).aemeasurable
+    (.of_forall fun x ↦ multivariateGaussianPDF_lt_top m S x),
+    lintegral_multivariateGaussianPDF hS m, ENNReal.toReal_one]
+
+/-- **A nondegenerate Gaussian law is a Gibbs measure.** For positive definite `S`,
+`N(m, S)` is Lebesgue measure tilted by `x ↦ -⟪x - m, S⁻¹ (x - m)⟫ / 2`, whose normalizing
+constant `∫ exp (-⟪x - m, S⁻¹ (x - m)⟫ / 2) dx` is the reciprocal of the prefactor
+`(2π)^(-d/2) (det S)^(-1/2)` of the density. -/
+theorem multivariateGaussian_eq_tilted (hS : S.PosDef) (m : EuclideanSpace ℝ ι) :
+    multivariateGaussian m S =
+      volume.tilted fun x ↦ -⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2 := by
+  set C := (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2)
+  have hZ : C * ∫ x, exp (-⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2) = 1 := by
+    rw [← integral_const_mul, ← integral_multivariateGaussianPDFReal hS m,
+      multivariateGaussianPDFReal_def]
+  rw [multivariateGaussian_eq_withDensity hS, Measure.tilted]
+  refine withDensity_congr_ae (.of_forall fun x ↦ ?_)
+  rw [multivariateGaussianPDF, multivariateGaussianPDFReal, eq_inv_of_mul_eq_one_right hZ]
+  simp only [div_inv_eq_mul, C]
+  rw [mul_comm]
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → EuclideanSpace ℝ ι}
 
