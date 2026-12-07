@@ -95,15 +95,18 @@ instance isSolvable_solvableRadical [Finite G] : Group.IsSolvable (solvableRadic
     rw [sSup_insert]
     exact isSolvable_sup_of_le_normalizer N (sSup s) le_normalizer_of_normal
 
-/-- A finite group is solvable exactly when its solvable radical is the whole group. -/
-theorem solvableRadical_eq_top_iff [Finite G] : solvableRadical G = ⊤ ↔ Group.IsSolvable G := by
+/-- A group with solvable radical is solvable exactly when its radical is the whole group.
+In particular this applies to every finite group. -/
+theorem solvableRadical_eq_top_iff [Group.IsSolvable (solvableRadical G)] :
+    solvableRadical G = ⊤ ↔ Group.IsSolvable G := by
   refine ⟨fun h ↦ ?_, fun _ ↦ top_le_iff.1 (le_solvableRadical (⊤ : Subgroup G))⟩
   have : Group.IsSolvable (⊤ : Subgroup G) := h ▸ inferInstance
   exact Group.isSolvable_of_surjective
     (f := (⊤ : Subgroup G).subtype) (by intro x; exact ⟨⟨x, mem_top x⟩, rfl⟩)
 
-/-- The quotient of a finite group by its solvable radical has trivial solvable radical. -/
-theorem solvableRadical_quotient_eq_bot [Finite G] :
+/-- The quotient by a solvable radical has trivial solvable radical.
+In particular this applies to every finite group. -/
+theorem solvableRadical_quotient_eq_bot [Group.IsSolvable (solvableRadical G)] :
     solvableRadical (G ⧸ solvableRadical G) = ⊥ := by
   classical
   refine eq_bot_iff.2 (sSup_le fun N hN ↦ ?_)
