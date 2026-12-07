@@ -10,6 +10,7 @@ public import TauCeti.Probability.Ruin.ExponentialMartingale
 public import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.Probability.Ruin.AdjustmentCoefficient
 import Mathlib.Probability.Martingale.OptionalSampling
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # The overshoot identity
@@ -28,7 +29,7 @@ Since the overshoot is strictly positive, this sharpens Lundberg's inequality to
 that conditional mean is explicit, which gives the exact ruin probability.
 
 The proof applies optional stopping to the martingale `exp (R Sₙ)` at the bounded times
-`min τ n`. The part of the mean on `{n < τ}` is at most `exp (R u / 2) mgf (Y 0) P (R / 2) ^ n`,
+`min τ n`. The part of the integral on `{n < τ}` is at most `exp (R u / 2) mgf (Y 0) P (R / 2) ^ n`,
 because `Sₙ ≤ u` there, and `mgf (Y 0) P (R / 2) < 1` by strict convexity of the
 moment-generating function. So this part vanishes as `n → ∞`, and monotone convergence on the
 increasing events `{τ ≤ n}` gives the identity.
@@ -58,7 +59,7 @@ namespace TauCeti.Probability
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Y : ℕ → Ω → ℝ} {R : ℝ}
 
 /-- Optional stopping at the bounded times `min τ n`: for an adjustment coefficient `R`, the
-exponential martingale `exp (R Sₙ)` stopped at the time of ruin has mean one. On `{τ ≤ n}` the
+exponential martingale `exp (R Sₙ)` stopped at the time of ruin has integral one. On `{τ ≤ n}` the
 stopped martingale is `exp (R S_τ)`, and on `{n < τ}` it is `exp (R Sₙ)`. -/
 private theorem setIntegral_exp_stoppedValue_add_setIntegral_compl (hY : ∀ i, Measurable (Y i))
     (hind : iIndepFun Y P) (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P)
@@ -81,22 +82,28 @@ private theorem setIntegral_exp_stoppedValue_add_setIntegral_compl (hY : ∀ i, 
       (ruinTime Y u) ω)) (fun ω ↦ exp (R * stoppedValue (fun n ω ↦
       ∑ i ∈ Finset.range n, Y i ω) (fun ω ↦ min (ruinTime Y u ω) n) ω))
       {ω | ruinTime Y u ω ≤ n} :=
-    fun ω (hω : ruinTime Y u ω ≤ n) ↦ by simp [stoppedValue, min_eq_left hω]
+    fun ω (hω : ruinTime Y u ω ≤ n) ↦ by
+      obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top (by simp) hω)
+      simp only [stoppedValue_of_eq hk.symm,
+        stoppedValue_of_eq (τ := fun ω ↦ min (ruinTime Y u ω) n) ((min_eq_left hω).trans hk.symm)]
   have hoff : Set.EqOn (fun ω ↦ exp (R * ∑ i ∈ Finset.range n, Y i ω)) (fun ω ↦ exp (R *
       stoppedValue (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω)
         (fun ω ↦ min (ruinTime Y u ω) n) ω)) {ω | ruinTime Y u ω ≤ n}ᶜ :=
     fun ω (hω : ¬ ruinTime Y u ω ≤ n) ↦ by
-      have hmin : min (ruinTime Y u ω) n = n := min_eq_right (le_of_not_ge hω)
-      simp only [stoppedValue]
-      rw [hmin, Nat.cast_withTop, WithTop.untopA, WithTop.untopD_coe]
+      simp only [stoppedValue_of_eq (τ := fun ω ↦ min (ruinTime Y u ω) n)
+        ((min_eq_right (le_of_not_ge hω)).trans (Nat.cast_withTop n))]
+  -- The stopped martingale has the integral of the martingale at time `0`, which is `1`.
+  have hmean : ∫ ω, exp (R * stoppedValue (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω)
+      (fun ω ↦ min (ruinTime Y u ω) n) ω) ∂P = 1 := by
+    rw [integral_congr_ae h, integral_condExp hτ.measurableSpace_le, Nat.cast_withTop,
+      stoppedValue_const, ← setIntegral_univ,
+      ← hM.setIntegral_eq (Nat.zero_le n) MeasurableSet.univ]
+    simp
   refine ⟨hint.integrableOn.congr_fun hon.symm hA, ?_⟩
   rw [setIntegral_congr_fun hA hon, setIntegral_congr_fun hA.compl hoff,
-    integral_add_compl hA hint, integral_congr_ae h, integral_condExp hτ.measurableSpace_le,
-    Nat.cast_withTop, stoppedValue_const, ← setIntegral_univ,
-    ← hM.setIntegral_eq (Nat.zero_le n) MeasurableSet.univ]
-  simp
+    integral_add_compl hA hint, hmean]
 
-/-- Before the time of ruin the walk is at most the capital, so the mean of `exp (R Sₙ)` over
+/-- Before the time of ruin the walk is at most the capital, so the integral of `exp (R Sₙ)` over
 `{n < τ}` is at most `exp (R u / 2) mgf (Y 0) P (R / 2) ^ n`. -/
 private theorem setIntegral_exp_mul_sum_lt_ruinTime_le (hY : ∀ i, Measurable (Y i))
     (hind : iIndepFun Y P) (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P) (hR : 0 ≤ R)
@@ -130,7 +137,7 @@ private theorem setIntegral_exp_mul_sum_lt_ruinTime_le (hY : ∀ i, Measurable (
         rw [integral_const_mul, ← hpow, mgf]
 
 /-- **The overshoot identity.** For measurable, independent, identically distributed increments
-that are not almost surely zero and an adjustment coefficient `R > 0`, the mean of
+that are not almost surely zero and an adjustment coefficient `R > 0`, the integral of
 `exp (R ξ)` over the event of ruin, where `ξ = S_τ - u` is the overshoot of the capital `u` at the
 time of ruin `τ`, is `exp (-(R u))`. -/
 theorem setIntegral_exp_overshoot (hY : ∀ i, Measurable (Y i)) (hind : iIndepFun Y P)
@@ -154,7 +161,7 @@ theorem setIntegral_exp_overshoot (hY : ∀ i, Measurable (Y i)) (hind : iIndepF
     obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 h
     exact ⟨n, by simp [← hn]⟩
   have hsplit := setIntegral_exp_stoppedValue_add_setIntegral_compl hY hind hident hmgf u
-  -- The mean over `{n < τ}` vanishes as `n → ∞`, because `mgf (Y 0) P (R / 2) < 1`.
+  -- The integral over `{n < τ}` vanishes as `n → ∞`, because `mgf (Y 0) P (R / 2) < 1`.
   have htail : Tendsto (fun n : ℕ ↦ ∫ ω in (A n)ᶜ, exp (R * ∑ i ∈ Finset.range n, Y i ω) ∂P)
       atTop (𝓝 0) := by
     refine squeeze_zero (fun n ↦ setIntegral_nonneg (hAm n).compl fun _ _ ↦ (exp_pos _).le)
@@ -236,8 +243,7 @@ theorem ruinProb_eq_exp_div_setAverage (hY : ∀ i, Measurable (Y i)) (hind : iI
           ∂P) := by
   have := hind.isProbabilityMeasure
   rw [ruinProb_eq_measure_ruinTime_ne_top, setAverage_eq,
-    setIntegral_exp_overshoot hY hind hident hne hR hmgf u, smul_eq_mul,
-    div_mul_cancel_right₀ (exp_pos _).ne', inv_inv, measureReal_def,
-    ENNReal.ofReal_toReal (measure_ne_top P _)]
+    setIntegral_exp_overshoot hY hind hident hne hR hmgf u]
+  simp [div_mul_cancel_right₀ (exp_pos _).ne', measureReal_def]
 
 end TauCeti.Probability
