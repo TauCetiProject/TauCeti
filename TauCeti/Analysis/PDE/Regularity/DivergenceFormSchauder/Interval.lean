@@ -40,7 +40,8 @@ This is the one-dimensional case of the divergence-form Schauder estimate, where
 in `L^q` for every `q > n = 1`, with the exponent `min α (1 - 1 / q)`. The estimates of
 `TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled` and the files beside it are proved
 in every dimension `d` for `q ≥ 2`, which leaves out exactly the range `1 < q < 2` in dimension
-one.
+one. `TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line` transfers the estimate of this
+file to balls of the line `ℝ¹`, in the form of those files, for every `q ≥ 1`.
 
 ## The argument
 

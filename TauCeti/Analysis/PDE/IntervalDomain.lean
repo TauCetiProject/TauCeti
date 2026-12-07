@@ -27,7 +27,8 @@ endpoint values.
 * `TauCeti.PDE.intervalDomain`: the interval `(a, b)` as an open subset of the Euclidean line.
 * `TauCeti.PDE.lineEquiv`: the isometry `t ↦ t e₀` of `ℝ` onto the Euclidean line.
 * `TauCeti.PDE.isBounded_intervalDomain`: the interval domain is bounded, so it has finite volume.
-* `TauCeti.PDE.coe_intervalDomain_eq_ball`: the interval domain is a ball of the line.
+* `TauCeti.PDE.coe_intervalDomain_eq_ball`, `TauCeti.PDE.coe_intervalDomain_sub_add_eq_ball`: the
+  interval domain is a ball of the line.
 * `TauCeti.PDE.volume_intervalDomain`, `TauCeti.PDE.volume_real_intervalDomain_of_le`: the
   interval domain `(a, b)` has length `b - a`.
 * `TauCeti.PDE.setIntegral_intervalDomain`: integrals over the interval domain are integrals over
@@ -163,6 +164,13 @@ theorem coe_intervalDomain_eq_ball :
   simp only [LinearIsometryEquiv.symm_apply_apply, Real.dist_eq, abs_sub_lt_iff, SetLike.mem_coe,
     mem_intervalDomain, mem_Ioo, lineEquiv_symm_apply]
   constructor <;> intro h <;> constructor <;> linarith [h.1, h.2]
+
+/-- The interval domain `(x₀ - r, x₀ + r)` is the ball `B(x₀, r)` of the line. -/
+theorem coe_intervalDomain_sub_add_eq_ball (x₀ : EuclideanSpace ℝ (Fin 1)) (r : ℝ) :
+    (intervalDomain (x₀ 0 - r) (x₀ 0 + r) : Set (EuclideanSpace ℝ (Fin 1))) =
+      Metric.ball x₀ r := by
+  rw [coe_intervalDomain_eq_ball, show (x₀ 0 - r + (x₀ 0 + r)) / 2 = x₀ 0 by ring,
+    show (x₀ 0 + r - (x₀ 0 - r)) / 2 = r by ring, lineEquiv_ofLp_zero]
 
 /-- The interval domain `(a, b)` has finite volume. -/
 instance instIsFiniteMeasureRestrictIntervalDomain :
