@@ -171,6 +171,21 @@ structure UngradedAInfinityBimoduleHom (Mm : UngradedAInfinityBimodule dB dA M)
         ungradedStasheffDiff (fun n => map i n b) dA j a m +
         ungradedStasheffMul (fun n => map i n b) j a m = 0
 
+/-- A bound for the number of right inputs from `U` from which a family vanishes, uniform in the
+number `p ≤ i` of left inputs: the specialization of Mathlib's `Set.Finite.eventually_all` to
+`Filter.atTop` and the finitely many `p ≤ i`. -/
+theorem exists_forall_le_eq_zero {P Q : Type*} [AddCommGroup P] [Module R P]
+    [AddCommGroup Q] [Module R Q]
+    (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (P →ₗ[R] Q))) {U : Set A}
+    (hU : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      act i n b u = 0) (i : ℕ) :
+    ∃ K, ∀ p ≤ i, ∀ n, K ≤ n → ∀ (b : Fin p → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      act p n b u = 0 := by
+  obtain ⟨K, hK⟩ := Filter.eventually_atTop.1 <|
+    (Set.finite_Iic i).eventually_all.2 fun p _ => Filter.eventually_atTop.2 (hU p)
+  exact ⟨K, fun p hp n hn => hK n hn p hp⟩
+
 namespace UngradedAInfinityBimoduleHom
 
 variable {Mm : UngradedAInfinityBimodule dB dA M} {Mm' : UngradedAInfinityBimodule dB dA M'}
@@ -1021,12 +1036,9 @@ theorem exists_comp_map_apply_eq_zero [CharP R 2] {U : Set A}
     (i : ℕ) : ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
       (g.comp f).map i n b u = 0 := by
   -- One bound serves all numbers `p ≤ i` of left inputs, for `f` and for `g`.
-  obtain ⟨K, hK⟩ := Filter.eventually_atTop.1 <|
-    (Set.finite_Iic i).eventually_all.2 fun p _ => Filter.eventually_atTop.2 (hf p)
-  obtain ⟨K', hK'⟩ := Filter.eventually_atTop.1 <|
-    (Set.finite_Iic i).eventually_all.2 fun p _ => Filter.eventually_atTop.2 (hg p)
-  exact ⟨K + K', fun n hn => comp_map_apply_eq_zero g f (fun p hp n hn => hK n hn p hp)
-    (fun p hp n hn => hK' n hn p hp) hn⟩
+  obtain ⟨K, hK⟩ := exists_forall_le_eq_zero f.map hf i
+  obtain ⟨K', hK'⟩ := exists_forall_le_eq_zero g.map hg i
+  exact ⟨K + K', fun n hn => comp_map_apply_eq_zero g f hK hK' hn⟩
 
 /-- If, for each number of left inputs, the components of `f` and of `g` vanish from some number
 of right inputs on, then so do those of the composite. -/
@@ -1110,8 +1122,8 @@ theorem matrix_comp [CharP R 2] (X : Type*) [Fintype X] [DecidableEq X] :
     (g.comp f).matrix X = (g.matrix X).comp (f.matrix X) := by
   refine UngradedAInfinityBimoduleHom.ext (funext fun i => funext fun j => MultilinearMap.ext
     fun b => MultilinearMap.ext fun G => LinearMap.ext fun φ => funext fun z => ?_)
-  rw [matrix_map_apply, comp_map_apply]
-  refine Eq.trans ?_ (ungradedBimoduleComp_ungradedMatrixAct X g.map f.map i j b G φ z).symm
+  rw [matrix_map_apply, comp_map_apply, funext₂ (g.matrix_map X), funext₂ (f.matrix_map X),
+    ungradedBimoduleComp_ungradedMatrixAct]
   simp only [comp_map_apply]
 
 end Comp

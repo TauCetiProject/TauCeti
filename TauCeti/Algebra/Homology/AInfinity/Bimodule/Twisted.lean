@@ -265,21 +265,6 @@ private theorem sum_stasheff_right_const (hβ : dA β + β * β = 0)
 
 end Families
 
-/-- A bound for the number of right inputs from `U` from which a family vanishes, uniform in the
-number `p ≤ i` of left inputs: the specialization of Mathlib's `Set.Finite.eventually_all` to
-`Filter.atTop` and the finitely many `p ≤ i`. -/
-private theorem exists_forall_le_eq_zero {P Q : Type*} [AddCommGroup P] [Module R P]
-    [AddCommGroup Q] [Module R Q]
-    (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (P →ₗ[R] Q))) {U : Set A}
-    (hU : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
-      act i n b u = 0) (i : ℕ) :
-    ∃ K, ∀ p ≤ i, ∀ n, K ≤ n → ∀ (b : Fin p → B) (u : Fin n → A), (∀ l, u l ∈ U) →
-      act p n b u = 0 := by
-  obtain ⟨K, hK⟩ := Filter.eventually_atTop.1 <|
-    (Set.finite_Iic i).eventually_all.2 fun p _ => Filter.eventually_atTop.2 (hU p)
-  exact ⟨K, fun p hp n hn => hK n hn p hp⟩
-
 variable (β) in
 /-- **The twisted operations satisfy the `A∞` relations of a left module.** Let `β` be a
 Maurer–Cartan element, `d β + β * β = 0`, and suppose that for each number `i` of left inputs the
