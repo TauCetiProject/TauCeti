@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Face
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalCone
 import TauCeti.Analysis.Convex.Star
 
 /-!

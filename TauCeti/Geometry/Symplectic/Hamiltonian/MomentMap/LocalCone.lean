@@ -11,7 +11,7 @@ import TauCeti.Geometry.Manifold.Morse.Prod
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Critical
 
 /-!
-# Local cones of moment maps: scaling, translations, equivariant maps, subgroups and products
+# Local cones of moment maps under translations, equivariant maps, subgroups and products
 
 Let a Lie group `G` act on a manifold `M`, and let `μ : M → 𝔤*`. The local cone
 `C_x = TauCeti.localCone I' μ x` at a point `x` consists of the covectors `ν ∈ 𝔤*` for which some
@@ -26,9 +26,6 @@ the local convexity cone of Hilgert, Neeb and Plank. This file shows that the co
 with the standard operations on Hamiltonian actions, as the moment polytopes are in
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Naturality`.
 
-* **Scaling.** Each local cone is a cone: it contains every nonnegative multiple `t • ν` of its
-  covectors (`TauCeti.smul_mem_localCone`), since rescaling the tangent vector `v` by `√t` rescales
-  the Hessians by `t`.
 * **Translations.** Adding a constant covector `c` to `μ` does not change any local cone
   (`TauCeti.localCone_add_const`), since it does not change the Hessians of the components.
 * **Equivariant maps.** Let `φ : M → N` be a `C²` map with `φ (g • x) = g • φ x`, whose
@@ -60,7 +57,6 @@ are moment maps. Neither compactness nor commutativity of the groups is assumed.
 
 ## Main results
 
-* `TauCeti.smul_mem_localCone`: local cones are closed under multiplication by nonnegative scalars.
 * `TauCeti.localCone_add_const`: local cones are invariant under translation of the map.
 * `TauCeti.SmoothTwoForm.IsMomentMap.localCone_comp`: local cones are natural under equivariant
   maps with bijective differential.
@@ -89,25 +85,6 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpac
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I (minSmoothness ℝ 3) G]
   [MulAction G M] [ContMDiffSMul I I' ∞ G M]
-
-/-! ### Scaling -/
-
-/-- **The local cone is a cone.** A nonnegative multiple `t • ν` of a covector `ν` of the local
-cone at `x` lies in the local cone: if the tangent vector `v` gives `ν`, then `√t • v` gives
-`t • ν`, the Hessians being quadratic in the tangent vector. -/
-theorem smul_mem_localCone {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} {x : M}
-    {ν : StrongDual ℝ E} (hν : ν ∈ localCone I' μ x) {t : ℝ} (ht : 0 ≤ t) :
-    t • ν ∈ localCone I' μ x := by
-  obtain ⟨v, hv⟩ := mem_localCone_iff.1 hν
-  refine mem_localCone_iff.2 ⟨Real.sqrt t • v, fun ξ hξ ↦ ?_⟩
-  have hH : criticalHessian I' (fun y ↦ μ y ξ) x (Real.sqrt t • v) (Real.sqrt t • v) =
-      t * criticalHessian I' (fun y ↦ μ y ξ) x v v := by
-    simp only [map_smul, smul_apply, smul_eq_mul]
-    rw [← mul_assoc, Real.mul_self_sqrt ht]
-  rw [hH, mul_div_assoc, ← hv ξ hξ]
-  -- `(t • ν) ξ` is `t * ν ξ` by the definition of the pointwise action; `smul_apply` cannot be
-  -- rewritten here because `ξ` lies in `GroupLieAlgebra I G`, a synonym of the domain `E` of `ν`.
-  rfl
 
 /-! ### Translations -/
 
