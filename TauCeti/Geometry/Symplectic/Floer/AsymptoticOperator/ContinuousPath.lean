@@ -234,6 +234,22 @@ end Loop
 
 section Path
 
+/-- The asymptotic operators `J₀ (d/dt - S(s))` of a family of loops `S` converge to the asymptotic
+operator of the limit loop. -/
+theorem tendsto_I_smul_loopOperator {α : Type*} {l : Filter α} {T : ℝ} [Fact (0 < T)]
+    {S : α → C(AddCircle T, F →L[ℝ] F)} {S' : C(AddCircle T, F →L[ℝ] F)}
+    (h : Tendsto S l (𝓝 S')) :
+    Tendsto (fun s ↦ I • CircleSobolev.loopOperator T (S s)) l
+      (𝓝 (I • CircleSobolev.loopOperator T S')) :=
+  (((CircleSobolev.continuous_loopOperator T).tendsto S').comp h).const_smul I
+
+/-- The asymptotic operators `J₀ (d/dt - S(s))` of a continuous family of loops `S` depend
+continuously on the parameter. -/
+theorem continuous_I_smul_loopOperator {α : Type*} [TopologicalSpace α] {T : ℝ} [Fact (0 < T)]
+    {S : α → C(AddCircle T, F →L[ℝ] F)} (hS : Continuous S) :
+    Continuous fun s ↦ I • CircleSobolev.loopOperator T (S s) :=
+  ((CircleSobolev.continuous_loopOperator T).comp hS).const_smul I
+
 variable {S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)}
 
 /-- **The index along invertible shifts.** If `A_μ - c ι` is invertible for every `μ ∈ [p, q]`,
@@ -290,8 +306,7 @@ private theorem domainSpectralFlow_eq_shiftConleyZehnderIndex_sub (hSc : Continu
     (domainSpectralFlow ι (fun μ ↦ I • CircleSobolev.loopOperator 1 (S μ)) a b : ℝ) =
       shiftConleyZehnderIndex (S b) (hS b) 0 - shiftConleyZehnderIndex (S a) (hS a) 0 := by
   have hι : IsCompactOperator ι := CircleSobolev.isCompactOperator_inclusion zero_lt_one
-  have hAc : Continuous fun μ ↦ I • CircleSobolev.loopOperator 1 (S μ) :=
-    ((CircleSobolev.continuous_loopOperator 1).comp hSc).const_smul I
+  have hAc := continuous_I_smul_loopOperator hSc
   -- Shifts in `(0, 1)` admissible within a uniform radius `δ` of every parameter.
   obtain ⟨δ, hδ, hloc⟩ :=
     ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub hι
@@ -395,8 +410,8 @@ private def segmentFamily (S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)) (�
 
 private theorem continuous_segmentFamily (hSc : Continuous S) (μ₁ c₁ μ₂ c₂ : ℝ) :
     Continuous (segmentFamily S μ₁ c₁ μ₂ c₂) :=
-  (((CircleSobolev.continuous_loopOperator 1).comp
-    (hSc.comp (contDiff_smoothSegmentPath (n := 0) μ₁ μ₂).continuous)).const_smul I).sub
+  (continuous_I_smul_loopOperator
+    (hSc.comp (contDiff_smoothSegmentPath (n := 0) μ₁ μ₂).continuous)).sub
     ((contDiff_smoothSegmentPath (n := 0) c₁ c₂).continuous.smul continuous_const)
 
 private theorem tendsto_segmentFamily_atBot (μ₁ c₁ μ₂ c₂ : ℝ) :
@@ -522,8 +537,7 @@ private theorem segmentIndex_eq_shiftConleyZehnderIndex_sub_zero (hSc : Continuo
     (segmentIndex hSc a 0 b 0 : ℝ) =
       shiftConleyZehnderIndex (S b) (hS b) 0 - shiftConleyZehnderIndex (S a) (hS a) 0 := by
   have hι : IsCompactOperator ι := CircleSobolev.isCompactOperator_inclusion zero_lt_one
-  have hAc : Continuous fun μ ↦ I • CircleSobolev.loopOperator 1 (S μ) :=
-    ((CircleSobolev.continuous_loopOperator 1).comp hSc).const_smul I
+  have hAc := continuous_I_smul_loopOperator hSc
   -- Shifts admissible within a uniform radius `δ` of every parameter.
   obtain ⟨δ, hδ, hloc⟩ :=
     ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub
@@ -627,10 +641,6 @@ private theorem index_familyDomainTrajectoryOperator_eq_segmentIndex (hSc : Cont
     (hAL : AL =ᵐ[μ₀] fun s ↦ I • CircleSobolev.loopOperator 1 (S s)) :
     (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL).index =
       segmentIndex hTc 0 0 1 0 := by
-  have hlim {l : Filter ℝ} {T' : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (h : Tendsto S l (𝓝 T')) :
-      Tendsto (fun s ↦ I • CircleSobolev.loopOperator 1 (S s)) l
-        (𝓝 (I • CircleSobolev.loopOperator 1 T')) :=
-    (((CircleSobolev.continuous_loopOperator 1).tendsto T').comp h).const_smul I
   have hsymm {μ : ℝ} {T' : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hμ : T μ = T') :=
     by simpa [hμ] using inner_I_smul_loopOperator_sub_smul_comm (hTs μ) 0
   obtain ⟨c, hc⟩ := exists_forall_norm_I_smul_loopOperator_sub_apply_le hSc hbot htop Sp
@@ -640,7 +650,8 @@ private theorem index_familyDomainTrajectoryOperator_eq_segmentIndex (hSc : Cont
   simp only [hT0, hT1, zero_smul, sub_zero] at hbot' htop' hC
   exact WeakDerivStep.index_familyDomainTrajectoryOperator_eq
     (CircleSobolev.isCompactOperator_inclusion zero_lt_one) (hsymm hT0) hm (hsymm hT1) hp hAL
-    (hlim hbot) (hlim htop) (fun _ ↦ ⟨c, ae_of_all _ fun s _ x ↦ hc s x⟩)
+    (tendsto_I_smul_loopOperator hbot) (tendsto_I_smul_loopOperator htop)
+    (fun _ ↦ ⟨c, ae_of_all _ fun s _ x ↦ hc s x⟩)
     (memLp_segmentFamily hTc 0 0 1 0).coeFn_toLp hbot' htop'
     (fun _ ↦ ⟨C, ae_of_all _ fun s _ x ↦ hC s x⟩)
 

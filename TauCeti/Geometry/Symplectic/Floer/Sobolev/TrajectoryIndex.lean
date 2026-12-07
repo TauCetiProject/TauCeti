@@ -189,14 +189,9 @@ private theorem index_continuationHomotopy_eq_familyDomainTrajectoryOperator
     rw [floerJetCoeff_const_eq, firstOrderJetCoeff_apply, hS₀ z]
     simp [AlmostComplexStructure.ofComplexModule_apply, sub_eq_add_neg, add_assoc]
   have hMb := memLp_of_ae_apply_eq hS₀c ⟨B, fun s t ↦ ((S₀ s).norm_coe_le_norm t).trans (hB s)⟩ hM
-  have hA {T : C(AddCircle (1 : ℝ), F →L[ℝ] F)} {P : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)}
-      {l : Filter ℝ} (h : Tendsto P l (𝓝 T)) :
-      Tendsto (fun s ↦ I • CircleSobolev.loopOperator 1 (P s)) l
-        (𝓝 (I • CircleSobolev.loopOperator 1 T)) :=
-    (((CircleSobolev.continuous_loopOperator 1).tendsto T).comp h).const_smul I
-  have hA₀c : Continuous fun s ↦ I • CircleSobolev.loopOperator 1 (S₀ s) :=
-    ((CircleSobolev.continuous_loopOperator 1).comp hS₀c).const_smul I
-  obtain ⟨B₀, hB₀⟩ := exists_forall_norm_le_of_tendsto hA₀c (hA hbot₀) (hA htop₀)
+  have hA₀c := Floer.continuous_I_smul_loopOperator hS₀c
+  obtain ⟨B₀, hB₀⟩ := exists_forall_norm_le_of_tendsto hA₀c
+    (Floer.tendsto_I_smul_loopOperator hbot₀) (Floer.tendsto_I_smul_loopOperator htop₀)
   have hm₀ := memLp_top_of_bound (μ := μ₀) hA₀c.aestronglyMeasurable B₀ (ae_of_all _ hB₀)
   rw [floerSobolevOperator_def,
     index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator hMb hM hm₀.coeFn_toLp]
@@ -221,8 +216,10 @@ private theorem index_continuationHomotopy_eq_familyDomainTrajectoryOperator
   obtain ⟨c₀, hc₀⟩ := Floer.exists_forall_norm_I_smul_loopOperator_sub_apply_le hS₀c hbot₀ htop₀
     Sp
   exact (WeakDerivStep.index_familyDomainTrajectoryOperator_eq
-    (CircleSobolev.isCompactOperator_inclusion zero_lt_one) hsymm hinvm hsymp hinvp hAL (hA hbot)
-    (hA htop) (fun _ ↦ ⟨c, ae_of_all _ fun s _ x ↦ hc s x⟩) hm₀.coeFn_toLp (hA hbot₀) (hA htop₀)
+    (CircleSobolev.isCompactOperator_inclusion zero_lt_one) hsymm hinvm hsymp hinvp hAL
+    (Floer.tendsto_I_smul_loopOperator hbot) (Floer.tendsto_I_smul_loopOperator htop)
+    (fun _ ↦ ⟨c, ae_of_all _ fun s _ x ↦ hc s x⟩) hm₀.coeFn_toLp
+    (Floer.tendsto_I_smul_loopOperator hbot₀) (Floer.tendsto_I_smul_loopOperator htop₀)
     (fun _ ↦ ⟨c₀, ae_of_all _ fun s _ x ↦ hc₀ s x⟩)).symm
 
 /-! ### The index of the linearized Floer operator -/
@@ -342,13 +339,9 @@ theorem index_floerSobolevOperator_eq_conleyZehnderIndex_sub (ω : SymplecticFor
     tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atBot Sm Sp).symm
   have htop : Tendsto S atTop (𝓝 Sp) :=
     tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atTop Sm Sp).symm
-  have hlim {l : Filter ℝ} {T : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (h : Tendsto S l (𝓝 T)) :
-      Tendsto (fun s ↦ I • CircleSobolev.loopOperator 1 (S s)) l
-        (𝓝 (I • CircleSobolev.loopOperator 1 T)) :=
-    (((CircleSobolev.continuous_loopOperator 1).tendsto T).comp h).const_smul I
-  have hAc : Continuous fun s ↦ I • CircleSobolev.loopOperator 1 (S s) :=
-    ((CircleSobolev.continuous_loopOperator 1).comp hSc).const_smul I
-  obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto hAc (hlim hbot) (hlim htop)
+  have hAc := Floer.continuous_I_smul_loopOperator hSc
+  obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto hAc (Floer.tendsto_I_smul_loopOperator hbot)
+    (Floer.tendsto_I_smul_loopOperator htop)
   have hm := memLp_top_of_bound (μ := μ₀) hAc.aestronglyMeasurable M (ae_of_all _ hM)
   rw [index_floerSobolevOperator_eq_familyDomainTrajectoryOperator ω hω hcyl hJ hKs hKt hJc hu hXm
     hHm hHmper hxm hxmper hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hSc hSm hSp hbot

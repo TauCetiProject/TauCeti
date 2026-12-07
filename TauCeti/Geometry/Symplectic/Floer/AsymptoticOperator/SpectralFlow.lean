@@ -189,10 +189,7 @@ eigenvalue. -/
 theorem isInvertible_I_smul_loopOperator_iff_not_hasEigenvalue :
     (I • CircleSobolev.loopOperator T S).IsInvertible ↔
       ¬ End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ S r) T : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
-  rw [ContinuousLinearMap.isInvertible_I_smul_iff,
-    CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero, Ne,
-    LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, End.ker_one_sub_eq_eigenspace_one,
-    End.hasEigenvalue_iff, not_not]
+  simpa [End.hasEigenvalue_iff] using isInvertible_I_smul_loopOperator_sub_smul_iff (S := S) 0
 
 end Period
 
