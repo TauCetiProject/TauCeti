@@ -659,54 +659,31 @@ theorem prop_singularHomology_sublevelPair_of_forall_prop_twistedHomology
           ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
           (n - Fintype.card (κ j)))) :
     Q ((sublevelPair f hab).singularHomology (ModuleCat.of K K) n) := by
-  let _ : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-  let _ : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-  let _ : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-      fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-        (g j).toRiemannianMetric s) :=
-    fun j ↦ subbundleTopology (P j)
-      ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-  let _ : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-      (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric s :=
-    fun j ↦ (hV j).fiberBundle
-  have : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-      (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric s :=
-    fun j ↦ (hV j).vectorBundle
-  -- Induct over the critical values of the band. The hypothesis on the pieces in `(s, t]` is part
-  -- of the property of the band `f⁻¹[s, t]`.
-  revert hQ
+  -- Induct over the critical values of the band, for the sub-bands of `f⁻¹[a, b]`.
   refine band_induction_of_finite_image_criticalPoints (I := I)
-    (P := fun s t hst ↦ (∀ j, (∀ x, f (i j x) ∈ Ioc s t) → Fintype.card (κ j) ≤ n →
-        Q (twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
-          (n - Fintype.card (κ j)))) →
+    (P := fun s t hst ↦ a ≤ s → t ≤ b →
       Q ((sublevelPair f hst).singularHomology (ModuleCat.of K K) n))
     h.contMDiff.continuous hab hcompact ha hb (h.finite_image_criticalPoints_inter hn hcompact)
-    ?_ ?_ ?_
+    ?_ ?_ ?_ le_rfl le_rfl
   · -- Across a band without critical points there is no homology.
-    intro s t hst hst' hcrit _
-    exact Q.prop_of_isZero (isZero_singularHomology_sublevelPair_of_mfderiv_ne_zero h.contMDiff hst
-      hst' (fun x hsx hxt hx ↦ hcrit x (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx) ⟨hsx, hxt⟩)
-      (ModuleCat.of K K) n)
-  · -- Across a critical band the homology is the coproduct of the twisted homologies of the pieces
-    -- in the band, each of which lies in `Q`.
-    intro s t hst hQ
+    intro s t hst hst' hcrit _ _
+    exact Q.prop_of_isZero (isZero_singularHomology_sublevelPair_of_mfderiv_ne_zero h.contMDiff
+      hst hst' (fun x hsx hxt hx ↦ hcrit x (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx)
+        ⟨hsx, hxt⟩) (ModuleCat.of K K) n)
+  · -- Across a critical band the homology is a finite coproduct of groups in `Q`.
+    intro s t hst has htb
     obtain ⟨e⟩ :=
       h.nonempty_singularHomology_sublevelPair_iso_sigma_twistedHomology_of_isCriticalBand hn hdim
         g hV K hst n
     have : Finite {j // (∀ x, f (i j x) ∈ Ioc s t) ∧ Fintype.card (κ j) ≤ n} :=
       h.finite_subtype_of_forall_mem_Icc hst.isCompact fun _ hj x ↦ Ioc_subset_Icc_self (hj.1 x)
-    exact Q.prop_of_iso e.symm (Q.prop_coproduct fun j ↦ hQ j.val j.property.1 j.property.2)
-  · -- Along a triple of levels the long exact sequence passes `Q` on.
-    intro s m t hsm hmt _ h₁ h₂ hQ
+    exact Q.prop_of_iso e.symm (Q.prop_coproduct fun j ↦
+      hQ j.val (fun x ↦ Ioc_subset_Ioc has htb (j.property.1 x)) j.property.2)
+  · -- Along a triple of levels, `Q` passes to the total pair by the long exact sequence.
+    intro s m t hsm hmt _ h₁ h₂ has htb
     exact (TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f hsm)
-      (sublevel_mono f hmt)).prop_singularHomology_totalPair _ Q n
-      (h₁ fun j hj ↦ hQ j fun x ↦ Ioc_subset_Ioc_right hmt (hj x))
-      (h₂ fun j hj ↦ hQ j fun x ↦ Ioc_subset_Ioc_left hsm (hj x))
+      (sublevel_mono f hmt)).prop_singularHomology_totalPair (ModuleCat.of K K) Q n
+        (h₁ has (hmt.trans htb)) (h₂ (has.trans hsm) htb)
 
 /-- **The weak Morse–Bott inequalities over any ring, modulo a Serre class.** Let the family
 `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, with
