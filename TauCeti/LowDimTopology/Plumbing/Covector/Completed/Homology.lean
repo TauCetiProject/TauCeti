@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.GradedModule.Homology
 public import TauCeti.LowDimTopology.Plumbing.Covector.Completed.Grading
 import TauCeti.RingTheory.PowerSeries.Basic
 
@@ -67,8 +66,6 @@ of the completion is assumed. The categorical completed lattice homology
 
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.covectorChainPieceEquiv`: the coefficient change on
   homogeneous pieces.
-* `TauCeti.PlumbingGraph.covectorHomologyGrading`: the absolute grading of the finitely supported
-  lattice homology.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.completedCovectorHomologyEquivPi`: completed lattice
   homology as the product of the graded finitely supported homologies.
 
@@ -234,35 +231,6 @@ theorem IsNegativeDefinite.covectorChainToCompleted_covectorChainPieceEquiv_symm
     P.covectorChainToCompleted ((h.covectorChainPieceEquiv p).symm c) = c := by
   rw [← h.coe_covectorChainPieceEquiv_apply, LinearEquiv.apply_symm_apply]
 
-/-! ### The graded finitely supported homology -/
-
-/-- The absolute grading of the finitely supported lattice homology `ker ∂ ⧸ im ∂` over `𝔽₂[U]`,
-for a nonsingular intersection form: its degree-`p` piece consists of the classes of the
-homogeneous cycles of grading `p` (`mem_covectorHomologyGrading_piece_iff`). -/
-noncomputable def covectorHomologyGrading (hQ : P.intersectionMatrix.det ≠ 0) :
-    InternalGrading (ZMod 2) (P.covectorDifferential.homology P.covectorDifferential_comp_self) ℚ :=
-  P.covectorChainGrading.homology (covectorDifferential_isHomogeneous hQ)
-    P.covectorDifferential_comp_self
-
-/-- A class of finitely supported lattice homology has degree `p` exactly when it is the class of
-a homogeneous cycle of grading `p`. -/
-theorem mem_covectorHomologyGrading_piece_iff (hQ : P.intersectionMatrix.det ≠ 0) {p : ℚ}
-    {y : P.covectorDifferential.homology P.covectorDifferential_comp_self} :
-    y ∈ (covectorHomologyGrading hQ).piece p ↔
-      ∃ z : LinearMap.ker P.covectorDifferential, (z : P.CovectorChain) ∈
-        P.covectorChainGrading.piece p ∧ P.covectorDifferential.homologyπ _ z = y :=
-  InternalGrading.mem_homology_piece_iff _ _ _
-
-/-- **The graded pieces of the finitely supported lattice homology are finite-dimensional** on a
-negative-definite plumbing, since the graded pieces of its chains are. -/
-theorem IsNegativeDefinite.finite_covectorHomologyGrading_piece (h : P.IsNegativeDefinite)
-    (p : ℚ) :
-    Module.Finite (ZMod 2)
-      ((covectorHomologyGrading h.det_intersectionMatrix_ne_zero).piece p) := by
-  have := h.finite_covectorChainGrading_piece p
-  have : Finite (P.covectorChainGrading.piece p) := Module.finite_of_finite (ZMod 2)
-  exact InternalGrading.finite_homology_piece _ _ _ p
-
 /-! ### Completed lattice homology is the product of the graded pieces -/
 
 /-- The finitely supported chain of grading `p` whose image is the grading-`p` component of a
@@ -326,7 +294,8 @@ private noncomputable def homologyComponent (h : P.IsNegativeDefinite) (p : ℚ)
   LinearMap.codRestrict _
     ((P.covectorDifferential.homologyπ P.covectorDifferential_comp_self).restrictScalars (ZMod 2) ∘ₗ
       componentCycle h p)
-    fun z => InternalGrading.homologyπ_mem_homology_piece _ _ _ (componentChain_mem h p z)
+    fun z => (mem_covectorHomologyGrading_piece_iff _).mpr
+      ⟨componentCycle h p z, componentChain_mem h p z, rfl⟩
 
 private theorem coe_homologyComponent_apply (h : P.IsNegativeDefinite) (p : ℚ)
     (z : LinearMap.ker P.completedCovectorDifferential) :

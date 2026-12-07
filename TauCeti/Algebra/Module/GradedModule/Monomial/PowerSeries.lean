@@ -232,9 +232,7 @@ theorem completedMonomialComponent_sub_X_smul [AddGroup ι] {d : ι}
   funext x
   ext (_ | k)
   · simp
-  · rw [Pi.smul_apply, smul_eq_mul, coeff_succ_X_mul, coeff_completedMonomialComponent_apply,
-      coeff_completedMonomialComponent_apply, Pi.smul_apply, smul_eq_mul, coeff_succ_X_mul, hdeg]
-    simp only [sub_left_inj]
+  · simp [coeff_completedMonomialComponent_apply, coeff_succ_X_mul, hdeg]
 
 /-- **Components commute with the coefficient change.** The degree-`a` component of a polynomial
 chain for the monomial grading, read in the completion, is the degree-`a` component of the
