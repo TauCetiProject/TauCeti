@@ -440,7 +440,7 @@ private theorem exists_bound
     rw [UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_apply_eq]
     exact ungradedMatrixAct_eq_zero_of_lt _ (sumHeight h h') (by omega) _ fun l => hu l
   · -- One bound serves for all numbers of left inputs up to `i`.
-    refine ⟨Set.univ, UngradedAInfinityBimodule.exists_forall_le_eq_zero _ fun p => ?_,
+    refine ⟨Set.univ, exists_forall_le_forall_ge_act_apply_eq_zero _ fun p => ?_,
       fun _ => trivial, fun _ => trivial, fun _ _ => trivial⟩
     obtain ⟨K, hK⟩ := hM p
     refine ⟨K, fun n hn b u _ => ?_⟩

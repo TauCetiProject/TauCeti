@@ -19,7 +19,8 @@ Postcomposing a process `u` with a state-space map `f` pulls back the target set
 (`Set.MapsTo.hittingAfter_comp_le`). Applying an injective map (such as `Subtype.val`) to the
 state space preserves the hitting time of a singleton. In discrete time, a process outside the
 target at time `m` hits it after time `m` exactly when it hits it after time `m + 1`
-(`MeasureTheory.hittingAfter_succ_of_notMem`). The hitting time `MeasureTheory.hittingBtwn` of a
+(`MeasureTheory.hittingAfter_succ_of_notMem`), and likewise for hitting times before a horizon
+(`MeasureTheory.hittingBtwn_succ_of_notMem`). The hitting time `MeasureTheory.hittingBtwn` of a
 set between two times depends only on the path at the times in between
 (`MeasureTheory.hittingBtwn_congr`).
 
@@ -29,8 +30,9 @@ set between two times depends only on the path at the times in between
 * `Set.MapsTo.hittingAfter_comp_le`: monotonicity under `Set.MapsTo`.
 * `Function.Injective.hittingAfter_singleton`: singleton hitting times under injective state
   maps.
-* `MeasureTheory.hittingAfter_succ_of_notMem`: starting the search one step later does not
-  change the hitting time of a set the process is not in.
+* `MeasureTheory.hittingAfter_succ_of_notMem`, `MeasureTheory.hittingBtwn_succ_of_notMem`:
+  starting the search one step later does not change the hitting time of a set the process is
+  not in.
 * `MeasureTheory.hittingBtwn_congr`: processes agreeing at the times in `[n, m]` have the same
   hitting time between `n` and `m`.
 -/
@@ -95,6 +97,20 @@ theorem hittingAfter_succ_of_notMem (h : u m ω ∉ s) :
     rcases hj.1.eq_or_lt with rfl | hlt
     · exact absurd hjs h
     · exact hlt
+
+/-- A process outside `s` at time `m` has the same hitting time of `s` between `m` and `n` as
+between `m + 1` and `n`. -/
+theorem hittingBtwn_succ_of_notMem {n : ℕ} (h : u m ω ∉ s) :
+    hittingBtwn u s (m + 1) n ω = hittingBtwn u s m n ω := by
+  refine eq_of_forall_ge_iff fun i => ?_
+  rcases lt_or_ge i n with hi | hi
+  · rw [hittingBtwn_le_iff_of_lt i hi, hittingBtwn_le_iff_of_lt i hi]
+    refine ⟨fun ⟨j, hj, hjs⟩ => ⟨j, ⟨by grind, hj.2⟩, hjs⟩,
+      fun ⟨j, hj, hjs⟩ => ⟨j, ⟨?_, hj.2⟩, hjs⟩⟩
+    rcases hj.1.eq_or_lt with rfl | hlt
+    · exact absurd hjs h
+    · exact hlt
+  · exact iff_of_true ((hittingBtwn_le ω).trans hi) ((hittingBtwn_le ω).trans hi)
 
 end DiscreteTime
 
