@@ -43,7 +43,8 @@ answers do not depend on `k`.
 
 To apply Bott's theorem we use the root-plane decomposition of the Lie algebra of `U(n)` for the
 trace form `B(X, Y) = Re tr(X Yᴴ)` (`TauCeti.isRootPlaneDecomposition_unitaryGroupTraceForm`). It is
-one over the Lie algebra of the diagonal torus (`TauCeti.map_lieSubalgebraOfSubgroup_unitaryTorus`),
+one over the Lie algebra of the diagonal torus
+(`TauCeti.unitaryGroupTorusLieSubspace_eq_map_lieSubalgebraOfSubgroup`),
 with roots `α_(a b)(i diag(θ)) = θ_a - θ_b`, `a < b`. The form `B` identifies `i diag(s)` with
 `ν_s` (`TauCeti.unitaryGroupTraceForm_symm_unitaryTorusLieMap`). The Weyl group element with
 coordinate permutation `σ` sends `i diag(s)` to `i diag(s ∘ σ⁻¹)`
@@ -189,11 +190,8 @@ theorem prod_smul_sum_monomial_bettiNumber_unitaryTorusDualInclusion_comp_eq_sum
     separatingLeft_unitaryGroupTraceForm (fun p ↦ finrank_unitaryGroupRootPlane p.property.ne)
     unitaryGroupTorusLieSubspace_eq_map_lieSubalgebraOfSubgroup (unitaryTorusLieSubalgebraPoint s)
     (fun p ↦ (unitaryGroupRoot_regularPoint_pos p).ne')
-  have hs : unitaryTorusLieSubalgebraPoint s =
-      ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩ :=
-    Subtype.ext (coe_unitaryTorusLieSubalgebraPoint s)
-  rw [unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint, hs,
-    natCard_stabilizer_weylAdjointRepresentation_unitaryTorus, ← hs] at h
+  rw [unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint,
+    natCard_stabilizer_weylAdjointRepresentation_unitaryTorus] at h
   rw [h]
   exact Fintype.sum_equiv E _ _ fun w ↦ by
     rw [weylOrbitPoint_eq_unitaryGroupTorusPoint, card_filter_unitaryGroupRoot_mul_pos]

@@ -155,13 +155,10 @@ theorem unitaryAdjointRepresentation_permutationUnitary_unitaryTorusLieMap (σ :
     (s : ι → ℝ) :
     unitaryAdjointRepresentation ι (permutationUnitary σ) (unitaryTorusLieMap ι s) =
       unitaryTorusLieMap ι (s ∘ ⇑σ⁻¹) := by
-  -- Row `k` of the permutation matrix has its single entry `1` in column `σ⁻¹ k`.
-  have hP : (permutationUnitary σ : unitaryGroup ι ℂ) =
-      unitaryTorusHom ι 1 * permutationUnitary σ := by rw [map_one, one_mul]
   refine Subtype.ext ?_
   ext k l
-  rw [coe_unitaryAdjointRepresentation_apply, hP]
-  simp only [Matrix.mul_apply, Matrix.star_apply, coe_unitaryTorusHom_mul_permutationUnitary_apply,
+  rw [coe_unitaryAdjointRepresentation_apply]
+  simp only [Matrix.mul_apply, Matrix.star_apply, coe_permutationUnitary_apply,
     coe_unitaryTorusLieMap_apply, Matrix.diagonal_apply]
   by_cases hkl : k = l
   · simp [hkl, apply_ite star]
