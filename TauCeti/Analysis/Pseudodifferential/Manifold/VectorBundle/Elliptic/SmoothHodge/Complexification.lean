@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
 
 /-!
@@ -345,7 +344,8 @@ theorem IsSectionClassicalElliptic.finiteDimensional_ker_quotient_range_of_isFor
 
 
 include hμ in
-/-- **The cohomology of a complexified elliptic complex is represented by harmonic sections.**
+/-- **The cohomology of a complexified elliptic complex has the dimension of the harmonic
+sections.**
 Under the hypotheses of
 `TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker_of_isFormalAdjoint`, the
 cohomology `ker Q_ℂ ⧸ range P_ℂ` of the complexified complex of smooth sections at `ℂ ⊗ V₁` has the

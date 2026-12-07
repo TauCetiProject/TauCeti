@@ -75,26 +75,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceDeRhamHodge :
     IsContinuousRiemannianBundle (CoordinateSpace n) (fun x : M ↦ TangentSpace I₀ x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞)
 
-/-- The codifferential is a formal adjoint of the exterior derivative for the smooth Gram metrics
-`TauCeti.alternatingFormRiemannianMetric` on forms. -/
-private theorem isFormalAdjoint_alternatingFormRiemannianMetric (hkl : k + 1 + l = m) :
-    ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
-        (alternatingFormRiemannianMetric (CoordinateSpace n) I₀ (TangentSpace I₀ : M → Type _) ∞
-          (k + 1)).toContinuousRiemannianMetric).toLinearMap ∘ₗ mextDerivSection I₀ M k ∘ₗ
-      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
-        (alternatingFormRiemannianMetric (CoordinateSpace n) I₀ (TangentSpace I₀ : M → Type _) ∞
-          k).toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
-      ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
-        (alternatingFormRiemannianMetric (CoordinateSpace n) I₀ (TangentSpace I₀ : M → Type _) ∞
-          k).toContinuousRiemannianMetric).toLinearMap ∘ₗ codifferentialSection o hkl ∘ₗ
-      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
-        (alternatingFormRiemannianMetric (CoordinateSpace n) I₀ (TangentSpace I₀ : M → Type _) ∞
-          (k + 1)).toContinuousRiemannianMetric).symm.toLinearMap)
-      (riemannianVolume I₀ M) := by
-  have h := isFormalAdjoint_mextDerivSection_codifferentialSection o hkl
-  rwa [formMetric_eq_toContinuousRiemannianMetric (n := ∞),
-    formMetric_eq_toContinuousRiemannianMetric (n := ∞)] at h
-
 omit [T2Space M] [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
 /-- Strictly between degree `0` and the top degree, the complexified Hodge Laplacian is
 `d_ℂ d*_ℂ + d*_ℂ d_ℂ`. -/
@@ -140,8 +120,9 @@ theorem exists_sub_complexifyLinearMap_hodgeLaplacianSection_mem_ker_inf_ker
     (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o _)
     (complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M _)
     (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o _)
-    (isFormalAdjoint_alternatingFormRiemannianMetric o hkl)
-    (isFormalAdjoint_alternatingFormRiemannianMetric o hkl') one_pos f
+    (isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric o hkl)
+    (isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric o hkl')
+    one_pos f
 
 /-- **Harmonic complex-valued forms form a finite-dimensional space.** On a compact oriented
 Riemannian manifold of dimension `m`, strictly between degree `0` and the top degree, the smooth
@@ -158,8 +139,9 @@ theorem finiteDimensional_ker_complexifyLinearMap_codifferentialSection_inf_ker
     (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o _)
     (complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M _)
     (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o _)
-    (isFormalAdjoint_alternatingFormRiemannianMetric o hkl)
-    (isFormalAdjoint_alternatingFormRiemannianMetric o hkl') one_pos
+    (isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric o hkl)
+    (isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric o hkl')
+    one_pos
 
 /-- **Closed complex-valued forms are exact up to harmonic forms.** On a compact oriented
 Riemannian manifold of dimension `m`, strictly between degree `0` and the top degree, every smooth
@@ -178,8 +160,8 @@ theorem ker_complexifyLinearMap_mextDerivSection_eq_range_sup_ker_inf_ker
     (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o _)
     (complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M _)
     (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o _)
-    (isFormalAdjoint_alternatingFormRiemannianMetric o hkl)
-    (isFormalAdjoint_alternatingFormRiemannianMetric o hkl')
+    (isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric o hkl)
+    (isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric o hkl')
     mextDerivSection_comp_mextDerivSection one_pos
 
 include o in
@@ -200,14 +182,15 @@ theorem finiteDimensional_ker_complexifyLinearMap_mextDerivSection_quotient_rang
     (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o _)
     (complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M _)
     (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o _)
-    (isFormalAdjoint_alternatingFormRiemannianMetric o hkl)
-    (isFormalAdjoint_alternatingFormRiemannianMetric o hkl')
+    (isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric o hkl)
+    (isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric o hkl')
     mextDerivSection_comp_mextDerivSection one_pos
 
-/-- **Harmonic representatives of de Rham cohomology.** On a compact oriented Riemannian manifold
-of dimension `m`, strictly between degree `0` and the top degree, the de Rham cohomology
-`ker d_ℂ ⧸ range d_ℂ` of the smooth complex forms in degree `k + 1` has the dimension of the space
-of harmonic `(k + 1)`-forms `h`, with `d*_ℂ h = 0` and `d_ℂ h = 0`. -/
+/-- **The de Rham cohomology of complex-valued forms has the dimension of the harmonic forms.** On a
+compact oriented Riemannian manifold of dimension `m`, strictly between degree `0` and the top
+degree, the de Rham cohomology `ker d_ℂ ⧸ range d_ℂ` of the smooth complex forms in degree `k + 1`
+has the dimension of the space of harmonic `(k + 1)`-forms `h`, with `d*_ℂ h = 0` and
+`d_ℂ h = 0`. -/
 theorem finrank_ker_complexifyLinearMap_mextDerivSection_quotient_range
     (hkl : k + 1 + (l + 1) = m) :
     Module.finrank ℂ (LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1))) ⧸
@@ -222,8 +205,8 @@ theorem finrank_ker_complexifyLinearMap_mextDerivSection_quotient_range
     (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o _)
     (complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M _)
     (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o _)
-    (isFormalAdjoint_alternatingFormRiemannianMetric o hkl)
-    (isFormalAdjoint_alternatingFormRiemannianMetric o hkl')
+    (isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric o hkl)
+    (isFormalAdjoint_mextDerivSection_codifferentialSection_alternatingFormRiemannianMetric o hkl')
     mextDerivSection_comp_mextDerivSection one_pos
 
 end TauCeti

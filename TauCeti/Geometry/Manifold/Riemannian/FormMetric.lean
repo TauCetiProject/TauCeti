@@ -118,15 +118,10 @@ theorem formMetric_eq_toContinuousRiemannianMetric
       k).toContinuousRiemannianMetric := by
   let : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
     TangentBundle.contMDiffVectorBundle
-  -- A continuous Riemannian metric is determined by its inner product.
-  suffices h : ∀ g g' : ContinuousRiemannianMetric (E [⋀^Fin k]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ), g.inner = g'.inner → g = g' from
-    h _ _ <| funext fun x ↦ ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ by
-      rw [formMetric_inner]
-      exact (alternatingFormRiemannianMetric_inner (I := I) (n := n)
-        (V := (TangentSpace I : M → Type _)) x v w).symm
-  rintro ⟨⟩ ⟨⟩ rfl
-  rfl
+  ext x v w
+  rw [formMetric_inner]
+  exact (alternatingFormRiemannianMetric_inner (I := I) (n := n)
+    (V := (TangentSpace I : M → Type _)) x v w).symm
 
 /-- The Gram pairing of continuous real forms on a manifold with a continuous Riemannian metric is
 continuous, without requiring orientability. -/
