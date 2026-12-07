@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Hypercube.Hom
+import TauCeti.Data.Finset.Card
 
 /-!
 # Lifting obstructions for maps of hypercubes of chain complexes
@@ -155,21 +156,6 @@ section Length
 
 variable [DecidableEq ι]
 
-omit [Fintype ι] in
-/-- Raising the bottom of a pair `S ⊂ U ⊆ T` shortens it: `#(T \ U) < #(T \ S)`. -/
-private theorem card_sdiff_lt_card_sdiff_of_ssubset_left {S U T : Finset ι} (hSU : S ⊂ U)
-    (hUT : U ⊆ T) : #(T \ U) < #(T \ S) := by
-  have := card_lt_card hSU
-  have := card_le_card hUT
-  rw [card_sdiff_of_subset hUT, card_sdiff_of_subset (hSU.subset.trans hUT)]
-  omega
-
-omit [Fintype ι] in
-/-- Lowering the top of a pair `S ⊆ U ⊂ T` shortens it: `#(U \ S) < #(T \ S)`. -/
-private theorem card_sdiff_lt_card_sdiff_of_ssubset_right {S U T : Finset ι} (hSU : S ⊆ U)
-    (hUT : U ⊂ T) : #(U \ S) < #(T \ S) :=
-  card_lt_card (sdiff_lt_sdiff_right hUT hSU)
-
 /-- **The first obstructions are cycles**: if the obstructions of a family of components
 vanishing off `S ⊆ T` vanish on all pairs shorter than `(S, T)`, then the obstruction `O` at
 `(S, T)` satisfies `D'_{T,T} ∘ O + O ∘ D_{S,S} = 0`. -/
@@ -178,24 +164,13 @@ theorem arrow_comp_homObstruction_add_homObstruction_comp_arrow {f : ∀ S T, C 
     (hk : ∀ ⦃S' T'⦄, S' ⊆ T' → #(T' \ S') < #(T \ S) → homObstruction H H' f S' T' = 0) :
     H'.arrow T T ∘ₗ homObstruction H H' f S T + homObstruction H H' f S T ∘ₗ H.arrow S S =
       0 := by
+  have hO : ∀ ⦃S T⦄, ¬S ⊆ T → homObstruction H H' f S T = 0 := fun _ _ ↦
+    homObstruction_eq_zero_of_not_subset hf
   rw [← sum_arrow_comp_homObstruction_add_sum_homObstruction_comp_arrow f S T,
-    Fintype.sum_eq_single T, Fintype.sum_eq_single S]
-  · -- The terms `O_{U,T} ∘ D_{S,U}` with `U ≠ S` vanish.
-    intro U hU
-    by_cases hSU : S ⊆ U
-    · by_cases hUT : U ⊆ T
-      · rw [hk hUT (card_sdiff_lt_card_sdiff_of_ssubset_left (hSU.ssubset_of_ne (Ne.symm hU)) hUT),
-          zero_comp]
-      · rw [homObstruction_eq_zero_of_not_subset hf hUT, zero_comp]
-    · rw [H.arrow_eq_zero hSU, comp_zero]
-  · -- The terms `D'_{U,T} ∘ O_{S,U}` with `U ≠ T` vanish.
-    intro U hU
-    by_cases hUT : U ⊆ T
-    · by_cases hSU : S ⊆ U
-      · rw [hk hSU (card_sdiff_lt_card_sdiff_of_ssubset_right hSU (hUT.ssubset_of_ne hU)),
-          comp_zero]
-      · rw [homObstruction_eq_zero_of_not_subset hf hSU, comp_zero]
-    · rw [H'.arrow_eq_zero hUT, zero_comp]
+    sum_comp_eq_self_comp hO H'.arrow_eq_zero
+      fun U hSU hUT ↦ hk hSU (card_sdiff_lt_card_sdiff_of_ssubset_right hSU hUT),
+    sum_comp_eq_comp_self H.arrow_eq_zero hO
+      fun U hSU hUT ↦ hk hUT (card_sdiff_lt_card_sdiff_of_ssubset_left hSU hUT)]
 
 /-- **Changing the components of one length**: if the family `g` vanishes except on the pairs
 `S ⊆ T` of length `#(T \ S) = m`, then at a pair `(S, T)` with `#(T \ S) ≤ m` its obstruction is
@@ -204,23 +179,14 @@ leaves the shorter obstructions unchanged and changes those of length `m` by suc
 theorem homObstruction_eq_arrow_comp_sub_comp_arrow {m : ℕ} {g : ∀ S T, C S →ₗ[R] C' T}
     (hg : ∀ ⦃S T⦄, ¬(S ⊆ T ∧ #(T \ S) = m) → g S T = 0) {S T : Finset ι} (hm : #(T \ S) ≤ m) :
     homObstruction H H' g S T = H'.arrow T T ∘ₗ g S T - g S T ∘ₗ H.arrow S S := by
-  rw [homObstruction_def, Fintype.sum_eq_single T, Fintype.sum_eq_single S]
-  · -- The terms `g_{U,T} ∘ D_{S,U}` with `U ≠ S` vanish.
-    intro U hU
-    by_cases hSU : S ⊆ U
-    · refine (congrArg (· ∘ₗ H.arrow S U) (hg ?_)).trans (zero_comp _)
-      rintro ⟨hUT, hcard⟩
-      have := card_sdiff_lt_card_sdiff_of_ssubset_left (hSU.ssubset_of_ne (Ne.symm hU)) hUT
-      omega
-    · rw [H.arrow_eq_zero hSU, comp_zero]
-  · -- The terms `D'_{U,T} ∘ g_{S,U}` with `U ≠ T` vanish.
-    intro U hU
-    by_cases hUT : U ⊆ T
-    · refine (congrArg (H'.arrow U T ∘ₗ ·) (hg ?_)).trans (comp_zero _)
-      rintro ⟨hSU, hcard⟩
-      have := card_sdiff_lt_card_sdiff_of_ssubset_right hSU (hUT.ssubset_of_ne hU)
-      omega
-    · rw [H'.arrow_eq_zero hUT, zero_comp]
+  have hg' : ∀ ⦃S T⦄, ¬S ⊆ T → g S T = 0 := fun S T h ↦ hg fun h' ↦ h h'.1
+  rw [homObstruction_def,
+    sum_comp_eq_self_comp hg' H'.arrow_eq_zero fun U hSU hUT ↦ hg fun h ↦ by
+      have := card_sdiff_lt_card_sdiff_of_ssubset_right hSU hUT
+      omega,
+    sum_comp_eq_comp_self H.arrow_eq_zero hg' fun U hSU hUT ↦ hg fun h ↦ by
+      have := card_sdiff_lt_card_sdiff_of_ssubset_left hSU hUT
+      omega]
 
 /-- **The lifting step**: suppose that the obstructions of a family `f` of components vanish on
 all pairs `S ⊆ T` of length less than `m`. Then the components of length `m` can be changed so
