@@ -34,8 +34,7 @@ and planes. It preserves `P₀`, so it acts on `X` (`TauCeti.BottSamelson.instMu
 (`TauCeti.BottSamelson.coe_smul_variety`), the plane `ker m` going to `D_θ (ker m) = ker (D_θ⁻¹ m)`,
 since `D_θ⁻¹ m ⬝ D_θ v = m ⬝ v`. On the flags `(L₁, P, L)` this is the action of the diagonal
 unitaries on subspaces. The fixed points and kernel of that action on triples of submodules are
-classified in `TauCeti.Geometry.Symplectic.BottSamelson.FixedFlag`; this classification is not yet
-transferred to the action on `X` defined here. The action is smooth
+classified in `TauCeti.Geometry.Symplectic.BottSamelson.FixedFlag`. The action is smooth
 (`TauCeti.BottSamelson.instContMDiffSMulVariety`), and the ambient point
 `(L₁, P, L) ↦ (L₁, P^⊥, L)` of `TauCeti.Geometry.Symplectic.BottSamelson.Restriction` intertwines it
 with the diagonal action of `U(3)` on `CP² × CP² × CP²` through `θ ↦ D_θ`
