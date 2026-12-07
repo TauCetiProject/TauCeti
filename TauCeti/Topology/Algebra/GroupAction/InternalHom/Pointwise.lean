@@ -245,6 +245,12 @@ theorem toInternalHom_smul (g : G) (f : PointwiseHom G M N) :
     toInternalHom (g • f) = g • toInternalHom f := (rfl)
 
 omit [TopologicalSpace N] in
+/-- The inverse comparison with the discrete internal Hom is equivariant. -/
+@[simp]
+theorem toInternalHom_symm_smul (g : G) (f : InternalHom G M N) :
+    toInternalHom.symm (g • f) = g • toInternalHom.symm f := (rfl)
+
+omit [TopologicalSpace N] in
 /-- Evaluation is equivariant for the diagonal action. -/
 theorem evalPairing_equivariant (g : G) (f : PointwiseHom G M N) (m : M) :
     evalPairing (g • f) (g • m) = g • evalPairing f m := by
