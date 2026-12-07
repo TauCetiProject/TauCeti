@@ -200,6 +200,13 @@ variable [FinitePadicExtension K p]
   (E : Type*) [Field E] [Algebra ℚ_[p] E] [TopologicalSpace E] [IsTopologicalRing E]
   [ContinuousSMul ℚ_[p] E] [T2Space E]
 
+variable (p) in
+include p in
+omit [TopologicalSpace E] [IsTopologicalRing E] [ContinuousSMul ℚ_[p] E] [T2Space E] in
+/-- A `ℚ_p`-algebra has characteristic zero. -/
+private theorem charZero_of_algebra_padic : CharZero E :=
+  charZero_of_injective_algebraMap (algebraMap ℚ_[p] E).injective
+
 variable {K E}
 
 omit [IsTopologicalRing E] in
@@ -286,7 +293,7 @@ theorem ker_addLogDeriv :
     LinearMap.ker (addLogDeriv p K E) =
       (locallyConstantAddHom (Additive Kˣ) E E).comap (continuousAddHom (Additive Kˣ) E E).subtype
     := by
-  have : CharZero E := charZero_of_injective_algebraMap (algebraMap ℚ_[p] E).injective
+  have := charZero_of_algebra_padic p E
   ext ψ
   rw [LinearMap.mem_ker, Submodule.mem_comap, Submodule.subtype_apply,
     mem_locallyConstantAddHom_units_iff]
@@ -304,7 +311,7 @@ theorem ker_addLogDeriv :
 variable (K E) in
 /-- The smooth characters, the kernel of the logarithmic derivative, form a line. -/
 theorem finrank_ker_addLogDeriv : finrank E (LinearMap.ker (addLogDeriv p K E)) = 1 := by
-  have : CharZero E := charZero_of_injective_algebraMap (algebraMap ℚ_[p] E).injective
+  have := charZero_of_algebra_padic p E
   rw [ker_addLogDeriv, (Submodule.comapSubtypeEquivOfLe
     (locallyConstantAddHom_le_continuousAddHom _ _ _)).finrank_eq,
     finrank_locallyConstantAddHom_units]
@@ -315,7 +322,7 @@ logarithmic derivative of a continuous character: `L ∘ log` on a deep step `U(
 `Kˣ` because `E` is divisible, and the extension is continuous because `U(K,i)` is open. -/
 theorem addLogDeriv_surjective : Function.Surjective (addLogDeriv p K E) := by
   intro L
-  have : CharZero E := charZero_of_injective_algebraMap (algebraMap ℚ_[p] E).injective
+  have := charZero_of_algebra_padic p E
   set i := absoluteRamificationIndex K p + 1
   have hi : absoluteRamificationIndex K p < (p - 1) * i :=
     absoluteRamificationIndex_lt_sub_one_mul_succ K p
@@ -339,7 +346,7 @@ variable (p K E) in
 /-- The continuous characters of `Kˣ` form a space of dimension `1 + [K : ℚ_p]` over `E`. -/
 theorem rank_continuousAddHom_units :
     Module.rank E (continuousAddHom (Additive Kˣ) E E) = 1 + finrank ℚ_[p] K := by
-  have : CharZero E := charZero_of_injective_algebraMap (algebraMap ℚ_[p] E).injective
+  have := charZero_of_algebra_padic p E
   have : Module.Finite E (locallyConstantAddHom (Additive Kˣ) E E) :=
     Module.finite_of_finrank_eq_succ (finrank_locallyConstantAddHom_units K E)
   -- The kernel is the smooth line and the image is all of `Hom_{ℚ_p}(K, E)`.
@@ -362,9 +369,8 @@ theorem finite_continuousAddHom_units : Module.Finite E (continuousAddHom (Addit
 variable (p K E) in
 /-- The continuous characters of `Kˣ` form a space of dimension `1 + [K : ℚ_p]` over `E`. -/
 theorem finrank_continuousAddHom_units :
-    finrank E (continuousAddHom (Additive Kˣ) E E) = 1 + finrank ℚ_[p] K := by
-  rw [finrank, rank_continuousAddHom_units p K E]
-  norm_cast
+    finrank E (continuousAddHom (Additive Kˣ) E E) = 1 + finrank ℚ_[p] K :=
+  Module.finrank_eq_of_rank_eq (by rw [rank_continuousAddHom_units p K E]; norm_cast)
 
 end Continuous
 
