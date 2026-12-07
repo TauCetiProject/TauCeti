@@ -316,7 +316,8 @@ theorem exists_extremalDecomposition (γ : Specification X) :
   refine ⟨@Kernel.mk X X (⨅ D : Finset I, X.exterior D) _ (limitMeasure γ Λ)
     (measurable_limitMeasure hmono hΛ), ?_, ?_⟩
   · intro μ _ hγμ
-    refine ⟨hγμ.ae_limitMeasure_mem_extremePoints hmono hΛ, fun B hB => ?_⟩
+    refine ⟨by simpa only [Kernel.coe_mk] using hγμ.ae_limitMeasure_mem_extremePoints hmono hΛ,
+      fun B hB => ?_⟩
     rw [Probability.measure_eq_lintegral_condExpKernel X.iInf_exterior_le hB]
     exact lintegral_congr_ae ((hγμ.ae_limitMeasure_eq hmono hΛ).mono fun ω hω => by
       simp only [Kernel.coe_mk, hω])
@@ -326,7 +327,7 @@ theorem exists_extremalDecomposition (γ : Specification X) :
     filter_upwards [hγν.ae_limitMeasure_eq hmono hΛ,
       Probability.ae_condExpKernel_eq_of_forall_zero_or_one X.iInf_exterior_le
         (fun B hB => htriv B (MeasurableSpace.measurableSet_iInf.1 hB))] with ω h₁ h₂
-    exact h₁.trans h₂
+    simpa only [Kernel.coe_mk] using h₁.trans h₂
 
 /-- **Almost every conditional law given the tail is extreme.** For a finite Gibbs measure `μ` on
 a subshift over a countable index set and a finite alphabet, the regular conditional law of
