@@ -70,9 +70,10 @@ and proves its order estimate.
   does not depend on the position near `K`.
 * `TauCeti.Symbol.isAsymptoticSum_sharp`: `a # b ∼ ∑ₖ sharpTerm a b k` as an asymptotic sum
   (`TauCeti.Symbol.IsAsymptoticSum`), so the terms determine `a # b` modulo smoothing symbols.
-* `TauCeti.Symbol.coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder`: if the Schwartz
-  functions `ψ` and `χ` have disjoint supports, every term of the expansion of `(ψ a) # χ`
-  vanishes, so `(ψ a) # χ` is the remainder `R_N(ψ a, χ)` after `N` terms, for every `N`.
+* `TauCeti.Symbol.coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder`: if the smooth
+  functions `ψ` and `χ` have disjoint supports (and the multiplication symbol of `χ` has compact
+  spatial support), every term of the expansion of `(ψ a) # χ` vanishes, so `(ψ a) # χ` is the
+  remainder `R_N(ψ a, χ)` after `N` terms, for every `N`.
 * `TauCeti.Symbol.exists_coefficient_eq_sharp_sub_sharp`: if `a` and `b` both have compact
   spatial support and their values commute pointwise, for instance for scalar symbols, the
   commutator symbol `a # b - b # a` has order `m' + m - 1`.
