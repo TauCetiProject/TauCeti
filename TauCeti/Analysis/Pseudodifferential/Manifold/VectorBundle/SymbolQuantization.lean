@@ -865,6 +865,8 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_isSectionClassica
       (classicalPrincipalSymbol_mem_homogeneousCotangentSymbols (P := A))⟩
   refine ⟨Λ, hΛ, isSectionClassicalElliptic_of_sectionClassicalPrincipalSymbol_eq_smul_id
     (fun x ξ ↦ ?_) fun x ξ hξ ↦ (hA x ξ hξ).ne'⟩
-  exact congrFun (congrFun (congrArg Subtype.val hΛs) x) ξ
+  have hσ := congrArg Subtype.val hΛs
+  rw [coe_sectionClassicalPrincipalSymbolLinearMap_apply] at hσ
+  exact congrFun (congrFun hσ x) ξ
 
 end TauCeti
