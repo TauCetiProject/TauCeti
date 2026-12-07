@@ -407,6 +407,25 @@ theorem k3EnriquesEigenEquiv_symm_k3EnriquesAntiInvariantMap
     k3EnriquesEigenEquiv.symm (k3EnriquesAntiInvariantMap t) = (0, t) := by
   rw [LinearEquiv.symm_apply_eq, k3EnriquesEigenEquiv_eq_add, map_zero, zero_add]
 
+/-- The splitting sends `(m, 0)` to the invariant vector `(0, m, m)`. -/
+theorem k3EnriquesEigenEquiv_mk_zero (m : (Fin 2 → ℚ) × (Fin 8 → ℚ)) :
+    k3EnriquesEigenEquiv (m, 0) = k3EnriquesInvariantMap m := by
+  rw [k3EnriquesEigenEquiv_eq_add, map_zero, add_zero]
+
+/-- The splitting sends `(0, t)` to the anti-invariant vector `(u, m, -m)`, `t = (u, m)`. -/
+theorem k3EnriquesEigenEquiv_zero_mk (t : (Fin 2 → ℚ) × ((Fin 2 → ℚ) × (Fin 8 → ℚ))) :
+    k3EnriquesEigenEquiv (0, t) = k3EnriquesAntiInvariantMap t := by
+  rw [k3EnriquesEigenEquiv_eq_add, map_zero, zero_add]
+
+/-- In the rational splitting the Enriques involution is `(m, t) ↦ (m, -t)`: the identity on the
+invariant eigenspace and minus the identity on the anti-invariant one. -/
+theorem k3EnriquesInvolution_k3EnriquesEigenEquiv
+    (p : ((Fin 2 → ℚ) × (Fin 8 → ℚ)) × ((Fin 2 → ℚ) × ((Fin 2 → ℚ) × (Fin 8 → ℚ)))) :
+    k3EnriquesInvolution (k3EnriquesEigenEquiv p) = k3EnriquesEigenEquiv (p.1, -p.2) := by
+  rw [k3EnriquesEigenEquiv_eq_add, k3EnriquesEigenEquiv_eq_add, map_add,
+    k3EnriquesInvolution_k3EnriquesInvariantMap, k3EnriquesInvolution_k3EnriquesAntiInvariantMap,
+    map_neg]
+
 /-- The invariant projection is `(1 + ι) / 2`. -/
 theorem two_smul_k3EnriquesInvariantMap_k3EnriquesEigenEquiv_symm
     (x : (Fin 2 → ℚ) × (((Fin 2 → ℚ) × (Fin 8 → ℚ)) × ((Fin 2 → ℚ) × (Fin 8 → ℚ)))) :
