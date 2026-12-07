@@ -93,7 +93,7 @@ theorem tateModuleLevelEquiv_symm_levelMap {A B : AbelianVariety K}
   rw [Category.assoc, GroupScheme.torsionMap_ι, ← Category.assoc]
   simp only [tateModuleLevelEquiv_symm_apply_torsionι, TateModule.levelMap_apply,
     MonoidHom.coe_toAdditive, Function.comp_apply, IsMonHom.monoidHom_apply, toMul_ofMul,
-    Hom.toOverHom, Hom.toOverFunctor, Functor.comp_map, inducedFunctor_map, CommGrp.forget_map]
+    toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
 
 /-- Projection of an induced Tate map is the point map of the induced morphism between
 scheme-theoretic torsion levels. -/
