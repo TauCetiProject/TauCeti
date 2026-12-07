@@ -51,23 +51,16 @@ theorem eLpNorm_fourierMultiplierCLM_top_le_of_memLp_two {m : Lp ℂ ∞ (volume
     exact congrArg 𝓕⁻ (Lp.ext (hgm.trans hg₂.coeFn_toLp.symm))
   -- `T_m f` is the inverse Fourier integral of the integrable function `g`.
   have hgi : Integrable g volume := memLp_one_iff_integrable.1 hg₁
-  have hbound : ∀ᵐ x ∂volume, ‖fourierMultiplierCLM F m f x‖ ≤ ∫ ξ, ‖g ξ‖ := by
+  have hTg : ⇑(fourierMultiplierCLM F m f) =ᵐ[volume] 𝓕 g ∘ Neg.neg := by
     rw [hT]
     filter_upwards [hgi.coeFn_fourierInv_toLp hg₂] with x hx
-    rw [hx, Real.fourierInv_eq_fourier_neg]
-    exact Real.norm_fourier_le_integral_norm g (-x)
-  have hf : eLpNorm (⇑(𝓕 f : Lp F 2 (volume : Measure E))) 2 volume = eLpNorm f 2 volume :=
-    (ENNReal.toReal_eq_toReal_iff' (Lp.eLpNorm_ne_top _) (Lp.eLpNorm_ne_top _)).1
-      (by simpa only [Lp.norm_def] using Lp.norm_fourier_eq f)
-  calc eLpNorm (fourierMultiplierCLM F m f) ∞ volume ≤ ENNReal.ofReal (∫ ξ, ‖g ξ‖) := by
-        rw [eLpNorm_exponent_top]
-        · exact eLpNormEssSup_le_of_ae_bound hbound
-        · exact Lp.aestronglyMeasurable _
-    _ = eLpNorm g 1 volume := by
-        rw [eLpNorm_one_eq_lintegral_eNorm hgi.aestronglyMeasurable,
-          ofReal_integral_norm_eq_lintegral_eNorm hgi]
+    rw [hx, Real.fourierInv_eq_fourier_neg, Function.comp_apply]
+  calc eLpNorm (fourierMultiplierCLM F m f) ∞ volume = eLpNorm (𝓕 g) ∞ volume := by
+        rw [eLpNorm_congr_ae hTg, eLpNorm_comp_measurePreserving
+          hgi.continuous_fourier.aestronglyMeasurable (Measure.measurePreserving_neg volume)]
+    _ ≤ eLpNorm g 1 volume := TauCeti.eLpNorm_fourier_top_le g
     _ ≤ eLpNorm ψ 2 volume * eLpNorm (⇑(𝓕 f : Lp F 2 (volume : Measure E))) 2 volume :=
         eLpNorm_smul_le_mul_eLpNorm hψ.aestronglyMeasurable (Lp.aestronglyMeasurable _)
-    _ = eLpNorm ψ 2 volume * eLpNorm f 2 volume := by rw [hf]
+    _ = eLpNorm ψ 2 volume * eLpNorm f 2 volume := by rw [Lp.eLpNorm_fourier_eq, Lp.eNorm_def]
 
 end MeasureTheory.Lp

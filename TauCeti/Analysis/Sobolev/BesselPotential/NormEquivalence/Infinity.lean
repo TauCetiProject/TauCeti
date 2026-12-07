@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.Basic
+import TauCeti.Analysis.Distribution.TemperedDistribution.Conjugation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert
@@ -65,16 +66,6 @@ private abbrev indicatorIcc₂ : Lp ℂ 2 (volume : Measure ℝ) :=
 /-- The indicator of `[0, 1]` as an element of `L^∞(ℝ, ℂ)`. -/
 private abbrev indicatorIccTop : Lp ℂ ∞ (volume : Measure ℝ) :=
   indicatorConstLp ∞ (s := Icc (0 : ℝ) 1) measurableSet_Icc measure_Icc_lt_top.ne 1
-
-/-- The two indicators of `[0, 1]` define the same tempered distribution. -/
-private theorem toTemperedDistribution_indicatorIccTop :
-    (indicatorIccTop : 𝓢'(ℝ, ℂ)) = (indicatorIcc₂ : 𝓢'(ℝ, ℂ)) := by
-  ext φ
-  simp only [Lp.toTemperedDistribution_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [indicatorConstLp_coeFn (p := ∞) (s := Icc (0 : ℝ) 1) (c := (1 : ℂ)),
-    indicatorConstLp_coeFn (p := 2) (s := Icc (0 : ℝ) 1) (c := (1 : ℂ))] with x h₁ h₂
-  rw [h₁, h₂]
 
 /-- The Hilbert transform `H 1_{[0, 1]} (x) = π⁻¹ log |x / (x - 1)|` is not essentially bounded:
 it tends to infinity as `x → 1⁺`. -/
@@ -176,10 +167,10 @@ private theorem memLp_besselDerivSymbol_toLp_eq :
   filter_upwards [memLp_besselDerivSymbol.coeFn_toLp, Lp.coeFn_add (Complex.I • rieszSymbolLp 1)
     (memLp_top_symbolDifference.toLp _), Lp.coeFn_smul Complex.I (rieszSymbolLp (1 : ℝ)),
     coeFn_rieszSymbolLp (1 : ℝ), memLp_top_symbolDifference.coeFn_toLp] with ξ h₁ h₂ h₃ h₄ h₅
-  rw [h₁, h₂, Pi.add_apply, h₃, Pi.smul_apply, h₄, h₅, besselDerivSymbol_eq, rieszSymbol_real,
-    smul_eq_mul, ← mul_assoc, mul_neg, Complex.I_mul_I, neg_neg, one_mul, one_mul]
+  rw [h₁, h₂, Pi.add_apply, h₃, Pi.smul_apply, h₄, h₅]
+  simp only [besselDerivSymbol_eq, rieszSymbol_real, smul_eq_mul]
   push_cast
-  ring
+  linear_combination (Real.sign ξ : ℂ) * Complex.I_sq
 
 /-- The multiplier with symbol `ξ (1 + ξ²)^{-1/2}` does not map `1_{[0, 1]}` to an essentially
 bounded function: it is `i H 1_{[0, 1]}` plus an essentially bounded function. -/
@@ -206,35 +197,33 @@ private theorem not_ae_norm_fourierMultiplierCLM_besselDerivSymbol_le (C : ℝ) 
   rw [h₃] at h₂
   have hH : rieszTransform ℂ (1 : ℝ) indicatorIcc₂ x = -Complex.I •
       (Lp.fourierMultiplierCLM ℂ (memLp_besselDerivSymbol.toLp _) indicatorIcc₂ x - S x) := by
-    rw [h₄, add_sub_cancel_right, smul_smul, neg_mul, Complex.I_mul_I, neg_neg, one_smul]
+    rw [h₄]
+    simp [← mul_assoc]
   rw [hH, norm_smul, norm_neg, Complex.norm_I, one_mul]
   exact (norm_sub_le _ _).trans (add_le_add h₁ h₂)
 
 /-! ### The witness `J^{-1} 1_{[0, 1]}` -/
 
-/-- The Bessel potential `J^{-1} 1_{[0, 1]}` is a real bounded function: it is the convolution of
-the indicator with the real Bessel kernel `G₁`. -/
+/-- The Bessel potential `J^{-1} 1_{[0, 1]}` is a real bounded function: `J^{-1}` commutes with
+complex conjugation, which fixes the indicator. -/
 private theorem exists_ofRealCLM_compLp_eq_besselPotential_indicatorIccTop :
     ∃ u : Lp ℝ ∞ (volume : Measure ℝ),
       (Complex.ofRealCLM.compLp u : 𝓢'(ℝ, ℂ)) = besselPotential ℝ ℂ (-1) indicatorIccTop := by
-  obtain ⟨g, hg, hgK, -⟩ := exists_besselPotential_neg_eq_and_norm_le_norm one_pos indicatorIccTop
-  have hgK' := hgK.trans (Filter.EventuallyEq.of_eq (convolution_congr
-    (ContinuousLinearMap.lsmul ℂ ℂ) (Filter.EventuallyEq.refl _ _)
-      (indicatorConstLp_coeFn (p := ∞) (s := Icc (0 : ℝ) 1) (hs := measurableSet_Icc)
-        (hμs := measure_Icc_lt_top.ne) (c := (1 : ℂ)))))
-  have hreal : ∀ᵐ x ∂volume, ((g x).re : ℂ) = g x := by
-    filter_upwards [hgK'] with x hx
-    rw [hx, convolution_def]
-    have hint : (fun t ↦ ContinuousLinearMap.lsmul ℂ ℂ (besselKernel 1 t : ℂ)
-        ((Icc (0 : ℝ) 1).indicator (fun _ ↦ (1 : ℂ)) (x - t))) =
-        fun t ↦ ((besselKernel 1 t * (Icc (0 : ℝ) 1).indicator 1 (x - t) : ℝ) : ℂ) := by
-      ext t
-      by_cases ht : x - t ∈ Icc (0 : ℝ) 1 <;> simp [ht]
-    rw [hint, integral_complex_ofReal, Complex.ofReal_re]
+  obtain ⟨g, hg, -, -⟩ := exists_besselPotential_neg_eq_and_norm_le_norm one_pos indicatorIccTop
+  set L : ℂ →L⋆[ℂ] ℂ := (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap
+  have hind : conjPostcompCLM L (indicatorIccTop : 𝓢'(ℝ, ℂ)) = indicatorIccTop := by
+    refine (conjPostcompCLM_toTemperedDistribution_eq_self_iff L _).2 ?_
+    filter_upwards [indicatorConstLp_coeFn (p := ∞) (s := Icc (0 : ℝ) 1) (hs := measurableSet_Icc)
+      (hμs := measure_Icc_lt_top.ne) (c := (1 : ℂ))] with x hx
+    by_cases h : x ∈ Icc (0 : ℝ) 1 <;> simp [L, hx, h]
+  have hreal : ∀ᵐ x ∂volume, L (g x) = g x :=
+    (conjPostcompCLM_toTemperedDistribution_eq_self_iff L g).1 <| by
+      rw [← hg, ← besselPotential_conjPostcompCLM, hind]
   refine ⟨Complex.reCLM.compLp g, hg ▸ congrArg _ (Lp.ext ?_)⟩
   filter_upwards [Complex.ofRealCLM.coeFn_compLp (Complex.reCLM.compLp g),
     Complex.reCLM.coeFn_compLp g, hreal] with x h₁ h₂ h₃
-  rw [h₁, Complex.ofRealCLM_apply, h₂, Complex.reCLM_apply, h₃]
+  rw [h₁, Complex.ofRealCLM_apply, h₂, Complex.reCLM_apply]
+  exact Complex.conj_eq_iff_re.1 h₃
 
 /-- The derivative of `J^{-1} 1_{[0, 1]}` is the `L²` function `2πi T 1_{[0, 1]}`, where `T` is the
 multiplier with symbol `ξ (1 + ξ²)^{-1/2}`. -/
@@ -242,8 +231,11 @@ private theorem lineDerivOp_besselPotential_indicatorIccTop :
     ∂_{(1 : ℝ)} (besselPotential ℝ ℂ (-1) indicatorIccTop) =
       ((2 * π * Complex.I) • Lp.fourierMultiplierCLM ℂ (memLp_besselDerivSymbol.toLp _)
         indicatorIcc₂ : Lp ℂ 2 (volume : Measure ℝ)) := by
-  rw [lineDerivOp_besselPotential, besselPotential_neg_one_lineDerivOp_eq,
-    toTemperedDistribution_indicatorIccTop, Lp.toTemperedDistribution_smul]
+  have h : (indicatorIccTop : 𝓢'(ℝ, ℂ)) = indicatorIcc₂ :=
+    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2
+      (indicatorConstLp_coeFn.trans indicatorConstLp_coeFn.symm)
+  rw [lineDerivOp_besselPotential, besselPotential_neg_one_lineDerivOp_eq, h,
+    Lp.toTemperedDistribution_smul]
   exact congrArg ((2 * π * Complex.I) • ·) (Lp.fourierMultiplierCLM_toTemperedDistribution_eq
     (F := ℂ) (g := besselDerivSymbol) (hg := by fun_prop) (hg' := memLp_besselDerivSymbol)
     (f := indicatorIcc₂))
@@ -273,9 +265,7 @@ theorem exists_memSobolev_one_top_and_not_exists_wkp_value_eq :
   set D := Complex.ofRealCLM.compLp d'
   set T := Lp.fourierMultiplierCLM ℂ (memLp_besselDerivSymbol.toLp _) indicatorIcc₂
   have hDT : ⇑D =ᵐ[volume] ⇑((2 * π * Complex.I) • T) :=
-    Lp.ae_eq_of_toTemperedDistribution_apply_eq D
-      ((Lp.memLp _).locallyIntegrable (by norm_num)) fun φ ↦ by
-        rw [← hD, Lp.toTemperedDistribution_apply]
+    (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 hD).symm
   refine not_ae_norm_fourierMultiplierCLM_besselDerivSymbol_le ((2 * π)⁻¹ * ‖D‖) ?_
   filter_upwards [Lp.ae_norm_le_norm_top D, hDT, Lp.coeFn_smul (2 * π * Complex.I) T]
     with x h₁ h₂ h₃
