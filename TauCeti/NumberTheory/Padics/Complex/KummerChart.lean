@@ -141,18 +141,6 @@ theorem fixes_roots_iff_map_map_subtype_eq {f : ℕ} (hf : f ≠ 0)
     (fun x ↦ UniformSpace.Completion.algEquiv_smul_coe g x)
     (fun a ↦ (galoisEquiv_apply_coe g a).symm)
 
-/-- If `a : 𝓞_ℂ_[p]` has the same image in `ℂ_[p]` as `x : PadicAlgCl p`, then `galoisEquiv g`
-fixes `a` if and only if `g` fixes `x`. -/
-theorem galoisEquiv_eq_self_iff_apply_eq_of_coe_eq {a : 𝓞_ℂ_[p]} {x : PadicAlgCl p}
-    (h : (a : ℂ_[p]) = (x : ℂ_[p])) (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
-    galoisEquiv g a = a ↔ g x = x :=
-  ⟨fun hg ↦ UniformSpace.Completion.coe_inj.mp (by
-    have h1 : g • (a : ℂ_[p]) = (a : ℂ_[p]) := by
-      simpa only [← galoisEquiv_apply_coe] using congrArg Subtype.val hg
-    rwa [h, UniformSpace.Completion.algEquiv_smul_coe] at h1),
-   fun hg ↦ Subtype.ext (by
-    rw [galoisEquiv_apply_coe, h, UniformSpace.Completion.algEquiv_smul_coe, hg])⟩
-
 end PadicComplexHelpers
 
 section LocalField
