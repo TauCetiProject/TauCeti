@@ -41,7 +41,7 @@ For continuous `h` between ultrametric seminormed additive groups and `r ≠ 0`,
 `{y | ‖y‖ ≤ r → ‖h y‖ < s}` is closed (`IsUltrametricDist.isClosed_setOf_norm_le_imp_norm_lt`),
 since nonzero closed balls are open and open balls are closed.
 
-Iterates of an additive isometry `f` move each point by at most the first step,
+Iterates of a non-expanding additive map `f` move each point by at most the first step,
 `‖f^[N] x - x‖ ≤ ‖f x - x‖` (`IsUltrametricDist.norm_iterate_sub_le`).
 -/
 
@@ -179,17 +179,17 @@ theorem isClosed_setOf_norm_le_imp_norm_lt {C D : Type*} [SeminormedAddGroup C]
   exact (IsUltrametricDist.isOpen_closedBall (0 : C) hr).isClosed_compl.union
     ((IsUltrametricDist.isClosed_ball (0 : D) s).preimage hh)
 
-/-- Iterates of an additive isometry `f` of an ultrametric group move each point by at most the
-first step: `‖f^[N] x - x‖ ≤ ‖f x - x‖`. -/
+/-- Iterates of a non-expanding additive map `f` of an ultrametric group move each point by at
+most the first step: `‖f^[N] x - x‖ ≤ ‖f x - x‖`. -/
 theorem norm_iterate_sub_le {E : Type*} [SeminormedAddCommGroup E] [IsUltrametricDist E]
-    (f : E →+ E) (hf : ∀ v, ‖f v‖ = ‖v‖) (N : ℕ) (x : E) :
+    (f : E →+ E) (hf : ∀ v, ‖f v‖ ≤ ‖v‖) (N : ℕ) (x : E) :
     ‖f^[N] x - x‖ ≤ ‖f x - x‖ := by
   induction N with
   | zero => simp
   | succ N ih =>
     rw [Function.iterate_succ_apply', show f (f^[N] x) - x = f (f^[N] x - x) + (f x - x) by
       rw [map_sub]; abel]
-    exact (norm_add_le_max _ _).trans (max_le ((hf _).trans_le ih) le_rfl)
+    exact (norm_add_le_max _ _).trans (max_le ((hf _).trans ih) le_rfl)
 
 end IsUltrametricDist
 
