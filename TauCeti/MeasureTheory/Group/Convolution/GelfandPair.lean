@@ -19,9 +19,10 @@ when `f (k₁ x k₂) = f x` for `k₁ k₂ ∈ K`, and the convolution of two f
 bi-invariant for a left-invariant measure. `(G, K)` is a *Gel'fand pair* for `μ` when convolution
 is commutative on continuous compactly supported bi-invariant functions.
 
-**Gel'fand's criterion**: if `μ` is left and right invariant (a Haar measure of a unimodular
-group) and `σ` is a continuous involutive anti-automorphism of `G` with `σ x ∈ K x K` for every
-`x`, then `(G, K)` is a Gel'fand pair. Every bi-invariant `f` satisfies `f ∘ σ = f`, `σ` preserves
+**Gel'fand's criterion**: if `μ` is left and right invariant and finite on compact sets
+(for example, a Haar measure of a unimodular group) and `σ` is a continuous involutive
+anti-automorphism of `G` with `σ x ∈ K x K` for every `x`, then `(G, K)` is a Gel'fand pair.
+Every bi-invariant `f` satisfies `f ∘ σ = f`, `σ` preserves
 integrals of continuous compactly supported functions
 (`TauCeti.integral_comp_eq_self_of_involutive_antiHom`), and `(f * h) ∘ σ = (h ∘ σ) * (f ∘ σ)`.
 For a symmetric pair, a continuous endomorphism `θ` fixing `K` pointwise with
@@ -87,9 +88,10 @@ theorem isGelfandPair_iff {μ : Measure G} {K : Subgroup G} :
 
 variable [IsTopologicalGroup G] [BorelSpace G]
 
-/-- **Gel'fand's criterion.** Let `μ` be left and right invariant and finite on compact sets (a
-Haar measure of a unimodular group). If `σ` is a continuous involutive anti-automorphism of `G`
-mapping every `x` into its double coset `K x K`, then `(G, K)` is a Gel'fand pair for `μ`. -/
+/-- **Gel'fand's criterion.** Let `μ` be left and right invariant and finite on compact sets
+(for example, a Haar measure of a unimodular group). If `σ` is a continuous involutive
+anti-automorphism of `G` mapping every `x` into its double coset `K x K`, then `(G, K)` is a
+Gel'fand pair for `μ`. -/
 theorem isGelfandPair_of_antiAut (μ : Measure G) [IsFiniteMeasureOnCompacts μ]
     [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant] (K : Subgroup G) (σ : G → G)
     (hσc : Continuous σ) (hσmul : ∀ x y, σ (x * y) = σ y * σ x) (hσσ : ∀ x, σ (σ x) = x)
@@ -127,9 +129,9 @@ theorem isGelfandPair_of_antiAut (μ : Measure G) [IsFiniteMeasureOnCompacts μ]
         rw [mul_inv_cancel_left, mul_inv_rev, inv_inv, mul_comm]
 
 /-- **Symmetric pairs are Gel'fand pairs.** Let `μ` be left and right invariant and finite on
-compact sets (a Haar measure of a unimodular group). If `θ` is a continuous endomorphism of `G`
-fixing `K` pointwise and `G = K P` for `P = {p | θ p = p⁻¹}`, then `(G, K)` is a Gel'fand pair
-for `μ`. These hypotheses imply that `θ` is involutive. -/
+compact sets (for example, a Haar measure of a unimodular group). If `θ` is a continuous
+endomorphism of `G` fixing `K` pointwise and `G = K P` for `P = {p | θ p = p⁻¹}`, then `(G, K)`
+is a Gel'fand pair for `μ`. These hypotheses imply that `θ` is involutive. -/
 theorem isGelfandPair_of_involution (μ : Measure G) [IsFiniteMeasureOnCompacts μ]
     [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant] (K : Subgroup G) (θ : G →* G)
     (hθc : Continuous θ) (hθK : ∀ k ∈ K, θ k = k)
@@ -145,5 +147,14 @@ theorem isGelfandPair_of_involution (μ : Measure G) [IsFiniteMeasureOnCompacts 
   obtain ⟨k, hk, p, hp, rfl⟩ := hKP x
   refine ⟨k⁻¹, K.inv_mem hk, k⁻¹, K.inv_mem hk, ?_⟩
   simp [hp, hθK k hk]
+
+-- The discrete infinite cyclic group with counting measure gives a nondegenerate example.
+example : (Measure.count : Measure (Multiplicative ℤ)).IsGelfandPair ⊥ := by
+  let : IsFiniteMeasureOnCompacts (Measure.count : Measure (Multiplicative ℤ)) :=
+    ⟨fun {_} hK => Measure.count_apply_lt_top.mpr hK.finite_of_discrete⟩
+  refine isGelfandPair_of_antiAut _ _ id continuous_id
+    (fun x y => mul_comm x y) (fun _ => rfl) ?_
+  intro x
+  exact ⟨1, Subgroup.one_mem _, 1, Subgroup.one_mem _, by simp⟩
 
 end MeasureTheory.Measure

@@ -85,8 +85,8 @@ theorem groupConvolution_add_right (μ : Measure G) (f g h : G → R) (x : G)
 
 /-- A constant scalar in the left argument factors out of convolution. -/
 @[simp]
-theorem groupConvolution_smul_left {𝕜 : Type*} [NormedField 𝕜]
-    [NormedSpace 𝕜 R] [SMulCommClass ℝ 𝕜 R] [IsScalarTower 𝕜 R R]
+theorem groupConvolution_smul_left {𝕜 : Type*} [NormedDivisionRing 𝕜]
+    [Module 𝕜 R] [NormSMulClass 𝕜 R] [SMulCommClass ℝ 𝕜 R] [IsScalarTower 𝕜 R R]
     (μ : Measure G) (c : 𝕜) (f h : G → R) :
     μ.groupConvolution (c • f) h = c • μ.groupConvolution f h := by
   funext x
@@ -94,8 +94,8 @@ theorem groupConvolution_smul_left {𝕜 : Type*} [NormedField 𝕜]
 
 /-- A constant scalar in the right argument factors out of convolution. -/
 @[simp]
-theorem groupConvolution_smul_right {𝕜 : Type*} [NormedField 𝕜]
-    [NormedSpace 𝕜 R] [SMulCommClass ℝ 𝕜 R] [SMulCommClass 𝕜 R R]
+theorem groupConvolution_smul_right {𝕜 : Type*} [NormedDivisionRing 𝕜]
+    [Module 𝕜 R] [NormSMulClass 𝕜 R] [SMulCommClass ℝ 𝕜 R] [SMulCommClass 𝕜 R R]
     (μ : Measure G) (c : 𝕜) (f h : G → R) :
     μ.groupConvolution f (c • h) = c • μ.groupConvolution f h := by
   funext x
