@@ -280,9 +280,14 @@ theorem exists_toTemperedDistribution_eq_and_norm_le_of_subsingleton [Subsinglet
     (ENNReal.rpow_pos (Measure.measure_univ_pos.2 hμ.out) (measure_ne_top _ _)).ne'
     (ENNReal.rpow_ne_top_of_nonneg (by positivity) (measure_ne_top _ _))
   have hf : (f : E → F) = fun _ ↦ f 0 := funext fun x ↦ by rw [Subsingleton.elim x 0]
-  rw [Lp.norm_toLp, Lp.norm_def, hf, eLpNorm_exponent_top aestronglyMeasurable_const,
-    eLpNormEssSup_const _ hμ.out, eLpNorm_const _ (zero_lt_one.trans_le hp.out).ne' hμ.out,
-    ENNReal.toReal_mul, toReal_eNorm, mul_comm ‖_‖, inv_mul_cancel_left₀ hm.ne']
+  -- Both norms are multiples of the constant value `‖f 0‖`.
+  have hfn : ‖f‖ = (μ Set.univ ^ (1 / p.toReal)).toReal * ‖(f : E → F) 0‖ := by
+    rw [Lp.norm_def, hf]
+    simp [eLpNorm_const _ (zero_lt_one.trans_le hp.out).ne' hμ.out, mul_comm]
+  have hgn : ‖hmem.toLp _‖ = ‖(f : E → F) 0‖ := by
+    rw [Lp.norm_toLp, hf]
+    simp [eLpNormEssSup_const _ hμ.out]
+  rw [hfn, hgn, inv_mul_cancel_left₀ hm.ne']
 
 /-- Products of `Lᵖ` functions whose factors agree almost everywhere define the same tempered
 distribution, also when the factors and the products lie in different Lebesgue spaces. -/

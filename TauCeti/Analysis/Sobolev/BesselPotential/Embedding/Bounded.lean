@@ -171,22 +171,20 @@ theorem exists_eLpNorm_top_le {s : ℝ} {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0�
     ∃ C : ℝ≥0, ∀ u : 𝓢(E, F), eLpNorm u ∞ volume ≤
       C * eLpNorm (fourierMultiplierCLM F (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) u) p
         volume := by
-  obtain ⟨C, -, hC⟩ := exists_besselPotential_neg_eq_and_norm_le_of_finrank_lt_mul (F := F) hp hsp
+  obtain ⟨C, hC0, hC⟩ := exists_besselPotential_neg_eq_and_norm_le_of_finrank_lt_mul (F := F) hp hsp
   refine ⟨C.toNNReal, fun u ↦ ?_⟩
-  -- `J^{-s}` sends the `Lᵖ` function `J^s u` back to `u`, so `u` is the `L^∞` function `g`.
+  set v := fourierMultiplierCLM F (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) u
+  -- `J^{-s}` sends the `Lᵖ` function `J^s u = v` back to `u`, so `u` is the `L^∞` function `g`.
   obtain ⟨g, hg, hgn⟩ := hC (toBesselPotentialSpaceCLM s p u).toLp
-  rw [BesselPotentialSpace.besselPotential_neg_toLp_eq, toDistr_toBesselPotentialSpaceCLM,
-    ← Lp.toTemperedDistribution_toLp_eq (p := ∞),
-    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff] at hg
-  rw [← eLpNorm_congr_ae (u.coeFn_toLp ∞ volume), eLpNorm_congr_ae hg]
-  calc eLpNorm g ∞ volume = ENNReal.ofReal ‖g‖ := by
-        rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top g)]
-    _ ≤ ENNReal.ofReal (C * ‖(toBesselPotentialSpaceCLM s p u).toLp‖) :=
-        ENNReal.ofReal_le_ofReal hgn
-    _ = _ := by
-        rw [ENNReal.ofReal_mul' (norm_nonneg _), BesselPotentialSpace.norm_toLp_eq,
-          norm_toBesselPotentialSpaceCLM_eq_eLpNorm, ENNReal.ofReal_toReal
-            (((fourierMultiplierCLM F (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ))) u).memLp
-              p volume).eLpNorm_ne_top, ENNReal.ofNNReal_toNNReal]
+  rw [BesselPotentialSpace.besselPotential_neg_toLp_eq, toDistr_toBesselPotentialSpaceCLM] at hg
+  have hug : (u : E → F) =ᵐ[volume] g :=
+    (u.coeFn_toLp ∞ volume).symm.trans (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1
+      ((Lp.toTemperedDistribution_toLp_eq (p := ∞) u).trans hg))
+  rw [BesselPotentialSpace.norm_toLp_eq, norm_toBesselPotentialSpaceCLM_eq_eLpNorm] at hgn
+  calc eLpNorm u ∞ volume = ENNReal.ofReal ‖g‖ := by
+        rw [eLpNorm_congr_ae hug, ofReal_norm, Lp.eNorm_def]
+    _ ≤ ENNReal.ofReal (C * (eLpNorm v p volume).toReal) := ENNReal.ofReal_le_ofReal hgn
+    _ = C.toNNReal * eLpNorm v p volume := by
+        simp [ENNReal.ofReal_mul hC0, (v.memLp p volume).eLpNorm_ne_top, ENNReal.ofNNReal_toNNReal]
 
 end SchwartzMap

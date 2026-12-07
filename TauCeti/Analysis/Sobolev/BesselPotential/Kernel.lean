@@ -293,7 +293,7 @@ and away from it it is bounded and integrable. -/
 theorem memLp_besselKernel {δ : ℝ} (hδ : 0 < δ) (hδn : δ < finrank ℝ E) {q : ℝ≥0∞} (hq : 1 ≤ q)
     (hq_top : q ≠ ∞) (hδq : (finrank ℝ E - δ) * q.toReal < finrank ℝ E) :
     MemLp (besselKernel δ : E → ℝ) q volume := by
-  have hd : 1 ≤ finrank ℝ E := Nat.cast_pos.1 (hδ.trans hδn)
+  have hd : 1 ≤ finrank ℝ E := Nat.one_le_iff_ne_zero.2 (Nat.cast_pos.1 (hδ.trans hδn)).ne'
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) hd
   set c : ℝ := Gamma ((finrank ℝ E - δ) / 2) / Gamma (δ / 2) * π ^ (δ - finrank ℝ E / 2)
   have hc : 0 ≤ c := by
