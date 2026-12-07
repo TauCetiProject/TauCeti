@@ -109,8 +109,8 @@ diffeomorphism of `W`, which extends by the identity to `M`.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.exists_isOpen_forall_nondegenerate`: a path of two-forms nondegenerate
-  along a compact set stays nondegenerate on a neighbourhood of it.
+* `TauCeti.SmoothTwoForm.isOpen_setOf_forall_nondegenerate`: the set of points at which the whole
+  path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, is nondegenerate is open.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_fix_eventually_mpullback_eq_of_cutoff`: Moser's theorem
   with a given primitive and cut-off, commuting with the diffeomorphisms preserving these data.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_fix_eventually_mpullback_eq_of_mextDeriv_eq_sub`:
@@ -362,17 +362,16 @@ private theorem exists_isOpen_isInvertible_flat {σ₀ σ₁ : SmoothTwoForm I M
   have h := huN (mk_mem_prod (hu (projIcc (0 : ℝ) 1 zero_le_one t).property) hx)
   simpa only [O, mem_ofPred_eq, Real.smoothTransition.projIcc] using h
 
-/-- If the path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, is nondegenerate along a compact set `K`, it
-stays nondegenerate on an open neighbourhood of `K`. -/
-theorem exists_isOpen_forall_nondegenerate {σ₀ σ₁ : SmoothTwoForm I M} {K : Set M}
-    (hK : IsCompact K)
-    (hnd : ∀ x ∈ K, ∀ s ∈ Icc (0 : ℝ) 1, ((σ₀ + s • (σ₁ - σ₀)).bilinFormAt x).Nondegenerate) :
-    ∃ N, IsOpen N ∧ K ⊆ N ∧
-      ∀ x ∈ N, ∀ s ∈ Icc (0 : ℝ) 1, ((σ₀ + s • (σ₁ - σ₀)).bilinFormAt x).Nondegenerate := by
-  obtain ⟨N, hN, hKN, hinvN⟩ := exists_isOpen_isInvertible_flat hK hnd
-  refine ⟨N, hN, hKN, fun x hx s hs ↦ ?_⟩
-  obtain ⟨t, -, rfl⟩ := Real.smoothTransition.surjOn_Icc hs
-  exact isInvertible_flat_iff.1 (hinvN t x hx)
+/-- The set of points at which the whole path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, of two-forms is
+nondegenerate is open. -/
+theorem isOpen_setOf_forall_nondegenerate (σ₀ σ₁ : SmoothTwoForm I M) :
+    IsOpen {x | ∀ s ∈ Icc (0 : ℝ) 1, ((σ₀ + s • (σ₁ - σ₀)).bilinFormAt x).Nondegenerate} :=
+  isOpen_iff_forall_mem_open.2 fun x hx ↦ by
+    obtain ⟨N, hN, hxN, hinvN⟩ := exists_isOpen_isInvertible_flat isCompact_singleton
+      fun y hy ↦ by rwa [mem_singleton_iff.1 hy]
+    refine ⟨N, fun y hy s hs ↦ ?_, hN, hxN (mem_singleton x)⟩
+    obtain ⟨t, -, rfl⟩ := Real.smoothTransition.surjOn_Icc hs
+    exact isInvertible_flat_iff.1 (hinvN t y hy)
 
 /-! ### Moser's equation and the relative Moser theorems -/
 
@@ -606,10 +605,10 @@ theorem exists_diffeomorph_fix_eventually_mpullback_eq_of_mextDeriv_eq_sub
         (extChartAt I x x) → mfderiv I I Φ x = ContinuousLinearMap.id ℝ (TangentSpace I x) := by
   have h₁ := h₀.of_mextDeriv_eq_sub hβ
   -- Cut the Moser field off outside a neighbourhood of `K` on which the path stays nondegenerate.
-  obtain ⟨N, hN, hKN, hndN⟩ := exists_isOpen_forall_nondegenerate hK hnd
-  obtain ⟨ρ, hρ, hρ1, hρc, hρN, -⟩ := hK.exists_contMDiff_one_nhds_tsupport_subset I hN hKN
+  obtain ⟨ρ, hρ, hρ1, hρc, hρN, -⟩ := hK.exists_contMDiff_one_nhds_tsupport_subset I
+    (isOpen_setOf_forall_nondegenerate σ₀ σ₁) hnd
   obtain ⟨Φ, hΦK, hΦρ, hΦ, hΦ1, -⟩ := exists_diffeomorph_fix_eventually_mpullback_eq_of_cutoff
-    h₀ h₁ hρ hρc (fun x _ ↦ congrFun hβ x) (fun x hx ↦ hndN x (hρN hx)) hK hβK hρ1
+    h₀ h₁ hρ hρc (fun x _ ↦ congrFun hβ x) (fun x hx ↦ hρN hx) hK hβK hρ1
   exact ⟨Φ, hΦK, ⟨tsupport ρ, hρc, hΦρ⟩, hΦ, hΦ1⟩
 
 /-! ### Moser's argument on the domain of the flow -/

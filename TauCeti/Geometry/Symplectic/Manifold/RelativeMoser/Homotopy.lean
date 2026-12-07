@@ -13,9 +13,11 @@ public import Mathlib.Geometry.Manifold.Instances.Icc
 
 import TauCeti.Geometry.Manifold.Algebra.SMul
 import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
+import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator.FirstJet
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
+import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Manifold.TwoForm.Pullback
 
 /-!
@@ -29,7 +31,8 @@ the full tangent spaces of `M`, at every point of the image of `r`. **Moser's th
 partial diffeomorphism `Φ` of `M` such that
 
 * `Φ` fixes every point `x` over which `S` is stationary, `S(x, t) = x` for all `t`, and at which
-  `σ₀` is nondegenerate, and such points lie in its source and its target;
+  `σ₀` is nondegenerate, with identity differential there, and such points lie in its source and
+  its target;
 * `Φ` pulls `σ₁` back to `σ₀` at every point of its source;
 * `Φ` is natural: for every diffeomorphism `g` of `M` preserving `σ₀` and `σ₁` and commuting with
   `S`, `S(g x, t) = g (S(x, t))`, the source of `Φ` is invariant under `g` and `Φ ∘ g = g ∘ Φ`
@@ -42,7 +45,10 @@ operator of the cylinder to `S^* (σ₁ - σ₀)` gives a smooth one-form `β` o
 
 (`TauCeti.mextDeriv_homotopyOperator_mpullback`), the second pullback vanishing because
 `σ₁ - σ₀` vanishes along the image of `r`. The form `β` vanishes over every point at which `S` is
-stationary (`TauCeti.homotopyOperator_mpullback_apply_eq_zero`). The path `σ₀ + s (σ₁ - σ₀)`,
+stationary (`TauCeti.homotopyOperator_mpullback_apply_eq_zero`), and so does its first jet, since
+`σ₁ - σ₀` vanishes at such a point
+(`TauCeti.hasFDerivWithinAt_inChartAt_homotopyOperator_mpullback_of_forall_eq`); so the Moser flow
+fixes the point with identity differential. The path `σ₀ + s (σ₁ - σ₀)`,
 `s ∈ [0, 1]`, is nondegenerate on an open set `W`
 (`TauCeti.SmoothTwoForm.isOpen_setOf_forall_nondegenerate`), which contains the stationary points
 at which `σ₀` is nondegenerate, since the path is constant there. Moser's theorem on the domain of
@@ -58,7 +64,8 @@ equivariant, `Φ` is `G`-equivariant
 (`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_of_homotopy`); and an equivariant
 smooth map `Ψ : M → N`, a partial diffeomorphism symplectic along the image of `r`, is corrected by
 Moser's argument for `σ₀` and `Ψ^* σ` to an equivariant partial diffeomorphism symplectic on its
-whole source (`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_trans_of_homotopy`).
+whole source, which agrees with `Ψ` to first order at the stationary points
+(`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_apply_eq_of_homotopy`).
 
 This is the form of Moser's argument along a noncompact orbit of a proper group action. In the
 Marle–Guillemin–Sternberg local model `G ×_K Z` near an orbit, fibre scaling
@@ -70,14 +77,12 @@ compact group.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.isOpen_setOf_forall_nondegenerate`: the set of points at which the whole
-  path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, is nondegenerate is open.
 * `TauCeti.SmoothTwoForm.exists_partialDiffeomorph_fix_mpullback_eq_of_homotopy`: Moser's theorem
   along a deformation retraction, natural with respect to the diffeomorphisms commuting with it.
 * `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_of_homotopy`: its equivariant form,
   for any group acting by diffeomorphisms.
-* `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_trans_of_homotopy`: the equivariant
-  Moser correction of a smooth equivariant map symplectic along the image of `S(·, 0)`.
+* `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_apply_eq_of_homotopy`: the
+  equivariant Moser correction of a smooth equivariant map symplectic along the image of `S(·, 0)`.
 
 ## References
 
@@ -100,15 +105,6 @@ namespace TauCeti.SmoothTwoForm
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-
-/-- The set of points at which the whole path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, of two-forms is
-nondegenerate is open. -/
-theorem isOpen_setOf_forall_nondegenerate (σ₀ σ₁ : SmoothTwoForm I M) :
-    IsOpen {x | ∀ s ∈ Icc (0 : ℝ) 1, ((σ₀ + s • (σ₁ - σ₀)).bilinFormAt x).Nondegenerate} :=
-  isOpen_iff_forall_mem_open.2 fun x hx ↦ by
-    obtain ⟨N, hN, hxN, hnd⟩ := exists_isOpen_forall_nondegenerate isCompact_singleton
-      fun y hy ↦ by rwa [mem_singleton_iff.1 hy]
-    exact ⟨N, hnd, hN, hxN (mem_singleton x)⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- The homotopy formula for a homotopy `S` from a map `r = S(·, 0)` to the identity: if a closed
@@ -152,20 +148,22 @@ boundaryless Hausdorff manifold `M`, and let `S : M × [0, 1] → M` be a smooth
 `S(x, 0)`. Then there is a smooth partial diffeomorphism `Φ` of `M` such that
 
 * every point `x` over which `S` is stationary and at which `σ₀` is nondegenerate lies in the
-  source and the target of `Φ`, and `Φ x = x`;
+  source and the target of `Φ`, `Φ x = x`, and the differential of `Φ` at `x` is the identity;
 * `Φ` pulls `σ₁` back to `σ₀` at every point of its source;
 * `Φ` is natural: for every diffeomorphism `g` of `M` preserving `σ₀` and `σ₁` with
   `S(g x, t) = g (S(x, t))`, the source of `Φ` is invariant under `g` and `Φ ∘ g = g ∘ Φ` there.
 
 The primitive of `σ₁ - σ₀` in Moser's argument is the homotopy operator of `S^* (σ₁ - σ₀)`,
-which every such `g` preserves. No compactness is assumed. -/
+which every such `g` preserves, and which has zero first jet at each stationary point `x`, where
+`σ₁ - σ₀` vanishes. No compactness is assumed. -/
 theorem exists_partialDiffeomorph_fix_mpullback_eq_of_homotopy {σ₀ σ₁ : SmoothTwoForm I M}
     (h₀ : σ₀.IsClosed) (h₁ : σ₁.IsClosed) {S : M × Icc (0 : ℝ) 1 → M}
     (hS : ContMDiff (I.prod (𝓡∂ 1)) I ∞ S) (hS₁ : ∀ x, S (x, 1) = x)
     (hS₀ : ∀ x, σ₁.val (S (x, 0)) = σ₀.val (S (x, 0))) :
     ∃ Φ : PartialDiffeomorph I I M M ∞,
       (∀ x, (∀ t, S (x, t) = x) → (σ₀.bilinFormAt x).Nondegenerate →
-        x ∈ Φ.source ∧ x ∈ Φ.target ∧ Φ x = x) ∧
+        x ∈ Φ.source ∧ x ∈ Φ.target ∧ Φ x = x ∧
+          mfderiv I I Φ x = ContinuousLinearMap.id ℝ (TangentSpace I x)) ∧
       (∀ x ∈ Φ.source, mpullback I I Φ σ₁.val x = σ₀.val x) ∧
       ∀ g : M ≃ₘ⟮I, I⟯ M, mpullback I I g σ₀.val = σ₀.val → mpullback I I g σ₁.val = σ₁.val →
         (∀ x t, S (g x, t) = g (S (x, t))) →
@@ -184,17 +182,28 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_homotopy {σ₀ σ₁ : Sm
       mpullback I I (Subtype.val : W → M) (σ₁ - σ₀).val := by
     rw [SmoothForm.coe_mpullback, ← mpullback_mextDeriv contMDiff_subtypeVal
       ((isSmoothBundleForm_def 1 β.val).mpr (β.isSmoothForm.of_le (by simp)).contMDiff), hdβ]
-  obtain ⟨Φ, -, -, hfix, hΦσ, -, hnat⟩ :=
+  obtain ⟨Φ, -, -, hfix, hΦσ, hid, hnat⟩ :=
     exists_partialDiffeomorph_fix_mpullback_eq_of_opens W h₀ hdβW fun _ hx ↦ hx
   refine ⟨Φ, fun x hx hnd ↦ ?_, hΦσ, fun g hg₀ hg₁ hgS ↦ ?_⟩
   · -- At a stationary point the forms agree, so the path is constant there and `β` vanishes.
-    have hxW : x ∈ W := fun s _ ↦ by
-      have h := hS₀ x
-      rw [hx] at h
-      rwa [bilinFormAt_add_smul_sub_of_eq h]
-    refine hfix ⟨x, hxW⟩ ?_
-    rw [SmoothForm.coe_mpullback, mpullback_subtype_val_apply, hβ]
-    exact homotopyOperator_mpullback_apply_eq_zero hx _
+    have h := hS₀ x
+    rw [hx] at h
+    have hxW : x ∈ W := fun s _ ↦ by rwa [bilinFormAt_add_smul_sub_of_eq h]
+    have hβ₀ : β.val x = 0 := hβ ▸ homotopyOperator_mpullback_apply_eq_zero hx _
+    have hβx : (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal β).val ⟨x, hxW⟩ = 0 := by
+      rwa [SmoothForm.coe_mpullback, mpullback_subtype_val_apply]
+    obtain ⟨hxs, hxt, hΦx⟩ := hfix ⟨x, hxW⟩ hβx
+    refine ⟨hxs, hxt, hΦx, hid ⟨x, hxW⟩ hβx ?_⟩
+    -- Even the first jet of `β` vanishes at `x`, since `σ₁ - σ₀` vanishes at `x = S (x, t)`.
+    have hjet := hasFDerivWithinAt_inChartAt_homotopyOperator_mpullback_of_forall_eq
+      (hS.of_le (by simp)) hx ((σ₁ - σ₀).isSmoothForm.of_le (by simp))
+      (by rw [AddSubgroupClass.coe_sub, Pi.sub_apply, h, sub_self])
+    rw [← hβ] at hjet
+    rw [SmoothForm.coe_mpullback]
+    refine (hasFDerivWithinAt_inChartAt_mpullback_of_apply_eq_zero
+      contMDiff_subtypeVal.contMDiffAt hβ₀ hjet).hasFDerivAt ?_
+    rw [ModelWithCorners.Boundaryless.range_eq_univ]
+    exact Filter.univ_mem
   · -- `g` preserves `W`, and the primitive since it commutes with `S`.
     have hgW (x : M) : x ∈ W ↔ g x ∈ W := (forall_nondegenerate_apply_iff g hg₀ hg₁ x).symm
     have hgΔ : mpullback I I g (σ₁ - σ₀).val = (σ₁ - σ₀).val := by
@@ -212,25 +221,27 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_homotopy {σ₀ σ₁ : Sm
 /-- **Equivariant Moser's theorem along an equivariant deformation retraction.** Let a group `G`
 act on a boundaryless Hausdorff manifold `M` by diffeomorphisms preserving closed two-forms `σ₀`
 and `σ₁`, and let `S : M × [0, 1] → M` be a `G`-equivariant smooth homotopy from `S(·, 0)` to the
-identity such that `σ₁` and `σ₀` agree at every point `S(x, 0)`. If `S` is stationary over `x₀` and
-`σ₀` is nondegenerate at `x₀`, there is a `G`-equivariant smooth partial diffeomorphism `Φ` of `M`,
-with `G`-invariant source containing `x₀` and `Φ x₀ = x₀`, which pulls `σ₁` back to `σ₀` on its
-whole source. The group `G` need not be compact, nor even topological. -/
+identity such that `σ₁` and `σ₀` agree at every point `S(x, 0)`. Then there is a `G`-equivariant
+smooth partial diffeomorphism `Φ` of `M`, with `G`-invariant source, which pulls `σ₁` back to `σ₀`
+on its whole source, and which fixes every point `x` over which `S` is stationary and at which
+`σ₀` is nondegenerate, with identity differential there; such points lie in its source. The group
+`G` need not be compact, nor even topological. -/
 theorem exists_equivariant_partialDiffeomorph_of_homotopy {G : Type*} [Group G] [MulAction G M]
     [ContMDiffConstSMul I ∞ G M] {σ₀ σ₁ : SmoothTwoForm I M} (h₀ : σ₀.IsClosed) (h₁ : σ₁.IsClosed)
     (hσ₀ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x) (contMDiff_const_smul g) σ₀ = σ₀)
     (hσ₁ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x) (contMDiff_const_smul g) σ₁ = σ₁)
     {S : M × Icc (0 : ℝ) 1 → M} (hS : ContMDiff (I.prod (𝓡∂ 1)) I ∞ S) (hS₁ : ∀ x, S (x, 1) = x)
     (hS₀ : ∀ x, σ₁.val (S (x, 0)) = σ₀.val (S (x, 0)))
-    (hSG : ∀ (g : G) x t, S (g • x, t) = g • S (x, t)) {x₀ : M} (hx₀ : ∀ t, S (x₀, t) = x₀)
-    (hnd : (σ₀.bilinFormAt x₀).Nondegenerate) :
-    ∃ Φ : PartialDiffeomorph I I M M ∞, x₀ ∈ Φ.source ∧ Φ x₀ = x₀ ∧
+    (hSG : ∀ (g : G) x t, S (g • x, t) = g • S (x, t)) :
+    ∃ Φ : PartialDiffeomorph I I M M ∞,
+      (∀ x, (∀ t, S (x, t) = x) → (σ₀.bilinFormAt x).Nondegenerate →
+        x ∈ Φ.source ∧ Φ x = x ∧ mfderiv I I Φ x = ContinuousLinearMap.id ℝ (TangentSpace I x)) ∧
       (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
       σ₀.IsSymplecticMapOn σ₁ Φ Φ.source := by
   obtain ⟨Φ, hfix, hΦσ, hnat⟩ :=
     exists_partialDiffeomorph_fix_mpullback_eq_of_homotopy h₀ h₁ hS hS₁ hS₀
-  obtain ⟨hx₀s, -, hΦx₀⟩ := hfix x₀ hx₀ hnd
-  refine ⟨Φ, hx₀s, hΦx₀, fun g ↦ ?_, isSymplecticMapOn_iff.2 fun x hx v w ↦ ?_⟩
+  refine ⟨Φ, fun x hx hnd ↦ (hfix x hx hnd).imp_right And.right, fun g ↦ ?_,
+    isSymplecticMapOn_iff.2 fun x hx v w ↦ ?_⟩
   · -- Each `g` acts by a diffeomorphism preserving both forms and commuting with `S`.
     have h := hnat (Diffeomorph.constSmul I ∞ g)
     have hg : ⇑(Diffeomorph.constSmul I ∞ g : M ≃ₘ⟮I, I⟯ M) = fun x ↦ g • x :=
@@ -249,16 +260,17 @@ Let a group `G` act by diffeomorphisms on a boundaryless Hausdorff manifold `M` 
 `N`, preserving closed two-forms `θ` on `M` and `σ` on `N`, and let `Ψ : M → N` be a smooth
 `G`-equivariant map which is a partial diffeomorphism on a `G`-invariant source. Let
 `S : M × [0, 1] → M` be a `G`-equivariant smooth homotopy from `S(·, 0)` to the identity such that
-`Ψ` is symplectic from `θ` to `σ` at every point `S(x, 0)`. If `S` is stationary over a point
-`x₀` of the source of `Ψ` at whose image `σ` is nondegenerate, there is a `G`-equivariant partial
-diffeomorphism `Φ` from `M` into `N`, with `G`-invariant source containing `x₀` and `Φ x₀ = Ψ x₀`,
-which pulls `σ` back to `θ` on its whole source.
+`Ψ` is symplectic from `θ` to `σ` at every point `S(x, 0)`. Then there is a `G`-equivariant
+partial diffeomorphism `Φ` from `M` into `N`, with `G`-invariant source, which pulls `σ` back to
+`θ` on its whole source, and which agrees with `Ψ` to first order at every point `x` of the source
+of `Ψ` over which `S` is stationary and at whose image `σ` is nondegenerate: such `x` lie in the
+source of `Φ`, `Φ x = Ψ x`, and `Φ` and `Ψ` have the same differential at `x`.
 
 This is Moser's argument along `S` for `θ` and `Ψ^* σ` on `M`, followed by `Ψ`. No compactness is
 assumed: this is the form of Moser's argument along a noncompact orbit, as in
 `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq` for compact
 groups. -/
-theorem exists_equivariant_partialDiffeomorph_trans_of_homotopy {G : Type*} [Group G]
+theorem exists_equivariant_partialDiffeomorph_apply_eq_of_homotopy {G : Type*} [Group G]
     [MulAction G M] [ContMDiffConstSMul I ∞ G M] [MulAction G N] [ContMDiffConstSMul I' ∞ G N]
     {θ : SmoothTwoForm I M} {σ : SmoothTwoForm I' N} (hθ : θ.IsClosed) (hσ : σ.IsClosed)
     (hθG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x) (contMDiff_const_smul g) θ = θ)
@@ -267,34 +279,36 @@ theorem exists_equivariant_partialDiffeomorph_trans_of_homotopy {G : Type*} [Gro
     (hΨG : ∀ (g : G) x, Ψ (g • x) = g • Ψ x) (hΨs : ∀ g : G, ∀ x ∈ Ψ.source, g • x ∈ Ψ.source)
     {S : M × Icc (0 : ℝ) 1 → M} (hS : ContMDiff (I.prod (𝓡∂ 1)) I ∞ S) (hS₁ : ∀ x, S (x, 1) = x)
     (hS₀ : θ.IsSymplecticMapOn σ Ψ (range fun x ↦ S (x, 0)))
-    (hSG : ∀ (g : G) x t, S (g • x, t) = g • S (x, t)) {x₀ : M} (hx₀ : ∀ t, S (x₀, t) = x₀)
-    (hx₀Ψ : x₀ ∈ Ψ.source) (hnd : (σ.bilinFormAt (Ψ x₀)).Nondegenerate) :
-    ∃ Φ : PartialDiffeomorph I I' M N ∞, x₀ ∈ Φ.source ∧ Φ x₀ = Ψ x₀ ∧
+    (hSG : ∀ (g : G) x t, S (g • x, t) = g • S (x, t)) :
+    ∃ Φ : PartialDiffeomorph I I' M N ∞,
+      (∀ x, (∀ t, S (x, t) = x) → x ∈ Ψ.source → (σ.bilinFormAt (Ψ x)).Nondegenerate →
+        x ∈ Φ.source ∧ Φ x = Ψ x ∧ mfderiv I I' Φ x = mfderiv I I' Ψ x) ∧
       (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
       θ.IsSymplecticMapOn σ Φ Φ.source := by
   -- `Ψ^* σ` is a closed invariant form, agreeing with `θ` at the points `S(x, 0)`.
   have hd := hΨ.mdifferentiable (by simp)
-  have hgM (g : G) := (contMDiff_const_smul (I := I) (n := ∞) (M := M) g).mdifferentiable (by simp)
-  have hgN (g : G) := (contMDiff_const_smul (I := I') (n := ∞) (M := N) g).mdifferentiable (by simp)
   have hσ₁G (g : G) : SmoothForm.mpullback (fun x : M ↦ g • x) (contMDiff_const_smul g)
-      (SmoothForm.mpullback Ψ hΨ σ) = SmoothForm.mpullback Ψ hΨ σ := by
-    refine Subtype.ext ?_
-    rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, ← mpullback_comp (hgM g) hd,
-      show ⇑Ψ ∘ (fun x ↦ g • x) = (fun y ↦ g • y) ∘ ⇑Ψ from funext (hΨG g),
-      mpullback_comp hd (hgN g), ← SmoothForm.coe_mpullback _ (contMDiff_const_smul g), hσG g]
+      (SmoothForm.mpullback Ψ hΨ σ) = SmoothForm.mpullback Ψ hΨ σ :=
+    Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans
+      (SmoothForm.mpullback_smul_mpullback_of_map_smul hΨ (hΨG g)
+        ((SmoothForm.coe_mpullback _ _ _).symm.trans (congrArg Subtype.val (hσG g)))))
   have hS₀' (x : M) : (SmoothForm.mpullback Ψ hΨ σ).val (S (x, 0)) = θ.val (S (x, 0)) :=
     SmoothBundleForm.apply_eq_of_eval₂_eq fun v w ↦
       (SmoothForm.eval₂_mpullback _ _ _ _ _ _).trans (hS₀.apply ⟨x, rfl⟩ v w)
-  -- `θ` is nondegenerate at `x₀`, where `dΨ` is invertible and carries `σ` to `θ`.
-  have hinv := Ψ.isInvertible_mfderiv (by simp) hx₀Ψ
-  have hndθ := (nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq
-    ⟨hinv.injective, hinv.surjective⟩ (hS₀.apply ⟨x₀, hx₀ 0⟩)).2 hnd
   -- Moser's argument for `θ` and `Ψ^* σ`, followed by `Ψ`.
-  obtain ⟨Φ, hx₀Φ, hΦx₀, hΦG, hΦσ⟩ := exists_equivariant_partialDiffeomorph_of_homotopy hθ
-    (hσ.mpullback Ψ hΨ) hθG hσ₁G hS hS₁ hS₀' hSG hx₀ hndθ
+  obtain ⟨Φ, hfix, hΦG, hΦσ⟩ := exists_equivariant_partialDiffeomorph_of_homotopy hθ
+    (hσ.mpullback Ψ hΨ) hθG hσ₁G hS hS₁ hS₀' hSG
   have hsrc : (Φ.trans Ψ).source = Φ.source ∩ Φ ⁻¹' Ψ.source := Φ.trans_source Ψ
-  refine ⟨Φ.trans Ψ, hsrc ▸ ⟨hx₀Φ, by rwa [mem_preimage, hΦx₀]⟩,
-    by rw [PartialDiffeomorph.coe_trans, comp_apply, hΦx₀], fun g x hx ↦ ?_, ?_⟩
+  refine ⟨Φ.trans Ψ, fun x hx hxΨ hnd ↦ ?_, fun g x hx ↦ ?_, ?_⟩
+  · -- `θ` is nondegenerate at `x`, where `dΨ` is invertible and carries `σ` to `θ`.
+    have hinv := Ψ.isInvertible_mfderiv (by simp) hxΨ
+    obtain ⟨hxΦ, hΦx, hdΦ⟩ := hfix x hx ((nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq
+      ⟨hinv.injective, hinv.surjective⟩ (hS₀.apply ⟨x, hx 0⟩)).2 hnd)
+    refine ⟨hsrc ▸ ⟨hxΦ, by rwa [mem_preimage, hΦx]⟩,
+      by rw [PartialDiffeomorph.coe_trans, comp_apply, hΦx], ?_⟩
+    rw [PartialDiffeomorph.coe_trans, mfderiv_comp x (hd _) (Φ.mdifferentiableAt (by simp) hxΦ),
+      hΦx, hdΦ]
+    rfl
   · rw [hsrc] at hx ⊢
     rw [PartialDiffeomorph.coe_trans, comp_apply, comp_apply]
     obtain ⟨h₁, h₂⟩ := hΦG g x hx.1

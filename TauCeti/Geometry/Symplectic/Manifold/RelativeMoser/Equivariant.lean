@@ -152,13 +152,13 @@ theorem exists_equivariant_diffeomorph_fix_eventually_mpullback_eq {σ₀ σ₁ 
       rw [hβ _ (hx a), ← mpullback_apply, AddSubgroupClass.coe_sub, map_sub, hG₀, hG₁]
     simp [SmoothForm.measureAverage_apply, mextDerivₗ_apply, hpull]
   -- An invariant cut-off supported where `dβ' = σ₁ - σ₀` and the path is nondegenerate.
-  obtain ⟨N, hN, hKN, hndN⟩ := exists_isOpen_forall_nondegenerate hK hnd
   obtain ⟨ρ, hρ, hρ1, hρc, hρW, -, hρG⟩ :=
     hK.exists_contMDiff_one_nhds_tsupport_subset_of_smul_mem I IG
-      ((TauCeti.isOpen_setOf_forall_smul_mem (G := G) hU).inter hN)
-      (fun x hx ↦ ⟨fun a ↦ hKU (hKG a x hx), hKN hx⟩) hKG
+      ((TauCeti.isOpen_setOf_forall_smul_mem (G := G) hU).inter
+        (isOpen_setOf_forall_nondegenerate σ₀ σ₁))
+      (fun x hx ↦ ⟨fun a ↦ hKU (hKG a x hx), hnd x hx⟩) hKG
   obtain ⟨Φ, hΦK, hΦρ, hΦ, hΦ1, hΦG⟩ := exists_diffeomorph_fix_eventually_mpullback_eq_of_cutoff
-    h₀ h₁ hρ hρc (fun x hx ↦ hdβ' x (hρW hx).1) (fun x hx ↦ hndN x (hρW hx).2) hK
+    h₀ h₁ hρ hρc (fun x hx ↦ hdβ' x (hρW hx).1) (fun x hx ↦ (hρW hx).2) hK
     (fun x hx ↦ SmoothForm.measureAverage_eq_zero_of_forall_smul IG μ β fun a ↦
       hβK _ (hKG a x hx)) hρ1
   refine ⟨Φ, hΦK, ⟨tsupport ρ, hρc, hΦρ⟩, hΦ, fun x hx hjet ↦ hΦ1 x hx ?_, fun a x ↦

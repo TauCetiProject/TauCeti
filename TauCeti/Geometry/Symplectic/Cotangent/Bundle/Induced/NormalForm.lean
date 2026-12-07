@@ -12,6 +12,8 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Pullback
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Homotopy
+import TauCeti.Logic.Equiv.PartialEquiv
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The local normal form of a proper Hamiltonian action
@@ -61,7 +63,7 @@ The proof has two steps.
   `([g, z], t) ↦ [g, t • z]` (`TauCeti.BalancedProduct.fiberScaling`) is a `G`-equivariant
   deformation retraction of `Y` onto the zero orbit, so the homotopy operator turns it into a
   `G`-invariant primitive of `Ψ^* σ - Ω`, with no averaging over `G`. Moser's argument with this
-  primitive (`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_trans_of_homotopy`)
+  primitive (`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_apply_eq_of_homotopy`)
   corrects `Ψ` to an equivariant partial diffeomorphism pulling `σ` back to `Ω` on its whole
   invariant source; its inverse is the normal form as a map into the model.
 * **Matching the moment maps.** The maps `μ_Y ∘ Φ` and `μ` are both moment maps of the action for
@@ -139,20 +141,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-! ### Moser's argument along the fibre scaling of the local model -/
 
-omit [IsClosed (K : Set G)] [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K]
-  [FiniteDimensional ℝ 𝔪] [FiniteDimensional ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
-include F in
-/-- The action of `K` on the fibre `𝔪* × V` of the local model commutes with real scalars: on `V`
-by assumption, and on `𝔪*` since it is additive and continuous there. -/
-private theorem smulCommClass_strongDual_prod : SMulCommClass K ℝ (StrongDual ℝ 𝔪 × V) := by
-  have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
-    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
-  refine ⟨fun k t z ↦ Prod.ext ?_ (smul_comm k t z.2)⟩
-  have hc : Continuous fun a : StrongDual ℝ 𝔪 ↦ k • a :=
-    continuous_fst.comp ((continuous_const_smul k).comp (continuous_id.prodMk
-      (continuous_const (y := (0 : V)))))
-  exact map_real_smul (DistribSMul.toAddMonoidHom (StrongDual ℝ 𝔪) k) hc t z.1
-
 /-- The symplectic part of the local normal form, as a map out of the model. Moser's argument
 along the fibre scaling `([g, z], t) ↦ [g, t • z]` of the local model, a `G`-equivariant
 deformation retraction onto the zero orbit, corrects the tube of the linear normal form `e` to an
@@ -208,7 +196,7 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq
   -- The local model is Hausdorff since `K` acts continuously on the fibre, and `K` acts linearly.
   have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
     ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
-  have := smulCommClass_strongDual_prod (K := K) (𝔪 := 𝔪) (V := V) (F := F)
+  have := ContinuousConstSMul.smulCommClass_real K (StrongDual ℝ 𝔪 × V)
   set y₀ := BalancedProduct.mk K (K.toRightTranslation (1 : G)) (0 : StrongDual ℝ 𝔪 × V)
   have hmk (g : G) : BalancedProduct.mk K (K.toRightTranslation g) (0 : StrongDual ℝ 𝔪 × V) =
       g • y₀ := by
@@ -232,14 +220,15 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq
     simp only [hS, Set.Icc.coe_zero, BalancedProduct.fiberScaling_mk, zero_smul] at hy
     subst hy
     exact hΨσ g
-  obtain ⟨Φ, hy₀Φ, hΦy₀, hΦG, hΦσ⟩ :=
-    SmoothTwoForm.exists_equivariant_partialDiffeomorph_trans_of_homotopy
+  obtain ⟨Φ, hfix, hΦG, hΦσ⟩ :=
+    SmoothTwoForm.exists_equivariant_partialDiffeomorph_apply_eq_of_homotopy
       (isClosed_balancedProductInducedForm (isClosed_localModelForm (𝔪 := 𝔪) ωV)) hσc
       mpullback_smul_balancedProductInducedForm hσ Ψ hΨ hΨG hΨs
       ((BalancedProduct.contMDiff_fiberScaling (I := I) (F := F)).comp
         (contMDiff_fst.prodMk (contMDiff_subtypeVal_Icc.comp contMDiff_snd)))
       (fun y ↦ by simp) hS₀ (fun g y t ↦ BalancedProduct.fiberScaling_smul _ g y)
-      (fun t ↦ by simp [y₀]) (hsource ▸ ⟨1, 0, h0U, rfl⟩) (hy₀ ▸ hnd)
+  obtain ⟨hy₀Φ, hΦy₀, -⟩ :=
+    hfix y₀ (fun t ↦ by simp [y₀]) (hsource ▸ ⟨1, 0, h0U, rfl⟩) (hy₀ ▸ hnd)
   exact ⟨Φ, fun g ↦ hmk g ▸ ⟨(hΦG g y₀ hy₀Φ).1, by rw [(hΦG g y₀ hy₀Φ).2, hΦy₀, hy₀]⟩, hΦG,
     SmoothTwoForm.isSymplecticMapOn_iff.1 hΦσ⟩
 
@@ -311,9 +300,7 @@ theorem exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq
   · -- `Ψ⁻¹` is equivariant on the invariant target of `Ψ`, since `Ψ` is on its source.
     rw [PartialDiffeomorph.symm_toPartialEquiv, PartialEquiv.symm_source] at hx
     rw [PartialEquiv.symm_source]
-    obtain ⟨hgy, hΨg⟩ := hΨG g _ (Ψ.map_target hx)
-    rw [Ψ.right_inv hx] at hΨg
-    exact ⟨hΨg ▸ Ψ.map_source hgy, by rw [← hΨg, Ψ.left_inv hgy]⟩
+    exact Ψ.toPartialEquiv.symm_map_of_intertwines (f := (g • ·)) (A := (g • ·)) (hΨG g) hx
 
 /-- **The local normal form of a proper Hamiltonian action** (Marle, Guillemin–Sternberg,
 Bates–Lerman). Let a Lie group `G` act smoothly and properly on `M`, preserving a closed two-form

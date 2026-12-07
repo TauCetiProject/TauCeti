@@ -20,8 +20,9 @@ fibre coordinate,
 is well defined on the balanced product `G ×_K Z = (G × Z) / K`, `k • (g, z) = (g k⁻¹, k • z)`,
 because the action of `K` commutes with scalar multiplication
 (`TauCeti.BalancedProduct.fiberScaling`). It commutes with the action `k • [g, z] = [k g, z]` of
-`G` (`TauCeti.BalancedProduct.fiberScaling_smul`), it is the identity at `t = 1`, and at `t = 0`
-it retracts `G ×_K Z` onto the zero orbit `{[g, 0]}`, which it fixes at all times. So
+`G` (`TauCeti.BalancedProduct.fiberScaling_smul`), it is the identity at `t = 1`, scaling by `t`
+and then by `s` is scaling by `s * t` (`TauCeti.BalancedProduct.fiberScaling_fiberScaling`), and
+at `t = 0` it retracts `G ×_K Z` onto the zero orbit `{[g, 0]}`, which it fixes at all times. So
 `([g, z], t) ↦ [g, t • z]`, `t ∈ [0, 1]`, is a `G`-equivariant deformation retraction of
 `G ×_K Z` onto the orbit of `[1, 0]`; for `Z` a vector space it plays the part of the fibre scaling
 of a vector bundle, without any vector bundle structure on `G ×_K Z`.
@@ -68,6 +69,12 @@ theorem fiberScaling_mk (t : ℝ) (g : G) (z : Z) :
 @[simp]
 theorem fiberScaling_one (y : BalancedProduct K K.RightTranslation Z) : fiberScaling 1 y = y :=
   y.induction_on_toRightTranslation fun g z ↦ by simp
+
+/-- Fibre scaling by `t` followed by fibre scaling by `s` is fibre scaling by `s * t`. -/
+@[simp]
+theorem fiberScaling_fiberScaling (s t : ℝ) (y : BalancedProduct K K.RightTranslation Z) :
+    fiberScaling s (fiberScaling t y) = fiberScaling (s * t) y :=
+  y.induction_on_toRightTranslation fun g z ↦ by simp [mul_smul]
 
 /-- Fibre scaling by `0` retracts `G ×_K Z` onto the orbit of `[1, 0]`: it sends `[g, z]` to
 `g • [1, 0]`. -/
