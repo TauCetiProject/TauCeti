@@ -48,6 +48,8 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
 * `TauCeti.alternatingFormEquiv_wedge`: the identification carries `x ∧ y` to the wedge of forms.
 * `TauCeti.alternatingFormEquiv_koszulDifferential`: it carries the contraction by `⟪u, ·⟫` to
   the interior product by `u`.
+* `TauCeti.ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti`: the covector `⟪u, ·⟫` is the
+  form of `u`.
 * `TauCeti.alternatingFormEquiv_wedgeLeft_apply`: it carries exterior multiplication by `u` to
   the wedge with the covector `⟪u, ·⟫`.
 * `TauCeti.curryLeftFlipL_wedgeCovector_add`: the anticommutation relation
@@ -186,6 +188,14 @@ private theorem alternatingFormEquiv_apply_comp_cast {a b : ℕ} (h : a = b) (x 
   obtain rfl : x = y := Subtype.ext hxy
   simp
 
+/-- **A covector is the form of a one-vector**: the covector `⟪u, ·⟫` is the one-form of
+`u ∈ ⋀¹ V`. -/
+theorem ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti (u : V) :
+    ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u) =
+      alternatingFormEquiv V 1 (ιMulti ℝ 1 ![u]) := by
+  ext v
+  simp [inner_ιMulti_ιMulti]
+
 /-- **Exterior multiplication is the wedge with a covector**: the form of `u ∧ x` for
 `x ∈ ⋀ᵏ V` is the wedge `⟪u, ·⟫ ∧ α` of the covector of `u` with the form `α` of `x`, whose degree
 `1 + k` is identified with `k + 1` by `Fin.cast`. -/
@@ -194,11 +204,8 @@ theorem alternatingFormEquiv_wedgeLeft_apply (u : V) {k : ℕ} (x : ⋀[ℝ]^k V
     alternatingFormEquiv V (k + 1) (ExteriorAlgebra.wedgeLeft u k x) v =
       (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u)).wedge
         (alternatingFormEquiv V k x) (v ∘ Fin.cast (Nat.add_comm 1 k)) := by
-  have hu : ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ u) =
-      alternatingFormEquiv V 1 (ιMulti ℝ 1 ![u]) := by
-    ext v
-    simp [inner_ιMulti_ιMulti]
-  rw [hu, ← alternatingFormEquiv_wedge, alternatingFormEquiv_apply_comp_cast]
+  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti, ← alternatingFormEquiv_wedge,
+    alternatingFormEquiv_apply_comp_cast]
   simp [ExteriorAlgebra.ιMulti_apply]
 
 /-- **The interior product of a two-form**: the interior product by `u` of the form of
