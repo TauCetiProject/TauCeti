@@ -349,6 +349,29 @@ theorem ofLeftSlicesSliceLeftIso_hom_hom_app (c : C) (d : Dᵒᵖ) :
 theorem ofLeftSlicesSliceLeftIso_inv_hom_app (c : C) (d : Dᵒᵖ) :
     (ofLeftSlicesSliceLeftIso Φ c).inv.hom.app d = 𝟙 ((Φ.obj c).obj.obj d) := (rfl)
 
+/-- The left slices of `ofLeftSlices Φ` are the values of `Φ`, naturally in the right
+variable: `ofLeftSlices` is a converse of `leftSlices`. -/
+def leftSlicesOfLeftSlicesIso : leftSlices (ofLeftSlices Φ) ≅ unopUnop C ⋙ Φ :=
+  NatIso.ofComponents (fun c ↦ ofLeftSlicesSliceLeftIso Φ c.unop.unop) fun g ↦ by
+    apply ObjectProperty.hom_ext
+    apply NatTrans.ext
+    funext d
+    -- `g` acts on both sides through `Φ`, and the components are identities.
+    simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+      ofLeftSlicesSliceLeftIso_hom_hom_app, leftSlices_map_hom_app, Functor.comp_map,
+      unopUnop_map, ofLeftSlices_obj_map_id_tmul_op, op_unop]
+    exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+@[simp]
+theorem leftSlicesOfLeftSlicesIso_hom_app (c : Cᵒᵖᵒᵖ) :
+    (leftSlicesOfLeftSlicesIso Φ).hom.app c = (ofLeftSlicesSliceLeftIso Φ c.unop.unop).hom :=
+  (rfl)
+
+@[simp]
+theorem leftSlicesOfLeftSlicesIso_inv_app (c : Cᵒᵖᵒᵖ) :
+    (leftSlicesOfLeftSlicesIso Φ).inv.app c = (ofLeftSlicesSliceLeftIso Φ c.unop.unop).inv :=
+  (rfl)
+
 variable {Φ} {Φ' : C ⥤ ModCat.{w} D} [Φ'.Additive]
 
 /-- An isomorphism `Φ ≅ Φ'` gives an isomorphism `ofLeftSlices Φ ≅ ofLeftSlices Φ'` whose

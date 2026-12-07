@@ -273,8 +273,7 @@ theorem Bimod.tensorLeftEquivalence_inverse (P : Bimod.{v} D C) (Q : Bimod.{v} C
 
 /-- **Morita equivalence via invertible bimodules.** The module categories of `C` and `D` are
 equivalent if and only if there are bimodules `P : Bimod D C` and `Q : Bimod C D` with
-`Q ⊗_D P ≅ C(-, -)` and `P ⊗_C Q ≅ D(-, -)`. Given an equivalence `e`, `P` and `Q` are the
-Eilenberg–Watts bimodules of `e` and of its inverse. -/
+`Q ⊗_D P ≅ C(-, -)` and `P ⊗_C Q ≅ D(-, -)`. -/
 theorem nonempty_equivalence_iff_exists_invertible_bimod :
     Nonempty (ModCat.{v} C ≌ ModCat.{v} D) ↔
       ∃ (P : Bimod.{v} D C) (Q : Bimod.{v} C D),

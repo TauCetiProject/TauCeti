@@ -170,19 +170,20 @@ theorem tensorLeftEilenbergWattsHom_app_yoneda (c : C) :
   apply NatTrans.ext
   funext d
   rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-    ofLeftSlicesSliceLeftIso_hom_hom_app]
+    ofLeftSlicesSliceLeftIso_hom_hom_app, tensorLeftYonedaIso_hom_hom_app]
   refine Eq.trans ?_ (Category.comp_id _).symm
   refine tensorObj_hom_ext fun X m g ↦ ?_
   -- An element of the representable module `Hom(-, c)` at `X` is a morphism `X ⟶ c`.
   have hg : yonedaHomEquiv.symm g = (ModCat.yoneda C).map (g : X ⟶ c) :=
     (AddEquiv.symm_apply_eq _).2 (yonedaHomEquiv_yoneda_map g).symm
-  refine (tensorLeftEilenbergWattsHom_app_hom_app_tmul E _ d X m g).trans (Eq.trans ?_
-    ((ConcreteCategory.congr_hom (tensorLeftYonedaIso_hom_hom_app (eilenbergWatts E) c d)
-      (ModCat.tmul (G := (eilenbergWatts E).sliceRight d.unop) X m g)).trans
-        (tensorObjYonedaIso_hom_tmul _ m (g : X ⟶ c))).symm)
-  -- Both sides act on `m` through `g`, by the definition of `eilenbergWatts E`.
-  rw [hg]
-  exact (ConcreteCategory.congr_hom (ofLeftSlices_sliceRight_obj_map _ d.unop g.op.op) m).symm
+  -- The comparison sends `m ⊗ g` to `E(Hom(-, g))(m)`.
+  have h₁ := tensorLeftEilenbergWattsHom_app_hom_app_tmul E ((ModCat.yoneda C).obj c) d X m g
+  rw [hg] at h₁
+  -- Yoneda cancellation sends `m ⊗ g` to the action of `g` on `m`, which is
+  -- `E(Hom(-, g))(m)` by the definition of `eilenbergWatts E`.
+  have h₂ := tensorObjYonedaIso_hom_tmul ((eilenbergWatts E).sliceRight d.unop) m (g : X ⟶ c)
+  rw [ofLeftSlices_sliceRight_obj_map] at h₂
+  exact h₁.trans h₂.symm
 
 /-- At a representable module `Hom(-, c)`, the Eilenberg–Watts comparison is invertible. -/
 instance (c : C) :
@@ -226,12 +227,15 @@ private def curryLeftEilenbergWattsTensorLeftIso :
         -- An element of the representable module at `X` is a morphism into `c.unop.unop`.
         change X ⟶ c.unop.unop at k
         -- `g` acts on `M ⊗_C Hom(-, c)` through the representable, that is, by composition.
-        refine (congrArg _ ((ConcreteCategory.congr_hom
-          (ofLeftSlices_sliceRight_obj_map _ d.unop g) _).trans
-            (tensorLeft_map_hom_app_tmul M ((ModCat.yoneda C).map g.unop.unop) (op d.unop)
-              X m k))).trans ?_
-        refine (tensorObjYonedaIso_hom_tmul (M.sliceRight d.unop) m _).trans ?_
-        refine Eq.trans ?_ (congrArg _ (tensorObjYonedaIso_hom_tmul (M.sliceRight d.unop) m k)).symm
+        have h := (ConcreteCategory.congr_hom
+          (ofLeftSlices_sliceRight_obj_map (ModCat.yoneda C ⋙ tensorLeft M) d.unop g)
+            (ModCat.tmul (G := M.sliceRight d.unop) X m k)).trans
+          (tensorLeft_map_hom_app_tmul M ((ModCat.yoneda C).map g.unop.unop) (op d.unop) X m k)
+        -- Yoneda cancellation turns both sides into actions on `m`: by `k ≫ g` on the left,
+        -- and by `k` and then `g` on the right.
+        have h₁ := tensorObjYonedaIso_hom_tmul (M.sliceRight d.unop) m (k ≫ g.unop.unop)
+        have h₂ := tensorObjYonedaIso_hom_tmul (M.sliceRight d.unop) m k
+        refine (congrArg _ h).trans (h₁.trans (Eq.trans ?_ (congrArg _ h₂).symm))
         exact ConcreteCategory.congr_hom ((M.sliceRight d.unop).obj.map_comp k.op.op g) m)))
     (fun {d d'} h ↦ by
       apply ObjectProperty.hom_ext
@@ -254,11 +258,15 @@ def eilenbergWattsTensorLeftIso : eilenbergWatts (tensorLeft M) ≅ M :=
 @[simp]
 theorem eilenbergWattsTensorLeftIso_hom_hom_app (d : D) (c : C) :
     (eilenbergWattsTensorLeftIso M).hom.hom.app (op ⟨d, op c⟩) =
-      (tensorObjYonedaIso (M.sliceRight d) c).hom :=
-  congrArg (fun f ↦ (f.hom.app (op d)).hom.app (op (op c)))
+      (tensorObjYonedaIso (M.sliceRight d) c).hom := by
+  have h := congrArg (fun f ↦ (f.hom.app (op d)).hom.app (op (op c)))
     (((LinearTensor.curryLeftEquivalence D Cᵒᵖ AddCommGrpCat.{v}).fullyFaithfulFunctor.ofIso
       (eqToIso (LinearTensor.curryLeftEquivalence_functor D Cᵒᵖ AddCommGrpCat.{v}))).map_preimage
         (curryLeftEilenbergWattsTensorLeftIso M).hom)
+  simp only [LinearTensor.curryLeft_map_app_app] at h
+  -- The right side of `h` is the component of `curryLeftEilenbergWattsTensorLeftIso M` at
+  -- `(d, c)`, which is this Yoneda cancellation by definition.
+  exact h
 
 @[simp]
 theorem eilenbergWattsTensorLeftIso_inv_hom_app (d : D) (c : C) :
