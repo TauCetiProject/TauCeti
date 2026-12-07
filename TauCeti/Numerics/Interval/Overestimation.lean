@@ -162,12 +162,9 @@ theorem exists_enclosure_width_le (e : IntervalExpr ι) (X : ι → NonemptyInte
   | var i =>
     refine ⟨1, zero_le_one, fun Y _ s hs t ht ↦ ?_⟩
     simp only [enclosure_var, SetLike.mem_coe] at hs ht
-    have hs' := NonemptyInterval.mem_def.mp hs
-    have ht' := NonemptyInterval.mem_def.mp ht
-    rw [one_mul]
-    refine le_trans ?_ ((le_abs_self _).trans (norm_le_pi_norm (fun j ↦ (Y j).length) i))
-    rw [NonemptyInterval.length, abs_sub_le_iff]
-    constructor <;> linarith [hs'.1, hs'.2, ht'.1, ht'.2]
+    rw [one_mul, ← Real.dist_eq]
+    exact (Real.dist_le_of_mem_Icc hs ht).trans
+      ((le_abs_self _).trans (norm_le_pi_norm (fun j ↦ (Y j).length) i))
   | const c =>
     refine ⟨0, le_rfl, fun Y _ s hs t ht ↦ ?_⟩
     simp only [enclosure_const, Set.mem_singleton_iff] at hs ht
