@@ -452,7 +452,7 @@ theorem injective_orderedSimplicialChainComplexMap_inclusion_f (n : ℕ) :
   refine (ModuleCat.injective_hom_eqToHom_comp_ofHom_comp_eqToHom _ _ _).2 ?_
   rw [OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
   refine mapDomain_injective fun c d hcd ↦ RealizationCell.ext ?_
-  rw [← RealizationCell.val_val_map_inclusion h c, ← RealizationCell.val_val_map_inclusion h d,
+  rw [← c.val_val_map_inclusion h, ← d.val_val_map_inclusion h,
     hcd]
 
 /-- The chain map induced by the inclusion of a subcomplex is surjective in each degree `n` in
@@ -466,7 +466,7 @@ theorem surjective_orderedSimplicialChainComplexMap_inclusion_f {n : ℕ}
   rw [OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
   refine mapDomain_surjective fun d ↦
     ⟨⟨⟨d.val.val, hn _ d.val.property d.property⟩, d.property⟩, RealizationCell.ext ?_⟩
-  exact RealizationCell.val_val_map_inclusion h _
+  exact RealizationCell.val_val_map_inclusion _ h
 
 end Inclusion
 
