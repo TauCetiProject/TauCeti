@@ -85,6 +85,14 @@ theorem weierstrassP_cubic_eq_zero (hu : u ∉ L.lattice) (h2u : 2 * u ∈ L.lat
   rw [← L.derivWeierstrassP_sq u hu, (L.derivWeierstrassP_eq_zero_iff u).mpr h2u]
   ring
 
+/-- Recentring the Weierstrass cubic at the half-period value `℘(t)` removes the constant term. -/
+theorem derivWeierstrassP_sq_eq_sub_mul {t z : ℂ} (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice)
+    (hz : z ∉ L.lattice) :
+    ℘'[L] z ^ 2 = (℘[L] z - ℘[L] t) *
+      (4 * (℘[L] z - ℘[L] t) ^ 2 + 12 * ℘[L] t * (℘[L] z - ℘[L] t) +
+        (12 * ℘[L] t ^ 2 - L.g₂)) := by
+  linear_combination L.derivWeierstrassP_sq z hz + L.weierstrassP_cubic_eq_zero ht h2t
+
 /-- If `u₂` is a point of order two and `u₁ ∉ Λ` differs from `u₂` modulo `Λ`, then
 `℘(u₁) ≠ ℘(u₂)`. -/
 theorem weierstrassP_ne_of_sub_notMem (hu₁ : u₁ ∉ L.lattice) (hu₂ : u₂ ∉ L.lattice)
