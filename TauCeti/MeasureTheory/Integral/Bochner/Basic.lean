@@ -134,6 +134,8 @@ for set and probability integrals.
   `∫ g² ≤ 2 ∫ u² + 2 W² ν(univ)` and `√∫ g² ≤ √2 √∫ u² + √2 W √(ν univ)`.
 * `measure_eq_zero_of_integral_eq_zero_of_ae_pos`: a measure against which an integrable, almost
   everywhere positive function has integral zero is zero.
+* `integral_mul_eq_zero_of_integral_eq_zero`: if an integrable, almost everywhere nonnegative
+  function `ψ` has integral zero, then so has `h ψ` for every `h`.
 * `setIntegral_rpow_le_rpow_mul_setIntegral_rpow` interpolates `L^q` between `L^∞` and `Lᵖ`:
   `∫_s w^q ≤ F^{q-p} ∫_t wᵖ` for `0 ≤ F`, `p ≤ q`, `q ≠ 0`, `wᵖ` integrable on `t`, `0 ≤ w`
   almost everywhere on `t` and `w ≤ F` almost everywhere on `s ⊆ t`.
@@ -1103,6 +1105,14 @@ theorem measure_eq_zero_of_integral_eq_zero_of_ae_pos {α : Type*} [MeasurableSp
   have h1 := (integral_eq_zero_iff_of_nonneg_ae (hg.mono fun x hx => hx.le) hgi).1 h0
   rw [← ae_eq_bot]
   exact Filter.eventually_false_iff_eq_bot.1 ((h1.and hg).mono fun x hx => hx.2.ne' hx.1)
+
+/-- If an integrable, almost everywhere nonnegative function `ψ` has integral zero, then so has
+`h ψ` for every `h`. -/
+theorem integral_mul_eq_zero_of_integral_eq_zero {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {ψ : α → ℝ} (hψ₀ : 0 ≤ᵐ[μ] ψ) (hψ : Integrable ψ μ) (h0 : ∫ x, ψ x ∂μ = 0)
+    (h : α → ℝ) : ∫ x, h x * ψ x ∂μ = 0 :=
+  integral_eq_zero_of_ae (((integral_eq_zero_iff_of_nonneg_ae hψ₀ hψ).1 h0).mono fun x hx ↦ by
+    simp [hx])
 
 /-- A mean zero random variable with values in `[a, b]` on a nonzero measure space has
 `a ≤ 0 ≤ b`. -/

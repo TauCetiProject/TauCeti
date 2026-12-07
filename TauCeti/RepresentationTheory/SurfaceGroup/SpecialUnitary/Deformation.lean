@@ -59,6 +59,11 @@ centralizer of `x` does (`TauCeti.ker_commutatorProductCoboundary_eq_bot`).
   (`TauCeti.finrank_ker_quotient_range_commutatorProductCoboundary_of_isPrimitiveRoot`); for
   `r = 2`, `ζ = -1` this is `6g - 6`.
 
+The named carrier `TauCeti.SpecialUnitaryDeformation.SurfaceH1` packages this quotient using
+`TauCeti.SpecialUnitaryDeformation.surfaceCoboundary`, the coboundary with codomain restricted
+to the cocycles. This permits linear maps on cocycles that preserve coboundaries to descend
+using `Submodule.mapQ`.
+
 ## References
 
 * W. M. Goldman, *The symplectic nature of fundamental groups of surfaces*, Advances in
@@ -378,5 +383,70 @@ theorem finrank_ker_quotient_range_commutatorProductCoboundary_of_isPrimitiveRoo
     (eq_zero_of_commute_relationSet_of_trace_eq_zero hζ hx), finrank_bot, mul_zero, add_zero] at h
   rw [Nat.sub_mul]
   omega
+
+/-- Infinitesimal conjugation acts coordinatewise when a pair of holonomies is appended. -/
+@[simp]
+theorem commutatorProductCoboundary_snoc
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    (a : specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    (Y : specialUnitaryLieAlgebra (Fin r)) :
+    commutatorProductCoboundary (Fin.snoc x a) Y =
+      Fin.snoc (commutatorProductCoboundary x Y)
+        ((specialUnitaryAdjointRepresentation (Fin r)).coboundary Y
+            (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup a.1⁻¹),
+          (specialUnitaryAdjointRepresentation (Fin r)).coboundary Y
+            (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup a.2⁻¹)) := by
+  funext j
+  refine Fin.lastCases ?_ (fun i ↦ ?_) j <;>
+    apply Prod.ext <;> apply Subtype.ext <;> simp [← Matrix.star_eq_inv]
+
+namespace SpecialUnitaryDeformation
+
+variable {ζ : ℂ}
+
+/-- First-order deformations preserving the surface relation, in left-trivialized coordinates. -/
+noncomputable abbrev surfaceCocycles (x : relationSet r ζ g) :=
+  LinearMap.ker (commutatorProductLinearizationSpecialUnitary x.val)
+
+/-- Infinitesimal conjugations, regarded as surface cocycles. -/
+noncomputable def surfaceCoboundary (x : relationSet r ζ g) :
+    specialUnitaryLieAlgebra (Fin r) →ₗ[ℝ] surfaceCocycles x :=
+  (commutatorProductCoboundary x.val).codRestrict _ fun Y ↦
+    range_commutatorProductCoboundary_le_ker_commutatorProductLinearizationSpecialUnitary
+      x.property (LinearMap.mem_range_self _ Y)
+
+/-- The surface coboundary has the usual infinitesimal conjugation coordinates. -/
+@[simp]
+theorem coe_surfaceCoboundary_apply (x : relationSet r ζ g) (Y : specialUnitaryLieAlgebra (Fin r)) :
+    (surfaceCoboundary x Y).val = commutatorProductCoboundary x.val Y := (rfl)
+
+/-- Surface coboundaries are the infinitesimal conjugations inside the surface cocycles. -/
+theorem range_surfaceCoboundary (x : relationSet r ζ g) :
+    LinearMap.range (surfaceCoboundary x) =
+      (LinearMap.range (commutatorProductCoboundary x.val)).comap
+        (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x.val)).subtype :=
+  LinearMap.range_codRestrict _ _ _
+
+/-- First deformation cohomology of a surface tuple, cocycles modulo infinitesimal conjugation. -/
+abbrev SurfaceH1 (x : relationSet r ζ g) :=
+  surfaceCocycles x ⧸ LinearMap.range (surfaceCoboundary x)
+
+/-- At a primitive twist a surface tuple has no infinitesimal stabilizer, so infinitesimal
+conjugation into its cocycles is injective. -/
+theorem surfaceCoboundary_injective (hζ : IsPrimitiveRoot ζ r) (x : relationSet r ζ g) :
+    Function.Injective (surfaceCoboundary x) := by
+  intro Y Z h
+  exact (LinearMap.ker_eq_bot.mp (ker_commutatorProductCoboundary_eq_bot
+    (eq_zero_of_commute_relationSet_of_trace_eq_zero hζ x.property)))
+      (congrArg Subtype.val h)
+
+/-- At a primitive twist, surface deformation cohomology has dimension `(2g - 2)(r² - 1)`. -/
+theorem finrank_surfaceH1 (hζ : IsPrimitiveRoot ζ r) (x : relationSet r ζ g) :
+    finrank ℝ (SurfaceH1 x) = (2 * g - 2) * (r * r - 1) := by
+  unfold SurfaceH1
+  rw [range_surfaceCoboundary]
+  exact finrank_ker_quotient_range_commutatorProductCoboundary_of_isPrimitiveRoot hζ x.property
+
+end SpecialUnitaryDeformation
 
 end TauCeti

@@ -10,6 +10,7 @@ public import TauCeti.Data.Multiset.Rel
 public import TauCeti.RingTheory.Polynomial.Vieta
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Separable
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Root sets and multiplicities
@@ -70,6 +71,9 @@ the gcd with the derivative as the number of distinct roots.
   at least `k` roots exactly when it is divisible by a product of `k` linear factors.
 * `Polynomial.roots_prod_X_sub_C_map`: the roots of a product of linear factors over a finite
   family are the values of the family.
+* `Polynomial.exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C`: over an integral domain, equal finite
+  products `∏ i, (X - C (y i))` and `∏ i, (X - C (y' i))` have root tuples differing by a
+  permutation.
 * `Polynomial.roots_C_mul_prod_X_sub_C`: the roots of a nonzero constant times a product of
   linear factors over a finite family are the values of the family.
 * `Polynomial.roots_eq_map_of_eq_C_mul_prod_X_sub_C`: the same for a nonzero polynomial presented
@@ -285,6 +289,17 @@ family, with multiplicity. -/
 theorem roots_prod_X_sub_C_map {ι : Type*} (s : Finset ι) (x : ι → F) :
     (∏ i ∈ s, (X - C (x i))).roots = s.val.map x := by
   simp [roots_prod, X_sub_C_ne_zero, prod_ne_zero_iff]
+
+/-- **Uniqueness of linear factorization up to permutation.** Over an integral domain `F`, if two
+finite products `∏ i, (X - C (y i))` and `∏ i, (X - C (y' i))` are equal, then `y'` is a
+permutation of `y`. -/
+theorem exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C {ι : Type*} [Fintype ι] {y y' : ι → F}
+    (h : ∏ i : ι, (X - C (y i)) = ∏ i : ι, (X - C (y' i))) :
+    ∃ σ : Equiv.Perm ι, ∀ i : ι, y' i = y (σ i) := by
+  have hroots : Finset.univ.val.map y' = Finset.univ.val.map y := by
+    simpa [roots_prod_X_sub_C_map] using congrArg roots h.symm
+  obtain ⟨σ, hσ⟩ := Function.exists_perm_of_map_univ_eq hroots
+  exact ⟨σ, fun i ↦ (congrFun hσ i).symm⟩
 
 /-- The roots of a nonzero constant times the product of the linear factors of a finite family are
 the values of the family, with multiplicity. -/

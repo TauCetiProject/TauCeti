@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.GradedModule.Homology
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Homology
 public import TauCeti.LowDimTopology.Heegaard.Grading
 
@@ -135,21 +134,11 @@ section HomologyGrading
 
 /-- The minus differential has degree `-1` for the grading
 `TauCeti.HeegaardRegionSystem.minusGrading` of `CF⁻`. -/
-private theorem isHomogeneous_minusDifferential_minusGrading (h : H.IsMaslovGrading χ gr) :
+theorem isHomogeneous_minusDifferential_minusGrading (h : H.IsMaslovGrading χ gr) :
     LinearMap.IsHomogeneous (H.minusDifferential χ) (H.minusGrading (ZMod 2) gr).piece
       (H.minusGrading (ZMod 2) gr).piece (-1) := by
   rw [minusGrading_piece]
   exact h.isHomogeneous_minusDifferential
-
-/-- The infinity differential, as a `(ZMod 2)[X]`-linear map, has degree `-1` for the grading
-`TauCeti.HeegaardRegionSystem.infinityGrading` of `CF^∞`. -/
-private theorem isHomogeneous_restrictScalars_infinityDifferential (h : H.IsMaslovGrading χ gr) :
-    LinearMap.IsHomogeneous ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X])
-      (H.infinityGrading (ZMod 2) gr).piece (H.infinityGrading (ZMod 2) gr).piece (-1) := by
-  rw [infinityGrading_piece]
-  exact LinearMap.isHomogeneous_def.2 fun _ _ hc => by
-    rw [LinearMap.restrictScalars_apply]
-    exact h.isHomogeneous_infinityDifferential.map_mem hc
 
 variable (hd) in
 /-- The **grading of `HF⁻`** by a Maslov grading `gr`: its piece of degree `q` consists of the
@@ -164,7 +153,8 @@ classes of cycles of `CF^∞` of degree `q`, in which `U ^ k x` has degree `gr(x
 integer `k`. -/
 noncomputable def infinityHomologyGrading (h : H.IsMaslovGrading χ gr) :
     InternalGrading (ZMod 2) (H.infinityHomology χ hd) ℚ :=
-  (H.infinityGrading (ZMod 2) gr).homology h.isHomogeneous_restrictScalars_infinityDifferential
+  (H.infinityGrading (ZMod 2) gr).homology
+    (by rw [infinityGrading_piece]; exact h.isHomogeneous_infinityDifferential.restrictScalars _)
     (restrictScalars_infinityDifferential_comp_self_eq_zero hd)
 
 variable (hd) in
@@ -208,53 +198,50 @@ theorem mem_plusHomologyGrading_piece_iff (h : H.IsMaslovGrading χ gr) {q : ℚ
 /-- **`U` lowers the degree of `HF⁻` by two.** -/
 theorem X_smul_mem_minusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
     {y : H.minusHomology χ hd} (hy : y ∈ (h.minusHomologyGrading hd).piece q) :
-    (X : (ZMod 2)[X]) • y ∈ (h.minusHomologyGrading hd).piece (q - 2) := by
-  rw [sub_eq_add_neg]
-  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
-  rw [minusGrading_piece] at hc ⊢
-  simpa [sub_eq_add_neg] using X_smul_mem_minusGradedPiece hc
+    (X : (ZMod 2)[X]) • y ∈ (h.minusHomologyGrading hd).piece (q - 2) :=
+  X_smul_mem_minusGrading_homology_piece _ _ hy
 
 /-- **`U` lowers the degree of `HF^∞` by two.** -/
 theorem X_smul_mem_infinityHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
     {y : H.infinityHomology χ hd} (hy : y ∈ (h.infinityHomologyGrading hd).piece q) :
-    (X : (ZMod 2)[X]) • y ∈ (h.infinityHomologyGrading hd).piece (q - 2) := by
-  rw [sub_eq_add_neg]
-  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
-  rw [infinityGrading_piece] at hc ⊢
-  simpa [sub_eq_add_neg] using X_smul_mem_infinityGradedPiece hc
+    (X : (ZMod 2)[X]) • y ∈ (h.infinityHomologyGrading hd).piece (q - 2) :=
+  X_smul_mem_infinityGrading_homology_piece _ _ hy
 
 /-- **`U` lowers the degree of `HF⁺` by two.** -/
 theorem X_smul_mem_plusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
     {y : H.plusHomology χ hd} (hy : y ∈ (h.plusHomologyGrading hd).piece q) :
-    (X : (ZMod 2)[X]) • y ∈ (h.plusHomologyGrading hd).piece (q - 2) := by
-  rw [sub_eq_add_neg]
-  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
-  simpa [sub_eq_add_neg] using X_smul_mem_plusGrading_piece hc
+    (X : (ZMod 2)[X]) • y ∈ (h.plusHomologyGrading hd).piece (q - 2) :=
+  X_smul_mem_plusGrading_homology_piece _ _ hy
+
+/-- The grading of `HF⁻` is the grading `TauCeti.InternalGrading.homology` of the homology of the
+minus differential, in the form consumed by the generic degree computations outside this module. -/
+theorem minusHomologyGrading_eq_homology (h : H.IsMaslovGrading χ gr) :
+    h.minusHomologyGrading hd =
+      (H.minusGrading (ZMod 2) gr).homology h.isHomogeneous_minusDifferential_minusGrading hd :=
+  (rfl)
+
+/-- The grading of `HF⁺` is the grading `TauCeti.InternalGrading.homology` of the homology of the
+plus differential, in the form consumed by the generic degree computations outside this module. -/
+theorem plusHomologyGrading_eq_homology (h : H.IsMaslovGrading χ gr) :
+    h.plusHomologyGrading hd = (H.plusGrading (ZMod 2) gr).homology
+      h.isHomogeneous_plusDifferential (plusDifferential_comp_self_eq_zero hd) :=
+  (rfl)
 
 /-- **The map `HF⁻ → HF^∞` has degree `0`**: the inclusion `CF⁻ → CF^∞` preserves degrees. -/
 theorem isHomogeneous_minusToInfinity (h : H.IsMaslovGrading χ gr) :
     LinearMap.IsHomogeneous (H.minusToInfinity hd) (h.minusHomologyGrading hd).piece
-      (h.infinityHomologyGrading hd).piece 0 :=
-  LinearMap.isHomogeneous_def.2 fun _ _ hy => by
-    obtain ⟨c, hc, rfl⟩ := h.mem_minusHomologyGrading_piece_iff.mp hy
-    rw [LinearMap.homologyπ_apply, minusToInfinity_mk, add_zero]
-    have hc' := isHomogeneous_mapRange_toLaurent.map_mem hc
-    rw [add_zero] at hc'
-    exact h.mem_infinityHomologyGrading_piece_iff.mpr
-      ⟨⟨_, LinearMap.map_mem_ker_of_comp_eq _ (H.mapRange_linearMap_comp_minusDifferential χ)
-        c.property⟩, hc', LinearMap.homologyπ_apply _ _ _⟩
+      (h.infinityHomologyGrading hd).piece 0 := by
+  rw [← homologyMap_mapRange_eq_minusToInfinity]
+  exact InternalGrading.isHomogeneous_homologyMap _ _ _ _ _ _ _
+    isHomogeneous_mapRange_toLaurent_minusGrading
 
 /-- **The map `HF^∞ → HF⁺` has degree `0`**: the quotient map `CF^∞ → CF⁺` preserves degrees. -/
 theorem isHomogeneous_infinityToPlus (h : H.IsMaslovGrading χ gr) :
     LinearMap.IsHomogeneous (H.infinityToPlus hd) (h.infinityHomologyGrading hd).piece
-      (h.plusHomologyGrading hd).piece 0 :=
-  LinearMap.isHomogeneous_def.2 fun _ _ hy => by
-    obtain ⟨c, hc, rfl⟩ := h.mem_infinityHomologyGrading_piece_iff.mp hy
-    rw [LinearMap.homologyπ_apply, infinityToPlus_mk, add_zero]
-    exact h.mem_plusHomologyGrading_piece_iff.mpr
-      ⟨⟨Submodule.Quotient.mk (c : H.Generator →₀ (ZMod 2)[T;T⁻¹]),
-        LinearMap.map_mem_ker_of_comp_eq _ (H.mkQ_comp_infinityDifferential χ) c.property⟩,
-        mk_mem_plusGrading_piece hc, LinearMap.homologyπ_apply _ _ _⟩
+      (h.plusHomologyGrading hd).piece 0 := by
+  rw [← homologyMap_mkQ_eq_infinityToPlus]
+  exact InternalGrading.isHomogeneous_homologyMap _ _ _ _ _ _ _
+    isHomogeneous_mkQ_plusGrading
 
 /-- **Shifting the grading by `c` shifts the grading of `HF⁺` by `c`**: the grading of `HF⁺` for
 `gr + c` is the shift by `-c` of the one for `gr`, whose degree-`q` piece is the degree-`(q - c)`

@@ -82,6 +82,8 @@ which is its dimension when that model space is finite-dimensional
 * `ContMDiff.totalSpaceMk_smul`, `TauCeti.PrincipalBundle.contMDiff_op_smul`,
   `TauCeti.PrincipalBundle.instContMDiffConstSMul`: joint and pointwise `C^n` smoothness of the
   right action of a principal bundle.
+* `TauCeti.PrincipalBundle.instContinuousSMul`: the right action on the charted total space is
+  jointly continuous when multiplication of `G` is.
 * `ContMDiff.division`: the division map of a principal bundle is `C^n`.
 * `TauCeti.PrincipalBundle.fiberCoord_op_smul`: over its base set, the fibre coordinate of a
   trivialization turns the right action into right multiplication.
@@ -203,6 +205,21 @@ theorem exists_op_smul_eq_of_proj_eq {x y : ManifoldTotalSpace G P}
   simp only [ManifoldTotalSpace.proj_homeomorph] at h
   subst h
   exact ⟨division G p q, by rw [ManifoldTotalSpace.smul_homeomorph, smul_division]⟩
+
+/-- **The right action on the charted total space is jointly continuous** whenever multiplication
+of `G` is: it is the right action on the total space
+(`TauCeti.PrincipalBundle.continuousSMul_totalSpace`), read through the identity homeomorphism
+`TauCeti.ManifoldTotalSpace.homeomorph`. This is the topological counterpart of
+`TauCeti.PrincipalBundle.contMDiff_op_smul`. -/
+instance instContinuousSMul [ContinuousMul G] : ContinuousSMul Gᵐᵒᵖ (ManifoldTotalSpace G P) where
+  continuous_smul := by
+    have h : Continuous fun q : Gᵐᵒᵖ × ManifoldTotalSpace G P ↦
+        ManifoldTotalSpace.homeomorph G P (q.1 • (ManifoldTotalSpace.homeomorph G P).symm q.2) :=
+      (ManifoldTotalSpace.homeomorph G P).continuous.comp (continuous_fst.smul
+        ((ManifoldTotalSpace.homeomorph G P).symm.continuous.comp continuous_snd))
+    refine h.congr fun ⟨g, x⟩ ↦ ?_
+    obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
+    rw [Homeomorph.symm_apply_apply, TotalSpace.smul_mk, ManifoldTotalSpace.smul_homeomorph]
 
 section SmoothAction
 

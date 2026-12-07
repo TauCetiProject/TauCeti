@@ -26,7 +26,8 @@ The block-diagonal matrix `Matrix.fromBlocks e 0 0 f` is the direct sum of the s
 and `f`. It is idempotent when `e` and `f` are, which is how direct sums of idempotent matrices,
 and hence the addition of algebraic `K₀`, are formed. The direct sum of two matrix representations
 `ρ₁ : R →ₐ[A] Matrix n₁ n₁ A` and `ρ₂ : R →ₐ[A] Matrix n₂ n₂ A` is the block-diagonal
-representation `AlgHom.fromBlocks ρ₁ ρ₂`.
+representation `AlgHom.fromBlocks ρ₁ ρ₂`. Regrouped along `Equiv.sumSumSumComm`, the direct sum of
+two `2 × 2` block matrices is the `2 × 2` block matrix of the direct sums of their blocks.
 
 Idempotent matrices `e` and `f`, possibly of different sizes, are Murray–von Neumann equivalent when
 `e = a * b` and `f = b * a` for rectangular matrices `a` and `b`. After normalizing `a` and `b`, the
@@ -61,9 +62,14 @@ them.
 ## Main definitions
 
 * `Matrix.blockDiagonal'AlgHom`: `Matrix.blockDiagonal'` bundled as an `R`-algebra homomorphism.
+* `Matrix.fromBlocksOne`: the `(q + M) × (q + n)` block-diagonal matrix `diag(1_q, y)` (adapted from
+  `New.blockArray` in `src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean`,
+  https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC,
+  revision `72fead1`).
 
 ## Main results
 
+* `Matrix.fromBlocksOne_def`: defining equation of `Matrix.fromBlocksOne` via `Matrix.reindex`.
 * `Matrix.blockDiagonal'AlgHom_apply`: evaluation of `Matrix.blockDiagonal'AlgHom`.
 * `Matrix.sum_smul_fromBlocks_zero₁₂_zero₂₁`: a block-diagonal matrix acts separately on the two
   parts of a family of vectors.
@@ -86,6 +92,8 @@ them.
   matrix representations, as an algebra homomorphism.
 * `Matrix.conjTranspose_fromBlocks_mul_fromBlocks_mul_fromBlocks`: congruence by a
   block-diagonal matrix is blockwise congruence.
+* `Matrix.reindex_sumSumSumComm_fromBlocks`: a regrouped direct sum of block matrices is the block
+  matrix of the direct sums of their blocks.
 * `Matrix.diagonal_comp_sumElim`: the diagonal matrix of concatenated entries is block diagonal.
 * `Matrix.fromBlocks_mul_sub_mul`: the four blocks of a difference of products.
 * `Matrix.toCols₁_eq_fromRows_iff`, `Matrix.toCols₂_eq_fromRows_iff`: a block of columns is given
@@ -95,6 +103,7 @@ them.
   projection. Conversely, by `Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff` and
   `Matrix.isStarProjection_fromBlocks_zero₁₂_zero₂₁_iff`, so are the diagonal blocks of such a
   direct sum.
+* `IsStarProjection.fromBlocks_one_zero`: the block matrix `diag(1, 0)` is a star projection.
 * `Matrix.fromBlocks_one_sub_mul_self_of_mul_eq` and
   `Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub_of_mul_eq`: Murray–von Neumann
   equivalent idempotents are conjugate after stabilization.
@@ -146,6 +155,19 @@ public theorem diagonal_comp_sumElim [DecidableEq m] [DecidableEq n] [Zero R] {�
   ext (i | i) <;> simp
 
 end OrthogonalSum
+
+/-- **Regrouping a direct sum of block matrices.** Reindexed along `Equiv.sumSumSumComm`, which
+regroups `(m₁ ⊕ m₂) ⊕ (p₁ ⊕ p₂)` as `(m₁ ⊕ p₁) ⊕ (m₂ ⊕ p₂)`, the block-diagonal matrix
+`diag([[a₁, b₁], [c₁, d₁]], [[a₂, b₂], [c₂, d₂]])` is the block matrix
+`[[diag(a₁, a₂), diag(b₁, b₂)], [diag(c₁, c₂), diag(d₁, d₂)]]`. -/
+public theorem reindex_sumSumSumComm_fromBlocks {m₁ m₂ n₁ n₂ p₁ p₂ q₁ q₂ R : Type*} [Zero R]
+    (a₁ : Matrix m₁ n₁ R) (b₁ : Matrix m₁ n₂ R) (c₁ : Matrix m₂ n₁ R) (d₁ : Matrix m₂ n₂ R)
+    (a₂ : Matrix p₁ q₁ R) (b₂ : Matrix p₁ q₂ R) (c₂ : Matrix p₂ q₁ R) (d₂ : Matrix p₂ q₂ R) :
+    reindex (Equiv.sumSumSumComm m₁ m₂ p₁ p₂) (Equiv.sumSumSumComm n₁ n₂ q₁ q₂)
+        (fromBlocks (fromBlocks a₁ b₁ c₁ d₁) 0 0 (fromBlocks a₂ b₂ c₂ d₂)) =
+      fromBlocks (fromBlocks a₁ 0 0 a₂) (fromBlocks b₁ 0 0 b₂) (fromBlocks c₁ 0 0 c₂)
+        (fromBlocks d₁ 0 0 d₂) := by
+  ext ((i | i) | (i | i)) ((j | j) | (j | j)) <;> rfl
 
 /-- With fixed off-diagonal blocks, the assembled matrix determines both diagonal blocks. -/
 public theorem fromBlocks₁₁₂₂_injective {m n p q α : Type*}
@@ -505,6 +527,12 @@ public theorem IsStarProjection.fromBlocks_zero₁₂_zero₂₁ {m n α : Type*
     (hp.isSelfAdjoint.isHermitian.fromBlocks Matrix.conjTranspose_zero
       hq.isSelfAdjoint.isHermitian).isSelfAdjoint⟩
 
+/-- The block matrix `diag(1, 0) = Matrix.fromBlocks 1 0 0 0` is a star projection. -/
+public theorem IsStarProjection.fromBlocks_one_zero {m n α : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [NonAssocSemiring α] [StarRing α] :
+    IsStarProjection (Matrix.fromBlocks (1 : Matrix m m α) 0 0 (0 : Matrix n n α)) :=
+  (IsStarProjection.one _).fromBlocks_zero₁₂_zero₂₁ (.zero _)
+
 /-- This is the `iff` version of `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁`. -/
 @[simp]
 public theorem Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff {m n α : Type*} [Fintype m]
@@ -661,5 +689,56 @@ public theorem toCols₂_eq_fromRows_iff {M : Matrix (m ⊕ n) (l ⊕ p) α} {B 
     {C : Matrix n p α} : M.toCols₂ = fromRows B C ↔ M.toBlocks₁₂ = B ∧ M.toBlocks₂₂ = C := by
   have hM : M.toCols₂ = fromRows M.toBlocks₁₂ M.toBlocks₂₂ := by ext (i | i) j <;> rfl
   rw [hM, fromRows_ext_iff]
+
+section FromBlocksOne
+
+variable {R : Type*} [Zero R] [One R] {q M n : ℕ}
+
+/-- The `(q + M) × (q + n)` block-diagonal matrix `diag(1_q, y)`. -/
+public def fromBlocksOne (q : ℕ) (y : Matrix (Fin M) (Fin n) R) :
+    Matrix (Fin (q + M)) (Fin (q + n)) R :=
+  Matrix.reindex finSumFinEquiv finSumFinEquiv
+    (Matrix.fromBlocks (1 : Matrix (Fin q) (Fin q) R) 0 0 y)
+
+/-- Defining equation of `Matrix.fromBlocksOne` as a reindexed `Matrix.fromBlocks`. -/
+public theorem fromBlocksOne_def (q : ℕ) (y : Matrix (Fin M) (Fin n) R) :
+    fromBlocksOne q y =
+      Matrix.reindex finSumFinEquiv finSumFinEquiv
+        (Matrix.fromBlocks (1 : Matrix (Fin q) (Fin q) R) 0 0 y) :=
+  (rfl)
+
+@[simp]
+public theorem fromBlocksOne_castAdd_castAdd (y : Matrix (Fin M) (Fin n) R) (a b : Fin q) :
+    fromBlocksOne q y (Fin.castAdd M a) (Fin.castAdd n b) = (1 : Matrix (Fin q) (Fin q) R) a b := by
+  simp [fromBlocksOne, ← finSumFinEquiv_apply_left]
+
+@[simp]
+public theorem fromBlocksOne_castAdd_natAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin q) (b : Fin n) :
+    fromBlocksOne q y (Fin.castAdd M a) (Fin.natAdd q b) = 0 := by
+  simp [fromBlocksOne, ← finSumFinEquiv_apply_left, ← finSumFinEquiv_apply_right]
+
+@[simp]
+public theorem fromBlocksOne_natAdd_castAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin M) (b : Fin q) :
+    fromBlocksOne q y (Fin.natAdd q a) (Fin.castAdd n b) = 0 := by
+  simp [fromBlocksOne, ← finSumFinEquiv_apply_left, ← finSumFinEquiv_apply_right]
+
+@[simp]
+public theorem fromBlocksOne_natAdd_natAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin M) (b : Fin n) :
+    fromBlocksOne q y (Fin.natAdd q a) (Fin.natAdd q b) = y a b := by
+  simp [fromBlocksOne, ← finSumFinEquiv_apply_right]
+
+/-- In the first `q` columns, `fromBlocksOne q y` equals the identity block padded with zeros. -/
+public theorem fromBlocksOne_apply_castAdd (y : Matrix (Fin M) (Fin n) R)
+    (i : Fin (q + M)) (b : Fin q) :
+    fromBlocksOne q y i (Fin.castAdd n b) = if i = Fin.castAdd M b then 1 else 0 := by
+  refine Fin.addCases (fun a ↦ ?_) (fun a ↦ ?_) i
+  · simp [Matrix.one_apply, Fin.castAdd_inj]
+  · have hne : Fin.natAdd q a ≠ Fin.castAdd M b := fun h ↦ by
+      have hv := congrArg Fin.val h
+      simp only [Fin.val_natAdd, Fin.val_castAdd] at hv
+      omega
+    simp [hne]
+
+end FromBlocksOne
 
 end Matrix

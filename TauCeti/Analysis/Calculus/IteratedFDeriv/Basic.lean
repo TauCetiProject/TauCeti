@@ -43,9 +43,12 @@ Where a function `ζ` equals one on a neighbourhood of a point, every iterated d
 the iterated derivatives of `ζ * u` pass to `u` where `ζ` is one nearby
 (`TauCeti.holderOnWith_iteratedFDeriv_inter_of_mul_of_subset_interior`), and at a point of
 which `s` is a neighbourhood every iterated derivative of `s.indicator g` is that of `g`
-(`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`). Hölder bounds for iterated derivatives agree
-for maps equal on an open set (`HolderOnWith.iteratedFDeriv_congr_of_isOpen`). Bounded
-derivatives up to a finite order have a common bound
+(`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`). If a translate `g (· + c)` agrees near `x`
+with `T ∘ f` for a continuous linear equivalence `T`, the iterated derivatives of `g` at `x + c`
+are those of `f` at `x` followed by `T`, without differentiability assumptions
+(`ContinuousLinearEquiv.iteratedFDeriv_add_eq_of_eventually`). Hölder bounds for iterated
+derivatives agree for maps equal on an open set (`HolderOnWith.iteratedFDeriv_congr_of_isOpen`).
+Bounded derivatives up to a finite order have a common bound
 (`TauCeti.exists_forall_norm_iteratedFDeriv_le_of_forall_exists`, and for derivatives of positive
 order `TauCeti.exists_forall_norm_iteratedFDeriv_le_of_forall_one_le`), and such a
 common bound is nonnegative and bounds the function itself
@@ -512,6 +515,19 @@ theorem iteratedFDeriv_indicator_of_mem_nhds {𝕜 E F : Type*} [NontriviallyNor
     iteratedFDeriv 𝕜 k (s.indicator g) x = iteratedFDeriv 𝕜 k g x :=
   (Filter.EventuallyEq.iteratedFDeriv 𝕜 (Filter.eventually_of_mem hs
     fun _ hy ↦ Set.indicator_of_mem hy g) k).eq_of_nhds
+
+/-- If a translate `g (· + c)` agrees near `x` with `T ∘ f` for a continuous linear equivalence
+`T`, the iterated derivatives of `g` at `x + c` are those of `f` at `x` followed by `T`. No
+differentiability of `f` or `g` is needed. -/
+theorem _root_.ContinuousLinearEquiv.iteratedFDeriv_add_eq_of_eventually {𝕜 E F G : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] (T : F ≃L[𝕜] G) {f : E → F}
+    {g : E → G} {x c : E} (h : ∀ᶠ y in 𝓝 x, g (y + c) = T (f y)) (n : ℕ) :
+    iteratedFDeriv 𝕜 n g (x + c) =
+      (T : F →L[𝕜] G).compContinuousMultilinearMap (iteratedFDeriv 𝕜 n f x) := by
+  have h' : (fun y ↦ g (y + c)) =ᶠ[𝓝 x] T ∘ f := h
+  rw [← iteratedFDeriv_comp_add_right, (h'.iteratedFDeriv 𝕜 n).eq_of_nhds,
+    T.iteratedFDeriv_comp_left]
 
 /-- If `t ⊆ s` and `s` agrees with `t` on an open set `u`, then derivatives within `s ∩ u` at a
 point of `u` are derivatives within `t`. -/

@@ -386,6 +386,15 @@ theorem quotientMk_mem_cohomologyGrading (hM : IsDGRightModule h ℳ dM) {p : �
     (Submodule.Quotient.mk z : hM.Cohomology) ∈ hM.cohomologyGrading p :=
   hM.mem_cohomologyGrading.mpr ⟨z, hz, rfl⟩
 
+/-- The cohomology vanishes in every degree in which the module vanishes. -/
+theorem cohomologyGrading_eq_bot_of_grading_eq_bot (hM : IsDGRightModule h ℳ dM) {p : ℤ}
+    (hp : ℳ p = ⊥) : hM.cohomologyGrading p = ⊥ := by
+  refine eq_bot_iff.2 fun x hx ↦ ?_
+  obtain ⟨z, hz, rfl⟩ := hM.mem_cohomologyGrading.1 hx
+  rw [hp, Submodule.mem_bot] at hz
+  have hz0 : z = 0 := Subtype.ext hz
+  rw [hz0, Submodule.Quotient.mk_zero, Submodule.mem_bot]
+
 /-- A homogeneous cycle of a degree in which the cohomology vanishes is a boundary. -/
 theorem mem_range_of_cohomologyGrading_eq_bot (hM : IsDGRightModule h ℳ dM) {p : ℤ}
     (hp : hM.cohomologyGrading p = ⊥) {x : M} (hx : x ∈ ℳ p) (hdx : dM x = 0) :

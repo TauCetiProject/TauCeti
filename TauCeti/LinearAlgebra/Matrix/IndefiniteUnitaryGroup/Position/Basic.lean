@@ -11,9 +11,10 @@ public import TauCeti.LinearAlgebra.Matrix.FormAdjoint
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Range
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
@@ -59,6 +60,8 @@ discrete series coefficients with a large gap.
 
 ## Main results
 
+* `TauCeti.IsUnitaryPosition.gram_fromCols`: for Hermitian `J`, the framing matrix `[i₀ v]`
+  pulls `J` back to `fromBlocks J' 0 0 (vᴴ J v)`.
 * `TauCeti.IsUnitaryPosition.exists_eq_mul_of_orthogonal`: a matrix whose columns are orthogonal
   to `v₁, …, v_d` factors through the columns of `i₀` and `v`.
 * `TauCeti.LowersFlag.sum_eq_of_linearIndependent`: the sum `σ` is determined by `Y`.
@@ -85,7 +88,9 @@ discrete series coefficients with a large gap.
   following `New.DiscreteSeries.formAdjoint`, and the lemmas about the vectors `v_j` from
   `New.DiscreteSeries.IsStationary.pow_mulVec_col_zero` and
   `New.DiscreteSeries.IsStationary.gram_pow_mulVec`, all in
-  `src/New/Appendix/DiscreteSeries/Positions.lean`; they are stated here for arbitrary
+  `src/New/Appendix/DiscreteSeries/Positions.lean`, and the Gram identity of the framing matrix
+  from `New.DiscreteSeries.IsPosition.gram_fromCols` in
+  `src/New/Appendix/DiscreteSeries/PositionGroup.lean`; they are stated here for arbitrary
   invertible Hermitian Gram matrices and weights.
 -/
 
@@ -173,6 +178,12 @@ variable {J : Matrix n n K} {J' : Matrix m m K} {v : Matrix n (Fin (d + 1)) K}
 theorem conjTranspose_mul_mul_eq_zero (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitian) :
     vᴴ * J * i₀ = 0 := by
   simpa [Matrix.mul_assoc, hJ.eq] using congrArg conjTranspose hP.orthogonal
+
+/-- For a Hermitian form `J`, the framing matrix `fromCols i₀ v` pulls `J` back to
+`fromBlocks J' 0 0 (vᴴ * J * v)`. -/
+theorem gram_fromCols (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitian) :
+    (fromCols i₀ v)ᴴ * J * fromCols i₀ v = fromBlocks J' 0 0 (vᴴ * J * v) := by
+  rw [hJ.conjTranspose_fromCols_mul_mul_fromCols, hP.isometry, hP.orthogonal, conjTranspose_zero]
 
 /-- All the vectors `v_j` are orthogonal to the first `d` of them. -/
 theorem conjTranspose_mul_mul_submatrix_eq_zero (hP : IsUnitaryPosition J J' d v i₀) :
