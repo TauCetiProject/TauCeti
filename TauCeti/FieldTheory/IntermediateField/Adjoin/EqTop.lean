@@ -384,15 +384,18 @@ scoped instance : IsFractionRing (Algebra.adjoin A S) (adjoin K S) := by
     (adjoin_preimage_val_eq_top (F := K) S)
   have hmap : (Algebra.adjoin A (Subtype.val ⁻¹' S : Set (adjoin K S))).map
       ((adjoin K S).val.restrictScalars A) = Algebra.adjoin A S := by
-    rw [AlgHom.map_adjoin, AlgHom.coe_restrictScalars', coe_val,
-      Set.image_preimage_eq_of_subset (by simp [subset_adjoin K S])]
+    simp [AlgHom.map_adjoin, Set.image_preimage_eq_of_subset, subset_adjoin K S]
   have hmem (c : Algebra.adjoin A (Subtype.val ⁻¹' S : Set (adjoin K S))) :
       ((c : adjoin K S) : L) ∈ Algebra.adjoin A S :=
     hmap ▸ Subalgebra.mem_map.mpr ⟨c, c.property, rfl⟩
   refine .of_field _ _ fun z ↦ ?_
   obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective
     (A := Algebra.adjoin A (Subtype.val ⁻¹' S : Set (adjoin K S))) z
-  exact ⟨⟨_, hmem a⟩, ⟨_, hmem b⟩, rfl⟩
+  -- Both inclusions into `K(S)` send `c` to the same element of `L`.
+  have hc (c : Algebra.adjoin A (Subtype.val ⁻¹' S : Set (adjoin K S))) :
+      algebraMap (Algebra.adjoin A S) (adjoin K S) ⟨_, hmem c⟩ = algebraMap _ (adjoin K S) c :=
+    Subtype.ext (by simp)
+  exact ⟨⟨_, hmem a⟩, ⟨_, hmem b⟩, by rw [hc, hc]⟩
 
 end algebraAdjoinAdjoin
 

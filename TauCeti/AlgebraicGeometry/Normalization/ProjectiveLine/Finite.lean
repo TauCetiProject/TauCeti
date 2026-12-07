@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Normalization.ProjectiveLine.Basic
 public import TauCeti.RingTheory.IntegralClosure.MvPolynomial
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Inv
+import TauCeti.RingTheory.Algebraic.Basic
 
 /-!
 # Finiteness of the normalized projective line over its charts
@@ -58,12 +59,6 @@ universe u v
 variable {R : Type u} {B : Type u} [CommRing R] [Field B] [Algebra R B] (K : Type v) [Field K]
   [Algebra K B] {u : Bˣ}
 
-/-- The inverse of a transcendental unit is transcendental. -/
-private theorem transcendental_inv (hu : Transcendental R (u : B)) :
-    Transcendental R ((u⁻¹ : Bˣ) : B) := by
-  rw [Units.val_inv_eq_inv_val]
-  exact fun h ↦ hu (IsAlgebraic.inv_iff.mp h)
-
 /-- The inverse of a unit generates the same field over `K`. -/
 private theorem adjoin_inv_eq (u : Bˣ) : K⟮((u⁻¹ : Bˣ) : B)⟯ = K⟮(u : B)⟯ := by
   rw [Units.val_inv_eq_inv_val, IntermediateField.adjoin_simple_inv]
@@ -85,7 +80,7 @@ theorem finite_infinityChart_of_isJapanese [Ring.IsJapanese R] (hu : Transcenden
     [EssFiniteType K⟮(u : B)⟯ B] :
     Module.Finite (adjoin R {((u⁻¹ : Bˣ) : B)}) (infinityChart R u) :=
   have : EssFiniteType K⟮((u⁻¹ : Bˣ) : B)⟯ B := adjoin_inv_eq K u ▸ ‹_›
-  IsIntegralClosure.finite_adjoin_of_isJapanese K (transcendental_inv hu) _
+  IsIntegralClosure.finite_adjoin_of_isJapanese K (by simpa using hu.inv) _
 
 /-- **The normalization of `ℙ¹_R` is finite over the finite chart** when `R` is a Noetherian
 integrally closed domain with fraction field `K`, `u` is transcendental over `R` and `B` is a
@@ -104,6 +99,6 @@ theorem finite_infinityChart_of_isSeparable [IsIntegrallyClosed R]
     Module.Finite (adjoin R {((u⁻¹ : Bˣ) : B)}) (infinityChart R u) :=
   have : FiniteDimensional K⟮((u⁻¹ : Bˣ) : B)⟯ B := adjoin_inv_eq K u ▸ ‹_›
   have : Algebra.IsSeparable K⟮((u⁻¹ : Bˣ) : B)⟯ B := adjoin_inv_eq K u ▸ ‹_›
-  IsIntegralClosure.finite_adjoin_of_isSeparable K (transcendental_inv hu) _
+  IsIntegralClosure.finite_adjoin_of_isSeparable K (by simpa using hu.inv) _
 
 end TauCeti.AlgebraicGeometry.projectiveLineNormalization

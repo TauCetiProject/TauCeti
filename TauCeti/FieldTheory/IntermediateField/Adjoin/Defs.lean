@@ -63,8 +63,6 @@ generate all of it. -/
 @[simp]
 theorem adjoin_preimage_val_eq_top (S : Set E) :
     adjoin F (Subtype.val ⁻¹' S : Set (adjoin F S)) = ⊤ :=
-  lift_injective _ <| by
-    rw [lift_adjoin, lift_top, Set.image_preimage_eq_of_subset]
-    simp [subset_adjoin F S]
+  lift_injective _ (by simp [Set.image_preimage_eq_of_subset, subset_adjoin F S])
 
 end IntermediateField
