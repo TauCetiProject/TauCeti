@@ -65,11 +65,9 @@ inner product, as `ℝⁿ` has, transposition is dual on supports in three ways:
   (`ContinuousLinearMap.IsDensityTranspose.forall_exists_apply_eq_zero_iff`).
 
 So `A` is properly supported, in the sense of both conditions, exactly when `B` is. When `A` sends
-the tests supported in each compact set into a fixed compact set, its action `T ↦ T ∘ B` on
-distributional sections preserves compact supports
-(`ContinuousLinearMap.IsDensityTranspose.isCompact_dsupport_extendBundleDistributionCLM`): if `T`
-is supported in a compact `L`, then `B φ` vanishes near `L` for every `φ` supported off a fixed
-compact set.
+the tests supported in each compact set into a fixed compact set, `B` thus has finite propagation,
+so the action `T ↦ T ∘ B` of `A` on distributional sections preserves compact supports
+(`ContinuousLinearMap.isCompact_dsupport_extendBundleDistributionCLM`).
 
 ## Main declarations
 
@@ -84,8 +82,6 @@ compact set.
 * `ContinuousLinearMap.IsDensityTranspose.forall_exists_tsupport_subset_iff`,
   `ContinuousLinearMap.IsDensityTranspose.forall_exists_apply_eq_zero_iff`: density transposition
   exchanges the two halves of proper support.
-* `ContinuousLinearMap.IsDensityTranspose.isCompact_dsupport_extendBundleDistributionCLM`: an
-  operator with compactly supported outputs preserves compactly supported distributional sections.
 
 ## References
 
@@ -278,6 +274,14 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   {A : BundleTest J F' W →L[ℝ] BundleTest I F V}
   {B : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
 
+/-- Swapping the factors exchanges the ways a set meets the products `t ×ˢ u` and `u ×ˢ t`
+compactly. -/
+private theorem isCompact_preimage_swap_inter_prod_iff {α β : Type*} [TopologicalSpace α]
+    [TopologicalSpace β] {s : Set (α × β)} {t : Set β} {u : Set α} :
+    IsCompact (Prod.swap ⁻¹' s ∩ t ×ˢ u) ↔ IsCompact (s ∩ u ×ˢ t) := by
+  rw [← Set.preimage_swap_prod, ← Set.preimage_inter, ← Homeomorph.coe_prodComm β α,
+    Homeomorph.isCompact_preimage]
+
 /-- **Restriction to open sets is dual under density transposition.** Let `B` be a density
 transpose of `A`, and let `O₁ ⊆ M` and `O₂ ⊆ N` be open. Then `B φ` vanishes on `O₂` for every
 dual-density test `φ` supported in `O₁` exactly when `A t` vanishes on `O₁` for every test `t`
@@ -304,9 +308,7 @@ theorem forall_exists_tsupport_subset_iff (hAB : A.IsDensityTranspose B) :
   rw [← B.forall_isCompact_dsupport_sectionSchwartzKernel_inter_univ_prod_iff,
     ← A.forall_isCompact_dsupport_sectionSchwartzKernel_inter_prod_univ_iff,
     hAB.dsupport_sectionSchwartzKernel]
-  refine forall₂_congr fun K _ ↦ ?_
-  rw [← Set.preimage_swap_prod, ← Set.preimage_inter, ← Homeomorph.coe_prodComm N M,
-    Homeomorph.isCompact_preimage]
+  exact forall₂_congr fun _ _ ↦ isCompact_preimage_swap_inter_prod_iff
 
 /-- **A density transpose has finite propagation exactly when the operator has compactly supported
 outputs.** Let `B` be a density transpose of `A`. For every compact `L ⊆ N` there is a compact
@@ -321,38 +323,6 @@ theorem forall_exists_apply_eq_zero_iff (hAB : A.IsDensityTranspose B) :
   rw [← B.forall_isCompact_dsupport_sectionSchwartzKernel_inter_prod_univ_iff,
     ← A.forall_isCompact_dsupport_sectionSchwartzKernel_inter_univ_prod_iff,
     hAB.dsupport_sectionSchwartzKernel]
-  refine forall₂_congr fun L _ ↦ ?_
-  rw [← Set.preimage_swap_prod, ← Set.preimage_inter, ← Homeomorph.coe_prodComm N M,
-    Homeomorph.isCompact_preimage]
-
-/-- **An operator with compactly supported outputs preserves compactly supported distributional
-sections.** Let `A` have a density transpose, and suppose that for every compact `L ⊆ N` there is
-a compact `L' ⊆ M` containing the supports of the `A t` for all tests `t` supported in `L`. Then
-its action `T ↦ T ∘ Aᵗ` on distributional sections
-(`ContinuousLinearMap.extendBundleDistributionCLM`) sends a distributional section of compact
-support to one of compact support. -/
-theorem isCompact_dsupport_extendBundleDistributionCLM (hAB : A.IsDensityTranspose B)
-    (hA : ∀ L : Set N, IsCompact L → ∃ L' : Set M, IsCompact L' ∧
-      ∀ t : BundleTest J F' W, closure {y | t y ≠ 0} ⊆ L → closure {x | A t x ≠ 0} ⊆ L')
-    {T : BundleDistribution J N F' W} (hT : IsCompact (dsupport T)) :
-    IsCompact (dsupport (A.extendBundleDistributionCLM T)) := by
-  have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
-  -- A compact neighbourhood `L` of the support of `T`, and the compact `L' ⊆ M` such that `B φ`
-  -- vanishes on `L` whenever `φ` vanishes near `L'`.
-  obtain ⟨L, hL, hTL⟩ := exists_compact_superset hT
-  obtain ⟨L', hL', hBL'⟩ := (hAB.forall_exists_apply_eq_zero_iff.2 hA) L hL
-  refine hL'.of_isClosed_subset (isClosed_dsupport _) fun x hx ↦ by_contra fun hxL' ↦ ?_
-  -- `A T` vanishes off `L'`: a dual-density test `φ` supported off `L'` vanishes near `L'`, so
-  -- `B φ` vanishes on `L`, a neighbourhood of the support of `T`.
-  refine (notMem_dsupport_iff.2 ⟨L'ᶜ, hL'.isClosed.isOpen_compl, hxL',
-    isVanishingOn_iff.2 fun φ hφ ↦ ?_⟩) hx
-  have hBφ : ∀ y ∈ L, B φ y = 0 := hBL' φ <| mem_nhdsSet_iff_exists.2
-    ⟨(closure {x | φ x ≠ 0})ᶜ, isClosed_closure.isOpen_compl, Set.subset_compl_comm.1 hφ,
-      fun x hx ↦ not_not.1 fun h ↦ hx (subset_closure h)⟩
-  rw [extendBundleDistributionCLM_apply, hAB.densityTranspose_eq]
-  refine map_eq_zero_of_disjoint_dsupport T (Set.disjoint_of_subset_right hTL
-    (Set.subset_compl_iff_disjoint_right.1 ?_))
-  exact closure_minimal (fun y hy hyL ↦ hy (hBφ y (interior_subset hyL)))
-    isOpen_interior.isClosed_compl
+  exact forall₂_congr fun _ _ ↦ isCompact_preimage_swap_inter_prod_iff
 
 end ContinuousLinearMap.IsDensityTranspose
