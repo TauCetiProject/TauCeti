@@ -55,8 +55,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   complex roots have absolute value `q ^ (n / 2)` is a Weil `q`-number of weight `n`.
 * `TauCeti.IsWeilNumber.ne_zero`, `TauCeti.IsWeilNumber.unique`: a Weil number is nonzero and
   its weight is unique.
-* `TauCeti.IsWeilNumber.mul`, `TauCeti.IsWeilNumber.inv`, `TauCeti.IsWeilNumber.zpow`: weights
-  add under products and are negated by inverses.
+* `TauCeti.IsWeilNumber.mul`, `TauCeti.IsWeilNumber.inv`, `TauCeti.IsWeilNumber.zpow`,
+  `TauCeti.IsWeilNumber.multiset_prod`: weights add under products and are negated by inverses.
 * `TauCeti.isWeilNumber_inv_iff`: `α⁻¹` is a Weil `q`-number of weight `n` if and only if `α` is
   one of weight `-n`.
 * `TauCeti.IsWeilNumber.conj_apply`: the complex conjugate of `σ α` is `q ^ n / σ α`.
@@ -247,6 +247,18 @@ theorem zpow (h : IsWeilNumber q n α) (k : ℤ) : IsWeilNumber q (k * n) (α ^ 
     rw [zpow_negSucc, show Int.negSucc k * n = -(((k + 1 : ℕ) : ℤ) * n) by
       rw [Int.negSucc_eq]; push_cast; ring]
     exact (h.pow (k + 1)).inv
+
+/-- For `q > 1`, the product of a multiset `s` of Weil `q`-numbers of weight `n` is a Weil
+`q`-number of weight `card s * n`. The hypothesis `1 < q` is only needed for the empty product
+`1`. -/
+theorem multiset_prod {s : Multiset K} (hq : 1 < q) (hs : ∀ α ∈ s, IsWeilNumber q n α) :
+    IsWeilNumber q (Multiset.card s * n) s.prod := by
+  induction s using Multiset.induction_on with
+  | empty => simpa using isWeilNumber_one hq
+  | cons a s ih =>
+    rw [Multiset.prod_cons, Multiset.card_cons, Nat.cast_succ, add_one_mul, add_comm]
+    exact (hs a (Multiset.mem_cons_self a s)).mul
+      (ih fun α hα ↦ hs α (Multiset.mem_cons_of_mem hα))
 
 /-- The complex conjugate of the image of a Weil `q`-number `α` of weight `n` under a field
 embedding `σ` into `ℂ` is `q ^ n / σ α`. -/
