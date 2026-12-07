@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The pentagon for inverse F-matrices
@@ -55,10 +54,14 @@ private abbrev LeftMiddle (A B C D E : ι) :=
 private abbrev RightMiddle (A B C D E : ι) :=
   Σ s, N.Left B C D s × Fin (N.N A s E)
 
--- Mathlib supplies the inverse laws once. Each edge below uses the same mulVec maps as
--- fusionEquiv and its inverse, with the displayed rearrangements of coordinates.
-private abbrev fusionEquiv (a b c d : ι) : (N.Right a b c d → R) ≃ (N.Left a b c d → R) :=
-  (Matrix.toLin'OfInv (P.Finv_mul_F a b c d) (P.F_mul_Finv a b c d)).toEquiv
+-- These vector identities expose the inverse laws without unfolding equivalence coercions.
+private theorem Finv_mulVec_F_mulVec (a b c d : ι) (x : N.Right a b c d → R) :
+    P.Finv a b c d *ᵥ (P.F a b c d *ᵥ x) = x := by
+  rw [Matrix.mulVec_mulVec, P.Finv_mul_F, Matrix.one_mulVec]
+
+private theorem F_mulVec_Finv_mulVec (a b c d : ι) (x : N.Left a b c d → R) :
+    P.F a b c d *ᵥ (P.Finv a b c d *ᵥ x) = x := by
+  rw [Matrix.mulVec_mulVec, P.F_mul_Finv, Matrix.one_mulVec]
 
 variable (A B C D E : ι)
 
@@ -68,11 +71,11 @@ private def short₁ : (PairPairs (N := N) A B C D E → R) ≃ (LeftComb (N := 
   invFun x v := (P.Finv v.1 C D E *ᵥ fun y ↦ x ⟨v.1, v.2.1, y⟩) v.2.2
   left_inv x := by
     funext v
-    exact congrFun ((fusionEquiv P v.1 C D E).symm_apply_apply
+    exact congrFun (Finv_mulVec_F_mulVec P v.1 C D E
       (fun y ↦ x ⟨v.1, v.2.1, y⟩)) v.2.2
   right_inv x := by
     funext v
-    exact congrFun ((fusionEquiv P v.1 C D E).apply_symm_apply
+    exact congrFun (F_mulVec_Finv_mulVec P v.1 C D E
       (fun y ↦ x ⟨v.1, v.2.1, y⟩)) v.2.2
 
 private def short₂ : (RightComb (N := N) A B C D E → R) ≃ (PairPairs (N := N) A B C D E → R) where
@@ -81,11 +84,11 @@ private def short₂ : (RightComb (N := N) A B C D E → R) ≃ (PairPairs (N :=
   invFun x v := (P.Finv A B v.1 E *ᵥ fun y ↦ x ⟨y.1, y.2.1, v.1, v.2.1, y.2.2⟩) v.2.2
   left_inv x := by
     funext v
-    exact congrFun ((fusionEquiv P A B v.1 E).symm_apply_apply
+    exact congrFun (Finv_mulVec_F_mulVec P A B v.1 E
       (fun y ↦ x ⟨v.1, v.2.1, y⟩)) v.2.2
   right_inv x := by
     funext v
-    exact congrFun ((fusionEquiv P A B v.2.2.1 E).apply_symm_apply
+    exact congrFun (F_mulVec_Finv_mulVec P A B v.2.2.1 E
       (fun y ↦ x ⟨y.1, y.2.1, v.2.2.1, v.2.2.2.1, y.2.2⟩)) ⟨v.1, v.2.1, v.2.2.2.2⟩
 
 -- The long path: ((AB)C)D → (A(BC))D → A((BC)D) → A(B(CD)).
@@ -95,11 +98,11 @@ private def long₁ : (LeftMiddle (N := N) A B C D E → R) ≃ (LeftComb (N := 
   invFun x v := (P.Finv A B C v.1 *ᵥ fun y ↦ x ⟨y.1, y.2.1, v.1, y.2.2, v.2.2⟩) v.2.1
   left_inv x := by
     funext v
-    exact congrFun ((fusionEquiv P A B C v.1).symm_apply_apply
+    exact congrFun (Finv_mulVec_F_mulVec P A B C v.1
       (fun y ↦ x ⟨v.1, y, v.2.2⟩)) v.2.1
   right_inv x := by
     funext v
-    exact congrFun ((fusionEquiv P A B C v.2.2.1).apply_symm_apply
+    exact congrFun (F_mulVec_Finv_mulVec P A B C v.2.2.1
       (fun y ↦ x ⟨y.1, y.2.1, v.2.2.1, y.2.2, v.2.2.2.2⟩)) ⟨v.1, v.2.1, v.2.2.2.1⟩
 
 private def long₂ : (RightMiddle (N := N) A B C D E → R) ≃ (LeftMiddle (N := N) A B C D E → R) where
@@ -109,11 +112,11 @@ private def long₂ : (RightMiddle (N := N) A B C D E → R) ≃ (LeftMiddle (N 
     ⟨v.1, v.2.1.2.2, v.2.2⟩
   left_inv x := by
     funext v
-    exact congrFun ((fusionEquiv P A v.2.1.1 D E).symm_apply_apply
+    exact congrFun (Finv_mulVec_F_mulVec P A v.2.1.1 D E
       (fun y ↦ x ⟨y.1, ⟨v.2.1.1, v.2.1.2.1, y.2.1⟩, y.2.2⟩)) ⟨v.1, v.2.1.2.2, v.2.2⟩
   right_inv x := by
     funext v
-    exact congrFun ((fusionEquiv P A v.2.1.1 D E).apply_symm_apply
+    exact congrFun (F_mulVec_Finv_mulVec P A v.2.1.1 D E
       (fun y ↦ x ⟨y.1, ⟨v.2.1.1, v.2.1.2.1, y.2.1⟩, y.2.2⟩)) ⟨v.1, v.2.1.2.2, v.2.2⟩
 
 private def long₃ : (RightComb (N := N) A B C D E → R) ≃ (RightMiddle (N := N) A B C D E → R) where
@@ -122,66 +125,76 @@ private def long₃ : (RightComb (N := N) A B C D E → R) ≃ (RightMiddle (N :
     ⟨v.1, v.2.1, v.2.2.2.1⟩
   left_inv x := by
     funext v
-    exact congrFun ((fusionEquiv P B C D v.2.2.1).symm_apply_apply
+    exact congrFun (Finv_mulVec_F_mulVec P B C D v.2.2.1
       (fun y ↦ x ⟨y.1, y.2.1, v.2.2.1, y.2.2, v.2.2.2.2⟩)) ⟨v.1, v.2.1, v.2.2.2.1⟩
   right_inv x := by
     funext v
-    exact congrFun ((fusionEquiv P B C D v.1).apply_symm_apply
+    exact congrFun (F_mulVec_Finv_mulVec P B C D v.1
       (fun y ↦ x ⟨v.1, y, v.2.2⟩)) v.2.1
+
+-- Group the short path by its final channel; e moves its internal l-index to the end.
+private theorem short_apply (x : RightComb (N := N) A B C D E → R) (p q : ι)
+    (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q)) (i₃ : Fin (N.N q D E)) :
+    ((short₂ P A B C D E).trans (short₁ P A B C D E)) x ⟨p, i₁, q, i₂, i₃⟩ =
+      ∑ w : RightComb (N := N) A B C D E,
+        (∑ l : Fin (N.N p w.1 E),
+          P.F p C D E ⟨q, i₂, i₃⟩ ⟨w.1, w.2.1, l⟩ *
+            P.F A B w.1 E ⟨p, i₁, l⟩ w.2.2) * x w := by
+  let e : (Σ r, Fin (N.N C D r) × Fin (N.N p r E) × N.Right A B r E) ≃
+      (Σ w : RightComb (N := N) A B C D E, Fin (N.N p w.1 E)) :=
+    { toFun := fun ⟨r, k, l, s, m, n⟩ ↦ ⟨⟨r, k, s, m, n⟩, l⟩
+      invFun := fun ⟨⟨r, k, s, m, n⟩, l⟩ ↦ ⟨r, k, l, s, m, n⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+  have h := Fintype.sum_equiv e
+    (fun ⟨r, k, l, s, m, n⟩ ↦
+      P.F p C D E ⟨q, i₂, i₃⟩ ⟨r, k, l⟩ * P.F A B r E ⟨p, i₁, l⟩ ⟨s, m, n⟩ *
+        x ⟨r, k, s, m, n⟩)
+    (fun ⟨⟨r, k, s, m, n⟩, l⟩ ↦
+      P.F p C D E ⟨q, i₂, i₃⟩ ⟨r, k, l⟩ * P.F A B r E ⟨p, i₁, l⟩ ⟨s, m, n⟩ *
+        x ⟨r, k, s, m, n⟩) (fun _ ↦ rfl)
+  simpa only [Equiv.trans_apply, short₁, short₂, Equiv.coe_fn_mk, Matrix.mulVec,
+    dotProduct, Fintype.sum_sigma, Fintype.sum_prod_type, Finset.mul_sum, Finset.sum_mul,
+    ← mul_assoc] using h
+
+-- Group the long path by the same final channel, retaining t, h, j, z as internal indices.
+private theorem long_apply (x : RightComb (N := N) A B C D E → R) (p q : ι)
+    (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q)) (i₃ : Fin (N.N q D E)) :
+    (((long₃ P A B C D E).trans (long₂ P A B C D E)).trans (long₁ P A B C D E))
+        x ⟨p, i₁, q, i₂, i₃⟩ =
+      ∑ w : RightComb (N := N) A B C D E,
+        (∑ t : ι, ∑ h : Fin (N.N B C t), ∑ j : Fin (N.N A t q),
+          ∑ z : Fin (N.N t D w.2.2.1),
+            P.F A B C q ⟨p, i₁, i₂⟩ ⟨t, h, j⟩ *
+              P.F A t D E ⟨q, j, i₃⟩ ⟨w.2.2.1, z, w.2.2.2.2⟩ *
+                P.F B C D w.2.2.1 ⟨t, h, z⟩ ⟨w.1, w.2.1, w.2.2.2.1⟩) * x w := by
+  let e : (Σ t, Fin (N.N B C t) × Fin (N.N A t q) ×
+        (Σ s, Fin (N.N t D s) × Fin (N.N A s E) ×
+          (Σ r, Fin (N.N C D r) × Fin (N.N B r s)))) ≃
+      (Σ w : RightComb (N := N) A B C D E,
+        Σ t, Fin (N.N B C t) × Fin (N.N A t q) × Fin (N.N t D w.2.2.1)) :=
+    { toFun := fun ⟨t, h, j, s, z, n, r, k, m⟩ ↦ ⟨⟨r, k, s, m, n⟩, t, h, j, z⟩
+      invFun := fun ⟨⟨r, k, s, m, n⟩, t, h, j, z⟩ ↦ ⟨t, h, j, s, z, n, r, k, m⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+  have h := Fintype.sum_equiv e
+    (fun ⟨t, h, j, s, z, n, r, k, m⟩ ↦
+      P.F A B C q ⟨p, i₁, i₂⟩ ⟨t, h, j⟩ * P.F A t D E ⟨q, j, i₃⟩ ⟨s, z, n⟩ *
+        P.F B C D s ⟨t, h, z⟩ ⟨r, k, m⟩ * x ⟨r, k, s, m, n⟩)
+    (fun ⟨⟨r, k, s, m, n⟩, t, h, j, z⟩ ↦
+      P.F A B C q ⟨p, i₁, i₂⟩ ⟨t, h, j⟩ * P.F A t D E ⟨q, j, i₃⟩ ⟨s, z, n⟩ *
+        P.F B C D s ⟨t, h, z⟩ ⟨r, k, m⟩ * x ⟨r, k, s, m, n⟩) (fun _ ↦ rfl)
+  simpa only [Equiv.trans_apply, long₁, long₂, long₃, Equiv.coe_fn_mk, Matrix.mulVec,
+    dotProduct, Fintype.sum_sigma, Fintype.sum_prod_type, Finset.mul_sum, Finset.sum_mul,
+    ← mul_assoc] using h
 
 private theorem pentagon_equiv :
     (short₂ P A B C D E).trans (short₁ P A B C D E) =
       ((long₃ P A B C D E).trans (long₂ P A B C D E)).trans (long₁ P A B C D E) := by
   refine Equiv.ext fun x ↦ funext fun v ↦ ?_
   rcases v with ⟨p, i₁, q, i₂, i₃⟩
-  simp only [Equiv.trans_apply, short₁, short₂, long₁, long₂, long₃, Equiv.coe_fn_mk,
-    Matrix.mulVec, dotProduct, Fintype.sum_sigma, Fintype.sum_prod_type, Finset.mul_sum]
-  simp only [← mul_assoc]
-  -- Short path after moving l inside: r, k, s, m, n, l.
-  conv_lhs => enter [2, r, 2, k]; tactic =>
-    exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
-  conv_lhs => enter [2, r, 2, k, 2, s]; tactic =>
-    exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
-  conv_lhs => enter [2, r, 2, k, 2, s, 2, m]; tactic =>
-    exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
-  -- Long path after moving r outside: r, t, h, j, s, z, n, k, m.
-  conv_rhs => enter [2, t, 2, h, 2, j, 2, s]; tactic =>
-    exact Finset.sum_comm_cycle (β := R) (s := .univ) (t := .univ) (u := .univ)
-  conv_rhs => enter [2, t, 2, h]; tactic =>
-    exact Finset.sum_comm_cycle (β := R) (s := .univ) (t := .univ) (u := .univ)
-  conv_rhs => enter [2, t]; tactic =>
-    exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
-  conv_rhs => tactic => exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
-  -- Move k next to r: r, k, t, h, j, s, z, n, m.
-  conv_rhs => enter [2, r, 2, t, 2, h, 2, j, 2, s]; tactic =>
-    exact Finset.sum_comm_cycle (β := R) (s := .univ) (t := .univ) (u := .univ)
-  conv_rhs => enter [2, r, 2, t, 2, h]; tactic =>
-    exact Finset.sum_comm_cycle (β := R) (s := .univ) (t := .univ) (u := .univ)
-  conv_rhs => enter [2, r, 2, t]; tactic =>
-    exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
-  conv_rhs => enter [2, r]; tactic =>
-    exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
-  -- Move s next: r, k, s, t, h, j, z, n, m.
-  conv_rhs => enter [2, r, 2, k, 2, t]; tactic =>
-    exact Finset.sum_comm_cycle (β := R) (s := .univ) (t := .univ) (u := .univ)
-  conv_rhs => enter [2, r, 2, k]; tactic =>
-    exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
-  -- Move m next: r, k, s, m, t, h, j, z, n.
-  conv_rhs => enter [2, r, 2, k, 2, s, 2, t, 2, h, 2, j]; tactic =>
-    exact Finset.sum_comm_cycle (β := R) (s := .univ) (t := .univ) (u := .univ)
-  conv_rhs => enter [2, r, 2, k, 2, s, 2, t]; tactic =>
-    exact Finset.sum_comm_cycle (β := R) (s := .univ) (t := .univ) (u := .univ)
-  conv_rhs => enter [2, r, 2, k, 2, s]; tactic =>
-    exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
-  -- Move n last: r, k, s, m, n, t, h, j, z. Both inner sums now match P.pentagon.
-  conv_rhs => enter [2, r, 2, k, 2, s, 2, m, 2, t, 2, h]; tactic =>
-    exact Finset.sum_comm_cycle (β := R) (s := .univ) (t := .univ) (u := .univ)
-  conv_rhs => enter [2, r, 2, k, 2, s, 2, m, 2, t]; tactic =>
-    exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
-  conv_rhs => enter [2, r, 2, k, 2, s, 2, m]; tactic =>
-    exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
-  simp_rw [← Finset.sum_mul,
-    (PreFSymbols.pentagonAt_iff _ A B C D E).mp (P.pentagon A B C D E)]
+  rw [short_apply, long_apply]
+  simp_rw [(PreFSymbols.pentagonAt_iff _ A B C D E).mp (P.pentagon A B C D E)]
 
 -- Scalar coordinates let simp select a channel without dependent equalities between Fin types.
 omit [Fintype ι] [DecidableEq ι] in
