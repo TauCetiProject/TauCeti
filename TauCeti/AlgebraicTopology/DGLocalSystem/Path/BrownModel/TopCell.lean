@@ -53,9 +53,9 @@ This is the Brown-model half of the chain characterization of Barraud, Damian, H
 Oancea (Proposition 2.5) of the classes of the total space living over the fundamental class of
 the base. The statements here are about cubical chains of `E'`. Read in singular homology, and
 combined with `TauCeti.TopCat.livesOverFundamentalClass_iff_singularHomologyπ_ne_zero`, they
-identify the classes living over the fundamental class with those whose component at the top cell
-is nonzero in the homology of the fibre
-(`TauCeti.livesOverFundamentalClass_iff_notMem_range_of_brownModel`, in
+identify the classes living over the fundamental class with those whose component at the top
+generator is nonzero in the homology of the fibre
+(`TauCeti.BrownModel.livesOverFundamentalClass_iff_notMem_range`, in
 `TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.LivesOver`).
 
 ## Main results

@@ -12,9 +12,12 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Fibration
 # Classes living over the fundamental class, read on the DG Morse complex
 
 Let `f` be a Morse function on a compact boundaryless manifold `M` with a Morse–Smale adapted
-pseudo-gradient, `θ : M → Y` a map sending every critical point to one point `y₀`, and suppose that
-the path-loop fibration has the homology of a point, so that the Barraud–Cornea cocycle with the
-evaluated Latour cells is a Brown model at `y₀`
+pseudo-gradient, `θ : M → Y` a map sending every critical point to one point `y₀`, and `Γ` a cell
+chain system on the Latour cells. Suppose `hε`: the augmentation of the DG Morse complex with
+loop-chain coefficients, formed from the cells of `Γ` evaluated into the Moore paths from `y₀`, is a
+quasi-isomorphism onto `R`. This is a hypothesis on the chosen chain system, not a consequence of
+the contractibility of the based path space. Under it the Barraud–Cornea cocycle with the evaluated
+Latour cells is a Brown model at `y₀`
 (`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`). Its fibration comparison is the Morse
 fibration comparison
 
@@ -97,16 +100,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 include hε τ in
 /-- **The chain characterization of classes living over the fundamental class, on the Moore-path
 replacement, read on the DG Morse complex** (Barraud–Damian–Humilière–Oancea, Proposition 2.5, for
-the chains on the fibre). Suppose that the path-loop fibration has the homology of a point (the
-hypothesis `hε` of `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`). Let `W ⊆ Y` be a CW complex
-whose `n`-skeleton is all of `Y`, with a single `n`-cell `j`, with Moore paths `τ` from `y₀` to the
-centres of its cells, and suppose that the critical points of `f` have index at most `n`, with a
-single critical point `x_max` of index `n`. Let `u` be a cycle of the DG Morse complex with
-coefficients in the chains on the fibre `F'_{y₀}` of a map `p : Z → Y`, whose image under the Morse
-fibration comparison is a cubical `k`-cycle `z` of the Moore-path replacement `Z'`. Then the
-singular class of `z` lives over the fundamental class at the centre of `j`, for the end point map
-`Z' → Y`, exactly when the coefficient of `u` at `x_max` is not a boundary of the chains on
-`F'_{y₀}`. -/
+the chains on the fibre). Suppose `hε`, the hypothesis of
+`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`: the augmentation of the DG Morse complex with
+loop-chain coefficients, formed from the evaluated Latour cells of `Γ`, is a quasi-isomorphism onto
+`R`. Let `W ⊆ Y` be a CW complex whose `n`-skeleton is all of `Y`, with a single `n`-cell `j`, with
+Moore paths `τ` from `y₀` to the centres of its cells, and suppose that the critical points of `f`
+have index at most `n`, with a single critical point `x_max` of index `n`. Let `u` be a cycle of the
+DG Morse complex with coefficients in the chains on the fibre `F'_{y₀}` of a map `p : Z → Y`, whose
+image under the Morse fibration comparison is a cubical `k`-cycle `z` of the Moore-path replacement
+`Z'`. Then the singular class of `z` lives over the fundamental class at the centre of `j`, for the
+end point map `Z' → Y`, exactly when the coefficient of `u` at `x_max` is not a boundary of the
+chains on `F'_{y₀}`. -/
 theorem livesOverFundamentalClass_endpoint_iff_notMem_range_of_morseFibrationComparison {n : ℕ}
     (hB : (skeletonLT W ((n + 1 : ℕ) : ℕ∞) : Set Y) = univ) [Subsingleton (cell W n)]
     (j : cell W n) (hind : ∀ x, ind x ≤ n) {xmax : criticalPoints 𝓘(ℝ, E) f} (hx : ind xmax = n)
@@ -134,17 +138,17 @@ theorem livesOverFundamentalClass_endpoint_iff_notMem_range_of_morseFibrationCom
 include hε τ in
 /-- **The chain characterization of classes living over the fundamental class, read on the DG Morse
 complex** (Barraud–Damian–Humilière–Oancea, Proposition 2.5, for the chains on the fibre). Suppose
-that the path-loop fibration has the homology of a point (the hypothesis `hε` of
-`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`). Let `p : Z → Y` be a Hurewicz fibration and
-`W ⊆ Y` a CW complex whose `n`-skeleton is all of `Y`, with a single `n`-cell `j`, with Moore paths
-`τ` from `y₀` to the centres of its cells, and suppose that the critical points of `f` have index at
-most `n`, with a single critical point `x_max` of index `n`. Let `u` be a cycle of the DG Morse
-complex with coefficients in the chains on the fibre `F'_{y₀}` of the Moore-path replacement `Z'`,
-whose image under the Morse fibration comparison is a cubical `k`-cycle `z` of `Z'`. A class
-`α ∈ Hₖ(Z)` whose image under the inclusion `Z → Z'` is the singular class of `z` lives over the
-fundamental class at the centre of `j` exactly when the coefficient of `u` at `x_max` is not a
-boundary of the chains on `F'_{y₀}`, that is, when its class in the homology of the fibre is
-nonzero. -/
+`hε`, the hypothesis of `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`: the augmentation of the
+DG Morse complex with loop-chain coefficients, formed from the evaluated Latour cells of `Γ`, is a
+quasi-isomorphism onto `R`. Let `p : Z → Y` be a Hurewicz fibration and `W ⊆ Y` a CW complex whose
+`n`-skeleton is all of `Y`, with a single `n`-cell `j`, with Moore paths `τ` from `y₀` to the
+centres of its cells, and suppose that the critical points of `f` have index at most `n`, with a
+single critical point `x_max` of index `n`. Let `u` be a cycle of the DG Morse complex with
+coefficients in the chains on the fibre `F'_{y₀}` of the Moore-path replacement `Z'`, whose image
+under the Morse fibration comparison is a cubical `k`-cycle `z` of `Z'`. A class `α ∈ Hₖ(Z)` whose
+image under the inclusion `Z → Z'` is the singular class of `z` lives over the fundamental class at
+the centre of `j` exactly when the coefficient of `u` at `x_max` is not a boundary of the chains on
+`F'_{y₀}`, that is, when its class in the homology of the fibre is nonzero. -/
 theorem livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison
     (hp : IsHurewiczFibration.{0} p) {n : ℕ}
     (hB : (skeletonLT W ((n + 1 : ℕ) : ℕ∞) : Set Y) = univ) [Subsingleton (cell W n)]
