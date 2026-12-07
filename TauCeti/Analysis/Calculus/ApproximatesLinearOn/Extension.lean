@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Analysis.Calculus.Hadamard.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Family
@@ -173,22 +172,6 @@ theorem ContDiffOn.exists_homeomorph_eventuallyEq_nnNorm_fderiv_sub_le {f : E �
   exact ⟨happrox.toHomeomorph g (.inr (NNReal.half_lt_self (inv_pos.2 hpos).ne')), hg, hgf,
     fun x ↦ by exact_mod_cast hgd x⟩
 
-/-- A `C^k` map (`k ≥ 1`) whose derivative stays within `‖A⁻¹‖⁻¹ / 2` of a linear equivalence `A`
-everywhere has invertible derivatives and invertible Hadamard factors `∫₀¹ Dg(y + t (x - y)) dt`. -/
-private theorem ContDiff.isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le {g : E → E}
-    {k : ℕ∞} (hg : ContDiff ℝ k g) (hk : 1 ≤ k) {A : E ≃L[ℝ] E}
-    (hgd : ∀ x, ‖fderiv ℝ g x - A‖₊ ≤ ‖(A.symm : E →L[ℝ] E)‖₊⁻¹ / 2) :
-    (∀ y, IsUnit (fderiv ℝ g y)) ∧ ∀ x y, IsUnit (hadamardFactor g y x) := by
-  refine ⟨fun y ↦ ?_, fun x y ↦ ?_⟩
-  · exact ContinuousLinearMap.isInvertible_iff_isUnit.1
-      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A (hgd y))
-  · refine ContinuousLinearMap.isInvertible_iff_isUnit.1
-      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A ?_)
-    rw [← NNReal.coe_le_coe, coe_nnNorm]
-    have hk' : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hk).ne'
-    exact norm_hadamardFactor_sub_le (hg.continuous_fderiv (by exact_mod_cast hk')).continuousOn
-      fun z _ ↦ by exact_mod_cast hgd z
-
 /-- **A local diffeomorphism agrees near each point with a global diffeomorphism with invertible
 averaged derivatives.** Near each point `x₀` of its source, an open partial homeomorphism `κ` of a
 finite-dimensional real normed space that is `C^k` (`k ≥ 1`) with `C^k` inverse agrees, on an open
@@ -209,29 +192,6 @@ theorem OpenPartialHomeomorph.exists_eqOn_homeomorph_isUnit_hadamardFactor
   exact ⟨N, hNo, hx₀N, fun y hy ↦ (hN y hy).2, κ', hκ'c, hκ'u, hκ'Φ, fun y hy ↦ (hN y hy).1⟩
 
 /-! ### Families of local diffeomorphisms -/
-
-omit [FiniteDimensional ℝ E] in
-/-- **Inverses of a family of maps approximating one linear equivalence.** If the maps `g p` of a
-family of homeomorphisms, jointly continuous in the point and the parameter, all approximate the
-linear equivalence `A` on the whole space with a constant `c < ‖A⁻¹‖₊⁻¹`, then their inverses are
-jointly continuous too. Indeed the `g p` are uniformly antilipschitz, so their inverses converge
-continuously (`TauCeti.tendsto_symm_of_approximatesLinearOn`). -/
-theorem Continuous.symm_of_forall_approximatesLinearOn {P : Type*} [TopologicalSpace P]
-    {g : P → E ≃ₜ F} (hg : Continuous fun q : E × P ↦ g q.2 q.1) {A : E ≃L[ℝ] F} {c : ℝ≥0}
-    (hgA : ∀ p, ApproximatesLinearOn (g p) (A : E →L[ℝ] F) univ c)
-    (hc : c < ‖(A.symm : F →L[ℝ] E)‖₊⁻¹) :
-    Continuous fun q : F × P ↦ (g q.2).symm q.1 := by
-  refine continuous_iff_continuousAt.2 fun ⟨z₀, p₁⟩ ↦ ?_
-  have hconv : Tendsto (fun q : P × E ↦ g q.1 q.2) (𝓝 p₁ ×ˢ 𝓝 ((g p₁).symm z₀)) (𝓝 z₀) := by
-    simpa only [nhds_prod_eq, Homeomorph.apply_symm_apply] using
-      (show Continuous fun q : P × E ↦ g q.1 q.2 from hg.comp continuous_swap).tendsto
-        (p₁, (g p₁).symm z₀)
-  have h := TauCeti.tendsto_symm_of_approximatesLinearOn (l := 𝓝 p₁)
-    (e := fun p ↦ (g p).toOpenPartialHomeomorph) (e₀ := (g p₁).toOpenPartialHomeomorph)
-    (s := univ) (.inr hc) (.of_forall fun p ↦ ⟨hgA p, subset_univ _⟩) (subset_univ _)
-    (mem_univ _) (.of_forall fun _ ↦ mem_univ _) hconv
-  rw [← nhds_prod_eq] at h
-  exact h.comp (continuous_swap.tendsto (z₀, p₁))
 
 /-- **A family of local diffeomorphisms agrees near a point with a family of global
 homeomorphisms.** Let `f : E × P → F` be `C^k` (`k ≥ 1`) on an open set `U` of `E × P`, with
