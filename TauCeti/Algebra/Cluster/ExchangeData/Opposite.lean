@@ -71,6 +71,32 @@ theorem exchangeExponent_opposite [Finite I] (d : ExchangeData 𝕂 row)
   by_cases hi : i = row k <;>
     simp [hi, exchangeExponent_apply_of_ne, posPart_neg, negPart_neg, Nat.sub_sub_self hl, add_comm]
 
+/-- The unit factor introduced in direction `j` when reversing exchange data before mutating
+at `k`: the inverse `(d.polynomial j).degree`-th power of the propagation factor from `k` to
+`j`. -/
+noncomputable def reversalUnit (d : ExchangeData 𝕂 row) (k j : K) : 𝕂ˣ :=
+  ((d.polynomial k).dilationFactor (d.dividedColumn j (row k)) ^ (d.polynomial j).degree)⁻¹
+
+theorem reversalUnit_def (d : ExchangeData 𝕂 row) (k j : K) :
+    d.reversalUnit k j =
+      ((d.polynomial k).dilationFactor (d.dividedColumn j (row k)) ^
+        (d.polynomial j).degree)⁻¹ :=
+  (rfl)
+
+@[simp]
+theorem reversalUnit_self (d : ExchangeData 𝕂 row) (k : K) : d.reversalUnit k k = 1 := by
+  simp [reversalUnit_def]
+
+@[simp]
+theorem reversalUnit_opposite (d : ExchangeData 𝕂 row) (k j : K) :
+    d.opposite.reversalUnit k j = (d.reversalUnit k j)⁻¹ := by
+  simp [reversalUnit_def]
+
+/-- An endpoint-one exchange polynomial produces trivial reversal units in every direction. -/
+theorem reversalUnit_of_isEndpointOne (d : ExchangeData 𝕂 row) {k : K}
+    (hk : (d.polynomial k).IsEndpointOne) (j : K) : d.reversalUnit k j = 1 := by
+  simp [reversalUnit_def, hk.dilationFactor]
+
 variable {R : Type*} [CommSemiring R] {c : CoefficientSystem 𝕂 R}
 
 /-- Reversal preserves normalized exchange data. -/
@@ -89,28 +115,26 @@ theorem valueAtOne_opposite (d : ExchangeData 𝕂 row) (k : K) :
 
 variable [DecidableEq I] [DecidableEq K]
 
-/-- In the scalar system, reversing before mutating introduces the inverse degree power
-of the original dilation factor in each unselected polynomial. -/
+/-- In the scalar system, reversing before mutating scales each unselected polynomial by
+`d.reversalUnit k j`, the inverse degree power of the original dilation factor. -/
 theorem mutation_opposite_polynomial_of_ne (d : ExchangeData R row) {k j : K} (hj : j ≠ k) :
     (d.opposite.mutation (CoefficientSystem.trivial R) k).polynomial j =
       ((d.mutation (CoefficientSystem.trivial R) k).opposite.polynomial j).scale
-        (((d.polynomial k).dilationFactor (d.dividedColumn j (row k))) ^
-          (d.polynomial j).degree)⁻¹ := by
-  simp [mutatedPolynomial_of_ne _ _ hj, ExchangePolynomial.reverse_dilate]
+        (d.reversalUnit k j) := by
+  simp [reversalUnit_def, mutatedPolynomial_of_ne _ _ hj, ExchangePolynomial.reverse_dilate]
 
-/-- The two orders give equal scalar-system exchange data exactly when every unselected
-dilation factor has degree power one. -/
+/-- The two orders give equal scalar-system exchange data exactly when `d.reversalUnit k j = 1`
+for every `j ≠ k`. -/
 theorem mutation_opposite_eq_iff (d : ExchangeData R row) (k : K) :
     d.opposite.mutation (CoefficientSystem.trivial R) k =
       (d.mutation (CoefficientSystem.trivial R) k).opposite ↔
-      ∀ j ≠ k, (d.polynomial k).dilationFactor (d.dividedColumn j (row k)) ^
-        (d.polynomial j).degree = 1 := by
+      ∀ j ≠ k, d.reversalUnit k j = 1 := by
   constructor
   · intro heq j hj
     have hp := congrArg (fun q : ExchangeData R row ↦ q.polynomial j) heq
     rw [d.mutation_opposite_polynomial_of_ne hj] at hp
-    exact inv_eq_one.mp ((ExchangePolynomial.scale_right_injective _) (hp.trans
-      (ExchangePolynomial.scale_one _).symm))
+    exact ExchangePolynomial.scale_right_injective _ (hp.trans
+      (ExchangePolynomial.scale_one _).symm)
   · intro h
     apply ExchangeData.ext
     · exact ExchangeMatrix.ext (by simp) (by simp)
@@ -145,7 +169,7 @@ example : rankTwoData.opposite.mutation (CoefficientSystem.trivial ℤ) 0 ≠
       (rankTwoData.polynomial 0).dilationFactor (rankTwoData.dividedColumn 1 0) = -1 := by
     rw [hH₀, hentry, ExchangePolynomial.dilationFactor_of_nonneg _ (by decide : (0 : ℤ) ≤ 1)]
     simp
-  simp [hH₁, hfactor] at he
+  simp [reversalUnit_def, hH₁, hfactor] at he
 
 end Example
 

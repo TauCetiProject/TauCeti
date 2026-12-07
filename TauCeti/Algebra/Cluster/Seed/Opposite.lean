@@ -159,12 +159,10 @@ section ScalarMutation
 
 variable [DecidableEq K] {s t : Seed (CoefficientSystem.trivial R) row u B} {k : K}
 
-/-- The unscaled opposite target is a mutation exactly when all the unselected
-dilation factors have degree power one. -/
+/-- The unscaled opposite target is a mutation exactly when every unselected direction has
+trivial reversal unit (`s.state.reversalUnit k j = 1`). -/
 theorem IsMutation.op_iff (h : s.IsMutation k t) :
-    s.op.IsMutation k t.op ↔
-      ∀ j ≠ k, (s.state.polynomial k).dilationFactor (s.state.dividedColumn j (row k)) ^
-        (s.state.polynomial j).degree = 1 := by
+    s.op.IsMutation k t.op ↔ ∀ j ≠ k, s.state.reversalUnit k j = 1 := by
   have hstate : t.op.state = (s.state.mutation (CoefficientSystem.trivial R) k).opposite :=
     congrArg ExchangeData.opposite h.state_eq
   rw [← s.state.mutation_opposite_eq_iff k, ← hstate]
@@ -178,18 +176,17 @@ theorem IsMutation.op_iff (h : s.IsMutation k t) :
 target already has the correct opposite mutation data. -/
 theorem IsMutation.op_of_isEndpointOne (h : s.IsMutation k t)
     (hk : (s.state.polynomial k).IsEndpointOne) : s.op.IsMutation k t.op :=
-  h.op_iff.mpr fun j _ ↦ by simp [hk.dilationFactor]
+  h.op_iff.mpr fun j _ ↦ s.state.reversalUnit_of_isEndpointOne hk j
 
 /-- The exchange at an unselected direction after the transported mutation differs from the
-original exchange by the inverse degree power of the propagation factor. -/
+original exchange by `s.state.reversalUnit k j`, the inverse degree power of the propagation
+factor. -/
 theorem IsMutation.exchangeElement_opTarget_of_ne (h : s.IsMutation k t) {j : K} (hj : j ≠ k) :
     h.opTarget.exchangeElement j =
-      (↑(((s.state.polynomial k).dilationFactor (s.state.dividedColumn j (row k)) ^
-        (s.state.polynomial j).degree)⁻¹ : Rˣ) : R) • MulOpposite.op (t.exchangeElement j) := by
-  let e : Rˣ := ((s.state.polynomial k).dilationFactor (s.state.dividedColumn j (row k)) ^
-    (s.state.polynomial j).degree)⁻¹
-  have hp : h.opTarget.state.polynomial j = (t.op.state.polynomial j).scale e := by
-    simpa only [e, opTarget_state, op_state, h.state_eq] using
+      (s.state.reversalUnit k j : R) • MulOpposite.op (t.exchangeElement j) := by
+  have hp : h.opTarget.state.polynomial j =
+      (t.op.state.polynomial j).scale (s.state.reversalUnit k j) := by
+    simpa only [opTarget_state, op_state, h.state_eq] using
       s.state.mutation_opposite_polynomial_of_ne hj
   have hm : h.opTarget.state.exchange.matrix = t.op.state.exchange.matrix := by
     simp [h.state_eq]
@@ -204,18 +201,17 @@ theorem IsMutation.exchangeElement_opTarget_of_ne (h : s.IsMutation k t) {j : K}
   exact Finset.sum_congr rfl fun l _ ↦ by
     rw [hexp, opTarget_monomial]
     simp only [CoefficientSystem.trivial_toScalar, MonoidWithZeroHom.id_apply,
-      ExchangePolynomial.coeff_scale, mul_smul, e]
+      ExchangePolynomial.coeff_scale, mul_smul]
 
 /-- Every second mutation in a different direction can also be performed in the opposite
-algebra. Its new coordinate is scaled by the coefficient unit from reversal of the first
-dilation, and its other coordinates are the opposites of the original ones. -/
+algebra. Its new coordinate is scaled by `s.state.reversalUnit k j`, and its other coordinates
+are the opposites of the original ones. -/
 theorem IsMutation.exists_op_second {v : Seed (CoefficientSystem.trivial R) row u B}
     (h : s.IsMutation k t) {j : K} (hj : j ≠ k) (h' : t.IsMutation j v) :
     ∃ v' : Seed (CoefficientSystem.trivial R) row u Bᵐᵒᵖ,
       h.opTarget.IsMutation j v' ∧
       (v'.chart.monomial (Finsupp.single (row j) 1) : Bᵐᵒᵖ) =
-        (↑(((s.state.polynomial k).dilationFactor (s.state.dividedColumn j (row k)) ^
-          (s.state.polynomial j).degree)⁻¹ : Rˣ) : R) •
+        (s.state.reversalUnit k j : R) •
           (v.op.chart.monomial (Finsupp.single (row j) 1) : Bᵐᵒᵖ) ∧
       ∀ i ≠ row j, v'.chart.monomial (Finsupp.single i 1) =
         v.op.chart.monomial (Finsupp.single i 1) := by
@@ -231,8 +227,9 @@ theorem IsMutation.exists_op_second {v : Seed (CoefficientSystem.trivial R) row 
     rw [hv.coordinate_eq_of_ne i hi, h.opTarget_monomial]
     simp [h'.coordinate_eq_of_ne i hi]
 
-/-- Two distinct mutations can be transported to the opposite algebra with the same chart
-algebras, since the scalar correction to the second coordinate is a unit. -/
+/-- Two distinct mutations transport to the opposite algebra: for some mutation `v'` of the
+transported target in direction `j`, its chart algebra is the opposite of the chart algebra of
+`v`, for every choice of frozen inverses. -/
 theorem IsMutation.exists_op_second_chartAlgebra
     {v : Seed (CoefficientSystem.trivial R) row u B}
     (h : s.IsMutation k t) {j : K} (hj : j ≠ k) (h' : t.IsMutation j v) :
@@ -245,11 +242,9 @@ theorem IsMutation.exists_op_second_chartAlgebra
   apply chartAlgebra_eq_of_coordinate_eq_unit_mul
   intro i
   obtain rfl | hi := eq_or_ne i (row j)
-  · let e := ((s.state.polynomial k).dilationFactor (s.state.dividedColumn j (row k)) ^
-      (s.state.polynomial j).degree)⁻¹
-    refine ⟨e, Units.ext ?_⟩
+  · refine ⟨s.state.reversalUnit k j, Units.ext ?_⟩
     rw [hnew, Algebra.smul_def]
-    rfl
+    simp only [Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
   · exact ⟨1, by simp [hfixed i hi]⟩
 
 end ScalarMutation

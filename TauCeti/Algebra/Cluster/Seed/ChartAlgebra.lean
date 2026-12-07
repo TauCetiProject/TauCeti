@@ -138,10 +138,10 @@ theorem chartAlgebra_eq_of_coordinate_eq_unit_mul
         Units.map (algebraMap R B).toMonoidHom e * t.chart.monomial (Finsupp.single i 1)) :
     s.chartAlgebra S = t.chartAlgebra S := by
   let f := (algebraMap R B).toMonoidHom
-  have hf (e : Rˣ) : (Units.map f e : B) = algebraMap R B (e : R) := rfl
   have hmem (A : Subalgebra R B) (e : Rˣ) (z : Bˣ) :
       (↑(Units.map f e * z) : B) ∈ A ↔ (z : B) ∈ A := by
-    rw [Units.val_mul, hf, ← Algebra.smul_def]
+    simp only [f, Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      ← Algebra.smul_def]
     exact A.toSubmodule.smul_mem_iff_of_isUnit e.isUnit
   have hc (A : Subalgebra R B) (i : I) :
       (s.chart.monomial (Finsupp.single i 1) : B) ∈ A ↔
@@ -155,7 +155,8 @@ theorem chartAlgebra_eq_of_coordinate_eq_unit_mul
     let z := (t.chart.monomial (Finsupp.single i 1))⁻¹
     have hcomm : z * Units.map f e⁻¹ = Units.map f e⁻¹ * z := by
       apply Units.ext
-      simpa only [Units.val_mul, hf] using (Algebra.commutes (↑e⁻¹ : R) (z : B)).symm
+      simpa only [f, Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+        MonoidHom.coe_ofClass] using (Algebra.commutes (↑e⁻¹ : R) (z : B)).symm
     rw [he, mul_inv_rev, ← map_inv]
     exact hcomm ▸ hmem A e⁻¹ z
   have hle (A : Subalgebra R B) : s.chartAlgebra S ≤ A ↔ t.chartAlgebra S ≤ A := by
