@@ -56,7 +56,7 @@ namespace LinearMap
 
 section VonNBounded
 
-variable {G R K M E : Type*} [CommRing R] [NormedField K] [Algebra R K]
+variable {G R K M E : Type*} [CommSemiring R] [NormedField K] [Algebra R K]
   [AddCommGroup M] [Module R M] [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [Module K E] [Module R E] [IsScalarTower R K E]
 
@@ -162,7 +162,7 @@ end VonNBounded
 
 section Normed
 
-variable {G R K M E : Type*} [CommRing R] [NormedField K] [Algebra R K]
+variable {G R K M E : Type*} [CommSemiring R] [NormedField K] [Algebra R K]
   [AddCommGroup M] [Module R M] [SeminormedAddCommGroup E] [NormedSpace K E]
   [Module R E] [IsScalarTower R K E]
 
