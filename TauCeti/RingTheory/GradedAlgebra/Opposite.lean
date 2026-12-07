@@ -280,6 +280,15 @@ theorem op_smul (G : InternalGrading R A ℤ) (r : R) (a : A) : op G (r • a) =
   (opLinearEquiv G).map_smul r a
 
 @[simp]
+theorem op_units_smul (G : InternalGrading R A ℤ) (u : ℤˣ) (a : A) : op G (u • a) = u • op G a :=
+  map_zsmul_unit (opLinearEquiv G) u a
+
+@[simp]
+theorem op_sum (G : InternalGrading R A ℤ) {ι : Type*} (s : Finset ι) (f : ι → A) :
+    op G (∑ i ∈ s, f i) = ∑ i ∈ s, op G (f i) :=
+  map_sum (opLinearEquiv G) f s
+
+@[simp]
 theorem unop_zero (G : InternalGrading R A ℤ) : unop G (0 : GradedOpposite G) = 0 :=
   (opLinearEquiv G).symm.map_zero
 
@@ -302,6 +311,11 @@ theorem unop_sub (G : InternalGrading R A ℤ) (a b : GradedOpposite G) :
 theorem unop_smul (G : InternalGrading R A ℤ) (r : R) (a : GradedOpposite G) :
     unop G (r • a) = r • unop G a :=
   (opLinearEquiv G).symm.map_smul r a
+
+@[simp]
+theorem unop_units_smul (G : InternalGrading R A ℤ) (u : ℤˣ) (a : GradedOpposite G) :
+    unop G (u • a) = u • unop G a :=
+  map_zsmul_unit (opLinearEquiv G).symm u a
 
 end NonUnital
 

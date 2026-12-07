@@ -120,13 +120,12 @@ noncomputable def transpose (m : TwistingCocycle G.piece d P ind) :
     ring
   twisting y x := by
     -- Expand the left side by the twisting equation of `m x y`, read through `op`.
-    rw [map_neg, LinearMapClass.map_smul_of_tower, differential_op, m.twisting x y,
-      ← opLinearEquiv_apply, map_sum, Finset.smul_sum, ← Finset.sum_neg_distrib]
+    rw [map_neg, LinearMapClass.map_smul_of_tower, differential_op, m.twisting x y, op_sum,
+      Finset.smul_sum, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
     -- Both summands through `z` are signs times `op (m x z * m z y)`; compare the signs.
     rw [neg_mul_neg, smul_mul_smul_comm, op_mul G (m.mem_graded z y) (m.mem_graded x z),
-      LinearMapClass.map_smul_of_tower, opLinearEquiv_apply, smul_smul, smul_smul, smul_smul,
-      ← Units.neg_smul]
+      op_units_smul, smul_smul, smul_smul, smul_smul, ← Units.neg_smul]
     congr 1
     rw [show ind x - ind y = (ind x - ind z) + (ind z - ind y) by ring,
       show -ind y - -ind z = ind z - ind y by ring,
@@ -146,10 +145,7 @@ theorem transpose_m (m : TwistingCocycle G.piece d P ind) (y x : P) :
 two transpose signs cancel. -/
 theorem unop_unop_transpose_transpose_m (m : TwistingCocycle G.piece d P ind) (x y : P) :
     unop G (unop (grading G) (m.transpose.transpose.m x y)) = m.m x y := by
-  rw [transpose_m, transpose_m, neg_sub_neg, ← opLinearEquiv_apply, ← opLinearEquiv_apply,
-    ← opLinearEquiv_symm_apply, ← opLinearEquiv_symm_apply]
-  simp only [map_neg, LinearMapClass.map_smul_of_tower, neg_neg, smul_neg, smul_smul,
-    Int.units_mul_self, one_smul, LinearEquiv.symm_apply_apply]
+  simp [neg_add_eq_sub, smul_smul]
 
 section Map
 
@@ -190,9 +186,9 @@ theorem twistedDifferential_transpose_single_apply [DecidableEq P]
   have _ := leftToRight_isScalarTower G H
   rw [twistedDifferential_single_apply (R := R) _ dM y x hα, sub_eq_add_neg, transpose_m]
   congr 1
-  rw [MulOpposite.op_neg, neg_smul, MulOpposite.op_smul, Units.smul_def, smul_assoc,
-    leftToRight_smul_of_mem G H (m.mem_graded x y) hα, Int.cast_smul_eq_zsmul R, ← Units.smul_def,
-    ← Units.smul_def, smul_neg, smul_smul, smul_smul]
+  simp only [MulOpposite.op_neg, neg_smul, MulOpposite.op_smul, smul_assoc,
+    leftToRight_smul_of_mem G H (m.mem_graded x y) hα, Int.cast_smul_eq_zsmul,
+    ← Units.smul_def, smul_neg, smul_smul]
   congr 2
   rw [← Int.negOnePow_add, ← Int.negOnePow_add, Int.negOnePow_eq_iff]
   exact ⟨q - q * (ind x - ind y), by ring⟩
