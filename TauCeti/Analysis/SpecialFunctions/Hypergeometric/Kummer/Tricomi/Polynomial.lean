@@ -41,8 +41,8 @@ branch for `z ≠ 0`.
 
 ## Main results
 
-* `Complex.kummerULog_neg_natCast`, `Complex.kummerU_neg_nat` — DLMF 13.2.7.
-* `Complex.kummerULog_neg_one`, `Complex.kummerU_neg_one` — `U(-1, b, z) = z - b`.
+* `Complex.kummerULog_neg_natCast_left`, `Complex.kummerU_neg_nat` — DLMF 13.2.7.
+* `Complex.kummerULog_neg_one_left`, `Complex.kummerU_neg_one_left` — `U(-1, b, z) = z - b`.
 * `Complex.kummerULog_add_natCast_add_one`, `Complex.kummerU_add_natCast_add_one` — DLMF 13.2.8.
 
 ## References
@@ -68,7 +68,7 @@ namespace Complex
 
 /-- **DLMF 13.2.7** on the logarithmic plane: for every natural `m` and all complex `b` and `w`,
 `U(-m, b, e^w) = (-1)ᵐ ∑_{s ≤ m} C(m, s) (b + s)_{m - s} (-e^w)^s`. -/
-theorem kummerULog_neg_natCast (m : ℕ) (b w : ℂ) :
+theorem kummerULog_neg_natCast_left (m : ℕ) (b w : ℂ) :
     kummerULog (-m) b w = (-1) ^ m * ∑ s ∈ range (m + 1),
       (m.choose s : ℂ) * (ascPochhammer ℂ (m - s)).eval (b + s) * (-exp w) ^ s := by
   have hU : Continuous fun c => kummerULog (-m) c w := by fun_prop
@@ -111,22 +111,22 @@ theorem kummerU_neg_nat (m : ℕ) (b : ℂ) {z : ℂ} (hz : z ≠ 0) :
           (Gamma b * regularizedHGFun {-(m : ℂ)} {b} z)) := by
   have h : kummerU (-m) b z = (-1 : ℂ) ^ m * ∑ s ∈ range (m + 1),
       (m.choose s : ℂ) * (ascPochhammer ℂ (m - s)).eval (b + s) * (-z) ^ s := by
-    rw [kummerU_def, kummerULog_neg_natCast, exp_log hz]
+    rw [kummerU_def, kummerULog_neg_natCast_left, exp_log hz]
   refine ⟨h, fun hb => ?_⟩
   rw [h, mul_assoc, ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_neg_natCast hb]
 
 /-- `U(-1, b, e^w) = e^w - b` for all complex `b` and `w` (DLMF 13.2.7 at `m = 1`). -/
 @[simp]
-theorem kummerULog_neg_one (b w : ℂ) : kummerULog (-1) b w = exp w - b := by
+theorem kummerULog_neg_one_left (b w : ℂ) : kummerULog (-1) b w = exp w - b := by
   suffices h : kummerULog (-1) b w = -(b + -exp w) by
     rw [h]
     ring
-  simpa [sum_range_succ] using kummerULog_neg_natCast 1 b w
+  simpa [sum_range_succ] using kummerULog_neg_natCast_left 1 b w
 
 /-- `U(-1, b, z) = z - b` for every complex `b` and `z ≠ 0` (DLMF 13.2.7 at `m = 1`). -/
 @[simp]
-theorem kummerU_neg_one (b : ℂ) {z : ℂ} (hz : z ≠ 0) : kummerU (-1) b z = z - b := by
-  rw [kummerU_def, kummerULog_neg_one, exp_log hz]
+theorem kummerU_neg_one_left (b : ℂ) {z : ℂ} (hz : z ≠ 0) : kummerU (-1) b z = z - b := by
+  rw [kummerU_def, kummerULog_neg_one_left, exp_log hz]
 
 /-- The case `a - b + 1 = -n` of Kummer's second transformation (DLMF 13.2.40) on the
 logarithmic plane: `U(a, a + n + 1, e^w) = e^{-(a + n) w} U(-n, 1 - a - n, e^w)` for every
@@ -141,7 +141,7 @@ private theorem kummerULog_add_natCast_add_one_eq_exp_mul_kummerULog (n : ℕ) (
 theorem kummerULog_add_natCast_add_one (n : ℕ) (a w : ℂ) :
     kummerULog a (a + n + 1) w = exp (-a * w) * ∑ s ∈ range (n + 1),
       (n.choose s : ℂ) * (ascPochhammer ℂ s).eval a / exp w ^ s := by
-  rw [kummerULog_add_natCast_add_one_eq_exp_mul_kummerULog, kummerULog_neg_natCast,
+  rw [kummerULog_add_natCast_add_one_eq_exp_mul_kummerULog, kummerULog_neg_natCast_left,
     ← sum_range_reflect, mul_sum, mul_sum, mul_sum]
   refine sum_congr rfl fun s hs => ?_
   have hsn : s ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hs)
@@ -152,8 +152,8 @@ theorem kummerULog_add_natCast_add_one (n : ℕ) (a w : ℂ) :
     TauCeti.ascPochhammer_eval_neg_sub_add_one]
   have he : exp (-(a + n) * w) * exp w ^ (n - s) = exp (-a * w) / exp w ^ s := by
     rw [eq_div_iff (pow_ne_zero _ (exp_ne_zero w)), mul_assoc, ← pow_add, Nat.sub_add_cancel hsn,
-      ← exp_natCast_mul, ← exp_add]
-    ring_nf
+      -- the exponents add up to `-a w`
+      ← exp_natCast_mul, ← exp_add, show -(a + n) * w + n * w = -a * w by ring]
   have hsign : (-1 : ℂ) ^ n * (-1) ^ s * (-1) ^ (n - s) = 1 := by
     rw [mul_assoc, ← pow_add, Nat.add_sub_cancel' hsn, ← pow_add, ← two_mul, pow_mul]
     simp

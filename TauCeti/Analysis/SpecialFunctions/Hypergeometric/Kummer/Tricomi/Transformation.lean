@@ -47,11 +47,11 @@ theorem kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub (a b w : ℂ) :
     linear_combination -hk)
   -- off the integers, this is the symmetry of the bracket
   have hs : sin (π * (2 - c)) = -sin (π * c) := by
-    rw [← sin_two_pi_sub]
-    ring_nf
+    -- write the argument as `2π - πc`, the form of `sin_two_pi_sub`
+    rw [show π * (2 - c) = 2 * π - π * c by ring, sin_two_pi_sub]
   have he : exp ((1 - c) * w) * exp ((c - 1) * w) = 1 := by
-    rw [← exp_add, ← exp_zero]
-    ring_nf
+    -- the exponents add up to `0`
+    rw [← exp_add, show (1 - c) * w + (c - 1) * w = 0 by ring, exp_zero]
   rw [kummerULog_eq_div_sin _ hc', kummerULog_eq_div_sin _ hc₂,
     kummerUBracket_sub_add_one_two_sub, hs, div_neg]
   linear_combination (-(π / sin (π * c) * kummerUBracket a c w)) * he

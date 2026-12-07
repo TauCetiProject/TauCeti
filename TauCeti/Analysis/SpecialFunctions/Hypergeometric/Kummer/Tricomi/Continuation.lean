@@ -84,9 +84,11 @@ theorem kummerULog_add_two_pi_mul_I (a : ℂ) {b : ℂ} (hb : ∀ n : ℤ, b ≠
     sin_pi_mul_ne_zero (mem_integerComplement_iff.mpr fun ⟨n, hn⟩ => hb n hn.symm)
   have he : 1 - exp (-(2 * π * I * b * m)) =
       2 * I * exp (-(π * I * b * m)) * sin (π * b * m) := by
-    -- Normalize the exponents to apply the existing exponential form at `-πbm`.
-    convert one_sub_exp_two_mul_I_mul (-(π * b * m)) using 1 <;>
-      simp [sin_neg] <;> ring_nf; simp
+    -- write both exponents as multiples `2iθ` and `iθ` of `θ = -πbm`, the form of
+    -- `one_sub_exp_two_mul_I_mul`
+    rw [show -(2 * π * I * b * m) = 2 * I * -(π * b * m) by ring,
+      show -(π * I * b * m) = I * -(π * b * m) by ring, one_sub_exp_two_mul_I_mul, sin_neg]
+    ring
   -- `kummerUBracket` writes `Γ(a - b + 1)`; the statement writes `Γ(1 + a - b)`
   rw [kummerULog_eq_div_sin _ hb, kummerULog_eq_div_sin _ hb, kummerUBracket_add_two_pi_mul_I,
     he, show a - b + 1 = 1 + a - b by ring]
