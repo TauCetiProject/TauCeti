@@ -22,6 +22,10 @@ consequence, the left derived functors of an additive or linear functor are addi
 
 We also package bifunctorial partial left derivation (`CategoryTheory.Functor.leftDerivedLeft`)
 together with its additivity, linearity, and projective-vanishing properties.
+
+Left derivation in degree `n` is also functorial in the additive functor
+(`CategoryTheory.AdditiveFunctor.leftDerivedFunctor`), so a natural isomorphism `F ≅ G` of
+additive functors induces `LₙF ≅ LₙG` (`CategoryTheory.NatIso.leftDerived`).
 -/
 
 public section
@@ -176,5 +180,43 @@ theorem isZero_leftDerivedLeft_succ_of_projective [HasProjectiveResolutions B] (
 end
 
 end Functor
+
+section Functoriality
+
+variable {A : Type*} [Category* A] [Abelian A] [HasProjectiveResolutions A]
+  {B : Type*} [Category* B] [Abelian B]
+
+/-- Left derivation in degree `n`, as a functor from additive functors `A ⥤ B` to functors: a
+natural transformation `α` goes to `NatTrans.leftDerived α.hom n`. -/
+-- Exposed because the type of the projection `leftDerivedFunctor_map` mentions
+-- `(leftDerivedFunctor n).obj F`, which must reduce to `F.obj.leftDerived n` for that
+-- statement to typecheck in importing modules.
+@[expose, simps]
+noncomputable def AdditiveFunctor.leftDerivedFunctor (n : ℕ) : (A ⥤+ B) ⥤ A ⥤ B where
+  obj F := F.obj.leftDerived n
+  map α := NatTrans.leftDerived α.hom n
+  map_id F := NatTrans.leftDerived_id F.obj n
+  map_comp α β := NatTrans.leftDerived_comp α.hom β.hom n
+
+/-- A natural isomorphism of additive functors induces an isomorphism of their left derived
+functors. -/
+noncomputable def NatIso.leftDerived {F G : A ⥤ B} [F.Additive] [G.Additive] (e : F ≅ G)
+    (n : ℕ) : F.leftDerived n ≅ G.leftDerived n where
+  hom := NatTrans.leftDerived e.hom n
+  inv := NatTrans.leftDerived e.inv n
+  hom_inv_id := by rw [← NatTrans.leftDerived_comp, e.hom_inv_id, NatTrans.leftDerived_id]
+  inv_hom_id := by rw [← NatTrans.leftDerived_comp, e.inv_hom_id, NatTrans.leftDerived_id]
+
+@[simp]
+theorem NatIso.leftDerived_hom {F G : A ⥤ B} [F.Additive] [G.Additive] (e : F ≅ G) (n : ℕ) :
+    (NatIso.leftDerived e n).hom = NatTrans.leftDerived e.hom n := by
+  rfl
+
+@[simp]
+theorem NatIso.leftDerived_inv {F G : A ⥤ B} [F.Additive] [G.Additive] (e : F ≅ G) (n : ℕ) :
+    (NatIso.leftDerived e n).inv = NatTrans.leftDerived e.inv n := by
+  rfl
+
+end Functoriality
 
 end CategoryTheory

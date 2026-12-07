@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 public import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
@@ -47,7 +48,8 @@ harmonic top forms form a line.
 The remaining analytic half of the Hodge theorem in the intermediate degrees is that
 `ℋ ⊔ B ⊔ B*` is every smooth form; by the identity for closed forms above it makes every closed
 form harmonic plus exact, so that the map from harmonic forms to de Rham cohomology is also
-surjective.
+surjective. On manifolds modelled on `ℝⁿ` this is proved by elliptic theory in
+`TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem`.
 
 ## Main definitions
 

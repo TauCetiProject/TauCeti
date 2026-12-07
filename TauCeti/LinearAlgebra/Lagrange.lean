@@ -20,8 +20,8 @@ Mathlib's `Lagrange.coeff_eq_sum` is the residue-sum identity for `F / p` with `
 This file records the shifted identity over a field for `F / ((X - C c) * p)`, its
 partial-fraction form for a further nodal polynomial `q` with nodes disjoint from those of `p`, and
 the coefficient identity with the residues of `q F / (p q)`.
-Over a domain `p'` does not vanish at a node distinct from the others, and over any commutative
-ring `p(c) = (c - x i) p_i(c)` for `p_i = nodal (s.erase i) x`. Over any commutative ring it
+Over a domain `p'` and `p_i = nodal (s.erase i) x` do not vanish at a node `x i` distinct from the
+others, and over any commutative ring `p(c) = (c - x i) p_i(c)`. Over any commutative ring it
 writes `(-1) ^ #s p(c)` and the signed values `±p'(x i)` at nodes `x : Fin M → K` as products of
 differences whose factors are nonnegative for ordered nodes. In a strictly ordered
 commutative ring it records the signs of `p` above and below all the nodes and the alternating
@@ -50,6 +50,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   nodes and `deg F < #s`, `∑ i ∈ s, q(x i) F(x i) / (p'(x i) q(x i)) = F.coeff (#s - 1)`.
 * `Lagrange.eval_derivative_nodal_ne_zero` and `Lagrange.eval_nodal_eq_mul_eval_nodal_erase`:
   `p'(x i) ≠ 0` when `x i` differs from the other nodes, and `p(c) = (c - x i) p_i(c)`.
+* `Lagrange.natDegree_nodal_erase` and `Lagrange.eval_nodal_erase_ne_zero`: `p_i` has degree
+  `#s - 1`, and `p_i(x i) ≠ 0` when `x i` differs from the other nodes.
 * `Lagrange.eval_derivative_derivative_nodal`: at a node distinct from the others,
   `p''(x i) = 2 p'(x i) ∑ j ∈ s.erase i, (x i - x j)⁻¹`.
 * `Lagrange.neg_one_pow_card_mul_eval_nodal_eq_prod`,
@@ -80,6 +82,9 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   the image of a point is the image of the value.
 * `Lagrange.X_sub_C_mul_interpolate_inv_sub`: for `v` injective on `s` and `z` not a node,
   `(X - C z) * interpolate s v (fun i ↦ (v i - z)⁻¹) = 1 - C (p(z))⁻¹ * p`.
+* `Lagrange.interpolate_pow_card`: for `v` injective on `s`,
+  `interpolate s v (fun i ↦ v i ^ #s) = X ^ #s - p`, so interpolating `x ↦ x ^ #s` at the nodes
+  errs by exactly the nodal polynomial.
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
@@ -129,13 +134,24 @@ theorem eval_nodal_eq_mul_eval_nodal_erase [DecidableEq ι] {i : ι} (hi : i ∈
     (nodal s v).eval c = (c - v i) * (nodal (s.erase i) v).eval c := by
   rw [nodal_eq_mul_nodal_erase hi, eval_mul, eval_sub, eval_X, eval_C]
 
+/-- The nodal polynomial of the other nodes does not vanish at a node `v i` that differs from the
+other nodes. -/
+theorem eval_nodal_erase_ne_zero [Nontrivial R] [NoZeroDivisors R] [DecidableEq ι] {i : ι}
+    (hv : ∀ j ∈ s, j ≠ i → v i ≠ v j) : (nodal (s.erase i) v).eval (v i) ≠ 0 :=
+  eval_nodal_not_at_node fun j hj ↦ hv j (mem_of_mem_erase hj) (ne_of_mem_erase hj)
+
 /-- The derivative of the nodal polynomial does not vanish at a node `v i` that differs from the
 other nodes. -/
 theorem eval_derivative_nodal_ne_zero [Nontrivial R] [NoZeroDivisors R] {i : ι} (hi : i ∈ s)
     (hv : ∀ j ∈ s, j ≠ i → v i ≠ v j) : (derivative (nodal s v)).eval (v i) ≠ 0 := by
   classical
   rw [eval_nodal_derivative_eval_node_eq hi]
-  exact eval_nodal_not_at_node fun j hj ↦ hv j (mem_of_mem_erase hj) (ne_of_mem_erase hj)
+  exact eval_nodal_erase_ne_zero hv
+
+/-- Removing one node lowers the degree of the nodal polynomial by one. -/
+theorem natDegree_nodal_erase [Nontrivial R] [DecidableEq ι] {i : ι} (hi : i ∈ s) :
+    (nodal (s.erase i) v).natDegree = #s - 1 := by
+  rw [natDegree_nodal, card_erase_of_mem hi]
 
 end Ring
 
@@ -422,7 +438,7 @@ theorem eval_map_basis {ι : Type*} [DecidableEq ι] (s : Finset ι) (v : ι →
 
 end Map
 
-section CauchyKernel
+section Interpolate
 
 variable {ι F : Type*} [Field F] [DecidableEq ι] {s : Finset ι} {v : ι → F}
 
@@ -449,7 +465,16 @@ theorem X_sub_C_mul_interpolate_inv_sub (hv : Set.InjOn v s) {z : F} (hz : ∀ i
       sub_zero] at h
     exact eq_inv_of_mul_eq_one_right h
 
-end CauchyKernel
+/-- The interpolant of `x ↦ x ^ #s` at `#s` distinct nodes is `X ^ #s - nodal s v`: interpolating
+the monomial of degree `#s` errs by exactly the node polynomial. -/
+theorem interpolate_pow_card (hv : Set.InjOn v s) :
+    interpolate s v (fun i ↦ v i ^ #s) = X ^ #s - nodal s v := by
+  refine (eq_interpolate_of_eval_eq _ hv ?_ fun i hi ↦ ?_).symm
+  · refine (degree_sub_lt_left (by simp) (pow_ne_zero _ X_ne_zero) ?_).trans_eq (degree_X_pow _)
+    rw [leadingCoeff_X_pow, nodal_monic.leadingCoeff]
+  · simp [eval_nodal_at_node hi]
+
+end Interpolate
 
 section Aeval
 

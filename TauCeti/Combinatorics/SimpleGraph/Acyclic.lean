@@ -39,6 +39,17 @@ one-degenerate order by peeling off leaves, and gives a height criterion for acy
   differs from every neighbour of its end.
 * `SimpleGraph.IsAcyclic.not_adj_of_adj_start_of_adj_end`: when both lie off the walk, such a
   neighbour of the start and a neighbour of the end are not adjacent.
+* `SimpleGraph.IsAcyclic.existsUnique_adj_dist_lt`: in a forest every vertex reachable from a
+  root, other than the root itself, has exactly one neighbour closer to the root.
+* `SimpleGraph.IsTree.card_filter_neighborFinset_dist_lt`: in a finite tree a root has no
+  neighbour closer to it, and every other vertex has exactly one.
+* `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
+  tree is at its distance from a root.
+* `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
+
+The distance lemmas for trees are adapted from the file
+`ASGT/SpanningTreesAndResistance/TreeDistance.lean` of the project lean-ASGT
+(https://github.com/bjbraams/lean-ASGT).
 -/
 
 public section
@@ -260,5 +271,72 @@ theorem _root_.List.exists_perm_isOneDegenerateOrder {α : Type*} {G : SimpleGra
       (List.perm_cons_erase hs).symm, hel.append_singleton fun x hx y hy hsx hsy ↦ ?_⟩
     exact congrArg Subtype.val <| Finset.card_le_one.mp hdeg ⟨x, hsub (hS.subset hx)⟩
       (by simpa using hsx) ⟨y, hsub (hS.subset hy)⟩ (by simpa using hsy)
+
+
+/-! ### Distances in forests and trees -/
+
+/-- In a forest, every vertex `x` other than a root `r` in its component has exactly one
+neighbour closer to `r`. -/
+theorem IsAcyclic.existsUnique_adj_dist_lt {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic)
+    {r x : V} (hrx : G.Reachable r x) (hxr : x ≠ r) :
+    ∃! y, G.Adj x y ∧ G.dist r y < G.dist r x := by
+  classical
+  obtain ⟨p, hp, hpdist⟩ := hrx.symm.exists_path_of_dist
+  have hshort {y : V} (hxy : G.Adj x y) (hy : G.dist r y < G.dist r x) :
+      ∃ q : G.Walk y r, (Walk.cons hxy q).IsPath := by
+    obtain ⟨q, hq, hqdist⟩ := (hxy.reachable.symm.trans hrx.symm).exists_path_of_dist
+    refine ⟨q, hq.cons fun hxq ↦ ?_⟩
+    have hxq' : G.dist x r ≤ q.length :=
+      (G.dist_le (q.dropUntil x hxq)).trans (q.length_dropUntil_le_length hxq)
+    rw [hqdist, dist_comm (u := x) (v := r), dist_comm (u := y) (v := r)] at hxq'
+    exact (not_le_of_gt hy) hxq'
+  cases p with
+  | nil => exact (hxr rfl).elim
+  | @cons _ a _ hxa p =>
+    have hlt : G.dist r a < G.dist r x := by
+      rw [dist_comm (u := r) (v := a), dist_comm (u := r) (v := x), ← hpdist, Walk.length_cons]
+      exact lt_of_le_of_lt (G.dist_le p) (Nat.lt_succ_self _)
+    refine ⟨a, ⟨hxa, hlt⟩, fun y hy ↦ ?_⟩
+    obtain ⟨q, hq⟩ := hshort hy.1 hy.2
+    simpa only [Walk.snd_cons] using
+      congrArg (fun p : G.Path x r ↦ (p : G.Walk x r).snd)
+        ((hG.subsingleton_path x r).elim ⟨_, hq⟩ ⟨_, hp⟩)
+
+open Finset in
+/-- In a finite tree, a root `r` has no neighbour closer to `r`, and every other vertex has
+exactly one. -/
+theorem IsTree.card_filter_neighborFinset_dist_lt {V : Type*} {G : SimpleGraph V} [Fintype V]
+    [DecidableEq V] [DecidableRel G.Adj] (hG : G.IsTree) (r x : V) :
+    #{y ∈ G.neighborFinset x | G.dist r y < G.dist r x} = if x = r then 0 else 1 := by
+  split_ifs with hxr
+  · subst hxr
+    simp
+  obtain ⟨y, hy, hunique⟩ := hG.isAcyclic.existsUnique_adj_dist_lt (hG.connected r x) hxr
+  refine card_eq_one.2 ⟨y, ext fun z ↦ ?_⟩
+  simp only [mem_filter, mem_neighborFinset, mem_singleton]
+  exact ⟨fun hz ↦ hunique z hz, fun hz ↦ hz ▸ hy⟩
+
+/-- The degrees of a finite tree sum to `2 (n - 1)`, twice its number of edges. -/
+theorem IsTree.sum_degrees_eq {V : Type*} {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
+    (hG : G.IsTree) : ∑ x, G.degree x = 2 * (Fintype.card V - 1) := by
+  classical
+  have := hG.card_edgeFinset
+  rw [sum_degrees_eq_twice_card_edges]
+  omega
+
+open Finset in
+/-- In a finite tree, the neighbours of `x` split into those closer to a root `r` and those
+farther from `r`: no neighbour is at the same distance. -/
+theorem IsTree.card_filter_dist_lt_add_card_filter_dist_gt {V : Type*} {G : SimpleGraph V}
+    [Fintype V] [DecidableRel G.Adj] (hG : G.IsTree) (r x : V) :
+    #{y ∈ G.neighborFinset x | G.dist r y < G.dist r x} +
+      #{y ∈ G.neighborFinset x | G.dist r x < G.dist r y} = G.degree x := by
+  rw [← card_neighborFinset_eq_degree, ← card_filter_add_card_filter_not
+    (s := G.neighborFinset x) (fun y ↦ G.dist r y < G.dist r x)]
+  congr 2
+  refine filter_congr fun y hy ↦ ?_
+  have hne := hG.dist_ne_of_adj r ((mem_neighborFinset G x y).1 hy)
+  omega
+
 
 end SimpleGraph

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
+public import TauCeti.MeasureTheory.Function.Lp.Product
 public import TauCeti.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
@@ -62,6 +63,8 @@ continuous linear map with its rectangle formula.
 * `MeasureTheory.Lp.curryₗᵢ`: the linear isometry `Lᵖ(μ ⊗ ν; E) → Lᵖ(μ; Lᵖ(ν; E))`, with the
   section formula `MeasureTheory.Lp.ae_ae_curryₗᵢ_apply` and the rectangle formula
   `MeasureTheory.Lp.curryₗᵢ_indicatorConstLp_prod`.
+* `MeasureTheory.Lp.curryₗᵢ_prodMul_ae_eq`: `Lp.curryₗᵢ` sends the pointwise product
+  `(x, y) ↦ F x * G y` of `Lᵖ` functions with values in a normed ring to `x ↦ F x • G`.
 * `MeasureTheory.Lp.curryEquiv`: for complete `E`, the linear isometric equivalence
   `Lᵖ(μ ⊗ ν; E) ≃ Lᵖ(μ; Lᵖ(ν; E))`, with the section formula for its inverse
   `MeasureTheory.Lp.ae_ae_curryEquiv_symm_apply` and the rectangle formula for its inverse
@@ -603,6 +606,23 @@ theorem eq_curryEquiv_symm_of_indicatorConstLp_indicatorConstLp [CompleteSpace E
     fun s t hs ht hμs hνt c ↦ by simp [h]
 
 end Uniqueness
+
+section ProdMul
+
+variable {𝕜 α β : Type*} [NormedRing 𝕜] [MeasurableSpace α] [MeasurableSpace β]
+  {μ : Measure α} {ν : Measure β} {p : ℝ≥0∞} [Fact (1 ≤ p)] [SigmaFinite ν]
+
+/-- **Product formula.** `Lp.curryₗᵢ` sends the pointwise product `(x, y) ↦ F x * G y` of
+`F ∈ Lᵖ(μ)` and `G ∈ Lᵖ(ν)` (`MeasureTheory.Lp.prodMul`) to the function `x ↦ F x • G`. -/
+theorem curryₗᵢ_prodMul_ae_eq (hp : p ≠ ∞) (F : Lp 𝕜 p μ) (G : Lp 𝕜 p ν) :
+    curryₗᵢ 𝕜 𝕜 μ ν hp (prodMul F G) =ᵐ[μ] fun x ↦ F x • G := by
+  filter_upwards [ae_ae_curryₗᵢ_apply 𝕜 hp (prodMul F G),
+    Measure.ae_ae_of_ae_prod (coeFn_prodMul F G)] with x h₁ h₂
+  refine Lp.ext ?_
+  filter_upwards [h₁, h₂, Lp.coeFn_smul (F x) G] with y hy₁ hy₂ hy₃
+  rw [hy₁, hy₂, hy₃, Pi.smul_apply, smul_eq_mul]
+
+end ProdMul
 
 end Lp
 

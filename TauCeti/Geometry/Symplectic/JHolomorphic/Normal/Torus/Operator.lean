@@ -59,16 +59,21 @@ compact (`TauCeti.FiniteBundleAtlas.nonempty`), for instance when `Λ` is a full
 * for real `t` the realization with coefficient `t μ` is the point at `t` of the segment from the
   realization with `μ = 0` to that with `μ` (`TauCeti.torusCauchyRiemannSobolevL_ofReal_mul`);
 * for `p ≤ p'` it commutes with lowering the exponent
-  (`TauCeti.torusCauchyRiemannSobolevL_ofExponentLEL`), and a `W^{1,p}` section with image in
-  `L^{p'}` is a `W^{1,p'}` section
-  (`TauCeti.exists_ofExponentLEL_eq_of_torusCauchyRiemannSobolevL_eq`);
+  (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_ofExponentLEL`), and a `W^{1,p}` section with
+  image in `L^{p'}` is a `W^{1,p'}` section
+  (`TauCeti.IsRealCauchyRiemannOperator.exists_ofExponentLEL_eq_of_sobolevL_eq`);
 * its kernel embeds into the `Λ`-periodic solutions of `∂bar v + ν v + μ conj v = 0` on `ℂ` by
   lifting (`TauCeti.kerTorusCauchyRiemannSobolevLLift`,
   `TauCeti.kerTorusCauchyRiemannSobolevLLift_injective`), with image exactly the `C¹` periodic
   solutions (`TauCeti.mem_range_kerTorusCauchyRiemannSobolevLLift_iff`), so that lifting
   identifies it with the `C¹` periodic solutions (`TauCeti.kerTorusCauchyRiemannSobolevLEquiv`)
   and, in the phase frame of a sign character `χ`, with the `C¹` solutions twisted by `χ`
-  (`TauCeti.kerTorusCauchyRiemannSobolevLEquivSignTwisted`);
+  (`TauCeti.kerTorusCauchyRiemannSobolevLEquivSignTwisted`); on a cover `ℂ ⧸ Λ'`, with `Λ'` the
+  image of a subgroup `H` of `Λ`, the kernel of the operator twisted by a sign character of `H` is
+  likewise the space of `C¹` solutions twisted along `H`
+  (`TauCeti.kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict`);
+* its kernel is finite-dimensional for every `p > 1`, being that of the Fredholm realization at
+  `p = 2` (`TauCeti.finiteDimensional_ker_torusCauchyRiemannSobolevL`);
 * hence it is injective when there is no nonzero periodic solution
   (`TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot`), and, in the phase frame of a sign character
   `χ`, when the normal operator has no nonzero solution twisted by `χ`
@@ -90,6 +95,8 @@ Fourier series in `TauCeti.UnitAddTorus.finrank_ker_sub_finrank_cokernel_cauchyR
 * `TauCeti.kerTorusCauchyRiemannSobolevLEquiv`,
   `TauCeti.kerTorusCauchyRiemannSobolevLEquivSignTwisted`: the kernel of a realization as a space
   of `C¹` periodic, respectively twisted, solutions on the plane.
+* `TauCeti.kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict`: the kernel of a twisted
+  operator on a cover as twisted `C¹` solutions on the plane.
 
 ## Main results
 
@@ -97,6 +104,8 @@ Fourier series in `TauCeti.UnitAddTorus.finrank_ker_sub_finrank_cokernel_cauchyR
   `TauCeti.contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator`: it is a smooth real
   Cauchy–Riemann operator.
 * `TauCeti.isFredholm_torusCauchyRiemannSobolevL`: the realization is Fredholm.
+* `TauCeti.finiteDimensional_ker_torusCauchyRiemannSobolevL`: its kernel is finite-dimensional
+  for every `p > 1`.
 * `TauCeti.mem_range_kerTorusCauchyRiemannSobolevLLift_iff`: its kernel is the space of `C¹`
   periodic solutions.
 * `TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot_of_signTwisted`: nondegeneracy of a twisted
@@ -329,27 +338,6 @@ theorem index_torusCauchyRiemannSobolevL_eq {ν' μ' : ℂ ⧸ Λ → ℂ}
   rw [torusCauchyRiemannSobolevL_def, torusCauchyRiemannSobolevL_def]
   exact IsRealCauchyRiemannOperator.index_sobolevL_eq A _ _ _ _ hp hp_top
 
-/-- **The realizations commute with lowering the exponent**: for `p ≤ p'`, the realization at
-`p` of the `W^{1,p}` copy of a `W^{1,p'}` section is the `Lᵖ` copy of its realization at `p'`
-(`TauCeti.IsRealCauchyRiemannOperator.sobolevL_ofExponentLEL`). -/
-theorem torusCauchyRiemannSobolevL_ofExponentLEL {p' : ℝ≥0∞} [Fact (1 ≤ p')] (hpp' : p ≤ p')
-    (w : SobolevSection A volume p' 1) :
-    torusCauchyRiemannSobolevL A hν hμ p (A.sectionChartData.ofExponentLEL volume 1 hpp' w) =
-      zeroOneOfExponentLEL A volume 0 hpp' (torusCauchyRiemannSobolevL A hν hμ p' w) := by
-  rw [torusCauchyRiemannSobolevL_def, torusCauchyRiemannSobolevL_def]
-  exact IsRealCauchyRiemannOperator.sobolevL_ofExponentLEL A _ _ volume hpp' w
-
-/-- **Regularity for the exponent.** For `1 < p ≤ p' < ∞`, a `W^{1,p}` section `ξ` whose image
-under the normal operator lies in `L^{p'}` is a `W^{1,p'}` section
-(`TauCeti.IsRealCauchyRiemannOperator.exists_ofExponentLEL_eq_of_sobolevL_eq`). -/
-theorem exists_ofExponentLEL_eq_of_torusCauchyRiemannSobolevL_eq {p' : ℝ≥0∞} [Fact (1 ≤ p')]
-    (hp : 1 < p) (hp'_top : p' ≠ ⊤) (hpp' : p ≤ p') {ξ : SobolevSection A volume p 1}
-    {y : zeroOneSobolevSections A volume p' 0}
-    (hξ : torusCauchyRiemannSobolevL A hν hμ p ξ = zeroOneOfExponentLEL A volume 0 hpp' y) :
-    ∃ ξ' : SobolevSection A volume p' 1, A.sectionChartData.ofExponentLEL volume 1 hpp' ξ' = ξ := by
-  rw [torusCauchyRiemannSobolevL_def] at hξ
-  exact IsRealCauchyRiemannOperator.exists_ofExponentLEL_eq_of_sobolevL_eq A _ _ hp hp'_top hpp' hξ
-
 /-- **Segments of normal operators.** For real `t`, the realization of `∂bar + ν + t μ conj` is
 the point at `t` of the segment from the realization of `∂bar + ν` to that of
 `∂bar + ν + μ conj` (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_eq_add_smul_sub`). -/
@@ -497,6 +485,16 @@ theorem coe_kerTorusCauchyRiemannSobolevLEquiv_apply (hp : 1 < p)
   rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
     LinearMap.comp_apply, Submodule.coe_subtype]
 
+/-- **The kernel of the realization is finite-dimensional** for every `p > 1`, including `p = ∞`:
+it is the space of `C¹` periodic solutions (`TauCeti.kerTorusCauchyRiemannSobolevLEquiv`), which is
+also the kernel of the Fredholm realization at `p = 2`. -/
+theorem finiteDimensional_ker_torusCauchyRiemannSobolevL (hp : 1 < p) :
+    FiniteDimensional ℝ (torusCauchyRiemannSobolevL A hν hμ p).ker := by
+  have := (isFredholm_torusCauchyRiemannSobolevL A hν hμ 2 ENNReal.one_lt_two
+    ENNReal.ofNat_ne_top).finite_ker
+  exact Module.Finite.equiv ((kerTorusCauchyRiemannSobolevLEquiv A hν hμ ENNReal.one_lt_two).trans
+    (kerTorusCauchyRiemannSobolevLEquiv A hν hμ hp).symm)
+
 open Complex in
 open scoped Real in
 /-- **The kernel of the realization of a twisted operator in its phase frame.** Let `c` be a real
@@ -562,5 +560,51 @@ theorem ker_torusCauchyRiemannSobolevL_eq_bot_of_signTwisted (c : ℂ →L[ℝ] 
   exact (signTwisted_inf_cauchyRiemannKernel_eq_bot_iff c hc ν₀ μ₀).1 h
 
 end Sobolev
+
+/-! ### Twisted operators on covers -/
+
+section Cover
+
+open Complex
+open scoped Real
+
+variable {Λ' : AddSubgroup ℂ} [DiscreteTopology Λ'] {ν'' μ'' : ℂ ⧸ Λ' → ℂ}
+  (A' : FiniteBundleAtlas ℂ (ℂ ⧸ Λ') ℂ (Trivial (ℂ ⧸ Λ') ℂ))
+  (hν'' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν'') (hμ'' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ'')
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] {H : AddSubgroup Λ} {φ : H →+ ZMod 2}
+
+omit [DiscreteTopology Λ] in
+/-- **The kernel of a twisted operator on a cover, in its phase frame.** Let `H` be a subgroup of
+`Λ` with image `Λ'`, so that `ℂ ⧸ Λ'` covers the torus `ℂ ⧸ Λ`, and let `c` be a real linear form
+lifting a sign character `φ` of `H`, `exp (2π i c ω) = (-1) ^ φ ω` on `H`. Let the coefficients on
+`ℂ ⧸ Λ'` be those of `∂bar + ν₀ + μ₀ conj` in the phase frame `e_c`:
+`ν'' = ν₀ + π i (c 1 + i c i)` and `μ'' = μ₀ e_(-2c)` on `ℂ`. For `p > 1`, the kernel of the
+realization on `ℂ ⧸ Λ'` is linearly equivalent, by lifting and multiplying by `e_c`, to the `C¹`
+solutions of `∂bar v + ν₀ v + μ₀ conj v = 0` twisted along `H` by `φ`. For `H = Λ` this is
+`TauCeti.kerTorusCauchyRiemannSobolevLEquivSignTwisted`. -/
+def kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict (hΛ' : Λ' = H.map Λ.subtype)
+    (c : ℂ →L[ℝ] ℝ)
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype.domRestrict H g)) = (((-1 : ℤˣ) ^ φ g : ℤˣ) : ℂ))
+    {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν'' z = ν₀ z + π * I * (c 1 + I * c I))
+    (hμ₀ : ∀ z : ℂ, μ'' z = μ₀ z * linearPhase (-2 • c) z) (hp : 1 < p) :
+    (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker ≃ₗ[ℝ]
+      ↥(signTwisted ℝ (Λ.subtype.domRestrict H) φ ⊓ contDiffCauchyRiemannKernel ν₀ μ₀) :=
+  (kerTorusCauchyRiemannSobolevLEquiv A' hν'' hμ'' hp).trans
+    ((LinearEquiv.ofEq _ _ (by subst hΛ'; rw [signTwisted_subtype_map_zero, funext hν₀,
+      funext hμ₀])).trans (phaseContDiffKernelEquiv c hc ν₀ μ₀))
+
+omit [DiscreteTopology Λ] in
+@[simp]
+theorem coe_kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict_apply
+    (hΛ' : Λ' = H.map Λ.subtype) (c : ℂ →L[ℝ] ℝ)
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype.domRestrict H g)) = (((-1 : ℤˣ) ^ φ g : ℤˣ) : ℂ))
+    {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν'' z = ν₀ z + π * I * (c 1 + I * c I))
+    (hμ₀ : ∀ z : ℂ, μ'' z = μ₀ z * linearPhase (-2 • c) z) (hp : 1 < p)
+    (w : (torusCauchyRiemannSobolevL A' hν'' hμ'' p).ker) :
+    (kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict A' hν'' hμ'' hΛ' c hc hν₀ hμ₀ hp w :
+      ℂ → ℂ) = linearPhase c * kerTorusCauchyRiemannSobolevLLift A' hν'' hμ'' hp w := by
+  simp [kerTorusCauchyRiemannSobolevLEquivSignTwistedDomRestrict]
+
+end Cover
 
 end TauCeti

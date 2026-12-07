@@ -19,7 +19,7 @@ import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
@@ -57,6 +57,10 @@ measure is a probability measure) tends to zero in measure when the variances te
 (Chebyshev), and almost everywhere on a fixed finite measure space when the variances are summable
 (Borel--Cantelli); the integrals themselves may vary and need not converge.
 
+On a probability space, the standardized variable `(X - E[X]) / √Var[X]` has mean `0`, and second
+moment `1` when the variance is nonzero: these are the normalizations under which central and
+local limit theorems are stated.
+
 ## Main statements
 
 * `MeasureTheory.MemLp.integrable_norm_sub_sq_prod`: for `f ∈ L²(μ)` and a finite measure `μ`,
@@ -77,8 +81,12 @@ measure is a probability measure) tends to zero in measure when the variances te
   finite measure of mass `m` is `∫ X² + (m - 2) (∫ X)²`.
 * `TauCeti.variance_fintype`: on a finite space with measurable singletons, the variance under a
   finite measure is `∑ x, μ {x} (X x - ∫ X dμ)²`.
+* `TauCeti.sum_measureReal_mul_sub_integral`: on a finite space with measurable singletons, a
+  function centred at its integral under a probability measure has `∑ x, μ {x} (X x - ∫ X dμ) = 0`.
 * `TauCeti.variance_le_mul_variance_of_measureReal_le`: on a finite space, `μ {x} ≤ c ν {x}` for
   every state bounds the variance under a probability measure `μ` by `c` times that under `ν`.
+* `TauCeti.variance_indicator_one`: the indicator of a measurable set `s` has variance
+  `μ s (1 - μ s)` under a probability measure.
 * `TauCeti.integral_eq_zero_of_evariance_ne_top` and `TauCeti.lintegral_enorm_sq_le_evariance`:
   under a measure of infinite mass, a function of finite extended variance has integral `0`, and
   the lower integral of `‖X‖ₑ ^ 2` is at most the extended variance of `X`.
@@ -120,6 +128,9 @@ measure is a probability measure) tends to zero in measure when the variances te
   function with nonzero variance has strictly positive integral.
 * `TauCeti.measure_setOf_eq_zero_lt_measure_univ_of_variance_ne_zero`: on a finite measure space,
   a real-valued function with nonzero variance satisfies `μ {ω | X ω = 0} < μ univ`.
+* `TauCeti.integral_sub_integral_div_sqrt_variance` and
+  `TauCeti.integral_sub_integral_div_sqrt_variance_sq`: the standardized variable
+  `(X - E[X]) / √Var[X]` has mean `0` and, when the variance is nonzero, second moment `1`.
 -/
 
 public section
@@ -358,6 +369,15 @@ theorem variance_fintype {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω] [Measura
     integral_fintype Integrable.of_finite]
   simp only [smul_eq_mul]
 
+/-- On a finite space with measurable singletons, a real function centred at its integral under a
+probability measure has weighted sum zero over the states. -/
+theorem sum_measureReal_mul_sub_integral {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] {ν : Measure Ω} [IsProbabilityMeasure ν] (X : Ω → ℝ) :
+    ∑ x, ν.real {x} * (X x - ∫ y, X y ∂ν) = 0 := by
+  simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, sum_measureReal_singleton,
+    Finset.coe_univ, probReal_univ, one_mul, integral_fintype Integrable.of_finite, smul_eq_mul,
+    sub_self]
+
 /-- On a finite space with measurable singletons, if `μ {x} ≤ c ν {x}` for every state, then the
 variance under the probability measure `μ` is at most `c` times the variance under the finite
 measure `ν`: both are bounded by the mean square deviation from `∫ X dν`. -/
@@ -376,6 +396,19 @@ theorem variance_le_mul_variance_of_measureReal_le {Ω : Type*} [Finite Ω] [Mea
         exact Finset.sum_le_sum fun x _ => by
           simpa only [smul_eq_mul, mul_assoc] using
             mul_le_mul_of_nonneg_right (h x) (sq_nonneg (X x - m))
+
+/-- The indicator of a measurable set `s` has variance `μ s (1 - μ s)` under a probability
+measure `μ`. -/
+theorem variance_indicator_one {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {s : Set Ω} (hs : MeasurableSet s) :
+    variance (s.indicator 1) μ = μ.real s * (1 - μ.real s) := by
+  have hsq : s.indicator (1 : Ω → ℝ) ^ 2 = s.indicator 1 := by
+    ext x
+    by_cases hx : x ∈ s <;> simp [hx]
+  have hX : MemLp (s.indicator (1 : Ω → ℝ)) 2 μ :=
+    (memLp_const (1 : ℝ)).indicator hs.nullMeasurableSet
+  rw [variance_eq_sub hX, hsq, integral_indicator_one hs]
+  ring
 
 section EVarianceNeTop
 
@@ -465,6 +498,23 @@ theorem measure_setOf_eq_zero_lt_measure_univ_of_variance_ne_zero [IsFiniteMeasu
       simp only [Set.mem_ofPred_eq] at h0 ⊢
       simp [h0, hint]
     simp [variance, hev]
+
+/-- The standardized variable `(X - E[X]) / √Var[X]` of an integrable real random variable has
+mean `0`. When the variance vanishes the quotient is `0` by Lean's conventions, so no
+nondegeneracy hypothesis is needed. -/
+theorem integral_sub_integral_div_sqrt_variance [IsProbabilityMeasure μ] {X : Ω → ℝ}
+    (hX : Integrable X μ) :
+    μ[fun ω ↦ (X ω - μ[X]) / √Var[X; μ]] = 0 := by
+  rw [integral_div, integral_sub hX (integrable_const _)]
+  simp
+
+/-- The standardized variable `(X - E[X]) / √Var[X]` of a real random variable with nonzero
+variance has second moment `1`. -/
+theorem integral_sub_integral_div_sqrt_variance_sq {X : Ω → ℝ} (hX : AEMeasurable X μ)
+    (hvar : Var[X; μ] ≠ 0) :
+    μ[(fun ω ↦ (X ω - μ[X]) / √Var[X; μ]) ^ 2] = 1 := by
+  simp only [Pi.pow_apply, div_pow]
+  rw [integral_div, ← variance_eq_integral hX, Real.sq_sqrt (variance_nonneg _ _), div_self hvar]
 
 end VarianceNeZero
 

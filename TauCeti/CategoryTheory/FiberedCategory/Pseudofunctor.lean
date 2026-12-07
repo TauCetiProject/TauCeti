@@ -105,6 +105,13 @@ noncomputable def pseudofunctorStrongTrans :
     Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp _ _ _ _ _
       (L.pullbackIso_hom_app_pullbackComp'_hom_app L' g.as.unop f.as.unop _ _)
 
+/-- The components of the comparison strong transformation between the pseudofunctors of two
+cleavages are equivalences, indeed identities. -/
+instance isEquivalence_pseudofunctorStrongTrans_app (S : LocallyDiscrete 𝒮ᵒᵖ) :
+    ((L.pseudofunctorStrongTrans L').app S).toFunctor.IsEquivalence := by
+  rw [pseudofunctorStrongTrans_app, Cat.Hom.id_toFunctor]
+  exact Equivalence.refl.isEquivalence_functor
+
 section equivalence
 
 
@@ -276,6 +283,14 @@ lemma pseudofunctorStrongTrans_naturality {S T : LocallyDiscrete 𝒮ᵒᵖ} (f 
     (F.pseudofunctorStrongTrans L L').naturality f =
       Cat.Hom.isoMk (F.fiberFunctorPullbackIso L L' f.as.unop).symm :=
   (rfl)
+
+/-- When the functors on fibres of a cartesian functor are equivalences, so are the components of
+the induced strong transformation between the pseudofunctors of cleavages. -/
+lemma isEquivalence_pseudofunctorStrongTrans_app (L : 𝒳.p.Cleavage) (L' : 𝒴.p.Cleavage)
+    (h : ∀ S, (F.fiberFunctor S).IsEquivalence) (U : 𝒮) :
+    ((F.pseudofunctorStrongTrans L L').app (.mk (op U))).toFunctor.IsEquivalence := by
+  rw [pseudofunctorStrongTrans_app, Functor.toCatHom_toFunctor]
+  exact h U
 
 end BasedFunctor
 

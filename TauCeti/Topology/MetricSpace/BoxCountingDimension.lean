@@ -37,6 +37,8 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
 * `TauCeti.upperBoxDim_le_iff` and `TauCeti.lowerBoxDim_le_iff`: the dimension is at most `D`
   exactly when, for every exponent `d > D`, the covering numbers are eventually (respectively
   frequently) at most `ε ^ (-d)`.
+* `TauCeti.upperBoxDim_le_of_eventually_le_mul`: a bound `N(ε, A) ≤ C ε ^ (-d)` for all small
+  `ε > 0`, with a finite constant `C`, gives `upperBoxDim A ≤ d`.
 * `TauCeti.lowerBoxDim_le_upperBoxDim`.
 * `Set.Finite.upperBoxDim_eq_zero` and `Set.Finite.lowerBoxDim_eq_zero`: finite sets have both
   dimensions zero, although for two points at positive distance the exponent `0` itself does not
@@ -48,6 +50,9 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
   set, although the covering number itself is not.
 * `TauCeti.upperBoxDim_union`: the upper dimension of a union is the maximum of the two dimensions,
   using `Metric.coveringNumber_union_le`.
+* `TauCeti.max_lowerBoxDim_le_lowerBoxDim_union`: the lower dimension of a union is at least the
+  maximum of the two
+  lower dimensions, by monotonicity.
 * `TauCeti.hausdorffMeasure_eq_zero_of_frequently_coveringNumber_le`: if `N(ε, A) ≤ ε ^ (-d)` for
   arbitrarily small `ε`, then `μH[t] A = 0` for every `t > d`.
 * `TauCeti.dimH_le_lowerBoxDim`: the Hausdorff dimension is at most the lower box-counting
@@ -135,6 +140,16 @@ theorem lowerBoxDim_le_iff {D : ℝ≥0∞} :
       ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0, (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) :=
   ⟨fun h _ hd => frequently_coveringNumber_le_of_lowerBoxDim_lt (h.trans_lt hd),
     fun h => ENNReal.le_of_forall_nnreal_gt fun d hd => lowerBoxDim_le_of_frequently (h d hd)⟩
+
+/-- A bound `N(ε, A) ≤ C ε ^ (-d)` for all small `ε > 0`, with a finite constant `C`, bounds the
+upper box-counting dimension by `d`. -/
+theorem upperBoxDim_le_of_eventually_le_mul {C : ℝ≥0∞} (hC : C ≠ ∞) {d : ℝ≥0}
+    (h : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, (coveringNumber ε A : ℝ≥0∞) ≤ C * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)) :
+    upperBoxDim A ≤ d :=
+  upperBoxDim_le_iff.2 fun d' hd' => by
+    filter_upwards [h, ENNReal.eventually_mul_inv_rpow_le hC
+      (NNReal.coe_lt_coe.2 (ENNReal.coe_lt_coe.1 hd'))] with ε h₁ h₂
+    exact h₁.trans h₂
 
 /-- The lower box-counting dimension is at most the upper one. -/
 theorem lowerBoxDim_le_upperBoxDim : lowerBoxDim A ≤ upperBoxDim A :=
@@ -272,6 +287,12 @@ theorem lowerBoxDim_mono (hAB : A ⊆ B) : lowerBoxDim A ≤ lowerBoxDim B := by
       (coveringNumber (ε / 2) B : ℝ≥0∞) ≤ ((ε / 2 : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ))
       (by simpa using frequently_coveringNumber_le_of_lowerBoxDim_lt hBd₀)
   exact hB.mp (eventually_coveringNumber_le_of_subset hAB (ENNReal.coe_lt_coe.1 hd₀d))
+
+/-- The lower box-counting dimension of `A ∪ B` is at least the maximum of the lower dimensions
+of `A` and `B`. -/
+theorem max_lowerBoxDim_le_lowerBoxDim_union :
+    max (lowerBoxDim A) (lowerBoxDim B) ≤ lowerBoxDim (A ∪ B) :=
+  max_le (lowerBoxDim_mono Set.subset_union_left) (lowerBoxDim_mono Set.subset_union_right)
 
 end PseudoEMetricSpace
 

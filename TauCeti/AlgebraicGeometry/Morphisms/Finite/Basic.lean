@@ -72,6 +72,11 @@ namespace AlgebraicGeometry
 
 universe u
 
+/-- The spectrum of a module-finite `R`-algebra is finite over `Spec R`. -/
+instance isFinite_SpecMap_algebraMap (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
+    [Module.Finite R S] : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
+  (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
+
 /-- A finite morphism to the spectrum of a commutative ring has module-finite global sections,
 for any `R`-algebra structure on `Γ(X, ⊤)` given by the map of global sections. -/
 theorem Scheme.Hom.moduleFinite_appTop {R : Type u} [CommRing R] {X : Scheme.{u}}

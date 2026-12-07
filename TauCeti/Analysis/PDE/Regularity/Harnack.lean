@@ -12,7 +12,7 @@ import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.LowerOrder
 import TauCeti.Analysis.PDE.Regularity.Supersolution.LowerOrder
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Rpow.Basic
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.OuterMeasure.AE

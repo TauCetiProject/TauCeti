@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosedSubfunctor
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 public import TauCeti.RingTheory.Grassmannian.Chart.Locus
 public import TauCeti.RingTheory.Grassmannian.Localization
@@ -38,6 +39,7 @@ of the cokernel of `A^k → (A ⊗[R] M) ⧸ N`, and it is represented by the ch
   each chart is represented by its chart algebra.
 * `Module.Grassmannian.jointlySurjectiveZariski_chartFunctor`: the charts are Zariski-jointly
   surjective.
+* `Module.Grassmannian.isLocallyRepresentable`: hence the Grassmannian is a FOP scheme.
 
 ## References
 
@@ -204,5 +206,17 @@ theorem jointlySurjectiveZariski_chartFunctor :
     exact isUnit_principalLocalizationMap_comp_apply _ (𝟙 _)
 
 end Chart
+
+variable {M : Type u} [AddCommGroup M] [Module R M]
+
+variable (R M k) in
+/-- **The Grassmannian is a FOP scheme.** For every `R`-module `M`, the Grassmannian functor
+`A ↦ G(k, A ⊗[R] M; A)` is a Zariski sheaf covered by its charts, which are open and
+representable. -/
+theorem isLocallyRepresentable :
+    IsLocallyRepresentable (unopUnop (CommAlgCat.{u} R) ⋙ functor (R := R) (M := M) k) :=
+  ⟨isSheaf_functor k, ⟨Fin k → M, _, isOpenSubfunctor_chartFunctor R,
+    isRepresentable_chartFunctor R,
+    jointlySurjectiveZariski_chartFunctor (R := R) (M := M) (k := k)⟩⟩
 
 end Module.Grassmannian

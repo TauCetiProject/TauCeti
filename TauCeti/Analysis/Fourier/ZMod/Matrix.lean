@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 
 /-!
 # The discrete Fourier matrix and circulant matrices
@@ -37,6 +38,9 @@ These identities are what turn a factorization of `F` into a factorization of it
 * `TauCeti.dftMatrix_mul_circulant`: the Fourier matrix intertwines a circulant matrix with
   the diagonal matrix of the discrete Fourier transform of its first column.
 * `TauCeti.circulant_eq_inv_dftMatrix_mul_diagonal_mul`: the resulting similarity formula.
+* `TauCeti.dftMatrix_mul_shift`: the Fourier matrix intertwines the cyclic shift by `s` with
+  the diagonal matrix whose entry at frequency `k` is `ZMod.stdAddChar (-(s * k))`.
+* `TauCeti.dft_mul_eq_addRingConvolution`: `N • dft (a * b) = dft a ⋆ᵣ₊ dft b`.
 
 ## References
 
@@ -49,7 +53,7 @@ These identities are what turn a factorization of `F` into a factorization of it
 public section
 
 open Matrix
-open scoped ZMod
+open scoped DiscreteConvolution ZMod
 
 namespace TauCeti
 
@@ -91,6 +95,35 @@ theorem dftMatrix_mul_circulant (v : ZMod N → ℂ) :
     congr 1
     ring
   rw [h, mul_right_comm]
+
+/-- The cyclic shift by `s` moves the input at `j` to `j + s` and is diagonalized by the
+Fourier matrix with multiplier `ZMod.stdAddChar (-(s * k))` at frequency `k`. In particular,
+for `s = 1` this is the negative-exponent Fourier phase of Plonka et al., equation (3.43). -/
+theorem dftMatrix_mul_shift (s : ZMod N) :
+    dftMatrix N * circulant (Pi.single s (1 : ℂ)) =
+      diagonal (fun k ↦ ZMod.stdAddChar (-(s * k))) * dftMatrix N := by
+  have h : ZMod.dft (Pi.single s (1 : ℂ)) = fun k ↦ ZMod.stdAddChar (-(s * k)) := by
+    rw [← dftMatrix_mulVec, Matrix.mulVec_single_one]
+    funext k
+    rw [Matrix.col_apply, dftMatrix_apply]
+  rw [dftMatrix_mul_circulant, h]
+
+/-- The additive convolution of two discrete Fourier transforms is `N` times the
+discrete Fourier transform of the pointwise product (Plonka et al., Theorem 3.26, property 5). -/
+theorem dft_mul_eq_addRingConvolution (a b : ZMod N → ℂ) :
+    (N : ℂ) • ZMod.dft (a * b) = ZMod.dft a ⋆ᵣ₊ ZMod.dft b := by
+  have hdiag : ZMod.dft (ZMod.dft a ⋆ᵣ₊ ZMod.dft b) =
+      diagonal (ZMod.dft (ZMod.dft a)) *ᵥ ZMod.dft (ZMod.dft b) := by
+    rw [← Matrix.circulant_mulVec_eq_addRingConvolution]
+    simpa only [← Matrix.mulVec_mulVec, dftMatrix_mulVec] using
+      congrArg (fun M ↦ M *ᵥ ZMod.dft b) (dftMatrix_mul_circulant (ZMod.dft a))
+  apply ZMod.dft.injective
+  rw [hdiag, ZMod.dft_const_smul]
+  simp only [ZMod.dft_dft]
+  funext k
+  rw [Matrix.mulVec_diagonal]
+  simp only [Pi.smul_apply, Pi.mul_apply, smul_eq_mul]
+  ring
 
 /-- Conjugating the diagonal of Fourier coefficients by the Fourier matrix gives the circulant
 with the original vector as first column. -/

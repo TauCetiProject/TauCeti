@@ -10,10 +10,13 @@ public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
-# Finiteness of modules under scalar pullback
+# Finiteness of modules under change of scalars
 
 For a surjective ring homomorphism `f : S →+* R`, an `R`-module `M` is finitely generated over `S`
 under scalar pullback `Module.compHom M f` if and only if it is finitely generated over `R`.
+
+For a scalar tower `R`, `A`, `M`, the `A`-submodules of `M` that are finitely generated over `R`
+are closed under binary sups and under images by `A`-linear maps.
 
 ## Main results
 
@@ -21,6 +24,8 @@ under scalar pullback `Module.compHom M f` if and only if it is finitely generat
   preserves and reflects `Module.Finite`.
 * `Module.Finite.compHom_of_surjective`: scalar pullback along a surjective ring homomorphism
   preserves `Module.Finite`.
+* `Submodule.FG.restrictScalars_sup`, `Submodule.FG.restrictScalars_map`: finite generation over
+  `R` of `A`-submodules passes to sups and to images under `A`-linear maps.
 -/
 
 public section
@@ -48,3 +53,23 @@ theorem compHom_of_surjective {R S M : Type*} [Semiring R] [Semiring S] [AddComm
   (compHom_iff_of_surjective f hf).2 inferInstance
 
 end Module.Finite
+
+namespace Submodule.FG
+
+variable {R A M M' : Type*} [Semiring R] [Semiring A] [AddCommMonoid M] [Module R M] [Module A M]
+  [SMul R A] [IsScalarTower R A M]
+
+/-- Finite generation over `R` passes to the sup of two `A`-submodules. -/
+theorem restrictScalars_sup {N N' : Submodule A M} (hN : (N.restrictScalars R).FG)
+    (hN' : (N'.restrictScalars R).FG) : ((N ⊔ N').restrictScalars R).FG := by
+  rw [Submodule.restrictScalars_sup]
+  exact hN.sup hN'
+
+/-- Finite generation over `R` passes to the image of an `A`-submodule under an `A`-linear map. -/
+theorem restrictScalars_map [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
+    {N : Submodule A M} (hN : (N.restrictScalars R).FG) (f : M →ₗ[A] M') :
+    ((N.map f).restrictScalars R).FG := by
+  rw [Submodule.restrictScalars_map]
+  exact hN.map _
+
+end Submodule.FG

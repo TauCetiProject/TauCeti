@@ -33,10 +33,10 @@ region incidence data `TauCeti.HeegaardRegionSystem` with region Euler character
   `(ZMod 2)[X]`-linear, it commutes with the action of `U`.
 * The **infinity differential** `H.infinityDifferential χ` is the same matrix acting on the free
   module `CF^∞` over the Laurent polynomials `(ZMod 2)[T;T⁻¹]`, in which `U` becomes invertible.
-  The chains with polynomial coefficients form a `(ZMod 2)[X]`-submodule `H.minusLattice`, a copy
-  of `CF⁻` on which the infinity differential restricts to the minus differential
-  (`infinityDifferential_mapRange_toLaurent`). So the infinity differential preserves `CF⁻`, and
-  descends to the quotient `CF⁺ = CF^∞ / CF⁻` as the **plus differential**
+  The chains with polynomial coefficients form a `(ZMod 2)[X]`-submodule
+  `H.minusLattice (ZMod 2)`, a copy of `CF⁻` on which the infinity differential restricts to the
+  minus differential (`infinityDifferential_mapRange_toLaurent`). So the infinity differential
+  preserves `CF⁻`, and descends to the quotient `CF⁺ = CF^∞ / CF⁻` as the **plus differential**
   `H.plusDifferential χ`.
 
 The flavors are related to the hat differential and to the relative grading as follows.
@@ -93,6 +93,8 @@ is spanned by the `[x, i]` with `i < 0`, the two versions of `CF⁻` differ by m
   by one.
 * `TauCeti.HeegaardRegionSystem.infinityDifferential_mapRange_toLaurent`: the infinity
   differential restricts to the minus differential on `CF⁻`.
+* `TauCeti.HeegaardRegionSystem.minusLattice_le_comap_of_apply_mapRange_toLaurent`: over any
+  coefficients, a linear map of `CF^∞` restricting to a linear map of `CF⁻` preserves `CF⁻`.
 * `TauCeti.HeegaardRegionSystem.plusDifferential_mk`: the plus differential is induced by the
   infinity differential.
 
@@ -120,40 +122,54 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 section Lattice
 
-variable (H) in
-/-- The copy of `CF⁻` in `CF^∞`: the chains whose coefficients are polynomials in `U`, a
-`(ZMod 2)[X]`-submodule of the free module on generators over `(ZMod 2)[T;T⁻¹]`. -/
-noncomputable def minusLattice : Submodule (ZMod 2)[X] (H.Generator →₀ (ZMod 2)[T;T⁻¹]) :=
-  LinearMap.range (Finsupp.mapRange.linearMap (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]))
+variable {R : Type*} [CommSemiring R]
+
+variable (H R) in
+/-- The copy of `CF⁻` in `CF^∞`: the chains whose coefficients are polynomials in `U`, an
+`R[X]`-submodule of the free module on generators over the Laurent polynomials `R[T;T⁻¹]`. The
+mod-two flavors use `R = ZMod 2`, the signed ones `R = ℤ`. -/
+noncomputable def minusLattice : Submodule R[X] (H.Generator →₀ R[T;T⁻¹]) :=
+  LinearMap.range (Finsupp.mapRange.linearMap (Algebra.linearMap R[X] R[T;T⁻¹]))
 
 /-- A chain of `CF^∞` lies in `CF⁻` exactly when it is the image of a chain with polynomial
 coefficients. -/
-theorem mem_minusLattice_iff_exists {c : H.Generator →₀ (ZMod 2)[T;T⁻¹]} :
-    c ∈ H.minusLattice ↔ ∃ d : H.Generator →₀ (ZMod 2)[X],
+theorem mem_minusLattice_iff_exists {c : H.Generator →₀ R[T;T⁻¹]} :
+    c ∈ H.minusLattice R ↔ ∃ d : H.Generator →₀ R[X],
       Finsupp.mapRange toLaurent (map_zero _) d = c := by
-  have h : algebraMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹] = toLaurent := RingHom.ext algebraMap_eq_toLaurent
+  have h : algebraMap R[X] R[T;T⁻¹] = toLaurent := RingHom.ext algebraMap_eq_toLaurent
   simp only [minusLattice, LinearMap.mem_range, Finsupp.mapRange.linearMap_apply,
     Algebra.coe_linearMap, h]
 
 /-- A chain of `CF^∞` lies in `CF⁻` exactly when each of its coefficients is a polynomial in
 `U`. -/
-theorem mem_minusLattice_iff {c : H.Generator →₀ (ZMod 2)[T;T⁻¹]} :
-    c ∈ H.minusLattice ↔ ∀ x, c x ∈ Set.range (toLaurent : (ZMod 2)[X] → (ZMod 2)[T;T⁻¹]) := by
+theorem mem_minusLattice_iff {c : H.Generator →₀ R[T;T⁻¹]} :
+    c ∈ H.minusLattice R ↔ ∀ x, c x ∈ Set.range (toLaurent : R[X] → R[T;T⁻¹]) := by
   rw [mem_minusLattice_iff_exists, ← Set.mem_range, Finsupp.range_mapRange, Set.mem_ofPred_eq]
 
 /-- The image of a chain with polynomial coefficients lies in `CF⁻`. -/
 @[simp]
-theorem mapRange_toLaurent_mem_minusLattice (d : H.Generator →₀ (ZMod 2)[X]) :
-    Finsupp.mapRange toLaurent (map_zero _) d ∈ H.minusLattice :=
+theorem mapRange_toLaurent_mem_minusLattice (d : H.Generator →₀ R[X]) :
+    Finsupp.mapRange toLaurent (map_zero _) d ∈ H.minusLattice R :=
   mem_minusLattice_iff_exists.mpr ⟨d, rfl⟩
 
 /-- Replacing the basepoints of the diagram does not change `CF⁻` inside `CF^∞`: the lattice only
 depends on the generators. -/
 @[simp]
 theorem minusLattice_withBasepoints {B : Type*} (b : B → Region) :
-    (H.withBasepoints b).minusLattice = H.minusLattice := by
+    (H.withBasepoints b).minusLattice R = H.minusLattice R := by
   ext c
   rw [mem_minusLattice_iff, mem_minusLattice_iff]
+
+/-- A linear map `di` of `CF^∞` that agrees on the chains with polynomial coefficients with a
+linear map `dm` of `CF⁻` preserves `CF⁻`, over any coefficients `R`. -/
+theorem minusLattice_le_comap_of_apply_mapRange_toLaurent
+    {dm : (H.Generator →₀ R[X]) →ₗ[R[X]] H.Generator →₀ R[X]}
+    {di : (H.Generator →₀ R[T;T⁻¹]) →ₗ[R[T;T⁻¹]] H.Generator →₀ R[T;T⁻¹]}
+    (hdi : ∀ c, di (Finsupp.mapRange toLaurent (map_zero _) c) =
+      Finsupp.mapRange toLaurent (map_zero _) (dm c)) :
+    H.minusLattice R ≤ (H.minusLattice R).comap (di.restrictScalars R[X]) := fun c hc => by
+  obtain ⟨d, rfl⟩ := mem_minusLattice_iff_exists.mp hc
+  simp [hdi]
 
 end Lattice
 
@@ -343,6 +359,13 @@ noncomputable def minusDifferential (χ : Region → ℤ) :
   Finsupp.linearCombination (ZMod 2)[X] fun x =>
     Finsupp.equivFunOnFinite.symm (H.minusCoefficient χ x)
 
+/-- The minus differential is the linear map on the free module on generators with matrix
+coefficients `TauCeti.HeegaardRegionSystem.minusCoefficient`. -/
+theorem minusDifferential_def (χ : Region → ℤ) :
+    H.minusDifferential χ = Finsupp.linearCombination (ZMod 2)[X] fun x =>
+      Finsupp.equivFunOnFinite.symm (H.minusCoefficient χ x) :=
+  (rfl)
+
 variable {χ : Region → ℤ}
 
 /-- The matrix coefficients of the minus differential are the polynomials
@@ -426,23 +449,17 @@ theorem infinityDifferential_mapRange_toLaurent (c : H.Generator →₀ (ZMod 2)
     Finsupp.sum_mapRange_index fun _ => zero_mul _, map_finsuppSum]
   simp only [map_mul]
 
-/-- The infinity differential preserves `CF⁻`, the chains with polynomial coefficients. -/
-theorem minusLattice_le_comap_infinityDifferential :
-    H.minusLattice ≤
-      H.minusLattice.comap ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X]) :=
-  fun c hc => by
-    obtain ⟨d, rfl⟩ := mem_minusLattice_iff_exists.mp hc
-    simp [infinityDifferential_mapRange_toLaurent]
-
 variable (H) in
 /-- The plus differential of a Heegaard diagram with region Euler characteristics `χ`: the
 `(ZMod 2)[X]`-linear endomorphism of `CF⁺ = CF^∞ / CF⁻` induced by the infinity differential,
-which preserves `CF⁻` (`minusLattice_le_comap_infinityDifferential`). -/
+which preserves `CF⁻` since it restricts there to the minus differential
+(`infinityDifferential_mapRange_toLaurent`). -/
 noncomputable def plusDifferential (χ : Region → ℤ) :
-    ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) →ₗ[(ZMod 2)[X]]
-      (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice :=
-  H.minusLattice.mapQ H.minusLattice ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X])
-    minusLattice_le_comap_infinityDifferential
+    ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) →ₗ[(ZMod 2)[X]]
+      (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2) :=
+  (H.minusLattice (ZMod 2)).mapQ (H.minusLattice (ZMod 2))
+    ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X])
+    (minusLattice_le_comap_of_apply_mapRange_toLaurent infinityDifferential_mapRange_toLaurent)
 
 /-- The plus differential of the class of a chain is the class of its infinity differential. -/
 @[simp]

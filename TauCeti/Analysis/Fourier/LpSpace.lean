@@ -51,7 +51,11 @@ transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
 * `MeasureTheory.Integrable.integral_inner_fourier_fourier`: Parseval's identity on `L¹ ∩ L²`.
 * `MeasureTheory.Lp.fourier_ae_eq_of_lineDerivOp_eq`: the Fourier transform of an `L²` derivative
   `∂_m f` is `2πi⟪ξ, m⟫ 𝓕f`.
+* `MeasureTheory.Lp.fourierTransformₗᵢ_apply`: the linear isometry `Lp.fourierTransformₗᵢ` is the
+  Fourier transform `𝓕` on `L²`.
 * `MeasureTheory.Lp.coeFn_fourierInv`: `𝓕⁻ f ξ = 𝓕 f (-ξ)` almost everywhere, for `f ∈ L²`.
+* `MeasureTheory.Lp.eLpNorm_fourier_eq`: Plancherel, `‖𝓕 f‖_{L²} = ‖f‖_{L²}` for the
+  representative of `𝓕 f`.
 * `MeasureTheory.Lp.fourier_dilateLp`: the `L²` Fourier transform turns the normalized dilation
   `D_r` of `L²` into `D_{r⁻¹}`.
 
@@ -149,6 +153,19 @@ open scoped LineDeriv SchwartzMap Real
 
 variable [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
+/-- The linear isometry `Lp.fourierTransformₗᵢ` is the Fourier transform `𝓕` on `L²`. -/
+@[simp]
+theorem fourierTransformₗᵢ_apply (f : Lp F 2 (volume : Measure E)) :
+    fourierTransformₗᵢ E F f = 𝓕 f :=
+  rfl
+
+/-- The inverse of the linear isometry `Lp.fourierTransformₗᵢ` is the inverse Fourier transform
+`𝓕⁻` on `L²`. -/
+@[simp]
+theorem fourierTransformₗᵢ_symm_apply (f : Lp F 2 (volume : Measure E)) :
+    (fourierTransformₗᵢ E F).symm f = 𝓕⁻ f :=
+  rfl
+
 /-- **The Fourier transform of a derivative.** If a tempered distribution `f` has the `L^q`
 Fourier transform `v` and its derivative in the direction `m` is an `L²` function `d`, then
 `𝓕 d(ξ) = 2πi⟪ξ, m⟫ v(ξ)` almost everywhere. -/
@@ -181,6 +198,13 @@ theorem coeFn_fourierInv (f : Lp F 2 (volume : Measure E)) :
     _ = ∫ ξ, φ ξ • 𝓕 f (-ξ) := by
         rw [toTemperedDistribution_apply, ← integral_neg_eq_self]
         simp [ψ, SchwartzMap.compCLMOfContinuousLinearEquiv_apply]
+
+/-- **Plancherel's theorem** for the `L²` seminorm of the representative of `𝓕 f`:
+`‖𝓕 f‖_{L²} = ‖f‖_{L²}`. -/
+@[simp]
+theorem eLpNorm_fourier_eq (f : Lp F 2 (volume : Measure E)) :
+    eLpNorm (𝓕 f : Lp F 2 (volume : Measure E)) 2 volume = ‖f‖ₑ := by
+  rw [← Lp.eNorm_def, ← ofReal_norm, Lp.norm_fourier_eq, ofReal_norm]
 
 /-! ### Dilations -/
 

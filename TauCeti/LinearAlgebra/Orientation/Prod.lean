@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Orientation.Basis
 public import TauCeti.LinearAlgebra.Prod
+public import TauCeti.LinearAlgebra.Determinant.Prod
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.LinearAlgebra.Dimension.Finrank

@@ -11,7 +11,7 @@ import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Matrix.QuadraticBounds
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
-import TauCeti.Analysis.PDE.Ellipticity.Basic
+import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 
 /-!
 # The parabolic Cauchy problem with variable coefficients

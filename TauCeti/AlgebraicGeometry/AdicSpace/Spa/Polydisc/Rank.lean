@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.GaussPoint.Unit
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.NestedDiscPoint
 public import TauCeti.RingTheory.Valuation.ValuativeRel.RankLeOne
 import Mathlib.Topology.Algebra.Valued.NormedValued
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RankLeOne
+import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
 
 /-!
 # The rank of the points of the closed unit disc
@@ -24,7 +26,8 @@ that is, its value group embeds into the positive reals.
 * The classical points `x_a` (type (1)), the points `η_{a,r}` (types (2) and (3)) and the points
   `η` of decreasing sequences of discs (type (4)) compare series as a valuation with values in
   `ℝ≥0` does, so they have rank at most one. None of this needs `K` algebraically closed, and the
-  classical points are treated on the polydisc of any dimension.
+  classical points and the unit Gauss point `η_{0,1}` are treated on the polydisc of any
+  dimension.
 * The points `η_{a,r⁺}` and `η_{a,r⁻}` (type (5)) do not have rank at most one when `r = ‖c‖` for
   some `c ∈ K`. Just above `r`, the value of `T - a` exceeds that of `c`, yet every power
   `(T - a)ⁿ` stays below `cⁿ d` for a constant `‖d‖ > 1`, because their Gauss norms `rⁿ` and
@@ -46,6 +49,8 @@ the Berkovich disc there.
 * `TauCeti.ValuationSpectrum.isRankLeOne_classicalPoint`: the classical points of the closed
   polydisc have rank at most one.
 * `TauCeti.ValuationSpectrum.isRankLeOne_discPoint`: the points `η_{a,r}` have rank at most one.
+* `TauCeti.ValuationSpectrum.isRankLeOne_unitGaussPoint`: the unit Gauss point of the closed
+  polydisc of any dimension has rank at most one.
 * `TauCeti.ValuationSpectrum.isRankLeOne_nestedDiscPoint`: the points of decreasing sequences of
   discs have rank at most one.
 * `TauCeti.ValuationSpectrum.not_isRankLeOne_discPointAbove` and
@@ -94,6 +99,14 @@ theorem isRankLeOne_classicalPoint (x : spa (powerBoundedSubring K)) (a : Fin k 
     ((NormedField.valuation (K := K)).comap (evalAtHom a ha))
 
 end Classical
+
+/-- **The unit Gauss point has rank at most one**: it compares series by the unit Gauss valuation,
+which takes values in `ℝ≥0`. This holds on the polydisc of any dimension. -/
+@[simp]
+theorem isRankLeOne_unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltrametricDist K] :
+    @ValuativeRel.IsRankLeOne _ _ (unitGaussPoint n K).val.toValuativeRel := by
+  rw [unitGaussPoint_val]
+  exact isRankLeOne_ofValuation (unitGaussValuation n K)
 
 variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [NonarchimedeanRing K]
   [CompleteSpace K] {r : ℝ}

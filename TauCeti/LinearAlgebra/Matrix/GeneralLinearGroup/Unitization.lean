@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Algebra.Unitization.Matrix
 public import TauCeti.Algebra.Algebra.Unitization
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 import TauCeti.Algebra.Group.Units.Basic
-import TauCeti.Algebra.Ring.Units
 import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
@@ -62,10 +61,11 @@ of the relative `K₁` of `A`, it compares relative `K₁` over different scalar
 * `TauCeti.coe_unitizationGLFst_mem_unitary`, `TauCeti.coe_unitizationGLInl_mem_unitary`,
   `TauCeti.coe_unitizationGLRetract_mem_unitary`: the scalar part, the inclusion of scalar matrices
   and the retraction preserve unitary matrices.
-* `TauCeti.units_map_starMap_mul_inv_mul`: an invertible matrix `u` over `(A × B)⁺` with scalar
-  part `s` is `e₁(u) · s⁻¹ · e₂(u)`, for `e₁(a, b) = (a, 0)` and `e₂(a, b) = (0, b)`.
 * `TauCeti.units_map_unitizationGLFstOneEquiv_symm`: the inverse isomorphisms for two scalar rings
   `R → S` are compatible with `Unitization R A → Unitization S A`.
+* `TauCeti.mem_range_starMap_of_map_starMap_eq_map_algebraMap`: for an extension
+  `0 → J → A → Q → 0`, the entries of a matrix over `A⁺` congruent to a scalar matrix modulo `J`
+  lie in the image of `J⁺`.
 * `TauCeti.exists_units_map_starMap_eq_of_units_map_starMap_eq_one`: for an extension
   `0 → J → A → Q → 0`, an invertible matrix over `A⁺` congruent to the identity modulo `J` comes
   from an invertible matrix over `J⁺`.
@@ -330,58 +330,6 @@ theorem coe_unitizationGLRetract_mem_unitary {g : GL n (Unitization R A)}
 
 end Star
 
-section Prod
-
-variable {R A B : Type*} [CommSemiring R] [StarRing R] [NonUnitalSemiring A] [StarRing A]
-  [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] [StarModule R A]
-  [NonUnitalSemiring B] [StarRing B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
-  [StarModule R B] {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- **Decomposition of an invertible matrix over `(A × B)⁺`.** With `e₁(a, b) = (a, 0)`,
-`e₂(a, b) = (0, b)` and `s` the scalar part of `u`, `e₁(u) · s⁻¹ · e₂(u) = u`. -/
-theorem units_map_starMap_mul_inv_mul (u : GL n (Unitization R (A × B))) :
-    Units.map ((starMap ((NonUnitalStarAlgHom.inl R A B).comp
-        (NonUnitalStarAlgHom.fst R A B)) : Unitization R (A × B) →+* Unitization R (A × B)
-          ).mapMatrix (m := n)).toMonoidHom u *
-      (unitizationGLInl R (A × B) n (unitizationGLFst R (A × B) n u))⁻¹ *
-      Units.map ((starMap ((NonUnitalStarAlgHom.inr R A B).comp
-        (NonUnitalStarAlgHom.snd R A B)) : Unitization R (A × B) →+* Unitization R (A × B)
-          ).mapMatrix (m := n)).toMonoidHom u = u := by
-  -- `u = s + N₁ + N₂`, with `s` the scalar part and `N₁`, `N₂` the parts with entries in `A`
-  -- and in `B`; then `e₁(u) = s + N₁` and `e₂(u) = s + N₂`.
-  set s := unitizationGLInl R (A × B) n (unitizationGLFst R (A × B) n u)
-  let N₁ : Matrix n n (Unitization R (A × B)) :=
-    (u : Matrix n n (Unitization R (A × B))).map fun x ↦ inr (x.snd.1, 0)
-  let N₂ : Matrix n n (Unitization R (A × B)) :=
-    (u : Matrix n n (Unitization R (A × B))).map fun x ↦ inr (0, x.snd.2)
-  have hs : (s : Matrix n n (Unitization R (A × B))) =
-      (u : Matrix n n (Unitization R (A × B))).map fun x ↦ inl x.fst := by
-    simp [s, Matrix.map_map, Function.comp_def]
-  have hN : N₁ * (s⁻¹ : GL n (Unitization R (A × B))) * N₂ = 0 := by
-    refine Matrix.ext fun i j ↦ ?_
-    simp only [Matrix.mul_apply, Finset.sum_mul, Matrix.zero_apply]
-    refine Finset.sum_eq_zero fun k _ ↦ Finset.sum_eq_zero fun l _ ↦ ?_
-    simp [s, N₁, N₂, ← map_inv, Unitization.inr_mul_inl, ← Unitization.inr_mul, Prod.mk_zero_zero]
-  refine Units.ext ?_
-  rw [Units.val_mul, Units.val_mul, Units.coe_map, Units.coe_map]
-  simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.mapMatrix_apply]
-  have h₁ : (u : Matrix n n (Unitization R (A × B))).map
-      (starMap ((NonUnitalStarAlgHom.inl R A B).comp (NonUnitalStarAlgHom.fst R A B)) :
-        Unitization R (A × B) →+* Unitization R (A × B)) = s + N₁ := by
-    rw [hs]
-    ext i j <;> simp [N₁]
-  have h₂ : (u : Matrix n n (Unitization R (A × B))).map
-      (starMap ((NonUnitalStarAlgHom.inr R A B).comp (NonUnitalStarAlgHom.snd R A B)) :
-        Unitization R (A × B) →+* Unitization R (A × B)) = s + N₂ := by
-    rw [hs]
-    ext i j <;> simp [N₂]
-  have hu : (u : Matrix n n (Unitization R (A × B))) = s + N₁ + N₂ := by
-    rw [hs]
-    ext i j <;> simp [N₁, N₂]
-  rw [h₁, h₂, add_mul_mul_add_of_mul_eq_one (Units.mul_inv s) (Units.inv_mul s) hN, hu]
-
-end Prod
-
 section Extension
 
 variable {R J A Q : Type*} [CommSemiring R] [StarRing R]
@@ -390,6 +338,17 @@ variable {R J A Q : Type*} [CommSemiring R] [StarRing R]
   [StarModule R A]
   [NonUnitalSemiring Q] [StarRing Q] [Module R Q] [IsScalarTower R Q Q] [SMulCommClass R Q Q]
   [StarModule R Q] {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **Matrices congruent to a scalar matrix modulo an ideal.** Let `π : A → Q` vanish only on the
+image of `ι : J → A`, as for an extension `0 → J → A → Q → 0`. The entries of a matrix over `A⁺`
+which `π⁺` sends to a scalar matrix lie in the image of `ι⁺`. -/
+theorem mem_range_starMap_of_map_starMap_eq_map_algebraMap {ι : J →⋆ₙₐ[R] A}
+    {π : A →⋆ₙₐ[R] Q} (h : ∀ a, π a = 0 → a ∈ Set.range ι) {l m : Type*}
+    {M : Matrix l m (Unitization R A)} {N : Matrix l m R}
+    (hM : M.map (starMap π) = N.map (algebraMap R (Unitization R Q))) (i : l) (j : m) :
+    M i j ∈ Set.range (starMap ι) :=
+  mem_range_starMap_iff.2 <| h _ <| by
+    simpa using congrArg (fun x : Unitization R Q ↦ x.snd) (congr_fun₂ hM i j)
 
 /-- **Invertible matrices congruent to the identity modulo an ideal.** Let `ι : J → A` be injective
 and `π : A → Q` vanish only on the image of `ι`, as for an extension `0 → J → A → Q → 0`. An
@@ -407,12 +366,8 @@ theorem exists_units_map_starMap_eq_of_units_map_starMap_eq_one {ι : J →⋆�
   have hrange {M : Matrix n n (Unitization R A)}
       (hM : (starMap π : Unitization R A →+* Unitization R Q).mapMatrix M = 1) :
       M ∈ Set.range (starMap ι : Unitization R J →+* Unitization R A).mapMatrix := by
-    have hentry (i j : n) : M i j ∈ Set.range (starMap ι) := by
-      refine mem_range_starMap_iff.2 (h _ ?_)
-      have := congr_arg (fun z ↦ z.snd) (congr_fun₂ hM i j)
-      rw [RingHom.mapMatrix_apply, Matrix.map_apply] at this
-      simpa [Matrix.one_apply, apply_ite (fun z : Unitization R Q ↦ z.snd)] using this
-    choose N hN using hentry
+    choose N hN using mem_range_starMap_of_map_starMap_eq_map_algebraMap h (M := M) (N := 1)
+      (by rw [Matrix.map_one _ (map_zero _) (map_one _)]; simpa using hM)
     exact ⟨Matrix.of N, Matrix.ext fun i j ↦ hN i j⟩
   refine exists_units_map_eq_of_mem_range
     (Matrix.map_injective (starMap_injective hι)) (hrange ?_) (hrange ?_)

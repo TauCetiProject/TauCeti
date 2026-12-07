@@ -204,6 +204,13 @@ private theorem dualCell_mk {a b : WalkingAdjunction} {p q : a ⟶ b} (α : Raw 
 theorem dualCell_id {a b : WalkingAdjunction} (p : a ⟶ b) :
     dualCell (𝟙 p) = 𝟙 (swapPath p) := (rfl)
 
+/-- Reversing an equality transport gives the reversed transport on swapped paths. -/
+@[simp]
+theorem dualCell_eqToHom {a b : WalkingAdjunction} {p q : a ⟶ b} (h : p = q) :
+    dualCell (eqToHom h) = eqToHom (congrArg swapPath h.symm) := by
+  subst h
+  exact dualCell_id p
+
 @[simp]
 theorem dualCell_comp {a b : WalkingAdjunction} {p q r : a ⟶ b}
     (α : p ⟶ q) (β : q ⟶ r) : dualCell (α ≫ β) = dualCell β ≫ dualCell α := by
@@ -238,6 +245,14 @@ theorem dualCell_whiskerRight {a b c : WalkingAdjunction} {p q : a ⟶ b}
       dualCell α ▷ swapPath r ≫ eqToHom (swapPath_comp p r).symm := by
   induction α using Quot.ind with
   | _ α => exact Raw.mk_cast _ _ _
+
+/-- Cell reversal commutes with double whiskering up to boundary equality. -/
+theorem dualCell_whiskerLeft_whiskerRight_heq {a b c d : WalkingAdjunction}
+    (l : a ⟶ b) {u v : b ⟶ c} (α : u ⟶ v) (r : c ⟶ d) :
+    dualCell ((l ◁ α) ▷ r) ≍ (swapPath l ◁ dualCell α) ▷ swapPath r := by
+  rw [dualCell_whiskerRight, dualCell_whiskerLeft]
+  simp only [Bicategory.comp_whiskerRight, Bicategory.eqToHom_whiskerRight,
+    Category.assoc, eqToHom_trans, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, heq_eq_eq]
 
 private theorem Raw.cast_heq {a b : WalkingAdjunction} {p p' q q' : a ⟶ b}
     (hp : p = p') (hq : q = q') (α : Raw p q) : HEq (α.cast hp hq) α := by
@@ -299,12 +314,54 @@ theorem dualHom_map {a b : WalkingAdjunction} {p q : a ⟶ b} (α : p ⟶ q) :
   erw [eqToHom_refl]
   simp
 
+/-- Cell reversal intertwines postcomposition with opposite postcomposition by the
+exchanged path. -/
+theorem postcomp_comp_dualHom {a b c : WalkingAdjunction} (r : b ⟶ c) :
+    postcomp a r ⋙ dualHom a c = dualHom a b ⋙ (postcomp (swap a) (swapPath r)).op := by
+  refine CategoryTheory.Functor.ext (fun p ↦ congrArg Opposite.op (swapPath_comp p r)) ?_
+  intro p q α
+  apply Quiver.Hom.unop_inj
+  simp only [Functor.comp_map, Functor.op_map, unop_comp, eqToHom_unop]
+  -- Unfold `dualHom` and `postcomp` to reduce both sides to `dualCell` and right whiskering.
+  dsimp only [dualHom, postcomp]
+  rw [Quiver.Hom.unop_op, Quiver.Hom.unop_op, Quiver.Hom.unop_op, dualCell_whiskerRight]
+  apply eq_of_heq
+  simp only [Category.assoc, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  -- Match the opposite `eqToHom` boundary across the swapped endpoint wrapper.
+  erw [eqToHom_unop, heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+
+/-- Cell reversal intertwines precomposition with opposite precomposition by the
+exchanged path. -/
+theorem precomp_comp_dualHom {a b c : WalkingAdjunction} (r : a ⟶ b) :
+    precomp c r ⋙ dualHom a c = dualHom b c ⋙ (precomp (swap c) (swapPath r)).op := by
+  refine CategoryTheory.Functor.ext (fun p ↦ congrArg Opposite.op (swapPath_comp r p)) ?_
+  intro p q α
+  apply Quiver.Hom.unop_inj
+  simp only [Functor.comp_map, Functor.op_map, unop_comp, eqToHom_unop]
+  -- Unfold the reversal and precomposition maps at their arbitrary endpoints.
+  dsimp only [dualHom, precomp]
+  rw [Quiver.Hom.unop_op, Quiver.Hom.unop_op, Quiver.Hom.unop_op, dualCell_whiskerLeft]
+  apply eq_of_heq
+  simp only [Category.assoc, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  -- The opposite boundary transports use the exchanged endpoint instances.
+  erw [eqToHom_unop, heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+
 /-- The inverse hom functor, using the same exchange a second time. -/
 def dualHomInverse : (a b : WalkingAdjunction) → (swap a ⟶ swap b)ᵒᵖ ⥤ (a ⟶ b)
   | Obj.plus, Obj.plus => (dualHom minus minus).leftOp
   | Obj.plus, Obj.minus => (dualHom minus plus).leftOp
   | Obj.minus, Obj.plus => (dualHom plus minus).leftOp
   | Obj.minus, Obj.minus => (dualHom plus plus).leftOp
+
+/-- On negative endopaths, the inverse reversal is positive reversal with
+the opposite moved from the target to the source. -/
+theorem dualHomInverse_minus_minus :
+    dualHomInverse minus minus = (dualHom plus plus).leftOp := (rfl)
+
+/-- On the positive-to-negative hom-category, inverse cell reversal is
+negative-to-positive reversal with the opposite moved to the source. -/
+theorem dualHomInverse_plus_minus :
+    dualHomInverse plus minus = (dualHom minus plus).leftOp := (rfl)
 
 /-- The inverse exchanges generators again and transports the endpoint involutions. -/
 @[simp]
@@ -361,6 +418,18 @@ theorem homDuality_functor (a b : WalkingAdjunction) :
 @[simp]
 theorem homDuality_inverse (a b : WalkingAdjunction) :
     (homDuality a b).inverse = dualHomInverse a b := (rfl)
+
+/-- Applying cell reversal after its inverse is the identity functor. -/
+@[simp]
+theorem dualHomInverse_comp_dualHom (a b : WalkingAdjunction) :
+    dualHomInverse a b ⋙ dualHom a b = 𝟭 (swap a ⟶ swap b)ᵒᵖ :=
+  (homDuality a b).counit_eq
+
+/-- Applying the inverse of cell reversal after cell reversal is the identity functor. -/
+@[simp]
+theorem dualHom_comp_dualHomInverse (a b : WalkingAdjunction) :
+    dualHom a b ⋙ dualHomInverse a b = 𝟭 (a ⟶ b) :=
+  (homDuality a b).unit_eq.symm
 
 /-- Cell reversal is an isomorphism on every walking-adjunction hom-category. -/
 instance (a b : WalkingAdjunction) : (dualHom a b).IsIso :=

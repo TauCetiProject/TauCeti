@@ -169,7 +169,7 @@ example (P Q : Polynomial ℤ_[2]) (hQ : IsUnit (Q.coeff 0)) (F : ℤ_[2]⟦X⟧
         algebraMap ℤ_[2]⟦X⟧ (FractionRing ℤ_[2]⟦X⟧) (P.eval₂ C (-2 - X)) /
           algebraMap ℤ_[2]⟦X⟧ (FractionRing ℤ_[2]⟦X⟧) (Q.eval₂ C (-2 - X)) := by
   have hζ : IsPrimitiveRoot (-1 : ℤ_[2]) 2 :=
-    IsPrimitiveRoot.neg_one_of_two_ne_zero (by norm_num)
+    IsPrimitiveRoot.neg_one_iff.2 (by norm_num)
   have he : Function.Injective ((algebraMap ℚ_[2] ℂ_[2]).comp PadicInt.Coe.ringHom) :=
     (algebraMap ℚ_[2] ℂ_[2]).injective.comp Subtype.val_injective
   have h := hζ.mul_map_subst_psiSeries_eq_sum_div_of_injective (RingHom.id ℤ_[2]) he

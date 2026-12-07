@@ -40,7 +40,8 @@ consists of pure tensors.
   the maps `1 ⊗ f_j` is `M ⊗ ⋂ ker f_j`.
 * `Module.Basis.baseChange_reindex`: scalar extension of a basis commutes with reindexing it.
 * `Module.Basis.baseChange_repr_tmul_basis`, `Module.Basis.baseChange_repr_tmul_eq_smul_mapRange`,
-  `Module.Basis.baseChange_repr_one_tmul`, `Module.Basis.baseChange_equivFun_one_tmul`, and
+  `Module.Basis.baseChange_repr_one_tmul`, `Module.Basis.baseChange_equivFun_one_tmul`,
+  `Module.Basis.baseChange_equivFun_symm_algebraMap`, and
   `Module.Basis.baseChange_repr_symm_single`: coordinates of pure tensors and single-coordinate
   inverses in a base-changed basis.
 * `Module.Basis.baseChange_map_equivFun_baseChange`: coordinates in the base change of `b.map f`
@@ -58,6 +59,11 @@ consists of pure tensors.
   scalar maps when the represented endomorphisms are intertwined by tensor-product base change.
 * `Module.Basis.toMatrix_baseChange_baseChange`: matrices of scalar-extended linear maps
   are obtained by mapping entries.
+* `Module.Basis.baseChange_equivFun_sum_smul`: coordinates in `e.baseChange S` of
+  `∑ i, c i • (1 ⊗ₜ e i)` are `c`.
+* `Module.Basis.baseChange_equivFun_map`: coordinates in `c.baseChange T` of
+  `TensorProduct.map σ f` for `σ : S →ₗ[R] T` and `f : M →ₗ[R] N` are obtained by multiplying the
+  `σ`-twisted `e.baseChange S`-coordinates by `(LinearMap.toMatrix e c f).map (algebraMap R T)`.
 * `TauCeti.piTensorEquiv`: coordinates of `(Fin m → R) ⊗[R] (Fin n → R)` in the reindexed tensor
   product of standard bases, storing the `(i, j)` coefficient at `finProdFinEquiv (i, j)`.
 -/
@@ -65,7 +71,7 @@ consists of pure tensors.
 public section
 
 open TensorProduct
-open scoped TensorProduct
+open scoped TensorProduct Matrix
 
 namespace TensorProduct
 
@@ -291,6 +297,16 @@ theorem baseChange_equivFun_one_tmul [Finite ι] (b : Basis ι R M) (m : M) (i :
     (b.baseChange S).equivFun ((1 : S) ⊗ₜ[R] m) i = algebraMap R S (b.equivFun m i) := by
   simp [baseChange_repr_one_tmul]
 
+/-- In a base-changed basis, the vector with coordinates `algebraMap R S (x i)` is `1 ⊗ₜ v`, where
+`v` has coordinates `x` in the original basis. -/
+@[simp]
+theorem baseChange_equivFun_symm_algebraMap [Finite ι] (b : Basis ι R M) (x : ι → R) :
+    (b.baseChange S).equivFun.symm (fun i => algebraMap R S (x i)) =
+      (1 : S) ⊗ₜ[R] b.equivFun.symm x := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext i
+  simp [baseChange_equivFun_one_tmul]
+
 /-- The coordinates of `f_S x` in the base change of the basis `b.map f` are those of `x` in the
 base change of `b`, for a linear isomorphism `f`. -/
 theorem baseChange_map_equivFun_baseChange {N : Type*} [AddCommMonoid N] [Module R N] [Finite ι]
@@ -327,6 +343,13 @@ theorem eq_baseChange_repr_tmul_of_subsingleton [Subsingleton ι] (b : Basis ι 
   conv_lhs => rw [← (b.baseChange S).sum_repr z]
   rw [Fintype.sum_subsingleton _ i, baseChange_apply, TensorProduct.smul_tmul', smul_eq_mul,
     mul_one]
+
+/-- In `e.baseChange S`, the coordinate vector of `∑ i, c i • (1 ⊗ₜ e i)` is `c`. -/
+theorem baseChange_equivFun_sum_smul [Fintype ι] (e : Basis ι R M) (c : ι → S) :
+    (e.baseChange S).equivFun (∑ i, c i • ((1 : S) ⊗ₜ[R] e i)) = c := by
+  simp_rw [← Basis.baseChange_apply]
+  ext k
+  rw [Basis.equivFun_apply, Basis.repr_sum_self]
 
 end Repr
 
@@ -380,6 +403,29 @@ theorem map_toMatrixAlgEquiv_baseChange (b : Basis ι R M) (φ : S →ₐ[R] T)
   rw [h]
   simp only [baseChange_apply, TensorProduct.map_tmul, AlgHom.toLinearMap_apply,
     LinearMap.id_apply, map_one]
+
+/-- In `c.baseChange T`, the tensor map `σ ⊗ f` of an `R`-linear map `σ : S →ₗ[R] T` and an
+`R`-linear map `f : M →ₗ[R] N` multiplies the `σ`-twisted `e.baseChange S`-coordinate vector on the
+left by `(LinearMap.toMatrix e c f).map (algebraMap R T)`. -/
+theorem baseChange_equivFun_map {κ N : Type*} [Finite κ] [AddCommMonoid N] [Module R N]
+    (e : Basis ι R M) (c : Basis κ R N) (σ : S →ₗ[R] T) (f : M →ₗ[R] N) (x : S ⊗[R] M) :
+    (c.baseChange T).equivFun (TensorProduct.map σ f x) =
+      (LinearMap.toMatrix e c f).map (algebraMap R T) *ᵥ
+        fun i ↦ σ ((e.baseChange S).equivFun x i) := by
+  have hcomp : TensorProduct.map σ f x =
+      f.baseChange T (TensorProduct.map σ LinearMap.id x) := by
+    rw [LinearMap.baseChange_eq_lTensor, ← LinearMap.comp_apply, LinearMap.lTensor,
+      ← TensorProduct.map_comp, LinearMap.id_comp, LinearMap.comp_id]
+  have hrepr : ⇑((e.baseChange T).repr (TensorProduct.map σ LinearMap.id x)) =
+      fun i ↦ σ ((e.baseChange S).equivFun x i) := by
+    ext i
+    rw [← map_baseChange_repr e σ, Basis.equivFun_apply]
+  have hmat := LinearMap.toMatrix_mulVec_repr (e.baseChange T) (c.baseChange T)
+    (f.baseChange T) (TensorProduct.map σ LinearMap.id x)
+  rw [toMatrix_baseChange_baseChange, hrepr] at hmat
+  rw [hcomp]
+  ext j
+  rw [Basis.equivFun_apply, ← hmat]
 
 end Matrix
 

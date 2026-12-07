@@ -22,7 +22,9 @@ columns of a complex matrix `M` behaves: it transforms by congruence under a rea
 and it is positive definite when `Mᴴ M` is, in particular when `M` has independent columns. The
 imaginary part `Im (Mᴴ M)`, the matrix of the symplectic form `Im ⟪·, ·⟫` on the columns,
 transforms by the same congruence. For a symmetric complex matrix `Ω`, the imaginary part is
-`Im Ω = (Ω - Ωᴴ) / 2i`.
+`Im Ω = (Ω - Ωᴴ) / 2i`, and the purely imaginary scalar matrix `i·1` has `(i·1)ᴴ = -(i·1)`. The
+real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ Y = Yᵀ X`, and if
+`X + i Y` is invertible then so is `X + s Y` for some real `s`.
 
 ## Main results
 
@@ -30,10 +32,13 @@ transforms by the same congruence. For a symmetric complex matrix `Ω`, the imag
   `O Oᵀ = 1` as a complex matrix.
 * `Matrix.map_ofReal_mem_unitaryGroup`: an orthogonal real matrix is unitary.
 * `Matrix.conjTranspose_map_ofReal`: a real matrix has `Xᴴ = Xᵀ` as a complex matrix.
+* `Matrix.transpose_mul_eq_transpose_mul_of_mem_unitaryGroup`: the real and imaginary parts of a
+  unitary frame `X + i Y` satisfy `Xᵀ Y = Yᵀ X`, so the frame spans a Lagrangian.
 * `Matrix.IsHermitian.map_ofReal`: a real symmetric matrix is Hermitian.
 * `Matrix.IsHermitian.map_re_map_ofReal`: a Hermitian symmetric complex matrix is real.
 * `Matrix.map_im_map_ofReal_of_transpose_eq`: for a symmetric complex matrix `Ω`, the complex
   matrix of `Im Ω` is `(Ω - Ωᴴ) / 2i`.
+* `Matrix.conjTranspose_I_smul_one`: the conjugate transpose of `i·1` is `-(i·1)`.
 * `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
   `Matrix.trace_map_ofReal`: the entrywise coercion is multiplicative, commutes with `mulVec`,
   preserves the identity and commutes with the trace.
@@ -42,6 +47,8 @@ transforms by the same congruence. For a symmetric complex matrix `Ω`, the imag
 * `Matrix.isUnit_map_ofReal_iff`: a real matrix is invertible exactly when it is invertible as a
   complex matrix.
 * `Matrix.det_map_ofReal`: the determinant of a real matrix is unchanged as a complex matrix.
+* `Matrix.exists_det_add_smul_ne_zero`: if `X + i Y` is invertible, with `X` and `Y` real, then
+  so is `X + s Y` for some real `s`.
 * `Matrix.det_ne_zero_of_forall_eq_mul_ofReal`: a nonzero complex multiple of a real matrix with
   nonzero determinant has nonzero determinant.
 * `Matrix.map_re_conjTranspose_mul_self_mul_map_ofReal`: the real Gram matrix of `M N` for a real
@@ -89,6 +96,22 @@ theorem conjTranspose_map_ofReal (X : Matrix m n ℝ) :
   ext i j
   simp
 
+/-- **A unitary frame spans a Lagrangian.** If `X + i Y` is unitary, with `X` and `Y` real, then
+`Xᵀ Y = Yᵀ X`. -/
+theorem transpose_mul_eq_transpose_mul_of_mem_unitaryGroup [Fintype n] [DecidableEq n]
+    {X Y : Matrix n n ℝ}
+    (h : X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ) ∈ unitaryGroup n ℂ) :
+    Xᵀ * Y = Yᵀ * X := by
+  have h₁ := mem_unitaryGroup_iff'.1 h
+  ext i j
+  have h₂ := congrArg Complex.im (congrFun (congrFun h₁ i) j)
+  rw [Matrix.one_apply] at h₂
+  simp only [Matrix.mul_apply, star_eq_conjTranspose, conjTranspose_apply, Matrix.add_apply,
+    Matrix.smul_apply, Matrix.map_apply, Complex.im_sum] at h₂
+  simp only [Matrix.mul_apply, transpose_apply]
+  rw [← sub_eq_zero, ← Finset.sum_sub_distrib]
+  simpa [Complex.mul_im, apply_ite, sub_eq_add_neg] using h₂
+
 /-- A real symmetric matrix is Hermitian as a complex matrix. -/
 theorem IsHermitian.map_ofReal {A : Matrix n n ℝ} (hA : A.IsHermitian) :
     (A.map ((↑) : ℝ → ℂ)).IsHermitian :=
@@ -107,6 +130,11 @@ theorem map_im_map_ofReal_of_transpose_eq {Ω : Matrix n n ℂ} (h : Ωᵀ = Ω)
   ext i j
   have hij : Ω j i = Ω i j := by simpa using congrFun (congrFun h i) j
   simp [hij, Complex.ext_iff, Complex.sub_conj]
+
+/-- The conjugate transpose of `i·1` is `-(i·1)`. -/
+theorem conjTranspose_I_smul_one [DecidableEq n] :
+    (Complex.I • (1 : Matrix n n ℂ))ᴴ = -(Complex.I • 1) := by
+  rw [conjTranspose_smul, conjTranspose_one, Complex.star_def, Complex.conj_I, neg_smul]
 
 /-- The entrywise coercion of real matrices to complex matrices is multiplicative. -/
 @[simp]
@@ -156,6 +184,29 @@ theorem isUnit_map_ofReal_iff [Fintype n] [DecidableEq n] {M : Matrix n n ℝ} :
 theorem det_map_ofReal [Fintype n] [DecidableEq n] (M : Matrix n n ℝ) :
     (M.map ((↑) : ℝ → ℂ)).det = M.det :=
   (Complex.ofRealHom.map_det M).symm
+
+/-- For real matrices `X` and `Y` with `X + i Y` invertible, `X + s Y` is invertible for some real
+`s`: `det (X + s Y)` is a polynomial in `s` that does not vanish at `s = i`. -/
+theorem exists_det_add_smul_ne_zero [Fintype n] [DecidableEq n] {X Y : Matrix n n ℝ}
+    (h : (X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ)).det ≠ 0) :
+    ∃ s : ℝ, (X + s • Y).det ≠ 0 := by
+  let p : Polynomial ℝ :=
+    (X.map (Polynomial.C (R := ℝ)) + (Polynomial.X : Polynomial ℝ) • Y.map Polynomial.C).det
+  have heval (s : ℝ) : p.eval s = (X + s • Y).det := by
+    rw [← Polynomial.coe_evalRingHom, RingHom.map_det]
+    congr 1
+    ext i j
+    simp [mul_comm (Y i j)]
+  have haeval : Polynomial.aeval Complex.I p =
+      (X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ)).det := by
+    rw [← AlgHom.coe_toRingHom, RingHom.map_det]
+    congr 1
+    ext i j
+    simp [mul_comm _ Complex.I]
+  by_contra hcon
+  simp only [ne_eq, not_exists, not_not] at hcon
+  have hp : p = 0 := Polynomial.funext fun s ↦ by rw [heval, hcon, Polynomial.eval_zero]
+  exact h (by rw [← haeval, hp, map_zero])
 
 /-- A complex matrix whose entries are `c ≠ 0` times those of a real matrix with nonzero
 determinant has nonzero determinant. -/

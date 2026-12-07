@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import Mathlib.CategoryTheory.Bicategory.Modification.Pseudo
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 public import TauCeti.CategoryTheory.Discrete.Basic
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
 # The discrete pseudofunctor of a presheaf of types
@@ -37,6 +38,8 @@ in setoids.
 * `CategoryTheory.Pseudofunctor.ofPresheafMap`: the strong transformation induced by a morphism
   of presheaves, with `ofPresheafMapId` and `ofPresheafMapComp` comparing it with identities and
   composites.
+* `CategoryTheory.Pseudofunctor.exists_eq_ofPresheafMap`: every strong transformation between
+  discrete pseudofunctors of presheaves of types is induced by a morphism of presheaves.
 * `CategoryTheory.Pseudofunctor.ofPresheafMapCompIsoOfEq`,
   `CategoryTheory.Pseudofunctor.eq_of_ofPresheafMap_modification`: a commutative square of
   presheaves gives an invertible modification between the composites of the induced strong
@@ -199,6 +202,15 @@ lemma full_ofPresheafMap_app_iff {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) (X : Lo
     exact eq_of_hom φ
   · exact ⟨homMk (h (eq_of_hom (X := X.as) φ)), Subsingleton.elim _ _⟩
 
+/-- If the component over `X` of the strong transformation induced by `α` is an equivalence,
+then `α.app X` is bijective. -/
+lemma bijective_app_of_isEquivalence_ofPresheafMap_app {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q)
+    (X : LocallyDiscrete Cᵒᵖ) [((ofPresheafMap.{w'} α).app X).toFunctor.IsEquivalence] :
+    Function.Bijective (α.app X.as) := by
+  refine ⟨(full_ofPresheafMap_app_iff α X).1 inferInstance, fun y ↦ ?_⟩
+  let F := ((ofPresheafMap.{w'} α).app X).toFunctor
+  exact ⟨(F.objPreimage ⟨⟨y⟩⟩).down.as, eq_of_hom (X := X.as) (F.objObjPreimageIso ⟨⟨y⟩⟩).hom⟩
+
 open scoped StrongTrans in
 /-- The strong transformation induced by the identity of `P` is isomorphic to the identity. -/
 def ofPresheafMapId (P : Cᵒᵖ ⥤ Type w) :
@@ -235,6 +247,27 @@ lemma eq_of_ofPresheafMap_modification {Q : Cᵒᵖ ⥤ Type w} {φ ψ : P ⟶ Q
     (m : StrongTrans.Modification (ofPresheafMap.{w'} φ) (ofPresheafMap.{w'} ψ)) : φ = ψ := by
   ext X x
   exact eq_of_hom (X := X) ((m.app (.mk X)).toNatTrans.app ⟨⟨x⟩⟩)
+
+/-- Every strong transformation between discrete pseudofunctors of presheaves of types is induced
+by a morphism of presheaves: its components on objects form a natural transformation, by the
+naturality isomorphisms, and all of its coherence data are equalities in discrete fibres. -/
+lemma exists_eq_ofPresheafMap {Q : Cᵒᵖ ⥤ Type w}
+    (η : StrongTrans (ofPresheaf.{w'} P) (ofPresheaf.{w'} Q)) :
+    ∃ α : P ⟶ Q, η = ofPresheafMap α := by
+  -- The components on objects of `η`, natural by the naturality isomorphisms of `η`.
+  let α : P ⟶ Q :=
+    { app X := TypeCat.ofHom fun x ↦
+        objEquiv X ((η.app (.mk X)).toFunctor.obj ((objEquiv X).symm x))
+      naturality X Y f := by
+        ext x
+        exact eq_of_hom ((η.naturality f.toLoc).hom.toNatTrans.app ⟨⟨x⟩⟩) }
+  refine ⟨α, ?_⟩
+  -- `η` and `ofPresheafMap α` have the same components, so the identities of the fibres form an
+  -- invertible modification between them; its coherence condition holds in discrete fibres.
+  exact StrongTrans.eq_of_iso_of_isDiscrete (StrongTrans.isoMk
+    (fun X ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ isoMk rfl)
+      (fun _ ↦ @Subsingleton.elim _ ((isDiscrete_ofPresheaf_obj.{w'} Q X).subsingleton _ _) _ _)))
+    (fun _ ↦ by ext; exact Subsingleton.elim _ _))
 
 variable {S : C}
 

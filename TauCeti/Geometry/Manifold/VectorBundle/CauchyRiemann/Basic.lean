@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 public import TauCeti.LinearAlgebra.Complex.LinearPart
+public import TauCeti.Topology.VectorBundle.Complex.Structure
 import Mathlib.Geometry.Manifold.Notation
 import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -190,6 +191,20 @@ theorem dbarSMulRight_const (c : ℝ) (σ : Π x : M, V x) (x : M) :
     j.dbarSMulRight (fun _ ↦ c) σ x = 0 := by
   ext v
   simp [dbarSMulRight_apply, mvfderiv_const]
+
+/-- For the complex vector bundle given by a continuous complex structure `K` on a real vector
+bundle `W`, the term `(∂bar g) ⊗ ξ` read in `W` is `½ (dg v • ξ + dg (j v) • K ξ)`. -/
+theorem _root_.TauCeti.Bundle.ContinuousComplexStructure.fiberEquiv_dbarSMulRight_apply
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {W : M → Type*}
+    [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+    [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+    (K : Bundle.ContinuousComplexStructure F' W) (g : M → ℝ) (ξ : Π x : M, K.Fiber x) (x : M)
+    (v : TangentSpace I x) :
+    K.fiberEquiv x (j.dbarSMulRight g ξ x v) =
+      (2⁻¹ : ℝ) • (d% g x v • K.fiberEquiv x (ξ x) +
+        d% g x (j x v) • K x (K.fiberEquiv x (ξ x))) := by
+  rw [dbarSMulRight_apply, map_smul, map_add, map_smul, map_smul, K.fiberEquiv_I_smul]
 
 variable [∀ x, IsScalarTower ℝ ℂ (V x)]
 
@@ -802,10 +817,20 @@ theorem SmoothAlmostComplexStructure.isZeroOneForm_ofComplexManifold_iff {x : M}
   isZeroOneForm_iff.trans (forall_congr' fun v ↦ by
     -- The tangent space at `x` is `ℂ`; restate `v` as a complex number.
     obtain ⟨w, rfl⟩ : ∃ w : ℂ, w = v := ⟨v, rfl⟩
-    have hJ : (ofComplexManifold ℂ M).toEndomorphism x w = Complex.I • w :=
-      ofComplexManifold_apply x w
-    beta_reduce
-    rw [hJ])
+    simp only [toEndomorphism_ofComplexManifold_apply])
+
+omit [∀ x, IsScalarTower ℝ ℂ (V x)] in
+/-- On a complex curve, the almost complex structure is multiplication by `i` on every tangent
+space `ℂ`, so the `(0,1)`-part of an `F`-valued one-form is its complex antilinear part
+`ContinuousLinearMap.complexAntilinearPartL`, at every point. -/
+theorem SmoothAlmostComplexStructure.zeroOnePart_ofComplexManifold {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℂ F] {x : M}
+    (η : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Bundle.Trivial M F x) :
+    (ofComplexManifold ℂ M).zeroOnePart η =
+      ContinuousLinearMap.complexAntilinearPartL (E := ℂ) (F := F) η := by
+  ext v
+  rw [zeroOnePart_apply, ofComplexManifold_apply_tangentSpace]
+  exact (ContinuousLinearMap.complexAntilinearPartL_apply_apply (E := ℂ) (F := F) η v).symm
 
 namespace SmoothAlmostComplexStructure.IsZeroOneForm
 

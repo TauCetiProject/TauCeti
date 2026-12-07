@@ -176,4 +176,13 @@ theorem relIndex_gramDual_ne_zero (V : FramedHermitianSpace E (1 : ι → ℤˣ)
     Submodule.toAddSubgroup_mono (V.gramDual_le_traceForm_dualSubmodule L)
   exact mt (AddSubgroup.relIndex_eq_zero_of_le_right hle) hidx
 
+/-- For a full lattice `L`, the discriminant-index quantity `|disc E|² * [Lᵛ : L ∩ Lᵛ]`
+is positive: the discriminant is nonzero and the dual index is finite and nonzero. -/
+theorem discr_sq_mul_relIndex_gramDual_pos (V : FramedHermitianSpace E (1 : ι → ℤˣ))
+    (L : Submodule (𝓞 E) (ι → E)) [(L.restrictScalars ℤ).IsFullLattice ℚ] :
+    (0 : ℝ) < (discr E).natAbs ^ 2 *
+      L.toAddSubgroup.relIndex (V.gramDual L).toAddSubgroup :=
+  mul_pos (pow_pos (Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero E))) _)
+    (Nat.cast_pos.mpr (V.relIndex_gramDual_ne_zero L).bot_lt)
+
 end TauCeti.FramedHermitianSpace

@@ -18,6 +18,8 @@ which provides a pair at distance `diam` (`SimpleGraph.exists_dist_eq_diam`).
 ## Main results
 
 * `SimpleGraph.exists_dist_eq_of_le_diam`: for `i ≤ G.diam` there are vertices at distance `i`.
+* `SimpleGraph.dist_eq_two_of_diam_eq_two`: in a graph of diameter `2`, distinct nonadjacent
+  vertices are at distance `2`.
 -/
 
 public section
@@ -40,5 +42,13 @@ theorem exists_dist_eq_of_le_diam [Nonempty V] {i : ℕ} (hi : i ≤ G.diam) :
     have htri := (p.take i).reachable.dist_triangle_left v
     rw [Walk.drop_length] at hdrop
     omega
+
+/-- In a graph of diameter `2`, two distinct nonadjacent vertices are at distance `2`. -/
+theorem dist_eq_two_of_diam_eq_two (hd : G.diam = 2) {x y : V} (hne : x ≠ y)
+    (hna : ¬G.Adj x y) : G.dist x y = 2 := by
+  have hG := ediam_ne_top_of_diam_ne_zero (G := G) (by omega)
+  have hle := dist_le_diam hG (u := x) (v := y)
+  have hlt := (preconnected_of_ediam_ne_top hG x y).one_lt_dist_of_ne_of_not_adj hne hna
+  omega
 
 end SimpleGraph

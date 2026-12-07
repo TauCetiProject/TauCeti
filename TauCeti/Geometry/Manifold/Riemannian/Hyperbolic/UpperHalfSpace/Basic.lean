@@ -140,6 +140,12 @@ def mk (p : WithLp 2 (E × ℝ)) (hp : 0 < p.snd) : UpperHalfSpace E :=
 theorem coe_mk (p : WithLp 2 (E × ℝ)) (hp : 0 < p.snd) : (mk p hp : WithLp 2 (E × ℝ)) = p :=
   (rfl)
 
+/-- The horizontal coordinate of `mk p hp` is that of `p`. Not a simp lemma: simp already
+reaches the right-hand side through `coe_mk`. -/
+theorem fst_mk (p : WithLp 2 (E × ℝ)) (hp : 0 < p.snd) :
+    (mk p hp : WithLp 2 (E × ℝ)).fst = p.fst :=
+  (rfl)
+
 /-- A point of the upper half-space is determined by the point of `E × ℝ` it represents. -/
 theorem coe_injective : Function.Injective (coe : UpperHalfSpace E → WithLp 2 (E × ℝ)) :=
   Subtype.val_injective

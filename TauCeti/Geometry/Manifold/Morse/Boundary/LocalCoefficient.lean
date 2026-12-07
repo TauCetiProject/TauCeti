@@ -85,6 +85,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `twistedMorseBoundary`: the Morse boundary with coefficients in `L`.
 * `twistedMorseComplex`: the Morse complex with coefficients in `L`, when the boundary squares to
   zero.
+* `twistedMorseComplexHomOfMem`: degreewise maps from a cochain complex into it, given by linear
+  maps to the chains that land in the right degrees; `isIso_twistedMorseComplexHomOfMem`: they are
+  isomorphisms when those maps are bijective onto those degrees.
 * `twistedMorseComplexToChains`, `twistedMorseComplexOfChains`: its terms read among all chains,
   and the part of a chain in a given degree.
 * `projective_twistedMorseComplex_X`: its terms are projective when the fibres of `L` are.
@@ -233,6 +236,36 @@ theorem twistedMorseBoundaryMap_apply_eq_sum_of_equiv {p q : criticalPoints 𝓘
   rw [twistedMorseBoundaryMap_of_morseIndex_eq_add_one hpq, ← finsum_comp_equiv φ,
     finsum_eq_sum_of_fintype, LinearMap.sum_apply]
   simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
+
+/-- For critical points of consecutive index whose middle-level slice of trajectories is a pair
+`{y, z}`, the component of the twisted boundary applied to `v` is the sum of the signed transports
+of `v` along the two trajectories. -/
+theorem twistedMorseBoundaryMap_apply_eq_add_of_eq_pair {p q : criticalPoints 𝓘(ℝ, E) f}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) {y z : M}
+    (hslice : hX.morseTrajectorySlice p q = {y, z}) (hne : y ≠ z)
+    (v : L.obj (FundamentalGroupoid.mk (p : M))) :
+    hX.twistedMorseBoundaryMap 𝔬 L p q v =
+      hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y •
+          LocalCoefficientSystem.transport L
+            (hX.trajectoryPathClass ⟨y, hslice ▸ mem_insert _ _⟩) v +
+        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq z •
+          LocalCoefficientSystem.transport L
+            (hX.trajectoryPathClass ⟨z, hslice ▸ mem_insert_of_mem _ (mem_singleton _)⟩) v := by
+  let φ : Fin 2 ≃ hX.morseTrajectorySlice p q := Equiv.ofBijective
+    ![⟨y, hslice ▸ mem_insert _ _⟩, ⟨z, hslice ▸ mem_insert_of_mem _ (mem_singleton _)⟩] (by
+    refine ⟨fun i j hij ↦ ?_, fun u ↦ ?_⟩
+    · fin_cases i <;> fin_cases j
+      · rfl
+      · exact (hne (congrArg Subtype.val hij)).elim
+      · exact (hne (congrArg Subtype.val hij).symm).elim
+      · rfl
+    · have hu : (u : M) ∈ ({y, z} : Set M) := hslice ▸ u.property
+      rcases hu with hu | hu
+      · exact ⟨0, Subtype.ext hu.symm⟩
+      · exact ⟨1, Subtype.ext (mem_singleton_iff.1 hu).symm⟩)
+  have hφ0 : φ 0 = ⟨y, hslice ▸ mem_insert _ _⟩ := rfl
+  have hφ1 : φ 1 = ⟨z, hslice ▸ mem_insert_of_mem _ (mem_singleton _)⟩ := rfl
+  rw [twistedMorseBoundaryMap_apply_eq_sum_of_equiv hpq φ, Fin.sum_univ_two, hφ0, hφ1]
 
 /-- The component of the twisted boundary vanishes unless the index drops by one. -/
 @[simp]
@@ -559,6 +592,15 @@ theorem _root_.TauCeti.mem_twistedMorseGrading_iff {n : ℤ}
   exact forall_congr' fun p ↦ by rw [ne_eq, neg_eq_iff_eq_neg]
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+variable (f L) in
+/-- The Morse-index grading is the grading of the product by the degree `p ↦ -ind p`. -/
+theorem _root_.TauCeti.twistedMorseGrading_eq_piDegreePiece :
+    twistedMorseGrading f L =
+      piDegreePiece R _ fun p : criticalPoints 𝓘(ℝ, E) f ↦
+        -(manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- **The Morse-index grading is an internal direct sum** of the chains with coefficients in `L`
 (`TauCeti.isInternal_piDegreePiece`), since a Morse index lies between zero and the dimension. -/
 theorem _root_.TauCeti.isInternal_twistedMorseGrading :
@@ -701,6 +743,78 @@ degrees, where the complex itself vanishes. -/
 theorem isZero_homology_twistedMorseComplex_of_pos {n : ℤ} (hn : 0 < n) :
     Limits.IsZero ((hX.twistedMorseComplex 𝔬 L hf hsq).homology n) :=
   ShortComplex.isZero_homology_of_isZero_X₂ _ (isZero_twistedMorseComplex_X_of_pos hf hsq hn)
+
+section HomOfMem
+
+-- Linear maps `g i` from the terms of a cochain complex `C` to the chains, landing in degree `j`
+-- of the Morse complex with coefficients in `L` when `i + a = j`.
+variable {C : CochainComplex (ModuleCat.{max v w} R) ℤ} {a : ℤ}
+  (g : ∀ i, C.X i →ₗ[R] ((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))))
+  (hg : ∀ {i j : ℤ}, i + a = j → ∀ x, g i x ∈ twistedMorseGrading f L j)
+
+/-- **Degreewise maps into the Morse complex with coefficients in `L`, with an offset.** Given
+linear maps `g i` from the terms of a cochain complex `C` to the chains with coefficients in `L`,
+whose values on the term of degree `i` lie in degree `j` of the Morse complex when `i + a = j`, the
+map from the term of degree `i` of `C` to the term of degree `j` of the Morse complex: `g i` when
+`i + a = j`, and zero otherwise. -/
+noncomputable def twistedMorseComplexHomOfMem (i j : ℤ) :
+    C.X i ⟶ (hX.twistedMorseComplex 𝔬 L hf hsq).X j :=
+  ModuleCat.ofHom <| if hij : i + a = j then
+      (twistedMorseComplexXEquiv hf hsq j).symm.toLinearMap ∘ₗ (g i).codRestrict _ (hg hij)
+    else 0
+
+/-- When `i + a = j`, the degreewise map `twistedMorseComplexHomOfMem` is `g i`, read through
+`twistedMorseComplexXEquiv`. -/
+theorem twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem {i j : ℤ} (hij : i + a = j)
+    (x : C.X i) :
+    (twistedMorseComplexXEquiv hf hsq j ((twistedMorseComplexHomOfMem hf hsq g hg i j).hom x) :
+        (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) =
+      g i x := by
+  simp only [twistedMorseComplexHomOfMem, dite_eq_left hij]
+  exact congrArg Subtype.val ((twistedMorseComplexXEquiv hf hsq j).apply_symm_apply _)
+
+/-- Outside the degrees `i + a = j`, the degreewise map `twistedMorseComplexHomOfMem` is zero. -/
+theorem twistedMorseComplexHomOfMem_eq_zero {i j : ℤ} (hij : i + a ≠ j) :
+    twistedMorseComplexHomOfMem hf hsq g hg i j = 0 := by
+  rw [twistedMorseComplexHomOfMem, dite_eq_right hij]
+  exact ModuleCat.ofHom_zero
+
+/-- **The degreewise maps `twistedMorseComplexHomOfMem` commute with the differentials** when the
+maps `g i` carry the differential of `C` to the twisted boundary. -/
+theorem d_comp_twistedMorseComplexHomOfMem
+    (hd : ∀ i x, g (i + 1) ((C.d i (i + 1)).hom x) = hX.twistedMorseBoundary 𝔬 L hf (g i x))
+    {i i' j j' : ℤ} (hi : i + 1 = i') (hj : j + 1 = j') :
+    C.d i i' ≫ twistedMorseComplexHomOfMem hf hsq g hg i' j' =
+      twistedMorseComplexHomOfMem hf hsq g hg i j ≫ (hX.twistedMorseComplex 𝔬 L hf hsq).d j j' := by
+  subst hi hj
+  by_cases hij : i + a = j
+  · ext x : 2
+    refine (twistedMorseComplexXEquiv hf hsq (j + 1)).injective (Subtype.ext ?_)
+    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+      twistedMorseComplexXEquiv_d_of_add_one_eq _ _ rfl,
+      twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf hsq g hg hij,
+      twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf hsq g hg (by omega), hd]
+  · rw [twistedMorseComplexHomOfMem_eq_zero hf hsq g hg hij,
+      twistedMorseComplexHomOfMem_eq_zero hf hsq g hg (by omega), Limits.comp_zero,
+      Limits.zero_comp]
+
+/-- **The degreewise maps `twistedMorseComplexHomOfMem` are isomorphisms when `i + a = j`**,
+provided each `g i` is injective and, for `i + a = j`, every chain of degree `j` of the Morse
+complex is a value of `g i`. -/
+theorem isIso_twistedMorseComplexHomOfMem (hinj : ∀ i, Function.Injective (g i))
+    (hsurj : ∀ {i j : ℤ}, i + a = j → ∀ c ∈ twistedMorseGrading f L j, ∃ x, g i x = c)
+    {i j : ℤ} (hij : i + a = j) :
+    IsIso (twistedMorseComplexHomOfMem hf hsq g hg i j) := by
+  refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨fun x y hxy ↦ hinj i ?_, fun z ↦ ?_⟩
+  · rw [← twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf hsq g hg hij,
+      ← twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf hsq g hg hij]
+    exact congrArg (fun z ↦ (twistedMorseComplexXEquiv hf hsq j z :
+      (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M)))) hxy
+  · obtain ⟨x, hx⟩ := hsurj hij _ (twistedMorseComplexXEquiv hf hsq j z).property
+    refine ⟨x, (twistedMorseComplexXEquiv hf hsq j).injective (Subtype.ext ?_)⟩
+    rw [twistedMorseComplexXEquiv_twistedMorseComplexHomOfMem hf hsq g hg hij, hx]
+
+end HomOfMem
 
 variable {hf} in
 /-- The term of degree `n` of the Morse complex with coefficients in `L`, read among all chains:

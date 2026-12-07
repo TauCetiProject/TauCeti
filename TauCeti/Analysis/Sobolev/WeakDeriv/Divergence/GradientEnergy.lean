@@ -48,6 +48,8 @@ derivative, so its gradient energy is all divergence.
   `∫ tr (∇u ∘ ∇v) dμ = ∫ (tr ∇u) (tr ∇v) dμ`.
 * `TauCeti.HasWeakFDerivOn.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two_add_trace_sq`:
   `∫ ‖∇u‖_HS² dμ = ½ ∫ ‖∇u - (∇u)†‖_HS² dμ + ∫ (tr ∇u)² dμ`.
+* `TauCeti.HasWeakFDerivOn.integral_sq_hilbertSchmidtNorm_eq_integral_trace_sq_of_ae_adjoint_eq`:
+  for a field with self-adjoint derivative, such as a gradient, `∫ ‖∇u‖_HS² dμ = ∫ (tr ∇u)² dμ`.
 * `TauCeti.IsSolenoidalOn.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two`: for a solenoidal
   field, `∫ ‖∇u‖_HS² dμ = ½ ∫ ‖∇u - (∇u)†‖_HS² dμ`.
 * `TauCeti.IsSolenoidalOn.lpNorm_two_le_mul_lpNorm_sub_adjoint`: for a solenoidal field, the `L²`
@@ -149,6 +151,19 @@ theorem HasWeakFDerivOn.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two_ad
     hu.integral_trace_comp_eq_integral_trace_mul_trace hu₂ hU₂ hu hu₂ hU₂]
   simp only [← sq]
   ring
+
+/-- **The gradient energy of a curl-free field is the energy of its divergence.** For
+`u ∈ L²(E; E)` with a weak derivative `U ∈ L²` on the whole space that is self-adjoint almost
+everywhere, and an additive Haar measure `μ`, `∫ ‖U‖_HS² dμ = ∫ (tr U)² dμ`. This is the case of a
+gradient field `u = ∇φ`, whose derivative is the Hessian of `φ`. -/
+theorem HasWeakFDerivOn.integral_sq_hilbertSchmidtNorm_eq_integral_trace_sq_of_ae_adjoint_eq
+    (hu : HasWeakFDerivOn μ ⊤ u U) (hu₂ : MemLp u 2 μ) (hU₂ : MemLp U 2 μ)
+    (hsymm : ∀ᵐ x ∂μ, adjoint (U x) = U x) :
+    ∫ x, (U x).hilbertSchmidtNorm ^ 2 ∂μ = ∫ x, LinearMap.trace ℝ E (U x).toLinearMap ^ 2 ∂μ := by
+  have h0 : ∫ x, (U x - adjoint (U x)).hilbertSchmidtNorm ^ 2 ∂μ = 0 :=
+    integral_eq_zero_of_ae <| by filter_upwards [hsymm] with x hx; simp [hx]
+  rw [hu.integral_sq_hilbertSchmidtNorm_eq_sub_adjoint_div_two_add_trace_sq hu₂ hU₂, h0, zero_div,
+    zero_add]
 
 /-- **The gradient energy of a solenoidal field is half the squared `L²` norm of its vorticity
 tensor `U - U†`.** For a solenoidal `u ∈ L²(E; E)` with a weak derivative `U ∈ L²` on the whole

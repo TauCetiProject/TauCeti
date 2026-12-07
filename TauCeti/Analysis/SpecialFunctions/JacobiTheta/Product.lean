@@ -54,6 +54,9 @@ are pairwise disjoint, and the normalizing constants can be divided by.
 * `TauCeti.jacobiThetaOne_eq_zero_iff`, …, `TauCeti.jacobiThetaFour_eq_zero_iff`: the zeros.
 * `TauCeti.jacobiThetaTwo_zero_ne_zero`, `TauCeti.jacobiThetaThree_zero_ne_zero`,
   `TauCeti.jacobiThetaFour_zero_ne_zero`: the theta constants do not vanish.
+* `TauCeti.jacobiThetaTwo_zero_eq_mul_tprod`, `TauCeti.jacobiThetaFour_zero_eq_tprod`: the
+  products for `θ₂(0|τ)` and `θ₄(0|τ)`; the one for `θ₃(0|τ) = jacobiTheta τ` is
+  `TauCeti.jacobiTheta_eq_tprod`.
 * `TauCeti.hasDerivAt_jacobiThetaOne_zero`, `TauCeti.deriv_jacobiThetaOne_zero_ne_zero`:
   `θ₁′(0|τ) = 2 e^{iπτ/4} ∏_{n ≥ 1} (1 - q^{2n})³ ≠ 0`.
 * `TauCeti.deriv_jacobiThetaOne_zero`: Jacobi’s identity `θ₁′(0|τ) = θ₂(0|τ) θ₃(0|τ) θ₄(0|τ)`.
@@ -302,6 +305,25 @@ theorem jacobiThetaThree_zero_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiTheta
 theorem jacobiThetaFour_zero_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiThetaFour 0 τ ≠ 0 := by
   rw [← jacobiThetaThree_add_one]
   exact jacobiThetaThree_zero_ne_zero (by rwa [add_im, one_im, add_zero])
+
+/-- The product for the theta constant `θ₂(0|τ)`: for `0 < τ.im`, with `Q = e^{2iπτ}`,
+`θ₂(0|τ) = 2 e^{iπτ/4} (∏_{n ≥ 1} (1 + Qⁿ))² ∏_{n ≥ 1} (1 - Qⁿ)` (DLMF 20.4.3). -/
+theorem jacobiThetaTwo_zero_eq_mul_tprod {τ : ℂ} (hτ : 0 < τ.im) :
+    jacobiThetaTwo 0 τ = 2 * cexp (π * I * τ / 4) *
+      (∏' n : ℕ, (1 + cexp (2 * π * I * τ) ^ (n + 1))) ^ 2 *
+        ∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1)) := by
+  rw [jacobiThetaTwo_eq_qTheta_mul_tprod 0 hτ, mul_zero, mul_zero, sub_zero, exp_zero,
+    qTheta_neg_one (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ)]
+  ring
+
+/-- The product for the theta constant `θ₄(0|τ)`: for `0 < τ.im`, with `q = e^{iπτ}` and
+`Q = q²`, `θ₄(0|τ) = (∏_{n ≥ 1} (1 - q^{2n-1}))² ∏_{n ≥ 1} (1 - Qⁿ)` (DLMF 20.4.5). -/
+theorem jacobiThetaFour_zero_eq_tprod {τ : ℂ} (hτ : 0 < τ.im) :
+    jacobiThetaFour 0 τ = (∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 1))) ^ 2 *
+      ∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1)) := by
+  rw [jacobiThetaFour_eq_qTheta_mul_tprod 0 hτ, mul_zero, add_zero,
+    exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq,
+    qTheta_sq_self (TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.2 hτ)]
 
 /-! ### The derivative of `θ₁` at the origin and the simple zeros -/
 

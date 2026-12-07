@@ -51,6 +51,8 @@ because `ρ ⋆ u` is bounded. For `ρ = 0` the equations are the linear Stokes 
 * `TauCeti.exists_isLerayRegularizedSolution`: **existence** on a bounded interval `[a, b]`, for
   every initial value `u₀ ∈ L²_σ(E)`, with a representative `w` continuous on `[a, b]` with values
   in `L²_σ(E)` and `w a = u₀`.
+* `TauCeti.IsLerayRegularizedSolution.hasWeakLineDerivOn_gelfandDual`: the time derivative
+  `ℙf - ℙ ((ρ ⋆ u) · ∇) u - ν A u` in the dual of `H¹_σ(E)`.
 * `TauCeti.IsLerayRegularizedSolution.eqOn_and_ae_eq`: **uniqueness** among weak solutions with a
   continuous representative.
 * `TauCeti.IsLerayRegularizedSolution.norm_sq_add_two_mul_integral_eq`: the **energy equality**.
@@ -141,9 +143,11 @@ theorem congr_ae (h : IsLerayRegularizedSolution ν ρ f a b u₁)
     refine ((h.hasWeakLineDerivOn v).congr_ae ?_).congr_ae_deriv ?_ <;>
       filter_upwards [hu] with t ht <;> rw [ht]
 
-/-- In the Gelfand triple, a weak solution has the time derivative
-`ℙf - ℙ ((ρ ⋆ u) · ∇) u - ν A u`. -/
-private theorem hasWeakLineDerivOn_gelfandDual (h : IsLerayRegularizedSolution ν ρ f a b u)
+/-- **The time derivative of a regularized solution.** If `f ∈ L²(a, b; L²)`, then a weak solution
+`u`, as a function with values in the dual of `H¹_σ(E)` through the Gelfand triple, has the weak
+time derivative `ℙf - ℙ ((ρ ⋆ u) · ∇) u - ν A u` on `(a, b)`, where `A` is the gradient form
+`TauCeti.SolenoidalW1p.gradientForm`. -/
+theorem hasWeakLineDerivOn_gelfandDual (h : IsLerayRegularizedSolution ν ρ f a b u)
     (hf : MemLp f 2 (volume.restrict (Ioo a b))) :
     HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
       (fun t ↦ (toLpL E 2 μ).gelfandDual (toLpL E 2 μ (u t)))
@@ -170,7 +174,7 @@ private theorem hasWeakLineDerivOn_gelfandDual (h : IsLerayRegularizedSolution �
 
 /-- The time derivative of a weak solution with a continuous representative lies in
 `L²(a, b; (H¹_σ)*)`. -/
-private theorem memLp_deriv (h : IsLerayRegularizedSolution ν ρ f a b u)
+theorem memLp_deriv (h : IsLerayRegularizedSolution ν ρ f a b u)
     (hf : MemLp f 2 (volume.restrict (Ioo a b))) (hw : ContinuousOn w (Icc a b))
     (hae : (fun t ↦ toLpL E 2 μ (u t)) =ᵐ[volume.restrict (Ioo a b)] w) :
     MemLp (fun t ↦ (toLpL E 2 μ).gelfandDual (solenoidalProjection μ (f t)) +
@@ -212,6 +216,14 @@ theorem eqOn_and_ae_eq (hν : 0 < ν) (h₁ : IsLerayRegularizedSolution ν ρ f
   · filter_upwards [hae₂] with t ht
     rw [sub_add_cancel, ht]
 
+/-- The force term `⟪f, u⟫` of a weak solution of Leray's regularized equations is integrable on
+`(a, b)` for `f ∈ L²(a, b; L²)`. -/
+theorem integrableOn_inner (h : IsLerayRegularizedSolution ν ρ f a b u)
+    (hf : MemLp f 2 (volume.restrict (Ioo a b))) :
+    IntegrableOn (fun r ↦ ⟪f r, (toLpL E 2 μ (u r) : Lp E 2 μ)⟫_ℝ) (Ioo a b) :=
+  memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 hf
+    ((Submodule.subtypeL _ ∘L toLpL E 2 μ).comp_memLp' h.memLp))
+
 /-- **The energy equality for Leray's regularized equations.** For `f ∈ L²(a, b; L²)`, the
 continuous representative `w` of a weak solution `u` satisfies, for all `s, t ∈ [a, b]`,
 `‖w t‖² + 2ν ∫ₛᵗ ‖∇u‖² = ‖w s‖² + 2 ∫ₛᵗ ⟪f, u⟫`, with `L²` norms and inner products in space. Here
@@ -229,12 +241,10 @@ theorem norm_sq_add_two_mul_integral_eq (h : IsLerayRegularizedSolution ν ρ f 
   simp only [add_apply, sub_apply, neg_apply, smul_apply, smul_eq_mul,
     gelfandDual_toLpL_solenoidalProjection_apply, lerayConvectiveL_apply_toLpL_apply_self, neg_zero,
     add_zero] at hid
-  have hfu : IntegrableOn (fun r ↦ ⟪f r, (toLpL E 2 μ (u r) : Lp E 2 μ)⟫_ℝ) (Ioo a b) :=
-    memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 hf
-      ((Submodule.subtypeL _ ∘L toLpL E 2 μ).comp_memLp' h.memLp))
   have hD : IntegrableOn (fun r ↦ ν * gradientForm μ (u r) (u r)) (Ioo a b) :=
     (((gradientForm μ).comp_memLp' h.memLp).integrable_apply h.memLp).const_mul ν
-  rw [intervalIntegral.integral_sub (hfu.intervalIntegrable_of_mem_Icc hs ht)
+  rw [intervalIntegral.integral_sub
+    ((h.integrableOn_inner hf).intervalIntegrable_of_mem_Icc hs ht)
     (hD.intervalIntegrable_of_mem_Icc hs ht), intervalIntegral.integral_const_mul] at hid
   linarith
 

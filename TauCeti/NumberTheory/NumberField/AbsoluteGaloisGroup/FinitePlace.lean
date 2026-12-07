@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.AbsoluteValue.Place
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.PlaceComparison
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Comparison
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
 
 import Mathlib.RingTheory.Ideal.GoingUp
@@ -39,7 +39,7 @@ Under this bijection the vocabulary of places matches that of primes of `O`
 `w` by `x ↦ x ^ q`, `q = #(𝓞 F ⧸ Q_w ∩ 𝓞 F)`, in the congruence form
 `w (σ x - x ^ q) < 1` whenever `w x ≤ 1`, are the arithmetic Frobenius elements
 `IsArithFrobAtIntegralPrime σ Q_w`. The group statements are those of
-`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/PlaceComparison.lean` for `Q = Q_w`; the
+`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/Comparison.lean` for `Q = Q_w`; the
 Frobenius statements follow from `A_w` being centred at `Q_w` and the comparison for centred
 valuation subrings in `TauCeti/Analysis/AbsoluteValue/Frobenius.lean`. The groups are written as
 subgroups of `F^alg ≃ₐ[F] F^alg`, which acts on `F^alg` and on its places; `G_F` is that group by

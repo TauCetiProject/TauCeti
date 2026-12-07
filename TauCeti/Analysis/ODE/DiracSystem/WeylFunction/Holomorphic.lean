@@ -34,12 +34,18 @@ holomorphic on the upper half-plane (`TauCeti.differentiableOn_diracWeylFunction
 The **Dirichlet Weyl function** is `-1 / m`: it is the limit of `E(t, z) / E~(t, z)`
 (`TauCeti.tendsto_div_neg_inv_diracWeylFunction`), holomorphic with positive imaginary part on
 the upper half-plane (`TauCeti.differentiableOn_neg_inv_diracWeylFunction`,
-`TauCeti.im_neg_inv_diracWeylFunction_pos`).
+`TauCeti.im_neg_inv_diracWeylFunction_pos`). Changing the sign of the potential exchanges `E` and
+`E~` up to factors `±i`, so the Weyl function of `-q` is the Dirichlet Weyl function `-1 / m_q`
+(`TauCeti.diracWeylFunction_neg_potential`).
 
 ## References
 
 * R. Romanov, *Canonical systems and de Branges spaces*, arXiv:1408.6022, §8, Theorem 15 and
   Lemma 23.
+* A. Poltoratski, *Pointwise convergence of the non-linear Fourier transform*, Ann. of Math. (2)
+  199 (2024), 741–793, §2.
+* L. Mauth, *On pointwise convergence of the non-linear Fourier transform*, arXiv:2210.12286
+  (2022).
 -/
 
 public section
@@ -162,5 +168,16 @@ theorem im_neg_inv_diracWeylFunction_pos (hq : LocallyIntegrableOn q (Ici 0)) (h
 theorem differentiableOn_neg_inv_diracWeylFunction (hq : LocallyIntegrableOn q (Ici 0)) :
     DifferentiableOn ℂ (fun z ↦ -(diracWeylFunction q z)⁻¹) {z | 0 < z.im} :=
   ((differentiableOn_diracWeylFunction hq).inv fun _ hz ↦ diracWeylFunction_ne_zero hq hz).neg
+
+/-- **The Weyl function of `-q`.** On the upper half-plane, `m_{-q} = -1 / m_q`, because the
+Weyl approximants of `-q` are `-E~_{-q} / E_{-q} = E_q / E~_q`. -/
+theorem diracWeylFunction_neg_potential (hq : LocallyIntegrableOn q (Ici 0)) (hz : 0 < z.im) :
+    diracWeylFunction (-q) z = -(diracWeylFunction q z)⁻¹ := by
+  have hq' : LocallyIntegrableOn (-q) (Ici 0) := hq.neg
+  refine tendsto_nhds_unique (tendsto_neg_div_diracWeylFunction hq' hz) ?_
+  refine (tendsto_div_neg_inv_diracWeylFunction hq hz).congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with t ht
+  rw [diracHermiteBiehler_neg_potential hq ht, diracHermiteBiehlerDirichlet_neg_potential hq ht,
+    neg_mul, neg_neg, mul_div_mul_left _ _ I_ne_zero]
 
 end TauCeti

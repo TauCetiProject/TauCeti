@@ -13,11 +13,14 @@ public import Mathlib.Algebra.Module.Equiv.Basic
 
 For a monoid homomorphism `f : G →* M` out of a group `G`, the kernel inclusion `f.ker.subtype`
 and `f` form an exact pair (`MonoidHom.mulExact_subtype_ker_map`), with additive counterpart
-`AddMonoidHom.exact_subtype_ker_map`.
+`AddMonoidHom.exact_subtype_ker_map`. Exactness, stated as `range g = ker h'`, transports along a
+surjection `e` with `f = e ∘ g` and `h' = h ∘ e` to `range f = ker h`
+(`MonoidHom.range_eq_ker_of_comp_eq`, `AddMonoidHom.range_eq_ker_of_comp_eq`).
 
 An exact pair of linear maps `M₁ → M₂ → M₃` stays exact after conjugating each term by a
 semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearEquiv`); this
-transports resolutions from one ring to an isomorphic one.
+transports resolutions from one ring to an isomorphic one. Over a single ring, the conjugated pair
+is exact exactly when the original one is (`LinearEquiv.symm_comp_comp_exact_iff_exact`).
 -/
 
 public section
@@ -30,6 +33,17 @@ namespace MonoidHom
 theorem mulExact_subtype_ker_map {G M : Type*} [Group G] [MulOneClass M] (f : G →* M) :
     Function.MulExact f.ker.subtype f :=
   fun y ↦ ⟨fun hy ↦ ⟨⟨y, hy⟩, rfl⟩, fun ⟨x, hx⟩ ↦ hx ▸ x.property⟩
+
+/-- If `f = e ∘ g` and `h' = h ∘ e` with `e` surjective, then exactness of `g, h'` (`range g =
+ker h'`) gives exactness of `f, h`. -/
+@[to_additive /-- If `f = e ∘ g` and `h' = h ∘ e` with `e` surjective, then exactness of `g, h'`
+(`range g = ker h'`) gives exactness of `f, h`. -/]
+theorem range_eq_ker_of_comp_eq {G H K L : Type*} [Group G] [Group H] [Group K] [MulOneClass L]
+    {f : G →* K} {g : G →* H} {e : H →* K} {h : K →* L} {h' : H →* L}
+    (hf : f = e.comp g) (hh : h' = h.comp e) (hg : g.range = h'.ker)
+    (he : Function.Surjective e) : f.range = h.ker := by
+  rw [hf, MonoidHom.range_comp, hg, hh, ← MonoidHom.comap_ker,
+    Subgroup.map_comap_eq_self_of_surjective he]
 
 end MonoidHom
 
@@ -54,3 +68,22 @@ theorem conj_semilinearEquiv {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
     (by ext; simp) h
 
 end Function.Exact
+
+namespace LinearEquiv
+
+variable {R : Type*} [Semiring R] {M₁ M₂ M₃ N₁ N₂ N₃ : Type*} [AddCommMonoid M₁]
+  [AddCommMonoid M₂] [AddCommMonoid M₃] [AddCommMonoid N₁] [AddCommMonoid N₂] [AddCommMonoid N₃]
+  [Module R M₁] [Module R M₂] [Module R M₃] [Module R N₁] [Module R N₂] [Module R N₃]
+
+/-- **Exactness is invariant under conjugation by linear equivalences.** For linear equivalences
+`eᵢ : Mᵢ ≃ Nᵢ`, the pair `e₂⁻¹ ∘ f ∘ e₁`, `e₃⁻¹ ∘ g ∘ e₂` is exact exactly when `f : N₁ → N₂`,
+`g : N₂ → N₃` is. -/
+theorem symm_comp_comp_exact_iff_exact (e₁ : M₁ ≃ₗ[R] N₁) (e₂ : M₂ ≃ₗ[R] N₂) (e₃ : M₃ ≃ₗ[R] N₃)
+    (f : N₁ →ₗ[R] N₂) (g : N₂ →ₗ[R] N₃) :
+    Function.Exact (e₂.symm.toLinearMap ∘ₗ f ∘ₗ e₁.toLinearMap)
+        (e₃.symm.toLinearMap ∘ₗ g ∘ₗ e₂.toLinearMap) ↔
+      Function.Exact f g := by
+  rw [← LinearMap.comp_assoc e₂.toLinearMap, conj_symm_exact_iff_exact, precomp_exact_iff_exact,
+    postcomp_exact_iff_exact]
+
+end LinearEquiv

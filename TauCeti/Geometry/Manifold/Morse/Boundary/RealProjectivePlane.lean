@@ -15,6 +15,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Projectivization
 public import TauCeti.Geometry.Manifold.Projectivization.Signs
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
 import TauCeti.LinearAlgebra.Finsupp.LSum
 
 /-!
@@ -107,6 +108,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   diffeomorphism of `ℝℙ²`, is Morse–Smale.
 * `ncard_morseTrajectorySlice_projectiveMomentFunction_real`: between critical points whose indices
   differ by one there are exactly two trajectories.
+* `exists_morseTrajectorySlice_eq_pair_projectiveMomentFunction_real`: for a pseudo-gradient
+  commuting with the sign changes, they are exchanged by the reflection negating the homogeneous
+  coordinate of the target.
 * `IsMorseSmale.morseBoundary_projectiveMomentFunction_real`: the mod-two Morse boundary is zero.
 * `IsMorseSmale.finrank_homology_morseComplex_projectiveMomentFunction_real`: the mod-two Morse
   homology has dimension `1` in degrees `0`, `1` and `2` and dimension `0` above.
@@ -278,10 +282,8 @@ theorem signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_re
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
     (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) (R : Type*) [Ring R] :
     hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0 :=
-  have hw := isMorse_projectiveMomentFunction_iff.1 hf
-  IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_two
-    (hX.isMorseSmale_projectiveMomentFunction_real hw) (Module.finrank_fin_fun ℝ).le
-    (subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0)
+  (hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf))
+    |>.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬
 
 /-- For distinct weights, the moment function on `ℝℙ²` has exactly one critical point of each index
 `k ≤ 2`. -/
@@ -370,6 +372,51 @@ private theorem reflection_ne_of_mem_morseTrajectorySlice {p : ℙ ℝ (Fin 3 �
     (mem_criticalPoints_iff_mfderiv_eq_zero.1
       (mk_single_mem_criticalPoints_projectiveMomentFunction (𝕜 := ℝ) w b))
     (hXε _) hyb hys ((Projectivization.mk_single_mem_affineOpen_iff b b).2 rfl)
+
+include hXε in
+/-- **The two trajectories into a coordinate point are exchanged by a reflection.** Let `p` be a
+critical point of the moment function on `ℝℙ²` whose index is one more than that of the coordinate
+point `[e_b]`, and let `σ_b` negate the `b`-th homogeneous coordinate. Then the middle-level slice
+of the trajectories from `p` to `[e_b]` is `{y, σ_b y}` for a point `y` not fixed by `σ_b`: there
+are two trajectories (`ncard_morseTrajectorySlice_projectiveMomentFunction_real`), `σ_b` fixes
+both critical points and permutes the trajectories between them, and it fixes none of them. -/
+theorem exists_morseTrajectorySlice_eq_pair_projectiveMomentFunction_real (hw : Injective w)
+    {p : ℙ ℝ (Fin 3 → ℝ)} {b : Fin 3}
+    (hp : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w) p = 0)
+    (hpq : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p =
+      manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)
+        (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp)) + 1) :
+    ∃ y, hX.morseTrajectorySlice p (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp)) =
+        {y, (Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • y} ∧
+      (Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • y ≠ y := by
+  set q := Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp)
+  have hq : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w) q = 0 :=
+    mem_criticalPoints_iff_mfderiv_eq_zero.1
+      (mk_single_mem_criticalPoints_projectiveMomentFunction (𝕜 := ℝ) w b)
+  obtain ⟨a, rfl⟩ : ∃ a, Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp) = p := by
+    simpa [criticalPoints_projectiveMomentFunction hw] using
+      mem_criticalPoints_iff_mfderiv_eq_zero.2 hp
+  have hpb : Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp) ≠ q := fun h ↦ by
+    rw [h] at hpq
+    omega
+  -- The reflection fixes both critical points, so it permutes the trajectories between them.
+  have hσ (c : Fin 3) : reflection b (Projectivization.mk ℝ (Pi.single c 1 : Fin 3 → ℝ) (by simp)) =
+      Projectivization.mk ℝ (Pi.single c 1 : Fin 3 → ℝ) (by simp) := by
+    rw [Diffeomorph.constSmul_apply, signs_smul_mk_single]
+  have hσq : reflection b q = q := hσ b
+  have hcard := hX.ncard_morseTrajectorySlice_projectiveMomentFunction_real hw hp hq hpq
+  obtain ⟨y, hy⟩ := Set.nonempty_of_ncard_ne_zero
+    (s := hX.morseTrajectorySlice (Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp)) q)
+    (by omega)
+  have hσy : reflection b y ∈ hX.morseTrajectorySlice
+      (Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp)) q := by
+    rw [← hσ a, ← hσq, ← image_morseTrajectorySlice_diffeomorph (comp_reflection b) hX hX
+      (mfderiv_reflection hXε b)]
+    exact Set.mem_image_of_mem _ hy
+  have hne : reflection b y ≠ y := reflection_ne_of_mem_morseTrajectorySlice hX hXε hpb hy
+  rw [Diffeomorph.constSmul_apply] at hσy hne
+  refine ⟨y, (Set.eq_of_subset_of_ncard_le (Set.pair_subset hy hσy)
+    (by rw [hcard, Set.ncard_pair hne.symm]) (Set.finite_of_ncard_ne_zero (by omega))).symm, hne⟩
 
 /-- In the affine chart at `a`, the reflection negating another coordinate `b` changes the sign of
 exactly one affine coordinate, so as a linear map of `ℝ²` it has negative determinant. -/
@@ -528,22 +575,15 @@ theorem signedMorseBoundaryCoeff_eq_two_or_eq_neg_two_projectiveMomentFunction_r
       (mfderiv_reflection hXε b) 𝔬 hσp hσq Lp Lq hLp hLq hup huq hpq hy]
     simp
   -- There are two trajectories, exchanged by the reflection.
-  have hcard := hX.ncard_morseTrajectorySlice_projectiveMomentFunction_real hw
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.property) hpq
-  obtain ⟨y, hy⟩ := Set.nonempty_of_ncard_ne_zero (s := hX.morseTrajectorySlice p q) (by omega)
-  have hσy : reflection b y ∈ hX.morseTrajectorySlice p q := by
-    rw [← hσp, ← hσq, ← image_morseTrajectorySlice_diffeomorph (comp_reflection b) hX hX
-      (mfderiv_reflection hXε b)]
-    exact Set.mem_image_of_mem _ hy
-  have hne : y ≠ reflection b y := fun h ↦ reflection_ne_of_mem_morseTrajectorySlice hX hXε
-    (hb ▸ hpb) (hb ▸ hy) h.symm
-  have hslice : hX.morseTrajectorySlice p q = {y, reflection b y} :=
-    (Set.eq_of_subset_of_ncard_le (Set.pair_subset hy hσy) (by rw [hcard, Set.ncard_pair hne])
-      (Set.finite_of_ncard_ne_zero (by omega))).symm
-  have hmem := hX.mem_morseTrajectorySlice.1 hy
+  obtain ⟨y, hslice, hne⟩ := exists_morseTrajectorySlice_eq_pair_projectiveMomentFunction_real hX
+    hXε hw (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property) (hb ▸ hpq)
+  rw [hb] at hslice
+  have hmem := hX.mem_morseTrajectorySlice.1 (hslice ▸ Set.mem_insert y _)
   rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def, hslice,
-    finsum_mem_pair hne, hsign ⟨hmem.1, hmem.2.1⟩]
+    finsum_mem_pair hne.symm]
+  have hsy := hsign ⟨hmem.1, hmem.2.1⟩
+  rw [Diffeomorph.constSmul_apply] at hsy
+  rw [hsy]
   rcases trajectorySign_eq_one_or_eq_neg_one (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart q)
     (hX.isMorseSmale_projectiveMomentFunction_real hw) hf ⟨hmem.1, hmem.2.1⟩ with h | h <;>
     rw [h] <;> norm_num

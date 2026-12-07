@@ -9,6 +9,7 @@ public import TauCeti.Topology.Homotopy.MappingPath.Basic
 public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Homotopy.HomotopyGroup
 public import TauCeti.Topology.PathSpace.Prepend
+import TauCeti.Topology.Path.Trans
 
 /-!
 # Fibres of mapping-path replacements
@@ -19,6 +20,11 @@ literal fibre of the replacement's endpoint map. For a constant map from a point
 this is exactly the native compact-open path space, and hence at equal endpoints
 the native loop space. In particular, this identification does not presume that
 an endpoint fibre is nonempty.
+
+A point of the fibre is determined by its source point and its path
+(`TauCeti.MappingPathFiber.ext`), and by its source point alone when `k` is the only point of its
+path component, since every path ending at `k` is then constant
+(`TauCeti.MappingPathFiber.proj_injective`).
 
 The fibre of the source projection over `b` is the space of paths from `f b` to `k`. It is
 empty exactly when `f b` and `k` lie in different path components
@@ -76,6 +82,19 @@ theorem coe_toPath (q : MappingPathFiber f k) : ⇑(toPath f k q) = q.val.2 :=
 theorem toContinuousMap_toPath (q : MappingPathFiber f k) :
     (toPath f k q).toContinuousMap = q.val.2 :=
   (rfl)
+
+/-- Two points of the mapping-path fibre are equal when they have the same source point and their
+paths agree at every time. -/
+theorem ext {q q' : MappingPathFiber f k} (h₁ : proj f k q = proj f k q')
+    (h₂ : ∀ t, toPath f k q t = toPath f k q' t) : q = q' :=
+  Subtype.ext (Prod.ext h₁ (ContinuousMap.ext h₂))
+
+/-- **When `k` is alone in its path component, a point of the mapping-path fibre is determined by
+its source point**: every path ending at `k` is constant. -/
+theorem proj_injective (hk : pathComponent k = {k}) : Function.Injective (proj f k) :=
+  fun q q' h ↦ ext f k h fun t ↦ by
+    rw [Path.apply_eq_of_pathComponent_eq_singleton hk,
+      Path.apply_eq_of_pathComponent_eq_singleton hk]
 
 /-- Flattening identifies the two-constraint path fibre with the literal endpoint fibre. -/
 def endpointHomeomorph :

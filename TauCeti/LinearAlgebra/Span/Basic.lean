@@ -45,7 +45,10 @@ generates (`Submodule.span_eq_addSubgroupClosure_of_smul_mem`). If `r ↦ r • 
 ring identifies the ring with the principal ideal it generates. Evaluation at `x` then identifies
 `Hom_R(R ∙ x, M)` with `M` (`Submodule.spanSingletonHomEquiv`). Over a Dedekind-finite semiring,
 scaling a vector with trivial scalar stabilizer preserves its singleton span iff the scalar is a
-unit (`Submodule.span_singleton_smul_eq_iff_isUnit`).
+unit (`Submodule.span_singleton_smul_eq_iff_isUnit`). In a faithful `B`-algebra `K`, scalar
+multiplication by `B` on a unit `w : Kˣ` is injective (`FaithfulSMul.smul_unit_injective`), and
+`algebraMap B K y ∈ B ∙ π` implies `y • w ∈ B ∙ (π * w)`
+(`Submodule.smul_mem_span_singleton_of_algebraMap_mem`).
 -/
 
 public section
@@ -385,3 +388,17 @@ theorem spanSingletonHomEquiv_symm_apply (hx : Function.Injective fun r : R ↦ 
   rw [LinearEquiv.symm_apply_apply, hc, spanSingletonHomEquiv_symm_apply_smul]
 
 end Submodule
+
+/-- In a faithful `B`-algebra `K`, scalar multiplication by `B` on a unit `w : Kˣ` is
+injective. -/
+theorem FaithfulSMul.smul_unit_injective (B K : Type*) [CommSemiring B] [Semiring K] [Algebra B K]
+    [FaithfulSMul B K] (w : Kˣ) : Function.Injective fun y : B ↦ y • (w : K) := fun y₁ y₂ h ↦
+  FaithfulSMul.algebraMap_injective B K (w.mul_left_inj.mp (by
+    rwa [← Algebra.smul_def, ← Algebra.smul_def]))
+
+/-- If `algebraMap B K y ∈ span B {π}`, then `y • w ∈ span B {π * w}`. -/
+theorem Submodule.smul_mem_span_singleton_of_algebraMap_mem {B K : Type*} [CommSemiring B]
+    [Semiring K] [Algebra B K] {π : K} {y : B} (h : algebraMap B K y ∈ Submodule.span B {π})
+    (w : K) : y • w ∈ Submodule.span B {π * w} := by
+  obtain ⟨z, hz⟩ := Submodule.mem_span_singleton.mp h
+  exact Submodule.mem_span_singleton.mpr ⟨z, by rw [← smul_mul_assoc, hz, ← Algebra.smul_def]⟩

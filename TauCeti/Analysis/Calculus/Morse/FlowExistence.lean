@@ -267,11 +267,8 @@ theorem isIntegralCurve_centeredNegativeGradientFlow (hf : LipschitzWith K (∇ 
     IsIntegralCurve
       (fun t ↦ negativeGradientFlow f hf t (x + z) - x)
       (fun _ w ↦ (-∇ f) (x + w)) := by
-  intro t
-  have ht := (isNegativeGradient_negativeGradientFlow f hf).isIntegralCurve (x + z) t
-  have harg : x + (negativeGradientFlow f hf t (x + z) - x) =
-      negativeGradientFlow f hf t (x + z) := by abel
-  simpa only [harg, Pi.neg_apply] using ht.sub_const x
+  rw [negativeGradientFlow]
+  exact isIntegralCurve_flowOfLipschitz_sub hf.neg x (x + z)
 
 /-- The flow of the centred negative-gradient field is the negative-gradient flow translated to
 displacement coordinates. -/

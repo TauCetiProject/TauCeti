@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Compactness.Paracompact
 public import Mathlib.Topology.Sets.Compacts
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.ExtChartAt.LocallyCompact
 import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
@@ -39,7 +40,8 @@ its target (`TauCeti.extChartAt_prod_target`), and it and its inverse act compon
 source `TauCeti.chartSource` at a point is an open subset of the manifold; a product of such
 sources lies in the source of the extended product chart. On a product `M × E'` with a normed
 space `E'`, the extended chart is the chart of `M` on the first factor and the identity on `E'`
-(`TauCeti.extChartAt_prod_modelSpace_apply`, `TauCeti.extChartAt_prod_modelSpace_symm_apply`).
+(`TauCeti.extChartAt_prod_modelSpace_apply`, `TauCeti.extChartAt_prod_modelSpace_symm_apply`),
+with target the chart target of `M` times `E'` (`TauCeti.extChartAt_prod_modelSpace_target`).
 Consequently, the slices of a coordinate expression of a function on `M × E'` are the slices of the
 function itself, read in the chart of `M` (`TauCeti.comp_extChartAt_symm_prodMk_left`,
 `TauCeti.comp_extChartAt_symm_prodMk_right`), and local independence of the `E'` component
@@ -50,12 +52,14 @@ without differentiability assumptions, and they take values in the range of the 
 boundaryless model, their domains are open. A compact coordinate set of a chart is covered by
 finitely many compact pieces, each in the overlap with one of a given family of charts at points of
 the manifold. On an open subset, extended chart targets lie in the ambient chart targets, and
-inverse charts agree through inclusion on the smaller target; on an open subset of a normed space
-all charts coincide and the inverse charts fix the points of the subset. Near a chart point the
-inverse charts of nested open subsets likewise differ only by the inclusion. When the model vector
-space is also a real normed space, every chart point has a neighbourhood within the model range,
-inside the chart target, that is convex over `ℝ` and has unique derivatives over the field of the
-model, so that flat calculus applies even when the manifold has boundary.
+inverse charts agree through inclusion on the smaller target. The ambient chart at a point of an
+open subset, restricted to that subset, has the same extended target and, up to inclusion, the same
+inverse as the inherited chart. On an open subset of a normed space all charts coincide and the
+inverse charts fix the points of the subset. Near a chart point the inverse charts of nested open
+subsets likewise differ only by the inclusion. When the model vector space is also a real normed
+space, every chart point has a neighbourhood within the model range, inside the chart target, that
+is convex over `ℝ` and has unique derivatives over the field of the model, so that flat calculus
+applies even when the manifold has boundary.
 
 ## Main results
 
@@ -84,8 +88,9 @@ model, so that flat calculus applies even when the manifold has boundary.
   space is.
 * `ContinuousOn.extend_comp_extend_symm`: the coordinate expression of a map continuous on a set
   is continuous on its domain, for extended charts over any models.
-* `TauCeti.locallyCompactSpace_extChartAt_target`: over a locally compact model, every extended
-  chart target is locally compact.
+* `TauCeti.isLocallyClosed_extChartAt_target`, `TauCeti.locallyCompactSpace_extChartAt_target`:
+  every extended chart target is locally closed, hence locally compact over a locally compact
+  model.
 * `CompleteSpace.of_locallyCompact_manifold`: a nonempty locally compact manifold is modelled on a
   complete space.
 * `TauCeti.exists_countable_chartExhaustion`: a sigma-compact manifold with locally compact model
@@ -108,7 +113,8 @@ model, so that flat calculus applies even when the manifold has boundary.
   sets, subordinate to any given open cover.
 * `TauCeti.CompactChartAtlas`: a finite family of compact coordinate sets whose relative interiors
   cover `M`; `TauCeti.CompactChartAtlas.instNonempty` provides one on a compact manifold modelled
-  on a locally compact space.
+  on a locally compact space, and conversely a nonempty manifold with one is modelled on a locally
+  compact vector space (`TauCeti.CompactChartAtlas.locallyCompactSpace`).
 * `TauCeti.exists_locallyFinite_compact_extChartAt_cover`: a locally finite compact coordinate
   cover of a locally compact, sigma-compact Hausdorff manifold.
 * `Topology.IsInducing.exists_isOpen_extChartAt_prodMk_mem`: along an inducing map out of a
@@ -220,6 +226,13 @@ theorem mem_extChartAt_chartSourceCentre_source (x : M × M')
   exact ⟨r.1.property, r.2.property⟩
 
 end ProdChart
+
+/-- On a product `M × E'` with a normed space `E'`, the target of the extended chart at `x` is the
+target of the extended chart of `M` at `x.1` times all of `E'`. -/
+theorem extChartAt_prod_modelSpace_target {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    (x : M × E') :
+    (extChartAt (I.prod 𝓘(𝕜, E')) x).target = (extChartAt I x.1).target ×ˢ Set.univ := by
+  rw [extChartAt_prod_target, extChartAt_model_space_eq_id, PartialEquiv.refl_target]
 
 /-- On a product `M × E'` with a normed space `E'`, the extended chart at `x` is the extended
 chart of `M` at `x.1` on the first factor and the identity on `E'`. This is not a `simp` lemma:
@@ -454,6 +467,24 @@ theorem extendCoordChange_chartAt_coe_apply {U₁ U₂ : Opens M} (x₁ : U₁) 
   rw [I.extendCoordChange_chartAt_apply, ← U₁.coe_extChartAt_symm_apply x₁ hz,
     U₂.extChartAt_apply x₂]
 
+/-- The chart `chartAt H z` restricted to an open set `U ∋ z` has the same extended target as the
+chart at `z` that `U` inherits from `M`. -/
+theorem extend_restr_chartAt_target (U : Opens M) {z : M} (hzU : z ∈ U) :
+    (((chartAt H z).restr U).extend I).target = (extChartAt I (⟨z, hzU⟩ : U)).target := by
+  rw [U.extChartAt_target_eq]
+  ext w
+  simp [U.isOpen.interior_eq, and_assoc, and_comm, and_left_comm]
+
+/-- On the target of the chart at `z` that an open set `U ∋ z` inherits, the inverse of the
+restricted chart `(chartAt H z).restr U`, extended, is the inverse of the inherited chart followed
+by the inclusion. -/
+theorem extend_restr_chartAt_symm_apply (U : Opens M) {z : M} (hzU : z ∈ U) {w : E}
+    (hw : w ∈ (extChartAt I (⟨z, hzU⟩ : U)).target) :
+    (((chartAt H z).restr U).extend I).symm w = ((extChartAt I (⟨z, hzU⟩ : U)).symm w : M) := by
+  rw [U.coe_extChartAt_symm_apply _ hw]
+  simp only [extChartAt, OpenPartialHomeomorph.extend_coe_symm,
+    OpenPartialHomeomorph.restr_symm_apply, Function.comp_apply]
+
 end TopologicalSpace.Opens
 
 namespace TauCeti
@@ -623,13 +654,18 @@ theorem _root_.ContinuousOn.extend_comp_extend_symm {𝕜' : Type*} [Nontriviall
     Set.inter_subset_left) fun _ hz ↦ hz.2.1) fun _ hz ↦ ?_
   simpa using hz.2.2
 
-/-- On a manifold with locally compact model, each extended chart target is locally compact: it is
-the intersection of an open subset with the closed range of the model. -/
+/-- An extended chart target is locally closed in the model space: it is the intersection of an
+open subset with the closed range of the model. -/
+theorem isLocallyClosed_extChartAt_target (x : M) : IsLocallyClosed (extChartAt I x).target :=
+  extChartAt_target (I := I) x ▸
+    ((chartAt H x).open_target.preimage I.continuous_symm).isLocallyClosed.inter
+      I.isClosed_range.isLocallyClosed
+
+/-- On a manifold with locally compact model, each extended chart target is locally compact, being
+locally closed. -/
 instance locallyCompactSpace_extChartAt_target [LocallyCompactSpace E] (x : M) :
-    LocallyCompactSpace (extChartAt I x).target := by
-  rw [extChartAt_target]
-  exact ((chartAt H x).open_target.preimage I.continuous_symm).isLocallyClosed.inter
-    I.isClosed_range.isLocallyClosed |>.locallyCompactSpace
+    LocallyCompactSpace (extChartAt I x).target :=
+  (isLocallyClosed_extChartAt_target x).locallyCompactSpace
 
 /-- **The model space of a locally compact manifold is complete.** By Riesz's theorem a nonempty
 locally compact manifold over a complete field is modelled on a finite-dimensional space
@@ -1005,6 +1041,21 @@ structure CompactChartAtlas (I : ModelWithCorners 𝕜 E H) (M : Type*) [Topolog
       (extChartAt I (center i)).target) ∈ interior (piece i : Set (extChartAt I (center i)).target)
 
 attribute [instance] CompactChartAtlas.fintype
+
+/-- The compact pieces of a compact chart atlas cover the manifold. -/
+theorem CompactChartAtlas.piece_cover (A : CompactChartAtlas I M) (y : M) :
+    ∃ i, ∃ hy : y ∈ (extChartAt I (A.center i)).source,
+      (⟨extChartAt I (A.center i) y, (extChartAt I (A.center i)).map_source hy⟩ :
+        (extChartAt I (A.center i)).target) ∈ A.piece i :=
+  (A.interior_cover y).imp fun _ ⟨hy, hyK⟩ ↦ ⟨hy, interior_subset hyK⟩
+
+/-- The model vector space of a nonempty manifold with a compact chart atlas is locally compact: a
+piece of the atlas is a compact neighbourhood in it. -/
+theorem CompactChartAtlas.locallyCompactSpace [Nonempty M] (A : CompactChartAtlas I M) :
+    LocallyCompactSpace E := by
+  obtain ⟨y⟩ := ‹Nonempty M›
+  obtain ⟨i, _, hy⟩ := A.interior_cover y
+  exact I.locallyCompactSpace_of_nonempty_interior_extChartAt_target (A.piece i).isCompact ⟨_, hy⟩
 
 /-- **Existence of compact chart atlases.** A compact manifold modelled on a locally compact space
 has a compact chart atlas. -/

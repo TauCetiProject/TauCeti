@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPowerSeries.PiTopology
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Group.Defs
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.Data.Finsupp.Fin
 import TauCeti.Data.Finsupp.Sigma
 
 /-!
@@ -70,6 +71,8 @@ reindexing the three-variable ambient ring as well, along
   coefficient at `t` to the exponent `t` transported along the equivalence.
 * `MvPowerSeries.weightedCoeff_renameEquiv`: renaming along an equivalence reindexes the
   weighted coefficient norms `‖coeff t f‖ * ∏ cᵢ ^ tᵢ` along the induced equivalence of exponents.
+* `MvPowerSeries.ext_killCompl_finValEmbedding`: a series in the variables `ℕ` is determined by
+  its restrictions to the initial segments `Fin d`.
 * `MvPowerSeries.killCompl_rename_of_disjoint`: restricting a renamed series to a disjoint
   block of variables gives its constant term.
 * `MvPowerSeries.eq_C_of_rename_eq_rename` and
@@ -171,6 +174,16 @@ theorem weightedCoeff_renameEquiv [Norm R] (e : σ ≃ τ) (c : τ → ℝ) (f :
 theorem constantCoeff_killCompl (e : σ ↪ τ) (p : MvPowerSeries τ R) :
     constantCoeff (killCompl e p) = constantCoeff p := by
   simp only [← coeff_zero_eq_constantCoeff_apply, coeff_killCompl, embDomain_zero]
+
+/-- **A power series in the variables `ℕ` is determined by its restrictions to finitely many
+variables**: two series that agree once all but the first `d` variables are set to zero, for
+every `d`, are equal, since every monomial involves only finitely many variables. -/
+theorem ext_killCompl_finValEmbedding {p q : MvPowerSeries ℕ R}
+    (h : ∀ d, killCompl (Fin.valEmbedding (n := d)) p = killCompl Fin.valEmbedding q) :
+    p = q := by
+  ext s
+  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
+  rw [← coeff_killCompl, ← coeff_killCompl, h]
 
 section Disjoint
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.Algebra.MonoidAlgebra.CharEval.Basic
 
 /-!
@@ -20,7 +21,8 @@ evaluation at the unit `t_j` (`Module.Basis.addMonoidAlgebraLift_groupAlgebraEva
 ## Main definitions
 
 * `TauCeti.groupAlgebraUnit R y`: the unit `e_y` of `R[Y]`.
-* `TauCeti.groupAlgebraEval R y`: evaluation `R[T;T⁻¹] → R[Y]` at `T = e_y`.
+* `TauCeti.groupAlgebraEval R y`: evaluation `R[T;T⁻¹] → R[Y]` at `T = e_y`; along an additive
+  map `s : Y → ℤ` it becomes evaluation at `T^(s y)` (`mapDomainAlgHom_groupAlgebraEval`).
 -/
 
 public section
@@ -73,6 +75,21 @@ theorem groupAlgebraEval_add_T (y z : Y) (k : ℤ) :
 theorem groupAlgebraEval_neg (y : Y) (x : R[T;T⁻¹]) :
     groupAlgebraEval R (-y) x = groupAlgebraEval R y (invert x) := by
   rw [groupAlgebraEval, groupAlgebraUnit_neg, laurentEval_invert]
+
+theorem mapDomainAlgHom_single_one (s : Y →+ ℤ) (y : Y) :
+    AddMonoidAlgebra.mapDomainAlgHom R R s (AddMonoidAlgebra.single y 1) = T (s y) := by
+  simp [single_eq_C_mul_T]
+
+/-- Sending `e_y` to `T^(s y)` along an additive map `s : Y → ℤ` turns evaluation at `T = e_y` into
+evaluation at `T = T^(s y)`. -/
+theorem mapDomainAlgHom_groupAlgebraEval (s : Y →+ ℤ) (y : Y) (p : R[T;T⁻¹]) :
+    AddMonoidAlgebra.mapDomainAlgHom R R s (groupAlgebraEval R y p) =
+      laurentEval (genericUnit R ^ s y) p := by
+  rw [← AlgHom.comp_apply, comp_laurentEval]
+  congr 2
+  refine Units.ext ?_
+  rw [genericUnit_zpow_val, Units.coe_map, MonoidHom.coe_ofClass, val_groupAlgebraUnit,
+    mapDomainAlgHom_single_one]
 
 end TauCeti
 

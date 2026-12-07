@@ -37,6 +37,12 @@ pairs different degrees to zero (`TauCeti.SymmetricFunction.hallInner_of_of_of_n
 sum over all degrees of the Hall inner products of the homogeneous components
 (`TauCeti.SymmetricFunction.hallInner_apply`).
 
+Since the norm `⟨f, f⟩` is the sum of the squares of the Schur coordinates of `f`, the Hall inner
+product is positive definite over a linearly ordered ring such as `ℚ` or `ℝ`. Over `ℤ` a nonzero
+square is at least `1`, so the elements of norm one are exactly the `± s_μ`: up to sign, the
+Schur functions are determined by the Hall inner product of `Λ_ℤ`. Over `ℚ` there are many more,
+such as `(3 s_(2) + 4 s_(1,1)) / 5`.
+
 ## Main definitions
 
 * `TauCeti.stableHallInner R n`: the Hall inner product on the symmetric functions of degree `n`.
@@ -54,6 +60,11 @@ sum over all degrees of the Hall inner products of the homogeneous components
   Hall inner products of the homogeneous components.
 * `TauCeti.SymmetricFunction.isSymm_hallInner`, `TauCeti.SymmetricFunction.nondegenerate_hallInner`:
   the Hall inner product on `Λ_R` is symmetric and nondegenerate.
+* `TauCeti.posDef_toQuadraticMap_stableHallInner`,
+  `TauCeti.SymmetricFunction.posDef_toQuadraticMap_hallInner`: over a linearly ordered ring the Hall
+  inner product is positive definite.
+* `TauCeti.stableHallInner_self_eq_one_iff`, `TauCeti.SymmetricFunction.hallInner_self_eq_one_iff`:
+  over `ℤ` the elements of norm one, in degree `n` and in all of `Λ_ℤ`, are the `± s_μ`.
 
 ## References
 
@@ -79,6 +90,12 @@ basis (`TauCeti.stableHallInner_apply`), and agrees with the Hall inner product 
 polynomials in any alphabet of at least `n` letters (`TauCeti.hallInner_stableSymmetricProj`). -/
 noncomputable def stableHallInner : LinearMap.BilinForm R (stableSymmetricSubmodule R n) :=
   (stableSchurBasis R n).toDual
+
+variable (R n) in
+/-- The Hall inner product on the symmetric functions of degree `n` is the bilinear form of the
+Schur basis. -/
+theorem stableHallInner_def : stableHallInner R n = (stableSchurBasis R n).toDual :=
+  (rfl)
 
 /-- **Pairing with a Schur function on the right reads off the Schur coordinate.** -/
 @[simp]
@@ -121,6 +138,20 @@ function has all its Schur coordinates `0`. -/
 theorem nondegenerate_stableHallInner : (stableHallInner R n).Nondegenerate :=
   Module.Basis.nondegenerate_toDual _
 
+/-- **The Hall inner product is positive definite over a linearly ordered ring**: `⟨f, f⟩`, the
+sum of the squares of the Schur coordinates of `f`, is positive for `f ≠ 0`. -/
+theorem posDef_toQuadraticMap_stableHallInner [LinearOrder R] [IsStrictOrderedRing R] :
+    (stableHallInner R n).toQuadraticMap.PosDef := by
+  rw [stableHallInner_def]
+  exact (stableSchurBasis R n).posDef_toQuadraticMap_toDual
+
+/-- **Over `ℤ` the symmetric functions of degree `n` and norm one are the `± s_μ`**:
+`⟨f, f⟩ = 1` exactly when `f = s_μ` or `f = -s_μ` for a partition `μ` of `n`. -/
+theorem stableHallInner_self_eq_one_iff (f : stableSymmetricSubmodule ℤ n) :
+    stableHallInner ℤ n f f = 1 ↔ ∃ μ, f = stableSchur ℤ μ ∨ f = -stableSchur ℤ μ := by
+  rw [stableHallInner_def]
+  simpa only [stableSchurBasis_apply] using (stableSchurBasis ℤ n).toDual_self_eq_one_iff f
+
 /-- **The Hall inner product of symmetric functions is the Hall inner product of their projections
 to any alphabet of at least `n` letters.** In particular it does not depend on the alphabet. With
 fewer letters this fails: `s_(1,1)` has norm `1` but projects to `0` in one variable. -/
@@ -145,6 +176,11 @@ In each degree `n` it is `TauCeti.stableHallInner R n`
 orthogonal (`TauCeti.SymmetricFunction.hallInner_of_of_of_ne`). -/
 noncomputable def hallInner : LinearMap.BilinForm R (SymmetricFunction R) :=
   (schurBasis R).toDual
+
+variable (R) in
+/-- The Hall inner product on `Λ_R` is the bilinear form of the Schur basis. -/
+theorem hallInner_def : hallInner R = (schurBasis R).toDual :=
+  (rfl)
 
 /-- **The Schur functions of all degrees are orthonormal for the Hall inner product.** It is not a
 `simp` lemma, since `TauCeti.SymmetricFunction.schurBasis_apply` rewrites its left side. -/
@@ -219,6 +255,22 @@ theorem isSymm_hallInner : (hallInner R).IsSymm :=
 /-- **The Hall inner product on `Λ_R` is nondegenerate.** -/
 theorem nondegenerate_hallInner : (hallInner R).Nondegenerate :=
   Module.Basis.nondegenerate_toDual _
+
+/-- **The Hall inner product on `Λ_R` is positive definite over a linearly ordered ring**:
+`⟨x, x⟩`, the sum of the squares of the Schur coordinates of `x` in all degrees, is positive for
+`x ≠ 0`. -/
+theorem posDef_toQuadraticMap_hallInner [LinearOrder R] [IsStrictOrderedRing R] :
+    (hallInner R).toQuadraticMap.PosDef := by
+  rw [hallInner_def]
+  exact (schurBasis R).posDef_toQuadraticMap_toDual
+
+/-- **Over `ℤ` the symmetric functions of norm one are the `± s_μ`**: `⟨x, x⟩ = 1` exactly when
+`x = s_μ` or `x = -s_μ` for a partition `μ` of some `n`. -/
+theorem hallInner_self_eq_one_iff (x : SymmetricFunction ℤ) :
+    hallInner ℤ x x = 1 ↔ ∃ (n : ℕ) (μ : n.Partition),
+      x = of _ n (stableSchur ℤ μ) ∨ x = -of _ n (stableSchur ℤ μ) := by
+  rw [hallInner_def]
+  simpa only [schurBasis_apply, Sigma.exists] using (schurBasis ℤ).toDual_self_eq_one_iff x
 
 end SymmetricFunction
 

@@ -29,6 +29,11 @@ transport lemmas for `TwoSidedIdeal.op` and `TwoSidedIdeal.unop`.
   `TwoSidedIdeal.op_top`, `TwoSidedIdeal.op_inf`, `TwoSidedIdeal.op_sup` (and their `unop`
   counterparts): order, equality, and lattice transport along `TwoSidedIdeal.op` and
   `TwoSidedIdeal.unop`.
+* `TwoSidedIdeal.mem_restrictScalars_asIdeal`: membership in the `R`-submodule underlying a
+  two-sided ideal.
+* `TwoSidedIdeal.unop_span`: `TwoSidedIdeal.unop` of a span is the span of the `unop` image.
+* `TwoSidedIdeal.unop_apply_mem_span_image_of_mem_span`: an anti-homomorphism `A → Bᵐᵒᵖ` maps
+  the span of `s` into the span of the image of `s`.
 -/
 
 public section
@@ -177,6 +182,38 @@ theorem op_sup (I J : TwoSidedIdeal A) : (I ⊔ J).op = I.op ⊔ J.op :=
 theorem unop_sup (I J : TwoSidedIdeal Aᵐᵒᵖ) : (I ⊔ J).unop = I.unop ⊔ J.unop :=
   opOrderIso.symm.map_sup I J
 
+/-- Reading the two-sided ideal of `Aᵐᵒᵖ` spanned by `s` in `A` gives the two-sided ideal spanned
+by `MulOpposite.unop '' s`. -/
+theorem unop_span (s : Set Aᵐᵒᵖ) : (span s).unop = span (MulOpposite.unop '' s) := by
+  refine le_antisymm ?_ (span_le.mpr ?_)
+  · rw [← op_le_op_iff, op_unop, span_le]
+    intro y hy
+    rw [SetLike.mem_coe, mem_op_iff]
+    exact subset_span ⟨y, hy, rfl⟩
+  · rintro _ ⟨y, hy, rfl⟩
+    rw [SetLike.mem_coe, mem_unop_iff, MulOpposite.op_unop]
+    exact subset_span hy
+
+/-- An anti-homomorphism of nonunital rings, given as a homomorphism `f : A → Bᵐᵒᵖ`, maps the
+two-sided ideal spanned by `s` into the two-sided ideal spanned by the image of `s`. -/
+theorem unop_apply_mem_span_image_of_mem_span {B F : Type*} [NonUnitalNonAssocRing B]
+    [FunLike F A Bᵐᵒᵖ] [NonUnitalRingHomClass F A Bᵐᵒᵖ] (f : F) {s : Set A} {x : A}
+    (hx : x ∈ span s) : (f x).unop ∈ span ((fun y ↦ (f y).unop) '' s) := by
+  rw [← Set.image_image MulOpposite.unop f s, ← unop_span, mem_unop_iff, MulOpposite.op_unop]
+  exact apply_mem_span_image_of_mem_span f hx
+
 end MulOpposite
+
+section Algebra
+
+variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+
+/-- An element lies in the `R`-submodule underlying a two-sided ideal `I` exactly when it lies
+in `I`. -/
+theorem mem_restrictScalars_asIdeal {I : TwoSidedIdeal A} {x : A} :
+    x ∈ I.asIdeal.restrictScalars R ↔ x ∈ I :=
+  (Submodule.restrictScalars_mem R I.asIdeal x).trans mem_asIdeal
+
+end Algebra
 
 end TwoSidedIdeal

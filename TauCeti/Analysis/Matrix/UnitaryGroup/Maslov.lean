@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.Topology.Algebra.Star.Unitary
+public import Mathlib.Topology.Subpath
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 public import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 public import TauCeti.Basic.Real.Sign
@@ -55,8 +56,9 @@ The index has the formal properties of the Robbin–Salamon Maslov index for pat
   (`Matrix.UnitaryGroup.maslovIndex_eq_of_souriau_eq`);
 * it is invariant under homotopies fixing the endpoints
   (`Matrix.UnitaryGroup.maslovIndex_eq_of_homotopic`);
-* it is additive under catenation (`Matrix.UnitaryGroup.maslovIndex_trans`) and changes sign under
-  reversal (`Matrix.UnitaryGroup.maslovIndex_symm`);
+* it is additive under catenation (`Matrix.UnitaryGroup.maslovIndex_trans`) and subdivision
+  (`Matrix.UnitaryGroup.maslovIndex_subpath_eq_add`), and changes sign under reversal
+  (`Matrix.UnitaryGroup.maslovIndex_symm`);
 * it is additive under direct sums (`Matrix.UnitaryGroup.maslovIndex_sum`), also when they are
   read in the regrouped coordinates of symplectic direct sums
   (`Matrix.UnitaryGroup.maslovIndex_eq_add_of_coe_eq_symplecticSum`);
@@ -119,6 +121,8 @@ computes the parity of the Conley–Zehnder index.
 * `Matrix.spectralAngleSum`: the sum of `arg (-λ) / (2π)` over the eigenvalues `λ ≠ 1`.
 * `Matrix.UnitaryGroup.souriau`: the Souriau map `U ↦ U Uᵀ`.
 * `Matrix.UnitaryGroup.maslovIndex`: the Maslov index of a path of Lagrangian frames.
+* `Matrix.UnitaryGroup.maslovIndex_subpath_eq_add`: the index of a subpath is additive under
+  subdivision.
 * `Matrix.det_eq_neg_one_pow_mul_exp_spectralAngleSum`: the determinant of a unitary matrix through
   its spectral angle sum.
 * `Matrix.continuousAt_spectralAngleSum`: the spectral angle sum is continuous where the
@@ -530,6 +534,12 @@ theorem maslovIndex_trans {U V W : unitaryGroup n ℂ} (γ₁ : Path U V) (γ₂
     ((detSouriauPath γ₁).trans (detSouriauPath γ₂)) fun t => by
       simp only [detSouriauPath, ← Path.map_trans], Circle.angleChange_trans]
   ring
+
+/-- **Subdivision.** The Maslov index of the subpath of `γ` from `p` to `r` is the sum of the
+indices of its subpaths from `p` to `q` and from `q` to `r`. -/
+theorem maslovIndex_subpath_eq_add {U V : unitaryGroup n ℂ} (γ : Path U V) (p q r : I) :
+    maslovIndex (γ.subpath p r) = maslovIndex (γ.subpath p q) + maslovIndex (γ.subpath q r) := by
+  rw [← maslovIndex_trans, maslovIndex_eq_of_homotopic ⟨Path.Homotopy.subpathTransSubpath γ p q r⟩]
 
 /-- Reversing a path negates its Maslov index. -/
 @[simp]

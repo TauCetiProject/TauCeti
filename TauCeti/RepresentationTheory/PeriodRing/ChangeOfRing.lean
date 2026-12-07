@@ -20,13 +20,17 @@ maps in both directions (`B_cris ↪ B_max`, `φ : B_max → B_cris`) share the 
 representations. For compatible scalar rings `E → E' → B'` and `E → B`,
 `E' ⊗[E] D_B(ρ) →ₗ[E'] D_{B'}(ρ)` is injective for faithfully flat `B'` over `E'` when
 `ρ.periodComparison B E` is bijective, and surjective for regular `B'` when it is surjective.
+Over a general commutative semiring `R`, `f ⊗ id` intertwines the diagonal `G`-actions for any
+`G`-equivariant `f : A →ₐ[R] B`, and when `T` is flat over `R` and `f` is injective, `f ⊗ id`
+reflects `G`-invariance.
 
 ## References
 * O. Brinon and B. Conrad, *CMI Summer School notes on p-adic Hodge theory* (2009), Chapter 5.
 * Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
   `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC),
   `src/Lib/PadicHodge/Crystalline/Basic.lean` (`periodTensorMap`, `tensorAction_periodTensorMap`,
-  `fixedPeriods.periodTensorMap_mem`).
+  `fixedPeriods.periodTensorMap_mem`) and `src/Lib/PadicHodge/Limit/CrystallineLimit.lean`
+  (`New.Period.periodTensorMap_injective`).
 -/
 public section
 open TensorProduct
@@ -58,6 +62,33 @@ theorem span_rTensor_periodInvariants_eq_top {F G B B' V : Type*} (E : Type*)
     simpa only [hz, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] using hmem z
   simpa only [smul_tmul', smul_eq_mul, mul_one] using Submodule.smul_mem S b' hv
 
+/-- For a `G`-equivariant `f : A →ₐ[R] B`, `f ⊗ id : A ⊗[R] T → B ⊗[R] T` intertwines the
+diagonal `G`-actions. -/
+theorem rTensor_map_toAlgHom_comm {R G A B T : Type*} [CommSemiring R] [Monoid G]
+    [Semiring A] [Semiring B] [Algebra R A] [Algebra R B] [MulSemiringAction G A]
+    [MulSemiringAction G B] [SMulCommClass G R A] [SMulCommClass G R B] [AddCommMonoid T]
+    [Module R T] (ρ : Representation R G T) (f : A →ₐ[R] B)
+    (hf : ∀ (g : G) (a : A), f (g • a) = g • f a) (g : G) (y : A ⊗[R] T) :
+    TensorProduct.map (MulSemiringAction.toAlgHom R B g).toLinearMap (ρ g)
+        (f.toLinearMap.rTensor T y) =
+      f.toLinearMap.rTensor T
+        (TensorProduct.map (MulSemiringAction.toAlgHom R A g).toLinearMap (ρ g) y) :=
+  TensorProduct.inductionOn y (fun _ _ ↦ by simp [hf]) fun _ _ h₁ h₂ ↦ by simp [h₁, h₂]
+
+/-- For a flat `R`-module `T` and an injective `G`-equivariant `f : A →ₐ[R] B`, an element of
+`A ⊗[R] T` is `G`-invariant iff its image in `B ⊗[R] T` is `G`-invariant. -/
+theorem invariant_iff_rTensor_invariant {R G A B T : Type*} [CommSemiring R] [Monoid G]
+    [Semiring A] [Semiring B] [Algebra R A] [Algebra R B] [MulSemiringAction G A]
+    [MulSemiringAction G B] [SMulCommClass G R A] [SMulCommClass G R B] [AddCommMonoid T]
+    [Module R T] [Module.Flat R T] (ρ : Representation R G T) (f : A →ₐ[R] B)
+    (hinj : Function.Injective f) (hf : ∀ (g : G) (a : A), f (g • a) = g • f a) (x : A ⊗[R] T) :
+    (∀ g : G, TensorProduct.map (MulSemiringAction.toAlgHom R A g).toLinearMap (ρ g) x = x) ↔
+      ∀ g : G, TensorProduct.map (MulSemiringAction.toAlgHom R B g).toLinearMap (ρ g)
+        (f.toLinearMap.rTensor T x) = f.toLinearMap.rTensor T x := by
+  have hmap := Module.Flat.rTensor_preserves_injective_linearMap f.toLinearMap hinj (M := T)
+  exact ⟨fun hx g ↦ by rw [rTensor_map_toAlgHom_comm ρ f hf, hx g],
+    fun hx g ↦ hmap (by rw [← rTensor_map_toAlgHom_comm ρ f hf, hx g])⟩
+
 variable {F G B B' V : Type*} [Field F] [CommRing B] [Algebra F B] [CommRing B'] [Algebra F B']
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   [MulSemiringAction G B'] [SMulCommClass G F B']
@@ -66,8 +97,9 @@ include hφ
 /-- `φ ⊗ id : B ⊗[F] V → B' ⊗[F] V` intertwines the diagonal `G`-actions. -/
 theorem periodAction_rTensor (g : G) (x : B ⊗[F] V) :
     ρ.periodAction B' g (φ.toLinearMap.rTensor V x) =
-      φ.toLinearMap.rTensor V (ρ.periodAction B g x) :=
-  TensorProduct.inductionOn x (fun _ _ ↦ by simp [hφ]) fun _ _ hx hy ↦ by simp [hx, hy]
+      φ.toLinearMap.rTensor V (ρ.periodAction B g x) := by
+  rw [periodAction_apply, periodAction_apply]
+  exact rTensor_map_toAlgHom_comm ρ φ (fun g b ↦ (hφ g b).symm) g x
 section Invariants
 variable (E E' : Type*) [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
   [CommSemiring E'] [Algebra E' B'] [SMulCommClass F E' B'] [SMulCommClass G E' B']
@@ -93,22 +125,82 @@ theorem periodComparison_bijective_of_algHom {E' : Type*} [Field E'] [Algebra E'
     (hsurj : Function.Surjective (ρ.periodComparison B E)) :
     Function.Bijective (ρ.periodComparison B' E') :=
   ⟨ρ.periodComparison_injective h', periodComparison_surjective_of_algHom ρ φ hφ E E' hsurj⟩
+
+/-- Surjectivity of `periodComparison` is equivalent for two period rings linked by
+`G`-equivariant `F`-algebra homomorphisms in both directions. -/
+theorem periodComparison_surjective_iff_of_algHom (ψ : B' →ₐ[F] B)
+    (hψ : ∀ (g : G) (b' : B'), g • ψ b' = ψ (g • b')) :
+    Function.Surjective (ρ.periodComparison B E) ↔
+      Function.Surjective (ρ.periodComparison B' E') :=
+  ⟨periodComparison_surjective_of_algHom ρ φ hφ E E',
+    periodComparison_surjective_of_algHom ρ ψ hψ E' E⟩
+
+/-- For regular `B`, bijectivity of `ρ.periodComparison B E` is equivalent to surjectivity of
+`ρ.periodComparison B' E'` under `G`-equivariant maps in both directions. -/
+theorem periodComparison_bijective_iff_surjective_of_algHom {E : Type*} [Field E] [Algebra E B]
+    [SMulCommClass F E B] [SMulCommClass G E B] (h₀ : TauCeti.IsRegularPeriodRing F E G B)
+    (ψ : B' →ₐ[F] B) (hψ : ∀ (g : G) (b' : B'), g • ψ b' = ψ (g • b')) :
+    Function.Bijective (ρ.periodComparison B E) ↔
+      Function.Surjective (ρ.periodComparison B' E') :=
+  ⟨fun h ↦ (periodComparison_surjective_iff_of_algHom ρ φ hφ E E' ψ hψ).mp h.surjective,
+    fun h ↦ ⟨ρ.periodComparison_injective h₀,
+      (periodComparison_surjective_iff_of_algHom ρ φ hφ E E' ψ hψ).mpr h⟩⟩
+
+/-- For regular `B` and `B'`, admissibility is equivalent under `G`-equivariant maps in both
+directions. -/
+theorem periodComparison_bijective_iff_of_algHom {E E' : Type*} [Field E] [Algebra E B]
+    [SMulCommClass F E B] [SMulCommClass G E B] [Field E'] [Algebra E' B']
+    [SMulCommClass F E' B'] [SMulCommClass G E' B']
+    (h₀ : TauCeti.IsRegularPeriodRing F E G B) (h' : TauCeti.IsRegularPeriodRing F E' G B')
+    (ψ : B' →ₐ[F] B) (hψ : ∀ (g : G) (b' : B'), g • ψ b' = ψ (g • b')) :
+    Function.Bijective (ρ.periodComparison B E) ↔
+      Function.Bijective (ρ.periodComparison B' E') :=
+  (periodComparison_bijective_iff_surjective_of_algHom ρ φ hφ E' h₀ ψ hψ).trans
+    ⟨fun hs ↦ ⟨ρ.periodComparison_injective h', hs⟩, fun hb ↦ hb.surjective⟩
+variable {E E'} in
+/-- The `σ`-semilinear map `D_B(ρ) →ₛₗ[σ] D_{B'}(ρ)` induced by `φ ⊗ id`. -/
+def periodInvariantsMap (σ : E →+* E')
+    (hφσ : ∀ e : E, φ (algebraMap E B e) = algebraMap E' B' (σ e)) :
+    ρ.periodInvariants B E →ₛₗ[σ] ρ.periodInvariants B' E' where
+  toFun x := ⟨φ.toLinearMap.rTensor V x.val, rTensor_mem_periodInvariants ρ φ hφ E E' x.prop⟩
+  map_add' _ _ := Subtype.ext (map_add _ _ _)
+  map_smul' e x := Subtype.ext <| by
+    simp only [Submodule.coe_smul_of_tower]
+    rw [← algebraMap_smul B e, ← algebraMap_smul B' (σ e),
+      AlgHom.rTensor_toLinearMap_apply_smul, hφσ]
+
+variable {E E'} in
+/-- Underlying value of `periodInvariantsMap`. -/
+@[simp]
+theorem coe_periodInvariantsMap (σ : E →+* E')
+    (hφσ : ∀ e : E, φ (algebraMap E B e) = algebraMap E' B' (σ e))
+    (x : ρ.periodInvariants B E) :
+    (periodInvariantsMap ρ φ hφ σ hφσ x : B' ⊗[F] V) = φ.toLinearMap.rTensor V x.val := by
+  rfl
+
+variable {E E'} in
+/-- If `φ : B →ₐ[F] B'` is injective, then `periodInvariantsMap` is injective. -/
+theorem periodInvariantsMap_injective (σ : E →+* E')
+    (hφσ : ∀ e : E, φ (algebraMap E B e) = algebraMap E' B' (σ e))
+    (hφ_inj : Function.Injective φ) :
+    Function.Injective (periodInvariantsMap ρ φ hφ σ hφσ) := fun _ _ h ↦
+  Subtype.ext <| Module.Flat.rTensor_preserves_injective_linearMap φ.toLinearMap hφ_inj <| by
+    simpa only [coe_periodInvariantsMap] using congrArg Subtype.val h
 end Invariants
 section BaseChange
 variable (E E' : Type*) [CommSemiring E] [CommSemiring E'] [Algebra E E'] [Algebra E B]
   [Algebra E' B'] [Algebra E B'] [IsScalarTower E E' B'] [SMulCommClass F E B]
   [SMulCommClass G E B] [SMulCommClass F E' B'] [SMulCommClass G E' B'] [SMulCommClass F E B']
+
 /-- The canonical `E'`-linear base-change map `E' ⊗[E] D_B(ρ) →ₗ[E'] D_{B'}(ρ)`. -/
 def periodInvariantsMapBaseChange (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B' e) :
     E' ⊗[E] ρ.periodInvariants B E →ₗ[E'] ρ.periodInvariants B' E' :=
   LinearMap.liftBaseChange E'
-    { toFun := fun x ↦ ⟨φ.toLinearMap.rTensor V x.val,
-        rTensor_mem_periodInvariants ρ φ hφ E E' x.prop⟩
-      map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
-      map_smul' := fun e x ↦ Subtype.ext <| by
-        simp only [Submodule.coe_smul_of_tower, RingHom.id_apply]
-        rw [← algebraMap_smul B e, ← algebraMap_smul B' e,
-          AlgHom.rTensor_toLinearMap_apply_smul, hφE] }
+    { toFun := periodInvariantsMap ρ φ hφ (algebraMap E E')
+        (fun e ↦ (hφE e).trans (IsScalarTower.algebraMap_apply E E' B' e))
+      map_add' := fun _ _ ↦ map_add _ _ _
+      map_smul' := fun e x ↦ by
+        simp only [RingHom.id_apply, map_smulₛₗ, algebraMap_smul] }
 
 variable {E E'} in
 /-- Action of `periodInvariantsMapBaseChange` on pure tensors. -/
@@ -116,7 +208,8 @@ variable {E E'} in
 theorem periodInvariantsMapBaseChange_tmul (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B' e)
     (e' : E') (x : ρ.periodInvariants B E) :
     periodInvariantsMapBaseChange ρ φ hφ E E' hφE (e' ⊗ₜ x) =
-      e' • ⟨φ.toLinearMap.rTensor V x.val, rTensor_mem_periodInvariants ρ φ hφ E E' x.prop⟩ :=
+      e' • periodInvariantsMap ρ φ hφ (algebraMap E E')
+        (fun e ↦ (hφE e).trans (IsScalarTower.algebraMap_apply E E' B' e)) x :=
   LinearMap.liftBaseChange_tmul _ _ _ _
 end BaseChange
 section BaseChangeRegular
@@ -145,7 +238,7 @@ theorem periodInvariantsMapBaseChange_injective [CommRing E'] [Algebra E E'] [Al
     refine TensorProduct.ext' fun b' w ↦ TensorProduct.inductionOn w (fun e' x ↦ ?_)
       fun _ _ hw₁ hw₂ ↦ by rw [tmul_add, map_add, map_add, hw₁, hw₂]
     have hφ_eq : IsScalarTower.toAlgHom F B B' = φ := AlgHom.ext fun _ ↦ rfl
-    simp [e, AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, hφ_eq]
+    simp [e, AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, hφ_eq, smul_comm e' b']
   exact fun z₁ z₂ h ↦ e.injective <|
     (congrArg (· z₁) hcomp).symm.trans (h.trans (congrArg (· z₂) hcomp))
 

@@ -29,6 +29,8 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
   `u * log u - a * log a ≥ (u - a) * (log a + 1)`.
 * `Real.sub_le_mul_log_sub_mul_log`: for `0 ≤ a, b` with `a = 0` whenever `b = 0`,
   `a - b ≤ a * log a - a * log b`, the scalar form of Klein's inequality.
+* `Real.mul_log_le_mul_log_add`, `Real.mul_log_add_le_mul_log_add`: for `x, s ≥ 0`,
+  `x * log x ≤ x * log (x + s) ≤ x * log x + s`.
 * `Real.mul_negMulLog_div`, `Real.mul_log_div_nonneg`: `q * negMulLog (p / q) = p * log (q / p)`,
   and `0 ≤ p * log (q / p)` for `0 ≤ p ≤ q`, the terms of a conditional entropy.
 * `Real.mul_sum_negMulLog_div`: for `rⱼ ≥ 0` summing to `p`,
@@ -149,6 +151,19 @@ theorem sub_le_mul_log_sub_mul_log {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (ha
   rcases hb.eq_or_lt with rfl | hb
   · simp [hab rfl]
   nlinarith [mul_log_sub_mul_log_ge hb ha]
+
+/-- Adding a nonnegative amount to the argument of the logarithm increases `x * log x`
+when `x` is nonnegative. -/
+theorem mul_log_le_mul_log_add {x s : ℝ} (hx : 0 ≤ x) (hs : 0 ≤ s) :
+    x * log x ≤ x * log (x + s) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  exact mul_le_mul_of_nonneg_left (log_le_log hx (le_add_of_nonneg_right hs)) hx.le
+
+/-- Adding `s ≥ 0` inside the logarithm increases `x * log x` by at most `s` for `x ≥ 0`. -/
+theorem mul_log_add_le_mul_log_add {x s : ℝ} (hx : 0 ≤ x) (hs : 0 ≤ s) :
+    x * log (x + s) ≤ x * log x + s := by
+  linarith [sub_le_mul_log_sub_mul_log hx (add_nonneg hx hs) (fun h ↦ by linarith)]
 
 /-- `q * negMulLog (p / q) = p * log (q / p)`: the `negMulLog` of a ratio, rescaled, as a term of
 the conditional entropy. Both sides vanish when `q = 0`. -/
@@ -422,13 +437,8 @@ theorem ofReal_negMulLog {x : ℝ} (hx : 0 ≤ x) :
 /-- `negMulLog` is subadditive on `[0, ∞)`: `negMulLog (x + y) ≤ negMulLog x + negMulLog y`. -/
 theorem negMulLog_add_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     negMulLog (x + y) ≤ negMulLog x + negMulLog y := by
-  have key : ∀ {x y : ℝ}, 0 ≤ x → 0 ≤ y → -(x * log (x + y)) ≤ -(x * log x) := by
-    intro x y hx hy
-    rcases hx.eq_or_lt with rfl | hx'
-    · simp
-    · exact neg_le_neg (mul_le_mul_of_nonneg_left (log_le_log hx' (by linarith)) hx)
-  have h1 := key hx hy
-  have h2 := key hy hx
+  have h1 := mul_log_le_mul_log_add hx hy
+  have h2 := mul_log_le_mul_log_add hy hx
   rw [add_comm y x] at h2
   have e : negMulLog (x + y) = -(x * log (x + y)) + -(y * log (x + y)) := by
     rw [negMulLog]

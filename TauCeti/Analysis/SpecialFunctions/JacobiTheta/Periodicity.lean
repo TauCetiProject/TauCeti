@@ -35,6 +35,7 @@ zero (`TauCeti.thetaMultiplier_ne_zero`), and its translation identities hold as
 
 * `TauCeti.jacobiThetaOne_add_lattice`, …, `TauCeti.jacobiThetaFour_add_lattice`: the lattice
   translations.
+* `TauCeti.jacobiThetaOne_add_pi`, …: translation by `π`.
 * `TauCeti.jacobiThetaOne_add_pi_div_two`, …: translation by `π/2`;
   `TauCeti.jacobiThetaOne_add_pi_mul_div_two`, …: translation by `πτ/2`;
   `TauCeti.jacobiThetaOne_add_pi_div_two_add_pi_mul_div_two`, …: translation by `π/2 + πτ/2`.
@@ -160,6 +161,28 @@ theorem jacobiThetaOne_add_lattice (z τ : ℂ) (m n : ℤ) :
   rw [jacobiThetaOne_def, jacobiThetaOne_def, add_assoc _ (1 / 2 : ℂ), add_assoc _ (1 / 2 : ℂ),
     jacobiTheta₂_div_pi_add_lattice]
   linear_combination (-I * jacobiTheta₂ (z / π + (1 / 2 + τ / 2)) τ) * he
+
+/-! ### Real periods -/
+
+/-- `θ₁(z + π|τ) = -θ₁(z|τ)` (DLMF 20.2.6). -/
+theorem jacobiThetaOne_add_pi (z τ : ℂ) :
+    jacobiThetaOne (z + π) τ = -jacobiThetaOne z τ := by
+  simpa using jacobiThetaOne_add_lattice z τ 1 0
+
+/-- `θ₂(z + π|τ) = -θ₂(z|τ)` (DLMF 20.2.7). -/
+theorem jacobiThetaTwo_add_pi (z τ : ℂ) :
+    jacobiThetaTwo (z + π) τ = -jacobiThetaTwo z τ := by
+  simpa using jacobiThetaTwo_add_lattice z τ 1 0
+
+/-- `θ₃(z + π|τ) = θ₃(z|τ)` (DLMF 20.2.8). -/
+theorem jacobiThetaThree_add_pi (z τ : ℂ) :
+    jacobiThetaThree (z + π) τ = jacobiThetaThree z τ := by
+  simpa using jacobiThetaThree_add_lattice z τ 1 0
+
+/-- `θ₄(z + π|τ) = θ₄(z|τ)` (DLMF 20.2.9). -/
+theorem jacobiThetaFour_add_pi (z τ : ℂ) :
+    jacobiThetaFour (z + π) τ = jacobiThetaFour z τ := by
+  simpa using jacobiThetaFour_add_lattice z τ 1 0
 
 /-! ### Half periods -/
 

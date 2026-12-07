@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
+public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
@@ -25,7 +26,10 @@ import TauCeti.CategoryTheory.Thin
 Mathlib's `AlgebraicGeometry.tildeEquiv` identifies quasicoherent modules on `Spec R` with
 `R`-modules. Consequently an epimorphism between quasicoherent modules is surjective on global
 sections, even when the epimorphism is taken in the category of all sheaves of modules.
-The same surjectivity holds over every affine open of an arbitrary scheme, and sections over an
+The same surjectivity holds over every affine open of an arbitrary scheme
+(`AlgebraicGeometry.Scheme.Modules.Hom.app_surjective_of_epi_of_isAffineOpen`, and
+`AlgebraicGeometry.Scheme.Modules.Hom.appₗ_surjective_of_epi_of_isAffineOpen` for the linear map
+on sections), and sections over an
 affine open `U` identify the ambient cokernel of a morphism `g : M ⟶ N` of quasicoherent modules
 with the module quotient `Γ(N, U) ⧸ range(g(U))`
 (`AlgebraicGeometry.Scheme.Modules.sectionsCokernelEquiv`).
@@ -167,6 +171,14 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.app_surjective_of_epi_of_isA
   rw [← Scheme.Modules.Hom.fromSpecSectionsEquiv_naturality,
     LinearEquiv.apply_symm_apply]
   exact hx
+
+/-- An epimorphism between quasicoherent module sheaves is surjective on sections over every
+affine open, as a linear map over the functions on the open. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.appₗ_surjective_of_epi_of_isAffineOpen
+    (f : P ⟶ Q) [Epi f] [P.IsQuasicoherent] [Q.IsQuasicoherent]
+    (U : X.Opens) (hU : IsAffineOpen U) : Function.Surjective (f.appₗ U) := by
+  rw [Scheme.Modules.Hom.coe_appₗ]
+  exact f.app_surjective_of_epi_of_isAffineOpen U hU
 
 noncomputable section
 

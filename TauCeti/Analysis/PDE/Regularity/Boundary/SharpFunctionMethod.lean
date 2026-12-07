@@ -251,10 +251,7 @@ private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_boundary [Complet
   -- The oscillation on `B(c, t)` is at most `2^γ` times the deviation from `P`, and that is at most
   -- `2^(n+1)` times the deviation from `P` on `B(z, 2t)`.
   have h1 := (setAverage_norm_sub_setAverage_rpow_le
-    ((hgp.restrict (ball c t)).integrableOn_of_subset ((ENNReal.one_le_ofReal.2 hγ).trans hγp)
-      subset_rfl measure_ball_lt_top.ne) hγ
-    ((hgp.restrict (ball c t)).integrableOn_norm_sub_rpow_of_subset hγ0 hγp subset_rfl
-      measure_ball_lt_top.ne P)).trans
+    (hgp.restrict (ball c t)).aestronglyMeasurable hγ P).trans
     (mul_le_mul_of_nonneg_left ((volume : Measure E).setAverage_ball_le_div_pow_mul_setAverage_ball
       (.of_forall fun x => by positivity) ht.le hsub₁
       ((hgp.restrict (ball z (2 * t))).integrableOn_norm_sub_rpow_of_subset hγ0 hγp subset_rfl
@@ -346,7 +343,7 @@ private theorem mul_mul_le_sixteen_rpow_mul {γ CI CB a b c : ℝ} (ha : a ≤ 1
 /-- **The interior case of the case split.** If `B(c, R/4) ⊆ H` and `4ρ ≤ R`, the trivial bound on
 `B(c, R/4)` followed by the interior estimate bounds the `L^γ` mean oscillation of `g` on
 `B(c, ρ)` by the averages over `B(c, R)`. -/
-private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_ball_subset [CompleteSpace V]
+private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_ball_subset
     {γ CI D q q' : ℝ} (hγ : 1 ≤ γ) (hCI : 0 ≤ CI) (hD : 0 ≤ D) {H : Set E} {g : E → V}
     {G : E → W} {p : ℝ≥0∞} (hγp : ENNReal.ofReal γ ≤ p) (hgp : MemLp g p volume)
     (hGp : MemLp G p volume) (hq : q.HolderConjugate q') (hqp : ENNReal.ofReal (γ * q) ≤ p)
@@ -371,8 +368,9 @@ private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_ball_subset [Comp
       (8 ^ γ * 4 ^ (n + 1)) * (R / 4 / R) ^ γ * (⨍ x in ball c R, ‖g x‖ ^ γ) +
         0 * (R / (R / 4)) ^ (n + 1) * ((⨍ x in ball c R, ‖G x‖ ^ γ) +
           D * (⨍ x in ball c R, ‖g x‖ ^ (γ * q)) ^ q⁻¹) := by
-    refine (setAverage_norm_sub_setAverage_rpow_le_mul (R := R) hgp hγ hγp (by linarith)
-      (by linarith : R / 4 ≤ R)).trans (le_of_eq ?_)
+    refine (setAverage_norm_sub_setAverage_rpow_le_mul hγ
+      ((hgp.restrict (ball c R)).integrableOn_norm_rpow_of_subset hγ0 hγp subset_rfl
+        measure_ball_lt_top.ne) (by linarith) (by linarith : R / 4 ≤ R)).trans (le_of_eq ?_)
     rw [finrank_euclideanSpace_fin, zero_mul, zero_mul, add_zero,
       show R / (R / 4) = 4 by field_simp, show R / 4 / R = 4⁻¹ by field_simp, ← h8]
     ring
@@ -515,8 +513,9 @@ private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_closedHalfSpace [
       by positivity, ?_⟩
   · rw [← Real.mul_rpow (by norm_num) hκ0.le]
     exact Real.rpow_le_rpow (by positivity) (by linarith) hγ0.le
-  refine (setAverage_norm_sub_setAverage_rpow_le_mul (R := κ * ρ) hgp hγ hγp hρ
-    (le_mul_of_one_le_left hρ.le hκ)).trans (le_of_eq ?_)
+  refine (setAverage_norm_sub_setAverage_rpow_le_mul hγ
+    ((hgp.restrict (ball c (κ * ρ))).integrableOn_norm_rpow_of_subset hγ0 hγp subset_rfl
+      measure_ball_lt_top.ne) hρ.le (le_mul_of_one_le_left hρ.le hκ)).trans (le_of_eq ?_)
   rw [finrank_euclideanSpace_fin, zero_mul, zero_mul, add_zero, show ρ / (κ * ρ) = κ⁻¹ by
     field_simp, show κ * ρ / ρ = κ by field_simp, Real.inv_rpow hκ0.le]
   field_simp
@@ -577,10 +576,7 @@ private theorem setAverage_ball_norm_sub_setAverage_rpow_le_of_reflection [Compl
     rw [hgσ, show -T (g x) - m' = -T (g x - -T m') by rw [map_sub, map_neg, hT]; abel, norm_neg,
       LinearIsometryEquiv.norm_map]
   refine (setAverage_norm_sub_setAverage_rpow_le
-    ((hgp.restrict (ball c ρ)).integrableOn_of_subset ((ENNReal.one_le_ofReal.2 hγ).trans hγp)
-      subset_rfl measure_ball_lt_top.ne) hγ
-    ((hgp.restrict (ball c ρ)).integrableOn_norm_sub_rpow_of_subset hγ0 hγp
-      subset_rfl measure_ball_lt_top.ne (-T m'))).trans ?_
+    (hgp.restrict (ball c ρ)).aestronglyMeasurable hγ (-T m')).trans ?_
   rw [hosc_eq, hinv _ (hgn γ), hinv (fun x => ‖G x‖ ^ γ) (fun x => by simp only [hGσ]),
     hinv _ (hgn (γ * q))]
   gcongr

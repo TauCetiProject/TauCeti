@@ -13,9 +13,10 @@ import TauCeti.NumberTheory.Padics.PadicVal.Nat
 # Integer valuations
 
 The `p`-adic valuation of integers satisfies the ultrametric inequality
-`min (v_p a) (v_p b) ≤ v_p (a + b)` (`padicValInt.min_le_padicValInt_add`). When a finite product
-is a perfect power and a prime divides only one factor, the exponent divides the valuation of that
-factor. An integer `k` with `k.natAbs < p` has `p`-adic valuation zero
+`min (v_p a) (v_p b) ≤ v_p (a + b)` (`padicValInt.min_le_padicValInt_add`), and multiplying by an
+integer prime to `p` does not change the valuation at `p`. When a finite product is a perfect
+power and a prime divides only one factor, the exponent divides the valuation of that factor.
+An integer `k` with `k.natAbs < p` has `p`-adic valuation zero
 (`TauCeti.padicValInt_eq_zero_of_natAbs_lt`), and for `k.natAbs ≤ H` the valuation
 `padicValInt p k` is at most the number of `i < Nat.log p H` with `p ^ (i + 1) ∣ k`
 (`TauCeti.padicValInt_le_card_filter_pow_dvd`).
@@ -39,6 +40,14 @@ theorem padicValInt.min_le_padicValInt_add {p : ℕ} [Fact p.Prime] {a b : ℤ} 
   have h := padicValRat.min_le_padicValRat_add (p := p) (q := a) (r := b) (by exact_mod_cast hab)
   rwa [← Int.cast_add, padicValRat.of_int, padicValRat.of_int, padicValRat.of_int,
     ← Nat.cast_min, Nat.cast_le] at h
+
+/-- Multiplying by an integer prime to `p` does not change the valuation at `p`. -/
+theorem padicValInt.mul_of_not_dvd_left {p : ℕ} [Fact p.Prime] {a b : ℤ} (ha : ¬ (p : ℤ) ∣ a) :
+    padicValInt p (a * b) = padicValInt p b := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp
+  · have ha0 : a ≠ 0 := by rintro rfl; exact ha (dvd_zero _)
+    rw [padicValInt.mul ha0 hb, padicValInt.eq_zero_of_not_dvd ha, zero_add]
 
 /-- If only the factor at `i` can contribute to the valuation at a prime, that factor's
 valuation is divisible by the exponent of the perfect-power product. -/

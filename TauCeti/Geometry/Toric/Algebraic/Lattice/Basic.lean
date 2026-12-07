@@ -75,8 +75,9 @@ forcing the integral and real ranks to agree.
   lattice is discrete, hence a `ZLattice` in Mathlib's sense.
 * `TauCeti.Toric.IsIntegralLattice.isClosed_range_smul`: in a normed space every rescaling
   `p i(N)` of the image of an integral lattice is closed.
-* `TauCeti.Toric.IsIntegralLattice.isDiscrete_range_smul`: every rescaling `p i(N)` of the image of
-  an integral lattice is discrete.
+* `TauCeti.Toric.IsIntegralLattice.isDiscrete_range_smul`,
+  `TauCeti.Toric.IsIntegralLattice.discreteTopology_range_smul`: every rescaling `p i(N)` of the
+  image of an integral lattice is discrete.
 * `TauCeti.Toric.isIntegralLattice_subtype_of_isZLattice`: conversely, a full `ZLattice` in a
   finite-dimensional space is an integral lattice for its inclusion.
 * `TauCeti.Toric.isIntegralLattice_castAddHom`, `TauCeti.Toric.isIntegralLattice_intCast`: the
@@ -478,6 +479,12 @@ theorem IsIntegralLattice.isDiscrete_range_smul (hi : IsIntegralLattice i) (p : 
     simp [eq_comm]
   rw [hrange]
   exact (isDiscrete_iff_discreteTopology.2 ‹_›).image (Homeomorph.smulOfNeZero p hp).isInducing
+
+/-- For an integral lattice `i`, the rescaled lattice `p i(N)` is a discrete subgroup of `V`. This
+makes `V / p i(N)` a Lie group modelled on `V`. -/
+theorem IsIntegralLattice.discreteTopology_range_smul (hi : IsIntegralLattice i) (p : ℝ) :
+    DiscreteTopology (p • i).range :=
+  isDiscrete_iff_discreteTopology.1 (hi.isDiscrete_range_smul p)
 
 /-- Conversely, a full `ℤ`-lattice in Mathlib's sense, in a finite-dimensional normed real vector
 space, is an integral lattice for its inclusion: the space is the real scalar extension of the

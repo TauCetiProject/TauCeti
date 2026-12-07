@@ -421,6 +421,13 @@ theorem neg (h : σ.IsEquivariantMomentMap μ) : (-σ).IsEquivariantMomentMap fu
   toIsMomentMap := h.toIsMomentMap.neg
   apply_smul g x := by rw [h.apply_smul, map_neg]
 
+/-- A real multiple `c • μ` of a group-level moment map for `σ` is a group-level moment map for
+`c • σ`. -/
+theorem smul (h : σ.IsEquivariantMomentMap μ) (c : ℝ) :
+    (c • σ).IsEquivariantMomentMap fun x ↦ c • μ x where
+  toIsMomentMap := h.toIsMomentMap.smul c
+  apply_smul g x := by rw [h.apply_smul, map_smul]
+
 /-- Shifting a group-level moment map by a coadjoint-invariant constant `ν ∈ 𝔤*` gives a
 group-level moment map. -/
 theorem add_const (h : σ.IsEquivariantMomentMap μ) {ν : Module.Dual ℝ (GroupLieAlgebra I G)}

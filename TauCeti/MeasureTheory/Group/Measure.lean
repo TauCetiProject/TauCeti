@@ -94,6 +94,8 @@ compact.
 * `Subgroup.relIndex_mul_measure_inf`, `Subgroup.measure_inf_eq_inv_relIndex`: for `K` compact and
   `H` open in a topological group, `[K : H ∩ K] · μ(H ∩ K) = μ(K)` for a left-invariant `μ`, so
   `μ(H ∩ K) = [K : H ∩ K]⁻¹` when `μ(K) = 1`.
+* `Subgroup.isOpen_of_haar_pos_ne_top`, `AddSubgroup.isOpen_of_addHaar_pos_ne_top`: a measurable
+  subgroup of positive finite Haar measure in a locally compact group is open (Steinhaus).
 * `Measure.isMulLeftInvariant_volume_prod`, `Measure.isAddLeftInvariant_volume_prod`,
   `Measure.isMulRightInvariant_volume_prod`, `Measure.isAddRightInvariant_volume_prod`: the
   instances for the `volume` of a product of invariant measure spaces.
@@ -542,6 +544,20 @@ theorem Subgroup.measure_inf_eq_inv_relIndex (hK : IsCompact (K : Set G))
   exact ENNReal.eq_inv_of_mul_eq_one_left (by rwa [mul_comm])
 
 end RelIndex
+
+/-- **Steinhaus theorem for subgroups.** In a locally compact group, a measurable subgroup of
+positive finite Haar measure is open: it contains `H / H`, a neighbourhood of `1`. -/
+@[to_additive /-- **Steinhaus theorem for additive subgroups.** In a locally compact additive
+group, a measurable additive subgroup of positive finite Haar measure is open: it contains `H - H`,
+a neighbourhood of `0`. -/]
+theorem Subgroup.isOpen_of_haar_pos_ne_top {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+    (μ : Measure G) [μ.IsHaarMeasure] [μ.InnerRegularCompactLTTop] {H : Subgroup G}
+    (hH : MeasurableSet (H : Set G)) (hpos : 0 < μ H) (hfin : μ H ≠ ∞) : IsOpen (H : Set G) := by
+  refine H.isOpen_of_mem_nhds (g := 1) (Filter.mem_of_superset
+    (Measure.div_mem_nhds_one_of_haar_pos_ne_top μ H hH hpos hfin) ?_)
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  exact H.div_mem hx hy
 
 namespace MeasureTheory
 

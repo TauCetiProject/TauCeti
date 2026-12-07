@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Induction
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Chow
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.RelativeProjective
+import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Comparison
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Linear
@@ -26,6 +27,16 @@ sufficiently positive twist on the projective scheme is coherent and has the sam
 cohomology as the twist. A coordinate power gives a comparison that is an isomorphism on
 a nonempty open. Applying this construction on closed subschemes supplies the
 comparisons for Noetherian induction.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Modules.finite_cohomology_of_isProper`: the cohomology of a coherent
+  module on a proper scheme over a Noetherian ring is finite over that ring.
+* `AlgebraicGeometry.Scheme.Modules.finite_baseRingToGlobalSections_of_isProper`: in degree zero,
+  the ring of global functions of such a scheme is finite over the base ring.
+* `AlgebraicGeometry.Scheme.Hom.finite_app_of_isProper`: for a proper morphism to a locally
+  Noetherian scheme, `Γ(Y, U) ⟶ Γ(X, f⁻¹ U)` is finite on every affine open `U`. This gives the
+  finiteness of the relative normalization of a proper morphism.
 
 ## References
 
@@ -86,4 +97,43 @@ theorem finite_cohomology_of_isProper (M : X.Modules) [M.IsFinitePresentation]
     inferInstanceAs (IsProper (I.subschemeι ≫ X ↘ Spec (.of R)))
   exact exists_finite_cohomology_comparison R F
 
+/-- The ring of global functions on a proper scheme over a Noetherian ring is finite over
+that ring. -/
+theorem finite_baseRingToGlobalSections_of_isProper :
+    (baseRingToGlobalSections R X).Finite := by
+  let M : X.Modules := SheafOfModules.unit X.ringCatSheaf
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
+  have := finite_cohomology_of_isProper R M 0
+  let : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (Opposite.op ⊤)).hom.toAlgebra
+  have h : Module.Finite R Γ(X, ⊤) := Module.Finite.equiv
+    ((cohomologyZeroBaseLinearEquiv R X M).trans (structureSheafSectionsBaseLinearEquiv R X))
+  have hfin := RingHom.finite_algebraMap.mpr h
+  rwa [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
+    CommRingCat.hom_ofHom] at hfin
+
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Scheme.Modules
+
+/-- On an affine open of a locally Noetherian target, a proper morphism induces a finite map
+from the ring of sections to the ring of sections on its inverse image. -/
+theorem finite_app_of_isProper {X Y : Scheme.{u}} (f : X ⟶ Y) [IsProper f]
+    [IsLocallyNoetherian Y] {U : Y.Opens} (hU : IsAffineOpen U) : (f.app U).hom.Finite := by
+  let V := f ⁻¹ᵁ U
+  let R := Γ(Y, U)
+  let : V.toScheme.Over (Spec (.of R)) := ⟨f.resLE U V le_rfl ≫ hU.isoSpec.hom⟩
+  have : IsProper (f.resLE U V le_rfl) := by
+    rw [resLE_eq_morphismRestrict]
+    infer_instance
+  have : IsProper (V.toScheme ↘ Spec (.of R)) :=
+    inferInstanceAs (IsProper (f.resLE U V le_rfl ≫ hU.isoSpec.hom))
+  have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  have hfin := finite_baseRingToGlobalSections_of_isProper R (X := V.toScheme)
+  have he : baseRingToGlobalSections R V.toScheme = (f.app U ≫ V.topIso.inv).hom :=
+    RingHom.ext (f.baseRingToGlobalSections_preimage hU)
+  rw [he, CommRingCat.hom_comp, RingHom.finite_respectsIso.cancel_right_isIso] at hfin
+  exact hfin
+
+end AlgebraicGeometry.Scheme.Hom

@@ -40,6 +40,8 @@ subgroups are elementary abelian, so the exponent of the socle is squarefree.
   is `K ⊔ L`.
 * `Subgroup.IsMinimalNormal.socle_eq_of_centralizer_le`: a minimal normal subgroup containing its
   centralizer is the socle.
+* `Subgroup.socle_eq_of_centralizer_eq_bot`: a normal subgroup that is a simple group with trivial
+  centralizer is the socle.
 * `Subgroup.socle_eq_top`: the socle of a simple group is the whole group.
 * `Subgroup.IsMinimalNormal.socle_eq_top`: a finite minimal normal subgroup is its own socle.
 * `Subgroup.exists_iSupIndep_iSup_eq_socle`: the socle of a finite group is the join of an
@@ -121,6 +123,11 @@ theorem IsMinimalNormal.socle_eq_sup_of_forall_eq_or_eq {K L : Subgroup G}
 theorem IsMinimalNormal.socle_eq_of_centralizer_le {N : Subgroup G} (hN : N.IsMinimalNormal)
     (hC : centralizer (N : Set G) ≤ N) : socle G = N :=
   hN.socle_eq_of_forall_eq fun _ hM ↦ hN.eq_of_centralizer_le hC hM
+
+/-- A normal subgroup that is a simple group and has trivial centralizer is the socle. -/
+theorem socle_eq_of_centralizer_eq_bot {S : Subgroup G} [S.Normal] [IsSimpleGroup S]
+    (h : centralizer (S : Set G) = ⊥) : socle G = S :=
+  (isMinimalNormal_of_isSimpleGroup S).socle_eq_of_centralizer_le (h ▸ bot_le)
 
 /-- A finite group has trivial socle exactly when it is trivial. -/
 theorem socle_eq_bot_iff [Finite G] : socle G = ⊥ ↔ Subsingleton G := by

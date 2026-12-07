@@ -187,14 +187,15 @@ theorem IsJordanSplitting.map_isometryEquiv {M' : Type*} [AddCommMonoid M'] [Mod
 `π ^ i`. -/
 theorem IsJordanSplitting.pow_dvd_apply {π : R} {N : ℕ → Submodule R M}
     (h : B.IsJordanSplitting π N) {i : ℕ} {x : M} (hx : x ∈ N i) (y : M) : π ^ i ∣ B x y := by
-  refine Submodule.iSup_induction N (motive := fun y ↦ π ^ i ∣ B x y)
-    (h.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top) (fun k y hy ↦ ?_) (by simp)
-    fun y z hy hz ↦ by simpa only [map_add] using dvd_add hy hz
-  by_cases hik : i = k
-  · subst hik
-    simpa using (h.isModular i).dvd ⟨x, hx⟩ ⟨y, hy⟩
-  · rw [h.apply_eq_zero i k hik x hx y hy]
-    exact dvd_zero _
+  induction y using h.isInternal.induction with
+  | zero => simp
+  | add y z hy hz => simpa only [map_add] using dvd_add hy hz
+  | mem k y hy =>
+    by_cases hik : i = k
+    · subst hik
+      simpa using (h.isModular i).dvd ⟨x, hx⟩ ⟨y, hy⟩
+    · rw [h.apply_eq_zero i k hik x hx y hy]
+      exact dvd_zero _
 
 /-- The vectors of the constituents of index at least `j` of a Jordan splitting pair into
 `π ^ j R`. -/

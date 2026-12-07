@@ -425,6 +425,20 @@ theorem pointPullbackIso_inv_comp_mapComp' {W : C} (x : T ⟶ X) (f : V ⟶ T) (
   exact (Category.comp_id _).symm.trans (congrArg _ (((actionQuotient G X J).map
     h.op.toLoc).toFunctor.mapIso (pointPullbackIso J x f)).hom_inv_id.symm)
 
+/-- `pointPullbackIso_comp_hom` with the identification along `h` inverted, and with the point of
+`f ≫ x` replaced by an equal point `y`. -/
+theorem mapComp'_hom_app_comp_map_pointPullbackIso_hom {W : C} (x : T ⟶ X) (f : V ⟶ T)
+    (h : W ⟶ V) {y : V ⟶ X} (p : f ≫ x = y) :
+    ((actionQuotient G X J).mapComp' f.op.toLoc h.op.toLoc (h ≫ f).op.toLoc).hom.toNatTrans.app
+        (point J (G := G) x) ≫
+      ((actionQuotient G X J).map h.op.toLoc).toFunctor.map
+        ((pointPullbackIso J x f).hom ≫ eqToHom (congrArg (point J (G := G)) p)) =
+    (pointPullbackIso J x (h ≫ f)).hom ≫
+      eqToHom (congrArg (point J (G := G)) ((Category.assoc h f x).trans (congrArg (h ≫ ·) p))) ≫
+        (pointPullbackIso J y h).inv := by
+  subst p
+  simp only [eqToHom_refl, Category.comp_id, reassoc_of% pointPullbackIso_comp_hom, Iso.hom_inv_id]
+
 /-- Every quotient object is locally in the essential image of the projection
 (cf. the construction in Stacks, Lemmas 044R and 044S). -/
 instance isLocallyEssSurj_π : IsLocallyEssSurj (π J (G := G) (X := X)) J where

@@ -26,7 +26,9 @@ real-linear map `D` precomposed with it satisfies the Cauchy–Riemann combinati
 Complex conjugation is real differentiable (Mathlib's `Complex.differentiable_conj`), but its real
 derivative `conjCLE` is not complex linear: it sends `1` to `1` and `I` to `-I`. Hence conjugation,
 and the reflection `z ↦ -conj z` across the imaginary axis, are complex differentiable at no point.
-The real derivative is computed by `Complex.fderiv_conj` and `Complex.fderiv_conj_apply`.
+The real derivative is computed by `Complex.fderiv_conj` and `Complex.fderiv_conj_apply`. For the
+same reason, if `K` is complex differentiable at `w` and `v ↦ K (conj v)` is complex differentiable
+at `conj w`, then `deriv K w = 0` (`DifferentiableAt.deriv_eq_zero_of_differentiableAt_comp_conj`).
 -/
 
 public section
@@ -112,3 +114,25 @@ theorem not_differentiableAt_neg_conj (z : ℂ) :
   not_differentiableAt_conj z (by simpa using hd.neg)
 
 end Complex
+
+namespace DifferentiableAt
+
+variable {K : ℂ → ℂ} {w : ℂ}
+
+/-- If `K` is complex differentiable at `w` and `v ↦ K (conj v)` is complex differentiable at
+`conj w`, then the derivative of `K` at `w` vanishes. -/
+theorem deriv_eq_zero_of_differentiableAt_comp_conj (hK : DifferentiableAt ℂ K w)
+    (hG : DifferentiableAt ℂ (fun v ↦ K (conj v)) (conj w)) : deriv K w = 0 := by
+  -- The real derivative of `K = (K ∘ conj) ∘ conj` at `w` is both complex linear and
+  -- conjugate linear; comparing its values at `1` and `I` forces it to vanish.
+  have h2 := (hG.hasFDerivAt.restrictScalars ℝ).comp w (Complex.conjCLE.hasFDerivAt (x := w))
+  have h := (hK.hasDerivAt.hasFDerivAt.restrictScalars ℝ).unique
+    (by simpa [Function.comp_def] using h2)
+  have h1 : deriv K w = deriv (fun v ↦ K (conj v)) (conj w) := by
+    simpa using DFunLike.congr_fun h 1
+  have hI : Complex.I * deriv K w = -(Complex.I * deriv (fun v ↦ K (conj v)) (conj w)) := by
+    simpa using DFunLike.congr_fun h Complex.I
+  have : 2 * Complex.I * deriv K w = 0 := by linear_combination hI + Complex.I * h1
+  simpa [Complex.I_ne_zero] using this
+
+end DifferentiableAt

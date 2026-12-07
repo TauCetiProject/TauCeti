@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
+public import Mathlib.Algebra.Module.Submodule.Ker
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Basic facts about module endomorphisms
@@ -40,7 +42,10 @@ power and nilpotence compatibility (`Module.End.restrictScalarsRingHom`).
 
 An endomorphism acting as a scalar `a` from a monoid acting on the module has `k`-th power acting
 as `a ^ k` (`Module.End.pow_apply_eq_pow_smul`), so it is `1` once `a ^ k = 1`
-(`Module.End.pow_eq_one_of_apply_eq_smul`).
+(`Module.End.pow_eq_one_of_apply_eq_smul`). Pointwise, if `S x = c • x` then `(S ^ k) x = c ^ k • x`
+(`Module.End.pow_apply_of_eq_smul`). Rescaling an `n`-th root endomorphism `T ^ n = 1` by the
+inverse of an `n`-th root of unity `ζ : Rˣ` gives `(↑ζ⁻¹ • T) ^ n = 1`
+(`Module.End.inv_smul_pow_eq_one`).
 
 Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add_apply`). For a
 `T`-invariant submodule `p`, once a power of `T` maps a vector into `p`, so do all higher powers
@@ -48,7 +53,12 @@ Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add
 `T ^ (k * j)` (`Module.End.pow_mul_apply_sub_mem`).
 
 Iterates of endomorphisms intertwined by a semilinear map are intertwined
-(`Module.End.pow_apply_of_comp_eq`).
+(`Module.End.pow_apply_of_comp_eq`). An endomorphism commuting with `f` preserves the kernel
+of every power of `f` (`Module.End.apply_mem_ker_pow_of_commute`), one commuting with `f` and `g`
+preserves `ker (f ^ k) ⊓ ker (g ^ m)` (`Module.End.apply_mem_ker_pow_inf_ker_pow_of_commute`),
+and the restriction of `f` to an `f`-stable submodule killed by `f ^ k` has `k`-th power zero
+(`Module.End.restrict_pow_eq_zero_of_le_ker`). Every linear map intertwines multiplication by a
+central scalar (`LinearMap.comp_smulLeft`).
 
 A submodule fixed pointwise by an endomorphism `f` is invariant under `f`
 (`Submodule.le_comap_of_fixed`). If `f` maps `p` into `p ⊔ q` and leaves `q` invariant, then so
@@ -182,6 +192,20 @@ theorem pow_eq_one_of_apply_eq_smul {R M X : Type*} [Semiring R] [AddCommMonoid 
     (hk : a ^ k = 1) : S ^ k = 1 :=
   LinearMap.ext fun x ↦ by rw [pow_apply_eq_pow_smul S hS, hk, one_smul, one_apply_eq_self]
 
+/-- If an endomorphism `S` scales a vector `x` by `c`, then `S ^ k` scales `x` by `c ^ k`. -/
+theorem pow_apply_of_eq_smul {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {S : Module.End R M} {c : R} {x : M} (h : S x = c • x) (k : ℕ) :
+    (S ^ k) x = c ^ k • x := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ, mul_apply_eq_comp, h, map_smul, ih, smul_smul, pow_succ']
+
+/-- If `T ^ n = 1` and `ζ : Rˣ` satisfies `ζ ^ n = 1`, then `(↑ζ⁻¹ • T) ^ n = 1`. -/
+theorem inv_smul_pow_eq_one {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {T : Module.End R M} {n : ℕ} {ζ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) :
+    ((↑ζ⁻¹ : R) • T) ^ n = 1 := by
+  rw [smul_pow, hT, ← Units.val_pow_eq_pow_val, inv_pow, hζ, inv_one, Units.val_one, one_smul]
+
 /-- Iterates of intertwined endomorphisms are intertwined: if `f ∘ g = g₂ ∘ f`, then
 `(g₂ ^ k) (f m) = f ((g ^ k) m)`. This is the pointwise form of `commute_pow_left_of_commute`. -/
 theorem pow_apply_of_comp_eq {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂] [AddCommMonoid M]
@@ -202,7 +226,37 @@ theorem pow_apply_mem_of_le {R M : Type*} [Semiring R] [AddCommMonoid M] [Module
   rw [← Nat.sub_add_cancel hkj, pow_add_apply]
   exact p.le_comap_pow_of_le_comap hp (j - k) hx
 
+/-- An endomorphism commuting with `f` preserves the kernel of every power of `f`. -/
+theorem apply_mem_ker_pow_of_commute {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {f g : Module.End R M} (h : Commute f g) {k : ℕ} {v : M} (hv : v ∈ LinearMap.ker (f ^ k)) :
+    g v ∈ LinearMap.ker (f ^ k) := by
+  rw [LinearMap.mem_ker] at hv ⊢
+  exact SemiconjBy.apply_eq_zero (h.pow_left k).symm hv
+
+/-- An endomorphism commuting with `f` and with `g` preserves `ker (f ^ k) ⊓ ker (g ^ m)`. -/
+theorem apply_mem_ker_pow_inf_ker_pow_of_commute {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {f g e : Module.End R M} (hf : Commute f e) (hg : Commute g e) {k m : ℕ} {v : M}
+    (hv : v ∈ LinearMap.ker (f ^ k) ⊓ LinearMap.ker (g ^ m)) :
+    e v ∈ LinearMap.ker (f ^ k) ⊓ LinearMap.ker (g ^ m) :=
+  ⟨apply_mem_ker_pow_of_commute hf hv.1, apply_mem_ker_pow_of_commute hg hv.2⟩
+
+/-- The restriction of `f` to an `f`-stable submodule killed by `f ^ k` has `k`-th power zero. -/
+theorem restrict_pow_eq_zero_of_le_ker {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {f : Module.End R M} {p : Submodule R M} (hp : ∀ v ∈ p, f v ∈ p) {k : ℕ}
+    (hk : p ≤ LinearMap.ker (f ^ k)) : f.restrict hp ^ k = 0 := by
+  ext v
+  rw [pow_restrict, LinearMap.coe_restrict_apply, LinearMap.zero_apply, Submodule.coe_zero]
+  exact hk v.property
+
 end Module.End
+
+/-- A linear map intertwines multiplication by a central scalar `c` on its source and target. -/
+theorem LinearMap.comp_smulLeft {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) {c : R} (hc : c ∈ Set.center R) :
+    f ∘ₗ (Module.End.smulLeft c hc : Module.End R M) =
+      (Module.End.smulLeft c hc : Module.End R N) ∘ₗ f := by
+  ext x
+  simp [Module.End.smulLeft_apply, map_smul]
 
 namespace Submodule
 

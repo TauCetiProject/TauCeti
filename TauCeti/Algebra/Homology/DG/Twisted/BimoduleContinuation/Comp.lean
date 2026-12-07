@@ -9,6 +9,9 @@ public import TauCeti.Algebra.Homology.DG.Bimodule.TensorProduct.Associator
 public import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Basic
 public import TauCeti.Algebra.Homology.DG.Twisted.Functor
 
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Transpose
+
 /-!
 # Composing continuation cocycles through bimodules
 
@@ -182,11 +185,6 @@ private theorem continuation_comp (ν₁ : BimoduleContinuationCocycle mP mQ N�
           (∑ z, tmul R B (ν₁.ν w z) (ν₂.ν z y) : DGBimoduleCat.tensorObj N₁ N₂) +
         ∑ w, (ind x - indS w - 1).negOnePow • (op (mS.m w y) •
           (∑ z, tmul R B (ν₁.ν x z) (ν₂.ν z w) : DGBimoduleCat.tensorObj N₁ N₂)) := by
-  -- Signs pass through either factor of a pure tensor.
-  have hl (u : ℤˣ) (a : N₁) (b : N₂) : tmul R B (u • a) b = u • tmul R B a b := by
-    rw [← mk_apply, ← LinearMap.flip_apply, map_zsmul_unit, LinearMap.flip_apply, mk_apply]
-  have hr (u : ℤˣ) (a : N₁) (b : N₂) : tmul R B a (u • b) = u • tmul R B a b := by
-    rw [← mk_apply, map_zsmul_unit, mk_apply]
   -- The Leibniz rule on each term, with the continuation equations of `ν₁` and `ν₂` substituted.
   have hd (z : Q) : (DGBimoduleCat.tensorObj N₁ N₂).differential
       (tmul R B (ν₁.ν x z) (ν₂.ν z y) : DGBimoduleCat.tensorObj N₁ N₂) =
@@ -205,30 +203,26 @@ private theorem continuation_comp (ν₁ : BimoduleContinuationCocycle mP mQ N�
       · refine Finset.sum_congr rfl fun w _ ↦ ?_
         rw [smul_tmul_left]
       · refine Finset.sum_congr rfl fun w _ ↦ ?_
-        rw [hl, balance]
+        rw [units_smul_tmul, balance]
     · congr 1
       refine Finset.sum_congr rfl fun w _ ↦ ?_
-      rw [hr, smul_smul, negOnePow_mul_negOnePow_of_even (c := ind x - indS w - 1)
+      rw [tmul_units_smul, smul_smul, negOnePow_mul_negOnePow_of_even (c := ind x - indS w - 1)
         ⟨indQ z - ind x, by ring⟩, ← smul_tmul_right]
-  rw [map_sum, Finset.sum_congr rfl fun z _ ↦ hd z, Finset.sum_add_distrib,
-    Finset.sum_add_distrib, Finset.sum_add_distrib]
+  rw [map_sum, Finset.sum_congr rfl fun z _ ↦ hd z]
+  simp only [Finset.sum_add_distrib, Finset.smul_sum]
+  rw [Finset.sum_comm (f := fun z w ↦ mP.m x w • _),
+    Finset.sum_comm (f := fun z w ↦ (ind x - indS w - 1).negOnePow • _)]
   -- The two sums in which `mQ` acts cancel, since `(-1) ^ (ind x - indQ w - 1)` and
   -- `(-1) ^ (indQ w - ind x)` are opposite.
-  have hQ : ∑ z, ∑ w, (ind x - indQ w - 1).negOnePow •
-        (tmul R B (ν₁.ν x w) (mQ.m w z • ν₂.ν z y) : DGBimoduleCat.tensorObj N₁ N₂) +
-      ∑ z, ∑ w, (indQ z - ind x).negOnePow •
-        (tmul R B (ν₁.ν x z) (mQ.m z w • ν₂.ν w y) : DGBimoduleCat.tensorObj N₁ N₂) = 0 := by
-    rw [Finset.sum_comm (f := fun z w ↦ (indQ z - ind x).negOnePow • _), ← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun z _ ↦ ?_
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun w _ ↦ ?_
-    rw [Int.negOnePow_eq_neg_of_odd_sub (a := ind x - indQ w - 1) (b := indQ w - ind x)
-      ⟨ind x - indQ w - 1, by ring⟩, Units.neg_smul, neg_add_cancel]
-  have hcomm (a b c e : DGBimoduleCat.tensorObj N₁ N₂) : a + b + (c + e) = a + e + (b + c) := by
-    abel
-  rw [hcomm, hQ, add_zero, Finset.sum_comm (f := fun z w ↦ mP.m x w • _),
-    Finset.sum_comm (f := fun z w ↦ (ind x - indS w - 1).negOnePow • _)]
-  simp only [← Finset.smul_sum]
+  linear_combination (norm := abel)
+    Finset.sum_sum_add_sum_sum_eq_zero Finset.univ Finset.univ
+      (fun w z ↦ (ind x - indQ w - 1).negOnePow •
+        (tmul R B (ν₁.ν x w) (mQ.m w z • ν₂.ν z y) : DGBimoduleCat.tensorObj N₁ N₂))
+      (fun w z ↦ (indQ w - ind x).negOnePow •
+        (tmul R B (ν₁.ν x w) (mQ.m w z • ν₂.ν z y) : DGBimoduleCat.tensorObj N₁ N₂))
+      fun w _ _ _ ↦ by
+        rw [Int.negOnePow_eq_neg_of_odd_sub (b := indQ w - ind x) ⟨ind x - indQ w - 1, by ring⟩,
+          Units.neg_smul, neg_add_cancel]
 
 /-- **The composite of two continuation cocycles through bimodules**: from continuation cocycles
 `ν₁` from `mP` to `mQ` through `N₁` and `ν₂` from `mQ` to `mS` through `N₂`, the continuation

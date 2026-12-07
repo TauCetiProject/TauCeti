@@ -108,6 +108,8 @@ complex reads modulo two.
   `TauCeti.NovikovSeries.parityMatrix_add_const`, `TauCeti.NovikovSeries.parityMatrix_submatrix`:
   the parity matrix under changes of the reference lifts, of the generator `g`, of the
   orientations, of the index shift and of the order of the generators.
+* `TauCeti.NovikovSeries.shiftToKer_map`, `TauCeti.NovikovSeries.parityMatrix_map_mapRingHom`:
+  changing the coefficients commutes with `shiftToKer` and with the parity matrix.
 * `TauCeti.NovikovSeries.parityComplexLiftChangeIso`: changing the reference lifts gives an
   isomorphic parity complex.
 
@@ -270,6 +272,18 @@ theorem shiftToKer_add_ker (g : H) (k₀ : ψ.ker) (d : ℤ) (a : NovikovSeries 
   simp only [coeff_shiftToKer, map_add, hk₀, add_zero, coeff_single_mul, neg_neg, one_mul,
     AddSubgroup.coe_add, AddSubgroup.coe_zsmul, smul_add, add_assoc]
 
+variable (ψ) in
+/-- **Changing coefficients commutes with `shiftToKer`.** Applying an additive map `ρ` to the
+coefficients of a series and then moving it to degree `0` and restricting it to `ker ψ` is the same
+as doing so first and then applying `ρ`. -/
+@[simp]
+theorem shiftToKer_map {S : Type*} [CommSemiring S] (ρ : R →+ S) (g : H) (d : ℤ)
+    (a : NovikovSeries R H N) :
+    shiftToKer ψ g d (map ρ (AddMonoidHom.id H) exists_period_rescale_id a) =
+      map ρ (AddMonoidHom.id ψ.ker) exists_period_rescale_id (shiftToKer ψ g d a) := by
+  ext k
+  simp
+
 end ShiftToKer
 
 section Retraction
@@ -347,6 +361,17 @@ theorem parityMatrix_add_ker (k₀ : ψ.ker) (i k : ι) :
     parityMatrix ψ (g + k₀) deg D i k =
       single (-(((deg i + 1 - deg k) / ψ g) • k₀)) 1 * parityMatrix ψ g deg D i k := by
   simp [shiftToKer_add_ker]
+
+/-- **Changing coefficients commutes with the parity matrix.** Applying `ρ` to the coefficients of
+the entries of `D` and then taking the parity matrix is the same as taking the parity matrix of `D`
+and then applying `ρ` to the coefficients of its entries. -/
+@[simp]
+theorem parityMatrix_map_mapRingHom {S : Type*} [CommSemiring S] (ρ : R →+* S) :
+    parityMatrix ψ g deg (D.map (mapRingHom ρ (AddMonoidHom.id H) exists_period_rescale_id)) =
+      (parityMatrix ψ g deg D).map
+        (mapRingHom ρ (AddMonoidHom.id ψ.ker) exists_period_rescale_id) := by
+  ext i k
+  simp only [parityMatrix_apply, Matrix.map_apply, mapRingHom_apply, shiftToKer_map]
 
 variable {ψ g deg D}
 

@@ -45,6 +45,8 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
   annihilate `Hⁿ(G, A)` in every degree.
 * `TauCeti.groupCohomology.smul_bijective` and `TauCeti.groupCohomology.nsmul_bijective`: a
   bijective scalar action on `A` induces a bijective scalar action on `Hⁿ(G, A)`.
+* `groupCohomology.apply_sub_eq_of_d₀₁_eq_mapCocycles₁`: if the restriction of a one-cocycle `F`
+  along `f` is the coboundary of `x`, then `ρ (f g) x - x = F (f g)`.
 * `groupCohomology.resNatTrans_app_H1π_eq_zero_iff`: a class in `H¹(G, A)` restricts to zero on a
   subgroup `S` iff a representing cocycle is a coboundary on `S`.
 * `groupCohomology.resNatTrans_app_map_conj_eq_zero_iff`: a class in `H¹(G, A)` restricts to zero
@@ -196,6 +198,15 @@ theorem smul_eq_zero_of_forall_smul_eq_zero {A : Rep k G} {c : k} {n : ℕ}
 theorem natCard_V_nsmul_eq_zero {A : Rep k G} {n : ℕ} (x : groupCohomology A n) :
     Nat.card A • x = 0 :=
   nsmul_eq_zero_of_forall_nsmul_eq_zero (fun _ ↦ card_nsmul_eq_zero') x
+
+/-- If the restriction along `f` of a one-cocycle `F` is the coboundary of `x`, then
+`ρ (f g) x - x = F (f g)`. -/
+theorem apply_sub_eq_of_d₀₁_eq_mapCocycles₁ {K : Type u} [Group K] {B : Rep k G} (f : K →* G)
+    {F : cocycles₁ B} {x : B} (hx : (d₀₁ (Rep.res f B)).hom x = mapCocycles₁ f (𝟙 _) F)
+    (g : K) : B.ρ (f g) x - x = F (f g) := by
+  have := congrFun hx g
+  rw [coe_mapCocycles₁] at this
+  simpa using this
 
 /-- A class in `H¹(G, A)` restricts to zero on a subgroup `S ≤ G` iff some, hence every,
 representing cocycle is a coboundary `g ↦ ρ g v - v` on `S`. -/

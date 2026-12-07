@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.Projective.Cover
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Pure
 
-import TauCeti.CategoryTheory.Preadditive.ModCat.Projective
+import TauCeti.CategoryTheory.Preadditive.ModCat.Projective.Basic
 
 /-!
 # Pure projective covers and projective covers of flat modules

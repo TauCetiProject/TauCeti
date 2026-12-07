@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Constructions
 public import Mathlib.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Products and sums over subtypes, cosets and disjoint indicators
@@ -36,6 +37,8 @@ the defining predicates.
   the factors (summands).
 * `hasProd_union_leftCoset`, `hasSum_union_leftAddCoset`: a product (sum) over the union of a
   subgroup `s` and a left coset `g • s` (`g +ᵥ s`) with `g ∉ s`, computed coset by coset.
+* `hasProd_quotient_of_le`, `hasSum_quotient_of_le`: regroup a product (sum) over a subgroup
+  `K` by the left cosets of a subgroup `H ≤ K`, using the chosen quotient representatives.
 * `Finset.tprod_preimage_fiberwise`, `Finset.tsum_preimage_fiberwise`: decomposition of an
   infinite product (sum) over `χ ⁻¹' F` for `F : Finset α` into the finite product (sum) over
   fibers `a ∈ F`.
@@ -98,6 +101,27 @@ theorem hasProd_union_leftCoset {α G : Type*} [CommMonoid α] [TopologicalSpace
       hg (by simpa using s.mul_mem hx (s.inv_mem ((mem_leftCoset_iff g).mp hgx)))
   -- the inverse of `Subgroup.leftCosetEquivSubgroup g` is by definition `x ↦ g * x`
   exact ha.mul_disjoint hdisj ((Subgroup.leftCosetEquivSubgroup g).symm.hasProd_iff.mp hb)
+
+/-- Regroup a product over a subgroup `K` by the left cosets of `H ≤ K`, with the product
+on each coset indexed by `H` using its chosen representative in `K ⧸ H.subgroupOf K`. -/
+@[to_additive /-- Regroup a sum over an additive subgroup `K` by the cosets of `H ≤ K`, with
+the sum on each coset indexed by `H` using its chosen representative in
+`K ⧸ H.addSubgroupOf K`. -/]
+theorem hasProd_quotient_of_le {G α : Type*} [Group G] [CommMonoid α] [TopologicalSpace α]
+    [ContinuousMul α] [RegularSpace α] {H K : Subgroup G} (h : H ≤ K) {f : G → α} {a : α}
+    {g : K ⧸ H.subgroupOf K → α} (hf : HasProd (fun k : K ↦ f k) a)
+    (hg : ∀ q, HasProd (fun l : H ↦ f ((q.out : K) * l)) (g q)) : HasProd g a := by
+  let e := Subgroup.groupEquivQuotientProdSubgroup (s := H.subgroupOf K)
+  have hs := e.symm.hasProd_iff.mpr hf
+  refine hs.prod_fiberwise fun q ↦ ?_
+  have ht := (Subgroup.subgroupOfEquivOfLe h).toEquiv.hasProd_iff
+    (f := fun l : H ↦ f ((q.out : K) * l)) |>.mpr (hg q)
+  convert ht using 1
+  ext l
+  have hl : (((Subgroup.subgroupOfEquivOfLe h).toEquiv l : H) : G) = l :=
+    Subgroup.subgroupOfEquivOfLe_apply_coe h l
+  simp only [e, Function.comp_apply, Subgroup.groupEquivQuotientProdSubgroup_symm_apply,
+    Subgroup.coe_mul, hl]
 
 end TauCeti
 

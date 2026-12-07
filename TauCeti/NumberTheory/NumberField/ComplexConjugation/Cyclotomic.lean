@@ -7,9 +7,11 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
+public import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 public import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
 import TauCeti.NumberTheory.Cyclotomic.Aut
 
@@ -23,6 +25,8 @@ complex-conjugation element when a character on modular units is used to cut out
 More generally, let `φ : L →+* ℂ` be an embedding of a field and `σ` an automorphism of `L` with
 `φ ∘ σ = conj ∘ φ` (Mathlib's `NumberField.ComplexEmbedding.IsConj φ σ`). Every root of unity `ζ`
 of `L` has `|φ ζ| = 1`, so `σ ζ = ζ⁻¹`, and the `p`-adic cyclotomic character of `σ` is `-1`.
+Likewise, for a primitive `n`-th root of unity `ζ` with `n > 2`, the quadratic character `δ` of
+`L / k(ζ + ζ⁻¹)` (`TauCeti.IntermediateField.addInvCharacter`) is `-1` at `σ`, since `ζ⁻¹ ≠ ζ`.
 Conversely, if a complex embedding sends the coefficients of the minimal polynomial over `F` of a
 primitive `n`-th root of unity to real numbers, conjugation inverts that root of unity over `F`:
 some automorphism of an `n`-th cyclotomic extension of `F` inverts the `n`-th roots of unity.
@@ -35,6 +39,8 @@ some automorphism of an `n`-th cyclotomic extension of `F` inverts the `n`-th ro
   a ramified infinite place is `-1`.
 * `IsPrimitiveRoot.exists_apply_eq_inv_of_star_coeff_minpoly`: real coefficients of the minimal
   polynomial of a primitive root of unity give an automorphism inverting the roots of unity.
+* `IsPrimitiveRoot.addInvCharacter_apply_eq_neg_one_of_isConj`: for `n > 2`, complex conjugation
+  has value `-1` under the quadratic character of `L / k(ζ + ζ⁻¹)`.
 * `TauCeti.cyclotomicCharacter_eq_neg_one_of_isConj`,
   `TauCeti.localCyclotomicCharacter_eq_neg_one_of_isConj`: complex conjugation has `p`-adic
   cyclotomic character `-1`.
@@ -103,6 +109,28 @@ theorem exists_apply_eq_inv_of_star_coeff_minpoly {n : ℕ} [NeZero n] {F E : Ty
     exact hφ i
   · exact Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hζ.pow_eq_one, map_one])
       (NeZero.ne n)
+
+end IsPrimitiveRoot
+
+/-! ### The quadratic character of `L / k(ζ + ζ⁻¹)` at complex conjugation -/
+
+namespace IsPrimitiveRoot
+
+open NumberField.ComplexEmbedding IntermediateField TauCeti.IntermediateField
+
+variable {n : ℕ} {k L : Type*} [Field k] [Field L] [Algebra k L] {ζ : L}
+
+/-- **`δ` is `-1` at complex conjugation.** For `n > 2`, an automorphism of `L` fixing
+`k(ζ + ζ⁻¹)` that is complex conjugation for a complex embedding `φ` of `L` has character `-1`:
+it sends `ζ` to the complex conjugate `ζ⁻¹ ≠ ζ`. -/
+theorem addInvCharacter_apply_eq_neg_one_of_isConj (hn : 2 < n) (hζ : IsPrimitiveRoot ζ n)
+    {φ : L →+* ℂ} {σ : L ≃ₐ[k⟮ζ + ζ⁻¹⟯] L} (hσ : IsConj φ σ) :
+    addInvCharacter k ζ σ = -1 := by
+  rw [addInvCharacter_apply_eq_neg_one_iff,
+    hσ.apply_eq_inv_of_pow_eq_one (by omega) hζ.pow_eq_one]
+  intro h
+  exact hζ.pow_ne_one_of_pos_of_lt two_ne_zero hn
+    ((TauCeti.sub_inv_eq_zero_iff (hζ.ne_zero (by omega))).1 (sub_eq_zero.2 h.symm))
 
 end IsPrimitiveRoot
 

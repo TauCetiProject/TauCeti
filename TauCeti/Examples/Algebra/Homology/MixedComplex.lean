@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Double
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Homology.MixedComplex.Basic
@@ -16,7 +17,9 @@ Examples of mixed complexes (`TauCeti.MixedComplex`):
 
 * `k` in degree `0` with `b = B = 0` is a mixed complex;
 * `k` in degree `-1` with zero operators is a mixed complex with `H_{-1} = k`; a mixed complex
-  graded by `ℕ`, extended by zero, cannot model it.
+  graded by `ℕ`, extended by zero, cannot model it;
+* for nonzero `k`, `k` in degrees `0` and `1` with `b : M₁ ⟶ M₀` and `B : M₀ ⟶ M₁` both the
+  identity satisfies `b² = 0` and `B² = 0`, but `bB + Bb = id ≠ 0`, so it is not a mixed complex.
 
 ## References
 
@@ -26,7 +29,7 @@ Examples of mixed complexes (`TauCeti.MixedComplex`):
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 namespace TauCeti.Examples.MixedComplex
 
@@ -50,5 +53,61 @@ noncomputable def negOneMixedComplex : TauCeti.MixedComplex (ModuleCat.{0} k) :=
 /-- Its `b`-homology in degree `-1` is `k`. -/
 noncomputable example : (negOneMixedComplex k).complex.homology (-1) ≅ ModuleCat.of k k :=
   HomologicalComplex.singleObjHomologySelfIso _ _ _
+
+/-- `k` in degrees `1` and `0`, with `b : M₁ ⟶ M₀` the identity. -/
+noncomputable abbrev twoTermComplex : ChainComplex (ModuleCat.{0} k) ℤ :=
+  HomologicalComplex.double (𝟙 (ModuleCat.of k k)) (show (ComplexShape.down ℤ).Rel 1 0 by simp)
+
+/-- The identity `M₀ ⟶ M₁` of the two-term complex. -/
+noncomputable def twoTermB : (twoTermComplex k).X 0 ⟶ (twoTermComplex k).X 1 :=
+  (HomologicalComplex.doubleXIso₁ _ _ (by simp)).hom ≫ (HomologicalComplex.doubleXIso₀ _ _).inv
+
+/-- The candidate operator `B`: the identity `M₀ ⟶ M₁` and zero elsewhere. -/
+noncomputable def twoTermBFamily (i j : ℤ) : (twoTermComplex k).X i ⟶ (twoTermComplex k).X j :=
+  if h : i = 0 ∧ j = 1 then
+    ((twoTermComplex k).XIsoOfEq h.1).hom ≫ twoTermB k ≫ ((twoTermComplex k).XIsoOfEq h.2).inv
+  else 0
+
+lemma twoTermBFamily_zero_one : twoTermBFamily k 0 1 = twoTermB k := by
+  simp [twoTermBFamily]
+
+lemma twoTermBFamily_eq_zero_of_not {i j : ℤ} (h : ¬ (i = 0 ∧ j = 1)) :
+    twoTermBFamily k i j = 0 := by
+  simp [twoTermBFamily, h]
+
+/-- `b² = 0` holds, as in every chain complex. -/
+example (i j l : ℤ) : (twoTermComplex k).d i j ≫ (twoTermComplex k).d j l = 0 :=
+  HomologicalComplex.d_comp_d _ _ _ _
+
+/-- `B` raises degree by one. -/
+lemma twoTermBFamily_shape (i j : ℤ) (h : i + 1 ≠ j) : twoTermBFamily k i j = 0 :=
+  twoTermBFamily_eq_zero_of_not k (by omega)
+
+/-- `B² = 0`. -/
+lemma twoTermBFamily_comp_twoTermBFamily (i j l : ℤ) :
+    twoTermBFamily k i j ≫ twoTermBFamily k j l = 0 := by
+  by_cases h : i = 0 ∧ j = 1
+  · rw [twoTermBFamily_eq_zero_of_not k (i := j) (j := l) (by omega), comp_zero]
+  · rw [twoTermBFamily_eq_zero_of_not k h, zero_comp]
+
+/-- `bB + Bb` is the identity in degree `0`. -/
+lemma twoTerm_d_B_add_B_d_zero_eq_id :
+    (twoTermComplex k).d 0 (0 - 1) ≫ twoTermBFamily k (0 - 1) 0 +
+      twoTermBFamily k 0 (0 + 1) ≫ (twoTermComplex k).d (0 + 1) 0 = 𝟙 _ := by
+  simp [twoTermBFamily_eq_zero_of_not, twoTermBFamily_zero_one, HomologicalComplex.double_d,
+    twoTermB]
+
+/-- For nonzero `k`, the relation `bB + Bb = 0` fails in degree `0`, so the two-term complex with
+`B` the identity is not a mixed complex. -/
+theorem not_d_B_add_B_d [Nontrivial k] :
+    ¬ ∀ i : ℤ, (twoTermComplex k).d i (i - 1) ≫ twoTermBFamily k (i - 1) i +
+      twoTermBFamily k i (i + 1) ≫ (twoTermComplex k).d (i + 1) i = 0 := by
+  intro h
+  have h0 := h 0
+  rw [twoTerm_d_B_add_B_d_zero_eq_id] at h0
+  have hX : ¬ IsZero ((twoTermComplex k).X 0) := fun hz ↦
+    not_subsingleton k (ModuleCat.isZero_iff_subsingleton.1
+      (hz.of_iso (HomologicalComplex.doubleXIso₁ _ _ (by simp)).symm))
+  exact hX ((IsZero.iff_id_eq_zero _).2 h0)
 
 end TauCeti.Examples.MixedComplex

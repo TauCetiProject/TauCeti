@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.MeasuredSets
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.UniformSpace.Separation
+public import TauCeti.MeasureTheory.Measure.MeasuredSets.Completion
 public import TauCeti.Topology.Algebra.SeparationQuotient.Lattice
 import TauCeti.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -547,17 +548,25 @@ theorem map_ofRestrict_mk {A : Set α} (hA : MeasurableSet A)
 /-- A measurable set of finite `μ`-measure, as a set of finite measure for the completion of
 `μ`. -/
 def toCompletion (s : FiniteMeasuredSets μ) : FiniteMeasuredSets μ.completion :=
-  .ofMeasurableSet (s : Set α) s.measurableSet.nullMeasurableSet
-    ((Measure.completion_apply μ s).trans_ne s.measure_ne_top)
+  ⟨s.val.toCompletion, by
+    rw [MeasuredSets.coe_toCompletion, Measure.completion_apply]
+    exact s.measure_ne_top⟩
 
 @[simp]
 theorem coe_toCompletion (s : FiniteMeasuredSets μ) :
     (s.toCompletion : Set (NullMeasurableSpace α μ)) = (s : Set α) :=
-  (rfl)
+  s.val.coe_toCompletion
 
-theorem isometry_toCompletion : Isometry (toCompletion (μ := μ)) := fun s t ↦ by
-  rw [edist_def, edist_def, coe_toCompletion, coe_toCompletion]
-  exact Measure.completion_apply μ _
+theorem isometry_toCompletion : Isometry (toCompletion (μ := μ)) := fun s t ↦
+  MeasuredSets.isometry_toCompletion s.val t.val
+
+/-- A measurable set of finite measure is inseparable from a null-measurable one exactly when the
+two sets agree almost everywhere. -/
+theorem inseparable_toCompletion_iff (s : FiniteMeasuredSets μ)
+    (t : FiniteMeasuredSets μ.completion) :
+    Inseparable s.toCompletion t ↔ (s : Set α) =ᵐ[μ] (t : Set (NullMeasurableSpace α μ)) := by
+  rw [inseparable_iff, coe_toCompletion, Measure.ae_completion]
+  rfl
 
 /-- The inclusion of measurable sets into null-measurable sets induces an isometry of the metric
 spaces of finite-measure sets modulo null sets. -/
@@ -569,16 +578,13 @@ theorem isometry_map_toCompletion :
 theorem surjective_map_toCompletion :
     Function.Surjective (SeparationQuotient.map (toCompletion (μ := μ))) :=
   surjective_mk.forall.2 fun t ↦ by
-    let t' : Set α := (t : Set (NullMeasurableSpace α μ))
-    -- `NullMeasurableSet t' μ` is defined as measurability in `NullMeasurableSpace α μ`.
-    have ht : NullMeasurableSet t' μ := t.measurableSet
-    let s : FiniteMeasuredSets μ :=
-      .ofMeasurableSet (toMeasurable μ t') (measurableSet_toMeasurable μ t')
-        ((measure_toMeasurable t').trans_ne t.measure_ne_top)
-    refine ⟨mk s, ?_⟩
-    rw [map_mk isometry_toCompletion.uniformContinuous, mk_eq_mk_iff_ae_eq, coe_toCompletion,
-      Measure.ae_completion, coe_ofMeasurableSet]
-    exact ht.toMeasurable_ae_eq
+    obtain ⟨s, hs⟩ := MeasuredSets.surjective_map_toCompletion (mk t.val)
+    obtain ⟨s, rfl⟩ := surjective_mk s
+    rw [map_mk MeasuredSets.isometry_toCompletion.uniformContinuous, mk_eq_mk,
+      MeasuredSets.inseparable_toCompletion_iff] at hs
+    let s' : FiniteMeasuredSets μ := ⟨s, (measure_congr hs).trans_ne t.measure_ne_top⟩
+    exact ⟨mk s', (map_mk isometry_toCompletion.uniformContinuous s').trans
+      (mk_eq_mk.2 ((inseparable_toCompletion_iff s' t).2 hs))⟩
 
 /-- Completing the measure does not change the metric space of finite-measure sets modulo null
 sets: the inclusion of measurable sets into null-measurable sets induces an isometric
@@ -593,6 +599,15 @@ noncomputable def completionIsometryEquiv (μ : Measure α) :
 theorem completionIsometryEquiv_mk (s : FiniteMeasuredSets μ) :
     completionIsometryEquiv μ (mk s) = mk s.toCompletion :=
   map_mk isometry_toCompletion.uniformContinuous s
+
+/-- The inverse of the completion equivalence sends the class of a null-measurable set of finite
+measure to the class of any measurable set agreeing with it almost everywhere. -/
+theorem completionIsometryEquiv_symm_mk (s : FiniteMeasuredSets μ.completion)
+    (t : FiniteMeasuredSets μ) (hst : (s : Set (NullMeasurableSpace α μ)) =ᵐ[μ] (t : Set α)) :
+    (completionIsometryEquiv μ).symm (mk s) = mk t := by
+  rw [IsometryEquiv.symm_apply_eq, eq_comm, completionIsometryEquiv_mk, mk_eq_mk,
+    inseparable_toCompletion_iff]
+  exact hst.symm
 
 end FiniteMeasuredSets
 

@@ -124,11 +124,9 @@ instance isVacuum_adelicVacuum (s : n → ℤˣ) :
       (W.vacuumMeasure n) (W.adelicVacuum n) :=
   by
   classical
-  have hμ : finiteVectorMeasure (𝓞 E) E n (piIntegralAdeles (𝓞 E) E n) = 1 := by
-    rw [coe_piIntegralAdeles]
-    exact finiteVectorMeasure_integral (𝓞 E) E n
   rw [W.vacuumMeasure_def]
-  exact (W.adelicOrthogonalSum s).isVacuum Fock.isVacuum_gaussian (W.isVacuum_finiteVacuum hμ)
+  exact (W.adelicOrthogonalSum s).isVacuum Fock.isVacuum_gaussian
+    W.isVacuum_finiteVectorMeasure
 
 /-! ### The space of data -/
 
@@ -165,6 +163,14 @@ theorem dataHeisenbergRep_apply (s : n → ℤˣ) (y : (n → InfiniteAdeleRing 
     W.dataHeisenbergRep s y f x =
       adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s y x * f (x - y) :=
   ReproducingModel.heisenbergRep_apply ..
+
+/-- The Heisenberg representation of the space of data is the reproducing model's
+Heisenberg representation: `dataHeisenbergRep` is defined to be it. -/
+theorem dataHeisenbergRep_eq (s : n → ℤˣ) :
+    W.dataHeisenbergRep s = ReproducingModel.heisenbergRep
+      (β := adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s)
+      (μ := W.vacuumMeasure n) (e := W.adelicVacuum n) := by
+  rfl
 
 /-! ### The finite operators and the finite part -/
 
@@ -217,6 +223,40 @@ def projReal (s : n → ℤˣ) : W.spaceOfData s →L[ℂ] W.spaceOfData s := by
   classical
   exact (W.realIntegrated s) ReproducingModel.vacuum
 
+/-- Restricting the Heisenberg representation of the reproducing model of the space of
+data to the real summand of the orthogonal-sum splitting acts along the real vectors:
+the restriction at a real coordinate `y` is the Heisenberg operator at `realVec y`.
+The representation of the space of data `TauCeti.WeilData.dataHeisenbergRep` is defined
+to be this reproducing model's representation, so this one statement serves both. It
+carries no global `@[simp]` tag: the more general
+`HeisenbergDatum.Representation.restrictLeft_apply` already rewrites the left-hand side
+in a full `simp`, so the lemma is used through targeted `simp only` at its consumers
+instead. -/
+theorem heisenbergRep_restrictLeft_adelicOrthogonalSum_apply (s : n → ℤˣ)
+    [DecidableEq (InfinitePlace E)] (y : InfinitePlace E × n → ℂ) (f : W.spaceOfData s) :
+    (ReproducingModel.heisenbergRep.restrictLeft (W.adelicOrthogonalSum s)) y f =
+      W.dataHeisenbergRep s (W.realVec y) f := by
+  ext x
+  rw [HeisenbergDatum.Representation.restrictLeft_apply, ReproducingModel.heisenbergRep_apply,
+    ← W.dataHeisenbergRep_apply, adelicOrthogonalSum_equiv, coordEquiv_apply, finCoord_apply,
+    smul_zero, ← realVec_apply]
+
+/-- The real insertion is the integrated action, along the real summand of the
+orthogonal-sum splitting, of the reproducing model's Heisenberg representation:
+`v ⊗ f = ∫ v(y) · ϱ (φ (y, 0)) f dμ_∞(y)`. This is the definition of `realIntegrated`
+once the decidability instance it is built under is the classical one, as in
+`projReal_apply`. -/
+theorem realIntegrated_eq_restrictLeft_integrated (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
+    (v : ReproducingModel (Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) s))
+      (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)))
+    (f : W.spaceOfData s) :
+    W.realIntegrated s v f =
+      (ReproducingModel.heisenbergRep.restrictLeft (W.adelicOrthogonalSum s)).integrated
+        (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)) v f := by
+  obtain rfl : ‹DecidableEq (InfinitePlace E)› = fun a b ↦ Classical.propDecidable (a = b) :=
+    Subsingleton.elim _ _
+  rfl
+
 /-- The real insertion is the integral of the Heisenberg translates along the real vectors:
 `(v ⊗ f) = ∫ y, v(y) · ϱ(realVec y) f dμ_∞(y)`. -/
 theorem realIntegrated_apply (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
@@ -225,12 +265,30 @@ theorem realIntegrated_apply (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
     (f : W.spaceOfData s) :
     W.realIntegrated s v f =
       ∫ y, v y • W.dataHeisenbergRep s (W.realVec y) f ∂(Fock.measure (InfinitePlace E × n)) := by
-  classical
-  rw [realIntegrated, HeisenbergDatum.Representation.integrated_apply]
+  rw [W.realIntegrated_eq_restrictLeft_integrated,
+    HeisenbergDatum.Representation.integrated_apply]
   congr 1
   ext y
-  rw [HeisenbergDatum.Representation.restrictLeft_apply]
-  rw [adelicOrthogonalSum_equiv, coordEquiv_apply, realVec_apply, finCoord_apply, smul_zero]
+  simp only [W.heisenbergRep_restrictLeft_adelicOrthogonalSum_apply]
+
+/-- Applying a bounded operator `T` to the real insertion `v ⊗ f` gives the integral
+along the real vectors of the operator applied to the Heisenberg translates of `f`:
+`T (v ⊗ f) = ∫ y, v y • T (ϱ (realVec y) f) dμ_∞(y)`, where `ϱ` is the Heisenberg
+representation of the space of data. -/
+theorem map_realIntegrated_eq_integral_realVec (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
+    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+    (v : ReproducingModel (Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) s))
+      (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)))
+    (f : W.spaceOfData s)
+    (T : W.spaceOfData s →L[ℂ] X) :
+    T (W.realIntegrated s v f) =
+      ∫ y, v y • T (W.dataHeisenbergRep s (W.realVec y) f)
+        ∂(Fock.measure (InfinitePlace E × n)) := by
+  have h := (ReproducingModel.heisenbergRep.restrictLeft (W.adelicOrthogonalSum s)).map_integrated
+    (μ := Fock.measure (InfinitePlace E × n)) (e := Fock.gaussian (InfinitePlace E × n)) T v f
+  simp only [W.heisenbergRep_restrictLeft_adelicOrthogonalSum_apply] at h
+  rw [W.realIntegrated_eq_restrictLeft_integrated]
+  exact h
 
 /-- The real projection is the real insertion of the Gaussian vacuum of the Fock space of the
 real coordinates: `pr_∞ f = e_∞ ⊗ f`. -/
