@@ -22,8 +22,10 @@ composite of the empirical measure `x ↦ empiricalMeasureOfFintype x` with the 
 The bootstrap law of a statistic `R x y` of the sample and the resample is the image
 `bootstrapLaw n m R x = (bootstrapKernel n m x).map (R x)`. Since the resampling law is carried by
 the `nᵐ` points `x ∘ k`, `k : Fin m → Fin n`, every map is almost everywhere measurable for it
-when `E` has measurable singletons, and the bootstrap law and its integrals are finite averages
-over the index maps `k`, with no measurability hypothesis on `R`.
+when `E` has measurable singletons, and then the bootstrap law is a finite average of Dirac masses
+over the index maps `k`, with no measurability hypothesis on `R`. When the value space `Y` of `R`
+also has measurable singletons, integrals against the bootstrap law are the corresponding finite
+averages.
 
 Under the joint law `Pⁿ ⊗ₘ bootstrapKernel n m` of the sample and the resample, the conditional
 distribution of the resample given the sample is the resampling kernel, so bootstrap laws are
@@ -47,8 +49,8 @@ conditional laws given the data.
   measurable when `E` has measurable singletons.
 * `TauCeti.bootstrapLaw_eq_empiricalMeasureOfFintype`, `TauCeti.bootstrapLaw_eq_sum_dirac`,
   `TauCeti.integral_bootstrapLaw`, `TauCeti.isProbabilityMeasure_bootstrapLaw`: the bootstrap law
-  is the average `n^{-m} ∑_k δ_{R x (x ∘ k)}`, a probability measure, and integrals against it are
-  the corresponding finite averages.
+  is the average `n^{-m} ∑_k δ_{R x (x ∘ k)}`, a probability measure, and, when `Y` has measurable
+  singletons, integrals against it are the corresponding finite averages.
 * `TauCeti.bootstrapKernel_index_form`: the index form together with these formulas.
 * `TauCeti.condDistrib_snd_fst_bootstrap`: the conditional distribution of the resample given
   the sample under `Pⁿ ⊗ₘ bootstrapKernel n m` is the resampling kernel.
