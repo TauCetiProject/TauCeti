@@ -239,14 +239,14 @@ theorem torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow [IsZLattice ℝ 
         (φ.comp (AddSubgroup.addSubgroupOfEquivOfLe hΛ).toAddMonoidHom) := by
   rw [torusTwistSign_eq_finprod_of_relIndex_eq_two_pow A A' hν hμ hν' hμ' hΛ hn hν'_eq hμ'_eq hp
     hp_top hφ, coverTwistSign_def]
+  -- Restriction to `Λ'.addSubgroupOf Λ` is restriction along `Λ' ≤ Λ` composed with the
+  -- isomorphism `Λ'.addSubgroupOf Λ ≃ Λ'`, which cancels since it is surjective.
+  have he : AddSubmonoidClass.subtype (Λ'.addSubgroupOf Λ) =
+      (AddSubgroup.inclusion hΛ).comp (AddSubgroup.addSubgroupOfEquivOfLe hΛ).toAddMonoidHom :=
+    AddMonoidHom.ext fun g ↦ Subtype.ext (by simp)
   refine finprod_mem_congr (Set.ext fun χ ↦ ?_) fun _ _ ↦ rfl
-  -- A sign character restricts to `φ` along `Λ' ≤ Λ` exactly when it restricts to `φ` along
-  -- `Λ'.addSubgroupOf Λ ≃ Λ'`.
-  simp only [Set.mem_ofPred_eq, AddMonoidHom.ext_iff]
-  constructor
-  · rintro h ⟨g, hg⟩
-    exact h ⟨g, hg⟩
-  · rintro h ⟨g, hg⟩
-    exact h ⟨⟨g, hΛ hg⟩, hg⟩
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, AddMonoidHom.domRestrict, he,
+    ← AddMonoidHom.comp_assoc,
+    AddMonoidHom.cancel_right (AddSubgroup.addSubgroupOfEquivOfLe hΛ).surjective]
 
 end TauCeti
