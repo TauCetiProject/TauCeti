@@ -32,6 +32,7 @@ namespace ProbabilityTheory.Kernel
 
 variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S]
 
+omit [MeasurableSingletonClass S] in
 private theorem dirichletForms_eq_zero_of_neg {κ κ' : Kernel S S} {μ ν : Measure S}
     {a : ℝ} (ha : a < 0)
     (hE : ∀ f, κ'.dirichletForm ν f ≤ a * κ.dirichletForm μ f) :
