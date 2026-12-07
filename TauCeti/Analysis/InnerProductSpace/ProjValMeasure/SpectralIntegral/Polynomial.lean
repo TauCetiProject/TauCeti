@@ -102,8 +102,8 @@ theorem spectralIntegral_polynomial_eval_apply (P : ProjValMeasure X H)
     exact (P.spectralIntegral f hf).domainPow_antitone
       (Polynomial.le_natDegree_of_mem_supp (j : ℕ) j.property) x.property
   have heval (t : X) : p.eval (f t) = ∑ j : p.support, p.coeff j * f t ^ (j : ℕ) := by
-    simp only [Polynomial.eval_eq_sum, Polynomial.sum_def, Finset.sum_coe_sort]
-    rw [Finset.sum_attach]
+    rw [Polynomial.eval_eq_sum, Polynomial.sum_def]
+    exact (Finset.sum_coe_sort p.support (fun j : ℕ ↦ p.coeff j * f t ^ j)).symm
   apply ext_inner_left ℂ
   intro y
   rw [P.inner_spectralIntegral_apply]
