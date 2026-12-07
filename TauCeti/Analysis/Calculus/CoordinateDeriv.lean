@@ -333,6 +333,14 @@ theorem coordinateDeriv_neg (α : List (Fin n)) (f : CoordinateSpace n → A) :
     rw [coordinateDeriv_cons, ih, fderiv_neg, neg_apply, Pi.neg_apply,
       coordinateDeriv_cons]
 
+/-- Coordinate derivatives along a word of length `k` of a difference of `C^k` functions are the
+difference of the coordinate derivatives. -/
+theorem coordinateDeriv_sub (α : List (Fin n)) {f g : CoordinateSpace n → A}
+    (hf : ContDiff ℝ α.length f) (hg : ContDiff ℝ α.length g) :
+    coordinateDeriv α (f - g) = coordinateDeriv α f - coordinateDeriv α g := by
+  rw [sub_eq_add_neg, coordinateDeriv_add α hf (by simpa only [Pi.neg_def] using hg.neg),
+    coordinateDeriv_neg, sub_eq_add_neg]
+
 @[simp]
 theorem coordinateDeriv_zero (α : List (Fin n)) :
     coordinateDeriv α (0 : CoordinateSpace n → A) = 0 := by
