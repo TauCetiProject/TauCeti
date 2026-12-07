@@ -99,7 +99,8 @@ equation gives
 The first two terms are small by the first-order bound and the bound `B`. In the last two, `D s₁`
 decays exponentially away from the zeros of `D₁` while `1 - s₂` decays away from those of `D₂`, and
 the two zero sets are at distance at least `δ`. Such overlaps of derivatives of every order of the
-two defects `1 - s₁` and `1 - s₂` are at most a constant times `exp (-(c δ))`
+two defects `1 - s₁` and `1 - s₂`, given global bounds on those derivatives, are at most a constant
+times `exp (-(c δ))`
 (`exists_norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_mul_norm_iteratedFDeriv_le_mul_exp`).
 The interior estimate for the derivatives of a solution of Poisson's equation
 (`TauCeti.norm_iteratedFDeriv_succ_le_of_norm_iteratedFDeriv_laplacian_le`) then bounds

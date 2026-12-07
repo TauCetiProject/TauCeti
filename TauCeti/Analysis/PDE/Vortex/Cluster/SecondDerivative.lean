@@ -539,11 +539,14 @@ difference `a - a'` of `u · x` and the product field `mulField y₁ y₂`
 
 `‖D² (a - a')‖ ≤ K exp (-(c δ))`
 
-at every point, since `a - a' = i ⋆d log |h|`
-(`TauCeti.Vortex.norm_iteratedFDeriv_connectionDifferenceCLM_gaugeTransform_mulField_le`). With
-`exists_norm_iteratedFDeriv_two_sectionValue_gaugeTransform_sub_mulField_le_mul_exp`, the second
-derivatives of `u · x` and of the product field are exponentially close in the separation. The
-constants depend only on `m₁`, `m₂`, `c` and `B`. -/
+at every point. Indeed `a - a' = i ⋆d log |h|`
+(`TauCeti.Vortex.connectionDifferenceCLM_gaugeTransform_mulField_eq`), so `‖D² (a - a')‖` is at
+most `‖D³ log |h|²‖`
+(`TauCeti.Vortex.norm_iteratedFDeriv_connectionDifferenceCLM_gaugeTransform_mulField_le`). This
+bound and `exists_norm_iteratedFDeriv_two_sectionValue_gaugeTransform_sub_mulField_le_mul_exp`
+bound the second derivatives of the connection difference and of the section difference
+separately; they are not combined here into one bound on the whole field difference. The constants
+depend only on `m₁`, `m₂`, `c` and `B`. -/
 theorem exists_norm_iteratedFDeriv_two_connectionDifferenceCLM_gaugeTransform_mulField_le_mul_exp
     (m₁ m₂ : ℕ) {c : ℝ} (B : ℝ) (hc₀ : 0 < c) (hc : c < 1 / 2) :
     ∃ K δ₀, ∀ (x y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ) (h : ℂ → ℂ)
