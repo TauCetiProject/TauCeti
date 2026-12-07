@@ -151,8 +151,10 @@ theorem iteratedDeriv_logDeriv_Gammaℝ {m : ℕ} (hm : 1 ≤ m) {s : ℂ} (hs :
       (by fun_prop)).div_const).contDiffAt
   rw [heq.iteratedDeriv_eq, iteratedDeriv_fun_sub hψ contDiffAt_const, iteratedDeriv_const,
     iteratedDeriv_div_const, TauCeti.iteratedDeriv_comp_mul_left m 2⁻¹ digamma, ← polygamma_def]
-  simp only [Nat.one_le_iff_ne_zero.mp hm, ↓reduceIte, sub_zero, smul_eq_mul]
-  rw [inv_pow, inv_mul_eq_div, inv_mul_eq_div, pow_succ, div_div]
+  simp only [Nat.one_le_iff_ne_zero.mp hm, ↓reduceIte, sub_zero, smul_eq_mul, inv_pow,
+    inv_mul_eq_div]
+  field_simp
+  ring
 
 /-- The real-place logarithmic derivative is continuous on the positive half-plane. -/
 theorem continuousOn_logDeriv_Gammaℝ :

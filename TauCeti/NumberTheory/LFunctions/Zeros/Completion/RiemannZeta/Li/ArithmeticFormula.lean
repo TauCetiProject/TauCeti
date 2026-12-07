@@ -144,10 +144,10 @@ private theorem choose_div_factorial_mul_iteratedDeriv_logDeriv_riemannXi_one (N
             riemannZeta ((k + 2 : ℕ) : ℂ) -
           (N + 1).choose (k + 1 + 1) * zetaLogDerivCoeff (k + 1) := by
   have hk : ((k + 1)! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (k + 1).factorial_ne_zero
+  -- align the argument of `ζ` with the statement's `k + 2`
   have hk2 : ((k + 1 : ℕ) : ℂ) + 1 = ((k + 2 : ℕ) : ℂ) := by push_cast; ring
-  rw [iteratedDeriv_logDeriv_riemannXi_one (by omega), div_mul_eq_mul_div, mul_left_comm,
-    mul_div_cancel_left₀ _ hk, hk2]
-  ring
+  rw [iteratedDeriv_logDeriv_riemannXi_one (by omega), hk2]
+  field_simp
 
 /-- The alternating binomial sum `∑_{k=2}^{N+1} (-1)^(k-1) C(N + 1, k) = -N`, which collects the
 contribution of `1/s` to Leibniz's rule. -/
