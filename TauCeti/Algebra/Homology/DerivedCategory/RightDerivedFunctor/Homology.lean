@@ -88,6 +88,22 @@ instance : IsIso (whiskerRight (singleToInjectiveResolutions (C := C)) Qh) :=
     inferInstanceAs (IsIso (Qh.map _))
   NatIso.isIso_of_isIso_app _
 
+variable (C) in
+/-- In the derived category, an object `X` placed in degree `0` is identified with its injective
+resolution, extended by zero to a complex indexed by `ℤ`, naturally in `X`, through the
+quasi-isomorphism `X[0] ⟶ I`. -/
+def singleFunctorIsoInjectiveResolutionsCompQh :
+    singleFunctor C 0 ≅
+      (injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C) ⋙ Qh :=
+  singleFunctorIsoCompQ C 0 ≪≫ isoWhiskerLeft _ (quotientCompQhIso C).symm ≪≫
+    asIso (whiskerRight singleToInjectiveResolutions Qh)
+
+lemma singleFunctorIsoInjectiveResolutionsCompQh_hom_app (X : C) :
+    (singleFunctorIsoInjectiveResolutionsCompQh C).hom.app X =
+      (singleFunctorIsoCompQ C 0).hom.app X ≫ (quotientCompQhIso C).inv.app _ ≫
+        Qh.map ((HomotopyCategory.quotient C _).map (injectiveResolution X).ι') :=
+  (rfl)
+
 variable [HasKInjectiveResolutions C]
 
 instance : IsIso (whiskerLeft
@@ -106,14 +122,47 @@ category. -/
 def singleFunctorCompKInjectiveReplacementIso :
     singleFunctor C 0 ⋙ kInjectiveReplacement C ≅
       injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C :=
-  isoWhiskerRight
-      (singleFunctorIsoCompQ C 0 ≪≫ isoWhiskerLeft _ (quotientCompQhIso C).symm ≪≫
-        asIso (whiskerRight singleToInjectiveResolutions Qh)) _ ≪≫
+  isoWhiskerRight (singleFunctorIsoInjectiveResolutionsCompQh C) _ ≪≫
     (asIso (whiskerLeft _ (kInjectiveReplacementAdjunction C).unit)).symm
 
 end TauCeti
 
 namespace CategoryTheory.Functor
+
+section
+
+variable {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{w'} D]
+  (F : C ⥤ D) [F.Additive]
+
+/-- The cohomology in the derived category of `F` applied to the injective resolution of `X`,
+extended by zero to a complex indexed by `ℤ`, is the classical right derived functor `RⁿF(X)`,
+naturally in `X`. -/
+def extendInjectiveResolutionsHomologyIso (n : ℕ) :
+    injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C ⋙
+      F.mapHomotopyCategory _ ⋙ Qh ⋙ homologyFunctor D n ≅ F.rightDerived n :=
+  isoWhiskerLeft (injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C ⋙
+      F.mapHomotopyCategory _) (homologyFunctorFactorsh D n) ≪≫
+    isoWhiskerLeft (injectiveResolutions C)
+      (isoWhiskerRight (F.mapHomotopyCategoryExtendIso ComplexShape.embeddingUpNat)
+          (HomotopyCategory.homologyFunctor D _ n) ≪≫
+        isoWhiskerLeft (F.mapHomotopyCategory _)
+          (ComplexShape.embeddingUpNat.extendHomotopyFunctorCompHomologyFunctorIso D (j := n) rfl))
+
+/-- The identification of `Hⁿ(F(I))` with `RⁿF(X)` is the composite of the comparisons of
+cohomology in the derived category, in the homotopy category and along the extension of complexes
+indexed by `ℕ` to complexes indexed by `ℤ`. -/
+lemma extendInjectiveResolutionsHomologyIso_hom_app (n : ℕ) (X : C) :
+    (F.extendInjectiveResolutionsHomologyIso n).hom.app X =
+      (homologyFunctorFactorsh D n).hom.app _ ≫
+      (HomotopyCategory.homologyFunctor D (ComplexShape.up ℤ) n).map
+        ((F.mapHomotopyCategoryExtendIso ComplexShape.embeddingUpNat).hom.app
+          ((injectiveResolutions C).obj X)) ≫
+      (ComplexShape.embeddingUpNat.extendHomotopyFunctorCompHomologyFunctorIso D
+        (j := n) (j' := n) rfl).hom.app
+          ((F.mapHomotopyCategory _).obj ((injectiveResolutions C).obj X)) :=
+  (rfl)
+
+end
 
 variable [HasDerivedCategory.{w} C] [TauCeti.HasKInjectiveResolutions C]
   {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{w'} D]
@@ -138,13 +187,7 @@ def rightDerivedFunctorHomologyIso (n : ℕ) :
       (isoWhiskerRight F.rightDerivedFunctorIsoKInjectiveReplacement (homologyFunctor D n)) ≪≫
     isoWhiskerRight (TauCeti.singleFunctorCompKInjectiveReplacementIso C)
       (F.mapHomotopyCategory _ ⋙ Qh ⋙ homologyFunctor D n) ≪≫
-    isoWhiskerLeft (injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C ⋙
-      F.mapHomotopyCategory _) (homologyFunctorFactorsh D n) ≪≫
-    isoWhiskerLeft (injectiveResolutions C)
-      (isoWhiskerRight (F.mapHomotopyCategoryExtendIso ComplexShape.embeddingUpNat)
-          (HomotopyCategory.homologyFunctor D _ n) ≪≫
-        isoWhiskerLeft (F.mapHomotopyCategory _)
-          (ComplexShape.embeddingUpNat.extendHomotopyFunctorCompHomologyFunctorIso D (j := n) rfl))
+    F.extendInjectiveResolutionsHomologyIso n
 
 /-- The identification `Hⁿ(RF(X[0])) ≅ RⁿF(X)` is the map induced on `Hⁿ` by the identification
 of the K-injective replacement of `X[0]` with the injective resolution of `X`
@@ -167,7 +210,7 @@ lemma rightDerivedFunctorHomologyIso_hom_app (n : ℕ) (X : C) :
   dsimp only [rightDerivedFunctorHomologyIso, Iso.trans_hom, NatTrans.comp_app,
     isoWhiskerLeft_hom, isoWhiskerRight_hom, whiskerLeft_app, whiskerRight_app,
     Functor.associator_hom_app, Functor.associator_inv_app, Iso.symm_hom]
-  simp only [Functor.map_comp, Category.assoc]
+  simp only [Functor.map_comp, Category.assoc, extendInjectiveResolutionsHomologyIso_hom_app]
   -- The remaining components of the whiskered isomorphisms are equal to those of the statement
   -- by definition of whiskering and of `Functor.comp`.
   rfl
@@ -222,9 +265,8 @@ private lemma homologyFunctor_map_rightDerivedFunctorSingleUnit_app_comp (X : C)
         (quotientCompQhIso C).inv.app _ ≫ Qh.map ((HomotopyCategory.quotient C _).map I.ι')) ≫
       CategoryTheory.inv ((TauCeti.kInjectiveReplacementAdjunction C).unit.app E) := by
     simp only [TauCeti.singleFunctorCompKInjectiveReplacementIso, Iso.trans_hom, Iso.symm_hom,
-      asIso_inv, NatTrans.comp_app, isoWhiskerRight_hom, whiskerRight_app, isoWhiskerLeft_hom,
-      whiskerLeft_app, asIso_hom, TauCeti.singleToInjectiveResolutions_app, Functor.map_comp,
-      Category.assoc, NatIso.isIso_inv_app]
+      asIso_inv, NatTrans.comp_app, isoWhiskerRight_hom, whiskerRight_app,
+      TauCeti.singleFunctorIsoInjectiveResolutionsCompQh_hom_app, NatIso.isIso_inv_app]
     -- `Functor.comp` and the whiskered transformations evaluate by definition.
     rfl
   have hM : (F.rightDerivedFunctorSingleUnit 0).app X ≫

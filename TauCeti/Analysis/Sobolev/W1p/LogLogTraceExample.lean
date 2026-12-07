@@ -57,10 +57,10 @@ simplest choice.
 All integrability statements are reduced to one-variable integrals by
 `TauCeti.integrableOn_fun_norm_sub_addHaar`, Mathlib's polar formula
 `integrableOn_fun_norm_addHaar` translated to the singularity `1`. The radial calculus of
-`log log (4 / r)` on `(0, 2)` is shared with the interior example `TauCeti.logLogInterior`:
-`Real.hasDerivAt_log_log_const_div`, `Real.tendsto_log_log_const_div_nhdsNE_zero`,
-`TauCeti.integrableOn_mul_log_log_const_div_pow` and
-`TauCeti.integrableOn_mul_inv_mul_log_const_div_sq`.
+`log log (4 / r)` on `(0, 2)` shares `Real.hasDerivAt_log_log_const_div` and
+`Real.tendsto_log_log_const_div_nhdsNE_zero` with the interior example `TauCeti.logLogInterior`;
+the planar integrability bounds `TauCeti.integrableOn_mul_log_log_const_div_pow` and
+`TauCeti.integrableOn_mul_inv_mul_log_const_div_sq` are used here.
 
 ## References
 

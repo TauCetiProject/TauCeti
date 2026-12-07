@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.Comp.Basic
+public import TauCeti.LinearAlgebra.Prod
 import TauCeti.LinearAlgebra.Exact
-import TauCeti.LinearAlgebra.Prod
 
 /-!
 # The determinant line of a map augmented by finitely many linear conditions
@@ -42,7 +42,9 @@ counted.
 * `LinearMap.detLineFstEquiv`: the determinant line of the projection `N × V → N` is `det V`.
 * `LinearMap.detLineEquivProd`: the isomorphism `det f ≃ det (f.prod g) ⊗ det V`.
 * `LinearMap.detLineEquivOfBijectiveProd`: for bijective `f.prod g`, the isomorphism
-  `det f ≃ det V`, with its value `LinearMap.coe_detLineEquivOfBijectiveProd_tmul` and its
+  `det f ≃ det V`, with its value `LinearMap.coe_detLineEquivOfBijectiveProd_tmul`, its
+  factorization through the kernel of `f`
+  (`LinearMap.detLineEquivOfBijectiveProd_eq_detLineEquivOfSurjective_trans`) and its
   naturality in `g` (`LinearMap.detLineEquivOfBijectiveProd_eq_trans_detLineCongr`).
 
 ## References
@@ -256,6 +258,29 @@ theorem coe_detLineEquivOfBijectiveProd_tmul (h : Function.Bijective (f.prod g))
   -- `fst ∘ₗ f.prod g` is `f` by definition (`LinearMap.fst_prod` is proved by `rfl`), and
   -- `((f.prod g) x).2` is `g x`.
   coe_lid_detLineCompEquiv_fst_tmul (f.prod g) h u φ e
+
+/-- **`LinearMap.detLineEquivOfBijectiveProd` through the kernel.** For bijective `f.prod g`, the
+map `f` is onto, so its determinant line is that of its kernel
+(`LinearMap.detLineEquivOfSurjective`), and `g` maps the kernel of `f` isomorphically onto `V`.
+The isomorphism `det f ≃ det V` is the composite of these two identifications. -/
+theorem detLineEquivOfBijectiveProd_eq_detLineEquivOfSurjective_trans
+    (h : Function.Bijective (f.prod g)) :
+    f.detLineEquivOfBijectiveProd g h =
+      f.detLineEquivOfSurjective (Prod.fst_surjective.comp h.2) ≪≫ₗ
+        (LinearEquiv.ofBijective (g.domRestrict (ker f))
+          (bijective_domRestrict_of_bijective_prod h)).detLineCongr := by
+  have := finite_ker_of_injective_prod h.1
+  -- Both sides are linear, so it suffices to compare them on `u₁ ∧ ⋯ ∧ uₙ ⊗ φ`.
+  refine LinearEquiv.toLinearMap_injective (TensorProduct.ext ?_)
+  refine LinearMap.ext_on_range (exteriorPower.ιMulti_span K _ (ker f))
+    fun u ↦ LinearMap.ext fun φ ↦ Subtype.ext ?_
+  simp only [compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply, coe_detLineEquivOfBijectiveProd_tmul f g h u φ 0]
+  rw [detLineEquivOfSurjective_tmul_ιMulti (Prod.fst_surjective.comp h.2) _ φ 0, map_smul,
+    SetLike.val_smul, LinearEquiv.coe_detLineCongr, exteriorPower.ιMulti_apply_coe,
+    ExteriorAlgebra.map_apply_ιMulti]
+  -- The two families agree by definition: `LinearEquiv.ofBijective_apply` is proved by `rfl`.
+  congr 2
 
 /-- **Naturality of `LinearMap.detLineEquivOfBijectiveProd` in the conditions.** If the conditions
 `g'` are the conditions `g` followed by an isomorphism `ψ : V ≃ V'`, the isomorphism

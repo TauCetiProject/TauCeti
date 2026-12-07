@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 public import TauCeti.Analysis.Calculus.DifferentialForm.Poincare
 public import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
+public import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 
 /-!
 # Gradient fields on star-convex sets
@@ -35,6 +38,12 @@ So the derivative of a differentiable gradient field is symmetric, `∂ⱼ hᵢ 
 (`TauCeti.fderiv_dotProduct_comm_of_eventually_hasFDerivAt`), by Mathlib's
 `second_derivative_symmetric_of_eventually_of_real`, and conversely on an open star-convex set
 (`StarConvex.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_dotProduct_comm`).
+
+On the dual `E*` of a finite-dimensional space, write a gradient as `dF(c) = b ↦ b (k c)` for a
+map `k : E* → E`. A smooth such gradient on an open set `W` can be cut off to a gradient on all of
+`E*` which agrees with it near a closed subset of `W` and vanishes outside a closed subset of `W`
+(`TauCeti.exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed`), by cutting off the potential `F`
+(`ContDiffOn.exists_contDiff_eventuallyEq_on_isClosed`).
 
 ## References
 
@@ -92,6 +101,47 @@ theorem fderiv_dotProduct_comm_of_eventually_hasFDerivAt {S : (ι → ℝ) → �
     DifferentiableAt.fun_sum fun j _ ↦ (differentiableAt_pi.1 hh j).smul_const _
   rw [← fderiv_sum_smul_proj_apply hh, ← fderiv_sum_smul_proj_apply hh]
   exact second_derivative_symmetric_of_eventually_of_real hS hL.hasFDerivAt v w
+
+section Cutoff
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **Cutting off a gradient.** Let `F` be a function on an open set `W` of the dual `E*` of a
+finite-dimensional space whose differential at `c ∈ W` is `b ↦ b (k c)` for a smooth `k : E* → E`
+on `W`, and let `K ⊆ W` be closed. Then there are a smooth `k' : E* → E` and a function `F'` on all
+of `E*` with differential `b ↦ b (k' c)` at every `c`, such that `k' = k` on an open neighbourhood
+`O` of `K` and `k'` vanishes outside a closed subset `D` of `W`. -/
+theorem exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed {W K : Set (StrongDual ℝ E)}
+    (hW : IsOpen W) (hK : IsClosed K) (hKW : K ⊆ W) {k : StrongDual ℝ E → E}
+    {F : StrongDual ℝ E → ℝ} (hk : ContDiffOn ℝ ∞ k W)
+    (hF : ∀ c ∈ W, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) :
+    ∃ (k' : StrongDual ℝ E → E) (F' : StrongDual ℝ E → ℝ) (O D : Set (StrongDual ℝ E)),
+      IsOpen O ∧ K ⊆ O ∧ IsClosed D ∧ D ⊆ W ∧ ContDiff ℝ ∞ k' ∧
+      (∀ c, HasFDerivAt F' (NormedSpace.inclusionInDoubleDual ℝ E (k' c)) c) ∧
+      EqOn k' k O ∧ ∀ c ∉ D, k' c = 0 := by
+  -- `F` is smooth on `W`, its differential being the smooth map `c ↦ b ↦ b (k c)`.
+  have hFs : ContDiffOn ℝ ∞ F W := by
+    refine (contDiffOn_infty_iff_fderiv_of_isOpen hW).2
+      ⟨fun c hc ↦ (hF c hc).differentiableAt.differentiableWithinAt, ?_⟩
+    exact ((NormedSpace.inclusionInDoubleDual ℝ E).contDiff.comp_contDiffOn hk).congr
+      fun c hc ↦ by rw [(hF c hc).fderiv, Function.comp_apply]
+  -- Cut `F` off to a smooth `G`, equal to `F` near `K` and vanishing off `tsupport G ⊆ W`; then
+  -- `k'` is the gradient of `G`.
+  obtain ⟨G, hG, hGW, -, hGF⟩ := hFs.exists_contDiff_eventuallyEq_on_isClosed hK hW hKW
+  refine ⟨fun c ↦ (inclusionInDoubleDualEquiv ℝ E).symm (fderiv ℝ G c), G,
+    {c | G =ᶠ[𝓝 c] F} ∩ W, tsupport G, isOpen_setOfPred_eventually_nhds.inter hW,
+    fun c hc ↦ ⟨hGF c hc, hKW hc⟩, isClosed_tsupport G, hGW,
+    (hG.fderiv_right (m := ∞) le_rfl).continuousLinearMap_comp
+      ((inclusionInDoubleDualEquiv ℝ E).symm : StrongDual ℝ (StrongDual ℝ E) →L[ℝ] E),
+    fun c ↦ ?_, fun c hc ↦ ?_, fun c hc ↦ ?_⟩
+  · rw [← inclusionInDoubleDualEquiv_apply, ContinuousLinearEquiv.apply_symm_apply]
+    exact (hG.differentiable (by simp) c).hasFDerivAt
+  · dsimp only
+    rw [hc.1.fderiv_eq, (hF c hc.2).fderiv, ← inclusionInDoubleDualEquiv_apply,
+      ContinuousLinearEquiv.symm_apply_apply]
+  · simp [fderiv_of_notMem_tsupport ℝ hc]
+
+end Cutoff
 
 end TauCeti
 

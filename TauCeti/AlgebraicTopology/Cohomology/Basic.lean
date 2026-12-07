@@ -175,11 +175,26 @@ instance isIso_singularCohomologyMap_of_isIso {X Y : TopCat.{w}} (f : X ⟶ Y) [
   ⟨TopCat.singularCohomologyMap (inv f) n, by
     simp [← singularCohomologyMap_comp]⟩
 
+/-- Pulling back along `f` commutes with reading a class in an equal degree. -/
+lemma singularCohomologyMap_cast {X Y : TopCat.{w}} (f : X ⟶ Y) {n m : ℕ} (h : n = m)
+    (a : Y.singularCohomology R k M n) :
+    TopCat.singularCohomologyMap f m (h ▸ a) = h ▸ TopCat.singularCohomologyMap f n a := by
+  subst h
+  rfl
+
+/-- A class read in an equal degree vanishes exactly when the class does. -/
+lemma singularCohomology_cast_eq_zero_iff {X : TopCat.{w}} {n m : ℕ} (h : n = m)
+    (a : X.singularCohomology R k M n) :
+    (h ▸ a : X.singularCohomology R k M m) = 0 ↔ a = 0 := by
+  subst h
+  rfl
+
 omit [Linear k C] in
 variable (R M) in
 /-- Singular cohomology does not depend on how the `k`-linear structure of `C` is presented: along
 an equality `L₁ = L₂` of `k`-linear structures, the identification `eqToHom` of the two cohomology
 modules commutes with the maps induced by continuous maps. -/
+@[elementwise]
 lemma singularCohomologyMap_comp_eqToHom (L₁ L₂ : Linear k C) (h : L₁ = L₂) {X Y : TopCat.{w}}
     (f : X ⟶ Y) (n : ℕ) :
     @TopCat.singularCohomologyMap _ _ _ _ R k _ L₁ M X Y f n ≫

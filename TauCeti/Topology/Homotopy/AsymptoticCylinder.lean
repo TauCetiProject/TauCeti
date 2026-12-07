@@ -264,6 +264,18 @@ theorem continuous_asymptoticLoopHomotopy_family {Λ : Type*} [TopologicalSpace 
       asymptoticLoopHomotopy (hw q.1) (hloop q.1) (h₀ q.1) (h₁ q.1) q.2 :=
   continuous_asymptoticLoopFun_family hW hγ₀ hγ₁ H₀ H₁
 
+/-- Equal cylinders trace equal free homotopies of loops, whatever the proofs of their
+hypotheses. -/
+theorem asymptoticLoopHomotopy_congr {w' : ℝ × ℝ → X} (h : w = w') {hw : Continuous w}
+    {hloop : ∀ s, w (s, 0) = w (s, 1)} {h₀ : ∀ t : I, Tendsto w (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t))}
+    {h₁ : ∀ t : I, Tendsto w (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t))} {hw' : Continuous w'}
+    {hloop' : ∀ s, w' (s, 0) = w' (s, 1)}
+    {h₀' : ∀ t : I, Tendsto w' (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t))}
+    {h₁' : ∀ t : I, Tendsto w' (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t))} :
+    asymptoticLoopHomotopy hw hloop h₀ h₁ = asymptoticLoopHomotopy hw' hloop' h₀' h₁' := by
+  subst h
+  rfl
+
 /-- **A stationary cylinder traces the constant homotopy.** If every loop of the cylinder is the
 loop `γ`, the free homotopy of loops it traces is the constant homotopy of `γ`. -/
 theorem asymptoticLoopHomotopy_eq_refl {γ : Path x x} (hw : Continuous w)
