@@ -44,7 +44,9 @@ the Fitting component `ker P(g)^N` and on the quotient are similar to `g`, since
 * `TauCeti.HallAlgebra.greenCuspidal_eq_neg_moebius_mul`: `C_η = -(μ ∗ β_η)`.
 * `TauCeti.HallAlgebra.greenCuspidal_mul_constOne`: `C_η ∗ 𝟙 = -β_η`.
 * `TauCeti.HallAlgebra.greenCuspidal_eq_zero_of_dim_eq_zero`,
-  `TauCeti.HallAlgebra.isCuspidal_greenCuspidal`: `C_η` vanishes in size `0` and is cuspidal.
+  `TauCeti.HallAlgebra.toClassFunction_greenCuspidal_of_isEmpty`,
+  `TauCeti.HallAlgebra.isCuspidal_greenCuspidal`: `C_η` vanishes in size `0` (and as a class
+  function on empty index types) and is cuspidal.
 * `TauCeti.HallAlgebra.IsCuspidal.exists_charpoly_eq_pow`: if `A` is cuspidal and `A(g) ≠ 0`, the
   characteristic polynomial of `g` is a power of an irreducible polynomial.
 * `TauCeti.HallAlgebra.greenCuspidal_ofEnd_eq_mul`: `C_η(g)` only depends on `η` at the elements
@@ -286,6 +288,17 @@ theorem greenCuspidal_eq_zero_of_dim_eq_zero {o : SimilarityClass k} (h : o.dim 
   refine Finset.sum_eq_zero fun U _ ↦ ?_
   rw [eigenvalueSum_eq_zero_of_dim_eq_zero K η (by simp [Module.finrank_zero_of_subsingleton]),
     zero_mul]
+
+/-- Green's cuspidal function `C_η` restricts to `0` on `GL n k` for every empty index type `n`. -/
+@[simp]
+theorem toClassFunction_greenCuspidal_of_isEmpty (n : Type*) [Fintype n] [DecidableEq n]
+    [IsEmpty n] :
+    (greenCuspidal (k := k) K η).toClassFunction n = 0 := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  have hdim : (ofEnd (Matrix.toLin' (g : Matrix n n k))).dim = 0 := by
+    rw [dim_ofEnd, Module.finrank_zero_of_subsingleton]
+  rw [toClassFunction_apply, greenCuspidal_eq_zero_of_dim_eq_zero (k := k) K η hdim,
+    Submodule.coe_zero, Pi.zero_apply]
 
 end Green
 
