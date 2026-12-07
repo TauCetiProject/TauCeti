@@ -245,7 +245,7 @@ private theorem forall_projective_colimit_iff :
         (∀ j, Projective (D.obj j)) → Projective (colimit D) :=
   have : ObjectProperty.IsClosedUnderIsomorphisms
       fun F : ModCat.{u} (SingleObj Aᵐᵒᵖ) ↦ Projective F :=
-    ⟨fun i h ↦ have := h; Projective.of_iso i h⟩
+    ⟨fun i h ↦ Projective.of_iso i h⟩
   forall_congr' fun J ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦
     ((moduleCatEquivModCat.{u} A).forall_prop_colimit_iff J
       (moduleCatEquivModCat.{u} A).map_projective_iff).symm

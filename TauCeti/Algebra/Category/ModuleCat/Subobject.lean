@@ -15,9 +15,9 @@ import Mathlib.Algebra.Category.ModuleCat.EpiMono
 The order isomorphism `ModuleCat.subobjectModule` sends a subobject to the range of its arrow,
 and its inverse represents a submodule by its subtype inclusion. We identify the underlying object
 with the submodule and characterize factorization through its arrow by pointwise membership.
-Under this correspondence the image subobject of a linear map is its range. Through any such
-identification of lattices, an object is nonzero exactly when the module is nontrivial
-(`OrderIso.nontrivial_iff_not_isZero`).
+Under this correspondence, the subobject represented by a monomorphism and the image subobject of a
+linear map both correspond to the range of that map. Through any such identification of lattices,
+an object is nonzero exactly when the module is nontrivial (`OrderIso.nontrivial_iff_not_isZero`).
 -/
 
 public section
@@ -42,6 +42,13 @@ theorem subobjectModule_imageSubobject {N : ModuleCat.{v} R} (f : N ⟶ M) :
     M.subobjectModule (imageSubobject f) = LinearMap.range f.hom := by
   rw [subobjectModule_apply]
   conv_rhs => rw [← imageSubobject_arrow_comp f, hom_comp,
+    LinearMap.range_comp_of_range_eq_top _ (range_eq_top_of_epi _)]
+
+/-- Under the order isomorphism between subobjects and submodules of a module, the subobject
+represented by a monomorphism is its range. -/
+theorem subobjectModule_mk {N : ModuleCat.{v} R} (f : N ⟶ M) [Mono f] :
+    M.subobjectModule (Subobject.mk f) = LinearMap.range f.hom := by
+  rw [subobjectModule_apply, ← Subobject.underlyingIso_hom_comp_eq_mk, hom_comp,
     LinearMap.range_comp_of_range_eq_top _ (range_eq_top_of_epi _)]
 
 /-- Two linear maps into the same module have the same image subobject exactly when they have the
