@@ -50,10 +50,11 @@ its power `ℓ^(n/|ℓ|)` of length `n`, and necklaces compare as their roots do
 necklace of `ℓ ≠ [⊤]` as `P x ⊤ʲ` with `x < ⊤`. Then the necklace of the next Lyndon word is
 `P y R` with `y > x`; if `ℓ` is periodic the next Lyndon word has length `n`; and the part of the
 word from the block of `ℓ` on begins with the necklace of `ℓ` followed by its first `|ℓ| - j - 1`
-letters. The word ends with `⊤ⁿ`. A word of length `n` is a rotation of a necklace; it is found
-either inside the necklace followed by its beginning, or as the tail `⊤ʳ` of the Lyndon word
-just before the least Lyndon word whose necklace begins with the rest of the word. Counting
-positions against words gives uniqueness.
+letters. Over an alphabet with at least two letters the word ends with `⊤ⁿ`. A word of length
+`n` is a rotation of a necklace; it is found either inside the necklace followed by its
+beginning, or as the tail `⊤ʳ` of the Lyndon word just before the least Lyndon word whose
+necklace begins with the rest of the word. Counting positions against words gives uniqueness.
+Over a one-letter alphabet the word is `[⊤]`, of length `1 = |α|ⁿ`, and every position works.
 
 ## References
 
