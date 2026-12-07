@@ -46,15 +46,17 @@ def galoisAction : G →* (ACris p ξ →ₐ[ℤ_[p]] ACris p ξ) where
   map_one' := by
     apply AlgHom.ext
     intro x
-    change map p hξ hξ (PadicComplexInt.galoisEquiv (1 : G)).toRingHom x = x
-    rw [PadicComplexInt.galoisEquiv_one, RingEquiv.toRingHom_refl', map_id, RingHom.id_apply]
+    have h : (PadicComplexInt.galoisEquiv (1 : G)).toRingHom = RingHom.id O := by
+      rw [PadicComplexInt.galoisEquiv_one, RingEquiv.toRingHom_refl']
+    simp only [AlgHom.coe_mk, AlgHom.one_apply, h, map_id, RingHom.id_apply]
   map_mul' g h := by
     apply AlgHom.ext
     intro x
-    change map p hξ hξ (PadicComplexInt.galoisEquiv (g * h)).toRingHom x =
-      map p hξ hξ (PadicComplexInt.galoisEquiv g).toRingHom
-        (map p hξ hξ (PadicComplexInt.galoisEquiv h).toRingHom x)
-    rw [PadicComplexInt.galoisEquiv_mul_toRingHom, map_comp, RingHom.comp_apply]
+    have hcomp : map p hξ hξ (PadicComplexInt.galoisEquiv (g * h)).toRingHom =
+        (map p hξ hξ (PadicComplexInt.galoisEquiv g).toRingHom).comp
+          (map p hξ hξ (PadicComplexInt.galoisEquiv h).toRingHom) := by
+      rw [PadicComplexInt.galoisEquiv_mul_toRingHom, map_comp]
+    exact DFunLike.congr_fun hcomp x
 
 /-- The integral action is induced by the Galois automorphism of the untilt. -/
 theorem galoisAction_apply (g : G) (a : ACris p ξ) :
