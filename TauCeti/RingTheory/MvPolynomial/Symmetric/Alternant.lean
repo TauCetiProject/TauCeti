@@ -70,6 +70,8 @@ sign appears: that is the dual Pieri rule.
 * `TauCeti.rename_equiv_alternant` and `TauCeti.alternant_card_lt_eq_prod`: renaming along a
   bijection of alphabets, and the Vandermonde product for an arbitrary injective order `l`: the
   alternant of the exponents `#{b | l b < l a}` is `∏ (X a - X b)` over the pairs `l b < l a`.
+* `TauCeti.sum_sign_smul_prod_X_pow_card_lt_eq_prod`: the same within the fibers of a map `f`,
+  as a signed sum over the permutations preserving the fibers.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
 * `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
@@ -297,6 +299,58 @@ theorem alternant_card_lt_eq_prod {β : Type*} [LinearOrder β] {l : σ → β}
   refine Finset.prod_congr rfl fun j _ => ?_
   rw [hfilter, Finset.prod_map]
   simp
+
+/-- **The Vandermonde alternant within the fibers of a map.** Let `f` map the alphabet into a
+linear order, `l` be a map into a linear order that is injective on each fiber of `f`, and `δ a`
+the number of letters `b` in the fiber of `a` with `l b < l a`. Then the signed sum of the
+monomials `∏ a, X (w a) ^ δ a` over the permutations `w` preserving the fibers of `f`
+(`TauCeti.fiberSubgroup f`) is the product of `X a - X b` over the pairs in a common fiber with
+`l b < l a`. -/
+theorem sum_sign_smul_prod_X_pow_card_lt_eq_prod {ι β : Type*} [LinearOrder ι] [LinearOrder β]
+    (f : σ → ι) {l : σ → β} (hl : ∀ a b, f a = f b → l a = l b → a = b) :
+    ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
+        Perm.sign w • ∏ a, (X (w a) : MvPolynomial σ R) ^ #{b | f b = f a ∧ l b < l a} =
+      ∏ a, ∏ b ∈ ({b | f b = f a ∧ l b < l a} : Finset σ), (X a - X b) := by
+  let M : Matrix σ σ (MvPolynomial σ R) :=
+    Matrix.of fun i j ↦ if f i = f j then X i ^ #{b | f b = f j ∧ l b < l j} else 0
+  -- In the Leibniz expansion of `det M`, only the permutations preserving the fibers contribute.
+  have h_det : M.det = ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
+      Perm.sign w • ∏ a, (X (w a) : MvPolynomial σ R) ^ #{b | f b = f a ∧ l b < l a} := by
+    rw [Matrix.det_apply, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun w _ ↦ ?_
+    split_ifs with hw
+    · simp [M, hw]
+    · obtain ⟨a, ha⟩ := not_forall.1 hw
+      rw [Finset.prod_eq_zero (mem_univ a) (by simp [M, ha]), smul_zero]
+  -- The letters of the fiber of `a` below `a` correspond to those of the subtype of the fiber.
+  have h_map (k : ι) (a : {a // f a = k}) :
+      ({b | l b < l a} : Finset {a // f a = k}).map (Function.Embedding.subtype _) =
+        ({b | f b = f a ∧ l b < l a} : Finset σ) := by
+    ext b
+    simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
+      Function.Embedding.coe_subtype, Subtype.exists, exists_and_right, exists_eq_right,
+      a.property, exists_prop]
+  -- `M` is block diagonal for `f`, and its block on a fiber is the alternant of that fiber.
+  have h_block (k : ι) : (M.toSquareBlock f k).det = ∏ a : {a // f a = k},
+      ∏ b ∈ ({b | f b = f a ∧ l b < l a} : Finset σ), (X (a : σ) - X b) := by
+    have h := congrArg (rename (R := R) Subtype.val)
+      (alternant_card_lt_eq_prod (σ := {a // f a = k}) (R := R) (l := l ∘ Subtype.val)
+        fun a b h ↦ Subtype.ext (hl a b (a.property.trans b.property.symm) h))
+    simp only [map_prod, map_sub, rename_X, alternant_def, AlgHom.map_det] at h
+    convert h using 2
+    · refine Matrix.ext fun i j ↦ ?_
+      have hc := (Finset.card_map _).symm.trans (congrArg Finset.card (h_map k j))
+      simp only [j.property] at hc
+      simp [M, Matrix.toSquareBlock, i.property, j.property, hc]
+    · rw [← h_map, Finset.prod_map]
+      rfl
+  have hM : M.BlockTriangular f := fun i j h ↦ by simp [M, h.ne']
+  rw [← h_det, hM.det, ← Finset.prod_fiberwise_of_maps_to (t := univ.image f) (g := f)
+    (fun a _ ↦ mem_image_of_mem f (mem_univ a))]
+  refine Finset.prod_congr rfl fun k _ ↦ ?_
+  rw [h_block]
+  exact (Finset.prod_subtype _ (fun a ↦ by simp)
+    fun i ↦ ∏ b ∈ ({b | f b = f i ∧ l b < l i} : Finset σ), (X i - X b)).symm
 
 /-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign. -/
 theorem alternant_rev_fin_val_eq_sign_smul (n : ℕ) :
