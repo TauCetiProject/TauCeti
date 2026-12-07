@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Non-integrability of `cos t / t` and `sin² t / t` at infinity
@@ -44,17 +45,6 @@ open scoped Real Topology
 
 namespace TauCeti
 
-/-- Integrability on `(a, ∞)` survives translating the function by `c ≥ 0`. -/
-private theorem integrableOn_Ioi_comp_add_of_nonneg {E : Type*} [NormedAddCommGroup E] {f : ℝ → E}
-    {a c : ℝ} (hc : 0 ≤ c) (hf : IntegrableOn f (Ioi a)) :
-    IntegrableOn (fun t => f (t + c)) (Ioi a) := by
-  have hind := ((integrable_indicator_iff measurableSet_Ioi).2 hf).comp_add_right c
-  refine hind.integrableOn.congr_fun (fun t ht => ?_) measurableSet_Ioi
-  have hmem : t + c ∈ Ioi a := by
-    simp only [Set.mem_Ioi] at ht ⊢
-    linarith
-  simp [Set.indicator_of_mem hmem]
-
 /-- For `a < t` with `0 < a`, the translate `t + π / 2` is at most `(1 + π / (2 a)) t`. -/
 private theorem add_pi_div_two_le_mul {a t : ℝ} (ha : 0 < a) (ht : a < t) :
     t + π / 2 ≤ (1 + π / (2 * a)) * t := by
@@ -69,7 +59,8 @@ theorem not_integrableOn_Ioi_cos_div {a : ℝ} (ha : 0 < a) :
     ¬ IntegrableOn (fun t : ℝ => Real.cos t / t) (Ioi a) := by
   intro hcos
   have hshift : IntegrableOn (fun t : ℝ => Real.cos (t + π / 2) / (t + π / 2)) (Ioi a) :=
-    integrableOn_Ioi_comp_add_of_nonneg (f := fun t : ℝ => Real.cos t / t) (by positivity) hcos
+    integrableOn_Ioi_comp_add_right_iff (f := fun t : ℝ => Real.cos t / t) (c := π / 2).2
+      (hcos.mono_set (Ioi_subset_Ioi (by linarith [Real.pi_pos])))
   have hsin : IntegrableOn (fun t : ℝ => |Real.sin t| / t) (Ioi a) := by
     refine Integrable.mono' (hshift.norm.const_mul (1 + π / (2 * a))) ?_ ?_
     · refine ContinuousOn.aestronglyMeasurable (fun t ht => ?_) measurableSet_Ioi
@@ -129,8 +120,8 @@ theorem not_integrableOn_Ioi_sin_sq_div {a : ℝ} (ha : 0 < a) :
   -- The translate by `π / 2` is `cos² t / (t + π / 2)`.
   have hshift : IntegrableOn (fun t : ℝ => Real.cos t ^ 2 / (t + π / 2)) (Ioi a) := by
     simpa only [Real.sin_add_pi_div_two] using
-      integrableOn_Ioi_comp_add_of_nonneg (f := fun t : ℝ => Real.sin t ^ 2 / t)
-        (by positivity : (0 : ℝ) ≤ π / 2) hsin
+      integrableOn_Ioi_comp_add_right_iff (f := fun t : ℝ => Real.sin t ^ 2 / t) (c := π / 2).2
+        (hsin.mono_set (Ioi_subset_Ioi (by linarith)))
   -- `t⁻¹ ≤ C (sin² t / t + cos² t / (t + π / 2))` with `C = 1 + π / (2 a)`, since
   -- `sin² t + cos² t = 1` and `t + π / 2 ≤ C t`.
   refine not_integrableOn_Ioi_inv (a := a) ?_
