@@ -20,9 +20,11 @@ element `ξ` of the Lie algebra of the circle acts on `V` by multiplication by t
 `ι_* ξ`, its image under the derivative at `1` of the inclusion `ι : Circle → ℂ`
 (`TauCeti.fundamentalLinearMap_circle_apply`). Since the generator of the rotations
 `t ↦ exp (t i)` has image `i` (`TauCeti.mvfderiv_coe_mfderiv_circleExp`), this generator acts by
-`v ↦ i • v`. The functional `ξ ↦ Im (ι_* ξ)` on the Lie algebra of the circle
-(`TauCeti.imCircleLieAlgebra`) takes the value `1` on this generator, so it is nonzero; the moment
-maps of circle actions on complex vector spaces are its multiples.
+`v ↦ i • v`. The same holds on the unit sphere of `V`, when its norm comes from a real inner
+product (`TauCeti.mvfderiv_coe_fundamentalVectorField_sphere`). The functional `ξ ↦ Im (ι_* ξ)` on
+the Lie algebra of the circle (`TauCeti.imCircleLieAlgebra`) takes the value `1` on this
+generator, so it is nonzero; the moment maps of circle actions on complex vector spaces are its
+multiples.
 
 These are the inputs for the moment maps of circle actions on complex vector spaces, such as the
 rotations of the phase space of a planar mechanical system.
@@ -33,6 +35,8 @@ rotations of the phase space of a planar mechanical system.
   circle is purely imaginary.
 * `TauCeti.fundamentalLinearMap_circle_apply`: the fundamental vector field of `ξ` is
   `v ↦ (ι_* ξ) • v`.
+* `TauCeti.mvfderiv_coe_fundamentalVectorField_sphere`: on the unit sphere, read in the ambient
+  space, it is again `z ↦ (ι_* ξ) • z`.
 * `TauCeti.mvfderiv_coe_mfderiv_circleExp_apply`: read in `ℂ`, the velocity of `Circle.exp` at `0`
   sends `t` to `t i`.
 * `TauCeti.imCircleLieAlgebra`, `TauCeti.imCircleLieAlgebra_mfderiv_circleExp`,
@@ -78,6 +82,33 @@ theorem fundamentalLinearMap_circle_apply (ξ : GroupLieAlgebra (𝓡 1) Circle)
     (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
   rw [fundamentalLinearMap_apply, horbit,
     mvfderiv_comp_apply_of_differentiableAt L.differentiableAt hcoe, L.fderiv,
+    ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply]
+
+/-- **The fundamental vector fields of the circle action on a sphere.** Read in the ambient space,
+the fundamental vector field of `ξ` for the circle acting by scalar multiplication on the unit
+sphere of a complex normed space whose norm comes from a real inner product is `z ↦ (ι_* ξ) • z`,
+where `ι_* ξ` is the image of `ξ` under the derivative at `1` of the inclusion `ι : Circle → ℂ`. -/
+theorem mvfderiv_coe_fundamentalVectorField_sphere {W : Type*} [NormedAddCommGroup W]
+    [InnerProductSpace ℝ W] [NormedSpace ℂ W] [IsScalarTower ℝ ℂ W] {d : ℕ}
+    [Fact (Module.finrank ℝ W = d + 1)] (ξ : GroupLieAlgebra (𝓡 1) Circle)
+    (z : Metric.sphere (0 : W) 1) :
+    mvfderiv (𝓡 d) ((↑) : Metric.sphere (0 : W) 1 → W) z (fundamentalVectorField (𝓡 d) ξ z) =
+      mvfderiv (𝓡 1) (fun u : Circle ↦ (u : ℂ)) 1 ξ • (z : W) := by
+  have hι : MDifferentiable (𝓡 d) 𝓘(ℝ, W) ((↑) : Metric.sphere (0 : W) 1 → W) :=
+    (contMDiff_coe_sphere (m := 1)).mdifferentiable one_ne_zero
+  have horbit : MDifferentiable (𝓡 1) (𝓡 d) fun u : Circle ↦ u • z :=
+    (ContMDiffSMul.contMDiff_smul_const (I := 𝓡 1) (I' := 𝓡 d) (n := ∞) z).mdifferentiable
+      (by simp)
+  have hcoe : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) (fun u : Circle ↦ (u : ℂ)) 1 :=
+    (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
+  -- Read in `W`, the orbit map of `z` is the inclusion of the circle followed by `c ↦ c • z`.
+  let L : ℂ →L[ℝ] W := (ContinuousLinearMap.id ℝ ℂ).smulRight (z : W)
+  have hcomp : ((↑) : Metric.sphere (0 : W) 1 → W) ∘ (fun u : Circle ↦ u • z) =
+      L ∘ fun u : Circle ↦ (u : ℂ) := by
+    funext u
+    simp [L]
+  rw [fundamentalVectorField_apply, ← mvfderiv_comp_apply_of_eq 1 (hι _) (horbit 1) (one_smul _ z),
+    hcomp, mvfderiv_comp_apply_of_differentiableAt L.differentiableAt hcoe, L.fderiv,
     ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply]
 
 /-- Read in `ℂ`, the velocity of `Circle.exp` at `0` sends `t` to `t i`: the scaled form of the
