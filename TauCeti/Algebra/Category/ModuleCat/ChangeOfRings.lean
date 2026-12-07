@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.LinearAlgebra.Matrix.BaseChange
 public import Mathlib.RingTheory.IsTensorProduct
+public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.Localization.BaseChange
@@ -543,6 +544,56 @@ theorem ExtendScalars.basis_apply {M : ModuleCat.{w} R} {ι : Type*} (b : Module
   let := f.toAlgebra
   rw [ExtendScalars.oneTmul_apply]
   exact b.baseChange_apply S i
+
+/-- With `S` an `R`-algebra through `f`, the span of `1 ⊗ P` is the base change of `P`. -/
+private theorem ExtendScalars.span_image_oneTmul_eq_baseChange {M : ModuleCat.{w} R}
+    (P : Submodule R M) :
+    letI := f.toAlgebra
+    Submodule.span S (ExtendScalars.oneTmul f M '' P) = P.baseChange S := by
+  let := f.toAlgebra
+  rw [Submodule.baseChange_eq_span, Submodule.map_coe]
+  rfl
+
+/-- A complementary pair `P, Q` is the internal direct sum of `![P, Q]`. -/
+private theorem isInternal_of_isCompl {M : Type*} [AddCommGroup M] [Module R M]
+    {P Q : Submodule R M} (h : IsCompl P Q) : DirectSum.IsInternal ![P, Q] :=
+  (DirectSum.isInternal_submodule_iff_isCompl ![P, Q] zero_ne_one
+    (Set.ext fun i ↦ by fin_cases i <;> simp)).mpr h
+
+/-- For a direct sum decomposition `M = P ⊕ Q`, the extension of scalars along `f` is the direct
+sum of the submodules spanned by `1 ⊗ P` and by `1 ⊗ Q`. -/
+theorem ExtendScalars.isCompl_span_image_oneTmul {M : ModuleCat.{w} R} {P Q : Submodule R M}
+    (h : IsCompl P Q) :
+    IsCompl (Submodule.span S (ExtendScalars.oneTmul f M '' P))
+      (Submodule.span S (ExtendScalars.oneTmul f M '' Q)) := by
+  let := f.toAlgebra
+  rw [ExtendScalars.span_image_oneTmul_eq_baseChange,
+    ExtendScalars.span_image_oneTmul_eq_baseChange]
+  exact (DirectSum.isInternal_submodule_iff_isCompl _ zero_ne_one
+    (Set.ext fun (i : Fin 2) ↦ by fin_cases i <;> simp)).mp
+    (DirectSum.IsInternal.baseChange (S := S) _ (isInternal_of_isCompl h))
+
+/-- For a direct summand `P` of `M` with a basis `(bᵢ)`, the elements `1 ⊗ bᵢ` form a basis of the
+submodule of the extension of scalars along `f` spanned by `1 ⊗ P`. -/
+noncomputable def ExtendScalars.basisSpanImageOneTmul {M : ModuleCat.{w} R} {P Q : Submodule R M}
+    (h : IsCompl P Q) {ι : Type*} (b : Module.Basis ι R P) :
+    Module.Basis ι S (Submodule.span S (ExtendScalars.oneTmul f M '' P)) :=
+  -- `S ⊗ P → S ⊗ M` is injective because `P` is a direct summand, so `S ⊗ P` is its image.
+  letI := f.toAlgebra
+  (b.baseChange S).map <|
+    (LinearEquiv.ofBijective (P.toBaseChange S) (show Function.Bijective (P.toBaseChange S) from
+      DirectSum.IsInternal.toBaseChange_bijective _ (isInternal_of_isCompl h) 0)).trans
+      (LinearEquiv.ofEq _ _ (ExtendScalars.span_image_oneTmul_eq_baseChange f P).symm)
+
+@[simp]
+theorem ExtendScalars.coe_basisSpanImageOneTmul_apply {M : ModuleCat.{w} R}
+    {P Q : Submodule R M} (h : IsCompl P Q) {ι : Type*} (b : Module.Basis ι R P) (i : ι) :
+    (ExtendScalars.basisSpanImageOneTmul f h b i : (extendScalars f).obj M) =
+      ExtendScalars.oneTmul f M (b i) := by
+  let := f.toAlgebra
+  rw [ExtendScalars.basisSpanImageOneTmul, Module.Basis.map_apply, Module.Basis.baseChange_apply]
+  -- `LinearEquiv.ofEq` and `Submodule.toBaseChange` act on `1 ⊗ bᵢ` as the identity of elements.
+  rfl
 
 end Cyclic
 
