@@ -741,29 +741,20 @@ private theorem eq_sum_nsmul_map_nthRoots_descendPow {g : ℂ → Multiset (ℂ 
   have hδ1 : δ ≤ 1 := hδρ.trans (pow_le_one₀ hρ.le hρ1)
   obtain ⟨-, -, hcov, -⟩ := eq_sum_map_nthRoots_descendPow (u := fun i ζ ↦ (u i ζ, N i))
     (g := g) hρ hρ1 hc hn hσ hinj hg hδ hδρ
-  -- the descended labelled branches carry the multiplicities, their roots the descended roots
-  -- replicating each labelled value `(w, N_q)` of the branch `q` by its label
-  have hexp (S : Finset (Quotient (Equiv.Perm.SameCycle.setoid σ))) :
-      ((∑ q ∈ S, (nthRoots (Function.minimalPeriod σ q.out) s).map
-        (descendPow (n / Function.minimalPeriod σ q.out) fun ζ ↦ (u q.out ζ, N q.out))).map
-          fun p ↦ Multiset.replicate p.2 p.1).sum =
-        ∑ q ∈ S, N q.out • (nthRoots (Function.minimalPeriod σ q.out) s).map
-          (descendPow (n / Function.minimalPeriod σ q.out) (u q.out)) := by
-    induction S using Finset.induction_on with
-    | empty => simp
-    | insert q S hq ih =>
-      rw [Finset.sum_insert hq, Finset.sum_insert hq, Multiset.map_add, Multiset.sum_add, ih]
-      congr 1
-      rw [← Multiset.sum_map_singleton (Multiset.map (descendPow _ (u q.out)) _),
-        ← Multiset.sum_map_nsmul, Multiset.map_map, Multiset.map_map]
-      refine congrArg Multiset.sum (Multiset.map_congr rfl fun t _ ↦ ?_)
-      simp [descendPow_prodMk_const, Multiset.nsmul_singleton]
   obtain ⟨ζ, hζ, rfl⟩ := ball_subset_image_pow_ball hρ.le hρ1 le_rfl
     (ball_subset_ball ((pow_le_of_le_one hδ.le hδ1 d.succ_ne_zero).trans hδρ) hs)
   have hRg : R (x + ζ ^ n) = ((g (ζ ^ n)).map fun p ↦ Multiset.replicate p.2 p.1).sum := by
     rw [hroots ζ hζ, hg ζ hζ, Multiset.map_map, Finset.sum_eq_multiset_sum]
     simp only [Function.comp_def]
-  rw [hRg, hcov _ hs, hexp]
+  rw [hRg, hcov _ hs, ← Multiset.coe_mapAddMonoidHom, map_sum, ← Multiset.coe_sumAddMonoidHom,
+    map_sum]
+  -- replicating each labelled value `(w, N_q)` of the branch `q` by its label
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [Multiset.coe_mapAddMonoidHom, Multiset.coe_sumAddMonoidHom,
+    ← Multiset.sum_map_singleton (Multiset.map (descendPow _ (u q.out)) _),
+    ← Multiset.sum_map_nsmul, Multiset.map_map, Multiset.map_map]
+  refine congrArg Multiset.sum (Multiset.map_congr rfl fun t _ ↦ ?_)
+  simp [descendPow_prodMk_const, Multiset.nsmul_singleton]
 
 /-- **Distinct descended branches meet only over `0`.** In the setting of
 `exists_perm_root_branches`, for `0 < δ ≤ ρⁿ`, the descended branches `t ↦ (t^(k_q), v_q(t))` of
