@@ -15,10 +15,10 @@ A positive definite form `A` of rank `n` is a lattice packing: in `FormSpace A`,
 `‖x‖² = xᵀAx`, the open balls of radius `ρ(A) = √(min A) / 2` about the points of `ℤⁿ` are
 pairwise disjoint, and in positive rank `ρ(A)` is the largest radius with this property. The
 *density* `Δ(A) = ω_n ρ(A)ⁿ / √(det A)`, with `ω_n` the volume `TauCeti.unitBallVolume n` of the
-unit ball, is the proportion of space covered by these balls, and the *center density*
-`δ(A) = ρ(A)ⁿ / √(det A) = Δ(A) / ω_n` removes the factor `ω_n`. Since the lattice `ℤⁿ` has
-covolume `√(det A)`, in positive rank the balls fill the fraction `Δ(A)` of every fundamental
-domain of `ℤⁿ`, so `Δ(A) ≤ 1`.
+unit ball, is in positive rank the proportion of space covered by these balls, and the
+*center density* `δ(A) = ρ(A)ⁿ / √(det A) = Δ(A) / ω_n` removes the factor `ω_n`. Since the
+lattice `ℤⁿ` has covolume `√(det A)`, in positive rank the balls fill the fraction `Δ(A)` of every
+fundamental domain of `ℤⁿ`, so `Δ(A) ≤ 1`.
 
 The packing radius is multiplied by `√c` under the scaling `A ↦ c • A` and unchanged by the
 action of `GL_n(ℤ)`; both densities are similarity invariants. Maximizing the density over forms
@@ -192,8 +192,9 @@ theorem Similar.centerDensity_eq {B : PosDefForm n} (h : Similar A B) :
   obtain ⟨c, hc, U, rfl⟩ := similar_def.1 h
   simp
 
-/-- The density `Δ(A) = ω_n δ(A)` of the lattice packing of `A`, the proportion of space covered
-by the packing balls. It is `1` in rank zero. -/
+/-- The density `Δ(A) = ω_n δ(A)` of the lattice packing of `A`: in positive rank, the proportion
+of space covered by the packing balls (see `measureReal_iUnion_ball_packingRadius_inter_div`). It
+is `1` in rank zero by convention. -/
 noncomputable def density : ℝ :=
   (unitBallVolume n).toReal * A.centerDensity
 
