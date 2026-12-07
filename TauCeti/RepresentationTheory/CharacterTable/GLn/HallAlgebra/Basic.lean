@@ -927,7 +927,7 @@ theorem toClassFunction_eigenvalueSum_congr {η₁ η₂ : K → ℂ} (hη : ∀
       (eigenvalueSum (k := k) K η₂).toClassFunction n := by
   refine Subtype.ext (funext fun g ↦ ?_)
   rw [toClassFunction_apply, toClassFunction_apply]
-  exact eigenvalueSum_ofEnd_congr_of_isUnit K (Matrix.isUnit_toLin'_coe g) hη
+  exact eigenvalueSum_ofEnd_congr_of_isUnit K (Matrix.isUnit_mulVecLin_iff.mpr g.isUnit) hη
 
 variable {V V' W : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V] [AddCommGroup V']
   [Module k V'] [Module.Finite k V'] [AddCommGroup W] [Module k W] [Module.Finite k W]

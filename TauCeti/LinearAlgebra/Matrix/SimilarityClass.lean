@@ -71,8 +71,6 @@ These classes index the class functions on all square matrices of the Hall algeb
   class of the corresponding block map `Module.End.blockTriangular`.
 * `TauCeti.SimilarityClass.isConj_of_ofEnd_toLin'_eq`: invertible matrices of the same class are
   conjugate in `GL n k`.
-* `Matrix.isUnit_toLin'_coe`: the linear map `Matrix.toLin' (g : Matrix n n R)` of an invertible
-  matrix `g : GL n R` is a unit.
 * `TauCeti.SimilarityClass.ofEnd_blockTriangular_of_isSemisimple`: a semisimple block triangular
   map is similar to its block diagonal part.
 * `TauCeti.SimilarityClass.ofEnd_blockTriangular_eq_of_sylvester`: on a Fitting component
@@ -768,17 +766,11 @@ theorem isUnit_rep_ofEnd_iff {k V : Type*} [Field k] [AddCommGroup V] [Module k 
       simpa [LinearEquiv.conj_apply] using (he (e.symm x)).symm
   exact (isUnit_map_iff (LinearEquiv.conjRingEquiv e) _).symm.trans (by rw [← hconj])
 
-/-- The linear map `Matrix.toLin' (g : Matrix n n R)` of an invertible matrix `g : GL n R` is a
-unit in `Module.End R (n → R)`. -/
-theorem _root_.Matrix.isUnit_toLin'_coe {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-    (g : GL n R) : IsUnit (Matrix.toLin' (g : Matrix n n R)) := by
-  rw [Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin]
-  exact (Matrix.GeneralLinearGroup.toLin g).isUnit
-
 /-- The similarity class of an invertible matrix `g : GL n k` has an invertible representative. -/
 theorem isUnit_rep_ofEnd_toLin' {k n : Type*} [Field k] [Fintype n] [DecidableEq n] (g : GL n k) :
-    IsUnit (ofEnd (Matrix.toLin' (g : Matrix n n k))).rep :=
-  (isUnit_rep_ofEnd_iff _).mpr (Matrix.isUnit_toLin'_coe g)
+    IsUnit (ofEnd (Matrix.toLin' (g : Matrix n n k))).rep := by
+  rw [isUnit_rep_ofEnd_iff, Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin]
+  exact (Matrix.GeneralLinearGroup.toLin g).isUnit
 
 /-- A similarity class `c` has an invertible representative if and only if it is the class of some
 `g : GL (Fin c.dim) k`. -/
