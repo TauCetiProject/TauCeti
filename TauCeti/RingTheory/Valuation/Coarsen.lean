@@ -101,6 +101,13 @@ theorem coarsenMapOfValueGroup_le_iff (H : ConvexSubgroup Γ₀ˣ) {a b : Γ₀}
     QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, quotient_le_iff, inv_mul_le_one_iff,
     mem_toSubgroup, ← Units.val_le_val, Units.val_mk0, Units.val_mk0]
 
+open Classical in
+/-- The coarsening map collapses a unit to `1` exactly when the unit lies in `H`. -/
+theorem coarsenMapOfValueGroup_coe_eq_one_iff (H : ConvexSubgroup Γ₀ˣ) (g : Γ₀ˣ) :
+    coarsenMapOfValueGroup H (g : Γ₀) = 1 ↔ g ∈ H := by
+  rw [coarsenMapOfValueGroup_apply_coe, ← WithZero.coe_one, WithZero.coe_inj,
+    QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff, mem_toSubgroup]
+
 end
 
 end TauCeti

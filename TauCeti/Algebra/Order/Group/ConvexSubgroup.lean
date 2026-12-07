@@ -212,6 +212,11 @@ theorem bot_toSubgroup : (⊥ : ConvexSubgroup Γ).toSubgroup = ⊥ :=
 theorem top_toSubgroup : (⊤ : ConvexSubgroup Γ).toSubgroup = ⊤ :=
   rfl
 
+/-- The quotient by a convex subgroup is nontrivial exactly when the subgroup is proper. -/
+theorem nontrivial_quotient_iff_ne_top {H : ConvexSubgroup Γ} :
+    Nontrivial (Γ ⧸ H.toSubgroup) ↔ H ≠ ⊤ := by
+  rw [QuotientGroup.nontrivial_iff, Ne, ← top_toSubgroup, toSubgroup_inj]
+
 /-- If `γ ∉ H` and `1 ≤ γ`, then no element above `γ` lies in `H`. -/
 theorem notMem_of_notMem_of_one_le_le (H : ConvexSubgroup Γ)
     {γ : Γ} (hγ : γ ∉ H) (hγ1 : 1 ≤ γ) {x : Γ} (hγx : γ ≤ x) : x ∉ H :=

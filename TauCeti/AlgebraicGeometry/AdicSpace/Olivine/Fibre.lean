@@ -96,10 +96,7 @@ theorem exists_not_isDiscrete_iff (z : spa Aplus) :
   · rintro ⟨x, rfl, hx⟩
     rw [coe_toSpa]
     exact isMicrobial_of_not_isDiscrete hx
-  · intro hz
-    obtain ⟨a, h, hsupp, hrank, htriv⟩ := isMicrobial_iff_exists_specializes.mp hz
-    exact ⟨⟨z.val, a, z.property, mem_spa_of_specializes_of_supp_eq z.property h hsupp htriv,
-      hrank, h, hsupp⟩, Subtype.ext (coe_toSpa _), (isDiscrete_iff _).not.mpr htriv⟩
+  · exact exists_not_isDiscrete_of_isMicrobial z
 
 /-- **A fibre has two points exactly over the discrete microbial points.** Over a Huber ring, the
 fibre of the projection over `z` has two points exactly when `z` is not analytic but is microbial:
