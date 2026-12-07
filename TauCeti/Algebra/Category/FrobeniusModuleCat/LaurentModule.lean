@@ -608,6 +608,29 @@ def toSkewLaurentModuleRestrictScalarsEquiv
       (m : (toSkewLaurentModule σ hσ).obj M) = _
     exact (toSkewLaurentModule_single_natCast_smul σ hσ M 0 a m).trans rfl
 
+/-- `toSkewLaurentModuleRestrictScalarsEquiv` is the identity on the common underlying carrier. -/
+@[simp]
+theorem toSkewLaurentModuleRestrictScalarsEquiv_apply
+    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
+    (M : FrobeniusModuleCat (σ : R →+* R))
+    (m : (ModuleCat.restrictScalars
+      (SkewMonoidAlgebra.singleOneRingHom (k := R) (G := Multiplicative ℤ))).obj
+        ((toSkewLaurentModule σ hσ).obj M)) :
+    toSkewLaurentModuleRestrictScalarsEquiv σ hσ M m = m :=
+  -- Both sides live on the common underlying carrier `M.carrier`.
+  (rfl)
+
+/-- The inverse of `toSkewLaurentModuleRestrictScalarsEquiv` is the identity on the common
+underlying carrier. -/
+@[simp]
+theorem toSkewLaurentModuleRestrictScalarsEquiv_symm_apply
+    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
+    (M : FrobeniusModuleCat (σ : R →+* R))
+    (m : M.carrier) :
+    (toSkewLaurentModuleRestrictScalarsEquiv σ hσ M).symm m = m :=
+  -- Both sides live on the common underlying carrier `M.carrier`.
+  (rfl)
+
 /-- The scalar `single 1 a` acts on `(toSkewLaurentModule σ hσ).obj M` by scalar multiplication on
 the underlying `R`-module. -/
 theorem toSkewLaurentModule_single_one_smul
@@ -647,6 +670,34 @@ def toSkewLaurentModuleCompRestrictScalarsIso
         hom_inv_id := ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl)
         inv_hom_id := ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl) })
     fun _ ↦ ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl)
+
+/-- On objects, the forward component of `toSkewLaurentModuleCompRestrictScalarsIso` is
+`toSkewLaurentModuleRestrictScalarsEquiv`. -/
+@[simp]
+theorem toSkewLaurentModuleCompRestrictScalarsIso_hom_app
+    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
+    (M : FrobeniusModuleCat (σ : R →+* R)) :
+    (toSkewLaurentModuleCompRestrictScalarsIso σ hσ).hom.app M =
+      ModuleCat.ofHom
+        (X := (ModuleCat.restrictScalars
+          (SkewMonoidAlgebra.singleOneRingHom (k := R) (G := Multiplicative ℤ))).obj
+            ((toSkewLaurentModule σ hσ).obj M))
+        (Y := M.carrier)
+        (toSkewLaurentModuleRestrictScalarsEquiv σ hσ M).toLinearMap := (rfl)
+
+/-- On objects, the inverse component of `toSkewLaurentModuleCompRestrictScalarsIso` is
+`(toSkewLaurentModuleRestrictScalarsEquiv σ hσ M).symm`. -/
+@[simp]
+theorem toSkewLaurentModuleCompRestrictScalarsIso_inv_app
+    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
+    (M : FrobeniusModuleCat (σ : R →+* R)) :
+    (toSkewLaurentModuleCompRestrictScalarsIso σ hσ).inv.app M =
+      ModuleCat.ofHom
+        (X := M.carrier)
+        (Y := (ModuleCat.restrictScalars
+          (SkewMonoidAlgebra.singleOneRingHom (k := R) (G := Multiplicative ℤ))).obj
+            ((toSkewLaurentModule σ hσ).obj M))
+        (toSkewLaurentModuleRestrictScalarsEquiv σ hσ M).symm.toLinearMap := (rfl)
 
 /-- A difference module is finitely generated over `R` iff its skew Laurent module is finitely
 generated upon restriction to `R`. -/
@@ -701,57 +752,85 @@ section Reversal
 
 variable {R : Type u} [CommRing R] (σ : R ≃+* R)
 
-/-- Reversing a difference module and its Laurent operator leaves the operator's action on
-the common carrier unchanged. -/
+/-- The canonical action of the skew Laurent operator ring `R[Φ, Φ⁻¹; σ]` (with
+`σ.zpowersMulSemiringAction`) on the underlying carrier of a difference module `M` over `(R, σ)`.
+Defining this action without a typeclass `MulSemiringAction` on `R` lets statements compare the
+forward action for `σ` and the reversed action for `σ.symm` on the same ring `R`. -/
+def zpowersSkewLaurentSmul (M : FrobeniusModuleCat (σ : R →+* R))
+    (d : SkewMonoidAlgebra R (Multiplicative ℤ)) (m : M.carrier) : M.carrier :=
+  letI := σ.zpowersMulSemiringAction
+  d • (show (toSkewLaurentModule σ σ.zpowersMulSemiringAction_smul_one).obj M from m)
+
+/-- The zero skew Laurent operator acts by zero under `zpowersSkewLaurentSmul`. -/
+@[simp]
+theorem zpowersSkewLaurentSmul_zero (M : FrobeniusModuleCat (σ : R →+* R)) (m : M.carrier) :
+    zpowersSkewLaurentSmul σ M 0 m = 0 := by
+  let := σ.zpowersMulSemiringAction
+  exact zero_smul (SkewMonoidAlgebra R (Multiplicative ℤ))
+    (show (toSkewLaurentModule σ σ.zpowersMulSemiringAction_smul_one).obj M from m)
+
+/-- Addition of skew Laurent operators distributes over `zpowersSkewLaurentSmul`. -/
+@[simp]
+theorem zpowersSkewLaurentSmul_add (M : FrobeniusModuleCat (σ : R →+* R))
+    (d₁ d₂ : SkewMonoidAlgebra R (Multiplicative ℤ)) (m : M.carrier) :
+    zpowersSkewLaurentSmul σ M (d₁ + d₂) m =
+      zpowersSkewLaurentSmul σ M d₁ m + zpowersSkewLaurentSmul σ M d₂ m := by
+  let := σ.zpowersMulSemiringAction
+  exact add_smul d₁ d₂
+    (show (toSkewLaurentModule σ σ.zpowersMulSemiringAction_smul_one).obj M from m)
+
+/-- A skew Laurent monomial `a Φʲ` acts under `zpowersSkewLaurentSmul` by `m ↦ a • Φʲ(m)`. -/
+@[simp]
+theorem zpowersSkewLaurentSmul_single (M : FrobeniusModuleCat (σ : R →+* R))
+    (j : ℤ) (r : R) (m : M.carrier) :
+    zpowersSkewLaurentSmul σ M (single (ofAdd j) r) m =
+      r • (M.frobeniusEquiv.toEquiv ^ j) m := by
+  let := σ.zpowersMulSemiringAction
+  exact toSkewLaurentModule_single_smul σ σ.zpowersMulSemiringAction_smul_one M j r m
+
+/-- Reversing a difference module and its Laurent operator leaves the canonical skew-Laurent
+action on the common carrier unchanged. -/
 theorem toSkewLaurentModule_reverse_smul (M : FrobeniusModuleCat (σ : R →+* R))
     (d : SkewMonoidAlgebra R (Multiplicative ℤ)) (m : M.carrier) :
-    let instFwd := σ.zpowersMulSemiringAction
-    let instRev := σ.symm.zpowersMulSemiringAction
-    let e := @SkewMonoidAlgebra.laurentReverseEquiv R R _ _ instFwd instRev (RingEquiv.refl R)
-      σ.zpowersMulSemiringAction_smul_one_eq_symm_smul_neg_one
-    let X := (@toSkewLaurentModule R _ σ instFwd σ.zpowersMulSemiringAction_smul_one).obj M
-    let Y := (@toSkewLaurentModule R _ σ.symm instRev
-      σ.symm.zpowersMulSemiringAction_smul_one).obj ((reverse σ).obj M)
-    let actFwd : SkewMonoidAlgebra R (Multiplicative ℤ) → M.carrier := fun x ↦
-      letI := instFwd; (x • (show X from m) : X)
-    let actRev : SkewMonoidAlgebra R (Multiplicative ℤ) → M.carrier := fun x ↦
-      letI := instRev; (x • (show Y from m) : Y)
-    actRev (e d) = actFwd d := by
-  intro instFwd instRev e X Y actFwd actRev
+    zpowersSkewLaurentSmul σ.symm ((reverse σ).obj M)
+      (@SkewMonoidAlgebra.laurentReverseEquiv R R _ _
+        σ.zpowersMulSemiringAction σ.symm.zpowersMulSemiringAction (RingEquiv.refl R)
+        σ.zpowersMulSemiringAction_smul_one_eq_symm_smul_neg_one d) m =
+      zpowersSkewLaurentSmul σ M d m := by
   induction d using SkewMonoidAlgebra.induction_on with
   | zero =>
-    have hRev : actRev 0 = 0 := by
-      let := instRev
-      exact zero_smul (SkewMonoidAlgebra R (Multiplicative ℤ)) (show Y from m)
-    have hFwd : actFwd 0 = 0 := by
-      let := instFwd
-      exact zero_smul (SkewMonoidAlgebra R (Multiplicative ℤ)) (show X from m)
-    rw [map_zero e, hRev, hFwd]
+    have hRev := zpowersSkewLaurentSmul_zero σ.symm ((reverse σ).obj M) m
+    rw [map_zero, hRev, zpowersSkewLaurentSmul_zero]
+    -- Zero on `((reverse σ).obj M).carrier` is definitionally zero on `M.carrier`.
+    rfl
   | add d₁ d₂ h₁ h₂ =>
-    rw [map_add e]
-    have hRev : actRev (e d₁ + e d₂) = actRev (e d₁) + actRev (e d₂) := by
-      let := instRev
-      exact add_smul (e d₁) (e d₂) (show Y from m)
-    have hFwd : actFwd (d₁ + d₂) = actFwd d₁ + actFwd d₂ := by
-      let := instFwd
-      exact add_smul d₁ d₂ (show X from m)
-    exact hRev.trans ((congrArg₂ (· + ·) h₁ h₂).trans hFwd.symm)
+    have hRev := zpowersSkewLaurentSmul_add σ.symm ((reverse σ).obj M)
+      (@SkewMonoidAlgebra.laurentReverseEquiv R R _ _
+        σ.zpowersMulSemiringAction σ.symm.zpowersMulSemiringAction (RingEquiv.refl R)
+        σ.zpowersMulSemiringAction_smul_one_eq_symm_smul_neg_one d₁)
+      (@SkewMonoidAlgebra.laurentReverseEquiv R R _ _
+        σ.zpowersMulSemiringAction σ.symm.zpowersMulSemiringAction (RingEquiv.refl R)
+        σ.zpowersMulSemiringAction_smul_one_eq_symm_smul_neg_one d₂) m
+    rw [map_add, hRev, zpowersSkewLaurentSmul_add, h₁, h₂]
+    -- Addition on `((reverse σ).obj M).carrier` is definitionally addition on `M.carrier`.
+    rfl
   | single n r =>
     obtain ⟨j, rfl⟩ := ofAdd.surjective n
-    have he : e (single (ofAdd j) r) = single (ofAdd (-j)) r :=
-      (@SkewMonoidAlgebra.laurentReverseEquiv_single R R _ _ instFwd instRev (RingEquiv.refl R)
+    have he : (@SkewMonoidAlgebra.laurentReverseEquiv R R _ _
+        σ.zpowersMulSemiringAction σ.symm.zpowersMulSemiringAction (RingEquiv.refl R)
+        σ.zpowersMulSemiringAction_smul_one_eq_symm_smul_neg_one) (single (ofAdd j) r) =
+          single (ofAdd (-j)) r :=
+      (@SkewMonoidAlgebra.laurentReverseEquiv_single R R _ _
+        σ.zpowersMulSemiringAction σ.symm.zpowersMulSemiringAction (RingEquiv.refl R)
         σ.zpowersMulSemiringAction_smul_one_eq_symm_smul_neg_one (ofAdd j) r).trans
           (congrArg (single · r) (ofAdd_neg j).symm)
     have hrev : ((reverse σ).obj M).frobeniusEquiv.toEquiv = M.frobeniusEquiv.toEquiv.symm :=
       congrArg LinearEquiv.toEquiv (reverse_frobeniusEquiv M)
-    have hRev : actRev (single (ofAdd (-j)) r) =
-        r • (((reverse σ).obj M).frobeniusEquiv.toEquiv ^ (-j)) m :=
-      @toSkewLaurentModule_single_smul R _ σ.symm instRev _ ((reverse σ).obj M) (-j) r m
-    have hFwd : actFwd (single (ofAdd j) r) = r • (M.frobeniusEquiv.toEquiv ^ j) m :=
-      @toSkewLaurentModule_single_smul R _ σ instFwd _ M j r m
-    rw [he, hRev, hFwd, hrev]
+    have hRev := zpowersSkewLaurentSmul_single σ.symm ((reverse σ).obj M) (-j) r m
+    rw [he, hRev, zpowersSkewLaurentSmul_single, hrev]
     have hpow : (M.frobeniusEquiv.toEquiv.symm ^ (-j) : Equiv.Perm M.carrier) =
-        M.frobeniusEquiv.toEquiv ^ j := by rw [← Equiv.Perm.inv_def, zpow_neg, inv_zpow, inv_inv]
+        M.frobeniusEquiv.toEquiv ^ j := by
+      rw [← Equiv.Perm.inv_def, zpow_neg, inv_zpow, inv_inv]
     exact congrArg (fun p : Equiv.Perm M.carrier ↦ r • p m) hpow
 
 end Reversal
