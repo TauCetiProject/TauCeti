@@ -135,6 +135,7 @@ theorem comp_levelCenter (K : OpenSubgroup G) (z : SmoothCenter.{max u v} A G)
 
 /-- **The components are compatible with the transitions**: for `K' ≤ K` with `[K : K']` finite
 and invertible in `A`, the transition of the component at `K'` is the component at `K`. -/
+@[simp]
 theorem cosetCenterCompress_levelCenter {K' K : OpenSubgroup G}
     [Finite ((K : Subgroup G) ⧸ (K' : Subgroup G).subgroupOf K)] (h : (K' : Subgroup G) ≤ K)
     (hu : IsUnit ((K' : Subgroup G).relIndex K : A)) (z : SmoothCenter.{max u v} A G) :
@@ -179,6 +180,16 @@ theorem mem_levelCenterLimit_iff {𝒦 : Set (OpenSubgroup G)}
         (cosetProjection A h).comp (c K' : IntertwiningMap _ _) :=
   Iff.rfl
 
+/-- For `K' ≤ K` in a family `𝒦` of compact open subgroups of invertible pro-order, `[K : K']` is
+finite and invertible in `A`. -/
+private theorem isFiniteRelIndex_and_isUnit_relIndex {𝒦 : Set (OpenSubgroup G)}
+    (h𝒦 : ∀ K ∈ 𝒦, IsCompact (K : Set G) ∧ HasUnitProOrder A K) (K K' : 𝒦) :
+    ((K' : OpenSubgroup G) : Subgroup G).IsFiniteRelIndex K ∧
+      IsUnit (((K' : OpenSubgroup G) : Subgroup G).relIndex K : A) :=
+  ⟨Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (K' : OpenSubgroup G).isOpen
+    (h𝒦 K K.property).left,
+    (h𝒦 K K.property).right.isUnit_relIndex_openSubgroup (h𝒦 K K.property).left K'⟩
+
 /-- **The limit is taken along the transitions**: when `𝒦` consists of compact open subgroups of
 invertible pro-order, a family lies in `levelCenterLimit A 𝒦` if and only if its component at `K`
 is the transition of its component at `K'` for all `K' ≤ K` in `𝒦`. -/
@@ -193,10 +204,8 @@ theorem mem_levelCenterLimit_iff_cosetCenterCompress {𝒦 : Set (OpenSubgroup G
         ((K' : OpenSubgroup G) : Subgroup G).subgroupOf K)],
       cosetCenterCompress h hu (c K') = c K := by
   refine ⟨fun hc K K' h hu _ ↦ (cosetCenterCompress_eq_iff h hu).2 (hc K K' h), fun hc K K' h ↦ ?_⟩
-  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (K' : OpenSubgroup G).isOpen
-    (h𝒦 K K.property).left
-  exact (cosetCenterCompress_eq_iff h _).1
-    (hc K K' h ((h𝒦 K K.property).right.isUnit_relIndex_openSubgroup (h𝒦 K K.property).left K'))
+  obtain ⟨_, hu⟩ := isFiniteRelIndex_and_isUnit_relIndex h𝒦 K K'
+  exact (cosetCenterCompress_eq_iff h _).1 (hc K K' h hu)
 
 /-- **A compatible family is intertwined by every map between levels**: for `K' ≤ K` in a family `𝒦`
 of compact open subgroups of invertible pro-order, `c_K ∘ χ = χ ∘ c_{K'}` for every intertwining map
@@ -210,9 +219,7 @@ theorem comp_eq_comp_of_mem_levelCenterLimit {𝒦 : Set (OpenSubgroup G)}
     (χ : IntertwiningMap (ofMulAction A G (G ⧸ ((K' : OpenSubgroup G) : Subgroup G)))
       (ofMulAction A G (G ⧸ ((K : OpenSubgroup G) : Subgroup G)))) :
     (c K : IntertwiningMap _ _).comp χ = χ.comp (c K' : IntertwiningMap _ _) := by
-  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (K' : OpenSubgroup G).isOpen
-    (h𝒦 K K.property).left
-  have hu := (h𝒦 K K.property).right.isUnit_relIndex_openSubgroup (h𝒦 K K.property).left K'
+  obtain ⟨_, hu⟩ := isFiniteRelIndex_and_isUnit_relIndex h𝒦 K K'
   rw [← (mem_levelCenterLimit_iff_cosetCenterCompress h𝒦).1 hc K K' h hu]
   exact cosetCenterCompress_comp h hu (c K') χ
 
@@ -336,9 +343,12 @@ private def limitHom (c : levelCenterLimit A 𝒦) (V : SmoothRep.{max u v} A G)
   isIntertwining' g := LinearMap.ext fun v ↦ by
     obtain ⟨K, hK, hv⟩ := exists_mem_le_stabilizer hcof V v
     have := limitFun_apply hcof h𝒦 c V (K := ⟨K, hK⟩) (V.obj.ρ.cosetLift _ v hv) g
-    rw [← mul_one (g : G), ← smul_eq_mul, ← MulAction.Quotient.smul_mk, ← ofMulAction_single]
-      at this
-    simp only [IntertwiningMap.isIntertwining] at this
+    -- The coset `g K` is the translate by `g` of the coset `K`.
+    have hg : MonoidAlgebra.single (g : G ⧸ (K : Subgroup G)) (1 : A) =
+        ofMulAction A G (G ⧸ (K : Subgroup G)) g
+          (MonoidAlgebra.single ((1 : G) : G ⧸ (K : Subgroup G)) 1) := by
+      simp [ofMulAction_single]
+    simp only [hg, IntertwiningMap.isIntertwining] at this
     simpa [limitFun_eq hcof h𝒦 c V (K := ⟨K, hK⟩) hv] using this
 
 /-- A compatible family, acting on every smooth representation, as an element of the smooth

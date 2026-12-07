@@ -62,6 +62,11 @@ private theorem apply_apply_comm {c : IntertwiningMap ρ ρ}
     b (c v) = c (b v) := by
   simpa using congr($(Subalgebra.mem_center_iff.1 hc b) v)
 
+/-- A section `s` of `p` is a right inverse of `p` pointwise: `p (s w) = w`. -/
+private theorem apply_apply_of_comp_eq_id {p : IntertwiningMap ρ σ} {s : IntertwiningMap σ ρ}
+    (h : p.comp s = id σ) (w : W) : p (s w) = w := by
+  simpa using congr($h w)
+
 /-- The compression `p ∘ c ∘ s` of a central endomorphism `c` intertwines `c` with itself along
 every intertwining map `χ : ρ → σ`. The underlying statement of `centerCompress_comp`. -/
 private theorem compress_comp {p : IntertwiningMap ρ σ} {s : IntertwiningMap σ ρ}
@@ -70,11 +75,10 @@ private theorem compress_comp {p : IntertwiningMap ρ σ} {s : IntertwiningMap �
     (p.comp (c.comp s)).comp χ = χ.comp c := by
   ext v
   -- `χ = p ∘ (s ∘ χ)`, and the endomorphism `s ∘ χ` of `ρ` commutes with `c`.
-  have hps (w : W) : p (s w) = w := by simpa using congr($h w)
   have := apply_apply_comm hc (s.comp χ) v
   simp only [comp_apply] at this
   simp only [toLinearMap_apply, comp_apply]
-  rw [← this, hps]
+  rw [← this, apply_apply_of_comp_eq_id h]
 
 /-- The compression `p ∘ c ∘ s` of a central endomorphism `c` of `ρ` is central in `End_G(σ)`. -/
 private theorem compress_mem_center {p : IntertwiningMap ρ σ} {s : IntertwiningMap σ ρ}
@@ -82,10 +86,9 @@ private theorem compress_mem_center {p : IntertwiningMap ρ σ} {s : Intertwinin
     (hc : c ∈ Subalgebra.center A (IntertwiningMap ρ ρ)) :
     p.comp (c.comp s) ∈ Subalgebra.center A (IntertwiningMap σ σ) := by
   refine Subalgebra.mem_center_iff.2 fun b ↦ IntertwiningMap.ext <| LinearMap.ext fun w ↦ ?_
-  have hps (w : W) : p (s w) = w := by simpa using congr($h w)
   -- Write `b = (b ∘ p) ∘ s` and move `b ∘ p : ρ → σ` across the compression.
   have := congr($(compress_comp h hc (b.comp p)) (s w))
-  simp only [comp_apply, hps] at this
+  simp only [comp_apply, apply_apply_of_comp_eq_id h] at this
   simp only [toLinearMap_apply, mul_apply, comp_apply]
   exact this.symm
 
@@ -129,8 +132,7 @@ theorem comp_centerCompress (c : Subalgebra.center A (IntertwiningMap ρ ρ))
   ext w
   -- `ψ ∘ p` is an endomorphism of `ρ`, so it commutes with `c`.
   have := apply_apply_comm c.property (ψ.comp p) (s w)
-  have hps : p (s w) = w := by simpa using congr($h w)
-  simp only [comp_apply, hps] at this
+  simp only [comp_apply, apply_apply_of_comp_eq_id h] at this
   simpa using this
 
 /-- **The compression is characterized by the retraction**: the compression of `c` is the central
@@ -141,7 +143,6 @@ theorem centerCompress_eq_iff {c : Subalgebra.center A (IntertwiningMap ρ ρ)}
       (d : IntertwiningMap σ σ).comp p = p.comp (c : IntertwiningMap ρ ρ) := by
   refine ⟨fun hd ↦ hd ▸ centerCompress_comp p s h c p, fun hd ↦ Subtype.ext ?_⟩
   ext w
-  have hps : p (s w) = w := by simpa using congr($h w)
-  simpa [hps] using congr($hd (s w)).symm
+  simpa [apply_apply_of_comp_eq_id h] using congr($hd (s w)).symm
 
 end Representation.IntertwiningMap

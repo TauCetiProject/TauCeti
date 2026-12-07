@@ -51,6 +51,9 @@ therefore a section of the projection, and compressing along this retraction giv
 * `Representation.coe_ofMulActionQuotientMapEquiv_comp_cosetTransfer`: the transfer induces the
   trace.
 * `Representation.cosetProjection_comp_cosetTransfer`: projection after transfer is `[U : U']`.
+* `Representation.cosetProjection_comp_smul_cosetTransfer`: the normalized transfer is a section
+  of the projection.
+* `Representation.coe_cosetCenterCompress`: the transition is `c ↦ p ∘ c ∘ [U : U']⁻¹ tr`.
 * `Representation.cosetCenterCompress_eq_iff`, `Representation.cosetCenterCompress_comp`: the
   transition is characterized by the projection, and every intertwining map
   `A[G ⧸ U'] → A[G ⧸ U]` intertwines it.
@@ -69,7 +72,7 @@ namespace Representation
 
 section Semiring
 
-variable {A G : Type*} [Semiring A] [Group G] {U' U : Subgroup G}
+variable {A G : Type*} [Semiring A] [Group G] {U'' U' U : Subgroup G}
 
 variable (A) in
 /-- The **projection** `A[G ⧸ U'] → A[G ⧸ U]`, `g U' ↦ g U`, for `U' ≤ U`. -/
@@ -82,6 +85,20 @@ theorem cosetProjection_single (hU : U' ≤ U) (g : G) (c : A) :
     cosetProjection A hU (MonoidAlgebra.single (g : G ⧸ U') c) =
       MonoidAlgebra.single (g : G ⧸ U) c := by
   simp [cosetProjection, ofMulAction_single]
+
+/-- Projections compose: `A[G ⧸ U''] → A[G ⧸ U'] → A[G ⧸ U]` is the projection. -/
+@[simp]
+theorem cosetProjection_comp_cosetProjection (h' : U'' ≤ U') (h : U' ≤ U) :
+    (cosetProjection A h).comp (cosetProjection A h') = cosetProjection A (h'.trans h) := by
+  ext1
+  simp
+
+/-- The projection from a subgroup to itself is the identity. -/
+@[simp]
+theorem cosetProjection_refl :
+    cosetProjection A (le_refl U) = IntertwiningMap.id (ofMulAction A G (G ⧸ U)) := by
+  ext1
+  simp
 
 variable [Fintype (U ⧸ U'.subgroupOf U)]
 
@@ -165,43 +182,45 @@ section Center
 
 /-! ### The transition between centres of Hecke algebras -/
 
-variable {A G : Type*} [CommRing A] [Group G] {U'' U' U : Subgroup G}
-
-/-- Projections compose: `A[G ⧸ U''] → A[G ⧸ U'] → A[G ⧸ U]` is the projection. -/
-@[simp]
-theorem cosetProjection_comp_cosetProjection (h' : U'' ≤ U') (h : U' ≤ U) :
-    (cosetProjection A h).comp (cosetProjection A h') = cosetProjection A (h'.trans h) := by
-  ext1
-  simp
-
-/-- The projection from a subgroup to itself is the identity. -/
-@[simp]
-theorem cosetProjection_refl :
-    cosetProjection A (le_refl U) = IntertwiningMap.id (ofMulAction A G (G ⧸ U)) := by
-  ext1
-  simp
+variable {A G : Type*} [CommSemiring A] [Group G] {U'' U' U : Subgroup G}
 
 /-- The normalized transfer `[U : U']⁻¹ ∑_{u ∈ U ⧸ U'} g u U'` is a section of the projection. -/
-private theorem cosetProjection_comp_smul_cosetTransfer [Fintype (U ⧸ U'.subgroupOf U)]
+theorem cosetProjection_comp_smul_cosetTransfer [Fintype (U ⧸ U'.subgroupOf U)]
     (hU : U' ≤ U) (hu : IsUnit (U'.relIndex U : A)) :
     (cosetProjection A hU).comp (((hu.unit⁻¹ : Aˣ) : A) • cosetTransfer A U') =
       IntertwiningMap.id (ofMulAction A G (G ⧸ U)) := by
   rw [IntertwiningMap.comp_smul, cosetProjection_comp_cosetTransfer, ← Nat.cast_smul_eq_nsmul A,
     smul_smul, IsUnit.val_inv_mul, one_smul]
 
-variable [Finite (U ⧸ U'.subgroupOf U)]
-
 /-- **The transition between centres of Hecke algebras.** For subgroups `U' ≤ U` with `[U : U']`
 finite and invertible in `A`, the projection `A[G ⧸ U'] → A[G ⧸ U]` has the normalized transfer
 `g U ↦ [U : U']⁻¹ ∑_{u ∈ U ⧸ U'} g u U'` as a section, and compressing along this retraction is an
 `A`-algebra homomorphism from the centre of `End_G(A[G ⧸ U'])` to the centre of
 `End_G(A[G ⧸ U])`. -/
-noncomputable def cosetCenterCompress (hU : U' ≤ U) (hu : IsUnit (U'.relIndex U : A)) :
+noncomputable def cosetCenterCompress [Finite (U ⧸ U'.subgroupOf U)] (hU : U' ≤ U)
+    (hu : IsUnit (U'.relIndex U : A)) :
     Subalgebra.center A
         (IntertwiningMap (ofMulAction A G (G ⧸ U')) (ofMulAction A G (G ⧸ U'))) →ₐ[A]
       Subalgebra.center A (IntertwiningMap (ofMulAction A G (G ⧸ U)) (ofMulAction A G (G ⧸ U))) :=
   letI := Fintype.ofFinite (U ⧸ U'.subgroupOf U)
   IntertwiningMap.centerCompress _ _ (cosetProjection_comp_smul_cosetTransfer hU hu)
+
+/-- The transition sends `c` to `p ∘ c ∘ [U : U']⁻¹ tr`, for the projection
+`p : A[G ⧸ U'] → A[G ⧸ U]` and the transfer `tr : A[G ⧸ U] → A[G ⧸ U']`. -/
+@[simp]
+theorem coe_cosetCenterCompress [Fintype (U ⧸ U'.subgroupOf U)] (hU : U' ≤ U)
+    (hu : IsUnit (U'.relIndex U : A))
+    (c : Subalgebra.center A
+      (IntertwiningMap (ofMulAction A G (G ⧸ U')) (ofMulAction A G (G ⧸ U')))) :
+    (cosetCenterCompress hU hu c :
+        IntertwiningMap (ofMulAction A G (G ⧸ U)) (ofMulAction A G (G ⧸ U))) =
+      (cosetProjection A hU).comp
+        ((c : IntertwiningMap _ _).comp (((hu.unit⁻¹ : Aˣ) : A) • cosetTransfer A U')) := by
+  rw [cosetCenterCompress, IntertwiningMap.coe_centerCompress]
+  congr
+  exact Subsingleton.elim _ _
+
+variable [Finite (U ⧸ U'.subgroupOf U)]
 
 /-- **The transition is characterized by the projection**: it sends `c` to the central element `d`
 with `d ∘ p = p ∘ c`, for the projection `p : A[G ⧸ U'] → A[G ⧸ U]`. -/
