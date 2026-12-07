@@ -60,8 +60,9 @@ completions are (`TauCeti.EtaleDeformation.completionCongr`).
 
 ## References
 
-* [Stacks Project, Lemma 15.11.2](https://stacks.math.columbia.edu/tag/0ALI): over a locally
-  nilpotent ideal, base change identifies étale algebras.
+* [Stacks Project, Lemma 15.11.2](https://stacks.math.columbia.edu/tag/0ALI): for a pair `(A, I)`
+  with `I` locally nilpotent, `B ↦ B ⧸ I B` is an equivalence from étale `A`-algebras to étale
+  `A ⧸ I`-algebras, and the pair is henselian.
 * [Stacks Project, Lemma 15.11.6](https://stacks.math.columbia.edu/tag/09XI): sections of étale
   algebras over henselian pairs.
 -/
@@ -120,7 +121,7 @@ variable (hI : I ≤ nilradical B)
 of a marked étale deformation `L` of `D` to the lift of a marked étale deformation `M` of `D'` and
 `B ⧸ I`-algebra maps `D → D'`. It reduces a map modulo `I` and transports it along the two
 markings (`TauCeti.EtaleDeformation.reduceMapEquiv_apply`). -/
-@[stacks 0ALI "(1), full faithfulness of base change, for marked lifts"]
+@[stacks 0ALI "full faithfulness of the equivalence, for marked lifts"]
 noncomputable def reduceMapEquiv : (L.carrier →ₐ[B] M.carrier) ≃ (D →ₐ[B ⧸ I] D') :=
   have := Ideal.henselianRing_map_of_le_nilradical (algebraMap B M.carrier) hI
   (L.homEquiv M.carrier).trans (AlgEquiv.refl.arrowCongr M.marking)

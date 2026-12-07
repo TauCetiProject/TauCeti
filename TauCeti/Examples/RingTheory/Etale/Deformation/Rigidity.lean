@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Degree.Lemmas
-public import Mathlib.RingTheory.Etale.StandardEtale
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.Etale.Deformation.Rigidity
 public import TauCeti.RingTheory.Henselian.Ideal

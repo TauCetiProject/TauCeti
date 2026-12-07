@@ -31,7 +31,8 @@ and so is its extension along any ring map (`Ideal.henselianRing_map_of_le_nilra
 * [Stacks Project, Lemma 15.11.7](https://stacks.math.columbia.edu/tag/09XJ),
   henselian pairs and radicals.
 * [Stacks Project, Lemma 15.11.2](https://stacks.math.columbia.edu/tag/0ALI),
-  locally nilpotent ideals are henselian.
+  pairs with a locally nilpotent ideal: base change identifies their étale algebras, and the pair
+  is henselian.
 -/
 
 public section
@@ -112,7 +113,7 @@ theorem henselianRing_iff_of_radical_eq (h : I.radical = J.radical) :
 
 /-- An ideal of nilpotent elements is henselian. No power of the ideal needs to vanish: in
 `𝔽₂[x₀, x₁, …] ⧸ (x₀², x₁², …)` the ideal of all `xᵢ` is henselian, although it is not nilpotent. -/
-@[stacks 0ALI "(2)"]
+@[stacks 0ALI "the pair is henselian"]
 theorem henselianRing_of_le_nilradical (hI : I ≤ nilradical R) : HenselianRing R I :=
   have : HenselianRing R (nilradical R) := henselianRing_radical ⊥
   henselianRing_of_le hI
