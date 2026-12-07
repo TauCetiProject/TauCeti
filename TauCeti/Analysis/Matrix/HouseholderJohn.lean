@@ -20,14 +20,17 @@ import TauCeti.Topology.Instances.Matrix
 
 Let `A = M - N` be a splitting of a square matrix over `ℝ` or `ℂ`, with `M` invertible and
 `Mᴴ + N` positive definite. The theorem of Householder and John, with its converse, says that the
-powers of the iteration matrix `G = M⁻¹ * N` tend to zero, that is `G` has spectral radius less
-than one, if and only if `A` is positive definite.
+powers of the iteration matrix `G = M⁻¹ * N` tend to zero if and only if `A` is positive
+definite. For a complex matrix `G`, the powers tend to zero if and only if
+`spectralRadius ℂ G < 1`; for a real matrix, the spectral radius is that of its complexification,
+not `spectralRadius ℝ G`.
 
 With `Q = M⁻¹ * A`, so that `G = 1 - Q`, the splitting satisfies the identity
 
   `A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q`
 
-for Hermitian `A`, and `A` is Hermitian since `Mᴴ + N` is. If `A` is positive definite, then `Q`
+for Hermitian `A`, and `A` is Hermitian since `Mᴴ + N` is
+(`Matrix.IsHermitian.sub_of_conjTranspose_add`). If `A` is positive definite, then `Q`
 is invertible, so `A - Gᴴ * A * G` is positive definite, and the powers of `G` tend to zero by
 `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`. Conversely, if the powers
 of `G` tend to zero, then `Q = 1 - G` is invertible, `A - Gᴴ * A * G` is again positive definite,
@@ -37,8 +40,8 @@ and `A` is positive definite by
 For a positive definite matrix `A` with diagonal part `D`, the Jacobi splitting `M = D`,
 `N = D - A` has `Mᴴ + N = 2 • D - A`, and the splitting `2 • D - A = D - (A - D)` has
 `Mᴴ + N = A` and iteration matrix `-jacobiMatrix A`. Both directions of the Jacobi criterion
-follow: the Jacobi matrix has spectral radius less than one if and only if `2 • D - A` is positive
-definite.
+follow: the powers of the Jacobi matrix tend to zero (for complex `A`: its spectral radius over
+`ℂ` is less than one) if and only if `2 • D - A` is positive definite.
 
 ## Main results
 
