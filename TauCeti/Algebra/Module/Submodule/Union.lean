@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Module.Submodule.Union
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Nakayama
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Avoiding finite families of submodules
@@ -145,7 +144,7 @@ coordinates. -/
 theorem exists_injOn_sum_smul {S : Set (σ → M)} (hS : S.Finite) :
     ∃ c : σ → k, S.InjOn fun a ↦ ∑ i, c i • a i := by
   classical
-  have : Finite S := hS
+  have : Finite S := hS.to_subtype
   -- The coefficient vectors that fail to separate the pair `p`.
   let L : {p : S × S // p.1 ≠ p.2} → (σ → k) →ₗ[k] M := fun p ↦
     Fintype.linearCombination k (p.val.1 : σ → M) - Fintype.linearCombination k (p.val.2 : σ → M)

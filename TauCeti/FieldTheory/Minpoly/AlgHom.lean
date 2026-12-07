@@ -83,7 +83,8 @@ variable {k A L ι : Type*} [Field k] [Ring A] [Algebra k A] [Module.Finite k A]
 algebra over a field `k`, and `φ` a family of `k`-algebra homomorphisms from `A` to a domain `L`
 with at least `dim A` members. If the values `φ i x` are pairwise distinct, then `x` generates
 `A` as a `k`-algebra: these values are distinct roots of the minimal polynomial of `x`, so its
-degree is at least `dim A`. -/
+degree is at least `dim A`. For a finite separable field extension, this is the reverse
+implication of Mathlib's `Field.primitive_element_iff_algHom_eq_of_eval'`. -/
 theorem aeval_surjective_of_injective_algHom_apply {x : A} (φ : ι → A →ₐ[k] L)
     (hcard : Module.finrank k A ≤ Nat.card ι) (hinj : Function.Injective fun i ↦ φ i x) :
     Function.Surjective (aeval (R := k) x) := by

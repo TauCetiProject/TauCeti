@@ -107,8 +107,7 @@ theorem finrank_adjoin_singleton_eq_natDegree_minpoly {x : A} (hx : IsIntegral k
   classical
   have hpow : (Finset.image (x ^ ·) (Finset.range (minpoly k x).natDegree) : Set A) =
       Set.range fun i : Fin (minpoly k x).natDegree ↦ x ^ (i : ℕ) := by
-    ext
-    simp [Fin.exists_iff]
+    rw [Finset.coe_image, Finset.coe_range, Set.range_comp', Fin.range_val]
   rw [← Subalgebra.finrank_toSubmodule,
     ← Submodule.span_range_natDegree_eq_adjoin (minpoly.monic hx) (minpoly.aeval k x), hpow,
     finrank_span_eq_card (linearIndependent_pow x), Fintype.card_fin]
