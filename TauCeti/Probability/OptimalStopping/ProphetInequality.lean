@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Probability.Distributions.Bernoulli
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.Process.Stopping
@@ -206,9 +207,9 @@ theorem prophet_inequality (hindep : iIndepFun (fun i : Fin (n + 1) ↦ X i) μ)
   set M := (Finset.range (n + 1)).sup' Finset.nonempty_range_add_one X
   have hprob : IsProbabilityMeasure μ := hindep.isProbabilityMeasure
   set t := μ[M] / 2 with ht
-  have hM : Integrable M μ :=
-    Finset.sup'_induction (p := fun f ↦ Integrable f μ) _ _ (fun _ hf _ hg ↦ hf.sup hg) fun i hi ↦
-      hint i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
+  have hM : Integrable M μ := by
+    simpa only [← Finset.sup'_apply] using integrable_finset_sup' Finset.nonempty_range_add_one
+      fun i hi ↦ hint i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
   have hg (i : ℕ) (hi : i ∈ Finset.range (n + 1)) :
       Integrable (fun ω ↦ max (X i ω - t) 0) μ :=
     ((hint i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).sub (integrable_const t)).pos_part
