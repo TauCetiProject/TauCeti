@@ -11,6 +11,7 @@ public import TauCeti.Topology.Instances.Real.SliceInjective
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Analysis.Calculus.LocalPotentials
 import TauCeti.Dynamics.Flow.Translation
 
 /-!
@@ -74,7 +75,7 @@ three parts.
   (`TauCeti.Floer.hasFDerivAt_fst_of_floerOperator_eq_zero`), because `∂ₛu` and `J ∂ₛu` are
   linearly independent (`TauCeti.Floer.hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub_eq`). So
   `φ(s, t) = s + c` with `c ≠ 0` (`TauCeti.Floer.exists_eventually_eq_add_of_floerOperator_eq_zero`,
-  from `TauCeti.Floer.exists_eventually_eq_add_of_hasFDerivAt_fst`), and `u` agrees with its
+  from `TauCeti.exists_eventually_eq_add_of_hasFDerivAt`), and `u` agrees with its
   translate `u(· + c, ·)` on an open set. By unique continuation it agrees with it on the band
   (`TauCeti.SymplecticForm.eqOn_comp_add_of_floerOperator_eq_zero_of_eqOn`), so its slices are
   periodic in `s`, which their limits along the ends forbid at points away from the asymptotic
@@ -381,21 +382,6 @@ theorem hasFDerivAt_fst_of_floerOperator_eq_zero {ω : SymplecticForm V} [Finite
   rw [map_sub]
   linear_combination (norm := module) -h
 
-/-- **A competitor with the derivative of `(s, t) ↦ s` is a translate.** If `φ` has derivative
-`(s, t) ↦ s` at every point near `z₀`, then `φ(s, t) = s + c` near `z₀` for a constant `c`. -/
-theorem exists_eventually_eq_add_of_hasFDerivAt_fst {φ : ℝ × ℝ → ℝ} {z₀ : ℝ × ℝ}
-    (hd : ∀ᶠ z in 𝓝 z₀, HasFDerivAt φ (ContinuousLinearMap.fst ℝ ℝ ℝ) z) :
-    ∃ c, ∀ᶠ z in 𝓝 z₀, φ z = z.1 + c := by
-  -- `φ - fst` has derivative zero, so it is constant on a ball around `z₀`.
-  have hd₀ : ∀ᶠ z in 𝓝 z₀, HasFDerivAt (fun w ↦ φ w - w.1) (0 : ℝ × ℝ →L[ℝ] ℝ) z :=
-    hd.mono fun z hz ↦ (hz.sub hasFDerivAt_fst).congr_fderiv (sub_self _)
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hd₀
-  refine ⟨φ z₀ - z₀.1, Filter.eventually_of_mem (ball_mem_nhds z₀ hε) fun z hz ↦ ?_⟩
-  have h := isOpen_ball.is_const_of_fderiv_eq_zero (convex_ball z₀ ε).isPreconnected
-    (fun w hw ↦ (hball w hw).differentiableAt.differentiableWithinAt)
-    (fun w hw ↦ (hball w hw).fderiv) hz (mem_ball_self hε)
-  linarith
-
 /-- **A continuous competitor on the slices of a Floer solution is a translate.** Let `u` be a map,
 differentiable at every point of a band `ℝ × T`, solving the Floer equation
 `∂ₛu - X_{K_s}(u) + J_t(u)(∂ₜu - X_{K_t}(u)) = 0` there, for data depending only on `t`, with
@@ -413,14 +399,15 @@ theorem exists_eventually_eq_add_of_floerOperator_eq_zero {ω : SymplecticForm V
     (hφu : ∀ z ∈ W, u (φ z, z.2) = u z)
     (hφd : ∀ z ∈ W, fderiv ℝ u (φ z, z.2) stdComplexLineReal ≠ 0) {z₀ : ℝ × ℝ} (hz₀ : z₀ ∈ W) :
     ∃ c, ∀ᶠ z in 𝓝 z₀, φ z = z.1 + c := by
-  -- `φ` has derivative `(s, t) ↦ s` on `W`.
-  refine exists_eventually_eq_add_of_hasFDerivAt_fst
-    (Filter.eventually_of_mem (hW.mem_nhds hz₀) fun z hz ↦ ?_)
-  have hφz : (φ z, z.2) ∈ univ ×ˢ T := ⟨mem_univ _, (hWT hz).2⟩
-  exact hasFDerivAt_fst_of_floerOperator_eq_zero (hJJ z (hWT hz)) (hu z (hWT hz))
-    (hu _ hφz) (hF z (hWT hz)) (hF _ hφz)
-    ((hφc z hz).continuousAt (hW.mem_nhds hz)) (Filter.eventually_of_mem (hW.mem_nhds hz) hφu)
-      (hφd z hz)
+  -- `φ` has derivative `(s, t) ↦ s` on `W`, so it is a translate of `(s, t) ↦ s`.
+  have hd (z) (hz : z ∈ W) : HasFDerivAt φ (ContinuousLinearMap.fst ℝ ℝ ℝ) z := by
+    have hφz : (φ z, z.2) ∈ univ ×ˢ T := ⟨mem_univ _, (hWT hz).2⟩
+    exact hasFDerivAt_fst_of_floerOperator_eq_zero (hJJ z (hWT hz)) (hu z (hWT hz))
+      (hu _ hφz) (hF z (hWT hz)) (hF _ hφz)
+      ((hφc z hz).continuousAt (hW.mem_nhds hz)) (Filter.eventually_of_mem (hW.mem_nhds hz) hφu)
+        (hφd z hz)
+  simpa only [ContinuousLinearMap.coe_fst'] using
+    exists_eventually_eq_add_of_hasFDerivAt (Filter.eventually_of_mem (hW.mem_nhds hz₀) hd)
 
 /-- **The critical points of a nonstationary Floer solution are countable.** Let `u` be `C²` on
 a connected open set `Ω ⊆ ℝ × ℝ` and solve the Floer equation

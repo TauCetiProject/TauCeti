@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.RegularPoint.Coordinate
 public import TauCeti.Geometry.Symplectic.Floer.UniqueContinuation.Manifold
+import TauCeti.Analysis.Calculus.LocalPotentials
 import TauCeti.Dynamics.Flow.Translation
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Vanishing
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -53,7 +54,7 @@ cylinders in a manifold; `TauCeti.Floer.isOpen_regularPoints` and
   where `∂ₛu ≠ 0` (`TauCeti.exists_continuousOn_slice_eq_of_forall_exists_ne`). Read in the chart
   at the common value `u(φ(s, t), t) = u(s, t)`, the Floer equation at the two points has the same
   data, so `φ(s, t) = s + c` (`TauCeti.Floer.hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub`,
-  `TauCeti.Floer.exists_eventually_eq_add_of_hasFDerivAt_fst`).
+  `TauCeti.exists_eventually_eq_add_of_hasFDerivAt`).
   Then `u` agrees with its translate by `c` on an open set, hence everywhere by unique continuation
   (`TauCeti.SmoothTwoForm.periodic_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn`), and a periodic
   slice with limits at both ends only takes the values of the asymptotic orbits.
@@ -417,7 +418,7 @@ theorem dense_mregularPoints [T2Space M]
       obtain ⟨s, hs, hsw⟩ := hwR hw.1.2 hw.1.1.2 hw.2
       exact ⟨s, hsw, mem_univ _, hs⟩
   -- In charts, `φ` has derivative `(s, t) ↦ s` on `W`, so `φ(s, t) = s + c` near `z₀`, `c ≠ 0`.
-  obtain ⟨c, hc⟩ := exists_eventually_eq_add_of_hasFDerivAt_fst
+  obtain ⟨c, hc⟩ := exists_eventually_eq_add_of_hasFDerivAt
     (eventually_of_mem (hWo.mem_nhds hz₀) fun z hz ↦ hasFDerivAt_fst_of_forall_slice_eq hu1 hF
       hWo hφc (fun w hw ↦ (hφ w hw).2.1) hz (hφ z hz).2.2)
   have hc₀ : c ≠ 0 := fun h ↦ (hφ z₀ hz₀).1 (by simpa [h] using hc.self_of_nhds)
