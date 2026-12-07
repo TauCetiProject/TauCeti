@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.Hankel.RepresentingMeasure
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.MeasureTheory.Measure.Support
 
 /-!
 # Atomic representations of singular positive Hankel sequences
@@ -108,7 +107,7 @@ private theorem exists_eq_C_mul_nodal
     · -- a non-real root `u + i v` gives the factor `(X - u) ^ 2 + v ^ 2` of `p`
       have hquad : (X - C z.re) * (X - C z.re) + C z.im * C z.im =
           X ^ 2 - C (2 * z.re) * X + C (‖z‖ ^ 2) := by
-        rw [Complex.sq_norm, Complex.normSq_apply, C_mul, C_add, C_mul, C_mul, C_ofNat]
+        simp only [Complex.sq_norm, Complex.normSq_apply, map_add, map_mul, map_ofNat]
         ring
       refine not_mul_self_add_mul_self_dvd hm hr hp0 hpr hp (a := X - C z.re)
         (C_ne_zero.mpr him) ?_ ?_
@@ -128,9 +127,9 @@ private theorem rieszFunctional_eq_sum_eval_mul {Z : Finset ℝ} {c : ℝ} (hc :
     (hp : ∀ q, rieszFunctional m (C c * nodal Z id * q) = 0) (q : ℝ[X]) :
     rieszFunctional m q = ∑ x ∈ Z, q.eval x * rieszFunctional m (Lagrange.basis Z id x) := by
   have hnodal (t : ℝ[X]) : rieszFunctional m (nodal Z id * t) = 0 := by
-    have h := hp (C c⁻¹ * t)
-    rwa [mul_comm (C c), mul_assoc, ← mul_assoc (C c), ← C_mul, mul_inv_cancel₀ hc, C_1,
-      one_mul] at h
+    have hcancel : C c * nodal Z id * (C c⁻¹ * t) = nodal Z id * t := by
+      rw [mul_mul_mul_comm, ← C_mul, mul_inv_cancel₀ hc, C_1, one_mul]
+    simpa only [hcancel] using hp (C c⁻¹ * t)
   conv_lhs => rw [← modByMonic_add_div q (nodal Z id)]
   rw [map_add, hnodal, add_zero, modByMonic_nodal_eq_interpolate Function.injective_id.injOn,
     interpolate_apply, map_sum]
@@ -166,15 +165,8 @@ theorem rank_hankelMatrix_sum_mul_pow {s : Finset ℝ} {w : ℝ → ℝ} (hw : �
   cases N with
   | zero => simpa using rank_le_width (hankelMatrix (fun k => ∑ x ∈ s, w x * x ^ k) 0)
   | succ N =>
-    have hx (x : ℝ) (hx : x ∈ s) : (ENNReal.ofReal (w x) • Measure.dirac x).support = {x} := by
-      rw [Measure.support_smul_measure _ _ (ENNReal.ofReal_pos.mpr (hw x hx)).ne',
-        Measure.support_dirac, closure_singleton]
-    have hsupp : (∑ x ∈ s, ENNReal.ofReal (w x) • Measure.dirac x).support = s := by
-      ext y
-      simp only [Measure.support_finset_sum, Set.mem_iUnion, Finset.mem_coe]
-      refine ⟨fun ⟨x, hxs, hy⟩ => ?_, fun hy => ⟨y, hy, by rw [hx y hy]; exact Set.mem_singleton y⟩⟩
-      rw [hx x hxs, Set.mem_singleton_iff] at hy
-      exact hy ▸ hxs
+    have hsupp := Measure.support_finset_sum_smul_dirac s fun x hx =>
+      (ENNReal.ofReal_pos.mpr (hw x hx)).ne'
     have := ((represents_sum_smul_dirac s fun x hx => (hw x hx).le).representsUpTo
       (2 * N)).rank_hankelMatrix_eq_min
     rw [hsupp, Set.encard_coe_eq_coe_finsetCard] at this
