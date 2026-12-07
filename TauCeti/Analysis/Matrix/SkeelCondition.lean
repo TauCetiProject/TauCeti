@@ -45,8 +45,8 @@ statements that do not need invertibility hold for every `A`, with both sides `0
 
 * `Matrix.skeelCond`, `Matrix.skeelCondMat`: Skeel's condition numbers.
 * `Matrix.norm_sub_le_of_componentwise`: the componentwise forward error bound.
-* `Matrix.isUnit_add_of_abs_le`: invertibility under small componentwise perturbations.
 * `Matrix.norm_sub_le_skeelCond`: its case `E = |A|`, `f = 0`, through `cond(A, x)` and `cond(A)`.
+* `Matrix.isUnit_add_of_abs_le`: invertibility under small componentwise perturbations.
 * `Matrix.skeelCond_le_skeelCondMat`, `Matrix.skeelCondMat_le_conditionNumber`:
   `cond(A, x) ≤ cond(A) ≤ κ∞(A)`.
 * `Matrix.skeelCond_diagonal_mul`, `Matrix.skeelCondMat_diagonal_mul`: invariance under row

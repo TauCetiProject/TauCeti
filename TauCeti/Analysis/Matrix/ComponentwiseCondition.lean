@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Filter.ENNReal
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.Analysis.Matrix.SkeelCondition
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # The componentwise condition number of a linear system
@@ -105,11 +106,18 @@ theorem componentwiseSensitivity_le_iff {A E : Matrix n n ℝ} {x f : n → ℝ}
           ENNReal.ofReal (‖Δx‖ / (ε * ‖x‖)) ≤ c := by
   simp only [componentwiseSensitivity, iSup_le_iff]
 
-/-- For entrywise nonnegative `E`, the vector `|B| E |z|` is entrywise nonnegative. -/
-private theorem map_abs_mul_mulVec_abs_nonneg (B : Matrix n n ℝ) {E : Matrix n n ℝ}
-    (hE : ∀ i j, 0 ≤ E i j) (z : n → ℝ) : 0 ≤ (B.map abs * E) *ᵥ |z| := fun _ ↦
-  dotProduct_nonneg_of_nonneg
-    (fun j ↦ dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) fun l ↦ hE l j) (abs_nonneg z)
+/-- The componentwise sensitivity of the solution `x = 0` vanishes. -/
+@[simp]
+theorem componentwiseSensitivity_zero_left (A E : Matrix n n ℝ) (f : n → ℝ) (ε : ℝ) :
+    componentwiseSensitivity A 0 E f ε = 0 :=
+  nonpos_iff_eq_zero.1 <| componentwiseSensitivity_le_iff.2 fun _ _ _ _ _ _ ↦ by simp
+
+/-- The componentwise condition number of the solution `x = 0` vanishes. -/
+@[simp]
+theorem componentwiseCond_zero_left (A E : Matrix n n ℝ) (f : n → ℝ) :
+    componentwiseCond A 0 E f = 0 := by
+  rw [componentwiseCond_def, funext (componentwiseSensitivity_zero_left A E f)]
+  exact limsup_const_bot
 
 variable [DecidableEq n]
 
@@ -189,8 +197,10 @@ theorem ofReal_le_componentwiseSensitivity {A E : Matrix n n ℝ} {x f : n → �
   · simp [Subsingleton.elim x 0] at hx
   -- A row `k` where the nonnegative vector `v` is largest, so that `‖v‖ ≤ v k`.
   obtain ⟨k, hk⟩ := Finite.exists_max fun i ↦ v i
-  have hvnn (i : n) : 0 ≤ v i := add_nonneg (map_abs_mul_mulVec_abs_nonneg A⁻¹ hE x i)
-    (dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) hf)
+  have hAE (i j : n) : 0 ≤ (A⁻¹.map abs * E) i j :=
+    dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) fun l ↦ hE l j
+  have hvnn (i : n) : 0 ≤ v i := add_nonneg (mulVec_nonneg hAE (abs_nonneg x) i)
+    (mulVec_nonneg (fun _ _ ↦ abs_nonneg _) hf i)
   have hv : ‖v‖ ≤ v k := (pi_norm_le_iff_of_nonneg (hvnn k)).2 fun i ↦ by
     rw [Real.norm_of_nonneg (hvnn i)]
     exact hk i
@@ -272,10 +282,11 @@ theorem skeelCond_le_componentwiseCond (A : Matrix n n ℝ) (x : n → ℝ) :
       (fun i ↦ abs_nonneg _), skeelCond_def]
     refine ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right ?_ (norm_nonneg _))
     refine norm_le_norm_of_abs_le_abs fun i ↦ ?_
-    have h₁ : 0 ≤ ((A⁻¹.map abs * A.map abs) *ᵥ |x|) i :=
-      map_abs_mul_mulVec_abs_nonneg A⁻¹ (fun i j ↦ abs_nonneg (A i j)) x i
+    have h₁ : 0 ≤ ((A⁻¹.map abs * A.map abs) *ᵥ |x|) i := mulVec_nonneg
+      (fun _ _ ↦ dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) fun _ ↦ abs_nonneg _)
+      (abs_nonneg x) i
     have h₂ : 0 ≤ (A⁻¹.map abs *ᵥ |A *ᵥ x|) i :=
-      dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) (abs_nonneg _)
+      mulVec_nonneg (A := A⁻¹.map abs) (fun _ _ ↦ abs_nonneg _) (abs_nonneg _) i
     simp only [Pi.abs_apply, Pi.add_apply, abs_of_nonneg h₁, abs_of_nonneg (add_nonneg h₁ h₂)]
     linarith
   · simp [skeelCond_of_not_isUnit hA]
@@ -291,11 +302,13 @@ theorem componentwiseCond_le_two_mul_skeelCond {A : Matrix n n ℝ} (hA : IsUnit
     ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two, ← mul_div_assoc]
   refine ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right ?_ (norm_nonneg _))
   set w := (A⁻¹.map abs * A.map abs) *ᵥ |x| with hw_def
-  have hw : 0 ≤ w := map_abs_mul_mulVec_abs_nonneg A⁻¹ (fun i j ↦ abs_nonneg (A i j)) x
+  have hw : 0 ≤ w := mulVec_nonneg
+    (fun _ _ ↦ dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) fun _ ↦ abs_nonneg _)
+    (abs_nonneg x)
   calc ‖w + A⁻¹.map abs *ᵥ |A *ᵥ x|‖ ≤ ‖(2 : ℝ) • w‖ := by
         refine norm_le_norm_of_abs_le_abs fun i ↦ ?_
         have h₂ : 0 ≤ (A⁻¹.map abs *ᵥ |A *ᵥ x|) i :=
-          dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) (abs_nonneg _)
+          mulVec_nonneg (A := A⁻¹.map abs) (fun _ _ ↦ abs_nonneg _) (abs_nonneg _) i
         -- `|A⁻¹| |A x| ≤ |A⁻¹| |A| |x|` entrywise.
         have h₃ : (A⁻¹.map abs *ᵥ |A *ᵥ x|) i ≤ w i := by
           rw [hw_def, ← mulVec_mulVec]
