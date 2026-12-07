@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Stack.PointSet
 public import TauCeti.AlgebraicGeometry.Stack.TwoFiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.Yoneda
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Diagonal
@@ -30,7 +31,8 @@ morphism representable by algebraic spaces, the last two statements reduce fiber
 faithfulness to the base changes being monomorphisms of sheaves. Fiberwise fully faithful
 morphisms contain the fiberwise equivalences and are stable under composition and base change, and
 precomposition with a fiberwise equivalence does not change whether a morphism is fiberwise fully
-faithful.
+faithful. A fiberwise fully faithful morphism is injective on point sets: two field-valued objects
+whose images become isomorphic over a common field extension are already isomorphic there.
 
 ## Main declarations
 
@@ -46,10 +48,13 @@ faithful.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isFiberwiseFullyFaithful_ofSheafMap_iff`: for
   a morphism `α` of fppf sheaves, `ofSheafMap α` is fiberwise fully faithful exactly when `α` is a
   monomorphism.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsFiberwiseFullyFaithful.pointSetMap_injective`:
+  a fiberwise fully faithful morphism is injective on point sets.
 
 ## References
 
 * [Stacks Project, Lemma 100.8.4, Tag 04ZZ](https://stacks.math.columbia.edu/tag/04ZZ)
+* [Stacks Project, Lemma 100.8.5, Tag 0500](https://stacks.math.columbia.edu/tag/0500)
 -/
 
 public section
@@ -199,6 +204,13 @@ theorem isFiberwiseFullyFaithful_iff_forall_fst (f : Hom X Y) :
   · have : (CategoricalPullback.π₁ ((y x).app (.mk (op T))).toFunctor
         (f.app (.mk (op T))).toFunctor).Faithful := (hπ x).2
     exact CategoricalPullback.map_injective_of_faithful_π₁ (hy x) hg
+
+/-- A fiberwise fully faithful morphism of stacks in groupoids is injective on point sets
+(Stacks, Lemma 100.8.5). -/
+theorem IsFiberwiseFullyFaithful.pointSetMap_injective {f : Hom X Y}
+    (hf : f.IsFiberwiseFullyFaithful) :
+    Function.Injective (SchPseudofunctor.pointSetMap f) :=
+  SchPseudofunctor.pointSetMap_injective f fun _ _ ↦ hf _
 
 end Hom
 
