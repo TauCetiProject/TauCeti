@@ -43,11 +43,7 @@ Breuil–Kisin chart constructed from an Eisenstein polynomial of `π` via
   `𝓞_ℂ_[p]` (`FixesConstAndThetaZ c g`) if and only if `g` fixes `K` pointwise
   (`fixesConstAndThetaZ_iff_forall_apply_eq`), equivalently
   `g ∈ embeddingSubgroup ℚ_[p] K (PadicAlgCl p)` (`fixesConstAndThetaZ_iff_mem_embeddingSubgroup`).
-* Combined with `e * f = [G_p : G_K]` (`TauCeti.ramificationIndex_mul_inertiaDegree` and
-  `TauCeti.index_embeddingSubgroup`) and `TauCeti.PadicAlgCl.exists_isFrob_inertiaDegree`
-  (existence of a Frobenius for `p ^ f` in `G_K`), compactness descent from
-  `TauCeti.exists_algEquiv_apply_eq_of_pow_eq_uniformizer` gives Kummer transitivity:
-  for every `ε ∈ 𝒪_ℂ_[p]♭` with `ε♯ = 1` and every `l : ℕ`, some `g ∈ G_K` satisfies
+* For every `ε ∈ 𝒪_ℂ_[p]♭` with `ε♯ = 1` and every `l : ℕ`, some `g ∈ G_K` satisfies
   `g(c.z) = [ε]^l * c.z` (`exists_algEquiv_map_z_eq_teichmuller_pow_mul`).
 * When `K / ℚ_[p]` is unramified, taking `π = -p` yields an unramified chart (`c.e = 1`,
   `c.E = c.z + p`, `θ(c.z) = -p`) matching the uniformizer `-p` of `𝒪[K]`

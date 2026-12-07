@@ -44,9 +44,6 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
 * `PadicComplexInt.mem_iff_norm_le_one`: `𝓞_ℂ_[p]` is the closed unit ball of the norm.
 * `PadicComplexInt.integers_normedFieldValuation`: `𝓞_ℂ_[p]` is the ring of integers of `ℂ_[p]`
   for the norm-induced valuation `NormedField.valuation`.
-* `PadicComplexInt.normedValuationIntegerEquiv` (with `coe_normedValuationIntegerEquiv`,
-  `coe_normedValuationIntegerEquiv_symm`): the canonical ring equivalence between
-  `(NormedField.valuation (K := ℂ_[p])).integer` and `𝓞_ℂ_[p]`.
 * `PadicComplexInt.isAdicComplete_span_p`, `PadicComplexInt.instIsIntegrallyClosed`,
   `PadicComplexInt.instIsAbsolutelyIntegrallyClosed`: `𝓞_ℂ_[p]` is `p`-adically complete,
   integrally closed, and absolutely integrally closed.
