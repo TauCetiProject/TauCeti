@@ -65,7 +65,7 @@ theorem _root_.IsSelfAdjoint.sqrtPosPart_eq_spectralIntegral_ofReal {A : H →�
     (hA : IsSelfAdjoint A) :
     A.sqrtPosPart hA = (A.spectralPVM hA).spectralIntegral
       (fun t ↦ (Real.sqrt (max t 0) : ℂ))
-      measurable_sqrtPosPart_multiplier := (rfl)
+      (by fun_prop) := (rfl)
 
 private theorem sqrtPosPart_mem_spectralIntegral_domain {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (x : (A.sqrtPosPart hA).domain) :
