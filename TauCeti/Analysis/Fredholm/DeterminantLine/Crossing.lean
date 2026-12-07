@@ -12,9 +12,11 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Det.Sign
 import TauCeti.Analysis.Fredholm.SmallPerturbation
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Orientations of determinant lines across a regular crossing
@@ -136,26 +138,6 @@ private theorem isInvertible_prod_coprod_of_bijective_parameterToCoker {T₀ : E
     · simpa using he₀
     · simp [hr]
 
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- The bordered operators `(e, w) ↦ (T(t) e + σ w, q (e, w))` of a kernel chart along a path `T`
-with derivative `T'` at `t₀` have there the derivative `(e, w) ↦ (T' e, 0)`. -/
-private theorem hasDerivAt_prod_coprod {V G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] (hT : HasDerivAt T T' t₀) (σ : V →L[ℝ] F)
-    (q : E × V →L[ℝ] G) :
-    HasDerivAt (fun t ↦ ((T t).coprod σ).prod q) (inl ℝ F G ∘L (T' ∘L fst ℝ E V)) t₀ := by
-  -- `S ↦ inl ∘ S ∘ fst` is a continuous linear map of operators, and the bordered operator is
-  -- its value at `T(t)` plus a constant `D`.
-  set Φ : (E →L[ℝ] F) →L[ℝ] (E × V →L[ℝ] F × G) :=
-    ((compL ℝ (E × V) E (F × G)).flip (fst ℝ E V)).comp (compL ℝ E F (F × G) (inl ℝ F G))
-  have hΦ (S : E →L[ℝ] F) : Φ S = inl ℝ F G ∘L (S ∘L fst ℝ E V) := by
-    ext x <;> simp [Φ]
-  set D : E × V →L[ℝ] F × G := ((0 : E →L[ℝ] F).coprod σ).prod q
-  have hC : (fun t ↦ ((T t).coprod σ).prod q) = fun t ↦ Φ (T t) + D := by
-    funext t
-    ext x <;> simp [hΦ, D]
-  rw [hC, ← hΦ]
-  exact (Φ.hasFDerivAt.comp_hasDerivAt t₀ hT).add_const D
-
 /-- **The reduction at a regular crossing.** Let `T(t₀)` be Fredholm with kernel `K`, let `T` have
 derivative `T'` at `t₀`, and let the crossing map of `T'` at `T(t₀)` be bijective. Then there are a
 projection `r : E → K` and a family `A(t)` of endomorphisms of `K` such that `σ = T'|_K` and `r`
@@ -191,7 +173,7 @@ private theorem exists_reduction_of_bijective_parameterToCoker (hF : IsFredholm 
     rw [← hX₀C (0, v)]
     congr 1
     simp [C, σ]
-  have hC : HasDerivAt C (inl ℝ F K ∘L (T' ∘L fst ℝ E K)) t₀ := hasDerivAt_prod_coprod hT σ _
+  have hC : HasDerivAt C (inl ℝ F K ∘L (T' ∘L fst ℝ E K)) t₀ := hT.clm_prod_coprod_const σ _
   -- The reduction `A(t) v = -w` for the solution of `C(t) (e, w) = (0, v)`.
   set A : ℝ → K →L[ℝ] K := fun t ↦ -(snd ℝ E K ∘L ((C t).inverse ∘L inr ℝ F K))
   refine ⟨r, A, h₀, ?_, ?_, ?_⟩
@@ -288,14 +270,14 @@ theorem IsDetLineCoherentOn.sign_detLineEquivOfBijective_eq_neg_one_pow_mul {a b
   obtain ⟨b', ⟨_, hb'⟩, hb'I⟩ := ((hε.filter_mono (nhdsWithin_mono _ fun _ h ↦ ne_of_gt h)).and
     (Ioo_mem_nhdsGT htb)).exists
   -- `T` is bijective on `[a, a']` and on `[b', b]`, so the sign of `v` is constant there.
-  have hsa := sign_detLineEquivOfBijective_eq_of_forall_bijective ha'I.1.le
-    (hTc.mono (Icc_subset_Icc le_rfl (ha'I.2.trans htb).le))
-    (hv.mono (Icc_subset_Icc le_rfl (ha'I.2.trans htb).le))
-    (fun u hu ↦ hbij u ⟨hu.1, hu.2.trans (ha'I.2.trans htb).le⟩ (hu.2.trans_lt ha'I.2).ne)
-  have hsb := sign_detLineEquivOfBijective_eq_of_forall_bijective hb'I.2.le
-    (hTc.mono (Icc_subset_Icc (hat.trans hb'I.1).le le_rfl))
-    (hv.mono (Icc_subset_Icc (hat.trans hb'I.1).le le_rfl))
-    (fun u hu ↦ hbij u ⟨(hat.trans hb'I.1).le.trans hu.1, hu.2⟩ (hb'I.1.trans_le hu.1).ne')
+  have hIa : uIcc a a' ⊆ Icc a b :=
+    (uIcc_of_le ha'I.1.le).subset.trans (Icc_subset_Icc le_rfl (ha'I.2.trans htb).le)
+  have hIb : uIcc b' b ⊆ Icc a b :=
+    (uIcc_of_le hb'I.2.le).subset.trans (Icc_subset_Icc (hat.trans hb'I.1).le le_rfl)
+  have hsa := sign_detLineEquivOfBijective_eq_of_forall_bijective (hTc.mono hIa) (hv.mono hIa)
+    (fun u hu ↦ hbij u (hIa hu) (((uIcc_of_le ha'I.1.le).subset hu).2.trans_lt ha'I.2).ne)
+  have hsb := sign_detLineEquivOfBijective_eq_of_forall_bijective (hTc.mono hIb) (hv.mono hIb)
+    (fun u hu ↦ hbij u (hIb hu) (hb'I.1.trans_le ((uIcc_of_le hb'I.2.le).subset hu).1).ne')
   -- So `v a` reads with the sign `ε (-1) ^ k` and `v b` with the sign `ε`.
   have h₁ := hsa.trans ha'
   rw [sign_neg (sub_neg.2 ha'I.2)] at h₁
@@ -335,8 +317,8 @@ theorem detLineOrientationTransport_rayOfNeZero_eq_neg_one_pow_smul {a b : ℝ} 
     (hab ▸ hbij) hF hT hΓ
   rw [hva] at hs
   simp only [ga, LinearEquiv.apply_symm_apply, sign_one, mul_one] at hs
-  have hvb := (LinearMap.detLineEquivOfBijective_smul_symm_one
-    (hbij b right_mem_uIcc htb.ne') (v b)).symm
+  have hvb := (LinearEquiv.apply_smul_symm_one
+    ((T b : E →ₗ[ℝ] F).detLineEquivOfBijective (hbij b right_mem_uIcc htb.ne')) (v b)).symm
   have hv' : IsDetLineCoherentOn T v (uIcc a b) := by rwa [hab]
   have hva' : v a = (1 : ℝ) • ga := by rw [hva, one_smul]
   rcases Nat.even_or_odd k with hk | hk
