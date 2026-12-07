@@ -37,7 +37,8 @@ def co (F : StrictPseudofunctor B C) : StrictPseudofunctor (Co B) (Co C) where
   toPseudofunctor := F.toPseudofunctor.co
   map_id a := by
     apply Co.hom_ext
-    simpa only [Pseudofunctor.co_map, Co.unop_id₁, unop_op] using F.map_id a.unco
+    simpa only [Pseudofunctor.co_obj, Co.unco_co, Pseudofunctor.co_map, Co.unop_id₁,
+      unop_op] using F.map_id a.unco
   mapId_eq_eqToIso a := by
     apply Iso.ext
     simp [Pseudofunctor.co_mapId, F.mapId_eq_eqToIso, eqToHom_op]
@@ -46,7 +47,8 @@ def co (F : StrictPseudofunctor B C) : StrictPseudofunctor (Co B) (Co C) where
     rfl
   map_comp f g := by
     apply Co.hom_ext
-    simpa only [Pseudofunctor.co_map, Co.unop_comp₁, unop_op] using
+    simpa only [Pseudofunctor.co_obj, Co.unco_co, Pseudofunctor.co_map, Co.unop_comp₁,
+      unop_op] using
       F.map_comp (unop f) (unop g)
   mapComp_eq_eqToIso f g := by
     apply Iso.ext
