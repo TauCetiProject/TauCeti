@@ -56,10 +56,11 @@ given by `x` the three properties hold with no differentiability hypothesis.
   `apply_self_eq_zero_of_hasFDerivAt_of_hicksianDemand_eq_singleton`: for every utility, the
   derivative `D` at `p` of a selection `h` from the Hicksian demand near `p` satisfies
   `w ⬝ᵥ D w ≤ 0`, and, when the Hicksian demand near `p` is the single bundle `h q`, `D p = 0`.
-* `isSymm_slutskyMatrix`, `dotProduct_slutskyMatrix_mulVec_nonpos`, `slutskyMatrix_mulVec_eq_zero`:
-  for `u` upper semicontinuous on the orthant, if near `p` the Hicksian demand at `(q, ū)` is
-  `{x q (e(q, ū))}` and `x` is differentiable at `(p, e(p, ū))`, then the Slutsky matrix `S` at
-  `(p, e(p, ū))` is symmetric, satisfies `w ⬝ᵥ S w ≤ 0`, and sends `p` to `0`.
+* `isSymm_slutskyMatrix`, `dotProduct_slutskyMatrix_mulVec_nonpos`,
+  `slutskyMatrix_mulVec_self_eq_zero`: for `u` upper semicontinuous on the orthant, if near `p`
+  the Hicksian demand at `(q, ū)` is `{x q (e(q, ū))}` and `x` is differentiable at
+  `(p, e(p, ū))`, then the Slutsky matrix `S` at `(p, e(p, ū))` is symmetric, satisfies
+  `w ⬝ᵥ S w ≤ 0`, and sends `p` to `0`.
 * `slutskyMatrix_isSymm_negSemidef`: the same three properties for a continuous utility whose
   Marshallian demand is given by `x`, at every level `ū` and with no differentiability hypothesis.
 
@@ -282,7 +283,8 @@ theorem dotProduct_slutskyMatrix_mulVec_nonpos (hu : UpperSemicontinuousOn u (Ic
 /-- **The prices are in the kernel of the Slutsky matrix.** Under the hypotheses of
 `isSymm_slutskyMatrix`, the Slutsky matrix of `x` at `(p, e(p, ū))` sends `p` to `0`: scaling all
 prices by the same factor leaves the Hicksian demand unchanged. -/
-theorem slutskyMatrix_mulVec_eq_zero (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀ i, 0 < p i)
+theorem slutskyMatrix_mulVec_self_eq_zero (hu : UpperSemicontinuousOn u (Ici 0))
+    (hp : ∀ i, 0 < p i)
     (hh : ∀ᶠ q in 𝓝 p, hicksianDemand u q ū = {x q (expenditure u q ū)})
     (hd : DifferentiableAt ℝ (Function.uncurry x) (p, expenditure u p ū)) :
     slutskyMatrix x p (expenditure u p ū) *ᵥ p = 0 := by
@@ -314,7 +316,7 @@ theorem slutskyMatrix_isSymm_negSemidef (hu : ContinuousOn u (Ici 0))
         hpos.mono fun q hq => hicksianDemand_eq_singleton hu hx hū hq
       exact ⟨isSymm_slutskyMatrix hu.upperSemicontinuousOn hp hh hd,
         dotProduct_slutskyMatrix_mulVec_nonpos hu.upperSemicontinuousOn hp hh hd,
-        slutskyMatrix_mulVec_eq_zero hu.upperSemicontinuousOn hp hh hd⟩
+        slutskyMatrix_mulVec_self_eq_zero hu.upperSemicontinuousOn hp hh hd⟩
     · exact hzero (slutskyMatrix_zero_of_not_differentiableAt hd)
   · -- If no bundle reaches `ū`, the expenditure is `0`, and so is the bundle demanded at income
     -- `0` at all prices with positive coordinates.
