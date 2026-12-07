@@ -22,6 +22,12 @@ of a domain. This file also records its elementwise form: the product of an elem
 an element of `I` is integral (`FractionalIdeal.mul_mem_one_of_mem_inv`). No invertibility of `I`
 is needed. Consequently a `2 × 2` matrix `(a b; c d)` with `a, d ∈ R`, `b ∈ I⁻¹` and `c ∈ I` has
 integral determinant `ad - bc` (`Matrix.det_fin_two_mem_one_of_mem_inv`).
+
+Invertibility of a fractional ideal `I` can be checked locally: it suffices that, for every
+maximal ideal `M` of `R`, the product `I * I⁻¹` contains an element of `R` outside `M`
+(`FractionalIdeal.isUnit_of_forall_isMaximal_exists_notMem_mem_mul_inv`).
+For an ideal `I` of `R`, such an element of `I * I⁻¹` arises from a nonzero `a ∈ I` with
+`a ∣ s * x` for every `x ∈ I` (`Ideal.algebraMap_mem_coeIdeal_mul_inv_of_dvd`).
 -/
 
 public section
@@ -67,7 +73,46 @@ theorem mul_mem_one_of_mem_inv {I : FractionalIdeal R⁰ K} {x y : K} (hx : x �
     exact mul_one_div_le_one
   exact h (mul_mem_mul hx hy)
 
+/-- Local criterion for invertibility: a fractional ideal `I` is a unit when, for every maximal
+ideal `M` of `R`, the product `I * I⁻¹` contains the image of some `s ∉ M`. -/
+theorem isUnit_of_forall_isMaximal_exists_notMem_mem_mul_inv (I : FractionalIdeal R⁰ K)
+    (h : ∀ M : Ideal R, M.IsMaximal → ∃ s ∉ M, algebraMap R K s ∈ I * I⁻¹) : IsUnit I := by
+  obtain ⟨J, hJ⟩ := le_one_iff_exists_coeIdeal.1 (mul_one_div_le_one (I := I))
+  rw [← inv_eq] at hJ
+  rw [← mul_inv_cancel_iff_isUnit K, ← hJ, coeIdeal_eq_one, Ideal.one_eq_top]
+  by_contra hne
+  obtain ⟨M, hM, hJM⟩ := Ideal.exists_le_maximal J hne
+  obtain ⟨s, hs, hsJ⟩ := h M hM
+  rw [← hJ, mem_coeIdeal] at hsJ
+  obtain ⟨t, ht, hts⟩ := hsJ
+  exact hs (hJM (IsFractionRing.injective R K hts ▸ ht))
+
 end FractionalIdeal
+
+namespace Ideal
+
+variable {R K : Type*} [CommRing R] [IsDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- If `a ∈ I` is nonzero and `a ∣ s * x` for every `x ∈ I`, then `s ∈ I * I⁻¹`: indeed
+`s / a ∈ I⁻¹` and `s = a * (s / a)`. -/
+theorem algebraMap_mem_coeIdeal_mul_inv_of_dvd (I : Ideal R) {a s : R} (ha : a ∈ I)
+    (ha0 : a ≠ 0) (h : ∀ x ∈ I, a ∣ s * x) :
+    algebraMap R K s ∈ (I : FractionalIdeal R⁰ K) * (I : FractionalIdeal R⁰ K)⁻¹ := by
+  have h0 : (I : FractionalIdeal R⁰ K) ≠ 0 :=
+    FractionalIdeal.coeIdeal_ne_zero.2 fun hI => ha0 (Ideal.mem_bot.1 (hI ▸ ha))
+  have hfa : algebraMap R K a ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ha0
+  have hx : algebraMap R K s / algebraMap R K a ∈ (I : FractionalIdeal R⁰ K)⁻¹ := by
+    rw [FractionalIdeal.mem_inv_iff h0]
+    intro y hy
+    obtain ⟨c, hc, rfl⟩ := (FractionalIdeal.mem_coeIdeal _).1 hy
+    obtain ⟨r, hr⟩ := h c hc
+    refine (FractionalIdeal.mem_one_iff R⁰).2 ⟨r, ?_⟩
+    rw [div_mul_eq_mul_div, ← map_mul, hr, map_mul]
+    exact (mul_div_cancel_left₀ _ hfa).symm
+  rw [← mul_div_cancel₀ (algebraMap R K s) hfa]
+  exact FractionalIdeal.mul_mem_mul ((FractionalIdeal.mem_coeIdeal _).2 ⟨a, ha, rfl⟩) hx
+
+end Ideal
 
 namespace Matrix
 
