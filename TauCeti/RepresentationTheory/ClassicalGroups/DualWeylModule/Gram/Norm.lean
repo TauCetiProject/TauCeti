@@ -32,9 +32,10 @@ single place and for any finite family of places `Φ`.
 
 ## Main results
 
-* `TauCeti.DualWeylModule.re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_eq_sum_norm_sq`: over
-  `ℂ`, the real part of the multi-place Weyl Gram pairing equals the sum of squared norms of the
-  tensor-embedded coordinates.
+* `TauCeti.DualWeylModule.kroneckerPi_gramMatrix_eq_conjTranspose_mul` and
+  `TauCeti.DualWeylModule.re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_eq_sum_norm_sq`: the
+  Kronecker product of Weyl Gram matrices factors as `Eᴴ * E`, and over `ℂ` the real part of the
+  multi-place Weyl Gram pairing equals the sum of squared norms of the tensor-embedded coordinates.
 * `TauCeti.DualWeylModule.re_star_dotProduct_gramMatrix_mulVec_schurMatrix_diagonal_le`,
   `re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_diagonal_le`, and
   `re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_conj_diagonal_le` (in
@@ -69,6 +70,16 @@ open scoped ComplexOrder
 
 section Diagonal
 
+/-- The Kronecker product of Weyl Gram matrices factors as `Eᴴ * E`, where `E` is the Kronecker
+product of the tensor embeddings. -/
+theorem kroneckerPi_gramMatrix_eq_conjTranspose_mul {R : Type*} [CommRing R] [StarRing R]
+    {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ} {μ : Φ → YoungDiagram} :
+    kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) =
+      (kroneckerPi fun τ ↦ tensorEmbedding R (N τ) (μ τ))ᴴ *
+        kroneckerPi fun τ ↦ tensorEmbedding R (N τ) (μ τ) := by
+  simp only [gramMatrix_def, Matrix.conjTranspose_kroneckerPi, ← Matrix.kroneckerPi_mul,
+    conjTranspose_tensorEmbedding]
+
 /-- Over `ℂ`, the real part of the multi-place Weyl Gram pairing `star ξ ⬝ᵥ G *ᵥ ξ` equals the
 sum of squared norms `∑ S, ‖(E *ᵥ ξ) S‖ ^ 2` of the tensor-embedded coordinates. -/
 theorem re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_eq_sum_norm_sq
@@ -76,12 +87,8 @@ theorem re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_eq_sum_norm_sq
     (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
     (star ξ ⬝ᵥ (kroneckerPi (fun τ ↦ gramMatrix ℂ (N τ) (μ τ)) *ᵥ ξ)).re =
       ∑ S, ‖(kroneckerPi (fun τ ↦ tensorEmbedding ℂ (N τ) (μ τ)) *ᵥ ξ) S‖ ^ 2 := by
-  have hG : kroneckerPi (fun τ ↦ gramMatrix ℂ (N τ) (μ τ)) =
-      (kroneckerPi fun τ ↦ tensorEmbedding ℂ (N τ) (μ τ))ᴴ *
-        kroneckerPi fun τ ↦ tensorEmbedding ℂ (N τ) (μ τ) := by
-    simp only [gramMatrix_def, Matrix.conjTranspose_kroneckerPi, ← Matrix.kroneckerPi_mul,
-      conjTranspose_tensorEmbedding]
-  rw [hG, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, ← Matrix.star_mulVec]
+  rw [kroneckerPi_gramMatrix_eq_conjTranspose_mul, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
+    ← Matrix.star_mulVec]
   simp only [dotProduct, Pi.star_apply, Complex.re_sum, Complex.star_def,
     Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_re]
 
@@ -104,9 +111,6 @@ theorem re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_diagonal_le
   let w : (∀ τ, ColumnStrictFilling (N τ) (μ τ)) → ℂ := E *ᵥ ξ
   let D : (∀ τ, ColumnStrictFilling (N τ) (μ τ)) → ℝ := fun S ↦
     ∏ τ, ∏ j : Fin ((μ τ).rowLen 0), ∏ i ∈ (S τ j : Finset (Fin (N τ))), ρ τ i
-  have hG : kroneckerPi (fun τ ↦ gramMatrix ℂ (N τ) (μ τ)) = Eᴴ * E := by
-    simp only [E, gramMatrix_def, Matrix.conjTranspose_kroneckerPi, ← Matrix.kroneckerPi_mul,
-      conjTranspose_tensorEmbedding]
   have hED : E * kroneckerPi (fun τ ↦ schurMatrix (μ τ) (diagonal (fun i ↦ (ρ τ i : ℂ)))) =
       diagonal (fun S ↦ (D S : ℂ)) * E := by
     rw [← Matrix.kroneckerPi_mul]
@@ -121,8 +125,9 @@ theorem re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_diagonal_le
   have hdiag : (star ξ ⬝ᵥ (kroneckerPi (fun τ ↦ gramMatrix ℂ (N τ) (μ τ)) *ᵥ
       (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (diagonal (fun i ↦ (ρ τ i : ℂ)))) *ᵥ ξ))).re =
       ∑ S, D S * ‖w S‖ ^ 2 := by
-    rw [hG, ← Matrix.mulVec_mulVec, Matrix.mulVec_mulVec (M := E), hED, ← Matrix.mulVec_mulVec,
-      Matrix.dotProduct_mulVec, ← Matrix.star_mulVec]
+    rw [kroneckerPi_gramMatrix_eq_conjTranspose_mul, ← Matrix.mulVec_mulVec,
+      Matrix.mulVec_mulVec (M := E), hED, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
+      ← Matrix.star_mulVec]
     simp only [w, dotProduct, Pi.star_apply, Matrix.mulVec_diagonal, Complex.re_sum,
       Complex.star_def]
     refine Finset.sum_congr rfl fun S _ ↦ ?_
