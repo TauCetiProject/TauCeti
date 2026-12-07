@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.LocallyConvex.Bounded
 public import Mathlib.LinearAlgebra.TensorProduct.Map
-public import Mathlib.RingTheory.Finiteness.Basic
+public import TauCeti.Analysis.LocallyConvex.Bounded
 import Mathlib.Analysis.SpecificLimits.Normed
-import TauCeti.Analysis.LocallyConvex.Bounded
 import TauCeti.Topology.Algebra.Module.Compact
 
 /-!
@@ -93,10 +91,18 @@ theorem continuous_comp_smul_of_isVonNBounded [Group G] [TopologicalSpace G]
     rw [hfun]
     exact (MulAction.surjective g₀).range_comp L
   have h1 := continuousAt_one_comp_smul_of_isVonNBounded L' (hrange ▸ hL) hπ hmod
-  have hmap : Filter.map (g₀ * ·) (𝓝 (1 : G)) = 𝓝 g₀ := by
-    simpa only [Homeomorph.coe_mulLeft, mul_one] using (Homeomorph.mulLeft g₀).map_nhds_eq 1
-  rw [ContinuousAt, ← hmap, tendsto_map'_iff]
-  simpa [ContinuousAt, L', Function.comp_def, mul_smul] using h1
+  have horbit : (fun g : G ↦ L' (g • m)) = (fun g : G ↦ L (g • m)) ∘ (g₀ * ·) :=
+    funext fun g ↦ by
+      simp only [L', Function.comp_apply, LinearMap.comp_apply, DistribSMul.toLinearMap_apply,
+        mul_smul]
+  have h1' : ContinuousAt ((fun g : G ↦ L (g • m)) ∘ (g₀ * ·)) (g₀⁻¹ * g₀) := by
+    rw [inv_mul_cancel, ← horbit]
+    exact h1
+  have hcomp : ContinuousAt (((fun g : G ↦ L (g • m)) ∘ (g₀ * ·)) ∘ (g₀⁻¹ * ·)) g₀ :=
+    h1'.comp (Homeomorph.mulLeft g₀⁻¹).continuous.continuousAt
+  have hid : ((fun g : G ↦ L (g • m)) ∘ (g₀ * ·)) ∘ (g₀⁻¹ * ·) = fun g : G ↦ L (g • m) :=
+    funext fun g ↦ by simp only [Function.comp_apply, mul_inv_cancel_left]
+  exact hid ▸ hcomp
 
 /-- If `l : K ⊗[R] M →ₗ[K] E` sends `1 ⊗ₜ M` to a von Neumann bounded subset of `E`, `π : R` is
 topologically nilpotent in `K`, and every `m : M` is fixed modulo `π ^ k • M` near `1`, then
