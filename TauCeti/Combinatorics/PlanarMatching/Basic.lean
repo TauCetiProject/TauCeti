@@ -46,6 +46,8 @@ lemma: on at least one boundary point, some arc joins two consecutive points.
 ## Main results
 
 * `TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one`: the innermost cup lemma.
+* `TauCeti.PlanarMatching.exists_le_val_apply_eq_val_add_one`: every arc encloses an innermost
+  arc.
 * `TauCeti.PlanarMatching.rotate_pow_self`: `rotate k ^ k = 1`.
 * `TauCeti.PlanarMatching.reflect_mul_self`: `reflect k * reflect k = 1`.
 * `TauCeti.PlanarMatching.reflect_mul_rotate_mul_reflect`: the dihedral relation
@@ -109,6 +111,38 @@ theorem exists_val_apply_eq_val_add_one (x : PlanarMatching k) (hk : k ≠ 0) :
   have hlt : (a : ℕ) + 1 < k := h.trans (x.val.val a).isLt
   exact x.val.apply_ne ⟨a + 1, hlt⟩ <| hin _ (Fin.lt_def.mpr (Nat.lt_succ_self _))
     (Fin.lt_def.mpr h)
+
+private theorem exists_le_val_apply_eq_val_add_one_aux (x : PlanarMatching k) (d : ℕ) :
+    ∀ a : Fin k, (x.val.val a : ℕ) ≤ a + d → (a : ℕ) < x.val.val a →
+      ∃ c : Fin k, a ≤ c ∧ (c : ℕ) + 1 ≤ x.val.val a ∧ (x.val.val c : ℕ) = c + 1 := by
+  induction d with
+  | zero => intro a h₁ h₂; omega
+  | succ d ih =>
+  intro a hd ha
+  by_cases h1 : (x.val.val a : ℕ) = a + 1
+  · exact ⟨a, le_rfl, by omega, h1⟩
+  -- The point `a + 1` lies inside the arc `{a, x a}`, so its own arc is a shorter one inside it.
+  have hb : (a : ℕ) + 1 < k := by have := (x.val.val a).isLt; omega
+  let b : Fin k := ⟨a + 1, hb⟩
+  have hmem := x.val_apply_mem_Ioo (a := a) (b := b) (Fin.lt_def.mpr (by simp [b]))
+    (Fin.lt_def.mpr (by simp [b]; omega))
+  have h₁ : (b : ℕ) < x.val.val b := by
+    have h₀ := Fin.lt_def.mp hmem.1
+    have hne : (x.val.val b : ℕ) ≠ b := fun h' => x.val.apply_ne b (Fin.ext h')
+    simp only [b] at h₀ hne ⊢
+    omega
+  have h₂ := Fin.lt_def.mp hmem.2
+  obtain ⟨c, hbc, hc, hcc⟩ := ih b (by simp only [b] at h₁ h₂ ⊢; omega) h₁
+  exact ⟨c, le_trans (Fin.le_def.mpr (by simp [b])) hbc, by omega, hcc⟩
+
+/-- **Every arc encloses an innermost arc.** If a planar matching joins `a` to a later point
+`x a`, then some point `c` with `a ≤ c` and `c + 1 ≤ x a` is joined to the next point `c + 1`.
+This refines the innermost cup lemma `TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one`
+by locating the innermost arc inside a given one. -/
+theorem exists_le_val_apply_eq_val_add_one (x : PlanarMatching k) {a : Fin k}
+    (ha : a < x.val.val a) :
+    ∃ c : Fin k, a ≤ c ∧ (c : ℕ) + 1 ≤ x.val.val a ∧ (x.val.val c : ℕ) = c + 1 :=
+  exists_le_val_apply_eq_val_add_one_aux x k a (by omega) ha
 
 /-! ### Rotation -/
 
@@ -257,6 +291,12 @@ theorem coe_cast_apply (h : k = k') (x : PlanarMatching k) :
 theorem cast_apply_val_apply (h : k = k') (x : PlanarMatching k) (a : Fin k) :
     (cast h x).val.val (Fin.cast h a) = Fin.cast h (x.val.val a) :=
   PerfectMatching.congr_val_apply_apply (finCongr h) x.val a
+
+/-- Transport along `k = k'` keeps the partner of each point, read as a natural number. -/
+theorem coe_cast_val_apply_mk (h : k = k') (x : PlanarMatching k) (i : ℕ) (hi : i < k') :
+    ((cast h x).val.val ⟨i, hi⟩ : ℕ) = x.val.val ⟨i, h ▸ hi⟩ := by
+  subst h
+  simp
 
 /-- Transport along an equality `k = k` is the identity. -/
 @[simp]
