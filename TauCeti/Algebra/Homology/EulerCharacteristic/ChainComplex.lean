@@ -41,6 +41,12 @@ complexes indexed by `ℤ` with terms in `FGModuleCat k` is
 `ModuleCat k` with the homological indexing by `ℕ`, and finite-dimensionality of its terms is a
 hypothesis.
 
+Rank--nullity in each degree also controls a chain map `f : K ⟶ L` that is injective in every
+degree and bijective in every degree except `m + 1`, where `dim L_{m+1} = dim K_{m+1} + 1`: either
+`dim H_{m+1}` goes up by one, or `dim H_m` goes down by one, and no other homology dimension changes
+(`ChainComplex.finrank_homology_eq_add_one_or_add_one_eq`). For simplicial chain complexes this is
+the dichotomy of positive and negative simplices.
+
 Over any ring, both Euler characteristics of a complex indexed by `ℕ` unfold to the alternating
 sums `∑ᶠ i, (-1)ⁱ · finrank` (`ChainComplex.eulerChar_eq_finsum_finrank` and
 `ChainComplex.homologyEulerChar_eq_finsum_finrank`).

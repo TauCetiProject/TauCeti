@@ -112,7 +112,7 @@ namespace AbstractSimplicialComplex
 variable {ι : Type u}
 
 /-- The number of `n`-cells of a complex is the number of its faces with `n + 1` vertices. -/
-theorem nat_card_realizationCell (K : AbstractSimplicialComplex ι) (n : ℕ) :
+theorem card_realizationCell (K : AbstractSimplicialComplex ι) (n : ℕ) :
     Nat.card (RealizationCell K n) = {σ | σ ∈ K ∧ σ.card = n + 1}.ncard := by
   rw [← Nat.card_coe_set_eq]
   exact Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ K) (·.card = n + 1))
@@ -159,7 +159,7 @@ theorem finrank_orderedSimplicialChainComplex_X [StrongRankCondition 𝕜] [Fini
     finrank 𝕜 ((TauCeti.orderedSimplicialChainComplex K 𝕜).X n) =
       {σ | σ ∈ K ∧ σ.card = n + 1}.ncard := by
   have := Fintype.ofFinite (RealizationCell K n)
-  rw [TauCeti.orderedSimplicialChainComplex_X, ← nat_card_realizationCell,
+  rw [TauCeti.orderedSimplicialChainComplex_X, ← card_realizationCell,
     Nat.card_eq_fintype_card]
   exact finrank_finsupp_self 𝕜
 

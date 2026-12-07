@@ -37,6 +37,15 @@ ranks, the homology bases also have finitely supported ranks
 Bases of two terms of a complex joined by a bijective differential have the same size
 (`HomologicalComplex.card_eq_card_of_bijective_d`).
 
+A chain map `f : C ⟶ D` commutes with the differentials as linear maps
+(`HomologicalComplex.hom_d_comp_hom_f`). If `f` is surjective in degree `i` and injective in degree
+`j`, the images of the differentials from `i` to `j` of `C` and `D` have the same rank
+(`HomologicalComplex.finrank_range_d_eq_of_surjective_of_injective`). Over a division ring, if `f`
+is injective in degree `j`, the image for `D` has at least the dimension of that for `C`
+(`HomologicalComplex.finrank_range_d_le_finrank_range_d_of_injective`); if `f` is injective in
+degree `i` and `dim Dᵢ = dim Cᵢ + 1`, it has at most one more
+(`HomologicalComplex.finrank_range_d_le_finrank_range_d_add_one`).
+
 Let `C` be a homological complex of vector spaces over a field `F`. If `C.X j` is
 finite-dimensional, `C` is exact in degree `j` exactly when the dimensions of the images of the
 incoming and outgoing differentials add up to the dimension of `C.X j`
