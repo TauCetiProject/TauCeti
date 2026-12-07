@@ -21,10 +21,12 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 The map `(q, p) ↦ (q² + p²) / 2` sends planar Lebesgue measure to `2π` times Lebesgue measure on
 the half-line `[0, ∞)` (`TauCeti.map_volume_half_sq_add_sq`): in polar coordinates `(r, θ)` the
 area element is `r dr dθ = ds dθ` for `s = r² / 2`, and the angle ranges over an interval of
-length `2π`. Taking products, the map `(q, p) ↦ ((q_i² + p_i²) / 2)_i` on `ℝ^ι × ℝ^ι` sends
-Lebesgue measure to `(2π)^|ι|` times Lebesgue measure on the closed positive orthant
-(`TauCeti.map_volume_pi_half_sq_add_sq`), and so does the same map on
-`EuclideanSpace ℝ ι × EuclideanSpace ℝ ι` (`TauCeti.map_volume_euclideanSpace_half_sq_add_sq`).
+length `2π`. Read on `ℂ`, half the squared modulus does the same
+(`TauCeti.map_volume_complex_half_sq_norm`). Taking products, the map
+`(q, p) ↦ ((q_i² + p_i²) / 2)_i` on `ℝ^ι × ℝ^ι` sends Lebesgue measure to `(2π)^|ι|` times
+Lebesgue measure on the closed positive orthant (`TauCeti.map_volume_pi_half_sq_add_sq`), and so
+does the same map on `EuclideanSpace ℝ ι × EuclideanSpace ℝ ι`
+(`TauCeti.map_volume_euclideanSpace_half_sq_add_sq`).
 
 Read on `ℂ^ι` with `z_i = q_i + i p_i`, these maps are the moment maps `|z_i|² / 2` of the reversed
 rotation actions `z_i ↦ exp(-i θ_i) z_i` of the circle and of the torus, and the statements
@@ -110,6 +112,20 @@ theorem map_volume_half_sq_add_sq :
   rw [lintegral_mul_const _ hm, ← hrad, lintegral_indicator_one hA, Measure.restrict_apply hA,
     mul_comm]
   ring_nf
+
+/-- **Half the squared modulus pushes Lebesgue measure on `ℂ` to `2π` times Lebesgue measure on
+`[0, ∞)`**: the plane case `TauCeti.map_volume_half_sq_add_sq`, read in the coordinates
+`z = x + i y`. -/
+theorem map_volume_complex_half_sq_norm :
+    (volume : Measure ℂ).map (fun z ↦ ‖z‖ ^ 2 / 2) =
+      ENNReal.ofReal (2 * π) • volume.restrict (Ici 0) := by
+  have he := Complex.volume_preserving_equiv_real_prod.symm
+  have hfun : (fun z : ℂ ↦ ‖z‖ ^ 2 / 2) ∘ Complex.measurableEquivRealProd.symm =
+      fun x : ℝ × ℝ ↦ (x.1 ^ 2 + x.2 ^ 2) / 2 := by
+    ext x
+    rw [Function.comp_apply, ← Complex.normSq_eq_norm_sq]
+    simp [Complex.normSq_apply, sq]
+  rw [← he.map_eq, Measure.map_map (by fun_prop) he.measurable, hfun, map_volume_half_sq_add_sq]
 
 variable {ι : Type*} [Fintype ι]
 
