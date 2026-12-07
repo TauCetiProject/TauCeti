@@ -77,19 +77,34 @@ theorem limMap_bijective_of_exact_of_isProZero (i : K ⟶ F) (f : F ⟶ G) (g : 
   exact ⟨limMap_injective_of_exact_of_isProZero i f hif hK,
     limMap_surjective_of_exact_of_subsingleton hif hfg⟩
 
+/-- The kernel tower of a morphism of towers `f : A ⟶ B` is the levelwise kernel:
+`ker f → A → B` is exact at every level. -/
+theorem exact_kernel_ι_app (f : F ⟶ G) (n : ℕ) :
+    Function.Exact ((kernel.ι f).app (op n)).hom (f.app (op n)).hom :=
+  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp <|
+    (ShortComplex.exact_kernel f).map_of_mono_of_preservesKernel
+      ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)) inferInstance inferInstance
+
+/-- The cokernel tower of a morphism of towers `f : A ⟶ B` is the levelwise cokernel:
+`A → B → coker f` is exact at every level. -/
+theorem exact_cokernel_π_app (f : F ⟶ G) (n : ℕ) :
+    Function.Exact (f.app (op n)).hom ((cokernel.π f).app (op n)).hom :=
+  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp <|
+    (ShortComplex.exact_cokernel f).map_of_epi_of_preservesCokernel
+      ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)) inferInstance inferInstance
+
+/-- Every level of the projection `B → coker f` onto the cokernel tower is surjective. -/
+theorem cokernel_π_app_surjective (f : F ⟶ G) (n : ℕ) :
+    Function.Surjective ((cokernel.π f).app (op n)).hom :=
+  (ModuleCat.epi_iff_surjective _).mp inferInstance
+
 /-- A pro-isomorphism of towers, meaning a map with pro-zero kernel and cokernel, is
 bijective on inverse limits. In particular, no levelwise monomorphism assumption is needed. -/
 theorem limMap_bijective_of_proIsomorphism (f : F ⟶ G)
     (hf : Functor.proIsomorphisms ℕᵒᵖ (ModuleCat.{v} R) f) :
-    Function.Bijective (limMap f) := by
-  have hkernel (n : ℕ) := (ShortComplex.exact_kernel f).map_of_mono_of_preservesKernel
-    ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)) inferInstance inferInstance
-  have hcokernel (n : ℕ) := (ShortComplex.exact_cokernel f).map_of_epi_of_preservesCokernel
-    ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)) inferInstance inferInstance
-  exact limMap_bijective_of_exact_of_isProZero (kernel.ι f) f (cokernel.π f)
-    (fun n ↦ (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (hkernel n))
-    (fun n ↦ (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (hcokernel n))
-    hf.1 hf.2
+    Function.Bijective (limMap f) :=
+  limMap_bijective_of_exact_of_isProZero (kernel.ι f) f (cokernel.π f) (exact_kernel_ι_app f)
+    (exact_cokernel_π_app f) hf.1 hf.2
 
 /-- The linear equivalence of inverse limits induced by a pro-isomorphism of towers. -/
 def limEquivOfProIsomorphism (f : F ⟶ G)
