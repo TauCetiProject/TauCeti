@@ -43,8 +43,8 @@ Mathlib's `GL(2, ℝ)`-invariance).
   mapping to `ℝ`) on `(ℍ, volume)`.
 * `UpperHalfPlane.psl2zToPSL2R_smul` and `UpperHalfPlane.sl2zToPSL2R_smul` — the integral
   actions factor through the `PSL(2, ℝ)`-action along `psl2zToPSL2R` and `sl2zToPSL2R`.
-* `Subgroup.exists_notMem_orbit` — every orbit of a countable subgroup of `PSL(2, ℝ)` misses
-  a point of the upper half-plane.
+* `Subgroup.exists_upperHalfPlane_notMem_orbit` — every orbit of a countable subgroup of
+  `PSL(2, ℝ)` misses a point of the upper half-plane.
 * `Subgroup.orbitRel_map_sl2zToPSL2R_iff` — the orbits of the image in `PSL(2, ℝ)` of a
   subgroup `Γ ≤ SL(2, ℤ)` are the orbits of `Γ`.
 * `Matrix.GLPos.toPSL_smul` — the det-normalized projective representative
@@ -203,7 +203,8 @@ theorem sl2zToPSL2R_smul (g : SL(2, ℤ)) (τ : ℍ) : sl2zToPSL2R g • τ = g 
   rw [← psl2zToPSL2R_mk, psl2zToPSL2R_smul, pslMk_smul]
 
 /-- The orbit of a point under a countable subgroup misses a point of the upper half-plane. -/
-theorem _root_.Subgroup.exists_notMem_orbit (Γ : Subgroup PSL(2, ℝ)) [Countable Γ] (w : ℍ) :
+theorem _root_.Subgroup.exists_upperHalfPlane_notMem_orbit
+    (Γ : Subgroup PSL(2, ℝ)) [Countable Γ] (w : ℍ) :
     ∃ z : ℍ, z ∉ MulAction.orbit Γ w := by
   by_contra! hall
   have hcount : (Set.univ : Set ℍ).Countable :=

@@ -49,6 +49,8 @@ The count by primitive determinant-N representatives uses Xiangmiao Yin’s form
   `∏_{pᵏ ∥ N} p^(k-1) (p + 1) = N ∏_{p ∣ N} (1 + 1/p)` for `N ≠ 0`.
 * `CongruenceSubgroup.Gamma0_index_eq_mul_prod_one_add_inv`: the same formula with the
   reciprocals `1/p` taken in a field of characteristic zero.
+* `CongruenceSubgroup.Gamma0_index_eq_card_primitiveReps` identifies the index of `Γ₀(N)`
+  with the number of primitive determinant-`N` representatives.
 
 ## References
 

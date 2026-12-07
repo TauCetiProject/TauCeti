@@ -83,7 +83,7 @@ uncountable upper half-plane, and the orbits of these two points have different 
 theorem exists_compactifiedQuotientMap_ne [DiscreteTopology Γ] (h : Δ ≤ Γ) :
     ∃ x₁ x₂ : Δ.CompactifiedQuotient,
       compactifiedQuotientMap h x₁ ≠ compactifiedQuotientMap h x₂ := by
-  obtain ⟨z, hz⟩ := exists_notMem_orbit Γ UpperHalfPlane.I
+  obtain ⟨z, hz⟩ := exists_upperHalfPlane_notMem_orbit Γ UpperHalfPlane.I
   refine ⟨.ofQuotient (Quotient.mk _ UpperHalfPlane.I), .ofQuotient (Quotient.mk _ z),
     fun he ↦ hz ?_⟩
   rw [compactifiedQuotientMap_ofQuotient, compactifiedQuotientMap_ofQuotient] at he
@@ -95,7 +95,7 @@ open CompactifiedQuotient in
 /-- The orbit projection from the upper half-plane to the compactified quotient is nonconstant. -/
 theorem exists_ofQuotient_mk_ne (Γ : Subgroup PSL(2, ℝ)) [Countable Γ] :
     ∃ x y : ℍ, ofQuotient (Γ := Γ) (Quotient.mk _ x) ≠ ofQuotient (Quotient.mk _ y) := by
-  obtain ⟨z, hz⟩ := exists_notMem_orbit Γ UpperHalfPlane.I
+  obtain ⟨z, hz⟩ := exists_upperHalfPlane_notMem_orbit Γ UpperHalfPlane.I
   exact ⟨z, UpperHalfPlane.I, fun h ↦ hz <|
     orbitRel_apply.mp (Quotient.exact (ofQuotient_injective h))⟩
 
