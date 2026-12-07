@@ -141,7 +141,18 @@ theorem cauchySeq_apply (h : V.IsRelativelyBounded A a b) (z : ℕ → A.domain)
     apply tendsto_zero_iff_norm_tendsto_zero.mpr
     simpa only [map_sub, dist_eq_norm] using hAz
   have hV := h.tendsto_apply (x := 0) hu hAu
-  simpa only [dist_eq_norm, ← map_sub, map_zero, norm_zero] using hV.norm
+  have hzero : (⟨(0 : A.domain), h.domain_le (0 : A.domain).property⟩ : V.domain) = 0 := by
+    apply Subtype.ext
+    simp only [Submodule.coe_zero]
+  have hdiff : (fun p : ℕ × ℕ ↦ V ⟨z p.1 - z p.2, h.domain_le (z p.1 - z p.2).property⟩) =
+      (fun p : ℕ × ℕ ↦ V (⟨z p.1, h.domain_le (z p.1).property⟩ -
+        ⟨z p.2, h.domain_le (z p.2).property⟩)) := by
+    funext p
+    congr 1
+    apply Subtype.ext
+    simp only [Submodule.coe_sub]
+  rw [hdiff, hzero, map_zero] at hV
+  simpa only [dist_eq_norm, ← map_sub, norm_zero] using hV.norm
 
 /-- Relative bounds add under the sum of two partial linear maps. -/
 theorem add (hV : V.IsRelativelyBounded A a b) (hW : W.IsRelativelyBounded A a' b') :
