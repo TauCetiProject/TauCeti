@@ -16,8 +16,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 # Commutators of matrix-valued operators need not lose an order
 
 For operators `P` and `Q` on the smooth sections of a vector bundle, of orders at most `m` and `k`,
-the commutator `⁅P, Q⁆` has order at most `m + k`, and it has order at most `m + k - 1` exactly
-when the principal symbols of `P` and `Q` commute at every covector
+the commutator `⁅P, Q⁆` has order at most `m + k`, and on a boundaryless manifold it has order at
+most `m + k - 1` exactly when the principal symbols of `P` and `Q` commute at every covector
 (`TauCeti.lie_mem_differentialOperators_iff_forall_commute`). For operators on functions the
 symbols are scalars and always commute; on a bundle of rank at least two they are matrices. This
 file checks on the trivial bundle `M × ℝ^ι` that the one-order drop genuinely needs the
@@ -35,14 +35,15 @@ For a second constant matrix `B`:
   (`lie_matrixDeriv_matrixAction_mem_differentialOperators_zero_iff`); the direction that needs
   the symbol calculus is `commute_of_lie_matrixDeriv_matrixAction_mem_differentialOperators_zero`,
   which applies at any interior point where `X` does not vanish;
-* by contrast `∇_X` itself has the scalar symbol `ξ(X) Id`, so its commutator with every matrix
-  `B` has order `0` (`lie_alongVectorField_matrixAction_mem_differentialOperators_zero`).
+* by contrast `∇_X` itself, whose symbol `ξ(X) Id` is scalar, commutes with every constant matrix
+  `B`, so on any manifold their commutator has order `0`
+  (`lie_alongVectorField_matrixAction_mem_differentialOperators_zero`).
 
-**The check.** The matrix units `e₁₂` and `e₂₁` of order `2` have commutator
+**The check.** The `2 × 2` matrix units `e₁₂` and `e₂₁` have commutator
 `⁅e₁₂, e₂₁⁆ = diag(1, -1)` (`lie_e₁₂_e₂₁`), so they do not commute. Hence for every nonzero `X`
 the commutator `⁅e₁₂ ∇_X, e₂₁⁆ = diag(1, -1) ∇_X` of operators of orders `1` and `0` keeps the
 order `1` and does not have order `0`
-(`lie_matrixDeriv_e₁₂_matrixAction_e₂₁_not_mem_differentialOperators_zero`): commuting leading
+(`lie_matrixDeriv_e₁₂_matrixAction_e₂₁_notMem_differentialOperators_zero`): commuting leading
 symbols are necessary for the one-order drop.
 
 ## References
@@ -65,10 +66,10 @@ variable {ι : Type*} [Fintype ι]
 
 /-! ### The matrix units `e₁₂` and `e₂₁` -/
 
-/-- The matrix unit `e₁₂` of order `2`. -/
+/-- The `2 × 2` matrix unit `e₁₂`. -/
 abbrev e₁₂ : Matrix (Fin 2) (Fin 2) ℝ := Matrix.single 0 1 1
 
-/-- The matrix unit `e₂₁` of order `2`. -/
+/-- The `2 × 2` matrix unit `e₂₁`. -/
 abbrev e₂₁ : Matrix (Fin 2) (Fin 2) ℝ := Matrix.single 1 0 1
 
 /-- The commutator of the matrix units: `⁅e₁₂, e₂₁⁆ = e₁₂ e₂₁ - e₂₁ e₁₂ = diag(1, -1)`. -/
@@ -89,31 +90,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
-/-- A constant matrix `A` acts smoothly on the total space of the trivial bundle `M × ℝ^ι`. -/
-theorem contMDiff_mulVecLin (A : Matrix ι ι ℝ) :
-    ContMDiff (I.prod 𝓘(ℝ, ι → ℝ)) (I.prod 𝓘(ℝ, ι → ℝ)) ∞
-      (fun p : TotalSpace (ι → ℝ) (Bundle.Trivial M (ι → ℝ)) ↦
-        (⟨p.proj, Matrix.mulVecLin A p.snd⟩ : TotalSpace (ι → ℝ) (Bundle.Trivial M (ι → ℝ)))) := by
-  have hid := (Bundle.Trivial.contMDiff_mk_iff
-    (b := fun p : TotalSpace (ι → ℝ) (Bundle.Trivial M (ι → ℝ)) ↦ p.proj)
-    (f := fun p ↦ p.snd)).1 (contMDiff_id (I := I.prod 𝓘(ℝ, ι → ℝ)) (n := ∞))
-  exact Bundle.Trivial.contMDiff_mk_iff.2
-    ⟨hid.1, (LinearMap.toContinuousLinearMap (Matrix.mulVecLin A)).contMDiff.comp hid.2⟩
-
 variable (I M) in
 /-- A constant matrix `A` acting on the smooth sections of the trivial bundle `M × ℝ^ι`, an
 operator linear over the smooth functions, that is, of order `0`. -/
 def matrixAction (A : Matrix ι ι ℝ) :
     Cₛ^∞⟮I; ι → ℝ, Bundle.Trivial M (ι → ℝ)⟯ →ₗ[C^∞⟮I, M; ℝ⟯]
       Cₛ^∞⟮I; ι → ℝ, Bundle.Trivial M (ι → ℝ)⟯ :=
-  ContMDiffSection.mapFunctionLinearMap (fun _ ↦ Matrix.mulVecLin A) (contMDiff_mulVecLin A)
+  ContMDiffSection.mapFunctionLinearMap (fun _ ↦ Matrix.mulVecLin A)
+    (Bundle.Trivial.contMDiff_totalSpace_map (LinearMap.toContinuousLinearMap A.mulVecLin))
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
 @[simp]
 theorem matrixAction_apply (A : Matrix ι ι ℝ) (s : Cₛ^∞⟮I; ι → ℝ, Bundle.Trivial M (ι → ℝ)⟯)
-    (x : M) : matrixAction I M A s x = A *ᵥ s x := by
-  rw [matrixAction, ContMDiffSection.mapFunctionLinearMap_apply, Matrix.mulVecLin_apply]
+    (x : M) : matrixAction I M A s x = A *ᵥ s x :=
+  ContMDiffSection.mapFunctionLinearMap_apply _ _ s x
 
 /-- The fibre map of `matrixAction A`, its principal symbol as an operator of order `0`, is `A`
 at every point. -/
@@ -132,6 +122,7 @@ def matrixDeriv (A : Matrix ι ι ℝ) :
     (CovariantDerivative.trivial (I := I) (M := M) (ι → ℝ)).alongVectorField X
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
+@[simp]
 theorem matrixDeriv_apply (A : Matrix ι ι ℝ) (s : Cₛ^∞⟮I; ι → ℝ, Bundle.Trivial M (ι → ℝ)⟯)
     (x : M) : matrixDeriv X A s x = A *ᵥ mvfderiv I s x (X x) := by
   rw [matrixDeriv, LinearMap.comp_apply, LinearMap.restrictScalars_apply, matrixAction_apply,
@@ -178,13 +169,6 @@ theorem lie_matrixDeriv_matrixAction (A B : Matrix ι ι ℝ) :
     LinearMap.restrictScalars_apply, ContMDiffSection.coe_sub, Pi.sub_apply, matrixDeriv_apply,
     matrixAction_apply, hd, Matrix.sub_mulVec, Matrix.mulVec_mulVec]
 
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- The matrices `A` and `B` commute exactly when their actions on vectors do. -/
-private theorem commute_mulVecLin_iff {A B : Matrix ι ι ℝ} :
-    Commute (Matrix.mulVecLin A) (Matrix.mulVecLin B) ↔ Commute A B := by
-  rw [Commute, Commute, SemiconjBy, SemiconjBy, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
-    ← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul, Matrix.mulVecLin_injective.eq_iff]
-
 /-- **The one-order drop needs commuting matrices.** If at an interior point `x` the field `X`
 does not vanish and the commutator `⁅A ∇_X, B⁆` of operators of orders `1` and `0` has order `0`,
 then the matrices `A` and `B` commute: the principal symbols `ξ(X) A` and `B` commute at every
@@ -204,7 +188,7 @@ theorem commute_of_lie_matrixDeriv_matrixAction_mem_differentialOperators_zero
     smoothSectionFiberMap_matrixAction] at hc
   have hc' := hc.smul_left (ξ (X x))⁻¹
   rw [inv_smul_smul₀ hξ] at hc'
-  exact commute_mulVecLin_iff.1 hc'
+  classical exact (commute_map_iff (f := Matrix.mulVecModuleEnd) Matrix.mulVecLin_injective).1 hc'
 
 /-- **`⁅A ∇_X, B⁆` loses an order exactly when `X = 0` or `A` and `B` commute.** On a boundaryless
 manifold, the commutator of the operators `A ∇_X` and `B` of orders `1` and `0` has order `0`
@@ -232,21 +216,27 @@ theorem lie_matrixDeriv_matrixAction_mem_differentialOperators_zero_iff
     rw [lie_matrixDeriv_matrixAction, h0]
     exact zero_mem _
 
-/-- **Scalar symbols always give the one-order drop.** On a boundaryless manifold, the derivative
-`∇_X` along `X` has the scalar principal symbol `ξ(X) Id`, so its commutator with every constant
-matrix `B` has order `0`. -/
-theorem lie_alongVectorField_matrixAction_mem_differentialOperators_zero
-    [BoundarylessManifold I M] (B : Matrix ι ι ℝ) :
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- **Scalar symbols always give the one-order drop.** The derivative `∇_X = 1 ∇_X` along `X`,
+whose principal symbol `ξ(X) Id` is scalar, commutes with every constant matrix `B`, since
+`⁅1, B⁆ = 0`. So on any manifold their commutator has order `0`. -/
+theorem lie_alongVectorField_matrixAction_mem_differentialOperators_zero (B : Matrix ι ι ℝ) :
     ⁅(CovariantDerivative.trivial (I := I) (M := M) (ι → ℝ)).alongVectorField X,
         (matrixAction I M B).restrictScalars ℝ⁆ ∈
       differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; ι → ℝ, Bundle.Trivial M (ι → ℝ)⟯
-        Cₛ^∞⟮I; ι → ℝ, Bundle.Trivial M (ι → ℝ)⟯ 0 :=
-  lie_mem_differentialOperators_of_forall_sectionPrincipalSymbol_eq_smul_id (m := 1) (k := 0)
-    (by rfl)
-    (P := ⟨_, (CovariantDerivative.trivial (ι → ℝ)).alongVectorField_mem_differentialOperators_one
-      X⟩)
-    (fun x ξ ↦ ⟨ξ (X x), CovariantDerivative.sectionPrincipalSymbol_alongVectorField X _ _ ξ⟩)
-    ⟨_, (matrixAction I M B).restrictScalars_mem_differentialOperators_zero⟩
+        Cₛ^∞⟮I; ι → ℝ, Bundle.Trivial M (ι → ℝ)⟯ 0 := by
+  classical
+  have h1 : matrixDeriv X 1 =
+      (CovariantDerivative.trivial (I := I) (M := M) (ι → ℝ)).alongVectorField X :=
+    LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ by
+      rw [matrixDeriv_apply, Matrix.one_mulVec, CovariantDerivative.alongVectorField_apply,
+        CovariantDerivative.trivial_apply]
+  have h0 : matrixDeriv X (0 : Matrix ι ι ℝ) = 0 :=
+    LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ by
+      rw [matrixDeriv_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
+      exact Matrix.zero_mulVec _
+  rw [← h1, lie_matrixDeriv_matrixAction, (Commute.one_left B).lie_eq, h0]
+  exact zero_mem _
 
 /-! ### The check with `e₁₂` and `e₂₁` -/
 
@@ -261,7 +251,7 @@ theorem lie_matrixDeriv_e₁₂_matrixAction_e₂₁ :
 manifold and for a vector field `X ≠ 0`, the commutator `⁅e₁₂ ∇_X, e₂₁⁆ = diag(1, -1) ∇_X` of
 operators of orders `1` and `0` on the sections of `M × ℝ²` does not have order `0`: the principal
 symbols `ξ(X) e₁₂` and `e₂₁` do not commute. -/
-theorem lie_matrixDeriv_e₁₂_matrixAction_e₂₁_not_mem_differentialOperators_zero
+theorem lie_matrixDeriv_e₁₂_matrixAction_e₂₁_notMem_differentialOperators_zero
     [BoundarylessManifold I M] (hX : X ≠ 0) :
     ⁅matrixDeriv X e₁₂, (matrixAction I M e₂₁).restrictScalars ℝ⁆ ∉
       differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; Fin 2 → ℝ, Bundle.Trivial M (Fin 2 → ℝ)⟯
