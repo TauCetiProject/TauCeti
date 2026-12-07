@@ -112,9 +112,10 @@ theorem exists_pullback_iso_trivialCover {S : Scheme.{u}} (X : FiniteEtaleScheme
       ∃ (M : Type u) (_ : Finite M), Nonempty ((pullback g).obj X ≅ trivialCover (Spec A) M) := by
   obtain ⟨A, g, hg, a, ha, n, ⟨e⟩⟩ := X.obj.hom.exists_split_etaleLocally s
   exact ⟨A, g, hg, a, ha, ULift.{u} (Fin n), inferInstance,
-    ⟨(finiteEtaleSchemeProperty _).fullyFaithfulι.preimageIso
-        (Y := ofHom (Spec.algebraMap A (ULift.{u} (Fin n) → A)))
-        (e ≪≫ overSpecPiULiftIso A n) ≪≫
+    -- `(Over.pullback g).obj X.obj` is `Over.mk (pullback.snd X.obj.hom g)` by definition of
+    -- `Over.pullback`, which is the source of `e`.
+    ⟨ObjectProperty.isoMk _ (eqToIso (pullback_obj_obj g X) ≪≫ e ≪≫ overSpecPiULiftIso A n ≪≫
+        eqToIso (ofHom_obj _).symm) ≪≫
       ofHomSpecAlgebraMapPiIso A (ULift.{u} (Fin n))⟩⟩
 
 end TauCeti.FiniteEtaleScheme

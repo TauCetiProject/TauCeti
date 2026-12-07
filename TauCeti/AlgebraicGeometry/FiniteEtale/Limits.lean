@@ -313,13 +313,11 @@ noncomputable def specPiι (i : ι) :
   -- in `Over (Spec A)` with that source and target.
   ObjectProperty.homMk (show Over.mk (𝟙 (Spec (.of A))) ⟶ Over.mk (Spec.algebraMap A (ι → A)) from
     Over.homMk (Spec.map (CommRingCat.ofHom (Pi.evalRingHom (fun _ ↦ A) i))) (by
-      have h : Spec.map (CommRingCat.ofHom (Pi.evalRingHom (fun _ ↦ A) i)) ≫
-          Spec.algebraMap A (ι → A) = 𝟙 (Spec (.of A)) := by
-        -- Evaluating at `i` after the diagonal `A → (ι → A)` is the identity of `A`.
-        rw [Spec.algebraMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-          show (Pi.evalRingHom (fun _ ↦ A) i).comp (algebraMap A (ι → A)) = RingHom.id A from
-            RingHom.ext fun x ↦ by simp, CommRingCat.ofHom_id, Spec.map_id]
-      exact h))
+      -- Evaluating at `i` after the diagonal `A → (ι → A)` is the identity of `A`.
+      simp only [Over.mk_hom, Spec.algebraMap, ← Spec.map_comp, ← Spec.map_id]
+      refine congrArg Spec.map ?_
+      ext x
+      simp))
 
 /-- The underlying morphism of schemes of `specPiι A ι i` is the spectrum of the `i`-th
 projection. -/
