@@ -301,21 +301,6 @@ theorem Gamma0_index_eq_prod_factorization {N : ℕ} (hN : N ≠ 0) :
   exact Gamma0_prime_power_index p (Nat.prime_of_mem_primeFactors hp) _
     (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hp))
 
-open ArithmeticFunction FixedDetMatrices in
-/-- The index of Γ₀(N) counts the primitive determinant-N representatives. -/
-theorem Gamma0_index_eq_card_primitiveReps (n : ℕ) :
-    (Gamma0 n).index = (primitiveReps (n : ℤ)).card := by
-  apply Nat.cast_injective (R := ℤ)
-  rw [card_primitiveReps, Int.natAbs_natCast]
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [Gamma0_zero_index]
-  rw [Gamma0_index_eq_prod_factorization hn,
-    isMultiplicative_dedekindPsi.multiplicative_factorization _ hn]
-  simp only [Finsupp.prod, Nat.cast_prod, Nat.cast_mul, Nat.cast_pow, Nat.cast_add, Nat.cast_one]
-  refine Finset.prod_congr rfl fun p hp ↦ ?_
-  exact (dedekindPsi_apply_prime_pow (Nat.prime_of_mem_primeFactors hp)
-    (Finsupp.mem_support_iff.mp hp)).symm
-
 /-- **Dedekind's formula for the index of `Γ₀(N)`**:
 `[SL₂(ℤ) : Γ₀(N)] = N ∏_{p ∣ N} (1 + 1/p)`, with the denominators cleared.
 
@@ -343,5 +328,16 @@ theorem Gamma0_index_eq_mul_prod_one_add_inv (N : ℕ) {K : Type*} [Field K] [Ch
   rw [eq_div_of_mul_eq hprod h, mul_div_assoc, ← Finset.prod_div_distrib]
   refine congrArg _ (Finset.prod_congr rfl fun p hp ↦ ?_)
   field_simp [hp0 hp]
+
+open ArithmeticFunction FixedDetMatrices in
+/-- The index of Γ₀(N) counts the primitive determinant-N representatives. -/
+theorem Gamma0_index_eq_card_primitiveReps (n : ℕ) :
+    (Gamma0 n).index = (primitiveReps (n : ℤ)).card := by
+  apply Nat.cast_injective (R := ℤ)
+  rw [card_primitiveReps, Int.natAbs_natCast]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [Gamma0_zero_index]
+  exact_mod_cast (Gamma0_index_eq_mul_prod_one_add_inv n (K := ℚ)).trans
+    (dedekindPsi_eq_prod hn).symm
 
 end CongruenceSubgroup
