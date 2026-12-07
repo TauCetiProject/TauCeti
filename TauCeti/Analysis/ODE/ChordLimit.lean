@@ -6,10 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.PeriodicOrbitLimit
-import Mathlib.Analysis.Asymptotics.Completion
-import Mathlib.Analysis.Normed.Module.Completion
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Topology.ContinuousMap.Ascoli
 
 /-!
 # Paths with square-integrable defect accumulate at chords
@@ -33,16 +29,18 @@ uniformly on `[0, 1]` to a chord
 needed along the necks of a sequence of Floer strips.
 
 These are the chord counterparts of the results of `TauCeti.Analysis.ODE.PeriodicOrbitLimit` for
-periodic loops, and their proofs follow the same plan. By the Cauchy–Schwarz inequality the paths
-with squared defect integral at most `1` share the modulus of continuity `B h + √h`, where `B`
-bounds `X` on `[0, 1] × K` (`TauCeti.dist_le_mul_add_sqrt_of_integral_norm_sq_sliceDefect_le_one`),
-so the Arzelà–Ascoli theorem on `[0, 1]`
-(`TauCeti.exists_tendstoUniformlyOn_Icc_subseq_of_modulus`) gives a subsequence converging
-uniformly on `[0, 1]`. The integral equation `x(t) - x(0) = ∫₀ᵗ X(τ, x(τ)) dτ` passes to the limit
-(`TauCeti.sub_eq_integral_of_tendsto_integral_norm_sq_sliceDefect_map`), and the end points of the
-limit lie in `L₀` and `L₁` because these sets are closed. Since only the values of `u` on the strip
-`t ∈ [0, 1]` enter the conclusions, the map `u` may be any `C¹` extension of a map given on the
-half-strip.
+periodic loops, and share their main step
+(`TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_Icc_of_tendsto_integral`). By the
+Cauchy–Schwarz inequality the paths with squared defect integral at most `1` share the modulus of
+continuity `B h + √h`, where `B` bounds `X` on `[0, 1] × K`
+(`TauCeti.dist_le_mul_add_sqrt_of_integral_norm_sq_sliceDefect_le_one`), so the Arzelà–Ascoli
+theorem on `[0, 1]` (`TauCeti.exists_tendstoUniformlyOn_Icc_subseq_of_modulus`) gives a
+subsequence converging uniformly on `[0, 1]`. The integral equation
+`x(t) - x(0) = ∫₀ᵗ X(τ, x(τ)) dτ` passes to the limit
+(`TauCeti.sub_eq_integral_of_tendsto_integral_norm_sq_sliceDefect_map`), so the limit solves
+`x' = X(t, x)` on `[0, 1]`. Its end points lie in `L₀` and `L₁` because these sets are closed.
+Since only the values of `u` on the strip `t ∈ [0, 1]` enter the conclusions, the map `u` may be
+any `C¹` extension of a map given on the half-strip.
 
 The statements are the asymptotic step for Floer strips with Lagrangian boundary conditions: for a
 solution of `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` with `u(s, 0) ∈ L₀` and `u(s, 1) ∈ L₁`, the defect
@@ -85,51 +83,14 @@ theorem exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral {u : ℕ 
       (∀ t ∈ Icc (0 : ℝ) 1, x t ∈ K) ∧
       (∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt x (X t (x t)) (Icc 0 1) t) ∧
       TendstoUniformlyOn (fun n t ↦ u (ψ n) (φ (ψ n), t)) x atTop (Icc 0 1) := by
-  -- A bound for `X` on `[0, 1] × K`.
-  obtain ⟨B, hB⟩ := (isCompact_Icc.prod hK).exists_bound_of_continuousOn hX.continuousOn
-  -- Pass to the tail of the sequence on which the squared defect integral is at most `1`.
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (hφ.eventually (gt_mem_nhds zero_lt_one))
-  set y : ℕ → ℝ → V := fun n t ↦ u (N + n) (φ (N + n), t)
-  -- The paths share the modulus of continuity `h ↦ B h + √h` on `[0, 1]`.
-  have hmod : ∀ n, ∀ t₁ ∈ Icc (0 : ℝ) 1, ∀ t₂ ∈ Icc (0 : ℝ) 1, t₁ ≤ t₂ →
-      dist (y n t₂) (y n t₁) ≤ B * (t₂ - t₁) + √(t₂ - t₁) := fun n _ ht₁ _ ht₂ ht ↦
-    dist_le_mul_add_sqrt_of_integral_norm_sq_sliceDefect_le_one (hu _) hX (hφa (N + n))
-      (fun t ht ↦ hB (t, _) ⟨ht, huK _ t ht⟩) (hN _ (Nat.le_add_right N n)).le ht₁ ht₂ ht
-  have hρ : Tendsto (fun h : ℝ ↦ B * h + √h) (𝓝 0) (𝓝 0) := by
-    have hb : Continuous fun h : ℝ ↦ B * h + √h :=
-      (continuous_const.mul continuous_id).add Real.continuous_sqrt
-    simpa using hb.tendsto 0
-  obtain ⟨ψ', hψ', x, hxcont, hux'⟩ :=
-    exists_tendstoUniformlyOn_Icc_subseq_of_modulus hK (fun n ↦ huK (N + n)) hρ hmod
-  set ψ : ℕ → ℕ := fun n ↦ N + ψ' n
-  have hψ : StrictMono ψ := fun m n h ↦ Nat.add_lt_add_left (hψ' h) N
-  have hux : TendstoUniformlyOn (fun n t ↦ u (ψ n) (φ (ψ n), t)) x atTop (Icc 0 1) := hux'
-  have hdef : Tendsto (fun n ↦ ∫ t in (0 : ℝ)..1, ‖sliceDefect X (u (ψ n)) (φ (ψ n), t)‖ ^ 2)
-      atTop (𝓝 0) :=
-    hφ.comp (tendsto_atTop_mono (fun n ↦ Nat.le_add_left _ N) hψ'.tendsto_atTop)
-  -- The limit stays in the closed sets `K`, `L₀` and `L₁`.
+  obtain ⟨ψ, hψ, x, hxK, hx, hux⟩ :=
+    exists_hasDerivWithinAt_tendstoUniformlyOn_Icc_of_tendsto_integral hu hX hφa hK huK hφ
+  -- The end points of the limit lie in the closed sets `L₀` and `L₁`.
   have hlim {S : Set V} (hS : IsClosed S) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1)
       (huS : ∀ n, u n (φ n, t) ∈ S) : x t ∈ S :=
     hS.mem_of_tendsto (hux.tendsto_at ht) (Eventually.of_forall fun n ↦ huS (ψ n))
-  have hxK : ∀ t ∈ Icc (0 : ℝ) 1, x t ∈ K := fun t ht ↦
-    hlim hK.isClosed ht fun n ↦ huK n t ht
-  -- In the completion `ι : V → V̂`, the limit solves the integral equation on `[0, 1]`, hence
-  -- `(ι ∘ x)' = ι (X(t, x))` within `[0, 1]`; as `ι` is isometric, `x' = X(t, x)` within `[0, 1]`.
-  set ι : V →L[ℝ] UniformSpace.Completion V := UniformSpace.Completion.toComplL
-  have hint : ∀ t ∈ Icc (0 : ℝ) 1, ι (x t) - ι (x 0) = ∫ τ in (0 : ℝ)..t, ι (X τ (x τ)) :=
-    fun t ht ↦ sub_eq_integral_of_tendsto_integral_norm_sq_sliceDefect_map ι
-      (fun n ↦ hu (ψ n)) hX (fun n ↦ hφa (ψ n)) hK (fun n ↦ huK (ψ n)) hdef
-      (fun t ht ↦ hux.tendsto_at ht) ht
-  have hY : ContinuousOn (fun τ ↦ ι (X τ (x τ))) (Icc 0 1) :=
-    ι.continuous.comp_continuousOn (hX.comp_continuousOn (continuousOn_id.prodMk hxcont))
-  refine ⟨ψ, hψ, x, hlim hL₀ ⟨le_rfl, zero_le_one⟩ hu₀, hlim hL₁ ⟨zero_le_one, le_rfl⟩ hu₁, hxK,
-    fun t ht ↦ ?_, hux⟩
-  have h : HasDerivWithinAt (fun τ ↦ ι (x τ)) (ι (X t (x t))) (Icc 0 1) t :=
-    ((intervalIntegral.hasDerivWithinAt_integral hY ⟨le_rfl, zero_le_one⟩ ht).const_add
-      (ι (x 0))).congr_of_mem (fun τ hτ ↦ by rw [← hint τ hτ, add_sub_cancel]) ht
-  rw [hasDerivWithinAt_iff_isLittleO] at h ⊢
-  rw [← Asymptotics.isLittleO_completion_left]
-  simpa [ι, UniformSpace.Completion.coe_sub] using h
+  exact ⟨ψ, hψ, x, hlim hL₀ ⟨le_rfl, zero_le_one⟩ hu₀, hlim hL₁ ⟨zero_le_one, le_rfl⟩ hu₁, hxK,
+    hx, hux⟩
 
 /-- **Finite-defect half-strips accumulate at chords.** Let `X` be a continuous time-dependent
 vector field, `L₀` and `L₁` closed sets, and let `u` be `C¹` on the half-plane `s > a`, whose paths
