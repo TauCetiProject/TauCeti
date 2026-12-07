@@ -61,8 +61,7 @@ private theorem freePairing_prod_ofFn_inv_rev {n : ℕ} (i j : Fin n → I) :
     rw [hrev, inversions_comp_strictAnti w.injective (fun _ _ h => Fin.rev_lt_rev.mpr h),
       univ_product_univ]
   have hsub : univ.inversions w ⊆ (univ.filter fun p : Fin n × Fin n => p.1 < p.2) := by
-    intro p hp
-    exact mem_filter.mpr ⟨mem_univ _, (mem_inversions.mp hp).2.2.1⟩
+    simpa only [univ_product_univ] using univ.inversions_subset_filter_lt (w : Fin n → Fin n)
   rw [hw, prod_inv_distrib, ← div_eq_mul_inv, prod_sdiff_eq_div hsub, div_div_cancel]
 
 /-- Inverting the braiding and reversing the second argument relates the two forms by the

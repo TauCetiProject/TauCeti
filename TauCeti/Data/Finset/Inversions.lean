@@ -106,6 +106,13 @@ theorem notMem_inversions_iff {f : α → β} (hf : Injective f) {s : Finset α}
     obtain ⟨_, _, _, hlt⟩ := mem_inversions.mp h'
     exact (not_lt_of_ge h.le) hlt
 
+/-- Every inversion of `f` on `s` is an increasing pair of elements of `s`. -/
+theorem inversions_subset_filter_lt (s : Finset α) (f : α → β) :
+    s.inversions f ⊆ (s ×ˢ s).filter (fun p => p.1 < p.2) := by
+  intro p hp
+  obtain ⟨hi, hj, hij, _⟩ := mem_inversions.mp hp
+  exact mem_filter.mpr ⟨mem_product.mpr ⟨hi, hj⟩, hij⟩
+
 /-- Postcomposing an injective map with a strictly decreasing map turns its noninversions
 into inversions. The complement is taken among the pairs `a < b` in the indexing set. -/
 theorem inversions_comp_strictAnti {f : α → β} (hf : Injective f) {g : β → γ}
