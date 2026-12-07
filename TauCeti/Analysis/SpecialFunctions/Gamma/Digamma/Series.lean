@@ -32,7 +32,7 @@ sums three families of series in closed form by the digamma function `ψ = Compl
 * `Complex.hasSum_sum_div_sub`: `∑ₙ ∑ₖ Aₖ / (n - aₖ) = -∑ₖ Aₖ ψ(-aₖ)` when `∑ₖ Aₖ = 0`.
 * `Complex.tendsto_digamma_half_sub`: the partial sums of `2 ∑ₖ (-1)ᵏ / (k + z)` tend to
   `ψ((z + 1) / 2) - ψ(z / 2)`.
-* `Complex.im_digamma_one_add_mul_I_eq_tsum`: `∑_{k ≥ 0} y / ((k + 1)² + y²) = Im ψ(1 + i y)`.
+* `Complex.hasSum_im_digamma_one_add_mul_I`: `∑_{k ≥ 0} y / ((k + 1)² + y²) = Im ψ(1 + i y)`.
 
 The first two results are adapted from `hasSum_sum_div_sub` and
 `tendsto_sum_neg_one_pow_div_add` in `DLMF/Gamma/RationalSeries.lean` of B. Braams, `lean-DLMF`,
@@ -110,12 +110,14 @@ theorem tendsto_digamma_half_sub {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m) :
 
 /-- **The imaginary part of `ψ` on the line `1 + i ℝ`** (DLMF 5.7.8): for every real `y`,
 `∑_{k ≥ 0} y / ((k + 1)² + y²) = Im ψ(1 + i y)`. -/
-theorem im_digamma_one_add_mul_I_eq_tsum (y : ℝ) :
+theorem hasSum_im_digamma_one_add_mul_I (y : ℝ) :
     HasSum (fun k : ℕ ↦ y / (((k : ℝ) + 1) ^ 2 + y ^ 2)) (digamma (1 + I * y)).im := by
   have hs : ∀ m : ℕ, 1 + I * y ≠ -(m : ℂ) := ne_neg_natCast_of_re_pos (by simp)
   convert hasSum_im (hasSum_gaussSeries hs) using 1
   · ext k
-    simp [normSq_apply]
+    simp only [one_div, sub_im, inv_im, add_im, natCast_im, one_im, add_zero, neg_zero,
+      normSq_apply, add_re, natCast_re, one_re, mul_zero, zero_div, mul_im, I_re, ofReal_im,
+      I_im, ofReal_re, one_mul, zero_add, mul_re, zero_mul, sub_self, zero_sub]
     ring
   · simp
 
