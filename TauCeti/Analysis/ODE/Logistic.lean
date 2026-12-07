@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
+import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.ODE.ExistUnique
 
@@ -23,9 +24,10 @@ This file states the equation as the scalar vector field `TauCeti.logisticField 
 solutions on `[0, ∞)` (in the sense of Mathlib's `IsIntegralCurveOn`, with a one-sided derivative
 at `0`) enter the statements as hypotheses, and proves that for `r ≥ 0`, `K > 0` and a
 nonnegative initial value the solutions on `[0, ∞)` are exactly the curves that agree there with
-the closed form. Consequently, for `r > 0`, every solution starting at a positive value tends
-to `K`, increasing when it starts below `K` and decreasing when it starts above, and the solution
-starting at `0` is identically `0`.
+the closed form. More generally, the same characterisation holds for all real parameters as long
+as the denominator of the closed form does not vanish on `[0, ∞)`. Consequently, for `r > 0`,
+every solution starting at a positive value tends to `K`, nondecreasing when it starts in `[0, K]`
+and nonincreasing when it starts above `K`, and the solution starting at `0` is identically `0`.
 
 ## Main definitions
 
@@ -39,6 +41,9 @@ starting at `0` is identically `0`.
 * `TauCeti.isIntegralCurveOn_logisticField_iff`: for `r ≥ 0`, `K > 0` and `x 0 ≥ 0`, a curve
   solves the logistic equation on `[0, ∞)` if and only if it agrees there with
   `logisticSolution r K (x 0)`.
+* `TauCeti.isIntegralCurveOn_logisticField_iff_of_denom_ne_zero`: the same characterisation for
+  all real parameters, provided the denominator of `logisticSolution r K (x 0)` does not vanish
+  on `[0, ∞)`.
 * `TauCeti.tendsto_atTop_of_isIntegralCurveOn_logisticField`: for `r, K > 0`, a solution with
   `x 0 > 0` tends to the carrying capacity `K`.
 * `TauCeti.monotoneOn_of_isIntegralCurveOn_logisticField`,
@@ -106,6 +111,12 @@ theorem logisticSolution_zero (r K : ℝ) : logisticSolution r K 0 = 0 := by
   ext t
   simp [logisticSolution_def]
 
+/-- With carrying capacity `0` the logistic solution is identically `0`. -/
+@[simp]
+theorem logisticSolution_capacity_zero (r x₀ : ℝ) : logisticSolution r 0 x₀ = 0 := by
+  ext t
+  simp [logisticSolution_def]
+
 /-- The logistic solution from the carrying capacity is constant. -/
 @[simp]
 theorem logisticSolution_self (r K : ℝ) : logisticSolution r K K = fun _ ↦ K := by
@@ -121,6 +132,19 @@ private theorem logisticSolution_denom_pos {r K x₀ t : ℝ} (hr : 0 ≤ r) (hK
   have hexp : Real.exp (-(r * t)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith)
   have := Real.exp_pos (-(r * t))
   nlinarith
+
+/-- For `r ≥ 0` and `x₀ ≤ K` the denominator of the logistic solution is nonincreasing in time. -/
+private theorem logisticSolution_denom_anti {r K x₀ s t : ℝ} (hr : 0 ≤ r) (hx₀K : x₀ ≤ K)
+    (hst : s ≤ t) :
+    x₀ + (K - x₀) * Real.exp (-(r * t)) ≤ x₀ + (K - x₀) * Real.exp (-(r * s)) := by
+  gcongr
+
+/-- For `r ≥ 0` and `K ≤ x₀` the denominator of the logistic solution is nondecreasing in time. -/
+private theorem logisticSolution_denom_mono {r K x₀ s t : ℝ} (hr : 0 ≤ r) (hKx₀ : K ≤ x₀)
+    (hst : s ≤ t) :
+    x₀ + (K - x₀) * Real.exp (-(r * s)) ≤ x₀ + (K - x₀) * Real.exp (-(r * t)) := by
+  have := logisticSolution_denom_anti (K := x₀) (x₀ := K) hr hKx₀ hst
+  linarith
 
 /-- **The closed form solves the logistic equation.** At every time where its denominator does
 not vanish, the logistic solution has derivative `logisticField r K` of its value. This holds for
@@ -141,10 +165,12 @@ theorem hasDerivAt_logisticSolution {r K x₀ t : ℝ}
   · field_simp
     ring
 
-/-- With carrying capacity `0` the logistic solution is identically `0`. -/
-private theorem logisticSolution_capacity_zero (r x₀ : ℝ) :
-    logisticSolution r 0 x₀ = fun _ ↦ 0 := by
-  simp [logisticSolution_def]
+/-- For all real parameters, the logistic solution solves the logistic equation on `[0, ∞)` as
+long as its denominator does not vanish there. -/
+theorem isIntegralCurveOn_logisticSolution_of_denom_ne_zero {r K x₀ : ℝ}
+    (hD : ∀ t ∈ Ici (0 : ℝ), x₀ + (K - x₀) * Real.exp (-(r * t)) ≠ 0) :
+    IsIntegralCurveOn (logisticSolution r K x₀) (fun _ ↦ logisticField r K) (Ici 0) :=
+  fun t ht ↦ (hasDerivAt_logisticSolution (hD t ht)).hasDerivWithinAt
 
 /-- For `r ≥ 0`, `K ≥ 0` and `x₀ ≥ 0` the logistic solution solves the logistic equation on
 `[0, ∞)`. (For `K = 0` it is identically `0`.) -/
@@ -153,9 +179,26 @@ theorem isIntegralCurveOn_logisticSolution {r K x₀ : ℝ} (hr : 0 ≤ r) (hK :
     IsIntegralCurveOn (logisticSolution r K x₀) (fun _ ↦ logisticField r K) (Ici 0) := by
   rcases hK.eq_or_lt with rfl | hK
   · rw [logisticSolution_capacity_zero]
-    exact fun t _ ↦ by simpa using hasDerivWithinAt_const t (Ici 0) (0 : ℝ)
-  · exact fun _ ht ↦ (hasDerivAt_logisticSolution
-      (logisticSolution_denom_pos hr hK hx₀ ht).ne').hasDerivWithinAt
+    exact (isIntegralCurve_const fun _ ↦ logisticField_zero r _).isIntegralCurveOn _
+  · exact isIntegralCurveOn_logisticSolution_of_denom_ne_zero fun _ ht ↦
+      (logisticSolution_denom_pos hr hK hx₀ ht).ne'
+
+/-- **Solutions of the logistic equation, general parameters.** For all real `r`, `K` and a curve
+`x` such that the denominator of the logistic solution from `x 0` does not vanish on `[0, ∞)`,
+`x` solves the logistic equation on `[0, ∞)` if and only if it agrees there with the logistic
+solution from `x 0`. -/
+theorem isIntegralCurveOn_logisticField_iff_of_denom_ne_zero {r K : ℝ} {x : ℝ → ℝ}
+    (hD : ∀ t ∈ Ici (0 : ℝ), x 0 + (K - x 0) * Real.exp (-(r * t)) ≠ 0) :
+    IsIntegralCurveOn x (fun _ ↦ logisticField r K) (Ici 0) ↔
+      EqOn x (logisticSolution r K (x 0)) (Ici 0) := by
+  have hsol := isIntegralCurveOn_logisticSolution_of_denom_ne_zero hD
+  have hK : K ≠ 0 := by simpa using hD 0 (mem_Ici.2 le_rfl)
+  refine ⟨fun hx ↦ ?_, fun h t ht ↦ ?_⟩
+  · exact hx.eqOn_of_contDiffAt hsol isPreconnected_Ici
+      (fun _ _ ↦ (contDiff_logisticField r K).contDiffAt) (mem_Ici.2 le_rfl)
+      (logisticSolution_apply_zero r hK (x 0)).symm
+  · rw [h ht]
+    exact (hsol t ht).congr h (h ht)
 
 /-- **Solutions of the logistic equation.** For `r ≥ 0`, `K > 0` and a curve `x` with
 `x 0 ≥ 0`, `x` solves the logistic equation on `[0, ∞)` if and only if it agrees there with the
@@ -163,14 +206,9 @@ logistic solution from `x 0`. -/
 theorem isIntegralCurveOn_logisticField_iff {r K : ℝ} (hr : 0 ≤ r) (hK : 0 < K) {x : ℝ → ℝ}
     (h0 : 0 ≤ x 0) :
     IsIntegralCurveOn x (fun _ ↦ logisticField r K) (Ici 0) ↔
-      EqOn x (logisticSolution r K (x 0)) (Ici 0) := by
-  have hsol := isIntegralCurveOn_logisticSolution hr hK.le h0
-  refine ⟨fun hx ↦ ?_, fun h t ht ↦ ?_⟩
-  · exact hx.eqOn_of_contDiffAt hsol isPreconnected_Ici
-      (fun _ _ ↦ (contDiff_logisticField r K).contDiffAt) (mem_Ici.2 le_rfl)
-      (logisticSolution_apply_zero r hK.ne' (x 0)).symm
-  · rw [h ht]
-    exact (hsol t ht).congr h (h ht)
+      EqOn x (logisticSolution r K (x 0)) (Ici 0) :=
+  isIntegralCurveOn_logisticField_iff_of_denom_ne_zero fun _ ht ↦
+    (logisticSolution_denom_pos hr hK h0 ht).ne'
 
 /-- For `r > 0` and `x₀ ≠ 0` the logistic solution tends to the carrying capacity `K`. -/
 theorem tendsto_logisticSolution_atTop {r : ℝ} (hr : 0 < r) (K : ℝ) {x₀ : ℝ} (hx₀ : x₀ ≠ 0) :
@@ -192,9 +230,8 @@ theorem monotoneOn_logisticSolution {r K x₀ : ℝ} (hr : 0 ≤ r) (hx₀ : 0 �
     exact monotoneOn_const
   intro s _ t ht hst
   simp only [logisticSolution_def]
-  refine div_le_div_of_nonneg_left (by positivity) (logisticSolution_denom_pos hr hK hx₀ ht) ?_
-  have : Real.exp (-(r * t)) ≤ Real.exp (-(r * s)) := Real.exp_le_exp.2 (by nlinarith)
-  nlinarith
+  exact div_le_div_of_nonneg_left (by positivity) (logisticSolution_denom_pos hr hK hx₀ ht)
+    (logisticSolution_denom_anti hr hx₀K hst)
 
 /-- For `r ≥ 0`, `K ≥ 0` and an initial value at least `K`, the logistic solution is
 nonincreasing on `[0, ∞)`. (For `K = 0` it is identically `0`.) -/
@@ -206,9 +243,8 @@ theorem antitoneOn_logisticSolution {r K x₀ : ℝ} (hr : 0 ≤ r) (hK : 0 ≤ 
   intro s hs t _ hst
   have hx₀ : 0 ≤ x₀ := hK.le.trans hKx₀
   simp only [logisticSolution_def]
-  refine div_le_div_of_nonneg_left (by positivity) (logisticSolution_denom_pos hr hK hx₀ hs) ?_
-  have : Real.exp (-(r * t)) ≤ Real.exp (-(r * s)) := Real.exp_le_exp.2 (by nlinarith)
-  nlinarith
+  exact div_le_div_of_nonneg_left (by positivity) (logisticSolution_denom_pos hr hK hx₀ hs)
+    (logisticSolution_denom_mono hr hKx₀ hst)
 
 /-- **Convergence to the carrying capacity.** For `r, K > 0`, a solution of the logistic equation
 on `[0, ∞)` that starts at a positive value tends to `K`. -/
@@ -226,7 +262,7 @@ theorem eqOn_zero_of_isIntegralCurveOn_logisticField {r K : ℝ} {x : ℝ → �
     (hx : IsIntegralCurveOn x (fun _ ↦ logisticField r K) (Ici 0)) (h0 : x 0 = 0) :
     EqOn x 0 (Ici 0) := by
   have hzero : IsIntegralCurveOn (fun _ ↦ (0 : ℝ)) (fun _ ↦ logisticField r K) (Ici 0) :=
-    fun t _ ↦ by simpa using hasDerivWithinAt_const t (Ici 0) (0 : ℝ)
+    (isIntegralCurve_const fun _ ↦ logisticField_zero r K).isIntegralCurveOn _
   have h := hx.eqOn_of_contDiffAt hzero isPreconnected_Ici
     (fun _ _ ↦ (contDiff_logisticField r K).contDiffAt) (mem_Ici.2 le_rfl) h0
   exact fun t ht ↦ by simpa using h ht
