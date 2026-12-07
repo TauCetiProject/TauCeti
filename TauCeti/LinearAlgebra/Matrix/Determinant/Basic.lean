@@ -37,6 +37,9 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
 
 * `Matrix.exists_perm_forall_ne_zero_of_det_ne_zero`: a square matrix with nonzero determinant has
   a permutation diagonal of nonzero entries.
+* `Matrix.ne_zero_of_det_ne_zero`, `Matrix.fromBlocks_zero_ne_zero_of_det_ne_zero`: a square
+  matrix over a nonempty index type with nonzero determinant, and the degenerate block matrix
+  `fromBlocks D 0 0 0` built from one, are nonzero.
 * `Matrix.det_updateRow_updateRow_swap`: exchanging the vectors in two prescribed rows reverses
   the determinant.
 * `Matrix.det_updateRow_one`: replacing row `k` of the identity matrix by `v` produces determinant
@@ -99,6 +102,18 @@ theorem exists_perm_forall_ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [Dec
   obtain ⟨σ, -, hσ⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   exact ⟨σ, fun i hi => hσ (by
     rw [Finset.prod_eq_zero (f := fun i => A (σ i) i) (Finset.mem_univ i) hi, smul_zero])⟩
+
+/-- A square matrix over a nonempty index type with nonzero determinant is nonzero. -/
+theorem ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
+    [CommRing R] {A : Matrix n n R} (h : A.det ≠ 0) : A ≠ 0 :=
+  fun h0 ↦ h (by rw [h0, det_zero])
+
+/-- The degenerate block matrix `fromBlocks D 0 0 0`, with `D` square over a nonempty index type
+and `det D ≠ 0`, is nonzero. -/
+theorem fromBlocks_zero_ne_zero_of_det_ne_zero {m n R : Type*} [Fintype m] [DecidableEq m]
+    [Nonempty m] [CommRing R] {D : Matrix m m R} (h : D.det ≠ 0) :
+    fromBlocks D 0 0 (0 : Matrix n n R) ≠ 0 :=
+  fun h0 ↦ ne_zero_of_det_ne_zero h (fromBlocks_inj.mp (h0.trans fromBlocks_zero.symm)).1
 
 variable {m n R : Type*} [Unique m] [Unique n] [DecidableEq m] [DecidableEq n] [Fintype m]
   [Fintype n] [CommRing R]

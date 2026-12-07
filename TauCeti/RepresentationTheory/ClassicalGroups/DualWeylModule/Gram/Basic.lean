@@ -355,15 +355,7 @@ theorem gramMatrix_eq_submatrix {ν : YoungDiagram} {d : ℕ}
   refine (gramMatrix_eq_iff (R := ℤ) (N := N) (n := N) hν).mpr fun x y ↦ ?_
   have hev (z : Matrix (Fin N) (Fin N) ℤ) (T : BoundedSSYT N ν) :
       evalVector ν hν z T = z.det ^ d * evalVector μ hμ z (e T) := by
-    rw [evalVector_apply, evalVector_apply, bideterminant_ssytFilling_eq_pow_mul hμ hν h le_rfl,
-      map_mul, map_pow]
-    have hΔ : MvPolynomial.eval (fun p ↦ z p.fst p.snd)
-        (mvPolynomialMinor ℤ id (Fin.castLE le_rfl)) = z.det := by
-      rw [← MvPolynomial.aeval_eq_eval, aeval_mvPolynomialMinor]
-      refine congrArg Matrix.det ?_
-      ext a b
-      simp
-    rw [hΔ]
+    simpa [e] using evalVector_eq_det_pow_mul_evalVector_fullColumnsEquiv hμ hν h le_rfl z T
   calc weylKernel ν hν x y
       = (yᵀ * x).det ^ d * (evalVector μ hμ x ⬝ᵥ (gramMatrix ℤ N μ *ᵥ evalVector μ hμ y)) := by
         rw [weylKernel_eq_det_pow_mul hμ hν h, weylKernel_eq_dotProduct_gramMatrix_mulVec]

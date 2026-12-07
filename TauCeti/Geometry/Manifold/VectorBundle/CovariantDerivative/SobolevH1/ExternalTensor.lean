@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.ExternalTensor
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.HilbertBasis
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Volume
 public import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor
 import TauCeti.MeasureTheory.Integral.ContinuousMap
@@ -65,6 +66,11 @@ connections, an eigensection expansion places `H¹(V ⊠ W)` inside the intersec
 tensor products (`CovariantDerivative.SobolevH1.mem_range_rTensorCompletion_of_mem_range_toLp`,
 `CovariantDerivative.SobolevH1.mem_range_lTensorCompletion_of_mem_range_toLp`). For functions the
 full comparison is `TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff`.
+
+If the values of `uᵢ ∈ H¹(V)` and `vⱼ ∈ H¹(W)` form Hilbert bases `b` of `L²(V)` and `b'` of
+`L²(W)`, the values of the products `uᵢ ⊗ vⱼ` form the Hilbert basis of `L²(V ⊠ W)` obtained from
+`b ⊗ b'` through `TauCeti.LpSection.completedTensorProdEquiv`
+(`CovariantDerivative.SobolevH1.toLp_externalTensor_eq_mapₗᵢ_tensorProduct`).
 
 ## The construction
 
@@ -393,6 +399,22 @@ theorem norm_externalTensor_le (u : cov₁.SobolevH1) (v : cov₂.SobolevH1) :
   · rw [energyForm_externalTensor, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
   · rw [← real_inner_self_eq_norm_sq, inner_toLp_externalTensor, real_inner_self_eq_norm_sq,
       real_inner_self_eq_norm_sq]
+
+variable {cov₁ cov₂} in
+/-- **External tensor products of eigensections give the product basis.** If the values of
+`uᵢ ∈ H¹(V)` and `vⱼ ∈ H¹(W)` form Hilbert bases `b` of `L²(V)` and `b'` of `L²(W)`, then the value
+of `uᵢ ⊗ vⱼ ∈ H¹(V ⊠ W)` is the vector `(i, j)` of the product basis `U ∘ (b ⊗ b')` of `L²(V ⊠ W)`,
+where `U` sends `f ⊗ g` to `(x, y) ↦ f x ⊗ g y`. -/
+theorem toLp_externalTensor_eq_mapₗᵢ_tensorProduct {ι κ : Type*}
+    {b : HilbertBasis ι ℝ (LpSection ℝ F V 2 (riemannianVolume I M))}
+    {b' : HilbertBasis κ ℝ (LpSection ℝ G W 2 (riemannianVolume J N))}
+    {u : ι → cov₁.SobolevH1} {v : κ → cov₂.SobolevH1} (hu : ∀ i, toLp cov₁ (u i) = b i)
+    (hv : ∀ j, toLp cov₂ (v j) = b' j) (p : ι × κ) :
+    toLp _ (externalTensor cov₁ cov₂ (u p.1) (v p.2)) =
+      (b.tensorProduct b').mapₗᵢ (LpSection.completedTensorProdEquiv.trans
+        (LpSection.castₗᵢ riemannianVolume_prod.symm)) p := by
+  simp [toLp_externalTensor, hu, hv, HilbertBasis.tensorProduct_apply',
+    LpSection.completedTensorProdEquiv_coe_tmul]
 
 end SobolevH1
 
