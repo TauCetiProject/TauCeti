@@ -131,9 +131,10 @@ theorem adCenterProjection_val_apply (η : adTensorialForms G P IB IG k)
     (adCenterProjection G P IB IG k η : SmoothForm (IB.prod IG) _ EG k).val x v =
       Lie.centerProjection IG G ((η : SmoothForm (IB.prod IG) _ EG k).val x v) := by
   rw [coe_adCenterProjection,
-    SmoothForm.coe_mapCoeff (F := EG) (G := EG) (Lie.centerProjection IG G),
-    RoughForm.mapCoeff_apply (F := EG) (G := EG) (Lie.centerProjection IG G)]
-  rfl
+    SmoothForm.coe_mapCoeff (F := EG) (G := EG) (Lie.centerProjection IG G)]
+  -- `exact` rather than `rw`: the two sides apply `p_𝔷` through the instances of `EG` and of
+  -- its synonym `GroupLieAlgebra IG G` respectively, which agree only up to instance unfolding.
+  exact RoughForm.mapCoeff_apply (F := EG) (G := EG) (Lie.centerProjection IG G) _ x v
 
 /-- The central part of a tensorial form takes central values. -/
 theorem adCenterProjection_val_apply_mem_center (η : adTensorialForms G P IB IG k)
