@@ -41,7 +41,8 @@ pairs (`TauCeti.Geometry.Manifold.Morse.Boundary.Differential`).
   `ε`, the function `ε h` orders the arcs as their orientation does, and `h` is positive on the
   arcs and vanishes at the broken pair, so that `ε log h → -ε ∞` there and
   `TauCeti.exists_orientingCoordinate_of_tendsto_atBot` applies: the coordinate has a local
-  minimum at a broken pair of sign `1` and a local maximum at a broken pair of sign `-1`.
+  minimum at a broken pair of sign `1` and a local maximum at a broken pair of sign `-1`
+  (`IsMorseSmale.exists_isOrientingCoordinates_closure_morseTrajectoryPairs`).
 * **The oriented count.** A compact oriented space locally modelled on the half-line has as many
   endpoints where its orientation points out as where it points in
   (`TauCeti.ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin_of_forall_exists_homeomorph_Ico`).
@@ -53,6 +54,9 @@ pairs (`TauCeti.Geometry.Manifold.Morse.Boundary.Differential`).
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
+* `exists_isOrientingCoordinates_closure_morseTrajectoryPairs`: the compactified space of
+  index-two trajectories is oriented by coordinates with a local minimum at the broken pairs of
+  sign `1` and a local maximum at those of sign `-1`.
 * `ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectorySign_eq_one`:
   the broken index-two trajectories of sign `-1` are as many as those of sign `1`.
 * `finsum_mem_brokenTrajectorySign_eq_zero`: the signs of the broken index-two trajectories between
@@ -328,7 +332,7 @@ pairs is oriented by coordinates (`TauCeti.IsOrientingCoordinates`) extending th
 the level slice `W^u(p) ∩ W^s(r) ∩ {f = c₁}` given by `𝔬`. At the pair recording a broken
 trajectory, the coordinate has a local minimum when the sign of the broken trajectory is `1` and a
 local maximum when it is `-1`. -/
-private theorem exists_isOrientingCoordinates_closure :
+theorem exists_isOrientingCoordinates_closure_morseTrajectoryPairs :
     ∃ (U : closure (hX.morseTrajectoryPairs p r c₁ c₂) →
         Set (closure (hX.morseTrajectoryPairs p r c₁ c₂)))
       (φ : closure (hX.morseTrajectoryPairs p r c₁ c₂) →
@@ -433,7 +437,8 @@ private theorem
       ∃ N ∈ 𝓝 x, ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := fun x hx ↦
     h.exists_nhds_homeomorph_of_mem_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap x.property
       (not_not.1 hx)
-  obtain ⟨U, φ, hφ, hQ⟩ := exists_isOrientingCoordinates_closure h hf 𝔬 hind hr₂ h₂₁ h₁p hgap
+  obtain ⟨U, φ, hφ, hQ⟩ :=
+    exists_isOrientingCoordinates_closure_morseTrajectoryPairs h hf 𝔬 hind hr₂ h₂₁ h₁p hgap
   have hexact := fun x hx ↦
     hφ.isLocalMax_iff_not_isLocalMin_of_forall_exists_homeomorph_Ico (Module.finrank_self ℝ) hBm
       hXm (x := x) hx
