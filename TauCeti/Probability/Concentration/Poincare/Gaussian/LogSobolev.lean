@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.Entropy
+public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Concentration.Poincare.CompactSupport
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
