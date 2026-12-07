@@ -85,6 +85,9 @@ private theorem tensor_cap_tensor_id_succ :
         TLDiagram (a + 2 + (b + 1)) (a + (b + 1))) =
       ((id a).tensor cap).tensor (id (b + 1)) := by
   rw [tensor_assoc, id_tensor_id]
+  -- The type ascription above and the remaining `cast` rely on `a + 2 + (b + 1)` and
+  -- `a + 2 + b + 1` being equal by definition (`Nat.add` reduces on its second argument), so the
+  -- `cast` is along a reflexive equation and is the identity.
   exact DFunLike.congr_fun (cast_refl _ _) _
 
 /-- **Splitting off an innermost cap.** A diagram `a + 2 + b → m` that joins its bottom points `a`
@@ -146,8 +149,7 @@ private theorem exists_comp_eq_of_ne (D : TLDiagram (n + 2) (n + 2))
     (hD : (D.matching.val.val ⟨n + 1, by omega⟩ : ℕ) ≠ n + 2) :
     ∃ (X : TLDiagram (n + 2) n) (Y : TLDiagram n (n + 2)), X.comp Y = D := by
   set x := D.matching
-  have hp : (x.val.val ⟨n + 1, by omega⟩ : ℕ) ≠ n + 1 := fun h =>
-    x.val.apply_ne ⟨n + 1, by omega⟩ (Fin.ext h)
+  have hp : (x.val.val ⟨n + 1, by omega⟩ : ℕ) ≠ n + 1 := x.coe_val_apply_ne _
   rcases Nat.lt_or_gt_of_ne hp with hlt | hgt
   · -- The bottom-right point lies on a cap: an innermost cap of the bottom boundary splits off.
     obtain ⟨c, -, hc₂, hc⟩ := x.exists_le_val_apply_eq_val_add_one
@@ -169,8 +171,7 @@ private theorem exists_comp_eq_of_ne (D : TLDiagram (n + 2) (n + 2))
     have hmem := x.val_apply_mem_Ioo (a := ⟨n + 1, by omega⟩) (b := ⟨n + 2, by omega⟩)
       (Fin.lt_def.mpr (by simp)) (Fin.lt_def.mpr hgt')
     have hr₁ := Fin.lt_def.mp hmem.1
-    have hr : (x.val.val ⟨n + 2, by omega⟩ : ℕ) ≠ n + 2 := fun h =>
-      x.val.apply_ne ⟨n + 2, by omega⟩ (Fin.ext h)
+    have hr : (x.val.val ⟨n + 2, by omega⟩ : ℕ) ≠ n + 2 := x.coe_val_apply_ne _
     simp only at hr₁
     obtain ⟨c, hc₁, -, hc⟩ := x.exists_le_val_apply_eq_val_add_one
       (a := ⟨n + 2, by omega⟩) (Fin.lt_def.mpr (by simp only; omega))

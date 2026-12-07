@@ -93,6 +93,10 @@ theorem isEmpty_of_not_even (hk : ¬ Even k) : IsEmpty (PlanarMatching k) :=
   have := isEmpty_perfectMatching_of_not_even (α := Fin k) (by simpa using hk)
   inferInstance
 
+/-- No point is matched with itself, stated for the underlying natural numbers. -/
+theorem coe_val_apply_ne (x : PlanarMatching k) (i : Fin k) : (x.val.val i : ℕ) ≠ i :=
+  fun h => x.val.apply_ne i (Fin.ext h)
+
 /-- **Arcs are nested.** If the point `b` lies strictly inside the arc `{a, x a}`, with `a < x a`,
 then so does its partner `x b`: an arc starting inside another arc ends inside it. -/
 theorem val_apply_mem_Ioo (x : PlanarMatching k) {a b : Fin k} (hab : a < b)
@@ -115,7 +119,7 @@ private theorem exists_le_val_apply_eq_val_add_one_aux (x : PlanarMatching k) (d
     (Fin.lt_def.mpr (by simp [b]; omega))
   have h₁ : (b : ℕ) < x.val.val b := by
     have h₀ := Fin.lt_def.mp hmem.1
-    have hne : (x.val.val b : ℕ) ≠ b := fun h' => x.val.apply_ne b (Fin.ext h')
+    have hne := x.coe_val_apply_ne b
     simp only [b] at h₀ hne ⊢
     omega
   have h₂ := Fin.lt_def.mp hmem.2
@@ -135,8 +139,7 @@ theorem exists_le_val_apply_eq_val_add_one (x : PlanarMatching k) {a : Fin k}
 the next point `a + 1`. Equivalently, its diagram has an arc enclosing no other boundary point. -/
 theorem exists_val_apply_eq_val_add_one (x : PlanarMatching k) (hk : k ≠ 0) :
     ∃ a : Fin k, (x.val.val a : ℕ) = a + 1 := by
-  have h0 : (x.val.val ⟨0, Nat.pos_of_ne_zero hk⟩ : ℕ) ≠ 0 := fun h =>
-    x.val.apply_ne _ (Fin.ext h)
+  have h0 : (x.val.val ⟨0, Nat.pos_of_ne_zero hk⟩ : ℕ) ≠ 0 := x.coe_val_apply_ne _
   obtain ⟨c, -, -, hc⟩ := x.exists_le_val_apply_eq_val_add_one
     (a := ⟨0, Nat.pos_of_ne_zero hk⟩) (Fin.lt_def.mpr (Nat.pos_of_ne_zero h0))
   exact ⟨c, hc⟩
