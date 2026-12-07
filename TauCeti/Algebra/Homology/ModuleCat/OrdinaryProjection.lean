@@ -278,25 +278,13 @@ theorem nonOrdinaryRetract_r_ι (T : C ⟶ C) :
       𝟙 C - ordinaryProjection T :=
   kernel.lift_ι _ _ _
 
-/-- The ordinary summand is cut out by the ordinary projector. -/
-@[reassoc]
-theorem ordinaryRetract_r_i (T : C ⟶ C) :
-    (ordinaryRetract T).r ≫ (ordinaryRetract T).i = ordinaryProjection T :=
-  ordinaryRetract_r_ι T
-
-/-- The non-ordinary summand is cut out by `𝟙 - e_T`. -/
-@[reassoc]
-theorem nonOrdinaryRetract_r_i (T : C ⟶ C) :
-    (nonOrdinaryRetract T).r ≫ (nonOrdinaryRetract T).i = 𝟙 C - ordinaryProjection T :=
-  nonOrdinaryRetract_r_ι T
-
 /-- A complex of finite modules is the biproduct of its ordinary and non-ordinary summands,
 because `e_T + (𝟙 - e_T) = 𝟙`. -/
 noncomputable def isoBiprodOrdinaryPart (T : C ⟶ C) : C ≅ ordinaryPart T ⊞ nonOrdinaryPart T :=
   TauCeti.isoBiprodOfRetracts (ordinaryRetract T).i (ordinaryRetract T).r
     (nonOrdinaryRetract T).i (nonOrdinaryRetract T).r (ordinaryRetract T).retract
-    (nonOrdinaryRetract T).retract (by rw [ordinaryRetract_r_i, nonOrdinaryRetract_r_i,
-      add_sub_cancel])
+    (nonOrdinaryRetract T).retract (by rw [ordinaryRetract_i, ordinaryRetract_r_ι,
+      nonOrdinaryRetract_i, nonOrdinaryRetract_r_ι, add_sub_cancel])
 
 /-- The first component of `isoBiprodOrdinaryPart` is the retraction onto the ordinary
 summand. -/
@@ -331,7 +319,7 @@ the endomorphism `H_i(T)`, through the map induced by the inclusion. -/
 noncomputable def homologyOrdinaryPartEquiv (T : C ⟶ C) (i : ι) :
     (ordinaryPart T).homology i ≃ₗ[R]
       LinearMap.range (Module.End.ordinaryProjection (homologyMap T i).hom) :=
-  homologyOrdinaryEquiv (ordinaryRetract T) (ordinaryRetract_r_i T) i
+  homologyOrdinaryEquiv (ordinaryRetract T) (ordinaryRetract_r_ι T) i
 
 /-- The identification `homologyOrdinaryPartEquiv` is the map induced on homology by the
 inclusion of the ordinary summand. -/
@@ -346,7 +334,7 @@ theorem coe_homologyOrdinaryPartEquiv_apply (T : C ⟶ C) (i : ι)
 noncomputable def homologyNonOrdinaryPartEquiv (T : C ⟶ C) (i : ι) :
     (nonOrdinaryPart T).homology i ≃ₗ[R]
       LinearMap.ker (Module.End.ordinaryProjection (homologyMap T i).hom) :=
-  homologyNonOrdinaryEquiv (nonOrdinaryRetract T) (nonOrdinaryRetract_r_i T) i
+  homologyNonOrdinaryEquiv (nonOrdinaryRetract T) (nonOrdinaryRetract_r_ι T) i
 
 /-- The identification `homologyNonOrdinaryPartEquiv` is the map induced on homology by the
 inclusion of the non-ordinary summand. -/
