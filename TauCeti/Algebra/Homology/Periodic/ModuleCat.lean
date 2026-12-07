@@ -26,8 +26,8 @@ same dimension, the sum of the ranks of the two differentials.
 
 For a periodic complex of modules graded by any `ZMod p`, with ordered bases `c i` of its terms,
 the shift `C⟦k⟧` has the bases `c (i + k)` of its terms `C⟦k⟧ᵢ = Cᵢ₊ₖ`, and in these bases the
-matrices of its differentials are those of `C` multiplied by the sign `(-1) ^ k`; over a field the
-images of the differentials therefore keep their dimensions.
+matrices of its differentials are those of `C` multiplied by the sign `(-1) ^ k`; the images of the
+differentials therefore keep their ranks.
 
 ## Main results
 
@@ -43,7 +43,7 @@ images of the differentials therefore keep their dimensions.
 * `HomologicalComplex.toMatrix_shift_d`: the matrices of the differentials of a shifted periodic
   complex of modules.
 * `HomologicalComplex.finrank_range_shift_d`: the differentials of a shifted periodic complex of
-  vector spaces have images of the same dimensions as those of the complex.
+  modules have images of the same ranks as those of the complex.
 -/
 
 public section
@@ -158,19 +158,23 @@ theorem toMatrix_shift_d {p : ℕ} {C : HomologicalComplex (ModuleCat A) (Comple
         (C.d (i + k) (j + k)).hom) := by
   rw [TauCeti.PeriodicComplex.shiftFunctor_obj_d', Units.smul_def, ModuleCat.hom_zsmul, map_zsmul]
 
-/-- The differentials of the shift `C⟦k⟧` of a periodic complex of vector spaces have images of the
-same dimensions as the corresponding differentials of `C`, from which they differ by the sign
+/-- The differentials of the shift `C⟦k⟧` of a periodic complex of modules have images of the
+same ranks as the corresponding differentials of `C`, from which they differ by the sign
 `(-1) ^ k`. -/
-theorem finrank_range_shift_d {K : Type*} [Field K] {p : ℕ}
-    {C : HomologicalComplex (ModuleCat K) (ComplexShape.up (ZMod p))} (k : ℤ) {i j i' j' : ZMod p}
+theorem finrank_range_shift_d {R : Type*} [Ring R] {p : ℕ}
+    {C : HomologicalComplex (ModuleCat R) (ComplexShape.up (ZMod p))} (k : ℤ) {i j i' j' : ZMod p}
     (hi : i' = i + k) (hj : j' = j + k) :
-    Module.finrank K (LinearMap.range ((C⟦k⟧).d i j).hom) =
-      Module.finrank K (LinearMap.range (C.d i' j').hom) := by
+    Module.finrank R (LinearMap.range ((C⟦k⟧).d i j).hom) =
+      Module.finrank R (LinearMap.range (C.d i' j').hom) := by
   subst hi hj
-  -- The sign `(-1) ^ k` is nonzero in `K`, and scaling by it keeps the image.
-  rw [TauCeti.PeriodicComplex.shiftFunctor_obj_d', Units.smul_def, ModuleCat.hom_zsmul,
-    ← Int.cast_smul_eq_zsmul K, LinearMap.range_smul _ _ ?_]
-  · rfl
-  · rcases Int.units_eq_one_or k.negOnePow with h | h <;> rw [h] <;> simp
+  rw [TauCeti.PeriodicComplex.shiftFunctor_obj_d', Units.smul_def, ModuleCat.hom_zsmul]
+  -- The sign `(-1) ^ k` is `±1`, and negating a linear map keeps its image. The two images then
+  -- differ only in their ambient modules `C⟦k⟧.X j` and `C.X (j + k)`, which are equal by
+  -- definition (`TauCeti.PeriodicComplex.shiftFunctor_obj_X'`), so `rfl` closes the goals.
+  rcases Int.units_eq_one_or k.negOnePow with h | h
+  · rw [h, Units.val_one, one_smul]
+    rfl
+  · rw [h, Units.val_neg, Units.val_one, neg_one_zsmul, LinearMap.range_neg]
+    rfl
 
 end HomologicalComplex

@@ -48,7 +48,11 @@ by multiplication by `a` from the odd to the even space has sign-refined torsion
 the bases, it changes under a change of bases by the same determinants as the torsion
 (`HomologicalComplex.signRefinedParityTorsion_eq_mul_det`), it is invariant under isomorphisms of
 based complexes (`HomologicalComplex.signRefinedParityTorsion_map`), and it is natural under scalar
-extension (`HomologicalComplex.map_signRefinedParityTorsion`).
+extension (`HomologicalComplex.map_signRefinedParityTorsion`). Shifting by an even integer does not
+change it (`HomologicalComplex.signRefinedParityTorsion_shift_of_even`). Shifting by an odd integer
+exchanges the even and odd terms, hence the two ranks, and keeps the product `r₀ r₁`: as for the
+torsion, the result is `(-1) ^ n₀ · τ'(C)⁻¹`
+(`HomologicalComplex.signRefinedParityTorsion_shift_of_odd`).
 
 Over a reduced Artinian ring `Q`, the finite product of its residue fields, the componentwise
 sign-refined torsion of a based complex over a commutative ring `A` along `f : A →+* Q`
@@ -59,9 +63,21 @@ along `A → Q → Q ⧸ m`, as for the componentwise torsion
 element `ε` with `ε * ε = 1`, a sign in each component
 (`HomologicalComplex.exists_componentwiseSignRefinedParityTorsion_eq_mul`), and has the same
 zero pattern, normalization, field case, naturality, basis-change formula and invariance under
-isomorphisms. Hence an identity between componentwise sign-refined torsions up to a sign of `ℤ`
-gives the same identity between componentwise torsions up to such an element `ε`
+isomorphisms, and the same behaviour under shifts
+(`HomologicalComplex.componentwiseSignRefinedParityTorsion_shift_of_even`,
+`HomologicalComplex.componentwiseSignRefinedParityTorsion_shift_of_odd`). Hence an identity between
+componentwise sign-refined torsions up to a sign of `ℤ` gives the same identity between
+componentwise torsions up to such an element `ε`
 (`HomologicalComplex.exists_componentwiseParityTorsion_eq_mul_of_signRefined`).
+
+Modulo signs and deck monomials, as a `TauCeti.TorsionClass`, the componentwise sign-refined torsion
+does not depend on bases chosen up to signed deck monomials, nor on their order
+(`TauCeti.TorsionClass.mk_componentwiseSignRefinedParityTorsion_eq_of_mk_det_eq_one`,
+`TauCeti.TorsionClass.mk_componentwiseSignRefinedParityTorsion_reindex`), and an odd shift takes
+the componentwise inverse of its class
+(`TauCeti.TorsionClass.mk_componentwiseSignRefinedParityTorsion_shift_of_odd`). These are not
+consequences of the corresponding statements for the torsion: a class only absorbs a sign common to
+all field components, while `(-1) ^ (r₀ r₁)` may differ from one component to the next.
 
 ## Main definitions
 
@@ -82,6 +98,8 @@ gives the same identity between componentwise torsions up to such an element `ε
   reordered bases.
 * `HomologicalComplex.signRefinedParityTorsion_map`: invariance under isomorphisms of based
   complexes.
+* `HomologicalComplex.signRefinedParityTorsion_shift_of_even`,
+  `HomologicalComplex.signRefinedParityTorsion_shift_of_odd`: the sign-refined torsion of a shift.
 * `HomologicalComplex.signRefinedParityTorsion_biprod`: the sign-refined torsion is multiplicative
   on direct sums, with no sign.
 * `HomologicalComplex.map_signRefinedParityTorsion`: scalar extension along a homomorphism of
@@ -101,6 +119,13 @@ gives the same identity between componentwise torsions up to such an element `ε
   `HomologicalComplex.componentwiseSignRefinedParityTorsion_reindex`,
   `HomologicalComplex.componentwiseSignRefinedParityTorsion_map`: invariance under a change of
   coefficient ring preserving the matrices, reordering of the bases, and isomorphisms.
+* `HomologicalComplex.componentwiseSignRefinedParityTorsion_shift_of_even`,
+  `HomologicalComplex.componentwiseSignRefinedParityTorsion_shift_of_odd`: the componentwise
+  sign-refined torsion of a shift.
+* `TauCeti.TorsionClass.mk_componentwiseSignRefinedParityTorsion_eq_of_mk_det_eq_one`,
+  `TauCeti.TorsionClass.mk_componentwiseSignRefinedParityTorsion_reindex`,
+  `TauCeti.TorsionClass.mk_componentwiseSignRefinedParityTorsion_shift_of_odd`: classes under base
+  changes and odd shifts.
 
 ## References
 
@@ -215,6 +240,36 @@ theorem signRefinedParityTorsion_reindex (σ : ∀ i, Equiv.Perm (Fin (n i))) :
         (((Equiv.Perm.sign (σ 0) : ℤ) : F) * ((Equiv.Perm.sign (σ 1) : ℤ) : F)) := by
   rw [signRefinedParityTorsion_def, signRefinedParityTorsion_def, parityTorsion_reindex c,
     mul_assoc]
+
+variable (c) in
+/-- **The sign-refined torsion of an even shift.** Shifting a based two-periodic complex by an even
+integer `k`, with the bases `c (i + k)` of its terms `C⟦k⟧ᵢ = Cᵢ₊ₖ`, does not change its
+sign-refined torsion. -/
+theorem signRefinedParityTorsion_shift_of_even {k : ℤ} (hk : Even k) :
+    (C⟦k⟧).signRefinedParityTorsion (fun i ↦ c (i + k)) = C.signRefinedParityTorsion c := by
+  have hk' : (k : ZMod 2) = 0 := ZMod.intCast_eq_zero_iff_even.2 hk
+  rw [signRefinedParityTorsion_def, signRefinedParityTorsion_def, parityTorsion_shift_of_even c hk,
+    finrank_range_shift_d k (i' := 0) (j' := 1) (by rw [hk', add_zero]) (by rw [hk', add_zero]),
+    finrank_range_shift_d k (i' := 1) (j' := 0) (by rw [hk', add_zero]) (by rw [hk', add_zero])]
+
+variable (c) in
+/-- **The sign-refined torsion of an odd shift.** Shifting a based two-periodic complex by an odd
+integer `k` exchanges its even and odd terms, and so the ranks `r₀` and `r₁` of its differentials,
+which keeps the sign `(-1) ^ (r₀ r₁)`. As for the torsion
+(`HomologicalComplex.parityTorsion_shift_of_odd`), its sign-refined torsion becomes
+`(-1) ^ n₀ · τ'(C, c)⁻¹`, where `n₀` is the dimension of `C₀`. Both sides are `0` when `C` is not
+acyclic. -/
+theorem signRefinedParityTorsion_shift_of_odd {k : ℤ} (hk : Odd k) :
+    (C⟦k⟧).signRefinedParityTorsion (fun i ↦ c (i + k)) =
+      (-1) ^ n 0 * (C.signRefinedParityTorsion c)⁻¹ := by
+  have hk' : (k : ZMod 2) = 1 := ZMod.intCast_eq_one_iff_odd.2 hk
+  rw [signRefinedParityTorsion_def, signRefinedParityTorsion_def, parityTorsion_shift_of_odd c hk,
+    finrank_range_shift_d k (i' := 1) (j' := 0) (by rw [hk', zero_add])
+      (by rw [hk', CharTwo.add_self_eq_zero]),
+    finrank_range_shift_d k (i' := 0) (j' := 1) (by rw [hk', CharTwo.add_self_eq_zero])
+      (by rw [hk', zero_add]),
+    mul_inv, ← inv_pow, inv_neg, inv_one, mul_comm (finrank F (LinearMap.range (C.d 1 0).hom))]
+  ring
 
 /-- **Scalar extension of the sign-refined torsion.** Let `φ : F →+* K` be a homomorphism of
 fields, and let `D` be a two-periodic complex of vector spaces over `K` with bases `e i` in which
@@ -492,6 +547,91 @@ theorem componentwiseSignRefinedParityTorsion_map
   rw [componentwiseSignRefinedParityTorsion_eq_of_toMatrix_eq (c := c) (RingHom.id A)
     (fun i j ↦ by rw [toMatrix_map_isoApp_d, RingHom.coe_id, Matrix.map_id]) f, RingHom.comp_id]
 
+/-- The coordinate base change of the shift `C⟦k⟧` along `φ : A →+* K` has the sign-refined torsion
+of the shift of the coordinate base change of `C`: both have the matrices of `C`, multiplied by
+`(-1) ^ k`, with `φ` applied to every entry. -/
+private theorem signRefinedParityTorsion_matrixBaseChange_shift {K : Type*} [Field K]
+    (φ : A →+* K) (k : ℤ) :
+    ((C⟦k⟧).matrixBaseChange (fun i ↦ c (i + k)) φ).signRefinedParityTorsion
+        ((C⟦k⟧).matrixBaseChangeBasis (fun i ↦ c (i + k)) φ) =
+      ((C.matrixBaseChange c φ)⟦k⟧).signRefinedParityTorsion
+        (fun i ↦ C.matrixBaseChangeBasis c φ (i + k)) :=
+  (map_signRefinedParityTorsion (RingHom.id K) fun i j ↦ by
+    rw [toMatrix_matrixBaseChange_shift_d, RingHom.coe_id, Matrix.map_id]).symm
+
+/-- **The componentwise sign-refined torsion of an even shift.** Shifting a based two-periodic
+complex by an even integer `k`, with the bases `c (i + k)` of `C⟦k⟧ᵢ = Cᵢ₊ₖ`, does not change its
+componentwise sign-refined torsion. -/
+theorem componentwiseSignRefinedParityTorsion_shift_of_even {k : ℤ} (hk : Even k) (f : A →+* Q) :
+    (C⟦k⟧).componentwiseSignRefinedParityTorsion (fun i ↦ c (i + k)) f =
+      C.componentwiseSignRefinedParityTorsion c f :=
+  (eq_componentwiseSignRefinedParityTorsion_iff.2 fun m ↦ by
+    rw [mk_componentwiseSignRefinedParityTorsion, signRefinedParityTorsion_matrixBaseChange_shift,
+      signRefinedParityTorsion_shift_of_even _ hk]).symm
+
+/-- **The componentwise sign-refined torsion of an odd shift.** Shifting a based two-periodic
+complex by an odd integer `k` exchanges its even and odd terms. Its componentwise sign-refined
+torsion is `(-1) ^ n₀` times the componentwise inverse of the componentwise sign-refined torsion of
+`C`, where `n₀` is the rank of the even term of `C`: each component on which `C` is acyclic is
+inverted up to that sign, and the others stay `0`. -/
+theorem componentwiseSignRefinedParityTorsion_shift_of_odd {k : ℤ} (hk : Odd k) (f : A →+* Q) :
+    (C⟦k⟧).componentwiseSignRefinedParityTorsion (fun i ↦ c (i + k)) f =
+      (-1) ^ n 0 * IsArtinianRing.componentwiseInv (C.componentwiseSignRefinedParityTorsion c f) :=
+  (eq_componentwiseSignRefinedParityTorsion_iff.2 fun m ↦ by
+    simp only [map_mul, map_pow, map_neg, map_one, IsArtinianRing.mk_componentwiseInv,
+      mk_componentwiseSignRefinedParityTorsion]
+    rw [signRefinedParityTorsion_matrixBaseChange_shift, signRefinedParityTorsion_shift_of_odd _ hk]
+    ).symm
+
 end Componentwise
 
 end HomologicalComplex
+
+namespace TauCeti.TorsionClass
+
+/-! ### Sign-refined torsion classes modulo signs and deck monomials -/
+
+open HomologicalComplex
+
+variable {G A Q : Type*} [Group G] [CommRing A] [CommRing Q] [IsArtinianRing Q] [IsReduced Q]
+  {m : G →* Aˣ} {m' : G →* Qˣ} {f : A →+* Q}
+  {C : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))} {n : ZMod 2 → ℕ}
+
+/-- **Sign-refined torsion classes do not depend on bases chosen up to signed deck monomials.** If
+the determinant of each `c' i` with respect to `c i` is a signed deck monomial of `A`, then the
+componentwise sign-refined torsions of a based two-periodic complex in the bases `c` and `c'` have
+the same class modulo the signed deck monomials of `Q`, for a ring homomorphism `f : A →+* Q`
+sending deck monomials to deck monomials. -/
+theorem mk_componentwiseSignRefinedParityTorsion_eq_of_mk_det_eq_one
+    {c c' : ∀ i, Basis (Fin (n i)) A (C.X i)} (hf : ∀ g, Units.map f (m g) = m' g)
+    (h : ∀ i, mk m ((c i).det (c' i)) = 1) :
+    mk m' (C.componentwiseSignRefinedParityTorsion c' f) =
+      mk m' (C.componentwiseSignRefinedParityTorsion c f) := by
+  -- The inverse change of bases has trivial class as well.
+  have h₁ : mk m ((c' 1).det (c 1)) = 1 := by
+    rw [← (c 1).det_inv (c' 1), mk_coe_eq_one_iff]
+    exact inv_mem ((mk_coe_eq_one_iff m _).1 (h 1))
+  rw [componentwiseSignRefinedParityTorsion_eq_mul_det (c := c) c', map_mul, map_mul,
+    ← map_mk f hf, ← map_mk f hf, h 0, h₁, map_one, mul_one, mul_one]
+
+/-- **Reordering bases.** Reordering the bases of a based two-periodic complex by permutations
+`π i` does not change the class of its componentwise sign-refined torsion modulo signed deck
+monomials: the sign-refined torsion only changes by the signs of the permutations. -/
+theorem mk_componentwiseSignRefinedParityTorsion_reindex (c : ∀ i, Basis (Fin (n i)) A (C.X i))
+    (π : ∀ i, Equiv.Perm (Fin (n i))) (f : A →+* Q) :
+    mk m' (C.componentwiseSignRefinedParityTorsion (fun i ↦ (c i).reindex (π i)) f) =
+      mk m' (C.componentwiseSignRefinedParityTorsion c f) := by
+  rw [componentwiseSignRefinedParityTorsion_reindex, map_mul, mk_intCast_units, mul_one]
+
+/-- **Sign-refined torsion classes of an odd shift.** Modulo signed deck monomials, the
+componentwise sign-refined torsion of the shift of a based two-periodic complex by an odd integer is
+the componentwise inverse of the componentwise sign-refined torsion of the complex: the sign
+`(-1) ^ n₀` of `HomologicalComplex.componentwiseSignRefinedParityTorsion_shift_of_odd` disappears
+in the class. -/
+theorem mk_componentwiseSignRefinedParityTorsion_shift_of_odd
+    {c : ∀ i, Basis (Fin (n i)) A (C.X i)} {k : ℤ} (hk : Odd k) (f : A →+* Q) :
+    mk m' ((C⟦k⟧).componentwiseSignRefinedParityTorsion (fun i ↦ c (i + k)) f) =
+      componentwiseInv m' (mk m' (C.componentwiseSignRefinedParityTorsion c f)) := by
+  simp [componentwiseSignRefinedParityTorsion_shift_of_odd hk]
+
+end TauCeti.TorsionClass

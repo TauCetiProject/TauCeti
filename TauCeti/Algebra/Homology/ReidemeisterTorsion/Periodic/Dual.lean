@@ -129,9 +129,7 @@ private theorem parityTorsion_matrixBaseChange_shift {K : Type*} [Field K] (φ :
       ((C.matrixBaseChange c φ)⟦k⟧).parityTorsion
         (fun i ↦ C.matrixBaseChangeBasis c φ (i + k)) :=
   (map_parityTorsion (RingHom.id K) fun i j ↦ by
-    rw [toMatrix_matrixBaseChange_d, toMatrix_shift_d, toMatrix_shift_d,
-      toMatrix_matrixBaseChange_d, RingHom.coe_id, Matrix.map_id,
-      Matrix.map_smul _ _ fun a ↦ map_zsmul φ _ a]).symm
+    rw [toMatrix_matrixBaseChange_shift_d, RingHom.coe_id, Matrix.map_id]).symm
 
 /-- **The componentwise torsion of an even shift.** Shifting a based two-periodic complex by an even
 integer `k`, with the bases `c (i + k)` of `C⟦k⟧ᵢ = Cᵢ₊ₖ`, does not change its componentwise

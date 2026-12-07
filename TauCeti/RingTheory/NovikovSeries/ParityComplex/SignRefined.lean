@@ -234,8 +234,9 @@ theorem signRefinedParityComplexTorsionClass_eq_gradedMatrixSignRefinedTorsionCl
       gradedMatrixSignRefinedTorsionClass (fun i ↦ (deg i : ZMod 2)) (parityMatrix ψ g deg D)
         (intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD)
         (parityMatrix_mul_self_eq_zero hg hD hDD) (algebraMap _ Q) _ := by
-  rw [gradedMatrixSignRefinedTorsionClass_eq_mk fun a ↦ Fintype.equivFin _]
-  rfl
+  -- The parity complex is, by definition, the complex of the parity matrix.
+  rw [gradedMatrixSignRefinedTorsionClass_eq_mk fun a ↦ Fintype.equivFin _,
+    signRefinedParityComplexTorsionClass_def, signRefinedParityComplexTorsion_def]
 
 /-- **Rescaling by signed deck monomials.** If the degrees `deg'` and `deg` have the same parities
 and the parity matrix of `D'` is obtained from that of `D` by rescaling each generator `i` by the
@@ -323,14 +324,9 @@ the two parity complexes are built on the same parity matrix. -/
 theorem signRefinedParityComplexTorsion_neg_generator (hg' : ∀ h, ψ (-g) ∣ ψ h) :
     signRefinedParityComplexTorsion ψ (-g) deg D hg' hψ hD hDD Q =
       signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
-  have key : ∀ (P : Matrix ι ι (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)))
-      (_ : P = parityMatrix ψ g deg D) (hP₁ : ∀ i k, P i k ≠ 0 → ((deg k : ℤ) : ZMod 2) = deg i + 1)
-      (hP₂ : P * P = 0), (gradedMatrixComplex _ P hP₁ hP₂).componentwiseSignRefinedParityTorsion
-        (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _))
-        (algebraMap _ Q) = signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
-    rintro _ rfl _ _
-    rw [signRefinedParityComplexTorsion_def]
-  exact key _ (parityMatrix_neg_generator ψ g deg D) _ _
+  rw [signRefinedParityComplexTorsion_def, signRefinedParityComplexTorsion_def]
+  exact componentwiseSignRefinedParityTorsion_gradedMatrixComplex_congr rfl
+    (parityMatrix_neg_generator ψ g deg D)
 
 /-- Replacing the deck transformation `g` by `-g` does not change the sign-refined parity torsion
 class. -/

@@ -320,14 +320,9 @@ theorem parityComplexTorsion_neg_generator (hg' : ∀ h, ψ (-g) ∣ ψ h) :
     parityComplexTorsion ψ (-g) deg D hg' hψ hD hDD Q =
       parityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
   -- The two parity complexes are built on the same parity matrix.
-  have key : ∀ (P : Matrix ι ι (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)))
-      (_ : P = parityMatrix ψ g deg D) (hP₁ : ∀ i k, P i k ≠ 0 → ((deg k : ℤ) : ZMod 2) = deg i + 1)
-      (hP₂ : P * P = 0), (gradedMatrixComplex _ P hP₁ hP₂).componentwiseParityTorsion
-        (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _))
-        (algebraMap _ Q) = parityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
-    rintro _ rfl _ _
-    rw [parityComplexTorsion_def]
-  exact key _ (parityMatrix_neg_generator ψ g deg D) _ _
+  rw [parityComplexTorsion_def, parityComplexTorsion_def]
+  exact componentwiseParityTorsion_gradedMatrixComplex_congr rfl
+    (parityMatrix_neg_generator ψ g deg D)
 
 /-- Replacing the deck transformation `g` by `-g` does not change the parity torsion class. -/
 theorem parityComplexTorsionClass_neg_generator (hg' : ∀ h, ψ (-g) ∣ ψ h) :
