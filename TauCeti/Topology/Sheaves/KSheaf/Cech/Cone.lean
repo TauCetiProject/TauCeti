@@ -21,12 +21,12 @@ restriction maps `F(K) ⟶ F(M ∩ K)` form a morphism `F ⟶ F(M ∩ -)`
 `F_{W'} ⟶ F_{W'}(W 0 ∩ -)` of the Čech cone along the remaining members `W' = W 1, …, W n`.
 Unfolding the mapping cones, its value at a compact set `Y` is, in degree `k`, the direct sum over
 the subsets `s ⊆ {0, …, n - 1}` of `F(Y ∩ ⋂_{i ∈ s} W i)` in degree `k + n - #s`, with the
-differential of `F` and the alternating restrictions: up to the shift by `n` and signs, it is the
-total complex of the augmented ordered Čech complex
+differential of `F` and the alternating restrictions. Informally, up to the shift by `n` and signs,
+it is the total complex of the augmented ordered Čech complex
 `F(Y) ⟶ ⨁ᵢ F(Y ∩ W i) ⟶ ⨁_{i < j} F(Y ∩ W i ∩ W j) ⟶ ⋯` of the family `Y ∩ W i`, oriented by the
-order of the indices.
+order of the indices; this comparison is a heuristic description, not proved in this file.
 
-**The augmented Čech complex of a finite compact cover is acyclic**
+**The Čech cone along a finite compact cover is acyclic**
 (`TopCat.KPresheaf.acyclic_cechCone_obj`). If `F` satisfies the first two homotopy K-sheaf axioms
 of Pardon (Definition A.2.5), that is, `F(∅)` is acyclic and the Mayer–Vietoris map of every
 bicartesian square of compact sets is a quasi-isomorphism, then the Čech cone of `F` along `W` is
@@ -188,8 +188,9 @@ theorem quasiIso_mayerVietorisDesc_cechCone
     rw [cechCone_succ]
     exact quasiIso_mayerVietorisDesc_mappingConeFunctor _ h
 
-/-- **The augmented Čech complex of a finite compact cover is acyclic** (the heart of Pardon,
-Proposition A.4.14). Let `F` be a K-presheaf of cochain complexes such that `F(∅)` is acyclic and
+/-- **The Čech cone along a finite cover is acyclic** (the heart of Pardon, Proposition
+A.4.14; informally, the Čech cone models the augmented ordered Čech complex up to shift and
+signs). Let `F` be a K-presheaf of cochain complexes such that `F(∅)` is acyclic and
 the Mayer–Vietoris map of every bicartesian square of compact sets is a quasi-isomorphism, the
 first two homotopy K-sheaf axioms. Then for every finite family `W` of compact sets the Čech cone
 of `F` along `W` is acyclic at every compact set `Y` covered by the members of `W`. -/
@@ -226,8 +227,12 @@ theorem acyclic_cechCone_obj (h₀ : (F.obj (op ⊥)).Acyclic)
     have h₁ := acyclic_cechCone_obj h₀ hF (Fin.tail W) ((W 0 ⊓ Y) ⊓ (L ⊓ Y))
       (hL _ (inf_le_right.trans inf_le_left))
     have hq : QuasiIso (G.map (opHomOfLE hsq.le₂₄)) := G.quasiIso_map_of_bicartSq hsq h₃ h₁
-    rw [cechCone_succ]
-    exact (quasiIso_iff_acyclic_mappingCone _).1 hq
+    -- this restriction is the component of `G ⟶ G(W 0 ∩ -)` at `Y`
+    have hq' : QuasiIso ((G.infRestriction (W 0)).app (op Y)) := by
+      rw [infRestriction_app]
+      exact hq
+    rw [cechCone_succ, NatTrans.mappingConeFunctor_obj]
+    exact (quasiIso_iff_acyclic_mappingCone _).1 hq'
 
 /-- On a compact Hausdorff space, the Čech cone of `F` along the members of a finite compact cover
 is acyclic at `X`, when `F(∅)` is acyclic and the Mayer–Vietoris map of every bicartesian square of

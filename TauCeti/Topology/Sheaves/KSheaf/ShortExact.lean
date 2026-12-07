@@ -360,6 +360,13 @@ theorem quasiIso_mayerVietorisDesc_of_acyclic {F : KPresheaf (CochainComplex C �
     ((quasiIso_iff_acyclic_mappingCone _).1
       (quasiIso_of_acyclic _ h₄ ((acyclic_biprod_iff _ _).2 ⟨h₂, h₃⟩))) h₁
 
+omit [T2Space X] in
+/-- The mapping cone `K ↦ cone (𝟙 F(K))` of the identity of a K-presheaf of cochain complexes is
+acyclic at every compact set. -/
+theorem acyclic_mappingConeFunctor_id_obj (F : KPresheaf (CochainComplex C ℤ) X)
+    (K : Compacts X) : ((NatTrans.mappingConeFunctor (𝟙 F)).obj (op K)).Acyclic :=
+  (quasiIso_iff_acyclic_mappingCone (𝟙 (F.obj (op K)))).1 inferInstance
+
 /-- **The Mayer–Vietoris axiom for mapping cones.** If the Mayer–Vietoris maps of the K-presheaves
 `F` and `G` for a bicartesian square of compact sets are quasi-isomorphisms, so is that of the
 mapping cone `K ↦ cone (τ_K)` of a morphism `τ : F ⟶ G`. -/
@@ -369,12 +376,11 @@ theorem quasiIso_mayerVietorisDesc_mappingConeFunctor {F G : KPresheaf (CochainC
     QuasiIso (mayerVietorisDesc (NatTrans.mappingConeFunctor τ) h) :=
   -- `cone τ` is an extension of `F⟦1⟧` by `G`, and `F⟦1⟧` is the cokernel of `F ⟶ cone (𝟙 F)`,
   -- whose middle term is acyclic
-  have hcone (K : Compacts X) :
-      ((NatTrans.mappingConeFunctor (𝟙 F)).obj (op K)).Acyclic :=
-    (quasiIso_iff_acyclic_mappingCone (𝟙 (F.obj (op K)))).1 inferInstance
   (NatTrans.shortExact_mappingConeInrShortComplex τ).quasiIso_mayerVietorisDesc_X₂ h hG
     ((NatTrans.shortExact_mappingConeInrShortComplex (𝟙 F)).quasiIso_mayerVietorisDesc_X₃ h hF
-      (quasiIso_mayerVietorisDesc_of_acyclic h (hcone _) (hcone _) (hcone _) (hcone _)))
+      (quasiIso_mayerVietorisDesc_of_acyclic h (acyclic_mappingConeFunctor_id_obj F _)
+        (acyclic_mappingConeFunctor_id_obj F _) (acyclic_mappingConeFunctor_id_obj F _)
+        (acyclic_mappingConeFunctor_id_obj F _)))
 
 end TopCat.KPresheaf
 
@@ -406,8 +412,7 @@ theorem isHomotopyKSheaf_of_acyclic {F : KPresheaf (CochainComplex C ℤ) X}
 /-- The mapping cone `K ↦ cone (𝟙 F(K))` of the identity is a homotopy K-sheaf, being acyclic. -/
 private theorem isHomotopyKSheaf_mappingConeFunctor_id (F : KPresheaf (CochainComplex C ℤ) X) :
     IsHomotopyKSheaf (NatTrans.mappingConeFunctor (𝟙 F)) :=
-  isHomotopyKSheaf_of_acyclic fun K ↦
-    (quasiIso_iff_acyclic_mappingCone (𝟙 (F.obj (op K)))).1 inferInstance
+  isHomotopyKSheaf_of_acyclic (acyclic_mappingConeFunctor_id_obj F)
 
 variable {F : KPresheaf (CochainComplex C ℤ) X}
 
