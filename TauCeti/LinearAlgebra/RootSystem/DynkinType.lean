@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 import TauCeti.LinearAlgebra.Matrix.Cartan.Basic
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 /-!
 # Dynkin types
@@ -73,7 +74,9 @@ same root system; `Valid` keeps only `B 2` of those two names.
   `TauCeti.HasCartanType.isSimplyLaced_iff_of_valid`: both statements transferred to a base of
   Cartan type `t`.
 * `TauCeti.hasCartanType_map_iff` and `TauCeti.HasCartanType.map`: equivalences of root pairings
-  preserve and reflect the Cartan type of a base.
+  preserve and reflect `TauCeti.HasCartanType` over any commutative ring (transporting Mathlib's
+  chosen integer lifts `RootPairing.pairingIn ℤ`, which recover the unique integral Cartan type
+  when `ℤ → R` is injective).
 * `TauCeti.HasCartanType.exists_supportEquiv_cartanMatrix_eq`: two bases of the same Cartan type
   are related by a relabelling of their supports that matches their Cartan matrices.
 
@@ -243,29 +246,35 @@ theorem cartanMatrix_C_two_apply_eq_cartanMatrix_B_two (i j : Fin 2) :
 @[simp] lemma cartanMatrix_apply_same (t : DynkinType) (i : Fin t.rank) :
     t.cartanMatrix i i = 2 := by
   cases t with
-  | A n => exact congrFun (CartanMatrix.A_diag n) i
-  | B n => exact CartanMatrix.B_diag n i
-  | C n => exact CartanMatrix.C_diag n i
-  | D n => exact CartanMatrix.D_diag n i
-  | E6 => exact CartanMatrix.E_diag 6 i
-  | E7 => exact CartanMatrix.E_diag 7 i
-  | E8 => exact CartanMatrix.E_diag 8 i
-  | F4 => exact CartanMatrix.F₄_diag i
-  | G2 => exact CartanMatrix.G₂_diag i
+  | A n => rw [cartanMatrix_A]; exact congrFun (CartanMatrix.A_diag n) i
+  | B n => simpa only [cartanMatrix_B] using CartanMatrix.B_diag n i
+  | C n => simpa only [cartanMatrix_C] using CartanMatrix.C_diag n i
+  | D n => simpa only [cartanMatrix_D] using CartanMatrix.D_diag n i
+  | E6 => rw [cartanMatrix_E6]; exact CartanMatrix.E_diag 6 i
+  | E7 => rw [cartanMatrix_E7]; exact CartanMatrix.E_diag 7 i
+  | E8 => rw [cartanMatrix_E8]; exact CartanMatrix.E_diag 8 i
+  | F4 => rw [cartanMatrix_F4]; exact CartanMatrix.F₄_diag i
+  | G2 =>
+    dsimp only [rank_G2] at i
+    rw [cartanMatrix_G2, Matrix.transpose_apply]
+    exact CartanMatrix.G₂_diag i
 
 /-- Every off-diagonal entry of a standard Cartan matrix is nonpositive. -/
 lemma cartanMatrix_apply_le_zero_of_ne (t : DynkinType) {i j : Fin t.rank} (h : i ≠ j) :
     t.cartanMatrix i j ≤ 0 := by
   cases t with
-  | A n => exact CartanMatrix.A_apply_le_zero_of_ne n i j h
-  | B n => exact CartanMatrix.B_off_diag_nonpos n i j h
-  | C n => exact CartanMatrix.C_off_diag_nonpos n i j h
-  | D n => exact CartanMatrix.D_off_diag_nonpos n i j h
-  | E6 => exact CartanMatrix.E_off_diag_nonpos 6 i j h
-  | E7 => exact CartanMatrix.E_off_diag_nonpos 7 i j h
-  | E8 => exact CartanMatrix.E_off_diag_nonpos 8 i j h
-  | F4 => exact CartanMatrix.F₄_off_diag_nonpos i j h
-  | G2 => exact CartanMatrix.G₂_off_diag_nonpos j i h.symm
+  | A n => simpa only [cartanMatrix_A] using CartanMatrix.A_apply_le_zero_of_ne n i j h
+  | B n => simpa only [cartanMatrix_B] using CartanMatrix.B_off_diag_nonpos n i j h
+  | C n => simpa only [cartanMatrix_C] using CartanMatrix.C_off_diag_nonpos n i j h
+  | D n => simpa only [cartanMatrix_D] using CartanMatrix.D_off_diag_nonpos n i j h
+  | E6 => rw [cartanMatrix_E6]; exact CartanMatrix.E_off_diag_nonpos 6 i j h
+  | E7 => rw [cartanMatrix_E7]; exact CartanMatrix.E_off_diag_nonpos 7 i j h
+  | E8 => rw [cartanMatrix_E8]; exact CartanMatrix.E_off_diag_nonpos 8 i j h
+  | F4 => rw [cartanMatrix_F4]; exact CartanMatrix.F₄_off_diag_nonpos i j h
+  | G2 =>
+    dsimp only [rank_G2] at i j
+    rw [cartanMatrix_G2, Matrix.transpose_apply]
+    exact CartanMatrix.G₂_off_diag_nonpos j i h.symm
 
 /-- The zero pattern of a standard Cartan matrix is symmetric: two simple roots are orthogonal in
 one order exactly when they are in the other. With `cartanMatrix_apply_same` and
@@ -275,19 +284,20 @@ lemma cartanMatrix_apply_eq_zero_iff_symm (t : DynkinType) (i j : Fin t.rank) :
     t.cartanMatrix i j = 0 ↔ t.cartanMatrix j i = 0 := by
   have symm_case {k : ℕ} {X : Matrix (Fin k) (Fin k) ℤ} (hX : X.IsSymm) (i j : Fin k) :
       X i j = 0 ↔ X j i = 0 := by rw [hX.apply]
-  have hB (n : ℕ) (i j : Fin n) : CartanMatrix.B n i j = 0 ↔ CartanMatrix.B n j i = 0 := by
-    simp only [CartanMatrix.B, Matrix.of_apply]
-    split_ifs <;> norm_num at * <;> omega
   cases t with
-  | A n => exact symm_case (CartanMatrix.A_isSymm n) i j
-  | D n => exact symm_case (CartanMatrix.D_isSymm n) i j
-  | E6 => exact symm_case (CartanMatrix.E_isSymm 6) i j
-  | E7 => exact symm_case (CartanMatrix.E_isSymm 7) i j
-  | E8 => exact symm_case (CartanMatrix.E_isSymm 8) i j
-  | B n => exact hB n i j
+  | A n => simpa only [cartanMatrix_A] using symm_case (CartanMatrix.A_isSymm n) i j
+  | D n => simpa only [cartanMatrix_D] using symm_case (CartanMatrix.D_isSymm n) i j
+  | E6 => rw [cartanMatrix_E6]; exact symm_case (CartanMatrix.E_isSymm 6) i j
+  | E7 => rw [cartanMatrix_E7]; exact symm_case (CartanMatrix.E_isSymm 7) i j
+  | E8 => rw [cartanMatrix_E8]; exact symm_case (CartanMatrix.E_isSymm 8) i j
+  | B n =>
+    dsimp only [rank_B] at i j
+    rw [cartanMatrix_B]
+    exact CartanMatrix.B_apply_eq_zero_iff_symm i j
   | C n =>
-      rw [cartanMatrix_C, ← CartanMatrix.B_transpose]
-      exact hB n j i
+    dsimp only [rank_C] at i j
+    rw [cartanMatrix_C, ← CartanMatrix.B_transpose, Matrix.transpose_apply, Matrix.transpose_apply]
+    exact CartanMatrix.B_apply_eq_zero_iff_symm j i
   | F4 => fin_cases i <;> fin_cases j <;> decide
   | G2 => fin_cases i <;> fin_cases j <;> decide
 
@@ -336,16 +346,16 @@ theorem cartanMatrix_eq_neg_one_of_cartanMatrix_le_neg_two (t : DynkinType)
   have hne : j ≠ i := by
     rintro rfl
     simp at hji
-  have hB (n : ℕ) (i j : Fin n) (h : CartanMatrix.B n j i ≤ -2) : CartanMatrix.B n i j = -1 := by
-    simp only [CartanMatrix.B, Matrix.of_apply] at h ⊢
-    split_ifs at * <;> omega
   by_cases hsl : t.IsSimplyLaced
   · rcases ((isSimplyLaced_cartanMatrix_iff t).mpr (.inl hsl)) hne with h | h <;> omega
   · cases t with
-    | B n => exact hB n i j hji
+    | B n =>
+      rw [cartanMatrix_B] at hji ⊢
+      exact CartanMatrix.B_apply_eq_neg_one_of_le_neg_two hji
     | C n =>
-      rw [cartanMatrix_C, ← CartanMatrix.B_transpose] at hji ⊢
-      exact hB n j i hji
+      dsimp only [rank_C] at i j
+      rw [cartanMatrix_C, ← CartanMatrix.B_transpose, Matrix.transpose_apply] at hji ⊢
+      exact CartanMatrix.B_apply_eq_neg_one_of_le_neg_two hji
     | F4 =>
       revert hji
       fin_cases i <;> fin_cases j <;> decide
@@ -358,18 +368,18 @@ theorem cartanMatrix_eq_neg_one_of_cartanMatrix_le_neg_two (t : DynkinType)
 theorem cartanMatrix_mem_of_ne_G2_of_ne {t : DynkinType}
     (hs : t ≠ .G2) {k l : Fin t.rank} (hkl : k ≠ l) :
     t.cartanMatrix k l ∈ ({0, -1, -2} : Set ℤ) := by
-  have hB (n : ℕ) (i j : Fin n) (hij : i ≠ j) :
-      CartanMatrix.B n i j ∈ ({0, -1, -2} : Set ℤ) := by
-    simp only [CartanMatrix.B, Matrix.of_apply]
-    split_ifs <;> simp_all
   by_cases hsl : t.IsSimplyLaced
   · rcases ((isSimplyLaced_cartanMatrix_iff t).mpr (.inl hsl)) hkl with hk | hk <;>
       simp [hk]
   · cases t with
-    | B n => exact hB n k l hkl
+    | B n =>
+      dsimp only [rank_B] at k l
+      rw [cartanMatrix_B]
+      exact CartanMatrix.B_apply_mem_of_ne hkl
     | C n =>
-      rw [cartanMatrix_C, ← CartanMatrix.B_transpose]
-      exact hB n l k hkl.symm
+      dsimp only [rank_C] at k l
+      rw [cartanMatrix_C, ← CartanMatrix.B_transpose, Matrix.transpose_apply]
+      exact CartanMatrix.B_apply_mem_of_ne hkl.symm
     | F4 =>
       revert hkl
       fin_cases k <;> fin_cases l <;> decide
@@ -451,30 +461,31 @@ lemma HasCartanType.card_support {b : P.Base} {t : DynkinType} (h : HasCartanTyp
   obtain ⟨e, -⟩ := h
   simpa using Fintype.card_congr e
 
-/-- **An equivalence of root pairings preserves and reflects the Cartan type of a base.** No
-characteristic-zero hypothesis is needed: `RootPairing.pairingIn` is chosen solely from the pairing
-in `R`, which the equivalence preserves. -/
+/-- **An equivalence of root pairings preserves and reflects `TauCeti.HasCartanType`.** No
+characteristic-zero hypothesis is needed because `TauCeti.HasCartanType` is defined using
+Mathlib's chosen integer lifts (`RootPairing.pairingIn ℤ`), which `e` reindexes via
+`RootPairing.Base.map_equiv_cartanMatrixIn`. When `ℤ → R` is not injective, those chosen lifts need
+not recover the usual integral Cartan matrix of a root system; in characteristic zero they do. -/
 @[simp]
 theorem hasCartanType_map_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
     [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} [P₂.IsCrystallographic]
     {b : P.Base} {t : DynkinType} (e : P.Equiv P₂) :
     HasCartanType P₂ (b.map e) t ↔ HasCartanType P b t := by
   classical
-  have hcartan (i j : (b.map e).support) :
-      (b.map e).cartanMatrix i j =
-        b.cartanMatrix ((b.supportMapEquiv e).symm i) ((b.supportMapEquiv e).symm j) := by
-    simp only [RootPairing.Base.cartanMatrix, RootPairing.Base.cartanMatrixIn_def,
-      RootPairing.Base.supportMapEquiv_symm_apply_coe, RootPairing.pairingIn]
-    have hp : P₂.pairing i j = P.pairing (e.indexEquiv.symm i) (e.indexEquiv.symm j) := by
-      simpa using e.toHom.pairing (i := e.indexEquiv.symm i) (j := e.indexEquiv.symm j)
-    simp only [hp]
-  rw [hasCartanType_iff, hasCartanType_iff]
-  refine ⟨fun ⟨f, hf⟩ ↦ ⟨(b.supportMapEquiv e).trans f, fun i j ↦ ?_⟩,
-    fun ⟨f, hf⟩ ↦ ⟨(b.supportMapEquiv e).symm.trans f, fun i j ↦ ?_⟩⟩
-  · simpa [hcartan] using hf (b.supportMapEquiv e i) (b.supportMapEquiv e j)
-  · simp [hcartan, hf]
+  rw [hasCartanType_iff_reindex, hasCartanType_iff_reindex]
+  dsimp only [RootPairing.Base.cartanMatrix]
+  rw [b.map_equiv_cartanMatrixIn ℤ e]
+  refine ⟨fun ⟨f, hf⟩ ↦ ⟨(b.supportMapEquiv e).trans f, ?_⟩,
+    fun ⟨f, hf⟩ ↦ ⟨(b.supportMapEquiv e).symm.trans f, ?_⟩⟩
+  · rwa [← Equiv.trans_apply, Matrix.reindex_trans] at hf
+  · rw [← Equiv.trans_apply, Matrix.reindex_trans, ← Equiv.trans_assoc, Equiv.self_trans_symm,
+      Equiv.refl_trans]
+    exact hf
 
-/-- **The Cartan type is transported by an equivalence of root pairings.** -/
+/-- **An equivalence of root pairings transports `TauCeti.HasCartanType`.** Like
+`TauCeti.hasCartanType_map_iff`, this holds over any commutative ring for the predicate defined via
+Mathlib's chosen integer lifts `RootPairing.pairingIn ℤ`, which recover the unique integral Cartan
+type when `ℤ → R` is injective. -/
 theorem HasCartanType.map {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
     [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} [P₂.IsCrystallographic]
     {b : P.Base} {t : DynkinType} (h : HasCartanType P b t) (e : P.Equiv P₂) :
