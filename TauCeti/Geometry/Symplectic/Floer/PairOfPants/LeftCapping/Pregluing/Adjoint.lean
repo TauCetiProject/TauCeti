@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Domain
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Sobolev
+public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
@@ -72,6 +73,9 @@ puncture `0` and the cylindrical weight of the capped surface.
 
 In the namespace `TauCeti.SymplecticForm`:
 
+* `adjointEnergy_cappedEndChart_le_of_tsupport_subset`: a covector field supported beyond a height
+  of one end of the capped surface has at most the energy of its pullback to the chart of that end
+  beyond the height `0`.
 * `sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of_cappedDomain`:
   if `w` agrees with `u` near the part of the capped surface up to the height `b` of the output end
   recentred at `c`, `D^*_u` satisfies the injectivity estimate with constant `C₀`, `D^*_w` controls
@@ -163,27 +167,28 @@ private theorem adjointEnergy_cappedEndChart_le_mul_integral_floerLinearizationA
     hnear
 
 omit [FiniteDimensional ℝ V] in
-/-- **The far piece only sees the output end.** A covector field supported beyond the height
-`T ≥ 0` of the output end recentred at `c ∈ [0, 1]` vanishes on the core `Σ_T` and on the input end
-beyond the height `0`, so its energy is at most that of its pullback to the recentred chart beyond
-the height `0`. -/
-private theorem adjointEnergy_cappedEndChart_le_of_tsupport_subset {J : ℝ × ℝ → V → V →L[ℝ] V}
+/-- **A far piece only sees its end.** A covector field supported beyond the height `T ≥ 0` of the
+end `e` of the capped surface, for `c ∈ [0, 1]`, vanishes on the core `Σ_T` and on the other end
+beyond the height `0`, so its energy is at most that of its pullback to the chart of `e` beyond the
+height `0`. -/
+theorem adjointEnergy_cappedEndChart_le_of_tsupport_subset {J : ℝ × ℝ → V → V →L[ℝ] V}
     {w : ℝ × ℝ → V} (hJ : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 (uncurry J) (z, w z))
-    (hw : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 w z) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {T : ℝ}
-    (hT : 0 ≤ T) {θ : ℝ × ℝ → V →L[ℝ] ℝ} (hθ : ContDiff ℝ 1 θ) (hθc : HasCompactSupport θ)
-    (hθS : tsupport θ ⊆ {z | z ∈ cappedDomain ∧ T < cappedEndCoord c false z}) :
+    (hw : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 w z) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (e : Bool)
+    {T : ℝ} (hT : 0 ≤ T) {θ : ℝ × ℝ → V →L[ℝ] ℝ} (hθ : ContDiff ℝ 1 θ)
+    (hθc : HasCompactSupport θ)
+    (hθS : tsupport θ ⊆ {z | z ∈ cappedDomain ∧ T < cappedEndCoord c e z}) :
     adjointEnergy (cappedEndChart c) (cappedCore c T) J w T θ ≤ ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1,
-      sobolevDensity (covectorPullback (cappedEndChart c false) J w θ) ζ := by
-  rw [adjointEnergy_eq_setIntegral_of_forall_notMem_tsupport J w hT false
+      sobolevDensity (covectorPullback (cappedEndChart c e) J w θ) ζ := by
+  rw [adjointEnergy_eq_setIntegral_of_forall_notMem_tsupport J w hT e
     (fun z hz h ↦ by
-      linarith [(hθS h).2, ((mem_cappedCore_iff_forall_cappedEndCoord_le hT).1 hz).2 false])
-    fun e he ζ hζ h ↦ by
-      have := cappedEndCoord_nonpos_of_ne hc₀ hc₁ he (z := cappedEndChart c e ζ)
+      linarith [(hθS h).2, ((mem_cappedCore_iff_forall_cappedEndCoord_le hT).1 hz).2 e])
+    fun e' he' ζ hζ h ↦ by
+      have := cappedEndCoord_nonpos_of_ne hc₀ hc₁ he' (z := cappedEndChart c e' ζ)
         (by rwa [cappedEndCoord_cappedEndChart])
       linarith [(hθS h).2]]
   exact setIntegral_mono_set
     (integrableOn_sobolevDensity_covectorPullback_cappedEndChart hJ hw hθ hθc
-      (fun z hz ↦ (hθS hz).1) false 0)
+      (fun z hz ↦ (hθS hz).1) e 0)
     (ae_of_all _ fun _ ↦ sobolevDensity_nonneg _ _)
     (ae_of_all _ fun _ hx ↦ prod_mono (Ioi_subset_Ioi hT) subset_rfl hx)
 
@@ -267,8 +272,8 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
     ((adjointEnergy_def ..).trans_le (hu h₂ (hc _) fun z hz ↦ (hnearS hz).1))
   exact adjointEnergy_cappedEndChart_le_mul_integral_floerLinearizationAdjoint_of_cutoff ω hJ hKs
     hKt hw hc₀ hc₁ hT hTa hab hC₀ hC₁ hneck (hη.of_le one_le_two) hηc hηS
-    ((adjointEnergy_cappedEndChart_le_of_tsupport_subset hJ hw hc₀ hc₁ hT (h₁.of_le one_le_two)
-      (hc f)
+    ((adjointEnergy_cappedEndChart_le_of_tsupport_subset hJ hw hc₀ hc₁ false hT
+      (h₁.of_le one_le_two) (hc f)
       fun z hz ↦ ⟨(hfarA hz).1, hTa.trans_le (hfarA hz).2⟩).trans
       (hfar h₁ (hc f) hfarS)) hnear
 
