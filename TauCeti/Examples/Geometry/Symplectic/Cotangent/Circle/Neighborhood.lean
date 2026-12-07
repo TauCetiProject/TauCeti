@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Polar
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
+import TauCeti.LinearAlgebra.Determinant.Cons
 
 /-!
 # Examples: the Lagrangian neighbourhood of the unit circle in the plane
@@ -123,7 +124,7 @@ theorem exists_diffeomorph_opens_cotangent_unitCircle :
     refine ⟨h0, ?_⟩
     -- It has norm `1`, so it goes to the zero covector over its polar angle, which is `t`.
     rw [hψ, Subtype.coe_mk, hx, hθ]
-    exact polarCovector_polarRadialUnit_eq_zeroSection b (by norm_num) t
+    simpa using polarCovector_smul_polarRadialUnit_eq_zeroSection b one_pos (by norm_num) t
   · refine SmoothBundleForm.ext_eval₂ fun x u v ↦ ?_
     have hcomp : Subtype.val ∘ ψ = Φ₀ ∘ Subtype.val := funext hψ
     have hx0 : (x : ℂ) ≠ 0 := (Set.ext_iff.1 hsrc _).1 x.property
@@ -154,10 +155,7 @@ theorem exists_eval₂_mfderiv_polarCovector_one_sub_ne {V : Type*} [NormedAddCo
         b.toBasis.det ![u, v] := by
   -- On the basis vectors `b₀, b₁`, of area `1`, the pullback is `1 / ‖q‖`.
   have hdet : b.toBasis.det ![b 0, b 1] = 1 := by
-    have hb : ![b 0, b 1] = b.toBasis := by
-      ext i
-      fin_cases i <;> simp
-    rw [hb, Module.Basis.det_self]
+    simpa using b.toBasis.det_vecCons_fin_two_self
   refine ⟨b 0, b 1, fun h ↦ h1 ?_⟩
   have h' := (eval₂_symplecticForm_mfderiv_polarCovector_one_sub b hq (b 0) (b 1)).symm.trans h
   rw [hdet, mul_one] at h'

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Complex.CoordinateSpace
 public import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 public import TauCeti.Geometry.Symplectic.Lagrangian.CompatibleMetric
 public import TauCeti.Geometry.Symplectic.Lagrangian.Constructions
+import Mathlib.Analysis.InnerProductSpace.TwoDim
 
 /-!
 # The symplectic form `Im ⟪·, ·⟫` of a complex inner product space
@@ -187,11 +188,11 @@ theorem imInnerSymplecticForm_complex : imInnerSymplecticForm ℂ = stdComplexSy
 `Im ⟪·, ·⟫_ℂ`. -/
 theorem det_orthonormalBasisOneI_eq_imInnerSymplecticForm (u v : ℂ) :
     Complex.orthonormalBasisOneI.toBasis.det ![u, v] = imInnerSymplecticForm ℂ u v := by
-  rw [Complex.toBasis_orthonormalBasisOneI, Module.Basis.det_apply, Matrix.det_fin_two,
-    imInnerSymplecticForm_apply]
-  simp only [Module.Basis.toMatrix_apply, Complex.coe_basisOneI_repr, Matrix.cons_val_zero,
-    Matrix.cons_val_one, RCLike.inner_apply, Complex.mul_im, Complex.conj_re, Complex.conj_im]
-  ring
+  -- The determinant of `(1, i)` is the volume form of `ℂ`, whose area form is `Im (conj u * v)`.
+  have := Complex.finrank_real_complex_fact
+  rw [← Orientation.volumeForm_robust Complex.orientation Complex.orthonormalBasisOneI rfl,
+    ← Orientation.areaForm_to_volumeForm, Complex.areaForm, imInnerSymplecticForm_apply,
+    RCLike.inner_apply, mul_comm]
 
 end InnerProductSpace
 
