@@ -9,10 +9,7 @@ public import TauCeti.Analysis.PDE.Wave.Duhamel.Basic
 public import TauCeti.Analysis.PDE.Wave.Sobolev.Data
 public import TauCeti.Analysis.PDE.Wave.Sobolev.DyadicForcing
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
-import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
-import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # The Cauchy problem for the wave equation with `\dot H^γ` data and square-summable forcing
@@ -79,13 +76,9 @@ the whole time axis, with its Strichartz estimate
 (`ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveCosPropagator_block_sq`,
 `ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveSinPropagator_block_sq`,
 `ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_setIntegral_Iio_waveSinPropagator_sub_sq` and
-their companions at the other pairs). Let `U` be the sum of their limits. At each `t ∈ [0, T]` the
-`L^r` distance from `U(t)` to a partial sum is at most the sum of the three distances, which tend to
-`0` in `L^q_t` (`MeasureTheory.tendsto_eLpNorm_of_le_sum`). The triangle inequality in `L^q_t` needs
-these distances to be measurable in `t`: along a sequence of finite sets the three series converge
-at almost every `t` (`MeasureTheory.exists_seq_tendsto_ae_zero_of_le_sum`), so the distances are
-almost everywhere limits of the measurable distances between partial sums
-(`TauCeti.aemeasurable_eLpNorm_sub_of_ae_tendsto`).
+their companions at the other pairs). Let `U` be the sum of their limits. The partial sums of the
+Duhamel series then converge to `U` in mixed norm, and the norm of `U` is at most the sum of the
+three norms (`MeasureTheory.tendsto_eLpNorm_eLpNorm_add_add_sub`).
 
 ## Main declarations
 
@@ -114,71 +107,6 @@ namespace ContDiffBump
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] (φ : ContDiffBump (0 : E))
-
-/-- The `L^r` distance from `u₁ + u₂ + u₃ ∈ L^r` to `a₁ + a₂ + a₃ ∈ L²` is at most the sum of the
-distances from `uᵢ` to `aᵢ`. -/
-private theorem eLpNorm_add_add_sub_add_add_le {r : ℝ≥0∞} [Fact (1 ≤ r)]
-    (u₁ u₂ u₃ : Lp ℂ r (volume : Measure E)) (a₁ a₂ a₃ : Lp ℂ 2 (volume : Measure E)) :
-    eLpNorm (⇑(u₁ + u₂ + u₃) - ⇑(a₁ + a₂ + a₃)) r volume ≤
-      eLpNorm (⇑u₁ - ⇑a₁) r volume + eLpNorm (⇑u₂ - ⇑a₂) r volume +
-        eLpNorm (⇑u₃ - ⇑a₃) r volume := by
-  have hsplit : ⇑(u₁ + u₂ + u₃) - ⇑(a₁ + a₂ + a₃) =ᵐ[volume]
-      (⇑u₁ - ⇑a₁) + (⇑u₂ - ⇑a₂) + (⇑u₃ - ⇑a₃) := by
-    filter_upwards [Lp.coeFn_add (u₁ + u₂) u₃, Lp.coeFn_add u₁ u₂, Lp.coeFn_add (a₁ + a₂) a₃,
-      Lp.coeFn_add a₁ a₂] with x h₁ h₂ h₃ h₄
-    simp only [Pi.sub_apply, Pi.add_apply, h₁, h₂, h₃, h₄]
-    abel
-  rw [eLpNorm_congr_ae hsplit]
-  exact (eLpNorm_add_le Fact.out).trans (add_le_add_left (eLpNorm_add_le Fact.out) _)
-
-/-- **Adding three series converging in mixed norm.** Let `A s = A₁ s + A₂ s + A₃ s` almost
-everywhere on `ρ`, for finite sets `s` of scales, with `A ∅ = 0` and each `A s` almost everywhere
-strongly measurable, and let `Aₖ s → Uₖ` in `L^q(ρ; L^r_x)`, `1 ≤ q`. Then `A s → U₁ + U₂ + U₃` in
-`L^q(ρ; L^r_x)`, and `‖U₁ + U₂ + U₃‖_{L^q(ρ; L^r_x)}` is at most the sum of the `‖Uₖ‖`. -/
-private theorem tendsto_eLpNorm_eLpNorm_add_add_sub {q r : ℝ≥0∞} [Fact (1 ≤ r)] (hq : 1 ≤ q)
-    {ρ : Measure ℝ} {A A₁ A₂ A₃ : Finset ℤ → ℝ → Lp ℂ 2 (volume : Measure E)}
-    (hAm : ∀ s, AEStronglyMeasurable (A s) ρ) (hA₀ : A ∅ = 0)
-    (hA : ∀ᵐ t ∂ρ, ∀ s, A s t = A₁ s t + A₂ s t + A₃ s t)
-    {U₁ U₂ U₃ : ℝ → Lp ℂ r (volume : Measure E)}
-    (h₁ : Tendsto (fun s ↦ eLpNorm (fun t ↦ eLpNorm (⇑(U₁ t) - ⇑(A₁ s t)) r volume) q ρ) atTop
-      (𝓝 0))
-    (h₂ : Tendsto (fun s ↦ eLpNorm (fun t ↦ eLpNorm (⇑(U₂ t) - ⇑(A₂ s t)) r volume) q ρ) atTop
-      (𝓝 0))
-    (h₃ : Tendsto (fun s ↦ eLpNorm (fun t ↦ eLpNorm (⇑(U₃ t) - ⇑(A₃ s t)) r volume) q ρ) atTop
-      (𝓝 0)) :
-    Tendsto (fun s ↦ eLpNorm (fun t ↦ eLpNorm (⇑(U₁ t + U₂ t + U₃ t) - ⇑(A s t)) r volume) q ρ)
-        atTop (𝓝 0) ∧
-      eLpNorm (fun t ↦ ‖U₁ t + U₂ t + U₃ t‖ₑ) q ρ ≤
-        eLpNorm (fun t ↦ ‖U₁ t‖ₑ) q ρ + eLpNorm (fun t ↦ ‖U₂ t‖ₑ) q ρ +
-          eLpNorm (fun t ↦ ‖U₃ t‖ₑ) q ρ := by
-  -- The three distances, indexed by `Fin 3`, dominate the distance to `A s`.
-  let D : Fin 3 → Finset ℤ → ℝ → ℝ≥0∞ := ![fun s t ↦ eLpNorm (⇑(U₁ t) - ⇑(A₁ s t)) r volume,
-    fun s t ↦ eLpNorm (⇑(U₂ t) - ⇑(A₂ s t)) r volume,
-    fun s t ↦ eLpNorm (⇑(U₃ t) - ⇑(A₃ s t)) r volume]
-  have hle : ∀ᵐ t ∂ρ, ∀ s,
-      eLpNorm (⇑(U₁ t + U₂ t + U₃ t) - ⇑(A s t)) r volume ≤ ∑ k, D k s t := by
-    filter_upwards [hA] with t ht s
-    rw [ht s]
-    simpa [D, Fin.sum_univ_three] using eLpNorm_add_add_sub_add_add_le _ _ _ _ _ _
-  have hD : ∀ k ∈ Finset.univ, Tendsto (fun s ↦ eLpNorm (D k s) q ρ) atTop (𝓝 0) := by
-    intro k _
-    fin_cases k
-    exacts [h₁, h₂, h₃]
-  -- Along a sequence of finite sets the partial sums converge at almost every `t`, so the
-  -- distances to them and the norms are measurable.
-  obtain ⟨ns, -, hae⟩ := exists_seq_tendsto_ae_zero_of_le_sum (zero_lt_one.trans_le hq).ne' hle hD
-  have hem := aemeasurable_eLpNorm_sub_of_ae_tendsto hAm hae
-  refine ⟨tendsto_eLpNorm_of_le_sum hq hem (fun s ↦ hle.mono fun t ht ↦ ht s) hD, ?_⟩
-  have hUm : AEMeasurable (fun t ↦ ‖U₁ t + U₂ t + U₃ t‖ₑ) ρ := by
-    refine (hem ∅).congr (.of_forall fun t ↦ ?_)
-    simp only [hA₀, Pi.zero_apply, Lp.eNorm_def]
-    exact eLpNorm_congr_ae (.of_forall fun x ↦ by simp)
-  calc eLpNorm (fun t ↦ ‖U₁ t + U₂ t + U₃ t‖ₑ) q ρ
-      ≤ eLpNorm ((fun t ↦ ‖U₁ t‖ₑ) + (fun t ↦ ‖U₂ t‖ₑ) + fun t ↦ ‖U₃ t‖ₑ) q ρ :=
-        eLpNorm_mono_eNorm hUm.aestronglyMeasurable fun t ↦ by
-          simpa only [eNorm_eq_self, Pi.add_apply] using
-            (eNorm_add_le _ _).trans (add_le_add_left (eNorm_add_le (U₁ t) (U₂ t)) _)
-    _ ≤ _ := (eLpNorm_add_le hq).trans (by gcongr; exact eLpNorm_add_le hq)
 
 /-- For `G` integrable on `[0, T]`, the retarded integrand
 `τ ↦ D⁻¹ sin((t - τ)D) 1_{[0, T]}(τ) G(τ)` of the forcing restricted to `[0, T]` is integrable, at
@@ -323,7 +251,7 @@ private theorem exists_tendsto_of_exists_tendsto_sum_block_sq {q r p₁ r₁' : 
     (A₃ := fun s t ↦ ∑ j ∈ s, ∫ τ in Set.Iio t, waveSinPropagator ℂ (t - τ) (G' j τ)) hq
     (fun s ↦ s.aestronglyMeasurable_fun_sum fun j _ ↦
       aestronglyMeasurable_waveDuhamelSolution_restrict _ _ (hint j).aestronglyMeasurable)
-    (by simp only [Finset.sum_empty]; rfl) (by
+    (i₀ := ∅) (by simp only [Finset.sum_empty]; rfl) (by
       filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht s
       simp only [G', ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun j _ ↦ waveDuhamelSolution_eq_setIntegral_Iio _ _ _ ht.1 ht.2)
