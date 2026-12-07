@@ -88,6 +88,20 @@ theorem toBName_def [Top B] (x : PSet.{w}) :
   cases x
   exact toBName_mk _ _
 
+/-- The members of the union `⋃₀ x` of a pre-set are indexed by the pairs of a member `x.Func a`
+of `x` and a member of `x.Func a`. -/
+theorem sUnion_type (x : PSet.{w}) : (⋃₀ x).Type = Σ a, (x.Func a).Type :=
+  rfl
+
+/-- Each member of a pre-set `x` is a sub-pre-set of the union `⋃₀ x`. -/
+theorem func_subset_sUnion (x : PSet.{w}) (a : x.Type) : x.Func a ⊆ ⋃₀ x :=
+  fun b ↦ ⟨⟨a, b⟩, Equiv.refl _⟩
+
+/-- The union `⋃₀ x` of a pre-set `x` whose members are sub-pre-sets of `z` is a sub-pre-set of
+`z`. -/
+theorem sUnion_subset {x z : PSet.{w}} (h : ∀ a, x.Func a ⊆ z) : ⋃₀ x ⊆ z :=
+  fun ⟨a, b⟩ ↦ h a b
+
 end PSet
 
 namespace TauCeti.Forcing.BName
@@ -201,11 +215,8 @@ theorem memVal_toBName_eq_bot_iff [Nontrivial B] :
 
 /-- Equivalent pre-sets give the same Boolean equality with a name `τ`. -/
 theorem eqVal_toBName_eq_of_equiv (τ : BName.{v, w} B) (h : x.Equiv y) :
-    eqVal τ x.toBName = eqVal τ y.toBName := by
-  have key {x y : PSet.{w}} (h : x.Equiv y) : eqVal τ x.toBName ≤ eqVal τ y.toBName := by
-    simpa only [eqVal_self, eqVal_toBName_of_equiv h, top_inf_eq] using
-      eqVal_congr τ τ x.toBName y.toBName
-  exact (key h).antisymm (key h.symm)
+    eqVal τ x.toBName = eqVal τ y.toBName :=
+  eqVal_eq_of_eqVal_eq_top (eqVal_self τ) (eqVal_toBName_of_equiv h)
 
 /-- Inequivalent pre-sets give disjoint Boolean equalities with a name `τ`: `τ` cannot equal both
 canonical names at once. -/

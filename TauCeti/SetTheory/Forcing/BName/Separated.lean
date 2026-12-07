@@ -65,7 +65,7 @@ open FirstOrder Language BoundedFormula Set
 
 namespace BName
 
-variable {B : Type v} [Order.Frame B] {x x' y y' : BName.{v, w} B}
+variable {B : Type v} [Order.Frame B]
 
 /-- The equivalence relation on names identifying two names when their Boolean equality is `⊤`.
 It is not an instance, so that `≈` on names is not fixed to this relation: names also have
@@ -76,24 +76,6 @@ def separatedSetoid : Setoid (BName.{v, w} B) where
     { refl := eqVal_self
       symm := fun {x y} h ↦ (eqVal_comm y x).trans h
       trans := fun {x y z} h₁ h₂ ↦ top_le_iff.1 <| by simpa [h₁, h₂] using eqVal_trans x y z }
-
-/-- Boolean equality is unchanged when both names are replaced by names with Boolean equality `⊤`
-to them. -/
-theorem eqVal_eq_of_eqVal_eq_top (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
-    eqVal x y = eqVal x' y' := by
-  have key {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
-      eqVal x y ≤ eqVal x' y' := by
-    simpa [hx, hy] using eqVal_congr x x' y y'
-  exact le_antisymm (key hx hy) (key ((eqVal_comm _ _).trans hx) ((eqVal_comm _ _).trans hy))
-
-/-- Boolean membership is unchanged when both names are replaced by names with Boolean equality
-`⊤` to them. -/
-theorem memVal_eq_of_eqVal_eq_top (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
-    memVal x y = memVal x' y' := by
-  have key {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
-      memVal x y ≤ memVal x' y' := by
-    simpa [hx, hy] using memVal_congr x x' y y'
-  exact le_antisymm (key hx hy) (key ((eqVal_comm _ _).trans hx) ((eqVal_comm _ _).trans hy))
 
 end BName
 
