@@ -382,15 +382,14 @@ theorem _root_.ContinuousOn.analyticAt_of_lineDifferentiableAt (hc : ContinuousO
     have hl : (fun w => (f ∘ e.symm) (update y i w)) =
         fun w => f (e.symm y + (w - y i) • e.symm (Pi.single i 1)) := by
       ext w
-      rw [Function.comp_apply, ← map_smul, ← map_add]
+      rw [Function.comp_apply, ← map_smul, ← map_add, Pi.update_eq_sub_add_single,
+        ← Pi.single_smul', smul_eq_mul, mul_one, Pi.single_sub]
       congr 2
-      ext j
-      rcases eq_or_ne j i with rfl | hj <;> simp [*]
-    have h0 : DifferentiableAt ℂ (fun w : ℂ => f (e.symm y + w • e.symm (Pi.single i 1))) 0 :=
-      hd _ hy (e.symm (Pi.single i 1))
-    rw [← sub_self (y i)] at h0
+      abel
     rw [hl]
-    exact h0.comp (f := fun w => w - y i) (y i) (by fun_prop)
+    exact (differentiableAt_comp_sub_const (b := y i)
+      (f := fun w : ℂ => f (e.symm y + w • e.symm (Pi.single i 1)))).2
+      (by rw [sub_self]; exact hd _ hy _)
   simpa [Function.comp_def] using h.comp (e.analyticAt z)
 
 /-- A function on a finite-dimensional complex normed space which is complex differentiable on a

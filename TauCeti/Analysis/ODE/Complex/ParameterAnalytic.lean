@@ -13,7 +13,6 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.ODE.Propagator.Holomorphic.FiniteDimensional
 
 /-!
@@ -74,8 +73,6 @@ private lemma eq_propagator_segmentCoeff [TopologicalSpace V] (hf : Continuous f
   set x : ℝ → ℂ × ℂ := fun r ↦ (w (z₀ + r * (z - z₀)), deriv w (z₀ + r * (z - z₀)))
   have hPc : Continuous P :=
     (continuous_segmentCoeff hf hg).comp (Continuous.prodMk_right (Y := ℝ) (z, p))
-  have hxc : Continuous x :=
-    (hw.continuous.prodMk hw.deriv.continuous).comp (by fun_prop)
   have hx : ∀ r : ℝ, HasDerivAt x (P r (x r)) r := fun r ↦ by
     have hmul : HasDerivAt (fun ζ : ℂ ↦ z₀ + ζ * (z - z₀)) (z - z₀) r := by
       simpa using ((hasDerivAt_id (r : ℂ)).mul_const (z - z₀)).const_add z₀
@@ -86,12 +83,8 @@ private lemma eq_propagator_segmentCoeff [TopologicalSpace V] (hf : Continuous f
     · simp [mul_comm]
     · simp only
       linear_combination (z - z₀) * hode (z₀ + r * (z - z₀))
-  have h := eq_propagator_apply (a := 0) (b := 1) (s := 0) (t := 1)
-    (hPc.continuousOn.integrableOn_Icc) (by simp) (by simp) hxc.continuousOn fun r _ ↦ by
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hx t)
-        ((hPc.clm_apply hxc).intervalIntegrable 0 r)]
-      abel
-  simpa [x] using h
+  simpa [x] using eq_propagator_apply_of_hasDerivAt (a := 0) (b := 1) (s := 0) (t := 1)
+    hPc.continuousOn.integrableOn_Icc (by simp) (by simp) fun r _ ↦ hx r
 
 /-- **Analytic dependence on parameters.** Let `V` be a finite-dimensional complex normed space,
 `f g : ℂ × V → ℂ` holomorphic, and for each `p ∈ V` let `W p` be an entire solution of
