@@ -74,6 +74,28 @@ private theorem adj_iff_of_erase_neighborFinset_eq [DecidableEq V] {a x : V} {s 
   rw [← mem_neighborFinset, ← Finset.insert_erase (G.mem_neighborFinset a x |>.2 hax), hs,
     Finset.mem_insert]
 
+/-- In a strongly regular graph with parameters `(n, k, 0, 1)`, if `c` and `d` are both common
+neighbours of the distinct vertices `v` and `w`, then `c = d`. -/
+private theorem IsSRGWith.eq_of_adj_of_adj (h : G.IsSRGWith n k 0 1) {v w c d : V}
+    (hvw : v ≠ w) (hvc : G.Adj v c) (hcw : G.Adj c w) (hvd : G.Adj v d) (hdw : G.Adj d w) :
+    c = d :=
+  h.commonNeighbors_subsingleton zero_le_one le_rfl hvw (G.mem_commonNeighbors.2 ⟨hvc, hcw.symm⟩)
+    (G.mem_commonNeighbors.2 ⟨hvd, hdw.symm⟩)
+
+/-- In a strongly regular graph with parameters `(n, k, 0, 1)`, let `a₀ ≠ a` be neighbours of `x`
+and let `q ≠ x` be a neighbour of `a₀`. Then `a` and `q` have a common neighbour. -/
+private theorem IsSRGWith.exists_adj_adj_of_adj_of_adj (h : G.IsSRGWith n k 0 1)
+    {x a₀ a q : V} (hxa₀ : G.Adj x a₀) (hxa : G.Adj x a) (ha : a₀ ≠ a) (ha₀q : G.Adj a₀ q)
+    (hqx : q ≠ x) : ∃ u, G.Adj a u ∧ G.Adj u q := by
+  have haq : a ≠ q := by
+    rintro rfl
+    exact cliqueFree_three_iff.1 h.cliqueFree_three x a₀ hxa₀ a hxa ha₀q
+  have hnaq : ¬G.Adj a q := fun haq' ↦
+    hqx (h.eq_of_adj_of_adj ha hxa₀.symm hxa ha₀q haq'.symm).symm
+  obtain ⟨u, hu⟩ := h.commonNeighbors_nonempty one_pos haq hnaq
+  obtain ⟨hau, hqu⟩ := G.mem_commonNeighbors.1 hu
+  exact ⟨u, hau, hqu.symm⟩
+
 /-- **Uniqueness of the pentagon.** A strongly regular graph with parameters `(5, 2, 0, 1)` is
 isomorphic to the pentagon `C₅`. -/
 theorem IsSRGWith.nonempty_iso_cycleGraph_five (h : G.IsSRGWith 5 2 0 1) :
@@ -94,20 +116,12 @@ theorem IsSRGWith.nonempty_iso_cycleGraph_five (h : G.IsSRGWith 5 2 0 1) :
   have hac : G.Adj a c := (adj_iff_of_erase_neighborFinset_eq hxa.symm hc c).2 (by simp)
   have hbd : G.Adj b d := (hNb d).2 (by simp)
   have hcx : c ≠ x := Finset.ne_of_mem_erase (hc ▸ Finset.mem_singleton_self c)
-  -- `c` and `b` are distinct and nonadjacent, and their common neighbour is `d`.
-  have hcb : c ≠ b := by
-    rintro rfl
-    exact hT x a hxa c hxb hac
-  have hncb : ¬G.Adj c b := fun hcb' ↦
-    hcx (h.commonNeighbors_subsingleton zero_le_one le_rfl hab
-      (G.mem_commonNeighbors.2 ⟨hxa.symm, hxb.symm⟩)
-      (G.mem_commonNeighbors.2 ⟨hac, hcb'.symm⟩)).symm
-  obtain ⟨e, he⟩ := h.commonNeighbors_nonempty one_pos hcb hncb
-  obtain ⟨hce, hbe⟩ := G.mem_commonNeighbors.1 he
+  -- `b` and `c` have a common neighbour `e`, which is the neighbour `d` of `b` other than `x`.
+  obtain ⟨e, hbe, hec⟩ := h.exists_adj_adj_of_adj_of_adj hxa hxb hab hac hcx
   have hcd : G.Adj c d := by
     rcases (hNb e).1 hbe with rfl | he
-    · exact absurd hac (hT e a hxa c hce.symm)
-    · rwa [Finset.mem_singleton.1 he] at hce
+    · exact absurd hac (hT e a hxa c hec)
+    · exact (Finset.mem_singleton.1 he ▸ hec).symm
   -- `x, a, c, d, b` is a pentagon in `G`.
   let ψ : Fin 5 → V := ![x, a, c, d, b]
   have hom : ∀ ⦃i j⦄, (cycleGraph 5).Adj i j → G.Adj (ψ i) (ψ j) := by
@@ -135,21 +149,6 @@ private theorem bijective_petersenLabel : Function.Bijective petersenLabel :=
   (Fintype.bijective_iff_injective_and_card _).2
     ⟨by decide, by rw [Fintype.card_fin, petersenGraph_card.1]⟩
 
-/-- In a strongly regular graph with parameters `(n, k, 0, 1)`, let `a₀ ≠ a` be neighbours of `x`
-and let `q ≠ x` be a neighbour of `a₀`. Then `a` and `q` have a common neighbour. -/
-private theorem IsSRGWith.exists_adj_adj_of_adj_of_adj (h : G.IsSRGWith n k 0 1)
-    {x a₀ a q : V} (hxa₀ : G.Adj x a₀) (hxa : G.Adj x a) (ha : a₀ ≠ a) (ha₀q : G.Adj a₀ q)
-    (hqx : q ≠ x) : ∃ u, G.Adj a u ∧ G.Adj u q := by
-  classical
-  have haq : a ≠ q := by
-    rintro rfl
-    exact cliqueFree_three_iff.1 h.cliqueFree_three x a₀ hxa₀ a hxa ha₀q
-  have hnaq : ¬G.Adj a q := fun haq' ↦ hqx (h.commonNeighbors_subsingleton zero_le_one le_rfl ha
-    (G.mem_commonNeighbors.2 ⟨hxa₀.symm, hxa.symm⟩) (G.mem_commonNeighbors.2 ⟨ha₀q, haq'⟩)).symm
-  obtain ⟨u, hu⟩ := h.commonNeighbors_nonempty one_pos haq hnaq
-  obtain ⟨hau, hqu⟩ := G.mem_commonNeighbors.1 hu
-  exact ⟨u, hau, hqu.symm⟩
-
 /-- In a strongly regular graph with parameters `(n, 3, 0, 1)`, let `a₁` and `a₂` be distinct
 neighbours of `x`, let `q` and `q'` be vertices not adjacent to `x`, let `u` be a common
 neighbour of `a₁` and `q`, and let `v ≠ v'` be common neighbours of `a₂` with `q` and with `q'`.
@@ -173,10 +172,7 @@ private theorem IsSRGWith.adj_of_hexagon (h : G.IsSRGWith n 3 0 1)
   have hua₂ : u ≠ a₂ := by
     rintro rfl
     exact hT x a₁ hxa₁ u hxa₂ ha₁u
-  have hnua₂ : ¬G.Adj u a₂ := fun hua₂' ↦
-    hux (h.commonNeighbors_subsingleton zero_le_one le_rfl ha
-      (G.mem_commonNeighbors.2 ⟨ha₁u, hua₂'.symm⟩)
-      (G.mem_commonNeighbors.2 ⟨hxa₁.symm, hxa₂.symm⟩))
+  have hnua₂ : ¬G.Adj u a₂ := fun hua₂' ↦ hux (h.eq_of_adj_of_adj ha ha₁u hua₂' hxa₁.symm hxa₂)
   obtain ⟨w, hw⟩ := h.commonNeighbors_nonempty one_pos hua₂ hnua₂
   obtain ⟨huw, ha₂w⟩ := G.mem_commonNeighbors.1 hw
   have hw' : w = x ∨ w = v ∨ w = v' := by
@@ -218,9 +214,7 @@ theorem IsSRGWith.nonempty_iso_petersenGraph (h : G.IsSRGWith 10 3 0 1) :
   -- `u₂ ≠ u₂'`, since otherwise `p` and `p'` would have the two common neighbours `a₀` and `u₂`.
   have hu₂ : u₂ ≠ u₂' := by
     rintro rfl
-    have ha₀u₂ := h.commonNeighbors_subsingleton zero_le_one le_rfl hpp'
-      (G.mem_commonNeighbors.2 ⟨ha₀p.symm, ha₀p'.symm⟩)
-      (G.mem_commonNeighbors.2 ⟨hu₂p.symm, hu₂'p'.symm⟩)
+    have ha₀u₂ := h.eq_of_adj_of_adj hpp' ha₀p.symm ha₀p' hu₂p.symm hu₂'p'
     exact hT x a₀ hxa₀ a₂ hxa₂ (ha₀u₂ ▸ ha₂u₂.symm)
   have hu₁u₂' := h.adj_of_hexagon hxa₁ hxa₂ h12 hxp hxp' ha₁u₁ hu₁p ha₂u₂ hu₂p ha₂u₂' hu₂'p' hu₂
   have hu₁'u₂ := h.adj_of_hexagon hxa₁ hxa₂ h12 hxp' hxp ha₁u₁' hu₁'p' ha₂u₂' hu₂'p' ha₂u₂ hu₂p
