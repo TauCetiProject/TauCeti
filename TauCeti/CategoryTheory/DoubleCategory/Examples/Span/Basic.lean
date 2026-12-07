@@ -15,8 +15,8 @@ public import Mathlib.CategoryTheory.IsoCat
 
 Given a category `C` with pullbacks, this file constructs the pseudo double category
 `TauCeti.SpanDbl C` and compares its loose bicategory with Mathlib's `SpanBicat C ⊤ ⊤`:
-* `TauCeti.SpanDbl` and `TauCeti.SpanDbl.Hom`: one-field wrapper around `C` avoiding multiple
-  `Category` or `PseudoDoubleCategoryStruct` instances on `C`, together with `isoCat` and `equiv`;
+* `TauCeti.SpanDbl`: one-field object wrapper around `C`, with its tight category induced
+  from `C` by Mathlib's `InducedCategory`, together with `isoCat` and `equiv`;
 * `TauCeti.SpanDbl.instPseudoDoubleCategory`: the lawful pseudo double category whose loose arrows
   are spans (`CategoryTheory.Span ⊤ ⊤ a.of b.of`) and whose cells are `FramedHom`;
 * `TauCeti.SpanDbl.toSpanBicatStrict` and `TauCeti.SpanDbl.ofSpanBicatStrict`: strict
@@ -55,107 +55,33 @@ section Tight
 
 variable {C : Type u} [Category.{v} C]
 
-/-- Tight morphisms in `SpanDbl C` are morphisms in `C`. -/
-@[ext]
-structure Hom (a b : SpanDbl C) where
-  /-- The underlying morphism in `C`. -/
-  hom : a.of ⟶ b.of
+instance instCategory : Category.{v} (SpanDbl C) :=
+  inferInstanceAs (Category (InducedCategory C SpanDbl.of))
 
-instance instCategory : Category.{v} (SpanDbl C) where
-  Hom a b := Hom a b
-  id a := ⟨𝟙 a.of⟩
-  comp f g := ⟨f.hom ≫ g.hom⟩
-
-@[ext]
-theorem hom_ext {a b : SpanDbl C} {f g : a ⟶ b} (h : f.hom = g.hom) : f = g :=
-  Hom.ext h
-
-@[simp]
-theorem id_hom (a : SpanDbl C) : (𝟙 a : a ⟶ a).hom = 𝟙 a.of := (rfl)
-
-@[simp]
-theorem comp_hom {a b c : SpanDbl C} (f : a ⟶ b) (g : b ⟶ c) : (f ≫ g).hom = f.hom ≫ g.hom := (rfl)
-
-/-- Construct a tight morphism in `SpanDbl C` from a morphism in `C`. -/
-def homMk {a b : SpanDbl C} (f : a.of ⟶ b.of) : a ⟶ b :=
-  ⟨f⟩
-
-@[simp]
-theorem homMk_hom {a b : SpanDbl C} (f : a.of ⟶ b.of) : (homMk f).hom = f := (rfl)
-
-@[simp]
-theorem homMk_eq_iff {a b : SpanDbl C} (f g : a.of ⟶ b.of) : homMk f = homMk g ↔ f = g :=
-  ⟨congrArg Hom.hom, congrArg homMk⟩
-
-@[simp]
-theorem homMk_id (a : SpanDbl C) : homMk (𝟙 a.of) = (𝟙 a : a ⟶ a) := (rfl)
-
-@[simp]
-theorem homMk_comp {a b c : SpanDbl C} (f : a.of ⟶ b.of) (g : b.of ⟶ c.of) :
-    homMk (f ≫ g) = homMk f ≫ homMk g := (rfl)
-
-/-- Bijection between tight morphisms in `SpanDbl C` and morphisms in `C`. -/
-def homEquiv {a b : SpanDbl C} : (a ⟶ b) ≃ (a.of ⟶ b.of) where
-  toFun := Hom.hom
-  invFun := homMk
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-@[simp]
-theorem homEquiv_apply {a b : SpanDbl C} (f : a ⟶ b) : homEquiv f = f.hom := (rfl)
-
-@[simp]
-theorem homEquiv_symm_apply {a b : SpanDbl C} (f : a.of ⟶ b.of) :
-    homEquiv.symm f = homMk f := (rfl)
-
-/-- Construct a tight isomorphism in `SpanDbl C` from an isomorphism in `C`. -/
-def isoMk {a b : SpanDbl C} (e : a.of ≅ b.of) : a ≅ b where
-  hom := homMk e.hom
-  inv := homMk e.inv
-
-@[simp]
-theorem isoMk_hom_hom {a b : SpanDbl C} (e : a.of ≅ b.of) : (isoMk e).hom.hom = e.hom := (rfl)
-
-@[simp]
-theorem isoMk_inv_hom {a b : SpanDbl C} (e : a.of ≅ b.of) : (isoMk e).inv.hom = e.inv := (rfl)
-
--- The object maps must reduce in the types of toCat_map and ofCat_map.
-variable (C) in
-/-- The forgetful functor `SpanDbl C ⥤ C`. -/
-@[expose]
-def toCat : SpanDbl C ⥤ C where
-  obj := SpanDbl.of
-  map := Hom.hom
-
+-- The object map must reduce in the type of ofCat_map.
 variable (C) in
 /-- The wrapping functor `C ⥤ SpanDbl C`. -/
 @[expose]
 def ofCat : C ⥤ SpanDbl C where
   obj := SpanDbl.mk
-  map := homMk
-
-@[simp]
-theorem toCat_obj (a : SpanDbl C) : (toCat C).obj a = a.of := (rfl)
-
-@[simp]
-theorem toCat_map {a b : SpanDbl C} (f : a ⟶ b) : (toCat C).map f = f.hom := (rfl)
+  map f := InducedCategory.homMk (F := SpanDbl.of) f
 
 @[simp]
 theorem ofCat_obj (a : C) : (ofCat C).obj a = ⟨a⟩ := (rfl)
 
 @[simp]
-theorem ofCat_map {a b : C} (f : a ⟶ b) : (ofCat C).map f = homMk f := (rfl)
+theorem ofCat_map {a b : C} (f : a ⟶ b) : (ofCat C).map f = InducedCategory.homMk f := (rfl)
 
 variable (C) in
 /-- The tight category `SpanDbl C` is strictly isomorphic to `C`. -/
 def isoCat : IsoCat (SpanDbl C) C where
-  functor := toCat C
+  functor := inducedFunctor (SpanDbl.of (C := C))
   inverse := ofCat C
   unit_eq := rfl
   counit_eq := rfl
 
 @[simp]
-theorem isoCat_functor : (isoCat C).functor = toCat C := (rfl)
+theorem isoCat_functor : (isoCat C).functor = inducedFunctor (SpanDbl.of (C := C)) := (rfl)
 
 @[simp]
 theorem isoCat_inverse : (isoCat C).inverse = ofCat C := (rfl)
@@ -166,24 +92,24 @@ def equiv : SpanDbl C ≌ C :=
   (isoCat C).toEquivalence
 
 @[simp]
-theorem equiv_functor : (equiv C).functor = toCat C := (rfl)
+theorem equiv_functor : (equiv C).functor = inducedFunctor (SpanDbl.of (C := C)) := (rfl)
 
 @[simp]
 theorem equiv_inverse : (equiv C).inverse = ofCat C := (rfl)
 
 instance isIso_hom_of_isIso {a b : SpanDbl C} (f : a ⟶ b) [IsIso f] : IsIso f.hom :=
-  (toCat C).map_isIso f
-
-theorem isIso_of_isIso_hom {a b : SpanDbl C} (f : a ⟶ b) [IsIso f.hom] : IsIso f :=
-  (isoMk (asIso f.hom)).isIso_hom
+  (inducedFunctor (SpanDbl.of (C := C))).map_isIso f
 
 /-- A tight morphism in `SpanDbl C` is an isomorphism iff its underlying morphism in `C` is. -/
 theorem isIso_iff {a b : SpanDbl C} (f : a ⟶ b) : IsIso f ↔ IsIso f.hom :=
-  ⟨fun _ => inferInstance, fun _ => isIso_of_isIso_hom f⟩
+  (isIso_iff_of_reflects_iso f (equiv C).functor).symm
+
+theorem isIso_of_isIso_hom {a b : SpanDbl C} (f : a ⟶ b) [IsIso f.hom] : IsIso f :=
+  (isIso_iff f).mpr inferInstance
 
 @[simp]
 theorem inv_hom {a b : SpanDbl C} (f : a ⟶ b) [IsIso f] : (inv f).hom = inv f.hom :=
-  (toCat C).map_inv f
+  (inducedFunctor (SpanDbl.of (C := C))).map_inv f
 
 /-- A tight morphism in `SpanDbl C` is a monomorphism iff its underlying morphism in `C` is. -/
 theorem mono_iff {a b : SpanDbl C} (f : a ⟶ b) : Mono f ↔ Mono f.hom :=
@@ -204,7 +130,8 @@ noncomputable instance instPseudoDoubleCategory :
   looseId a := Span.id a.of
   looseComp {a b c} m n := @CategoryStruct.comp (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ ⟨c.of⟩ m n
   cellId m := FramedHom.id m
-  vcomp α β hf hg := FramedHom.vcomp α β (congrArg Hom.hom hf) (congrArg Hom.hom hg)
+  vcomp α β hf hg :=
+    FramedHom.vcomp α β (congrArg InducedCategory.Hom.hom hf) (congrArg InducedCategory.Hom.hom hg)
   unitCell f := FramedHom.unitCell f.hom
   hcomp α β := FramedHom.hcomp α β
   leftUnitor {a b} m :=
@@ -228,15 +155,19 @@ noncomputable instance instPseudoDoubleCategory :
   id_vcomp α := by exact FramedHom.id_vcomp α
   vcomp_id α := by exact FramedHom.vcomp_id α
   vcomp_assoc α β γ hf₁₂ hg₁₂ hf₂₃ hg₂₃ hf hg hf' hg' := by
-    exact FramedHom.vcomp_assoc α β γ (congrArg Hom.hom hf₁₂) (congrArg Hom.hom hg₁₂)
-      (congrArg Hom.hom hf₂₃) (congrArg Hom.hom hg₂₃) (congrArg Hom.hom hf)
-      (congrArg Hom.hom hg) (congrArg Hom.hom hf') (congrArg Hom.hom hg')
+    exact FramedHom.vcomp_assoc α β γ
+      (congrArg InducedCategory.Hom.hom hf₁₂) (congrArg InducedCategory.Hom.hom hg₁₂)
+      (congrArg InducedCategory.Hom.hom hf₂₃) (congrArg InducedCategory.Hom.hom hg₂₃)
+      (congrArg InducedCategory.Hom.hom hf) (congrArg InducedCategory.Hom.hom hg)
+      (congrArg InducedCategory.Hom.hom hf') (congrArg InducedCategory.Hom.hom hg')
   unitCell_id a := by exact FramedHom.unitCell_id a.of
-  unitCell_comp f g h := by exact FramedHom.unitCell_comp f.hom g.hom _ (congrArg Hom.hom h)
+  unitCell_comp f g h := by
+    exact FramedHom.unitCell_comp f.hom g.hom _ (congrArg InducedCategory.Hom.hom h)
   hcomp_cellId m m' := by exact FramedHom.id_hcomp_id m m'
   interchange α α' β β' hf hg hh := by
-    exact FramedHom.interchange α α' β β' (congrArg Hom.hom hf) (congrArg Hom.hom hg)
-      (congrArg Hom.hom hh)
+    exact FramedHom.interchange α α' β β'
+      (congrArg InducedCategory.Hom.hom hf) (congrArg InducedCategory.Hom.hom hg)
+      (congrArg InducedCategory.Hom.hom hh)
   leftUnitor_vcomp_inv {a b} m := by
     exact FramedHom.ext (SpanBicat.hom_inv_id_hom
       (@Bicategory.leftUnitor (SpanBicat C ⊤ ⊤) _ ⟨a.of⟩ ⟨b.of⟩ m))
@@ -702,7 +633,6 @@ theorem toSpanBicat_obj_bijective : Function.Bijective (toSpanBicat C).obj :=
 
 /-- On each hom-category, `toSpanBicat C` induces a strict isomorphism of categories onto the
 corresponding hom-category of `SpanBicat C ⊤ ⊤`. -/
-@[expose]
 noncomputable def toSpanBicatMapIsoCat (a b : LooseBicat (SpanDbl C)) :
     IsoCat (a ⟶ b) ((toSpanBicat C).obj a ⟶ (toSpanBicat C).obj b) where
   functor := (toSpanBicat C).mapFunctor a b
@@ -710,9 +640,18 @@ noncomputable def toSpanBicatMapIsoCat (a b : LooseBicat (SpanDbl C)) :
   unit_eq := rfl
   counit_eq := rfl
 
+@[simp]
+theorem toSpanBicatMapIsoCat_functor (a b : LooseBicat (SpanDbl C)) :
+    (toSpanBicatMapIsoCat a b).functor = (toSpanBicat C).mapFunctor a b := (rfl)
+
+@[simp]
+theorem toSpanBicatMapIsoCat_inverse (a b : LooseBicat (SpanDbl C)) :
+    (toSpanBicatMapIsoCat a b).inverse =
+      (ofSpanBicat C).mapFunctor ⟨a.obj.of⟩ ⟨b.obj.of⟩ := (rfl)
+
 instance toSpanBicat_mapFunctor_isIso (a b : LooseBicat (SpanDbl C)) :
     ((toSpanBicat C).mapFunctor a b).IsIso :=
-  (toSpanBicatMapIsoCat a b).isIso_functor
+  toSpanBicatMapIsoCat_functor a b ▸ (toSpanBicatMapIsoCat a b).isIso_functor
 
 /-- A globular cell in `LooseBicat (SpanDbl C)` is an isomorphism iff its underlying apex morphism
 is an isomorphism in `C`. -/
@@ -721,11 +660,14 @@ theorem isIso_globular_iff_isIso_hom {a b : LooseBicat (SpanDbl C)} {m n : a ⟶
   constructor
   · intro _
     have : IsIso ((toSpanBicatMapIsoCat a b).functor.map α) := inferInstance
+    rw [toSpanBicatMapIsoCat_functor] at this
     exact (Span.isIso_iff_isIso_hom _).mp this
   · intro hα
     have : IsIso ((toSpanBicat C).map₂ α) :=
       (Span.isIso_iff_isIso_hom ((toSpanBicat C).map₂ α)).mpr hα
-    exact (toSpanBicatMapIsoCat a b).inverse.map_isIso ((toSpanBicat C).map₂ α)
+    have h := (toSpanBicatMapIsoCat a b).inverse.map_isIso ((toSpanBicat C).map₂ α)
+    rw [toSpanBicatMapIsoCat_inverse] at h
+    exact h
 
 end SpanBicatComparison
 

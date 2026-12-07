@@ -269,8 +269,12 @@ noncomputable def restrictEquiv {a b c d a' b' : SpanDbl C} (f : a ⟶ c) (S : L
         have hhr := FramedHom.hom_r θ
         (restrictApexEquiv f S g T.apex).symm
           ⟨(T.l ≫ h.hom, FramedHom.hom θ, T.r ≫ k.hom),
-            by dsimp only; rw [hhl, Category.assoc, ← comp_hom, congrArg Hom.hom hf],
-            by dsimp only; rw [hhr, Category.assoc, ← comp_hom, congrArg Hom.hom hg]⟩
+            by dsimp only
+               rw [hhl, Category.assoc, ← InducedCategory.comp_hom,
+                 congrArg InducedCategory.Hom.hom hf],
+            by dsimp only
+               rw [hhr, Category.assoc, ← InducedCategory.comp_hom,
+                 congrArg InducedCategory.Hom.hom hg]⟩
       hom_l := by simp only [restrictApexEquiv_symm_l]
       hom_r := by simp only [restrictApexEquiv_symm_r] }
   left_inv φ := by
@@ -290,6 +294,17 @@ theorem restrictEquiv_apply {a b c d a' b' : SpanDbl C} (f : a ⟶ c) (S : Loose
     (g : b ⟶ d) (T : Loose a' b') {h : a' ⟶ a} {k : b' ⟶ b} {f' : a' ⟶ c} {g' : b' ⟶ d}
     (hf : h ≫ f = f') (hg : k ≫ g = g') (φ : Cell T (restrict f S g) h k) :
     restrictEquiv f S g T hf hg φ = vcomp φ (restrictCell f S g) hf hg := (rfl)
+
+@[reassoc (attr := simp)]
+theorem restrictEquiv_symm_apply_hom_cell {a b c d a' b' : SpanDbl C} (f : a ⟶ c)
+    (S : Loose c d) (g : b ⟶ d) (T : Loose a' b') {h : a' ⟶ a} {k : b' ⟶ b}
+    {f' : a' ⟶ c} {g' : b' ⟶ d} (hf : h ≫ f = f') (hg : k ≫ g = g')
+    (θ : Cell T S f' g') :
+    FramedHom.hom ((restrictEquiv f S g T hf hg).symm θ) ≫
+        (SpanBicat.πₗ (X := ⟨a.of⟩) (Y := ⟨d.of⟩) (Z := ⟨b.of⟩) (companion f ⊙ S) (conjoint g) ≫
+          SpanBicat.πᵣ (X := ⟨a.of⟩) (Y := ⟨c.of⟩) (Z := ⟨d.of⟩) (companion f) S) =
+      FramedHom.hom θ :=
+  restrictApexEquiv_symm_cell f S g _
 
 /-- The morphism in `LooseArrow (SpanDbl C)` corresponding to `restrictCell f S g`. -/
 noncomputable def restrictHom {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose c d) (g : b ⟶ d) :
@@ -391,13 +406,20 @@ def extendEquiv {a b c d c' d' : SpanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b
     (T : Loose c' d') {h : c ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
     (hf : f ≫ h = f') (hg : g ≫ k = g') :
     Cell (extend f S g) T h k ≃ Cell S T f' g' :=
-  FramedHom.postcompEquiv S T trivial trivial (congrArg Hom.hom hf) (congrArg Hom.hom hg)
+  FramedHom.postcompEquiv S T trivial trivial
+    (congrArg InducedCategory.Hom.hom hf) (congrArg InducedCategory.Hom.hom hg)
 
 @[simp]
 theorem extendEquiv_apply {a b c d c' d' : SpanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d)
     (T : Loose c' d') {h : c ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
     (hf : f ≫ h = f') (hg : g ≫ k = g') (φ : Cell (extend f S g) T h k) :
     extendEquiv f S g T hf hg φ = vcomp (extendCell f S g) φ hf hg := (rfl)
+
+@[simp]
+theorem extendEquiv_symm_apply_hom {a b c d c' d' : SpanDbl C} (f : a ⟶ c) (S : Loose a b)
+    (g : b ⟶ d) (T : Loose c' d') {h : c ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
+    (hf : f ≫ h = f') (hg : g ≫ k = g') (θ : Cell S T f' g') :
+    FramedHom.hom ((extendEquiv f S g T hf hg).symm θ) = FramedHom.hom θ := (rfl)
 
 /-- Extending a span by leg postcomposition is globularly isomorphic to `(conjoint f ⊙ S) ⊙
 companion g`. -/
@@ -589,12 +611,12 @@ theorem nonempty_adjunction_iff {a b : LooseBicat (SpanDbl C)} (L : a ⟶ b) (R 
     obtain ⟨f, ⟨eL⟩, ⟨eR⟩⟩ := (SpanBicat.nonempty_adjunction_top_iff
       ((toSpanBicatStrict C).map L) ((toSpanBicatStrict C).map R)).mp ⟨hadj⟩
     -- The existential uses the comparison's object wrappers; normalize its morphism
-    -- type so rewriting homMk_hom can match without unfolding those wrappers.
+    -- type so rewriting InducedCategory.homMk_hom can match without unfolding those wrappers.
     change a.obj.of ⟶ b.obj.of at f
-    refine ⟨homMk f, ⟨?_⟩, ⟨?_⟩⟩
-    · rw [companion, homMk_hom]
+    refine ⟨InducedCategory.homMk (F := SpanDbl.of) f, ⟨?_⟩, ⟨?_⟩⟩
+    · rw [companion, InducedCategory.homMk_hom]
       exact ((ofSpanBicat C).mapFunctor ⟨a.obj.of⟩ ⟨b.obj.of⟩).mapIso eL
-    · rw [conjoint, homMk_hom]
+    · rw [conjoint, InducedCategory.homMk_hom]
       exact ((ofSpanBicat C).mapFunctor ⟨b.obj.of⟩ ⟨a.obj.of⟩).mapIso eR
   · rintro ⟨f, ⟨eL⟩, ⟨eR⟩⟩
     exact ⟨(ofSpanBicatStrict C).mapAdjunction (SpanBicat.adjunctionOfIso
@@ -617,7 +639,7 @@ noncomputable def commSqComparison (w : f ≫ u = h ≫ p) :
     (SpanBicat.commSqComparison (Wₗ := ⊤) (Wᵣ := ⊤)
       (X' := ⟨x'.of⟩) (X := ⟨x.of⟩) (A' := ⟨a'.of⟩) (A := ⟨a.of⟩)
       (f := f.hom) (h := h.hom) (u := u.hom) (p := p.hom)
-      trivial trivial trivial trivial (congrArg Hom.hom w))
+      trivial trivial trivial trivial (congrArg (InducedCategory.Hom.hom (F := SpanDbl.of)) w))
 
 @[reassoc (attr := simp)]
 theorem commSqComparison_hom_πₗ (w : f ≫ u = h ≫ p) :
@@ -625,7 +647,8 @@ theorem commSqComparison_hom_πₗ (w : f ≫ u = h ≫ p) :
         SpanBicat.πₗ (X := ⟨x'.of⟩) (Y := ⟨x.of⟩) (Z := ⟨a.of⟩) (companion u) (conjoint p) =
       SpanBicat.πₗ (X := ⟨x'.of⟩) (Y := ⟨a'.of⟩) (Z := ⟨a.of⟩) (conjoint f) (companion h) ≫
         f.hom :=
-  SpanBicat.commSqComparison_hom_πₗ trivial trivial trivial trivial (congrArg Hom.hom w)
+  SpanBicat.commSqComparison_hom_πₗ trivial trivial trivial trivial
+    (congrArg (InducedCategory.Hom.hom (F := SpanDbl.of)) w)
 
 @[reassoc (attr := simp)]
 theorem commSqComparison_hom_πᵣ (w : f ≫ u = h ≫ p) :
@@ -633,7 +656,8 @@ theorem commSqComparison_hom_πᵣ (w : f ≫ u = h ≫ p) :
         SpanBicat.πᵣ (X := ⟨x'.of⟩) (Y := ⟨x.of⟩) (Z := ⟨a.of⟩) (companion u) (conjoint p) =
       SpanBicat.πᵣ (X := ⟨x'.of⟩) (Y := ⟨a'.of⟩) (Z := ⟨a.of⟩) (conjoint f) (companion h) ≫
         h.hom :=
-  SpanBicat.commSqComparison_hom_πᵣ trivial trivial trivial trivial (congrArg Hom.hom w)
+  SpanBicat.commSqComparison_hom_πᵣ trivial trivial trivial trivial
+    (congrArg (InducedCategory.Hom.hom (F := SpanDbl.of)) w)
 
 /-- The square isomorphism `companion h ⊙ companion p ≅ companion f ⊙ companion u` induced by
 `f ≫ u = h ≫ p`. -/
@@ -643,7 +667,7 @@ noncomputable def commSqCompIso (w : f ≫ u = h ≫ p) :
     (SpanBicat.commSqCompIso (Wₗ := ⊤) (Wᵣ := ⊤)
       (X' := ⟨x'.of⟩) (X := ⟨x.of⟩) (A' := ⟨a'.of⟩) (A := ⟨a.of⟩)
       (f := f.hom) (h := h.hom) (u := u.hom) (p := p.hom)
-      trivial trivial trivial trivial (congrArg Hom.hom w))
+      trivial trivial trivial trivial (congrArg (InducedCategory.Hom.hom (F := SpanDbl.of)) w))
 
 @[simp]
 theorem commSqCompIso_hom_hom (w : f ≫ u = h ≫ p) :
@@ -653,7 +677,7 @@ theorem commSqCompIso_hom_hom (w : f ≫ u = h ≫ p) :
           (S₁ := companion f) (S₂ := companion u) (𝟙 a'.of) f.hom
           (by dsimp [companion]; simp) :=
   SpanBicat.commSqCompIso_hom_hom (Wₗ := ⊤) (Wᵣ := ⊤)
-    trivial trivial trivial trivial (congrArg Hom.hom w)
+    trivial trivial trivial trivial (congrArg (InducedCategory.Hom.hom (F := SpanDbl.of)) w)
 
 private theorem mateEquiv_hom_eq_spanBicat {a b c d : LooseBicat (SpanDbl C)}
     {l₁ : a ⟶ b} {r₁ : b ⟶ a} (adj₁ : Bicategory.Adjunction l₁ r₁)
@@ -705,10 +729,12 @@ theorem mateEquiv_commSqCompIso (w : f ≫ u = h ≫ p) :
     (ofSpanBicat_mapAdjunction_counit_hom _) (companionAdjunction p) adjp
     (ofSpanBicat_mapAdjunction_unit_hom _) (commSqCompIso w).hom
     (SpanBicat.commSqCompIso (Wₗ := ⊤) (Wᵣ := ⊤) (X' := ⟨x'.of⟩) (X := ⟨x.of⟩) (A' := ⟨a'.of⟩)
-      (A := ⟨a.of⟩) trivial trivial trivial trivial (congrArg Hom.hom w)).hom rfl).trans ?_
+      (A := ⟨a.of⟩) trivial trivial trivial trivial
+      (congrArg (InducedCategory.Hom.hom (F := SpanDbl.of)) w)).hom rfl).trans ?_
   exact congrArg Span.Hom.hom <| SpanBicat.mateEquiv_commSqCompIso (Wₗ := ⊤) (Wᵣ := ⊤)
     (X' := ⟨x'.of⟩) (X := ⟨x.of⟩) (A' := ⟨a'.of⟩) (A := ⟨a.of⟩)
-    trivial trivial trivial trivial trivial trivial (congrArg Hom.hom w)
+    trivial trivial trivial trivial trivial trivial
+    (congrArg (InducedCategory.Hom.hom (F := SpanDbl.of)) w)
 
 /-- The Beck–Chevalley comparison cell of a commutative square in `SpanDbl C` is an isomorphism
 iff the underlying square in `C` is a pullback. -/
@@ -720,7 +746,7 @@ theorem isIso_commSqComparison_iff_isPullback (w : f ≫ u = h ≫ p) :
     Span.isIso_iff_isIso_hom _
   rw [← h1]
   exact SpanBicat.isIso_commSqComparison_iff_isPullback (Wₗ := ⊤) (Wᵣ := ⊤)
-    trivial trivial trivial trivial (congrArg Hom.hom w)
+    trivial trivial trivial trivial (congrArg (InducedCategory.Hom.hom (F := SpanDbl.of)) w)
 
 end BeckChevalley
 
@@ -811,31 +837,36 @@ theorem isStronglyCartesian_unitCell_iff_mono {a b : SpanDbl C} (f : a ⟶ b) :
   refine ⟨fun hcart => ⟨fun {z} g₁ g₂ h => ?_⟩, fun _ => isStronglyCartesian_unitCell_of_mono f⟩
   let p := PseudoDoubleCategory.srcTgt (SpanDbl C)
   let Z : LooseArrow (SpanDbl C) := ⟨⟨z⟩, ⟨z⟩, Span.id z⟩
-  let φ' : Z ⟶ (PseudoDoubleCategory.unit (SpanDbl C)).obj b := ⟨homMk g₁ ≫ f, homMk g₂ ≫ f,
-    ⟨g₁ ≫ f.hom, by dsimp [PseudoDoubleCategory.unit, Z, looseId]; simp,
-      by dsimp [PseudoDoubleCategory.unit, Z, looseId]; simp [h]⟩⟩
+  let g₁' : (⟨z⟩ : SpanDbl C) ⟶ a := InducedCategory.homMk (F := SpanDbl.of) g₁
+  let g₂' : (⟨z⟩ : SpanDbl C) ⟶ a := InducedCategory.homMk (F := SpanDbl.of) g₂
+  let φ' : Z ⟶ (PseudoDoubleCategory.unit (SpanDbl C)).obj b := ⟨g₁' ≫ f, g₂' ≫ f,
+    ⟨g₁ ≫ f.hom, by
+        dsimp [PseudoDoubleCategory.unit, Z, looseId]
+        simp [g₁', InducedCategory.comp_hom (F := SpanDbl.of)], by
+        dsimp [PseudoDoubleCategory.unit, Z, looseId]
+        simpa [g₂', InducedCategory.comp_hom (F := SpanDbl.of)] using h⟩⟩
   have hl : p.IsHomLift
-      (CategoryTheory.Prod.mkHom (homMk g₁) (homMk g₂) ≫ CategoryTheory.Prod.mkHom f f) φ' :=
+      (CategoryTheory.Prod.mkHom g₁' g₂' ≫ CategoryTheory.Prod.mkHom f f) φ' :=
     (LooseArrow.isHomLift_srcTgt_iff _ _ φ').mpr ⟨rfl, rfl⟩
   let χ := Functor.IsStronglyCartesian.map p (CategoryTheory.Prod.mkHom f f)
     ((PseudoDoubleCategory.unit (SpanDbl C)).map f)
-    (g := CategoryTheory.Prod.mkHom (homMk g₁) (homMk g₂)) rfl φ'
-  have ⟨hχl, hχr⟩ := (LooseArrow.isHomLift_srcTgt_iff (D := SpanDbl C) (homMk g₁) (homMk g₂) χ).mp
+    (g := CategoryTheory.Prod.mkHom g₁' g₂') rfl φ'
+  have ⟨hχl, hχr⟩ := (LooseArrow.isHomLift_srcTgt_iff (D := SpanDbl C) g₁' g₂' χ).mp
     (Functor.IsStronglyCartesian.map_isHomLift p (CategoryTheory.Prod.mkHom f f)
       ((PseudoDoubleCategory.unit (SpanDbl C)).map f)
-      (g := CategoryTheory.Prod.mkHom (homMk g₁) (homMk g₂)) rfl φ')
+      (g := CategoryTheory.Prod.mkHom g₁' g₂') rfl φ')
   have hl1 : FramedHom.hom χ.cell = g₁ := by
     have hl' := FramedHom.hom_l χ.cell
     dsimp only [PseudoDoubleCategory.unit, looseId, Z] at hl'
     simp only [hχl, Span.id_l] at hl'
     exact (Category.comp_id _).symm.trans
-      (hl'.trans ((Category.id_comp _).trans (homMk_hom g₁)))
+      (hl'.trans ((Category.id_comp _).trans (InducedCategory.homMk_hom (F := SpanDbl.of) g₁)))
   have hl2 : FramedHom.hom χ.cell = g₂ := by
     have hr' := FramedHom.hom_r χ.cell
     dsimp only [PseudoDoubleCategory.unit, looseId, Z] at hr'
     simp only [hχr, Span.id_r] at hr'
     exact (Category.comp_id _).symm.trans
-      (hr'.trans ((Category.id_comp _).trans (homMk_hom g₂)))
+      (hr'.trans ((Category.id_comp _).trans (InducedCategory.homMk_hom (F := SpanDbl.of) g₂)))
   exact hl1.symm.trans hl2
 
 /-- The unit cell of a tight arrow `f` in `SpanDbl C` is strongly cocartesian iff `f` is an
@@ -869,7 +900,7 @@ theorem isStronglyCocartesian_unitCell_iff_isIso {a b : SpanDbl C} (f : a ⟶ b)
     have hhom_inv : FramedHom.hom χ.cell ≫ f.hom = 𝟙 b.of := by
       have hl' := FramedHom.hom_l χ.cell
       dsimp only [PseudoDoubleCategory.unit, looseId, Y, extend] at hl'
-      simp only [hχl, Span.postcomp_l, Span.id_l, id_hom] at hl'
+      simp only [hχl, Span.postcomp_l, Span.id_l] at hl'
       exact (congrArg (FramedHom.hom χ.cell ≫ ·) (Category.id_comp f.hom)).symm.trans
         (hl'.trans (Category.id_comp _))
     have : IsIso f.hom := ⟨⟨FramedHom.hom χ.cell, hinv_hom, hhom_inv⟩⟩
