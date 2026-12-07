@@ -173,6 +173,30 @@ theorem abs_real_inner_le_half_norm_left_sq {F : Type*} [NormedAddCommGroup F]
   rw [norm_sub_sq_real] at hsub₂
   exact abs_le.mpr ⟨by linarith, by linarith⟩
 
+/-- The component of the second vector perpendicular to the first in a shortest pair has
+length at least `√3 / 2` times the length of the second vector. -/
+theorem sqrt_three_mul_norm_right_le_two_mul_norm_orthogonal {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {M : Submodule ℤ F} {x y : F} (h : IsShortestPair M x y) :
+    √(3 : ℝ) * ‖y‖ ≤ 2 * ‖y - (⟪y, x⟫ / ‖x‖ ^ 2) • x‖ := by
+  let a := ⟪y, x⟫ / ‖x‖ ^ 2
+  let z := y - a • x
+  have hx : 0 < ‖x‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr h.left_ne_zero)
+  have ha : |a| ≤ 1 / 2 := by
+    simp only [a, abs_div, abs_of_nonneg hx.le, div_le_iff₀ hx]
+    linarith only [h.abs_real_inner_le_half_norm_left_sq]
+  -- The component along `x` has at most half the length of `y`.
+  have hproj : ‖a • x‖ ≤ ‖y‖ / 2 := by
+    simpa [norm_smul, Real.norm_eq_abs, div_eq_mul_inv, mul_comm] using
+      mul_le_mul ha h.norm_left_le_norm_right (norm_nonneg x) (by norm_num)
+  have hzx : ⟪z, x⟫ = 0 := by
+    simp [z, a, inner_sub_left, real_inner_smul_left, hx.ne']
+  have hpyth : ‖y‖ ^ 2 = ‖z‖ ^ 2 + ‖a • x‖ ^ 2 := by
+    have horth : ⟪z, a • x⟫ = 0 := by simp [real_inner_smul_right, hzx]
+    simpa [z, pow_two] using norm_add_sq_eq_norm_sq_add_norm_sq_real horth
+  apply le_of_pow_le_pow_left₀ (n := 2) (by decide) (by positivity)
+  rw [mul_pow, mul_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
+  nlinarith only [hpyth, pow_le_pow_left₀ (norm_nonneg _) hproj 2]
+
 /-! ### Shortest pairs generate the lattice -/
 
 section StrictConvex

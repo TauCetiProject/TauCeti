@@ -38,28 +38,14 @@ theorem IsShortestPair.exists_mem_dual_norm_mul_le {L : Submodule ℤ E} {v w : 
     ∃ u ∈ dual L, ⟪u, v⟫ = 0 ∧ ⟪u, w⟫ = 1 ∧ ‖w‖ * ‖u‖ ≤ 2 / √(3 : ℝ) := by
   let a := ⟪w, v⟫ / ‖v‖ ^ 2
   let z := w - a • v
-  have hv : 0 < ‖v‖ := norm_pos_iff.mpr h.left_ne_zero
-  have ha : |a| ≤ 1 / 2 := by
-    rw [abs_div, abs_of_nonneg (sq_nonneg ‖v‖), div_le_iff₀ (sq_pos_of_pos hv)]
-    simpa only [one_div, inv_mul_eq_div] using h.abs_real_inner_le_half_norm_left_sq
+  have hv : ‖v‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.mpr h.left_ne_zero)
   have hzv : ⟪z, v⟫ = 0 := by
-    simp only [z, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, a]
-    rw [div_mul_cancel₀ _ (sq_pos_of_pos hv).ne', sub_self]
-  have hw : w = z + a • v := (sub_add_cancel w _).symm
-  have hzw : ⟪z, w⟫ = ‖z‖ ^ 2 := by
-    rw [hw, inner_add_right, real_inner_smul_right, hzv, mul_zero, add_zero,
-      real_inner_self_eq_norm_sq]
-  -- The component along `v` costs at most half the length of `w`.
-  have hproj : ‖a • v‖ ≤ ‖w‖ / 2 := by
-    rw [norm_smul, Real.norm_eq_abs, div_eq_inv_mul, ← one_div]
-    exact mul_le_mul ha h.norm_left_le_norm_right (norm_nonneg _) (by norm_num)
-  have hpyth : ‖w‖ ^ 2 = ‖z‖ ^ 2 + ‖a • v‖ ^ 2 := by
-    rw [hw, norm_add_sq_real, real_inner_smul_right, hzv]
-    ring
-  have hheight : √(3 : ℝ) * ‖w‖ ≤ 2 * ‖z‖ := by
-    apply le_of_pow_le_pow_left₀ (n := 2) (by decide) (by positivity)
-    rw [mul_pow, mul_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
-    nlinarith only [hpyth, pow_le_pow_left₀ (norm_nonneg _) hproj 2]
+    simp [z, a, inner_sub_left, real_inner_smul_left, hv]
+  have hzw : ⟪z, w⟫ = ‖z‖ ^ 2 := calc
+    ⟪z, w⟫ = ⟪z, z + a • v⟫ := congrArg (fun y ↦ ⟪z, y⟫) (sub_add_cancel w _).symm
+    _ = ‖z‖ ^ 2 := by simp [inner_add_right, real_inner_smul_right, hzv]
+  have hheight : √(3 : ℝ) * ‖w‖ ≤ 2 * ‖z‖ :=
+    h.sqrt_three_mul_norm_right_le_two_mul_norm_orthogonal
   have hz : 0 < ‖z‖ := by
     have hw₀ := norm_pos_iff.mpr h.right_ne_zero
     linarith only [hheight, mul_pos (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 3)) hw₀]
