@@ -243,6 +243,7 @@ theorem localOrientationOfCoordinate_eq_of_eventually_lt_iff (hW : IsOpen W)
       (fun t ↦ (hγ t).1.2) h₀' h₁']
 
 /-- **Reversing a coordinate reverses its local orientation.** -/
+@[simp]
 theorem localOrientationOfCoordinate_neg (hW : IsOpen W) (hg : ContinuousOn g W)
     (hinj : InjOn g W) {x : M} (hx : x ∈ W) :
     localOrientationOfCoordinate hE hW hg.neg (fun _ ha _ hb h ↦ hinj ha hb (neg_injective h)) hx =
