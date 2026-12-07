@@ -81,9 +81,14 @@ cap class has area
 `area κ₀ + area κ₁ + ∫_{end 0} u^* φ + ∫_{end 1} u^* φ + ∫_{S₀} u^* φ - ∫_{end ∞} u^* φ`
 
 (`TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom`), each end read in its end
-chart. This is the area term of the energy identity of a capped pair of pants: the class
-`A = κ_∞ - (κ₀ ⊔_u κ₁)` of `u` relative to cap classes of its three asymptotic orbits has area
-`area κ_∞` minus this expression.
+chart. When `u^* φ` is integrable over the whole of `S`, the four integrals add up to the integral
+of `u^* φ` over `S`, read through the end charts
+(`TauCeti.Floer.setIntegral_comp_endChart_endSign`), and the glued cap class has area
+`area κ₀ + area κ₁ + ∫_S u^* φ`
+(`TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom_eq_add_setIntegral`). This is the
+area term of the energy identity of a capped pair of pants: the class `A = κ_∞ - (κ₀ ⊔_u κ₁)` of
+`u` relative to cap classes of its three asymptotic orbits has area `area κ_∞` minus this
+expression.
 
 ## Main results
 
@@ -97,6 +102,8 @@ chart. This is the area term of the energy identity of a capped pair of pants: t
   integrable pullback over an input end, the area of a raw cap or cap class lifted along it.
 * `TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom`: the area of the cap class
   glued along the seamed pair of pants of `u`.
+* `TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom_eq_add_setIntegral`: that area
+  through the integral of `u^* φ` over the whole pair of pants.
 
 ## References
 
@@ -839,6 +846,94 @@ theorem area_pantsGlue_pairOfPantsHom {V₀ V₁ : Type*} [NormedAddCommGroup V�
       hint₀ hω₀ hωx hc₀ h₀,
     area_transportAlong_pairOfPantsInputHomotopy hu (by decide) hγ₁ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁
       hint₁ hω₁ hωx hc₁ h₁]
+  abel
+
+/-- **The area of a pair of pants through the cap classes glued along it.** Under the hypotheses
+of `TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom`, with the pullback `u^* σ`
+integrable over the whole pair of pants `S` in place of its pullbacks by the three ends, gluing
+cap classes `κ₀` of `γ₀` and `κ₁` of `γ₁` along the seamed pair of pants of `u` gives a cap class
+of `γ` of area
+
+`area κ₀ + area κ₁ + ∫_S u^* σ`.
+
+So the integral of `u^* σ` over `S` is the area of the glued cap class minus those of the input
+cap classes: the term `∫ u^* ω` of the energy identity of a pair of pants, through the caps of its
+asymptotic loops. -/
+theorem area_pantsGlue_pairOfPantsHom_eq_add_setIntegral {V₀ V₁ : Type*} [NormedAddCommGroup V₀]
+    [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀] [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
+    [FiniteDimensional ℝ V₁]
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u thricePuncturedSphereReal)
+    {y₀ y₁ : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁}
+    (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    {Φ₀ : PartialDiffeomorph I 𝓘(ℝ, V₀) M V₀ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₀ : ℝ → V₀}
+    (hξ₀ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₀) (hξp₀ : Periodic ξ₀ 1)
+    (hξΦ₀ : ∀ t, ξ₀ t ∈ Φ₀.target)
+    (hsrc₀ : ∀ᶠ s in atTop, ∀ t, u (endChart .zero (s, t)) ∈ Φ₀.source)
+    (hconv₀ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₀ (u (endChart .zero (s, t))) - ξ₀ t‖ +
+      ‖fderiv ℝ (Φ₀ ∘ u ∘ endChart .zero) (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₀ t)‖ ≤ ε)
+    {Φ₁ : PartialDiffeomorph I 𝓘(ℝ, V₁) M V₁ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₁ : ℝ → V₁}
+    (hξ₁ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₁) (hξp₁ : Periodic ξ₁ 1)
+    (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target)
+    (hsrc₁ : ∀ᶠ s in atTop, ∀ t, u (endChart .one (s, t)) ∈ Φ₁.source)
+    (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₁ (u (endChart .one (s, t))) - ξ₁ t‖ +
+      ‖fderiv ℝ (Φ₁ ∘ u ∘ endChart .one) (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
+    (hξ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ) (hξp : Periodic ξ 1) (hξΦ : ∀ t, ξ t ∈ Φ.target)
+    (hsrc : ∀ᶠ s in atTop, ∀ t, u (endChart .inf (-s, t)) ∈ Φ.source)
+    (hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart .inf (-s, t))) - ξ t‖ +
+      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart .inf (-z.1, z.2)))) (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (hA : IntegrableOn (fun z ↦ σ (u z)
+      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
+      thricePuncturedSphereReal)
+    (hω₀ : ∀ a, ω (hurewiczIntHom M y₀ 1 a) = sphereIntegralHom y₀ hσ hdσ a)
+    (hω₁ : ∀ a, ω (hurewiczIntHom M y₁ 1 a) = sphereIntegralHom y₁ hσ hdσ a)
+    (hωx : ∀ a, ω (hurewiczIntHom M (u (1 / 2, 0)) 1 a) = sphereIntegralHom (u (1 / 2, 0)) hσ hdσ a)
+    (hωy : ∀ a, ω (hurewiczIntHom M y 1 a) = sphereIntegralHom y hσ hdσ a)
+    (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
+    (h₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop hu.continuousOn (q := .zero)
+      (by decide)).collaredTrans (pairOfPantsInputLoop hu.continuousOn (q := .one) (by decide))) v)
+    (h₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuousOn (q := .zero) (by decide)) v)
+    (h₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuousOn (q := .one) (by decide)) v)
+    (h : ∃ v, IsSmoothBasedCap I γ v) (κ₀ : SphericalCapClass ω c γ₀)
+    (κ₁ : SphericalCapClass ω c γ₁) :
+    area hσ hdσ hωy h (pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
+        (transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
+        (transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)) =
+      area hσ hdσ hω₀ hc₀ κ₀ + area hσ hdσ hω₁ hc₁ κ₁ +
+        ∫ z in thricePuncturedSphereReal,
+          σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
+  have hud : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal :=
+    hu.mdifferentiableOn (by simp)
+  -- Each end of `S`, read in its end chart as `area_pantsGlue_pairOfPantsHom` reads it, carries
+  -- `±` the integral of `u^* σ` over that end. The reading is first left abstract, so that its
+  -- instances below are only unfolded definitionally.
+  have hend : ∀ (q : Puncture) (w : ℝ × ℝ → M),
+      w = (fun z ↦ u (endChart q (q.endSign * z.1, z.2))) →
+      IntegrableOn (fun z ↦ σ (w z)
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (0, 1)])
+        (Ici 0 ×ˢ Icc 0 1) ∧
+      ∫ z in Ici 0 ×ˢ Icc 0 1, σ (w z)
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (0, 1)] =
+        q.endSign • ∫ z in thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord q z).1},
+          σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
+    rintro q w rfl
+    exact ⟨(integrableOn_comp_endChart_endSign_iff hud q).2 (hA.mono_set inter_subset_left),
+      setIntegral_comp_endChart_endSign hud q⟩
+  obtain ⟨i₀, e₀⟩ := hend .zero (u ∘ endChart .zero) (funext fun z ↦ by simp)
+  obtain ⟨i₁, e₁⟩ := hend .one (u ∘ endChart .one) (funext fun z ↦ by simp)
+  obtain ⟨i, e⟩ := hend .inf (fun z ↦ u (endChart .inf (-z.1, z.2))) (funext fun z ↦ by simp)
+  dsimp only [Function.comp_apply] at e₀ e₁
+  -- `S` is its core and its three ends.
+  rw [area_pantsGlue_pairOfPantsHom hu hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ i₀ hξ₁ hξp₁ hξΦ₁ hsrc₁
+      hconv₁ i₁ hξ hξp hξΦ hsrc hconv i hω₀ hω₁ hωx hωy hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁, e₀, e₁, e,
+    setIntegral_eq_setIntegral_preimage_truncation_add_sum le_rfl
+      isOpen_thricePuncturedSphereReal.measurableSet
+      (preimage_truncation_subset_thricePuncturedSphereReal 0) subset_rfl hA, Puncture.sum_univ]
+  simp only [Puncture.endSign_zero, Puncture.endSign_one, Puncture.endSign_inf, one_smul, neg_smul]
   abel
 
 end TauCeti.Floer.SphericalCapClass
