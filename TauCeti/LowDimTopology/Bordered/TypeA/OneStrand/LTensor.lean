@@ -79,12 +79,13 @@ theorem threePointTypeA_lTensor_act_add_two_tmul (n : ℕ)
           ((oneStrandChordCoord R M (hki.trans hij)).rTensor B (u l.succ.castSucc))).prod *
         TensorProduct.lid R B ((oneStrandChordCoord R M hki).rTensor B
           (u (Fin.last (n + 1))))) ⊗ₜ[R] x := by
-  -- The coordinate read at each input, as a map `A ⊗ B → B`.
+  -- The coordinate read at each input, as a functional on `A` and as a map `A ⊗ B → B`.
+  let coord : Fin (n + 2) → Module.Dual R (matchedSummand R M 1) :=
+    Fin.cons (oneStrandChordCoord R M hij)
+      (Fin.snoc (fun _ : Fin n => oneStrandChordCoord R M (hki.trans hij))
+        (oneStrandChordCoord R M hki))
   let c : Fin (n + 2) → matchedSummand R M 1 ⊗[R] B →ₗ[R] B :=
-    Fin.cons (TensorProduct.lid R B ∘ₗ (oneStrandChordCoord R M hij).rTensor B)
-      (Fin.snoc (fun _ : Fin n => TensorProduct.lid R B ∘ₗ
-        (oneStrandChordCoord R M (hki.trans hij)).rTensor B)
-        (TensorProduct.lid R B ∘ₗ (oneStrandChordCoord R M hki).rTensor B))
+    fun l => TensorProduct.lid R B ∘ₗ (coord l).rTensor B
   have hc : ∀ v : Fin (n + 2) → matchedSummand R M 1 ⊗[R] B,
       (List.ofFn fun l => c l (v l)).prod =
         TensorProduct.lid R B ((oneStrandChordCoord R M hij).rTensor B (v 0)) *
@@ -93,7 +94,7 @@ theorem threePointTypeA_lTensor_act_add_two_tmul (n : ℕ)
         TensorProduct.lid R B ((oneStrandChordCoord R M hki).rTensor B (v (Fin.last (n + 1)))) :=
     fun v => by
       rw [List.ofFn_succ, List.prod_cons, List.ofFn_succ', List.prod_concat, ← mul_assoc]
-      simp [c, ← Fin.succ_last]
+      simp [c, coord, ← Fin.succ_last]
   -- A product of scalar multiples in `B` is the product of the scalars times the product.
   have hsmul (s : Fin (n + 2) → R) (b : Fin (n + 2) → B) :
       (List.ofFn fun l => s l • b l).prod = (∏ l, s l) • (List.ofFn b).prod := by
@@ -104,30 +105,20 @@ theorem threePointTypeA_lTensor_act_add_two_tmul (n : ℕ)
     (LinearMap.applyₗ (b₀ ⊗ₜ[R] x)) ((TensorProduct.mk R B R).flip x ∘ₗ LinearMap.mulLeft R b₀)
     (fun a b => by
       -- On pure tensors both sides are `b₀ b₀' ⋯ ⊗ x` times the product of the coordinates.
-      have hca : ∀ l, c l (a l ⊗ₜ[R] b l) =
-          (Fin.cons (oneStrandChordCoord R M hij) (Fin.snoc
-            (fun _ : Fin n => oneStrandChordCoord R M (hki.trans hij))
-            (oneStrandChordCoord R M hki)) : Fin (n + 2) → Module.Dual R _) l (a l) • b l := by
-        intro l
-        refine Fin.cases ?_ (fun l => Fin.lastCases ?_ (fun l => ?_) l) l <;> simp [c]
-      have hprod : (∏ l, (Fin.cons (oneStrandChordCoord R M hij) (Fin.snoc
-            (fun _ : Fin n => oneStrandChordCoord R M (hki.trans hij))
-            (oneStrandChordCoord R M hki)) : Fin (n + 2) → Module.Dual R _) l (a l)) =
+      have hca : ∀ l, c l (a l ⊗ₜ[R] b l) = coord l (a l) • b l := fun l => by simp [c]
+      have hprod : ∏ l, coord l (a l) =
           oneStrandChordCoord R M hij (a 0) *
             (∏ l : Fin n, oneStrandChordCoord R M (hki.trans hij) (a l.succ.castSucc)) *
             oneStrandChordCoord R M hki (a (Fin.last (n + 1))) := by
         rw [Fin.prod_univ_succ, Fin.prod_univ_castSucc]
-        simp [← Fin.succ_last, mul_assoc]
-      simp only [LinearMap.applyₗ_apply_apply, UngradedAInfinityRightModule.lTensor_act_tmul_tmul,
-        threePointTypeA_act_add_two_apply, Nat.add_eq_zero_iff, two_ne_zero, and_false,
-        ↓reduceIte, add_zero, LinearMap.coe_comp, Function.comp_apply, LinearMap.mulLeft_apply,
-        LinearMap.flip_apply, TensorProduct.mk_apply, MultilinearMap.compLinearMap_apply,
-        MultilinearMap.mkPiAlgebraFin_apply, hca, hsmul, hprod, mul_smul_comm,
-        TensorProduct.smul_tmul, smul_eq_mul]) u
-  simpa only [LinearMap.applyₗ_apply_apply, LinearMap.coe_comp, Function.comp_apply,
-    LinearMap.mulLeft_apply, LinearMap.flip_apply, TensorProduct.mk_apply,
-    MultilinearMap.compLinearMap_apply, MultilinearMap.mkPiAlgebraFin_apply, hc, mul_assoc]
-    using h
+        simp [coord, ← Fin.succ_last, mul_assoc]
+      rw [LinearMap.applyₗ_apply_apply, UngradedAInfinityRightModule.lTensor_act_tmul_tmul,
+        ite_eq_right (Nat.succ_ne_zero _), add_zero, threePointTypeA_act_add_two_apply]
+      simp only [MultilinearMap.compLinearMap_apply, MultilinearMap.mkPiAlgebraFin_apply, hca,
+        hsmul, hprod]
+      simp [← TensorProduct.tmul_smul]) u
+  simp only [MultilinearMap.compLinearMap_apply, MultilinearMap.mkPiAlgebraFin_apply, hc] at h
+  simpa [mul_assoc] using h
 
 /-- **The operations of `B ⊗ R` of arity at least four vanish along inputs without `ρ_kj`.** If
 the second input `u₁` of `m_{n+4}` has no component along `ρ_kj` in its first factor, the

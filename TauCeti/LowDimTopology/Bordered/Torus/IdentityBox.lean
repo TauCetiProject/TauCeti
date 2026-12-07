@@ -63,6 +63,10 @@ points, pairs and chords as `Z` (`TauCeti.PointedMatchedCircle.genusOne_reverse_
 
 ## Main results
 
+* `TauCeti.StrandsAlgebra.torusRho₃Rho₂TypeA_lTensor_matrixAct_eq_zero`,
+  `TauCeti.StrandsAlgebra.torusRho₂Rho₁TypeA_lTensor_matrixAct_eq_zero`: the finiteness under which
+  the box tensor products are defined, the hypothesis of the general results on
+  `TauCeti.TypeDStructure.typeABoxTypeD`.
 * `TauCeti.StrandsAlgebra.card_torusRho₃Rho₂BoxIdentityTypeD`,
   `TauCeti.StrandsAlgebra.card_torusRho₂Rho₁BoxIdentityTypeD`: each has a single generator.
 * `TauCeti.StrandsAlgebra.torusRho₃Rho₂BoxIdentityTypeD_idem`,
@@ -120,7 +124,7 @@ private theorem lid_rTensor_oneStrandChordCoord_torusIdentityTypeDD_coeff {k j :
 /-- The box tensor product of a module of three points `k < i < j` of `Z` with the identity type
 `DD` bimodule is a finite sum when `ρ_kj` is `ρ₁₂` or `ρ₂₃`: the operations of the matrix module
 vanish from arity four on along the coefficients and their derivatives. -/
-private theorem threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero
+theorem threePointTypeA_lTensor_matrixAct_torusIdentityTypeDD_eq_zero
     {k i j : Fin 4} (hki : k < i) (hij : i < j) (hM : genusOne.pair k = genusOne.pair j)
     (hbetween : ∀ m, k < m → m < j → m = i) (h : k = 0 ∧ j = 2 ∨ k = 1 ∧ j = 3) :
     ∀ n, 3 ≤ n → ∀ F : Fin n → Matrix (Fin 2) (Fin 2)
@@ -200,7 +204,8 @@ private theorem typeABoxTypeD_torusIdentityTypeDD_coeff {k i j : Fin 4} {hki : k
       rw [MultilinearMap.map_coord_zero _ 0 (by simp [hy'.1, h2])]
       simp
     · rfl
-  · -- The operation `m₁` of `A(-Z) ⊗ R` vanishes.
+  · -- The operation `m₁` of `A(-Z) ⊗ R` vanishes. Its empty input is rewritten as an empty
+    -- family of pure tensors, so that `lTensor_act_tmul_tmul` applies.
     rw [show (fun l : Fin 0 => (torusIdentityTypeDD R).coeff (y l.castSucc) (y l.succ)) =
       fun l => (Fin.elim0 l : matchedSummand R genusOne.pair 1) ⊗ₜ[R]
         (Fin.elim0 l : matchedSummand R genusOne.reverse.pair 1) from Subsingleton.elim _ _,
@@ -212,7 +217,7 @@ private theorem typeABoxTypeD_torusIdentityTypeDD_coeff {k i j : Fin 4} {hki : k
 /-- Along the identity type `DD` bimodule, the operations of the matrix module of `A(-Z) ⊗ R` for
 the solid-torus module `torusRho₃Rho₂TypeA` vanish from arity four on: they read `ρ₂₃`, which no
 coefficient involves. -/
-private theorem torusRho₃Rho₂TypeA_lTensor_matrixAct_eq_zero :
+theorem torusRho₃Rho₂TypeA_lTensor_matrixAct_eq_zero :
     ∀ n, 3 ≤ n → ∀ F : Fin n → Matrix (Fin 2) (Fin 2)
       (matchedSummand R genusOne.pair 1 ⊗[R] matchedSummand R genusOne.reverse.pair 1),
       (∀ l, F l = (torusIdentityTypeDD R).coeff ∨ F l = (torusIdentityTypeDD R).coeff.map
@@ -242,9 +247,7 @@ def torusRho₃Rho₂BoxIdentityTypeD :
     (isStrictlyUnital_torusRho₃Rho₂TypeA R)
     ⟨3, torusRho₃Rho₂TypeA_lTensor_matrixAct_eq_zero R⟩ (fun _ => by simp)
     (isIdempotentElem_oneStrandIdem _) (fun _ => by simp) (bM := Module.Basis.singleton Unit R)
-    (fun _ s => by
-      rw [torusRho₃Rho₂TypeA_eq_threePointTypeA, threePointTypeA_act_one_oneStrandIdem]
-      simp only [eq_comm])
+    (fun _ s => by simp [torusRho₃Rho₂TypeA_eq_threePointTypeA, eq_comm])
 
 omit [CharP R 2] in
 /-- The generators of the box tensor product lie over the generator `x₀` of the bimodule. -/
@@ -294,7 +297,7 @@ theorem torusRho₃Rho₂BoxIdentityTypeD_coeff
 /-- Along the identity type `DD` bimodule, the operations of the matrix module of `A(-Z) ⊗ R` for
 the solid-torus module `torusRho₂Rho₁TypeA` vanish from arity four on: they read `ρ₁₂`, which no
 coefficient involves. -/
-private theorem torusRho₂Rho₁TypeA_lTensor_matrixAct_eq_zero :
+theorem torusRho₂Rho₁TypeA_lTensor_matrixAct_eq_zero :
     ∀ n, 3 ≤ n → ∀ F : Fin n → Matrix (Fin 2) (Fin 2)
       (matchedSummand R genusOne.pair 1 ⊗[R] matchedSummand R genusOne.reverse.pair 1),
       (∀ l, F l = (torusIdentityTypeDD R).coeff ∨ F l = (torusIdentityTypeDD R).coeff.map
@@ -324,9 +327,7 @@ def torusRho₂Rho₁BoxIdentityTypeD :
     (isStrictlyUnital_torusRho₂Rho₁TypeA R)
     ⟨3, torusRho₂Rho₁TypeA_lTensor_matrixAct_eq_zero R⟩ (fun _ => by simp)
     (isIdempotentElem_oneStrandIdem _) (fun _ => by simp) (bM := Module.Basis.singleton Unit R)
-    (fun _ s => by
-      rw [torusRho₂Rho₁TypeA_eq_threePointTypeA, threePointTypeA_act_one_oneStrandIdem]
-      simp only [eq_comm])
+    (fun _ s => by simp [torusRho₂Rho₁TypeA_eq_threePointTypeA, eq_comm])
 
 omit [CharP R 2] in
 /-- The generators of the box tensor product lie over the generator `x₁` of the bimodule. -/

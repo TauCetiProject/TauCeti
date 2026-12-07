@@ -186,18 +186,6 @@ theorem typeABoxDifferential_eq_zero_of_forall_act_eq_zero (N : TypeDStructure d
     fun y => by simp [UngradedAInfinityRightModule.matrixAct_apply, h]]
   simp
 
-/-- **The box tensor differential of a bounded module squares to zero.** If the operations
-`m_{k+1}` of `M` vanish for `k ≥ K`, then `∂ ∘ ∂ = 0` on the row vectors `X → M`, over a ring of
-characteristic two. -/
-theorem typeABoxDifferential_typeABoxDifferential_of_act_eq_zero [CharP R 2]
-    (N : TypeDStructure d ι X) (Mm : UngradedAInfinityRightModule d M) {K : ℕ}
-    (hK : ∀ n, K ≤ n → Mm.act n = 0) (φ : X → M) :
-    N.typeABoxDifferential Mm (N.typeABoxDifferential Mm φ) = 0 :=
-  (Mm.matrix X).twistedDifferential_twistedDifferential N.map_coeff_add_coeff_mul_coeff
-    (Set.mem_univ _) (Set.mem_univ _) (K := K) (fun n hn F _ => by
-      rw [UngradedAInfinityRightModule.matrix_act, Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn),
-        zero_apply]) φ
-
 /-- **The box tensor differential squares to zero when the sum is finite along `δ` and `d δ`.** If
 the operations `m_{n+1}` of the matrix module vanish for `n ≥ K` on every tuple of copies of the
 coefficient matrix `δ` of `N` and of its derivative `d δ`, then `∂ ∘ ∂ = 0` on the row vectors
@@ -213,6 +201,16 @@ theorem typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero [CharP R 
     (K := K) (fun n hn F hF => by
       rw [UngradedAInfinityRightModule.matrix_act]
       exact hK n hn F hF) φ
+
+/-- **The box tensor differential of a bounded module squares to zero.** If the operations
+`m_{k+1}` of `M` vanish for `k ≥ K`, then `∂ ∘ ∂ = 0` on the row vectors `X → M`, over a ring of
+characteristic two. -/
+theorem typeABoxDifferential_typeABoxDifferential_of_act_eq_zero [CharP R 2]
+    (N : TypeDStructure d ι X) (Mm : UngradedAInfinityRightModule d M) {K : ℕ}
+    (hK : ∀ n, K ≤ n → Mm.act n = 0) (φ : X → M) :
+    N.typeABoxDifferential Mm (N.typeABoxDifferential Mm φ) = 0 :=
+  N.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero Mm (K := K)
+    (fun n hn F _ => by rw [Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn), zero_apply]) φ
 
 /-! ### Bounded type `D` structures -/
 
