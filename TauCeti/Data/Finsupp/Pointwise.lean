@@ -20,6 +20,20 @@ commutative semiring, this makes `ι →₀ R` a nonunital `R`-algebra in the se
 
 The coercion `ι →₀ M → ι → M` is a homomorphism of nonunital `R`-algebras for the pointwise
 products, `Finsupp.coeFnNonUnitalAlgHom`.
+
+Functions `s : ι → ℕ` act on exponents `μ : ι →₀ ℕ` by the pointwise product
+`(s • μ) i = s i * μ i` (`Finsupp.pointwiseScalarSemiring`). For nonzero entries `s i` this
+action is injective, and dividing each entry `α i` by `s i` with remainder writes every exponent
+`α` as `s • μ + ν` with `ν i < s i`. This is the exponent arithmetic of the substitution
+`X i ↦ X i ^ s i` in power series.
+
+## Main results
+
+* `Finsupp.support_pointwise_smul_subset`: the support of `s • μ` lies in that of `μ`.
+* `Finsupp.pointwise_smul_right_injective`: for nonzero `s i`, `μ ↦ s • μ` is injective.
+* `Finsupp.exists_pointwise_smul_add_eq`: every exponent is `s • μ + ν` with `ν i < s i`.
+* `Finsupp.exists_pointwise_smul_eq_of_forall_dvd`: an exponent whose entries are divisible by
+  the entries of `s` is `s • μ`.
 -/
 
 public section
@@ -62,5 +76,40 @@ theorem coeFnNonUnitalAlgHom_apply (f : ι →₀ M) :
   (rfl)
 
 end NonUnitalAlgHom
+
+section PointwiseSMulExponent
+
+variable {ι} {s : ι → ℕ}
+
+/-- The support of a pointwise multiple `s • μ` lies in the support of `μ`. -/
+theorem support_pointwise_smul_subset (μ : ι →₀ ℕ) : (s • μ).support ⊆ μ.support := fun i hi ↦ by
+  simp only [mem_support_iff, coe_pointwise_smul, smul_eq_mul] at hi ⊢
+  exact right_ne_zero_of_mul hi
+
+/-- Multiplying every entry of an exponent by a nonzero factor `s i` is injective. -/
+theorem pointwise_smul_right_injective (hs : ∀ i, s i ≠ 0) :
+    Function.Injective fun μ : ι →₀ ℕ ↦ s • μ := fun μ μ' h ↦
+  Finsupp.ext fun i ↦ Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero (hs i))
+    (by simpa using DFunLike.congr_fun h i)
+
+/-- Every exponent `α` is `s • μ + ν` with `ν i < s i` for all `i`, for the entrywise quotients
+`μ i = α i / s i` and remainders `ν i = α i % s i`. -/
+theorem exists_pointwise_smul_add_eq (hs : ∀ i, s i ≠ 0) (α : ι →₀ ℕ) :
+    ∃ μ ν : ι →₀ ℕ, (∀ i, ν i < s i) ∧ s • μ + ν = α :=
+  ⟨ofSupportFinite (fun i ↦ α i / s i)
+      (α.support.finite_toSet.subset fun i hi ↦ mem_support_iff.mpr fun h ↦ hi (by simp [h])),
+    ofSupportFinite (fun i ↦ α i % s i)
+      (α.support.finite_toSet.subset fun i hi ↦ mem_support_iff.mpr fun h ↦ hi (by simp [h])),
+    fun i ↦ by simpa [ofSupportFinite_coe] using Nat.mod_lt _ (Nat.pos_of_ne_zero (hs i)),
+    Finsupp.ext fun i ↦ by simp [ofSupportFinite_coe, Nat.div_add_mod]⟩
+
+/-- An exponent `α` with `s i ∣ α i` for all `i` is `s • μ` for its entrywise quotients `μ`. -/
+theorem exists_pointwise_smul_eq_of_forall_dvd {α : ι →₀ ℕ} (h : ∀ i, s i ∣ α i) :
+    ∃ μ : ι →₀ ℕ, s • μ = α :=
+  ⟨ofSupportFinite (fun i ↦ α i / s i)
+      (α.support.finite_toSet.subset fun i hi ↦ mem_support_iff.mpr fun h ↦ hi (by simp [h])),
+    Finsupp.ext fun i ↦ by simp [ofSupportFinite_coe, Nat.mul_div_cancel' (h i)]⟩
+
+end PointwiseSMulExponent
 
 end Finsupp
