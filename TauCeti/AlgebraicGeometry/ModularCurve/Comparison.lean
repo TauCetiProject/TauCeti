@@ -156,7 +156,7 @@ instance isIso_gammaOneToGammaOneNaive : IsIso (gammaOneToGammaOneNaive B N hN) 
     · intro α β hαβ
       apply (gammaOneEquiv X.unop).injective
       apply Subtype.ext
-      have := congrArg (fun γ ↦ (naiveLevelEquiv X.unop γ).val (.ofAdd 1)) hαβ
+      have := congrArg (fun δ ↦ (naiveLevelEquiv X.unop δ).val (.ofAdd 1)) hαβ
       rw [naiveLevelEquiv_gammaOneToGammaOneNaive_app_one,
         naiveLevelEquiv_gammaOneToGammaOneNaive_app_one] at this
       exact this
@@ -254,7 +254,7 @@ instance mono_gammaNaiveToGamma : Mono (gammaNaiveToGamma B N) := by
     refine (mono_iff_injective _).mpr fun α β hαβ ↦ ?_
     apply (naiveLevelEquiv X.unop).injective
     apply Subtype.ext
-    simpa [gammaNaiveToGamma] using congrArg (fun γ ↦ (gammaEquiv X.unop γ).val) hαβ
+    simpa [gammaNaiveToGamma] using congrArg (fun δ ↦ (gammaEquiv X.unop δ).val) hαβ
   exact NatTrans.mono_of_mono_app _
 
 variable (B N) in
