@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Flow.Periodic
 import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 import TauCeti.Analysis.ODE.Yorke
 import TauCeti.Dynamics.Flow.Basic
-import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 import TauCeti.Geometry.Manifold.IntegralCurve.SmoothDependence
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
