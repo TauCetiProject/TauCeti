@@ -104,6 +104,7 @@ theorem homeomorphProjectivization_conjugation_mk
 
 /-- **Conjugation of a point in homogeneous coordinates**: the point `[v]` of `CPⁿ`, read through
 the homeomorphism `CPⁿ ≃ₜ ℙ ℂ (Fin (n + 1) → ℂ)`, goes to `[conj v]`. -/
+@[simp]
 theorem conjugation_homeomorphProjectivization_symm_mk (v : Fin (n + 1) → ℂ) (hv : v ≠ 0) :
     conjugation n ((homeomorphProjectivization n).symm (Projectivization.mk ℂ v hv)) =
       (homeomorphProjectivization n).symm

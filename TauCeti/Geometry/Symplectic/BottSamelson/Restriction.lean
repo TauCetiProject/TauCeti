@@ -40,8 +40,8 @@ read through the identification `CP² ≃ ℙ ℂ (Fin 3 → ℂ)` of
 `conj m`, since `⟪conj m, v⟫ = m ⬝ v`. In Euclidean terms it sends `([v₁], [m], [v])` to the lines
 `ℂ ∙ v₁`, `ℂ ∙ conj m` and `ℂ ∙ v`
 (`TauCeti.ComplexProjectiveSpace.toEuclidean_homeomorphFiniteGrassmannian_symm_mk`,
-`TauCeti.ComplexProjectiveSpace.conjugation_homeomorphProjectivization_symm_mk`). It is a
-bijection (`TauCeti.BottSamelson.ambientPoint_surjective`), and a triple lies in `X` exactly when
+`TauCeti.ComplexProjectiveSpace.conjugation_homeomorphProjectivization_symm_mk`). It is
+surjective (`TauCeti.BottSamelson.ambientPoint_surjective`), and a triple lies in `X` exactly when
 its ambient point satisfies the incidence conditions `L₁ ⊆ P₀`, `L₁ ⊆ L'^⊥`, `L ⊆ L'^⊥` of the
 ambient model (`TauCeti.BottSamelson.mem_variety_iff_ambientPoint`). Hence the values of the
 ambient torus moment map `a diag(Π_{L₁}) + b diag(Π_P) + c diag(Π_L)` at the points of `X` form
@@ -63,6 +63,13 @@ product complex structure. The inclusion of `X` is holomorphic with injective re
 its restriction is a Kähler form on `X` (`TauCeti.BottSamelson.isKahler_neg_varietyForm`). Hence
 the restriction of `a σ₁ + b σ₂ + c σ₁` to `X` is closed and nondegenerate, a symplectic form
 (`TauCeti.BottSamelson.isSymplectic_varietyForm`), whose negative is Kähler.
+
+This positivity argument adapts the Kähler form of the blown-up plane
+(`TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.Kahler`): there too a positive combination
+of Fubini–Study forms is compatible with the product complex structure, and its restriction along
+the pseudoholomorphic inclusion of a complex submanifold is Kähler
+(`TauCeti.SmoothTwoForm.IsKahler.mpullback_ofComplexManifold`,
+`TauCeti.SmoothTwoForm.Compatible.mpullback`).
 
 ## Main definitions
 
@@ -145,8 +152,8 @@ theorem contMDiff_ambientPoint :
     ((contMDiff_conjugation.comp (contMDiff_homeomorphProjectivization_symm_real 2 ∞)).prodMap
       (contMDiff_homeomorphProjectivization_symm_real 2 ∞))
 
-/-- The ambient point is surjective: it is a bijection, since the identification
-`ℙ ℂ (Fin 3 → ℂ) ≃ CP²` is one and conjugation is an involution. -/
+/-- The ambient point is surjective, since the identification `ℙ ℂ (Fin 3 → ℂ) ≃ CP²` is a
+homeomorphism and conjugation is an involution. -/
 theorem ambientPoint_surjective : Function.Surjective ambientPoint := fun y ↦
   ⟨(homeomorphProjectivization 2 y.1, homeomorphProjectivization 2 (conjugation 2 y.2.1),
     homeomorphProjectivization 2 y.2.2), by simp⟩

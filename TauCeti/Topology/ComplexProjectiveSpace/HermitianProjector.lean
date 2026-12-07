@@ -136,6 +136,7 @@ theorem toEuclidean_homeomorphFiniteGrassmannian_mk
 /-- The line of the point `[v]` of `CPⁿ`, given in homogeneous coordinates through
 `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization` and read in Euclidean space by
 `TauCeti.finiteGrassmannian.toEuclidean`, is the line `ℂ ∙ v`. -/
+@[simp]
 theorem toEuclidean_homeomorphFiniteGrassmannian_symm_mk (v : Fin (n + 1) → ℂ) (hv : v ≠ 0) :
     (homeomorphFiniteGrassmannian n
         ((homeomorphProjectivization n).symm (Projectivization.mk ℂ v hv))).toEuclidean =
