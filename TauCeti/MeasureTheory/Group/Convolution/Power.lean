@@ -9,18 +9,20 @@ public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+public import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
 /-!
 # Convolution powers of measures
 
 This file defines `MeasureTheory.Measure.mconvolutionPower` and its additive counterpart
 `MeasureTheory.Measure.convolutionPower`, using the corresponding convolution operations from
-Mathlib. The lemmas `mconv_eq_zero_of_not_sfinite_right` and
-`mconvolutionPower_succ_of_not_sfinite` record vanishing when the right factor is not s-finite.
+Mathlib. The lemma `mconvolutionPower_succ_of_not_sfinite` records vanishing when the measure is
+not s-finite.
 Both powers preserve s-finiteness, finiteness, and probability. The algebraic laws include
-`mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`, and
-`mconvolutionPower_dirac` and their additive counterparts. The file also records measure-theoretic,
-measurability, and integration properties of additive powers, the
+`mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`,
+`mconvolutionPower_dirac`, `mconvolutionPower_smul` and `mconvolutionPower_mconv` and their
+additive counterparts. The file
+also records measure-theoretic, measurability, and integration properties of additive powers, the
 distributivity of convolution over countable sums (`conv_sum`), the bound of the mass of `Iic t`
 under a convolution in a canonically ordered monoid (`conv_Iic_le`), the compatibility of
 mixtures of a convolution-additive family with convolution (`bind_conv_bind`) and of
@@ -58,13 +60,6 @@ theorem mconvolutionPower_zero (μ : Measure α) : μ.mconvolutionPower 0 = Meas
   /-- The successor additive convolution power appends one copy of the measure on the right. -/]
 theorem mconvolutionPower_succ (μ : Measure α) (n : ℕ) :
     μ.mconvolutionPower (n + 1) = μ.mconvolutionPower n ∗ₘ μ := (rfl)
-
-/-- Multiplicative convolution vanishes if its right factor is not s-finite. -/
-@[to_additive
-  /-- Additive convolution vanishes if its right factor is not s-finite. -/]
-theorem mconv_eq_zero_of_not_sfinite_right (μ : Measure α) {ν : Measure α} (hν : ¬ SFinite ν) :
-    μ ∗ₘ ν = 0 := by
-  rw [mconv, prod_eq_zero_of_not_sfinite hν, Measure.map_zero]
 
 /-- A successor convolution power vanishes when its measure is not s-finite. -/
 @[to_additive convolutionPower_succ_of_not_sfinite
@@ -145,7 +140,36 @@ theorem mconvolutionPower_dirac (x : α) (n : ℕ) :
   | zero => simp
   | succ n ih => rw [mconvolutionPower_succ, ih, dirac_mconv_dirac, pow_succ]
 
+/-- Scaling a measure by `c` scales its `n`-th multiplicative convolution power by `c ^ n`. -/
+@[to_additive convolutionPower_smul
+  /-- Scaling a measure by `c` scales its `n`-th convolution power by `c ^ n`. -/]
+theorem mconvolutionPower_smul (μ : Measure α) [SFinite μ] (c : ℝ≥0∞) (n : ℕ) :
+    (c • μ).mconvolutionPower n = c ^ n • μ.mconvolutionPower n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [mconvolutionPower_succ, mconvolutionPower_succ, ih, mconv_smul_left, mconv_smul_right,
+      smul_smul, pow_succ]
+
 end
+
+section CommMonoid
+
+variable {α : Type*} [MeasurableSpace α] [CommMonoid α] [MeasurableMul₂ α]
+
+/-- Multiplicative convolution powers distribute over convolution on a commutative monoid. -/
+@[to_additive convolutionPower_conv
+  /-- Convolution powers distribute over convolution on a commutative additive monoid. -/]
+theorem mconvolutionPower_mconv (μ ν : Measure α) [SFinite μ] [SFinite ν] (n : ℕ) :
+    (μ ∗ₘ ν).mconvolutionPower n = μ.mconvolutionPower n ∗ₘ ν.mconvolutionPower n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [mconvolutionPower_succ, ih]
+    rw [mconv_assoc, ← mconv_assoc (ν.mconvolutionPower n),
+      mconv_comm (ν.mconvolutionPower n) μ, mconv_assoc, ← mconv_assoc, ← mconv_assoc]
+
+end CommMonoid
 
 variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α]
 

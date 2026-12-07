@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Surface.OrientationMappingClass
+public import TauCeti.LowDimTopology.Surface.Orientation.MappingClass
 
 /-!
 # Punctured surfaces are path-connected

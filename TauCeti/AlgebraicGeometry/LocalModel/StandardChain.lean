@@ -1,0 +1,222 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Logic.Equiv.Fin.Rotate
+public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
+
+/-!
+# The incidence scheme of a standard periodic lattice chain
+
+Let `O` be a commutative ring with an element `π` (in the application, a discrete valuation
+ring and a uniformizer), and let `e₀, …, e_{h-1}` be the standard basis of `V = O[1/π]^h`.
+For `0 ≤ j < h` the *standard lattice*
+`Λ_j = π O e₀ ⊕ ⋯ ⊕ π O e_{j-1} ⊕ O e_j ⊕ ⋯ ⊕ O e_{h-1}`
+has the basis `π e₀, …, π e_{j-1}, e_j, …, e_{h-1}`, and `Λ₀ ⊋ Λ₁ ⊋ ⋯ ⊋ Λ_{h-1} ⊋ π Λ₀`.
+A *standard periodic lattice chain* is given by a strictly increasing `a : Fin r → Fin h`:
+it is the chain `Λ_{a 0} ⊋ Λ_{a 1} ⊋ ⋯ ⊋ Λ_{a (r-1)} ⊋ π Λ_{a 0}`, extended periodically by
+`Λ_{a i + h} = π Λ_{a i}`.
+
+Identify every lattice of the chain with `O^h` by its basis. The inclusion
+`Λ_{a (i+1)} ⊆ Λ_{a i}` becomes the diagonal matrix with entry `π` at the basis vectors
+`a i ≤ k < a (i+1)` and `1` elsewhere, and the periodicity map `π Λ_{a 0} ⊆ Λ_{a (r-1)}` becomes
+the diagonal matrix with entry `π` at `k < a 0` and at `a (r-1) ≤ k`. In both cases the
+entries `π` sit on the half-open cyclic interval from `a i` to the next lattice index
+(`TauCeti.AlgebraicGeometry.standardChainStep`). For `r = 1` this interval is the whole circle,
+and the periodicity map is multiplication by `π`.
+
+The incidence scheme of the chain, for quotient rank `q`, is the transition scheme
+(`TauCeti.AlgebraicGeometry.transitionScheme`) of these `r` diagonal endomorphisms of `O^h`, the
+transition `i` going from the `(i+1)`st to the `i`th lattice, cyclically. Its points over an
+`O`-algebra `A` are the families of submodules `F_i ⊆ A^h` with finite projective quotients of
+rank `q` that are compatible with the inclusions of the chain and with its periodicity. When `O`
+is a discrete valuation ring, this is the local model of Rapoport and Zink of `GL_h` for the
+lattice chain and the minuscule cocharacter with weight-one subspaces of rank `h - q`. Its
+flatness over `O`, and its generic fibre, are not treated here.
+
+The two checks proved here are that the transitions around one period compose to multiplication
+by `π` (`TauCeti.AlgebraicGeometry.prod_ofFn_standardChainTransition`), which is the periodicity
+of the chain, and that a chain of period one gives the Grassmannian of `O^h`
+(`TauCeti.AlgebraicGeometry.isIso_transitionSchemeπ_standardChainTransition`).
+
+## Main definitions
+
+* `TauCeti.AlgebraicGeometry.standardChainStep a i`: the basis vectors rescaled by the `i`th
+  transition of the chain `a`.
+* `TauCeti.AlgebraicGeometry.standardChainTransition π a i`: the `i`th transition of the chain
+  `a`, from the lattice `Λ_{a (i+1)}` to `Λ_{a i}`, in the standard bases.
+* `TauCeti.AlgebraicGeometry.standardChainScheme O π q a`: the incidence scheme of the chain.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.mem_standardChainStep_of_ne_last`,
+  `TauCeti.AlgebraicGeometry.mem_standardChainStep_last`: the basis vectors rescaled by a
+  transition.
+* `TauCeti.AlgebraicGeometry.existsUnique_mem_standardChainStep`: every basis vector is rescaled
+  by exactly one transition of the period.
+* `TauCeti.AlgebraicGeometry.prod_ofFn_standardChainTransition`: the transitions around one
+  period compose to multiplication by `π`.
+* `TauCeti.AlgebraicGeometry.isIso_transitionSchemeπ_standardChainTransition`: for a chain of
+  period one, the incidence scheme is the Grassmannian.
+
+## References
+
+* M. Rapoport, Th. Zink, *Period spaces for p-divisible groups*, Annals of Mathematics Studies
+  141 (1996), Definition 3.27.
+* U. Görtz, *On the flatness of models of certain Shimura varieties of PEL-type*, Math. Ann. 321
+  (2001), §4, for the standard lattices and the coordinate description of their inclusions.
+* G. Pappas, M. Rapoport, *Local models in the ramified case. I. The EL-case*, J. Algebraic
+  Geom. 12 (2003), §1, for the standard lattice chains.
+-/
+
+public section
+
+universe u
+
+open CategoryTheory _root_.AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry
+
+variable {h r : ℕ}
+
+/-- The basis vectors rescaled by `π` in the `i`th transition of the standard lattice chain `a`,
+from `Λ_{a (i+1)}` to `Λ_{a i}`: the half-open cyclic interval from `a i` to `a (i+1)`, with
+indices taken cyclically. If `a i = a (i+1)`, as for a chain of period one, this interval is the
+whole circle. -/
+def standardChainStep (a : Fin r → Fin h) (i : Fin r) : Finset (Fin h) :=
+  if a i < a (finRotate r i) then Finset.Ico (a i) (a (finRotate r i))
+  else (Finset.Ico (a (finRotate r i)) (a i))ᶜ
+
+/-- Before the last index, the step of a strictly increasing chain is the interval from `a i` to
+the next lattice index. -/
+theorem mem_standardChainStep_of_ne_last {m : ℕ} {a : Fin (m + 1) → Fin h} (ha : StrictMono a)
+    {i : Fin (m + 1)} (hi : i ≠ Fin.last m) {k : Fin h} :
+    k ∈ standardChainStep a i ↔ a i ≤ k ∧ k < a (finRotate _ i) := by
+  rw [standardChainStep, ite_eq_left (ha ((lt_finRotate_iff_ne_last i).2 hi)), Finset.mem_Ico]
+
+/-- The last step of a monotone chain, the periodicity step, is the complement of the interval
+from `a 0` to the last lattice index. -/
+theorem mem_standardChainStep_last {m : ℕ} {a : Fin (m + 1) → Fin h} (ha : Monotone a)
+    {k : Fin h} : k ∈ standardChainStep a (Fin.last m) ↔ ¬(a 0 ≤ k ∧ k < a (Fin.last m)) := by
+  rw [standardChainStep, finRotate_last, ite_eq_right (not_lt.2 (ha (Fin.zero_le (Fin.last m)))),
+    Finset.mem_compl, Finset.mem_Ico]
+
+/-- **Every basis vector is rescaled by exactly one transition of the period.** The steps of a
+standard lattice chain partition the basis vectors. -/
+theorem existsUnique_mem_standardChainStep [NeZero r] {a : Fin r → Fin h} (ha : StrictMono a)
+    (k : Fin h) : ∃! i, k ∈ standardChainStep a i := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne r)
+  -- every index but the last one is followed by a larger lattice index
+  have hnext {i j : Fin (m + 1)} (hij : i < j) : a (finRotate _ i) ≤ a j := by
+    refine ha.monotone ?_
+    rw [Fin.le_def, coe_finRotate_of_ne_last (Fin.ne_last_of_lt hij)]
+    exact hij
+  have hstep {i : Fin (m + 1)} (hi : i ≠ Fin.last m) :=
+    mem_standardChainStep_of_ne_last (k := k) ha hi
+  have hlast := mem_standardChainStep_last (k := k) ha.monotone
+  -- two steps containing `k` coincide
+  have hdisj {i j : Fin (m + 1)} (hij : i < j) (hi : k ∈ standardChainStep a i)
+      (hj : k ∈ standardChainStep a j) : False := by
+    have hi' := (hstep (Fin.ne_last_of_lt hij)).1 hi
+    by_cases hjl : j = Fin.last m
+    · subst hjl
+      exact (hlast.1 hj) ⟨(ha.monotone (Fin.zero_le i)).trans hi'.1,
+        hi'.2.trans_le (hnext hij)⟩
+    · exact (((hstep hjl).1 hj).1.trans_lt hi'.2).not_ge (hnext hij)
+  refine existsUnique_of_exists_of_unique ?_ fun i j hi hj ↦ ?_
+  · by_cases hk : a 0 ≤ k ∧ k < a (Fin.last m)
+    · -- `k` lies in the step of the last index `i` with `a i ≤ k`, which is not the last one
+      let S := Finset.univ.filter fun j ↦ a j ≤ k
+      have hS : S.Nonempty := ⟨0, by simp [S, hk.1]⟩
+      have hiS : S.max' hS ∈ S := S.max'_mem hS
+      have hil : S.max' hS ≠ Fin.last m := by
+        intro hl
+        rw [hl] at hiS
+        exact (Finset.mem_filter.1 hiS).2.not_gt hk.2
+      refine ⟨S.max' hS, (hstep hil).2 ⟨(Finset.mem_filter.1 hiS).2, lt_of_not_ge fun hle ↦ ?_⟩⟩
+      exact ((lt_finRotate_iff_ne_last _).2 hil).not_ge
+        (S.le_max' _ (Finset.mem_filter.2 ⟨Finset.mem_univ _, hle⟩))
+    · exact ⟨Fin.last m, hlast.2 hk⟩
+  · rcases lt_trichotomy i j with hij | hij | hij
+    · exact (hdisj hij hi hj).elim
+    · exact hij
+    · exact (hdisj hij hj hi).elim
+
+variable {R : Type u} [CommRing R] (π : R)
+
+/-- The diagonal entries of the `i`th transition of the standard lattice chain `a`: `π` on the
+step `standardChainStep a i` and `1` elsewhere. -/
+def standardChainDiag (a : Fin r → Fin h) (i : Fin r) (k : Fin h) : R :=
+  if k ∈ standardChainStep a i then π else 1
+
+@[simp]
+theorem standardChainDiag_of_mem {a : Fin r → Fin h} {i : Fin r} {k : Fin h}
+    (hk : k ∈ standardChainStep a i) : standardChainDiag π a i k = π :=
+  ite_eq_left hk
+
+@[simp]
+theorem standardChainDiag_of_notMem {a : Fin r → Fin h} {i : Fin r} {k : Fin h}
+    (hk : k ∉ standardChainStep a i) : standardChainDiag π a i k = 1 :=
+  ite_eq_right hk
+
+/-- The diagonal entries of the transitions around one period multiply to `π`. -/
+theorem prod_standardChainDiag [NeZero r] {a : Fin r → Fin h} (ha : StrictMono a) :
+    ∏ i, standardChainDiag π a i = fun _ ↦ π := by
+  funext k
+  obtain ⟨i, hi, huniq⟩ := existsUnique_mem_standardChainStep ha k
+  rw [Finset.prod_apply, Finset.prod_eq_single_of_mem i (Finset.mem_univ _) fun j _ hj ↦ ?_]
+  · exact standardChainDiag_of_mem π hi
+  · exact standardChainDiag_of_notMem π fun h ↦ hj (huniq j h)
+
+variable (R) in
+/-- The `i`th transition of the standard lattice chain `a`, from the lattice `Λ_{a (i+1)}` to the
+lattice `Λ_{a i}` (and, for the last index, the periodicity map from `π Λ_{a 0}` to
+`Λ_{a (r-1)}`), in the standard bases: the diagonal endomorphism of `R^h` with entries
+`standardChainDiag π a i`. -/
+noncomputable def standardChainTransition (a : Fin r → Fin h) (i : Fin r) :
+    Module.End R (Fin h → R) :=
+  LinearMap.mulLeft R (standardChainDiag π a i)
+
+@[simp]
+theorem standardChainTransition_apply (a : Fin r → Fin h) (i : Fin r) (x : Fin h → R)
+    (k : Fin h) : standardChainTransition R π a i x k = standardChainDiag π a i k * x k := by
+  simp [standardChainTransition]
+
+/-- **Periodicity of the chain.** The transitions around one period,
+`π Λ_{a 0} ⊆ Λ_{a (r-1)} ⊆ ⋯ ⊆ Λ_{a 0}`, compose to multiplication by `π`. -/
+theorem prod_ofFn_standardChainTransition [NeZero r] {a : Fin r → Fin h} (ha : StrictMono a) :
+    (List.ofFn (standardChainTransition R π a)).prod = π • 1 := by
+  have h := congrArg (Algebra.lmul R (Fin h → R)) (prod_standardChainDiag π ha)
+  rw [← List.prod_ofFn, map_list_prod, List.map_ofFn] at h
+  refine h.trans (LinearMap.ext fun x ↦ funext fun k ↦ ?_)
+  simp
+
+/-- For a chain of period one, the only transition is the periodicity map, which is
+multiplication by `π`. -/
+theorem standardChainTransition_eq_smul_one (a : Fin 1 → Fin h) (i : Fin 1) :
+    standardChainTransition R π a i = π • 1 := by
+  ext x k
+  simp [standardChainDiag, standardChainStep]
+
+variable (R) in
+/-- The incidence scheme of the standard periodic lattice chain `a` and the quotient rank `q`:
+the families of submodules `F_i` of the base changes of `R^h`, with finite projective quotients of
+rank `q`, such that the `i`th transition maps `F_{i+1}` into `F_i`, cyclically. -/
+noncomputable abbrev standardChainScheme (q : ℕ) (a : Fin r → Fin h) : Over (Spec (.of R)) :=
+  transitionScheme R (Fin h → R) (fun _ ↦ q) (finRotate r) id (standardChainTransition R π a)
+
+/-- **A chain of period one gives the Grassmannian.** For a single lattice, the incidence scheme
+of the chain is the Grassmannian of `R^h` via its projection. -/
+instance isIso_transitionSchemeπ_standardChainTransition (q : ℕ) (a : Fin 1 → Fin h) :
+    IsIso (transitionSchemeπ R (Fin h → R) (fun _ ↦ q) (finRotate 1) id
+      (standardChainTransition R π a) 0) := by
+  have := isIso_transitionSchemeι_left_of_eq_smul_one R (Fin h → R) (fun _ ↦ q) (finRotate 1) id
+    (standardChainTransition R π a) (fun _ ↦ Subsingleton.elim _ _) (fun _ ↦ π)
+    (standardChainTransition_eq_smul_one π a)
+  rw [← transitionSchemeι_comp_flagGrassmannianProductπ]
+  infer_instance
+
+end TauCeti.AlgebraicGeometry

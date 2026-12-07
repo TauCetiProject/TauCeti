@@ -149,7 +149,7 @@ theorem sum_measureReal_setOf_edge_apply_eq_true [IsProbabilityMeasure μ]
   have hae : (fun ω => ∑ k : Fin 3, {ω : TriEdge → Bool | ω (f.edge k) = true}.indicator 1 ω)
       =ᵐ[μ] fun _ => (1 : ℝ) := by
     filter_upwards [hμ] with ω hω
-    obtain ⟨j, hj, hu⟩ := (TriFace.existsUnique_mem_edges_iff f _).1 (isTiling_univ_iff.1 hω f)
+    obtain ⟨j, hj, hu⟩ := isTiling_univ_setOf_iff.1 hω f
     rw [Finset.sum_eq_single j (fun k _ hk => by
       simp only [indicator_apply_eq_zero, mem_ofPred_eq]
       exact fun h => absurd (hu k h) hk) (by simp)]

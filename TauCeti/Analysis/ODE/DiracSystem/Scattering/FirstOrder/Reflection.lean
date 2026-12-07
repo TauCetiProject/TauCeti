@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Reflection.Limit
+import TauCeti.Analysis.ODE.DiracSystem.Scattering.Reflection.Integrable
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
@@ -18,7 +20,8 @@ On the closed upper half-plane, for a nonnegative cutoff `T` and a potential int
 `sinh L - L + L * (cosh L - 1)`, with `L` the mass of the potential through the cutoff.
 This estimate uses the numerator and transmission bounds from `Scattering/Bound`. For a
 potential integrable on `[0, ∞)`, it passes to any pointwise limit of the finite reflections
-on the closed upper half-plane, with `L` the half-line mass. On the real axis the half-line
+on the closed upper half-plane, with `L` the half-line mass, and in particular to the
+non-linear Fourier transform `diracScatteringRhoLimit q`. On the real axis the half-line
 linear integral is a Fourier transform, by `integral_Ioi_mul_exp_eq_fourier_indicator` in
 `Analysis/Fourier/HalfLine`.
 
@@ -97,5 +100,15 @@ theorem norm_sub_diracScattering_firstOrder_le_of_tendsto
   refine le_of_tendsto_of_tendsto (hR.sub hF).norm hC ?_
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with T hT
   exact norm_diracScatteringRho_sub_integral_le (hq.mono_set Icc_subset_Ici_self) hT hz
+
+/-- **First-order approximation of `q^`.** For a potential integrable on `[0, ∞)` with
+`L = ∫₀^∞ |q|` and `Im z ≥ 0`, `|q^(z) - ∫₀^∞ q(s) e^{2izs} ds| ≤ sinh L - L + L (cosh L - 1)`. -/
+theorem norm_diracScatteringRhoLimit_sub_integral_le_of_integrable
+    (hq : IntegrableOn q (Ici 0)) (hz : 0 ≤ z.im) :
+    ‖diracScatteringRhoLimit q z - ∫ s in Ioi (0 : ℝ), q s * exp (2 * I * (s * z))‖ ≤
+      Real.sinh (∫ s in Ioi (0 : ℝ), ‖q s‖) - (∫ s in Ioi (0 : ℝ), ‖q s‖) +
+        (∫ s in Ioi (0 : ℝ), ‖q s‖) * (Real.cosh (∫ s in Ioi (0 : ℝ), ‖q s‖) - 1) :=
+  norm_sub_diracScattering_firstOrder_le_of_tendsto hq hz
+    (tendsto_diracScatteringRho_of_integrable hq hz)
 
 end TauCeti

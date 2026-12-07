@@ -11,8 +11,11 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConductorBound
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
 import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
 
 /-!
@@ -126,6 +129,17 @@ structure AdmissibleData (P : Parameters) (vacuumBound : ℝ≥0) (x : ℕ) wher
       ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField (22 * e))) (log b)
     log (N : ℝ) ∈ Icc U (U + √(log b))
 
+/-- The separation of the admissible cutoffs implies their weak ordering. -/
+theorem AdmissibleData.x_le_x₁_and_x₁_le_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : x ≤ D.x₁ ∧ D.x₁ ≤ D.b :=
+  ⟨(Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁,
+    (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b⟩
+
+/-- The second cutoff divides the full order of the long rows. -/
+theorem AdmissibleData.x₁_dvd_mul_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : D.x₁ ∣ x * D.b :=
+  ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).mul_left x
+
 /-- The integral norm of the auxiliary generator is the product of the two auxiliary primes. -/
 theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) : Algebra.norm ℤ D.πM = (D.p₀ : ℤ) * D.p₁ := by
@@ -135,12 +149,22 @@ theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : �
 
 namespace AdmissibleData
 
+/-- Powers of the initial cutoff up to the separation exponent are bounded by the second cutoff. -/
+theorem pow_x_le_x₁_of_le {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) {n : ℕ} (hn : n ≤ 10 ^ 6) : x ^ n ≤ D.x₁ :=
+  (pow_le_pow_right₀ D.x_pos hn).trans D.pow_x_le_x₁
+
+/-- Powers of the second cutoff up to the separation exponent are bounded by the large cutoff. -/
+theorem pow_x₁_le_b_of_le {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) {n : ℕ} (hn : n ≤ 10 ^ 6) : D.x₁ ^ n ≤ D.b :=
+  (pow_le_pow_right₀ D.x₁_pos hn).trans D.pow_x₁_le_b
+
 /-- The separation of the two larger cutoffs gives `4 * Real.log x₁ ≤ Real.log b`. -/
 theorem four_mul_log_x₁_le_log_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) : 4 * Real.log D.x₁ ≤ Real.log D.b := by
   have hx₁ : (0 : ℝ) < D.x₁ := Nat.cast_pos.mpr D.x₁_pos
   have hpow : (D.x₁ : ℝ) ^ 4 ≤ D.b := by
-    exact_mod_cast (pow_le_pow_right₀ D.x₁_pos (by decide : 4 ≤ 10 ^ 6)).trans D.pow_x₁_le_b
+    exact_mod_cast D.pow_x₁_le_b_of_le (by decide : 4 ≤ 10 ^ 6)
   exact Real.le_log_of_pow_le hx₁ hpow
 
 end AdmissibleData
@@ -148,8 +172,69 @@ end AdmissibleData
 /-- Powers of the initial cutoff up to the separation exponent are bounded by the large cutoff. -/
 theorem AdmissibleData.pow_x_le_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) {n : ℕ} (hn : n ≤ 10 ^ 6) : x ^ n ≤ D.b := calc
-  _ ≤ D.x₁ := (pow_le_pow_right₀ D.x_pos hn).trans D.pow_x_le_x₁
-  _ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
+  _ ≤ D.x₁ := D.pow_x_le_x₁_of_le hn
+  _ ≤ D.b := by simpa using D.pow_x₁_le_b_of_le (by decide : 1 ≤ 10 ^ 6)
+
+namespace AdmissibleData
+
+variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+
+/-- The large cutoff of admissible data has logarithm at least `64`. -/
+theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
+  ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans
+    (P.constantBound_le_log vacuumBound D.constant_le)
+
+/-- At admissible scales the short cutoff is at least `3 ^ 8`. -/
+theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 ≤ x := by
+  have hL := D.sixty_four_le_log_b
+  have h : (3 : ℝ) ^ 8 ≤ x := calc
+    _ ≤ (64 : ℝ) ^ 3 := by norm_num
+    _ ≤ log (D.b : ℝ) ^ 3 := by gcongr
+    _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith) (by decide)
+    _ ≤ x := D.log_b_pow_le
+  exact_mod_cast h
+
+/-- The square of the dyadic chain length lies between the short cutoff and four times it. -/
+theorem chainLength_sq_mem (D : AdmissibleData P vacuumBound x) :
+    ((2 : ℕ) ^ D.e) ^ 2 ∈ Icc x (4 * x) := by
+  refine ⟨?_, ?_⟩
+  · exact_mod_cast (sqrt_le_iff.mp D.length_mem.1).2
+  · have h := pow_le_pow_left₀ (by positivity) D.length_mem.2 2
+    rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)] at h
+    exact_mod_cast h
+
+/-- The order `d * q₁` of the containing rational cyclotomic field is at most `x ^ 12`. -/
+theorem d_mul_q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) :
+    (P.d : ℝ) * P.q₁ (22 * D.e) ≤ (x : ℝ) ^ 12 := by
+  apply P.d_mul_q₁_le_pow_twelve (P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le)
+  exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).2
+
+/-- The cyclotomic host has at most `x ^ 12` infinite places. -/
+theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
+    (Fintype.card (InfinitePlace (P.hostField (22 * D.e))) : ℝ) ≤ (x : ℝ) ^ 12 := by
+  rw [Fintype.card_congr (P.hostPlaceEquiv (22 * D.e)), ZMod.card_units_eq_totient]
+  calc
+    _ ≤ (P.q₁ (22 * D.e) : ℝ) := by exact_mod_cast Nat.totient_le _
+    _ ≤ (P.d : ℝ) * P.q₁ (22 * D.e) :=
+      le_mul_of_one_le_left (Nat.cast_nonneg _) (by exact_mod_cast P.prime_d.one_lt.le)
+    _ ≤ _ := D.d_mul_q₁_le_pow_twelve
+
+/-- The first auxiliary prime is congruent to one modulo the host splitting modulus. -/
+theorem p₀_modEq_one_q₂ (D : AdmissibleData P vacuumBound x) :
+    D.p₀ ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.p₀_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+/-- The second auxiliary prime is congruent to one modulo the host splitting modulus. -/
+theorem p₁_modEq_one_q₂ (D : AdmissibleData P vacuumBound x) :
+    D.p₁ ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.p₁_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+/-- The level prime is congruent to one modulo the host splitting modulus. -/
+theorem N_modEq_one_q₂ (D : AdmissibleData P vacuumBound x) :
+    D.N ≡ 1 [MOD P.q₂ (22 * D.e)] :=
+  D.N_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+end AdmissibleData
 
 namespace Parameters
 

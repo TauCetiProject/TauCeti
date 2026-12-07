@@ -9,7 +9,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
+public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
+import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.Topology.KrullDimension.Basic
@@ -43,6 +45,8 @@ the target is not reduced, although its only local ring is a principal ideal rin
   integral scheme to a scheme whose local rings are valuation rings is flat.
 * `AlgebraicGeometry.Scheme.Hom.flat_of_isDominant_of_smooth`: a dominant morphism from an integral
   scheme to a scheme smooth over a field, of dimension at most one, is flat.
+* `AlgebraicGeometry.Scheme.Hom.flat_of_isDominant_of_isNormalScheme`: a dominant morphism from
+  an integral scheme to a locally Noetherian normal scheme of dimension at most one is flat.
 
 ## References
 
@@ -116,6 +120,22 @@ theorem flat_of_isDominant_of_smooth {K : Type u} [Field K] (f : X ⟶ Y)
     IsRegularLocalRing.valuationRing_of_ringKrullDim_le_one <| by
       rw [ringKrullDim_stalk_eq_coheight]
       exact (coheight_le_topologicalKrullDim y).trans hdim
+  exact f.flat_of_isDominant_of_valuationRing
+
+/-- **A dominant morphism to a Dedekind scheme is flat.** If `X` is integral and `Y` is locally
+Noetherian, normal, and of Krull dimension at most one, then every dominant morphism `X ⟶ Y` is
+flat: dominance and normality make `Y` integral, so every local ring of `Y` is a field or a
+discrete valuation ring. -/
+theorem flat_of_isDominant_of_isNormalScheme [IsIntegral X] [IsLocallyNoetherian Y]
+    [TauCeti.AlgebraicGeometry.IsNormalScheme Y] (hY : topologicalKrullDim Y ≤ 1)
+    (f : X ⟶ Y) [IsDominant f] : Flat f := by
+  have : IrreducibleSpace Y := f.irreducibleSpace_of_isDominant
+  have : IsIntegral Y := isIntegral_of_irreducibleSpace_of_isReduced Y
+  have (y : TauCeti.AlgebraicGeometry.CodimensionOnePoint Y) :
+      IsDiscreteValuationRing (Y.presheaf.stalk (y : Y)) :=
+    TauCeti.AlgebraicGeometry.IsNormalScheme.isDiscreteValuationRing_stalk y.val y.property
+  have : ∀ y : Y, ValuationRing (Y.presheaf.stalk y) :=
+    TauCeti.AlgebraicGeometry.Scheme.valuationRing_stalk_of_topologicalKrullDim_le_one hY
   exact f.flat_of_isDominant_of_valuationRing
 
 end Scheme.Hom

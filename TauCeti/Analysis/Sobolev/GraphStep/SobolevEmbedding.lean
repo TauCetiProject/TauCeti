@@ -35,7 +35,8 @@ closed. The scalar case on domains is in `TauCeti.Analysis.Sobolev.Embedding` an
 
 * `TauCeti.WeakDerivStep.eLpNorm_prev_le_sobolevConst_mul_enorm_weakFDeriv`: the inequality.
 * `TauCeti.WeakDerivStep.sobolevEmbeddingTopL`: the embedding, with its representative, its bound
-  by the weak derivative, and its injectivity.
+  by the weak derivative, and its injectivity. It is the case `θ = 1` of
+  `TauCeti.WeakDerivStep.toLpOfInterpolationL`.
 
 ## References
 
@@ -107,17 +108,6 @@ theorem memLp_prev_of_inv_add_inv_eq_inv (hpstar : pstar ≠ ∞)
   memLp_iff.2 <| (eLpNorm_prev_le_sobolevConst_mul_enorm_weakFDeriv hpstar hexp u).trans_lt
     (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top)
 
-/-- The Gagliardo–Nirenberg–Sobolev inequality for the class in `L^{p⋆}`. -/
-private theorem norm_toLp_prev_le (hpstar : pstar ≠ ∞)
-    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
-    (u : WeakDerivStep volume ⊤ p
-      (ContinuousLinearMap.id ℝ (Lp F p ((volume : Measure E).restrict (⊤ : Opens E))))) :
-    ‖(memLp_prev_of_inv_add_inv_eq_inv hpstar hexp u).toLp _‖ ≤
-      sobolevConst (finrank ℝ E) p.toReal * ‖weakFDeriv _ u‖ := by
-  rw [Lp.norm_toLp]
-  simpa using ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top eNorm_ne_top)
-    (eLpNorm_prev_le_sobolevConst_mul_enorm_weakFDeriv hpstar hexp u)
-
 variable [Fact (1 ≤ pstar)]
 
 /-- **The Sobolev embedding `W^{1,p}(E; F) → L^{p⋆}(E; F)`** on the whole space, for a real Hilbert
@@ -130,20 +120,8 @@ def sobolevEmbeddingTopL (hpstar : pstar ≠ ∞)
     WeakDerivStep volume ⊤ p
       (ContinuousLinearMap.id ℝ (Lp F p ((volume : Measure E).restrict (⊤ : Opens E)))) →L[ℝ]
       Lp F pstar (volume : Measure E) :=
-  LinearMap.mkContinuous
-    { toFun u := (memLp_prev_of_inv_add_inv_eq_inv hpstar hexp u).toLp _
-      map_add' u v := by
-        rw [← MemLp.toLp_add]
-        refine MemLp.toLp_congr _ _ (Measure.ae_le_ae_restrict_coe_opens_top ?_)
-        rw [prev_add]
-        exact Lp.coeFn_add _ _
-      map_smul' c u := by
-        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-        refine MemLp.toLp_congr _ _ (Measure.ae_le_ae_restrict_coe_opens_top ?_)
-        rw [prev_smul]
-        exact Lp.coeFn_smul _ _ }
-    (sobolevConst (finrank ℝ E) p.toReal) fun u ↦
-      (norm_toLp_prev_le hpstar hexp u).trans (by gcongr; exact norm_weakFDeriv_le _ u)
+  toLpOfInterpolationL (θ := 1) ⟨zero_le_one, le_rfl⟩ (sobolevConst (finrank ℝ E) p.toReal)
+    fun u ↦ by simpa using eLpNorm_prev_le_sobolevConst_mul_enorm_weakFDeriv hpstar hexp u
 
 /-- The Sobolev embedding does not change the field. -/
 theorem coeFn_sobolevEmbeddingTopL (hpstar : pstar ≠ ∞)
@@ -151,7 +129,7 @@ theorem coeFn_sobolevEmbeddingTopL (hpstar : pstar ≠ ∞)
     (u : WeakDerivStep volume ⊤ p
       (ContinuousLinearMap.id ℝ (Lp F p ((volume : Measure E).restrict (⊤ : Opens E))))) :
     ⇑(sobolevEmbeddingTopL hpstar hexp u) =ᵐ[volume] ⇑(prev _ u) :=
-  (memLp_prev_of_inv_add_inv_eq_inv hpstar hexp u).coeFn_toLp
+  coeFn_toLpOfInterpolationL _ u
 
 /-- **The Gagliardo–Nirenberg–Sobolev inequality** for the Sobolev embedding:
 `‖u‖_{p⋆} ≤ C(d, p) ‖Du‖_p` with `C(d, p) = TauCeti.sobolevConst d p`. -/
@@ -160,8 +138,9 @@ theorem norm_sobolevEmbeddingTopL_apply_le (hpstar : pstar ≠ ∞)
     (u : WeakDerivStep volume ⊤ p
       (ContinuousLinearMap.id ℝ (Lp F p ((volume : Measure E).restrict (⊤ : Opens E))))) :
     ‖sobolevEmbeddingTopL hpstar hexp u‖ ≤
-      sobolevConst (finrank ℝ E) p.toReal * ‖weakFDeriv _ u‖ :=
-  norm_toLp_prev_le hpstar hexp u
+      sobolevConst (finrank ℝ E) p.toReal * ‖weakFDeriv _ u‖ := by
+  refine (norm_toLpOfInterpolationL_apply_le _ u).trans_eq ?_
+  rw [sub_self, Real.rpow_zero, Real.rpow_one, mul_one]
 
 /-- The Sobolev embedding is injective. -/
 theorem sobolevEmbeddingTopL_injective (hpstar : pstar ≠ ∞)

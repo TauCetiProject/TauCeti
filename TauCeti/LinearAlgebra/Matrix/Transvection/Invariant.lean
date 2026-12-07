@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.Transvection
+public import Mathlib.LinearAlgebra.Span.Defs
+
+/-!
+# Fixed vectors and invariant subspaces of transvections
+
+The transvection `transvection i j c` adds `c` times the `j`-th coordinate of a vector to its
+`i`-th coordinate (`Matrix.transvection_mulVec`). So it fixes a vector `v` exactly when
+`c * v j = 0`; when `c` is not a zero divisor and `i ≠ j`, its fixed vectors form the coordinate
+hyperplane `{v | v j = 0}`. In `K²` the two opposite unipotents `[[1, a], [0, 1]]` and
+`[[1, 0], [b, 1]]` with `a, b ≠ 0` therefore have the distinct fixed lines `K e₀` and `K e₁`.
+They have no common invariant line: the only subspaces of `K²` stable under both are `0` and
+`K²` (`Matrix.eq_bot_or_eq_top_of_transvection_mulVec_mem`). Since this holds over every field,
+any group containing two such matrices acts absolutely irreducibly on `K²`.
+
+## Main results
+
+* `Matrix.transvection_mulVec`: `transvection i j c *ᵥ v = v + Pi.single i (c * v j)`.
+* `Matrix.transvection_mulVec_eq_self_iff`: the fixed vectors of a transvection.
+* `Matrix.eq_bot_or_eq_top_of_transvection_mulVec_mem`: opposite nontrivial transvections have no
+  common invariant subspace in `K²` other than `0` and `K²`.
+-/
+
+public section
+
+namespace Matrix
+
+section CommRing
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+
+/-- `transvection i j c` adds `c` times the `j`-th coordinate of a vector to its `i`-th
+coordinate. -/
+theorem transvection_mulVec (i j : n) (c : R) (v : n → R) :
+    transvection i j c *ᵥ v = v + Pi.single i (c * v j) := by
+  ext k
+  rcases eq_or_ne k i with rfl | hk
+  · simp [transvection, add_mulVec, single_mulVec]
+  · simp [transvection, add_mulVec, single_mulVec, hk]
+
+/-- A transvection `transvection i j c` fixes a vector `v` exactly when `c * v j = 0`. -/
+theorem transvection_mulVec_eq_self_iff (i j : n) (c : R) (v : n → R) :
+    transvection i j c *ᵥ v = v ↔ c * v j = 0 := by
+  rw [transvection_mulVec, add_eq_left, Pi.single_eq_zero_iff]
+
+end CommRing
+
+section Field
+
+variable {K : Type*} [Field K]
+
+/-- **Opposite transvections have no common invariant line in `K²`.** If `a ≠ 0` and `b ≠ 0`, a
+subspace of `K²` stable under both `[[1, a], [0, 1]]` and `[[1, 0], [b, 1]]` is `0` or `K²`. -/
+theorem eq_bot_or_eq_top_of_transvection_mulVec_mem {a b : K} (ha : a ≠ 0) (hb : b ≠ 0)
+    {W : Submodule K (Fin 2 → K)} (hWa : ∀ v ∈ W, transvection 0 1 a *ᵥ v ∈ W)
+    (hWb : ∀ v ∈ W, transvection 1 0 b *ᵥ v ∈ W) : W = ⊥ ∨ W = ⊤ := by
+  -- For `v ∈ W` with `v j ≠ 0`, rescaling the difference `c v_j e_i` of `v` and its image gives
+  -- `e_i ∈ W`.
+  have key {i j : Fin 2} {c : K} (hc : c ≠ 0) (hW : ∀ v ∈ W, transvection i j c *ᵥ v ∈ W)
+      {v : Fin 2 → K} (hv : v ∈ W) (hvj : v j ≠ 0) : Pi.single i (1 : K) ∈ W := by
+    have h := W.smul_mem (c * v j)⁻¹ (W.sub_mem (hW v hv) hv)
+    rwa [transvection_mulVec, add_sub_cancel_left, ← Pi.single_smul', smul_eq_mul,
+      inv_mul_cancel₀ (mul_ne_zero hc hvj)] at h
+  refine or_iff_not_imp_left.2 fun hW ↦ ?_
+  obtain ⟨v, hv, hv0⟩ := W.ne_bot_iff.1 hW
+  -- Both coordinate vectors lie in `W`.
+  have he : Pi.single 0 (1 : K) ∈ W ∧ Pi.single 1 (1 : K) ∈ W := by
+    by_cases h1 : v 1 = 0
+    · have h0 : v 0 ≠ 0 := fun h0 ↦ hv0 (by ext i; fin_cases i <;> simp [h0, h1])
+      have e1 := key hb hWb hv h0
+      exact ⟨key ha hWa e1 (by simp), e1⟩
+    · have e0 := key ha hWa hv h1
+      exact ⟨e0, key hb hWb e0 (by simp)⟩
+  refine Submodule.eq_top_iff'.2 fun w ↦ ?_
+  have hw : w = w 0 • Pi.single 0 1 + w 1 • Pi.single 1 1 := by
+    ext i; fin_cases i <;> simp
+  rw [hw]
+  exact W.add_mem (W.smul_mem _ he.1) (W.smul_mem _ he.2)
+
+end Field
+
+end Matrix

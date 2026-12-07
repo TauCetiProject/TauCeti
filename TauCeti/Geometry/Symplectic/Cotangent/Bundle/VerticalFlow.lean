@@ -36,6 +36,8 @@ of the Hamiltonian flow of `g ∘ π`; on `T*M` itself the action of `β` is tra
   `t ↦ (x, p - t dg_x)` is an integral curve of `X_(g ∘ π)`.
 * `TauCeti.CotangentBundle.flowOf_hamiltonianVectorField_comp_proj`: the Hamiltonian flow of
   `g ∘ π` is the fibre translation `(x, p) ↦ (x, p - t dg_x)`.
+* `TauCeti.CotangentBundle.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection`: the
+  time-one map of `g ∘ π` carries the zero section to the graph of `d(-g)`.
 
 ## References
 
@@ -123,6 +125,20 @@ theorem flowOf_hamiltonianVectorField_comp_proj {g : M → ℝ} (hg : ContMDiff 
   have h := flowOf_eq_of_isMIntegralCurve
     (hσ.contMDiff_hamiltonianVectorField (by simp) (by rw [one_add_one_eq_two]; exact hgπ)) hγ t
   simpa using h
+
+/-- **The time-one map of `g ∘ π` carries the zero section to the graph of `d(-g)`.** For a `C²`
+function `g` on `M`, the time-one map of the Hamiltonian flow of `g ∘ π` sends the zero covector
+`0_x` to `(x, -dg_x)`. -/
+theorem flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection {g : M → ℝ}
+    (hg : ContMDiff I 𝓘(ℝ) 2 g) :
+    flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) 1 ∘
+        zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) =
+      fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) y
+        (mvfderiv I (-g) y) := by
+  ext1 y
+  rw [Function.comp_apply, flowOf_hamiltonianVectorField_comp_proj hg, mvfderiv_neg]
+  -- The zero covector moves to `0 - 1 • dg_y = -dg_y` in the fibre over `y`.
+  exact congrArg (TotalSpace.mk y) ((zero_sub _).trans (congrArg Neg.neg (one_smul ℝ _)))
 
 end CotangentBundle
 

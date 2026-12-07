@@ -36,15 +36,17 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
 
 * `TauCeti.groupCohomology.mapCocycles₁_apply`: the value of a pulled-back `1`-cocycle.
 * `TauCeti.groupCohomology.mapCocycles₂_apply`: the value of a pulled-back `2`-cocycle.
-* `TauCeti.groupCohomology.map_id_add`, `TauCeti.groupCohomology.map_id_nsmul` and
-  `TauCeti.groupCohomology.map_id_smul`: the map induced on cohomology is `k`-linear in the
-  morphism of representations.
+* `TauCeti.groupCohomology.map_id_add`, `TauCeti.groupCohomology.map_id_sum`,
+  `TauCeti.groupCohomology.map_id_nsmul` and `TauCeti.groupCohomology.map_id_smul`: the map
+  induced on cohomology is `k`-linear in the morphism of representations.
 * `groupCohomology.nsmul_eq_zero_of_forall_nsmul_eq_zero`,
   `groupCohomology.smul_eq_zero_of_forall_smul_eq_zero` and
   `groupCohomology.natCard_V_nsmul_eq_zero`: scalars annihilating `A` (in particular `Nat.card A`)
   annihilate `Hⁿ(G, A)` in every degree.
 * `TauCeti.groupCohomology.smul_bijective` and `TauCeti.groupCohomology.nsmul_bijective`: a
   bijective scalar action on `A` induces a bijective scalar action on `Hⁿ(G, A)`.
+* `groupCohomology.apply_sub_eq_of_d₀₁_eq_mapCocycles₁`: if the restriction of a one-cocycle `F`
+  along `f` is the coboundary of `x`, then `ρ (f g) x - x = F (f g)`.
 * `groupCohomology.resNatTrans_app_H1π_eq_zero_iff`: a class in `H¹(G, A)` restricts to zero on a
   subgroup `S` iff a representing cocycle is a coboundary on `S`.
 * `groupCohomology.resNatTrans_app_map_conj_eq_zero_iff`: a class in `H¹(G, A)` restricts to zero
@@ -121,6 +123,13 @@ theorem map_id_add {A B : Rep k G} (φ ψ : A ⟶ B) (n : ℕ) :
     map (MonoidHom.id G) (φ + ψ) n = map (MonoidHom.id G) φ n + map (MonoidHom.id G) ψ n :=
   (functor k G n).map_add
 
+/-- The map induced on `Hⁿ(G, -)` by a finite sum of morphisms of representations is the sum of
+the induced maps. -/
+@[simp]
+theorem map_id_sum {A B : Rep k G} {ι : Type*} (s : Finset ι) (φ : ι → (A ⟶ B)) (n : ℕ) :
+    map (MonoidHom.id G) (∑ i ∈ s, φ i) n = ∑ i ∈ s, map (MonoidHom.id G) (φ i) n :=
+  (functor k G n).map_sum φ s
+
 /-- The map induced on `Hⁿ(G, -)` by the zero morphism of representations is zero. -/
 @[simp]
 theorem map_id_zero (A B : Rep k G) (n : ℕ) : map (MonoidHom.id G) (0 : A ⟶ B) n = 0 :=
@@ -196,6 +205,15 @@ theorem smul_eq_zero_of_forall_smul_eq_zero {A : Rep k G} {c : k} {n : ℕ}
 theorem natCard_V_nsmul_eq_zero {A : Rep k G} {n : ℕ} (x : groupCohomology A n) :
     Nat.card A • x = 0 :=
   nsmul_eq_zero_of_forall_nsmul_eq_zero (fun _ ↦ card_nsmul_eq_zero') x
+
+/-- If the restriction along `f` of a one-cocycle `F` is the coboundary of `x`, then
+`ρ (f g) x - x = F (f g)`. -/
+theorem apply_sub_eq_of_d₀₁_eq_mapCocycles₁ {K : Type u} [Group K] {B : Rep k G} (f : K →* G)
+    {F : cocycles₁ B} {x : B} (hx : (d₀₁ (Rep.res f B)).hom x = mapCocycles₁ f (𝟙 _) F)
+    (g : K) : B.ρ (f g) x - x = F (f g) := by
+  have := congrFun hx g
+  rw [coe_mapCocycles₁] at this
+  simpa using this
 
 /-- A class in `H¹(G, A)` restricts to zero on a subgroup `S ≤ G` iff some, hence every,
 representing cocycle is a coboundary `g ↦ ρ g v - v` on `S`. -/

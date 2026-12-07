@@ -21,8 +21,9 @@ on compact sets. This criterion is useful when checking these properties simulta
 almost surely for a random measure.
 
 A sum of two locally finite measures is locally finite. Finiteness on compact sets passes to
-smaller measures, a sum of two measures is finite on compact sets exactly when both summands
-are, and multiplication by a nonzero nonnegative real both preserves and reflects it.
+natural multiples and to smaller measures, a sum of two measures is finite on compact sets
+exactly when both summands are, and multiplication by a nonzero nonnegative real both preserves
+and reflects it.
 Finiteness on compact sets is also local: it suffices to check it on the compact subsets of each
 set of an open cover.
 
@@ -106,6 +107,13 @@ instance IsFiniteMeasureOnCompacts.add {α : Type*} [TopologicalSpace α] [Measu
     (μ ν : Measure α) [IsFiniteMeasureOnCompacts μ] [IsFiniteMeasureOnCompacts ν] :
     IsFiniteMeasureOnCompacts (μ + ν) :=
   ⟨fun _ hK ↦ by simp [hK.measure_lt_top]⟩
+
+/-- A natural multiple of a measure that is finite on compact sets is finite on compact sets. -/
+instance IsFiniteMeasureOnCompacts.nsmul {α : Type*} [TopologicalSpace α] [MeasurableSpace α]
+    (μ : Measure α) [IsFiniteMeasureOnCompacts μ] (n : ℕ) :
+    IsFiniteMeasureOnCompacts (n • μ) := by
+  rw [← Nat.cast_smul_eq_nsmul ℝ≥0∞]
+  exact IsFiniteMeasureOnCompacts.smul μ (ENNReal.natCast_ne_top n)
 
 /-- A measure below a measure that is finite on compact sets is finite on compact sets. -/
 theorem isFiniteMeasureOnCompacts_of_le {α : Type*} [TopologicalSpace α] [MeasurableSpace α]

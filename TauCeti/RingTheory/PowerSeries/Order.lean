@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.PowerSeries.Order
--- Proof-only: the multivariate order-Cauchy limit.
+-- Proof-only: truncation split and multivariate order-Cauchy limit.
+import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.MvPowerSeries.Order
 
 /-!
@@ -24,11 +25,11 @@ Multiplication on either side works, and neither form needs commutativity.
 
 An injective map of coefficient semirings preserves the order of a power series: it sends
 nonzero coefficients to nonzero coefficients. Mathlib records only the inequality
-`PowerSeries.le_order_map`. Along a surjection `φ : R → S`, a ring endomorphism of `R⟦X⟧` that
-preserves the kernel of reduction and sends `X` to a series whose reduction has no constant term
-cannot lower the order of reductions. Applied to an automorphism and its inverse, it shows that
-such automorphisms preserve the order of the reduction, the Weierstrass degree over a complete
-local ring.
+`PowerSeries.le_order_map`. Along any semiring homomorphism `φ : R →+* S`, a ring endomorphism of
+`R⟦X⟧` that sends constant series in `ker φ` into `ker (map φ)` and sends `X` to a series whose
+constant coefficient vanishes under `φ` cannot lower the order of images under `map φ`. Applied to
+an automorphism and its inverse, it shows that such automorphisms preserve the order of the
+reduction, the Weierstrass degree over a complete local ring.
 
 Power series constructed degree by degree are limits of approximations whose consecutive terms
 agree in more and more low degrees; `PowerSeries.exists_forall_le_order_sub` supplies the limit.
@@ -47,9 +48,9 @@ least `n`, the coefficient of `X ^ (n * k)` in `f ^ k` is the `k`-th power of th
 * `PowerSeries.exists_forall_le_order_sub`: a sequence whose consecutive terms agree below degree
   `n` has a limit agreeing with its `n`-th term below degree `n`.
 * `PowerSeries.order_X_pow_mul`: `X ^ k * f` has order `k + order f`.
-* `PowerSeries.order_map_le_order_map_apply`: an endomorphism of `R⟦X⟧` that preserves the kernel
-  of reduction along a surjection `R → S`, and sends `X` into that kernel modulo `X`, does not
-  lower the order of reductions.
+* `PowerSeries.order_map_le_order_map_apply`: an endomorphism of `R⟦X⟧` that sends constant series
+  in `ker φ` into `ker (map φ)` and sends `X` to a series whose constant coefficient vanishes
+  under `φ` does not lower the order of images under `map φ`.
 * `PowerSeries.coeff_pow_mul_of_le_order`: the coefficient of `X ^ (n * k)` in `f ^ k` is
   `(coeff n f) ^ k` when `f` has order at least `n`.
 * `PowerSeries.order_eq_zero_iff_constantCoeff_ne_zero`: `f` has order `0` exactly when its
@@ -136,30 +137,33 @@ theorem order_X_pow_mul (k : ℕ) (f : R⟦X⟧) : (X ^ k * f).order = k + f.ord
         order_le _ (by rw [coeff_X_pow_mul]; exact coeff_order hf)
     _ = k + f.order := by rw [Nat.cast_add, coe_toNat_order hf, add_comm]
 
-section Ring
-
-variable {R : Type*} [Ring R]
-
-/-- **Endomorphisms preserving reduction do not lower the reduced order.** Let `φ : R → S` be a
-surjective ring homomorphism, and let `σ` be a ring endomorphism of `R⟦X⟧` that preserves the
-kernel of reduction of coefficients along `φ` and sends `X` to a series whose constant coefficient
-reduces to zero. Then the order of the reduction of `σ f` is at least that of the reduction of
-`f`. -/
-theorem order_map_le_order_map_apply {S : Type*} [Ring S] {φ : R →+* S}
-    (hφ : Function.Surjective φ) {σ : R⟦X⟧ →+* R⟦X⟧} (hσ : ∀ f, map φ f = 0 → map φ (σ f) = 0)
+/-- **Endomorphisms preserving `ker φ` on constants do not lower the mapped order.** Let
+`φ : R →+* S` be a semiring homomorphism, and let `σ` be a ring endomorphism of `R⟦X⟧` that sends
+`C r` into `ker (map φ)` whenever `φ r = 0` and sends `X` to a series whose constant coefficient
+vanishes under `φ`. Then `(map φ f).order ≤ (map φ (σ f)).order`. -/
+theorem order_map_le_order_map_apply {S : Type*} [Semiring S] {φ : R →+* S}
+    {σ : R⟦X⟧ →+* R⟦X⟧} (hC : ∀ r, φ r = 0 → map φ (σ (C r)) = 0)
     (hX : φ (constantCoeff (σ X)) = 0) (f : R⟦X⟧) :
     (map φ f).order ≤ (map φ (σ f)).order := by
   refine ENat.forall_natCast_le_iff_le.mp fun m hm ↦ ?_
-  -- Write the reduction of `f` as `X ^ m * map φ G` and that of `σ X` as `X * u`.
-  obtain ⟨g, hg⟩ := X_pow_dvd_iff.mpr fun i hi ↦
-    coeff_of_lt_order i ((Nat.cast_lt.mpr hi).trans_le hm)
-  obtain ⟨G, rfl⟩ := map_surjective φ hφ g
-  obtain ⟨u, hu⟩ := (X_dvd_iff (φ := map φ (σ X))).mpr (by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply, hX])
-  have h := hσ (f - X ^ m * G) (by simp [hg])
-  rw [map_sub, map_sub, sub_eq_zero, map_mul, map_mul, map_pow, map_pow, hu,
-    (commute_X u).symm.mul_pow, mul_assoc] at h
-  simp [h]
+  have hP : map φ (σ (f.trunc m : R⟦X⟧)) = 0 := by
+    rw [← Polynomial.eval₂_C_X_eq_coe, eval₂_trunc_eq_sum_range]
+    simp only [map_sum, map_mul, map_pow]
+    refine Finset.sum_eq_zero fun i hi ↦ ?_
+    have hi' : φ (coeff i f) = 0 := by
+      simpa [coeff_map] using coeff_of_lt_order i
+        ((Nat.cast_lt.mpr (Finset.mem_range.mp hi)).trans_le hm)
+    simp [hC _ hi']
+  have hX' : constantCoeff (map φ (σ X)) = 0 := by
+    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply, hX]
+  rw [f.eq_X_pow_mul_shift_add_trunc m, map_add, map_add, hP, add_zero, map_mul, map_mul,
+    map_pow, map_pow]
+  exact (le_order_pow_of_constantCoeff_eq_zero m hX').trans
+    (le_self_add.trans (le_order_mul _ _))
+
+section Ring
+
+variable {R : Type*} [Ring R]
 
 /-- **Limits of `X`-adic Cauchy sequences.** If consecutive terms of a sequence of power series
 agree below degree `n`, then there is a power series agreeing with its `n`-th term below degree `n`

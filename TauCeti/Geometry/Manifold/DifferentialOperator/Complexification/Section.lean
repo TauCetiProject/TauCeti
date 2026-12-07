@@ -18,6 +18,9 @@ At every regularity level, complexification preserves the order filtration of di
 operators. The key identity is that commutators with real functions commute with
 complexification. For a complex multiplier, decompose it into its real part plus `i` times its
 imaginary part and use complex linearity of the commutator in the multiplier.
+
+If the complexified operator has a finite-dimensional kernel, so does the original one
+(`ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap`).
 -/
 
 public noncomputable section
@@ -75,6 +78,19 @@ theorem complexifyLinearMap_oneTmulLinearMap (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ
     complexifyLinearMap D (oneTmulLinearMap I F r V s) = oneTmulLinearMap I G r' W (D s) := by
   simp [complexifyLinearMap_apply]
 
+/-- A complex-linear operator between complexified sections is the complexification of `D`
+exactly when it agrees with `D` on the sections included from the real bundle: the real and
+imaginary inclusions of the real sections span the complexified sections over `ℂ`. -/
+theorem eq_complexifyLinearMap_iff {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯}
+    {Q : Γℂ⟮F, V; r⟯ →ₗ[ℂ] Γℂ⟮G, W; r'⟯} :
+    Q = complexifyLinearMap D ↔
+      ∀ s, Q (oneTmulLinearMap I F r V s) = oneTmulLinearMap I G r' W (D s) := by
+  refine ⟨fun h s ↦ by rw [h, complexifyLinearMap_oneTmulLinearMap], fun h ↦ ?_⟩
+  refine LinearMap.ext fun σ ↦ ?_
+  rw [← oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap σ,
+    ← I_smul_oneTmulLinearMap, map_add, map_add, map_smul, map_smul, h, h,
+    complexifyLinearMap_oneTmulLinearMap, complexifyLinearMap_oneTmulLinearMap]
+
 /-- On a section included as an imaginary part, complexification evaluates to the imaginary
 inclusion of the original result. -/
 @[simp]
@@ -98,6 +114,29 @@ theorem imaginaryPartLinearMap_complexifyLinearMap (D : Cₛ^r⟮I; F, V⟯ →�
     imaginaryPartLinearMap I G r' W (complexifyLinearMap D s) =
       D (imaginaryPartLinearMap I F r V s) := by
   simp [complexifyLinearMap_apply]
+
+/-- If the complexification of a section operator has a finite-dimensional kernel, so does the
+operator: `s ↦ 1 ⊗ s` embeds `ker D` into `ker D_ℂ`, injectively since the real part of `1 ⊗ s`
+is `s`. -/
+theorem finiteDimensional_ker_of_complexifyLinearMap {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯}
+    (h : FiniteDimensional ℝ ((LinearMap.ker (complexifyLinearMap D)).restrictScalars ℝ)) :
+    FiniteDimensional ℝ (LinearMap.ker D) := by
+  refine Module.Finite.of_injective ((oneTmulLinearMap I F r V).restrict
+    (q := (LinearMap.ker (complexifyLinearMap D)).restrictScalars ℝ) fun s hs ↦ ?_) ?_
+  · simp [complexifyLinearMap_oneTmulLinearMap, LinearMap.mem_ker.1 hs]
+  · intro s t hst
+    simpa using congrArg (realPartLinearMap I F r V ∘ Subtype.val) hst
+
+/-- Complexification commutes with composition of section operators. -/
+theorem complexifyLinearMap_comp {r'' : ℕ∞ω} {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]
+    {U : M → Type*} [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)]
+    [∀ x, TopologicalSpace (U x)] [TopologicalSpace (TotalSpace K U)]
+    [FiberBundle K U] [VectorBundle ℝ K U]
+    [∀ x, TopologicalSpace (ℂ ⊗[ℝ] U x)] [∀ x, TauCeti.IsComplexificationTopology (U x)]
+    (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯) (D' : Cₛ^r'⟮I; G, W⟯ →ₗ[ℝ] Cₛ^r''⟮I; K, U⟯) :
+    complexifyLinearMap (D' ∘ₗ D) = complexifyLinearMap D' ∘ₗ complexifyLinearMap D := by
+  refine LinearMap.ext fun s ↦ (ContMDiffSection.complexificationEquivProd I K r'' U).injective ?_
+  apply Prod.ext <;> simp
 
 /-- The commutator with multiplication by a real function commutes with complexification of a
 section operator. -/

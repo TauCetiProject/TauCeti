@@ -26,6 +26,8 @@ This file collects general facts about paths and cycles in a simple graph, compl
   out of a cycle leaves a path.
 * `SimpleGraph.Walk.mem_support_append_of_mem_support_append_append`: the vertices of a closed
   walk outside the interior of such an arc lie on the remaining path.
+* `SimpleGraph.Walk.IsPath.cons_mapLe_isCycle`: an ambient edge outside a subgraph closes
+  a subgraph path into a cycle.
 * `SimpleGraph.Walk.IsPath.isCycle_append_append_reverse`: two paths from a common vertex close
   up with a third path into a cycle.
 * `SimpleGraph.Walk.IsPath.isCycle_cons_append_cons_reverse`: two vertex-disjoint paths joined at
@@ -58,6 +60,14 @@ theorem IsPath.start_notMem_tail_support {u v : V} {p : G.Walk u v} (hp : p.IsPa
   have h := hp.support_nodup
   rw [← cons_tail_support] at h
   exact (List.nodup_cons.1 h).1
+
+/-- An edge of `G` outside a subgraph `F` closes a path in `F` into a cycle in `G`. -/
+theorem IsPath.cons_mapLe_isCycle {F : SimpleGraph V} {u v : V} {p : F.Walk v u}
+    (hp : p.IsPath) (hle : F ≤ G) (huv : G.Adj u v) (hnot : ¬ F.Adj u v) :
+    (Walk.cons huv (p.mapLe hle)).IsCycle := by
+  refine (Walk.cons_isCycle_iff _ huv).mpr ⟨hp.mapLe hle, ?_⟩
+  rw [Walk.edges_mapLe_eq_edges]
+  exact fun he ↦ hnot (p.adj_of_mem_edges he)
 
 section InternallyDisjoint
 
@@ -354,5 +364,27 @@ theorem exists_isPath_notMem_support_iff {x : V} :
     exact ⟨p, hp⟩
   · rintro ⟨p, hp⟩
     exact ⟨p.bypass, p.bypass_isPath, fun hx ↦ hp (p.support_bypass_subset_support hx)⟩
+
+/-- Extending a path by one edge cannot return to the endpoint of its predecessor. -/
+theorem Walk.IsPath.end_ne_of_concat_eq {u v w x : V} {p : G.Walk u v}
+    {r : G.Walk u x} {h : G.Adj v w} {k : G.Adj x v}
+    (hp : (p.concat h).IsPath) (hr : r.concat k = p) : w ≠ x := by
+  intro he
+  have hn := (Walk.isPath_concat h).1 hp
+  apply hn.2
+  rw [he, ← hr, Walk.support_concat]
+  simp
+
+/-- Paths from the same start whose one-edge extensions are equal have equal endpoints
+and are equal as dependent pairs. -/
+theorem Path.sigma_eq_of_concat_eq {u v w z : V} (p : G.Path u v) (q : G.Path u w)
+    {h : G.Adj v z} {k : G.Adj w z} (he : p.val.concat h = q.val.concat k) :
+    (⟨v, p⟩ : Σ t, G.Path u t) = ⟨w, q⟩ := by
+  obtain ⟨p, hp⟩ := p
+  obtain ⟨q, hq⟩ := q
+  obtain ⟨rfl, hpq⟩ := Walk.concat_inj he
+  have heq : p = q := by simpa using hpq
+  subst q
+  rfl
 
 end SimpleGraph

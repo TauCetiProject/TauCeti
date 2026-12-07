@@ -22,6 +22,10 @@ and pairing operation exhibit this construction as the categorical binary produc
 (`TauCeti.AlgebraicGeometry.AbelianVariety.dim_prod`), since a product of smooth schemes of
 relative dimensions `m` and `n` is smooth of relative dimension `m + n`.
 
+The automorphism `prod.shearMulRight` of the self-product sends `(x, y)` to `(x, x + y)`,
+with inverse `(x, z) ↦ (x, z - x)`. It uses `prod.lift` and the pointwise group law on
+homomorphisms from `MorphismGroup`.
+
 For a finite family of abelian varieties, `TauCeti.AlgebraicGeometry.AbelianVariety.dim_piObj`
 computes the dimension of the categorical product as the sum of the dimensions of its factors.
 It uses `CategoryTheory.CartesianMonoidalCategory.piFinSuccIso` and the terminality of the trivial
@@ -236,6 +240,69 @@ lemma comp_lift {A B C D : AbelianVariety K} (h : D ⟶ C) (f : C ⟶ A) (g : C 
 lemma lift_comp_fst_snd {A B C : AbelianVariety K} (f : C ⟶ prod A B) :
     lift (f ≫ fst A B) (f ≫ snd A B) = f := by
   apply hom_ext <;> simp
+
+section
+
+open scoped Hom
+
+/-- The automorphism of `prod A A` that fixes the first coordinate and adds it to the second. -/
+def shearMulRight (A : AbelianVariety K) : prod A A ≅ prod A A :=
+  { hom := prod.lift (prod.fst A A) (prod.fst A A * prod.snd A A)
+    inv := prod.lift (prod.fst A A) (prod.snd A A / prod.fst A A)
+    hom_inv_id := prod.hom_ext
+      (by simp only [prod.comp_lift, prod.lift_fst, Category.id_comp])
+      (by simp only [prod.comp_lift, prod.lift_snd, prod.lift_fst, Hom.comp_div,
+        mul_div_cancel_left, Category.id_comp])
+    inv_hom_id := prod.hom_ext
+      (by simp only [prod.comp_lift, prod.lift_fst, Category.id_comp])
+      (by simp only [prod.comp_lift, prod.lift_snd, prod.lift_fst, Hom.comp_mul,
+        mul_div_cancel, Category.id_comp]) }
+
+/-- The addition shear preserves the first projection `prod.fst`. -/
+@[reassoc (attr := simp)]
+lemma shearMulRight_hom_fst (A : AbelianVariety K) :
+    (shearMulRight A).hom ≫ prod.fst A A = prod.fst A A :=
+  by simpa only [shearMulRight] using
+    (prod.lift_fst (prod.fst A A) (prod.fst A A * prod.snd A A))
+
+/-- The second projection of the addition shear is the pointwise sum of `prod.fst` and
+`prod.snd`, written multiplicatively. -/
+@[reassoc (attr := simp)]
+lemma shearMulRight_hom_snd (A : AbelianVariety K) :
+    (shearMulRight A).hom ≫ prod.snd A A = prod.fst A A * prod.snd A A :=
+  by simpa only [shearMulRight] using
+    (prod.lift_snd (prod.fst A A) (prod.fst A A * prod.snd A A))
+
+/-- The inverse shear also preserves the first projection `prod.fst`. -/
+@[reassoc (attr := simp)]
+lemma shearMulRight_inv_fst (A : AbelianVariety K) :
+    (shearMulRight A).inv ≫ prod.fst A A = prod.fst A A :=
+  by simpa only [shearMulRight] using
+    (prod.lift_fst (prod.fst A A) (prod.snd A A / prod.fst A A))
+
+/-- The second projection of the inverse shear is the difference `z - x`, written as the
+pointwise quotient of `prod.snd` by `prod.fst`. -/
+@[reassoc (attr := simp)]
+lemma shearMulRight_inv_snd (A : AbelianVariety K) :
+    (shearMulRight A).inv ≫ prod.snd A A = prod.snd A A / prod.fst A A :=
+  by simpa only [shearMulRight] using
+    (prod.lift_snd (prod.fst A A) (prod.snd A A / prod.fst A A))
+
+/-- The inverse shear takes a pair of homomorphisms `(x, z)` to `(x, z - x)`,
+with subtraction written as pointwise division. -/
+@[reassoc (attr := simp)]
+lemma lift_comp_shearMulRight_inv {A X : AbelianVariety K} (x z : X ⟶ A) :
+    prod.lift x z ≫ (shearMulRight A).inv = prod.lift x (z / x) := by
+  apply prod.hom_ext <;> simp
+
+/-- The addition shear takes a pair of homomorphisms `(x, y)` to `(x, x + y)`, with addition
+written multiplicatively. -/
+@[reassoc (attr := simp)]
+lemma lift_comp_shearMulRight_hom {A X : AbelianVariety K} (x y : X ⟶ A) :
+    prod.lift x y ≫ (shearMulRight A).hom = prod.lift x (x * y) := by
+  apply prod.hom_ext <;> simp
+
+end
 
 private def binaryFan (A B : AbelianVariety K) : BinaryFan A B :=
   BinaryFan.mk (fst A B) (snd A B)

@@ -5,21 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Hom.Instances
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
-public import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
-public import Mathlib.RingTheory.RootsOfUnity.Minpoly
+import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 import TauCeti.Algebra.Group.Hom.Instances
-import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 
 /-!
 # Basic results on roots of unity
 
 This file records a criterion for a root of unity congruent to `1` modulo an ideal to equal `1`,
-and counts the square roots of unity in a domain in which `2 ≠ 0`; in any domain the number of
+with its consequence that such a root of unity has `p`-power order when the ideal is proper and
+contains a prime `p`, and characterizes when `-1` is a primitive square root of unity and when
+`μ₂` has two elements; in any domain the number of
 `n`-th roots of unity divides `n`, and a finite group of `N` units is the group of `N`-th roots
 of unity. It transfers `HasEnoughRootsOfUnity` along an injective homomorphism into a domain,
 and with it the nonemptiness of `primitiveRoots n R`. For a prime
@@ -52,19 +50,23 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
 
 * `TauCeti.eq_one_of_pow_eq_one_of_sub_one_mem`: in a commutative ring without zero divisors, a
   root of unity that is congruent to `1` modulo an ideal not containing its order is `1`.
+* `TauCeti.exists_pow_prime_pow_eq_one_of_sub_one_mem`: in a commutative ring without zero
+  divisors, a root of unity congruent to `1` modulo a proper ideal containing a prime `p` has
+  `p`-power order.
 * `TauCeti.mul_sub_one_ne_zero_of_pow_eq_one`: if `ζ ^ n = 1` and `y ^ n ≠ 1`, then `ζ * y - 1 ≠ 0`,
   which supplies the nonzero denominators in root averaging.
 * `TauCeti.subsingleton_rootsOfUnity_prime_pow`: in a reduced commutative ring of exponential
   characteristic `p`, the group of `pʲ`-th roots of unity is trivial.
-* `TauCeti.card_rootsOfUnity_two`: in a domain in which `2 ≠ 0`, the group `μ₂ = {±1}` has two
-  elements.
+* `TauCeti.card_rootsOfUnity_two_eq_two_iff`: in a commutative ring without zero divisors, the
+  group `μ₂ = {±1}` has two elements iff `2 ≠ 0`.
 * `TauCeti.card_rootsOfUnity_dvd`: in a domain, the number of `n`-th roots of unity divides `n`.
 * `Subgroup.eq_rootsOfUnity_natCard`: in a domain, a finite group of `N` units is the group of
   `N`-th roots of unity.
+* `TauCeti.exists_isPrimitiveRoot_of_forall_pow_eq_one_dvd`: in a domain, a family of `n`-th roots
+  of unity whose common exponents are all multiples of `n` gives a primitive `n`-th root of unity.
 * `TauCeti.exponent_pi_rootsOfUnity_cast_ne_zero`: in a domain, the exponent of a finite product
   of groups `μ_{n i}` is nonzero as soon as each `n i` is.
-* `IsPrimitiveRoot.neg_one_of_two_ne_zero`: when `2 ≠ 0`, `-1` is a primitive square root of
-  unity.
+* `IsPrimitiveRoot.neg_one_iff`: `-1` is a primitive square root of unity iff `2 ≠ 0`.
 * `TauCeti.ne_two_of_not_exists_isPrimitiveRoot`: when `2 ≠ 0`, a ring with no primitive `n`-th
   root of unity has `n ≠ 2`.
 * `IsPrimitiveRoot.neg_of_odd`: when `2 ≠ 0`, the negative of a primitive root of unity of odd
@@ -140,24 +142,35 @@ theorem eq_one_of_pow_eq_one_of_sub_one_mem [NoZeroDivisors R] {I : Ideal R} {n 
   let : IsDomain R := NoZeroDivisors.to_isDomain R
   exact hn (I.mem_of_dvd (sub_one_dvd_natCast_of_pow_eq_one hζ hne) hmem)
 
-/-- In a commutative ring in which `2 ≠ 0`, `-1` is a primitive square root of unity. -/
-theorem _root_.IsPrimitiveRoot.neg_one_of_two_ne_zero (h2 : (2 : R) ≠ 0) :
-    IsPrimitiveRoot (-1 : R) 2 :=
-  have : Nontrivial R := ⟨⟨2, 0, h2⟩⟩
-  IsPrimitiveRoot.neg_one (ringChar R) fun h ↦
-    h2 (by simpa [h] using ringChar.Nat.cast_ringChar (R := R))
+/-- In a commutative ring without zero divisors, a root of unity that is congruent to `1` modulo a
+proper ideal containing a prime `p` has `p`-power order. -/
+theorem exists_pow_prime_pow_eq_one_of_sub_one_mem [NoZeroDivisors R] {I : Ideal R}
+    (hI : I ≠ ⊤) {p : ℕ} (hp : p.Prime) (hpI : (p : R) ∈ I) {ζ : R} {m : ℕ} (hm : m ≠ 0)
+    (hζ : ζ ^ m = 1) (hmem : ζ - 1 ∈ I) : ∃ k, ζ ^ p ^ k = 1 := by
+  obtain ⟨k, r, hpr, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hm p hp.ne_one
+  refine ⟨k, eq_one_of_pow_eq_one_of_sub_one_mem (I := I) (n := r) ?_ ?_ ?_⟩
+  · -- `p` and `r` are coprime, so `1` is an integral combination of them and lies in `I`.
+    refine fun hrI ↦ hI ?_
+    obtain ⟨a, b, hab⟩ :=
+      (Nat.isCoprime_iff_coprime.mpr ((Nat.Prime.coprime_iff_not_dvd hp).mpr hpr)).map
+        (Int.castRingHom R)
+    rw [Ideal.eq_top_iff_one, ← hab]
+    simpa using I.add_mem (I.mul_mem_left a hpI) (I.mul_mem_left b hrI)
+  · rw [← pow_mul, hζ]
+  · simpa using I.mem_of_dvd (sub_dvd_pow_sub_pow ζ 1 (p ^ k)) hmem
+
+/-- In a commutative ring, `-1` is a primitive square root of unity if and only if `2 ≠ 0`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.neg_one_iff :
+    IsPrimitiveRoot (-1 : R) 2 ↔ (2 : R) ≠ 0 := by
+  rw [IsPrimitiveRoot.iff_orderOf, orderOf_eq_prime_iff]
+  simp [neg_eq_iff_add_eq_zero, one_add_one_eq_two]
 
 /-- In a commutative ring in which `2 ≠ 0`, if there is no primitive `n`-th root of unity, then
 `n ≠ 2`. -/
 theorem ne_two_of_not_exists_isPrimitiveRoot (h2 : (2 : R) ≠ 0) {n : ℕ}
     (hno : ¬ ∃ ζ : R, IsPrimitiveRoot ζ n) : n ≠ 2 :=
-  fun h ↦ hno ⟨-1, h ▸ IsPrimitiveRoot.neg_one_of_two_ne_zero h2⟩
-
-/-- In a domain in which `2 ≠ 0`, the group `μ₂ = {±1}` of square roots of unity has two
-elements. -/
-theorem card_rootsOfUnity_two [IsDomain R] (h2 : (2 : R) ≠ 0) :
-    Nat.card (rootsOfUnity 2 R) = 2 :=
-  (IsPrimitiveRoot.neg_one_of_two_ne_zero h2).card_rootsOfUnity
+  fun h ↦ hno ⟨-1, h ▸ IsPrimitiveRoot.neg_one_iff.2 h2⟩
 
 /-- The square root of unity `-1` in a commutative ring. -/
 def negOneRootsOfUnity : rootsOfUnity 2 R :=
@@ -186,6 +199,20 @@ theorem negOneRootsOfUnity_eq_one_iff :
   rw [← Subtype.coe_inj, ← Units.val_inj, coe_negOneRootsOfUnity, Units.val_neg,
     OneMemClass.coe_one, Units.val_one, neg_eq_iff_add_eq_zero, one_add_one_eq_two]
 
+/-- In a commutative ring without zero divisors, the group `μ₂ = {±1}` of square roots of unity
+has two elements if and only if `2 ≠ 0`. -/
+theorem card_rootsOfUnity_two_eq_two_iff [NoZeroDivisors R] :
+    Nat.card (rootsOfUnity 2 R) = 2 ↔ (2 : R) ≠ 0 := by
+  by_cases h2 : (2 : R) = 0
+  · have : Unique (rootsOfUnity 2 R) := ⟨⟨1⟩, fun x ↦ by
+      rcases rootsOfUnity.eq_one_or_eq_negOneRootsOfUnity x with rfl | rfl <;> simp [h2]⟩
+    rw [Nat.card_unique]
+    simp [h2]
+  · have : Nontrivial R := ⟨⟨2, 0, h2⟩⟩
+    let : IsDomain R := NoZeroDivisors.to_isDomain R
+    rw [(IsPrimitiveRoot.neg_one_iff.2 h2).card_rootsOfUnity]
+    simp [h2]
+
 /-- In a domain, the number of `n`-th roots of unity divides `n`: they form a cyclic group, and its
 exponent divides `n`. -/
 theorem card_rootsOfUnity_dvd [IsDomain R] (n : ℕ) : Nat.card (rootsOfUnity n R) ∣ n := by
@@ -203,6 +230,21 @@ theorem _root_.Subgroup.eq_rootsOfUnity_natCard [IsDomain R] (H : Subgroup Rˣ) 
   Subgroup.eq_of_le_of_card_ge (fun x hx ↦ (mem_rootsOfUnity _ _).2 <| by
     have h := congrArg ((↑) : H → Rˣ) (pow_card_eq_one' (G := H) (x := ⟨x, hx⟩))
     rwa [SubgroupClass.coe_pow, OneMemClass.coe_one] at h) (card_rootsOfUnity R _)
+
+/-- **A family of roots of unity with no smaller common exponent yields a primitive root.** In a
+domain, if every `c i` is an `n`-th root of unity and every common exponent of the `c i` is a
+multiple of `n`, then the cyclic group of `n`-th roots of unity has exponent `n`, so it contains a
+primitive `n`-th root of unity. -/
+theorem exists_isPrimitiveRoot_of_forall_pow_eq_one_dvd [IsDomain R] {ι : Type*} {n : ℕ}
+    [NeZero n] (c : ι → R) (hc : ∀ i, c i ^ n = 1) (h : ∀ m, (∀ i, c i ^ m = 1) → n ∣ m) :
+    ∃ ζ : R, IsPrimitiveRoot ζ n := by
+  have hexp : Monoid.exponent (rootsOfUnity n R) = n := by
+    refine Nat.dvd_antisymm (Monoid.exponent_dvd_of_forall_pow_eq_one rootsOfUnity.pow_eq_one)
+      (h _ fun i ↦ ?_)
+    simpa using congrArg (fun w : rootsOfUnity n R ↦ ((w : Rˣ) : R))
+      (Monoid.pow_exponent_eq_one (rootsOfUnity.mkOfPowEq (c i) (hc i)))
+  exact card_rootsOfUnity_eq_iff_exists_isPrimitiveRoot.mp
+    (IsCyclic.exponent_eq_card.symm.trans hexp)
 
 /-- The exponent of the product of the groups of `n i`-th roots of unity divides the least common
 multiple of the `n i`. -/
@@ -238,7 +280,7 @@ theorem exponent_pi_rootsOfUnity_cast_ne_zero {K ι : Type*} [CommRing K] [IsDom
 odd order `n` is a primitive `2n`-th root of unity. -/
 theorem _root_.IsPrimitiveRoot.neg_of_odd {ζ : R} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : Odd n)
     (h2 : (2 : R) ≠ 0) : IsPrimitiveRoot (-ζ) (2 * n) := by
-  have hneg := IsPrimitiveRoot.neg_one_of_two_ne_zero h2
+  have hneg := IsPrimitiveRoot.neg_one_iff.2 h2
   rw [IsPrimitiveRoot.iff_orderOf, neg_eq_neg_one_mul,
     (Commute.all _ _).orderOf_mul_eq_mul_orderOf_of_coprime, ← hneg.eq_orderOf, ← hζ.eq_orderOf]
   rwa [← hneg.eq_orderOf, ← hζ.eq_orderOf, Nat.coprime_two_left]
@@ -253,7 +295,9 @@ theorem _root_.IsPrimitiveRoot.sq_eq_neg_one [NoZeroDivisors R] {ζ : R}
 `1 + X + X²`. -/
 theorem _root_.IsPrimitiveRoot.one_add_add_sq [NoZeroDivisors R] {ζ : R}
     (hζ : IsPrimitiveRoot ζ 3) : 1 + ζ + ζ ^ 2 = 0 := by
-  have h : (ζ - 1) * (1 + ζ + ζ ^ 2) = 0 := by linear_combination hζ.pow_eq_one
+  have h : (ζ - 1) * (1 + ζ + ζ ^ 2) = 0 := by
+    rw [← sub_eq_zero.mpr hζ.pow_eq_one]
+    ring
   exact (mul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr (hζ.ne_one (by norm_num)))
 
 /-- A domain receiving an injective monoid homomorphism from a commutative monoid with enough

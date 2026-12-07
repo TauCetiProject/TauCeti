@@ -55,6 +55,8 @@ scalar heights of the coordinates.
   The second fails for `Height.mulHeight`.
 * `Height.mulHeightAff_le_prod_mulHeight₁`: for finite `ι`, the affine height is at most
   `∏ i, mulHeight₁ (x i)`; `Height.logHeightAff_le_sum_logHeight₁` is its logarithmic form.
+* `Height.mulHeight_le_prod_mulHeight₁` and `Height.logHeight_le_sum_logHeight₁` give the
+  corresponding projective bounds by comparing projective and affine heights.
 * `Height.mulHeightAff_comp_le`, `Height.mulHeightAff_comp_equiv`: monotonicity under
   re-indexing between finite index types, and equality for a bijection between arbitrary ones.
 * `Height.mulHeight_cons_one`: for `x : Fin n → K`, prepending the coordinate `1` with
@@ -406,6 +408,16 @@ lemma logHeightAff_le_sum_logHeight₁ [Fintype ι] (x : ι → K) :
   simpa [logHeightAff_eq_log_mulHeightAff, logHeight₁_eq_log_mulHeight₁,
     Real.log_prod (fun i _ ↦ mulHeight₁_ne_zero (x i))] using
     Real.log_le_log (mulHeightAff_pos x) (mulHeightAff_le_prod_mulHeight₁ x)
+
+/-- The projective height `mulHeight x` is at most the product of the scalar heights of the
+coordinates of `x`. -/
+lemma mulHeight_le_prod_mulHeight₁ [Fintype ι] (x : ι → K) : mulHeight x ≤ ∏ i, mulHeight₁ (x i) :=
+  (mulHeight_le_mulHeightAff x).trans (mulHeightAff_le_prod_mulHeight₁ x)
+
+/-- The projective logarithmic height `logHeight x` is at most the sum of the scalar
+logarithmic heights of the coordinates of `x`. -/
+lemma logHeight_le_sum_logHeight₁ [Fintype ι] (x : ι → K) : logHeight x ≤ ∑ i, logHeight₁ (x i) :=
+  (logHeight_le_logHeightAff x).trans (logHeightAff_le_sum_logHeight₁ x)
 
 /-- **The affine height is not invariant under scaling.** Over `ℚ`, doubling the tuple `![1]`
 changes its affine height from `1` to `2`, while the projective height of every tuple is

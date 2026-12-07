@@ -63,6 +63,9 @@ by a Gram matrix.
 ## Main results
 
 * `RingHom.map_toBilin'_apply`: a ring homomorphism commutes with evaluating the form of a matrix.
+* `Matrix.eq_of_dotProduct_mulVec_eq_of_span_range_comp`: two square matrices are equal if their
+  bilinear pairings agree on a family whose images under an injective ring homomorphism span the
+  extended coordinate space.
 * `Matrix.isAlt_toBilin'_transpose_mul_mul`: rectangular pullback preserves alternation.
 * `Matrix.sum_sum_transpose_mul_mul_apply_mul`: a bilinear map summed against the entries of
   `Wᵀ A W` on vectors `eₖ` is the bilinear map summed against the entries of `A` on the vectors
@@ -88,6 +91,8 @@ by a Gram matrix.
   matrix has a right inverse up to a nonzero scalar is nondegenerate.
 * `LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero`: over a domain, a form on `n → R`
   is nondegenerate exactly when the determinant of its Gram matrix is nonzero.
+* `LinearMap.BilinForm.apply_inv_toMatrix'_mulVec`: pairing with the inverse Gram matrix applied
+  to `y` is the dot product with `y`.
 * `LinearMap.BilinForm.toMatrix_collectedBasis`: the Gram matrix of a form in a basis collected
   from a pairwise orthogonal internal direct sum is block diagonal, with the Gram matrices of the
   summands as blocks.
@@ -137,6 +142,26 @@ theorem map_toBilin'_apply (f : R →+* S) (A : Matrix n n R) (v w : n → R) :
 end RingHom
 
 namespace Matrix
+
+/-- Two square matrices over a commutative ring `R` are equal if their bilinear pairings
+`v x ⬝ᵥ (A *ᵥ v y)` agree on a family `v : X → (m → R)` whose images under an injective ring
+homomorphism `φ : R →+* K` span `m → K`. -/
+theorem eq_of_dotProduct_mulVec_eq_of_span_range_comp {R K m X : Type*} [CommRing R] [CommRing K]
+    [Fintype m] {φ : R →+* K} (hφ : Function.Injective φ) {v : X → m → R}
+    (hspan : Submodule.span K (Set.range fun x ↦ φ ∘ v x) = ⊤) {A B : Matrix m m R}
+    (h : ∀ x y, v x ⬝ᵥ (A *ᵥ v y) = v x ⬝ᵥ (B *ᵥ v y)) : A = B := by
+  classical
+  suffices hAB : (A - B).map φ = 0 by
+    rw [← sub_eq_zero]
+    exact Matrix.map_injective hφ (hAB.trans (Matrix.map_zero φ (map_zero φ)).symm)
+  refine (Matrix.toLinearMap₂' K).injective (LinearMap.ext_on_range hspan
+    fun x ↦ LinearMap.ext_on_range hspan fun y ↦ ?_)
+  have hD : v x ⬝ᵥ ((A - B) *ᵥ v y) = 0 := by
+    rw [sub_mulVec, dotProduct_sub, h x y, sub_self]
+  have hmap : (A - B).map φ *ᵥ (φ ∘ v y) = φ ∘ ((A - B) *ᵥ v y) :=
+    funext fun i ↦ (RingHom.map_mulVec φ _ _ i).symm
+  simp only [toLinearMap₂'_apply', map_zero, LinearMap.zero_apply]
+  rw [hmap, ← RingHom.map_dotProduct, hD, map_zero]
 
 /-- Over a nontrivial commutative semiring `R`, the standard form `∑ i, x i * y i` on `n → R` is
 alternating only when `n` is empty: it takes the value `1 ≠ 0` on every standard basis vector. -/
@@ -364,6 +389,14 @@ theorem nondegenerate_iff_det_toMatrix'_ne_zero {B : LinearMap.BilinForm R (n �
   rw [← Matrix.nondegenerate_iff_det_ne_zero, nondegenerate_toMatrix'_iff]
 
 end Domain
+
+/-- If the Gram matrix `A` of a bilinear form `B` on `n → R` has unit determinant, pairing with
+`A⁻¹ y` is the dot product with `y`: `B (x, A⁻¹ y) = x ⬝ᵥ y`. -/
+theorem apply_inv_toMatrix'_mulVec {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+    {B : LinearMap.BilinForm R (n → R)} (hB : IsUnit (toMatrix' B).det) (x y : n → R) :
+    B x ((toMatrix' B)⁻¹ *ᵥ y) = x ⬝ᵥ y := by
+  simpa [mulVec_mulVec, mul_nonsing_inv _ hB] using
+    Matrix.toBilin'_apply' (toMatrix' B) x ((toMatrix' B)⁻¹ *ᵥ y)
 
 section CollectedBasis
 

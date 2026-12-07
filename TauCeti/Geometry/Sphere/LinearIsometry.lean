@@ -253,34 +253,16 @@ end NormedField
 
 section InnerProduct
 
-open ComplexConjugate
-
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
 /-- The linear isometry group of an inner product space over `ℝ` or `ℂ` acts transitively on its
-unit sphere: after multiplying `x` by a unit scalar making its inner product with `y` real, the
-reflection in the hyperplane orthogonal to the difference sends it to `y`. -/
+unit sphere. -/
 instance isPretransitive_unitSphere :
     MulAction.IsPretransitive (E ≃ₗᵢ[𝕜] E) (sphere (0 : E) 1) where
   exists_smul_eq x y := by
-    -- A unit scalar `α` such that the inner product of `α • x` with `y` is real.
-    obtain ⟨α, hα⟩ : ∃ α : unitary 𝕜,
-        conj (α : 𝕜) * inner 𝕜 (x : E) y = α * conj (inner 𝕜 (x : E) y) := by
-      by_cases ha : inner 𝕜 (x : E) y = 0
-      · exact ⟨1, by simp [ha]⟩
-      have hn : (‖inner 𝕜 (x : E) y‖ : 𝕜) ≠ 0 := by simpa using ha
-      have hu : star (inner 𝕜 (x : E) y / ‖inner 𝕜 (x : E) y‖) *
-          (inner 𝕜 (x : E) y / ‖inner 𝕜 (x : E) y‖) = 1 := by
-        rw [RCLike.star_def, map_div₀, RCLike.conj_ofReal, div_mul_div_comm, RCLike.conj_mul]
-        field_simp
-      refine ⟨⟨_, Unitary.mem_iff_star_mul_self.2 hu⟩, ?_⟩
-      simp only [map_div₀, RCLike.conj_ofReal]
-      ring
-    refine ⟨α • (𝕜 ∙ ((α : 𝕜) • (x : E) - y))ᗮ.reflection, Subtype.ext ?_⟩
-    rw [coe_smul_unitSphere, smul_apply, ← map_smul]
-    refine Submodule.reflection_sub_of_inner_comm
-      (by simp [norm_smul, CStarRing.norm_coe_unitary]) ?_
-    rw [inner_smul_left, inner_smul_right, hα, ← inner_conj_symm (y : E)]
+    obtain ⟨e, he⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq_of_norm_eq 𝕜
+      ((norm_eq_of_mem_sphere x).trans (norm_eq_of_mem_sphere y).symm)
+    exact ⟨e, Subtype.ext he⟩
 
 end InnerProduct
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import TauCeti.GroupTheory.Coxeter.StrongExchange
 public import Mathlib.Order.RelSeries
 import Mathlib.Data.List.GetD

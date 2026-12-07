@@ -11,9 +11,12 @@ public import TauCeti.GroupTheory.GroupAction.Effective
 public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.Quotient
 import TauCeti.Algebra.Lie.Quotient
+import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
+import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.Geometry.Manifold.Submersion.Split
 
 /-!
 # Quotients of Lie groups by closed normal subgroups
@@ -35,7 +38,12 @@ of `G ⧸ N` is smooth, and describes its Lie algebra and its actions.
 * **The first isomorphism theorem.** A surjective smooth homomorphism `φ : G → G'` of
   finite-dimensional Lie groups with surjective Lie map induces a diffeomorphism `G ⧸ ker φ ≃ G'`
   (`Subgroup.quotientKerDiffeomorph`), since the Lie map of the descended homomorphism is injective
-  (`Subgroup.injective_lieMap_quotientLiftSmoothHom`).
+  (`Subgroup.injective_lieMap_quotientLiftSmoothHom`). Such a homomorphism is a submersion
+  (`ContMDiffMonoidMorphism.isSubmersion_of_surjective_lieMap`, in
+  `TauCeti.Geometry.Lie.Submersion`), `dim G' + dim N = dim G` for its
+  kernel `N` (`Subgroup.finrank_add_finrank_lieSubalgebraOfSubgroup_of_ker_eq`), and the kernel of
+  its differential at `g` is the tangent space `𝔫 · g` of the coset `N g`
+  (`Subgroup.ker_mfderiv_eq_orbitTangent_of_ker_eq`).
 * **The Lie algebra.** The Lie map of `π`, its differential at the identity read on
   left-invariant derivations, is surjective
   (`Subgroup.surjective_lieMap_quotientMkSmoothHom`), and its kernel is the Lie algebra
@@ -407,6 +415,53 @@ theorem quotientKerDiffeomorph_symm_apply [N.Normal] (hN : IsClosed (N : Set G))
     (quotientKerDiffeomorph I hN φ hφ hsurj hlie).symm (φ g) = (g : G ⧸ N) := by
   let _ := quotientChartedSpaceOfIsClosed I hN
   rw [← quotientKerDiffeomorph_mk hN φ hφ hsurj hlie, Diffeomorph.symm_apply_apply]
+
+/-- **Dimensions in the first isomorphism theorem.** If `N` is the kernel of a surjective smooth
+homomorphism `φ : G → G'` with surjective Lie map, then `dim G' + dim N = dim G`. -/
+theorem finrank_add_finrank_lieSubalgebraOfSubgroup_of_ker_eq [N.Normal]
+    (hN : IsClosed (N : Set G)) (φ : ContMDiffMonoidMorphism I I' ∞ G G')
+    (hφ : φ.toMonoidHom.ker = N) (hsurj : Surjective φ) (hlie : Surjective (lieMap φ)) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    Module.finrank ℝ E' + Module.finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule =
+      Module.finrank ℝ E := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ := quotientChartedSpaceOfIsClosed I hN
+  -- `G ⧸ N` is diffeomorphic to `G'`, so their models, the tangent spaces, have the same
+  -- dimension.
+  have h : Module.finrank ℝ (QuotientModelSpace I N) = Module.finrank ℝ E' :=
+    ((quotientKerDiffeomorph I hN φ hφ hsurj hlie).mfderivToContinuousLinearEquiv
+    (by simp) 1).toLinearEquiv.finrank_eq
+  rw [← h]
+  exact finrank_quotientModelSpace_add_finrank_lieSubalgebraOfSubgroup I N hN
+
+/-- **The vertical directions of a homomorphism are the directions of its kernel.** If `N` is the
+kernel of a surjective smooth homomorphism `φ : G → G'` with surjective Lie map, then at every `g`
+the kernel of `dφ_g` is the tangent space `𝔫 · g` of the orbit `N g` of left multiplication, for
+the closed-subgroup Lie group structure of `N`. -/
+theorem ker_mfderiv_eq_orbitTangent_of_ker_eq [N.Normal] (hN : IsClosed (N : Set G))
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : φ.toMonoidHom.ker = N)
+    (hsurj : Surjective φ) (hlie : Surjective (lieMap φ)) (g : G) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
+    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
+    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).contMDiffSMul (I'' := I)
+      (M := G)
+    (mfderiv I I' φ g).ker = (InfinitesimalAction.fundamental
+      𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) N I G).orbitTangent g := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.contMDiffSMul (I'' := I) (M := G)
+  -- Left multiplication by `N` is free, and `φ` is constant on its orbits.
+  have hstab : MulAction.stabilizer N g = ⊥ := eq_bot_iff.2 fun k hk ↦ by
+    rw [MulAction.mem_stabilizer_iff, smul_def, smul_eq_mul, mul_eq_right] at hk
+    exact mem_bot.2 (OneMemClass.coe_eq_one.1 hk)
+  refine ker_mfderiv_eq_orbitTangent_fundamental (Lie.isotropy_eq_bot_of_stabilizer_eq_bot hstab)
+    (Filter.Eventually.of_forall fun k ↦ ?_) (φ.surjective_mfderiv_of_surjective_lieMap hlie g)
+    (finrank_add_finrank_lieSubalgebraOfSubgroup_of_ker_eq hN φ hφ hsurj hlie)
+  have hk : φ k = 1 := MonoidHom.mem_ker.1 (hφ ▸ k.property)
+  rw [smul_def, smul_eq_mul, map_mul, hk, one_mul]
 
 end FirstIsomorphism
 

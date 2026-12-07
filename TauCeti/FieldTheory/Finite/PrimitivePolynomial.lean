@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.FieldTheory.Finite.Irreducible
-public import TauCeti.FieldTheory.Finite.MinpolyOrbit
+public import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 
@@ -144,43 +144,14 @@ theorem finite_setOf_isPrimitivePolynomial (r : ℕ) :
   (finite_monicIrreduciblesOfDegree K r).subset fun _ ⟨hp, hr⟩ ↦
     hr ▸ hp.mem_monicIrreduciblesOfDegree
 
-/-- An element of order `q ^ [L : K] - 1` in a finite extension `L` of `K` has a minimal
-polynomial of degree at least `[L : K]`: the element is fixed by `y ↦ y ^ (q ^ d)` with `d` that
-degree, so its order divides `q ^ d - 1`. -/
-private theorem finrank_le_natDegree_minpoly {L : Type*} [Field L] [Algebra K L]
-    [FiniteDimensional K L] {x : L} (hx : orderOf x = Nat.card K ^ Module.finrank K L - 1) :
-    Module.finrank K L ≤ (minpoly K x).natDegree := by
-  have hint : IsIntegral K x := .of_finite K x
-  set d := (minpoly K x).natDegree
-  have hq : 1 < Nat.card K := Finite.one_lt_card
-  have hd : 0 < d := minpoly.natDegree_pos hint
-  have hr : 1 < Nat.card K ^ Module.finrank K L := Nat.one_lt_pow Module.finrank_pos.ne' hq
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    rw [orderOf_zero] at hx
-    omega
-  have hfix : x ^ Nat.card K ^ d = x := by
-    have := Fintype.ofFinite K
-    rw [Nat.card_eq_fintype_card]
-    exact TauCeti.FiniteField.pow_card_pow_natDegree_minpoly K hint
-  have hpos : 0 < Nat.card K ^ d - 1 := by
-    have := Nat.one_lt_pow hd.ne' hq
-    omega
-  have hone : x ^ (Nat.card K ^ d - 1) = 1 := by
-    refine mul_right_cancel₀ hx0 ?_
-    rw [pow_sub_one_mul (pow_pos (by omega) d).ne', hfix, one_mul]
-  have hle := Nat.le_of_dvd hpos (hx ▸ orderOf_dvd_of_pow_eq_one hone)
-  exact (Nat.pow_le_pow_iff_right hq).mp (by omega)
-
 /-- Over a finite extension `L` of a finite field `K` with `q` elements, the minimal polynomial of
 an element of multiplicative order `q ^ [L : K] - 1` (a generator of `Lˣ`) is primitive, of
 degree `[L : K]`. -/
 theorem isPrimitivePolynomial_minpoly {L : Type*} [Field L] [Algebra K L] [FiniteDimensional K L]
     {x : L} (hx : orderOf x = Nat.card K ^ Module.finrank K L - 1) :
     (minpoly K x).IsPrimitivePolynomial ∧ (minpoly K x).natDegree = Module.finrank K L := by
-  have hint : IsIntegral K x := .of_finite K x
-  have hdeg : (minpoly K x).natDegree = Module.finrank K L :=
-    le_antisymm (minpoly.natDegree_le x) (finrank_le_natDegree_minpoly hx)
+  obtain ⟨hint, hdeg⟩ :=
+    TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq Module.finrank_pos hx
   exact ⟨(isPrimitivePolynomial_iff_orderOf_eq (minpoly.aeval K x)).mpr
     ⟨minpoly.monic hint, minpoly.irreducible hint, by rw [hdeg, hx]⟩, hdeg⟩
 

@@ -77,8 +77,12 @@ pseudo-gradients its coefficients reduce modulo two to the numbers of points of 
 `(X, X)` with the same orientation data at both ends it is the identity
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedPairMap_self`). Whether it commutes with the
 integral Morse boundaries is reduced to signed counts of broken configurations in
-`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.Commutation`; that these counts agree, which needs
-the oriented ends of the one-dimensional intersections, is not proved.
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.Commutation`. In
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap` these counts are shown to agree
+using the oriented ends of the one-dimensional intersections
+(`IsMorseSmalePair.finsum_mem_targetBrokenPairSign_eq_finsum_mem_sourceBrokenPairSign`), so the
+map commutes with the integral Morse boundaries
+(`IsMorseSmalePair.signedMorseBoundary_comp_signedPairMap`).
 
 ## Main definitions
 

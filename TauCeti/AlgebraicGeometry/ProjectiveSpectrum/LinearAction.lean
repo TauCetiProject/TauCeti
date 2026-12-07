@@ -133,6 +133,14 @@ noncomputable def symmetricAlgebraAut :
 theorem symmetricAlgebraAut_apply (e : M ≃ₗ[R] M) :
     (symmetricAlgebraAut R e).asIso = symmetricAlgebraMapIso R e.symm := (rfl)
 
+/-- The automorphism attached to a linear automorphism lies over the coefficient ring: it commutes
+with the structure morphism `TauCeti.SymmetricAlgebra.projToSpec`. -/
+-- Preserve this square before simplifying the automorphism to `Proj.map`.
+@[reassoc (attr := simp↓)]
+theorem symmetricAlgebraAut_hom_projToSpec (e : M ≃ₗ[R] M) :
+    (symmetricAlgebraAut R e).asIso.hom ≫ projToSpec R M = projToSpec R M := by
+  rw [symmetricAlgebraAut_apply, symmetricAlgebraMapIso_hom_projToSpec]
+
 variable {G : Type v} [Monoid G]
 
 /-- A linear group action gives an action on `Proj(Sym M)` by scheme automorphisms.

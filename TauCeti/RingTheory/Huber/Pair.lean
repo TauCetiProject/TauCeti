@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Ring.Subring
 
 import TauCeti.RingTheory.Huber.RingOfDefinition
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.IntegralClosure.Quotient
 
 /-!
 # Huber pairs
@@ -70,6 +71,10 @@ than selected by a typeclass.
   the quotient ideal.
 * `TauCeti.Huber.Pair.Hom.isOpen_map_quotientLift`: the factorisation carries open ideals to
   ideals generating open ideals when the original morphism does.
+* `TauCeti.Huber.Pair.comap_quotient_plus`: if `J ⊆ A⁺`, the plus ring of `(A ⧸ J, (A ⧸ J)⁺)`
+  pulls back to `A⁺`, which holds for every ideal of square zero
+  (`TauCeti.Huber.Pair.coe_subset_plus_of_sq_eq_bot`). So a continuous ring map lifting a morphism
+  into the quotient pair is a morphism of Huber pairs (`TauCeti.Huber.Pair.Hom.liftQuotient`).
 
 ## Provenance
 
@@ -526,6 +531,65 @@ theorem Hom.isOpen_map_quotientLift {S : Pair A} {T : Pair B} (J : Ideal A) (f :
   rw [← Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective I, Ideal.map_map,
     ← Hom.toRingHom_quotientHom S J, ← Hom.toRingHom_comp, Hom.quotientLift_comp_quotientHom]
   exact hopen (hI.preimage (quotientHom S J).continuous_toRingHom)
+
+
+/-- If `J ⊆ A⁺`, an element of `A` lies in `A⁺` exactly when its image lies in the plus ring of the
+quotient pair `(A ⧸ J, (A ⧸ J)⁺)`. This applies to every ideal of square zero
+(`Pair.coe_subset_plus_of_sq_eq_bot`). -/
+theorem comap_quotient_plus (S : Pair A) {J : Ideal A} (hJ : (J : Set A) ⊆ S.plus) :
+    (S.quotient J).plus.comap (Ideal.Quotient.mk J) = S.plus := by
+  ext x
+  refine ⟨fun hx ↦ ?_, fun hx ↦ by simpa using (quotientHom S J).map_mem_plus x hx⟩
+  rcases subsingleton_or_nontrivial (A ⧸ J) with hA | hA
+  · -- `J = ⊤`, so `A⁺ = A`
+    exact hJ (Ideal.Quotient.subsingleton_iff.mp hA ▸ Submodule.mem_top)
+  rw [Subring.mem_comap, quotient_plus, Subalgebra.mem_toSubring, mem_integralClosure_iff] at hx
+  have := S.isRingOfIntegralElements.isIntegrallyClosedIn
+  refine Subring.isIntegrallyClosedIn_iff.mp this ?_
+  -- a monic `q` over `A⁺` sends `x` into `J ⊆ A⁺`, so `q(x)`, hence `x`, is integral over `A⁺`
+  obtain ⟨q, hqm, hqJ⟩ :=
+    (isIntegral_quotient_iff x J).1 (isIntegral_of_isIntegral_map S.plus x J hx)
+  have hq0 : q.natDegree ≠ 0 := by
+    intro h0
+    rw [Polynomial.eq_one_of_monic_natDegree_zero hqm h0, map_one] at hqJ
+    exact one_ne_zero (α := A ⧸ J) (by simpa using Ideal.Quotient.eq_zero_iff_mem.mpr hqJ)
+  exact .of_aeval_monic hqm hq0 (isIntegral_algebraMap (x := (⟨_, hJ hqJ⟩ : S.plus)))
+
+/-- An ideal of square zero consists of nilpotent elements, so it lies in every ring of integral
+elements. -/
+theorem coe_subset_plus_of_sq_eq_bot (S : Pair A) {J : Ideal A} (hJ : J ^ 2 = ⊥) :
+    (J : Set A) ⊆ S.plus := fun x hx ↦ by
+  have hx2 : x ^ 2 = 0 := by
+    rw [← Ideal.mem_bot, ← hJ]
+    exact Ideal.pow_mem_pow hx 2
+  exact S.isRingOfIntegralElements.mem_of_pow_mem two_pos (hx2 ▸ S.plus.zero_mem)
+
+/-- A continuous ring map `g : B → A` lifting a morphism `b : (B, B⁺) → (A ⧸ J, (A ⧸ J)⁺)` along an
+ideal `J ⊆ A⁺` is a morphism of Huber pairs `(B, B⁺) → (A, A⁺)`: by `Pair.comap_quotient_plus`, it
+carries `B⁺` into `A⁺`. -/
+def Hom.liftQuotient {S : Pair A} {T : Pair B} {J : Ideal A} (b : Hom T (S.quotient J))
+    (hJ : (J : Set A) ⊆ S.plus) (g : B →+* A) (hg : Continuous g)
+    (hgb : (Ideal.Quotient.mk J).comp g = b.toRingHom) : Hom T S where
+  toRingHom := g
+  continuous_toRingHom := hg
+  map_mem_plus t ht := by
+    rw [← comap_quotient_plus S hJ, Subring.mem_comap, ← RingHom.comp_apply, hgb]
+    exact b.map_mem_plus t ht
+
+/-- The ring map underlying `Pair.Hom.liftQuotient` is the given lift. -/
+@[simp]
+theorem Hom.toRingHom_liftQuotient {S : Pair A} {T : Pair B} {J : Ideal A}
+    (b : Hom T (S.quotient J)) (hJ : (J : Set A) ⊆ S.plus) (g : B →+* A) (hg : Continuous g)
+    (hgb : (Ideal.Quotient.mk J).comp g = b.toRingHom) :
+    (b.liftQuotient hJ g hg hgb).toRingHom = g := (rfl)
+
+/-- The lift `Pair.Hom.liftQuotient` recovers the morphism into the quotient pair. -/
+@[simp]
+theorem Hom.quotientHom_comp_liftQuotient {S : Pair A} {T : Pair B} {J : Ideal A}
+    (b : Hom T (S.quotient J)) (hJ : (J : Set A) ⊆ S.plus) (g : B →+* A) (hg : Continuous g)
+    (hgb : (Ideal.Quotient.mk J).comp g = b.toRingHom) :
+    (quotientHom S J).comp (b.liftQuotient hJ g hg hgb) = b :=
+  Hom.ext (by simpa using hgb)
 
 end Quotient
 

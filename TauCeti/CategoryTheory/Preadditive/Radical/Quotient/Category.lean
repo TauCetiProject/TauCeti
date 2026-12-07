@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
+import TauCeti.CategoryTheory.Preadditive.Radical.Functor
 
 /-!
 # The radical of a quotient category
@@ -23,6 +24,8 @@ quotient is the image of the Jacobson radical.
 
 * `TauCeti.MorphismIdeal.isIso_quotientFunctor_map_iff_of_le_jacobsonRadicalIdeal`: modulo an
   ideal inside the radical, a morphism is invertible exactly when its class is.
+* `TauCeti.MorphismIdeal.reflectsIsomorphisms_quotientFunctor_of_le_jacobsonRadicalIdeal`:
+  the quotient functor by an ideal inside the radical reflects isomorphisms.
 * `TauCeti.MorphismIdeal.quotientFunctor_map_mem_jacobsonRadical_iff`: the radical of `C ⧸ I`
   consists of the classes of radical morphisms.
 * `TauCeti.jacobsonRadicalIdeal_quotient_jacobsonRadicalIdeal`: `J(C ⧸ J(C)) = 0`.
@@ -67,26 +70,25 @@ theorem isIso_quotientFunctor_map_iff_of_le_jacobsonRadicalIdeal
   have : IsSplitEpi f := .mk' ⟨inv (g ≫ f) ≫ g, by rw [Category.assoc, IsIso.inv_hom_id]⟩
   exact isIso_of_mono_of_isSplitEpi f
 
+/-- The quotient functor by an ideal contained in the Jacobson radical reflects isomorphisms. -/
+lemma reflectsIsomorphisms_quotientFunctor_of_le_jacobsonRadicalIdeal
+    (hI : I ≤ jacobsonRadicalIdeal C) : I.quotientFunctor.ReflectsIsomorphisms where
+  reflects f hf := (I.isIso_quotientFunctor_map_iff_of_le_jacobsonRadicalIdeal hI f).1 hf
+
 /-- **The radical of a quotient by an ideal inside the radical**: if `I ≤ J(C)`, the class of `f`
 in `C ⧸ I` is radical exactly when `f` is radical in `C`. -/
 theorem quotientFunctor_map_mem_jacobsonRadical_iff (hI : I ≤ jacobsonRadicalIdeal C) {X Y : C}
     {f : X ⟶ Y} :
     I.quotientFunctor.map f ∈ jacobsonRadical (I.quotientFunctor.obj X) (I.quotientFunctor.obj Y)
       ↔ f ∈ jacobsonRadical X Y := by
-  simp only [mem_jacobsonRadical_iff_isIso_id_sub_comp_right]
-  refine ⟨fun h g ↦ ?_, fun h g ↦ ?_⟩
-  · rw [← I.isIso_quotientFunctor_map_iff_of_le_jacobsonRadicalIdeal hI]
-    simpa using h (I.quotientFunctor.map g)
-  · obtain ⟨g, rfl⟩ := I.quotientFunctor.map_surjective g
-    simpa using I.quotientFunctor.map_isIso (𝟙 X - f ≫ g)
+  have := I.reflectsIsomorphisms_quotientFunctor_of_le_jacobsonRadicalIdeal hI
+  exact I.quotientFunctor.map_mem_jacobsonRadical_iff f
 
 end MorphismIdeal
 
 /-- The quotient functor by the radical reflects isomorphisms. -/
-instance : (jacobsonRadicalIdeal C).quotientFunctor.ReflectsIsomorphisms where
-  reflects f _ :=
-    ((jacobsonRadicalIdeal C).isIso_quotientFunctor_map_iff_of_le_jacobsonRadicalIdeal le_rfl
-      f).1 ‹_›
+instance : (jacobsonRadicalIdeal C).quotientFunctor.ReflectsIsomorphisms :=
+  (jacobsonRadicalIdeal C).reflectsIsomorphisms_quotientFunctor_of_le_jacobsonRadicalIdeal le_rfl
 
 /-- **The quotient by the radical has zero radical**: `J(C ⧸ J(C)) = 0`. -/
 @[simp]

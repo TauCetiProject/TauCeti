@@ -8,6 +8,8 @@ module
 public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Decomposition
 public import TauCeti.KnotTheory.Grid.Differential.Square.Recut.Pairing
 import TauCeti.Algebra.BigOperators.Finset.SDiff
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Common-initial-side recuts of a rectangle followed by an initial-side pentagon

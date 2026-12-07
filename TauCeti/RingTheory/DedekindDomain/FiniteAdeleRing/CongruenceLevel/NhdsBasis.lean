@@ -65,6 +65,16 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 variable (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] (ι : Type*) [Fintype ι]
   [DecidableEq ι]
 
+private theorem hasBasis_nhds_one_map_ker_integralGL_of_hasBasis {α : Type*} {p : α → Prop}
+    {I : α → Ideal (integralAdeles R K)}
+    (hI : (𝓝 (0 : integralAdeles R K)).HasBasis p fun i ↦ (I i : Set (integralAdeles R K))) :
+    (𝓝 (1 : GL ι 𝔸ᶠ[R, K])).HasBasis p fun i ↦
+      ((Matrix.GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk (I i))).ker.map
+        (integralGL K ι) : Set (GL ι 𝔸ᶠ[R, K])) := by
+  have h := (GeneralLinear.hasBasis_nhds_one_ker_map_quotientMk ι hI).map (integralGL K ι)
+  rw [(isOpenEmbedding_integralGL K ι).map_nhds_eq, map_one] at h
+  simpa only [Subgroup.coe_map] using h
+
 /-- **The principal congruence levels form a basis of neighbourhoods of `1` in `GL_n(𝔸_f)`.** As
 `N` runs over the nonzero ideals of `R`, the images in `GL_n(𝔸_f)` of the kernels of reduction
 `GL_n(Ô) → GL_n(Ô ⧸ NÔ)`, the groups `{g ∈ GL_n(Ô) : g ≡ 1 mod NÔ}`, form a basis of
@@ -72,11 +82,9 @@ neighbourhoods of the identity. -/
 theorem hasBasis_nhds_one_map_ker_integralGL :
     (𝓝 (1 : GL ι 𝔸ᶠ[R, K])).HasBasis (fun N : Ideal R ↦ N ≠ ⊥) fun N ↦
       ((Matrix.GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk (completedIdeal K N))).ker.map
-        (integralGL K ι) : Set (GL ι 𝔸ᶠ[R, K])) := by
-  have h := (GeneralLinear.hasBasis_nhds_one_ker_map_quotientMk ι
-    (hasBasis_nhds_zero_completedIdeal (R := R) K)).map (integralGL K ι)
-  rw [(isOpenEmbedding_integralGL K ι).map_nhds_eq, map_one] at h
-  simpa only [Subgroup.coe_map] using h
+        (integralGL K ι) : Set (GL ι 𝔸ᶠ[R, K])) :=
+  hasBasis_nhds_one_map_ker_integralGL_of_hasBasis K ι
+    (hasBasis_nhds_zero_completedIdeal (R := R) K)
 
 /-- **The principal congruence levels of the positive integers form a basis of neighbourhoods of
 `1` in `GL_n(𝔸_f)`.** Over a ring `R` of characteristic zero whose quotients by nonzero ideals are
@@ -87,13 +95,10 @@ theorem hasBasis_nhds_one_map_ker_integralGL_natCast [CharZero R] [Ring.HasFinit
     (𝓝 (1 : GL ι 𝔸ᶠ[R, K])).HasBasis (fun M : ℕ ↦ M ≠ 0) fun M ↦
       ((Matrix.GeneralLinearGroup.map (n := ι)
         (Ideal.Quotient.mk (completedIdeal K (Ideal.span {(M : R)})))).ker.map
-          (integralGL K ι) : Set (GL ι 𝔸ᶠ[R, K])) := by
-  refine (hasBasis_nhds_one_map_ker_integralGL K ι).to_hasBasis (fun N hN ↦ ?_) fun M hM ↦ ?_
-  · -- A nonzero ideal `N` contains its absolute norm `[R : N]`, a positive integer.
-    refine ⟨Ideal.absNorm N, Ideal.absNorm_eq_zero_iff.not.mpr hN, Subgroup.map_mono ?_⟩
-    exact Matrix.GeneralLinearGroup.ker_map_quotientMk_mono
-      (completedIdeal_mono K ((Ideal.span_singleton_le_iff_mem N).mpr (Ideal.absNorm_mem N)))
-  · exact ⟨Ideal.span {(M : R)}, by simpa using hM, le_rfl⟩
+          (integralGL K ι) : Set (GL ι 𝔸ᶠ[R, K])) :=
+  hasBasis_nhds_one_map_ker_integralGL_of_hasBasis K ι
+    (by simpa only [← completedIdeal_span_natCast (R := R) (K := K)] using
+      hasBasis_nhds_zero_span_natCast (R := R) (K := K))
 
 /-- **The principal levels `K(N)` form a basis of neighbourhoods of `1` in `GL_n(𝔸_f)`**, as `N`
 runs over the nonzero ideals of `R`. -/

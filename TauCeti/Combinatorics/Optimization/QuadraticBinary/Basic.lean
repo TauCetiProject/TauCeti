@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Order.Filter.Extr
+public import TauCeti.Logic.Equiv.BitFlip
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Group.CompleteLattice
 import Mathlib.Data.Finset.Powerset
@@ -154,6 +155,27 @@ theorem spin_eq_one_sub_two_mul_bit (x : ι → Bool) (i : ι) : spin x i = 1 - 
 theorem bit_eq_one_sub_spin_div_two (x : ι → Bool) (i : ι) : bit x i = (1 - spin x i) / 2 := by
   cases h : x i <;> norm_num [h]
 
+/-- The total spin of a configuration is the number of sites minus twice the number of spins
+`-1`, that is, of the sites where the configuration is `true`. -/
+theorem sum_spin_eq_card_sub_two_mul_card [Fintype ι] (x : ι → Bool) :
+    ∑ i, spin x i = Fintype.card ι - 2 * #{i | x i = true} := by
+  simp only [spin_eq_one_sub_two_mul_bit, sum_sub_distrib, ← mul_sum, bit_def, sum_boole]
+  simp
+
+/-- The total spin of the configuration `x` with the spin at `i` set to `b` is the spin
+`spin (fun _ ↦ b) i` of `b` plus the total spin of `x` off `i`. -/
+theorem sum_spin_update [Fintype ι] [DecidableEq ι] (x : ι → Bool) (i : ι) (b : Bool) :
+    ∑ j, spin (Function.update x i b) j = spin (fun _ ↦ b) i + ∑ j ∈ univ.erase i, spin x j := by
+  rw [← add_sum_erase _ _ (mem_univ i)]
+  congr 1
+  · simp [spin_def]
+  · exact sum_congr rfl fun j hj ↦ by
+      simp [spin_def, Function.update_of_ne (ne_of_mem_erase hj)]
+
+/-- Flipping every variable of a configuration is an involution of `ι → Bool`. -/
+theorem involutive_not : Function.Involutive fun (x : ι → Bool) (i : ι) ↦ !x i :=
+  fun x ↦ funext fun i ↦ Bool.not_not (x i)
+
 @[simp]
 theorem bit_not (x : ι → Bool) (i : ι) : bit (fun j ↦ !x j) i = 1 - bit x i := by
   cases h : x i <;> norm_num [h]
@@ -166,6 +188,16 @@ theorem spin_not (x : ι → Bool) (i : ι) : spin (fun j ↦ !x j) i = -spin x 
 theorem spin_xor (x y : ι → Bool) (i : ι) :
     spin (fun j ↦ xor (x j) (y j)) i = spin x i * spin y i := by
   cases hx : x i <;> cases hy : y i <;> norm_num [hx, hy]
+
+@[simp]
+theorem spin_bitFlip_self [DecidableEq ι] (i : ι) (x : ι → Bool) :
+    spin (bitFlip i x) i = -spin x i := by
+  cases h : x i <;> simp [h]
+
+@[simp]
+theorem spin_bitFlip_of_ne [DecidableEq ι] {i j : ι} (h : j ≠ i) (x : ι → Bool) :
+    spin (bitFlip i x) j = spin x j := by
+  simp [spin_def, h]
 
 end BitSpin
 

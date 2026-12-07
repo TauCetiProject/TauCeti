@@ -118,6 +118,11 @@ lemma pairing_root_coroot (i j : ι) : D.pairing (D.root j) (D.coroot i) = D.car
 lemma cartan_apply_self (i : ι) : D.cartan i i = 2 := by
   rw [cartan_apply, D.pairing_root_coroot_self]
 
+/-- Adding the simple root `αᵢ` raises the pairing with `hᵢ` by `2`. -/
+lemma pairing_add_root_coroot_self (x : X) (i : ι) :
+    D.pairing (x + D.root i) (D.coroot i) = D.pairing x (D.coroot i) + 2 := by
+  rw [map_add, LinearMap.add_apply, D.pairing_root_coroot_self]
+
 lemma cartan_nonpos {i j : ι} (hij : i ≠ j) : D.cartan i j ≤ 0 := by
   rw [cartan_apply]
   exact D.pairing_root_coroot_nonpos hij
@@ -235,6 +240,16 @@ lemma pairing_root_simpleTorus (i j : ι) :
 lemma pairing_root_simpleTorus_self (i : ι) :
     D.pairing (D.root i) (D.simpleTorus i) = 2 * D.symmetrizer i := by
   rw [pairing_root_simpleTorus, cartan_apply_self, mul_comm]
+
+/-- The toral direction `dᵢ hᵢ` has infinite order: `n ↦ n • dᵢ hᵢ` is injective, since
+`⟨αᵢ, n dᵢ hᵢ⟩ = 2 dᵢ n`. -/
+lemma zsmul_simpleTorus_injective (i : ι) :
+    Function.Injective fun n : ℤ => n • D.simpleTorus i := by
+  intro m n h
+  have h' := congrArg (D.pairing (D.root i)) h
+  simp only [map_zsmul, pairing_root_simpleTorus_self, smul_eq_mul] at h'
+  have : (2 * D.symmetrizer i : ℤ) ≠ 0 := by have := D.symmetrizer_pos i; positivity
+  exact mul_right_cancel₀ this h'
 
 /-- `sᵢ (dⱼ hⱼ) = dⱼ hⱼ − aᵢⱼ (dᵢ hᵢ)`: by symmetrizability the reflections permute the toral
 directions up to multiples of one another. -/

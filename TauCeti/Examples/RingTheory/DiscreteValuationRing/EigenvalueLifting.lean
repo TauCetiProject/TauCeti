@@ -10,7 +10,7 @@ public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.PowerSeries.Inverse
-public import TauCeti.LinearAlgebra.TensorProduct.Pi
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.EigenvalueLifting
 public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
@@ -186,12 +186,12 @@ theorem companion_baseChange_residueField_one_tmul_single_one [IsLocalRing O]
   simp [ResidueField.algebraMap_eq, (residue_eq_zero_iff ϖ).2 hϖ]
 
 /-- An irreducible element `ϖ` of an integrally closed domain `O` has no square root in the
-fraction field `K` of `O`; this is `IsIntegrallyClosed.isSquare_algebraMap_iff` applied to
+fraction field `K` of `O`; this is `IsIntegrallyClosedIn.isSquare_algebraMap_iff` applied to
 `ϖ`, which is not a square in `O`. -/
 private theorem sq_ne_algebraMap_of_irreducible [IsIntegrallyClosed O] (K : Type*) [Field K]
     [Algebra O K] [IsFractionRing O K] (hϖ : Irreducible ϖ) (y : K) :
     y ^ 2 ≠ algebraMap O K ϖ := fun h ↦
-  hϖ.not_isSquare ((IsIntegrallyClosed.isSquare_algebraMap_iff K).1 ⟨y, by rw [← h, sq]⟩)
+  hϖ.not_isSquare ((IsIntegrallyClosedIn.isSquare_algebraMap_iff (A := K)).1 ⟨y, by rw [← h, sq]⟩)
 
 /-- *Necessity of a fraction-field extension*: for an irreducible element `ϖ` of an integrally
 closed domain `O`, such as a uniformizer of a DVR, the companion operator `[[0, ϖ], [1, 0]]` has

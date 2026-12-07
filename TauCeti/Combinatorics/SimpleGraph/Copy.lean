@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.SimpleGraph.Copy
+public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
+import TauCeti.Combinatorics.SimpleGraph.Subgraph
 
 /-!
-# Neighbours along a copy, and extending edge data by zero
+# Neighbours along a copy, extending edge data by zero, and copies in edge-deleted graphs
 
 Let `f` be a copy of a graph `H` in a graph `G`, that is an injective graph homomorphism, not
 necessarily induced. A family `β x y` of values on the ordered pairs of vertices of `H` extends by
@@ -32,6 +34,10 @@ gives a block-matrix representation of that of `G` (`TauCeti.signlessMatrixRepre
 Along a copy, the neighbours of a vertex map to neighbours of its image, so a weight on `G` that is
 nonnegative at the extra neighbours sums to at least as much over the neighbours of `f x` as over
 the images of those of `x`.
+
+A copy of `F` in `G.deleteEdges s` is a copy of `F` in `G` none of whose edges lies in `s`, so the
+labelled and unlabelled copy counts of `F` in `G.deleteEdges s` count the copies of `F` in `G`
+avoiding `s`.
 
 ## Main definitions
 
@@ -59,6 +65,8 @@ the images of those of `x`.
 * `SimpleGraph.Copy.sum_extendByZero_mul_extendByZero`: for locally finite `H`, the local sums
   of the extension vanish at every vertex of `G` with finitely many neighbours when those of the
   original family vanish at every vertex of `H`.
+* `SimpleGraph.labelledCopyCount_deleteEdges` and `SimpleGraph.copyCount_deleteEdges`: the copies
+  of `F` in `G.deleteEdges s` are the copies of `F` in `G` with no edge in `s`.
 -/
 
 public section
@@ -268,3 +276,51 @@ theorem sum_extendByZero_mul_extendByZero [H.LocallyFinite] (hmul : (0 : M) * 0 
 end Mul
 
 end SimpleGraph.Copy
+
+namespace SimpleGraph
+
+/-! ### Copies in edge-deleted graphs -/
+
+section DeleteEdges
+
+variable {V W : Type*} [Fintype V] (G : SimpleGraph V) (F : SimpleGraph W)
+
+/-- The labelled copies of `F` in `G.deleteEdges s` are the labelled copies of `F` in `G` none
+of whose edges lies in `s`. -/
+theorem labelledCopyCount_deleteEdges [Fintype W] (s : Set (Sym2 V)) :
+    (G.deleteEdges s).labelledCopyCount F =
+      Nat.card {f : F.Copy G // Disjoint (Sym2.map f '' F.edgeSet) s} := by
+  rw [labelledCopyCount, Fintype.card_eq_nat_card]
+  refine Nat.card_congr
+    { toFun := fun f => ⟨(Copy.ofLE _ _ (G.deleteEdges_le s)).comp f, ?_⟩
+      invFun := fun f => ⟨⟨f.val, fun {a b} hab => (deleteEdges_adj ..).2 ⟨f.val.toHom.map_adj hab,
+        fun hs => Set.disjoint_left.1 f.property
+          ⟨s(a, b), F.mem_edgeSet.2 hab, Sym2.map_mk ..⟩ hs⟩⟩, f.val.injective⟩
+      left_inv := fun _ => Copy.ext fun _ => by simp [Copy.coe_comp]
+      right_inv := fun _ => Subtype.ext <| Copy.ext fun _ => by simp }
+  rw [Set.disjoint_left]
+  rintro _ ⟨e, he, rfl⟩
+  have hf := f.toHom.map_mem_edgeSet he
+  rw [edgeSet_deleteEdges] at hf
+  exact hf.2
+
+/-- The unlabelled copies of `F` in `G.deleteEdges s` are counted by the subgraphs of `G`
+isomorphic to `F` none of whose edges lies in `s`. -/
+theorem copyCount_deleteEdges (s : Set (Sym2 V)) :
+    (G.deleteEdges s).copyCount F =
+      Nat.card {A : F.UnlabeledCopy G // Disjoint A.val.edgeSet s} := by
+  rw [copyCount, Fintype.card_eq_nat_card]
+  let ι := Copy.ofLE _ _ (G.deleteEdges_le s)
+  have hiff (M : (G.deleteEdges s).Subgraph) :
+      Nonempty (F ≃g M.coe) ↔ Nonempty (F ≃g (subgraphEquivOfLE (G.deleteEdges_le s) M).val.coe) :=
+    ⟨fun ⟨i⟩ => ⟨i.trans (ι.isoSubgraphMap M)⟩, fun ⟨i⟩ => ⟨i.trans (ι.isoSubgraphMap M).symm⟩⟩
+  have hsub (M : G.Subgraph) : M.edgeSet ⊆ (G.deleteEdges s).edgeSet ↔ Disjoint M.edgeSet s := by
+    rw [edgeSet_deleteEdges, Set.subset_sdiff, and_iff_right M.edgeSet_subset]
+  exact Nat.card_congr <| ((subgraphEquivOfLE _).subtypeEquiv hiff).trans <|
+    (Equiv.subtypeSubtypeEquivSubtypeInter _ _).trans <|
+      (Equiv.subtypeEquivRight fun M => by rw [hsub, and_comm]).trans
+        (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm
+
+end DeleteEdges
+
+end SimpleGraph
