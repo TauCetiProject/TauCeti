@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Approximation
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
@@ -43,6 +44,9 @@ least `[F' : F]`; the strict triangle inequality then forbids the relation.
   (Stichtenoth, Corollary 3.1.12).
 * `TauCeti.Place.image_eq_setOf_restrict_eq`: if `[F' : F]` distinct places of `F'` lie over
   `P`, they exhaust the fibre.
+* `TauCeti.Place.encard_setOf_degree_eq_one_le_finrank_mul`: over the same constant field, `F'`
+  has at most `[F' : F]` times as many rational places as `F`, since a rational place of `F'` lies
+  over a rational place of `F`.
 
 ## References
 
@@ -365,6 +369,35 @@ theorem image_eq_setOf_restrict_eq {P : Place k F} {α : Type*} {s : Finset α}
     (finite_setOf_restrict_eq (k' := k') (F' := F') k F P)
   rw [hRinj.ncard_image, Set.ncard_coe_finset, hsdeg]
   exact ncard_setOf_restrict_eq_le_finrank (k' := k') (F' := F') k F P
+
+/-- **A finite extension of degree `n` with the same constant field has at most `n` times as many
+rational places**: a rational place of `F'` lies over a rational place of `F`, and each place of
+`F` has at most `[F' : F]` extensions (Stichtenoth, Corollary 3.1.12). The cardinalities are
+taken in `ℕ∞`, so the bound also says that `F'` has finitely many rational places when `F` does. -/
+theorem encard_setOf_degree_eq_one_le_finrank_mul :
+    {P' : Place k F' | P'.degree = 1}.encard ≤
+      Module.finrank F F' * {P : Place k F | P.degree = 1}.encard := by
+  classical
+  set S := {P : Place k F | P.degree = 1}
+  set S' := {P' : Place k F' | P'.degree = 1}
+  -- `deg P' = deg P · f(P' ∣ P)`, so a rational `P'` lies over a rational `P`.
+  have hmaps (P' : Place k F') (hP' : P' ∈ S') : P'.restrict k F ∈ S :=
+    Nat.eq_one_of_mul_eq_one_right
+      ((degree_eq_degree_restrict_mul_relativeDegree k F P').symm.trans hP')
+  rcases S.finite_or_infinite with hS | hS
+  · have hS' : S'.Finite := (hS.biUnion fun P _ ↦ finite_setOf_restrict_eq k F P).subset
+      fun P' hP' ↦ Set.mem_biUnion (hmaps P' hP') rfl
+    rw [← hS.cast_ncard_eq, ← hS'.cast_ncard_eq, Set.ncard_eq_toFinset_card _ hS,
+      Set.ncard_eq_toFinset_card _ hS']
+    norm_cast
+    refine Finset.card_le_mul_card_image_of_maps_to (f := fun P' ↦ P'.restrict k F)
+      (fun P' hP' ↦ hS.mem_toFinset.mpr (hmaps P' (hS'.mem_toFinset.mp hP'))) _ fun P _ ↦ ?_
+    refine (Finset.card_le_card fun P' hP' ↦ ?_).trans
+      ((Set.ncard_eq_toFinset_card _ (finite_setOf_restrict_eq k F P)).symm.trans_le
+        (ncard_setOf_restrict_eq_le_finrank (k' := k) (F' := F') k F P))
+    exact (Set.Finite.mem_toFinset _).mpr (Finset.mem_filter.mp hP').2
+  · rw [hS.encard_eq, ENat.mul_top (by exact_mod_cast Module.finrank_pos.ne')]
+    exact le_top
 
 end Place
 

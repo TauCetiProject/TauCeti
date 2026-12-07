@@ -57,6 +57,13 @@ curve and is `C¹` there, by uniqueness of integral curves. This holds for integ
 preconnected set of times, including those with an endpoint such as `[0, ∞)`: a forward trajectory
 starting at an equilibrium stays there.
 
+Comparing with constant curves, a curve on a preconnected parameter set whose velocity vanishes
+whenever it lies in an open set `U` stays at the point where it first meets `U`
+(`IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero`). Hence a chord of time-dependent vector
+fields vanishing on `U`, from `L₀` to `L₁`, never meets `U` when `L₀` and `L₁` have no common
+point in `U` (`IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero`). This is how a Hamiltonian
+chord is shown to stay out of a region on which its Hamiltonian vector fields vanish.
+
 ## Main declarations
 
 * `IsMIntegralCurve.antitone_comp`: `f` is antitone along `γ`.
@@ -85,6 +92,10 @@ starting at an equilibrium stays there.
   vanishes is constant.
 * `IsMIntegralCurveOn.apply_eq_of_eq_zero` and `IsMIntegralCurve.apply_eq_of_eq_zero`: an integral
   curve through a zero of the field, at which the field is `C¹`, is constant.
+* `IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero`: a curve whose velocity vanishes in an open
+  set `U` stays at the point where it meets `U`.
+* `IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero`: a chord of vector fields vanishing on an
+  open set `U`, between two sets without common point in `U`, never meets `U`.
 -/
 
 public section
@@ -190,6 +201,68 @@ theorem lt_of_mvfderiv_apply_lt_zero_of_ne_zero [IsManifold I 1 M] [T2Space M]
   exact hγ.lt_of_mvfderiv_apply_lt_zero (fun u ↦ hf _ (h u)) (fun u ↦ hvf _ (h u)) hs hst
 
 end IsMIntegralCurve
+
+/-! ### Curves whose velocity vanishes in an open set -/
+
+/-- **A curve is constant while its velocity vanishes in an open set.** Let `γ` be continuous on
+a preconnected real parameter set `s`, and let `U` be an open subset of `M`. Suppose that at every
+time of `s` at which `γ` lies in `U`, its velocity within `s` is zero. If `γ` lies in `U` at some
+time `t₀ ∈ s`, then `γ` stays at `γ t₀` throughout `s`. The times may be endpoints of `s`, and
+the curve may meet the boundary of `M`. -/
+theorem IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero [IsManifold I 1 M] [T2Space M]
+    {s : Set ℝ} {U : Set M} {t₀ t : ℝ} (hs : IsPreconnected s) (hU : IsOpen U)
+    (hγc : ContinuousOn γ s) (hγ : ∀ t ∈ s, γ t ∈ U → HasMFDerivWithinAt 𝓘(ℝ, ℝ) I γ s t 0)
+    (ht₀ : t₀ ∈ s) (hU₀ : γ t₀ ∈ U) (ht : t ∈ s) : γ t = γ t₀ := by
+  let : PreconnectedSpace s := isPreconnected_iff_preconnectedSpace.mp hs
+  -- The set of times at which `γ` is at `γ t₀` is open in `s`: near such a time `γ` stays in
+  -- `U`, so on an interval around it, it is an integral curve of the zero field through a zero
+  -- of that field, hence constant.
+  have hopen : IsOpen {t : s | γ t = γ t₀} := by
+    rw [isOpen_iff_mem_nhds]
+    rintro ⟨t, hts⟩ (htt : γ t = γ t₀)
+    obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhdsWithin_iff.1
+      ((hγc t hts).preimage_mem_nhdsWithin (hU.mem_nhds (htt ▸ hU₀)))
+    have hs' : IsPreconnected (Metric.ball t ε ∩ s) := by
+      rw [Real.ball_eq_Ioo]
+      exact (ordConnected_Ioo.inter (isPreconnected_iff_ordConnected.1 hs)).isPreconnected
+    have hγ' : IsMIntegralCurveOn γ (fun x ↦ (0 : TangentSpace I x)) (Metric.ball t ε ∩ s) :=
+      fun t' ht' ↦ by
+        rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+          ContinuousLinearMap.toSpanSingleton_zero]
+        exact (hγ t' ht'.2 (hεU ht')).mono inter_subset_right
+    have hmem : {t' | γ t' = γ t₀} ∈ 𝓝[s] t := by
+      filter_upwards [inter_mem_nhdsWithin s (Metric.ball_mem_nhds t hε)] with t' ht'
+      rw [hγ'.apply_eq_of_eq_zero hs' ⟨Metric.mem_ball_self hε, hts⟩
+        (Bundle.contMDiff_zeroSection ℝ (TangentSpace I) _) rfl ⟨ht'.2, ht'.1⟩, htt]
+    rw [nhds_subtype_eq_comap_nhdsWithin]
+    exact Filter.preimage_mem_comap hmem
+  have hall := IsClopen.eq_univ (s := {t : s | γ t = γ t₀})
+    ⟨isClosed_eq hγc.domRestrict continuous_const, hopen⟩ ⟨⟨t₀, ht₀⟩, rfl⟩
+  exact (Set.eq_univ_iff_forall.mp hall ⟨t, ht⟩ :)
+
+/-- **A chord avoids an open set in which its vector fields vanish.** Let `X_t` be time-dependent
+vector fields vanishing on an open set `U`, and let `γ` be a curve with `γ'(t) = X_t(γ(t))` for
+`t ∈ [a, b]`, velocities taken within `[a, b]`. If `γ` starts in `L₀`, ends in `L₁`, and `L₀` and
+`L₁` have no common point in `U`, then `γ` never meets `U`: on entering `U` it would stop, so it
+would stay at one point of `U` common to `L₀` and `L₁`. -/
+theorem IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero [IsManifold I 1 M] [T2Space M]
+    {U L₀ L₁ : Set M} {X : ℝ → (x : M) → TangentSpace I x} {a b t : ℝ} (hU : IsOpen U)
+    (hL : ∀ x ∈ L₀, x ∈ L₁ → x ∉ U) (hX : ∀ t ∈ Icc a b, ∀ x ∈ U, X t x = 0)
+    (hγ : ∀ t ∈ Icc a b,
+      HasMFDerivWithinAt 𝓘(ℝ, ℝ) I γ (Icc a b) t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (γ t))))
+    (ha : γ a ∈ L₀) (hb : γ b ∈ L₁) (ht : t ∈ Icc a b) : γ t ∉ U := by
+  intro htU
+  have hab : a ≤ b := ht.1.trans ht.2
+  -- In `U` the curve has velocity `0`, so it stays at `γ t`.
+  have hconst (t' : ℝ) (ht' : t' ∈ Icc a b) : γ t' = γ t :=
+    isPreconnected_Icc.apply_eq_of_hasMFDerivWithinAt_zero hU
+      (fun t' ht' ↦ (hγ t' ht').continuousWithinAt)
+      (fun t' ht' hU' ↦ by
+        have := hγ t' ht'
+        rwa [hX t' ht' _ hU', ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+          ContinuousLinearMap.toSpanSingleton_zero] at this)
+      ht htU ht'
+  exact hL _ (hconst a (left_mem_Icc.2 hab) ▸ ha) (hconst b (right_mem_Icc.2 hab) ▸ hb) htU
 
 namespace IsMIntegralCurveOn
 

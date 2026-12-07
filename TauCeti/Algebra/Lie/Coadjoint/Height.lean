@@ -341,6 +341,24 @@ theorem exists_mem_apply_ne_zero [NoZeroDivisors R] (hD : IsRootPlaneDecompositi
         (fun H' ↦ hD.lie_eq_zero H'.property hv) ⟨w, hw⟩
   exact hv0 (hsep v fun w ↦ LinearMap.mem_ker.1 (hle (hD.sup_eq_top ▸ Submodule.mem_top)))
 
+/-- **The root planes are a complement of `t`.** In a root-plane decomposition with nonzero roots
+for an invariant form, `L = t ⊕ ⨆ i, E i`. A vector `x = Σ v_i` of `t` lying in the sum of the
+planes is orthogonal to every plane
+(`TauCeti.IsRootPlane.apply_eq_zero_of_forall_lie_eq_zero`), so `B(v_j, v_j) = B(x, v_j) = 0` by
+orthogonality of distinct planes, and positivity gives `v_j = 0`. -/
+theorem isCompl_iSup [NoZeroDivisors R] [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hα : ∀ i, α i ≠ 0) : IsCompl t (⨆ i, E i) := by
+  classical
+  have := Fintype.ofFinite ι
+  refine ⟨Submodule.disjoint_def.mpr fun x hxt hxE ↦ ?_, codisjoint_iff.mpr hD.sup_eq_top⟩
+  have hxE' : x ∈ ⨆ i ∈ (univ : Finset ι), E i := by simpa only [mem_univ, iSup_true] using hxE
+  obtain ⟨v, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E x).mp hxE'
+  refine Finset.sum_eq_zero fun j _ ↦ hD.eq_zero_of_apply_self_eq_zero (v j).property ?_
+  have hj := (hD.isRootPlane j).apply_eq_zero_of_forall_lie_eq_zero hB (hα j)
+    (fun H ↦ hD.lie_eq_zero H.property hxt) (v j)
+  rwa [map_sum, LinearMap.sum_apply, Finset.sum_eq_single j
+    (fun i _ hij ↦ hD.apply_eq_zero hij (v i).property (v j).property) (by simp)] at hj
+
 /-- **The Hessian of a height in a root-plane decomposition is diagonal.** For `p, X ∈ t`,
 vectors `H, H'` of `t` and `a, b` with one vector in each plane `E i`, `i ∈ s`,
 `h_(p,X)(H + Σ a_i, H' + Σ b_i) = -Σ α_i(p) α_i(X) B(a_i, b_i)`. -/
@@ -438,35 +456,6 @@ theorem mem_dualAnnihilator_iff [Finite ι] [FiniteDimensional K L]
   ⟨hD.exists_eq_of_mem_dualAnnihilator hB hsep hα, by
     rintro ⟨p, rfl⟩
     exact hD.apply_mem_dualAnnihilator hB hα p⟩
-
-end IsRootPlaneDecomposition
-
-namespace IsRootPlaneDecomposition
-
-variable {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [LieRing L]
-  [LieAlgebra K L] {ι : Type*} {B : LinearMap.BilinForm K L} {t : Submodule K L}
-  {α : ι → Dual K t} {E : ι → Submodule K L} {J : ∀ i, Module.End K (E i)}
-
-/-- **The torus and the root planes are complementary.** In a root-plane decomposition
-`L = t + Σ E_i` with nonzero roots, for an invariant form `B`, the sum `L = t ⊕ ⨆ i, E_i` is
-direct: a vector of both vanishes on the root planes under `B`, so `B(v, v) = 0`, while `B` is
-positive definite on the sum of the root planes. -/
-theorem isCompl_iSup [Finite ι] (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L)
-    (hα : ∀ i, α i ≠ 0) : IsCompl t (⨆ i, E i) := by
-  have := Fintype.ofFinite ι
-  refine ⟨Submodule.disjoint_def.2 fun v hvt hvE ↦ ?_, codisjoint_iff.2 hD.sup_eq_top⟩
-  have h0 : B v v = 0 :=
-    (Submodule.mem_dualAnnihilator _).1 (hD.apply_mem_dualAnnihilator hB hα ⟨v, hvt⟩) v hvE
-  obtain ⟨a, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E v).1
-    (by simpa only [Finset.mem_univ, iSup_true] using hvE : v ∈ ⨆ i ∈ Finset.univ, E i)
-  -- Distinct planes are orthogonal, so `B(v, v)` is the sum of the nonnegative `B(a_i, a_i)`.
-  have hsum : B (∑ i, (a i : L)) (∑ i, (a i : L)) = ∑ i, B (a i) (a i) := by
-    simp only [map_sum, LinearMap.sum_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_eq_single i
-      (fun j _ hji ↦ hD.apply_eq_zero hji (a j).property (a i).property) (by simp)
-  have ha := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
-    hD.apply_self_nonneg (a i).property).1 (hsum ▸ h0)
-  exact Finset.sum_eq_zero fun i hi ↦ hD.eq_zero_of_apply_self_eq_zero (a i).property (ha i hi)
 
 end IsRootPlaneDecomposition
 

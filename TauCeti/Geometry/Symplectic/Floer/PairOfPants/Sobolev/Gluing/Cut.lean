@@ -47,8 +47,8 @@ of the end `q` and the sections `ι₂ σ₂` vanish for `s < -T`:
 
 * Read along the end chart, `transfer y` is `β_R ξ` plus `β_R'` times a term of the size of `ξ`,
   since the transfer with the cutoff `1` inverts the restriction on jets
-  (`TauCeti.Floer.transferCoeff_one_comp_endRestrictCoeff`). So the operator of `M` on the
-  pair-of-pants piece is `(1 - β_R) D ξ` up to that term. By the supports of the stabilizers,
+  (`TauCeti.ConformalBandChart.transferCoeff_one_restrictCoeff_one_apply`). So the operator of `M`
+  on the pair-of-pants piece is `(1 - β_R) D ξ` up to that term. By the supports of the stabilizers,
   `(1 - β_R) D' ξ = -ι₁ σ₁`, and `M'` is within `δ` of `M` on the support of `1 - β_R`, below
   `R`.
 * The cylinder piece is `D_N` of a cut-off section on which, read along the end chart,
@@ -108,16 +108,19 @@ conformal jet `v` along the end chart, multiplying it by the slow cutoff `β_R` 
 back with the far-end cutoff gives `β_R v + β_R' Φ v`, where `Φ v` is the transfer with the cutoff
 `1` of the value of the read jet placed in the `s`-derivative slot. Beyond the height `2` this is
 the inversion of the restriction by the transfer; below it both sides vanish. -/
-private theorem transferCoeff_cutoffCoeff_endRestrictCoeff {q : Puncture} {R : ℝ} (hR : 4 ≤ R)
+private theorem transferCoeff_cutoffCoeff_restrictCoeff_one {q : Puncture} {R : ℝ} (hR : 4 ≤ R)
     (ζ : ℝ × ℝ) (v : V × V × V) :
     (positiveEndBandChart q).transferCoeff cylindricalWeight (endCutoff q 1) ζ
-        (cutoffCoeff V (slowCutoff R) ζ (endRestrictCoeff q ζ v)) =
+        (cutoffCoeff V (slowCutoff R) ζ
+          ((positiveEndBandChart q).restrictCoeff cylindricalWeight (fun _ ↦ 1) ζ v)) =
       slowCutoff R ζ.1 • v + deriv (slowCutoff R) ζ.1 •
         (positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ
-          (0, (endRestrictCoeff q ζ v).1, 0) := by
+          (0, ((positiveEndBandChart q).restrictCoeff cylindricalWeight (fun _ ↦ 1) ζ v).1, 0) := by
   by_cases hζ : 2 ≤ ζ.1
   · rw [transferCoeff_endCutoff_of_add_one_le (by linarith),
-      ContinuousLinearMap.apply_cutoffCoeff, transferCoeff_one_endRestrictCoeff_apply]
+      ContinuousLinearMap.apply_cutoffCoeff,
+      (positiveEndBandChart q).transferCoeff_one_restrictCoeff_one_apply
+        (positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_ne_zero q ζ)]
   · have hR0 : 0 < R := by linarith
     have h0 : slowCutoff R ζ.1 = 0 := slowCutoff_eq_zero hR0 (by linarith)
     simp [cutoffCoeff_apply, h0,
@@ -140,14 +143,16 @@ private theorem norm_transferCoeff_one_sSlot_le (q : Puncture) (ζ : ℝ × ℝ)
   · exact abs_snd_fderiv_positiveEndChart_le q ζ
 
 /-- `‖Φ v‖ ≤ 3 ‖v‖` for the term `Φ v` of the derivative of the slow cutoff in
-`transferCoeff_cutoffCoeff_endRestrictCoeff`. -/
-private theorem norm_transferCoeff_one_endRestrictCoeff_fst_le (q : Puncture) (ζ : ℝ × ℝ)
+`transferCoeff_cutoffCoeff_restrictCoeff_one`. -/
+private theorem norm_transferCoeff_one_restrictCoeff_one_fst_le (q : Puncture) (ζ : ℝ × ℝ)
     (v : V × V × V) :
     ‖(positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ
-        (0, (endRestrictCoeff q ζ v).1, 0)‖ ≤ 3 * ‖v‖ :=
+        (0, ((positiveEndBandChart q).restrictCoeff cylindricalWeight (fun _ ↦ 1) ζ v).1, 0)‖ ≤
+      3 * ‖v‖ :=
   (norm_transferCoeff_one_sSlot_le q ζ _).trans ((norm_fst_le _).trans
-    (((endRestrictCoeff q ζ).le_opNorm v).trans
-      (mul_le_mul_of_nonneg_right (norm_endRestrictCoeff_le q ζ) (norm_nonneg v))))
+    (((positiveEndBandChart q).restrictCoeff cylindricalWeight (fun _ ↦ 1) ζ).le_opNorm v |>.trans
+      (mul_le_mul_of_nonneg_right (norm_restrictCoeff_one_positiveEndBandChart_le q ζ)
+        (norm_nonneg v))))
 
 /-- **The pointwise estimate of the pair-of-pants piece.** At a point of height `s` of the end
 chart, let `m` and `m'` be the coefficients of `D` and `D'`, `v` the jet of `ξ` and `i₁`, `i₂` the
@@ -292,11 +297,12 @@ private theorem norm_coprod_endCut_fst_le {q : Puncture} {R δ d B T : ℝ} (hR 
       ConformalBandChart.transfer_apply,
       LinearIsometryEquiv.symm_apply_apply, X, I₁]
   have hy : (y : Lp (V × V × V) 2 stripMeasure) =ᵐ[stripMeasure] fun ζ ↦
-      cutoffCoeff V (slowCutoff R) ζ (endRestrictCoeff q ζ (X ζ)) := by
+      cutoffCoeff V (slowCutoff R) ζ
+        ((positiveEndBandChart q).restrictCoeff cylindricalWeight (fun _ ↦ 1) ζ (X ζ)) := by
     filter_upwards [coeFn_cutoffL (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
         (endRestrictL q x),
-      coeFn_jetOperator (memLp_endRestrictCoeff (V := V) q) X] with ζ h₁ h₂
-    rw [h₁, coe_endRestrictL, endRestrict_apply, h₂]
+      coeFn_jetOperator (memLp_restrictCoeff_one_positiveEndBandChart (V := V) q) X] with ζ h₁ h₂
+    rw [h₁, coe_endRestrictL, ConformalBandChart.restrict_apply, h₂]
   rw [← LinearIsometryEquiv.norm_map (positiveEndBandChart q).lpEquiv.symm, hpiece,
     ← Submodule.norm_coe x, ← LinearIsometryEquiv.norm_map (positiveEndBandChart q).lpEquiv.symm]
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
@@ -317,9 +323,9 @@ private theorem norm_coprod_endCut_fst_le {q : Puncture} {R δ d B T : ℝ} (hR 
     (quasiMeasurePreserving_positiveEndChart q).ae hMB] with ζ h₁ h₂ h₃ h₄ h₅ hk hI₁ hI₂ hc hB
   rw [fst_positiveEndCoord_positiveEndChart] at hc
   rw [h₁, Pi.add_apply, h₂, h₃, Pi.sub_apply, h₄, h₅,
-    transferCoeff_cutoffCoeff_endRestrictCoeff hR]
+    transferCoeff_cutoffCoeff_restrictCoeff_one hR]
   exact norm_apply_sub_slowCutoff_add_le hR hTR hδ (hd _) hB
-    (norm_transferCoeff_one_endRestrictCoeff_fst_le q ζ (X ζ)) hk hI₁ hI₂ hc
+    (norm_transferCoeff_one_restrictCoeff_one_fst_le q ζ (X ζ)) hk hI₁ hI₂ hc
 
 /-- **The cylinder piece nearly lies in the kernel.** Let `(ξ, σ₁, σ₂)` lie in the kernel of the
 stabilized glued operator, with `ι₁ σ₁` vanishing beyond the height `T ≤ R / 2` and `ι₂ σ₂` for
@@ -366,14 +372,15 @@ private theorem norm_coprod_endCut_snd_le {q : Puncture} {R ε d B T : ℝ} (hR 
           (endRestrictL q x : Lp (V × V × V) 2 stripMeasure) ζ := by
     filter_upwards [Lp.coeFn_neg (translateLp (-(2 * R)) (ι₂ σ.2)),
       coeFn_jetOperator hG (endRestrictL q x : Lp (V × V × V) 2 stripMeasure),
-      coeFn_jetOperator (memLp_endRestrictCoeff (V := V) q) X, ae_kernel_positiveEndChart hM' hx,
+      coeFn_jetOperator (memLp_restrictCoeff_one_positiveEndBandChart (V := V) q) X,
+      ae_kernel_positiveEndChart hM' hx,
       ae_lpEquiv_symm_eq_zero hι₁ σ.1,
       ae_translateLp_eq_zero_of_lt_neg_sub hι₂ (-(2 * R)) σ.2] with ζ h₁ h₂ h₃ hk hI₁ hI₂
-    rw [h₁, Pi.neg_apply, h₂, coe_endRestrictL, endRestrict_apply, h₃,
+    rw [h₁, Pi.neg_apply, h₂, coe_endRestrictL, ConformalBandChart.restrict_apply, h₃,
       ContinuousLinearMap.comp_apply]
     -- Wherever `β_R ≠ 0`, the height is at least `2`, where the transfer inverts the restriction.
     have hinv (h2 : 2 ≤ ζ.1) :=
-      transferCoeff_endCutoff_endRestrictCoeff_of_add_one_le (q := q) (T := 1)
+      transferCoeff_endCutoff_restrictCoeff_one_of_add_one_le (q := q) (T := 1)
         (by linarith) (X ζ)
     have hk' : M' (positiveEndChart q ζ) (X ζ) =
         -((positiveEndBandChart q).lpEquiv.symm (ι₁ σ.1) ζ + translateLp (-(2 * R)) (ι₂ σ.2) ζ) :=
