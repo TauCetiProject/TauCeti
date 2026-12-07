@@ -197,14 +197,13 @@ private theorem sum_sum_add_mul_add_mul_inv [Fintype F] (hψ : ψ ≠ 1) (a : F�
 
 /-- **The squared Kloosterman sum by sum and ratio.** Over a finite field `F` with `q` elements,
 for a nontrivial `ψ` with values in a domain and every unit `a`,
-`Kl₂(ψ, a)² - q = 1 + ∑_{s ∈ Fˣ} ∑_{z ∈ F} ψ (s + a / (s z (1 - z)))`, with `0⁻¹ = 0`. The pair
-`(x, y)` of `Kl₂(ψ, a)² = ∑_{x, y} ψ (x + y + a (x + y) / (x y))` is written as `(s z, s (1 - z))`
-with `s = x + y`; the pairs with `x + y = 0` contribute `q - 1`. -/
+`Kl₂(ψ, a)² - q = 1 + ∑_{s ∈ Fˣ} ∑_{z ∈ F} ψ (s + a / (s z (1 - z)))`, with `0⁻¹ = 0`. -/
 theorem sq_hyperKloosterman_two_sub_card_eq_one_add_sum [Fintype F] [DecidableEq F]
     (hψ : ψ ≠ 1) (a : Fˣ) :
     hyperKloosterman F 2 ψ a ^ 2 - Nat.card F =
       1 + ∑ s : Fˣ, ∑ z : F, ψ (s + a * (s * (z * (1 - z)))⁻¹) := by
-  -- substitute `y = s - x`, so that `x + y = s`
+  -- write the pair `(x, y)` as `(s z, s (1 - z))` with `s = x + y`; the pairs with `x + y = 0`
+  -- contribute `q - 1`. First substitute `y = s - x`, so that `x + y = s`
   have h₁ (x : F) : ∑ y : F, ψ (x + y + a * (x + y) * (x * y)⁻¹) =
       ∑ s : F, ψ (s + a * s * (x * (s - x))⁻¹) :=
     (Fintype.sum_equiv (Equiv.subRight x) _ _ fun s ↦ by

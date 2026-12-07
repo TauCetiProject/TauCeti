@@ -69,25 +69,10 @@ namespace TauCeti
 variable {F : Type*} [Field F] [Fintype F] [DecidableEq F] {K : Type*} [CommRing K] [IsDomain K]
   {ψ : AddChar F K}
 
-omit [IsDomain K] in
-/-- In odd characteristic the quadratic Gauss sum of the trivial additive character vanishes, as
-`ρ` sums to zero. -/
-private theorem gaussSum_quadraticChar_inv_one (hF : ringChar F ≠ 2) :
-    gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom K)) (1 : AddChar F K)⁻¹ = 0 := by
-  simp only [gaussSum, inv_one, one_apply, mul_one, MulChar.ringHomComp_apply, eq_intCast]
-  rw [← Int.cast_sum, quadraticChar_sum_zero hF, Int.cast_zero]
-
-/-- The quadratic Gauss sum `g = ∑_y ρ(y) ψ (-y)` times `ρ(v)` is the shifted Gauss sum
-`∑_y ρ(y) ψ (-(y v))`. -/
-private theorem gaussSum_mul_quadraticChar (hF : ringChar F ≠ 2) (hψ : ψ ≠ 1) (v : F) :
-    gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom K)) ψ⁻¹ * quadraticChar F v =
-      ∑ y : F, (quadraticChar F y : K) * ψ (-(y * v)) := by
-  have h := sum_quadraticChar_mul_addChar_mul hF hψ (-v)
-  have h₁ := sum_quadraticChar_mul_addChar_mul hF hψ (-1)
-  simp only [mul_neg, mul_one] at h h₁
-  simp only [gaussSum, AddChar.inv_apply, MulChar.ringHomComp_apply, eq_intCast]
-  rw [h₁, h, neg_eq_neg_one_mul v, map_mul, Int.cast_mul]
-  ring
+omit [Fintype F] [DecidableEq F] in
+/-- In odd characteristic `4` is a unit. -/
+private theorem four_ne_zero_of_ringChar_ne_two (hF : ringChar F ≠ 2) : (4 : F) ≠ 0 := by
+  simpa [show (4 : F) = 2 * 2 by norm_num] using Ring.two_ne_zero hF
 
 /-- For a unit `b = 4a`, substituting `z = (1 + w) / 2`, so that `z (1 - z) = (1 - w²) / 4`, and
 grouping `w` by `v = w²`, which has `1 + ρ(v)` square roots, gives
@@ -98,7 +83,7 @@ private theorem sum_addChar_add_mul_mul_one_sub_inv (hF : ringChar F ≠ 2) (hψ
     ∑ z : F, ψ (s + a * (s * (z * (1 - z)))⁻¹) =
       ∑ v : F, (quadraticChar F v : K) * ψ (s + b * (s * (1 - v))⁻¹) := by
   have h2 : (2 : F) ≠ 0 := Ring.two_ne_zero hF
-  have h4 : (4 : F) ≠ 0 := by simpa [show (4 : F) = 2 * 2 by norm_num] using h2
+  have h4 := four_ne_zero_of_ringChar_ne_two hF
   have h₁ : ∑ z : F, ψ (s + a * (s * (z * (1 - z)))⁻¹) =
       ∑ w : F, ψ (s + b * (s * (1 - 1 * w ^ 2))⁻¹) := by
     refine (Fintype.sum_equiv ((Equiv.addLeft 1).trans (Equiv.divRight₀ 2 h2))
@@ -141,7 +126,9 @@ private theorem gaussSum_mul_sum_sum_eq_sub (hF : ringChar F ≠ 2) (hψ : ψ �
       ∑ y : Fˣ, (quadraticChar F y : K) * ψ (-y) := by
     rw [gaussSum, Fintype.sum_eq_add_sum_units]
     simp
-  have hgρ (v : F) := gaussSum_mul_quadraticChar hF hψ v
+  have hgρ (v : F) : gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom K)) ψ⁻¹ *
+      quadraticChar F v = ∑ y : F, (quadraticChar F y : K) * ψ (-(y * v)) := by
+    simpa only [AddChar.inv_apply] using gaussSum_mul_quadraticChar hF (inv_ne_one.mpr hψ) v
   set g := gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom K)) ψ⁻¹
   -- expand `g ρ(v) = ∑_y ρ(y) ψ (-(y v))` and substitute `v = 1 - t`
   have h₁ (s : Fˣ) : g * ∑ v : F, (quadraticChar F v : K) * ψ (s + b * (s * (1 - v))⁻¹) =
@@ -173,9 +160,9 @@ theorem gaussSum_mul_sq_hyperKloosterman_two_sub_card_eq_quadraticHypergeometric
         (hyperKloosterman F 2 ψ a ^ 2 - Nat.card F) =
       quadraticHypergeometricSum F 3 ψ (4 * a) := by
   rcases eq_or_ne ψ 1 with rfl | hψ
-  · rw [gaussSum_quadraticChar_inv_one hF, zero_mul, quadraticHypergeometricSum_one_addChar hF]
-  have h4 : (4 : F) ≠ 0 := by
-    simpa [show (4 : F) = 2 * 2 by norm_num] using Ring.two_ne_zero hF
+  · rw [inv_one, gaussSum_quadraticChar_one_right hF, zero_mul,
+      quadraticHypergeometricSum_one_addChar_succ hF]
+  have h4 := four_ne_zero_of_ringChar_ne_two hF
   have hb : ((Units.mk0 4 h4 * a : Fˣ) : F) = 4 * a := by rw [Units.val_mul, Units.val_mk0]
   rw [← hb, quadraticHypergeometricSum_eq_sum_mul_hyperKloosterman,
     sq_hyperKloosterman_two_sub_card_eq_one_add_sum hψ,
@@ -193,9 +180,9 @@ theorem gaussSum_mul_orthogonalSum_sub_card_eq_quadraticHypergeometricSum (hF : 
         (orthogonalSum F n ψ a - Nat.card F) =
       quadraticHypergeometricSum F (2 * n + 1) ψ (4 * a) := by
   rcases eq_or_ne ψ 1 with rfl | hψ
-  · rw [gaussSum_quadraticChar_inv_one hF, zero_mul, quadraticHypergeometricSum_one_addChar hF]
-  have h4 : (4 : F) ≠ 0 := by
-    simpa [show (4 : F) = 2 * 2 by norm_num] using Ring.two_ne_zero hF
+  · rw [inv_one, gaussSum_quadraticChar_one_right hF, zero_mul,
+      quadraticHypergeometricSum_one_addChar_succ hF]
+  have h4 := four_ne_zero_of_ringChar_ne_two hF
   -- both sides are convolutions with the hyper-Kloosterman sums of rank `2n - 2`; substitute
   -- `u ↦ 4 u` in the convolution for `H_{2n+1}`
   have hb (u : Fˣ) : ((Units.mk0 4 h4 * u : Fˣ) : F) = 4 * u := by

@@ -41,7 +41,7 @@ are the trace functions of Katz's hypergeometric sheaves with these parameters.
   `H_N(ψ, b) = ∑_{y ∈ Fˣ} ρ(y) ψ (-y) Kl_N(ψ, b y)`.
 * `TauCeti.quadraticHypergeometricSum_add`: the convolution
   `H_{j+k}(ψ, b) = ∑_{u ∈ Fˣ} H_j(ψ, u) Kl_k(ψ, u⁻¹ b)`.
-* `TauCeti.quadraticHypergeometricSum_one_addChar`: in odd characteristic, for the trivial
+* `TauCeti.quadraticHypergeometricSum_one_addChar_succ`: in odd characteristic, for the trivial
   additive character, `H_{N+1}(1, b) = 0`.
 
 ## References
@@ -132,10 +132,9 @@ theorem quadraticHypergeometricSum_add [Fintype F] [DecidableEq F] (j k : ℕ) (
   ring
 
 /-- In odd characteristic, for the trivial additive character, the quadratic hypergeometric sum
-with at least one upper parameter vanishes: the twist `∑_y ρ(y) Kl_{N+1}(1, b y)` is
-`(#F - 1) ^ N ∑_y ρ(y) = 0`. -/
+with at least one upper parameter vanishes. -/
 @[simp]
-theorem quadraticHypergeometricSum_one_addChar (hF : ringChar F ≠ 2) (N : ℕ) (b : F) :
+theorem quadraticHypergeometricSum_one_addChar_succ (hF : ringChar F ≠ 2) (N : ℕ) (b : F) :
     quadraticHypergeometricSum F (N + 1) (1 : AddChar F K) b = 0 := by
   classical
   have := Fintype.ofFinite F
@@ -145,8 +144,8 @@ theorem quadraticHypergeometricSum_one_addChar (hF : ringChar F ≠ 2) (N : ℕ)
     have h := Fintype.sum_eq_add_sum_units fun y : F ↦ (quadraticChar F y : K)
     rwa [← Int.cast_sum, quadraticChar_sum_zero hF, quadraticChar_zero, Int.cast_zero, zero_add,
       eq_comm] at h
-  rw [show b = (Units.mk0 b hb : F) from rfl,
-    quadraticHypergeometricSum_eq_sum_mul_hyperKloosterman]
+  -- the twist `∑_y ρ(y) Kl_{N+1}(1, b y)` is `(#F - 1) ^ N ∑_y ρ(y) = 0`
+  rw [← Units.val_mk0 hb, quadraticHypergeometricSum_eq_sum_mul_hyperKloosterman]
   simp only [one_apply, mul_one, hyperKloosterman_one_addChar_succ, ← sum_mul, hsum,
     zero_mul]
 

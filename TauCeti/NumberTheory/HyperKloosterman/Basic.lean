@@ -177,13 +177,13 @@ theorem sum_hyperKloosterman_eq_neg_one_pow {F : Type*} [Field F] [Fintype F] [D
   simpa using congrArg (· ^ k) (AddChar.sum_units_mul_eq_neg_one ψ hψ 1)
 
 /-- Over a finite field `F`, for a nontrivial `ψ` with values in a domain, the sum
-`∑_{s ∈ Fˣ} ∑_{w ∈ F} ψ (w + s + r / (s w))`, with `0⁻¹ = 0`, is `Kl₃(ψ, r) - 1`: the terms with
-`w = 0` add up to `∑_{s ∈ Fˣ} ψ s = -1`, and the others are the sum of rank three with the last
-variable eliminated. -/
+`∑_{s ∈ Fˣ} ∑_{w ∈ F} ψ (w + s + r / (s w))`, with `0⁻¹ = 0`, is `Kl₃(ψ, r) - 1`. -/
 theorem sum_units_sum_add_add_mul_inv_eq_hyperKloosterman_three_sub_one {F : Type*} [Field F]
     [Fintype F] [DecidableEq F] {K : Type*} [CommRing K] [IsDomain K] {ψ : AddChar F K}
     (hψ : ψ ≠ 1) (r : Fˣ) :
     ∑ s : Fˣ, ∑ w : F, ψ (w + s + r * (s * w)⁻¹) = hyperKloosterman F 3 ψ r - 1 := by
+  -- the terms with `w = 0` add up to `∑_{s ∈ Fˣ} ψ s = -1`, and the others are the sum of rank
+  -- three with the last variable eliminated
   have hu : ∑ x : Fˣ, ψ x = -1 := by simpa using AddChar.sum_units_mul_eq_neg_one ψ hψ 1
   simp only [Fintype.sum_eq_add_sum_units, zero_add, mul_zero, inv_zero, add_zero,
     sum_add_distrib, hu]
