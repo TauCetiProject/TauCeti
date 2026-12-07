@@ -12,6 +12,8 @@ public import TauCeti.Combinatorics.SimpleGraph.Metric
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Degree.Domain
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Metric and `P`-polynomial association schemes
@@ -51,10 +53,6 @@ namespace IsAssocScheme
 
 variable {X : Type*} [Fintype X] {d : ℕ} {rel : X → X → Fin (d + 1)}
 
-/-- In a scheme with at least one class, the class index `1` is `1`. -/
-private theorem val_one_of_ne_zero (hd : d ≠ 0) : ((1 : Fin (d + 1)) : ℕ) = 1 := by
-  rw [Fin.val_one', Nat.mod_eq_of_lt (by omega)]
-
 /-! ### Metric schemes -/
 
 /-- If `p^k_1j = 0` whenever `k > j + 1`, a walk of length `m` in the class graph of class `1`
@@ -79,13 +77,16 @@ private theorem exists_walk_length_eq (h : IsAssocScheme rel)
     obtain rfl : x = y := (h.rel_eq_zero_iff x y).1 (Fin.ext hxy)
     exact ⟨.nil, rfl⟩
   | n + 1, x, y, hxy => by
-    have hd : d ≠ 0 := by have := (rel x y).isLt; omega
+    have h1 : ((1 : Fin (d + 1)) : ℕ) = 1 :=
+      Fin.val_one_of_two_le (by have := (rel x y).isLt; omega)
     obtain ⟨z, hxz, hzy⟩ := h.intersectionNumber_ne_zero_iff.1
       (hB ⟨n, by have := (rel x y).isLt; omega⟩ (rel x y) hxy)
     have hadj : (classGraph rel {1}).Adj x z := by
       refine (h.classGraph_adj _ x z).2 ⟨fun hxz' => ?_, hxz⟩
       rw [hxz', h.rel_self] at hxz
-      exact hd (by simpa [val_one_of_ne_zero hd] using congrArg Fin.val hxz.symm)
+      have h10 := congrArg Fin.val hxz
+      rw [h1, Fin.val_zero] at h10
+      omega
     obtain ⟨w, hw⟩ := exists_walk_length_eq h hB n z y (by rw [hzy])
     exact ⟨.cons hadj w, by rw [Walk.length_cons, hw]⟩
 
@@ -103,11 +104,12 @@ theorem metric_iff_intersectionNumber (h : IsAssocScheme rel) :
       obtain ⟨x, y, rfl⟩ := h.exists_rel_eq k
       by_contra hne
       obtain ⟨z, hxz, rfl⟩ := h.intersectionNumber_ne_zero_iff.1 hne
-      have hd : d ≠ 0 := by have := (rel x y).isLt; omega
+      have h1 : ((1 : Fin (d + 1)) : ℕ) = 1 :=
+        Fin.val_one_of_two_le (by have := (rel x y).isLt; omega)
       have hadj : (classGraph rel {1}).Adj x z := by
-        rw [← dist_eq_one_iff_adj, hm, hxz, val_one_of_ne_zero hd]
+        rw [← dist_eq_one_iff_adj, hm, hxz, h1]
       have htri := hadj.reachable.dist_triangle_left y
-      rw [hm, hm, hm, hxz, val_one_of_ne_zero hd] at htri
+      rw [hm, hm, hm, hxz, h1] at htri
       omega
     · -- A neighbour `z` of `x` one step closer to `y` has `rel z y = j`.
       obtain ⟨x, y, rfl⟩ := h.exists_rel_eq k
@@ -124,20 +126,6 @@ theorem metric_iff_intersectionNumber (h : IsAssocScheme rel) :
     omega
 
 /-! ### `P`-polynomial schemes -/
-
-/-- Subtracting from a polynomial `q` of degree at most `n + 1` the multiple of a polynomial `f`
-of degree `n + 1` with the same coefficient of `X ^ (n + 1)` leaves degree at most `n`. -/
-private theorem natDegree_sub_smul_le {q f : ℝ[X]} {n : ℕ} (hq : q.natDegree ≤ n + 1)
-    (hf : f.natDegree = n + 1) :
-    (q - (q.coeff (n + 1) / f.leadingCoeff) • f).natDegree ≤ n := by
-  have hf0 : f.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (by rintro rfl; simp at hf)
-  rw [natDegree_le_iff_coeff_eq_zero]
-  intro m hm
-  rw [coeff_sub, smul_eq_C_mul, coeff_C_mul]
-  rcases (Nat.succ_le_of_lt hm).eq_or_lt with rfl | hm'
-  · rw [leadingCoeff, hf, div_mul_cancel₀ _ (hf ▸ hf0), sub_self]
-  · rw [coeff_eq_zero_of_natDegree_lt (p := q) (by omega),
-      coeff_eq_zero_of_natDegree_lt (p := f) (by omega), mul_zero, sub_zero]
 
 /-- If `p^k_1j = 0` for `k > j + 1`, then `A_1 A_j = ∑_(l ≤ j) p^l_1j A_l + p^(j+1)_1j A_(j+1)`. -/
 private theorem adjMat_one_mul_adjMat (h : IsAssocScheme rel)
