@@ -126,6 +126,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 ## Main declarations
 
 * `ENNReal.pow_rpow_comm`: natural and real powers commute in `ℝ≥0∞`.
+* `ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow`: `x ^ ρ ≤ c * y ^ ρ` gives `x ≤ c ^ ρ⁻¹ * y` for
+  `ρ > 0`.
 * `ENNReal.le_of_rpow_le_mul_rpow_sub_one`: `X ^ r ≤ C * X ^ (r - 1)` gives `X ≤ C` for a finite
   `X`.
 * `ENNReal.rpow_le_rpow_sub_one_mul`: `a ^ r ≤ b ^ (r - 1) * a` for `a ≤ b` and `1 ≤ r`.
@@ -214,6 +216,12 @@ theorem pow_rpow_comm (x : ℝ≥0∞) (n : ℕ) (y : ℝ) : (x ^ n) ^ y = (x ^ 
 theorem rpow_rpow_div_cancel (x : ℝ≥0∞) {y : ℝ} (z : ℝ) (hy : y ≠ 0) :
     (x ^ y) ^ (z / y) = x ^ z := by
   rw [← rpow_mul, mul_div_cancel₀ z hy]
+
+/-- Taking `ρ`-th roots, `ρ > 0`: if `x ^ ρ ≤ c * y ^ ρ`, then `x ≤ c ^ ρ⁻¹ * y`. -/
+theorem le_rpow_inv_mul_of_rpow_le_mul_rpow {x y c : ℝ≥0∞} {ρ : ℝ} (hρ : 0 < ρ)
+    (h : x ^ ρ ≤ c * y ^ ρ) : x ≤ c ^ ρ⁻¹ * y := by
+  calc x ≤ (c * y ^ ρ) ^ ρ⁻¹ := (le_rpow_inv_iff hρ).2 h
+    _ = c ^ ρ⁻¹ * y := by rw [mul_rpow_of_nonneg _ _ (inv_nonneg.2 hρ.le), rpow_rpow_inv hρ.ne']
 
 /-- If `X ^ r ≤ C * X ^ (r - 1)` for a finite `X`, then `X ≤ C`. -/
 theorem le_of_rpow_le_mul_rpow_sub_one {X C : ℝ≥0∞} {r : ℝ} (hX : X ≠ ∞)
