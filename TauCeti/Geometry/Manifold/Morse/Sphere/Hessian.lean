@@ -38,8 +38,8 @@ differential of the inclusion of the sphere is isometric at the centre of the ch
 * `TauCeti.criticalHessian_sphereHeight_neg`: the critical Hessian at the south pole.
 * `TauCeti.criticalHessian_sphereHeight`: the critical Hessian at a critical point `x` is
   `-h_v(x)` times the inner product.
-* `TauCeti.criticalPoints_mul_sphereHeight` and `TauCeti.isMorse_mul_sphereHeight`: for `c ≠ 0`,
-  the rescaled height `c h_v` is a Morse function with critical points `±v`.
+* `TauCeti.criticalPoints_mul_sphereHeight`: for `c ≠ 0`, the critical points of the rescaled
+  height `c h_v` are `±v`; by `TauCeti.IsMorse.const_smul` it is a Morse function.
 * `TauCeti.criticalHessian_mul_sphereHeight` and `TauCeti.manifoldMorseIndex_mul_sphereHeight`:
   the critical Hessian of the rescaled height `c h_v` at a critical point `x` is `-c h_v(x)` times
   the inner product, so its Morse index is `n` when `c h_v(x) > 0` and `0` otherwise.
@@ -116,11 +116,6 @@ theorem criticalPoints_mul_sphereHeight {c : ℝ} (hc : c ≠ 0) (v : sphere (0 
   rw [← criticalPoints_sphereHeight (n := n) v]
   exact mem_criticalPoints_scalar_comp_iff (φ := fun t ↦ c * t)
     ((contMDiff_sphereHeight (m := 1) v x).mdifferentiableAt one_ne_zero) (by simpa using hc)
-
-/-- For `c ≠ 0`, the rescaled height `c h_v` is a Morse function. -/
-theorem isMorse_mul_sphereHeight {c : ℝ} (hc : c ≠ 0) (v : sphere (0 : E) 1) :
-    IsMorse (𝓡 n) fun y ↦ c * sphereHeight v y :=
-  (isMorse_sphereHeight v).const_smul hc
 
 /-- **The Morse index of a rescaled height.** At a critical point `x` of the height `h_v`, the
 Morse index of `c h_v` is `n` when its Hessian `-c h_v(x) ⟪·, ·⟫` is negative definite, and `0`
