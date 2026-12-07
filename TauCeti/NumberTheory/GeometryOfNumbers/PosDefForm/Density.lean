@@ -283,7 +283,8 @@ theorem density_one : density (⟨1, .one⟩ : PosDefForm n) = (unitBallVolume n
   have : NeZero n := ⟨hn.ne'⟩
   simp [density_def, centerDensity_def, packingRadius_def, minimum_one, div_eq_mul_inv]
 
-/-- Every form of rank one has density `1`, so `TauCeti.PosDefForm.density_le_one` is sharp. -/
+/-- Every form of rank one has density `1`, so `TauCeti.PosDefForm.density_le_one` is attained in
+rank one (as in rank zero, `TauCeti.PosDefForm.density_fin_zero`). -/
 theorem density_fin_one (A : PosDefForm 1) : A.density = 1 := by
   have ha : 0 < A.val 0 0 := A.prop.diag_pos
   have hA : A = smulPos (A.val 0 0) ha ⟨1, .one⟩ := Subtype.ext <| by
