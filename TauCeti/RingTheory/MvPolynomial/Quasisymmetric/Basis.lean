@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Monomial
+-- `CommSemiring.strongRankCondition_of_nontrivial`, for the dimension over a commutative semiring
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import TauCeti.Combinatorics.Enumerative.Composition
 
@@ -37,6 +38,10 @@ may be prescribed arbitrarily, since the coefficient of `M_α` at the monomial o
 is `1` if `α = β` and `0` otherwise (`TauCeti.coeff_sum_single_monomialQuasisymmetric`). The basis
 is these coordinates.
 
+The construction follows the monomial basis `TauCeti.msymmBasis` of the symmetric homogeneous
+polynomials in `TauCeti/RingTheory/MvPolynomial/Symmetric/Schur/Basis.lean`, with its coordinate
+and basis-vector lemmas, its `Module.Free` and `Module.Finite` instances and its dimension formula.
+
 ## Main definitions
 
 * `TauCeti.monomialQuasisymmetricBasis σ R n`: **the monomial basis** of the quasisymmetric
@@ -47,6 +52,8 @@ is these coordinates.
 * `TauCeti.coe_monomialQuasisymmetricBasis`: the basis vectors are the `M_α`.
 * `TauCeti.monomialQuasisymmetricBasis_repr_apply`: the coordinate at `α` is the coefficient of
   any monomial `∏ᵢ x_(φ i)^(aᵢ)` of `α` along an order embedding `φ`.
+* `TauCeti.monomialQuasisymmetricBasis_repr_apply_orderEmbOfCardLe`: the coordinate at `α` is the
+  coefficient of the monomial of `α` in the first letters of `σ`; the `simp` normal form.
 * The quasisymmetric homogeneous polynomials of degree `n` are a free and finite module.
 * `TauCeti.finrank_quasisymmetricHomogeneousSubmodule`: the dimension in degree `n` is the number
   of compositions of `n` with at most `Fintype.card σ` parts.
@@ -163,6 +170,19 @@ theorem monomialQuasisymmetricBasis_repr_apply (p : quasisymmetricHomogeneousSub
   rw [h, firstLettersCoeff_apply]
   exact isQuasisymmetric_iff.mp (mem_quasisymmetricHomogeneousSubmodule.mp p.property).1 _ _
     α.val.one_le_blocksFun _ _
+
+/-- **The coordinates in the monomial basis are coefficients at the first letters**: the
+coordinate of `p` at a composition `α = (a_0, …, a_(k-1))` is the coefficient in `p` of
+`∏ᵢ x_(φ i)^(aᵢ)` for `φ` the first `k` letters of `σ`. This is the normal form of a coordinate;
+`TauCeti.monomialQuasisymmetricBasis_repr_apply` allows any order embedding `φ`. -/
+@[simp]
+theorem monomialQuasisymmetricBasis_repr_apply_orderEmbOfCardLe
+    (p : quasisymmetricHomogeneousSubmodule σ R n)
+    (α : {α : Composition n // α.length ≤ Fintype.card σ}) :
+    (monomialQuasisymmetricBasis σ R n).repr p α =
+      (p : MvPolynomial σ R).coeff (∑ i, single (Finset.univ.orderEmbOfCardLe
+        (α.property.trans_eq Finset.card_univ.symm) i) (α.val.blocksFun i)) :=
+  monomialQuasisymmetricBasis_repr_apply p α _
 
 /-- **The vectors of the monomial basis are the monomial quasisymmetric polynomials.** -/
 @[simp]

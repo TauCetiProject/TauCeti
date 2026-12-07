@@ -81,8 +81,9 @@ def ofFinsupp (t : σ →₀ ℕ) (h : t.degree = n) : Composition n where
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hi
     exact Nat.pos_of_ne_zero (mem_support_iff.mp ((t.support.mem_sort _).mp hx))
   blocks_sum := by
-    rw [← h, degree_apply, Finset.sum_eq_multiset_sum, ← Finset.sort_eq t.support (· ≤ ·),
-      Multiset.map_coe, Multiset.sum_coe]
+    -- Sorting the support permutes it, which does not change the sum.
+    rw [← h, degree_apply, ← Finset.sum_map_toList]
+    exact ((t.support.sort_perm_toList _).map t).sum_eq
 
 /-- The blocks of the composition of an exponent vector are its values on its support, sorted
 increasingly. -/
@@ -125,9 +126,7 @@ theorem ofFinsupp_sum_single (c : Composition n) {φ : Fin c.length → σ} (hφ
   classical
   set t : σ →₀ ℕ := ∑ i, Finsupp.single (φ i) (c.blocksFun i)
   have ht : ∀ i, t (φ i) = c.blocksFun i := fun i => by
-    rw [show t = (equivFunOnFinite.symm c.blocksFun).mapDomain φ from
-      (mapDomain_equivFunOnFinite_symm _ _).symm, mapDomain_apply_of_injective hφ.injective,
-      coe_equivFunOnFinite_symm]
+    simp [t, Finsupp.finsetSum_apply, Finsupp.single_apply, hφ.injective.eq_iff]
   have hsupp : t.support = Finset.univ.image φ := by
     refine (support_finsetSum_single_subset _ _ _).antisymm fun x hx => ?_
     obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
@@ -141,7 +140,8 @@ theorem ofFinsupp_sum_single (c : Composition n) {φ : Fin c.length → σ} (hφ
       (Finset.mem_univ i)) hφ
   refine Composition.ext ?_
   rw [ofFinsupp_blocks, ← Finset.listMap_orderEmbOfFin_finRange t.support hcard, ← hφ',
-    List.map_map, ← c.ofFn_blocksFun, List.ofFn_eq_map]
+    ← c.ofFn_blocksFun]
+  simp only [List.map_map, List.ofFn_eq_map]
   exact List.map_congr_left fun i _ => ht i
 
 end ofFinsupp
