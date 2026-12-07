@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.Opposite
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryProducts
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Mono
 public import Mathlib.CategoryTheory.Limits.Types.Coproducts
 public import Mathlib.CategoryTheory.Limits.Types.Pushouts
 
@@ -220,6 +221,8 @@ private theorem companionAdjunction_left_triangle {a b : CospanDbl C} (f : a ⟶
     intro η ε; dsimp only [Bicategory.leftZigzag]; bicategory
   rw [hzig]
   apply cell_ext
+  -- Normalize the bicategory's induced hom-category before applying the cell API.
+  -- Its category projections do not match LooseHom.comp_def under simp's transparency.
   dsimp only [Quiver.Hom, CategoryStruct.comp, Category.toCategoryStruct, Bicategory.homCategory,
     LooseHom.category, Bicategory.toCategoryStruct, LooseBicat.categoryStruct]
   simp only [LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def, LooseBicat.leftUnitor_hom,
@@ -228,9 +231,7 @@ private theorem companionAdjunction_left_triangle {a b : CospanDbl C} (f : a ⟶
     associator_hom, leftUnitor_hom, rightUnitorInv_hom]
   dsimp [fc, fg, companionAdjunctionUnit, companionAdjunctionCounit, companion, conjoint,
     CategoryStruct.id, LooseBicat.categoryStruct, PseudoDoubleCategoryStruct.looseId, Cospan.id]
-  have hc : pushout.inl (𝟙 b.obj) (𝟙 b.obj) = pushout.inr (𝟙 b.obj) (𝟙 b.obj) := by
-    simpa using pushout.condition (f := 𝟙 b.obj) (g := 𝟙 b.obj)
-  apply pushout.hom_ext <;> simp [hc]
+  apply pushout.hom_ext <;> simp [inl_eq_inr_of_epi_eq]
 
 private theorem companionAdjunction_right_triangle {a b : CospanDbl C} (f : a ⟶ b) :
     Bicategory.rightZigzag (B := LooseBicat (CospanDbl C)) (a := { obj := a }) (b := { obj := b })
@@ -250,6 +251,8 @@ private theorem companionAdjunction_right_triangle {a b : CospanDbl C} (f : a �
     intro η ε; dsimp only [Bicategory.rightZigzag]; bicategory
   rw [hzig]
   apply cell_ext
+  -- Normalize the bicategory's induced hom-category before applying the cell API.
+  -- Its category projections do not match LooseHom.comp_def under simp's transparency.
   dsimp only [Quiver.Hom, CategoryStruct.comp, Category.toCategoryStruct, Bicategory.homCategory,
     LooseHom.category, Bicategory.toCategoryStruct, LooseBicat.categoryStruct]
   simp only [LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def, LooseBicat.rightUnitor_hom,
@@ -258,9 +261,7 @@ private theorem companionAdjunction_right_triangle {a b : CospanDbl C} (f : a �
     associatorInv_hom, rightUnitor_hom, leftUnitorInv_hom]
   dsimp [fc, fg, companionAdjunctionUnit, companionAdjunctionCounit, companion, conjoint,
     CategoryStruct.id, LooseBicat.categoryStruct, PseudoDoubleCategoryStruct.looseId, Cospan.id]
-  have hc : pushout.inl (𝟙 b.obj) (𝟙 b.obj) = pushout.inr (𝟙 b.obj) (𝟙 b.obj) := by
-    simpa using pushout.condition (f := 𝟙 b.obj) (g := 𝟙 b.obj)
-  apply pushout.hom_ext <;> simp [hc]
+  apply pushout.hom_ext <;> simp [inl_eq_inr_of_epi_eq]
 
 /-- The companion `f_!` is left adjoint to the conjoint `f^*` in `LooseBicat (CospanDbl C)`. -/
 noncomputable def companionAdjunction {a b : CospanDbl C} (f : a ⟶ b) :
@@ -427,6 +428,43 @@ instance isFibered_srcTgt : (PseudoDoubleCategory.srcTgt (CospanDbl C)).IsFibere
     exact ⟨⟨a, b, restrict f₁.hom S f₂.hom⟩, restrictHom f₁ S f₂,
       isStronglyCartesian_restrictHom f₁ S f₂⟩
 
+private theorem restrict_right_inl {a b c d : CospanDbl C}
+    (f : a ⟶ c) (S : Loose c d) (g : b ⟶ d) :
+    S.right ≫ pushout.inr (companion f.hom).right S.left ≫
+        pushout.inl (looseComp (a := a) (b := c) (c := d) (companion f.hom) S).right
+          (conjoint g.hom).left =
+      pushout.inr
+        (looseComp (a := a) (b := c) (c := d) (companion f.hom) S).right
+        (conjoint g.hom).left := by
+  rw [← Category.assoc, ← looseComp_right, pushout.condition]
+  simp
+
+private noncomputable def restrictCompanionConjointHom {a b c d : CospanDbl C}
+    (f : a ⟶ c) (S : Loose c d) (g : b ⟶ d) :
+    Globular (a := a) (b := b) (restrict f.hom S g.hom)
+      ((companion f.hom ⊙ S) ⊙ conjoint g.hom) where
+  hom := pushout.inr (companion f.hom).right S.left ≫
+    pushout.inl (looseComp (a := a) (b := c) (c := d) (companion f.hom) S).right
+      (conjoint g.hom).left
+  left_hom := by
+    dsimp [restrict]
+    simp only [looseComp_left, Category.assoc]
+    rw [← pushout.condition_assoc]
+    simp [companion]
+  right_hom := by
+    simp only [restrict_right, looseComp_right, conjoint_right, hom_id, Category.id_comp]
+    simpa [Category.assoc] using congrArg (g.hom ≫ ·) (restrict_right_inl f S g)
+
+private noncomputable def restrictCompanionConjointInv {a b c d : CospanDbl C}
+    (f : a ⟶ c) (S : Loose c d) (g : b ⟶ d) :
+    Globular (a := a) (b := b) ((companion f.hom ⊙ S) ⊙ conjoint g.hom)
+      (restrict f.hom S g.hom) where
+  hom := pushout.desc
+    (pushout.desc S.left (𝟙 S.apex) (by dsimp [companion]; simp))
+    S.right (by dsimp [conjoint]; simp [looseComp_right])
+  left_hom := by dsimp [restrict]; simp
+  right_hom := by dsimp [restrict]; simp
+
 /-- Precomposition restriction `restrict f.hom S g.hom` is canonically globular-isomorphic to
 `(companion f.hom ⊙ S) ⊙ conjoint g.hom`. -/
 noncomputable def restrictIsoCompanionConjoint {a b c d : CospanDbl C}
@@ -434,43 +472,15 @@ noncomputable def restrictIsoCompanionConjoint {a b c d : CospanDbl C}
     GlobularIso (a := a) (b := b) (restrict f.hom S g.hom)
       (looseComp (a := a) (b := d) (c := b)
         (looseComp (a := a) (b := c) (c := d) (companion f.hom) S) (conjoint g.hom)) where
-  hom :=
-    { hom := pushout.inr (companion f.hom).right S.left ≫
-        pushout.inl (looseComp (a := a) (b := c) (c := d) (companion f.hom) S).right
-          (conjoint g.hom).left
-      left_hom := by
-        dsimp [restrict]
-        simp only [looseComp_left, Category.assoc]
-        rw [← pushout.condition_assoc]
-        simp [companion]
-      right_hom := by
-        dsimp [restrict]
-        simp only [looseComp_right, conjoint_right]
-        have hc := pushout.condition
-          (f := (looseComp (a := a) (b := c) (c := d) (companion f.hom) S).right)
-          (g := (conjoint g.hom).left)
-        rw [Category.assoc]
-        rw [← Category.assoc (S.right) (pushout.inr (companion f.hom).right S.left)]
-        have hr : (looseComp (a := a) (b := c) (c := d) (companion f.hom) S).right =
-            S.right ≫ pushout.inr (companion f.hom).right S.left :=
-          looseComp_right _ _
-        rw [← hr, hc]
-        dsimp [conjoint]
-        simp }
-  inv :=
-    { hom := pushout.desc
-        (pushout.desc S.left (𝟙 S.apex) (by dsimp [companion]; simp))
-        S.right
-        (by dsimp [conjoint]; simp [looseComp_right])
-      left_hom := by dsimp [restrict]; simp
-      right_hom := by dsimp [restrict]; simp }
+  hom := restrictCompanionConjointHom f S g
+  inv := restrictCompanionConjointInv f S g
   hom_inv_id := by
     apply cell_ext
-    dsimp [restrict]
-    simp only [vcomp_hom, cellId_hom, Category.assoc, pushout.inl_desc, pushout.inr_desc]
+    simp [restrictCompanionConjointHom, restrictCompanionConjointInv, restrict]
   inv_hom_id := by
     apply cell_ext
     simp only [vcomp_hom, cellId_hom]
+    dsimp only [restrictCompanionConjointHom, restrictCompanionConjointInv]
     apply pushout.hom_ext
     · apply pushout.hom_ext
       · have hc := pushout.condition (f := (companion f.hom).right) (g := S.left)
@@ -481,16 +491,26 @@ noncomputable def restrictIsoCompanionConjoint {a b c d : CospanDbl C}
       · simp only [pushout.inl_desc_assoc, pushout.inr_desc_assoc]
         dsimp [PseudoDoubleCategoryStruct.looseComp, Cospan.comp]
         simp
-    · have hc := pushout.condition
-        (f := (looseComp (a := a) (b := c) (c := d) (companion f.hom) S).right)
-        (g := (conjoint g.hom).left)
-      have hr : (looseComp (a := a) (b := c) (c := d) (companion f.hom) S).right =
-          S.right ≫ pushout.inr (companion f.hom).right S.left :=
-        looseComp_right _ _
-      simp only [pushout.inr_desc_assoc]
-      rw [← Category.assoc S.right, ← hr, hc]
-      dsimp [PseudoDoubleCategoryStruct.looseComp, Cospan.comp, conjoint]
+    · simp only [pushout.inr_desc_assoc]
+      rw [restrict_right_inl f S g]
+      dsimp [PseudoDoubleCategoryStruct.looseComp, Cospan.comp]
       simp
+
+@[simp]
+theorem restrictIsoCompanionConjoint_hom_hom {a b c d : CospanDbl C}
+    (f : a ⟶ c) (S : Loose c d) (g : b ⟶ d) :
+    (restrictIsoCompanionConjoint f S g).hom.hom =
+      pushout.inr (companion f.hom).right S.left ≫
+        pushout.inl (looseComp (a := a) (b := c) (c := d) (companion f.hom) S).right
+          (conjoint g.hom).left := (rfl)
+
+@[simp]
+theorem restrictIsoCompanionConjoint_inv_hom {a b c d : CospanDbl C}
+    (f : a ⟶ c) (S : Loose c d) (g : b ⟶ d) :
+    (restrictIsoCompanionConjoint f S g).inv.hom =
+      pushout.desc
+        (pushout.desc S.left (𝟙 S.apex) (by dsimp [companion]; simp))
+        S.right (by dsimp [conjoint]; simp [looseComp_right]) := (rfl)
 
 end Restriction
 
@@ -511,22 +531,36 @@ noncomputable def extend {a b c d : C} (f : a ⟶ c) (S : Cospan a b) (g : b ⟶
 theorem extend_eq {a b c d : CospanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
     extend f.hom S g.hom = (conjoint f.hom ⊙ S) ⊙ companion g.hom := (rfl)
 
+@[simp]
+theorem extend_left {a b c d : C} (f : a ⟶ c) (S : Cospan a b) (g : b ⟶ d) :
+    (extend f S g).left = pushout.inl (conjoint f).right S.left ≫
+      pushout.inl ((conjoint f).comp S).right (companion g).left := by
+  simp [extend, Cospan.comp_left]
+
+@[simp]
+theorem extend_right {a b c d : C} (f : a ⟶ c) (S : Cospan a b) (g : b ⟶ d) :
+    (extend f S g).right = pushout.inr ((conjoint f).comp S).right (companion g).left := by
+  simp [extend, Cospan.comp_right]
+
+private theorem extend_right_inl {a b c d : C} (f : a ⟶ c) (S : Cospan a b) (g : b ⟶ d) :
+    S.right ≫ pushout.inr (conjoint f).right S.left ≫
+        pushout.inl ((conjoint f).comp S).right (companion g).left =
+      g ≫ pushout.inr ((conjoint f).comp S).right (companion g).left := by
+  rw [← Category.assoc, ← Cospan.comp_right, pushout.condition]
+  rfl
+
 /-- The opcartesian cell from `S` to `extend f.hom S g.hom` over frames `(f, g)`. -/
 noncomputable def extendCell {a b c d : CospanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
     PseudoDoubleCategoryStruct.Cell S (extend f.hom S g.hom) f g where
   hom := pushout.inr (conjoint f.hom).right S.left ≫
     pushout.inl ((conjoint f.hom).comp S).right (companion g.hom).left
   left_hom := by
-    dsimp [extend, Cospan.comp, conjoint]
-    simp only [Category.assoc]
+    simp only [extend_left]
     rw [← pushout.condition_assoc]
     simp
   right_hom := by
-    have hc := (congrArg
-      (· ≫ pushout.inl ((conjoint f.hom).comp S).right (companion g.hom).left)
-      (Cospan.comp_right (conjoint f.hom) S)).symm.trans
-      (pushout.condition (f := ((conjoint f.hom).comp S).right) (g := (companion g.hom).left))
-    simpa [extend, Cospan.comp_right, companion_left, companion_right, Category.assoc] using hc
+    rw [extend_right]
+    exact extend_right_inl f.hom S g.hom
 
 @[simp]
 theorem extendCell_hom {a b c d : CospanDbl C} (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d) :
@@ -556,6 +590,35 @@ noncomputable def extendDesc {a b c d c' d' : CospanDbl C}
   left_hom := by dsimp [extend, Cospan.comp, conjoint, companion]; simp
   right_hom := by dsimp [extend, Cospan.comp, conjoint, companion]; simp
 
+@[reassoc (attr := simp)]
+theorem inl_inl_extendDesc_hom {a b c d c' d' : CospanDbl C}
+    (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d)
+    {T : Loose c' d'} {h : c ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
+    (hf : f ≫ h = f') (hg : g ≫ k = g') (θ : PseudoDoubleCategoryStruct.Cell S T f' g') :
+    pushout.inl (conjoint f.hom).right S.left ≫
+        pushout.inl ((conjoint f.hom).comp S).right (companion g.hom).left ≫
+        (extendDesc f S g hf hg θ).hom = h.hom ≫ T.left := by
+  simp [extendDesc]
+
+@[reassoc (attr := simp)]
+theorem inr_inl_extendDesc_hom {a b c d c' d' : CospanDbl C}
+    (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d)
+    {T : Loose c' d'} {h : c ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
+    (hf : f ≫ h = f') (hg : g ≫ k = g') (θ : PseudoDoubleCategoryStruct.Cell S T f' g') :
+    pushout.inr (conjoint f.hom).right S.left ≫
+        pushout.inl ((conjoint f.hom).comp S).right (companion g.hom).left ≫
+        (extendDesc f S g hf hg θ).hom = θ.hom := by
+  simp [extendDesc]
+
+@[reassoc (attr := simp)]
+theorem inr_extendDesc_hom {a b c d c' d' : CospanDbl C}
+    (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d)
+    {T : Loose c' d'} {h : c ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
+    (hf : f ≫ h = f') (hg : g ≫ k = g') (θ : PseudoDoubleCategoryStruct.Cell S T f' g') :
+    pushout.inr ((conjoint f.hom).comp S).right (companion g.hom).left ≫
+        (extendDesc f S g hf hg θ).hom = k.hom ≫ T.right := by
+  simp [extendDesc]
+
 @[simp]
 theorem vcomp_extendDesc {a b c d c' d' : CospanDbl C}
     (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d)
@@ -563,9 +626,7 @@ theorem vcomp_extendDesc {a b c d c' d' : CospanDbl C}
     (hf : f ≫ h = f') (hg : g ≫ k = g') (θ : PseudoDoubleCategoryStruct.Cell S T f' g') :
     vcomp (extendCell f S g) (extendDesc f S g hf hg θ) hf hg = θ := by
   apply cell_ext
-  simp only [vcomp_hom, extendCell_hom, Category.assoc]
-  dsimp only [extendDesc]
-  simp only [pushout.inl_desc, pushout.inr_desc]
+  simp only [vcomp_hom, extendCell_hom, Category.assoc, inr_inl_extendDesc_hom]
 
 theorem extendDesc_unique {a b c d c' d' : CospanDbl C}
     (f : a ⟶ c) (S : Loose a b) (g : b ⟶ d)
@@ -575,19 +636,12 @@ theorem extendDesc_unique {a b c d c' d' : CospanDbl C}
     (hφ : vcomp (extendCell f S g) φ hf hg = θ) :
     φ = extendDesc f S g hf hg θ := by
   apply cell_ext
-  dsimp [extend, extendDesc]
   apply pushout.hom_ext
   · apply pushout.hom_ext
-    · have hl := φ.left_hom
-      dsimp [extend, Cospan.comp, conjoint] at hl ⊢
-      simpa [Category.assoc] using hl
+    · simpa only [Category.assoc, inl_inl_extendDesc_hom, extend_left] using φ.left_hom
     · have hc := congrArg Cell.hom hφ
-      dsimp [extendCell] at hc
-      simp only [vcomp_hom, Category.assoc] at hc
-      simpa using hc
-  · have hr := φ.right_hom
-    dsimp [extend, Cospan.comp, companion] at hr ⊢
-    simpa using hr
+      simpa only [vcomp_hom, extendCell_hom, Category.assoc, inr_inl_extendDesc_hom] using hc
+  · simpa only [inr_extendDesc_hom, extend_right] using φ.right_hom
 
 /-- The morphism in `LooseArrow (CospanDbl C)` exhibiting `extend f.hom S g.hom` as an
 opcartesian extension of `S` along `(f, g)`. Exposed so its frames and cell compute in
@@ -632,9 +686,7 @@ instance isStronglyCocartesian_extendHom {a b c d : CospanDbl C}
       dsimp only [ψ₀, extendHom]
       rw [LooseArrow.comp_cell, PseudoDoubleCategory.cast_vcomp]
       apply cell_ext
-      have h := congrArg Cell.hom (vcomp_extendDesc f S g rfl rfl (φ'.cell.cast hfg.1 hfg.2))
-      rw [vcomp_hom, cast_hom] at h
-      simpa [vcomp_hom] using h
+      simp [vcomp_hom]
     · rintro ψ ⟨hψ₁, hψ₂⟩
       have hhk := (LooseArrow.isHomLift_srcTgt_iff hk₁ hk₂ ψ).mp hψ₁
       refine LooseArrow.Hom.ext hhk.1 hhk.2 ?_
@@ -707,6 +759,31 @@ noncomputable def coprodCospanCompApexIso (a b c : C) :
   inv_hom_id := by
     apply coprod.hom_ext <;> simp
 
+@[reassoc (attr := simp)]
+theorem inl_coprodCospanCompApexIso_hom (a b c : C) :
+    pushout.inl (coprodCospan a b).right (coprodCospan b c).left ≫
+        (coprodCospanCompApexIso a b c).hom =
+      coprod.desc (coprod.inl : a ⟶ a ⨿ (b ⨿ c)) (coprod.inl ≫ coprod.inr) := by
+  simp [coprodCospanCompApexIso]
+
+@[reassoc (attr := simp)]
+theorem inr_coprodCospanCompApexIso_hom (a b c : C) :
+    pushout.inr (coprodCospan a b).right (coprodCospan b c).left ≫
+        (coprodCospanCompApexIso a b c).hom = (coprod.inr : b ⨿ c ⟶ a ⨿ (b ⨿ c)) := by
+  simp [coprodCospanCompApexIso]
+
+@[reassoc (attr := simp)]
+theorem inl_coprodCospanCompApexIso_inv (a b c : C) :
+    (coprod.inl : a ⟶ a ⨿ (b ⨿ c)) ≫ (coprodCospanCompApexIso a b c).inv =
+      (coprodCospan a b).left ≫ pushout.inl (coprodCospan a b).right (coprodCospan b c).left := by
+  simp [coprodCospanCompApexIso]
+
+@[reassoc (attr := simp)]
+theorem inr_coprodCospanCompApexIso_inv (a b c : C) :
+    (coprod.inr : b ⨿ c ⟶ a ⨿ (b ⨿ c)) ≫ (coprodCospanCompApexIso a b c).inv =
+      pushout.inr (coprodCospan a b).right (coprodCospan b c).left := by
+  simp [coprodCospanCompApexIso]
+
 /-- In `CospanDbl C`, the loose composite of `coprodCospan a.obj b.obj` and
 `coprodCospan b.obj c.obj` is globular-isomorphic to the coproduct cospan with apex
 `a.obj ⨿ (b.obj ⨿ c.obj)`. -/
@@ -719,12 +796,12 @@ noncomputable def coprodCospanCompIso (a b c : CospanDbl C) :
            (coprod.inr : b.obj ⨿ c.obj ⟶ a.obj ⨿ (b.obj ⨿ c.obj)) } : Loose a c) where
   hom :=
     { hom := (coprodCospanCompApexIso a.obj b.obj c.obj).hom
-      left_hom := by simp [coprodCospanCompApexIso]
-      right_hom := by simp [coprodCospanCompApexIso] }
+      left_hom := by simp
+      right_hom := by simp }
   inv :=
     { hom := (coprodCospanCompApexIso a.obj b.obj c.obj).inv
-      left_hom := by simp [coprodCospanCompApexIso]
-      right_hom := by simp [coprodCospanCompApexIso] }
+      left_hom := by simp
+      right_hom := by simp }
   hom_inv_id := by apply cell_ext; simp
   inv_hom_id := by apply cell_ext; simp
 
@@ -772,6 +849,14 @@ noncomputable def sumCospanIsoCoprodCospan (X Y : Type u) :
   hom_inv_id := by apply cell_ext; simp
   inv_hom_id := by apply cell_ext; simp
 
+@[simp]
+theorem sumCospanIsoCoprodCospan_hom_hom (X Y : Type u) :
+    (sumCospanIsoCoprodCospan X Y).hom.hom = (Types.binaryCoproductIso X Y).inv := (rfl)
+
+@[simp]
+theorem sumCospanIsoCoprodCospan_inv_hom (X Y : Type u) :
+    (sumCospanIsoCoprodCospan X Y).inv.hom = (Types.binaryCoproductIso X Y).hom := (rfl)
+
 /-- In `CospanDbl (Type u)`, the loose composite of `X → X ⊕ Y ← Y` and `Y → Y ⊕ Z ← Z` has
 apex isomorphic to `X ⊕ Y ⊕ Z`. -/
 noncomputable def sumCospanCompApexIso (X Y Z : Type u) :
@@ -780,21 +865,68 @@ noncomputable def sumCospanCompApexIso (X Y Z : Type u) :
       GlobularIso (D := CospanDbl (Type u)) (a := ⟨X⟩) (b := ⟨Z⟩)
         (sumCospan X Y ⊙ sumCospan Y Z) (coprodCospan X Y ⊙ coprodCospan Y Z) :=
     CellIso.hcomp (sumCospanIsoCoprodCospan X Y) (sumCospanIsoCoprodCospan Y Z)
-  have hApex :
-      (Cospan.comp (sumCospan X Y) (sumCospan Y Z)).apex ≅
-        (Cospan.comp (coprodCospan X Y) (coprodCospan Y Z)).apex :=
-    { hom := hcomp.hom.hom
-      inv := hcomp.inv.hom
-      hom_inv_id := congrArg Cell.hom hcomp.hom_inv_id
-      inv_hom_id := congrArg Cell.hom hcomp.inv_hom_id }
-  hApex ≪≫ coprodCospanCompApexIso X Y Z ≪≫
+  hcomp.apexIso ≪≫ coprodCospanCompApexIso X Y Z ≪≫
     coprod.mapIso (Iso.refl X) (Types.binaryCoproductIso Y Z) ≪≫
     Types.binaryCoproductIso X (Y ⊕ Z)
+
+@[reassoc (attr := simp)]
+theorem inl_sumCospanCompApexIso_hom (X Y Z : Type u) :
+    pushout.inl (sumCospan X Y).right (sumCospan Y Z).left ≫
+        (sumCospanCompApexIso X Y Z).hom =
+      TypeCat.ofHom (Sum.elim Sum.inl (Sum.inr ∘ Sum.inl)) := by
+  suffices h : (Types.binaryCoproductIso X Y).inv ≫
+      coprod.desc (TypeCat.ofHom Sum.inl)
+        (coprod.inl ≫ (Types.binaryCoproductIso Y Z).hom ≫ TypeCat.ofHom Sum.inr) =
+        TypeCat.ofHom (Sum.elim Sum.inl (Sum.inr ∘ Sum.inl)) by
+    simpa [sumCospanCompApexIso, hcomp_hom] using h
+  apply (cancel_epi (Types.binaryCoproductIso X Y).hom).mp
+  simp only [Iso.hom_inv_id_assoc]
+  apply coprod.hom_ext
+  · rw [coprod.inl_desc, ← Category.assoc, Types.binaryCoproductIso_inl_comp_hom]
+    ext x
+    rfl
+  · rw [coprod.inr_desc, ← Category.assoc, Types.binaryCoproductIso_inl_comp_hom,
+      ← Category.assoc, Types.binaryCoproductIso_inr_comp_hom]
+    ext y
+    rfl
+
+@[reassoc (attr := simp)]
+theorem inr_sumCospanCompApexIso_hom (X Y Z : Type u) :
+    pushout.inr (sumCospan X Y).right (sumCospan Y Z).left ≫
+        (sumCospanCompApexIso X Y Z).hom = TypeCat.ofHom Sum.inr := by
+  simp [sumCospanCompApexIso, CellIso.hcomp_hom, hcomp_hom]
 
 /-- Type equivalence witnessing `(sumCospan X Y ⊙ sumCospan Y Z).apex ≃ X ⊕ Y ⊕ Z`. -/
 noncomputable def sumCospanCompApexEquiv (X Y Z : Type u) :
     (Cospan.comp (sumCospan X Y) (sumCospan Y Z)).apex ≃ X ⊕ Y ⊕ Z :=
   (sumCospanCompApexIso X Y Z).toEquiv
+
+@[simp]
+theorem sumCospanCompApexEquiv_apply_inl_inl (X Y Z : Type u) (x : X) :
+    sumCospanCompApexEquiv X Y Z
+        (pushout.inl (sumCospan X Y).right (sumCospan Y Z).left (Sum.inl x)) = Sum.inl x := by
+  exact types_congr_hom (inl_sumCospanCompApexIso_hom X Y Z) (Sum.inl x)
+
+@[simp]
+theorem sumCospanCompApexEquiv_apply_inl_inr (X Y Z : Type u) (y : Y) :
+    sumCospanCompApexEquiv X Y Z
+        (pushout.inl (sumCospan X Y).right (sumCospan Y Z).left (Sum.inr y)) =
+      Sum.inr (Sum.inl y) := by
+  exact types_congr_hom (inl_sumCospanCompApexIso_hom X Y Z) (Sum.inr y)
+
+@[simp]
+theorem sumCospanCompApexEquiv_apply_inr_inl (X Y Z : Type u) (y : Y) :
+    sumCospanCompApexEquiv X Y Z
+        (pushout.inr (sumCospan X Y).right (sumCospan Y Z).left (Sum.inl y)) =
+      Sum.inr (Sum.inl y) := by
+  exact types_congr_hom (inr_sumCospanCompApexIso_hom X Y Z) (Sum.inl y)
+
+@[simp]
+theorem sumCospanCompApexEquiv_apply_inr_inr (X Y Z : Type u) (z : Z) :
+    sumCospanCompApexEquiv X Y Z
+        (pushout.inr (sumCospan X Y).right (sumCospan Y Z).left (Sum.inr z)) =
+      Sum.inr (Sum.inr z) := by
+  exact types_congr_hom (inr_sumCospanCompApexIso_hom X Y Z) (Sum.inr z)
 
 end Types
 

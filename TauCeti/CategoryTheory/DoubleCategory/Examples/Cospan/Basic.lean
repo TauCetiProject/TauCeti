@@ -72,17 +72,6 @@ variable {C : Type u} [Category.{v} C]
 instance instCategory : Category.{v} (CospanDbl C) :=
   inferInstanceAs (Category (InducedCategory C CospanDbl.obj))
 
-/-- Tight morphisms in `CospanDbl C` are determined by their underlying morphisms in `C`. -/
-@[ext]
-theorem hom_ext {a b : CospanDbl C} {f g : a ⟶ b} (h : f.hom = g.hom) : f = g :=
-  InducedCategory.hom_ext h
-
-/-- View a morphism `f : a ⟶ b` in `C` as a tight morphism `mk a ⟶ mk b` in `CospanDbl C`.
-The body is exposed so `mkHom` computes in cell frame signatures. -/
-@[expose]
-def mkHom {a b : C} (f : a ⟶ b) : mk a ⟶ mk b :=
-  InducedCategory.homMk f
-
 @[simp]
 theorem hom_id (a : CospanDbl C) : (𝟙 a : a ⟶ a).hom = 𝟙 a.obj := (rfl)
 
@@ -90,87 +79,42 @@ theorem hom_id (a : CospanDbl C) : (𝟙 a : a ⟶ a).hom = 𝟙 a.obj := (rfl)
 theorem hom_comp {a b c : CospanDbl C} (f : a ⟶ b) (g : b ⟶ c) :
     (f ≫ g).hom = f.hom ≫ g.hom := (rfl)
 
-@[simp]
-theorem hom_mkHom {a b : C} (f : a ⟶ b) : (mkHom f).hom = f := (rfl)
-
-@[simp]
-theorem mkHom_hom {a b : CospanDbl C} (f : a ⟶ b) : mkHom f.hom = f := (rfl)
-
-@[simp]
-theorem mkHom_inj {a b : C} {f g : a ⟶ b} : mkHom f = mkHom g ↔ f = g :=
-  ⟨congrArg InducedCategory.Hom.hom, fun h => congrArg mkHom h⟩
-
-@[simp]
-theorem mkHom_id (a : C) : mkHom (𝟙 a) = 𝟙 (mk a) := (rfl)
-
-@[simp]
-theorem mkHom_comp {a b c : C} (f : a ⟶ b) (g : b ⟶ c) :
-    mkHom (f ≫ g) = mkHom f ≫ mkHom g := (rfl)
-
-/-- The forgetful functor `CospanDbl C ⥤ C` on tight categories. The body is exposed so its
-object and morphism maps compute in isomorphism and frame types. -/
-@[expose]
-def forgetFunctor : CospanDbl C ⥤ C :=
-  inducedFunctor CospanDbl.obj
-
 /-- The inclusion functor `C ⥤ CospanDbl C` on tight categories. The body is exposed so its
 object map determines the types in `ofObjFunctor_map`. -/
 @[expose]
 def ofObjFunctor : C ⥤ CospanDbl C where
   obj a := mk a
-  map f := mkHom f
-
-@[simp]
-theorem forgetFunctor_obj (a : CospanDbl C) : (forgetFunctor (C := C)).obj a = a.obj := (rfl)
-
-@[simp]
-theorem forgetFunctor_map {a b : CospanDbl C} (f : a ⟶ b) :
-    (forgetFunctor (C := C)).map f = f.hom := (rfl)
+  map f := InducedCategory.homMk f
 
 @[simp]
 theorem ofObjFunctor_obj (a : C) : (ofObjFunctor (C := C)).obj a = mk a := (rfl)
 
 @[simp]
 theorem ofObjFunctor_map {a b : C} (f : a ⟶ b) :
-    (ofObjFunctor (C := C)).map f = mkHom f := (rfl)
+    (ofObjFunctor (C := C)).map f = InducedCategory.homMk f := (rfl)
 
 /-- The tight category of `CospanDbl C` is equivalent (and strictly isomorphic) to `C`. -/
 def categoryEquivalence : CospanDbl C ≌ C :=
   IsoCat.toEquivalence
-    { functor := forgetFunctor
+    { functor := inducedFunctor CospanDbl.obj
       inverse := ofObjFunctor
       unit_eq := Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
       counit_eq := Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl) }
 
 @[simp]
 theorem categoryEquivalence_functor :
-    (categoryEquivalence (C := C)).functor = forgetFunctor := (rfl)
+    (categoryEquivalence (C := C)).functor = inducedFunctor CospanDbl.obj := (rfl)
 
 @[simp]
 theorem categoryEquivalence_inverse :
     (categoryEquivalence (C := C)).inverse = ofObjFunctor := (rfl)
 
 instance isIso_hom {a b : CospanDbl C} (f : a ⟶ b) [IsIso f] : IsIso f.hom :=
-  forgetFunctor.map_isIso f
-
-instance isIso_mkHom {a b : C} (f : a ⟶ b) [IsIso f] : IsIso (mkHom f) :=
-  ofObjFunctor.map_isIso f
-
-theorem isIso_of_isIso_hom {a b : CospanDbl C} (f : a ⟶ b) [IsIso f.hom] : IsIso f := by
-  have : IsIso ((inducedFunctor CospanDbl.obj).map f) := ‹IsIso f.hom›
-  exact (fullyFaithfulInducedFunctor CospanDbl.obj).isIso_of_isIso_map f
-
-@[simp]
-theorem isIso_iff {a b : CospanDbl C} (f : a ⟶ b) : IsIso f ↔ IsIso f.hom :=
-  ⟨fun _ => inferInstance, fun _ => isIso_of_isIso_hom f⟩
+  (inducedFunctor CospanDbl.obj).map_isIso f
 
 @[simp]
 theorem hom_inv {a b : CospanDbl C} (f : a ⟶ b) [IsIso f] : (inv f).hom = inv f.hom :=
-  forgetFunctor.map_inv f
-
-@[simp]
-theorem mkHom_inv {a b : C} (f : a ⟶ b) [IsIso f] : mkHom (inv f) = inv (mkHom f) :=
-  ofObjFunctor.map_inv f
+  (inducedFunctor CospanDbl.obj).map_inv f
 
 end Category
 
@@ -446,7 +390,10 @@ noncomputable instance instPseudoDoubleCategory :
   id_vcomp α := by ext; simp
   vcomp_id α := by ext; simp
   vcomp_assoc α β γ _ _ _ _ _ _ _ _ := by ext; simp
-  unitCell_id a := by ext; simp; rfl
+  unitCell_id a := by
+    ext
+    -- The identity loose arrow is the identity cospan, whose apex is a.obj.
+    simp [unitCell_hom, cellId_hom, hom_id, PseudoDoubleCategoryStruct.looseId, Cospan.id]
   unitCell_comp f g h := by ext; exact congrArg InducedCategory.Hom.hom h
   hcomp_cellId m m' := by
     ext
@@ -490,11 +437,15 @@ noncomputable instance instPseudoDoubleCategory :
   triangle m n := by ext; exact triangle_aux m n
 
 /-- The identity morphism in `LooseHom a b` has identity apex morphism. -/
+-- Compute the apex map before simp expands the whole globular identity cell.
+@[simp↓]
 theorem globular_id_hom {a b : CospanDbl C} (m : LooseHom a b) :
     (𝟙 m : m ⟶ m).hom = 𝟙 m.apex := by
   simp [LooseHom.id_def]
 
 /-- Composition in `LooseHom a b` acts by composition of apex morphisms. -/
+-- Compute the apex map before simp expands the whole globular composite cell.
+@[simp↓]
 theorem globular_comp_hom {a b : CospanDbl C} {m n p : LooseHom a b}
     (α : m ⟶ n) (β : n ⟶ p) : (α ≫ β).hom = α.hom ≫ β.hom := by
   simp [LooseHom.comp_def]
@@ -563,6 +514,22 @@ theorem isIso_globular_iff {a b : CospanDbl C} {m n : LooseHom a b} (α : m ⟶ 
       by rw [IsIso.comp_inv_eq]; simp,
       by rw [IsIso.comp_inv_eq]; simp⟩,
       cell_ext (by simp), cell_ext (by simp)⟩⟩
+
+/-- The isomorphism between apexes underlying a globular isomorphism of cospans. -/
+def _root_.TauCeti.GlobularIso.apexIso {a b : CospanDbl C} {m n : Loose a b}
+    (α : GlobularIso m n) : m.apex ≅ n.apex where
+  hom := α.hom.hom
+  inv := α.inv.hom
+  hom_inv_id := congrArg Cell.hom α.hom_inv_id
+  inv_hom_id := congrArg Cell.hom α.inv_hom_id
+
+@[simp]
+theorem _root_.TauCeti.GlobularIso.apexIso_hom {a b : CospanDbl C} {m n : Loose a b}
+    (α : GlobularIso m n) : α.apexIso.hom = α.hom.hom := (rfl)
+
+@[simp]
+theorem _root_.TauCeti.GlobularIso.apexIso_inv {a b : CospanDbl C} {m n : Loose a b}
+    (α : GlobularIso m n) : α.apexIso.inv = α.inv.hom := (rfl)
 
 end Iso
 
