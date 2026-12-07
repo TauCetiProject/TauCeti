@@ -63,10 +63,10 @@ instance ofFunctor_strict (F : C ⥤ B) : Bicategory.Strict (ofFunctor F).Obj :=
     inferInstanceAs (((ofFunctor F).inclusion.mapFunctor a b).Faithful)
   apply E.strict_of_faithful
   · intro a b f
-    exact Category.id_comp (C := C) f
+    exact Category.id_comp (obj := C) f
   · intro a b f
-    exact Category.comp_id (C := C) f
+    exact Category.comp_id (obj := C) f
   · intro a b c d f g h
-    exact Category.assoc (C := C) f g h
+    exact Category.assoc (obj := C) f g h
 
 end TauCeti.BicategoryInductionData
