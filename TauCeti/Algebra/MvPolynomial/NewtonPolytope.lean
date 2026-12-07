@@ -46,8 +46,8 @@ of each `qᵢ` is at most that of `f` (`MvPolynomial.two_mul_totalDegree_le_tota
 * `MvPolynomial.two_smul_exponentVector_mem_newtonPolytope`: twice an exponent of a summand of a
   sum of squares lies in the Newton polytope of the sum.
 * `MvPolynomial.two_smul_newtonPolytope_subset`: `New(qₖ) ⊆ ½ New(∑ qᵢ²)`.
-* `MvPolynomial.two_mul_totalDegree_le_totalDegree_sum_sq`: twice the total degree of a summand of
-  a sum of squares is at most the total degree of the sum.
+* `MvPolynomial.two_mul_totalDegree_le_totalDegree_sum_sq`: twice the total degree of each
+  polynomial `qₖ` squared in `∑ᵢ qᵢ²` is at most the total degree of the sum.
 
 ## References
 
@@ -192,29 +192,41 @@ theorem two_smul_newtonPolytope_subset [IsFormallyReal R] {ι : Type*} (s : Fins
       Set.mem_preimage.2 (two_smul_exponentVector_mem_newtonPolytope s q hk hα)
   exact Set.smul_set_subset_iff.2 fun x hx ↦ Set.mem_preimage.1 (h hx)
 
-/-- In a sum of squares over a formally real coefficient semiring, such as `ℝ`, twice the total
-degree of each summand is at most the total degree of the sum. The variables need not be finite:
-only the coordinates in the support of one exponent are summed. -/
+/-- Over a formally real coefficient semiring, such as `ℝ`, twice the total degree of each
+polynomial `qₖ` squared in `∑_{i ∈ s} qᵢ²` is at most the total degree of the sum. The variables
+need not be finite. -/
 theorem two_mul_totalDegree_le_totalDegree_sum_sq [IsFormallyReal R] {ι : Type*} (s : Finset ι)
     (q : ι → MvPolynomial σ R) {k : ι} (hk : k ∈ s) :
     2 * (q k).totalDegree ≤ (∑ i ∈ s, q i ^ 2).totalDegree := by
   classical
   set f := ∑ i ∈ s, q i ^ 2
-  obtain hq | hq := (q k).support.eq_empty_or_nonempty
-  · simp [totalDegree, hq]
-  obtain ⟨α, hα, hdeg⟩ := Finset.exists_mem_eq_sup _ hq fun α ↦ α.sum fun _ e ↦ e
-  rw [totalDegree, hdeg]
+  -- It suffices to bound twice the degree of every exponent of `q k`.
+  suffices h : ∀ α ∈ (q k).support, 2 * ∑ j ∈ α.support, α j ≤ f.totalDegree by
+    have hk : (q k).totalDegree ≤ f.totalDegree / 2 := by
+      rw [totalDegree]
+      refine Finset.sup_le fun α hα ↦ (Nat.le_div_iff_mul_le two_pos).2 ?_
+      rw [Finsupp.sum, mul_comm]
+      exact h α hα
+    have := Nat.mul_div_le f.totalDegree 2
+    omega
+  intro α hα
   -- The linear functional `L` sums the coordinates in `α.support`; it is at most
   -- `f.totalDegree` on the Newton polytope of `f`, which contains `2 • exponentVector α`.
   let L : (σ → ℝ) →ₗ[ℝ] ℝ := ∑ j ∈ α.support, LinearMap.proj j
+  have hL (x : σ → ℝ) : L x = ∑ j ∈ α.support, x j := by
+    simp only [L, LinearMap.sum_apply, LinearMap.proj_apply]
   have hN : newtonPolytope f ⊆ {x | L x ≤ (f.totalDegree : ℝ)} := by
     refine (newtonPolytope_subset_iff (convex_halfSpace_le L.isLinear _)).2 fun β hβ ↦ ?_
     have hle : ∑ j ∈ α.support, β j ≤ f.totalDegree :=
       (sum_le_sum_of_ne_zero fun j _ hj ↦ Finsupp.mem_support_iff.2 hj).trans
         (le_totalDegree hβ)
-    simpa [L, LinearMap.sum_apply, exponentVector_apply] using (Nat.cast_le (α := ℝ)).2 hle
-  have hle := hN (two_smul_exponentVector_mem_newtonPolytope s q hk hα)
-  simp only [Set.mem_ofPred_eq, L, LinearMap.sum_apply, LinearMap.proj_apply] at hle
-  simpa [Finsupp.sum] using (Nat.cast_le (α := ℝ)).1 (by simpa [Finset.mul_sum] using hle)
+    rw [Set.mem_ofPred_eq, hL]
+    simp only [exponentVector_apply]
+    exact_mod_cast hle
+  have h2 : L ((2 : ℝ) • exponentVector α) ≤ f.totalDegree :=
+    hN (two_smul_exponentVector_mem_newtonPolytope s q hk hα)
+  rw [hL] at h2
+  simp only [Pi.smul_apply, exponentVector_apply, smul_eq_mul, ← Finset.mul_sum] at h2
+  exact_mod_cast h2
 
 end MvPolynomial
