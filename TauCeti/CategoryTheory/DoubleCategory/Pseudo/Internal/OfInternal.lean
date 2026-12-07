@@ -191,6 +191,18 @@ theorem cell_ext {a b c d : D₀}
     (h : I.cellVal α = I.cellVal β) : α = β :=
   Subtype.ext h
 
+/-- Two cells in `PseudoDoubleCategoryStruct.ofInternal I` are heterogeneously equal when their
+frames are equal and their underlying morphisms in `D₁` agree. -/
+theorem cell_heq_of_val_eq {a b c d : D₀}
+    {m : (PseudoDoubleCategoryStruct.ofInternal I).Loose a b}
+    {n : (PseudoDoubleCategoryStruct.ofInternal I).Loose c d}
+    {f f' : a ⟶ c} {g g' : b ⟶ d}
+    {α : (PseudoDoubleCategoryStruct.ofInternal I).Cell m n f g}
+    {β : (PseudoDoubleCategoryStruct.ofInternal I).Cell m n f' g'}
+    (hf : f = f') (hg : g = g') (h : I.cellVal α = I.cellVal β) : α ≍ β := by
+  subst hf hg
+  exact heq_of_eq (I.cell_ext h)
+
 /-- Construct a cell from an internal morphism satisfying the two frame equations. -/
 def cellMk {a b c d : D₀}
     {m : (PseudoDoubleCategoryStruct.ofInternal I).Loose a b}

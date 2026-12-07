@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Internal.OfInternal
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Internal.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
 public import Mathlib.CategoryTheory.IsoCat
 
@@ -651,56 +651,6 @@ theorem toInternal_rightUnitor_hom_app (X : LooseArrow.{u, v, w, x} D) :
 @[simp]
 theorem toInternal_associator_hom_app (X : ComposableTriple (src D) (tgt D)) :
     (toInternal D).associator.hom.app X = (toInternalAssociatorComponent D X).hom := (rfl)
-
-/-- Package an original cell as a cell between its canonical internal representatives. -/
-def toInternalCellMk {a b c d : D} {m : Loose a b} {n : Loose c d}
-    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
-    (PseudoDoubleCategoryStruct.ofInternal (toInternal D)).Cell
-      ((toInternal D).looseMk ⟨a, b, m⟩ rfl rfl)
-      ((toInternal D).looseMk ⟨c, d, n⟩ rfl rfl) f g :=
-  -- Normalize the endpoint identifications of these canonical representatives.
-  (toInternal D).cellMk ⟨f, g, α⟩
-    (by
-      change f = eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c)
-      simp)
-    (by
-      change g = eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d)
-      simp)
-
-@[simp]
-theorem cellVal_toInternalCellMk {a b c d : D} {m : Loose a b} {n : Loose c d}
-    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
-    (toInternal D).cellVal (toInternalCellMk D α) = ⟨f, g, α⟩ := by
-  unfold toInternalCellMk
-  exact (toInternal D).cellVal_cellMk _ _ _
-
-/-- A cell between canonical internal representatives has its specified left frame. -/
-@[simp]
-theorem toInternal_cellVal_left {a b c d : D} {m : Loose a b} {n : Loose c d}
-    {f : a ⟶ c} {g : b ⟶ d}
-    (α : (PseudoDoubleCategoryStruct.ofInternal (toInternal D)).Cell
-      ((toInternal D).looseMk ⟨a, b, m⟩ rfl rfl)
-      ((toInternal D).looseMk ⟨c, d, n⟩ rfl rfl) f g) :
-    ((toInternal D).cellVal α).left = f := by
-  have h := ((toInternal D).cellVal_prop α).1
-  -- Compute the frame projection at the canonical representatives inside its defining module.
-  change ((toInternal D).cellVal α).left =
-    eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c) at h
-  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using h
-
-/-- A cell between canonical internal representatives has its specified right frame. -/
-@[simp]
-theorem toInternal_cellVal_right {a b c d : D} {m : Loose a b} {n : Loose c d}
-    {f : a ⟶ c} {g : b ⟶ d}
-    (α : (PseudoDoubleCategoryStruct.ofInternal (toInternal D)).Cell
-      ((toInternal D).looseMk ⟨a, b, m⟩ rfl rfl)
-      ((toInternal D).looseMk ⟨c, d, n⟩ rfl rfl) f g) :
-    ((toInternal D).cellVal α).right = g := by
-  have h := ((toInternal D).cellVal_prop α).2
-  -- Compute the frame projection at the canonical representatives inside its defining module.
-  change ((toInternal D).cellVal α).right =
-    eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d) at h
-  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using h
 
 end ToInternal
 

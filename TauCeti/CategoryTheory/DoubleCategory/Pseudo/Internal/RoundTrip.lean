@@ -60,18 +60,6 @@ private theorem looseArrow_eqToHom_cell_val
     I.cellVal (eqToHom h).cell = eqToHom (congrArg (fun Z => I.looseVal Z.loose) h) := by
   subst h; rfl
 
-/-- Two cells in `PseudoDoubleCategoryStruct.ofInternal I` are heterogeneously equal when their
-frames are equal and their underlying morphisms in `D₁` agree. -/
-theorem cell_heq_of_val_eq {a b c d : D₀}
-    {m : (PseudoDoubleCategory.ofInternal I).Loose a b}
-    {n : (PseudoDoubleCategory.ofInternal I).Loose c d}
-    {f f' : a ⟶ c} {g g' : b ⟶ d}
-    {α : (PseudoDoubleCategory.ofInternal I).Cell m n f g}
-    {β : (PseudoDoubleCategory.ofInternal I).Cell m n f' g'}
-    (hf : f = f') (hg : g = g') (h : I.cellVal α = I.cellVal β) : α ≍ β := by
-  subst hf hg
-  exact heq_of_eq (I.cell_ext h)
-
 /-- Strict isomorphism between the loose-arrow category of `PseudoDoubleCategory.ofInternal I`
 and `D₁`. The theorems `looseArrowIsoCat_functor_comp_srcTgt`,
 `unit_comp_looseArrowIsoCat_functor`, and `composablePairIsoCat_functor_comp` express its
@@ -460,6 +448,45 @@ theorem ofInternalToInternalLooseEquiv_symm_apply {a b : D} (m : Loose a b) :
   unfold ofInternalToInternalLooseEquiv
   rfl
 
+/-- Package an original cell as a cell between its canonical internal representatives. -/
+def toInternalCellMk {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
+    (PseudoDoubleCategoryStruct.ofInternal (PseudoDoubleCategory.toInternal D)).Cell
+      ((PseudoDoubleCategory.toInternal D).looseMk ⟨a, b, m⟩ rfl rfl)
+      ((PseudoDoubleCategory.toInternal D).looseMk ⟨c, d, n⟩ rfl rfl) f g :=
+  (PseudoDoubleCategory.toInternal D).cellMk ⟨f, g, α⟩
+    ((conj_eqToHom_iff_heq' _ _ _ _).2 HEq.rfl)
+    ((conj_eqToHom_iff_heq' _ _ _ _).2 HEq.rfl)
+
+@[simp]
+theorem cellVal_toInternalCellMk {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
+    (PseudoDoubleCategory.toInternal D).cellVal (toInternalCellMk D α) = ⟨f, g, α⟩ := by
+  unfold toInternalCellMk
+  exact (PseudoDoubleCategory.toInternal D).cellVal_cellMk _ _ _
+
+/-- A cell between canonical internal representatives has its specified left frame. -/
+@[simp]
+theorem toInternal_cellVal_left {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d}
+    (α : (PseudoDoubleCategoryStruct.ofInternal (PseudoDoubleCategory.toInternal D)).Cell
+      ((PseudoDoubleCategory.toInternal D).looseMk ⟨a, b, m⟩ rfl rfl)
+      ((PseudoDoubleCategory.toInternal D).looseMk ⟨c, d, n⟩ rfl rfl) f g) :
+    ((PseudoDoubleCategory.toInternal D).cellVal α).left = f :=
+  eq_of_heq ((conj_eqToHom_iff_heq' _ _ _ _).1
+    ((PseudoDoubleCategory.toInternal D).cellVal_prop α).1)
+
+/-- A cell between canonical internal representatives has its specified right frame. -/
+@[simp]
+theorem toInternal_cellVal_right {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d}
+    (α : (PseudoDoubleCategoryStruct.ofInternal (PseudoDoubleCategory.toInternal D)).Cell
+      ((PseudoDoubleCategory.toInternal D).looseMk ⟨a, b, m⟩ rfl rfl)
+      ((PseudoDoubleCategory.toInternal D).looseMk ⟨c, d, n⟩ rfl rfl) f g) :
+    ((PseudoDoubleCategory.toInternal D).cellVal α).right = g :=
+  eq_of_heq ((conj_eqToHom_iff_heq' _ _ _ _).1
+    ((PseudoDoubleCategory.toInternal D).cellVal_prop α).2)
+
 /-- Cells of `ofInternal (toInternal D)` between the canonical representatives of `m` and `n`
 are equivalent to cells of `D` between `m` and `n`. -/
 def ofInternalToInternalCellEquiv {a b c d : D} (m : Loose a b) (n : Loose c d)
@@ -469,21 +496,21 @@ def ofInternalToInternalCellEquiv {a b c d : D} (m : Loose a b) (n : Loose c d)
         ((PseudoDoubleCategory.toInternal D).looseMk ⟨c, d, n⟩ rfl rfl) f g ≃
       Cell m n f g where
   toFun α := ((PseudoDoubleCategory.toInternal D).cellVal α).cell.cast
-    (PseudoDoubleCategory.toInternal_cellVal_left D α)
-    (PseudoDoubleCategory.toInternal_cellVal_right D α)
-  invFun α := PseudoDoubleCategory.toInternalCellMk D α
+    (toInternal_cellVal_left D α)
+    (toInternal_cellVal_right D α)
+  invFun α := toInternalCellMk D α
   left_inv α := by
-    have hf := PseudoDoubleCategory.toInternal_cellVal_left D α
-    have hg := PseudoDoubleCategory.toInternal_cellVal_right D α
+    have hf := toInternal_cellVal_left D α
+    have hg := toInternal_cellVal_right D α
     rcases α with ⟨⟨fl, fr, fc⟩, _, _⟩
     dsimp only at hf hg
     subst hf hg
     apply (PseudoDoubleCategory.toInternal D).cell_ext
     dsimp only
-    refine (PseudoDoubleCategory.cellVal_toInternalCellMk D _).trans ?_
+    refine (cellVal_toInternalCellMk D _).trans ?_
     exact LooseArrow.Hom.ext rfl rfl (by simp)
   right_inv α := LooseArrow.cell_cast_eq_of_eq
-    (PseudoDoubleCategory.cellVal_toInternalCellMk D α)
+    (cellVal_toInternalCellMk D α)
 
 @[simp]
 theorem ofInternalToInternalCellEquiv_apply {a b c d : D} {m : Loose a b} {n : Loose c d}
@@ -493,8 +520,8 @@ theorem ofInternalToInternalCellEquiv_apply {a b c d : D} {m : Loose a b} {n : L
       ((PseudoDoubleCategory.toInternal D).looseMk ⟨c, d, n⟩ rfl rfl) f g) :
     ofInternalToInternalCellEquiv D m n f g α =
       ((PseudoDoubleCategory.toInternal D).cellVal α).cell.cast
-        (PseudoDoubleCategory.toInternal_cellVal_left D α)
-        (PseudoDoubleCategory.toInternal_cellVal_right D α) := by
+        (toInternal_cellVal_left D α)
+        (toInternal_cellVal_right D α) := by
   unfold ofInternalToInternalCellEquiv
   rfl
 
@@ -502,7 +529,7 @@ theorem ofInternalToInternalCellEquiv_apply {a b c d : D} {m : Loose a b} {n : L
 theorem ofInternalToInternalCellEquiv_symm_apply {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
     (ofInternalToInternalCellEquiv D m n f g).symm α =
-      PseudoDoubleCategory.toInternalCellMk D α := by
+      toInternalCellMk D α := by
   unfold ofInternalToInternalCellEquiv
   rfl
 

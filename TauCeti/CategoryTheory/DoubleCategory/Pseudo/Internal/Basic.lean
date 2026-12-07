@@ -445,15 +445,16 @@ theorem tgt_pairLeft_comp_eq_pairRight_comp_obj (X : ComposableTriple I.src I.tg
     I.tgt.obj ((I.pairLeft ⋙ I.comp).obj X) = I.tgt.obj ((I.pairRight ⋙ I.comp).obj X) := by
   simp
 
-/-- The composable triple `(X.fst, unit (tgt X.fst), X.snd)` used on the left of the triangle
-identity. -/
+/-- The composable triple `(X.fst, unit (tgt X.fst), X.snd)` with middle unit on the target of
+`X.fst`, used in stating the triangle identity. -/
 @[expose, reducible]
 def leftUnitTriple (X : ComposablePair I.src I.tgt) : ComposableTriple I.src I.tgt :=
   ⟨X.fst, I.unit.obj (I.tgt.obj X.fst), X.snd,
     (I.src_unit_obj _).symm, (I.tgt_unit_obj _).trans X.eq⟩
 
-/-- The composable triple `(X.fst, unit (src X.snd), X.snd)` used on the right of the triangle
-identity. -/
+/-- The composable triple `(X.fst, unit (src X.snd), X.snd)` with middle unit on the source of
+`X.snd`; the triangle identity identifies it with `leftUnitTriple X` via
+`leftUnitTriple_eq_rightUnitTriple`. -/
 @[expose, reducible]
 def rightUnitTriple (X : ComposablePair I.src I.tgt) : ComposableTriple I.src I.tgt :=
   ⟨X.fst, I.unit.obj (I.src.obj X.snd), X.snd,
@@ -613,14 +614,16 @@ theorem isHomLift_tgt_leftUnitor_hom (m : D₁) :
     (by simp [I.tgt_map_leftUnitor])
 
 theorem isHomLift_src_leftUnitor_inv (m : D₁) :
-    I.src.IsHomLift (𝟙 (I.src.obj m)) (I.leftUnitor.inv.app m) :=
-  IsHomLift.of_fac' _ _ _ rfl (I.src_leftUnitorPair_comp_obj m)
-    (by simp [I.src_map_leftUnitor_inv])
+    I.src.IsHomLift (𝟙 (I.src.obj m)) (I.leftUnitor.inv.app m) := by
+  have : I.src.IsHomLift (𝟙 (I.src.obj m)) (I.leftUnitor.app m).hom :=
+    I.isHomLift_src_leftUnitor_hom m
+  exact IsHomLift.lift_id_inv I.src (I.src.obj m) (I.leftUnitor.app m)
 
 theorem isHomLift_tgt_leftUnitor_inv (m : D₁) :
-    I.tgt.IsHomLift (𝟙 (I.tgt.obj m)) (I.leftUnitor.inv.app m) :=
-  IsHomLift.of_fac' _ _ _ rfl (I.tgt_leftUnitorPair_comp_obj m)
-    (by simp [I.tgt_map_leftUnitor_inv])
+    I.tgt.IsHomLift (𝟙 (I.tgt.obj m)) (I.leftUnitor.inv.app m) := by
+  have : I.tgt.IsHomLift (𝟙 (I.tgt.obj m)) (I.leftUnitor.app m).hom :=
+    I.isHomLift_tgt_leftUnitor_hom m
+  exact IsHomLift.lift_id_inv I.tgt (I.tgt.obj m) (I.leftUnitor.app m)
 
 theorem isHomLift_src_rightUnitor_hom (m : D₁) :
     I.src.IsHomLift (𝟙 (I.src.obj m)) (I.rightUnitor.hom.app m) :=
@@ -633,14 +636,16 @@ theorem isHomLift_tgt_rightUnitor_hom (m : D₁) :
     (by simp [I.tgt_map_rightUnitor])
 
 theorem isHomLift_src_rightUnitor_inv (m : D₁) :
-    I.src.IsHomLift (𝟙 (I.src.obj m)) (I.rightUnitor.inv.app m) :=
-  IsHomLift.of_fac' _ _ _ rfl (I.src_rightUnitorPair_comp_obj m)
-    (by simp [I.src_map_rightUnitor_inv])
+    I.src.IsHomLift (𝟙 (I.src.obj m)) (I.rightUnitor.inv.app m) := by
+  have : I.src.IsHomLift (𝟙 (I.src.obj m)) (I.rightUnitor.app m).hom :=
+    I.isHomLift_src_rightUnitor_hom m
+  exact IsHomLift.lift_id_inv I.src (I.src.obj m) (I.rightUnitor.app m)
 
 theorem isHomLift_tgt_rightUnitor_inv (m : D₁) :
-    I.tgt.IsHomLift (𝟙 (I.tgt.obj m)) (I.rightUnitor.inv.app m) :=
-  IsHomLift.of_fac' _ _ _ rfl (I.tgt_rightUnitorPair_comp_obj m)
-    (by simp [I.tgt_map_rightUnitor_inv])
+    I.tgt.IsHomLift (𝟙 (I.tgt.obj m)) (I.rightUnitor.inv.app m) := by
+  have : I.tgt.IsHomLift (𝟙 (I.tgt.obj m)) (I.rightUnitor.app m).hom :=
+    I.isHomLift_tgt_rightUnitor_hom m
+  exact IsHomLift.lift_id_inv I.tgt (I.tgt.obj m) (I.rightUnitor.app m)
 
 theorem isHomLift_src_associator_hom (X : ComposableTriple I.src I.tgt) :
     I.src.IsHomLift (𝟙 (I.src.obj X.fst)) (I.associator.hom.app X) :=
@@ -653,14 +658,16 @@ theorem isHomLift_tgt_associator_hom (X : ComposableTriple I.src I.tgt) :
     (by simp [I.tgt_map_associator])
 
 theorem isHomLift_src_associator_inv (X : ComposableTriple I.src I.tgt) :
-    I.src.IsHomLift (𝟙 (I.src.obj X.fst)) (I.associator.inv.app X) :=
-  IsHomLift.of_fac' _ _ _ (by simp) (by simp)
-    (by simp [I.src_map_associator_inv])
+    I.src.IsHomLift (𝟙 (I.src.obj X.fst)) (I.associator.inv.app X) := by
+  have : I.src.IsHomLift (𝟙 (I.src.obj X.fst)) (I.associator.app X).hom :=
+    I.isHomLift_src_associator_hom X
+  exact IsHomLift.lift_id_inv I.src (I.src.obj X.fst) (I.associator.app X)
 
 theorem isHomLift_tgt_associator_inv (X : ComposableTriple I.src I.tgt) :
-    I.tgt.IsHomLift (𝟙 (I.tgt.obj X.thd)) (I.associator.inv.app X) :=
-  IsHomLift.of_fac' _ _ _ (by simp) (by simp)
-    (by simp [I.tgt_map_associator_inv])
+    I.tgt.IsHomLift (𝟙 (I.tgt.obj X.thd)) (I.associator.inv.app X) := by
+  have : I.tgt.IsHomLift (𝟙 (I.tgt.obj X.thd)) (I.associator.app X).hom :=
+    I.isHomLift_tgt_associator_hom X
+  exact IsHomLift.lift_id_inv I.tgt (I.tgt.obj X.thd) (I.associator.app X)
 
 end API
 

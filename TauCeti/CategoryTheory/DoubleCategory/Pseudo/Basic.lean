@@ -415,17 +415,6 @@ theorem vcomp_cast {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose
   subst hf₁ hg₁ hf₂ hg₂
   rfl
 
-/-- Tight composition is independent of the choice of composite frames and equality proofs, up to
-heterogeneous equality. -/
-theorem vcomp_heq_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
-    {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
-    {f₁ f₂ : a ⟶ e} {g₁ g₂ : b ⟶ e'}
-    (α : Cell m n f g) (β : Cell n p f' g')
-    (hf₁ : f ≫ f' = f₁) (hg₁ : g ≫ g' = g₁) (hf₂ : f ≫ f' = f₂) (hg₂ : g ≫ g' = g₂) :
-    vcomp α β hf₁ hg₁ ≍ vcomp α β hf₂ hg₂ := by
-  subst hf₁ hg₁ hf₂ hg₂
-  rfl
-
 /-- Tight composition respects heterogeneous equality of cells and equality of their boundaries. -/
 theorem vcomp_heq_of_heq {D : Type u} [Category.{v} D]
     [PseudoDoubleCategoryStruct.{u, v, w, x} D]
@@ -449,6 +438,16 @@ theorem vcomp_heq_of_heq {D : Type u} [Category.{v} D]
   obtain rfl := eq_of_heq hα
   obtain rfl := eq_of_heq hβ
   rfl
+
+/-- Tight composition is independent of the choice of composite frames and equality proofs, up to
+heterogeneous equality. -/
+theorem vcomp_heq_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
+    {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
+    {f₁ f₂ : a ⟶ e} {g₁ g₂ : b ⟶ e'}
+    (α : Cell m n f g) (β : Cell n p f' g')
+    (hf₁ : f ≫ f' = f₁) (hg₁ : g ≫ g' = g₁) (hf₂ : f ≫ f' = f₂) (hg₂ : g ≫ g' = g₂) :
+    vcomp α β hf₁ hg₁ ≍ vcomp α β hf₂ hg₂ :=
+  vcomp_heq_of_heq rfl rfl rfl rfl rfl rfl rfl HEq.rfl HEq.rfl hf₁ hg₁ hf₂ hg₂
 
 /-- Loose composition respects heterogeneous equality of cells and equality of their boundaries. -/
 theorem hcomp_heq_of_heq {D : Type u} [Category.{v} D]
