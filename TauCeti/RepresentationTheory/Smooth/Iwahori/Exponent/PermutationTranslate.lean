@@ -62,7 +62,8 @@ theorem IsExponent.smul_map_apply_permutationGL_inv_eq (hℓ : ρ.IsExponent _ h
     ξ (A.unitDiag d) • ℓ (ρ (permutationGL σ⁻¹) x) = c • ℓ (ρ (permutationGL σ⁻¹) x) :=
   hℓ.smul_map_apply_eq_of_conj_mem (t := A.unitDiag d) (g := permutationGL σ⁻¹)
     (s := (A.unitDiag (d ∘ ⇑σ⁻¹) : GL m K))
-    (fun k hk ↦ (A.unitDiag_mem_normalizer_map_iwahoriOne d k).mp hk)
+    (fun k hk ↦
+      (Subgroup.mem_normalizer_iff.mp (A.unitDiag_mem_normalizer_map_iwahoriOne d) k).mp hk)
     (A.unitDiag_mul_permutationGL d σ⁻¹) hx
 
 /-- Under `[NoZeroSMulDivisors R W]`, if `A.unitDiag (d ∘ ⇑σ⁻¹)` acts on `x` by `c`, then
@@ -73,7 +74,8 @@ theorem IsExponent.apply_unitDiag_eq_or_map_apply_permutationGL_inv_eq_zero [NoZ
     ξ (A.unitDiag d) = c ∨ ℓ (ρ (permutationGL σ⁻¹) x) = 0 :=
   hℓ.apply_eq_or_map_apply_eq_zero_of_conj_mem (t := A.unitDiag d) (g := permutationGL σ⁻¹)
     (s := (A.unitDiag (d ∘ ⇑σ⁻¹) : GL m K))
-    (fun k hk ↦ (A.unitDiag_mem_normalizer_map_iwahoriOne d k).mp hk)
+    (fun k hk ↦
+      (Subgroup.mem_normalizer_iff.mp (A.unitDiag_mem_normalizer_map_iwahoriOne d) k).mp hk)
     (A.unitDiag_mul_permutationGL d σ⁻¹) hx
 
 /-- Single-coordinate specialization of
