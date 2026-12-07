@@ -27,7 +27,9 @@ either composite of the two is the full transform `𝓕 f`
 `Real.fourier_eq_partialFourierSnd_partialFourierFst`), so that the two partial transforms commute
 (`Real.partialFourierFst_partialFourierSnd_comm`). Written on `α × D` with the product of a measure
 on `α` and the volume of `D`, the partial transform of an almost everywhere strongly measurable
-function is almost everywhere strongly measurable (`Real.aestronglyMeasurable_fourier_prod_right`).
+function is almost everywhere strongly measurable
+(`MeasureTheory.AEStronglyMeasurable.fourier_prod_right`), and likewise on `D × α` for the
+transform in the first variable (`MeasureTheory.AEStronglyMeasurable.fourier_prod_left`).
 A partial transform sends a tensor product to the tensor product with the transformed factor
 (`Real.partialFourierSnd_prod_smul`). For complete
 `F`, applied twice it reflects its own variable at a point
@@ -216,8 +218,9 @@ theorem partialFourierFst_partialFourierSnd_comm {f : WithLp 2 (E × D) → F}
 /-- The partial Fourier transform `(x, η) ↦ 𝓕 (f (x, ·)) η` in the second variable of an almost
 everywhere strongly measurable function `f` on `α × D` is almost everywhere strongly measurable for
 the product of any measure `μ` on `α` with the volume of `D`. -/
-theorem aestronglyMeasurable_fourier_prod_right {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {f : α × D → F} (hf : AEStronglyMeasurable f (μ.prod volume)) :
+theorem _root_.MeasureTheory.AEStronglyMeasurable.fourier_prod_right {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {f : α × D → F}
+    (hf : AEStronglyMeasurable f (μ.prod volume)) :
     AEStronglyMeasurable (fun z : α × D ↦ 𝓕 (fun y ↦ f (z.1, y)) z.2) (μ.prod volume) := by
   -- Replace `f` by a strongly measurable representative and use measurability of parametric
   -- integrals.
@@ -236,6 +239,17 @@ theorem aestronglyMeasurable_fourier_prod_right {α : Type*} [MeasurableSpace α
       with z hz
     rw [fourier_congr_ae hz, fourier_eq]
     simp only [Circle.smul_def]
+
+/-- The partial Fourier transform `(ξ, y) ↦ 𝓕 (f (·, y)) ξ` in the first variable of an almost
+everywhere strongly measurable function `f` on `D × α` is almost everywhere strongly measurable for
+the product of the volume of `D` with any s-finite measure `μ` on `α`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.fourier_prod_left {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} [SFinite μ] {f : D × α → F}
+    (hf : AEStronglyMeasurable f (volume.prod μ)) :
+    AEStronglyMeasurable (fun z : D × α ↦ 𝓕 (fun x ↦ f (x, z.2)) z.1) (volume.prod μ) :=
+  -- Swap the factors, apply the second-variable statement, and swap back.
+  ((hf.comp_measurePreserving Measure.measurePreserving_swap).fourier_prod_right
+    ).comp_measurePreserving Measure.measurePreserving_swap
 
 variable [CompleteSpace F]
 

@@ -220,7 +220,7 @@ private theorem eLpNorm_eLpNorm_fourier_prod_right_le (hB : FourierBound X W p q
     (hFp : MemLp F p ((volume : Measure V).prod volume)) :
     eLpNorm (fun η ↦ eLpNorm (fun x ↦ 𝓕 (fun y ↦ F (x, y)) η) p volume) q volume ≤
       B * eLpNorm F p ((volume : Measure V).prod volume) := by
-  have hG := Real.aestronglyMeasurable_fourier_prod_right hF.aestronglyMeasurable
+  have hG := hF.aestronglyMeasurable.fourier_prod_right
   refine (eLpNorm_eLpNorm_swap_le hG hpq hq).trans ?_
   have hsec : ∀ᵐ x ∂(volume : Measure V), eLpNorm (fun η ↦ 𝓕 (fun y ↦ F (x, y)) η) q volume ≤
       B * eLpNorm (fun y ↦ F (x, y)) p volume := by
@@ -255,7 +255,7 @@ theorem FourierBound.withLp_prod [CompleteSpace X] (hA : FourierBound X V p q A)
     eLpNorm_comp_measurePreserving hfp.aestronglyMeasurable hto
   set G : V × W → X := fun z ↦ 𝓕 (fun y ↦ F (z.1, y)) z.2
   have hG : AEStronglyMeasurable G (μ.prod ν) :=
-    Real.aestronglyMeasurable_fourier_prod_right hF.aestronglyMeasurable
+    hF.aestronglyMeasurable.fourier_prod_right
   have hfG (ξ : V) (η : W) : 𝓕 f (toLp 2 (ξ, η)) = 𝓕 (fun x ↦ G (x, η)) ξ := by
     rw [Real.fourier_eq_partialFourierFst_partialFourierSnd hf]
     -- Both sides are the iterated transform; the right side unfolds the local definition of `G`.
