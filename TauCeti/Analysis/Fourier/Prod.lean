@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.Inversion
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
+public import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Fourier.Continuous
@@ -242,12 +243,10 @@ then in the second at `η`. -/
 theorem fourier_comp_addEquiv_symm_apply {C : E × D → F} (hC : Integrable C) (ξ : E) (η : D) :
     𝓕 (C ∘ WithLp.addEquiv 2 (E × D)) ((WithLp.addEquiv 2 (E × D)).symm (ξ, η)) =
       𝓕 (fun y ↦ 𝓕 (fun x ↦ C (x, y)) ξ) η := by
-  have hi : Integrable (C ∘ WithLp.addEquiv 2 (E × D)) := by
-    simpa only [Function.comp_def, WithLp.addEquiv_apply] using
-      (WithLp.volume_preserving_ofLp E D).integrable_comp_of_integrable hC
   simpa only [partialFourierSnd_apply, partialFourierFst_apply, toLp_fst, toLp_snd,
     Function.comp_apply, WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, ofLp_toLp] using
-    congrFun (fourier_eq_partialFourierSnd_partialFourierFst hi) (toLp 2 (ξ, η))
+    congrFun (fourier_eq_partialFourierSnd_partialFourierFst hC.comp_withLp_addEquiv)
+      (toLp 2 (ξ, η))
 
 /-- For an integrable `C` on `E × D`, the Fourier transform of `C` transported to the Euclidean
 product `WithLp 2 (E × D)`, at `(ξ, η)`, is the iterated transform: in the second variable at `η`,
@@ -256,12 +255,10 @@ theorem fourier_comp_addEquiv_symm_apply_snd {C : E × D → F} (hC : Integrable
     (ξ : E) (η : D) :
     𝓕 (C ∘ WithLp.addEquiv 2 (E × D)) ((WithLp.addEquiv 2 (E × D)).symm (ξ, η)) =
       𝓕 (fun x ↦ 𝓕 (fun y ↦ C (x, y)) η) ξ := by
-  have hi : Integrable (C ∘ WithLp.addEquiv 2 (E × D)) := by
-    simpa only [Function.comp_def, WithLp.addEquiv_apply] using
-      (WithLp.volume_preserving_ofLp E D).integrable_comp_of_integrable hC
   simpa only [partialFourierSnd_apply, partialFourierFst_apply, toLp_fst, toLp_snd,
     Function.comp_apply, WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, ofLp_toLp] using
-    congrFun (fourier_eq_partialFourierFst_partialFourierSnd hi) (toLp 2 (ξ, η))
+    congrFun (fourier_eq_partialFourierFst_partialFourierSnd hC.comp_withLp_addEquiv)
+      (toLp 2 (ξ, η))
 
 variable [CompleteSpace F]
 

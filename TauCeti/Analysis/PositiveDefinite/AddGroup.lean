@@ -321,10 +321,11 @@ theorem comp_addMonoidHom {N : Type*} [AddCommGroup N] (hF : IsPositiveDefiniteS
   simpa [← map_sub] using hF n c fun i => φ (v i)
 
 /-- Positive definiteness is invariant under precomposition with an additive equivalence. -/
+@[simp]
 theorem _root_.AddEquiv.isPositiveDefiniteSub_comp_iff {N : Type*} [AddCommGroup N] (e : N ≃+ G) :
-    IsPositiveDefiniteSub (fun x => F (e x)) ↔ IsPositiveDefiniteSub F := by
+    IsPositiveDefiniteSub (F ∘ e) ↔ IsPositiveDefiniteSub F := by
   refine ⟨fun h => ?_, fun h => h.comp_addMonoidHom e.toAddMonoidHom⟩
-  simpa only [AddEquiv.coe_toAddMonoidHom, e.apply_symm_apply] using
+  simpa only [Function.comp_apply, AddEquiv.coe_toAddMonoidHom, e.apply_symm_apply] using
     h.comp_addMonoidHom e.symm.toAddMonoidHom
 
 /-- The product of positive definite functions on the two factors is positive definite on

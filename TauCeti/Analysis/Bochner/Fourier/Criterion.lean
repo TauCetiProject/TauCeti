@@ -41,6 +41,7 @@ positive definite function on `W`.
 * `TauCeti.isPositiveDefiniteSub_of_fourier_nonneg`: a continuous integrable function with
   nonnegative Fourier transform is positive definite, by Gaussian regularization
   (`TauCeti.fourierInv_fourier_mul_gaussian`).
+* `TauCeti.isPositiveDefiniteSub_iff_fourier_nonneg`: the full Fourier criterion.
 * `TauCeti.isPositiveDefiniteSub_iff_ae_exists_fourier_fst`: the partial-Fourier criterion on a
   product.
 
@@ -84,22 +85,18 @@ theorem isPositiveDefiniteSub_fourierInv_of_nonneg {f : V → ℂ} (hn : ∀ x, 
     rw [h0]
     exact isPositiveDefiniteSub_zero
   rw [not_not] at hi
+  have hkernel (v x : V) : 𝐞 ⟪x, v⟫ • f x = f x * fourierAtom (-x) v := by
+    rw [fourierAtom_eq_fourierChar, inner_neg_right, neg_neg, real_inner_comm v x,
+      Circle.smul_def, smul_eq_mul, mul_comm]
   have heq (v : V) : 𝓕⁻ f v = ∫ x, f x * fourierAtom (-x) v := by
-    rw [Real.fourierInv_eq_fourier_neg, fourier_eq_integral_fourierAtom_mul]
-    congr 1
-    funext x
-    simp only [fourierAtom_eq_fourierChar, inner_neg_right]
-    rw [real_inner_comm x v, mul_comm]
+    simp only [Real.fourierInv_eq, hkernel]
   rw [funext heq]
   apply isPositiveDefiniteSub_integral
   · intro x
     exact (IsPositiveDefiniteSub.of_posSemidef (posSemidef_fourierAtom (-x))).const_mul (hn x)
   · intro v
-    refine (hi.fourierChar_smul (φ := fun x ↦ -⟪v, -x⟫) (by fun_prop)).congr
-      (ae_of_all _ fun x ↦ ?_)
-    -- `𝐞 (-⟪v, -x⟫) • f x` is `f x * fourierAtom (-x) v` with the factors swapped
-    dsimp only
-    rw [fourierAtom_eq_fourierChar, Circle.smul_def, smul_eq_mul, mul_comm]
+    exact (hi.fourierChar_smul (φ := fun x ↦ ⟪x, v⟫) (by fun_prop)).congr
+      (ae_of_all _ (hkernel v))
 
 /-- A continuous integrable function with nonnegative Fourier transform is positive definite. -/
 theorem isPositiveDefiniteSub_of_fourier_nonneg {f : V → ℂ} (hf : Integrable f) (hc : Continuous f)
@@ -115,6 +112,12 @@ theorem isPositiveDefiniteSub_of_fourier_nonneg {f : V → ℂ} (hf : Integrable
     apply (Real.tendsto_integral_gaussian_smul' hf hc.continuousAt).congr'
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with c hcp
     exact (fourierInv_fourier_mul_gaussian hf hcp v).symm
+
+/-- A continuous integrable function is positive definite exactly when its Fourier transform
+is nonnegative everywhere. -/
+theorem isPositiveDefiniteSub_iff_fourier_nonneg {f : V → ℂ} (hf : Integrable f)
+    (hc : Continuous f) : IsPositiveDefiniteSub f ↔ ∀ x, 0 ≤ 𝓕 f x :=
+  ⟨fourier_nonneg_of_isPositiveDefiniteSub hc, isPositiveDefiniteSub_of_fourier_nonneg hf hc⟩
 
 end FourierCriterion
 
@@ -138,9 +141,7 @@ theorem ae_exists_fourier_fst_of_isPositiveDefiniteSub {C : V × W → ℂ} (hc 
   have hGc : Continuous G := by
     simpa only [G, e, Function.comp_def, WithLp.addEquiv_apply] using
       hc.comp (WithLp.prod_continuous_ofLp 2 V W)
-  have hGi : Integrable G := by
-    simpa only [G, e, Function.comp_def, WithLp.addEquiv_apply] using
-      (WithLp.volume_preserving_ofLp V W).integrable_comp_of_integrable hi
+  have hGi : Integrable G := hi.comp_withLp_addEquiv
   have hG (ξ : V) (τ : W) : 𝓕 G (e.symm (ξ, τ)) = 𝓕 (P ξ) τ :=
     Real.fourier_comp_addEquiv_symm_apply hi ξ τ
   have hpd : IsPositiveDefiniteSub G := (e.isPositiveDefiniteSub_comp_iff).mpr h
@@ -172,9 +173,7 @@ theorem isPositiveDefiniteSub_of_ae_exists_fourier_fst {C : V × W → ℂ} (hc 
   have hGc : Continuous G := by
     simpa only [G, e, Function.comp_def, WithLp.addEquiv_apply] using
       hc.comp (WithLp.prod_continuous_ofLp 2 V W)
-  have hGi : Integrable G := by
-    simpa only [G, e, Function.comp_def, WithLp.addEquiv_apply] using
-      (WithLp.volume_preserving_ofLp V W).integrable_comp_of_integrable hi
+  have hGi : Integrable G := hi.comp_withLp_addEquiv
   have hneg (τ : W) : ∀ᵐ ξ : V, 0 ≤ 𝓕 G (e.symm (ξ, τ)) := by
     filter_upwards [h] with ξ hξ
     obtain ⟨F, hFc, hF, heq⟩ := hξ
