@@ -10,8 +10,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
+import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
 
 /-!

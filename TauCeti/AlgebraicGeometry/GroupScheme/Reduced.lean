@@ -9,8 +9,8 @@ public import Mathlib.AlgebraicGeometry.Group.Smooth
 public import TauCeti.AlgebraicGeometry.Geometrically.Reduced
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+public import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
-public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 
 /-!
 # The reduced subgroup scheme over a perfect field
