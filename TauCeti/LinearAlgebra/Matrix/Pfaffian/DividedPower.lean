@@ -88,8 +88,9 @@ private theorem pairDividedPower_eq_pfaffian_smul_prod_ofFn_aux :
     have hm : m = 2 * n := by omega
     -- Split off the pairs `(0, j + 1)`; the shifted pairs alone have no divided power of degree
     -- `n + 1`, since they involve only `2 n + 1` generators.
-    rw [Fin.filter_lt_succ_eq_map_union, pairDividedPower_union_succ_of_forall_mem hν hν₀ _
-        (disjoint_left.2 fun p hp hp' ↦ ?_) (i := 0) (by simp),
+    rw [Fin.filter_lt_eq_map_succEmb_union,
+      pairDividedPower_union_succ_of_forall_mem hν hν₀ _ (disjoint_left.2 fun p hp hp' ↦ ?_)
+        (i := 0) (by simp),
       pairDividedPower_eq_zero_of_card_lt_two_mul hν hν₀ _ (s := univ.map (Fin.succEmb _))
         (by simp) (by rw [card_map, card_univ, Fintype.card_fin]; omega),
       zero_add, sum_map, sum_mul, pfaffian_succ_row, Finset.sum_smul]

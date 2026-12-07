@@ -19,8 +19,8 @@ along any row, of a function of the entries `i < j` of a matrix, such as the Pfa
 
 ## Main results
 
-* `Fin.filter_lt_succ_eq_map_union`: the pairs `i < j` in `Fin (m + 1)` are the pairs `(0, j + 1)`
-  and the shifts of the pairs `i < j` in `Fin m`.
+* `Fin.filter_lt_eq_map_succEmb_union`: the pairs `i < j` in `Fin (m + 1)` are the pairs
+  `(0, j + 1)` and the shifts of the pairs `i < j` in `Fin m`.
 * `Fin.filter_lt_eq_map_succAboveEmb_union`: the pairs `i < j` in `Fin (m + 1)` are the images
   under `j.succAbove` of the pairs `i < j` in `Fin m` and the pairs having `j` as an endpoint.
 -/
@@ -33,7 +33,7 @@ namespace Fin
 
 /-- The pairs `i < j` of indices in `Fin (m + 1)` are the pairs `(0, j + 1)` together with the
 shifts of the pairs `i < j` in `Fin m`. -/
-theorem filter_lt_succ_eq_map_union {m : ℕ} :
+theorem filter_lt_eq_map_succEmb_union {m : ℕ} :
     ({p | p.1 < p.2} : Finset (Fin (m + 1) × Fin (m + 1))) =
       ({p | p.1 < p.2} : Finset (Fin m × Fin m)).map ((succEmb m).prodMap (succEmb m)) ∪
         (univ : Finset (Fin m)).map ((succEmb m).trans (Function.Embedding.sectR 0 _)) := by
