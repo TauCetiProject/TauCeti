@@ -375,8 +375,8 @@ private theorem endSign_smul_eq_abs_det_smul (φ : RoughForm I M F 2) {u : ℝ �
     ← mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) u φ _ (1, 0) (0, 1),
     ← mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ))
       (fun z : ℝ × ℝ ↦ u (endChart q (q.endSign * z.1, z.2))) φ z (1, 0) (0, 1), h,
-    det_fderiv_endChart_comp_endSignMap, smul_smul, abs_mul, q.abs_endSign, one_mul,
-    abs_of_nonneg (det_fderiv_endChart_nonneg q _), ← mul_assoc, q.endSign_mul_self, one_mul]
+    det_fderiv_endChart_comp_endSignMap]
+  simp [smul_smul, abs_mul, abs_of_nonneg (det_fderiv_endChart_nonneg q _), ← mul_assoc]
 
 /-- The reading `(s, t) ↦ φ_q(±s, t)` of the end `q` is injective on the half-band
 `(0, ∞) × [0, 1)`. -/
@@ -398,6 +398,29 @@ private theorem endChart_endSign_mem_thricePuncturedSphereReal (q : Puncture) {z
 
 variable {φ : RoughForm I M F 2} {u : ℝ × ℝ → M}
 
+/-- The half-band `(0, ∞) × [0, 1)` and the closed half-cylinder `[0, ∞) × [0, 1]` differ by a
+null set. -/
+private theorem Ioi_prod_Ico_ae_eq_Ici_prod_Icc :
+    Ioi (0 : ℝ) ×ˢ Ico (0 : ℝ) 1 =ᵐ[volume] Ici 0 ×ˢ Icc 0 1 := by
+  rw [Measure.volume_eq_prod]
+  exact Measure.set_prod_ae_eq Ioi_ae_eq_Ici Ico_ae_eq_Icc
+
+/-- On the half-band `(0, ∞) × [0, 1)`, for `u` differentiable on `S`, the integrand of `φ` along
+the end reading `(s, t) ↦ u(φ_q(±s, t))` is `±` the Jacobian-weighted integrand along `u`. -/
+private theorem endSign_smul_eq_abs_det_smul_of_mem
+    (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal) (q : Puncture) {z : ℝ × ℝ}
+    (hz : z ∈ Ioi (0 : ℝ) ×ˢ Ico (0 : ℝ) 1) :
+    q.endSign • φ (u (endChart q (q.endSign * z.1, z.2)))
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart q (q.endSign * z.1, z.2))) z (1, 0),
+          mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart q (q.endSign * z.1, z.2))) z
+            (0, 1)] =
+      |(fderiv ℝ (fun z : ℝ × ℝ ↦ endChart q (q.endSign * z.1, z.2)) z).det| •
+        φ (u (endChart q (q.endSign * z.1, z.2)))
+          ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u (endChart q (q.endSign * z.1, z.2)) (1, 0),
+            mfderiv 𝓘(ℝ, ℝ × ℝ) I u (endChart q (q.endSign * z.1, z.2)) (0, 1)] :=
+  endSign_smul_eq_abs_det_smul φ q (hu.mdifferentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds
+    (endChart_endSign_mem_thricePuncturedSphereReal q hz)))
+
 /-- **Integrability over an end of the pair of pants, in its end chart.** Let `u` be differentiable
 on `S`. The pullback of a two-form `φ` by `u` is integrable over the part of `S` beyond the
 height `0` on the end `q` exactly when its pullback by the reading
@@ -412,18 +435,11 @@ theorem integrableOn_comp_endChart_endSign_iff
       IntegrableOn (fun z ↦ φ (u z)
           ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
         (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord q z).1}) := by
-  have hs : MeasurableSet (Ioi (0 : ℝ) ×ˢ Ico (0 : ℝ) 1) := measurableSet_Ioi.prod measurableSet_Ico
-  -- The half-band and the closed half-cylinder differ by a null set.
-  have hae : Ioi (0 : ℝ) ×ˢ Ico (0 : ℝ) 1 =ᵐ[volume] Ici 0 ×ˢ Icc 0 1 := by
-    rw [Measure.volume_eq_prod]
-    exact Measure.set_prod_ae_eq Ioi_ae_eq_Ici Ico_ae_eq_Icc
   rw [← image_endChart_endSign_mul_Ioi_prod_Ico,
-    integrableOn_image_iff_of_eq_abs_det_smul hs (injOn_endChart_endSign q)
-      (fun z _ ↦ (hasFDerivAt_endChart_endSign q z).differentiableAt)
-      (fun z hz ↦ (endSign_smul_eq_abs_det_smul (z := z) φ q
-        (hu.mdifferentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds
-          (endChart_endSign_mem_thricePuncturedSphereReal q hz))))),
-    ← integrableOn_congr_set_ae hae]
+    integrableOn_image_iff_of_eq_abs_det_smul (measurableSet_Ioi.prod measurableSet_Ico)
+      (injOn_endChart_endSign q) (fun z _ ↦ (hasFDerivAt_endChart_endSign q z).differentiableAt)
+      (fun _ hz ↦ endSign_smul_eq_abs_det_smul_of_mem hu q hz),
+    ← integrableOn_congr_set_ae Ioi_prod_Ico_ae_eq_Ici_prod_Icc]
   exact (integrable_smul_iff q.endSign_ne_zero _).symm
 
 /-- **The integral over an end of the pair of pants, in its end chart.** Let `u` be differentiable
@@ -441,19 +457,12 @@ theorem setIntegral_comp_endChart_endSign
             (0, 1)] =
       q.endSign • ∫ z in thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord q z).1},
         φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
-  have hs : MeasurableSet (Ioi (0 : ℝ) ×ˢ Ico (0 : ℝ) 1) := measurableSet_Ioi.prod measurableSet_Ico
-  -- The half-band and the closed half-cylinder differ by a null set.
-  have hae : Ioi (0 : ℝ) ×ˢ Ico (0 : ℝ) 1 =ᵐ[volume] Ici 0 ×ˢ Icc 0 1 := by
-    rw [Measure.volume_eq_prod]
-    exact Measure.set_prod_ae_eq Ioi_ae_eq_Ici Ico_ae_eq_Icc
   rw [← image_endChart_endSign_mul_Ioi_prod_Ico,
-    integral_image_eq_integral_of_eq_abs_det_smul hs (injOn_endChart_endSign q)
-      (fun z _ ↦ (hasFDerivAt_endChart_endSign q z).differentiableAt)
-      (fun z hz ↦ (endSign_smul_eq_abs_det_smul (z := z) φ q
-        (hu.mdifferentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds
-          (endChart_endSign_mem_thricePuncturedSphereReal q hz))))),
+    integral_image_eq_integral_of_eq_abs_det_smul (measurableSet_Ioi.prod measurableSet_Ico)
+      (injOn_endChart_endSign q) (fun z _ ↦ (hasFDerivAt_endChart_endSign q z).differentiableAt)
+      (fun _ hz ↦ endSign_smul_eq_abs_det_smul_of_mem hu q hz),
     integral_smul, smul_smul, q.endSign_mul_self, one_smul,
-    setIntegral_congr_set hae]
+    setIntegral_congr_set Ioi_prod_Ico_ae_eq_Ici_prod_Icc]
 
 end WholeEnd
 
