@@ -44,6 +44,11 @@ compatible with the maps between the Sobolev spaces:
 * `TauCeti.ofExponentLEL_comp_sectionWkpExtension`: the extensions at the exponents `q ≤ p`
   commute with the inclusion `W^{k,p} ⊆ W^{k,q}`.
 
+The composition and commutation statements also come applied to an element:
+`TauCeti.sectionWkpExtension_comp_apply`, `TauCeti.lowerOrdersL_sectionWkpExtension_apply`,
+`TauCeti.sectionWkpExtension_lowerOrdersL_apply` and
+`TauCeti.ofExponentLEL_sectionWkpExtension_apply`.
+
 These are the steps of the elliptic regularity theorems on the `W^{k,p}` scale, which read the
 parametrix identity `u = Q_l (P_k u) - (Q ∘ P - 1)_k u` through these maps.
 
@@ -239,6 +244,17 @@ theorem sectionWkpExtension_comp
         sectionWkpExtension_ofContMDiffSection A B hP hp hp_top hkl,
         sectionWkpExtension_ofContMDiffSection B C hR hp hp_top hlj, LinearMap.comp_apply]
 
+/-- **The extensions compose**, applied to an element: for `u ∈ W^{k,p}(E)`, the extension of `R`
+applied to the extension of `P` applied to `u` is the extension of `R ∘ P` applied to `u`. -/
+theorem sectionWkpExtension_comp_apply
+    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯} {m' : ℝ}
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    {k l j : ℕ} (hkl : l + m ≤ k) (hlj : j + m' ≤ l) (u : SobolevSection A volume p k) :
+    sectionWkpExtension B C R l j (sectionWkpExtension A B P k l u) =
+      sectionWkpExtension A C (R ∘ₗ P) k j u :=
+  DFunLike.congr_fun (sectionWkpExtension_comp A B C hR hP hp hp_top hkl hlj) u
+
 /-- **The extension of the identity is the identity.** For `1 < p < ∞`, the extension of the
 identity of `Γ(E)` to `W^{k,p}(E) → W^{k,p}(E)` is the identity. -/
 @[simp]
@@ -279,6 +295,17 @@ theorem lowerOrdersL_comp_sectionWkpExtension
     simp only [ContMDiffSection.ofLE_eq_mk, SobolevSection.lowerOrdersL_ofContMDiffSection,
       ContMDiffSection.coeFn_mk]
 
+/-- **The extensions commute with forgetting derivatives of the output**, applied to an element:
+for `u ∈ W^{k,p}(E)`, forgetting the `d` highest derivatives of the extension
+`W^{k,p}(E) → W^{l+d,p}(F)` of `P` applied to `u` gives the extension `W^{k,p}(E) → W^{l,p}(F)`
+applied to `u`. -/
+theorem lowerOrdersL_sectionWkpExtension_apply
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    {k l : ℕ} (d : ℕ) (hkl : ((l + d : ℕ) : ℝ) + m ≤ k) (u : SobolevSection A volume p k) :
+    B.sectionChartData.lowerOrdersL volume p l d (sectionWkpExtension A B P k (l + d) u) =
+      sectionWkpExtension A B P k l u :=
+  DFunLike.congr_fun (lowerOrdersL_comp_sectionWkpExtension A B hP hp hp_top d hkl) u
+
 /-- **The extensions commute with forgetting derivatives of the input.** For a classical
 pseudodifferential operator `P` of order `m`, `1 < p < ∞` and `l + m ≤ k`, the extension
 `W^{k,p}(E) → W^{l,p}(F)` of `P` applied after forgetting the `d` highest derivatives of an element
@@ -293,6 +320,16 @@ theorem sectionWkpExtension_comp_lowerOrdersL
     simp only [ContMDiffSection.ofLE_eq_mk] at h ⊢
     rw [ContinuousLinearMap.comp_apply, SobolevSection.lowerOrdersL_ofContMDiffSection]
     simpa only [ContMDiffSection.coeFn_mk] using h
+
+/-- **The extensions commute with forgetting derivatives of the input**, applied to an element:
+for `u ∈ W^{k+d,p}(E)`, the extension `W^{k,p}(E) → W^{l,p}(F)` of `P` applied to `u` with its `d`
+highest derivatives forgotten is the extension `W^{k+d,p}(E) → W^{l,p}(F)` applied to `u`. -/
+theorem sectionWkpExtension_lowerOrdersL_apply
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    {k l : ℕ} (d : ℕ) (hkl : l + m ≤ k) (u : SobolevSection A volume p (k + d)) :
+    sectionWkpExtension A B P k l (A.sectionChartData.lowerOrdersL volume p k d u) =
+      sectionWkpExtension A B P (k + d) l u :=
+  DFunLike.congr_fun (sectionWkpExtension_comp_lowerOrdersL A B hP hp hp_top d hkl) u
 
 /-- **The extensions commute with lowering the exponent.** For a classical pseudodifferential
 operator `P` of order `m`, `1 < q ≤ p < ∞` and `l + m ≤ k`, lowering the exponent from `p` to `q`
@@ -311,5 +348,17 @@ theorem ofExponentLEL_comp_sectionWkpExtension
     sectionWkpExtension_ofContMDiffSection A B hP (hq.trans_le hqp) hp_top hkl,
     SobolevSection.ofExponentLEL_ofContMDiffSection,
     sectionWkpExtension_ofContMDiffSection A B hP hq hq_top hkl]
+
+/-- **The extensions commute with lowering the exponent**, applied to an element: for
+`u ∈ W^{k,p}(E)` and `1 < q ≤ p < ∞`, the extension `W^{k,p}(E) → W^{l,p}(F)` of `P` applied to `u`
+and read in `W^{l,q}(F)` is the extension `W^{k,q}(E) → W^{l,q}(F)` applied to `u` read in
+`W^{k,q}(E)`. -/
+theorem ofExponentLEL_sectionWkpExtension_apply
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hq : 1 < q) (hp_top : p ≠ ⊤) (hqp : q ≤ p) {k l : ℕ} (hkl : l + m ≤ k)
+    (u : SobolevSection A volume p k) :
+    B.sectionChartData.ofExponentLEL volume l hqp (sectionWkpExtension A B P k l u) =
+      sectionWkpExtension A B P k l (A.sectionChartData.ofExponentLEL volume k hqp u) :=
+  DFunLike.congr_fun (ofExponentLEL_comp_sectionWkpExtension A B hP hq hp_top hqp hkl) u
 
 end TauCeti
