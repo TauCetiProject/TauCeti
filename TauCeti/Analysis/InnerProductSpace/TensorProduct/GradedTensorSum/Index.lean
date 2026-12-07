@@ -23,8 +23,9 @@ The graded tensor sum `D = S ⊗ 1 + Γ ⊗ T` (`HilbertBasis.gradedTensorSum`) 
 total grading `Γ ⊗ Γ'` of `E ⊗̂ F`: if `D u = w` then `D ((Γ ⊗ Γ') u) = -(Γ ⊗ Γ') w`
 (`HilbertBasis.mapLCompletion_mem_graph_gradedTensorSum`). So `D` exchanges the even and odd
 parts of `E ⊗̂ F`, and the even and odd parts of `ker D` are the kernels of its even-to-odd block
-`D⁺` and of its odd-to-even block, the adjoint of `D⁺`; this file does not construct `D⁺` as an
-operator, and counts these parts directly.
+`D⁺` and of its odd-to-even block, the adjoint of `D⁺`. This file counts these parts directly;
+the operator `D⁺` and its index are in
+`TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.EvenToOdd`.
 
 This file proves that the *graded dimension* `dim (ker D)₊ - dim (ker D)₋` of the kernel is
 multiplicative:

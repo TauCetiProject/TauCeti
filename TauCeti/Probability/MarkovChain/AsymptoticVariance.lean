@@ -55,6 +55,9 @@ probability `π` such that `1 - P + Π` is invertible, as is the case for every 
 * `ProbabilityTheory.Kernel.asymptoticVariance_eq_sum_measureReal_mul_sub_sq`: the Poisson
   formula as the `π`-average `Σ_x π {x} (P (g ^ 2) x - (P g x) ^ 2)` of the row variances of `g`.
 * `ProbabilityTheory.Kernel.asymptoticVariance_nonneg`: `σ²(f) ≥ 0`.
+* `ProbabilityTheory.Kernel.Invariant.integral_variance_eq_sum_measureReal_mul_sub_sq`: for a
+  stationary `π`, the `π`-mean of the row variances `Var[g; κ x]` is
+  `Σ_x π {x} (g x ^ 2 - (P g x) ^ 2)`.
 * `ProbabilityTheory.Kernel.asymptoticVariance_lazyKernel`: the lazy chain has asymptotic variance
   `2 σ²(f) + Var_π f`.
 * `ProbabilityTheory.Kernel.asymptoticVariance_eq_two_mul_dirichletForm`:
@@ -326,5 +329,29 @@ theorem asymptoticVariance_le_two_div_spectralGap_sub_one_mul_variance (hπ : κ
     _ = (2 / κ.spectralGap π - 1) * Var[f; π] := by ring
 
 end DirichletForm
+
+section RowVariance
+
+variable {κ : Kernel S S} [IsMarkovKernel κ]
+
+omit [DecidableEq S] in
+/-- For a stationary finite measure `π` of a Markov kernel on a finite state space with transition
+matrix `P`, the `π`-mean of the variances of `g` under the rows of the kernel is
+`∑_x π {x} (g x ^ 2 - (P g x) ^ 2)`. -/
+theorem Invariant.integral_variance_eq_sum_measureReal_mul_sub_sq {π : Measure S}
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) (g : S → ℝ) :
+    ∫ x, Var[g; κ x] ∂π = ∑ x, π.real {x} * (g x ^ 2 - (κ.transitionMatrix *ᵥ g) x ^ 2) := by
+  have hvar (x : S) : Var[g; κ x] =
+      (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x - (κ.transitionMatrix *ᵥ g) x ^ 2 := by
+    simp only [variance_eq_sub (MemLp.of_discrete (μ := κ x) (f := g)), transitionMatrix_mulVec,
+      Pi.pow_apply]
+  have hsum : ∑ x, π.real {x} * (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x =
+      ∑ x, π.real {x} * g x ^ 2 := by
+    simpa only [integral_fintype Integrable.of_finite, smul_eq_mul] using
+      hπ.integral_transitionMatrix_mulVec fun y => g y ^ 2
+  simp only [integral_fintype Integrable.of_finite, smul_eq_mul, hvar, mul_sub,
+    Finset.sum_sub_distrib, hsum]
+
+end RowVariance
 
 end ProbabilityTheory.Kernel
