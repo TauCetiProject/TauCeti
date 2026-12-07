@@ -98,9 +98,7 @@ private theorem bijective_hodgeLaplacianKer :
       exact ψ.property
     refine ⟨⟨β - harmonicProjection o hkl hkl' β, LinearMap.mem_ker.2
       (harmonicProjection_sub_harmonicProjection o hkl hkl' β)⟩, Subtype.ext ?_⟩
-    have hH : SmoothForm.hodgeLaplacian o hkl' (harmonicProjection o hkl hkl' β) = 0 :=
-      (mem_harmonicForms o hkl' _).1 (Submodule.coe_mem _)
-    simp [hodgeLaplacianKer, hH, hβ]
+    simp [hodgeLaplacianKer, hβ]
 
 /-- The Hodge Laplacian as a linear automorphism of the forms with zero harmonic projection. -/
 private def hodgeLaplacianKerEquiv :
@@ -126,6 +124,7 @@ def greenOperator :
 
 /-- **The Green operator inverts the Hodge Laplacian up to the harmonic part**:
 `Δ (G φ) = φ - H φ`. -/
+@[simp]
 theorem hodgeLaplacian_greenOperator (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     SmoothForm.hodgeLaplacian o hkl' (greenOperator o hkl hkl' φ) =
       φ - harmonicProjection o hkl hkl' φ :=
@@ -157,19 +156,18 @@ theorem greenOperator_eq_iff {φ β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M 
   · rw [← sub_eq_zero]
     refine eq_zero_of_hodgeLaplacian_eq_zero_of_harmonicProjection_eq_zero o hkl hkl' ?_ ?_
     · rw [map_sub, hodgeLaplacian_greenOperator, hΔ, sub_self]
-    · let : AddCommGroup (harmonicForms o hkl') := Submodule.addCommGroup _
-      rw [LinearMap.map_sub, harmonicProjection_greenOperator, hH, sub_self]
+    · rw [LinearMap.map_sub, harmonicProjection_greenOperator, hH, sub_self]
 
 /-- **The Green operator inverts the Hodge Laplacian on the complement of the harmonic forms**:
 `G (Δ β) = β - H β`. -/
+@[simp]
 theorem greenOperator_hodgeLaplacian (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     greenOperator o hkl hkl' (SmoothForm.hodgeLaplacian o hkl' β) =
       β - harmonicProjection o hkl hkl' β := by
   refine (greenOperator_eq_iff o hkl hkl').2
     ⟨harmonicProjection_sub_harmonicProjection o hkl hkl' β, ?_⟩
-  have hH : SmoothForm.hodgeLaplacian o hkl' (harmonicProjection o hkl hkl' β) = 0 :=
-    (mem_harmonicForms o hkl' _).1 (Submodule.coe_mem _)
-  rw [map_sub, hH, sub_zero, harmonicProjection_hodgeLaplacian, Submodule.coe_zero, sub_zero]
+  rw [map_sub, hodgeLaplacian_harmonicProjection, sub_zero, harmonicProjection_hodgeLaplacian,
+    Submodule.coe_zero, sub_zero]
 
 /-- **The Green operator vanishes exactly on the harmonic forms.** -/
 theorem greenOperator_eq_zero_iff {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} :
@@ -178,10 +176,7 @@ theorem greenOperator_eq_zero_iff {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) 
   refine ⟨fun ⟨_, h⟩ ↦ ?_, fun hφ ↦ ⟨rfl, ?_⟩⟩
   · rw [eq_comm, sub_eq_zero] at h
     exact h ▸ Submodule.coe_mem _
-  · have h : (harmonicProjection o hkl hkl' φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) =
-        φ := by
-      simpa using congrArg Subtype.val (harmonicProjection_coe o hkl hkl' ⟨φ, hφ⟩)
-    rw [h, sub_self]
+  · rw [coe_harmonicProjection_of_mem o hkl hkl' hφ, sub_self]
 
 /-- The Green operator kills harmonic forms. -/
 @[simp]
@@ -299,13 +294,16 @@ theorem mextDerivₗ_primitiveSelector_of_mem_exactForms
   obtain ⟨α, rfl⟩ := hη
   rw [harmonicProjection_mextDerivₗ, Submodule.coe_zero, sub_zero]
 
-/-- **Uniqueness of the coexact primitive**: a coexact primitive of an exact form `η` is `S η`. -/
+/-- **Uniqueness of the coexact primitive**: a coexact primitive `β` of `η`, so that `η = dβ` is
+exact, is `S η`. -/
 theorem primitiveSelector_eq_of_mem_coexactForms (hkl'' : k + (l + 1 + 1) = m)
     {β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k} (hβ : β ∈ coexactForms o hkl'')
     {η : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)}
-    (hη : η ∈ exactForms 𝓘(ℝ, CoordinateSpace n) M (k + 1))
     (hdβ : mextDerivₗ 𝓘(ℝ, CoordinateSpace n) k β = η) :
     primitiveSelector o hkl hkl' η = β := by
+  have hη : η ∈ exactForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) := by
+    rw [exactForms_succ]
+    exact ⟨β, hdβ⟩
   -- The difference `S η - β` is closed and coexact, hence zero.
   rw [← sub_eq_zero]
   refine Submodule.disjoint_def.1 (disjoint_closedForms_coexactForms o hkl'') _ ?_

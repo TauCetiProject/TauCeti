@@ -171,6 +171,19 @@ theorem harmonicProjection_coe (α : harmonicForms o hkl') :
     ← coe_harmonicFormsEquivHarmonicSpace_apply,
     Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
 
+/-- **The harmonic projection fixes harmonic forms**: `H φ = φ` for harmonic `φ`, read as smooth
+forms. -/
+theorem coe_harmonicProjection_of_mem {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)}
+    (hφ : φ ∈ harmonicForms o hkl') :
+    (harmonicProjection o hkl hkl' φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) = φ :=
+  congrArg Subtype.val (harmonicProjection_coe o hkl hkl' ⟨φ, hφ⟩)
+
+/-- **Harmonic projections are harmonic**: `Δ (H φ) = 0`. -/
+@[simp]
+theorem hodgeLaplacian_harmonicProjection (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    SmoothForm.hodgeLaplacian o hkl' (harmonicProjection o hkl hkl' φ) = 0 :=
+  (mem_harmonicForms o hkl' _).1 (Submodule.coe_mem _)
+
 /-- The harmonic projection is onto the harmonic forms. -/
 theorem harmonicProjection_surjective : Function.Surjective (harmonicProjection o hkl hkl') :=
   fun α ↦ ⟨α, harmonicProjection_coe o hkl hkl' α⟩
@@ -271,9 +284,6 @@ theorem harmonicProjection_hodgeLaplacian (β : SmoothForm 𝓘(ℝ, CoordinateS
 theorem harmonicProjection_sub_harmonicProjection
     (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     harmonicProjection o hkl hkl' (β - harmonicProjection o hkl hkl' β) = 0 := by
-  -- Instance search for the additive group of the submodule `harmonicForms o hkl'` times out, so
-  -- it is supplied directly.
-  let : AddCommGroup (harmonicForms o hkl') := Submodule.addCommGroup _
   rw [LinearMap.map_sub, harmonicProjection_coe, sub_self]
 
 /-- **A form with zero harmonic projection and zero Hodge Laplacian vanishes**: such a form is
@@ -282,8 +292,8 @@ theorem eq_zero_of_hodgeLaplacian_eq_zero_of_harmonicProjection_eq_zero
     {β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)}
     (hΔ : SmoothForm.hodgeLaplacian o hkl' β = 0) (hH : harmonicProjection o hkl hkl' β = 0) :
     β = 0 := by
-  have hβ : β ∈ harmonicForms o hkl' := (mem_harmonicForms o hkl' β).2 hΔ
-  simpa [hH] using (congrArg Subtype.val (harmonicProjection_coe o hkl hkl' ⟨β, hβ⟩)).symm
+  rw [← coe_harmonicProjection_of_mem o hkl hkl' ((mem_harmonicForms o hkl' β).2 hΔ), hH,
+    Submodule.coe_zero]
 
 /-! ### The remainder `φ - H φ` -/
 
