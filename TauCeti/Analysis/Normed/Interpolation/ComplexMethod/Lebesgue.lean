@@ -143,6 +143,7 @@ private theorem sumFamily_apply_fstToSum (z : ℂ) (c : ℂ) :
       c • ∑ i ∈ S, φ i z • C.fstToSum (C.interFst (x i)) := by
   simp [sumFamily, sumSpaceEmbed_fstToSum]
 
+omit [T1Space V] in
 /-- If the coefficients `φ i` are entire and bounded on the closed strip, `sumFamily` is a bounded
 analytic family, with boundary operators `λ ↦ λ ∑ i, φ i (i t) • x i` into `X₀` and
 `λ ↦ λ ∑ i, φ i (1 + i t) • x i` into `X₁`. -/
@@ -153,50 +154,17 @@ private theorem isBoundedAnalyticFamily_sumFamily (hφ : ∀ i, Differentiable �
         (∑ i ∈ S, φ i (t * I) • C.interFst (x i)))
       (fun t => ContinuousLinearMap.toSpanSingleton ℂ
         (∑ i ∈ S, φ i (1 + t * I) • C.interSnd (x i))) := by
-  choose K hK using hb
-  have hF : Differentiable ℂ fun z => ∑ i ∈ S, φ i z • C.fstToSum (C.interFst (x i)) :=
-    Differentiable.fun_sum fun i _ => (hφ i).smul_const _
-  have hdiff : Differentiable ℂ (sumFamily C S φ x) := by
-    have h := (ContinuousLinearMap.smulRightL ℂ ℂ ℂ (refl ℂ ℂ).SumSpace C.SumSpace
-      (refl ℂ ℂ).sumSpaceEmbed).differentiable.comp hF
-    convert h using 1
-    funext z
-    simp only [Function.comp_apply, ContinuousLinearMap.smulRightL_apply_apply, sumFamily]
-  have hline₀ : Continuous fun t : ℝ => ∑ i ∈ S, φ i (t * I) • C.interFst (x i) :=
-    continuous_finsetSum _ fun i _ => ((hφ i).continuous.comp (by fun_prop)).smul
-      continuous_const
-  have hline₁ : Continuous fun t : ℝ => ∑ i ∈ S, φ i (1 + t * I) • C.interSnd (x i) :=
-    continuous_finsetSum _ fun i _ => ((hφ i).continuous.comp (by fun_prop)).smul
-      continuous_const
-  refine
-    { differentiableOn := hdiff.differentiableOn
-      continuousOn_apply := fun u => (hdiff.continuous.clm_apply continuous_const).continuousOn
-      exists_norm_le := ⟨‖(refl ℂ ℂ).sumSpaceEmbed‖ *
-          ∑ i ∈ S, K i * ‖C.fstToSum (C.interFst (x i))‖, fun z hz => ?_⟩
-      continuous_fst := fun c => by
-        simp only [ContinuousLinearMap.toSpanSingleton_apply]
-        exact continuous_const.smul hline₀
-      continuous_snd := fun c => by
-        simp only [ContinuousLinearMap.toSpanSingleton_apply]
-        exact continuous_const.smul hline₁
-      exists_norm_fst_le := ⟨∑ i ∈ S, K i * ‖C.interFst (x i)‖, fun t => ?_⟩
-      exists_norm_snd_le := ⟨∑ i ∈ S, K i * ‖C.interSnd (x i)‖, fun t => ?_⟩
-      apply_mul_I := fun t c => ?_
-      apply_one_add_mul_I := fun t c => ?_ }
-  · rw [sumFamily, ContinuousLinearMap.norm_smulRight_apply]
-    exact mul_le_mul_of_nonneg_left (norm_sum_le_of_le S fun i _ => (norm_smul _ _).trans_le
-      (mul_le_mul_of_nonneg_right (hK i z hz) (norm_nonneg _))) (norm_nonneg _)
-  · rw [ContinuousLinearMap.norm_toSpanSingleton]
-    exact norm_sum_le_of_le S fun i _ => (norm_smul _ _).trans_le
-      (mul_le_mul_of_nonneg_right (hK i _ (by simp)) (norm_nonneg _))
-  · rw [ContinuousLinearMap.norm_toSpanSingleton]
-    exact norm_sum_le_of_le S fun i _ => (norm_smul _ _).trans_le
-      (mul_le_mul_of_nonneg_right (hK i _ (by simp)) (norm_nonneg _))
-  · simp [sumFamily_apply_fstToSum, map_sum, map_smul]
-  · have hc : (refl ℂ ℂ).sndToSum c = (refl ℂ ℂ).fstToSum c :=
-      sumSpace_ext _ (by simp [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum])
-    rw [hc, sumFamily_apply_fstToSum]
-    simp only [ContinuousLinearMap.toSpanSingleton_apply, map_smul, map_sum, fstToSum_interFst]
+  -- the operators `λ ↦ λ x i` combined with the coefficients `φ i`
+  have h := IsBoundedAnalyticFamily.sum_smul S hφ hb
+    (fun i => (refl ℂ ℂ).sumSpaceEmbed.smulRight (C.fstToSum (C.interFst (x i))))
+    (fun i => ContinuousLinearMap.toSpanSingleton ℂ (C.interFst (x i)))
+    (fun i => ContinuousLinearMap.toSpanSingleton ℂ (C.interSnd (x i)))
+    (fun i c => by simp [sumSpaceEmbed_fstToSum])
+    (fun i c => by
+      simp only [ContinuousLinearMap.smulRight_apply, sumSpaceEmbed_sndToSum,
+        ContinuousLinearMap.toSpanSingleton_apply, map_smul, fstToSum_interFst]
+      simp)
+  convert h using 1 <;> funext z <;> ext <;> simp [sumFamily, Finset.smul_sum]
 
 end SumFamily
 
