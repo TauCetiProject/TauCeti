@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.TransferBasic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
+public import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 public import TauCeti.Algebra.MonoidAlgebra.Finite
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Finrank
 
@@ -70,7 +72,6 @@ variable (k : Type u) [Ring k] {G H K : Type u} [Monoid G] [Monoid H] [Monoid K]
 `φ : H →* G` with `G` finite, viewing a finitely generated `k[G]`-module as a `k[H]`-module
 through `φ` induces `G₀(k[G]) →+ G₀(k[H])`. When `k` is commutative, on the class of a
 representation `ρ` of `G` it is the class of `ρ ∘ φ` (`TauCeti.resK0_of_asModule`). -/
-@[expose]
 noncomputable def resK0 (φ : H →* G) :
     ExactK0 (finiteModulesExactStructure k[G]) →+ ExactK0 (finiteModulesExactStructure k[H]) :=
   (MonoidAlgebra.mapDomainRingHom k φ).finiteModulesK0Restrict
@@ -146,41 +147,30 @@ theorem resK0_of_trivial (φ : H →* G) :
 
 end CommRing
 
-/-- Every conflation in the exact structure on finitely generated projective modules
-over a commutative ring splits: the exact structure is the split one
-(`TauCeti.finiteProjectiveModulesExactStructure_eq_split`). This is the hypothesis that
-`ExactK0.fromSplitEquiv` requires. -/
-theorem finiteProjectiveModulesExactStructure_splitting (R : Type u) [Ring R]
-    {S : ShortComplex (finiteProjectiveModules R).FullSubcategory}
-    (hS : (finiteProjectiveModulesExactStructure R).Conflation S) :
-    Nonempty S.Splitting := by
-  simpa only [finiteProjectiveModulesExactStructure_eq_split,
-    ExactStructure.split_conflation] using hS
-
 section Projective
 
-variable (k : Type u) [CommRing k] {G : Type u} [Group G] [Finite G] (S : Subgroup G)
+variable (k : Type u) [Ring k] {G : Type u} [Group G] (S : Subgroup G) [S.FiniteIndex]
 
 /-- **Restriction on `K₀` of finitely generated projective modules.** For a subgroup `S`
-of `G`, restriction of finitely generated projective `k[G]`-modules to `k[S]`-modules, on
-Grothendieck groups: defined through the split Grothendieck group, using that the exact
-structure on finitely generated projective modules is the split one. -/
-@[expose]
+of finite index in `G`, restriction of finitely generated projective `k[G]`-modules to
+`k[S]`-modules, on Grothendieck groups: defined through the split Grothendieck group, using
+that the exact structure on finitely generated projective modules is the split one. The
+middle map is the named transfer `RingHom.finiteProjectiveModulesK0Restrict` along the
+inclusion. -/
 noncomputable def resProjK0 :
     ExactK0.{u} (finiteProjectiveModulesExactStructure k[G]) →+
       ExactK0.{u} (finiteProjectiveModulesExactStructure k[S]) := by
   have hfin : (letI := (MonoidAlgebra.mapDomainRingHom k S.subtype).toModule;
       Module.Finite k[↥S] k[G]) :=
-    MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype
+    MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finiteIndex S
   have hproj : (letI := (MonoidAlgebra.mapDomainRingHom k S.subtype).toModule;
       Module.Projective k[↥S] k[G]) :=
-    MonoidAlgebra.mapDomainRingHom_moduleProjective_of_injective S.subtype
+    MonoidHom.mapDomainRingHom_moduleProjective_of_injective S.subtype
       S.subtype_injective
   exact (ExactK0.fromSplitEquiv.{u} (E := finiteProjectiveModulesExactStructure k[↥S])
       (finiteProjectiveModulesExactStructure_splitting k[↥S])).toAddMonoidHom.comp
-    ((SplitK0.map.{u, u}
-      ((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesRestrictScalars
-        hfin hproj)).comp
+    (((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesK0Restrict
+        hfin hproj).comp
       (ExactK0.fromSplitEquiv.{u} (E := finiteProjectiveModulesExactStructure k[G])
         (finiteProjectiveModulesExactStructure_splitting k[G])).symm.toAddMonoidHom)
 
@@ -191,14 +181,14 @@ theorem resProjK0_of (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     resProjK0 k S (ExactK0.of P) =
       (ExactK0.of
         (((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesRestrictScalars
-          (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)
-          (MonoidAlgebra.mapDomainRingHom_moduleProjective_of_injective S.subtype
+          (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finiteIndex S)
+          (MonoidHom.mapDomainRingHom_moduleProjective_of_injective S.subtype
             S.subtype_injective)).obj P) :
         ExactK0.{u} (finiteProjectiveModulesExactStructure k[↥S])) := by
   simp only [resProjK0, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom,
     Function.comp_apply]
   rw [ExactK0.fromSplitEquiv_symm_of,
-    SplitK0.map_of, ExactK0.fromSplitEquiv_apply,
+    RingHom.finiteProjectiveModulesK0Restrict_of, ExactK0.fromSplitEquiv_apply,
     ExactK0.fromSplit_of]
   all_goals
     exact finiteProjectiveModulesExactStructure_splitting _
@@ -214,8 +204,8 @@ theorem resProjK0_of_linearEquiv (Ph : (finiteProjectiveModules k[G]).FullSubcat
   rw [resProjK0_of]
   exact ExactK0.of_congr (ObjectProperty.isoMk _
     (((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesRestrictScalarsCompιIso
-      (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)
-      (MonoidAlgebra.mapDomainRingHom_moduleProjective_of_injective S.subtype
+      (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finiteIndex S)
+      (MonoidHom.mapDomainRingHom_moduleProjective_of_injective S.subtype
         S.subtype_injective)).app Ph ≪≫ e.toModuleIso))
 
 end Projective
