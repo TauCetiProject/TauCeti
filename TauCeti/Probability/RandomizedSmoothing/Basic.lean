@@ -176,6 +176,11 @@ private theorem smooth_add_eq_integral_comp_add {σ : ℝ} (hσ : σ ≠ 0) (f :
   congr 1
   abel
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The shift `σ⁻¹ • δ` has norm `‖δ‖ / |σ|`. -/
+private theorem norm_inv_smul_eq_div (σ : ℝ) (δ : E) : ‖σ⁻¹ • δ‖ = ‖δ‖ / |σ| := by
+  simp [norm_smul, div_eq_inv_mul]
+
 /-- **Gaussian shift inequality for smoothings, lower form.** If the smoothing of a
 `[0, 1]`-valued function at `x` is at least `Φ t`, then its smoothing at `x + δ` is at least
 `Φ (t - ‖δ‖ / |σ|)`. -/
@@ -183,9 +188,7 @@ theorem cdf_gaussianReal_sub_norm_div_le_smooth_add {f : E → ℝ} (h0 : ∀ z,
     (h1 : ∀ z, f z ≤ 1) {σ : ℝ} (hσ : σ ≠ 0) {t : ℝ} {x : E}
     (ht : cdf (gaussianReal 0 1) t ≤ smooth σ f x) (δ : E) :
     cdf (gaussianReal 0 1) (t - ‖δ‖ / |σ|) ≤ smooth σ f (x + δ) := by
-  have hn : ‖σ⁻¹ • δ‖ = ‖δ‖ / |σ| := by
-    rw [norm_smul, norm_inv, Real.norm_eq_abs, inv_mul_eq_div]
-  rw [smooth_add_eq_integral_comp_add hσ, ← hn]
+  rw [smooth_add_eq_integral_comp_add hσ, ← norm_inv_smul_eq_div]
   exact cdf_gaussianReal_sub_norm_le_integral_comp_add_right (g := fun z => f (x + σ • z))
     (.of_forall fun _ => h0 _) (.of_forall fun _ => h1 _) ht _
 
@@ -196,9 +199,7 @@ theorem smooth_add_le_cdf_gaussianReal_add_norm_div {f : E → ℝ} (h0 : ∀ z,
     (h1 : ∀ z, f z ≤ 1) {σ : ℝ} (hσ : σ ≠ 0) {t : ℝ} {x : E}
     (ht : smooth σ f x ≤ cdf (gaussianReal 0 1) t) (δ : E) :
     smooth σ f (x + δ) ≤ cdf (gaussianReal 0 1) (t + ‖δ‖ / |σ|) := by
-  have hn : ‖σ⁻¹ • δ‖ = ‖δ‖ / |σ| := by
-    rw [norm_smul, norm_inv, Real.norm_eq_abs, inv_mul_eq_div]
-  rw [smooth_add_eq_integral_comp_add hσ, ← hn]
+  rw [smooth_add_eq_integral_comp_add hσ, ← norm_inv_smul_eq_div]
   exact integral_comp_add_right_le_cdf_gaussianReal_add_norm (g := fun z => f (x + σ • z))
     (.of_forall fun _ => h0 _) (.of_forall fun _ => h1 _) ht _
 
