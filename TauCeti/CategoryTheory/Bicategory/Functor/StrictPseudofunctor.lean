@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
 # Forgetful projections, extensionality, unitors and reflection of strictness for strict 2-functors
@@ -18,7 +19,11 @@ A strict pseudofunctor is determined by its actions on objects, arrows and 2-cel
 its comparison isomorphisms are forced by strictness. This lets strict inverse laws
 be proved from the underlying maps, without comparing redundant coherence data.
 
-The inverse unitors are preserved up to the equality transports supplied by strictness.
+A prelax lift through a locally faithful strict 2-functor is itself strict when its
+arrow maps preserve identities and composition (`ofComp`).
+
+The unitors and associator are preserved up to the equality transports supplied by
+strictness, also expressed as heterogeneous equalities.
 
 A strict 2-functor faithful on 2-cells reflects the required equalities of coherence
 isomorphisms once the source arrow laws are known. Injectivity on arrows suffices
@@ -69,21 +74,32 @@ theorem hext {F G : StrictPseudofunctor B C}
     (h_map : ∀ {a b : B} (f : a ⟶ b), HEq (F.map f) (G.map f))
     (h_map₂ : ∀ {a b : B} {f g : a ⟶ b} (α : f ⟶ g), HEq (F.map₂ α) (G.map₂ α)) :
     F = G := by
-  apply ext
-  rcases F with ⟨⟨⟨⟨⟨⟨Fo, Fm⟩, F₂⟩, _, _⟩, _, _, _⟩, _, _⟩, _, _⟩
-  rcases G with ⟨⟨⟨⟨⟨⟨Go, Gm⟩, G₂⟩, _, _⟩, _, _, _⟩, _, _⟩, _, _⟩
-  obtain rfl : Fo = Go := funext h_obj
-  have hm : @Fm = @Gm := by
-    funext a b f
-    exact eq_of_heq (h_map f)
-  cases hm
-  have h₂ : @F₂ = @G₂ := by
-    funext a b f g α
-    exact eq_of_heq (h_map₂ α)
-  cases h₂
-  rfl
+  exact ext (PrelaxFunctor.hext h_obj h_map h_map₂)
 
 open Bicategory
+
+/-- A strict 2-functor preserves the left unitor up to equality of its boundaries. -/
+theorem map₂_leftUnitor_hom_heq (F : StrictPseudofunctor B C) {a b : B} (f : a ⟶ b) :
+    HEq (F.map₂ (λ_ f).hom) (λ_ (F.map f)).hom := by
+  rw [F.map₂_left_unitor, F.mapComp_eq_eqToIso, F.mapId_eq_eqToIso]
+  simp only [eqToIso.hom, eqToHom_whiskerRight, eqToHom_trans_assoc]
+  exact eqToHom_comp_heq ..
+
+/-- A strict 2-functor preserves the right unitor up to equality of its boundaries. -/
+theorem map₂_rightUnitor_hom_heq (F : StrictPseudofunctor B C) {a b : B} (f : a ⟶ b) :
+    HEq (F.map₂ (ρ_ f).hom) (ρ_ (F.map f)).hom := by
+  rw [F.map₂_right_unitor, F.mapComp_eq_eqToIso, F.mapId_eq_eqToIso]
+  simp only [eqToIso.hom, whiskerLeft_eqToHom, eqToHom_trans_assoc]
+  exact eqToHom_comp_heq ..
+
+/-- A strict 2-functor preserves the associator up to equality of its boundaries. -/
+theorem map₂_associator_hom_heq (F : StrictPseudofunctor B C) {a b c d : B}
+    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    HEq (F.map₂ (α_ f g h).hom) (α_ (F.map f) (F.map g) (F.map h)).hom := by
+  rw [F.map₂_associator]
+  simp only [F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv, eqToHom_whiskerRight,
+    whiskerLeft_eqToHom, eqToHom_trans, eqToHom_trans_assoc]
+  exact (conj_eqToHom_iff_heq' _ _ _ _).mp rfl
 
 /-- A strict 2-functor preserves the inverse left unitor up to its strictness transports. -/
 theorem map₂_leftUnitor_inv (F : StrictPseudofunctor B C) {a b : B} (f : a ⟶ b) :
@@ -163,5 +179,114 @@ theorem strict_of_comp_eq_id (F : StrictPseudofunctor B C) (G : StrictPseudofunc
   apply F.strict_of_injective
   intro a b f g h
   exact eq_of_heq ((hm f).symm.trans ((heq_of_eq (congrArg G.map h)).trans (hm g)))
+
+
+/-- A prelax lift of a strict 2-functor preserves whiskering when the evaluating strict
+2-functor is locally faithful. -/
+theorem whiskering_of_comp {A : Type u₃} [Bicategory.{w₃, v₃} A]
+    (F : StrictPseudofunctor B C) (hF : ∀ a b, (F.mapFunctor a b).Faithful)
+    (P : PrelaxFunctor A B) (G : StrictPseudofunctor A C)
+    (h : P.comp F.toPrelaxFunctor = G.toPrelaxFunctor)
+    (hc : ∀ {a b c : A} (f : a ⟶ b) (g : b ⟶ c),
+      P.map (f ≫ g) = P.map f ≫ P.map g) :
+    (∀ {a b c : A} (f : a ⟶ b) {g g' : b ⟶ c} (η : g ⟶ g'),
+      P.map₂ (f ◁ η) = eqToHom (hc f g) ≫ P.map f ◁ P.map₂ η ≫ eqToHom (hc f g').symm) ∧
+    (∀ {a b c : A} {f f' : a ⟶ b} (η : f ⟶ f') (g : b ⟶ c),
+      P.map₂ (η ▷ g) = eqToHom (hc f g) ≫ P.map₂ η ▷ P.map g ≫ eqToHom (hc f' g).symm) := by
+  have hl := @G.map₂_whisker_left
+  have hr := @G.map₂_whisker_right
+  simp only [G.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at hl hr
+  rcases G with ⟨⟨⟨G, Gi, Gc, _⟩, _, _⟩, _, _⟩
+  cases h
+  dsimp only [PrelaxFunctorStruct.comp, Prefunctor.comp] at hl hr
+  constructor
+  · intro a b c f g g' η
+    apply (hF _ _).map_injective
+    simp only [PrelaxFunctor.mapFunctor, PrelaxFunctor.map₂_comp, PrelaxFunctor.map₂_eqToHom,
+      F.map₂_whisker_left, F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
+      Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
+    exact hl f η
+  · intro a b c f f' η g
+    apply (hF _ _).map_injective
+    simp only [PrelaxFunctor.mapFunctor, PrelaxFunctor.map₂_comp, PrelaxFunctor.map₂_eqToHom,
+      F.map₂_whisker_right, F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
+      Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
+    exact hr η g
+
+/-- A prelax lift of a strict 2-functor preserves unitors and associators when the
+evaluating strict 2-functor is locally faithful. -/
+theorem coherence_of_comp {A : Type u₃} [Bicategory.{w₃, v₃} A]
+    (F : StrictPseudofunctor B C) (hF : ∀ a b, (F.mapFunctor a b).Faithful)
+    (P : PrelaxFunctor A B) (G : StrictPseudofunctor A C)
+    (h : P.comp F.toPrelaxFunctor = G.toPrelaxFunctor)
+    (hi : ∀ a, P.map (𝟙 a) = 𝟙 (P.obj a))
+    (hc : ∀ {a b c : A} (f : a ⟶ b) (g : b ⟶ c),
+      P.map (f ≫ g) = P.map f ≫ P.map g) :
+    (∀ {a b : A} (f : a ⟶ b), P.map₂ (λ_ f).hom =
+      eqToHom (by rw [hc, hi]) ≫ (λ_ (P.map f)).hom) ∧
+    (∀ {a b : A} (f : a ⟶ b), P.map₂ (ρ_ f).hom =
+      eqToHom (by rw [hc, hi]) ≫ (ρ_ (P.map f)).hom) ∧
+    (∀ {a b c d : A} (f : a ⟶ b) (g : b ⟶ c) (k : c ⟶ d),
+      P.map₂ (α_ f g k).hom = eqToHom (by simp only [hc]) ≫
+        (α_ (P.map f) (P.map g) (P.map k)).hom ≫ eqToHom (by simp only [hc])) := by
+  have hleft := @G.map₂_left_unitor
+  have hright := @G.map₂_right_unitor
+  have hassoc := @G.map₂_associator
+  simp only [G.mapComp_eq_eqToIso, G.mapId_eq_eqToIso,
+    eqToIso.hom, eqToIso.inv] at hleft hright hassoc
+  rcases G with ⟨⟨⟨G, Gi, Gc, _⟩, _, _⟩, _, _⟩
+  cases h
+  dsimp only [PrelaxFunctorStruct.comp, Prefunctor.comp] at hleft hright hassoc
+  refine ⟨?_, ?_, ?_⟩
+  · intro a b f
+    apply (hF _ _).map_injective
+    simp only [PrelaxFunctor.mapFunctor, PrelaxFunctor.map₂_comp, PrelaxFunctor.map₂_eqToHom,
+      F.map₂_left_unitor, F.mapComp_eq_eqToIso, F.mapId_eq_eqToIso,
+      eqToIso.hom, eqToHom_whiskerRight, eqToHom_trans_assoc]
+    have hh := hleft f
+    erw [Bicategory.eqToHom_whiskerRight] at hh
+    erw [eqToHom_trans_assoc] at hh
+    exact hh
+  · intro a b f
+    apply (hF _ _).map_injective
+    simp only [PrelaxFunctor.mapFunctor, PrelaxFunctor.map₂_comp, PrelaxFunctor.map₂_eqToHom,
+      F.map₂_right_unitor, F.mapComp_eq_eqToIso, F.mapId_eq_eqToIso,
+      eqToIso.hom, whiskerLeft_eqToHom, eqToHom_trans_assoc]
+    have hh := hright f
+    erw [Bicategory.whiskerLeft_eqToHom] at hh
+    erw [eqToHom_trans_assoc] at hh
+    exact hh
+  · intro a b c d f g k
+    apply (hF _ _).map_injective
+    simp only [PrelaxFunctor.mapFunctor, PrelaxFunctor.map₂_comp, PrelaxFunctor.map₂_eqToHom,
+      F.map₂_associator, F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
+      eqToHom_whiskerRight, whiskerLeft_eqToHom, Category.assoc,
+      eqToHom_trans, eqToHom_trans_assoc]
+    have hh := hassoc f g k
+    erw [Bicategory.eqToHom_whiskerRight, Bicategory.whiskerLeft_eqToHom] at hh
+    erw [eqToHom_trans_assoc, eqToHom_trans] at hh
+    exact hh
+
+/-- Lift a strict 2-functor through a locally faithful strict 2-functor. The proposed
+prelax lift must preserve identities and composites of arrows; its coherence follows by
+faithfulness from the equality of the composite with the given strict 2-functor.
+The resulting object, arrow and cell maps are those of the supplied prelax functor. -/
+@[expose, simps! obj map map₂]
+def ofComp {A : Type u₃} [Bicategory.{w₃, v₃} A]
+    (F : StrictPseudofunctor B C) (hF : ∀ a b, (F.mapFunctor a b).Faithful)
+    (P : PrelaxFunctor A B) (G : StrictPseudofunctor A C)
+    (h : P.comp F.toPrelaxFunctor = G.toPrelaxFunctor)
+    (hi : ∀ a, P.map (𝟙 a) = 𝟙 (P.obj a))
+    (hc : ∀ {a b c : A} (f : a ⟶ b) (g : b ⟶ c),
+      P.map (f ≫ g) = P.map f ≫ P.map g) : StrictPseudofunctor A B :=
+  mk' {
+    __ := P
+    map_id := hi
+    map_comp := hc
+    map₂_whisker_left := (whiskering_of_comp F hF P G h hc).1
+    map₂_whisker_right := (whiskering_of_comp F hF P G h hc).2
+    map₂_left_unitor := (coherence_of_comp F hF P G h hi hc).1
+    map₂_right_unitor := (coherence_of_comp F hF P G h hi hc).2.1
+    map₂_associator := (coherence_of_comp F hF P G h hi hc).2.2 }
 
 end CategoryTheory.StrictPseudofunctor
