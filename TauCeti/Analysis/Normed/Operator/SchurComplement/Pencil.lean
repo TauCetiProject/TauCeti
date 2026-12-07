@@ -164,6 +164,13 @@ theorem antilipschitzWith_schurComplement_of_antilipschitzWith {s : ℝ≥0}
   rw [this]
   nlinarith [mul_le_mul_of_nonneg_left hSz hs]
 
+/-- The coupling term `C A⁻¹ y₁` of a solution is `O(h)` when `‖C‖ ≤ γ ‖h‖`. -/
+private theorem norm_apply_symm_fst_le (hC : ‖C‖ ≤ γ * ‖h‖) (y : F₁ × F₂) :
+    ‖C (A.symm y.1)‖ ≤ γ * ‖h‖ * (‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖y‖) :=
+  (C.le_opNorm _).trans (mul_le_mul hC (((A.symm : F₁ →L[𝕜] E₁).le_opNorm _).trans
+    (mul_le_mul_of_nonneg_left (norm_fst_le y) (norm_nonneg _))) (norm_nonneg _)
+    ((norm_nonneg _).trans hC))
+
 /-- The slow component of a solution of `M x = y` is `O(h⁻¹)`: `‖h‖ ‖x₂‖ ≤ 2 ‖Q‖ ‖y₂ - C A⁻¹ y₁‖`,
 from the a priori estimate for the Schur complement. -/
 private theorem norm_mul_norm_snd_le_of_coprod_prod_coprod_apply_eq (hh : h ≠ 0)
@@ -173,18 +180,12 @@ private theorem norm_mul_norm_snd_le_of_coprod_prod_coprod_apply_eq (hh : h ≠ 
     ‖h‖ * ‖x.2‖ ≤ 2 * ‖Q‖ * ((1 + ‖(A.symm : F₁ →L[𝕜] E₁)‖ * γ * ‖h‖) * ‖y‖) := by
   set a := ‖(A.symm : F₁ →L[𝕜] E₁)‖
   have hpos : 0 < ‖h‖ := norm_pos_iff.2 hh
-  have ha : 0 ≤ a := norm_nonneg _
-  have hγ : 0 ≤ γ := (mul_nonneg_iff_of_pos_right hpos).1 ((norm_nonneg _).trans hC)
   have h₂ := ((coprod_prod_coprod_apply_eq_iff A B C D).1 hxy).2
   have hz : ‖y.2 - C (A.symm y.1)‖ ≤ (1 + a * γ * ‖h‖) * ‖y‖ := by
-    have hCA : ‖C (A.symm y.1)‖ ≤ γ * ‖h‖ * (a * ‖y‖) :=
-      (C.le_opNorm _).trans (mul_le_mul hC (((A.symm : F₁ →L[𝕜] E₁).le_opNorm _).trans
-        (mul_le_mul_of_nonneg_left (norm_fst_le y) ha)) (norm_nonneg _) (by positivity))
     calc ‖y.2 - C (A.symm y.1)‖ ≤ ‖y‖ + γ * ‖h‖ * (a * ‖y‖) :=
-          norm_sub_le_of_le (norm_snd_le y) hCA
+          norm_sub_le_of_le (norm_snd_le y) (norm_apply_symm_fst_le hC y)
       _ = (1 + a * γ * ‖h‖) * ‖y‖ := by ring
-  have hS : AntilipschitzWith ‖Q‖₊ S := ContinuousLinearMap.antilipschitz_of_bound _ fun z ↦ by
-    simpa [show Q (S z) = z from DFunLike.congr_fun hQ z] using Q.le_opNorm (S z)
+  have hS : AntilipschitzWith ‖Q‖₊ S := Q.lipschitzWith.to_rightInverse (DFunLike.congr_fun hQ)
   have hEQ : ‖h⁻¹ • A.schurComplement B C D - S‖ * ‖Q‖₊ ≤ 1 / 2 := by
     rw [coe_nnNorm]
     exact (mul_le_mul_of_nonneg_right hE (norm_nonneg _)).trans hsmall
@@ -206,9 +207,7 @@ private theorem snd_sub_inv_smul_eq_of_coprod_prod_coprod_apply_eq {Q : F₂ →
   have h₂ := ((coprod_prod_coprod_apply_eq_iff A B C D).1 hxy).2
   have hSx : S x.2 =
       h⁻¹ • (y.2 - C (A.symm y.1)) - (h⁻¹ • A.schurComplement B C D - S) x.2 := by
-    have hEx : (h⁻¹ • A.schurComplement B C D - S) x.2 =
-        h⁻¹ • A.schurComplement B C D x.2 - S x.2 := rfl
-    rw [hEx, h₂]
+    rw [sub_apply, FunLike.coe_smul, Pi.smul_apply, h₂]
     abel
   have hQS : Q (S x.2) = x.2 := DFunLike.congr_fun hQ x.2
   calc x.2 - h⁻¹ • Q y.2 = Q (S x.2) - h⁻¹ • Q y.2 := by rw [hQS]
@@ -246,7 +245,6 @@ theorem norm_fst_le_and_norm_snd_sub_inv_smul_le_of_coprod_prod_coprod_apply_eq 
   have hpos : 0 < ‖h‖ := norm_pos_iff.2 hh
   have ha : 0 ≤ a := norm_nonneg _
   have hβ : 0 ≤ β := (mul_nonneg_iff_of_pos_right hpos).1 ((norm_nonneg _).trans hB)
-  have hγ : 0 ≤ γ := (mul_nonneg_iff_of_pos_right hpos).1 ((norm_nonneg _).trans hC)
   have hε : 0 ≤ ε := (mul_nonneg_iff_of_pos_right hpos).1 ((norm_nonneg _).trans hE)
   have hx₂ := norm_mul_norm_snd_le_of_coprod_prod_coprod_apply_eq hh hC hE hQ hsmall hxy
   constructor
@@ -266,10 +264,8 @@ theorem norm_fst_le_and_norm_snd_sub_inv_smul_le_of_coprod_prod_coprod_apply_eq 
       rw [norm_smul, norm_inv]
       calc ‖h‖⁻¹ * ‖Q (C (A.symm y.1))‖ ≤ ‖h‖⁻¹ * (q * (γ * ‖h‖ * (a * ‖y‖))) := by
             gcongr
-            refine (Q.le_opNorm _).trans
-              (mul_le_mul_of_nonneg_left ((C.le_opNorm _).trans ?_) (norm_nonneg Q))
-            exact mul_le_mul hC (((A.symm : F₁ →L[𝕜] E₁).le_opNorm _).trans
-              (mul_le_mul_of_nonneg_left (norm_fst_le y) ha)) (norm_nonneg _) (by positivity)
+            exact (Q.le_opNorm _).trans
+              (mul_le_mul_of_nonneg_left (norm_apply_symm_fst_le hC y) (norm_nonneg Q))
         _ = q * (a * γ) * ‖y‖ := by
             field_simp
     have hT₂ : ‖Q (E x.2)‖ ≤ q * (2 * q * ε * (1 + a * γ * ‖h‖)) * ‖y‖ := by
@@ -344,17 +340,18 @@ theorem exists_rightInverse_coprod_prod_coprod_of_rightInverse {β γ : ℝ}
 
 /-- **Invertibility of a block operator with a slow block of size `h`.** Let `F₂` be complete,
 and let `S` be invertible with inverse `Q` and `‖h⁻¹ (D - C A⁻¹ B) - S‖ ‖Q‖ ≤ 1 / 2`.
-Then the block operator `(A B; C D)` is invertible. When the coupling blocks are `O(h)`, its
-inverse is described, up to terms bounded uniformly in `h`, by
-`norm_fst_le_and_norm_snd_sub_inv_smul_le_of_coprod_prod_coprod_apply_eq`. -/
+Then the block operator `(A B; C D)` is invertible. When `‖B‖ ≤ β ‖h‖`, `‖C‖ ≤ γ ‖h‖` and the
+distance `‖h⁻¹ (D - C A⁻¹ B) - S‖` is `O(h)` (for a pencil, by
+`norm_inv_smul_schurComplement_sub_le_mul`), its inverse is described, up to terms bounded
+uniformly in `h`, by `norm_fst_le_and_norm_snd_sub_inv_smul_le_of_coprod_prod_coprod_apply_eq`. -/
 theorem isInvertible_coprod_prod_coprod_of_leftInverse_of_rightInverse {Q : F₂ →L[𝕜] E₂}
     (hQS : Q ∘L S = .id 𝕜 E₂) (hSQ : S ∘L Q = .id 𝕜 F₂)
     (hsmall : ‖h⁻¹ • A.schurComplement B C D - S‖ * ‖Q‖ ≤ 1 / 2) :
     (((A : E₁ →L[𝕜] F₁).coprod B).prod (C.coprod D)).IsInvertible := by
   rw [isInvertible_coprod_prod_coprod_iff]
   -- The Schur complement is injective by the a priori estimate, and has a right inverse.
-  have hS : AntilipschitzWith ‖Q‖₊ S := ContinuousLinearMap.antilipschitz_of_bound _ fun z ↦ by
-    simpa [show Q (S z) = z from DFunLike.congr_fun hQS z] using Q.le_opNorm (S z)
+  have hS : AntilipschitzWith ‖Q‖₊ S :=
+    Q.lipschitzWith.to_rightInverse (DFunLike.congr_fun hQS)
   have hinj := (antilipschitzWith_schurComplement_of_antilipschitzWith hS
     (by rwa [coe_nnNorm])).injective
   obtain ⟨Q', hQ', -⟩ := exists_rightInverse_schurComplement_of_rightInverse hSQ hsmall
