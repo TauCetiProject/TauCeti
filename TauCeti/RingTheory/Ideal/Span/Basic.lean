@@ -39,6 +39,8 @@ a ring homomorphism out of `O` with kernel `ϖ O` vanishes at `x` exactly when `
 * `Ideal.span_range_subtypeNeLift_one_eq_top`: extending a family by `1` at one index generates the
   unit ideal.
 * `Ideal.span_singleton_le_comap_span_singleton`: `(a) ≤ f⁻¹ (f a)` for a ring homomorphism `f`.
+* `LinearMap.existsUnique_eq_mul_of_span_range_eq_top`: if the values of a `σ`-semilinear map
+  `f : I → R'` on an ideal generate the unit ideal, then `σ a = θ * f a` on `I` for a unique `θ`.
 * `TauCeti.mem_span_singleton_iff_inv_mul_mem`: `x ∈ ϖ O ↔ ϖ⁻¹ x ∈ O` for a unit `ϖ` in a
   subring `O`.
 * `TauCeti.map_eq_zero_iff_inv_mul_mem`: `π x = 0 ↔ ϖ⁻¹ x ∈ O` for a ring homomorphism `π` out
@@ -96,6 +98,36 @@ theorem span_singleton_le_comap_span_singleton {R S F : Type*} [Semiring R] [Sem
   (span_singleton_le_iff_mem _).mpr (mem_comap.mpr (mem_span_singleton_self _))
 
 end Ideal
+
+/-- If the values of a `σ`-semilinear map `f : I → R'` on an ideal `I` of `R` generate the unit
+ideal of `R'`, there is a unique `θ ∈ R'` with `σ a = θ * f a` for every `a ∈ I`. This is the
+constant of a frame, whose divided Frobenius `f` satisfies `σ a = θ * f a`. -/
+theorem LinearMap.existsUnique_eq_mul_of_span_range_eq_top {R R' : Type*} [CommSemiring R]
+    [CommSemiring R'] {σ : R →+* R'} {I : Ideal R} (f : I →ₛₗ[σ] R')
+    (hf : Ideal.span (Set.range f) = ⊤) : ∃! θ : R', ∀ a : I, σ a = θ * f a := by
+  -- Every `y` in the span of the values satisfies `σ a * y = t * f a` for some `t`; take `y = 1`.
+  have key (y : R') (hy : y ∈ Ideal.span (Set.range f)) :
+      ∃ t : R', ∀ a : I, σ a * y = t * f a := by
+    induction hy using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨b, rfl⟩ := hy
+      refine ⟨σ b, fun a ↦ ?_⟩
+      have h := f.map_smulₛₗ (a : R) b
+      rw [show (a : R) • b = (b : R) • a from Subtype.ext (mul_comm _ _), f.map_smulₛₗ] at h
+      simpa only [smul_eq_mul] using h.symm
+    | zero => exact ⟨0, fun a ↦ by simp⟩
+    | add y z _ _ hy hz =>
+      obtain ⟨t, ht⟩ := hy
+      obtain ⟨s, hs⟩ := hz
+      exact ⟨t + s, fun a ↦ by rw [mul_add, ht, hs, add_mul]⟩
+    | smul c y _ hy =>
+      obtain ⟨t, ht⟩ := hy
+      exact ⟨c * t, fun a ↦ by rw [smul_eq_mul, mul_left_comm, ht, mul_assoc]⟩
+  obtain ⟨θ, hθ⟩ := key 1 (hf ▸ Submodule.mem_top)
+  simp only [mul_one] at hθ
+  refine ⟨θ, hθ, fun θ' hθ' ↦ Ideal.eq_of_forall_mul_eq_of_span_eq_top hf ?_⟩
+  rintro _ ⟨a, rfl⟩
+  rw [← hθ', hθ]
 
 /-- A minimal nonzero ideal is spanned by any of its nonzero elements. -/
 theorem IsAtom.span_singleton_eq {R : Type*} [Semiring R] {I : Ideal R} (hI : IsAtom I) {t : R}

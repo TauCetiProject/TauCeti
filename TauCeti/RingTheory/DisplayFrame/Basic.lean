@@ -125,19 +125,8 @@ theorem eq_of_forall_mul_divFrobenius_eq {s t : S}
 
 /-- There is a unique `θ` with `φ a = θ * φ₁ a` for every `a ∈ I`: writing `1 = ∑ sᵢ φ₁ aᵢ`, it is
 `θ = ∑ sᵢ φ aᵢ`. -/
-theorem exists_unique_constant : ∃! θ : S, ∀ a : I, F.frobenius a = θ * F.divFrobenius a := by
-  obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp
-    (F.span_range_divFrobenius ▸ Submodule.mem_top (x := (1 : S)))
-  have h : ∀ a : I, F.frobenius a = (c.sum fun b s ↦ s * F.frobenius b) * F.divFrobenius a := by
-    intro a
-    rw [← mul_one (F.frobenius a), ← hc, Finsupp.mul_sum, Finsupp.sum_mul]
-    refine Finsupp.sum_congr fun b _ ↦ ?_
-    have h₁ := F.divFrobenius_smul (a : S) b
-    have h₂ := F.divFrobenius_smul (b : S) a
-    rw [show (a : S) • b = (b : S) • a from Subtype.ext (mul_comm _ _)] at h₁
-    rw [smul_eq_mul]
-    linear_combination (c b) * (h₂ - h₁)
-  exact ⟨_, h, fun θ hθ ↦ F.eq_of_forall_mul_divFrobenius_eq fun a ↦ by rw [← hθ, ← h]⟩
+theorem exists_unique_constant : ∃! θ : S, ∀ a : I, F.frobenius a = θ * F.divFrobenius a :=
+  F.divFrobenius.existsUnique_eq_mul_of_span_range_eq_top F.span_range_divFrobenius
 
 /-- The *frame constant* `θ ∈ S`, the unique element with `φ a = θ * φ₁ a` for every `a ∈ I`
 (`TauCeti.DisplayFrame.frobenius_eq_constant_mul`, `TauCeti.DisplayFrame.eq_constant_iff`). -/

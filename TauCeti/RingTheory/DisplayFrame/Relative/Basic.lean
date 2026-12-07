@@ -1,0 +1,386 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Span.Basic
+public import TauCeti.RingTheory.DisplayFrame.Basic
+
+/-!
+# Relative frames (`O`-frames)
+
+Fix a commutative ring `O`, an element `π ∈ O` and a natural number `q`; in applications `O` is
+the ring of integers of a finite extension of `ℚ_p`, `π` a uniformizer and `q` the cardinality of
+the residue field. An *`O`-frame* is a quadruple `(S, I, σ, σ₁)` consisting of an `O`-algebra `S`,
+an ideal `I` of `S` with `I + π S` contained in the Jacobson radical of `S`, an `O`-algebra
+endomorphism `σ` of `S` lifting the `q`-power map modulo `π`, and a `σ`-semilinear map
+`σ₁ : I → S` whose image generates the unit ideal of `S` (`TauCeti.RelativeDisplayFrame`).
+Windows over `O`-frames are the coefficient objects of the theory of strict formal `O`-modules:
+over an `O`-algebra `R` in which `π` is nilpotent, the relative Witt vectors `W_O(R)` with their
+Frobenius and the inverse of their Verschiebung form an `O`-frame, whose windows are the
+`O`-displays.
+
+An `O`-frame lifts the `q`-power Frobenius, not the `p`-power one, and its Frobenius is
+`O`-linear. For `O = ℤ_p`, `π = p` and `q = p` it is a frame in the sense of
+`TauCeti.DisplayFrame` (`TauCeti.RelativeDisplayFrame.toDisplayFrame`), with the same frame
+constant. In general it is not: for `O = W(𝔽_{p²})`, `π = p` and `q = p²`, the frame
+`(O, p O, id, σ₁)` with `σ₁ (p x) = x` is an `O`-frame
+(`TauCeti.RelativeDisplayFrame.ofFrobeniusLift` with `σ = id`), but the identity lifts no
+`p`-power Frobenius of `𝔽_{p²}`.
+
+As for frames, the image of `σ₁` generating `S` gives a unique *frame constant* `θ ∈ S` with
+`σ a = θ * σ₁ a` for `a ∈ I` (`TauCeti.RelativeDisplayFrame.constant`).
+
+For a unit `u` of `S'`, a *`u`-homomorphism* `(S, I, σ, σ₁) → (S', I', σ', σ₁')` is an `O`-algebra
+map `α : S → S'` with `α I ⊆ I'`, `α ∘ σ = σ' ∘ α` and `u * α (σ₁ a) = σ₁' (α a)` for `a ∈ I`
+(`TauCeti.RelativeDisplayFrame.Hom`); it is *strict* when `u = 1`. It carries the frame constant
+`θ` to `u * θ'` (`TauCeti.RelativeDisplayFrame.Hom.map_constant`), and a `v`-homomorphism after a
+`u`-homomorphism `α` is a `v * α u`-homomorphism (`TauCeti.RelativeDisplayFrame.Hom.comp`).
+
+## Main definitions
+
+* `TauCeti.RelativeDisplayFrame π q I`: the `O`-frame structures `(σ, σ₁)` on an `O`-algebra `S`
+  with an ideal `I`.
+* `TauCeti.RelativeDisplayFrame.constant`: the frame constant `θ`.
+* `TauCeti.RelativeDisplayFrame.Hom F F' u`: `u`-homomorphisms of `O`-frames, with `id` and
+  `comp`.
+* `TauCeti.RelativeDisplayFrame.ofFrobeniusLift`: the `O`-frame `(S, π S, σ, σ₁)` with
+  `σ₁ (π a) = σ a`, for `π` a non-zero-divisor of `S` in its Jacobson radical.
+* `TauCeti.RelativeDisplayFrame.toDisplayFrame`: an `O`-frame with `π = p` in `S` and `q = p` as a
+  frame in the sense of `TauCeti.DisplayFrame`; `TauCeti.RelativeDisplayFrame.Hom.toDisplayFrameHom`
+  does the same for strict homomorphisms.
+
+## Main results
+
+* `TauCeti.RelativeDisplayFrame.ext`: an `O`-frame structure is determined by `σ` and `σ₁`.
+* `TauCeti.RelativeDisplayFrame.eq_of_forall_divFrobenius_smul_eq`: an element of an `S`-module is
+  determined by its multiples by the values of `σ₁`.
+* `TauCeti.RelativeDisplayFrame.frobenius_eq_constant_mul`,
+  `TauCeti.RelativeDisplayFrame.eq_constant_iff`: the frame constant is the unique `θ` with
+  `σ a = θ * σ₁ a` on `I`.
+* `TauCeti.RelativeDisplayFrame.Hom.map_constant`: a `u`-homomorphism carries `θ` to `u * θ'`.
+* `TauCeti.RelativeDisplayFrame.constant_ofFrobeniusLift`: the frame constant of
+  `ofFrobeniusLift` is `π`.
+* `TauCeti.RelativeDisplayFrame.constant_toDisplayFrame`: `toDisplayFrame` keeps the frame
+  constant.
+
+## References
+
+* T. Ahsendorf, C. Cheng and T. Zink, *`O`-displays and `π`-divisible formal `O`-modules*,
+  J. Algebra 457 (2016), §3.
+* A. Mihatsch, *Relative unitary RZ-spaces and the arithmetic fundamental lemma*, J. Inst. Math.
+  Jussieu (2022), Part III, §11.1, Definition 11.1 and the paragraph after it, pp. 41–42.
+-/
+
+public section
+
+universe u v w x
+
+namespace TauCeti
+
+/-- An *`O`-frame* structure on an `O`-algebra `S` and an ideal `I`, for an element `π ∈ O` and a
+natural number `q`: an `O`-algebra endomorphism `σ` of `S` lifting the `q`-power map modulo `π`,
+and a `σ`-semilinear map `σ₁ : I → S` (the *divided Frobenius*) whose image generates the unit
+ideal, such that `I + π S` lies in the Jacobson radical of `S` (Ahsendorf–Cheng–Zink, §3). Fixing
+`S` and `I` as parameters makes the structure determined by `σ` and `σ₁`
+(`TauCeti.RelativeDisplayFrame.ext`). -/
+structure RelativeDisplayFrame {O : Type u} [CommRing O] (π : O) (q : ℕ) {S : Type v}
+    [CommRing S] [Algebra O S] (I : Ideal S) where
+  /-- The Frobenius lift `σ : S → S`, an `O`-algebra endomorphism. -/
+  frobenius : S →ₐ[O] S
+  /-- The divided Frobenius `σ₁ : I → S`, semilinear over `σ`. -/
+  divFrobenius : I →ₛₗ[(frobenius : S →+* S)] S
+  /-- `σ` lifts the `q`-power map modulo `π`. -/
+  dvd_frobenius_sub_pow (s : S) : algebraMap O S π ∣ frobenius s - s ^ q
+  /-- `I + π S` lies in the Jacobson radical of `S`. -/
+  sup_span_le_jacobson : I ⊔ Ideal.span {algebraMap O S π} ≤ Ring.jacobson S
+  /-- The image of `σ₁` generates the unit ideal of `S`. -/
+  span_range_divFrobenius : Ideal.span (Set.range divFrobenius) = ⊤
+
+namespace RelativeDisplayFrame
+
+variable {O : Type u} [CommRing O] {π : O} {q : ℕ} {S : Type v} [CommRing S] [Algebra O S]
+  {I : Ideal S} (F : RelativeDisplayFrame π q I)
+
+/-- Two `O`-frame structures on `(S, I)` with the same Frobenius and divided Frobenius are
+equal. -/
+@[ext]
+theorem ext {G : RelativeDisplayFrame π q I} (h : F.frobenius = G.frobenius)
+    (h₁ : ∀ a, F.divFrobenius a = G.divFrobenius a) : F = G := by
+  obtain ⟨σ, σ₁, _, _, _⟩ := F
+  obtain ⟨τ, τ₁, _, _, _⟩ := G
+  obtain rfl : σ = τ := h
+  obtain rfl : σ₁ = τ₁ := LinearMap.ext h₁
+  rfl
+
+/-- `σ₁ (s • a) = σ s * σ₁ a`. -/
+theorem divFrobenius_smul (s : S) (a : I) :
+    F.divFrobenius (s • a) = F.frobenius s * F.divFrobenius a :=
+  F.divFrobenius.map_smulₛₗ s a
+
+/-- The ideal of an `O`-frame lies in the Jacobson radical. -/
+theorem ideal_le_jacobson (F : RelativeDisplayFrame π q I) : I ≤ Ring.jacobson S :=
+  le_sup_left.trans F.sup_span_le_jacobson
+
+/-- The image of `π` lies in the Jacobson radical of the ring of an `O`-frame. -/
+theorem algebraMap_mem_jacobson (F : RelativeDisplayFrame π q I) :
+    algebraMap O S π ∈ Ring.jacobson S :=
+  F.sup_span_le_jacobson (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))
+
+/-- An element of an `S`-module is determined by its multiples by the values of `σ₁`, because
+these values generate the unit ideal. -/
+theorem eq_of_forall_divFrobenius_smul_eq {M : Type w} [AddCommGroup M] [Module S M] {m m' : M}
+    (h : ∀ a : I, F.divFrobenius a • m = F.divFrobenius a • m') : m = m' := by
+  rw [← sub_eq_zero, ← Submodule.mem_bot S]
+  refine Submodule.mem_of_span_top_of_smul_mem _ _ F.span_range_divFrobenius _ ?_
+  rintro ⟨_, a, rfl⟩
+  rw [Submodule.mem_bot, smul_sub, h, sub_self]
+
+/-- There is a unique `θ` with `σ a = θ * σ₁ a` for every `a ∈ I`. -/
+theorem existsUnique_constant :
+    ∃! θ : S, ∀ a : I, F.frobenius a = θ * F.divFrobenius a :=
+  F.divFrobenius.existsUnique_eq_mul_of_span_range_eq_top F.span_range_divFrobenius
+
+/-- The *frame constant* `θ ∈ S`, the unique element with `σ a = θ * σ₁ a` for every `a ∈ I`
+(`TauCeti.RelativeDisplayFrame.frobenius_eq_constant_mul`,
+`TauCeti.RelativeDisplayFrame.eq_constant_iff`). -/
+noncomputable def constant : S :=
+  F.existsUnique_constant.exists.choose
+
+/-- The frame constant satisfies `σ a = θ * σ₁ a` for every `a ∈ I`. -/
+theorem frobenius_eq_constant_mul (a : I) : F.frobenius a = F.constant * F.divFrobenius a :=
+  F.existsUnique_constant.exists.choose_spec a
+
+/-- The frame constant is the unique `θ` with `σ a = θ * σ₁ a` for every `a ∈ I`. -/
+theorem eq_constant_iff {θ : S} :
+    θ = F.constant ↔ ∀ a : I, F.frobenius a = θ * F.divFrobenius a :=
+  ⟨fun h ↦ h ▸ F.frobenius_eq_constant_mul, fun h ↦
+    F.existsUnique_constant.unique h F.frobenius_eq_constant_mul⟩
+
+/-- A *`u`-homomorphism* of `O`-frames `(S, I, σ, σ₁) → (S', I', σ', σ₁')`, for a unit `u` of
+`S'`: an `O`-algebra map `α : S → S'` with `α I ⊆ I'`, `α ∘ σ = σ' ∘ α` and
+`σ₁' (α a) = u * α (σ₁ a)` for `a ∈ I`. It is *strict* when `u = 1`. -/
+structure Hom {S' : Type w} [CommRing S'] [Algebra O S'] {I' : Ideal S'}
+    (F : RelativeDisplayFrame π q I) (F' : RelativeDisplayFrame π q I') (u : S'ˣ)
+    extends S →ₐ[O] S' where
+  /-- `α` carries `I` into `I'`. -/
+  map_mem' : ∀ a ∈ I, toAlgHom a ∈ I'
+  /-- `α ∘ σ = σ' ∘ α`. -/
+  map_frobenius' (s : S) : toAlgHom (F.frobenius s) = F'.frobenius (toAlgHom s)
+  /-- `σ₁' ∘ α = u * (α ∘ σ₁)` on `I`. -/
+  map_divFrobenius' (a : I) :
+    F'.divFrobenius ⟨toAlgHom a, map_mem' a a.property⟩ = u * toAlgHom (F.divFrobenius a)
+
+namespace Hom
+
+variable {F} {S' : Type w} [CommRing S'] [Algebra O S'] {I' : Ideal S'}
+  {F' : RelativeDisplayFrame π q I'} {S'' : Type x} [CommRing S''] [Algebra O S'']
+  {I'' : Ideal S''} {F'' : RelativeDisplayFrame π q I''} {u : S'ˣ} {v : S''ˣ}
+
+instance : FunLike (Hom F F' u) S S' where
+  coe f := f.toFun
+  coe_injective f g h := by
+    obtain ⟨⟨⟨_, _⟩, _⟩, _, _, _⟩ := f
+    obtain ⟨⟨⟨_, _⟩, _⟩, _, _, _⟩ := g
+    congr
+    exact DFunLike.coe_injective h
+
+instance : AlgHomClass (Hom F F' u) O S S' where
+  map_add f := f.map_add'
+  map_mul f := f.map_mul'
+  map_zero f := f.map_zero'
+  map_one f := f.map_one'
+  commutes f := f.commutes'
+
+@[simp]
+theorem coe_toAlgHom (f : Hom F F' u) : ⇑f.toAlgHom = f :=
+  (rfl)
+
+@[simp]
+theorem coe_mk (f : S →ₐ[O] S') (h₁ h₂ h₃) : ⇑(Hom.mk f h₁ h₂ h₃ : Hom F F' u) = f :=
+  (rfl)
+
+@[ext]
+theorem ext {f g : Hom F F' u} (h : ∀ s, f s = g s) : f = g :=
+  DFunLike.ext _ _ h
+
+theorem map_mem (f : Hom F F' u) {a : S} (ha : a ∈ I) : f a ∈ I' :=
+  f.map_mem' a ha
+
+theorem le_comap (f : Hom F F' u) : I ≤ I'.comap (f : S →+* S') :=
+  fun _ ↦ f.map_mem
+
+@[simp]
+theorem map_frobenius (f : Hom F F' u) (s : S) : f (F.frobenius s) = F'.frobenius (f s) :=
+  f.map_frobenius' s
+
+theorem map_divFrobenius (f : Hom F F' u) (a : I) :
+    F'.divFrobenius ⟨f a, f.map_mem a.property⟩ = u * f (F.divFrobenius a) :=
+  f.map_divFrobenius' a
+
+/-- The images of the values of `σ₁` under a `u`-homomorphism generate the unit ideal. -/
+theorem span_range_map_divFrobenius (f : Hom F F' u) :
+    Ideal.span (Set.range fun a : I ↦ f (F.divFrobenius a)) = ⊤ := by
+  have := congrArg (Ideal.map (f : S →+* S')) F.span_range_divFrobenius
+  rwa [Ideal.map_span, Ideal.map_top, ← Set.range_comp] at this
+
+/-- A `u`-homomorphism carries the frame constant `θ` to `u * θ'`. -/
+theorem map_constant (f : Hom F F' u) : f F.constant = u * F'.constant := by
+  refine Ideal.eq_of_forall_mul_eq_of_span_eq_top f.span_range_map_divFrobenius
+    (Set.forall_mem_range.mpr fun a ↦ ?_)
+  have h₁ := F'.frobenius_eq_constant_mul ⟨f a, f.map_mem a.property⟩
+  have h₂ := congrArg f (F.frobenius_eq_constant_mul a)
+  rw [map_mul, map_frobenius] at h₂
+  rw [map_divFrobenius] at h₁
+  linear_combination h₁ - h₂
+
+variable (F) in
+/-- The identity strict homomorphism. -/
+protected def id : Hom F F 1 where
+  toAlgHom := AlgHom.id O S
+  map_mem' _ ha := ha
+  map_frobenius' _ := rfl
+  map_divFrobenius' _ := (one_mul _).symm
+
+variable (F) in
+@[simp]
+theorem id_apply (s : S) : Hom.id F s = s :=
+  (rfl)
+
+/-- The composite of a `v`-homomorphism `g` and a `u`-homomorphism `f` is a
+`v * g u`-homomorphism. -/
+def comp (g : Hom F' F'' v) (f : Hom F F' u) :
+    Hom F F'' (v * Units.map (g.toAlgHom : S' →* S'') u) where
+  toAlgHom := g.toAlgHom.comp f.toAlgHom
+  map_mem' _ ha := g.map_mem (f.map_mem ha)
+  map_frobenius' s := by simp
+  map_divFrobenius' a := by
+    have h := g.map_divFrobenius ⟨f a, f.map_mem a.property⟩
+    simp only [map_divFrobenius, map_mul] at h
+    simp only [AlgHom.coe_comp, coe_toAlgHom, Function.comp_apply, Units.val_mul,
+      Units.coe_map, MonoidHom.coe_ofClass, h, mul_assoc]
+
+@[simp]
+theorem comp_apply (g : Hom F' F'' v) (f : Hom F F' u) (s : S) : g.comp f s = g (f s) :=
+  (rfl)
+
+end Hom
+
+section FrobeniusLift
+
+/-- The `O`-frame `(S, π S, σ, σ₁)` with `σ₁ (π a) = σ a`, for an `O`-algebra `S` in which the image
+of `π` is a non-zero-divisor lying in the Jacobson radical and an `O`-algebra endomorphism `σ`
+lifting the `q`-power map modulo `π`. Its frame constant is `π`
+(`TauCeti.RelativeDisplayFrame.constant_ofFrobeniusLift`). -/
+noncomputable def ofFrobeniusLift (hπ : IsRegular (algebraMap O S π))
+    (hjac : algebraMap O S π ∈ Ring.jacobson S) (σ : S →ₐ[O] S)
+    (hσ : ∀ s, algebraMap O S π ∣ σ s - s ^ q) :
+    RelativeDisplayFrame π q (Ideal.span {algebraMap O S π}) where
+  frobenius := σ
+  divFrobenius := (σ : S →+* S).toSemilinearMap ∘ₛₗ
+    (LinearEquiv.toSpanSingletonOfInjective (algebraMap O S π) hπ.right).symm.toLinearMap
+  dvd_frobenius_sub_pow := hσ
+  sup_span_le_jacobson := by
+    rwa [sup_idem, Ideal.span_le, Set.singleton_subset_iff]
+  span_range_divFrobenius := by
+    refine Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span
+      ⟨LinearEquiv.toSpanSingletonOfInjective (algebraMap O S π) hπ.right 1, ?_⟩) isUnit_one
+    simp
+
+variable (hπ : IsRegular (algebraMap O S π)) (hjac : algebraMap O S π ∈ Ring.jacobson S)
+  (σ : S →ₐ[O] S) (hσ : ∀ s, algebraMap O S π ∣ σ s - s ^ q)
+
+@[simp]
+theorem ofFrobeniusLift_frobenius : (ofFrobeniusLift hπ hjac σ hσ).frobenius = σ :=
+  (rfl)
+
+/-- The divided Frobenius of `ofFrobeniusLift` divides by `π` and then applies `σ`. -/
+theorem ofFrobeniusLift_divFrobenius_apply (x : Ideal.span {algebraMap O S π}) :
+    (ofFrobeniusLift hπ hjac σ hσ).divFrobenius x =
+      σ ((LinearEquiv.toSpanSingletonOfInjective (algebraMap O S π) hπ.right).symm x) :=
+  (rfl)
+
+/-- The divided Frobenius of `ofFrobeniusLift` sends `π a` to `σ a`. -/
+@[simp]
+theorem ofFrobeniusLift_divFrobenius_algebraMap_mul (a : S) :
+    (ofFrobeniusLift hπ hjac σ hσ).divFrobenius
+      ⟨algebraMap O S π * a, Ideal.mul_mem_right a _ (Ideal.mem_span_singleton_self _)⟩ = σ a := by
+  have : (⟨algebraMap O S π * a, Ideal.mul_mem_right a _ (Ideal.mem_span_singleton_self _)⟩ :
+      Ideal.span {algebraMap O S π}) =
+        ⟨a • algebraMap O S π, Submodule.smul_mem _ a (Submodule.mem_span_singleton_self _)⟩ :=
+    Subtype.ext (mul_comm _ _)
+  rw [this, ofFrobeniusLift_divFrobenius_apply,
+    LinearEquiv.toSpanSingletonOfInjective_symm_mk_smul]
+
+/-- The divided Frobenius of `ofFrobeniusLift` is determined by `π σ₁ x = σ x`. -/
+theorem algebraMap_mul_ofFrobeniusLift_divFrobenius (x : Ideal.span {algebraMap O S π}) :
+    algebraMap O S π * (ofFrobeniusLift hπ hjac σ hσ).divFrobenius x = σ x := by
+  have h := congrArg σ
+    (LinearEquiv.toSpanSingletonOfInjective_symm_apply_smul (algebraMap O S π) hπ.right x)
+  rw [smul_eq_mul, map_mul, AlgHom.commutes] at h
+  rw [ofFrobeniusLift_divFrobenius_apply, mul_comm, h]
+
+/-- The frame constant of `ofFrobeniusLift` is `π`. -/
+@[simp]
+theorem constant_ofFrobeniusLift :
+    (ofFrobeniusLift hπ hjac σ hσ).constant = algebraMap O S π :=
+  ((eq_constant_iff _).mpr fun x ↦ by
+    rw [algebraMap_mul_ofFrobeniusLift_divFrobenius, ofFrobeniusLift_frobenius]).symm
+
+end FrobeniusLift
+
+section DisplayFrame
+
+variable {p : ℕ}
+
+/-- An `O`-frame for which `π` is `p` in `S` and `q = p` is a frame in the sense of
+`TauCeti.DisplayFrame`, with the same Frobenius and divided Frobenius. -/
+def toDisplayFrame (F : RelativeDisplayFrame π p I) (hπ : algebraMap O S π = p) :
+    DisplayFrame p I where
+  frobenius := F.frobenius
+  divFrobenius := F.divFrobenius
+  isFrobeniusLift := ⟨fun s ↦ hπ ▸ F.dvd_frobenius_sub_pow s⟩
+  sup_span_le_jacobson := hπ ▸ F.sup_span_le_jacobson
+  span_range_divFrobenius := F.span_range_divFrobenius
+
+variable (F : RelativeDisplayFrame π p I) (hπ : algebraMap O S π = p)
+
+@[simp]
+theorem toDisplayFrame_frobenius : (F.toDisplayFrame hπ).frobenius = F.frobenius :=
+  (rfl)
+
+@[simp]
+theorem toDisplayFrame_divFrobenius (a : I) :
+    (F.toDisplayFrame hπ).divFrobenius a = F.divFrobenius a :=
+  (rfl)
+
+/-- The frame constant of `toDisplayFrame` is that of the `O`-frame. -/
+@[simp]
+theorem constant_toDisplayFrame : (F.toDisplayFrame hπ).constant = F.constant :=
+  ((DisplayFrame.eq_constant_iff _).mpr F.frobenius_eq_constant_mul).symm
+
+variable {F} in
+/-- A strict homomorphism of `O`-frames is a strict homomorphism of the frames
+`toDisplayFrame`. -/
+def Hom.toDisplayFrameHom {S' : Type w} [CommRing S'] [Algebra O S'] {I' : Ideal S'}
+    {F' : RelativeDisplayFrame π p I'} (f : Hom F F' 1) (hπ' : algebraMap O S' π = p) :
+    DisplayFrame.Hom (F.toDisplayFrame hπ) (F'.toDisplayFrame hπ') where
+  toRingHom := f
+  map_mem' _ ha := f.map_mem ha
+  map_frobenius' := f.map_frobenius
+  map_divFrobenius' a := (f.map_divFrobenius a).trans (one_mul _)
+
+variable {F} in
+@[simp]
+theorem Hom.coe_toDisplayFrameHom {S' : Type w} [CommRing S'] [Algebra O S'] {I' : Ideal S'}
+    {F' : RelativeDisplayFrame π p I'} (f : Hom F F' 1) (hπ' : algebraMap O S' π = p) :
+    ⇑(f.toDisplayFrameHom hπ hπ') = f :=
+  (rfl)
+
+end DisplayFrame
+
+end RelativeDisplayFrame
+
+end TauCeti
