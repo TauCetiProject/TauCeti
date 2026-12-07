@@ -746,8 +746,9 @@ private theorem tendsto_setIntegral_mul_inner_toLp_waveDuhamelSolution {ι : Typ
       (𝓝 (∫ t in Set.Icc a b, ϑ t * ∫ x, ⟪χ x, U t x⟫)) := by
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := a) (b := b)).exists_bound_of_continuousOn
     hϑ.continuousOn
-  exact tendsto_integral_mul_inner_of_tendsto_eLpNorm_eLpNorm_sub hq hae hlim (χ.coeFn_toLp 2)
-    (χ.memLp _)
+  exact tendsto_integral_mul_inner_of_tendsto_eLpNorm_eLpNorm_sub hq hae hlim
+    (χ.coeFn_toLp (p := 2) two_ne_zero volume)
+    (χ.memLp r.conjExponent (by simp [ENNReal.conjExponent]))
     (MemLp.of_bound hϑ.aestronglyMeasurable M (ae_restrict_of_forall_mem measurableSet_Icc hM))
     (fun i ↦ (continuousOn_waveDuhamelSolution_of_integrableOn (f i) (g i) ha hb
       (hG i)).aestronglyMeasurable measurableSet_Icc)
@@ -1276,8 +1277,9 @@ theorem hasSum_integral_mul_integral_inner_of_tendsto_sum_setIntegral_Iio_waveSi
       Tendsto (fun s : Finset ι ↦ ∫ t, ϑ t * ⟪χ.toLp 2, ∑ j ∈ s,
         ∫ τ in Set.Iio t, waveSinPropagator F (t - τ) (G j τ)⟫) atTop
         (𝓝 (∫ t, ϑ t * ∫ x, ⟪χ x, U t x⟫)) :=
-    tendsto_integral_mul_inner_of_tendsto_eLpNorm_eLpNorm_sub hq hae hlim (χ.coeFn_toLp 2)
-      (χ.memLp _) (hϑ.memLp_of_hasCompactSupport hϑc)
+    tendsto_integral_mul_inner_of_tendsto_eLpNorm_eLpNorm_sub hq hae hlim
+      (χ.coeFn_toLp (p := 2) two_ne_zero volume)
+      (χ.memLp r.conjExponent (by simp [ENNReal.conjExponent])) (hϑ.memLp_of_hasCompactSupport hϑc)
       (fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun j _ ↦ hum j) fun s ↦ by
         simp_rw [inner_sum, Finset.mul_sum]
         exact integrable_finsetSum s fun j _ ↦ hi χ hϑ hϑc j

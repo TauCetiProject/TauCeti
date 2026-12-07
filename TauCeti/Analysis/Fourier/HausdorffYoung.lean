@@ -157,8 +157,10 @@ theorem eLpNorm_fourier_le {f : E → ℂ} (hf : Integrable f) {p : ℝ≥0∞} 
 /-- For `1 ≤ p ≤ 2` the Fourier integral of a function in `L¹ ∩ Lᵖ` lies in `L^{p'}`, where
 `p' = p.conjExponent` is the conjugate exponent. -/
 theorem memLp_fourier {f : E → ℂ} (hf : Integrable f) {p : ℝ≥0∞} (hfp : MemLp f p)
-    (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) : MemLp (𝓕 f) p.conjExponent :=
-  memLp_iff.2 ((hf.eLpNorm_fourier_le hp₁ hp₂).trans_lt hfp.eLpNorm_lt_top)
+    (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) : MemLp (𝓕 f) p.conjExponent := by
+  have : Fact (1 ≤ p) := ⟨hp₁⟩
+  exact (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero p.conjExponent p)).2
+    ((hf.eLpNorm_fourier_le hp₁ hp₂).trans_lt hfp.eLpNorm_lt_top)
 
 end MeasureTheory.Integrable
 
@@ -194,7 +196,8 @@ theorem exists_mul_eLpNorm_lt_eLpNorm_fourier [Nontrivial E] {p : ℝ≥0∞} (h
         rw [norm_gaussian_apply, norm_gaussian_apply]
         simp)
   set K := eLpNorm (gaussian hπ : 𝓢(E, ℂ)) p volume
-  have hKtop : K ≠ ∞ := ((gaussian hπ : 𝓢(E, ℂ)).memLp p volume).eLpNorm_lt_top.ne
+  have hKtop : K ≠ ∞ :=
+    ((gaussian hπ : 𝓢(E, ℂ)).memLp p (zero_lt_two.trans hp).ne' volume).eLpNorm_lt_top.ne
   -- The `L^{p'}` norm of `𝓕 f_t` is `c ‖π + i t‖ ^ e` with `e = n / p' - n / 2 > 0`.
   set e := n / q.toReal - n / 2
   have he : 0 < e := by

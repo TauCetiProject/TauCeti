@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.MeanValue
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 
 /-!
 # Cauchy's formula for iterated derivatives as a circle average

@@ -47,18 +47,19 @@ variable {Ω α : Type*}
 /-- The time of the visit indexed by `k` to `a`, or infinity if it does not exist.
 Visit zero is the first entrance, which can occur at time zero. -/
 def successiveVisit (X : ℕ → Ω → α) (a : α) (k : ℕ) : Ω → WithTop ℕ :=
-  hittingAfter (fun n ω => visitCount (fun i => X i ω) a (n + 1)) (Set.Ioi k) 0
+  fun ω => Function.hittingAfter (fun n => visitCount (fun i => X i ω) a (n + 1)) (Set.Ioi k) 0
 
 /-- Successive visits are hitting times of the cumulative visit count. -/
 theorem successiveVisit_def (X : ℕ → Ω → α) (a : α) (k : ℕ) :
     successiveVisit X a k =
-      hittingAfter (fun n ω => visitCount (fun i => X i ω) a (n + 1)) (Set.Ioi k) 0 := (rfl)
+      fun ω => Function.hittingAfter (fun n => visitCount (fun i => X i ω) a (n + 1))
+        (Set.Ioi k) 0 := (rfl)
 
 variable {X : ℕ → Ω → α} {a : α} {k n : ℕ} {ω : Ω}
 
 private theorem successiveVisit_le_coe_iff :
     successiveVisit X a k ω ≤ WithTop.some n ↔ k < visitCount (fun i => X i ω) a (n + 1) := by
-  rw [successiveVisit_def, hittingAfter_le_iff (i := n)]
+  rw [successiveVisit_def, Function.hittingAfter_le_iff (t := n)]
   constructor
   · rintro ⟨j, hj, hk⟩
     exact hk.trans_le (visitCount_monotone _ _ (Nat.succ_le_succ hj.2))
@@ -211,15 +212,16 @@ theorem encard_setOf_successiveVisit_ne_top :
 private theorem successiveVisit_eq_hittingAfter_of_counts {s : ℕ}
     (h : ∀ m, k < visitCount (fun i => X i ω) a (m + 1) ↔
       ∃ j ∈ Set.Icc s m, X j ω = a) :
-    successiveVisit X a k ω = hittingAfter X {a} s ω := by
+    successiveVisit X a k ω = Function.hittingAfter (X · ω) {a} s := by
   apply WithTop.eq_of_forall_le_coe_iff
   intro m
-  simpa only [successiveVisit_le_coe_iff, hittingAfter_le_iff, Set.mem_singleton_iff] using h m
+  simpa only [successiveVisit_le_coe_iff, Function.hittingAfter_le_iff, Set.mem_singleton_iff]
+    using h m
 
 /-- The zeroth visit is the first entrance, with time zero allowed. -/
 @[simp]
 theorem successiveVisit_zero (X : ℕ → Ω → α) (a : α) :
-    successiveVisit X a 0 = hittingAfter X {a} 0 := by
+    successiveVisit X a 0 = fun ω => Function.hittingAfter (X · ω) {a} 0 := by
   funext ω
   apply successiveVisit_eq_hittingAfter_of_counts
   intro n
@@ -233,7 +235,7 @@ theorem successiveVisit_zero (X : ℕ → Ω → α) (a : α) :
 /-- After a finite visit, the next visit is the first entrance strictly after that time.
 This equality also covers a nonexistent next visit. -/
 theorem successiveVisit_succ_eq_hittingAfter (h : successiveVisit X a k ω = n) :
-    successiveVisit X a (k + 1) ω = hittingAfter X {a} (n + 1) ω := by
+    successiveVisit X a (k + 1) ω = Function.hittingAfter (X · ω) {a} (n + 1) := by
   obtain ⟨hx, hc⟩ := successiveVisit_eq_coe_iff.mp h
   apply successiveVisit_eq_hittingAfter_of_counts
   intro m
@@ -264,7 +266,7 @@ theorem successiveVisit_succ_eq_hittingAfter (h : successiveVisit X a k ω = n) 
 
 /-- For a process starting at `a`, visit one is the first positive return. -/
 theorem successiveVisit_one_eq_hittingAfter_of_zero (h : X 0 ω = a) :
-    successiveVisit X a 1 ω = hittingAfter X {a} 1 ω := by
+    successiveVisit X a 1 ω = Function.hittingAfter (X · ω) {a} 1 := by
   apply successiveVisit_succ_eq_hittingAfter (k := 0) (n := 0)
   exact successiveVisit_eq_coe_iff.mpr ⟨h, visitCount_zero _ _⟩
 

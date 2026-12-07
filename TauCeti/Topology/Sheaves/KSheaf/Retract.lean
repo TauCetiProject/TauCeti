@@ -100,7 +100,7 @@ theorem IsHomotopyKSheaf.of_retract (e : Retract G F) (hF : F.IsHomotopyKSheaf) 
     exact MorphismProperty.of_retract (mayerVietorisDescRetractArrow e h) this
   exists_isColimit_quasiIso_desc K := by
     obtain ⟨c, hc, hq⟩ := hF.exists_isColimit_quasiIso_desc K
-    let D := (Set.mono_coe K.compactNhds).functor.op
+    let D := (Set.subtypeVal_monotone K.compactNhds).functor.op
     refine ⟨colimit.cocone (D ⋙ G), colimit.isColimit _, ?_⟩
     -- the map from the colimit for `G` is a retract of the map from the colimit `c` for `F`
     have hir : colimit.desc (D ⋙ G) ((Cocone.precompose (Functor.whiskerLeft D e.i)).obj c) ≫

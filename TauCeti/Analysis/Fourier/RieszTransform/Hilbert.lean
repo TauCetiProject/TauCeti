@@ -228,10 +228,11 @@ theorem not_exists_eLpNorm_one_rieszTransform_real_le [Nontrivial F] {v : ℝ} (
     indicatorConstLp (s := Icc 0 1) 2 measurableSet_Icc measure_Icc_lt_top.ne c
   have hf : eLpNorm f 1 volume < ∞ := by
     rw [eLpNorm_congr_ae indicatorConstLp_coeFn]
-    exact memLp_indicator_const 1 measurableSet_Icc.nullMeasurableSet c
-      (Or.inr measure_Icc_lt_top.ne)
+    exact (memLp_indicator_const 1 measurableSet_Icc.nullMeasurableSet c
+      (Or.inr measure_Icc_lt_top.ne)).eLpNorm_lt_top
   exact not_integrable_rieszTransform_indicatorConstLp hv zero_lt_one hc
-    (memLp_one_iff_integrable.1 ((hC f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)))
+    (memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
+      ((hC f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf))))
 
 open Filter Topology in
 /-- **Multipliers asymptotic to the Hilbert transform are not bounded on `L¹`.** On the real line

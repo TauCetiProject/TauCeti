@@ -27,7 +27,7 @@ This file establishes open/closed half-line hit equivalence, level recurrence, f
 proper subsets, and explicit hitting-time distributions and Laplace transforms directly on native
 `ProbabilityTheory.IsBrownianReal` (unwrapping finite hitting times via `WithTop.untopA` without
 filtration or completeness hypotheses). For `B` a real Brownian motion, `x : ℝ`, and
-`τ_a := hittingAfter (fun t ω ↦ x + B t ω) {a} 0`:
+`τ_a := (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) {a} 0)`:
 * `ProbabilityTheory.IsBrownianReal.hittingAfter_Ioi_ae_eq_Ici` and `hittingAfter_Iio_ae_eq_Iic`
   identify open and closed half-line hitting times almost surely.
 * `ProbabilityTheory.IsBrownianReal.measure_hittingAfter_singleton_le` gives
@@ -54,14 +54,16 @@ namespace TauCeti.Probability
 private theorem hittingAfter_Ioi_ae_eq_Ici_of_pos {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ} (hW : IsBrownianReal W P)
     (hWm : ∀ t, StronglyMeasurable (W t)) (hWc : ∀ ω, Continuous (W · ω)) {a : ℝ} (ha : 0 < a) :
-    hittingAfter W (Ioi a) 0 =ᵐ[P] hittingAfter W (Ici a) 0 := by
+    (fun ω ↦ Function.hittingAfter (W · ω) (Ioi a) 0) =ᵐ[P]
+      fun ω ↦ Function.hittingAfter (W · ω) (Ici a) 0 := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let τ₁ := hittingAfter W (Ici a) 0; let τ₂ := hittingAfter W (Ioi a) 0
+  let τ₁ := fun ω ↦ Function.hittingAfter (W · ω) (Ici a) 0
+  let τ₂ := fun ω ↦ Function.hittingAfter (W · ω) (Ioi a) 0
   have hτ₂_meas : Measurable τ₂ :=
     measurable_hittingAfter_of_isOpen (fun t ↦ (hWm t).measurable) hWc isOpen_Ioi 0
   have hstep (t : ℝ≥0) : ∀ᵐ ω ∂P, τ₁ ω ≤ t → τ₂ ω ≤ t := by
     have hST : {ω | τ₂ ω ≤ t} ⊆ {ω | τ₁ ω ≤ t} :=
-      fun ω hω ↦ (hittingAfter_apply_anti W 0 ω Ioi_subset_Ici_self).trans hω
+      fun ω hω ↦ (Function.hittingAfter_set_antitone (W · ω) 0 Ioi_subset_Ici_self).trans hω
     have hτ₁ : {ω | τ₁ ω ≤ t} = {ω | ∃ s ≤ t, a ≤ W s ω} := by
       ext ω; simp only [τ₁, mem_ofPred_eq]
       rw [isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous (hWc ω).isRightContinuous]; simp
@@ -70,12 +72,12 @@ private theorem hittingAfter_Ioi_ae_eq_Ici_of_pos {Ω : Type*} {mΩ : Measurable
         hW.toIsPreBrownianReal.measure_eval_ge_eq_measure_eval_gt (.inr ha.ne'),
         ← hW.measure_exists_le_gt t ha.le]
       exact measure_mono fun ω ⟨s, hst, hs⟩ ↦
-        (hittingAfter_le_of_mem bot_le hs).trans (WithTop.coe_le_coe.mpr hst)
+        (Function.hittingAfter_le_of_mem bot_le hs).trans (WithTop.coe_le_coe.mpr hst)
     exact ((ae_eq_of_subset_of_measure_ge hST hle (measurableSet_Iic.preimage
       hτ₂_meas).nullMeasurableSet (measure_ne_top P _)).mem_iff).mono fun _ ↦ Iff.mpr
   filter_upwards [ae_all_iff.mpr fun k ↦ hstep (TopologicalSpace.denseSeq ℝ≥0 k)] with ω hω
   refine le_antisymm (le_of_forall_gt fun b hb ↦ ?_)
-    (hittingAfter_apply_anti W 0 ω Ioi_subset_Ici_self)
+    (Function.hittingAfter_set_antitone (W · ω) 0 Ioi_subset_Ici_self)
   obtain ⟨u, h₁u, hub⟩ := WithTop.lt_iff_exists_coe_btwn.mp hb
   obtain ⟨v, huv, hvb⟩ := WithTop.lt_iff_exists_coe_btwn.mp hub
   obtain ⟨k, hk₁, hk₂⟩ := (TopologicalSpace.denseRange_denseSeq ℝ≥0).exists_mem_open isOpen_Ioo
@@ -94,50 +96,53 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 �
 /-- First entrance of a real Brownian motion from any starting time `u` into any closed set is
 almost-everywhere measurable, without assuming completeness of the ambient measurable space. -/
 theorem aemeasurable_hittingAfter_of_isClosed (hB : IsBrownianReal B P) {s : Set ℝ}
-    (hs : IsClosed s) (u : ℝ≥0) : AEMeasurable (hittingAfter B s u) P :=
+    (hs : IsClosed s) (u : ℝ≥0) : AEMeasurable (fun ω ↦ Function.hittingAfter (B · ω) s u) P :=
   MeasureTheory.aemeasurable_hittingAfter_of_isClosed
     (fun t ↦ (hB.integrable_eval t).aestronglyMeasurable) hB.cont hs u
 
 /-- First entrance of a real Brownian motion from any starting time `u` into any open set is
 almost-everywhere measurable, without assuming completeness of the ambient measurable space. -/
 theorem aemeasurable_hittingAfter_of_isOpen (hB : IsBrownianReal B P) {s : Set ℝ} (hs : IsOpen s)
-    (u : ℝ≥0) : AEMeasurable (hittingAfter B s u) P :=
+    (u : ℝ≥0) : AEMeasurable (fun ω ↦ Function.hittingAfter (B · ω) s u) P :=
   MeasureTheory.aemeasurable_hittingAfter_of_isOpen
     (fun t ↦ (hB.integrable_eval t).aemeasurable) hB.cont hs u
 
 /-- **Immediate upward level crossing**: for every real threshold `a`, a real Brownian motion
 enters `(a, ∞)` at the same time it enters `[a, ∞)` almost surely. -/
 theorem hittingAfter_Ioi_ae_eq_Ici (hB : IsBrownianReal B P) (a : ℝ) :
-    hittingAfter B (Ioi a) 0 =ᵐ[P] hittingAfter B (Ici a) 0 := by
+    (fun ω ↦ Function.hittingAfter (B · ω) (Ioi a) 0) =ᵐ[P]
+      fun ω ↦ Function.hittingAfter (B · ω) (Ici a) 0 := by
   obtain ⟨W, hWm, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   refine (hWB.symm.hittingAfter_ae_eq (Ioi a) 0).trans
     (Filter.EventuallyEq.trans ?_ (hWB.hittingAfter_ae_eq (Ici a) 0))
   rcases lt_trichotomy a 0 with ha | rfl | ha
   · exact .of_forall fun ω ↦
-      (le_antisymm (hittingAfter_le_of_mem le_rfl (by simpa [hW0 ω] using ha)) bot_le).trans
-        (le_antisymm (hittingAfter_le_of_mem le_rfl (by simpa [hW0 ω] using ha.le)) bot_le).symm
+      (le_antisymm (Function.hittingAfter_le_of_mem le_rfl (by simpa [hW0 ω] using ha))
+        bot_le).trans (le_antisymm (Function.hittingAfter_le_of_mem le_rfl
+          (by simpa [hW0 ω] using ha.le)) bot_le).symm
   · exact hW.hittingAfter_Ioi_zero_ae_eq_zero.mono fun ω hω ↦ hω.trans
-      (le_antisymm (hittingAfter_le_of_mem le_rfl (by simp [hW0 ω])) bot_le).symm
+      (le_antisymm (Function.hittingAfter_le_of_mem le_rfl (by simp [hW0 ω])) bot_le).symm
   · exact hittingAfter_Ioi_ae_eq_Ici_of_pos hW hWm hWc ha
 
 /-- **Immediate downward level crossing**: for every real threshold `a`, a real Brownian motion
 enters `(-∞, a)` at the same time it enters `(-∞, a]` almost surely. -/
 theorem hittingAfter_Iio_ae_eq_Iic (hB : IsBrownianReal B P) (a : ℝ) :
-    hittingAfter B (Iio a) 0 =ᵐ[P] hittingAfter B (Iic a) 0 := by
+    (fun ω ↦ Function.hittingAfter (B · ω) (Iio a) 0) =ᵐ[P]
+      fun ω ↦ Function.hittingAfter (B · ω) (Iic a) 0 := by
   simpa only [hittingAfter_neg, Set.neg_preimage, Set.neg_Ioi, Set.neg_Ici, neg_neg] using
     hB.neg.hittingAfter_Ioi_ae_eq_Ici (-a)
 
 /-- When the Brownian path starts at `x`, its hitting time of `{x}` is almost surely `0`. -/
 theorem hittingAfter_singleton_self_ae_eq_zero (hB : IsBrownianReal B P) (x : ℝ) :
-    hittingAfter (fun t ω ↦ x + B t ω) {x} 0 =ᵐ[P] 0 := by
+    (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) {x} 0) =ᵐ[P] 0 := by
   obtain ⟨W, _, _, hW0, _, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   exact ((hWB.symm.fun_comp (x + ·)).hittingAfter_ae_eq {x} 0).trans (.of_forall fun ω ↦
-    le_antisymm (hittingAfter_le_of_mem le_rfl (by simp [hW0 ω])) bot_le)
+    le_antisymm (Function.hittingAfter_le_of_mem le_rfl (by simp [hW0 ω])) bot_le)
 
 /-- For `x ≤ a`, the hitting time of `{a}` by `x + B` agrees almost surely with `[a, ∞)`. -/
 theorem hittingAfter_singleton_ae_eq_Ici (hB : IsBrownianReal B P) {x a : ℝ} (hxa : x ≤ a) :
-    hittingAfter (fun t ω ↦ x + B t ω) {a} 0 =ᵐ[P]
-      hittingAfter (fun t ω ↦ x + B t ω) (Ici a) 0 := by
+    (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) {a} 0) =ᵐ[P]
+      (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) (Ici a) 0) := by
   obtain ⟨W, _, hWc, hW0, _, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   have hW_eq := funext fun ω ↦ ((continuous_const_add x).comp (hWc ω)).hittingAfter_singleton_eq_Ici
     (X := fun t ω ↦ x + W t ω) (a := 0) (C := a) (by simpa [hW0 ω] using hxa)
@@ -146,17 +151,18 @@ theorem hittingAfter_singleton_ae_eq_Ici (hB : IsBrownianReal B P) {x a : ℝ} (
 
 /-- For `a ≤ x`, the hitting time of `{a}` by `x + B` agrees almost surely with `(-∞, a]`. -/
 theorem hittingAfter_singleton_ae_eq_Iic (hB : IsBrownianReal B P) {x a : ℝ} (hax : a ≤ x) :
-    hittingAfter (fun t ω ↦ x + B t ω) {a} 0 =ᵐ[P]
-      hittingAfter (fun t ω ↦ x + B t ω) (Iic a) 0 := by
+    (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) {a} 0) =ᵐ[P]
+      (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) (Iic a) 0) := by
   simpa only [hittingAfter_neg_const_add_neg, Set.neg_preimage, Set.neg_singleton,
     Set.neg_Ici, neg_neg] using hB.neg.hittingAfter_singleton_ae_eq_Ici (neg_le_neg hax)
 
 private theorem measure_hittingAfter_singleton_le_of_lt (hB : IsBrownianReal B P) {x a : ℝ}
     (hxa : x < a) (t : ℝ≥0) :
-    P {ω | hittingAfter (fun s ω ↦ x + B s ω) {a} 0 ω ≤ t} = 2 * P {ω | |a - x| ≤ B t ω} := by
+    P {ω | Function.hittingAfter (fun s ↦ x + B s ω) {a} 0 ≤ t} = 2 * P {ω | |a - x| ≤ B t ω} := by
   obtain ⟨W, _, hWc, _, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   have hsub : 0 < a - x := sub_pos.mpr hxa
-  have hτ : hittingAfter (fun s ω ↦ x + B s ω) {a} 0 =ᵐ[P] hittingAfter W (Ici (a - x)) 0 := by
+  have hτ : (fun ω ↦ Function.hittingAfter (fun s ↦ x + B s ω) {a} 0) =ᵐ[P]
+      fun ω ↦ Function.hittingAfter (W · ω) (Ici (a - x)) 0 := by
     refine (hB.hittingAfter_singleton_ae_eq_Ici hxa.le).trans ?_
     rw [hittingAfter_comp (f := (x + ·)), preimage_const_add_Ici]
     exact hWB.symm.hittingAfter_ae_eq _ 0
@@ -172,26 +178,27 @@ private theorem measure_hittingAfter_singleton_le_of_lt (hB : IsBrownianReal B P
 (including `t = 0`, where both sides vanish), the probability that `x + B` hits `a` by time `t`
 equals `2 * P {ω | |a - x| ≤ B t ω}`. -/
 theorem measure_hittingAfter_singleton_le (hB : IsBrownianReal B P) {x a : ℝ} (hx : x ≠ a)
-    (t : ℝ≥0) : P {ω | hittingAfter (fun s ω ↦ x + B s ω) {a} 0 ω ≤ t} =
+    (t : ℝ≥0) : P {ω | Function.hittingAfter (fun s ↦ x + B s ω) {a} 0 ≤ t} =
       2 * P {ω | |a - x| ≤ B t ω} := by
   rcases hx.lt_or_gt with hxa | hax
   · exact measure_hittingAfter_singleton_le_of_lt hB hxa t
   · have hneg := measure_hittingAfter_singleton_le_of_lt hB.neg (neg_lt_neg hax) t
-    have hτ : hittingAfter (fun s ω ↦ -x + (-B) s ω) {-a} 0 =
-        hittingAfter (fun s ω ↦ x + B s ω) {a} 0 := by
+    have hτ : (fun ω ↦ Function.hittingAfter (fun s ↦ -x + (-B) s ω) {-a} 0) =
+        (fun ω ↦ Function.hittingAfter (fun s ↦ x + B s ω) {a} 0) := by
       rw [hittingAfter_neg_const_add_neg, Set.neg_preimage, Set.neg_singleton, neg_neg]
-    rwa [hτ, neg_sub_neg, abs_sub_comm, ((hB.neg.hasLaw_eval t).measure_eq (p := (|a - x| ≤ ·))
+    simp only [fun ω ↦ congrFun hτ ω] at hneg
+    rwa [neg_sub_neg, abs_sub_comm, ((hB.neg.hasLaw_eval t).measure_eq (p := (|a - x| ≤ ·))
       measurableSet_Ici).trans ((hB.hasLaw_eval t).measure_eq (p := (|a - x| ≤ ·))
         measurableSet_Ici).symm] at hneg
 
 /-- Real-valued complementary-error-function formula for the Brownian level-hitting cumulative
 distribution function at positive time `t ≠ 0` for all `x, a : ℝ`. -/
 theorem measureReal_hittingAfter_singleton_le (hB : IsBrownianReal B P) (x a : ℝ) {t : ℝ≥0}
-    (ht : t ≠ 0) : P.real {ω | hittingAfter (fun s ω ↦ x + B s ω) {a} 0 ω ≤ t} =
+    (ht : t ≠ 0) : P.real {ω | Function.hittingAfter (fun s ↦ x + B s ω) {a} 0 ≤ t} =
       TauCeti.Real.erfc (|a - x| / √(2 * (t : ℝ))) := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   rcases eq_or_ne x a with rfl | hx
-  · have huniv : ({ω | hittingAfter (fun s ω ↦ x + B s ω) {x} 0 ω ≤ t} : Set Ω) =ᵐ[P] univ :=
+  · have huniv : ({ω | Function.hittingAfter (fun s ↦ x + B s ω) {x} 0 ≤ t} : Set Ω) =ᵐ[P] univ :=
       eventuallyEqSet_univ.mpr ((hB.hittingAfter_singleton_self_ae_eq_zero x).mono fun _ hω ↦
         (hω.trans rfl).trans_le (bot_le : (0 : WithTop ℝ≥0) ≤ t))
     rw [measureReal_congr huniv]; simp [TauCeti.Real.erfc_zero]
@@ -204,9 +211,9 @@ theorem measureReal_hittingAfter_singleton_le (hB : IsBrownianReal B P) (x a : �
 /-- **One-dimensional Brownian recurrence of levels**: starting from any `x : ℝ`, the path
 `t ↦ x + B t ω` hits every real level `a` in finite time almost surely. -/
 theorem ae_hittingAfter_singleton_ne_top (hB : IsBrownianReal B P) (x a : ℝ) :
-    ∀ᵐ ω ∂P, hittingAfter (fun t ω ↦ x + B t ω) {a} 0 ω ≠ ⊤ := by
+    ∀ᵐ ω ∂P, Function.hittingAfter (fun t ↦ x + B t ω) {a} 0 ≠ ⊤ := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  let τ := hittingAfter (fun t ω ↦ x + B t ω) {a} 0
+  let τ := (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) {a} 0)
   have hτ_ae : AEMeasurable τ P := (hittingAfter_comp B (x + ·) {a} 0).symm.subst
     (motive := (AEMeasurable · P)) <| hB.aemeasurable_hittingAfter_of_isClosed
       (isClosed_singleton.preimage (continuous_const_add x)) 0
@@ -228,20 +235,21 @@ theorem ae_hittingAfter_singleton_ne_top (hB : IsBrownianReal B P) (x a : ℝ) :
 /-- Starting from any `x : ℝ`, a one-dimensional Brownian path exits every proper subset `A ≠ univ`
 (i.e. hits `Aᶜ`) in finite time almost surely. -/
 theorem ae_hittingAfter_compl_ne_top (hB : IsBrownianReal B P) (x : ℝ) {A : Set ℝ} (hA : A ≠ univ) :
-    ∀ᵐ ω ∂P, hittingAfter (fun t ω ↦ x + B t ω) Aᶜ 0 ω ≠ ⊤ :=
+    ∀ᵐ ω ∂P, Function.hittingAfter (fun t ↦ x + B t ω) Aᶜ 0 ≠ ⊤ :=
   let ⟨y, hy⟩ := nonempty_compl.mpr hA
-  (hB.ae_hittingAfter_singleton_ne_top x y).mono fun ω hω ↦
-    ne_top_of_le_ne_top hω (hittingAfter_apply_anti _ 0 ω (singleton_subset_iff.mpr hy))
+  (hB.ae_hittingAfter_singleton_ne_top x y).mono fun _ hω ↦
+    ne_top_of_le_ne_top hω (Function.hittingAfter_set_antitone _ 0 (singleton_subset_iff.mpr hy))
 
-/-- When `x ≠ a`, the level-hitting time `(hittingAfter (fun t ω ↦ x + B t ω) {a} 0 ω).untopA`
+/-- When `x ≠ a`, the level-hitting time `(Function.hittingAfter (fun t ↦ x + B t ω) {a} 0).untopA`
 of `x + B` has the Lévy law `levyMeasure 0 ((a - x) ^ 2)`. -/
 theorem hasLaw_hittingAfter_singleton (hB : IsBrownianReal B P) {x a : ℝ} (hx : x ≠ a) :
-    HasLaw (fun ω ↦ ((hittingAfter (fun t ω ↦ x + B t ω) {a} 0 ω).untopA : ℝ))
+    HasLaw (fun ω ↦ ((Function.hittingAfter (fun t ↦ x + B t ω) {a} 0).untopA : ℝ))
       (levyMeasure 0 ((a - x) ^ 2)) P := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   have hc : 0 < (a - x) ^ 2 := sq_pos_of_ne_zero (sub_ne_zero.mpr hx.symm)
   have := isProbabilityMeasure_levyMeasure hc 0
-  let τ := hittingAfter (fun t ω ↦ x + B t ω) {a} 0; let X : Ω → ℝ := fun ω ↦ ((τ ω).untopA : ℝ)
+  let τ := fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) {a} 0
+  let X : Ω → ℝ := fun ω ↦ ((τ ω).untopA : ℝ)
   have hX_ae : AEMeasurable X P :=
     (NNReal.continuous_coe.measurable.comp
       (measurable_id (α := WithTop ℝ≥0)).untopA).comp_aemeasurable <|
@@ -270,10 +278,10 @@ theorem hasLaw_hittingAfter_singleton (hB : IsBrownianReal B P) {x a : ℝ} (hx 
       hB.measureReal_hittingAfter_singleton_le x a fun h0 ↦ hu (by simp [h0])]
     congr 1; rw [sub_zero, Real.sqrt_div (sq_nonneg _), Real.sqrt_sq_eq_abs]
 
-/-- At `a = x`, the level-hitting time `(hittingAfter (fun t ω ↦ x + B t ω) {x} 0 ω).untopA`
+/-- At `a = x`, the level-hitting time `(Function.hittingAfter (fun t ↦ x + B t ω) {x} 0).untopA`
 has law `Measure.dirac 0`. -/
 theorem hasLaw_hittingAfter_singleton_self (hB : IsBrownianReal B P) (x : ℝ) :
-    HasLaw (fun ω ↦ ((hittingAfter (fun t ω ↦ x + B t ω) {x} 0 ω).untopA : ℝ))
+    HasLaw (fun ω ↦ ((Function.hittingAfter (fun t ↦ x + B t ω) {x} 0).untopA : ℝ))
       (Measure.dirac 0) P :=
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   hasLaw_dirac_of_ae_eq ((hB.hittingAfter_singleton_self_ae_eq_zero x).mono fun _ hω ↦ by simp [hω])
@@ -282,7 +290,8 @@ theorem hasLaw_hittingAfter_singleton_self (hB : IsBrownianReal B P) (x : ℝ) :
 (including `θ = 0` and `x = a`), `∫ ω, exp (-θ * (τ_a ω).untopA) ∂P = exp (-√(2 * θ) * |a - x|)`.
 -/
 theorem integral_exp_neg_mul_hittingAfter_singleton (hB : IsBrownianReal B P) (x a : ℝ) {θ : ℝ}
-    (hθ : 0 ≤ θ) : ∫ ω, Real.exp (-θ * ((hittingAfter (fun t ω ↦ x + B t ω) {a} 0 ω).untopA : ℝ))
+    (hθ : 0 ≤ θ) :
+    ∫ ω, Real.exp (-θ * ((Function.hittingAfter (fun t ↦ x + B t ω) {a} 0).untopA : ℝ))
       ∂P = Real.exp (-√(2 * θ) * |a - x|) := by
   rcases eq_or_ne x a with rfl | hx
   · simpa [mgf] using mgf_dirac (hB.hasLaw_hittingAfter_singleton_self x) (-θ)

@@ -539,8 +539,8 @@ private theorem slideTimeMapPath_apply_arcPoint_zero (u : unitInterval) (j : Fin
   have h₀ : (vertexTimeMap hr hδ q : C(unitInterval, ℝ)) (unitInterval.arcPoint (m + 1) j 0) =
       vertexTime q j.castSucc := vertexTimeMap_arcPoint_zero hr hδ q j.castSucc
   have hj : (⟨j - 0, by omega⟩ : Fin (m + 1)) = j := Fin.ext (Nat.sub_zero _)
-  rw [coe_slideTimeMapPath_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-    ContinuousMap.smul_apply, h₀, MooreFreeLoopSpace.coe_mulTimeMap_apply, slideTimes_def, hj,
+  rw [coe_slideTimeMapPath_apply, add_apply, smul_apply,
+    smul_apply, h₀, MooreFreeLoopSpace.coe_mulTimeMap_apply, slideTimes_def, hj,
     unitInterval.coe_arcPoint j.isLt]
   simp only [vertexTime, smul_eq_mul, NNReal.coe_add, NNReal.coe_mul, unitInterval.coe_toNNReal,
     unitInterval.coe_symm_eq, NNReal.coe_div, NNReal.coe_natCast, add_zero]
@@ -589,8 +589,8 @@ private theorem reparam_slideTimeMapPath_mem_arcsWithin
   have hval : ∀ b : unitInterval, (slideTimeMapPath hr hδ q u : C(unitInterval, ℝ))
       (unitInterval.arcPoint (m + 1) i b) =
       (1 - u) * (vertexTime q i'.castSucc + b * d) + u * (L * ((i + b) / (m + 1))) := fun b ↦ by
-    rw [coe_slideTimeMapPath_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-      ContinuousMap.smul_apply, vertexTimeMap_arcPoint hr hδ q i' b,
+    rw [coe_slideTimeMapPath_apply, add_apply, smul_apply,
+      smul_apply, vertexTimeMap_arcPoint hr hδ q i' b,
       MooreFreeLoopSpace.coe_mulTimeMap_apply, unitInterval.coe_arcPoint hi, smul_eq_mul,
       smul_eq_mul]
     -- `push_cast` reads the edge `d` as a distance; unfold the abbreviations `d` and `L`.

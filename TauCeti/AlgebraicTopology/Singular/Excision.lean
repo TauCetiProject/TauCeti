@@ -319,8 +319,14 @@ lemma interPairMap_comp {Z : TopCat.{w}} (g' : Y ⟶ Z) {A'' B'' : Set Z}
     (hA'' : Set.MapsTo (g ≫ g') A A'') (hB'' : Set.MapsTo (g ≫ g') B B'') :
     interPairMap (g ≫ g') hA'' hB'' = interPairMap g hA hB ≫ interPairMap g' hA' hB' := by
   ext : 2
-  · exact Subtype.ext (Subtype.ext (by simp))
-  · exact Subtype.ext (by simp)
+  · exact Subtype.ext (Subtype.ext (by
+      erw [MorphismProperty.Comma.comp_left, ConcreteCategory.comp_apply, interPairMap_snd_apply,
+        interPairMap_snd_apply, interPairMap_snd_apply]
+      rfl))
+  · exact Subtype.ext (by
+      erw [MorphismProperty.Comma.comp_right, ConcreteCategory.comp_apply, interPairMap_fst_apply,
+        interPairMap_fst_apply, interPairMap_fst_apply]
+      rfl)
 
 /-- For subsets `U` and `B₁ ⊆ B₂` of `X`, the inclusion `(U, U ∩ B₁) ⟶ (U, U ∩ B₂)` is the map of
 excision data induced by the identity of `X`. -/
@@ -335,7 +341,11 @@ lemma ofSubsetMap_id_eq_interPairMap {U B₁ B₂ : Set X} (h : B₁ ⊆ B₂) :
 lemma interPairMap_comp_excisionMap :
     interPairMap g hA hB ≫ excisionMap A' B' = excisionMap A B ≫ ofSubsetMap g hB := by
   ext : 2
-  · exact Subtype.ext (by simp)
+  · refine Subtype.ext ?_
+    erw [MorphismProperty.Comma.comp_left, MorphismProperty.Comma.comp_left,
+      ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+    exact ((excisionMap_snd_apply A' B' _).trans ((interPairMap_snd_apply g hA hB _).trans
+      (congrArg g (excisionMap_snd_apply A B _).symm))).trans (ofSubsetMap_snd_apply g hB _).symm
   · exact (interPairMap_fst_apply g hA hB _).trans (ofSubsetMap_fst_apply g hB _).symm
 
 /-- The inclusion of pairs `(A, A ∩ B) ⟶ (X, C)` for `A ∩ B ⊆ C`. For `C = B` it is the excision

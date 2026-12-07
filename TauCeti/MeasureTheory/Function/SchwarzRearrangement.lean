@@ -616,11 +616,12 @@ theorem eLpNorm_schwarzRearrangement (hf : AEMeasurable f μ) (p : ℝ≥0∞) :
   rw [lintegral_rpow_schwarzRearrangement μ hf (ENNReal.toReal_pos hp0 hptop)]
 
 /-- The Schwarz rearrangement of an a.e.-measurable function lies in `Lᵖ` exactly when the function
-does, for every exponent `p ∈ [0, ∞]`. -/
+does, for every exponent `p ∈ (0, ∞]`. -/
 @[simp]
-theorem memLp_schwarzRearrangement_iff (hf : AEMeasurable f μ) {p : ℝ≥0∞} :
+theorem memLp_schwarzRearrangement_iff (hf : AEMeasurable f μ) {p : ℝ≥0∞} (hp : p ≠ 0) :
     MemLp (schwarzRearrangement μ f) p μ ↔ MemLp f p μ := by
-  rw [memLp_iff, memLp_iff, eLpNorm_schwarzRearrangement μ hf]
+  rw [memLp_iff_eLpNorm_of_ne_zero hp, memLp_iff_eLpNorm_of_ne_zero hp,
+    eLpNorm_schwarzRearrangement μ hf]
 
 private theorem lintegral_mul_le_lintegral_schwarzRearrangement_mul_of_measurable
     {f g : E → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g) :

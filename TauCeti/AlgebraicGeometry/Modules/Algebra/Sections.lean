@@ -438,7 +438,7 @@ lemma _root_.CategoryTheory.CommMon.sectionsPresheafMap_comp {A B C : CommMon X.
 lemma _root_.CategoryTheory.CommMon.toSectionsPresheaf_comp_sectionsPresheafMap
     {A B : CommMon X.Modules} (f : A ⟶ B) :
     A.toSectionsPresheaf ≫ CommMon.sectionsPresheafMap f = B.toSectionsPresheaf := by
-  ext U r
+  ext ⟨U⟩ r
   -- The bundled section rings have the same ring instances as the algebra homomorphism on Γ.
   exact (CommMon.sectionsAlgHom f U).commutes r
 

@@ -133,7 +133,7 @@ theorem expSum_eq_repr (w : FreeGroup ι) :
   | one => simp
   | of j =>
     rw [expSum_of, toAdd_ofAdd, ← FreeGroupBasis.abelianizationBasis_ofFreeGroup_apply,
-      Module.Basis.repr_self, Finsupp.single_eq_pi_single]
+      Module.Basis.repr_self, Finsupp.coe_single]
   | inv_of j ih =>
     simp only [_root_.map_inv, toAdd_inv, ih, ofMul_inv, _root_.map_neg, Finsupp.coe_neg]
   | mul x y hx hy =>

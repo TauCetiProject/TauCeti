@@ -581,7 +581,9 @@ private theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_con
       exact le_top
     · rw [not_ne_iff.1 hY, add_top, ENNReal.mul_top hc]
       exact le_top
-  have hGp : MemLp G p (volume.restrict Ω) := memLp_iff.2 (lt_top_iff_ne_top.2 hfin.1)
+  have hp0 : p ≠ 0 := (zero_lt_two.trans hp).ne'
+  have hGp : MemLp G p (volume.restrict Ω) :=
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 (lt_top_iff_ne_top.2 hfin.1)
   -- The energy estimate bounds `‖∇u‖_{L²(Ω)}` by `V ‖G‖_{Lᵖ(Ω)}`.
   have hw : eLpNorm (W1p.gradient u) 2 (volume.restrict Ω) ≤ V * Z :=
     UniformlyEllipticOn.eLpNorm_gradient_two_le_toNNReal_mul_eLpNorm_of_mem_w1p0Submodule
@@ -592,7 +594,8 @@ private theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le_of_con
       _ = (1 + V) * (Z + Y) := (mul_add _ _ _).symm
   calc eLpNorm (W1p.gradient u) p (volume.restrict Ω)
       ≤ C₀ * (Z + Y + eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)) :=
-        hC₀ a ⟨ham, hell, hosc⟩ u G hu0 hu hGp (memLp_iff.2 (lt_top_iff_ne_top.2 hfin.2)) hgp
+        hC₀ a ⟨ham, hell, hosc⟩ u G hu0 hu hGp
+          ((memLp_iff_eLpNorm_of_ne_zero hp0).2 (lt_top_iff_ne_top.2 hfin.2)) hgp
     _ ≤ C₀ * ((1 + V) * (Z + Y)) := mul_le_mul_right ((add_le_add le_rfl hw).trans hZY) _
     _ = ((C₀ * (1 + V) : ℝ≥0) : ℝ≥0∞) * (Z + Y) := by
         rw [ENNReal.coe_mul, ENNReal.coe_add, ENNReal.coe_one, mul_assoc (C₀ : ℝ≥0∞)]

@@ -262,9 +262,9 @@ theorem tendsto_integral_of_lintegral_ofReal_le [NormedSpace ℝ F] [IsFiniteMea
     hlim₀.comp (hu.comp (tendsto_add_atTop_nat N))
   have hUI' := uniformIntegrable_of_lintegral_ofReal_le hΦ hm hC hb
   have hL1 := tendsto_Lp_finite_of_tendstoInMeasure le_rfl ENNReal.one_ne_top
-    hm (hUI'.memLp_of_tendstoInMeasure hlim') hUI'.unifIntegrable hlim'
+    hm (hUI'.memLp_of_tendstoInMeasure hlim' one_ne_zero) hUI'.unifIntegrable hlim'
   exact (tendsto_add_atTop_iff_nat N).1 (tendsto_integral_of_L1' g
-    (Eventually.of_forall fun k ↦ memLp_one_iff_integrable.mp (hUI'.memLp k)) hL1)
+    (Eventually.of_forall fun k ↦ memLp_one_iff_integrable.mp (hUI'.memLp one_ne_zero k)) hL1)
 
 /-- On a finite measure space, convergence in measure of eventually square-integrable
 (`MemLp · 2 μ`) functions with eventually uniformly bounded integrals of squared norms

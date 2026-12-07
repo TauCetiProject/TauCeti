@@ -82,7 +82,7 @@ theorem natCard_ne_two_of_sq_add_self_add_one_eq_zero {ω : F} (hω : ω ^ 2 + �
   have := Fintype.ofFinite F
   rw [Nat.card_eq_fintype_card]
   intro h
-  have h2 : (2 : F) = 0 := by exact_mod_cast h ▸ FiniteField.cast_card_eq_zero F
+  have h2 : (2 : F) = 0 := by exact_mod_cast h ▸ Nat.cast_card_eq_zero F
   have hp : ω ^ 2 = ω := by simpa [h] using FiniteField.pow_card ω
   exact one_ne_zero (by linear_combination hω - hp - ω * h2 : (1 : F) = 0)
 
@@ -97,7 +97,7 @@ theorem natCard_ne_three_of_sq_add_one_eq_zero {i : F} (hi : i ^ 2 + 1 = 0) :
   have := Fintype.ofFinite F
   rw [Nat.card_eq_fintype_card]
   intro h
-  have h3 : (3 : F) = 0 := by exact_mod_cast h ▸ FiniteField.cast_card_eq_zero F
+  have h3 : (3 : F) = 0 := by exact_mod_cast h ▸ Nat.cast_card_eq_zero F
   have hp : i ^ 3 = i := by simpa [h] using FiniteField.pow_card i
   exact one_ne_zero (by linear_combination hi - i ^ 2 * h3 + i ^ 2 * hi - i * hp : (1 : F) = 0)
 

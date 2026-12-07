@@ -20,7 +20,7 @@ import TauCeti.Topology.Compactness.Compact
 # Continuity of homomorphisms and maps involving subgroups and quotients
 
 Mathlib's `Subgroup.subtype` and `QuotientGroup.mk'` are bare `MonoidHom`s, and its coercion
-`ContinuousMonoidHom.toContinuousMonoidHom` applies only to bundled types that already carry a
+`ContinuousMonoidHom.ofClass` applies only to bundled types that already carry a
 `ContinuousMapClass` instance, so neither map is available as a `ContinuousMonoidHom`. This file
 packages those maps for a topological group and the subspace and quotient topologies. It also
 provides inverse conjugation `n ↦ g⁻¹ * n * g` on a normal subgroup, together with its evaluation,
@@ -96,8 +96,8 @@ theorem _root_.ContinuousMonoidHom.isOfFinOrder_coe
     {A B : Type*} [Monoid A] [TopologicalSpace A] [CommMonoid B] [TopologicalSpace B]
     [ContinuousMul B] (f : A →ₜ* B) : IsOfFinOrder (f : A →* B) ↔ IsOfFinOrder f := by
   rw [(f : A →* B).isOfFinOrder_iff_exists_pow_apply_eq_one]
-  simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, ContinuousMonoidHom.pow_apply,
-    ContinuousMonoidHom.coe_one, Pi.one_apply, MonoidHom.coe_ofClass]
+  simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, pow_apply,
+    FunLike.coe_one, Pi.one_apply, MonoidHom.coe_ofClass]
 
 /-- A continuous character whose underlying homomorphism has finite order has open kernel when
 the target consists of units of a `T₁` commutative integral domain. -/
@@ -248,15 +248,6 @@ theorem _root_.ContinuousMonoidHom.equivRangeOfIsEmbedding_symm_apply
   rw [← f.equivRangeOfIsEmbedding_apply hf]
   exact (f.equivRangeOfIsEmbedding hf).symm_apply_apply x
 
-/-- The inverse of a continuous homomorphism into a commutative topological group is computed
-pointwise. -/
-@[to_additive (attr := simp) /-- The negative of a continuous additive homomorphism into a
-commutative additive topological group is computed pointwise. -/]
-theorem _root_.ContinuousMonoidHom.inv_apply {A E : Type*} [Monoid A] [TopologicalSpace A]
-    [CommGroup E] [TopologicalSpace E] [IsTopologicalGroup E] (f : A →ₜ* E) (a : A) :
-    f⁻¹ a = (f a)⁻¹ :=
-  (rfl)
-
 /-- The pointwise inverse of a continuous homomorphism into a commutative topological group has
 the same kernel. -/
 @[to_additive /-- The pointwise negation of a continuous additive homomorphism
@@ -273,8 +264,8 @@ theorem _root_.ContinuousMonoidHom.zpow_apply {A E : Type*} [Monoid A] [Topologi
     [CommGroup E] [TopologicalSpace E] [IsTopologicalGroup E] (f : A →ₜ* E) (n : ℤ) (a : A) :
     (f ^ n) a = f a ^ n :=
   map_zpow
-    (⟨⟨fun g : A →ₜ* E ↦ g a, by simp [ContinuousMonoidHom.one_toFun]⟩,
-      fun g h ↦ ContinuousMonoidHom.mul_apply g h a⟩ : (A →ₜ* E) →* E) f n
+    (⟨⟨fun g : A →ₜ* E ↦ g a, by simp⟩,
+      fun g h ↦ mul_apply g h a⟩ : (A →ₜ* E) →* E) f n
 
 -- The three definitions below are exposed: downstream, `TopRep.res` objects taken along them have
 -- to be definitionally the ones taken along the bare `Subgroup.subtype`, `Subgroup.inclusion` and

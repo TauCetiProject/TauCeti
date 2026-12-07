@@ -110,7 +110,7 @@ theorem birkhoffSum_flowTimeOnePotential (n : ℕ) (x : X) :
 `F` along the segment `[0,c * t]` of the original flow. -/
 theorem intervalIntegral_comp_timeChange (c t : ℝ) (x : X) :
     ∫ s in (0 : ℝ)..t, (c • F) (ϕ.timeChange c s x) = ∫ s in (0 : ℝ)..c * t, F (ϕ s x) := by
-  simp only [Flow.timeChange_apply, ContinuousMap.smul_apply, intervalIntegral.integral_smul,
+  simp only [Flow.timeChange_apply, smul_apply, intervalIntegral.integral_smul,
     smul_integral_comp_mul_left (fun s ↦ F (ϕ s x)), mul_zero]
 
 /-- The time-`1` potential of `c • F` for the time change by `c` is the integral of `F` along the
@@ -158,7 +158,7 @@ theorem flowTopologicalPressure_add_const (c : ℝ) :
   have : flowTimeOnePotential ϕ (F + ContinuousMap.const X c) =
       fun x ↦ flowTimeOnePotential ϕ F x + c := by
     funext x
-    simp only [flowTimeOnePotential_def, ContinuousMap.add_apply, ContinuousMap.const_apply]
+    simp only [flowTimeOnePotential_def, add_apply, ContinuousMap.const_apply]
     rw [integral_add (intervalIntegrable_comp_flow ϕ F x _ _) intervalIntegrable_const]
     simp
   rw [flowTopologicalPressure_def, this, topologicalPressure_add_const, flowTopologicalPressure_def]

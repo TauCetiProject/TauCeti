@@ -184,7 +184,7 @@ theorem mvfderiv_bilinear_normalOrthonormalFrame (h : IsNormalDomain I M p U)
   have hb : ∀ ⦃σ τ : Π q : M, TangentSpace I q⦄, MDiffAt (T% σ) p →
       MDiffAt (T% τ) p → MDiffAt (fun q ↦ B q (σ q) (τ q)) p := by
     intro σ τ hσ hτ
-    exact ((mdifferentiableAt_totalSpace I _).mp (hB.clm_bundle_apply₂ hσ hτ)).2
+    exact ((mdifferentiableAt_totalSpace_iff I _).mp (hB.clm_bundle_apply₂ hσ hτ)).2
   have hd := (leviCivitaConnection I M).derivBilinearTensor_apply hb (hf i) (hf j) v
   simpa only [h.normalOrthonormalFrame_self,
     h.leviCivitaConnection_normalOrthonormalFrame_self, zero_apply,

@@ -695,9 +695,9 @@ private theorem memSobolev_cutoffTempered_of_isEllipticAbove_sigma {p : ℝ≥0�
   rw [hU.toBesselPotentialSpace_toDistr] at hu
   have hPψ : TemperedDistribution.MemSobolev s p (∑ a ∈ Finset.univ.sigma t,
       PointwiseConvergenceCLM.postcomp _ (A a) (TemperedDistribution.smulLeftCLM _
-        (fun y ↦ 1 * TestFunction.smulLeftCLM (hg a.1 a.2) ψ y) (∂^{v a.1 a.2} U))) := by
+        (fun y ↦ 1 * TestFunction.smulLeftCLM' (hg a.1 a.2) ψ y) (∂^{v a.1 a.2} U))) := by
     refine (TemperedDistribution.memSobolev_iff_forall_postcomp_coord b).2 fun j ↦ ?_
-    rw [postcomp_coord_sum_sigma b (fun q a y ↦ 1 * TestFunction.smulLeftCLM (hg q a) ψ y) U j]
+    rw [postcomp_coord_sum_sigma b (fun q a y ↦ 1 * TestFunction.smulLeftCLM' (hg q a) ψ y) U j]
     simp only [hUc]
     rw [Finset.sum_congr rfl fun i _ ↦ sum_smulLeftCLM_iteratedLineDerivOp_cutoffTempered
       (hg (i, j)) (S i) hχψ, ← cutoffTempered_sum, ← hRS j]

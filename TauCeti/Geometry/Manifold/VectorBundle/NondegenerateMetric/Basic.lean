@@ -115,7 +115,7 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
     (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
     MDiffAt (fun y ↦ g y (Y y) (Z y)) x := by
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
-  simpa [mdifferentiableAt_section] using h
+  simpa [mdifferentiableAt_section_iff] using h
 
 /-- Pairing two continuous vector fields with a nondegenerate metric of any class `C^k`,
 continuous metrics included, gives a continuous function. -/

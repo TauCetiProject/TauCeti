@@ -174,7 +174,7 @@ def wedgeWithType (μ : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (p q r s : ℕ) :
   LinearMap.mk₂ ℂ (fun φ ψ ↦
     ⟨LinearEquiv.cast (R := ℝ) (M := fun n ↦ SmoothForm I M F₃ n)
         (by omega : (p + q) + (r + s) = (p + r) + (q + s))
-        (SmoothForm.wedgeWith (μ.bilinearRestrictScalars ℝ) φ.val ψ.val),
+        (SmoothForm.wedgeWith (μ.bilinearRestrictScalars ℝ ℝ) φ.val ψ.val),
       (mem_typeForms _ _ _ _).mpr
         ((((mem_typeForms _ _ _ _).mp φ.property).wedgeWith
           (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
@@ -201,7 +201,7 @@ theorem coe_wedgeWithType (μ : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (p q r s : �
     (J.wedgeWithType μ p q r s φ ψ).val =
       LinearEquiv.cast (R := ℝ) (M := fun n ↦ SmoothForm I M F₃ n)
         (by omega : (p + q) + (r + s) = (p + r) + (q + s))
-        (SmoothForm.wedgeWith (μ.bilinearRestrictScalars ℝ) φ.val ψ.val) := (rfl)
+        (SmoothForm.wedgeWith (μ.bilinearRestrictScalars ℝ ℝ) φ.val ψ.val) := (rfl)
 
 end SmoothAlmostComplexStructure
 

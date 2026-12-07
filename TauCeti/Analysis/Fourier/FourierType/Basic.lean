@@ -222,7 +222,8 @@ theorem FourierBound.eLpNorm_fourier_complex_le [CompleteSpace X] [Nontrivial X]
       eLpNorm (fun y => ψ y • x) r volume = eLpNorm ψ r volume := by
     rw [eLpNorm_smul_const, ← ofReal_norm, hx, ENNReal.ofReal_one, mul_one]
   have h' := h.eLpNorm_fourier_le (hφ.smul_const x)
-    (memLp_iff.2 (hnorm.trans_lt hφp.eLpNorm_lt_top))
+    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+      (hnorm.trans_lt hφp.eLpNorm_lt_top))
   rwa [hnorm, funext (fourier_smul_const φ x), hnorm] at h'
 
 /-- For `p < ∞`, a Fourier bound for a nonzero space is a Fourier bound for the scalar field. -/
@@ -240,7 +241,8 @@ theorem FourierBound.le_two [CompleteSpace X] [Nontrivial X] [Nontrivial V] (hpq
   rw [ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q)]
   by_cases hφp : MemLp φ p
   · exact (h.eLpNorm_fourier_complex_le hφ hφp).trans (by gcongr; exact le_self_add)
-  · rw [memLp_iff, not_lt, top_le_iff] at hφp
+  · rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne', not_lt,
+      top_le_iff] at hφp
     simp [hφp]
 
 /-! ### Fourier bounds and tensor extensions -/
@@ -272,8 +274,7 @@ private theorem apply_ae_eq_fourier_simpleFunc (hp : p ≠ ∞)
       U ((toSpanSingleton ℂ x).compLp φ) = (toSpanSingleton ℂ x).compLp (T φ))
     (F : Lp.simpleFunc X p (volume : Measure V)) :
     (U F : V → X) =ᵐ[volume] 𝓕 ((F : Lp X p (volume : Measure V)) : V → X) := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  induction F using Lp.simpleFunc.induction hp0 hp with
+  induction F using Lp.simpleFunc.induction hp with
   | indicatorConst c hs hμs =>
     -- The indicator of `s` with value `c` is the elementary tensor `𝟙_s ⊗ c`.
     set φ : Lp ℂ p (volume : Measure V) := indicatorConstLp p hs hμs.ne (1 : ℂ)
@@ -283,8 +284,8 @@ private theorem apply_ae_eq_fourier_simpleFunc (hp : p ≠ ∞)
     rw [Lp.simpleFunc.coe_indicatorConst, ← hc, hU]
     exact toSpanSingleton_compLp_ae_eq_fourier hT c hφ
   | add hf hg _ hF hG =>
-    have hi₁ : Integrable (hf.toLp _ : V → X) := SimpleFunc.integrable_toLp hp0 hp hf
-    have hi₂ : Integrable (hg.toLp _ : V → X) := SimpleFunc.integrable_toLp hp0 hp hg
+    have hi₁ : Integrable (hf.toLp _ : V → X) := SimpleFunc.integrable_toLp hp hf
+    have hi₂ : Integrable (hg.toLp _ : V → X) := SimpleFunc.integrable_toLp hp hg
     rw [AddSubgroup.coe_add, map_add]
     filter_upwards [Lp.coeFn_add (U (SimpleFunc.toLp _ hf)) (U (SimpleFunc.toLp _ hg)), hF,
       hG] with ξ h₁ h₂ h₃

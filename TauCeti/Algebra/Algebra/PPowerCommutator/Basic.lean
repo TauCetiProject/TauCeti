@@ -101,7 +101,7 @@ private theorem rotateWords_pow_self (n : ℕ) : rotateWords (n + 2) ^ (n + 2) =
         Function.comp_assoc]
   have hrot : finRotate (n + 2) ^ (n + 2) = 1 := by
     have h := (isCycle_finRotate (n := n)).orderOf
-    rw [support_finRotate, card_univ, Fintype.card_fin] at h
+    rw [supportFinset_finRotate, card_univ, Fintype.card_fin] at h
     have h1 := pow_orderOf_eq_one (finRotate (n + 2))
     rwa [h] at h1
   ext w : 1

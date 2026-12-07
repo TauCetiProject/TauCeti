@@ -89,7 +89,7 @@ theorem im_inner_sub_smul_const_I_add_eq_zero (T : ℝ) {F : Type u} [NormedAddC
       (inner ℂ v
         ((S - δ • ContinuousMap.const (AddCircle T) (I • ContinuousLinearMap.id ℝ F)) t w)).im =
       0 := by
-  simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.const_apply,
+  simp only [sub_apply, smul_apply, ContinuousMap.const_apply,
     sub_apply, smul_apply, ContinuousLinearMap.id_apply,
     inner_sub_left, inner_sub_right, Complex.sub_im]
   have h1 : (inner ℂ (δ • I • v) w).im = -δ * (inner ℂ v w).re := by
@@ -127,7 +127,7 @@ theorem real_inner_I_smul_loopOperator_comm
   · -- The zero-order term, by Parseval's identity and the pointwise symmetry of `J₀ S_t`.
     rw [hmul, hmul, hinc, hinc, real_inner_ofContinuousMap, real_inner_ofContinuousMap]
     refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-    simp only [ContinuousMap.smul_apply, ContinuousMap.applyContinuousLinearMap_apply,
+    simp only [smul_apply, ContinuousMap.applyContinuousLinearMap_apply,
       inner_smul_left, inner_smul_right, conj_I, neg_mul, neg_re, mul_re, I_re, I_im, zero_mul,
       one_mul, zero_sub]
     linarith [hS x (toContinuousMap T (by norm_num) a x) (toContinuousMap T (by norm_num) b x)]
@@ -138,7 +138,7 @@ theorem inner_smul_apply_im_add_inner_smul_apply_im_eq_zero
     (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0) (τ : ℝ) :
     ∀ t v w, (inner ℂ ((τ • S) t v) w).im + (inner ℂ v ((τ • S) t w)).im = 0 := by
   intro t v w
-  simp only [ContinuousMap.smul_apply, smul_apply, ← Complex.coe_smul,
+  simp only [smul_apply, smul_apply, ← Complex.coe_smul,
     inner_smul_left, inner_smul_right, Complex.conj_ofReal, Complex.mul_im, Complex.ofReal_re,
     Complex.ofReal_im, zero_mul, add_zero]
   linear_combination τ * hS t v w

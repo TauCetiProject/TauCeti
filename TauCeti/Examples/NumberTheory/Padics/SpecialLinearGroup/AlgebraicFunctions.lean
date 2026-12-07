@@ -83,7 +83,7 @@ example :
       Matrix.one_apply, Matrix.single_apply]
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   have hentry := congr($h ⟨_, mul_mem hu hl⟩)
-  rw [polynomialRestriction_apply, ContinuousMap.zero_apply] at hentry
+  rw [polynomialRestriction_apply, zero_apply] at hentry
   simp only [map_sub, eval_X, map_one, SpecialLinearGroup.coe_mul] at hentry
   rw [he] at hentry
   exact (Fact.out : p.Prime).ne_zero (by simpa using hentry)

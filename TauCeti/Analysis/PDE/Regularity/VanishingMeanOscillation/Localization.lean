@@ -175,7 +175,8 @@ private theorem eLpNorm_gradient_ball_le_step (hp_top : p ≠ ⊤) (ha : AEStron
     hGV.aestronglyMeasurable hgu.aestronglyMeasurable
   have hH :=
     memLp_indicator_smul_add_smul_toEuclideanCLM ha hbd hVm hζ.continuous hζabs hgζ hgrad hGV hvu
-  have hF := memLp_iff.2 (hFle.trans_lt (by finiteness))
+  have hF := (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2
+    (hFle.trans_lt (by finiteness))
   have hKw := hest w _ _ hH hF (integral_matrixBilinearForm_add_mul_cutoff_eq ha hbd hVm hVΩ hGV
     hfV hu hζ hζc hts m _ hF hH hwv hwg)
   -- Where `ζ = 1` the gradient of `w` is that of `u`.

@@ -204,8 +204,18 @@ theorem memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator
       (hpt.mono fun _ h ↦ h.2)).trans ?_
     gcongr
     exact Φ.areaMeasure_preimage_bandCoord_le hρ hN hρb
-  refine ⟨hle.trans_lt (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_)
-    ENNReal.ofReal_lt_top), hle⟩
+  refine ⟨?_, hle⟩
+  rcases eq_or_ne p 0 with rfl | hp0
+  · -- `L⁰` asks for a support of finite measure: the function vanishes off `ψ⁻¹ N`.
+    refine memLp_zero_iff.2 ⟨hfm, (measure_mono_ae ?_).trans_lt
+      ((Φ.areaMeasure_preimage_bandCoord_le hρ hN hρb).trans_lt
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hNf.lt_top))⟩
+    filter_upwards [hac.ae_le hg] with z hz hzs
+    by_contra hzN
+    have hzN : Φ.bandCoord z ∉ N := hzN
+    exact hzs (by simp [hz, hzN])
+  refine (memLp_iff_eLpNorm_of_ne_zero hp0).2 (hle.trans_lt (ENNReal.mul_lt_top
+    (ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_) ENNReal.ofReal_lt_top))
   exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hNf
 
 /-- The pointwise bound behind `memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le`: for an area factor
@@ -311,6 +321,7 @@ theorem memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le (hρ : AEMeasurable ρ (v
     refine eLpNorm_le_of_lintegral_rpow_le hp0 hp' hfm
       ((Φ.lintegral_enorm_inv_sqrt_smul_rpow_le hρ hq2 hc hm hg0 hgc hρm).trans_eq ?_)
     rw [ENNReal.ofReal_rpow_of_nonneg hL hq0.le, hLq]
-  exact ⟨hle.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal hL hle⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp0).2 (hle.trans_lt ENNReal.ofReal_lt_top),
+    ENNReal.toReal_le_of_le_ofReal hL hle⟩
 
 end TauCeti.ConformalBandChart

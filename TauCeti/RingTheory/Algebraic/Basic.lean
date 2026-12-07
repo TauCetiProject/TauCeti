@@ -129,7 +129,7 @@ theorem exists_transcendental_coeff_charpoly_lmul {k F A : Type*} [Field k] [Com
   obtain ⟨q, hq, -, hqm⟩ := lifts_and_natDegree_eq_and_monic
     (f := algebraMap (integralClosure k F) F) (p := (Algebra.lmul F A z).charpoly)
     ((lifts_iff_coeff_lifts _).2 fun i ↦
-      ⟨⟨_, (mem_integralClosure_iff k F).2 (not_not.mp (h i)).isIntegral⟩, rfl⟩)
+      ⟨⟨_, (mem_integralClosure_iff k F).2 (h i).isIntegral⟩, rfl⟩)
     (LinearMap.charpoly_monic _)
   refine hz (IsIntegral.isAlgebraic (isIntegral_trans (A := integralClosure k F) z
     ⟨q, hqm, ?_⟩))

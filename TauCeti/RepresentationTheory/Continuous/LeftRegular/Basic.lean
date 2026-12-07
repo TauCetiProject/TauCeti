@@ -136,7 +136,6 @@ injective homomorphism from an infinite group leaves only the zero invariant vec
 theorem invariants_restrict_count_leftRegular {H : Type*} [Group H] [Infinite H] {φ : H →* G}
     (hφ : Function.Injective φ) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp' : p ≠ ∞) :
     (((count : Measure G).leftRegular 𝕜 E p).restrict φ).invariants = ⊥ := by
-  have hp : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   apply le_antisymm _ bot_le
   intro f hf
   have hf_ae : AEStronglyMeasurable f count := Lp.aestronglyMeasurable f
@@ -167,7 +166,7 @@ theorem invariants_restrict_count_leftRegular {H : Type*} [Group H] [Infinite H]
       (ae_restrict_iff' hS_meas).mpr (ae_of_all _ hconst)
     have hc : MemLp (fun _ : G => f x) p (count.restrict S) :=
       (memLp_congr_ae hae).mp ((Lp.memLp f).restrict S)
-    simpa [memLp_const_iff hp hp', Measure.restrict_apply_univ, count_apply_infinite hS_inf]
+    simpa [memLp_const_iff hp', Measure.restrict_apply_univ, count_apply_infinite hS_inf]
       using hc
   exact Lp.ext (.of_forall fun x => by simp [hzero x])
 

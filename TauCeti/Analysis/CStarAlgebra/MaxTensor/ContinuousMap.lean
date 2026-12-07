@@ -175,7 +175,7 @@ private theorem norm_tensorChar_le [T2Space X] [T2Space Y]
   have : p.tensorChar χ z = continuousMapTensorHom ℂ X Y z (x, y) := by
     induction z using TensorProduct.inductionOn with
     | tmul f g => rw [tensorChar_tmul, hx, hy, continuousMapTensorHom_tmul_apply]
-    | add z z' hz hz' => rw [map_add, hz, hz', map_add, ContinuousMap.add_apply]
+    | add z z' hz hz' => rw [map_add, hz, hz', map_add, add_apply]
   rw [this]
   exact (continuousMapTensorHom ℂ X Y z).norm_coe_le_norm (x, y)
 
@@ -234,7 +234,7 @@ theorem norm_continuousMapTensorHom_le_minTensorNorm [CompactSpace X] [CompactSp
     | tmul a b =>
       simp [T, w, π, ρ, Algebra.algebraMap_eq_smul_one, inner_smul_right, he, hf, mul_comm]
     | add z z' hz hz' =>
-      simp only [T, map_add, add_apply, inner_add_right, ContinuousMap.add_apply]
+      simp only [T, map_add, add_apply, inner_add_right, add_apply]
       rw [hz, hz']
   calc ‖continuousMapTensorHom ℂ X Y z (x, y)‖ = ‖⟪w, T w⟫_ℂ‖ := by rw [key]
     _ ≤ ‖w‖ * ‖T w‖ := norm_inner_le_norm _ _

@@ -102,8 +102,8 @@ theorem lintegral_integerWalk_hittingAfter_eq_top
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℕ → ℤ}
     {p : unitInterval} {x : ℤ}
     (hX : HasLaw X (markovChainLaw (Measure.dirac x) (integerWalk p)) P) :
-    (∫⁻ ω, ENat.toENNReal (hittingAfter (fun n ω => X ω n) {x} 1 ω) ∂P) = ∞ := by
-  have hτ : Measurable (hittingAfter (fun n (ω : ℕ → ℤ) => ω n) {x} 1) :=
+    (∫⁻ ω, ENat.toENNReal (Function.hittingAfter (X ω) {x} 1) ∂P) = ∞ := by
+  have hτ : Measurable (fun ω : ℕ → ℤ ↦ Function.hittingAfter ω {x} 1) :=
     measurable_hittingAfter_coord (measurableSet_singleton x) 1
   have hm := (measurable_of_countable (fun t : WithTop ℕ => ENat.toENNReal t)).comp hτ
   exact (hX.lintegral_comp hm.aemeasurable).trans

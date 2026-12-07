@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Green.FlatDifferentialForm
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # A family of one-forms on the punctured plane

@@ -622,7 +622,7 @@ theorem Divisor.exists_mem_riemannRochSpace_transcendental (hF : IsFunctionField
     ∃ x ∈ riemannRochSpace D, Transcendental k x := by
   by_contra! h
   have hle : riemannRochSpace D ≤ riemannRochSpace 0 := fun x hx ↦
-    (mem_riemannRochSpace_zero_iff hF).mpr (mem_algebraicClosure_iff.mpr (not_not.mp (h x hx)))
+    (mem_riemannRochSpace_zero_iff hF).mpr (mem_algebraicClosure_iff.mpr (h x hx))
   have := finiteDimensional_riemannRochSpace hF (0 : Divisor k F)
   have := Submodule.finrank_mono hle
   rw [← Divisor.dim_def, ← Divisor.dim_def,

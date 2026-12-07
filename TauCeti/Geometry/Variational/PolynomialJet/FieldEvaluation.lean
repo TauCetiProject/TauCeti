@@ -83,7 +83,7 @@ theorem apply_fieldEval (i : ι) (hx : ∀ j, δ i (x j) = if i = j then 1 else 
     δ i (fieldEval δ hδ x f p) = fieldEval δ hδ x f (totalDeriv i p) := by
   refine (δ i).aeval_polynomialJet i x (fun a I ↦ multiIndexDeriv δ hδ I (f a)) hx
     (fun a I ↦ ?_) p
-  rw [Finsupp.coe_add, Finsupp.single_eq_pi_single, multiIndexDeriv_add_single',
+  rw [Finsupp.coe_add, Finsupp.coe_single, multiIndexDeriv_add_single',
     mul_apply_eq_comp, Derivation.coeFn_coe]
 
 end

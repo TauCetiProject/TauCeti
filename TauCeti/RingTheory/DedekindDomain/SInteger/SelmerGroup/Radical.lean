@@ -74,7 +74,7 @@ theorem mk_mem_of_pow_eq {α : L} {a : Kˣ} (h : α ^ n = algebraMap K L a)
       selmerGroup (R := R) (K := K) (S := S) (n := n) := by
   intro v hv
   obtain ⟨w, _, hw⟩ := hS v hv
-  rw [valuationOfNeZeroMod_mk_eq_one_iff]
+  rw [valuationOfNeZeroMod_mk_eq_one_iff, ← toAdd_valuationOfNeZero_eq_log]
   rcases n.eq_zero_or_pos with rfl | hn
   · -- For `n = 0` the radicand is `1`.
     have ha : a = 1 := Units.ext ((algebraMap K L).injective (by simpa using h.symm))

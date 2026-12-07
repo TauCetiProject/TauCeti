@@ -197,7 +197,7 @@ open AbstractMeasure
 
 /-- The trivial character integrates `δ₁ + δ₋₁` to its total mass `2`. -/
 example : characterIntegralAlgHom (1 : ℤˣ →ₜ* ℤ) (dirac ℤ 1 + dirac ℤ (-1)) = 2 := by
-  simp only [map_add, characterIntegralAlgHom_dirac, ContinuousMonoidHom.coe_one, Pi.one_apply]
+  simp only [map_add, characterIntegralAlgHom_dirac, FunLike.coe_one, Pi.one_apply]
   rfl
 
 /-- The sign character integrates `δ₁ + δ₋₁` to `0` and `δ₁ - δ₋₁` to `2`. -/
