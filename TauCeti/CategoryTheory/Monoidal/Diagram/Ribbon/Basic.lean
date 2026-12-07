@@ -205,13 +205,15 @@ abbrev Term (S : RibbonSignature) (a b : List (RibbonPort S.Color)) :=
 @[simp] theorem wordObjectObj_forward_backward (S : RibbonSignature) (c : S.Color) :
     (⟨S.wordObject [RibbonPort.forward c, RibbonPort.backward c]⟩ :
       S.toDualitySignature.FreeRigid) =
-      DualitySignature.FreeRigid.of c ⊗ (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)ᘁ := rfl
+      DualitySignature.FreeRigid.of c ⊗ (DualitySignature.FreeRigid.of c :
+        S.toDualitySignature.FreeRigid)ᘁ := rfl
 
 /-- The backward/forward pair reverses the ordered tensor boundary. -/
 @[simp] theorem wordObjectObj_backward_forward (S : RibbonSignature) (c : S.Color) :
     (⟨S.wordObject [RibbonPort.backward c, RibbonPort.forward c]⟩ :
       S.toDualitySignature.FreeRigid) =
-      (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)ᘁ ⊗ DualitySignature.FreeRigid.of c := rfl
+      (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)ᘁ ⊗
+        DualitySignature.FreeRigid.of c := rfl
 
 noncomputable section
 
@@ -332,7 +334,8 @@ def pivotal (S : RibbonSignature) (positive : Bool) (c : S.Color) :
 def cup (S : RibbonSignature) : (p : RibbonPort S.Color) → S.Term [] [p, p.flip]
   | ⟨c, false⟩ =>
       eqToHom (S.wordObjectObj_nil) ≫
-        η_ (DualitySignature.FreeRigid.of c) (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)ᘁ ≫
+        η_ (DualitySignature.FreeRigid.of c) (DualitySignature.FreeRigid.of c :
+          S.toDualitySignature.FreeRigid)ᘁ ≫
           eqToHom (S.wordObjectObj_forward_backward c).symm
   | ⟨c, true⟩ =>
       let X : S.toDualitySignature.FreeRigid := DualitySignature.FreeRigid.of c
@@ -353,7 +356,8 @@ def cap (S : RibbonSignature) : (p : RibbonPort S.Color) → S.Term [p, p.flip] 
         eqToHom (S.wordObjectObj_nil).symm
   | ⟨c, true⟩ =>
       eqToHom (S.wordObjectObj_backward_forward c) ≫
-        ε_ (DualitySignature.FreeRigid.of c) (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)ᘁ ≫
+        ε_ (DualitySignature.FreeRigid.of c) (DualitySignature.FreeRigid.of c :
+          S.toDualitySignature.FreeRigid)ᘁ ≫
           eqToHom (S.wordObjectObj_nil).symm
 
 /-- Close a whole source endomorphism with the forward cup and cap; no target value is used. -/
@@ -425,7 +429,8 @@ theorem pivotal_eq (S : RibbonSignature) (positive : Bool) (c : S.Color) :
 theorem cup_forward (S : RibbonSignature) (c : S.Color) :
     S.cup (RibbonPort.forward c) =
       eqToHom (S.wordObjectObj_nil) ≫
-        η_ (DualitySignature.FreeRigid.of c) (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)ᘁ ≫
+        η_ (DualitySignature.FreeRigid.of c) (DualitySignature.FreeRigid.of c :
+          S.toDualitySignature.FreeRigid)ᘁ ≫
           eqToHom (S.wordObjectObj_forward_backward c).symm := by
   simp only [cup, RibbonPort.forward]
   rfl
@@ -458,7 +463,8 @@ theorem cap_forward (S : RibbonSignature) (c : S.Color) :
 theorem cap_backward (S : RibbonSignature) (c : S.Color) :
     S.cap (RibbonPort.backward c) =
       eqToHom (S.wordObjectObj_backward_forward c) ≫
-        ε_ (DualitySignature.FreeRigid.of c) (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)ᘁ ≫
+        ε_ (DualitySignature.FreeRigid.of c) (DualitySignature.FreeRigid.of c :
+          S.toDualitySignature.FreeRigid)ᘁ ≫
           eqToHom (S.wordObjectObj_nil).symm := by
   simp only [cap, RibbonPort.backward]
   rfl

@@ -628,7 +628,8 @@ private theorem ribbonEvaluation_map_snake (I : S.couponSignature.Interpretation
       eqToHom I.ribbonEvaluation_obj_nil ≫ η_ (I.obj c) (I.obj c)ᘁ ≫
         eqToHom (I.ribbonEvaluation_obj_forward_backward c).symm := by
   rw [I.ribbonEval_eq_map]
-  apply (conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_nil) (I.ribbonEvaluation_obj_forward_backward c)).2
+  apply (conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_nil)
+    (I.ribbonEvaluation_obj_forward_backward c)).2
   simp only [RibbonPort.flip_forward]
   rw [S.cup_forward]
   dsimp only [ribbonEvaluation]
@@ -665,7 +666,8 @@ private theorem ribbonEvaluation_map_snake (I : S.couponSignature.Interpretation
   dsimp only [vp, ribbonEvaluation] at hp
   simp only [CategoryTheory.Functor.map_comp, eqToHom_map] at hp
   rw [I.ribbonEval_eq_map]
-  apply (conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_nil) (I.ribbonEvaluation_obj_backward_forward c)).2
+  apply (conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_nil)
+    (I.ribbonEvaluation_obj_backward_forward c)).2
   simp only [RibbonPort.flip_backward]
   rw [S.cup_backward]
   dsimp only
@@ -705,7 +707,8 @@ private theorem ribbonEvaluation_map_snake (I : S.couponSignature.Interpretation
   dsimp only [vp, ribbonEvaluation] at hp
   simp only [CategoryTheory.Functor.map_comp, eqToHom_map] at hp
   rw [I.ribbonEval_eq_map]
-  apply (conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_forward_backward c) (I.ribbonEvaluation_obj_nil)).2
+  apply (conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_forward_backward c)
+    (I.ribbonEvaluation_obj_nil)).2
   simp only [RibbonPort.flip_forward]
   rw [S.cap_forward]
   dsimp only
@@ -725,7 +728,8 @@ private theorem ribbonEvaluation_map_snake (I : S.couponSignature.Interpretation
       eqToHom (I.ribbonEvaluation_obj_backward_forward c) ≫ ε_ (I.obj c) (I.obj c)ᘁ ≫
         eqToHom I.ribbonEvaluation_obj_nil.symm := by
   rw [I.ribbonEval_eq_map]
-  apply (conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_backward_forward c) (I.ribbonEvaluation_obj_nil)).2
+  apply (conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_backward_forward c)
+    (I.ribbonEvaluation_obj_nil)).2
   simp only [RibbonPort.flip_backward]
   rw [S.cap_backward]
   dsimp only [ribbonEvaluation]
@@ -798,15 +802,21 @@ private theorem ribbonEvaluation_map_snake_eq_id (I : S.couponSignature.Interpre
   have hcap := I.ribbonEval_cap_backward c
   rw [I.ribbonEval_eq_map] at hcup hcap
   have huM : I.ribbonEvaluation.map u ≍ (η_ (I.obj c) (I.obj c)ᘁ) := by
-    exact (I.ribbonEvaluation_map_conj_heq (S.wordObjectObj_nil.symm) (S.wordObjectObj_forward_backward c)
+    exact (I.ribbonEvaluation_map_conj_heq (S.wordObjectObj_nil.symm)
+      (S.wordObjectObj_forward_backward c)
       (S.cup (RibbonPort.forward c))).trans
-        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_nil) (I.ribbonEvaluation_obj_forward_backward c)).1 hcup)
+        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_nil)
+          (I.ribbonEvaluation_obj_forward_backward c)).1 hcup)
   have hvM : I.ribbonEvaluation.map v ≍ (ε_ (I.obj c) (I.obj c)ᘁ) := by
-    exact (I.ribbonEvaluation_map_conj_heq ((S.wordObjectObj_backward_forward c).symm) (S.wordObjectObj_nil)
+    exact (I.ribbonEvaluation_map_conj_heq ((S.wordObjectObj_backward_forward c).symm)
+      (S.wordObjectObj_nil)
       (S.cap (RibbonPort.backward c))).trans
-        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_backward_forward c) (I.ribbonEvaluation_obj_nil)).1 hcap)
-  let : ExactPairing (I.ribbonEvaluation.obj (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid))
-      (I.ribbonEvaluation.obj ((DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)ᘁ)) :=
+        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_backward_forward c)
+          (I.ribbonEvaluation_obj_nil)).1 hcap)
+  let : ExactPairing (I.ribbonEvaluation.obj (DualitySignature.FreeRigid.of c :
+    S.toDualitySignature.FreeRigid))
+      (I.ribbonEvaluation.obj ((DualitySignature.FreeRigid.of c :
+        S.toDualitySignature.FreeRigid)ᘁ)) :=
     inferInstanceAs (ExactPairing (I.obj c) (I.obj c)ᘁ)
   have hid := I.ribbonEvaluation_map_snake_eq_id X D u v huM hvM
   have hn : I.ribbonEvaluation.map (S.snakeForward c) =
@@ -840,15 +850,22 @@ private theorem ribbonEvaluation_map_snake_eq_id (I : S.couponSignature.Interpre
   have hcup := I.ribbonEval_cup_backward c
   have hcap := I.ribbonEval_cap_forward c
   rw [I.ribbonEval_eq_map] at hcup hcap
-  have huM : I.ribbonEvaluation.map u ≍ (@coevaluation C _ _ (I.obj c)ᘁ (I.obj c) (pivotalExactPairing (I.obj c))) := by
-    exact (I.ribbonEvaluation_map_conj_heq (S.wordObjectObj_nil.symm) (S.wordObjectObj_backward_forward c)
+  have huM : I.ribbonEvaluation.map u ≍ (@coevaluation C _ _ (I.obj c)ᘁ (I.obj c)
+    (pivotalExactPairing (I.obj c))) := by
+    exact (I.ribbonEvaluation_map_conj_heq (S.wordObjectObj_nil.symm)
+      (S.wordObjectObj_backward_forward c)
       (S.cup (RibbonPort.backward c))).trans
-        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_nil) (I.ribbonEvaluation_obj_backward_forward c)).1 hcup)
-  have hvM : I.ribbonEvaluation.map v ≍ (@ExactPairing.evaluation C _ _ (I.obj c)ᘁ (I.obj c) (pivotalExactPairing (I.obj c))) := by
-    exact (I.ribbonEvaluation_map_conj_heq ((S.wordObjectObj_forward_backward c).symm) (S.wordObjectObj_nil)
+        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_nil)
+          (I.ribbonEvaluation_obj_backward_forward c)).1 hcup)
+  have hvM : I.ribbonEvaluation.map v ≍ (@ExactPairing.evaluation C _ _ (I.obj c)ᘁ (I.obj c)
+    (pivotalExactPairing (I.obj c))) := by
+    exact (I.ribbonEvaluation_map_conj_heq ((S.wordObjectObj_forward_backward c).symm)
+      (S.wordObjectObj_nil)
       (S.cap (RibbonPort.forward c))).trans
-        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_forward_backward c) (I.ribbonEvaluation_obj_nil)).1 hcap)
-  let : ExactPairing (I.ribbonEvaluation.obj ((DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)ᘁ))
+        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_forward_backward c)
+          (I.ribbonEvaluation_obj_nil)).1 hcap)
+  let : ExactPairing (I.ribbonEvaluation.obj ((DualitySignature.FreeRigid.of c :
+    S.toDualitySignature.FreeRigid)ᘁ))
       (I.ribbonEvaluation.obj (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)) :=
     pivotalExactPairing (I.obj c)
   have hid := I.ribbonEvaluation_map_snake_eq_id D X u v huM hvM
@@ -946,7 +963,8 @@ private theorem ribbonEvaluation_map_forward_tensor
       S.tensor f (𝟙 (⟨S.wordObject [RibbonPort.backward c]⟩ : S.toDualitySignature.FreeRigid)) ≫
         S.cap (RibbonPort.forward c)) = I.ribbonEvaluation.map (S.cup (RibbonPort.forward c)) ≫
           I.ribbonEvaluation.map
-            (S.tensor f (𝟙 (⟨S.wordObject [RibbonPort.backward c]⟩ : S.toDualitySignature.FreeRigid))) ≫
+            (S.tensor f (𝟙 (⟨S.wordObject [RibbonPort.backward c]⟩ :
+              S.toDualitySignature.FreeRigid))) ≫
               I.ribbonEvaluation.map (S.cap (RibbonPort.forward c)) := by
     exact (I.ribbonEvaluation.map_comp _ _).trans
       (congrArg (fun k => I.ribbonEvaluation.map (S.cup (RibbonPort.forward c)) ≫ k)
@@ -969,7 +987,8 @@ private theorem ribbonEvaluation_map_forward_tensor
         exact (congrArg₂
           (fun (u : I.ribbonEvaluation.obj ⟨S.wordObject []⟩ ⟶
               I.ribbonEvaluation.obj ⟨S.wordObject [RibbonPort.forward c, RibbonPort.backward c]⟩)
-            (v : I.ribbonEvaluation.obj ⟨S.wordObject [RibbonPort.forward c, RibbonPort.backward c]⟩ ⟶
+            (v : I.ribbonEvaluation.obj ⟨S.wordObject [RibbonPort.forward c,
+              RibbonPort.backward c]⟩ ⟶
               I.ribbonEvaluation.obj ⟨S.wordObject []⟩) =>
             u ≫ I.ribbonEvaluation.map (S.tensor f
               (𝟙 (⟨S.wordObject [RibbonPort.backward c]⟩ : S.toDualitySignature.FreeRigid))) ≫ v)
