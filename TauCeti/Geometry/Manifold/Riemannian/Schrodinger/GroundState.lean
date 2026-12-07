@@ -7,14 +7,34 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger.Rayleigh
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
-import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Strong.Elliptic
+import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Abs
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
 # Lowest smooth Schrödinger eigenfunction
 
 On a nonempty closed smooth Riemannian manifold a smooth real potential has a smooth eigenfunction
-at the bottom of its Rayleigh quotient. The weak minimum is attained by compact embedding, and
-elliptic regularity applies with the eigenvalue absorbed into the potential.
+at the bottom of its Rayleigh quotient
+(`TauCeti.Manifold.exists_lowest_smoothSchrodingerEigenpair`). The weak minimum is attained by
+compact embedding, and elliptic regularity applies with the eigenvalue absorbed into the
+potential.
+
+On a closed connected manifold the lowest eigenvalue `μ` of `Δ⁺ + q`, `Δ⁺ = -Δ`, is simple and
+has an eigenfunction which is positive everywhere
+(`TauCeti.Manifold.exists_pos_eigenfunction_neg_laplaceBeltrami_add`). If `g` is an eigenfunction
+for `μ`, then `|g|` lies in `H¹(M)` with the same Rayleigh quotient
+(`TauCeti.Manifold.SobolevH1.exists_toLp_eq_abs_and_dirichletForm_le`), so it is again a weak, hence
+smooth, eigenfunction. Since `Δ|g| = (q - μ) |g|`, the strong maximum principle
+`TauCeti.Manifold.pos_of_laplaceBeltrami_le_mul` makes `|g|` positive everywhere unless `g = 0`.
+Applied to `v - t φ`, with `t` chosen so that it vanishes at one point, this gives simplicity.
+
+## References
+
+* L. C. Evans, *Partial Differential Equations*, 2nd ed., American Mathematical Society (2010),
+  §6.5.1 (the principal eigenvalue of a symmetric elliptic operator).
+* D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
+  Theorem 8.38.
 -/
 
 public section
@@ -90,27 +110,116 @@ theorem exists_lowest_smoothSchrodingerEigenpair [Nonempty M]
   have hrep : pV =ᵐ[riemannianVolume I M] V := hmem.coeFn_toLp
   obtain ⟨lam, w, hw₀, hw, hbound⟩ := exists_lowest_weakSchrodingerEigenpair pV
   obtain ⟨u, hu, hΔ⟩ := exists_ofSmooth_of_weakSchrodingerEigenfunction hV pV hrep hw
-  have hmass (v : C^∞⟮I, M; ℝ⟯) :
-      (∫ x, v x ^ 2 ∂riemannianVolume I M) = ‖toLp (ofSmooth v)‖ ^ 2 :=
-    (integral_congr_ae ((toLp_ofSmooth_ae_eq v).mono fun _ hx ↦ by rw [hx])).symm.trans
-      (integral_toLp_sq_eq_norm_sq _)
-  have hform (v : C^∞⟮I, M; ℝ⟯) :
-      dirichletForm (ofSmooth v) (ofSmooth v) + potentialForm pV (ofSmooth v) (ofSmooth v) =
-        ∫ x, ‖mgradient I v x‖ ^ 2 + V x * v x ^ 2 ∂riemannianVolume I M := by
-    rw [dirichletForm_ofSmooth, potentialForm_ofSmooth, integral_add]
-    · simp only [real_inner_self_eq_norm_sq]
-      congr 1
-      exact integral_congr_ae (hrep.mono fun x hx ↦ by
-        dsimp only
-        rw [hx, pow_two, mul_assoc])
-    · have hgrad := (continuous_norm_mgradient (v.contMDiff.of_le (by simp))).pow 2
-      exact hgrad.integrable_of_compactSpace
-    · exact (hV.continuous.mul ((map_continuous v).pow 2)).integrable_of_compactSpace
   refine ⟨lam, u, fun hu₀ ↦ hw₀ (by rw [hu, hu₀, map_zero]), hΔ, ?_, fun v ↦ ?_⟩
   · have h := hw w
-    rw [hu, real_inner_self_eq_norm_sq, hform u, ← hmass u] at h
+    rw [hu, real_inner_self_eq_norm_sq, dirichletForm_add_potentialForm_ofSmooth_self
+      hV.continuous pV hrep u, norm_toLp_ofSmooth_sq u] at h
     exact h.symm
-  · rw [hmass, ← hform]
+  · rw [← norm_toLp_ofSmooth_sq v,
+      ← dirichletForm_add_potentialForm_ofSmooth_self hV.continuous pV hrep]
     exact hbound (ofSmooth v)
+
+/-! ### The principal eigenfunction -/
+
+/-- At the lowest eigenvalue `μ` of `Δ⁺ + V`, the absolute value of a smooth eigenfunction is a
+smooth eigenfunction, and on a preconnected manifold it is positive everywhere unless the
+eigenfunction vanishes identically. -/
+private theorem exists_abs_eigenfunction [PreconnectedSpace M] {V : M → ℝ}
+    (hV : ContMDiff I 𝓘(ℝ) ∞ V) (pV : Lp ℝ ∞ (riemannianVolume I M))
+    (hrepV : pV =ᵐ[riemannianVolume I M] V) {μ : ℝ}
+    (hμ : ∀ w : SobolevH1 I M, μ * ‖toLp w‖ ^ 2 ≤ dirichletForm w w + potentialForm pV w w)
+    {g : C^∞⟮I, M; ℝ⟯} (hg : ∀ x, -laplaceBeltrami I g x + V x * g x = μ * g x) :
+    ∃ ψ : C^∞⟮I, M; ℝ⟯, (∀ x, ψ x = |g x|) ∧
+      (∀ x, -laplaceBeltrami I ψ x + V x * ψ x = μ * ψ x) ∧ ((∃ p, g p ≠ 0) → ∀ x, 0 < ψ x) := by
+  -- `|g|` lies in `H¹(M)` with no larger Rayleigh quotient, so it attains the lowest one.
+  obtain ⟨w', hw', hD⟩ := exists_toLp_eq_abs_and_dirichletForm_le (ofSmooth g)
+  have habs := hw' ▸ Lp.coeFn_abs (toLp (ofSmooth g))
+  have hP : potentialForm pV w' w' = potentialForm pV (ofSmooth g) (ofSmooth g) := by
+    rw [potentialForm_apply, potentialForm_apply]
+    exact integral_congr_ae (habs.mono fun x hx ↦ by
+      dsimp only
+      rw [hx, mul_assoc, mul_assoc, abs_mul_abs_self])
+  have hE := dirichletForm_add_potentialForm_ofSmooth_eq_mul_inner hV.continuous pV hrepV hg
+    (ofSmooth g)
+  rw [real_inner_self_eq_norm_sq] at hE
+  have hN : ‖toLp w'‖ = ‖toLp (ofSmooth g)‖ := by rw [hw', norm_abs_eq_norm]
+  have hmin : dirichletForm w' w' + potentialForm pV w' w' = μ * ‖toLp w'‖ ^ 2 :=
+    le_antisymm (by rw [hP, hN, ← hE]; linarith) (hμ w')
+  -- Hence `|g|` is a weak, and by elliptic regularity a smooth, eigenfunction.
+  obtain ⟨ψ, rfl, hψ⟩ := exists_ofSmooth_of_weakSchrodingerEigenfunction hV pV hrepV
+    (dirichletForm_add_potentialForm_eq_mul_inner_of_eq pV hμ hmin)
+  have hψg : (ψ : M → ℝ) = fun x ↦ |g x| :=
+    ((map_continuous ψ).ae_eq_iff_eq (riemannianVolume I M)
+      (map_continuous g).abs).1 ((toLp_ofSmooth_ae_eq ψ).symm.trans
+        (habs.trans ((toLp_ofSmooth_ae_eq g).mono fun x hx ↦ by simp only [hx])))
+  refine ⟨ψ, congrFun hψg, hψ, fun ⟨p, hp⟩ ↦ ?_⟩
+  -- The strong maximum principle for `Δψ = (V - μ) ψ` with `ψ ≥ 0`.
+  exact pos_of_laplaceBeltrami_le_mul (c := fun x ↦ V x - μ) (ψ.contMDiff.of_le (by simp))
+    (hV.continuous.sub continuous_const) (fun x ↦ by rw [hψg]; exact abs_nonneg _)
+    (fun x ↦ by linarith [hψ x]) (p := p) (by rw [hψg]; exact abs_pos.2 hp)
+
+/-- **The principal eigenfunction of a Schrödinger operator.** On a closed connected Riemannian
+manifold `M`, let `q` be a smooth potential. The lowest eigenvalue `μ` of `Δ⁺ + q`, where
+`Δ⁺ = -Δ`, has a smooth eigenfunction `φ` which is positive everywhere, every smooth eigenfunction
+for `μ` is a multiple of `φ`, and `μ` is the least Rayleigh quotient
+`(∫ ‖∇u‖² + q u²) / ∫ u²` of the smooth functions `u`. -/
+theorem exists_pos_eigenfunction_neg_laplaceBeltrami_add [ConnectedSpace M] {q : M → ℝ}
+    (hq : ContMDiff I 𝓘(ℝ) ∞ q) :
+    ∃ (μ : ℝ) (φ : M → ℝ), ContMDiff I 𝓘(ℝ) ∞ φ ∧ (∀ x, 0 < φ x) ∧
+      (∀ x, -laplaceBeltrami I φ x + q x * φ x = μ * φ x) ∧
+      (∀ u : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ u →
+        (∀ x, -laplaceBeltrami I u x + q x * u x = μ * u x) → ∃ c : ℝ, u = c • φ) ∧
+      ∀ u : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ u →
+        μ * ∫ x, u x ^ 2 ∂riemannianVolume I M ≤
+          ∫ x, ‖mgradient I u x‖ ^ 2 + q x * u x ^ 2 ∂riemannianVolume I M := by
+  have hmem := hq.continuous.memLp_top_of_hasCompactSupport
+    (HasCompactSupport.of_compactSpace q) (riemannianVolume I M)
+  set pV := hmem.toLp q
+  have hrep : pV =ᵐ[riemannianVolume I M] q := hmem.coeFn_toLp
+  obtain ⟨μ, w, hw₀, hw, hμ⟩ := exists_lowest_weakSchrodingerEigenpair pV
+  obtain ⟨u, rfl, hu⟩ := exists_ofSmooth_of_weakSchrodingerEigenfunction hq pV hrep hw
+  have hu₀ : ∃ p, u p ≠ 0 := by
+    by_contra! h
+    exact hw₀ (by rw [show u = 0 from ContMDiffMap.ext h, map_zero])
+  obtain ⟨φ, -, hφ, hφpos⟩ := exists_abs_eigenfunction hq pV hrep hμ hu
+  refine ⟨μ, φ, φ.contMDiff, hφpos hu₀, hφ, fun v hv hvμ ↦ ?_, fun v hv ↦ ?_⟩
+  · -- `v - t φ` vanishes at a point, so by positivity of eigenfunctions it vanishes everywhere.
+    obtain ⟨p⟩ := ‹ConnectedSpace M›.toNonempty
+    set t := v p / φ p
+    let g : C^∞⟮I, M; ℝ⟯ := ⟨fun x ↦ v x - t * φ x, hv.sub (contMDiff_const.mul φ.contMDiff)⟩
+    have hg (x : M) : -laplaceBeltrami I g x + q x * g x = μ * g x := by
+      have hφ2 : ContMDiff I 𝓘(ℝ) 2 (t • (φ : M → ℝ)) := by
+        have h : t • (φ : M → ℝ) = (fun _ : M ↦ t) * (φ : M → ℝ) := by
+          ext
+          simp
+        rw [h]
+        exact contMDiff_const.mul (φ.contMDiff.of_le (by simp))
+      have hfun : (fun x ↦ v x - t * φ x) = v - t • (φ : M → ℝ) := by
+        ext
+        simp
+      have hΔ : laplaceBeltrami I (fun x ↦ v x - t * φ x) x =
+          laplaceBeltrami I v x - t * laplaceBeltrami I φ x := by
+        rw [hfun, laplaceBeltrami_sub I (hv.of_le (by simp)) hφ2,
+          laplaceBeltrami_smul I t (φ.contMDiff.of_le (by simp))]
+      simp only [g, ContMDiffMap.coeFn_mk]
+      rw [hΔ]
+      linear_combination hvμ x - t * hφ x
+    obtain ⟨χ, hχ, -, hχpos⟩ := exists_abs_eigenfunction hq pV hrep hμ hg
+    have hgp : g p = 0 := by
+      simp only [g, ContMDiffMap.coeFn_mk, t, div_mul_cancel₀ _ (hφpos hu₀ p).ne', sub_self]
+    refine ⟨t, funext fun x ↦ ?_⟩
+    by_contra hx
+    have h := hχpos ⟨x, by simpa [g, sub_eq_zero] using hx⟩ p
+    rw [hχ, hgp, abs_zero] at h
+    exact lt_irrefl 0 h
+  · let v' : C^∞⟮I, M; ℝ⟯ := ⟨v, hv⟩
+    have h1 : ∫ x, v x ^ 2 ∂riemannianVolume I M = ‖toLp (ofSmooth v')‖ ^ 2 :=
+      (norm_toLp_ofSmooth_sq v').symm
+    have h2 : dirichletForm (ofSmooth v') (ofSmooth v') +
+        potentialForm pV (ofSmooth v') (ofSmooth v') =
+          ∫ x, ‖mgradient I v x‖ ^ 2 + q x * v x ^ 2 ∂riemannianVolume I M :=
+      dirichletForm_add_potentialForm_ofSmooth_self hq.continuous pV hrep v'
+    rw [h1, ← h2]
+    exact hμ _
 
 end TauCeti.Manifold

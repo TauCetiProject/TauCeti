@@ -12,7 +12,10 @@ import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
 import Mathlib.Topology.LocallyFinite
+import TauCeti.Topology.Category.TopCat.ClosedEmbedding
 import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
+import TauCeti.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Maps.Proper.SecondCountable
 
 /-!
 # Maps and homotopies out of pushouts in `TopCat`
@@ -50,6 +53,12 @@ closed embedding.
   subspaces meeting along a prescribed subspace is a pushout square.
 * `CategoryTheory.IsPushout.of_isPushout_forget`: a square whose underlying square of sets is a
   pushout, and whose corner carries the final topology of the two maps into it, is a pushout.
+* `TauCeti.TopCat.range_union_range_of_isPushout`: the two maps into the corner of a pushout
+  jointly cover it, so the corner is compact when both sides are
+  (`TauCeti.TopCat.compactSpace_of_isPushout`) and connected when both sides are and the source
+  is nonempty (`TauCeti.TopCat.connectedSpace_of_isPushout`).
+* `TauCeti.TopCat.secondCountableTopology_of_isPushout`: when both legs are closed embeddings, the
+  corner is second countable when both sides are, as the proper image of their disjoint union.
 * `TauCeti.TopCat.range_union_iUnion_range_of_isPushout_sigma`,
   `TauCeti.TopCat.exists_eq_inl_or_exists_eq_inr_of_isPushout_sigma`: every point of a pushout of
   `L` and `⨆ᵢ D i` comes from `L` or from one of the `D i`.
@@ -333,6 +342,52 @@ end Forget
 end CategoryTheory.IsPushout
 
 namespace TauCeti.TopCat
+
+section PushoutCover
+
+open CategoryTheory Limits Topology
+
+universe u
+
+variable {A B C P : TopCat.{u}} {f : A ⟶ B} {g : A ⟶ C} {i : B ⟶ P} {j : C ⟶ P}
+
+/-- The two maps into the corner of a pushout square in `TopCat` jointly cover it. -/
+theorem range_union_range_of_isPushout (sq : IsPushout f g i j) :
+    Set.range i ∪ Set.range j = Set.univ := by
+  refine Set.eq_univ_of_forall fun p ↦ ?_
+  obtain ⟨b, rfl⟩ | ⟨c, rfl, -⟩ :=
+    Types.eq_or_eq_of_isPushout' ((forget TopCat).map_isPushout sq) p
+  exacts [Or.inl ⟨b, rfl⟩, Or.inr ⟨c, rfl⟩]
+
+/-- The corner of a pushout square in `TopCat` of two compact spaces is compact. -/
+theorem compactSpace_of_isPushout (sq : IsPushout f g i j) [CompactSpace B] [CompactSpace C] :
+    CompactSpace P :=
+  ⟨range_union_range_of_isPushout sq ▸
+    (isCompact_range i.hom.continuous).union (isCompact_range j.hom.continuous)⟩
+
+/-- The corner of a pushout square in `TopCat` of two preconnected spaces along a nonempty space
+is connected. Without a point of `A` the corner would be the disjoint union of `B` and `C`. -/
+theorem connectedSpace_of_isPushout (sq : IsPushout f g i j) [Nonempty A] [PreconnectedSpace B]
+    [PreconnectedSpace C] : ConnectedSpace P := by
+  obtain ⟨a⟩ := ‹Nonempty A›
+  refine connectedSpace_iff_univ.2 ⟨⟨i (f a), trivial⟩, ?_⟩
+  rw [← range_union_range_of_isPushout sq]
+  exact (isPreconnected_range i.hom.continuous).union (i (f a)) ⟨f a, rfl⟩
+    ⟨g a, (sq.w_apply a).symm⟩ (isPreconnected_range j.hom.continuous)
+
+/-- The corner of a pushout square in `TopCat` of two second-countable spaces along two closed
+embeddings is second countable. -/
+theorem secondCountableTopology_of_isPushout (sq : IsPushout f g i j) (hf : IsClosedEmbedding f)
+    (hg : IsClosedEmbedding g) [SecondCountableTopology B] [SecondCountableTopology C] :
+    SecondCountableTopology P := by
+  -- The map from the disjoint union of the two sides is proper, since both legs into the corner are
+  -- closed embeddings, and it is surjective.
+  refine ((isClosedEmbedding_of_isPushout sq hg).isProperMap.sumElim
+    (isClosedEmbedding_of_isPushout sq.flip hf).isProperMap).secondCountableTopology fun p ↦ ?_
+  obtain ⟨b, rfl⟩ | ⟨c, rfl⟩ := (range_union_range_of_isPushout sq).symm ▸ Set.mem_univ p
+  exacts [⟨.inl b, rfl⟩, ⟨.inr c, rfl⟩]
+
+end PushoutCover
 
 section PushoutSigma
 

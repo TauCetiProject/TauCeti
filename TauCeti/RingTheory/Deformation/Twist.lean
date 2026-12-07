@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CharTwist
 public import TauCeti.RingTheory.Deformation.FixedDeterminant
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroTrace
+
 /-!
 # Twisting lifts and deformations by a character
 
@@ -59,11 +61,15 @@ of `ρbar` itself.
   `TauCeti.Deformation.preimage_fixedDetStrictClassFunctor_strictClassFunctorTwistIso`: the twisting
   isomorphisms match the functors with determinant `χ` and `μ ^ n χ`.
 
+* `TauCeti.Deformation.StrictClass.twist_eq_self_iff`: a twist fixing a rank-two strict
+  class with nonsolvable residual image is trivial. The matrix-level input is
+  `MonoidHom.eq_one_of_forall_smul_eq_conj`.
+
 ## References
 
 * T. Gee, *Modularity lifting theorems*, Essent. Number Theory 1 (2022), §3.
 * C. Khare and J.-P. Wintenberger, *Serre's modularity conjecture (II)*, Invent. Math. 178 (2009),
-  §5.1 and Lemma 7.10.
+  §5.1 and Lemmas 5.1 and 7.10.
 -/
 
 public section
@@ -267,6 +273,32 @@ theorem twistEquiv_symm_apply (μ : G →* A.obj.leftˣ) (hμ : IsLocallyConstan
   (rfl)
 
 end StrictClass
+
+section Stabilizers
+
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {A : ArtinLocalAlg Λ k}
+  {rbar : Γ →* GL (Fin 2) k}
+
+/-- A twist fixing a rank-two strict deformation with nonsolvable residual image is trivial. -/
+theorem StrictClass.twist_eq_self_iff {χ : Γ →* A.obj.leftˣ} (hc : IsLocallyConstant χ)
+    (he : ((Units.map (A.augmentation : A.obj.left →* k)).comp χ).charTwist rbar = rbar)
+    (hr : ¬ Group.IsSolvable rbar.range) (c : StrictClass rbar A) :
+    StrictClass.twist χ hc he c = c ↔ χ = 1 := by
+  constructor
+  · obtain ⟨ρ, rfl⟩ := StrictClass.mk_surjective c
+    rw [StrictClass.twist_mk]
+    intro hfix
+    obtain ⟨b, hb⟩ := StrictClass.mk_eq_mk_iff.mp hfix.symm
+    apply χ.eq_one_of_forall_smul_eq_conj ρ.toMonoidHom (ρ.not_isSolvable_residue_range hr) b
+    intro g
+    have hg := congrArg (fun σ : Lift rbar A ↦ (σ g : Matrix (Fin 2) (Fin 2) A.obj.left)) hb
+    rw [← χ.coe_charTwist_apply ρ.toMonoidHom g]
+    simpa only [Lift.twist_apply, Lift.smul_apply, MonoidHom.charTwist_apply, Lift.coe_toMonoidHom]
+      using hg.symm
+  · rintro rfl
+    exact StrictClass.twist_one hc he c
+
+end Stabilizers
 
 section Functors
 

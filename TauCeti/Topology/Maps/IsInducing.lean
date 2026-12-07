@@ -162,6 +162,12 @@ open TopologicalSpace
 
 variable {Y : Type*} [TopologicalSpace Y] {f : X → Y}
 
+/-- The preimage of the closure of an image point under an inducing map is the closure
+of the original point. -/
+theorem preimage_closure_singleton (hf : IsInducing f) (x : X) :
+    f ⁻¹' closure {f x} = closure {x} := by
+  simpa only [Set.image_singleton] using (hf.closure_eq_preimage_closure_image {x}).symm
+
 /-- For an inducing map `f` with closed range, the open `f V ∪ (range f)ᶜ` of `Y` extending an
 open `V` of `X`. Its preimage under `f` is `V` (`Topology.IsInducing.preimage_extendOpens`). -/
 def extendOpens (hf : IsInducing f) (hr : IsClosed (Set.range f))

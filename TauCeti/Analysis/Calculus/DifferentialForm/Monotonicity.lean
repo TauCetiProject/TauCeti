@@ -214,10 +214,8 @@ theorem integral_mul_inner_kahlerForm_le {F : V → V [⋀^Fin 2]→L[ℝ] ℝ} 
     fun x ↦ ?_
   set F₂ := (alternatingFormEquiv V 2).symm (F x)
   -- Pointwise, `F(x, J x) = B(x, x) ≥ (⟪ω, F⟫ / 2 - ‖F⁻‖ / √2) ‖x‖²`.
-  have hBx : J.hermitianForm F₂ x x = F x ![x, J x] := by
-    rw [hermitianForm_apply_self, inner_alternatingFormEquiv_symm_ιMulti]
   have hb := (abs_le.1 (abs_hermitianForm_apply_self_sub_le h₀ h₂ hkl he F₂ x)).1
-  rw [hBx] at hb
+  rw [J.hermitianForm_alternatingFormEquiv_symm_apply_self] at hb
   have hd : 0 ≤ -deriv φ (‖x‖ ^ 2) := neg_nonneg.2 (hφ' _ (by positivity))
   nlinarith [mul_le_mul_of_nonneg_left hb hd]
 

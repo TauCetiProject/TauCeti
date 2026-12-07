@@ -22,6 +22,12 @@ DG resolutions. It does not assert that the twisted modules are resolutions. For
 bases, the signed map and parametrized equation recover `homotopyMap` and
 `ParametrizedCocycle`, with the regular algebra as coefficients.
 
+Parametrized cocycles compose like homotopies: they can be reversed
+(`TauCeti.RowFiniteParametrizedCocycle.symm`), concatenated
+(`TauCeti.RowFiniteParametrizedCocycle.trans`), and composed on either side with a continuation
+cocycle (`TauCeti.RowFiniteParametrizedCocycle.compLeft`,
+`TauCeti.RowFiniteParametrizedCocycle.compRight`).
+
 Tensoring with a DG right module transports the homotopy to finite-support coefficient
 vectors. Since the signed row map is graded linear of odd degree, the coefficient factor
 carries its Koszul sign: `α ⊗ g ↦ (-1)^|α| α ⊗ H g`. The tensor differential then turns the
@@ -42,7 +48,7 @@ open DirectSum MulOpposite
 
 namespace TauCeti
 
-universe uR uA uM uP uQ
+universe uR uA uM uP uQ uS
 
 variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A}
@@ -96,6 +102,33 @@ theorem ofTotalGrading_h (h : P → Q →₀ A)
     (hhd : ∀ x, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m (h x) +
       rowFiniteSignedMap (𝒜 := 𝒜) h (mP.m x) = ν₁.ν x - ν₀.ν x) :
     (ofTotalGrading h hh hhd).h = h :=
+  (rfl)
+
+/-- Equal continuation cocycles are joined by the zero parametrized cocycle. -/
+def ofEq (hν : ν₀ = ν₁) : RowFiniteParametrizedCocycle ν₀ ν₁ where
+  h _ := 0
+  mem_graded _ _ := zero_mem _
+  parametrized x := by
+    subst hν
+    simp [rowFiniteSignedMap_apply]
+
+@[simp]
+theorem ofEq_h (hν : ν₀ = ν₁) : (ofEq hν).h = 0 :=
+  (rfl)
+
+/-- The same homotopy rows, viewed as a parametrized cocycle between equal endpoint continuation
+cocycles. -/
+def copyEndpoints {ν₀' ν₁' : RowFiniteContinuationCocycle mP mQ}
+    (η : RowFiniteParametrizedCocycle ν₀ ν₁) (h₀ : ν₀ = ν₀') (h₁ : ν₁ = ν₁') :
+    RowFiniteParametrizedCocycle ν₀' ν₁' where
+  h := η.h
+  mem_graded := η.mem_graded
+  parametrized x := h₀ ▸ h₁ ▸ η.parametrized x
+
+@[simp]
+theorem copyEndpoints_h {ν₀' ν₁' : RowFiniteContinuationCocycle mP mQ}
+    (η : RowFiniteParametrizedCocycle ν₀ ν₁) (h₀ : ν₀ = ν₀') (h₁ : ν₁ = ν₁') :
+    (η.copyEndpoints h₀ h₁).h = η.h :=
   (rfl)
 
 variable (η : RowFiniteParametrizedCocycle ν₀ ν₁)
@@ -157,6 +190,80 @@ theorem parametrized_iff (h : P → Q →₀ A)
   · intro heq
     rw [heq]
     abel
+
+/-! ### Composing parametrized cocycles -/
+
+/-- The homotopy rows of a parametrized cocycle have total degree `-indP x - 1`. -/
+theorem h_mem_rowFiniteTotalGrading (x : P) :
+    η.h x ∈ rowFiniteTotalGrading 𝒜 indQ (-indP x - 1) := by
+  rw [mem_rowFiniteTotalGrading_iff]
+  intro y
+  convert η.mem_graded x y using 2
+  ring
+
+/-- The reverse of a parametrized cocycle, with the opposite homotopy rows. -/
+def symm : RowFiniteParametrizedCocycle ν₁ ν₀ where
+  h := -η.h
+  mem_graded x y := neg_mem (η.mem_graded x y)
+  parametrized x := by
+    rw [Pi.neg_apply, map_neg, rowFiniteSignedMap_neg, LinearMap.neg_apply, ← neg_add,
+      η.parametrized x, neg_sub]
+
+@[simp]
+theorem symm_h : η.symm.h = -η.h :=
+  (rfl)
+
+/-- The concatenation of two parametrized cocycles, adding their homotopy rows. -/
+def trans {ν₂ : RowFiniteContinuationCocycle mP mQ} (θ : RowFiniteParametrizedCocycle ν₁ ν₂) :
+    RowFiniteParametrizedCocycle ν₀ ν₂ where
+  h := η.h + θ.h
+  mem_graded x y := add_mem (η.mem_graded x y) (θ.mem_graded x y)
+  parametrized x := by
+    rw [Pi.add_apply, map_add, rowFiniteSignedMap_add, LinearMap.add_apply,
+      add_add_add_comm, η.parametrized x, θ.parametrized x]
+    abel
+
+@[simp]
+theorem trans_h {ν₂ : RowFiniteContinuationCocycle mP mQ}
+    (θ : RowFiniteParametrizedCocycle ν₁ ν₂) : (η.trans θ).h = η.h + θ.h :=
+  (rfl)
+
+variable {S : Type uS} {indS : S → ℤ} {mS : RowFiniteTwistingCocycle 𝒜 d S indS}
+
+/-- A parametrized cocycle followed by a continuation cocycle `μ`: the homotopy rows are
+substituted into `μ`, joining `ν₀` then `μ` to `ν₁` then `μ`. -/
+def compRight (μ : RowFiniteContinuationCocycle mQ mS) (hA : IsDGAlgebra 𝒜 d) :
+    RowFiniteParametrizedCocycle (ν₀.comp μ hA) (ν₁.comp μ hA) :=
+  ofTotalGrading (fun x ↦ Finsupp.linearCombination A μ.ν (η.h x))
+    (fun x ↦ μ.linearCombination_mem_totalGrading (η.h_mem_rowFiniteTotalGrading x))
+    fun x ↦ by
+      have hσ := (Finsupp.linearCombination A μ.ν).map_rowFiniteSignedMap (𝒜 := 𝒜) η.h (mP.m x)
+      rw [Function.comp_def] at hσ
+      rw [μ.linearCombination_differential hA, ← hσ, ← map_add, η.parametrized x, map_sub,
+        RowFiniteContinuationCocycle.comp_ν, RowFiniteContinuationCocycle.comp_ν]
+
+@[simp]
+theorem compRight_h (μ : RowFiniteContinuationCocycle mQ mS) (hA : IsDGAlgebra 𝒜 d) (x : P) :
+    (η.compRight μ hA).h x = Finsupp.linearCombination A μ.ν (η.h x) :=
+  (rfl)
+
+/-- A continuation cocycle `κ` followed by a parametrized cocycle: the homotopy is applied to the
+rows of `κ`, joining `κ` then `ν₀` to `κ` then `ν₁`. -/
+def compLeft (κ : RowFiniteContinuationCocycle mS mP) (hA : IsDGAlgebra 𝒜 d) :
+    RowFiniteParametrizedCocycle (κ.comp ν₀ hA) (κ.comp ν₁ hA) :=
+  ofTotalGrading (fun s ↦ rowFiniteSignedMap (𝒜 := 𝒜) η.h (κ.ν s))
+    (fun s ↦ by
+      simpa only [neg_sub, sub_neg_eq_add] using
+        η.rowFiniteSignedMap_mem_totalGrading (κ.ν_mem_rowFiniteTotalGrading s))
+    fun s ↦ by
+      rw [rowFiniteSignedMap_linearCombination, ← κ.continuation s,
+        η.rowFiniteSignedMap_differential hA, RowFiniteContinuationCocycle.comp_ν,
+        RowFiniteContinuationCocycle.comp_ν]
+
+@[simp]
+theorem compLeft_h (κ : RowFiniteContinuationCocycle mS mP) (hA : IsDGAlgebra 𝒜 d) (s : S) :
+    (η.compLeft κ hA).h s = rowFiniteSignedMap (𝒜 := 𝒜) η.h (κ.ν s) :=
+  (rfl)
 
 section Coefficients
 

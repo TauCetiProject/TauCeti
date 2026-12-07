@@ -5,58 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Average
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import Mathlib.Analysis.Convex.Integral
+import TauCeti.Analysis.Convex.Continuous
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.Analysis.Convex.Continuous
-import Mathlib.Analysis.Convex.Integral
-import Mathlib.Analysis.InnerProductSpace.OfNorm
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
 
 /-!
-# Norms of averages
+# Norms and basic inequalities for averages
 
 The extended norm of the average of a function is at most the average of its extended norm, and
 consequently the measure of a set times the norm of the average over it is at most the integral of
 the norm over it. These are the estimates used to bound a function that has been replaced by its
 averages on the pieces of a partition, as in the Calderón–Zygmund decomposition.
 
-Both hold without any integrability or finiteness assumption: when the average is not defined it
-is `0` by convention.
-
-Measuring the mean oscillation of a function about its own average rather than about a constant
-`c` costs at most a factor `2`: `⨍_s ‖f - f_s‖ ≤ 2 ⨍_s ‖f - c‖`. So a bound on the oscillation
-about any convenient constant gives one about the average, the form used by the John–Nirenberg
-inequality.
+Both hold without any integrability or finiteness assumption: when the codomain is not complete
+or the integrand is not integrable, the average is `0` by convention
+(`MeasureTheory.average_of_not_completeSpace`, `MeasureTheory.average_undef`).
 
 The average of a function over a set `s` is also controlled by its average over a larger set
-`t ⊇ s`, at the cost of the ratio `μ t / μ s` of their measures; together with the factor-`2`
-bound above this compares mean oscillations on nested sets, as in the theory of functions of
-bounded mean oscillation. In square mean the comparison with a constant reads
-`∫_s ‖f - f_s‖² ≤ 4 ∫_s ‖f - c‖²` on a set of finite measure; in an inner product space the
-factor `4` drops to `1`, by the orthogonal splitting
-`∫_s ‖f - c‖² = ∫_s ‖f - f_s‖² + μ s ‖f_s - c‖²`. Consequently, on nested sets `s ⊆ t`, the square
-mean oscillation of `f` inherits any decay from `t` to `s` of the square mean oscillation of a
-comparison function `H`, up to the distance `∫_t ‖f - H‖²`; this is the comparison step of
-Campanato's method.
-For a function with values in the Euclidean product `ℝ × E`, the same splitting in the first
-coordinate shows that among the constants `(c, 0)` the best one is the first coordinate of the
-average.
-
-Averages are unchanged when the measure is multiplied by a positive finite scalar. They are also
-unchanged by a change of variables that rescales the measure by a constant factor,
-such as an affine homothety of a finite-dimensional space with its Haar measure: if a measurable
-equivalence `e` pushes `μ` forward to `a • ν` with `0 < a < ∞`, then the average of `f ∘ e` over
-`e ⁻¹' s` with respect to `μ` is the average of `f` over `s` with respect to `ν`.
-
-Along an increasing sequence of sets `V n` covering a set `s` of finite measure, the measures of
-the pieces `s ∩ V n` converge to that of `s`, and so do the averages of an integrable function, as
-used when an inequality proved on each set of an exhaustion is passed to the whole domain.
+`t ⊇ s`, at the cost of the ratio `μ t / μ s` of their measures.
 
 Since some point of a set lies at or above the average, a set of measure below `δ / c`, with
 `c > 0`, over which a real function has integral at least `δ` contains a point where the function
@@ -67,15 +38,24 @@ normalizing factor `μ s ^ (-1/p)`, and bounds its `q`-th power by `(μ s)⁻¹ 
 These estimates hold for arbitrary sets, including zero or infinite measure, with only the
 exponent restrictions `1 ≤ p ≤ ∞` or `1 ≤ q`.
 
-Jensen's inequality also holds for a function that is convex and monotone on a half-line `[a, ∞)`
-applied to an integrable function that is almost everywhere at least `a`.
+Jensen's inequality holds for powers of lower and Bochner averages, and for a function that is
+convex and monotone on a half-line `[a, ∞)` applied to an integrable function that is almost
+everywhere at least `a`.
+
+Related topics live in sibling modules under `TauCeti.MeasureTheory.Integral.Average`:
+mean oscillation about the average (`Oscillation`), orthogonal splitting and best constants in
+inner product spaces (`InnerProduct`), change of variables and scalar multiples of measures
+(`ChangeOfVariables`), convergence along sets (`Tendsto`), and averages of real powers
+(`Rpow.Basic`, `Rpow.Vanishing`).
 
 ## Main results
+
+* `MeasureTheory.average_of_not_completeSpace`: `⨍ x, f x ∂μ = 0` when `¬CompleteSpace E`.
+* `MeasureTheory.average_undef`: `⨍ x, f x ∂μ = 0` when `¬Integrable f μ`.
 
 * `ConvexOn.map_average_le_of_monotoneOn_Ici`: for `g` almost everywhere at least `a` over a
   finite nonzero measure, `Φ (⨍ g) ≤ ⨍ Φ ∘ g` when `Φ` is convex and monotone on `[a, ∞)` and
   `g`, `Φ ∘ g` are integrable; it rests on `ConvexOn.continuousOn_Ici_of_monotoneOn`.
-
 * `TauCeti.enorm_setAverage_rpow_le`, `TauCeti.enorm_setAverage_le`: Hölder's bounds on an
   average over an arbitrary set, in `∫⁻` and `Lᵖ` form.
 * `TauCeti.enorm_setAverage_le_setLAverage`: the extended norm of an average over a set is at most
@@ -87,20 +67,8 @@ applied to an integrable function that is almost everywhere at least `a`.
 * `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`: the mean of the extended norm of an
   integrable function over a set is the `ENNReal.ofReal` of the mean of its norm.
 * `TauCeti.ofReal_setAverage_norm_rpow`: the same for the power `‖h‖ ^ k`, `k ≥ 0`.
-* `TauCeti.setLAverage_enorm_sub_setAverage_le`: the mean oscillation of `f` about its
-  average is at most twice its mean oscillation about any constant.
-* `TauCeti.eLpNorm_sub_setAverage_le`: the same factor-`2` comparison for the `Lᵖ` deviation on a
-  set of finite measure, `1 ≤ p ≤ ∞`.
 * `ContinuousLinearMap.average_apply`: an average of continuous linear maps, applied to a vector,
   is the average of the applications.
-* `TauCeti.setLAverage_enorm_sub_const_eq_top`, `TauCeti.setLAverage_enorm_add_const_sub` and
-  `TauCeti.setLAverage_enorm_add_sub_le`: the mean oscillation is infinite off integrability on a
-  set of finite measure, ignores constants and is subadditive.
-* `TauCeti.setLAverage_enorm_sub_setAverage_congr_ae`,
-  `TauCeti.setLAverage_enorm_const_smul_sub_setAverage`: the mean oscillation depends only on the
-  a.e. class of `f` and is homogeneous.
-* `TauCeti.ae_restrict_eq_setAverage_of_setLAverage_enorm_sub_setAverage_eq_zero`: on a set of
-  finite measure, a function with zero mean oscillation is a.e. equal to its average there.
 * `TauCeti.norm_setAverage_sub_le_of_subset`: the average over a subset `s ⊆ t`
   differs from a constant `c` by at most `μ t / μ s` times the average of `‖f - c‖` over `t`.
 * `TauCeti.norm_sub_le_setAverage_add_div_mul_setAverage_of_subset`: two constants `c` and `d`
@@ -116,27 +84,6 @@ applied to an integrable function that is almost everywhere at least `a`.
 * `TauCeti.enorm_setAverage_sub_le_setLAverage`: on a set of finite positive measure, the average
   differs from a constant `c` by at most the average of `‖f - c‖ₑ`, with no integrability
   assumption.
-* `TauCeti.setLAverage_enorm_sub_setAverage_le_setLAverage_setLAverage`,
-  `TauCeti.setLAverage_setLAverage_enorm_sub_le`: the mean oscillation of `f` on `s` and the
-  average of `‖f x - f y‖ₑ` over pairs of points of `s` agree up to a factor `2`.
-* `TauCeti.setIntegral_norm_sub_setAverage_sq_le`: the square mean oscillation of `f` about its
-  average is at most four times its square mean oscillation about any constant.
-* `TauCeti.setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add` and
-  `TauCeti.setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sub_sq`: in an inner product
-  space the square mean oscillation about a constant splits orthogonally, so the average is the
-  best constant, with no loss.
-* `TauCeti.setIntegral_norm_sub_starProjection_setAverage_sq_le`: for `f` almost everywhere
-  strongly measurable on a set `s` of finite measure and a subspace `K` over `ℝ` or `ℂ` that admits
-  an orthogonal projection, the projection of the average onto `K` is the best constant in `K`.
-* `TauCeti.setIntegral_norm_sub_setAverage_sq_le_add_of_subset`: the decay of the square mean
-  oscillation from `t` to `s ⊆ t` passes from a comparison function `H` to `f`.
-* `TauCeti.setIntegral_norm_sub_starProjection_setAverage_sq_le_of_subset`,
-  `TauCeti.setIntegral_norm_sub_inner_setAverage_div_smul_sq_le_of_subset`: for `s ⊆ t` with
-  `μ t < ∞` and `f` square integrable on `t`, among the constants in `K`, or the real multiples of
-  `ν`, the integrated squared error on `s` of the projection of the average of `f` over `s` is at
-  most the integrated squared error on `t` of any of them.
-* `TauCeti.setIntegral_norm_sub_toLp_fst_setAverage_sq_le`: for a function with values in the
-  Euclidean product `ℝ × E`, the best constant of the form `(c, 0)`.
 * `TauCeti.sq_setAverage_norm_le_setAverage_norm_sq`: Jensen's inequality
   `(⨍_s ‖g‖)² ≤ ⨍_s ‖g‖²`, bounding the mean oscillation by the square mean oscillation.
 * `TauCeti.measureReal_mul_sq_norm_setAverage_le`: the real form `μ s ‖f_s‖² ≤ ∫_s ‖f‖²`, for
@@ -145,6 +92,7 @@ applied to an integrable function that is almost everywhere at least `a`.
 * `TauCeti.laverage_const_mul`: a finite constant factor comes out of the lower average.
 * `TauCeti.setLAverage_add_const`: a constant term comes out of the lower average over a set of
   finite nonzero measure.
+* `TauCeti.laverage_enorm_add_le`: the lower average of the extended norm is subadditive.
 * `TauCeti.laverage_rpow_enorm_rpow_inv_eq`: `(⨍ ‖f‖ ^ p) ^ (1/p)` is the `Lᵖ` seminorm divided by
   the `p`-th root of the total mass.
 * `TauCeti.setLAverage_enorm_sq_le_of_setIntegral_le`: an estimate between Bochner integrals of
@@ -159,18 +107,6 @@ applied to an integrable function that is almost everywhere at least `a`.
   `(⨍_s ‖h‖ₑ)² ≤ ofReal (⨍_s ‖h‖²)` between a lower average and a Bochner average.
 * `TauCeti.setLAverage_enorm_sq_le_of_ae_eq_zero`: the mean of `‖f‖²` is at most
   `2 (1 + θ⁻¹)` times the mean of `‖f - c‖²` when `f` vanishes on a proportion `θ` of the set.
-* `TauCeti.laverage_smul_measure`, `TauCeti.average_smul_measure`,
-  `TauCeti.setLAverage_smul_measure`, `TauCeti.setAverage_smul_measure`: averages are unchanged
-  when the measure is multiplied by a positive finite scalar.
-* `TauCeti.setLIntegral_comp_preimage_of_map_eq_smul`,
-  `TauCeti.setIntegral_comp_preimage_of_map_eq_smul`,
-  `TauCeti.setLAverage_comp_preimage_of_map_eq_smul`,
-  `TauCeti.setAverage_comp_preimage_of_map_eq_smul`,
-  `TauCeti.setLAverage_enorm_sub_setAverage_comp_preimage_of_map_eq_smul`: integrals, averages
-  and mean oscillations under a measurable equivalence that rescales the measure by a constant.
-* `TauCeti.tendsto_measureReal_inter_of_monotone`, `TauCeti.tendsto_setAverage_inter_of_monotone`:
-  along an increasing sequence of sets covering `s`, the measures of and averages over the pieces
-  of `s` converge to those over `s`.
 * `TauCeti.exists_lt_of_measure_lt_of_le_setIntegral`: a set of measure below `δ / c` with
   integral at least `δ` contains a point where the function exceeds `c`.
 * `TauCeti.setAverage_mul_setAverage_le_of_setLIntegral_mul_le`: a bound `C μ(B)²` on the product of
@@ -179,24 +115,35 @@ applied to an integrable function that is almost everywhere at least `a`.
 * `TauCeti.setLIntegral_enorm_sub_setAverage_le_add_of_integrableOn`: the deviation of `u` from its
   mean over `T` on `A ⊆ U` is at most that of an approximation `v`, plus `(1 + μ(U) / μ(T))` times
   the `L¹(U)` distance from `v` to `u`.
-* `TauCeti.integrable_and_average_rpow_le`: if `(f + δ) ^ s` is integrable then so is `f ^ s`, with
-  a smaller average.
-* `TauCeti.ae_eq_zero_of_setAverage_rpow_eq_zero`: a nonnegative `Lᵠ` function whose `p`-th power
-  has vanishing average over a set of finite positive measure vanishes almost everywhere there.
-* `TauCeti.average_rpow_le_average_add_const_rpow`: for `f ≥ 0` in `Lᵖ` on a finite measure
-  space, the average of `f ^ p` is at most that of `(f + δ) ^ p`.
-* `TauCeti.tendsto_average_add_rpow`: dominated convergence for the averages of
-  `(f + δ k) ^ p` for `f` in `Lᵖ` on a finite measure space and `δ k ≥ 0` tending to `0`.
 * `TauCeti.enorm_sub_setAverage_eq_zero_of_subsingleton`: the deviation from the mean vanishes on a
   subsingleton domain.
 -/
 
 public section
 
+namespace MeasureTheory
+
+/-- In an incomplete codomain every average is `0`, by convention
+(`MeasureTheory.integral_of_not_completeSpace`). -/
+theorem average_of_not_completeSpace {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E} (hE : ¬CompleteSpace E) :
+    ⨍ x, f x ∂μ = 0 := by
+  rw [average, integral_of_not_completeSpace hE]
+
+/-- The average of a function that is not integrable is `0`, by convention
+(`MeasureTheory.integral_undef`). Since `IntegrableOn f s μ` is `Integrable f (μ.restrict s)`,
+this applies to set averages `⨍ x in s, f x ∂μ` as well. -/
+theorem average_undef {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E} (h : ¬Integrable f μ) :
+    ⨍ x, f x ∂μ = 0 := by
+  rw [average_eq, integral_undef h, smul_zero]
+
+end MeasureTheory
+
 namespace TauCeti
 
 open _root_.MeasureTheory
-open scoped ENNReal InnerProductSpace
+open scoped ENNReal
 
 section ENorm
 
@@ -321,168 +268,6 @@ theorem enorm_setAverage_le (hp : 1 ≤ p) :
 
 end Holder
 
-section Oscillation
-
-variable {X F : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup F]
-  [NormedSpace ℝ F] [CompleteSpace F] {f : X → F} {s : Set X}
-
-/-- The mean oscillation of `f` on `s` about its own average is at most twice its mean oscillation
-about any constant `c`: `⨍_s ‖f - f_s‖ ≤ 2 ⨍_s ‖f - c‖`. -/
-theorem setLAverage_enorm_sub_setAverage_le (hf : IntegrableOn f s μ) (c : F) :
-    ⨍⁻ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ₑ ∂μ ≤ 2 * ⨍⁻ x in s, ‖f x - c‖ₑ ∂μ := by
-  rcases eq_or_ne (μ s) 0 with h0 | h0
-  · simp [Measure.restrict_eq_zero.2 h0]
-  rcases eq_or_ne (μ s) ∞ with htop | htop
-  · simp [setLAverage_eq, htop]
-  have heq : (⨍ y in s, f y ∂μ) - c = ⨍ y in s, (f y - c) ∂μ := by
-    rw [setAverage_fun_sub hf (integrableOn_const htop), setAverage_const h0 htop]
-  calc ⨍⁻ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ₑ ∂μ
-      ≤ ⨍⁻ x in s, (‖f x - c‖ₑ + ⨍⁻ y in s, ‖f y - c‖ₑ ∂μ) ∂μ := by
-        refine setLAverage_mono_ae s (.of_forall fun x => ?_)
-        calc ‖f x - ⨍ y in s, f y ∂μ‖ₑ = ‖(f x - c) - ((⨍ y in s, f y ∂μ) - c)‖ₑ := by
-              congr 1; abel
-          _ ≤ ‖f x - c‖ₑ + ‖(⨍ y in s, f y ∂μ) - c‖ₑ := eNorm_sub_le
-          _ ≤ ‖f x - c‖ₑ + ⨍⁻ y in s, ‖f y - c‖ₑ ∂μ := by
-            rw [heq]
-            gcongr
-            exact enorm_setAverage_le_setLAverage μ _ s
-    _ = 2 * ⨍⁻ x in s, ‖f x - c‖ₑ ∂μ := by
-        rw [setLAverage_eq μ (fun x => ‖f x - c‖ₑ + ⨍⁻ y in s, ‖f y - c‖ₑ ∂μ) s,
-          lintegral_add_right _ measurable_const, setLIntegral_const,
-          ENNReal.add_div, ENNReal.mul_div_cancel_right h0 htop, ← setLAverage_eq, two_mul]
-
-/-- The `Lᵖ` deviation of `f` from its average over a set `s` of finite measure is at most twice
-its `Lᵖ` deviation from any constant `c`: `‖f - f_s‖_{Lᵖ(s)} ≤ 2 ‖f - c‖_{Lᵖ(s)}` for
-`1 ≤ p ≤ ∞`. -/
-theorem eLpNorm_sub_setAverage_le (hs : μ s ≠ ∞) {p : ℝ≥0∞} (hp : 1 ≤ p) (c : F) :
-    eLpNorm (fun x ↦ f x - ⨍ y in s, f y ∂μ) p (μ.restrict s) ≤
-      2 * eLpNorm (fun x ↦ f x - c) p (μ.restrict s) := by
-  rcases eq_or_ne (μ s) 0 with h0 | h0
-  · simp [Measure.restrict_eq_zero.2 h0]
-  set N := eLpNorm (fun x ↦ f x - c) p (μ.restrict s)
-  rcases eq_or_ne N ∞ with hN | hN
-  · simp [hN]
-  -- A finite `Lᵖ` deviation from `c` makes `f` integrable on `s`, so `f_s - c` is the average of
-  -- `f - c`, which Hölder's inequality bounds by `N`.
-  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
-  have hg : MemLp (fun x ↦ f x - c) p (μ.restrict s) :=
-    memLp_iff.2 (lt_top_iff_ne_top.2 hN)
-  have hfi : IntegrableOn f s μ :=
-    ((hg.integrable hp).add (integrable_const c)).congr (.of_forall fun x ↦ by simp)
-  have heq : (⨍ y in s, f y ∂μ) - c = ⨍ y in s, (f y - c) ∂μ := by
-    rw [setAverage_fun_sub hfi (integrableOn_const hs), setAverage_const h0 hs]
-  have hcancel : μ s ^ (-(p.toReal)⁻¹) * μ s ^ (1 / p.toReal) = 1 := by
-    rw [← ENNReal.rpow_add _ _ h0 hs, one_div, neg_add_cancel, ENNReal.rpow_zero]
-  calc eLpNorm (fun x ↦ f x - ⨍ y in s, f y ∂μ) p (μ.restrict s)
-      = eLpNorm ((fun x ↦ f x - c) - fun _ ↦ ⨍ y in s, (f y - c) ∂μ) p (μ.restrict s) := by
-        congr 1
-        ext x
-        simp [← heq]
-    _ ≤ N + eLpNorm (fun _ ↦ ⨍ y in s, (f y - c) ∂μ) p (μ.restrict s) := eLpNorm_sub_le hp
-    _ = N + ‖⨍ y in s, (f y - c) ∂μ‖ₑ * μ s ^ (1 / p.toReal) := by
-        rw [eLpNorm_const _ (zero_lt_one.trans_le hp).ne' (by simpa using h0),
-          Measure.restrict_apply_univ]
-    _ ≤ N + μ s ^ (-(p.toReal)⁻¹) * N * μ s ^ (1 / p.toReal) := by
-        gcongr
-        exact enorm_setAverage_le hp
-    _ = 2 * N := by rw [mul_comm _ N, mul_assoc, hcancel, mul_one, two_mul]
-
-omit [NormedSpace ℝ F] [CompleteSpace F] in
-/-- On a set of finite measure, the average of `‖f - b‖ₑ` is infinite for an `f` that is a.e.
-strongly measurable but not integrable there, whatever the constant `b`. -/
-theorem setLAverage_enorm_sub_const_eq_top (hf : AEStronglyMeasurable f (μ.restrict s))
-    (hs : μ s ≠ ∞)
-    (hfs : ¬IntegrableOn f s μ) (b : F) :
-    ⨍⁻ y in s, ‖f y - b‖ₑ ∂μ = ∞ := by
-  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
-  have hint : ∫⁻ y in s, ‖f y - b‖ₑ ∂μ = ∞ := by
-    by_contra h
-    have hsub : IntegrableOn (fun y => f y - b) s μ :=
-      ⟨hf.sub aestronglyMeasurable_const,
-        hasFiniteIntegral_iff_eNorm.2 (lt_top_iff_ne_top.2 h)⟩
-    simp_rw [sub_eq_add_neg] at hsub
-    exact hfs (integrable_add_const_iff.1 hsub)
-  rw [setLAverage_eq, hint, ENNReal.top_div_of_ne_top hs]
-
-/-- The mean oscillation of `f + b` on a set is that of `f`, for a constant `b`. -/
-theorem setLAverage_enorm_add_const_sub (hf : AEStronglyMeasurable f (μ.restrict s)) (b : F) :
-    ⨍⁻ y in s, ‖f y + b - ⨍ z in s, (f z + b) ∂μ‖ₑ ∂μ =
-      ⨍⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ := by
-  rcases eq_or_ne (μ s) 0 with h0 | h0
-  · simp [Measure.restrict_eq_zero.2 h0]
-  rcases eq_or_ne (μ s) ∞ with htop | htop
-  · simp [setLAverage_eq, htop]
-  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 htop
-  by_cases hfs : IntegrableOn f s μ
-  · have havg : ⨍ z in s, (f z + b) ∂μ = ⨍ z in s, f z ∂μ + b := by
-      have h := average_add hfs (integrable_const b)
-      simp only [Pi.add_apply] at h
-      rw [h, setAverage_const h0 htop]
-    simp_rw [havg, add_sub_add_right_eq_sub]
-  · have hfbs : ¬IntegrableOn (fun y => f y + b) s μ := fun h =>
-      hfs (integrable_add_const_iff.1 h)
-    rw [setLAverage_enorm_sub_const_eq_top hf htop hfs,
-      setLAverage_enorm_sub_const_eq_top (f := fun y => f y + b)
-        (hf.add aestronglyMeasurable_const) htop hfbs]
-
-omit [CompleteSpace F] in
-/-- The mean oscillation of `f + g` on a set is at most the sum of those of `f` and `g`. -/
-theorem setLAverage_enorm_add_sub_le {g : X → F} (hf : AEStronglyMeasurable f (μ.restrict s))
-    (hg : AEStronglyMeasurable g (μ.restrict s)) :
-    ⨍⁻ y in s, ‖f y + g y - ⨍ z in s, (f z + g z) ∂μ‖ₑ ∂μ ≤
-      ⨍⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ + ⨍⁻ y in s, ‖g y - ⨍ z in s, g z ∂μ‖ₑ ∂μ := by
-  rcases eq_or_ne (μ s) ∞ with htop | htop
-  · simp [setLAverage_eq, htop]
-  -- Off integrability, one of the oscillations on the right is already infinite.
-  by_cases hfs : IntegrableOn f s μ
-  swap
-  · simp [setLAverage_enorm_sub_const_eq_top hf htop hfs]
-  by_cases hgs : IntegrableOn g s μ
-  swap
-  · simp [setLAverage_enorm_sub_const_eq_top hg htop hgs]
-  have havg : ⨍ z in s, (f z + g z) ∂μ = ⨍ z in s, f z ∂μ + ⨍ z in s, g z ∂μ :=
-    average_add hfs hgs
-  rw [havg, setLAverage_eq, setLAverage_eq, setLAverage_eq, ← ENNReal.add_div]
-  gcongr
-  calc ∫⁻ y in s, ‖f y + g y - (⨍ z in s, f z ∂μ + ⨍ z in s, g z ∂μ)‖ₑ ∂μ
-      ≤ ∫⁻ y in s, (‖f y - ⨍ z in s, f z ∂μ‖ₑ + ‖g y - ⨍ z in s, g z ∂μ‖ₑ) ∂μ :=
-        lintegral_mono fun y => by
-          rw [add_sub_add_comm]
-          exact eNorm_add_le _ _
-    _ = _ := lintegral_add_left' (hf.sub aestronglyMeasurable_const).eNorm _
-
-omit [CompleteSpace F] in
-/-- The mean oscillation of `f` on a set depends only on the a.e. class of `f`. -/
-theorem setLAverage_enorm_sub_setAverage_congr_ae {g : X → F} (h : f =ᵐ[μ] g) (s : Set X) :
-    ⨍⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ = ⨍⁻ y in s, ‖g y - ⨍ z in s, g z ∂μ‖ₑ ∂μ := by
-  have hs : f =ᵐ[μ.restrict s] g := ae_restrict_of_ae h
-  rw [average_congr hs]
-  exact laverage_congr (hs.mono fun y hy => by simp only [hy])
-
-omit [CompleteSpace F] in
-/-- The mean oscillation of `k • f` on a set is `‖k‖ₑ` times that of `f`. -/
-theorem setLAverage_enorm_const_smul_sub_setAverage {𝕜 : Type*} [NormedDivisionRing 𝕜]
-    [Module 𝕜 F] [NormSMulClass 𝕜 F] [SMulCommClass ℝ 𝕜 F] (k : 𝕜) (s : Set X) :
-    ⨍⁻ y in s, ‖k • f y - ⨍ z in s, k • f z ∂μ‖ₑ ∂μ =
-      ‖k‖ₑ * ⨍⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ := by
-  have havg : ⨍ z in s, k • f z ∂μ = k • ⨍ z in s, f z ∂μ := integral_smul k f
-  simp_rw [havg, ← smul_sub, eNorm_smul, setLAverage_eq,
-    lintegral_const_mul' _ _ eNorm_ne_top, mul_div_assoc]
-
-omit [CompleteSpace F] in
-/-- On a set of finite measure, an a.e. strongly measurable `f` with zero mean oscillation agrees
-a.e. on the set with its average. -/
-theorem ae_restrict_eq_setAverage_of_setLAverage_enorm_sub_setAverage_eq_zero
-    (hf : AEStronglyMeasurable f (μ.restrict s)) (hs : μ s ≠ ∞)
-    (h : ⨍⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ = 0) :
-    ∀ᵐ y ∂μ.restrict s, f y = ⨍ z in s, f z ∂μ := by
-  rw [setLAverage_eq, ENNReal.div_eq_zero_iff] at h
-  refine h.elim (fun h => ?_) fun h => absurd h hs
-  filter_upwards [(lintegral_eq_zero_iff' (hf.sub aestronglyMeasurable_const).eNorm).1 h] with y hy
-  exact sub_eq_zero.1 (eNorm_eq_zero.1 hy)
-
-end Oscillation
-
 section LAverage
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
@@ -498,6 +283,15 @@ theorem setLAverage_add_const {s : Set X} (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞)
     (c : ℝ≥0∞) : ⨍⁻ x in s, (f x + c) ∂μ = ⨍⁻ x in s, f x ∂μ + c := by
   rw [setLAverage_eq, setLAverage_eq, lintegral_add_right _ measurable_const, setLIntegral_const,
     ENNReal.add_div, ENNReal.mul_div_cancel_right hs0 hs]
+
+/-- The lower average of the extended norm is subadditive. Only the norm of the first summand need
+be measurable. -/
+theorem laverage_enorm_add_le {G : Type*} [TopologicalSpace G] [ESeminormedAddMonoid G]
+    {g h : X → G} (hg : AEMeasurable (fun x => ‖g x‖ₑ) μ) :
+    ⨍⁻ x, ‖(g + h) x‖ₑ ∂μ ≤ ⨍⁻ x, ‖g x‖ₑ ∂μ + ⨍⁻ x, ‖h x‖ₑ ∂μ := by
+  rw [laverage_eq, laverage_eq, laverage_eq, ← ENNReal.add_div, ← lintegral_add_left' hg]
+  gcongr with x
+  exact eNorm_add_le (g x) (h x)
 
 /-- For `0 < p < ∞`, the `p`-th root of the lower average of `‖f‖ₑ ^ p` is the `Lᵖ` seminorm of
 `f` divided by the `p`-th root of the total mass. -/
@@ -836,407 +630,7 @@ theorem norm_sub_le_setAverage_add_div_mul_setAverage_of_subset {E : Type*}
       (μ.real s)⁻¹ * ∫ x in t, ‖g x - d‖ ∂μ by field_simp, ← mul_add, le_inv_mul_iff₀ hs0]
   exact key
 
-/-- The mean oscillation of `f` on `s` is at most the average of `‖f x - f y‖ₑ` over pairs of
-points of `s`. No integrability is assumed. -/
-theorem setLAverage_enorm_sub_setAverage_le_setLAverage_setLAverage
-    (hf : AEStronglyMeasurable f (μ.restrict s)) :
-    ⨍⁻ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ₑ ∂μ ≤ ⨍⁻ x in s, ⨍⁻ y in s, ‖f x - f y‖ₑ ∂μ ∂μ := by
-  rcases eq_or_ne (μ s) 0 with h0 | h0
-  · simp [Measure.restrict_eq_zero.2 h0]
-  rcases eq_or_ne (μ s) ⊤ with htop | htop
-  · simp [setLAverage_eq, htop]
-  refine setLAverage_mono_ae s (ae_of_all _ fun x => ?_)
-  dsimp only
-  rw [eNorm_sub_rev, laverage_congr (ae_of_all _ fun y => eNorm_sub_rev (f x) (f y))]
-  exact enorm_setAverage_sub_le_setLAverage hf h0 htop (f x)
-
-omit [NormedSpace ℝ F] [CompleteSpace F] in
-/-- The average of `‖f x - f y‖ₑ` over pairs of points of `s` is at most twice the mean
-deviation of `f` from any constant `m` on `s`; for `m` the average of `f`, twice the mean
-oscillation of `f` on `s`. -/
-theorem setLAverage_setLAverage_enorm_sub_le (m : F) :
-    ⨍⁻ x in s, ⨍⁻ y in s, ‖f x - f y‖ₑ ∂μ ∂μ ≤ 2 * ⨍⁻ x in s, ‖f x - m‖ₑ ∂μ := by
-  set A := ⨍⁻ x in s, ‖f x - m‖ₑ ∂μ with hA
-  rcases eq_or_ne (μ s) 0 with h0 | h0
-  · simp [Measure.restrict_eq_zero.2 h0]
-  rcases eq_or_ne (μ s) ⊤ with htop | htop
-  · simp [setLAverage_eq, htop]
-  have hadd (c : ℝ≥0∞) : ⨍⁻ x in s, (c + ‖f x - m‖ₑ) ∂μ = c + A := by
-    rw [setLAverage_eq, lintegral_add_left' aemeasurable_const, setLIntegral_const,
-      ENNReal.add_div, ENNReal.mul_div_cancel_right h0 htop, hA, setLAverage_eq]
-  calc ⨍⁻ x in s, ⨍⁻ y in s, ‖f x - f y‖ₑ ∂μ ∂μ
-      ≤ ⨍⁻ x in s, (‖f x - m‖ₑ + A) ∂μ := by
-        refine setLAverage_mono_ae s (ae_of_all _ fun x => ?_)
-        dsimp only
-        rw [← hadd]
-        refine setLAverage_mono_ae s (ae_of_all _ fun y => ?_)
-        dsimp only
-        rw [← sub_sub_sub_cancel_right (f x) (f y) m]
-        exact eNorm_sub_le
-    _ = A + A := by simp_rw [add_comm _ A, hadd]
-    _ = 2 * A := (two_mul A).symm
-
-/-- The square mean oscillation of `f` on a set `s` of finite measure about its own average is at
-most four times its square mean oscillation about any constant `c`:
-`∫_s ‖f - f_s‖² ≤ 4 ∫_s ‖f - c‖²`. -/
-theorem setIntegral_norm_sub_setAverage_sq_le (hs : μ s ≠ ⊤) (hf : IntegrableOn f s μ) {c : F}
-    (hfc : IntegrableOn (fun x ↦ ‖f x - c‖ ^ 2) s μ) :
-    ∫ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ ^ 2 ∂μ ≤ 4 * ∫ x in s, ‖f x - c‖ ^ 2 ∂μ := by
-  rcases eq_or_ne (μ s) 0 with h0 | h0
-  · simp [Measure.restrict_eq_zero.2 h0]
-  have hm : 0 < μ.real s := ENNReal.toReal_pos h0 hs
-  set a := ‖(⨍ y in s, f y ∂μ) - c‖
-  set J := ∫ x in s, ‖f x - c‖ ^ 2 ∂μ
-  -- The average lies within the mean of `‖f - c‖` of `c`, and Jensen's inequality bounds the
-  -- square of that mean by the mean of `‖f - c‖²`, so `μ s * a² ≤ J`.
-  have ha : a ≤ ⨍ x in s, ‖f x - c‖ ∂μ := by
-    simpa [div_self hm.ne'] using norm_setAverage_sub_le_of_subset subset_rfl h0 hs hf c
-  have hJ : (⨍ x in s, ‖f x - c‖ ∂μ) ^ 2 ≤ ⨍ x in s, ‖f x - c‖ ^ 2 ∂μ :=
-    sq_setAverage_norm_le_setAverage_norm_sq hfc
-  have haJ : μ.real s * a ^ 2 ≤ J := by
-    calc μ.real s * a ^ 2 ≤ μ.real s * ⨍ x in s, ‖f x - c‖ ^ 2 ∂μ := by
-          gcongr
-          exact (pow_le_pow_left₀ (norm_nonneg _) ha 2).trans hJ
-      _ = J := by rw [setAverage_eq, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ hm.ne', one_mul]
-  -- Pointwise, `‖f x - f_s‖² ≤ 2 ‖f x - c‖² + 2 a²`.
-  calc ∫ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ ^ 2 ∂μ
-      ≤ ∫ x in s, (2 * ‖f x - c‖ ^ 2 + 2 * a ^ 2) ∂μ := by
-        refine integral_mono_of_nonneg (ae_of_all _ fun _ ↦ by positivity)
-          ((hfc.const_mul 2).add (integrableOn_const hs)) (ae_of_all _ fun x ↦ ?_)
-        have htri : ‖f x - ⨍ y in s, f y ∂μ‖ ≤ ‖f x - c‖ + a := by
-          calc ‖f x - ⨍ y in s, f y ∂μ‖ = ‖(f x - c) - ((⨍ y in s, f y ∂μ) - c)‖ := by
-                congr 1; abel
-            _ ≤ ‖f x - c‖ + a := norm_sub_le _ _
-        have h0' : 0 ≤ ‖f x - ⨍ y in s, f y ∂μ‖ := norm_nonneg _
-        nlinarith [sq_nonneg (‖f x - c‖ - a)]
-    _ = 2 * J + 2 * (μ.real s * a ^ 2) := by
-        rw [integral_add (hfc.const_mul 2) (integrableOn_const hs), integral_const_mul,
-          setIntegral_const, smul_eq_mul]
-        ring
-    _ ≤ 4 * J := by linarith
-
 end Subset
-
-section InnerProduct
-
-variable {X F : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup F]
-  [InnerProductSpace ℝ F] [CompleteSpace F] {s : Set X} {f : X → F}
-
-/-- In a real inner product space, the square mean oscillation of `f` on a set `s` of finite
-measure about a constant `c` splits orthogonally:
-`∫_s ‖f - c‖² = ∫_s ‖f - f_s‖² + μ s ‖f_s - c‖²`. -/
-theorem setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add (hs : μ s ≠ ⊤)
-    (hf : IntegrableOn f s μ) {c : F} (hfc : IntegrableOn (fun x ↦ ‖f x - c‖ ^ 2) s μ) :
-    ∫ x in s, ‖f x - c‖ ^ 2 ∂μ =
-      ∫ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ ^ 2 ∂μ + μ.real s * ‖(⨍ y in s, f y ∂μ) - c‖ ^ 2 := by
-  set m := ⨍ y in s, f y ∂μ
-  have hfm : Integrable (fun x ↦ f x - m) (μ.restrict s) := hf.sub (integrableOn_const hs)
-  -- The cross term vanishes, since `∫_s (f - m) = 0`.
-  have hcross : ∫ x in s, ⟪f x - m, m - c⟫_ℝ ∂μ = 0 := by
-    simp_rw [real_inner_comm (m - c)]
-    rw [integral_inner hfm, integral_sub hf (integrableOn_const hs), setIntegral_const,
-      measure_smul_setAverage f hs, sub_self, inner_zero_right]
-  have hint : Integrable (fun x ↦ ⟪f x - m, m - c⟫_ℝ) (μ.restrict s) := hfm.inner_const _
-  -- Pointwise, `‖f - m‖² = ‖f - c‖² - 2 ⟪f - m, m - c⟫ - ‖m - c‖²`.
-  have hpt : ∀ x, ‖f x - m‖ ^ 2 = ‖f x - c‖ ^ 2 - 2 * ⟪f x - m, m - c⟫_ℝ - ‖m - c‖ ^ 2 :=
-    fun x ↦ by
-      have := norm_add_sq_real (f x - m) (m - c)
-      rw [sub_add_sub_cancel] at this
-      linarith
-  have h2 : Integrable (fun x ↦ ‖f x - c‖ ^ 2 - 2 * ⟪f x - m, m - c⟫_ℝ) (μ.restrict s) :=
-    hfc.sub (hint.const_mul 2)
-  simp_rw [hpt]
-  rw [integral_sub h2 (integrableOn_const hs), integral_sub hfc (hint.const_mul 2),
-    integral_const_mul, hcross, setIntegral_const, smul_eq_mul]
-  ring
-
-/-- In a real inner product space, the average of `f` over a set `s` of finite measure minimizes
-the square mean oscillation: `∫_s ‖f - f_s‖² ≤ ∫_s ‖f - c‖²` for every constant `c`. -/
-theorem setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sub_sq (hs : μ s ≠ ⊤)
-    (hf : IntegrableOn f s μ) {c : F} (hfc : IntegrableOn (fun x ↦ ‖f x - c‖ ^ 2) s μ) :
-    ∫ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ ^ 2 ∂μ ≤ ∫ x in s, ‖f x - c‖ ^ 2 ∂μ := by
-  rw [setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add hs hf hfc]
-  exact le_add_of_nonneg_right (by positivity)
-
-/-- **Comparison of square mean oscillations on nested sets.** Let `s ⊆ t` with `μ t < ∞`, let `f`
-and `H` be square integrable on `t`, and suppose the square mean oscillation of `H` decays from
-`t` to `s` with factor `K ≥ 0`, measured about the average of `f` on `t`:
-`∫_s ‖H - H_s‖² ≤ K ∫_t ‖H - f_t‖²`. Then the square mean oscillation of `f` decays with the same
-factor, up to the distance between `f` and `H`:
-`∫_s ‖f - f_s‖² ≤ 4K ∫_t ‖f - f_t‖² + (4K + 2) ∫_t ‖f - H‖²`. -/
-theorem setIntegral_norm_sub_setAverage_sq_le_add_of_subset {t : Set X} {f H : X → F}
-    (hst : s ⊆ t) (ht : μ t ≠ ⊤) (hf : MemLp f 2 (μ.restrict t)) (hH : MemLp H 2 (μ.restrict t))
-    {K : ℝ} (hK : 0 ≤ K)
-    (hdecay : ∫ x in s, ‖H x - ⨍ y in s, H y ∂μ‖ ^ 2 ∂μ ≤
-      K * ∫ x in t, ‖H x - ⨍ y in t, f y ∂μ‖ ^ 2 ∂μ) :
-    ∫ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ ^ 2 ∂μ ≤
-      4 * K * ∫ x in t, ‖f x - ⨍ y in t, f y ∂μ‖ ^ 2 ∂μ +
-        (4 * K + 2) * ∫ x in t, ‖f x - H x‖ ^ 2 ∂μ := by
-  have hs : μ s ≠ ⊤ := ne_top_of_le_ne_top ht (measure_mono hst)
-  have hHint : ∀ c, IntegrableOn (fun x => ‖H x - c‖ ^ 2) t μ :=
-    hH.integrableOn_norm_sub_sq_of_subset subset_rfl ht
-  have hfH : IntegrableOn (fun x => ‖f x - H x‖ ^ 2) t μ :=
-    (hf.sub hH).integrable_norm_pow two_ne_zero
-  -- On `s`, compare `f` with the average of `H`, then split off `f - H`.
-  have step1 := setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sub_sq hs
-    (hf.integrableOn_of_subset one_le_two hst hs)
-    (hf.integrableOn_norm_sub_sq_of_subset hst hs (⨍ y in s, H y ∂μ))
-  have step2 : ∫ x in s, ‖f x - ⨍ y in s, H y ∂μ‖ ^ 2 ∂μ ≤
-      2 * (∫ x in s, ‖H x - ⨍ y in s, H y ∂μ‖ ^ 2 ∂μ) + 2 * ∫ x in s, ‖f x - H x‖ ^ 2 ∂μ := by
-    simpa only [sub_add_sub_cancel'] using
-      MeasureTheory.setIntegral_norm_add_sq_le ((hHint _).mono_set hst) (hfH.mono_set hst)
-  -- On `t`, compare `H` with the average of `f`.
-  have step3 : ∫ x in t, ‖H x - ⨍ y in t, f y ∂μ‖ ^ 2 ∂μ ≤
-      2 * (∫ x in t, ‖f x - ⨍ y in t, f y ∂μ‖ ^ 2 ∂μ) + 2 * ∫ x in t, ‖f x - H x‖ ^ 2 ∂μ := by
-    have hHf : IntegrableOn (fun x => ‖H x - f x‖ ^ 2) t μ := by
-      simpa only [norm_sub_rev (f _)] using hfH
-    simpa only [sub_add_sub_cancel', norm_sub_rev (H _)] using
-      MeasureTheory.setIntegral_norm_add_sq_le
-        (hf.integrableOn_norm_sub_sq_of_subset subset_rfl ht _) hHf
-  have step4 : ∫ x in s, ‖f x - H x‖ ^ 2 ∂μ ≤ ∫ x in t, ‖f x - H x‖ ^ 2 ∂μ :=
-    setIntegral_mono_set hfH (ae_of_all _ fun _ => by positivity) hst.eventuallySubset
-  have := mul_le_mul_of_nonneg_left step3 hK
-  linarith
-
-end InnerProduct
-
-section Subspace
-
-variable {X 𝕜 F : Type*} [MeasurableSpace X] {μ : Measure X} [RCLike 𝕜] [NormedAddCommGroup F]
-  [InnerProductSpace 𝕜 F] [NormedSpace ℝ F] [CompleteSpace F] {s : Set X} {f : X → F}
-
-/-- **The best constant in a subspace.** Let `f` be almost everywhere strongly measurable on a set
-`s` of finite measure. Among the constants `c` in a `𝕜`-subspace `K` that admits an orthogonal
-projection, the projection `K.starProjection f_s` of the average `f_s` of `f` over `s` minimizes
-the integrated squared error `∫_s ‖f - c‖²`. If such an `f` is not square integrable on `s`, both
-sides are `0`. -/
-theorem setIntegral_norm_sub_starProjection_setAverage_sq_le (hs : μ s ≠ ⊤)
-    (hfm : AEStronglyMeasurable f (μ.restrict s)) (K : Submodule 𝕜 F) [K.HasOrthogonalProjection]
-    {c : F} (hc : c ∈ K) :
-    ∫ x in s, ‖f x - K.starProjection (⨍ y in s, f y ∂μ)‖ ^ 2 ∂μ ≤
-      ∫ x in s, ‖f x - c‖ ^ 2 ∂μ := by
-  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
-  by_cases hf : MemLp f 2 (μ.restrict s)
-  swap
-  · -- Off `L²`, no `‖f - d‖²` is integrable, since `f - d ∈ L²` would put `f` in `L²`.
-    have h0 (d : F) : ∫ x in s, ‖f x - d‖ ^ 2 ∂μ = 0 := integral_undef fun hi => hf <| by
-      simpa using ((memLp_two_iff_integrable_sq_norm (hfm.sub aestronglyMeasurable_const)).2
-        hi).add (memLp_const d)
-    rw [h0, h0]
-  have hint : IntegrableOn f s μ := hf.integrable one_le_two
-  have hsq := hf.integrableOn_norm_sub_sq_of_subset subset_rfl hs
-  set m := ⨍ y in s, f y ∂μ
-  -- The norm also comes from a real inner product on the real scalars of `F`, so the square mean
-  -- oscillation about a constant splits orthogonally.
-  let : InnerProductSpace ℝ F := InnerProductSpace.ofNorm ℝ (parallelogram_law_with_norm_mul 𝕜)
-  rw [setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add hs hint
-      (hsq (K.starProjection m)),
-    setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add hs hint (hsq c)]
-  refine add_le_add_right (mul_le_mul_of_nonneg_left ?_ measureReal_nonneg) _
-  -- The projection of `m` onto `K` is at least as close to `m` as `c ∈ K`.
-  have h := (K.dist_starProjection_eq_infDist m).trans_le (Metric.infDist_le_dist_of_mem hc)
-  rw [dist_eq_norm, dist_eq_norm] at h
-  exact pow_le_pow_left₀ (norm_nonneg _) h 2
-
-/-- **The best constant in a subspace, on nested sets.** Let `s ⊆ t` with `μ t < ∞`, let `f` be
-square integrable on `t`, and let `K` be a `𝕜`-subspace that admits an orthogonal projection. The
-integrated squared error `∫_s ‖f - K.starProjection f_s‖²` on `s` of the projection of the average
-`f_s` is at most the integrated squared error `∫_t ‖f - c‖²` on `t` of any constant `c ∈ K`. -/
-theorem setIntegral_norm_sub_starProjection_setAverage_sq_le_of_subset {t : Set X} (hst : s ⊆ t)
-    (ht : μ t ≠ ⊤) (hf : MemLp f 2 (μ.restrict t)) (K : Submodule 𝕜 F) [K.HasOrthogonalProjection]
-    {c : F} (hc : c ∈ K) :
-    ∫ x in s, ‖f x - K.starProjection (⨍ y in s, f y ∂μ)‖ ^ 2 ∂μ ≤
-      ∫ x in t, ‖f x - c‖ ^ 2 ∂μ :=
-  (setIntegral_norm_sub_starProjection_setAverage_sq_le (ne_top_of_le_ne_top ht (measure_mono hst))
-    (hf.aestronglyMeasurable.mono_measure (Measure.restrict_mono hst le_rfl)) K hc).trans
-    (setIntegral_mono_set (hf.integrableOn_norm_sub_sq_of_subset subset_rfl ht _)
-      (ae_of_all _ fun _ => by positivity) hst.eventuallySubset)
-
-end Subspace
-
-section Line
-
-variable {X F : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup F]
-  [InnerProductSpace ℝ F] [CompleteSpace F] {s : Set X} {f : X → F}
-
-/-- **The best constant on a line, on nested sets.** Let `s ⊆ t` with `μ t < ∞` and let `f` be
-square integrable on `t`. The integrated squared error on `s` of the projection
-`(⟪f_s, ν⟫ / ‖ν‖²) ν` of the average `f_s` is at most the integrated squared error on `t` of any
-multiple `c ν`. This is `setIntegral_norm_sub_starProjection_setAverage_sq_le_of_subset` for the
-real line `ℝ ∙ ν`, with the projection written out. -/
-theorem setIntegral_norm_sub_inner_setAverage_div_smul_sq_le_of_subset {t : Set X} (hst : s ⊆ t)
-    (ht : μ t ≠ ⊤) (hf : MemLp f 2 (μ.restrict t)) (ν : F) (c : ℝ) :
-    ∫ x in s, ‖f x - (⟪⨍ y in s, f y ∂μ, ν⟫_ℝ / ‖ν‖ ^ 2) • ν‖ ^ 2 ∂μ ≤
-      ∫ x in t, ‖f x - c • ν‖ ^ 2 ∂μ := by
-  have h := setIntegral_norm_sub_starProjection_setAverage_sq_le_of_subset hst ht hf (ℝ ∙ ν)
-    (Submodule.smul_mem _ c (Submodule.mem_span_singleton_self ν))
-  rwa [Submodule.starProjection_singleton, RCLike.ofReal_real_eq_id, id_eq, real_inner_comm] at h
-
-end Line
-
-section NormalConstant
-
-variable {X E : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup E]
-  [NormedSpace ℝ E] [CompleteSpace E] {s : Set X}
-
-/-- **The best normal constant.** Among the vectors `(c, 0)` of the Euclidean product `ℝ × E`, the
-first coordinate `((f_s).fst, 0)` of the average `f_s` of `f` over a set `s` of finite measure
-minimizes the square mean distance to `f` on `s`. -/
-theorem setIntegral_norm_sub_toLp_fst_setAverage_sq_le (hs : μ s ≠ ⊤)
-    {f : X → WithLp 2 (ℝ × E)} (hf : MemLp f 2 (μ.restrict s)) (c : ℝ) :
-    ∫ x in s, ‖f x - WithLp.toLp 2 ((⨍ y in s, f y ∂μ).fst, 0)‖ ^ 2 ∂μ ≤
-      ∫ x in s, ‖f x - WithLp.toLp 2 (c, 0)‖ ^ 2 ∂μ := by
-  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
-  -- The squared distance to `(d, 0)` splits into the first and second coordinates.
-  have hsplit (v : WithLp 2 (ℝ × E)) (d : ℝ) :
-      ‖v - WithLp.toLp 2 (d, 0)‖ ^ 2 = (v.fst - d) ^ 2 + ‖v.snd‖ ^ 2 := by
-    rw [WithLp.prod_norm_sq_eq_of_L2]
-    simp [Real.norm_eq_abs, sq_abs]
-  have hfst : MemLp (fun x => (f x).fst) 2 (μ.restrict s) :=
-    (WithLp.fstL 2 ℝ ℝ E).comp_memLp' hf
-  have hsnd : Integrable (fun x => ‖(f x).snd‖ ^ 2) (μ.restrict s) :=
-    ((WithLp.sndL 2 ℝ ℝ E).comp_memLp' hf).integrable_norm_pow two_ne_zero
-  have hnsq (d : ℝ) : IntegrableOn (fun x => ‖(f x).fst - d‖ ^ 2) s μ :=
-    (hfst.sub (memLp_const d)).integrable_norm_pow two_ne_zero
-  have hsq (d : ℝ) : IntegrableOn (fun x => ((f x).fst - d) ^ 2) s μ := by
-    simpa only [Real.norm_eq_abs, sq_abs] using hnsq d
-  have havg : (⨍ y in s, f y ∂μ).fst = ⨍ y in s, (f y).fst ∂μ := by
-    simp only [setAverage_eq, WithLp.smul_fst]
-    congr 1
-    exact ((WithLp.fstL 2 ℝ ℝ E).integral_comp_comm (hf.integrable one_le_two)).symm
-  simp_rw [hsplit, havg]
-  rw [integral_add (hsq _) hsnd, integral_add (hsq c) hsnd]
-  gcongr ?_ + _
-  simpa only [Real.norm_eq_abs, sq_abs] using
-    setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sub_sq hs
-      (hfst.integrable one_le_two) (hnsq c)
-
-end NormalConstant
-
-section ChangeOfVariables
-
-variable {X Y F : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {e : X ≃ᵐ Y} {a : ℝ≥0∞}
-
-/-- If a measurable equivalence `e` pushes `μ` forward to `a • ν`, then the lower integral of
-`g ∘ e` over `e ⁻¹' s` with respect to `μ` is `a` times the lower integral of `g` over `s` with
-respect to `ν`. -/
-theorem setLIntegral_comp_preimage_of_map_eq_smul (he : μ.map e = a • ν) (g : Y → ℝ≥0∞)
-    (s : Set Y) : ∫⁻ x in e ⁻¹' s, g (e x) ∂μ = a * ∫⁻ y in s, g y ∂ν := by
-  rw [← lintegral_map_equiv, ← e.measurableEmbedding.restrict_map, he, Measure.restrict_smul,
-    lintegral_smul_measure, smul_eq_mul]
-
-/-- Averages of nonnegative functions are invariant under a measurable equivalence `e` that pushes
-`μ` forward to a positive finite multiple of `ν`. -/
-theorem setLAverage_comp_preimage_of_map_eq_smul (he : μ.map e = a • ν) (ha : a ≠ 0)
-    (ha' : a ≠ ∞) (g : Y → ℝ≥0∞) (s : Set Y) :
-    ⨍⁻ x in e ⁻¹' s, g (e x) ∂μ = ⨍⁻ y in s, g y ∂ν := by
-  rw [setLAverage_eq, setLAverage_eq, setLIntegral_comp_preimage_of_map_eq_smul he,
-    ← e.map_apply, he, _root_.smul_apply, smul_eq_mul, ENNReal.mul_div_mul_left _ _ ha ha']
-
-/-- If a measurable equivalence `e` pushes `μ` forward to `a • ν`, then the integral of `f ∘ e`
-over `e ⁻¹' s` with respect to `μ` is `a.toReal` times the integral of `f` over `s` with respect
-to `ν`. -/
-theorem setIntegral_comp_preimage_of_map_eq_smul (he : μ.map e = a • ν) (f : Y → F) (s : Set Y) :
-    ∫ x in e ⁻¹' s, f (e x) ∂μ = a.toReal • ∫ y in s, f y ∂ν := by
-  rw [← setIntegral_map_equiv, he, Measure.restrict_smul, integral_smul_measure]
-
-/-- Averages are invariant under a measurable equivalence `e` that pushes `μ` forward to a
-positive finite multiple of `ν`. -/
-theorem setAverage_comp_preimage_of_map_eq_smul (he : μ.map e = a • ν) (ha : a ≠ 0)
-    (ha' : a ≠ ∞) (f : Y → F) (s : Set Y) :
-    ⨍ x in e ⁻¹' s, f (e x) ∂μ = ⨍ y in s, f y ∂ν := by
-  have hmeas : μ.real (e ⁻¹' s) = a.toReal * ν.real s := by
-    rw [measureReal_def, ← e.map_apply, he, _root_.smul_apply, smul_eq_mul, ENNReal.toReal_mul,
-      measureReal_def]
-  rw [setAverage_eq, setAverage_eq, setIntegral_comp_preimage_of_map_eq_smul he, hmeas,
-    smul_smul, mul_inv_rev, inv_mul_cancel_right₀ (ENNReal.toReal_ne_zero.2 ⟨ha, ha'⟩)]
-
-/-- Mean oscillations are invariant under a measurable equivalence `e` that pushes `μ` forward to
-a positive finite multiple of `ν`: the mean oscillation of `f ∘ e` on `e ⁻¹' s` is that of `f`
-on `s`. -/
-theorem setLAverage_enorm_sub_setAverage_comp_preimage_of_map_eq_smul (he : μ.map e = a • ν)
-    (ha : a ≠ 0) (ha' : a ≠ ∞) (f : Y → F) (s : Set Y) :
-    ⨍⁻ x in e ⁻¹' s, ‖f (e x) - ⨍ z in e ⁻¹' s, f (e z) ∂μ‖ₑ ∂μ =
-      ⨍⁻ y in s, ‖f y - ⨍ z in s, f z ∂ν‖ₑ ∂ν := by
-  rw [setAverage_comp_preimage_of_map_eq_smul he ha ha' f s]
-  exact setLAverage_comp_preimage_of_map_eq_smul he ha ha' (fun y => ‖f y - ⨍ z in s, f z ∂ν‖ₑ) s
-
-end ChangeOfVariables
-
-section SMulMeasure
-
-variable {X F : Type*} [MeasurableSpace X] {μ : Measure X} {a : ℝ≥0∞}
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The lower average is unchanged when the measure is multiplied by a positive finite
-scalar. -/
-@[simp]
-theorem laverage_smul_measure (ha : a ≠ 0) (ha' : a ≠ ∞) (g : X → ℝ≥0∞) :
-    ⨍⁻ x, g x ∂(a • μ) = ⨍⁻ x, g x ∂μ := by
-  -- The identity change of variables reuses the scalar cancellation proved above.
-  -- Unfolding refl only normalizes its function and preimage of the whole space.
-  simpa [MeasurableEquiv.refl] using
-    setLAverage_comp_preimage_of_map_eq_smul (μ := a • μ) (ν := μ)
-      (e := MeasurableEquiv.refl X) (by simp [MeasurableEquiv.refl]) ha ha' g Set.univ
-
-/-- The lower average over a set is unchanged when the measure is multiplied by a positive finite
-scalar. -/
-theorem setLAverage_smul_measure (ha : a ≠ 0) (ha' : a ≠ ∞) (g : X → ℝ≥0∞) (s : Set X) :
-    ⨍⁻ x in s, g x ∂(a • μ) = ⨍⁻ x in s, g x ∂μ := by
-  simp only [Measure.restrict_smul, laverage_smul_measure ha ha']
-
-/-- The average is unchanged when the measure is multiplied by a positive finite
-scalar. -/
-@[simp]
-theorem average_smul_measure (ha : a ≠ 0) (ha' : a ≠ ∞) (f : X → F) :
-    ⨍ x, f x ∂(a • μ) = ⨍ x, f x ∂μ := by
-  -- Specialize the same transport identity rather than duplicate its scalar arithmetic;
-  -- unfolding refl identifies its function and whole-space preimage with the identity.
-  simpa [MeasurableEquiv.refl] using
-    setAverage_comp_preimage_of_map_eq_smul (μ := a • μ) (ν := μ)
-      (e := MeasurableEquiv.refl X) (by simp [MeasurableEquiv.refl]) ha ha' f Set.univ
-
-/-- The average over a set is unchanged when the measure is multiplied by a positive finite
-scalar. -/
-theorem setAverage_smul_measure (ha : a ≠ 0) (ha' : a ≠ ∞) (f : X → F) (s : Set X) :
-    ⨍ x in s, f x ∂(a • μ) = ⨍ x in s, f x ∂μ := by
-  simp only [Measure.restrict_smul, average_smul_measure ha ha']
-
-end SMulMeasure
-
-section Exhaustion
-
-open Filter Topology
-
-variable {X F : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {f : X → F} {s : Set X} {V : ℕ → Set X}
-
-/-- Along an increasing sequence of sets `V n` whose union contains `s`, the measures of the
-pieces `s ∩ V n` converge to the measure of `s`, if it is finite. -/
-theorem tendsto_measureReal_inter_of_monotone (hV : Monotone V) (hsV : s ⊆ ⋃ n, V n)
-    (hs : μ s ≠ ⊤) : Tendsto (fun n ↦ μ.real (s ∩ V n)) atTop (𝓝 (μ.real s)) := by
-  have hunion : ⋃ n, s ∩ V n = s := by rw [← Set.inter_iUnion, Set.inter_eq_left.2 hsV]
-  refine (ENNReal.tendsto_toReal hs).comp ?_
-  simpa [hunion, Function.comp_def] using
-    tendsto_measure_iUnion_atTop (μ := μ) fun m n hmn ↦ Set.inter_subset_inter_right s (hV hmn)
-
-/-- Along an increasing sequence of sets `V n` whose union contains `s`, the averages of a
-function integrable on `s` over the pieces `s ∩ V n` converge to its average over `s`, if `s` has
-finite measure. -/
-theorem tendsto_setAverage_inter_of_monotone (hV : Monotone V) (hsV : s ⊆ ⋃ n, V n)
-    (hm : ∀ n, NullMeasurableSet (s ∩ V n) μ) (hs : μ s ≠ ⊤) (hf : IntegrableOn f s μ) :
-    Tendsto (fun n ↦ ⨍ x in s ∩ V n, f x ∂μ) atTop (𝓝 (⨍ x in s, f x ∂μ)) := by
-  rcases eq_or_ne (μ s) 0 with hs0 | hs0
-  · simp [setAverage_eq, measureReal_def, hs0, measure_mono_null Set.inter_subset_left hs0]
-  have hunion : ⋃ n, s ∩ V n = s := by rw [← Set.inter_iUnion, Set.inter_eq_left.2 hsV]
-  simp only [setAverage_eq]
-  refine ((tendsto_measureReal_inter_of_monotone hV hsV hs).inv₀
-    (ENNReal.toReal_pos hs0 hs).ne').smul ?_
-  simpa [hunion] using tendsto_setIntegral_of_monotone₀ hm
-    (fun m n hmn ↦ Set.inter_subset_inter_right s (hV hmn)) (by rwa [hunion])
-
-end Exhaustion
 
 section LargeValue
 
@@ -1266,92 +660,6 @@ theorem exists_lt_of_measure_lt_of_le_setIntegral {α : Type*} [MeasurableSpace 
   linarith
 
 end LargeValue
-
-section Rpow
-
-/-- If `f ≥ 0` and `(f + δ)^s` is integrable, with `δ ≥ 0` and `s ≥ 0`, then so is `f^s`, and its
-average is at most that of `(f + δ)^s`. -/
-theorem integrable_and_average_rpow_le {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {f : α → ℝ} {δ s : ℝ} (hs : 0 ≤ s) (hδ : 0 ≤ δ)
-    (hf0 : ∀ᵐ y ∂μ, 0 ≤ f y) (hint' : Integrable (fun y => (f y + δ) ^ s) μ) :
-    Integrable (fun y => f y ^ s) μ ∧ ⨍ y, f y ^ s ∂μ ≤ ⨍ y, (f y + δ) ^ s ∂μ := by
-  -- For `s = 0` both powers are identically `1`.
-  rcases hs.eq_or_lt with rfl | hs
-  · simpa using hint'
-  -- Measurability of `f` is recovered from that of `(f + δ) ^ s` by inverting the power.
-  have hf : AEStronglyMeasurable f μ :=
-    (((hint'.aemeasurable.pow_const s⁻¹).sub_const δ).aestronglyMeasurable).congr <| by
-      filter_upwards [hf0] with y hy
-      rw [Real.rpow_rpow_inv (by linarith) hs.ne']
-      ring
-  have hle : ∀ᵐ y ∂μ, f y ^ s ≤ (f y + δ) ^ s :=
-    hf0.mono fun y hy => Real.rpow_le_rpow hy (by linarith) hs.le
-  have hint : Integrable (fun y => f y ^ s) μ := by
-    refine hint'.mono' (hf.aemeasurable.pow_const s).aestronglyMeasurable ?_
-    filter_upwards [hf0, hle] with y hy hyle
-    rwa [Real.norm_of_nonneg (Real.rpow_nonneg hy _)]
-  refine ⟨hint, ?_⟩
-  rw [average_eq, average_eq]
-  exact smul_le_smul_of_nonneg_left (integral_mono_ae hint hint' hle) (by positivity)
-
-/-- Dominated convergence for the averages of `(f + δ k)^p`, for `f ≥ 0` in `Lᵖ` on a finite
-measure space, `0 < p` and `δ k ≥ 0` tending to `0`: `⨍ (f + δ k)^p → ⨍ f^p`. -/
-theorem tendsto_average_add_rpow {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} [IsFiniteMeasure μ] {f : α → ℝ} {p : ℝ} {δ : ℕ → ℝ} (hp : 0 < p)
-    (hf : MemLp f (ENNReal.ofReal p) μ) (hf0 : ∀ᵐ y ∂μ, 0 ≤ f y)
-    (hδ0 : ∀ k, 0 ≤ δ k) (hδ : Filter.Tendsto δ Filter.atTop (nhds 0)) :
-    Filter.Tendsto (fun k : ℕ => ⨍ y, (f y + δ k) ^ p ∂μ)
-      Filter.atTop (nhds (⨍ y, f y ^ p ∂μ)) := by
-  -- Eventually `0 ≤ δ ≤ 1`, so `(f + δ)^p ≤ (f + 1)^p`, which is integrable since `f ∈ Lᵖ`.
-  have hbound : Integrable (fun y => (f y + 1) ^ p) μ :=
-    (hf.add (memLp_const 1)).integrable_rpow hp
-  have hlim : Filter.Tendsto (fun k : ℕ => ∫ y, (f y + δ k) ^ p ∂μ)
-      Filter.atTop (nhds (∫ y, f y ^ p ∂μ)) := by
-    refine tendsto_integral_filter_of_dominated_convergence _
-      (Filter.Eventually.of_forall fun k => ?_) ?_ hbound ?_
-    · exact ((hf.aestronglyMeasurable.aemeasurable.add_const _).pow_const p).aestronglyMeasurable
-    · filter_upwards [hδ.eventually (ge_mem_nhds one_pos)] with k hk
-      filter_upwards [hf0] with y hy
-      have := hδ0 k
-      rw [Real.norm_of_nonneg (Real.rpow_nonneg (by positivity) _)]
-      exact Real.rpow_le_rpow (by positivity) (by linarith) hp.le
-    · refine Filter.Eventually.of_forall fun y => ?_
-      have hδ' := (tendsto_const_nhds (x := f y)).add hδ
-      rw [add_zero] at hδ'
-      exact (Real.continuousAt_rpow_const _ p (Or.inr hp.le)).tendsto.comp hδ'
-  simp only [average_eq, smul_eq_mul]
-  exact hlim.const_mul _
-
-/-- If a nonnegative function in `Lᵠ` of a set of finite positive measure has vanishing average of
-its `p`-th power, for `0 < p ≤ q`, then it vanishes almost everywhere on the set. -/
-theorem ae_eq_zero_of_setAverage_rpow_eq_zero {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {s : Set α} {p : ℝ} {q : ℝ≥0∞} {g : α → ℝ} (hp : 0 < p)
-    (hpq : ENNReal.ofReal p ≤ q) (hs0 : μ s ≠ 0) (hs : μ s ≠ ⊤)
-    (hg : MemLp g q (μ.restrict s)) (hg0 : ∀ᵐ x ∂μ.restrict s, 0 ≤ g x)
-    (havg : ⨍ x in s, g x ^ p ∂μ = 0) : ∀ᵐ x ∂μ.restrict s, g x = 0 := by
-  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
-  have hint : IntegrableOn (fun x => g x ^ p) s μ := by
-    refine ((hg.mono_exponent hpq).integrable_norm_rpow (ENNReal.ofReal_pos.2 hp).ne'
-      ENNReal.ofReal_ne_top).congr ?_
-    filter_upwards [hg0] with x hx
-    rw [ENNReal.toReal_ofReal hp.le, Real.norm_of_nonneg hx]
-  rw [setAverage_eq, smul_eq_mul, mul_eq_zero, inv_eq_zero] at havg
-  have hzero := (integral_eq_zero_iff_of_nonneg_ae
-    (hg0.mono fun x hx => Real.rpow_nonneg hx _) hint).1
-    (havg.resolve_left (ENNReal.toReal_pos hs0 hs).ne')
-  filter_upwards [hzero, hg0] with x h1 h2
-  exact (Real.rpow_eq_zero h2 hp.ne').1 h1
-
-/-- For `f ≥ 0` in `Lᵖ` on a finite measure space and `p > 0`, the average of `f ^ p` is at most
-that of `(f + δ) ^ p` for `δ ≥ 0`. -/
-theorem average_rpow_le_average_add_const_rpow {α : Type*} [MeasurableSpace α]
-    {m : Measure α} [IsFiniteMeasure m] {f : α → ℝ} {p δ : ℝ} (hp : 0 < p)
-    (hδ : 0 ≤ δ) (hf : MemLp f (ENNReal.ofReal p) m) (hf0 : ∀ᵐ y ∂m, 0 ≤ f y) :
-    ⨍ y, f y ^ p ∂m ≤ ⨍ y, (f y + δ) ^ p ∂m := by
-  exact (integrable_and_average_rpow_le hp.le hδ hf0
-    ((hf.add (memLp_const δ)).integrable_rpow hp)).2
-
-end Rpow
 
 section ContinuousLinearMap
 

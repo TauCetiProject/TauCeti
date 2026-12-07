@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.Bounds.Defs
+public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.Linarith
@@ -30,6 +32,14 @@ A monotone activation `σ` applied coordinatewise maps `Set.Icc l u` into
 layers of a multilayer perceptron bounds every prefix of the network. The composed bounds are not
 exact in general, since the layerwise boxes forget the correlations between coordinates.
 
+The output box `Set.Icc lo hi` certifies the class `i` on the input box when `hi j < lo i` for
+every other class `j`. A sharper test bounds each gap `y i - y j` of the output `y` directly: the
+gaps form an affine function of the last hidden layer, with the rows `W i - W j` and the biases
+`b i - b j` of the output layer `(W, b)`, and propagating the last hidden box through this
+specification layer gives a lower bound on each gap. Since `|W i q - W j q| ≤ |W i q| + |W j q|`,
+on a nonempty last hidden box this lower bound is never below `lo i - hi j`, and it can be
+strictly larger.
+
 ## Main declarations
 
 * `TauCeti.ibpAffine W b l u`: the lower and upper bounds of the image of the box `Set.Icc l u`
@@ -37,16 +47,29 @@ exact in general, since the layerwise boxes forget the correlations between coor
 * `TauCeti.mulVec_add_mem_ibpAffine`: the soundness of these bounds.
 * `TauCeti.isLeast_ibpAffine_fst`, `TauCeti.isGreatest_ibpAffine_snd`: their coordinatewise
   exactness on a nonempty box.
+* `TauCeti.mem_lowerBounds_dotProduct_image_Icc`, `TauCeti.isLeast_dotProduct_image_Icc`: the
+  lower bound `v ⬝ᵥ x₀ - ε * ∑ q, |v q|` of a linear functional `x ↦ v ⬝ᵥ x` on the box
+  `Set.Icc (x₀ - ε) (x₀ + ε)`, and for `ε ≥ 0`, when the box is the closed `ℓ∞` ball of radius
+  `ε` about `x₀`, its least value.
 * `TauCeti.Neuromanifold.MLPSpec.ibpBounds`: the interval bounds of every prefix of a multilayer
   perceptron, by the recursion of `TauCeti.Neuromanifold.MLPSpec.evalPrefix`.
 * `TauCeti.Neuromanifold.MLPSpec.evalPrefix_mem_ibpBounds`,
   `TauCeti.Neuromanifold.MLPSpec.realize_mem_ibpBounds`: the soundness of the propagated bounds
   for monotone hidden activations.
+* `TauCeti.ibpAffine_fst_sub_ibpAffine_snd_le`: the bound of a gap from the specification layer
+  is at least the difference of the bounds of the two coordinates.
+* `TauCeti.Neuromanifold.MLPSpec.ibpGapBounds`: the specification-layer lower bounds of the gaps
+  of the output of a multilayer perceptron, with their soundness
+  `TauCeti.Neuromanifold.MLPSpec.ibpGapBounds_le_realize_sub`.
+* `TauCeti.Neuromanifold.MLPSpec.certifiedOn_Icc_of_ibpBounds`,
+  `TauCeti.Neuromanifold.MLPSpec.certifiedOn_Icc_of_ibpGapBounds`: the margin certificates from
+  the output box and from the specification layer.
 
 ## References
 
 * S. Gowal et al., *On the effectiveness of interval bound propagation for training verifiably
-  robust models*, 2018, arXiv:1810.12715, Equations (6) and (7).
+  robust models*, 2018, arXiv:1810.12715, Equations (6) and (7) for the propagation of boxes,
+  and Equation (9) for eliding the last layer into the specification.
 -/
 
 public section
@@ -170,6 +193,65 @@ theorem isGreatest_ibpAffine_snd (hlu : l ≤ u) (p : m) :
   · rintro _ ⟨x, hx, rfl⟩
     exact (mulVec_add_mem_ibpAffine hx).2 p
 
+/-- On a nonempty box the lower interval bound of an affine layer lies below its upper bound. -/
+theorem ibpAffine_fst_le_snd (hlu : l ≤ u) : (ibpAffine W b l u).1 ≤ (ibpAffine W b l u).2 :=
+  have h := mulVec_add_mem_ibpAffine (W := W) (b := b) (left_mem_Icc.2 hlu)
+  h.1.trans h.2
+
+/-- **The specification layer tightens interval margin bounds.** On a nonempty box, the lower
+interval bound of the gap `(W *ᵥ x + b) i - (W *ᵥ x + b) j`, obtained from the affine layer with
+the rows `W i - W j` and the biases `b i - b j`, is at least the difference `lo i - hi j` of the
+interval bounds `(lo, hi)` of the layer `x ↦ W *ᵥ x + b`. -/
+theorem ibpAffine_fst_sub_ibpAffine_snd_le (hlu : l ≤ u) (i j : m) :
+    (ibpAffine W b l u).1 i - (ibpAffine W b l u).2 j ≤
+      (ibpAffine (Matrix.of fun j => W i - W j) (fun j => b i - b j) l u).1 j := by
+  -- The two sides have the same centre term, and `|W i q - W j q| ≤ |W i q| + |W j q|` bounds
+  -- the radius of the gap by the sum of the radii of the two coordinates.
+  have key : ((Matrix.of fun j => W i - W j).map abs *ᵥ ((2 : 𝕜)⁻¹ • (u - l))) j ≤
+      (W.map abs *ᵥ ((2 : 𝕜)⁻¹ • (u - l))) i + (W.map abs *ᵥ ((2 : 𝕜)⁻¹ • (u - l))) j := by
+    simp only [mulVec, ← add_dotProduct]
+    exact dotProduct_le_dotProduct_of_nonneg_right (fun q => abs_sub _ _)
+      fun q => mul_nonneg (inv_nonneg.2 zero_le_two) (sub_nonneg.2 (hlu q))
+  rw [ibpAffine_fst, ibpAffine_fst, ibpAffine_snd, of_sub_mulVec_add_sub]
+  simp only [Pi.add_apply, Pi.sub_apply]
+  linarith
+
+/-- The lower interval bound of the single row `v` on the box `Set.Icc (x₀ - ε) (x₀ + ε)` is
+`v ⬝ᵥ x₀ - ε * ∑ q, |v q|`. -/
+private theorem ibpAffine_replicateRow_fst (v x₀ : n → 𝕜) (ε : 𝕜) :
+    (ibpAffine (replicateRow Unit v) 0 (x₀ - Function.const n ε)
+      (x₀ + Function.const n ε)).1 () = v ⬝ᵥ x₀ - ε * ∑ q, |v q| := by
+  simp only [ibpAffine_fst, replicateRow_mulVec_eq_const, Pi.sub_apply, Pi.add_apply,
+    Function.const_apply, add_zero, mulVec, dotProduct, map_apply, replicateRow_apply,
+    Pi.smul_apply, smul_eq_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  ring
+
+/-- On the box `Set.Icc (x₀ - ε) (x₀ + ε)`, the linear functional `x ↦ v ⬝ᵥ x` is at least
+`v ⬝ᵥ x₀ - ε * ∑ q, |v q|`, for every `ε`. For `0 ≤ ε` this is its least value
+(`TauCeti.isLeast_dotProduct_image_Icc`); for `ε < 0` the box is empty unless `n` is. -/
+theorem mem_lowerBounds_dotProduct_image_Icc (v x₀ : n → 𝕜) (ε : 𝕜) :
+    v ⬝ᵥ x₀ - ε * ∑ q, |v q| ∈
+      lowerBounds ((v ⬝ᵥ ·) '' Icc (x₀ - Function.const n ε) (x₀ + Function.const n ε)) := by
+  -- This is the soundness of the lower interval bound for the single row `v`.
+  rintro _ ⟨x, hx, rfl⟩
+  have h := (mulVec_add_mem_ibpAffine (W := replicateRow Unit v) (b := 0) hx).1 ()
+  simpa only [ibpAffine_replicateRow_fst, replicateRow_mulVec_eq_const, add_zero,
+    Function.const_apply] using h
+
+/-- **The least value of a linear functional on an `ℓ∞` ball.** On the box
+`Set.Icc (x₀ - ε) (x₀ + ε)` with `0 ≤ ε`, the least value of `x ↦ v ⬝ᵥ x` is
+`v ⬝ᵥ x₀ - ε * ∑ q, |v q|`. -/
+theorem isLeast_dotProduct_image_Icc (v x₀ : n → 𝕜) {ε : 𝕜} (hε : 0 ≤ ε) :
+    IsLeast ((v ⬝ᵥ ·) '' Icc (x₀ - Function.const n ε) (x₀ + Function.const n ε))
+      (v ⬝ᵥ x₀ - ε * ∑ q, |v q|) := by
+  -- This is the exactness of the lower interval bound for the single row `v`.
+  have h := isLeast_ibpAffine_fst (W := replicateRow Unit v) (b := 0)
+    (l := x₀ - Function.const n ε) (u := x₀ + Function.const n ε)
+    (fun q => by simp only [Pi.sub_apply, Pi.add_apply, Function.const_apply]; linarith) ()
+  simpa only [ibpAffine_replicateRow_fst, replicateRow_mulVec_eq_const, add_zero,
+    Function.const_apply] using h
+
 end Ordered
 
 /-! ### Multilayer perceptrons -/
@@ -234,6 +316,109 @@ theorem realize_mem_ibpBounds (A : MLPSpec 𝕜 L) (θ : A.Parameters)
   rw [realize_def]
   exact A.evalPrefix_mem_ibpBounds θ hσ hx (Fin.last L)
 
+/-- If every hidden activation of `A` is monotone and the input box `Set.Icc l u` is nonempty,
+then so is every propagated box: its lower bounds lie below its upper bounds. -/
+theorem ibpBounds_fst_le_snd (A : MLPSpec 𝕜 L) (θ : A.Parameters)
+    (hσ : ∀ j, Monotone (A.activation j)) {l u : Fin (A.width 0) → 𝕜} (hlu : l ≤ u)
+    (i : Fin (L + 1)) : (A.ibpBounds θ l u i).1 ≤ (A.ibpBounds θ l u i).2 :=
+  have h := A.evalPrefix_mem_ibpBounds θ hσ (left_mem_Icc.2 hlu) i
+  h.1.trans h.2
+
+end Neuromanifold.MLPSpec
+
+/-! ### Margin bounds -/
+
+namespace Neuromanifold.MLPSpec
+
+variable {L : ℕ}
+
+/-- The specification-layer interval bounds of a multilayer perceptron for the class `i` on the
+input box `Set.Icc l u`. The gaps `y i - y j` of the output `y` form an affine function of the
+last hidden layer, with the rows `W i - W j` and the biases `b i - b j` of the output layer
+`(W, b)`; the coordinate `j` is the lower interval bound of the gap `y i - y j` for this merged
+layer on the last hidden box. -/
+def ibpGapBounds (A : MLPSpec 𝕜 (L + 1)) (θ : A.Parameters) (l u : Fin (A.width 0) → 𝕜)
+    (i : Fin (A.width (Fin.last (L + 1)))) : Fin (A.width (Fin.last (L + 1))) → 𝕜 :=
+  (ibpAffine (Matrix.of fun j => (θ (Fin.last L)).1 i - (θ (Fin.last L)).1 j)
+    (fun j => (θ (Fin.last L)).2 i - (θ (Fin.last L)).2 j)
+    (A.ibpBounds θ l u (Fin.last L).castSucc).1 (A.ibpBounds θ l u (Fin.last L).castSucc).2).1
+
+/-- The specification-layer interval bounds are the lower interval bounds of the affine layer
+with the rows `W i - W j` and the biases `b i - b j` on the last hidden box. -/
+theorem ibpGapBounds_def (A : MLPSpec 𝕜 (L + 1)) (θ : A.Parameters) (l u : Fin (A.width 0) → 𝕜)
+    (i : Fin (A.width (Fin.last (L + 1)))) :
+    A.ibpGapBounds θ l u i =
+      (ibpAffine (Matrix.of fun j => (θ (Fin.last L)).1 i - (θ (Fin.last L)).1 j)
+        (fun j => (θ (Fin.last L)).2 i - (θ (Fin.last L)).2 j)
+        (A.ibpBounds θ l u (Fin.last L).castSucc).1
+        (A.ibpBounds θ l u (Fin.last L).castSucc).2).1 :=
+  (rfl)
+
+variable [IsStrictOrderedRing 𝕜]
+
+/-- **Soundness of the specification-layer bounds.** If every hidden activation of `A` is
+monotone and `x` lies in the box `Set.Icc l u`, then each gap `A.realize θ x i - A.realize θ x j`
+is at least the bound `A.ibpGapBounds θ l u i j`. -/
+theorem ibpGapBounds_le_realize_sub (A : MLPSpec 𝕜 (L + 1)) (θ : A.Parameters)
+    (hσ : ∀ j, Monotone (A.activation j)) {l u x : Fin (A.width 0) → 𝕜} (hx : x ∈ Icc l u)
+    (i j : Fin (A.width (Fin.last (L + 1)))) :
+    A.ibpGapBounds θ l u i j ≤ A.realize θ x i - A.realize θ x j := by
+  have h := (mulVec_add_mem_ibpAffine
+    (W := Matrix.of fun j => (θ (Fin.last L)).1 i - (θ (Fin.last L)).1 j)
+    (b := fun j => (θ (Fin.last L)).2 i - (θ (Fin.last L)).2 j)
+    (A.evalPrefix_mem_ibpBounds θ hσ hx (Fin.last L).castSucc)).1 j
+  rw [of_sub_mulVec_add_sub] at h
+  rw [realize_succ, ibpGapBounds_def]
+  exact h
+
+/-- **The specification layer is never worse than the output box.** If the last hidden box is
+nonempty, then the specification-layer bound `A.ibpGapBounds θ l u i j` of the gap `y i - y j` is
+at least the difference `lo i - hi j` of the interval bounds `(lo, hi)` of the output. -/
+theorem ibpBounds_fst_sub_snd_le_ibpGapBounds (A : MLPSpec 𝕜 (L + 1)) (θ : A.Parameters)
+    {l u : Fin (A.width 0) → 𝕜}
+    (hlu : (A.ibpBounds θ l u (Fin.last L).castSucc).1 ≤
+      (A.ibpBounds θ l u (Fin.last L).castSucc).2)
+    (i j : Fin (A.width (Fin.last (L + 1)))) :
+    (A.ibpBounds θ l u (Fin.last (L + 1))).1 i - (A.ibpBounds θ l u (Fin.last (L + 1))).2 j ≤
+      A.ibpGapBounds θ l u i j := by
+  have h := ibpAffine_fst_sub_ibpAffine_snd_le (W := (θ (Fin.last L)).1)
+    (b := (θ (Fin.last L)).2) hlu i j
+  -- The output box is the box of the output layer, whose activation is the identity. The
+  -- ascription relies on `(Fin.last L).succ` reducing to `Fin.last (L + 1)`; rewriting with
+  -- `Fin.succ_last` instead would hit a dependent-type motive through `A.width`.
+  have e : A.ibpBounds θ l u (Fin.last (L + 1)) = _ := A.ibpBounds_succ θ l u (Fin.last L)
+  rw [e, ibpGapBounds_def]
+  simpa only [layerActivation_last, Function.id_comp] using h
+
+end Neuromanifold.MLPSpec
+
+/-! ### Margin certificates -/
+
+namespace Neuromanifold.MLPSpec
+
+variable {L : ℕ}
+
+/-- **Interval bound certificate.** If every hidden activation of `A` is monotone and, for the
+interval bounds `(lo, hi)` of the output on the box `Set.Icc l u`, the upper bound `hi j` of every
+other class lies below the lower bound `lo i`, then `A.realize θ` is certified on the box with
+class `i`. -/
+theorem certifiedOn_Icc_of_ibpBounds (A : MLPSpec ℝ L) (θ : A.Parameters)
+    (hσ : ∀ j, Monotone (A.activation j)) {l u : Fin (A.width 0) → ℝ}
+    {i : Fin (A.width (Fin.last L))}
+    (h : ∀ j, j ≠ i → (A.ibpBounds θ l u (Fin.last L)).2 j < (A.ibpBounds θ l u (Fin.last L)).1 i) :
+    CertifiedOn (A.realize θ) (Icc l u) i :=
+  certifiedOn_of_mapsTo_Icc (fun _ hx => A.realize_mem_ibpBounds θ hσ hx) h
+
+/-- **Specification-layer certificate.** If every hidden activation of `A` is monotone and every
+specification-layer bound `A.ibpGapBounds θ l u i j` with `j ≠ i` is positive, then
+`A.realize θ` is certified on the box `Set.Icc l u` with class `i`. -/
+theorem certifiedOn_Icc_of_ibpGapBounds (A : MLPSpec ℝ (L + 1)) (θ : A.Parameters)
+    (hσ : ∀ j, Monotone (A.activation j)) {l u : Fin (A.width 0) → ℝ}
+    {i : Fin (A.width (Fin.last (L + 1)))} (h : ∀ j, j ≠ i → 0 < A.ibpGapBounds θ l u i j) :
+    CertifiedOn (A.realize θ) (Icc l u) i :=
+  certifiedOn_iff.2 fun _ hx j hj =>
+    sub_pos.1 ((h j hj).trans_le (A.ibpGapBounds_le_realize_sub θ hσ hx i j))
+
 end Neuromanifold.MLPSpec
 
 /-! ### Examples -/
@@ -270,5 +455,29 @@ example (x : Fin 1 → ℚ) : !![(1 : ℚ), -1] *ᵥ (!![(1 : ℚ); 1] *ᵥ x) =
   ext p
   fin_cases p
   simp [mulVec, dotProduct, Fin.sum_univ_two]
+
+/-- The layer `x ↦ (x + 1, x)` on the box `[0, 1]` has the interval bounds `[1, 2]` and `[0, 1]`:
+the upper bound `1` of the second logit equals the lower bound of the first, so the bounds of the
+output box do not separate the classes, ... -/
+example : ibpAffine !![(1 : ℚ); 1] ![1, 0] 0 1 = (![1, 0], ![2, 1]) := by
+  ext p <;> fin_cases p <;> norm_num [ibpAffine, mulVec, dotProduct, vecHead, vecTail]
+
+/-- ... while the specification layer bounds the gap between the two logits below by `1 > 0`. -/
+example :
+    (ibpAffine (Matrix.of fun j => !![(1 : ℚ); 1] 0 - !![(1 : ℚ); 1] j)
+      (fun j => ![(1 : ℚ), 0] 0 - ![(1 : ℚ), 0] j) 0 1).1 1 = 1 := by
+  norm_num [ibpAffine, mulVec, dotProduct, vecHead, vecTail]
+
+/-- The comparison of the specification layer with the output box needs a nonempty box: on the
+reversed box `l = 1`, `u = -1`, the layer `x ↦ (x, x)` has the bounds `lo = (1, 1)` and
+`hi = (-1, -1)`, so `lo 0 - hi 1 = 2`, ... -/
+example : ibpAffine !![(1 : ℚ); 1] 0 1 (-1) = (1, -1) := by
+  ext p <;> fin_cases p <;> norm_num [ibpAffine, mulVec, dotProduct, vecHead, vecTail]
+
+/-- ... while the specification-layer bound of the gap is `0`. -/
+example :
+    (ibpAffine (Matrix.of fun j => !![(1 : ℚ); 1] 0 - !![(1 : ℚ); 1] j)
+      (fun j => (0 : Fin 2 → ℚ) 0 - (0 : Fin 2 → ℚ) j) 1 (-1)).1 1 = 0 := by
+  norm_num [ibpAffine, mulVec, dotProduct, vecHead, vecTail]
 
 end TauCeti

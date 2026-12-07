@@ -13,7 +13,7 @@ import Mathlib.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Factorial
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The dual stage norms and the disc norms of Amice transforms
@@ -200,6 +200,11 @@ theorem tendsto_amiceRadius : Tendsto (amiceRadius p) atTop (𝓝 1) := by
       filter_upwards [eventually_ge_atTop 1] with h hh
       simp [amiceRadius, zero_pow (Nat.pos_iff_ne_zero.mp hh)]
     · exact tendsto_const_nhds.congr fun h ↦ by simp [amiceRadius]
+
+omit hp in
+/-- Every radius below `1` is exceeded by some radius `r_h`. -/
+theorem exists_lt_amiceRadius {r : ℝ} (hr : r < 1) : ∃ h, r < amiceRadius p h :=
+  (tendsto_amiceRadius.eventually (lt_mem_nhds hr)).exists
 
 /-! ### The weights `‖⌊n / pʰ⌋!‖` -/
 

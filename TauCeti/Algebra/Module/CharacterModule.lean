@@ -22,7 +22,9 @@ points, and when `M` is finite its character module is finite with as many eleme
 * `TauCeti.natCard_characterModule`: `Nat.card (CharacterModule M) = Nat.card M` for every abelian
   group `M`; when `M` is infinite both sides are `0`;
 * `AddSubgroup.eq_top_of_injective_subtype_flip`: a subgroup `E` of `CharacterModule M`
-  for finite `M` whose points separate `M` is all of `CharacterModule M`.
+  for finite `M` whose points separate `M` is all of `CharacterModule M`;
+* `AddMonoidHom.card_sq_le_card_of_isotropic`: the order of an isotropic subgroup on which
+  the adjoint of a pairing is injective is at most the square root of the group order.
 
 `MonoidHom.exists_forall_apply_eq_of_finite` realizes homomorphisms from any finite group of
 distinct multiplicative characters by evaluation, without topological hypotheses.
@@ -132,6 +134,31 @@ theorem natCard_characterModule (M : Type*) [AddCommGroup M] :
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
 
 end TauCeti
+
+/-- An isotropic subgroup `H` of a finite abelian group has squared order at most the order of
+the group if the adjoint `p` of the pairing is injective on `H`. In particular this applies to
+perfect pairings, without any symmetry assumption (Lawrence–Venkatesh, proof of Theorem 5.4). -/
+theorem AddMonoidHom.card_sq_le_card_of_isotropic {G : Type*} [AddCommGroup G] [Finite G]
+    (p : G →+ CharacterModule G) (H : AddSubgroup G)
+    (hp : Function.Injective (p.comp H.subtype))
+    (hH : ∀ x y : H, p x y = 0) : Nat.card H ^ 2 ≤ Nat.card G := by
+  have hker (x : H) : H ≤ (p x).ker := fun y hy ↦
+    AddMonoidHom.mem_ker.mpr (hH x ⟨y, hy⟩)
+  let descend (x : H) : CharacterModule (G ⧸ H) := QuotientAddGroup.lift H (p x) (hker x)
+  have hinj : Function.Injective descend := by
+    intro x y hxy
+    apply hp
+    ext z
+    have hz := DFunLike.congr_fun hxy (z : G ⧸ H)
+    have heq : p x z = p y z :=
+      (QuotientAddGroup.lift_mk H (hker x) z).symm.trans
+        (hz.trans (QuotientAddGroup.lift_mk H (hker y) z))
+    simpa only [AddMonoidHom.comp_apply, AddSubgroup.subtype_apply] using heq
+  have hcard : Nat.card H ≤ Nat.card (G ⧸ H) := by
+    rw [← TauCeti.natCard_characterModule (G ⧸ H)]
+    exact Nat.card_le_card_of_injective descend hinj
+  rw [pow_two, H.card_eq_card_quotient_mul_card_addSubgroup]
+  exact Nat.mul_le_mul_right _ hcard
 
 /-- A subgroup `E` of `CharacterModule M` for a finite abelian group `M` whose points separate `M`
 (i.e. `E.subtype.flip : M →+ CharacterModule E` is injective) is all of `CharacterModule M`. -/

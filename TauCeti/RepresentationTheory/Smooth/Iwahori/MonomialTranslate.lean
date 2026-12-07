@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalize
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.RepresentationTheory.Smooth.Exponent
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.RingTheory.Valuation.Basic
 
@@ -96,34 +97,33 @@ theorem IsExponent.map_apply_diagGL_apply_diagGL_mul_permutationGL
   set b : GL m K := u⁻¹ * c; have hb_mem : b ∈ _ := mul_mem (inv_mem hu_mem) hc
   obtain ⟨hb1, hblow, hbdiag⟩ := (TauCeti.mem_map_iwahoriOne_iff 𝒪).mp hb_mem
   let h : GL m K := g₀⁻¹ * b * g₀
-  have hh_entry (i j : m) : (h : Matrix m m K) i j =
-      ((s (σ i))⁻¹ : Kˣ) * (b : Matrix m m K) (σ i) (σ j) * (s (σ j) : Kˣ) := by
-    have h1 : h = (TauCeti.permutationGL σ)⁻¹ * ((TauCeti.diagGL s)⁻¹ * b * TauCeti.diagGL s) *
-        TauCeti.permutationGL σ := by simp [h, g₀, mul_assoc]
-    rw [h1, TauCeti.coe_permutationGL_inv_mul_mul_permutationGL_apply,
-      TauCeti.diagGL_inv_mul_mul_apply]
-  have hh_val (i j : m) : 𝒪.valuation ((h : Matrix m m K) i j) ≤ 1 ∧
-      (τ i < τ j → 𝒪.valuation ((h : Matrix m m K) i j) < 1) := by
-    rw [hh_entry]; rcases lt_trichotomy (σ i) (σ j) with hlt | heq | hgt
-    · have h0 : (b : Matrix m m K) (σ i) (σ j) = 0 := hlow hlt; simp [h0]
-    · obtain rfl : i = j := σ.injective heq; simpa [mul_right_comm] using hb1 (σ i) (σ i)
-    · have hsi : 0 < 𝒪.valuation (s (σ i) : K) := pos_iff_ne_zero.mpr (by simp)
-      rw [map_mul, map_mul, Units.val_inv_eq_inv_val, map_inv₀]
-      rcases hs i j hgt with hle | ⟨hτ, hmul⟩
-      · have hlt1 := (mul_le_of_le_one_left'
-          ((inv_mul_le_iff₀ hsi).mpr (by simpa using hle))).trans_lt (hblow hgt)
-        rw [mul_right_comm]; exact ⟨hlt1.le, fun _ ↦ hlt1⟩
-      · exact ⟨by rw [mul_assoc, inv_mul_le_iff₀ hsi, mul_one]; exact hmul _ (hblow hgt),
-          fun hlt ↦ (not_lt_of_ge hτ hlt).elim⟩
-  have hdet_h : 𝒪.valuation (h : Matrix m m K).det = 1 := by
-    have hdet : (h : Matrix m m K).det = (b : Matrix m m K).det := congrArg Units.val
-      (by simp [h, mul_comm] : GeneralLinearGroup.det h = GeneralLinearGroup.det b)
-    rw [hdet, Matrix.det_of_isLowerTriangular _ hlow, map_prod]
+  have hdet_b : 𝒪.valuation (b : Matrix m m K).det = 1 := by
+    rw [Matrix.det_of_isLowerTriangular _ hlow, map_prod]
     simp [TauCeti.valuation_diag_eq_one_of_mem_map_iwahoriOne hb_mem]
-  have hfix : ρ h y = y := hy h
-    ((TauCeti.mem_map_parahoricSubgroup_iff 𝒪).mpr ⟨fun i j ↦ (hh_val i j).left,
-      fun i j ↦ (hh_val i j).right, hdet_h⟩)
-    fun i ↦ by simpa [hh_entry, mul_right_comm] using hbdiag (σ i)
+  have hh_bound (i j : m) :
+      𝒪.valuation ((b : Matrix m m K) (σ i) (σ j)) * 𝒪.valuation (s (σ j) : K) ≤
+        𝒪.valuation (s (σ i) : K) ∧
+      (τ i < τ j → 𝒪.valuation ((b : Matrix m m K) (σ i) (σ j)) * 𝒪.valuation (s (σ j) : K) <
+        𝒪.valuation (s (σ i) : K)) := by
+    rcases lt_trichotomy (σ i) (σ j) with hlt | heq | hgt
+    · have h0 : (b : Matrix m m K) (σ i) (σ j) = 0 := hlow hlt; simp [h0, pos_iff_ne_zero]
+    · obtain rfl : i = j := σ.injective heq
+      exact ⟨mul_le_of_le_one_left' (hb1 (σ i) (σ i)), fun hlt ↦ (lt_irrefl _ hlt).elim⟩
+    · rcases hs i j hgt with hle | ⟨hτ, hmul⟩
+      · have hlt1 : 𝒪.valuation ((b : Matrix m m K) (σ i) (σ j)) * 𝒪.valuation (s (σ j) : K) <
+            𝒪.valuation (s (σ i) : K) :=
+          (mul_lt_mul_of_pos_right (hblow hgt) (pos_iff_ne_zero.mpr (by simp))).trans_le
+            (by simpa using hle)
+        exact ⟨hlt1.le, fun _ ↦ hlt1⟩
+      · exact ⟨hmul _ (hblow hgt), fun hlt ↦ (not_lt_of_ge hτ hlt).elim⟩
+  have hh_mem : h ∈ (TauCeti.parahoricSubgroup τ (IsLocalRing.maximalIdeal 𝒪)).map
+      (GeneralLinearGroup.map (algebraMap 𝒪 K)) := by
+    simpa only [h, g₀, TauCeti.diagGL_mul_permutationGL] using
+      𝒪.permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup τ σ (fun i ↦ s (σ i))
+        hdet_b (fun i j ↦ (hh_bound i j).left) (fun i j ↦ (hh_bound i j).right)
+  have hfix : ρ h y = y := hy h hh_mem fun i ↦ by
+    simpa only [h, g₀, TauCeti.diagGL_mul_permutationGL,
+      TauCeti.coe_permutationGL_mul_diagGL_inv_mul_mul_apply_self] using hbdiag (σ i)
   simpa [g₀, h, mul_assoc, map_mul] using congrArg (ρ g₀) hfix
 
 /-- Evaluating a pro-`p` Iwahori exponent on a monomial translate: if `ℓ` is an exponent for `I₁`

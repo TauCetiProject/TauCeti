@@ -16,7 +16,7 @@ import TauCeti.Analysis.Convex.KreinMilman
 import TauCeti.Analysis.Convex.Polyhedron.Extreme
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!

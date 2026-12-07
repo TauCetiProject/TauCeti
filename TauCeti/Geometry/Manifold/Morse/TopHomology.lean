@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.AlgebraicTopology.Cellular.Dimension
 public import TauCeti.AlgebraicTopology.Singular.Triple.Free
 public import TauCeti.Geometry.Manifold.Morse.Cell.Band
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
 # Homology in the degree of the largest Morse index, and cohomology above it

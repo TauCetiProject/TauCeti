@@ -161,6 +161,18 @@ theorem rieszDiamConst_nonneg (μ : Measure E) {α : ℝ} {p q : ℝ≥0∞} (hp
       (sub_nonneg.2 (ENNReal.toReal_inv_sub_toReal_inv_le_one hp q)))
     (sub_nonneg.2 hα)
 
+/-- The constant `rieszDiamConst μ k p ∞` of the pointwise bound
+`TauCeti.rieszPotential_restrict_natCast_le_of_mem_closure` is nonnegative for `1 ≤ p` and
+`n < k p`, or `p = 1` and `n ≤ k`. -/
+theorem rieszDiamConst_natCast_top_nonneg (μ : Measure E) {k : ℕ} {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hkp : (finrank ℝ E : ℝ≥0∞) < k * p ∨ (p = 1 ∧ finrank ℝ E ≤ k)) :
+    0 ≤ rieszDiamConst μ k p ∞ := by
+  refine rieszDiamConst_nonneg μ hp ?_
+  rw [ENNReal.toReal_top, inv_zero, sub_zero]
+  rcases hkp with h | ⟨rfl, h⟩
+  · exact ((ENNReal.natCast_lt_natCast_mul_iff (zero_lt_one.trans_le hp).ne').1 h).le
+  · simpa using h
+
 /-- On a nontrivial space with an additive Haar measure, `rieszDiamConst μ α p q` is strictly
 positive when `1 ≤ p` and `n * (1/p - 1/q) < α`. -/
 theorem rieszDiamConst_pos [Nontrivial E] [FiniteDimensional ℝ E]

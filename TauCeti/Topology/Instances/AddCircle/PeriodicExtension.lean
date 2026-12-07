@@ -9,6 +9,7 @@ public import Mathlib.Topology.Instances.AddCircle.Real
 public import Mathlib.Topology.TietzeExtension
 import Mathlib.Analysis.Normed.Group.AddCircle
 import Mathlib.Topology.GDelta.MetrizableSpace
+import TauCeti.Topology.Instances.AddCircle.Coe
 
 /-!
 # Periodic Tietze extension
@@ -51,14 +52,8 @@ theorem exists_continuous_periodic_extension (he : IsClosedEmbedding e) {f : ℝ
     ∃ g : ℝ → X → Y, Continuous (uncurry g) ∧ (∀ v, Periodic (fun t ↦ g t v) T) ∧
       ∀ t x, g t (e x) = f t x := by
   -- The family descends to a continuous function on `AddCircle T × X₁`.
-  have hq : IsOpenQuotientMap (Prod.map ((↑) : ℝ → AddCircle T) (id : X₁ → X₁)) :=
-    QuotientAddGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id
-  let f₀ : AddCircle T × X₁ → Y := fun p ↦ (hper p.2).lift p.1
-  have hf₀ : f₀ ∘ Prod.map (↑) id = uncurry f := by
-    ext ⟨t, x⟩
-    simp [f₀]
-  have hc : Continuous f₀ := hq.isQuotientMap.continuous_iff.2 (hf₀ ▸ hf)
-  obtain ⟨G, hG⟩ := ContinuousMap.exists_extension' (IsClosedEmbedding.id.prodMap he) ⟨f₀, hc⟩
+  let f₀ : C(AddCircle T × X₁, Y) := AddCircle.liftProd f hf hper
+  obtain ⟨G, hG⟩ := ContinuousMap.exists_extension' (IsClosedEmbedding.id.prodMap he) f₀
   refine ⟨fun t v ↦ G ((t : AddCircle T), v),
     G.continuous.comp ((QuotientAddGroup.continuous_mk.comp continuous_fst).prodMk continuous_snd),
     fun v t ↦ ?_, fun t x ↦ by simpa [f₀] using congrFun hG ((t : AddCircle T), x)⟩

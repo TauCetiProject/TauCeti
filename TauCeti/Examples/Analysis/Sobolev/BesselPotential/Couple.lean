@@ -18,9 +18,11 @@ one. These checks compute the `K`-functional and the interpolation norms of two 
 of the couple on `ℝ`, at the endpoint exponents `p = ∞` and `p = 1`, where Hilbert-space methods do
 not apply.
 
-In both cases the inverse Bessel potential `J^{-2}` is convolution with the Bessel kernel `G₂`,
-which is nonnegative with mass one, so `H^{2,p}(ℝ)` embeds in `H^{0,p}(ℝ) = Lᵖ(ℝ)` without
-increasing norms (`BesselPotentialSpace.norm_inclusion_apply_le`). An element `u` with the
+In both cases the inverse Bessel potential `J^{-2}` is convolution with the Bessel kernel
+`G₂(x) = π e^{-2π|x|}` (`TauCeti.besselKernel_two_eq_pi_mul_exp`,
+`exists_besselPotential_neg_two_eq_and_norm_le_norm`), which is nonnegative with mass one, so
+`H^{2,p}(ℝ)` embeds in `H^{0,p}(ℝ) = Lᵖ(ℝ)` without increasing norms
+(`BesselPotentialSpace.norm_inclusion_apply_le`). An element `u` with the
 same norm `1` in both spaces then has `K(t, u) = min 1 t`
 (`TauCeti.CompatibleCouple.kFunctional_besselPotentialSpace_sndToSum`), so its interpolation norm
 at `θ = 1 / 2` is `1` for `q = ∞` and `√2` for `q = 2`.
@@ -46,9 +48,23 @@ public section
 noncomputable section
 
 open MeasureTheory Real BesselPotentialSpace TauCeti.CompatibleCouple ProbabilityTheory
-open scoped ENNReal BesselPotentialSpace
+  TemperedDistribution
+open scoped ENNReal BesselPotentialSpace SchwartzMap Convolution
 
 namespace TauCeti.BesselPotentialCoupleExample
+
+/-! ### The kernel of `J^{-2}` -/
+
+/-- **`J^{-2}` on `ℝ` is convolution with `π e^{-2π|x|}`.** For `1 ≤ p ≤ ∞` and `f ∈ Lᵖ(ℝ)`, the
+tempered distribution `J^{-2} f` is the `Lᵖ` function `x ↦ ∫ π e^{-2π|x - y|} f(y) dy`, of norm
+at most `‖f‖_p`. -/
+theorem exists_besselPotential_neg_two_eq_and_norm_le_norm {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (f : Lp ℂ p (volume : Measure ℝ)) :
+    ∃ g : Lp ℂ p (volume : Measure ℝ), besselPotential ℝ ℂ (-2) (f : 𝓢'(ℝ, ℂ)) = g ∧
+      g =ᵐ[volume] (fun y ↦ ((π * exp (-(2 * π * |y|)) : ℝ) : ℂ)) ⋆[ContinuousLinearMap.lsmul ℂ ℂ]
+        (f : ℝ → ℂ) ∧ ‖g‖ ≤ ‖f‖ := by
+  simpa only [besselKernel_two_eq_pi_mul_exp] using
+    exists_besselPotential_neg_eq_and_norm_le_norm two_pos f
 
 /-! ### The constant `1` at `p = ∞` -/
 

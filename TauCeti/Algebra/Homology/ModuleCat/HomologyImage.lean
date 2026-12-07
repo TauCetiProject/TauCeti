@@ -37,6 +37,8 @@ represented in an increasing union is represented at some stage. A chain map car
 * `HomologicalComplex.moduleCatHomologyImage_le_iSup_Iio`: the construction preserves left
   continuity of increasing families.
 * `HomologicalComplex.map_moduleCatHomologyImage_le`: chain maps respect the construction.
+* `HomologicalComplex.moduleCatHomologyImage_range_eq_range_homologyMap`: the classes represented
+  in the image of a chain map injective in the next degree are the image of its homology map.
 -/
 
 public section
@@ -123,5 +125,23 @@ theorem map_moduleCatHomologyImage_le {L : HomologicalComplex (ModuleCat R) c} (
     ⟨cyclesMap φ n z, ?_, (moduleCat_homologyMap_homologyπ φ n z).symm⟩
   rw [moduleCat_iCycles_cyclesMap_apply]
   exact h ⟨_, hz, rfl⟩
+
+/-- **Classes represented in the image of a chain map.** If a chain map `φ : L ⟶ K` is injective
+in degree `c.next n`, the classes of `K` represented in the image of `φ` in degree `n` are the
+image of the homology of `L`: a cycle of `K` lying in the image of `φ` is the image of a cycle of
+`L`. For the inclusion of a subcomplex, these are the classes coming from the subcomplex. -/
+theorem moduleCatHomologyImage_range_eq_range_homologyMap
+    {L : HomologicalComplex (ModuleCat R) c} (φ : L ⟶ K)
+    (hφ : Function.Injective (φ.f (c.next n))) :
+    K.moduleCatHomologyImage n (LinearMap.range (φ.f n).hom) =
+      LinearMap.range (homologyMap φ n).hom := by
+  refine le_antisymm (fun σ hσ ↦ ?_) ?_
+  · obtain ⟨z, hz, rfl⟩ := mem_moduleCatHomologyImage_iff.1 hσ
+    exact (moduleCat_homologyπ_mem_range_homologyMap_iff φ hφ rfl z).2 ⟨0, by simpa using hz⟩
+  · rintro _ ⟨σ, rfl⟩
+    obtain ⟨z, rfl⟩ := moduleCat_homologyπ_surjective L n σ
+    rw [moduleCat_homologyMap_homologyπ]
+    exact homologyπ_mem_moduleCatHomologyImage
+      ⟨L.iCycles n z, by rw [moduleCat_iCycles_cyclesMap_apply]⟩
 
 end HomologicalComplex

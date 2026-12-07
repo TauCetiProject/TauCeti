@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.HyperbolicSet.Uniqueness
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Basic
+import TauCeti.Analysis.Normed.Module.RotationIterate
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
@@ -20,7 +20,8 @@ continuous linear automorphism `A` is a `C¹` diffeomorphism (`A.toContDiffDiffe
 derivative is `A` at every point. The fixed point `0` is a hyperbolic set when `F` splits into
 `A`-invariant complementary subspaces on which the forward and backward iterates of `A` contract at
 a uniform exponential rate
-(`ContinuousLinearEquiv.isHyperbolicSet_singleton_zero_toContDiffDiffeomorph`).
+(`ContinuousLinearEquiv.isHyperbolicSet_singleton_zero_toContDiffDiffeomorph`, with the explicit
+splitting `ContinuousLinearEquiv.hyperbolicSplittingSingletonZero`).
 No nonempty set is hyperbolic when `A` has a real eigenvalue `±1`
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul`): the orbit
 of an eigenvector under `A` and `A⁻¹` has constant norm. For every hyperbolic splitting of a set
@@ -37,8 +38,14 @@ two-sided orbit rules out hyperbolicity
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le`), so
 a linear isometry of a nonzero space has no nonempty hyperbolic set
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_norm_map`); this covers the
-non-real eigenvalues of modulus `1` of isometries, such as those of rotations. Non-real
-eigenvalues of modulus `1` of other maps and the spectral form of the criterion are not covered
+non-real eigenvalues of modulus `1` of isometries, such as those of rotations. For an arbitrary
+`A`, an eigenvalue `e^{iθ}` of the complexification with eigenvector `u + i v` is a pair `u`, `v`,
+not both zero, on which `A` acts by the rotation by `θ`:
+`A u = cos θ • u - sin θ • v` and `A v = sin θ • u + cos θ • v`. The orbits of `u` and `v` then
+stay in the plane they span with norm at most `‖u‖ + ‖v‖`, so no nonempty set is hyperbolic
+(`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_rotation`); this
+is the necessity half of the criterion for every eigenvalue of modulus `1`, real (`θ = 0` or `π`)
+or not. The converse, that a spectrum off the unit circle gives the splitting, is not covered
 here. The diagonal maps `diag(2, 1/2)` and `diag(2, 1)` of `ℝ²` are worked out in
 `TauCeti/Examples/Dynamics/HyperbolicSet/Linear/`, the rotations of the plane in
 `TauCeti/Examples/Dynamics/HyperbolicSet/Rotation.lean`.
@@ -96,40 +103,59 @@ theorem mem_unstable_iff_exists_bound_norm_iterate (A : F ≃L[ℝ] F) {Λ : Set
     (by rwa [coe_toContDiffDiffeomorph_symm]),
     norm_mfderiv_iterate_toContDiffDiffeomorph_symm_apply]
 
+/-- **The hyperbolic splitting of a linear fixed point.** If `F` splits into complementary
+`A`-invariant subspaces `E^s` and `E^u` with `‖Aⁿ v‖ ≤ C λⁿ ‖v‖` on `E^s` and
+`‖A⁻ⁿ v‖ ≤ C λⁿ ‖v‖` on `E^u`, for some `C > 0` and `0 < λ < 1`, these subspaces form a
+hyperbolic splitting of the fixed point `0` of `A` with constant `C` and rate `λ`. -/
+@[expose, simps]
+def hyperbolicSplittingSingletonZero (A : F ≃L[ℝ] F) {S U : Submodule ℝ F} (hSU : IsCompl S U)
+    (hS : S.map (A : F →ₗ[ℝ] F) = S) (hU : U.map (A : F →ₗ[ℝ] F) = U) {C r : ℝ} (hC : 0 < C)
+    (hr0 : 0 < r) (hr1 : r < 1)
+    (hs : ∀ n : ℕ, ∀ v ∈ S, ‖(⇑A)^[n] v‖ ≤ C * r ^ n * ‖v‖)
+    (hu : ∀ n : ℕ, ∀ v ∈ U, ‖(⇑A.symm)^[n] v‖ ≤ C * r ^ n * ‖v‖) :
+    HyperbolicSplitting 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} where
+  C := C
+  rate := r
+  stable _ := S
+  unstable _ := U
+  mapsTo := by simp [MapsTo]
+  C_pos := hC
+  rate_pos := hr0
+  rate_lt_one := hr1
+  isCompl _ := hSU
+  map_stable x := by rw [mfderiv_toContDiffDiffeomorph]; exact hS
+  map_unstable x := by rw [mfderiv_toContDiffDiffeomorph]; exact hU
+  norm_stable_le x n v hv := by
+    rw [norm_mfderiv_iterate_toContDiffDiffeomorph_apply, norm_tangentSpace_vectorSpace,
+      NormedSpace.fromTangentSpace_apply]
+    exact hs n v hv
+  norm_unstable_le x n v hv := by
+    rw [norm_mfderiv_iterate_toContDiffDiffeomorph_symm_apply, norm_tangentSpace_vectorSpace,
+      NormedSpace.fromTangentSpace_apply]
+    exact hu n v hv
+
+/-- A hyperbolic splitting of the fixed point `0` of `A` makes `{0}` a hyperbolic set of `A`. -/
+theorem isHyperbolicSet_singleton_zero_of_hyperbolicSplitting (A : F ≃L[ℝ] F)
+    (S : HyperbolicSplitting 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0}) :
+    IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} :=
+  -- The canonical metric of `F` is analytic (`IsContMDiffRiemannianBundle.vectorSpace`), hence
+  -- continuous.
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, F)) (n := ω)
+    (F := F) (V := fun x : F ↦ TangentSpace 𝓘(ℝ, F) x)
+  .mk isCompact_singleton (by simp) S
+
 /-- **Hyperbolic linear fixed points.** If `F` splits into complementary `A`-invariant subspaces
 `E^s` and `E^u` with `‖Aⁿ v‖ ≤ C λⁿ ‖v‖` on `E^s` and `‖A⁻ⁿ v‖ ≤ C λⁿ ‖v‖` on `E^u`, for some
-`C > 0` and `0 < λ < 1`, then the fixed point `0` is a hyperbolic set of `A`. -/
+`C > 0` and `0 < λ < 1`, then the fixed point `0` is a hyperbolic set of `A`.
+`ContinuousLinearEquiv.hyperbolicSplittingSingletonZero` gives the explicit splitting. -/
 theorem isHyperbolicSet_singleton_zero_toContDiffDiffeomorph (A : F ≃L[ℝ] F)
     {S U : Submodule ℝ F} (hSU : IsCompl S U) (hS : S.map (A : F →ₗ[ℝ] F) = S)
     (hU : U.map (A : F →ₗ[ℝ] F) = U) {C r : ℝ} (hC : 0 < C) (hr0 : 0 < r) (hr1 : r < 1)
     (hs : ∀ n : ℕ, ∀ v ∈ S, ‖(⇑A)^[n] v‖ ≤ C * r ^ n * ‖v‖)
     (hu : ∀ n : ℕ, ∀ v ∈ U, ‖(⇑A.symm)^[n] v‖ ≤ C * r ^ n * ‖v‖) :
-    IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} := by
-  -- The canonical metric of `F` is analytic (`IsContMDiffRiemannianBundle.vectorSpace`), hence
-  -- continuous.
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, F)) (n := ω)
-    (F := F) (V := fun x : F ↦ TangentSpace 𝓘(ℝ, F) x)
-  refine .mk isCompact_singleton (by simp) ?_
-  exact
-    { C := C
-      rate := r
-      stable _ := S
-      unstable _ := U
-      mapsTo := by simp [MapsTo]
-      C_pos := hC
-      rate_pos := hr0
-      rate_lt_one := hr1
-      isCompl _ := hSU
-      map_stable x := by rw [mfderiv_toContDiffDiffeomorph]; exact hS
-      map_unstable x := by rw [mfderiv_toContDiffDiffeomorph]; exact hU
-      norm_stable_le x n v hv := by
-        rw [norm_mfderiv_iterate_toContDiffDiffeomorph_apply, norm_tangentSpace_vectorSpace,
-          NormedSpace.fromTangentSpace_apply]
-        exact hs n v hv
-      norm_unstable_le x n v hv := by
-        rw [norm_mfderiv_iterate_toContDiffDiffeomorph_symm_apply, norm_tangentSpace_vectorSpace,
-          NormedSpace.fromTangentSpace_apply]
-        exact hu n v hv }
+    IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} :=
+  A.isHyperbolicSet_singleton_zero_of_hyperbolicSplitting
+    (A.hyperbolicSplittingSingletonZero hSU hS hU hC hr0 hr1 hs hu)
 
 /-- **A bounded two-sided orbit prevents hyperbolicity.** If some `v ≠ 0` has
 `‖Aⁿ v‖ ≤ B` and `‖A⁻ⁿ v‖ ≤ B` for every `n`, then no nonempty set is a hyperbolic set of `A`: at
@@ -147,28 +173,41 @@ theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le (A :
   · rw [norm_mfderiv_iterate_toContDiffDiffeomorph_symm_apply _ _ n x v]
     exact hbwd n
 
+/-- **An eigenvalue of modulus `1` prevents hyperbolicity.** If `A` acts on vectors `u`, `v`, not
+both zero, by the rotation by `θ` (`A u = cos θ • u - sin θ • v`, `A v = sin θ • u + cos θ • v`,
+that is, `A (u + i v) = e^{iθ} (u + i v)` on the complexification), then no nonempty set is a
+hyperbolic set of `A`: the orbits of `u` and `v` under `A` and `A⁻¹`, which rotates by `-θ`, are
+bounded by `‖u‖ + ‖v‖`. -/
+theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_rotation (A : F ≃L[ℝ] F)
+    {Λ : Set F} (hΛ : Λ.Nonempty) {u v : F} (huv : u ≠ 0 ∨ v ≠ 0) {θ : ℝ}
+    (hu : A u = Real.cos θ • u - Real.sin θ • v) (hv : A v = Real.sin θ • u + Real.cos θ • v) :
+    ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
+  -- `A⁻¹` rotates `u`, `v` by `-θ`.
+  have hu' : A.symm u = Real.cos (-θ) • u - Real.sin (-θ) • v := by
+    rw [A.symm_apply_eq, Real.cos_neg, Real.sin_neg, map_sub, map_smul, map_smul, hu, hv]
+    linear_combination (norm := module) (Real.cos_sq_add_sin_sq θ).symm • u
+  have hv' : A.symm v = Real.sin (-θ) • u + Real.cos (-θ) • v := by
+    rw [A.symm_apply_eq, Real.cos_neg, Real.sin_neg, map_add, map_smul, map_smul, hu, hv]
+    linear_combination (norm := module) (Real.cos_sq_add_sin_sq θ).symm • v
+  have hf := norm_iterate_le_of_apply_eq_rotation A hu hv
+  have hb := norm_iterate_le_of_apply_eq_rotation A.symm hu' hv'
+  rcases huv with h | h
+  · exact A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ h
+      (fun n ↦ (hf n).1) (fun n ↦ (hb n).1)
+  · exact A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ h
+      (fun n ↦ (hf n).2) (fun n ↦ (hb n).2)
+
 /-- **A real eigenvalue `±1` prevents hyperbolicity.** If `A v = c v` for some `v ≠ 0` and
 `|c| = 1`, then no nonempty set is a hyperbolic set of `A`: at every point the derivative orbit of
 `v` under `A` and `A⁻¹` has constant norm. -/
 theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul (A : F ≃L[ℝ] F)
     {Λ : Set F} (hΛ : Λ.Nonempty) {v : F} (hv : v ≠ 0) {c : ℝ} (hc : |c| = 1) (hAv : A v = c • v) :
     ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
-  have hc0 : c ≠ 0 := by rintro rfl; simp at hc
-  have hA : Module.End.HasEigenvector (A : F →ₗ[ℝ] F) c v :=
-    Module.End.hasEigenvector_iff.2 ⟨Module.End.mem_eigenspace_iff.2 hAv, hv⟩
-  have hA' : Module.End.HasEigenvector (A.symm : F →ₗ[ℝ] F) c⁻¹ v :=
-    Module.End.hasEigenvector_iff.2
-      ⟨Module.End.mem_eigenspace_iff.2 (by simp [A.symm_apply_eq, hAv, smul_smul, hc0]), hv⟩
-  have hfwd (n : ℕ) : (⇑A)^[n] v = c ^ n • v := by
-    simpa [FunLike.coe_pow_eq_iterate] using hA.pow_apply n
-  have hbwd (n : ℕ) : (⇑A.symm)^[n] v = c⁻¹ ^ n • v := by
-    simpa [FunLike.coe_pow_eq_iterate] using hA'.pow_apply n
-  refine A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ hv (B := ‖v‖)
-    (fun n ↦ ?_) (fun n ↦ ?_)
-  · rw [hfwd]
-    simp [norm_smul, hc]
-  · rw [hbwd]
-    simp [norm_smul, hc]
+  obtain ⟨θ, hcos, hsin⟩ : ∃ θ, Real.cos θ = c ∧ Real.sin θ = 0 := by
+    rcases (abs_eq zero_le_one).1 hc with rfl | rfl
+    exacts [⟨0, by simp⟩, ⟨Real.pi, by simp⟩]
+  exact A.not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_rotation hΛ (Or.inl hv) (v := 0)
+    (θ := θ) (by simp [hAv, hcos, hsin]) (by simp [hsin])
 
 /-- **Linear isometries have no hyperbolic sets.** If `A` preserves norms and `F ≠ 0`, then no
 nonempty set is a hyperbolic set of `A`: every orbit of `A` and of `A⁻¹` has constant norm. This

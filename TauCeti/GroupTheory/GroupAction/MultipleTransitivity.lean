@@ -7,13 +7,16 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import TauCeti.GroupTheory.GroupAction.Transitive
+import Mathlib.GroupTheory.GroupAction.Blocks
+import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Criteria for multiple transitivity
 
-This file collects two criteria for an action to be multiply transitive, and the elementwise form
-of triple transitivity.
+This file collects two criteria for an action to be multiply transitive, the elementwise form of
+triple transitivity, a consequence of double transitivity for the translates of a set, and one for
+the point stabilizers of a normal subgroup.
 
 The full permutation group of a type is `n`-pretransitive for every `n`
 (`Equiv.Perm.isMultiplyPretransitive`). Hence so is every action whose permutation representation
@@ -30,12 +33,24 @@ other points.
 An action is `3`-pretransitive exactly when it carries any three distinct points to any three
 distinct points, as Mathlib's `MulAction.is_two_pretransitive_iff` says for two points.
 
+Let `G` act doubly transitively on `Ω`, let `N` be a normal subgroup of `G` and `a` a point. The
+elements of `N` fixing `a` form a normal subgroup of the stabilizer of `a` in `G`, which is
+transitive on the points other than `a`. So the orbits of the stabilizer of `a` in `N` on these
+points are blocks of a transitive action, and their size divides the number `Nat.card Ω - 1` of
+these points. It also divides the order of the stabilizer of `a` in `N`. If these two numbers are
+coprime, the orbits are points, and the stabilizer of `a` in `N` fixes every point.
+
 ## Main results
 
 * `MulAction.isMultiplyPretransitive_of_surjective_toPermHom`: an action inducing every
   permutation is `n`-pretransitive for every `n`.
 * `MulAction.is_three_pretransitive_iff`: an action is `3`-pretransitive if and only if it moves
   any three distinct points to any three distinct points.
+* `MulAction.exists_mem_smul_set_and_mem_smul_set`: in a `2`-pretransitive action, any two points
+  lie in a common translate of any set with at least two points.
+* `Subgroup.smul_eq_self_of_normal_of_coprime_natCard_stabilizer`: in a `2`-pretransitive action,
+  if the order of the stabilizer of a point `a` in a normal subgroup is coprime to
+  `Nat.card Ω - 1`, then an element of that subgroup fixing `a` fixes every point.
 * `TauCeti.is_two_pretransitive_of_card_eq_succ_of_smul_ne`: a transitive action on `p + 1`
   points, `p` prime, is doubly transitive if some element `a` moves a point that `a ^ p` fixes.
 
@@ -43,6 +58,8 @@ distinct points, as Mathlib's `MulAction.is_two_pretransitive_iff` says for two 
 
 * H. Wielandt, *Finite Permutation Groups*, Academic Press, 1964, Theorem 9.1, for double
   transitivity through a point stabilizer.
+* J. D. Dixon and B. Mortimer, *Permutation Groups*, Graduate Texts in Mathematics 163, Springer,
+  1996, proof of Theorem 7.2E, for the orbits of the point stabilizers of a normal subgroup.
 -/
 
 public section
@@ -86,7 +103,68 @@ theorem is_three_pretransitive_iff :
     fin_cases i
     exacts [h0, h1, h2]
 
+open scoped Pointwise in
+/-- In a `2`-pretransitive action, any two points lie in a common translate of any set with at
+least two points. -/
+@[to_additive /-- In a `2`-pretransitive additive action, any two points lie in a common translate
+of any set with at least two points. -/]
+theorem exists_mem_smul_set_and_mem_smul_set [IsMultiplyPretransitive G α 2] {s : Set α}
+    (hs : s.Nontrivial) (x y : α) : ∃ g : G, x ∈ g • s ∧ y ∈ g • s := by
+  obtain ⟨b, hb, c, hc, hbc⟩ := hs
+  obtain rfl | hxy := eq_or_ne x y
+  · have := isPretransitive_of_is_two_pretransitive (G := G) (α := α)
+    obtain ⟨g, rfl⟩ := exists_smul_eq G b x
+    exact ⟨g, Set.smul_mem_smul_set hb, Set.smul_mem_smul_set hb⟩
+  · obtain ⟨g, rfl, rfl⟩ := is_two_pretransitive_iff.mp ‹_› hbc hxy
+    exact ⟨g, Set.smul_mem_smul_set hb, Set.smul_mem_smul_set hc⟩
+
 end MulAction
+
+namespace Subgroup
+
+open MulAction
+
+/-- Let `G` act doubly transitively on `Ω`, let `N` be a normal subgroup of `G` and `a` a point,
+and suppose that the order of the stabilizer of `a` in `N` is coprime to `Nat.card Ω - 1`. Then
+an element of `N` fixing `a` fixes every point. Indeed, the orbits of the stabilizer of `a` in `N`
+on the other points are permuted transitively by the stabilizer of `a` in `G`, so their common
+size divides the number `Nat.card Ω - 1` of these points. -/
+theorem smul_eq_self_of_normal_of_coprime_natCard_stabilizer {G Ω : Type*} [Group G]
+    [MulAction G Ω] {N : Subgroup G} [N.Normal] [IsMultiplyPretransitive G Ω 2] {a : Ω}
+    (h : (Nat.card (stabilizer N a)).Coprime (Nat.card Ω - 1)) {n : N} (hn : n • a = a) (w : Ω) :
+    n • w = w := by
+  obtain rfl | hw := eq_or_ne w a
+  · exact hn
+  have hwa : w ∈ SubMulAction.ofStabilizer G a := (SubMulAction.mem_ofStabilizer_iff G a).mpr hw
+  -- The stabilizer of `a` in `G` is transitive on the other points, and the elements of `N` in it
+  -- form a normal subgroup `K` of it. So the orbit of `w` under `K` is a block, and its size
+  -- divides the number of points other than `a`.
+  have := isPretransitive_of_is_two_pretransitive (G := G) (α := Ω)
+  have : IsPretransitive (stabilizer G a) (SubMulAction.ofStabilizer G a) :=
+    is_one_pretransitive_iff.mp (SubMulAction.ofStabilizer.isMultiplyPretransitive.mp ‹_›)
+  have hΩ : (orbit (N.subgroupOf (stabilizer G a))
+      (⟨w, hwa⟩ : SubMulAction.ofStabilizer G a)).ncard ∣ Nat.card Ω - 1 := by
+    rcases finite_or_infinite Ω with _ | _
+    · rw [← SubMulAction.nat_card_ofStabilizer_eq G a]
+      exact (IsBlock.orbit_of_normal _).ncard_dvd_card (nonempty_orbit _)
+    · rw [Nat.card_eq_zero_of_infinite, Nat.zero_sub]
+      exact dvd_zero _
+  -- It also divides the order of `K`, which is the order of the stabilizer of `a` in `N`.
+  have hK : (orbit (N.subgroupOf (stabilizer G a))
+      (⟨w, hwa⟩ : SubMulAction.ofStabilizer G a)).ncard ∣ Nat.card (stabilizer N a) := by
+    rw [← index_stabilizer, ← stabilizer_subgroupOf N a, card_subgroupOf_comm]
+    exact index_dvd_card _
+  -- So this orbit is a single point, and `n`, which is in `K`, fixes `w`.
+  obtain ⟨z, hz⟩ := Set.ncard_eq_one.mp ((h.coprime_dvd_left hK).eq_one_of_dvd hΩ)
+  have hn' : (n : G) ∈ stabilizer G a := (smul_def n a).symm.trans hn
+  have hk : (⟨⟨n, hn'⟩, mem_subgroupOf.mpr n.property⟩ : N.subgroupOf (stabilizer G a)) •
+      (⟨w, hwa⟩ : SubMulAction.ofStabilizer G a) = ⟨w, hwa⟩ :=
+    (Set.mem_singleton_iff.mp (hz.subset (mem_orbit _ _))).trans
+      (Set.mem_singleton_iff.mp (hz.subset (mem_orbit_self _))).symm
+  -- Read the equation `hk` in `Ω`: the element of `K` acts as `n` does.
+  simpa [Subgroup.smul_def] using congrArg Subtype.val hk
+
+end Subgroup
 
 namespace TauCeti
 

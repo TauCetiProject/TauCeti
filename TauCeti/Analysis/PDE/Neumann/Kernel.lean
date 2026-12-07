@@ -20,7 +20,7 @@ constant on `Ω`, that is, constant on each connected component of `Ω`. No regu
 needed. This kernel is the eigenspace of the Neumann eigenvalue `0`.
 
 On a bounded Lipschitz domain the number of components is finite, and the dimension of this
-kernel is that number (`TauCeti.W1p.finrank_ker_gradientL_of_isLipschitzDomain`), so the Neumann
+kernel is that number (`TauCeti.W1p.finrank_ker_gradient_of_isLipschitzDomain`), so the Neumann
 eigenvalue `0` has multiplicity the number of components of `Ω`, and is simple for connected `Ω`.
 
 ## Main declarations

@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakMaximumPrinciple
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
@@ -34,6 +36,12 @@ support:
   any `f` with compact support), while its derivative tends to zero (for `f` of class `C¹`);
 * `u` is the **unique** `C²` solution `v` of `-Δv = f` with `v z - G z • ∫ f → 0` at infinity.
 
+The same holds on every two-dimensional real inner product space `E`, such as
+`EuclideanSpace ℝ (Fin 2)`: for a linear isometry `e : E ≃ ℂ` the kernel `G ∘ e` is
+`x ↦ -(2π)⁻¹ log ‖x‖`, whatever `e` is, and the potential `(G ∘ e) ⋆ g` of `g : E → F` is the planar
+potential of `g ∘ e⁻¹` read in the coordinates `e`, because `e` preserves volume
+(`MeasureTheory.convolution_comp_addEquiv`). So it is as smooth as `g` and solves `-Δu = g` on `E`.
+
 Unlike in dimension `n ≥ 3` (`TauCeti.laplacian_newtonianKernel_convolution`), the potential does
 not tend to zero at infinity unless `∫ f = 0`; the logarithmic term `G z • ∫ f` is the correct
 normalization at infinity. Poisson's equation follows from the distributional identity
@@ -56,6 +64,11 @@ holds because a harmonic function on `ℂ` that vanishes at infinity is zero
   infinity.
 * `TauCeti.eq_planarNewtonianKernel_convolution_of_laplacian_eq_neg`: uniqueness among solutions
   with this behaviour at infinity.
+* `TauCeti.planarNewtonianKernel_comp_convolution`,
+  `TauCeti.contDiff_planarNewtonianKernel_comp_convolution` and
+  `TauCeti.laplacian_planarNewtonianKernel_comp_convolution`: the potential `(G ∘ e) ⋆ g` on a
+  real inner product space `E` identified with `ℂ` by a linear isometry `e`, which solves
+  `-Δu = g` on `E`.
 
 ## References
 
@@ -213,6 +226,50 @@ theorem eq_planarNewtonianKernel_convolution_of_laplacian_eq_neg [CompleteSpace 
   refine sub_eq_zero.1 (hw.eq_zero_of_tendsto_cocompact ?_)
   refine hw₀.congr fun z => ?_
   simp
+
+/-! ### In the coordinates of a linear isometry -/
+
+section LinearIsometryEquiv
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] (e : E ≃ₗᵢ[ℝ] ℂ) {g : E → F}
+
+/-- **The planar Newtonian potential in isometric coordinates.** On a real inner product space
+identified with `ℂ` by a linear isometry `e`, the Newtonian potential `(G ∘ e) ⋆ g` with the kernel
+`(G ∘ e) x = -(2π)⁻¹ log ‖x‖` is the planar Newtonian potential of `g ∘ e⁻¹`, read in the
+coordinates `e`. -/
+theorem planarNewtonianKernel_comp_convolution (g : E → F) :
+    (planarNewtonianKernel ∘ e) ⋆ g = (planarNewtonianKernel ⋆ (g ∘ e.symm)) ∘ e := by
+  have h := convolution_comp_addEquiv (lsmul ℝ ℝ) e.toLinearEquiv.toAddEquiv e.measurePreserving
+    e.toHomeomorph.measurableEmbedding planarNewtonianKernel (g ∘ e.symm)
+  have hg : (g ∘ e.symm) ∘ e.toLinearEquiv.toAddEquiv = g := funext fun x ↦ by simp
+  rwa [hg] at h
+
+/-- The planar Newtonian potential in isometric coordinates as an integral:
+`((G ∘ e) ⋆ f)(x) = ∫ G(e y - e x) f(y) dy`. -/
+theorem planarNewtonianKernel_comp_convolution_apply {f : E → ℝ} (x : E) :
+    ((planarNewtonianKernel ∘ e) ⋆ f) x = ∫ y, planarNewtonianKernel (e y - e x) * f y := by
+  rw [convolution_eq_swap]
+  simp [planarNewtonianKernel_sub_comm (e x)]
+
+/-- The planar Newtonian potential `(G ∘ e) ⋆ g` of a `C^k` function `g` with compact support, in
+the coordinates of a linear isometry `e`, is `C^k`. -/
+theorem contDiff_planarNewtonianKernel_comp_convolution {k : ℕ∞} (hg : ContDiff ℝ k g)
+    (hc : HasCompactSupport g) : ContDiff ℝ k ((planarNewtonianKernel ∘ e) ⋆ g) :=
+  hc.contDiff_convolution_right _ (locallyIntegrable_planarNewtonianKernel_comp e) hg
+
+/-- **Poisson's equation on a two-dimensional inner product space.** For a linear isometry
+`e : E ≃ ℂ` and `g` of class `C²` with compact support on `E`, the Newtonian potential
+`u = (G ∘ e) ⋆ g`, with kernel `-(2π)⁻¹ log ‖x‖`, satisfies `-Δu = g`. -/
+theorem laplacian_planarNewtonianKernel_comp_convolution [CompleteSpace F] (hg : ContDiff ℝ 2 g)
+    (hc : HasCompactSupport g) : Δ ((planarNewtonianKernel ∘ e) ⋆ g) = -g := by
+  rw [planarNewtonianKernel_comp_convolution, laplacian_comp_linearIsometryEquiv_right,
+    laplacian_planarNewtonianKernel_convolution (hg.comp e.symm.contDiff)
+      (hc.comp_homeomorph e.symm.toHomeomorph)]
+  ext x
+  simp
+
+end LinearIsometryEquiv
 
 variable {f : ℂ → ℝ}
 

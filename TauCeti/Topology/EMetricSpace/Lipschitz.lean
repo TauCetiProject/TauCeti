@@ -34,6 +34,9 @@ Lipschitz (`LocallyLipschitzOn.exists_open_cover_lipschitzOnWith`), and shows
 image, that composing a function locally Lipschitz on a set with a locally Lipschitz map keeps it
 locally Lipschitz on that set.
 
+`LipschitzWith.pi` assembles maps into a finite product with the sup extended metric from a
+common coordinate bound, and `LipschitzWith.piMap` applies this bound to `Pi.map`.
+
 `LipschitzOnWith.closure_of_continuousWithinAt` extends a Lipschitz bound to the closure when
 continuity is supplied only at the added points. `LipschitzOnWith.Icc_of_Ico` specializes this
 to a half-open real interval. `LipschitzOnWith.edist_apply_min_le` controls a backward time clamp.
@@ -78,6 +81,23 @@ theorem LipschitzWith.uncurry_of_edist_le_add {α β γ : Type*} [PseudoEMetricS
   simpa only [one_add_one_eq_two] using
     LipschitzWith.uncurry (fun b ↦ .of_edist_le fun a a' ↦ by simpa using h a b a' b)
       (fun a ↦ .of_edist_le fun b b' ↦ by simpa using h a b a b')
+
+/-- A family of `K`-Lipschitz maps with a common domain gives a `K`-Lipschitz map into the
+finite product with the sup extended metric. -/
+protected theorem LipschitzWith.pi {ι α : Type*} [Fintype ι] [PseudoEMetricSpace α]
+    {Y : ι → Type*} [∀ i, PseudoEMetricSpace (Y i)] {K : ℝ≥0} {f : ∀ i, α → Y i}
+    (hf : ∀ i, LipschitzWith K (f i)) : LipschitzWith K (fun x i ↦ f i x) :=
+  fun x y ↦ edist_pi_le_iff.mpr fun i ↦ hf i x y
+
+/-- If each coordinate map is `K`-Lipschitz, then `Pi.map` is `K`-Lipschitz for the
+sup extended metrics on the finite products. -/
+protected theorem LipschitzWith.piMap {ι : Type*} [Fintype ι] {X Y : ι → Type*}
+    [∀ i, PseudoEMetricSpace (X i)] [∀ i, PseudoEMetricSpace (Y i)]
+    {K : ℝ≥0} {f : ∀ i, X i → Y i} (hf : ∀ i, LipschitzWith K (f i)) :
+    LipschitzWith K (Pi.map f) :=
+  LipschitzWith.pi fun i ↦ by
+    simpa only [Pi.map_apply, Function.comp_def, Function.eval_apply, mul_one] using
+      (hf i).comp (LipschitzWith.eval i)
 
 /-- A Lipschitz bound extends to the closure if the prescribed values at the added points are
 continuous limits from the original set. Continuity on the original set follows from the bound. -/

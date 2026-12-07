@@ -7,9 +7,12 @@ module
 
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Trace.Defs
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.LinearAlgebra.Matrix.Polynomial
 import TauCeti.RingTheory.AdjoinRoot.Charpoly
 
 /-!
@@ -38,6 +41,9 @@ for `g` running through the monic polynomials of a fixed large degree, vanish wh
 
 ## Main results
 
+* `AdjoinRoot.trace_mk_eq_trace_aeval_companion` computes the trace using the companion matrix.
+* `AdjoinRoot.map_trace_mk_eq_sum_roots_of_splits` sums the values at the roots in a splitting
+  domain, with multiplicity.
 * `AdjoinRoot.trace_algebraMap`: `Tr_g(x) = deg g · x` for a scalar `x`.
 * `AdjoinRoot.trace_mk_eq_sum`: `Tr_g(f) = ∑ f_i p_i`.
 * `AdjoinRoot.trace_root_pow_mul`, `AdjoinRoot.trace_mk_mul`: additivity along products of monic
@@ -59,6 +65,26 @@ open Polynomial Finset
 namespace AdjoinRoot
 
 variable {R : Type*} [CommRing R]
+
+/-- The trace of a polynomial modulo monic `g` is the matrix trace of that polynomial
+evaluated at the companion matrix of `g`. -/
+theorem trace_mk_eq_trace_aeval_companion {g : R[X]} (hg : g.Monic) (f : R[X]) :
+    Algebra.trace R (AdjoinRoot g) (mk g f) = (aeval g.companion f).trace := by
+  rw [Algebra.trace_eq_matrix_trace (powerBasis' hg).basis, ← aeval_eq,
+    ← aeval_algHom_apply, Polynomial.leftMulMatrix_root_eq_companion hg]
+  -- The power basis of a monic polynomial has dimension g.natDegree by definition, so
+  -- its trace and the companion trace sum over the same finite index type.
+  rfl
+
+/-- In any domain where the monic modulus splits, the trace is the sum of the values of
+the polynomial at the roots of the modulus, counted with multiplicity. -/
+theorem map_trace_mk_eq_sum_roots_of_splits {S : Type*} [CommRing S] [IsDomain S]
+    (φ : R →+* S) {g : R[X]} (hg : g.Monic) (hs : (g.map φ).Splits) (f : R[X]) :
+    φ (Algebra.trace R (AdjoinRoot g) (mk g f)) = ((g.map φ).roots.map (f.map φ).eval).sum := by
+  have hc : (g.companion.map φ).charpoly = g.map φ := by
+    rw [Matrix.charpoly_map, Polynomial.charpoly_companion hg]
+  rw [trace_mk_eq_trace_aeval_companion hg, AddMonoidHom.map_trace, ← Matrix.aeval_map,
+    Matrix.trace_aeval_eq_sum_roots_charpoly_of_splits (hc ▸ hs), hc]
 
 /-- For monic `g`, the trace of a scalar `x` in `AdjoinRoot g` is `deg g · x`, since `AdjoinRoot g`
 is free of rank `deg g`. -/

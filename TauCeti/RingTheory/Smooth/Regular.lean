@@ -32,7 +32,8 @@ regularity ascends by `TauCeti.IsRegularLocalRing.of_flat_of_formallyUnramified`
 
 * `TauCeti.isRegularLocalRing_localization_of_isSmoothAt`: the localization of a finitely
   presented algebra over a regular ring at a prime where it is smooth is a regular local ring;
-* `TauCeti.IsRegularRing.of_smooth`: a smooth algebra over a regular ring is a regular ring.
+* `TauCeti.IsRegularRing.of_smooth`: a smooth algebra over a regular ring is a regular ring, and
+  `TauCeti.isRegularRing_quotient_map_of_smooth`: so is `S ⧸ I S` when `R ⧸ I` is regular.
 * `TauCeti.IsRegularLocalRing.of_formallySmooth`: a local algebra, essentially of finite type and
   formally smooth over a regular ring, is a regular local ring.
 * `TauCeti.Excellence.mem_regularLocus_of_mem_smoothLocus`: a prime of an algebra essentially of
@@ -51,6 +52,7 @@ public section
 namespace TauCeti
 
 open KaehlerDifferential
+open scoped TensorProduct
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
@@ -105,6 +107,13 @@ theorem isRegularLocalRing_localization_of_isSmoothAt [IsRegularRing R]
 theorem IsRegularRing.of_smooth [IsRegularRing R] [Algebra.Smooth R S] : IsRegularRing S where
   __ := Algebra.FiniteType.isNoetherianRing R S
   isRegularLocalRing_localization q _ := isRegularLocalRing_localization_of_isSmoothAt (R := R) q
+
+/-- If `S` is smooth over `R` and `R ⧸ I` is a regular ring, then so is `S ⧸ I S`: it is the base
+change `(R ⧸ I) ⊗[R] S`, which is smooth over `R ⧸ I`. -/
+theorem isRegularRing_quotient_map_of_smooth [Algebra.Smooth R S] (I : Ideal R)
+    [IsRegularRing (R ⧸ I)] : IsRegularRing (S ⧸ I.map (algebraMap R S)) := by
+  have := IsRegularRing.of_smooth (R := R ⧸ I) (S := (R ⧸ I) ⊗[R] S)
+  exact .of_ringEquiv (Algebra.TensorProduct.quotIdealMapEquivQuotTensor S I).toRingEquiv.symm
 
 /-- A local algebra, essentially of finite type and formally smooth over a regular ring, is a
 regular local ring: it is the localization at a prime of a finitely presented algebra which is

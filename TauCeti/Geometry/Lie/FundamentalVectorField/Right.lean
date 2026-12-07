@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Tangent.LieEquiv
 public import TauCeti.Geometry.Manifold.Algebra.LeftToRight
 import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.VectorField.Related
@@ -295,7 +296,8 @@ private theorem mfderiv_op_smul_const [ContMDiffMul I 1 G] (x : M) (g : G) :
     mfderiv I I' (fun h : G => op h • x) g =
       (mfderiv I I' (fun h : G => op h • (op g • x)) 1).comp (mfderiv I I (g⁻¹ * ·) g) := by
   let φ : G ≃ₘ^(1 : ℕ∞ω)⟮I, I⟯ G := Diffeomorph.smul I I 1 g⁻¹
-  have hcomp := φ.mfderiv_comp_diffeomorph (K := I') one_ne_zero (fun h : G => op h • (op g • x)) g
+  have hcomp := (φ.isLocalDiffeomorph g).mfderiv_comp (I' := I') one_ne_zero
+    (fun h : G => op h • (op g • x))
   rw [op_smul_comp_smul_inv (I := I) x g] at hcomp
   have hφg : φ g = 1 := inv_mul_cancel g
   rw [hcomp, mfderiv_congr_point (I := I) (I' := I') hφg,
@@ -315,8 +317,8 @@ if the derivative at `1` of `h ↦ op h • (op g • x)` is injective. -/
 theorem injective_mfderiv_op_smul_const_iff [ContMDiffMul I 1 G] {x : M} {g : G} :
     Injective (mfderiv I I' (fun h : G => op h • x) g) ↔
       Injective (mfderiv I I' (fun h : G => op h • (op g • x)) 1) := by
-  have h := (Diffeomorph.smul I I 1 g⁻¹).mfderiv_comp_diffeomorph_injective_iff (K := I')
-    one_ne_zero (f := fun h : G => op h • (op g • x)) (x := g)
+  have h := ((Diffeomorph.smul I I 1 g⁻¹).isLocalDiffeomorph g).injective_mfderiv_comp_iff
+    (I' := I') one_ne_zero (g := fun h : G => op h • (op g • x))
   rw [op_smul_comp_smul_inv (I := I) x g, Diffeomorph.smul_apply, smul_eq_mul, inv_mul_cancel] at h
   exact h
 

@@ -73,15 +73,16 @@ theorem depth_eq_zero_iff_exists_isMaximal :
     depth (ModuleCat.of R N) = 0 ↔ ∃ (𝔫 : Ideal S) (_ : 𝔫.IsMaximal),
       depth (ModuleCat.of (Localization.AtPrime 𝔫) (LocalizedModule 𝔫.primeCompl N)) = 0 := by
   have : IsNoetherianRing S := .of_finite R S
-  rw [depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes]
+  rw [Ideal.FG.depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes (IsNoetherian.noetherian _)]
   refine ⟨fun h ↦ ?_, fun ⟨𝔫, _, h𝔫⟩ ↦ ?_⟩
   · obtain ⟨𝔫, h𝔫, hcomap⟩ := IsAssociatedPrime.exists_isAssociatedPrime_comap_eq (S := S) h
     have := h𝔫.isPrime
     -- `𝔫` lies over the maximal ideal of `R`, so it is maximal since `S` is integral over `R`.
     have : 𝔫.IsMaximal := Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := R) 𝔫
       (by rw [Ideal.under_def, hcomap]; exact maximalIdeal.isMaximal R)
-    exact ⟨𝔫, this, TauCeti.depth_localizedModule_eq_zero_iff.2 h𝔫⟩
-  · have hass := (TauCeti.depth_localizedModule_eq_zero_iff (M := N)).1 h𝔫
+    exact ⟨𝔫, this, (Ideal.FG.depth_localizedModule_eq_zero_iff (IsNoetherian.noetherian 𝔫)).2 h𝔫⟩
+  · have hass :=
+      (Ideal.FG.depth_localizedModule_eq_zero_iff (M := N) (IsNoetherian.noetherian 𝔫)).1 h𝔫
     exact Ideal.comap_eq_maximalIdeal_of_isIntegral (R := R) 𝔫 ▸ IsAssociatedPrime.comap hass
 
 variable [Module.Finite S N]

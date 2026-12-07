@@ -106,8 +106,8 @@ theorem iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_eq_of_one_
   classical
   let q (i : κ) : {j : κ // j ≠ b} := if hi : i = b then ⟨a, hab⟩ else ⟨i, hi⟩
   let g (j : {j : κ // j ≠ b}) := x j
-  have hg : MeasurableEmbedding g := MeasurableEmbedding.of_injective_of_countable
-    (measurable_of_countable _) (fun i j h ↦ Subtype.ext (hx i.property j.property h))
+  have hg : MeasurableEmbedding g :=
+    measurableEmbedding_iff_injective.2 fun i j h ↦ Subtype.ext (hx i.property j.property h)
   have hv : MeasurableEmbedding (Subtype.val : {j : κ // j ≠ b} → κ) :=
     MeasurableEmbedding.subtypeVal (s := {b}ᶜ) (measurableSet_singleton b).compl
   have hvq : Subtype.val ∘ q = update id b a := by

@@ -109,9 +109,7 @@ theorem isRegularRing_affineBlowup_maximalIdeal (hdim : ringKrullDim A = 2) {x y
     (hxy : Ideal.span {x, y} = maximalIdeal A) (S : Type*) [CommRing S] [Algebra A S]
     [IsLocalization.Away x S] : IsRegularRing ((maximalIdeal A).affineBlowup x S) := by
   -- A pair generating the maximal ideal of a two-dimensional regular local ring is regular.
-  have hreg : IsRegular A [x, y] := isRegular_of_ofList_eq_maximalIdeal
-    (by simpa [Ideal.ofList_cons, Ideal.ofList_singleton, ← Ideal.span_insert] using hxy)
-    (by simp [spanFinrank_maximalIdeal_eq_two hdim])
+  have hreg : IsRegular A [x, y] := isRegular_of_span_pair_eq_maximalIdeal hdim hxy
   have : IsRegularRing S := IsRegularRing.of_isLocalization (Submonoid.powers x) S
   have : IsRegularRing (A ⧸ Ideal.span {x, y}) := by
     rw [hxy]

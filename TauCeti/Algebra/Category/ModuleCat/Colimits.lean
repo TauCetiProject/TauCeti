@@ -48,6 +48,8 @@ the homology of a space exhausted by subspaces whose successive relative homolog
   span its point.
 * `TauCeti.ModuleCat.colimit_linearMap_ext`: two linear maps out of a colimit of modules agree as
   soon as they agree on the image of every member of the diagram.
+* `TauCeti.ModuleCat.isZero_of_isColimit_of_forall_exists_apply_eq_zero`: a colimit of modules
+  vanishes when every element of every term is killed by some map of the diagram.
 * `TauCeti.ModuleCat.hom_ext_of_isColimit_cofan`: morphisms into a coproduct of modules are
   detected by a family of maps out of it that is injective on one summand and vanishes on the
   others.
@@ -116,6 +118,19 @@ theorem colimit_linearMap_ext {J : Type*} [Category* J] {F : J ⥤ ModuleCat.{v}
       simpa only [_root_.ModuleCat.hom_comp, _root_.ModuleCat.hom_ofHom, LinearMap.comp_apply]
         using h j y)
   simpa only [_root_.ModuleCat.hom_ofHom] using congrArg _root_.ModuleCat.Hom.hom hφψ
+
+/-- **A colimit of modules vanishes when every element is killed by the diagram.** The colimit of a
+diagram of modules is a zero object when every element of every term is sent to zero by some map of
+the diagram out of that term. -/
+theorem isZero_of_isColimit_of_forall_exists_apply_eq_zero {J : Type*} [Category* J]
+    {F : J ⥤ ModuleCat.{v} R} (hF : ∀ j (x : F.obj j), ∃ (i : J) (f : j ⟶ i), F.map f x = 0)
+    {c : Cocone F} (hc : IsColimit c) : IsZero c.pt := by
+  rw [IsZero.iff_id_eq_zero]
+  refine hc.hom_ext fun j ↦ ?_
+  ext x
+  obtain ⟨i, f, hf⟩ := hF j x
+  simp only [Category.comp_id, comp_zero, _root_.ModuleCat.hom_zero, LinearMap.zero_apply]
+  rw [← c.w f, _root_.ModuleCat.comp_apply, hf, map_zero]
 
 /-- **Morphisms into a coproduct of modules are detected by a diagonal family.** Let `c` be a
 coproduct cofan of a family `X` of modules, and let `φ i : c.pt ⟶ Y i` be morphisms such that

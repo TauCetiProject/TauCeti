@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 
 /-!
 # Change of variables on an interval with a nonvanishing derivative
@@ -33,6 +35,11 @@ a radial integral against `ρ dρ` over `(0, √c)` into half an integral over `
 `s = (c - a t) / b` exchanges `(0, c / a)` and `(0, c / b)` at the cost of the factor `b / a`
 (`MeasureTheory.setLIntegral_Ioo_comp_sub_mul_div`). These are the radial steps of computing areas
 in polar coordinates.
+
+The substitution `t = cos θ` on `[0, 1]` is also provided for functions into any real normed
+space by `intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`. It is adapted from
+`integral_unit_eq_integral_cos` in `DLMF/Struve/Poisson.lean` of lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>).
 -/
 
 public section
@@ -146,5 +153,20 @@ theorem integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero (ht : t₁ ≤ t₂)
       exact (h₁.trans h₂).le
   rw [integral_of_le hab, integral_Ioc_eq_integral_Ioo, ← himage,
     integral_image_eq_integral_abs_deriv_smul_of_ne_zero (convex_Ioo t₁ t₂) hf' hf'0 g]
+
+/-- The substitution `t = cos θ` on `[0, 1]`: `∫₀¹ g(t) dt = ∫₀^{π/2} sin θ g(cos θ) dθ`. -/
+theorem integral_zero_one_eq_integral_sin_smul_comp_cos (g : ℝ → F) :
+    ∫ t in (0 : ℝ)..1, g t = ∫ θ in (0 : ℝ)..Real.pi / 2, Real.sin θ • g (Real.cos θ) := by
+  have h := integral_deriv_smul_comp_of_deriv_nonpos (f := Real.cos)
+    (f' := fun θ => -Real.sin θ) (g := g) (a := 0) (b := Real.pi / 2)
+    Real.continuous_cos.continuousOn (fun θ _ => Real.hasDerivAt_cos θ) (fun θ hθ => by
+      simp only [min_eq_left (by positivity : (0 : ℝ) ≤ Real.pi / 2),
+        max_eq_right (by positivity : (0 : ℝ) ≤ Real.pi / 2)] at hθ
+      exact neg_nonpos.2 (Real.sin_pos_of_pos_of_lt_pi hθ.1
+        (by linarith [hθ.2, Real.pi_pos])).le)
+  simp only [Function.comp_apply, Real.cos_zero, Real.cos_pi_div_two, neg_smul,
+    integral_neg] at h
+  rw [integral_symm 0 1] at h
+  exact neg_injective h.symm
 
 end intervalIntegral

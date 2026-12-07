@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Topology.Algebra.Support.Complex
 
 /-!
 # Complex-valued smooth functions on real manifolds
@@ -191,6 +192,33 @@ theorem support_ofReal (f : C^n⟮I, M; ℝ⟯) : Function.support (ofReal f) = 
 @[simp]
 theorem tsupport_ofReal (f : C^n⟮I, M; ℝ⟯) : tsupport (ofReal f) = tsupport f := by
   rw [tsupport, support_ofReal, tsupport]
+
+/-- The inclusion of real functions into complex ones preserves and reflects compact support. -/
+@[simp]
+theorem hasCompactSupport_ofReal {f : C^n⟮I, M; ℝ⟯} :
+    HasCompactSupport (ofReal f) ↔ HasCompactSupport f := by
+  rw [HasCompactSupport, tsupport_ofReal, HasCompactSupport]
+
+/-- The real part of a compactly supported complex-valued function has compact support: the form of
+`HasCompactSupport.re` for `ContMDiffMap.re`. -/
+theorem hasCompactSupport_re {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f) :
+    HasCompactSupport f.re :=
+  hf.re
+
+/-- The imaginary part of a compactly supported complex-valued function has compact support: the
+form of `HasCompactSupport.im` for `ContMDiffMap.im`. -/
+theorem hasCompactSupport_im {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f) :
+    HasCompactSupport f.im :=
+  hf.im
+
+/-- Multiplying a complex-valued function `g` by a real function equal to `1` on the support of `g`
+does not change `g`. -/
+theorem ofReal_mul_eq_self_of_eqOn_one {χ : C^n⟮I, M; ℝ⟯} {g : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hχ : Set.EqOn χ 1 (Function.support g)) : ofReal χ * g = g := by
+  ext x
+  by_cases hx : x ∈ Function.support g
+  · simp [hχ hx]
+  · simp [Function.notMem_support.1 hx]
 
 @[simp]
 theorem ofReal_re (f : C^n⟮I, M; ℝ⟯) : (ofReal f).re = f := by

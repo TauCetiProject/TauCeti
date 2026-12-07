@@ -92,6 +92,15 @@ theorem permutationLocalSystem_map_single (hp : IsCoveringMap p) (R : Type v) [R
   rw [permutationLocalSystem_map_apply, Finsupp.lmapDomain_apply,
     Finsupp.mapDomain_single]
 
+/-- Transport along a path class sends each basis vector to the basis vector of the end point of
+its lift. -/
+theorem permutationLocalSystem_transport_single (hp : IsCoveringMap p) (R : Type v) [Ring R]
+    {x y : B} (γ : Path.Homotopic.Quotient x y) (e : p ⁻¹' {x}) (r : R) :
+    (hp.permutationLocalSystem R).transport γ (Finsupp.single e r) =
+      Finsupp.single (hp.monodromy γ e) r :=
+  (TauCeti.LocalCoefficientSystem.transport_apply _ _ _).trans
+    (hp.permutationLocalSystem_map_single R _ e r)
+
 section Transfer
 
 variable (hp : IsCoveringMap p) (R : Type u) [Ring R]

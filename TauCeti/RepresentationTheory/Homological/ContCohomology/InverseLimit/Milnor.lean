@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExactCochains.Lifting
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Milnor.Basic
-public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler
+public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler.Basic
 
 /-!
 # Tate's inverse-limit sequence for continuous cohomology

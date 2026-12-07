@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RingTheory.TotallySplit
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
 /-!
 # Restriction of scalars for Hodge–Tate maps and jumps
@@ -168,17 +169,18 @@ private theorem hodgeTateMaps.restrictScalarsSum_injective (u : ℤ) :
     Function.Injective
       (hodgeTateMaps.restrictScalarsSum (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u) := by
   rw [injective_iff_map_eq_zero]; intro g hg
-  let emb : (R →ₐ[R₀] PadicAlgCl p) → (R →* ℂ_[p]) :=
-    fun φ ↦ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp (φ : R →+* PadicAlgCl p)).toMonoidHom
-  have hlin : LinearIndependent ℂ_[p] (fun φ ↦ (emb φ : R → ℂ_[p])) :=
-    (linearIndependent_monoidHom R ℂ_[p]).comp emb fun _ _ h ↦ AlgHom.ext fun r ↦
-      FaithfulSMul.algebraMap_injective (PadicAlgCl p) ℂ_[p] (DFunLike.congr_fun h r)
-  ext φ t; refine Fintype.linearIndependent_iff.mp hlin (fun ψ ↦ (g ψ).val t) ?_ φ; ext r
+  ext φ t
+  refine Fintype.linearIndependent_iff.mp
+    (TauCeti.linearIndependent_algebraMap_comp_algHom (R₀ := R₀) (R := R) (K := PadicAlgCl p)
+      (L := ℂ_[p]))
+    (fun ψ ↦ (g ψ).val t) ?_ φ
+  ext r
   have h0 : ∑ ψ : R →ₐ[R₀] PadicAlgCl p, (g ψ).val (r • t) = 0 :=
     congrArg (fun f : hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u ↦ f.val (r • t)) hg
   rw [Pi.zero_apply, ← h0, Finset.sum_apply]
-  exact Finset.sum_congr rfl fun ψ _ ↦ by
-    rw [(g ψ).val.map_smulₛₗ r t, Pi.smul_apply, smul_eq_mul, mul_comm]; rfl
+  refine Finset.sum_congr rfl fun ψ _ ↦ ?_
+  rw [(g ψ).val.map_smulₛₗ r t]
+  simp [mul_comm]
 
 variable [Algebra.IsFiniteSplit (PadicAlgCl p) (PadicAlgCl p ⊗[R₀] R)]
 

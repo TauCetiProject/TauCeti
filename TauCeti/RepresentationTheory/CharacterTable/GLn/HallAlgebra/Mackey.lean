@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Expect
 public import TauCeti.LinearAlgebra.End.Invariant
-public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Module.Projective

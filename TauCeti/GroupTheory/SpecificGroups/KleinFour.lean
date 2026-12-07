@@ -8,17 +8,15 @@ module
 public import Mathlib.GroupTheory.SpecificGroups.KleinFour
 
 /-!
-# Klein four-groups: transport along isomorphisms, and the product of all elements
+# Klein four-groups: transport along isomorphisms
 
 Being a Klein four-group, that is having order four and exponent two, is invariant under group
-isomorphism. In a commutative Klein four-group `{1, x, y, xy}` the product of all four elements is
-`x² y² = 1`.
+isomorphism.
 
 ## Main results
 
 * `MulEquiv.isKleinFour_congr`: of two isomorphic groups, one is a Klein four-group if and only
   if the other is.
-* `IsKleinFour.prod_univ_eq_one`: the product of all elements of a Klein four-group is `1`.
 -/
 
 public section
@@ -38,22 +36,3 @@ theorem _root_.MulEquiv.isKleinFour_congr (e : G ≃* H) : IsKleinFour G ↔ IsK
     fun ⟨h4, h2⟩ ↦ ⟨hcard ▸ h4, hexp ▸ h2⟩⟩
 
 end TauCeti
-
-namespace IsKleinFour
-
-variable {G : Type*} [CommGroup G] [Fintype G] [IsKleinFour G]
-
-/-- **The product of all elements of a Klein four-group is `1`**: they are `1`, `x`, `y` and
-`x * y` for any two distinct nonidentity elements `x` and `y`. -/
-@[to_additive
-  /-- **The sum of all elements of a Klein four-group is `0`**: they are `0`, `x`, `y` and `x + y`
-  for any two distinct nonzero elements `x` and `y`. -/]
-theorem prod_univ_eq_one : ∏ g : G, g = 1 := by
-  classical
-  obtain ⟨x, hx, y, hy, hxy⟩ :=
-    (Finset.one_lt_card (s := Finset.univ.erase (1 : G))).1 (by simp)
-  rw [← IsKleinFour.eq_finset_univ (Finset.ne_of_mem_erase hx) (Finset.ne_of_mem_erase hy) hxy]
-  simp [Finset.prod_insert, Finset.ne_of_mem_erase hx, Finset.ne_of_mem_erase hy, hxy,
-    mul_eq_one_iff_eq_inv, IsKleinFour.inv_eq_self, mul_mul_mul_comm x y, IsKleinFour.mul_self]
-
-end IsKleinFour

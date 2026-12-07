@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.MorseInequalities
 public import TauCeti.Geometry.Manifold.Morse.CWModel
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 import TauCeti.Geometry.Manifold.Morse.Cell.Band
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 import TauCeti.Geometry.Manifold.Morse.Inequalities
@@ -154,10 +155,9 @@ theorem IsMorse.exists_cwComplex_criticalCount_eq_bettiNumber_add_coeff (hf : Is
         (bettiNumber k M j + ((1 + X) * ∑ i ∈ Finset.range (finrank ℝ E), monomial i (finrank k
           (LinearMap.range ((cellularChainComplex (univ : Set W) (ModuleCat.of k k)).d (i + 1)
             i).hom))).coeff j : ℕ) := by
-  obtain ⟨W, _, _, _, _, ⟨e⟩, hcell⟩ := hf.exists_finite_cwComplex_homotopyEquiv
+  obtain ⟨W, _, _, _, _, e, c, -⟩ := hf.exists_finite_cwComplex_homotopyEquiv
   have hcount (m : ℕ) : ENat.card (cell (univ : Set W) m) = criticalCount I f m := by
-    obtain ⟨c⟩ := hcell m
-    rw [ENat.card_congr c, ENat.card_coe_set_eq, criticalCount_def]
+    rw [ENat.card_congr (c m), ENat.card_coe_set_eq, criticalCount_def]
   have hempty (i : ℕ) (hi : finrank ℝ E < i) : IsEmpty (cell (univ : Set W) i) := by
     rw [← ENat.card_eq_zero_iff_empty, hcount, criticalCount_eq_zero_of_finrank_lt hi]
   refine ⟨W, _, ‹_›, ‹_›, ‹_›, ⟨e⟩, hcount, fun k _ j ↦ ?_⟩

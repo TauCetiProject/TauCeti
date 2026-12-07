@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Ideal.Span
 
-import TauCeti.Algebra.Ring.FrobeniusLift
+import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Algebra.Ring.GeomSum
 import Mathlib.Tactic.LinearCombination
 

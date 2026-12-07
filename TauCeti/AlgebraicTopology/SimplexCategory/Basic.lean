@@ -64,6 +64,22 @@ theorem gluingInr_apply (X : SimplexCategory) (Y : SimplexCategory) (i : Fin (Y.
   ext
   simp [gluingInr, subinterval, Nat.add_comm]
 
+/-- Gluing a singleton on the right leaves the first inclusion an equality map. -/
+@[simp]
+theorem gluingInl_mk_zero_right (X : SimplexCategory) :
+    gluingInl X ⦋0⦌ = eqToHom (by cases X; simp) := by
+  apply Hom.ext
+  ext i : 2
+  simp
+
+/-- Gluing a singleton on the left leaves the second inclusion an equality map. -/
+@[simp]
+theorem gluingInr_mk_zero_left (Y : SimplexCategory) :
+    gluingInr ⦋0⦌ Y = eqToHom (by cases Y; simp) := by
+  apply Hom.ext
+  ext i : 2
+  simp [eqToHom_toOrderHom, Fin.ext_iff]
+
 /-- The last vertex of the first factor is the first vertex of the second. -/
 theorem gluingInl_last_eq_gluingInr_zero (X : SimplexCategory) (Y : SimplexCategory) :
     (gluingInl X Y).toOrderHom (Fin.last _) = (gluingInr X Y).toOrderHom 0 := by
@@ -86,5 +102,18 @@ theorem gluing_hom_ext {X : SimplexCategory} {Y : SimplexCategory} {Z : SimplexC
     have h := congrArg (fun k ↦ k.toOrderHom ⟨i.val - X.len, by omega⟩) hr
     have he : X.len + (i.val - X.len) = i.val := by omega
     simpa [he] using h
+
+/-- Degeneracy maps in equal dimensions with numerically equal collapsed indices are
+heterogeneously equal. -/
+lemma σ_heq_of_eq {n m : ℕ} (h : n = m) {i : Fin (n + 1)} {j : Fin (m + 1)}
+    (hij : i.val = j.val) : HEq (σ i) (σ j) := by
+  subst h
+  exact heq_of_eq (congrArg σ (Fin.ext hij))
+
+/-- Transport along an object equality in `SimplexCategory` preserves vertex indices. -/
+lemma eqToHom_toOrderHom_val {x y : SimplexCategory} (h : x = y) (i : Fin (x.len + 1)) :
+    ((eqToHom h).toOrderHom i).val = i.val := by
+  subst h
+  rfl
 
 end SimplexCategory

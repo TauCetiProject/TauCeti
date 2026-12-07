@@ -38,7 +38,9 @@ The Fourier modes `e^(ikx) = z ^ k` satisfy `∂ₓ z ^ k = i k z ^ k`
 (`TauCeti.mvfderiv_clm_pow_coe_circleRotationField`, read through a real-linear map), so their real
 and imaginary parts `cos (kx)` and `sin (kx)` are eigenfunctions of the Laplacian,
 `Δ cos (kx) = -k² cos (kx)` and `Δ sin (kx) = -k² sin (kx)`
-(`TauCeti.laplaceBeltrami_clm_pow_coe_circle`).
+(`TauCeti.laplaceBeltrami_clm_pow_coe_circle`). Since `z ^ (-k)` is the complex conjugate of
+`z ^ k` on the circle, the same holds for every integer frequency
+(`TauCeti.laplaceBeltrami_clm_zpow_coe_circle`).
 
 ## Main definitions
 
@@ -59,7 +61,8 @@ and imaginary parts `cos (kx)` and `sin (kx)` are eigenfunctions of the Laplacia
   circle.
 * `TauCeti.mvfderiv_clm_pow_coe_circleRotationField`: `∂ₓ L (z ^ k) = L (i k z ^ k)`.
 * `TauCeti.laplaceBeltrami_clm_pow_coe_circle`: `Δ L (z ^ k) = -k² L (z ^ k)`, in particular
-  `Δ cos (kx) = -k² cos (kx)` and `Δ sin (kx) = -k² sin (kx)` for the real and imaginary parts.
+  `Δ cos (kx) = -k² cos (kx)` and `Δ sin (kx) = -k² sin (kx)` for the real and imaginary parts;
+  `TauCeti.laplaceBeltrami_clm_zpow_coe_circle` is the same for integer frequencies `k`.
 
 ## References
 
@@ -275,5 +278,35 @@ theorem laplaceBeltrami_clm_pow_coe_circle (L : ℂ →L[ℝ] ℝ) (k : ℕ) (z 
     linear_combination (k : ℂ) ^ 2 * (z : ℂ) ^ k * Complex.I_sq
   simp only [L', ContinuousLinearMap.coe_comp, Function.comp_apply,
     ContinuousLinearMap.mul_apply', h, map_smul, smul_eq_mul]
+
+/-- On the circle a Fourier mode of negative frequency is the conjugate of the mode of the opposite
+frequency: read through a real-linear map `L`, the mode `z ↦ L (z ^ k)` for `k : ℤ` is the mode
+`z ↦ L' (z ^ |k|)` for the real-linear map `L'`, which is `L` or `L ∘ conj`. -/
+private theorem exists_clm_zpow_coe_circle_eq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (L : ℂ →L[ℝ] F) (k : ℤ) :
+    ∃ L' : ℂ →L[ℝ] F, ∀ q : sphere (0 : ℂ) 1, L ((q : ℂ) ^ k) = L' ((q : ℂ) ^ k.natAbs) := by
+  rcases Int.natAbs_eq k with hk | hk
+  · exact ⟨L, fun q ↦ by rw [← zpow_natCast, ← hk]⟩
+  · refine ⟨L.comp Complex.conjCLE.toContinuousLinearMap, fun q ↦ ?_⟩
+    have hq : ‖(q : ℂ) ^ k.natAbs‖ = 1 := by rw [norm_pow, norm_eq_of_mem_sphere q, one_pow]
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply,
+      ← Complex.inv_eq_conj hq, ← zpow_natCast, ← zpow_neg, ← hk]
+
+/-- A Fourier mode `z ↦ L (z ^ k)` of integer frequency `k`, read through a real-linear map `L` on
+`ℂ`, is smooth on the circle. -/
+theorem contMDiff_clm_zpow_coe_circle {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (L : ℂ →L[ℝ] F) (k : ℤ) :
+    ContMDiff (𝓡 1) 𝓘(ℝ, F) ∞ fun q : sphere (0 : ℂ) 1 ↦ L ((q : ℂ) ^ k) := by
+  obtain ⟨L', hL'⟩ := exists_clm_zpow_coe_circle_eq L k
+  simpa only [hL'] using contMDiff_clm_pow_coe_circle L' k.natAbs
+
+/-- **The Fourier modes of integer frequency are eigenfunctions of the Laplacian of the circle.**
+For a real-linear form `L` on `ℂ` and `k : ℤ`, `Δ L (z ^ k) = -k² L (z ^ k)`. At `z = e^(ix)` the
+modes `e^(ikx)` and `e^(-ikx)` have the same eigenvalue `-k²`. -/
+theorem laplaceBeltrami_clm_zpow_coe_circle (L : ℂ →L[ℝ] ℝ) (k : ℤ) (z : sphere (0 : ℂ) 1) :
+    laplaceBeltrami (𝓡 1) (fun q : sphere (0 : ℂ) 1 ↦ L ((q : ℂ) ^ k)) z =
+      -(k ^ 2 : ℝ) * L ((z : ℂ) ^ k) := by
+  obtain ⟨L', hL'⟩ := exists_clm_zpow_coe_circle_eq L k
+  simp only [hL', laplaceBeltrami_clm_pow_coe_circle, Nat.cast_natAbs, Int.cast_abs, sq_abs]
 
 end TauCeti

@@ -48,7 +48,9 @@ space by them.
 * `ConnectedComponents.clopensEquiv`: the clopen subsets of the space of connected components
   correspond to the clopen subsets of the space, by taking preimages.
 * `ConnectedComponents.opens`: in a locally connected space, the connected component indexed by a
-  point of the quotient, as an open set; these open sets partition the space.
+  point of the quotient, as an open set; these open sets are connected and partition the space.
+* `IsPreconnected.eq_connectedComponent_of_isClopen`: a preconnected clopen set is the connected
+  component of each of its points.
 * `Homeomorph.image_connectedComponent`: a homeomorphism maps a connected component onto
   the connected component of the image point.
 * `TauCeti.frontier_connectedComponentIn_subset_compl_interior` and
@@ -383,6 +385,14 @@ theorem coe_opens_mk (x : X) :
 theorem isClopen_opens (C : ConnectedComponents X) : IsClopen (C.opens : Set X) :=
   (isClopen_discrete {C}).preimage continuous_coe
 
+/-- A connected component of a locally connected space, as an open subspace, is connected. -/
+instance connectedSpace_opens (C : ConnectedComponents X) : ConnectedSpace C.opens := by
+  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe C
+  have h : IsConnected ((mk x : ConnectedComponents X).opens : Set X) := by
+    rw [coe_opens_mk]
+    exact isConnected_connectedComponent
+  exact isConnected_iff_connectedSpace.1 h
+
 /-- Distinct connected components are disjoint. -/
 theorem pairwise_disjoint_opens :
     Pairwise (Disjoint on (opens : ConnectedComponents X → Opens X)) :=
@@ -412,6 +422,11 @@ theorem IsPreconnected.subset_carrierIn {s A : Set X} (hA : IsPreconnected A)
   obtain ⟨hzs, rfl⟩ := ConnectedComponents.mem_carrierIn_iff.mp hzc
   rw [ConnectedComponents.carrierIn_mk]
   exact hA.subset_connectedComponentIn hz hAs
+
+/-- A preconnected clopen set is the connected component of each of its points. -/
+theorem IsPreconnected.eq_connectedComponent_of_isClopen {s : Set X} (hs : IsPreconnected s)
+    (hsc : IsClopen s) {x : X} (hx : x ∈ s) : s = connectedComponent x :=
+  (hs.subset_connectedComponent hx).antisymm (hsc.connectedComponent_subset hx)
 
 namespace Homeomorph
 

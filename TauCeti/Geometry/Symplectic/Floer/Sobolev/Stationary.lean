@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.DeterminantLine
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
+import TauCeti.Geometry.Symplectic.Complex.Module.Exp
 
 /-!
 # The stationary cylinder operator on `W^{1,2}` and `W^{1,p}`, and its invertibility
@@ -57,6 +58,9 @@ unitary frame (`J_t = i`) it is an isomorphism onto `L²(ℝ × S¹, V)`, has de
   `Im ⟪·, ·⟫` is a symplectic form compatible with `i`, the range is also closed, so `D` is
   bijective (`TauCeti.Floer.bijective_stationarySobolevOperator_ofComplexModule`), and by the open
   mapping theorem it is an isomorphism of Banach spaces (`TauCeti.Floer.stationarySobolevEquiv`).
+  For the constant loop `S_t = -π i`, whose return map is `exp (-π i) = -1`, this makes
+  `∂s + i ∂t - π` bijective
+  (`TauCeti.Floer.bijective_stationarySobolevOperator_neg_pi_smul_ofComplexModule`).
   The determinant condition gives the nondegeneracy hypothesis of the dense range theorem through
   the loop operator `ζ ↦ ζ' - S_t ζ`
   (`TauCeti.CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero`,
@@ -436,6 +440,28 @@ theorem bijective_stationarySobolevOperator_ofComplexModule
   rw [← range_eq_univ, ← (isClosed_range_stationarySobolevOperator (fun _ ↦ hJ₀) hJc hSω hSc
     hdet).closure_eq]
   exact (denseRange_stationarySobolevOperator_ofComplexModule hS₁ hS hdet).closure_range
+
+/-- **The shifted operator `∂s + i ∂t - π` is bijective.** Let `F` be a finite-dimensional complex
+inner product space. For the constant loop `S_t = -π i`, whose return map `exp (-π i) = -1` has no
+nonzero fixed vector, the realization `D : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of
+`D ξ = ∂s ξ + i (∂t ξ + π i ξ) = ∂s ξ + i ∂t ξ - π ξ` is bijective. -/
+theorem bijective_stationarySobolevOperator_neg_pi_smul_ofComplexModule :
+    Function.Bijective (stationarySobolevOperator
+      (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun _ ↦ -Real.pi •
+        (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap) := by
+  set B := -Real.pi • (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
+  have h2 : (1 - dysonSeriesLeft (fun _ : ℝ ↦ B) 1 : F →L[ℝ] F) =
+      (2 : ℝ) • ContinuousLinearMap.id ℝ F := by
+    rw [dysonSeriesLeft_const, one_smul, AlmostComplexStructure.exp_neg_pi_smul_ofComplexModule]
+    ext v
+    simp [two_smul]
+  refine bijective_stationarySobolevOperator_ofComplexModule (S := ContinuousMap.const _ B)
+    contDiff_const (fun t v w ↦ ?_) ?_
+  · simp [B, AlmostComplexStructure.ofComplexModule_apply, inner_smul_left, inner_smul_right,
+      ← Complex.coe_smul]
+  · simp only [ContinuousMap.const_apply]
+    rw [h2, toLinearMap_smul, coe_id, LinearMap.det_smul, LinearMap.det_id, mul_one]
+    exact pow_ne_zero _ two_ne_zero
 
 /-- **The stationary cylinder operator at a nondegenerate orbit, as an isomorphism.** Under the
 hypotheses of `TauCeti.Floer.bijective_stationarySobolevOperator_ofComplexModule`, the realization

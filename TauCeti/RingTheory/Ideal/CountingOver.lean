@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Data.Set.Card
 public import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.Ideal.Contraction
 
 /-!
 # Bounds on the number of primes in towers
 
 A finite set of primes above a base ideal, together with a bound on the sizes of the fibres
-of contraction, bounds the number of primes at the top.
+of contraction, bounds the number of primes at the top (`Ideal.ncard_primesOver_le_mul_of_tower`).
+Conversely, along an integral faithful extension, going-up gives a surjection from primes at the
+top onto primes in the middle (`Ideal.ncard_primesOver_le_ncard_primesOver_of_tower`).
 -/
 
 public section
@@ -46,5 +49,17 @@ theorem ncard_primesOver_le_mul_of_tower {R S T : Type*} [CommRing R] [CommRing 
       _ = _ := by simp
   · rw [Set.Infinite.ncard hfin]
     exact Nat.zero_le _
+
+/-- In a tower `R → S → T` where `T` is integral and faithful over `S`, if `p` has finitely many
+primes above it in `T`, then `p` has at most as many primes above it in `S` as in `T`: every prime
+of `S` over `p` extends to a prime of `T` over `p` by going-up. -/
+theorem ncard_primesOver_le_ncard_primesOver_of_tower {R S T : Type*} [CommRing R] [CommRing S]
+    [CommRing T] [Algebra R S] [Algebra S T] [Algebra R T] [IsScalarTower R S T]
+    [Algebra.IsIntegral S T] [FaithfulSMul S T]
+    (p : Ideal R) (hT : (p.primesOver T).Finite) :
+    (p.primesOver S).ncard ≤ (p.primesOver T).ncard := by
+  rw [← image_comap_primesOver p (IsScalarTower.toAlgHom R S T)
+    (FaithfulSMul.algebraMap_injective S T) Algebra.IsIntegral.isIntegral]
+  exact Set.ncard_image_le hT
 
 end Ideal

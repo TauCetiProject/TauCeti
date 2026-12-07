@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
+public import TauCeti.AlgebraicTopology.LocalCoefficient
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Transport
 
 /-!
 # Singular cochains with local coefficients
@@ -26,7 +30,7 @@ Their functoriality laws and the induced maps on cohomology are developed in
 `Cohomology/Twisted/Direct/Pullback`.
 
 The construction follows Hatcher, *Algebraic Topology*, Section 3.H. Its transport identities
-come from `Singular/Twisted/Basic`; the differential and its square-zero proof use Mathlib's
+come from `Singular/Twisted/Transport`; the differential and its square-zero proof use Mathlib's
 `AlgebraicTopology.alternatingCofaceMapComplex`.
 -/
 

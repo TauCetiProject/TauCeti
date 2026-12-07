@@ -62,6 +62,8 @@ value of `ρ`.
   homomorphism, with identity and composition laws.
 * `MonoidHom.ConjugacyClass.congr`: transport of conjugacy classes along a source isomorphism.
 * `ConjAct.toConjAct_smul_eq_self_iff`: conjugation by `u` fixes `a` iff `u` and `a` commute.
+* `ConjAct.units_smul_eq_self_iff`: conjugation by a unit `u` of a monoid fixes `a` iff `u` and
+  `a` commute.
 * `ConjAct.mk_eq_mk_iff_isConj`: conjugation orbits are the classes of `IsConj`.
 * `MonoidHom.map_conjNormal_val`: a homomorphism from a normal subgroup to a commutative monoid is
   unchanged by conjugation by an element of that subgroup.
@@ -103,6 +105,12 @@ public section
 theorem ConjAct.toConjAct_smul_eq_self_iff {G : Type*} [Group G] (u a : G) :
     ConjAct.toConjAct u • a = a ↔ Commute u a := by
   rw [ConjAct.toConjAct_smul, mul_inv_eq_iff_eq_mul, commute_iff_eq]
+
+/-- A unit `u` of a monoid `M` fixes `a : M` under conjugation if and only if `u` and `a`
+commute in `M`. -/
+theorem ConjAct.units_smul_eq_self_iff {M : Type*} [Monoid M] (u : ConjAct Mˣ) (a : M) :
+    u • a = a ↔ Commute ((ConjAct.ofConjAct u : Mˣ) : M) a := by
+  rw [ConjAct.units_smul_def, Units.mul_inv_eq_iff_eq_mul, commute_iff_eq]
 
 /-- Two elements of a group lie in one orbit of the conjugation action exactly when they are
 conjugate. -/

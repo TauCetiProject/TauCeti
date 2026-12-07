@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import TauCeti.GroupTheory.Coxeter.Geometric.Integral
 public import TauCeti.GroupTheory.Presentation.Coxeter
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 
 /-!
 # The T246 reflection group modulo two
