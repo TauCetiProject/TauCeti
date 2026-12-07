@@ -221,6 +221,7 @@ theorem habiroComplete_iff_isHabiroComplete_homology :
 
 /-- A module placed in a single degree is Habiro-complete if and only if it is a Habiro-complete
 module. -/
+@[simp]
 theorem habiroComplete_singleFunctor_iff {N : ModuleCat.{u} R[X]} {m : ℤ} :
     habiroComplete R ((singleFunctor (ModuleCat.{u} R[X]) m).obj N) ↔ IsHabiroComplete R N := by
   let e := ((singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) m).app N).toLinearEquiv
