@@ -335,12 +335,14 @@ theorem ballMeasureNoncompactness_comp_eq_zero_of_left {K : F →L[𝕜] G} (T :
     (hK : K.ballMeasureNoncompactness = 0) : (K.comp T).ballMeasureNoncompactness = 0 :=
   le_antisymm ((ballMeasureNoncompactness_comp_le K T).trans_eq (by rw [hK, zero_mul])) bot_le
 
-/-- Endomorphisms of zero measure of noncompactness form a right ideal. -/
+/-- Endomorphisms of zero measure of noncompactness form a left ideal: multiplying such an
+endomorphism on the left by any endomorphism gives zero measure of noncompactness. -/
 theorem ballMeasureNoncompactness_mul_eq_zero_of_right (S : E →L[𝕜] E) {K : E →L[𝕜] E}
     (hK : K.ballMeasureNoncompactness = 0) : (S * K).ballMeasureNoncompactness = 0 :=
   ballMeasureNoncompactness_comp_eq_zero_of_right S hK
 
-/-- Endomorphisms of zero measure of noncompactness form a left ideal. -/
+/-- Endomorphisms of zero measure of noncompactness form a right ideal: multiplying such an
+endomorphism on the right by any endomorphism gives zero measure of noncompactness. -/
 theorem ballMeasureNoncompactness_mul_eq_zero_of_left {K : E →L[𝕜] E} (T : E →L[𝕜] E)
     (hK : K.ballMeasureNoncompactness = 0) : (K * T).ballMeasureNoncompactness = 0 :=
   ballMeasureNoncompactness_comp_eq_zero_of_left T hK
