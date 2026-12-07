@@ -46,7 +46,9 @@ pieces (`TauCeti.completedMonomialEquivPi`).
   `TauCeti.PlumbingGraph`).
 * **The coefficient change preserves the grading.** A finitely supported chain has the same
   grading as its image among the completed chains
-  (`TauCeti.PlumbingGraph.covectorChainToCompleted_mem_completedMonomialGradedPiece_iff`).
+  (`TauCeti.PlumbingGraph.covectorChainToCompleted_mem_completedMonomialGradedPiece_iff`), and
+  taking homogeneous components commutes with it
+  (`TauCeti.PlumbingGraph.covectorChainToCompleted_decompose`).
 
 These are the grading conventions on the lattice side of the comparison between completed lattice
 homology and completed Heegaard Floer homology, which is graded for rational homology spheres.
@@ -62,6 +64,8 @@ homology and completed Heegaard Floer homology, which is graded for rational hom
   boundaries are detected degree by degree.
 * `TauCeti.PlumbingGraph.covectorChainToCompleted_mem_completedMonomialGradedPiece_iff`: the
   coefficient change from the finite-support complex preserves the grading.
+* `TauCeti.PlumbingGraph.covectorChainToCompleted_decompose`: homogeneous components commute with
+  the coefficient change.
 
 ## References
 
@@ -168,10 +172,18 @@ theorem covectorChainToCompleted_mem_completedMonomialGradedPiece_iff {p : ℚ}
     {x : P.CovectorChain} :
     P.covectorChainToCompleted x ∈ completedMonomialGradedPiece (ZMod 2) P.covectorGrading p ↔
       x ∈ P.covectorChainGrading.piece p := by
-  rw [show P.covectorChainToCompleted x = fun C => (x C : PowerSeries (ZMod 2)) from
-    funext (P.covectorChainToCompleted_apply x), mem_covectorChainGrading_piece_iff,
+  rw [covectorChainToCompleted_eq_coe, mem_covectorChainGrading_piece_iff,
     ← mem_monomialGradedPiece_iff (R := ZMod 2) (deg := P.covectorGrading)]
   exact coe_mem_completedMonomialGradedPiece_iff
+
+/-- **Homogeneous components commute with the coefficient change.** The image of the grading-`p`
+component of a finitely supported chain is the grading-`p` component of its image. -/
+theorem covectorChainToCompleted_decompose (x : P.CovectorChain) (p : ℚ) :
+    P.covectorChainToCompleted (DirectSum.decompose P.covectorChainGrading.piece x p) =
+      completedMonomialComponent (ZMod 2) P.covectorGrading p (P.covectorChainToCompleted x) := by
+  rw [covectorChainGrading_def]
+  simp only [covectorChainToCompleted_eq_coe]
+  exact coe_decompose_monomialGrading x p
 
 end PlumbingGraph
 

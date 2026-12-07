@@ -167,4 +167,16 @@ theorem entropy_map {α β : Type*} {mα : MeasurableSpace α} {mβ : Measurable
     entropy (μ.map φ) g = entropy μ (g ∘ φ) := by
   simp only [entropy, hφ.integral_map, Function.comp_apply]
 
+/-- Composing an a.e. measurable function with a measure-preserving map preserves its entropy. -/
+theorem _root_.MeasureTheory.MeasurePreserving.entropy_comp {α β : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
+    {φ : α → β} (hφ : MeasurePreserving φ μ ν) {g : β → ℝ} (hg : AEMeasurable g ν) :
+    μ.entropy (fun x ↦ g (φ x)) = ν.entropy g := by
+  have hg' : AEMeasurable g (μ.map φ) := hφ.map_eq.symm ▸ hg
+  have hlog : AEMeasurable (fun x ↦ g x * Real.log (g x)) (μ.map φ) :=
+    Real.continuous_mul_log.measurable.comp_aemeasurable hg'
+  rw [← hφ.map_eq, entropy_def, entropy_def,
+    integral_map hφ.measurable.aemeasurable hg'.aestronglyMeasurable,
+    integral_map hφ.measurable.aemeasurable hlog.aestronglyMeasurable]
+
 end MeasureTheory.Measure

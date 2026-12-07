@@ -28,7 +28,7 @@ operator `D` of the pair of pants and the operator `D_N` of the cylinder, with c
 operator `D'` on `S`, glued from `D` and `D_N` along a neck of length `2 R` up to a tolerance, is
 stabilized by the glued stabilizer `j_R` (`TauCeti.ConformalBandChart.endGluedStabilizer`), and
 for a right inverse `Q` of `A' (ξ, σ₁, σ₂) = D' ξ + j_R (σ₁, σ₂)` the gluing map
-`TauCeti.Floer.endGluingKerMap : E₁ × E₂ → E'` is a linear isomorphism for long necks
+`TauCeti.ConformalBandChart.endGluingKerMap : E₁ × E₂ → E'` is a linear isomorphism for long necks
 (`TauCeti.Floer.exists_forall_ge_forall_endGluingKerMap_bijective`). Through the stabilizations it
 induces the ordered isomorphism
 
@@ -124,7 +124,8 @@ variable {q : Puncture} {R : ℝ} {M' : ℝ × ℝ → V × V × V →L[ℝ] W}
 /-- **The determinant-line isomorphism of gluing a cylinder into an end of the pair of pants.**
 Let the stabilized pieces `A₁ (ξ, σ) = D ξ + ι₁ σ` and `A₂ (ξ, σ) = D_N ξ + ι₂ σ` be onto, and let
 the gluing map `E₁ × E₂ → E'` along the right inverse `Q` of the stabilized glued operator `A'` be
-bijective (`TauCeti.Floer.endGluingKerMap`), as it is for long necks. The ordered isomorphism
+bijective (`TauCeti.ConformalBandChart.endGluingKerMap`), as it is for long necks. The ordered
+isomorphism
 
 `det D ⊗ det D_N ≃ det D'`
 
@@ -135,7 +136,7 @@ noncomputable def endGluingDetLineEquiv
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod ι₁))
     (h₂ : Function.Surjective
       (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
-    (h : Function.Bijective (endGluingKerMap M N hQ)) :
+    (h : Function.Bijective ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ)) :
     (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL :
           ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight →L[ℝ]
@@ -152,7 +153,8 @@ noncomputable def endGluingDetLineEquiv
         ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight →ₗ[ℝ]
           Lp W 2 (volume.restrict thricePuncturedSphereReal)).detLine :=
   detLineGluingEquiv h₁ h₂ hQ.surjective
-    (LinearEquiv.ofBijective (endGluingKerMap M N hQ).toLinearMap h)
+    (LinearEquiv.ofBijective
+      ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ).toLinearMap h)
 
 /-- `TauCeti.Floer.endGluingDetLineEquiv` is the general stabilized gluing isomorphism
 `ContinuousLinearMap.detLineGluingEquiv` of the gluing map at the end. -/
@@ -161,9 +163,10 @@ theorem endGluingDetLineEquiv_def
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod ι₁))
     (h₂ : Function.Surjective
       (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
-    (h : Function.Bijective (endGluingKerMap M N hQ)) :
+    (h : Function.Bijective ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ)) :
     endGluingDetLineEquiv hQ h₁ h₂ h = detLineGluingEquiv h₁ h₂ hQ.surjective
-      (LinearEquiv.ofBijective (endGluingKerMap M N hQ).toLinearMap h) :=
+      (LinearEquiv.ofBijective
+        ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ).toLinearMap h) :=
   (rfl)
 
 /-- **The gluing isomorphism at an end and the exact sequence of linear gluing.** For `x₁` in
@@ -183,7 +186,7 @@ theorem endGluingDetLineEquiv_detLineStabilizationEquiv_tmul_eq_detLineFourTermE
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod ι₁))
     (h₂ : Function.Surjective
       (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
-    (h : Function.Bijective (endGluingKerMap M N hQ))
+    (h : Function.Bijective ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ))
     (x₁ : TauCeti.detLine ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
         ι₁).ker ⊗[ℝ] Dual ℝ (TauCeti.detLine ℝ S₁))
@@ -206,10 +209,14 @@ theorem endGluingDetLineEquiv_detLineStabilizationEquiv_tmul_eq_detLineFourTermE
   -- The obstruction map is the stabilizer component of the gluing map.
   have hb : ∀ k, endGluingObstruction M N hQ k =
       parameterProj _ ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)
-      (LinearEquiv.ofBijective (endGluingKerMap M N hQ).toLinearMap h k) := fun k ↦ by
+      (LinearEquiv.ofBijective
+        ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ).toLinearMap h k) := by
+    intro k
     simp [endGluingObstruction_apply]
   exact detLineGluingEquiv_detLineStabilizationEquiv_tmul_eq_detLineFourTermEquiv h₁ h₂
-    hQ.surjective (LinearEquiv.ofBijective (endGluingKerMap M N hQ).toLinearMap h)
+    hQ.surjective
+    (LinearEquiv.ofBijective
+      ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ).toLinearMap h)
     (fK := endGluingKerInclusion hQ h)
     (b := (endGluingObstruction M N hQ : _ →ₗ[ℝ] S₁ × S₂))
     (endGluingKerMap_endGluingKerInclusion hQ h) hb (endGluingKerInclusion_injective hQ h)
@@ -238,7 +245,8 @@ theorem exists_pos_endGluingDetLineEquiv_apply_eq_smul {q : Puncture} {R : ℝ}
         M').comp (ConformalSobolev.H1 V thricePuncturedSphereReal
           cylindricalWeight).subtypeL).coprod
             ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R))),
-        ‖Q‖ ≤ C → Function.Bijective (endGluingKerMap M N hQ))
+        ‖Q‖ ≤ C →
+          Function.Bijective ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ))
     {Q Q' : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
       ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × (S₁ × S₂)}
     (hQ : Function.RightInverse Q (((jetOperator 2 (volume.restrict thricePuncturedSphereReal)
@@ -251,7 +259,7 @@ theorem exists_pos_endGluingDetLineEquiv_apply_eq_smul {q : Puncture} {R : ℝ}
     ∃ c : ℝ, 0 < c ∧ ∀ t, endGluingDetLineEquiv hQ' h₁ h₂ (hC Q' hQ' hQ'C) t =
       c • endGluingDetLineEquiv hQ h₁ h₂ (hC Q hQ hQC) t := by
   exact exists_pos_detLineGluingEquiv_apply_eq_smul_of_rightInverse h₁ h₂
-    (fun Q hQ ↦ endGluingKerMap M N hQ)
+    (fun Q hQ ↦ (positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ)
     (fun Q Q' hQ hQ' a b hab ↦ LinearMap.ext (endGluingKerMap_smul_add_smul M N hQ hQ' hab))
     hQ hQ' (hC Q hQ hQC) (hC Q' hQ' hQ'C) fun s hs ↦
       hC _ _ (norm_one_sub_smul_add_smul_le (x := Q) (y := Q') hQC hQ'C hs)
@@ -305,8 +313,11 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul (q : Pun
             (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
               ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R))),
         ‖Q‖ ≤ C → ‖Q'‖ ≤ C →
-          ∃ (h : Function.Bijective (endGluingKerMap M N hQ))
-            (h' : Function.Bijective (endGluingKerMap M N hQ')) (c : ℝ), 0 < c ∧
+          ∃ (h : Function.Bijective
+              ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ))
+            (h' : Function.Bijective
+              ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ'))
+            (c : ℝ), 0 < c ∧
             ∀ (hA₁ : Function.Surjective (((jetOperator 2
                 (volume.restrict thricePuncturedSphereReal) M).comp
                   (ConformalSobolev.H1 V thricePuncturedSphereReal
@@ -357,9 +368,10 @@ theorem endGluingDetLineEquiv_rightInverse_prodMap_comp {q : Puncture} {R : ℝ}
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod ι₁))
     (h₂ : Function.Surjective
       (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
-    (h : Function.Bijective (endGluingKerMap M N hQ))
+    (h : Function.Bijective ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ))
     (h' : Function.Bijective
-      (endGluingKerMap M N (rightInverse_prodMap_comp_coprod_endGluedStabilizer hκ₁ hκ₂ hQ))) :
+      ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N
+        (rightInverse_prodMap_comp_coprod_endGluedStabilizer hκ₁ hκ₂ hQ))) :
     endGluingDetLineEquiv (rightInverse_prodMap_comp_coprod_endGluedStabilizer hκ₁ hκ₂ hQ)
         (surjective_coprod_of_comp (ι := (κ₁ : S₁ →ₗ[ℝ] S₁')) hκ₁ h₁)
         (surjective_coprod_of_comp (ι := (κ₂ : S₂ →ₗ[ℝ] S₂')) hκ₂ h₂) h' =
@@ -401,7 +413,8 @@ theorem exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_enlargement {q : Punct
         (volume.restrict thricePuncturedSphereReal) M').comp (ConformalSobolev.H1 V
           thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
             ((positiveEndBandChart q).endGluedStabilizer ι₁'' ι₂'' R))),
-        ‖Q''‖ ≤ C → Function.Bijective (endGluingKerMap M N hQ''))
+        ‖Q''‖ ≤ C →
+          Function.Bijective ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ''))
     {Q : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
       ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × (S₁ × S₂)}
     {Q' : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
@@ -414,8 +427,9 @@ theorem exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_enlargement {q : Punct
         ((positiveEndBandChart q).endGluedStabilizer ι₁' ι₂' R)))
     (hQC : ‖((ContinuousLinearMap.id ℝ _).prodMap (κ₁.prodMap κ₂)).comp Q‖ ≤ C)
     (hQ'C : ‖((ContinuousLinearMap.id ℝ _).prodMap (κ₁'.prodMap κ₂')).comp Q'‖ ≤ C)
-    (h : Function.Bijective (endGluingKerMap M N hQ))
-    (h' : Function.Bijective (endGluingKerMap M N hQ')) :
+    (h : Function.Bijective ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ))
+    (h' : Function.Bijective
+      ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ')) :
     ∃ c : ℝ, 0 < c ∧
       ∀ (hA₁ : Function.Surjective (((jetOperator 2 (volume.restrict thricePuncturedSphereReal)
           M).comp (ConformalSobolev.H1 V thricePuncturedSphereReal
@@ -515,8 +529,11 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_enlar
             (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
               ((positiveEndBandChart q).endGluedStabilizer ι₁' ι₂' R))),
         ‖Q‖ ≤ C → ‖Q'‖ ≤ C →
-          ∃ (h : Function.Bijective (endGluingKerMap M N hQ))
-            (h' : Function.Bijective (endGluingKerMap M N hQ')) (c : ℝ), 0 < c ∧
+          ∃ (h : Function.Bijective
+              ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ))
+            (h' : Function.Bijective
+              ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ'))
+            (c : ℝ), 0 < c ∧
             ∀ (hA₁ : Function.Surjective (((jetOperator 2
                 (volume.restrict thricePuncturedSphereReal) M).comp
                   (ConformalSobolev.H1 V thricePuncturedSphereReal
@@ -637,8 +654,11 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabi
             (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
               ((positiveEndBandChart q).endGluedStabilizer ι₁' ι₂' R))),
         ‖Q‖ ≤ C → ‖Q'‖ ≤ C →
-          ∃ (h : Function.Bijective (endGluingKerMap M N hQ))
-            (h' : Function.Bijective (endGluingKerMap M N hQ')) (c : ℝ), 0 < c ∧
+          ∃ (h : Function.Bijective
+              ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ))
+            (h' : Function.Bijective
+              ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ'))
+            (c : ℝ), 0 < c ∧
             ∀ (hA₁ : Function.Surjective (((jetOperator 2
                 (volume.restrict thricePuncturedSphereReal) M).comp
                   (ConformalSobolev.H1 V thricePuncturedSphereReal

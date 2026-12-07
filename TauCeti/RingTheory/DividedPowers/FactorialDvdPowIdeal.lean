@@ -203,6 +203,14 @@ theorem span_natCast_le_factorialDvdPowIdeal [IsAdicComplete (Ideal.span {(n : S
   (Ideal.span_singleton_le_iff_mem _).mpr <| natCast_mem_factorialDvdPowIdeal <|
     IsAdicComplete.le_jacobson _ (Ideal.mem_span_singleton_self _)
 
+/-- In an `n`-adically complete ring `S`, any multiple of `n` vanishes in
+`S ⧸ factorialDvdPowIdeal S`. -/
+theorem mk_factorialDvdPowIdeal_eq_zero_of_natCast_dvd [IsAdicComplete (Ideal.span {(n : S)}) S]
+    {x : S} (h : (n : S) ∣ x) :
+    Ideal.Quotient.mk (factorialDvdPowIdeal S) x = 0 :=
+  Ideal.Quotient.eq_zero_iff_mem.mpr <|
+    Ideal.mem_of_dvd _ h (span_natCast_le_factorialDvdPowIdeal S n (Ideal.subset_span rfl))
+
 end Jacobson
 
 section Perfect

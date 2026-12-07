@@ -18,7 +18,10 @@ radius `r` about `0` into a ball about `z₀` once `c` is close to `z₀`
 (`TauCeti.add_smul_mem_ball_of_mem_ball`, `TauCeti.add_smul_mem_closedBall_of_mem_closedBall`).
 It maps the ball of radius `r` about `z` onto the ball of radius `ε r` about `c + ε • z`
 (`TauCeti.image_add_smul_ball`), and along scales `ε → 0` and centres `c → z₀` these balls
-eventually lie in any given ball about `z₀` (`TauCeti.eventually_ball_add_smul_subset_ball`).
+eventually lie in any given ball about `z₀` (`TauCeti.eventually_ball_add_smul_subset_ball`). Along
+scales `ε` that merely converge and centres `x → z₀` in any pseudometric space, the balls of
+radius `ε r` about `x` eventually do for some small `r`
+(`TauCeti.exists_mem_Ioc_eventually_ball_mul_subset_ball`).
 
 The ball of radius `‖z - z₀‖ / 2` about a point `z ≠ z₀` stays away from `z₀` and within
 `2 ‖z - z₀‖` of it (`TauCeti.ball_half_norm_sub_subset`), and the ball of radius `‖z‖ / 2` about
@@ -87,6 +90,30 @@ theorem eventually_ball_add_smul_subset_ball {ι : Type*} {l : Filter ι} {ε : 
       simpa using hc.add (hε.smul_const w)
     simpa using (tendsto_iff_dist_tendsto_zero.1 h₁).add (hε.mul_const r)
   filter_upwards [hlim.eventually (gt_mem_nhds hδ)] with n hn
+  exact ball_subset_ball' (by linarith)
+
+/-- In a pseudometric space, along scales `ε → ε₀` and centres `x → z₀`, some radius
+`0 < r ≤ r₀` makes the balls of radius `ε r` about `x` eventually lie in the ball of radius
+`δ > 0` about `z₀`. Unlike `TauCeti.eventually_ball_add_smul_subset_ball`, the scales need not
+tend to `0`. -/
+theorem exists_mem_Ioc_eventually_ball_mul_subset_ball {X ι : Type*} [PseudoMetricSpace X]
+    {l : Filter ι} {ε : ι → ℝ} {x : ι → X} {z₀ : X} {ε₀ δ r₀ : ℝ} (hε : Tendsto ε l (𝓝 ε₀))
+    (hx : Tendsto x l (𝓝 z₀)) (hδ : 0 < δ) (hr₀ : 0 < r₀) :
+    ∃ r ∈ Ioc 0 r₀, ∀ᶠ n in l, ball (x n) (ε n * r) ⊆ ball z₀ δ := by
+  set r := min r₀ (δ / (2 * (|ε₀| + 1)))
+  have hr : 0 < r := lt_min hr₀ (by positivity)
+  refine ⟨r, ⟨hr, min_le_left _ _⟩, ?_⟩
+  -- The limit `ε₀ r` of the radii is at most `δ / 2`.
+  have hlt : 0 + ε₀ * r < δ := by
+    have h₁ : |ε₀| * r ≤ |ε₀| * (δ / (2 * (|ε₀| + 1))) :=
+      mul_le_mul_of_nonneg_left (min_le_right _ _) (abs_nonneg _)
+    have h₂ : |ε₀| * (δ / (2 * (|ε₀| + 1))) < δ := by
+      rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+      nlinarith [abs_nonneg ε₀]
+    linarith [mul_le_mul_of_nonneg_right (le_abs_self ε₀) hr.le]
+  have hlim : Tendsto (fun n ↦ dist (x n) z₀ + ε n * r) l (𝓝 (0 + ε₀ * r)) :=
+    (tendsto_iff_dist_tendsto_zero.1 hx).add (hε.mul_const r)
+  filter_upwards [hlim.eventually (gt_mem_nhds hlt)] with n hn
   exact ball_subset_ball' (by linarith)
 
 end Seminormed

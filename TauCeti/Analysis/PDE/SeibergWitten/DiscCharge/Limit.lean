@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Continuous
 public import TauCeti.Geometry.Symplectic.Manifold.LimitZeroCharge
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Limit
+public import Mathlib.MeasureTheory.Measure.Hausdorff
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Disc
 import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 import TauCeti.Topology.Circle.Normalize
 import TauCeti.Topology.Compactness.Compact
@@ -68,8 +70,10 @@ area, which is `2π` times that pairing, by at most `O(r^(-1/2))`
 (`TauCeti.SeibergWitten.integral_norm_le_integral_inner_kahlerForm_add_div`). If moreover the
 limit zero charges are positive on nonconstant pseudoholomorphic discs meeting `Z`, the hypothesis
 of `TauCeti.PositiveCohomologyAssignment.ofIsZeroChargeLimit`, then no such disc with compact
-preimage of `Z` meets `Z`. Concluding that `Z` is empty further needs such a disc through every
-point of `Z`, which is not proved here.
+preimage of `Z` meets `Z`. In a chart of dimension at least `4` such a disc passes through every
+point of a closed set `Z` of locally finite two-dimensional Hausdorff measure
+(`TauCeti.exists_isCompact_preimage_and_isPseudoholomorphicOn`), so `Z` is then empty
+(`TauCeti.SeibergWitten.eq_empty_of_tendsto_setIntegral_norm`).
 
 ## Main results
 
@@ -81,6 +85,8 @@ point of `Z`, which is not proved here.
 * `TauCeti.SeibergWitten.limitZeroCharge_eq_zero_of_tendsto_zero`,
   `TauCeti.SeibergWitten.limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm`: the limit zero
   charges of cutoff currents tending to `0`, or losing their mass on compact sets, vanish.
+* `TauCeti.SeibergWitten.eq_empty_of_tendsto_setIntegral_norm`: a limit losing its mass, with
+  limit zero charges positive on pseudoholomorphic discs, has empty support.
 
 ## References
 
@@ -93,7 +99,7 @@ public section
 noncomputable section
 
 open Complex Filter Set MeasureTheory Metric
-open scoped Topology Real ContDiff Complex.UnitDisc
+open scoped Topology Real ContDiff Complex.UnitDisc Manifold
 open TauCeti.Complex.UnitDisc
 
 namespace TauCeti.SeibergWitten
@@ -264,6 +270,38 @@ theorem limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm [FiniteDimensional �
   simp only [smul_apply, ContinuousAlternatingMap.apply_apply, smul_eq_mul]
   exact setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
     rw [image_eq_zero_of_notMem_tsupport hy, zero_mul]
+
+/-- **A limit losing its mass has empty support.** Let `E` be a flat chart of dimension at least
+`4` with a smooth almost complex structure `J`, and let `(bₖ, αₖ)` be abelian Higgs pairs along a
+filter `l` such that the mass `∫_K |Θₖ|` of their cutoff currents on every compact set `K` tends
+to `0`. Let every point off a closed set `Z` of locally finite two-dimensional Hausdorff measure
+have a neighbourhood that eventually lies in the vacuum region `{χ(|αₖ|²) = 1}`. If the limit
+zero charges are positive on the nonconstant `J`-holomorphic discs meeting `Z` with compact
+preimage of `Z`, as for a positive cohomology assignment, then `Z` is empty: such a disc passes
+through every point of `Z`, and its limit zero charge vanishes. -/
+theorem eq_empty_of_tendsto_setIntegral_norm [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [l.NeBot] (hE : 4 ≤ Module.finrank ℝ E)
+    {J : SmoothAlmostComplexStructure 𝓘(ℝ, E) E} {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ}
+    (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k)) (hχ : ContDiff ℝ 1 χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0)
+    (hvac : ∀ y ∉ Z, ∃ U ∈ 𝓝 y, ∀ᶠ k in l, ∀ x ∈ U, χ (normSq (α k x)) = 1)
+    (hmass : ∀ K : Set E, IsCompact K →
+      Tendsto (fun k ↦ ∫ y in K, ‖cutoffCurrent χ (b k) (α k) y‖ ∂μ) l (𝓝 0))
+    (hZc : IsClosed Z) [IsLocallyFiniteMeasure (μH[2].restrict Z)]
+    (hpos : ∀ (σ : C(𝔻, E)), IsCompact (σ ⁻¹' Z) → ∀ u : ℂ → E, (∀ z : 𝔻, u z = σ z) →
+      IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+        (ball 0 1) → (∃ z w, σ z ≠ σ w) → (∃ z, σ z ∈ Z) → 0 < limitZeroCharge l α Z σ) :
+    Z = ∅ := by
+  refine eq_empty_of_forall_notMem fun y hy ↦ ?_
+  obtain ⟨U, hU, hUZ⟩ := (μH[2].restrict Z).finiteAt_nhds y
+  have hZU : μH[2] (extChartAt 𝓘(ℝ, E) y '' (Z ∩ U)) ≠ ⊤ := by
+    rw [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, image_id, inter_comm]
+    exact ne_top_of_le_ne_top hUZ.ne (Measure.le_restrict_apply _ _)
+  obtain ⟨σ, hσ, hσ0, hnc, u, hu, hhol⟩ :=
+    exists_isCompact_preimage_and_isPseudoholomorphicOn hE J hZc hU hZU
+  have h := hpos σ hσ u hu hhol hnc ⟨0, hσ0 ▸ hy⟩
+  rw [limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm (μ := μ) hα hb hχ hχ₀ hvac hmass σ] at h
+  exact lt_irrefl _ h
 
 /-- **The framed charges of large-parameter fields have a limit supported on the limit of the zero
 sets.** Let `(bₖ, αₖ)` be abelian Higgs pairs along a nontrivial filter `l` whose cutoff currents

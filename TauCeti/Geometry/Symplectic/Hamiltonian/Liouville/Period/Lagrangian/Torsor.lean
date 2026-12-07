@@ -437,10 +437,11 @@ theorem fiberVSub_mem_closedFormModSections {V : Opens (TopCat.of B)} {s s' : B 
       SmoothBundleForm.eval₂ σ (s' b) (mfderiv J I s' b v) (mfderiv J I s' b w) = 0) :
     (fun y : (V : Set B) ↦ h.fiberVSub hσc y ⟨s' y, hs' y y.property⟩ ⟨s y, hs y y.property⟩) ∈
       closedFormModSections J (h.periodLatticeFamily hσc) (V : Set B) := by
-  refine mem_closedFormModSections_iff.2 fun b ↦ ?_
+  refine mem_formModSections_iff.2 fun b ↦ ?_
   obtain ⟨γ, hγ, hγs⟩ := h.exists_eventually_fiberVSub_eq_mk hσc (V := V) hsm hs hL hs'm hs' hL'
     b.property
-  exact ⟨γ, hγ, ((continuous_subtypeVal.tendsto b).eventually hγs).mono fun y hy ↦ hy y.property⟩
+  exact ⟨γ, hγ.mono fun y hy ↦ mem_closedAtForms_iff_mextDerivₗ.2 hy,
+    ((continuous_subtypeVal.tendsto b).eventually hγs).mono fun y hy ↦ hy y.property⟩
 
 include hσc in
 /-- **A section whose differences to a local Lagrangian section are a one-form plus a section of
@@ -457,14 +458,14 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_neg_of_fiberVSub
     (τ : (closedFormModPresheaf J (h.periodLatticeFamily hσc)).obj (op V))
     (a : SmoothForm J B ℝ 1)
     (hτ : ∀ y (hy : y ∈ V), h.fiberVSub hσc y ⟨s' y, hs' y⟩ ⟨s y, hs y hy⟩ =
-      closedFormModPresheaf.val τ ⟨y, hy⟩ + QuotientAddGroup.mk (SmoothForm.degreeOneEquiv a y))
+      formModPresheaf.val τ ⟨y, hy⟩ + QuotientAddGroup.mk (SmoothForm.degreeOneEquiv a y))
     {b : B} (hb : b ∈ V) :
     ContMDiffAt J I ∞ s' b ∧ ∀ v w : TangentSpace J b,
       SmoothBundleForm.eval₂ σ (s' b) (mfderiv J I s' b v) (mfderiv J I s' b w) =
         -SmoothBundleForm.eval₂ (mextDerivₗ J 1 a) b v w := by
   classical
   -- Near `b`, `τ` is the class of a one-form `γ`, closed near `b`.
-  obtain ⟨γ, hγ, hτγ⟩ := closedFormModPresheaf.exists_eventually_val_eq τ ⟨b, hb⟩
+  obtain ⟨γ, hγ, hτγ⟩ := formModPresheaf.exists_eventually_val_eq τ ⟨b, hb⟩
   -- The section `s` moved by `γ + a`, over `V`.
   set g : B → M := fun y ↦ if hy : y ∈ V then
     (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv (γ + a) y) ⟨s y, hs y hy⟩ : M) else s y
@@ -492,7 +493,8 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_neg_of_fiberVSub
     rfl
   -- `dγ` vanishes at `b`, so `-d(γ + a) = -da` there.
   rw [key, key, hev.eq_of_nhds, hgL v w, map_add, SmoothBundleForm.eval₂_add,
-    SmoothBundleForm.eval₂_apply (mextDerivₗ J 1 γ), hγ.self_of_nhds]
+    SmoothBundleForm.eval₂_apply (mextDerivₗ J 1 γ),
+    mem_closedAtForms_iff_mextDerivₗ.1 hγ.self_of_nhds]
   simp
 
 variable {ι : Type*} {U : ι → Opens (TopCat.of B)} {s : ι → B → M}
@@ -506,16 +508,16 @@ of the sheaf `Z¹/Λ` of closed one-forms modulo `Λ`. In Duistermaat's notation
 `s_j = s_i + t_ij`. -/
 def torsorCochain (i j : ι) :
     (closedFormModPresheaf J (h.periodLatticeFamily hσc)).obj (op (U i ⊓ U j)) :=
-  closedFormModPresheaf.mk _ <| h.fiberVSub_mem_closedFormModSections hσc (V := U i ⊓ U j)
+  formModPresheaf.mk _ <| h.fiberVSub_mem_closedFormModSections hσc (V := U i ⊓ U j)
     ((hsm i).mono inf_le_left) (fun b hb ↦ hs i b hb.1) (fun b hb ↦ hL i b hb.1)
     ((hsm j).mono inf_le_right) (fun b hb ↦ hs j b hb.2) (fun b hb ↦ hL j b hb.2)
 
 /-- The torsor cochain at a point `y` of `U i ∩ U j` is the difference `s j y -ᵥ s i y`. -/
 @[simp]
 theorem torsorCochain_apply (i j : ι) (y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B)) :
-    closedFormModPresheaf.val (h.torsorCochain hσc hsm hs hL i j) y =
+    formModPresheaf.val (h.torsorCochain hσc hsm hs hL i j) y =
       h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩ :=
-  closedFormModPresheaf.val_mk _ _ _
+  formModPresheaf.val_mk _ _ _
 
 /-- **The torsor cochain is a Čech one-cocycle**: on `U i ∩ U j ∩ U k`,
 `(s k -ᵥ s j) - (s k -ᵥ s i) + (s j -ᵥ s i) = 0`. -/
@@ -524,9 +526,9 @@ theorem torsorCochain_mem_cocycles₁ :
       Topology.CechOne.cocycles₁ (closedFormModPresheaf J (h.periodLatticeFamily hσc)) U := by
   rw [Topology.CechOne.mem_cocycles₁_iff]
   intro i j k
-  refine closedFormModPresheaf.ext fun y ↦ ?_
-  simp only [closedFormModPresheaf_add_apply, closedFormModPresheaf_sub_apply,
-    closedFormModPresheaf_map_apply, torsorCochain_apply, closedFormModPresheaf_zero_apply]
+  refine formModPresheaf.ext fun y ↦ ?_
+  simp only [formModPresheaf_add_apply, formModPresheaf_sub_apply,
+    formModPresheaf_map_apply, torsorCochain_apply, formModPresheaf_zero_apply]
   let _ := h.fiberAddTorsor hσc (y : B)
   simp only [← fiberAddTorsor_vsub]
   rw [← vsub_add_vsub_cancel (⟨s k y, hs k y y.property.2⟩ : π ⁻¹' {(y : B)})
@@ -559,7 +561,7 @@ theorem torsorCocycle_sectionMapGraph_eq_primitiveCocycle {s₀ : B → M} (hs�
         (fun i b _ ↦ h.proj_sectionMapGraph hσc hs₀ (α i) b)
         (fun i b hb ↦ h.eval₂_mfderiv_sectionMapGraph_eq_zero hσc hs₀ hs₀m (α i) (hα i b hb)) =
       primitiveCocycle (h.periodLatticeFamily hσc) hα := by
-  refine Subtype.ext (funext fun i ↦ funext fun j ↦ closedFormModPresheaf.ext fun y ↦ ?_)
+  refine Subtype.ext (funext fun i ↦ funext fun j ↦ formModPresheaf.ext fun y ↦ ?_)
   let _ := h.fiberAddTorsor hσc (y : B)
   rw [coe_torsorCocycle, torsorCochain_apply, coe_primitiveCocycle, primitiveCochain_apply,
     ← fiberAddTorsor_vsub, ← vsub_sub_vsub_cancel_right _ _ (⟨s₀ y, hs₀ y⟩ : π ⁻¹' {(y : B)}),
@@ -575,11 +577,11 @@ theorem exists_d₀₁_eq_torsorCochain_sub_torsorCochain {s' : ι → B → M}
       SmoothBundleForm.eval₂ σ (s' i b) (mfderiv J I (s' i) b v) (mfderiv J I (s' i) b w) = 0) :
     ∃ β, Topology.CechOne.d₀₁ (closedFormModPresheaf J (h.periodLatticeFamily hσc)) U β =
       h.torsorCochain hσc hsm hs hL - h.torsorCochain hσc hs'm hs' hL' := by
-  refine ⟨fun i ↦ closedFormModPresheaf.mk _ (h.fiberVSub_mem_closedFormModSections hσc
+  refine ⟨fun i ↦ formModPresheaf.mk _ (h.fiberVSub_mem_closedFormModSections hσc
     (V := U i) (hs'm i) (hs' i) (hL' i) (hsm i) (hs i) (hL i)), ?_⟩
-  refine funext fun i ↦ funext fun j ↦ closedFormModPresheaf.ext fun y ↦ ?_
-  simp only [closedFormModPresheaf_d₀₁_apply, closedFormModPresheaf.val_mk, Pi.sub_apply,
-    closedFormModPresheaf_sub_apply, torsorCochain_apply]
+  refine funext fun i ↦ funext fun j ↦ formModPresheaf.ext fun y ↦ ?_
+  simp only [formModPresheaf_d₀₁_apply, formModPresheaf.val_mk, Pi.sub_apply,
+    formModPresheaf_sub_apply, torsorCochain_apply]
   -- Read every difference from the base point `s' i y`.
   let _ := h.fiberAddTorsor hσc (y : B)
   simp only [← fiberAddTorsor_vsub]
@@ -604,7 +606,7 @@ private theorem exists_mpullback_eq_of_d₀₁_eq_torsorCochain_sub_primitiveCoc
   -- The glued section: the point at difference `-β_i - [α_i]` from `s i`, for `i` the chosen
   -- index.
   set c : ∀ y : B, (TangentSpace J y →L[ℝ] ℝ) ⧸ h.periodLatticeFamily hσc y := fun y ↦
-    -closedFormModPresheaf.val (β (idx y)) ⟨y, hidx y⟩ -
+    -formModPresheaf.val (β (idx y)) ⟨y, hidx y⟩ -
       QuotientAddGroup.mk (SmoothForm.degreeOneEquiv (α (idx y)) y)
   set s' : B → M := fun y ↦ h.fiberAction hσc y (-(c y).out) ⟨s (idx y) y, hs _ y (hidx y)⟩
   have hs' (y : B) : π (s' y) = y := (h.fiberAction hσc y _ _).property
@@ -612,11 +614,11 @@ private theorem exists_mpullback_eq_of_d₀₁_eq_torsorCochain_sub_primitiveCoc
   -- `β_k - β_i = t_ik - [α_k - α_i]`.
   have hβs (i : ι) (y : B) (hy : y ∈ U i) :
       h.fiberVSub hσc y ⟨s' y, hs' y⟩ ⟨s i y, hs i y hy⟩ =
-        closedFormModPresheaf.val (-β i) ⟨y, hy⟩ +
+        formModPresheaf.val (-β i) ⟨y, hy⟩ +
           QuotientAddGroup.mk (SmoothForm.degreeOneEquiv (-α i) y) := by
-    have hik := congrArg (closedFormModPresheaf.val · (⟨y, Opens.mem_inf.2 ⟨hy, hidx y⟩⟩ :
+    have hik := congrArg (formModPresheaf.val · (⟨y, Opens.mem_inf.2 ⟨hy, hidx y⟩⟩ :
       ((U i ⊓ U (idx y) : Opens (TopCat.of B)) : Set B))) (congrFun (congrFun hβ i) (idx y))
-    simp only [closedFormModPresheaf_d₀₁_apply, Pi.sub_apply, closedFormModPresheaf_sub_apply,
+    simp only [formModPresheaf_d₀₁_apply, Pi.sub_apply, formModPresheaf_sub_apply,
       torsorCochain_apply, primitiveCochain_apply, eq_sub_iff_add_eq] at hik
     have hk : h.fiberVSub hσc y ⟨s' y, hs' y⟩ ⟨s (idx y) y, hs _ y (hidx y)⟩ = c y :=
       ((h.fiberVSub_eq_mk_iff hσc).2 rfl).trans (QuotientAddGroup.out_eq' _)

@@ -9,7 +9,10 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.TwistSign
 import TauCeti.Analysis.Fredholm.DeterminantLine.Involution.Complex
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DeckEigenspace
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.CoverPullback
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Pullback
+import TauCeti.Algebra.Module.ZLattice.Basic
+import TauCeti.GroupTheory.Index.DomRestrict
+import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
 # The realizations of the normal operator of a torus on its double covers
@@ -66,11 +69,21 @@ deck-invariant parts of the operator and of the operator in the phase frame of a
 changes sign under the deck translation (`TauCeti.torusDeckDetLineSign`,
 `TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_mul`). The invariant sections and
 `(0,1)`-forms are the pullbacks from `C`
-(`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.CoverPullback`), on which the operator of
+(`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Pullback`), on which the operator of
 `C'` is that of `C` and the operator in the phase frame is that of `C` twisted by `ι`
 (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_one_eq`).
 The twisted case is the untwisted one applied to the operator of `C` twisted by `χ`, whose own
 twist by `ι` is its twist by `χ + ι`.
+
+**The cover by twice the lattice.** The cover `ℂ ⧸ 2Λ` of degree four, on which every sign
+character of `Λ` becomes trivial, is a double cover of a double cover: for a nonzero sign
+character `ι` and a `χ` other than `0` and `ι`, `2Λ` is the kernel in `ker ι` of the restriction of
+`χ`, since the sign characters of a free abelian group detect its multiples of two
+(`TauCeti.exists_two_smul_eq_iff_of_finrank_eq_two`). Applying the two statements above in turn,
+the determinant sign of the pulled-back operator on `ℂ ⧸ 2Λ` is the product
+`s 0 * s ι * s χ * s (χ + ι)` of all four twisted signs of `C`
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`), the sign that
+`TauCeti.coverTwistSign` prescribes to this cover.
 
 The coefficients are given on each torus, with the relations between their lifts to the plane as
 hypotheses, so the statements apply to any choice of realization of the coefficients.
@@ -89,6 +102,8 @@ hypotheses, so the statements apply to any choice of realization of the coeffici
   determinant signs of the torus.
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker`: the untwisted case,
   `s' 0 = s 0 * s ι`.
+* `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`: the determinant sign of
+  the cover `ℂ ⧸ 2Λ` is the product of the four twisted determinant signs of the torus.
 
 ## References
 
@@ -462,5 +477,147 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestric
     · rw [torusLinearPhase_mk, torusLinearPhase_mk, mul_assoc, smul_add, linearPhase_add_left]
 
 end DeterminantSign
+
+/-! ### The cover by twice the lattice -/
+
+section TwoSMul
+
+open _root_.Module
+open scoped Pointwise
+
+variable {Λ Λ'' : AddSubgroup ℂ} [DiscreteTopology Λ] [DiscreteTopology Λ''] {p : ℝ≥0∞}
+  [Fact (1 ≤ p)] {ν μ : ℂ ⧸ Λ → ℂ} {ν'' μ'' : ℂ ⧸ Λ'' → ℂ}
+  (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ))
+  (A'' : FiniteBundleAtlas ℂ (ℂ ⧸ Λ'') ℂ (Trivial (ℂ ⧸ Λ'') ℂ))
+  (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
+  (hν'' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν'') (hμ'' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ'')
+
+omit [DiscreteTopology Λ] in
+/-- **The cover by twice the lattice is the double cover of a double cover.** If `ι` and `χ`
+are sign characters of `Λ` such that `2Λ` is the common kernel of `ι` and `χ`, then `2Λ ⊆ ℂ` is the
+kernel of the restriction of `χ` to `Λ₁ = ker ι`. -/
+private theorem two_smul_eq_map_ker {ι χ : Λ →+ ZMod 2}
+    (h2 : ∀ v : Λ, (∃ y : Λ, 2 • y = v) ↔ ι v = 0 ∧ χ v = 0) :
+    2 • Λ = (χ.comp (AddSubgroup.inclusion (AddSubgroup.map_subtype_le ι.ker))).ker.map
+      (ι.ker.map Λ.subtype).subtype := by
+  ext z
+  rw [AddSubgroup.mem_smul_pointwise_iff_exists]
+  constructor
+  · rintro ⟨g, hg, rfl⟩
+    obtain ⟨h1, h2⟩ := (h2 (2 • ⟨g, hg⟩)).1 ⟨_, rfl⟩
+    exact AddSubgroup.mem_map.2 ⟨⟨_, AddSubgroup.mem_map.2 ⟨_, h1, rfl⟩⟩, h2, rfl⟩
+  · intro hz
+    obtain ⟨w, hw, rfl⟩ := AddSubgroup.mem_map.1 hz
+    obtain ⟨v, hv, hvw⟩ := AddSubgroup.mem_map.1 w.property
+    obtain rfl : v = ⟨w, AddSubgroup.map_subtype_le _ w.property⟩ := Subtype.ext hvw
+    obtain ⟨y, hy⟩ := (h2 _).2 ⟨hv, hw⟩
+    exact ⟨y, y.property, congrArg Subtype.val hy⟩
+
+include hν hμ in
+/-- **The twisted signs of a double cover at restricted characters.** For a nonzero sign character
+`ι` of a full lattice `Λ` and the double cover `ℂ ⧸ ker ι` carrying the pulled-back operator, the
+twisted determinant sign of the cover at the restriction of a sign character `χ` is
+`s χ * s (χ + ι)`. -/
+private theorem torusTwistSign_comp_inclusion_map_ker [IsZLattice ℝ Λ.toIntSubmodule]
+    {ι : Λ →+ ZMod 2} (hι : ι ≠ 0) [DiscreteTopology (ι.ker.map Λ.subtype)]
+    [IsZLattice ℝ (ι.ker.map Λ.subtype).toIntSubmodule]
+    (A₁ : FiniteBundleAtlas ℂ (ℂ ⧸ ι.ker.map Λ.subtype) ℂ (Trivial (ℂ ⧸ ι.ker.map Λ.subtype) ℂ))
+    (hν₁ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞
+      (ν ∘ AddSubgroup.quotientMapOfLE (AddSubgroup.map_subtype_le ι.ker)))
+    (hμ₁ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞
+      (μ ∘ AddSubgroup.quotientMapOfLE (AddSubgroup.map_subtype_le ι.ker)))
+    (χ : Λ →+ ZMod 2) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    torusTwistSign A₁ hν₁ hμ₁ hp hp_top
+        (χ.comp (AddSubgroup.inclusion (AddSubgroup.map_subtype_le ι.ker))) =
+      torusTwistSign A hν hμ hp hp_top χ * torusTwistSign A hν hμ hp hp_top (χ + ι) := by
+  set Λ₁ := ι.ker.map Λ.subtype
+  have hΛ₁ : Λ₁ ≤ Λ := AddSubgroup.map_subtype_le _
+  set ι₁ : Λ₁ →+ ZMod 2 := χ.comp (AddSubgroup.inclusion hΛ₁)
+  -- In the phase frame of a lift `c` of `χ`, which also lifts `ι₁`, the twisted operator of
+  -- `ℂ ⧸ Λ₁` is the pullback of the operator of `ℂ ⧸ Λ` twisted by `χ`.
+  set c := signCharacterLift χ
+  have hc₁ (g : Λ₁) : cexp (2 * π * I * c (Λ₁.subtype g)) = (((-1 : ℤˣ) ^ ι₁ g : ℤˣ) : ℂ) :=
+    cexp_signCharacterLift χ ⟨g, hΛ₁ g.property⟩
+  have hc₂ (g : Λ₁) : cexp (2 * π * I * (-2 • c) g) = 1 :=
+    cexp_neg_two_smul_signCharacterLift χ ⟨g, hΛ₁ g.property⟩
+  have hν₁c : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦
+      (ν ∘ AddSubgroup.quotientMapOfLE hΛ₁) x + π * I * (c 1 + I * c I) :=
+    hν₁.add contMDiff_const
+  have hμ₁c : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦
+      (μ ∘ AddSubgroup.quotientMapOfLE hΛ₁) x * torusLinearPhase Λ₁ (-2 • c) hc₂ x :=
+    contDiff_mul.comp_contMDiff (hμ₁.prodMk_space (contMDiff_torusLinearPhase hc₂))
+  have hC₁ := torusTwistSign_eq_detLineSign A₁ hν₁ hμ₁ hp hp_top c hc₁ hν₁c hμ₁c (fun _ ↦ rfl)
+    (fun _ ↦ by rw [torusLinearPhase_mk])
+  have hC₂ := detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict A A₁ hν hμ
+    hν₁c hμ₁c rfl hι c (cexp_signCharacterLift χ)
+    (fun _ ↦ by simp only [Function.comp_apply, AddSubgroup.quotientMapOfLE_apply_mk])
+    (fun _ ↦ by
+      simp only [Function.comp_apply, AddSubgroup.quotientMapOfLE_apply_mk, torusLinearPhase_mk])
+    hp hp_top
+  rw [hC₁, hC₂]
+
+include hν hμ in
+/-- **The determinant sign of the four-fold cover of a torus by twice its lattice.** Let `Λ` be
+a full lattice, so that `ℂ ⧸ 2Λ` is the cover of the torus `ℂ ⧸ Λ` of degree four on which every
+sign character of `Λ` becomes trivial, and let the coefficients `ν''`, `μ''` on `ℂ ⧸ 2Λ` be pulled
+back from `ν`, `μ` on `ℂ ⧸ Λ`, as for the normal operator of a torus covered four times by
+`ℂ ⧸ 2Λ`. For `1 < p < ∞`, the determinant sign of the canonical orientation of the realization
+of `∂bar + ν'' + μ'' conj` on `ℂ ⧸ 2Λ` is the product of the twisted determinant signs
+(`TauCeti.torusTwistSign`) of `∂bar + ν + μ conj` at the four sign characters of `Λ`:
+
+`s''(0) = s(0) s(ι) s(χ) s(χ + ι)`,
+
+for any nonzero `ι` and any `χ` other than `0` and `ι`. This is the sign that
+`TauCeti.coverTwistSign` prescribes to the trivial character of this cover
+(`TauCeti.coverTwistSign_zero_of_forall_domRestrict_eq_zero`). -/
+theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul
+    [IsZLattice ℝ Λ.toIntSubmodule] (hΛ'' : Λ'' = 2 • Λ) (hν''_eq : ∀ z : ℂ, ν'' z = ν z)
+    (hμ''_eq : ∀ z : ℂ, μ'' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    (torusCanonicalDetLineOrientation A'' hν'' hμ'' hp hp_top).detLineSign =
+      ∏ᶠ χ, torusTwistSign A hν hμ hp hp_top χ := by
+  -- `Λ` is free of rank two, with the four sign characters `0`, `ι`, `χ` and `χ + ι`.
+  have : Module.Free ℤ Λ := inferInstanceAs (Module.Free ℤ Λ.toIntSubmodule)
+  have : Module.Finite ℤ Λ := inferInstanceAs (Module.Finite ℤ Λ.toIntSubmodule)
+  have hrank : finrank ℤ Λ = 2 := (ZLattice.rank ℝ Λ.toIntSubmodule).trans (by simp)
+  obtain ⟨ι, hι, -⟩ := exists_ne_zero_ne_of_finrank_eq_two hrank 0
+  obtain ⟨χ, hχ₀, hχι⟩ := exists_ne_zero_ne_of_finrank_eq_two hrank ι
+  have h2 := exists_two_smul_eq_iff_of_finrank_eq_two hrank hι hχ₀ hχι
+  -- The double cover `ℂ ⧸ Λ₁` of `ℂ ⧸ Λ`, `Λ₁ = ker ι`, a full lattice of index two, and the
+  -- restriction `ι₁` of `χ` to `Λ₁`, which is nonzero, and whose kernel `2Λ` cuts out `ℂ ⧸ Λ''`.
+  have hindex : (ι.ker.map Λ.subtype).relIndex Λ ≠ 0 := by
+    have := AddSubgroup.relIndex_map_map_of_injective ι.ker ⊤ Λ.subtype_injective
+    rw [← AddMonoidHom.range_eq_map, AddSubgroup.range_subtype,
+      AddSubgroup.relIndex_top_right] at this
+    exact this ▸ AddSubgroup.index_ne_zero_of_finite
+  set Λ₁ : AddSubgroup ℂ := ι.ker.map Λ.subtype
+  have hΛ₁ : Λ₁ ≤ Λ := AddSubgroup.map_subtype_le _
+  have : DiscreteTopology Λ₁ := .of_subset ‹DiscreteTopology Λ› hΛ₁
+  have : IsZLattice ℝ Λ₁.toIntSubmodule :=
+    IsZLattice.of_relIndex_ne_zero (L₂ := Λ.toIntSubmodule) hindex
+  set ι₁ : Λ₁ →+ ZMod 2 := χ.comp (AddSubgroup.inclusion hΛ₁)
+  have hι₁ : ι₁ ≠ 0 := fun h ↦ ((AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι).1
+    (AddMonoidHom.ext fun v ↦ congr($h ⟨v, AddSubgroup.mem_map.2 ⟨v, v.property, rfl⟩⟩))).elim
+      hχ₀ hχι
+  -- The pullbacks of the coefficients to `ℂ ⧸ Λ₁`, for any atlas of `ℂ ⧸ Λ₁`.
+  let A₁ : FiniteBundleAtlas ℂ (ℂ ⧸ Λ₁) ℂ (Trivial (ℂ ⧸ Λ₁) ℂ) :=
+    Classical.choice FiniteBundleAtlas.nonempty
+  have hq := (AddSubgroup.isLocalDiffeomorph_quotientMapOfLE Λ₁ hΛ₁ (I := 𝓘(ℝ, ℂ))
+    (n := ∞)).contMDiff
+  have hν₁ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (ν ∘ AddSubgroup.quotientMapOfLE hΛ₁) := hν.comp hq
+  have hμ₁ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (μ ∘ AddSubgroup.quotientMapOfLE hΛ₁) := hμ.comp hq
+  have hν₁_eq (z : ℂ) : (ν ∘ AddSubgroup.quotientMapOfLE hΛ₁) z = ν z := by
+    rw [Function.comp_apply, AddSubgroup.quotientMapOfLE_apply_mk]
+  have hμ₁_eq (z : ℂ) : (μ ∘ AddSubgroup.quotientMapOfLE hΛ₁) z = μ z := by
+    rw [Function.comp_apply, AddSubgroup.quotientMapOfLE_apply_mk]
+  -- The sign of `ℂ ⧸ Λ''` is the sign of `ℂ ⧸ Λ₁`, which is `s 0 * s ι`, times its sign twisted by
+  -- `ι₁`, which is `s χ * s (χ + ι)`.
+  have hA := detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker A A₁ hν hμ hν₁ hμ₁ rfl hι
+    hν₁_eq hμ₁_eq hp hp_top
+  have hB := detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker A₁ A'' hν₁ hμ₁ hν'' hμ''
+    (hΛ''.trans (two_smul_eq_map_ker h2)) hι₁ hν''_eq hμ''_eq hp hp_top
+  rw [hB, torusTwistSign_zero, hA, torusTwistSign_comp_inclusion_map_ker A hν hμ hι A₁ hν₁ hμ₁,
+    finprod_addMonoidHom_zmod_two_eq_of_finrank_eq_two hrank hι hχ₀ hχι, ← mul_assoc]
+
+end TwoSMul
 
 end TauCeti

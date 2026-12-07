@@ -19,6 +19,8 @@ This file records general properties of quadratic-map isometries.
 ## Main results
 
 * `QuadraticMap.Isometry.neg`: an isometry also preserves the negatives of the quadratic maps.
+* `QuadraticMap.Equivalent.smul`: scaling preserves isometry of quadratic maps.
+* `QuadraticMap.Equivalent.exists_units_smul_equivalent`: isometric quadratic maps are similar.
 * `QuadraticMap.Isometry.polar_apply`: an isometry preserves polarization.
 * `QuadraticMap.Isometry.associated_apply`: an isometry preserves the associated bilinear map.
 * `QuadraticForm.isIsometry_polarBilin_of_forall_map_app`: a form-preserving linear map preserves
@@ -87,6 +89,22 @@ theorem _root_.QuadraticMap.Isometry.neg_apply {R M₁ M₂ N : Type*} [CommRing
     [AddCommGroup N] [Module R N] {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
     (f : Q₁ →qᵢ Q₂) (x : M₁) : f.neg x = f x :=
   (rfl)
+
+/-- Scaling isometric quadratic maps by the same scalar gives isometric quadratic maps, through the
+same linear equivalence. -/
+theorem _root_.QuadraticMap.Equivalent.smul {R S M₁ M₂ N : Type*} [CommSemiring R] [Monoid S]
+    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid N]
+    [Module R N] [DistribMulAction S N] [SMulCommClass S R N] {Q₁ : QuadraticMap R M₁ N}
+    {Q₂ : QuadraticMap R M₂ N} (h : Q₁.Equivalent Q₂) (c : S) : (c • Q₁).Equivalent (c • Q₂) := by
+  obtain ⟨e⟩ := h
+  exact ⟨{ toLinearEquiv := e.toLinearEquiv, map_app' := fun x ↦ by simp }⟩
+
+/-- Isometric quadratic maps are similar, with scalar `1`. -/
+theorem _root_.QuadraticMap.Equivalent.exists_units_smul_equivalent {R M₁ M₂ N : Type*}
+    [CommSemiring R] [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
+    [AddCommMonoid N] [Module R N] {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
+    (h : Q₁.Equivalent Q₂) : ∃ c : Rˣ, ((c : R) • Q₁).Equivalent Q₂ :=
+  ⟨1, by rwa [Units.val_one, one_smul]⟩
 
 /-- An isometry preserves the polarization of a quadratic map. -/
 @[simp]

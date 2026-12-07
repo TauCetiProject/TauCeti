@@ -92,7 +92,9 @@ In the namespace `TauCeti.SmoothTwoForm.Compatible`:
 In each case the neck positions need not be bounded. The parts of the ends between the
 truncation and the translated windows, where Floer cylinders of the inner Hamiltonians break off,
 and the bubbles at the bubbling points are not treated here. The regularity of the limits is
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Regularity`.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Regularity`, and
+the Floer cylinders breaking off on either side of the necks are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Breaking`.
 
 ## References
 
