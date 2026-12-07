@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Globular.Path
 public import TauCeti.CategoryTheory.Bicategory.Path.Adjunction.Basic
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.FullyFaithful
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
+public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 
 /-!
 # Worked example of the Schanuel–Street walking adjunction
@@ -57,15 +58,8 @@ universe u
 /-- The doubling coproduct endofunctor `X ↦ X ⊕ X` on `Type u`. Its object map is exposed
 so unit and counit components compute on concrete types. -/
 @[expose]
-def doubleSum : Type u ⥤ Type u where
-  obj X := X ⊕ X
-  map f := ↾(Sum.map f f)
-  map_id X := by
-    ext x
-    cases x <;> rfl
-  map_comp f g := by
-    ext x
-    cases x <;> rfl
+def doubleSum : Type u ⥤ Type u :=
+  FunctorToTypes.coprod (𝟭 (Type u)) (𝟭 (Type u))
 
 @[simp]
 theorem doubleSum_obj (X : Type u) : doubleSum.obj X = (X ⊕ X) := (rfl)
@@ -81,9 +75,8 @@ theorem doubleSum_map_inr {X Y : Type u} (f : X ⟶ Y) (x : X) :
 /-- The diagonal product endofunctor `Y ↦ Y × Y` on `Type u`. Its object map is exposed
 so unit and counit components compute on concrete types. -/
 @[expose]
-def diagProd : Type u ⥤ Type u where
-  obj Y := Y × Y
-  map f := ↾(Prod.map f f)
+def diagProd : Type u ⥤ Type u :=
+  FunctorToTypes.prod (𝟭 (Type u)) (𝟭 (Type u))
 
 @[simp]
 theorem diagProd_obj (Y : Type u) : diagProd.obj Y = (Y × Y) := (rfl)
@@ -109,14 +102,17 @@ def doubleSumAdj : doubleSum.{u} ⊣ diagProd.{u} :=
       ext Y p
       rfl }
 
+@[simp]
 theorem doubleSumAdj_unit_app_apply (X : Type u) (x : X) :
-    doubleSumAdj.unit.app X x = (Sum.inl x, Sum.inr x) := (rfl)
+    dsimp% doubleSumAdj.unit.app X x = (Sum.inl x, Sum.inr x) := (rfl)
 
+@[simp]
 theorem doubleSumAdj_counit_app_inl (Y : Type u) (p : Y × Y) :
-    doubleSumAdj.counit.app Y (Sum.inl p) = p.1 := (rfl)
+    dsimp% doubleSumAdj.counit.app Y (Sum.inl p) = p.1 := (rfl)
 
+@[simp]
 theorem doubleSumAdj_counit_app_inr (Y : Type u) (p : Y × Y) :
-    doubleSumAdj.counit.app Y (Sum.inr p) = p.2 := (rfl)
+    dsimp% doubleSumAdj.counit.app Y (Sum.inr p) = p.2 := (rfl)
 
 /-! ### Universal strict 2-functor extension into `Cat` -/
 
@@ -300,7 +296,7 @@ theorem extension_map_intervalSimplex_zero :
   rw [intervalSimplex_obj_zero, extension.map_id]
   rfl
 
-/-- In `Δ₊ᵒᵖ`, the opposite augmentation `([0] → ∅)ᵒᵖ` realizes to `doubleSumAdj.counit`. -/
+/-- In `Δ₊ᵒᵖ`, the opposite augmentation `(∅ → [0])ᵒᵖ` realizes to `doubleSumAdj.counit`. -/
 theorem extension_map₂_minusSimplex_counit_app (Y : Type u) :
     (extension.{u}.map₂ (minusSimplex.map
       (WithInitial.starInitial.to (WithInitial.incl.obj ⦋0⦌)).op)).toNatTrans.app Y =
@@ -415,6 +411,16 @@ private theorem pathCellEquiv_map₂_app_heq
   cases eq_of_heq hXY
   rfl
 
+private theorem pathCellEquiv_app_heq
+    {a b : (TauCeti.Bicategory.Paths.implicitDoubleCategory Cat.{u, u + 1}).HorizontalBicategory}
+    {p q : a ⟶ b} (α : p ⟶ q) {β : p.edge.eval ⟶ q.edge.eval}
+    (h : (TauCeti.Bicategory.Paths.pathEvaluation Cat.{u, u + 1}).map₂ α ≍ β) (X : a.obj) :
+    (TauCeti.Bicategory.Paths.pathCellEquiv _ _ α.cell).toNatTrans.app X ≍
+      β.toNatTrans.app X := by
+  rw [TauCeti.Bicategory.Paths.pathEvaluation_map₂] at h
+  exact heq_of_eq (congrArg (fun γ : p.edge.eval ⟶ q.edge.eval ↦ γ.toNatTrans.app X)
+    (eq_of_heq h))
+
 /-- Evaluating the implicit extension on the generating unit recovers
 `x ↦ (Sum.inl x, Sum.inr x)`. -/
 theorem implicitExt_map₂_unit_app (X : Type u) :
@@ -437,20 +443,7 @@ theorem implicitExt_map₂_unit_app (X : Type u) :
       CategoryTheory.Bicategory.Adjunction.toPaths_unit]
     exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
   refine (pathCellEquiv_map₂_app_heq hExt unit X X HEq.rfl).trans ?_
-  have hCell : (TauCeti.Bicategory.Paths.pathCellEquiv _ _
-      (pathAdjunction.{u}.walkingExtension.map₂ unit).cell).toNatTrans.app X ≍
-      doubleSumAdj.{u}.toCat.unit.toNatTrans.app X := by
-    have hP : TauCeti.Bicategory.Paths.pathCellEquiv _ _
-        (pathAdjunction.{u}.walkingExtension.map₂ unit).cell =
-        (TauCeti.Bicategory.Paths.pathEvaluation Cat.{u, u + 1}).map₂
-          (pathAdjunction.{u}.walkingExtension.map₂ unit) := rfl
-    rw [hP]
-    clear hP hExt
-    generalize ((TauCeti.Bicategory.Paths.pathEvaluation Cat.{u, u + 1}).map₂
-      (pathAdjunction.{u}.walkingExtension.map₂ unit)) = u at hWalk ⊢
-    cases eq_of_heq hWalk
-    rfl
-  exact hCell
+  exact pathCellEquiv_app_heq _ hWalk X
 
 /-- Evaluating the implicit extension on the generating counit recovers
 `Sum.elim Prod.fst Prod.snd`. -/
@@ -474,20 +467,7 @@ theorem implicitExt_map₂_counit_app (Y : Type u) :
       CategoryTheory.Bicategory.Adjunction.toPaths_counit]
     exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
   refine (pathCellEquiv_map₂_app_heq hExt counit Y Y HEq.rfl).trans ?_
-  have hCell : (TauCeti.Bicategory.Paths.pathCellEquiv _ _
-      (pathAdjunction.{u}.walkingExtension.map₂ counit).cell).toNatTrans.app Y ≍
-      doubleSumAdj.{u}.toCat.counit.toNatTrans.app Y := by
-    have hP : TauCeti.Bicategory.Paths.pathCellEquiv _ _
-        (pathAdjunction.{u}.walkingExtension.map₂ counit).cell =
-        (TauCeti.Bicategory.Paths.pathEvaluation Cat.{u, u + 1}).map₂
-          (pathAdjunction.{u}.walkingExtension.map₂ counit) := rfl
-    rw [hP]
-    clear hP hExt
-    generalize ((TauCeti.Bicategory.Paths.pathEvaluation Cat.{u, u + 1}).map₂
-      (pathAdjunction.{u}.walkingExtension.map₂ counit)) = v at hWalk ⊢
-    cases eq_of_heq hWalk
-    rfl
-  exact hCell
+  exact pathCellEquiv_app_heq _ hWalk Y
 
 /-- Any generator-preserving implicit 2-functor from `implicitTwoCategory` sending `f, g` and
 the generating adjunction to `pathAdjunction` equals `implicitExt`. -/
