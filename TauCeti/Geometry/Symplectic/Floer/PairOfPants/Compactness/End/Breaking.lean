@@ -287,7 +287,8 @@ and let `u` be a `C¹` solution on `S` of the Floer equation of `K` for structur
 end `q` beyond `T₀` are structures `J_q(t)` in the positive end chart `φ'_q`. Then its reading
 `u ∘ φ'_q` solves the Floer equation of the cylindrical datum `H'_q(t) dt`, for the end Hamiltonian
 `H'_q` in the positive end chart, and the structures `J_q(t)` beyond the height `max T₀ 2`. -/
-private theorem floer_comp_positiveEndChart {K : ℂ → M → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
+theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_of_max_le
+    {K : ℂ → M → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
@@ -357,7 +358,8 @@ private theorem integrableOn_and_setIntegral_le_comp_positiveEndChart (hω : ω.
       0 ≤ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
         (u ∘ positiveEndChart q) z :=
     floerEnergyDensity_nonneg hω (hJqt _ _)
-      (floer_comp_positiveEndChart hKH hH hHs hJe hu hfl z hz.1.le)
+      (isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_of_max_le hKH hH hHs hJe hu hfl z
+        hz.1.le)
   -- The vector fields of the data `0` and `H_q(t) dt` are continuous.
   have hX₀ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (0 + 1)
       (uncurry fun (_ : ℝ × ℝ) (_ : M) ↦ (0 : ℝ)) := contMDiff_const
@@ -425,7 +427,8 @@ private theorem halfCylinder_comp_positiveEndChart (hω : ω.IsNondegenerate)
     exact hu.comp (contDiff_positiveEndChart q _).contMDiff.contMDiffOn fun z hz ↦
       positiveEndChart_mem_thricePuncturedSphereReal hz.1
   · simp only [comp_apply, positiveEndChart_add_one]
-  · exact floer_comp_positiveEndChart hKH hH hHs hJe hu1 hfl z (by linarith [le_max_right T₀ 2])
+  · exact isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_of_max_le hKH hH hHs hJe hu1
+      hfl z (by linarith [le_max_right T₀ 2])
 
 /-! ### Breaking along the ends -/
 
