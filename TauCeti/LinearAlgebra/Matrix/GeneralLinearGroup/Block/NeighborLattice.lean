@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RingTheory.LocalRing.ResidueField.Pi
-import TauCeti.LinearAlgebra.Matrix.Diagonal.Length
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Range
 
 /-!
 # The standard neighbouring lattice of a two-block parahoric

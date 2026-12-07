@@ -13,15 +13,9 @@ import TauCeti.RingTheory.Ideal.Operations.Pi
 # Coordinatewise reduction to the residue field
 
 Reduction on a product of copies of a local ring `R` is a surjective semilinear map
-`IsLocalRing.residuePi R ι : (ι → R) →ₛₗ[residue R] (ι → ResidueField R)`. For a finite product
-its kernel is `𝔪 • ⊤`, so inverse images under reduction identify residue subspaces with the
-submodules containing `𝔪 • ⊤`.
-
-## Main results
-
-* `IsLocalRing.residuePi`: coordinatewise reduction, as a semilinear map.
-* `IsLocalRing.residuePi_surjective`: it is surjective.
-* `IsLocalRing.ker_residuePi`: for finite `ι`, its kernel is `maximalIdeal R • ⊤`.
+`IsLocalRing.residuePi R ι : (ι → R) →ₛₗ[residue R] (ι → ResidueField R)`
+(`residuePi_surjective`). For a finite product its kernel is `𝔪 • ⊤` (`ker_residuePi`), so inverse
+images under reduction identify residue subspaces with the submodules containing `𝔪 • ⊤`.
 
 ## Provenance
 
