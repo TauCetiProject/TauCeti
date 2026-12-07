@@ -14,7 +14,6 @@ public import TauCeti.Geometry.Manifold.Flow.Monodromy
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 import TauCeti.Geometry.Manifold.Flow.Integral
 import TauCeti.Geometry.Manifold.VectorField.Regularity
-import TauCeti.LinearAlgebra.Charpoly.Quotient
 
 /-!
 # Flows of contact Hamiltonian and Reeb vector fields
@@ -391,9 +390,10 @@ def IsContactForm.kerFlowEquiv (hα : α.IsContactForm) {t : ℝ} {p q : M}
 `(α, dα)` of a contact form is the transport along its Reeb flow. -/
 theorem IsContactForm.isStableHamiltonian_kerFlowEquiv (hα : α.IsContactForm) {t : ℝ} {p q : M}
     (ht : (t, p) ∈ flowDomain (α.characteristicVectorField (mextDerivₗ I 1 α)))
-    (hq : flowOf (α.characteristicVectorField (mextDerivₗ I 1 α)) t p = q)
-    (ht' : (t, p) ∈ flowDomain α.reebVectorField) (hq' : flowOf α.reebVectorField t p = q) :
-    hα.isStableHamiltonian.kerFlowEquiv ht hq = hα.kerFlowEquiv ht' hq' := by
+    (hq : flowOf (α.characteristicVectorField (mextDerivₗ I 1 α)) t p = q) :
+    hα.isStableHamiltonian.kerFlowEquiv ht hq =
+      hα.kerFlowEquiv (characteristicVectorField_mextDerivₗ α ▸ ht)
+        (characteristicVectorField_mextDerivₗ α ▸ hq) := by
   rw [IsContactForm.kerFlowEquiv]
 
 @[simp]
@@ -423,10 +423,9 @@ theorem IsContactForm.coe_kerFlowEquiv_symm_apply (hα : α.IsContactForm) {t : 
 /-- **The local Reeb flow acts on the contact distribution by linear symplectomorphisms.** -/
 theorem IsContactForm.isSymplectomorphism_kerFlowEquiv (hα : α.IsContactForm) {t : ℝ} {p q : M}
     (ht : (t, p) ∈ flowDomain α.reebVectorField) (hq : flowOf α.reebVectorField t p = q) :
-    SymplecticForm.IsSymplectomorphism (hα.kerSymplecticForm p) (hα.kerSymplecticForm q)
-      (hα.kerFlowEquiv ht hq) := by
-  rw [← isStableHamiltonian_kerSymplecticForm]
-  exact hα.isStableHamiltonian.isSymplectomorphism_kerFlowEquiv _ _
+    SymplecticForm.IsSymplectomorphism (kerSymplecticForm (hα.isStableHamiltonian.isContact p))
+      (kerSymplecticForm (hα.isStableHamiltonian.isContact q)) (hα.kerFlowEquiv ht hq) :=
+  hα.isStableHamiltonian.isSymplectomorphism_kerFlowEquiv _ _
 
 /-! ### The linearized Reeb return map, monodromy and Poincaré sections -/
 
@@ -444,9 +443,10 @@ def IsContactForm.linearizedReebReturn (hα : α.IsContactForm) {T : ℝ} {p : M
 its linearized Reeb return map. -/
 theorem IsContactForm.isStableHamiltonian_linearizedReturn (hα : α.IsContactForm) {T : ℝ} {p : M}
     (hT : (T, p) ∈ flowDomain (α.characteristicVectorField (mextDerivₗ I 1 α)))
-    (hp : flowOf (α.characteristicVectorField (mextDerivₗ I 1 α)) T p = p)
-    (hT' : (T, p) ∈ flowDomain α.reebVectorField) (hp' : flowOf α.reebVectorField T p = p) :
-    hα.isStableHamiltonian.linearizedReturn hT hp = hα.linearizedReebReturn hT' hp' := by
+    (hp : flowOf (α.characteristicVectorField (mextDerivₗ I 1 α)) T p = p) :
+    hα.isStableHamiltonian.linearizedReturn hT hp =
+      hα.linearizedReebReturn (characteristicVectorField_mextDerivₗ α ▸ hT)
+        (characteristicVectorField_mextDerivₗ α ▸ hp) := by
   rw [IsContactForm.linearizedReebReturn]
 
 /-- The linearized Reeb return map packaged as a linear equivalence of `ξ_p`. -/
@@ -493,10 +493,10 @@ theorem IsContactForm.linearizedReebReturn_zero (hα : α.IsContactForm) {p : M}
 theorem IsContactForm.isSymplectomorphism_linearizedReebReturnEquiv (hα : α.IsContactForm)
     {T : ℝ} {p : M} (hT : (T, p) ∈ flowDomain α.reebVectorField)
     (hp : flowOf α.reebVectorField T p = p) :
-    SymplecticForm.IsSymplectomorphism (hα.kerSymplecticForm p) (hα.kerSymplecticForm p)
-      (hα.linearizedReebReturnEquiv hT hp) := by
-  rw [← isStableHamiltonian_kerSymplecticForm]
-  exact hα.isStableHamiltonian.isSymplectomorphism_linearizedReturnEquiv _ _
+    SymplecticForm.IsSymplectomorphism (kerSymplecticForm (hα.isStableHamiltonian.isContact p))
+      (kerSymplecticForm (hα.isStableHamiltonian.isContact p))
+      (hα.linearizedReebReturnEquiv hT hp) :=
+  hα.isStableHamiltonian.isSymplectomorphism_linearizedReturnEquiv _ _
 
 /-- **Iterate formula for the linearized Reeb return map.** At an iterate return time `k * T`, the
 linearized Reeb return map is the `k`-th power of the one at time `T`. -/

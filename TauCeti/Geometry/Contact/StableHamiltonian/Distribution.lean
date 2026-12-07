@@ -11,17 +11,15 @@ public import TauCeti.Geometry.Symplectic.AlmostComplex
 /-!
 # The symplectic hyperplane field of a stable Hamiltonian structure
 
-For a stable Hamiltonian structure `(α, ω)` on a manifold `M`
-(`TauCeti.SmoothForm.IsStableHamiltonian`), the two-form `ω_x` is nondegenerate on the hyperplane
-`ξ_x = ker α_x`, so it is a linear symplectic form on it
-(`TauCeti.SmoothForm.IsStableHamiltonian.kerSymplecticForm`). For a contact form `α` and `ω = dα`
-this is the symplectic form `dα` on the contact hyperplanes,
-`TauCeti.SmoothForm.IsContactForm.kerSymplecticForm`, which is defined from the one here.
+At a point `x` of a manifold `M` where a one-form `α` is contact for a two-form `ω`, that is,
+`α_x ≠ 0` and `ω_x` is nondegenerate on the hyperplane `ξ_x = ker α_x`, the two-form `ω_x` is a
+linear symplectic form on `ξ_x` (`TauCeti.SmoothForm.kerSymplecticForm`). This holds at every point
+for a stable Hamiltonian structure `(α, ω)` (`TauCeti.SmoothForm.IsStableHamiltonian`), and for a
+contact form `α` and `ω = dα` it is the symplectic form `dα` on the contact hyperplanes.
 
 ## Main declarations
 
-* `TauCeti.SmoothForm.IsStableHamiltonian.kerSymplecticForm`: the linear symplectic form `ω_x` on
-  `ξ_x`.
+* `TauCeti.SmoothForm.kerSymplecticForm`: the linear symplectic form `ω_x` on `ξ_x`.
 
 ## References
 
@@ -39,9 +37,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
   {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
 
-/-- The linear symplectic form on the hyperplane `ξ_x = ker α_x` induced by `ω_x`, for a stable
-Hamiltonian structure `(α, ω)`: `(v, w) ↦ ω_x(v, w)`. -/
-def IsStableHamiltonian.kerSymplecticForm (h : α.IsStableHamiltonian ω) (x : M) :
+/-- The linear symplectic form on the hyperplane `ξ_x = ker α_x` induced by `ω_x`, at a point `x`
+where `α_x` is contact for `ω_x`: `(v, w) ↦ ω_x(v, w)`. For a stable Hamiltonian structure `(α, ω)`
+this holds at every point (`TauCeti.SmoothForm.IsStableHamiltonian.isContact`). -/
+def kerSymplecticForm {x : M}
+    (hc : Module.Dual.IsContact (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ)
+      (ω.bilinFormAt x)) :
     SymplecticForm (α.kerDistribution x) :=
   let B : LinearMap.BilinForm ℝ (α.kerDistribution x) :=
     (ω.bilinFormAt x).domRestrict₁₂ (α.kerDistribution x) (α.kerDistribution x)
@@ -49,11 +50,12 @@ def IsStableHamiltonian.kerSymplecticForm (h : α.IsStableHamiltonian ω) (x : M
     rw [LinearMap.domRestrict₁₂_apply]
     exact (isAlt_bilinFormAt _ x).self_eq_zero v.val
   have hsep : B.SeparatingLeft := fun v hv ↦ Subtype.ext <|
-    ((isStableHamiltonian_iff.1 h).2.1 x).2 v.val (mem_kerDistribution.1 v.property)
+    ((Module.Dual.isContact_iff_of_isRefl (isAlt_bilinFormAt _ x).isRefl).1 hc).2 v.val
+      (by rw [degreeOneEquiv_coe_apply]; exact mem_kerDistribution.1 v.property)
       fun w hw ↦ by
+        rw [degreeOneEquiv_coe_apply] at hw
         have h := hv ⟨w, mem_kerDistribution.2 hw⟩
-        rwa [LinearMap.domRestrict₁₂_apply, bilinFormAt_apply,
-          SmoothBundleForm.eval₂_apply] at h
+        rwa [LinearMap.domRestrict₁₂_apply] at h
   { toBilinForm := B
     isAlt := hAlt
     nondegenerate := ⟨hsep, fun w hw ↦ hsep w fun v ↦ by
@@ -61,10 +63,12 @@ def IsStableHamiltonian.kerSymplecticForm (h : α.IsStableHamiltonian ω) (x : M
 
 /-- Evaluating `kerSymplecticForm` on two vectors of `ker α_x` evaluates `ω_x` on them. -/
 @[simp]
-theorem IsStableHamiltonian.kerSymplecticForm_apply (h : α.IsStableHamiltonian ω) (x : M)
+theorem kerSymplecticForm_apply {x : M}
+    (hc : Module.Dual.IsContact (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ)
+      (ω.bilinFormAt x))
     (v w : α.kerDistribution x) :
-    h.kerSymplecticForm x v w = ω.val x ![v.val, w.val] := by
-  unfold IsStableHamiltonian.kerSymplecticForm
+    kerSymplecticForm hc v w = ω.val x ![v.val, w.val] := by
+  unfold kerSymplecticForm
   dsimp only
   rw [LinearMap.domRestrict₁₂_apply, bilinFormAt_apply, SmoothBundleForm.eval₂_apply]
 

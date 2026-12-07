@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Contact.Levi
-public import TauCeti.Geometry.Contact.StableHamiltonian.Distribution
 import Mathlib.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.Distribution.Annihilator
@@ -40,7 +39,8 @@ comparison `α_x (L_ξ (u, v)) = dα_x (u, v)` for a local defining form `α`
 one-form `α`, the kernel `ker α` is a contact structure exactly when `α` is a contact form
 (`TauCeti.SmoothForm.isContactForm_iff_isContactDistribution_kerDistribution`), and `dα` restricts
 to a linear symplectic form on each contact hyperplane `ker α_x`
-(`TauCeti.SmoothForm.IsContactForm.kerSymplecticForm`); for instance the standard distribution
+(`TauCeti.SmoothForm.kerSymplecticForm` for `ω = dα`, in
+`TauCeti.Geometry.Contact.StableHamiltonian.Distribution`); for instance the standard distribution
 `ker (dz - x dy)` on `ℝ³` is a contact structure
 (`TauCeti.isContactDistribution_standardContactDistribution`, in
 `TauCeti.Geometry.Contact.Standard`).
@@ -66,8 +66,6 @@ has no integral hypersurfaces.
 
 * `TauCeti.IsContactDistribution I n ξ`: `ξ` is a `C^n` hyperplane field with nondegenerate Levi
   form.
-* `TauCeti.SmoothForm.IsContactForm.kerSymplecticForm`: the linear symplectic form on `ker α_x`
-  induced by `dα_x`.
 
 ## Main results
 
@@ -390,29 +388,5 @@ theorem IsContactDistribution.isContactForm_and_kerDistribution_eq_iff [ENat.LEI
   · have hαD : α.kerDistribution = D :=
       funext fun x ↦ (SmoothForm.kerDistribution_eq_ker α x).trans (h x).2
     exact ⟨SmoothForm.isContactForm_iff_isContactDistribution_kerDistribution.2 (hαD ▸ hD), hαD⟩
-
-omit [CompleteSpace E] [FiniteDimensional ℝ E] in
-/-- The linear symplectic form on the contact hyperplane `α.kerDistribution x` induced by `dα_x`:
-`(v, w) ↦ dα_x(v, w)`. It is the symplectic form of the stable Hamiltonian structure `(α, dα)`
-(`TauCeti.SmoothForm.IsStableHamiltonian.kerSymplecticForm`). -/
-def SmoothForm.IsContactForm.kerSymplecticForm {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm)
-    (x : M) : SymplecticForm (α.kerDistribution x) :=
-  hα.isStableHamiltonian.kerSymplecticForm x
-
-omit [CompleteSpace E] [FiniteDimensional ℝ E] in
-/-- The symplectic form of the stable Hamiltonian structure `(α, dα)` of a contact form on
-`ker α_x` is the contact one. -/
-theorem SmoothForm.IsContactForm.isStableHamiltonian_kerSymplecticForm {α : SmoothForm I M ℝ 1}
-    (hα : α.IsContactForm) : hα.isStableHamiltonian.kerSymplecticForm = hα.kerSymplecticForm :=
-  (rfl)
-
-omit [CompleteSpace E] [FiniteDimensional ℝ E] in
-/-- Evaluating `kerSymplecticForm` on two vectors in `ker α_x` evaluates `dα_x` on them. -/
-@[simp]
-theorem SmoothForm.IsContactForm.kerSymplecticForm_apply {α : SmoothForm I M ℝ 1}
-    (hα : α.IsContactForm) (x : M) (v w : α.kerDistribution x) :
-    hα.kerSymplecticForm x v w = mextDeriv α.val x ![v.val, w.val] := by
-  rw [← isStableHamiltonian_kerSymplecticForm, IsStableHamiltonian.kerSymplecticForm_apply,
-    mextDerivₗ_apply]
 
 end TauCeti

@@ -35,7 +35,7 @@ The characteristic vector field is smooth
   differential preserves the hyperplane field `ξ = ker α`
   (`IsStableHamiltonian.mfderiv_flowOf_characteristicVectorField_mem_kerDistribution_iff`).
 * **Symplectic transport.** The form `ω` is a linear symplectic form on each hyperplane `ξ_x`
-  (`IsStableHamiltonian.kerSymplecticForm`, in
+  (`TauCeti.SmoothForm.kerSymplecticForm`, in
   `TauCeti.Geometry.Contact.StableHamiltonian.Distribution`). Wherever the flow takes `p`
   to `q`, its differential restricts to a linear symplectomorphism `(ξ_p, ω_p) ≃ (ξ_q, ω_q)`
   (`IsStableHamiltonian.kerFlowEquiv`,
@@ -264,8 +264,8 @@ theorem coe_kerFlowEquiv_symm_apply {t : ℝ} {p q : M}
 theorem isSymplectomorphism_kerFlowEquiv {t : ℝ} {p q : M}
     (ht : (t, p) ∈ flowDomain (α.characteristicVectorField ω))
     (hq : flowOf (α.characteristicVectorField ω) t p = q) :
-    SymplecticForm.IsSymplectomorphism (h.kerSymplecticForm p) (h.kerSymplecticForm q)
-      (h.kerFlowEquiv ht hq) := by
+    SymplecticForm.IsSymplectomorphism (kerSymplecticForm (h.isContact p))
+      (kerSymplecticForm (h.isContact q)) (h.kerFlowEquiv ht hq) := by
   subst hq
   rw [SymplecticForm.isSymplectomorphism_iff]
   intro v w
@@ -348,8 +348,8 @@ theorem linearizedReturn_zero {p : M}
 theorem isSymplectomorphism_linearizedReturnEquiv {T : ℝ} {p : M}
     (hT : (T, p) ∈ flowDomain (α.characteristicVectorField ω))
     (hp : flowOf (α.characteristicVectorField ω) T p = p) :
-    SymplecticForm.IsSymplectomorphism (h.kerSymplecticForm p) (h.kerSymplecticForm p)
-      (h.linearizedReturnEquiv hT hp) :=
+    SymplecticForm.IsSymplectomorphism (kerSymplecticForm (h.isContact p))
+      (kerSymplecticForm (h.isContact p)) (h.linearizedReturnEquiv hT hp) :=
   h.isSymplectomorphism_kerFlowEquiv hT hp
 
 /-- **Iterates of the linearized return map.** At an iterate return time `k * T`, the
