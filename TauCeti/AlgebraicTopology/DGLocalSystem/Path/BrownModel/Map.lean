@@ -51,7 +51,7 @@ Every space `B : Type` has a Brown model at each of its points `b`, over every r
 `W → B₀` (`TauCeti.cwApproximationMap`) is a weak homotopy equivalence from a CW complex, and
 Brown's model of `W` (`TauCeti.brownModel`) has one generator for each cell of `W`. Its push-forward
 to `B₀`, then along the inclusion `B₀ → B`, whose Moore loop map at `b` is a weak homotopy
-equivalence (`TauCeti.MooreLoopSpace.isWeakHomotopyEquivalence_map_subtypeVal`), is a Brown model
+equivalence (`TauCeti.MooreLoopSpace.isWeakHomotopyEquivalence_map_pathComponent`), is a Brown model
 of `B` at `b`. So the twisted complexes of Brown models, which compute the homology with
 coefficients in DG local systems and the derived tensor product with the ground ring
 (`TauCeti.BrownModel.nonempty_localizedFunctor_iso_derivedTensor`), exist over every base
@@ -302,12 +302,8 @@ theorem nonempty_brownModel (b : B) :
     ∃ (P : Type) (ind : P → ℤ), Nonempty (BrownModel B b H R P ind) := by
   -- The path component `B₀` of `b` is path connected, and the Moore loop map of its inclusion
   -- `ι : B₀ → B` is a weak homotopy equivalence.
-  have : PathConnectedSpace (pathComponent b) :=
-    isPathConnected_iff_pathConnectedSpace.1 isPathConnected_pathComponent
   let b₀ : pathComponent b := ⟨b, mem_pathComponent_self b⟩
-  let ι : C(pathComponent b, B) := ⟨Subtype.val, continuous_subtypeVal⟩
-  have hι : (MooreLoopSpace.map ι (rfl : ι b₀ = b)).toContinuousMap.IsWeakHomotopyEquivalence :=
-    MooreLoopSpace.isWeakHomotopyEquivalence_map_subtypeVal subset_rfl rfl
+  have hι := MooreLoopSpace.isWeakHomotopyEquivalence_map_pathComponent b
   -- Push Brown's model of the CW approximation `φ : W → B₀` forward to `B₀`, then along `ι`.
   set X := TopCat.of (pathComponent b)
   let φ : C(cwApproximation X b₀, pathComponent b) := (cwApproximationMap X b₀).hom
@@ -317,6 +313,6 @@ theorem nonempty_brownModel (b : B) :
   exact ⟨_, _, ⟨((brownModel H R
     (fun n j ↦ (nonempty_moorePathBetween_iff.2 (PathConnectedSpace.joined _ _)).some)
     (Set.subset_univ _)).map φ hb
-      ((isWeakHomotopyEquivalence_cwApproximationMap X b₀).mooreLoopSpaceMap hb)).map ι rfl hι⟩⟩
+      ((isWeakHomotopyEquivalence_cwApproximationMap X b₀).mooreLoopSpaceMap hb)).map _ rfl hι⟩⟩
 
 end TauCeti
