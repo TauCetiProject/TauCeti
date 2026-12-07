@@ -266,6 +266,27 @@ instance : (presentationCokernel C).Additive where
       exact Preadditive.add_comp _ _ _ _ _ _
     exact ObjectProperty.hom_ext _ (congrArg (fun φ ↦ φ.hom) h)
 
+/-- Every map between cokernels of presentations by finitely generated projectives is induced
+by a morphism of presentations: the map lifts along the cokernel projection of the target from
+the projective target of the source presentation, and the lift restricts along the source
+presentation through the kernel of that projection. -/
+instance : (presentationCokernel C).Full where
+  map_surjective {f g} m := by
+    let m' : cokernel f.hom.hom ⟶ cokernel g.hom.hom := ObjectProperty.homMk m.hom
+    let a₀ := Projective.factorThru (cokernel.π f.hom.hom ≫ m') (cokernel.π g.hom.hom)
+    have h₀ : (f.hom.hom ≫ a₀) ≫ cokernel.π g.hom.hom = 0 := by
+      simp [a₀]
+    let a₁ := (ShortComplex.exact_cokernel g.hom.hom).liftFromProjective _ h₀
+    have h₁ : a₁ ≫ g.hom.hom = f.hom.hom ≫ a₀ :=
+      (ShortComplex.exact_cokernel g.hom.hom).liftFromProjective_comp _ h₀
+    refine ⟨Arrow.homMk (ObjectProperty.homMk a₁) (ObjectProperty.homMk a₀)
+      (ObjectProperty.hom_ext _ h₁), ObjectProperty.hom_ext _ ?_⟩
+    -- `m'` repackages `m.hom` as a morphism of modules, with the same underlying map.
+    have hm : m'.hom = m.hom := ObjectProperty.homMk_hom _
+    rw [presentationCokernel_map_hom, ← hm]
+    refine congrArg InducedCategory.Hom.hom (coequalizer.hom_ext ?_)
+    simp [a₀, m']
+
 /-- Finitely generated projectives are closed under retracts. -/
 instance : (proj C).IsStableUnderRetracts where
   of_retract r h := by

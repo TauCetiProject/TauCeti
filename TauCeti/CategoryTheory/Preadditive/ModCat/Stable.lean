@@ -225,23 +225,7 @@ theorem ofPresentationFunctor_obj (f : Arrow (proj C).FullSubcategory) :
 presentations. -/
 instance : (ofPresentationFunctor C).Full := by
   rw [ofPresentationFunctor_eq]
-  refine ⟨fun {f g} φ ↦ ?_⟩
-  obtain ⟨m, rfl⟩ := (stableFPFunctor C).map_surjective φ
-  let m' : cokernel f.hom.hom ⟶ cokernel g.hom.hom := ObjectProperty.homMk m.hom
-  let a₀ := Projective.factorThru (cokernel.π f.hom.hom ≫ m') (cokernel.π g.hom.hom)
-  have h₀ : (f.hom.hom ≫ a₀) ≫ cokernel.π g.hom.hom = 0 := by
-    simp [a₀]
-  let a₁ := (ShortComplex.exact_cokernel g.hom.hom).liftFromProjective _ h₀
-  have h₁ : a₁ ≫ g.hom.hom = f.hom.hom ≫ a₀ :=
-    (ShortComplex.exact_cokernel g.hom.hom).liftFromProjective_comp _ h₀
-  refine ⟨Arrow.homMk (ObjectProperty.homMk a₁) (ObjectProperty.homMk a₀)
-    (ObjectProperty.hom_ext _ h₁), ?_⟩
-  refine congrArg (stableFPFunctor C).map (ObjectProperty.hom_ext _ ?_)
-  -- `m'` repackages `m.hom` as a morphism of modules, with the same underlying map.
-  have hm : m'.hom = m.hom := ObjectProperty.homMk_hom _
-  rw [presentationCokernel_map_hom, ← hm]
-  refine congrArg InducedCategory.Hom.hom (coequalizer.hom_ext ?_)
-  simp [a₀, m']
+  infer_instance
 
 instance : (ofPresentationFunctor C).EssSurj where
   mem_essImage X := by
