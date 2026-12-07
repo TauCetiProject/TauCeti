@@ -22,33 +22,10 @@ of an integral lattice vacuum.
 
 public section
 
-open scoped nonZeroDivisors
-
 namespace IsDedekindDomain.FiniteAdeleRing
 
 variable {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K]
-
-/-- The quotient of the integral finite adeles by an integral finite idele is finite if
-nonzero ideals of the base ring have finite quotients. -/
-theorem finite_quotient_span_singleton_of_isUnit [Ring.HasFiniteQuotients R]
-    (β : integralAdeles R K) (hβ : IsUnit (β : 𝔸ᶠ[R, K])) :
-    Finite (integralAdeles R K ⧸ Ideal.span {β}) := by
-  let t : integralFiniteIdeles R K := ⟨hβ.unit, mem_integralFiniteIdeles.mpr
-    (hβ.unit_spec.symm ▸ β.property)⟩
-  let N := toIntegralIdeal t
-  have hN : (N : Ideal R) ≠ ⊥ := nonZeroDivisors.coe_ne_zero N
-  have ht : toFractionalIdeal (t : 𝔸ᶠ[R, K]ˣ) = FractionalIdeal.mk0 K N := by
-    apply Units.ext
-    rw [FractionalIdeal.coe_mk0, coe_toIntegralIdeal]
-  have he := completedIdeal_eq_span_singleton hN ht
-  have hcoe :
-      (⟨(t : 𝔸ᶠ[R, K]ˣ), mem_integralFiniteIdeles.mp t.property⟩ : integralAdeles R K) = β :=
-    Subtype.ext hβ.unit_spec
-  rw [hcoe] at he
-  rw [← he]
-  let _ := Ring.HasFiniteQuotients.finiteQuotient hN
-  exact finite_quotient_completedIdeal K hN
 
 /-- With common integral denominator `β`, the relative index of integral vectors in `L`
 divides the cardinality of the `ι`-fold product of `Ô/(β)`. -/
