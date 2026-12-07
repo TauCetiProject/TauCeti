@@ -143,7 +143,7 @@ private theorem laurent_period_rescale (hτ : 0 < τ) :
       (-area ω c) ((laurentExponent (ker_le_ker_of_area_eq_mul_chern h) hc).symm k) =
         a * (Int.castAddHom ℝ) k := by
   refine ⟨τ * minChernNumber ω c,
-    mul_pos hτ (Nat.cast_pos.2 (Nat.pos_of_ne_zero (minChernNumber_eq_zero_iff.not.2 hc))),
+    mul_pos hτ (Nat.cast_pos.2 (minChernNumber_pos.2 hc)),
     fun k => ?_⟩
   rw [AddMonoidHom.neg_apply, area_laurentExponent_symm h hc]
   simp

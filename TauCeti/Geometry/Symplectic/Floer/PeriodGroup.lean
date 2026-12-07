@@ -66,7 +66,8 @@ This file develops `Γ` for an arbitrary additive group `S` with two such homomo
   embeds `Γ` into `ℝ`.
 * `PeriodGroup.range_chern_eq_zmultiples`, `PeriodGroup.dvd_minChernNumber_iff`: the first Chern
   numbers are the multiples of `N_C`, which is their greatest common divisor; it vanishes exactly
-  when the Chern number does (`PeriodGroup.minChernNumber_eq_zero_iff`), it is the Chern number of
+  when the Chern number does (`PeriodGroup.minChernNumber_eq_zero_iff`,
+  `PeriodGroup.minChernNumber_pos`), it is the Chern number of
   the positive generator in the monotone case (`PeriodGroup.chern_chernEquivInt_symm_one`), and
   `2 N_C` divides every degree (`PeriodGroup.two_mul_minChernNumber_dvd_degree`).
 * `PeriodGroup.negOnePow_eq_negOnePow_of_quotientMk_eq`: degrees are even, so the residue of an
@@ -356,9 +357,9 @@ section MinChernNumber
 
 /-- The *minimal Chern number* `N_C ≥ 0` of the spherical classes: the nonnegative generator of the
 group `c₁(S) = N_C ℤ` of their first Chern numbers (`PeriodGroup.range_chern_eq_zmultiples`). It is
-zero exactly when the first Chern number vanishes (`PeriodGroup.minChernNumber_eq_zero_iff`), and
-recapping an orbit shifts its grading by a multiple of `2 N_C`
-(`PeriodGroup.two_mul_minChernNumber_dvd_degree`). -/
+zero exactly when the first Chern number vanishes (`PeriodGroup.minChernNumber_eq_zero_iff`,
+`PeriodGroup.minChernNumber_pos`), and recapping an orbit shifts its grading by a multiple of
+`2 N_C` (`PeriodGroup.two_mul_minChernNumber_dvd_degree`). -/
 noncomputable def minChernNumber : ℕ :=
   (Submodule.IsPrincipal.generator (AddSubgroup.toIntSubmodule (chern ω c).range)).natAbs
 
@@ -394,6 +395,12 @@ theorem minChernNumber_eq_zero_iff : minChernNumber ω c = 0 ↔ c = 0 := by
   simp only [zero_dvd_iff]
   refine ⟨fun h ↦ AddMonoidHom.ext fun s ↦ by rw [← chern_mk, h, AddMonoidHom.zero_apply],
     fun h ↦ chern_eq_zero fun s ↦ by rw [h, AddMonoidHom.zero_apply]⟩
+
+variable {ω c} in
+/-- The minimal Chern number is positive exactly when the first Chern number does not vanish on
+spherical classes. -/
+theorem minChernNumber_pos : 0 < minChernNumber ω c ↔ c ≠ 0 :=
+  Nat.pos_iff_ne_zero.trans minChernNumber_eq_zero_iff.not
 
 /-- Recapping by a period class shifts gradings by a multiple of twice the minimal Chern number:
 `2 N_C` divides every degree `2 c₁(γ)`. -/
