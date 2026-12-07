@@ -117,7 +117,6 @@ theorem adjointComp_spectralIntegral (P : ProjValMeasure X H)
         (continuous_star.measurable.comp hf) hf ⟨x, hx₁⟩ hm)
 
 /-- The full adjoint product of a real spectral multiplier is the multiplier of its square. -/
-@[simp]
 theorem adjointComp_spectralIntegral_ofReal (P : ProjValMeasure X H)
     {f : X → ℝ} (hf : Measurable f) :
     (P.spectralIntegral (fun t ↦ (f t : ℂ))

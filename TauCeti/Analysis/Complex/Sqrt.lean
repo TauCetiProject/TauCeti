@@ -278,13 +278,11 @@ theorem measurable_sqrtSymbol : Measurable sqrtSymbol :=
 theorem sqrtSymbol_apply (t : ℝ) : sqrtSymbol t = (Real.sqrt (max t 0) : ℂ) := (rfl)
 
 /-- The squared norm of the square-root symbol is the positive part. -/
-@[simp]
 theorem norm_sqrtSymbol_sq (t : ℝ) : ‖sqrtSymbol t‖ ^ 2 = max t 0 := by
   rw [sqrtSymbol, Complex.norm_real, Real.norm_eq_abs,
     abs_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (le_max_right t 0)]
 
 /-- The squared extended norm of the square-root symbol is the extended positive part. -/
-@[simp]
 theorem enorm_sqrtSymbol_sq (t : ℝ) : ‖sqrtSymbol t‖ₑ ^ 2 = ENNReal.ofReal (max t 0) := by
   rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), norm_sqrtSymbol_sq]
 
