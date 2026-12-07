@@ -310,9 +310,9 @@ theorem Diffeotopy.exists_hasHamiltonian_homotopicWith
   refine ⟨K ∪ L, Φ.reparam ρ, F, hK.union hL, hF, fun x hx t ↦ hFL x (fun h ↦ hx (.inr h)) t,
     (Diffeotopy.reparam_homotopicWith
       (S := diffeomorphStabilizer σ ⊓ Diffeomorph.fixingSubgroup (K ∪ L)ᶜ)
-      (Diffeotopy.mem_sliceSubgroup.2 fun t ↦
-      ⟨hΦσ t, Diffeomorph.mem_fixingSubgroup_iff.2 fun x hx ↦
-        (Φ.timeSlice_apply t x).trans (hΦK t fun h ↦ hx (.inl h))⟩) hρ₀ hρ₁).symm⟩
+      (Diffeotopy.mem_sliceSubgroup.2 fun t ↦ ⟨hΦσ t, Diffeotopy.mem_sliceSubgroup.1
+        (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.2 fun t ↦
+          (hΦK t).mono (compl_subset_compl.2 subset_union_left)) t⟩) hρ₀ hρ₁).symm⟩
 
 /-- **`Ham_c(M, σ) = Symp_(c,0)(M, σ)` when `H¹_c(M) = 0`.** On a connected boundaryless
 finite-dimensional manifold `M`, compact or not, with `H¹_c(M) = 0` and a closed two-form `σ`, every
@@ -325,13 +325,7 @@ theorem compactHamiltonianGroup_eq_compactIsotopyStabilizer
   refine le_antisymm compactHamiltonianGroup_le_compactIsotopyStabilizer fun φ₁ hφ₁ ↦ ?_
   obtain ⟨Φ, ⟨K, hK, hΦK⟩, hΦσ, rfl⟩ := mem_compactIsotopyStabilizer.1 hφ₁
   obtain ⟨L, Ψ, F, hL, hF, hFL, hhom⟩ := Φ.exists_hasHamiltonian_homotopicWith hσ hK hΦK hΦσ
-  -- The maps of `Ψ` preserve `σ` and are the identity outside `L`.
-  have hΨ := Diffeotopy.mem_sliceSubgroup.1 hhom.mem_sliceSubgroup_right
-  rw [hhom.final_eq]
-  exact final_mem_compactHamiltonianGroup hL
-    (fun t x hx ↦ (Ψ.timeSlice_apply t x).symm.trans
-      (Diffeomorph.mem_fixingSubgroup_iff.1 (hΨ t).2 x hx))
-    (fun t ↦ (hΨ t).1) hF hL hFL
+  exact hhom.final_mem_compactHamiltonianGroup hL hF hFL
 
 /-- **`Ham_c(V, σ) = Symp_(c,0)(V, σ)` on vector spaces.** On a finite-dimensional real vector
 space `V` of dimension other than one, for instance `ℝ²ⁿ` with `n ≥ 1` and its standard symplectic

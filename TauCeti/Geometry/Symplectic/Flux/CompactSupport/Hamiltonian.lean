@@ -68,6 +68,9 @@ along `g` with `∫ g ≠ 0` has zero ordinary flux but does not lie in `Ham_c`
 * `TauCeti.SmoothForm.compactHamiltonianGroup_le_compactIsotopyStabilizer`,
   `TauCeti.SmoothForm.compactHamiltonianGroup_le_hamiltonianGroup`:
   `Ham_c(M, σ) ≤ Symp_(c,0)(M, σ)` and `Ham_c(M, σ) ≤ Ham(M, σ)`.
+* `TauCeti.Diffeotopy.HomotopicWith.final_mem_compactHamiltonianGroup`: a diffeotopy homotopic,
+  with a common compact support, to a compactly supported Hamiltonian diffeotopy ends in
+  `Ham_c(M, σ)`.
 * `TauCeti.SmoothForm.mul_mul_inv_mem_compactHamiltonianGroup`: `Ham_c(M, σ)` is normalized by the
   diffeomorphisms preserving `σ`, so it is a normal subgroup of `Symp_(c,0)(M, σ)` and of the
   stabilizer of `σ`.
@@ -185,6 +188,23 @@ theorem final_mem_compactHamiltonianGroup {Φ : Diffeotopy J ∞ M} {K L : Set M
     (hL : IsCompact L) (hFL : ∀ x ∉ L, ∀ t, F (x, t) = 0) :
     Φ.final ∈ compactHamiltonianGroup σ :=
   ⟨Φ, ⟨K, hK, hΦK⟩, hΦ, ⟨F, L, hF, hL, hFL⟩, rfl⟩
+
+/-- **Diffeotopies homotopic with a common compact support to compactly supported Hamiltonian
+diffeotopies end in `Ham_c(M, σ)`.** If `Φ` is homotopic relative to both time ends, through
+diffeomorphisms preserving `σ` and equal to the identity outside a compact set `L`, to a diffeotopy
+`Ψ` with a Hamiltonian, read along the motion, vanishing outside `L` at every time, then the final
+diffeomorphism of `Φ` lies in `Ham_c(M, σ)`. -/
+theorem _root_.TauCeti.Diffeotopy.HomotopicWith.final_mem_compactHamiltonianGroup
+    {Φ Ψ : Diffeotopy J ∞ M} {L : Set M} {F : M × unitInterval → ℝ} (hL : IsCompact L)
+    (h : Diffeotopy.HomotopicWith (diffeomorphStabilizer σ ⊓ Diffeomorph.fixingSubgroup Lᶜ) Φ Ψ)
+    (hF : Ψ.HasHamiltonian σ F) (hFL : ∀ x ∉ L, ∀ t, F (x, t) = 0) :
+    Φ.final ∈ compactHamiltonianGroup σ := by
+  -- The maps of `Ψ`, the right end of the homotopy, preserve `σ` and are the identity outside `L`.
+  rw [h.final_eq]
+  exact SmoothForm.final_mem_compactHamiltonianGroup hL
+    (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.1
+      (h.mono inf_le_right).mem_sliceSubgroup_right)
+    (Diffeotopy.mem_sliceSubgroup.1 (h.mono inf_le_left).mem_sliceSubgroup_right) hF hL hFL
 
 /-- Compactly supported Hamiltonian diffeomorphisms are endpoints of compactly supported
 `σ`-preserving isotopies: `Ham_c(M, σ) ≤ Symp_(c,0)(M, σ)`. -/

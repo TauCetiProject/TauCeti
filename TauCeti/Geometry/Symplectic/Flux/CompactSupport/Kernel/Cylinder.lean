@@ -445,8 +445,8 @@ private theorem exists_hasHamiltonian_homotopicWith_of_apply_eq
     hΨrefl.homotopicWith_trans_symm (mem_sliceSubgroup.2 fun t ↦ ⟨?_, ?_⟩)⟩
   · exact timeSlice_trans_mem_diffeomorphStabilizer hΦσ
       (timeSlice_symm_mem_diffeomorphStabilizer hΨσ) t
-  · exact Diffeomorph.mem_fixingSubgroup_iff.2 fun x hx ↦
-      (timeSlice_apply _ t x).trans (hCK t fun h ↦ hx (.inl h))
+  · exact mem_sliceSubgroup.1 (mem_sliceSubgroup_fixingSubgroup_iff.2 fun t ↦
+      (hCK t).mono (compl_subset_compl.2 subset_union_left)) t
 
 /-- **Compactly supported symplectic isotopies of a cylinder with zero compactly supported flux are
 homotopic with common support to compactly supported Hamiltonian isotopies.** Let `N` be a compact
@@ -485,8 +485,8 @@ theorem Diffeotopy.exists_hasHamiltonian_homotopicWith_prod_real_of_compactFlux_
   refine ⟨L, Ψ, F, hL, hF, hFL, HomotopicWith.trans ?_ hhom le_rfl⟩
   exact (reparam_homotopicWith
     (S := diffeomorphStabilizer σ.val ⊓ Diffeomorph.fixingSubgroup Lᶜ)
-    (mem_sliceSubgroup.2 fun t ↦ ⟨hΦ t, Diffeomorph.mem_fixingSubgroup_iff.2 fun x hx ↦
-      (Φ.timeSlice_apply t x).trans (hΦK t fun h ↦ hx (hKL h))⟩) hρ₀ hρ₁).symm
+    (mem_sliceSubgroup.2 fun t ↦ ⟨hΦ t, mem_sliceSubgroup.1 (mem_sliceSubgroup_fixingSubgroup_iff.2
+      fun t ↦ (hΦK t).mono (compl_subset_compl.2 hKL)) t⟩) hρ₀ hρ₁).symm
 
 /-- **The path-kernel theorem for the compactly supported flux of a cylinder.** Let `N` be a compact
 connected boundaryless finite-dimensional manifold and `σ` a symplectic form on `ℝ × N`. A
@@ -524,13 +524,7 @@ theorem Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_of_compactFlux_eq
     Φ.final ∈ compactHamiltonianGroup σ.val := by
   obtain ⟨L, Ψ, F, hL, hF, hFL, hhom⟩ :=
     Φ.exists_hasHamiltonian_homotopicWith_prod_real_of_compactFlux_eq_zero σ hσ hK hΦK hΦ h
-  -- The maps of `Ψ` preserve `σ` and are the identity outside `L`.
-  have hΨ := mem_sliceSubgroup.1 hhom.mem_sliceSubgroup_right
-  rw [hhom.final_eq]
-  exact final_mem_compactHamiltonianGroup hL
-    (fun t x hx ↦ (Ψ.timeSlice_apply t x).symm.trans
-      (Diffeomorph.mem_fixingSubgroup_iff.1 (hΨ t).2 x hx))
-    (fun t ↦ (hΨ t).1) hF hL hFL
+  exact hhom.final_mem_compactHamiltonianGroup hL hF hFL
 
 /-- **The kernel of the compactly supported endpoint flux on a cylinder.** Let `N` be a compact
 connected boundaryless finite-dimensional manifold and `σ` a symplectic form on `ℝ × N`. An element

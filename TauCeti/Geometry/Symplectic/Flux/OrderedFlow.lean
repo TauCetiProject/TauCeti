@@ -55,7 +55,7 @@ If the flux of `φ` vanishes and the classes
 `[ι_(Y i) σ]` are linearly independent, every total time `A i 1` vanishes
 (`TauCeti.Diffeotopy.apply_one_eq_zero_of_flux_orderedGlobalFlowDiffeotopy_eq_zero`). Then `ψ` is a
 loop, and it contracts to the constant diffeotopy relative to both time ends through maps preserving
-`σ`, by scaling all the time functions by `1 - s`
+`σ`, by scaling all the time functions by `1 - r` at the homotopy parameter `r`
 (`TauCeti.Diffeotopy.homotopicWith_orderedGlobalFlowDiffeotopy_refl`). The ordered flows fix every
 common zero of the fields, so when all the `Y i` vanish on a set `s` this contraction runs through
 maps fixing every point of `s`
@@ -200,7 +200,8 @@ For a closed two-form `σ`, complete smooth symplectic vector fields `Y i` vanis
 and smooth time functions `A i` with `A i 0 = 0 = A i 1`, the ordered flow
 `ψ_t = ψ^(Y 0)_(A 0 t) ∘ ⋯ ∘ ψ^(Y (k-1))_(A (k-1) t)` is a loop, and it is homotopic to the
 constant diffeotopy relative to both time ends through maps preserving `σ` and fixing every point
-of `s`: the intermediate maps are the ordered flows for the scaled times `(1 - s) A i t`. -/
+of `s`: the intermediate maps are the ordered flows for the scaled times `(1 - r) A i t`, where `r`
+is the homotopy parameter. -/
 theorem homotopicWith_inf_fixingSubgroup_orderedGlobalFlowDiffeotopy_refl
     {σ : SmoothTwoForm I M} (hσ : σ.IsClosed) {Y : Fin k → Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯}
     (hY : ∀ i, Y i ∈ σ.symplecticVectorFields) (hc : ∀ i, IsCompleteVectorField (Y i))
@@ -238,7 +239,8 @@ theorem homotopicWith_orderedGlobalFlowDiffeotopy_refl
 closed two-form `σ`, a complete smooth symplectic vector field `Y` vanishing on a set `s` and a
 smooth time function `A` with `A 0 = 0 = A 1`, the flow `ψ_t = ψ^Y_(A t)` is homotopic to the
 constant diffeotopy relative to both time ends through maps preserving `σ` and fixing every point
-of `s`: the intermediate maps are the flows `ψ^Y_((1 - s) A t)`. -/
+of `s`: the intermediate maps are the flows `ψ^Y_((1 - r) A t)`, where `r` is the homotopy
+parameter. -/
 theorem homotopicWith_inf_fixingSubgroup_globalFlowDiffeotopyAlong_refl
     {σ : SmoothTwoForm I M} (hσ : σ.IsClosed) {Y : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯}
     (hY : Y ∈ σ.symplecticVectorFields) (hc : IsCompleteVectorField Y) {A : ℝ → ℝ}

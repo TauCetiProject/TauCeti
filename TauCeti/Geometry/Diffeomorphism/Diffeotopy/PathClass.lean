@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Group
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Homotopy
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam
+public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 
 /-!
 # Path classes of diffeotopies through a subgroup
@@ -37,7 +38,10 @@ at the same diffeomorphism, so the final diffeomorphism descends to a homomorphi
 diffeotopies through `S` (`TauCeti.Diffeotopy.PathClass.range_final`) and whose kernel consists of
 the classes of loops. Correcting a diffeotopy `φ_t` by a diffeotopy `ψ_t` contractible through
 `S` does not change its class: `φ_t` is homotopic through `S` to `ψ_t⁻¹ ∘ φ_t`
-(`TauCeti.Diffeotopy.HomotopicWith.homotopicWith_trans_symm`).
+(`TauCeti.Diffeotopy.HomotopicWith.homotopicWith_trans_symm`). For the subgroup
+`Diffeomorph.fixingSubgroup s` of diffeomorphisms fixing every point of `s`, the diffeotopies
+through it are those whose maps all fix `s`
+(`TauCeti.Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff`).
 
 Homotopy through `S` also respects the temporal operations of
 `TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam`, which keep a diffeotopy through `S` inside
@@ -225,6 +229,14 @@ theorem HomotopicWith.homotopicWith_trans_symm (hΨ : HomotopicWith S Ψ (Diffeo
     (hΦΨ : Φ.trans Ψ.symm ∈ sliceSubgroup S) : HomotopicWith S Φ (Φ.trans Ψ.symm) := by
   have key := hΨ.mul_congr (HomotopicWith.refl hΦΨ)
   rwa [← one_def, one_mul, mul_def, trans_assoc, symm_trans_self, trans_refl] at key
+
+/-- A diffeotopy runs through the diffeomorphisms fixing every point of `s` exactly when each of its
+maps `φ_t` is the identity on `s`. -/
+theorem mem_sliceSubgroup_fixingSubgroup_iff {s : Set M} :
+    Φ ∈ sliceSubgroup (_root_.Diffeomorph.fixingSubgroup s) ↔
+      ∀ t, Set.EqOn (fun x ↦ Φ (t, x)) id s := by
+  simp only [mem_sliceSubgroup, _root_.Diffeomorph.mem_fixingSubgroup_iff, timeSlice_apply]
+  rfl
 
 /-! ### Reparametrization, reversal and concatenation through `S` -/
 

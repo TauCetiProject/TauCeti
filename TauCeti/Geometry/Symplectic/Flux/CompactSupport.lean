@@ -589,9 +589,7 @@ theorem compactFlux_eq_zero_of_homotopicWith_hasHamiltonian [T2Space M] {σ : cl
     (hΦ : Φ.final ∈ SmoothForm.diffeomorphStabilizer σ.val)
     (hc : Φ.fluxForm σ.val ∈ compactlySupportedForms J M 1) : Φ.compactFlux σ hΦ hc = 0 := by
   -- The maps of `Ψ` are the stage-one maps of the homotopy, so they fix `Lᶜ`, and `Ψ` ends at `φ₁`.
-  have hΨL (t : unitInterval) : EqOn (fun x ↦ Ψ (t, x)) id Lᶜ := fun x hx ↦
-    (timeSlice_apply Ψ t x).symm.trans (Diffeomorph.mem_fixingSubgroup_iff.1
-      (mem_sliceSubgroup.1 h.mem_sliceSubgroup_right t) x hx)
+  have hΨL := mem_sliceSubgroup_fixingSubgroup_iff.1 h.mem_sliceSubgroup_right
   have hΨσ : Ψ.final ∈ SmoothForm.diffeomorphStabilizer σ.val := h.final_eq ▸ hΦ
   have hcΨ := Ψ.fluxForm_mem_compactlySupportedForms σ.val hL hΨL
   rw [h.compactFlux_eq σ hL hΦ hΨσ hc hcΨ]
