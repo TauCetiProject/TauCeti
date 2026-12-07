@@ -319,6 +319,7 @@ theorem exp_div_le_partitionFunction (β h : ℝ) {k : ℕ} (hk : k ≤ N) :
 
 /-- Flipping every spin negates the total spin, so it changes the energy in the field `h` into the
 energy in the field `-h`. -/
+@[simp]
 theorem energy_not (N : ℕ) (β h : ℝ) (x : Fin N → Bool) :
     energy N β h (fun i ↦ !x i) = energy N β (-h) x := by
   simp [energy_apply, sum_neg_distrib]
@@ -329,18 +330,13 @@ theorem magnetization_not (x : Fin N → Bool) :
     magnetization (fun i ↦ !x i) = -magnetization x := by
   simp [magnetization_def, sum_neg_distrib, neg_div]
 
-/-- Flipping every spin is an involution of the configurations. -/
-private theorem involutive_not :
-    Function.Involutive fun (x : Fin N → Bool) (i : Fin N) ↦ !x i :=
-  fun x ↦ funext fun i ↦ Bool.not_not (x i)
-
 /-- The partition function is even in the field. -/
 @[simp]
 theorem partitionFunction_neg_right (N : ℕ) (β h : ℝ) :
     partitionFunction N β (-h) = partitionFunction N β h := by
   rw [partitionFunction_def, partitionFunction_def,
-    ← Equiv.sum_comp (involutive_not (N := N)).toPerm]
-  simp [energy_not]
+    ← Equiv.sum_comp (involutive_not (ι := Fin N)).toPerm]
+  simp
 
 /-- **Spin-flip symmetry**: the image of the Curie–Weiss law in the field `h` under the flip of
 every spin is the law in the field `-h`. -/

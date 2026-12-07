@@ -172,6 +172,10 @@ theorem sum_spin_update [Fintype ι] [DecidableEq ι] (x : ι → Bool) (i : ι)
   · exact sum_congr rfl fun j hj ↦ by
       simp [spin_def, Function.update_of_ne (ne_of_mem_erase hj)]
 
+/-- Flipping every variable of a configuration is an involution of `ι → Bool`. -/
+theorem involutive_not : Function.Involutive fun (x : ι → Bool) (i : ι) ↦ !x i :=
+  fun x ↦ funext fun i ↦ Bool.not_not (x i)
+
 @[simp]
 theorem bit_not (x : ι → Bool) (i : ι) : bit (fun j ↦ !x j) i = 1 - bit x i := by
   cases h : x i <;> norm_num [h]
