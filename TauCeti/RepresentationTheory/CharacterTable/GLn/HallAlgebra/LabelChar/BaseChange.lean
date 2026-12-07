@@ -68,9 +68,8 @@ character `Ξ_{P'}` is the single Green cuspidal function `τ_{P'}`. -/
 theorem labelChar_map_eq_greenTau_of_coprime_finrank (T : MulChar K ℂ) {P : k[X]}
     (hP : Irreducible P) (hcop : Nat.Coprime P.natDegree (Module.finrank k k')) :
     labelChar (k := k') T (P.map (algebraMap k k')) =
-      greenTau (k := k') T (P.map (algebraMap k k')) := by
-  have : Module.Finite k k' := Module.Finite.of_finite
-  exact labelChar_eq_greenTau T (hP.map_of_coprime_finrank hcop)
+      greenTau (k := k') T (P.map (algebraMap k k')) :=
+  labelChar_eq_greenTau T (hP.map_of_coprime_finrank hcop)
 
 variable [Finite k] [Algebra k K] [IsScalarTower k k' K]
 
