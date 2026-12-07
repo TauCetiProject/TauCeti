@@ -48,6 +48,8 @@ back to a function without compact support.
 * `TauCeti.compactlySupportedDeRhamCohomology.map`: the induced map on cohomology.
 * `TauCeti.compactlySupportedDeRhamCohomology.equivOfDiffeomorph`: the induced isomorphism for a
   diffeomorphism.
+* `TauCeti.SmoothForm.mpullback_subtypeVal_mem_compactlySupportedForms`: the restriction to an
+  open subset `U` of a form with compact support inside `U` is compactly supported.
 * `TauCeti.subsingleton_compactlySupportedDeRhamCohomology_of_finrank_lt`: `H^k_c(M) = 0` above
   the dimension.
 
@@ -577,6 +579,20 @@ theorem mpullback_comp (f : M → M') (g : M' → M'') (hf : ContMDiff I I' ∞ 
   simpa using LinearMap.congr_fun (SmoothForm.mpullback_comp (F := ℝ) (k := k) f g hf hg) φ.val
 
 end compactlySupportedForms
+
+/-- The restriction to an open subset `U` of a smooth form whose topological support is a compact
+subset of `U` is compactly supported. The inclusion of `U` is not proper, so this does not follow
+from `TauCeti.compactlySupportedForms.mpullback`. -/
+theorem SmoothForm.mpullback_subtypeVal_mem_compactlySupportedForms [IsManifold I 1 M]
+    {U : TopologicalSpace.Opens M} {k : ℕ} {γ : SmoothForm I M ℝ k}
+    (hγc : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) γ.val))
+    (hγU : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) γ.val ⊆ U) :
+    SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal γ ∈
+      compactlySupportedForms I U k := by
+  rw [mem_compactlySupportedForms, SmoothForm.coe_mpullback]
+  exact (Topology.IsInducing.isCompact_preimage' Topology.IsInducing.subtypeVal hγc
+    fun x hx ↦ ⟨⟨x, hγU hx⟩, rfl⟩).of_isClosed_subset (_root_.isClosed_tsupport _)
+    (RoughForm.tsupport_mpullback_subset_preimage continuous_subtypeVal _)
 
 /-- Pullback of compactly supported forms along a smooth proper map commutes with the exterior
 derivative. -/

@@ -14,13 +14,14 @@ import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
 /-!
 # The kernel of the compactly supported flux on a cylinder
 
-Let `N` be a compact connected boundaryless finite-dimensional manifold and let `σ` be an exact
-symplectic form on the cylinder `ℝ × N`, for instance the area form `dr ∧ dθ` of `ℝ × S¹`. The
-compactly supported endpoint flux `Symp_(c,0)(ℝ × N, σ) → H¹_c(ℝ × N) / Γ_(σ,c)`
+Let `N` be a compact connected boundaryless finite-dimensional manifold and let `σ` be a
+symplectic form on the cylinder `ℝ × N`, exact or not: for instance the area form `dr ∧ dθ` of
+`ℝ × S¹`, or `dr ∧ dθ₁ + dθ₂ ∧ dθ₃` on `ℝ × T³`, whose class does not vanish. The compactly
+supported endpoint flux `Symp_(c,0)(ℝ × N, σ) → H¹_c(ℝ × N) / Γ_(σ,c)`
 (`TauCeti.compactEndpointFlux`) is onto (`TauCeti.compactEndpointFlux_surjective`) and vanishes on
 `Ham_c(ℝ × N, σ)` (`TauCeti.compactHamiltonianGroup_subgroupOf_le_ker_compactEndpointFlux`). This
 file proves that its kernel is exactly `Ham_c(ℝ × N, σ)`
-(`TauCeti.ker_compactEndpointFlux_prod_real_of_mem_exactForms`), which completes the exact sequence
+(`TauCeti.ker_compactEndpointFlux_prod_real`), which completes the exact sequence
 
 `1 → Ham_c(ℝ × N, σ) → Symp_(c,0)(ℝ × N, σ) → H¹_c(ℝ × N) / Γ_(σ,c) → 0`
 
@@ -28,8 +29,12 @@ file proves that its kernel is exactly `Ham_c(ℝ × N, σ)`
 by the integral along a line `r ↦ (r, x₀)`
 (`TauCeti.compactlySupportedDeRhamCohomology.mk_eq_zero_iff_integral_eq_zero`), so unlike in
 `TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer` the last term does not vanish.
-Therefore a compactly supported isotopy preserving `σ` ends in `Ham_c` exactly when its flux form
-integrates to zero along one line
+Therefore a compactly supported isotopy preserving `σ` ends in `Ham_c` exactly when its compactly
+supported flux lies in the flux group `Γ_(σ,c)`
+(`Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_iff_compactFlux_mem_compactFluxGroup`, in
+the namespace `TauCeti`).
+For an exact form `Γ_(σ,c)` is trivial (`TauCeti.compactFluxGroup_eq_bot_of_mem_exactForms`), and
+this says that the flux form integrates to zero along one line
 (`TauCeti.Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_iff_integral_fluxForm_eq_zero`),
 for instance for the cylinder `ℝ × AddCircle p` with `dr ∧ dθ`
 (`final_mem_compactHamiltonianGroup_cylinderAreaClosedForm_iff_integral_fluxForm_eq_zero`, in the
@@ -40,7 +45,8 @@ The proof corrects the isotopy by a single symplectic flow, as in the compact ca
 diffeotopy preserving `σ`, equal to the identity outside a compact set `K`, with zero compactly
 supported flux.
 
-* **Period coordinates.** After a reparametrization fixing its endpoint, `φ_t` is read at all real
+* **Period coordinates.** After a reparametrization fixing both ends of time, which keeps the
+  compactly supported flux (`TauCeti.Diffeotopy.compactFlux_reparam`), `φ_t` is read at all real
   times `u`, with velocity fields `X_u` vanishing outside `K`. Fix a compactly supported closed
   one-form `α` whose class spans `H¹_c(ℝ × N)` and the compactly supported symplectic vector field
   `Y = (σ♭)⁻¹ α`. Then `[ι_(X_u) σ] = a(u) [α]` in `H¹_c`, where `a(u)` is a quotient of line
@@ -50,14 +56,12 @@ supported flux.
 * **The correction.** With `A(t) = ∫₀ᵗ a`, let `ψ_t` be the flow of `Y` for time `A(t)`. The
   corrected isotopy `ψ_t⁻¹ ∘ φ_t` has compactly supported Hamiltonians at every time, so it ends in
   `Ham_c` (`TauCeti.Diffeotopy.final_mem_compactHamiltonianGroup_of_forall_hasCompactSupport`).
-* **The total time vanishes.** Its compactly supported flux is therefore zero. The flux of `ψ` is
-  `A(1) [α]`, and for an exact form the compactly supported flux of `φ` depends only on its
-  endpoint, so it is also the zero flux of the original isotopy. Hence `A(1) = 0`, so `ψ₁` is the
-  identity and `ψ_t⁻¹ ∘ φ_t` ends at `φ₁`.
+* **The total time vanishes.** For the same reason the compactly supported flux of the corrected
+  isotopy vanishes (`TauCeti.Diffeotopy.compactFlux_eq_zero_of_forall_hasCompactSupport`). It is
+  the flux of `φ`, which is zero, minus the flux `A(1) [α]` of `ψ`. Hence `A(1) = 0`, so `ψ₁` is
+  the identity and `ψ_t⁻¹ ∘ φ_t` ends at `φ₁`.
 
-Exactness of `σ` is used only in the last step, to compare the compactly supported flux of `φ_t`
-with that of its reparametrization; it also makes `Γ_(σ,c)` trivial
-(`TauCeti.compactFluxGroup_eq_bot_of_mem_exactForms`).
+Every step compares fluxes of paths, never only of endpoints, so exactness of `σ` is not needed.
 
 ## Main results
 
@@ -67,13 +71,15 @@ with that of its reparametrization; it also makes `Γ_(σ,c)` trivial
 * `TauCeti.Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_of_compactFlux_eq_zero`: a
   compactly supported symplectic isotopy of a cylinder with zero compactly supported flux ends in
   `Ham_c`.
-* `TauCeti.ker_compactEndpointFlux_prod_real_of_mem_exactForms`: the kernel of the compactly
-  supported endpoint flux is `Ham_c`.
+* `TauCeti.ker_compactEndpointFlux_prod_real`: the kernel of the compactly supported endpoint flux
+  is `Ham_c`.
 * `TauCeti.quotientCompactHamiltonianGroupEquivProdReal`: the exact sequence, as an isomorphism
   `Symp_(c,0) ⧸ Ham_c ≃* H¹_c / Γ_(σ,c)`.
+* `Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_iff_compactFlux_mem_compactFluxGroup`,
+  in the namespace `TauCeti`: a compactly supported symplectic isotopy of a cylinder ends in
+  `Ham_c` exactly when its compactly supported flux lies in `Γ_(σ,c)`.
 * `TauCeti.Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_iff_integral_fluxForm_eq_zero`:
-  a compactly supported symplectic isotopy of a cylinder ends in `Ham_c` exactly when its flux
-  form integrates to zero along one line.
+  for an exact form, exactly when its flux form integrates to zero along one line.
 * `TauCeti.ker_compactEndpointFlux_cylinderAreaClosedForm`,
   `final_mem_compactHamiltonianGroup_cylinderAreaClosedForm_iff_integral_fluxForm_eq_zero`: the
   case of `ℝ × AddCircle p` with `dr ∧ dθ`.
@@ -269,36 +275,30 @@ private theorem exists_mk_ne_zero_interiorₗ_eq (σ : closedForms (𝓘(ℝ).pr
   exact ⟨α, hc, Y, hY, hYα, hYc, _, (mem_compactlySupportedForms _).mp
     ((mem_compactlySupportedClosedForms _).mp α.property).1, hYL⟩
 
-omit [CompactSpace N] in
-/-- **The correction.** Let `φ_t` be a compactly supported diffeotopy preserving `σ`, read at all
-real times as a family `φ_u`, and let `ψ_t` be the flow of a compactly supported symplectic vector
-field `Y` for the times `A t`. If at every time the velocity field `X_u` of `φ` differs from
-`A'(u) Y` by the Hamiltonian vector field of a compactly supported function, then the corrected
-isotopy `ψ_t⁻¹ ∘ φ_t` ends in `Ham_c`. -/
-private theorem final_trans_symm_mem_compactHamiltonianGroup
+omit [CompactSpace N] [ConnectedSpace N] in
+/-- **The correction.** Let `φ_t` be a diffeotopy, read at all real times as a family `φ_u`, and
+let `ψ_t` be the flow of a complete symplectic vector field `Y` for the times `A t`. If at every
+time the velocity field `X_u` of `φ` differs from `A'(u) Y` by the Hamiltonian vector field of a
+compactly supported function, then at every time the velocity field of the corrected isotopy
+`ψ_t⁻¹ ∘ φ_t` is the Hamiltonian vector field of a compactly supported function. -/
+private theorem forall_exists_hasCompactSupport_isHamiltonianVectorField_velocity_trans_symm
     {σ : SmoothTwoForm (𝓘(ℝ).prod I) (ℝ × N)} (hσ : σ.IsClosed)
     {Φ : Diffeotopy (𝓘(ℝ).prod I) ∞ (ℝ × N)} {φ : ℝ → (ℝ × N) ≃ (ℝ × N)}
     (hφΦ : ∀ (s : unitInterval) (y : ℝ × N), φ s y = Φ (s, y))
     (hφ : ContMDiff (𝓘(ℝ, ℝ).prod (𝓘(ℝ).prod I)) (𝓘(ℝ).prod I) ∞
       (fun p : ℝ × (ℝ × N) ↦ φ p.1 p.2))
-    {K : Set (ℝ × N)} (hK : IsCompact K) (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
-    (hΦσ : ∀ t, Φ.timeSlice t ∈ diffeomorphStabilizer σ)
     {Y : Cₛ^∞⟮𝓘(ℝ).prod I; ℝ × E, TangentSpace (𝓘(ℝ).prod I) (M := ℝ × N)⟯}
-    (hY : Y ∈ σ.symplecticVectorFields) (hYc : IsCompleteVectorField Y) {L : Set (ℝ × N)}
-    (hL : IsCompact L) (hYL : ∀ x ∉ L, Y x = 0) {A : ℝ → ℝ} (hA : ContDiff ℝ ∞ A)
-    (hA₀ : A 0 = 0)
+    (hY : Y ∈ σ.symplecticVectorFields) (hYc : IsCompleteVectorField Y) {A : ℝ → ℝ}
+    (hA : ContDiff ℝ ∞ A) (hA₀ : A 0 = 0)
     (hHam : ∀ u, ∃ f : ℝ × N → ℝ, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) ∞ f ∧ HasCompactSupport f ∧
-      σ.IsHamiltonianVectorField f fun x ↦ eulerianField (𝓘(ℝ).prod I) φ u x - deriv A u • Y x) :
-    (Φ.trans (globalFlowDiffeotopyAlong le_top Y.contMDiff hYc A hA hA₀).symm).final ∈
-      compactHamiltonianGroup σ := by
+      σ.IsHamiltonianVectorField f fun x ↦ eulerianField (𝓘(ℝ).prod I) φ u x - deriv A u • Y x)
+    (t : unitInterval) :
+    ∃ f : ℝ × N → ℝ, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) ∞ f ∧ HasCompactSupport f ∧
+      σ.IsHamiltonianVectorField f
+        ((Φ.trans (globalFlowDiffeotopyAlong le_top Y.contMDiff hYc A hA hA₀).symm).velocity
+          t) := by
   set Ψ := globalFlowDiffeotopyAlong le_top Y.contMDiff hYc A hA hA₀
   have hΨσ := timeSlice_globalFlowDiffeotopyAlong_mem_diffeomorphStabilizer hσ hY hYc A hA hA₀
-  have hΨL (t : unitInterval) : EqOn (fun x ↦ Ψ (t, x)) id Lᶜ := fun x hx ↦
-    globalFlowDiffeotopyAlong_apply_of_eq_zero le_top Y.contMDiff hYc A hA hA₀ (hYL x hx) t
-  refine final_mem_compactHamiltonianGroup_of_forall_hasCompactSupport (hK.union hL)
-    (eqOn_id_trans hΦK (eqOn_id_symm hΨL))
-    (timeSlice_trans_mem_diffeomorphStabilizer hΦσ (timeSlice_symm_mem_diffeomorphStabilizer hΨσ))
-    fun t ↦ ?_
   -- At time `t`, `X_t - A'(t) Y` is the difference of the velocity fields of `φ` and `ψ`, so its
   -- compactly supported Hamiltonian, transported along `ψ_t`, generates `ψ_t⁻¹ ∘ φ_t`.
   obtain ⟨f, hf, hfc, hfX⟩ := hHam t
@@ -313,15 +313,14 @@ private theorem final_trans_symm_mem_compactHamiltonianGroup
     isHamiltonianVectorField_velocity_trans_symm Φ Ψ (hΨσ t) (hf.mdifferentiable (by simp))
       (hX ▸ hfX)⟩
 
-omit [CompactSpace N] [ConnectedSpace N] in
-/-- **The total time vanishes.** For an exact form `σ`, let `φ_t` be a compactly supported
-diffeotopy preserving `σ` with zero compactly supported flux, and `ψ_t` the flow of a compactly
-supported symplectic vector field `Y` for the times `A t`, where `ι_Y σ = α` has nonzero class in
-`H¹_c`. If `ψ_t⁻¹ ∘ φ_t` ends in `Ham_c`, then `A 1 = 0`: the compactly supported flux of `ψ` is
-`A 1 [α]`, and it equals that of `φ`. -/
-private theorem apply_one_eq_zero_of_final_trans_symm_mem_compactHamiltonianGroup
+omit [CompactSpace N] in
+/-- **The total time vanishes.** Let `φ_t` be a compactly supported diffeotopy preserving `σ` with
+zero compactly supported flux, and `ψ_t` the flow of a compactly supported symplectic vector field
+`Y` for the times `A t`, where `ι_Y σ = α` has nonzero class in `H¹_c`. If the velocity fields of
+`ψ_t⁻¹ ∘ φ_t` have compactly supported Hamiltonians, then `A 1 = 0`: the compactly supported flux
+of `ψ_t⁻¹ ∘ φ_t` vanishes, while it is that of `φ` minus `A 1 [α]`. -/
+private theorem apply_one_eq_zero_of_compactFlux_eq_zero
     (σ : closedForms (𝓘(ℝ).prod I) (ℝ × N) 2)
-    (hσe : σ.val ∈ exactForms (𝓘(ℝ).prod I) (ℝ × N) 2)
     {Φ : Diffeotopy (𝓘(ℝ).prod I) ∞ (ℝ × N)} {K : Set (ℝ × N)} (hK : IsCompact K)
     (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
     (hΦσ : ∀ t, Φ.timeSlice t ∈ diffeomorphStabilizer σ.val)
@@ -334,8 +333,9 @@ private theorem apply_one_eq_zero_of_final_trans_symm_mem_compactHamiltonianGrou
     (hYα : SmoothTwoForm.interiorₗ σ.val Y = α.val) (hYc : IsCompleteVectorField Y)
     {L : Set (ℝ × N)} (hL : IsCompact L) (hYL : ∀ x ∉ L, Y x = 0) {A : ℝ → ℝ}
     (hA : ContDiff ℝ ∞ A) (hA₀ : A 0 = 0)
-    (hmem : (Φ.trans (globalFlowDiffeotopyAlong le_top Y.contMDiff hYc A hA hA₀).symm).final ∈
-      compactHamiltonianGroup σ.val) :
+    (hcorr : ∀ t, ∃ f : ℝ × N → ℝ, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) ∞ f ∧ HasCompactSupport f ∧
+      SmoothTwoForm.IsHamiltonianVectorField σ.val f
+        ((Φ.trans (globalFlowDiffeotopyAlong le_top Y.contMDiff hYc A hA hA₀).symm).velocity t)) :
     A 1 = 0 := by
   have hσc : σ.val.IsClosed := (isClosed_def _).2 ((mem_closedForms _ σ.val).1 σ.property)
   set Ψ := globalFlowDiffeotopyAlong le_top Y.contMDiff hYc A hA hA₀
@@ -345,9 +345,10 @@ private theorem apply_one_eq_zero_of_final_trans_symm_mem_compactHamiltonianGrou
   have hσ'' : ∀ t, (Φ.trans Ψ.symm).timeSlice t ∈ diffeomorphStabilizer σ.val :=
     timeSlice_trans_mem_diffeomorphStabilizer hΦσ (timeSlice_symm_mem_diffeomorphStabilizer hΨσ)
   have hK'' := eqOn_id_trans hΦK (eqOn_id_symm hΨL)
-  -- `ψ_t⁻¹ ∘ φ_t` ends in `Ham_c`, and `Γ_(σ,c) = 0`, so its compactly supported flux vanishes.
-  have hker := (Φ.trans Ψ.symm).compactFlux_eq_zero_of_final_mem_compactHamiltonianGroup hσe
-    (hK.union hL) hK'' hσ'' hmem (final_mem_diffeomorphStabilizer hσ'')
+  -- The velocity fields of `ψ_t⁻¹ ∘ φ_t` have compactly supported Hamiltonians, so its compactly
+  -- supported flux vanishes.
+  have hker := (Φ.trans Ψ.symm).compactFlux_eq_zero_of_forall_hasCompactSupport (hK.union hL)
+    hK'' hcorr (final_mem_diffeomorphStabilizer hσ'')
     ((Φ.trans Ψ.symm).fluxForm_mem_compactlySupportedForms σ.val (hK.union hL) hK'')
   rw [Φ.compactFlux_trans Ψ.symm σ (final_mem_diffeomorphStabilizer hΦσ)
       (final_mem_diffeomorphStabilizer (timeSlice_symm_mem_diffeomorphStabilizer hΨσ)) _
@@ -366,13 +367,12 @@ private theorem apply_one_eq_zero_of_final_trans_symm_mem_compactHamiltonianGrou
   exact hker.resolve_right hα
 
 /-- **Compactly supported symplectic isotopies of a cylinder with zero compactly supported flux end
-in `Ham_c`.** Let `N` be a compact connected boundaryless finite-dimensional manifold and `σ` an
-exact symplectic form on `ℝ × N`. If a diffeotopy `φ_t` preserving `σ` at every time and equal to
-the identity outside a compact set has zero compactly supported flux, then `φ₁` lies in
+in `Ham_c`.** Let `N` be a compact connected boundaryless finite-dimensional manifold and `σ` a
+symplectic form on `ℝ × N`. If a diffeotopy `φ_t` preserving `σ` at every time and equal to the
+identity outside a compact set has zero compactly supported flux, then `φ₁` lies in
 `Ham_c(ℝ × N, σ)`. -/
 theorem Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_of_compactFlux_eq_zero
     (σ : closedForms (𝓘(ℝ).prod I) (ℝ × N) 2) (hσ : SmoothTwoForm.IsNondegenerate σ.val)
-    (hσe : σ.val ∈ exactForms (𝓘(ℝ).prod I) (ℝ × N) 2)
     {Φ : Diffeotopy (𝓘(ℝ).prod I) ∞ (ℝ × N)} {K : Set (ℝ × N)} (hK : IsCompact K)
     (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
     (hΦ : ∀ t, Φ.timeSlice t ∈ diffeomorphStabilizer σ.val)
@@ -381,17 +381,18 @@ theorem Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_of_compactFlux_eq
     Φ.final ∈ compactHamiltonianGroup σ.val := by
   have hσc : σ.val.IsClosed := (isClosed_def _).2 ((mem_closedForms _ σ.val).1 σ.property)
   -- Read the motion at all real times as a smooth family `φ_u` of time slices of `Φ`, by a
-  -- reparametrization `Φ'` with the same endpoint, hence the same compactly supported flux.
-  obtain ⟨Φ', φ, hhom, hΦ'σ, hφΦ', hφΦ, hφ, hφ', hφσ⟩ := exists_homotopicWith_apply_eq hΦ
+  -- reparametrization `Φ.reparam ρ` fixing both ends; `compactFlux_reparam` keeps the flux.
+  obtain ⟨Φ', φ, hhom, ⟨ρ, hρ₀, hρ₁, rfl⟩, hΦ'σ, hφΦ', hφΦ, hφ, hφ', hφσ⟩ :=
+    exists_homotopicWith_apply_eq hΦ
   have hφK (u : ℝ) (x : ℝ × N) (hx : x ∉ K) : φ u x = x := by
     obtain ⟨s, hs⟩ := hφΦ u
     exact (hs x).trans (hΦK s hx)
-  have hΦ'K (t : unitInterval) : EqOn (fun x ↦ Φ' (t, x)) id Kᶜ := fun x hx ↦
+  have hΦ'K (t : unitInterval) : EqOn (fun x ↦ Φ.reparam ρ (t, x)) id Kᶜ := fun x hx ↦
     (hφΦ' t x).symm.trans (hφK t x hx)
-  have hΦ'flux : Φ'.compactFlux σ (final_mem_diffeomorphStabilizer hΦ'σ)
-      (Φ'.fluxForm_mem_compactlySupportedForms σ.val hK hΦ'K) = 0 :=
-    (Φ'.compactFlux_eq_of_final_eq σ hσe hhom.final_eq _ (final_mem_diffeomorphStabilizer hΦ) _
-      (Φ.fluxForm_mem_compactlySupportedForms σ.val hK hΦK) hK hΦ'K hK hΦK).trans h
+  have hΦ'flux : (Φ.reparam ρ).compactFlux σ (final_mem_diffeomorphStabilizer hΦ'σ)
+      ((Φ.reparam ρ).fluxForm_mem_compactlySupportedForms σ.val hK hΦ'K) = 0 :=
+    (Φ.compactFlux_reparam σ hρ₀ hρ₁ (final_mem_diffeomorphStabilizer hΦ) _
+      (Φ.fluxForm_mem_compactlySupportedForms σ.val hK hΦK) _ hK hΦK).trans h
   -- The correcting field `Y = (σ♭)⁻¹ α`, the period coordinates `a` of the velocity fields of `φ`
   -- along `[α]`, and their integral `A`.
   obtain ⟨α, hα, Y, hY, hYα, hYc, L, hL, hYL⟩ := exists_mk_ne_zero_interiorₗ_eq σ hσ
@@ -406,16 +407,23 @@ theorem Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_of_compactFlux_eq
   have hderiv : deriv A = a := funext (ha.continuous.deriv_integral _ 0)
   have hA : ContDiff ℝ ∞ A := (intervalIntegral.contDiff_primitive_of_contDiff ha 0).of_le le_rfl
   have hA₀ : A 0 = 0 := intervalIntegral.integral_same
-  -- The corrected isotopy `ψ_t⁻¹ ∘ φ_t` ends in `Ham_c`, and the total time `A 1` vanishes, so
-  -- `ψ₁` is the identity and the corrected isotopy ends at `φ₁`.
-  have hmem : (Φ'.trans (globalFlowDiffeotopyAlong le_top Y.contMDiff hYc A hA hA₀).symm).final ∈
-      compactHamiltonianGroup σ.val :=
-    final_trans_symm_mem_compactHamiltonianGroup hσc hφΦ' hφ hK hΦ'K hΦ'σ hY hYc hL hYL hA hA₀
-      (by rw [hderiv]; exact hHam)
-  have hA₁ : A 1 = 0 := apply_one_eq_zero_of_final_trans_symm_mem_compactHamiltonianGroup σ hσe
-    hK hΦ'K hΦ'σ hΦ'flux hα hY hYα hYc hL hYL hA hA₀ hmem
-  have hΨfin : (globalFlowDiffeotopyAlong le_top Y.contMDiff hYc A hA hA₀).final =
-      Diffeomorph.refl (𝓘(ℝ).prod I) (ℝ × N) ∞ :=
+  -- The corrected isotopy `ψ_t⁻¹ ∘ φ_t` has compactly supported Hamiltonians at every time, so it
+  -- ends in `Ham_c`, and the total time `A 1` vanishes, so `ψ₁` is the identity and the corrected
+  -- isotopy ends at `φ₁`.
+  have hcorr := forall_exists_hasCompactSupport_isHamiltonianVectorField_velocity_trans_symm hσc
+    hφΦ' hφ hY hYc hA hA₀ (by rw [hderiv]; exact hHam)
+  set Ψ := globalFlowDiffeotopyAlong le_top Y.contMDiff hYc A hA hA₀
+  have hΨL (t : unitInterval) : EqOn (fun x ↦ Ψ (t, x)) id Lᶜ := fun x hx ↦
+    globalFlowDiffeotopyAlong_apply_of_eq_zero le_top Y.contMDiff hYc A hA hA₀ (hYL x hx) t
+  have hmem : ((Φ.reparam ρ).trans Ψ.symm).final ∈ compactHamiltonianGroup σ.val :=
+    final_mem_compactHamiltonianGroup_of_forall_hasCompactSupport (hK.union hL)
+      (eqOn_id_trans hΦ'K (eqOn_id_symm hΨL)) (timeSlice_trans_mem_diffeomorphStabilizer hΦ'σ
+        (timeSlice_symm_mem_diffeomorphStabilizer
+          (timeSlice_globalFlowDiffeotopyAlong_mem_diffeomorphStabilizer hσc hY hYc A hA hA₀)))
+      hcorr
+  have hA₁ : A 1 = 0 := apply_one_eq_zero_of_compactFlux_eq_zero σ hK hΦ'K hΦ'σ hΦ'flux hα hY hYα
+    hYc hL hYL hA hA₀ hcorr
+  have hΨfin : Ψ.final = Diffeomorph.refl (𝓘(ℝ).prod I) (ℝ × N) ∞ :=
     Diffeomorph.ext fun x ↦ by
       rw [final_def, timeSlice_globalFlowDiffeotopyAlong, Set.Icc.coe_one, hA₁, flowOf_zero,
         Diffeomorph.coe_refl, id_eq]
@@ -423,49 +431,65 @@ theorem Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_of_compactFlux_eq
     hhom.final_eq] at hmem
 
 /-- **The kernel of the compactly supported endpoint flux on a cylinder.** Let `N` be a compact
-connected boundaryless finite-dimensional manifold and `σ` an exact symplectic form on `ℝ × N`.
-An element of `Symp_(c,0)(ℝ × N, σ)` has trivial compactly supported endpoint flux exactly when it
-lies in `Ham_c(ℝ × N, σ)`. -/
-theorem ker_compactEndpointFlux_prod_real_of_mem_exactForms
-    (σ : closedForms (𝓘(ℝ).prod I) (ℝ × N) 2) (hσ : SmoothTwoForm.IsNondegenerate σ.val)
-    (hσe : σ.val ∈ exactForms (𝓘(ℝ).prod I) (ℝ × N) 2) :
+connected boundaryless finite-dimensional manifold and `σ` a symplectic form on `ℝ × N`. An element
+of `Symp_(c,0)(ℝ × N, σ)` has trivial compactly supported endpoint flux exactly when it lies in
+`Ham_c(ℝ × N, σ)`. -/
+theorem ker_compactEndpointFlux_prod_real (σ : closedForms (𝓘(ℝ).prod I) (ℝ × N) 2)
+    (hσ : SmoothTwoForm.IsNondegenerate σ.val) :
     (compactEndpointFlux σ).ker =
       (compactHamiltonianGroup σ.val).subgroupOf (compactIsotopyStabilizer σ.val) := by
   refine le_antisymm (fun φ hφ ↦ ?_)
     (compactHamiltonianGroup_subgroupOf_le_ker_compactEndpointFlux σ)
   obtain ⟨Φ, K, hK, hΦK, hΦ, hfin, h0⟩ := mem_ker_compactEndpointFlux_iff.1 hφ
   exact Subgroup.mem_subgroupOf.2
-    (hfin ▸ Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_of_compactFlux_eq_zero σ hσ hσe
-      hK hΦK hΦ h0)
+    (hfin ▸ Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_of_compactFlux_eq_zero σ hσ hK
+      hΦK hΦ h0)
 
 /-- **The compactly supported flux exact sequence on a cylinder.** Let `N` be a compact connected
-boundaryless finite-dimensional manifold and `σ` an exact symplectic form on `ℝ × N`. The
-compactly supported endpoint flux identifies `Symp_(c,0)(ℝ × N, σ) ⧸ Ham_c(ℝ × N, σ)` with
+boundaryless finite-dimensional manifold and `σ` a symplectic form on `ℝ × N`. The compactly
+supported endpoint flux identifies `Symp_(c,0)(ℝ × N, σ) ⧸ Ham_c(ℝ × N, σ)` with
 `H¹_c(ℝ × N) / Γ_(σ,c)`. This is the exact sequence
 `1 → Ham_c(ℝ × N, σ) → Symp_(c,0)(ℝ × N, σ) → H¹_c(ℝ × N) / Γ_(σ,c) → 0`, read through the first
 isomorphism theorem. The isomorphism sends the class of `φ` to its compactly supported endpoint
 flux (`TauCeti.quotientCompactHamiltonianGroupEquivProdReal_mk`). -/
 def quotientCompactHamiltonianGroupEquivProdReal (σ : closedForms (𝓘(ℝ).prod I) (ℝ × N) 2)
-    (hσ : SmoothTwoForm.IsNondegenerate σ.val)
-    (hσe : σ.val ∈ exactForms (𝓘(ℝ).prod I) (ℝ × N) 2) :
+    (hσ : SmoothTwoForm.IsNondegenerate σ.val) :
     compactIsotopyStabilizer σ.val ⧸
         (compactHamiltonianGroup σ.val).subgroupOf (compactIsotopyStabilizer σ.val) ≃*
       Multiplicative
         (compactlySupportedDeRhamCohomology (𝓘(ℝ).prod I) (ℝ × N) 1 ⧸ compactFluxGroup σ) :=
-  (QuotientGroup.quotientMulEquivOfEq
-    (ker_compactEndpointFlux_prod_real_of_mem_exactForms σ hσ hσe).symm).trans
+  (QuotientGroup.quotientMulEquivOfEq (ker_compactEndpointFlux_prod_real σ hσ).symm).trans
     (QuotientGroup.quotientKerEquivOfSurjective _ (compactEndpointFlux_surjective hσ))
 
 /-- The isomorphism `Symp_(c,0) ⧸ Ham_c ≃* H¹_c / Γ_(σ,c)` of a cylinder sends the class of `φ` to
 its compactly supported endpoint flux. -/
 @[simp]
 theorem quotientCompactHamiltonianGroupEquivProdReal_mk (σ : closedForms (𝓘(ℝ).prod I) (ℝ × N) 2)
-    (hσ : SmoothTwoForm.IsNondegenerate σ.val)
-    (hσe : σ.val ∈ exactForms (𝓘(ℝ).prod I) (ℝ × N) 2) (φ : compactIsotopyStabilizer σ.val) :
-    quotientCompactHamiltonianGroupEquivProdReal σ hσ hσe φ = compactEndpointFlux σ φ := by
+    (hσ : SmoothTwoForm.IsNondegenerate σ.val) (φ : compactIsotopyStabilizer σ.val) :
+    quotientCompactHamiltonianGroupEquivProdReal σ hσ φ = compactEndpointFlux σ φ := by
   simp only [quotientCompactHamiltonianGroupEquivProdReal, MulEquiv.trans_apply,
     QuotientGroup.quotientMulEquivOfEq_mk]
   exact QuotientGroup.kerLift_mk _ _
+
+/-- **Compactly supported Hamiltonian isotopies of a cylinder, by the flux group.** Let `N` be a
+compact connected boundaryless finite-dimensional manifold and `σ` a symplectic form on `ℝ × N`. A
+diffeotopy preserving `σ` at every time and equal to the identity outside a compact set ends in
+`Ham_c(ℝ × N, σ)` exactly when its compactly supported flux lies in the compactly supported flux
+group `Γ_(σ,c)`. -/
+theorem Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_iff_compactFlux_mem_compactFluxGroup
+    (σ : closedForms (𝓘(ℝ).prod I) (ℝ × N) 2) (hσ : SmoothTwoForm.IsNondegenerate σ.val)
+    {Φ : Diffeotopy (𝓘(ℝ).prod I) ∞ (ℝ × N)} {K : Set (ℝ × N)} (hK : IsCompact K)
+    (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
+    (hΦ : ∀ t, Φ.timeSlice t ∈ diffeomorphStabilizer σ.val) :
+    Φ.final ∈ compactHamiltonianGroup σ.val ↔
+      Φ.compactFlux σ (final_mem_diffeomorphStabilizer hΦ)
+        (Φ.fluxForm_mem_compactlySupportedForms σ.val hK hΦK) ∈ compactFluxGroup σ := by
+  have h := SetLike.ext_iff.1 (ker_compactEndpointFlux_prod_real σ hσ)
+    ⟨Φ.final, final_mem_compactIsotopyStabilizer hK hΦK hΦ⟩
+  rw [MonoidHom.mem_ker, compactEndpointFlux_apply _ hK hΦK hΦ rfl
+    (Φ.fluxForm_mem_compactlySupportedForms σ.val hK hΦK), ofAdd_eq_one,
+    QuotientAddGroup.eq_zero_iff, Subgroup.mem_subgroupOf] at h
+  exact h.symm
 
 /-- **Compactly supported Hamiltonian isotopies of a cylinder, by a line integral.** Let `N` be a
 compact connected boundaryless finite-dimensional manifold and `σ` an exact symplectic form on
@@ -480,15 +504,10 @@ theorem Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_iff_integral_flux
     (hΦ : ∀ t, Φ.timeSlice t ∈ diffeomorphStabilizer σ.val) (x₀ : N) :
     Φ.final ∈ compactHamiltonianGroup σ.val ↔
       ∫ r, (Φ.fluxForm σ.val).val (r, x₀) (fun _ ↦ ((1 : ℝ), (0 : E))) = 0 := by
-  have hc := Φ.fluxForm_mem_compactlySupportedForms σ.val hK hΦK
-  have hflux : Φ.compactFlux σ (final_mem_diffeomorphStabilizer hΦ) hc = 0 ↔
-      ∫ r, (Φ.fluxForm σ.val).val (r, x₀) (fun _ ↦ ((1 : ℝ), (0 : E))) = 0 := by
-    rw [compactFlux_def]
-    exact compactlySupportedDeRhamCohomology.mk_eq_zero_iff_integral_eq_zero _ x₀
-  rw [← hflux]
-  exact ⟨fun h ↦ Φ.compactFlux_eq_zero_of_final_mem_compactHamiltonianGroup hσe hK hΦK hΦ h _ _,
-    Diffeotopy.final_mem_compactHamiltonianGroup_prod_real_of_compactFlux_eq_zero σ hσ hσe hK hΦK
-      hΦ⟩
+  -- For an exact form the flux group is trivial.
+  rw [Φ.final_mem_compactHamiltonianGroup_prod_real_iff_compactFlux_mem_compactFluxGroup σ hσ hK
+    hΦK hΦ, compactFluxGroup_eq_bot_of_mem_exactForms hσe, AddSubgroup.mem_bot, compactFlux_def]
+  exact compactlySupportedDeRhamCohomology.mk_eq_zero_iff_integral_eq_zero _ x₀
 
 /-! ### The cylinder `ℝ × AddCircle p` -/
 
@@ -504,9 +523,8 @@ theorem ker_compactEndpointFlux_cylinderAreaClosedForm :
     (compactEndpointFlux (cylinderAreaClosedForm p)).ker =
       (compactHamiltonianGroup (cylinderAreaClosedForm p).val).subgroupOf
         (compactIsotopyStabilizer (cylinderAreaClosedForm p).val) :=
-  ker_compactEndpointFlux_prod_real_of_mem_exactForms _
+  ker_compactEndpointFlux_prod_real _
     ((coe_cylinderAreaClosedForm p).symm ▸ isNondegenerate_cylinderAreaForm p)
-    ((coe_cylinderAreaClosedForm p).symm ▸ cylinderAreaForm_mem_exactForms p)
 
 /-- **Compactly supported Hamiltonian isotopies of the cylinder, by a line integral.** A diffeotopy
 of `ℝ × AddCircle p` preserving `dr ∧ dθ` at every time and equal to the identity outside a

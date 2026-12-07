@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.Newforms.Embedding.Nebentypus
 public import TauCeti.NumberTheory.ModularForms.Newforms.SelfDual
 import TauCeti.Algebra.Group.Hom.Instances
-import TauCeti.NumberTheory.ModularForms.Newforms.Satake
+import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
 import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Basic
 
 /-!

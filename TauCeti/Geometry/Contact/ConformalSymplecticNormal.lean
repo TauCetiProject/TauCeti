@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Contact.Isotropic
 public import TauCeti.Geometry.Symplectic.Rescale
 public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
 import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.Geometry.Manifold.Distribution.Levi.Opens
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -50,7 +52,8 @@ The Levi orthogonal `(T_y N)^⊥ ⊆ ξ_(f y)` of the tangent image, as a subspa
 dimension `dim M - dim N - 1` (`TauCeti.IsHorizontalMap.finrank_leviOrthogonal_add`), and if a
 smooth one-form `α` has kernel `ξ` near `f y`, it consists of the vectors `v` with `α (v) = 0` and
 `dα (df_y w, v) = 0` for every `w ∈ T_y N` (`TauCeti.mem_leviOrthogonal_iff_of_ker_eq`,
-`TauCeti.mem_leviOrthogonal_iff_of_basis`).
+`TauCeti.mem_leviOrthogonal_iff_of_basis`). For a map into an open subset `U`, it is the same for
+the restriction of `ξ` to `U` as for `ξ` (`TauCeti.leviOrthogonal_comp_subtypeVal`).
 
 The spaces are invariants of local contactomorphisms. Let `Φ : M → M₂` be a `C²` local
 diffeomorphism at `f y` whose differential carries `ξ` onto a `C¹` distribution `ξ₂` near `f y`.
@@ -191,6 +194,28 @@ theorem mem_leviOrthogonal_iff {v : TangentSpace I (f y)} :
 /-- The Levi orthogonal lies in `D`. -/
 theorem leviOrthogonal_le : leviOrthogonal J D f y ≤ D (f y) := fun _ hv ↦
   (mem_leviOrthogonal_iff.1 hv).1
+
+/-- **The Levi orthogonal in an open subset.** For a map `g` into an open subset `U` of `M`, the
+Levi orthogonal of the tangent image of `g` for the restriction `x ↦ D x` of a `C¹` distribution
+`D` to `U` is that of the composite `N → U → M` for `D`. -/
+theorem leviOrthogonal_comp_subtypeVal {n : ℕ∞ω} {k : ℕ} (hD : IsContMDiffDistribution I n k D)
+    (hn : 1 ≤ n) (U : TopologicalSpace.Opens M) (g : N → U) (y : N) :
+    leviOrthogonal (I := I) J (fun x : U ↦ D x) g y = leviOrthogonal J D (Subtype.val ∘ g) y := by
+  have hr : LinearMap.range (mfderiv J I (Subtype.val ∘ g) y).toLinearMap =
+      LinearMap.range (mfderiv J I g y).toLinearMap := by
+    ext v
+    refine ⟨fun ⟨w, hw⟩ ↦ ⟨w, ?_⟩, fun ⟨w, hw⟩ ↦ ⟨w, ?_⟩⟩
+    · rw [← hw]
+      exact (Manifold.mfderiv_subtype_val_comp_apply w).symm
+    · rw [← hw]
+      exact Manifold.mfderiv_subtype_val_comp_apply w
+  ext v
+  refine (mem_leviOrthogonal_iff (I := I) (J := J) (D := fun x : U ↦ D x) (f := g)).trans
+    (Iff.trans ?_ mem_leviOrthogonal_iff.symm)
+  refine exists_congr fun hv ↦ forall_congr' fun w ↦ imp_congr ?_ ?_
+  · exact Iff.of_eq (congrArg (_ ∈ ·) hr.symm)
+  · have h := distributionLeviForm_comp_subtypeVal hD hn (g y) w ⟨v, hv⟩
+    exact ⟨fun h' ↦ h.symm.trans h', fun h' ↦ h.trans h'⟩
 
 /-! ### Tangent images meeting the hyperplane trivially -/
 
