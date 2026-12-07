@@ -51,6 +51,8 @@ completion (`LinearMap.bijective_homologyMap_adicCompletionMap`).
   cycles.
 * `LinearMap.homologyAdicCompletionEquiv_mk_of`: the isomorphism on classes of images of cycles of
   `d`.
+* `LinearMap.homologyAdicCompletionEquiv_symm_map_homologyπ`,
+  `LinearMap.homologyAdicCompletionEquiv_symm_of`: the inverse isomorphism on the same classes.
 * `LinearMap.homologyAdicCompletionEquiv_comp_homologyMap`: naturality in chain maps.
 * `LinearMap.bijective_homologyMap_adicCompletionMap`: completion preserves quasi-isomorphisms of
   finite complexes.
@@ -87,12 +89,6 @@ private theorem range_adicCompletionMap_eq_map (hd : d ∘ₗ d = 0) :
 
 variable [IsNoetherianRing R] [Module.Finite R M] [Module.Finite R N]
 
-/-- Over a Noetherian ring, completion is injective on the inclusion of the cycles. -/
-private theorem injective_adicCompletionMap_ker_subtype (d : M →ₗ[R] M) :
-    Injective (AdicCompletion.map I (ker d).subtype) :=
-  have ⟨_, hk⟩ := AdicCompletion.exists_comap_pow_add_smul_top_le I (ker d).injective_subtype
-  AdicCompletion.map_injective_of_comap_pow_smul_top_le hk
-
 /-- Over a Noetherian ring, completing the short exact sequence of the boundaries, the cycles and
 the homology of `d` gives an exact sequence. -/
 private theorem exact_adicCompletionMap_subtype_homologyπ (hd : d ∘ₗ d = 0) :
@@ -103,27 +99,17 @@ private theorem exact_adicCompletionMap_subtype_homologyπ (hd : d ∘ₗ d = 0)
   AdicCompletion.map_exact_of_comap_pow_smul_top_le (d.exact_subtype_boundariesInKer_homologyπ hd)
     (d.homologyπ_surjective hd) hk
 
-/-- The cycles of the completion of `d` are the completed cycles of `d`. -/
-private noncomputable def adicCompletionKerEquiv (d : M →ₗ[R] M) :
-    AdicCompletion I (ker d) ≃ₗ[AdicCompletion I R] ker (AdicCompletion.map I d) :=
-  (LinearEquiv.ofInjective _ (injective_adicCompletionMap_ker_subtype I d)).trans
-    (LinearEquiv.ofEq _ _ (AdicCompletion.range_map_ker_subtype I d))
-
-private theorem coe_adicCompletionKerEquiv (d : M →ₗ[R] M) (k : AdicCompletion I (ker d)) :
-    (adicCompletionKerEquiv I d k : AdicCompletion I M) = AdicCompletion.map I (ker d).subtype k :=
-  (rfl)
-
 /-- The boundaries of the completion of `d`, inside its cycles, correspond to the completed
-boundaries of `d` under `adicCompletionKerEquiv`. -/
-private theorem map_boundariesInKer_adicCompletionKerEquiv_symm (hd : d ∘ₗ d = 0) :
-    (AdicCompletion.map I d).boundariesInKer.map (adicCompletionKerEquiv I d).symm.toLinearMap =
+boundaries of `d` under `AdicCompletion.kerEquiv`. -/
+private theorem map_boundariesInKer_kerEquiv_symm (hd : d ∘ₗ d = 0) :
+    (AdicCompletion.map I d).boundariesInKer.map (AdicCompletion.kerEquiv I d).symm.toLinearMap =
       range (AdicCompletion.map I d.boundariesInKer.subtype) := by
   ext k
   rw [Submodule.map_equiv_eq_comap_symm, LinearEquiv.symm_symm, Submodule.mem_comap,
-    mem_boundariesInKer, LinearEquiv.coe_toLinearMap, coe_adicCompletionKerEquiv,
+    mem_boundariesInKer, LinearEquiv.coe_toLinearMap, AdicCompletion.coe_kerEquiv_apply,
     range_adicCompletionMap_eq_map I hd,
     ← Submodule.mem_comap, Submodule.comap_map_eq_of_injective
-      (injective_adicCompletionMap_ker_subtype I d)]
+      (AdicCompletion.map_injective_of_injective I (ker d).injective_subtype)]
 
 /-- **Homology commutes with adic completion of finite complexes.** For a square-zero
 endomorphism `d` of a finite module `M` over a Noetherian ring `R` and an ideal `I` of `R`, the
@@ -132,8 +118,8 @@ modules over `AdicCompletion I R`. -/
 noncomputable def homologyAdicCompletionEquiv (hd : d ∘ₗ d = 0) :
     (AdicCompletion.map I d).homology (AdicCompletion.map_comp_map_eq_zero I hd) ≃ₗ[
       AdicCompletion I R] AdicCompletion I (d.homology hd) :=
-  (Submodule.Quotient.equiv _ _ (adicCompletionKerEquiv I d).symm
-    (map_boundariesInKer_adicCompletionKerEquiv_symm I hd)).trans
+  (Submodule.Quotient.equiv _ _ (AdicCompletion.kerEquiv I d).symm
+    (map_boundariesInKer_kerEquiv_symm I hd)).trans
     ((exact_adicCompletionMap_subtype_homologyπ I hd).linearEquivOfSurjective
       (AdicCompletion.map_surjective I (d.homologyπ_surjective hd)))
 
@@ -146,7 +132,7 @@ theorem homologyAdicCompletionEquiv_mk (hd : d ∘ₗ d = 0) (k : AdicCompletion
         (Submodule.Quotient.mk ⟨AdicCompletion.map I (ker d).subtype k, hk⟩) =
       AdicCompletion.map I (d.homologyπ hd) k := by
   have : (⟨AdicCompletion.map I (ker d).subtype k, hk⟩ : ker (AdicCompletion.map I d)) =
-      adicCompletionKerEquiv I d k := Subtype.ext (coe_adicCompletionKerEquiv I d k).symm
+      AdicCompletion.kerEquiv I d k := Subtype.ext (AdicCompletion.coe_kerEquiv_apply I d k).symm
   simp only [homologyAdicCompletionEquiv, this, LinearEquiv.trans_apply,
     Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply, Function.Exact.linearEquivOfSurjective_apply]
@@ -164,6 +150,27 @@ theorem homologyAdicCompletionEquiv_mk_of (hd : d ∘ₗ d = 0) {z : M} (hz : z 
       AdicCompletion.of I M z := AdicCompletion.map_of _ _ _
   simp_rw [← h, homologyAdicCompletionEquiv_mk, AdicCompletion.map_of, homologyπ_apply]
 
+/-- The inverse of `homologyAdicCompletionEquiv` sends the completed class of a completed cycle `k`
+of `d` to the class of its image in the completion. -/
+@[simp]
+theorem homologyAdicCompletionEquiv_symm_map_homologyπ (hd : d ∘ₗ d = 0)
+    (k : AdicCompletion I (ker d)) :
+    (d.homologyAdicCompletionEquiv I hd).symm (AdicCompletion.map I (d.homologyπ hd) k) =
+      Submodule.Quotient.mk
+        ⟨AdicCompletion.map I (ker d).subtype k,
+          AdicCompletion.range_map_ker_subtype I d ▸ mem_range_self _ k⟩ := by
+  rw [LinearEquiv.symm_apply_eq, homologyAdicCompletionEquiv_mk]
+
+/-- The inverse of `homologyAdicCompletionEquiv` sends the image in the completion of the class of
+a cycle `z` of `d` to the class of the image of `z` in the completion. -/
+@[simp]
+theorem homologyAdicCompletionEquiv_symm_of (hd : d ∘ₗ d = 0) {z : M} (hz : z ∈ ker d) :
+    (d.homologyAdicCompletionEquiv I hd).symm
+        (AdicCompletion.of I (d.homology hd) (Submodule.Quotient.mk ⟨z, hz⟩)) =
+      Submodule.Quotient.mk ⟨AdicCompletion.of I M z, by
+        rw [mem_ker, AdicCompletion.map_of, mem_ker.1 hz, _root_.map_zero]⟩ := by
+  rw [LinearEquiv.symm_apply_eq, homologyAdicCompletionEquiv_mk_of]
+
 /-- **Naturality of `homologyAdicCompletionEquiv`.** For a chain map `f` from `(M, d)` to `(N, e)`,
 the isomorphisms `homologyAdicCompletionEquiv` carry the map induced on homology by the completion
 of `f` to the completion of the map induced by `f`. -/
@@ -172,7 +179,7 @@ theorem homologyAdicCompletionEquiv_comp_homologyMap (f : M →ₗ[R] N) (hd : d
     (e.homologyAdicCompletionEquiv I he).toLinearMap ∘ₗ
         homologyMap (AdicCompletion.map I f) (AdicCompletion.map_comp_map_eq_zero I hd)
           (AdicCompletion.map_comp_map_eq_zero I he)
-          (by rw [AdicCompletion.map_comp, AdicCompletion.map_comp, hf]) =
+          (AdicCompletion.map_comp_eq_comp_map I hf) =
       AdicCompletion.map I (homologyMap f hd he hf) ∘ₗ
         (d.homologyAdicCompletionEquiv I hd).toLinearMap := by
   -- The restriction of `f` to the cycles.
@@ -199,17 +206,11 @@ theorem bijective_homologyMap_adicCompletionMap (f : M →ₗ[R] N) (hd : d ∘�
     (he : e ∘ₗ e = 0) (hf : f ∘ₗ d = e ∘ₗ f) (hbij : Bijective (homologyMap f hd he hf)) :
     Bijective (homologyMap (AdicCompletion.map I f) (AdicCompletion.map_comp_map_eq_zero I hd)
       (AdicCompletion.map_comp_map_eq_zero I he)
-      (by rw [AdicCompletion.map_comp, AdicCompletion.map_comp, hf])) := by
+      (AdicCompletion.map_comp_eq_comp_map I hf)) := by
   have h := congrArg DFunLike.coe (homologyAdicCompletionEquiv_comp_homologyMap I f hd he hf)
   rw [LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_toLinearMap] at h
-  have hmap : Bijective (AdicCompletion.map I (homologyMap f hd he hf)) := by
-    have hg : (LinearEquiv.ofBijective _ hbij).toLinearMap = homologyMap f hd he hf :=
-      LinearMap.ext fun _ ↦ LinearEquiv.ofBijective_apply _ _
-    convert (AdicCompletion.congr I (LinearEquiv.ofBijective _ hbij)).bijective using 1
-    funext x
-    rw [AdicCompletion.congr_apply, hg]
   rw [← (e.homologyAdicCompletionEquiv I he).bijective.of_comp_iff', h]
-  exact hmap.comp (d.homologyAdicCompletionEquiv I hd).bijective
+  exact (AdicCompletion.map_bijective I hbij).comp (d.homologyAdicCompletionEquiv I hd).bijective
 
 end LinearMap

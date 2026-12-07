@@ -405,7 +405,7 @@ theorem bijective_homologyMap_total_adicCompletion (F : Hom H H')
         ⇑(homologyMap (AdicCompletion.map I F.total)
           (AdicCompletion.map_comp_map_eq_zero I H.total_comp_total)
           (AdicCompletion.map_comp_map_eq_zero I H'.total_comp_total)
-          (by rw [AdicCompletion.map_comp, AdicCompletion.map_comp, F.total_comm])) ∘ ⇑E := by
+          (AdicCompletion.map_comp_eq_comp_map I F.total_comm.symm)) ∘ ⇑E := by
     funext c
     obtain ⟨⟨x, hx⟩, rfl⟩ := homologyπ_surjective _ _ c
     simp [E, E', piEquivOfFintype_symm_total_apply]
