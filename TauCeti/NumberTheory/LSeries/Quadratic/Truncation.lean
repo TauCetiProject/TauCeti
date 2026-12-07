@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.NumberTheory.ArithmeticFunction.Zeta
 import TauCeti.NumberTheory.DirichletCharacter.PolyaVinogradov
 import TauCeti.NumberTheory.FundamentalDiscriminant
@@ -110,7 +111,7 @@ theorem abs_sum_Icc_kroneckerSym_le (hD : D ≡ 0 [ZMOD 4] ∨ D ≡ 1 [ZMOD 4])
     (hsq : ¬ IsSquare D) (K : ℕ) :
     |((∑ n ∈ Icc 1 K, kroneckerSym D n : ℤ) : ℝ)| ≤
       Real.sqrt D.natAbs * (1 + Real.log D.natAbs) := by
-  have h := norm_sum_Icc_kroneckerChar_le hD (fun h ↦ hsq (h ▸ .zero)) hsq K
+  have h := norm_sum_Icc_kroneckerChar_le hD (ne_zero_of_not_isSquare hsq) hsq K
   simp only [kroneckerChar_natCast] at h
   rwa [← Int.cast_sum, Complex.norm_intCast] at h
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Factorization.Basic
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
 public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Data.Int.Sign
 import TauCeti.Data.Nat.Factorization.GcdSplit
 import TauCeti.NumberTheory.DirichletCharacter.Basic
@@ -69,11 +70,14 @@ The character need not be primitive: `(-12 / ·)` is induced from `(-3 / ·)`.
   `TauCeti.kroneckerSym_natCast_right_of_odd`: `(D / n) = (n / D)` for `D > 0`, `D ≡ 1 (mod 4)`,
   and `(b / n) = (n* / b)` for odd `n > 0` and `n* = (-1) ^ ((n - 1) / 2) n`, so that the
   Kronecker symbol with a fixed denominator is a Kronecker symbol in its numerator.
+* `TauCeti.neg_one_pow_div_two_mul_modEq_one`, `TauCeti.not_isSquare_neg_one_pow_div_two_mul`:
+  `n* ≡ 1 (mod 4)` for odd `n`, and `n*` is not a square when `n` is not, so `n*` is a nonsquare
+  discriminant.
 * `TauCeti.kroneckerSym_four_mul_left_of_odd`, `TauCeti.kroneckerSym_four_mul_left_of_even`:
   `(4 a / b) = (a / b)` at odd `b`, and `(4 a / b) = 0` at even `b`.
 * `TauCeti.two_mul_ite_kroneckerSym_eq`: `2 [D ≡ 1 (mod 4)] (D / n) = (4n / D) + (-4n / D)` for
-  `n ≠ 0`, which turns a sum of `(D / n)` over the discriminants `D ≡ 1 (mod 4)` into sums of the
-  Kronecker characters of `4n` and `-4n`.
+  natural numbers `D` and `n`, which turns a sum of `(D / n)` over the discriminants
+  `D ≡ 1 (mod 4)` into sums of the Kronecker characters of `4n` and `-4n`.
 * `TauCeti.kroneckerSym_sq_right`, `TauCeti.kroneckerSym_sq_left`: `(a / b²)` and `(a² / b)` are
   the indicator of `gcd (a, b) = 1`.
 * `TauCeti.kroneckerSym_mod_right'`: for `D ≡ 0, 1 (mod 4)`, `(D / ·)` is periodic modulo `D`.
@@ -522,6 +526,26 @@ theorem kroneckerSym_natCast_right_of_odd {n : ℕ} (hn : Odd n) (b : ℤ) :
     kroneckerSym_pow_left, kroneckerSym_quadratic_reciprocity hn b, mul_left_comm, ← mul_pow,
     ← sq, hsq, one_pow, mul_one]
 
+/-- For odd `n`, the signed integer `n* = (-1) ^ ((n - 1) / 2) n` is `≡ 1 (mod 4)`. -/
+theorem neg_one_pow_div_two_mul_modEq_one {n : ℕ} (hn : Odd n) :
+    (-1) ^ (n / 2) * (n : ℤ) ≡ 1 [ZMOD 4] := by
+  have := Nat.odd_iff.mp hn
+  rcases Nat.even_or_odd (n / 2) with h | h
+  · rw [h.neg_one_pow, one_mul, Int.ModEq]
+    have := Nat.even_iff.mp h
+    omega
+  · rw [h.neg_one_pow, Int.ModEq]
+    have := Nat.odd_iff.mp h
+    omega
+
+/-- If `n` is not a square, neither is `(-1) ^ (n / 2) n`: it is `n` or the negative `-n`. -/
+theorem not_isSquare_neg_one_pow_div_two_mul {n : ℕ} (hn : ¬IsSquare n) :
+    ¬IsSquare ((-1) ^ (n / 2) * (n : ℤ)) := by
+  rcases Nat.even_or_odd (n / 2) with h | h
+  · rwa [h.neg_one_pow, one_mul, Int.isSquare_natCast_iff]
+  · rw [h.neg_one_pow, neg_one_mul]
+    exact not_isSquare_of_neg (by have := Nat.pos_of_ne_zero (ne_zero_of_not_isSquare hn); omega)
+
 /-- For `D ≡ 0 (mod 4)` and odd `m`, the Kronecker symbol `(D / m)` is the Jacobi symbol at the
 least nonnegative residue of `m` modulo `D`. For `m < 0` this is the reflection law
 `jacobiSym_eq_sign_mul_of_emod_four_eq_zero`. -/
@@ -556,10 +580,10 @@ theorem kroneckerSym_four_mul_left_of_even (a : ℤ) {b : ℤ} (hb : Even b) :
     kroneckerSym (4 * a) b = 0 :=
   kroneckerSym_eq_zero_of_two_dvd (dvd_mul_of_dvd_left (by norm_num) _) (even_iff_two_dvd.mp hb)
 
-/-- For `n ≠ 0`, `2 [D ≡ 1 (mod 4)] (D / n) = (4n / D) + (-4n / D)`: at odd `D` the two
+/-- `2 [D ≡ 1 (mod 4)] (D / n) = (4n / D) + (-4n / D)`: at odd `D` the two
 symbols are `(n / D)` and `χ₄(D) (n / D)`, and `(D / n) = (n / D)` for `D ≡ 1 (mod 4)`. At even
 `D` both sides vanish. -/
-theorem two_mul_ite_kroneckerSym_eq (D n : ℕ) (hn : n ≠ 0) :
+theorem two_mul_ite_kroneckerSym_eq (D n : ℕ) :
     2 * (if D % 4 = 1 then kroneckerSym D n else 0) =
       kroneckerSym (4 * n) D + kroneckerSym (-4 * n) D := by
   rcases Nat.even_or_odd D with hD | hD
@@ -571,7 +595,7 @@ theorem two_mul_ite_kroneckerSym_eq (D n : ℕ) (hn : n ≠ 0) :
   · have hDo : Odd (D : ℤ) := by exact_mod_cast hD
     rw [kroneckerSym_four_mul_left_of_odd _ hDo, neg_mul,
       neg_eq_neg_one_mul (4 * (n : ℤ)),
-      kroneckerSym_mul_left (by norm_num) (mul_ne_zero four_ne_zero (by exact_mod_cast hn)),
+      kroneckerSym_mul_left_of_ne_neg_one (by omega),
       kroneckerSym_four_mul_left_of_odd _ hDo, kroneckerSym_neg_one_left_of_odd hDo,
       ZMod.χ₄_int_eq_if_mod_four]
     have h2 : (D : ℤ) % 2 = 1 := Int.odd_iff.mp hDo

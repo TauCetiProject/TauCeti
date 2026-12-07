@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LSeries.Quadratic.KroneckerLFunction
 public import TauCeti.NumberTheory.LSeries.Quadratic.Truncation
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Real.SumInvSqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Data.Nat.Interval
@@ -72,8 +73,6 @@ public section
 open Finset
 
 namespace TauCeti
-private theorem ne_zero_of_not_isSquare {n : ℕ} (hn : ¬ IsSquare n) : n ≠ 0 :=
-  fun h ↦ hn (h ▸ .zero)
 
 private theorem one_add_log_four_mul_nonneg (N : ℕ) : 0 ≤ 1 + Real.log (4 * N) := by
   have := Real.log_natCast_nonneg (4 * N)
@@ -88,18 +87,17 @@ private theorem sum_filter_mod_four_eq_zero_or_one (T n : ℕ) :
     filter_congr fun D _ ↦ Nat.dvd_iff_mod_eq_zero.symm, Nat.sum_Icc_filter_dvd_eq]
   simp only [Nat.cast_mul, Nat.cast_ofNat]
 
-private theorem two_mul_sum_filter_mod_four_eq_one (T : ℕ) {n : ℕ} (hn : n ≠ 0) :
+private theorem two_mul_sum_filter_mod_four_eq_one (T n : ℕ) :
     2 * ∑ D ∈ {D ∈ Icc 1 T | D % 4 = 1}, kroneckerSym D n =
       ∑ D ∈ Icc 1 T, kroneckerSym (4 * n) D + ∑ D ∈ Icc 1 T, kroneckerSym (-4 * n) D := by
   rw [sum_filter, mul_sum, ← sum_add_distrib]
-  exact sum_congr rfl fun D _ ↦ two_mul_ite_kroneckerSym_eq D n hn
+  exact sum_congr rfl fun D _ ↦ two_mul_ite_kroneckerSym_eq D n
 
 /-- The discriminants `D ≡ 0 (mod 4)`: for odd `n`, `(4 E / n) = (n* / E)` with
 `n* = (-1) ^ ((n - 1) / 2) n`. -/
 private theorem abs_sum_four_mul_kroneckerSym_le {n : ℕ} (hn : ¬ IsSquare n) (T : ℕ) :
     |((∑ E ∈ Icc 1 (T / 4), kroneckerSym (4 * E) n : ℤ) : ℝ)| ≤
       Real.sqrt n * (1 + Real.log n) := by
-  have hn₀ := ne_zero_of_not_isSquare hn
   rcases Nat.even_or_odd n with he | ho
   · rw [sum_eq_zero fun E _ ↦ kroneckerSym_four_mul_left_of_even _ ((Int.even_natCast n).mpr he)]
     simp only [Int.cast_zero, abs_zero]
@@ -107,20 +105,9 @@ private theorem abs_sum_four_mul_kroneckerSym_le {n : ℕ} (hn : ¬ IsSquare n) 
   rw [sum_congr rfl fun E _ ↦ by
     rw [kroneckerSym_four_mul_left_of_odd _ (by exact_mod_cast ho),
       kroneckerSym_natCast_right_of_odd ho]]
-  have hn4 : n % 4 = 1 ∨ n % 4 = 3 := by have := Nat.odd_iff.mp ho; omega
-  have habs : ((-1) ^ (n / 2) * (n : ℤ)).natAbs = n := by simp [Int.natAbs_mul]
-  have hD : (-1) ^ (n / 2) * (n : ℤ) ≡ 0 [ZMOD 4] ∨ (-1) ^ (n / 2) * (n : ℤ) ≡ 1 [ZMOD 4] := by
-    right
-    rcases hn4 with h | h
-    · rw [Even.neg_one_pow (Nat.even_iff.mpr (by omega)), one_mul, Int.ModEq]; omega
-    · rw [Odd.neg_one_pow (Nat.odd_iff.mpr (by omega)), Int.ModEq]; omega
-  have hsq : ¬ IsSquare ((-1) ^ (n / 2) * (n : ℤ)) := by
-    rcases hn4 with h | h
-    · rwa [Even.neg_one_pow (Nat.even_iff.mpr (by omega)), one_mul, Int.isSquare_natCast_iff]
-    · rw [Odd.neg_one_pow (Nat.odd_iff.mpr (by omega)), neg_one_mul]
-      exact not_isSquare_of_neg (by have := Nat.pos_of_ne_zero hn₀; omega)
-  have h := abs_sum_Icc_kroneckerSym_le hD hsq (T / 4)
-  rwa [habs] at h
+  have h := abs_sum_Icc_kroneckerSym_le (.inr (neg_one_pow_div_two_mul_modEq_one ho))
+    (not_isSquare_neg_one_pow_div_two_mul hn) (T / 4)
+  simpa [Int.natAbs_mul] using h
 
 /-- The discriminants `D ≡ 1 (mod 4)`, through
 `2 [D ≡ 1 (mod 4)] (D / n) = (4n / D) + (-4n / D)`. -/
@@ -134,13 +121,11 @@ private theorem abs_sum_mod_four_eq_one_kroneckerSym_le {n : ℕ} (hn : ¬ IsSqu
   have hM := abs_sum_Icc_kroneckerSym_four_mul_le (d := -n)
     (not_isSquare_of_neg (by have := Nat.pos_of_ne_zero hn₀; omega)) T
   simp only [Int.natAbs_neg, Int.natAbs_natCast, mul_neg, ← neg_mul] at hP hM
-  have h2 : 2 * |((∑ D ∈ {D ∈ Icc 1 T | D % 4 = 1}, kroneckerSym D n : ℤ) : ℝ)| =
-      |((∑ D ∈ Icc 1 T, kroneckerSym (4 * n) D : ℤ) : ℝ) +
-        ((∑ D ∈ Icc 1 T, kroneckerSym (-4 * n) D : ℤ) : ℝ)| := by
-    rw [← abs_two, ← abs_mul, ← Int.cast_two (R := ℝ), ← Int.cast_mul,
-      two_mul_sum_filter_mod_four_eq_one T hn₀, Int.cast_add]
-  linarith [abs_add_le ((∑ D ∈ Icc 1 T, kroneckerSym (4 * n) D : ℤ) : ℝ)
-    ((∑ D ∈ Icc 1 T, kroneckerSym (-4 * n) D : ℤ) : ℝ)]
+  have h2 := congrArg (Int.cast (R := ℝ)) (two_mul_sum_filter_mod_four_eq_one T n)
+  push_cast [-Int.cast_sum] at h2
+  have h := (congrArg abs h2).trans_le (abs_add_le _ _)
+  rw [abs_mul, abs_two] at h
+  linarith
 
 /-- For `n` not a square, the Kronecker symbols `(D / n)` over the positive discriminants
 `D ≤ T`, `D ≡ 0, 1 (mod 4)`, cancel: their sum is `O(√n log n)` uniformly in `T`. -/
@@ -184,7 +169,7 @@ private theorem abs_two_mul_sum_mod_four_eq_one_sq_sub_le {m : ℕ} (hm : m ≠ 
     |2 * ((∑ D ∈ {D ∈ Icc 1 T | D % 4 = 1}, kroneckerSym D ((m : ℤ) ^ 2) : ℤ) : ℝ) -
         T * (2 * m).totient / (2 * m : ℕ)| ≤
       (2 * m).totient + 2 * m * (1 + Real.log (4 * m ^ 2)) := by
-  have h2 := two_mul_sum_filter_mod_four_eq_one T (n := m ^ 2) (pow_ne_zero 2 hm)
+  have h2 := two_mul_sum_filter_mod_four_eq_one T (m ^ 2)
   simp only [Nat.cast_pow] at h2
   have hsq : ∀ D ∈ Icc 1 T, kroneckerSym (4 * (m : ℤ) ^ 2) D =
       if (D : ℤ).gcd ((2 * m : ℕ) : ℤ) = 1 then 1 else 0 := fun D _ ↦ by
@@ -198,7 +183,9 @@ private theorem abs_two_mul_sum_mod_four_eq_one_sq_sub_le {m : ℕ} (hm : m ≠ 
   simp only [Int.natAbs_neg, Int.natAbs_pow, Int.natAbs_natCast, mul_neg, ← neg_mul,
     Nat.cast_pow] at hM
   rw [Real.sqrt_sq (by positivity)] at hM
-  rw [← Int.cast_two (R := ℝ), ← Int.cast_mul, h2, Int.cast_add, add_sub_right_comm]
+  replace h2 := congrArg (Int.cast (R := ℝ)) h2
+  push_cast [-Int.cast_sum] at h2
+  rw [h2, add_sub_right_comm]
   refine (abs_add_le _ _).trans (add_le_add hC (hM.trans_eq ?_))
   ring
 

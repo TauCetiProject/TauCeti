@@ -107,8 +107,7 @@ private theorem term_totient_three (m : ℕ) :
     LSeries.term (fun n ↦ (n.totient : ℂ)) 3 m = (((m.totient : ℝ) / m ^ 3 : ℝ) : ℂ) := by
   rcases eq_or_ne m 0 with rfl | hm
   · simp
-  rw [LSeries.term_of_ne_zero hm, show (3 : ℂ) = ((3 : ℕ) : ℂ) by norm_num, Complex.cpow_natCast,
-    Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_natCast, Complex.ofReal_natCast]
+  simp [LSeries.term_of_ne_zero hm]
 
 /-- The real series `∑ φ(m) / m³` converges: it is the totient Dirichlet series at `s = 3`. -/
 theorem summable_totient_div_cube : Summable fun m : ℕ ↦ (m.totient : ℝ) / m ^ 3 :=
