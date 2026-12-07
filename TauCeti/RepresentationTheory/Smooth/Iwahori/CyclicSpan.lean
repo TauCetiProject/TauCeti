@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Smooth.Iwahori.Exponent.Action
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.MonomialTranslate
 public import TauCeti.RepresentationTheory.Subrepresentation
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Localization
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
@@ -24,8 +23,6 @@ finite linear order, and `I₁ ⊆ GL_m(K)` the image of `iwahoriOne m 𝒪`. Fo
 representation `ρ` of `GL_m(K)` with `I₁` compact of invertible pro-order and an exponent
 `ℓ : V →ₗ[R] W` at `I₁` for a character `ξ` of `T⁺` extending to `ξ' : (m → Kˣ) →* R`:
 
-* `TauCeti.exists_contracting_decomposition_iwahoriOne`: every `g : GL m K` admits a contracting
-  Iwasawa-Bruhat decomposition `g = u * t * w * k` relative to `diagGL s` and `I₁`.
 * `Representation.IsExponent.map_apply_permutationGL_eq_zero_of_map_eq_zero`: vanishing of `ℓ` on a
   permutation translate `ρ (permutationGL σ) x` of a unit-diagonal eigenvector `x` when `ℓ x = 0`.
 * `Representation.IsExponent.eventually_map_apply_diagGL_pow_eq_zero`: for each
@@ -52,38 +49,6 @@ The last three results are obtained by instantiating the general cyclic-span the
 public section
 
 open Filter Matrix TauCeti
-
-/-- For a strictly dominant diagonal `s : m → Kˣ` over a valued field `K` with
-`[MulArchimedean 𝒪.ValueGroupˣ]`, every `g : GL m K` admits a contracting Iwasawa-Bruhat
-decomposition `g = u * t * w * k` with `w ∈ Set.range permutationGL`, `k ∈ I₁`, eventually
-`diagGL s ^ n * u * (diagGL s ^ n)⁻¹ ∈ I₁`, and eventually `diagGL s ^ n * t ∈ T⁺`. -/
-theorem TauCeti.exists_contracting_decomposition_iwahoriOne
-    {K Γ₀ m : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
-    [Fintype m] [LinearOrder m]
-    [MulArchimedean ((Valued.v (R := K)).valuationSubring.ValueGroupˣ)]
-    {s : m → Kˣ}
-    (hs : StrictMono fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (s i : K))
-    (g : GL m K) :
-    ∃ u t : GL m K, ∃ w ∈ Set.range (fun σ : Equiv.Perm m ↦ (TauCeti.permutationGL σ : GL m K)),
-      ∃ k ∈ (TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-          (GeneralLinearGroup.map (algebraMap _ K)),
-        g = u * t * w * k ∧
-        (∀ᶠ n : ℕ in atTop, TauCeti.diagGL s ^ n * u * (TauCeti.diagGL s ^ n)⁻¹ ∈
-          (TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-            (GeneralLinearGroup.map (algebraMap _ K))) ∧
-        (∀ᶠ n : ℕ in atTop, TauCeti.diagGL s ^ n * t ∈
-          (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m) := by
-  let 𝒪 := (Valued.v (R := K)).valuationSubring
-  obtain ⟨u, hu, t, σ, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_permutationGL_mul 𝒪 g
-  obtain ⟨hu_tri, hu_one⟩ := (Matrix.isUpperUnitriangular_iff _).mp
-    (UpperUnitriangularGroup.mem_iff.mp hu)
-  refine ⟨u, diagGL t, permutationGL σ, ⟨σ, rfl⟩, k, hk, rfl, ?_, ?_⟩
-  · filter_upwards [𝒪.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne hs hu_tri
-      (fun i ↦ by rw [hu_one i, sub_self, map_zero]; exact zero_lt_one)] with n hn
-    simpa only [map_pow] using hn
-  · filter_upwards [𝒪.valuation.eventually_pow_mul_mem_dominantTorus hs t] with n hdom
-    rw [← map_pow, ← map_mul, Valuation.diagGL_mem_dominantDiagSubmonoid_iff]
-    exact (mem_dominantTorus_iff m 𝒪.valuation).mp hdom
 
 namespace Representation
 
