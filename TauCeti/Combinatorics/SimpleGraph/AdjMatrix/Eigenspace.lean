@@ -35,6 +35,16 @@ open Matrix
 
 namespace SimpleGraph
 
+/-- The translation representation of graph automorphisms on functions acts by composition with
+the inverse automorphism. -/
+private theorem funLeft_trivial_apply_eq_comp_symm {V R : Type*} [CommSemiring R]
+    {G : SimpleGraph V} (φ : G ≃g G) (f : V → R) :
+    (Representation.trivial R (G ≃g G) R).funLeft V φ f = f ∘ φ.symm := by
+  ext x
+  rw [Representation.funLeft_apply, Representation.trivial_apply, RelIso.smul_def]
+  -- Inversion in the automorphism group `G ≃g G` is `RelIso.symm` by definition.
+  rfl
+
 variable {V W : Type*} [Fintype V] [Fintype W]
   {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
 
@@ -56,11 +66,7 @@ eigenspace, of the translation representation `Representation.funLeft` on functi
 def adjEigenspaceRepresentation (θ : R) :
     Representation R (G ≃g G) (Module.End.eigenspace (G.adjMatrix R).mulVecLin θ) :=
   ((Representation.trivial R (G ≃g G) R).funLeft V).subrepresentation _ fun φ f hf ↦ by
-    -- `funLeft` sends `f` to `x ↦ f (φ⁻¹ • x)`, which is `f ∘ φ.symm` by definition of the
-    -- action and of inversion on `G ≃g G`.
-    have hφ : (Representation.trivial R (G ≃g G) R).funLeft V φ f = f ∘ φ.symm :=
-      funext fun x ↦ Representation.funLeft_apply _ φ f x
-    rw [Submodule.mem_comap, hφ]
+    rw [Submodule.mem_comap, funLeft_trivial_apply_eq_comp_symm]
     exact (φ.comp_symm_mem_adjEigenspace_iff θ f).mpr hf
 
 /-- Evaluation of the automorphism representation on an adjacency eigenfunction. -/
@@ -69,7 +75,6 @@ theorem adjEigenspaceRepresentation_apply (θ : R) (φ : G ≃g G)
     (f : Module.End.eigenspace (G.adjMatrix R).mulVecLin θ) (x : V) :
     (G.adjEigenspaceRepresentation R θ φ f : V → R) x = (f : V → R) (φ.symm x) := by
   rw [adjEigenspaceRepresentation, Representation.subrepresentation_apply,
-    LinearMap.coe_restrict_apply]
-  exact Representation.funLeft_apply _ φ (f : V → R) x
+    LinearMap.coe_restrict_apply, funLeft_trivial_apply_eq_comp_symm, Function.comp_apply]
 
 end SimpleGraph
