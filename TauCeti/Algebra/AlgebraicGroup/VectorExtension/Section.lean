@@ -283,14 +283,17 @@ theorem counit_comp_regularVectorSection [Module.Projective R P] (h : IsShortExa
 `x` under the quotient map back to `x`. -/
 @[simp]
 theorem regularVectorSection_apply_hom [Module.Projective R P] (h : IsShortExact p i) (x : D) :
-    h.regularVectorSection (p.hom x) = x :=
-  DFunLike.congr_fun h.regularVectorSection_comp x
+    h.regularVectorSection (p.hom x) = x := by
+  simpa only [AlgHom.comp_apply, AlgHom.id_apply, BialgHom.coe_toAlgHom] using
+    DFunLike.congr_fun h.regularVectorSection_comp x
 
 /-- Applied form of `counit_comp_regularVectorSection`: the counit of `D` at the value of the
 chosen regular section is the counit of `E`. -/
 @[simp]
 theorem counit_regularVectorSection_apply [Module.Projective R P] (h : IsShortExact p i)
-    (x : E) : Coalgebra.counit (R := R) (h.regularVectorSection x) = Coalgebra.counit (R := R) x :=
-  DFunLike.congr_fun h.counit_comp_regularVectorSection x
+    (x : E) :
+    Coalgebra.counit (R := R) (h.regularVectorSection x) = Coalgebra.counit (R := R) x := by
+  simpa only [AlgHom.comp_apply, Bialgebra.counitAlgHom_apply] using
+    DFunLike.congr_fun h.counit_comp_regularVectorSection x
 
 end TauCeti.CommHopfAlgCat.IsShortExact
