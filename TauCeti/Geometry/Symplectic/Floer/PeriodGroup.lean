@@ -8,6 +8,8 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Algebra.Ring.NegOnePow
+public import Mathlib.Algebra.EuclideanDomain.Int
+public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Int
 
 /-!
@@ -35,6 +37,8 @@ This file develops `Γ` for an arbitrary additive group `S` with two such homomo
   and first Chern number, with components `PeriodGroup.area` and `PeriodGroup.chern`.
 * `TauCeti.Floer.PeriodGroup.degree`: the degree `γ ↦ 2 c(γ)`, the grading shift of a recapping
   by `γ`.
+* `TauCeti.Floer.PeriodGroup.minChernNumber`: the minimal Chern number `N_C ≥ 0`, with
+  `c₁(S) = N_C ℤ`.
 * `TauCeti.Floer.PeriodGroup.chernEquivInt`: integer coordinates with positive Chern generator
   when the Chern map is injective and nonzero; `laurentExponent` reverses these coordinates
   to make the Floer Laurent variable have positive valuation in the positive monotone case.
@@ -60,6 +64,11 @@ This file develops `Γ` for an arbitrary additive group `S` with two such homomo
   area embeds `Γ` into `ℝ` too.
 * `PeriodGroup.area_injective_of_chern_eq_zero`: if the Chern number vanishes, then the area
   embeds `Γ` into `ℝ`.
+* `PeriodGroup.range_chern_eq_zmultiples`, `PeriodGroup.dvd_minChernNumber_iff`: the first Chern
+  numbers are the multiples of `N_C`, which is their greatest common divisor; it vanishes exactly
+  when the Chern number does (`PeriodGroup.minChernNumber_eq_zero_iff`), it is the Chern number of
+  the positive generator in the monotone case (`PeriodGroup.chern_chernEquivInt_symm_one`), and
+  `2 N_C` divides every degree (`PeriodGroup.two_mul_minChernNumber_dvd_degree`).
 * `PeriodGroup.negOnePow_eq_negOnePow_of_quotientMk_eq`: degrees are even, so the residue of an
   integer modulo the degrees of `Γ` determines its parity.
 * `PeriodGroup.map_injective`: induced maps of period groups are injective, and they are
@@ -343,6 +352,57 @@ theorem area_injective_of_chern_eq_zero (h : ∀ s, c s = 0) :
 
 end ChernZero
 
+section MinChernNumber
+
+/-- The *minimal Chern number* `N_C ≥ 0` of the spherical classes: the nonnegative generator of the
+group `c₁(S) = N_C ℤ` of their first Chern numbers (`PeriodGroup.range_chern_eq_zmultiples`). It is
+zero exactly when the first Chern number vanishes (`PeriodGroup.minChernNumber_eq_zero_iff`), and
+recapping an orbit shifts its grading by a multiple of `2 N_C`
+(`PeriodGroup.two_mul_minChernNumber_dvd_degree`). -/
+noncomputable def minChernNumber : ℕ :=
+  (Submodule.IsPrincipal.generator (AddSubgroup.toIntSubmodule (chern ω c).range)).natAbs
+
+/-- The first Chern numbers of the period group are the multiples of the minimal Chern number. -/
+theorem range_chern_eq_zmultiples :
+    (chern ω c).range = AddSubgroup.zmultiples (minChernNumber ω c : ℤ) := by
+  rw [minChernNumber, Int.zmultiples_natAbs, ← Submodule.span_singleton_toAddSubgroup_eq_zmultiples,
+    Submodule.IsPrincipal.span_singleton_generator, AddSubgroup.toIntSubmodule_toAddSubgroup]
+
+/-- The minimal Chern number divides the first Chern number of every period class. -/
+theorem minChernNumber_dvd_chern (γ : PeriodGroup ω c) : (minChernNumber ω c : ℤ) ∣ chern ω c γ :=
+  Int.mem_zmultiples_iff.1 (range_chern_eq_zmultiples ω c ▸ AddMonoidHom.mem_range.2 ⟨γ, rfl⟩)
+
+/-- The minimal Chern number is the first Chern number of some period class. -/
+theorem exists_chern_eq_minChernNumber : ∃ γ, chern ω c γ = minChernNumber ω c :=
+  AddMonoidHom.mem_range.1 (range_chern_eq_zmultiples ω c ▸ AddSubgroup.mem_zmultiples _)
+
+variable {ω c} in
+/-- **The minimal Chern number is the greatest common divisor of the first Chern numbers**: an
+integer divides it exactly when it divides the first Chern number of every period class. -/
+theorem dvd_minChernNumber_iff {m : ℤ} :
+    m ∣ minChernNumber ω c ↔ ∀ γ, m ∣ chern ω c γ := by
+  refine ⟨fun h γ ↦ h.trans (minChernNumber_dvd_chern ω c γ), fun h ↦ ?_⟩
+  obtain ⟨γ, hγ⟩ := exists_chern_eq_minChernNumber ω c
+  exact hγ ▸ h γ
+
+variable {ω c} in
+/-- The minimal Chern number vanishes exactly when the first Chern number vanishes on spherical
+classes. -/
+theorem minChernNumber_eq_zero_iff : minChernNumber ω c = 0 ↔ c = 0 := by
+  rw [← Int.natCast_eq_zero, ← zero_dvd_iff, dvd_minChernNumber_iff]
+  simp only [zero_dvd_iff]
+  refine ⟨fun h ↦ AddMonoidHom.ext fun s ↦ by rw [← chern_mk, h, AddMonoidHom.zero_apply],
+    fun h ↦ chern_eq_zero fun s ↦ by rw [h, AddMonoidHom.zero_apply]⟩
+
+/-- Recapping by a period class shifts gradings by a multiple of twice the minimal Chern number:
+`2 N_C` divides every degree `2 c₁(γ)`. -/
+theorem two_mul_minChernNumber_dvd_degree (γ : PeriodGroup ω c) :
+    ((2 * minChernNumber ω c : ℕ) : ℤ) ∣ degree ω c γ := by
+  rw [degree_apply, Nat.cast_mul, Nat.cast_ofNat]
+  exact mul_dvd_mul_left 2 (minChernNumber_dvd_chern ω c γ)
+
+end MinChernNumber
+
 section Laurent
 
 variable {ω c}
@@ -380,6 +440,15 @@ theorem chern_eq_mul_chernEquivInt (hker : c.ker ≤ ω.ker) (hc : c ≠ 0)
       chern ω c ((chernEquivInt hker hc).symm 1) := by
   simpa only [AddEquiv.symm_apply_apply] using
     chern_chernEquivInt_symm hker hc (chernEquivInt hker hc γ)
+
+/-- The positive generator has the minimal Chern number as its first Chern number. -/
+theorem chern_chernEquivInt_symm_one (hker : c.ker ≤ ω.ker) (hc : c ≠ 0) :
+    chern ω c ((chernEquivInt hker hc).symm 1) = minChernNumber ω c := by
+  obtain ⟨γ, hγ⟩ := exists_chern_eq_minChernNumber ω c
+  refine Int.dvd_antisymm (chern_chernEquivInt_symm_pos hker hc).le (Int.natCast_nonneg _)
+    ?_ (minChernNumber_dvd_chern ω c _)
+  rw [← hγ, chern_eq_mul_chernEquivInt hker hc γ]
+  exact dvd_mul_left _ _
 
 /-- **A generator with positive first Chern number is the positive Chern generator**: its integer
 coordinate is `1`. -/
