@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 public import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Basic Riemannian bundle constructions
@@ -172,14 +173,13 @@ products from the inner product spaces of the fibres, not from a `RiemannianBund
 def ofInnerProductSpace [IsContMDiffRiemannianBundle IB n F V] :
     ContMDiffRiemannianMetric IB n F V :=
   let h := IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F) (E := V)
+  let hg := fun x ↦
+    (ContinuousLinearEquiv.refl ℝ (V x)).mem_setOfPred_symm_pos_isVonNBounded_of_inner
+      (g := h.choose x) fun v w ↦ (h.choose_spec.2 x v w).symm
   { inner := h.choose
-    symm := fun x v w ↦ by rw [← h.choose_spec.2, ← h.choose_spec.2, real_inner_comm]
-    pos := fun x v hv ↦ by rw [← h.choose_spec.2]; exact real_inner_self_pos.2 hv
-    isVonNBounded := fun x ↦ (NormedSpace.isVonNBounded_iff ℝ).2 <|
-      (Metric.isBounded_ball (x := (0 : V x)) (r := 1)).subset fun v hv ↦ by
-        rw [Set.mem_ofPred_eq, ← h.choose_spec.2, real_inner_self_eq_norm_sq] at hv
-        rw [mem_ball_zero_iff]
-        nlinarith [norm_nonneg v]
+    symm := fun x ↦ (hg x).1
+    pos := fun x ↦ (hg x).2.1
+    isVonNBounded := fun x ↦ (hg x).2.2
     contMDiff := h.choose_spec.1 }
 
 /-- The metric `Bundle.ContMDiffRiemannianMetric.ofInnerProductSpace` is the inner product of the
