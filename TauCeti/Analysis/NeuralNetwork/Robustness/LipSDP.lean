@@ -242,9 +242,7 @@ theorem lipSDPMatrix_posSemidef_iff (W₁ : Matrix m n ℝ) (W₂ : Matrix o m �
   have hA : (ρ • (1 : Matrix n n ℝ)).PosDef := PosDef.one.smul hρ
   have hinv : ρ⁻¹ • (1 : Matrix n n ℝ) * ρ • 1 = 1 := by
     rw [smul_mul_smul_comm, inv_mul_cancel₀ hρ.ne', Matrix.one_mul, one_smul]
-  have hinv' : ρ • (1 : Matrix n n ℝ) * ρ⁻¹ • 1 = 1 := by
-    rw [smul_mul_smul_comm, mul_inv_cancel₀ hρ.ne', Matrix.one_mul, one_smul]
-  let _ : Invertible (ρ • (1 : Matrix n n ℝ)) := ⟨ρ⁻¹ • 1, hinv, hinv'⟩
+  let _ := hA.isUnit.invertible
   have hM : lipSDPMatrix W₁ W₂ 0 1 ρ t =
       fromBlocks (ρ • 1) (-(W₁ᵀ * diagonal t)) (-(W₁ᵀ * diagonal t))ᴴ
         ((2 : ℝ) • diagonal t - W₂ᵀ * W₂) := by
@@ -295,8 +293,7 @@ is feasible: `M(1, 1) = [[1, -1], [-1, 1]]`, whose Schur matrix is `0`. -/
 example : (lipSDPMatrix (1 : Matrix (Fin 1) (Fin 1) ℝ) (1 : Matrix (Fin 1) (Fin 1) ℝ) 0 1 1
     1).PosSemidef := by
   rw [lipSDPMatrix_posSemidef_iff _ _ one_pos]
-  convert PosSemidef.zero (n := Fin 1) (R := ℝ) using 1
-  simp [two_smul]
+  simpa [two_smul] using PosSemidef.zero (n := Fin 1) (R := ℝ)
 
 /-- For the scalar ReLU network, `n = m = o = 1` with `W₁ = W₂ = 1`, no `ρ < 1` is feasible:
 the network is the ReLU itself, which is not `K`-Lipschitz for `K < 1`. -/
@@ -310,6 +307,7 @@ example {ρ : ℝ} {t : Fin 1 → ℝ}
 example : (lipSDPMatrix !![(1 : ℝ), 0; 1, 1] (replicateRow Unit ![(1 : ℝ), -1]) 0 1 2
     ![2, 1]).PosSemidef := by
   rw [lipSDPMatrix_posSemidef_iff _ _ two_pos]
+  -- `convert` leaves the matrix equality with `diagonal ![1, 0]` and the sign condition.
   convert PosSemidef.diagonal (d := ![(1 : ℝ), 0]) ?_ using 1
   · ext i j
     fin_cases i <;> fin_cases j <;>
