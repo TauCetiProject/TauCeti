@@ -53,6 +53,10 @@ it factors `1 - ζ ^ (b * n)` into the `n` differences `1 - ζ ^ (b + j * m)`. F
 `p ^ a`, `n = p ^ r` with `r < a` and `b` prime to `p`, this writes a difference whose exponent is
 divisible by `p ^ r` as a product of differences with exponents prime to `p`.
 
+A polynomial over `K` vanishing at all the powers of a primitive `n`-th root of unity in an
+extension field is divisible by `X ^ n - 1`, so it vanishes at every element `σ` of a `K`-algebra
+with `σ ^ n = 1`.
+
 ## Main results
 
 * `IsPrimitiveRoot.zpow_intUnits_injective`: the two signs give different powers of a primitive
@@ -97,6 +101,10 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
   `∏ i ∈ range n, (1 - ζ ^ i * z) = 1 - z ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_add_mul`: for a primitive `m * n`-th root of unity `ζ`,
   `1 - ζ ^ (b * n)` is the product of the differences `1 - ζ ^ (b + j * m)` over `j < n`.
+* `IsPrimitiveRoot.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero`: a polynomial vanishing at all
+  the powers of a primitive `n`-th root of unity is divisible by `X ^ n - 1`;
+  `IsPrimitiveRoot.aeval_eq_zero_of_forall_aeval_pow_eq_zero`: it then vanishes at every `σ` with
+  `σ ^ n = 1` in an algebra.
 
 ## References
 
@@ -362,5 +370,34 @@ theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_add_mul {m n : ℕ} {ζ : R}
   rw [← h]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [← pow_mul, ← pow_add, add_comm, mul_comm m j]
+
+
+open Polynomial in
+/-- **Divisibility by `X ^ n - 1` from the roots of unity.** If `ζ` is a primitive `n`-th root of
+unity in an extension field `L` of `K` and a polynomial `p` over `K` vanishes at every power
+`ζ ^ r`, `r < n`, then `X ^ n - 1` divides `p`. -/
+theorem _root_.IsPrimitiveRoot.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero {K L : Type*}
+    [Field K] [Field L] [Algebra K L] {ζ : L} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n)
+    {p : K[X]} (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : X ^ n - 1 ∣ p := by
+  have : NeZero n := ⟨hn.ne'⟩
+  have hmon : (X ^ n - 1 : K[X]).Monic := by simpa using monic_X_pow_sub_C (1 : K) hn.ne'
+  rw [← map_dvd_map (algebraMap K L) (algebraMap K L).injective hmon, Polynomial.map_sub,
+    Polynomial.map_pow, map_X, Polynomial.map_one, X_pow_sub_one_eq_prod hn hζ]
+  refine Finset.prod_dvd_of_coprime
+    (fun a _ b _ h ↦ pairwise_coprime_X_sub_C (s := id) Function.injective_id h) fun μ hμ ↦ ?_
+  obtain ⟨r, hr, rfl⟩ := hζ.eq_pow_of_pow_eq_one ((mem_nthRootsFinset hn 1).1 hμ)
+  rw [dvd_iff_isRoot, IsRoot.def, eval_map, ← aeval_def]
+  exact hp r hr
+
+open Polynomial in
+/-- **Vanishing at an element of finite order from the roots of unity.** If `ζ` is a primitive
+`n`-th root of unity in an extension field `L` of `K` and a polynomial `p` over `K` vanishes at
+every power `ζ ^ r`, `r < n`, then `p` vanishes at every `σ` with `σ ^ n = 1` in a `K`-algebra. -/
+theorem _root_.IsPrimitiveRoot.aeval_eq_zero_of_forall_aeval_pow_eq_zero {K L A : Type*}
+    [Field K] [Field L] [Algebra K L] [Ring A] [Algebra K A] {ζ : L} {n : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) {σ : A} (hσ : σ ^ n = 1) {p : K[X]}
+    (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : aeval σ p = 0 := by
+  obtain ⟨q, rfl⟩ := hζ.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero hn hp
+  simp [hσ]
 
 end TauCeti
