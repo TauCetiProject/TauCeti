@@ -42,6 +42,8 @@ and that `Representation.ofGL (prodSchurRep μ e)` is irreducible.
 
 ## Main results
 
+* `TauCeti.DualWeylModule.prodSchurRepEquivPiExternalTensor_symm_apply`: identifies the inverse
+  map with `(Basis.piTensorProduct fun τ ↦ Pi.basisFun R _).equivFun`.
 * `TauCeti.DualWeylModule.prodSchurRepEquivPiExternalTensor_single`: evaluates the forward map
   on a standard basis vector `Pi.single q 1` as `⨂ₜ[R] τ, Pi.single (q τ) 1`.
 * `TauCeti.DualWeylModule.prodSchurRepEquivPiExternalTensor_symm_tprod`: evaluates the inverse
@@ -106,15 +108,25 @@ noncomputable def prodSchurRepEquivPiExternalTensor :
   simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Representation.ofGL_apply,
     Matrix.toLin'_apply', Matrix.mulVecLin_apply, Module.Basis.equivFun_apply] using hrep
 
+/-- The inverse of `prodSchurRepEquivPiExternalTensor` is the coordinate equivalence
+`(Basis.piTensorProduct fun τ ↦ Pi.basisFun R (BoundedSSYT (N τ) (μ τ))).equivFun`. -/
+theorem prodSchurRepEquivPiExternalTensor_symm_apply
+    (x : ⨂[R] τ, (BoundedSSYT (N τ) (μ τ) → R)) :
+    (prodSchurRepEquivPiExternalTensor (R := R) (N := N) μ e).symm x =
+      (Basis.piTensorProduct fun τ ↦ Pi.basisFun R (BoundedSSYT (N τ) (μ τ))).equivFun x :=
+  -- Definitional: `prodSchurRepEquivPiExternalTensor` is defined as `(Equiv.mk B.equivFun _).symm`.
+  (rfl)
+
 /-- The inverse of `prodSchurRepEquivPiExternalTensor` sends a pure tensor `⨂ₜ[R] τ, v τ`
 to the coordinatewise product `fun p ↦ ∏ τ, v τ (p τ)`. -/
 @[simp]
 theorem prodSchurRepEquivPiExternalTensor_symm_tprod
     (v : ∀ τ, BoundedSSYT (N τ) (μ τ) → R) (p : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
     (prodSchurRepEquivPiExternalTensor (R := R) (N := N) μ e).symm
-      (PiTensorProduct.tprod R v) p = ∏ τ, v τ (p τ) :=
-  (Basis.piTensorProduct_repr_tprod_apply
-    (fun τ ↦ Pi.basisFun R (BoundedSSYT (N τ) (μ τ))) v p).trans (by simp)
+      (PiTensorProduct.tprod R v) p = ∏ τ, v τ (p τ) := by
+  rw [prodSchurRepEquivPiExternalTensor_symm_apply, Module.Basis.equivFun_apply,
+    Basis.piTensorProduct_repr_tprod_apply]
+  simp only [Pi.basisFun_repr]
 
 /-- `prodSchurRepEquivPiExternalTensor` sends the standard basis vector `Pi.single q 1` to the
 pure tensor `⨂ₜ[R] τ, Pi.single (q τ) 1`. -/
