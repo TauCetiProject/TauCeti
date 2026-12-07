@@ -434,12 +434,51 @@ theorem intervalOrdinal_obj_eq (p : minus ⟶ minus) :
     intervalOrdinal.obj p = EndpointPreserving.mk (p.length / 2) := by
   rw [intervalOrdinal_obj, cut_obj, card_minusOrdinal_obj]
 
+/-- A negative endopath of length `2 * n` represents the interval `[n]`. -/
+theorem intervalOrdinal_obj_eq_of_length {p : minus ⟶ minus} {n : ℕ}
+    (h : p.length = 2 * n) : intervalOrdinal.obj p = EndpointPreserving.mk n := by
+  rw [intervalOrdinal_obj_eq, h]
+  congr 1
+  omega
+
 /-- Every minus endopath is the alternating loop indexed by half its length. -/
 @[simp]
 theorem gf_loopPow_length_div_two (p : minus ⟶ minus) :
     (g ≫ f).loopPow (p.length / 2) = p := by
   conv_rhs => rw [← intervalSimplex_obj_intervalOrdinal_obj p, intervalOrdinal_obj_eq,
       intervalSimplex_obj_mk]
+
+/-- The source boundary of a doubly whiskered unit under `intervalOrdinal`. -/
+theorem intervalOrdinal_obj_unit_whiskered_src (a b : ℕ) :
+    intervalOrdinal.obj ((((g ≫ f).loopPow a ≫ g) ≫ 𝟙 plus) ≫ (f ≫ (g ≫ f).loopPow b)) =
+      EndpointPreserving.mk (a + b + 1) := by
+  apply intervalOrdinal_obj_eq_of_length
+  simp only [length_comp, length_id, length_f, length_g, length_gf_loopPow]
+  omega
+
+/-- The target boundary of a doubly whiskered unit under `intervalOrdinal`. -/
+theorem intervalOrdinal_obj_unit_whiskered_tgt (a b : ℕ) :
+    intervalOrdinal.obj ((((g ≫ f).loopPow a ≫ g) ≫ (f ≫ g)) ≫ (f ≫ (g ≫ f).loopPow b)) =
+      EndpointPreserving.mk (a + b + 2) := by
+  apply intervalOrdinal_obj_eq_of_length
+  simp only [length_comp, length_f, length_g, length_gf_loopPow]
+  omega
+
+/-- The source boundary of a doubly whiskered counit under `intervalOrdinal`. -/
+theorem intervalOrdinal_obj_counit_whiskered_src (a b : ℕ) :
+    intervalOrdinal.obj (((g ≫ f).loopPow a ≫ (g ≫ f)) ≫ (g ≫ f).loopPow b) =
+      EndpointPreserving.mk (a + b + 1) := by
+  apply intervalOrdinal_obj_eq_of_length
+  simp only [length_comp, length_f, length_g, length_gf_loopPow]
+  omega
+
+/-- The target boundary of a doubly whiskered counit under `intervalOrdinal`. -/
+theorem intervalOrdinal_obj_counit_whiskered_tgt (a b : ℕ) :
+    intervalOrdinal.obj (((g ≫ f).loopPow a ≫ 𝟙 minus) ≫ (g ≫ f).loopPow b) =
+      EndpointPreserving.mk (a + b) := by
+  apply intervalOrdinal_obj_eq_of_length
+  simp only [length_comp, length_id, length_gf_loopPow]
+  omega
 
 /-- Any doubly whiskered generating unit into `minus ⟶ minus` acts under `intervalOrdinal` as
 the corresponding endpoint-preserving inner coface map. -/
@@ -449,12 +488,10 @@ theorem intervalOrdinal_map_unit_whiskered (a b : ℕ) :
   refine (Functor.hcongr_hom intervalOrdinal_def _).trans ?_
   refine (cut.map_heq ?_ ?_ (minusOrdinal_map_unit_whiskered a b)).trans
     (heq_of_eq (cut_map_σ_op ⟨b, by omega⟩))
-  · rw [minusOrdinal_obj_eq, _root_.AugmentedSimplexCategory.inclusion_obj, ← ofCard_succ]
-    congr 2
+  · apply minusOrdinal_obj_eq_of_length
     simp only [length_comp, length_id, length_f, length_g, length_gf_loopPow]
     omega
-  · rw [minusOrdinal_obj_eq, _root_.AugmentedSimplexCategory.inclusion_obj, ← ofCard_succ]
-    congr 2
+  · apply minusOrdinal_obj_eq_of_length
     simp only [length_comp, length_f, length_g, length_gf_loopPow]
     omega
 
@@ -482,12 +519,10 @@ theorem intervalOrdinal_map_counit_whiskered (a b : ℕ) :
   · obtain ⟨k, h⟩ := Nat.exists_eq_succ_of_ne_zero h0
     refine (Functor.hcongr_hom intervalOrdinal_def _).trans ?_
     refine (cut.map_heq ?_ ?_ (minusOrdinal_map_counit_whiskered h)).trans ?_
-    · rw [minusOrdinal_obj_eq, _root_.AugmentedSimplexCategory.inclusion_obj, ← ofCard_succ]
-      congr 2
+    · apply minusOrdinal_obj_eq_of_length
       simp only [length_comp, length_f, length_g, length_gf_loopPow]
       omega
-    · rw [minusOrdinal_obj_eq, _root_.AugmentedSimplexCategory.inclusion_obj, ← ofCard_succ]
-      congr 2
+    · apply minusOrdinal_obj_eq_of_length
       simp only [length_comp, length_id, length_gf_loopPow]
       omega
     · refine (heq_of_eq (cut_map_δ_op (n := k) ⟨b, by omega⟩)).trans ?_

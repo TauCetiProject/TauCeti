@@ -43,8 +43,7 @@ and avoid exposing the definitional equality of the objects being transported.
   endpoints to morphisms which agree in the same way.
 * `CategoryTheory.Functor.mono_of_map_heq` and `CategoryTheory.Functor.epi_of_map_heq`: a faithful
   functor reflects monomorphisms and epimorphisms up to heterogeneous equality of morphisms.
-* `CategoryTheory.MorphismProperty.of_heq`, `CategoryTheory.MorphismProperty.of_comp_eq_id`, and
-  `CategoryTheory.MorphismProperty.map_of_heq_of_comp_eq_id`: transport morphism properties along
+* `CategoryTheory.MorphismProperty.map_of_heq_of_comp_eq_id`: transport morphism properties along
   heterogeneous equalities and strict functor retractions.
 * `CategoryTheory.Functor.eqToHom_conjugate_map_conjugate`: transporting a morphism along object
   equalities, applying a functor, and transporting along equalities of the images agrees with

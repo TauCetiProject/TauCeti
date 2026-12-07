@@ -156,6 +156,13 @@ theorem plusOrdinal_obj_eq (p : plus ⟶ plus) :
     omega
   rw [← hlen, _root_.AugmentedSimplexCategory.ofCard_card]
 
+/-- A positive endopath of length `2 * (k + 1)` represents the nonempty ordinal `[k]`. -/
+theorem plusOrdinal_obj_eq_of_length {p : plus ⟶ plus} {k : ℕ}
+    (h : p.length = 2 * (k + 1)) : plusOrdinal.obj p = inclusion.obj ⦋k⦌ := by
+  rw [plusOrdinal_obj_eq, h, inclusion_obj, ← ofCard_succ]
+  congr 1
+  omega
+
 /-- Every plus endopath is the alternating loop indexed by half its length. -/
 @[simp]
 theorem fg_loopPow_length_div_two (p : plus ⟶ plus) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving
 public import TauCeti.AlgebraicTopology.SimplexCategory.MorphismProperty
+public import TauCeti.CategoryTheory.Functor.EpiMono
 public import TauCeti.CategoryTheory.Limits.Shapes.Images
 public import TauCeti.CategoryTheory.Skeletal
 
@@ -104,24 +105,6 @@ private theorem mono_iff_injective_of_le_preservesEndpoints
   · have hmono : Mono ((wideSubcategoryInclusion P).map f) :=
       _root_.SimplexCategory.mono_iff_injective.mpr hf
     exact (wideSubcategoryInclusion P).mono_of_mono_map (f := f) hmono
-
-private theorem epi_iff_surjective_wideSubcategory
-    {P : MorphismProperty _root_.SimplexCategory} [P.IsMultiplicative]
-    (hwitness : ∀ {x z : _root_.SimplexCategory} (f : x ⟶ z), P f →
-      ∀ y : Fin (z.len + 1), (∀ t, f.toOrderHom t ≠ y) →
-        ∃ g₁ g₂ : z ⟶ ⦋1⦌, P g₁ ∧ P g₂ ∧ g₁ ≠ g₂ ∧ f ≫ g₁ = f ≫ g₂)
-    {X Y : WideSubcategory P} {f : X ⟶ Y} :
-    Epi f ↔ Function.Surjective f.hom.toOrderHom := by
-  refine ⟨fun hf y ↦ ?_, fun hf ↦ ?_⟩
-  · by_contra hnot
-    obtain ⟨g₁, g₂, hg₁, hg₂, hne, hcomp⟩ :=
-      hwitness f.hom f.property y (not_exists.mp hnot)
-    exact hne (congrArg InducedWideCategory.Hom.hom
-      ((cancel_epi f).1 (WideSubcategory.hom_ext _ (f := f ≫ (⟨g₁, hg₁⟩ : Y ⟶ ⟨⦋1⦌⟩))
-        (g := f ≫ (⟨g₂, hg₂⟩ : Y ⟶ ⟨⦋1⦌⟩)) hcomp)))
-  · have hepi : Epi ((wideSubcategoryInclusion P).map f) :=
-      _root_.SimplexCategory.epi_iff_surjective.mpr hf
-    exact (wideSubcategoryInclusion P).epi_of_epi_map (f := f) hepi
 
 namespace BotPreserving
 

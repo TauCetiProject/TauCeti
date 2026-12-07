@@ -96,12 +96,10 @@ theorem minusOrdinal_map_unit_whiskered (a b : ℕ) :
   · exact (dualCell_whiskerLeft_whiskerRight_heq _ _ _).trans
       (Bicategory.whiskerLeft_whiskerRight_heq (by simp [swap]) rfl rfl
         (heq_of_eq dualCell_unit) (by simp [swap]))
-  · rw [plusOrdinal_obj_eq, inclusion_obj, ← ofCard_succ]
-    congr 1
+  · apply plusOrdinal_obj_eq_of_length
     simp only [length_comp, length_f, length_g, length_fg_loopPow]
     omega
-  · rw [plusOrdinal_obj_eq, inclusion_obj, ← ofCard_succ]
-    congr 1
+  · apply plusOrdinal_obj_eq_of_length
     simp only [length_comp, length_id, length_f, length_g, length_fg_loopPow]
     omega
 

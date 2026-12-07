@@ -181,6 +181,11 @@ theorem loopPow_comp_g_topOrdinal_obj (p : minus ⟶ plus) :
   dsimp only
   omega
 
+/-- Every path from minus to plus starts with `g` followed by positive loops. -/
+theorem eq_g_comp_fg_loopPow (p : minus ⟶ plus) :
+    p = g ≫ (f ≫ g).loopPow (topOrdinal.obj p).obj.len := by
+  rw [← gf_loopPow_comp_g, loopPow_comp_g_topOrdinal_obj]
+
 /-- Mixed negative-to-positive paths correspond bijectively to nonempty ordinals. -/
 theorem topOrdinal_obj_bijective : Function.Bijective topOrdinal.obj :=
   Function.bijective_iff_has_inverse.mpr

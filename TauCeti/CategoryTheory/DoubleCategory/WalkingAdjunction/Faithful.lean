@@ -133,6 +133,38 @@ instance : plusOrdinal.IsIso := by
   rw [← plusSimplexIso_inverse_eq_plusOrdinal]
   exact plusSimplexIso.symm.isIso_functor
 
+/-- The source boundary of a doubly whiskered unit under `plusOrdinal`. -/
+theorem plusOrdinal_obj_unit_whiskered_src {a b k : ℕ} (h : a + b = k + 1) :
+    plusOrdinal.obj (((f ≫ g).loopPow a ≫ 𝟙 plus) ≫ (f ≫ g).loopPow b) =
+      _root_.AugmentedSimplexCategory.inclusion.obj ⦋k⦌ := by
+  apply plusOrdinal_obj_eq_of_length
+  simp only [length_comp, length_id, length_fg_loopPow]
+  omega
+
+/-- The target boundary of a doubly whiskered unit under `plusOrdinal`. -/
+theorem plusOrdinal_obj_unit_whiskered_tgt {a b k : ℕ} (h : a + b = k + 1) :
+    plusOrdinal.obj (((f ≫ g).loopPow a ≫ (f ≫ g)) ≫ (f ≫ g).loopPow b) =
+      _root_.AugmentedSimplexCategory.inclusion.obj ⦋k + 1⦌ := by
+  apply plusOrdinal_obj_eq_of_length
+  simp only [length_comp, length_f, length_g, length_fg_loopPow]
+  omega
+
+/-- The source boundary of a doubly whiskered counit under `plusOrdinal`. -/
+theorem plusOrdinal_obj_counit_whiskered_src (a b : ℕ) :
+    plusOrdinal.obj ((((f ≫ g).loopPow a ≫ f) ≫ (g ≫ f)) ≫ (g ≫ (f ≫ g).loopPow b)) =
+      _root_.AugmentedSimplexCategory.inclusion.obj ⦋a + b + 1⦌ := by
+  apply plusOrdinal_obj_eq_of_length
+  simp only [length_comp, length_f, length_g, length_fg_loopPow]
+  omega
+
+/-- The target boundary of a doubly whiskered counit under `plusOrdinal`. -/
+theorem plusOrdinal_obj_counit_whiskered_tgt (a b : ℕ) :
+    plusOrdinal.obj ((((f ≫ g).loopPow a ≫ f) ≫ 𝟙 minus) ≫ (g ≫ (f ≫ g).loopPow b)) =
+      _root_.AugmentedSimplexCategory.inclusion.obj ⦋a + b⦌ := by
+  apply plusOrdinal_obj_eq_of_length
+  simp only [length_comp, length_id, length_f, length_g, length_fg_loopPow]
+  omega
+
 /-- Any doubly whiskered generating unit acts under `plusOrdinal` as the corresponding
 coface map in `AugmentedSimplexCategory`, provided the total loop count is positive. -/
 theorem plusOrdinal_map_unit_whiskered {n m k : ℕ} (h : n + m = k + 1) :

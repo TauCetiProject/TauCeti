@@ -14,16 +14,13 @@ public import Mathlib.CategoryTheory.MorphismProperty.Composition
 /-!
 # Transfer and uniqueness of strong epi-mono factorizations
 
-An equivalence of categories transfers the `StrongEpiCategory` property, and wide subcategories
-inherit `StrongEpiCategory` and `HasStrongEpiMonoFactorisations` under suitable cancellation
-hypotheses. In a skeletal category whose endomorphism isomorphisms are all identities, strong
-epi-mono factorizations—and hence, in a `StrongEpiCategory`, all epi-mono factorizations—are
-unique up to the identity equality on the intermediate object.
+Wide subcategories inherit `StrongEpiCategory` and `HasStrongEpiMonoFactorisations` under
+suitable cancellation hypotheses. In a skeletal category whose endomorphism isomorphisms are all
+identities, strong epi-mono factorizations—and hence, in a `StrongEpiCategory`, all epi-mono
+factorizations—are unique up to the identity equality on the intermediate object.
 
 ## Main results
 
-* `CategoryTheory.Functor.strongEpiCategory_imp_of_isEquivalence`: an equivalence of categories
-  transfers `StrongEpiCategory`.
 * `CategoryTheory.Limits.StrongEpiMonoFactorisation.obj_eq_of_skeletal`: two strong epi-mono
   factorizations of the same morphism in a skeletal category have equal intermediate objects.
 * `CategoryTheory.Limits.StrongEpiMonoFactorisation.eq_of_skeletal` and
@@ -36,20 +33,6 @@ unique up to the identity equality on the intermediate object.
 -/
 
 public section
-
-namespace CategoryTheory.Functor
-
-open CategoryTheory Limits
-
-/-- An equivalence of categories transfers `StrongEpiCategory`. -/
-theorem strongEpiCategory_imp_of_isEquivalence {C D : Type*} [Category* C] [Category* D]
-    (F : C ⥤ D) [F.IsEquivalence] [StrongEpiCategory C] : StrongEpiCategory D where
-  strongEpi_of_epi {X Y} f _ := by
-    have : Epi (F.inv.map f) := F.inv.map_epi f
-    have : StrongEpi (F.inv.map f) := strongEpi_of_epi _
-    exact (F.inv.strongEpi_map_iff_strongEpi_of_isEquivalence f).mp inferInstance
-
-end CategoryTheory.Functor
 
 namespace CategoryTheory.Limits
 
