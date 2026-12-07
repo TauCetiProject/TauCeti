@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Function.SimpleFunc
-public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 
 /-!
