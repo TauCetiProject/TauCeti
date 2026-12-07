@@ -16,6 +16,7 @@ import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # The Galois action on `ℂ_p`
@@ -177,19 +178,15 @@ theorem galoisEquiv_apply_eq_pow_of_pow_eq_one (σ : PadicAlgCl p ≃ₐ[K] Padi
   have hζ' : IsPrimitiveRoot (j ζ) (p ^ k) :=
     hζ.map_of_injective (f := j) (fun _ _ h ↦ UniformSpace.Completion.coe_inj.mp h)
   have hz' : (z : ℂ_[p]) ^ (p ^ k) = 1 := by
-    simpa only [map_pow, map_one, ValuationSubring.subtype_apply] using
-      congrArg (𝓞_ℂ_[p]).subtype hz
+    exact_mod_cast congrArg ((↑) : 𝓞_ℂ_[p] → ℂ_[p]) hz
   obtain ⟨a, _, ha⟩ := hζ'.eq_pow_of_pow_eq_one hz'
   have hzj : (z : ℂ_[p]) = j (ζ ^ a) := by rw [map_pow, ha]
   have hza : (ζ ^ a) ^ (p ^ k) = 1 := by rw [pow_right_comm, hζ.pow_eq_one, one_pow]
   apply Subtype.ext
-  -- State the coercion as the valuation-subring homomorphism so that `map_pow` applies.
-  change (galoisEquiv σ z : ℂ_[p]) = ((𝓞_ℂ_[p]).subtype) (z ^ _)
-  rw [galoisEquiv_apply_coe, map_pow, ValuationSubring.subtype_apply, hzj]
-  -- The ring homomorphism `j` is the completion inclusion used by the action formula.
-  change σ • ((ζ ^ a : PadicAlgCl p) : ℂ_[p]) = j (ζ ^ a) ^ _
-  rw [UniformSpace.Completion.algEquiv_smul_coe, ← map_pow]
-  exact congrArg j (cyclotomicCharacter.spec p σ.toRingEquiv (ζ ^ a) hza)
+  rw [galoisEquiv_apply_coe, SubmonoidClass.coe_pow, hzj, ← map_pow]
+  simpa only [j, UniformSpace.Completion.coeRingHom_apply,
+    UniformSpace.Completion.algEquiv_smul_coe, AlgEquiv.coe_toRingEquiv] using
+    congrArg j (cyclotomicCharacter.spec p σ.toRingEquiv (ζ ^ a) hza)
 
 /-- If `a : 𝓞_ℂ_[p]` has the same image in `ℂ_[p]` as `x : PadicAlgCl p`, then `galoisEquiv σ`
 fixes `a` if and only if `σ` fixes `x`. -/

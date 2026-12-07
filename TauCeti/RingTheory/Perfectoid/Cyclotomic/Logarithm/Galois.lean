@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RingTheory.Perfectoid.ACris.Basic
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Equivariance
-public import TauCeti.RingTheory.Perfectoid.Padic
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.PadicComplex
 
 /-!
 # The crystalline cyclotomic period under Galois
@@ -47,13 +47,13 @@ theorem map_cyclotomicLogarithm_galoisEquiv [Algebra ℤ_[p] W] {ε : S}
         (RingHom.mapPeriodPDEnvelope (p := p)
           (_root_.WittVector.map (PreTilt.map p (galoisEquiv σ).toRingHom))
           (ACris.dvd_map_generator p
-            (_root_.PadicComplexInt.ker_fontaineTheta_eq_span_cyclotomicXi hε)
-            (_root_.PadicComplexInt.ker_fontaineTheta_eq_span_cyclotomicXi hε)
+            (_root_.PadicComplexInt.ker_fontaineTheta_eq_span_xi hε)
+            (_root_.PadicComplexInt.ker_fontaineTheta_eq_span_xi hε)
             (galoisEquiv σ).toRingHom)) (cyclotomicLogarithm p ε) =
       algebraMap ℤ_[p] (periodPDEnvelopeCompletion p W (xi p ε))
         (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val * cyclotomicLogarithm p ε := by
   apply map_cyclotomicLogarithm_eq_mul p hε.untilt_eq_one
-    (_root_.PadicComplexInt.ker_fontaineTheta_eq_span_cyclotomicXi hε)
+    (_root_.PadicComplexInt.ker_fontaineTheta_eq_span_xi hε)
   intro k
   exact galoisEquiv_apply_eq_pow_of_pow_eq_one σ
     (hε.isPrimitiveRoot_untilt_iterate_frobeniusEquiv_symm k).pow_eq_one

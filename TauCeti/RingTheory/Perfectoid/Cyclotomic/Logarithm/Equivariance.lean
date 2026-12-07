@@ -110,8 +110,8 @@ theorem logTeichmuller_sub_nsmul_mem (x y : S) (hx : x.untilt = 1) (hy : y.until
   let z := (F^[k] y) * (F^[k] x) ^ b
   have hab : a + b = p ^ k := Nat.add_sub_of_le ha
   have hz : z.untilt = 1 := by
-    dsimp only [z]
-    rw [map_mul, map_pow, h, ← pow_add, hab, PreTilt.untilt_iterate_frobeniusEquiv_symm_pow, hx]
+    simp only [z, map_mul, map_pow, h, ← pow_add, hab,
+      PreTilt.untilt_iterate_frobeniusEquiv_symm_pow, hx]
   have hzpow : z ^ (p ^ k) = y * x ^ b := by
     dsimp only [z]
     rw [mul_pow, pow_right_comm _ b,
@@ -128,10 +128,9 @@ theorem logTeichmuller_sub_nsmul_mem (x y : S) (hx : x.untilt = 1) (hy : y.until
       (p ^ k) • logTeichmuller p hξ x hx ∈ span {((p : Dhat) ^ k)} := by
     rw [← smul_sub, nsmul_eq_mul, Nat.cast_pow]
     exact mul_mem_right _ _ (mem_span_singleton_self _)
-  have hs := add_nsmul (logTeichmuller p hξ x hx) a b
-  rw [hab] at hs
-  rw [← heq, hs, add_sub_add_right_eq_sub] at hm
-  exact hm
+  convert hm using 1
+  rw [← heq, ← hab, add_nsmul]
+  abel
 
 /-- If the finite-level roots of `y` are those of `x` raised to the reductions of
 `c : ℤ_p`, their crystalline logarithms differ by the scalar factor `c`. -/
