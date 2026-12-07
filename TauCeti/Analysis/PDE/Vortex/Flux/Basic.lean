@@ -428,6 +428,12 @@ theorem sq_norm_sectionValue_le_one (hx : ContDiff ℝ 2 x) (hsol : ∀ z, equat
   rw [sq_norm_sectionValue]
   exact normSq_le_one_of_tendsto ((contDiff_piLp 2).1 hx 2) ((contDiff_piLp 2).1 hx 3) hsol hlim z
 
+/-- A `C²` vortex on the whole plane with `|α| → 1` at infinity has `|α| ≤ 1`. -/
+theorem norm_sectionValue_le_one (hx : ContDiff ℝ 2 x) (hsol : ∀ z, equation x z = 0)
+    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) (z : ℂ) :
+    ‖sectionValue x z‖ ≤ 1 :=
+  (sq_le_one_iff₀ (norm_nonneg _)).1 (sq_norm_sectionValue_le_one hx hsol hlim z)
+
 /-- The modulus defect `1 - |α|²` of a `C²` vortex on the whole plane with `|α| → 1` at infinity is
 nonnegative. -/
 theorem one_sub_sq_norm_sectionValue_nonneg (hx : ContDiff ℝ 2 x) (hsol : ∀ z, equation x z = 0)
