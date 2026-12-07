@@ -49,14 +49,6 @@ section CommSemiring
 
 variable {R : Type*} [CommSemiring R]
 
-/-- The Schur function of a diagram, built from the diagram's partition along any equality of
-sizes, is the Schur function of its shape partition in degree `|μ|`. -/
-private theorem of_stableSchur_toPartition (μ : YoungDiagram) {n : ℕ} (h : μ.card = n) :
-    (DirectSum.of _ n (stableSchur R (μ.toPartition h)) : SymmetricFunction R) =
-      DirectSum.of _ μ.card (stableSchur R (shapePartition μ)) := by
-  subst h
-  rw [toPartition_eq_shapePartition]
-
 variable (R) in
 /-- **The Pieri rule for a column**: `h_(a+1) e_(b+1) = s_(a|b+1) + s_(a+1|b)` in `Λ_R`, where
 `s_(a|b)` is the Schur function of the hook diagram `(a | b)`. -/

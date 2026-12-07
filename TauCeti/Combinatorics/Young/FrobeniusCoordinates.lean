@@ -224,11 +224,6 @@ theorem rowLen_hookDiagram (a b i : ℕ) :
     rw [← mem_iff_lt_rowLen, mem_hookDiagram]
     split_ifs <;> omega
 
-/-- The first column of the hook `(a | b)` has `b + 1` cells. -/
-theorem colLen_zero_hookDiagram (a b : ℕ) : (hookDiagram a b).colLen 0 = b + 1 :=
-  eq_of_forall_lt_iff fun i ↦ by
-    rw [← mem_iff_lt_colLen, mem_hookDiagram]
-    omega
 
 /-- The hook `(a | b)` has `a + b + 1` cells. -/
 @[simp]
@@ -247,6 +242,16 @@ theorem transpose_hookDiagram (a b : ℕ) : (hookDiagram a b).transpose = hookDi
   ext ⟨i, j⟩
   simp only [mem_cells, mem_transpose, mem_hookDiagram, Prod.fst_swap, Prod.snd_swap]
   omega
+
+/-- The column lengths of the hook `(a | b)`: `b + 1` in the first column, then `a` columns of
+length `1`. -/
+theorem colLen_hookDiagram (a b j : ℕ) :
+    (hookDiagram a b).colLen j = if j = 0 then b + 1 else if j ≤ a then 1 else 0 := by
+  rw [← rowLen_transpose, transpose_hookDiagram, rowLen_hookDiagram]
+
+/-- The first column of the hook `(a | b)` has `b + 1` cells. -/
+theorem colLen_zero_hookDiagram (a b : ℕ) : (hookDiagram a b).colLen 0 = b + 1 := by
+  simp [colLen_hookDiagram]
 
 /-- The hook `(a | b)` has a single diagonal cell. -/
 @[simp]
