@@ -27,7 +27,7 @@ open CategoryTheory Function Matrix Module
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R] [Nontrivial R] {σ : R →+* R} {n : ℕ}
+variable {R : Type*} [CommRing R] {σ : R →+* R} {n : ℕ}
   (p : SkewPolynomial R) (hn : p.coeff (n + 1) = 1) (hgt : ∀ j > n + 1, p.coeff j = 0)
 
 namespace MatrixDifferenceSystem
@@ -36,9 +36,9 @@ namespace MatrixDifferenceSystem
 skew polynomial of positive degree and unit constant coefficient. The coordinate size
 and matrix are exposed so that the standard basis can be used in the realization. -/
 abbrev ofCompanion (σ : R →+* R) (h₀ : IsUnit (p.coeff 0)) : MatrixDifferenceSystem σ :=
-  ⟨n + 1, (Matrix.GeneralLinearGroup.mk'' (p.companion hn hgt)
+  ⟨n + 1, (Matrix.GeneralLinearGroup.mk'' (p.companion (n + 1))
     (by
-      rw [SkewPolynomial.det_companion]
+      rw [SkewPolynomial.det_companion p hn hgt]
       exact ((isUnit_one (M := R)).neg.pow _).mul h₀))⁻¹⟩
 
 /-- The standard coordinate basis of the companion module. -/
@@ -110,18 +110,18 @@ open MatrixDifferenceSystem
 variable {M : FrobeniusModuleCat σ} {v : M.carrier}
   (h : IsCyclicVector R M.frobenius.toAddMonoidHom (n + 1) v)
 
-/-- In a cyclic basis, the inverse system matrix is the companion of the monic skew polynomial
-whose lower coefficients are the negatives of the coordinates of the next iterate. -/
+/-- The inverse system matrix in a cyclic basis equals the companion matrix of size `n + 1`
+exactly when the first `n + 1` coefficients are the negatives of the coordinates of the next
+iterate. -/
 theorem systemMatrix_inv_val_eq_companion_iff :
-    ((M.systemMatrix h.basis)⁻¹).val = p.companion hn hgt ↔
+    ((M.systemMatrix h.basis)⁻¹).val = p.companion (n + 1) ↔
       ∀ i : Fin (n + 1), h.basis.repr (M.frobenius^[n + 1] v) i = -p.coeff i := by
   have hb (i : Fin (n + 1)) : h.basis i = M.frobenius^[i.val] v := by
     exact (congrFun (IsCyclicVector.coe_basis h) i).trans
       (congrFun (AddMonoid.End.coe_pow _ _ i.val) v)
   have hentry (i j : Fin (n + 1)) :
       ((M.systemMatrix h.basis)⁻¹).val i j = h.basis.repr (M.frobenius (h.basis j)) i := by
-    rw [M.frobenius_basis h.basis j]
-    rw [← Basis.equivFun_symm_apply, ← Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+    rw [M.frobenius_basis h.basis j, Basis.repr_sum_self]
   refine ⟨fun hm i ↦ ?_, fun hc ↦ Matrix.ext fun i j ↦ ?_⟩
   · have hlast := congrArg (fun A ↦ A i (Fin.last n)) hm
     simpa only [hentry, hb (Fin.last n), Fin.val_last, ← iterate_succ_apply',
@@ -143,7 +143,7 @@ def ofCompanionIso (h₀ : IsUnit (p.coeff 0))
     apply inv_injective
     apply Units.ext
     rw [inv_inv, Matrix.GeneralLinearGroup.val_mk'']
-    exact (systemMatrix_inv_val_eq_companion_iff p hn hgt h).mpr hc
+    exact (systemMatrix_inv_val_eq_companion_iff p h).mpr hc
   have hsystem : ofCompanion p hn hgt σ h₀ = ⟨n + 1, M.systemMatrix h.basis⟩ :=
     congrArg (fun A ↦ (⟨n + 1, A⟩ : MatrixDifferenceSystem σ)) hmatrix.symm
   exact (realization σ).mapIso (eqToIso hsystem) ≪≫ realizationIso M h.basis
@@ -170,16 +170,14 @@ theorem existsUnique_ofCompanionIso_iff (h₀ : IsUnit (p.coeff 0)) :
     ∀ i : Fin (n + 1), h.basis.repr (M.frobenius^[n + 1] v) i = -p.coeff i := by
   let C := (ofCompanion p hn hgt σ h₀).toFrobeniusModule
   let d := ofCompanionBasis p hn hgt (σ := σ) h₀
-  have hb (j : Fin (n + 1)) : h.basis j = M.frobenius^[j.val] v :=
-    (congrFun (IsCyclicVector.coe_basis h) j).trans (congrFun (AddMonoid.End.coe_pow _ _ j.val) v)
   have he (f : C ⟶ M) (hf : f.hom.f.hom (d 0) = v) (k : ℕ) :
       f.hom.f.hom (C.frobenius^[k] (d 0)) = M.frobenius^[k] v := by
     have hs : Semiconj f.hom.f.hom C.frobenius M.frobenius := map_frobenius f
     rw [hs.iterate_right k (d 0), hf]
   have he_basis (f : C ⟶ M) (hf : f.hom.f.hom (d 0) = v) (j : Fin (n + 1)) :
       f.hom.f.hom (d j) = h.basis j := by
-    rw [hb, ← ofCompanion_iterate_basis p hn hgt (σ := σ) h₀ j]
-    exact he f hf j.val
+    rw [← ofCompanion_iterate_basis p hn hgt (σ := σ) h₀ j, he f hf j.val]
+    exact (congrFun h.coe_basis j).symm
   refine ⟨?_, fun hc ↦ ⟨ofCompanionIso p hn hgt h h₀ hc, ?_, ?_⟩⟩
   · rintro ⟨e, he₀, -⟩ i
     have hrel : C.frobenius^[n + 1] (d 0) = ∑ j : Fin (n + 1), -p.coeff j • d j :=
@@ -187,8 +185,8 @@ theorem existsUnique_ofCompanionIso_iff (h₀ : IsUnit (p.coeff 0)) :
     have hsum : M.frobenius^[n + 1] v = ∑ j : Fin (n + 1), -p.coeff j • h.basis j := by
       rw [← he e.hom he₀ (n + 1), hrel, map_sum]
       simp only [map_smul, he_basis e.hom he₀]
-    rw [hsum, ← Basis.equivFun_symm_apply, ← Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
-  · exact (ofCompanionIso_hom_apply p hn hgt h h₀ hc 0).trans (hb 0)
+    rw [hsum, Basis.repr_sum_self]
+  · exact (ofCompanionIso_hom_apply p hn hgt h h₀ hc 0).trans (congrFun h.coe_basis 0)
   · intro e he₀
     apply Iso.ext
     apply hom_ext

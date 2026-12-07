@@ -12,10 +12,10 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 /-!
 # Companion matrices of skew polynomials
 
-For a monic skew polynomial, the companion matrix has ones on the subdiagonal and the
-negatives of the lower coefficients in its last column. The ordinary `Polynomial.companion`
-supplies the underlying matrix and its determinant. A unit constant coefficient gives an
-invertible matrix over a commutative ring.
+The companion matrix of size `n` has ones on the subdiagonal and the negatives of the
+first `n` coefficients in its last column. For a monic skew polynomial of degree `n`
+over a commutative ring, comparison with `Polynomial.companion` gives the determinant.
+A unit constant coefficient then gives an invertible matrix.
 -/
 
 public noncomputable section
@@ -38,34 +38,28 @@ private theorem coeff_companionPolynomial (p : SkewPolynomial R) (hn : p.coeff n
     (companionPolynomial p hn hgt).val.coeff j = p.coeff j := by
   simp [companionPolynomial, SkewPolynomial.coeff, AddMonoidAlgebra.coeff_ofCoeff]
 
-variable [Nontrivial R]
-
-/-- The subdiagonal companion matrix of a monic skew polynomial of degree `n`. -/
-def companion (p : SkewPolynomial R) (hn : p.coeff n = 1) (hgt : ∀ j > n, p.coeff j = 0) :
-    Matrix (Fin n) (Fin n) R :=
-  let q := companionPolynomial p hn hgt
-  Matrix.reindex (finCongr q.natDegree) (finCongr q.natDegree) q.val.companion
+/-- The size-`n` companion matrix of the first `n` coefficients of a skew polynomial. -/
+def companion (p : SkewPolynomial R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
+  Matrix.of fun i j ↦
+    if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = n then -p.coeff i else 0
 
 /-- Entries of the skew companion matrix. -/
-theorem companion_apply (p : SkewPolynomial R) (hn : p.coeff n = 1)
-    (hgt : ∀ j > n, p.coeff j = 0) (i j : Fin n) :
-    p.companion hn hgt i j =
-      if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = n then -p.coeff i else 0 := by
-  simp [companion, coeff_companionPolynomial]
+theorem companion_apply (p : SkewPolynomial R) (i j : Fin n) :
+    p.companion n i j =
+      if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = n then -p.coeff i else 0 :=
+  (rfl)
 
 /-- Before the last column, the companion matrix sends a coordinate vector to the next one. -/
 @[simp] theorem companion_apply_castSucc (p : SkewPolynomial R) {n : ℕ}
-    (hn : p.coeff (n + 1) = 1) (hgt : ∀ j > n + 1, p.coeff j = 0)
     (i : Fin (n + 1)) (j : Fin n) :
-    p.companion hn hgt i j.castSucc = if j.succ = i then 1 else 0 := by
+    p.companion (n + 1) i j.castSucc = if j.succ = i then 1 else 0 := by
   have hj : (j : ℕ) + 1 ≠ n + 1 := by omega
   rw [companion_apply, Fin.val_castSucc, ite_eq_right hj]
   simp [Fin.ext_iff, Fin.val_succ, eq_comm]
 
-/-- The last column is the negative of the coefficients below the leading term. -/
+/-- The last column is the negative of the first `n + 1` coefficients. -/
 @[simp] theorem companion_apply_last (p : SkewPolynomial R) {n : ℕ}
-    (hn : p.coeff (n + 1) = 1) (hgt : ∀ j > n + 1, p.coeff j = 0)
-    (i : Fin (n + 1)) : p.companion hn hgt i (Fin.last n) = -p.coeff i := by
+    (i : Fin (n + 1)) : p.companion (n + 1) i (Fin.last n) = -p.coeff i := by
   have hi : (i : ℕ) ≠ n + 1 := by omega
   simp [companion_apply, hi]
 
@@ -73,14 +67,21 @@ end Ring
 
 section CommRing
 
-variable {R : Type*} [CommRing R] [Nontrivial R] {n : ℕ}
+variable {R : Type*} [CommRing R] {n : ℕ}
 
-/-- Its determinant is the constant coefficient with the sign determined by the degree. -/
+/-- For a monic skew polynomial of degree `n`, the size-`n` determinant is the constant
+coefficient with the sign determined by the degree. -/
 @[simp] theorem det_companion (p : SkewPolynomial R) (hn : p.coeff n = 1)
     (hgt : ∀ j > n, p.coeff j = 0) :
-    (p.companion hn hgt).det = (-1) ^ n * p.coeff 0 := by
-  rw [companion, Matrix.det_reindex_self,
-    Polynomial.det_companion (companionPolynomial p hn hgt).monic,
+    (p.companion n).det = (-1) ^ n * p.coeff 0 := by
+  nontriviality R
+  have hcomp : p.companion n =
+      Matrix.reindex (finCongr (companionPolynomial p hn hgt).natDegree)
+        (finCongr (companionPolynomial p hn hgt).natDegree)
+        (companionPolynomial p hn hgt).val.companion := by
+    ext i j
+    simp [companion_apply, coeff_companionPolynomial]
+  rw [hcomp, Matrix.det_reindex_self, Polynomial.det_companion (companionPolynomial p hn hgt).monic,
     Polynomial.MonicDegreeEq.natDegree, coeff_companionPolynomial]
 
 end CommRing
