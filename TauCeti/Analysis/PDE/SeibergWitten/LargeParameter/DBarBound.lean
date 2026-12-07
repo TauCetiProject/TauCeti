@@ -47,7 +47,7 @@ solutions of
 **Pointwise steps.** At every point the projected Dirac equation bounds `|D| ≤ |∇'β|`, with the
 Hilbert–Schmidt norm `|∇'β|² = ⟪∇'β, ∇'β⟫`
 (`TauCeti.SeibergWitten.norm_sq_le_innerCovariantDerivative_of_diracOperator_eq_zero`). Since
-`∇'φ = L u + α ∇u` (`TauCeti.SeibergWitten.covariantDerivative_apply_eq_of_phaseForm_eq_zero`)
+`∇'φ = L u + α ∇u` (`TauCeti.SeibergWitten.covariantDerivative_clm_apply_eq_of_phaseForm_eq_zero`)
 and `∇u = (∇P) u`, the Hilbert–Schmidt norm of `∇'φ` is controlled by `L`, the bound `|∇P| ≤ c₁`
 and `|χ|`: `|∇'φ|² ≤ 8 n |L|² + 8 n c₁² |χ|² = 32 |L|² + 32 c₁² |χ|²` in dimension `n = 4`
 (`TauCeti.SeibergWitten.innerCovariantDerivative_le_of_phaseForm_eq_zero`).
@@ -230,7 +230,7 @@ private theorem integral_innerCovariantDerivative_le_of_diracOperator_eq_zero
     have h := innerCovariantDerivative_le_of_phaseForm_eq_zero hcov
       ((hJs x).mdifferentiableAt (by simp)) (hJp x)
       (fun y ↦ inner_apply_eq_neg_inner_apply_of_isometry (κ y) (hκJ y))
-      (apply_apply_of_isometry (κ x) (hκJ x)) ((hu x).mdifferentiableAt (by simp)) hu₁ hPu
+      (apply_apply_eq_neg_of_isometry (κ x) (hκJ x)) ((hu x).mdifferentiableAt (by simp)) hu₁ hPu
       ((hP x).mdifferentiableAt (by simp)) (hphase x) θ ((hσ x).mdifferentiableAt (by simp))
       (hL x)
     have hE : (finrank ℝ E : ℝ) = 4 := mod_cast
@@ -325,7 +325,7 @@ theorem integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_diracOperator_eq
     positivity
   -- `P` is a symmetric projection commuting with `J`.
   have hJ (x : M) := inner_apply_eq_neg_inner_apply_of_isometry (κ x) (hκJ x)
-  have hJJ (x : M) := apply_apply_of_isometry (κ x) (hκJ x)
+  have hJJ (x : M) := apply_apply_eq_neg_of_isometry (κ x) (hκJ x)
   have hPadj (x : M) := inner_apply_eq_inner_apply_of_apply_eq_inner_smul_add (hPu x)
   have hPP (x : M) :=
     apply_apply_eq_apply_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x) (hu₁ x)
@@ -372,7 +372,7 @@ theorem sqrt_integral_norm_sq_le_div_mul_sqrt_add_sqrt_of_diracOperator_eq_zero 
   have h := integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_diracOperator_eq_zero o hQ hkl
     hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPκ hP₁ hP₂ hR hη hD he₀ he₂
     hτJ hu hu₁ hcan hu₀ hphase hD₀ hPu hL hDL hC hr hCr hint
-  exact Real.sqrt_le_div_sqrt_mul_add_sqrt hr (by positivity) (h.trans_eq (by ring))
+  exact Real.sqrt_le_div_sqrt_mul_add_sqrt hr.le (by positivity) (h.trans_eq (by ring))
 
 end Global
 

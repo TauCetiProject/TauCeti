@@ -375,9 +375,8 @@ theorem mul_integral_one_sub_norm_sq_sq_le_of_diracOperator_eq_zero {C : ℝ}
     (mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
       hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ oM hδ
       hΩω hC hr)
-  have := norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
-    hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr y
-  have : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
+  have := norm_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp
+    τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hrK y
   rw [← sq_abs]
   exact sq_le (abs_nonneg _) (abs_le.2 ⟨by linarith, by linarith [sq_nonneg ‖σ y‖]⟩)
 

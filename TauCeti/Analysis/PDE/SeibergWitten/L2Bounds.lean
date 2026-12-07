@@ -188,7 +188,7 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le (hr : 0 < r)
   have hsq : (√P + √r * √Q) ^ 2 ≤ 2 * (P + r * Q) := by
     nlinarith [sq_nonneg (√P - √r * √Q), Real.sq_sqrt hr.le, Real.sq_sqrt hP, Real.sq_sqrt hQ]
   rw [← Real.sqrt_sq (by positivity : 0 ≤ √P + √r * √Q)]
-  refine Real.sqrt_le_div_sqrt_mul_add_sqrt hr (by positivity) ?_
+  refine Real.sqrt_le_div_sqrt_mul_add_sqrt hr.le (by positivity) ?_
   calc (√P + √r * √Q) ^ 2 ≤ 2 * (P + r * Q) := hsq
     _ ≤ 2 * (128 * c ^ 2 / r * (T₁ + T₂)) := by gcongr
     _ = (16 * c) ^ 2 / r * (T₁ + T₂) := by ring
@@ -274,7 +274,7 @@ theorem sqrt_integral_norm_sq_le_of_norm_le_mul_add_norm {Dα' : (x : X) → F�
   have hZ := integral_norm_sq_le_of_norm_le_mul_add_norm hr16 hcr hβ hDβ hDα' hbound hsplit
     hdirac
   have hr : 0 < r := by linarith
-  exact Real.sqrt_le_div_sqrt_mul_add_sqrt hr (by positivity) (hZ.trans_eq (by ring))
+  exact Real.sqrt_le_div_sqrt_mul_add_sqrt hr.le (by positivity) (hZ.trans_eq (by ring))
 
 end MeasureSpace
 

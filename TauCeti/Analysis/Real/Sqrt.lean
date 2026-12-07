@@ -266,14 +266,14 @@ theorem sqrt_div_le_sqrt_div_add_sqrt_div {x a b p : ℝ} (h : √x ≤ √a + �
   rw [sqrt_div' _ hp, sqrt_div' _ hp, sqrt_div' _ hp, ← add_div]
   exact div_le_div_of_nonneg_right h (sqrt_nonneg p)
 
-/-- Taking square roots in a bound with a small factor: if `Z ≤ (K² / r) (T + T')` with `0 < r`
+/-- Taking square roots in a bound with a small factor: if `Z ≤ (K² / r) (T + T')` with `0 ≤ r`
 and `0 ≤ K`, then `√Z ≤ (K / √r) (√T + √T')`. No sign is needed on `T` or `T'`, since
 `(√T) ^ 2 = max T 0` (`Real.sq_sqrt'`). -/
-theorem sqrt_le_div_sqrt_mul_add_sqrt {Z T T' K r : ℝ} (hr : 0 < r) (hK : 0 ≤ K)
+theorem sqrt_le_div_sqrt_mul_add_sqrt {Z T T' K r : ℝ} (hr : 0 ≤ r) (hK : 0 ≤ K)
     (hZ : Z ≤ K ^ 2 / r * (T + T')) :
     √Z ≤ K / √r * (√T + √T') := by
   refine sqrt_le_iff.2 ⟨by positivity, ?_⟩
-  rw [mul_pow, div_pow, sq_sqrt hr.le]
+  rw [mul_pow, div_pow, sq_sqrt hr]
   have hsum : T + T' ≤ (√T + √T') ^ 2 := by
     nlinarith [sqrt_nonneg T, sqrt_nonneg T', (le_max_left T 0).trans_eq (sq_sqrt' (x := T)).symm,
       (le_max_left T' 0).trans_eq (sq_sqrt' (x := T')).symm]

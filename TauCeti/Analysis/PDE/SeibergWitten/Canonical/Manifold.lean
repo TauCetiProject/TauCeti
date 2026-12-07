@@ -100,7 +100,7 @@ are those of an arbitrary metric Clifford connection on a bundle over a manifold
 and `D_∇ u = 0` there, the canonical component of a spinor `χ` is `P χ = α u` for the projection
 `P s = ⟪u, s⟫ u + ⟪J_V u, s⟫ J_V u` onto `ℂ u`. For `∇' = ∇ + θ ⊗ J_V` its derivative is
 `∇'(P χ) = (dα + i θ α) u + α ∇u`
-(`TauCeti.SeibergWitten.covariantDerivative_apply_eq_of_phaseForm_eq_zero`), whose squared
+(`TauCeti.SeibergWitten.covariantDerivative_clm_apply_eq_of_phaseForm_eq_zero`), whose squared
 Hilbert–Schmidt norm is at most `8 n |dα + i θ α|² + 8 n |∇P|² |χ|²` in dimension `n`
 (`TauCeti.SeibergWitten.innerCovariantDerivative_le_of_phaseForm_eq_zero`), and a solution of
 `D_{∇'} χ = 0` has `|∂bar_θ α|² ≤ ⟪∇'β, ∇'β⟫` for `β = χ - P χ`
@@ -403,7 +403,7 @@ theorem two_mul_norm_eq_norm_diracOperator_of_diracOperator_add_eq_zero
     (hD : ∀ w, D w = (L w + Complex.I * L (JT x w)) / 2) :
     2 * ‖D‖ = ‖cov'.diracOperator c β x‖ := by
   set u₀ := κ (u x)
-  have hJJ : ∀ s, J x (J x s) = -s := apply_apply_of_isometry κ hκJ
+  have hJJ : ∀ s, J x (J x s) = -s := apply_apply_eq_neg_of_isometry κ hκJ
   -- A complex multiple `z • s = Re z • s + Im z • J_V s`, read through `κ`.
   have hκz (z : ℂ) (s : V x) : κ (z.re • s + z.im • J x s) = z • κ s := by
     rw [map_add, map_smul, map_smul, hκJ]
@@ -503,7 +503,7 @@ onto `ℂ u`, and let `∇' = ∇ + θ ⊗ J`. For a section `χ` differentiable
 `P χ = f u + g J u` with `α = f + i g`, `f = ⟪u, χ⟫`, `g = ⟪J u, χ⟫`, and let `L = dα + i θ α`.
 Then `∇'_w (P χ) = L(w) u + α ∇_w u` at `x`, where a complex number `z` acts by
 `z s = Re z • s + Im z • J s`. -/
-theorem covariantDerivative_apply_eq_of_phaseForm_eq_zero
+theorem covariantDerivative_clm_apply_eq_of_phaseForm_eq_zero
     (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) y (J y)) x)
     (hJpar : cov.hom cov J x = 0) (hJJ : ∀ s, J x (J x s) = -s) {u : Π x : M, V x}
     (hu : MDiffAt (T% u) x) {P : Π x : M, V x →L[ℝ] V x}
@@ -538,7 +538,7 @@ theorem covariantDerivative_apply_eq_of_phaseForm_eq_zero
 omit [FiniteDimensional ℂ W]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
 /-- **The covariant derivative of the canonical component, in norm.** Under the hypotheses of
-`TauCeti.SeibergWitten.covariantDerivative_apply_eq_of_phaseForm_eq_zero`, for a metric
+`TauCeti.SeibergWitten.covariantDerivative_clm_apply_eq_of_phaseForm_eq_zero`, for a metric
 connection `∇`, a unit section `u` and a field `J` of skew-adjoint endomorphisms, in squared
 Hilbert–Schmidt norm,
 
@@ -575,7 +575,7 @@ theorem innerCovariantDerivative_le_of_phaseForm_eq_zero
     have hLk : ‖L (b k)‖ ≤ ‖L‖ := by simpa [hbk] using L.le_opNorm (b k)
     have huk : ‖cov u x (b k)‖ ≤ ‖cov.hom cov P x‖ :=
       ((cov u x).le_opNorm (b k)).trans (by rw [hbk, mul_one]; exact hdu)
-    rw [covariantDerivative_apply_eq_of_phaseForm_eq_zero hJs hJpar hJJ hu hPu hphase θ hσ hL]
+    rw [covariantDerivative_clm_apply_eq_of_phaseForm_eq_zero hJs hJpar hJJ hu hPu hphase θ hσ hL]
     calc _ ≤ ‖(L (b k)).re • u x + (L (b k)).im • J x (u x)‖ +
           ‖⟪u x, σ x⟫ • cov u x (b k) + ⟪J x (u x), σ x⟫ • J x (cov u x (b k))‖ :=
           norm_add_le _ _

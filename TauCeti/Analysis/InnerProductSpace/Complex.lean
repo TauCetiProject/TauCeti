@@ -63,7 +63,7 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
   a complex inner product space carries to multiplication by `i` is skew-adjoint.
 * `TauCeti.inner_map_map_eq_zero_of_isometry`: for such an isometry `κ`, a vector real-orthogonal
   to `p` and to `J p` is carried to a vector Hermitian orthogonal to `κ p`.
-* `TauCeti.apply_apply_of_isometry`: such an endomorphism squares to `-1`.
+* `TauCeti.apply_apply_eq_neg_of_isometry`: such an endomorphism squares to `-1`.
 * `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
   inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
 -/
@@ -291,7 +291,7 @@ theorem inner_map_map_eq_zero_of_isometry {V W : Type*} [NormedAddCommGroup V]
 
 /-- An endomorphism `J` that a real isometry `κ` onto a complex normed space carries to
 multiplication by `i`, `κ (J s) = i • κ s`, squares to `-1`. -/
-theorem apply_apply_of_isometry {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+theorem apply_apply_eq_neg_of_isometry {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W] (κ : V ≃ₗᵢ[ℝ] W) {J : V →L[ℝ] V}
     (hκJ : ∀ s, κ (J s) = Complex.I • κ s) (s : V) : J (J s) = -s :=
   κ.injective <| by rw [hκJ, hκJ, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg]
