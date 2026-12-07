@@ -226,9 +226,9 @@ private lemma sum_columnDet_succ_mul_list_prod [Fintype κ] {k : ℕ} (X D : Mat
   congr 1
   · rw [columnDet_succ_column_zero]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [Fin.consEquiv_apply, submatrix_apply, Fin.cons_zero, submatrix_submatrix]
-    rw [smul_mul_assoc]
-    congr 2
+    have htail : Fin.cons s₀ s' ∘ Fin.succ = s' := by ext j; simp [Fin.cons_succ]
+    simp only [Fin.consEquiv_apply, submatrix_apply, Fin.cons_zero, submatrix_submatrix, htail,
+      smul_mul_assoc]
   · rw [List.ofFn_succ, List.prod_cons]
     simp only [Fin.consEquiv_apply, Fin.cons_zero, Fin.cons_succ]
 
