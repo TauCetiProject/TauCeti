@@ -97,8 +97,8 @@ theorem mem_supportFace {φ : AddMonoidAlgebra R M →ₐ[R] K} {a : M} :
 /-- A monomial outside the support face of a point vanishes there. -/
 theorem apply_single_eq_zero_of_notMem {φ : AddMonoidAlgebra R M →ₐ[R] K} {a : M} (r : R)
     (ha : a ∉ supportFace φ) : φ (single a r) = 0 := by
-  rw [← mul_one r, ← smul_eq_mul, ← smul_single, map_smul,
-    not_not.mp (mem_supportFace.not.mp ha), smul_zero]
+  have h0 : φ (single a 1) = 0 := by simpa using ha
+  rw [← mul_one r, ← smul_single', map_smul, h0, smul_zero]
 
 /-- A point lies on the zero locus of the face ideal of a submonoid `F` exactly when its support
 face is contained in `F`: the closed face subscheme of a face `F` consists of the points whose

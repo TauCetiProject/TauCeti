@@ -53,17 +53,16 @@ theorem exists_comp_eq_of_injective_of_divisibleBy {M N A : Type*} [AddCommMonoi
     [AddCommMonoid N] [IsCancelAdd N] [AddCommGroup A] [DivisibleBy A ℤ] {f : M →+ N}
     (hf : Function.Injective f) (χ : M →+ A) : ∃ ψ : N →+ A, ψ.comp f = χ := by
   -- The map induced by `f` on Grothendieck groups is injective, so `lift χ` extends along it.
-  let g : GrothendieckAddGroup M →+ GrothendieckAddGroup N := lift (of.comp f)
-  obtain ⟨ψ, hψ⟩ := (g.exists_comp_eq_iff_ker_le_ker_of_divisibleBy (lift χ)).2 fun x hx ↦ by
-    obtain ⟨a, b, hab⟩ := exists_add_of_eq_of x
-    have hg := congrArg g hab
-    rw [map_add, AddMonoidHom.mem_ker.mp hx, zero_add, lift_of, lift_of] at hg
-    obtain rfl := hf (of_injective hg)
-    rw [add_eq_right] at hab
-    rw [AddMonoidHom.mem_ker, hab, map_zero]
+  let g : GrothendieckAddGroup M →+ GrothendieckAddGroup N :=
+    (AddLocalization.addMonoidOf ⊤).map (g := f) (fun _ ↦ AddSubmonoid.mem_top _)
+      (AddLocalization.addMonoidOf ⊤)
+  have hg : g.ker = ⊥ := g.ker_eq_bot_iff.2 <|
+    AddSubmonoid.LocalizationMap.map_injective_of_surjOn_or_injective _ _ (.inr of_injective) hf
+  obtain ⟨ψ, hψ⟩ :=
+    (g.exists_comp_eq_iff_ker_le_ker_of_divisibleBy (lift χ)).2 (hg.trans_le bot_le)
+  have hgof (m : M) : g (of m) = of (f m) := AddSubmonoid.LocalizationMap.map_eq _ _ m
   refine ⟨ψ.comp of, AddMonoidHom.ext fun m ↦ ?_⟩
-  have := DFunLike.congr_fun hψ (of m)
-  rwa [AddMonoidHom.comp_apply, lift_of, lift_of] at this
+  simpa only [AddMonoidHom.comp_apply, hgof, lift_of] using DFunLike.congr_fun hψ (of m)
 
 end AddMonoidHom
 
