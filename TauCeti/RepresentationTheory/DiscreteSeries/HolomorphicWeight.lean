@@ -64,7 +64,8 @@ the same condition as `New.IsKDominant` of the source.
   the positive block makes both the shifted weight and the shift globally dominant for `o`.
 * `TauCeti.DiscreteSeries.principalMinorProd_ite_ne_zero`,
   `TauCeti.DiscreteSeries.isHolOfWeight_holMinorsPi`: the denominator of `holMinorsPi` does not
-  vanish on `U(ε)^Φ`, and `holMinorsPi ε u` is holomorphic of weight `u` for `K`-dominant `u`.
+  vanish on `U(ε)^Φ`, and `holMinorsPi ε u` is holomorphic of weight `u` for a positive-first
+  ordering `o` and weights `u` that are `K`-dominant for `o`.
 
 ## References
 
@@ -393,11 +394,12 @@ theorem IsPosFirstOrder.isKDominant_shift {ε : n → ℤˣ} {o : n → ℤ} (ho
 
 omit [Fintype Φ] in
 /-- For `h ∈ U(ε)` and `k ≥ 0`, the product of principal minors of `h` of weight `k` on the
-positive sign block and `0` off it is nonzero: each of its factors is `det h`, the determinant
-of the positive block of `h` (`TauCeti.Fock.det_posBlock_ne_zero`), or `1`. -/
+positive sign block and `0` off it is nonzero. This is the denominator of `holMinorsPi`. -/
 theorem principalMinorProd_ite_ne_zero (ε : n → ℤˣ) (h : TauCeti.Fock.unitaryGroup ε) {k : ℤ}
     (hk : 0 ≤ k) :
     ((h : GL n ℂ) : Matrix n n ℂ).principalMinorProd (fun i ↦ if ε i = 1 then k else 0) ≠ 0 := by
+  -- Each factor is the minor on a superlevel set (all indices, the positive block or none)
+  -- divided by `det h` or `1`.
   have hdet := Matrix.GeneralLinearGroup.det_ne_zero (h : GL n ℂ)
   rw [Matrix.principalMinorProd_def]
   refine Finset.prod_ne_zero_iff.2 fun t _ ↦ div_ne_zero ?_ (by split_ifs <;> simp [hdet])
