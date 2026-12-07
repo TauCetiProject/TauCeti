@@ -51,8 +51,12 @@ and reflected by scalar extension from `R` to `S`.
 ## Main results
 
 * `Representation.periodBaseChangeEquiv_periodAction`,
-  `Representation.mem_periodInvariantsFilter_baseChange_iff`: equivariance and coordinatewise
-  characterization of `l`-invariant periods under scalar extension.
+  `Representation.periodBaseChangeEquiv_tensorMap_baseChange`,
+  `Representation.periodBaseChangeEquiv_lsmul_baseChange_algebraMap`,
+  `Representation.tensorMap_baseChange_mem_periodInvariants`,
+  `Representation.mem_periodInvariantsFilter_baseChange_iff`: equivariance, operator/scalar
+  compatibility, and coordinatewise characterization of `l`-invariant periods under scalar
+  extension.
 * `Representation.periodBaseChangeEquiv_periodComparisonFilter_apply`,
   `Representation.periodBaseChangeEquiv_comp_periodComparisonFilter`: compatibility of
   `periodComparisonFilter` with `periodBaseChangeEquiv` and `Finsupp.mapRange.linearMap`.
@@ -146,6 +150,44 @@ theorem periodBaseChangeEquiv_periodAction (bS : Module.Basis ι R S) (ρ : Repr
   | add x y hx hy =>
     simp only [map_add, Finsupp.add_apply, hx, hy]
 
+/-- `periodBaseChangeEquiv` intertwines `φ ⊗ f.baseChange S` on `B ⊗[F] (S ⊗[R] V)` with the
+coordinatewise action of `φ ⊗ f` on `B ⊗[F] V`. -/
+@[simp]
+theorem periodBaseChangeEquiv_tensorMap_baseChange (bS : Module.Basis ι R S)
+    (φ : B →ₐ[F] B) (f : Module.End R V) (x : B ⊗[F] (S ⊗[R] V)) (i : ι) :
+    periodBaseChangeEquiv B bS
+        (TensorProduct.map φ.toLinearMap ((f.baseChange S).restrictScalars F) x) i =
+      TensorProduct.map φ.toLinearMap (f.restrictScalars F) (periodBaseChangeEquiv B bS x i) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul b w =>
+    induction w using TensorProduct.inductionOn with
+    | tmul s v => simp
+    | add _ _ hw₁ hw₂ => simp only [TensorProduct.tmul_add, map_add, Finsupp.add_apply, hw₁, hw₂]
+  | add _ _ hx₁ hx₂ => simp [hx₁, hx₂]
+
+/-- `periodBaseChangeEquiv` intertwines scalar multiplication by `algebraMap R S r` on
+`B ⊗[F] (S ⊗[R] V)` with coordinatewise scalar multiplication by `r` on `B ⊗[F] V`. -/
+@[simp]
+theorem periodBaseChangeEquiv_lsmul_baseChange_algebraMap (bS : Module.Basis ι R S)
+    (r : R) (x : B ⊗[F] (S ⊗[R] V)) (i : ι) :
+    periodBaseChangeEquiv B bS
+        ((Algebra.lsmul F F (S ⊗[R] V) (algebraMap R S r)).baseChange B x) i =
+      (Algebra.lsmul F F V r).baseChange B (periodBaseChangeEquiv B bS x i) := by
+  have hS : (Algebra.lsmul F F (S ⊗[R] V) (algebraMap R S r)).baseChange B x =
+      TensorProduct.map (AlgHom.id F B).toLinearMap
+        (((Algebra.lsmul R R V r).baseChange S).restrictScalars F) x :=
+    LinearMap.congr_fun
+      (TensorProduct.ext' fun b w ↦ TensorProduct.inductionOn w
+        (fun s v ↦ by simp [TensorProduct.smul_tmul'])
+        fun _ _ h₁ h₂ ↦ by simp only [TensorProduct.tmul_add, map_add, h₁, h₂]) x
+  have hV : (Algebra.lsmul F F V r).baseChange B (periodBaseChangeEquiv B bS x i) =
+      TensorProduct.map (AlgHom.id F B).toLinearMap
+        ((Algebra.lsmul R R V r).restrictScalars F) (periodBaseChangeEquiv B bS x i) :=
+    LinearMap.congr_fun (TensorProduct.ext' fun b v ↦ by simp) _
+  rw [hS, hV]
+  exact periodBaseChangeEquiv_tensorMap_baseChange B bS (AlgHom.id F B)
+    (Algebra.lsmul R R V r) x i
+
 variable (E : Type*) [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
 
 /-- Membership in `periodInvariantsFilter B E l` for `S ⊗[R] V` is checked coordinatewise along
@@ -166,6 +208,21 @@ theorem mem_periodInvariantsFilter_baseChange_iff (bS : Module.Basis ι R S)
     by_cases hi : i ∈ (periodBaseChangeEquiv B bS x).support
     · exact hg i hi
     · rw [Finsupp.notMem_support_iff.mp hi, map_zero]
+
+/-- If `φ ⊗ f` preserves `D_B(ρ)`, then `φ ⊗ f.baseChange S` preserves `D_B(ρ.baseChange S)`. -/
+theorem tensorMap_baseChange_mem_periodInvariants (bS : Module.Basis ι R S)
+    (ρ : Representation R G V) (φ : B →ₐ[F] B) (f : Module.End R V)
+    (hmem : ∀ x ∈ (ρ.restrictScalars F).periodInvariants B E,
+      TensorProduct.map φ.toLinearMap (f.restrictScalars F) x ∈
+        (ρ.restrictScalars F).periodInvariants B E)
+    {x : B ⊗[F] (S ⊗[R] V)}
+    (hx : x ∈ ((ρ.baseChange S).restrictScalars F).periodInvariants B E) :
+    TensorProduct.map φ.toLinearMap ((f.baseChange S).restrictScalars F) x ∈
+      ((ρ.baseChange S).restrictScalars F).periodInvariants B E := by
+  rw [← periodInvariantsFilter_top, mem_periodInvariantsFilter_baseChange_iff B E bS ρ] at hx ⊢
+  intro i
+  rw [periodInvariantsFilter_top (B := B) (E := E), periodBaseChangeEquiv_tensorMap_baseChange]
+  exact hmem _ ((periodInvariantsFilter_top (B := B) (E := E) (ρ := ρ.restrictScalars F)) ▸ hx i)
 
 /-- `periodBaseChangeEquiv` restricts to an `E`-linear equivalence between `l`-invariant periods of
 `S ⊗[R] V` and finitely supported families of `l`-invariant periods of `V`. -/
