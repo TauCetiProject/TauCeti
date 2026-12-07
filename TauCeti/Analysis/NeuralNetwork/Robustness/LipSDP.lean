@@ -329,7 +329,8 @@ example {ρ : ℝ} {t : Fin 1 → ℝ}
 example : (lipSDPMatrix !![(1 : ℝ), 0; 1, 1] (replicateRow Unit ![(1 : ℝ), -1]) 0 1 2
     ![2, 1]).PosSemidef := by
   rw [posSemidef_lipSDPMatrix_iff _ _ two_pos]
-  -- `convert` leaves the matrix equality with `diagonal ![1, 0]` and the sign condition.
+  -- `convert` leaves the matrix equality with `diagonal ![1, 0]` and the sign condition;
+  -- both are checked entry by entry.
   convert PosSemidef.diagonal (d := ![(1 : ℝ), 0]) ?_ using 1
   · ext i j
     fin_cases i <;> fin_cases j <;>
