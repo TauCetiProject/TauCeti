@@ -42,8 +42,9 @@ has a weak cluster point, a current of mass at most `C`, which is closed when th
 `[F] ζ = ∫_M F ∧ ζ` of closed forms on an oriented manifold this applies as soon as the integrals
 `∫_M ‖F‖ d(vol_g)` of their comasses are bounded
 (`TauCeti.Manifold.Orientation.exists_mapClusterPt_formCurrent`), as for the curvature currents
-`(2π)⁻¹ [i F_A]` of a family of Hermitian connections whose curvatures are bounded in `L¹`, the
-setting of Taubes's large-parameter limits. The Euclidean counterpart is
+`(2π)⁻¹ [i F_A]` of a family of Hermitian connections on a line bundle whose curvatures are
+bounded in `L¹`, the setting of Taubes's large-parameter limits: there `i F_A` is a real closed
+`2`-form. The Euclidean counterpart is
 `Distribution.isCompact_image_coe_mass_le`.
 
 ## Main results
@@ -279,9 +280,9 @@ variable [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [I.Bo
 oriented by `o`, with a continuous Riemannian metric, let `F i` be closed `C¹` `j`-forms whose
 comasses have integral at most `C`. Along a nontrivial filter, their currents `[F i] ζ = ∫ F i ∧ ζ`
 have a weak cluster point, for convergence on each test form, which is a closed current of mass at
-most `(j + (k + 1)).choose j * C`. For the curvature forms of Hermitian connections, scaled by
-`(2π)⁻¹` and bounded in `L¹`, this gives a closed weak cluster point of their curvature
-currents. -/
+most `(j + (k + 1)).choose j * C`. For Hermitian connections `A` on a line bundle, the real closed
+`2`-forms `(2π)⁻¹ i F_A`, when bounded in `L¹`, therefore give a closed weak cluster point of
+their curvature currents. -/
 theorem exists_mapClusterPt_formCurrent (o : Manifold.Orientation I M (Fin (j + (k + 1))))
     {ι : Type*} {f : Filter ι} [f.NeBot] {F : ι → RoughForm I M ℝ j}
     (hF : ∀ i, IsSmoothForm I 1 (F i)) (hdF : ∀ i, mextDeriv (F i) = 0) {C : ℝ≥0}
