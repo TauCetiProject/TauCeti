@@ -82,6 +82,8 @@ instance with the Riemannian volume of an auxiliary metric.
   atlas.
 * `TauCeti.HasSmoothPositiveDensity.comap_subtypeVal`: the restriction of a measure with a smooth
   positive density to an open subset has a smooth positive density.
+* `TauCeti.HasSmoothPositiveDensity.withDensity`: weighting a measure with a smooth positive density
+  by a smooth positive function gives a measure with a smooth positive density.
 * `TauCeti.map_restrict_source_eq_withDensity_of_forall_integral_eq`: a measure finite on compact
   sets whose integrals of continuous functions with compact support in a chart source are
   `∫_{e.target} ρ(y) f(e⁻¹ y) dy` reads in the chart as `ρ(y) dy`.
@@ -219,6 +221,32 @@ theorem HasSmoothPositiveDensity.comap_subtypeVal [IsManifold 𝓘(ℝ, E) ∞ M
           Subtype.val_injective.extend_apply]
 
 /-! ### Densities read in a chart -/
+
+/-- **Smooth positive weights preserve smooth positive densities.** If `μ` has a smooth positive
+density and `w` is a smooth positive function, then `w μ` has a smooth positive density: in a chart
+`e` it is `ρ(y) w(e⁻¹ y)` for the density `ρ` of `μ`. Conversely any two smooth positive densities
+differ by such a weight (`TauCeti.HasSmoothPositiveDensity.exists_eq_withDensity`). -/
+theorem HasSmoothPositiveDensity.withDensity [OpensMeasurableSpace M]
+    {μ : Measure M} (hμ : HasSmoothPositiveDensity E μ) {w : M → ℝ}
+    (hw : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ w) (hwpos : ∀ x, 0 < w x) :
+    HasSmoothPositiveDensity E (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) := by
+  intro e he
+  obtain ⟨ρ, hρ, hρpos, h⟩ := hμ e he
+  have hwe : ContDiffOn ℝ ∞ (fun y ↦ w (e.symm y)) e.target :=
+    contMDiffOn_iff_contDiffOn.1 (hw.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
+  refine ⟨fun y ↦ ρ y * w (e.symm y), hρ.mul hwe, fun y hy ↦ mul_pos (hρpos y hy) (hwpos _),
+    fun f hf hfc hfs ↦ ?_⟩
+  -- `∫ f d(w μ) = ∫ w f dμ`, and `w f` has compact support in the chart source.
+  have hwm : Measurable fun x ↦ ENNReal.ofReal (w x) :=
+    ENNReal.measurable_ofReal.comp hw.continuous.measurable
+  have hwf := h (fun x ↦ (w x : ℂ) * f x) ((Complex.continuous_ofReal.comp hw.continuous).mul hf)
+    hfc.mul_left (tsupport_mul_subset_right.trans hfs)
+  rw [integral_withDensity_eq_integral_toReal_smul hwm (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp only [ENNReal.toReal_ofReal (hwpos _).le, Complex.real_smul]
+  rw [hwf]
+  congr 1 with y
+  push_cast
+  ring
 
 section Chart
 
