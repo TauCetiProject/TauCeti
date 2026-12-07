@@ -29,6 +29,8 @@ and a linear surjection `P` whose kernel is the model subspace of `ψ`. So `s �
 
 ## Main results
 
+* `TauCeti.range_eq_top_and_sup_ker_eq_top_of_isSliceChart`: the normal coordinates of a
+  flattened set, read along a linear map transverse to it, are onto with the expected kernel.
 * `TauCeti.exists_isSliceChart_inter_preimage_of_map_sup_eq_top`: slice charts of the cut of a
   flattened set by the preimage of a flattened set under a transverse map.
 
@@ -51,39 +53,32 @@ variable {𝕜 E E' M M' : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSp
   {n : ℕ∞ω} [IsManifold 𝓘(𝕜, E) n M] [IsManifold 𝓘(𝕜, E') n M'] {F : M → M'} {s : Set M}
   {t : Set M'} {y : M} {ψ : OpenPartialHomeomorph M' E'} {L' : Submodule 𝕜 E'}
 
-omit [FiniteDimensional 𝕜 E] [IsManifold 𝓘(𝕜, E) n M] in
-/-- **The cut is transverse.** Let `ψ` be a slice chart of `t` at `F y` and `P` a surjection whose
-kernel is its model subspace, so that `t` is the zero set of `P ∘ ψ` near `F y`. If `F` is
-transverse to `t` along `s` at `y`, the derivative `P ∘ dψ ∘ dF` of `P ∘ ψ ∘ F` at `y` is onto, its
-kernel is the preimage of the tangent space of `t`, and with the tangent space of `s` it spans
-`E`. -/
-private theorem range_eq_top_and_sup_ker_eq_top_of_isSliceChart (hn : 1 ≤ n)
-    (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E') n M') (hyψ : F y ∈ ψ.source)
-    (ht : IsSliceChart ψ (L' : Set E') t) (hyt : F y ∈ t)
-    (htr : ((Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y)).map
-        ((mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') F y).toLinearMap : E →ₗ[𝕜] E') : Submodule 𝕜 E') ⊔
-      Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t (F y)) = ⊤)
+omit [FiniteDimensional 𝕜 E] in
+/-- **The cut is transverse.** Let `ψ` be a slice chart of `t` at `x ∈ t` and `P` a surjection
+whose kernel is its model subspace, so that `t` is the zero set of `P ∘ ψ` near `x`. If a linear
+map `d : E → E'` carries a subspace `W` onto a subspace which, together with the tangent space of
+`t` at `x`, spans `E'`, then `P ∘ dψ ∘ d` is onto, its kernel is the preimage under `d` of the
+tangent space of `t`, and with `W` it spans `E`. For `d` the derivative of a map `F` with
+`F y = x` and `W` the tangent space of a set at `y`, this says that the normal coordinates
+`P ∘ ψ ∘ F` of `t` along `F` cut that set transversely. -/
+theorem range_eq_top_and_sup_ker_eq_top_of_isSliceChart (hn : 1 ≤ n) {x : M'}
+    (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E') n M') (hxψ : x ∈ ψ.source)
+    (ht : IsSliceChart ψ (L' : Set E') t) (hxt : x ∈ t) {W : Submodule 𝕜 E} {d : E →ₗ[𝕜] E'}
+    (htr : W.map d ⊔ Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t x) = ⊤)
     {C : Type*} [AddCommGroup C] [Module 𝕜 C] {P : E' →ₗ[𝕜] C} (hP : Surjective P)
     (hPL : LinearMap.ker P = L') :
-    LinearMap.range ((P ∘ₗ (mfderiv 𝓘(𝕜, E') 𝓘(𝕜, E') ψ (F y)).toLinearMap) ∘ₗ
-        (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') F y).toLinearMap) = ⊤ ∧
-      Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y) ⊔
-        (Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t (F y))).comap
-          ((mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') F y).toLinearMap : E →ₗ[𝕜] E') = ⊤ ∧
-      LinearMap.ker ((P ∘ₗ (mfderiv 𝓘(𝕜, E') 𝓘(𝕜, E') ψ (F y)).toLinearMap) ∘ₗ
-          (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') F y).toLinearMap) =
-        (Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t (F y))).comap
-          ((mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') F y).toLinearMap : E →ₗ[𝕜] E') := by
-  set W := Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y)
-  set d : E →ₗ[𝕜] E' := (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') F y).toLinearMap
-  set dψ : E' →ₗ[𝕜] E' := (mfderiv 𝓘(𝕜, E') 𝓘(𝕜, E') ψ (F y)).toLinearMap
+    LinearMap.range ((P ∘ₗ (mfderiv 𝓘(𝕜, E') 𝓘(𝕜, E') ψ x).toLinearMap) ∘ₗ d) = ⊤ ∧
+      W ⊔ (Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t x)).comap d = ⊤ ∧
+      LinearMap.ker ((P ∘ₗ (mfderiv 𝓘(𝕜, E') 𝓘(𝕜, E') ψ x).toLinearMap) ∘ₗ d) =
+        (Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t x)).comap d := by
+  set dψ : E' →ₗ[𝕜] E' := (mfderiv 𝓘(𝕜, E') 𝓘(𝕜, E') ψ x).toLinearMap
   -- `dψ` is invertible, and the kernel of `P ∘ dψ` is the tangent space of `t`.
   have hp : LinearMap.range (P ∘ₗ dψ) = ⊤ := LinearMap.range_eq_top.2
     (hP.comp (isInvertible_mfderiv_chart (IsManifold.maximalAtlas_subset_of_le hn hψ)
-      hyψ).surjective)
-  have hker : LinearMap.ker (P ∘ₗ dψ) = Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t (F y)) := by
+      hxψ).surjective)
+  have hker : LinearMap.ker (P ∘ₗ dψ) = Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t x) := by
     rw [LinearMap.ker_comp, hPL, ht.span_mtangentConeAt_eq_comap (zero_lt_one.trans_le hn).ne' hψ
-      L'.isClosed_of_finiteDimensional hyψ hyt]
+      L'.isClosed_of_finiteDimensional hxψ hxt]
     -- `dψ` is this derivative, read as a linear map of the model space.
     rfl
   -- Transversality moves through the surjection `P ∘ dψ` (`LinearMap.map_eq_top_iff`).
@@ -93,7 +88,7 @@ private theorem range_eq_top_and_sup_ker_eq_top_of_isSliceChart (hn : 1 ≤ n)
   have hrange : LinearMap.range ((P ∘ₗ dψ) ∘ₗ d) = ⊤ :=
     eq_top_iff.2 (hW ▸ LinearMap.map_le_range)
   have hker₂ : LinearMap.ker ((P ∘ₗ dψ) ∘ₗ d) =
-      (Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t (F y))).comap d := by
+      (Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E') t x)).comap d := by
     rw [LinearMap.ker_comp, hker]
   have hsup := (LinearMap.map_eq_top_iff hrange).1 hW
   rw [hker₂] at hsup
@@ -126,7 +121,8 @@ theorem exists_isSliceChart_inter_preimage_of_map_sup_eq_top (hn : 1 ≤ n)
   have hU : IsOpen (F ⁻¹' ψ.source) := ψ.open_source.preimage hF.continuous
   obtain ⟨hgs, hg⟩ := contMDiffOn_and_hasMFDerivAt_chart_comp hn hF hψ hyψ P.toContinuousLinearMap
   obtain ⟨hrange, hsup, hker⟩ := range_eq_top_and_sup_ker_eq_top_of_isSliceChart hn hψ hyψ ht hyt
-    htr (Submodule.projectionOnto_surjective hC.symm) (Submodule.ker_projectionOnto hC.symm)
+    (W := Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y)) htr
+    (Submodule.projectionOnto_surjective hC.symm) (Submodule.ker_projectionOnto hC.symm)
   -- Cut `s` by the zero set of `g = P ∘ ψ ∘ F`, whose derivative is `P ∘ dψ ∘ dF`.
   set g : M → C := fun w ↦ P.toContinuousLinearMap (ψ (F w))
   have hlin : (mvfderiv 𝓘(𝕜, E) g y).toLinearMap =

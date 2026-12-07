@@ -168,23 +168,10 @@ private theorem finrank_inf_comap_add_manifoldMorseIndex (h : IsMorseSmaleMap hX
         (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (φ y))).comap
           ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') φ y).toLinearMap : E →ₗ[ℝ] E')) +
       manifoldMorseIndex 𝓘(ℝ, E') f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a := by
-  set W := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y)
-  set S := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (φ y))
-  set d : E →ₗ[ℝ] E' := (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') φ y).toLinearMap
-  -- The subspace is the kernel of the onto map `W → E' ⧸ S` induced by the derivative.
-  set g : W →ₗ[ℝ] E' ⧸ S := S.mkQ ∘ₗ d ∘ₗ W.subtype
-  have hg : LinearMap.range g = ⊤ :=
-    LinearMap.range_eq_top.2 (Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top (h hy))
-  have hker : (LinearMap.ker g).map W.subtype = W ⊓ S.comap d := by
-    have hkerg : LinearMap.ker g = (S.comap d).comap W.subtype := by
-      ext v
-      simp [g, Submodule.Quotient.mk_eq_zero]
-    rw [hkerg, Submodule.map_comap_subtype]
-  have hrn := LinearMap.finrank_range_add_finrank_ker g
-  rw [hg, finrank_top, ← Submodule.finrank_map_subtype_eq, hker,
-    hX₁.finrank_quotient_span_mtangentConeAt_stableSet hy.2,
+  have hrn := Submodule.finrank_inf_comap_add_finrank_quotient_of_map_sup_eq_top
+    (W := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y)) (h hy)
+  rwa [hX₁.finrank_quotient_span_mtangentConeAt_stableSet hy.2,
     hX₀.finrank_span_mtangentConeAt_unstableSet hf₀ hy.1] at hrn
-  exact (add_comm _ _).trans hrn
 
 /-- **The index does not increase along a Morse–Smale map.** If `W^u_{X₀}(a)` meets
 `φ⁻¹ W^s_{X₁}(b)`, then the index of `b` for `f₁` is at most the index of `a` for `f₀`. -/
