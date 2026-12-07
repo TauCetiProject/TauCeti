@@ -32,7 +32,8 @@ consequences of it.
   arbitrary subspaces of `H`, not images of subspaces of `V`.
 * **Interlacing under finite codimension**: if `L ≤ V` has codimension at most `d`, every
   `(n + d + 1)`-dimensional subspace of `V` meets `L` in at least `n + 1` dimensions, so
-  `rayleighMinMax L n ≤ rayleighMinMax L' (n + d)` for every submodule `L'`
+  `rayleighMinMax L n ≤ rayleighMinMax L' (n + d)` for every submodule `L'` containing an
+  `(n + d + 1)`-dimensional submodule
   (`TauCeti.CompactFormPair.rayleighMinMax_le_rayleighMinMax_add`). With the eigenbasis this
   reads `λₙ ≤ rayleighMinMax L n ≤ λ_{n+d}`
   (`TauCeti.CompactFormPair.eigenvalue_le_rayleighMinMax_of_finiteDimensional_quotient`,
@@ -106,10 +107,8 @@ theorem isLeast_rayleigh_inclusion_mem_orthogonal_span (b : HilbertBasis ℕ �
     IsLeast {r | ∃ v, v ≠ 0 ∧
       P.inclusion v ∈ (Submodule.span 𝕜 (Set.range fun i : Fin n ↦ b i))ᗮ ∧
       r = P.energy v / ‖P.inclusion v‖ ^ 2} (lam n) := by
-  have hun : u n ≠ 0 := fun h ↦ by
-    have h1 := b.orthonormal.1 n
-    rw [← hb n, h, map_zero, norm_zero] at h1
-    exact zero_ne_one h1
+  have hun : u n ≠ 0 := fun h ↦
+    (orthonormal_inclusion_of_hilbertBasis b hb).ne_zero n (by simp [h])
   refine ⟨⟨u n, hun, ?_, ?_⟩, ?_⟩
   · -- `b n` is orthogonal to `b 0, …, b (n - 1)`.
     rw [hb]
@@ -121,7 +120,7 @@ theorem isLeast_rayleigh_inclusion_mem_orthogonal_span (b : HilbertBasis ℕ �
   · rw [energy_eq_of_mem_formEigenspace (heq n), hb, b.orthonormal.1 n]
     simp
   · rintro _ ⟨v, hv0, hv, rfl⟩
-    have hjv : 0 < ‖P.inclusion v‖ := norm_pos_iff.2 ((map_ne_zero_iff _ P.injective).2 hv0)
+    have hjv := P.norm_inclusion_pos hv0
     refine (le_div_iff₀ (by positivity)).2 (mul_norm_sq_le_energy_of_forall_inner_eq_zero b hb
       (fun _ hk ↦ hlam hk) heq fun k hk ↦ ?_)
     exact Submodule.inner_right_of_mem_orthogonal
@@ -138,7 +137,7 @@ theorem eigenvalue_eq_iSup_iInf_rayleigh (b : HilbertBasis ℕ 𝕜 H) {u : ℕ 
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (n : ℕ) :
     lam n = ⨆ Z : {Z : Submodule 𝕜 H // FiniteDimensional 𝕜 Z ∧ Module.finrank 𝕜 Z = n},
       ⨅ v : {v : V // v ≠ 0 ∧ P.inclusion v ∈ Z.valᗮ}, P.energy v / ‖P.inclusion v‖ ^ 2 := by
-  have hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k) := by simpa only [hb] using b.orthonormal
+  have hu := orthonormal_inclusion_of_hilbertBasis b hb
   obtain ⟨C, hC⟩ := P.bddBelow_range_rayleigh
   -- For every obstacle space `Z`, the infimum is genuine and at most `λₙ`.
   have hinf (Z : {Z : Submodule 𝕜 H // FiniteDimensional 𝕜 Z ∧ Module.finrank 𝕜 Z = n}) :
@@ -147,7 +146,7 @@ theorem eigenvalue_eq_iSup_iInf_rayleigh (b : HilbertBasis ℕ 𝕜 H) {u : ℕ 
     have := Z.property.1
     obtain ⟨v, hv0, hvZ, hv⟩ := exists_ne_zero_inclusion_mem_orthogonal_energy_le
       (fun _ hi ↦ hlam hi) hu heq Z.val Z.property.2.le
-    have hjv : 0 < ‖P.inclusion v‖ := norm_pos_iff.2 ((map_ne_zero_iff _ P.injective).2 hv0)
+    have hjv := P.norm_inclusion_pos hv0
     have hbdd : BddBelow (Set.range fun w : {w : V // w ≠ 0 ∧ P.inclusion w ∈ Z.valᗮ} ↦
         P.energy w / ‖P.inclusion w‖ ^ 2) := ⟨C, by rintro _ ⟨w, rfl⟩; exact hC ⟨w.val, rfl⟩⟩
     exact (ciInf_le hbdd ⟨v, hv0, hvZ⟩).trans
@@ -174,25 +173,6 @@ end MaxMin
 
 section Interlacing
 
-/-- A submodule `M` of dimension `n + d` meets a submodule `L` of codimension at most `d` in a
-subspace containing an `n`-dimensional submodule. -/
-private theorem exists_le_inf_finrank_eq {L M : Submodule 𝕜 V} {n d : ℕ}
-    (hL : Module.rank 𝕜 (V ⧸ L) ≤ d) (hM : Module.finrank 𝕜 M = n + d) :
-    ∃ N ≤ M ⊓ L, Module.finrank 𝕜 N = n := by
-  rcases Nat.eq_zero_or_pos (n + d) with h | h
-  · exact ⟨⊥, bot_le, by rw [finrank_bot]; omega⟩
-  have : FiniteDimensional 𝕜 M := Module.finite_of_finrank_pos (by omega)
-  -- The preimage of `L` in `M` has codimension at most `d` there, and it is `M ⊓ L`.
-  have hq : Module.finrank 𝕜 (M ⧸ L.comap M.subtype) ≤ d :=
-    Module.finrank_le_of_rank_le (Submodule.rank_quotient_comap_le_of_le hL M.subtype)
-  have hsum := (L.comap M.subtype).finrank_quotient_add_finrank
-  rw [Submodule.finrank_comap_subtype, inf_comm] at hsum
-  have : FiniteDimensional 𝕜 ↥(M ⊓ L) := Submodule.finiteDimensional_inf_left M L
-  obtain ⟨N, hN, hNr⟩ := Submodule.exists_le_rank_eq (M := M ⊓ L) (k := n) (by
-    rw [← Module.finrank_eq_rank, Nat.cast_le]
-    omega)
-  exact ⟨N, hN, Module.finrank_eq_of_rank_eq hNr⟩
-
 /-- **Interlacing under finite codimension.** If `L ≤ V` has codimension at most `d`, then for
 every submodule `L'` of `V` with an `(n + d + 1)`-dimensional submodule,
 `rayleighMinMax L n ≤ rayleighMinMax L' (n + d)`. No eigenbasis is assumed. -/
@@ -205,7 +185,7 @@ theorem rayleighMinMax_le_rayleighMinMax_add {L L' : Submodule 𝕜 V} {n d : �
   rw [P.rayleighMinMax_def L' (n + d)]
   refine le_ciInf fun ⟨M, _, hM⟩ ↦ ?_
   have : FiniteDimensional 𝕜 M := Module.finite_of_finrank_pos (by omega)
-  obtain ⟨N, hNML, hN⟩ := exists_le_inf_finrank_eq (M := M) (n := n + 1) hL (by omega)
+  obtain ⟨N, hNML, hN⟩ := Submodule.exists_le_inf_finrank_eq (M := M) (n := n + 1) hL (by omega)
   have : FiniteDimensional 𝕜 N := Module.finite_of_finrank_pos (by omega)
   obtain ⟨w₀, hw₀N, hw₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (Submodule.one_le_finrank_iff.1 (by omega) : N ≠ ⊥)
@@ -223,8 +203,8 @@ theorem eigenvalue_le_rayleighMinMax_of_finiteDimensional_quotient
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {L : Submodule 𝕜 V}
     [FiniteDimensional 𝕜 (V ⧸ L)] (n : ℕ) :
     lam n ≤ P.rayleighMinMax L n := by
-  have hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k) := by simpa only [hb] using b.orthonormal
-  obtain ⟨N, hN, hNr⟩ := exists_le_inf_finrank_eq (L := L) (n := n + 1)
+  have hu := orthonormal_inclusion_of_hilbertBasis b hb
+  obtain ⟨N, hN, hNr⟩ := Submodule.exists_le_inf_finrank_eq (L := L) (n := n + 1)
     (Module.finrank_eq_rank 𝕜 _).ge
     (finrank_span_eq_of_orthonormal hu (n + Module.finrank 𝕜 (V ⧸ L)) |>.trans (by omega))
   exact eigenvalue_le_rayleighMinMax b hb hlam heq ⟨N, hN.trans inf_le_right, hNr⟩
@@ -236,7 +216,7 @@ theorem rayleighMinMax_le_eigenvalue_add (hb : ∀ k, P.inclusion (u k) = b k)
     (hlam : Monotone lam) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {L : Submodule 𝕜 V}
     {d : ℕ} (hL : Module.rank 𝕜 (V ⧸ L) ≤ d) (n : ℕ) :
     P.rayleighMinMax L n ≤ lam (n + d) := by
-  have hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k) := by simpa only [hb] using b.orthonormal
+  have hu := orthonormal_inclusion_of_hilbertBasis b hb
   rw [eigenvalue_eq_rayleighMinMax b hb hlam heq (n + d)]
   exact rayleighMinMax_le_rayleighMinMax_add hL ⟨_, le_top, finrank_span_eq_of_orthonormal hu _⟩
 
@@ -245,26 +225,6 @@ end Interlacing
 /-! ### The counting function -/
 
 section Counting
-
-/-- **Finite multiplicities.** For variational eigenvectors `uₖ` with orthonormal images `j uₖ`
-and eigenvalues `λₖ`, only finitely many indices `k` have `λₖ ≤ t`. -/
-theorem finite_setOf_eigenvalue_le {ι : Type*} {u : ι → V} {lam : ι → ℝ}
-    (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k)) (heq : ∀ k, u k ∈ P.formEigenspace (lam k))
-    (t : ℝ) : {k | lam k ≤ t}.Finite := by
-  have hli : LinearIndependent 𝕜 u :=
-    LinearIndependent.of_comp (P.inclusion : V →ₗ[𝕜] H) hu.linearIndependent
-  -- Each eigenvalue is taken by only finitely many indices.
-  have hfib (μ : ℝ) : {k | lam k = μ}.Finite := by
-    let w : {k | lam k = μ} → P.formEigenspace μ := fun k ↦ ⟨u k, by
-      have h := heq k.val
-      rwa [show lam k.val = μ from k.property] at h⟩
-    have hw : LinearIndependent 𝕜 w :=
-      LinearIndependent.of_comp (P.formEigenspace μ).subtype (hli.comp _ Subtype.val_injective)
-    exact Set.finite_coe_iff.1 hw.finite
-  refine ((P.finite_setOf_formEigenspace_ne_bot_le t).biUnion fun μ _ ↦ hfib μ).subset
-    fun k hk ↦ Set.mem_biUnion (x := lam k) ⟨fun h ↦ ?_, hk⟩ rfl
-  have hk0 : u k ≠ 0 := fun h0 ↦ by simpa [h0] using hu.1 k
-  exact hk0 ((Submodule.eq_bot_iff _).1 h (u k) (heq k))
 
 variable (b : HilbertBasis ℕ 𝕜 H) {u : ℕ → V} {lam : ℕ → ℝ}
 
@@ -275,16 +235,16 @@ theorem eigenvalue_lt_iff_exists_finrank_eq (hb : ∀ k, P.inclusion (u k) = b k
     (hlam : Monotone lam) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (t : ℝ) (n : ℕ) :
     lam n < t ↔ ∃ M : Submodule 𝕜 V, Module.finrank 𝕜 M = n + 1 ∧
       ∀ v ∈ M, v ≠ 0 → P.energy v < t * ‖P.inclusion v‖ ^ 2 := by
-  have hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k) := by simpa only [hb] using b.orthonormal
+  have hu := orthonormal_inclusion_of_hilbertBasis b hb
   refine ⟨fun ht ↦ ⟨_, finrank_span_eq_of_orthonormal hu n, fun v hv hv0 ↦ ?_⟩, ?_⟩
-  · have hjv : 0 < ‖P.inclusion v‖ := norm_pos_iff.2 ((map_ne_zero_iff _ P.injective).2 hv0)
+  · have hjv := P.norm_inclusion_pos hv0
     calc P.energy v ≤ lam n * ‖P.inclusion v‖ ^ 2 :=
           energy_le_mul_norm_sq_of_mem_span (fun _ hi ↦ hlam hi) hu heq hv
       _ < t * ‖P.inclusion v‖ ^ 2 := by gcongr
   · rintro ⟨M, hM, hMt⟩
     obtain ⟨v, hvM, hv0, hv⟩ :=
       exists_mem_ne_zero_mul_norm_sq_le_energy b hb (fun _ hk ↦ hlam hk) heq hM.ge
-    have hjv : 0 < ‖P.inclusion v‖ := norm_pos_iff.2 ((map_ne_zero_iff _ P.injective).2 hv0)
+    have hjv := P.norm_inclusion_pos hv0
     exact lt_of_mul_lt_mul_right (hv.trans_lt (hMt v hvM hv0)) (by positivity)
 
 /-- **The counting function.** Let `j u₀, j u₁, …` be a Hilbert basis of `H` formed by variational
@@ -295,7 +255,7 @@ theorem isGreatest_finrank_energy_lt (hb : ∀ k, P.inclusion (u k) = b k) (hlam
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (t : ℝ) :
     IsGreatest {d | ∃ M : Submodule 𝕜 V, Module.finrank 𝕜 M = d ∧
       ∀ v ∈ M, v ≠ 0 → P.energy v < t * ‖P.inclusion v‖ ^ 2} {n | lam n < t}.ncard := by
-  have hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k) := by simpa only [hb] using b.orthonormal
+  have hu := orthonormal_inclusion_of_hilbertBasis b hb
   -- The indices with `λₙ < t` are finitely many and form an initial segment `{n | n < m}`.
   have hfin : {n | lam n < t}.Finite :=
     (P.finite_setOf_eigenvalue_le hu heq t).subset fun _ (h : _ < t) ↦ (h.le : _ ≤ t)
