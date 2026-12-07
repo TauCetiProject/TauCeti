@@ -19,7 +19,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.BigOperators.Intervals
-import TauCeti.Algebra.Group.Action.Pointwise.Set
+import TauCeti.Algebra.Group.Basic
 import TauCeti.Data.Int.Interval
 import TauCeti.Data.Int.LinearCongruence
 
