@@ -46,7 +46,8 @@ of `L` whose image avoids these finitely many subspaces avoids every `pᵢ`.
 * `Set.Finite.exists_injOn_sum_smul`: over an infinite field, a linear combination of the
   coordinates is injective on a given finite set of families `σ → M`.
 
-The latter specialization of B. H. Neumann's coset-cover lemma is adapted from
+The specialization `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top` of B. H. Neumann's
+coset-cover lemma is adapted from
 `Mei/Algebra/Module/Submodule/Union.lean` in [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
 Original author and copyright: Codex and Mei contributors, respectively.
@@ -147,16 +148,16 @@ theorem exists_injOn_sum_smul {S : Set (σ → M)} (hS : S.Finite) :
   have : Finite S := hS
   -- The coefficient vectors that fail to separate the pair `p`.
   let L : {p : S × S // p.1 ≠ p.2} → (σ → k) →ₗ[k] M := fun p ↦
-    Fintype.linearCombination k fun i ↦ (p.val.1 : σ → M) i - (p.val.2 : σ → M) i
+    Fintype.linearCombination k (p.val.1 : σ → M) - Fintype.linearCombination k (p.val.2 : σ → M)
   obtain ⟨c, hc⟩ := Submodule.exists_forall_notMem_of_forall_ne_top
     (fun p ↦ LinearMap.ker (L p)) fun ⟨⟨a, b⟩, hab⟩ htop ↦ by
       obtain ⟨i, hi⟩ := Function.ne_iff.mp (Subtype.coe_ne_coe.mpr hab)
       have hmem : Pi.single i 1 ∈ LinearMap.ker (L ⟨⟨a, b⟩, hab⟩) := htop ▸ Submodule.mem_top
-      simp only [LinearMap.mem_ker, L, Fintype.linearCombination_apply_single, one_smul] at hmem
-      exact hi (sub_eq_zero.mp hmem)
+      simp only [LinearMap.mem_ker, L, LinearMap.sub_apply, sub_eq_zero,
+        Fintype.linearCombination_apply_single, one_smul] at hmem
+      exact hi hmem
   refine ⟨c, fun a ha b hb hab ↦ by_contra fun hne ↦ hc ⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, by simpa⟩ ?_⟩
-  simp only [LinearMap.mem_ker, L, Fintype.linearCombination_apply, smul_sub,
-    Finset.sum_sub_distrib]
-  exact sub_eq_zero.mpr hab
+  simpa only [LinearMap.mem_ker, L, LinearMap.sub_apply, sub_eq_zero,
+    Fintype.linearCombination_apply] using hab
 
 end Set.Finite

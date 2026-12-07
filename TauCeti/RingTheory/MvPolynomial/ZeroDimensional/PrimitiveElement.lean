@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Nullstellensatz
-import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.FieldTheory.Minpoly.Field
 import TauCeti.Algebra.Module.Submodule.Union
-import TauCeti.FieldTheory.Minpoly.AdjoinSingleton
+import TauCeti.FieldTheory.Minpoly.AlgHom
 
 /-!
 # A linear form generating a zero-dimensional quotient
@@ -17,18 +15,22 @@ import TauCeti.FieldTheory.Minpoly.AdjoinSingleton
 Let `I` be an ideal of `MvPolynomial σ k` over a field `k` whose quotient
 `A = MvPolynomial σ k ⧸ I` is finite-dimensional, and let `K` be a field extension of `k` over
 which `I` has at least `dim A` points (by `card_algHom_le_finrank` it then has exactly `dim A`).
+Each point `a` gives the `k`-algebra homomorphism `A →ₐ[k] K` evaluating at `a`, and the point
+is recovered from the values of this homomorphism at the classes of the variables.
 
+* `Ideal.finite_zeroLocus`: `I` has finitely many points over `K`, since there are finitely
+  many `k`-algebra homomorphisms `A →ₐ[k] K`.
 * `Ideal.aeval_mk_surjective_of_injOn_zeroLocus`: if a polynomial `f` takes pairwise distinct
-  values at the points of `I` over `K`, its class generates `A` as a `k`-algebra. Each point
-  gives a root in `K` of the minimal polynomial of the class of `f`, so that polynomial has degree
-  at least `dim A`, and an element whose minimal polynomial has degree `dim A` generates `A`
-  (`Algebra.adjoin_singleton_eq_top_iff_minpoly_natDegree_eq`).
+  values at the points of `I` over `K`, its class generates `A` as a `k`-algebra. These values
+  are the values of the class of `f` under the evaluation homomorphisms, so this is
+  `TauCeti.aeval_surjective_of_injective_algHom_apply`.
 * `Ideal.exists_surjective_aeval_linearForm`: if `σ` is finite and `k` infinite, some linear form
-  `∑ i, c i • X i` with coefficients in `k` separates the points
+  `ℓ = ∑ i, c i • X i` with coefficients in `k` separates the points
   (`Set.Finite.exists_injOn_sum_smul`), so its class generates `A` and
-  `A ≅ k[T] ⧸ (minpoly k ℓ)`. This is the linear change of coordinates after which an ideal is in
-  shape-lemma position (Sturmfels, *Solving Systems of Polynomial Equations*, p. 15, the sentence
-  before Proposition 2.3).
+  `A ≅ k[T] ⧸ (minpoly k ℓ)`. Such a generator is what the linear change of coordinates before
+  the shape lemma provides (Sturmfels, *Solving Systems of Polynomial Equations*, p. 15, the
+  sentence before Proposition 2.3): a nonzero generating form `ℓ` can be completed to a linear
+  coordinate system whose last coordinate is `ℓ`.
 
 Both hypotheses on the field `k` and on the number of points are needed in the second statement.
 Over `𝔽₂` the ideal `(x² - x, y² - y)` has the four points of `𝔽₂²` and `dim A = 4`, while every
@@ -45,6 +47,20 @@ namespace Ideal
 variable {σ k K : Type*} [Field k] [Field K] [Algebra k K] (I : Ideal (MvPolynomial σ k))
   [Module.Finite k (MvPolynomial σ k ⧸ I)]
 
+variable (K) in
+/-- An ideal of `MvPolynomial σ k` with finite-dimensional quotient `A` has finitely many points
+over a field extension `K` of `k`: a point `a` is determined by the `k`-algebra homomorphism
+`A →ₐ[k] K` evaluating at `a`, and there are finitely many of those (`Finite.algHom`). -/
+theorem finite_zeroLocus : (zeroLocus K I).Finite := by
+  let φ (a : zeroLocus K I) : MvPolynomial σ k ⧸ I →ₐ[k] K :=
+    Quotient.liftₐ I (aeval a.val) (mem_zeroLocus_iff.mp a.property)
+  -- The evaluation homomorphism at a point `a` sends the class of `X i` to `a i`.
+  have hφ (a : zeroLocus K I) (i : σ) : φ a (Quotient.mk I (X i)) = a.val i :=
+    ((Quotient.liftₐ_apply ..).trans (Quotient.lift_mk ..)).trans (aeval_X ..)
+  refine Set.finite_coe_iff.mp (Finite.of_injective φ fun a b hab ↦ ?_)
+  ext i
+  rw [← hφ a, ← hφ b, hab]
+
 /-- Let `I` be an ideal of `MvPolynomial σ k` with finite-dimensional quotient `A`, having at
 least `dim A` points over a field extension `K` of `k`. If a polynomial `f` takes pairwise
 distinct values at these points, the class of `f` generates `A` as a `k`-algebra. -/
@@ -52,47 +68,24 @@ theorem aeval_mk_surjective_of_injOn_zeroLocus (f : MvPolynomial σ k)
     (hcard : finrank k (MvPolynomial σ k ⧸ I) ≤ Nat.card (zeroLocus K I))
     (hinj : (zeroLocus K I).InjOn fun a ↦ aeval a f) :
     Function.Surjective (Polynomial.aeval (R := k) (Ideal.Quotient.mk I f)) := by
-  classical
-  set x := Ideal.Quotient.mk I f
-  rw [← AlgHom.range_eq_top, ← Algebra.adjoin_singleton_eq_range_aeval,
-    Algebra.adjoin_singleton_eq_top_iff_minpoly_natDegree_eq]
-  refine le_antisymm (minpoly.natDegree_le x) (hcard.trans ?_)
-  rcases (zeroLocus K I).finite_or_infinite with hfin | hinf
-  swap
-  · have := hinf.to_subtype
-    simp [Nat.card_eq_zero_of_infinite]
-  have hp : (minpoly k x).map (algebraMap k K) ≠ 0 :=
-    (Polynomial.map_ne_zero_iff (algebraMap k K).injective).mpr
-      (minpoly.ne_zero (Algebra.IsIntegral.isIntegral x))
-  -- The value of `f` at a point `a` is a root of the minimal polynomial of its class.
-  have hroot (a : σ → K) (ha : a ∈ zeroLocus K I) :
-      aeval a f ∈ ((minpoly k x).map (algebraMap k K)).roots := by
-    let φ := Ideal.Quotient.liftₐ I (aeval a) ha
-    have hφ : φ x = aeval a f := Ideal.Quotient.liftₐ_apply _ _ _ _
-    rw [Polynomial.mem_roots hp, Polynomial.IsRoot.def, Polynomial.eval_map_algebraMap, ← hφ,
-      Polynomial.aeval_algHom_apply, minpoly.aeval, map_zero]
-  calc Nat.card (zeroLocus K I) = (hfin.toFinset.image fun a ↦ aeval a f).card := by
-        rw [Finset.card_image_of_injOn (by simpa using hinj), Nat.card_eq_card_finite_toFinset]
-    _ ≤ ((minpoly k x).map (algebraMap k K)).natDegree :=
-        Polynomial.card_le_degree_of_subset_roots fun y hy ↦ by
-          obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hy
-          exact hroot a (hfin.mem_toFinset.mp ha)
-    _ = (minpoly k x).natDegree := Polynomial.natDegree_map _
+  -- The evaluation homomorphism at a point `a` sends the class of `f` to `aeval a f`.
+  let φ (a : zeroLocus K I) : MvPolynomial σ k ⧸ I →ₐ[k] K :=
+    Quotient.liftₐ I (aeval a.val) (mem_zeroLocus_iff.mp a.property)
+  have hφ (a : zeroLocus K I) : φ a (Quotient.mk I f) = aeval a.val f :=
+    (Quotient.liftₐ_apply ..).trans (Quotient.lift_mk ..)
+  refine TauCeti.aeval_surjective_of_injective_algHom_apply φ hcard fun a b hab ↦ ?_
+  exact Subtype.ext (hinj a.property b.property ((hφ a).symm.trans (hab.trans (hφ b))))
 
-/-- **A linear change of coordinates.** Let `I` be an ideal of `MvPolynomial σ k`, with `σ`
-finite and `k` infinite, whose quotient `A` is finite-dimensional and has at least `dim A` points
-over a field extension `K` of `k`. Then some linear form `ℓ = ∑ i, c i • X i` with coefficients in
-`k` generates `A` as a `k`-algebra. -/
+/-- **A generating linear form.** Let `I` be an ideal of `MvPolynomial σ k`, with `σ` finite and
+`k` infinite, whose quotient `A` is finite-dimensional and has at least `dim A` points over a
+field extension `K` of `k`. Then some linear form `ℓ = ∑ i, c i • X i` with coefficients in `k`
+generates `A` as a `k`-algebra. -/
 theorem exists_surjective_aeval_linearForm [Fintype σ] [Infinite k]
     (hcard : finrank k (MvPolynomial σ k ⧸ I) ≤ Nat.card (zeroLocus K I)) :
     ∃ c : σ → k, Function.Surjective
       (Polynomial.aeval (R := k) (Ideal.Quotient.mk I (∑ i, C (c i) * X i))) := by
-  rcases (zeroLocus K I).finite_or_infinite with hfin | hinf
-  · obtain ⟨c, hc⟩ := hfin.exists_injOn_sum_smul (k := k)
-    refine ⟨c, I.aeval_mk_surjective_of_injOn_zeroLocus _ hcard ?_⟩
-    simpa [Algebra.smul_def] using hc
-  · have := hinf.to_subtype
-    rw [Nat.card_eq_zero_of_infinite, Nat.le_zero, Module.finrank_zero_iff] at hcard
-    exact ⟨0, fun y ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+  obtain ⟨c, hc⟩ := (I.finite_zeroLocus K).exists_injOn_sum_smul (k := k)
+  refine ⟨c, I.aeval_mk_surjective_of_injOn_zeroLocus _ hcard ?_⟩
+  simpa [Algebra.smul_def] using hc
 
 end Ideal
