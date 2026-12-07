@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Probability.Distributions.Bernoulli
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppedValue
@@ -256,7 +257,7 @@ every such stopping time earns `1` in expectation, while the expected maximum is
 theorem prophet_inequality_sharp {c : ℝ} (hc : c < 2) :
     ∃ (μ : Measure Bool) (_ : IsProbabilityMeasure μ) (X : ℕ → Bool → ℝ)
       (hX : ∀ i, StronglyMeasurable (X i)),
-      IndepFun (X 0) (X 1) μ ∧ (∀ i, 0 ≤ X i) ∧
+      iIndepFun (fun i : Fin 2 ↦ X i) μ ∧ (∀ i, 0 ≤ X i) ∧
       ∀ τ : Bool → WithTop ℕ, IsStoppingTime (Filtration.natural X hX) τ → (∀ ω, τ ω ≤ 1) →
         c * μ[stoppedValue X τ] < μ[fun ω ↦ max (X 0 ω) (X 1 ω)] := by
   have hc' : 0 < 2 - c := sub_pos.2 hc
@@ -269,12 +270,11 @@ theorem prophet_inequality_sharp {c : ℝ} (hc : c < 2) :
     simp [μ, integral_bernoulliMeasure, p]
   let X : ℕ → Bool → ℝ := fun i ω ↦ if i = 0 then 1 else if i = 1 ∧ ω = true then B else 0
   have hXm (i : ℕ) : StronglyMeasurable (X i) := Measurable.of_discrete.stronglyMeasurable
-  have hX0 : X 0 = fun _ ↦ 1 := by
-    ext ω
-    simp [X]
   refine ⟨μ, inferInstance, X, hXm, ?_, fun i ω ↦ ?_, fun τ hτ hτ1 ↦ ?_⟩
-  · rw [hX0]
-    exact indepFun_const_left _ _
+  · -- Only `X 1` is nonconstant.
+    refine Probability.iIndepFun_of_ae_eq_const_outside_subsingleton (s := {1})
+      Set.subsingleton_singleton fun i hi ↦ ⟨1, ae_of_all _ fun ω ↦ ?_⟩
+    fin_cases i <;> simp_all [X]
   · simp only [X, Pi.zero_apply]
     split_ifs <;> linarith
   -- The σ-algebra at time `0` is trivial, so every admissible stopping time is constant.
