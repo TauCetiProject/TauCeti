@@ -56,7 +56,7 @@ embeddings of `K`, `TauCeti.GlobalNumberFields.AlgebraicInfinityType.embeddingCh
   `∏_σ σ(x) ^ k_σ`.
 * `TauCeti.algebraicCharacter_self`, `TauCeti.mem_algebraicCharacters_self_iff`: the algebraic
   characters of `Fˣ` are the integer powers of the structure map.
-* `TauCeti.algebraicCharacter_one`: when `E` receives `[K : F]` embeddings of a finite separable
+* `TauCeti.algebraicCharacter_one`: when `E` receives `[K : F]` embeddings of a finite extension
   `K / F`, the exponent `1` at every embedding gives the norm `N_{K/F}`.
 
 ## Implementation notes
@@ -216,10 +216,10 @@ end Self
 section Field
 
 variable {F K E : Type*} [Field F] [Field K] [Field E] [Algebra F K] [Algebra F E]
-  [FiniteDimensional F K] [Algebra.IsSeparable F K] [Fintype (K →ₐ[F] E)]
+  [FiniteDimensional F K] [Fintype (K →ₐ[F] E)]
 
 /-- **The norm is an algebraic character.** If `E` receives `[K : F]` embeddings of a finite
-separable `K / F`, the algebraic character with exponent `1` at every embedding is the norm
+extension `K / F`, the algebraic character with exponent `1` at every embedding is the norm
 `N_{K/F}`, read in `E`. -/
 theorem algebraicCharacter_one (hE : Fintype.card (K →ₐ[F] E) = Module.finrank F K) :
     algebraicCharacter F K E 1 =

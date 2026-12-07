@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Fin.Basic
 public import TauCeti.NumberTheory.Padics.NormUnitPartCharacter
+public import TauCeti.Order.Preorder.Finite
 public import TauCeti.RingTheory.AlgebraicCharacter
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
@@ -63,27 +64,28 @@ section Shift
 variable {ι κ : Type*} [Fintype ι] [LinearOrder κ]
 
 /-- The shift `θ^P` of a parabolic with blocks given by `b : ι → κ`: its value at `i` is minus the
-number of indices in blocks strictly before the block of `i`. For the standard parabolic of
+number of indices in blocks strictly before the block of `i`, the strict rank
+`TauCeti.strictRank b i`. For the standard parabolic of
 `GL_n` with Levi blocks of sizes `n_1, …, n_r`, read through the monotone block map, it is
 `-(n_1 + ⋯ + n_{k-1})` on the `k`-th block. -/
 def blockShift (b : ι → κ) (i : ι) : ℤ :=
-  -((Finset.univ.filter fun j ↦ b j < b i).card : ℤ)
+  -(strictRank b i : ℤ)
 
 /-- The value of `θ^P` at `i` is minus the number of indices in earlier blocks. -/
 theorem blockShift_apply (b : ι → κ) (i : ι) :
-    blockShift b i = -((Finset.univ.filter fun j ↦ b j < b i).card : ℤ) :=
+    blockShift b i = -(strictRank b i : ℤ) :=
   (rfl)
 
 /-- `θ^P` is constant on each block. -/
 theorem blockShift_eq_of_eq {b : ι → κ} {i j : ι} (h : b i = b j) :
     blockShift b i = blockShift b j := by
-  simp only [blockShift_apply, h]
+  simp only [blockShift_apply, strictRank_def, h]
 
 /-- For a single block, the parabolic of `G` itself, `θ^G = 0`. -/
 @[simp]
 theorem blockShift_of_subsingleton [Subsingleton κ] (b : ι → κ) : blockShift b = 0 := by
   ext i
-  simp [blockShift_apply, Subsingleton.elim (b _) (b i)]
+  simp [blockShift_apply, strictRank_def, Subsingleton.elim (b _) (b i)]
 
 end Shift
 
@@ -104,7 +106,7 @@ theorem weightShift_apply (i : Fin n) : weightShift n i = -(i : ℤ) :=
 @[simp]
 theorem blockShift_id : blockShift (id : Fin n → Fin n) = weightShift n := by
   ext i
-  rw [blockShift_apply, weightShift_apply]
+  rw [blockShift_apply, weightShift_apply, strictRank_def]
   simp only [id_eq]
   rw [Finset.filter_gt_eq_Iio, Fin.card_Iio]
 
@@ -198,7 +200,8 @@ theorem inv_normAbsCharacter_zpow_mul_algebraicCharacter_sub
   simp only [MonoidHom.mul_apply, MonoidHom.zpow_apply, MonoidHom.inv_apply,
     algebraicCharacter_apply, Pi.one_apply, zpow_one, zpow_sub, mul_zpow, inv_zpow, mul_inv,
     Finset.prod_mul_distrib, Finset.prod_inv_distrib, Finset.prod_zpow]
-  simp only [mul_comm, mul_assoc]
+  rw [mul_left_comm]
+  exact congrArg (_ * ·) (mul_comm _ _)
 
 /-- **`η z^λ = z^h (ε⁻¹ ∘ θ)`.** If `E` receives all `[L : ℚ_p]` embeddings of `L`, then for
 Hodge–Tate–Sen weights `h` and `λ = h - θ`, the characters `η z^λ` and `z^h (ε⁻¹ ∘ θ)` of the
