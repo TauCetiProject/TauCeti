@@ -22,8 +22,9 @@ When `C` is finitely generated, the pointwise topology is discrete, and `Hom_pt(
 discrete `G`-module `TauCeti.InternalHom G C A` of additive maps with the conjugation action
 (`TauCeti.PointwiseHom.topRepIsoInternalHom`). This file transports the splitting class
 along that isomorphism to a class `[γ]` in the continuous cohomology `H¹(G, Hom(C, A))` of a
-discrete module, and proves that the connecting map `δ : Hᵐ(G, C) → Hᵐ⁺¹(G, A)` is the cup
-product with it formed with the discrete evaluation pairing `TauCeti.InternalHom.evalPairing`:
+discrete module, and proves that, over a compact group, the connecting map
+`δ : Hᵐ(G, C) → Hᵐ⁺¹(G, A)` is the cup product with it formed with the discrete evaluation pairing
+`TauCeti.InternalHom.evalPairing`:
 
 ```text
 δ x = [γ] ⌣ x.
@@ -42,12 +43,14 @@ product of discrete modules; it covers every finite `C`.
 
 ## Main statements
 
+* `TauCeti.ContCohomology.DiscreteShortExact.coeffMap_inv_discreteSplittingClass`: the class is
+  carried back to the pointwise splitting class.
 * `TauCeti.ContCohomology.DiscreteShortExact.discreteSplittingClass_eq`: the class is that of the
   discrete splitting cochain of any additive section.
 * `TauCeti.ContCohomology.DiscreteShortExact.discreteSplittingClass_eq_zero_iff`: the class
   vanishes exactly when there is an equivariant additive section.
 * `TauCeti.ContCohomology.DiscreteShortExact.delta_eq_cup_discreteSplittingClass`:
-  `δ x = [γ] ⌣ x` in every degree, for the discrete evaluation pairing.
+  `δ x = [γ] ⌣ x` in every degree over a compact group, for the discrete evaluation pairing.
 
 ## References
 
@@ -111,37 +114,49 @@ noncomputable def discreteSplittingClass [Nonempty S.AddSection] :
     continuousCohomology 1 (ofDiscreteModule ℤ G (InternalHom G C A)) :=
   coeffMap (PointwiseHom.topRepIsoInternalHom G C A).hom 1 S.splittingClass
 
+/-- The discrete splitting class is the image of the pointwise splitting class under the
+coefficient map of `TauCeti.PointwiseHom.topRepIsoInternalHom`. -/
+theorem discreteSplittingClass_def [Nonempty S.AddSection] :
+    S.discreteSplittingClass =
+      coeffMap (PointwiseHom.topRepIsoInternalHom G C A).hom 1 S.splittingClass := by
+  rw [discreteSplittingClass]
+
+/-- The inverse of `TauCeti.PointwiseHom.topRepIsoInternalHom` carries the discrete splitting class
+back to the pointwise splitting class. -/
+@[simp]
+theorem coeffMap_inv_discreteSplittingClass [Nonempty S.AddSection] :
+    coeffMap (PointwiseHom.topRepIsoInternalHom G C A).inv 1 S.discreteSplittingClass =
+      S.splittingClass := by
+  rw [discreteSplittingClass_def, ← ConcreteCategory.comp_apply, ← coeffMap_comp, Iso.hom_inv_id,
+    coeffMap_id, ConcreteCategory.id_apply]
+
 /-- The discrete splitting class is the class of the discrete splitting cochain of any additive
 section. -/
 theorem discreteSplittingClass_eq [Nonempty S.AddSection] (s : S.AddSection) :
     S.discreteSplittingClass = (ofDiscreteModule ℤ G (InternalHom G C A)).cochainClass 1
       (S.discreteSplittingCochain s) (S.d_discreteSplittingCochain s) := by
-  rw [discreteSplittingClass, S.splittingClass_eq s, coeffMap_def]
+  rw [discreteSplittingClass_def, S.splittingClass_eq s, coeffMap_def]
   exact map_cochainClass (ContinuousMonoidHom.id G) _ _ _
 
 /-- **The discrete splitting class vanishes exactly when the sequence has an equivariant additive
 section.** -/
 theorem discreteSplittingClass_eq_zero_iff [Nonempty S.AddSection] :
     S.discreteSplittingClass = 0 ↔ ∃ s : S.AddSection, ∀ (g : G) (c : C), s (g • c) = g • s c := by
-  rw [← S.splittingClass_eq_zero_iff, discreteSplittingClass]
-  -- the coefficient map of an isomorphism is injective, with inverse that of the inverse
-  set e := PointwiseHom.topRepIsoInternalHom G C A
+  rw [← S.splittingClass_eq_zero_iff]
   constructor
   · intro h
-    have h' := congrArg (coeffMap e.inv 1) h
-    rwa [← ConcreteCategory.comp_apply, ← coeffMap_comp, e.hom_inv_id, coeffMap_id,
-      ConcreteCategory.id_apply, _root_.map_zero] at h'
+    rw [← S.coeffMap_inv_discreteSplittingClass, h, _root_.map_zero]
   · intro h
-    rw [h, _root_.map_zero]
+    rw [discreteSplittingClass_def, h, _root_.map_zero]
 
 variable [CompactSpace G]
 
 /-- **The connecting map is the cup product with the discrete splitting class**
-(Harpaz–Wittenberg, Lemma 5.5): for a short exact sequence `0 → A → B → C → 0` of discrete
-`G`-modules that splits additively, with `C` finitely generated, the connecting map
-`δ : Hᵐ(G, C) → Hᵐ⁺¹(G, A)` is `x ↦ [γ] ⌣ x`, for the splitting class `[γ] ∈ H¹(G, Hom(C, A))` of
-the discrete module `Hom(C, A)` and the cup product formed with the discrete evaluation pairing
-`Hom(C, A) × C → A`, transported from degree `1 + m` to `m + 1`. -/
+(Harpaz–Wittenberg, Lemma 5.5): for a compact group `G` and a short exact sequence
+`0 → A → B → C → 0` of discrete `G`-modules that splits additively, with `C` finitely generated,
+the connecting map `δ : Hᵐ(G, C) → Hᵐ⁺¹(G, A)` is `x ↦ [γ] ⌣ x`, for the splitting class
+`[γ] ∈ H¹(G, Hom(C, A))` of the discrete module `Hom(C, A)` and the cup product formed with the
+discrete evaluation pairing `Hom(C, A) × C → A`, transported from degree `1 + m` to `m + 1`. -/
 theorem delta_eq_cup_discreteSplittingClass [Nonempty S.AddSection] (m : ℕ)
     (x : continuousCohomology m (ofDiscreteModule ℤ G C)) :
     (S.delta m).hom x = (degreeCast (ofDiscreteModule ℤ G A) (Nat.add_comm 1 m)).hom

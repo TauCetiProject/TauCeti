@@ -227,8 +227,8 @@ noncomputable def topRepIsoInternalHom :
           continuous_of_discreteTopology⟩
       isIntertwining' g := ContinuousLinearMap.ext fun f => by
         simp only [ContinuousLinearMap.comp_apply, contRepresentation_apply]
-        -- the operator of `g` on `ofDiscreteModule` is `g • ·`
-        exact toInternalHom_smul g f }
+        -- `simp` cannot match `ofDiscreteModule_ρ_apply_apply` through the carrier, so cite it
+        exact (toInternalHom_smul g f).trans (ofDiscreteModule_ρ_apply_apply g _).symm }
   inv := TopRep.ofHom (ρ := (ofDiscreteModule ℤ G (InternalHom G M N)).ρ)
     (σ := contRepresentation G M N)
     { toContinuousLinearMap :=
@@ -236,9 +236,10 @@ noncomputable def topRepIsoInternalHom :
           continuous_of_discreteTopology⟩
       isIntertwining' g := ContinuousLinearMap.ext fun f => by
         simp only [ContinuousLinearMap.comp_apply, contRepresentation_apply]
+        refine (congrArg _
+          (ofDiscreteModule_ρ_apply_apply (R := ℤ) (M := InternalHom G M N) g f)).trans ?_
         apply toInternalHom.injective
         rw [toInternalHom_smul]
-        -- the operator of `g` on `ofDiscreteModule` is `g • ·`
         exact (toInternalHom.apply_symm_apply _).trans
           (congrArg (g • ·) (toInternalHom.apply_symm_apply f).symm) }
   hom_inv_id := by ext f; exact toInternalHom.symm_apply_apply f
