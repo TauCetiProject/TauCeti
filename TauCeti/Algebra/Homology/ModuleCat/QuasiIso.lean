@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.QuasiIso
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.GradedCochainComplex
 import TauCeti.Algebra.Module.GradedModule.Internal
@@ -43,6 +44,8 @@ homogeneous ones (`TauCeti.quasiIso_gradedCochainComplexHom_iff_forall_exists`).
 * `ChainComplex.quasiIsoAt_of_surjective_of_injective`: a chain map of complexes indexed by `ℕ`
   that is bijective in degree `q`, surjective in degree `q + 1` and injective in degree `q - 1` is
   a quasi-isomorphism in degree `q`.
+* `ChainComplex.finrank_homology_eq_of_surjective_of_injective`: such a chain map keeps the rank
+  of the homology in degree `q`.
 * `HomologicalComplex.moduleCat_quasiIso_of_forall_exists`: a chain map that restricts to
   quasi-isomorphisms on a directed exhaustion of its source and target by subcomplexes is a
   quasi-isomorphism.
@@ -219,6 +222,16 @@ theorem quasiIsoAt_of_surjective_of_injective {K L : ChainComplex (ModuleCat R) 
     rw [hk]
     exact (ModuleCat.mono_iff_injective _).2 hinj₁
   exact HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono f q
+
+/-- A chain map of complexes of modules that is bijective in degree `q`, surjective in degree
+`q + 1` and injective in degree `q - 1` keeps the rank of the homology in degree `q`. -/
+theorem finrank_homology_eq_of_surjective_of_injective {K L : ChainComplex (ModuleCat R) ℕ}
+    (f : K ⟶ L) {q : ℕ} (hsurj₁ : Function.Surjective (f.f (q + 1)).hom)
+    (hsurj : Function.Surjective (f.f q).hom) (hinj : Function.Injective (f.f q).hom)
+    (hinj₁ : Function.Injective (f.f (q - 1)).hom) :
+    Module.finrank R (L.homology q) = Module.finrank R (K.homology q) := by
+  have := quasiIsoAt_of_surjective_of_injective f hsurj₁ hsurj hinj hinj₁
+  exact (isoOfQuasiIsoAt f q).toLinearEquiv.finrank_eq.symm
 
 end ChainComplex
 

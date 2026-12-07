@@ -46,12 +46,10 @@ Rank--nullity in each degree also controls a chain map `f : K ⟶ L` that is inj
 degree and bijective in every degree except `m + 1`, where `dim L_{m+1} = dim K_{m+1} + 1`: either
 `dim H_{m+1}` goes up by one, or `dim H_m` goes down by one, and no other homology dimension changes
 (`ChainComplex.finrank_homology_eq_add_one_or_add_one_eq`). For simplicial chain complexes this is
-the dichotomy of positive and negative simplices. The homology dimension in degree `q` does not
-change when `f` is bijective in degree `q`, surjective in degree `q + 1` and injective in degree
-`q - 1`, over any ring: `f` is then a quasi-isomorphism in degree `q`
-(`ChainComplex.quasiIsoAt_of_surjective_of_injective`,
-`ChainComplex.finrank_homology_eq_of_surjective_of_injective`). This is the case of complexes of
-modules indexed by `ℕ` of `HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono`.
+the dichotomy of positive and negative simplices. The proof uses that the homology dimension in
+degree `q` does not change when `f` is bijective in degree `q`, surjective in degree `q + 1` and
+injective in degree `q - 1` (`ChainComplex.finrank_homology_eq_of_surjective_of_injective`, in
+`TauCeti.Algebra.Homology.ModuleCat.QuasiIso`).
 
 Over any ring, both Euler characteristics of a complex indexed by `ℕ` unfold to the alternating
 sums `∑ᶠ i, (-1)ⁱ · finrank` (`ChainComplex.eulerChar_eq_finsum_finrank` and
@@ -94,17 +92,6 @@ theorem homologyEulerChar_eq_finsum_finrank :
     K.homologyEulerChar = ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank R (K.homology i) := by
   simp only [HomologicalComplex.homologyEulerChar, GradedObject.eulerChar,
     ComplexShape.eulerCharSignsDownNat_χ, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
-
-variable {K} in
-/-- A chain map of complexes of modules that is bijective in degree `q`, surjective in degree
-`q + 1` and injective in degree `q - 1` keeps the rank of the homology in degree `q`. -/
-theorem finrank_homology_eq_of_surjective_of_injective {L : ChainComplex (ModuleCat.{v} R) ℕ}
-    (f : K ⟶ L) {q : ℕ} (hsurj₁ : Function.Surjective (f.f (q + 1)).hom)
-    (hsurj : Function.Surjective (f.f q).hom) (hinj : Function.Injective (f.f q).hom)
-    (hinj₁ : Function.Injective (f.f (q - 1)).hom) :
-    finrank R (L.homology q) = finrank R (K.homology q) := by
-  have := quasiIsoAt_of_surjective_of_injective f hsurj₁ hsurj hinj hinj₁
-  exact (isoOfQuasiIsoAt f q).toLinearEquiv.finrank_eq.symm
 
 end Ring
 

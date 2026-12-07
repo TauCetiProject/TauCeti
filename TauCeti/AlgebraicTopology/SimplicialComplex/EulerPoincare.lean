@@ -11,7 +11,6 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.AlgebraicTopology.SimplicialComplex.InducedChainMap
 import TauCeti.Algebra.Homology.EulerCharacteristic.ChainComplex
-import TauCeti.Algebra.Homology.ModuleCat.Finrank
 
 /-!
 # The Euler–Poincaré formula and positive and negative simplices
