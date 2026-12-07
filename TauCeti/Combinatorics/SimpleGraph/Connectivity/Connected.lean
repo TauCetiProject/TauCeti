@@ -27,6 +27,10 @@ Deleting any vertex leaves each connected component not containing it as a singl
 
 * `SimpleGraph.Reachable.apply_eq_apply`: a function constant along the edges is constant along
   reachability.
+* `SimpleGraph.ConnectedComponent.funEquiv`: the functions on the connected components are the
+  functions on the vertices that are constant along the edges.
+* `SimpleGraph.natCard_subtype_forall_adj_eq`: with finitely many components, those functions
+  number `Nat.card β` raised to the number of components.
 * `SimpleGraph.connected_of_exists_adj_lt`: a graph on a type with a well-founded `<`, in which
   every vertex other than `v₀` has an adjacent vertex below it, is connected.
 * `SimpleGraph.ConnectedComponent.exists_adj_toSimpleGraph`: in a nontrivial connected component,
@@ -165,6 +169,39 @@ theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → �
   induction p with
   | nil => rfl
   | cons hadj _ ih => exact (hf hadj).trans ih
+
+/-- The functions on the connected components of a graph are the functions on its vertices that
+are constant along its edges. -/
+def ConnectedComponent.funEquiv {V : Type*} (G : SimpleGraph V) (β : Type*) :
+    (G.ConnectedComponent → β) ≃ {f : V → β // ∀ ⦃v w : V⦄, G.Adj v w → f v = f w} where
+  toFun g := ⟨fun v ↦ g (G.connectedComponentMk v), fun _ _ h ↦
+    congrArg g (ConnectedComponent.connectedComponentMk_eq_of_adj h)⟩
+  invFun f := ConnectedComponent.lift f.val fun _ _ p _ ↦ p.reachable.apply_eq_apply f.property
+  left_inv _ := funext fun c ↦ c.ind fun _ ↦ rfl
+  right_inv _ := rfl
+
+/-- `ConnectedComponent.funEquiv` evaluates a function on components at the component of a
+vertex. -/
+@[simp]
+theorem ConnectedComponent.funEquiv_apply_coe {V : Type*} (G : SimpleGraph V) {β : Type*}
+    (g : G.ConnectedComponent → β) (v : V) :
+    (ConnectedComponent.funEquiv G β g).val v = g (G.connectedComponentMk v) := (rfl)
+
+/-- The inverse of `ConnectedComponent.funEquiv` takes at the component of a vertex the value at
+that vertex. -/
+@[simp]
+theorem ConnectedComponent.funEquiv_symm_apply_mk {V : Type*} (G : SimpleGraph V) {β : Type*}
+    (f : {f : V → β // ∀ ⦃v w : V⦄, G.Adj v w → f v = f w}) (v : V) :
+    (ConnectedComponent.funEquiv G β).symm f (G.connectedComponentMk v) = f.val v := (rfl)
+
+/-- If a graph has finitely many connected components, the functions on its vertices that are
+constant along its edges number `Nat.card β` raised to the number of components. -/
+theorem natCard_subtype_forall_adj_eq {V : Type*} (G : SimpleGraph V) (β : Type*)
+    [Finite G.ConnectedComponent] :
+    Nat.card {f : V → β // ∀ ⦃v w : V⦄, G.Adj v w → f v = f w} =
+      Nat.card β ^ Nat.card G.ConnectedComponent := by
+  rw [← Nat.card_congr (ConnectedComponent.funEquiv G β), Nat.card_fun]
+
 section
 
 variable {V : Type*} [LT V] [WellFoundedLT V] {G : SimpleGraph V}
