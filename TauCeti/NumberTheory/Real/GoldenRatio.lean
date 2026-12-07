@@ -34,7 +34,8 @@ and `q` that are not both zero, which holds because the product is the nonzero i
   `⌊φ⌋ = 1`, `Int.fract φ = φ - 1`, and `φ` is a fixed point of the Gauss map
   `x ↦ (Int.fract x)⁻¹`.
 * `TauCeti.aroots_X_sq_sub_X_sub_one`: the complex roots of `X² - X - 1` are `φ` and `ψ`.
-* `TauCeti.inv_goldenRatio_eq_goldenRatio_sub_one`: `φ⁻¹ = φ - 1`.
+* `TauCeti.inv_goldenRatio_eq_goldenRatio_sub_one`, `TauCeti.inv_goldenRatio_sq`: `φ⁻¹ = φ - 1`
+  and `φ⁻¹ ^ 2 = 1 - φ⁻¹`.
 * `TauCeti.inv_goldenRatio_pow_add_two_add_pow_add_one`,
   `TauCeti.goldenRatio_sq_mul_inv_goldenRatio_pow_add_two`:
   `φ⁻¹ ^ (n + 2) + φ⁻¹ ^ (n + 1) = φ⁻¹ ^ n` and `φ ^ 2 * φ⁻¹ ^ (n + 2) = φ⁻¹ ^ n`.
@@ -61,6 +62,11 @@ open scoped goldenRatio
 /-- The inverse of the golden ratio is `φ⁻¹ = φ - 1`. -/
 theorem inv_goldenRatio_eq_goldenRatio_sub_one : φ⁻¹ = φ - 1 := by
   rw [Real.inv_goldenRatio, ← Real.one_sub_goldenConj]
+  ring
+
+/-- The square of the inverse of the golden ratio is `φ⁻¹ ^ 2 = 1 - φ⁻¹`. -/
+theorem inv_goldenRatio_sq : φ⁻¹ ^ 2 = 1 - φ⁻¹ := by
+  rw [Real.inv_goldenRatio, neg_sq, Real.goldenConj_sq]
   ring
 
 /-- The powers of `φ⁻¹` satisfy the Fibonacci recurrence:
