@@ -21,7 +21,8 @@ observables add, as do the means of measurable additive observables in `ℝ` or 
 variances of measurable additive real observables, and their absolute moments of order `p ≥ 1`
 admit bounds of order `n ^ p` in the number `n` of summands. For `0 < p ≤ 1`, the bound is linear
 in `n`. These bounds permit integration over a random number of summands, without requiring
-exponential moments of the base measure.
+exponential moments of the base measure. Already for the convolution of two probability measures,
+the lower integrals of a measurable additive observable in `[0, ∞]` add.
 
 The moment-generating function of a measurable additive real observable under an `n`-fold
 convolution power of an s-finite measure is the `n`th power of its moment-generating function
@@ -210,6 +211,17 @@ theorem covariance_convolutionPower (μ : Measure E) [IsProbabilityMeasure μ]
       · simp
     _ = _ := by simp
 
+/-- The lower integral of a measurable additive observable with values in `[0, ∞]` under the
+convolution of two probability measures is the sum of its lower integrals under the factors. -/
+theorem lintegral_addMonoidHom_conv (μ ν : Measure α) [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (f : α →+ ℝ≥0∞) (hf : Measurable f) :
+    ∫⁻ x, f x ∂(μ ∗ ν) = ∫⁻ x, f x ∂μ + ∫⁻ x, f x ∂ν := by
+  have hx (x : α) : ∫⁻ y, f (x + y) ∂ν = f x + ∫⁻ y, f y ∂ν := by
+    simp only [map_add]
+    rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
+  simp only [lintegral_conv hf, hx]
+  rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one]
+
 /-- The lower integral of a measurable additive observable with values in `[0, ∞]` under a
 convolution power is the number of summands times its lower integral under `μ`. -/
 theorem lintegral_addMonoidHom_convolutionPower (μ : Measure α) [IsProbabilityMeasure μ]
@@ -218,12 +230,8 @@ theorem lintegral_addMonoidHom_convolutionPower (μ : Measure α) [IsProbability
   induction n with
   | zero => simp [lintegral_dirac' _ hf]
   | succ n ih =>
-    have hx (x : α) : ∫⁻ y, f (x + y) ∂μ = f x + ∫⁻ y, f y ∂μ := by
-      simp only [map_add]
-      rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
-    simp only [lintegral_convolutionPower_succ _ _ _ hf, hx]
-    rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one, ih,
-      Nat.cast_succ, add_mul, one_mul]
+    rw [convolutionPower_succ, lintegral_addMonoidHom_conv _ _ f hf, ih, Nat.cast_succ, add_mul,
+      one_mul]
 
 section AddMonoidHom
 

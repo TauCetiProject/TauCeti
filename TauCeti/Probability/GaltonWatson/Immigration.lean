@@ -117,13 +117,8 @@ variable [IsProbabilityMeasure ν] [IsProbabilityMeasure ρ]
 theorem lintegral_immigrationKernel_apply (j : ℕ) :
     ∫⁻ k, (k : ℝ≥0∞) ∂ν.immigrationKernel ρ j =
       j * ν.offspringMean + ∫⁻ k, (k : ℝ≥0∞) ∂ρ := by
-  rw [immigrationKernel_apply, lintegral_conv (measurable_of_countable _)]
-  have hx (x : ℕ) : ∫⁻ y, ((x + y : ℕ) : ℝ≥0∞) ∂ρ = x + ∫⁻ y, (y : ℝ≥0∞) ∂ρ := by
-    simp only [Nat.cast_add]
-    rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
-  simp only [hx]
-  rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one,
-    ← gwKernel_apply, lintegral_gwKernel_apply]
+  simpa [← gwKernel_apply, lintegral_gwKernel_apply] using lintegral_addMonoidHom_conv
+    (ν.convolutionPower j) ρ (Nat.castAddMonoidHom ℝ≥0∞) (measurable_of_countable _)
 
 /-- From `j` individuals, the mean size of generation `n` is
 `j m ^ n + E Y (1 + m + ⋯ + m ^ (n - 1))`, in `[0, ∞]`, for all offspring and immigration laws;
@@ -152,12 +147,8 @@ theorem integral_immigrationKernel_pow_apply (hν : Integrable (fun k : ℕ => (
   have hm : ν.offspringMean ≠ ∞ := (offspringMean_lt_top_iff.mpr hν).ne
   have hY : ρ.offspringMean ≠ ∞ := (offspringMean_lt_top_iff.mpr hρ).ne
   rw [integral_natCast_eq_toReal_lintegral, lintegral_immigrationKernel_pow_apply]
-  simp only [integral_natCast_eq_toReal_lintegral, ← offspringMean_def]
-  have hsum : ∑ i ∈ range n, ν.offspringMean ^ i ≠ ∞ :=
-    ENNReal.sum_ne_top.2 fun i _ => ENNReal.pow_ne_top hm
-  rw [ENNReal.toReal_add (by finiteness) (ENNReal.mul_ne_top hY hsum), ENNReal.toReal_mul,
-    ENNReal.toReal_mul, ENNReal.toReal_sum fun i _ => ENNReal.pow_ne_top hm]
-  simp only [ENNReal.toReal_pow, ENNReal.toReal_natCast]
+  simp [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, ENNReal.toReal_add,
+    ENNReal.toReal_sum, ENNReal.mul_eq_top, hm, hY]
 
 end Mean
 
@@ -220,15 +211,11 @@ be integrable: if its mean is infinite, both sides are the junk value `0`. -/
 theorem IsGaltonWatsonImmigration.integral_eq (h : IsGaltonWatsonImmigration ν ρ Z μ)
     (hν : Integrable (fun k : ℕ => (k : ℝ)) ν) (n : ℕ) :
     ∫ ω, (Z n ω : ℝ) ∂μ = (∫ k, (k : ℝ) ∂ρ) * ∑ i ∈ range n, (∫ k, (k : ℝ) ∂ν) ^ i := by
-  have hlaw := (h.hasLaw n).integral_comp (f := fun k : ℕ => (k : ℝ))
-    (measurable_of_countable _).aestronglyMeasurable
-  rw [Function.comp_def] at hlaw
   have hm : ν.offspringMean ≠ ∞ := (offspringMean_lt_top_iff.mpr hν).ne
-  rw [hlaw, integral_natCast_eq_toReal_lintegral, lintegral_immigrationKernel_pow_apply,
-    Nat.cast_zero, zero_mul, zero_add, ENNReal.toReal_mul,
-    ENNReal.toReal_sum fun i _ => ENNReal.pow_ne_top hm, integral_natCast_eq_toReal_lintegral ρ,
-    integral_natCast_eq_toReal_lintegral ν]
-  simp only [← offspringMean_def, ENNReal.toReal_pow]
+  rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun ω => Nat.cast_nonneg _)
+    ((measurable_of_countable _).comp_aemeasurable (h.hasLaw n).aemeasurable).aestronglyMeasurable]
+  simp [h.lintegral_eq, integral_natCast_eq_toReal_lintegral, ← offspringMean_def,
+    ENNReal.toReal_sum, hm]
 
 /-- If every individual has exactly `a` children and exactly `b` immigrants arrive in every
 generation, then almost surely generation `n` has `b (1 + a + ⋯ + a ^ (n - 1))` individuals, for
