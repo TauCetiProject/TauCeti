@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.ConcaveLevelSet
+public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.ConcaveLevelSet.Basic
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
