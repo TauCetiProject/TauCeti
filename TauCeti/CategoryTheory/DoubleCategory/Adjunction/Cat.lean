@@ -7,15 +7,18 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Representation
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Ordinary
 
 /-!
 # Ordinary mates and the double isomorphism in `Cat`
 
-For categories in fixed universes, the cell map of the represented double isomorphism
-of mates agrees with the ordinary mate correspondence for natural transformations.
-The comparison applies to arbitrary path boundaries: evaluate the horizontal functor
-paths and the full specified vertical adjunctions, then remove the path comparisons
-from the left-adjoint cell. The inverse square map agrees with inverse ordinary mates.
+For categories in fixed universes, the cell maps of both the represented and ordinary strict
+double isomorphisms of mates agree with the ordinary mate correspondence for natural
+transformations. The represented comparison applies to arbitrary path boundaries: evaluate
+the horizontal functor paths and the full specified vertical adjunctions, then remove the
+path comparisons from the left-adjoint cell. The ordinary comparison identifies cells,
+identities, and both pastings in the ordinary strict double categories of left- and
+right-adjoint squares with `CategoryTheory.TwoSquare` and `CategoryTheory.mateEquiv`.
 
 The singleton formulas start with an ordinary natural transformation and specified
 ordinary adjunctions. They compare both directions without leaving path comparison
@@ -23,7 +26,8 @@ maps in the result. These fixed-universe comparisons do not restrict the indepen
 universes of the ordinary mates API.
 
 The essential comparison is Joël Riou's
-`CategoryTheory.Bicategory.toNatTrans_mateEquiv` in Mathlib.
+`CategoryTheory.Bicategory.toNatTrans_mateEquiv` in Mathlib, together with
+`CategoryTheory.TwoSquare` by Jakob von Raumer and Joël Riou.
 
 ## References
 
@@ -79,6 +83,140 @@ theorem toNatTrans_mates_inv_map
 
 end TauCeti.Bicategory.rightAdjointDoubleCategory
 
+namespace TauCeti.Bicategory.ordinaryLeftAdjointDoubleCategory
+
+open CategoryTheory CategoryTheory.Bicategory
+
+variable {a b c d e f : Cat.{v, u}}
+
+/-- Horizontal identity squares in `ordinaryLeftAdjointDoubleCategory Cat` correspond to
+horizontal identity `TwoSquare`s of left adjoints. -/
+theorem toNatTrans_cellEquiv_hId (l : Adj.Hom a b) :
+    (cellEquiv (𝟙 a) (𝟙 b) l l ((ordinaryLeftAdjointDoubleCategory Cat.{v, u}).hId l)).toNatTrans =
+      TwoSquare.hId l.l.toFunctor := by
+  rw [cellEquiv_hId]
+  rfl
+
+/-- Vertical identity squares in `ordinaryLeftAdjointDoubleCategory Cat` correspond to
+vertical identity `TwoSquare`s. -/
+theorem toNatTrans_cellEquiv_vId (p : a ⟶ b) :
+    (cellEquiv p p (Adj.Hom.mk (Adjunction.id a)) (Adj.Hom.mk (Adjunction.id b))
+      ((ordinaryLeftAdjointDoubleCategory Cat.{v, u}).vId p)).toNatTrans =
+        TwoSquare.vId p.toFunctor := by
+  rw [cellEquiv_vId]
+  rfl
+
+/-- Horizontal pasting in `ordinaryLeftAdjointDoubleCategory Cat` corresponds to
+`TwoSquare.hComp` of the underlying natural transformations. -/
+theorem toNatTrans_cellEquiv_hComp {p : a ⟶ b} {q : b ⟶ c} {r : d ⟶ e} {t : e ⟶ f}
+    {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (ordinaryLeftAdjointDoubleCategory Cat.{v, u}).Cell p r l m)
+    (β : (ordinaryLeftAdjointDoubleCategory Cat.{v, u}).Cell q t m n) :
+    (cellEquiv (p ≫ q) (r ≫ t) l n
+      ((ordinaryLeftAdjointDoubleCategory Cat.{v, u}).hComp α β)).toNatTrans =
+        TwoSquare.hComp (cellEquiv p r l m α).toNatTrans (cellEquiv q t m n β).toNatTrans := by
+  rw [cellEquiv_hComp]
+  ext X
+  simp [leftAdjointSquare.vcomp, TwoSquare.hComp]
+
+/-- Vertical pasting in `ordinaryLeftAdjointDoubleCategory Cat` corresponds to
+`TwoSquare.vComp` of the underlying natural transformations. -/
+theorem toNatTrans_cellEquiv_vComp {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
+    {l : Adj.Hom a c} {m : Adj.Hom b d} {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (ordinaryLeftAdjointDoubleCategory Cat.{v, u}).Cell p q l m)
+    (β : (ordinaryLeftAdjointDoubleCategory Cat.{v, u}).Cell q r n t) :
+    (cellEquiv p r (Adj.Hom.mk (l.adj.comp n.adj)) (Adj.Hom.mk (m.adj.comp t.adj))
+      ((ordinaryLeftAdjointDoubleCategory Cat.{v, u}).vComp α β)).toNatTrans =
+        TwoSquare.vComp (cellEquiv p q l m α).toNatTrans (cellEquiv q r n t β).toNatTrans := by
+  rw [cellEquiv_vComp]
+  ext X
+  simp [leftAdjointSquare.hcomp, TwoSquare.vComp]
+
+end TauCeti.Bicategory.ordinaryLeftAdjointDoubleCategory
+
+namespace TauCeti.Bicategory.ordinaryRightAdjointDoubleCategory
+
+open CategoryTheory CategoryTheory.Bicategory
+
+variable {a b c d e f : Cat.{v, u}}
+
+/-- In fixed `Cat`, the ordinary mates double isomorphism acts by ordinary mates on the
+underlying natural transformation of a left-adjoint square. -/
+@[simp]
+theorem toNatTrans_mates_map {p : a ⟶ b} {q : c ⟶ d} {l : Adj.Hom a c} {r : Adj.Hom b d}
+    (α : (ordinaryLeftAdjointDoubleCategory Cat.{v, u}).Cell p q l r) :
+    ((ordinaryMatesDoubleIso Cat.{v, u}).hom.map α).toNatTrans =
+      CategoryTheory.mateEquiv (CategoryTheory.Adjunction.ofCat l.adj)
+        (CategoryTheory.Adjunction.ofCat r.adj)
+        (ordinaryLeftAdjointDoubleCategory.cellEquiv p q l r α).toNatTrans := by
+  rw [mates_map]
+  exact toNatTrans_mateEquiv l.adj r.adj _
+
+/-- The inverse of the ordinary mates double isomorphism acts by the inverse ordinary mate
+on the underlying natural transformation of a right-adjoint square. -/
+@[simp]
+theorem toNatTrans_mates_inv_map {p : a ⟶ b} {q : c ⟶ d} {l : Adj.Hom a c} {r : Adj.Hom b d}
+    (β : (ordinaryRightAdjointDoubleCategory Cat.{v, u}).Cell p q l r) :
+    (ordinaryLeftAdjointDoubleCategory.cellEquiv p q l r
+      ((ordinaryMatesDoubleIso Cat.{v, u}).inv.map β)).toNatTrans =
+      (CategoryTheory.mateEquiv (CategoryTheory.Adjunction.ofCat l.adj)
+        (CategoryTheory.Adjunction.ofCat r.adj)).symm β.toNatTrans := by
+  apply (CategoryTheory.mateEquiv (CategoryTheory.Adjunction.ofCat l.adj)
+    (CategoryTheory.Adjunction.ofCat r.adj)).injective
+  rw [Equiv.apply_symm_apply]
+  exact (toNatTrans_mates_map
+    ((ordinaryMatesDoubleIso Cat.{v, u}).inv.map β)).symm.trans
+      (congrArg Cat.Hom₂.toNatTrans (mates_map_inv_map β))
+
+/-- Horizontal identity squares in `ordinaryRightAdjointDoubleCategory Cat` correspond to
+vertical identity `TwoSquare`s of right adjoints (following the flipped right-adjoint diagram). -/
+theorem toNatTrans_hId (l : Adj.Hom a b) :
+    ((ordinaryRightAdjointDoubleCategory Cat.{v, u}).hId l).toNatTrans =
+      TwoSquare.vId l.r.toFunctor := by
+  rw [hId]
+  rfl
+
+/-- Vertical identity squares in `ordinaryRightAdjointDoubleCategory Cat` correspond to
+horizontal identity `TwoSquare`s. -/
+theorem toNatTrans_vId (p : a ⟶ b) :
+    ((ordinaryRightAdjointDoubleCategory Cat.{v, u}).vId p).toNatTrans =
+      TwoSquare.hId p.toFunctor := by
+  rw [vId]
+  rfl
+
+/-- Horizontal pasting in `ordinaryRightAdjointDoubleCategory Cat` corresponds to
+`TwoSquare.vComp` of the underlying natural transformations. -/
+theorem toNatTrans_hComp {p : a ⟶ b} {q : b ⟶ c} {r : d ⟶ e} {t : e ⟶ f}
+    {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (ordinaryRightAdjointDoubleCategory Cat.{v, u}).Cell p r l m)
+    (β : (ordinaryRightAdjointDoubleCategory Cat.{v, u}).Cell q t m n) :
+    ((ordinaryRightAdjointDoubleCategory Cat.{v, u}).hComp α β).toNatTrans =
+      TwoSquare.vComp α.toNatTrans β.toNatTrans := by
+  rw [hComp_def]
+  ext X
+  simp only [rightAdjointSquare.vcomp, TwoSquare.vComp_app, Cat.Hom₂.comp_app,
+    Cat.associator_hom_app, Cat.associator_inv_app, eqToHom_refl, Category.id_comp,
+    Category.comp_id]
+  rfl
+
+/-- Vertical pasting in `ordinaryRightAdjointDoubleCategory Cat` corresponds to
+`TwoSquare.hComp` in reversed order, matching the opposite direction of right adjoints. -/
+theorem toNatTrans_vComp {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
+    {l : Adj.Hom a c} {m : Adj.Hom b d} {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (ordinaryRightAdjointDoubleCategory Cat.{v, u}).Cell p q l m)
+    (β : (ordinaryRightAdjointDoubleCategory Cat.{v, u}).Cell q r n t) :
+    ((ordinaryRightAdjointDoubleCategory Cat.{v, u}).vComp α β).toNatTrans =
+      TwoSquare.hComp β.toNatTrans α.toNatTrans := by
+  rw [vComp_def]
+  ext X
+  simp only [rightAdjointSquare.hcomp, TwoSquare.hComp_app, Cat.Hom₂.comp_app,
+    Cat.associator_hom_app, Cat.associator_inv_app, eqToHom_refl, Category.comp_id]
+  -- Unfold `Cat` 1-cell composition (`Functor.comp_obj`) to match the identity domains.
+  erw [Category.id_comp, Category.id_comp]
+  rfl
+
+end TauCeti.Bicategory.ordinaryRightAdjointDoubleCategory
+
 namespace CategoryTheory.Adjunction
 
 open Bicategory Quiver TauCeti.Bicategory
@@ -118,5 +256,25 @@ theorem toNatTrans_mates_inv_map_singletons (β : TwoSquare G₁ T S G₂) :
   -- Compute singleton boundaries when matching the arbitrary-path comparison.
   erw [toNatTrans_mates_inv_map]
   rfl
+
+/-- Insert an ordinary `TwoSquare` into `ordinaryLeftAdjointDoubleCategory Cat` and apply
+`ordinaryMatesDoubleIso`: the resulting natural transformation is its usual mate. -/
+theorem toNatTrans_ordinaryMates_map (α : TwoSquare S F₁ F₂ T) :
+    ((ordinaryMatesDoubleIso Cat.{v, u}).hom.map
+      ((ordinaryLeftAdjointDoubleCategory.cellEquiv S.toCatHom T.toCatHom
+        (Adj.Hom.mk adj₁.toCat) (Adj.Hom.mk adj₂.toCat)).symm α.toCatHom₂)).toNatTrans =
+      CategoryTheory.mateEquiv adj₁ adj₂ α := by
+  rw [ordinaryRightAdjointDoubleCategory.toNatTrans_mates_map, Equiv.apply_symm_apply]
+  rfl
+
+/-- Applying the inverse of `ordinaryMatesDoubleIso` to an ordinary right-adjoint `TwoSquare`
+recovers its inverse usual mate. -/
+theorem toNatTrans_ordinaryMates_inv_map (β : TwoSquare G₁ T S G₂) :
+    (ordinaryLeftAdjointDoubleCategory.cellEquiv S.toCatHom T.toCatHom
+      (Adj.Hom.mk adj₁.toCat) (Adj.Hom.mk adj₂.toCat)
+      ((ordinaryMatesDoubleIso Cat.{v, u}).inv.map β.toCatHom₂)).toNatTrans =
+      (CategoryTheory.mateEquiv adj₁ adj₂).symm β :=
+  (ordinaryRightAdjointDoubleCategory.toNatTrans_mates_inv_map
+    (l := Adj.Hom.mk adj₁.toCat) (r := Adj.Hom.mk adj₂.toCat) β.toCatHom₂)
 
 end CategoryTheory.Adjunction

@@ -146,6 +146,18 @@ theorem mates_inv_map (β : (ordinaryRightAdjointDoubleCategory B).Cell p q l r)
       (ordinaryLeftAdjointDoubleCategory.cellEquiv p q l r).symm
         ((mateEquiv l.adj r.adj).symm β) := (rfl)
 
+/-- The inverse after ordinary mates fixes a square on its original boundary. -/
+@[simp]
+theorem mates_inv_map_map (α : (ordinaryLeftAdjointDoubleCategory B).Cell p q l r) :
+    (ordinaryMatesDoubleIso B).inv.map ((ordinaryMatesDoubleIso B).hom.map α) = α :=
+  (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B).symm_apply_apply α
+
+/-- Ordinary mates after its inverse fixes every right-adjoint square. -/
+@[simp]
+theorem mates_map_inv_map (β : (ordinaryRightAdjointDoubleCategory B).Cell p q l r) :
+    (ordinaryMatesDoubleIso B).hom.map ((ordinaryMatesDoubleIso B).inv.map β) = β :=
+  (ordinaryLeftAdjointDoubleCategory.mateCellEquiv B).apply_symm_apply β
+
 /-- Horizontal identities have the right and inverse left unitors of the right adjoint. -/
 @[simp]
 theorem hId (l : Adj.Hom a b) :
