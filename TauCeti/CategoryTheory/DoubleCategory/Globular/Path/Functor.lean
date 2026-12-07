@@ -49,18 +49,6 @@ private theorem pathCellEquiv_symm_mapPaths (F : StrictPseudofunctor B C)
       F.mapPaths.map₂ (a := ⟨a⟩) (b := ⟨b⟩) (f := p) (g := q) θ :=
   (Paths.pathCellEquiv _ _).apply_symm_apply _
 
-private theorem pathEvaluation_map₂_eqToHom_conj (B : Type u₁) [Bicategory.{w₁, v₁} B]
-    {a b : (Paths.implicitDoubleCategory B).HorizontalBicategory}
-    {p₁ p₂ q₁ q₂ : a ⟶ b} (hp : p₂ = p₁) (hq : q₁ = q₂) (α : p₁ ⟶ q₁) :
-    Paths.pathCellEquiv p₂.edge q₂.edge (eqToHom hp ≫ α ≫ eqToHom hq).cell =
-      (eqToHom (congrArg (fun p : a ⟶ b ↦ p.edge.eval) hp) :
-          p₂.edge.eval ⟶ p₁.edge.eval) ≫
-        Paths.pathCellEquiv p₁.edge q₁.edge α.cell ≫
-          (eqToHom (congrArg (fun q : a ⟶ b ↦ q.edge.eval) hq) :
-            q₁.edge.eval ⟶ q₂.edge.eval) := by
-  subst hp hq
-  simp
-
 private theorem map_repIso_hom_aux (F : StrictPseudofunctor B C) {a b : B}
     {p₁ p₂ : Path a b}
     (i₁ : (⟨p₁⟩ : (Paths.implicitDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨p₂⟩)
@@ -93,74 +81,12 @@ private theorem map_repIso_hom_aux (F : StrictPseudofunctor B C) {a b : B}
   have hl : HEq (eqToHom (F.map_pathEval p₁).symm ≫
         F.map₂ ((Paths.horizontalEvaluation B a b).map i₁) ≫ eqToHom (F.map_pathEval p₂))
       (𝟙 g₂) :=
-    ((eqToHom_comp_heq ..).trans (comp_eqToHom_heq ..)).trans
+    ((conj_eqToHom_iff_heq' _ (F.map₂ ((Paths.horizontalEvaluation B a b).map i₁)) ..).mp rfl).trans
       ((F.toPrelaxFunctorStruct.map₂_congr_heq rfl rfl (heq_of_eq hp₁) (heq_of_eq hp₂) hi₁).trans
         ((heq_of_eq (F.map₂_id g₁)).trans (congr_arg_heq (fun g ↦ 𝟙 g) hg)))
-  exact hl.trans (((eqToHom_comp_heq ..).trans (comp_eqToHom_heq ..)).trans hi₂).symm
-
-private theorem pathEvaluation_whiskerLeft (B : Type u₁) [Bicategory.{w₁, v₁} B]
-    {a b c : (Paths.implicitDoubleCategory B).HorizontalBicategory}
-    (p : a ⟶ b) {q q' : b ⟶ c} (α : q ⟶ q') :
-    Paths.pathCellEquiv (p ≫ q).edge (p ≫ q').edge (p ◁ α).cell =
-      Path.whiskerLeftEval p.edge (Paths.pathCellEquiv q.edge q'.edge α.cell) := by
-  have h := (Paths.pathEvaluation B).map₂_whisker_left p α
-  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
-    Paths.pathEvaluation_map₂] at h
-  exact eq_of_heq ((heq_of_eq h).trans ((eqToHom_comp_heq ..).trans (comp_eqToHom_heq ..)))
-
-private theorem pathEvaluation_whiskerRight (B : Type u₁) [Bicategory.{w₁, v₁} B]
-    {a b c : (Paths.implicitDoubleCategory B).HorizontalBicategory}
-    {p p' : a ⟶ b} (α : p ⟶ p') (q : b ⟶ c) :
-    Paths.pathCellEquiv (p ≫ q).edge (p' ≫ q).edge (α ▷ q).cell =
-      Path.whiskerRightEval (Paths.pathCellEquiv p.edge p'.edge α.cell) q.edge := by
-  have h := (Paths.pathEvaluation B).map₂_whisker_right α q
-  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
-    Paths.pathEvaluation_map₂] at h
-  exact eq_of_heq ((heq_of_eq h).trans ((eqToHom_comp_heq ..).trans (comp_eqToHom_heq ..)))
-
-private theorem mapPaths_map₂_whiskerLeftEval (F : StrictPseudofunctor B C) {a b c : B}
-    (p : Path a b) {q q' : Path b c} (θ : q.eval ⟶ q'.eval) :
-    F.mapPaths.map₂ (a := { as := a }) (b := { as := c })
-        (f := p.comp q) (g := p.comp q') (Path.whiskerLeftEval p θ) =
-      eqToHom (congrArg Path.eval (F.toPrefunctor.mapPath_comp p q)) ≫
-        Path.whiskerLeftEval (F.toPrefunctor.mapPath p)
-          (F.mapPaths.map₂ (a := { as := b }) (b := { as := c }) (f := q) (g := q') θ) ≫
-        eqToHom (congrArg Path.eval (F.toPrefunctor.mapPath_comp p q')).symm := by
-  refine eq_of_heq ?_
-  have h := F.mapPaths.map₂_whisker_left (a := { as := a }) (b := { as := b })
-    (c := { as := c }) p θ
-  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at h
-  have h₁ : HEq (F.mapPaths.map₂ (a := { as := a }) (b := { as := c })
-        (f := p.comp q) (g := p.comp q') (Path.whiskerLeftEval p θ))
-      (Path.whiskerLeftEval (F.toPrefunctor.mapPath p)
-        (F.mapPaths.map₂ (a := { as := b }) (b := { as := c }) (f := q) (g := q') θ)) :=
-    ((heq_of_eq h).trans ((eqToHom_comp_heq ..).trans
-        (comp_eqToHom_heq ..))).trans HEq.rfl
-  exact h₁.trans ((eqToHom_comp_heq ..).trans
-        (comp_eqToHom_heq ..)).symm
-
-private theorem mapPaths_map₂_whiskerRightEval (F : StrictPseudofunctor B C) {a b c : B}
-    {p p' : Path a b} (θ : p.eval ⟶ p'.eval) (q : Path b c) :
-    F.mapPaths.map₂ (a := { as := a }) (b := { as := c })
-        (f := p.comp q) (g := p'.comp q) (Path.whiskerRightEval θ q) =
-      eqToHom (congrArg Path.eval (F.toPrefunctor.mapPath_comp p q)) ≫
-        Path.whiskerRightEval
-          (F.mapPaths.map₂ (a := { as := a }) (b := { as := b }) (f := p) (g := p') θ)
-          (F.toPrefunctor.mapPath q) ≫
-        eqToHom (congrArg Path.eval (F.toPrefunctor.mapPath_comp p' q)).symm := by
-  refine eq_of_heq ?_
-  have h := F.mapPaths.map₂_whisker_right (a := { as := a }) (b := { as := b })
-    (c := { as := c }) θ q
-  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at h
-  have h₁ : HEq (F.mapPaths.map₂ (a := { as := a }) (b := { as := c })
-        (f := p.comp q) (g := p'.comp q) (Path.whiskerRightEval θ q))
-      (Path.whiskerRightEval
-        (F.mapPaths.map₂ (a := { as := a }) (b := { as := b }) (f := p) (g := p') θ)
-        (F.toPrefunctor.mapPath q)) :=
-    ((heq_of_eq h).trans ((eqToHom_comp_heq ..).trans
-        (comp_eqToHom_heq ..))).trans HEq.rfl
-  exact h₁.trans ((eqToHom_comp_heq ..).trans
-        (comp_eqToHom_heq ..)).symm
+  exact hl.trans
+    (((conj_eqToHom_iff_heq' _
+      ((Paths.horizontalEvaluation C (F.obj a) (F.obj b)).map i₂) ..).mp rfl).trans hi₂).symm
 
 /-- Lift a strict `2`-functor between arbitrary bicategories to a represented implicit
 `2`-functor between the canonical represented globular path presentations. The body is
@@ -204,20 +130,20 @@ def representedImplicitTwoFunctor (F : StrictPseudofunctor B C) :
       apply HorizontalGlobular.hom_ext
       apply (Paths.pathCellEquiv _ _).injective
       rw [pathCellEquiv_symm_mapPaths]
-      conv_lhs => arg 2; rw [pathEvaluation_whiskerLeft]
+      conv_lhs => arg 2; rw [Paths.pathCellEquiv_whiskerLeft]
       conv_rhs =>
-        rw [pathEvaluation_map₂_eqToHom_conj, pathEvaluation_whiskerLeft,
+        rw [Paths.pathCellEquiv_eqToHom_comp_eqToHom, Paths.pathCellEquiv_whiskerLeft,
           pathCellEquiv_symm_mapPaths]
-      exact mapPaths_map₂_whiskerLeftEval F p.edge (Paths.pathCellEquiv q.edge q'.edge α.cell)
+      exact F.mapPaths_map₂_whiskerLeftEval p.edge (Paths.pathCellEquiv q.edge q'.edge α.cell)
     map₂_whisker_right {a b c} {p p'} α q := by
       apply HorizontalGlobular.hom_ext
       apply (Paths.pathCellEquiv _ _).injective
       rw [pathCellEquiv_symm_mapPaths]
-      conv_lhs => arg 2; rw [pathEvaluation_whiskerRight]
+      conv_lhs => arg 2; rw [Paths.pathCellEquiv_whiskerRight]
       conv_rhs =>
-        rw [pathEvaluation_map₂_eqToHom_conj, pathEvaluation_whiskerRight,
+        rw [Paths.pathCellEquiv_eqToHom_comp_eqToHom, Paths.pathCellEquiv_whiskerRight,
           pathCellEquiv_symm_mapPaths]
-      exact mapPaths_map₂_whiskerRightEval F (Paths.pathCellEquiv p.edge p'.edge α.cell) q.edge }
+      exact F.mapPaths_map₂_whiskerRightEval (Paths.pathCellEquiv p.edge p'.edge α.cell) q.edge }
   generator f := F.map f
   map_singleton _ := rfl
   preserves := {
@@ -283,15 +209,6 @@ private theorem pathCellEquiv_heq_of_heq (C : Type u₂) [Bicategory.{w₂, v₂
       (@Quiver.Path.nil C (GlobularDouble.emptyQuiver C) b)}
     (h : HEq α β) :
     HEq (Paths.pathCellEquiv p₁ q₁ α) (Paths.pathCellEquiv p₂ q₂ β) := by
-  subst hp hq
-  cases h
-  rfl
-
-private theorem horizontalGlobular_cell_heq {O : Type*} {H V : Category O}
-    {D : StrictDoubleCategory O H V} {a b : O}
-    {p₁ p₂ q₁ q₂ : D.HorizontalGlobular a b} (hp : p₁ = p₂) (hq : q₁ = q₂)
-    {α : p₁ ⟶ q₁} {β : p₂ ⟶ q₂} (h : HEq α β) :
-    HEq α.cell β.cell := by
   subst hp hq
   cases h
   rfl
@@ -382,15 +299,15 @@ theorem representedImplicitTwoFunctor_generatorPseudofunctor_comp_generatorEvalu
       (F.map₂ ((Paths.generatorEvaluation B).map₂ α))
     rw [Paths.generatorEvaluation_map₂, Paths.generatorEvaluation_map₂]
     have hgp : HEq (F.representedImplicitTwoFunctor.generatorPseudofunctor.map₂ α).hom
-        (F.representedImplicitTwoFunctor.map₂ α.hom) := by
-      rw [ImplicitTwoFunctor.PreservesRepresentation.generatorPseudofunctor_map₂]
-      exact (eqToHom_comp_heq ..).trans (comp_eqToHom_heq ..)
+        (F.representedImplicitTwoFunctor.map₂ α.hom) :=
+      (conj_eqToHom_iff_heq' ..).mp
+        (ImplicitTwoFunctor.PreservesRepresentation.generatorPseudofunctor_map₂ _ α)
     have hcell := pathCellEquiv_heq_of_heq C
       (congrArg HorizontalGlobular.edge
         (HorizontalGlobular.ext (F.representedImplicitTwoFunctor.map_singleton f)).symm)
       (congrArg HorizontalGlobular.edge
         (HorizontalGlobular.ext (F.representedImplicitTwoFunctor.map_singleton g)).symm)
-      (horizontalGlobular_cell_heq
+      (HorizontalGlobular.cell_heq
         (HorizontalGlobular.ext (F.representedImplicitTwoFunctor.map_singleton f)).symm
         (HorizontalGlobular.ext (F.representedImplicitTwoFunctor.map_singleton g)).symm hgp)
     refine hcell.trans (heq_of_eq ?_)

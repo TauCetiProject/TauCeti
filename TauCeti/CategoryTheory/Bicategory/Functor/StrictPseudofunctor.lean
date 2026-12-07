@@ -77,12 +77,10 @@ theorem map₂_leftUnitor_inv (F : StrictPseudofunctor B C) {a b : B} (f : a ⟶
       (λ_ (F.map f)).inv ≫
         eqToHom (Eq.symm (by rw [F.map_comp, F.map_id] :
           F.map (𝟙 a ≫ f) = 𝟙 (F.obj a) ≫ F.map f)) := by
-  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using
-    F.toPrelaxFunctor.map₂_inv_eq_of_hom (λ_ f) (λ_ (F.map f))
-      (by rw [F.map_comp, F.map_id]) rfl (by
-        simpa only [F.mapId_eq_eqToIso, F.mapComp_eq_eqToIso, eqToIso.hom,
-          eqToHom_whiskerRight, eqToHom_trans_assoc, eqToHom_refl, Category.comp_id] using
-          F.map₂_left_unitor f)
+  simpa only [Pseudofunctor.toLax_toPrelaxFunctor, Pseudofunctor.toLax_mapId,
+    Pseudofunctor.toLax_mapComp, F.mapId_eq_eqToIso, F.mapComp_eq_eqToIso, eqToIso.inv,
+    eqToHom_whiskerRight, eqToHom_trans] using
+    F.toPseudofunctor.toLax.map₂_leftUnitor f
 
 /-- A strict 2-functor preserves the inverse right unitor up to its strictness transports. -/
 theorem map₂_rightUnitor_inv (F : StrictPseudofunctor B C) {a b : B} (f : a ⟶ b) :
@@ -90,12 +88,10 @@ theorem map₂_rightUnitor_inv (F : StrictPseudofunctor B C) {a b : B} (f : a �
       (ρ_ (F.map f)).inv ≫
         eqToHom (Eq.symm (by rw [F.map_comp, F.map_id] :
           F.map (f ≫ 𝟙 b) = F.map f ≫ 𝟙 (F.obj b))) := by
-  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using
-    F.toPrelaxFunctor.map₂_inv_eq_of_hom (ρ_ f) (ρ_ (F.map f))
-      (by rw [F.map_comp, F.map_id]) rfl (by
-        simpa only [F.mapId_eq_eqToIso, F.mapComp_eq_eqToIso, eqToIso.hom,
-          whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_refl, Category.comp_id] using
-          F.map₂_right_unitor f)
+  simpa only [Pseudofunctor.toLax_toPrelaxFunctor, Pseudofunctor.toLax_mapId,
+    Pseudofunctor.toLax_mapComp, F.mapId_eq_eqToIso, F.mapComp_eq_eqToIso, eqToIso.inv,
+    whiskerLeft_eqToHom, eqToHom_trans] using
+    F.toPseudofunctor.toLax.map₂_rightUnitor f
 
 /-- A locally faithful strict 2-functor into a strict bicategory reflects the
 coherence equalities when composition of source arrows is strictly unital and associative. -/

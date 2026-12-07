@@ -61,6 +61,15 @@ lemma compCounit_eq (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
   dsimp only [Adjunction.compCounit]
   bicategory
 
+/-- Two adjunctions between equal `1`-morphisms are heterogeneously equal when their units and
+counits are heterogeneously equal. -/
+theorem hext {f₁ f₂ : a ⟶ b} {g₁ g₂ : b ⟶ a} (hf : f₁ = f₂) (hg : g₁ = g₂)
+    {A₁ : f₁ ⊣ g₁} {A₂ : f₂ ⊣ g₂}
+    (hunit : A₁.unit ≍ A₂.unit) (hcounit : A₁.counit ≍ A₂.counit) :
+    HEq A₁ A₂ := by
+  subst hf hg
+  exact heq_of_eq (Adjunction.ext (eq_of_heq hunit) (eq_of_heq hcounit))
+
 end Adjunction
 
 /-- Adjointifying a counit which already satisfies the left triangle identity with `η` does not

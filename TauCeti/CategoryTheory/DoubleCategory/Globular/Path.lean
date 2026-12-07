@@ -215,6 +215,44 @@ theorem pathEvaluation_map₂ {x y : (implicitDoubleCategory B).HorizontalBicate
     {p q : x ⟶ y} (α : p ⟶ q) :
     (pathEvaluation B).map₂ α = pathCellEquiv p.edge q.edge α.cell := (rfl)
 
+/-- Conjugating a horizontal globular path cell by equality morphisms conjugates its evaluated
+2-cell by the induced equality morphisms. -/
+theorem pathCellEquiv_eqToHom_comp_eqToHom
+    {a b : (implicitDoubleCategory B).HorizontalBicategory}
+    {p₁ p₂ q₁ q₂ : a ⟶ b} (hp : p₂ = p₁) (hq : q₁ = q₂) (α : p₁ ⟶ q₁) :
+    pathCellEquiv p₂.edge q₂.edge (eqToHom hp ≫ α ≫ eqToHom hq).cell =
+      (eqToHom (congrArg (fun p : a ⟶ b ↦ p.edge.eval) hp) :
+          p₂.edge.eval ⟶ p₁.edge.eval) ≫
+        pathCellEquiv p₁.edge q₁.edge α.cell ≫
+          (eqToHom (congrArg (fun q : a ⟶ b ↦ q.edge.eval) hq) :
+            q₁.edge.eval ⟶ q₂.edge.eval) := by
+  subst hp hq
+  simp
+
+/-- Left whiskering in the globular path 2-category evaluates to `Quiver.Path.whiskerLeftEval`. -/
+theorem pathCellEquiv_whiskerLeft
+    {a b c : (implicitDoubleCategory B).HorizontalBicategory}
+    (p : a ⟶ b) {q q' : b ⟶ c} (α : q ⟶ q') :
+    pathCellEquiv (p ≫ q).edge (p ≫ q').edge (p ◁ α).cell =
+      Quiver.Path.whiskerLeftEval p.edge (pathCellEquiv q.edge q'.edge α.cell) := by
+  have h := (pathEvaluation B).map₂_whisker_left p α
+  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at h
+  have h' := (conj_eqToHom_iff_heq' ..).mp h
+  dsimp only [pathEvaluation_map₂, pathEvaluation_map, Paths.whiskerLeft_def] at h'
+  exact eq_of_heq h'
+
+/-- Right whiskering in the globular path 2-category evaluates to `Quiver.Path.whiskerRightEval`. -/
+theorem pathCellEquiv_whiskerRight
+    {a b c : (implicitDoubleCategory B).HorizontalBicategory}
+    {p p' : a ⟶ b} (α : p ⟶ p') (q : b ⟶ c) :
+    pathCellEquiv (p ≫ q).edge (p' ≫ q).edge (α ▷ q).cell =
+      Quiver.Path.whiskerRightEval (pathCellEquiv p.edge p'.edge α.cell) q.edge := by
+  have h := (pathEvaluation B).map₂_whisker_right α q
+  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at h
+  have h' := (conj_eqToHom_iff_heq' ..).mp h
+  dsimp only [pathEvaluation_map₂, pathEvaluation_map, Paths.whiskerRight_def] at h'
+  exact eq_of_heq h'
+
 variable (B) in
 /-- Original identities and composition represent horizontal paths. The comparison cells
 are the identity 2-cells of their evaluations, with different path boundaries. -/
