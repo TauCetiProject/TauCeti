@@ -361,10 +361,15 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteS
   (hR : ∀ t : ℝ, t < 0 → (t : ℂ) ∈ R) (hσ0 : 0 < σ) (hσ1 : σ < 1)
   {p : Symbol n V V d} (hp : p.IsParameterElliptic R) {ρ : ℝ}
 
-/-- The common part of the classical Balakrishnan integrals of the full left and right
-parametrices: a decaying asymptotic sum `b ∼ ∑ⱼ tⱼ` of terms `tⱼ` of orders `-j`, quasi-homogeneous
-of degree `-j` above every radius larger than `ρ`, with `t₀` the normalized resolvent of `p`. -/
-private theorem exists_classicalSymbol_of_isDecayingAsymptoticSum
+/-- **The classical Balakrishnan integral of a resolvent parametrix.** Let `b ∼ ∑ⱼ tⱼ` be an
+asymptotic sum, with remainders decaying in the parameter, of terms `tⱼ` of orders `-j` that decay
+in the parameter and are quasi-homogeneous of degree `-j` above every radius larger than `ρ`, with
+`t₀` the normalized resolvent of `p`, homogeneous of degree `d` above `ρ`. Then the Balakrishnan
+integral of `b` is a classical symbol of order `-d σ`, whose homogeneous terms are the integrals of
+the `tⱼ` at large frequencies and whose principal symbol is `p(x, ξ) ^ (-σ)` where `p(x, ξ)` is
+strictly positive. This is the common part of the classical integrals of the full left and right
+parametrices of `1 - r p` and of an expansion `1 - r (p + a₀ + a₁ + ⋯)`. -/
+theorem exists_classicalSymbol_of_isDecayingAsymptoticSum
     {t : ∀ j : ℕ, WeakParameterSymbol n R V V d (-(j : ℝ))} (ht : ∀ j, (t j).HasParameterDecay)
     (htq : ∀ j ρ', ρ < ρ' → (t j).IsQuasiHomogeneousAbove (-j) ρ')
     (ht0 : (t 0).coefficient = (normalizedResolvent p hp).coefficient)
