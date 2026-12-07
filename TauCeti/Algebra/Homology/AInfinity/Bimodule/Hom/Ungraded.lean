@@ -113,8 +113,11 @@ for the bimodules themselves. Over DG algebras in characteristic two, morphisms 
 ## Main results
 
 * `TauCeti.UngradedAInfinityBimoduleHom.comp_map_apply`: the components of a composite.
-* `TauCeti.UngradedAInfinityBimoduleHom.comp_map_eq_zero`: a composite of morphisms vanishing from
-  some number of right inputs on vanishes from the sum of these numbers on.
+* `TauCeti.UngradedAInfinityBimoduleHom.comp_map_apply_eq_zero`: a composite of morphisms
+  vanishing from some numbers of right inputs on, on the tuples of elements of a set, vanishes from
+  the sum of these numbers on. `TauCeti.UngradedAInfinityBimoduleHom.exists_comp_map_apply_eq_zero`
+  and `TauCeti.UngradedAInfinityBimoduleHom.exists_comp_map_eq_zero` give the resulting bounds for
+  each number of left inputs.
 * `TauCeti.UngradedAInfinityBimoduleHom.comp_id`, `TauCeti.UngradedAInfinityBimoduleHom.id_comp`
   and `TauCeti.UngradedAInfinityBimoduleHom.comp_assoc`: composition is unital and associative.
 * `TauCeti.UngradedAInfinityBimoduleHom.toRightModuleHom_comp` and
@@ -991,17 +994,50 @@ theorem comp_map_zero_zero [CharP R 2] (b : Fin 0 → B) (a : Fin 0 → A) (m : 
   congr!
 
 /-- If, for at most `i` left inputs, the components of `f` vanish from `K` right inputs on and those
-of `g` from `K'` right inputs on, the components of the composite with `i` left inputs vanish from
-`K + K'` right inputs on. -/
-theorem comp_map_eq_zero [CharP R 2] {i K K' : ℕ} (hf : ∀ p ≤ i, ∀ n, K ≤ n → f.map p n = 0)
-    (hg : ∀ p ≤ i, ∀ n, K' ≤ n → g.map p n = 0) {n : ℕ} (hn : K + K' ≤ n) :
-    (g.comp f).map i n = 0 := by
-  refine MultilinearMap.ext fun b => MultilinearMap.ext fun a => LinearMap.ext fun m => ?_
-  rw [comp_map_apply, ungradedBimoduleComp_def, zero_apply, zero_apply, LinearMap.zero_apply]
+of `g` from `K'` right inputs on, in both cases on every tuple of elements of a set `U`, then the
+component of the composite with `i` left inputs vanishes from `K + K'` right inputs on, on every
+tuple of elements of `U`: in each composite term, `f` or `g` gets enough right inputs. -/
+theorem comp_map_apply_eq_zero [CharP R 2] {U : Set A} {i K K' : ℕ}
+    (hf : ∀ p ≤ i, ∀ n, K ≤ n → ∀ (b : Fin p → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      f.map p n b u = 0)
+    (hg : ∀ p ≤ i, ∀ n, K' ≤ n → ∀ (b : Fin p → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      g.map p n b u = 0)
+    {n : ℕ} (hn : K + K' ≤ n) (b : Fin i → B) (u : Fin n → A) (hu : ∀ l, u l ∈ U) :
+    (g.comp f).map i n b u = 0 := by
+  refine LinearMap.ext fun m => ?_
+  rw [comp_map_apply, ungradedBimoduleComp_def, LinearMap.zero_apply]
   refine sum_eq_zero fun p _ => sum_eq_zero fun q _ => ?_
   by_cases hq : K ≤ (q : ℕ)
-  · rw [hf _ (by omega) q hq, zero_apply, zero_apply, LinearMap.zero_apply, map_zero]
-  · rw [hg p (by omega) (n - q) (by omega), zero_apply, zero_apply, LinearMap.zero_apply]
+  · rw [hf _ (by omega) q hq _ _ fun _ => hu _, LinearMap.zero_apply, map_zero]
+  · rw [hg p (by omega) (n - q) (by omega) _ _ fun _ => hu _, LinearMap.zero_apply]
+
+/-- If, for each number of left inputs, the components of `f` and of `g` vanish from some number
+of right inputs on, on every tuple of elements of a set `U`, then so do those of the composite. -/
+theorem exists_comp_map_apply_eq_zero [CharP R 2] {U : Set A}
+    (hf : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      f.map i n b u = 0)
+    (hg : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      g.map i n b u = 0)
+    (i : ℕ) : ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      (g.comp f).map i n b u = 0 := by
+  -- One bound serves all numbers `p ≤ i` of left inputs, for `f` and for `g`.
+  obtain ⟨K, hK⟩ := Filter.eventually_atTop.1 <|
+    (Set.finite_Iic i).eventually_all.2 fun p _ => Filter.eventually_atTop.2 (hf p)
+  obtain ⟨K', hK'⟩ := Filter.eventually_atTop.1 <|
+    (Set.finite_Iic i).eventually_all.2 fun p _ => Filter.eventually_atTop.2 (hg p)
+  exact ⟨K + K', fun n hn => comp_map_apply_eq_zero g f (fun p hp n hn => hK n hn p hp)
+    (fun p hp n hn => hK' n hn p hp) hn⟩
+
+/-- If, for each number of left inputs, the components of `f` and of `g` vanish from some number
+of right inputs on, then so do those of the composite. -/
+theorem exists_comp_map_eq_zero [CharP R 2] (hf : ∀ i, ∃ K, ∀ n, K ≤ n → f.map i n = 0)
+    (hg : ∀ i, ∃ K, ∀ n, K ≤ n → g.map i n = 0) (i : ℕ) :
+    ∃ K, ∀ n, K ≤ n → (g.comp f).map i n = 0 := by
+  obtain ⟨K, hK⟩ := exists_comp_map_apply_eq_zero g f (U := Set.univ)
+    (fun i => (hf i).imp fun K hK n hn b u _ => by rw [hK n hn, zero_apply, zero_apply])
+    (fun i => (hg i).imp fun K hK n hn b u _ => by rw [hK n hn, zero_apply, zero_apply]) i
+  exact ⟨K, fun n hn => MultilinearMap.ext fun b => MultilinearMap.ext fun u =>
+    hK n hn b u fun _ => Set.mem_univ _⟩
 
 /-- The composite with the identity on the source is the morphism itself. -/
 @[simp]

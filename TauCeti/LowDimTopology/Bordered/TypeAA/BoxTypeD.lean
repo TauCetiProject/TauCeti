@@ -505,7 +505,8 @@ theorem typeAABoxMap_comp [CharP R 2] (N : TypeDStructure dA ι X)
 
 /-- **The box tensor product with `N` preserves composition.** Over a ring of characteristic two,
 under the hypotheses of `TauCeti.TypeDStructure.typeAABoxModuleHom` for morphisms `f` from `M` to
-`M'` and `g` from `M'` to `M''` of type `AA` bimodules and for their composite, the morphism
+`M'` and `g` from `M'` to `M''` of type `AA` bimodules (those for their composite follow, by
+`TauCeti.UngradedAInfinityBimoduleHom.exists_comp_map_eq_zero`), the morphism
 `M ⊠ N → M'' ⊠ N` of `A∞` modules over `Bᵐᵒᵖ` induced by `g ∘ f` is the composite of those induced
 by `g` and by `f`. With `TauCeti.TypeDStructure.typeAABoxModuleHom_id`, the box tensor product with
 `N` is a functor in the type `AA` bimodule. -/
@@ -515,9 +516,9 @@ theorem typeAABoxModuleHom_comp [CharP R 2] (N : TypeDStructure dA ι X)
     (h' : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm'.act i n = 0)
     (h'' : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm''.act i n = 0)
     (hf : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → f.map i n = 0)
-    (hg : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → g.map i n = 0)
-    (hgf : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → (g.comp f).map i n = 0) :
-    N.typeAABoxModuleHom (g.comp f) h h'' hgf =
+    (hg : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → g.map i n = 0) :
+    N.typeAABoxModuleHom (g.comp f) h h''
+        (hf.elim Or.inl fun hf => hg.imp id (g.exists_comp_map_eq_zero f hf)) =
       (N.typeAABoxModuleHom g h' h'' hg).comp (N.typeAABoxModuleHom f h h' hf) := by
   refine UngradedAInfinityRightModuleHom.ext (funext fun n => MultilinearMap.ext fun c =>
     LinearMap.ext fun φ => ?_)

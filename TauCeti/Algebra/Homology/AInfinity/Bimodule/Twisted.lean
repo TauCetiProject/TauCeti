@@ -669,13 +669,10 @@ theorem twistedLeftMap_comp [CharP R 2] (g : UngradedAInfinityBimoduleHom Mm' Mm
     hKg p hp n (le_of_max_le_right hn) b' _ fun _ => hβU
   -- The composite vanishes from `2 K + 1` right inputs on: one of `f` and `g` gets `K` of them.
   have hgf (n : ℕ) (hn : 2 * max Kf Kg + 1 ≤ n) (b' : Fin i → B) :
-      (g.comp f).map i n b' (fun _ => β) = 0 := by
-    refine LinearMap.ext fun m' => ?_
-    rw [comp_map_apply, ungradedBimoduleComp_def, LinearMap.zero_apply]
-    refine sum_eq_zero fun p _ => sum_eq_zero fun q _ => ?_
-    by_cases hq : max Kf Kg ≤ (q : ℕ)
-    · rw [hf _ (by omega) q hq, LinearMap.zero_apply, map_zero]
-    · rw [hg p (by omega) (n - q) (by omega), LinearMap.zero_apply]
+      (g.comp f).map i n b' (fun _ => β) = 0 :=
+    comp_map_apply_eq_zero g f (K := max Kf Kg) (K' := max Kf Kg)
+      (fun p hp n hn => hKf p hp n (le_of_max_le_left hn))
+      (fun p hp n hn => hKg p hp n (le_of_max_le_right hn)) (by omega) b' _ fun _ => hβU
   rw [(g.comp f).twistedLeftMap_apply_eq_sum β hgf]
   simp only [comp_map_apply]
   exact sum_ungradedBimoduleComp_const g.map f.map (g.twistedLeftMap β) (f.twistedLeftMap β) hg hf
@@ -683,8 +680,10 @@ theorem twistedLeftMap_comp [CharP R 2] (g : UngradedAInfinityBimoduleHom Mm' Mm
     (fun p hp => f.twistedLeftMap_eq_sum β fun n hn b' => hf p hp n hn b') b m
 
 /-- **The morphism of twisted modules of a composite is the composite.** Under the hypotheses of
-`TauCeti.UngradedAInfinityBimoduleHom.twistedLeftModuleHom` for `f`, `g` and `g ∘ f`, the morphism
-of twisted modules over `Bᵐᵒᵖ` of `g ∘ f` is the composite of those of `g` and `f`. -/
+`TauCeti.UngradedAInfinityBimoduleHom.twistedLeftModuleHom` for `f` and `g`, the morphism of
+twisted modules over `Bᵐᵒᵖ` of `g ∘ f` is the composite of those of `g` and `f`. The boundedness
+hypothesis for `g ∘ f` follows from those for `f` and `g`
+(`TauCeti.UngradedAInfinityBimoduleHom.exists_comp_map_apply_eq_zero`). -/
 theorem twistedLeftModuleHom_comp [CharP R 2] (g : UngradedAInfinityBimoduleHom Mm' Mm'')
     (f : UngradedAInfinityBimoduleHom Mm Mm') (hβ : dA β + β * β = 0) {U : Set A} (hβU : β ∈ U)
     (hdβU : dA β ∈ U)
@@ -697,10 +696,9 @@ theorem twistedLeftModuleHom_comp [CharP R 2] (g : UngradedAInfinityBimoduleHom 
     (hUf : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
       f.map i n b u = 0)
     (hUg : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
-      g.map i n b u = 0)
-    (hUgf : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
-      (g.comp f).map i n b u = 0) :
-    (g.comp f).twistedLeftModuleHom β hβ hβU hdβU hU hU'' hUgf =
+      g.map i n b u = 0) :
+    (g.comp f).twistedLeftModuleHom β hβ hβU hdβU hU hU''
+        (exists_comp_map_apply_eq_zero g f hUf hUg) =
       (g.twistedLeftModuleHom β hβ hβU hdβU hU' hU'' hUg).comp
         (f.twistedLeftModuleHom β hβ hβU hdβU hU hU' hUf) := by
   ext n c m
