@@ -37,8 +37,10 @@ A homomorphism, multiplicative or additive, from a group with continuous left tr
 kernel is continuous for every topology on the target; for a multiplicative homomorphism into a
 discrete target, continuity is equivalent to openness of the kernel. The projections of a product of
 topological monoids onto its factors are packaged as `ContinuousMonoidHom.proj`, next to Mathlib's
-`ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`. Inverses and integer powers of continuous
-homomorphisms into a commutative topological group are computed pointwise, and the multiplicative
+`ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`. Evaluation at a point is a monoid
+homomorphism `ContinuousMonoidHom.evalMonoidHom`, so finite products of continuous homomorphisms
+into a commutative topological monoid are computed pointwise. Inverses and integer powers of
+continuous homomorphisms into a commutative topological group are too, and the multiplicative
 isomorphism underlying a continuous multiplicative isomorphism has the same underlying function. A
 topologically embedded continuous group homomorphism is also packaged as a continuous
 multiplicative equivalence with its range, with forward and inverse computation rules. The file
@@ -263,15 +265,29 @@ theorem _root_.ContinuousMonoidHom.ker_inv {A E : Type*} [Group A] [TopologicalS
     (f⁻¹).ker = f.ker :=
   MonoidHom.ker_inv f.toMonoidHom
 
+/-- Evaluation at a point `a` of continuous homomorphisms into a commutative topological monoid,
+as a monoid homomorphism `f ↦ f a`. -/
+@[to_additive /-- Evaluation at a point `a` of continuous additive homomorphisms into a
+commutative additive topological monoid, as an additive monoid homomorphism `f ↦ f a`. -/]
+def _root_.ContinuousMonoidHom.evalMonoidHom {A E : Type*} [Monoid A] [TopologicalSpace A]
+    [CommMonoid E] [TopologicalSpace E] [ContinuousMul E] (a : A) : (A →ₜ* E) →* E where
+  toFun f := f a
+  map_one' := ContinuousMonoidHom.one_toFun A E a
+  map_mul' f g := ContinuousMonoidHom.mul_apply f g a
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMonoidHom.evalMonoidHom_apply {A E : Type*} [Monoid A]
+    [TopologicalSpace A] [CommMonoid E] [TopologicalSpace E] [ContinuousMul E] (a : A)
+    (f : A →ₜ* E) : ContinuousMonoidHom.evalMonoidHom a f = f a :=
+  (rfl)
+
 /-- Integer powers of continuous homomorphisms into a commutative topological group are computed
 pointwise. -/
 @[simp]
 theorem _root_.ContinuousMonoidHom.zpow_apply {A E : Type*} [Monoid A] [TopologicalSpace A]
     [CommGroup E] [TopologicalSpace E] [IsTopologicalGroup E] (f : A →ₜ* E) (n : ℤ) (a : A) :
     (f ^ n) a = f a ^ n :=
-  map_zpow
-    (⟨⟨fun g : A →ₜ* E ↦ g a, by simp [ContinuousMonoidHom.one_toFun]⟩,
-      fun g h ↦ ContinuousMonoidHom.mul_apply g h a⟩ : (A →ₜ* E) →* E) f n
+  map_zpow (ContinuousMonoidHom.evalMonoidHom a) f n
 
 /-- Finite products of continuous homomorphisms into a commutative topological monoid are computed
 pointwise. -/
@@ -280,8 +296,7 @@ commutative additive topological monoid are computed pointwise. -/]
 theorem _root_.ContinuousMonoidHom.finset_prod_apply {A E κ : Type*} [Monoid A]
     [TopologicalSpace A] [CommMonoid E] [TopologicalSpace E] [ContinuousMul E] (s : Finset κ)
     (f : κ → A →ₜ* E) (a : A) : (∏ k ∈ s, f k) a = ∏ k ∈ s, f k a :=
-  map_prod (⟨⟨fun g : A →ₜ* E ↦ g a, rfl⟩, fun g h ↦ ContinuousMonoidHom.mul_apply g h a⟩ :
-    (A →ₜ* E) →* E) f s
+  map_prod (ContinuousMonoidHom.evalMonoidHom a) f s
 
 -- The three definitions below are exposed: downstream, `TopRep.res` objects taken along them have
 -- to be definitionally the ones taken along the bare `Subgroup.subtype`, `Subgroup.inclusion` and

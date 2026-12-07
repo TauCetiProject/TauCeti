@@ -14,17 +14,18 @@ import TauCeti.Algebra.AddCircle
 
 The torus `(ℝ / 2πℤ)^ι` acts on `ℂ^ι` by the rotations `z_j ↦ exp(-i θ_j) z_j`
 (`TauCeti.torusRotation`). It therefore acts on the complex coordinate `z_j = q_j + i p_j`
-(`TauCeti.complexCoordinate`) through the **coordinate character** `θ ↦ exp(-i θ_j)`
-(`TauCeti.torusCoordinateCharacter`, `TauCeti.complexCoordinate_torusRotation`).
+(the `j`-th coordinate of `TauCeti.complexEuclideanEquivRealProd`) through the
+**coordinate character** `θ ↦ exp(-i θ_j)` (`TauCeti.torusCoordinateCharacter`,
+`TauCeti.complexEuclideanEquivRealProd_symm_torusRotation_apply`).
 
 ## Main definitions
 
-* `TauCeti.complexCoordinate j`: the complex coordinate `z_j` of a point of `ℂ^ι`.
 * `TauCeti.torusCoordinateCharacter j`: the character `θ ↦ exp(-i θ_j)` of `(ℝ / 2πℤ)^ι`.
 
 ## Main results
 
-* `TauCeti.complexCoordinate_torusRotation`: `(exp(-i θ) z)_j = exp(-i θ_j) z_j`.
+* `TauCeti.complexEuclideanEquivRealProd_symm_torusRotation_apply`:
+  `(exp(-i θ) z)_j = exp(-i θ_j) z_j`.
 -/
 
 public section
@@ -37,35 +38,9 @@ namespace TauCeti
 
 variable {ι : Type*}
 
-/-- The complex coordinate `z_j = q_j + i p_j` of a point of `ℂ^ι`, written in the real
-coordinates `(q, p)`. -/
-def complexCoordinate (j : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : ℂ :=
-  ⟨x.1 j, x.2 j⟩
-
-@[simp]
-theorem re_complexCoordinate (j : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    (complexCoordinate j x).re = x.1 j :=
-  (rfl)
-
-@[simp]
-theorem im_complexCoordinate (j : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    (complexCoordinate j x).im = x.2 j :=
-  (rfl)
-
-@[simp]
-theorem complexCoordinate_eq_zero_iff {j : ι} {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} :
-    complexCoordinate j x = 0 ↔ x.1 j = 0 ∧ x.2 j = 0 := by
-  simp [Complex.ext_iff]
-
-theorem continuous_complexCoordinate (j : ι) :
-    Continuous (complexCoordinate (ι := ι) j) :=
-  Complex.equivRealProdCLM.symm.continuous.comp
-    (((EuclideanSpace.proj j).continuous.comp continuous_fst).prodMk
-      ((EuclideanSpace.proj j).continuous.comp continuous_snd))
-
 /-- The **coordinate character** `θ ↦ exp(-i θ_j)` of the torus `(ℝ / 2πℤ)^ι`, in its
 multiplicative copy: the character through which the rotation `z ↦ exp(-i θ) z` acts on the
-coordinate `z_j` (`TauCeti.complexCoordinate_torusRotation`). -/
+coordinate `z_j` (`TauCeti.complexEuclideanEquivRealProd_symm_torusRotation_apply`). -/
 def torusCoordinateCharacter (j : ι) : Multiplicative (ι → AddCircle (2 * π)) →ₜ* Circle where
   toFun θ := (AddCircle.toCircle (θ.toAdd j))⁻¹
   map_one' := by simp
@@ -84,22 +59,17 @@ theorem torusCoordinateCharacter_ofAdd_coe (j : ι) (t : ι → ℝ) :
       Circle.exp (-t j) := by
   simp [torusCoordinateCharacter_apply, AddCircle.toCircle_apply_mk, two_pi_pos.ne']
 
-/-- **The rotation torus acts on `z_j` through the `j`-th coordinate character**:
+/-- **The rotation torus acts on `z_j` through the `j`-th coordinate character**: in the complex
+coordinates `z_j = q_j + i p_j` (`TauCeti.complexEuclideanEquivRealProd`),
 `(exp(-i θ) z)_j = exp(-i θ_j) z_j`. -/
-theorem complexCoordinate_torusRotation [Fintype ι] (j : ι) (θ : ι → AddCircle (2 * π))
-    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    complexCoordinate j (torusRotation θ x) =
-      torusCoordinateCharacter j (Multiplicative.ofAdd θ) * complexCoordinate j x := by
+theorem complexEuclideanEquivRealProd_symm_torusRotation_apply [Fintype ι] (j : ι)
+    (θ : ι → AddCircle (2 * π)) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    (complexEuclideanEquivRealProd ι).symm (torusRotation θ x) j =
+      torusCoordinateCharacter j (Multiplicative.ofAdd θ) *
+        (complexEuclideanEquivRealProd ι).symm x j := by
   obtain ⟨t, rfl⟩ := AddCircle.exists_pi_coe_eq θ
-  rw [torusCoordinateCharacter_ofAdd_coe, Circle.coe_exp]
-  apply Complex.ext
-  · simp only [re_complexCoordinate, torusRotation_apply_fst, Function.Periodic.lift_coe,
-      Complex.mul_re, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im,
-      im_complexCoordinate, cos_neg, sin_neg]
-    ring
-  · simp only [im_complexCoordinate, torusRotation_apply_snd, Function.Periodic.lift_coe,
-      Complex.mul_im, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im,
-      re_complexCoordinate, cos_neg, sin_neg]
-    ring
+  rw [torusRotation_coe, complexEuclideanEquivRealProd_symm_weightRotation_apply,
+    torusCoordinateCharacter_ofAdd_coe, Circle.coe_exp, Complex.exp_mul_I]
+  simp [← Complex.ofReal_cos, ← Complex.ofReal_sin]
 
 end TauCeti

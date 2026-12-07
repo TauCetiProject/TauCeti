@@ -22,10 +22,10 @@ Let `i : N →+ V` be an integral lattice and `(u, c)` the facet presentation of
 `Δ`, with level `Z ⊆ ℂ^ι` and Delzant quotient `M_Δ = Z / N_Δ`
 (`TauCeti.Toric.DelzantQuotient i u c`). The torus `(ℝ / 2πℤ)^ι` acts on `ℂ^ι` by the rotations
 `z_j ↦ exp(-i θ_j) z_j` (`TauCeti.torusRotation`), so it acts on the coordinate
-`z_j = q_j + i p_j` (`TauCeti.complexCoordinate`) through the coordinate character
-`θ ↦ exp(-i θ_j)` (`TauCeti.torusCoordinateCharacter`,
-`TauCeti.complexCoordinate_torusRotation`). Restricted to the kernel torus `N_Δ`, these are
-the **facet characters** `χ_j` (`TauCeti.Toric.facetCharacter`).
+`z_j = q_j + i p_j` (the `j`-th coordinate of `TauCeti.complexEuclideanEquivRealProd`) through the
+coordinate character `θ ↦ exp(-i θ_j)` (`TauCeti.torusCoordinateCharacter`,
+`TauCeti.complexEuclideanEquivRealProd_symm_torusRotation_apply`). Restricted to the kernel torus
+`N_Δ`, these are the **facet characters** `χ_j` (`TauCeti.Toric.facetCharacter`).
 
 The kernel torus acts freely and properly on `Z`, so `Z → Z / N_Δ` is a principal `N_Δ`-bundle
 (`TauCeti.Toric.IsDelzant.kernelTorusFiberBundle`,
@@ -108,11 +108,13 @@ theorem facetCharacter_apply (j : ι) (θ : kernelTorus i u) :
 
 /-- The kernel torus acts on the coordinate `z_j` of the level through the facet character
 `χ_j`. -/
-theorem complexCoordinate_kernelTorus_smul (j : ι) (θ : kernelTorus i u)
+theorem complexEuclideanEquivRealProd_symm_kernelTorus_smul_apply (j : ι) (θ : kernelTorus i u)
     (x : delzantLevel i u c) :
-    complexCoordinate j ((θ • x : delzantLevel i u c) : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) =
-      facetCharacter i u j θ * complexCoordinate j x := by
-  rw [coe_kernelTorus_smul, complexCoordinate_torusRotation, facetCharacter_apply, ofAdd_toAdd]
+    (complexEuclideanEquivRealProd ι).symm
+        ((θ • x : delzantLevel i u c) : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) j =
+      facetCharacter i u j θ * (complexEuclideanEquivRealProd ι).symm x j := by
+  rw [coe_kernelTorus_smul, complexEuclideanEquivRealProd_symm_torusRotation_apply,
+    facetCharacter_apply, ofAdd_toAdd]
 
 /-- **The linear relations among the facet characters.** For every integral character
 `m : N →+ ℤ`, the product `∏_j χ_j ^ m(u_j)` of the facet characters is trivial on the kernel
@@ -247,9 +249,11 @@ private def facetCoordinate (j : ι) :
     C(TotalSpace (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)),
       CharacterLine (facetCharacter i u j)) where
   toFun p := (CharacterLine.toComplex _).symm
-    (complexCoordinate j ((LeftToRightAction.equiv _ _).symm p.snd.val).val)
+    ((complexEuclideanEquivRealProd ι).symm ((LeftToRightAction.equiv _ _).symm p.snd.val).val j)
   continuous_toFun := (CharacterLine.toComplex _).symm.continuous.comp
-    ((continuous_complexCoordinate j).comp (continuous_subtypeVal.comp
+    (((EuclideanSpace.proj j).continuous.comp
+      (complexEuclideanEquivRealProd ι).symm.continuous).comp
+      (continuous_subtypeVal.comp
       (LeftToRightAction.continuous_equiv_symm.comp
         ((MapFiber.totalSpaceHomeomorph (kernelTorus i u)
           (orbitRelFiber.proj (kernelTorus i u) (delzantLevel i u c))).continuous.congr
@@ -263,13 +267,14 @@ private theorem facetCoordinate_op_smul (j : ι)
     (p : orbitRelFiber (kernelTorus i u) (delzantLevel i u c) q) (θ : kernelTorus i u) :
     facetCoordinate c j ⟨q, op θ • p⟩ = θ⁻¹ • facetCoordinate c j ⟨q, p⟩ := by
   simp only [facetCoordinate, ContinuousMap.coe_mk, CharacterLine.smul_def]
-  rw [MapFiber.coe_smul, LeftToRightAction.equiv_symm_op_smul, complexCoordinate_kernelTorus_smul]
+  rw [MapFiber.coe_smul, LeftToRightAction.equiv_symm_op_smul,
+    complexEuclideanEquivRealProd_symm_kernelTorus_smul_apply]
   exact map_smul (CharacterLine.toComplex _).symm _ _
 
 /-- The **coordinate section** of the facet line `Z ×_{χ_j} ℂ`: the section `[x] ↦ [x, z_j(x)]`,
 well defined because the kernel torus acts on `z_j` through `χ_j`
-(`TauCeti.Toric.complexCoordinate_kernelTorus_smul`). It vanishes exactly over the `j`-th facet
-(`TauCeti.Toric.IsDelzant.facetSection_eq_zero_iff`). -/
+(`TauCeti.Toric.complexEuclideanEquivRealProd_symm_kernelTorus_smul_apply`). It vanishes exactly
+over the `j`-th facet (`TauCeti.Toric.IsDelzant.facetSection_eq_zero_iff`). -/
 def facetSection (j : ι) :
     letI := hΔ.kernelTorusFiberBundle hi
     haveI := hΔ.principalBundle_kernelTorus hi
@@ -288,7 +293,7 @@ theorem facetSection_mk (j : ι) (x : delzantLevel i u c) :
     hΔ.facetSection hi j (Quotient.mk _ x) =
       AssociatedBundle.mk (P := orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
         (kernelTorus i u) ⟨LeftToRightAction.equiv _ _ x, orbitRelFiber.proj_equiv x⟩
-        ((CharacterLine.toComplex _).symm (complexCoordinate j x)) := by
+        ((CharacterLine.toComplex _).symm ((complexEuclideanEquivRealProd ι).symm x j)) := by
   let _ := hΔ.kernelTorusFiberBundle hi
   have := hΔ.principalBundle_kernelTorus hi
   exact AssociatedBundle.continuousSectionEquiv_symm_apply _ _
@@ -312,7 +317,8 @@ theorem facetSection_mk_eq_zero_iff (j : ι) (x : delzantLevel i u c) :
     letI := hΔ.kernelTorusFiberBundle hi
     haveI := hΔ.principalBundle_kernelTorus hi
     hΔ.facetSection hi j (Quotient.mk _ x) = 0 ↔
-      complexCoordinate j (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) = 0 := by
+      (complexEuclideanEquivRealProd ι).symm
+        (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) j = 0 := by
   let _ := hΔ.kernelTorusFiberBundle hi
   have := hΔ.principalBundle_kernelTorus hi
   rw [hΔ.facetSection_mk hi, ← AssociatedBundle.mk_zero (G := kernelTorus i u)
@@ -336,8 +342,8 @@ theorem facetSection_eq_zero_iff
   have := hΔ.principalBundle_kernelTorus hi
   induction q using Quotient.inductionOn with | h x => ?_
   rw [hΔ.facetSection_mk_eq_zero_iff hi, DelzantQuotient.homeomorphOrbitRelQuotient_symm_mk,
-    DelzantQuotient.reducedMomentMap_mk_apply, complexCoordinate_eq_zero_iff]
-  simp [add_eq_zero_iff_of_nonneg, sq_nonneg]
+    DelzantQuotient.reducedMomentMap_mk_apply]
+  simp [Complex.ext_iff, add_eq_zero_iff_of_nonneg, sq_nonneg]
 
 end IsDelzant
 
