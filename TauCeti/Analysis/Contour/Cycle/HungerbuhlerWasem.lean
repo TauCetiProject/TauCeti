@@ -340,16 +340,20 @@ theorem hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On (hU : IsOpen U) (S :
       (2 * (Real.pi : ℂ) * Complex.I * ∑ s ∈ S, windingNumber s C * residue f s) := by
   -- Each curve is its arclength parametrization, an immersion, composed with its cumulative
   -- variation, which runs from `0` to the length (`arclength_factorization`).
+  have hfac (γ) (hγC : γ ∈ FreeAddCommGroup.support C) :=
+    (hγ γ hγC).absolutelyContinuousOnInterval.arclength_factorization (hab γ hγC)
   refine hungerbuhlerWasem_residueTheorem_comp hU S hf hmero hCU
     (fun γ ↦ naturalParameterization (⇑γ) (Icc γ.a γ.b) γ.a)
-    (fun γ ↦ variationOnFromTo (⇑γ) (Icc γ.a γ.b) γ.a) (fun γ hγC ↦ ?_) (fun γ hγC ↦ ?_)
-    (fun γ hγC ↦ .inl ?_) (fun γ hγC ↦ ?_) hbase hnull (fun γ hγC ↦ ?_) (fun γ hγC ↦ ?_)
-  all_goals
-    obtain ⟨hθa, hθb, hθ, hθm, hfactor⟩ :=
-      (hγ γ hγC).absolutelyContinuousOnInterval.arclength_factorization (hab γ hγC)
-    try rw [hθa, hθb]
-  exacts [(hγ γ hγC).isPwC1ImmersionOn_naturalParameterization (hZ γ hγC) (hright γ hγC)
-    (hleft γ hγC), hθ, hθm, hfactor, hA γ hγC, hB γ hγC]
+    (fun γ ↦ variationOnFromTo (⇑γ) (Icc γ.a γ.b) γ.a) (fun γ hγC ↦ ?_)
+    (fun γ hγC ↦ (hfac γ hγC).2.2.1) (fun γ hγC ↦ .inl (hfac γ hγC).2.2.2.1)
+    (fun γ hγC ↦ (hfac γ hγC).2.2.2.2) hbase hnull (fun γ hγC ↦ ?_) (fun γ hγC ↦ ?_)
+  · rw [(hfac γ hγC).1, (hfac γ hγC).2.1]
+    exact (hγ γ hγC).isPwC1ImmersionOn_naturalParameterization (hZ γ hγC) (hright γ hγC)
+      (hleft γ hγC)
+  · rw [(hfac γ hγC).1, (hfac γ hγC).2.1]
+    exact hA γ hγC
+  · rw [(hfac γ hγC).1, (hfac γ hγC).2.1]
+    exact hB γ hγC
 
 /-- **The generalized residue theorem for a cycle with simple poles whose curves stop**: for `C`
 as in `hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On`, when every prescribed singularity on
