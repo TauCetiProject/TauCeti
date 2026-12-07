@@ -255,10 +255,9 @@ theorem serreSum_add {A : Type*} [Ring A] [Algebra K A]
   simp only [← MulOpposite.op_add, add_comm (y i) (x i),
     unop_sum_neg_one_pow_smul_quantumDividedPower_mul_mul] at hop_right
   have hright := (smul_right_injective A (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))) hop_right
-  rw [serreSum_def]
+  simp only [serreSum_def]
   simp_rw [mul_add, add_mul, smul_add, sum_add_distrib]
   rw [hleft, hright]
-  rfl
 
 /-- When `aᵢⱼ = 0` and `qᵢ - qᵢ⁻¹ ≠ 0`, vanishing of the quantum Serre combination
 `serreSum D q x i j` implies that `x i` and `x j` commute. -/

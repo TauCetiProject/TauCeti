@@ -16,7 +16,8 @@ The quantum Serre polynomial evaluated at the sum of the two braided tensor incl
 into its two pure terms. This is the primitivity identity for the Serre relations in the free
 algebra. In the Serre quotient both pure terms vanish, so the diagonal assignment on generators
 defines a coassociative graded algebra map to the braided tensor square, with the augmentation
-as its counit. The bicharacter is supplied by its values on pairs of simple degrees.
+as its counit. The construction takes a bicharacter on multidegrees whose values on pairs of
+simple degrees are the Cartan braiding scalars.
 
 ## References
 
@@ -71,45 +72,46 @@ local notation "ℋ" => halfSerreGradedPiece D q
 
 /-- The braided coproduct on the Serre half algebra sends each simple generator to the sum of its
 two tensor inclusions and preserves the total multidegree. -/
-def halfSerreDelta : ℋ →ₐᵍ[K] BraidedTensorProduct.grading ℋ ℋ χ := by
-  let Δ := halfSerreLift D q
+def halfSerreComul : ℋ →ₐᵍ[K] BraidedTensorProduct.grading ℋ ℋ χ where
+  toAlgHom := halfSerreLift D q
     (fun i => tmul ℋ ℋ χ (halfSerreGenerator D q i) 1 + tmul ℋ ℋ χ 1 (halfSerreGenerator D q i))
     (fun i j hij => by
       rw [QuantizedEnvelopingAlgebra.serreSum_tmul_one_add_one_tmul D q ℋ χ
         (halfSerreGenerator_mem_halfSerreGradedPiece D q) hχ hij (hfac i j hij),
         serreSum_halfSerreGenerator D q hij]
       simp)
-  refine ⟨Δ, fun hz => ?_⟩
-  refine GradedAlgebra.map_mem_of_mem_wordSpan Δ (AddMonoidHom.id (I →₀ ℕ)) (fun i => ?_) hz
-  dsimp only [Δ]
-  rw [halfSerreLift_generator, AddMonoidHom.id_apply]
-  have hi := halfSerreGenerator_mem_halfSerreGradedPiece D q i
-  have hl := tmul_mem_grading ℋ ℋ χ hi (SetLike.one_mem_graded ℋ)
-  have hr := tmul_mem_grading ℋ ℋ χ (SetLike.one_mem_graded ℋ) hi
-  exact add_mem (by simpa only [add_zero] using hl) (by simpa only [zero_add] using hr)
+  map_mem hz := by
+    refine GradedAlgebra.map_mem_of_mem_wordSpan (_ : HalfSerre D q →ₐ[K] _)
+      (AddMonoidHom.id (I →₀ ℕ)) (fun i => ?_) hz
+    rw [halfSerreLift_generator, AddMonoidHom.id_apply]
+    have hi := halfSerreGenerator_mem_halfSerreGradedPiece D q i
+    have hl := tmul_mem_grading ℋ ℋ χ hi (SetLike.one_mem_graded ℋ)
+    have hr := tmul_mem_grading ℋ ℋ χ (SetLike.one_mem_graded ℋ) hi
+    exact add_mem (by simpa only [add_zero] using hl) (by simpa only [zero_add] using hr)
 
 /-- On a free-algebra representative, the coproduct evaluates using the diagonal
 images of the simple generators. -/
-theorem halfSerreDelta_halfSerreMk (x : FreeAlgebra K I) :
-    halfSerreDelta D q χ hχ hfac (halfSerreMk D q x) =
+@[simp]
+theorem halfSerreComul_halfSerreMk (x : FreeAlgebra K I) :
+    halfSerreComul D q χ hχ hfac (halfSerreMk D q x) =
       FreeAlgebra.lift K
         (fun i => tmul ℋ ℋ χ (halfSerreGenerator D q i) 1 +
-          tmul ℋ ℋ χ 1 (halfSerreGenerator D q i)) x := by
-  simp only [halfSerreDelta, GradedAlgHom.coe_mk, halfSerreLift_halfSerreMk]
+          tmul ℋ ℋ χ 1 (halfSerreGenerator D q i)) x :=
+  halfSerreLift_halfSerreMk D q _ _ x
 
 @[simp]
-theorem halfSerreDelta_generator (i : I) :
-    halfSerreDelta D q χ hχ hfac (halfSerreGenerator D q i) =
+theorem halfSerreComul_generator (i : I) :
+    halfSerreComul D q χ hχ hfac (halfSerreGenerator D q i) =
       tmul ℋ ℋ χ (halfSerreGenerator D q i) 1 + tmul ℋ ℋ χ 1 (halfSerreGenerator D q i) := by
-  rw [← halfSerreMk_ι, halfSerreDelta_halfSerreMk, FreeAlgebra.lift_ι_apply, halfSerreMk_ι]
+  rw [← halfSerreMk_ι, halfSerreComul_halfSerreMk, FreeAlgebra.lift_ι_apply, halfSerreMk_ι]
 
 /-- The two iterates of the coproduct agree after reassociating the braided tensor factors. -/
-theorem halfSerreDelta_coassoc :
+theorem halfSerreComul_coassoc :
     ((assocGraded ℋ ℋ ℋ χ).comp
-        (mapGraded χ (halfSerreDelta D q χ hχ hfac) (.id K ℋ))).comp
-        (halfSerreDelta D q χ hχ hfac) =
-      (mapGraded χ (.id K ℋ) (halfSerreDelta D q χ hχ hfac)).comp
-        (halfSerreDelta D q χ hχ hfac) := by
+        (mapGraded χ (halfSerreComul D q χ hχ hfac) (.id K ℋ))).comp
+        (halfSerreComul D q χ hχ hfac) =
+      (mapGraded χ (.id K ℋ) (halfSerreComul D q χ hχ hfac)).comp
+        (halfSerreComul D q χ hχ hfac) := by
   apply GradedAlgHom.coe_toAlgHom_injective
   apply halfSerre_algHom_ext
   intro i
@@ -117,10 +119,10 @@ theorem halfSerreDelta_coassoc :
 
 /-- The left counit identity for the Serre coproduct. -/
 @[simp]
-theorem augmentLeft_comp_halfSerreDelta :
+theorem augmentLeft_comp_halfSerreComul :
     (augmentLeft ℋ ℋ χ (halfSerreAugmentation D q)
         (fun _ _ hν hx => halfSerreAugmentation_eq_zero_of_mem D q hν hx)).comp
-        (halfSerreDelta D q χ hχ hfac).toAlgHom =
+        (halfSerreComul D q χ hχ hfac).toAlgHom =
       AlgHom.id K (HalfSerre D q) := by
   apply halfSerre_algHom_ext
   intro i
@@ -128,10 +130,10 @@ theorem augmentLeft_comp_halfSerreDelta :
 
 /-- The right counit identity for the Serre coproduct. -/
 @[simp]
-theorem augmentRight_comp_halfSerreDelta :
+theorem augmentRight_comp_halfSerreComul :
     (augmentRight ℋ ℋ χ (halfSerreAugmentation D q)
         (fun _ _ hν hx => halfSerreAugmentation_eq_zero_of_mem D q hν hx)).comp
-        (halfSerreDelta D q χ hχ hfac).toAlgHom =
+        (halfSerreComul D q χ hχ hfac).toAlgHom =
       AlgHom.id K (HalfSerre D q) := by
   apply halfSerre_algHom_ext
   intro i
