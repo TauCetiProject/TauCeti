@@ -47,7 +47,9 @@ of the blocks of `B` and `C` via `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks�
 vanishing lower-left block, the upper-left block of the product is the product of the upper-left
 blocks (`Matrix.toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero`). The blocks of the identity matrix are
 the identity and zero (`Matrix.toBlocks₁₁_one` and its companions), and taking a block commutes with
-entrywise maps (`Matrix.toBlocks₁₁_map` and its companions).
+entrywise maps (`Matrix.toBlocks₁₁_map` and its companions). If `A U = B` and `L A = C`, then
+`fromBlocks A B C D` is a lower unitriangular matrix times `fromBlocks A 0 0 (D - C U)` times an
+upper unitriangular matrix (`Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`).
 
 For an upper two-block matrix, the diagonal blocks of its powers are the powers of the diagonal
 blocks. Its off-diagonal block is the finite convolution of the powers of the two diagonal
@@ -717,5 +719,24 @@ public theorem fromBlocksOne_apply_castAdd (y : Matrix (Fin M) (Fin n) R)
     simp [hne]
 
 end FromBlocksOne
+
+section SchurFactorization
+
+variable {m n p q R : Type*} [Fintype m] [Fintype n] [Fintype p] [Fintype q]
+  [DecidableEq m] [DecidableEq n] [DecidableEq p] [DecidableEq q] [Ring R]
+
+/-- **Factorization through a generalized Schur complement.** If `A U = B` and `L A = C`, then
+`[[A, B], [C, D]]` is the product of `[[1, 0], [L, 1]]`, `[[A, 0], [0, D - C U]]` and
+`[[1, U], [0, 1]]`. For a square invertible `A`, `L = C ⅟A` and `U = ⅟A B` this is Mathlib's
+`Matrix.fromBlocks_eq_of_invertible₁₁`. -/
+public theorem fromBlocks_eq_mul_fromBlocks_zero_mul (A : Matrix m p R) {B : Matrix m q R}
+    {C : Matrix n p R} (D : Matrix n q R) {L : Matrix n m R} {U : Matrix p q R}
+    (hU : A * U = B) (hL : L * A = C) :
+    fromBlocks A B C D =
+      fromBlocks 1 0 L 1 * fromBlocks A 0 0 (D - C * U) * fromBlocks 1 U 0 1 := by
+  subst hU hL
+  simp [fromBlocks_multiply, Matrix.mul_assoc]
+
+end SchurFactorization
 
 end Matrix

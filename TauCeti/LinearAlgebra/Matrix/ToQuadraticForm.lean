@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.Data.Matrix.Block
 
 /-!
 # Basic rules for the quadratic form of a matrix
@@ -30,6 +31,8 @@ kept apart from the signature theory so that consumers needing only these rules 
 * `Matrix.toQuadraticForm'_transpose`: a matrix and its transpose carry the same form.
 * `Matrix.toQuadraticForm'_add_transpose`: the form of `A + Aᵀ` is twice the form of `A`.
 * `Matrix.toQuadraticForm'_diagonal`: a diagonal matrix gives a weighted sum of squares.
+* `Matrix.equivalent_toQuadraticForm'_fromBlocks`: if `A` is symmetric and `A U = B`, the form of
+  `[[A, B], [Bᵀ, D]]` is equivalent to the product of the forms of `A` and of `D - Bᵀ U`.
 -/
 
 public section
@@ -114,5 +117,20 @@ def isometryEquivReindex (e : ι ≃ κ) (A : Matrix ι ι R) :
   map_app' x := by
     have hx : LinearEquiv.funCongrLeft R R e x = x ∘ e := funext fun _ => by simp
     simp [toQuadraticForm'_apply, hx, submatrix_mulVec_equiv]
+
+/-- If `A` is symmetric and `A U = B`, then the quadratic form of `[[A, B], [Bᵀ, D]]` is
+isometric to the product of the quadratic forms of `A` and of `D - Bᵀ U`. -/
+theorem equivalent_toQuadraticForm'_fromBlocks {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] (A : Matrix m m R)
+    {B : Matrix m n R} (D : Matrix n n R) {U : Matrix m n R} (hA : Aᵀ = A) (hU : A * U = B) :
+    (fromBlocks A B Bᵀ D).toQuadraticForm'.Equivalent
+      (A.toQuadraticForm'.prod (D - Bᵀ * U).toQuadraticForm') := by
+  have hL : Uᵀ * A = Bᵀ := by rw [← hU, Matrix.transpose_mul, hA]
+  have hP : IsUnit (fromBlocks 1 0 Uᵀ 1 : Matrix (m ⊕ n) (m ⊕ n) R).det := by
+    simp [det_fromBlocks_zero₁₂]
+  have hPt : (fromBlocks 1 0 Uᵀ 1 : Matrix (m ⊕ n) (m ⊕ n) R)ᵀ = fromBlocks 1 U 0 1 := by
+    simp [fromBlocks_transpose]
+  rw [fromBlocks_eq_mul_fromBlocks_zero_mul A D hU hL, ← hPt]
+  exact ⟨(isometryEquivCongr hP _).trans (isometryEquivFromBlocks _ _)⟩
 
 end Matrix
