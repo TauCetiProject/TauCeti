@@ -112,15 +112,6 @@ theorem mem_keplerBoundRegularValues {c : Fin 2 → ℝ} :
 
 /-! ### Regularity and connected levels -/
 
-omit [InnerProductSpace ℝ V] in
-/-- Read in `V × V`, the states of the punctured phase space whose image under `f` lies in `S` are
-the states `x` with `x.1 ≠ 0` and `f x ∈ S`. -/
-private theorem image_val_preimage_comp_val {Y : Type*} (f : V × V → Y) (S : Set Y) :
-    Subtype.val '' ((f ∘ (Subtype.val : puncturedPhaseSpace V → V × V)) ⁻¹' S) =
-      {x | x.1 ≠ 0 ∧ f x ∈ S} := by
-  ext x
-  simp [mem_puncturedPhaseSpace, and_comm]
-
 /-- **Values above the circular energy are regular values.** For `m ≠ 0` and a value `c = (E, ℓ)`
 with `ℓ ≠ 0` and `E > -m κ² / (2 ℓ²)`, at every state off the collision set with energy `E` and
 angular momentum `ℓ` the differentials of the energy and of the angular momentum are
@@ -145,8 +136,10 @@ theorem isConnected_preimage_centralForceEnergyMomentum_kepler (hm : 0 < m) (hκ
     {c : Fin 2 → ℝ} (hℓ : c 1 ≠ 0) (hmin : -(m * κ ^ 2) / (2 * c 1 ^ 2) ≤ c 0) (hE : c 0 < 0) :
     IsConnected ((centralForceEnergyMomentum b m (fun r ↦ -κ / r) ∘
       (Subtype.val : puncturedPhaseSpace V → V × V)) ⁻¹' {c}) := by
-  rw [← Topology.IsInducing.subtypeVal.isConnected_image, image_val_preimage_comp_val]
-  simpa only [mem_singleton_iff, centralForceEnergyMomentum_eq_iff_apply] using
+  rw [← Topology.IsEmbedding.subtypeVal.isInducing.isConnected_image, preimage_comp,
+    image_preimage_eq_range_inter, Subtype.range_coe_subtype]
+  simpa only [inter_def, mem_ofPred_eq, mem_puncturedPhaseSpace, mem_preimage, mem_singleton_iff,
+    centralForceEnergyMomentum_eq_iff_apply] using
     isConnected_setOf_centralForceHamiltonian_kepler_eq b hm hκ hℓ hmin hE
 
 /-! ### Properness -/
@@ -170,9 +163,10 @@ theorem isProperMap_restrictPreimage_centralForceEnergyMomentum_kepler (hm : 0 <
   refine ⟨hF.restrictPreimage, fun K hK ↦ ?_⟩
   -- Read the preimage of `K` inside the phase space `V × V`.
   rw [Subtype.isCompact_iff, image_val_preimage_restrictPreimage, Subtype.isCompact_iff,
-    image_val_preimage_comp_val]
-  exact isCompact_setOf_centralForceEnergyMomentum_kepler_mem b hm hκ
-    (hK.image continuous_subtypeVal) fun _ ⟨c, _, hc⟩ ↦ hc ▸ hU c c.property
+    preimage_comp, image_preimage_eq_range_inter, Subtype.range_coe_subtype]
+  simpa only [inter_def, mem_ofPred_eq, mem_puncturedPhaseSpace, mem_preimage] using
+    isCompact_setOf_centralForceEnergyMomentum_kepler_mem b hm hκ
+      (hK.image continuous_subtypeVal) fun _ ⟨c, _, hc⟩ ↦ hc ▸ hU c c.property
 
 /-! ### The Lagrangian torus fibration -/
 
