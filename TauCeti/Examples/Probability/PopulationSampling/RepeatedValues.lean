@@ -45,12 +45,13 @@ correction `1/2` equals the collision probability `1 - p`.
 For `m = 3 > n = 2` there is no embedding `Fin 3 ↪ Fin 2`, and the singleton-mass formula for
 sampling without replacement reads `0 / 0 = 0`, the mass of every word.
 
-Three hypotheses of the general theorems are needed. For `n = 2`, `m = 3` the
-one-pair excess is `0` while the formula evaluates to `1`, so the one-pair formula needs `m ≤ n`;
-there the two-hit mass is also `0` while `t = 3` is positive, so the two-hit formula needs `m ≤ n`
-as well. For `m = 1` the two-hit weight `t` vanishes, so the correction `t * min p (1 - p)` is `0`
-and its positivity needs `2 ≤ m`. Moreover every population then has excess `1 - p = 0`, so the
-characterization of the populations attaining `1 - p` as the injective ones needs `2 ≤ m`.
+The hypotheses `m ≤ n` and `2 ≤ m` of the general theorems are each needed twice. For `n = 2`,
+`m = 3` the one-pair excess is `0` while the formula evaluates to `1`, so the one-pair formula
+needs `m ≤ n`; there the two-hit mass is also `0` while `t = 3` is positive, so the two-hit
+formula needs `m ≤ n` as well. For `m = 1` the two-hit weight `t` vanishes, so the correction
+`t * min p (1 - p)` is `0` and its positivity needs `2 ≤ m`. Moreover every population then has
+excess `1 - p = 0`, so the characterization of the populations attaining `1 - p` as the injective
+ones needs `2 ≤ m`.
 
 ## References
 
