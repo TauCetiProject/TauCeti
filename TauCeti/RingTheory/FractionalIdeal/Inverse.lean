@@ -22,6 +22,10 @@ of a domain. This file also records its elementwise form: the product of an elem
 an element of `I` is integral (`FractionalIdeal.mul_mem_one_of_mem_inv`). No invertibility of `I`
 is needed. Consequently a `2 × 2` matrix `(a b; c d)` with `a, d ∈ R`, `b ∈ I⁻¹` and `c ∈ I` has
 integral determinant `ad - bc` (`Matrix.det_fin_two_mem_one_of_mem_inv`).
+
+Invertibility of an ideal `I` of `R` can be checked locally: it suffices that, for every maximal
+ideal `M`, the product `I * I⁻¹` contains an element of `R` outside `M`
+(`FractionalIdeal.isUnit_coeIdeal_of_forall_isMaximal`).
 -/
 
 public section
@@ -66,6 +70,23 @@ theorem mul_mem_one_of_mem_inv {I : FractionalIdeal R⁰ K} {x y : K} (hx : x �
     rw [mul_comm, inv_eq]
     exact mul_one_div_le_one
   exact h (mul_mem_mul hx hy)
+
+/-- Local criterion for invertibility: an ideal `I` of `R` is invertible as a fractional ideal
+when, for every maximal ideal `M`, the product `I * I⁻¹` contains the image of some `s ∉ M`. -/
+theorem isUnit_coeIdeal_of_forall_isMaximal {I : Ideal R}
+    (h : ∀ M : Ideal R, M.IsMaximal → ∃ s ∉ M,
+      algebraMap R K s ∈ (I : FractionalIdeal R⁰ K) * (I : FractionalIdeal R⁰ K)⁻¹) :
+    IsUnit (I : FractionalIdeal R⁰ K) := by
+  rw [← mul_inv_cancel_iff_isUnit K]
+  obtain ⟨J, hJ⟩ := le_one_iff_exists_coeIdeal.1
+    (mul_one_div_le_one (I := (I : FractionalIdeal R⁰ K)))
+  rw [inv_eq, ← hJ, coeIdeal_eq_one, Ideal.one_eq_top]
+  by_contra hne
+  obtain ⟨M, hM, hJM⟩ := Ideal.exists_le_maximal J hne
+  obtain ⟨s, hs, hsJ⟩ := h M hM
+  rw [inv_eq, ← hJ, mem_coeIdeal] at hsJ
+  obtain ⟨t, ht, hts⟩ := hsJ
+  exact hs (hJM (IsFractionRing.injective R K hts ▸ ht))
 
 end FractionalIdeal
 
