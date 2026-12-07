@@ -81,6 +81,13 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.rank_conjAct_smul` and `Matrix.rank_neg`: conjugation by an invertible matrix and
   negation preserve the rank.
 * `Matrix.rank_add_le`: over a field, the rank of a sum is at most the sum of the ranks.
+* `Matrix.cRank_sum_vecMulVec_le`: over a commutative semiring with the strong rank condition (with
+  no finiteness assumption on row or column index types), the cardinal rank of a finite sum of outer
+  products `vecMulVec (u i) (v i)` is at most the number of terms.
+* `Matrix.cRank_eq_lift_mk_of_diag_ne_zero_of_offDiag_eq_zero`: over a semiring with the strong rank
+  condition and right cancellation of nonzero elements, a square matrix with nonzero diagonal
+  entries and zero off-diagonal entries has cardinal rank equal to the lifted cardinality of its
+  index type.
 * `Matrix.rank_vecMulVec_eq_one_of_isUnit`: a rank-one product `vecMulVec w v` with a unit entry
   has rank exactly one.
 * `Matrix.IsIdempotentElem.rank_one_sub_add_rank`, `Matrix.IsIdempotentElem.rank_add` and
@@ -507,6 +514,47 @@ theorem rank_left_factor_eq {ι : Type*} [Fintype ι]
     _ ≤ L.rank := rank_mul_le_left L C
 
 end ExactRankFactorization
+
+/-- Over a commutative semiring with the strong rank condition, the cardinal rank of a finite sum of
+outer products `vecMulVec (u i) (v i)` is at most the number of terms, with no finiteness assumption
+on the row or column index types. -/
+theorem cRank_sum_vecMulVec_le {R m n ι : Type*} [CommSemiring R] [StrongRankCondition R]
+    (s : Finset ι) (u : ι → m → R) (v : ι → n → R) :
+    (∑ i ∈ s, vecMulVec (u i) (v i)).cRank ≤ s.card := by
+  classical
+  have hle : Submodule.span R (Set.range (∑ i ∈ s, vecMulVec (u i) (v i)).col) ≤
+      Submodule.span R (s.image u : Set (m → R)) := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨j, rfl⟩
+    simp only [col_sum, Finset.sum_apply, col_vecMulVec, op_smul_eq_smul]
+    exact Submodule.sum_mem _ fun i hi ↦
+      Submodule.smul_mem _ _ <| Submodule.subset_span <| Finset.mem_coe.mpr <|
+        Finset.mem_image_of_mem u hi
+  rw [cRank]
+  exact (Submodule.rank_mono hle).trans <| (rank_span_finset_le (s.image u)).trans <|
+    Nat.cast_le.mpr Finset.card_image_le
+
+/-- Over a semiring with the strong rank condition and right cancellation of nonzero elements, a
+square matrix with nonzero diagonal entries and zero off-diagonal entries has cardinal rank equal to
+the lifted cardinality of its index type. -/
+theorem cRank_eq_lift_mk_of_diag_ne_zero_of_offDiag_eq_zero.{u, v} {R : Type u} {m : Type v}
+    [Semiring R] [StrongRankCondition R] [IsRightCancelMulZero R]
+    (A : Matrix m m R) (hdiag : ∀ i, A i i ≠ 0) (hoff : ∀ i j, i ≠ j → A i j = 0) :
+    A.cRank = Cardinal.lift.{u} (Cardinal.mk m) := by
+  have hli : LinearIndependent R A.col := by
+    intro c₁ c₂ h
+    ext a
+    have ha := congr_fun h a
+    simp only [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply,
+      Pi.smul_apply, smul_eq_mul, col_apply] at ha
+    have hzero (c : m →₀ R) : ∑ b ∈ c.support, c b * A a b = c a * A a a :=
+      Finset.sum_eq_single a
+        (fun b _ hba ↦ by rw [hoff a b hba.symm, mul_zero])
+        (fun ha_mem ↦ by rw [Finsupp.notMem_support_iff.mp ha_mem, zero_mul])
+    rw [hzero c₁, hzero c₂] at ha
+    exact mul_right_cancel₀ (hdiag a) ha
+  rw [cRank, rank_span hli, ← Cardinal.lift_umax,
+    ← Cardinal.mk_range_eq_of_injective hli.injective, Cardinal.lift_id']
 
 /-- Left multiplication by a full-column-rank matrix preserves matrix rank. -/
 theorem rank_mul_eq_right_of_rank_eq_card {R m r o : Type*} [CommRing R] [IsDomain R]
