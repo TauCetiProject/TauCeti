@@ -54,8 +54,12 @@ distinguished triangle `T'`, in the category of triangles, then `T` is distingui
 theorem distinguished_of_retract {T T' : Triangle C} (r : Retract T T') (hT' : T' ∈ distTriang C) :
     T ∈ distTriang C := by
   rw [← (Idempotents.toKaroubi C).map_distinguished_iff]
-  exact Idempotents.Karoubi.distinguished_of_retract (r.map (Idempotents.toKaroubi C).mapTriangle)
+  -- In `Karoubi C`, the image of `T'` is a retract of the image of a distinguished triangle of
+  -- `C`, hence so is the image of `T`.
+  obtain ⟨D, hD, ⟨r'⟩⟩ := (Idempotents.Karoubi.mem_distTriang_iff _).1
     ((Idempotents.toKaroubi C).map_distinguished T' hT')
+  exact (Idempotents.Karoubi.mem_distTriang_iff _).2
+    ⟨D, hD, ⟨(r.map (Idempotents.toKaroubi C).mapTriangle).trans r'⟩⟩
 
 end
 

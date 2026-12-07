@@ -114,6 +114,26 @@ noncomputable def Triangle.biprod [HasBinaryBiproducts C] (T₁ T₂ : Triangle 
     (Limits.biprod.desc (T₁.mor₃ ≫ Limits.biprod.inl⟦(1 : ℤ)⟧')
       (T₂.mor₃ ≫ Limits.biprod.inr⟦(1 : ℤ)⟧'))
 
+omit [HasZeroObject C] [Pretriangulated C] in
+/-- The first component of a morphism into a shifted biproduct assembled from the shifted
+inclusions, such as the third morphism of `Triangle.biprod`. -/
+@[reassoc (attr := simp)]
+theorem biprod_desc_comp_shift_fst [HasBinaryBiproducts C] {Z₁ Z₂ X₁ X₂ : C}
+    (a : Z₁ ⟶ X₁⟦(1 : ℤ)⟧) (b : Z₂ ⟶ X₂⟦(1 : ℤ)⟧) :
+    biprod.desc (a ≫ biprod.inl⟦(1 : ℤ)⟧') (b ≫ biprod.inr⟦(1 : ℤ)⟧') ≫
+      (biprod.fst : X₁ ⊞ X₂ ⟶ X₁)⟦(1 : ℤ)⟧' = biprod.fst ≫ a := by
+  ext <;> simp [← Functor.map_comp]
+
+omit [HasZeroObject C] [Pretriangulated C] in
+/-- The second component of a morphism into a shifted biproduct assembled from the shifted
+inclusions, such as the third morphism of `Triangle.biprod`. -/
+@[reassoc (attr := simp)]
+theorem biprod_desc_comp_shift_snd [HasBinaryBiproducts C] {Z₁ Z₂ X₁ X₂ : C}
+    (a : Z₁ ⟶ X₁⟦(1 : ℤ)⟧) (b : Z₂ ⟶ X₂⟦(1 : ℤ)⟧) :
+    biprod.desc (a ≫ biprod.inl⟦(1 : ℤ)⟧') (b ≫ biprod.inr⟦(1 : ℤ)⟧') ≫
+      (biprod.snd : X₁ ⊞ X₂ ⟶ X₂)⟦(1 : ℤ)⟧' = biprod.snd ≫ b := by
+  ext <;> simp [← Functor.map_comp]
+
 omit [Preadditive C] [HasZeroObject C] [∀ n : ℤ, (CategoryTheory.shiftFunctor C n).Additive]
   [Pretriangulated C] in
 /-- The pair of triangles `T₁`, `T₂` as a family indexed by `WalkingPair`. Unlike Mathlib's

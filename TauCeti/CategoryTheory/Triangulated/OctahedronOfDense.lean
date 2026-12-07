@@ -81,19 +81,21 @@ private theorem distinguished_summand₂ (h : Triangle.mk u v w ∈ distTriang C
     (Triangle.isoMk _ _ (isoBiprodZero (isZero_zero C)) (Iso.refl _) (Iso.refl _)
       (by simp) (by simp) (by dsimp; ext <;> simp))
 
-/-- The first component of the third morphism of `distinguished_summand₁`. -/
+/-- The first component of the third morphism of `distinguished_summand₁`: the case `b = 𝟙` of
+`biprod_desc_comp_shift_fst`. -/
 @[reassoc (attr := simp)]
 private theorem desc_comp_shift_fst {P : C} (a : Z ⟶ X⟦(1 : ℤ)⟧) :
     biprod.desc (a ≫ biprod.inl⟦(1 : ℤ)⟧') (biprod.inr⟦(1 : ℤ)⟧' : P⟦(1 : ℤ)⟧ ⟶ _) ≫
       (biprod.fst : X ⊞ P ⟶ X)⟦(1 : ℤ)⟧' = biprod.fst ≫ a := by
-  ext <;> simp [← Functor.map_comp]
+  simpa using biprod_desc_comp_shift_fst a (𝟙 (P⟦(1 : ℤ)⟧))
 
-/-- The second component of the third morphism of `distinguished_summand₁`. -/
+/-- The second component of the third morphism of `distinguished_summand₁`: the case `b = 𝟙` of
+`biprod_desc_comp_shift_snd`. -/
 @[reassoc (attr := simp)]
 private theorem desc_comp_shift_snd {P : C} (a : Z ⟶ X⟦(1 : ℤ)⟧) :
     biprod.desc (a ≫ biprod.inl⟦(1 : ℤ)⟧') (biprod.inr⟦(1 : ℤ)⟧' : P⟦(1 : ℤ)⟧ ⟶ _) ≫
       (biprod.snd : X ⊞ P ⟶ P)⟦(1 : ℤ)⟧' = biprod.snd := by
-  ext <;> simp [← Functor.map_comp]
+  simpa using biprod_desc_comp_shift_snd a (𝟙 (P⟦(1 : ℤ)⟧))
 
 end Pretriangulated
 
@@ -173,11 +175,8 @@ private theorem nonempty_of_summand₂ (Q : C)
     · dsimp
       ext <;> simp [hm₁]
     · simp
-    · -- Fuse the two shifted morphisms, so that `simp` commutes `biprod.fst` past `biprod.map`
-      -- before splitting the shift again for `desc_comp_shift_fst`; `simp [← Functor.map_comp]`
-      -- alone would leave `biprod.fst⟦1⟧'` fused, out of reach of that lemma.
-      simp only [Triangle.mk_mor₃, assoc, ← Functor.map_comp]
-      simp
+    · dsimp
+      ext <;> simp [← Functor.map_comp]
     · ext <;> simp
 
 /-- Removing a summand `R` from the third vertex: an octahedron for `X₁ ⟶ X₂ ⟶ X₃ ⊞ R` gives
