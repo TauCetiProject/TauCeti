@@ -59,6 +59,7 @@ def co (F : StrictPseudofunctor B C) : StrictPseudofunctor (Co B) (Co C) where
     -- op/unop cancels and the equality-proof arguments agree by proof irrelevance.
     rfl
 
+/-- Forgetting strictness commutes with 2-cell dualization. -/
 @[simp]
 theorem co_toPseudofunctor (F : StrictPseudofunctor B C) :
     F.co.toPseudofunctor = F.toPseudofunctor.co := (rfl)
