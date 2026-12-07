@@ -103,6 +103,20 @@ theorem coe_blockTriangularUnit {R V W : Type*} [Semiring R] [AddCommGroup V] [M
     (blockTriangularUnit a b x : Module.End R (V × W)) = blockTriangular a.val b.val x := by
   ext <;> simp [blockTriangularUnit]
 
+/-- The underlying endomorphism of `(blockTriangularUnit a b x)⁻¹` has diagonal blocks `a⁻¹`, `b⁻¹`
+and upper right block `-(a⁻¹ ∘ₗ x ∘ₗ b⁻¹)`. -/
+@[simp]
+theorem coe_inv_blockTriangularUnit {R V W : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    [AddCommMonoid W] [Module R W] (a : (Module.End R V)ˣ) (b : (Module.End R W)ˣ)
+    (x : W →ₗ[R] V) :
+    (↑(blockTriangularUnit a b x)⁻¹ : Module.End R (V × W)) =
+      blockTriangular a⁻¹.val b⁻¹.val (-(a⁻¹.val ∘ₗ x ∘ₗ b⁻¹.val)) := by
+  refine left_inv_eq_right_inv (by rw [← Units.val_mul, inv_mul_cancel, Units.val_one]) ?_
+  rw [coe_blockTriangularUnit, blockTriangular_mul, blockTriangular_eq_one_iff]
+  exact ⟨a.mul_inv, b.mul_inv, LinearMap.ext fun w ↦ by
+    simp [show a.val (a⁻¹.val (x (b⁻¹.val w))) = x (b⁻¹.val w) from
+      LinearMap.congr_fun a.mul_inv _]⟩
+
 end BlockTriangular
 
 end Module.End
