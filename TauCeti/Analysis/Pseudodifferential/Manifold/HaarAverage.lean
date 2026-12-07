@@ -503,29 +503,12 @@ private theorem smul_coefficient_principal_eq_classicalPrincipalSymbol_pushforwa
   have hyδ : e y ∈ cthickening δ (tsupport χ) :=
     mem_cthickening_of_dist_le (e y) (e w) δ _ hχw (by simpa [← hκ] using hκδ (κ (e y)))
   rw [hψ _ hyδ, one_smul, hκ, coefficient_principal_eq_classicalPrincipalSymbol hP he r χ ha hws]
-  -- Near `e y`, `κ` is the transition map `e ∘ Φ ∘ e⁻¹` for `Φ = (ρ g)⁻¹ ∘ ρ g₀`, which maps `y`
-  -- to `w`, and `ρ g = ρ g₀ ∘ Φ⁻¹`.
-  set Φ := (ρ g₀).trans (ρ g).symm
-  have hΦw : Φ.symm w = y := (congrArg Φ.symm (by simp only [Φ, coe_trans, comp_apply, hw] :
-    Φ y = w)).symm.trans (Φ.symm_apply_apply y)
-  have hρ : ρ g₀ ∘ Φ.symm = ρ g := funext fun z ↦ by
-    simpa only [Φ, coe_trans, comp_apply, (ρ g).apply_symm_apply] using
-      congrArg (ρ g) (Φ.apply_symm_apply z)
-  have hfd : fderiv ℝ κ (e y) = fderiv ℝ (e ∘ Φ ∘ e.symm) (e y) :=
+  -- Near `e y`, `κ` is the transition map `e ∘ (ρ g)⁻¹ ∘ ρ g₀ ∘ e⁻¹`, which maps `e y` to `e w`.
+  have hfd : fderiv ℝ κ (e y) = fderiv ℝ (fun z ↦ e ((ρ g).symm (ρ g₀ (e.symm z)))) (e y) :=
     Filter.EventuallyEq.fderiv_eq (Filter.eventually_of_mem
       (isOpen_interior.mem_nhds (hδχ hyδ)) fun z hz ↦ (hκL z (interior_subset hz)).2)
-  -- The chain rule for `ρ g = ρ g₀ ∘ Φ⁻¹` at `w`, read on the covector `ξ`.
-  have hchain : (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g₀) y)).comp
-      (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) Φ.symm w) =
-      ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g) w) := by
-    ext v
-    have h := mfderiv_comp_apply_of_eq w ((ρ g₀).contMDiff.mdifferentiable (by simp) y)
-      (Φ.symm.contMDiff.mdifferentiable (by simp) w) hΦw v
-    exact congrArg ξ (hρ ▸ h).symm
-  have hcov := (Φ.innerSL_adjoint_ringInverse_fderiv_comp_mvfderiv (by simp)
-    (IsManifold.maximalAtlas_subset_of_le (by simp) he) hΦw hws hy
-    (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g₀) y))).trans hchain
-  rw [hfd, hcov, ← hw]
+  rw [hfd, (ρ g₀).innerSL_adjoint_ringInverse_fderiv_symm_comp_comp_mvfderiv (ρ g) (by simp)
+    (IsManifold.maximalAtlas_subset_of_le (by simp) he) hw.symm hws hy, ← hw]
   simp [OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hws]
 
 /-- Off the chart source, the principal symbol of the transported piece vanishes at `ρ g₀ y`,
@@ -611,7 +594,8 @@ private theorem integrable_and_classicalPrincipalSymbol_pushforwardOperator_eq_i
     ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ g) (e y))) η) 1
   have hpt (g : G) : θ g • classicalPrincipalSymbol m ((ρ g).pushforwardOperator
       (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ
-        (e.complexCutoffPullback he χ 1))) (ρ g₀ y) ξ = θ g • (ψ (e y) • F g) := by
+        (e.complexCutoffPullback he χ 1))) (ρ g₀ y) ξ = (θ g).toNNReal • (ψ (e y) • F g) := by
+    rw [NNReal.smul_def, Real.coe_toNNReal _ (hθ0 g)]
     by_cases hg : g ∈ tsupport θ
     · rw [← smul_coefficient_principal_eq_classicalPrincipalSymbol_pushforwardOperator hP he ha
         (hgood g hg).1 (hgood g hg).2 (hκδ g) hδχ hψ hψL hys ξ]
@@ -619,31 +603,24 @@ private theorem integrable_and_classicalPrincipalSymbol_pushforwardOperator_eq_i
   have hF : Continuous F :=
     (a.continuous_coefficient_principal_adjoint_ringInverse_fderiv hκc hκd hκu).clm_apply
       continuous_const
-  refine ⟨(Continuous.integrable_of_hasCompactSupport (f := fun g ↦ θ g • (ψ (e y) • F g))
-    (hθc.smul (hF.const_smul (ψ (e y)))) (.of_compactSpace _)).congr
+  refine ⟨(Continuous.integrable_of_hasCompactSupport
+    (f := fun g ↦ (θ g).toNNReal • (ψ (e y) • F g))
+    ((continuous_real_toNNReal.comp hθc).smul (hF.const_smul (ψ (e y)))) (.of_compactSpace _)).congr
       (.of_forall fun g ↦ (hpt g).symm), ?_⟩
   have hid (g : G) : a.principal.coefficient (κ g (e y),
       ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ g) (e y))) η) =
       F g • ContinuousLinearMap.id ℂ ℂ :=
     ContinuousLinearMap.ext_ring (by simp [F])
   -- `φ' ψ' ψ = ψ` at `e y`, since `ψ' = 1` on the support of `ψ` and `φ' = 1` on `L`.
-  have hψy : φ' (e y) * ψ' (e y) * ψ (e y) = ψ (e y) := by
+  have hψy : (φ' (e y) * ψ' (e y) * ψ (e y) : ℂ) = ψ (e y) := by
     by_cases h : ψ (e y) = 0
     · simp [h]
-    rw [hφ' _ (interior_subset (hψL (subset_tsupport _ h))), hψ' _ (subset_tsupport _ h)]
-    ring
+    simp [hφ' _ (interior_subset (hψL (subset_tsupport _ h))), hψ' _ (subset_tsupport _ h)]
   rw [integral_congr_ae (.of_forall hpt),
+    ← integral_withDensity_eq_integral_smul hθc.measurable.real_toNNReal, integral_smul,
     e.classicalPrincipalSymbol_chartQuantization he φ' ψ' b hys, hb,
-    integral_congr_ae (.of_forall hid), integral_smul_const,
-    integral_withDensity_eq_integral_smul hθc.measurable.real_toNNReal]
-  have hψF : ∫ g, θ g • ψ (e y) • F g ∂ν = ψ (e y) • ∫ g, (θ g).toNNReal • F g ∂ν := by
-    simp_rw [smul_comm (θ _) (ψ (e y))]
-    simp only [NNReal.smul_def, fun g ↦ Real.coe_toNNReal _ (hθ0 g)]
-    exact integral_smul _ _
-  rw [hψF]
-  simp only [_root_.smul_apply, ContinuousLinearMap.id_apply, Complex.real_smul,
-    smul_eq_mul, mul_one]
-  rw [← mul_assoc, ← Complex.ofReal_mul, hψy]
+    integral_congr_ae (.of_forall hid), integral_smul_const]
+  simp [← mul_assoc, hψy]
 
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M]
   [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace G] [ChartedSpace H G]
@@ -755,8 +732,7 @@ private theorem exists_isOpen_forall_exists_mem_classical_integral_smul {m : ℝ
   have : IsFiniteMeasure (ν.withDensity fun g ↦ ((θ g).toNNReal : ℝ≥0∞)) :=
     isFiniteMeasure_withDensity_ofReal
       (hθc.integrable_of_hasCompactSupport (.of_compactSpace _)).hasFiniteIntegral
-  -- Cutoffs: `ψ = 1` near the `δ`-thickening of `supp χ`, supported in the interior of `L`,
-  -- `ψ' = 1` near `supp ψ`, `φ' = 1` on `L`.
+  -- Cutoffs: `ψ = 1` near the `δ`-thickening of `supp χ`, `ψ' = 1` near `supp ψ`, `φ' = 1` on `L`.
   obtain ⟨ψ, -, hψ1, hψL⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
     (Ω := ⟨e.target, e.open_target⟩) χ.hasCompactSupport.isCompact.cthickening isOpen_interior hδχ
     (interior_subset.trans hLt)
@@ -767,7 +743,10 @@ private theorem exists_isOpen_forall_exists_mem_classical_integral_smul {m : ℝ
   obtain ⟨b, hbσ, hb⟩ := ClassicalSymbol.exists_integral_quantizeSchwartzValue_comp_eq a hK haK
     (ν.withDensity fun g ↦ ((θ g).toNNReal : ℝ≥0∞)) κ hκ hκs ι.continuous ψ.contDiff
     ψ.hasCompactSupport (fun y z _ ↦ hκu _ z) fun y x _ z _ ↦ hκh _ x z
-  have hgood (g : G) (hg : g ∈ tsupport θ) := hιc g hg ▸ (hU g (hθU hg)).2
+  have hgood : ∀ g ∈ tsupport θ, (∀ y ∈ L, (ρ g).symm (ρ g₀ (e.symm y)) ∈ e.source ∧
+      κ (ι g) y = e ((ρ g).symm (ρ g₀ (e.symm y)))) ∧
+      ∀ y, (ρ g).symm (ρ g₀ y) ∈ e.symm '' tsupport r → y ∈ e.source ∧ e y ∈ L :=
+    fun g hg ↦ by rw [hιc g hg]; exact (hU g (hθU hg)).2
   refine ⟨(ρ g₀).pushforwardOperator (e.chartQuantization he φ' ψ' b),
     pushforwardOperator_mem_classicalPseudodifferentialOperators _
       (e.chartQuantization_mem_classicalPseudodifferentialOperators he φ' ψ' b), fun u x ↦ ?_,
@@ -775,9 +754,8 @@ private theorem exists_isOpen_forall_exists_mem_classical_integral_smul {m : ℝ
       (fun z ↦ hκ.continuous.comp (continuous_const.prodMk ι.continuous))
       (fun z ↦ ((hκ.comp (contDiff_snd.prodMk contDiff_fst)).fderiv (f := fun p x ↦ κ p x)
         (contDiff_const : ContDiff ℝ 0 fun _ : E ↦ z) (by simp)).continuous.comp ι.continuous)
-      (fun g z ↦ hκu _ z) (fun g ↦ hκδ (ι g)) hδχ hθc hθ0 hgood
-      (fun z hz ↦ hψ1.self_of_nhdsSet z hz) hψL (fun z hz ↦ hψ'1.self_of_nhdsSet z hz)
-      (fun z hz ↦ hφ'1.self_of_nhdsSet z hz) hbσ⟩
+      (fun g z ↦ hκu _ z) (fun g ↦ hκδ (ι g)) hδχ hθc hθ0 hgood hψ1.self_of_nhdsSet hψL
+      hψ'1.self_of_nhdsSet hφ'1.self_of_nhdsSet hbσ⟩
   obtain ⟨y, rfl⟩ : ∃ y, ρ g₀ y = x := ⟨(ρ g₀).symm x, (ρ g₀).apply_symm_apply x⟩
   -- The inputs `v g = (ψ uA) ∘ (κ (ι g))⁻¹`, as Schwartz functions.
   set uA := e.cutoffPushforwardSchwartz he ψ' (compRightComplexAlgEquiv (ρ g₀) u)
