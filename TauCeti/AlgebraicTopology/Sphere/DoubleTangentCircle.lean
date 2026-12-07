@@ -318,8 +318,8 @@ theorem isIso_singularHomologyFunctor_map_twoFieldSphereFamilyFiber {m : ℕ}
   let B := BasedTopologicalSpace.basedMapSphereHomeomorphIteratedLoopSpace 2
     ⟨sphere (0 : E) 1, a⟩ Sphere2.north
   let Φ := doubleLoopBasedMapHomeomorph ha
-  have hsq : (twoFieldSphereFamilyFiber h hu hv x).comp (e : C(_, _)) =
-      (Φ : C(_, _)).comp (tangentCircleDoubleLoop hux hvx p₀) := by
+  have hsq : (twoFieldSphereFamilyFiber h hu hv x).comp e.toContinuousMap =
+      Φ.toContinuousMap.comp (tangentCircleDoubleLoop hux hvx p₀) := by
     ext q z : 3
     obtain ⟨y, rfl⟩ := sphereCollapse_surjective 2 Sphere2.north z
     refine (twoFieldSphereFamilyFiber_sphereCollapse h hu hv x huv hux hvx p₀ q hp₀ y).trans ?_

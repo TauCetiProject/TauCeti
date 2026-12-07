@@ -38,6 +38,10 @@ Nor does Mathlib describe the subgraphs of a disjoint sum: `SimpleGraph.subgraph
 are the pairs of subgraphs of `G` and `H`, and `SimpleGraph.ncard_edgeSet_subgraphSumEquiv_symm`
 that the edge counts of such a pair add up.
 
+The supremum of graphs mapped by `Function.Embedding.sigmaMk` gives an indexed disjoint
+union. Its adjacency is the original adjacency within each fiber, and there are no edges
+between different fibers. This form supports decompositions such as deletion of a path-tree root.
+
 ## Main results
 
 * `TauCeti.instDecidableRelSumAdj` — adjacency in a disjoint sum is decidable;
@@ -145,11 +149,39 @@ theorem ncard_edgeSet_subgraphSumEquiv_symm {G : SimpleGraph V} {H : SimpleGraph
     rw [Subgraph.edgeSet_map]
     exact hB.image _
   rw [subgraphSumEquiv_symm_apply, Subgraph.edgeSet_sup, Set.ncard_union_eq ?_ hA' hB',
-    Subgraph.ncard_edgeSet_map _ Sum.inl_injective, Subgraph.ncard_edgeSet_map _ Sum.inr_injective]
+    Subgraph.ncard_edgeSet_map _ _ Sum.inl_injective.injOn,
+    Subgraph.ncard_edgeSet_map _ _ Sum.inr_injective.injOn]
   rw [Subgraph.edgeSet_map, Subgraph.edgeSet_map, Set.disjoint_left]
   rintro _ ⟨e, -, rfl⟩ ⟨f, -, h⟩
   induction e using Sym2.ind
   induction f using Sym2.ind
   simp at h
+
+/-- Within one fiber, the supremum of graphs mapped into a sigma type has exactly the
+adjacency of that fiber. -/
+@[simp↓]
+theorem iSup_map_sigmaMk_adj {ι : Type*} {V : ι → Type*} (G : ∀ i, SimpleGraph (V i))
+    (i : ι) (u v : V i) :
+    (⨆ j, (G j).map (Function.Embedding.sigmaMk j)).Adj ⟨i, u⟩ ⟨i, v⟩ ↔ (G i).Adj u v := by
+  constructor
+  · intro h
+    obtain ⟨j, h⟩ := iSup_adj.1 h
+    obtain ⟨u', v', huv, hu, hv⟩ := (map_adj _ _ _ _).1 h
+    cases hu
+    cases hv
+    exact huv
+  · intro h
+    exact iSup_adj.2 ⟨i, (map_adj _ _ _ _).2 ⟨u, v, h, rfl, rfl⟩⟩
+
+/-- The supremum of graphs mapped into separate sigma fibers has no edge between
+vertices with different indices. -/
+@[simp↓]
+theorem not_adj_iSup_map_sigmaMk_of_fst_ne {ι : Type*} {V : ι → Type*}
+    (G : ∀ i, SimpleGraph (V i)) {p q : Σ i, V i} (h : p.1 ≠ q.1) :
+    ¬ (⨆ i, (G i).map (Function.Embedding.sigmaMk i)).Adj p q := by
+  intro hpq
+  obtain ⟨i, hi⟩ := iSup_adj.1 hpq
+  obtain ⟨u, v, _, rfl, rfl⟩ := (map_adj _ _ _ _).1 hi
+  exact h rfl
 
 end SimpleGraph

@@ -13,7 +13,7 @@ public import TauCeti.KnotTheory.SmoothCircle
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 import TauCeti.AlgebraicTopology.Singular.Sphere
 import TauCeti.Geometry.Sphere.Circle
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Knot cobordisms and the cobordism distance

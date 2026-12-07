@@ -48,8 +48,9 @@ namespace TauCeti.FiniteCartanMatrixModel
 variable (n : ℕ)
 
 /-- **The real symplectic group `Sp(2n, ℝ)` is a global matrix-cover model of itself**, with `π`
-the identity. -/
-def symplectic : FiniteCartanMatrixModel (GLSymplecticFin n ℝ) :=
+the identity. The body is exposed so that the size `(symplectic n).N` reduces to `n + n`, which
+lets the coordinates in `𝔭_H` be compared with `Fin (n + n)` matrices. -/
+@[expose] def symplectic : FiniteCartanMatrixModel (GLSymplecticFin n ℝ) :=
   ofSubgroup _ (isClosed_GLSymplecticFin ℝ n) (fun _ ↦ star_mem_GLSymplecticFin) inferInstance
 
 /-- Unfolding `TauCeti.FiniteCartanMatrixModel.symplectic`. -/
@@ -60,8 +61,9 @@ theorem symplectic_def :
   (rfl)
 
 /-- **The realified `GL(n, ℂ)` is a global matrix-cover model of itself**, with `π` the
-identity. -/
-def realifiedGL : FiniteCartanMatrixModel (realifyRangeFin n) :=
+identity. The body is exposed so that the size `(realifiedGL n).N` reduces to `n + n`, which lets
+the coordinates in `𝔭_H` be compared with `Fin (n + n)` matrices. -/
+@[expose] def realifiedGL : FiniteCartanMatrixModel (realifyRangeFin n) :=
   ofSubgroup _ (isClosed_realifyRangeFin n) (fun _ ↦ star_mem_realifyRangeFin) inferInstance
 
 /-- Unfolding `TauCeti.FiniteCartanMatrixModel.realifiedGL`. -/

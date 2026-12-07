@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import TauCeti.Data.Fin.Basic
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
 /-!
 # Neighbours in a cycle graph
@@ -19,8 +20,9 @@ that an adjacent vertex is the successor or predecessor, and shows that there ar
 neighbours `v + 1` and `v - 1`; when `m ≥ 3`, they are distinct and really are neighbours. For
 arguments about positions along a cycle it restates adjacency through the values of the
 vertices in `ℕ`, with the wrap-around from `m - 1` to `0` made explicit. It also exhibits the
-rotations and reflections of `Fin m` as automorphisms of the cycle graph, and that a cycle graph on
-at least four vertices has no triangle.
+rotations and reflections of `Fin m` as automorphisms of the cycle graph, that a cycle graph on
+at least four vertices has no triangle, and that the pentagon has no independent set of three
+vertices.
 
 ## Main results
 
@@ -33,6 +35,10 @@ at least four vertices has no triangle.
 * `TauCeti.cycleGraphAddRightIso`, `TauCeti.cycleGraphSubLeftIso`: the rotations `v ↦ v + k` and
   the reflections `v ↦ k - v` are automorphisms of the cycle graph.
 * `TauCeti.cliqueFree_three_cycleGraph`: a cycle graph on at least four vertices has no triangle.
+* `TauCeti.indepSetFree_three_cycleGraph_five`: the pentagon has no independent set of three
+  vertices.
+* `SimpleGraph.Embedding.adj_cycleGraph_iff`: adjacency between the vertices of an induced cycle
+  whose size differs from one, in terms of their positions.
 -/
 
 public section
@@ -111,6 +117,11 @@ theorem cliqueFree_three_cycleGraph (hm : 4 ≤ m) : (cycleGraph m).CliqueFree 3
   have := c.isLt
   omega
 
+/-- **The pentagon has no independent set of three vertices.** -/
+theorem indepSetFree_three_cycleGraph_five : (cycleGraph 5).IndepSetFree 3 := by
+  rw [← cliqueFree_compl]
+  exact cliqueFree_three_iff.2 (by decide)
+
 /-! ## Rotations and reflections of a cycle graph -/
 
 /-- **Rotation is an automorphism of a cycle graph**: the map `v ↦ v + k` moves every vertex `k`
@@ -146,3 +157,16 @@ theorem cycleGraphSubLeftIso_symm (k : Fin m) :
   RelIso.ext fun v ↦ (cycleGraphSubLeftIso k).symm_apply_eq.mpr (by simp)
 
 end TauCeti
+
+namespace SimpleGraph.Embedding
+
+variable {V : Type*} {G : SimpleGraph V}
+
+/-- Adjacency between the vertices of an induced cycle whose size differs from one, by position. -/
+theorem adj_cycleGraph_iff {n : ℕ} (f : cycleGraph n ↪g G) (hn : n ≠ 1) {i j : ℕ}
+    (hi : i < n) (hj : j < n) :
+    G.Adj (f ⟨i, hi⟩) (f ⟨j, hj⟩) ↔
+      j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j + 1 = n) ∨ (j = 0 ∧ i + 1 = n) := by
+  rw [f.map_adj_iff, TauCeti.cycleGraph_adj_iff_val hn]
+
+end SimpleGraph.Embedding

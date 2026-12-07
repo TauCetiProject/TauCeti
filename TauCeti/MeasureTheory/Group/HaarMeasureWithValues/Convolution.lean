@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Fubini
+public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 
 /-!
@@ -34,6 +35,8 @@ for instance `ℤ[1/p]` for a `p`-adic group.
 
 * `TauCeti.HaarMeasureWithValues.integral_compactlySupportedRep`: the integral is invariant under
   left translation.
+* `TauCeti.HaarMeasureWithValues.integral_rightTranslation`: integrating against the right
+  translate `(g • μ)(K) = μ(K g)` is integrating `x ↦ f(x g⁻¹)` against `μ`.
 * `TauCeti.HaarMeasureWithValues.convolution_assoc`: convolution is associative.
 * `TauCeti.HaarMeasureWithValues.convolution_smul_measure`: `f₁ ⋆_{cμ} f₂ = c (f₁ ⋆_μ f₂)`.
 * `TauCeti.HaarMeasureWithValues.support_convolution_subset`:
@@ -87,12 +90,31 @@ variable [ContinuousConstSMul G G] [T2Space G] [AddCommMonoid M] [Module A M]
 @[simp]
 theorem integral_compactlySupportedRep (g : G) (f : compactlySupported A G M) :
     μ.integral (compactlySupportedRep A G G M g f) = μ.integral f := by
-  refine LinearMap.congr_fun (eq_integral_of_apply_compactOpenIndicator μ
+  refine LinearMap.congr_fun (μ.eq_integral_of_apply_compactOpenIndicator
     (μ.integral ∘ₗ compactlySupportedRep A G G M g) fun K m ↦ ?_) f
   rw [LinearMap.comp_apply, compactlySupportedRep_apply_compactOpenIndicator,
-    integral_compactOpenIndicator, apply_smul]
+    CompactOpensAddContent.integral_compactOpenIndicator, apply_smul]
 
 end Invariance
+
+section RightTranslation
+
+variable [SeparatelyContinuousMul G] [T2Space G] [AddCommMonoid M] [Module A M]
+  (μ : HaarMeasureWithValues A G)
+
+open MulOpposite in
+/-- **Integrating against a right translate.** For the right translate `(g • μ)(K) = μ(K g)`,
+`∫ f d(g • μ) = ∫ f(x g⁻¹) dμ(x)`. -/
+theorem integral_rightTranslation (g : G) (f : compactlySupported A G M) :
+    (rightTranslation A A G g μ).integral f =
+      μ.integral (compactlySupportedRep A Gᵐᵒᵖ G M (op g) f) := by
+  refine (LinearMap.congr_fun
+    ((rightTranslation A A G g μ).eq_integral_of_apply_compactOpenIndicator
+      (μ.integral ∘ₗ compactlySupportedRep A Gᵐᵒᵖ G M (op g)) fun K m ↦ ?_) f).symm
+  rw [LinearMap.comp_apply, compactlySupportedRep_apply_compactOpenIndicator,
+    CompactOpensAddContent.integral_compactOpenIndicator, rightTranslation_apply_apply]
+
+end RightTranslation
 
 /-! ### The convolution kernel and convolution -/
 
@@ -285,7 +307,7 @@ theorem convolution_compactOpenIndicator_self (U : OpenSubgroup G) (hU : IsCompa
   by_cases hx : x ∈ U
   · -- For `x ∈ U`, the integrand `y ↦ 1_U(y) 1_U(y⁻¹x)` is `1_U`.
     rw [compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2 hx),
-      ← integral_compactOpenIndicator]
+      ← μ.integral_compactOpenIndicator]
     congr 1
     ext y
     by_cases hy : y ∈ U
@@ -346,6 +368,12 @@ theorem toCompactlySupported_injective :
     Injective (toCompactlySupported : HeckeAlgebra μ → LocallyConstant.compactlySupported A G A) :=
   fun _ _ ↦ HeckeAlgebra.ext
 
+/-- Rewrapping the underlying test function recovers the original Hecke algebra element. -/
+@[simp]
+theorem ofCompactlySupported_toCompactlySupported (f : HeckeAlgebra μ) :
+    ofCompactlySupported f.toCompactlySupported = f :=
+  rfl
+
 instance : Zero (HeckeAlgebra μ) := ⟨⟨0⟩⟩
 instance : Add (HeckeAlgebra μ) :=
   ⟨fun f₁ f₂ ↦ ⟨f₁.toCompactlySupported + f₂.toCompactlySupported⟩⟩
@@ -365,6 +393,12 @@ theorem toCompactlySupported_add (f₁ f₂ : HeckeAlgebra μ) :
 theorem toCompactlySupported_smul (c : A) (f : HeckeAlgebra μ) :
     (c • f).toCompactlySupported = c • f.toCompactlySupported :=
   (rfl)
+
+/-- The constructor of the Hecke algebra commutes with coefficient scalar multiplication. -/
+@[simp]
+theorem ofCompactlySupported_smul (c : A) (f : LocallyConstant.compactlySupported A G A) :
+    ofCompactlySupported (μ := μ) (c • f) = c • ofCompactlySupported f :=
+  rfl
 
 @[simp]
 theorem toCompactlySupported_nsmul (n : ℕ) (f : HeckeAlgebra μ) :

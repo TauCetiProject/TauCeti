@@ -32,6 +32,7 @@ recovers every vector supported in `S`.
   `Matrix.HasRestrictedNullspace.eq_of_isBasisPursuitSolution`: the two halves of exact recovery.
 * `Matrix.hasRestrictedNullspace_empty`, `Matrix.HasRestrictedNullspace.anti`: the property holds
   for `S = ∅` and passes to subsets of `S`.
+* `Matrix.HasRestrictedNullspace.of_smul`: the property passes from `c • X` to `X`.
 
 ## References
 
@@ -89,6 +90,13 @@ theorem HasRestrictedNullspace.anti {X : Matrix m ι ℝ} {S T : Finset ι}
         δ.restrictedL1Norm_mono (compl_subset_compl.2 hTS)
     _ ≤ δ.restrictedL1Norm T := hδ
     _ ≤ δ.restrictedL1Norm S := δ.restrictedL1Norm_mono hTS
+
+/-- The restricted nullspace property passes from `c • X` to `X`, since the kernel of `X` is
+contained in the kernel of `c • X`. -/
+theorem HasRestrictedNullspace.of_smul {X : Matrix m ι ℝ} {S : Finset ι} {c : ℝ}
+    (h : (c • X).HasRestrictedNullspace S) : X.HasRestrictedNullspace S := by
+  rw [hasRestrictedNullspace_def] at h ⊢
+  exact fun v hv hcone ↦ h v (by rw [map_smul, LinearMap.smul_apply, hv, smul_zero]) hcone
 
 /-! ### Basis pursuit -/
 

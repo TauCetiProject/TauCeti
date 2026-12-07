@@ -25,7 +25,11 @@ bijection onto `ℝ` — and that it is jointly continuous there
 The Poincaré defect identity `TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub` compares the
 numerator and the denominator, and yields
 `TauCeti.norm_sub_eq_of_pseudoHyperbolicExpr_eq`: between points of prescribed norms, the
-pseudo-hyperbolic expression determines the Euclidean distance.
+pseudo-hyperbolic expression determines the Euclidean distance. It also gives the
+**pseudo-hyperbolic identity**
+`1 - p(z, w)² = (1 - |z|²)(1 - |w|²) / |1 - conj w z|²`
+(`TauCeti.one_sub_pseudoHyperbolicExpr_sq_of_den_ne_zero`), assuming only that the denominator is
+nonzero, with no assumption that `z`, `w` lie in the disc.
 
 ## References
 
@@ -198,6 +202,20 @@ lemma norm_sq_one_sub_conj_mul_sub_norm_sq_sub (z w : ℂ) :
     Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im, Complex.one_re,
     Complex.one_im]
   ring
+
+/-- **The pseudo-hyperbolic identity.** If the denominator `1 - conj w * z` is nonzero, then
+`1 - pseudoHyperbolicExpr z w ^ 2 = (1 - ‖z‖ ^ 2) * (1 - ‖w‖ ^ 2) / ‖1 - conj w * z‖ ^ 2`. The
+points need not lie in the unit disc. -/
+theorem one_sub_pseudoHyperbolicExpr_sq_of_den_ne_zero {z w : ℂ}
+    (hd : 1 - (starRingEnd ℂ) w * z ≠ 0) :
+    1 - pseudoHyperbolicExpr z w ^ 2 =
+      (1 - ‖z‖ ^ 2) * (1 - ‖w‖ ^ 2) / ‖1 - (starRingEnd ℂ) w * z‖ ^ 2 := by
+  have hid := norm_sq_one_sub_conj_mul_sub_norm_sq_sub z w
+  rw [pseudoHyperbolicExpr_eq_norm_div_norm, div_pow]
+  set D := ‖1 - (starRingEnd ℂ) w * z‖
+  have hD : D ≠ 0 := norm_ne_zero_iff.2 hd
+  field_simp
+  linear_combination hid
 
 /-- **Equal norms plus equal pseudo-hyperbolic expression force equal distance.** For four points
 of the open unit disc with `‖z'‖ = ‖z‖` and `‖w'‖ = ‖w‖`, the pseudo-hyperbolic expression

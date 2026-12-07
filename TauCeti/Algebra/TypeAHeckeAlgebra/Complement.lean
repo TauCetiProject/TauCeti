@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.MarkovTrace
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Embedding
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Parabolic.Basic
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -20,6 +22,10 @@ Precomposing a Markov trace of parameter `z` with this automorphism gives a Mark
 of parameter `q - q⁻¹ - z`. Thus the two scalar characters, and more generally
 complementary projection trace parameters, are exchanged without changing the tower.
 No positivity or semisimplicity hypothesis is needed for this algebraic symmetry.
+
+The finite complement agrees with the infinite one under `toInfinite`, commutes with
+strand inclusions and preserves standard parabolic subalgebras. It changes a right
+generator eigenvalue `a` to `q - q⁻¹ - a`.
 
 ## References
 
@@ -111,7 +117,7 @@ def stageComplementEquiv (n : ℕ) : stage R q n ≃ₐ[R] stage R q n where
   right_inv x := Subtype.ext (complementEquiv_complementEquiv q x)
   map_mul' x y := Subtype.ext (map_mul (complementEquiv q) (x : InfiniteTypeAHeckeAlgebra R q) y)
   map_add' x y := Subtype.ext (map_add (complementEquiv q) (x : InfiniteTypeAHeckeAlgebra R q) y)
-  commutes' r := Subtype.ext ((complementEquiv q).commutes r)
+  map_smul' r x := Subtype.ext (map_smul (complementEquiv q) r (x : InfiniteTypeAHeckeAlgebra R q))
 
 /-- Restriction to a stage agrees with the ambient complement symmetry. -/
 @[simp]
@@ -193,3 +199,97 @@ theorem isMarkovTrace_comp_complementEquiv_iff :
   simpa only [hc, sub_sub_cancel] using h'
 
 end TauCeti.InfiniteTypeAHeckeAlgebra
+
+namespace TauCeti.TypeAHeckeAlgebra
+
+variable {R : Type*} [CommRing R] (q : Rˣ) (n : ℕ)
+
+/-- The complement automorphism on the finite Hecke algebra, sending each generator to
+its negative inverse. It is the restriction of the complement on the infinite tower. -/
+noncomputable def complementEquiv : TypeAHeckeAlgebra R q n ≃ₐ[R] TypeAHeckeAlgebra R q n :=
+  ((stageEquiv R q n).trans (InfiniteTypeAHeckeAlgebra.stageComplementEquiv q n)).trans
+    (stageEquiv R q n).symm
+
+/-- The finite complement agrees with the complement of the infinite tower. -/
+@[simp]
+theorem toInfinite_complementEquiv (x : TypeAHeckeAlgebra R q n) :
+    toInfinite R q n (complementEquiv q n x) =
+      InfiniteTypeAHeckeAlgebra.complementEquiv q (toInfinite R q n x) := by
+  simp [complementEquiv]
+
+/-- The finite complement sends a generator to its negative inverse in polynomial form. -/
+@[simp]
+theorem complementEquiv_T (i : Fin (n - 1)) :
+    complementEquiv q n (T q i) = algebraMap R _ ((q : R) - ↑q⁻¹) - T q i := by
+  apply toInfinite_injective R q n
+  simp
+
+/-- The finite complement of a generator is its negative inverse. -/
+theorem complementEquiv_T_eq_neg_inv (i : Fin (n - 1)) :
+    complementEquiv q n (T q i) = -(↑(unitT q i)⁻¹ : TypeAHeckeAlgebra R q n) := by
+  simp
+
+/-- The finite complement is an involution. -/
+@[simp]
+theorem complementEquiv_complementEquiv (x : TypeAHeckeAlgebra R q n) :
+    complementEquiv q n (complementEquiv q n x) = x := by
+  apply toInfinite_injective R q n
+  simp
+
+/-- The finite complement is its own inverse. -/
+@[simp]
+theorem complementEquiv_symm : (complementEquiv q n).symm = complementEquiv q n := by
+  ext x
+  apply (complementEquiv q n).injective
+  rw [AlgEquiv.apply_symm_apply, complementEquiv_complementEquiv]
+
+/-- The complement commutes with adding a strand. -/
+theorem complementEquiv_strandIncl (x : TypeAHeckeAlgebra R q n) :
+    complementEquiv q (n + 1) (strandIncl R q n x) =
+      strandIncl R q n (complementEquiv q n x) := by
+  have h : (complementEquiv q (n + 1)).toAlgHom.comp (strandIncl R q n) =
+      (strandIncl R q n).comp (complementEquiv q n).toAlgHom := by
+    ext i
+    simp
+  exact DFunLike.congr_fun h x
+
+variable {q n}
+
+/-- Complementation preserves every standard parabolic Hecke subalgebra. -/
+@[simp]
+theorem complementEquiv_mem_parabolic_iff (J : Set (Fin (n - 1)))
+    (x : TypeAHeckeAlgebra R q n) :
+    complementEquiv q n x ∈ parabolic q J ↔ x ∈ parabolic q J := by
+  have h : ∀ x ∈ parabolic (R := R) q J, complementEquiv q n x ∈ parabolic q J := by
+    have hle : parabolic (R := R) q J ≤
+        (parabolic q J).comap (complementEquiv q n).toAlgHom := by
+      rw [parabolic_def, Algebra.adjoin_le_iff]
+      rintro _ ⟨i, hi, rfl⟩
+      rw [← parabolic_def]
+      apply (Subalgebra.mem_comap _ _ _).mpr
+      simpa only [AlgEquiv.coe_toAlgHom, complementEquiv_T] using
+        sub_mem ((parabolic q J).algebraMap_mem ((q : R) - ↑q⁻¹))
+          (T_mem_parabolic hi)
+    exact fun x hx ↦ hle hx
+  exact ⟨fun hx ↦ by simpa using h _ hx, h x⟩
+
+/-- The complementary eigenvalue also satisfies the Hecke quadratic. -/
+theorem sub_eigenvalue_mul_self_eq {a : R}
+    (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) :
+    ((q : R) - ↑q⁻¹ - a) * ((q : R) - ↑q⁻¹ - a) =
+      ((q : R) - ↑q⁻¹) * ((q : R) - ↑q⁻¹ - a) + 1 := by
+  linear_combination ha
+
+/-- The complement changes a right generator eigenvalue from `a` to `q - q⁻¹ - a`.
+This implication does not require `a` to satisfy the Hecke quadratic. -/
+theorem complementEquiv_mul_T_of_mul_T_eq_smul {x : TypeAHeckeAlgebra R q n} {a : R}
+    {i : Fin (n - 1)} (hx : x * T q i = a • x) :
+    complementEquiv q n x * T q i =
+      ((q : R) - ↑q⁻¹ - a) • complementEquiv q n x := by
+  have h := congrArg (complementEquiv q n) hx
+  simp only [map_mul, complementEquiv_T, map_smul, mul_sub,
+    Algebra.algebraMap_eq_smul_one, mul_smul_comm, mul_one] at h
+  rw [sub_smul]
+  exact (sub_sub_cancel _ _).symm.trans (congrArg (_ - ·) h)
+
+end TauCeti.TypeAHeckeAlgebra

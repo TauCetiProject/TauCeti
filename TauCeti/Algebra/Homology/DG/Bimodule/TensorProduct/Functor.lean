@@ -107,6 +107,20 @@ theorem tmul_mem_tensorObj_grading {p q : ℤ} {m : M} {n : N}
     (by simpa only [InternalGrading.ofDecomposition_piece] using hm)
     (by simpa only [InternalGrading.ofDecomposition_piece] using hn)
 
+/-- The balanced tensor of composable bimodules concentrated in degree zero is concentrated
+in degree zero. -/
+theorem isConcentratedInDegreeZero_tensorObj
+    (hM : M.toDGRightModuleCat.IsConcentratedInDegreeZero)
+    (hN : N.toDGRightModuleCat.IsConcentratedInDegreeZero) :
+    (tensorObj M N).toDGRightModuleCat.IsConcentratedInDegreeZero := by
+  apply DGRightModuleCat.IsConcentratedInDegreeZero.of_forall_mem_grading_zero
+  intro x
+  induction x using BalancedTensorProduct.induction_on with
+  | ht m n =>
+    exact tmul_mem_tensorObj_grading (M := M) (N := N) (p := 0) (q := 0)
+      (hM.mem_grading_zero m) (hN.mem_grading_zero n)
+  | ha x y hx hy => exact add_mem hx hy
+
 /-- Tensoring degree-zero closed bimodule morphisms preserves both outer actions,
 the grading and the differential. -/
 def tensorMap (f : M ⟶ M') (g : N ⟶ N') : tensorObj M N ⟶ tensorObj M' N' := by

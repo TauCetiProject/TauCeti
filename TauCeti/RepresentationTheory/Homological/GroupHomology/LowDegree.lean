@@ -6,7 +6,9 @@ Authors: Claude
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LowDegree
-import TauCeti.RepresentationTheory.Coinvariants
+public import TauCeti.RepresentationTheory.Coinvariants
+import Mathlib.CategoryTheory.Abelian.ShortExact
+import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 
 /-!
 # Group homology in degrees zero and one
@@ -14,6 +16,11 @@ import TauCeti.RepresentationTheory.Coinvariants
 Complements to Mathlib's `Mathlib.RepresentationTheory.Homological.GroupHomology.LowDegree`, which
 identifies `H₀(G, A)` with the coinvariants of `A`, and `H₁(G, A)` with `Gᵃᵇ ⊗ A` for trivial
 coefficients `A`.
+
+It also records the `H₁` criterion for taking coinvariants to preserve a short exact sequence
+`0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`. The general result for `G`-coinvariants follows from the degree-zero
+part of Mathlib's long exact homology sequence. The result for a normal subgroup `S` applies it
+to the restricted sequence and retains the quotient-group action.
 
 ## Main definitions
 
@@ -30,6 +37,10 @@ coefficients `A`.
   the class of `a` to the class of `a`.
 * `TauCeti.groupHomology.isZero_H1_of_forall_exists_zpow_eq`: if every element of `G` is an
   `m`-th power and `m` kills the trivial coefficients `A`, then `H₁(G, A) = 0`.
+* `TauCeti.groupHomology.shortExact_map_coinvariantsFunctor`: taking `G`-coinvariants preserves
+  a short exact sequence when `H₁(G, X₃) = 0`.
+* `TauCeti.groupHomology.shortExact_map_quotientToCoinvariantsFunctor`: taking `S`-coinvariants
+  preserves a short exact sequence whose cokernel `X₃` has `H₁(S, X₃) = 0`.
 -/
 
 public section
@@ -95,5 +106,36 @@ theorem isZero_H1_of_forall_exists_zpow_eq [A.IsTrivial] (m : ℤ) (hG : ∀ g :
     rw [← ofMul_toMul x, ← hg, map_zpow, ofMul_zpow, TensorProduct.smul_tmul, hA,
       TensorProduct.tmul_zero]
   | add x y hx hy => rw [hx, hy, add_zero]
+
+open CategoryTheory Limits Rep
+
+variable (k G) in
+/-- Taking coinvariants preserves a short exact sequence of `G`-representations when the first
+homology of its cokernel vanishes. -/
+theorem shortExact_map_coinvariantsFunctor {X : ShortComplex (Rep k G)}
+    (hX : X.ShortExact) (h1 : IsZero (groupHomology X.X₃ 1)) :
+    (X.map (coinvariantsFunctor k G)).ShortExact := by
+  have h0 : (X.map (functor k G 0)).ShortExact :=
+    { exact := mapShortComplex₂_exact hX 0
+      mono_f := (mapShortComplex₁_exact hX (i := 1) (j := 0) rfl).mono_g (h1.eq_of_src _ _)
+      epi_g := have := hX.epi_g; epi_map_0_of_epi X.g }
+  exact ShortComplex.shortExact_of_iso
+    (ShortComplex.isoMk (H0Iso X.X₁) (H0Iso X.X₂) (H0Iso X.X₃)
+      (map_id_comp_H0Iso_hom X.f).symm (map_id_comp_H0Iso_hom X.g).symm) h0
+
+/-- If `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is short exact and `H₁(S, X₃) = 0`, then taking `S`-coinvariants
+preserves short exactness as a sequence of representations of `G ⧸ S`. -/
+theorem shortExact_map_quotientToCoinvariantsFunctor (S : Subgroup G) [S.Normal]
+    {X : ShortComplex (Rep k G)} (hX : X.ShortExact)
+    (h1 : IsZero (groupHomology (res S.subtype X.X₃) 1)) :
+    (X.map (quotientToCoinvariantsFunctor k S)).ShortExact := by
+  have h := shortExact_map_coinvariantsFunctor k S ((Rep.shortExact_res S.subtype).2 hX) h1
+  exact (CategoryTheory.ShortExact.reflects_shortExact_of_faithful
+    (forget₂ (Rep k (G ⧸ S)) (ModuleCat k))) (by
+      -- After forgetting the quotient action, the objects and maps of
+      -- `quotientToCoinvariantsFunctor` unfold to coinvariants of the restriction;
+      -- rewriting functor composition alone does not identify these fields.
+      change ((X.map (resFunctor S.subtype)).map (coinvariantsFunctor k S)).ShortExact
+      exact h)
 
 end TauCeti.groupHomology

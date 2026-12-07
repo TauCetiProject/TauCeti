@@ -22,11 +22,17 @@ The least common multiple of two nonzero naturals is nonzero, also as a `NeZero`
 
 For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`.
 
+The gcd of `m` with a square `a ^ 2` is `g * gcd (g, m / g)` for `g = gcd (a, m)`; this is the
+denominator in the width `m / gcd (m, c ^ 2)` of the cusp `a / c` of `Γ₀(m)`.
+
 Every nonzero `n` splits as `a * c` with `a ∣ p ^ n` and `c` prime to `p`, for an arbitrary `p`:
 take `a = gcd n (p ^ n)`.
 
 If a nonzero `m` does not divide some `b`, then `m ≠ 1`, so `2 ≤ m`. Conversely, if `b` is prime to
 `m ≥ 2`, then `m ∤ b`, since a divisor of `b` prime to `b` is `1`.
+
+For `c < m`, the quotient `m / gcd (m, c)`, the additive order of `c` modulo `m`, is two exactly
+when `2 * c = m`.
 
 A pair `p : Fin 2 → ℕ` of coprime naturals is not zero, since `0` and `0` are not coprime
 (`Nat.Coprime.ne_zero`, the analogue of `IsCoprime.ne_zero`).
@@ -46,10 +52,12 @@ coprime only to `1`.
 * `Nat.Coprime.eq_one_of_exists_eq_zero`: coprime products and a zero entry in one family force the
   other family to be `1`.
 * `Nat.gcd_mul_right_div_gcd`: `m.gcd (n * k) = m.gcd n * (m / m.gcd n).gcd k`.
+* `Nat.gcd_sq_eq_gcd_mul_gcd_div`: `m.gcd (a ^ 2) = g * g.gcd (m / g)` for `g = a.gcd m`.
 * `Nat.exists_eq_mul_dvd_pow_coprime`: every nonzero `n` is `a * c` with `a ∣ p ^ n` and `c` prime
   to `p`.
 * `Nat.two_le_of_not_dvd`: if a nonzero `m` does not divide `b`, then `2 ≤ m`.
 * `Nat.Coprime.not_dvd_of_two_le`: if `b` is prime to `m ≥ 2`, then `m ∤ b`.
+* `Nat.div_gcd_eq_two_iff`: for `c < m`, `m / gcd (m, c) = 2` exactly when `2 * c = m`.
 -/
 
 public section
@@ -96,6 +104,13 @@ theorem Coprime.eq_one_of_exists_eq_zero {ι : Type*} [Fintype ι] {x y : ι →
   have hy1 : (∏ i, y i) = 1 := (Nat.coprime_zero_left _).mp (hx0 ▸ hc)
   exact funext fun j ↦ Nat.dvd_one.mp (hy1 ▸ Finset.dvd_prod_of_mem y (Finset.mem_univ j))
 
+/-- `gcd d (m * k) * (m * k)` divides `k² * (gcd d m * m)`. -/
+theorem gcd_mul_mul_dvd_sq_mul (d m k : ℕ) :
+    gcd d (m * k) * (m * k) ∣ k ^ 2 * (gcd d m * m) := by
+  have h : gcd d (m * k) ∣ gcd d m * k :=
+    (gcd_mul_right_dvd_mul_gcd d m k).trans (Nat.mul_dvd_mul_left _ (gcd_dvd_right d k))
+  exact (Nat.mul_dvd_mul_right h (m * k)).trans (dvd_of_eq (by simp only [pow_two]; ac_rfl))
+
 /-- Factoring `m.gcd n` out of `m.gcd (n * k)`: the remaining common divisor with `k` is the gcd
 with `m / m.gcd n`. -/
 theorem gcd_mul_right_div_gcd (m n k : ℕ) :
@@ -113,6 +128,24 @@ theorem gcd_mul_right_div_gcd (m n k : ℕ) :
           Nat.gcd_mul_left (m.gcd n) (m / m.gcd n) ((n / m.gcd n) * k)
     _ = m.gcd n * (m / m.gcd n).gcd k := by
           rw [hcop.gcd_mul_left_cancel_right k]
+
+/-- The gcd of `m` with a square: `m.gcd (a ^ 2) = g * g.gcd (m / g)` for `g = a.gcd m`. Writing
+`a = a' g` and `m = m' g` with `a'` prime to `m'`, both sides are `g * g.gcd m'`. -/
+theorem gcd_sq_eq_gcd_mul_gcd_div (m a : ℕ) :
+    m.gcd (a ^ 2) = a.gcd m * (a.gcd m).gcd (m / a.gcd m) := by
+  rcases Nat.eq_zero_or_pos (a.gcd m) with hg | hg
+  · obtain ⟨rfl, rfl⟩ := Nat.gcd_eq_zero_iff.mp hg
+    simp
+  obtain ⟨g, a', m', hg0, hco, rfl, rfl⟩ := Nat.exists_coprime' hg
+  -- the right side: `a' * g` and `m' * g` have gcd `g`, and `(m' * g) / g = m'`
+  have hrhs : (a' * g).gcd (m' * g) = g := by rw [Nat.gcd_mul_right, hco, one_mul]
+  -- the left side: `(a' * g) ^ 2 = g * (g * a' ^ 2)`, and `a' ^ 2` is prime to `m'`
+  have hlhs : (m' * g).gcd ((a' * g) ^ 2) = g * g.gcd m' := by
+    have hsq : (a' * g) ^ 2 = g * (g * a' ^ 2) := by
+      rw [mul_pow, sq g, Nat.mul_comm (a' ^ 2) (g * g), Nat.mul_assoc]
+    rw [hsq, Nat.mul_comm m' g, Nat.gcd_mul_left,
+      Nat.Coprime.gcd_mul_right_cancel_right _ (hco.pow_left 2), Nat.gcd_comm]
+  rw [hlhs, hrhs, Nat.mul_div_cancel _ hg0]
 
 /-- **Splitting off the part of `n` that divides a power of `p`.** Every nonzero `n` is `a * c`
 with `a ∣ p ^ n` and `c` prime to `p`, for every `p`, prime or not. Take `a = gcd n (p ^ n)`: a
@@ -145,5 +178,28 @@ theorem two_le_of_not_dvd {m b : ℕ} [NeZero m] (hb : ¬m ∣ b) : 2 ≤ m :=
 /-- If `b` is prime to `m ≥ 2`, then `m ∤ b`. -/
 theorem Coprime.not_dvd_of_two_le {m b : ℕ} (hb : b.Coprime m) (hm : 2 ≤ m) : ¬m ∣ b :=
   fun h ↦ by have := (Nat.coprime_comm.mp hb).eq_one_of_dvd h; lia
+
+/-- For `c < m`, the quotient `m / gcd (m, c)` is two exactly when `2 * c = m`: in the cyclic
+group of order `m`, the element `c` has order two exactly when it is `m / 2`. -/
+theorem div_gcd_eq_two_iff {m c : ℕ} (hc : c < m) : m / m.gcd c = 2 ↔ 2 * c = m := by
+  constructor
+  · intro h
+    have hm : m = 2 * m.gcd c := by
+      have := Nat.div_mul_cancel (Nat.gcd_dvd_left m c)
+      rw [h] at this
+      omega
+    obtain ⟨k, hk⟩ := Nat.gcd_dvd_right m c
+    rcases k with _ | _ | k
+    · simp only [mul_zero] at hk
+      subst hk
+      rw [Nat.gcd_zero_right] at hm
+      omega
+    · rw [zero_add, mul_one] at hk
+      rw [← hk] at hm
+      omega
+    · have : m.gcd c * 2 ≤ m.gcd c * (k + 1 + 1) := Nat.mul_le_mul_left _ (by omega)
+      omega
+  · rintro rfl
+    rw [Nat.gcd_mul_left_left, Nat.mul_div_cancel _ (by omega)]
 
 end Nat

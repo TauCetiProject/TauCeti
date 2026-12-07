@@ -25,8 +25,8 @@ space, with values in a complete metric space, extends to a bounded continuous f
 
 public section
 
-open Set
-open scoped BoundedContinuousFunction NNReal
+open Set Filter
+open scoped BoundedContinuousFunction NNReal Topology
 
 /-- Two bounded continuous functions on `closure s` whose values at each point of `s` are within
 `c` of each other are within `c` of each other in the uniform distance. -/

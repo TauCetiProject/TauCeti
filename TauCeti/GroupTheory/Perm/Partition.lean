@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.GroupTheory.Perm.Cycle.PossibleTypes
 import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.Data.Multiset.Replicate
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
@@ -68,12 +69,16 @@ the API that a comparison with a multiset of factor degrees needs, on that multi
 * `Equiv.Perm.fullCycleType_eq_singleton_iff`: a permutation has full cycle type `{n}` exactly when
   its action has exactly one orbit, counting a fixed point as a one-element orbit, and the carrier
   has `n` points.
+* `Equiv.Perm.fullCycleType_addRight_eq_singleton_of_zmultiples_eq_top`: translation by an
+  additive generator of a finite group has full cycle type consisting of the group order.
 * `Equiv.Perm.fullCycleType_eq_map_card_orbit`: the full cycle type is the multiset of the sizes
   of the orbits of `⟨σ⟩` on the carrier, with `Equiv.Perm.sameCycle_iff_mem_orbit_zpowers`,
   `Equiv.Perm.coe_support_cycleOf_eq_orbit_zpowers` and `Equiv.Perm.orbit_zpowers_eq_singleton`
   identifying those orbits with the cycle supports and the fixed points.
 * `Equiv.Perm.mem_fullCycleType_iff`: the parts of the full cycle type are exactly the lengths
   of the cycles, the minimal periods of the points.
+* `Equiv.Perm.cycleType_eq_replicate_of_forall_minimalPeriod_eq`: if every moved point has
+  minimal period `k`, the cycle type consists of `#σ.support / k` parts equal to `k`.
 * `Equiv.Perm.count_one_fullCycleType_eq_card_filter`: the parts equal to one in the full cycle
   type count the fixed points.
 
@@ -522,6 +527,19 @@ theorem fullCycleType_eq_map_card_filter {γ : Type*}
     ← map_card_filter_image_not_eq_replicate σ m hm, ← Multiset.map_add, Finset.filter_val,
     Finset.filter_val, Multiset.filter_add_not]
 
+/-- If a surjection `q : α → γ` onto a finite type has the orbits of `σ` as its fibres and
+`d c = Nat.card {x : α // q x = c}`, then `fullCycleType σ` is the multiset of values of `d`. -/
+theorem fullCycleType_eq_map_degree {γ : Type*} [Fintype γ]
+    (σ : Equiv.Perm α) (q : α → γ) (hq : Function.Surjective q)
+    (hm : ∀ x y, σ.SameCycle x y ↔ q x = q y) (d : γ → ℕ)
+    (hd : ∀ c, d c = Nat.card {x : α // q x = c}) :
+    fullCycleType σ = (Finset.univ : Finset γ).val.map d := by
+  classical
+  rw [fullCycleType_eq_map_card_filter σ q hm]
+  refine Multiset.map_congr (congrArg Finset.val (by convert Finset.image_univ_of_surjective hq))
+    fun c _ => ?_
+  rw [hd c, Nat.card_eq_fintype_card, Fintype.card_subtype]
+
 open scoped Classical in
 /-- If `σ` preserves the fibres of `π : α → ι`, then the full cycle type of `σ` is the sum, over
 the fibres, of the full cycle types of the restrictions of `σ` to them. -/
@@ -654,13 +672,10 @@ theorem fullCycleType_eq_map_univ {γ : Type*} [Fintype γ] (e : Quotient (SameC
     (e.injective.eq_iff.trans Quotient.eq).symm
   have hs : Function.Surjective fun x => e (Quotient.mk _ x) :=
     e.surjective.comp Quotient.mk_surjective
-  rw [fullCycleType_eq_map_card_filter σ _ hm, Finset.image_univ_of_surjective hs]
-  refine Multiset.map_congr rfl fun c _ => ?_
+  refine fullCycleType_eq_map_degree σ (fun x => e (Quotient.mk _ x)) hs hm f fun c => ?_
   obtain ⟨x, rfl⟩ := hs c
-  rw [hf, ← ncard_setOf_sameCycle, ← Set.ncard_coe_finset]
-  congr 1
-  ext y
-  simp [hm, eq_comm]
+  rw [hf, ← ncard_setOf_sameCycle, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun y => by simp [hm, eq_comm])
 
 /-- The parts equal to one in the full cycle type of `σ` count its fixed points. -/
 theorem count_one_fullCycleType_eq_card_filter :
@@ -763,6 +778,16 @@ theorem fullCycleType_eq_singleton_iff {n : ℕ} :
   rintro ⟨⟨a, ha⟩, rfl⟩
   rw [ha, ← sum_fullCycleType σ, ha, Multiset.sum_singleton]
 
+/-- Translation by a generator `b` of a finite additive group `G` has full cycle type
+`{Fintype.card G}`. -/
+theorem fullCycleType_addRight_eq_singleton_of_zmultiples_eq_top {G : Type*}
+    [AddGroup G] [Fintype G] [DecidableEq G] {b : G} (hb : AddSubgroup.zmultiples b = ⊤) :
+    (Equiv.addRight b).fullCycleType = {Fintype.card G} := by
+  have hcycle : (Equiv.addRight b).IsCycleOn _root_.Set.univ :=
+    Equiv.isCycleOn_addRight_univ_iff.mpr hb
+  exact (fullCycleType_eq_singleton_iff (Equiv.addRight b)).mpr
+    ⟨⟨0, fun y => hcycle.2 (_root_.Set.mem_univ 0) (_root_.Set.mem_univ y)⟩, rfl⟩
+
 open scoped Classical in
 /-- The full cycle type of `σ` is the multiset of the sizes of the orbits of `⟨σ⟩` on the
 carrier: the cycles of length at least two are the orbits of the moved points, and each fixed
@@ -802,6 +827,23 @@ type of `σ`. -/
 theorem minimalPeriod_mem_fullCycleType (x : α) :
     Function.minimalPeriod σ x ∈ fullCycleType σ :=
   mem_fullCycleType_iff.mpr ⟨x, rfl⟩
+
+/-- If every point moved by `σ` has minimal period `k`, then every cycle of `σ` has length `k`:
+the cycle type of `σ` consists of `#σ.support / k` parts equal to `k`. -/
+theorem cycleType_eq_replicate_of_forall_minimalPeriod_eq {σ : Equiv.Perm α} {k : ℕ}
+    (h : ∀ x ∈ σ.support, Function.minimalPeriod σ x = k) :
+    σ.cycleType = Multiset.replicate (#σ.support / k) k := by
+  have hmem : ∀ n ∈ σ.cycleType, n = k := by
+    intro n hn
+    rw [← filter_fullCycleType_eq_cycleType, Multiset.mem_filter, mem_fullCycleType_iff] at hn
+    obtain ⟨⟨x, rfl⟩, h2⟩ := hn
+    refine h x (mem_support.mpr fun hx => ?_)
+    rw [Function.minimalPeriod_eq_one_iff_isFixedPt.mpr hx] at h2
+    omega
+  rw [← sum_cycleType]
+  exact Multiset.eq_replicate_sum_div_of_forall_eq hmem fun h0 => by
+    have := two_le_of_mem_cycleType h0
+    omega
 
 end OrbitSizes
 

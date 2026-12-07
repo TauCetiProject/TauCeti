@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RepresentationTheory.FiniteIndex
+public import TauCeti.Algebra.GroupAction.CosetRepresentation
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Induction.Basic
@@ -38,7 +39,11 @@ ring it shows that induction from a finite-index subgroup preserves finite gener
 underlying module (`Representation.finite_indV`) and finiteness of the underlying module
 (`Rep.finite_ind`), and gives the cardinality formula
 `#Ind_S^G A = #A ^ [G : S]` (`Rep.natCard_ind`); with coefficients `ZMod n` this replaces the
-dimension formula when `n` is not prime.
+dimension formula when `n` is not prime. An induced intertwining map acts coordinatewise in the
+coset model (`Representation.IntertwiningMap.indVEquivPi_ind`), so induction from a finite-index
+subgroup preserves injectivity and exactness of intertwining maps
+(`Representation.IntertwiningMap.ind_injective`, `Representation.IntertwiningMap.ind_exact`);
+surjectivity is preserved along any homomorphism (`Representation.IntertwiningMap.ind_surjective`).
 
 The objectwise construction, dimension theorem, and functor on `FDRep` allow the scalar field and
 group to live in separate universes. It uses a small model of Mathlib's induced carrier, compared by
@@ -100,6 +105,17 @@ theorem rightCosetFactor_mul_out (g : G) : (rightCosetFactor (S := S) g : G) *
         Quotient.out (Quotient.mk'' g :
           Quotient (QuotientGroup.rightRel S)) = g := by
   simp [rightCosetFactor]
+
+/-- At a fixed right coset the subgroup factor is the conjugated group element. -/
+theorem rightCosetFactor_eq_of_fixed (S : Subgroup G) (g : G)
+    (q : Quotient (QuotientGroup.rightRel S))
+    (hfix : Quotient.mk'' (q.out * g) = q) :
+    rightCosetFactor (S := S) (q.out * g) =
+      ⟨q.out * g * q.out⁻¹, (S.out_mul_mul_out_inv_mem_iff g q).mpr hfix⟩ := by
+  apply Subtype.ext
+  have h := rightCosetFactor_mul_out (S := S) (q.out * g)
+  rw [hfix] at h
+  exact eq_mul_inv_of_mul_eq h
 
 /-- The right-coset factor of a chosen representative is trivial. -/
 @[simp]
@@ -271,26 +287,85 @@ theorem _root_.Representation.indVEquivPi_ind_apply [S.FiniteIndex] {W : Type*}
     Representation.IntertwiningMap.isIntertwining, Representation.Equiv.coe_toIntertwiningMap]
   exact coindSubtypeEquivPi_ρ_apply (Rep.of σ) g _ q
 
+/-- Conjugating induction into its right-coset coordinates gives a weighted permutation of the
+coordinates: the permutation `S.rightCosetPerm g` followed by the action of the coset factor of
+`q.out * g` on the coordinate at `q`. -/
+theorem _root_.Representation.indVEquivPi_conj_ind_apply [S.FiniteIndex] {W : Type*}
+    [AddCommGroup W] [Module k W] (σ : Representation k S W) (g : G)
+    (x : Quotient (QuotientGroup.rightRel S) → W) (q : Quotient (QuotientGroup.rightRel S)) :
+    (Representation.indVEquivPi σ).conj (Representation.ind S.subtype σ g) x q =
+      σ (rightCosetFactor (S := S) (q.out * g)) (x (S.rightCosetPerm g q)) := by
+  rw [LinearEquiv.conj_apply_apply, Representation.indVEquivPi_ind_apply,
+    LinearEquiv.apply_symm_apply, S.rightCosetPerm_out]
+
+/-- An induced intertwining map acts coordinatewise in the right-coset model of induction. -/
+theorem _root_.Representation.IntertwiningMap.indVEquivPi_ind [S.FiniteIndex] {V W : Type*}
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] {σ : Representation k S V}
+    {τ : Representation k S W} (f : Representation.IntertwiningMap σ τ)
+    (x : Representation.IndV S.subtype σ) (q : Quotient (QuotientGroup.rightRel S)) :
+    Representation.indVEquivPi τ (f.ind S.subtype x) q = f (Representation.indVEquivPi σ x q) := by
+  classical
+  -- Both sides are linear in `x`, so it suffices to compare them on the generators `⟦g ⊗ a⟧`.
+  have hmk (g : G) (a : V) :
+      Representation.indVEquivPi τ (f.ind S.subtype (Representation.IndV.mk S.subtype σ g a)) q =
+        f (Representation.indVEquivPi σ (Representation.IndV.mk S.subtype σ g a) q) := by
+    rw [Representation.IntertwiningMap.ind_mk, Representation.indVEquivPi_mk,
+      Representation.indVEquivPi_mk]
+    by_cases h : (QuotientGroup.rightRel S).r q.out g
+    · -- `q.out = s * g` for some `s : S`, where both sides are `s` acting on the coordinate `a`.
+      obtain ⟨s, hs⟩ := h
+      rw [← show (s : G) * g = q.out from hs, _root_.Rep.indToCoindAux_mul_snd,
+        _root_.Rep.indToCoindAux_mul_snd, _root_.Rep.indToCoindAux_self,
+        _root_.Rep.indToCoindAux_self]
+      exact (LinearMap.congr_fun (f.isIntertwining' s) a).symm
+    · simp [_root_.Rep.indToCoindAux_of_not_rel _ _ _ h]
+  exact LinearMap.congr_fun (Representation.IndV.hom_ext
+    (f := LinearMap.proj q ∘ₗ (Representation.indVEquivPi τ).toLinearMap ∘ₗ
+      (f.ind S.subtype).toLinearMap)
+    (g := f.toLinearMap ∘ₗ LinearMap.proj q ∘ₗ (Representation.indVEquivPi σ).toLinearMap) _ _
+    fun g ↦ LinearMap.ext (hmk g)) x
+
 /-- An induced morphism acts coordinatewise in the right-coset model of induction. -/
 theorem _root_.Rep.indVEquivPi_indMap [S.FiniteIndex]
     {V W : Rep.{max w u} k S} (f : V ⟶ W)
     (x : Rep.ind S.subtype V) (q : Quotient (QuotientGroup.rightRel S)) :
     Representation.indVEquivPi W.ρ ((Rep.indMap S.subtype f).hom x) q =
       f.hom (Representation.indVEquivPi V.ρ x q) := by
-  let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  -- Read the coset model through Mathlib's comparison isomorphism `Rep.indCoindIso`.
-  have hmodel (A : Rep.{max w u} k S) (y : Rep.ind S.subtype A) :
-      Representation.indVEquivPi A.ρ y q = ((Rep.indCoindIso.{w, u, v} A).hom.hom y).val q.out := by
-    rw [Representation.indVEquivPi_apply, Representation.indCoindEquiv_apply,
-      _root_.Rep.indCoindIso_hom_hom_apply]
-  have h := (Rep.indCoindNatIso.{w, u, v} k S).hom.naturality f
-  have hx := congrArg (fun m ↦ (m.hom x).val q.out) h
-  rw [hmodel, hmodel]
-  have hn : ((Rep.indCoindIso W).hom.hom ((Rep.indMap S.subtype f).hom x)).val q.out =
-      ((Rep.coindMap S.subtype f).hom ((Rep.indCoindIso V).hom.hom x)).val q.out := by
-    simpa only [Rep.indCoindNatIso_hom_app, Rep.indFunctor_map, Rep.coindFunctor_map,
-      Rep.hom_comp, Representation.IntertwiningMap.comp_apply] using hx
-  exact hn.trans (Representation.coindMap_coe_apply_apply S.subtype V.ρ W.ρ f.hom _ q.out)
+  rw [Rep.indMap_hom]
+  exact f.hom.indVEquivPi_ind x q
+
+section Exact
+
+variable [S.FiniteIndex] {V W X : Type*} [AddCommGroup V] [Module k V] [AddCommGroup W]
+  [Module k W] [AddCommGroup X] [Module k X] {σ : Representation k S V}
+  {τ : Representation k S W} {υ : Representation k S X}
+
+/-- **Induction from a finite-index subgroup preserves injectivity** of intertwining maps. -/
+theorem _root_.Representation.IntertwiningMap.ind_injective
+    (f : Representation.IntertwiningMap σ τ) (hf : Function.Injective f) :
+    Function.Injective (f.ind S.subtype) := fun x y hxy ↦
+  (Representation.indVEquivPi σ).injective <| funext fun q ↦ hf <| by
+    rw [← f.indVEquivPi_ind, ← f.indVEquivPi_ind, hxy]
+
+/-- **Induction from a finite-index subgroup is exact**: it sends an exact pair of intertwining
+maps `σ → τ → υ` to an exact pair. -/
+theorem _root_.Representation.IntertwiningMap.ind_exact (f : Representation.IntertwiningMap σ τ)
+    (g : Representation.IntertwiningMap τ υ) (hfg : Function.Exact f g) :
+    Function.Exact (f.ind S.subtype) (g.ind S.subtype) := by
+  refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
+  · -- Lift each coordinate of `y` in the coset model along `f`.
+    have (q : Quotient (QuotientGroup.rightRel S)) : ∃ a, f a = Representation.indVEquivPi τ y q :=
+      (hfg _).mp <| by rw [← g.indVEquivPi_ind, hy, map_zero, Pi.zero_apply]
+    choose a ha using this
+    refine ⟨(Representation.indVEquivPi σ).symm a,
+      (Representation.indVEquivPi τ).injective (funext fun q ↦ ?_)⟩
+    rw [f.indVEquivPi_ind, LinearEquiv.apply_symm_apply, ha]
+  · rintro ⟨x, rfl⟩
+    refine (Representation.indVEquivPi υ).injective (funext fun q ↦ ?_)
+    rw [g.indVEquivPi_ind, f.indVEquivPi_ind, hfg.apply_apply_eq_zero]
+    simp
+
+end Exact
 
 /-- **Induction from a finite-index subgroup preserves finiteness** of the underlying module. -/
 instance finite_ind [S.FiniteIndex] (A : Rep.{max w u} k S) [Finite A] :
@@ -558,7 +633,7 @@ theorem indFDRepMap_injective {k : Type u} {G : Type v} [Field k] [Group G] {S :
     Function.Injective (indFDRepMap : (A ⟶ B) → _) := by
   intro f g h
   apply (forget₂ (FDRep k S) (Rep k S)).map_injective
-  apply _root_.Rep.indMap_injective (S := S)
+  apply _root_.Rep.indMap_injective S.subtype_injective
   apply Rep.hom_ext
   refine Representation.IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)
   have hx := congrArg (fun m : indFDRep A ⟶ indFDRep B ↦ indFDRepForgetEquiv B
@@ -598,7 +673,7 @@ theorem indEndAlgHom_asHom [H.FiniteIndex] (A : FDRep k H) (f : CategoryTheory.E
 /-- Induction from a finite-index subgroup embeds the endomorphism algebra. -/
 theorem indEndAlgHom_injective [H.FiniteIndex] (A : FDRep k H) :
     Function.Injective A.indEndAlgHom :=
-  indFDRepFunctor.mapEndAlgHom_injective k A
+  (indFDRepFunctor.mapEndAlgHom_injective_iff k A).2 indFDRepFunctor.map_injective
 
 end FDRep
 

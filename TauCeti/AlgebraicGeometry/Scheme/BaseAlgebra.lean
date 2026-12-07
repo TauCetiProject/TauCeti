@@ -10,7 +10,9 @@ public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.ResidueField
+public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
 /-!
 # Algebra structures induced by a scheme over an affine base
@@ -24,6 +26,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `Scheme.baseRingToFunctionField`: the canonical map from the base ring to the function field.
 * `Scheme.globalRationalFunctionsEquivFunctionField`: global rational functions as a module
   over the base ring.
+* `Scheme.germToFunctionField_baseRingToStructurePresheaf_app`: a scalar, seen as a section over a
+  nonempty open, has germ the scalar in the function field.
 * `Scheme.baseRingToStalk`: the canonical map from the base ring to a stalk.
 * `Scheme.fromSpecStalk_comp_over`: the spectrum of a stalk maps to `X` over the affine base.
 * `Scheme.fromSpecResidueField_comp_over`: the spectrum of a residue field maps to `X` over the
@@ -45,6 +49,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
   function-field algebra structures.
 * `Scheme.residueFieldBaseAlgebra_eq_compHom`: the base-ring algebra structure on a residue field
   is the one used by Mathlib's `Scheme.Hom.residueDegree_eq_finrank`.
+* `Scheme.residueDegree_over_eq_finrank`: the residue degree over a field is the dimension
+  for this algebra structure.
 * `Scheme.Hom.residueFieldAlgEquivOfIsOpenImmersion`: an affine open immersion over `Spec k`
   identifies the residue fields of `X` with those of the chart as `k`-algebras.
 * `Scheme.Hom.functionFieldAlgEquivOfIsOpenImmersion`: the function field of an integral scheme
@@ -52,6 +58,11 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `TauCeti.AlgebraicGeometry.exists_affineOpen_isFractionRing`: an integral scheme over `Spec k`
   has a nonempty affine open `U` whose sections are a `k`-algebra with fraction field the function
   field, compatibly with the structure morphism.
+* `TauCeti.AlgebraicGeometry.finiteType_sections_of_locallyOfFiniteType`: if `X` is locally of
+  finite type over `Spec k`, the functions on every affine open form a finitely generated
+  `k`-algebra.
+* `TauCeti.AlgebraicGeometry.essFiniteType_stalk`: if `X` is locally of finite type over
+  `Spec k`, every local ring of `X` is essentially of finite type over `k`.
 -/
 
 public section
@@ -156,6 +167,19 @@ instance residueFieldStalkAlgebra (x : X) :
 lemma algebraMap_functionField_eq_baseRingToFunctionField
     [IsIntegral X] : algebraMap k X.functionField = Scheme.baseRingToFunctionField k X :=
   rfl
+
+variable {k X} in
+/-- A scalar `r` of the base ring, seen as a section of the structure sheaf of an integral scheme
+over a nonempty open, has germ `r` in the function field. Not a simp lemma: simp already proves
+it by unfolding `Scheme.baseRingToStructurePresheaf_app` and `Scheme.baseRingToFunctionField_apply`.
+-/
+theorem germToFunctionField_baseRingToStructurePresheaf_app [IsIntegral X] (U : X.Opens)
+    [Nonempty U] (r : k) :
+    X.germToFunctionField U ((X.baseRingToStructurePresheaf k).app (Opposite.op U) r) =
+      algebraMap k X.functionField r := by
+  rw [algebraMap_functionField_eq_baseRingToFunctionField,
+    baseRingToFunctionField_eq_comp_appLE k X U, baseRingToStructurePresheaf_app_eq_appLE]
+  simp
 
 /-- The algebra map to a stalk is the canonical composite from the base ring. -/
 @[simp]
@@ -291,6 +315,14 @@ theorem specMap_comp_fromSpecStalk_genericPoint_comp_over
 
 end CommRing
 
+/-- The residue degree over a field is the dimension of the residue field equipped with
+the algebra structure of the scheme over that field. -/
+theorem residueDegree_over_eq_finrank {k : Type u} [Field k] (X : Scheme.{u})
+    [X.Over (Spec (.of k))] (x : X) :
+    (X ↘ Spec (.of k)).residueDegree x = Module.finrank k (X.residueField x) := by
+  rw [X.residueFieldBaseAlgebra_eq_compHom k x]
+  exact (X ↘ Spec (.of k)).residueDegree_eq_finrank x
+
 end AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry.Scheme.Hom
@@ -329,7 +361,7 @@ def residueFieldAlgEquivOfIsOpenImmersion
         φ ≫ CommRingCat.ofHom (algebraMap R y.asIdeal.ResidueField) :=
     (congrArg (· ≫ (Scheme.Spec.residueFieldIso R y).hom) h₁).trans
       ((Category.assoc _ _ _).trans (congrArg (φ ≫ ·) h₂))
-  AlgEquiv.ofRingEquiv (f := e.commRingCatIsoToRingEquiv) fun c ↦ by
+  AlgEquiv.ofCommutes (e := e.commRingCatIsoToRingEquiv) fun c ↦ by
     have hc : algebraMap k (X.residueField (g y)) c =
         X.Γevaluation (g y) ((X ↘ Spec (.of k)).appTop ((Scheme.ΓSpecIso (.of k)).inv c)) := by
       rw [Scheme.algebraMap_residueField_eq_residue_comp_baseRingToStalk, RingHom.comp_apply,
@@ -377,7 +409,7 @@ def functionFieldAlgEquivOfIsOpenImmersion : Y.functionField ≃ₐ[k] L :=
   haveI : Nonempty (ι ''ᵁ ⊤) := ⟨⟨ι (Classical.arbitrary _), ⟨_, trivial, rfl⟩⟩⟩
   haveI := functionField_isFractionRing_of_isAffineOpen Y _
     ((isAffineOpen_top _).image_of_isOpenImmersion ι)
-  AlgEquiv.ofRingEquiv (f := IsFractionRing.ringEquivOfRingEquiv
+  AlgEquiv.ofCommutes (e := IsFractionRing.ringEquivOfRingEquiv
       ((ι.appIso ⊤) ≪≫ Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv)
     fun c ↦ by
       rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
@@ -514,7 +546,7 @@ theorem stalkMap_algebraMap (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) (c :
 the local ring of `X` at `x`, as `k`-algebras. -/
 def stalkAlgEquivOfIsOpenImmersion (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of k))]
     (x : X) : Y.presheaf.stalk (f x) ≃ₐ[k] X.presheaf.stalk x :=
-  AlgEquiv.ofRingEquiv (f := (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv)
+  AlgEquiv.ofCommutes (e := (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv)
     (stalkMap_algebraMap k f x)
 
 /-- `stalkAlgEquivOfIsOpenImmersion` is the stalk map. -/
@@ -568,5 +600,47 @@ theorem globalRationalFunctionsEquivFunctionField_apply
 end RationalFunctions
 
 end AlgebraicGeometry.Scheme
+
+namespace TauCeti.AlgebraicGeometry
+
+section FiniteType
+
+variable (k : Type u) [CommRing k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
+
+/-- If `X` is locally of finite type over `Spec k`, then the ring of functions `Γ(X, U)` on every
+affine open `U` is a finitely generated `k`-algebra. -/
+theorem finiteType_sections_of_locallyOfFiniteType [LocallyOfFiniteType (X ↘ Spec (.of k))]
+    (U : X.affineOpens) :
+    letI : Algebra k Γ(X, U) :=
+      ((X.baseRingToStructurePresheaf k).app (.op U.val)).hom.toAlgebra
+    Algebra.FiniteType k Γ(X, U) := by
+  let : Algebra k Γ(X, U) :=
+    ((X.baseRingToStructurePresheaf k).app (.op U.val)).hom.toAlgebra
+  let : U.property.fromSpec.IsOver (Spec (.of k)) := isOver_fromSpec k X U
+  have : IsOpenImmersion U.property.fromSpec := IsAffineOpen.isOpenImmersion_fromSpec U.property
+  have hc : LocallyOfFiniteType (U.property.fromSpec ≫ X ↘ Spec (.of k)) := inferInstance
+  rw [HomIsOver.comp_over (f := U.property.fromSpec) (S := Spec (.of k))] at hc
+  exact RingHom.finiteType_algebraMap.mp (HasRingHomProperty.Spec_iff.mp hc)
+
+/-- If `X` is locally of finite type over `Spec k`, then every local ring `𝒪_{X,x}` is essentially
+of finite type over `k`: it is a localization of the finitely generated `k`-algebra of functions on
+an affine open neighbourhood of `x`. In particular `Ω[𝒪_{X,x}⁄k]` is a finitely generated
+`𝒪_{X,x}`-module. -/
+instance essFiniteType_stalk [LocallyOfFiniteType (X ↘ Spec (.of k))] (x : X) :
+    Algebra.EssFiniteType k (X.presheaf.stalk x) := by
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top x)
+  let : Algebra k Γ(X, U) := ((X.baseRingToStructurePresheaf k).app (.op U)).hom.toAlgebra
+  have : Algebra.FiniteType k Γ(X, U) := finiteType_sections_of_locallyOfFiniteType k X ⟨U, hU⟩
+  let := TopCat.Presheaf.algebra_section_stalk X.presheaf ⟨x, hxU⟩
+  have : IsScalarTower k Γ(X, U) (X.presheaf.stalk x) :=
+    Scheme.isScalarTower_base_section_stalk k X (⟨x, hxU⟩ : U)
+  have := hU.isLocalization_stalk ⟨x, hxU⟩
+  have : Algebra.EssFiniteType Γ(X, U) (X.presheaf.stalk x) :=
+    .of_isLocalization _ (hU.primeIdealOf ⟨x, hxU⟩).asIdeal.primeCompl
+  exact .comp k Γ(X, U) _
+
+end FiniteType
+
+end TauCeti.AlgebraicGeometry
 
 end

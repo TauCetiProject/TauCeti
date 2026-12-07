@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.ConditionalProbability
 import Mathlib.Probability.Kernel.MeasurableLIntegral
-import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Interval
@@ -32,7 +32,9 @@ singletons, where the finite sum of measures becomes `MeasureTheory.Measure.sum`
 zero contribute nothing, so no positivity hypothesis on the fibres is needed.
 
 The real conditional mass of `t` given a measurable event `s` is `μ.real (s ∩ t) / μ.real s`
-for every measure (`ProbabilityTheory.cond_real_apply`).
+for every measure (`ProbabilityTheory.cond_real_apply`). With measurable singletons, the
+conditional mass of a point `y` given any event `s` is `(μ s)⁻¹ * μ {y}` when `y ∈ s` and `0`
+otherwise (`ProbabilityTheory.cond_apply_singleton`).
 
 Conditioning on almost-everywhere equal events gives equal conditional measures, and a function
 bounded on a measurable event is integrable for the conditional measure on it. Conditioning a
@@ -62,7 +64,9 @@ elementary coupling bound between a law and its conditioning.
 
 * `ProbabilityTheory.sum_meas_smul_cond_fiber_of_countable`
 * `ProbabilityTheory.cond_congr_ae`
+* `ProbabilityTheory.cond_apply_singleton` — the conditional mass of a point
 * `ProbabilityTheory.instNullSingletonClass_cond`
+* `ProbabilityTheory.integral_cond_eq_setAverage` — integrals under conditioning are set averages
 * `MeasureTheory.Measure.toNNReal_smul_integral_cond_eq_setIntegral`
 * `Measurable.cond`, `Measurable.cond_const`, and `Measurable.cond_preimage_Ioc` (with the
   corresponding `Icc`, `Ioo`, and `Ico` forms)
@@ -129,6 +133,20 @@ theorem cond_real_of_subset {μ : Measure Ω} {s t : Set Ω} (ht : MeasurableSet
     (cond μ s).real t = μ.real t / μ.real s := by
   simp [measureReal_def, cond_apply' ht, inter_eq_right.mpr hsub, div_eq_mul_inv, mul_comm]
 
+/-- With measurable singletons, the conditional mass of a point `y` given an event `s` is the
+mass of `y` divided by the mass of `s` when `y ∈ s`, and `0` otherwise. The event `s` need not
+be measurable. -/
+theorem cond_apply_singleton [MeasurableSingletonClass Ω] (μ : Measure Ω) (s : Set Ω) (y : Ω)
+    [Decidable (y ∈ s)] : μ[{y} | s] = if y ∈ s then (μ s)⁻¹ * μ {y} else 0 := by
+  split_ifs with hy <;> simp [cond_apply' (measurableSet_singleton y), hy]
+
+/-- The integral of a function against the conditional measure `μ[|s]` is its average over `s`
+with respect to `μ`. No measurability or finiteness assumption on `s` is needed. -/
+theorem integral_cond_eq_setAverage {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (μ : Measure Ω) (s : Set Ω) (f : Ω → E) :
+    ∫ x, f x ∂μ[|s] = ⨍ x in s, f x ∂μ := by
+  rw [setAverage_eq', cond]
+
 /-- Scaling an integral under a conditional measure by the finite mass of the conditioning
 event recovers the corresponding set integral. -/
 theorem _root_.MeasureTheory.Measure.toNNReal_smul_integral_cond_eq_setIntegral
@@ -137,7 +155,7 @@ theorem _root_.MeasureTheory.Measure.toNNReal_smul_integral_cond_eq_setIntegral
     (h : μ s ≠ ⊤) :
     (μ s).toNNReal • ∫ x, f x ∂cond μ s = ∫ x in s, f x ∂μ := by
   have haverage := measure_smul_setAverage f h
-  rw [setAverage_eq', ← cond, Measure.real, ← ENNReal.coe_toNNReal_eq_toReal] at haverage
+  rw [← integral_cond_eq_setAverage, Measure.real, ← ENNReal.coe_toNNReal_eq_toReal] at haverage
   simpa only [NNReal.smul_def] using haverage
 
 /-! ### Measurability in a law and a conditioning event -/

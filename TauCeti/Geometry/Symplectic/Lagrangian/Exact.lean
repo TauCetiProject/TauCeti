@@ -208,7 +208,7 @@ theorem isExactLagrangianMap_add_mextDeriv_iff (hf : ContMDiff J I ∞ f)
   -- `f^*θ' = f^*θ + d(g ∘ f)`.
   have hpull : mpullback J I f θ'.val =
       mpullback J I f θ.val + mextDeriv (RoughForm.ofFunction J (g ∘ f)) := by
-    rw [hθ', mpullback_add, mpullback_mextDeriv_ofFunction (hf.mdifferentiable (by simp))
+    rw [hθ', map_add, mpullback_mextDeriv_ofFunction (hf.mdifferentiable (by simp))
       (hg.mdifferentiable (by simp))]
   -- The primitive `h + g ∘ f` is smooth exactly when `h` is.
   have hsmooth : ContMDiff J 𝓘(ℝ) ∞ (h + g ∘ f) ↔ ContMDiff J 𝓘(ℝ) ∞ h :=
@@ -234,7 +234,7 @@ theorem _root_.Diffeomorph.isExactLagrangianMap_comp_iff_of_mpullback_eq (ψ : M
     hσ₂.IsExactLagrangianMap J θ₂ (ψ ∘ f) h ↔ hσ.IsExactLagrangianMap J θ f h := by
   have hpull : mpullback J I₂ (ψ ∘ f) θ₂.val = mpullback J I f θ.val := by
     rw [mpullback_comp_of_mdifferentiableAt_comp_iff (ψ.mdifferentiable (by simp))
-      fun _ ↦ ψ.mdifferentiableAt_comp_iff (by simp),
+      fun _ ↦ ψ.mdifferentiableAt_diffeomorph_comp_iff (by simp),
       ← SmoothForm.coe_mpullback ψ ψ.contMDiff, hψθ]
   rw [isExactLagrangianMap_iff, isExactLagrangianMap_iff,
     isLagrangianMap_diffeomorph_comp_iff (hσ := hσ) ψ hψ, hpull]

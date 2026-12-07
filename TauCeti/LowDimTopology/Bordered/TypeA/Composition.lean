@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
+public import TauCeti.LowDimTopology.Bordered.TypeA.Hom
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.LinearAlgebra.Multilinear.CompSplit
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 
 /-!
 # Composites of morphisms of type `A` modules on box tensor products

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.RingTheory.RootsOfUnity.Complex
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Combinatorics.Young.Diagram
@@ -68,9 +68,7 @@ theorem norm_star_evalVector_dotProduct_gramMatrix_mulVec_le {𝕜 : Type*} [RCL
     {N n : ℕ} (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n) (x : Matrix (Fin N) (Fin n) 𝕜) {D : ℝ}
     (hD : ∀ i, ∑ a, ‖x a i‖ ^ 2 ≤ D) :
     ‖star (evalVector μ hμ x) ⬝ᵥ (gramMatrix 𝕜 N μ *ᵥ evalVector μ hμ x)‖ ≤ D ^ μ.card := by
-  have hcard : ∑ j : Fin (μ.rowLen 0), μ.colLen j = μ.card := by
-    rw [Fin.sum_univ_eq_sum_range, μ.card_eq_sum_range_colLen le_rfl]
-  rw [star_evalVector_dotProduct_gramMatrix_mulVec, norm_prod, ← hcard,
+  rw [star_evalVector_dotProduct_gramMatrix_mulVec, norm_prod, ← μ.sum_colLen_eq_card le_rfl,
     ← Finset.prod_pow_eq_pow_sum]
   refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun j _ ↦ ?_
   let v (i : Fin (μ.colLen j)) : EuclideanSpace 𝕜 (Fin N) :=
@@ -103,7 +101,9 @@ theorem span_range_smul_evalVector_mul_eq_top_of_infinite {K : Type*} [Field K] 
   · rintro ⟨x, rfl⟩
     refine ⟨_, ⟨⟨fun p ↦ x.val p.1 p.2, ?_⟩, rfl⟩, ?_⟩
     · exact ⟨fun p _ ↦ x.prop p.1 p.2, by simp⟩
-    · have hmat : (Matrix.of fun a i ↦ x.val a i) = x.val := by ext; rfl
+    · have hmat : (Matrix.of fun a i ↦ x.val a i) = x.val := by
+        ext a i
+        exact Matrix.of_apply _ a i
       simp [F, schurMatrix_mulVec_evalVector, hmat]
   · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
     refine ⟨⟨Matrix.of fun a i ↦ x.val (a, i), fun a i ↦ x.prop.1 _ (Set.mem_univ _)⟩, ?_⟩

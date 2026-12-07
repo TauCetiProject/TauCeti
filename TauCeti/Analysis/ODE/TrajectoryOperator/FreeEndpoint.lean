@@ -53,7 +53,10 @@ with `AL` the class of `A - w' • id`. The results are:
   the end, and `exp w * |χ| * ‖A - A₀‖` is bounded by a two-sided exponential `C exp (-ε |s|)`,
   then the end tail of `v ∈ ker A₀` lies in every `Lᵖ`. The bound holds when `‖A - A₀‖` decays at
   a rate `κ` larger than the growth rate `δ` of the weight on the support of the cutoff
-  (`TauCeti.exp_mul_abs_mul_norm_sub_le`);
+  (`TauCeti.exp_mul_abs_mul_norm_sub_le`). Pointwise, where `exp w * |χ| * ‖A - A₀‖ ≤ b`, the end
+  tail of `v` is at most `(exp w * |χ'| * ‖ι‖ + b) * ‖v‖` (`TauCeti.norm_endTail_le`). For a
+  constant coefficient `A = A₀` the condition holds for every continuous weight
+  (`TauCeti.memLp_endTail_const`);
 * **the kernel of the extended operator** (`TauCeti.WeakDerivStep.coprod_endTailL_eq_zero_iff`):
   `(ξ, v)` lies in it exactly when `u = exp (-w) • ξ + ∑ i, χ i • v i` solves `u' + A u = 0`. So
   the kernel corresponds to the solutions of this form. For a weight bounded below, `u` tends at
@@ -66,7 +69,10 @@ with `AL` the class of `A - w' • id`. The results are:
   (`TauCeti.WeakDerivStep.kerCoprodEndTailLEquiv`,
   `TauCeti.WeakDerivStep.finrank_ker_coprod_endTailL`), and the inverse recovers the path as the
   weighted difference of any such solution
-  (`TauCeti.WeakDerivStep.coe_toZeroAtInfty_kerCoprodEndTailLEquiv_symm_apply`);
+  (`TauCeti.WeakDerivStep.coe_toZeroAtInfty_kerCoprodEndTailLEquiv_symm_apply`). For a constant
+  coefficient and cutoffs adding up to `1`, the same free variable `v ∈ ker A` at every end has
+  end tails adding up to `0` (`TauCeti.WeakDerivStep.endTailL_eq_zero_of_sum_eq_one`): the constant
+  solution `v` is the pair of the zero path and these free variables;
 * **the index** (`TauCeti.WeakDerivStep.index_coprod_endTailL`): when the weighted operator is
   Fredholm, so is the extended operator
   (`ContinuousLinearMap.IsFredholm.coprod_of_finiteDimensional`), and its index is
@@ -98,7 +104,8 @@ for a family `A(s) : D →L[ℝ] H` of operators on a Banach space `D` embedded 
 `ι : D →L[ℝ] H`, as `TauCeti.endTail w χ ι A v = exp w • (χ' • ι v + χ • A v)`, the weighted image
 of `χ • v` under `u ↦ (ι ∘ u)' + A u`; the case above is `ι = id`. The weighted-tail condition and
 `TauCeti.WeakDerivStep.index_coprod_endTailL` hold in that generality. The extended operator over a
-common domain is developed in `TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint`.
+common domain is developed in
+`TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint.Basic`.
 
 For the constant trajectory at a critical manifold filling `E`, the coefficient is `A = 0`. With
 the weight `log cosh` the weighted operator is `d/ds - tanh s`, of index `-dim E`, and the two end
@@ -160,6 +167,36 @@ theorem continuous_endTail (hw : Continuous w) (hχ : ContDiff ℝ 1 χ) (hA : C
   hw.rexp.smul (((hχ.continuous_deriv le_rfl).smul continuous_const).add
     (hχ.continuous.smul (hA.clm_apply continuous_const)))
 
+/-- **The pointwise bound on an end tail.** Let `A₀` be the limit of `A` at an end and
+`v ∈ ker A₀`. If `exp (w s) * |χ s| * ‖A s - A₀‖ ≤ b` at a point `s`, as the weighted-tail condition
+gives with `b = C exp (-ε |s|)`, the end tail of `v` at `s` is at most
+`(exp (w s) * |χ' s| * ‖ι‖ + b) * ‖v‖`: the derivative of the cutoff contributes the first term and
+the difference `A - A₀` the second. -/
+theorem norm_endTail_le {A₀ : D →L[ℝ] H} {v : D} (hv : A₀ v = 0) {s b : ℝ}
+    (htail : Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ b) :
+    ‖endTail w χ ι A v s‖ ≤ (Real.exp (w s) * |deriv χ s| * ‖ι‖ + b) * ‖v‖ := by
+  have hAv : A s v = (A s - A₀) v := by simp [hv]
+  rw [endTail_apply, hAv, norm_smul, Real.norm_eq_abs, Real.abs_exp]
+  calc Real.exp (w s) * ‖deriv χ s • ι v + χ s • (A s - A₀) v‖
+      ≤ Real.exp (w s) * (|deriv χ s| * (‖ι‖ * ‖v‖) + |χ s| * (‖A s - A₀‖ * ‖v‖)) := by
+        gcongr
+        refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul, Real.norm_eq_abs] <;>
+          gcongr
+        exacts [ι.le_opNorm v, (A s - A₀).le_opNorm v]
+    _ = Real.exp (w s) * |deriv χ s| * ‖ι‖ * ‖v‖ +
+          Real.exp (w s) * |χ s| * ‖A s - A₀‖ * ‖v‖ := by ring
+    _ ≤ Real.exp (w s) * |deriv χ s| * ‖ι‖ * ‖v‖ + b * ‖v‖ :=
+        (add_le_add_iff_left _).2 (mul_le_mul_of_nonneg_right htail (norm_nonneg v))
+    _ = _ := by ring
+
+/-- The bound of `TauCeti.norm_endTail_le` lies in every `Lᵖ`. -/
+theorem memLp_endTail_bound (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
+    (hχ' : HasCompactSupport (deriv χ)) {C ε : ℝ} (hε : 0 < ε) (p : ℝ≥0∞) :
+    MemLp (fun s ↦ Real.exp (w s) * |deriv χ s| * ‖ι‖ + C * Real.exp (-(ε * |s|))) p :=
+  (((hw.rexp.mul (hχ.continuous_deriv le_rfl).abs).mul continuous_const)
+    |>.memLp_of_hasCompactSupport (hχ'.comp_left abs_zero).mul_left.mul_right).add
+    ((memLp_exp_neg_mul_abs hε p).const_mul C)
+
 /-- **The weighted-tail condition.** Let `A₀` be the limit of `A` at an end and `v ∈ ker A₀`. If
 the cutoff `χ` has compactly supported derivative and `exp w * |χ| * ‖A - A₀‖` is bounded by a
 two-sided exponential, then the end tail of `v` lies in `Lᵖ`. -/
@@ -167,32 +204,11 @@ theorem memLp_endTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1
     (hχ' : HasCompactSupport (deriv χ)) (hA : Continuous A) {A₀ : D →L[ℝ] H} {v : D}
     (hv : A₀ v = 0) {C ε : ℝ} (hε : 0 < ε)
     (htail : ∀ s, Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ C * Real.exp (-(ε * |s|))) :
-    MemLp (endTail w χ ι A v) p := by
-  -- The derivative of the cutoff contributes a compactly supported continuous term.
-  have h₁ : MemLp (fun s ↦ (Real.exp (w s) * deriv χ s) • ι v) p :=
-    ((hw.rexp.mul (hχ.continuous_deriv le_rfl)).smul continuous_const).memLp_of_hasCompactSupport
-      (hχ'.mul_left.smul_right)
-  -- The cutoff itself contributes a term dominated by the two-sided exponential.
-  have h₂ : MemLp (fun s ↦ (Real.exp (w s) * χ s) • A s v) p := by
-    refine ((memLp_exp_neg_mul_abs hε p).const_mul (C * ‖v‖)).of_le
-      ((hw.rexp.mul hχ.continuous).smul (hA.clm_apply continuous_const)).aestronglyMeasurable
-      (.of_forall fun s ↦ ?_)
-    have hAv : A s v = (A s - A₀) v := by simp [hv]
-    rw [hAv]
-    simp only [norm_smul, Real.norm_eq_abs, abs_mul, Real.abs_exp, abs_norm]
-    calc Real.exp (w s) * |χ s| * ‖(A s - A₀) v‖
-        ≤ Real.exp (w s) * |χ s| * (‖A s - A₀‖ * ‖v‖) := by
-          gcongr
-          exact (A s - A₀).le_opNorm v
-      _ = Real.exp (w s) * |χ s| * ‖A s - A₀‖ * ‖v‖ := by ring
-      _ ≤ C * Real.exp (-(ε * |s|)) * ‖v‖ := mul_le_mul_of_nonneg_right (htail s) (norm_nonneg v)
-      _ ≤ |C| * ‖v‖ * Real.exp (-(ε * |s|)) := by
-          rw [mul_right_comm]
-          gcongr
-          exact le_abs_self C
-  refine (h₁.add h₂).congr_norm (continuous_endTail hw hχ hA v).aestronglyMeasurable
-    (.of_forall fun s ↦ ?_)
-  simp [endTail_apply, smul_add, mul_smul]
+    MemLp (endTail w χ ι A v) p :=
+  ((memLp_endTail_bound (C := |C|) hw hχ hχ' hε p).mul_const ‖v‖).of_le
+    (continuous_endTail hw hχ hA v).aestronglyMeasurable (.of_forall fun s ↦
+      (norm_endTail_le hv ((htail s).trans (by gcongr; exact le_abs_self C))).trans
+        (Real.le_norm_self _))
 
 /-- **Decay faster than the weight gives the weighted-tail bound.** If, on the support of a cutoff
 `χ` with `|χ| ≤ 1`, the weight grows at most like `δ |s| + c` and `‖A - A₀‖` decays like
@@ -221,12 +237,15 @@ theorem exp_mul_abs_mul_norm_sub_le {G : Type*} [SeminormedAddCommGroup G] {A : 
           ring
         linear_combination C * this
 
-/-- For the zero coefficient and any continuous weight `w`, the end tail `exp w • χ' • v` of every
-free variable lies in `Lᵖ`, whatever the cutoff, as long as its derivative has compact support. -/
-theorem memLp_endTail_zero {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
-    (hχ' : HasCompactSupport (deriv χ)) (v : D) :
-    MemLp (endTail w χ ι (fun _ ↦ 0) v) p :=
-  memLp_endTail (A₀ := 0) (C := 0) hw hχ hχ' continuous_const rfl one_pos fun s ↦ by simp
+/-- **The weighted-tail condition for a constant coefficient.** For a constant coefficient `B` and
+a free variable `v ∈ ker B`, the end tail `exp w • χ' • ι v` lies in `Lᵖ` for any continuous weight
+`w`, whatever the cutoff, as long as its derivative has compact support. The zero coefficient,
+along a constant trajectory at a critical manifold, and the asymptotic operator of a stationary
+Floer strip are the cases of interest. -/
+theorem memLp_endTail_const {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
+    (hχ' : HasCompactSupport (deriv χ)) {B : D →L[ℝ] H} {v : D} (hv : B v = 0) :
+    MemLp (endTail w χ ι (fun _ ↦ B) v) p :=
+  memLp_endTail (A₀ := B) (C := 0) hw hχ hχ' continuous_const hv one_pos fun s ↦ by simp
 
 end EndTail
 
@@ -323,6 +342,25 @@ theorem sum_endTail_apply (v : Π i, K i) (s : ℝ) :
     ∑ i, endTail w (χ i) ι A (v i) s = Real.exp (w s) •
       (∑ i, deriv (χ i) s • ι (v i) + A s (∑ i, χ i s • (v i : D))) := by
   simp [endTail_apply, Finset.smul_sum, Finset.sum_add_distrib, map_sum]
+
+/-- **Constant solutions come from the free variables alone.** For a constant coefficient `B`,
+differentiable cutoffs adding up to `1`, and the same free variable `v₀ ∈ ker B` at every end, the
+end tails add up to `0`: the cutoff extension `∑ i, χ i • v₀ = v₀` is the constant solution of
+`(ι ∘ u)' + B u = 0`. So the pair of the zero path and these free variables lies in the kernel of
+the extended operator. -/
+theorem endTailL_eq_zero_of_sum_eq_one {B : D →L[ℝ] H}
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) ι (fun _ ↦ B) v) p)
+    (hχ : ∀ i, Differentiable ℝ (χ i)) (hsum : ∀ s, ∑ i, χ i s = 1) {v₀ : D} (hv₀ : B v₀ = 0)
+    {v : Π i, K i} (hv : ∀ i, (v i : D) = v₀) :
+    endTailL w χ ι (fun _ ↦ B) hmem v = 0 := by
+  have hderiv (s : ℝ) : ∑ i, deriv (χ i) s = 0 := by
+    rw [← deriv_sum fun i _ ↦ (hχ i).differentiableAt,
+      show ∑ i, χ i = fun _ ↦ (1 : ℝ) from funext fun y ↦ by rw [Finset.sum_apply, hsum],
+      deriv_const]
+  rw [Lp.eq_zero_iff_ae_eq_zero]
+  filter_upwards [endTailL_apply_ae hmem v] with s hs
+  rw [hs, sum_endTail_apply, Pi.zero_apply]
+  simp [hv, hv₀, ← Finset.sum_smul, hderiv]
 
 /-- **The index of the extended operator.** If an operator `T` into `Lᵖ(ℝ, H)`, such as the
 weighted trajectory operator, is Fredholm, adjoining the free endpoint variables raises its index
@@ -826,8 +864,9 @@ theorem index_coprod_endTailL_neg_tanh_smul_id {χ : ι → ℝ → ℝ} (hχ : 
       fun s ↦ (-Real.tanh s) • ContinuousLinearMap.id ℝ E) :
     ((trajectoryOperator (p := 2) AL).coprod (endTailL (K := fun _ ↦ ⊤)
       (fun s ↦ Real.log (Real.cosh s)) χ (.id ℝ E) (fun _ ↦ 0)
-      fun i v _ ↦ TauCeti.memLp_endTail_zero
-        (Real.continuous_cosh.log fun s ↦ (Real.cosh_pos s).ne') (hχ i) (hχ' i) v)).index =
+      fun i v _ ↦ TauCeti.memLp_endTail_const
+        (Real.continuous_cosh.log fun s ↦ (Real.cosh_pos s).ne') (hχ i) (hχ' i)
+        (by simp))).index =
       (Fintype.card ι - 1 : ℤ) * Module.finrank ℝ E := by
   rw [index_coprod_endTailL (isFredholm_trajectoryOperator_neg_tanh_smul_id hAL),
     index_trajectoryOperator_neg_tanh_smul_id hAL]

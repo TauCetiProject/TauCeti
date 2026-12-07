@@ -10,7 +10,9 @@ public import TauCeti.Analysis.Distribution.TestFunction.Lp
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.TangentSpace
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Analysis.Distribution.TestFunction.Gradient
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!
@@ -24,6 +26,8 @@ complement is that closed span (`TauCeti.orthogonal_solenoidalLp_two`).
 
 The class in `Lᵖ` of a test field lies in the solenoidal subspace exactly when the test field has
 zero divergence (`TauCeti.ambientToLp_mem_solenoidalLp_iff`).
+Weak derivatives of solenoidal fields are solenoidal
+(`TauCeti.HasWeakLineDerivOn.mem_solenoidalLp`).
 -/
 
 public section
@@ -75,6 +79,36 @@ theorem mem_solenoidalLp_iff_integral_inner_eq_zero {u : Lp E p μ} :
     u ∈ solenoidalLp E p μ ↔
       ∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, ⟪u x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ = 0 := by
   simp only [mem_solenoidalLp_iff_testGradientPairingCLM_eq_zero, testGradientPairingCLM_apply]
+
+/-- **Weak derivatives of solenoidal fields are solenoidal:** if `u ∈ Lᵖ_σ` has weak derivative
+`u' ∈ Lᵖ` in the direction `v` on the whole space, then `u' ∈ Lᵖ_σ`. Testing `u'` against `∇φ`
+amounts to testing `u` against `∂ᵥ∇φ = ∇∂ᵥφ`. -/
+theorem HasWeakLineDerivOn.mem_solenoidalLp [FiniteDimensional ℝ E] {u u' : Lp E p μ} {v : E}
+    (h : HasWeakLineDerivOn μ ⊤ u u' v) (hu : u ∈ solenoidalLp E p μ) :
+    u' ∈ solenoidalLp E p μ := by
+  rw [mem_solenoidalLp_iff_integral_inner_eq_zero] at hu ⊢
+  intro φ
+  -- Directional derivatives commute with the gradient: `∂ᵥ∇φ = ∇∂ᵥφ`.
+  have hcomm (x : E) : lineDeriv ℝ (∇ (φ : E → ℝ)) x v =
+      ∇ (TestFunction.lineDerivCLM (n := ⊤) (k := ⊤) ℝ v φ : E → ℝ) x := by
+    have hd : DifferentiableAt ℝ (fderiv ℝ (φ : E → ℝ)) x :=
+      (φ.contDiff.fderiv_right (m := 1) (by simp)).differentiable one_ne_zero x
+    have hL : HasFDerivAt (∇ (φ : E → ℝ))
+        ((InnerProductSpace.toDual ℝ E).symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
+          (fderiv ℝ (fderiv ℝ (φ : E → ℝ)) x)) x :=
+      (InnerProductSpace.toDual ℝ E).symm.toContinuousLinearEquiv.hasFDerivAt.comp x
+        hd.hasFDerivAt
+    refine ext_inner_right ℝ fun w ↦ ?_
+    rw [(hL.hasLineDerivAt v).lineDeriv, real_inner_comm w (∇ _ x),
+      ← TestFunction.lineDerivCLM_apply_eq_inner (k := ⊤) _ le_top,
+      TestFunction.lineDerivCLM_lineDerivCLM_apply _ le_top le_top]
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, InnerProductSpace.toDual_symm_apply]
+    exact (φ.contDiff.contDiffAt.isSymmSndFDerivAt (by simp)).eq v w
+  have e := h.integral_inner_lineDeriv_eq_neg (TestFunction.gradientCLM φ)
+  simp only [TestFunction.gradientCLM_apply, hcomm, real_inner_comm (u _), real_inner_comm (u' _),
+    hu] at e
+  exact neg_eq_zero.1 e.symm
 
 end Lp
 

@@ -25,6 +25,12 @@ for piecewise smooth maps to pass across the boundaries of their pieces without 
 in the constant. In particular, derivative estimates on the simplices of a subdivision
 give a Lipschitz estimate for the assembled secant error.
 
+Locally, the same gluing needs no convex carrier: a common Lipschitz bound on the members of a
+finite closed cover holds on a neighbourhood of every interior point of their union, so the map
+is locally Lipschitz there and its derivative is bounded by the common constant. This is how a
+continuous piecewise polynomial on a mesh is seen to be locally Lipschitz on the open mesh domain,
+with derivative bounded by the common constant.
+
 Two Lipschitz maps that agree on a continuous level set glue on the associated
 sublevel and superlevel sets with the larger of their Lipschitz constants.
 
@@ -131,6 +137,46 @@ theorem approximatesLinearOn_of_finite_closed_cover {ι : Type*} [Finite ι]
     (fun x hx => (hg i x hx).sub A.hasFDerivWithinAt) (hbound i)
 
 end Convex
+
+namespace TauCeti
+
+open Metric
+
+section FiniteClosedCover
+
+variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [PseudoMetricSpace Y]
+  {ι : Type*} [Finite ι] {f : E → Y} {K : ℝ≥0}
+
+/-- A common Lipschitz bound on the members of a finite closed cover holds on a neighbourhood of
+each interior point of their union. The covering sets need not be convex. -/
+theorem exists_mem_nhds_lipschitzOnWith_of_finite_closed_cover (C : ι → Set E)
+    (hC : ∀ i, IsClosed (C i)) (hf : ∀ i, LipschitzOnWith K f (C i)) {x : E}
+    (hx : x ∈ interior (⋃ i, C i)) : ∃ t ∈ 𝓝 x, LipschitzOnWith K f t := by
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hx)
+  exact ⟨ball x ε, ball_mem_nhds x hε, (convex_ball x ε).lipschitzOnWith_of_finite_closed_cover
+    C hC hball fun i => (hf i).mono inter_subset_right⟩
+
+/-- A map with a common Lipschitz bound on the members of a finite closed cover is locally
+Lipschitz on the interior of their union. -/
+theorem locallyLipschitzOn_interior_of_finite_closed_cover (C : ι → Set E)
+    (hC : ∀ i, IsClosed (C i)) (hf : ∀ i, LipschitzOnWith K f (C i)) :
+    LocallyLipschitzOn (interior (⋃ i, C i)) f := fun _ hx =>
+  let ⟨t, ht, hft⟩ := exists_mem_nhds_lipschitzOnWith_of_finite_closed_cover C hC hf hx
+  ⟨K, t, nhdsWithin_le_nhds ht, hft⟩
+
+/-- If a map is `K`-Lipschitz on each member of a finite closed cover, its Fréchet derivative has
+norm at most `K` at every interior point of their union. At a point where the map is not
+differentiable the derivative is `0`, so no differentiability is assumed. -/
+theorem norm_fderiv_le_of_finite_closed_cover {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : E → F} (C : ι → Set E) (hC : ∀ i, IsClosed (C i))
+    (hf : ∀ i, LipschitzOnWith K f (C i)) {x : E} (hx : x ∈ interior (⋃ i, C i)) :
+    ‖fderiv ℝ f x‖ ≤ K :=
+  let ⟨_, ht, hft⟩ := exists_mem_nhds_lipschitzOnWith_of_finite_closed_cover C hC hf hx
+  norm_fderiv_le_of_lipschitzOn ℝ ht hft
+
+end FiniteClosedCover
+
+end TauCeti
 
 namespace LipschitzOnWith
 

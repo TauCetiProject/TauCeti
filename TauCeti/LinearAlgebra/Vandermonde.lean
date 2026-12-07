@@ -17,11 +17,15 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
-# Vandermonde determinants in the falling-factorial basis
+# Vandermonde determinants: concatenation and falling factorials
+
+`Matrix.det_vandermonde_append` splits the determinant of two concatenated node families
+into their determinants and the product of their cross differences.
 
 The falling factorials `descPochhammer R j` are monic of degree `j`, so Mathlib's
 `Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde` rewrites `det (vandermonde y)` as the
@@ -80,6 +84,23 @@ into the same matrix with its `i`-th row shifted up one degree, and
 scaled entry by entry multiplies the determinant by the total of the scaling factors, which turns
 the `j`-weighted correction into `(0 + 1 + ⋯ + (m - 1)) · det`.
 
+Weighting by `yᵢ²` instead gives the **second lowering identity**
+
+`∑ i, yᵢ² · det (vandermonde (update y i (yᵢ - 1)))`
+`  = (∑ i, yᵢ² - ∑ i, i² - (m - 1) (∑ i, yᵢ - ∑ i, i)) · det (vandermonde y)`,
+
+which is `TauCeti.sum_sq_mul_det_vandermonde_update_sub_one`, with
+`TauCeti.sum_sq_mul_prod_sub_update_sub_one` its unwound form.  In the Frobenius determinant formula
+it weights each erased corner by its content, which is the beta-number of its row less the number
+of rows.  Its proof multiplies the row of the first identity by `yᵢ` once more:
+`x · x^{underline j} = x^{underline (j+1)} + j · x^{underline j}`, so beside the `j²`-weighted rows,
+which Jacobi's formula sums, there appear rows in which each entry is moved up one degree.
+Replacing rows by columns (both sums are `trace (adj A * B)`,
+`Matrix.sum_det_updateRow_eq_trace_adjugate_mul` and
+`Matrix.sum_det_updateCol_eq_trace_adjugate_mul`), every column but the last of the moved matrix
+repeats its successor, so only the column of `x^{underline m}` survives,
+and the first identity evaluates it.
+
 Mathlib's `monic_descPochhammer` and `descPochhammer_natDegree` assume the coefficient ring is a
 nontrivial ring without zero divisors, which the lowering identity does not; it uses
 `TauCeti.monic_descPochhammer`, which holds over any ring, and `TauCeti.descPochhammer_natDegree`,
@@ -127,6 +148,8 @@ The index type `α` may be infinite, and then the rank is `n`.
   determinants.**
 * `TauCeti.sum_mul_det_vandermonde_update_sub_one` and `TauCeti.sum_mul_prod_sub_update_sub_one`:
   **the lowering identity for Vandermonde determinants.**
+* `TauCeti.sum_sq_mul_det_vandermonde_update_sub_one` and
+  `TauCeti.sum_sq_mul_prod_sub_update_sub_one`: **the second lowering identity**, with weight `yᵢ²`.
 * `TauCeti.prod_dvd_prod_mul_det_vandermonde` and `TauCeti.prod_dvd_prod_mul_prod_sub`:
   **integrality for weighted Vandermonde products.**
 * `TauCeti.prod_factorial_dvd_prod_mul_det_vandermonde_sq` and
@@ -265,6 +288,34 @@ private theorem det_vandermonde_update_sub_one {R : Type*} [CommRing R] [Nontriv
   · simp
   · simp [Matrix.updateRow_ne h, Function.update_of_ne h]
 
+/-- **The left shift of a lowered node.**  Weighting by `yᵢ` the Vandermonde determinant with the
+node `yᵢ` lowered by one gives `yᵢ` times the falling-factorial determinant of `y`, less the same
+determinant with its `i`-th row scaled entry by entry by the degrees `j`. -/
+private theorem mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] [Nontrivial R] {m : ℕ}
+    (y : Fin m → R) (i : Fin m) {N : Matrix (Fin m) (Fin m) R}
+    (hNdef : N = Matrix.of fun k j : Fin m => (descPochhammer R (j : ℕ)).eval (y k)) :
+    y i * (Matrix.vandermonde (Function.update y i (y i - 1))).det
+      = y i * N.det - (N.updateRow i fun j : Fin m => ((j : ℕ) : R) * N i j).det := by
+  have hrow : (y i • fun j : Fin m => (descPochhammer R (j : ℕ)).eval (y i - 1))
+      = (y i • N i) - fun j : Fin m => ((j : ℕ) : R) * N i j := by
+    funext j
+    -- the left shift `x · (x - 1)^{underline j} = x^{underline (j+1)}` …
+    have hleft : (descPochhammer R ((j : ℕ) + 1)).eval (y i)
+        = y i * (descPochhammer R (j : ℕ)).eval (y i - 1) := by
+      simpa using descPochhammer_succ_eval_add_one (j : ℕ) (y i - 1)
+    -- … against the trailing factor `x^{underline (j+1)} = x^{underline j} · (x - j)`
+    have hright := descPochhammer_succ_eval (S := R) (j : ℕ) (y i)
+    simp only [hNdef, Matrix.of_apply, Pi.smul_apply, smul_eq_mul, Pi.sub_apply]
+    rw [← hleft, hright]
+    ring
+  -- the determinant is alternating in the rows, so the difference of rows splits it in two
+  have hsplit : (N.updateRow i ((y i • N i) - fun j : Fin m => ((j : ℕ) : R) * N i j)).det
+      = (N.updateRow i (y i • N i)).det
+        - (N.updateRow i fun j : Fin m => ((j : ℕ) : R) * N i j).det :=
+    Matrix.detRowAlternating.map_update_sub N i _ _
+  rw [det_vandermonde_update_sub_one, ← Matrix.det_updateRow_smul, ← hNdef, hrow, hsplit,
+    Matrix.det_updateRow_smul, Matrix.updateRow_eq_self]
+
 /-- **The lowering identity for Vandermonde determinants.**  Lowering a single node by one and
 weighting by that node, then summing over the nodes, multiplies the Vandermonde determinant by the
 total of the nodes less `0 + 1 + ⋯ + (m - 1)`. -/
@@ -275,33 +326,102 @@ theorem sum_mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] {m : ℕ
   -- over the trivial ring there is nothing to prove, and the falling factorials have no degree
   rcases subsingleton_or_nontrivial R with _ | _
   · exact Subsingleton.elim _ _
-  set N : Matrix (Fin m) (Fin m) R :=
-    Matrix.of fun k j : Fin m => (descPochhammer R (j : ℕ)).eval (y k) with hNdef
-  have hdet : (Matrix.vandermonde y).det = N.det := det_vandermonde_eq_det_descPochhammer m y
-  have key : ∀ i : Fin m, y i * (Matrix.vandermonde (Function.update y i (y i - 1))).det
-      = y i * N.det - (N.updateRow i fun j : Fin m => ((j : ℕ) : R) * N i j).det := by
+  rw [Finset.sum_congr rfl fun i _ => mul_det_vandermonde_update_sub_one y i rfl,
+    Finset.sum_sub_distrib, ← Finset.sum_mul, Matrix.sum_det_updateRow_mul_row,
+    det_vandermonde_eq_det_descPochhammer]
+  ring
+
+/-- Replacing each column `j` of the falling-factorial matrix by the column of the next falling
+factorial, with weight `w j`, and summing the determinants: every column but the last now repeats
+its successor, so only the last one survives. -/
+private theorem sum_det_updateRow_mul_descPochhammer_succ {R : Type*} [CommRing R] {k : ℕ}
+    (y : Fin (k + 1) → R) (w : Fin (k + 1) → R) :
+    ∑ i, ((Matrix.of fun a j : Fin (k + 1) => (descPochhammer R (j : ℕ)).eval (y a)).updateRow i
+        fun j => w j * (descPochhammer R ((j : ℕ) + 1)).eval (y i)).det
+      = w (Fin.last k) *
+          ((Matrix.of fun a j : Fin (k + 1) => (descPochhammer R (j : ℕ)).eval (y a)).updateCol
+            (Fin.last k) fun a => (descPochhammer R (k + 1)).eval (y a)).det := by
+  set N : Matrix (Fin (k + 1)) (Fin (k + 1)) R :=
+    Matrix.of fun a j : Fin (k + 1) => (descPochhammer R (j : ℕ)).eval (y a) with hNdef
+  -- pass from rows to columns, and pull the weight out of each column
+  have hcol : ∀ j : Fin (k + 1),
+      (N.updateCol j fun a => w j * (descPochhammer R ((j : ℕ) + 1)).eval (y a)).det
+        = w j * (N.updateCol j fun a => (descPochhammer R ((j : ℕ) + 1)).eval (y a)).det := by
+    intro j
+    rw [← Matrix.det_updateCol_smul]
+    simp only [Pi.smul_def, smul_eq_mul]
+  -- the replaced column `j` of an earlier index now equals the untouched column `j + 1`
+  have hzero : ∀ j : Fin k,
+      (N.updateCol j.castSucc fun a => (descPochhammer R ((j.castSucc : ℕ) + 1)).eval (y a)).det
+        = 0 :=
+    fun j => Matrix.det_zero_of_column_eq (i := j.castSucc) (j := j.succ)
+      j.castSucc_lt_succ.ne fun a => by
+        rw [Matrix.updateCol_self, Matrix.updateCol_ne j.castSucc_lt_succ.ne', hNdef,
+          Matrix.of_apply, Fin.val_succ, Fin.val_castSucc]
+  have hrow := (Matrix.sum_det_updateRow_eq_trace_adjugate_mul N
+    fun i j => w j * (descPochhammer R ((j : ℕ) + 1)).eval (y i)).trans
+      (Matrix.sum_det_updateCol_eq_trace_adjugate_mul N _).symm
+  beta_reduce at hrow
+  rw [hrow, Finset.sum_congr rfl fun j _ => hcol j, Fin.sum_univ_castSucc,
+    Finset.sum_eq_zero fun j _ => by rw [hzero j, mul_zero], zero_add, Fin.val_last]
+
+/-- **The second lowering identity for Vandermonde determinants.**  Lowering a single node by one
+and weighting by the square of that node, then summing over the nodes, multiplies the Vandermonde
+determinant by `∑ yᵢ² - ∑ i² - (m - 1) (∑ yᵢ - ∑ i)`, the sums of `i` running over
+`0, 1, …, m - 1`.  Together with `TauCeti.sum_mul_det_vandermonde_update_sub_one` it computes the
+lowering sum for the weights `yᵢ`, `yᵢ²` and their linear combinations. -/
+theorem sum_sq_mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] {m : ℕ}
+    (y : Fin m → R) :
+    (∑ i, y i ^ 2 * (Matrix.vandermonde (Function.update y i (y i - 1))).det)
+      = ((∑ i, y i ^ 2) - ∑ i : Fin m, ((i : ℕ) : R) ^ 2
+          - ((m : R) - 1) * ((∑ i, y i) - ∑ i : Fin m, ((i : ℕ) : R)))
+        * (Matrix.vandermonde y).det := by
+  classical
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact Subsingleton.elim _ _
+  -- with no nodes both sides vanish
+  obtain _ | k := m
+  · simp
+  set N : Matrix (Fin (k + 1)) (Fin (k + 1)) R :=
+    Matrix.of fun a j : Fin (k + 1) => (descPochhammer R (j : ℕ)).eval (y a) with hNdef
+  -- multiplying the row `j ↦ j · yᵢ^{underline j}` by `yᵢ` splits it in two
+  have hsplit : ∀ i, y i • (fun j : Fin (k + 1) => ((j : ℕ) : R) * N i j)
+      = (fun j : Fin (k + 1) => ((j : ℕ) : R) ^ 2 * N i j)
+        + fun j : Fin (k + 1) => ((j : ℕ) : R) * (descPochhammer R ((j : ℕ) + 1)).eval (y i) := by
     intro i
-    have hrow : (y i • fun j : Fin m => (descPochhammer R (j : ℕ)).eval (y i - 1))
-        = (y i • N i) - fun j : Fin m => ((j : ℕ) : R) * N i j := by
+    funext j
+    simp only [hNdef, Matrix.of_apply, Pi.smul_apply, smul_eq_mul, Pi.add_apply]
+    linear_combination ((j : ℕ) : R) * mul_descPochhammer_eval (j : ℕ) (y i)
+  have hterm : ∀ i, y i ^ 2 * (Matrix.vandermonde (Function.update y i (y i - 1))).det
+      = y i ^ 2 * N.det - (N.updateRow i fun j => ((j : ℕ) : R) ^ 2 * N i j).det
+        - (N.updateRow i fun j => ((j : ℕ) : R) *
+            (descPochhammer R ((j : ℕ) + 1)).eval (y i)).det := by
+    intro i
+    rw [pow_two, mul_assoc, mul_det_vandermonde_update_sub_one y i hNdef, mul_sub,
+      ← Matrix.det_updateRow_smul, hsplit, Matrix.det_updateRow_add]
+    ring
+  -- the same splitting with weight one identifies the surviving column determinant
+  have hlast : ((N.updateCol (Fin.last k)) fun a => (descPochhammer R (k + 1)).eval (y a)).det
+      = ((∑ i, y i) - ∑ i : Fin (k + 1), ((i : ℕ) : R)) * N.det := by
+    have hone := sum_det_updateRow_mul_descPochhammer_succ y fun _ => 1
+    have hrow : ∀ i, (N.updateRow i (y i • N i)).det
+        = (N.updateRow i fun j => ((j : ℕ) : R) * N i j).det
+          + (N.updateRow i fun j => 1 * (descPochhammer R ((j : ℕ) + 1)).eval (y i)).det := by
+      intro i
+      rw [← Matrix.det_updateRow_add]
+      congr 2
       funext j
-      -- the left shift `x · (x - 1)^{underline j} = x^{underline (j+1)}` …
-      have hleft : (descPochhammer R ((j : ℕ) + 1)).eval (y i)
-          = y i * (descPochhammer R (j : ℕ)).eval (y i - 1) := by
-        simpa using descPochhammer_succ_eval_add_one (j : ℕ) (y i - 1)
-      -- … against the trailing factor `x^{underline (j+1)} = x^{underline j} · (x - j)`
-      have hright := descPochhammer_succ_eval (S := R) (j : ℕ) (y i)
-      simp only [hNdef, Matrix.of_apply, Pi.smul_apply, smul_eq_mul, Pi.sub_apply]
-      rw [← hleft, hright]
-      ring
-    -- the determinant is alternating in the rows, so the difference of rows splits it in two
-    have hsplit : (N.updateRow i ((y i • N i) - fun j : Fin m => ((j : ℕ) : R) * N i j)).det
-        = (N.updateRow i (y i • N i)).det
-          - (N.updateRow i fun j : Fin m => ((j : ℕ) : R) * N i j).det :=
-      Matrix.detRowAlternating.map_update_sub N i _ _
-    rw [det_vandermonde_update_sub_one, ← Matrix.det_updateRow_smul, hrow, hsplit,
-      Matrix.det_updateRow_smul, Matrix.updateRow_eq_self]
-  rw [Finset.sum_congr rfl fun i _ => key i, Finset.sum_sub_distrib, ← Finset.sum_mul,
-    Matrix.sum_det_updateRow_mul_row, hdet]
+      simp only [hNdef, Matrix.of_apply, Pi.smul_apply, smul_eq_mul, Pi.add_apply, one_mul]
+      linear_combination mul_descPochhammer_eval (j : ℕ) (y i)
+    have hsum := Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) => hrow i
+    simp only [Matrix.det_updateRow_smul, Matrix.updateRow_eq_self] at hsum
+    rw [← Finset.sum_mul, Finset.sum_add_distrib, Matrix.sum_det_updateRow_mul_row, hone,
+      one_mul] at hsum
+    linear_combination -hsum
+  rw [Finset.sum_congr rfl fun i _ => hterm i, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
+    ← Finset.sum_mul, Matrix.sum_det_updateRow_mul_row, sum_det_updateRow_mul_descPochhammer_succ,
+    hlast, det_vandermonde_eq_det_descPochhammer, Fin.val_last]
+  push_cast
   ring
 
 /-- The Vandermonde determinant of the first `m` values of a sequence, as a product of the
@@ -323,17 +443,19 @@ private theorem det_vandermonde_eq_prod_range {R : Type*} [CommRing R] (m : ℕ)
     Finset.prod_pow_eq_pow_sum,
     Fin.prod_univ_eq_prod_range (fun k : ℕ => ∏ l ∈ Finset.Ico (k + 1) m, (b k - b l)) m]
 
-/-- **The lowering identity, unwound.**  For a sequence in a commutative ring, the product of the
-differences over the ordered pairs below a bound, with one term of the sequence lowered by one and
-the result weighted by that term, summed over the terms below the bound, is the total of the terms
-below the bound less `0 + 1 + ⋯ + (m - 1)`, times the product of the differences of the original
-sequence. -/
-theorem sum_mul_prod_sub_update_sub_one {R : Type*} [CommRing R] (m : ℕ) (b : ℕ → R) :
-    (∑ i ∈ Finset.range m, b i *
+/-- Unwinding a weighted lowering identity: if weighting by `g yᵢ` the Vandermonde determinants
+with one node `yᵢ` lowered by one, and summing over the nodes, gives `c` times the Vandermonde
+determinant, then the same holds for the products of the differences over the ordered pairs of an
+initial segment of `ℕ`. -/
+private theorem sum_mul_prod_sub_update_sub_one_of_det {R : Type*} [CommRing R] (m : ℕ)
+    (b : ℕ → R) (g : R → R) (c : R)
+    (h : (∑ i : Fin m, g (b i) *
+        (Matrix.vandermonde (Function.update (fun k : Fin m => b k) i (b i - 1))).det)
+      = c * (Matrix.vandermonde fun i : Fin m => b i).det) :
+    (∑ i ∈ Finset.range m, g (b i) *
         ∏ k ∈ Finset.range m, ∏ l ∈ Finset.Ico (k + 1) m,
           (Function.update b i (b i - 1) k - Function.update b i (b i - 1) l))
-      = ((∑ i ∈ Finset.range m, b i) - ∑ i ∈ Finset.range m, (i : R))
-        * ∏ k ∈ Finset.range m, ∏ l ∈ Finset.Ico (k + 1) m, (b k - b l) := by
+      = c * ∏ k ∈ Finset.range m, ∏ l ∈ Finset.Ico (k + 1) m, (b k - b l) := by
   classical
   have hupd : ∀ i : Fin m, Function.update (fun k : Fin m => b k) i (b (i : ℕ) - 1)
       = fun k : Fin m => Function.update b (i : ℕ) (b (i : ℕ) - 1) (k : ℕ) := by
@@ -350,16 +472,46 @@ theorem sum_mul_prod_sub_update_sub_one {R : Type*} [CommRing R] (m : ℕ) (b : 
                 - Function.update b (i : ℕ) (b (i : ℕ) - 1) l) := by
     intro i
     rw [hupd i, det_vandermonde_eq_prod_range m (Function.update b (i : ℕ) (b (i : ℕ) - 1))]
-  have key := sum_mul_det_vandermonde_update_sub_one fun i : Fin m => b i
-  rw [Finset.sum_congr rfl fun i _ => by rw [hterm i], det_vandermonde_eq_prod_range m b] at key
-  rw [← Fin.sum_univ_eq_sum_range (fun i : ℕ => b i * ∏ k ∈ Finset.range m,
+  rw [Finset.sum_congr rfl fun i _ => by rw [hterm i], det_vandermonde_eq_prod_range m b] at h
+  rw [← Fin.sum_univ_eq_sum_range (fun i : ℕ => g (b i) * ∏ k ∈ Finset.range m,
       ∏ l ∈ Finset.Ico (k + 1) m,
-        (Function.update b i (b i - 1) k - Function.update b i (b i - 1) l)) m,
-    ← Fin.sum_univ_eq_sum_range b m,
-    ← Fin.sum_univ_eq_sum_range (fun i : ℕ => (i : R)) m]
+        (Function.update b i (b i - 1) k - Function.update b i (b i - 1) l)) m]
   -- A power of `-1` is a unit even when the coefficient ring has zero divisors.
   apply ((isUnit_neg_one (α := R)).pow (∑ i : Fin m, (Finset.Ioi i).card)).mul_right_inj.mp
-  simpa only [Finset.mul_sum, mul_left_comm] using key
+  simpa only [Finset.mul_sum, mul_left_comm] using h
+
+/-- **The lowering identity, unwound.**  For a sequence in a commutative ring, the product of the
+differences over the ordered pairs below a bound, with one term of the sequence lowered by one and
+the result weighted by that term, summed over the terms below the bound, is the total of the terms
+below the bound less `0 + 1 + ⋯ + (m - 1)`, times the product of the differences of the original
+sequence. -/
+theorem sum_mul_prod_sub_update_sub_one {R : Type*} [CommRing R] (m : ℕ) (b : ℕ → R) :
+    (∑ i ∈ Finset.range m, b i *
+        ∏ k ∈ Finset.range m, ∏ l ∈ Finset.Ico (k + 1) m,
+          (Function.update b i (b i - 1) k - Function.update b i (b i - 1) l))
+      = ((∑ i ∈ Finset.range m, b i) - ∑ i ∈ Finset.range m, (i : R))
+        * ∏ k ∈ Finset.range m, ∏ l ∈ Finset.Ico (k + 1) m, (b k - b l) := by
+  rw [← Fin.sum_univ_eq_sum_range b m, ← Fin.sum_univ_eq_sum_range (fun i : ℕ => (i : R)) m]
+  exact sum_mul_prod_sub_update_sub_one_of_det m b id _
+    (sum_mul_det_vandermonde_update_sub_one fun i : Fin m => b i)
+
+/-- **The second lowering identity, unwound.**  For a sequence in a commutative ring, the product
+of the differences over the ordered pairs below a bound `m`, with one term of the sequence lowered
+by one and the result weighted by the square of that term, summed over the terms below the bound,
+is `∑ bᵢ² - ∑ i² - (m - 1) (∑ bᵢ - ∑ i)` times the product of the differences of the original
+sequence, all sums running over `i < m`. -/
+theorem sum_sq_mul_prod_sub_update_sub_one {R : Type*} [CommRing R] (m : ℕ) (b : ℕ → R) :
+    (∑ i ∈ Finset.range m, b i ^ 2 *
+        ∏ k ∈ Finset.range m, ∏ l ∈ Finset.Ico (k + 1) m,
+          (Function.update b i (b i - 1) k - Function.update b i (b i - 1) l))
+      = ((∑ i ∈ Finset.range m, b i ^ 2) - ∑ i ∈ Finset.range m, (i : R) ^ 2
+          - ((m : R) - 1) * ((∑ i ∈ Finset.range m, b i) - ∑ i ∈ Finset.range m, (i : R)))
+        * ∏ k ∈ Finset.range m, ∏ l ∈ Finset.Ico (k + 1) m, (b k - b l) := by
+  rw [← Fin.sum_univ_eq_sum_range (fun i => b i ^ 2) m,
+    ← Fin.sum_univ_eq_sum_range (fun i : ℕ => (i : R) ^ 2) m, ← Fin.sum_univ_eq_sum_range b m,
+    ← Fin.sum_univ_eq_sum_range (fun i : ℕ => (i : R)) m]
+  exact sum_mul_prod_sub_update_sub_one_of_det m b (· ^ 2) _
+    (sum_sq_mul_det_vandermonde_update_sub_one fun i : Fin m => b i)
 
 /-- Over a domain, the matrix of falling factorials `(descPochhammer R i).eval (x j)` has nonzero
 determinant at pairwise distinct nodes. -/
@@ -585,7 +737,16 @@ end Finset
 
 namespace Matrix
 
-open Polynomial Module
+open Polynomial _root_.Module
+
+/-- The Vandermonde determinant on concatenated nodes factors into the two within-block
+Vandermonde determinants and all differences from the first block to the second. -/
+theorem det_vandermonde_append {R : Type*} [CommRing R] {n m : ℕ}
+    (u : Fin n → R) (v : Fin m → R) :
+    (vandermonde (Fin.append u v)).det =
+      (vandermonde u).det * (vandermonde v).det * ∏ i, ∏ j, (v j - u i) := by
+  simp only [det_vandermonde]
+  exact TauCeti.prod_prod_Ioi_append (fun a b ↦ b - a) u v
 
 variable {R K α : Type*} [CommRing R] [Field K] {n : ℕ}
 

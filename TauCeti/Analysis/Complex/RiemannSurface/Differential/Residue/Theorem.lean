@@ -6,17 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Basic
-import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.RealForm
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Integral
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.Integration
-import TauCeti.Geometry.Manifold.ExtChartAt
-import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
+import TauCeti.Topology.OpenPartialHomeomorph.Composition
+import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
 # The residue theorem on a compact Riemann surface
@@ -28,7 +27,10 @@ the residues of `ω` add up to zero (`TauCeti.RiemannSurface.OneForm.sum_residue
 
 Equivalently, the sum of the residues over any finite set containing the points of nonzero residue
 vanishes (`TauCeti.RiemannSurface.OneForm.sum_residue_eq_zero_of_support_subset`), and so does the
-`finsum` of the residues (`TauCeti.RiemannSurface.OneForm.finsum_residue_eq_zero`).
+`finsum` of the residues (`TauCeti.RiemannSurface.OneForm.finsum_residue_eq_zero`). More generally,
+for a `1`-form holomorphic outside a finite set `s`, whose points may be essential singularities,
+the residues over `s` add up to zero
+(`TauCeti.RiemannSurface.OneForm.sum_residue_eq_zero_of_forall_notMem`).
 
 The proof is Forster's (Theorem 10.21), by Stokes' theorem. The points where `ω` is not holomorphic
 form a finite set (`TauCeti.RiemannSurface.OneForm.finite_setOf_not_holomorphicAt`). Around each
@@ -67,7 +69,7 @@ namespace TauCeti.RiemannSurface.OneForm
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   {ω : OneForm X}
 
-/-! ### The contribution of one pole -/
+/-! ### The contribution of one isolated singularity -/
 
 section Pole
 
@@ -145,7 +147,7 @@ theorem indicator_inChartAt_smul_mapCoeff_mextDeriv (L : ℂ →L[ℝ] ℝ)
   beta_reduce
   rw [inChartAt_mextDeriv_smul_toRoughForm hψ hψω p hzt, extChartAt_model_symm_eq_chartAt_symm,
     hθXθ z hzt]
-  simp only [ContinuousAlternatingMap.smul_apply,
+  simp only [smul_apply,
     ContinuousLinearMap.compContinuousAlternatingMap_coe, comp_apply, smul_eq_mul]
   have hθ : θ.rIn < θ.rOut := θ.rIn_lt_rOut
   by_cases hzb : z ∈ ball (chartAt ℂ p p) R
@@ -168,27 +170,107 @@ theorem indicator_inChartAt_smul_mapCoeff_mextDeriv (L : ℂ →L[ℝ] ℝ)
       simp
     · rw [indicator_of_notMem hzc]
 
-variable [CompactSpace X] [IsManifold 𝓘(ℝ, ℂ) (⊤ : ℕ∞) X]
-
-/-- **The contribution of one pole.** Let `ψ` be a smooth cutoff, vanishing near the points where
-`ω` is not holomorphic and equal to `1 - χ` on a coordinate disc of radius `R` about `p`, and let
-`θ` be a smooth bump equal to `1` on the support of `χ` and supported in that disc. Then the
-integral of `θ · L(d(ψ ω))` is `L (2πi · Res_p ω)`, for every real-linear functional `L`. -/
-theorem integralTopForm_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
+/-- Let `θ` be a bump supported in the coordinate disc of radius `R` about `p`, over which `ω` is
+holomorphic away from `p` and `ψ = 1 - χ`. Off the closed disc of radius `χ.rOut`, the integrand
+`θ · L(d(ψ ω))`, with `θ` read in the chart at `p`, vanishes. -/
+private theorem indicator_smul_mapCoeff_mextDeriv_eq_zero (L : ℂ →L[ℝ] ℝ)
     {χ θ : ContDiffBump (chartAt ℂ p p)}
-    (hsub : closedBall (chartAt ℂ p p) R ⊆ (chartAt ℂ p).target) (hω : ω.MeromorphicAt p)
+    (hhol : ∀ y ∈ (chartAt ℂ p).source, chartAt ℂ p y ∈ closedBall (chartAt ℂ p p) R → y ≠ p →
+      ω.HolomorphicAt y)
+    (hθR : θ.rOut ≤ R) {ψ : X → ℝ}
+    (hψχ : ∀ z ∈ ball (chartAt ℂ p p) R, ψ ((chartAt ℂ p).symm z) = 1 - χ z) {x : X}
+    (hx : x ∈ (chartAt ℂ p).source → χ.rOut < dist (chartAt ℂ p x) (chartAt ℂ p p)) :
+    (chartAt ℂ p).source.indicator (θ ∘ chartAt ℂ p) x •
+      RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x = 0 := by
+  by_cases hxs : x ∈ (chartAt ℂ p).source
+  swap
+  · rw [indicator_of_notMem hxs, zero_smul]
+  rw [indicator_of_mem hxs, comp_apply]
+  rcases le_or_gt R (dist (chartAt ℂ p x) (chartAt ℂ p p)) with hxR | hxR
+  · rw [θ.zero_of_le_dist (hθR.trans hxR), zero_smul]
+  -- In the disc, `ψ = 1` near `x`, where `ω` is holomorphic: the real form of `ψ ω` is closed.
+  have hxp : x ≠ p := fun h ↦ (χ.rOut_pos.trans (hx hxs)).ne' (by rw [h, dist_self])
+  have hψ : ψ =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) := by
+    filter_upwards [(chartAt ℂ p).eventuallyEq_comp_of_eqOn_comp_symm isOpen_ball hψχ hxs
+        (mem_ball.2 hxR), (chartAt ℂ p).continuousAt hxs
+        (isClosed_closedBall.isOpen_compl.mem_nhds (mt mem_closedBall.1 (hx hxs).not_ge))]
+      with y hy hyχ
+    rw [hy, comp_apply, χ.zero_of_le_dist (not_le.1 (mt mem_closedBall.2 hyχ)).le, sub_zero]
+  have h0 := mextDeriv_smul_toRoughForm_eq_zero hψ fun _ ↦
+    hhol x hxs (mem_closedBall.2 hxR.le) hxp
+  have hmap : RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x = 0 := by
+    ext v
+    simp [h0]
+  rw [hmap, smul_zero]
+
+/-- Two bumps and cutoffs as in `integralTopForm_smul_mapCoeff_mextDeriv_eq`, on coordinate discs of
+radii `r ≤ R` about `p`, give the same integrand: on the closed disc of radius `χ.rOut` both bumps
+are `1` and the cutoffs agree near each point, and off it both integrands vanish. -/
+private theorem indicator_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
+    {χ θ θ' : ContDiffBump (chartAt ℂ p p)} {r : ℝ}
+    (hhol : ∀ y ∈ (chartAt ℂ p).source, chartAt ℂ p y ∈ closedBall (chartAt ℂ p p) R → y ≠ p →
+      ω.HolomorphicAt y)
+    (hχθ : χ.rOut ≤ θ.rIn) (hθR : θ.rOut ≤ R) (hχθ' : χ.rOut ≤ θ'.rIn) (hθ'r : θ'.rOut ≤ r)
+    (hrR : r ≤ R) {ψ ψ' : X → ℝ}
+    (hψχ : ∀ z ∈ ball (chartAt ℂ p p) R, ψ ((chartAt ℂ p).symm z) = 1 - χ z)
+    (hψ'χ : ∀ z ∈ ball (chartAt ℂ p p) r, ψ' ((chartAt ℂ p).symm z) = 1 - χ z) (x : X) :
+    (chartAt ℂ p).source.indicator (θ ∘ chartAt ℂ p) x •
+        RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x =
+      (chartAt ℂ p).source.indicator (θ' ∘ chartAt ℂ p) x •
+        RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ' x • ω.toRoughForm x) x := by
+  by_cases hx : x ∈ (chartAt ℂ p).source ∧ dist (chartAt ℂ p x) (chartAt ℂ p p) ≤ χ.rOut
+  · obtain ⟨hxs, hxχ⟩ := hx
+    have hxr : chartAt ℂ p x ∈ ball (chartAt ℂ p p) r :=
+      mem_ball.2 (hxχ.trans_lt ((hχθ'.trans_lt θ'.rIn_lt_rOut).trans_le hθ'r))
+    have hψψ' : ∀ᶠ y in 𝓝 x, ψ y • ω.toRoughForm y = ψ' y • ω.toRoughForm y := by
+      filter_upwards [(chartAt ℂ p).eventuallyEq_comp_of_eqOn_comp_symm isOpen_ball hψχ hxs
+          (ball_subset_ball hrR hxr),
+        (chartAt ℂ p).eventuallyEq_comp_of_eqOn_comp_symm isOpen_ball hψ'χ hxs hxr] with y hy hy'
+      rw [hy, hy']
+    have hD : RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x =
+        RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ' x • ω.toRoughForm x) x := by
+      ext v
+      simp [mextDeriv_congr_of_eventuallyEq hψψ']
+    rw [indicator_of_mem hxs, indicator_of_mem hxs, comp_apply, comp_apply,
+      θ.one_of_mem_closedBall (mem_closedBall.2 (hxχ.trans hχθ)),
+      θ'.one_of_mem_closedBall (mem_closedBall.2 (hxχ.trans hχθ')), hD]
+  have hx' : x ∈ (chartAt ℂ p).source → χ.rOut < dist (chartAt ℂ p x) (chartAt ℂ p p) :=
+    fun hxs ↦ not_le.1 fun h ↦ hx ⟨hxs, h⟩
+  rw [indicator_smul_mapCoeff_mextDeriv_eq_zero L hhol hθR hψχ hx',
+    indicator_smul_mapCoeff_mextDeriv_eq_zero L (fun y hy hyr ↦ hhol y hy
+      (closedBall_subset_closedBall hrR hyr)) hθ'r hψ'χ hx']
+
+/-- The contribution of one isolated singularity, for a smooth cutoff `ψ` vanishing near the points
+where `ω` is not holomorphic: the case of `integralTopForm_smul_mapCoeff_mextDeriv_eq` that the
+chart computation handles directly. -/
+private theorem integralTopForm_smul_mapCoeff_mextDeriv_eq_of_contMDiff (L : ℂ →L[ℝ] ℝ)
+    {χ θ : ContDiffBump (chartAt ℂ p p)}
+    (hsub : closedBall (chartAt ℂ p p) R ⊆ (chartAt ℂ p).target)
     (hhol : ∀ y ∈ (chartAt ℂ p).source, chartAt ℂ p y ∈ closedBall (chartAt ℂ p p) R → y ≠ p →
       ω.HolomorphicAt y)
     (hχθ : χ.rOut ≤ θ.rIn) (hθR : θ.rOut ≤ R)
     {ψ : X → ℝ} (hψ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) (⊤ : ℕ∞) ψ) (hψω : ∀ x ∈ tsupport ψ, ω.HolomorphicAt x)
     (hψχ : ∀ z ∈ ball (chartAt ℂ p p) R, ψ ((chartAt ℂ p).symm z) = 1 - χ z)
-    {θX : X → ℝ} (hθX : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) (⊤ : ℕ∞) θX)
-    (hθXs : tsupport θX ⊆ (chartAt ℂ p).source)
+    {θX : X → ℝ} (hθXs : tsupport θX ⊆ (chartAt ℂ p).source)
     (hθXθ : ∀ z ∈ (chartAt ℂ p).target, θX ((chartAt ℂ p).symm z) = θ z) :
     integralTopForm ((complexManifoldOrientation ℂ X).reindex
         (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
       (fun x ↦ θX x • RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x) =
       L (2 * π * I * ω.residue p) := by
+  have : IsManifold 𝓘(ℝ, ℂ) (⊤ : ℕ∞) X := IsManifold.restrictScalars_of_ne_zero _ one_ne_zero ‹_›
+  -- On the chart's source, which contains its support, `θX` is `θ` read in the chart at `p`.
+  have hθXeq := (chartAt ℂ p).eq_indicator_comp_of_support_subset
+    ((subset_tsupport θX).trans hθXs) hθXθ
+  have hθX : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) (⊤ : ℕ∞) θX := by
+    have h := (chartAt ℂ p).contMDiff_indicator_comp_extend_of_tsupport_subset (I := 𝓘(ℝ, ℂ))
+      (n := (⊤ : ℕ∞)) (chart_mem_maximalAtlas p) θ.contDiff
+    rw [OpenPartialHomeomorph.extend_modelWithCornersSelf, OpenPartialHomeomorph.coe_toPartialEquiv,
+      ← hθXeq] at h
+    exact h hθXs
+  have hθXc : HasCompactSupport θX := by
+    rw [hθXeq] at hθXs ⊢
+    exact (chartAt ℂ p).hasCompactSupport_indicator_comp θ.hasCompactSupport
+      (θ.tsupport_eq.trans_subset ((closedBall_subset_closedBall hθR).trans hsub)) hθXs
   have hR : 0 < R := θ.rOut_pos.trans_le hθR
   have hα : IsSmoothForm 𝓘(ℝ, ℂ) (⊤ : ℕ∞) fun x ↦ ψ x • ω.toRoughForm x :=
     isSmoothForm_smul_toRoughForm hψ hψω
@@ -196,20 +278,116 @@ theorem integralTopForm_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
       (fun x ↦ θX x • RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x) :=
     ((isSmoothForm_mextDeriv hα (n := 0) (by simp)).mapCoeff L).fun_smul (hθX.of_le (by simp))
   rw [integralTopForm_reindex_complexManifoldOrientation_eq_integral hD
-      (isClosed_tsupport _).isCompact p ((tsupport_smul_subset_left _ _).trans hθXs),
+      (hθXc.isCompact.of_isClosed_subset (isClosed_tsupport _) (tsupport_smul_subset_left _ _)) p
+      ((tsupport_smul_subset_left _ _).trans hθXs),
     integral_congr_ae (ae_of_all _ (indicator_inChartAt_smul_mapCoeff_mextDeriv L hsub hhol hχθ
       hθR (hψ.of_le (by simp)) hψω hψχ hθXθ)),
     integral_indicator measurableSet_closedBall,
     L.integral_comp_comm (integrableOn_extDeriv_one_sub_mul_coeff (χ := χ) hsub hhol),
     integral_extDeriv_one_sub_mul_coeff_smul_dzForm_eq_residue (chart_mem_maximalAtlas p)
-      (mem_chart_source ℂ p) (mem_ball_self hR) hsub hω hhol (fun z _ ↦ χ.contDiffAt)
+      (mem_chart_source ℂ p) (mem_ball_self hR) hsub hhol (fun z _ ↦ χ.contDiffAt)
       χ.eventuallyEq_one fun z hz ↦ χ.zero_of_le_dist ?_]
   rw [mem_sphere.1 hz]
   exact hχθ.trans (θ.rIn_lt_rOut.le.trans hθR)
 
+/-- Let `θX` be the bump `θ` read in the chart at `p`, with support closing up in the chart's
+source, and supported in a coordinate disc of radius `R` over which `ω` is holomorphic away from
+`p`. For `χ.rOut < r < θ.rOut` there is a smooth function `ψ'` on `X`, with `ω` holomorphic on its
+support, equal to `1 - χ` on the coordinate disc of radius `r`: the product of `1 - χ` with a bump
+of radii `r` and `(r + θ.rOut) / 2`, read in the chart. -/
+private theorem exists_contMDiff_eq_one_sub {χ θ : ContDiffBump (chartAt ℂ p p)}
+    (hsub : closedBall (chartAt ℂ p p) R ⊆ (chartAt ℂ p).target)
+    (hhol : ∀ y ∈ (chartAt ℂ p).source, chartAt ℂ p y ∈ closedBall (chartAt ℂ p p) R → y ≠ p →
+      ω.HolomorphicAt y)
+    (hθR : θ.rOut ≤ R) {θX : X → ℝ} (hθXs : tsupport θX ⊆ (chartAt ℂ p).source)
+    (hθXθ : ∀ z ∈ (chartAt ℂ p).target, θX ((chartAt ℂ p).symm z) = θ z) {r : ℝ}
+    (hχr : χ.rOut < r) (hrθ : r < θ.rOut) :
+    ∃ ψ' : X → ℝ, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) (⊤ : ℕ∞) ψ' ∧ (∀ x ∈ tsupport ψ', ω.HolomorphicAt x) ∧
+      ∀ z ∈ ball (chartAt ℂ p p) r, ψ' ((chartAt ℂ p).symm z) = 1 - χ z := by
+  let ζ : ContDiffBump (chartAt ℂ p p) :=
+    ⟨r, (r + θ.rOut) / 2, χ.rOut_pos.trans hχr, by linarith⟩
+  have hζ : ζ.rOut < θ.rOut := by
+    dsimp only [ζ]
+    linarith
+  -- `(1 - χ) ζ` read in the chart has its support inside that of `θX`, `θ` read in the chart.
+  rw [(chartAt ℂ p).eq_indicator_comp_of_support_subset ((subset_tsupport θX).trans hθXs) hθXθ]
+    at hθXs
+  have hζθ : support (fun z ↦ (1 - χ z) * ζ z) ⊆ support θ := fun z hz ↦ by
+    have hzζ : z ∈ support ζ := right_ne_zero_of_mul hz
+    rw [ζ.support_eq] at hzζ
+    rw [θ.support_eq]
+    exact ball_subset_ball hζ.le hzζ
+  have hψ's := ((chartAt ℂ p).tsupport_indicator_comp_mono hζθ).trans hθXs
+  have : IsManifold 𝓘(ℝ, ℂ) (⊤ : ℕ∞) X := IsManifold.restrictScalars_of_ne_zero _ one_ne_zero ‹_›
+  have hψ' := (chartAt ℂ p).contMDiff_indicator_comp_extend_of_tsupport_subset (I := 𝓘(ℝ, ℂ))
+    (n := (⊤ : ℕ∞)) (w := fun z ↦ (1 - χ z) * ζ z) (chart_mem_maximalAtlas p)
+    ((contDiff_const.sub χ.contDiff).mul ζ.contDiff)
+  rw [OpenPartialHomeomorph.extend_modelWithCornersSelf,
+    OpenPartialHomeomorph.coe_toPartialEquiv] at hψ'
+  refine ⟨_, hψ' hψ's, fun x hx ↦ ?_, fun z hz ↦ ?_⟩
+  · -- `ψ'` vanishes off the closed disc of radius `ζ.rOut` and near `p`.
+    have hxs := hψ's hx
+    refine hhol x hxs (by_contra fun h ↦ (chartAt ℂ p).notMem_tsupport_indicator_comp hxs ?_ hx)
+      fun hxp ↦ (chartAt ℂ p).notMem_tsupport_indicator_comp hxs ?_ hx
+    · have h' : chartAt ℂ p x ∉ closedBall (chartAt ℂ p p) ζ.rOut :=
+        fun h'' ↦ h (closedBall_subset_closedBall (hζ.le.trans hθR) h'')
+      filter_upwards [isClosed_closedBall.isOpen_compl.mem_nhds h'] with z hz
+      rw [ζ.zero_of_le_dist (not_le.1 (mt mem_closedBall.2 hz)).le, mul_zero, Pi.zero_apply]
+    · rw [hxp]
+      filter_upwards [χ.eventuallyEq_one] with z hz
+      rw [hz, Pi.one_apply, sub_self, zero_mul, Pi.zero_apply]
+  · have hzt := hsub (closedBall_subset_closedBall (hrθ.le.trans hθR) (ball_subset_closedBall hz))
+    rw [indicator_of_mem ((chartAt ℂ p).map_target hzt), comp_apply,
+      (chartAt ℂ p).right_inv hzt, ζ.one_of_mem_closedBall (ball_subset_closedBall hz), mul_one]
+
+/-- **The contribution of one isolated singularity.** Let `ψ` be equal to `1 - χ` on a coordinate
+disc of radius `R` about `p`, over which `ω` is holomorphic away from `p`, and let `θ` be a bump
+equal to `1` on the support of `χ` and supported in that disc. Then the integral of `θ · L(d(ψ ω))`
+is `L (2πi · Res_p ω)`, for every real-linear functional `L`. Off the disc `ψ` is arbitrary. -/
+theorem integralTopForm_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
+    {χ θ : ContDiffBump (chartAt ℂ p p)}
+    (hsub : closedBall (chartAt ℂ p p) R ⊆ (chartAt ℂ p).target)
+    (hhol : ∀ y ∈ (chartAt ℂ p).source, chartAt ℂ p y ∈ closedBall (chartAt ℂ p p) R → y ≠ p →
+      ω.HolomorphicAt y)
+    (hχθ : χ.rOut ≤ θ.rIn) (hθR : θ.rOut ≤ R) {ψ : X → ℝ}
+    (hψχ : ∀ z ∈ ball (chartAt ℂ p p) R, ψ ((chartAt ℂ p).symm z) = 1 - χ z)
+    {θX : X → ℝ} (hθXs : tsupport θX ⊆ (chartAt ℂ p).source)
+    (hθXθ : ∀ z ∈ (chartAt ℂ p).target, θX ((chartAt ℂ p).symm z) = θ z) :
+    integralTopForm ((complexManifoldOrientation ℂ X).reindex
+        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+      (fun x ↦ θX x • RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x) =
+      L (2 * π * I * ω.residue p) := by
+  -- For `χ.rOut < r < θ.rOut`, the bump `θ'` of radii `χ.rOut` and `r` and a smooth cutoff `ψ'`
+  -- equal to `1 - χ` on the disc of radius `r`, both read in the chart at `p`, give the same
+  -- integrand, to which the smooth case applies.
+  have hχθ' : χ.rOut < θ.rOut := hχθ.trans_lt θ.rIn_lt_rOut
+  set r := (χ.rOut + θ.rOut) / 2 with hr
+  have hχr : χ.rOut < r := by linarith
+  have hrθ : r < θ.rOut := by linarith
+  have hrR : r ≤ R := hrθ.le.trans hθR
+  let θ' : ContDiffBump (chartAt ℂ p p) := ⟨χ.rOut, r, χ.rOut_pos, hχr⟩
+  obtain ⟨ψ', hψ', hψ'ω, hψ'χ⟩ := exists_contMDiff_eq_one_sub hsub hhol hθR hθXs hθXθ hχr hrθ
+  have hθXeq := (chartAt ℂ p).eq_indicator_comp_of_support_subset
+    ((subset_tsupport θX).trans hθXs) hθXθ
+  rw [hθXeq] at hθXs
+  have hint : (fun x ↦ θX x • RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x) =
+      fun x ↦ (chartAt ℂ p).source.indicator (θ' ∘ chartAt ℂ p) x •
+        RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ' x • ω.toRoughForm x) x := funext fun x ↦ by
+    rw [hθXeq]
+    exact indicator_smul_mapCoeff_mextDeriv_eq L hhol hχθ hθR le_rfl le_rfl hrR hψχ hψ'χ x
+  rw [hint]
+  exact integralTopForm_smul_mapCoeff_mextDeriv_eq_of_contMDiff L (χ := χ) (θ := θ')
+    ((closedBall_subset_closedBall hrR).trans hsub)
+    (fun y hy hyr ↦ hhol y hy (closedBall_subset_closedBall hrR hyr)) le_rfl le_rfl hψ' hψ'ω hψ'χ
+    (((chartAt ℂ p).tsupport_indicator_comp_mono (by
+      rw [θ'.support_eq, θ.support_eq]
+      exact ball_subset_ball hrθ.le)).trans hθXs)
+    fun z hz ↦ by
+      rw [indicator_of_mem ((chartAt ℂ p).map_target hz), comp_apply, (chartAt ℂ p).right_inv hz]
+
 end Pole
 
-/-! ### Cutoffs about the poles -/
+/-! ### Cutoffs about the singular points -/
 
 section Cutoff
 
@@ -382,11 +560,27 @@ end PoleDiscs
 
 end Cutoff
 
-/-! ### The residue theorem -/
+end TauCeti.RiemannSurface.OneForm
 
-/-- **The residue theorem**, for a finite set `s` outside which `ω` is holomorphic. -/
-theorem sum_residue_eq_zero_of_forall_notMem [CompactSpace X] [T2Space X]
-    (hω : ∀ x, ω.MeromorphicAt x) (s : Finset X) (hs : ∀ x ∉ s, ω.HolomorphicAt x) :
+end
+
+public noncomputable section
+
+open Complex Filter Function Set
+open scoped Manifold
+
+namespace TauCeti.RiemannSurface.OneForm
+
+variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
+  {ω : OneForm X}
+
+variable [CompactSpace X] [T2Space X]
+
+open IsManifold MeasureTheory Metric in
+open scoped Real Topology TauCeti.ComplexManifold in
+/-- **The residue theorem**, for a finite set `s` outside which `ω` is holomorphic. The points of
+`s` may be singularities of `ω` of any kind: removable, poles or essential. -/
+theorem sum_residue_eq_zero_of_forall_notMem (s : Finset X) (hs : ∀ x ∉ s, ω.HolomorphicAt x) :
     ∑ x ∈ s, ω.residue x = 0 := by
   have : IsManifold 𝓘(ℝ, ℂ) (⊤ : ℕ∞) X := IsManifold.restrictScalars_of_ne_zero _ one_ne_zero ‹_›
   obtain ⟨d⟩ := PoleDiscs.nonempty (X := X) s
@@ -407,31 +601,14 @@ theorem sum_residue_eq_zero_of_forall_notMem [CompactSpace X] [T2Space X]
     rw [Finset.mul_sum, map_sum, ← hStokes]
     refine Finset.sum_congr rfl fun p hp ↦ (integralTopForm_smul_mapCoeff_mextDeriv_eq L
       (χ := (d.χ p).toContDiffBump) (θ := (d.θ p).toContDiffBump)
-      (d.closedBall_subset_target p) (hω p) (fun y hy hyR hyp ↦
+      (d.closedBall_subset_target p) (fun y hy hyR hyp ↦
         d.holomorphicAt_of_mem_disc hs hp hy hyR hyp) ((d.χ_rOut p).trans (d.θ_rIn p).symm).le
-      (d.θ_rOut p).le d.contMDiff_ψ
-      (fun _ ↦ d.holomorphicAt_of_mem_tsupport_ψ hs) (fun z hz ↦ d.ψ_symm_eq hp hz)
-      (d.θ p).contMDiff (d.θ p).tsupport_subset_chartAt_source
+      (d.θ_rOut p).le (fun z hz ↦ d.ψ_symm_eq hp hz)
+      (d.θ p).tsupport_subset_chartAt_source
       fun z hz ↦ (d.θ p).apply_chartAt_symm hz).symm
   have h0 : 2 * π * I * ∑ p ∈ s, ω.residue p = 0 :=
     Complex.ext (by simpa using key reCLM) (by simpa using key imCLM)
   exact (mul_eq_zero.1 h0).resolve_left (by simp [Real.pi_ne_zero, I_ne_zero])
-
-end TauCeti.RiemannSurface.OneForm
-
-end
-
-public noncomputable section
-
-open Complex Filter Function Set
-open scoped Manifold
-
-namespace TauCeti.RiemannSurface.OneForm
-
-variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
-  {ω : OneForm X}
-
-variable [CompactSpace X] [T2Space X]
 
 /-- **The residue theorem on a compact Riemann surface** (Forster, Theorem 10.21). The sum of the
 residues of a `1`-form meromorphic everywhere over any finite set containing the points of nonzero
@@ -444,7 +621,7 @@ theorem sum_residue_eq_zero_of_support_subset (hω : ∀ x, ω.MeromorphicAt x) 
       notMem_support.1 fun h ↦ hx (hs h),
     ← Finset.sum_subset (Finset.subset_union_right (s₁ := s)) fun x _ hx ↦
       HolomorphicAt.residue_eq_zero (by simpa [t] using hx)]
-  exact sum_residue_eq_zero_of_forall_notMem hω t fun x hx ↦ by simpa [t] using hx
+  exact sum_residue_eq_zero_of_forall_notMem t fun x hx ↦ by simpa [t] using hx
 
 /-- **The residue theorem on a compact Riemann surface** (Forster, Theorem 10.21). The residues of
 a `1`-form meromorphic everywhere add up to zero. A `1`-form that is not meromorphic everywhere has

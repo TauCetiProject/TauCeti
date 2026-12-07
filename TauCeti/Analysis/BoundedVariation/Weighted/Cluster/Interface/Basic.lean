@@ -19,11 +19,12 @@ Let `Ω = (Ω_1, …, Ω_q)` be a cluster for a `C¹` weight `W` on a Euclidean 
 `Ω_i` and `Ω_j` is `Σ_ij = ∂*Ω_i ∩ ∂*Ω_j` (`TauCeti.Cluster.interface`), and its weighted area is
 `A_ij = ∫_{Σ_ij} e^{−W} dHⁿ⁻¹` (`TauCeti.Cluster.interfaceArea`); permuting the cells permutes
 the interfaces and their areas (`TauCeti.Cluster.interface_permute`,
-`TauCeti.Cluster.interfaceArea_permute`). The cells have locally finite perimeter
-(`TauCeti.Cluster.exists_totalVariationOn_indicator_cell_ne_top`), and up to an `Hⁿ⁻¹`-null set the
-reduced boundary of a union of cells `⋃_{i ∈ S} Ω_i` is the union of the interfaces `Σ_ij` with
-`i ∈ S` and `j ∉ S` (`TauCeti.Cluster.reducedBoundary_biUnion_cell_ae_eq`), almost every point of
-`∂*Ω_i` lies on exactly one interface `Σ_ij`
+`TauCeti.Cluster.interfaceArea_permute`), and each interface lies in the intersection of the two
+cell closures (`TauCeti.Cluster.interface_subset_closure_inter`). The cells have locally finite
+perimeter (`TauCeti.Cluster.exists_totalVariationOn_indicator_cell_ne_top`), and up to an
+`Hⁿ⁻¹`-null set the reduced boundary of a union of cells `⋃_{i ∈ S} Ω_i` is the union of the
+interfaces `Σ_ij` with `i ∈ S` and `j ∉ S` (`TauCeti.Cluster.reducedBoundary_biUnion_cell_ae_eq`),
+almost every point of `∂*Ω_i` lies on exactly one interface `Σ_ij`
 (`TauCeti.Cluster.ae_existsUnique_mem_interface_of_mem_reducedBoundary_cell`), so the closure of
 `∂*Ω_i` is the closure of `⋃_{j ≠ i} Σ_ij` (`TauCeti.Cluster.closure_reducedBoundary_cell`), and
 distinct interfaces meet in an `Hⁿ⁻¹`-null set (`TauCeti.Cluster.aedisjoint_interface`), since
@@ -101,6 +102,12 @@ theorem interface_permute (Ω : Cluster W q) (σ : Equiv.Perm (Fin q)) (i j : Fi
 theorem measurableSet_interface (Ω : Cluster W q) (i j : Fin q) :
     MeasurableSet (Ω.interface i j) :=
   measurableSet_reducedBoundary.inter measurableSet_reducedBoundary
+
+/-- The interface `Σ_ij` lies in the intersection of the closures of the two cells. -/
+theorem interface_subset_closure_inter (Ω : Cluster W q) (i j : Fin q) :
+    Ω.interface i j ⊆ closure (Ω.cell i) ∩ closure (Ω.cell j) :=
+  inter_subset_inter (reducedBoundary_subset_frontier.trans frontier_subset_closure)
+    (reducedBoundary_subset_frontier.trans frontier_subset_closure)
 
 /-- The **weighted area** `A_ij = ∫_{Σ_ij} e^{−W} dHⁿ⁻¹` of the interface between two cells. -/
 def interfaceArea (Ω : Cluster W q) (i j : Fin q) : ℝ≥0∞ :=

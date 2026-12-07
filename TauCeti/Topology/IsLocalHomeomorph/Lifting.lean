@@ -19,6 +19,11 @@ ambient map agreeing with the chart on its source.
 
 These are the right-continuation steps in compact confinement arguments for partial lifts.
 
+The same chart restriction separates the points of a finite set at which a map is a local
+homeomorphism: around each of them there is an open set meeting the set only in that point on
+which the map is an open embedding
+(`IsLocalHomeomorphOn.exists_isOpen_isOpenEmbedding_domRestrict`).
+
 ## References
 
 * https://github.com/frenzymath/lean-eval-submissions
@@ -27,8 +32,7 @@ These are the right-continuation steps in compact confinement arguments for part
 
 public section
 
-open Set Filter Function
-open scoped Topology
+open Set Filter Function Topology
 
 /-- A lift of an ambient map `f` on `[a, b]` extends across `[b, d]` using a partial
 homeomorphism agreeing with `f` on its source. Assume `a ≤ b`, that the old endpoint is in the
@@ -87,6 +91,20 @@ theorem IsLocalHomeomorphOn.exists_openPartialHomeomorph_source_subset
     exact inter_subset_right
   · rw [OpenPartialHomeomorph.coe_restrOpen, he]
     exact eqOn_refl _ _
+
+/-- Around a point `x` of a finite set `Z` at which `f` is a local homeomorphism there is an open
+set meeting `Z` only in `x` on which `f` is an open embedding. -/
+theorem IsLocalHomeomorphOn.exists_isOpen_isOpenEmbedding_domRestrict
+    {X Y : Type*} [TopologicalSpace X] [T1Space X] [TopologicalSpace Y] {f : X → Y} {Z : Set X}
+    (hZ : Z.Finite) (hf : IsLocalHomeomorphOn f Z) {x : X} (hx : x ∈ Z) :
+    ∃ U : Set X, IsOpen U ∧ x ∈ U ∧ (∀ z ∈ U, z ∈ Z → z = x) ∧
+      IsOpenEmbedding (U.domRestrict f) := by
+  -- Keep the other points of `Z`, a finite and hence closed set, out of the source of a chart.
+  obtain ⟨e, hxe, hes, hfe⟩ := hf.exists_openPartialHomeomorph_source_subset
+    hZ.sdiff.isClosed.isOpen_compl hx fun h ↦ h.2 (mem_singleton x)
+  refine ⟨e.source, e.open_source, hxe, fun z hz hzZ ↦ by_contra fun hzx ↦ hes hz ⟨hzZ, hzx⟩, ?_⟩
+  rw [show e.source.domRestrict f = e.source.domRestrict e from funext fun z ↦ hfe z.property]
+  exact e.isOpenEmbedding_restrict
 
 /-- A lift in an open set `U` on `[a, T]`, with `a ≤ T < b`, extends to `[a, u]` for some
 `T < u ≤ b` when the curve is continuous on `[T, b]` and the ambient map is locally homeomorphic

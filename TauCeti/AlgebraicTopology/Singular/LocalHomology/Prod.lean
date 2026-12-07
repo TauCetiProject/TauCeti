@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClas
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.RelativeFundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Sphere
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
+import TauCeti.Algebra.Category.ModuleCat.End
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.Algebra.Homology.PrincipalIdealRing
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross
@@ -73,6 +74,9 @@ of themselves. If `f` acts on `Hₘ(X, X ∖ {x}; k)` as multiplication by `a` a
 `x` and `y` the scalars are signs, and this is the multiplicativity of local orientation signs
 under products. With integral coefficients it may be read with coefficients `ULift ℤ`, the
 coefficients of local orientations (`TauCeti.localHomologyMap_uliftInt_prodMap_eq_smul`).
+Conversely, an identity factor cancels: if `id_V × g` acts on the integral local homology of
+`V × Y` at `(0, y)` as multiplication by `ε`, where `V` is a real normed space of finite dimension,
+so does `g` on that of `Y` at `y` (`TauCeti.localHomologyMap_uliftInt_eq_smul_of_prodMap_id`).
 
 ## Manifolds with boundary
 
@@ -131,8 +135,11 @@ through `TopPair.uliftIntSingularHomologyIso`, is therefore a map of integral lo
 `Hₘ(M, M ∖ S; ℤ) ⊗ Hₙ(N, N ∖ T; ℤ) ⟶ Hₘ₊ₙ(M × N, M × N ∖ S × T; ℤ)`,
 
 the local cross product (`TauCeti.localHomologyCross`). It commutes with restriction to smaller
-sets (`TauCeti.localHomologyCross_comp_localHomologyRestriction`). At a point `(x, y)` with a chart
-of `M` at `x`, the Künneth map is an isomorphism onto the local homology of `M × N` at `(x, y)`,
+sets (`TauCeti.localHomologyCross_comp_localHomologyRestriction`) and is natural for continuous
+maps of the factors (`TauCeti.localHomologyCross_comp_localHomologyMap`). On the images of absolute
+classes it is the image of the singular cross product
+(`TauCeti.localHomologyCross_singularHomologyπ_tmul`). At a point `(x, y)` with a chart of `M` at
+`x`, the Künneth map is an isomorphism onto the local homology of `M × N` at `(x, y)`,
 so the cross product of two local orientations is a local orientation
 (`TauCeti.IsLocalOrientation.localHomologyCross`).
 
@@ -165,6 +172,11 @@ so the cross product of two local orientations is a local orientation
   local cross product is the Künneth map of the product of pairs.
 * `TauCeti.localHomologyCross_comp_localHomologyRestriction`: the local cross product commutes with
   restriction.
+* `TauCeti.localHomologyCross_comp_localHomologyMap`,
+  `TauCeti.localHomologyRestriction_localHomologyCross_localHomologyMap_tmul`: the local cross
+  product is natural for maps of the factors.
+* `TauCeti.localHomologyCross_singularHomologyπ_tmul`: on the images of absolute classes the local
+  cross product is the singular cross product.
 * `TauCeti.IsLocalOrientation.localHomologyCross`: the cross product of local orientations is a
   local orientation.
 * `TauCeti.HomologicalOrientation.span_cubicalHomologyKunnethPair_fundamentalClassRel_eq_top`:
@@ -258,7 +270,8 @@ theorem IsFundamentalClass.singularHomologyCross
   let f := φ.toLinearMap ∘ₗ c.hom
   let g := (retraction c).hom ∘ₗ φ.symm.toLinearMap
   have hgf : Function.LeftInverse g f := fun a ↦ by
-    simp only [f, g, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    simp only [f, g, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.symm_apply_apply]
     rw [← ModuleCat.comp_apply, IsSplitMono.id, ModuleCat.id_apply]
   exact f.span_singleton_apply_eq_top_of_leftInverse eT
     (localHomologySingletonLinearEquiv (R ⊗ S) hmn eRS z) hgf
@@ -467,6 +480,35 @@ theorem localHomologyMap_uliftInt_prodMap_eq_smul {X Y E F : Type} [TopologicalS
     (hb.trans ?_) using 1
   all_goals exact ModuleCat.hom_ext (LinearMap.ext fun v ↦ (int_smul_eq_zsmul _ _ v).symm)
 
+/-- **Cancelling the identity of a vector space from a product map.** Let `y ∈ Y` have a chart to
+a real normed space of finite dimension `b`, and let `g : Y → Y` have no preimage of `y` other
+than `y`. If `id_V × g` acts on `H_(a+b)(V × Y, V × Y ∖ {(0, y)}; ℤ)`, where `a = dim V`, as
+multiplication by an integer `ε`, then `g` acts on `H_b(Y, Y ∖ {y}; ℤ)` as multiplication by `ε`.
+This is the converse of the product rule `TauCeti.localHomologyMap_uliftInt_prodMap_eq_smul` for
+a factor acting by the identity. -/
+theorem localHomologyMap_uliftInt_eq_smul_of_prodMap_id {V Y F : Type} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [TopologicalSpace Y] [T1Space Y]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    (ψ : OpenPartialHomeomorph Y F) {y : Y} (hy : y ∈ ψ.source) {g : C(Y, Y)} (hg : g ⁻¹' {y} ⊆ {y})
+    (hP : (ContinuousMap.id V).prodMap g ⁻¹' {((0 : V), y)} ⊆ {((0 : V), y)}) {a b : ℕ}
+    (ha : finrank ℝ V = a) (hb : finrank ℝ F = b) {ε : ℤ}
+    (h : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ((ContinuousMap.id V).prodMap g) hP
+      (a + b) = ε • 𝟙 _) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg b = ε • 𝟙 _ := by
+  subst ha hb
+  -- `g` acts on the local homology of `Y` at `y`, free of rank one, by an integer `c`; by the
+  -- product rule `id × g` acts by `1 * c`, and the integer by which it acts is unique.
+  obtain ⟨c, hc, -⟩ := Iso.existsUnique_eq_zsmul_id_of_uliftInt
+    (singularHomologyComplSingletonFinrankIso _ ψ hy) (localHomologyMap _ g hg (finrank ℝ F))
+  have hiso := singularHomologyComplSingletonFinrankIso (ModuleCat.of ℤ (ULift.{0} ℤ))
+    ((OpenPartialHomeomorph.refl V).prod ψ) (x := ((0 : V), y)) (by simp [hy])
+  rw [Module.finrank_prod] at hiso
+  have hprod := localHomologyMap_uliftInt_prodMap_eq_smul (OpenPartialHomeomorph.refl V)
+    (mem_univ 0) ψ hy rfl rfl (f := ContinuousMap.id V) (g := g) (fun _ hv ↦ hv) hg hP
+    (a := 1) (by rw [one_smul]; exact localHomologyMap_eq_id _ rfl _ _) hc
+  obtain ⟨c', -, hc'⟩ := hiso.existsUnique_eq_zsmul_id_of_uliftInt _
+  rw [hc, ← one_mul c, hc' _ hprod, hc' _ h]
+
 end ProdPair
 
 section FaceMap
@@ -479,7 +521,7 @@ variable {k : Type w} [CommRing k] {X₁ X₂ : TopCat.{w}} {N₁ N₂ : Type w}
 omit [TopologicalSpace N₁] [TopologicalSpace N₂] in
 /-- A face map sending the boundary of the product off `f (j₁ r.1, j₂ r.2)` and injective on the
 interior sends every point other than `(j₁ r.1, j₂ r.2)` off it. -/
-private theorem mapsTo_compl_singleton_of_mapsTo_prodSubspace (f : X₁ ⊗ X₂ ⟶ TopCat.of Y)
+theorem mapsTo_compl_singleton_of_mapsTo_prodSubspace (f : X₁ ⊗ X₂ ⟶ TopCat.of Y)
     (hf : Function.Injective fun r : N₁ × N₂ ↦ f (j₁ r.1, j₂ r.2)) (r : N₁ × N₂)
     (h : MapsTo f ((TopPair.ofSubset (range j₁)ᶜ).prodSubspace (TopPair.ofSubset (range j₂)ᶜ))
       {f (j₁ r.1, j₂ r.2)}ᶜ) :
@@ -569,6 +611,125 @@ theorem span_homologyMap_cubicalHomologyKunnethPair_eq_top_of_isOpenEmbedding
   simp only [Iso.inv_hom_id_apply] at hw
   exact hw
 
+omit [TopologicalSpace N₁] [TopologicalSpace N₂] in
+/-- On homology, the cross product carried along a face map `g` and read in singular local
+homology at `g (j₁ r.1, j₂ r.2)` factors through the product of the local pairs at `j₁ r.1` and at
+`j₂ r.2`. -/
+private theorem homologyMap_cubicalChainComplexMap_comp_singularCubicalHomologyIso_inv
+    (g : C(X₁ × X₂, Y)) (hg : Function.Injective fun r : N₁ × N₂ ↦ g (j₁ r.1, j₂ r.2))
+    (r : N₁ × N₂)
+    (h : MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset (range j₁)ᶜ).fst ⊗
+        (TopPair.ofSubset (range j₂)ᶜ).fst)) g)
+      ((TopPair.ofSubset (range j₁)ᶜ).prodSubspace (TopPair.ofSubset (range j₂)ᶜ))
+      {g (j₁ r.1, j₂ r.2)}ᶜ) (n : ℕ) :
+    homologyMap ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplexProdComparison k
+        (TopPair.ofSubset (range j₂)ᶜ)) n ≫
+      homologyMap (cubicalChainComplexMap k (ofSubsetMap _ h)) n ≫
+      (TopPair.singularCubicalHomologyIso k
+        (TopPair.ofSubset (X := TopCat.of Y) {g (j₁ r.1, j₂ r.2)}ᶜ) n).inv =
+    homologyMap (cubicalChainComplexProdMap k _ _
+        (ofSubsetMap (𝟙 X₁) (compl_subset_compl.2 (singleton_subset_iff.2 (mem_range_self r.1))))
+        (ofSubsetMap (𝟙 X₂) (compl_subset_compl.2 (singleton_subset_iff.2 (mem_range_self r.2)))))
+        n ≫
+      homologyMap (cubicalChainComplexProdToSingular k ({j₁ r.1}ᶜ : Set X₁) ({j₂ r.2}ᶜ : Set X₂))
+        n ≫
+      TopPair.singularHomologyMap (ofSubsetMap (X := X₁ ⊗ X₂) (TopCat.ofHom g)
+        (mapsTo_compl_singleton_of_mapsTo_prodSubspace (TopCat.ofHom g) hg r h))
+        (ModuleCat.of k k) n := by
+  set x := j₁ r.1
+  set y := j₂ r.2
+  -- The face map as a morphism out of `X₁ ⊗ X₂`, the ambient space of the product pairs.
+  let gt : X₁ ⊗ X₂ ⟶ TopCat.of Y := TopCat.ofHom g
+  -- The face map carries every point other than `(x, y)` off `g (x, y)`.
+  have h' : MapsTo gt (CartesianMonoidalCategory.fst X₁ X₂ ⁻¹' ({x}ᶜ : Set X₁) ∪
+      CartesianMonoidalCategory.snd X₁ X₂ ⁻¹' ({y}ᶜ : Set X₂)) {g (x, y)}ᶜ :=
+    mapsTo_compl_singleton_of_mapsTo_prodSubspace gt hg r h
+  have hx : MapsTo (𝟙 X₁) (range j₁)ᶜ ({x}ᶜ : Set X₁) :=
+    compl_subset_compl.2 (singleton_subset_iff.2 (mem_range_self r.1))
+  have hy : MapsTo (𝟙 X₂) (range j₂)ᶜ ({y}ᶜ : Set X₂) :=
+    compl_subset_compl.2 (singleton_subset_iff.2 (mem_range_self r.2))
+  -- On chains, the face map factors through the product of the local pairs at `x` and `y`.
+  have key : (TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplexProdComparison k
+      (TopPair.ofSubset (range j₂)ᶜ) ≫ cubicalChainComplexMap k (ofSubsetMap _ h) ≫
+      cubicalToSingularRel k (TopPair.ofSubset (X := TopCat.of Y) {g (x, y)}ᶜ) =
+      cubicalChainComplexProdMap k _ _ (ofSubsetMap (𝟙 X₁) hx) (ofSubsetMap (𝟙 X₂) hy) ≫
+        cubicalChainComplexProdToSingular k ({x}ᶜ : Set X₁) ({y}ᶜ : Set X₂) ≫
+          TopPair.singularChainComplexMap (ofSubsetMap (X := X₁ ⊗ X₂) _ h') (ModuleCat.of k k) := by
+    have h'' : MapsTo gt (CartesianMonoidalCategory.fst X₁ X₂ ⁻¹' (range j₁)ᶜ ∪
+        CartesianMonoidalCategory.snd X₁ X₂ ⁻¹' (range j₂)ᶜ) {g (x, y)}ᶜ :=
+      h'.mono_left (union_subset_union (preimage_mono hx) (preimage_mono hy))
+    rw [cubicalChainComplexProdComparison_comp_cubicalToSingularRel k g h'',
+      cubicalChainComplexProdToSingular_naturality_assoc k (𝟙 X₁) (𝟙 X₂) hx hy,
+      ← TopPair.singularChainComplexMap_comp,
+      ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ h''
+        (by rw [MonoidalCategory.id_tensorHom_id, Category.id_comp])]
+    -- The two singular chain maps differ only in their face map: `TopCat.ofHom g` typed on the
+    -- ambient space `(ofSubset (range j₁)ᶜ).fst ⊗ (ofSubset (range j₂)ᶜ).fst` of the product
+    -- subspace, against `gt`, the same map typed on `X₁ ⊗ X₂`. These spaces agree by unfolding.
+    rfl
+  have hkey := congrArg (homologyMap · n) key
+  simp only [homologyMap_comp] at hkey
+  rw [TopPair.singularCubicalHomologyIso_inv]
+  exact hkey
+
+omit [TopologicalSpace N₁] [TopologicalSpace N₂] in
+/-- **The cross product of relative classes carried along a face map, read in singular local
+homology.** Let `μ₁ ∈ Hₚ(X₁, X₁ ∖ j₁(N₁); k)` and `μ₂ ∈ H_q(X₂, X₂ ∖ j₂(N₂); k)` be relative cubical
+classes, and let `g : X₁ × X₂ → Y` be a face map, injective on `N₁ × N₂` and sending the boundary
+`∂X₁ × X₂ ∪ X₁ × ∂X₂` off `a = g (j₁ r.1, j₂ r.2)`. Read in the singular local
+homology `Hₚ₊_q(Y, Y ∖ {a}; k)`, the cross product `μ₁ × μ₂` carried by `g` is the image under `g`
+of the singular Künneth class of the restrictions of `μ₁` and `μ₂` to the local homology at
+`j₁ r.1` and at `j₂ r.2`. -/
+theorem singularCubicalHomologyIso_inv_homologyMap_cubicalChainComplexMap_cubicalHomologyKunnethPair
+    {p q n : ℕ} (hpq : p + q = n)
+    (μ₁ : ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplex k).homology p)
+    (μ₂ : ((TopPair.ofSubset (range j₂)ᶜ).cubicalChainComplex k).homology q)
+    (g : C(X₁ × X₂, Y)) (hg : Function.Injective fun r : N₁ × N₂ ↦ g (j₁ r.1, j₂ r.2))
+    (r : N₁ × N₂)
+    (h : MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset (range j₁)ᶜ).fst ⊗
+        (TopPair.ofSubset (range j₂)ᶜ).fst)) g)
+      ((TopPair.ofSubset (range j₁)ᶜ).prodSubspace (TopPair.ofSubset (range j₂)ᶜ))
+      {g (j₁ r.1, j₂ r.2)}ᶜ) :
+    (TopPair.singularCubicalHomologyIso k
+        (TopPair.ofSubset (X := TopCat.of Y) {g (j₁ r.1, j₂ r.2)}ᶜ) n).inv.hom
+      ((homologyMap (cubicalChainComplexMap k (ofSubsetMap _ h)) n).hom
+        ((homologyMap ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplexProdComparison k
+          (TopPair.ofSubset (range j₂)ᶜ)) n).hom
+          ((GradedObject.Monoidal.ιTensorObj _ _ p q n hpq ≫
+            cubicalHomologyKunnethPair k _ _ n).hom (μ₁ ⊗ₜ μ₂)))) =
+      (TopPair.singularHomologyMap (ofSubsetMap (X := X₁ ⊗ X₂) (TopCat.ofHom g)
+        (mapsTo_compl_singleton_of_mapsTo_prodSubspace (TopCat.ofHom g) hg r h))
+        (ModuleCat.of k k) n).hom
+        ((GradedObject.Monoidal.ιTensorObj
+          (fun p ↦ (ofSubset ({j₁ r.1}ᶜ : Set X₁)).singularHomology (ModuleCat.of k k) p)
+          (fun q ↦ (ofSubset ({j₂ r.2}ᶜ : Set X₂)).singularHomology (ModuleCat.of k k) q)
+          p q n hpq ≫ singularHomologyKunnethPair k ({j₁ r.1}ᶜ : Set X₁) ({j₂ r.2}ᶜ : Set X₂) n).hom
+          (localHomologyRestriction (ModuleCat.of k k)
+              (singleton_subset_iff.2 (mem_range_self r.1)) p
+              ((TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range j₁)ᶜ) p).inv.hom
+                μ₁) ⊗ₜ
+            localHomologyRestriction (ModuleCat.of k k)
+              (singleton_subset_iff.2 (mem_range_self r.2)) q
+              ((TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range j₂)ᶜ) q).inv.hom
+                μ₂))) := by
+  subst hpq
+  have hkey := congr(($(homologyMap_cubicalChainComplexMap_comp_singularCubicalHomologyIso_inv
+    (k := k) g hg r h (p + q))).hom
+    ((GradedObject.Monoidal.ιTensorObj _ _ p q _ rfl ≫ cubicalHomologyKunnethPair k _ _ _).hom
+      (μ₁ ⊗ₜ μ₂)))
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hkey
+  -- The cubical cross product of the restrictions is the singular Künneth class.
+  have hT := congr(($(tensorHom_ι_cubicalHomologyKunnethPair_comp_cubicalChainComplexProdToSingular
+    k (𝟙 X₁) (𝟙 X₂) (compl_subset_compl.2 (singleton_subset_iff.2 (mem_range_self r.1)))
+    (compl_subset_compl.2 (singleton_subset_iff.2 (mem_range_self r.2))) p q _ rfl)).hom
+    ((TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range j₁)ᶜ) p).inv.hom μ₁ ⊗ₜ
+      (TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range j₂)ᶜ) q).inv.hom μ₂))
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul,
+    Iso.inv_hom_id_apply] at hT
+  refine hkey.trans (congrArg _ ?_)
+  rw [localHomologyRestriction_def, localHomologyRestriction_def]
+  exact hT
+
 /-- **The cross product of classes generating at interior points, carried along a face map,
 generates.** Let `j₁ : N₁ → X₁` and `j₂ : N₂ → X₂` be open embeddings into `T₁` spaces, with
 `N₁` a manifold of dimension `p`, and let `μ₁ ∈ Hₚ(X₁, X₁ ∖ j₁(N₁); k)` and
@@ -602,54 +763,26 @@ theorem span_homologyMap_cubicalChainComplexMap_cubicalHomologyKunnethPair_eq_to
         ((GradedObject.Monoidal.ιTensorObj _ _ p q n hpq ≫
           cubicalHomologyKunnethPair k _ _ n).hom (μ₁ ⊗ₜ μ₂)))) = ⊤ := by
   subst hpq hp
-  set x := j₁ r.1
-  set y := j₂ r.2
-  -- The face map as a morphism out of `X₁ ⊗ X₂`, the ambient space of the product pairs.
-  let gt : X₁ ⊗ X₂ ⟶ TopCat.of Y := TopCat.ofHom g
-  -- The face map carries every point other than `(x, y)` off `g (x, y)`.
-  have h' : MapsTo gt (CartesianMonoidalCategory.fst X₁ X₂ ⁻¹' ({x}ᶜ : Set X₁) ∪
-      CartesianMonoidalCategory.snd X₁ X₂ ⁻¹' ({y}ᶜ : Set X₂)) {g (x, y)}ᶜ :=
-    mapsTo_compl_singleton_of_mapsTo_prodSubspace gt hg.injective r h
-  have hx : MapsTo (𝟙 X₁) (range j₁)ᶜ ({x}ᶜ : Set X₁) :=
-    compl_subset_compl.2 (singleton_subset_iff.2 (mem_range_self r.1))
-  have hy : MapsTo (𝟙 X₂) (range j₂)ᶜ ({y}ᶜ : Set X₂) :=
-    compl_subset_compl.2 (singleton_subset_iff.2 (mem_range_self r.2))
-  -- On chains, the face map factors through the product of the local pairs at `x` and `y`.
-  have key : (TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplexProdComparison k
-      (TopPair.ofSubset (range j₂)ᶜ) ≫ cubicalChainComplexMap k (ofSubsetMap _ h) ≫
-      cubicalToSingularRel k (TopPair.ofSubset (X := TopCat.of Y) {g (x, y)}ᶜ) =
-      cubicalChainComplexProdMap k _ _ (ofSubsetMap (𝟙 X₁) hx) (ofSubsetMap (𝟙 X₂) hy) ≫
-        cubicalChainComplexProdToSingular k ({x}ᶜ : Set X₁) ({y}ᶜ : Set X₂) ≫
-          TopPair.singularChainComplexMap (ofSubsetMap (X := X₁ ⊗ X₂) _ h') (ModuleCat.of k k) := by
-    have h'' : MapsTo gt (CartesianMonoidalCategory.fst X₁ X₂ ⁻¹' (range j₁)ᶜ ∪
-        CartesianMonoidalCategory.snd X₁ X₂ ⁻¹' (range j₂)ᶜ) {g (x, y)}ᶜ :=
-      h'.mono_left (union_subset_union (preimage_mono hx) (preimage_mono hy))
-    rw [cubicalChainComplexProdComparison_comp_cubicalToSingularRel k g h'',
-      cubicalChainComplexProdToSingular_naturality_assoc k (𝟙 X₁) (𝟙 X₂) hx hy,
-      ← TopPair.singularChainComplexMap_comp,
-      ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ h''
-        (by rw [MonoidalCategory.id_tensorHom_id, Category.id_comp])]
-    -- The two singular chain maps differ only in their face map: `TopCat.ofHom g` typed on the
-    -- ambient space `(ofSubset (range j₁)ᶜ).fst ⊗ (ofSubset (range j₂)ᶜ).fst` of the product
-    -- subspace, against `gt`, the same map typed on `X₁ ⊗ X₂`. These spaces agree by unfolding.
-    rfl
-  -- The cross product restricts to a generator of the local homology of the product at `(x, y)`.
+  -- The cross product restricts to a generator of the local homology of the product at
+  -- `(j₁ r.1, j₂ r.2)`.
   have hw := span_homologyMap_cubicalHomologyKunnethPair_eq_top_of_isOpenEmbedding hj₁ μ₁ μ₂ r.1 r.2
     hμ₁ hμ₂
-  -- The face map is an isomorphism from the local homology at `(x, y)` to that at `g (x, y)`.
-  have hG := isIso_singularHomologyMap_ofSubsetMap_preimage_union (k := k) hj₁ hj₂ gt hg r h'
-    (finrank ℝ F + q)
-  have hkey := congr((homologyMap $key (finrank ℝ F + q)).hom
+  -- The face map is an isomorphism from the local homology at `(j₁ r.1, j₂ r.2)` to that at its
+  -- image.
+  have hG := isIso_singularHomologyMap_ofSubsetMap_preimage_union (k := k) hj₁ hj₂
+    (TopCat.ofHom g : X₁ ⊗ X₂ ⟶ TopCat.of Y) hg r
+    (mapsTo_compl_singleton_of_mapsTo_prodSubspace _ hg.injective r h) (finrank ℝ F + q)
+  have hkey := congr(($(homologyMap_cubicalChainComplexMap_comp_singularCubicalHomologyIso_inv
+    (k := k) g hg.injective r h (finrank ℝ F + q))).hom
     ((GradedObject.Monoidal.ιTensorObj _ _ _ q _ rfl ≫ cubicalHomologyKunnethPair k _ _ _).hom
       (μ₁ ⊗ₜ μ₂)))
-  simp only [homologyMap_comp, ModuleCat.hom_comp, LinearMap.comp_apply] at hkey
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hkey
   refine (ModuleCat.span_singleton_apply_eq_top_iff (TopPair.singularCubicalHomologyIso k
-    (TopPair.ofSubset (X := TopCat.of Y) {g (x, y)}ᶜ) (finrank ℝ F + q)).inv).1 ?_
-  -- The two images of the cross product agree only up to unfolding the ambient spaces of the
-  -- pairs, so they are identified by a term rather than by `rw`.
+    (TopPair.ofSubset (X := TopCat.of Y) {g (j₁ r.1, j₂ r.2)}ᶜ) (finrank ℝ F + q)).inv).1 ?_
   refine (congrArg (k ∙ ·) ?_).trans ((ModuleCat.span_singleton_apply_eq_top_iff
-    (TopPair.singularHomologyMap (ofSubsetMap (X := X₁ ⊗ X₂) _ h') (ModuleCat.of k k) _)).2 hw)
-  rw [TopPair.singularCubicalHomologyIso_inv]
+    (TopPair.singularHomologyMap (ofSubsetMap (X := X₁ ⊗ X₂) (TopCat.ofHom g)
+      (mapsTo_compl_singleton_of_mapsTo_prodSubspace _ hg.injective r h)) (ModuleCat.of k k)
+      _)).2 hw)
   exact hkey
 
 end FaceMap
@@ -675,13 +808,13 @@ def prodPairIso (S : Set M) (T : Set N) :
 /-- The ambient map of `prodPairIso S T` is the identity of `M × N`. -/
 @[simp]
 lemma prodPairIso_hom_fst (S : Set M) (T : Set N) :
-    Hom.fst (prodPairIso S T).hom = TopCat.ofHom (Homeomorph.refl (M × N)) :=
+    Hom.fst (prodPairIso S T).hom = TopCat.ofHom (Homeomorph.refl (M × N)).toContinuousMap :=
   (congrArg Hom.fst (ofSubsetIso_hom _ _)).trans (ofSubsetMap_fst _ _)
 
 /-- The ambient map of the inverse of `prodPairIso S T` is the identity of `M × N`. -/
 @[simp]
 lemma prodPairIso_inv_fst (S : Set M) (T : Set N) :
-    Hom.fst (prodPairIso S T).inv = TopCat.ofHom (Homeomorph.refl (M × N)) :=
+    Hom.fst (prodPairIso S T).inv = TopCat.ofHom (Homeomorph.refl (M × N)).toContinuousMap :=
   (congrArg Hom.fst (ofSubsetIso_inv _ _)).trans (ofSubsetMap_fst _ _)
 
 /-- **The local cross product.** For `S ⊆ M` and `T ⊆ N`, the Künneth class of the product of the
@@ -748,6 +881,135 @@ theorem localHomologyCross_comp_localHomologyRestriction {S S' : Set M} {T T' : 
       id_tensorHom_id]
     exact (congrArg (TopCat.ofHom _ ≫ ·) (ofSubsetMap_fst (g := 𝟙 (TopCat.of (M × N))) _)).trans
       ((Category.comp_id _).trans (Category.id_comp _).symm)))
+
+/-- **Naturality of the local cross product.** For continuous maps `f : M → M'` and
+`g : N → N'` and sets with `f⁻¹(S') ⊆ S` and `g⁻¹(T') ⊆ T`, the local cross product along `S × T`
+followed by the map of local homology induced by `f × g` is the local cross product along
+`S' × T'` of the images under `f` and `g`. -/
+@[reassoc]
+theorem localHomologyCross_comp_localHomologyMap {M' N' : Type} [TopologicalSpace M']
+    [TopologicalSpace N'] (f : C(M, M')) (g : C(N, N')) {S : Set M}
+    {T : Set N} {S' : Set M'} {T' : Set N'} (hf : f ⁻¹' S' ⊆ S) (hg : g ⁻¹' T' ⊆ T) (m n : ℕ)
+    (hfg : f.prodMap g ⁻¹' (S' ×ˢ T') ⊆ S ×ˢ T := fun _ hp ↦ ⟨hf hp.1, hg hp.2⟩) :
+    localHomologyCross S T m n ≫
+        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (f.prodMap g) hfg (m + n) =
+      (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f hf m ⊗ₘ
+          localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg n) ≫
+        localHomologyCross S' T' m n := by
+  have hf' : MapsTo (TopCat.ofHom f) (Sᶜ : Set (TopCat.of M)) (S'ᶜ : Set (TopCat.of M')) :=
+    (mapsTo_preimage _ _).mono_left (compl_subset_compl.2 hf)
+  have hg' : MapsTo (TopCat.ofHom g) (Tᶜ : Set (TopCat.of N)) (T'ᶜ : Set (TopCat.of N')) :=
+    (mapsTo_preimage _ _).mono_left (compl_subset_compl.2 hg)
+  have hnat := GradedObject.Monoidal.ιTensorObj
+      (fun p ↦ (ofSubset (Sᶜ : Set (TopCat.of M))).singularHomology (ModuleCat.of ℤ ℤ) p)
+      (fun q ↦ (ofSubset (Tᶜ : Set (TopCat.of N))).singularHomology (ModuleCat.of ℤ ℤ) q)
+      m n (m + n) rfl ≫=
+    singularHomologyKunnethPair_naturality ℤ _ _ (TopCat.ofHom f) (TopCat.ofHom g) hf' hg' (m + n)
+  rw [GradedObject.Monoidal.ι_tensorHom_assoc] at hnat
+  rw [← cancel_mono (uliftIntSingularHomologyIso _ (m + n)).hom]
+  simp only [localHomologyMap_def, Category.assoc,
+    singularHomologyMap_comp_uliftIntSingularHomologyIso_hom]
+  rw [localHomologyCross_comp_uliftIntSingularHomologyIso_hom_assoc,
+    localHomologyCross_comp_uliftIntSingularHomologyIso_hom, tensorHom_comp_tensorHom_assoc,
+    singularHomologyMap_comp_uliftIntSingularHomologyIso_hom,
+    singularHomologyMap_comp_uliftIntSingularHomologyIso_hom, ← tensorHom_comp_tensorHom_assoc,
+    reassoc_of% hnat, ← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp]
+  -- Both maps of pairs have the underlying map `f × g` of `M × N`.
+  congr 3
+  refine congrArg (fun φ ↦ TopPair.singularHomologyMap φ (ModuleCat.of ℤ ℤ) (m + n))
+    (TopPair.hom_ext_of_fst _ ?_)
+  rw [Hom.fst_comp, Hom.fst_comp, prodPairIso_hom_fst S T, prodPairIso_hom_fst S' T']
+  -- `erw`: the maps of pairs are typed on `TopCat.of M ⊗ TopCat.of N`, which is `TopCat.of (M × N)`
+  -- only after unfolding.
+  erw [ofSubsetMap_fst, ofSubsetMap_fst]
+  rfl
+
+/-- **Naturality of the local cross product at points.** Let `f : M → M'` and `g : N → N'` be
+continuous maps for which `x` and `y` are the only preimages of `S'` and `T'`. For classes `a` at
+`x` and `b` at `y`, the local cross product of their images under `f` and `g`, restricted to any
+`P ⊆ S' × T'` whose preimage under `f × g` is `{(x, y)}`, is the image under `f × g` of the local
+cross product of `a` and `b` at `(x, y)`. -/
+theorem localHomologyRestriction_localHomologyCross_localHomologyMap_tmul {M' N' : Type}
+    [TopologicalSpace M'] [TopologicalSpace N'] (f : C(M, M')) (g : C(N, N')) {x : M} {y : N}
+    {S' : Set M'} {T' : Set N'} {P : Set (M' × N')} (hf : f ⁻¹' S' ⊆ {x}) (hg : g ⁻¹' T' ⊆ {y})
+    (hP : P ⊆ S' ×ˢ T') (hfg : f.prodMap g ⁻¹' P ⊆ {(x, y)}) {m n : ℕ}
+    (a : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) {x} m)
+    (b : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) {y} n) :
+    localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) hP (m + n)
+        (localHomologyCross S' T' m n
+          (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f hf m a ⊗ₜ
+            localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg n b)) =
+      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (f.prodMap g) hfg (m + n)
+        (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge
+          (m + n) (localHomologyCross {x} {y} m n (a ⊗ₜ b))) := by
+  have hnat := ConcreteCategory.congr_hom
+    (localHomologyCross_comp_localHomologyMap f g hf hg m n) (a ⊗ₜ b)
+  simp only [ConcreteCategory.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul] at hnat
+  -- Restricting after `f × g` is mapping along `f × g` after restricting.
+  rw [← hnat]
+  exact ConcreteCategory.congr_hom
+    ((localHomologyMap_comp_localHomologyRestriction _ _ hP _ _).trans
+      (localHomologyRestriction_comp_localHomologyMap _ _ _ hfg _).symm)
+    (localHomologyCross {x} {y} m n (a ⊗ₜ b))
+
+/-- **The local cross product of the images of absolute classes.** For `S ⊆ M`, `T ⊆ N` and
+classes `a ∈ Hₘ(M; ℤ)` and `b ∈ Hₙ(N; ℤ)`, the local cross product of the images of `a` in
+`Hₘ(M, M ∖ S; ℤ)` and of `b` in `Hₙ(N, N ∖ T; ℤ)` is the image in `Hₘ₊ₙ(M × N, M × N ∖ S × T; ℤ)`
+of the singular cross product `a × b` (`TopCat.singularHomologyCrossBilinear`), the coefficients
+`ULift ℤ` being read as `ℤ` through `TauCeti.uliftIntHomologyIso`. -/
+theorem localHomologyCross_singularHomologyπ_tmul (S : Set M) (T : Set N) (m n : ℕ)
+    (a : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) m :
+      ModuleCat.{0} ℤ))
+    (b : ((TopCat.toSSet.obj (TopCat.of N)).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) n :
+      ModuleCat.{0} ℤ)) :
+    localHomologyCross S T m n
+        ((ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyπ
+            (ModuleCat.of ℤ (ULift.{0} ℤ)) m a ⊗ₜ
+          (ofSubset (Tᶜ : Set (TopCat.of N))).singularHomologyπ
+            (ModuleCat.of ℤ (ULift.{0} ℤ)) n b) =
+      (ofSubset ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N)))).singularHomologyπ
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) (m + n)
+        ((uliftIntHomologyIso (TopCat.of (M × N)) (m + n)).inv
+          (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of M) (TopCat.of N) m n (m + n) rfl
+            ((uliftIntHomologyIso (TopCat.of M) m).hom a)
+            ((uliftIntHomologyIso (TopCat.of N) n).hom b))) := by
+  apply (uliftIntSingularHomologyIso _ (m + n)).toLinearEquiv.injective
+  have hL := congrArg (fun f ↦ f.hom
+      ((ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyπ
+            (ModuleCat.of ℤ (ULift.{0} ℤ)) m a ⊗ₜ
+          (ofSubset (Tᶜ : Set (TopCat.of N))).singularHomologyπ
+            (ModuleCat.of ℤ (ULift.{0} ℤ)) n b))
+    (localHomologyCross_comp_uliftIntSingularHomologyIso_hom S T m n)
+  refine hL.trans ?_
+  simp only [Iso.toLinearEquiv_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.tensorHom_tmul]
+  -- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the maps to relative homology.
+  rw [congrArg₂ (TensorProduct.tmul ℤ) (uliftIntSingularHomologyIso_hom_singularHomologyπ_apply
+    (ofSubset (Sᶜ : Set (TopCat.of M))) m a)
+    (uliftIntSingularHomologyIso_hom_singularHomologyπ_apply (ofSubset (Tᶜ : Set (TopCat.of N)))
+      n b)]
+  -- The Künneth class of the images is the image of the cross product.
+  refine (congrArg
+    (TopPair.singularHomologyMap (prodPairIso S T).hom (ModuleCat.of ℤ ℤ) (m + n)).hom
+    (ι_singularHomologyKunnethPair_singularHomologyπ_tmul ℤ (Sᶜ : Set (TopCat.of M))
+      (Tᶜ : Set (TopCat.of N)) m n (m + n) rfl ((uliftIntHomologyIso (TopCat.of M) m).hom a)
+      ((uliftIntHomologyIso (TopCat.of N) n).hom b))).trans ?_
+  set c := TopCat.singularHomologyCrossBilinear ℤ (TopCat.of M) (TopCat.of N) m n (m + n) rfl
+    ((uliftIntHomologyIso (TopCat.of M) m).hom a) ((uliftIntHomologyIso (TopCat.of N) n).hom b)
+  refine Eq.trans ?_ ((uliftIntSingularHomologyIso_hom_singularHomologyπ_apply
+    (ofSubset ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N)))) (m + n)
+    ((uliftIntHomologyIso (TopCat.of (M × N)) (m + n)).inv c)).trans
+      (congrArg _ (Iso.inv_hom_id_apply (uliftIntHomologyIso (TopCat.of (M × N)) (m + n)) c))).symm
+  -- The ambient map of `prodPairIso` is the identity of `M × N`.
+  have hid : SSet.homologyMap (TopCat.toSSet.map (Hom.fst (prodPairIso S T).hom))
+      (ModuleCat.of ℤ ℤ) (m + n) = 𝟙 _ := by
+    rw [prodPairIso_hom_fst]
+    exact (congrArg (SSet.homologyMap · _ _) (TopCat.toSSet.map_id _)).trans
+      (SSet.homologyMap_id _ _ _)
+  have hnat := congrArg (fun f ↦ f.hom c)
+    (singularHomologyπ_naturality (f := (prodPairIso S T).hom) (ModuleCat.of ℤ ℤ) (m + n))
+  rw [hid] at hnat
+  exact hnat.symm
 
 /-- Read with coefficients `ℤ`, the local cross product at a point is the Künneth class of the
 two classes, carried to the local homology of `M × N` at `(x, y)` by isomorphisms. -/

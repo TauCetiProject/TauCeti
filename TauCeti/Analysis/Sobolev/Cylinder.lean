@@ -10,17 +10,16 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Sobolev.Strip.Basic
+public import TauCeti.Analysis.Sobolev.Strip.Cutoff
 public import TauCeti.Analysis.Sobolev.Strip.Operator
 import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
-import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
 import TauCeti.MeasureTheory.Integral.Rectangle
 import TauCeti.MeasureTheory.Measure.Haar.Prod
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.Algebra.Order.Floor
 import TauCeti.Topology.Compactness.Normed
 
@@ -58,12 +57,15 @@ setting of the linearized operators of Floer theory along Floer cylinders.
   with boundary conditions. The test sections are invariant under translation in `s`
   (`TauCeti.CylinderSobolev.comp_add_right_mem_testSection`), so the translation
   `TauCeti.StripSobolev.translate 2 (testSection V) a` of that file is a linear isometric
-  equivalence of `H1 V`.
+  equivalence of `H1 V`. They are also invariant under multiplication by `C²` functions of `s`
+  (`TauCeti.CylinderSobolev.smul_fst_mem_testSection`), so the cutoffs
+  `TauCeti.StripSobolev.cutoffL` act on `W1p V p`.
 * `TauCeti.CylinderSobolev.H1` is the closure of the jets of test sections: the completion of the
   test sections in the `W^{1,2}` norm, realized inside `L²` as a closed subspace, hence complete.
   It is the case `p = 2` of the closure `TauCeti.CylinderSobolev.W1p V p` of the `Lᵖ` jets, for
   `1 ≤ p < ∞` the Sobolev space `W^{1,p}(ℝ × S¹, V)`, whose value map is
-  `TauCeti.CylinderSobolev.valueL p`.
+  `TauCeti.CylinderSobolev.valueL p` and whose derivative maps are
+  `TauCeti.CylinderSobolev.derivSL p` and `TauCeti.CylinderSobolev.derivTL p`.
   An element is an `L²` jet `(ξ, ξ_s, ξ_t)`, and it is determined by its value `ξ`
   (`TauCeti.CylinderSobolev.valueL_injective`): `H1` lies in the Sobolev space of the strip with
   no boundary conditions (`TauCeti.CylinderSobolev.H1_le_strip`), whose elements are determined
@@ -96,10 +98,6 @@ setting of the linearized operators of Floer theory along Floer cylinders.
   (`TauCeti.CylinderSobolev.comp_fract_mem_testSection`) that agrees with the map near every point
   of the open strip (`TauCeti.apply_fract_snd_eventuallyEq_self`). The open strip carries the
   strip measure (`TauCeti.StripSobolev.stripMeasure_eq_restrict_univ_prod_Ioo`).
-* **Translation in `s`.** Translation in `s` commutes with a first-order operator, the coefficient
-  field being translated too (`TauCeti.CylinderSobolev.translateLp_jetOperator`), so its right
-  inverses on `W^{1,p}` translate with the same norm, for every exponent `p ≥ 1`
-  (`TauCeti.CylinderSobolev.exists_rightInverse_jetOperator_comp_add`).
 * **An estimate from below.** If `D` moreover bounds every test section in `L²` over the whole
   strip, `∫ ‖ξ‖² ≤ C' ∫ ‖D ξ‖²`, the compact error term disappears: the extension satisfies
   `‖x‖ ≤ K ‖D x‖` on `H1`
@@ -262,6 +260,20 @@ theorem comp_fract_mem_testSection (hξ : ContDiff ℝ 2 ξ) (hξc : HasCompactS
 instance : IsTranslationInvariant (testSection V) :=
   ⟨fun _ hξ a ↦ comp_add_right_mem_testSection hξ a⟩
 
+/-- The product `β(s) ξ` of a test section of the cylinder with a `C²` function `β` is a test
+section. -/
+theorem smul_fst_mem_testSection (hξ : ξ ∈ testSection V) {β : ℝ → ℝ}
+    (hβ : ContDiff ℝ 2 β) : (fun z ↦ β z.1 • ξ z) ∈ testSection V := by
+  obtain ⟨h2, hp, R, hR⟩ := mem_testSection_iff.1 hξ
+  exact mem_testSection_iff.2 ⟨(hβ.comp contDiff_fst).smul h2, fun s t ↦ by simp only [hp],
+    R, fun s t hs ↦ by simp [hR s t hs]⟩
+
+/-- The test sections of the cylinder are invariant under cutoffs in `s`, so multiplication by a
+`C²` function `β(s)` with `β` and `β'` bounded acts on `W1p V p`
+(`TauCeti.StripSobolev.cutoffL`). -/
+instance : IsCutoffInvariant (testSection V) :=
+  ⟨fun _ hξ _ hβ ↦ smul_fst_mem_testSection hξ hβ⟩
+
 variable (V) in
 /-- The closure in `Lᵖ(ℝ × [0, 1], V × V × V)` of the jets of test sections. For `1 ≤ p < ∞` it
 is the Sobolev space `W^{1,p}(ℝ × S¹, V)`, the completion of the test sections in the `W^{1,p}`
@@ -306,6 +318,72 @@ theorem norm_valueL_le (x : W1p V p) : ‖valueL p x‖ ≤ ‖x‖ :=
     rw [hz]
     exact norm_fst_le _)).trans_eq (Submodule.norm_coe x)
 
+variable (p) in
+/-- The `s`-derivative `(ξ, ξ_s, ξ_t) ↦ ξ_s` of an element of `W1p V p`, in
+`Lᵖ(ℝ × [0, 1], V)`. -/
+def derivSL : W1p V p →L[ℝ] Lp V p stripMeasure :=
+  (((ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p
+    stripMeasure).comp (W1p V p).subtypeL
+
+variable (p) in
+/-- The `t`-derivative `(ξ, ξ_s, ξ_t) ↦ ξ_t` of an element of `W1p V p`, in
+`Lᵖ(ℝ × [0, 1], V)`. -/
+def derivTL : W1p V p →L[ℝ] Lp V p stripMeasure :=
+  (((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p
+    stripMeasure).comp (W1p V p).subtypeL
+
+/-- The `s`-derivative of an element of `W1p V p` is represented by the second component of its
+jet. -/
+theorem coeFn_derivSL (x : W1p V p) :
+    derivSL p x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.1 :=
+  ((ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).coeFn_compLpL _
+
+/-- The `s`-derivative of an element of `W1p V p` is the projection to the second component
+applied pointwise to its jet. -/
+theorem derivSL_eq_compLpL (x : W1p V p) :
+    derivSL p x = ((ContinuousLinearMap.fst ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p stripMeasure x :=
+  (rfl)
+
+/-- The `t`-derivative of an element of `W1p V p` is represented by the third component of its
+jet. -/
+theorem coeFn_derivTL (x : W1p V p) :
+    derivTL p x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.2 :=
+  ((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).coeFn_compLpL _
+
+/-- The `t`-derivative of an element of `W1p V p` is the projection to the third component
+applied pointwise to its jet. -/
+theorem derivTL_eq_compLpL (x : W1p V p) :
+    derivTL p x = ((ContinuousLinearMap.snd ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p stripMeasure x :=
+  (rfl)
+
+/-- The `W^{1,p}` norm of an element of `W1p V p` is at most the sum of the `Lᵖ` norms of the
+three components `ξ`, `ξ_s`, `ξ_t` of its jet. -/
+theorem norm_le_norm_valueL_add_norm_derivSL_add_norm_derivTL (x : W1p V p) :
+    ‖x‖ ≤ ‖valueL p x‖ + ‖derivSL p x‖ + ‖derivTL p x‖ := by
+  set L₁ : V →L[ℝ] V × V × V := ContinuousLinearMap.inl ℝ V (V × V)
+  set L₂ : V →L[ℝ] V × V × V :=
+    (ContinuousLinearMap.inr ℝ V (V × V)).comp (ContinuousLinearMap.inl ℝ V V)
+  set L₃ : V →L[ℝ] V × V × V :=
+    (ContinuousLinearMap.inr ℝ V (V × V)).comp (ContinuousLinearMap.inr ℝ V V)
+  have hx : ‖x‖ ≤
+      ‖L₁.compLp (valueL p x) + L₂.compLp (derivSL p x) + L₃.compLp (derivTL p x)‖ := by
+    rw [← Submodule.norm_coe]
+    refine Lp.norm_le_norm_of_ae_le ?_
+    filter_upwards [Lp.coeFn_add (L₁.compLp (valueL p x) + L₂.compLp (derivSL p x))
+        (L₃.compLp (derivTL p x)), Lp.coeFn_add (L₁.compLp (valueL p x)) (L₂.compLp (derivSL p x)),
+      L₁.coeFn_compLp (valueL p x), L₂.coeFn_compLp (derivSL p x), L₃.coeFn_compLp (derivTL p x),
+      coeFn_valueL x, coeFn_derivSL x, coeFn_derivTL x] with z h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
+    simp only [h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, Pi.add_apply]
+    simp [L₁, L₂, L₃]
+  have hn (L : V →L[ℝ] V × V × V) (hL : ∀ a, ‖L a‖ ≤ ‖a‖) (f : Lp V p stripMeasure) :
+      ‖L.compLp f‖ ≤ ‖f‖ :=
+    Lp.norm_le_norm_of_ae_le ((L.coeFn_compLp f).mono fun z hz ↦ by rw [hz]; exact hL _)
+  refine hx.trans (norm_add₃_le.trans ?_)
+  exact (add_le_add_three (hn L₁ (fun a ↦ by simp [L₁, Prod.norm_def]) _)
+    (hn L₂ (fun a ↦ by simp [L₂, Prod.norm_def]) _) (hn L₃ (fun a ↦ by simp [L₃, Prod.norm_def]) _))
+
 /-! ### Elements of `H1` are determined by their values -/
 
 /-- A test section of the cylinder is a test section of the strip with no boundary
@@ -324,11 +402,8 @@ theorem jetLp_eq_strip (ξ : testSection V) :
   exact MemLp.toLp_congr _ _ (by rw [Submodule.coe_inclusion])
 
 /-- `H1` of the cylinder lies in `H1` of the strip with no boundary conditions. -/
-theorem H1_le_strip : H1 V ≤ StripSobolev.H1 (⊤ : Submodule ℝ V) ⊤ := by
-  rw [H1, W1p, StripSobolev.H1, jetClosure_def 2, jetClosure_def 2]
-  refine Submodule.topologicalClosure_mono ?_
-  rintro _ ⟨ξ, rfl⟩
-  exact ⟨Submodule.inclusion testSection_le_strip ξ, (jetLp_eq_strip ξ).symm⟩
+theorem H1_le_strip : H1 V ≤ StripSobolev.H1 (⊤ : Submodule ℝ V) ⊤ :=
+  jetClosure_mono testSection_le_strip
 
 /-- The value of an element of `H1` is its value as an element of `H1` of the strip with no
 boundary conditions. -/
@@ -597,86 +672,6 @@ theorem ker_jetOperator_comp_subtypeL_eq_bot {M : ℝ × ℝ → V × V × V →
     ((jetOperator 2 stripMeasure M).comp (H1 V).subtypeL).ker = ⊥ := by
   obtain ⟨K, hK⟩ := exists_forall_norm_le_mul_norm_jetOperator_comp_subtypeL hM hest hL2
   exact LinearMap.ker_eq_bot.2 ((ContinuousLinearMap.antilipschitz_of_bound _ hK).injective)
-
-/-! #### Translation in the `s` direction -/
-
-section Translation
-
-variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- **Translation commutes with first-order operators.** Translating `D_M f` by `a` in the `s`
-direction gives the operator of the translated coefficient field `M (· + a, ·)` applied to the
-translate of `f`. -/
-theorem translateLp_jetOperator {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure)
-    (a : ℝ) (f : Lp (V × V × V) p stripMeasure) :
-    translateLp a (jetOperator p stripMeasure M f) =
-      jetOperator p stripMeasure (fun z ↦ M (z + (a, 0))) (translateLp a f) := by
-  have hMa : MemLp (fun z ↦ M (z + (a, 0))) ∞ stripMeasure :=
-    hM.comp_measurePreserving (measurePreserving_add_strip a)
-  refine Lp.ext ?_
-  filter_upwards [coeFn_translateLp a (jetOperator p stripMeasure M f),
-    coeFn_jetOperator hMa (translateLp a f), coeFn_translateLp a f,
-    (measurePreserving_add_strip a).quasiMeasurePreserving.ae_eq_comp (coeFn_jetOperator hM f)]
-    with z h₁ h₂ h₃ h₄
-  simp only [Function.comp_apply] at h₄
-  rw [h₁, h₂, h₃, h₄]
-
-/-- **Right inverses of stabilized operators translate.** Let `ι : S →L[ℝ] Lᵖ` be a bounded linear
-map, such as the inclusion of a space of sections complementing the range of `D_M`. If the
-stabilized operator `(ξ, σ) ↦ D_M ξ + ι σ` on `W^{1,p}(ℝ × S¹, V) × S` has a bounded linear right
-inverse `Q`, then so does the stabilized operator `(ξ, σ) ↦ D_{M(· + a, ·)} ξ + (ι σ)(· + a, ·)` of
-the translated data, with norm at most `‖Q‖`: it is `Q` conjugated by the translations by `a`. -/
-theorem exists_rightInverse_coprod_jetOperator_comp_add {S : Type*} [NormedAddCommGroup S]
-    [NormedSpace ℝ S] {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure)
-    {ι : S →L[ℝ] Lp W p stripMeasure} {Q : Lp W p stripMeasure →L[ℝ] W1p V p × S}
-    (hQ : (((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).coprod ι).comp Q =
-      ContinuousLinearMap.id ℝ _) (a : ℝ) :
-    ∃ Q' : Lp W p stripMeasure →L[ℝ] W1p V p × S,
-      (((jetOperator p stripMeasure (fun z ↦ M (z + (a, 0)))).comp (W1p V p).subtypeL).coprod
-          ((translateLp (E := W) (p := p) a).toContinuousLinearEquiv.toContinuousLinearMap.comp
-            ι)).comp Q' = ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ ‖Q‖ := by
-  refine ⟨((translate p (testSection V) a).toContinuousLinearEquiv.toContinuousLinearMap.prodMap
-    (ContinuousLinearMap.id ℝ S)).comp
-    (Q.comp (translateLp (E := W) (p := p) (-a)).toContinuousLinearEquiv.toContinuousLinearMap),
-    ?_, ?_⟩
-  · refine ContinuousLinearMap.ext fun η ↦ ?_
-    have h := congrArg (fun T ↦ T (translateLp (-a) η)) hQ
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
-      Submodule.subtypeL_apply, ContinuousLinearMap.id_apply] at h
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
-      ContinuousLinearMap.coe_prodMap', Prod.map_fst, Prod.map_snd, ContinuousLinearEquiv.coe_coe,
-      LinearIsometryEquiv.coe_toContinuousLinearEquiv, Submodule.subtypeL_apply, coe_translate,
-      ContinuousLinearMap.id_apply, ← translateLp_jetOperator hM, ← map_add, h,
-      translateLp_translateLp, add_neg_cancel, translateLp_zero]
-  · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg Q) fun η ↦ ?_
-    have h := Q.le_opNorm (translateLp (-a) η)
-    rw [LinearIsometryEquiv.norm_map] at h
-    refine le_of_eq_of_le ?_ h
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_prodMap',
-      ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-      Prod.norm_def, Prod.map_fst, Prod.map_snd, LinearIsometryEquiv.norm_map,
-      ContinuousLinearMap.id_apply]
-
-/-- **Right inverses translate.** If the operator of the coefficient field `M` has a bounded
-linear right inverse `Q` on `W^{1,p}`, then so does the operator of the translated coefficient
-field `M (· + a, ·)`, with norm at most `‖Q‖`: it is `Q` conjugated by the translation by `a`.
-This is the case of the zero stabilizer in `exists_rightInverse_coprod_jetOperator_comp_add`. -/
-theorem exists_rightInverse_jetOperator_comp_add {M : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hM : MemLp M ∞ stripMeasure) {Q : Lp W p stripMeasure →L[ℝ] W1p V p}
-    (hQ : ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).comp Q =
-      ContinuousLinearMap.id ℝ _) (a : ℝ) :
-    ∃ Q' : Lp W p stripMeasure →L[ℝ] W1p V p,
-      ((jetOperator p stripMeasure (fun z ↦ M (z + (a, 0)))).comp (W1p V p).subtypeL).comp Q' =
-        ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ ‖Q‖ := by
-  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hM
-    (ι := (0 : Unit →L[ℝ] Lp W p stripMeasure)) (Q := Q.prod 0)
-    (by rw [ContinuousLinearMap.coprod_zero_comp_prod_zero, hQ]) a
-  refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q', ?_, Q'.opNorm_fst_comp_le.trans
-    (hQ'n.trans_eq Q.opNorm_prod_zero)⟩
-  rw [← hQ', ContinuousLinearMap.comp_zero, ContinuousLinearMap.coprod_zero_right,
-    ← ContinuousLinearMap.comp_assoc]
-
-end Translation
 
 end Operator
 

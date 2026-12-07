@@ -37,6 +37,8 @@ connected as a continuous image of the sphere, and the projection is an open quo
   action of the circle group `Circle`, and `mk_circle_smul` is the resulting invariance of
   `mk`.
 * `TauCeti.ComplexProjectiveSpace.isOpenQuotientMap_mk`: the projection is an open quotient map.
+* `TauCeti.ComplexProjectiveSpace.instPathConnectedSpaceSphere`: the sphere `S²ⁿ⁺¹` is path
+  connected.
 * `TauCeti.ComplexProjectiveSpace.instT2Space`, `instCompactSpace`, `instPathConnectedSpace`:
   `CPⁿ` is a compact, path-connected Hausdorff space.
 * `TauCeti.ComplexProjectiveSpace.instSubsingletonZero`: `CP⁰` is a point.
@@ -98,7 +100,7 @@ the image of every unit vector. -/
 protected theorem inductionOn {motive : ComplexProjectiveSpace n → Prop}
     (x : ComplexProjectiveSpace n)
     (h : ∀ y : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1, motive (mk n y)) : motive x :=
-  Quotient.inductionOn' x h
+  Quotient.inductionOn x h
 
 /-- Two unit vectors define the same point of complex projective space exactly when they differ
 by a unit complex scalar. -/
@@ -179,16 +181,20 @@ instance instSubsingletonZero : Subsingleton (ComplexProjectiveSpace 0) where
     ext i
     simp [Fin.fin_one_eq_zero i, div_mul_cancel₀ _ hy]
 
-/-- Complex projective space is path connected, as a continuous image of the unit sphere of the
-real vector space underlying `ℂⁿ⁺¹`, of real dimension `2n + 2 > 1`. -/
-instance instPathConnectedSpace : PathConnectedSpace (ComplexProjectiveSpace n) := by
+/-- The unit sphere `S²ⁿ⁺¹` of `ℂⁿ⁺¹` is path connected: the real vector space underlying `ℂⁿ⁺¹`
+has dimension `2n + 2 > 1`. -/
+instance instPathConnectedSpaceSphere :
+    PathConnectedSpace (sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) := by
   have hrank : 1 < Module.rank ℝ (EuclideanSpace ℂ (Fin (n + 1))) := by
     rw [← Module.finrank_eq_rank, finrank_real_of_complex, finrank_euclideanSpace_fin]
     norm_cast
     omega
-  have := isPathConnected_iff_pathConnectedSpace.1
-    (isPathConnected_sphere hrank (0 : EuclideanSpace ℂ (Fin (n + 1))) zero_le_one)
-  exact Quotient.instPathConnectedSpace
+  exact isPathConnected_iff_pathConnectedSpace.1 (isPathConnected_sphere hrank 0 zero_le_one)
+
+/-- Complex projective space is path connected, as a continuous image of the unit sphere
+`S²ⁿ⁺¹` of `ℂⁿ⁺¹`. -/
+instance instPathConnectedSpace : PathConnectedSpace (ComplexProjectiveSpace n) :=
+  Quotient.instPathConnectedSpace
 
 end ComplexProjectiveSpace
 

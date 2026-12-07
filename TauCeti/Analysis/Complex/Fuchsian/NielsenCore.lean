@@ -18,8 +18,9 @@ The closed Nielsen hull of a subgroup of `PSL(2, ℝ)` is the ideal convex hull 
 It is invariant under the subgroup and equivariant under conjugation. If the limit set has
 more than two points, the hull has nonempty interior, the open Nielsen region.
 
-The coarse Nielsen core is the image of the hull in the ambient orbit space. Its subspace topology
-is the quotient topology from the hull. The quotient by the restricted orbit relation is
+The coarse Nielsen core is the image of the hull in the ambient orbit space; it is the whole orbit
+space exactly when the limit set is the whole circle. Its subspace topology is the quotient
+topology from the hull. The quotient by the restricted orbit relation is
 canonically homeomorphic to the core. The ambient interior pulls back to the open Nielsen region,
 and the ambient frontier is the image of the frontier of the hull.
 
@@ -109,6 +110,14 @@ theorem isClosed_nielsenCore : IsClosed Γ.nielsenCore := by
   have h := MulAction.isOpenQuotientMap_quotientMk (Γ := Γ) (T := ℍ)
   rw [← h.isQuotientMap.isCoinducing.isClosed_preimage, preimage_quotientMk_nielsenCore]
   exact Γ.isClosed_nielsenHull
+
+/-- The coarse Nielsen core is the whole orbit space exactly when the limit set is the whole
+circle, that is, when `Γ` is of the first kind. -/
+theorem nielsenCore_eq_univ_iff : Γ.nielsenCore = univ ↔ Γ.limitSet = univ := by
+  rw [← nielsenHull_eq_univ_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← preimage_quotientMk_nielsenCore, h, preimage_univ]
+  · rw [nielsenCore_def, h, image_univ_of_surjective Quotient.mk_surjective]
 
 /-- The projection of the Nielsen hull onto the coarse core. -/
 def nielsenCoreProjection (z : Γ.nielsenHull) : Γ.nielsenCore :=

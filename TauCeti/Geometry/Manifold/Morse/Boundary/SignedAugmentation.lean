@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Augmentation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 
 /-!
 # The augmentation of the integral Morse complex
@@ -200,7 +201,7 @@ theorem signedMorseAugmentation_reverse (S : Set (criticalPoints 𝓘(ℝ, E) f)
     (𝔬.reverse S).signedMorseAugmentation R =
       𝔬.signedMorseAugmentation R ∘ₗ (Finsupp.signReversal R S).toLinearMap := by
   refine Finsupp.lhom_ext fun q a ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [signedMorseAugmentation_single, Finsupp.signReversal_single, signedMorseAugmentation_single,
     augmentationSign_reverse]
   by_cases hS : q ∈ S <;> simp [hS]

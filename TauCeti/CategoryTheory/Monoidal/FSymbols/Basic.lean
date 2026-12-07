@@ -17,7 +17,7 @@ computes F- and R-symbols in the degenerate cases.
 * **Invertibility.** Over a nontrivial commutative semiring, an invertible rectangular matrix is
   square. Applied to `F^{abc}_d`, whose rows are indexed by `Σ e, Fin N_{ab}^e × Fin N_{ec}^d` and
   columns by `Σ f, Fin N_{bc}^f × Fin N_{af}^d`, this gives associativity of the fusion rules,
-  `∑ e, N_{ab}^e N_{ec}^d = ∑ f, N_{bc}^f N_{af}^d` (`TauCeti.FSymbols.N_assoc`). Applied to
+  `∑ e, N_{ab}^e N_{ec}^d = ∑ f, N_{bc}^f N_{af}^d` (`TauCeti.PreFSymbols.N_assoc`). Applied to
   `R^{ab}_c`, it gives commutativity, `N_{ab}^c = N_{ba}^c` (`TauCeti.RSymbols.N_comm`).
 * **Group fusion rules.** `TauCeti.FusionRules.ofMul M` has `N_{gh}^l = [g * h = l]`, for a type
   with a multiplication and a unit; for a group `G` these are the fusion rules of the category of
@@ -140,16 +140,22 @@ end Subsingleton
 
 end FusionRules
 
-namespace FSymbols
+namespace PreFSymbols
 
 variable [Fintype ι] [DecidableEq ι] {R : Type v} [CommSemiring R] {N : FusionRules ι}
 
 /-- **Associativity of the fusion rules.** Over a nontrivial commutative semiring, the existence
-of F-symbols forces `∑ e, N_{ab}^e N_{ec}^d = ∑ f, N_{bc}^f N_{af}^d`: the two sides count the
+of pre-F-symbols forces `∑ e, N_{ab}^e N_{ec}^d = ∑ f, N_{bc}^f N_{af}^d`: the two sides count the
 rows and the columns of the invertible matrix `F^{abc}_d`. -/
-theorem N_assoc [Nontrivial R] (P : FSymbols R N) (a b c d : ι) :
+theorem N_assoc [Nontrivial R] (P : PreFSymbols R N) (a b c d : ι) :
     ∑ e, N.N a b e * N.N e c d = ∑ f, N.N b c f * N.N a f d := by
   simpa using Matrix.square_of_invertible _ _ (P.F_mul_Finv a b c d) (P.Finv_mul_F a b c d)
+
+end PreFSymbols
+
+namespace FSymbols
+
+variable [Fintype ι] [DecidableEq ι] {R : Type v} [CommSemiring R] {N : FusionRules ι}
 
 section Subsingleton
 
@@ -183,6 +189,7 @@ instance : Unique (FSymbols R N) where
         simp [Matrix.mul_apply, Matrix.one_apply, Subsingleton.elim x y,
           Fintype.sum_subsingleton _ N.unit]
       pentagon := by
+        simp only [PreFSymbols.pentagonAt_iff]
         intros
         simp [Fintype.sum_subsingleton _ N.unit]
       triangle _ _ _ j l := by simp [Subsingleton.elim j l] }
@@ -209,7 +216,10 @@ instance [Subsingleton R] : Nonempty (FSymbols R N) :=
      Finv _ _ _ _ := 0
      F_mul_Finv _ _ _ _ := by ext; exact Subsingleton.elim _ _
      Finv_mul_F _ _ _ _ := by ext; exact Subsingleton.elim _ _
-     pentagon := by intros; exact Subsingleton.elim _ _
+     pentagon := by
+       simp only [PreFSymbols.pentagonAt_iff]
+       intros
+       exact Subsingleton.elim _ _
      triangle := by intros; exact Subsingleton.elim _ _ }⟩
 
 section ofMul
@@ -235,7 +245,9 @@ def ofMul : FSymbols R (FusionRules.ofMul M) where
     simp only [Matrix.mul_apply, Fintype.sum_sigma, Fintype.sum_prod_type,
       FusionRules.sum_sum_ofMul]
     simp [Matrix.one_apply, Subsingleton.elim _ y, mul_assoc]
-  pentagon A B C D E p q r s i₁ i₂ i₃ k m n := by
+  pentagon A B C D E := by
+    rw [PreFSymbols.pentagonAt_iff]
+    intro p q r s i₁ i₂ i₃ k m n
     obtain rfl := FusionRules.mul_eq_of_ofMul i₁
     obtain rfl := FusionRules.mul_eq_of_ofMul i₂
     obtain rfl := FusionRules.mul_eq_of_ofMul i₃

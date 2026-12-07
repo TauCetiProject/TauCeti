@@ -42,6 +42,10 @@ elements fixed by `σ`, it satisfies the twisted Leibniz rule
   `SymmetricAlgebra.mulLeft_comp_dividedDifference`: the operator identity `1 - σ = m_ℓ ∘ δ`.
 * `SymmetricAlgebra.dividedDifference_eq_zero_iff`: `δ p = 0` exactly when `σ p = p`.
 * `SymmetricAlgebra.dividedDifference_mul`: the twisted Leibniz rule.
+* `SymmetricAlgebra.map_dividedDifference_eq`: if `σ` is involutive, then `σ (δ p) = δ p`.
+* `SymmetricAlgebra.dividedDifference_dividedDifference` and
+  `SymmetricAlgebra.dividedDifference_sq_zero`: if `σ` is involutive, then `δ (δ p) = 0`
+  and `δ² = 0`.
 * `SymmetricAlgebra.dividedDifference_mul_of_map_eq`: `δ` is linear over `σ`-fixed elements.
 * `SymmetricAlgebra.dividedDifference_mem_homogeneousSubmodule`: `δ` lowers degrees by one.
 
@@ -150,6 +154,42 @@ theorem dividedDifference_mul (p q : SymmetricAlgebra R M) :
     ι_mul_dividedDifference, map_mul]
   ring
 
+/-- The divided-difference of an element is fixed by an involutive endomorphism σ. -/
+theorem map_dividedDifference_eq (h : Function.Involutive σ) (p : SymmetricAlgebra R M) :
+    map R σ (dividedDifference σ ℓ hσ hℓ p) = dividedDifference σ ℓ hσ hℓ p := by
+  have hmap : Function.Involutive (map R σ) := map_leftInverse R h
+  induction p using SymmetricAlgebra.induction with
+  | algebraMap r => rw [dividedDifference_algebraMap, map_zero]
+  | ι m =>
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hσ m)
+    rw [dividedDifference_ι hc.symm]
+    exact (map R σ).commutes c
+  | mul p q hp hq =>
+    calc
+      map R σ (dividedDifference σ ℓ hσ hℓ (p * q)) =
+          dividedDifference σ ℓ hσ hℓ p * map R σ q + p * dividedDifference σ ℓ hσ hℓ q := by
+        simp only [dividedDifference_mul, map_add, map_mul]
+        rw [hp, hq, hmap p]
+      _ = dividedDifference σ ℓ hσ hℓ (q * p) := by
+        rw [dividedDifference_mul]
+        ac_rfl
+      _ = dividedDifference σ ℓ hσ hℓ (p * q) := by rw [mul_comm q p]
+  | add p q hp hq => simp only [map_add, hp, hq]
+
+/-- Applying the divided difference for an involutive endomorphism `σ` twice gives zero. -/
+@[simp]
+theorem dividedDifference_dividedDifference (h : Function.Involutive σ) (p : SymmetricAlgebra R M) :
+    dividedDifference σ ℓ hσ hℓ (dividedDifference σ ℓ hσ hℓ p) = 0 :=
+  dividedDifference_eq_zero_iff.2 (map_dividedDifference_eq h p)
+
+/-- The divided-difference operator for an involutive endomorphism `σ` squares to zero. -/
+theorem dividedDifference_sq_zero (h : Function.Involutive σ) :
+    (dividedDifference σ ℓ hσ hℓ : Module.End R (SymmetricAlgebra R M)) ^ 2 = 0 := by
+  apply LinearMap.ext
+  intro p
+  rw [pow_two, mul_apply_eq_comp, LinearMap.zero_apply]
+  exact dividedDifference_dividedDifference h p
+
 /-- The divided-difference operator is linear over the elements fixed by `σ`. -/
 theorem dividedDifference_mul_of_map_eq {a : SymmetricAlgebra R M} (ha : map R σ a = a)
     (p : SymmetricAlgebra R M) :
@@ -161,8 +201,8 @@ theorem dividedDifference_mul_of_map_eq {a : SymmetricAlgebra R M} (ha : map R �
 theorem dividedDifference_mem_homogeneousSubmodule {n : ℕ} {p : SymmetricAlgebra R M}
     (hp : p ∈ homogeneousSubmodule R M (n + 1)) :
     dividedDifference σ ℓ hσ hℓ p ∈ homogeneousSubmodule R M n := by
-  refine TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_isLeftRegular (homogeneousSubmodule R M)
-    (ι_mem_homogeneousSubmodule R M ℓ) hℓ ?_
+  refine TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft
+    (homogeneousSubmodule R M) (ι_mem_homogeneousSubmodule R M ℓ) hℓ.mem_nonZeroDivisorsLeft ?_
   rw [ι_mul_dividedDifference, add_comm 1 n]
   exact Submodule.sub_mem _ hp (map_mem_homogeneousSubmodule σ hp)
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import Mathlib.Analysis.PSeries
@@ -25,7 +25,8 @@ keeps a summable family of nonpositive powers summable.
 For real translates of the naturals, `Real.summable_one_div_nat_add_pow_iff` gives the exact
 convergence criterion for reciprocal natural powers.
 `TauCeti.hasSum_one_div_sub_pow_add_one_div_add_pow` uses this criterion to split the paired
-series into the nearest term and the remaining paired tail.
+series into the nearest term and the remaining paired tail. In `ℝ≥0`,
+`NNReal.summable_one_div_nat_add_one_rpow_iff` is the criterion for real powers of `1 / (n + 1)`.
 
 A nonnegative sequence bounded by `E (m + n₀) ^ (e - s)` with `e ≤ 0 < 1 < s` has shifted tails
 `∑ᵢ b (i + t)` of order `(t + n₀) ^ e`. In particular the tails `∑ᵢ (i + k)^{-(N + 2)}` of the
@@ -37,6 +38,10 @@ Its summands use Lean's convention `x / 0 = 0` at the poles `w = -k`.
 
 ## Main results
 
+* `Real.summable_one_div_nat_add_pow_iff` — `∑ n : ℕ, 1 / (n + a) ^ k` converges exactly when
+  `1 < k`; `Real.summable_div_natCast_add_one_pow_three` is the cubic case `∑ c / (n + 1) ^ 3`.
+* `NNReal.summable_one_div_nat_add_one_rpow_iff` — `∑ n : ℕ, (1 / (n + 1)) ^ r` converges in `ℝ≥0`
+  exactly when `1 < r`.
 * `TauCeti.summable_one_add_abs_int_rpow` — `∑ n : ℤ, (1 + |n|) ^ r` converges for `r < -1`.
 * `TauCeti.tsum_nat_add_le_of_le_rpow` — a nonnegative sequence bounded by `E (m + n₀) ^ (e - s)`
   with `e ≤ 0` and `1 < s` has shifted tails `∑ᵢ b (i + t) ≤ E S (t + n₀) ^ e`.
@@ -65,7 +70,25 @@ theorem summable_one_div_nat_add_pow_iff (a : ℝ) {k : ℕ} :
   rw [summable_congr_atTop heq, summable_one_div_nat_add_rpow]
   norm_cast
 
+/-- The shifted cubic series `∑ₙ c / (n + 1)³` converges. -/
+theorem summable_div_natCast_add_one_pow_three (c : ℝ) :
+    Summable fun n : ℕ ↦ c / ((n : ℝ) + 1) ^ 3 := by
+  simpa only [mul_one_div] using
+    ((summable_one_div_nat_add_pow_iff 1).2 (by norm_num : 1 < 3)).mul_left c
+
 end Real
+
+namespace NNReal
+
+/-- The `p`-series test for the coefficients `1 / (n + 1)` in `ℝ≥0`: `Σ (1 / (n + 1))^r` converges
+exactly when `1 < r`. -/
+theorem summable_one_div_nat_add_one_rpow_iff {r : ℝ} :
+    Summable (fun n : ℕ ↦ (1 / (n + 1) : ℝ≥0) ^ r) ↔ 1 < r := by
+  simpa [NNReal.inv_rpow] using
+    (NNReal.summable_nat_add_iff (f := fun n : ℕ ↦ ((n : ℝ≥0) ^ r)⁻¹) 1).trans
+      NNReal.summable_rpow_inv
+
+end NNReal
 
 namespace TauCeti
 

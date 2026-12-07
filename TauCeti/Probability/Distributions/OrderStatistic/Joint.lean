@@ -21,7 +21,9 @@ product Lebesgue measure. The joint density, unlike the individual beta marginal
 retains the dependence needed to compute the law of the spacings.
 
 The chamber decomposition uses Mathlib's `Tuple.sort` and measure-preserving
-coordinate permutations. Ties form a null set by
+coordinate permutations: a measure under which almost every tuple has distinct entries is the sum
+of its restrictions to the strictly increasing chambers
+(`TauCeti.Probability.eq_sum_restrict_setOf_strictMono_comp`). Ties form a null set by
 `TauCeti.Probability.ae_injective_infinitePi`.
 
 ## References
@@ -60,6 +62,29 @@ theorem map_orderStatistics_pi_restrict_strictMono_comp [OpensMeasurableSpace α
   rw [orderStatistic_def]
   exact congrFun (Tuple.unique_monotone (Tuple.monotone_sort x) hx.monotone) i
 
+/-- The strictly increasing chamber of a coordinate permutation `σ`, the set of tuples `x` with
+`x ∘ σ` strictly increasing, is measurable. -/
+theorem measurableSet_setOf_strictMono_comp [OpensMeasurableSpace α] (σ : Equiv.Perm (Fin n)) :
+    MeasurableSet {x : Fin n → α | StrictMono (x ∘ σ)} :=
+  measurableSet_setOf_strictMono.preimage (Measurable.of_eval fun i ↦ measurable_pi_apply (σ i))
+
+/-- A measure on tuples under which almost every tuple has distinct entries is the sum of its
+restrictions to the strictly increasing chambers `{x | StrictMono (x ∘ σ)}`, one for each
+permutation `σ`: the chambers are disjoint and cover every tuple with distinct entries. -/
+theorem eq_sum_restrict_setOf_strictMono_comp [OpensMeasurableSpace α]
+    {ρ : Measure (Fin n → α)} (hinj : ∀ᵐ x ∂ρ, Injective x) :
+    ρ = Measure.sum fun σ : Equiv.Perm (Fin n) ↦ ρ.restrict {x | StrictMono (x ∘ σ)} := by
+  have hdis : Pairwise (Disjoint on fun σ : Equiv.Perm (Fin n) ↦ {x : Fin n → α |
+      StrictMono (x ∘ σ)}) := fun σ τ hστ ↦ disjoint_left.2 fun x hxσ hxτ ↦ hστ <|
+    have hinj : Injective x := hxσ.injective.of_comp_right σ.surjective
+    ((Tuple.strictMono_comp_perm_iff_sort_eq hinj σ).1 hxσ).symm.trans
+      ((Tuple.strictMono_comp_perm_iff_sort_eq hinj τ).1 hxτ)
+  have hcover : ∀ᵐ x ∂ρ, x ∈ ⋃ σ : Equiv.Perm (Fin n), {x : Fin n → α | StrictMono (x ∘ σ)} := by
+    filter_upwards [hinj] with x hx
+    exact mem_iUnion.2 ⟨Tuple.sort x, Tuple.strictMono_comp_sort hx⟩
+  rw [← Measure.restrict_iUnion hdis measurableSet_setOf_strictMono_comp,
+    Measure.restrict_eq_self_of_ae_mem hcover]
+
 section Atomless
 
 variable [BorelSpace α] [IsProbabilityMeasure μ] [NullSingletonClass μ]
@@ -69,29 +94,12 @@ increasing chamber by `n!`. This includes the empty sample. -/
 theorem map_orderStatistics_pi :
     (Measure.pi fun _ : Fin n => μ).map (fun x i => orderStatistic i x) =
       n.factorial • (Measure.pi fun _ : Fin n => μ).restrict {x | StrictMono x} := by
-  classical
   let ρ := Measure.pi fun _ : Fin n => μ
   let S : (Fin n → α) → (Fin n → α) := fun x i => orderStatistic i x
   let C : Equiv.Perm (Fin n) → Set (Fin n → α) := fun σ => {x | StrictMono (x ∘ σ)}
-  have hS : Measurable S := Measurable.of_eval measurable_orderStatistic
-  have hmono : MeasurableSet {x : Fin n → α | StrictMono x} := measurableSet_setOf_strictMono
-  have hC (σ) : MeasurableSet (C σ) :=
-    hmono.preimage (Measurable.of_eval fun i => measurable_pi_apply (σ i))
-  -- The chambers are disjoint, and sorting covers every tuple with distinct entries.
-  have hdis : Pairwise (Disjoint on C) := by
-    intro σ τ hστ
-    refine disjoint_left.mpr fun x hxσ hxτ => hστ ?_
-    have hinj : Injective x := hxσ.injective.of_comp_right σ.surjective
-    exact ((Tuple.strictMono_comp_perm_iff_sort_eq hinj σ).1 hxσ).symm.trans
-      ((Tuple.strictMono_comp_perm_iff_sort_eq hinj τ).1 hxτ)
-  have hcover : ∀ᵐ x ∂ρ, x ∈ ⋃ σ, C σ := by
-    have hinj : ∀ᵐ x ∂ρ, Injective x := by
-      simpa only [Measure.infinitePi_eq_pi] using
-        (ae_injective_infinitePi (fun _ : Fin n ↦ μ))
-    filter_upwards [hinj] with x hx
-    exact mem_iUnion.mpr ⟨Tuple.sort x, Tuple.strictMono_comp_sort hx⟩
-  have hpart : ρ = Measure.sum fun σ => ρ.restrict (C σ) := by
-    rw [← Measure.restrict_iUnion hdis hC, Measure.restrict_eq_self_of_ae_mem hcover]
+  have hS : Measurable S := measurable_orderStatistics
+  have hpart : ρ = Measure.sum fun σ => ρ.restrict (C σ) :=
+    eq_sum_restrict_setOf_strictMono_comp (Probability.ae_injective_pi fun _ ↦ μ)
   -- Every chamber has the same sorted image, so summing contributes the factorial.
   calc
     ρ.map S = (Measure.sum fun σ => ρ.restrict (C σ)).map S := congrArg (Measure.map S) hpart
