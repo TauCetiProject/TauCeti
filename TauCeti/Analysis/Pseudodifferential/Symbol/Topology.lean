@@ -11,6 +11,7 @@ public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
+import TauCeti.Analysis.LocallyConvex.WithSeminorms
 
 /-!
 # The topology of the symbol classes `S^m_{1,0}`
@@ -38,7 +39,9 @@ The main results are:
 * `TauCeti.Symbol.seminorm_le_of_coefficient_eq_zero`: a symbol vanishing at large frequencies
   has, in every order, seminorms bounded by those in its own order;
 * `TauCeti.Symbol.continuous_of_coefficient_eq_zero`: hence re-reading the values of a continuous
-  linear map, all vanishing at large frequencies, in another order keeps it continuous;
+  linear map, all vanishing at large frequencies, in another order keeps it continuous, and
+  `TauCeti.Symbol.continuous_of_coefficient_eq_of_coefficient_eq_zero` does the same for a
+  continuous family;
 * `TauCeti.Symbol.continuous_inclusion`, `TauCeti.Symbol.continuous_frequencyDeriv`,
   `TauCeti.Symbol.continuous_spatialDeriv`: order inclusions and derivatives are continuous, with
   the exact seminorm identities `TauCeti.Symbol.seminorm_frequencyDeriv` and
@@ -468,22 +471,28 @@ theorem continuous_mixedDeriv (α β : List (Fin n)) (x ξ : CoordinateSpace n) 
     Continuous fun a : Symbol n V W m => mixedDeriv α β a.coefficient x ξ :=
   (mixedDerivCLM n V W m α β x ξ).continuous
 
+/-- **Continuity in a different order.** A family `t ↦ f t` of symbols of order `m'` is continuous
+if each `f t` has the coefficient of `g t`, for a continuous family `g` of symbols of order `m`
+all vanishing at frequencies of norm at least `R`: for such symbols the seminorms of the two orders
+are comparable. -/
+theorem continuous_of_coefficient_eq_of_coefficient_eq_zero {X : Type*} [TopologicalSpace X]
+    {f : X → Symbol n V W m'} {g : X → Symbol n V W m} (hg : Continuous g)
+    (hfg : ∀ t, (f t).coefficient = (g t).coefficient) {R : ℝ}
+    (hR : ∀ t x ξ, R ≤ ‖ξ‖ → (g t).coefficient (x, ξ) = 0) : Continuous f :=
+  withSeminorms.continuous_of_seminorm_sub_le withSeminorms hg fun ⟨K, α, β⟩ ↦
+    ⟨{(K, α, β)}, (1 + R ^ 2) ^ (max (m - m') 0 / 2), fun t t₀ ↦ by
+      simpa using seminorm_le_of_coefficient_eq_zero (a := g t - g t₀) (by simp [hfg])
+        (fun x ξ hξ ↦ by simp [hR t x ξ hξ, hR t₀ x ξ hξ]) K α β⟩
+
 /-- **Continuity in a different order.** A linear map `g` into the symbols of order `m'` is
 continuous if each `g e` has the coefficient of `L e`, for a continuous linear map `L` into the
 symbols of order `m` whose values all vanish at frequencies of norm at least `R`. -/
 theorem continuous_of_coefficient_eq_zero {E : Type*} [AddCommGroup E] [Module ℂ E]
-    [TopologicalSpace E] [IsTopologicalAddGroup E] (L : E →L[ℂ] Symbol n V W m)
+    [TopologicalSpace E] (L : E →L[ℂ] Symbol n V W m)
     (g : E →ₗ[ℂ] Symbol n V W m') (hg : ∀ e, (g e).coefficient = (L e).coefficient) {R : ℝ}
-    (hL : ∀ e x ξ, R ≤ ‖ξ‖ → (L e).coefficient (x, ξ) = 0) : Continuous g := by
-  refine WithSeminorms.continuous_of_continuous_comp withSeminorms g fun ⟨K, α, β⟩ => ?_
-  refine Seminorm.continuous_of_le (q := ((1 + R ^ 2) ^ (max (m - m') 0 / 2)).toNNReal •
-    (Symbol.seminorm K α β).comp L.toLinearMap) ?_ fun e => ?_
-  · simpa [Seminorm.coe_comp] using
-      ((withSeminorms.continuous_seminorm (K, α, β)).comp L.continuous).const_smul _
-  · have hC : (0 : ℝ) ≤ (1 + R ^ 2) ^ (max (m - m') 0 / 2) := by positivity
-    simpa [NNReal.smul_def, hC] using seminorm_le_of_coefficient_eq_zero (hg e) (hL e) K α β
+    (hL : ∀ e x ξ, R ≤ ‖ξ‖ → (L e).coefficient (x, ξ) = 0) : Continuous g :=
+  continuous_of_coefficient_eq_of_coefficient_eq_zero L.continuous hg hL
 
-open Filter Topology in
 /-- A family `t ↦ F t` of symbols is continuous if every seminorm of `F t - F t₀` is at most a
 constant times finitely many seminorms on one compact set `K` of `a t - a t₀`, for a continuous
 family `a` of symbols. -/
@@ -495,23 +504,11 @@ theorem continuous_of_seminorm_sub_le {V' W' : Type*} [NormedAddCommGroup V'] [N
       ∃ (s : Finset (List (Fin n) × List (Fin n))) (C : ℝ), ∀ t t₀,
         Symbol.seminorm L α β (F t - F t₀) ≤
           C * ∑ i ∈ s, Symbol.seminorm K i.1 i.2 (a t - a t₀)) :
-    Continuous F := by
-  refine continuous_iff_continuousAt.2 fun t₀ ↦ ?_
-  rw [ContinuousAt, withSeminorms.tendsto_nhds]
-  rintro ⟨L, α, β⟩ ε hε
-  obtain ⟨s, C, hC⟩ := hF L α β
-  have ha' (i : List (Fin n) × List (Fin n)) :
-      Tendsto (fun t ↦ Symbol.seminorm K i.1 i.2 (a t - a t₀)) (𝓝 t₀) (𝓝 0) := by
-    simpa only [Function.comp_def, seminormFamily_apply] using
-      ((withSeminorms.continuous_seminorm (K, i.1, i.2)).comp
-        (show Continuous fun t ↦ a t - a t₀ from ha.sub continuous_const)).tendsto' t₀ 0
-        (by simp)
-  have hP : Tendsto (fun t ↦ C * ∑ i ∈ s, Symbol.seminorm K i.1 i.2 (a t - a t₀)) (𝓝 t₀)
-      (𝓝 0) := by
-    simpa using (tendsto_finsetSum s fun i _ ↦ ha' i).const_mul C
-  have key : Tendsto (fun t ↦ Symbol.seminorm L α β (F t - F t₀)) (𝓝 t₀) (𝓝 0) :=
-    squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun t ↦ hC t t₀) hP
-  simpa only [seminormFamily_apply] using (tendsto_order.1 key).2 ε hε
+    Continuous F :=
+  withSeminorms.continuous_of_seminorm_sub_le withSeminorms ha fun ⟨L, α, β⟩ ↦ by
+    obtain ⟨s, C, hC⟩ := hF L α β
+    exact ⟨s.map ⟨fun i ↦ (K, i.1, i.2), fun i j hij ↦ by simpa [Prod.ext_iff] using hij⟩, C,
+      fun t t₀ ↦ by rw [Finset.sum_map]; exact hC t t₀⟩
 
 open Filter Topology ContDiff in
 /-- **Convergence in a larger order.** For `m < m'`, symbols `f i` of order `m` converge to a
