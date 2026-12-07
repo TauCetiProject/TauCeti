@@ -147,9 +147,7 @@ private theorem Eval.compile {p : Program Γ σ} {s t : Store Γ σ} {n : ℕ}
   induction h generalizing next with
   | instruction q s =>
     have hq : M (embed ()) = retarget next q := hM ()
-    simp only [entry, Function.iterate_one, flip]
-    change some (stepAux (M (embed ())) s.1 s.2) = some (config next (execute q s))
-    rw [hq, stepAux_retarget]
+    simp [entry, flip, config, hq, stepAux_retarget]
   | @seq p q s t u n m _ _ hp hq =>
     have h₁ := hp (embed ∘ Sum.inl) (some (embed (.inr q.entry))) (fun i => hM (.inl i))
     have h₂ := hq (embed ∘ Sum.inr) next (fun j => hM (.inr j))
@@ -176,9 +174,7 @@ private theorem Eval.compile {p : Program Γ σ} {s t : Store Γ σ} {n : ℕ}
   | @while_false test p s ht =>
     have hq : M (embed (.inl ())) =
         .branch test (.goto fun _ => embed (.inr p.entry)) (jump next) := hM (.inl ())
-    simp only [entry, Function.iterate_one, flip]
-    change some (stepAux (M (embed (.inl ()))) s.1 s.2) = some (config next s)
-    rw [hq, stepAux.eq_5, ht, Bool.cond_false, stepAux_jump]
+    simp [entry, flip, config, hq, ht, stepAux_jump]
   | @while_true test p s t u n m ht _ _ hp hw =>
     have hq : M (embed (.inl ())) =
         .branch test (.goto fun _ => embed (.inr p.entry)) (jump next) := hM (.inl ())
@@ -232,9 +228,7 @@ theorem computableInPolyTime {α β : Type} [Finite K] [Finite σ] (p : Program 
       · subst k
         simp [M]
       · simp [M, update, hk]
-    change (flip bind (step M.m))^[n a] (some (initList M (List.map id (e₀ a)))) =
-      some (haltList M (List.map id (e₁ (f a))))
-    rw [List.map_id, List.map_id, hi, hf]
+    simp only [FinTM2.step, Equiv.refl, List.map_id, Option.map_some, hi, hf]
     exact (hstep a).compile (M := M.m) id none (fun _ => rfl)
   · simpa [M] using hn a
 

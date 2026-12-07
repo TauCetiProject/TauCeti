@@ -20,29 +20,23 @@ namespace Turing.TM2
 
 open Function
 
-variable {K σ Λ A : Type} [DecidableEq K]
-
-/-- Push a fixed word onto a stack before executing the continuation. -/
-def Stmt.pushWord (k : K) :
-    List A → Stmt (fun _ : K => A) Λ σ → Stmt (fun _ : K => A) Λ σ
-  | [], q => q
-  | a :: as, q => .push k (fun _ => a) (pushWord k as q)
+variable {K σ Λ : Type} {Γ : K → Type} [DecidableEq K]
 
 /-- A pushed word is stored in reverse order at the top of the stack. -/
-theorem stepAux_pushWord (k : K) (as : List A)
-    (q : Stmt (fun _ : K => A) Λ σ) (s : σ) (S : K → List A) :
-    stepAux (Stmt.pushWord k as q) s S =
+theorem stepAux_foldr_push (k : K) (as : List (Γ k))
+    (q : Stmt Γ Λ σ) (s : σ) (S : ∀ k, List (Γ k)) :
+    stepAux (as.foldr (fun a p => .push k (fun _ => a) p) q) s S =
       stepAux q s (update S k (as.reverse ++ S k)) := by
   induction as generalizing S with
-  | nil => simp [Stmt.pushWord, update_eq_self]
+  | nil => simp [update_eq_self]
   | cons a as ih =>
-    simp [Stmt.pushWord, ih, List.reverse_cons, List.append_assoc]
+    simp [ih, List.reverse_cons, List.append_assoc]
 
 namespace Program
 
 private def emitLetter (tmp out : K) (chunk : Bool → List Bool) (b : Bool) :
     Stmt (fun _ : K => Bool) Unit (σ × Option Bool) :=
-  .push tmp (fun _ => b) (Stmt.pushWord out (chunk b) .halt)
+  .push tmp (fun _ => b) ((chunk b).foldr (fun a q => .push out (fun _ => a) q) .halt)
 
 private def emitStep (tmp out : K) (chunk : Bool → List Bool) :
     Stmt (fun _ : K => Bool) Unit (σ × Option Bool) :=
@@ -54,7 +48,7 @@ The source is restored using the initially empty temporary stack. -/
 def emit (src tmp out : K) (chunk : Bool → List Bool) :
     Program (fun _ : K => Bool) (σ × Option Bool) :=
   .seq (scan src (fun s b => (s.1, b)) (fun s => s.2.isSome)
-    (.instruction (emitStep tmp out chunk))) (drain tmp (some src) false)
+    (.instruction (emitStep tmp out chunk))) (drain tmp (some (src, false)))
 
 private theorem foldl_emit (chunk : Bool → List Bool) (xs saved written : List Bool) :
     xs.foldl (fun (p : List Bool × List Bool) b => (b :: p.1, (chunk b).reverse ++ p.2))
@@ -100,11 +94,11 @@ theorem eval_emit {src tmp out : K} (hst : src ≠ tmp) (hso : src ≠ out) (hto
     have h := Eval.instruction (emitStep tmp out chunk) ((v, some b), pack xs p.1 p.2)
     cases b <;> simpa only [execute, emitStep, emitLetter, stepAux, Bool.cond_true, Bool.cond_false,
       Option.getD_some, hsrc_update, htmp_update,
-      stepAux_pushWord, htmp, hout_update, hout] using h
+      stepAux_foldr_push, htmp, hout_update, hout] using h
   have hstart : R ([], S out) (S src) ((v, r), S) := ⟨r, by rw [hstartPack]⟩
   obtain ⟨n, hn, s, hs, hr⟩ := eval_scan (Γ := fun _ : K => Bool) (σ := σ × Option Bool) src
-    (fun s b => (s.1, b)) (fun s => s.2.isSome) (fun _ _ => rfl)
-    (.instruction (emitStep tmp out chunk)) _ 1 R hsrc hbody hstart
+    (fun s b => (s.1, b)) (fun s => s.2.isSome)
+    (.instruction (emitStep tmp out chunk)) _ 1 R (fun _ _ _ _ => rfl) hsrc hbody hstart
   rw [foldl_emit, List.append_nil] at hs
   obtain ⟨r', rfl⟩ := hs
   let y := ((S src).flatMap chunk).reverse ++ S out

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Computability.PolyTime
 public import TauCeti.Computability.TuringMachine.Emit
-import TauCeti.Algebra.Polynomial.Eval.Monotone
 import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Basic.Finite.Sum
 
@@ -47,7 +46,6 @@ abbrev Code (K : Type) := Program (fun _ : K => Bool) (Unit × Option Bool)
 
 /-- A program realizes a printer if it restores the arguments, empties its work stacks,
 and writes the result in reverse onto the output stack within the assigned time. -/
-@[expose]
 def Realizes {V W K : Type} [DecidableEq K] (l : Layout V W K) (c : Code K)
     (f : (V → List Bool) → List Bool) (q : Polynomial ℕ) : Prop :=
   ∀ (S : K → List Bool) (r : Option Bool) (n : ℕ),
@@ -56,13 +54,27 @@ def Realizes {V W K : Type} [DecidableEq K] (l : Layout V W K) (c : Code K)
         ∃ t ≤ q.eval n, ∃ r', Program.Eval c (((), r), S) t
           (((), r'), update S l.out ((f (S ∘ l.arg)).reverse ++ S l.out))
 
+/-- The length bound and the time-bounded execution of a realizing program. -/
+theorem realizes_iff {V W K : Type} [DecidableEq K] {l : Layout V W K} {c : Code K}
+    {f : (V → List Bool) → List Bool} {q : Polynomial ℕ} :
+    Realizes l c f q ↔ ∀ (S : K → List Bool) (r : Option Bool) (n : ℕ),
+      (∀ v, (S (l.arg v)).length ≤ n) → (∀ w, S (l.work w) = []) →
+        (f (S ∘ l.arg)).length ≤ q.eval n ∧
+          ∃ t ≤ q.eval n, ∃ r', Program.Eval c (((), r), S) t
+            (((), r'), update S l.out ((f (S ∘ l.arg)).reverse ++ S l.out)) := (Iff.rfl)
+
 /-- A bit printer can be realized in polynomial time for any compatible choice of stack
 addresses. -/
-@[expose]
 def IsPoly {V : Type} (f : (V → List Bool) → List Bool) : Prop :=
   ∃ W : Type, Finite W ∧ ∃ q : Polynomial ℕ,
     ∀ (K : Type) [DecidableEq K] (l : Layout V W K),
       ∃ c : Code K, Realizes l c f q
+
+/-- A printer has a finite workspace and a uniform polynomial bound for every layout. -/
+theorem isPoly_iff {V : Type} {f : (V → List Bool) → List Bool} :
+    IsPoly f ↔ ∃ W : Type, Finite W ∧ ∃ q : Polynomial ℕ,
+      ∀ (K : Type) [DecidableEq K] (l : Layout V W K),
+        ∃ c : Code K, Realizes l c f q := (Iff.rfl)
 
 variable {U V W K : Type} [DecidableEq K]
 
@@ -82,20 +94,15 @@ private def Layout.withArgs (l : Layout V W K) (e : U → V) : Layout U W K wher
   work_ne_out := l.work_ne_out
   arg_ne_work v w := l.arg_ne_work (e v) w
 
-private theorem Layout.args_update_out (l : Layout V W K) (S : K → List Bool) (x : List Bool) :
-    update S l.out x ∘ l.arg = S ∘ l.arg := by
-  funext v
-  exact update_of_ne (l.arg_ne_out v) _ _
-
 /-- A single instruction writes a whole fixed bit string in reverse. -/
 def push (out : K) (bits : List Bool) : Code K :=
-  .instruction (Stmt.pushWord out bits .halt)
+  .instruction (bits.foldr (fun b q => .push out (fun _ => b) q) .halt)
 
 theorem eval_push (out : K) (bits : List Bool) (S : K → List Bool) (r : Option Bool) :
     Program.Eval (push out bits) (((), r), S) 1
       (((), r), update S out (bits.reverse ++ S out)) := by
-  simpa only [push, Program.execute, stepAux_pushWord, stepAux] using
-    Program.Eval.instruction (Stmt.pushWord out bits .halt) (((), r), S)
+  simpa only [push, Program.execute, stepAux_foldr_push, stepAux] using
+    Program.Eval.instruction (bits.foldr (fun b q => .push out (fun _ => b) q) .halt) (((), r), S)
 
 /-- A fixed string can be printed. -/
 theorem isPoly_const (bits : List Bool) : IsPoly (fun _ : V → List Bool => bits) := by
@@ -144,19 +151,17 @@ theorem IsPoly.append {f g : (V → List Bool) → List Bool} (hf : IsPoly f) (h
   refine ⟨.seq c d, fun S r n hn hw => ?_⟩
   obtain ⟨hflen, t, ht, r', hc⟩ := hc S r n hn (fun w => hw (.inl w))
   let S' := update S l.out ((f (S ∘ l.arg)).reverse ++ S l.out)
-  have he : S' ∘ l.arg = S ∘ l.arg := l.args_update_out _ _
+  have he : S' ∘ l.arg = S ∘ l.arg := update_comp_eq_of_forall_ne S _ l.arg_ne_out
   obtain ⟨hglen, u, hu, r'', hd⟩ := hd S' r' n
     (fun v => by
-      change (S' (l.arg v)).length ≤ n
-      rw [show S' (l.arg v) = S (l.arg v) from congrFun he v]
-      exact hn v)
+      have hv := congrFun he v
+      simp only [comp_apply] at hv
+      simpa only [Layout.withWork, hv] using hn v)
     (fun w => by
-      change S' (l.work (.inr w)) = []
-      rw [show S' (l.work (.inr w)) = S (l.work (.inr w)) from update_of_ne (l.work_ne_out _) _ _]
-      exact hw (.inr w))
-  change (f (S ∘ l.arg)).length ≤ p.eval n at hflen
-  change (g (S' ∘ l.arg)).length ≤ q.eval n at hglen
-  rw [he] at hglen
+      simpa only [Layout.withWork, Function.Embedding.trans_apply, Function.Embedding.inr_apply,
+        S', update_of_ne (l.work_ne_out _)] using hw (.inr w))
+  simp only [Layout.withWork] at hflen
+  simp only [Layout.withWork, he] at hglen
   have hrun := Program.Eval.seq hc hd
   rw [Polynomial.eval_add]
   refine ⟨by simp only [List.length_append]; omega, u + t, by omega, r'', ?_⟩
@@ -212,33 +217,17 @@ def Layout.withExtraArgs {A : Type} (l : Layout V W K) (extra : A → W) (e : U 
   arg_ne_work := Sum.rec (fun a u => l.work.injective.ne (h a u))
     (fun v u => l.arg_ne_work v (e u))
 
-private theorem eval_moveArgument (S : K → List Bool) {a b : K} (hab : b ≠ a)
-    (ha : S a = []) (hb : S b = []) (z : List Bool) (s : Option Bool) :
-    ∃ k ≤ 3 * z.length + 2,
-      Program.Eval (Program.drain a (some b) false)
-        (((), s), update S a z.reverse) k (((), none), update S b z) := by
-  let A := update S a z.reverse
-  obtain ⟨k, hk, hmove⟩ := Program.eval_drain_some hab false () s A
-  have hclear : update A a [] = S := by
-    dsimp only [A]
-    rw [update_idem, update_eq_self_iff]
-    exact ha.symm
-  rw [hclear] at hmove
-  exact ⟨k, by simpa only [A, update_self, List.length_reverse] using hk,
-    by simpa only [A, update_self, update_of_ne hab, hb, List.reverse_reverse,
-      List.append_nil] using hmove⟩
-
 private theorem eval_clearArgument (S : K → List Bool) {b out : K} (hbo : b ≠ out)
     (hb : S b = []) (z bits : List Bool) (s : Option Bool) :
     ∃ k ≤ 3 * z.length + 2,
-      Program.Eval (Program.drain b none false)
+      Program.Eval (Program.drain b none)
         (((), s), update (update S b z) out bits) k (((), none), update S out bits) := by
   let D := update (update S b z) out bits
-  obtain ⟨k, hk, hclear⟩ := Program.eval_drain_none b false () s D
+  obtain ⟨k, hk, hclear⟩ := Program.eval_drain_none b () s D
   have he : update D b [] = update S out bits := by
     dsimp only [D]
-    rw [update_comm hbo.symm, update_idem, show update S b [] = S from
-      update_eq_self_iff.mpr hb.symm]
+    have hreset : update S b [] = S := update_eq_self_iff.mpr hb.symm
+    rw [update_comm hbo.symm, update_idem, hreset]
   exact ⟨k, by simpa only [D, update_of_ne hbo, update_self] using hk,
     by simpa only [he] using hclear⟩
 
@@ -257,18 +246,20 @@ theorem IsPoly.bind {f : (V → List Bool) → List Bool}
     (Function.Embedding.inr.trans Function.Embedding.inr) (fun _ _ => Sum.inl_ne_inr)
   obtain ⟨c, hc⟩ := hf K lf
   obtain ⟨d, hd⟩ := hg K lg
-  refine ⟨.seq c (.seq (Program.drain a (some b) false)
-    (.seq d (Program.drain b none false))), fun S r n hn hw => ?_⟩
+  refine ⟨.seq c (.seq (Program.drain a (some (b, false)))
+    (.seq d (Program.drain b none))), fun S r n hn hw => ?_⟩
   let z := f (S ∘ l.arg)
   let A := update S a z.reverse
   let B := update S b z
   obtain ⟨hz, j, hj, s, hrun⟩ := hc S r n hn (fun w => hw (.inr (.inl w)))
-  change z.length ≤ p.eval n at hz
+  have hzlen : z.length ≤ p.eval n := by
+    simpa only [lf, Layout.withOutput, z] using hz
   have ha : S a = [] := hw (.inl false)
   have hb : S b = [] := hw (.inl true)
   have hfirst : Program.Eval c (((), r), S) j (((), s), A) := by
     simpa only [lf, Layout.withOutput, a, ha, List.append_nil, z, A] using hrun
-  obtain ⟨k, hk, hsecond⟩ := eval_moveArgument S (l.work.injective.ne (by simp)) ha hb z s
+  obtain ⟨k, hk, hsecond⟩ :=
+    Program.eval_drain_reversed S (l.work.injective.ne (by simp)) ha hb () s z false
   have hargs : B ∘ lg.arg = Sum.elim (fun _ => z) (S ∘ l.arg) := by
     funext v
     cases v with
@@ -276,10 +267,9 @@ theorem IsPoly.bind {f : (V → List Bool) → List Bool}
     | inr v => exact update_of_ne (l.arg_ne_work v (.inl true)) _ _
   obtain ⟨hlen, j', hj', r', hbody⟩ := hd B none (n + p.eval n)
     (fun v => by
-      change ((B ∘ lg.arg) v).length ≤ n + p.eval n
-      rw [hargs]
+      rw [← comp_apply (f := B) (g := lg.arg), hargs]
       cases v with
-      | inl => exact hz.trans (Nat.le_add_left _ _)
+      | inl => exact hzlen.trans (Nat.le_add_left _ _)
       | inr v => exact (hn v).trans (Nat.le_add_right _ _))
     (fun w => (update_of_ne (l.work.injective.ne Sum.inr_ne_inl) _ _).trans
       (hw (.inr (.inr w))))
@@ -290,32 +280,31 @@ theorem IsPoly.bind {f : (V → List Bool) → List Bool}
     have hout : lg.out = l.out := rfl
     simpa only [hout, hargs, D, y, B, update_of_ne hbo.symm] using hbody
   obtain ⟨k', hk', hlast⟩ := eval_clearArgument S hbo hb z (y.reverse ++ S l.out) r'
-  rw [eval_add, eval_add, eval_ofNat, eval_mul, eval_ofNat, eval_comp, eval_add, eval_X]
-  rw [hargs] at hlen
-  change y.length ≤ q.eval (n + p.eval n) at hlen
-  exact ⟨hlen.trans (by omega), k' + j' + k + j, by omega, none,
+  simp only [eval_add, eval_ofNat, eval_mul, eval_comp, eval_X]
+  have hylen : y.length ≤ q.eval (n + p.eval n) := by simpa only [hargs, y] using hlen
+  exact ⟨hylen.trans (by omega), k' + j' + k + j, by omega, none,
     .seq hfirst (.seq hsecond (.seq hthird hlast))⟩
 
 private def oneArgument (W : Type) : Layout Unit W (Option (Option W)) where
   arg _ := none
   out := some none
   work := ⟨fun w => some (some w), fun _ _ h => Option.some.inj (Option.some.inj h)⟩
-  arg_ne_out _ := (show (none : Option (Option W)) ≠ some none by simp)
-  work_ne_out w := (show some (some w) ≠ (some none : Option (Option W)) by simp)
-  arg_ne_work _ w := (show (none : Option (Option W)) ≠ some (some w) by simp)
+  arg_ne_out _ := by simp
+  work_ne_out _ := fun h => Option.some_ne_none _ (Option.some.inj h)
+  arg_ne_work _ _ := by simp
 
 private theorem eval_finishPrinter {W : Type} [DecidableEq W] (x y : List Bool) (r : Option Bool) :
     let l := oneArgument W
     let S := update (fun _ : Option (Option W) => []) none x
     ∃ n ≤ 3 * x.length + 3 * y.length + 4,
-      Program.Eval (.seq (Program.drain (none : Option (Option W)) none false)
-        (Program.drain l.out (some none) false)) (((), r), update S l.out y.reverse) n
+      Program.Eval (.seq (Program.drain (none : Option (Option W)) none)
+        (Program.drain l.out (some (none, false)))) (((), r), update S l.out y.reverse) n
         (((), none), update (fun _ => []) none y) := by
   let K := Option (Option W)
   let l := oneArgument W
   let S := update (fun _ : K => []) none x
   let A := update S l.out y.reverse
-  obtain ⟨u, hu, he⟩ := Program.eval_drain_none (none : K) false () r A
+  obtain ⟨u, hu, he⟩ := Program.eval_drain_none (none : K) () r A
   let B := update (fun _ : K => []) l.out y.reverse
   have hne : (none : K) ≠ l.out := by simp [l, oneArgument]
   have hB : update A none [] = B := by
@@ -345,13 +334,12 @@ theorem IsPoly.isPolyTime {f : List Bool → List Bool}
   let p := 4 * q + 3 * X + 4
   apply Computability.isPolyTime_iff.mpr
   apply Program.computableInPolyTime
-    (.seq c (.seq (Program.drain (none : K) none false)
-      (Program.drain l.out (some none) false))) none none ((), none) id id f p
+    (.seq c (.seq (Program.drain (none : K) none)
+      (Program.drain l.out (some (none, false))))) none none ((), none) id id f p
   intro x
   let S := update (fun _ : K => []) none x
   have ha (v : Unit) : S (l.arg v) = x := by
-    change S none = x
-    simp only [S, update_self]
+    simp only [l, oneArgument, S, update_self]
   have hw (w : W) : S (l.work w) = [] := update_of_ne (by simp [l, oneArgument]) _ _
   obtain ⟨hflen, a, ha', r, he⟩ := hc S none x.length
     (fun v => by rw [ha]) hw
@@ -361,7 +349,7 @@ theorem IsPoly.isPolyTime {f : List Bool → List Bool}
     have ho : S l.out = [] := update_of_ne (by simp [l, oneArgument]) _ _
     simpa only [comp_apply, ha, ho, List.append_nil] using he
   have hp : p.eval x.length = 4 * q.eval x.length + 3 * x.length + 4 := by simp [p]
-  exact ⟨b + a, by simpa only [id_eq, hp] using
-    (show b + a ≤ 4 * q.eval x.length + 3 * x.length + 4 by omega), .seq hrun hfinish⟩
+  have htime : b + a ≤ p.eval x.length := by rw [hp]; omega
+  exact ⟨b + a, by simpa only [id_eq] using htime, .seq hrun hfinish⟩
 
 end TauCeti.BitPrinter

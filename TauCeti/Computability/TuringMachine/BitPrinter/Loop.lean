@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Computability.TuringMachine.BitPrinter
+public import TauCeti.Computability.TuringMachine.BitPrinter.Basic
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Tactic.DeriveFintype
 
@@ -43,15 +43,15 @@ def concatIndexed (f : ℕ → Bool → List Bool → List Bool) (i : ℕ) : Lis
   | [] => []
   | b :: bs => f i b bs ++ concatIndexed f (i + 1) bs
 
-private theorem foldSuffix_concatIndexed (f : ℕ → Bool → List Bool → List Bool)
+private theorem foldlSuffix_concatIndexed (f : ℕ → Bool → List Bool → List Bool)
     (i : ℕ) (xs out : List Bool) :
-    Program.foldSuffix (fun (p : ℕ × List Bool) b bs =>
-      (p.1 + 1, (f p.1 b bs).reverse ++ p.2)) (i, out) xs =
+    xs.foldlSuffix (fun (p : ℕ × List Bool) b bs =>
+      (p.1 + 1, (f p.1 b bs).reverse ++ p.2)) (i, out) =
         (i + xs.length, (concatIndexed f i xs).reverse ++ out) := by
   induction xs generalizing i out with
   | nil => simp [concatIndexed]
   | cons b bs ih =>
-    simp only [Program.foldSuffix_cons, ih, concatIndexed, List.reverse_append, List.append_assoc,
+    simp only [List.foldlSuffix_cons, ih, concatIndexed, List.reverse_append, List.append_assoc,
       List.length_cons]
     congr 1
     omega
@@ -121,26 +121,24 @@ private theorem frame_work (l : LoopLayout V W K) (S : K → List Bool)
 variable [DecidableEq K]
 
 private theorem frame_set (l : LoopLayout V W K) (S : K → List Bool)
-    (xs bits : List Bool) (i : ℕ) (out : List Bool) (a : Option LoopArg) (data : List Bool) :
-    update (frame l S xs bits i out) (addresses l a) data =
-      extend (addresses l) (update (contents xs bits i out) a data) S :=
-  ((addresses l).injective.extend_update _ _ _ _).symm
+    (xs bits : List Bool) (i : ℕ) (out : List Bool) (a : Option LoopArg) (data : List Bool)
+    {xs' bits' : List Bool} {i' : ℕ} {out' : List Bool}
+    (h : update (contents xs bits i out) a data = contents xs' bits' i' out') :
+    update (frame l S xs bits i out) (addresses l a) data = frame l S xs' bits' i' out' :=
+  ((addresses l).injective.extend_update _ _ _ _).symm.trans
+    (congrArg (fun f => extend (addresses l) f S) h)
 
 private theorem frame_set_bit (l : LoopLayout V W K) (S : K → List Bool)
     (xs bits ys : List Bool) (i : ℕ) (out : List Bool) :
     update (frame l S xs bits i out) (slot l .bit) ys = frame l S xs ys i out := by
-  change update _ (addresses l (some .bit)) _ = _
-  rw [frame_set]
-  congr 1
+  apply frame_set l S xs bits i out (some .bit)
   funext a
   rcases a with _ | (_ | _ | _) <;> rfl
 
 private theorem frame_set_rest (l : LoopLayout V W K) (S : K → List Bool)
     (xs bits ys : List Bool) (i : ℕ) (out : List Bool) :
     update (frame l S xs bits i out) (slot l .rest) ys = frame l S ys bits i out := by
-  change update _ (addresses l (some .rest)) _ = _
-  rw [frame_set]
-  congr 1
+  apply frame_set l S xs bits i out (some .rest)
   funext a
   rcases a with _ | (_ | _ | _) <;> rfl
 
@@ -148,18 +146,14 @@ private theorem frame_set_index (l : LoopLayout V W K) (S : K → List Bool)
     (xs bits : List Bool) (i j : ℕ) (out : List Bool) :
     update (frame l S xs bits i out) (slot l .index) (List.replicate j true) =
       frame l S xs bits j out := by
-  change update _ (addresses l (some .index)) _ = _
-  rw [frame_set]
-  congr 1
+  apply frame_set l S xs bits i out (some .index)
   funext a
   rcases a with _ | (_ | _ | _) <;> rfl
 
 private theorem frame_set_out (l : LoopLayout V W K) (S : K → List Bool)
     (xs bits ys : List Bool) (i : ℕ) (out : List Bool) :
     update (frame l S xs bits i out) l.out ys = frame l S xs bits i ys := by
-  change update _ (addresses l none) _ = _
-  rw [frame_set]
-  congr 1
+  apply frame_set l S xs bits i out none
   funext a
   rcases a with _ | (_ | _ | _) <;> rfl
 
@@ -235,8 +229,7 @@ private theorem realize_body_frame (l : LoopLayout V W K)
   have hargs : A ∘ (bodyLayout l).arg = Sum.elim (loopArgs i b xs) (S ∘ l.arg) :=
     frame_bodyArgs l S xs i out b
   have hlength (v : LoopArg ⊕ V) : (A ((bodyLayout l).arg v)).length ≤ n + 1 := by
-    change ((A ∘ (bodyLayout l).arg) v).length ≤ n + 1
-    rw [hargs]
+    rw [← comp_apply (f := A) (g := (bodyLayout l).arg), hargs]
     rcases v with (_ | _ | _) | v
     · exact Nat.succ_pos n
     · simp only [Sum.elim_inl, loopArgs, List.length_replicate]
@@ -246,7 +239,7 @@ private theorem realize_body_frame (l : LoopLayout V W K)
     · exact (hn v).trans (Nat.le_succ n)
   have hwork (w : W) : A ((bodyLayout l).work w) = [] :=
     (frame_work l S xs [b] i out w).trans (hw w)
-  obtain ⟨hlen, t, ht, r', he⟩ := hc A r (n + 1) hlength hwork
+  obtain ⟨hlen, t, ht, r', he⟩ := realizes_iff.mp hc A r (n + 1) hlength hwork
   have hout : A (bodyLayout l).out = out := frame_at l S xs [b] i out none
   refine ⟨by simpa only [hargs] using hlen, t, ht, r', ?_⟩
   have hslot : (bodyLayout l).out = l.out := rfl
@@ -297,16 +290,16 @@ private theorem eval_scanLoop (l : LoopLayout V W K) (S : K → List Bool)
     ⟨by simpa using hxs, none, rfl⟩
   obtain ⟨t, ht, u, hu, he⟩ := Program.eval_scan_suffix
     (Γ := fun _ : K => Bool) (σ := Unit × Option Bool)
-    (slot l .rest) (fun _ b => ((), b)) (fun s => s.2.isSome) (fun _ _ => rfl)
+    (slot l .rest) (fun _ b => ((), b)) (fun s => s.2.isSome)
     (loopBody l c) (fun p b bs => (p.1 + 1, (F p.1 b bs).reverse ++ p.2))
-    (q.eval (n + 1) + 2) R hsrc hbody hstart
-  rw [foldSuffix_concatIndexed, Nat.zero_add] at hu
+    (q.eval (n + 1) + 2) R (fun _ _ _ _ => rfl) hsrc hbody hstart
+  rw [foldlSuffix_concatIndexed, Nat.zero_add] at hu
   obtain ⟨-, r, rfl⟩ := hu
   exact ⟨t, by simpa only [Nat.add_assoc] using ht, he⟩
 
 private def copySource (l : LoopLayout V W K) (v : V) : Code K :=
   .seq (Program.emit (l.arg v) (slot l .bit) (slot l .index) fun b => [b])
-    (Program.drain (slot l .index) (some (slot l .rest)) false)
+    (Program.drain (slot l .index) (some ((slot l .rest), false)))
 
 private theorem eval_copySource (l : LoopLayout V W K) (v : V) (S : K → List Bool)
     (r : Option Bool) (hw : ∀ a, S (slot l a) = []) :
@@ -323,30 +316,20 @@ private theorem eval_copySource (l : LoopLayout V W K) (v : V) (S : K → List B
   have h₁ : Program.Eval (Program.emit (l.arg v) (slot l .bit) a fun b => [b])
       (((), r), S) n (((), none), A) := by
     simpa only [A, xs, a, List.flatMap_singleton', hw .index, List.append_nil] using hrun
-  obtain ⟨m, hm, hmove⟩ := Program.eval_drain_some hab false () none A
-  have ha : update A a [] = S := by
-    dsimp only [A]
-    rw [update_idem, update_eq_self_iff]
-    exact (hw .index).symm
-  have h₂ : Program.Eval (Program.drain a (some b) false) (((), none), A) m
-      (((), none), update S b xs) := by
-    rw [ha] at hmove
-    simpa only [A, update_self, List.reverse_reverse, update_of_ne hab, b, hw .rest,
-      List.append_nil] using hmove
-  have hm' : m ≤ 3 * xs.length + 2 := by
-    simpa only [A, update_self, List.length_reverse] using hm
+  obtain ⟨m, hm, h₂⟩ :=
+    Program.eval_drain_reversed S hab (hw .index) (hw .rest) () none xs false
   have hB : update S b xs = frame l S xs [] 0 (S l.out) := by
     calc
       _ = update (frame l S [] [] 0 (S l.out)) b xs :=
         congrArg (fun T => update T b xs) (frame_init l S hw).symm
       _ = _ := frame_set_rest l S [] [] xs 0 (S l.out)
-  exact ⟨m + n, by dsimp only [xs] at hm'; omega, .seq h₁ (hB ▸ h₂)⟩
+  exact ⟨m + n, by dsimp only [xs] at hm; omega, .seq h₁ (hB ▸ h₂)⟩
 
 private theorem eval_finishLoop (l : LoopLayout V W K) (S : K → List Bool)
     (hw : ∀ a, S (slot l a) = []) (i : ℕ) (out : List Bool) :
-    ∃ t ≤ 3 * i + 2, Program.Eval (Program.drain (slot l .index) none false)
+    ∃ t ≤ 3 * i + 2, Program.Eval (Program.drain (slot l .index) none)
       (((), none), frame l S [] [] i out) t (((), none), update S l.out out) := by
-  obtain ⟨t, ht, he⟩ := Program.eval_drain_none (slot l .index) false () none
+  obtain ⟨t, ht, he⟩ := Program.eval_drain_none (slot l .index) () none
     (frame l S [] [] i out)
   have hi : frame l S [] [] i out (slot l .index) = List.replicate i true :=
     frame_at l S [] [] i out (some .index)
@@ -363,12 +346,12 @@ unary index, the remaining source, and the original arguments. -/
 theorem IsPoly.forEach {f : (LoopArg ⊕ V → List Bool) → List Bool}
     (hf : IsPoly f) (v : V) :
     IsPoly (fun X => concatIndexed (fun i b bs => f (Sum.elim (loopArgs i b bs) X)) 0 (X v)) := by
-  obtain ⟨W, hW, q, hf⟩ := hf
+  obtain ⟨W, hW, q, hf⟩ := isPoly_iff.mp hf
   let p := (q.comp (X + 1) + 4) * X + 12 * X + 10
-  refine ⟨LoopArg ⊕ W, inferInstance, p, fun K _ l => ?_⟩
+  refine isPoly_iff.mpr ⟨LoopArg ⊕ W, inferInstance, p, fun K _ l => ?_⟩
   obtain ⟨c, hc⟩ := hf K (bodyLayout l)
-  refine ⟨.seq (copySource l v) (.seq (scanLoop l c) (Program.drain (slot l .index) none false)),
-    fun S r n hn hw => ?_⟩
+  refine ⟨.seq (copySource l v) (.seq (scanLoop l c) (Program.drain (slot l .index) none)),
+    realizes_iff.mpr (fun S r n hn hw => ?_)⟩
   let xs := S (l.arg v)
   let y := concatIndexed (fun i b bs => f (Sum.elim (loopArgs i b bs) (S ∘ l.arg))) 0 xs
   obtain ⟨j, hj, hc'⟩ := eval_copySource l v S r (fun a => hw (.inl a))

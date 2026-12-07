@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Defs
 public import Mathlib.Data.List.Basic
+import Mathlib.Data.List.Induction
+import Mathlib.Tactic.DeriveFintype
 
 /-!
 # Self-delimiting encodings of bit strings
@@ -41,12 +44,7 @@ theorem encodeList_eq_flatMap {α : Type*} (encode : α → List Bool) (as : Lis
 /-- The list code has one tag per entry and a final tag. -/
 theorem length_encodeList {α : Type*} (encode : α → List Bool) (as : List α) :
     (encodeList encode as).length = 1 + (as.map fun a => 1 + (encode a).length).sum := by
-  induction as with
-  | nil => rfl
-  | cons a as ih =>
-    simp only [encodeList_cons, List.length_cons, List.length_append, List.map_cons,
-      List.sum_cons, ih]
-    omega
+  simp [encodeList_eq_flatMap, List.length_flatMap, Nat.add_comm]
 
 -- Every entry uses a tag bit, so the input length bounds the number of iterations.
 private def decodeListAux {α : Type*} (decode : List Bool → Option (α × List Bool)) :
@@ -95,36 +93,6 @@ theorem decodeList_encodeList_append {α : Type*} {encode : α → List Bool}
     simp only [encodeList_cons, List.length_cons, List.length_append]
     omega
 
-private theorem encodeList_append_of_decodeListAux {α : Type*} {encode : α → List Bool}
-    {decode : List Bool → Option (α × List Bool)}
-    (h : ∀ {bits a tail}, decode bits = some (a, tail) → encode a ++ tail = bits)
-    (fuel : ℕ) {bits : List Bool} {as : List α} {tail : List Bool}
-    (hdecode : decodeListAux decode fuel bits = some (as, tail)) :
-    encodeList encode as ++ tail = bits := by
-  induction fuel generalizing bits as tail with
-  | zero => simp [decodeListAux] at hdecode
-  | succ fuel ih =>
-    rcases bits with _ | ⟨tag, bits⟩
-    · simp [decodeListAux] at hdecode
-    cases tag
-    · simp only [decodeListAux, Option.some.injEq, Prod.mk.injEq] at hdecode
-      obtain ⟨rfl, rfl⟩ := hdecode
-      simp
-    · simp only [decodeListAux, Option.bind_eq_some_iff] at hdecode
-      obtain ⟨⟨a, rest⟩, ha, htail⟩ := hdecode
-      simp only [Option.map_eq_some_iff, Prod.mk.injEq] at htail
-      obtain ⟨⟨bs, w⟩, hb, rfl, rfl⟩ := htail
-      simp only [encodeList_cons, List.cons_append, List.append_assoc, ih hb, h ha]
-
-/-- If each successful entry parse recovers the input prefix exactly, so does a list parse. -/
-theorem encodeList_append_of_decodeList {α : Type*} {encode : α → List Bool}
-    {decode : List Bool → Option (α × List Bool)}
-    (h : ∀ {bits a tail}, decode bits = some (a, tail) → encode a ++ tail = bits)
-    {bits : List Bool} {as : List α} {tail : List Bool}
-    (hdecode : decodeList decode bits = some (as, tail)) :
-    encodeList encode as ++ tail = bits :=
-  encodeList_append_of_decodeListAux h _ hdecode
-
 /-- The self-delimiting copy of a bit string, with each bit tagged by `true`. -/
 def delim (x : List Bool) : List Bool := encodeList (fun b => [b]) x
 
@@ -141,11 +109,8 @@ theorem delim_eq_flatMap (x : List Bool) :
 
 @[simp]
 theorem length_delim (x : List Bool) : (delim x).length = 2 * x.length + 1 := by
-  induction x with
-  | nil => rfl
-  | cons b x ih =>
-    simp only [delim_cons, List.length_cons, ih]
-    omega
+  rw [delim_eq_flatMap]
+  simp [List.length_flatMap, List.map_const', Nat.mul_comm]
 
 /-- Encode a pair of bit strings with a delimiter after the first string. -/
 def pair (x w : List Bool) : List Bool := delim x ++ w
@@ -157,28 +122,114 @@ theorem pair_eq (x w : List Bool) : pair x w = delim x ++ w := by rfl
 theorem length_pair (x w : List Bool) : (pair x w).length = 2 * x.length + 1 + w.length := by
   simp [pair]
 
-private def readBit : List Bool → Option (Bool × List Bool)
-  | [] => none
-  | b :: bits => some (b, bits)
+namespace PairDecoder
+
+/-- The next input bit is a tag, a payload bit, or part of the second field. -/
+inductive Phase
+  | tag
+  | bit
+  | suffix
+  deriving DecidableEq, Fintype
+
+/-- Advance the finite control of the pair decoder. -/
+@[expose]
+def Phase.next : Phase → Bool → Phase
+  | .tag, b => if b then .bit else .suffix
+  | .bit, _ => .tag
+  | .suffix, _ => .suffix
+
+end PairDecoder
+
+/-- The state of the pair decoder. The fields are accumulated in reverse order. -/
+structure PairDecoder where
+  /-- Which part of the pair the next bit belongs to. -/
+  phase : PairDecoder.Phase
+  /-- The bits already read from the first field. -/
+  firstRev : List Bool
+  /-- The bits already read from the second field. -/
+  secondRev : List Bool
+
+namespace PairDecoder
+
+/-- The decoder starts at a tag with both fields empty. -/
+@[expose]
+def start : PairDecoder := ⟨.tag, [], []⟩
+
+/-- Read one bit and update the fields and decoder phase. -/
+@[expose]
+def step (s : PairDecoder) (b : Bool) : PairDecoder :=
+  let phase := s.phase.next b
+  match s.phase with
+  | .tag => { s with phase }
+  | .bit => ⟨phase, b :: s.firstRev, s.secondRev⟩
+  | .suffix => ⟨phase, s.firstRev, b :: s.secondRev⟩
+
+/-- Read the input, retaining the final phase even if the closing tag is missing. -/
+@[expose]
+def read (bits : List Bool) : PairDecoder := bits.foldl step start
+
+private theorem foldl_delim (x first second : List Bool) :
+    (delim x).foldl step ⟨.tag, first, second⟩ = ⟨.suffix, x.reverse ++ first, second⟩ := by
+  induction x generalizing first with
+  | nil => simp [step, Phase.next]
+  | cons b x ih => simp [step, Phase.next, ih, List.reverse_cons, List.append_assoc]
+
+private theorem foldl_suffix (first second w : List Bool) :
+    w.foldl step ⟨.suffix, first, second⟩ = ⟨.suffix, first, w.reverse ++ second⟩ := by
+  induction w generalizing second with
+  | nil => rfl
+  | cons b w ih => simp [step, Phase.next, ih, List.reverse_cons, List.append_assoc]
+
+private theorem read_spec (bits : List Bool) :
+    let s := read bits
+    let payload := s.firstRev.reverse.flatMap fun b => [true, b]
+    match s.phase with
+    | .tag => bits = payload ∧ s.secondRev = []
+    | .bit => bits = payload ++ [true] ∧ s.secondRev = []
+    | .suffix => bits = pair s.firstRev.reverse s.secondRev.reverse := by
+  induction bits using List.reverseRecOn with
+  | nil => exact ⟨rfl, rfl⟩
+  | append_singleton bits b ih =>
+    have hs : read (bits ++ [b]) = (read bits).step b := by simp [read]
+    simp only [hs]
+    generalize read bits = s at ih ⊢
+    rcases s with ⟨phase, first, second⟩
+    cases phase <;> cases b <;>
+      simp_all [step, Phase.next, pair, delim_eq_flatMap, List.reverse_cons, List.flatMap_append,
+        List.append_assoc]
+
+end PairDecoder
 
 /-- Read a pair, failing if the delimiter is missing. -/
-def unpair : List Bool → Option (List Bool × List Bool) := decodeList readBit
+def unpair (bits : List Bool) : Option (List Bool × List Bool) :=
+  let s := PairDecoder.read bits
+  if s.phase = .suffix then some (s.firstRev.reverse, s.secondRev.reverse) else none
+
+/-- Both fields are available when the decoder has read the first field's closing tag. -/
+theorem unpair_eq (bits : List Bool) :
+    unpair bits = let s := PairDecoder.read bits
+      if s.phase = .suffix then some (s.firstRev.reverse, s.secondRev.reverse) else none := (rfl)
 
 @[simp]
 theorem unpair_pair (x w : List Bool) : unpair (pair x w) = some (x, w) := by
-  exact decodeList_encodeList_append (fun _ _ => rfl) x w
+  simp [unpair, pair, PairDecoder.read, PairDecoder.start, PairDecoder.foldl_delim,
+    PairDecoder.foldl_suffix]
 
-/-- When parsing succeeds, the two fields reconstruct the entire input. -/
-theorem pair_of_unpair {bits x w : List Bool} (h : unpair bits = some (x, w)) :
-    pair x w = bits := by
-  apply encodeList_append_of_decodeList _ h
-  intro bits b tail hb
-  cases bits with
-  | nil => simp [readBit] at hb
-  | cons a bits =>
-    simp only [readBit, Option.some.injEq, Prod.mk.injEq] at hb
-    obtain ⟨rfl, rfl⟩ := hb
-    rfl
+/-- A successful decode identifies the exact encoded pair. -/
+theorem unpair_eq_some_iff {bits x w : List Bool} :
+    unpair bits = some (x, w) ↔ bits = pair x w := by
+  constructor
+  · intro h
+    have hs := PairDecoder.read_spec bits
+    rw [unpair_eq] at h
+    dsimp only at h hs
+    split at h
+    next hp =>
+      rw [Option.some.injEq, Prod.mk.injEq] at h
+      simpa only [hp, h.1, h.2] using hs
+    next => contradiction
+  · rintro rfl
+    exact unpair_pair x w
 
 /-- Both fields can be recovered uniquely from their paired string. -/
 theorem injective2_pair : Function.Injective2 pair := by

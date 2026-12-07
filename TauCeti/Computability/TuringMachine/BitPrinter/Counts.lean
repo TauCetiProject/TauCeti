@@ -57,16 +57,12 @@ theorem IsPoly.forWord {x : (V → List Bool) → List Bool}
 /-- Concatenating fixed-size chunks for the bits of an argument counts its length in unary. -/
 theorem isPolyCount_length (v : V) : IsPolyCount (fun X => (X v).length) := by
   have h (x : List Bool) : x.flatMap (fun _ => [true]) = List.replicate x.length true := by
-    induction x <;> simp [List.replicate_succ, *]
+    rw [← List.flatMap_map (fun _ : Bool => true) (fun b => [b]),
+      List.flatMap_singleton', List.map_const']
   simpa only [h] using isPoly_flatMap v (fun _ => [true])
 
 theorem isPolyCount_const (n : ℕ) : IsPolyCount (fun _ : V → List Bool => n) :=
   isPoly_const (List.replicate n true)
-
-/-- Rename the arguments of a unary counter. -/
-theorem IsPolyCount.precomp {U : Type} {f : (V → List Bool) → ℕ} (hf : IsPolyCount f)
-    (e : V → U) : IsPolyCount (fun X => f (X ∘ e)) :=
-  IsPoly.precomp hf e
 
 /-- Apply a fixed bit substitution to the word produced by a printer. -/
 theorem IsPoly.flatMap {f : (V → List Bool) → List Bool} (hf : IsPoly f)
@@ -130,7 +126,7 @@ private theorem IsPolyCount.pred {f : (V → List Bool) → ℕ} (hf : IsPolyCou
   have he : (fun X => concatIndexed (fun _ _ bs => if (!bs.head?.isSome) = true then [] else [true])
       0 (List.replicate (f X) true)) = fun X => List.replicate (f X - 1) true :=
     funext fun X => concatIndexed_const_pred (f X) 0
-  change IsPoly (fun X => List.replicate (f X - 1) true)
+  unfold IsPolyCount
   rw [← he]
   exact h
 
@@ -165,21 +161,21 @@ theorem IsPoly.ifLtConst {f : (V → List Bool) → ℕ} (hf : IsPolyCount f) (k
 /-- A printer can look up a unary index in a fixed table. -/
 theorem IsPoly.lookup {f : (V → List Bool) → ℕ} (hf : IsPolyCount f)
     (ls : List A) (body : Option A → (V → List Bool) → List Bool)
-    (hbody : ∀ a, IsPoly (body a)) :
+    (hbody : ∀ a ∈ none :: ls.map some, IsPoly (body a)) :
     IsPoly (fun X => body (ls[f X]?) X) := by
   induction ls generalizing f with
   | nil =>
-    simpa only [List.getElem?_nil] using hbody none
+    simpa only [List.getElem?_nil] using hbody none (by simp)
   | cons a ls ih =>
-    have hp := hf.ifZero (hbody (some a)) (ih (hf.subConst 1))
-    have he (n : ℕ) : (a :: ls)[n]? = if n = 0 then some a else ls[n - 1]? := by
-      cases n <;> simp
-    have he' : (fun X => if f X = 0 then body (some a) X else body ls[f X - 1]? X) =
-        fun X => body (a :: ls)[f X]? X := by
-      funext X
-      rw [he]
-      split <;> rfl
-    exact he' ▸ hp
+    have htail (b) (hb : b ∈ none :: ls.map some) :
+        IsPoly (body b) := hbody b (by
+      simp only [List.mem_cons, List.map_cons] at hb ⊢
+      exact hb.imp id Or.inr)
+    have hp := hf.ifZero (hbody (some a) (by simp)) (ih (hf.subConst 1) htail)
+    convert hp using 1
+    funext X
+    rw [List.getElem?_cons]
+    split <;> rfl
 
 private theorem concatIndexed_replicate (f : ℕ → ℕ → List Bool) (n i : ℕ) :
     concatIndexed (fun j _ bs => f j bs.length) i (List.replicate n true) =
@@ -187,9 +183,8 @@ private theorem concatIndexed_replicate (f : ℕ → ℕ → List Bool) (n i : �
   induction n generalizing i with
   | zero => rfl
   | succ n ih =>
-    change concatIndexed _ i (true :: List.replicate n true) =
-      (i :: List.range' (i + 1) n).flatMap _
-    rw [concatIndexed, List.flatMap_cons, List.length_replicate, ih]
+    rw [List.replicate_succ, List.range'_succ, concatIndexed, List.flatMap_cons,
+      List.length_replicate, ih]
     have he : i + (n + 1) - 1 - i = n := by omega
     have he' (j : ℕ) : i + 1 + n - 1 - j = i + (n + 1) - 1 - j := by omega
     simp only [he, he']
