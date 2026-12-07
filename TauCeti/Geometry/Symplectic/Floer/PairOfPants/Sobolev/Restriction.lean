@@ -79,15 +79,9 @@ theorem positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi (q 
     {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
     (positiveEndBandChart q).scale ζ *
       √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) ≤ 5 * π := by
+  refine (positiveEndBandChart q).scale_mul_sqrt_le_of_mul_sq_le (by positivity) ?_
   rw [positiveEndBandChart_scale, positiveEndBandChart_chart]
-  have h := cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q hζ
-  rw [← Real.sqrt_le_sqrt_iff (by positivity), Real.sqrt_mul (cylindricalWeight_nonneg _),
-    Real.sqrt_sq (positiveEndChartScale_pos q ζ).le] at h
-  calc positiveEndChartScale q ζ * √(cylindricalWeight (positiveEndChart q ζ)) =
-        √(cylindricalWeight (positiveEndChart q ζ)) * positiveEndChartScale q ζ := mul_comm _ _
-    _ ≤ √(20 * π ^ 2) := h
-    _ ≤ √((5 * π) ^ 2) := Real.sqrt_le_sqrt (by nlinarith [Real.pi_pos])
-    _ = 5 * π := Real.sqrt_sq (by positivity)
+  nlinarith [cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q hζ, Real.pi_pos]
 
 /-- **The `t`-derivative in the cylindrical metric, read in an end chart.** At the point
 `φ'_q(ζ)` of the end `q`, the derivative of any map `w` in the direction `(0, 1)`, measured in the

@@ -229,6 +229,16 @@ theorem exists_fderiv_chart_eq_zero_one (ζ : ℝ × ℝ) :
     calc (r ^ 2)⁻¹ * ‖((b, a) : ℝ × ℝ)‖ ≤ (r ^ 2)⁻¹ * r := by gcongr
       _ = r⁻¹ := by field_simp
 
+/-- **An upper bound on the weighted conformal scale.** If the area factor `ρ r(ζ)²` of a metric
+`ρ (ds² + dt²)` read in the chart is at most `c²`, with `c ≥ 0`, then its weighted conformal scale
+`r(ζ) √ρ` is at most `c`. -/
+theorem scale_mul_sqrt_le_of_mul_sq_le {ζ : ℝ × ℝ} {ρ c : ℝ} (hc : 0 ≤ c)
+    (h : ρ * Φ.scale ζ ^ 2 ≤ c ^ 2) : Φ.scale ζ * √ρ ≤ c :=
+  calc Φ.scale ζ * √ρ = √(ρ * Φ.scale ζ ^ 2) := by
+        rw [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (Φ.scale_pos ζ).le, mul_comm]
+    _ ≤ √(c ^ 2) := Real.sqrt_le_sqrt h
+    _ = c := Real.sqrt_sq hc
+
 section Weighted
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
