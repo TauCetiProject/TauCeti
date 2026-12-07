@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedComm
+public import TauCeti.RepresentationTheory.Rep.Trivial
 
 /-!
 # The Tate cohomology ring of an algebra with trivial action
 
 Let `G` be a finite group, `k` a commutative ring and `R` a `k`-algebra, on which `G` acts
 trivially. Multiplication `R ⊗ R → R` is a morphism of representations (`Rep.trivialMul`, in
-`TauCeti/RepresentationTheory/Rep/TrivialAlgebra.lean`), and the Tate cup product followed by it
+`TauCeti/RepresentationTheory/Rep/Trivial.lean`), and the Tate cup product followed by it
 is the product
 
 `Ĥᵖ(G, R) × Ĥ^q(G, R) → Ĥ^(p+q)(G, R)` (`TauCeti.TateCohomology.cupMul`)

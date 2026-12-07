@@ -52,8 +52,6 @@ open CategoryTheory
 
 namespace TauCeti.TateCohomology
 
-open Rep
-
 section
 
 variable {G : Type} [Group G] [Fintype G] {n : ℕ}
@@ -77,7 +75,7 @@ variable (G : Type) [Group G] [Fintype G] (n : ℕ) [NeZero n]
 abbrev bockstein (i : ℤ) :
     tateCohomology (Rep.trivial ℤ G (ZMod n)) i ⟶
       tateCohomology (Rep.trivial ℤ G (ZMod n)) (i + 1) :=
-  _root_.TateCohomology.δ (bocksteinShortComplex_shortExact G n) i
+  _root_.TateCohomology.δ (Rep.bocksteinShortComplex_shortExact G n) i
 
 variable {G n}
 
@@ -89,10 +87,10 @@ theorem bockstein_HNegOneπ (hn : Nat.card G = n)
     bockstein G n (-1) (HNegOneπ _ z) = H0π (Rep.trivial ℤ G (ZMod n)) ⟨z, fun _ ↦ rfl⟩ := by
   -- Lift `z` to `ℤ/n²` through its value; the norm of the lift is `n` times it, which is the image
   -- of `z` under multiplication by `n`.
-  refine δ_neg_one_HNegOneπ (bocksteinShortComplex_shortExact G n) z
+  refine δ_neg_one_HNegOneπ (Rep.bocksteinShortComplex_shortExact G n) z
     (((z : ZMod n).val : ℕ) : ZMod (n * n)) ?_ _ ?_
-  · rw [bocksteinShortComplex_g_hom_apply, map_natCast, ZMod.natCast_zmod_val]
-  · rw [bocksteinShortComplex_f_hom_apply, ZMod.mulCastHom_apply,
+  · rw [Rep.bocksteinShortComplex_g_hom_apply, map_natCast, ZMod.natCast_zmod_val]
+  · rw [Rep.bocksteinShortComplex_f_hom_apply, ZMod.mulCastHom_apply,
       Representation.norm_trivial_apply, hn, natCast_zsmul, nsmul_eq_mul, mul_comm,
       ZMod.cast_eq_val]
 
