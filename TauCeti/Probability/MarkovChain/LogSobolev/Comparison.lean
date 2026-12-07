@@ -33,7 +33,7 @@ namespace ProbabilityTheory.Kernel
 variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S]
 
 private theorem dirichletForm_eq_zero_of_ae_eq_const {κ : Kernel S S} {μ : Measure S}
-    [IsFiniteMeasure μ] (hμ : κ.Invariant μ) {f : S → ℝ} {c : ℝ}
+    (hμ : κ.Invariant μ) {f : S → ℝ} {c : ℝ}
     (hf : f =ᵐ[μ] fun _ => c) : κ.dirichletForm μ f = 0 := by
   have hconst := ae_iff_of_countable.mp hf
   rw [dirichletForm_eq_zero_iff]
@@ -41,13 +41,15 @@ private theorem dirichletForm_eq_zero_of_ae_eq_const {κ : Kernel S S} {μ : Mea
   by_cases hx : μ {x} = 0
   · simp [measureReal_def, hx]
   by_cases hy : μ {y} = 0
-  · have hsum : ∑ z, μ.real {z} * (κ z).real {y} = 0 := by
-      simpa only [measureReal_def, hy, ENNReal.toReal_zero] using
-        hμ.sum_measureReal_mul_measureReal y
+  · have hsum : ∑ z, μ {z} * κ z {y} = 0 := by
+      simpa only [tsum_fintype, hy] using invariant_iff_singleton.mp hμ y
     have hxy := (Finset.sum_eq_zero_iff_of_nonneg
-      (fun z _ => mul_nonneg measureReal_nonneg measureReal_nonneg)).mp hsum x
+      (fun z _ => zero_le)).mp hsum x
         (Finset.mem_univ x)
-    rw [mul_assoc, hxy, mul_zero]
+    have hreal : μ.real {x} * (κ x).real {y} = 0 := by
+      simpa only [measureReal_def, ENNReal.toReal_mul, ENNReal.toReal_zero] using
+        congrArg ENNReal.toReal hxy
+    rw [mul_assoc, hreal, mul_zero]
   · simp only [hconst x hx, hconst y hy, sub_self, zero_pow two_ne_zero,
       zero_mul]
 
@@ -109,15 +111,9 @@ private theorem logSobolevConstant_le_of_dirichletForm_le_of_nonneg (κ κ' : Ke
     let M := ⨆ x, μ.real {x} / ν.real {x}
     let tests := {g : S → ℝ | μ.entropy (fun x => g x ^ 2) ≠ 0}
     let Q := fun g : S → ℝ => κ.dirichletForm μ g / μ.entropy (fun x => g x ^ 2)
-    have hu : 0 < μ.entropy (fun x => f x ^ 2) :=
-      (μ.entropy_sq_nonneg_finite f).lt_of_ne' hf
-    have hcomp := μ.entropy_le_iSup_measureReal_div_mul_entropy ν hν
-      (fun x => sq_nonneg (f x))
-    have hv : 0 < ν.entropy (fun x => f x ^ 2) :=
-      (ν.entropy_sq_nonneg_finite f).lt_of_ne' fun hz => by
-        rw [hz, mul_zero] at hcomp
-        exact (not_le_of_gt hu) hcomp
-    have hM : 0 ≤ M := (div_nonneg hu.le hv.le).trans ((div_le_iff₀ hv).mpr hcomp)
+    obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure μ
+    have hM : 0 ≤ M := (div_nonneg measureReal_nonneg measureReal_nonneg).trans
+      (le_ciSup (f := fun z => μ.real {z} / ν.real {z}) (Set.finite_range _).bddAbove x)
     have himage : (fun g => M * a * Q g) '' tests = (M * a) • (Q '' tests) := by
       rw [← Set.image_smul, Set.image_image]
       exact Set.image_congr fun _ _ => (smul_eq_mul _ _).symm
