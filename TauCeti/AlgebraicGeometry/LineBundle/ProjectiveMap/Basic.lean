@@ -32,11 +32,13 @@ open CategoryTheory AlgebraicGeometry Opposite TopologicalSpace
 
 noncomputable section
 
-universe u
+universe u v
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
-variable {X : Scheme.{u}} (L : InvertibleSheaf X) {I : Type u}
+section Ratios
+
+variable {X : Scheme.{u}} (L : InvertibleSheaf X) {I : Type v}
   (s : I → Γ(L.obj, ⊤))
 
 /-- The restriction of a global section to the locus where `s i` generates. -/
@@ -123,7 +125,12 @@ theorem basicOpen_sectionRatio (i j : I) :
   have hle := X.basicOpen_le (L.sectionRatio s i j)
   simpa only [inf_idem, inf_eq_left.mpr hle] using h
 
+end Ratios
+
 section Morphism
+
+variable {X : Scheme.{u}} (L : InvertibleSheaf X) {I : Type u}
+  (s : I → Γ(L.obj, ⊤))
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
