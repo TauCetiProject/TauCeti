@@ -25,8 +25,9 @@ A reduced `P`-algebra `B` is torsion-free as soon as no nonzerodivisor of `P` va
 for any minimal prime `p` of `B`: each quotient `B ⧸ p` is then a torsion-free domain, and `B`
 embeds into their product.
 
-In a domain, the minimal primes over the ideal of a product `p * q` of two non-associated primes
-are exactly `(p)` and `(q)`: this is the ideal of a hypersurface with two components.
+In a domain, the minimal primes over the ideal of a product `p * q` of two primes are exactly `(p)`
+and `(q)`: this is the ideal of a hypersurface with two components (one, if `p` and `q` are
+associated).
 
 ## Main results
 
@@ -42,7 +43,7 @@ are exactly `(p)` and `(q)`: this is the ideal of a hypersurface with two compon
 * `Ideal.comap_mem_minimalPrimes_of_ringEquiv`, `minimalPrimes.equivOfRingEquiv`: a ring
   isomorphism `A ≃+* B` identifies the minimal primes of `A` with those of `B`.
 * `Ideal.minimalPrimes_span_singleton_mul`: in a domain, the minimal primes over the ideal of a
-  product `p * q` of two non-associated primes are `(p)` and `(q)`.
+  product `p * q` of two primes are `(p)` and `(q)`.
 * `TauCeti.isTorsionFree_of_algebraMap_quotient_minimalPrimes_ne_zero`: a reduced algebra in whose
   components no nonzerodivisor of `P` vanishes is torsion-free over `P`.
 * `TauCeti.isTorsionFree_quotient_span_singleton_mul`: the quotient of a domain by a product of two
@@ -95,10 +96,10 @@ theorem comap_mem_minimalPrimes_of_ringEquiv {A B : Type*} [CommSemiring A] [Com
   simpa only [Ideal.mem_comap, RingEquiv.symm_apply_apply] using
     hp.2 ⟨Ideal.comap_isPrime _ q, bot_le⟩ hle (Ideal.mem_comap.mp hx)
 
-/-- In a domain, the minimal primes over the ideal of a product `p * q` of two non-associated
-prime elements are exactly the ideals of `p` and of `q`. -/
+/-- In a domain, the minimal primes over the ideal of a product `p * q` of two prime elements are
+exactly the ideals of `p` and of `q`. If `p` and `q` are associated, these two ideals coincide. -/
 theorem minimalPrimes_span_singleton_mul {A : Type*} [CommSemiring A] [IsDomain A] {p q : A}
-    (hp : Prime p) (hq : Prime q) (hpq : ¬Associated p q) :
+    (hp : Prime p) (hq : Prime q) :
     (span {p * q}).minimalPrimes = {span {p}, span {q}} := by
   have hprime {r : A} (hr : Prime r) : (span {r}).IsPrime :=
     (span_singleton_prime hr.ne_zero).2 hr
@@ -107,7 +108,7 @@ theorem minimalPrimes_span_singleton_mul {A : Type*} [CommSemiring A] [IsDomain 
       span {p} ≤ P ∨ span {q} ≤ P := by
     simpa only [span_singleton_le_iff_mem] using hP.mem_or_mem (span_singleton_le_iff_mem _ |>.1 h)
   -- Each of `(p)` and `(q)` is a minimal prime over `(p * q)`.
-  have hmin {r s : A} (hr : Prime r) (hs : Prime s) (hrs : ¬Associated r s)
+  have hmin {r s : A} (hr : Prime r) (hs : Prime s)
       (hrspq : r * s = p * q) : span {r} ∈ (span {p * q}).minimalPrimes := by
     refine ⟨⟨hprime hr, span_singleton_le_span_singleton.2 (hrspq ▸ dvd_mul_right r s)⟩,
       fun P ⟨hP, hPpq⟩ hPr ↦ ?_⟩
@@ -116,7 +117,9 @@ theorem minimalPrimes_span_singleton_mul {A : Type*} [CommSemiring A] [IsDomain 
       exact span_singleton_le_iff_mem _ |>.1 hPpq
     rcases hP.mem_or_mem hrsP with h | h
     · exact span_singleton_le_iff_mem _ |>.2 h
-    · exact absurd (hr.associated_of_dvd hs (mem_span_singleton.1 (hPr h))) hrs
+    · -- `P ≤ (r)` forces `r ∣ s`, so `r` and `s` are associated and `r ∈ P` as well.
+      exact span_singleton_le_iff_mem _ |>.2 <|
+        P.mem_of_dvd (hr.associated_of_dvd hs (mem_span_singleton.1 (hPr h))).dvd' h
   ext P
   constructor
   · intro hP
@@ -126,8 +129,8 @@ theorem minimalPrimes_span_singleton_mul {A : Type*} [CommSemiring A] [IsDomain 
     · exact .inr (le_antisymm (hP.2 ⟨hprime hq, span_singleton_le_span_singleton.2
         (dvd_mul_left q p)⟩ h) h)
   · rintro (rfl | rfl)
-    · exact hmin hp hq hpq rfl
-    · exact hmin hq hp (fun h ↦ hpq h.symm) (mul_comm q p)
+    · exact hmin hp hq rfl
+    · exact hmin hq hp (mul_comm q p)
 
 end Ideal
 

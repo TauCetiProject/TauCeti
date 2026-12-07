@@ -33,13 +33,13 @@ crossing elements with `u₁` and `u₂` coincide exactly when the second elemen
 In particular the ideal determines the residue of `u`, and it is never the ideal of `X i`.
 
 Suppose `MvPowerSeries σ O` is factorial, for instance when `O` is a regular local ring and `σ` is
-finite. Let `u₁` and `u₂` be units for which the crossing elements `X i * X j + C (ϖ ^ d) * u₁`
-and `X i * X j + C (ϖ ^ d) * u₂` generate different ideals, for instance units of different
-residues. Their product cuts out a hypersurface with two components: its ideal is radical and its
-minimal primes are the two crossing ideals. If moreover `O` is a factorial domain, the
-quotient by the product is torsion-free over `O` even without the assumption on the ideals, hence
-flat when `O` is a discrete valuation ring. For instance, if `p = ϖ ^ d * v` and `v`, `κ` and
-`κ - 1` are units of `O`, then `(x * y + p) * (x * y + κ * p)` is such a product, with
+finite. For units `u₁` and `u₂`, the minimal primes over the ideal of the product of the crossing
+elements `X i * X j + C (ϖ ^ d) * u₁` and `X i * X j + C (ϖ ^ d) * u₂` are the two crossing
+ideals. If these differ, for instance for units of different residues, the product cuts out a
+hypersurface with two components, and its ideal is radical. If moreover `O` is a factorial
+domain, the quotient by the product is torsion-free over `O` even without the assumption on the
+ideals, hence flat when `O` is a discrete valuation ring. For instance, if `p = ϖ ^ d * v` and
+`v`, `κ` and `κ - 1` are units of `O`, then `(x * y + p) * (x * y + κ * p)` is such a product, with
 `u₁ = C v` and `u₂ = C (κ * v)`: these are units whose residues differ by the residue of the unit
 `(κ - 1) * v`. Up to four further power series variables, this hypersurface is the middle
 polynomial chart of the tame deformation rings of small Hodge type in BHHMS23, §4.2.
@@ -65,8 +65,8 @@ are divisible by `X i`, while their product is `X i * X j`, which is not divisib
 * `MvPowerSeries.isRadical_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul` and
   `MvPowerSeries.minimalPrimes_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul`: when
   `MvPowerSeries σ O` is factorial, for instance over a regular local ring in finitely many
-  variables, if two crossing elements generate different ideals, then their product generates a
-  radical ideal whose minimal primes are the two crossing ideals.
+  variables, the minimal primes over the ideal of a product of two crossing elements are the two
+  crossing ideals, and if these differ, this ideal is radical.
 * `MvPowerSeries.not_X_mul_X_add_C_pow_mul_dvd_C`: over a factorial domain whose power
   series ring is factorial, for instance a regular local ring in finitely many variables, a
   crossing element divides no nonzero constant.
@@ -246,19 +246,18 @@ theorem isRadical_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul [IsDomain
 
 /-- **The crossing hypersurface has two components.** Let `O` be a domain whose power series ring
 `MvPowerSeries σ O` is factorial, for instance a regular local ring in finitely many variables, and
-let `ϖ` be a prime of `O`. Let `i ≠ j`, `d > 0` and let `u₁`, `u₂` be units such that the crossing
-elements `X i * X j + C (ϖ ^ d) * u₁` and `X i * X j + C (ϖ ^ d) * u₂` generate different ideals
-(for instance, when `u₁` and `u₂` have different residues). Then the minimal primes over the ideal
-of their product are exactly these two crossing ideals. -/
+let `ϖ` be a prime of `O`. Let `i ≠ j`, `d > 0` and let `u₁`, `u₂` be units. Then the minimal
+primes over the ideal of the product of the crossing elements `X i * X j + C (ϖ ^ d) * u₁` and
+`X i * X j + C (ϖ ^ d) * u₂` are exactly these two crossing ideals. When they are distinct, for
+instance when `u₁` and `u₂` have different residues, the hypersurface has two components. -/
 theorem minimalPrimes_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul [IsDomain O]
     [UniqueFactorizationMonoid (MvPowerSeries σ O)] {ϖ : O} (hϖ : Prime ϖ) {i j : σ}
     (hij : i ≠ j) {d : ℕ} (hd : 0 < d) {u₁ u₂ : MvPowerSeries σ O} (hu₁ : IsUnit u₁)
-    (hu₂ : IsUnit u₂)
-    (h : Ideal.span {X i * X j + C (ϖ ^ d) * u₁} ≠ Ideal.span {X i * X j + C (ϖ ^ d) * u₂}) :
+    (hu₂ : IsUnit u₂) :
     (Ideal.span {(X i * X j + C (ϖ ^ d) * u₁) * (X i * X j + C (ϖ ^ d) * u₂)}).minimalPrimes =
       {Ideal.span {X i * X j + C (ϖ ^ d) * u₁}, Ideal.span {X i * X j + C (ϖ ^ d) * u₂}} :=
   Ideal.minimalPrimes_span_singleton_mul (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₁)
-    (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₂) (h ∘ Ideal.span_singleton_eq_span_singleton.2)
+    (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₂)
 
 /-! ### Crossing elements over a factorial domain
 
