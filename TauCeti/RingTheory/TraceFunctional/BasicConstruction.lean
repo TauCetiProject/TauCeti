@@ -33,6 +33,9 @@ Writing `L x` for left multiplication by `x`, the main identities are:
 * `⟨B, e_A⟩` is spanned by the operators `L x` and `(L x) e_A (L y)`;
 * every element of `⟨B, e_A⟩` commutes with right multiplication by elements of `A`.
 
+The Jones relation, the pull-down lemma, the spanning set and right `A`-linearity need no
+hypotheses: outside the finite-dimensional, nondegenerate case `e_A = 0` and they hold trivially.
+
 When `A` is moreover a semisimple ring and the trace pairing of `τ` is nondegenerate on a
 finite-dimensional `B`, there is a finite family `uᵢ, vᵢ` with `z = ∑ᵢ uᵢ E_A (vᵢ z)` for every `z`
 (a quasi-basis, or Pimsner–Popa basis, of `E_A`), obtained from the dual basis lemma
@@ -147,17 +150,108 @@ theorem basicConstruction_induction
   | add z w _ _ hpz hpw => exact add _ _ _ _ hpz hpw
   | mul z w _ _ hpz hpw => exact mul _ _ _ _ hpz hpw
 
-section Nondegenerate
-
-variable [FiniteDimensional K A] (hA : ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0)
-include hA
-
 /-- The Jones relation `e_A (L x) e_A = L (E_A x) e_A`. -/
 theorem traceExpectation_mul_lmul_mul_traceExpectation (x : B) :
     A.traceExpectation τ * Algebra.lmul K B x * A.traceExpectation τ =
       Algebra.lmul K B (A.traceExpectation τ x) * A.traceExpectation τ :=
   LinearMap.ext fun z ↦ by
-    simp [traceExpectation_mul_of_mem_right hA x (traceExpectation_mem z)]
+    by_cases h : FiniteDimensional K A ∧ ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0
+    · have := h.1
+      simp [traceExpectation_mul_of_mem_right h.2 x (traceExpectation_mem z)]
+    · simp [traceExpectation_of_not h]
+
+/-- Every element `z` of the basic construction satisfies `z (L b) e_A = L (z b) e_A`. -/
+theorem mul_lmul_mul_traceExpectation_of_mem_basicConstruction {z : Module.End K B}
+    (hz : z ∈ A.basicConstruction τ) (b : B) :
+    z * Algebra.lmul K B b * A.traceExpectation τ =
+      Algebra.lmul K B (z b) * A.traceExpectation τ := by
+  induction hz using basicConstruction_induction generalizing b with
+  | traceExpectation => exact traceExpectation_mul_lmul_mul_traceExpectation b
+  | lmul x => rw [← map_mul, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
+  | add z w _ _ hz hw => rw [add_mul, add_mul, hz, hw, LinearMap.add_apply, map_add, add_mul]
+  | mul z w _ _ hz hw =>
+    rw [mul_assoc z, mul_assoc z, hw, ← mul_assoc, hz, mul_apply_eq_comp]
+
+/-- The pull-down lemma: every element `z` of the basic construction satisfies
+`z e_A = L (z 1) e_A`, so `⟨B, e_A⟩ e_A = B e_A`. -/
+theorem mul_traceExpectation_of_mem_basicConstruction {z : Module.End K B}
+    (hz : z ∈ A.basicConstruction τ) :
+    z * A.traceExpectation τ = Algebra.lmul K B (z 1) * A.traceExpectation τ := by
+  have := mul_lmul_mul_traceExpectation_of_mem_basicConstruction hz 1
+  rwa [map_one, mul_one] at this
+
+/-- Compressing an element `z` of the basic construction by the Jones projection gives
+`e_A z e_A = L (E_A (z 1)) e_A`. -/
+theorem traceExpectation_mul_mul_traceExpectation_of_mem_basicConstruction
+    {z : Module.End K B} (hz : z ∈ A.basicConstruction τ) :
+    A.traceExpectation τ * z * A.traceExpectation τ =
+      Algebra.lmul K B (A.traceExpectation τ (z 1)) * A.traceExpectation τ := by
+  rw [mul_assoc, mul_traceExpectation_of_mem_basicConstruction hz, ← mul_assoc,
+    traceExpectation_mul_lmul_mul_traceExpectation]
+
+/-- Products of two operators `(L x) e_A (L y)` are again of this form. -/
+private theorem lmul_mul_traceExpectation_mul_lmul_mul (x y x' y' : B) :
+    Algebra.lmul K B x * A.traceExpectation τ * Algebra.lmul K B y *
+        (Algebra.lmul K B x' * A.traceExpectation τ * Algebra.lmul K B y') =
+      Algebra.lmul K B (x * A.traceExpectation τ (y * x')) * A.traceExpectation τ *
+        Algebra.lmul K B y' := by
+  calc _ = Algebra.lmul K B x * (A.traceExpectation τ * Algebra.lmul K B (y * x') *
+        A.traceExpectation τ) * Algebra.lmul K B y' := by simp only [map_mul, mul_assoc]
+    _ = _ := by
+      rw [traceExpectation_mul_lmul_mul_traceExpectation]
+      simp only [map_mul, mul_assoc]
+
+/-- The basic construction is spanned by the left multiplications `L x` and the operators
+`(L x) e_A (L y)`. -/
+theorem toSubmodule_basicConstruction :
+    Subalgebra.toSubmodule (A.basicConstruction τ) = Submodule.span K
+      (Set.range (Algebra.lmul K B) ∪ Set.range fun p : B × B ↦
+        Algebra.lmul K B p.1 * A.traceExpectation τ * Algebra.lmul K B p.2) := by
+  set S := Set.range (Algebra.lmul K B) ∪ Set.range fun p : B × B ↦
+    Algebra.lmul K B p.1 * A.traceExpectation τ * Algebra.lmul K B p.2
+  refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
+  · -- The span is closed under multiplication, so it is a subalgebra containing the generators.
+    have hS : S * S ⊆ Submodule.span K S := by
+      rintro _ ⟨s, hs, t, ht, rfl⟩
+      refine Submodule.subset_span ?_
+      rcases hs with ⟨x, rfl⟩ | ⟨⟨x, y⟩, rfl⟩ <;> rcases ht with ⟨x', rfl⟩ | ⟨⟨x', y'⟩, rfl⟩
+      · exact .inl ⟨x * x', map_mul _ x x'⟩
+      · exact .inr ⟨(x * x', y'), by simp only [map_mul, mul_assoc]⟩
+      · exact .inr ⟨(x, y * x'), by simp only [map_mul, mul_assoc]⟩
+      · exact .inr ⟨(_, y'), (lmul_mul_traceExpectation_mul_lmul_mul x y x' y').symm⟩
+    have hmul : Submodule.span K S * Submodule.span K S ≤ Submodule.span K S := by
+      rw [Submodule.span_mul_span]
+      exact Submodule.span_le.mpr hS
+    let T := (Submodule.span K S).toSubalgebra
+      (Submodule.subset_span (.inl ⟨1, map_one _⟩))
+      fun _ _ hx hy ↦ hmul (Submodule.mul_mem_mul hx hy)
+    have hT : A.basicConstruction τ ≤ T := basicConstruction_le_iff.mpr
+      ⟨Submodule.subset_span (.inr ⟨(1, 1), by simp only [map_one, one_mul, mul_one]⟩),
+        fun x ↦ Submodule.subset_span (.inl ⟨x, rfl⟩)⟩
+    exact fun z hz ↦ hT hz
+  · rintro _ (⟨x, rfl⟩ | ⟨⟨x, y⟩, rfl⟩)
+    · exact lmul_mem_basicConstruction x
+    · exact (mem_toSubmodule _).mpr <| mul_mem (mul_mem (lmul_mem_basicConstruction x)
+        traceExpectation_mem_basicConstruction) (lmul_mem_basicConstruction y)
+
+/-- Every element of the basic construction is right `A`-linear: it commutes with right
+multiplication by elements of `A`. -/
+theorem apply_mul_of_mem_basicConstruction {z : Module.End K B}
+    (hz : z ∈ A.basicConstruction τ) (w : B) {a : B} (ha : a ∈ A) : z (w * a) = z w * a := by
+  induction hz using basicConstruction_induction generalizing w with
+  | traceExpectation =>
+    by_cases h : FiniteDimensional K A ∧ ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0
+    · have := h.1
+      exact traceExpectation_mul_of_mem_right h.2 w ha
+    · simp [traceExpectation_of_not h]
+  | lmul x => simp [mul_assoc]
+  | add z w' _ _ hz hw => rw [LinearMap.add_apply, LinearMap.add_apply, hz, hw, add_mul]
+  | mul z w' _ _ hz hw => rw [mul_apply_eq_comp, mul_apply_eq_comp, hw, hz]
+
+section Nondegenerate
+
+variable [FiniteDimensional K A] (hA : ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0)
+include hA
 
 /-- `(L x) e_A` recovers `x` at the unit. -/
 theorem lmul_mul_traceExpectation_apply_one (x : B) :
@@ -182,90 +276,6 @@ theorem lmulCentralizer_singleton_traceExpectation (hτ : ∀ a b, τ (a * b) = 
     exact traceExpectation_mem x
   · rintro _ rfl z
     exact traceExpectation_mul_of_mem_left hA hτ hx z
-
-/-- Every element `z` of the basic construction satisfies `z (L b) e_A = L (z b) e_A`. -/
-theorem mul_lmul_mul_traceExpectation_of_mem_basicConstruction {z : Module.End K B}
-    (hz : z ∈ A.basicConstruction τ) (b : B) :
-    z * Algebra.lmul K B b * A.traceExpectation τ =
-      Algebra.lmul K B (z b) * A.traceExpectation τ := by
-  induction hz using basicConstruction_induction generalizing b with
-  | traceExpectation => exact traceExpectation_mul_lmul_mul_traceExpectation hA b
-  | lmul x => rw [← map_mul, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
-  | add z w _ _ hz hw => rw [add_mul, add_mul, hz, hw, LinearMap.add_apply, map_add, add_mul]
-  | mul z w _ _ hz hw =>
-    rw [mul_assoc z, mul_assoc z, hw, ← mul_assoc, hz, mul_apply_eq_comp]
-
-/-- The pull-down lemma: every element `z` of the basic construction satisfies
-`z e_A = L (z 1) e_A`, so `⟨B, e_A⟩ e_A = B e_A`. -/
-theorem mul_traceExpectation_of_mem_basicConstruction {z : Module.End K B}
-    (hz : z ∈ A.basicConstruction τ) :
-    z * A.traceExpectation τ = Algebra.lmul K B (z 1) * A.traceExpectation τ := by
-  have := mul_lmul_mul_traceExpectation_of_mem_basicConstruction hA hz 1
-  rwa [map_one, mul_one] at this
-
-/-- Compressing an element `z` of the basic construction by the Jones projection gives
-`e_A z e_A = L (E_A (z 1)) e_A`. -/
-theorem traceExpectation_mul_mul_traceExpectation_of_mem_basicConstruction
-    {z : Module.End K B} (hz : z ∈ A.basicConstruction τ) :
-    A.traceExpectation τ * z * A.traceExpectation τ =
-      Algebra.lmul K B (A.traceExpectation τ (z 1)) * A.traceExpectation τ := by
-  rw [mul_assoc, mul_traceExpectation_of_mem_basicConstruction hA hz, ← mul_assoc,
-    traceExpectation_mul_lmul_mul_traceExpectation hA]
-
-/-- Products of two operators `(L x) e_A (L y)` are again of this form. -/
-private theorem lmul_mul_traceExpectation_mul_lmul_mul (x y x' y' : B) :
-    Algebra.lmul K B x * A.traceExpectation τ * Algebra.lmul K B y *
-        (Algebra.lmul K B x' * A.traceExpectation τ * Algebra.lmul K B y') =
-      Algebra.lmul K B (x * A.traceExpectation τ (y * x')) * A.traceExpectation τ *
-        Algebra.lmul K B y' := by
-  calc _ = Algebra.lmul K B x * (A.traceExpectation τ * Algebra.lmul K B (y * x') *
-        A.traceExpectation τ) * Algebra.lmul K B y' := by simp only [map_mul, mul_assoc]
-    _ = _ := by
-      rw [traceExpectation_mul_lmul_mul_traceExpectation hA]
-      simp only [map_mul, mul_assoc]
-
-/-- The basic construction is spanned by the left multiplications `L x` and the operators
-`(L x) e_A (L y)`. -/
-theorem toSubmodule_basicConstruction :
-    Subalgebra.toSubmodule (A.basicConstruction τ) = Submodule.span K
-      (Set.range (Algebra.lmul K B) ∪ Set.range fun p : B × B ↦
-        Algebra.lmul K B p.1 * A.traceExpectation τ * Algebra.lmul K B p.2) := by
-  set S := Set.range (Algebra.lmul K B) ∪ Set.range fun p : B × B ↦
-    Algebra.lmul K B p.1 * A.traceExpectation τ * Algebra.lmul K B p.2
-  refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
-  · -- The span is closed under multiplication, so it is a subalgebra containing the generators.
-    have hS : S * S ⊆ Submodule.span K S := by
-      rintro _ ⟨s, hs, t, ht, rfl⟩
-      refine Submodule.subset_span ?_
-      rcases hs with ⟨x, rfl⟩ | ⟨⟨x, y⟩, rfl⟩ <;> rcases ht with ⟨x', rfl⟩ | ⟨⟨x', y'⟩, rfl⟩
-      · exact .inl ⟨x * x', map_mul _ x x'⟩
-      · exact .inr ⟨(x * x', y'), by simp only [map_mul, mul_assoc]⟩
-      · exact .inr ⟨(x, y * x'), by simp only [map_mul, mul_assoc]⟩
-      · exact .inr ⟨(_, y'), (lmul_mul_traceExpectation_mul_lmul_mul hA x y x' y').symm⟩
-    have hmul : Submodule.span K S * Submodule.span K S ≤ Submodule.span K S := by
-      rw [Submodule.span_mul_span]
-      exact Submodule.span_le.mpr hS
-    let T := (Submodule.span K S).toSubalgebra
-      (Submodule.subset_span (.inl ⟨1, map_one _⟩))
-      fun _ _ hx hy ↦ hmul (Submodule.mul_mem_mul hx hy)
-    have hT : A.basicConstruction τ ≤ T := basicConstruction_le_iff.mpr
-      ⟨Submodule.subset_span (.inr ⟨(1, 1), by simp only [map_one, one_mul, mul_one]⟩),
-        fun x ↦ Submodule.subset_span (.inl ⟨x, rfl⟩)⟩
-    exact fun z hz ↦ hT hz
-  · rintro _ (⟨x, rfl⟩ | ⟨⟨x, y⟩, rfl⟩)
-    · exact lmul_mem_basicConstruction x
-    · exact (mem_toSubmodule _).mpr <| mul_mem (mul_mem (lmul_mem_basicConstruction x)
-        traceExpectation_mem_basicConstruction) (lmul_mem_basicConstruction y)
-
-/-- Every element of the basic construction is right `A`-linear: it commutes with right
-multiplication by elements of `A`. -/
-theorem apply_mul_of_mem_basicConstruction {z : Module.End K B}
-    (hz : z ∈ A.basicConstruction τ) (w : B) {a : B} (ha : a ∈ A) : z (w * a) = z w * a := by
-  induction hz using basicConstruction_induction generalizing w with
-  | traceExpectation => exact traceExpectation_mul_of_mem_right hA w ha
-  | lmul x => simp [mul_assoc]
-  | add z w' _ _ hz hw => rw [LinearMap.add_apply, LinearMap.add_apply, hz, hw, add_mul]
-  | mul z w' _ _ hz hw => rw [mul_apply_eq_comp, mul_apply_eq_comp, hw, hz]
 
 end Nondegenerate
 
@@ -299,7 +309,7 @@ theorem exists_sum_mul_traceExpectation_mul_eq :
 `A`-linear endomorphisms of `B`, the finite-dimensional form of `⟨M, e_N⟩ = J N′ J`. -/
 theorem mem_basicConstruction_iff {z : Module.End K B} :
     z ∈ A.basicConstruction τ ↔ ∀ w, ∀ a ∈ A, z (w * a) = z w * a := by
-  refine ⟨fun hz w a ha ↦ apply_mul_of_mem_basicConstruction hA hz w ha, fun hz ↦ ?_⟩
+  refine ⟨fun hz w a ha ↦ apply_mul_of_mem_basicConstruction hz w ha, fun hz ↦ ?_⟩
   obtain ⟨n, u, v, huv⟩ := exists_sum_mul_traceExpectation_mul_eq hA hB
   have : z = ∑ i, Algebra.lmul K B (z (u i)) * A.traceExpectation τ * Algebra.lmul K B (v i) :=
     LinearMap.ext fun w ↦ by
