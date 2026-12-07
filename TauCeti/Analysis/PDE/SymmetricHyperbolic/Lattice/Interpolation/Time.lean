@@ -17,10 +17,11 @@ import TauCeti.Topology.ContinuousMap.Ascoli
 # Space-time interpolation of a sequence of grid functions
 
 For lattice functions `v 0, …, v N`, a mesh `h` and a time step `k`, `timeInterp h k N v` is the
-function of `(t, x)` which at the time `m k` is the multilinear interpolant `interp h (v m)` and
-which between two such times is affine in `t`: it is the polygonal interpolation
-`TauCeti.polygonalInterpolation 0 k N` of the points `m ↦ interp h (v m) x`. Through it the
-iterates of a difference scheme become functions on `[0, N k] × ℝⁿ`.
+polygonal interpolation `TauCeti.polygonalInterpolation 0 k N` of the points
+`m ↦ interp h (v m) x`, where each `interp h (v m)` is multilinear on each spatial cell. For
+`k > 0` it equals `interp h (v m)` at the time `m k`, `m ≤ N`, and is affine in `t` between two
+such times. Through it the iterates of a difference scheme become functions on
+`[0, N k] × ℝⁿ`.
 
 Bounds on the values, on the forward differences in space and on the increments in time make the
 interpolant bounded and Lipschitz in `(t, x)` (`norm_timeInterp_le`, `norm_timeInterp_sub_le`),
@@ -48,8 +49,9 @@ section Module
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 /-- The space-time interpolant `U(t, x)` of the time levels `v 0, …, v N` with mesh `h` in
-space and time step `k`: multilinear in `x`, and piecewise linear in `t` through the interpolants
-`interp h (v m)` at the times `m k`, `m ≤ N`. -/
+space and time step `k`: the polygonal interpolation in `t` of the interpolants `interp h (v m)`,
+which are multilinear on each spatial cell. For `k > 0` it passes through `interp h (v m)` at the
+times `m k`, `m ≤ N` (`timeInterp_natCast_mul`), and is affine in `t` between two such times. -/
 noncomputable def timeInterp (h k : ℝ) (N : ℕ) (v : ℕ → (Fin n → ℤ) → E) (t : ℝ)
     (x : EuclideanSpace ℝ (Fin n)) : E :=
   polygonalInterpolation 0 k N (fun m ↦ interp h (v m) x) t
@@ -98,9 +100,9 @@ theorem timeInterp_eq_zero_of_lt_abs {h k R : ℝ} (hh : 0 < h) {N : ℕ} {v : �
 
 end Module
 
-section Normed
+section Seminormed
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {h k T C L M : ℝ} {N : ℕ}
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {h k C L M : ℝ} {N : ℕ}
   {v : ℕ → (Fin n → ℤ) → E}
 
 /-- **Bound**: the space-time interpolant is bounded by any bound on the grid functions. -/
@@ -120,8 +122,14 @@ theorem norm_timeInterp_sub_le (hh : 0 < h) (hk : 0 < k)
   have hx : ‖timeInterp h k N v t x - timeInterp h k N v t y‖ ≤ L * ∑ i, |x i - y i| := by
     rw [timeInterp_def, timeInterp_def, ← polygonalInterpolation_sub]
     refine norm_polygonalInterpolation_le hk (fun m hm ↦ ?_) t
-    have := norm_interp_sub_le h (hL m hm) x y
-    rwa [abs_of_pos hh, mul_div_cancel_right₀ _ hh.ne'] at this
+    -- `norm_interp_sub_le` needs a normed group: pass to the separation quotient of `E`.
+    have := norm_interp_sub_le h (v := fun j ↦ SeparationQuotient.mk (v m j))
+      (fun i j ↦ by simpa [← SeparationQuotient.mk_sub] using hL m hm i j) x y
+    have hmk (z : EuclideanSpace ℝ (Fin n)) : interp h (fun j ↦ SeparationQuotient.mk (v m j)) z =
+        SeparationQuotient.mk (interp h (v m) z) :=
+      (map_interp (SeparationQuotient.mkCLM ℝ E).toLinearMap h (v m) z).symm
+    rwa [hmk, hmk, ← SeparationQuotient.mk_sub, SeparationQuotient.norm_mk, abs_of_pos hh,
+      mul_div_cancel_right₀ _ hh.ne'] at this
   have ht' : ‖timeInterp h k N v t y - timeInterp h k N v s y‖ ≤ M * |t - s| := by
     rw [timeInterp_def, timeInterp_def]
     refine (norm_polygonalInterpolation_sub_le (L := M * k) (fun m hm ↦ ?_)
@@ -132,6 +140,13 @@ theorem norm_timeInterp_sub_le (hh : 0 < h) (hk : 0 < k)
   calc _ ≤ _ := norm_sub_le_norm_sub_add_norm_sub _ (timeInterp h k N v t y) _
     _ ≤ _ := add_le_add hx ht'
     _ = _ := add_comm _ _
+
+end Seminormed
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {h k T L M : ℝ} {N : ℕ}
+  {v : ℕ → (Fin n → ℤ) → E}
 
 /-- Clamping the time to `[0, T]` does not increase distances. -/
 private theorem abs_clamp_sub_le_dist (T : ℝ) (p q : ℝ × EuclideanSpace ℝ (Fin n)) :

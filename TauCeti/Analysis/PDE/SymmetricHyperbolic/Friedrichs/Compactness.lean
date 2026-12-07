@@ -256,12 +256,14 @@ variable {μ Λ U G R T : ℝ} {h : ℕ → ℝ} {J : ℕ → ℤ}
 /-- **Compactness of Friedrichs' scheme** (§6.1). Let `h_l ∈ (0, 1]` be meshes, `μ > 0` a mesh
 ratio satisfying the CFL condition, and let the coefficients `a_l`, `b_l`, the sources `g_l` and
 the initial values `u⁰_l` satisfy, uniformly in `l`, the hypotheses of the uniform bounds
-(`higherGridNorm_friedrichsIter_le_of_le`) of order `n + 3`, and vanish outside the box
-`|jᵢ| ≤ J_l` with `h_l J_l ≤ R`. For the time step `k_l = μ h_l`, let `U_l` be the space-time
-interpolant (`timeInterp`) of the iterates `u^m`, `m ≤ ⌈(T + 1)/k_l⌉`, of Friedrichs' scheme, and
-`W_{l,i}` that of their difference quotients `D₊ᵢ u^m`. Then along a subsequence `U_l` and
-every `W_{l,i}` converge uniformly on `[0, T + 1] × ℝⁿ` to functions `u` and `wᵢ` which are
-continuous there and vanish outside the box `|xᵢ| ≤ R + 3 + (T + 1)/μ`. -/
+(`higherGridNorm_friedrichsIter_le_of_le`) of order `n + 3`. Let the initial values and the
+sources, but not the coefficients, vanish outside the box `|jᵢ| ≤ J_l` with `h_l J_l ≤ R`; the
+coefficients need not decay, so constant-coefficient transport is allowed. For the time step
+`k_l = μ h_l`, let `U_l` be the space-time interpolant (`timeInterp`) of the iterates `u^m`,
+`m ≤ ⌈(T + 1)/k_l⌉`, of Friedrichs' scheme, and `W_{l,i}` that of their difference quotients
+`D₊ᵢ u^m`. Then along a subsequence `U_l` and every `W_{l,i}` converge uniformly on
+`[0, T + 1] × ℝⁿ` to functions `u` and `wᵢ` which are continuous there and vanish outside the box
+`|xᵢ| ≤ R + 3 + (T + 1)/μ`. -/
 theorem exists_strictMono_tendstoUniformlyOn_friedrichsIter (hn : n ≠ 0) (hμ : 0 < μ)
     (hh : ∀ l, h l ∈ Ioc 0 1) (hsymm : ∀ l m i j, (a l m i j).IsSymm)
     (hcfl : ∀ l m i j (ξ : Fin N → ℝ), n * μ * |ξ ⬝ᵥ (a l m i j *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ)
