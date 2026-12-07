@@ -170,6 +170,13 @@ theorem endGluedStabilizer_apply (ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict
     Φ.endGluedStabilizer ι₁ ι₂ R σ = ι₁ σ.1 + Φ.lpEquiv (translateLp (-(2 * R)) (ι₂ σ.2)) :=
   (rfl)
 
+/-- The glued stabilizer of the zero stabilizers is zero. -/
+@[simp]
+theorem endGluedStabilizer_zero (R : ℝ) :
+    Φ.endGluedStabilizer (0 : S₁ →L[ℝ] Lp W 2 (volume.restrict U))
+      (0 : S₂ →L[ℝ] Lp W 2 stripMeasure) R = 0 :=
+  ContinuousLinearMap.ext fun σ ↦ by simp
+
 end Stabilizer
 
 /-! ### The pieces of the spliced inverse -/
@@ -716,10 +723,8 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_endGluing
   refine ⟨δ, hδ, R₀, C, fun R hR M' hM' hMB hcore hend ↦ ?_⟩
   obtain ⟨Q, hQ, hQn⟩ := h R hR M' hM' hMB hcore hend
   refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q, ?_, Q.opNorm_fst_comp_le.trans hQn⟩
-  have hj : Φ.endGluedStabilizer (0 : Unit →L[ℝ] Lp W 2 (volume.restrict U))
-      (0 : Unit →L[ℝ] Lp W 2 stripMeasure) R = 0 := by
-    ext <;> simp
-  rw [← hQ, hj, ContinuousLinearMap.coprod_zero_right, ← ContinuousLinearMap.comp_assoc]
+  rw [← hQ, Φ.endGluedStabilizer_zero, ContinuousLinearMap.coprod_zero_right,
+    ← ContinuousLinearMap.comp_assoc]
 
 end Gluing
 
