@@ -5,26 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
-public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.DerivedComplete
 
-import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Finiteness of derived-complete functor cohomology from a short exact reduction sequence
 
-If `0 → Φ —a→ Φ —q→ G → 0` is a short exact reduction sequence (`TauCeti.ModShortExact a q`) for
-`Φ : C ⥤ ModuleCat S` with `a ∈ I` in a derived `I`-complete ring `S`, and if `Extⁿ(N, Φ)` is
-derived `I`-complete while `Extⁿ(N, G)` is finite, then `Extⁿ(N, Φ)` is a finitely generated
-`S`-module (`TauCeti.ModShortExact.finite_extWithAction`).
+For an arbitrary derived `I`-complete ring `S` and `a ∈ I`, lifting `Module.Finite` from the
+quotient `M ⧸ a • M` to a derived `I`-complete `S`-module `M` is given by
+`TauCeti.IsDerivedComplete.finite_of_finite_quotient_smul`.
 
-Specializing to `S = ℤ_[p]`, `a = p`, and base change to `ℚ_[p]` yields `ℤ_[p]`-finiteness of
-`Extⁿ(N, Φ)` (`TauCeti.ModShortExact.finite_extWithAction_padicInt`) and
-`ℚ_[p]`-finite-dimensionality of `ℚ_[p] ⊗[ℤ_[p]] Extⁿ(N, Φ)`
-(`TauCeti.ModShortExact.finite_baseChange_extWithAction_padic`).
+This file applies that lifting to functor cohomology with a short exact reduction sequence
+`0 → Φ —a→ Φ —q→ G → 0` (`TauCeti.ModShortExact a q`): the reduction map `Extⁿ(N, Φ) → Extⁿ(N, G)`
+has kernel `a • ⊤`, so finiteness of `Extⁿ(N, G)` implies finiteness of `Extⁿ(N, Φ) ⧸ a • ⊤`, and
+hence `Module.Finite S (Extⁿ(N, Φ))` (`TauCeti.ModShortExact.finite_extWithAction`). Specializing
+to `S = ℤ_[p]` and `a = p` yields `ℤ_[p]`-finiteness of `Extⁿ(N, Φ)`
+(`TauCeti.ModShortExact.finite_extWithAction_padicInt`); `ℚ_[p]`-finite-dimensionality of
+`ℚ_[p] ⊗[ℤ_[p]] Extⁿ(N, Φ)` then follows directly from Mathlib's `Module.Finite.baseChange`.
 
 ## References
 
@@ -38,7 +37,7 @@ Specializing to `S = ℤ_[p]`, `a = p`, and base change to `ℚ_[p]` yields `ℤ
 public section
 
 open CategoryTheory Abelian TauCeti.Abelian
-open scoped Pointwise TensorProduct
+open scoped Pointwise
 
 universe t w v u
 
@@ -55,24 +54,27 @@ variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
 /-- **Finiteness lifting for derived-complete functor cohomology.** If `0 → Φ —a→ Φ —q→ G → 0` is
 a short exact reduction sequence (`ModShortExact a q`) with `a ∈ I`, both `S` and `Extⁿ(N, Φ)` are
 derived `I`-complete, and `Extⁿ(N, G)` is finite, then `Extⁿ(N, Φ)` is a finitely generated
-`S`-module. -/
+`S`-module. For an arbitrary `S`-module `M` where `M ⧸ a • M` is finitely generated (not
+necessarily a finite set), see `TauCeti.IsDerivedComplete.finite_of_finite_quotient_smul`. -/
 theorem ModShortExact.finite_extWithAction (hq : ModShortExact a q) (ha : a ∈ I)
     (hS : IsDerivedComplete I S)
     (hH : IsDerivedComplete I (ExtWithAction (Functor.moduleScalarAction Φ) N n))
     (hfin : Finite (Ext.{t} N G n)) :
     Module.Finite S (ExtWithAction (Functor.moduleScalarAction Φ) N n) := by
-  let red (x : ExtWithAction (Functor.moduleScalarAction Φ) N n) : Ext.{t} N G n :=
-    (ExtWithAction.toExt _ x).comp (Ext.mk₀ q) (add_zero n)
-  refine hS.finite_of_le_span_sup_smul hH ha (Set.finite_range (Function.invFun red)) fun x _ ↦ ?_
-  have hred : (ExtWithAction.toExt _ (x - Function.invFun red (red x))).comp
-      (Ext.mk₀ q) (add_zero n) = 0 := by
-    rw [map_sub, Ext.sub_comp, sub_eq_zero]
-    exact (Function.invFun_eq (f := red) ⟨x, rfl⟩).symm
-  obtain ⟨z, hz⟩ := hq.exists_smul_eq_of_comp_mk₀_eq_zero _ hred
-  have hdecomp : x = Function.invFun red (red x) + a • z := by rw [hz, add_sub_cancel]
-  rw [hdecomp]
-  exact Submodule.add_mem_sup (Submodule.subset_span ⟨red x, rfl⟩)
-    (Submodule.smul_mem_pointwise_smul z a _ Submodule.mem_top)
+  let M := ExtWithAction (Functor.moduleScalarAction Φ) N n
+  let ψ : (M ⧸ a • (⊤ : Submodule S M)) → Ext.{t} N G n :=
+    fun x ↦ (ExtWithAction.toExt _ x.out).comp (Ext.mk₀ q) (add_zero n)
+  have hψ : Function.Injective ψ := fun x y hxy ↦ by
+    have hzero : (ExtWithAction.toExt _ (x.out - y.out)).comp (Ext.mk₀ q) (add_zero n) = 0 := by
+      rw [map_sub, Ext.sub_comp, sub_eq_zero]
+      exact hxy
+    obtain ⟨z, hz⟩ := hq.exists_smul_eq_of_comp_mk₀_eq_zero _ hzero
+    have hmem : x.out - y.out ∈ a • (⊤ : Submodule S M) :=
+      hz ▸ Submodule.smul_mem_pointwise_smul z a _ Submodule.mem_top
+    rw [← Quotient.out_eq x, ← Quotient.out_eq y]
+    exact (Submodule.Quotient.eq _).mpr hmem
+  have : Finite (M ⧸ a • (⊤ : Submodule S M)) := Finite.of_injective ψ hψ
+  exact hS.finite_of_finite_quotient_smul hH ha Module.Finite.of_finite
 
 end General
 
@@ -92,17 +94,6 @@ theorem ModShortExact.finite_extWithAction_padicInt
     Module.Finite ℤ_[p] (ExtWithAction (Functor.moduleScalarAction Φp) Np n) :=
   hq.finite_extWithAction (Ideal.subset_span rfl)
     (IsDerivedComplete.of_isAdicComplete (I := Ideal.span {(p : ℤ_[p])}) (M := ℤ_[p])) hH hfin
-
-/-- Under the hypotheses of `ModShortExact.finite_extWithAction_padicInt`, the rational `p`-adic
-cohomology `ℚ_[p] ⊗[ℤ_[p]] Extⁿ(Np, Φp)` is finite-dimensional over `ℚ_[p]`. -/
-theorem ModShortExact.finite_baseChange_extWithAction_padic
-    (hq : ModShortExact (p : ℤ_[p]) qp)
-    (hH : IsDerivedComplete (Ideal.span {(p : ℤ_[p])})
-      (ExtWithAction (Functor.moduleScalarAction Φp) Np n))
-    (hfin : Finite (Ext.{t} Np Gp n)) :
-    Module.Finite ℚ_[p] (ℚ_[p] ⊗[ℤ_[p]] ExtWithAction (Functor.moduleScalarAction Φp) Np n) := by
-  have := hq.finite_extWithAction_padicInt hH hfin
-  infer_instance
 
 end Padic
 

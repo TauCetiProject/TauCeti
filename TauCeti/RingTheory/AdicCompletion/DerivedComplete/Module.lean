@@ -81,6 +81,9 @@ The telescope map of `f` is the telescope map of the constant sequence `f`
 * `TauCeti.IsDerivedComplete.finite_of_le_span_sup_smul`: derived Nakayama finiteness lifting — if
   `R` and `M` are derived `I`-complete, `f ∈ I`, and `M` is generated modulo `f • M` by a finite
   set `s`, then `M` is finitely generated over `R`.
+* `TauCeti.IsDerivedComplete.finite_of_finite_quotient_smul`: derived Nakayama finiteness lifting
+  from the quotient — if `R` and `M` are derived `I`-complete, `f ∈ I`, and `M ⧸ f • M` is
+  finitely generated over `R`, then `M` is finitely generated over `R`.
 * `TauCeti.IsDerivedComplete.of_comp_eq_smul`: derived completeness passes along maps
   `a : M → N`, `b : N → M` with `a ∘ b = c` whenever every element of `I` has a power divisible
   by `c`; in particular to retracts.
@@ -507,6 +510,28 @@ theorem finite_of_le_span_sup_smul (hR : IsDerivedComplete I R) (hM : IsDerivedC
   rw [← hu] at h
   exact Module.Finite.of_surjective u
     ((IsDerivedComplete.pi fun _ ↦ hR).surjective_of_le_range_sup_smul hM hf u h)
+
+/-- **Derived Nakayama finiteness lifting from the quotient modulo `f`.** If `R` and `M` are
+derived `I`-complete, `f ∈ I`, and `M ⧸ f • M` is a finitely generated `R`-module, then `M` is a
+finitely generated `R`-module. -/
+theorem finite_of_finite_quotient_smul (hR : IsDerivedComplete I R) (hM : IsDerivedComplete I M)
+    {f : R} (hf : f ∈ I) (h : Module.Finite R (M ⧸ f • (⊤ : Submodule R M))) :
+    Module.Finite R M := by
+  obtain ⟨s, hs⟩ := h.fg_top
+  let t : Set M := Quotient.out '' (s : Set (M ⧸ f • (⊤ : Submodule R M)))
+  refine hR.finite_of_le_span_sup_smul hM hf (s.finite_toSet.image Quotient.out) fun x _ ↦ ?_
+  have hmk : (Submodule.mkQ (f • (⊤ : Submodule R M))) '' t = s := by
+    ext y
+    simp [t]
+  have hx : Submodule.mkQ (f • (⊤ : Submodule R M)) x ∈
+      (Submodule.span R t).map (Submodule.mkQ (f • (⊤ : Submodule R M))) := by
+    rw [Submodule.map_span, hmk, hs]
+    exact Submodule.mem_top
+  obtain ⟨y, hy, hxy⟩ := hx
+  have hsub : x - y ∈ f • (⊤ : Submodule R M) := (Submodule.Quotient.eq _).mp hxy.symm
+  have hdecomp : x = y + (x - y) := (add_sub_cancel y x).symm
+  rw [hdecomp]
+  exact Submodule.add_mem_sup hy hsub
 
 /-- If `I` is a finitely generated flat ideal and `R` is derived `I`-complete, an element
 that is regular in `R ⧸ I` is regular in `R`. -/
