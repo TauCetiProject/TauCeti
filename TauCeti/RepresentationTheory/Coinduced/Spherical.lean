@@ -32,6 +32,8 @@ vectors.
   `σ.coind H.subtype`, `f (h * k) = σ h (f 1)` for `h ∈ H` and `k ∈ K`.
 * `Representation.coind_eq_of_val_one_eq`: under `H * K = G`, a `K`-fixed vector of
   `σ.coind H.subtype` is uniquely determined by its value at `1`.
+* `Representation.exists_coindV_le_stabilizer_val_one_eq`: every `(H ∩ K)`-fixed vector `w : W`
+  extends to a `K`-fixed vector of `σ.coind H.subtype`, supported on `H * K`.
 * `Representation.existsUnique_coindV_le_stabilizer_val_one_eq`: under `H * K = G`, every
   `(H ∩ K)`-fixed vector `w : W` extends uniquely to a `K`-fixed vector of `σ.coind H.subtype`.
 * `Representation.coind_eq_smul_of_val_one_eq_one`: for `σ : Representation A H A`, every
@@ -80,32 +82,48 @@ theorem coind_eq_of_val_one_eq (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = h
   rw [coind_apply_mul_of_le_stabilizer hf₁ ⟨h, hh⟩ hk,
     coind_apply_mul_of_le_stabilizer hf₂ ⟨h, hh⟩ hk, h1]
 
+/-- **Existence of a `K`-fixed vector in coinduction with prescribed value at `1`.** Every vector
+`w : W` fixed by `H ∩ K` is the value at `1` of a `K`-fixed vector of `σ.coind H.subtype`,
+supported on `H * K` with value `σ h w` on `h * K`. -/
+theorem exists_coindV_le_stabilizer_val_one_eq {w : W}
+    (hw : ∀ h : H, (h : G) ∈ K → σ h w = w) :
+    ∃ f : σ.coindV H.subtype, K ≤ (σ.coind H.subtype).stabilizer f ∧ f.val 1 = w := by
+  classical
+  let F : G → W := fun g ↦
+    if hg : ∃ h : H, (h : G)⁻¹ * g ∈ K then σ hg.choose w else 0
+  have hF {g : G} {h : H} (hh : (h : G)⁻¹ * g ∈ K) : F g = σ h w := by
+    have hg : ∃ h : H, (h : G)⁻¹ * g ∈ K := ⟨h, hh⟩
+    simp only [F, hg, ↓reduceDIte]
+    exact apply_eq_apply_of_inv_mul_mem σ hw hg.choose_spec hh
+  have hF0 {g : G} (hg : ¬∃ h : H, (h : G)⁻¹ * g ∈ K) : F g = 0 := by
+    simp only [F, hg, ↓reduceDIte]
+  have hcov : F ∈ σ.coindV H.subtype := by
+    refine mem_coindV.2 fun h g ↦ ?_
+    rw [Subgroup.subtype_apply]
+    by_cases hg : ∃ h' : H, (h' : G)⁻¹ * g ∈ K
+    · obtain ⟨h', hh'⟩ := hg
+      rw [hF hh', hF (g := h * g) (h := h * h') (by simpa [mul_assoc] using hh'), map_mul,
+        mul_apply_eq_comp]
+    · have hg' : ¬∃ h' : H, (h' : G)⁻¹ * (h * g) ∈ K := fun ⟨h', hh'⟩ ↦
+        hg ⟨h⁻¹ * h', by simpa [mul_assoc] using hh'⟩
+      rw [hF0 hg', hF0 hg, map_zero]
+  refine ⟨⟨F, hcov⟩, fun k hk ↦ mem_stabilizer.2 (Subtype.ext (funext fun g ↦ ?_)), ?_⟩
+  · rw [coind_apply_coe_apply]
+    by_cases hg : ∃ h : H, (h : G)⁻¹ * g ∈ K
+    · obtain ⟨h, hh⟩ := hg
+      exact (hF (by simpa [mul_assoc] using K.mul_mem hh hk)).trans (hF hh).symm
+    · refine (hF0 fun ⟨h, hh⟩ ↦ hg ⟨h, ?_⟩).trans (hF0 hg).symm
+      simpa [mul_assoc] using K.mul_mem hh (K.inv_mem hk)
+  · exact (hF (h := 1) (by simp)).trans (by simp)
+
 /-- **Existence and uniqueness of `K`-fixed vectors in coinduction.** Under `H * K = G`, every
 vector `w : W` fixed by `H ∩ K` extends uniquely to a `K`-fixed vector of `σ.coind H.subtype`. -/
 theorem existsUnique_coindV_le_stabilizer_val_one_eq
     (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = h * k) {w : W}
     (hw : ∀ h : H, (h : G) ∈ K → σ h w = w) :
     ∃! f : σ.coindV H.subtype, K ≤ (σ.coind H.subtype).stabilizer f ∧ f.val 1 = w := by
-  let F : G → W := fun g ↦ σ ⟨(hHK g).choose, (hHK g).choose_spec.1⟩ w
-  have hF (h : H) {k : G} (hk : k ∈ K) : F ((h : G) * k) = σ h w := by
-    obtain ⟨k', hk', heq⟩ := (hHK ((h : G) * k)).choose_spec.2
-    have hk'mem : (hHK ((h : G) * k)).choose⁻¹ * ((h : G) * k) ∈ K := by
-      have : (hHK ((h : G) * k)).choose⁻¹ * ((h : G) * k) = k' :=
-        inv_mul_eq_iff_eq_mul.2 heq
-      rwa [this]
-    exact apply_eq_apply_of_inv_mul_mem σ hw (g := (h : G) * k) hk'mem (by simpa using hk)
-  have hcov : F ∈ σ.coindV H.subtype := mem_coindV.2 fun h g ↦ by
-    obtain ⟨h', hh', k, hk, rfl⟩ := hHK g
-    rw [Subgroup.subtype_apply, ← mul_assoc, hF (h * ⟨h', hh'⟩) hk, hF ⟨h', hh'⟩ hk, map_mul,
-      mul_apply_eq_comp]
-  have hKstab : K ≤ (σ.coind H.subtype).stabilizer ⟨F, hcov⟩ := fun k hk ↦
-    mem_stabilizer.2 (Subtype.ext (funext fun g ↦ by
-      obtain ⟨h, hh, k', hk', rfl⟩ := hHK g
-      simpa [coind_apply_coe_apply, mul_assoc] using
-        (hF ⟨h, hh⟩ (K.mul_mem hk' hk)).trans (hF ⟨h, hh⟩ hk').symm))
-  have h1 : (⟨F, hcov⟩ : σ.coindV H.subtype).val 1 = w := by simpa using hF 1 K.one_mem
-  exact ⟨⟨F, hcov⟩, ⟨hKstab, h1⟩,
-    fun f' ⟨hf', h1'⟩ ↦ coind_eq_of_val_one_eq hHK hf' hKstab (h1'.trans h1.symm)⟩
+  obtain ⟨f, hf, h1⟩ := exists_coindV_le_stabilizer_val_one_eq hw
+  exact ⟨f, ⟨hf, h1⟩, fun f' ⟨hf', h1'⟩ ↦ coind_eq_of_val_one_eq hHK hf' hf (h1'.trans h1.symm)⟩
 
 end Algebraic
 

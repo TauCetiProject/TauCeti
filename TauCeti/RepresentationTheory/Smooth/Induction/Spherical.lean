@@ -27,8 +27,8 @@ this file treats smooth vectors and the integrated Hecke action when `H * K = G`
 * `Representation.existsUnique_smoothVectors_coind_le_stabilizer_val_one_eq`: when `K` is open
   and `H * K = G`, every `(H ∩ K)`-fixed vector `w : W` extends uniquely to a `K`-fixed smooth
   vector of `σ.coind H.subtype`.
-* `TauCeti.HaarMeasureWithValues.integratedAction_smoothCoind_eq_smul`: a left-`K`-invariant test
-  function `φ` acts on a normalized `K`-fixed smooth vector `v₀` by the scalar `(φ · v₀) 1`.
+* `TauCeti.HaarMeasureWithValues.integratedAction_smoothVectors_coind_eq_smul`: a left-`K`-invariant
+  test function `φ` acts on a normalized `K`-fixed smooth vector `v₀` by the scalar `(φ · v₀) 1`.
 * `Representation.IntertwiningMap.val_one_integratedAction_eq_mul`: for a `G`-equivariant map
   `Υ`, a `K`-fixed vector `x`, and a left-`K`-invariant test function `φ`,
   `(Υ (φ · x)) 1 = ((φ · v₀) 1) * (Υ x 1)`.
@@ -81,7 +81,7 @@ variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [T2Space 
 /-- **Spherical Hecke eigenaction on a normalized spherical vector.** Under `H * K = G`, a
 left-`K`-invariant test function `φ` acts on a normalized `K`-fixed smooth vector `v₀` by the
 scalar `(φ · v₀) 1`. -/
-theorem integratedAction_smoothCoind_eq_smul (μ : HaarMeasureWithValues A G)
+theorem integratedAction_smoothVectors_coind_eq_smul (μ : HaarMeasureWithValues A G)
     (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = h * k)
     {v₀ : (σ.coind H.subtype).smoothVectors.toSubmodule}
     (hv₀ : K ≤ (σ.coind H.subtype).smoothVectors.toRepresentation.stabilizer v₀)
@@ -126,7 +126,7 @@ theorem IntertwiningMap.val_one_integratedAction_eq_mul {V : Type*} [AddCommMono
     (by simpa [Subrepresentation.stabilizer_toRepresentation] using hv₀) hv₀1
     (by simpa [Subrepresentation.stabilizer_toRepresentation] using hx.trans (Υ.stabilizer_le x))
   rw [map_integratedAction, hΥx, map_smul,
-    integratedAction_smoothCoind_eq_smul μ hHK hv₀ hv₀1 hφ]
+    integratedAction_smoothVectors_coind_eq_smul μ hHK hv₀ hv₀1 hφ]
   simp [hv₀1, mul_comm]
 
 end HeckeAction
