@@ -192,10 +192,12 @@ theorem companionAdjunction_unit_eq_hcomp {C D : ProfDbl.{u}} (F : C ⟶ D) :
   rw [companionAdjunction_unit_eq_globularOfNatTrans,
     Functor.toProfunctorAdjunction_unit_eq_framedHComp, vcomp_eq, hcomp_eq, leftUnitorInv_eq]
   simp only [globularOfNatTrans_eq]
+  -- Tight identity functors reduce to identity frames of the underlying profunctors.
   erw [Profunctor.framedVComp_globular_left]
   apply cell_ext (C := C) (D := C) (C' := C) (D' := C)
   intro X Y p
   dsimp only [companionUnit, conjointUnit]
+  -- Evaluate the globular inclusion after identifying the loose identity with Profunctor.id.
   erw [globularOfNatTrans_app_app_apply, NatTrans.comp_app_app_apply,
     NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂IdIso_hom_app_app_apply,
     NatTrans.comp_app_app_apply]
@@ -209,10 +211,12 @@ theorem companionAdjunction_counit_eq_hcomp {C D : ProfDbl.{u}} (F : C ⟶ D) :
   rw [companionAdjunction_counit_eq_globularOfNatTrans,
     Functor.toProfunctorAdjunction_counit_eq_framedHComp, vcomp_eq, hcomp_eq, leftUnitor_eq]
   simp only [globularOfNatTrans_eq]
+  -- Tight identity functors reduce to identity frames of the underlying profunctors.
   erw [Profunctor.framedVComp_globular_right]
   apply cell_ext (C := D) (D := D) (C' := D) (D' := D)
   intro X Y p
   dsimp only [conjointCounit, companionCounit]
+  -- Evaluate the globular inclusion after identifying the loose identity with Profunctor.id.
   erw [globularOfNatTrans_app_app_apply, NatTrans.comp_app_app_apply,
     NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂IdIso_hom_app_app_apply,
     NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂Map_app_app]
@@ -222,6 +226,7 @@ faithful. -/
 theorem isIso_companionAdjunction_unit_iff {C D : ProfDbl.{u}} (F : C ⟶ D) :
     IsIso (companionAdjunction F).unit ↔ (toFunctor F).Full ∧ (toFunctor F).Faithful := by
   rw [companionAdjunction_unit_eq_globularOfNatTrans]
+  -- The `LooseBicat` hom-category is definitionally `LooseHom C C`; `erw` unfolds that wrapper.
   erw [isIso_globularOfNatTrans_iff]
   exact Functor.isIso_toProfunctorAdjunction_unit_iff (toFunctor F)
 
@@ -231,6 +236,7 @@ theorem isIso_companionAdjunction_unit_iff_nonempty_fullyFaithful {C D : ProfDbl
     (F : C ⟶ D) :
     IsIso (companionAdjunction F).unit ↔ Nonempty (toFunctor F).FullyFaithful := by
   rw [companionAdjunction_unit_eq_globularOfNatTrans]
+  -- The `LooseBicat` hom-category is definitionally `LooseHom C C`; `erw` unfolds that wrapper.
   erw [isIso_globularOfNatTrans_iff]
   exact Functor.isIso_toProfunctorAdjunction_unit_iff_nonempty_fullyFaithful (toFunctor F)
 
@@ -252,6 +258,20 @@ def restrictIso {C D C' D' : ProfDbl.{u}} (F : C ⟶ C') (Q : Profunctor.{u} C' 
     Iso (C := LooseHom C D) ((companion F ⊙ Q) ⊙ conjoint G) (restrict F Q G) :=
   (ofProfCat.{u}.mapFunctor (ProfCat.of C) (ProfCat.of D)).mapIso
     ((toFunctor F).toProfunctorCompCompToProfunctorRevIso Q (toFunctor G))
+
+@[simp]
+theorem restrictIso_hom {C D C' D' : ProfDbl.{u}} (F : C ⟶ C')
+    (Q : Profunctor.{u} C' D') (G : D ⟶ D') :
+    (restrictIso F Q G).hom =
+      globularOfNatTrans
+        ((toFunctor F).toProfunctorCompCompToProfunctorRevIso Q (toFunctor G)).hom := (rfl)
+
+@[simp]
+theorem restrictIso_inv {C D C' D' : ProfDbl.{u}} (F : C ⟶ C')
+    (Q : Profunctor.{u} C' D') (G : D ⟶ D') :
+    (restrictIso F Q G).inv =
+      globularOfNatTrans
+        ((toFunctor F).toProfunctorCompCompToProfunctorRevIso Q (toFunctor G)).inv := (rfl)
 
 /-- The canonical cartesian cell from `restrict F Q G` to `Q` with frames `(F, G)`. -/
 def restrictCell {C D C' D' : ProfDbl.{u}} (F : C ⟶ C') (Q : Loose C' D') (G : D ⟶ D') :
@@ -548,6 +568,8 @@ theorem extendCell_vcomp_extendDesc {C D C' D' E₁ E₂ : ProfDbl.{u}}
   rw [vcomp_extend_eq, ← Category.assoc, extendCell_comp_whiskerLeft₂Map]
   dsimp only [extendDesc]
   rw [Equiv.apply_symm_apply]
+  -- After substituting the frames, their functor transport is reflexive;
+  -- default transparency identifies the restricted extension with its profunctor expression.
   erw [eqToHom_refl, Category.id_comp, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- Any cell pasted below `extendCell F P G` to yield `θ` equals `extendDesc F P G`. -/
@@ -561,6 +583,8 @@ theorem extendDesc_unique {C D C' D' E₁ E₂ : ProfDbl.{u}}
   subst hF hG
   rw [← hφ, vcomp_extend_eq, ← Category.assoc, extendCell_comp_whiskerLeft₂Map]
   dsimp only [extendDesc]
+  -- After substituting the frames, their functor transport is reflexive;
+  -- default transparency identifies the restricted extension with its profunctor expression.
   erw [eqToHom_refl, Category.id_comp, Category.assoc, Iso.hom_inv_id, Category.comp_id]
   rw [Equiv.symm_apply_apply]
 

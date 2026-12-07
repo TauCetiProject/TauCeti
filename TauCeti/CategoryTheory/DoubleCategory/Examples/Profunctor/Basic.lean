@@ -317,12 +317,14 @@ def natTransOfGlobular {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D}
 theorem globularOfNatTrans_app_app_apply {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D}
     (φ : P ⟶ Q) (X : C) (Y : Dᵒᵖ) (p : (P.obj X).obj Y) :
     ((globularOfNatTrans φ).app X).app Y p = (φ.app X).app Y p := by
+  -- Unfold the globular inclusion at default transparency to evaluate its identity frame.
   erw [NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂IdIso_inv_app_app_apply]
 
 @[simp]
 theorem natTransOfGlobular_app_app_apply {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D}
     (α : Globular (D := ProfDbl.{u}) P Q) (X : C) (Y : Dᵒᵖ) (p : (P.obj X).obj Y) :
     ((natTransOfGlobular α).app X).app Y p = (α.app X).app Y p := by
+  -- Unfold globular extraction at default transparency to evaluate its identity frame.
   erw [NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂IdIso_hom_app_app_apply]
 
 /-- Equivalence between globular cells in `ProfDbl` and natural transformations of profunctors. -/
@@ -523,6 +525,10 @@ def toProfCatPrelax : PrelaxFunctor (LooseBicat ProfDbl.{u}) ProfCat.{u, u} wher
     rw [Globular.comp_def]
     exact natTransOfGlobular_vcomp α β
 
+-- In both strict comparisons below, `mk'` inserts `eqToHom` for preservation of identities
+-- and composition. These equalities are reflexive after identifying `LooseBicat` homs with
+-- `LooseHom` and the underlying profunctors; `erw` makes those identifications at default
+-- transparency before removing the transports and applying the globular coherence API.
 /-- The strict pseudofunctor from `LooseBicat ProfDbl.{u}` to Mathlib's `ProfCat.{u, u}`,
 identifying objects via `ProfDbl.toCat` and globular cells with natural transformations of
 profunctors. -/
@@ -748,6 +754,31 @@ noncomputable def singleObjIdEndMulEquiv (M : Type u) [Monoid M] :
         simp [LooseHom.comp_def] }
     ((TauCeti.CategoryTheory.Profunctor.idEndMulEquiv (ULift.{u} (SingleObj M))).trans
       ((CatCenter.uliftMulEquiv (SingleObj M)).trans (CatCenter.singleObjMulEquiv M)))
+
+@[simp]
+lemma singleObjIdEndMulEquiv_apply_coe {M : Type u} [Monoid M]
+    (α : End (C := LooseHom (of (ULift.{u} (SingleObj M))) (of (ULift.{u} (SingleObj M))))
+      (looseId (of (ULift.{u} (SingleObj M))))) :
+    (singleObjIdEndMulEquiv M α : M) =
+      (α.asHom.app (ULift.up (SingleObj.star M))).app
+        (Opposite.op (ULift.up (SingleObj.star M))) (𝟙 (ULift.up (SingleObj.star M))) := by
+  dsimp only [singleObjIdEndMulEquiv, MulEquiv.trans_apply]
+  simp only [CatCenter.singleObjMulEquiv_apply_coe, CatCenter.uliftMulEquiv_apply_app]
+  -- The endomorphism transport identifies the loose identity with the identity profunctor.
+  erw [TauCeti.CategoryTheory.Profunctor.idEndMulEquiv_apply_app,
+    natTransOfGlobular_app_app_apply]
+
+@[simp]
+lemma singleObjIdEndMulEquiv_symm_apply_asHom_app_app_apply {M : Type u} [Monoid M]
+    (z : Submonoid.center M) (X : ULift.{u} (SingleObj M))
+    (Y : (ULift.{u} (SingleObj M))ᵒᵖ) (f : Y.unop ⟶ X) :
+    ((((singleObjIdEndMulEquiv M).symm z).asHom.app X).app Y f) = (z : M) * f := by
+  dsimp only [singleObjIdEndMulEquiv, MulEquiv.symm_trans_apply]
+  -- Evaluate after identifying the loose identity and its identity frames with Profunctor.id.
+  erw [globularOfNatTrans_app_app_apply,
+    TauCeti.CategoryTheory.Profunctor.idEndMulEquiv_symm_apply_asHom_app_app_apply,
+    CatCenter.uliftMulEquiv_symm_apply_app, CatCenter.singleObjMulEquiv_symm_apply_app]
+  rfl
 
 /-- Whenever `M` has nontrivial center, the globular endomorphisms of the identity profunctor
 on `ULift (SingleObj M)` in `ProfDbl.{u}` do not form a subsingleton. -/

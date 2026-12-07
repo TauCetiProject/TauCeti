@@ -195,6 +195,7 @@ lemma toProfunctorCompIso_hom_naturality {A C D : Type u} [Category* A] [Categor
     F.toProfunctor.whiskerLeft α ≫ (F.toProfunctorCompIso Q).hom =
       (F.toProfunctorCompIso P).hom ≫ whiskerLeft₂Map α F (𝟭 D) := by
   refine comp_hom_ext fun X Y c f p ↦ ?_
+  -- Restricted coend components agree with the original components at default transparency.
   erw [NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply,
     whiskerLeft_app_app_ι, toProfunctorCompIso_hom_app_app_ι,
     toProfunctorCompIso_hom_app_app_ι, whiskerLeft₂Map_app_app]
@@ -223,6 +224,7 @@ def compToProfunctorRevIso {C D : Type u} [Category* C] [Category.{u} D] {B : Ty
         (rightUnitor_hom_app_app_ι P X (op (G.obj Y.unop)) d p g)
       have hcomp : (P.obj X).map (Quiver.Hom.op (G.map k.unop ≫ (g : G.obj Y.unop ⟶ d))) p =
           (P.obj X).map (G.map k.unop).op ((P.obj X).map (Quiver.Hom.op g) p) := by
+        -- The conjoint element type unfolds to the hom `G.obj Y.unop ⟶ d`.
         erw [op_comp]
         exact types_congr_hom ((P.obj X).map_comp (Quiver.Hom.op g) (G.map k.unop).op) p
       exact lhs.trans (hcomp.trans rhs.symm)))
@@ -239,6 +241,7 @@ def compToProfunctorRevIso {C D : Type u} [Category* C] [Category.{u} D] {B : Ty
         (rightUnitor_hom_app_app_ι P X (op (G.obj Y.unop)) d p g)
       have hnat := types_congr_hom ((P.map f).naturality (Quiver.Hom.op (g : G.obj Y.unop ⟶ d))) p
       refine lhs.trans ?_
+      -- The restricted component at `Y` is the original component at `op (G.obj Y.unop)`.
       erw [← hnat]
       exact rhs.symm)
 
@@ -266,6 +269,7 @@ lemma compToProfunctorRevIso_hom_naturality {C D B : Type u} [Category* C] [Cate
     Profunctor.whiskerRight G.toProfunctorRev α ≫ (Q.compToProfunctorRevIso G).hom =
       (P.compToProfunctorRevIso G).hom ≫ whiskerLeft₂Map α (𝟭 C) G := by
   refine comp_hom_ext fun X Y d p g ↦ ?_
+  -- Restricted coend components agree with the original components at default transparency.
   erw [NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply,
     whiskerRight_app_app_ι, compToProfunctorRevIso_hom_app_app_ι,
     compToProfunctorRevIso_hom_app_app_ι, whiskerLeft₂Map_app_app]
@@ -301,6 +305,7 @@ lemma toProfunctorCompCompToProfunctorRevIso_hom_app_app_ι {A B C D : Type u}
           (chosenCoend.ι (F.toProfunctor.compDiagram P X d) c (f, p), g)) =
       (P.obj (F.obj X)).map g.op ((P.map f).app (op d) p) := by
   dsimp only [toProfunctorCompCompToProfunctorRevIso, Iso.trans_hom]
+  -- Restricted coend components agree with the original components at default transparency.
   erw [NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply,
     whiskerRight_app_app_ι, toProfunctorCompIso_hom_app_app_ι,
     compToProfunctorRevIso_hom_app_app_ι, whiskerLeft₂CompIso_hom_app_app_apply]
@@ -316,6 +321,7 @@ lemma toProfunctorCompCompToProfunctorRevIso_inv_app_app_apply {A B C D : Type u
         (chosenCoend.ι (F.toProfunctor.compDiagram P X (G.obj Y.unop))
           (F.obj X) (𝟙 (F.obj X), p), 𝟙 (G.obj Y.unop)) := by
   dsimp only [toProfunctorCompCompToProfunctorRevIso, Iso.trans_inv]
+  -- Evaluate the identity comparison before inserting the two nested coend generators.
   erw [NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply,
     whiskerLeft₂CompIso_inv_app_app_apply, compToProfunctorRevIso_inv_app_app_apply,
     whiskerRight_app_app_ι, toProfunctorCompIso_inv_app_app_apply]
@@ -350,6 +356,7 @@ lemma toProfunctorCompCompToProfunctorRevIso_hom_naturality {A B C D : Type u}
     _ = _ := by
       rw [whiskerLeft₂CompIso_hom_naturality]
       simp only [Category.assoc]
+      -- Composing either restriction functor with its identity functor leaves its action unchanged.
       rfl
 
 end CategoryTheory.Functor
