@@ -61,13 +61,15 @@ depend on the right inverse of `D_{w_R}` used to build it, in the namespace
   isomorphism sends `a₁ ∧ ⋯ ∧ aₙ` tensored with `b₁ ∧ ⋯ ∧ bₘ`, for kernel bases of `D_u` and
   `D_v`, to `c₁ ∧ ⋯ ∧ cₙ₊ₘ`, where `c` is the glued basis: the pregluings of `(aᵢ, 0)` and then of
   `(0, bᵢ)`, projected to `ker D_{w_R}` along the range of `Q`, with no sign
-  (`TauCeti.SymplecticForm.coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_symm_tmul_symm`,
+  (`coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_detLineEquivOfSurjective_symm_tmul`,
   from the computation of gluing of surjective operators on kernel bases,
-  `ContinuousLinearMap.coe_detLineEquivOfSurjective_detLineGluingEquiv_symm_tmul_symm`). At the
-  boundary of a one-dimensional moduli space, for a rigid `u` (`D_u` bijective) and a cylinder `v`
-  of index one whose kernel is spanned by `ξ`, such as the infinitesimal translation `∂s v`, the
-  glued orientation of the line `ker D_{w_R}` is the one of the glued vector of `ξ`
-  (`TauCeti.SymplecticForm.coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_eq_ι`).
+  `coe_detLineEquivOfSurjective_detLineGluingEquiv_detLineEquivOfSurjective_symm_tmul` in the
+  namespace `ContinuousLinearMap`). For a rigid `u` (`D_u` bijective) and a cylinder `v` whose
+  kernel is one-dimensional, the isomorphism sends the canonical orientation of `det D_u` tensored
+  with any `ξ ∈ ker D_v` to the glued vector of `ξ`, an orientation of the line `ker D_{w_R}` when
+  `ξ ≠ 0` (`TauCeti.SymplecticForm.coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_eq_ι`). The
+  intended application is the boundary of a one-dimensional moduli space, with `v` of index one
+  and `ξ` the infinitesimal translation `∂s v`.
 
 The comparison of this orientation with the orientation of the one-dimensional moduli space
 induced by the gluing parameter, which needs the moduli space itself, and orientations of pieces
@@ -83,12 +85,12 @@ that are not regular, are not treated here.
 * `TauCeti.SymplecticForm.eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul`: for
   long necks the gluing isomorphisms of any two right inverses of bounded norm differ by a positive
   factor.
-* `TauCeti.SymplecticForm.coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_symm_tmul_symm`: the
-  gluing isomorphism sends the orientations of the kernels of the pieces to the orientation of the
-  glued kernel basis.
+* `coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_detLineEquivOfSurjective_symm_tmul`, in
+  `TauCeti.SymplecticForm`: the gluing isomorphism sends the orientations of the kernels of the
+  pieces to the orientation of the glued kernel basis.
 * `TauCeti.SymplecticForm.coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_eq_ι`: for a rigid
-  pair of pants and a cylinder with one-dimensional kernel spanned by `ξ`, the glued orientation is
-  the glued vector of `ξ`.
+  pair of pants and a cylinder with one-dimensional kernel, the gluing isomorphism sends the
+  canonical orientation of `det D_u` tensored with `ξ ∈ ker D_v` to the glued vector of `ξ`.
 
 ## References
 
@@ -575,7 +577,7 @@ and `D_{w_R}` are onto, so their determinant lines are those of their kernels
 of `(a i, 0)`, for the first `dim ker D_u` indices, and of `(0, b i)` for the others, projected to
 `ker D_{w_R}` along the range of `Q`. Then the gluing isomorphism sends `a₁ ∧ ⋯ ∧ aₙ` tensored with
 `b₁ ∧ ⋯ ∧ bₘ` to `c₁ ∧ ⋯ ∧ cₙ₊ₘ`, with no sign. -/
-theorem coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_symm_tmul_symm
+theorem coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_detLineEquivOfSurjective_symm_tmul
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ}
     (q : Puncture) (hHs : ContDiff ℝ 2 (uncurry (H q))) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -664,7 +666,7 @@ theorem coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_symm_tmul_symm
     LinearEquiv.coe_detLineCongr,
     -- The gluing isomorphism of the operators of the coefficient fields sends the transported
     -- kernel bases to the glued basis.
-    coe_detLineEquivOfSurjective_detLineGluingEquiv_symm_tmul_symm hA₁ hA₂
+    coe_detLineEquivOfSurjective_detLineGluingEquiv_detLineEquivOfSurjective_symm_tmul hA₁ hA₂
       (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω q R hQ).surjective _ hU hU
       (by rw [floerConformalSobolevOperator_def]) (by rw [hker])
       (fun k ↦ ⟨(a k : _), by simpa [floerConformalSobolevOperator_def] using (a k).property⟩)
@@ -691,16 +693,19 @@ theorem coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_symm_tmul_symm
       simp only [LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearEquiv.ofSubmodules_apply,
         LinearEquiv.refl_apply]))
 
-/-- **The glued orientation along a rigid pair of pants and an index-one cylinder.** At the boundary
-of a one-dimensional moduli space of pairs of pants, a rigid regular pair of pants `u` (with `D_u`
-bijective) carries a Floer cylinder `v` of index one broken off its end `q`, whose kernel is a line
-spanned by `ξ`, for instance by the translation vector `∂s v`. Then the gluing isomorphism sends the
-canonical orientation of `det D_u` (`LinearMap.detLineEquivOfBijective`) tensored with the
-orientation `ξ` of `ker D_v` to the orientation of the line `ker D_{w_R}` given by the glued vector
-`p - Q (D_{w_R} p)`, `p` the pregluing of `(0, ξ)`: the glued orientation of the one-dimensional
-moduli space is the one of the glued infinitesimal translation. This is
-`TauCeti.SymplecticForm.coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_symm_tmul_symm` for the
-empty basis of `ker D_u` and the basis `ξ` of `ker D_v`. -/
+/-- **The gluing isomorphism along a rigid pair of pants and a cylinder with a line of kernel.**
+Let `u` be a pair of pants with `D_u` bijective and `v` a cylinder at its end `q` with `D_v` onto
+and `ker D_v` one-dimensional, and let `ξ ∈ ker D_v` be arbitrary. Then the gluing isomorphism sends
+the canonical orientation of `det D_u` (`LinearMap.detLineEquivOfBijective`) tensored with `ξ`, read
+in `det D_v` through `LinearMap.detLineEquivOfSurjective`, to the glued vector
+`p - Q (D_{w_R} p)` in the line `ker D_{w_R}`, where `p` is the pregluing of `(0, ξ)`. When
+`ξ ≠ 0` both sides are orientations. This is
+`coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_detLineEquivOfSurjective_symm_tmul`
+for the empty family in `ker D_u` and the family `ξ` in `ker D_v`.
+
+The intended application, not proved here, is the boundary of a one-dimensional moduli space of
+pairs of pants: for `u` rigid, `v` of index one and `ξ` the translation vector `∂s v`, it compares
+the glued orientation with the glued infinitesimal translation. -/
 theorem coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_eq_ι
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ}
     (q : Puncture) (hHs : ContDiff ℝ 2 (uncurry (H q))) {Jq : ℝ → V → AlmostComplexStructure V}
@@ -758,8 +763,9 @@ theorem coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_eq_ι
       (LinearMap.detLineEquivOfSurjective_symm_apply hDu.2 _ _ 0
         (TauCeti.detLineEquivOfFinrankEqZero_ιMulti _ 0)).symm
   rw [hu₀,
-    coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_symm_tmul_symm ω q hHs hJq x hv hvB hDu.2
-      hDv R hQ h _ _ (fun _ ↦ (ω.floerConformalSobolevOperator thricePuncturedSphereReal
+    coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_detLineEquivOfSurjective_symm_tmul ω q hHs
+      hJq x hv hvB hDu.2 hDv R hQ h _ _
+      (fun _ ↦ (ω.floerConformalSobolevOperator thricePuncturedSphereReal
         cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
           (preglueEnd q x u v R)).projKerOfRightInverse Q hQ
         (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) (farEndTransfer q) R

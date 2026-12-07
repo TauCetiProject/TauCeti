@@ -15,29 +15,34 @@ determinant line of its kernel (`LinearMap.detLineEquivOfSurjective`), so an ori
 an orientation of `ker D`, given by an ordered basis. The determinant-line isomorphisms of
 transport, stabilization and gluing (`LinearMap.detLineCongr`,
 `ContinuousLinearMap.detLineStabilizationEquiv`, `ContinuousLinearMap.detLineGluingEquiv`) are
-built from cokernels and stabilized operators. This file computes them on kernels when the
-operators are onto and the stabilizing spaces are zero-dimensional, as for regular pieces
-stabilized by the zero maps on `Unit`.
+built from cokernels and stabilized operators. This file computes stabilization and gluing on
+kernels when the operators are onto and the stabilizing spaces are zero-dimensional, as for regular
+pieces stabilized by the zero maps on `Unit`, using the facts below that live with the objects they
+concern.
 
 * **Transport.** Along a commuting square of isomorphisms between surjective maps, transport of
   determinant lines is transport of the kernel lines along the restricted isomorphism
   (`LinearMap.detLineEquivOfSurjective_detLineCongr`,
-  `LinearMap.detLineCongr_detLineEquivOfSurjective_symm`).
+  `LinearMap.detLineCongr_detLineEquivOfSurjective_symm`, in
+  `TauCeti.LinearAlgebra.Determinant.Line`).
 * **Stabilization by no directions.** If `Λ` is zero-dimensional and `D₁.coprod D₂` is onto, then
   `D₁` is onto (`ContinuousLinearMap.surjective_of_surjective_coprod_of_finrank_eq_zero`), the
   embedding `x ↦ (x, 0)` identifies the kernels
-  (`ContinuousLinearMap.finrank_ker_coprod_of_finrank_eq_zero`), and the normalized
-  stabilization isomorphism sends `(u₁, 0) ∧ ⋯ ∧ (uₙ, 0)` to `u₁ ∧ ⋯ ∧ uₙ`
+  (`ContinuousLinearMap.finrank_ker_coprod_of_finrank_eq_zero`; both in
+  `TauCeti.Analysis.Fredholm.Parametric`), and the normalized stabilization isomorphism sends
+  `(u₁, 0) ∧ ⋯ ∧ (uₙ, 0)` to `u₁ ∧ ⋯ ∧ uₙ`
   (`ContinuousLinearMap.detLineStabilizationEquiv_tmul_of_finrank_eq_zero`, and in the form used
   for gluing `detLineEquivOfSurjective_symm_eq_detLineStabilizationEquiv_of_finrank_eq_zero`, in
   the namespace `ContinuousLinearMap`).
   The trivializations of the determinant lines of zero-dimensional spaces multiply to that of
-  their product (`TauCeti.detLineDualProdEquiv_detLineEquivOfFinrankEqZero`).
+  their product (`TauCeti.detLineDualProdEquiv_detLineEquivOfFinrankEqZero`, in
+  `TauCeti.LinearAlgebra.Determinant.DirectSum`).
 * **Gluing surjective operators.** If moreover the glued operator `D` is onto, then gluing along
   an isomorphism `g : K₁ × K₂ ≃ K` of stabilized kernels sends the orientation `a₁ ∧ ⋯ ∧ aₙ` of
   `ker D₁` and `b₁ ∧ ⋯ ∧ bₘ` of `ker D₂` to the orientation of `ker D` given by the glued basis
   `g (a₁, 0), …, g (aₙ, 0), g (0, b₁), …, g (0, bₘ)`, in this order and with no sign
-  (`ContinuousLinearMap.coe_detLineEquivOfSurjective_detLineGluingEquiv_symm_tmul_symm`).
+  (`coe_detLineEquivOfSurjective_detLineGluingEquiv_detLineEquivOfSurjective_symm_tmul`,
+  in the namespace `ContinuousLinearMap`).
 
 So for regular pieces the glued orientation is the one of the glued kernel basis. This is how
 orientations of zero- and one-dimensional moduli spaces, which are kernels of surjective linearized
@@ -47,8 +52,9 @@ operators, are compared at their broken ends.
 
 * `ContinuousLinearMap.detLineStabilizationEquiv_tmul_of_finrank_eq_zero`: the normalized
   stabilization isomorphism of a surjective operator by a zero-dimensional space, on kernels.
-* `ContinuousLinearMap.coe_detLineEquivOfSurjective_detLineGluingEquiv_symm_tmul_symm`: the gluing
-  isomorphism of surjective operators with zero-dimensional stabilizers, on kernel bases.
+* `coe_detLineEquivOfSurjective_detLineGluingEquiv_detLineEquivOfSurjective_symm_tmul`, in
+  the namespace `ContinuousLinearMap`: the gluing isomorphism of surjective operators with
+  zero-dimensional stabilizers, on kernel bases.
 
 ## References
 
@@ -62,82 +68,6 @@ public section
 
 open Module TensorProduct
 
-namespace TauCeti
-
-variable {K V₁ V₂ : Type*} [Field K] [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂] [Module K V₂]
-  [FiniteDimensional K V₁] [FiniteDimensional K V₂]
-
-/-- **Trivializations of determinant lines of zero-dimensional spaces multiply.** For
-zero-dimensional `V₁` and `V₂`, the product (`TauCeti.detLineDualProdEquiv`) of the trivializations
-of `det V₁` and `det V₂` (`TauCeti.detLineEquivOfFinrankEqZero`), each the functional taking the
-value `1` at the empty exterior product, is the trivialization of `det (V₁ × V₂)`. -/
-theorem detLineDualProdEquiv_detLineEquivOfFinrankEqZero (h₁ : finrank K V₁ = 0)
-    (h₂ : finrank K V₂ = 0) (h : finrank K (V₁ × V₂) = 0) :
-    detLineDualProdEquiv K V₁ V₂ ((detLineEquivOfFinrankEqZero h₁).toLinearMap ⊗ₜ
-      (detLineEquivOfFinrankEqZero h₂).toLinearMap) =
-      (detLineEquivOfFinrankEqZero h).toLinearMap := by
-  refine LinearMap.ext fun t ↦ ?_
-  obtain ⟨t, rfl⟩ := (detLineProdEquiv K V₁ V₂).surjective t
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht => simp only [map_add, hs, ht]
-  | tmul c₁ c₂ =>
-    obtain ⟨r₁, rfl⟩ : ∃ r : K, c₁ = r • exteriorPower.ιMulti K _ 0 :=
-      ⟨_, (detLineEquivOfFinrankEqZero_smul_ιMulti h₁ c₁ 0).symm⟩
-    obtain ⟨r₂, rfl⟩ : ∃ r : K, c₂ = r • exteriorPower.ιMulti K _ 0 :=
-      ⟨_, (detLineEquivOfFinrankEqZero_smul_ιMulti h₂ c₂ 0).symm⟩
-    -- The product of the empty exterior products is the empty exterior product.
-    have h0 : detLineProdEquiv K V₁ V₂
-        (exteriorPower.ιMulti K _ 0 ⊗ₜ exteriorPower.ιMulti K _ 0) =
-          exteriorPower.ιMulti K _ 0 := by
-      refine Subtype.ext ?_
-      rw [coe_detLineProdEquiv_tmul_eq_mul, exteriorPower.ιMulti_apply_coe,
-        exteriorPower.ιMulti_apply_coe, exteriorPower.ιMulti_apply_coe,
-        ExteriorAlgebra.ιMulti_of_eq_zero h, ExteriorAlgebra.ιMulti_of_eq_zero h₁,
-        ExteriorAlgebra.ιMulti_of_eq_zero h₂, map_one, map_one, one_mul]
-    rw [TensorProduct.smul_tmul_smul, map_smul, map_smul, map_smul, detLineDualProdEquiv_tmul_apply,
-      h0]
-    simp [detLineEquivOfFinrankEqZero_ιMulti]
-
-end TauCeti
-
-namespace LinearMap
-
-variable {R M N M' N' : Type*} [CommRing R] [Nontrivial R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N] [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
-  {f : M →ₗ[R] N} {g : M' →ₗ[R] N'}
-
-/-- **Transport between surjective maps, on kernels.** For surjective `f` and `g` and a commuting
-square `g ∘ e₁ = e₂ ∘ f` of linear isomorphisms, the transport of determinant lines along the
-square (`LinearMap.detLineCongr`), read on kernels through `LinearMap.detLineEquivOfSurjective`, is
-the transport of the kernel line along the restriction of `e₁` to kernels: the cokernels are zero
-and contribute nothing. -/
-theorem detLineEquivOfSurjective_detLineCongr (hf : Function.Surjective f)
-    (hg : Function.Surjective g) (e₁ : M ≃ₗ[R] M') (e₂ : N ≃ₗ[R] N')
-    (h : g ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f) (y : f.detLine) :
-    detLineEquivOfSurjective hg (f.detLineCongr e₁ e₂ h y) =
-      LinearEquiv.detLineCongr
-        (e₁.ofSubmodules _ _ (f.map_ker_eq_ker_of_comp_eq e₁.surjective e₂.injective h))
-        (detLineEquivOfSurjective hf y) := by
-  obtain ⟨x, rfl⟩ := (detLineEquivOfSurjective hf).symm.surjective y
-  rw [LinearEquiv.apply_symm_apply, detLineEquivOfSurjective_symm_apply hf x _ 0
-      (TauCeti.detLineEquivOfFinrankEqZero_ιMulti
-        (finrank_quotient_range_eq_zero_of_surjective hf) 0), detLineCongr_tmul,
-    detLineEquivOfSurjective_tmul_ιMulti hg _ _ 0]
-  simp [LinearEquiv.detLineCongr_symm, TauCeti.detLineEquivOfFinrankEqZero_ιMulti]
-
-/-- `LinearMap.detLineEquivOfSurjective_detLineCongr` for the inverse of the identification of
-`det f` with the determinant line of `ker f`. -/
-theorem detLineCongr_detLineEquivOfSurjective_symm (hf : Function.Surjective f)
-    (hg : Function.Surjective g) (e₁ : M ≃ₗ[R] M') (e₂ : N ≃ₗ[R] N')
-    (h : g ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f) (x : TauCeti.detLine R (ker f)) :
-    f.detLineCongr e₁ e₂ h ((detLineEquivOfSurjective hf).symm x) =
-      (detLineEquivOfSurjective hg).symm (LinearEquiv.detLineCongr
-        (e₁.ofSubmodules _ _ (f.map_ker_eq_ker_of_comp_eq e₁.surjective e₂.injective h)) x) := by
-  rw [LinearEquiv.eq_symm_apply, detLineEquivOfSurjective_detLineCongr hf hg,
-    LinearEquiv.apply_symm_apply]
-
-end LinearMap
-
 namespace ContinuousLinearMap
 
 section Stabilization
@@ -146,29 +76,6 @@ variable {𝕜 E Λ F : Type*} [Field 𝕜] [AddCommGroup E] [Module 𝕜 E] [To
   [AddCommGroup Λ] [Module 𝕜 Λ] [TopologicalSpace Λ] [AddCommGroup F] [Module 𝕜 F]
   [TopologicalSpace F] [ContinuousAdd F] {D₁ : E →L[𝕜] F} {D₂ : Λ →L[𝕜] F}
   [FiniteDimensional 𝕜 Λ]
-
-/-- **A stabilization by no directions.** If `Λ` is zero-dimensional and `D₁.coprod D₂` is onto,
-then so is `D₁`, since `D₂` is zero. -/
-theorem surjective_of_surjective_coprod_of_finrank_eq_zero
-    (h : Function.Surjective (D₁.coprod D₂)) (hΛ : finrank 𝕜 Λ = 0) : Function.Surjective D₁ := by
-  have : Subsingleton Λ := Module.finrank_zero_iff.mp hΛ
-  intro y
-  obtain ⟨⟨x, l⟩, rfl⟩ := h y
-  exact ⟨x, by simp [Subsingleton.elim l 0]⟩
-
-variable (D₁ D₂) in
-/-- **The kernel of a stabilization by no directions.** If `Λ` is zero-dimensional, the embedding
-`x ↦ (x, 0)` (`ContinuousLinearMap.kerCoprodHom`) of the kernel of `D₁` into that of
-`D₁.coprod D₂` is onto, so the two kernels have the same dimension. -/
-theorem finrank_ker_coprod_of_finrank_eq_zero (hΛ : finrank 𝕜 Λ = 0) :
-    finrank 𝕜 (D₁.coprod D₂).ker = finrank 𝕜 D₁.ker := by
-  have : Subsingleton Λ := Module.finrank_zero_iff.mp hΛ
-  refine (LinearEquiv.ofBijective (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker)
-    ⟨kerCoprodHom_injective D₁ D₂, fun v ↦ ?_⟩).finrank_eq.symm
-  have hv : v ∈ LinearMap.range (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker) := by
-    rw [range_kerCoprodHom]
-    exact Subsingleton.elim _ _
-  exact hv
 
 variable [FiniteDimensional 𝕜 D₁.ker]
 
@@ -267,7 +174,7 @@ Let `x₁ = a₁ ∧ ⋯ ∧ aₙ` and `x₂ = b₁ ∧ ⋯ ∧ bₘ` be element
 `(u i, 0) = g (aᵢ, 0)` for the first `n` indices and `(u i, 0) = g (0, bᵢ)` for the last `m`, where
 `(a, 0)` and `(b, 0)` are the images of `a ∈ ker D₁` and `b ∈ ker D₂` in the stabilized kernels.
 Then the gluing isomorphism along `g` sends `x₁ ⊗ x₂` to `u₁ ∧ ⋯ ∧ uₙ₊ₘ`, with no sign. -/
-theorem coe_detLineEquivOfSurjective_detLineGluingEquiv_symm_tmul_symm
+theorem coe_detLineEquivOfSurjective_detLineGluingEquiv_detLineEquivOfSurjective_symm_tmul
     (h₁ : Function.Surjective (D₁.coprod ι₁))
     (h₂ : Function.Surjective (D₂.coprod ι₂)) (h : Function.Surjective (D.coprod j))
     (g : ((D₁.coprod ι₁).ker × (D₂.coprod ι₂).ker) ≃ₗ[𝕜] (D.coprod j).ker)
