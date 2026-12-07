@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Prod.Shear
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
+import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
 # Block-triangular parametrization of pointwise fixing subgroups
@@ -44,26 +45,6 @@ section FixingSubgroup
 variable {k V W : Type*} [CommRing k] [AddCommGroup V] [Module k V]
   [AddCommGroup W] [Module k W] {H : Submodule k V}
 
-/-- The complement `Z = e.symm ({0} × W)` of `H` induced by `e : V ≃ₗ[k] H × W`, together with
-`IsCompl H Z` and the linear equivalence `W ≃ₗ[k] Z`. -/
-private lemma exists_isCompl_equiv (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 0)) :
-    ∃ (Z : Submodule k V) (hHZ : IsCompl H Z) (eW : W ≃ₗ[k] Z),
-      ∀ (h : H) (w : W), (H.prodEquivOfIsCompl Z hHZ) (h, eW w) = e.symm (h, w) := by
-  let j : W →ₗ[k] V := e.symm.toLinearMap.comp (LinearMap.inr k H W)
-  have hj : Function.Injective j := e.symm.injective.comp fun _ _ h ↦ by simpa using h
-  have hH : (LinearMap.range (LinearMap.inl k H W)).map e.symm.toLinearMap = H := by
-    ext v
-    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap]
-    exact ⟨fun ⟨_, ⟨h, rfl⟩, hv⟩ ↦ by simp [← hv, e.symm_apply_eq.mpr (he h).symm],
-      fun hv ↦ ⟨(⟨v, hv⟩, 0), ⟨⟨v, hv⟩, rfl⟩, e.symm_apply_eq.mpr (he ⟨v, hv⟩).symm⟩⟩
-  have hHZ : IsCompl H (LinearMap.range j) := by
-    have hc := (Submodule.orderIsoMapComap e.symm).isCompl (LinearMap.isCompl_range_inl_inr (R := k)
-      (M := H) (M₂ := W))
-    simpa [Submodule.orderIsoMapComap_apply, hH, ← LinearMap.range_comp, j] using hc
-  refine ⟨LinearMap.range j, hHZ, LinearEquiv.ofInjective j hj, fun h w ↦ e.injective ?_⟩
-  rw [Submodule.coe_prodEquivOfIsCompl', map_add, he, LinearEquiv.ofInjective_apply]
-  simp [j]
-
 /-- Forward map of `fixingSubgroupEquivProd`: conjugates `blockTriangularUnit 1 g x` along `e`. -/
 private noncomputable def fixingBlockParam (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 0))
     (p : (Module.End k W)ˣ × (W →ₗ[k] H)) : fixingSubgroup (Module.End k V)ˣ (H : Set V) :=
@@ -94,7 +75,7 @@ private lemma fixingBlockParam_eq_blockUnit (e : V ≃ₗ[k] H × W) (he : ∀ h
 /-- Injectivity of `fixingBlockParam`, transported from `Submodule.stabilizerBlockEquiv`. -/
 private lemma fixingBlockParam_injective (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 0)) :
     Function.Injective (fixingBlockParam e he) := by
-  obtain ⟨Z, hHZ, eW, heW⟩ := exists_isCompl_equiv e he
+  obtain ⟨Z, hHZ, eW, heW⟩ := e.exists_isCompl_of_prod he
   let φ (g : (Module.End k W)ˣ) : (Module.End k Z)ˣ :=
     LinearMap.GeneralLinearGroup.ofLinearEquiv
       (eW.symm ≪≫ₗ LinearMap.GeneralLinearGroup.toLinearEquiv g ≪≫ₗ eW)
@@ -117,7 +98,7 @@ private lemma fixingBlockParam_injective (e : V ≃ₗ[k] H × W) (he : ∀ h : 
 automorphisms whose `H`-block is `1`. -/
 private lemma fixingBlockParam_surjective (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 0)) :
     Function.Surjective (fixingBlockParam e he) := by
-  obtain ⟨Z, hHZ, eW, heW⟩ := exists_isCompl_equiv e he
+  obtain ⟨Z, hHZ, eW, heW⟩ := e.exists_isCompl_of_prod he
   rintro ⟨u, hu⟩
   -- Every pointwise fixer of `H` stabilizes `H` as a submodule.
   have hstab : u ∈ MulAction.stabilizer (Module.End k V)ˣ H := by
