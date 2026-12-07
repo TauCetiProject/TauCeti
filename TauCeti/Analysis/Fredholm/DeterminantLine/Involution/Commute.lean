@@ -38,10 +38,24 @@ An `s`-independent operator complex linear for `J` is complex linear for both, s
 to the paired modes carries the complex orientation of `J` and that of the mode rotation, and this
 file computes the sign between them.
 
+The same comparison orients a compact perturbation `B` of `A` that is complex linear for `K`, `K'`
+but not for `J`, `J'`: its canonical orientation, transported from the complex orientation of `A`
+for `J`, `J'`, is `(-1) ^ (k₊ + c₊)` times its complex orientation for `K`, `K'`. This is the case
+of the normal operator `∂bar + ν + μ conj` of a torus twisted by a sign character of a double cover
+that is not pulled back from the base: with `σ` the deck translation, `∂bar + ν` commutes with `σ`
+and `μ conj` anticommutes with it, so the operator is complex linear for `K = -i σ`. When `A₊`
+has index `0` the determinant sign of `B` is then never `-1`.
+
 ## Main results
 
 * `TauCeti.IsComplexLinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_of_commute`: the complex
   orientations of `det A` for `(J, J')` and for `(K, K')` differ by `(-1) ^ (k₊ + c₊)`.
+* `TauCeti.IsComplexLinearMap.canonicalDetLineOrientation_eq_neg_one_pow_smul_of_commute`: the
+  canonical orientation of an operator complex linear for `(K, K')` is `(-1) ^ (k₊ + c₊)` times
+  its complex orientation for `(K, K')`.
+* `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_ne_neg_one_of_comp_eq`: if
+  `B (J (σE x)) = J' (σF (B x))` and the invariant part of `A` has index `0`, the determinant sign
+  of `B` is not `-1`.
 
 The algebra of the involutions, that `J K` is an involution commuting with `J` and `K` on whose
 eigenspaces `K = ±J`, and that `A` intertwines `J K` and `J' K'`, is in
@@ -123,5 +137,123 @@ theorem IsComplexLinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_of_commute 
   rw [← TensorProduct.smul_tmul', map_smul] at hK
   rw [smul_comm]
   exact hK.smul hc
+
+/-! ### Canonical orientations of operators complex linear for a second structure -/
+
+section Canonical
+
+variable [CompleteSpace E] [CompleteSpace F]
+
+/-- **The canonical orientation through a second complex structure.** Let `A` be a Fredholm
+operator complex linear for `J`, `J'` and for `K`, `K'`, where `J` commutes with `K` and `J'` with
+`K'`, let `B` differ from `A` by a compact operator, and let `B` be complex linear for `K`, `K'`
+but not necessarily for `J`, `J'`. Then the canonical orientation of `B`, the complex orientation
+of `A` for `J`, `J'` transported along the segment from `A` to `B`
+(`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`), is `(-1) ^ (k₊ + c₊)` times the
+complex orientation of `B` for `K`, `K'`, where `2 k₊` and `2 c₊` are the real dimensions of the
+kernel and the cokernel of the restriction `A₊` of `A` to the `1`-eigenspaces of `σE = J K` and
+`σF = J' K'`, the sign by which the two complex orientations of `A` differ
+(`IsComplexLinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_of_commute`).
+
+This orients an operator `∂bar + ν + μ conj` whose antilinear term anticommutes with an involution
+commuting with `∂bar + ν`: with `J` multiplication by `i` and `σE`, `σF` the involutions, the
+structures `K = -J σE` and `K' = -J' σF` make the whole operator complex linear. -/
+theorem IsComplexLinearMap.canonicalDetLineOrientation_eq_neg_one_pow_smul_of_commute
+    (hKc : Continuous K) {A B : E →L[ℝ] F} (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F))
+    (hAF : A.IsFredholm) (hBA : IsCompactOperator ⇑(B - A))
+    (hAK : IsComplexLinearMap K K' (A : E →ₗ[ℝ] F))
+    (hBK : IsComplexLinearMap K K' (B : E →ₗ[ℝ] F)) (hJK : ∀ x, J (K x) = K (J x))
+    (hJK' : ∀ y, J' (K' y) = K' (J' y)) (hσE : ∀ x, σE x = J (K x))
+    (hσF : ∀ y, σF y = J' (K' y)) [FiniteDimensional ℝ (LinearMap.ker (B : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (F ⧸ LinearMap.range (B : E →ₗ[ℝ] F))] :
+    hA.canonicalDetLineOrientation hAF hBA =
+      (-1 : ℝˣ) ^ (finrank ℝ (A.restrictEigenspace (coe_injective
+          (hA.comp_eq_comp_of_isComplexLinearMap hAK hσE hσF)) 1).ker / 2 +
+        finrank ℝ (eigenspace (σF : End ℝ F) 1 ⧸ (A.restrictEigenspace (coe_injective
+          (hA.comp_eq_comp_of_isComplexLinearMap hAK hσE hσF)) 1).range) / 2) •
+        hBK.complexDetLineOrientation := by
+  have := hAF.finite_ker
+  have := hAF.finite_coker
+  set n := finrank ℝ (A.restrictEigenspace (coe_injective
+      (hA.comp_eq_comp_of_isComplexLinearMap hAK hσE hσF)) 1).ker / 2 +
+    finrank ℝ (eigenspace (σF : End ℝ F) 1 ⧸ (A.restrictEigenspace (coe_injective
+      (hA.comp_eq_comp_of_isComplexLinearMap hAK hσE hσF)) 1).range) / 2 with hn
+  -- The complex orientations of `A` for the two pairs of structures differ by `(-1) ^ n`.
+  obtain ⟨z, hz, hz0⟩ := hA.exists_isComplexPositiveDetLine
+  have hzK := hz.neg_one_pow_smul_of_commute hAK hJK hJK' hσE hσF
+  rw [← hn] at hzK
+  have hcomplex : hA.complexDetLineOrientation =
+      (-1 : ℝˣ) ^ n • hAK.complexDetLineOrientation := by
+    rw [hA.complexDetLineOrientation_eq hz hz0, hAK.complexDetLineOrientation_eq hzK
+      (smul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) hz0), smul_rayOfNeZero]
+    congr 1
+    simp [Units.smul_def, smul_smul, ← mul_pow]
+  -- For `K`, `K'` the segment from `A` to `B` is complex linear, so the canonical orientation
+  -- built from `A` is the complex orientation of `B`.
+  have hBF : B.IsFredholm := by simpa using hAF.add_of_isCompactOperator hBA
+  have hcanK : hAK.canonicalDetLineOrientation hAF hBA = hBK.complexDetLineOrientation := by
+    rw [canonicalDetLineOrientation_congr hKc hAK hAF hBA hBK hBF (by simpa using
+      isCompactOperator_zero), canonicalDetLineOrientation_self]
+  rw [← hcanK]
+  exact hA.canonicalDetLineOrientation_eq_units_smul hAK hAF hBA hcomplex
+
+/-- **Operators whose antilinear part anticommutes with an involution have no negative sign.**
+Let `σE`, `σF` be continuous involutions commuting with almost complex structures `J` (continuous)
+and `J'`, let `A` be a Fredholm operator complex linear for `J`, `J'` and intertwining the
+involutions, and let `B` differ from `A` by a compact operator and satisfy
+`B (J (σE x)) = J' (σF (B x))`, as when the antilinear part of `B` anticommutes with the
+involutions and its complex-linear part commutes with them. If the restriction `A₊` of `A` to the
+`1`-eigenspaces of the involutions has kernel and cokernel of the same dimension, the determinant
+sign of the canonical orientation of `B` (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`)
+is not `-1`: it is `1` when `B` is bijective and `0` otherwise. Indeed `B` is complex linear for
+the almost complex structures `-J σE` and `-J' σF`, and its canonical orientation is its complex
+orientation for them
+(`IsComplexLinearMap.canonicalDetLineOrientation_eq_neg_one_pow_smul_of_commute`). -/
+theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_ne_neg_one_of_comp_eq
+    (hJc : Continuous J) (hσE : Function.Involutive σE) (hσF : Function.Involutive σF)
+    (hJE : ∀ x, σE (J x) = J (σE x)) (hJF : ∀ y, σF (J' y) = J' (σF y)) {A B : E →L[ℝ] F}
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hBA : IsCompactOperator ⇑(B - A)) (hAσ : A.comp σE = σF.comp A)
+    (hBσ : ∀ x, B (J (σE x)) = J' (σF (B x)))
+    (hind : finrank ℝ (A.restrictEigenspace hAσ 1).ker =
+      finrank ℝ (eigenspace (σF : End ℝ F) 1 ⧸ (A.restrictEigenspace hAσ 1).range)) :
+    (hA.canonicalDetLineOrientation hAF hBA).detLineSign ≠ -1 := by
+  -- The almost complex structures `K = -J σE` and `K' = -J' σF`, with `J K = σE`, `J' K' = σF`.
+  let K : AlmostComplexStructure E :=
+    { toLinearMap := J.toLinearMap ∘ₗ (-(σE : E →ₗ[ℝ] E))
+      square_neg := LinearMap.ext fun x ↦ by
+        simp [hJE, hσE x, AlmostComplexStructure.apply_apply] }
+  let K' : AlmostComplexStructure F :=
+    { toLinearMap := J'.toLinearMap ∘ₗ (-(σF : F →ₗ[ℝ] F))
+      square_neg := LinearMap.ext fun y ↦ by
+        simp [hJF, hσF y, AlmostComplexStructure.apply_apply] }
+  have hK (x : E) : K x = J (-σE x) := rfl
+  have hK' (y : F) : K' y = J' (-σF y) := rfl
+  have hBF : B.IsFredholm := by simpa using hAF.add_of_isCompactOperator hBA
+  have := hBF.finite_ker
+  have := hBF.finite_coker
+  have hA' := (isComplexLinearMap_iff_apply _ _ _).1 hA
+  have hAσ' (x : E) : A (σE x) = σF (A x) := congr($hAσ x)
+  have hAK : IsComplexLinearMap K K' (A : E →ₗ[ℝ] F) :=
+    (isComplexLinearMap_iff_apply _ _ _).2 fun x ↦ by
+      simp only [ContinuousLinearMap.coe_coe, hK, hK', map_neg, hA', hAσ']
+  have hBK : IsComplexLinearMap K K' (B : E →ₗ[ℝ] F) :=
+    (isComplexLinearMap_iff_apply _ _ _).2 fun x ↦ by
+      simp only [ContinuousLinearMap.coe_coe, hK, hK', map_neg, hBσ]
+  -- The sign `(-1) ^ (k₊ + c₊)` is `1`, as `k₊ = c₊`.
+  rw [hA.canonicalDetLineOrientation_eq_neg_one_pow_smul_of_commute (K := K) (K' := K') (σE := σE)
+    (σF := σF) (hJc.comp σE.continuous.neg) hAF hBA hAK hBK
+    (fun x ↦ by simp only [hK, map_neg, hJE])
+    (fun y ↦ by simp only [hK', map_neg, hJF])
+    (fun x ↦ by simp [hK, AlmostComplexStructure.apply_apply])
+    (fun y ↦ by simp [hK', AlmostComplexStructure.apply_apply]), hind, Even.neg_one_pow ⟨_, rfl⟩,
+    one_smul]
+  by_cases hb : Function.Bijective B
+  · rw [hBK.detLineSign_complexDetLineOrientation_of_bijective hb]
+    decide
+  · rw [Module.Ray.detLineSign_of_not_bijective hb]
+    decide
+
+end Canonical
 
 end TauCeti

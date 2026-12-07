@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
@@ -182,6 +183,14 @@ The index type `α` may be infinite, and then the rank is `n`.
   points the rectangular Vandermonde matrix with `n` columns has trivial kernel.
 * `Matrix.rank_rectVandermonde_one`: **the rank of a rectangular Vandermonde matrix**
   `rectVandermonde v 1 n` of distinct points is `min n |α|`.
+* `Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul_prod_coeff`: over any commutative
+  ring, the determinant of the evaluation matrix of polynomials `p j` with `(p j).natDegree ≤ j`
+  is `det (vandermonde v) * ∏ i, (p i).coeff i`.
+* `TauCeti.det_eval_eq_zero_of_card_lt_of_forall_support_subset`: over any commutative ring, an
+  evaluation matrix `(Q j).eval (α i)` has zero determinant when a finset `s` of cardinality
+  strictly greater than `t.card` indexes polynomials `Q j` each with `support ⊆ t`.
+* `Nat.Prime.not_natCast_dvd_det_vandermonde_of_injective`: for a prime `p`, if `γ : Fin n → ℤ`
+  is injective modulo `p`, then `p` does not divide the Vandermonde determinant of `γ`.
 -/
 
 public section
@@ -817,3 +826,53 @@ theorem rank_rectVandermonde_one {v : α → K} (hv : Function.Injective v) (n :
       min_eq_right (Nat.cast_le.mpr hcard.le)]
 
 end Matrix
+
+/-- For any family of polynomials `p : Fin n → R[X]` over a commutative ring `R` satisfying
+`(p i).natDegree ≤ i`, the determinant of the evaluation matrix `((p j).eval (v i))` equals
+`det (vandermonde v)` times the product of the degree-`i` coefficients `(p i).coeff i`. -/
+theorem _root_.Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul_prod_coeff {R : Type*}
+    [CommRing R] {n : ℕ} (v : Fin n → R) (p : Fin n → Polynomial R)
+    (hdeg : ∀ i, (p i).natDegree ≤ i) :
+    (Matrix.of fun i j : Fin n ↦ (p j).eval (v i)).det =
+      (Matrix.vandermonde v).det * ∏ i : Fin n, (p i).coeff i := by
+  rw [Matrix.eval_matrixOfPolynomials_eq_vandermonde_mul_matrixOfPolynomials v p hdeg,
+    Matrix.det_mul, Matrix.det_of_isUpperTriangular
+      (Matrix.matrixOfPolynomials_isUpperTriangular p hdeg)]
+  simp only [Matrix.of_apply]
+
+namespace TauCeti
+
+/-- If a finset `s : Finset ι` of cardinality strictly greater than `t.card` indexes polynomials in
+a family `Q : ι → Polynomial R` over a commutative ring `R` each having `support ⊆ t`, then the
+evaluation matrix `(Q j).eval (α i)` has zero determinant. -/
+theorem det_eval_eq_zero_of_card_lt_of_forall_support_subset {R ι : Type*} [CommRing R]
+    [Fintype ι] [DecidableEq ι] (α : ι → R) (Q : ι → Polynomial R) {s : Finset ι}
+    {t : Finset ℕ} (hs : t.card < s.card) (hsupp : ∀ j ∈ s, (Q j).support ⊆ t) :
+    (Matrix.of fun i j ↦ (Q j).eval (α i)).det = 0 := by
+  rw [← Matrix.det_transpose, Matrix.transpose_of, ← Matrix.detRowAlternating_apply]
+  let e : t ≃ Fin t.card := t.equivFin
+  refine (Matrix.detRowAlternating (R := R) (n := ι)).map_eq_zero_of_mem_span
+    (fun d : Fin t.card ↦ fun i ↦ α i ^ (e.symm d : ℕ)) hs fun j hj ↦ ?_
+  have hrow : Function.swap (fun i j ↦ (Q j).eval (α i)) j =
+      ∑ d : Fin t.card, (Q j).coeff (e.symm d : ℕ) • (fun i ↦ α i ^ (e.symm d : ℕ)) := by
+    ext i
+    simp only [Function.swap, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    rw [Polynomial.eval_eq_sum,
+      Polynomial.sum_eq_of_subset (fun e a ↦ a * α i ^ e) (fun _ ↦ zero_mul _) (hsupp j hj),
+      ← Finset.sum_coe_sort t, ← Equiv.sum_comp e.symm]
+  rw [hrow]
+  exact Submodule.sum_mem _ fun d _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨d, rfl⟩)
+
+/-- If `γ : Fin n → ℤ` is injective modulo a prime `p`, then `p` does not divide the integer
+Vandermonde determinant of `γ`. -/
+theorem _root_.Nat.Prime.not_natCast_dvd_det_vandermonde_of_injective {p n : ℕ} (hp : p.Prime)
+    {γ : Fin n → ℤ} (hγ : Function.Injective fun i ↦ (γ i : ZMod p)) :
+    ¬ (p : ℤ) ∣ (Matrix.vandermonde γ).det := by
+  have : Fact p.Prime := ⟨hp⟩
+  intro hdvd
+  simp only [← ZMod.intCast_zmod_eq_zero_iff_dvd, Matrix.det_vandermonde, Int.cast_prod,
+    Int.cast_sub] at hdvd
+  rw [← Matrix.det_vandermonde] at hdvd
+  exact Matrix.det_vandermonde_ne_zero_iff.2 hγ hdvd
+
+end TauCeti

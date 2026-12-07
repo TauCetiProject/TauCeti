@@ -31,9 +31,11 @@ be used to test linear maps on the Weyl module.
 
 * `TauCeti.DualWeylModule.evalVector_map`: base change of evaluation vectors.
 * `TauCeti.DualWeylModule.evalVector_apply_highestWeight_of_blockTriangular`,
-  `TauCeti.DualWeylModule.evalVector_apply_eq_zero_of_blockTriangular`, and
-  `TauCeti.DualWeylModule.evalVector_of_blockTriangular`: upper triangular matrices scale
-  `evalVector μ hμ 1` by the product of diagonal powers.
+  `TauCeti.DualWeylModule.evalVector_apply_eq_zero_of_blockTriangular`,
+  `TauCeti.DualWeylModule.evalVector_of_blockTriangular`, and
+  `TauCeti.DualWeylModule.evalVector_one_eq_single_highestWeight`: upper triangular matrices scale
+  `evalVector μ hμ 1` by the product of diagonal powers, and `evalVector μ hμ 1` is
+  `Pi.single (highestWeight μ hμ) 1`.
 * `TauCeti.DualWeylModule.span_range_evalVector_eq_top`,
   `TauCeti.DualWeylModule.span_range_algebraMap_evalVector_eq_top`, and
   `TauCeti.DualWeylModule.eq_zero_of_dotProduct_evalVector_eq_zero`: evaluations on a box with

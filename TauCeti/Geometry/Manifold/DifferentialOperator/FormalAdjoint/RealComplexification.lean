@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
+public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification.Section
+public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification
 
 /-!
 # Formal adjoints of complexified operators for the complexified Riemannian metrics
@@ -22,9 +24,7 @@ complexified bundles `ℂ ⊗ V` and `ℂ ⊗ W` the real inner products of the 
 `D_ℂ` and `D'_ℂ` (`ContMDiffSection.complexifyLinearMap`) act on real and imaginary parts
 separately, so `∫ g_ℂ(D_ℂ u, v) dμ` is the sum of the integrals of `g(D s, s')` and `g(D t, t')`,
 and `D'_ℂ` is a formal adjoint of `D_ℂ`, as real operators
-(`LinearMap.IsFormalAdjoint.complexifyLinearMap`). This is the case of the inner products of the
-fibres of `LinearMap.IsFormalAdjoint.isFormalAdjoint_complexifyLinearMap`, which takes the metrics
-as data.
+(`LinearMap.IsFormalAdjoint.complexifyLinearMap`).
 
 This is how the formal adjoint of a complexified real operator enters the complex elliptic theory,
 whose formal adjoints are taken for real inner products invariant under multiplication by `i`.
@@ -73,16 +73,30 @@ theorem IsFormalAdjoint.complexifyLinearMap (h : D.IsFormalAdjoint D' μ) :
       (ContMDiffRiemannianMetric.ofInnerProductSpace I n G W).complexificationRealInnerProductSpace
     ((ContMDiffSection.complexifyLinearMap D).restrictScalars ℝ).IsFormalAdjoint
       ((ContMDiffSection.complexifyLinearMap D').restrictScalars ℝ) μ := by
-  -- The metric-data form `IsFormalAdjoint.isFormalAdjoint_complexifyLinearMap`, applied to the
-  -- inner products of the fibres, after reading `h` on the copies carrying these metrics.
-  refine IsFormalAdjoint.isFormalAdjoint_complexifyLinearMap
-    (isFormalAdjoint_iff.2 fun s t hst ↦ ?_)
-  obtain ⟨s, rfl⟩ := (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
-    (ContMDiffRiemannianMetric.ofInnerProductSpace I n F V).toContinuousRiemannianMetric).surjective
-      s
-  obtain ⟨t, rfl⟩ := (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
-    (ContMDiffRiemannianMetric.ofInnerProductSpace I n G W).toContinuousRiemannianMetric).surjective
-      t
-  simpa using h.integral_inner_eq (s := s) (t := t) (by simpa using hst)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := n) (F := F)
+    (V := V)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := n) (F := G)
+    (V := W)
+  let g := ContMDiffRiemannianMetric.ofInnerProductSpace I n F V
+  let g' := ContMDiffRiemannianMetric.ofInnerProductSpace I n G W
+  let : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] V x) := g.complexificationNormedAddCommGroup
+  let : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] V x) := g.complexificationRealInnerProductSpace
+  let : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] W x) := g'.complexificationNormedAddCommGroup
+  let : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] W x) := g'.complexificationRealInnerProductSpace
+  refine isFormalAdjoint_iff.2 fun s t _ ↦ ?_
+  simp only [LinearMap.restrictScalars_apply,
+    ContMDiffRiemannianMetric.complexificationRealInnerProductSpace_inner,
+    ContMDiffRiemannianMetric.complexification_inner,
+    ContMDiffRiemannianMetric.ofInnerProductSpace_inner, ← realPartLinearMap_apply,
+    ← imaginaryPartLinearMap_apply, realPartLinearMap_complexifyLinearMap,
+    imaginaryPartLinearMap_complexifyLinearMap]
+  -- Every smooth section over the compact `M` has compact support.
+  have hK (σ : Cₛ^∞⟮I; G, W⟯) : IsCompact σ.tsupport :=
+    (ContMDiffSection.isClosed_tsupport σ).isCompact
+  have hK' (σ : Cₛ^∞⟮I; F, V⟯) : IsCompact σ.tsupport :=
+    (ContMDiffSection.isClosed_tsupport σ).isCompact
+  rw [integral_add (integrable_inner (.inr (hK _))) (integrable_inner (.inr (hK _))),
+    integral_add (integrable_inner (.inl (hK' _))) (integrable_inner (.inl (hK' _))),
+    h.integral_inner_eq (.inr (hK _)), h.integral_inner_eq (.inr (hK _))]
 
 end LinearMap

@@ -84,7 +84,9 @@ isomorphism in the degrees around `j` identifies exactness at `j` of its source 
 (`HomologicalComplex.exactAt_iff_of_isIso_f`).
 Homology of complexes commutes with a functor preserving zero morphisms and homology
 (`CategoryTheory.Functor.mapHomologicalComplexCompHomologyFunctorIso`), the complex-level form of
-Mathlib's `CategoryTheory.ShortComplex.homologyFunctorIso`. Stated for the mapped complex, whose
+Mathlib's `CategoryTheory.ShortComplex.homologyFunctorIso`, and natural in the functor
+(`CategoryTheory.NatTrans.app_homology_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app`).
+Stated for the mapped complex, whose
 short complex in degree `i` is `(K.sc i).map F` only up to unfolding, it carries the class map of
 the mapped complex to the image of the class map
 (`CategoryTheory.Functor.homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_hom_app`,
@@ -804,6 +806,29 @@ lemma mapCyclesIso_inv_comp_cyclesMap_comp_mapCyclesIso_hom_comp_map_iCycles
 end Cycles
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.NatTrans
+
+variable {C : Type*} [Category* C] {D : Type*} [Category* D]
+  [HasZeroMorphisms C] [HasZeroMorphisms D] [CategoryWithHomology C] [CategoryWithHomology D]
+  {F G : C ⥤ D} [F.PreservesZeroMorphisms] [F.PreservesHomology]
+  [G.PreservesZeroMorphisms] [G.PreservesHomology] {ι : Type*} (c : ComplexShape ι) (i : ι)
+
+/-- `Functor.mapHomologicalComplexCompHomologyFunctorIso` is natural in the functor: under it, the
+component of `τ : F ⟶ G` at the homology of `K` is the map induced on homology by `τ` applied to
+`K` degreewise. This is `ShortComplex.homologyMap_mapNatTrans` stated for complexes. -/
+@[reassoc]
+theorem app_homology_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app (τ : F ⟶ G)
+    (K : HomologicalComplex C c) :
+    τ.app (K.homology i) ≫ (G.mapHomologicalComplexCompHomologyFunctorIso c i).inv.app K =
+      (F.mapHomologicalComplexCompHomologyFunctorIso c i).inv.app K ≫
+        HomologicalComplex.homologyMap ((NatTrans.mapHomologicalComplex τ c).app K) i := by
+  rw [Functor.mapHomologicalComplexCompHomologyFunctorIso_inv_app,
+    Functor.mapHomologicalComplexCompHomologyFunctorIso_inv_app]
+  -- The homology map of the complexes is that of the short complexes in degree `i`.
+  exact ((Iso.inv_comp_eq _).2 ((K.sc i).homologyMap_mapNatTrans τ)).symm
+
+end CategoryTheory.NatTrans
 
 /-! ### Augmented cochain complexes under functors -/
 

@@ -297,6 +297,14 @@ theorem measurableSet_setOf_eval (a : Atom L V) (b : Bool) :
     MeasurableSet {c : RelationalConfiguration L V | c.eval a = b} :=
   (measurable_eval a) (measurableSet_singleton b)
 
+/-- Finite cylinders, prescribing the answers to finitely many atoms, are measurable even when the
+language or carrier is uncountable. -/
+@[measurability]
+theorem measurableSet_setOf_forall_eval (s : Finset (Atom L V)) (f : Atom L V → Bool) :
+    MeasurableSet {c : RelationalConfiguration L V | ∀ a ∈ s, c.eval a = f a} := by
+  simp only [Set.ofPred_forall]
+  exact .biInter s.countable_toSet fun a _ => measurableSet_setOf_eval a (f a)
+
 /-- Building a configuration from its values at atoms is measurable. -/
 @[fun_prop]
 theorem measurable_mk : Measurable (mk : (Atom L V → Bool) → RelationalConfiguration L V) :=
