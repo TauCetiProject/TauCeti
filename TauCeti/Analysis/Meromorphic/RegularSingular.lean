@@ -26,7 +26,7 @@ For the holomorphically invertible representatives, see Jacques Sauloy,
 
 public noncomputable section
 
-open Matrix
+open CategoryTheory CategoryTheory.Limits Function Matrix MonoidalCategory
 open scoped Manifold
 
 namespace TauCeti
@@ -39,6 +39,40 @@ abbrev IsRegularSingular {q : ℂˣ}
     (M : FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom) : Prop :=
   M.HasInvariantLattice (τ := (meromorphicGerms.rescale q).toRingEquiv)
     ((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ))
+
+open holomorphicStructureSheaf
+
+variable {q : ℂˣ} {M N : FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom}
+
+/-- The direct sum of two regular singular q-difference modules is regular singular. -/
+theorem IsRegularSingular.biprod (hM : M.IsRegularSingular) (hN : N.IsRegularSingular) :
+    (M ⊞ N).IsRegularSingular :=
+  HasInvariantLattice.biprod (ρ := holomorphicStructureSheaf.rescale q)
+    (toMeromorphicGerms_rescale q) hM hN
+
+/-- The tensor product of two regular singular q-difference modules is regular singular. -/
+theorem IsRegularSingular.tensor (hM : M.IsRegularSingular) (hN : N.IsRegularSingular) :
+    (M ⊗ N).IsRegularSingular :=
+  HasInvariantLattice.tensor (ρ := holomorphicStructureSheaf.rescale q)
+    (toMeromorphicGerms_rescale q) hM hN
+
+/-- The dual of a regular singular q-difference module is regular singular. -/
+theorem IsRegularSingular.dual (hM : M.IsRegularSingular) :
+    letI := HasInvariantLattice.finiteDimensional hM
+    M.dual.IsRegularSingular :=
+  HasInvariantLattice.dual (τ := (meromorphicGerms.rescale q).toRingEquiv)
+    (ρ := holomorphicStructureSheaf.rescale q)
+    (toMeromorphicGerms_rescale q) hM
+
+/-- A difference submodule of a regular singular q-difference module is regular singular. -/
+theorem IsRegularSingular.of_injective (hN : N.IsRegularSingular) (f : M ⟶ N)
+    (hf : Injective f.hom.f) : M.IsRegularSingular :=
+  HasInvariantLattice.of_injective hN f hf
+
+/-- A quotient of a regular singular q-difference module is regular singular. -/
+theorem IsRegularSingular.of_surjective (hM : M.IsRegularSingular) (f : M ⟶ N)
+    (hf : Surjective f.hom.f) : N.IsRegularSingular :=
+  HasInvariantLattice.of_surjective hM f hf
 
 end FrobeniusModuleCat
 

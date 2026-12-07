@@ -26,12 +26,7 @@ namespace TauCeti.holomorphicStructureSheaf
 theorem rescale_mem_range_toMeromorphicGerms_iff (q : ℂˣ) (φ : meromorphicGerms ℂ 0) :
     meromorphicGerms.rescale q φ ∈ (toMeromorphicGerms 0).range ↔
       φ ∈ (toMeromorphicGerms 0).range := by
-  have hregular (ψ : meromorphicGerms ℂ 0) :
-      ψ ∈ (toMeromorphicGerms 0).range ↔ 0 ≤ meromorphicGerms.order ψ := by
-    obtain ⟨f, hf, rfl⟩ := meromorphicGerms.exists_mk ψ
-    rw [meromorphicGerms.order_mk, ← exists_toMeromorphicGerms_eq_iff hf, RingHom.mem_range]
-    exact exists_congr fun _ ↦ Subtype.ext_iff.trans (by rw [meromorphicGerms.coe_mk])
-  rw [hregular, hregular, meromorphicGerms.order_rescale]
+  simp only [mem_range_toMeromorphicGerms_iff_order_nonneg, meromorphicGerms.order_rescale]
 
 /-- Pullback by `z ↦ q * z` on the holomorphic stalk at zero. -/
 def rescale (q : ℂˣ) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.FractionRing
+public import TauCeti.Analysis.Meromorphic.OrderFiltration
 public import TauCeti.Analysis.Meromorphic.PrincipalPart
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Domain
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
@@ -25,8 +26,8 @@ punctured meromorphic germ, which defines an injective ring homomorphism
   function `f` is meromorphic at `a` when `(z - a) ^ n • f z` is analytic at `a` for some `n`.
 * `isFractionRing_meromorphicGerms`: consequently `meromorphicGerms ℂ a` is a fraction field of
   `𝒪_a`, so it is identified with `FractionRing 𝒪_a` by `IsFractionRing.algEquiv`.
-* `exists_toMeromorphicGerms_eq_iff`: a meromorphic germ comes from a holomorphic germ exactly when
-  its order at `a` is nonnegative.
+* `exists_toMeromorphicGerms_eq_iff` and `mem_range_toMeromorphicGerms_iff_order_nonneg`: a
+  meromorphic germ comes from a holomorphic germ exactly when its order at `a` is nonnegative.
 * `mem_range_toMeromorphicGerms_iff_exists_tendsto`: equivalently, exactly when it has a limit
   along the punctured neighbourhoods of `a`.
 * `evalInvSub_principalPart_add_toMeromorphicGerms_regularPart` and
@@ -95,6 +96,13 @@ theorem exists_toMeromorphicGerms_eq_iff {f : ℂ → ℂ} (hf : MeromorphicAt f
   · rintro ⟨g, hg, hfg⟩
     obtain ⟨s, hs⟩ := exists_toMeromorphicGerms_eq_of_analyticAt hg
     exact ⟨s, hs.trans (Germ.coe_eq.2 hfg.symm)⟩
+
+/-- A meromorphic germ comes from a holomorphic germ exactly when its order is nonnegative. -/
+theorem mem_range_toMeromorphicGerms_iff_order_nonneg {φ : meromorphicGerms ℂ a} :
+    φ ∈ (toMeromorphicGerms a).range ↔ 0 ≤ meromorphicGerms.order φ := by
+  obtain ⟨f, hf, rfl⟩ := meromorphicGerms.exists_mk φ
+  rw [meromorphicGerms.order_mk, ← exists_toMeromorphicGerms_eq_iff hf, RingHom.mem_range]
+  exact exists_congr fun _ ↦ Subtype.ext_iff.trans (by rw [meromorphicGerms.coe_mk])
 
 /-- **Regular germs are those with a limit.** A meromorphic germ at `a` comes from a holomorphic
 germ exactly when it has a limit along the punctured neighbourhoods of `a`. -/

@@ -45,6 +45,13 @@ def HasInvariantLattice (M : FrobeniusModuleCat (τ : K →+* K)) : Prop :=
 
 variable {R} {M N : FrobeniusModuleCat (τ : K →+* K)}
 
+/-- A witness for an invariant lattice consists of a full lattice and its stability under
+both the Frobenius and its inverse. -/
+theorem hasInvariantLattice_iff :
+    M.HasInvariantLattice R ↔ ∃ L : Submodule R M.carrier, L.IsFullLattice K ∧
+      Set.MapsTo M.frobenius L L ∧ Set.MapsTo M.frobeniusEquiv.symm L L :=
+  (Iff.rfl)
+
 /-- A difference module with a full invariant lattice is finite-dimensional. -/
 theorem HasInvariantLattice.finiteDimensional (hM : M.HasInvariantLattice R) :
     FiniteDimensional K M.carrier := by
@@ -78,6 +85,34 @@ section Matrix
 
 variable {ρ : R ≃+* R}
 variable (hρ : Semiconj (algebraMap R K) ρ τ)
+
+variable (M) in
+include hρ in
+/-- The Frobenius restricts to a semilinear automorphism of any submodule stable under both
+the Frobenius and its inverse. -/
+def restrictFrobeniusEquiv (L : Submodule R M.carrier)
+    (hF : Set.MapsTo M.frobenius L L) (hFinv : Set.MapsTo M.frobeniusEquiv.symm L L) :
+    L ≃ₛₗ[(ρ : R →+* R)] L where
+  toFun x := ⟨M.frobenius x, hF x.property⟩
+  invFun x := ⟨M.frobeniusEquiv.symm x, hFinv x.property⟩
+  left_inv x := Subtype.ext (M.frobeniusEquiv_symm_frobenius x)
+  right_inv x := Subtype.ext (M.frobenius_frobeniusEquiv_symm x)
+  map_add' x y := Subtype.ext (M.frobenius.map_add x y)
+  map_smul' r x := Subtype.ext (by
+    simp only [Submodule.coe_smul]
+    calc
+      M.frobenius (r • (x : M.carrier)) = τ (algebraMap R K r) • M.frobenius x := by
+        rw [← algebraMap_smul K r (x : M.carrier), LinearMap.map_smulₛₗ, RingEquiv.coe_toRingHom]
+      _ = ρ r • M.frobenius x := by rw [← hρ r, algebraMap_smul])
+
+variable (M) in
+/-- The restricted Frobenius agrees with the ambient Frobenius on elements of the submodule. -/
+@[simp]
+theorem coe_restrictFrobeniusEquiv_apply (L : Submodule R M.carrier)
+    (hF : Set.MapsTo M.frobenius L L) (hFinv : Set.MapsTo M.frobeniusEquiv.symm L L) (x : L) :
+    (M.restrictFrobeniusEquiv hρ L hF hFinv x : M.carrier) = M.frobenius x :=
+  (rfl)
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 include hρ in
@@ -88,20 +123,7 @@ theorem exists_systemMatrix_eq_map_of_invariant (L : Submodule R M.carrier) [L.I
     (b : Basis ι R L) :
     ∃ B : GL ι R, M.systemMatrix (b.extendOfIsFullLattice K) =
       GeneralLinearGroup.map (algebraMap R K) B := by
-  let F : L ≃ₛₗ[(ρ : R →+* R)] L :=
-    { toFun := fun x ↦ ⟨M.frobenius x, hF x.property⟩
-      invFun := fun x ↦ ⟨M.frobeniusEquiv.symm x, hFinv x.property⟩
-      left_inv := fun x ↦ Subtype.ext (M.frobeniusEquiv_symm_frobenius x)
-      right_inv := fun x ↦ Subtype.ext (M.frobenius_frobeniusEquiv_symm x)
-      map_add' := fun x y ↦ Subtype.ext (M.frobenius.map_add x y)
-      map_smul' := fun r x ↦ Subtype.ext (by
-        simp only [Submodule.coe_smul]
-        calc
-          M.frobenius (r • (x : M.carrier)) = τ (algebraMap R K r) • M.frobenius x := by
-            rw [← algebraMap_smul K r (x : M.carrier), LinearMap.map_smulₛₗ]
-            rfl
-          _ = ρ r • M.frobenius x := by
-            rw [← hρ r, algebraMap_smul]) }
+  let F := M.restrictFrobeniusEquiv hρ L hF hFinv
   let : IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap (ρ : R →+* R)
       (ModuleCat.of R L) (ModuleCat.of R L)).symm F.toLinearMap) :=
     (ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_iff ρ _).mpr F.bijective
@@ -113,8 +135,7 @@ theorem exists_systemMatrix_eq_map_of_invariant (L : Submodule R M.carrier) [L.I
       (P.frobenius_basis b j)
   calc
     M.frobenius (b.extendOfIsFullLattice K j) = (F (b j) : M.carrier) := by
-      rw [Basis.extendOfIsFullLattice_apply]
-      rfl
+      simp only [Basis.extendOfIsFullLattice_apply, F, coe_restrictFrobeniusEquiv_apply]
     _ = _ := by
       rw [hb, Submodule.coe_sum, ← map_inv]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -164,7 +185,8 @@ theorem invariant_span_of_systemMatrix_eq_map [FaithfulSMul R K]
     exact (b.mem_span_iff_repr_mem R y).mpr fun i ↦ ⟨_, (congrFun hy i).symm⟩
 
 include hρ in
-/-- An integral system matrix in a finite basis gives a full invariant lattice. -/
+/-- A system matrix in a finite basis that is invertible over `R` gives a full invariant
+lattice. Both the matrix and its inverse have coefficients in `R`. -/
 theorem hasInvariantLattice_of_systemMatrix_eq_map [FaithfulSMul R K]
     (b : Basis ι K M.carrier) (B : GL ι R)
     (hB : M.systemMatrix b = GeneralLinearGroup.map (algebraMap R K) B) :
@@ -232,8 +254,10 @@ theorem HasInvariantLattice.tensor (hM : M.HasInvariantLattice R)
 
 include hρ in
 /-- A difference module's dual has an invariant lattice when the original module does. -/
-theorem HasInvariantLattice.dual [Module.Finite K M.carrier] (hM : M.HasInvariantLattice R) :
+theorem HasInvariantLattice.dual (hM : M.HasInvariantLattice R) :
+    letI := hM.finiteDimensional
     M.dual.HasInvariantLattice R := by
+  have := hM.finiteDimensional
   obtain ⟨b, A, hA⟩ := hM.exists_systemMatrix_eq_map hρ
   refine hasInvariantLattice_of_systemMatrix_eq_map hρ b.dualBasis
     (GeneralLinearGroup.inverseTranspose A) (Units.ext ?_)
