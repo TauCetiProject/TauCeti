@@ -209,7 +209,8 @@ instance IsPruferDomain.valuationRing_localizationAtPrime [IsPruferDomain R] (P 
     (fun _ _ h => IsPruferDomain.isUnit_coeIdeal _ (Submodule.fg_span (Set.toFinite _)) h) P
 
 omit [IsDomain R] in
-/-- The step of `exists_dvd_mul_of_fg` for a sum of two ideals. -/
+/-- If `a₁ ∣ s₁ * x` for all `x ∈ I₁`, `a₂ ∣ s₂ * x` for all `x ∈ I₂` and `a₁ ∣ t * a₂`, then
+`a₁ ∣ s₁ * s₂ * t * x` for all `x ∈ I₁ ⊔ I₂`. -/
 private theorem dvd_mul_of_mem_sup {I₁ I₂ : Ideal R} {a₁ a₂ s₁ s₂ t : R}
     (h₁ : ∀ x ∈ I₁, a₁ ∣ s₁ * x) (h₂ : ∀ x ∈ I₂, a₂ ∣ s₂ * x) (ht : a₁ ∣ t * a₂) :
     ∀ x ∈ I₁ ⊔ I₂, a₁ ∣ s₁ * s₂ * t * x := by
@@ -254,6 +255,7 @@ private theorem isPruferDomain_of_valuationRing_localization
     (h : ∀ (P : Ideal R) [P.IsMaximal], ValuationRing (Localization P.primeCompl)) :
     IsPruferDomain R where
   isUnit_coeIdeal I hI h0 := FractionalIdeal.isUnit_of_forall_isMaximal fun M hM => by
+    -- `Localization.AtPrime M` is the reducible abbreviation of `Localization M.primeCompl`.
     have := h M
     obtain ⟨a, ha, s, hs, hdvd⟩ := exists_dvd_mul_of_fg (P := M) hI
     have hs0 : s ≠ 0 := by
@@ -292,6 +294,7 @@ theorem isPruferDomain_tfae_valuationRing_localization :
         ∀ (P : Ideal R) [P.IsPrime], ValuationRing (Localization.AtPrime P),
         ∀ (P : Ideal R) [P.IsMaximal], ValuationRing (Localization P.primeCompl)] := by
   tfae_have 1 → 2 := fun _ _ _ => inferInstance
+  -- `Localization.AtPrime P` is the reducible abbreviation of `Localization P.primeCompl`.
   tfae_have 2 → 3 := fun h P _ => h P
   tfae_have 3 → 1 := isPruferDomain_of_valuationRing_localization
   tfae_finish
