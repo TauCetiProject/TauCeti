@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Quaternion.Ramification.Discriminant
 import TauCeti.NumberTheory.LocalField.Quaternion.Examples
+import TauCeti.NumberTheory.Quaternion.Definite
 
 /-!
 # Worked examples: the ramified places of a quaternion algebra
@@ -19,11 +20,14 @@ place, since `-1` is negative there. Over `ℚ` it is ramified at the prime `p` 
 `p = 2`: the symbol `(-1, -1)_{ℚ_p}` is `+1` for odd `p` by Hensel's lemma and `-1` at `p = 2`.
 So `ℍ[ℚ,-1,-1]` is ramified at exactly one finite and one real place, and `1 + 1 = 2` is even, as
 the parity theorem `even_card_ramifiedFinitePlaces_add_card_ramifiedRealPlaces` demands. Its
-discriminant is `D = 2`, which here equals the ramification bound `2`.
+discriminant is `D = 2`, which here equals the ramification bound `2`. It is definite, and `D`
+has one prime factor, an odd number, as definiteness requires.
 
 **Split symbols.** `ℍ[F,1,b]` is isomorphic to `M₂(F)`, so it is ramified nowhere and its
 discriminant is the unit ideal. For `ℍ[ℚ,1,7]` the ramification bound is `14` while `D = 1`: the
-discriminant is not the radical of the bound.
+discriminant is not the radical of the bound. Over `ℚ` it is indefinite, and `D = 1` has no prime
+factors, so an indefinite algebra need not be a division algebra. The algebra `ℍ[ℚ,3,-1]` is also
+indefinite.
 
 ## Main results
 
@@ -100,6 +104,13 @@ theorem discNat_neg_one_neg_one : discNat (-1 : ℚˣ) (-1) = 2 := by
   rw [discNat_def, ramifiedFinitePlaces_neg_one_neg_one_rat, Finset.prod_singleton]
   exact Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm ⟨2, Nat.prime_two⟩
 
+/-- Hamilton's quaternions over `ℚ` are definite, and their discriminant `D = 2` has one prime
+factor. -/
+example : IsTotallyDefinite (-1 : ℚ) 0 (-1) ∧
+    (discNat (-1 : ℚˣ) (-1)).primeFactors.card = 1 := by
+  refine ⟨isTotallyDefinite_rat_iff.mpr (by norm_num), ?_⟩
+  rw [discNat_neg_one_neg_one, Nat.Prime.primeFactors Nat.prime_two, Finset.card_singleton]
+
 /-- The ramification bound of Hamilton's quaternions over `ℚ` is `2`, equal to their
 discriminant. -/
 example : ramificationBound (-1 : ℚˣ) (-1) = 2 := by
@@ -133,5 +144,16 @@ example : ramificationBound 1 (Units.mk0 (7 : ℚ) (by norm_num)) = 14 ∧
     discNat 1 (Units.mk0 (7 : ℚ) (by norm_num)) = 1 := by
   refine ⟨?_, discNat_one_left _⟩
   norm_num [ramificationBound_def]
+
+/-- The split symbol algebra `ℍ[ℚ,1,b]` is indefinite, and its discriminant `D = 1` has no prime
+factors. -/
+example (b : ℚˣ) : ¬IsTotallyDefinite (1 : ℚ) 0 b ∧ (discNat 1 b).primeFactors.card = 0 := by
+  refine ⟨fun h ↦ ?_, by rw [discNat_one_left, Nat.primeFactors_one, Finset.card_empty]⟩
+  exact (isTotallyDefinite_rat_iff.mp h).1.not_ge zero_le_one
+
+/-- The symbol algebra `ℍ[ℚ,3,-1]` is indefinite. -/
+example : ¬IsTotallyDefinite (3 : ℚ) 0 (-1) := by
+  rw [isTotallyDefinite_rat_iff]
+  norm_num
 
 end TauCeti.QuaternionAlgebra
