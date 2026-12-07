@@ -148,24 +148,11 @@ local notation "E0" => EuclideanSpace ℝ (Fin 0)
 local instance finiteChartedSpace (m : ℕ) : ChartedSpace E0 (Fin m) :=
   ChartedSpace.ofDiscreteTopology
 
-/-- The positive point generator, transported along native path classes. -/
-def finiteOrientation (m : ℕ) : HomologicalOrientation (Fin m) E0 0 where
-  toFun x := localOrientationOfZeroDimChart (chartAt E0 x) (mem_chart_source E0 x) (by simp)
-  localOrientationTransport_toFun' := by
-    rintro ⟨x⟩ ⟨y⟩ f
-    obtain ⟨γ, rfl⟩ := Path.Homotopic.Quotient.mk_surjective f
-    have hc := γ.continuous.isConst_of_preconnectedSpace
-    have hxy : x = y := by simpa only [γ.source, γ.target] using hc 0 1
-    subst y
-    have hγ : γ = Path.refl x := by
-      apply Path.ext
-      funext t
-      exact (hc t 0).trans γ.source
-    subst γ
-    -- The identity of the native fundamental groupoid is the constant-path class.
-    change localOrientationTransport (Fin m) E0 0 (𝟙 (FundamentalGroupoid.mk x)) _ = _
-    rw [localOrientationTransport_id]
-    rfl
+/-- The positive point generator at every point; `Fin m` is discrete, so this family of local
+orientations is an orientation. -/
+def finiteOrientation (m : ℕ) : HomologicalOrientation (Fin m) E0 0 :=
+  HomologicalOrientation.ofTotallyDisconnectedSpace fun x ↦
+    localOrientationOfZeroDimChart (chartAt E0 x) (mem_chart_source E0 x) (by simp)
 
 /-- The compactly supported degree-zero class of the integral unit on the finite space. -/
 def finiteUnitClass (m : ℕ) :
