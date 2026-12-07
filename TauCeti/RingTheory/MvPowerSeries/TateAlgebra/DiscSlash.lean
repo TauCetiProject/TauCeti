@@ -49,9 +49,9 @@ For an analytic weight, the chart of a disc acts by the affine substitution
 substitution is injective, so a function on the unit polydisc is determined by its restriction to
 any single disc, and restriction to the discs is injective. Likewise refinement of the disc cover
 is injective when no `σᵢ(π')` is a zero divisor, and both restrictions do not increase norms.
-Restriction is not surjective once there are two discs: a function that is nonzero on one disc and
-zero on another is analytic on each disc of radius `|π|` but is not the restriction of a function
-on the closed unit polydisc.
+Under the same hypothesis on `π`, restriction is not surjective once there are two discs: a
+function that is nonzero on one disc and zero on all the others is analytic on each disc of radius
+`|π|` but is not the restriction of a function on the closed unit polydisc.
 
 ## Main definitions
 
@@ -79,8 +79,9 @@ on the closed unit polydisc.
 * `TauCeti.MvPowerSeries.AnalyticWeight.automorphyFactor_toDiscs_injective`,
   `TauCeti.MvPowerSeries.AnalyticWeight.automorphyFactor_refineDiscs_injective`: for an analytic
   weight, restriction to the discs and refinement of the disc cover are injective.
-* `TauCeti.MvPowerSeries.AnalyticWeight.single_notMem_range_automorphyFactor_toDiscs`: a function
-  supported on one of several discs is not the restriction of a function on the unit polydisc.
+* `TauCeti.MvPowerSeries.AnalyticWeight.single_notMem_range_automorphyFactor_toDiscs`: when no
+  `σᵢ(π)` is a zero divisor, a nonzero function supported on one of several discs is not the
+  restriction of a function on the unit polydisc.
 * `TauCeti.MvPowerSeries.AnalyticWeight.norm_automorphyFactor_refineDiscs_apply_le`: for an
   analytic weight, refinement does not increase norms.
 * `TauCeti.MvPowerSeries.AnalyticWeight.factor_sigma0Chart`,
@@ -343,10 +344,11 @@ theorem automorphyFactor_toDiscs_injective {π : O} (hπ : ∀ i, σ i π ∈ no
     Function.Injective ((κ.automorphyFactor (hI := hI) hσ hσI hr).toDiscs s) :=
   fun _ _ hfg ↦ κ.automorphyFactor_toDiscs_apply_injective hσ hσI hr hπ s 0 (congrFun hfg 0)
 
-/-- **Restriction to the residue discs is not surjective** once there are two discs: a nonzero
-function on one disc of radius `|π|`, extended by zero to another, is not the restriction of a
-function on the closed unit polydisc. For `O = ℤ₃` and `π = 3`, the function equal to `1` on
-`3ℤ₃` and to `0` on the other two discs is analytic on each disc, but not on the unit disc. -/
+/-- **Restriction to the residue discs is not surjective** once there are two discs, when no
+`σᵢ(π)` is a zero divisor of `R`: a nonzero function on one disc of radius `|π|`, extended by zero
+to the others, is not the restriction of a function on the closed unit polydisc. For `O = ℤ₃` and
+`π = 3`, the function equal to `1` on `3ℤ₃` and to `0` on the other two discs is analytic on each
+disc, but not on the unit disc. -/
 theorem single_notMem_range_automorphyFactor_toDiscs {π : O}
     (hπ : ∀ i, σ i π ∈ nonZeroDivisors R) (s : O ⧸ Ideal.span {π} → O)
     [DecidableEq (O ⧸ Ideal.span {π})] {a b : O ⧸ Ideal.span {π}} (hab : a ≠ b)
