@@ -112,6 +112,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   the gaps `λᵢ - λₖ` to the other matrix-indexed eigenvalues have nonzero product;
 * `Matrix.IsHermitian.det_scalar_eigenvalues₀_sub_eq_zero` — every sorted eigenvalue `μ` is a root
   of the characteristic polynomial, so `μ - A` is singular;
+* `Matrix.IsHermitian.aeval_prod_X_sub_C_roots_toFinset_charpoly_eq_zero` — a Hermitian matrix
+  is annihilated by `∏ (X - t)` over the distinct roots `t` of its characteristic polynomial;
 * `Matrix.IsHermitian.prod_comp_eigenvalues` and `Matrix.IsHermitian.sum_comp_eigenvalues` — a
   product or sum of a function over the matrix-indexed eigenvalues is the same over the sorted
   eigenvalues.
@@ -631,6 +633,23 @@ theorem eq_smul_one_of_eigenvalues_eq (hA : A.IsHermitian) {c : ℝ}
     simp [hc, diagonal_apply, algebraMap_matrix_apply]
   rw [hA.spectral_theorem, hdiag, AlgHomClass.commutes, Algebra.algebraMap_eq_smul_one,
     ← RCLike.real_smul_eq_coe_smul]
+
+open Polynomial in
+/-- A Hermitian matrix is annihilated by `∏ (X - t)` over its distinct eigenvalues `t`, the
+distinct roots of its characteristic polynomial. -/
+theorem aeval_prod_X_sub_C_roots_toFinset_charpoly_eq_zero (hA : A.IsHermitian) :
+    aeval A (∏ t ∈ A.charpoly.roots.toFinset, (X - C t)) = 0 := by
+  set P := ∏ t ∈ A.charpoly.roots.toFinset, (X - C t) with hP
+  have hz : aeval (RCLike.ofReal ∘ hA.eigenvalues : ι → 𝕜) P = 0 := by
+    funext i
+    rw [aeval_pi_apply₂, coe_aeval_eq_eval, hP, eval_prod]
+    refine Finset.prod_eq_zero (i := (hA.eigenvalues i : 𝕜)) ?_ (by simp)
+    simp [hA.roots_charpoly_eq_eigenvalues]
+  have hA' : A = conjStarAlgAut 𝕜 (Matrix ι ι 𝕜) hA.eigenvectorUnitary
+      (diagonalAlgHom 𝕜 (RCLike.ofReal ∘ hA.eigenvalues)) := by
+    simpa only [diagonalAlgHom_apply] using hA.spectral_theorem
+  clear_value P
+  rw [hA', aeval_algHom_apply, aeval_algHom_apply, hz, map_zero, map_zero]
 
 /-- The real part of the determinant of a Hermitian matrix is the product of its eigenvalues. -/
 theorem re_det_eq_prod_eigenvalues (hA : A.IsHermitian) :

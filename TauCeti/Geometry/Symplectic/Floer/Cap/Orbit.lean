@@ -86,6 +86,21 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
   `TauCeti.SmoothTwoForm.IsNondegenerate`). It also has its recapping law: gluing `B` raises it
   by `2 c₁(B)` and the action by the area of `B`
   (`TauCeti.Floer.CappedOrbit.conleyZehnderIndex_vadd`, `TauCeti.Floer.CappedOrbit.action_vadd`).
+* **Reflected capped orbits.** For the reflected field `X' t = -X (1 - t)`, the field of the
+  reflected Hamiltonian `H∨ t = -H (1 - t)`, a capped orbit `⟨x, q⟩` of `X` reflects to the capped
+  orbit `TauCeti.Floer.CappedOrbit.reflect` of `X'`: the orbit run backwards, `t ↦ x (1 - t)`
+  (`TauCeti.reflectOrbit`), with the reflected cap class. Its loop is the reversed loop of `x`,
+  based at the same point only up to the periodicity `x 1 = x 0`, so the reflected cap class
+  (`TauCeti.Floer.SphericalCapClass.reflect`) is carried to it by
+  `TauCeti.Floer.SphericalCapClass.congrLoop`. Reflection negates the capped action,
+  `A_{H∨}(reflected x) = -A_H(x)` (`TauCeti.Floer.CappedOrbit.action_reflect`), and, when the
+  suspension of `X` is complete, as on a compact manifold, the Conley–Zehnder index,
+  `CZ(H∨, reflected cap) = -CZ(H, cap)` (`TauCeti.Floer.CappedOrbit.conleyZehnderIndex_reflect`),
+  hence the grading at a nondegenerate orbit (`TauCeti.Floer.CappedOrbit.grading_reflect`). The
+  linearized flow along the reflected orbit is `Φ'(t) = Φ(1 - t) ∘ Φ(1)⁻¹`
+  (`TauCeti.orbitLinearizedFlow_reflectOrbit_apply`). These are the identities of the reflection
+  dictionary between the capped conventions for `H` and for `H∨`, stated on the generators of the
+  capped Floer complex.
 
 ## Main definitions
 
@@ -94,6 +109,7 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
 * `TauCeti.Floer.CappedOrbit.action`: the capped action of a capped orbit.
 * `TauCeti.Floer.CappedOrbit.conleyZehnderIndex`: the Conley–Zehnder index of a capped orbit.
 * `TauCeti.Floer.CappedOrbit.grading`: the integer grading of a capped orbit.
+* `TauCeti.Floer.CappedOrbit.reflect`: the reflected capped orbit, for the reflected field.
 
 ## Main results
 
@@ -109,6 +125,14 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
 * `TauCeti.Floer.CappedOrbit.grading_eq_conleyZehnderIndex`,
   `TauCeti.Floer.CappedOrbit.grading_vadd`: the grading is the index at a nondegenerate orbit, and
   its recapping law.
+* `TauCeti.Floer.CappedOrbit.action_reflect`,
+  `TauCeti.Floer.CappedOrbit.conleyZehnderIndex_reflect`,
+  `TauCeti.Floer.CappedOrbit.grading_reflect`: reflection negates the action, the Conley–Zehnder
+  index and, at a nondegenerate orbit, the grading.
+* `TauCeti.Floer.CappedOrbit.reflect_vadd`: reflection turns recapping by `B` into recapping by
+  `-B`.
+* `TauCeti.Floer.CappedOrbit.reflect_reflect`: reflection is an involution, so a bijection between
+  the capped orbits of `X` and of the reflected field.
 
 ## References
 
@@ -452,6 +476,139 @@ theorem grading_vadd (x : contractiblePeriodicSolutions X 1) (B : SphericalPerio
       grading hX hσ hXH hHam hc ⟨x, q⟩ + PeriodGroup.degree _ _ B := by
   rw [grading_def, grading_def, OrbitCapClass.toSphericalCapClass_vadd,
     SphericalCapClass.grading_vadd, map_neg, neg_neg, add_comm]
+
+end CappedOrbit
+
+/-! ### Reflected capped orbits -/
+
+namespace CappedOrbit
+
+variable {ω c} {X' : ℝ → (x : M) → TangentSpace I x} (hX'X : ∀ t y, X' t y = -X (1 - t) y)
+
+/-- The **reflected capped orbit** of a capped orbit `⟨x, q⟩` of `X`, for the reflected field
+`X' t = -X (1 - t)`: the reflected orbit `t ↦ x (1 - t)` (`TauCeti.reflectOrbit`) with the
+reflected cap class (`TauCeti.Floer.SphericalCapClass.reflect`), read as a cap class of the loop
+of the reflected orbit (`TauCeti.Floer.SphericalCapClass.congrLoop`). For the Hamiltonian vector
+fields of `H`, `X'` is the field of the reflected Hamiltonian `H∨ t = -H (1 - t)`, and reflection
+reverses the action (`TauCeti.Floer.CappedOrbit.action_reflect`) and the Conley–Zehnder index
+(`TauCeti.Floer.CappedOrbit.conleyZehnderIndex_reflect`). -/
+def reflect (p : CappedOrbit ω c X) : CappedOrbit ω c X' :=
+  ⟨reflectOrbit hX'X p.1, OrbitCapClass.toSphericalCapClass.symm
+    (SphericalCapClass.congrLoop (reflectOrbit_apply_zero hX'X p.1).symm
+      (fun t ↦ (orbitLoop_reflectOrbit_apply hX'X p.1 t).symm)
+      (SphericalCapClass.reflect (OrbitCapClass.toSphericalCapClass p.2)))⟩
+
+/-- The orbit of the reflected capped orbit is the reflected orbit. -/
+@[simp]
+theorem reflect_fst (p : CappedOrbit ω c X) : (reflect hX'X p).1 = reflectOrbit hX'X p.1 :=
+  (rfl)
+
+/-- The reflected capped orbit is the reflected orbit with the reflected cap class, read as a cap
+class of the loop of the reflected orbit. -/
+theorem reflect_def (p : CappedOrbit ω c X) :
+    reflect hX'X p = ⟨reflectOrbit hX'X p.1, OrbitCapClass.toSphericalCapClass.symm
+      (SphericalCapClass.congrLoop (reflectOrbit_apply_zero hX'X p.1).symm
+        (fun t ↦ (orbitLoop_reflectOrbit_apply hX'X p.1 t).symm)
+        (SphericalCapClass.reflect (OrbitCapClass.toSphericalCapClass p.2)))⟩ :=
+  (rfl)
+
+/-- **Reflection reverses recapping of capped orbits.** Reflecting the capped orbit `⟨x, B +ᵥ q⟩`
+gives the reflected capped orbit of `⟨x, q⟩`, whose orbit is the reflected orbit
+(`TauCeti.Floer.CappedOrbit.reflect_fst`), recapped by `-B`. -/
+@[simp]
+theorem reflect_vadd [PathConnectedSpace M] (x : contractiblePeriodicSolutions X 1)
+    (B : SphericalPeriodGroup ω c) (q : OrbitCapClass ω c x) :
+    reflect hX'X ⟨x, B +ᵥ q⟩ = ⟨(reflect hX'X ⟨x, q⟩).1, -B +ᵥ (reflect hX'X ⟨x, q⟩).2⟩ := by
+  rw [reflect_def, reflect_def]
+  refine Sigma.ext rfl (heq_of_eq (OrbitCapClass.toSphericalCapClass.injective ?_))
+  simp only [Equiv.apply_symm_apply, OrbitCapClass.toSphericalCapClass_vadd,
+    SphericalCapClass.reflect_vadd, SphericalCapClass.congrLoop_vadd, neg_neg]
+
+/-- **Reflecting capped orbits is an involution.** Reflecting the reflected capped orbit, a capped
+orbit of `X'`, gives back the capped orbit; the field reflected from `X'` is `X` again
+(`TauCeti.reflectOrbit_reflectOrbit`). So reflection is a bijection between the generators of the
+capped complexes of `X` and of `X'`. -/
+@[simp]
+theorem reflect_reflect (p : CappedOrbit ω c X) :
+    reflect (X' := X) (fun t y ↦ by rw [hX'X, sub_sub_cancel, neg_neg]) (reflect hX'X p) = p := by
+  -- Capped orbits with equal orbits and cap classes identified along the equal loops are equal.
+  have key (y : contractiblePeriodicSolutions X 1) (h : p.1 = y) {hx} {hγ} :
+      (⟨y, OrbitCapClass.toSphericalCapClass.symm (SphericalCapClass.congrLoop hx hγ
+        (OrbitCapClass.toSphericalCapClass p.2))⟩ : CappedOrbit ω c X) = p := by
+    subst h
+    rw [SphericalCapClass.congrLoop_refl, Equiv.symm_apply_apply]
+  rw [reflect_def, reflect_def]
+  simp only [Equiv.apply_symm_apply, SphericalCapClass.reflect_congrLoop,
+    SphericalCapClass.reflect_reflect]
+  rw [SphericalCapClass.glue_eqToHom (Path.symm_symm _), SphericalCapClass.congrLoop_trans,
+    SphericalCapClass.congrLoop_trans]
+  exact key _ (reflectOrbit_reflectOrbit hX'X p.1).symm
+
+section Action
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  [CompactSpace M] [T2Space M]
+  (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ((⊤ : ℕ∞) : WithTop ℕ∞)
+    (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+  (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ((⊤ : ℕ∞) : WithTop ℕ∞)
+    (fun p : ℝ × M ↦ (⟨p.2, X' p.1 p.2⟩ : TangentBundle I M)))
+  {σ : RoughForm I M ℝ 2} (hσ : IsSmoothForm I 1 σ) (hdσ : mextDeriv σ = 0)
+  (hω : ∀ y a, ω (hurewiczIntHom M y 1 a) = sphereIntegralHom y hσ hdσ a)
+
+/-- **The action of the reflected capped orbit.** For the reflected Hamiltonian
+`Ham' t = -Ham (1 - t)`, the capped action of the reflected capped orbit is minus the capped action
+of the capped orbit: `A_{H∨}(reflected x) = -A_H(x)`. -/
+theorem action_reflect {Ham Ham' : ℝ → M → ℝ} (hHam' : ∀ t y, Ham' t y = -Ham (1 - t) y)
+    (p : CappedOrbit ω c X) :
+    action hX' hσ hdσ hω Ham' (reflect hX'X p) = -action hX hσ hdσ hω Ham p := by
+  have hcap : ∃ u, IsSmoothBasedCap I (orbitLoop p.1).symm u :=
+    ⟨_, (exists_isSmoothBasedCap_orbitLoop hX p.1).choose_spec.comp_prodMap_neg⟩
+  rw [reflect_def, action_def, action_def, Equiv.apply_symm_apply,
+    SphericalCapClass.action_congrLoop (hω _) Ham' hcap,
+    SphericalCapClass.action_reflect _ _ _ hHam']
+
+end Action
+
+section ConleyZehnder
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  [T2Space M] [SigmaCompactSpace M]
+  (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ((⊤ : ℕ∞) : WithTop ℕ∞)
+    (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+  (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ((⊤ : ℕ∞) : WithTop ℕ∞)
+    (fun p : ℝ × M ↦ (⟨p.2, X' p.1 p.2⟩ : TangentBundle I M)))
+  {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic) {Ham Ham' : ℝ → M → ℝ}
+  (hXH : ∀ t, σ.IsHamiltonianVectorField (Ham t) (X t)) (hHam : ∀ t, ContMDiff I 𝓘(ℝ) 2 (Ham t))
+  (hXH' : ∀ t, σ.IsHamiltonianVectorField (Ham' t) (X' t))
+  (hHam' : ∀ t, ContMDiff I 𝓘(ℝ) 2 (Ham' t))
+  (hc : ∀ y a, c (hurewiczIntHom M y 1 a) = hσ.isNondegenerate.firstChernHom y a)
+
+/-- **The Conley–Zehnder index of the reflected capped orbit.** If the suspension of `X` is
+complete, as on a compact manifold, the Conley–Zehnder index of the reflected capped orbit, for the
+reflected field `X' t = -X (1 - t)`, is minus the index of the capped orbit:
+`CZ(H∨, reflected cap) = -CZ(H, cap)`. The linearized flow along the reflected orbit is
+`Φ'(t) = Φ(1 - t) ∘ Φ(1)⁻¹` (`TauCeti.orbitLinearizedFlow_reflectOrbit_apply`). -/
+theorem conleyZehnderIndex_reflect
+    (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X)) (p : CappedOrbit ω c X) :
+    conleyZehnderIndex hX' hσ hXH' hHam' hc (reflect hX'X p) =
+      -conleyZehnderIndex hX hσ hXH hHam hc p := by
+  rw [reflect_def, conleyZehnderIndex_def, conleyZehnderIndex_def, Equiv.apply_symm_apply]
+  exact SphericalCapClass.conleyZehnderIndex_congrLoop_reflect _ _ _ _ _ _ _ (hc _) _
+    (orbitLinearizedFlow_zero _ p.1) _ _
+    (orbitLinearizedFlow_reflectOrbit_apply (hX.of_le (by simp)) hcomplete (hX'.of_le (by simp))
+      hX'X p.1) _
+
+/-- **The grading of the reflected capped orbit.** At a nondegenerate orbit, if the suspension of
+`X` is complete, the grading of the reflected capped orbit is minus the grading of the capped
+orbit: `μ_{H∨}(reflected cap) = -μ_H(cap)`. -/
+theorem grading_reflect
+    (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X)) (p : CappedOrbit ω c X)
+    (hp : IsNondegenerateFixedPt I (timeDependentFlowOf X 0 1) (p.1.val 0)) :
+    grading hX' hσ hXH' hHam' hc (reflect hX'X p) = -grading hX hσ hXH hHam hc p := by
+  rw [grading_eq_round, conleyZehnderIndex_reflect hX'X hX hX' hσ hXH hHam hXH' hHam' hc hcomplete,
+    ← grading_eq_conleyZehnderIndex hX hσ hXH hHam hc p hp, ← Int.cast_neg, round_intCast]
+
+end ConleyZehnder
 
 end CappedOrbit
 

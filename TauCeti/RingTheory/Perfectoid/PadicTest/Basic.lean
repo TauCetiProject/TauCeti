@@ -342,7 +342,7 @@ theorem algebraMap_genericRing_injective :
 omit [Fact ¬IsUnit (p : R)] in
 /-- A map of tests sends `p` to `p`, so the generic ring of the target is also the
 localization of its ring away from the image of `p`. -/
-private theorem isLocalizationAway_map {d : PadicTest p R}
+theorem isLocalizationAway_map {d : PadicTest p R}
     (f : c.ProdRing →ₐ[R] d.ProdRing) :
     IsLocalization.Away (f (p : c.ProdRing)) d.GenericRing := by
   rw [map_natCast]
@@ -367,6 +367,16 @@ theorem genericRingMap_algebraMap {d : PadicTest p R} (f : c.ProdRing →ₐ[R] 
   have := isLocalizationAway_map c f
   simp only [genericRingMap, IsLocalization.Away.mapₐ_apply, IsLocalization.Away.map,
     IsLocalization.map_eq, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+
+omit [Fact ¬IsUnit (p : R)] in
+/-- On elements of `c.GenericRing`, `genericRingMap f` agrees with `IsLocalization.Away.map`. -/
+theorem genericRingMap_apply {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdRing)
+    (x : c.GenericRing) :
+    haveI := isLocalizationAway_map c f
+    genericRingMap (c := c) f x =
+      IsLocalization.Away.map c.GenericRing d.GenericRing f.toRingHom (p : c.ProdRing) x := by
+  have := isLocalizationAway_map c f
+  exact IsLocalization.Away.mapₐ_apply c.GenericRing d.GenericRing f (p : c.ProdRing) x
 
 omit [Fact ¬IsUnit (p : R)] in
 /-- If a map of `p`-adic tests is surjective on `ProdRing`, then `genericRingMap` is surjective. -/
