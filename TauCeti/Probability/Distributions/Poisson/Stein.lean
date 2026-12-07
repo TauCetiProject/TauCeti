@@ -43,7 +43,8 @@ decomposition of `A` into singletons.
 
 ## Main definitions
 
-* `TauCeti.Probability.poissonSteinSolution r A`: the solution `f_A` of the Stein equation.
+* `TauCeti.Probability.poissonSteinSolution r A`: the function `f_A`, which for `r > 0` solves
+  the Stein equation.
 
 ## Main statements
 
@@ -71,10 +72,11 @@ open scoped NNReal ENNReal Nat
 
 namespace TauCeti.Probability
 
-/-- The solution of the Stein equation `r f(k + 1) - k f(k) = 1_A(k) - Po(r)(A)` of the Poisson
-law of rate `r`:
+/-- The Poisson Stein solution
 `f_A(k) = (k - 1)! r^(-k) e^r (Po(r)(A ∩ {0, …, k - 1}) - Po(r)(A) Po(r)({0, …, k - 1}))`.
-Its value at `k = 0` is `0`, and at `r = 0` it vanishes identically. -/
+For `r > 0` it solves the Stein equation `r f(k + 1) - k f(k) = 1_A(k) - Po(r)(A)` of the
+Poisson law of rate `r`. Its value at `k = 0` is `0`. At `r = 0` it is `0` by convention and is
+not in general a solution: there the equation reads `-k f(k) = 1_A(k) - 1_A(0)`. -/
 noncomputable def poissonSteinSolution (r : ℝ≥0) (A : Set ℕ) (k : ℕ) : ℝ :=
   ((k - 1)! : ℝ) / (r : ℝ) ^ k * Real.exp r *
     ((poissonMeasure r).real (A ∩ Iio k) -
