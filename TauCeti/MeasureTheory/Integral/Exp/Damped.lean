@@ -8,9 +8,12 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.MellinTransform
 
 /-!
-# Vanishing exponential damping of a half-line integral
+# Exponential damping of half-line integrals
 
 Damping an integrand on a half-line `u ≥ a` by `exp (-u (sigma - 1))` leaves the integral of an
 integrable function unchanged in the limit `sigma → 1⁺`: the damping factor is bounded on the
@@ -37,13 +40,23 @@ integral.
   carried by `[0, ∞)`, so is the more strongly damped `e^{-xt} G(t)` for every `x ≥ σ`.
 * `TauCeti.norm_setIntegral_Ioi_exp_neg_mul_smul_le`: on `(δ, ∞)` the extra damping
   `e^{-(x-σ)t}` is at most `e^{-(x-σ)δ}`, which bounds the tail of a Laplace integral.
+
+* `TauCeti.integrableOn_exp_neg_mul_rpow_smul_of_isBigO`: local integrability and power growth
+  at zero, together with stretched-exponential growth at infinity, give weighted integrability.
+* `MeasureTheory.IntegrableOn.exp_neg_mul_rpow_smul_of_le`: increasing a stretched-exponential
+  damping rate preserves integrability on `(0, ∞)`.
+
+The stretched-exponential criteria are adapted from B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file
+`DLMFMathlib/Analysis/Asymptotics/WatsonKernel.lean`
+(`integrableOn_exp_neg_mul_rpow_mul_of_isBigO`, `IntegrableOn.exp_neg_mul_rpow_mul_of_le`).
 -/
 
 public section
 
 namespace TauCeti
 
-open Filter MeasureTheory Set
+open Filter MeasureTheory Set Asymptotics
 open scoped Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure ℝ} {f : ℝ → E}
@@ -119,5 +132,62 @@ theorem norm_setIntegral_Ioi_exp_neg_mul_smul_le {G : ℝ → E} {σ x δ : ℝ}
   rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le,
     Real.norm_of_nonneg (Real.exp_pos _).le, hsplit, mul_assoc]
   exact mul_le_mul_of_nonneg_right (exp_neg_sub_mul_le_of_le hx ht.le) (by positivity)
+
+/-- A function `G` valued in a normed real vector space and locally integrable on `(0, ∞)`,
+with `G(t) = O(t^{s-1})` as `t → 0+` for some
+`s > 0` and `G(t) = O(e^{b t^κ})` as `t → +∞` with `κ > 0`, is integrable on `(0, ∞)` against
+`e^{-c t^κ}` for every `c > b`. -/
+theorem integrableOn_exp_neg_mul_rpow_smul_of_isBigO {G : ℝ → E} {κ b c s : ℝ}
+    (hκ : 0 < κ) (hbc : b < c) (hs : 0 < s) (hGi : LocallyIntegrableOn G (Ioi 0))
+    (hG0 : G =O[𝓝[>] 0] fun t => t ^ (s - 1))
+    (hGtop : G =O[atTop] fun t => Real.exp (b * t ^ κ)) :
+    IntegrableOn (fun t => Real.exp (-c * t ^ κ) • G t) (Ioi 0) := by
+  have hcont : ContinuousOn (fun t : ℝ => Real.exp (-c * t ^ κ)) (Ioi 0) := fun t _ =>
+    (Real.continuous_exp.continuousAt.comp
+      (continuousAt_const.mul (Real.continuousAt_rpow_const t κ (Or.inr hκ.le)))).continuousWithinAt
+  have hloc := hGi.norm.continuousOn_mul hcont isOpen_Ioi.isLocallyClosed
+  -- at `+∞` the product is `O(e^{-(c-b) t^κ}) = O(t^{-2})`
+  have htop : (fun t : ℝ => Real.exp (-c * t ^ κ) * ‖G t‖) =O[atTop] fun t : ℝ => t ^ (-2 : ℝ) := by
+    have h := (isBigO_refl (fun t : ℝ => Real.exp (-c * t ^ κ)) atTop).mul hGtop.norm_left
+    have he : (fun t : ℝ => Real.exp (-c * t ^ κ) * Real.exp (b * t ^ κ)) =
+        fun t => Real.exp (-(c - b) * t ^ κ) := by
+      ext t
+      rw [← Real.exp_add]
+      ring_nf
+    rw [he] at h
+    exact h.trans (isLittleO_exp_neg_mul_rpow_rpow_atTop (sub_pos.2 hbc) hκ (-2)).isBigO
+  -- at `0+` the factor `e^{-c t^κ}` tends to `1`
+  have hzero : (fun t : ℝ => Real.exp (-c * t ^ κ) * ‖G t‖) =O[𝓝[>] 0]
+      fun t : ℝ => t ^ (s - 1) := by
+    have he : Tendsto (fun t : ℝ => Real.exp (-c * t ^ κ)) (𝓝[>] 0) (𝓝 1) := by
+      have hpow := tendsto_rpow_nhdsGT_zero hκ
+      simpa only [Function.comp_def, mul_zero, Real.exp_zero] using
+        Real.continuous_exp.continuousAt.tendsto.comp (hpow.const_mul (-c))
+    simpa only [one_mul] using (isBigO_const_of_tendsto he one_ne_zero).mul hG0.norm_left
+  have hint : IntegrableOn (fun t => Real.exp (-c * t ^ κ) * ‖G t‖) (Ioi 0) := by
+    simpa only [sub_self, Real.rpow_zero, one_mul] using
+      mellin_convergent_of_isBigO_scalar (s := 1) (a := 2) (b := 1 - s) hloc htop
+        (by norm_num) (by simpa using hzero) (by linarith)
+  exact (integrable_norm_iff
+    ((by fun_prop : Measurable fun t : ℝ => Real.exp (-c * t ^ κ)).aestronglyMeasurable.smul
+      hGi.aestronglyMeasurable)).1 (by
+        simpa only [IntegrableOn, Pi.smul_apply', norm_smul,
+          Real.norm_of_nonneg (Real.exp_pos _).le] using hint)
+
+/-- For a function valued in a normed real vector space, integrability against a stretched
+exponential `e^{-c t^κ}` on `(0, ∞)` passes to every larger rate `z ≥ c`. -/
+theorem _root_.MeasureTheory.IntegrableOn.exp_neg_mul_rpow_smul_of_le {g : ℝ → E} {κ c z : ℝ}
+    (hint : IntegrableOn (fun t => Real.exp (-c * t ^ κ) • g t) (Ioi 0)) (hcz : c ≤ z) :
+    IntegrableOn (fun t => Real.exp (-z * t ^ κ) • g t) (Ioi 0) := by
+  have h := hint.bdd_smul 1
+    (φ := fun t => Real.exp (-(z - c) * t ^ κ))
+    (by fun_prop : Measurable fun t : ℝ => Real.exp (-(z - c) * t ^ κ)).aestronglyMeasurable
+    (by
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      simpa using exp_neg_sub_mul_le_of_le hcz (Real.rpow_nonneg ht.le κ))
+  refine h.congr (.of_forall fun t => ?_)
+  simp only [Pi.smul_apply', smul_smul, ← Real.exp_add]
+  ring_nf
 
 end TauCeti
