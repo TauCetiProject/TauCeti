@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import TauCeti.Analysis.Meromorphic.Divisor
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
@@ -15,7 +16,6 @@ import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Local
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.LogDeriv
 import TauCeti.NumberTheory.LSeries.Quadratic.LandauSiegel
-import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
 # The classical zero-free region without an exceptional zero
@@ -90,32 +90,6 @@ theorem exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero :
   have h3 : min c₀ c / ℒ ≤ c / ℒ := div_le_div_of_nonneg_right (min_le_right _ _) (by linarith)
   linarith
 
-/-- Moving a real point `σ`, at distance at least `δ > 0` right of `Re ρ`, further right by at
-most `κ δ`, to `σ'`, decreases `Re (σ - ρ)⁻¹` by at most the factor `(1 + κ) ^ 2`. -/
-private lemma re_inv_sub_le_sq_mul_re_inv_sub {δ κ σ σ' : ℝ} {ρ : ℂ} (hδ : 0 < δ)
-    (hgap : δ ≤ σ - ρ.re) (hσσ' : σ ≤ σ') (hσ' : σ' - σ ≤ κ * δ) :
-    (((σ : ℂ) - ρ)⁻¹).re ≤ (1 + κ) ^ 2 * (((σ' : ℂ) - ρ)⁻¹).re := by
-  have key (t : ℝ) : (((t : ℂ) - ρ)⁻¹).re = (t - ρ.re) / ((t - ρ.re) ^ 2 + ρ.im ^ 2) := by
-    rw [Complex.inv_re, Complex.normSq_apply]
-    simp only [Complex.sub_re, Complex.ofReal_re, Complex.sub_im, Complex.ofReal_im]
-    ring
-  rw [key, key]
-  have hκ : 0 ≤ κ := nonneg_of_mul_nonneg_left (by linarith : 0 ≤ κ * δ) hδ
-  have hu : σ - ρ.re ≤ σ' - ρ.re := by linarith
-  have hA : 0 < (σ - ρ.re) ^ 2 + ρ.im ^ 2 := by nlinarith [sq_nonneg ρ.im]
-  have hA' : 0 < (σ' - ρ.re) ^ 2 + ρ.im ^ 2 := by nlinarith [sq_nonneg ρ.im]
-  rw [mul_div_assoc', div_le_div_iff₀ hA hA']
-  have h₀ : σ' - ρ.re ≤ (1 + κ) * (σ - ρ.re) := by nlinarith
-  have h₁ : (σ' - ρ.re) ^ 2 ≤ ((1 + κ) * (σ - ρ.re)) ^ 2 := pow_le_pow_left₀ (by linarith) h₀ 2
-  have h₂ : ρ.im ^ 2 ≤ (1 + κ) ^ 2 * ρ.im ^ 2 := le_mul_of_one_le_left (sq_nonneg _) (by nlinarith)
-  have hsq : (σ' - ρ.re) ^ 2 + ρ.im ^ 2 ≤ (1 + κ) ^ 2 * ((σ - ρ.re) ^ 2 + ρ.im ^ 2) := by
-    rw [mul_pow] at h₁
-    linarith
-  calc (σ - ρ.re) * ((σ' - ρ.re) ^ 2 + ρ.im ^ 2)
-      ≤ (σ' - ρ.re) * ((1 + κ) ^ 2 * ((σ - ρ.re) ^ 2 + ρ.im ^ 2)) :=
-        mul_le_mul hu hsq hA'.le (by linarith)
-    _ = (1 + κ) ^ 2 * (σ' - ρ.re) * ((σ - ρ.re) ^ 2 + ρ.im ^ 2) := by ring
-
 /-- A zero `ρ` of height at most `3 / 2` in the exception-free region of width `c`, for a level
 `q ≥ 3`, lies at distance at least `c / (3 log q)` to the left of `1`. -/
 private lemma div_three_mul_log_le_one_sub {c : ℝ} (hc : 0 < c) {q : ℕ} (hq : (3 : ℝ) ≤ q)
@@ -169,18 +143,6 @@ private lemma exists_abs_re_logDeriv_LFunction_sub_finsum_le :
   have hlog₀ : 0 ≤ Real.log q + Real.log 2 := by positivity
   nlinarith [le_abs_self C, abs_nonneg C]
 
-/-- Right of `1`, `Re L′/L(1 + η, χ) ≤ ‖L′/L(1 + η, χ)‖ ≤ -ζ′/ζ(1 + η) ≤ η⁻¹ + C` for every
-Dirichlet character `χ` and `0 < η ≤ 1`, with an absolute `C ≥ 0`. -/
-private lemma exists_re_logDeriv_LFunction_one_add_le :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) {η : ℝ}, 0 < η → η ≤ 1 →
-      (logDeriv χ.LFunction ((1 + η : ℝ) : ℂ)).re ≤ η⁻¹ + C := by
-  obtain ⟨C, hC, hζ⟩ := exists_neg_re_logDeriv_riemannZeta_one_add_le
-  refine ⟨C, hC, fun χ η hη hη₁ ↦ ?_⟩
-  have h₁ := χ.norm_logDeriv_LFunction_le (s := ((1 + η : ℝ) : ℂ)) (by simpa using hη)
-  rw [ofReal_re] at h₁
-  push_cast at h₁ ⊢
-  linarith [Complex.re_le_norm (logDeriv χ.LFunction (1 + η)), hζ hη hη₁]
-
 /-- **The logarithmic derivative near `1` without an exceptional zero.** There is an absolute
 constant `B` such that `Re L′/L(σ, χ) ≤ B log q` for every nonprincipal Dirichlet character `χ`
 of every level `q`, primitive or not, and every real `σ` with `1 ≤ σ ≤ 1 + 1 / log q`. -/
@@ -190,7 +152,7 @@ theorem exists_re_logDeriv_LFunction_le_mul_log :
         (logDeriv χ.LFunction σ).re ≤ B * Real.log q := by
   obtain ⟨c, hc, hzf⟩ := exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero
   obtain ⟨A, hA⟩ := exists_abs_re_logDeriv_LFunction_sub_finsum_le
-  obtain ⟨Cζ, hCζ, hζ⟩ := exists_re_logDeriv_LFunction_one_add_le
+  obtain ⟨Cζ, hCζ, hζ⟩ := exists_norm_logDeriv_LFunction_one_add_le
   set k : ℝ := (1 + 3 / c) ^ 2
   refine ⟨A + k * (1 + Cζ + A), fun q _ χ hχ σ hσ₁ hσ₂ ↦ ?_⟩
   have hq : (3 : ℝ) ≤ q := by exact_mod_cast three_le_level_of_ne_one hχ
@@ -220,7 +182,8 @@ theorem exists_re_logDeriv_LFunction_le_mul_log :
     have hκ : σ' - σ ≤ 3 / c * (c / (3 * L)) := by
       rw [show 3 / c * (c / (3 * L)) = L⁻¹ by field_simp]
       linarith
-    have := re_inv_sub_le_sq_mul_re_inv_sub (by positivity) (hgap.trans (by linarith)) hσ₂ hκ
+    have := RCLike.re_inv_sub_le_sq_mul_re_inv_sub (z := ρ) (by positivity)
+      (hgap.trans (by linarith : 1 - ρ.re ≤ σ - ρ.re)) hσ₂ hκ
     have hD : (0 : ℝ) ≤ D ρ := by
       exact_mod_cast MeromorphicOn.AnalyticOnNhd.divisor_nonneg
         (fun w _ ↦ (differentiable_LFunction hχ).analyticAt w) ρ
@@ -231,7 +194,7 @@ theorem exists_re_logDeriv_LFunction_le_mul_log :
   have hσ_le := (le_abs_self _).trans (hA q χ hχ σ hσ₁ (by linarith))
   have hσ'_le := (neg_le_abs _).trans (hA q χ hχ σ' (by linarith) (by linarith))
   have hζ' : (logDeriv χ.LFunction σ').re ≤ L + Cζ := by
-    simpa only [inv_inv] using hζ χ hLpos hLinv.le
+    exact (Complex.re_le_norm _).trans (by simpa [σ'] using hζ q χ hLpos hLinv.le)
   have hZ : k * Z σ' ≤ k * ((1 + Cζ + A) * L) := by
     refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
     linarith [mul_le_mul_of_nonneg_left hL.le hCζ]

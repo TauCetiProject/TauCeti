@@ -37,6 +37,8 @@ public import Mathlib.Analysis.RCLike.Basic
 * `RCLike.sub_eq_ofReal_re_sub_of_im_eq`: horizontal differences are real casts.
 * `RCLike.sum_mul_inv_le_sum_mul_re_sub_inv`: lower bound for weighted sums of
   `re (((σ : K) - ρ)⁻¹)` over real points `ρ ∈ S` with `0 < σ - re ρ ≤ D`.
+* `RCLike.re_inv_sub_le_sq_mul_re_inv_sub`: moving a real point `σ` right of `re z` further right,
+  by a bounded multiple of its distance to `re z`, decreases `re (σ - z)⁻¹` by a bounded factor.
 * `RCLike.one_sub_re_le_norm_sub_one`: `1 - re z ≤ ‖z - 1‖`.
 * `RCLike.norm_I_le_one`: `‖I‖ ≤ 1`, uniformly over `ℝ` (where `I = 0`) and `ℂ` (where `‖I‖ = 1`).
 * `RCLike.reCLM_comp_ofRealCLM`, `RCLike.imCLM_comp_ofRealCLM`: taking the real part of a cast
@@ -205,6 +207,32 @@ theorem sum_mul_inv_le_sum_mul_re_sub_inv {S : Finset K} {w : K → ℝ} {σ D :
     simpa using sub_eq_ofReal_re_sub_of_im_eq (z := (σ : K)) (w := ρ) (by simp [him])
   rw [hdiff, ← ofReal_inv, ofReal_re]
   exact mul_le_mul_of_nonneg_left (inv_anti₀ hpos hle) (hw ρ hρS)
+
+/-- Moving a real point `σ`, at distance at least `δ > 0` right of `re z`, further right by at
+most `κ δ`, to `σ'`, decreases `re (σ - z)⁻¹` by at most the factor `(1 + κ) ^ 2`. -/
+theorem re_inv_sub_le_sq_mul_re_inv_sub {δ κ σ σ' : ℝ} {z : K} (hδ : 0 < δ)
+    (hgap : δ ≤ σ - re z) (hσσ' : σ ≤ σ') (hσ' : σ' - σ ≤ κ * δ) :
+    re (((σ : K) - z)⁻¹) ≤ (1 + κ) ^ 2 * re (((σ' : K) - z)⁻¹) := by
+  have key (t : ℝ) : re (((t : K) - z)⁻¹) = (t - re z) / ((t - re z) ^ 2 + im z ^ 2) := by
+    rw [inv_re, normSq_apply]
+    simp only [map_sub, ofReal_re, ofReal_im]
+    ring
+  rw [key, key]
+  have hκ : 0 ≤ κ := nonneg_of_mul_nonneg_left (by linarith : 0 ≤ κ * δ) hδ
+  have hu : σ - re z ≤ σ' - re z := by linarith
+  have hA : 0 < (σ - re z) ^ 2 + im z ^ 2 := by nlinarith [sq_nonneg (im z)]
+  have hA' : 0 < (σ' - re z) ^ 2 + im z ^ 2 := by nlinarith [sq_nonneg (im z)]
+  rw [mul_div_assoc', div_le_div_iff₀ hA hA']
+  have h₀ : σ' - re z ≤ (1 + κ) * (σ - re z) := by nlinarith
+  have h₁ : (σ' - re z) ^ 2 ≤ ((1 + κ) * (σ - re z)) ^ 2 := pow_le_pow_left₀ (by linarith) h₀ 2
+  have h₂ : im z ^ 2 ≤ (1 + κ) ^ 2 * im z ^ 2 := le_mul_of_one_le_left (sq_nonneg _) (by nlinarith)
+  have hsq : (σ' - re z) ^ 2 + im z ^ 2 ≤ (1 + κ) ^ 2 * ((σ - re z) ^ 2 + im z ^ 2) := by
+    rw [mul_pow] at h₁
+    linarith
+  calc (σ - re z) * ((σ' - re z) ^ 2 + im z ^ 2)
+      ≤ (σ' - re z) * ((1 + κ) ^ 2 * ((σ - re z) ^ 2 + im z ^ 2)) :=
+        mul_le_mul hu hsq hA'.le (by linarith)
+    _ = (1 + κ) ^ 2 * (σ' - re z) * ((σ - re z) ^ 2 + im z ^ 2) := by ring
 
 /-- The real part of a scalar falls short of `1` by at most its distance to `1`. -/
 theorem one_sub_re_le_norm_sub_one (z : K) : 1 - re z ≤ ‖z - 1‖ := by
