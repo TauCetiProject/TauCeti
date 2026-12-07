@@ -123,6 +123,7 @@ theorem maninMap_single (g : SL(2, ℤ)) (r : R) :
     ← MonoidAlgebra.basis_apply, Module.Basis.constr_basis]
 
 /-- Manin's map out of `R[SL(2, ℤ)]` factors through `R[PSL(2, ℤ)]`. -/
+@[simp]
 theorem maninMapPSL_mapDomain (x : MonoidAlgebra R SL(2, ℤ)) :
     maninMapPSL R (mapDomain ((↑) : SL(2, ℤ) → PSL(2, ℤ)) x) = maninMap R x := by
   induction x using MonoidAlgebra.induction_linear with
