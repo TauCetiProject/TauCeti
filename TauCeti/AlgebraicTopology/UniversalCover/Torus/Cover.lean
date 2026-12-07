@@ -18,11 +18,13 @@ import TauCeti.Topology.IsLocalHomeomorph.Basic
 # Connected covers of a lattice quotient are quotients by sublattices
 
 Let `L` be a discrete additive subgroup of a simply connected, locally path-connected topological
-additive commutative group `E`, for instance a lattice in `ℂ`, so that the quotient of `E` by the
-translations of `L` is a complex torus. This file shows that every connected covering space of
-that quotient is, up to isomorphism over it, the quotient `E ⧸ Λ` by a subgroup `Λ ≤ L`: an
-unbranched cover of a torus is again a torus, and its lattice is a sublattice of the lattice of
-the base.
+additive commutative group `E`. This file shows that every connected covering space of the
+quotient of `E` by the translations of `L` is, up to isomorphism over it, the quotient `E ⧸ Λ` by
+a subgroup `Λ ≤ L`. For instance, when `L` is a full lattice in a finite-dimensional complex vector
+space `E`, such as a lattice in `ℂ`, the quotient is a complex torus. A connected cover with
+finitely many sheets then corresponds to a subgroup `Λ` of finite index in `L`, which is again a
+full lattice, so the cover is again a complex torus. A cover with infinitely many sheets need not
+be a torus: for a lattice in `ℂ` it can be `ℂ` itself or a cylinder `ℂ ⧸ ℤ γ`.
 
 The quotient is given as a quotient covering map `q : E → B` for the translation action of `L`
 (`IsAddQuotientCoveringMap q L`), so the statements apply both to the quotient group `E ⧸ L`
@@ -43,7 +45,7 @@ bijection `E ⧸ Λ → X`, that is a homeomorphism.
 **The number of sheets.** Over `B = E ⧸ L`, the isomorphism identifies `p` with the projection
 `E ⧸ Λ → E ⧸ L` (`AddSubgroup.quotientMapOfLE`), each of whose fibres has `[L : Λ]` points,
 counted with `Nat.card` (`AddSubgroup.card_fiber_quotientMapOfLE`). So a cover with `d ≠ 0`
-sheets is the quotient by a sublattice of index `d` in `L`.
+sheets is the quotient by a subgroup of index `d` in `L`.
 
 ## Main results
 
