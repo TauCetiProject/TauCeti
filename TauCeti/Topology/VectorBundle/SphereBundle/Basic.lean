@@ -623,9 +623,7 @@ include 𝕜
 compact field, with no inner product. -/
 theorem isCompact_discBundle_inter_proj_preimage_singleton (b : B) :
     IsCompact (discBundle F E ∩ TotalSpace.proj ⁻¹' {b}) := by
-  have : FiniteDimensional 𝕜 (E b) := LinearEquiv.finiteDimensional
-    ((trivializationAt F E b).continuousLinearEquivAt 𝕜 b
-      (FiberBundle.mem_baseSet_trivializationAt' b)).toLinearEquiv.symm
+  have := VectorBundle.finiteDimensional 𝕜 F E b
   have : ProperSpace (E b) := FiniteDimensional.proper 𝕜 (E b)
   have h := (isCompact_closedBall (0 : E b) 1).image
     (FiberBundle.totalSpaceMk_isInducing F E b).continuous
