@@ -384,9 +384,9 @@ theorem range_visitTime : range (visitTime hs hπ) = poly.crossingTimes p₀ d :
 theorem visitTime_mem_crossingTimes (i) : visitTime hs hπ i ∈ poly.crossingTimes p₀ d :=
   range_visitTime hs hπ ▸ mem_range_self i
 
-/-- Two increasing visits are consecutive if no crossing time lies between their actual times.
-This converts a geometric interval with no double points into adjacency of Gauss-code visits. -/
-theorem visit_val_succ_eq_of_no_crossingTimes_between
+/-- If visit `a` is earlier than `b` and no crossing time lies strictly between them,
+then `b` is the next visit after `a`. -/
+theorem val_add_one_eq_of_visitTime_lt_of_disjoint_Ioo_crossingTimes
     (hs : poly.IsSimple ℝ) (hπ : poly.IsRegularProjection ℝ (projAlong ℝ p₀ d))
     {a b : Fin (2 * ((poly.doublePoints ℝ (projAlong ℝ p₀ d)).ncard / 2))}
     (hlt : visitTime hs hπ a < visitTime hs hπ b)
@@ -403,9 +403,11 @@ theorem visit_val_succ_eq_of_no_crossingTimes_between
   exact Set.disjoint_left.mp hgap
     ⟨strictMono_visitTime hs hπ hak, strictMono_visitTime hs hπ hkb⟩
     (visitTime_mem_crossingTimes hs hπ k)
-/-- An actual edge interval without double points separates two consecutive visits.
-The endpoint visit equations use the polygon's existing traversal, including its edge index. -/
-theorem visit_val_succ_eq_of_edgePath_no_doublePoints
+
+/-- If visits `a` and `b` occur at times `j + s₀ < j + s₁` on edge `j`, with `0 ≤ s₀` and
+`s₁ ≤ 1`, and no point of the edge at a parameter strictly between `s₀` and `s₁` is a double
+point, then `b` is the next visit after `a`. -/
+theorem val_add_one_eq_of_edgePath_notMem_doublePoints
     (hs : poly.IsSimple ℝ) (hπ : poly.IsRegularProjection ℝ (projAlong ℝ p₀ d))
     (j : Fin n) {s₀ s₁ : ℝ}
     (hs₀ : 0 ≤ s₀) (hs₁ : s₁ ≤ 1)
@@ -416,7 +418,7 @@ theorem visit_val_succ_eq_of_edgePath_no_doublePoints
     (hgap : ∀ s ∈ Ioo s₀ s₁,
       poly.edgePath ℝ j s ∉ poly.doublePoints ℝ (projAlong ℝ p₀ d)) :
     a.val + 1 = b.val := by
-  apply visit_val_succ_eq_of_no_crossingTimes_between hs hπ
+  apply val_add_one_eq_of_visitTime_lt_of_disjoint_Ioo_crossingTimes hs hπ
   · rw [ha, hb]
     exact add_lt_add_right hss _
   · apply Set.disjoint_left.mpr
