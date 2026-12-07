@@ -12,10 +12,11 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 /-!
 # Relative bounds on graph-dense restrictions and cores
 
-A submodule `D` contained in both `A.domain` and `B.domain` may satisfy that the graph
+A submodule `D` may satisfy that the graph
 of `A` lies in the closure of the graph of its restriction to `D`, without `A` being closed.
 If the graph of `B` is closed, its target is complete,
-and `‖B x‖ ≤ a * ‖x‖ + b * ‖A x‖` on `D`, the bound holds on the entire original domain
+and `B` has a bundled relative bound with respect to `A.domRestrict D`, the bound holds
+on the entire original domain
 of `A`, which is then contained in `B.domain`
 (`LinearPMap.isRelativelyBounded_of_graph_subset_closure`). The constants may have either
 sign; only ring modules over seminormed groups are required, without continuous scalar
@@ -70,34 +71,33 @@ variable {R E F : Type*} [Ring R]
 when the second graph is closed and its target is complete. Constants may have either sign. -/
 theorem isRelativelyBounded_of_graph_subset_closure (A : E →ₗ.[R] F)
     {G : Type*} [SeminormedAddCommGroup G] [Module R G] [CompleteSpace G]
-    {B : E →ₗ.[R] G} {D : Submodule R E} (hDA : D ≤ A.domain) (hBD : D ≤ B.domain)
+    {B : E →ₗ.[R] G} {D : Submodule R E}
     (hD : (A.graph : Set (E × F)) ⊆
       _root_.closure ((A.domRestrict D).graph : Set (E × F)))
     (hB : _root_.IsClosed (B.graph : Set (E × G)))
-    (hbound : ∀ u : D,
-      ‖B ⟨u, hBD u.property⟩‖ ≤ a * ‖(u : E)‖ + b * ‖A ⟨u, hDA u.property⟩‖) :
+    (hbound : B.IsRelativelyBounded (A.domRestrict D) a b) :
     B.IsRelativelyBounded A a b := by
   have hadmit (x : A.domain) : ∃ hx : (x : E) ∈ B.domain,
       ‖B ⟨x, hx⟩‖ ≤ a * ‖(x : E)‖ + b * ‖A x‖ := by
     obtain ⟨z, hzD, hfst, hsnd⟩ := A.exists_seq_tendsto_of_graph_subset_closure hD x
-    have hrel : B.IsRelativelyBounded (A.domRestrict D) a b := by
-      refine ⟨fun u hu ↦ hBD hu.1, fun u ↦ ?_⟩
-      have hu : (A.domRestrict D) u = A ⟨u, u.property.2⟩ := domRestrict_apply rfl
-      simpa only [hu] using hbound ⟨u, u.property.1⟩
-    let w : ℕ → (A.domRestrict D).domain := fun n ↦ ⟨z n, hzD n, (z n).property⟩
+    have hmem (n : ℕ) : (z n : E) ∈ (A.domRestrict D).domain := by
+      rw [domRestrict_domain, Submodule.mem_inf]
+      exact ⟨hzD n, (z n).property⟩
+    let w : ℕ → (A.domRestrict D).domain := fun n ↦ ⟨z n, hmem n⟩
+    have hw (n : ℕ) : (A.domRestrict D) (w n) = A (z n) := domRestrict_apply rfl
     have hwfst : CauchySeq (fun n ↦ (w n : E)) := hfst.cauchySeq
     have hwsnd : CauchySeq (fun n ↦ (A.domRestrict D) (w n)) := by
-      have hw (n : ℕ) : (A.domRestrict D) (w n) = A (z n) := domRestrict_apply rfl
       simpa only [hw] using hsnd.cauchySeq
-    obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete (hrel.cauchySeq_apply w hwfst hwsnd)
-    obtain ⟨hx, hvalue⟩ := LinearPMap.IsClosed.mem_domain_of_tendsto hB
-      (fun n ↦ hBD (hzD n)) hfst hy
+    obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete (hbound.cauchySeq_apply w hwfst hwsnd)
+    obtain ⟨hx, hvalue⟩ := B.mem_domain_of_isClosed_graph_of_tendsto hB
+      (fun n ↦ hbound.domain_le (hmem n)) hfst hy
     have hlim : Tendsto (fun n ↦ a * ‖(z n : E)‖ + b * ‖A (z n)‖) atTop
         (𝓝 (a * ‖(x : E)‖ + b * ‖A x‖)) :=
       (hfst.norm.const_mul a).add (hsnd.norm.const_mul b)
     refine ⟨hx, ?_⟩
     rw [hvalue]
-    exact le_of_tendsto_of_tendsto' hy.norm hlim (fun n ↦ hbound ⟨z n, hzD n⟩)
+    exact le_of_tendsto_of_tendsto' hy.norm hlim (fun n ↦ by
+      simpa only [hw] using hbound.norm_apply_le (w n))
   refine ⟨fun x hx ↦ (hadmit ⟨x, hx⟩).choose, fun x ↦ ?_⟩
   exact (hadmit x).choose_spec
 
@@ -108,19 +108,17 @@ variable {R E F : Type*} [CommRing R] [TopologicalSpace R]
   [SeminormedAddCommGroup F] [Module R F] [ContinuousSMul R F]
   {A V : E →ₗ.[R] F} {a b : ℝ}
 
-/-- A relative bound on a core of the first map contained in the second domain extends
+/-- A bundled relative bound on the restriction to a core of the first map extends
 to the entire original domain when the second
 operator is closed and its target is complete. The constants need not be nonnegative. -/
 theorem HasCore.isRelativelyBounded_of_le
     {G : Type*} [SeminormedAddCommGroup G] [Module R G] [CompleteSpace G]
     {B : E →ₗ.[R] G} {D : Submodule R E} (hD : A.HasCore D)
-    (hBD : D ≤ B.domain) (hB : B.IsClosed)
-    (hbound : ∀ (u : A.domain) (hu : (u : E) ∈ D),
-      ‖B ⟨u, hBD hu⟩‖ ≤ a * ‖(u : E)‖ + b * ‖A u‖) :
+    (hB : B.IsClosed) (hbound : B.IsRelativelyBounded (A.domRestrict D) a b) :
     B.IsRelativelyBounded A a b :=
-  A.isRelativelyBounded_of_graph_subset_closure hD.le_domain hBD
+  A.isRelativelyBounded_of_graph_subset_closure
     (hD.graph_subset_of_isClosed isClosed_closure subset_closure) hB
-    (fun u ↦ hbound ⟨u, hD.le_domain u.property⟩ u.property)
+    hbound
 
 /-- **Transfer through a graph bound.** If `T` is closed and `A`-bounded, a core of `T` lies in
 the domain of `A`, and `D` is a core of `A`, then `D` is a core of `T`. -/
@@ -134,15 +132,20 @@ theorem HasCore.transfer_of_isRelativelyBounded
   intro p hp
   obtain ⟨x, hx₁, hx₂⟩ := (T.domRestrict C).mem_graph_iff.1 hp
   obtain rfl : p = ((x : E), (T.domRestrict C) x) := Prod.ext hx₁.symm hx₂.symm
-  let xA : A.domain := ⟨x, hCA x.property.1⟩
+  have hxC : (x : E) ∈ C ∧ (x : E) ∈ T.domain := by
+    simpa only [domRestrict_domain, Submodule.mem_inf] using x.property
+  let xA : A.domain := ⟨x, hCA hxC.1⟩
   obtain ⟨z, hzD, hfst, hsnd⟩ := hD.exists_seq_tendsto xA
   have hTlim := hAT.tendsto_apply hfst hsnd
   have hxT : (T.domRestrict C) x = T ⟨xA, hAT.domain_le xA.property⟩ :=
     domRestrict_apply rfl
   rw [hxT]
   refine mem_closure_of_tendsto (hfst.prodMk_nhds hTlim) (.of_forall fun n ↦ ?_)
+  have hzT : (z n : E) ∈ (T.domRestrict D).domain := by
+    rw [domRestrict_domain, Submodule.mem_inf]
+    exact ⟨hzD n, hAT.domain_le (z n).property⟩
   exact (T.domRestrict D).mem_graph_iff.2
-    ⟨⟨z n, hzD n, hAT.domain_le (z n).property⟩, rfl, domRestrict_apply rfl⟩
+    ⟨⟨z n, hzT⟩, rfl, domRestrict_apply rfl⟩
 
 /-- **Cores survive relatively bounded perturbations.** If `V` is relatively bounded with respect
 to `A`, `S` is a core of `A` and `A + V` is closed, then `S` is a core of `A + V`. -/

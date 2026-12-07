@@ -17,11 +17,42 @@ General topological lemmas on `LinearPMap` that Mathlib does not provide.
 
 * `LinearPMap.IsClosed.isClosed_ker`: a closed partial linear map has a closed kernel, the preimage
   of its graph under `x ↦ (x, 0)`.
+* `LinearPMap.mem_domain_of_isClosed_graph_of_tendsto`: a closed graph contains limits of
+  domain-valued nets whose images converge.
+
+## Provenance
+
+The closed-graph net-limit argument is adapted from the Apache-2.0 DKPS formalization
+(`DavisKahan/Sources/DavisKahan1970/SineTheta/CommonCore.lean`, Kitware, Inc., Jon Crall),
+previously recorded in `TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore`.
 -/
 
 public section
 
 namespace LinearPMap
+
+open Filter Topology
+
+section ClosedGraphLimits
+
+variable {R E F : Type*} [Ring R]
+  [AddCommGroup E] [AddCommGroup F] [Module R E] [Module R F]
+  [TopologicalSpace E] [TopologicalSpace F]
+
+/-- A closed graph contains the limit of a domain-valued net whose images converge;
+the map's value at the limit is the limit of the images. -/
+theorem mem_domain_of_isClosed_graph_of_tendsto
+    (A : E →ₗ.[R] F) (hA : _root_.IsClosed (A.graph : Set (E × F)))
+    {ι : Type*} {l : Filter ι} [NeBot l] {u : ι → E} {x : E} {y : F}
+    (hu : ∀ i, u i ∈ A.domain)
+    (hlim : Tendsto u l (𝓝 x))
+    (hAlim : Tendsto (fun i ↦ A ⟨u i, hu i⟩) l (𝓝 y)) :
+    ∃ h : x ∈ A.domain, A ⟨x, h⟩ = y := by
+  have h := hA.mem_of_tendsto (hlim.prodMk_nhds hAlim)
+    (.of_forall fun i ↦ A.mem_graph ⟨u i, hu i⟩)
+  exact ⟨mem_domain_of_mem_graph h, ((image_iff _).2 h).symm⟩
+
+end ClosedGraphLimits
 
 variable {R E F : Type*} [CommRing R] [AddCommGroup E] [Module R E] [TopologicalSpace E]
   [AddCommGroup F] [Module R F] [TopologicalSpace F]

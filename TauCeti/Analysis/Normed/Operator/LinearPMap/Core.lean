@@ -62,26 +62,27 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
     (x : A.domain) : ∃ hx : (x : E) ∈ B.domain, ‖B ⟨x, hx⟩‖ = ‖A x‖ := by
   classical
   let S := ((A.domRestrict D).graph : Set (E × F))
-  let L := 𝓝[S] ((x : E), A x)
-  have : NeBot L := mem_closure_iff_nhdsWithin_neBot.mp (hD (A.mem_graph x))
-  let M := Filter.comap (Subtype.val : S → E × F) L
-  have : NeBot M := comap_coe_neBot_of_le_principal (le_principal_iff.mpr self_mem_nhdsWithin)
+  let M := Filter.comap (Subtype.val : S → E × F) (𝓝 ((x : E), A x))
+  have : NeBot M := mem_closure_iff_comap_neBot.mp (hD (A.mem_graph x))
   have hlim : Tendsto (Subtype.val : S → E × F) M (𝓝 ((x : E), A x)) :=
-    tendsto_comap.mono_right nhdsWithin_le_nhds
-  choose u hu₁ hu₂ using fun s : S ↦ (A.domRestrict D).mem_graph_iff.mp s.property
-  let z (s : S) : A.domain := ⟨u s, (u s).property.2⟩
-  let w (s : S) : B.domain := ⟨u s, hBD (u s).property.1⟩
-  have hfst : Tendsto (fun s ↦ (z s : E)) M (𝓝 (x : E)) :=
-    hlim.fst_nhds.congr fun s ↦ (hu₁ s).symm
+    tendsto_comap
+  have hmem (s : S) : s.val.1 ∈ D ∧ s.val.1 ∈ A.domain := by
+    have h := (A.domRestrict D).mem_domain_of_mem_graph s.property
+    simpa only [domRestrict_domain, Submodule.mem_inf] using h
+  let z (s : S) : A.domain := ⟨s.val.1, (hmem s).2⟩
+  let w (s : S) : B.domain := ⟨s.val.1, hBD (hmem s).1⟩
+  have hfst : Tendsto (fun s ↦ (z s : E)) M (𝓝 (x : E)) := hlim.fst_nhds
   have hsnd : Tendsto (fun s ↦ A (z s)) M (𝓝 (A x)) :=
-    hlim.snd_nhds.congr fun s ↦ (hu₂ s).symm.trans (domRestrict_apply rfl)
+    hlim.snd_nhds.congr fun s ↦
+      ((image_iff ((A.domRestrict D).mem_domain_of_mem_graph s.property)).2 s.property).trans
+        (domRestrict_apply rfl)
   have hdist (s t : S) : dist (B (w s)) (B (w t)) = dist (A (z s)) (A (z t)) := by
-    have h := hnorm ⟨(u s : E) - u t, D.sub_mem (u s).property.1 (u t).property.1⟩
+    have h := hnorm ⟨s.val.1 - t.val.1, D.sub_mem (hmem s).1 (hmem t).1⟩
     have hBsub : w s - w t =
-        ⟨(u s : E) - u t, hBD (D.sub_mem (u s).property.1 (u t).property.1)⟩ :=
+        ⟨s.val.1 - t.val.1, hBD (D.sub_mem (hmem s).1 (hmem t).1)⟩ :=
       Subtype.ext (Submodule.coe_sub ..)
     have hAsub : z s - z t =
-        ⟨(u s : E) - u t, hDA (D.sub_mem (u s).property.1 (u t).property.1)⟩ :=
+        ⟨s.val.1 - t.val.1, hDA (D.sub_mem (hmem s).1 (hmem t).1)⟩ :=
       Subtype.ext (Submodule.coe_sub ..)
     simpa only [dist_eq_norm, ← B.map_sub, ← A.map_sub, hBsub, hAsub] using h
   have hC : Cauchy (Filter.map (fun s ↦ B (w s)) M) := by
@@ -90,10 +91,10 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
     have h := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hsnd.cauchy_map)
     exact h.congr fun p ↦ (hdist p.1 p.2).symm
   obtain ⟨y, hy⟩ := cauchy_map_iff_exists_tendsto.mp hC
-  obtain ⟨hx, hvalue⟩ := LinearPMap.IsClosed.mem_domain_of_tendsto hB
+  obtain ⟨hx, hvalue⟩ := B.mem_domain_of_isClosed_graph_of_tendsto hB
     (fun s ↦ (w s).property) hfst hy
   have hnorm_lim : Tendsto (fun s ↦ ‖B (w s)‖) M (𝓝 ‖A x‖) :=
-    hsnd.norm.congr fun s ↦ (hnorm ⟨u s, (u s).property.1⟩).symm
+    hsnd.norm.congr fun s ↦ (hnorm ⟨s.val.1, (hmem s).1⟩).symm
   refine ⟨hx, ?_⟩
   rw [hvalue]
   exact tendsto_nhds_unique hy.norm hnorm_lim

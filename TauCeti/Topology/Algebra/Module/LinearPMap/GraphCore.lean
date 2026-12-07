@@ -5,7 +5,7 @@ Authors: Jon Crall
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.LinearPMap
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
 public import Mathlib.Topology.Defs.Sequences
 import Mathlib.Topology.Sequences
 
@@ -63,33 +63,15 @@ theorem exists_seq_tendsto_of_graph_subset_closure
     ∃ z : ℕ → A.domain, (∀ n, (z n : E) ∈ S) ∧ Tendsto (fun n ↦ (z n : E)) atTop (𝓝 x) ∧
       Tendsto (fun n ↦ A (z n)) atTop (𝓝 (A x)) := by
   obtain ⟨p, hp, hlim⟩ := mem_closure_iff_seq_limit.1 (hS (A.mem_graph x))
-  choose z hz₁ hz₂ using fun n ↦ (A.domRestrict S).mem_graph_iff.1 (hp n)
-  refine ⟨fun n ↦ ⟨z n, (z n).property.2⟩, fun n ↦ (z n).property.1, ?_, ?_⟩
-  · simpa only [hz₁] using hlim.fst_nhds
-  · exact hlim.snd_nhds.congr fun n ↦ (hz₂ n).symm.trans (domRestrict_apply rfl)
+  have hmem (n : ℕ) : (p n).1 ∈ S ∧ (p n).1 ∈ A.domain := by
+    have h := (A.domRestrict S).mem_domain_of_mem_graph (hp n)
+    simpa only [domRestrict_domain, Submodule.mem_inf] using h
+  refine ⟨fun n ↦ ⟨(p n).1, (hmem n).2⟩, fun n ↦ (hmem n).1, hlim.fst_nhds, ?_⟩
+  exact hlim.snd_nhds.congr fun n ↦
+    ((image_iff ((A.domRestrict S).mem_domain_of_mem_graph (hp n))).2 (hp n)).trans
+      (domRestrict_apply rfl)
 
 end GraphDensity
-
-section ClosedGraphLimits
-
-variable {R E F : Type*} [Ring R]
-variable [AddCommGroup E] [AddCommGroup F] [Module R E] [Module R F]
-variable [TopologicalSpace E] [TopologicalSpace F]
-
-/-- A closed partial map contains the limit of a domain-valued net whose images
-converge; its value at the limit is the limit of the images. -/
-theorem IsClosed.mem_domain_of_tendsto
-    {A : E →ₗ.[R] F} (hA : _root_.IsClosed (A.graph : Set (E × F)))
-    {ι : Type*} {l : Filter ι} [NeBot l] {u : ι → E} {x : E} {y : F}
-    (hu : ∀ i, u i ∈ A.domain)
-    (hlim : Tendsto u l (𝓝 x))
-    (hAlim : Tendsto (fun i => A ⟨u i, hu i⟩) l (𝓝 y)) :
-    ∃ h : x ∈ A.domain, A ⟨x, h⟩ = y := by
-  have h := hA.mem_of_tendsto (hlim.prodMk_nhds hAlim)
-    (.of_forall fun i => A.mem_graph ⟨u i, hu i⟩)
-  exact ⟨mem_domain_of_mem_graph h, ((image_iff _).2 h).symm⟩
-
-end ClosedGraphLimits
 
 variable {R E F : Type*} [CommRing R]
 variable [AddCommGroup E] [AddCommGroup F] [Module R E] [Module R F]
@@ -104,7 +86,7 @@ theorem isClosed_iff_forall_tendsto [FirstCountableTopology E] [FirstCountableTo
       Tendsto (fun n => (u n : E)) atTop (𝓝 x) → Tendsto (fun n => A (u n)) atTop (𝓝 y) →
         ∃ h : x ∈ A.domain, A ⟨x, h⟩ = y := by
   refine ⟨fun hA u x y hx hy =>
-      IsClosed.mem_domain_of_tendsto hA (fun n => (u n).property) hx hy,
+      A.mem_domain_of_isClosed_graph_of_tendsto hA (fun n => (u n).property) hx hy,
     fun h => ?_⟩
   refine IsSeqClosed.isClosed fun z p hz hp => ?_
   choose u hu₁ hu₂ using fun n => A.mem_graph_iff.mp (hz n)
