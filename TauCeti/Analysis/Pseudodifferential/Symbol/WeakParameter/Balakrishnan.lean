@@ -91,8 +91,10 @@ parametric calculus.
 * `TauCeti.WeakParameterSymbol.balakrishnanIntegral`: the symbol
   `(x, ξ) ↦ (sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) a(x, ξ, -t⁻¹) dt` of order `m - d σ`, with its
   coefficient (`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral`) and mixed derivatives
-  (`TauCeti.WeakParameterSymbol.mixedDeriv_balakrishnanIntegral`). It is linear in `a`, and
-  spatially compactly supported when `a` is
+  (`TauCeti.WeakParameterSymbol.mixedDeriv_balakrishnanIntegral`). It is linear in `a`, commutes
+  with composition on the left by symbols that do not depend on the parameter
+  (`TauCeti.WeakParameterSymbol.balakrishnanIntegral_ofSymbol_comp`), and is spatially compactly
+  supported when `a` is
   (`TauCeti.WeakParameterSymbol.hasCompactSpatialSupport_balakrishnanIntegral`).
 * `TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_eq_rpow`: where `a(x, ξ, -t⁻¹)`
   inverts `(A + t) / t` along the axis, for a strictly positive operator `A` on a Hilbert space, the
@@ -602,6 +604,26 @@ theorem balakrishnanIntegral_inclusion {m' : ℝ} (h : m ≤ m') {a : WeakParame
   Symbol.ext <| funext fun p ↦ by
     simp only [coefficient_balakrishnanIntegral, coefficient_inclusion,
       Symbol.coefficient_inclusion]
+
+/-- The Balakrishnan integral commutes with composition on the left by a symbol `f` that does not
+depend on the parameter: `B_σ(f ∘ a) = f ∘ B_σ(a)`. For `f` the multiplication by a smooth
+function `ψ(x)` of the position, this cuts the integral off in the position. -/
+theorem balakrishnanIntegral_ofSymbol_comp {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℂ U] [CompleteSpace U] [CompleteSpace W] {m' : ℝ} (f : Symbol n W U m')
+    {a : WeakParameterSymbol n R V W d m} (ha : a.HasParameterDecay) :
+    balakrishnanIntegral hR hσ0 hσ1 (HasParameterDecay.comp_right (ofSymbol f) ha) =
+      Symbol.inclusion (le_of_eq (by ring)) (f.comp (balakrishnanIntegral hR hσ0 hσ1 ha)) :=
+  Symbol.ext <| funext fun p ↦ by
+    simp only [coefficient_balakrishnanIntegral, Symbol.coefficient_inclusion,
+      Symbol.coefficient_comp, coefficient_comp]
+    -- Along the axis `f` is its own value; it is a fixed continuous linear map of the integrand.
+    rw [setIntegral_congr_fun measurableSet_Ioi (g := fun t : ℝ ↦
+        ContinuousLinearMap.compL ℂ V W U (f.coefficient p)
+          (t ^ (-σ - 1) • a.coefficient p (-(t : ℂ)⁻¹))) fun t (ht : 0 < t) ↦ by
+        simp [coefficient_ofSymbol f p (neg_inv_mem hR ht)],
+      ContinuousLinearMap.integral_comp_comm _ (integrableOn_integrand hR hσ0 hσ1 ha p)]
+    ext v
+    simp
 
 end Linear
 
