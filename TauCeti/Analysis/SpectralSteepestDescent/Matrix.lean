@@ -44,14 +44,14 @@ def newtonSchulz (A : Matrix m n K) : Matrix m n K :=
 
 /-- The defining equation of the rectangular Newton–Schulz step. -/
 theorem newtonSchulz_def (A : Matrix m n K) :
-    newtonSchulz A = (⅟(2 : K)) • (A * (3 - Aᵀ * A)) := rfl
+    newtonSchulz A = (⅟(2 : K)) • (A * (3 - Aᵀ * A)) := by rfl
 
 /-- The Newton–Schulz step is a correction by half the current Gram defect. -/
 theorem newtonSchulz_eq_add_half_defect (A : Matrix m n K) :
     newtonSchulz A = A + (⅟(2 : K)) • (A * (1 - Aᵀ * A)) := by
   rw [newtonSchulz_def]
   have h3 : (3 : Matrix n n K) = (3 : K) • (1 : Matrix n n K) := by
-    simp [ofNat_smul_eq_nsmul K, nsmul_one]
+    simp [ofNat_smul_eq_nsmul K]
   have hcoef : ⅟(2 : K) * 3 = 1 + ⅟(2 : K) := by
     calc
       ⅟(2 : K) * 3 = ⅟(2 : K) * 2 + ⅟(2 : K) := by ring
@@ -87,7 +87,8 @@ theorem one_sub_transpose_newtonSchulz_mul (A : Matrix m n K) :
       ⅟(2 : K) ^ 2 * 4 = (⅟(2 : K) * 2) * (⅟(2 : K) * 2) := by ring
       _ = 1 := by rw [invOf_mul_self]; simp
   have hfour : (⅟(2 : K) ^ 2) • (4 : Matrix n n K) = 1 := by
-    rw [← nsmul_one, ← ofNat_smul_eq_nsmul K, smul_smul, hcoef, one_smul]
+    rw [show (4 : Matrix n n K) = (4 : K) • (1 : Matrix n n K) by
+      simp [ofNat_smul_eq_nsmul K], smul_smul, hcoef, one_smul]
   have hsum := congrArg (fun B : Matrix n n K ↦ (⅟(2 : K) ^ 2) • B) h
   rw [smul_add, hfour] at hsum
   rw [sub_eq_iff_eq_add]
