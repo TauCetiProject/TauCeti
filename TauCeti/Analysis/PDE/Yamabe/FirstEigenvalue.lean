@@ -181,16 +181,15 @@ theorem energyForm_eq_firstEigenvalue_mul_inner {w : SobolevH1 I M}
 
 /-! ### Positive eigenfunctions -/
 
-/-- If `L_g u = c u`, then `E_g(f, u) = c ⟪f, u⟫_{L²}` for every smooth `f`. -/
+/-- If `L_g u = c u`, then `E_g(v, u) = c ⟪v, u⟫_{L²}` for every `v ∈ H¹(M)`. -/
 private theorem energyForm_ofSmooth_eq_mul_inner {u : C^∞⟮I, M; ℝ⟯} {c : ℝ}
-    (hc : ∀ x, conformalLaplacian I u x = c * u x) (f : C^∞⟮I, M; ℝ⟯) :
-    energyForm I (SobolevH1.ofSmooth f) (SobolevH1.ofSmooth u) =
-      c * inner ℝ (SobolevH1.toLp (SobolevH1.ofSmooth f))
-        (SobolevH1.toLp (SobolevH1.ofSmooth u)) := by
-  rw [energyForm_ofSmooth_right, SobolevH1.inner_toLp_ofSmooth, ← integral_const_mul]
-  refine integral_congr_ae ((SobolevH1.toLp_ofSmooth_ae_eq f).mono fun x hx ↦ ?_)
+    (hc : ∀ x, conformalLaplacian I u x = c * u x) (v : SobolevH1 I M) :
+    energyForm I v (SobolevH1.ofSmooth u) =
+      c * inner ℝ (SobolevH1.toLp v) (SobolevH1.toLp (SobolevH1.ofSmooth u)) := by
+  rw [energyForm_ofSmooth_right, SobolevH1.inner_toLp_ofSmooth_right, ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
   dsimp only
-  rw [hx, hc]
+  rw [hc]
   ring
 
 /-- **Positive eigenfunctions bound the energy below.** If `u` is smooth and positive with
@@ -448,16 +447,9 @@ theorem exists_pos_conformalLaplacian_eq_firstEigenvalue_mul [ConnectedSpace M]
     exact congrArg _ (ContMDiffMap.ext fun x ↦ congrFun hc x)
   · -- `E_g(c φ, v) = c ∫ v L_g φ dV = c λ₁ ⟪φ, v⟫_{L²}`.
     rintro ⟨c, rfl⟩ v
-    have hφv : ∫ x, SobolevH1.toLp v x * conformalLaplacian I Φ x ∂riemannianVolume I M =
-        firstEigenvalue I M * ∫ x, SobolevH1.toLp v x * Φ x ∂riemannianVolume I M := by
-      rw [← integral_const_mul]
-      refine integral_congr_ae (.of_forall fun x ↦ ?_)
-      simp only [Φ, ContMDiffMap.coeFn_mk]
-      rw [hlam, hLφ x]
-      ring
     simp only [map_smul, smul_apply, smul_eq_mul, inner_smul_left, conj_trivial]
-    rw [energyForm_comm, energyForm_ofSmooth_right, hφv, real_inner_comm,
-      SobolevH1.inner_toLp_ofSmooth_right]
+    rw [energyForm_comm, energyForm_ofSmooth_eq_mul_inner (u := Φ) (fun x ↦ hlam ▸ hLφ x),
+      real_inner_comm]
     ring
 
 /-- **The maximum principle for the conformal Laplacian.** On a closed connected manifold of
