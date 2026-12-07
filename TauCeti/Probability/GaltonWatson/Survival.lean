@@ -43,24 +43,12 @@ gives the estimate.
 
 public section
 
-open Filter MeasureTheory ProbabilityTheory Set
+open Filter MeasureTheory ProbabilityTheory
 open scoped ENNReal Topology ProbabilityTheory
 
 namespace TauCeti.Probability
 
 variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
-
-/-- For a law of positive mean, the iterates `f^[n] 0` of its generating function lie in
-`[0, 1)`. -/
-private theorem iterate_pgf_zero_mem_Ico (hmean : ν.offspringMean ≠ 0) (n : ℕ) :
-    (pgf id ν)^[n] 0 ∈ Ico (0 : ℝ) 1 := by
-  have h0 (n : ℕ) : 0 ≤ (pgf id ν)^[n] 0 := ((mapsTo_pgf_Icc ν).iterate n ⟨le_rfl, zero_le_one⟩).1
-  refine ⟨h0 n, ?_⟩
-  induction n with
-  | zero => exact zero_lt_one
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    exact pgf_lt_one_of_offspringMean_ne_zero hmean (abs_lt.mpr ⟨by linarith [h0 n], ih⟩)
 
 /-- For a mean-one offspring law, the reciprocal defects `(1 - f (f^[k] 0))⁻¹ - (1 - f^[k] 0)⁻¹`
 along the iterates of the generating function tend to half the extended variance. -/
@@ -113,9 +101,8 @@ theorem tendsto_natCast_mul_one_sub_iterate_pgf_zero (hmean : ν.offspringMean =
     (tendsto_ofReal_inv_one_sub_pgf_iterate_sub hmean)
   have hinv : Tendsto (fun n : ℕ ↦ (ENNReal.ofReal (1 - a n))⁻¹ / n) atTop
       (𝓝 (eVar[(fun k : ℕ ↦ (k : ℝ)); ν] / 2)) := by
-    have h0 : Tendsto (fun n : ℕ ↦ 1 / (n : ℝ≥0∞)) atTop (𝓝 0) := by
-      simpa only [one_div] using ENNReal.tendsto_inv_nat_nhds_zero
-    simpa only [htel, ENNReal.add_div, zero_add] using h0.add hmeans
+    simpa only [htel, ENNReal.add_div, zero_add] using
+      (ENNReal.tendsto_const_div_atTop_nhds_zero_nat ENNReal.one_ne_top).add hmeans
   rw [← ENNReal.inv_div (Or.inl ENNReal.ofNat_ne_top) (Or.inl two_ne_zero)]
   refine hinv.inv.congr' ?_
   filter_upwards [eventually_ne_atTop 0] with n hn
@@ -130,20 +117,6 @@ open TauCeti.Probability
 
 variable {ν : Measure ℕ} [IsProbabilityMeasure ν] {Ω : Type*} [MeasurableSpace Ω]
   {Z : ℕ → Ω → ℕ} {μ : Measure Ω}
-
-/-- A Galton–Watson process with offspring generating function `f` survives to generation `n`
-with probability `1 - f^[n] 0`. -/
-theorem IsGaltonWatson.measure_pos (h : IsGaltonWatson ν Z μ) (n : ℕ) :
-    μ {ω | 0 < Z n ω} = ENNReal.ofReal (1 - (pgf id ν)^[n] 0) := by
-  have := h.isProbabilityMeasure
-  have hnull : NullMeasurableSet {ω | Z n ω = 0} μ :=
-    (h.hasLaw n).aemeasurable.nullMeasurableSet_preimage (measurableSet_singleton 0)
-  have hcompl : {ω | 0 < Z n ω} = {ω | Z n ω = 0}ᶜ := by
-    ext ω
-    simp [Nat.pos_iff_ne_zero]
-  rw [hcompl, prob_compl_eq_one_sub₀ hnull, ← ofReal_measureReal, h.measureReal_eq_zero,
-    ENNReal.ofReal_sub _ ((mapsTo_pgf_Icc ν).iterate n ⟨le_rfl, zero_le_one⟩).1,
-    ENNReal.ofReal_one]
 
 /-- **Kolmogorov's estimate.** For a critical Galton–Watson process `Z`, whose offspring law `ν`
 has mean one, `n P(Z n > 0)` tends to `2 / σ²` in `[0, ∞]`, where `σ² = E (L - 1)²` is the extended

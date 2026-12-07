@@ -84,9 +84,10 @@ consequently a law on `ℕ` is determined by its generating function near `0`.
   termwise derivative of the power series; it is nondecreasing on `[0, 1)` and increases to the
   mean `∫⁻ k, k`, taken in `[0, ∞]`, as the argument increases to `1`, also when the mean is
   infinite; `TauCeti.Probability.ofReal_deriv_pgf_le` bounds it by the mean on `[0, 1)`.
-* `TauCeti.Probability.monotone_iterate_pgf_zero` and `TauCeti.Probability.iterate_pgf_zero_le` —
-  for a probability measure on `ℕ`, the iterates `f^[n] 0` of its generating function `f` increase
-  and lie below every nonnegative fixed point of `f`.
+* `TauCeti.Probability.iterate_pgf_zero_mem_Icc`, `TauCeti.Probability.monotone_iterate_pgf_zero`
+  and `TauCeti.Probability.iterate_pgf_zero_le` — for a probability measure on `ℕ`, the iterates
+  `f^[n] 0` of its generating function `f` lie in `[0, 1]`, increase and lie below every
+  nonnegative fixed point of `f`.
 * `TauCeti.Probability.isLeast_of_tendsto_iterate_pgf_zero` and
   `TauCeti.Probability.isLeast_iSup_iterate_pgf_zero` — the limit of these iterates is the least
   fixed point of `f` in `[0, 1]`.
@@ -802,7 +803,7 @@ variable (ν : Measure ℕ) [IsProbabilityMeasure ν]
 
 /-- The iterates `f^[n] 0` of the generating function of a probability measure on `ℕ` lie in
 `[0, 1]`. -/
-private theorem iterate_pgf_zero_mem_Icc (n : ℕ) : (pgf id ν)^[n] 0 ∈ Icc (0 : ℝ) 1 :=
+theorem iterate_pgf_zero_mem_Icc (n : ℕ) : (pgf id ν)^[n] 0 ∈ Icc (0 : ℝ) 1 :=
   (mapsTo_pgf_Icc ν).iterate n ⟨le_rfl, zero_le_one⟩
 
 /-- The iterates `f^[n] 0` of the generating function `f` of a probability measure on `ℕ` form a
