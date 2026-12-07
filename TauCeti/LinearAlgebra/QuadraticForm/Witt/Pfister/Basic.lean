@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.FundamentalIdeal
+public import TauCeti.Logic.Equiv.Fin.Basic
 public import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -32,7 +33,7 @@ The positivity condition is necessary: `I(K)^0 = W(K)`, while the sole zero-fold
 
 ## Main results
 
-* `TauCeti.pfisterForm_cast_finProdFinEquiv`, `TauCeti.pfisterForm_map`: splitting off the first
+* `TauCeti.pfisterForm_finProdFinTwoEquiv`, `TauCeti.pfisterForm_map`: splitting off the first
   slot of the diagonal weights, and their compatibility with ring homomorphisms.
 * `TauCeti.discr_pfisterFormClass`: Pfister forms of fold at least two have trivial
   discriminant.
@@ -120,11 +121,12 @@ theorem pfisterForm_two (a b : Kˣ) : pfisterForm ![a, b] = ![1, -a, -b, a * b] 
 
 /-- Splitting off the first slot: the weight at the index `2 k + j` of the pair `(k, j)` is the
 weight of the remaining slots at `k` times the weight `![1, -(a 0)] j` of the first slot. -/
-theorem pfisterForm_cast_finProdFinEquiv {n : ℕ} (a : Fin (n + 1) → Kˣ) (k : Fin (2 ^ n))
+theorem pfisterForm_finProdFinTwoEquiv {n : ℕ} (a : Fin (n + 1) → Kˣ) (k : Fin (2 ^ n))
     (j : Fin 2) :
-    pfisterForm a (Fin.cast (pow_succ 2 n).symm (finProdFinEquiv (k, j))) =
-      pfisterForm (Fin.tail a) k * ![1, -(a 0)] j := by
-  simp [pfisterForm]
+    pfisterForm a (finProdFinTwoEquiv n (k, j)) = pfisterForm (Fin.tail a) k * ![1, -(a 0)] j := by
+  have h : Fin.cast (pow_succ 2 n) (finProdFinTwoEquiv n (k, j)) = finProdFinEquiv (k, j) :=
+    Fin.ext (by simp [finProdFinEquiv_apply_val])
+  simp [pfisterForm, h]
 
 /-- The first diagonal weight of a Pfister form, indexed by the empty set of slots, is `1`. -/
 @[simp]
@@ -133,13 +135,14 @@ theorem pfisterForm_apply_zero {n : ℕ} (a : Fin n → Kˣ) :
   induction n with
   | zero => rfl
   | succ n ih =>
-    have h0 : (0 : Fin (2 ^ (n + 1))) = Fin.cast (pow_succ 2 n).symm (finProdFinEquiv (0, 0)) := by
+    have h0 : (0 : Fin (2 ^ (n + 1))) = finProdFinTwoEquiv n (0, 0) := by
       ext
       simp
-    rw [h0, pfisterForm_cast_finProdFinEquiv, ih]
+    rw [h0, pfisterForm_finProdFinTwoEquiv, ih]
     simp
 
 /-- Mapping the slots of a Pfister form along a ring homomorphism maps its diagonal weights. -/
+@[simp]
 theorem pfisterForm_map {L : Type*} [Field L] (f : K →+* L) {n : ℕ} (a : Fin n → Kˣ)
     (k : Fin (2 ^ n)) :
     pfisterForm (fun i ↦ Units.map (f : K →* L) (a i)) k =
@@ -147,8 +150,8 @@ theorem pfisterForm_map {L : Type*} [Field L] (f : K →+* L) {n : ℕ} (a : Fin
   induction n with
   | zero => simp
   | succ n ih =>
-    obtain ⟨⟨k, j⟩, rfl⟩ := (finProdFinEquiv.trans (finCongr (pow_succ 2 n).symm)).surjective k
-    simp only [Equiv.trans_apply, finCongr_apply, pfisterForm_cast_finProdFinEquiv]
+    obtain ⟨⟨k, j⟩, rfl⟩ := (finProdFinTwoEquiv n).surjective k
+    simp only [pfisterForm_finProdFinTwoEquiv]
     rw [map_mul, ← ih (Fin.tail a) k]
     -- `Fin.tail` of the mapped slots is the mapped `Fin.tail`, by definition of `Fin.tail`
     exact congrArg₂ (· * ·) rfl (by fin_cases j <;> simp)

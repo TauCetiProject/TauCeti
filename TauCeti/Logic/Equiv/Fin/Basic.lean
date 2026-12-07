@@ -32,6 +32,7 @@ reversing each block is reversing the concatenated order followed by a rotation 
 Finally, `TauCeti.apply_comp_finCycle` iterates a single-step rotation rule (`Fin.cons` to
 `Fin.snoc`) along `finCycle`, and `TauCeti.apply_comp_finCycle_of_anticyclic` specializes it to
 anticyclic functions.
+`TauCeti.finProdFinTwoEquiv` identifies `Fin (2 ^ n) × Fin 2` with `Fin (2 ^ (n + 1))`.
 `TauCeti.homotopyIndexEquiv` splits `Fin (n + 1) × Fin (n + 2)` into off-diagonal, diagonal, and
 superdiagonal pairs.
 `Fin.option_elim'_comp_finSuccEquiv` recovers a tuple from its first entry and tail.
@@ -272,6 +273,28 @@ def homotopyIndexEquiv (n : ℕ) :
 /-- Superdiagonal action of `homotopyIndexEquiv`. -/
 @[simp] theorem homotopyIndexEquiv_inr_inr (n : ℕ) (k : Fin (n + 1)) :
     homotopyIndexEquiv n (.inr (.inr k)) = (k, k.succ) := (rfl)
+
+/-- The identification `Fin (2 ^ n) × Fin 2 ≃ Fin (2 ^ (n + 1))` sending `(k, j)` to `2 k + j`. -/
+def finProdFinTwoEquiv (n : ℕ) : Fin (2 ^ n) × Fin 2 ≃ Fin (2 ^ (n + 1)) :=
+  finProdFinEquiv.trans (finCongr (pow_succ 2 n).symm)
+
+/-- `TauCeti.finProdFinTwoEquiv n` sends `(k, j)` to `j + 2 k`. -/
+@[simp]
+theorem finProdFinTwoEquiv_apply_val (n : ℕ) (p : Fin (2 ^ n) × Fin 2) :
+    (finProdFinTwoEquiv n p : ℕ) = p.2 + 2 * p.1 := by
+  simp [finProdFinTwoEquiv]
+
+/-- The first component of `(TauCeti.finProdFinTwoEquiv n).symm i` is `i / 2`. -/
+@[simp]
+theorem finProdFinTwoEquiv_symm_apply_fst_val (n : ℕ) (i : Fin (2 ^ (n + 1))) :
+    (((finProdFinTwoEquiv n).symm i).1 : ℕ) = i / 2 := by
+  simp [finProdFinTwoEquiv, Fin.divNat]
+
+/-- The second component of `(TauCeti.finProdFinTwoEquiv n).symm i` is `i % 2`. -/
+@[simp]
+theorem finProdFinTwoEquiv_symm_apply_snd_val (n : ℕ) (i : Fin (2 ^ (n + 1))) :
+    (((finProdFinTwoEquiv n).symm i).2 : ℕ) = i % 2 := by
+  simp [finProdFinTwoEquiv, Fin.modNat]
 
 end TauCeti
 

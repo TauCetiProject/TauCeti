@@ -39,7 +39,7 @@ Pfister form of positive fold arises this way.
 * `TauCeti.quadraticPfister_apply`: its value
   `∑ k, w k * (x (k, 0) ^ 2 + x (k, 0) * x (k, 1) + a₀ * x (k, 1) ^ 2)`.
 * `TauCeti.represents_quadraticPfister_one`: it represents `1`.
-* `TauCeti.quadraticPfister_equivalent_binaryQuadraticForm`: the one-fold form is `[1, a₀]`.
+* `TauCeti.quadraticPfister_zero_equivalent_binaryQuadraticForm`: the one-fold form is `[1, a₀]`.
 * `TauCeti.quadraticPfister_cons_equivalent_prod`: adding a slot `b` gives `ρ ⊥ -b ρ`, that is
   `⟨⟨b⟩⟩_b ⊗ ρ` for `ρ = TauCeti.quadraticPfister a a₀`.
 * `TauCeti.nondegenerate_polarBilin_quadraticPfister_iff`: it is nonsingular if and only if
@@ -102,7 +102,7 @@ theorem represents_quadraticPfister_one (a : Fin m → Kˣ) (a₀ : K) :
   exact ⟨Pi.single (0, 0) 1, by simp [Pi.single_apply, Prod.ext_iff]⟩
 
 /-- The one-fold quadratic Pfister form, with no slots, is the binary block `[1, a₀]`. -/
-theorem quadraticPfister_equivalent_binaryQuadraticForm (a : Fin 0 → Kˣ) (a₀ : K) :
+theorem quadraticPfister_zero_equivalent_binaryQuadraticForm (a : Fin 0 → Kˣ) (a₀ : K) :
     (quadraticPfister a a₀).Equivalent (binaryQuadraticForm K 1 a₀) := by
   have : Unique (Fin (2 ^ 0)) := inferInstanceAs (Unique (Fin 1))
   exact ⟨{ toLinearEquiv := LinearEquiv.funCongrLeft K K (Equiv.uniqueProd (Fin 2) _).symm
@@ -113,15 +113,14 @@ theorem quadraticPfister_cons_equivalent_prod (b : Kˣ) (a : Fin m → Kˣ) (a�
     (quadraticPfister (Fin.cons b a) a₀).Equivalent
       ((quadraticPfister a a₀).prod (-(b : K) • quadraticPfister a a₀)) := by
   -- the index `(k, j)` of the remaining slots and the new slot sits at position `2 k + j`
-  let e : Fin (2 ^ m) × Fin 2 ≃ Fin (2 ^ (m + 1)) :=
-    finProdFinEquiv.trans (finCongr (pow_succ 2 m).symm)
   let σ : Fin 2 × (Fin (2 ^ m) × Fin 2) ≃ Fin (2 ^ (m + 1)) × Fin 2 :=
-    (Equiv.prodAssoc _ _ _).symm.trans (((Equiv.prodComm _ _).trans e).prodCongr (Equiv.refl _))
+    (Equiv.prodAssoc _ _ _).symm.trans
+      (((Equiv.prodComm _ _).trans (finProdFinTwoEquiv m)).prodCongr (Equiv.refl _))
   refine ⟨{ toLinearEquiv := ((LinearEquiv.funCongrLeft K K σ).trans
       (LinearEquiv.curry K K _ _)).trans (LinearEquiv.piFinTwo K fun _ ↦ _)
             map_app' x := ?_ }⟩
-  rw [quadraticPfister_apply, ← e.sum_comp, Fintype.sum_prod_type]
-  simp [e, σ, pfisterForm_cast_finProdFinEquiv, Fin.sum_univ_two, Finset.sum_add_distrib,
+  rw [quadraticPfister_apply, ← (finProdFinTwoEquiv m).sum_comp, Fintype.sum_prod_type]
+  simp [σ, pfisterForm_finProdFinTwoEquiv, Fin.sum_univ_two, Finset.sum_add_distrib,
     Finset.mul_sum, mul_assoc, mul_left_comm]
 
 /-- The quadratic Pfister form is nonsingular, that is its polar form is nondegenerate, if and
@@ -133,11 +132,7 @@ theorem nondegenerate_polarBilin_quadraticPfister_iff (a : Fin m → Kˣ) (a₀ 
       |>.isometryEquivOfCompLinearEquiv (LinearEquiv.curry K K (Fin (2 ^ m)) (Fin 2))
       |>.symm.nondegenerate_polarBilin_iff),
     nondegenerate_polarBilin_pi_iff]
-  have h (c : K) : (c • binaryQuadraticForm K 1 a₀).polarBilin =
-      c • (binaryQuadraticForm K 1 a₀).polarBilin := by
-    ext
-    simp [polar_smul]
-  simp_rw [h, BilinForm.nondegenerate_smul_iff (Units.isRegular _),
+  simp_rw [polarBilin_smul, BilinForm.nondegenerate_smul_iff (Units.isRegular _),
     nondegenerate_polarBilin_binaryQuadraticForm_iff, mul_one]
   exact ⟨fun h ↦ h ⟨0, Nat.two_pow_pos m⟩, fun h _ ↦ h⟩
 
@@ -156,7 +151,7 @@ theorem extendScalars_quadraticPfister (L : Type*) [Field L] [Algebra K L] (a : 
       quadraticPfister (fun i ↦ Units.map (algebraMap K L : K →* L) (a i))
         (algebraMap K L a₀) := by
   refine ((QuadraticForm.eq_extendScalars_iff L).mpr fun v ↦ ?_).symm
-  simp [pfisterForm_map, map_sum]
+  simp [map_sum]
 
 /-- With `2` invertible, the quadratic Pfister form `⟨⟨a₁, …, aₘ⟩⟩_b ⊗ [1, a₀]` with
 `1 - 4 a₀ = b` a unit is isometric to the diagonal Pfister form `⟨⟨a₁, …, aₘ, b⟩⟩`. -/
@@ -165,16 +160,15 @@ theorem quadraticPfister_equivalent_presentedForm [Invertible (2 : K)] (a : Fin 
     (quadraticPfister a a₀).Equivalent
       (presentedForm ⟨2 ^ (m + 1), pfisterForm (Fin.snoc a b)⟩) := by
   -- the index `(k, j)` of the slots `a` and the new slot `b` sits at position `2 k + j`
-  let e : Fin (2 ^ m) × Fin 2 ≃ Fin (2 ^ (m + 1)) :=
-    finProdFinEquiv.trans (finCongr (pow_succ 2 m).symm)
   have hdiag : (QuadraticMap.pi fun k ↦
       (pfisterForm a k : K) • weightedSumSquares K ![1, -(b : K)]).Equivalent
         (presentedForm ⟨2 ^ (m + 1), pfisterForm (Fin.cons b a)⟩) :=
     ⟨{ toLinearEquiv :=
-        (LinearEquiv.curry K K _ _).symm.trans (LinearEquiv.funCongrLeft K K e.symm)
+        (LinearEquiv.curry K K _ _).symm.trans
+          (LinearEquiv.funCongrLeft K K (finProdFinTwoEquiv m).symm)
        map_app' y := by
-        rw [presentedForm_apply, ← e.sum_comp, Fintype.sum_prod_type]
-        simp [e, pfisterForm_cast_finProdFinEquiv, weightedSumSquares_apply, pi_apply,
+        rw [presentedForm_apply, ← (finProdFinTwoEquiv m).sum_comp, Fintype.sum_prod_type]
+        simp [pfisterForm_finProdFinTwoEquiv, weightedSumSquares_apply, pi_apply,
           Fin.sum_univ_two, mul_add, mul_assoc] }⟩
   have hsnoc : (presentedForm ⟨2 ^ (m + 1), pfisterForm (Fin.cons b a)⟩).Equivalent
       (presentedForm ⟨2 ^ (m + 1), pfisterForm (Fin.snoc a b)⟩) := by
