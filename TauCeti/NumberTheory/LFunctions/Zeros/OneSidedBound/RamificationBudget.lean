@@ -83,7 +83,7 @@ theorem log_levelPrime_le : log (D.N : ℝ) ≤ 30 * (2 : ℝ) ^ D.e * log (D.b 
   have hLx : log (D.b : ℝ) ≤ x := calc
     _ ≤ log (D.b : ℝ) ^ 100 := le_self_pow₀ (by linarith) (by decide)
     _ ≤ _ := D.log_b_pow_le
-  have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
+  have hxx₁ : x ≤ D.x₁ := D.x_le_x₁_and_x₁_le_b.1
   have hd : (P.d : ℝ) ≤ D.x₁ := calc
     _ ≤ P.constantBound vacuumBound :=
       (le_max_left _ _).trans ((le_max_right _ _).trans (P.max_le_constantBound vacuumBound))

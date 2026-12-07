@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
-# `sin` and `cos` at `2kπ ± x`, `|sin|` at `x + kπ`, and the complex `cos` at `kπ`
+# `sin` and `cos` at `2kπ ± x`, `|sin|` at `x + kπ`, `cos` at `x - kπ`, and complex `cos` at `kπ`
 
 Mathlib's `Real.cos_eq_cos_iff` describes the solutions of `cos x = cos y` in the form
 `y = 2 k π + x` or `y = 2 k π − x` with `k : ℤ`, while its periodicity lemmas
@@ -17,7 +17,8 @@ This file records `sin` and `cos` at `2 k π ± x` in the former shape, as simp 
 an integer multiple of `π` only changes the sign of the sine, so `|sin (x + k π)| = |sin x|`
 (used for DLMF 2.1.6); that identity follows the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file
-`DLMF/AsymptoticApproximations/Basics/OrderSymbols.lean`. Finally, `cos (k π) = (−1)ᵏ` holds for
+`DLMF/AsymptoticApproximations/Basics/OrderSymbols.lean`. Likewise, at a multiple `y` of `π`,
+where `sin y = 0`, `cos (x - y) = cos x cos y`. Finally, `cos (k π) = (−1)ᵏ` holds for
 the complex cosine as for the real one.
 
 ## Main results
@@ -27,6 +28,7 @@ the complex cosine as for the real one.
 * `Real.cos_two_mul_int_mul_pi_add`: `cos (2 k π + x) = cos x`.
 * `Real.cos_two_mul_int_mul_pi_sub`: `cos (2 k π − x) = cos x`.
 * `Real.abs_sin_add_int_mul_pi`: `|sin (x + k π)| = |sin x|`.
+* `Real.cos_sub_of_sin_eq_zero`: `cos (x - y) = cos x cos y` at a multiple `y` of `π`.
 * `Complex.cos_int_mul_pi`: `cos (k π) = (−1)ᵏ` for complex `cos`.
 -/
 
@@ -59,6 +61,11 @@ the sign of the sine (Mathlib's `Real.sin_add_int_mul_pi`). -/
 @[simp]
 theorem abs_sin_add_int_mul_pi (x : ℝ) (n : ℤ) : |sin (x + n * π)| = |sin x| := by
   simp [sin_add_int_mul_pi, abs_mul]
+
+/-- At a multiple `y` of `π`, where `sin y = 0`, `cos (x - y) = cos x cos y`: shifting by `y` keeps
+or flips the sign of the cosine according to `cos y = ±1`. -/
+theorem cos_sub_of_sin_eq_zero {y : ℝ} (hy : sin y = 0) (x : ℝ) : cos (x - y) = cos x * cos y := by
+  rw [cos_sub, hy, mul_zero, add_zero]
 
 end Real
 

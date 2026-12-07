@@ -144,22 +144,11 @@ theorem isZero_cechCohomology_obj_of_locally_eq_zero (h₀ : IsZero (P.obj (op �
     (hP : ∀ (W : Opens X) (s : P.obj (op W)) (x : X), x ∈ W →
       ∃ (V : Opens X) (hVW : V ≤ W), x ∈ V ∧ P.map (homOfLE hVW).op s = 0) (n : ℕ) :
     IsZero ((cechCohomology X (ModuleCat.{u} R) n).obj P) := by
-  refine TauCeti.CategoryTheory.isZero_cechCohomology_obj_of_forall_exists_homologyMap_eq_zero
-    _ _ n (forget₂ _ AddCommGrpCat) P fun U z ↦ ?_
-  -- a class is represented by a cocycle, which some refinement kills
-  let K := (cechComplexFunctor U.opens).obj P
-  obtain ⟨c, rfl⟩ := (ModuleCat.epi_iff_surjective (K.homologyπ n)).1 inferInstance z
+  refine TauCeti.CategoryTheory.isZero_cechCohomology_obj_of_forall_exists_cechComplexMap_f_eq_zero
+    _ _ n (forget₂ _ AddCommGrpCat) P fun U c ↦ ?_
   obtain ⟨V, φ, hc⟩ :=
-    exists_cechComplexMap_f_eq_zero_of_locally_eq_zero P h₀ hP U.opens U.isOpenCover n
-      (K.iCycles n c)
-  refine ⟨V, ⟨φ⟩, φ, ?_⟩
-  have h : HomologicalComplex.cyclesMap (TauCeti.CategoryTheory.cechComplexMap P φ) n c = 0 := by
-    apply (ModuleCat.mono_iff_injective (HomologicalComplex.iCycles _ n)).1 inferInstance
-    rw [← ConcreteCategory.comp_apply, HomologicalComplex.cyclesMap_i, ConcreteCategory.comp_apply,
-      hc, map_zero]
-  rw [ModuleCat.forget₂_map, AddCommGrpCat.ofHom_apply, AddMonoidHom.coe_ofClass,
-    ← ConcreteCategory.comp_apply, HomologicalComplex.homologyπ_naturality,
-    ConcreteCategory.comp_apply, h, map_zero]
+    exists_cechComplexMap_f_eq_zero_of_locally_eq_zero P h₀ hP U.opens U.isOpenCover n c
+  exact ⟨V, ⟨φ⟩, φ, hc⟩
 
 /-- **Presheaves with zero sheafification have no Čech cohomology.** On a compact normal space,
 for instance a compact Hausdorff space, a presheaf of modules `P` with `P(∅) = 0` whose
@@ -228,20 +217,10 @@ theorem isZero_cechCohomology_zero_obj_of_locally_eq_zero (P : (Opens X)ᵒᵖ �
     (hP : ∀ (W : Opens X) (s : P.obj (op W)) (x : X), x ∈ W →
       ∃ (V : Opens X) (hVW : V ≤ W), x ∈ V ∧ P.map (homOfLE hVW).op s = 0) :
     IsZero ((cechCohomology X AddCommGrpCat.{u} 0).obj P) := by
-  refine TauCeti.CategoryTheory.isZero_cechCohomology_obj_of_forall_exists_homologyMap_eq_zero
-    _ _ 0 (𝟭 _) P fun U z ↦ ?_
-  -- a class is represented by a cocycle, which some refinement kills
-  let K := (cechComplexFunctor U.opens).obj P
-  obtain ⟨c, rfl⟩ := (AddCommGrpCat.epi_iff_surjective (K.homologyπ 0)).1 inferInstance z
-  obtain ⟨V, φ, hc⟩ := exists_cechComplexMap_f_zero_eq_zero_of_locally_eq_zero P hP U
-    (K.iCycles 0 c)
-  refine ⟨V, ⟨φ⟩, φ, ?_⟩
-  have h : HomologicalComplex.cyclesMap (TauCeti.CategoryTheory.cechComplexMap P φ) 0 c = 0 := by
-    apply (AddCommGrpCat.mono_iff_injective (HomologicalComplex.iCycles _ 0)).1 inferInstance
-    rw [← ConcreteCategory.comp_apply, HomologicalComplex.cyclesMap_i, ConcreteCategory.comp_apply,
-      hc, map_zero]
-  rw [Functor.id_map, ← ConcreteCategory.comp_apply, HomologicalComplex.homologyπ_naturality,
-    ConcreteCategory.comp_apply, h, map_zero]
+  refine TauCeti.CategoryTheory.isZero_cechCohomology_obj_of_forall_exists_cechComplexMap_f_eq_zero
+    _ _ 0 (𝟭 _) P fun U c ↦ ?_
+  obtain ⟨V, φ, hc⟩ := exists_cechComplexMap_f_zero_eq_zero_of_locally_eq_zero P hP U c
+  exact ⟨V, ⟨φ⟩, φ, hc⟩
 
 end DegreeZero
 

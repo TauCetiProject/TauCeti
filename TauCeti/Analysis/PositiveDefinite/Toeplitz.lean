@@ -22,6 +22,7 @@ be treated as matrices without choosing an extension of the data outside that in
 
 public section
 
+open ComplexConjugate
 open scoped ComplexOrder
 
 namespace TauCeti
@@ -50,6 +51,17 @@ theorem toeplitzSection_submatrix_castLE (φ : ℤ → ℂ) {m n : ℕ} (h : m �
       toeplitzSection φ m := by
   ext i j
   simp
+
+/-- A Toeplitz section is Hermitian when the sequence is conjugate-symmetric,
+`φ (-k) = conj (φ k)`, at the differences `|k| < n` that occur in the section. -/
+theorem isHermitian_toeplitzSection {φ : ℤ → ℂ} {n : ℕ}
+    (hφ : ∀ k : ℤ, |k| < n → φ (-k) = conj (φ k)) : (toeplitzSection φ n).IsHermitian := by
+  ext i j
+  have hi := i.isLt
+  have hj := j.isLt
+  have h := hφ ((j : ℤ) - (i : ℤ)) (abs_lt.mpr ⟨by omega, by omega⟩)
+  rw [neg_sub] at h
+  simp [h]
 
 /-- Two Toeplitz sections agree exactly when their sequences agree on the differences
 that occur in the section. This includes the empty section. -/

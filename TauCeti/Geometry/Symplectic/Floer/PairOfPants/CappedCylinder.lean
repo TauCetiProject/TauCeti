@@ -15,9 +15,9 @@ import TauCeti.Geometry.Manifold.ContMDiff.Prod
 Plumbing the negative PSS plane with Hamiltonian `H_1` into the input end at `1` of the pair of
 pants `ℂ ∖ {0, 1}` with Hamiltonians `H_0`, `H_1`, `H_∞`, along a neck of length `L`, gives the
 perturbation one-form `K = TauCeti.Floer.plumbedPerturbation (Pi.single ∞ H_1) H 1 L` of the
-capping family (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping`). It is smooth on the
-capped domain `ℂ ∖ {0}`, a cylinder whose two ends are the remaining input at `0` and the output
-at `∞`. This file puts it on the standard cylinder `ℝ × ℝ/ℤ`, where, like a continuation datum
+capping family (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.Perturbation`). It is smooth
+on the capped domain `ℂ ∖ {0}`, a cylinder with remaining input at `0` and output at `∞`.
+This file puts it on the standard cylinder `ℝ × ℝ/ℤ`, where, like a continuation datum
 from `H_0` to `H_∞`, it is `H_0(t) dt` and `H_∞(t) dt` on the two ends; the unit property of the
 pair-of-pants product compares the capping family with continuation maps in these coordinates.
 

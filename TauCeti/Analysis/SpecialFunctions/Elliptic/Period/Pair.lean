@@ -25,8 +25,8 @@ a period pair `L`:
 
 * `PeriodPair.countable_lattice`, `PeriodPair.eventually_notMem_lattice`: the lattice is countable
   and avoided by a punctured neighbourhood of every point;
-* `PeriodPair.eq_of_eqOn_compl_lattice`: continuous functions that agree off the lattice are
-  equal;
+* `PeriodPair.eq_of_eqOn_compl_lattice`, `PeriodPair.eq_of_eqOn_add_notMem_lattice`: continuous
+  functions that agree off the lattice, or off a translate of it, are equal;
 * `PeriodPair.differentiable_of_periodic`: a lattice-periodic function that is differentiable at
   `0` and off the lattice is entire.
 
@@ -126,6 +126,11 @@ lemma eventually_notMem_lattice (l₀ : ℂ) : ∀ᶠ u in 𝓝[≠] l₀, u ∉
 lemma eq_of_eqOn_compl_lattice {f g : ℂ → ℂ} (hf : Continuous f) (hg : Continuous g)
     (h : Set.EqOn f g (L.lattice : Set ℂ)ᶜ) : f = g :=
   hf.ext_on (L.countable_lattice.dense_compl ℝ) hg h
+
+/-- Two continuous functions that agree off the translate `Λ - t` of the lattice are equal. -/
+lemma eq_of_eqOn_add_notMem_lattice (t : ℂ) {f g : ℂ → ℂ} (hf : Continuous f)
+    (hg : Continuous g) (h : Set.EqOn f g {w | w + t ∉ L.lattice}) : f = g :=
+  hf.ext_on ((L.countable_lattice.preimage (add_left_injective t)).dense_compl ℝ) hg h
 
 /-- A function that is periodic under every lattice vector, differentiable at `0` and
 differentiable off the lattice is differentiable everywhere. -/
@@ -331,14 +336,23 @@ same area with the opposite orientation. -/
   rw [covolume_lattice, covolume_lattice, ← abs_neg, ← Complex.conj_im, map_mul]
   simp
 
+/-- Complex conjugation gives an equivalence `L.lattice ≃ (star L).lattice`. -/
+def latticeStarEquiv : L.lattice ≃ (star L).lattice :=
+  Complex.conjAe.toEquiv.subtypeEquiv fun z ↦ by simp [mem_lattice_star_iff]
+
+@[simp]
+theorem coe_latticeStarEquiv (l : L.lattice) :
+    (L.latticeStarEquiv l : ℂ) = conj (l : ℂ) := by rfl
+
+@[simp]
+theorem coe_latticeStarEquiv_symm (l : (star L).lattice) :
+    (L.latticeStarEquiv.symm l : ℂ) = conj (l : ℂ) := by rfl
+
 /-- The lattice sums of the conjugate lattice are the conjugates of the lattice sums:
 `G_k(conj Λ) = conj G_k(Λ)`. -/
 @[simp] lemma G_star (n : ℕ) : (star L).G n = conj (L.G n) := by
-  -- Reindex the sum over `conj Λ` by `l ↦ conj l` from `Λ`.
-  let e : L.lattice ≃ (star L).lattice :=
-    Complex.conjAe.toEquiv.subtypeEquiv fun z ↦ by simp [mem_lattice_star_iff]
-  rw [G, G, ← e.tsum_eq, Complex.conj_tsum]
-  simp [e]
+  rw [G, G, ← L.latticeStarEquiv.tsum_eq, Complex.conj_tsum]
+  simp
 
 /-- The invariant `g₂` of the conjugate lattice is the conjugate of `g₂`. -/
 @[simp] lemma g₂_star : (star L).g₂ = conj L.g₂ := by
@@ -351,11 +365,8 @@ same area with the opposite orientation. -/
 /-- The Weierstrass function of the conjugate lattice is conjugate to that of the lattice:
 `℘_{conj Λ}(conj z) = conj ℘_Λ(z)`. -/
 @[simp] lemma weierstrassP_star (z : ℂ) : ℘[star L] (conj z) = conj (℘[L] z) := by
-  -- Reindex the sum over `conj Λ` by `l ↦ conj l` from `Λ`.
-  let e : L.lattice ≃ (star L).lattice :=
-    Complex.conjAe.toEquiv.subtypeEquiv fun z ↦ by simp [mem_lattice_star_iff]
-  rw [weierstrassP, weierstrassP, ← e.tsum_eq, Complex.conj_tsum]
-  simp [e]
+  rw [weierstrassP, weierstrassP, ← L.latticeStarEquiv.tsum_eq, Complex.conj_tsum]
+  simp
 
 /-- **`℘` of a conjugation-stable lattice commutes with complex conjugation**:
 `℘(conj z) = conj ℘(z)`. -/

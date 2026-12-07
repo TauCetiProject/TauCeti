@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # The dimension of a product of modules
@@ -37,6 +38,10 @@ for `finrank` (`Module.finrank_prod_of_hasRankNullity`).
 A surjection `φ : K → A × B` of vector spaces with kernel `S` identifies `K ⧸ S` with `A × B`, so
 `dim (K ⧸ S) = dim A + dim B` when `K ⧸ S` is finite dimensional
 (`LinearMap.finrank_quotient_eq_finrank_add_finrank_of_surjective`).
+
+Over a division ring, a plane in `P₁ × P₂` spanned by nonzero coordinate-axis vectors `(a, 0)`
+and `(0, b)` with `a ∈ F₁ ↔ b ∈ F₂` meets the product subspace `F₁.prod F₂` in dimension `0` or
+`2` (`Submodule.finrank_inf_prod_eq_zero_or_eq_two`).
 -/
 
 public section
@@ -123,3 +128,44 @@ theorem finrank_quotient_eq_finrank_add_finrank_of_surjective {k K A B : Type*}
   rw [e.finrank_eq, Module.finrank_prod]
 
 end LinearMap
+
+namespace Submodule
+
+open Module
+
+variable {K P₁ P₂ : Type*} [DivisionRing K] [AddCommGroup P₁] [Module K P₁] [AddCommGroup P₂]
+  [Module K P₂]
+
+/-- If a plane `X ≤ P₁ × P₂` contains the coordinate-axis vectors `(a, 0)` and `(0, b)` with
+`a ≠ 0`, `b ≠ 0`, and `a ∈ F₁ ↔ b ∈ F₂`, then `X ⊓ F₁.prod F₂` has dimension `0` or `2`. -/
+theorem finrank_inf_prod_eq_zero_or_eq_two {X : Submodule K (P₁ × P₂)} (hX : finrank K X = 2)
+    {F₁ : Submodule K P₁} {F₂ : Submodule K P₂} {a : P₁} {b : P₂} (ha : a ≠ 0) (hb : b ≠ 0)
+    (haX : (a, 0) ∈ X) (hbX : (0, b) ∈ X) (hab : a ∈ F₁ ↔ b ∈ F₂) :
+    finrank K ↥(X ⊓ F₁.prod F₂) = 0 ∨ finrank K ↥(X ⊓ F₁.prod F₂) = 2 := by
+  have : FiniteDimensional K X := finite_of_finrank_eq_succ hX
+  have hli : LinearIndependent K ![((a, 0) : P₁ × P₂), (0, b)] := by
+    refine LinearIndependent.pair_iff.mpr fun s t hst ↦ ?_
+    simp only [Prod.smul_mk, smul_zero, Prod.mk_add_mk, add_zero, zero_add, Prod.mk_eq_zero,
+      smul_eq_zero] at hst
+    exact ⟨hst.1.resolve_right ha, hst.2.resolve_right hb⟩
+  have hspan : span K {((a, 0) : P₁ × P₂), (0, b)} = X := by
+    refine eq_of_le_of_finrank_eq (span_le.mpr (Set.insert_subset haX
+      (Set.singleton_subset_iff.mpr hbX))) ?_
+    rw [hX, ← Matrix.range_cons_cons_empty, finrank_span_eq_card hli, Fintype.card_fin]
+  by_cases haF : a ∈ F₁
+  · refine .inr ?_
+    rw [inf_eq_left.mpr ?_, hX]
+    rw [← hspan, span_le]
+    exact Set.insert_subset ⟨haF, F₂.zero_mem⟩
+      (Set.singleton_subset_iff.mpr ⟨F₁.zero_mem, hab.mp haF⟩)
+  · refine .inl ((Submodule.finrank_eq_zero (S := X ⊓ F₁.prod F₂)).mpr ?_)
+    refine eq_bot_iff.mpr fun x hx ↦ ?_
+    obtain ⟨hxX, hxF⟩ := mem_inf.mp hx
+    rw [← hspan, mem_span_pair] at hxX
+    obtain ⟨s, t, rfl⟩ := hxX
+    simp only [Prod.smul_mk, smul_zero, Prod.mk_add_mk, add_zero, zero_add, mem_prod] at hxF
+    have hs : s = 0 := by_contra fun hs ↦ haF (by simpa [hs] using F₁.smul_mem s⁻¹ hxF.1)
+    have ht : t = 0 := by_contra fun ht ↦ haF (hab.mpr (by simpa [ht] using F₂.smul_mem t⁻¹ hxF.2))
+    simp [hs, ht]
+
+end Submodule

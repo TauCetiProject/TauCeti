@@ -38,6 +38,8 @@ a sum of substitutions into one polynomial, unrelated to Mathlib's `Finset.subse
 * `TauCeti.VP_subset_VNP`: every family in `VP R` is in `VNP R`.
 * `TauCeti.mem_VNP_of_subsetSum`: `VNP` is closed under subset sums, by
   `TauCeti.subsetSum_subsetSum`.
+* `TauCeti.mem_VNP_of_projection`: `VNP` is closed under projections with polynomially bounded
+  indices and variable counts, by `TauCeti.aeval_subsetSum`.
 
 ## References
 
@@ -117,6 +119,21 @@ theorem subsetSum_subsetSum {t : ℕ}
   refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) i
   · simp only [Fin.append_left, aeval_X]
   · by_cases hj : j ∈ T <;> simp [hj]
+
+/-- A substitution `σ` for the kept variables commutes with the subset sum: applied after it,
+`σ` equals the subset sum of the substitution that sends the kept variables to `σ`, renamed into
+the first `k` of `k + r` variables, and fixes the summed ones. -/
+theorem aeval_subsetSum {k : ℕ} (σ : Fin m → MvPolynomial (Fin k) R)
+    (p : MvPolynomial (Fin (m + r)) R) :
+    aeval σ (subsetSum p) =
+      subsetSum (aeval (Fin.append (fun i ↦ rename (Fin.castAdd r) (σ i))
+        fun j ↦ X (Fin.natAdd k j)) p) := by
+  simp only [subsetSum_apply, map_sum]
+  refine Finset.sum_congr rfl fun S _ ↦ ?_
+  rw [comp_aeval_apply, comp_aeval_apply]
+  refine congrArg (aeval · p) (funext fun i ↦ Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) i)
+  · simp [aeval_rename, Function.comp_def, aeval_X_left_apply]
+  · by_cases hj : j ∈ S <;> simp [hj]
 
 end SubsetSum
 
@@ -201,5 +218,43 @@ theorem mem_VNP_of_subsetSum {f g : PolyFamily R} {t : ℕ → ℕ} (hg : g ∈ 
   refine ⟨t n + r, hcount, ?_⟩
   rw [hf n, hpoly]
   exact step (hvars n) hr hcount (w.poly n)
+
+/-- A projection of a family in `VNP` is in `VNP` if the reindexing and the new variable count
+are polynomially bounded. Each substitution entry is a variable or a constant
+(`IsProjEntry`). See Bürgisser, *Completeness classes in algebraic complexity theory*,
+Definitions 2.15–2.16 and §3.1. -/
+theorem mem_VNP_of_projection {f g : PolyFamily R} (hg : g ∈ VNP R)
+    {p : Polynomial ℕ} {q : ℕ → ℕ} (hq : ∀ n, q n ≤ p.eval n)
+    (hvars : ∀ n, f.nvars n ≤ p.eval n)
+    {σ : ∀ n, Fin (g.nvars (q n)) → MvPolynomial (Fin (f.nvars n)) R}
+    (hσ : ∀ n i, IsProjEntry (σ n i)) (hf : ∀ n, f.poly n = aeval (σ n) (g.poly (q n))) :
+    f ∈ VNP R := by
+  obtain ⟨w, hw, hsum⟩ := mem_VNP_iff.mp hg
+  choose r hr hpoly using hsum
+  obtain ⟨b, hb⟩ := mem_VP_iff.mp hw
+  -- The new witness substitutes `σ n` for the kept variables of `w.poly (q n)` and keeps the
+  -- `r (q n)` summed ones; by `aeval_subsetSum` its subset sum is `f.poly n`.
+  let τ (n : ℕ) : Fin (g.nvars (q n) + r (q n)) → MvPolynomial (Fin (f.nvars n + r (q n))) R :=
+    Fin.append (fun i ↦ rename (Fin.castAdd (r (q n))) (σ n i)) fun j ↦ X (Fin.natAdd _ j)
+  have hτ (n : ℕ) (i : Fin (g.nvars (q n) + r (q n))) : IsProjEntry (τ n i) := by
+    refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) i
+    · simpa [τ] using (hσ n i).rename _
+    · simp [τ]
+  let w' : PolyFamily R := ⟨fun n ↦ f.nvars n + r (q n),
+    fun n ↦ aeval (τ n ∘ finCongr (hr (q n))) (w.poly (q n))⟩
+  have hw' : w' ∈ VP R := by
+    refine mem_VP_of_projection (p := p + b.comp p) hw (fun n ↦ ?_) (fun n ↦ ?_)
+      (fun n i ↦ hτ n _) (fun n ↦ rfl)
+    · rw [Polynomial.eval_add]
+      exact (hq n).trans (Nat.le_add_right _ _)
+    · have hr_le : r (q n) ≤ b.eval (p.eval n) :=
+        calc r (q n) ≤ w.nvars (q n) := by rw [hr (q n)]; exact Nat.le_add_left _ _
+          _ ≤ b.eval (q n) := (hb (q n)).1
+          _ ≤ b.eval (p.eval n) := b.eval_monotone (hq n)
+      simp only [w', Polynomial.eval_add, Polynomial.eval_comp]
+      exact Nat.add_le_add (hvars n) hr_le
+  refine mem_VNP_iff.mpr ⟨w', hw', fun n ↦ ⟨r (q n), rfl, ?_⟩⟩
+  simp only [finCongr_refl, Equiv.coe_refl, rename_id, AlgHom.id_apply]
+  rw [hf n, hpoly (q n), aeval_subsetSum, aeval_rename]
 
 end TauCeti

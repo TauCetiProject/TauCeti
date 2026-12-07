@@ -14,6 +14,7 @@ import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Scaling
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Normed.Module.Ball
 
@@ -60,6 +61,8 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
   every symbol supported in the closed ball of radius `R φ.rIn`.
 * `ContDiffBump.fourierInv_lowPassSchwartz_apply`: its kernel is the `L¹`-normalised dilate
   `R^n 𝓕⁻ φ (R ·)` of the kernel at scale `1`.
+* `ContDiffBump.integrable_fourierInv` and `ContDiffBump.integral_fourierInv`: the scale-one kernel
+  is integrable and has integral one.
 * Mathlib's `SchwartzMap.dense_hasCompactSupport`: compactly supported functions are dense in
   `𝓢(E, F)` for finite-dimensional `E`.
 * `IsCompact.exists_schwartzMap_cutoff`: a compact subset `K` of an open set `U` has a compactly
@@ -412,16 +415,38 @@ theorem mul_lowPassSchwartz_of_support_subset {R : ℝ} (hR : 0 < R) {g : E → 
   rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hR.le, inv_mul_le_iff₀ hR]
   exact mem_closedBall_zero_iff.1 (hg hξ)
 
-open FourierTransform in
+section FourierKernel
+
+open FourierTransform
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] (φ : ContDiffBump (0 : E))
+
 /-- The kernel `𝓕⁻ (φ (R⁻¹ ·))` of the low-pass symbol at a scale `R > 0` is the
 `L¹`-normalised dilate `R^n 𝓕⁻ φ (R ·)` of the kernel at scale `1`, where `n` is the dimension. -/
-theorem fourierInv_lowPassSchwartz_apply {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    (φ : ContDiffBump (0 : E)) {R : ℝ} (hR : 0 < R) (y : E) :
+theorem fourierInv_lowPassSchwartz_apply {R : ℝ} (hR : 0 < R) (y : E) :
     𝓕⁻ (⇑(φ.lowPassSchwartz hR.ne')) y =
       (R ^ Module.finrank ℝ E) • 𝓕⁻ (⇑(φ.lowPassSchwartz one_ne_zero)) (R • y) := by
   rw [coe_lowPassSchwartz_eq_comp, TauCeti.fourierInv_comp_smul, inv_inv, inv_pow, abs_inv,
     inv_inv, abs_of_pos (by positivity)]
+
+private theorem fourierInv_eq_lowPassSchwartz_one :
+    𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) = ⇑(𝓕⁻ (φ.lowPassSchwartz one_ne_zero) : 𝓢(E, ℂ)) := by
+  simp [SchwartzMap.fourierInv_coe, coe_lowPassSchwartz]
+
+/-- The inverse Fourier transform `𝓕⁻ φ` of a bump function, the kernel of the low-frequency
+truncations, is integrable. -/
+theorem integrable_fourierInv : MeasureTheory.Integrable (𝓕⁻ (fun ξ ↦ (φ ξ : ℂ))) := by
+  rw [fourierInv_eq_lowPassSchwartz_one]
+  exact (𝓕⁻ (φ.lowPassSchwartz one_ne_zero) : 𝓢(E, ℂ)).integrable
+
+/-- The inverse Fourier transform `𝓕⁻ φ` of a bump function has integral `φ 0 = 1`. -/
+theorem integral_fourierInv : ∫ x, 𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x = 1 := by
+  rw [fourierInv_eq_lowPassSchwartz_one, SchwartzMap.integral_fourierInv_eq_apply_zero,
+    lowPassSchwartz_apply]
+  simp [φ.one_of_mem_closedBall (Metric.mem_closedBall_self φ.rIn_pos.le)]
+
+end FourierKernel
 
 end ContDiffBump
 

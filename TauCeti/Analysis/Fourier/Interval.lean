@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.Fourier.PeriodicSinc
 
 /-!
 # Fourier transforms of interval cutoffs
 
 An interval integral against the Fourier kernel gives the transform of a function
 extended by zero outside a closed interval. Pairing opposite frequencies gives
-an interval integral against a cosine.
+an interval integral against a cosine. The transform of the indicator of `[α, β]` itself is
+`(β - α) exp (-π i (α + β) w) sinc (π (β - α) w)` (`TauCeti.fourier_indicator_Icc_one`).
 -/
 
 public section
@@ -62,5 +65,37 @@ theorem fourier_indicator_Icc_pair {E : Type*} [NormedAddCommGroup E] [NormedSpa
     Complex.exp (-(↑θ * I)) + Complex.exp (↑θ * I) = 2 * Complex.cos (↑θ) := by
       rw [Complex.two_cos, neg_mul, add_comm]
     _ = ↑(2 * Real.cos θ) := by norm_cast
+
+/-- The Fourier transform of the indicator of the interval `[α, β]` is
+`(β - α) exp (-π i (α + β) w) sinc (π (β - α) w)`. -/
+theorem fourier_indicator_Icc_one {α β : ℝ} (hαβ : α ≤ β) (w : ℝ) :
+    𝓕 ((Icc α β).indicator (1 : ℝ → ℂ)) w =
+      (β - α) * (cexp (-(π * (α + β) * w : ℝ) * I) * Real.sinc (π * (β - α) * w)) := by
+  obtain ⟨a, ha, rfl⟩ : ∃ a, 0 ≤ a ∧ β = α + a := ⟨β - α, by linarith, by ring⟩
+  have hexp : cexp (-(π * (α + (α + a)) * w : ℝ) * I) =
+      cexp (-(2 * π * α * w : ℝ) * I) * cexp (-(π * a * w : ℝ) * I) := by
+    rw [← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  rw [add_sub_cancel_left, hexp, fourier_indicator_Icc_eq_intervalIntegral hαβ]
+  simp only [Pi.one_apply, smul_eq_mul, mul_one]
+  rcases ha.eq_or_lt with rfl | ha
+  · simp
+  -- Substitute `x = α + a s`, `s ∈ [0, 1]`, and integrate the exponential.
+  have hsplit (s : ℝ) : cexp (↑(-2 * π * (α + a * s) * w) * I) =
+      cexp (-(2 * π * α * w : ℝ) * I) * cexp (2 * (-(π * a * w) : ℝ) * I * s) := by
+    rw [← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  have hsub := intervalIntegral.integral_comp_add_mul
+    (fun x : ℝ ↦ cexp (↑(-2 * π * x * w) * I)) ha.ne' α (a := 0) (b := 1)
+  simp only [mul_zero, add_zero, mul_one, hsplit, intervalIntegral.integral_const_mul,
+    Real.integral_exp_two_mul_mul_I_eq_exp_mul_sinc, Real.sinc_neg] at hsub
+  rw [eq_inv_smul_iff₀ ha.ne', Complex.real_smul] at hsub
+  rw [← hsub]
+  push_cast
+  ring
 
 end TauCeti

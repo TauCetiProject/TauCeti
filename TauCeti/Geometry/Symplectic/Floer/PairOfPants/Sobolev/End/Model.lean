@@ -67,7 +67,8 @@ contribute to a parametrix of `D_u` spliced from inverses of its end models.
   (`TauCeti.Floer.exists_pos_forall_norm_endModelCoeff_sub_lt`).
 * **Invertibility.** Since `a² + b² = r²` and `J_t² = -1`, the rotation is invertible with inverse
   `r⁻¹ (a - b J_t)`, the rotation of `-J_t` (`TauCeti.Floer.isInvertible_endModelRotation`,
-  `TauCeti.Floer.endModelRotation_comp_endModelRotation_neg`; it has norm at most `1 + ‖J_t‖`
+  `TauCeti.Floer.endModelRotation_comp_endModelRotation_neg`,
+  `TauCeti.Floer.endModelRotation_neg_comp_endModelRotation`; it has norm at most `1 + ‖J_t‖`
   and depends `1`-Lipschitz on `J_t`, `TauCeti.Floer.norm_endModelRotation_le`,
   `TauCeti.Floer.norm_endModelRotation_sub_le`, and so do its composites with maps,
   `TauCeti.Floer.norm_endModelRotation_comp_sub_comp_le`; from
@@ -94,11 +95,12 @@ public section
 
 noncomputable section
 
-open Set Function Filter Real TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
+open Set Function Filter Real MeasureTheory TauCeti.ThricePuncturedSphere
+  TauCeti.ThricePuncturedSphere.Puncture
 
 namespace TauCeti.Floer
 
-open MeasureTheory CylinderSobolev
+open CylinderSobolev
 open StripSobolev (stripMeasure)
 open scoped ENNReal
 
@@ -400,6 +402,21 @@ theorem endModelRotation_comp_endModelRotation_neg (q : Puncture)
   ext v
   simp only [ContinuousLinearMap.comp_apply, endModelRotation_apply,
     AlmostComplexStructure.neg_apply, ContinuousLinearMap.id_apply, map_add, map_smul, map_neg,
+    (J ζ.2).apply_apply]
+  linear_combination (norm := module) h • v
+
+/-- The rotation `a' + b' J_t` of the end model has the left inverse `a' - b' J_t`, the rotation of
+the end model of the opposite loop `-J_t`, for the unit tangent `(a', b')` of the end chart
+(`TauCeti.Floer.endUnitTangent`). -/
+@[simp]
+theorem endModelRotation_neg_comp_endModelRotation (q : Puncture)
+    (J : ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
+    (endModelRotation q (fun t ↦ -J t) ζ).comp (endModelRotation q J ζ) =
+      ContinuousLinearMap.id ℝ V := by
+  have h := fst_endUnitTangent_sq_add_snd_sq q ζ
+  ext v
+  simp only [ContinuousLinearMap.comp_apply, endModelRotation_apply,
+    AlmostComplexStructure.neg_apply, ContinuousLinearMap.id_apply, map_add, map_smul,
     (J ζ.2).apply_apply]
   linear_combination (norm := module) h • v
 

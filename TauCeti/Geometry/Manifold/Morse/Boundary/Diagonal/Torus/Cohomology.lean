@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Circle.Cohomology
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Prod.Cohomology
 
@@ -61,10 +61,12 @@ let `a = α × ε'` and `b' = ε × β'` be the cocycles of the first leaf and `
 These are the relations of the exterior algebra over `R` on two generators of degree one: the
 product of the two generators spans the top degree, exchanging them changes the sign, and each
 squares to zero. In particular `[a]` and `[b']` are linearly independent in `H¹(f ⊞ f'; R)`, since
-their products with `[b]` and `[a']` form the matrix `[[1, 0], [0, -1]]`. That `[a]` and `[b']`
-span `H¹`, and the identification of the Morse cohomologies of the three Morse data with each other
-and with the singular cohomology of `T`, so that the two classes of each leaf become the same
-generators, are not proved here.
+their products with `[b]` and `[a']` form the matrix `[[1, 0], [0, -1]]`. They also span `H¹`
+(`TauCeti.IsAdaptedPseudoGradient.span_homologyπ_circleCosTwo_eq_top`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus.DegreeOne`), so they form a basis. The
+identification of the Morse cohomologies of the three Morse data with each other and with the
+singular cohomology of `T`, so that the two classes of each leaf become the same generators, is not
+proved here.
 
 ## Main results
 

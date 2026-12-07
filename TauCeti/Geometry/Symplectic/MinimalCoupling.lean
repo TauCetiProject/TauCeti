@@ -232,6 +232,18 @@ theorem contDiff_minimalCouplingForm {n : WithTop ℕ∞} (hω : ContDiff ℝ n 
   contDiff_iff_contDiffAt.2 fun p ↦
     contDiffAt_minimalCouplingForm hω.contDiffAt hA.contDiffAt p.2
 
+/-- The minimal coupling form of a two-form continuous on a set `B` of base points and a connection
+form that is `C¹` at the points of `B` is continuous on `B ×ˢ s` for every set `s` of fibre points.
+Only continuity of `ω` along `B` is needed, since `ω` enters through the pullback `π^* ω`. -/
+theorem continuousOn_minimalCouplingForm {B : Set E} (hω : ContinuousOn ω B)
+    (hA : ∀ z ∈ B, ContDiffAt ℝ 1 A z) (s : Set V) :
+    ContinuousOn (minimalCouplingForm σ ω A) (B ×ˢ s) := by
+  refine ContinuousOn.add ?_ fun p hp ↦ ?_
+  · exact (compContinuousLinearMapCLM (ContinuousLinearMap.fst ℝ E V)).continuous.comp_continuousOn
+      (hω.comp continuousOn_fst fun p hp ↦ hp.1)
+  · exact (contDiffAt_extDeriv (contDiffAt_minimalCouplingPrimitive (hA p.1 hp.1) p.2) (r := 0)
+      (by simp)).continuousAt.continuousWithinAt
+
 /-- **The minimal coupling form on a fibre** is the fibre form:
 `ω_A((0, n), (0, n')) = σ(n, n')`, for skew-symmetric `σ`. -/
 theorem minimalCouplingForm_apply_inr_inr (hσ : ∀ u u', σ u u' = -σ u' u)

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Analysis.Complex.Wirtinger.Weak
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Fredholm.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Holder
 import TauCeti.Analysis.Fredholm.Criteria

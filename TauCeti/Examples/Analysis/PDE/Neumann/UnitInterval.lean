@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Neumann.Multiplicity
 public import TauCeti.Analysis.PDE.Spectrum.Mixed.MinMax
-public import TauCeti.Analysis.PDE.Spectrum.Interval
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq

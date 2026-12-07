@@ -11,7 +11,8 @@ public import Mathlib.Data.Set.Finite.Basic
 /-!
 # Idempotents
 
-An injective multiplicative map reflects idempotents (`IsIdempotentElem.map_iff`).
+An injective multiplicative map reflects idempotents (`IsIdempotentElem.map_iff`), and a pair of
+idempotents is an idempotent of the product (`IsIdempotentElem.prodMk`).
 
 If `b * a = 1` in a monoid, then `a * e * b` is idempotent whenever `e` is. In particular,
 conjugating an idempotent by a unit gives an idempotent, as does conjugating by a one-sided
@@ -51,6 +52,11 @@ theorem mul_mul_of_mul_eq_one (he : IsIdempotentElem e) (h : b * a = 1) :
 theorem map_iff {M N F : Type*} [Mul M] [Mul N] [FunLike F M N] [MulHomClass F M N] {f : F}
     (hf : Function.Injective f) {e : M} : IsIdempotentElem (f e) ↔ IsIdempotentElem e :=
   ⟨fun h ↦ hf (by rw [map_mul]; exact h.eq), fun h ↦ h.map f⟩
+
+/-- A pair of idempotents is an idempotent of the product. -/
+theorem prodMk {M N : Type*} [Mul M] [Mul N] {a : M} {b : N} (ha : IsIdempotentElem a)
+    (hb : IsIdempotentElem b) : IsIdempotentElem (a, b) :=
+  Prod.ext ha.eq hb.eq
 
 end IsIdempotentElem
 

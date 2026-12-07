@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Laurent
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.RingTheory.LaurentSeries.BoundedDenominators
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
@@ -454,6 +455,66 @@ theorem laurentQExpansion_prod {ι : Type*} {s : Finset ι} {F : ι → ℍ → 
       fun k hk ↦ hF k (Finset.mem_insert_of_mem hk)
     rw [Finset.prod_insert hi, Finset.prod_insert hi, laurentQExpansion_mul
       (hF i (Finset.mem_insert_self i s)) (meromorphicAt_cuspFunction_prod hs), ih hs]
+
+open Polynomial in
+/-- The coefficients of a product of linear factors with meromorphic cusp functions are
+meromorphic at the cusp, and Laurent expansion commutes with taking each coefficient. -/
+private theorem meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C {ι : Type*} {s : Finset ι}
+    {F : ι → ℍ → ℂ} (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) (k : ℕ) :
+    MeromorphicAt (cuspFunction h fun τ ↦ (∏ i ∈ s, (X - C (F i τ))).coeff k) 0 ∧
+      laurentQExpansion h (fun τ ↦ (∏ i ∈ s, (X - C (F i τ))).coeff k) =
+        (∏ i ∈ s, (X - C (laurentQExpansion h (F i)))).coeff k := by
+  classical
+  induction s using Finset.induction_on generalizing k with
+  | empty =>
+    refine ⟨meromorphicAt_cuspFunction_const _, ?_⟩
+    simp [Finset.prod_empty, coeff_one]
+  | insert i s hi ih =>
+    have hi' := hF i (Finset.mem_insert_self i s)
+    have hs := fun j (hj : j ∈ s) ↦ hF j (Finset.mem_insert_of_mem hj)
+    cases k with
+    | zero =>
+      have heq : (fun τ ↦ (∏ j ∈ insert i s, (X - C (F j τ))).coeff 0) =
+          -F i * fun τ ↦ (∏ j ∈ s, (X - C (F j τ))).coeff 0 := by
+        ext τ
+        simp only [Finset.prod_insert hi, mul_coeff_zero, coeff_sub, coeff_X_zero, coeff_C_zero,
+          zero_sub, Pi.mul_apply, Pi.neg_apply]
+      rw [heq]
+      obtain ⟨hm, hq⟩ := ih hs 0
+      refine ⟨meromorphicAt_cuspFunction_mul (meromorphicAt_cuspFunction_neg hi') hm, ?_⟩
+      rw [laurentQExpansion_mul (meromorphicAt_cuspFunction_neg hi') hm, laurentQExpansion_neg hi',
+        hq, Finset.prod_insert hi, mul_coeff_zero]
+      simp only [coeff_sub, coeff_X_zero, coeff_C_zero, zero_sub]
+    | succ k =>
+      have heq : (fun τ ↦ (∏ j ∈ insert i s, (X - C (F j τ))).coeff (k + 1)) =
+          (fun τ ↦ (∏ j ∈ s, (X - C (F j τ))).coeff k) -
+            F i * fun τ ↦ (∏ j ∈ s, (X - C (F j τ))).coeff (k + 1) := by
+        ext τ
+        simp only [Finset.prod_insert hi, coeff_X_sub_C_mul, Pi.sub_apply, Pi.mul_apply]
+      rw [heq]
+      obtain ⟨hm, hq⟩ := ih hs k
+      obtain ⟨hm', hq'⟩ := ih hs (k + 1)
+      have hmul := meromorphicAt_cuspFunction_mul hi' hm'
+      exact ⟨meromorphicAt_cuspFunction_sub hm hmul, by
+        rw [laurentQExpansion_sub hm hmul, laurentQExpansion_mul hi' hm', hq, hq',
+          Finset.prod_insert hi, coeff_X_sub_C_mul]⟩
+
+open Polynomial in
+/-- Each coefficient of a product of linear factors with meromorphic cusp functions is
+meromorphic at the cusp. -/
+theorem meromorphicAt_cuspFunction_coeff_prod_X_sub_C {ι : Type*} {s : Finset ι}
+    {F : ι → ℍ → ℂ} (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) (k : ℕ) :
+    MeromorphicAt (cuspFunction h fun τ ↦ (∏ i ∈ s, (X - C (F i τ))).coeff k) 0 :=
+  (meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C hF k).1
+
+open Polynomial in
+/-- Laurent expansion commutes with taking a coefficient of a product of linear factors
+whose cusp functions are meromorphic. -/
+theorem laurentQExpansion_coeff_prod_X_sub_C {ι : Type*} {s : Finset ι}
+    {F : ι → ℍ → ℂ} (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) (k : ℕ) :
+    laurentQExpansion h (fun τ ↦ (∏ i ∈ s, (X - C (F i τ))).coeff k) =
+      (∏ i ∈ s, (X - C (laurentQExpansion h (F i)))).coeff k :=
+  (meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C hF k).2
 
 /-- The Laurent `q`-expansion commutes with inverses. This includes the case where the cusp
 function vanishes near `q = 0`, where both sides are `0`. -/

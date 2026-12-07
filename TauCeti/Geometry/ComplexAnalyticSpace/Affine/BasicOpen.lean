@@ -16,6 +16,10 @@ import TauCeti.Geometry.Manifold.ContMDiff.Analytic
 import TauCeti.Geometry.Manifold.ContMDiff.Pi
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
+import TauCeti.RingTheory.Localization.ULift
+import TauCeti.Geometry.RingedSpace.OpenImmersion
+import TauCeti.Algebra.Category.Ring.ULift
+import Mathlib.AlgebraicGeometry.OpenImmersion
 
 /-!
 # Basic open subsets of affine analytic models
@@ -29,8 +33,15 @@ this presentation is an open subspace of the model of `I`: forgetting the last c
 analytic model of `I.basicOpenIdeal p` to that of `I`, whose image is the locus where `p` does not
 vanish, that is, the preimage of `D(p)` under the comparison morphism `Ideal.toSpecQuotient`.
 Nilpotents are kept: the statement is about the analytic models of the ideals themselves, not of
-their radicals. Identifying this model with the analytification of `D(p)`, through the
-localization and the compatibility with `Ideal.toSpecQuotient`, is not done here.
+their radicals.
+
+The quotient `ℂ[X₀, …, Xₙ] ⧸ I.basicOpenIdeal p` is the localization of `ℂ[X] ⧸ I` away from the
+class of `p` (`Ideal.isLocalization_away_basicOpenQuotientMap`), so the morphism of spectra
+induced by `Ideal.basicOpenQuotientMap I p` is the open immersion of `D(p)` into `Spec (ℂ[X] ⧸ I)`.
+The projection is compatible with the comparison morphisms `Ideal.toSpecQuotient` and this open
+immersion, and the resulting square is a pullback of locally ringed spaces: the model of
+`I.basicOpenIdeal p` is the preimage of `D(p)` in the model of `I`, as a ringed space and not only
+on points. This is the form in which the affine analytic models glue along principal opens.
 
 On points, the projection is a homeomorphism onto the open set `{p ≠ 0}`, with inverse
 `w ↦ (w, p(w)⁻¹)`. On stalks, at a point `z = (w, p(w)⁻¹)`, the germs of holomorphic functions
@@ -42,8 +53,8 @@ a germ vanishing on this graph is a multiple of `Xₙ - p⁻¹`, hence of `Xₙ 
 equations of `I` on both sides (`Ideal.quotientMap_sup_bijective`) identifies the stalks of the
 two models.
 
-The ideal `Ideal.basicOpenIdeal` itself and its zeros
-(`Ideal.mem_zeroLocus_basicOpenIdeal_iff`) are purely algebraic and live in
+The ideal `Ideal.basicOpenIdeal` itself, its zeros (`Ideal.mem_zeroLocus_basicOpenIdeal_iff`) and
+the identification of its quotient with the localization are purely algebraic and live in
 `TauCeti/RingTheory/MvPolynomial/BasicOpenIdeal.lean`.
 
 ## Main definitions
@@ -59,6 +70,13 @@ The ideal `Ideal.basicOpenIdeal` itself and its zeros
 * `Ideal.range_basicOpenProjection`: its image is the locus where `p` does not vanish.
 * `Ideal.range_basicOpenProjection_eq_preimage`: its image is the preimage of the basic open set
   `D(p)` under the comparison morphism with the spectrum.
+* `Ideal.basicOpenProjection_comp_toSpecQuotient`: the projection is compatible with the comparison
+  morphisms and the inclusion of `D(p)` into `Spec (ℂ[X] ⧸ I)`.
+* `Ideal.isOpenImmersion_locallyRingedSpaceMap_basicOpenQuotientMap`,
+  `Ideal.range_locallyRingedSpaceMap_basicOpenQuotientMap`: this inclusion is an open immersion with
+  image `D(p)`.
+* `Ideal.isPullback_toSpecQuotient_basicOpenProjection`: the model of `I.basicOpenIdeal p` is the
+  pullback of `D(p)` along the comparison morphism from the model of `I`.
 
 ## References
 
@@ -419,6 +437,39 @@ private theorem isOpenImmersion_projection :
     ((quotientMap_stalkPrecomp_finInitTop_bijective I p z).comp
       (closedAnalyticSubspace.stalkEquiv _ _).bijective)
 
+/-- On global sections, the projection pulls the class of a polynomial back to the class of the
+same polynomial in the first `n` variables. -/
+private theorem Γ_map_projection_polynomialQuotientToSections (q : 𝒫) :
+    (LocallyRingedSpace.Γ.map (projection I p).op).hom
+        (Ideal.polynomialQuotientToSections I (Ideal.Quotient.mk I q)) =
+      Ideal.polynomialQuotientToSections (I.basicOpenIdeal p)
+        (I.basicOpenQuotientMap p (Ideal.Quotient.mk I q)) := by
+  -- `precomp … (op ⊤)` and `precompTop` agree pointwise, so the pulled-back polynomial is computed
+  -- by `precompTop_finInitTop_polynomialToHolomorphic`.
+  have hq : precomp _ _ finInitTop contMDiff_finInitTop (op ⊤) (polynomialToHolomorphic n q) =
+      polynomialToHolomorphic (n + 1) (MvPolynomial.rename Fin.castSucc q) :=
+    (holomorphicStructureSheaf.ext fun z ↦
+      (precomp_apply _ _ finInitTop contMDiff_finInitTop _ _ z).trans
+        (precompTop_apply _ _ finInitTop contMDiff_finInitTop _ ⟨z.val, trivial⟩).symm).trans
+      (precompTop_finInitTop_polynomialToHolomorphic q)
+  rw [Ideal.basicOpenQuotientMap_mk, Ideal.polynomialQuotientToSections_mk,
+    Ideal.polynomialQuotientToSections_mk]
+  -- Sections of the projection are pulled back along `finInitTop` (`map_c_app_restrictRingHom`);
+  -- `Γ.map` of the projection is its component on the top open subset.
+  exact (closedAnalyticSubspace.map_c_app_restrictRingHom contMDiff_finInitTop
+    (map_toHolomorphic_le_toHolomorphic_basicOpenIdeal I p) ⊤ _).trans (congrArg _ hq)
+
+/-- On global sections, the projection pulls polynomial classes back along
+`Ideal.basicOpenQuotientMap I p`. -/
+private theorem polynomialQuotientToSections_comp_Γ_map_projection :
+    CommRingCat.ofHom (Ideal.polynomialQuotientToSections I) ≫
+        LocallyRingedSpace.Γ.map (projection I p).op =
+      CommRingCat.ofHom (I.basicOpenQuotientMap p).toRingHom ≫
+        CommRingCat.ofHom (Ideal.polynomialQuotientToSections (I.basicOpenIdeal p)) := by
+  refine CommRingCat.hom_ext (RingHom.ext fun x ↦ ?_)
+  obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective x
+  exact Γ_map_projection_polynomialQuotientToSections I p q
+
 end Projection
 
 end TauCeti.ComplexAnalyticSpace
@@ -510,5 +561,77 @@ theorem range_basicOpenProjection_eq_preimage :
         (PrimeSpectrum.basicOpen (ULift.up (Ideal.Quotient.mk I p)) :
           Set (PrimeSpectrum (ULift.{u} (𝒫 ⧸ I)))) := by
   rw [range_basicOpenProjection, preimage_toSpecQuotient_base_basicOpen]
+
+/-! ### The basic open subset as a pullback -/
+
+/-- **The projection is compatible with the comparison morphisms.** Forgetting the last coordinate
+and then comparing with `Spec (ℂ[X] ⧸ I)` is comparing with
+`Spec (ℂ[X₀, …, Xₙ] ⧸ I.basicOpenIdeal p)` and then including it as the basic open subset `D(p)`. -/
+@[reassoc]
+theorem basicOpenProjection_comp_toSpecQuotient :
+    (basicOpenProjection.{u} I p).hom.left ≫ (toSpecQuotient.{u} I).left =
+      (toSpecQuotient.{u} (I.basicOpenIdeal p)).left ≫ Spec.locallyRingedSpaceMap
+        (CommRingCat.ofHom (basicOpenQuotientMap I p).toRingHom.ulift) := by
+  rw [basicOpenProjection_hom_left, toSpecQuotient_left, toSpecQuotient_left]
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  have key := LocallyRingedSpace.uliftMap_comp_toΓSpec_comp_locallyRingedSpaceMap.{u, 0}
+    (closedAnalyticSubspace.map contMDiff_finInitTop
+      (map_toHolomorphic_le_toHolomorphic_basicOpenIdeal I p)) _ _
+    (polynomialQuotientToSections_comp_Γ_map_projection I p)
+  rw [← Spec.locallyRingedSpaceMap_comp]
+  congr 1
+  rw [polynomialQuotientToLiftedSections_def, polynomialQuotientToLiftedSections_def]
+  -- `key` holds with the spectrum written as `Spec.locallyRingedSpaceObj` rather than as the
+  -- underlying object of `Over.mk`, which agree by definition, so it is applied up to unfolding.
+  refine key.trans ?_
+  -- The remaining ring maps agree: the universe lift of `φ ≫ ψ` is the lift of `φ` followed by
+  -- that of `ψ` (`CommRingCat.uliftFunctor_map_hom`). The composite `φ ≫ ψ` is typed with the
+  -- global sections written as `Γ.obj` on one side and as the presheaf on `⊤` on the other, so it
+  -- cannot be rewritten; `congr` closes the goal by unfolding `uliftFunctor.map` instead.
+  congr 2
+
+/-- In universe `u`, the universe lift of `Ideal.basicOpenQuotientMap I p` is a localization away
+from the class of `p`. -/
+private theorem isLocalization_away_ulift_basicOpenQuotientMap :
+    letI := (basicOpenQuotientMap I p).toRingHom.ulift.{u, u}.toAlgebra
+    IsLocalization.Away (ULift.up.{u} (Ideal.Quotient.mk I p))
+      (ULift.{u} (MvPolynomial (Fin (n + 1)) ℂ ⧸ I.basicOpenIdeal p)) := by
+  let _ := (basicOpenQuotientMap I p).toAlgebra
+  have := isLocalization_away_basicOpenQuotientMap I p
+  exact IsLocalization.Away.ulift _
+
+/-- **The basic open subset is an open subspace of the spectrum.** The morphism of spectra induced
+by `Ideal.basicOpenQuotientMap I p` is an open immersion, as this map is a localization away from
+the class of `p`. -/
+instance isOpenImmersion_locallyRingedSpaceMap_basicOpenQuotientMap :
+    LocallyRingedSpace.IsOpenImmersion (Spec.locallyRingedSpaceMap
+      (CommRingCat.ofHom (basicOpenQuotientMap I p).toRingHom.ulift.{u, u})) := by
+  let _ := (basicOpenQuotientMap I p).toRingHom.ulift.{u, u}.toAlgebra
+  have := isLocalization_away_ulift_basicOpenQuotientMap.{u} I p
+  exact IsOpenImmersion.of_isLocalization (ULift.up.{u} (Ideal.Quotient.mk I p))
+
+/-- The image of the morphism of spectra induced by `Ideal.basicOpenQuotientMap I p` is the basic
+open subset `D(p)` of `Spec (ℂ[X] ⧸ I)`. -/
+theorem range_locallyRingedSpaceMap_basicOpenQuotientMap :
+    Set.range (Spec.locallyRingedSpaceMap
+      (CommRingCat.ofHom (basicOpenQuotientMap I p).toRingHom.ulift.{u, u})).base =
+      (PrimeSpectrum.basicOpen (ULift.up.{u} (Ideal.Quotient.mk I p)) :
+        Set (PrimeSpectrum (ULift.{u} (𝒫 ⧸ I)))) := by
+  let _ := (basicOpenQuotientMap I p).toRingHom.ulift.{u, u}.toAlgebra
+  have := isLocalization_away_ulift_basicOpenQuotientMap.{u} I p
+  exact PrimeSpectrum.localization_away_comap_range _ (ULift.up.{u} (Ideal.Quotient.mk I p))
+
+/-- **The analytic model of a basic open subset is a pullback.** The affine analytic model of
+`I.basicOpenIdeal p` is the preimage of the basic open subset `D(p)` of `Spec (ℂ[X] ⧸ I)` under the
+comparison morphism from the model of `I`: the square formed by the projection, the two comparison
+morphisms and the inclusion of `D(p)` is a pullback square of locally ringed spaces. -/
+theorem isPullback_toSpecQuotient_basicOpenProjection :
+    IsPullback (toSpecQuotient.{u} (I.basicOpenIdeal p)).left (basicOpenProjection.{u} I p).hom.left
+      (Spec.locallyRingedSpaceMap (CommRingCat.ofHom (basicOpenQuotientMap I p).toRingHom.ulift))
+      (toSpecQuotient.{u} I).left :=
+  LocallyRingedSpace.IsOpenImmersion.isPullback _ _ _ _
+    (basicOpenProjection_comp_toSpecQuotient I p)
+    (subset_of_eq (by
+      rw [range_locallyRingedSpaceMap_basicOpenQuotientMap, range_basicOpenProjection_eq_preimage]))
 
 end Ideal

@@ -108,12 +108,21 @@ theorem toComplexAnalyticSpaceLeftIso_inv (I : Ideal 𝒫) :
     (toComplexAnalyticSpaceLeftIso.{u} I).inv = eqToHom (toComplexAnalyticSpace_left.{u} I).symm :=
   (rfl)
 
-/-- Polynomial classes as sections of the universe lift of the closed analytic subspace. -/
-private def polynomialQuotientToLiftedSections (I : Ideal 𝒫) :
+/-- Polynomial classes as sections of the universe lift of the closed analytic subspace: the
+universe lift of `Ideal.polynomialQuotientToSections`. -/
+def polynomialQuotientToLiftedSections (I : Ideal 𝒫) :
     CommRingCat.of (ULift.{u} (𝒫 ⧸ I)) ⟶
       LocallyRingedSpace.Γ.obj (op (closedAnalyticSubspace (toHolomorphic I)).ulift.{u}) :=
   CommRingCat.ofHom (polynomialQuotientToSections I).ulift ≫
     (closedAnalyticSubspace (toHolomorphic I)).uliftΓIso.{u}.inv
+
+/-- `Ideal.polynomialQuotientToLiftedSections I` is the universe lift of the map from the
+polynomial quotient to the global sections of the closed analytic subspace. -/
+theorem polynomialQuotientToLiftedSections_def (I : Ideal 𝒫) :
+    polynomialQuotientToLiftedSections.{u} I =
+      CommRingCat.uliftFunctor.{u}.map (CommRingCat.ofHom (polynomialQuotientToSections I)) ≫
+        (closedAnalyticSubspace (toHolomorphic I)).uliftΓIso.{u}.inv :=
+  (rfl)
 
 /-- Polynomial classes restrict to global sections of the affine analytic model. -/
 def polynomialQuotientToGlobalSections (I : Ideal 𝒫) :
@@ -155,7 +164,7 @@ def toSpecQuotient (I : Ideal 𝒫) :
 
 /-- The comparison morphism is induced by the map from the polynomial quotient to global
 sections of the analytic model. -/
-private theorem toSpecQuotient_left (I : Ideal 𝒫) :
+theorem toSpecQuotient_left (I : Ideal 𝒫) :
     (toSpecQuotient.{u} I).left =
       eqToHom (toComplexAnalyticSpace_left.{u} I) ≫
         (closedAnalyticSubspace (toHolomorphic I)).ulift.{u}.toΓSpec ≫

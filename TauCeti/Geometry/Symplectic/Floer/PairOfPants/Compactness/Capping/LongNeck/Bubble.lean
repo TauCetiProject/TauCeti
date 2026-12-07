@@ -187,7 +187,7 @@ private theorem exists_pos_forall_exists_rescale_capping_pants (hω : ω.IsNonde
 data, such that every point `z` of an open `Ω' ⊆ D'` at which energy of the negative plane datum
 concentrates along the maps `uₖ ∘ ψ_{Lₖ}`, for solutions `uₖ` of the capping datum, carries a
 bubble holomorphic for `J'(z, ·)`, of area between `κ z` and the mass `m` lost at `z`. -/
-private theorem exists_pos_forall_exists_rescale_capping_plane (hω : ω.IsNondegenerate)
+theorem exists_pos_forall_exists_rescale_capping_plane (hω : ω.IsNondegenerate)
     (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r))) {ρ : ℝ}
     {U' D' : Set (ℝ × ℝ)} (hD'U' : D' ⊆ U')

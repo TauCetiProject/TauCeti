@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Variables
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.Ideal.Defs
 
 import Mathlib.RingTheory.Ideal.Span
@@ -50,7 +51,9 @@ isomorphisms and by reindexing.
 
 * `MvPolynomial.exists_eval_eq_linearMap`: a base-linear image of an evaluation at base points.
 * `MvPolynomial.aeval_eq_eval₂_intCastRingHom`: evaluating an integer polynomial along any
-  `ℤ`-algebra structure is evaluation along `Int.castRingHom`.
+  `ℤ`-algebra structure is evaluation along `Int.castRingHom`, and
+  `MvPolynomial.eval_eval₂_intCastRingHom` evaluates an integer polynomial in univariate
+  polynomials at a point where they take integer values.
 * `MvPolynomial.specializeExcept` keeps selected variables and specializes the rest;
   `MvPolynomial.specializeExcept_injective` gives an injectivity criterion.
 * `MvPolynomial.pow_mul_eval_mem`: `c ^ T p(x)` lies in a subsemiring containing `c`, the
@@ -99,6 +102,18 @@ it is evaluation along `Int.castRingHom`. -/
 theorem aeval_eq_eval₂_intCastRingHom {A : Type*} [CommRing A] [Algebra ℤ A] (f : σ → A)
     (p : MvPolynomial σ ℤ) : aeval f p = eval₂ (Int.castRingHom A) f p := by
   rw [aeval_def, RingHom.ext_int (algebraMap ℤ A) (Int.castRingHom A)]
+
+/-- Evaluating at `x` an integer polynomial in univariate polynomials `G i` gives the integer
+polynomial evaluated at the values of the `G i` at `x`, when these are integers `g i`. -/
+theorem eval_eval₂_intCastRingHom {K : Type*} [CommRing K] (p : MvPolynomial σ ℤ)
+    (G : σ → Polynomial K) (g : σ → ℤ) (x : K) (hG : ∀ i, (G i).eval x = g i) :
+    (eval₂ (Int.castRingHom (Polynomial K)) G p).eval x = (aeval g p : ℤ) := by
+  rw [← Polynomial.coe_evalRingHom, eval₂_comp_left, aeval_eq_eval₂_intCastRingHom]
+  conv_rhs => rw [← eq_intCast (Int.castRingHom K), eval₂_comp_left]
+  congr 1
+  · exact RingHom.ext_int _ _
+  · ext i
+    simp [hG]
 
 variable {S subS : Type*} [CommSemiring S] [SetLike subS S] [SubsemiringClass subS S]
 
