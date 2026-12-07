@@ -34,7 +34,7 @@ polynomial of a graph `G` with finitely many edges is Whitney's expansion
   `SimpleGraph.eval_chromaticPolynomial_eq_zero_iff`: `P_G(k)` is positive exactly when `G` is
   `k`-colourable, and zero otherwise.
 * `SimpleGraph.eval_zero_chromaticPolynomial`: `P_G(0) = 0` for a graph with a vertex.
-* `SimpleGraph.chromaticPolynomial_congr`: isomorphic graphs have the same chromatic polynomial.
+* `SimpleGraph.Iso.chromaticPolynomial_eq`: isomorphic graphs have the same chromatic polynomial.
 * `SimpleGraph.chromaticPolynomial_bot`, `SimpleGraph.chromaticPolynomial_of_isEmpty`,
   `SimpleGraph.chromaticPolynomial_top`: the graph without edges has `P = q^n`, the graph on no
   vertex has `P = 1`, and the complete graph has `P = q (q - 1) ⋯ (q - n + 1)`.
@@ -138,7 +138,7 @@ theorem eval_zero_chromaticPolynomial [Finite V] [Nonempty V] (G : SimpleGraph V
   simpa [colorable_zero_iff] using G.eval_chromaticPolynomial_eq_zero_iff (k := 0)
 
 /-- Isomorphic graphs have the same chromatic polynomial. -/
-theorem chromaticPolynomial_congr {G : SimpleGraph V} {H : SimpleGraph W} [Fintype G.edgeSet]
+theorem Iso.chromaticPolynomial_eq {G : SimpleGraph V} {H : SimpleGraph W} [Fintype G.edgeSet]
     [Fintype H.edgeSet] (e : G ≃g H) : G.chromaticPolynomial = H.chromaticPolynomial := by
   classical
   have hinj : Function.Injective (Sym2.map e) := Sym2.map.injective e.injective
