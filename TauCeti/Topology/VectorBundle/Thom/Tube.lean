@@ -54,7 +54,9 @@ proves the cap formula relating the two.
   tubular extension of `u` is pushing forward its shriek image:
 
   `z ⌢ i_!(u) = f_* i^!(z)`  (`TauCeti.singularCap_tubeExtension`),
-  `⟨i_!(u) ⌣ β, z⟩ = ⟨f^*β, i^!(z)⟩`  (`TauCeti.singularKronecker_singularCup_tubeExtension`).
+  `⟨i_!(u) ⌣ β, z⟩ = ⟨f^*β, i^!(z)⟩`  (`TauCeti.singularKronecker_singularCup_tubeExtension`),
+  `⟨i_!(u) ⌣ i_!(u), z⟩ = ⟨e(u), i^!(z)⟩`
+  (`TauCeti.singularKronecker_singularCup_tubeExtension_self`).
 
   Here `Φ_* = f_* π_*` on homology (`TauCeti.singularHomologyFunctor_map_tubeHom`), since the
   total space deformation retracts onto the zero section. For a framed tube and the class pulled
@@ -62,13 +64,15 @@ proves the cap formula relating the two.
   `TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse`.
 
 All of this is relative to the given tube, which need not be compatible with any orientation.
-For a closed oriented submanifold and a tube compatible with the orientations of `E`, `B` and
-`X`, the shriek map of the Thom class is expected to send the fundamental class of `X` to that of
-`B`; by the cap formula, `i_!(1)` would then be the Poincaré dual of the fundamental class of `B`.
-The self-intersection formula would then identify `⟨e(E, o), [B]⟩` with the self-intersection
-number of `f_*[B]`, as in the adjunction formula for embedded pseudoholomorphic curves. Neither
-that identification of fundamental classes nor the independence of the Gysin map from the tube is
-proved here.
+Let `u` be a Thom class of a bundle of rank `n`, `X` an `m`-manifold with a fundamental class and
+`B` a connected Hausdorff `p`-manifold with a fundamental class, `n + p = m`. Then the shriek map
+of `u` sends the fundamental class of `X` to some fundamental class of `B`
+(`TauCeti.isFundamentalClass_tubeShriek` in `TauCeti.Topology.VectorBundle.Thom.PoincareDual`), so
+`i_!(1)` is Poincaré dual to its image by the cap formula, and for `n + n = m` its cup square on
+`[X]` is the Euler number of `u` on that class
+(`TauCeti.singularKronecker_singularCup_tubeExtension_self` above). Which fundamental class occurs
+depends on the orientations, and the independence of the Gysin map from the tube is not proved
+here.
 
 ## References
 
@@ -332,9 +336,10 @@ theorem tubeGysinMap_apply (hΦ : Topology.IsOpenEmbedding Φ)
   (rfl)
 
 /-- **The Gysin map sends `1` to the tubular extension of `u`.** For a Thom class `u` this is the
-class `i_!(1)` of the given tube; for a closed oriented submanifold and a tube compatible with
-the orientations, this is expected to be the Poincaré dual of the core, which is not proved
-here. -/
+class `i_!(1)` of the given tube. For an `m`-manifold `X` and a connected Hausdorff `p`-manifold
+`B`, both with fundamental classes, and `n + p = m`, it is Poincaré dual to the image `f_* x` of
+the fundamental class `x = i^![X]` of `B` (`TauCeti.isFundamentalClass_tubeShriek` and
+`TauCeti.singularCap_tubeExtension_apply`). -/
 @[simp]
 theorem tubeGysinMap_one (hΦ : Topology.IsOpenEmbedding Φ)
     (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n : ℕ} (h : 0 + n = n)
@@ -640,6 +645,27 @@ theorem singularKronecker_singularCup_tubeExtension (hΦ : Topology.IsOpenEmbedd
           (TopCat.singularCohomologyMap (TopCat.ofHom f) p β) := by
   rw [← TopCat.singularCap_comp_singularKronecker, singularCap_tubeExtension, Category.assoc,
     TopCat.singularKronecker_naturality]
+
+/-- **The cup square of a tubular extension is the Euler number on the shriek image.** For a tube
+`Φ : E → X` around `f` and any `u ∈ Hⁿ(E, E₀; K)` with `n + n = m`, the cup square of the tubular
+extension `η` of `u`, evaluated on a class `z ∈ Hₘ(X; K)`, is the Euler class of `u` evaluated on
+the shriek image `i^!(z)`: `⟨η ⌣ η, z⟩ = ⟨e(u), i^!(z)⟩`. When moreover `u` is a Thom class, `z`
+is a fundamental class and the hypotheses of `TauCeti.isFundamentalClass_tubeShriek` hold, this is
+the self-intersection number of `f_* i^!(z)`, the image of a fundamental class of the core. -/
+theorem singularKronecker_singularCup_tubeExtension_self (hΦ : Topology.IsOpenEmbedding Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n m : ℕ} (h : n + n = m)
+    (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
+    (z : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) m).obj
+      (ModuleCat.of K K)).obj (TopCat.of X)) :
+    (TopCat.of X).singularKronecker K m ((TopCat.of X).singularCup K (λ_ (ModuleCat.of K K)).inv
+        (λ_ (ModuleCat.of K K)).hom n n m h
+        (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u)
+        (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u)) z =
+      (TopCat.of B).singularKronecker K n
+        (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E n u)
+        (tubeShriek F E (ModuleCat.of K K) hΦ hΦf hf n n m h u z) := by
+  rw [singularKronecker_singularCup_tubeExtension, ConcreteCategory.comp_apply,
+    singularCohomologyMap_tubeExtension]
 
 end CapFormula
 
