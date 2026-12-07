@@ -119,6 +119,9 @@ a profinite group computes with.
   `MulDistribMulActionHom.profiniteGroupExtensionContCohomologyClassEquiv_map`:
   **the classification is natural in the coefficient module**: the class of a pushforward is the
   image of the class under the coefficient map.
+* `TauCeti.FactorSet.contCohomologyClass_comap`: the class of a continuous factor set is natural in
+  the group: the class of its pullback along a continuous homomorphism is the image of its class
+  under the pullback map.
 * `TauCeti.ProfiniteGroupExtension.exists_continuous_monoidHom_of_contCohomologyClass_map_eq` and
   `TauCeti.ProfiniteGroupExtension.contCohomologyClass_map_eq_of_continuous_monoidHom`: **lifting
   a coefficient map along the class**: a continuous equivariant `f : M → N` is the restriction to
@@ -327,6 +330,33 @@ theorem contCohomologyClass_map :
   simp
 
 end Map
+
+/-! ### Naturality in the group -/
+
+section Comap
+
+variable {H : Type*} [Group H] [TopologicalSpace H] [ContinuousMul H] [MulDistribMulAction H M]
+  [ContinuousSMul H M] (α : FactorSet G M) (φ : H →ₜ* G)
+  (hφ : ∀ (h : H) (m : M), h • m = φ h • m) (hα : Continuous ⇑α)
+
+/-- **The class of a continuous factor set is natural in the group**: the class of the pullback
+`α.comap φ hφ` along a continuous homomorphism `φ` is the image of the class of `α` under the
+pullback map `TauCeti.ContCohomology.explicitMap2` of `φ`, with the identity of the coefficients
+read additively. -/
+@[simp]
+theorem contCohomologyClass_comap :
+    (α.comap (φ : H →* G) hφ).contCohomologyClass (α.continuous_comap φ hφ hα) =
+      explicitMap2 G (Additive M) H (Additive M) φ (AddMonoidHom.id _) continuous_id
+        (fun h m => by simpa using congrArg (@Additive.ofMul M) (hφ h m.toMul).symm)
+        (α.contCohomologyClass hα) := by
+  rw [contCohomologyClass_def, contCohomologyClass_def]
+  -- Applying the quotient map as a term avoids abstracting its dependent continuity proof.
+  refine Eq.trans ?_ (explicitMap2_mk _ _ _ _ _ _ _ _ _).symm
+  apply congrArg (H2pi H (Additive M))
+  ext ⟨h, k⟩
+  simp
+
+end Comap
 
 end FactorSet
 
