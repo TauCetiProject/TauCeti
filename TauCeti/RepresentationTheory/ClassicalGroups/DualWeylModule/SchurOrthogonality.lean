@@ -78,22 +78,10 @@ theorem continuous_kroneckerPiSchurRep (N : Φ → ℕ) (μ : Φ → YoungDiagra
   simp only [kroneckerPiSchurRep_apply, Matrix.mulVec, dotProduct, Matrix.kroneckerPi_apply]
   have hentry (q : ∀ τ, BoundedSSYT (N τ) (μ τ)) (τ : Φ) :
       Continuous fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
-        (schurRep (μ τ) (e τ) (Unitary.toUnits (u τ)) : Matrix _ _ ℂ) (p τ) (q τ) := by
-    have hval : Continuous fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
-        (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ) := by
-      fun_prop
-    have hdet : Continuous fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
-        ((u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ).det) ^ (e τ) :=
-      hval.matrix_det.zpow₀ (e τ) fun u ↦ Or.inl (by
-        simpa [Unitary.val_toUnits_apply] using
-          Matrix.GeneralLinearGroup.det_ne_zero (Unitary.toUnits (u τ)))
-    have hmat : Continuous fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
-        schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ) (p τ) (q τ) :=
-      ((continuous_schurMatrix (R := ℂ) (N := N τ) (N' := N τ) (μ := μ τ)).comp hval).matrix_elem
-        (p τ) (q τ)
-    simp only [coe_schurRep_apply, Unitary.val_toUnits_apply, Matrix.smul_apply, smul_eq_mul,
-      Units.val_zpow_eq_zpow_val, GeneralLinearGroup.val_det_apply]
-    exact hdet.mul hmat
+        (schurRep (μ τ) (e τ) (Unitary.toUnits (u τ)) : Matrix _ _ ℂ) (p τ) (q τ) :=
+    (continuous_coe_schurRep_comp (μ := μ τ) (e τ)
+      (g := fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦ Unitary.toUnits (u τ))
+      (by simp only [Unitary.val_toUnits_apply]; fun_prop)).matrix_elem (p τ) (q τ)
   fun_prop
 
 /-- **Strong continuity of `kroneckerPiConjSchurRep`.** For any fixed vector `v`, the orbit map

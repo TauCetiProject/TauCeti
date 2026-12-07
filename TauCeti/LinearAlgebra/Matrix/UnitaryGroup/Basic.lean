@@ -125,23 +125,21 @@ theorem map_mem_unitary {R S n : Type*} [Semiring R] [StarRing R] [Semiring S] [
     Matrix.map_one _ f.map_zero f.map_one]
   exact ⟨rfl, rfl⟩
 
-/-- Entrywise star conjugation on the unitary group `unitaryGroup n R`, as a multiplicative
-involution. -/
+/-- Entrywise star conjugation on the unitary group `unitaryGroup n R`, packaging
+`Matrix.UnitaryGroup.map_star` as a multiplicative involution. -/
 def UnitaryGroup.conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] :
     unitaryGroup n R ≃* unitaryGroup n R where
-  toFun u := ⟨(u : Matrix n n R).map (starRingEnd R),
-    map_mem_unitary (starRingEnd R) (fun _ ↦ rfl) u.property⟩
-  invFun u := ⟨(u : Matrix n n R).map (starRingEnd R),
-    map_mem_unitary (starRingEnd R) (fun _ ↦ rfl) u.property⟩
+  toFun := UnitaryGroup.map_star
+  invFun := UnitaryGroup.map_star
   left_inv u := by ext i j; simp
   right_inv u := by ext i j; simp
-  map_mul' u v := by ext i j; simp [Matrix.mul_apply, map_sum, map_mul]
+  map_mul' u v := by ext i j; simp [Matrix.mul_apply]
 
 @[simp]
 theorem UnitaryGroup.coe_conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
     (u : unitaryGroup n R) :
-    (UnitaryGroup.conj u : Matrix n n R) = (u : Matrix n n R).map (starRingEnd R) := by
-  rfl
+    (UnitaryGroup.conj u : Matrix n n R) = (u : Matrix n n R).map (starRingEnd R) :=
+  UnitaryGroup.map_star_coe u
 
 @[simp]
 theorem UnitaryGroup.conj_symm {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] :
