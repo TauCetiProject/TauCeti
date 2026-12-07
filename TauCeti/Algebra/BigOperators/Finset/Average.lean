@@ -55,7 +55,8 @@ theorem Finset.invOf_card_smul_sum_const (s : Finset ι) [Invertible (s.card : R
 /-- Averaging a constant over a finite type returns it. -/
 theorem Fintype.invOf_card_smul_sum_const [Fintype ι] [Invertible (Fintype.card ι : R)] (v : M) :
     ⅟(Fintype.card ι : R) • ∑ _i : ι, v = v := by
-  let : Invertible (Finset.univ.card : R) := ‹_›
+  have : Invertible ((Finset.univ : Finset ι).card : R) := by rw [Finset.card_univ]; infer_instance
+  rw [← invOf_inj.mpr (congrArg Nat.cast Finset.card_univ)]
   exact Finset.invOf_card_smul_sum_const (R := R) Finset.univ v
 
 end Invertible
