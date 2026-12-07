@@ -305,11 +305,7 @@ theorem mkQ_mfderiv_grayPartialDiffeomorph {U : Opens M} {x : M} (hxU : x ∈ U)
   rw [coe_grayPartialDiffeomorph, hx s, hd]
   -- A one-form is linear in its argument. The tangent spaces of `U` at `y` and of `M` at `x` are
   -- both the model space `E`, which is how `hpres`, stated in `U`, closes the goal in `M`.
-  have hlin (f : E [⋀^Fin 1]→L[ℝ] ℝ) (a b : E) : f ![a - b] = f ![a] - f ![b] := by
-    simpa only [ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply,
-      Matrix.vec_single_eq_const] using
-      ((ContinuousAlternatingMap.ofSubsingleton ℝ E ℝ (0 : Fin 1)).symm f).map_sub a b
-  exact (hlin _ _ _).trans (sub_eq_zero.2 hpres)
+  exact (ContinuousAlternatingMap.map_vecCons_sub _ _ _ ![]).trans (sub_eq_zero.2 hpres)
 
 /-- **Relative Gray stability for contact structures.** Let `ξ_t` be a smooth family of contact
 structures on a boundaryless manifold, and let `K` be a set of points at each of which the contact
