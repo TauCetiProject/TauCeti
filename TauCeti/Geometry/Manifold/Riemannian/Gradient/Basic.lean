@@ -293,11 +293,9 @@ theorem sum_norm_mgradient_mul_sq_le {ι : Type*} [Fintype ι] {g : ι → M →
         refine Finset.sum_le_sum fun i _ ↦ ?_
         rw [mgradient_mul_apply (hg i x) (hu x)]
         refine (hyoung _ _).trans_eq ?_
-        rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, mul_pow, mul_pow, sq_abs,
-          sq_abs]
+        simp only [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
     _ = _ := by
-        rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.sum_mul,
-          hsum x, ← Finset.mul_sum]
+        simp only [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul, hsum x]
         ring
 
 /-- The gradient commutes with multiplication by a real constant. -/

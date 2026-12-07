@@ -428,13 +428,11 @@ theorem mul_integral_norm_fderiv_sq_le_mul_integral_norm_mgradient_sq [LindelofS
     rw [hWeq.fderiv_eq, norm_comp_symm_eq_norm_comp_continuousLinearMapAt p L O hLO]
     exact hg y hy w
   -- Integrate `c k ≤ ρ |∇w|²` over the coordinate ball, with `c = (1 - δ) ρ p / (1 + δ)²`.
-  have hgrad0 (x : M) (hx : x ∉ tsupport w) : mgradient I w x = 0 :=
-    mgradient_eq_zero_iff.2 ((notMem_tsupport_iff_eventuallyEq.1 hx).mvfderiv_eq.trans
-      mvfderiv_zero)
   have hle := mul_integral_le_integral_riemannianVolume_of_support_subset p hRt
     (f := fun x ↦ ‖mgradient I w x‖ ^ 2) (fun x ↦ sq_nonneg _)
     ((continuous_norm_sq_mgradient hw).integrable_of_hasCompactSupport
-      (hwc.mono' fun x hx ↦ by_contra fun h ↦ hx (by simp [hgrad0 x h])))
+      (hwc.mono' fun x hx ↦ by_contra fun h ↦
+        hx (by simp [mgradient_eq_zero_of_notMem_tsupport h])))
     (k := k) (fun y hy ↦ hWt (support_fderiv_subset ℝ fun h ↦ hy (by simp [k, h])))
     (c := (1 - δ) * ρ p / (1 + δ) ^ 2) fun y hy ↦ by
       calc (1 - δ) * ρ p / (1 + δ) ^ 2 * k y
