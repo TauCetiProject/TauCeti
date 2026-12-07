@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
 public import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.Global.RayClass.ClassNumber
+import Mathlib.RingTheory.IntegralDomain
 
 /-!
 # Relative Galois groups, degrees, and norms in ray class field towers
@@ -33,6 +34,8 @@ This file reads the relative Galois theory of `rayClassField 𝔫 / rayClassFiel
   Gal(rayClassField 𝔪 / hilbertClassField K)`. When `𝔪.infinitePart = ∅`, composing with
   `residueUnitsQuotientEquivKerRayClassToClassGroup` gives the residue-unit quotient presentation
   `residueUnitsQuotientArtinEquiv` of `Gal(rayClassField 𝔪 / hilbertClassField K)`.
+  At a prime modulus this group is cyclic
+  (`isCyclic_hilbertClassField_rayClassField`).
 * Consequently `[rayClassField 𝔫 : rayClassField 𝔪] = #(classMap h).ker`
   (`finrank_rayClassField_rayClassField`), `[rayClassField 𝔪 : hilbertClassField K]` satisfies the
   relative ray class degree formula (`finrank_hilbertClassField_rayClassField_mul_index`),
@@ -214,6 +217,20 @@ theorem residueUnitsQuotientArtinEquiv_mk_apply {𝔪 : Modulus K} (h : 𝔪.inf
     (u : (𝓞 K ⧸ 𝔪.finitePart)ˣ) (y : rayClassField 𝔪) :
     residueUnitsQuotientArtinEquiv h u y = rayClassArtinEquiv 𝔪 (residueRayClass 𝔪 u) y := by
   rw [← AlgEquiv.restrictScalars_apply K, restrictScalars_residueUnitsQuotientArtinEquiv_mk]
+
+/-- The ray extension of a purely finite prime modulus over the Hilbert class field is cyclic.
+This follows from reciprocity on the quotient of the cyclic residue-unit group by global units. -/
+theorem isCyclic_hilbertClassField_rayClassField {𝔪 : Modulus K}
+    (hprime : 𝔪.finitePart.IsPrime) (hempty : 𝔪.infinitePart = ∅)
+    [Algebra (hilbertClassField K) (rayClassField 𝔪)]
+    [IsScalarTower K (hilbertClassField K) (rayClassField 𝔪)] :
+    IsCyclic Gal(rayClassField 𝔪/hilbertClassField K) := by
+  have : 𝔪.finitePart.IsMaximal :=
+    Ring.DimensionLEOne.maximalOfPrime 𝔪.finitePart_ne_bot hprime
+  let _ := Ideal.Quotient.field 𝔪.finitePart
+  exact isCyclic_of_surjective
+    ((residueUnitsQuotientArtinEquiv hempty).toMonoidHom.comp (QuotientGroup.mk' _))
+    ((residueUnitsQuotientArtinEquiv hempty).surjective.comp (QuotientGroup.mk'_surjective _))
 
 /-! ### Relative degrees and Galois norms -/
 

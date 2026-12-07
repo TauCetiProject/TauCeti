@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Normed.Module.FiniteSpan
 import TauCeti.Topology.Frontier
 
 /-!
@@ -29,6 +30,10 @@ This identity converts boundary-distance statements (such as preservation of dis
 `frontier Ω` under holomorphic hulls in `TauCeti/Analysis/Complex/Runge/Hull.lean`) into
 complement-distance statements amenable to separation by `(w - ζ)⁻¹` with `ζ ∈ Ωᶜ`.
 
+For a bounded set `K` and a submodule `W`, the distances `infDist v W` with `v ∈ K` are bounded,
+since each is at most `‖v‖`, so each of them is at most their supremum over `K`
+(`Bornology.IsBounded.infDist_le_iSup_infDist`).
+
 ## Main results
 
 * `TauCeti.infEDist_frontier_eq_infEDist_compl`: for `x ∈ closure s`,
@@ -39,6 +44,8 @@ complement-distance statements amenable to separation by `(w - ζ)⁻¹` with `�
   on `frontier s` contains a ball of radius `c ρ` in `s`, with `c ≤ 1`, then every ball of radius
   `r ≤ 2 R` centred in `closure s` contains a ball of radius `c r / 2` in `s`. This carries an
   interior corkscrew condition from the frontier of a domain to all points of its closure.
+* `Bornology.IsBounded.infDist_le_iSup_infDist`: the distance of a point of a bounded set `K` to a
+  submodule is at most the supremum of these distances over `K`.
 -/
 
 public section
@@ -101,5 +108,16 @@ theorem exists_ball_subset_inter_ball_of_mem_closure {c R : ℝ} (hc : c ≤ 1)
     refine ⟨?_, hvs⟩
     rw [mem_ball] at hvy hyx ⊢
     linarith [dist_triangle v y x]
+
+/-- The distance of a point of a bounded set `K` to a submodule `W` is at most the largest such
+distance over `K`. -/
+theorem _root_.Bornology.IsBounded.infDist_le_iSup_infDist {F 𝕜 : Type*}
+    [SeminormedAddCommGroup F] [Semiring 𝕜] [Module 𝕜 F] {K : Set F} (hK : Bornology.IsBounded K)
+    {v : F} (hv : v ∈ K) (W : Submodule 𝕜 F) :
+    infDist v (W : Set F) ≤ ⨆ w : K, infDist (w : F) (W : Set F) := by
+  obtain ⟨C, hC⟩ := hK.exists_norm_le
+  refine le_ciSup (f := fun w : K ↦ infDist (w : F) (W : Set F)) ⟨C, ?_⟩ ⟨v, hv⟩
+  rintro _ ⟨w, rfl⟩
+  exact (W.infDist_le_norm _).trans (hC w w.prop)
 
 end TauCeti

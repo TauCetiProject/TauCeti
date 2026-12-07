@@ -33,10 +33,11 @@ the function off to varying sets is continuous when the measures of their symmet
 tend to zero (`MeasureTheory.MemLp.tendsto_toLp_indicator`). The ambient measure need not be
 finite.
 
-Indicator classes of pairwise disjoint sets of finite measure span a weighted finite `ℓ¹` space
-inside `L¹`: the norm of `∑ i, indicatorConstLp 1 (hs i) (hμs i) (c i)` is
-`∑ i, μ(s i) * ‖c i‖`. An `Lᵖ` class represented by `φ ∘ G` for a simple function `G` is the
-sum of the indicator classes of the fibres of `G` with constants `φ w`.
+Indicator classes of pairwise disjoint sets of finite measure span a weighted finite `ℓᵖ`
+space inside `Lᵖ`, `0 < p < ∞`: the norm of
+`∑ i, indicatorConstLp p (hs i) (hμs i) (c i)` is `(∑ i, μ(s i) * ‖c i‖ ^ p) ^ (1 / p)`. An
+`Lᵖ` class represented by `φ ∘ G` for a simple function `G` is the sum of the indicator classes
+of the fibres of `G` with constants `φ w`.
 
 For finite exponents, the indicator classes of the partial unions of a sequence of sets converge
 to the indicator class of the union when the union has finite measure. Hence a closed additive
@@ -81,8 +82,9 @@ supporting sets.
   pairwise disjoint sets sum in operator norm to the indicator map of their union.
 * `MeasureTheory.MemLp.toLp_indicator_eq_indicatorConstLp`: the cut-off to `s` of a function that is
   a.e. equal to a constant `c` on `s` is the indicator class of `c`.
-* `TauCeti.integral_comp_sum_indicatorConstLp`, `TauCeti.norm_sum_indicatorConstLp_one`: the
-  integral of `φ` along, and the `L¹` norm of, a sum of indicator classes of pairwise disjoint sets;
+* `TauCeti.integral_comp_sum_indicatorConstLp`, `TauCeti.norm_sum_indicatorConstLp`: the
+  integral of `φ` along, and the `Lᵖ` norm (`0 < p < ∞`) of, a sum of indicator classes of
+  pairwise disjoint sets, with the `L¹` case `TauCeti.norm_sum_indicatorConstLp_one`;
   `TauCeti.norm_sum_indicatorConstLp_le` bounds the `Lᵖ` norm of such a sum.
 * `TauCeti.tendsto_indicatorConstLp_of_monotone`: for a finite exponent, the indicator classes of
   an increasing family of measurable sets converge to the class of their union of finite measure.
@@ -347,14 +349,26 @@ theorem integral_comp_sum_indicatorConstLp {F : Type*} [NormedAddCommGroup F]
     (integrableOn_const (hμs i)).integrable_indicator (hs i)]
   exact Finset.sum_congr rfl fun i _ ↦ integral_indicator_const _ (hs i)
 
+/-- For `0 < p < ∞`, the `Lᵖ` norm of a sum of indicator classes of pairwise disjoint sets of
+finite measure is `(∑ i, μ(s i) * ‖c i‖ ^ p) ^ (1 / p)`. -/
+theorem norm_sum_indicatorConstLp (hp₀ : p ≠ 0) (hp : p ≠ ∞) (hs : ∀ i, MeasurableSet (s i))
+    (hμs : ∀ i, μ (s i) ≠ ∞) (hd : Pairwise (Function.onFun Disjoint s)) (c : ι → E) :
+    ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i)‖ =
+      (∑ i, μ.real (s i) * ‖c i‖ ^ p.toReal) ^ (1 / p.toReal) := by
+  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
+  have h := integral_comp_sum_indicatorConstLp (p := p) hs hμs hd c
+    (φ := fun x ↦ ‖x‖ ^ p.toReal) (by simp [hp'.ne'])
+  simp only [smul_eq_mul] at h
+  rw [Lp.norm_def, (Lp.memLp _).eLpNorm_eq_integral_rpow_norm hp₀ hp, h,
+    ENNReal.toReal_ofReal (Real.rpow_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity) _),
+    one_div]
+
 /-- The `L¹` norm of a sum of indicator classes of pairwise disjoint sets of finite measure is the
 sum of the norms of the constants, weighted by the measures of the sets. -/
 theorem norm_sum_indicatorConstLp_one (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
     (hd : Pairwise (Function.onFun Disjoint s)) (c : ι → E) :
     ‖∑ i, indicatorConstLp 1 (hs i) (hμs i) (c i)‖ = ∑ i, μ.real (s i) * ‖c i‖ := by
-  rw [L1.norm_eq_integral_norm,
-    integral_comp_sum_indicatorConstLp hs hμs hd c (φ := fun x ↦ ‖x‖) norm_zero]
-  simp only [smul_eq_mul]
+  simpa using norm_sum_indicatorConstLp one_ne_zero ENNReal.one_ne_top hs hμs hd c
 
 /-- A sum of indicator classes `c i 𝟙_{s i}` of pairwise disjoint sets contained in a set `t` of
 finite measure, with constants of norm at most `C`, has `Lᵖ` norm at most `C μ(t) ^ (1 / p)`. -/
