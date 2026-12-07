@@ -234,9 +234,10 @@ private theorem mul_sum_antidiagonal_add_two (P : ℕ → ℚ) (p n : ℕ) :
     push_cast at hc ⊢
     linear_combination P p * hc
   rw [Nat.sum_antidiagonal_succ (f := upTerm P n p),
-    Nat.sum_antidiagonal_succ' (f := downTerm P n p), Nat.sum_antidiagonal_succ,
-    Nat.sum_antidiagonal_succ']
-  dsimp only
+    Nat.sum_antidiagonal_succ' (f := downTerm P n p), Nat.antidiagonal_succ_succ',
+    sum_cons, sum_cons, sum_map]
+  simp only [Function.Embedding.coe_prodMap, Function.Embedding.coeFn_mk,
+    Prod.map_fst, Prod.map_snd, Nat.succ_eq_add_one]
   have hsum := sum_congr rfl hin
   rw [← mul_sum, sum_sub_distrib, sum_add_distrib, ← mul_sum] at hsum
   linear_combination e₁ + e₂ + hsum

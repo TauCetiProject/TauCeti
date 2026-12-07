@@ -10,6 +10,7 @@ public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Data.Nat.Choose.Central
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -39,7 +40,7 @@ at `q = p (1 - p)` this is `1 / |2p - 1|`, which gives the return probability of
 The random-walk application follows J. R. Norris, *Markov Chains* (1997), §1.6.
 The estimates used here are Mathlib's `Nat.centralBinom_le_four_pow` and
 `Nat.four_pow_le_two_mul_self_mul_centralBinom`; the upper bound uses
-`Nat.succ_mul_centralBinom_succ`.
+`Nat.cast_centralBinom_succ`.
 -/
 
 public section
@@ -58,11 +59,9 @@ theorem centralBinom_div_four_pow_sq_le (n : ℕ) :
     | succ n ih =>
       have hr : ((n + 1).centralBinom : ℝ) / 4 ^ (n + 1) =
           (2 * n + 1) / (2 * (n + 1)) * ((n.centralBinom : ℝ) / 4 ^ n) := by
-        have h := congrArg (fun k : ℕ => (k : ℝ)) (Nat.succ_mul_centralBinom_succ n)
-        push_cast at h
-        rw [pow_succ]
-        field_simp
-        nlinarith
+        rw [Nat.cast_centralBinom_succ, pow_succ]
+        simp only [div_mul_eq_div_div]
+        ring
       rw [hr]
       push_cast
       have hn : (0 : ℝ) < n + 1 := by positivity
