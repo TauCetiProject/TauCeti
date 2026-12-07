@@ -76,23 +76,6 @@ section SinglePlace
 variable {N : ℕ} {μ μ₀ : YoungDiagram} {e e₀ : ℤ}
 variable [DecidableEq (BoundedSSYT (N + 1) μ)] [DecidableEq (BoundedSSYT N μ₀)]
 
-private theorem isIntertwiningMap_ofGL_mulVecLin_iff {G H K m n : Type*} [Group G] [Group H]
-    [Group K] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
-    (ρ : H →* GL n ℂ) (σ : K →* GL m ℂ) (f : G →* H) (k : G →* K) (T : Matrix m n ℂ) :
-    Representation.IsIntertwiningMap ((Representation.ofGL ρ).comp f)
-        ((Representation.ofGL σ).comp k) T.mulVecLin ↔
-      ∀ g : G, T * (ρ (f g) : Matrix n n ℂ) = (σ (k g) : Matrix m m ℂ) * T := by
-  constructor
-  · intro h g
-    apply Matrix.mulVecLin_injective
-    refine LinearMap.ext fun v ↦ ?_
-    simpa [Representation.ofGL_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec] using
-      h.isIntertwining g v
-  · intro h
-    refine ⟨fun g v ↦ ?_⟩
-    simpa [Representation.ofGL_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec] using
-      congrArg (· *ᵥ v) (h g)
-
 /-- **Unitary trick for branching intertwiners.** A complex matrix intertwines
 `schurRep μ e ∘ glBlockSucc` with `schurRep μ₀ e₀` for all `g : GL (Fin N) ℂ` if and only if it
 does so for all unitary matrices `u : unitaryGroup (Fin N) ℂ`. -/
@@ -114,10 +97,10 @@ theorem schurRep_glBlockSucc_equivariant_iff_unitary
           Unitary.toUnits)
         ((Representation.ofGL (schurRep (R := ℂ) (N := N) μ₀ e₀)).comp Unitary.toUnits)
         T.mulVecLin :=
-      (isIntertwiningMap_ofGL_mulVecLin_iff (schurRep (R := ℂ) (N := N + 1) μ e)
+      (isIntertwiningMap_ofGL_comp_mulVecLin_iff (schurRep (R := ℂ) (N := N + 1) μ e)
         (schurRep (R := ℂ) (N := N) μ₀ e₀) ((glBlockSucc ℂ N).comp Unitary.toUnits)
         Unitary.toUnits T).mpr hu
-    exact (isIntertwiningMap_ofGL_mulVecLin_iff (schurRep (R := ℂ) (N := N + 1) μ e)
+    exact (isIntertwiningMap_ofGL_comp_mulVecLin_iff (schurRep (R := ℂ) (N := N + 1) μ e)
       (schurRep (R := ℂ) (N := N) μ₀ e₀) (glBlockSucc ℂ N) (MonoidHom.id _) T).mp
       (IsRationalRep.isIntertwiningMap_of_comp_toUnits
         ((isRationalRep_ofGL_schurRep (N + 1) μ e).comp_glBlockSucc)
@@ -189,13 +172,13 @@ theorem exists_ne_zero_schurRep_glBlockSucc_equivariant
     refine IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)
     simpa [LinearMap.toMatrix'_apply, Matrix.mulVecLin_apply] using
       congrArg (fun M : Matrix _ _ ℂ ↦ M *ᵥ v) h0
-  · exact (isIntertwiningMap_ofGL_mulVecLin_iff (schurRep (R := ℂ) (N := N + 1) μ e)
+  · exact (isIntertwiningMap_ofGL_comp_mulVecLin_iff (schurRep (R := ℂ) (N := N + 1) μ e)
       (schurRep (R := ℂ) (N := N) μ₀ e₀) (glBlockSucc ℂ N) (MonoidHom.id _)
       (LinearMap.toMatrix' f₀.toLinearMap)).mp ⟨fun g v ↦ by
         simpa using congrArg (· v) (f₀.isIntertwining' g)⟩
   · intro T hTu
     have hTg := (schurRep_glBlockSucc_equivariant_iff_unitary T).mpr hTu
-    have hintT := (isIntertwiningMap_ofGL_mulVecLin_iff (schurRep (R := ℂ) (N := N + 1) μ e)
+    have hintT := (isIntertwiningMap_ofGL_comp_mulVecLin_iff (schurRep (R := ℂ) (N := N + 1) μ e)
       (schurRep (R := ℂ) (N := N) μ₀ e₀) (glBlockSucc ℂ N) (MonoidHom.id _) T).mpr hTg
     let fT : IntertwiningMap
         ((Representation.ofGL (schurRep (R := ℂ) (N := N + 1) μ e)).comp (glBlockSucc ℂ N))
@@ -265,46 +248,34 @@ private theorem prodSchurRep_glBlockSucc_mulSingle_equivariant
           (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ h τ)) : Matrix _ _ ℂ) =
       (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
         (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ h) : Matrix _ _ ℂ) * T := by
-  let singleGL (k : GL (Fin (N τ₀)) ℂ) : ∀ τ, GL (Fin (N τ)) ℂ :=
-    Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ k
   have hgl (k : GL (Fin (N τ₀)) ℂ) :
-      (fun τ ↦ glBlockSucc ℂ (N τ) (singleGL k τ)) =
+      (fun τ ↦ glBlockSucc ℂ (N τ) (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ k τ)) =
         Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ + 1)) ℂ) τ₀ (glBlockSucc ℂ (N τ₀) k) :=
     funext fun τ ↦ Pi.apply_mulSingle (fun τ ↦ glBlockSucc ℂ (N τ)) (fun _ ↦ map_one _) τ₀ k τ
-  have hmul (a : ∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (b : ∀ τ, BoundedSSYT (N τ + 1) (μ τ))
-      (k : GL (Fin (N τ₀)) ℂ) :
-      (T * Units.val (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
-          (fun τ ↦ glBlockSucc ℂ (N τ) (singleGL k τ)))) a b =
-        ((Matrix.of fun i j ↦ T (Function.update a τ₀ i) (Function.update b τ₀ j)) *
-          Units.val (schurRep (R := ℂ) (N := N τ₀ + 1) (μ τ₀) (e τ₀)
-            (glBlockSucc ℂ (N τ₀) k))) (a τ₀) (b τ₀) ∧
-      (Units.val (prodSchurRep (R := ℂ) (N := N) μ₀ e₀ (singleGL k)) * T) a b =
-        (Units.val (schurRep (R := ℂ) (N := N τ₀) (μ₀ τ₀) (e₀ τ₀) k) *
-          (Matrix.of fun i j ↦ T (Function.update a τ₀ i) (Function.update b τ₀ j)))
-          (a τ₀) (b τ₀) := by
-    rw [hgl, coe_prodSchurRep_mulSingle (N := fun τ ↦ N τ + 1) μ e,
-      coe_prodSchurRep_mulSingle (N := N) μ₀ e₀,
-      mul_kroneckerPi_update_one_apply, kroneckerPi_update_one_mul_apply,
-      Matrix.mul_apply, Matrix.mul_apply]
-    simp
   ext a b
   let S : Matrix (BoundedSSYT (N τ₀) (μ₀ τ₀)) (BoundedSSYT (N τ₀ + 1) (μ τ₀)) ℂ :=
     Matrix.of fun i j ↦ T (Function.update a τ₀ i) (Function.update b τ₀ j)
   have hS := (schurRep_glBlockSucc_equivariant_iff_unitary (μ := μ τ₀) (μ₀ := μ₀ τ₀)
       (e := e τ₀) (e₀ := e₀ τ₀) S).mpr fun u₀ ↦ by
     ext i j
-    have h1 := hmul (Function.update a τ₀ i) (Function.update b τ₀ j) (Unitary.toUnits u₀)
     have hu0 := congrFun (congrFun (hu (Pi.mulSingle (M := fun τ ↦ unitaryGroup (Fin (N τ)) ℂ)
       τ₀ u₀)) (Function.update a τ₀ i)) (Function.update b τ₀ j)
-    have hms_τ : ∀ τ, Unitary.toUnits
+    have hms : ∀ τ, Unitary.toUnits
         (Pi.mulSingle (M := fun τ ↦ unitaryGroup (Fin (N τ)) ℂ) τ₀ u₀ τ) =
-        singleGL (Unitary.toUnits u₀) τ := fun τ ↦
+        Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ (Unitary.toUnits u₀) τ := fun τ ↦
       Pi.apply_mulSingle
         (fun τ ↦ (Unitary.toUnits : unitaryGroup (Fin (N τ)) ℂ →* GL (Fin (N τ)) ℂ))
         (fun _ ↦ map_one _) τ₀ u₀ τ
-    simp only [hms_τ, Function.update_idem, Function.update_self] at hu0 h1
-    exact h1.1.symm.trans (hu0.trans h1.2)
-  exact (hmul a b h).1.trans ((congrFun (congrFun (hS h) (a τ₀)) (b τ₀)).trans (hmul a b h).2.symm)
+    simp only [hms, hgl, coe_prodSchurRep_mulSingle,
+      mul_kroneckerPi_update_one_eq_slice_mul_apply,
+      kroneckerPi_update_one_mul_eq_mul_slice_apply, Function.update_idem,
+      Function.update_self] at hu0
+    exact hu0
+  rw [hgl, coe_prodSchurRep_mulSingle (N := fun τ ↦ N τ + 1) μ e,
+    coe_prodSchurRep_mulSingle (N := N) μ₀ e₀,
+    mul_kroneckerPi_update_one_eq_slice_mul_apply,
+    kroneckerPi_update_one_mul_eq_mul_slice_apply]
+  exact congrFun (congrFun (hS h) (a τ₀)) (b τ₀)
 
 /-- **Multi-place unitary trick for branching intertwiners.** A complex matrix intertwines
 `prodSchurRep μ e` (along `glBlockSucc`) with `prodSchurRep μ₀ e₀` for all

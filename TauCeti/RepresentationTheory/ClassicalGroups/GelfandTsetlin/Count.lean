@@ -148,14 +148,14 @@ theorem mem_interlacingWeights_of_rowLen_split {μ μ₀ γ κ' : YoungDiagram} 
     have h0 := hμ₀ i
     have hγ : γ.rowLen (i + 1) ≤ γ.rowLen i := γ.rowLen_anti i (i + 1) (Nat.le_succ i)
     rw [hij] at h1
-    simp only [DominantWeight.shift, weightOfShape, hij]
+    simp only [DominantWeight.shift_apply, weightOfShape_apply, hij]
     omega
   · have h2 := hμ j
     have h0 := hμ₀ i
     have hj : (j : ℕ) = i + 1 := by omega
     have hκ' : κ'.rowLen (i + 1) ≤ κ'.rowLen i := κ'.rowLen_anti i (i + 1) (Nat.le_succ i)
     rw [hj] at h2
-    simp only [DominantWeight.shift, weightOfShape, hj]
+    simp only [DominantWeight.shift_apply, weightOfShape_apply, hj]
     omega
 
 namespace GTPattern

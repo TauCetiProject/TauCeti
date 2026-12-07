@@ -255,6 +255,30 @@ theorem kroneckerPi_update_one_mul_apply {S R : Type*} [Fintype S] [DecidableEq 
   rw [hmul, h]
   simp [mul_comm]
 
+/-- Right-multiplying `T` by a Kronecker product equal to `1` away from `s₀` agrees at `(a, b)`
+with right-multiplying the `s₀`-slice of `T` at `(a, b)` by `M`. -/
+theorem mul_kroneckerPi_update_one_eq_slice_mul_apply {S R : Type*} [Fintype S] [DecidableEq S]
+    [CommSemiring R] {a b : S → Type*} [∀ s, Fintype (b s)] [∀ s, DecidableEq (b s)]
+    (T : Matrix (∀ s, a s) (∀ s, b s) R) (s₀ : S) (M : Matrix (b s₀) (b s₀) R)
+    (i : ∀ s, a s) (j : ∀ s, b s) :
+    (T * kroneckerPi (Function.update (fun s ↦ (1 : Matrix (b s) (b s) R)) s₀ M)) i j =
+      ((Matrix.of fun r c ↦ T (Function.update i s₀ r) (Function.update j s₀ c)) * M)
+        (i s₀) (j s₀) := by
+  rw [mul_kroneckerPi_update_one_apply, Matrix.mul_apply]
+  simp
+
+/-- Left-multiplying `T` by a Kronecker product equal to `1` away from `s₀` agrees at `(a, b)`
+with left-multiplying the `s₀`-slice of `T` at `(a, b)` by `L`. -/
+theorem kroneckerPi_update_one_mul_eq_mul_slice_apply {S R : Type*} [Fintype S] [DecidableEq S]
+    [CommSemiring R] {a b : S → Type*} [∀ s, Fintype (a s)] [∀ s, DecidableEq (a s)]
+    (T : Matrix (∀ s, a s) (∀ s, b s) R) (s₀ : S) (L : Matrix (a s₀) (a s₀) R)
+    (i : ∀ s, a s) (j : ∀ s, b s) :
+    (kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ L) * T) i j =
+      (L * (Matrix.of fun r c ↦ T (Function.update i s₀ r) (Function.update j s₀ c)))
+        (i s₀) (j s₀) := by
+  rw [kroneckerPi_update_one_mul_apply, Matrix.mul_apply]
+  simp
+
 /-- Reindexing a two-factor `kroneckerPi` (indexed by `Fin 2`) along `piFinTwoEquiv` recovers the
 binary Kronecker product `A 0 ⊗ₖ A 1`. -/
 theorem reindex_kroneckerPi_finTwo {R : Type*} [CommMonoid R] {a b : Fin 2 → Type*}
