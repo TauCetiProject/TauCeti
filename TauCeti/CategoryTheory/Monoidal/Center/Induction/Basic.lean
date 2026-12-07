@@ -139,6 +139,14 @@ theorem inductionMate_tensor {Y Z S T R : C} (g : Y ⊗ T ⟶ S) (g' : Z ⊗ R �
       rw [← whisker_exchange]; monoidal
     _ = _ := by rw [inductionMate_whiskerRight_evaluation, inductionMate_apply]; monoidal
 
+/-- The mate of the left unitor `𝟙_ C ⊗ A ⟶ A` is the right unitor of `Aᘁ`. -/
+@[simp]
+theorem inductionMate_leftUnitor (A : C) : inductionMate k (𝟙_ C) (λ_ A).hom = (ρ_ _).hom := by
+  rw [inductionMate_apply]
+  calc
+    _ = 𝟙 _ ⊗≫ ((Aᘁ : C) ◁ η_ A Aᘁ ⊗≫ ε_ A Aᘁ ▷ Aᘁ) ⊗≫ 𝟙 _ := by monoidal
+    _ = _ := by rw [ExactPairing.coevaluation_evaluation'']; monoidal
+
 variable (X : C)
 
 /-- The building block of the half-braiding of the induced object: for `g : Y ⊗ B ⟶ A` and
@@ -211,12 +219,7 @@ theorem inductionTerm_tensor {Y Z S T R : C} (g : Y ⊗ T ⟶ S) (f : S ⟶ Y �
 unitors. -/
 theorem inductionTerm_leftUnitor (A : C) :
     inductionTerm k X (λ_ A).hom (λ_ A).inv = (ρ_ _).hom ≫ (λ_ _).inv := by
-  have h : inductionMate k (𝟙_ C) (λ_ A).hom = (ρ_ _).hom := by
-    rw [inductionMate_apply]
-    calc
-      _ = 𝟙 _ ⊗≫ ((Aᘁ : C) ◁ η_ A Aᘁ ⊗≫ ε_ A Aᘁ ▷ Aᘁ) ⊗≫ 𝟙 _ := by monoidal
-      _ = _ := by rw [ExactPairing.coevaluation_evaluation'']; monoidal
-  rw [inductionTerm_apply, h]
+  rw [inductionTerm_apply, inductionMate_leftUnitor]
   monoidal
 
 end Term
