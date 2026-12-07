@@ -23,8 +23,10 @@ precomposition with a retraction of a section is a section of precomposition
 map (`LinearMap.comp_neg_eq_neg_comp`), that multiplication by a scalar commutes with every linear
 endomorphism (`LinearMap.lsmul_comp_comm`), and that a composite `P ∘ L` is bijective exactly when
 `L` is injective, `P` is onto, and the kernel of `P` is complementary to the range of `L`
-(`LinearMap.bijective_comp_iff`). It also defines `LinearMap.compUpTo`, the composite
-`L (j - 1) ∘ₗ ⋯ ∘ₗ L 0 : M 0 →ₗ[R] M j` of an initial segment of a chain of linear maps.
+(`LinearMap.bijective_comp_iff`); in particular the range of a linear map and the kernel of a
+linear left inverse of it are complementary (`LinearMap.isCompl_range_ker_of_leftInverse`). It
+also defines `LinearMap.compUpTo`, the composite `L (j - 1) ∘ₗ ⋯ ∘ₗ L 0 : M 0 →ₗ[R] M j` of an
+initial segment of a chain of linear maps.
 
 ## Provenance
 
@@ -115,6 +117,12 @@ theorem bijective_comp_iff {L : E →ₗ[R] F} {P : F →ₗ[R] Y} :
       have hf : f ∈ range L ⊔ ker P := hc.sup_eq_top ▸ Submodule.mem_top
       obtain ⟨_, ⟨x, rfl⟩, w, hw, rfl⟩ := Submodule.mem_sup.mp hf
       exact ⟨x, by simp [mem_ker.mp hw]⟩
+
+/-- A linear map `f` with a linear left inverse `g` splits its codomain: the range of `f` and the
+kernel of `g` are complementary. -/
+theorem isCompl_range_ker_of_leftInverse {f : E →ₗ[R] F} {g : F →ₗ[R] E}
+    (h : Function.LeftInverse g f) : IsCompl (range f) (ker g) :=
+  (bijective_comp_iff.1 (by rw [coe_comp, h.id]; exact Function.bijective_id)).2.1
 
 end Ring
 

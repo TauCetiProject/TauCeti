@@ -9,8 +9,10 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Differential
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Coordinates
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Circle
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.ExternalTensor
 
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # Checks for the connection Laplacian and the two symbol conventions
@@ -30,6 +32,19 @@ principal symbols of differential operators.
   have eigenvalues `0, 1, 4` (`roughLaplacian_trivial_cos_zero`, `roughLaplacian_trivial_cos_one`,
   `roughLaplacian_trivial_cos_two`): the rough Laplacian is nonnegative, unlike `Δ`, and kills
   only the constants among these modes.
+* **The shifted connection Laplacian of a product of circles.** On `S¹ × S¹` with the product
+  metric, take the external tensor product `d ⊠ d` of the flat connections on the trivial line
+  bundles of the factors. Its rough Laplacian is `∇₁*∇₁ ⊗ 1 + 1 ⊗ ∇₂*∇₂`
+  (`CovariantDerivative.roughLaplacian_externalTensor_tmul`), so the mode
+  `L (z ^ k) ⊗ L' (w ^ l)` has eigenvalue `k² + l²`
+  (`roughLaplacian_externalTensor_trivial_clm_pow_coe`), and for the shifted Laplacians
+  `Lᵢ = 1 + ∇ᵢ*∇ᵢ` of the factors the shifted Laplacian of the product is
+  `1 + ∇*∇ = L₁ ⊗ 1 + 1 ⊗ L₂ - 1`, with eigenvalue `(1 + k²) + (1 + l²) - 1`
+  (`add_roughLaplacian_externalTensor_trivial_clm_pow_coe`). At the mode `(1, 2)`, with
+  eigensection `cos x ⊗ cos (2y)`, this is `2 + 5 - 1 = 6`
+  (`add_roughLaplacian_externalTensor_trivial_re_pow_one_two`), and not the value `7` of
+  `L₁ ⊗ 1 + 1 ⊗ L₂` wherever the eigensection does not vanish, for instance at `(1, 1)`
+  (`add_roughLaplacian_externalTensor_trivial_re_pow_one_two_ne_seven`).
 * **The geometric and Fourier symbols of `∂²`.** On the real line, the geometric principal symbol
   of `∂²`, defined by iterated commutators with multiplication operators
   (`TauCeti.smoothPrincipalSymbol`), is `ξ ↦ ξ(1)²` (`smoothPrincipalSymbol_deriv_sq`), so at the
@@ -45,6 +60,8 @@ principal symbols of differential operators.
 
 * P. B. Gilkey, *The spectral geometry of operators of Dirac and Laplace type*, in Handbook of
   Global Analysis, Elsevier, 2008, §2 (the rough Laplacian and the leading symbol).
+* M. Berger, P. Gauduchon, E. Mazet, *Le spectre d'une variété riemannienne*, Lecture Notes in
+  Mathematics 194, Springer (1971), Chapter III (the spectrum of a Riemannian product).
 * M. A. Shubin, *Pseudodifferential Operators and Spectral Theory*, second edition, Springer
   (2001), Chapter I, §1 (the symbol of a differential operator in the Fourier convention).
 -/
@@ -116,6 +133,115 @@ theorem roughLaplacian_trivial_cos_two {x : ℝ} {z : sphere (0 : ℂ) 1}
   norm_num
 
 end Circle
+
+/-! ### The shifted connection Laplacian of a product of circles -/
+
+section Torus
+
+open scoped TauCeti TensorProduct
+
+/-- **Products of Fourier modes on the torus are eigensections of the rough Laplacian.** On the
+product `S¹ × S¹` of two unit circles with the product metric, take the external tensor product of
+the flat connections `d` on the trivial line bundles of the factors. For real-linear forms `L` and
+`L'` on `ℂ`, the section `(z, w) ↦ L (z ^ k) ⊗ L' (w ^ l)` of the external tensor product bundle
+satisfies `∇*∇ (L (z ^ k) ⊗ L' (w ^ l)) = (k² + l²) L (z ^ k) ⊗ L' (w ^ l)`. -/
+theorem roughLaplacian_externalTensor_trivial_clm_pow_coe (L L' : ℂ →L[ℝ] ℝ) (k l : ℕ)
+    (p : sphere (0 : ℂ) 1 × sphere (0 : ℂ) 1) :
+    ((trivial (I := 𝓡 1) (M := sphere (0 : ℂ) 1) ℝ).externalTensor
+        (trivial (I := 𝓡 1) (M := sphere (0 : ℂ) 1) ℝ)).roughLaplacian
+        (leviCivitaConnection ((𝓡 1).prod (𝓡 1)) (sphere (0 : ℂ) 1 × sphere (0 : ℂ) 1))
+        (fun q ↦ (L ((q.1 : ℂ) ^ k) ⊗ₜ[ℝ] L' ((q.2 : ℂ) ^ l) :
+          ExternalTensor ℝ (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ)
+            (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ) q)) p =
+      ((k ^ 2 + l ^ 2 : ℝ)) •
+        (L ((p.1 : ℂ) ^ k) ⊗ₜ[ℝ] L' ((p.2 : ℂ) ^ l) :
+          ExternalTensor ℝ (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ)
+            (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ) p) :=
+  roughLaplacian_externalTensor_tmul_of_eq_smul _ _
+    (Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, contMDiff_clm_pow_coe_circle L k⟩)
+    (Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, contMDiff_clm_pow_coe_circle L' l⟩)
+    (roughLaplacian_trivial_clm_pow_coe L k p.1) (roughLaplacian_trivial_clm_pow_coe L' l p.2)
+
+/-- **The shifted connection Laplacian of the torus.** In the setting of
+`roughLaplacian_externalTensor_trivial_clm_pow_coe`, the shifted connection Laplacian `1 + ∇*∇`
+of the product has the eigenvalue `(1 + k²) + (1 + l²) - 1` at the mode `(k, l)`: the sum of the
+eigenvalues of the shifted Laplacians `Lᵢ = 1 + ∇ᵢ*∇ᵢ` of the factors, minus `1`, as for
+`L₁ ⊗ 1 + 1 ⊗ L₂ - 1`. -/
+theorem add_roughLaplacian_externalTensor_trivial_clm_pow_coe (L L' : ℂ →L[ℝ] ℝ) (k l : ℕ)
+    (p : sphere (0 : ℂ) 1 × sphere (0 : ℂ) 1) :
+    (L ((p.1 : ℂ) ^ k) ⊗ₜ[ℝ] L' ((p.2 : ℂ) ^ l) :
+        ExternalTensor ℝ (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ)
+          (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ) p) +
+      ((trivial (I := 𝓡 1) (M := sphere (0 : ℂ) 1) ℝ).externalTensor
+          (trivial (I := 𝓡 1) (M := sphere (0 : ℂ) 1) ℝ)).roughLaplacian
+          (leviCivitaConnection ((𝓡 1).prod (𝓡 1)) (sphere (0 : ℂ) 1 × sphere (0 : ℂ) 1))
+          (fun q ↦ (L ((q.1 : ℂ) ^ k) ⊗ₜ[ℝ] L' ((q.2 : ℂ) ^ l) :
+            ExternalTensor ℝ (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ)
+              (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ) q)) p =
+      (((1 + k ^ 2) + (1 + l ^ 2) - 1 : ℝ)) •
+        (L ((p.1 : ℂ) ^ k) ⊗ₜ[ℝ] L' ((p.2 : ℂ) ^ l) :
+          ExternalTensor ℝ (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ)
+            (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ) p) := by
+  rw [roughLaplacian_externalTensor_trivial_clm_pow_coe]
+  module
+
+/-- **The eigenvalue `6` at the mode `(1, 2)`.** On `S¹ × S¹`, the shifted connection Laplacian
+`1 + ∇*∇` of the external tensor product of the trivial line bundles has the eigenvalue
+`2 + 5 - 1 = 6` at the mode `(1, 2)`, with eigensection `(z, w) ↦ Re z ⊗ Re (w ²)`, that is
+`cos x ⊗ cos (2 y)` at `(z, w) = (e^(ix), e^(iy))`. Here `2` and `5` are the eigenvalues of
+`L = 1 + ∇*∇` on the factors at the modes `1` and `2`. -/
+theorem add_roughLaplacian_externalTensor_trivial_re_pow_one_two
+    (p : sphere (0 : ℂ) 1 × sphere (0 : ℂ) 1) :
+    (((p.1 : ℂ) ^ 1).re ⊗ₜ[ℝ] ((p.2 : ℂ) ^ 2).re :
+        ExternalTensor ℝ (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ)
+          (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ) p) +
+      ((trivial (I := 𝓡 1) (M := sphere (0 : ℂ) 1) ℝ).externalTensor
+          (trivial (I := 𝓡 1) (M := sphere (0 : ℂ) 1) ℝ)).roughLaplacian
+          (leviCivitaConnection ((𝓡 1).prod (𝓡 1)) (sphere (0 : ℂ) 1 × sphere (0 : ℂ) 1))
+          (fun q ↦ (((q.1 : ℂ) ^ 1).re ⊗ₜ[ℝ] ((q.2 : ℂ) ^ 2).re :
+            ExternalTensor ℝ (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ)
+              (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ) q)) p =
+      (6 : ℝ) •
+        (((p.1 : ℂ) ^ 1).re ⊗ₜ[ℝ] ((p.2 : ℂ) ^ 2).re :
+          ExternalTensor ℝ (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ)
+            (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ) p) := by
+  have h := add_roughLaplacian_externalTensor_trivial_clm_pow_coe Complex.reCLM Complex.reCLM 1 2 p
+  simp only [Complex.reCLM_apply] at h
+  rw [h]
+  norm_num
+
+/-- **Not `7`.** At every point `(z, w)` of `S¹ × S¹` where the eigensection
+`(z, w) ↦ Re z ⊗ Re (w ²)` of `add_roughLaplacian_externalTensor_trivial_re_pow_one_two` does not
+vanish, for instance at `(1, 1)`, the operator `1 + ∇*∇` does not multiply it by `7`. The value `7`
+would come from adding the shifted Laplacians `L₁ ⊗ 1 + 1 ⊗ L₂` of the factors without
+subtracting `1`. -/
+theorem add_roughLaplacian_externalTensor_trivial_re_pow_one_two_ne_seven
+    {p : sphere (0 : ℂ) 1 × sphere (0 : ℂ) 1} (h₁ : ((p.1 : ℂ) ^ 1).re ≠ 0)
+    (h₂ : ((p.2 : ℂ) ^ 2).re ≠ 0) :
+    (((p.1 : ℂ) ^ 1).re ⊗ₜ[ℝ] ((p.2 : ℂ) ^ 2).re :
+        ExternalTensor ℝ (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ)
+          (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ) p) +
+      ((trivial (I := 𝓡 1) (M := sphere (0 : ℂ) 1) ℝ).externalTensor
+          (trivial (I := 𝓡 1) (M := sphere (0 : ℂ) 1) ℝ)).roughLaplacian
+          (leviCivitaConnection ((𝓡 1).prod (𝓡 1)) (sphere (0 : ℂ) 1 × sphere (0 : ℂ) 1))
+          (fun q ↦ (((q.1 : ℂ) ^ 1).re ⊗ₜ[ℝ] ((q.2 : ℂ) ^ 2).re :
+            ExternalTensor ℝ (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ)
+              (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ) q)) p ≠
+      (7 : ℝ) •
+        (((p.1 : ℂ) ^ 1).re ⊗ₜ[ℝ] ((p.2 : ℂ) ^ 2).re :
+          ExternalTensor ℝ (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ)
+            (Bundle.Trivial (sphere (0 : ℂ) 1) ℝ) p) := by
+  obtain ⟨z, w⟩ := p
+  intro h
+  rw [add_roughLaplacian_externalTensor_trivial_re_pow_one_two] at h
+  -- Pairing with `v ⊗ w ↦ v * w` turns `6 • (a ⊗ b) = 7 • (a ⊗ b)` into `6 a b = 7 a b`.
+  have h' := congrArg (ExternalTensor.liftMul (ContinuousLinearMap.id ℝ ℝ)
+    (ContinuousLinearMap.id ℝ ℝ)) h
+  simp only [map_smul, ExternalTensor.liftMul_tmul, ContinuousLinearMap.id_apply,
+    smul_eq_mul] at h'
+  exact mul_ne_zero h₁ h₂ (by linarith)
+
+end Torus
 
 /-! ### The geometric and Fourier symbols of `∂²` -/
 

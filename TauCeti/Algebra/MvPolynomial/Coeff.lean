@@ -38,6 +38,8 @@ natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
   zero and multiplication by `2` kills only the zero coefficient.
 * `MvPolynomial.coeff_sum_linearCombination_X_pow_of_fintype`: the coefficients of a power sum of
   linear forms.
+* `MvPolynomial.coeff_sum_X_pow_mul_prod_X_pow_mul_prod_factorial`: the factorial-scaled
+  coefficient of a power of the sum of the variables times a monomial.
 * `MvPolynomial.smul_left_injective_of_sum_coeff_mul_eq_one`: if a combination of the
   coefficients of `p` is `1`, then `r ↦ r • p` is injective.
 * `MvPolynomial.smul_eq_zero_iff_left_of_sum_coeff_mul_eq_one`: under the same hypothesis,
@@ -107,6 +109,43 @@ theorem coeff_sum_linearCombination_X_pow_of_fintype [Fintype σ] (s : Finset ι
       else 0 := by
   simp only [coeff_sum, coeff_linearCombination_X_pow_of_fintype]
   split_ifs <;> simp [Finset.mul_sum]
+
+/-- If `d` has the total degree of the product of `(∑ i, X i) ^ m` with `∏ i, X i ^ e i`,
+its coefficient scaled by the factorials of `d` is `m!` times the product of the
+corresponding descending factorials. -/
+theorem coeff_sum_X_pow_mul_prod_X_pow_mul_prod_factorial [Fintype σ]
+    (d e : σ →₀ ℕ) {m : ℕ} (h : ∑ i, d i = m + ∑ i, e i) :
+    ((∑ i, X i) ^ m * ∏ i, X i ^ e i : MvPolynomial σ R).coeff d *
+        ∏ i, ((d i).factorial : R) =
+      (m.factorial : R) * ∏ i, ((d i).descFactorial (e i) : R) := by
+  classical
+  have he : (∏ i, X i ^ e i : MvPolynomial σ R) = monomial e 1 := by
+    rw [← Finsupp.prod_fintype e (fun i n ↦ (X i : MvPolynomial σ R) ^ n)
+      (fun _ ↦ pow_zero _)]
+    exact prod_X_pow_eq_monomial
+  rw [he, coeff_mul_monomial']
+  split_ifs with hed
+  · have hsum : (∑ i, (d - e) i) = m := by
+      have hcancel : (∑ i, (d - e) i) + ∑ i, e i = ∑ i, d i := by
+        rw [← Finset.sum_add_distrib]
+        exact Finset.sum_congr rfl fun i _ ↦ Nat.sub_add_cancel (hed i)
+      exact Nat.add_right_cancel (hcancel.trans h)
+    rw [coeff_sum_X_pow_of_fintype, Finsupp.sum_fintype _ _ (fun _ ↦ rfl),
+      ite_eq_left hsum, mul_one, Finsupp.multinomial_eq_of_support_subset (Finset.subset_univ _)]
+    have hprod : (∏ i, (d i).factorial) =
+        (∏ i, ((d - e) i).factorial) * ∏ i, (d i).descFactorial (e i) := by
+      rw [← Finset.prod_mul_distrib]
+      exact Finset.prod_congr rfl fun i _ ↦ (Nat.factorial_mul_descFactorial (hed i)).symm
+    have hn : Nat.multinomial Finset.univ (d - e) * (∏ i, (d i).factorial) =
+        m.factorial * ∏ i, (d i).descFactorial (e i) := by
+      rw [hprod, mul_left_comm, ← mul_assoc, Nat.multinomial_spec, hsum]
+    simpa only [Nat.cast_mul, Nat.cast_prod] using congrArg (Nat.cast : ℕ → R) hn
+  · obtain ⟨i, hi⟩ : ∃ i, d i < e i := by
+      simpa only [Finsupp.le_def, not_forall, not_le] using hed
+    have hz : (∏ i, ((d i).descFactorial (e i) : R)) = 0 :=
+      Finset.prod_eq_zero (Finset.mem_univ i) (by rw [Nat.descFactorial_of_lt hi, Nat.cast_zero])
+    rw [hz, zero_mul, mul_zero]
+
 
 /-- **The linear coefficients of a product**: the coefficient of the variable `Xᵢ` in `p * q` is
 `pᵢ q(0) + p(0) qᵢ`, so taking it is a derivation at `0`. -/

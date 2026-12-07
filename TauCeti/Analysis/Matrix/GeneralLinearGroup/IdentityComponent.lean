@@ -38,7 +38,8 @@ on `Matrix n n A` inducing the entrywise topology, by
 
 * `Matrix.GeneralLinearGroup.instLocallyPathConnectedSpace`: `GL n A` is locally path connected.
 * `Matrix.GeneralLinearGroup.closure_setOf_norm_sub_one_lt_eq_connectedComponentOfOne`: the
-  ball about `1` for the `L∞` operator norm generates the identity component of `GL n A`.
+  ball about `1` for the `L∞` operator norm generates the identity component of `GL n A`, and
+  so lies in it (`Matrix.GeneralLinearGroup.mem_connectedComponentOfOne_of_norm_sub_one_lt`).
 * `Matrix.GeneralLinearGroup.mem_connectedComponentOfOne_iff_exists_prod_exp`: the identity
   component of `GL n A` consists of the finite products of exponentials.
 * `RingHom.map_connectedComponentOfOne_GL_eq_of_surjective`: a surjective continuous ring
@@ -79,6 +80,15 @@ theorem closure_setOf_norm_sub_one_lt_eq_connectedComponentOfOne [NormedRing A] 
   -- The statement uses the operator norm for the ball and the entrywise topology for the
   -- identity component; these agree by `rfl` (`Matrix.linftyOpTopologicalSpace_eq`).
   TauCeti.closure_setOf_norm_sub_one_lt_eq_connectedComponentOfOne
+
+open scoped Matrix.Norms.Operator in
+/-- An invertible matrix within distance one of `1` for the `L∞` operator norm lies in the identity
+component of the general linear group over a Banach algebra. -/
+theorem mem_connectedComponentOfOne_of_norm_sub_one_lt [NormedRing A] [NormedSpace ℝ A]
+    [CompleteSpace A] {g : GL n A} (hg : ‖(g : Matrix n n A) - 1‖ < 1) :
+    g ∈ Subgroup.connectedComponentOfOne (GL n A) := by
+  rw [← closure_setOf_norm_sub_one_lt_eq_connectedComponentOfOne]
+  exact Subgroup.subset_closure hg
 
 variable [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
 

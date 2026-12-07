@@ -51,8 +51,10 @@ followed by the extension of `A⁻¹` to `OnePoint V`
 
 For `V = ℝᵏ`, composing with a homeomorphism `OnePoint ℝᵏ ≃ₜ Sᵏ` sending `∞` to a basepoint `s₀`
 gives the collapse onto the sphere, `TauCeti.pontryaginThomSphereMap`, which sends the complement
-of the tube to `s₀`. A constant change of framing by `A` composes it with the homeomorphism of `Sᵏ`
-induced by `A⁻¹` (`TauCeti.pontryaginThomSphereMap_comp_prodUnitsHomeomorph_const`).
+of the tube to `s₀`; for an empty core it is constant
+(`TauCeti.pontryaginThomSphereMap_eq_const_of_isEmpty`). A constant change of framing by `A`
+composes it with the homeomorphism of `Sᵏ` induced by `A⁻¹`
+(`TauCeti.pontryaginThomSphereMap_comp_prodUnitsHomeomorph_const`).
 
 ## Main declarations
 
@@ -192,6 +194,13 @@ theorem continuous (h : IsFramedTube f τ) : Continuous f :=
 /-- The core of a framed tube around a compact space, in a Hausdorff space, is closed. -/
 theorem isClosed_range [CompactSpace S] [T2Space M] (h : IsFramedTube f τ) : IsClosed (range f) :=
   (isCompact_range h.continuous).isClosed
+
+/-- **Near the zero section, a framed tube lands in any open neighbourhood of its core.** -/
+theorem eventually_mem (h : IsFramedTube f τ) {W : Set M} (hW : IsOpen W) (hfW : range f ⊆ W) :
+    ∀ᶠ q in 𝓝ˢ {q : S × V | q.2 = 0}, τ q ∈ W :=
+  (hW.preimage h.isOpenEmbedding.continuous).mem_nhdsSet.2 fun q (hq : q.2 = 0) ↦ by
+    rw [← Prod.mk.eta (p := q), hq]
+    simpa only [mem_preimage, h.apply_zero] using hfW (mem_range_self q.1)
 
 /-- **The tube around an isolated point of the core.** If `s` is an isolated point of the core
 `S` of a framed tube `τ : S × V → M`, then `v ↦ τ (s, v)` is a framed tube around the single point
@@ -453,6 +462,14 @@ theorem pontryaginThomSphereMap_of_notMem_range {k : ℕ} [CompactSpace S] [T2Sp
     (s₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) {m : M} (hm : m ∉ range τ) :
     pontryaginThomSphereMap hτ s₀ m = s₀ := by
   simp [pontryaginThomSphereMap, pontryaginThomCollapse_of_notMem_range hm]
+
+/-- The collapse onto the sphere of a tube with empty core is the constant map to the basepoint. -/
+theorem pontryaginThomSphereMap_eq_const_of_isEmpty {k : ℕ} [CompactSpace S] [T2Space M]
+    [IsEmpty S] {τ : S × (Fin k → ℝ) → M} (hτ : IsOpenEmbedding τ)
+    (s₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
+    pontryaginThomSphereMap hτ s₀ = ContinuousMap.const M s₀ :=
+  ContinuousMap.ext fun _ ↦
+    pontryaginThomSphereMap_of_notMem_range hτ s₀ fun ⟨p, _⟩ ↦ isEmptyElim p.1
 
 /-- **Along a framing, the collapse onto the sphere is the chart of the sphere.** The collapse
 onto `Sᵏ` of a framed tube, composed with its framing `v ↦ τ (s, v)` at any point `s` of the core,

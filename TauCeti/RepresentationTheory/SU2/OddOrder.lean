@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.SU2.Cyclic
 import Mathlib.GroupTheory.Index
 import Mathlib.GroupTheory.Perm.Cycle.Type
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Pole
-import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
+import TauCeti.RepresentationTheory.SU2.InvariantAxis
 
 /-!
 # Finite subgroups of `SU(2)` of odd order
@@ -25,10 +25,9 @@ in `SU(2)` to the concrete cyclic model `TauCeti.SU2.cyclicSubgroup n` of its or
 The argument passes through the rotation group. The image `p(H)` of `H` under the double cover
 `p : SU(2) → SO(3)` is a finite group of rotations of odd order, and such a group fixes each
 of its poles (`TauCeti.Matrix.SpecialOrthogonalGroup.stabilizer_eq_top_of_odd_card`), so all of
-`p(H)` fixes one axis. Choosing `u ∈ SU(2)` whose rotation carries that axis to the axis `e₃`, the
-conjugate `u H u⁻¹` consists of elements whose rotations fix `e₃`; these are the elements of the
-diagonal torus (`TauCeti.SU2.toSO3_mulVec_single_two_eq_self_iff`). A finite subgroup of the
-diagonal torus is the cyclic model of its order (`Subgroup.eq_SU2_cyclicSubgroup_of_le_torus`).
+`p(H)` fixes one axis. A finite subgroup of `SU(2)` whose rotations fix an axis is conjugate to
+the cyclic model of its order
+(`Subgroup.exists_conj_smul_eq_SU2_cyclicSubgroup_of_forall_toSO3_mulVec_eq_self`).
 
 The rotation image of `H` must not be replaced by its full preimage here: for the cyclic model of
 order three, `p⁻¹(p(H))` is cyclic of order six.
@@ -86,55 +85,8 @@ theorem even_natCard_iff_SU2_center_le (H : Subgroup SU2) [Finite H] :
     have hcoe : (torusHom (-1) : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
       rw [coe_torusHom, torusMatrix_neg, torusMatrix_one]
     have hneg : torusHom (-1) ∈ center SU2 := SU2.mem_center_iff.mpr (Or.inr hcoe)
-    have hne : torusHom (-1) ≠ 1 := fun h1 ↦ by
-      have h00 := congrFun (congrFun hcoe 0) 0
-      rw [h1] at h00
-      norm_num at h00
-    have hord : orderOf (⟨torusHom (-1), h hneg⟩ : H) = 2 := by
-      refine orderOf_eq_prime (Subtype.ext ?_) fun h1 ↦ hne (congrArg Subtype.val h1)
-      rw [coe_pow, coe_one, sq_eq_one_iff_mem_center]
-      exact hneg
-    have hdvd := _root_.orderOf_dvd_natCard (⟨torusHom (-1), h hneg⟩ : H)
-    rwa [hord] at hdvd
-
-/-- A finite subgroup of `SU(2)` of odd order is conjugate into the diagonal torus. -/
-private theorem exists_conj_smul_le_SU2_torus_of_odd_natCard {H : Subgroup SU2}
-    (hH : Odd (Nat.card H)) : ∃ u : SU2, MulAut.conj u • H ≤ torus := by
-  have : Finite H := Nat.finite_of_card_ne_zero hH.pos.ne'
-  set K := H.map toSO3
-  rcases subsingleton_or_nontrivial K with hK | hK
-  · -- `H` lies in the kernel `{1, -1}` of the double cover, which lies in the torus.
-    refine ⟨1, fun g hg ↦ ?_⟩
-    rw [map_one, one_smul] at hg
-    have hgc : g ∈ center SU2 := by
-      rw [← ker_toSO3, MonoidHom.mem_ker]
-      simpa using
-        congrArg Subtype.val (Subsingleton.elim (⟨toSO3 g, H.mem_map_of_mem _ hg⟩ : K) 1)
-    rcases SU2.mem_center_iff.mp hgc with h | h <;> exact mem_torus_iff.mpr (by simp [h])
-  -- The rotation group `K` has odd order, so it fixes each of its poles `p`.
-  have hKodd : Odd (Nat.card K) := Odd.of_dvd_nat hH (H.card_map_dvd toSO3)
-  obtain ⟨p⟩ := nonempty_poles_iff.mpr hK
-  have hfix (k : K) : (k : specialOrthogonalGroup (Fin 3) ℝ) • (p : Fin 3 → ℝ) = p := by
-    have hk : k ∈ stabilizer K p := by
-      rw [stabilizer_eq_top_of_odd_card hKodd p]
-      exact mem_top k
-    simpa [SubMulAction.val_smul, Subgroup.smul_def] using
-      congrArg Subtype.val (mem_stabilizer_iff.mp hk)
-  -- Rotate the axis through `p` to the axis `e₃`, and lift the rotation to `u ∈ SU(2)`.
-  obtain ⟨B, hB, hbp⟩ := Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq
-    (by simp : 2 ≤ Fintype.card (Fin 3)) (x := (p : Fin 3 → ℝ)) (y := Pi.single 2 1) (by simp)
-  set b : specialOrthogonalGroup (Fin 3) ℝ := ⟨B, hB⟩
-  have hbp' : b • (p : Fin 3 → ℝ) = Pi.single 2 1 := by
-    simpa [b, Submonoid.smul_def, smul_eq_mulVec] using hbp
-  obtain ⟨u, hu⟩ := toSO3_surjective b
-  refine ⟨u, fun g hg ↦ ?_⟩
-  obtain ⟨h, hh, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).mp hg
-  -- The rotation of `u h u⁻¹` is `b r b⁻¹`, where `r` fixes `p`, so it fixes `e₃ = b p`.
-  have he₃ : toSO3 (u * h * u⁻¹) • (Pi.single 2 1 : Fin 3 → ℝ) = Pi.single 2 1 := by
-    simp only [map_mul, map_inv, hu]
-    rw [← hbp', mul_smul, mul_smul, inv_smul_smul, hfix ⟨toSO3 h, H.mem_map_of_mem _ hh⟩]
-  rw [MulAut.smul_def, MulAut.conj_apply, ← toSO3_mulVec_single_two_eq_self_iff]
-  simpa only [Submonoid.smul_def, smul_eq_mulVec] using he₃
+    have hdvd := H.orderOf_dvd_natCard (h hneg)
+    rwa [orderOf_torusHom_neg_one] at hdvd
 
 /-- **Finite subgroups of `SU(2)` of odd order.** A finite subgroup `H` of `SU(2)` of odd order,
 equivalently one not containing `-1` (`Subgroup.even_natCard_iff_SU2_center_le`), is conjugate in
@@ -142,14 +94,26 @@ equivalently one not containing `-1` (`Subgroup.even_natCard_iff_SU2_center_le`)
 `u ∈ SU(2)`. -/
 theorem exists_conj_smul_eq_SU2_cyclicSubgroup_of_odd_natCard (H : Subgroup SU2) [Finite H]
     (hH : Odd (Nat.card H)) : ∃ u : SU2, MulAut.conj u • H = cyclicSubgroup (Nat.card H) := by
-  obtain ⟨u, hu⟩ := exists_conj_smul_le_SU2_torus_of_odd_natCard hH
-  refine ⟨u, ?_⟩
-  have e := equivSMul (MulAut.conj u) H
-  have : Finite (MulAut.conj u • H : Subgroup SU2) := Finite.of_equiv _ e.toEquiv
-  have hcard : Nat.card (MulAut.conj u • H : Subgroup SU2) = Nat.card H :=
-    (Nat.card_congr e.toEquiv).symm
-  have h := eq_SU2_cyclicSubgroup_of_le_torus _ hu
-  simpa only [hcard] using h
+  set K := H.map toSO3
+  -- The rotations of `H` all fix one nonzero vector.
+  obtain ⟨v, hv, hfix⟩ : ∃ v : Fin 3 → ℝ, v ≠ 0 ∧
+      ∀ h ∈ H, (toSO3 h : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ v = v := by
+    rcases subsingleton_or_nontrivial K with hK | hK
+    · -- `H` lies in the kernel `{1, -1}` of the double cover, so every vector is fixed.
+      refine ⟨Pi.single 2 1, by simp, fun h hh ↦ ?_⟩
+      have h1 : toSO3 h = 1 :=
+        congrArg Subtype.val (Subsingleton.elim (⟨toSO3 h, H.mem_map_of_mem _ hh⟩ : K) 1)
+      rw [h1, OneMemClass.coe_one, one_mulVec]
+    -- The rotation group `K` has odd order, so it fixes each of its poles `p`.
+    have hKodd : Odd (Nat.card K) := Odd.of_dvd_nat hH (H.card_map_dvd toSO3)
+    obtain ⟨p⟩ := nonempty_poles_iff.mpr hK
+    refine ⟨p, poles.coe_ne_zero p, fun h hh ↦ ?_⟩
+    have hk : (⟨toSO3 h, H.mem_map_of_mem _ hh⟩ : K) ∈ stabilizer K p := by
+      rw [stabilizer_eq_top_of_odd_card hKodd p]
+      exact mem_top _
+    exact (poles.coe_smul_eq_mulVec _ p).symm.trans
+      (congrArg Subtype.val (mem_stabilizer_iff.mp hk))
+  exact exists_conj_smul_eq_SU2_cyclicSubgroup_of_forall_toSO3_mulVec_eq_self H hv hfix
 
 /-- **Subgroups of `SU(2)` of odd order are cyclic.** -/
 theorem isCyclic_of_SU2_of_odd_natCard (H : Subgroup SU2) (hH : Odd (Nat.card H)) :

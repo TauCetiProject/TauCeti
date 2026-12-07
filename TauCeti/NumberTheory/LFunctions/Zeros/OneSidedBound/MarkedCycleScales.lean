@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.CycleBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 
 /-!
 # Degree bounds for marked Frobenius cycles on admissible data

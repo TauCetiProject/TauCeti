@@ -12,6 +12,8 @@ import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
@@ -27,6 +29,9 @@ relation exactly, which makes it the regulator of weight two, and for `Im z > 0`
 of the hyperbolic ideal tetrahedron with vertices `∞, 0, 1, z`. None of these facts is proved
 here; this file supplies the function, its elementary values and derivative rules along curves,
 and uses those derivatives to prove Kummer's reduction of `D(z)` to values on the unit circle.
+Since `D(u / ū) = 2 Λ(arg u)` for Lobachevsky's function `Λ`, Kummer's reduction expresses `D(z)`
+through `Λ` at three arguments; for `Im z > 0` these are the angles of the triangle `0, 1, z`,
+which gives the formula `D(z) = Λ(α) + Λ(β) + Λ(γ)` underlying the volume computation.
 
 The formula for `TauCeti.Polylog.blochWigner` needs no case distinction at `0` and `1`: there
 `Li₂(0) = 0`, `Li₂(1) = π² / 6` is real and `log |1| = 0`, so `D(0) = D(1) = 0`. Its correction
@@ -50,14 +55,23 @@ conjugation, `D(conj z) = -D(z)`, so `D(-i) = -D(i)`.
 * `TauCeti.Polylog.blochWigner_exp_two_mul_I`: `D(e^{2iθ}) = 2 Λ(θ)`.
 * `TauCeti.Polylog.hasSum_blochWigner_I`, `TauCeti.Polylog.blochWigner_I_pos`: `D(i)` is
   Catalan's constant, hence positive.
-* `TauCeti.Polylog.blochWigner_conj`, `TauCeti.Polylog.blochWigner_conj_of_re_le_one`:
-  `D(conj z) = -D(z)` off the cut `(1, ∞)`, in particular on `re z ≤ 1`.
+* `TauCeti.Polylog.blochWigner_conj`: `D(conj z) = -D(z)` everywhere; on the real axis
+  this uses `TauCeti.Polylog.blochWigner_eq_zero_of_im_eq_zero`.
 * `TauCeti.Polylog.blochWigner_kummer`: `D(z)` is half the sum of its values at
   three conjugate quotients, which lie on the unit circle when `z ≠ 0, 1`.
+* `TauCeti.Polylog.blochWigner_div_conj`: `D(u / ū) = 2 Λ(arg u)`.
+* `TauCeti.Polylog.blochWigner_eq_lobachevsky_arg`: for every `z`,
+  `D(z) = Λ(arg z) + Λ(arg (1 / (1 - z))) + Λ(arg (1 - 1 / z))`.
+* `TauCeti.Polylog.blochWigner_lobachevsky`: for `Im z > 0`, `D(z) = Λ(α) + Λ(β) + Λ(γ)` with
+  `α, β, γ` the angles of the triangle `0, 1, z`.
+* `TauCeti.Polylog.blochWigner_exp_pi_div_three_mul_I`: `D(e^{iπ/3}) = 3 Λ(π/3)`.
+
 ## References
 
 * Don Zagier, *The dilogarithm function*, in Frontiers in Number Theory, Physics, and
-  Geometry II (2007), Part I, §3, pp. 10–11.
+  Geometry II (2007), Part I, §3, pp. 10–11, and §4, (8), p. 13.
+* John W. Milnor, *Computation of volume*, Chapter 7 of William P. Thurston, *The Geometry and
+  Topology of Three-Manifolds* (1980 notes), §7.1 and Theorem 7.2.1.
 * Alexander B. Goncharov, *Geometry of configurations, polylogarithms, and motivic cohomology*,
   Advances in Mathematics 114 (1995), §1.0, (1.2), p. 201.
 -/
@@ -148,27 +162,6 @@ theorem blochWigner_I_pos : 0 < blochWigner Complex.I := by
   norm_num [sum_range_succ, f] at h
   linarith
 
-/-- The Bloch–Wigner function is odd under complex conjugation, away from the cut `(1, ∞)` where
-the principal dilogarithm does not commute with conjugation. -/
-theorem blochWigner_conj {z : ℂ} (hz : (1 - z).arg ≠ π) :
-    blochWigner (conj z) = -blochWigner z := by
-  have hz' : z.im ≠ 0 ∨ z.re ≤ 1 := by
-    by_contra! h
-    exact hz (Complex.arg_eq_pi_iff.2 ⟨by simp [h.2], by simp [h.1]⟩)
-  rw [blochWigner_def, blochWigner_def, polylog_conj 2 (Or.inr hz'),
-    show 1 - conj z = conj (1 - z) by simp, Complex.arg_conj]
-  simp only [hz, ↓reduceIte, Complex.conj_im, Complex.norm_conj]
-  ring
-
-/-- The Bloch–Wigner function is odd under complex conjugation on the closed half-plane
-`re z ≤ 1`, in particular on the closed unit disc. -/
-theorem blochWigner_conj_of_re_le_one {z : ℂ} (hz : z.re ≤ 1) :
-    blochWigner (conj z) = -blochWigner z :=
-  blochWigner_conj (Complex.arg_lt_pi_iff.2 (.inl (by simpa using hz))).ne
-
-/-- The Bloch–Wigner function takes opposite values at `-i` and `i`. -/
-theorem blochWigner_neg_I : blochWigner (-Complex.I) = -blochWigner Complex.I := by
-  simpa using blochWigner_conj_of_re_le_one (z := Complex.I) (by simp)
 
 /-- The Bloch–Wigner dilogarithm vanishes on the real axis, including its branch cut. -/
 @[simp] theorem blochWigner_eq_zero_of_im_eq_zero {z : ℂ} (hz : z.im = 0) : blochWigner z = 0 := by
@@ -183,6 +176,23 @@ theorem blochWigner_neg_I : blochWigner (-Complex.I) = -blochWigner Complex.I :=
       simpa using polylog_ofReal_im_of_one_lt (n := 2) (by decide) (lt_of_not_ge hx)
     have hn : ‖(z.re : ℂ)‖ = z.re := by rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)]
     rw [h₁, h₂, hn, Complex.ofReal_re, sub_self]
+
+/-- The Bloch–Wigner function `D` satisfies `D(conj z) = -D(z)`, including on the cut. -/
+@[simp] theorem blochWigner_conj (z : ℂ) : blochWigner (conj z) = -blochWigner z := by
+  by_cases hi : z.im = 0
+  · have hc : (conj z).im = 0 := by simp [hi]
+    rw [blochWigner_eq_zero_of_im_eq_zero hc, blochWigner_eq_zero_of_im_eq_zero hi, neg_zero]
+  have hcut : (1 - z).arg ≠ π := by
+    intro h
+    exact hi (by simpa using (Complex.arg_eq_pi_iff.mp h).2)
+  have hc : 1 - conj z = conj (1 - z) := by simp
+  simp only [blochWigner_def, polylog_conj 2 (Or.inr (Or.inl hi)), hc, Complex.arg_conj,
+    hcut, ↓reduceIte, Complex.conj_im, Complex.norm_conj]
+  ring
+
+/-- The Bloch–Wigner function takes opposite values at `-i` and `i`. -/
+theorem blochWigner_neg_I : blochWigner (-Complex.I) = -blochWigner Complex.I := by
+  simpa using blochWigner_conj Complex.I
 
 /-- Differentiate `blochWigner` along a complex curve at a nonzero value with `1 - f a`
 off the logarithmic cut. -/
@@ -352,8 +362,60 @@ theorem blochWigner_kummer (z : ℂ) :
   have hlast : (1 - 1 / z) / conj (1 - 1 / z) =
       (z⁻¹ - 1) / conj (z⁻¹ - 1) := by
     rw [one_div, ← neg_sub z⁻¹ 1, map_neg, neg_div_neg_eq]
-  have hn := Complex.norm_div_conj hv
-  rw [hmid, hlast, blochWigner_conj_of_re_le_one ((Complex.re_le_norm _).trans_eq hn)]
+  rw [hmid, hlast, blochWigner_conj]
   linarith [kummer_difference_eq_zero hi]
+
+/-- The Bloch–Wigner function at the unit-circle point `u / conj u` is twice Lobachevsky's
+function at the argument of `u`: `D(u / ū) = 2 Λ(arg u)`. At `u = 0` both sides vanish. -/
+theorem blochWigner_div_conj (u : ℂ) :
+    blochWigner (u / conj u) = 2 * lobachevsky (Complex.arg u) := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp
+  rw [Complex.div_conj_eq_exp_two_mul_arg_mul_I hu, blochWigner_exp_two_mul_I]
+
+/-- **The Bloch–Wigner function through Lobachevsky's function**, for every `z`:
+`D(z) = Λ(arg z) + Λ(arg (1 / (1 - z))) + Λ(arg (1 - 1 / z))`. This is Kummer's reduction
+`TauCeti.Polylog.blochWigner_kummer` with each circle value written as `D(u / ū) = 2 Λ(arg u)`.
+In the upper half-plane the three arguments are the angles of the triangle `0, 1, z`
+(`TauCeti.Polylog.blochWigner_lobachevsky`). -/
+theorem blochWigner_eq_lobachevsky_arg (z : ℂ) :
+    blochWigner z = lobachevsky (Complex.arg z) + lobachevsky (Complex.arg (1 / (1 - z))) +
+      lobachevsky (Complex.arg (1 - 1 / z)) := by
+  rw [blochWigner_kummer, blochWigner_div_conj, blochWigner_div_conj, blochWigner_div_conj]
+  ring
+
+/-- **The Bloch–Wigner function as a sum over the angles of a triangle** (Zagier, §4, (8); compare
+Milnor, *Computation of volume*, Theorem 7.2.1). For `Im z > 0` let `α = arg z` and
+`β = arg (1 / (1 - z))` be the angles at `0` and `1` of the triangle `0, 1, z`, and `γ = π - α - β`
+its angle at `z`. Then `D(z) = Λ(α) + Λ(β) + Λ(γ)`. The three angles are positive
+(`Complex.arg_pos_of_im_pos`, `Complex.arg_one_div_one_sub_pos`,
+`Complex.arg_add_arg_one_div_one_sub_lt_pi`). -/
+theorem blochWigner_lobachevsky {z : ℂ} (hz : 0 < z.im) :
+    blochWigner z = lobachevsky (Complex.arg z) + lobachevsky (Complex.arg (1 / (1 - z))) +
+      lobachevsky (π - Complex.arg z - Complex.arg (1 / (1 - z))) := by
+  rw [blochWigner_eq_lobachevsky_arg, Complex.arg_one_sub_one_div_of_im_pos hz]
+
+/-- The Bloch–Wigner function at the vertex `e^{iπ/3}` of the regular ideal tetrahedron:
+`D(e^{iπ/3}) = 3 Λ(π/3)`. All three angles of the triangle `0, 1, e^{iπ/3}` are `π / 3`. -/
+theorem blochWigner_exp_pi_div_three_mul_I :
+    blochWigner (Complex.exp (π / 3 * Complex.I)) = 3 * lobachevsky (π / 3) := by
+  set z := Complex.exp (π / 3 * Complex.I) with hz_def
+  have harg : Complex.arg z = π / 3 := by
+    rw [hz_def, ← Complex.ofReal_ofNat, ← Complex.ofReal_div, Complex.arg_exp_mul_I,
+      toIocMod_eq_self]
+    constructor <;> linarith [pi_pos]
+  have hz : z = 1 / 2 + (√3 / 2 : ℝ) * Complex.I := by
+    simpa [hz_def, div_mul_eq_mul_div] using Complex.exp_pi_mul_I_div_three
+  -- `z` is a root of `X² - X + 1`, so `1 / (1 - z) = z` and `1 - 1 / z = z`.
+  have hq : z * (1 - z) = 1 := by
+    rw [hz]
+    norm_num [Complex.ext_iff, div_mul_div_comm, mul_comm]
+  have h₁ : 1 / (1 - z) = z := by
+    rw [one_div, inv_eq_of_mul_eq_one_right (by rw [mul_comm]; exact hq)]
+  have h₂ : 1 - 1 / z = z := by
+    rw [one_div, inv_eq_of_mul_eq_one_right hq]
+    ring
+  rw [blochWigner_eq_lobachevsky_arg, h₁, h₂, harg]
+  ring
 
 end TauCeti.Polylog

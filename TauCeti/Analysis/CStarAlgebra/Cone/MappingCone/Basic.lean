@@ -24,10 +24,11 @@ universal property and the kernel identification of `TauCeti.CStarPullback`.
 
 * `TauCeti.CStarMappingCone`: the mapping cone, as `CStarPullback φ CStarCone.evalOne`.
 * `TauCeti.CStarMappingCone.map`, `map_id`, `map_comp`: functoriality for commuting squares.
-* `TauCeti.CStarMappingCone.inr`, `mem_range_inr_iff`, `equivKerFstHom`: the extension
-  `0 → CStarSuspension B → C_φ → A → 0`, with inclusion `g ↦ (0, g)` and projection `(a, f) ↦ a`,
-  natural in commuting squares (`map_comp_inr`). Surjectivity of the projection and the quotient
-  `C_φ ⧸ ker fstHom ≅ A` are `CStarPullback.fstHom_surjective φ CStarCone.evalOne_surjective` and
+* `TauCeti.CStarMappingCone.inr`, `mem_range_inr_iff`, `exact_inr_fstHom`, `equivKerFstHom`: the
+  extension `0 → CStarSuspension B → C_φ → A → 0`, with inclusion `g ↦ (0, g)` and projection
+  `(a, f) ↦ a`, natural in commuting squares (`map_comp_inr`). Surjectivity of the projection and
+  the quotient `C_φ ⧸ ker fstHom ≅ A` are
+  `CStarPullback.fstHom_surjective φ CStarCone.evalOne_surjective` and
   `CStarPullback.quotientKerFstHomEquiv φ CStarCone.evalOne_surjective` (with `_mk`).
 * `TauCeti.CStarMappingCone.sectionCLM`, `sectionCP`: the isometric completely positive section
   `a ↦ (a, t ↦ t • φ a)` of the projection, and `sectionCLM_map_mul_eq_iff`: it is multiplicative
@@ -162,6 +163,11 @@ theorem mem_range_inr_iff {x : CStarMappingCone φ} : x ∈ range (inr φ) ↔ x
     let ⟨b, hb⟩ := (CStarPullback.mem_range_inr_iff φ _).mpr hx
     let ⟨g, hg⟩ := CStarSuspension.equivKerEvalOne.surjective b
     ⟨g, (congrArg _ hg).trans hb⟩⟩
+
+/-- The extension `0 → SB → C_φ → A → 0` is exact in the middle. -/
+theorem exact_inr_fstHom :
+    Function.Exact (inr φ) (CStarPullback.fstHom φ CStarCone.evalOne) :=
+  fun x => by rw [mem_range_inr_iff]; simp
 
 /-- The suspension `CStarSuspension B` is `⋆`-isomorphic to the kernel of the projection of the
 mapping cone onto `A`, through `inr`. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 
 /-!
@@ -15,6 +16,13 @@ be a Hopf `O`-algebra. The integral points of `A` are the image of `Hom_O(A, O)`
 `Hom_K(K ⊗[O] A, K)` of the base change `K ⊗[O] A` under base change of points along `O → K`.
 When `O → K` is injective (`FaithfulSMul O K`), a point `g` of `K ⊗[O] A` is integral exactly when
 its values `g (1 ⊗ a)` lie in the image of `O`.
+
+More generally, let `A` be a bialgebra over `O` whose base change is identified with a bialgebra `H`
+over `K` by `e : K ⊗[O] A ≃ H`, and let `B` be an `O`-subalgebra of a commutative `K`-algebra `L`.
+The points of `A` with values in `B` map injectively to the points of `H` with values in `L`, and a
+point of `H` comes from `B` exactly when its values on the image of `A`, or only of generators of
+`A`, lie in `B`. For a model over the `S`-integers of a Dedekind domain and `B` the ring of
+integers of a completion outside `S`, these are the local integral points of the model.
 
 ## Main declarations
 
@@ -27,6 +35,12 @@ its values `g (1 ⊗ a)` lie in the image of `O`.
   maps.
 * `TauCeti.IntegralModel.mem_integralPoints_iff`: the membership criterion when `O → K` is
   injective.
+* `TauCeti.IntegralModel.pointsMap`: for a bialgebra `A` over `O` with an identification
+  `K ⊗[O] A ≃ H`, the injective map `Hom_O(A, B) → Hom_K(H, L)` from the points of `A` with values
+  in an `O`-subalgebra `B` of a `K`-algebra `L` to the points of `H` with values in `L`.
+* `TauCeti.IntegralModel.mem_mrange_pointsMap_iff`,
+  `TauCeti.IntegralModel.mem_mrange_pointsMap_iff_of_adjoin_eq_top`: its image consists of the
+  points with values in `B` on the image of `A`, equivalently on the image of generators of `A`.
 -/
 
 public section
@@ -90,5 +104,84 @@ theorem mem_integralPoints_iff {O K : Type*} [CommSemiring O] [CommSemiring K] [
   -- Descend the coefficients of that point along the injective map `O → K`.
   rw [AlgHom.mem_mrange_mapValue_iff (FaithfulSMul.algebraMap_injective O K)]
   simp [Algebra.mem_bot]
+
+section ModelPoints
+
+variable {O K A H L : Type*} [CommSemiring O] [CommSemiring K] [Algebra O K] [Semiring A]
+  [_root_.Bialgebra O A] [Semiring H] [_root_.Bialgebra K H] [CommSemiring L] [Algebra K L]
+  [Algebra O L] [IsScalarTower O K L]
+
+/-- The points of an integral model with values in a subalgebra, as points of the generic fibre.
+Let `A` be a bialgebra over `O`, the coordinate ring of `𝒢 = Spec A`, whose base change is
+identified by `e : K ⊗[O] A ≃ₐc[K] H` with the bialgebra `H` over `K` of `G = Spec H`, and let `B`
+be an `O`-subalgebra of a commutative `K`-algebra `L`. A point `x ∈ 𝒢(B) = Hom_O(A, B)` gives the
+point of `G(L) = Hom_K(H, L)` sending `e (s ⊗ a)` to `s • x a`. This is a monoid homomorphism for
+convolution, injective by `IntegralModel.pointsMap_injective`; its image consists of the points of
+`G` with values in `B` on the image of `A` (`IntegralModel.mem_mrange_pointsMap_iff`). -/
+noncomputable def pointsMap (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L) :
+    WithConv (A →ₐ[O] B) →* WithConv (H →ₐ[K] L) :=
+  (BialgEquiv.mapDomainMulEquiv (A := L) e).symm.toMonoidHom.comp
+    ((AlgHom.baseChangePointsMulEquiv (k := O) (K := K) (A := A) (R := L)).toMonoidHom.comp
+      (AlgHom.mapValue B.val))
+
+/-- A point of the model, mapped to the generic fibre, takes the value `x a` at the image of
+`1 ⊗ a`. -/
+@[simp]
+theorem pointsMap_apply_one_tmul (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
+    (x : WithConv (A →ₐ[O] B)) (a : A) :
+    pointsMap e B x (e (1 ⊗ₜ[O] a)) = x.ofConv a := by
+  simp [pointsMap]
+
+/-- The pullback of a point `g` of `G(L)` along `e` and `a ↦ 1 ⊗ a`, as an `O`-algebra map on the
+coordinate ring `A` of the model. -/
+private noncomputable def restrictCoord (e : K ⊗[O] A ≃ₐc[K] H) (g : WithConv (H →ₐ[K] L)) :
+    A →ₐ[O] L :=
+  (((AlgHom.baseChangePointsMulEquiv (k := O) (K := K) (A := A) (R := L)).symm
+    (BialgEquiv.mapDomainMulEquiv (A := L) e g)).ofConv)
+
+private theorem restrictCoord_apply (e : K ⊗[O] A ≃ₐc[K] H) (g : WithConv (H →ₐ[K] L)) (a : A) :
+    restrictCoord e g a = g (e (1 ⊗ₜ[O] a)) := by
+  simp [restrictCoord]
+
+/-- `IntegralModel.pointsMap` inverts `restrictCoord`: a point `x` of the model whose values in `L`
+are those of `restrictCoord e g` is sent to `g`. -/
+private theorem pointsMap_eq_of_mapValue_eq (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
+    {x : WithConv (A →ₐ[O] B)} {g : WithConv (H →ₐ[K] L)}
+    (hx : AlgHom.mapValue B.val x = WithConv.toConv (restrictCoord e g)) :
+    pointsMap e B x = g :=
+  (MulEquiv.symm_apply_eq _).2 <|
+    (MulEquiv.eq_symm_apply (AlgHom.baseChangePointsMulEquiv (k := O) (K := K))).1 hx
+
+/-- The points of an integral model with values in a subalgebra `B` of `L` map injectively to
+the points of its generic fibre with values in `L`. -/
+theorem pointsMap_injective (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L) :
+    Function.Injective (pointsMap e B) :=
+  (BialgEquiv.mapDomainMulEquiv (A := L) e).symm.injective.comp <|
+    (AlgHom.baseChangePointsMulEquiv (k := O) (K := K) (A := A) (R := L)).injective.comp <|
+      AlgHom.mapValue_injective Subtype.val_injective
+
+/-- A point `g` of the generic fibre comes from a point of the model with values in `B` exactly
+when its values on the image of a generating family of the coordinate ring `A` lie in `B`. -/
+theorem mem_mrange_pointsMap_iff_of_adjoin_eq_top (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
+    {s : Set A} (hs : Algebra.adjoin O s = ⊤) {g : WithConv (H →ₐ[K] L)} :
+    g ∈ MonoidHom.mrange (pointsMap e B) ↔ ∀ a ∈ s, g (e (1 ⊗ₜ[O] a)) ∈ B := by
+  refine ⟨?_, fun hg ↦ ?_⟩
+  · rintro ⟨x, rfl⟩ a _
+    simp
+  have hlift : restrictCoord e g ∈ Set.range fun x : A →ₐ[O] B ↦ B.val.comp x := by
+    rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top B.val Subtype.val_injective
+      (a := ((↑) : s → A)) (by simpa using hs)]
+    exact fun a ↦ by simpa [restrictCoord_apply] using hg a a.property
+  obtain ⟨x, hx⟩ := hlift
+  exact ⟨WithConv.toConv x, pointsMap_eq_of_mapValue_eq e B (by simp [hx])⟩
+
+/-- A point `g` of the generic fibre comes from a point of the model with values in `B` exactly
+when its values on the image of the coordinate ring `A` of the model lie in `B`. -/
+theorem mem_mrange_pointsMap_iff (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
+    {g : WithConv (H →ₐ[K] L)} :
+    g ∈ MonoidHom.mrange (pointsMap e B) ↔ ∀ a : A, g (e (1 ⊗ₜ[O] a)) ∈ B := by
+  simpa using mem_mrange_pointsMap_iff_of_adjoin_eq_top e B (Algebra.adjoin_univ O A)
+
+end ModelPoints
 
 end TauCeti.IntegralModel

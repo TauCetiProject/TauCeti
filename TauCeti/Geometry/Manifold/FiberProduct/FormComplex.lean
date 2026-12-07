@@ -217,7 +217,7 @@ private noncomputable def homotopy (m : ℕ) :
         (fun _ _ hy ↦ contMDiffAt_cons_section_of_mem hπ hU hs hsU hy) φ).mem_smoothBundleForms⟩
     map_add' φ ψ := by
       refine Subtype.ext (funext fun y ↦ ?_)
-      simp only [Submodule.coe_add, mpullback_add, Pi.add_apply, smul_add,
+      simp only [Submodule.coe_add, map_add, Pi.add_apply, smul_add,
         Finset.sum_add_distrib]
     map_smul' c φ := by
       refine Subtype.ext (funext fun y ↦ ?_)

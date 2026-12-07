@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 public import TauCeti.Geometry.Symplectic.Cayley.Smooth
 public import TauCeti.Geometry.Symplectic.ExistsCompatible
 public import Mathlib.Topology.Homotopy.Contractible
+import TauCeti.Topology.Homotopy.DeformationRetract
 import TauCeti.Topology.UnitInterval
 
 /-!
@@ -159,20 +160,9 @@ the constant map at `J₀` which fixes `J₀`. -/
 def Compatible.compatibleCayleyContraction (h₀ : ω.Compatible J₀) :
     ContinuousMap.HomotopyRel
       (ContinuousMap.id {J : AlmostComplexStructure V // ω.Compatible J})
-      (ContinuousMap.const _ ⟨J₀, h₀⟩) {⟨J₀, h₀⟩} where
-  toFun p := ⟨h₀.cayleyContraction (p.1, ⟨p.2, p.2.property.tames⟩),
-    h₀.compatible_cayleyContraction p.1 p.2.property⟩
-  continuous_toFun := by
-    refine Continuous.subtype_mk (continuous_subtypeVal.comp
-      (h₀.cayleyContraction.continuous.comp (continuous_fst.prodMk ?_))) _
-    exact (continuous_subtypeVal.comp continuous_snd).subtype_mk _
-  map_zero_left J := Subtype.ext (by simp)
-  map_one_left J := Subtype.ext (by simp)
-  prop' t J hJ := by
-    rw [Set.mem_singleton_iff] at hJ
-    subst hJ
-    exact Subtype.ext <| by
-      simpa using congrArg Subtype.val (h₀.cayleyContraction.eq_fst t rfl)
+      (ContinuousMap.const _ ⟨J₀, h₀⟩) {⟨J₀, h₀⟩} :=
+  h₀.cayleyContraction.restrictSubtype (fun _ hJ ↦ hJ.tames) h₀
+    fun t _ hJ ↦ h₀.compatible_cayleyContraction t hJ
 
 /-- The deformation `Compatible.compatibleCayleyContraction` is `Compatible.cayleyContraction`
 on the compatible structures. -/
@@ -181,7 +171,7 @@ theorem Compatible.coe_compatibleCayleyContraction (h₀ : ω.Compatible J₀) (
     (J : {J : AlmostComplexStructure V // ω.Compatible J}) :
     (h₀.compatibleCayleyContraction (t, J) : AlmostComplexStructure V) =
       h₀.cayleyContraction (t, ⟨J, J.property.tames⟩) :=
-  (rfl)
+  ContinuousMap.HomotopyRel.coe_restrictSubtype_apply ..
 
 /-- The `ω`-tame complex structures on a finite-dimensional symplectic vector space form a
 contractible space. -/

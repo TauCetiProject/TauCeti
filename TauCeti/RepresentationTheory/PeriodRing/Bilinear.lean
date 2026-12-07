@@ -26,7 +26,6 @@ admissibility is closed under tensor products and quotients.
   the induced `E`-bilinear map on `D_B` and its coercion to `B ⊗[F] V₃`.
 * `Representation.periodComparison_surjective_of_bilinear`: closure under surjective bilinear maps.
 * `Representation.periodComparison_surjective_tprod`: closure under tensor products.
-* `Representation.periodComparison_surjective_of_surjective`: closure under equivariant quotients.
 
 ## References
 
@@ -146,15 +145,5 @@ theorem periodComparison_surjective_tprod {ρ₁ : Representation F G V₁} {ρ�
     Function.Surjective ((ρ₁.tprod ρ₂).periodComparison B E) :=
   periodComparison_surjective_of_bilinear B E (TensorProduct.mk F V₁ V₂) (fun _ _ _ ↦ rfl)
     (fun x ↦ ⟨x, by simp only [TensorProduct.lift_mk, LinearMap.id_coe, id_eq]⟩) h₁ h₂
-
-/-- Equivariant quotients preserve surjectivity of `periodComparison B E`. -/
-theorem periodComparison_surjective_of_surjective {ρ₁ : Representation F G V₁}
-    {ρ₃ : Representation F G V₃} (f : V₁ →ₗ[F] V₃) (hf : ∀ g v, f (ρ₁ g v) = ρ₃ g (f v))
-    (hsurj : Function.Surjective f) (h₁ : Function.Surjective (ρ₁.periodComparison B E)) :
-    Function.Surjective (ρ₃.periodComparison B E) :=
-  periodComparison_surjective_of_bilinear B E (ρ₁ := Representation.trivial F G F)
-    (ρ₂ := ρ₁) ((LinearMap.lsmul F V₃).compl₂ f) (fun g c v ↦ by simp [hf])
-    (fun v₃ ↦ let ⟨v₁, hv₁⟩ := hsurj v₃; ⟨(1 : F) ⊗ₜ v₁, by simp [hv₁]⟩)
-    (periodComparison_surjective_trivial B E) h₁
 
 end Representation

@@ -65,7 +65,7 @@ theorem initialLiftWeight_def (v : (ZMod (P.q₁ s))ˣ) :
 /-- Every initial weight is congruent to the common half-gap modulo the cyclotomic order. -/
 theorem initialLiftWeight_modEq (v : (ZMod (P.q₁ s))ˣ) :
     D.initialLiftWeight v ≡ ((3 : ℕ) ^ D.e') ^ 8 [MOD P.q₁ s] := by
-  have hx₁ := D.x_le_x₁_and_x₁_le_b.1
+  have hx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
   have h := (dvd_and_cutoffWeight_mem_Icc (v ∈ D.bPlaces) hx₁ D.order_mul_dvd_b).1
   rw [D.initialLiftWeight_def]
   simpa only [zero_add] using (Nat.modEq_zero_iff_dvd.mpr h).add_right (((3 : ℕ) ^ D.e') ^ 8)

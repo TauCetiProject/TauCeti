@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Naturality
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
@@ -574,12 +575,6 @@ private theorem refl_smul_eq_subgroupCongr_smul {K K' : Subgroup G} (e : K = K')
     Diffeomorph.refl I' M ∞ (k • x) = MulEquiv.subgroupCongr e k • Diffeomorph.refl I' M ∞ x := by
   simp only [Diffeomorph.coe_refl, id, Subgroup.smul_def, MulEquiv.subgroupCongr_apply]
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [I'.Boundaryless] [ProperSMul G M] in
-/-- Pulling `σ` back along the identity of `M` leaves it unchanged. -/
-private theorem mpullback_refl_eq_self :
-    SmoothForm.mpullback _ (Diffeomorph.refl I' M ∞).contMDiff σ = σ := by
-  simp only [Diffeomorph.coe_refl, SmoothForm.mpullback_id, LinearMap.id_apply]
-
 include hc' in
 /-- **The diffeomorphism of reduced spaces induced by a coadjoint-fixed shift.** If `ν ∈ 𝔤*` is
 fixed by the coadjoint action and `c + ν = c'`, then the level `(μ + ν)⁻¹(c')` is the level
@@ -644,7 +639,7 @@ theorem mpullback_quotientMk_mpullback_addConstOrbitRelQuotientDiffeomorph :
     (refl_mem_level_iff_add_eq hc') d' d
     (MulEquiv.subgroupCongr (hc' ▸ Representation.stabilizer_add_of_forall hν c))
     (refl_smul_eq_subgroupCongr_smul _)
-    mpullback_refl_eq_self
+    (SmoothForm.mpullback_refl σ)
 
 /-- **A coadjoint-fixed shift preserves the reduced forms.** The diffeomorphism
 `(μ + ν)⁻¹(c') / G_{c'} ≃ μ⁻¹(c) / G_c` induced by the identity of `M` pulls the reduced form `η`
@@ -678,7 +673,7 @@ theorem mpullback_addConstOrbitRelQuotientDiffeomorph :
     (refl_mem_level_iff_add_eq hc') d' d
     (MulEquiv.subgroupCongr (hc' ▸ Representation.stabilizer_add_of_forall hν c))
     (refl_smul_eq_subgroupCongr_smul _)
-    mpullback_refl_eq_self
+    (SmoothForm.mpullback_refl σ)
     η' η hη' hη
 
 end AddConst

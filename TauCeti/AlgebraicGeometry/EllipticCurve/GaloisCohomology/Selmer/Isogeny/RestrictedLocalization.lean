@@ -21,6 +21,10 @@ finite set. The infinite places form a finite set as well.
 of separable closures. Its target uses the canonical local coefficient kernels, so the carrier is
 independent of those embeddings. The Selmer group is the pullback of
 the subgroup satisfying the local conditions at every place.
+`restrictedDualKerLocalization` is the analogous localization of `H¹(K, E₂[φ̂])` into the
+restricted product of the local cohomology of the kernels of the duals of the base changes of `φ`,
+the groups paired with those of `φ` by local Tate duality, and the `φ̂`-Selmer group is again a
+pullback (`selmerGroup_dual_eq_comap_restrictedDualKerLocalization`).
 This is the restricted-product localization used in the global duality approach to Cassels'
 isogeny formula.
 
@@ -65,7 +69,7 @@ def restrictedKerLocalization :
 
 /-- Restricted kernel localization is the generic diagonal of the caller's restriction maps
 relative to the canonical local Kummer conditions. -/
-@[simp] theorem restrictedKerLocalization_def :
+theorem restrictedKerLocalization_def :
     φ.restrictedKerLocalization τ =
       addRationalDiagonal (fun v ↦ φ.kerRes (τ v))
         (fun v ↦ (φ.baseChange v.Completion).localKummerCondition)
@@ -75,6 +79,13 @@ relative to the canonical local Kummer conditions. -/
   apply RestrictedProduct.ext
   intro v
   simp only [restrictedKerLocalization, addRationalDiagonal_apply, selmerStructure_localization]
+
+/-- The coordinate of `restrictedKerLocalization` at `v` is the restriction `kerRes`. -/
+@[simp]
+theorem restrictedKerLocalization_apply
+    (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) (v : GlobalNumberFields.Place K) :
+    φ.restrictedKerLocalization τ c v = φ.kerRes (τ v) c := by
+  rw [restrictedKerLocalization_def, addRationalDiagonal_apply]
 
 /-- The Selmer group is the pullback, along restricted localization, of the subgroup satisfying
 the local Kummer condition at every place. -/
@@ -89,5 +100,46 @@ theorem selmerGroup_eq_comap_restrictedKerLocalization :
     (eventually_localization_mem_localKummerCondition φ τ)
   rw [hcond] at h
   exact h
+
+/-- Every class of `H¹(K, E₂[φ̂])`, restricted into the kernels of the duals of the base changes
+of `φ`, satisfies the local Kummer condition of the dual at almost every place. -/
+theorem eventually_dualKerRes_mem_localKummerCondition
+    (d : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) :
+    ∀ᶠ v in Filter.cofinite,
+      φ.dualKerRes (τ v) d ∈ (φ.baseChange v.Completion).dual.localKummerCondition := by
+  filter_upwards [φ.dual.eventually_kerRes_mem_localKummerCondition τ d] with v hv
+  exact (φ.dualKerRes_mem_localKummerCondition_iff τ v d).mpr hv
+
+/-- The diagonal localisation of `H¹(K, E₂[φ̂])` into the all-place restricted product of the
+cohomology of the kernels of the duals of the base changes of `φ`, relative to their local Kummer
+conditions. These are the local groups paired with those of `φ` by local Tate duality. -/
+def restrictedDualKerLocalization :
+    H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff →+
+      Πʳ v : GlobalNumberFields.Place K,
+        [H1 (AbsoluteGaloisGroup v.Completion)
+            (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff,
+          ((φ.baseChange v.Completion).dual.localKummerCondition : Set _)] :=
+  addRationalDiagonal (fun v ↦ φ.dualKerRes (τ v))
+    (fun v ↦ (φ.baseChange v.Completion).dual.localKummerCondition)
+    (φ.eventually_dualKerRes_mem_localKummerCondition τ)
+
+/-- The coordinate of `restrictedDualKerLocalization` at `v` is the restriction `dualKerRes`. -/
+@[simp]
+theorem restrictedDualKerLocalization_apply
+    (d : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) (v : GlobalNumberFields.Place K) :
+    φ.restrictedDualKerLocalization τ d v = φ.dualKerRes (τ v) d :=
+  addRationalDiagonal_apply _ _ _ d v
+
+/-- The `φ̂`-Selmer group is the pullback, along `restrictedDualKerLocalization`, of the subgroup
+satisfying the local Kummer condition of the dual at every place. -/
+theorem selmerGroup_dual_eq_comap_restrictedDualKerLocalization :
+    φ.dual.selmerGroup τ =
+      (integralAddSubgroup fun v : GlobalNumberFields.Place K ↦
+        (φ.baseChange v.Completion).dual.localKummerCondition).comap
+          (φ.restrictedDualKerLocalization τ) := by
+  ext d
+  simp only [AddSubgroup.mem_comap, mem_integralAddSubgroup, restrictedDualKerLocalization_apply,
+    dualKerRes_mem_localKummerCondition_iff]
+  exact φ.dual.mem_selmerGroup_iff_forall_kerRes_mem_localKummerCondition τ
 
 end TauCeti.Isogeny

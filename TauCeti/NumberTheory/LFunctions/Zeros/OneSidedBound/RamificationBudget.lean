@@ -17,10 +17,10 @@ import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 # Ramification budget at the theta-lift level prime
 
 The logarithmic level window forces the level prime to be at least `b ^ m`, where `m` is
-the chain length. The number of cyclotomic place labels is at most `b`, since the cyclotomic
-order divides `b`. This bounds the fractional codimension budget for the ramified source
-by `b⁻⁸`. The upper end of the same window bounds the logarithmic cost of this prime
-in divisibility normalization.
+the chain length, and puts it beyond the second prime-sum cutoff. The number of cyclotomic
+place labels is at most `b`, since the cyclotomic order divides `b`. This bounds the fractional
+codimension budget for the ramified source by `b⁻⁸`. The upper end of the same window bounds the
+logarithmic cost of this prime in divisibility normalization.
 
 The estimates follow `New.Data.log_N_mem_Icc` and `New.Data.f_div_N_sub_one_le` in
 `New/Reduction/Data/LevelAndTwists.lean` and `New/UpperBound/Size/ShortColumns.lean` of
@@ -35,6 +35,10 @@ open scoped BigOperators NNReal
 namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
+
+/-- The logarithm of the large scale is at most the short cutoff. -/
+theorem log_b_le_cutoff : log (D.b : ℝ) ≤ x :=
+  (le_self_pow₀ (by linarith [D.sixty_four_le_log_b]) (by decide : 100 ≠ 0)).trans D.log_b_pow_le
 
 /-- The level prime is at least `b ^ m`, where `m = 2 ^ e` is the chain length. -/
 theorem pow_chainLength_le_level : D.b ^ (2 ^ D.e : ℕ) ≤ D.N := by
@@ -76,12 +80,15 @@ theorem pow_chainLength_le_level : D.b ^ (2 ^ D.e : ℕ) ≤ D.N := by
 `m` is the length of the chain. -/
 theorem log_levelPrime_le : log (D.N : ℝ) ≤ 30 * (2 : ℝ) ^ D.e * log (D.b : ℝ) := by
   have hL := D.sixty_four_le_log_b
+  have hLx : log (D.b : ℝ) ≤ x := calc
+    _ ≤ log (D.b : ℝ) ^ 100 := le_self_pow₀ (by linarith) (by decide)
+    _ ≤ _ := D.log_b_pow_le
+  have hxx₁ : x ≤ D.x₁ := D.x_le_x₁_and_x₁_le_b.1
   have hd : (P.d : ℝ) ≤ D.x₁ := calc
     _ ≤ P.constantBound vacuumBound :=
       (le_max_left _ _).trans ((le_max_right _ _).trans (P.max_le_constantBound vacuumBound))
     _ ≤ log (D.b : ℝ) := P.constantBound_le_log vacuumBound D.constant_le
-    _ ≤ x := D.log_b_le_x
-    _ ≤ D.x₁ := Nat.cast_le.mpr D.x_le_x₁_and_x₁_le_b.1
+    _ ≤ D.x₁ := hLx.trans (Nat.cast_le.mpr hxx₁)
   have hq : (P.q₁ (22 * D.e) : ℝ) * D.x₁ ≤ D.b := by
     exact_mod_cast Nat.le_of_dvd D.b_pos D.order_mul_dvd_b
   have hrd := P.rootDiscr_mem_Icc (22 * D.e) (P.hostField (22 * D.e)) P.discr_baseField
@@ -92,8 +99,8 @@ theorem log_levelPrime_le : log (D.N : ℝ) ≤ 30 * (2 : ℝ) ^ D.e * log (D.b 
   have haux {p : ℕ} (hp : p ∈ Icc (D.b ^ 10) (D.b ^ 11)) :
       (p : ℝ) ∈ Icc ((D.b : ℝ) ^ 10) ((D.b : ℝ) ^ 11) :=
     ⟨by exact_mod_cast hp.1, by exact_mod_cast hp.2⟩
-  have hmin := (logLevelMin_twoCutoff_weights_mem_Icc Finset.univ D.bPlaces hm
-    D.x_le_x₁_and_x₁_le_b.1 hπ hrd' (haux D.p₀_mem) (haux D.p₁_mem)).2
+  have hmin := (logLevelMin_twoCutoff_weights_mem_Icc Finset.univ D.bPlaces hm hxx₁ hπ hrd'
+    (haux D.p₀_mem) (haux D.p₁_mem)).2
   have hsqrt : √(log (D.b : ℝ)) ≤ log (D.b : ℝ) := sqrt_le_self_iff.mpr (Or.inr (by linarith))
   have hmR : (1 : ℝ) ≤ (2 : ℝ) ^ D.e := one_le_pow₀ (by norm_num)
   have hwindow := D.log_N_mem.2
@@ -111,6 +118,14 @@ theorem pow_101_le_level : D.b ^ 101 ≤ D.N := by
   have hm := ten_thousand_le_chainLength (by exact_mod_cast hx₀) D.chainLength_sq_mem.1
   exact (pow_le_pow_right₀ D.b_pos (by omega : 101 ≤ (2 : ℕ) ^ D.e)).trans
     D.pow_chainLength_le_level
+
+/-- The selected level prime is strictly beyond the second prime-sum cutoff. -/
+theorem x₁_lt_levelPrime : D.x₁ < D.N := by
+  have hxb := (le_self_pow₀ (Nat.one_le_of_lt D.x₁_pos) (by decide : 10 ^ 6 ≠ 0)).trans
+    D.pow_x₁_le_b
+  have hb : 1 < D.b := Nat.one_lt_cast.mp <|
+    (Real.log_pos_iff (Nat.cast_nonneg D.b)).mp (by linarith [D.sixty_four_le_log_b])
+  exact hxb.trans_lt ((lt_self_pow₀ hb (by decide : 1 < 101)).trans_le D.pow_101_le_level)
 
 /-- The number of cyclotomic place labels is at most the large cutoff, since the
 cyclotomic order divides that cutoff. -/

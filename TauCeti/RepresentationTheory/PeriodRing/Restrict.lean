@@ -55,7 +55,9 @@ open scoped TensorProduct
 
 namespace Representation
 
-variable {F G G' B V : Type*} [Field F] [CommRing B] [Algebra F B]
+section Action
+
+variable {F G G' B V : Type*} [CommRing F] [CommRing B] [Algebra F B]
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   [Monoid G'] [MulSemiringAction G' B] [SMulCommClass G' F B]
   (ρ : Representation F G V) (φ : G' →* G) (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
@@ -68,6 +70,15 @@ theorem periodAction_comp (g' : G') (x : B ⊗[F] V) :
   induction x using TensorProduct.inductionOn with
   | tmul b v => simp [hφ]
   | add x y hx hy => simp [hx, hy]
+
+end Action
+
+variable {F G G' B V : Type*} [Field F] [CommRing B] [Algebra F B]
+  [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
+  [Monoid G'] [MulSemiringAction G' B] [SMulCommClass G' F B]
+  (ρ : Representation F G V) (φ : G' →* G) (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
+
+include hφ
 
 section Invariants
 variable (E : Type*) [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]

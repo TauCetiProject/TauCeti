@@ -129,15 +129,7 @@ theorem ricciTensor_shrinkingCylinderMetric (hn : 2 ≤ n) (t : ℝ)
   rw [hmetric]
   let _ : RiemannianBundle (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
     ⟨g.toRiemannianMetric⟩
-  have hg : (⟨g.cylinder.toRiemannianMetric⟩ : RiemannianBundle
-      (fun p : sphere (0 : E) 1 × ℝ ↦ TangentSpace ((𝓡 n).prod 𝓘(ℝ)) p)) =
-      TauCeti.Manifold.instRiemannianBundleProd := by
-    rw [ContMDiffRiemannianMetric.cylinder,
-      ContMDiffRiemannianMetric.prodTangentSpace_toRiemannianMetric]
-    exact congrArg RiemannianBundle.mk TauCeti.Manifold.riemannianBundleProd_g.symm
-  have hprod := TauCeti.Manifold.ricciTensor_leviCivitaConnection_prod
-    (I := 𝓡 n) (J := 𝓘(ℝ)) p v w
-  -- Align the cylinder metric instance with the sphere instance in the product Ricci law.
+  -- The cylinder metric is the product of `g` with the flat line, whose Ricci tensor vanishes.
   have hproductRicci :
       (letI : RiemannianBundle (fun p : S × ℝ ↦ TangentSpace P p) :=
           ⟨g.cylinder.toRiemannianMetric⟩;
@@ -147,10 +139,9 @@ theorem ricciTensor_shrinkingCylinderMetric (hn : 2 ≤ n) (t : ℝ)
         (leviCivitaConnection (𝓡 n) S).ricciTensor p.1
           (TauCeti.Manifold.tangentSpaceProdEquiv p v).1
           (TauCeti.Manifold.tangentSpaceProdEquiv p w).1) := by
-    convert hprod using 3
-    · cases hg
-      rfl
-    · simp
+    rw [ContMDiffRiemannianMetric.cylinder,
+      ContMDiffRiemannianMetric.ricciTensor_prodTangentSpace]
+    simp
   rw [hproductRicci]
   by_cases ht : t < 1
   · have hbranch : g = _ := dite_eq_left ht

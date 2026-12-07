@@ -53,7 +53,7 @@ which of their features are load-bearing.
 * **The traces of a plane wave.** The heat flow `u = e^{-t ‖ξ‖²} cos ⟪ξ, x⟫` of a plane wave lies in
   `C_{par,b}^{k+α}` on `E × [0, T]` for every `k`, with initial trace `cos ⟪ξ, ·⟫` and terminal
   trace `e^{-T ‖ξ‖²} cos ⟪ξ, ·⟫`; under the time reversal `R (x, s) = (x, T - s)` the terminal trace
-  of `u ∘ R` is the initial trace `cos ⟪ξ, ·⟫` of `u` (`exists_spatialTrace_eq_cos_inner`). For
+  of `u ∘ R` is the initial trace `cos ⟪ξ, ·⟫` of `u` (`exists_spatialTraceL_eq_cos_inner`). For
   `ξ = e₁` in `ℝⁿ` this is `u = e^{-t} cos x₁`.
 * **A lower bound on the interpolation constants.** The spatial interpolation inequality
   `‖D_x u‖_∞ ≤ A ε⁻¹ ‖u‖_∞ + B ε ‖D_x² u‖_∞`, `ε > 0`, holds with `A = 2` and `B = 1`
@@ -312,16 +312,18 @@ heat flow `u(x, t) = e^{-t ‖ξ‖²} cos ⟪ξ, x⟫` of a plane wave lies in 
 `E × [0, T]`. Its initial trace is `cos ⟪ξ, ·⟫ ∈ C_b^{k,α}`, its terminal trace is
 `e^{-T ‖ξ‖²} cos ⟪ξ, ·⟫`, and the terminal trace of its time reversal `u ∘ R`,
 `R (x, s) = (x, T - s)`, is its initial trace `cos ⟪ξ, ·⟫`. The norm of each trace is at most `‖u‖`
-(`TauCeti.ParabolicCkHolderSpace.norm_spatialTrace_le`). For `ξ = e₁` in `ℝⁿ` and `k = 2` this is
+(`TauCeti.ParabolicCkHolderSpace.norm_spatialTraceL_le`). For `ξ = e₁` in `ℝⁿ` and `k = 2` this is
 `u = e^{-t} cos x₁` in `C_b^{2+α,1+α/2}`. -/
-theorem exists_spatialTrace_eq_cos_inner (hα : α ≤ 1) {T : ℝ} (hT : 0 < T) (ξ : E) :
+theorem exists_spatialTraceL_eq_cos_inner (hα : α ≤ 1) {T : ℝ} (hT : 0 < T) (ξ : E) :
     ∃ u : ParabolicCkHolderSpace k α E ℝ hT,
       (∀ p, u p = exp (-((p : ParabolicSpaceTime E).time * ‖ξ‖ ^ 2)) *
         cos ⟪ξ, (p : ParabolicSpaceTime E).space⟫) ∧
-      (∀ x, u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ x = cos ⟪ξ, x⟫) ∧
-      (∀ x, u.spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩ x = exp (-(T * ‖ξ‖ ^ 2)) * cos ⟪ξ, x⟫) ∧
-      ∀ x, (ParabolicCkHolderSpace.timeReverseLIE T (sub_self T).symm (sub_zero T).symm
-        u).spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩ x = cos ⟪ξ, x⟫ := by
+      (∀ x, ParabolicCkHolderSpace.spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u x = cos ⟪ξ, x⟫) ∧
+      (∀ x, ParabolicCkHolderSpace.spatialTraceL ⟨T, right_mem_Icc.2 hT.le⟩ u x =
+        exp (-(T * ‖ξ‖ ^ 2)) * cos ⟪ξ, x⟫) ∧
+      ∀ x, ParabolicCkHolderSpace.spatialTraceL ⟨T, right_mem_Icc.2 hT.le⟩
+        (ParabolicCkHolderSpace.timeReverseLIE T (sub_self T).symm (sub_zero T).symm u) x =
+          cos ⟪ξ, x⟫ := by
   obtain ⟨u, hu, -⟩ :=
     ParabolicCkHolderSpace.exists_coe_eq_exp_neg_mul_cos_inner (k := k) hα hT le_rfl ξ
   exact ⟨u, hu, fun x ↦ by simp [hu], fun x ↦ by simp [hu], fun x ↦ by simp [hu]⟩

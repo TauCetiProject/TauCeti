@@ -82,6 +82,13 @@ theorem max_le_constantBound (P : Parameters) (vacuumBound : ℝ≥0) :
   exact ⟨by linarith only [hd, hv, hq, ha, hsum], by linarith only [hd, hv, hq, ha, hsum],
     by linarith only [hd, hv, ha, hsum]⟩
 
+/-- The logarithm of the quadratic prime is bounded by the parameter constant. -/
+theorem log_d_le_constantBound (P : Parameters) (vacuumBound : ℝ≥0) :
+    log (P.d : ℝ) ≤ P.constantBound vacuumBound := by
+  have h := P.max_le_constantBound vacuumBound
+  rw [max_le_iff, max_le_iff] at h
+  exact (log_le_self (Nat.cast_nonneg _)).trans h.2.1
+
 /-- The totient of the base level is also bounded by the parameter constant. -/
 theorem totient_le_constantBound (P : Parameters) (vacuumBound : ℝ≥0) :
     (P.q₀.totient : ℝ) ≤ P.constantBound vacuumBound :=
@@ -152,8 +159,7 @@ theorem mul_sqrt_mem_Icc (P : Parameters) (vacuumBound : ℝ≥0) {b : ℕ} {x A
   have hxpos : 0 < x := (pow_pos hlogb _).trans_le hx
   have hlogs : 100 * log (log (b : ℝ)) ≤ log x := by
     simpa only [Real.log_pow, Nat.cast_ofNat] using Real.log_le_log (pow_pos hlogb 100) hx
-  have hlogd : log (P.d : ℝ) ≤ P.constantBound vacuumBound :=
-    (Real.log_le_self (by positivity)).trans ((le_max_left _ _).trans ((le_max_right _ _).trans hC))
+  have hlogd := P.log_d_le_constantBound vacuumBound
   have hsqrt : 0 < √(P.d : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast P.prime_d.pos)
   have hsqrt₀ : 0 ≤ log (√(P.d : ℝ)) := by
     rw [Real.log_sqrt (by positivity)]

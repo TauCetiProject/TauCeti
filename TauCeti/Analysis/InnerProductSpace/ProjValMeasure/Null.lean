@@ -103,13 +103,18 @@ theorem proj_eq_zero_of_subset (P : ProjValMeasure X H)
   intro ξ
   exact measure_mono_null hst ((P.proj_eq_zero_iff_forall_diag_apply_eq_zero t ht).1 h ξ)
 
+/-- The diagonal measure of `ξ` vanishes on a measurable set `B` iff the spectral projection of
+`B` kills `ξ`. -/
+theorem diag_apply_eq_zero_iff (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
+    (ξ : H) : P.diag ξ B = 0 ↔ P.proj B hB ξ = 0 := by
+  rw [← P.enorm_sq_proj_apply _ hB, pow_eq_zero_iff two_ne_zero, eNorm_eq_zero]
+
 /-- A vector is fixed by the spectral projection of `B` iff its diagonal measure does not charge
 the complement of `B`. -/
 theorem proj_apply_eq_self_iff (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
     (ξ : H) : P.proj B hB ξ = ξ ↔ P.diag ξ Bᶜ = 0 := by
-  rw [← P.enorm_sq_proj_apply _ hB.compl, pow_eq_zero_iff two_ne_zero, eNorm_eq_zero,
-    P.proj_compl, sub_apply, ContinuousLinearMap.id_apply, sub_eq_zero,
-    eq_comm]
+  rw [P.diag_apply_eq_zero_iff hB.compl, P.proj_compl, sub_apply, ContinuousLinearMap.id_apply,
+    sub_eq_zero, eq_comm]
 
 /-- If the diagonal measures of `ξ` and `η` are mutually singular, then `ξ` is orthogonal to
 `P(B) η` for every measurable `B`. -/

@@ -361,6 +361,15 @@ theorem cechComplexMap_f_π (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk 
       Pi.π _ (φ.f ∘ a) ≫ P.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op :=
   Pi.lift_comp_π _ _
 
+/-- `cechComplexMap_f_π` in the product coordinates `cechXIso`. -/
+@[reassoc]
+lemma cechComplexMap_f_comp_cechXIso_hom_π (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V)
+    (n : ℕ) (a : Fin (n + 1) → ι) :
+    (cechComplexMap P φ).f n ≫ (cechXIso U P n).hom ≫ Pi.π _ a =
+      (cechXIso V P n).hom ≫ Pi.π _ (φ.f ∘ a) ≫ P.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op :=
+  -- `cechXIso` is the identity
+  (_ ≫= Category.id_comp _).trans <| (cechComplexMap_f_π P φ n a).trans (Category.id_comp _).symm
+
 /-- The component `(cechComplexMap P φ).f n` is `P` applied to the map of `(n + 1)`-fold powers of
 formal coproducts induced by `φ`. -/
 private lemma cechComplexMap_f_eq (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) (n : ℕ) :

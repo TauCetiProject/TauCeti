@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.RingTheory.PowerSeries.AdicHom
+import TauCeti.RingTheory.PowerSeries.Adic.Hom
 
 /-!
 # Bounded homomorphisms out of power series

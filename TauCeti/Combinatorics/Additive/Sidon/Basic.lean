@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Pointwise.Finset.Scalar
 public import Mathlib.Combinatorics.Additive.Energy
 import Mathlib.Data.ZMod.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Sidon sets
@@ -39,9 +40,13 @@ the quadruples with `(a₂, b₂) = (a₁, b₁)` or `(a₂, b₂) = (b₁, a₁
 
 * `Finset.isSidon_iff_sub`: in an abelian group, `A` is a Sidon set if and only if for
   `a, b, c, d ∈ A` with `a ≠ b`, `a - b = c - d` forces `a = c` and `b = d`.
+* `Finset.IsSidon.injOn_sub_offDiag`: subtraction is injective on the off-diagonal pairs
+  of a Sidon set.
 * `Finset.isSidon_iff_addEnergy`: `A` is a Sidon set if and only if `E[A] + |A| = 2|A|²`.
 * `Finset.IsSidon.card_mul_card_sub_one_le`: a Sidon set `A` in a finite abelian group `G`
   satisfies `|A| (|A| - 1) ≤ |G| - 1`.
+* `Finset.IsSidon.existsUnique_sub_of_card_mul_card_sub_one_eq`: when equality holds,
+  every nonzero group element is the difference of a unique ordered pair from `A`.
 
 ## References
 
@@ -217,6 +222,14 @@ theorem isSidon_iff_addEnergy : IsSidon A ↔ E[A] + #A = 2 * #A ^ 2 := by
 
 end AddCommMonoid
 
+/-- The nonzero differences of a Sidon set distinguish the ordered pairs that produce them. -/
+theorem IsSidon.injOn_sub_offDiag [AddCommGroup G] {A : Finset G}
+    (hA : IsSidon A) : Set.InjOn (fun p : G × G => p.1 - p.2) A.offDiag := by
+  intro p hp q hq h
+  rw [mem_coe, mem_offDiag] at hp hq
+  obtain ⟨h₁, h₂⟩ := hA.eq_and_eq_of_sub_eq_sub hp.1 hp.2.1 hq.1 hq.2.1 hp.2.2 h
+  exact Prod.ext h₁ h₂
+
 /-- The counting bound: a Sidon set `A` in a finite abelian group `G` satisfies
 `|A| (|A| - 1) ≤ |G| - 1`, because the differences of distinct elements of `A` are distinct and
 nonzero. -/
@@ -224,14 +237,27 @@ theorem IsSidon.card_mul_card_sub_one_le [AddCommGroup G] [Finite G] {A : Finset
     (hA : IsSidon A) : #A * (#A - 1) ≤ Nat.card G - 1 := by
   classical
   have := Fintype.ofFinite G
-  rw [Nat.card_eq_fintype_card, ← card_univ, ← card_erase_of_mem (mem_univ 0), Nat.mul_sub_one,
-    ← offDiag_card]
-  refine card_le_card_of_injOn (fun p => p.1 - p.2) (fun p hp => ?_) (fun p hp q hq h => ?_)
-  · rw [mem_coe, mem_offDiag] at hp
-    simpa [sub_eq_zero] using hp.2.2
-  · rw [mem_coe, mem_offDiag] at hp hq
-    obtain ⟨h₁, h₂⟩ := hA.eq_and_eq_of_sub_eq_sub hp.1 hp.2.1 hq.1 hq.2.1 hp.2.2 h
-    exact Prod.ext h₁ h₂
+  simpa [Nat.card_eq_fintype_card, offDiag_card, Nat.mul_sub_one] using
+    card_le_card_of_injOn _ (mapsTo_sub_offDiag_erase_zero A) hA.injOn_sub_offDiag
+
+/-- When a Sidon set attains the finite-group counting bound, every nonzero element of the
+group is the difference of a unique ordered pair from the set. -/
+theorem IsSidon.existsUnique_sub_of_card_mul_card_sub_one_eq [AddCommGroup G] [Finite G]
+    {A : Finset G} (hA : IsSidon A) (hcard : #A * (#A - 1) = Nat.card G - 1)
+    {g : G} (hg : g ≠ 0) : ∃! p : G × G, p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 - p.2 = g := by
+  classical
+  have := Fintype.ofFinite G
+  have hle : (univ.erase (0 : G) : Finset G).card ≤ A.offDiag.card := by
+    simpa [Nat.card_eq_fintype_card, offDiag_card, Nat.mul_sub_one] using hcard.ge
+  have hg' : g ∈ (univ.erase (0 : G) : Finset G) := by simp [hg]
+  obtain ⟨p, hp, hd⟩ := surjOn_of_injOn_of_card_le _
+    (mapsTo_sub_offDiag_erase_zero A) hA.injOn_sub_offDiag hle hg'
+  rw [mem_coe, mem_offDiag] at hp
+  refine ⟨p, ⟨hp.1, hp.2.1, hd⟩, fun q hq => ?_⟩
+  apply hA.injOn_sub_offDiag _ _ (hq.2.2.trans hd.symm)
+  · rw [mem_coe, mem_offDiag]
+    exact ⟨hq.1, hq.2.1, sub_ne_zero.mp (hq.2.2 ▸ hg)⟩
+  · exact mem_coe.2 (mem_offDiag.2 hp)
 
 /-! ### Examples -/
 

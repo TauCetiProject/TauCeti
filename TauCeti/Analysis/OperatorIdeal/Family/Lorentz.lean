@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.SymmetricGauge.Weighted
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass
 public import TauCeti.Analysis.OperatorIdeal.SymmetricGauge.Lorentz
-import TauCeti.Analysis.Asymptotics.Sum.Rpow
 
 /-!
 # The Lorentz operator ideals `L^(p,1)`
@@ -36,7 +35,11 @@ These facts hold for every weighted symmetric gauge (see
 them to the weights `(j + 1) ^ (1 / p - 1)`.
 
 A bounded map of rank at most `r` has `‖T‖_(p,1) ≤ p r^(1/p) ‖T‖`: only its first `r` approximation
-numbers are nonzero, each is at most `‖T‖`, and `∑_{j=1}^{r} j^(1/p - 1) ≤ p r^(1/p)`.
+numbers are nonzero, each is at most `‖T‖`, and `∑_{j=1}^{r} j^(1/p - 1) ≤ p r^(1/p)`. A
+trace-class operator has `‖T‖_(p,1) ≤ (p + 1) ‖T‖₁^(1/p) ‖T‖^(1 - 1/p)`, the interpolation
+estimate between the trace norm and the operator norm; it is the Lorentz-gauge estimate
+`TauCeti.SymmetricGauge.extend_lorentzGauge_le_tsum_rpow_mul_rpow` applied to the antitone
+approximation numbers, whose sum is `‖T‖₁` and whose first term is `‖T‖`.
 
 ## Main declarations
 
@@ -51,6 +54,8 @@ numbers are nonzero, each is at most `‖T‖`, and `∑_{j=1}^{r} j^(1/p - 1) �
 * `TauCeti.OperatorIdealFamily.lorentz_one`: `L^(1,1)` is the trace-class family.
 * `TauCeti.OperatorIdealFamily.gauge_lorentz_le_of_rank_le`: `‖T‖_(p,1) ≤ p r^(1/p) ‖T‖` for
   `rank T ≤ r`.
+* `TauCeti.OperatorIdealFamily.gauge_lorentz_le_nuclearENorm_rpow_mul_enorm_rpow`:
+  `‖T‖_(p,1) ≤ (p + 1) ‖T‖₁^(1/p) ‖T‖^(1 - 1/p)`.
 * `TauCeti.SymmetricOperatorIdealFamily.lorentz`: the adjoint-invariant diagonal family.
 
 ## References
@@ -144,29 +149,34 @@ theorem lorentz_one : lorentz.{u, v, w} 𝕜 1 le_rfl = traceClass 𝕜 := by
 theorem gauge_lorentz_le_of_rank_le (p : ℝ) (hp : 1 ≤ p) {T : E →L[𝕜] F} {r : ℕ}
     (hT : T.rank ≤ r) :
     (lorentz 𝕜 p hp).gauge T ≤ ENNReal.ofReal (p * (r : ℝ) ^ (1 / p)) * ‖T‖ₑ := by
-  have hp0 : 0 < p := zero_lt_one.trans_le hp
   -- Only the first `r` approximation numbers are nonzero, and each is at most `‖T‖`.
   have hzero (j : ℕ) (hj : j ∉ Finset.range r) :
       ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * T.singularValue j = 0 := by
     rw [ContinuousLinearMap.singularValue_eq_zero_of_rank_le
       (hT.trans (Nat.cast_le.2 (not_lt.1 (Finset.mem_range.not.1 hj)))), ENNReal.coe_zero,
       mul_zero]
-  -- The weights sum to at most `p r^(1/p)`.
-  have hweights : ∑ j ∈ Finset.range r, ((j : ℝ) + 1) ^ (1 / p - 1) ≤ p * (r : ℝ) ^ (1 / p) := by
-    have h := sum_range_add_one_rpow_le (α := 1 / p - 1) (by linarith [one_div_pos.2 hp0])
-      (sub_nonpos.2 (div_le_one_of_le₀ hp hp0.le)) r
-    simpa [div_div_eq_mul_div, mul_comm] using h
   rw [gauge_lorentz, tsum_eq_sum hzero, eNorm_eq_nnNorm]
   calc ∑ j ∈ Finset.range r, ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * T.singularValue j
       ≤ ∑ j ∈ Finset.range r, ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * ‖T‖₊ := by
         gcongr with j
         exact T.singularValue_le_nnnorm j
-    _ = ENNReal.ofReal (∑ j ∈ Finset.range r, ((j : ℝ) + 1) ^ (1 / p - 1)) * ‖T‖₊ := by
-        rw [← Finset.sum_mul, ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity]
-        congr 2 with j
-        rw [← ENNReal.ofReal_coe_nnreal]
-        norm_cast
-    _ ≤ ENNReal.ofReal (p * (r : ℝ) ^ (1 / p)) * ‖T‖₊ := by gcongr
+    _ ≤ ENNReal.ofReal (p * (r : ℝ) ^ (1 / p)) * ‖T‖₊ := by
+        rw [← Finset.sum_mul]
+        gcongr
+        exact SymmetricGauge.sum_range_lorentzWeight_le hp r
+
+/-- **Trace-class interpolation estimate.** Every bounded map satisfies
+`‖T‖_(p,1) ≤ (p + 1) ‖T‖₁^(1/p) ‖T‖^(1 - 1/p)`, with `‖T‖₁` the nuclear (trace-class) gauge. At
+`p = 1` the sharp form is the equality `‖T‖_(1,1) = ‖T‖₁` of `lorentz_one`. -/
+theorem gauge_lorentz_le_nuclearENorm_rpow_mul_enorm_rpow (p : ℝ) (hp : 1 ≤ p)
+    (T : E →L[𝕜] F) :
+    (lorentz 𝕜 p hp).gauge T ≤
+      ENNReal.ofReal (p + 1) * T.nuclearENorm ^ (1 / p) * ‖T‖ₑ ^ (1 - 1 / p) := by
+  have ha : Antitone fun j ↦ (T.singularValue j : ℝ≥0∞) := fun _ _ hij ↦
+    ENNReal.coe_le_coe.2 (T.antitone_singularValue hij)
+  rw [gauge_lorentz, ← SymmetricGauge.extend_lorentzGauge p hp ha,
+    ContinuousLinearMap.nuclearENorm_def, eNorm_eq_nnNorm, ← T.singularValue_zero]
+  exact SymmetricGauge.extend_lorentzGauge_le_tsum_rpow_mul_rpow p hp ha
 
 end OperatorIdealFamily
 

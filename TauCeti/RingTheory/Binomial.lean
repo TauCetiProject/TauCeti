@@ -491,6 +491,8 @@ The identity combines them without division, which is the integral step needed i
   characteristic-zero field.
 * `TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow`: the upper-negation form
   `n! (x choose n) (-1)ⁿ = (ascPochhammer R n).eval (-x)` in a binomial ring.
+* `TauCeti.Ring.eval_choose_of_eval_eq_intCast`: evaluating a polynomial at a point where it takes
+  an integer value `w` carries its binomial coefficients to those of `w`.
 
 ## References
 
@@ -630,6 +632,14 @@ theorem factorial_mul_choose_mul_neg_one_pow {R : Type*} [CommRing R] [BinomialR
   rw [nsmul_eq_mul, ← Polynomial.aeval_eq_smeval, Polynomial.aeval_def, ← Polynomial.eval_map,
     descPochhammer_map] at h
   rw [ascPochhammer_eval_neg_eq_descPochhammer, ← h, mul_comm]
+
+/-- Evaluating a polynomial at a point where it takes an integer value `w` commutes with binomial
+coefficients: `(P choose k)(x) = (w choose k)`. -/
+theorem eval_choose_of_eval_eq_intCast {R : Type*} [CommRing R] [BinomialRing R]
+    [BinomialRing (Polynomial R)] {P : Polynomial R} {x : R} {w : ℤ} (h : P.eval x = w) (k : ℕ) :
+    (_root_.Ring.choose P k).eval x = (_root_.Ring.choose w k : ℤ) := by
+  rw [← Polynomial.coe_evalRingHom, _root_.Ring.map_choose, Polynomial.coe_evalRingHom, h,
+    ← eq_intCast (Int.castRingHom R) (_root_.Ring.choose w k), _root_.Ring.map_choose, eq_intCast]
 
 /-- The multiset coefficients of one half are the normalized central binomial coefficients:
 `(1/2 multichoose n) = (2n choose n) / 4 ^ n`, because

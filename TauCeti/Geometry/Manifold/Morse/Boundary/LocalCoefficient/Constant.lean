@@ -197,11 +197,12 @@ noncomputable def twistedMorseComplexConstantXEquiv (n : ℕ) :
     left_inv g := Finsupp.ext fun p ↦ by
       simp only [LinearMap.toFun_eq_coe, LinearMap.coe_comp, Function.comp_apply,
         Finsupp.subtypeDomain_apply, twistedMorseComplexToChains_ofChains,
-        twistedMorseGradingProj_of_mem (toConstantChains_mem g)]
+        homogeneousComponent_apply_of_mem _ (toConstantChains_mem g)]
       exact toConstantChains_apply_val g p
     right_inv x := twistedMorseComplexToChains_injective (-(n : ℤ)) <| funext fun p ↦ by
       simp only [LinearMap.toFun_eq_coe, LinearMap.coe_comp, Function.comp_apply,
-        twistedMorseComplexToChains_ofChains, twistedMorseGradingProj_apply, neg_neg, Nat.cast_inj]
+        twistedMorseComplexToChains_ofChains, homogeneousComponent_twistedMorseGrading_apply,
+        neg_neg, Nat.cast_inj]
       split_ifs with hp
       · -- The right side of `toConstantChains_apply_val` is the value at `p` of the function
         -- `fun p ↦ twistedMorseComplexToChains _ _ x p`, by `Finsupp.subtypeDomain_apply` and
@@ -220,7 +221,7 @@ theorem twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv (n : ℕ)
       fun p ↦ g.mapDomain Subtype.val p := by
   simp only [twistedMorseComplexConstantXEquiv, LinearEquiv.coe_mk, LinearMap.coe_comp,
     Function.comp_apply, twistedMorseComplexToChains_ofChains,
-    twistedMorseGradingProj_of_mem (toConstantChains_mem g)]
+    homogeneousComponent_apply_of_mem _ (toConstantChains_mem g)]
   exact funext (toConstantChains_apply n g)
 
 /-- At a critical point of index `n`, the function corresponding to a chain of degree `-n` with

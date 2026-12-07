@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
 public import TauCeti.Algebra.GroupAction.Trivial
+import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 
@@ -90,7 +91,6 @@ theorem natCard_additive_equivariantCharacterSubgroup_rootsOfUnity {ι : Type} [
     Nat.card (Additive (equivariantCharacterSubgroup G (∀ i, rootsOfUnity (n i) k) kˣ)) =
       ∏ i, n i := by
   classical
-  have : NeZero (∏ i, n i) := ⟨Finset.prod_ne_zero_iff.mpr fun i _ ↦ (NeZero.ne (n i))⟩
   have (i : ι) : HasEnoughRootsOfUnity k (n i) :=
     .of_dvd k (Finset.dvd_prod_of_mem n (Finset.mem_univ i))
   let M := ∀ i, rootsOfUnity (n i) k

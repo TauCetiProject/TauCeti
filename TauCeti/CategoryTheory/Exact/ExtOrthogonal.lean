@@ -46,6 +46,9 @@ complete resolutions by projectives.
 * `CategoryTheory.ObjectProperty.positiveExtLeftOrthogonal_kernel` and
   `CategoryTheory.ObjectProperty.positiveExtRightOrthogonal_cokernel` give the kernel and
   cokernel closure of the positive orthogonals.
+* `extRightOrthogonal_one_eq_positiveExtRightOrthogonal_of_exists_epi` and
+  `extLeftOrthogonal_one_eq_positiveExtLeftOrthogonal_of_exists_mono`
+  deduce positive orthogonality from degree one by dimension shifting.
 * `CategoryTheory.ObjectProperty.extLeftOrthogonalExactStructure_conflation_iff`: its conflations
   are the short exact sequences of `C`.
 * `CategoryTheory.ObjectProperty.isProjective_extLeftOrthogonalExactStructure` and
@@ -163,6 +166,54 @@ degreewise right orthogonal in every positive degree. -/
 theorem positiveExtRightOrthogonal_iff {Y : C} :
     P.positiveExtRightOrthogonal Y ↔ ∀ n : ℕ, P.extRightOrthogonal (n + 1) Y := by
   simp only [positiveExtRightOrthogonal, iInf_apply, iInf_Prop_eq]
+
+/-- Degree-one right orthogonality implies vanishing in all positive degrees if every
+higher extension of an object satisfying `P` pulls back to zero along an epimorphism
+whose kernel satisfies `P`. -/
+theorem extRightOrthogonal_one_eq_positiveExtRightOrthogonal_of_exists_epi
+    (h : ∀ (n : ℕ) {X Y : C}, P X → ∀ e : Ext.{w} X Y (n + 2),
+      ∃ (Z : C) (f : Z ⟶ X), Epi f ∧ P (kernel f) ∧ (Ext.mk₀ f).comp e (zero_add _) = 0) :
+    P.extRightOrthogonal 1 = P.positiveExtRightOrthogonal := by
+  apply le_antisymm
+  · intro Y hY
+    refine positiveExtRightOrthogonal_iff.2 fun n ↦ ?_
+    induction n with
+    | zero => exact hY
+    | succ n ih =>
+      intro X hX e
+      obtain ⟨Z, f, _, hK, hf⟩ := h n hX e
+      let hS := kernelSequence_shortExact f
+      have hd : 1 + (n + 1) = n + 2 := Nat.add_comm 1 (n + 1)
+      obtain ⟨a, ha⟩ := Ext.contravariant_sequence_exact₃ hS Y e hf hd
+      -- The first and last terms of the kernel sequence are `kernel f` and `X`.
+      have ha₀ : a = 0 := ih hK (show Ext.{w} (kernel f) Y (n + 1) from a)
+      have he₀ : hS.extClass.comp a hd = 0 := by simp only [ha₀, Ext.comp_zero]
+      exact ha.symm.trans he₀
+  · exact fun Y hY ↦ positiveExtRightOrthogonal_iff.1 hY 0
+
+/-- Degree-one left orthogonality implies vanishing in all positive degrees if every
+higher extension by an object satisfying `P` pushes forward to zero along a monomorphism
+whose cokernel satisfies `P`. -/
+theorem extLeftOrthogonal_one_eq_positiveExtLeftOrthogonal_of_exists_mono
+    (h : ∀ (n : ℕ) {X Y : C}, P Y → ∀ e : Ext.{w} X Y (n + 2),
+      ∃ (Z : C) (f : Y ⟶ Z), Mono f ∧ P (cokernel f) ∧ e.comp (Ext.mk₀ f) (add_zero _) = 0) :
+    P.extLeftOrthogonal 1 = P.positiveExtLeftOrthogonal := by
+  apply le_antisymm
+  · intro X hX
+    refine positiveExtLeftOrthogonal_iff.2 fun n ↦ ?_
+    induction n with
+    | zero => exact hX
+    | succ n ih =>
+      intro Y hY e
+      obtain ⟨Z, f, _, hK, hf⟩ := h n hY e
+      let hS := cokernelSequence_shortExact f
+      have hd : n + 1 + 1 = n + 2 := Nat.add_assoc n 1 1
+      obtain ⟨a, ha⟩ := Ext.covariant_sequence_exact₁ X hS e hf hd
+      -- The first and last terms of the cokernel sequence are `Y` and `cokernel f`.
+      have ha₀ : a = 0 := ih hK (show Ext.{w} X (cokernel f) (n + 1) from a)
+      have he₀ : a.comp hS.extClass hd = 0 := by simp only [ha₀, Ext.zero_comp]
+      exact ha.symm.trans he₀
+  · exact fun X hX ↦ positiveExtLeftOrthogonal_iff.1 hX 0
 
 /-- Every projective object lies in the positive `Ext`-left-orthogonal of `P`. -/
 theorem positiveExtLeftOrthogonal_of_projective (X : C) [Projective X] :

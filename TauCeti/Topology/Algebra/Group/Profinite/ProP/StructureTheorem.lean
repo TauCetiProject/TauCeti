@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.CompactModule
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.Group.Prod
-import TauCeti.Algebra.Module.DiscreteValuationRing
+import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!

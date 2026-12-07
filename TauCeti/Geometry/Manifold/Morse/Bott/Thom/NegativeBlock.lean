@@ -405,12 +405,13 @@ private theorem nonempty_homotopy_gaugeDiscSpherePairMap_comp_thomPairMapOfFiber
 /-- **Composing a Morse–Bott normal form with a fibrewise linear map changes its characteristic map
 on homology by the negative block.** Let `i` be a compact nondegenerate critical submanifold of a
 smooth function `f` on a boundaryless manifold, with a smooth fibre metric `g` on its normal bundle,
-whose negative normal spaces have continuous local frames of size `r`, so that they form a vector
-bundle `ν⁻` of rank `r`. Let `Θ` be a map from the total space of the normal bundle to `M`,
-continuous on an open neighbourhood `O` of the zero section, with `f (Θ x) = c + ½ Hessₛ (x, x)` on
-`O`. Let `L` be a fibrewise linear map of the normal bundle, continuous on the total space, with
-`Hessₛ (L v, L v) = Hessₛ (v, v)` for the negative normal vectors `v`, and let `A` be its negative
-block (`negativeBlockContinuousLinearEquiv`), a fibrewise automorphism of `ν⁻`.
+whose negative normal spaces have continuous local frames indexed by a finite type `κ`, so that
+they form a vector bundle `ν⁻` of rank `|κ|`. Let `Θ` be a map from the total space of the
+normal bundle to `M`, continuous on an open neighbourhood `O` of the zero section, with
+`f (Θ x) = c + ½ Hessₛ (x, x)` on `O`. Let `L` be a fibrewise linear map of the normal bundle,
+continuous on the total space, with `Hessₛ (L v, L v) = Hessₛ (v, v)` for the negative normal
+vectors `v`, and let `A` be its negative block (`negativeBlockContinuousLinearEquiv`), a fibrewise
+automorphism of `ν⁻`.
 
 Then there is a `δ > 0` such that `Θ` and `Θ ∘ L` are defined on the negative disc bundle `D_δ`,
 with values of `Θ ∘ L` taken on `O`, and for every `0 < ε ≤ δ` the characteristic maps
@@ -433,10 +434,11 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_comp_eq [T2Spac
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
     (g : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
+    {κ : Type*} [Finite κ]
     (hV : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g.toRiemannianMetric))
+      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g.toRiemannianMetric))
     {c : ℝ} {Θ : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) → M}
     {O : Set (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)}
     (hO : letI := i.normalSpaceFiberBundle hn hdim
@@ -454,7 +456,7 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_comp_eq [T2Spac
         h.normalHessian hn s (L s v) (L s v) = h.normalHessian hn s v v) :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
     ∃ δ > 0, h.negativeDiscBundle hn P g.toRiemannianMetric δ ⊆ O ∧
       (∀ v ∈ h.negativeDiscBundle hn P g.toRiemannianMetric δ,
         TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) v.proj
@@ -470,26 +472,27 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_comp_eq [T2Spac
         (hΘLf : ∀ x ∈ h.negativeDiscBundle hn P g.toRiemannianMetric ε,
           f (Θ (TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) x.proj
             (L x.proj x.snd))) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
-        (hρ : IsFiberGauge (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε))
+        (hρ : IsFiberGauge (h.negativeNormalGauge hn g.toRiemannianMetric (κ → ℝ) ε))
         {C : Type v} [Category.{w} C] [HasCoproducts.{u} C] [Abelian C] (R : C) (n : ℕ),
         letI := hV.fiberBundle
+        haveI := Fintype.ofFinite κ
         haveI := hV.vectorBundle
         haveI := isIso_singularHomologyMap_gaugeDiscSpherePairMap hρ R n
         TopPair.singularHomologyMap
-            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (Fin r → ℝ) hε hΘLc hΘLf) R n =
+            (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (κ → ℝ) hε hΘLc hΘLf) R n =
           TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n ≫
             TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id S)
               (h.continuous_negativeBlockContinuousLinearEquiv hn (fun s ↦ hfs (i s)) hdim g hLc
                 (fun s v hv hv0 ↦ (hLH s v hv).trans_lt
                   (h.normalHessian_apply_self_neg_of_mem_negativeNormalSpace hn _ hv hv0))
-                (Fin r → ℝ))) R n ≫
+                (κ → ℝ))) R n ≫
               inv (TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n) ≫
                 TopPair.singularHomologyMap
-                  (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (Fin r → ℝ) hε hΘc hΘf')
+                  (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (κ → ℝ) hε hΘc hΘf')
                   R n := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
-  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+  let := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
   let T : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) →
       TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn :=
     fun v ↦ TotalSpace.mk' P v.proj (L v.proj v.snd)
@@ -512,15 +515,16 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_comp_eq [T2Spac
     (hLH v.proj v.snd
       (IsCriticalSubmanifold.mem_negativeNormalSpace_of_mem_negativeDiscBundle hn hv)).le
   let := hV.fiberBundle
+  have := Fintype.ofFinite κ
   have := hV.vectorBundle
   have := isIso_singularHomologyMap_gaugeDiscSpherePairMap hρ R n
   -- `ψ_{Θ ∘ L}` is homotopic to `σ ≫ ψ_Θ`, and `j ≫ A` to `σ ≫ j`, for the rescaling `σ`.
-  obtain ⟨G₁⟩ := h.nonempty_homotopy_negativeDiscRescale_comp hn hfs hdim g (Fin r → ℝ)
-    (Fin r → ℝ) hε (T := T) hLc.continuousOn hTH hΘc hΘf' _
+  obtain ⟨G₁⟩ := h.nonempty_homotopy_negativeDiscRescale_comp hn hfs hdim g (κ → ℝ)
+    (κ → ℝ) hε (T := T) hLc.continuousOn hTH hΘc hΘf' _
     (IsCriticalSubmanifold.coe_negativeDiscCharacteristicMap_fst_apply hn _ _ _ hε hΘLc hΘLf)
     H hH₀ hH₁ hHf
   obtain ⟨G₂⟩ := h.nonempty_homotopy_gaugeDiscSpherePairMap_comp_thomPairMapOfFiberwise hn hfs
-    hdim g hV (Fin r → ℝ) hε hLc hTH _ (coe_negativeBlockContinuousLinearEquiv_apply hn _) hρ hρ
+    hdim g hV (κ → ℝ) hε hLc hTH _ (coe_negativeBlockContinuousLinearEquiv_apply hn _) hρ hρ
   have h₂ := G₂.congr_singularHomologyMap R n
   rw [TopPair.singularHomologyMap_comp, TopPair.singularHomologyMap_comp] at h₂
   rw [G₁.congr_singularHomologyMap R n, TopPair.singularHomologyMap_comp, reassoc_of% h₂,

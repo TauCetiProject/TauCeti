@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ChainPrimeGain
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.PrimeGain
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeAdicGain
 
 /-!

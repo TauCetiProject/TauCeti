@@ -46,7 +46,9 @@ matching lower bound, and together the two give the bound on `sup |u|` in terms 
 
 Only the lower ellipticity bound is used, so a coefficient field with
 `TauCeti.PDE.UniformlyEllipticOn (interior K) a λ Λ` supplies the hypotheses through
-`UniformlyEllipticOn.pos` and `UniformlyEllipticOn.lower_bound`.
+`UniformlyEllipticOn.pos` and `UniformlyEllipticOn.lower_bound`. The same principles with a
+positive function `λ` in place of the constant, under the structural condition `‖b‖ ≤ β λ`, are in
+`TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.VariableEllipticity`.
 
 The Laplacian is the case `a = 1`, treated in
 `TauCeti.Analysis.InnerProductSpace.Laplacian.LowerOrderMaximumPrinciple`. The weak maximum
@@ -79,6 +81,8 @@ compares `u` with `m + (F / λ) (exp (α d) - exp (α (⟪e, ·⟫ - s)))`, wher
   a strict subsolution of `L`, with an explicit lower bound for `L w`.
 * `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_add_smul`,
   `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_neg`: linearity of `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v`.
+* `TauCeti.PDE.sum_smul_mul_fderiv_fderiv_add_fderiv_smul`: homogeneity of `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v`
+  in its coefficients.
 * `TauCeti.PDE.sum_mul_fderiv_fderiv_const_mul`: the principal part commutes with multiplication
   by a constant.
 * `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_norm_sq`: the operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v`
@@ -294,6 +298,16 @@ theorem sum_mul_fderiv_fderiv_add_fderiv_neg (A : Matrix ι ι ℝ)
       (EuclideanSpace.single j 1) + fderiv ℝ f x v) := by
   have h : fderiv ℝ (-f) = -fderiv ℝ f := funext fun _ ↦ fderiv_neg
   simp only [h, fderiv_neg, _root_.neg_apply, mul_neg, Finset.sum_neg_distrib, neg_add]
+
+/-- The operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` is homogeneous in its coefficients: scaling `A` and `v` by
+`r` scales its value by `r`. -/
+theorem sum_smul_mul_fderiv_fderiv_add_fderiv_smul (A : Matrix ι ι ℝ)
+    (f : EuclideanSpace ℝ ι → ℝ) (r : ℝ) (x v : EuclideanSpace ℝ ι) :
+    ∑ i, ∑ j, (r • A) i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+      (EuclideanSpace.single j 1) + fderiv ℝ f x (r • v) =
+    r * (∑ i, ∑ j, A i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+      (EuclideanSpace.single j 1) + fderiv ℝ f x v) := by
+  simp only [Matrix.smul_apply, smul_eq_mul, map_smul, mul_add, Finset.mul_sum, mul_assoc]
 
 /-- The operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ` commutes with multiplication by a constant. -/
 theorem sum_mul_fderiv_fderiv_const_mul (A : Matrix ι ι ℝ) (u : EuclideanSpace ℝ ι → ℝ)
@@ -868,7 +882,7 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {c f : EuclideanSpace ℝ ι → ℝ} {lam β F : ℝ} (hlam : 0 < lam)
     (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
-    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0) (hβ : 0 ≤ β) (hF : 0 ≤ F)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0)
     (hcont : ContinuousOn f (closure Ω)) (hcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 f x)
     (hL : ∀ ⦃x⦄, x ∈ Ω →
       |∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
@@ -877,9 +891,12 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero
     ∀ ⦃x⦄, x ∈ closure Ω →
       |f x| ≤ (Real.exp ((β / lam + 1) * Metric.diam (closure Ω)) - 1) / lam * F := by
   intro x hx
+  -- `Ω` is nonempty, so `β` and `F` are nonnegative.
+  obtain ⟨y, hy⟩ : Ω.Nonempty := closure_nonempty_iff.1 ⟨x, hx⟩
   have h := abs_le_add_of_abs_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_abs_le_frontier
     (c := -c) (M := 0) hΩ.isCompact_closure hlam (fun _ hy ↦ ha (hint ▸ hy))
-    (fun _ hy ↦ hb (hint ▸ hy)) (fun _ hy ↦ neg_nonneg.2 (hc (hint ▸ hy))) hβ hF hcont
+    (fun _ hy ↦ hb (hint ▸ hy)) (fun _ hy ↦ neg_nonneg.2 (hc (hint ▸ hy)))
+    ((norm_nonneg _).trans (hb hy)) ((abs_nonneg _).trans (hL hy)) hcont
     (fun _ hy ↦ hcd (hint ▸ hy))
     (fun _ hy ↦ by simpa only [Pi.neg_apply, neg_mul, sub_neg_eq_add] using hL (hint ▸ hy))
     (fun _ hy ↦ by rw [hbdry (frontier_closure_subset hy), abs_zero]) hx
@@ -901,7 +918,7 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f : EuclideanSpace ℝ ι → ℝ} {lam β F : ℝ}
     (hlam : 0 < lam)
     (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
-    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0) (hβ : 0 ≤ β) (hF : 0 ≤ F)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0)
     (hf : ContDiffOn ℝ 2 f Ω)
     (hL : ∀ ⦃x⦄, x ∈ Ω →
       |∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
@@ -925,7 +942,7 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto
     · rw [Set.piecewise_eq_of_notMem _ _ _ (hfr hz.2)]
       exact tendsto_const_nhds
   have h := abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero_frontier
-    hΩ hint hlam ha hb hc hβ hF hg
+    hΩ hint hlam ha hb hc hg
     (fun y hy ↦ (hf.contDiffAt (hΩo.mem_nhds hy)).congr_of_eventuallyEq (hgf hy))
     (fun y hy ↦ by
       rw [(hgf hy).fderiv.fderiv_eq, (hgf hy).fderiv_eq, (hgf hy).eq_of_nhds]

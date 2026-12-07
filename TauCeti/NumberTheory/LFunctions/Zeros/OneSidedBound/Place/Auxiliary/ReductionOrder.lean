@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
+public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LogCard
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
@@ -14,6 +15,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TowerDegreeBounds
 import TauCeti.NumberTheory.ModularForms.ThetaLift.ChosenGroupOrder
 import TauCeti.NumberTheory.NumberField.Ideal.LogNorm
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
 /-!
 # The order of the auxiliary reduction group
@@ -22,17 +24,22 @@ At the auxiliary places, the product of the finite general linear group orders b
 orders of class stabilizers that inject into this product. Its logarithm also controls the
 cost of scaling a projection by the group order. For these upper bounds the rational ideal
 `(p₀p₁)` already bounds the product of the selected residue-field sizes; a precise factorization
-of the auxiliary ideal is not needed.
+of the auxiliary ideal is not needed. For the passage to a product of completions, the chosen
+places and their conjugates give exactly the support of the auxiliary modulus. This identifies
+the places outside which the reciprocal level is integral. The corresponding integrality step is
+`New.Filling.inv_ideleM_mem_integralOff` in
+[lsernau/grh-lean, `New/Spanning/Unfolding/Moments.lean`][moments].
 
 The polynomial bound is that of `New.Data.log_chosenGroupOrder_le` in
 [lsernau/grh-lean, `grh/src/New/UpperBound/Objects/LiftChains.lean`][short-proof].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/LiftChains.lean
+[moments]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/Moments.lean
 -/
 
 public noncomputable section
 
-open Ideal IsDedekindDomain Matrix Module NumberField Real
+open Ideal IsDedekindDomain Matrix Module NumberField NumberField.IsCMField Real
 open scoped NumberField
 
 namespace TauCeti.OneSidedBound.AdmissibleData
@@ -46,6 +53,36 @@ theorem natCast_mem_of_mem_auxiliaryPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
     (hw : w ∈ D.auxiliaryPrimePlaces) : ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ w.asIdeal := by
   rw [Nat.cast_mul, ← D.auxiliaryLevelFactor_mul]
   exact w.asIdeal.mul_mem_right _ (D.mem_auxiliaryPrimePlaces_iff.mp hw)
+
+/-- The primes of the rational auxiliary modulus are exactly the chosen auxiliary primes
+and their conjugates. This identifies the places needed to localize at the auxiliary level. -/
+theorem mem_conjClosure_auxiliaryPrimePlaces_iff {w : HeightOneSpectrum (𝓞 E)} :
+    w ∈ conjClosure D.auxiliaryPrimePlaces ↔ ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ w.asIdeal := by
+  let z : 𝓞 E := D.auxiliaryLevelFactor
+  have hconj : ringOfIntegersComplexConj E z =
+      algebraMap (𝓞 P.baseField) (𝓞 E) D.πM := by
+    apply RingOfIntegers.ext
+    rw [coe_ringOfIntegersComplexConj]
+    simp [z, auxiliaryLevelFactor_def, RingOfIntegers.coe_eq_algebraMap,
+      ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
+      IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
+  rw [Nat.cast_mul, ← D.auxiliaryLevelFactor_mul,
+    Ideal.IsPrime.mul_mem_iff_mem_or_mem w.isPrime]
+  simp only [conjClosure, Set.mem_union, Set.mem_preimage, Finset.mem_coe,
+    D.mem_auxiliaryPrimePlaces_iff]
+  exact or_congr_right ((w.mem_asIdeal_conjPlace_iff z).trans (by rw [hconj]))
+
+/-- The diagonal reciprocal of the auxiliary level is integral outside `S` precisely when
+`S` contains the chosen places and their conjugates. In particular one can work with just
+those completions when admitting this denominator. -/
+theorem inv_auxiliaryModulus_mem_sIntegralAdeles_iff {S : Set (HeightOneSpectrum (𝓞 E))} :
+    algebraMap E (FiniteAdeleRing (𝓞 E) E) ((D.p₀ * D.p₁ : ℕ) : E)⁻¹ ∈
+      FiniteAdeleRing.sIntegralAdeles (𝓞 E) E S ↔ conjClosure D.auxiliaryPrimePlaces ⊆ S := by
+  have hM : ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ≠ 0 := by
+    exact_mod_cast Nat.mul_ne_zero D.prime_p₀.ne_zero D.prime_p₁.ne_zero
+  simpa only [map_natCast, Set.subset_def, Set.mem_ofPred_eq,
+    D.mem_conjClosure_auxiliaryPrimePlaces_iff] using
+    (FiniteAdeleRing.algebraMap_inv_mem_sIntegralAdeles_iff (K := E) (S := S) hM)
 
 private theorem prod_natCard_auxiliaryResidue_le :
     (∏ w : D.auxiliaryPrimePlaces, Nat.card (𝓞 E ⧸ w.val.asIdeal)) ≤
@@ -95,7 +132,7 @@ private theorem twiceTowerDeg_le :
   have hL := D.sixty_four_le_log_b
   have hC : (64 : ℝ) ≤ P.constantBound C := (le_max_left _ _).trans (P.max_le_constantBound C)
   have hdeep : (10 : ℝ) ^ 7 ≤ log (log (D.b : ℝ)) := by linarith only [D.constant_le, hC]
-  have hxx₁ := D.x_le_x₁_and_x₁_le_b.1
+  have hxx₁ : x ≤ D.x₁ := D.x_le_x₁_and_x₁_le_b.1
   have hscale : log (x : ℝ) ^ 6 ≤ log (D.b : ℝ) :=
     (pow_le_pow_left₀ (log_natCast_nonneg x)
       (log_le_log (Nat.cast_pos.mpr D.x_pos) (Nat.cast_le.mpr hxx₁)) 6).trans D.log_x₁_pow_le

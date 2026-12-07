@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Data.Fintype.Prod
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.Algebra.Ring.Involution
 
 /-!
@@ -250,12 +251,7 @@ theorem map_mul_add_mul_of_isSelfAdjoint
     [NonUnitalNonAssocSemiring B] [IsCancelAdd B] (f : A →+ B)
     (hf : ∀ x, IsSelfAdjoint x → f (x * x) = f x * f x)
     {x y : A} (hx : IsSelfAdjoint x) (hy : IsSelfAdjoint y) :
-    f (x * y + y * x) = f x * f y + f y * f x := by
-  have h := hf (x + y) (hx.add hy)
-  simp only [add_mul, mul_add, map_add, hf x hx, hf y hy] at h
-  rw [map_add]
-  -- Collect the two common square terms on the left before cancelling them.
-  apply add_left_cancel (a := f x * f x + f y * f y)
-  convert h using 1 <;> ac_rfl
+    f (x * y + y * x) = f x * f y + f y * f x :=
+  AddHomClass.map_mul_add_mul_of_map_mul_self f (hf x hx) (hf y hy) (hf (x + y) (hx.add hy))
 
 end AddMonoidHom

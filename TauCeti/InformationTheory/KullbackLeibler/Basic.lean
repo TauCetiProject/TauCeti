@@ -23,6 +23,9 @@ divergence.
   the two real singleton masses.
 * `MeasureTheory.Measure.klDiv_map_measurableEquiv`: relative entropy between σ-finite measures
   is invariant under a measurable equivalence.
+* `MeasureTheory.Measure.toReal_klDiv_withDensity_ofReal`: the relative entropy of the measure
+  with an a.e. nonnegative integrable real density `h` with respect to a finite measure is the
+  integral of `InformationTheory.klFun ∘ h`.
 * `TauCeti.integrable_llr_of_ae_le`: for finite measures `μ ≪ ν`, the log-likelihood ratio
   `llr μ ν` is `μ`-integrable as soon as it is bounded above by a `μ`-integrable function.
 * `TauCeti.ae_llr_le_log_of_le_smul`, `TauCeti.klDiv_ne_top_of_le_smul`: for `μ ≤ c • ν`, the
@@ -70,6 +73,19 @@ theorem klDiv_map_measurableEquiv (μ ν : Measure α) [SigmaFinite μ] [SigmaFi
       klDiv_of_ac_of_integrable hac hi, integral_map_equiv, integral_congr_ae hllr]
     simp [measureReal_def, e.map_apply]
   · rw [klDiv_of_not_integrable hi, klDiv_of_not_integrable (mt hint.1 hi)]
+
+/-- The relative entropy of the measure with an a.e. nonnegative integrable real density `h` with
+respect to a finite measure `μ` is `∫ (h log h + 1 - h) dμ`, the integral of
+`InformationTheory.klFun ∘ h`. When this integral diverges, both sides are `0`. -/
+theorem toReal_klDiv_withDensity_ofReal {μ : Measure α} [IsFiniteMeasure μ] {h : α → ℝ}
+    (hh : 0 ≤ᵐ[μ] h) (hhi : Integrable h μ) :
+    (klDiv (μ.withDensity fun x ↦ ENNReal.ofReal (h x)) μ).toReal = ∫ x, klFun (h x) ∂μ := by
+  have : IsFiniteMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (h x)) :=
+    isFiniteMeasure_withDensity_ofReal hhi.2
+  rw [toReal_klDiv_eq_integral_klFun (withDensity_absolutelyContinuous _ _)]
+  refine integral_congr_ae ?_
+  filter_upwards [rnDeriv_withDensity₀ μ hhi.aemeasurable.ennreal_ofReal, hh] with x hx hx0
+  rw [hx, ENNReal.toReal_ofReal hx0]
 
 end MeasureTheory.Measure
 

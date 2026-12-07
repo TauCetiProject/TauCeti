@@ -35,6 +35,9 @@ invariant of `B`.
 ## Main results
 
 * `Module.Flat.of_isBezout`: every torsion-free module over a Bézout domain is flat.
+* `Module.IsTorsionFree.of_flat_localization`: if the localization of an `R`-algebra `S` at a
+  submonoid of nonzerodivisors is flat over `R`, for instance étale, then `S` is torsion free over
+  `R`.
 * `LinearMap.isTorsionFree_quotient_range_iff_forall_isMaximal`: the cokernel of `f` is
   torsion-free if and only if, for every maximal ideal `p`, every element of the kernel of
   `f.baseChange (R ⧸ p)` comes from `ker f`.
@@ -56,6 +59,14 @@ instance Module.Flat.of_isBezout {R M : Type*} [CommRing R] [IsDomain R] [IsBezo
     [AddCommGroup M] [Module R M] [Module.IsTorsionFree R M] : Module.Flat R M :=
   Module.Flat.flat_iff_torsion_eq_bot_of_isBezout.mpr
     (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
+
+/-- If an `R`-algebra `S` is localized at a submonoid `M` of nonzerodivisors and `S_M` is flat over
+`R`, for instance étale, then `S` is torsion free over `R`: it embeds in `S_M`. -/
+theorem Module.IsTorsionFree.of_flat_localization {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] {M : Submonoid S} (hM : M ≤ nonZeroDivisors S)
+    [Module.Flat R (Localization M)] : Module.IsTorsionFree R S :=
+  let g := IsScalarTower.toAlgHom R S (Localization M)
+  Function.Injective.moduleIsTorsionFree g (IsLocalization.injective _ hM) (map_smul g)
 
 open TensorProduct
 

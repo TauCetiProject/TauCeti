@@ -123,8 +123,7 @@ theorem covariantDerivative_mpullback_gaugeMap_inv_gaugeAction
     rw [SmoothForm.coe_mpullback, ← mpullback_comp_at hs'
       (((contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)) _).mdifferentiableAt
         (by simp)), hs's, ← Function.comp_assoc]
-    congr 1
-    funext y
+    refine congrArg (fun g ↦ mpullback (F := EG) IB (IB.prod IG) g A.val x) (funext fun y ↦ ?_)
     rw [Function.comp_apply, Function.comp_apply, ← coe_gaugeDiffeomorph, ← coe_gaugeDiffeomorph,
       ← gaugeDiffeomorph_symm, Diffeomorph.symm_apply_apply]
   -- Both sides are the class of the same coefficient, in the frame `s'`.

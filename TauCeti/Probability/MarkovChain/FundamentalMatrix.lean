@@ -5,7 +5,7 @@ Authors: Claude Code
 -/
 module
 
-public import TauCeti.Probability.Kernel.Matrix.Transition
+public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.Kernel.Reachability
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
@@ -18,7 +18,7 @@ stationary matrix `Π` (every row equal to `π`), the fundamental matrix is
 the functions of `π`-mean zero, which makes it the matrix through which the solutions of the
 Poisson equation `g - P g = f - E_π f` and the asymptotic variance of the chain are expressed.
 Aldous and Fill introduce it as the (Cesàro) sum of the series `Σ_t (P ^ t - Π)`; this file
-develops its algebraic identities.
+develops its algebraic identities and solves the Poisson equation with it.
 
 The matrix `1 - P + Π` is invertible as soon as `κ` is Markov and irreducible and `π` is a nonzero
 finite measure; stationarity of `π` is not needed for this. Indeed, if `(1 - P + Π) v = 0`, then
@@ -26,11 +26,16 @@ finite measure; stationarity of `π` is not needed for this. Indeed, if `(1 - P 
 minimum, hence zero; so `v` is harmonic (`P v = v`), therefore constant by the maximum principle
 for irreducible chains (`transitionMatrix_mulVec_eq_self_iff`), and its `π`-mean vanishes.
 
-When `π` is moreover a stationary probability, `Z` kills the constants (its rows sum to `0`),
-`π Z = 0`, and `(1 - P) Z = Z (1 - P) = 1 - Π`. These identities use only that `P` is
-row-stochastic, that `π` is a stationary probability and that `1 - P + Π` is invertible, and are
-stated under exactly these hypotheses. Where `1 - P + Π` is singular, Mathlib's inverse is `0` and
-`Z = -Π` (`fundamentalMatrix_of_not_isUnit`).
+If `1 - P + Π` is invertible and `π` is an invariant probability, then `π Z = 0` even for
+a non-Markov kernel. If the kernel is Markov, `Z` also kills the constants (its rows sum to
+`0`) and `(1 - P) Z = Z (1 - P) = 1 - Π`. Where `1 - P + Π` is singular, Mathlib's inverse
+is `0` and `Z = -Π` (`fundamentalMatrix_of_not_isUnit`).
+
+Under the same hypotheses, the equation `g - P g = h` is solvable exactly when `E_π h = 0`, and the
+solutions of the Poisson equation `g - P g = f - E_π f` are exactly the functions `Z f + c` with
+`c` constant: `Z f` is a solution because `(1 - P) Z = 1 - Π`, and the difference of two
+solutions is fixed by `P`, hence constant because `Z (1 - P) = 1 - Π`. The lazy chain, with
+transition matrix `(1 + P) / 2`, has fundamental matrix `2 Z`.
 
 ## Main declarations
 
@@ -38,12 +43,22 @@ stated under exactly these hypotheses. Where `1 - P + Π` is singular, Mathlib's
   transition matrix of an irreducible Markov kernel are the constants.
 * `ProbabilityTheory.Kernel.isUnit_one_sub_transitionMatrix_add_stationaryMatrix`: `1 - P + Π`
   is invertible for an irreducible Markov kernel and a nonzero finite measure.
+* `ProbabilityTheory.Kernel.Invariant.smul_stationaryMatrix_mul_inv` and
+  `ProbabilityTheory.Kernel.Invariant.stationaryMatrix_mul_inv`: left multiplication of
+  `(1 - P + Π)⁻¹` by `Π` gives `Π` after scaling by the total mass of the invariant measure,
+  or without scaling for an invariant probability measure.
 * `ProbabilityTheory.Kernel.fundamentalMatrix`: the fundamental matrix `Z = (1 - P + Π)⁻¹ - Π`.
 * `ProbabilityTheory.Kernel.one_sub_transitionMatrix_mul_fundamentalMatrix` and
   `ProbabilityTheory.Kernel.fundamentalMatrix_mul_one_sub_transitionMatrix`:
   `(1 - P) Z = Z (1 - P) = 1 - Π`.
 * `ProbabilityTheory.Kernel.fundamentalMatrix_mulVec_const` and
   `ProbabilityTheory.Kernel.vecMul_fundamentalMatrix`: `Z` has row sums `0` and `π Z = 0`.
+* `ProbabilityTheory.Kernel.sub_transitionMatrix_mulVec_eq_iff`: the solutions of the Poisson
+  equation `g - P g = f - E_π f` are the functions `Z f + c`. Its solvability criterion,
+  `ProbabilityTheory.Kernel.exists_sub_transitionMatrix_mulVec_eq_iff`, is in
+  `TauCeti.Probability.MarkovChain.PoissonEquation`.
+* `ProbabilityTheory.Kernel.fundamentalMatrix_lazyKernel`: the lazy chain has fundamental
+  matrix `2 Z`.
 
 ## References
 
@@ -159,7 +174,35 @@ theorem fundamentalMatrix_of_not_isUnit {κ : Kernel S S} {π : Measure S}
   rw [fundamentalMatrix_def, Matrix.nonsing_inv_apply_not_isUnit _
     (by rwa [← Matrix.isUnit_iff_isUnit_det]), zero_sub]
 
+/-- Where `1 - P + Π` is singular, the fundamental matrix sends every function `f` to the constant
+function `-E_π f`. -/
+theorem fundamentalMatrix_mulVec_of_not_isUnit {κ : Kernel S S} {π : Measure S}
+    [IsFiniteMeasure π] (h : ¬IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (f : S → ℝ) :
+    κ.fundamentalMatrix π *ᵥ f = fun _ => -∫ x, f x ∂π := by
+  ext x
+  simp [fundamentalMatrix_of_not_isUnit h, Matrix.neg_mulVec]
+
 section Identities
+
+/-- For a finite invariant measure `π` with `1 - P + Π` invertible, multiplying its inverse on
+the left by `Π` and scaling by the total mass of `π` gives `Π`. -/
+theorem Invariant.smul_stationaryMatrix_mul_inv
+    {κ : Kernel S S} {π : Measure S} [IsFiniteMeasure π] (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
+    π.real Set.univ • (π.stationaryMatrix * (1 - κ.transitionMatrix + π.stationaryMatrix)⁻¹) =
+      π.stationaryMatrix := by
+  rw [← Matrix.smul_mul, ← Measure.stationaryMatrix_mul_stationaryMatrix,
+    ← hπ.stationaryMatrix_mul_one_sub_transitionMatrix_add_stationaryMatrix]
+  exact Matrix.mul_nonsing_inv_cancel_right _ _ ((Matrix.isUnit_iff_isUnit_det _).mp hA)
+
+/-- For an invariant probability measure, `Π (1 - P + Π)⁻¹ = Π` whenever `1 - P + Π`
+is invertible. -/
+theorem Invariant.stationaryMatrix_mul_inv
+    {κ : Kernel S S} {π : Measure S} [IsProbabilityMeasure π] (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
+    π.stationaryMatrix * (1 - κ.transitionMatrix + π.stationaryMatrix)⁻¹ =
+      π.stationaryMatrix := by
+  simpa only [probReal_univ, one_smul] using hπ.smul_stationaryMatrix_mul_inv hA
 
 variable {κ : Kernel S S} {π : Measure S} [IsProbabilityMeasure π]
 
@@ -167,12 +210,6 @@ variable {κ : Kernel S S} {π : Measure S} [IsProbabilityMeasure π]
 private theorem one_sub_add_mul_stationaryMatrix [IsMarkovKernel κ] :
     (1 - κ.transitionMatrix + π.stationaryMatrix) * π.stationaryMatrix = π.stationaryMatrix := by
   rw [add_mul, sub_mul, one_mul, transitionMatrix_mul_stationaryMatrix,
-    Measure.stationaryMatrix_mul_self, sub_self, zero_add]
-
-/-- `Π (1 - P + Π) = Π` for a finite kernel and an invariant probability measure. -/
-private theorem stationaryMatrix_mul_one_sub_add [IsFiniteKernel κ] (hπ : κ.Invariant π) :
-    π.stationaryMatrix * (1 - κ.transitionMatrix + π.stationaryMatrix) = π.stationaryMatrix := by
-  rw [mul_add, mul_sub, mul_one, hπ.stationaryMatrix_mul_transitionMatrix,
     Measure.stationaryMatrix_mul_self, sub_self, zero_add]
 
 /-- The fundamental matrix annihilates the stationary matrix from the right: `Z Π = 0`. -/
@@ -186,13 +223,11 @@ theorem fundamentalMatrix_mul_stationaryMatrix [IsMarkovKernel κ]
 
 /-- For an invariant probability measure, the fundamental matrix annihilates the stationary
 matrix from the left: `Π Z = 0`. -/
-theorem stationaryMatrix_mul_fundamentalMatrix [IsFiniteKernel κ] (hπ : κ.Invariant π)
+theorem stationaryMatrix_mul_fundamentalMatrix (hπ : κ.Invariant π)
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
     π.stationaryMatrix * κ.fundamentalMatrix π = 0 := by
-  have h := Matrix.mul_nonsing_inv_cancel_right _ π.stationaryMatrix
-    ((Matrix.isUnit_iff_isUnit_det _).mp hA)
-  rw [stationaryMatrix_mul_one_sub_add hπ] at h
-  rw [fundamentalMatrix_def, mul_sub, h, Measure.stationaryMatrix_mul_self, sub_self]
+  rw [fundamentalMatrix_def, mul_sub, hπ.stationaryMatrix_mul_inv hA,
+    Measure.stationaryMatrix_mul_self, sub_self]
 
 /-- The fundamental matrix kills the constant functions; equivalently, its rows sum to `0`. -/
 theorem fundamentalMatrix_mulVec_const [IsMarkovKernel κ]
@@ -204,7 +239,7 @@ theorem fundamentalMatrix_mulVec_const [IsMarkovKernel κ]
 
 /-- For an invariant probability measure `π`, the row vector of `π` is annihilated by the
 fundamental matrix: `π Z = 0`. -/
-theorem vecMul_fundamentalMatrix [IsFiniteKernel κ] (hπ : κ.Invariant π)
+theorem vecMul_fundamentalMatrix (hπ : κ.Invariant π)
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
     (fun x => π.real {x}) ᵥ* κ.fundamentalMatrix π = 0 := by
   have hmass : (fun x => π.real {x}) ᵥ* π.stationaryMatrix = fun x => π.real {x} := by
@@ -219,12 +254,11 @@ theorem one_sub_transitionMatrix_mul_fundamentalMatrix [IsMarkovKernel κ] (hπ 
     (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
     (1 - κ.transitionMatrix) * κ.fundamentalMatrix π = 1 - π.stationaryMatrix := by
   have hdet := (Matrix.isUnit_iff_isUnit_det _).mp hA
-  have hstatA := Matrix.mul_nonsing_inv_cancel_right _ π.stationaryMatrix hdet
-  rw [stationaryMatrix_mul_one_sub_add hπ] at hstatA
   have hP : 1 - κ.transitionMatrix =
       (1 - κ.transitionMatrix + π.stationaryMatrix) - π.stationaryMatrix := by abel
   rw [hP, fundamentalMatrix_def, sub_mul, mul_sub, mul_sub, Matrix.mul_nonsing_inv _ hdet,
-    one_sub_add_mul_stationaryMatrix, hstatA, Measure.stationaryMatrix_mul_self]
+    one_sub_add_mul_stationaryMatrix, hπ.stationaryMatrix_mul_inv hA,
+    Measure.stationaryMatrix_mul_self]
   abel
 
 /-- For a Markov kernel with a stationary probability `π` such that `1 - P + Π` is invertible,
@@ -238,9 +272,118 @@ theorem fundamentalMatrix_mul_one_sub_transitionMatrix [IsMarkovKernel κ] (hπ 
   have hP : 1 - κ.transitionMatrix =
       (1 - κ.transitionMatrix + π.stationaryMatrix) - π.stationaryMatrix := by abel
   rw [hP, fundamentalMatrix_def, sub_mul, mul_sub, mul_sub, Matrix.nonsing_inv_mul _ hdet, hAstat,
-    stationaryMatrix_mul_one_sub_add hπ, Measure.stationaryMatrix_mul_self]
+    hπ.stationaryMatrix_mul_one_sub_transitionMatrix_add_stationaryMatrix,
+    Measure.stationaryMatrix_mul_self]
   abel
 
 end Identities
+
+/-! ### The Poisson equation -/
+
+section Poisson
+
+variable {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π]
+
+omit [IsMarkovKernel κ] in
+/-- For a stationary probability `π` such that `1 - P + Π` is invertible, the function `Z f` has
+`π`-mean zero. -/
+theorem integral_fundamentalMatrix_mulVec (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (f : S → ℝ) :
+    ∫ x, (κ.fundamentalMatrix π *ᵥ f) x ∂π = 0 := by
+  obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
+  have h := congrFun (Measure.stationaryMatrix_mulVec π (κ.fundamentalMatrix π *ᵥ f)) x
+  rwa [Matrix.mulVec_mulVec, stationaryMatrix_mul_fundamentalMatrix hπ hA, Matrix.zero_mulVec,
+    Pi.zero_apply, eq_comm] at h
+
+/-- The fundamental matrix does not see constants: `Z (f - c) = Z f`. -/
+theorem fundamentalMatrix_mulVec_sub_const
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (f : S → ℝ) (c : ℝ) :
+    κ.fundamentalMatrix π *ᵥ (fun x => f x - c) = κ.fundamentalMatrix π *ᵥ f := by
+  rw [← Pi.sub_def f fun _ => c, Matrix.mulVec_sub, fundamentalMatrix_mulVec_const hA, sub_zero]
+
+/-- `Z f` solves the Poisson equation: `Z f - P (Z f) = f - E_π f`, for a stationary
+probability `π` such that `1 - P + Π` is invertible. -/
+theorem fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) (f : S → ℝ) :
+    κ.fundamentalMatrix π *ᵥ f - κ.transitionMatrix *ᵥ (κ.fundamentalMatrix π *ᵥ f) =
+      f - fun _ => ∫ x, f x ∂π := by
+  have h := congrArg (· *ᵥ f) (one_sub_transitionMatrix_mul_fundamentalMatrix hπ hA)
+  simpa only [← Matrix.mulVec_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec,
+    Measure.stationaryMatrix_mulVec] using h
+
+/-- **The Poisson equation.** For a stationary probability `π` such that `1 - P + Π` is
+invertible (for instance for an irreducible kernel,
+`isUnit_one_sub_transitionMatrix_add_stationaryMatrix`), the solutions `g` of
+`g - P g = f - E_π f` are exactly the functions `Z f + c` with `c` constant. -/
+theorem sub_transitionMatrix_mulVec_eq_iff (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) {f g : S → ℝ} :
+    g - κ.transitionMatrix *ᵥ g = f - (fun _ => ∫ x, f x ∂π) ↔
+      ∃ c : ℝ, g = κ.fundamentalMatrix π *ᵥ f + fun _ => c := by
+  constructor
+  · intro hg
+    -- The difference `w = g - Z f` solves the homogeneous equation `w - P w = 0`, and
+    -- `Z (1 - P) = 1 - Π` turns this into `w = E_π w`.
+    set w := g - κ.fundamentalMatrix π *ᵥ f with hw_def
+    have hw : w - κ.transitionMatrix *ᵥ w = 0 := by
+      have : w - κ.transitionMatrix *ᵥ w = (g - κ.transitionMatrix *ᵥ g) -
+          (κ.fundamentalMatrix π *ᵥ f -
+            κ.transitionMatrix *ᵥ (κ.fundamentalMatrix π *ᵥ f)) := by
+        rw [hw_def, Matrix.mulVec_sub]
+        abel
+      rw [this, hg, fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA, sub_self]
+    have hZ := congrArg (· *ᵥ w) (fundamentalMatrix_mul_one_sub_transitionMatrix hπ hA)
+    simp only [← Matrix.mulVec_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec, hw,
+      Matrix.mulVec_zero, Measure.stationaryMatrix_mulVec] at hZ
+    refine ⟨∫ x, w x ∂π, ?_⟩
+    rw [← sub_eq_zero.mp hZ.symm, hw_def]
+    abel
+  · rintro ⟨c, rfl⟩
+    rw [Matrix.mulVec_add, transitionMatrix_mulVec_const, add_sub_add_right_eq_sub,
+      fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA]
+
+end Poisson
+
+/-! ### The lazy chain -/
+
+section Lazy
+
+variable {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π]
+
+/-- `2 Z + Π` is a right inverse of `1 - P_L + Π` for the lazy chain, whose transition matrix is
+`P_L = (1 + P) / 2`. -/
+private theorem one_sub_transitionMatrix_lazyKernel_add_mul (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
+    (1 - (lazyKernel κ).transitionMatrix + π.stationaryMatrix) *
+      ((2 : ℝ) • κ.fundamentalMatrix π + π.stationaryMatrix) = 1 := by
+  have hL : 1 - (lazyKernel κ).transitionMatrix + π.stationaryMatrix =
+      (2⁻¹ : ℝ) • (1 - κ.transitionMatrix) + π.stationaryMatrix := by
+    rw [transitionMatrix_lazyKernel]
+    module
+  have hP : (1 - κ.transitionMatrix) * π.stationaryMatrix = 0 := by
+    rw [sub_mul, one_mul, transitionMatrix_mul_stationaryMatrix, sub_self]
+  rw [hL]
+  simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, hP,
+    one_sub_transitionMatrix_mul_fundamentalMatrix hπ hA,
+    stationaryMatrix_mul_fundamentalMatrix hπ hA, Measure.stationaryMatrix_mul_self]
+  module
+
+/-- If `1 - P + Π` is invertible for a stationary probability `π`, then so is the corresponding
+matrix of the lazy chain. -/
+theorem isUnit_one_sub_transitionMatrix_lazyKernel_add_stationaryMatrix (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
+    IsUnit (1 - (lazyKernel κ).transitionMatrix + π.stationaryMatrix) :=
+  (Matrix.isUnit_iff_isUnit_det _).mpr
+    (Matrix.isUnit_det_of_right_inverse (one_sub_transitionMatrix_lazyKernel_add_mul hπ hA))
+
+/-- The lazy chain has fundamental matrix `2 Z`, for a stationary probability `π` such that
+`1 - P + Π` is invertible. -/
+theorem fundamentalMatrix_lazyKernel (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
+    (lazyKernel κ).fundamentalMatrix π = (2 : ℝ) • κ.fundamentalMatrix π := by
+  rw [fundamentalMatrix_def,
+    Matrix.inv_eq_right_inv (one_sub_transitionMatrix_lazyKernel_add_mul hπ hA),
+    add_sub_cancel_right]
+
+end Lazy
 
 end ProbabilityTheory.Kernel

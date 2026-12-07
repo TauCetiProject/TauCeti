@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Hamiltonian dynamics under symplectic maps (canonical transformations)
@@ -209,7 +210,8 @@ theorem mfderiv_hamiltonianVectorField_comp (h : σ.IsSymplectomorphism σ' φ) 
     (g : M' → ℝ) (x : M) :
     mfderiv I I' φ x (σ.hamiltonianVectorField (g ∘ φ) x) =
       σ'.hamiltonianVectorField g (φ x) := by
-  rw [hamiltonianVectorField_def, hamiltonianVectorField_def, φ.mvfderiv_comp_diffeomorph hn]
+  rw [hamiltonianVectorField_def, hamiltonianVectorField_def,
+    (φ.isLocalDiffeomorph x).mvfderiv_comp hn]
   exact h.isSymplecticMap.mfderiv_inverse_flat_comp (φ.isInvertible_mfderiv hn (x := x)) _
 
 /-- **The Hamiltonian vector field of a composite with a symplectomorphism** of nonzero order is
@@ -271,8 +273,8 @@ theorem isHamiltonianVectorField_mpullback_iff (h : σ.IsSymplectomorphism σ' �
       σ.eval₂ x (VectorField.mpullback I I' φ V x) w =
         σ'.eval₂ (φ x) (V (φ x)) (mfderiv I I' φ x w) := fun x w ↦ by
     rw [← h.isSymplecticMap.apply x, φ.mfderiv_apply_mpullback hn]
-  simp only [isHamiltonianVectorField_iff, key, φ.mvfderiv_comp_diffeomorph hn,
-    ContinuousLinearMap.comp_apply]
+  simp only [isHamiltonianVectorField_iff, key,
+    fun x ↦ (φ.isLocalDiffeomorph x).mvfderiv_comp hn g, ContinuousLinearMap.comp_apply]
   refine ⟨fun H y u ↦ ?_, fun H x w ↦ H (φ x) _⟩
   obtain ⟨x, rfl⟩ : ∃ x, φ x = y := ⟨φ.symm y, φ.apply_symm_apply y⟩
   obtain ⟨w, rfl⟩ := (φ.isInvertible_mfderiv hn (x := x)).surjective u

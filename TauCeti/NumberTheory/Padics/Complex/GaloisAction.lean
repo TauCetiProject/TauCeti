@@ -7,7 +7,13 @@ module
 
 public import TauCeti.FieldTheory.Galois.IsometricAction
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup
 public import TauCeti.Topology.Algebra.UniformMulAction
+
+import TauCeti.Topology.Algebra.Valued.NormedValued
+import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 
 /-!
 # The Galois action on `ℂ_p`
@@ -56,6 +62,12 @@ its siblings restate them for the action instance search finds.
   continuous extension of `σ`.
 * `PadicComplex.algEquiv_smul_add`, `PadicComplex.algEquiv_smul_mul` and their siblings: the
   ring-automorphism identities for the action of `σ` on `ℂ_p`, in a form `rw` and `simp` can use.
+* `PadicComplex.algEquiv_smul_coe_intermediateField`: every `g ∈ G_L` fixes the image of `L` in
+  `ℂ_p`.
+* `TauCeti.PadicComplexInt.galoisEquiv`,
+  `TauCeti.PadicComplexInt.galoisEquiv_symm_sub_pow_mem_maximalIdeal`: the
+  induced ring automorphism of `𝓞_ℂ_[p]` and extension of a Frobenius congruence from
+  `PadicAlgCl p`.
 
 ## References
 
@@ -121,4 +133,88 @@ theorem algEquiv_smul_inv_smul (x : ℂ_[p]) : σ • σ⁻¹ • x = x :=
 theorem algEquiv_inv_smul_smul (x : ℂ_[p]) : σ⁻¹ • σ • x = x :=
   inv_smul_smul σ x
 
+/-- Every `g : Gal(PadicAlgCl p / L)` fixes the image of `a : L` inside `ℂ_p`. -/
+-- Not `@[simp]` because `UniformSpace.Completion.algEquiv_smul_coe` already simplifies the LHS.
+theorem algEquiv_smul_coe_intermediateField {L : IntermediateField ℚ_[p] (PadicAlgCl p)}
+    (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (a : L) :
+    g • ((a : PadicAlgCl p) : ℂ_[p]) = ((a : PadicAlgCl p) : ℂ_[p]) := by
+  rw [UniformSpace.Completion.algEquiv_smul_coe]
+  simpa [IntermediateField.algebraMap_apply] using
+    congrArg ((↑) : PadicAlgCl p → ℂ_[p]) (g.commutes a)
+
 end PadicComplex
+
+namespace TauCeti.PadicComplexInt
+
+variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
+  [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
+
+/-- The ring automorphism of `𝓞_ℂ_[p]` induced by `σ ∈ Gal(PadicAlgCl p / K)` via isometries on
+`ℂ_[p]`. -/
+noncomputable def galoisEquiv (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    𝓞_ℂ_[p] ≃+* 𝓞_ℂ_[p] :=
+  (MulSemiringAction.toRingEquiv (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) ℂ_[p] σ).restrict
+    𝓞_ℂ_[p].toSubring 𝓞_ℂ_[p].toSubring fun x ↦ by
+      simp only [ValuationSubring.mem_toSubring, PadicComplexInt.mem_iff_norm_le_one,
+        MulSemiringAction.toRingEquiv_apply_apply, IsIsometricSMul.norm_smul]
+
+@[simp]
+theorem galoisEquiv_apply_coe (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : 𝓞_ℂ_[p]) :
+    ((galoisEquiv σ a : 𝓞_ℂ_[p]) : ℂ_[p]) = σ • (a : ℂ_[p]) := by
+  rfl
+
+theorem galoisEquiv_symm_apply_coe (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : 𝓞_ℂ_[p]) :
+    (((galoisEquiv σ).symm a : 𝓞_ℂ_[p]) : ℂ_[p]) = σ⁻¹ • (a : ℂ_[p]) := by
+  rfl
+
+@[simp]
+theorem galoisEquiv_one :
+    galoisEquiv (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) = RingEquiv.refl _ := by
+  ext a
+  simp
+
+@[simp]
+theorem galoisEquiv_mul (σ τ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    galoisEquiv (σ * τ) = (galoisEquiv τ).trans (galoisEquiv σ) := by
+  ext a
+  simp [PadicComplex.algEquiv_mul_smul]
+
+@[simp]
+theorem galoisEquiv_symm (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    (galoisEquiv σ).symm = galoisEquiv σ⁻¹ := by
+  ext a
+  simp [galoisEquiv_symm_apply_coe]
+
+/-- If `σ⁻¹` is a Frobenius for `p ^ n` on the valuation ring of `PadicAlgCl p`, then
+`σ⁻¹(a) - a ^ p ^ n ∈ maximalIdeal 𝓞_ℂ_[p]` for every `a : 𝓞_ℂ_[p]`. -/
+theorem galoisEquiv_symm_sub_pow_mem_maximalIdeal {σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p}
+    {n : ℕ} (hσ : (NormedField.valuation (K := PadicAlgCl p)).valuationSubring.IsFrob
+      (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (p ^ n) σ⁻¹) (a : 𝓞_ℂ_[p]) :
+    (galoisEquiv σ).symm a - a ^ p ^ n ∈ IsLocalRing.maximalIdeal 𝓞_ℂ_[p] := by
+  have hclosed : ∀ y : ℂ_[p], ‖y‖ ≤ 1 → ‖σ⁻¹ • y - y ^ p ^ n‖ < 1 := fun y ↦ by
+    induction y using UniformSpace.Completion.induction_on with
+    | hp =>
+      exact IsUltrametricDist.isClosed_setOf_norm_le_imp_norm_lt
+        ((continuous_const_smul σ⁻¹).sub (continuous_pow (p ^ n))) one_ne_zero 1
+    | ih x =>
+      intro hx
+      have hx' : x ∈ (NormedField.valuation (K := PadicAlgCl p)).valuationSubring :=
+        Valued.integer.mem_iff_norm_le_one.mpr
+          (by rwa [← UniformSpace.Completion.norm_coe])
+      have hnu := ValuationSubring.IsFrob.sub_pow_mem_nonunits _ _ hσ hx'
+      have hv : ‖σ⁻¹ x - x ^ p ^ n‖ < 1 := by
+        have hlt :=
+          (Valuation.valuationSubring.integers NormedField.valuation).norm_algebraMap_lt_one_iff.mpr
+            ((ValuationSubring.coe_mem_nonunits_iff
+              (a := ⟨_, ValuationSubring.nonunits_subset hnu⟩)).mp hnu)
+        simpa [AlgEquiv.smul_def] using hlt
+      have hcoe : σ⁻¹ • (x : ℂ_[p]) - (x : ℂ_[p]) ^ p ^ n =
+          ((σ⁻¹ x - x ^ p ^ n : PadicAlgCl p) : ℂ_[p]) := by
+        rw [UniformSpace.Completion.algEquiv_smul_coe]
+        simp [PadicComplex.coe_eq]
+      rwa [hcoe, UniformSpace.Completion.norm_coe]
+  rw [TauCeti.PadicComplexInt.mem_maximalIdeal_iff_norm_lt_one]
+  simpa [AddSubgroupClass.coe_sub, SubmonoidClass.coe_pow] using
+    hclosed (a : ℂ_[p]) (PadicComplexInt.mem_iff_norm_le_one.mp a.property)
+
+end TauCeti.PadicComplexInt

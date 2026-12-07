@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Data.Matrix.Mul
+public import TauCeti.LinearAlgebra.Matrix.CancelPair
 
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -58,6 +59,18 @@ differentials. It is exact in degree `b` exactly when the complex with the degre
 every degree over `b` (`TauCeti.gradedMatrixComplex_exactAt_iff_forall_of_map`), and acyclic
 exactly when that complex is (`TauCeti.gradedMatrixComplex_acyclic_iff_of_map`).
 
+Gaussian elimination cancels a pair of generators `p`, `q` whose entry `a = D p q` is a unit.
+Writing `D` in the block form `[[a, v], [w, N]]` with respect to the pair, over any ring, the
+**Schur complement** `N - w a⁻¹ v` (`Matrix.cancelPair`, from
+`TauCeti.LinearAlgebra.Matrix.CancelPair`) on the remaining generators
+`{j // j ≠ p ∧ j ≠ q}` has entries `D j l - D j q * a⁻¹ * D p l`. It squares to zero when `D` does
+(`Matrix.cancelPair_mul_self_eq_zero`) and raises degrees by one when `D` does
+(`TauCeti.gradedMatrix_degree_cancelPair`), so it is again the differential of a complex of free
+modules. The matrix `Matrix.cancelPairInclusion D p q` sending each remaining generator `j` to
+`j - D j q a⁻¹ p` commutes with the differentials (`Matrix.cancelPair_mul_cancelPairInclusion`)
+and gives a chain map from that complex to the complex of `D`
+(`TauCeti.gradedMatrixComplexCancelPairHom`), which is how the two complexes are compared.
+
 Over a field, the total dimension of the homology of a complex homotopy equivalent to
 `gradedMatrixComplex e D`, summed over any finite set of degrees, is at most the number of
 generators (`TauCeti.sum_finrank_homology_le_card_of_homotopyEquiv`). This is the chain-rank
@@ -80,6 +93,8 @@ coefficients back to `k` exists.
 
 ## References
 
+* M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002),
+  209–244, §3, on cancelling a pair of generators.
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*,
   IAS/Park City Math. Ser. 7 (1999), 143–229, on the rank inequality for the Arnold conjecture.
 -/
@@ -164,6 +179,15 @@ theorem gradedMatrix_map_mul_map_eq_zero {R S : Type*} [NonAssocSemiring R] [Non
     {ι : Type*} [Fintype ι] {D : Matrix ι ι R} (hDD : D * D = 0) (f : R →+* S) :
     D.map f * D.map f = 0 := by
   rw [← Matrix.map_mul, hDD, Matrix.map_zero _ (map_zero f)]
+
+/-- Transposing a matrix that changes the parities of the generators keeps it changing them, since
+`-1 = 1` modulo `2`: this is the degree hypothesis of `TauCeti.gradedMatrixComplex` for the dual
+complex. -/
+theorem gradedMatrix_degree_transpose {R : Type*} [Zero R] {ι : Type*} {e : ι → ZMod 2}
+    {D : Matrix ι ι R} (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1) (i k : ι) (h : Dᵀ i k ≠ 0) :
+    e k = e i + 1 := by
+  rw [transpose_apply] at h
+  rw [hD k i h, CharTwo.add_cancel_right]
 
 end Degree
 
@@ -646,5 +670,73 @@ theorem gradedMatrixComplex_acyclic_iff_of_map {e' : ι → B}
     fun h b ↦ (gradedMatrixComplex_exactAt_iff_forall_of_map φ hφ he b).2 fun a _ ↦ h a⟩
 
 end Fold
+
+section CancelPair
+
+section Degree
+
+variable {ι R A : Type*} [Ring R] [AddRightCancelSemigroup A] [One A] {e : ι → A}
+  {D : Matrix ι ι R} {p q : ι}
+
+/-- If `D` raises degrees by one, then so does the Schur complement of its entry `D p q`: this is
+the degree hypothesis of `TauCeti.gradedMatrixComplex` for the cancelled matrix. -/
+theorem gradedMatrix_degree_cancelPair (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1)
+    (j l : {j // j ≠ p ∧ j ≠ q}) (h : D.cancelPair p q j l ≠ 0) : e l = e j + 1 := by
+  by_cases hjl : D j l = 0
+  · have : Nontrivial R := nontrivial_of_ne _ _ h
+    rw [cancelPair_apply, hjl, zero_sub, neg_ne_zero] at h
+    -- The entry is `-(D j q * a⁻¹ * D p l)`, so `D j q`, `a⁻¹` and `D p l` are all nonzero; in
+    -- particular `a` is a unit, since `Ring.inverse` vanishes on the other elements.
+    have hq := hD j q (left_ne_zero_of_mul (left_ne_zero_of_mul h))
+    have hl := hD p l (right_ne_zero_of_mul h)
+    have ha : IsUnit (D p q) := by_contra fun ha ↦
+      right_ne_zero_of_mul (left_ne_zero_of_mul h) (Ring.inverse_non_unit _ ha)
+    rw [hl, add_right_cancel (hq.symm.trans (hD p q ha.ne_zero))]
+  · exact hD j l hjl
+
+/-- If `D` raises degrees by one and `D p q` is a unit, then the matrix comparing the Schur
+complement of `D p q` with `D` preserves degrees: this is the degree hypothesis of
+`TauCeti.gradedMatrixComplexHom` for the comparison. -/
+theorem gradedMatrix_degree_cancelPairInclusion [DecidableEq ι]
+    (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1) (ha : IsUnit (D p q)) (j : {j // j ≠ p ∧ j ≠ q})
+    (k : ι) (h : D.cancelPairInclusion p q j k ≠ 0) : e k = e j := by
+  by_cases hjk : (j : ι) = k
+  · rw [hjk]
+  · by_cases hk : k = p
+    · subst hk
+      have : Nontrivial R := nontrivial_of_ne _ _ h
+      simp only [cancelPairInclusion_apply, hjk, ite_false, ite_true, zero_sub, neg_ne_zero] at h
+      exact add_right_cancel ((hD k q ha.ne_zero).symm.trans (hD j q (left_ne_zero_of_mul h)))
+    · simp [hjk, hk] at h
+
+end Degree
+
+variable {R : Type*} [CommRing R] {A : Type*} [AddRightCancelSemigroup A] [One A]
+  [DecidableEq A] {ι : Type*} [Fintype ι] [DecidableEq ι] {e : ι → A} {D : Matrix ι ι R}
+  {p q : ι}
+
+/-- **The comparison chain map of a cancellation.** If `D * D = 0` raises degrees by one and the
+entry `D p q` is a unit, the chain map from the complex of the Schur complement of `D p q` to the
+complex of `D` sending each remaining generator `j` to `j - D j q a⁻¹ p`. -/
+def gradedMatrixComplexCancelPairHom (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1) (hDD : D * D = 0)
+    (ha : IsUnit (D p q)) :
+    gradedMatrixComplex (e ∘ Subtype.val) (D.cancelPair p q) (gradedMatrix_degree_cancelPair hD)
+        (cancelPair_mul_self_eq_zero hDD ha) ⟶
+      gradedMatrixComplex e D hD hDD :=
+  gradedMatrixComplexHom (D.cancelPairInclusion p q) (gradedMatrix_degree_cancelPairInclusion hD ha)
+    (cancelPair_mul_cancelPairInclusion hDD ha)
+
+/-- The comparison chain map of a cancellation sends a remaining generator `j` to
+`∑ₖ Φ j k • k`, where `Φ` is the comparison matrix `cancelPairInclusion D p q`. -/
+@[simp]
+theorem gradedMatrixComplexCancelPairHom_f_basis {hD : ∀ i k, D i k ≠ 0 → e k = e i + 1}
+    {hDD : D * D = 0} (ha : IsUnit (D p q)) (a : A) (j : {j : {j // j ≠ p ∧ j ≠ q} // e j = a}) :
+    ((gradedMatrixComplexCancelPairHom hD hDD ha).f a).hom
+        (gradedMatrixComplexBasis _ _ _ _ a j) =
+      ∑ k : {k // e k = a},
+        D.cancelPairInclusion p q j k • gradedMatrixComplexBasis e D hD hDD a k :=
+  gradedMatrixComplexHom_f_basis a j
+
+end CancelPair
 
 end TauCeti

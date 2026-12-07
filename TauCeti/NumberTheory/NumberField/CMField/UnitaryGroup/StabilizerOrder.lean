@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FreeLevel
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FreeLevel.Basic
 import TauCeti.GroupTheory.DoubleCoset.Reduction
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 

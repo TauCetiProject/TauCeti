@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.LocallyConvex.Separation
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Slopes of affine functions that are nonpositive on a set
@@ -80,7 +81,7 @@ theorem exists_mem_setOf_forall_add_inner_le_dist_eq [FiniteDimensional ℝ E]
       dist q 0 = -a / infDist x₀ Ωᶜ := by
   set h := -a
   set d := infDist x₀ Ωᶜ
-  have hd : 0 < d := (hΩo.isClosed_compl.notMem_iff_infDist_pos hΩc).1 fun h' => h' hx₀
+  have hd : 0 < d := hΩo.infDist_compl_pos hΩc hx₀
   obtain ⟨z, hz, hzd⟩ := hΩo.isClosed_compl.exists_infDist_eq_dist hΩc x₀
   obtain ⟨g, hg⟩ := geometric_hahn_banach_open_point hconv hΩo hz
   set w := (InnerProductSpace.toDual ℝ E).symm g
