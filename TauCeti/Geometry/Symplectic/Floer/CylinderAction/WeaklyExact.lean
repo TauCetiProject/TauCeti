@@ -63,6 +63,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   Floer cylinder is the difference of the actions of its asymptotic loops.
 * `IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction`: the
   energy of a Floer cylinder is the drop between the limits of the action at its two ends.
+  `IsNondegenerate.setIntegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction` is the
+  same identity for the integral of an integrable energy density.
 * `IsNondegenerate.setLIntegral_floerEnergyDensity_Iic_eq_of_tendsto_contractibleLoopAction`,
   `IsNondegenerate.setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_contractibleLoopAction`: the
   energy over a half-strip is the drop of the action between its end and its boundary loop.
@@ -248,6 +250,47 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contracti
       (neg_le_self n.cast_nonneg) (exists_isCap_of_exists_isCap hu hper hcap n).choose_spec J
       (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩) fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩
   rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto hE h₀.neg h₁.neg, neg_sub_neg]
+
+omit [I.Boundaryless] [T2Space M] in
+/-- **The energy of a Floer cylinder as an integral.** Under the hypotheses of
+`IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction`, if the
+energy density of `u` is integrable over the strip `ℝ × [0, 1)`, its integral there is the drop
+`L₀ - L₁` between the limits of the action at the two ends. -/
+theorem IsNondegenerate.setIntegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u)
+      (univ ×ˢ Ico 0 1))
+    (hcap : ∃ s w, IsCap I w fun t ↦ u (s, t)) {L₀ L₁ : ℝ}
+    (h₀ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atBot (𝓝 L₀))
+    (h₁ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atTop (𝓝 L₁)) :
+    ∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z = L₀ - L₁ := by
+  -- The action decreases along `u`, so `L₁ ≤ L₀`.
+  have hn : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
+  have hL : L₁ ≤ L₀ := le_of_tendsto_of_tendsto' (h₁.comp hn)
+    (h₀.comp (tendsto_neg_atTop_atBot.comp hn)) fun n ↦
+      hω.contractibleLoopAction_le_contractibleLoopAction hωe hH hu hper
+        (neg_le_self n.cast_nonneg) (exists_isCap_of_exists_isCap hu hper hcap _).choose_spec J
+        (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩) fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩
+  -- The density is nonnegative, so its integral is its lower integral, the same over `Icc`.
+  have hnn : 0 ≤ᵐ[volume.restrict (univ ×ˢ Ico 0 1)]
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u :=
+    ae_restrict_of_forall_mem (MeasurableSet.univ.prod measurableSet_Ico) fun z hz ↦
+      floerEnergyDensity_nonneg hω (hJ z ⟨mem_univ _, Ico_subset_Icc_self hz.2⟩)
+        (isComplexLinearMap_perturbedMFDeriv_zero_left_iff.2
+          (hfloer z ⟨mem_univ _, Ico_subset_Icc_self hz.2⟩))
+  rw [integral_eq_lintegral_of_nonneg_ae hnn hint.aestronglyMeasurable,
+    Measure.volume_eq_prod,
+    setLIntegral_congr (Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ico_ae_eq_Icc),
+    ← Measure.volume_eq_prod,
+    hω.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction hωe hH hu hper J hJ
+      hfloer hcap h₀ h₁, ENNReal.toReal_ofReal (sub_nonneg.2 hL)]
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **The energy of a Floer cylinder below a height is the drop from the limit of the action.**
