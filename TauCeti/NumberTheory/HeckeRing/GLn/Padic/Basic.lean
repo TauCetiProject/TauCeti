@@ -62,7 +62,9 @@ every conjugate `g GL_n(ℤ_p) g⁻¹` contains the principal congruence subgrou
   `TauCeti/NumberTheory/Padics/GeneralLinearGroup/Integral.lean`, next to
   `TauCeti.GLPadicInt.isOpen` and `TauCeti.GLPadicInt.isCompact`. Membership in
   `padicOpenSubgroup p` is membership in `integralGL ℤ_[p] ℚ_[p] n`
-  (`HeckeRing.GLn.mem_padicOpenSubgroup`), and its underlying subgroup is
+  (`HeckeRing.GLn.mem_padicOpenSubgroup`), as is membership in
+  `padicCompactOpenSubgroup p` (`HeckeRing.GLn.mem_padicCompactOpenSubgroup`),
+  and its underlying subgroup is
   `integralGL ℤ_[p] ℚ_[p] n` (`HeckeRing.GLn.coe_padicOpenSubgroup`).
 * `HeckeRing.GLn.integralGL_normValuationSubring_eq`: the integral points at the norm
   valuation subring of `ℚ_[p]` are the integral points at `ℤ_[p]`.
@@ -379,6 +381,14 @@ theorem mem_padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] {g : GL n ℚ_[p]} :
     g ∈ padicOpenSubgroup (n := n) p ↔ g ∈ integralGL ℤ_[p] ℚ_[p] n := by
   rw [← OpenSubgroup.mem_toSubgroup, coe_padicOpenSubgroup]
+
+/-- Membership in `padicCompactOpenSubgroup p` is membership in `integralGL ℤ_[p] ℚ_[p] n`. -/
+@[simp]
+theorem mem_padicCompactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] {g : GL n ℚ_[p]} :
+    g ∈ padicCompactOpenSubgroup (n := n) p ↔ g ∈ integralGL ℤ_[p] ℚ_[p] n := by
+  rw [← CompactOpenSubgroup.mem_toOpenSubgroup, toOpenSubgroup_padicCompactOpenSubgroup,
+    mem_padicOpenSubgroup]
 
 /-- The integral points of `GL n ℚ_[p]` at the norm valuation subring of `ℚ_[p]` are the
 integral points at `ℤ_[p]`. The two subgroups are definitionally equal: the carrier of the
