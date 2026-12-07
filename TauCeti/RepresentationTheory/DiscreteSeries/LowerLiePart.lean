@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Unitary.Form
 public import TauCeti.Topology.Algebra.Module.Matrix
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
@@ -39,6 +40,11 @@ diagonal contribute to the derivative of that coefficient.
 * `TauCeti.DiscreteSeries.exists_eventually_eq_mul_blockTriangularGroup`: local
   inverse-function-theorem factorization `y = E (L (ψ y)) * b` near `1`
   adapted to `TauCeti.blockTriangularGroup ℂ o` and `TauCeti.Fock.blockDiagonalSubalgebra ε`.
+* `TauCeti.DiscreteSeries.diagonal_mul_one_add_lowerMask`: left translation of the lower
+  unipotent matrix `1 + lowerMask ε' o Z` by `diag (s ^ o)` is right translation of a lower
+  unipotent matrix whose entries are polynomial in `s`.
+* `TauCeti.DiscreteSeries.principalMinorProd_one_add_lowerMask_mul`: for `w` `K`-dominant, the
+  lower unipotent factor `1 + lowerMask ε' o Z` does not change the product of minors `m_w`.
 
 ## Provenance
 
@@ -181,5 +187,54 @@ theorem exists_eventually_eq_mul_blockTriangularGroup (ε : n → ℤˣ) (o : n 
   refine ⟨ψ, ⟨ψ_deriv, ψ_one⟩, ?_⟩
   filter_upwards [right_inverse, Units.nhds 1] with y hy h_unit h_mem
   exact mem_blockTriangularGroup_of_mul_eq ε o L hy h_unit h_mem (hL_mem (ψ y)) (hL_lower (ψ y))
+
+/-! ### The lower unipotent matrix `1 + lowerMask ε' o Z` -/
+
+omit [Fintype n] in
+/-- `1 + lowerMask ε' o Z` is triangular for the reverse of `o`. -/
+theorem blockTriangular_one_add_lowerMask (ε' : n → ℤˣ) (o : n → ℤ) (Z : Matrix n n ℂ) :
+    (1 + lowerMask ε' o Z).BlockTriangular (OrderDual.toDual ∘ o) := by
+  intro i j hij
+  have h : o i < o j := OrderDual.toDual_lt_toDual.1 hij
+  simp [Matrix.one_apply_ne (show i ≠ j by rintro rfl; exact h.false), h.not_gt]
+
+omit [Fintype n] in
+/-- The diagonal entries of `1 + lowerMask ε' o Z` are `1`. -/
+@[simp]
+theorem one_add_lowerMask_apply_self (ε' : n → ℤˣ) (o : n → ℤ) (Z : Matrix n n ℂ) (i : n) :
+    (1 + lowerMask ε' o Z) i i = 1 := by
+  simp
+
+omit [Fintype n] in
+/-- `1 + lowerMask ε' o Z` is block diagonal for `ε'`. -/
+theorem one_add_lowerMask_apply_of_ne (ε' : n → ℤˣ) (o : n → ℤ) (Z : Matrix n n ℂ) {i j : n}
+    (h : ε' i ≠ ε' j) : (1 + lowerMask ε' o Z) i j = 0 := by
+  simp [h, Matrix.one_apply_ne (ne_of_apply_ne ε' h)]
+
+/-- Left translation by `diag (s ^ o)` of the lower unipotent matrix `1 + lowerMask ε' o Z` is
+right translation of the lower unipotent matrix with entries `s ^ (o i - o j) * Z i j`, polynomial
+in `s`. -/
+theorem diagonal_mul_one_add_lowerMask (ε' : n → ℤˣ) (o : n → ℤ) {s : ℂ} (hs : s ≠ 0)
+    (Z : Matrix n n ℂ) :
+    diagonal (fun i ↦ s ^ o i) * (1 + lowerMask ε' o Z) =
+      (1 + of fun i j ↦ s ^ (o i - o j).toNat * lowerMask ε' o Z i j) *
+        diagonal fun i ↦ s ^ o i := by
+  ext i j
+  simp only [diagonal_mul, mul_diagonal, Matrix.add_apply, of_apply]
+  by_cases h : o j < o i ∧ ε' i = ε' j
+  · have h_pow : s ^ (o i - o j).toNat * s ^ o j = s ^ o i := by
+      rw [← zpow_natCast, ← zpow_add₀ hs, Int.toNat_of_nonneg (by omega), sub_add_cancel]
+    rw [Matrix.one_apply_ne (by rintro rfl; exact h.1.false), zero_add, zero_add, ← h_pow]
+    ring
+  · obtain rfl | h_ne := eq_or_ne i j <;> simp [*]
+
+/-- For `w` `K`-dominant for `ε'` and an injective `o`, the lower unipotent factor
+`1 + lowerMask ε' o Z` on the left does not change the product of minors `m_w`. -/
+theorem principalMinorProd_one_add_lowerMask_mul {ε' : n → ℤˣ} {o : n → ℤ} {w : n → ℤ}
+    (hw : IsKDominant ε' o w) (ho : Function.Injective o) (Z x : Matrix n n ℂ) :
+    ((1 + lowerMask ε' o Z) * x).principalMinorProd w = x.principalMinorProd w := by
+  rw [hw.principalMinorProd_mul_left ho (fun _ _ ↦ one_add_lowerMask_apply_of_ne ε' o Z)
+    (blockTriangular_one_add_lowerMask ε' o Z) (by simp), Matrix.diagChar_def]
+  simp
 
 end TauCeti.DiscreteSeries
