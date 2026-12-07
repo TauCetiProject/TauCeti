@@ -98,10 +98,12 @@ theorem IsPruferDomain.isUnit_of_fg {K : Type*} [CommRing K] [Algebra R K] [IsFr
   -- `I` is isomorphic to its integral numerator `I.num`, which is invertible exactly when `I` is.
   have hnum : I.num.FG := by
     have : Module.Finite R I := Module.Finite.iff_fg.2 hI
+    -- `Ideal.FG` unfolds to `Submodule.FG` of the ideal as an `R`-submodule of `R`.
     exact Module.Finite.iff_fg.1 (.equiv I.equivNumOfIsLocalization)
   refine FractionalIdeal.isUnit_num_iff.1
     ((isPruferDomain_iff R K).1 ‹_› _ hnum fun hnum0 => h0 ?_)
-  -- `(I.den) * I = I.num` and the principal fractional ideal `(I.den)` is a unit.
+  -- `(I.den) * I = I.num` and the principal fractional ideal `(I.den)` is a unit. Mathlib's
+  -- `FractionalIdeal.num_eq_zero_iff` needs `[Field K]`.
   have h := FractionalIdeal.den_mul_self_eq_num' R⁰ K I
   rw [hnum0, FractionalIdeal.coeIdeal_bot] at h
   exact ((IsLocalization.map_units K I.den).map
