@@ -29,6 +29,9 @@ perturbed coefficients, and this gives the forward error bound.
 * `TauCeti.horner_id`, `TauCeti.hornerFMA_id`: with exact arithmetic both rules return `p(x)`.
 * `TauCeti.HornerStable.nonneg`, `TauCeti.HornerFMAStable.nonneg`: the standard model at a
   positive degree forces `0 ≤ u`.
+* `TauCeti.hornerStable_of_forall_hasRelativeError`,
+  `TauCeti.hornerFMAStable_of_forall_hasRelativeError`: a rounding map with relative error at most
+  `u` at every input satisfies the standard model throughout either rule.
 
 * `TauCeti.horner_backward`: **Horner's rule**. Under the standard model with `2 n u < 1`, the
   computed value is `∑ (1 + θᵢ) aᵢ xⁱ` with `|θᵢ| ≤ γ_{2i+1}` for `i < n` and `|θₙ| ≤ γ_{2n}`,
@@ -142,31 +145,43 @@ theorem HornerFMAStable.nonneg {rnd : ℝ → ℝ} {u x : ℝ} {n : ℕ} {a : Fi
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
   exact (hornerFMAStable_succ_iff.1 h).2.nonneg
 
-/-! ### Exact evaluation -/
-
-/-- With exact arithmetic, Horner's rule evaluates the polynomial. -/
-@[simp]
-theorem horner_id (x : ℝ) (n : ℕ) (a : Fin (n + 1) → ℝ) :
-    horner id x n a = ∑ i, a i * x ^ (i : ℕ) := by
+/-- A rounding map that satisfies the standard model at every input satisfies it at every
+rounding of Horner's rule. -/
+theorem hornerStable_of_forall_hasRelativeError {rnd : ℝ → ℝ} {u : ℝ}
+    (h : ∀ t, HasRelativeError u t (rnd t)) (x : ℝ) (n : ℕ) (a : Fin (n + 1) → ℝ) :
+    HornerStable rnd u x n a := by
   induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [horner_succ, id_eq, id_eq, ih, Fin.sum_univ_succ (n := n + 1), mul_sum]
-    simp only [Fin.val_zero, pow_zero, mul_one, Fin.val_succ, pow_succ]
-    exact (add_comm _ _).trans (congrArg (a 0 + ·) (sum_congr rfl fun i _ ↦ by ring))
+  | zero => exact hornerStable_zero rnd u x a
+  | succ n ih => exact hornerStable_succ_iff.2 ⟨ih _, h _, h _⟩
 
-/-- With exact arithmetic, Horner's rule with a fused multiply-add evaluates the polynomial. -/
-@[simp]
-theorem hornerFMA_id (x : ℝ) (n : ℕ) (a : Fin (n + 1) → ℝ) :
-    hornerFMA id x n a = ∑ i, a i * x ^ (i : ℕ) := by
+/-- A rounding map that satisfies the standard model at every input satisfies it at every
+rounding of Horner's rule with a fused multiply-add. -/
+theorem hornerFMAStable_of_forall_hasRelativeError {rnd : ℝ → ℝ} {u : ℝ}
+    (h : ∀ t, HasRelativeError u t (rnd t)) (x : ℝ) (n : ℕ) (a : Fin (n + 1) → ℝ) :
+    HornerFMAStable rnd u x n a := by
   induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [hornerFMA_succ, id_eq, ih, Fin.sum_univ_succ (n := n + 1), mul_sum]
-    simp only [Fin.val_zero, pow_zero, mul_one, Fin.val_succ, pow_succ]
-    exact (add_comm _ _).trans (congrArg (a 0 + ·) (sum_congr rfl fun i _ ↦ by ring))
+  | zero => exact hornerFMAStable_zero rnd u x a
+  | succ n ih => exact hornerFMAStable_succ_iff.2 ⟨ih _, h _⟩
 
 /-! ### Backward and forward error -/
+
+/-- `γ` at the index `if p then N else k` is at most `γ_N` for `N u < 1`, provided that `0 ≤ u`
+and `k ≤ N` whenever `p` fails. -/
+private theorem roundingGamma_ite_le {p : Prop} [Decidable p] {u : ℝ} {k N : ℕ}
+    (h : ¬p → 0 ≤ u ∧ k ≤ N) (hN : (N : ℝ) * u < 1) :
+    roundingGamma u (if p then N else k) ≤ roundingGamma u N := by
+  split_ifs with hp
+  exacts [le_rfl, roundingGamma_mono (h hp).1 (h hp).2 hN]
+
+/-- One Horner step on the perturbed sum: with the factor `1 + d` on `a₀` and the factors
+`(1 + θᵢ) c` on the tail, the sum is `(1 + d) a₀ + x (∑ (1 + θᵢ) aᵢ₊₁ xⁱ) c`. -/
+private theorem sum_cons_mul_pow {n : ℕ} (x d c : ℝ) (θ : Fin (n + 1) → ℝ)
+    (a : Fin (n + 2) → ℝ) :
+    ∑ i, (1 + (Fin.cons d (fun i ↦ (1 + θ i) * c - 1) : Fin (n + 2) → ℝ) i) * a i *
+        x ^ (i : ℕ) = (1 + d) * a 0 + x * (∑ i, (1 + θ i) * a i.succ * x ^ (i : ℕ)) * c := by
+  rw [Fin.sum_univ_succ, mul_sum, sum_mul]
+  simp only [Fin.cons_zero, Fin.cons_succ, Fin.val_zero, pow_zero, mul_one, Fin.val_succ]
+  exact congrArg _ (sum_congr rfl fun i _ ↦ by ring)
 
 /-- The backward error of Horner's rule, by induction on the degree. -/
 private theorem exists_horner_eq_sum {rnd : ℝ → ℝ} {u x : ℝ} {n : ℕ} {a : Fin (n + 1) → ℝ}
@@ -179,15 +194,8 @@ private theorem exists_horner_eq_sum {rnd : ℝ → ℝ} {u x : ℝ} {n : ℕ} {
     obtain ⟨h, ⟨δ₁, hδ₁, h₁⟩, ⟨δ₂, hδ₂, h₂⟩⟩ := hornerStable_succ_iff.1 h
     obtain ⟨θ, hq, hθ⟩ := ih (natCast_mul_lt_one_of_le (by omega) hn) h
     have hu1 : u < 1 := by simpa using natCast_mul_lt_one_of_le (j := 1) (by omega) hn
-    refine ⟨Fin.cons δ₂ fun i ↦ (1 + θ i) * (1 + δ₁) * (1 + δ₂) - 1, ?_, ?_⟩
-    · -- The tail of the perturbed sum is `x q₁ (1 + δ₁) (1 + δ₂)`.
-      have hs : ∑ i : Fin (n + 1), (1 + ((1 + θ i) * (1 + δ₁) * (1 + δ₂) - 1)) * a i.succ *
-          x ^ ((i : ℕ) + 1) = x * (∑ i, (1 + θ i) * a i.succ * x ^ (i : ℕ)) * (1 + δ₁) *
-            (1 + δ₂) := by
-        rw [mul_sum, sum_mul, sum_mul]
-        exact sum_congr rfl fun i _ ↦ by ring
-      rw [horner_succ, h₂, h₁, hq, Fin.sum_univ_succ (n := n + 1)]
-      simp only [Fin.cons_zero, Fin.cons_succ, Fin.val_zero, Fin.val_succ, hs]
+    refine ⟨Fin.cons δ₂ fun i ↦ (1 + θ i) * ((1 + δ₁) * (1 + δ₂)) - 1, ?_, ?_⟩
+    · rw [horner_succ, h₂, h₁, hq, sum_cons_mul_pow]
       ring
     · refine Fin.cases ?_ fun i ↦ ?_
       · simpa using hδ₂.trans (le_roundingGamma_one hu1)
@@ -203,7 +211,7 @@ private theorem exists_horner_eq_sum {rnd : ℝ → ℝ} {u x : ℝ} {n : ℕ} {
         (hδ₁.trans (le_roundingGamma_one hu1)))
       have h₂' := hasRelativeError_one_left_iff.1 (hasRelativeError_mul_of_roundingGamma hk2 h₁'
         (hδ₂.trans (le_roundingGamma_one hu1)))
-      rw [add_sub_cancel] at h₂'
+      rw [add_sub_cancel, mul_assoc] at h₂'
       rwa [Fin.cons_succ, hidx]
 
 /-- The backward error of Horner's rule with a fused multiply-add, by induction on the degree. -/
@@ -218,13 +226,7 @@ private theorem exists_hornerFMA_eq_sum {rnd : ℝ → ℝ} {u x : ℝ} {n : ℕ
     obtain ⟨θ, hq, hθ⟩ := ih (natCast_mul_lt_one_of_le (by omega) hn) h
     have hu1 : u < 1 := by simpa using natCast_mul_lt_one_of_le (j := 1) (by omega) hn
     refine ⟨Fin.cons δ fun i ↦ (1 + θ i) * (1 + δ) - 1, ?_, ?_⟩
-    · -- The tail of the perturbed sum is `x q₁ (1 + δ)`.
-      have hs : ∑ i : Fin (n + 1), (1 + ((1 + θ i) * (1 + δ) - 1)) * a i.succ *
-          x ^ ((i : ℕ) + 1) = x * (∑ i, (1 + θ i) * a i.succ * x ^ (i : ℕ)) * (1 + δ) := by
-        rw [mul_sum, sum_mul]
-        exact sum_congr rfl fun i _ ↦ by ring
-      rw [hornerFMA_succ, h₁, hq, Fin.sum_univ_succ (n := n + 1)]
-      simp only [Fin.cons_zero, Fin.cons_succ, Fin.val_zero, Fin.val_succ, hs]
+    · rw [hornerFMA_succ, h₁, hq, sum_cons_mul_pow]
       ring
     · refine Fin.cases ?_ fun i ↦ ?_
       · simpa using hδ.trans (le_roundingGamma_one hu1)
@@ -272,5 +274,29 @@ theorem hornerFMA_backward {rnd : ℝ → ℝ} {u x : ℝ} {n : ℕ} {a : Fin (n
     (hθ i).trans (roundingGamma_ite_le (fun hi ↦ ⟨h.nonneg (by omega), by omega⟩) hn)
   simpa only [heq, mul_assoc, abs_mul, abs_pow] using
     abs_sum_sub_sum_one_add_mul_le (f := fun i ↦ a i * x ^ (i : ℕ)) univ fun i _ ↦ hγ i
+
+/-! ### Exact evaluation -/
+
+/-- With exact arithmetic, Horner's rule evaluates the polynomial. -/
+@[simp]
+theorem horner_id (x : ℝ) (n : ℕ) (a : Fin (n + 1) → ℝ) :
+    horner id x n a = ∑ i, a i * x ^ (i : ℕ) := by
+  -- Exact rounding has unit roundoff `0`, and `γ_{2n} = 0` at `u = 0`.
+  have h := (horner_backward (rnd := id) (u := 0) (by simp)
+    (hornerStable_of_forall_hasRelativeError (fun t ↦ hasRelativeError_self le_rfl) x n a)).2
+  simp only [roundingGamma_def, mul_zero, sub_zero, div_one, zero_mul, abs_nonpos_iff,
+    sub_eq_zero] at h
+  exact h.symm
+
+/-- With exact arithmetic, Horner's rule with a fused multiply-add evaluates the polynomial. -/
+@[simp]
+theorem hornerFMA_id (x : ℝ) (n : ℕ) (a : Fin (n + 1) → ℝ) :
+    hornerFMA id x n a = ∑ i, a i * x ^ (i : ℕ) := by
+  -- Exact rounding has unit roundoff `0`, and `γ_n = 0` at `u = 0`.
+  have h := (hornerFMA_backward (rnd := id) (u := 0) (by simp)
+    (hornerFMAStable_of_forall_hasRelativeError (fun t ↦ hasRelativeError_self le_rfl) x n a)).2
+  simp only [roundingGamma_def, mul_zero, sub_zero, div_one, zero_mul, abs_nonpos_iff,
+    sub_eq_zero] at h
+  exact h.symm
 
 end TauCeti
