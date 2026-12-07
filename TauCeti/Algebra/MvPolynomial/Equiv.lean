@@ -43,6 +43,8 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
   evaluation at `x default` to `eval x`.
 * `MvPolynomial.finSuccEquiv'_map`, `MvPolynomial.finSuccEquiv_map`: singling out a variable
   commutes with mapping the coefficients along a ring homomorphism.
+* `MvPolynomial.optionEquivLeft_rename_some`: singling out the variable `none`, a polynomial in
+  the remaining variables becomes a constant polynomial.
 * `MvPolynomial.polynomial_eval_map_finSuccEquiv'`, `MvPolynomial.polynomial_eval_map_finSuccEquiv`:
   specializing the other variables to a point `s` and then evaluating the polynomial variable at
   `y` is evaluating at the point obtained by inserting `y` into `s` at position `p`.
@@ -259,6 +261,16 @@ theorem optionEquivRight_rename {σ τ : Type*} (f : σ → τ) (p : MvPolynomia
     ext i : 1
     cases i <;> simp
   exact DFunLike.congr_fun h p
+
+/-- Singling out the variable `none`, a polynomial in the variables `some j` becomes a constant
+polynomial. -/
+@[simp]
+theorem optionEquivLeft_rename_some {σ : Type*} (e : MvPolynomial σ R) :
+    optionEquivLeft R σ (rename some e) = Polynomial.C e := by
+  induction e using MvPolynomial.induction_on with
+  | C r => simp
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p i hp => simp [hp]
 
 /-- Moving the polynomial variable into the coefficient ring maps a constant multivariate
 polynomial by the univariate constant-coefficient homomorphism. -/
