@@ -62,7 +62,9 @@ only along the circle.
 * `TauCeti.CotangentBundle.polarCovector_smul_polarRadialUnit`: in polar coordinates `Φ_h` is
   `(r, θ) ↦ (θ, h(r))`.
 * `TauCeti.CotangentBundle.polarCovector_eq_zeroSection_iff`: `Φ_h` sends the circle `‖q‖ = c`
-  to the zero section exactly when `h(c) = 0`.
+  to the zero section exactly when `h(c) = 0`; when `h(1) = 0`,
+  `TauCeti.CotangentBundle.polarCovector_polarRadialUnit_eq_zeroSection` sends `e_r(θ)` to the zero
+  covector at `θ`.
 * `TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_polarCovector`:
   `Φ_h^* (dθ ∧ dI) = -(h'(r) / r) dx ∧ dy` on the punctured plane.
 * `TauCeti.CotangentBundle.forall_eval₂_symplecticForm_mfderiv_polarCovector_eq_det_iff`: `Φ_h` is
@@ -172,6 +174,20 @@ theorem polarCovector_smul_polarRadialUnit {r : ℝ} (hr : 0 < r) (θ : ℝ) (h 
   funext i
   simp only [Pi.add_apply]
   linear_combination hk
+
+/-- **`Φ_h` sends the unit circle to the zero section, angle by angle.** When `h(1) = 0`, the
+covector `Φ_h(e_r(θ))` is the zero covector at `θ`. -/
+theorem polarCovector_polarRadialUnit_eq_zeroSection {h : ℝ → ℝ} (hh : h 1 = 0) (θ : ℝ) :
+    polarCovector b h (polarRadialUnit (b 0) (b 1) θ) =
+      zeroSection ((Fin 1 → ℝ) →L[ℝ] ℝ)
+        (fun y : Fin 1 → AddCircle (2 * π) ↦
+          TangentSpace (ModelWithCorners.pi fun _ : Fin 1 ↦ 𝓘(ℝ)) y →L[ℝ] ℝ)
+        (fun _ ↦ (θ : AddCircle (2 * π))) := by
+  have hθ : polarRadialUnit (b 0) (b 1) θ = (1 : ℝ) • polarRadialUnit (b 0) (b 1) θ :=
+    (one_smul ℝ _).symm
+  rw [hθ, (polarCovector_eq_zeroSection_iff b h _).2
+      (by rw [b.norm_smul_polarRadialUnit zero_le_one, hh]),
+    ← proj_polarCovector b h, polarCovector_smul_polarRadialUnit b one_pos, proj_actionAngleCover]
 
 /-! ### The pullback of the canonical form -/
 

@@ -67,15 +67,6 @@ namespace TauCeti.Examples.CotangentCircleNeighborhood
 
 local instance : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
-/-- In the orthonormal basis `(1, i)` of `ℂ`, the determinant is the area form
-`Im ⟪·, ·⟫_ℂ`. -/
-private theorem det_orthonormalBasisOneI (u v : ℂ) :
-    Complex.orthonormalBasisOneI.toBasis.det ![u, v] = imInnerSymplecticForm ℂ u v := by
-  rw [Complex.toBasis_orthonormalBasisOneI, Module.Basis.det_apply, Matrix.det_fin_two,
-    imInnerSymplecticForm_apply]
-  simp [Module.Basis.toMatrix_apply]
-  ring
-
 /-- **The Lagrangian neighbourhood of the unit circle.** The punctured plane `ℂ ∖ {0}`, with the
 area form `dx ∧ dy`, is symplectomorphic to the half-cylinder `{I < 1 / 2}` of the cotangent bundle
 of `S¹ = Fin 1 → ℝ / 2πℤ`, with its canonical form `dθ ∧ dI`, by the chart
@@ -121,7 +112,7 @@ theorem exists_diffeomorph_opens_cotangent_unitCircle :
     obtain ⟨t, ht⟩ := QuotientAddGroup.mk_surjective (θ 0)
     have hθ : θ = fun _ ↦ (t : AddCircle (2 * π)) := funext fun i ↦ by
       rw [Subsingleton.elim i 0, ← ht]
-    have hx : (AddCircle.toCircle (θ 0) : ℂ) = (1 : ℝ) • polarRadialUnit (b 0) (b 1) t := by
+    have hx : (AddCircle.toCircle (θ 0) : ℂ) = polarRadialUnit (b 0) (b 1) t := by
       rw [← ht]
       simp [b, AddCircle.toCircle_apply_mk, Circle.coe_exp, polarRadialUnit_apply,
         Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
@@ -130,13 +121,8 @@ theorem exists_diffeomorph_opens_cotangent_unitCircle :
       exact Circle.coe_ne_zero _
     refine ⟨h0, ?_⟩
     -- It has norm `1`, so it goes to the zero covector over its polar angle, which is `t`.
-    rw [hψ]
-    change polarCovector b (fun r ↦ (1 - r ^ 2) / 2) (AddCircle.toCircle (θ 0) : ℂ) = _
-    rw [hx, (polarCovector_eq_zeroSection_iff b _ _).2
-        (by rw [b.norm_smul_polarRadialUnit zero_le_one]; norm_num),
-      ← proj_polarCovector b (fun r ↦ (1 - r ^ 2) / 2)
-        ((1 : ℝ) • polarRadialUnit (b 0) (b 1) t),
-      polarCovector_smul_polarRadialUnit b one_pos, proj_actionAngleCover, hθ]
+    rw [hψ, Subtype.coe_mk, hx, hθ]
+    exact polarCovector_polarRadialUnit_eq_zeroSection b (by norm_num) t
   · refine SmoothBundleForm.ext_eval₂ fun x u v ↦ ?_
     have hcomp : Subtype.val ∘ ψ = Φ₀ ∘ Subtype.val := funext hψ
     have hx0 : (x : ℂ) ≠ 0 := (Set.ext_iff.1 hsrc _).1 x.property
@@ -147,7 +133,7 @@ theorem exists_diffeomorph_opens_cotangent_unitCircle :
       Manifold.mfderiv_subtype_val_apply, Manifold.mfderiv_subtype_val_apply,
       Function.comp_apply]
     exact (eval₂_symplecticForm_mfderiv_polarCovector_one_sub_sq_div_two b hx0 u v).trans
-      ((det_orthonormalBasisOneI u v).trans
+      ((det_orthonormalBasisOneI_eq_imInnerSymplecticForm u v).trans
         (SymplecticForm.fromTangentSpace_constSmooth_apply _ _ u v).symm)
 
 /-- **The chart `I = 1 - r` is not symplectic off the unit circle.** At every point `q` of the

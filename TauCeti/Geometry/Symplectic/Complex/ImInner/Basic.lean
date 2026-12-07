@@ -57,7 +57,8 @@ inner product space (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`,
   `TauCeti.imInnerSymplecticForm_compatible`,
   `TauCeti.imInnerSymplecticForm_associatedBilinForm_apply` and
   `TauCeti.imInnerSymplecticForm_apply_ofComplexModule_eq_inner`; unit scalars preserve it
-  (`TauCeti.imInnerSymplecticForm_circle_smul`).
+  (`TauCeti.imInnerSymplecticForm_circle_smul`). On `ℂ` it is the determinant in the basis
+  `(1, i)` (`TauCeti.det_orthonormalBasisOneI_eq_imInnerSymplecticForm`).
 * `TauCeti.isLagrangian_imInnerSymplecticForm_iff` and
   `TauCeti.isLagrangian_imInnerSymplecticForm_iff_orthogonal_eq`: its Lagrangian subspaces.
 * `TauCeti.isSymplectomorphism_complexEuclideanEquivRealProd_symm` and
@@ -180,6 +181,15 @@ theorem imInnerSymplecticForm_complex : imInnerSymplecticForm ℂ = stdComplexSy
   apply SymplecticForm.toBilinForm_injective
   ext z w
   simp [Complex.mul_im]
+  ring
+
+/-- In the orthonormal basis `(1, i)` of `ℂ`, the determinant is the area form
+`Im ⟪·, ·⟫_ℂ`. -/
+theorem det_orthonormalBasisOneI_eq_imInnerSymplecticForm (u v : ℂ) :
+    Complex.orthonormalBasisOneI.toBasis.det ![u, v] = imInnerSymplecticForm ℂ u v := by
+  rw [Complex.toBasis_orthonormalBasisOneI, Module.Basis.det_apply, Matrix.det_fin_two,
+    imInnerSymplecticForm_apply]
+  simp [Module.Basis.toMatrix_apply]
   ring
 
 end InnerProductSpace
