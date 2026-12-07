@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import TauCeti.Combinatorics.SimpleGraph.Transitive
+public import TauCeti.Data.Set.PowersetCard
 
-import Mathlib.Data.Set.PowersetCard
-import Mathlib.Logic.Equiv.Fintype
 import TauCeti.Combinatorics.SimpleGraph.Degree
+import TauCeti.Data.Finset.Equiv
 
 /-!
 # Kneser graphs
@@ -39,8 +39,6 @@ among them) are vertex- and arc-transitive.
   of `𝓕` into `𝓖` induces an embedding of `kneserGraphOf 𝓕` into `kneserGraphOf 𝓖`.
 * `Function.Embedding.kneserGraphEmbedding`: an injection `f : α ↪ β` induces an embedding of
   `KG(α, k)` into `KG(β, k)`.
-* `Equiv.finsetCardCongr`: a bijection `e : α ≃ β` induces a bijection of the `k`-element subsets
-  of `α` with those of `β`, the vertex map of the isomorphisms below.
 * `Equiv.kneserGraphIso`: a bijection `e : α ≃ β` induces an isomorphism of `KG(α, k)` with
   `KG(β, k)`; it sends the identity and composites of bijections to the identity and composites
   of isomorphisms (`Equiv.kneserGraphIso_refl`, `Equiv.kneserGraphIso_trans`).
@@ -299,38 +297,6 @@ open TauCeti
 
 variable {α β γ : Type*}
 
-/-- A bijection `e : α ≃ β` induces a bijection of the `k`-element subsets of `α` with those of
-`β`, given by `s ↦ s.map e`. -/
-def finsetCardCongr (e : α ≃ β) (k : ℕ) :
-    {s : Finset α | s.card = k} ≃ {s : Finset β | s.card = k} :=
-  e.finsetCongr.subtypeEquiv fun s => by simp
-
-/-- The bijection `e.finsetCardCongr k` sends `s` to `s.map e`. -/
-@[simp]
-theorem val_finsetCardCongr_apply (e : α ≃ β) (k : ℕ) (s : {s : Finset α | s.card = k}) :
-    (e.finsetCardCongr k s : Finset β) = (s : Finset α).map e.toEmbedding :=
-  (rfl)
-
-/-- The identity of `α` induces the identity of its `k`-element subsets. -/
-@[simp]
-theorem finsetCardCongr_refl (k : ℕ) : (Equiv.refl α).finsetCardCongr k = Equiv.refl _ := by
-  ext s : 2
-  simp
-
-/-- The bijection induced by a composite of bijections is the composite of the induced
-bijections. -/
-@[simp]
-theorem finsetCardCongr_trans (e : α ≃ β) (f : β ≃ γ) (k : ℕ) :
-    (e.trans f).finsetCardCongr k = (e.finsetCardCongr k).trans (f.finsetCardCongr k) := by
-  ext s : 2
-  simp [Finset.map_map]
-
-/-- The inverse of the bijection induced by `e` is induced by `e.symm`. -/
-@[simp]
-theorem finsetCardCongr_symm (e : α ≃ β) (k : ℕ) :
-    (e.finsetCardCongr k).symm = e.symm.finsetCardCongr k :=
-  (rfl)
-
 /-- A bijection `e : α ≃ β` induces an isomorphism of `KG(α, k)` with `KG(β, k)`, given by
 `A ↦ A.map e`. -/
 def kneserGraphIso (e : α ≃ β) (k : ℕ) : kneserGraph α k ≃g kneserGraph β k where
@@ -377,43 +343,23 @@ namespace TauCeti
 
 variable {α : Type*} {k : ℕ}
 
-/-- Any `k`-subset of `α` is carried to any other by the bijection induced by a permutation of
-`α`. -/
-theorem exists_finsetCardCongr_apply_eq (A B : {s : Finset α | s.card = k}) :
-    ∃ σ : Equiv.Perm α, σ.finsetCardCongr k A = B :=
-  let ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq (A : Finset α) B (A.property.trans B.property.symm)
-  ⟨σ, Subtype.ext hσ⟩
-
 /-- Any `k`-subset of `α` is carried to any other by the automorphism of `KG(α, k)` induced by a
 permutation of `α`. -/
 theorem exists_kneserGraphIso_apply_eq (A B : {s : Finset α | s.card = k}) :
     ∃ σ : Equiv.Perm α, σ.kneserGraphIso k A = B :=
-  exists_finsetCardCongr_apply_eq A B
+  Equiv.Perm.exists_finsetCardCongr_apply_eq A B
 
 /-- Any pair of disjoint `k`-subsets of `α` is carried to any other such pair by the automorphism
 of `KG(α, k)` induced by a permutation of `α`. -/
 theorem exists_kneserGraphIso_apply_eq_and_apply_eq {A B A' B' : {s : Finset α | s.card = k}}
     (hAB : Disjoint (A : Finset α) B) (hAB' : Disjoint (A' : Finset α) B') :
     ∃ σ : Equiv.Perm α, σ.kneserGraphIso k A = A' ∧ σ.kneserGraphIso k B = B' := by
-  -- Match `A` with `A'` and `B` with `B'`, then extend the matching to a permutation of `α`.
-  let e := ((A : Finset α).equivOfCardEq (A.property.trans A'.property.symm)).sumCongr
-    ((B : Finset α).equivOfCardEq (B.property.trans B'.property.symm))
-  have hinj {s t : Finset α} (h : Disjoint s t) :
-      Function.Injective (Sum.elim (Subtype.val : s → α) (Subtype.val : t → α)) :=
-    Subtype.val_injective.sumElim Subtype.val_injective fun a b hab =>
-      Finset.disjoint_left.1 h a.property (hab ▸ b.property)
-  obtain ⟨σ, hσ⟩ :=
-    Equiv.Perm.exists_extending_pair _ _ (hinj hAB) ((hinj hAB').comp e.injective)
-  -- A permutation mapping a finite set into one of the same size maps it onto it.
-  have hmap {s t : Finset α} (hst : s.card = t.card) (hmem : ∀ x ∈ s, σ x ∈ t) :
-      s.map σ.toEmbedding = t :=
-    eq_of_subset_of_card_le (fun y hy => by
-      obtain ⟨x, hx, rfl⟩ := mem_map.1 hy
-      exact hmem x hx) (by simp [hst])
-  refine ⟨σ, Subtype.ext (hmap (A.property.trans A'.property.symm) fun x hx => ?_),
-    Subtype.ext (hmap (B.property.trans B'.property.symm) fun x hx => ?_)⟩
-  · simpa [e] using congrArg (· ∈ (A' : Finset α)) (hσ (.inl ⟨x, hx⟩))
-  · simpa [e] using congrArg (· ∈ (B' : Finset α)) (hσ (.inr ⟨x, hx⟩))
+  classical
+  -- Disjoint pairs have empty intersections, so both intersections have the same size.
+  obtain ⟨σ, hA, hB⟩ := exists_perm_map_eq_and_map_eq (A.property.trans A'.property.symm)
+    (B.property.trans B'.property.symm)
+    (by simp [disjoint_iff_inter_eq_empty.1 hAB, disjoint_iff_inter_eq_empty.1 hAB'])
+  exact ⟨σ, Subtype.ext hA, Subtype.ext hB⟩
 
 variable (α k) in
 /-- **Kneser graphs are vertex-transitive.** For every ground type `α` and every `k`, the

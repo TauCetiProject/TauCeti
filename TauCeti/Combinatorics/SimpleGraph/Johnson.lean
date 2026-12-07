@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import TauCeti.Combinatorics.SimpleGraph.Kneser
-import Mathlib.Logic.Equiv.Fintype
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Set.PowersetCard
 
@@ -281,7 +280,7 @@ automorphisms of `J(|α|, k)` induced by the permutations of `α` act transitive
 vertices. -/
 theorem isVertexTransitive_johnsonGraph : (johnsonGraph α k).IsVertexTransitive :=
   SimpleGraph.isVertexTransitive_iff.2 fun s t =>
-    let ⟨σ, hσ⟩ := exists_finsetCardCongr_apply_eq s t
+    let ⟨σ, hσ⟩ := Equiv.Perm.exists_finsetCardCongr_apply_eq s t
     ⟨σ.johnsonGraphIso k, hσ⟩
 
 end TauCeti
