@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.Analysis.Normed.Group.Indicator
 
 /-!
 # The truncation `x 1{|x| ≤ 1}`
@@ -16,16 +17,16 @@ arrays: `truncOne x` is `x` on `[-1, 1]` and `0` outside.
 
 ## Main definitions
 
-* `TauCeti.truncOne x`: the truncation `x 1{|x| ≤ 1}`.
+* `Real.truncOne x`: the truncation `x 1{|x| ≤ 1}`.
 
 ## Main results
 
-* `TauCeti.truncOne_of_abs_le_one`, `TauCeti.truncOne_of_one_lt_abs`: the two branches, as
-  simp lemmas.
-* `TauCeti.abs_truncOne_le_one`, `TauCeti.measurable_truncOne`: the truncation is bounded by `1`
-  and measurable.
-* `TauCeti.memLp_truncOne_comp`: the truncation of an almost everywhere measurable variable is in
-  every `Lp` space of a finite measure, so it has a mean and a variance.
+* `Real.truncOne_of_abs_le_one`, `Real.truncOne_of_one_lt_abs`: the two branches, as simp lemmas.
+* `Real.abs_truncOne_le_one`, `Real.abs_truncOne_le_abs`: the truncation is bounded by `1` and
+  by `|x|`.
+* `Real.measurable_truncOne`: the truncation is measurable.
+* `AEMeasurable.memLp_truncOne_comp`: the truncation of an almost everywhere measurable variable is
+  in every `Lp` space of a finite measure, so it has a mean and a variance.
 
 ## References
 
@@ -40,7 +41,7 @@ noncomputable section
 open MeasureTheory Set
 open scoped ENNReal
 
-namespace TauCeti
+namespace Real
 
 /-- The truncation `x 1{|x| ≤ 1}`: `x` on `[-1, 1]` and `0` outside. -/
 def truncOne (x : ℝ) : ℝ := (Icc (-1 : ℝ) 1).indicator id x
@@ -64,22 +65,25 @@ theorem truncOne_of_one_lt_abs {x : ℝ} (hx : 1 < |x|) : truncOne x = 0 := by
 
 /-- The truncation is bounded by `1`: `|truncOne x| ≤ 1`. -/
 theorem abs_truncOne_le_one (x : ℝ) : |truncOne x| ≤ 1 := by
-  rw [truncOne_eq_ite]
-  split_ifs with hx
-  · exact hx
-  · simp
+  rw [← norm_eq_abs, truncOne_def, norm_indicator_eq_indicator_norm]
+  exact indicator_apply_le' (fun hx ↦ by simpa [abs_le] using hx) fun _ ↦ zero_le_one
+
+/-- The truncation does not increase the absolute value: `|truncOne x| ≤ |x|`. -/
+theorem abs_truncOne_le_abs (x : ℝ) : |truncOne x| ≤ |x| := by
+  simpa only [norm_eq_abs, truncOne_def, id_eq] using
+    norm_indicator_le_norm_self (s := Icc (-1 : ℝ) 1) id x
 
 /-- The truncation is measurable. -/
 @[fun_prop]
 theorem measurable_truncOne : Measurable truncOne :=
   measurable_id.indicator measurableSet_Icc
 
-/-- The truncation `truncOne ∘ X` of an almost everywhere measurable variable is in every `Lp`
-space of a finite measure; in particular it is integrable and square-integrable. -/
-theorem memLp_truncOne_comp {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
-    {X : Ω → ℝ} (hX : AEMeasurable X μ) (p : ℝ≥0∞) :
-    MemLp (fun ω ↦ truncOne (X ω)) p μ :=
-  MemLp.of_bound (measurable_truncOne.comp_aemeasurable hX).aestronglyMeasurable 1
-    (ae_of_all _ fun ω ↦ by simpa only [Real.norm_eq_abs] using abs_truncOne_le_one (X ω))
+end Real
 
-end TauCeti
+/-- The truncation `Real.truncOne ∘ X` of an almost everywhere measurable variable is in every
+`Lp` space of a finite measure; in particular it is integrable and square-integrable. -/
+theorem AEMeasurable.memLp_truncOne_comp {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] {X : Ω → ℝ} (hX : AEMeasurable X μ) (p : ℝ≥0∞) :
+    MemLp (fun ω ↦ Real.truncOne (X ω)) p μ :=
+  MemLp.of_bound (Real.measurable_truncOne.comp_aemeasurable hX).aestronglyMeasurable 1
+    (ae_of_all _ fun ω ↦ by simpa only [Real.norm_eq_abs] using Real.abs_truncOne_le_one (X ω))

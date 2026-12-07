@@ -19,7 +19,7 @@ Lévy–Khintchine exponent is
 and a law `μ` on `ℝ` has triplet `T` when its characteristic function is `exp ∘ ψ`.
 
 The integrand `levyIntegrand t x = e^{itx} - 1 - i t x 1_{|x| ≤ 1}`, written with the truncation
-`TauCeti.truncOne x = x 1_{|x| ≤ 1}`, is at most
+`Real.truncOne x = x 1_{|x| ≤ 1}`, is at most
 `(t² / 2 + 2) min 1 x²` in norm: on `|x| ≤ 1` it is the second-order Taylor remainder of
 `e^{itx}`, at most `t² x² / 2`, and on `|x| > 1` it is `e^{itx} - 1`, at most `2`. Hence it is
 integrable against every measure that integrates `min 1 x²`, in particular against the Lévy
@@ -65,13 +65,13 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 /-- The Lévy–Khintchine integrand `e^{itx} - 1 - i t x 1_{|x| ≤ 1}` at frequency `t` and jump
-size `x`, with the truncation `truncOne x = x 1_{|x| ≤ 1}`. -/
+size `x`, with the truncation `Real.truncOne x = x 1_{|x| ≤ 1}`. -/
 def levyIntegrand (t x : ℝ) : ℂ :=
-  cexp (t * x * I) - 1 - (t : ℂ) * (truncOne x : ℂ) * I
+  cexp (t * x * I) - 1 - (t : ℂ) * (Real.truncOne x : ℂ) * I
 
 /-- Unfolding `levyIntegrand`. -/
 theorem levyIntegrand_def (t x : ℝ) :
-    levyIntegrand t x = cexp (t * x * I) - 1 - (t : ℂ) * (truncOne x : ℂ) * I :=
+    levyIntegrand t x = cexp (t * x * I) - 1 - (t : ℂ) * (Real.truncOne x : ℂ) * I :=
   (rfl)
 
 /-- The Lévy–Khintchine integrand vanishes at frequency `0`. -/
@@ -112,12 +112,12 @@ theorem norm_levyIntegrand_le (t x : ℝ) :
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one,
       Nat.factorial_zero, Nat.factorial_one, Nat.cast_one, div_one, zero_add, ofReal_mul,
       Nat.factorial_two, Nat.cast_ofNat, sq_abs] at h
-    rw [levyIntegrand_def, truncOne_of_abs_le_one hx, min_eq_right hx2, sub_sub]
+    rw [levyIntegrand_def, Real.truncOne_of_abs_le_one hx, min_eq_right hx2, sub_sub]
     calc _ ≤ (t * x) ^ 2 / 2 := h
       _ ≤ (t ^ 2 / 2 + 2) * x ^ 2 := by nlinarith [sq_nonneg x]
   · have hx2 : 1 ≤ x ^ 2 := by
       rw [← sq_abs]; exact one_le_pow₀ (le_of_lt (lt_of_not_ge hx))
-    rw [levyIntegrand_def, truncOne_of_one_lt_abs (lt_of_not_ge hx), ofReal_zero, mul_zero,
+    rw [levyIntegrand_def, Real.truncOne_of_one_lt_abs (lt_of_not_ge hx), ofReal_zero, mul_zero,
       zero_mul, sub_zero, min_eq_left hx2, mul_one]
     calc _ ≤ ‖cexp (t * x * I)‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
       _ = 2 := by rw [← ofReal_mul, norm_exp_ofReal_mul_I, norm_one]; norm_num
