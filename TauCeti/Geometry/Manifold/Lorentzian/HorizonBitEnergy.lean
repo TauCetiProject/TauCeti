@@ -20,17 +20,16 @@ The area law `S = k_B c³ A / (4 G hbar)` and the Gibbons–Hawking temperature
 A bit has the area `a₀ = 4 ℓ_P² log 2`, with `ℓ_P² = G hbar / c³`, so that its entropy is
 `k_B log 2`. Multiplying by the temperature gives its energy, `k_B T log 2 = H c³ a₀ / (8 π G)`.
 The right side is the Clausius ratio per unit area, `T · dS/dA = H c³ / (8 π G)`, times the area
-of the bit. Erasing a bit therefore costs at least `hbar H log 2 / (2 π)`, provided that the
-heat `Q` released satisfies the Landauer–Clausius bound `T · S(a₀) ≤ Q`, which enters as the
-hypothesis `hQ` and is not derived here.
+of the bit, so `T · S(a₀) = horizonBitEnergy` and `T · S(N a₀) = N · horizonBitEnergy`.
 
 ## ii. Key results
 
 - `HorizonBit.chain_eq` : `k_B · T · log 2 = H c³ a₀ / (8 π G)`.
 - `HorizonBit.clausius_density` : `T · dS/dA = H c³ / (8 π G)`.
-- `HorizonBit.erase_bit_costs_horizonBitEnergy` : restates `hQ` for 1 bit via `chain_eq`.
-- `HorizonBit.erase_N_bits_cost` : restates `hQ` for `N` bits via `chain_eq`.
-- `HorizonBit.horizonBitEnergy_eq` : closed form `hbar H log 2 / (2 π)`.
+- `HorizonBit.gibbonsHawkingTemperature_mul_areaEntropy_bitArea` : `T · S(a₀) = horizonBitEnergy`.
+- `HorizonBit.gibbonsHawkingTemperature_mul_areaEntropy_nat_mul_bitArea` :
+  `T · S(N a₀) = N · horizonBitEnergy`.
+- `HorizonBit.horizonBitEnergy_eq` : closed form `hbar * H / (2 * π) * log 2`.
 -/
 
 @[expose] public section
@@ -55,7 +54,7 @@ noncomputable def gibbonsHawkingTemperature (kB hbar H : ℝ) : ℝ := hbar * H 
 noncomputable def horizonBitEnergy (G hbar c H : ℝ) : ℝ :=
   H * c ^ 3 / (8 * π * G) * bitArea G hbar c
 
-variable {kB G hbar c H Q : ℝ}
+variable {kB G hbar c H : ℝ}
 
 /-- One bit of area has entropy `k_B log 2`. -/
 theorem areaEntropy_bitArea (hG : 0 < G) (hhb : 0 < hbar) (hc : 0 < c) :
@@ -63,11 +62,13 @@ theorem areaEntropy_bitArea (hG : 0 < G) (hhb : 0 < hbar) (hc : 0 < c) :
   unfold areaEntropy bitArea planckLengthSq
   field_simp
 
+/-- Positivity of the Gibbons–Hawking temperature for positive `kB`, `hbar`, and `H`. -/
 theorem gibbonsHawkingTemperature_pos (hkB : 0 < kB) (hhb : 0 < hbar) (hH : 0 < H) :
     0 < gibbonsHawkingTemperature kB hbar H := by
   unfold gibbonsHawkingTemperature
   positivity
 
+/-- Positivity of `horizonBitEnergy` for positive `G`, `hbar`, `c`, and `H`. -/
 theorem horizonBitEnergy_pos (hG : 0 < G) (hhb : 0 < hbar) (hc : 0 < c) (hH : 0 < H) :
     0 < horizonBitEnergy G hbar c H := by
   have := log_pos (by norm_num : (1 : ℝ) < 2)
@@ -89,31 +90,27 @@ theorem clausius_density (hkB : 0 < kB) (hG : 0 < G) (hhb : 0 < hbar) (hc : 0 < 
   field_simp
   ring
 
-/-- Under the Landauer–Clausius hypothesis `hQ : T * S(N a₀) ≤ Q`, restates `hQ` by linearity
-of `areaEntropy` and `chain_eq` as `N * horizonBitEnergy G hbar c H ≤ Q` (assumed in `hQ`, not
-derived). -/
-theorem erase_N_bits_cost (hkB : 0 < kB) (hG : 0 < G) (hhb : 0 < hbar) (hc : 0 < c) (N : ℕ)
-    (hQ : gibbonsHawkingTemperature kB hbar H *
-      areaEntropy kB G hbar c (N * bitArea G hbar c) ≤ Q) :
-    (N : ℝ) * horizonBitEnergy G hbar c H ≤ Q := by
-  have e : areaEntropy kB G hbar c (N * bitArea G hbar c) =
-      N * areaEntropy kB G hbar c (bitArea G hbar c) := by
+/-- Multiplying the Gibbons–Hawking temperature by the area-law entropy of `N` bits gives
+`N * horizonBitEnergy`. -/
+theorem gibbonsHawkingTemperature_mul_areaEntropy_nat_mul_bitArea
+    (hkB : 0 < kB) (hG : 0 < G) (hhb : 0 < hbar) (hc : 0 < c) (N : ℕ) :
+    gibbonsHawkingTemperature kB hbar H *
+        areaEntropy kB G hbar c ((N : ℝ) * bitArea G hbar c) =
+      (N : ℝ) * horizonBitEnergy G hbar c H := by
+  have e : areaEntropy kB G hbar c ((N : ℝ) * bitArea G hbar c) =
+      (N : ℝ) * areaEntropy kB G hbar c (bitArea G hbar c) := by
     unfold areaEntropy
     ring
-  rw [e, areaEntropy_bitArea hG hhb hc] at hQ
-  have : gibbonsHawkingTemperature kB hbar H * (N * (kB * log 2)) =
-      N * horizonBitEnergy G hbar c H := by
-    rw [← chain_eq hkB hG hhb hc]
-    ring
-  linarith
+  rw [e, areaEntropy_bitArea hG hhb hc, ← chain_eq hkB hG hhb hc]
+  ring
 
-/-- Under the Landauer–Clausius hypothesis `hQ : T * S(a₀) ≤ Q`, restates `hQ` via `chain_eq`
-as `horizonBitEnergy G hbar c H ≤ Q` (the Landauer bound is assumed in `hQ`, not derived). -/
-theorem erase_bit_costs_horizonBitEnergy (hkB : 0 < kB) (hG : 0 < G) (hhb : 0 < hbar)
-    (hc : 0 < c)
-    (hQ : gibbonsHawkingTemperature kB hbar H * areaEntropy kB G hbar c (bitArea G hbar c) ≤ Q) :
-    horizonBitEnergy G hbar c H ≤ Q := by
-  simpa using erase_N_bits_cost hkB hG hhb hc 1 (by simpa using hQ)
+/-- Multiplying the Gibbons–Hawking temperature by the area-law entropy of one bit gives
+`horizonBitEnergy`. -/
+theorem gibbonsHawkingTemperature_mul_areaEntropy_bitArea
+    (hkB : 0 < kB) (hG : 0 < G) (hhb : 0 < hbar) (hc : 0 < c) :
+    gibbonsHawkingTemperature kB hbar H * areaEntropy kB G hbar c (bitArea G hbar c) =
+      horizonBitEnergy G hbar c H := by
+  simpa using gibbonsHawkingTemperature_mul_areaEntropy_nat_mul_bitArea hkB hG hhb hc 1
 
 /-- The energy of a bit is monotone in the Hubble rate. -/
 theorem horizonBitEnergy_mono {H' : ℝ} (hG : 0 < G) (hhb : 0 < hbar) (hc : 0 < c) (h : H ≤ H') :
@@ -128,10 +125,10 @@ theorem horizonBitEnergy_mono {H' : ℝ} (hG : 0 < G) (hhb : 0 < hbar) (hc : 0 <
   exact mul_le_mul_of_nonneg_right h2 hb
 
 /-- Closed form of the energy of one bit: `hbar * H / (2 * π) * log 2`. -/
-theorem horizonBitEnergy_eq (hkB : 0 < kB) (hG : 0 < G) (hhb : 0 < hbar) (hc : 0 < c) :
+theorem horizonBitEnergy_eq (hG : 0 < G) (hc : 0 < c) :
     horizonBitEnergy G hbar c H = hbar * H / (2 * π) * log 2 := by
-  rw [← chain_eq (kB := kB) hkB hG hhb hc]
-  unfold gibbonsHawkingTemperature
+  unfold horizonBitEnergy bitArea planckLengthSq
   field_simp
+  ring
 
 end HorizonBit
