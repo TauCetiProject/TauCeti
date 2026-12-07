@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
+public import TauCeti.LinearAlgebra.Basis.RangeSpan
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 
@@ -126,19 +126,25 @@ theorem decentFiber_eq_span_range (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) 
     Φ.decentFiber K π r = Submodule.span K (Set.range e) := by
   refine le_antisymm (decentFiber_le_iff.2 fun x c hx ↦ ?_)
     (Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ mem_decentFiber_of_iterate_eq (he i)))
-  have := Fintype.ofFinite ι
-  rw [← e.sum_repr x]
-  refine Submodule.sum_mem _ fun i _ ↦ ?_
   -- Each coordinate of `x` is either zero, at a basis vector of the wrong exponent, or fixed by
   -- `σ ^ r`, hence a scalar from `K`.
-  obtain ⟨k, hk⟩ : e.repr x i ∈ Set.range (algebraMap K L) := by
-    by_cases hi : a i = c
-    · refine hK _ (mul_left_cancel₀ (zpow_ne_zero c hπ) ?_).symm
-      have h := repr_iterate he x i
-      rwa [hx, map_smul, Finsupp.smul_apply, smul_eq_mul, hi, mul_comm (σ^[r] _)] at h
-    · exact ⟨0, by rw [map_zero, repr_eq_zero_of_iterate_eq hv hπ hvπ he hx hi]⟩
-  rw [← hk, algebraMap_smul]
-  exact Submodule.smul_mem _ k (Submodule.subset_span ⟨i, rfl⟩)
+  refine (e.mem_span_range_iff_forall_repr_mem x).2 fun i ↦ ?_
+  by_cases hi : a i = c
+  · refine hK _ (mul_left_cancel₀ (zpow_ne_zero c hπ) ?_).symm
+    have h := repr_iterate he x i
+    rwa [hx, map_smul, Finsupp.smul_apply, smul_eq_mul, hi, mul_comm (σ^[r] _)] at h
+  · exact ⟨0, by rw [map_zero, repr_eq_zero_of_iterate_eq hv hπ hvπ he hx hi]⟩
+
+/-- **Scalar extension of the decent fibre.** If `N` has a basis `e` with
+`Φ ^ r (e i) = π ^ (a i) • e i`, `σ` preserves a valuation `v` with `v π ≠ 1` and every element of
+`L` fixed by `σ ^ r` comes from `K`, then the inclusion of the decent fibre into `N` is a base
+change from `K` to `L`: the natural map `L ⊗[K] Φ.decentFiber K π r → N` is an isomorphism. -/
+theorem isBaseChange_decentFiber_subtype (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
+    (hvπ : v π ≠ 1) (hK : ∀ x, σ^[r] x = x → x ∈ Set.range (algebraMap K L))
+    (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) :
+    IsBaseChange L (Φ.decentFiber K π r).subtype := by
+  rw [decentFiber_eq_span_range hv hπ hvπ hK he]
+  exact e.isBaseChange_span
 
 variable [FaithfulSMul K L]
 
@@ -157,22 +163,6 @@ theorem coe_decentFiberBasis (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ
     (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (i : ι) :
     (decentFiberBasis hv hπ hvπ hK he i : N) = e i := by
   simp [decentFiberBasis]
-
-/-- **Scalar extension of the decent fibre.** If `N` has a basis `e` with
-`Φ ^ r (e i) = π ^ (a i) • e i`, `σ` preserves a valuation `v` with `v π ≠ 1` and every element of
-`L` fixed by `σ ^ r` comes from `K`, then the inclusion of the decent fibre into `N` is a base
-change from `K` to `L`: the natural map `L ⊗[K] Φ.decentFiber K π r → N` is an isomorphism. -/
-theorem isBaseChange_decentFiber_subtype (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
-    (hvπ : v π ≠ 1) (hK : ∀ x, σ^[r] x = x → x ∈ Set.range (algebraMap K L))
-    (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) :
-    IsBaseChange L (Φ.decentFiber K π r).subtype := by
-  set b := decentFiberBasis hv hπ hvπ hK he
-  have hb : e = (Φ.decentFiber K π r).subtype ∘ b :=
-    funext fun i ↦ (coe_decentFiberBasis hv hπ hvπ hK he i).symm
-  convert (IsBaseChange.of_basis K e).comp_equiv b.repr
-  ext x
-  rw [coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, hb,
-    ← Finsupp.apply_linearCombination, b.linearCombination_repr]
 
 /-- If `N` has a basis `e` with `Φ ^ r (e i) = π ^ (a i) • e i`, `σ` preserves a valuation `v`
 with `v π ≠ 1` and every element of `L` fixed by `σ ^ r` comes from `K`, then the `K`-dimension
