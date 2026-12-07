@@ -116,14 +116,14 @@ theorem eq_loopPow_g_f_of_length {p : WalkingAdjunction.minus ⟶ .minus} {n : �
   simp only [h, length_gf_loopPow]
 
 /-- Every positive endopath is a power of the positive alternating loop. -/
-theorem eq_loopPow_f_g (p : WalkingAdjunction.plus ⟶ .plus) :
+theorem exists_eq_loopPow_f_g (p : WalkingAdjunction.plus ⟶ .plus) :
     ∃ n : ℕ, p = (f ≫ g).loopPow n := by
   refine ⟨p.length / 2, eq_loopPow_f_g_of_length ?_⟩
   have hmod : p.length % 2 = 0 := p.walkingAdjunction_length_mod_two
   omega
 
 /-- Every negative endopath is a power of the negative alternating loop. -/
-theorem eq_loopPow_g_f (p : WalkingAdjunction.minus ⟶ .minus) :
+theorem exists_eq_loopPow_g_f (p : WalkingAdjunction.minus ⟶ .minus) :
     ∃ n : ℕ, p = (g ≫ f).loopPow n := by
   refine ⟨p.length / 2, eq_loopPow_g_f_of_length ?_⟩
   have hmod : p.length % 2 = 0 := p.walkingAdjunction_length_mod_two

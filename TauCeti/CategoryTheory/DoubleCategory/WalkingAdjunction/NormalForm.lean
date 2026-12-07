@@ -200,8 +200,8 @@ private lemma mono_whiskerLeft_unit_whiskerRight_plus :
     ∀ {b : WalkingAdjunction} (l : WalkingAdjunction.plus ⟶ .plus)
       (r : WalkingAdjunction.plus ⟶ b), Mono ((l ◁ unit) ▷ r)
   | .plus, l, r => by
-    obtain ⟨m, rfl⟩ := eq_loopPow_f_g l
-    obtain ⟨k, rfl⟩ := eq_loopPow_f_g r
+    obtain ⟨m, rfl⟩ := exists_eq_loopPow_f_g l
+    obtain ⟨k, rfl⟩ := exists_eq_loopPow_f_g r
     cases hmk : m + k with
     | zero =>
       obtain ⟨rfl, rfl⟩ : m = 0 ∧ k = 0 := by omega
@@ -221,7 +221,7 @@ private lemma mono_whiskerLeft_unit_whiskerRight_plus :
         simp only [length_comp, length_fg_loopPow, length_f, length_g]
         omega
   | .minus, l, r => by
-    obtain ⟨m, rfl⟩ := eq_loopPow_f_g l
+    obtain ⟨m, rfl⟩ := exists_eq_loopPow_f_g l
     obtain ⟨k, rfl⟩ : ∃ k, r = (f ≫ g).loopPow k ≫ f := ⟨_, (loopPow_comp_f_botOrdinal_obj r).symm⟩
     refine Functor.mono_of_map_heq botOrdinal _ ?_ ?_ (botOrdinal_map_unit_whiskered m k)
     · refine botOrdinal_obj_of_length ?_
@@ -236,7 +236,7 @@ private lemma mono_whiskerLeft_unit_whiskerRight_minus :
       (r : WalkingAdjunction.plus ⟶ b), Mono ((l ◁ unit) ▷ r)
   | .plus, l, r => by
     obtain ⟨m, rfl⟩ : ∃ m, l = (g ≫ f).loopPow m ≫ g := ⟨_, (loopPow_comp_g_topOrdinal_obj l).symm⟩
-    obtain ⟨k, rfl⟩ := eq_loopPow_f_g r
+    obtain ⟨k, rfl⟩ := exists_eq_loopPow_f_g r
     refine Functor.mono_of_map_heq topOrdinal _ ?_ ?_ (topOrdinal_map_unit_whiskered m k)
     · refine topOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_gf_loopPow, length_g]
@@ -290,7 +290,7 @@ private lemma epi_whiskerLeft_counit_whiskerRight_plus :
       omega
   | .minus, l, r => by
     obtain ⟨m, rfl⟩ : ∃ m, l = (f ≫ g).loopPow m ≫ f := ⟨_, (loopPow_comp_f_botOrdinal_obj l).symm⟩
-    obtain ⟨k, rfl⟩ := eq_loopPow_g_f r
+    obtain ⟨k, rfl⟩ := exists_eq_loopPow_g_f r
     refine Functor.epi_of_map_heq botOrdinal _ ?_ ?_ (botOrdinal_map_counit_whiskered m k)
     · refine botOrdinal_obj_of_length ?_
       simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
@@ -303,7 +303,7 @@ private lemma epi_whiskerLeft_counit_whiskerRight_minus :
     ∀ {b : WalkingAdjunction} (l : WalkingAdjunction.minus ⟶ .minus)
       (r : WalkingAdjunction.minus ⟶ b), Epi ((l ◁ counit) ▷ r)
   | .plus, l, r => by
-    obtain ⟨m, rfl⟩ := eq_loopPow_g_f l
+    obtain ⟨m, rfl⟩ := exists_eq_loopPow_g_f l
     obtain ⟨k, rfl⟩ : ∃ k, r = (g ≫ f).loopPow k ≫ g := ⟨_, (loopPow_comp_g_topOrdinal_obj r).symm⟩
     refine Functor.epi_of_map_heq topOrdinal _ ?_ ?_ (topOrdinal_map_counit_whiskered m k)
     · refine topOrdinal_obj_of_length ?_
@@ -313,8 +313,8 @@ private lemma epi_whiskerLeft_counit_whiskerRight_minus :
       simp only [length_comp, length_id, length_gf_loopPow, length_g]
       omega
   | .minus, l, r => by
-    obtain ⟨m, rfl⟩ := eq_loopPow_g_f l
-    obtain ⟨k, rfl⟩ := eq_loopPow_g_f r
+    obtain ⟨m, rfl⟩ := exists_eq_loopPow_g_f l
+    obtain ⟨k, rfl⟩ := exists_eq_loopPow_g_f r
     cases hmk : m + k with
     | zero =>
       obtain ⟨rfl, rfl⟩ : m = 0 ∧ k = 0 := by omega
