@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
 # Continuation of Tricomi's function across the sheets of the logarithm
@@ -31,7 +32,6 @@ integer case, since `F(a, n, w) = 0`.
 
 ## Main results
 
-* `Complex.kummerUBracket_add_two_pi_mul_I` — the bracket under `w ↦ w + 2πim`.
 * `Complex.kummerULog_add_two_pi_mul_I` — DLMF 13.2.12 for `b ∉ ℤ`.
 * `Complex.kummerULog_intCast_add_two_pi_mul_I` — DLMF 13.2.12 at integer `b`.
 
@@ -54,7 +54,7 @@ namespace Complex
 
 /-- **Tricomi's bracket on the other sheets**: for all complex `a`, `b`, `w` and every integer `m`,
 `F(a, b, w + 2πim) = e^{-2πibm} F(a, b, w) + (1 - e^{-2πibm}) 𝐌(a, b, e^w) / Γ(a - b + 1)`. -/
-theorem kummerUBracket_add_two_pi_mul_I (a b w : ℂ) (m : ℤ) :
+private theorem kummerUBracket_add_two_pi_mul_I (a b w : ℂ) (m : ℤ) :
     kummerUBracket a b (w + 2 * π * I * m) =
       exp (-(2 * π * I * b * m)) * kummerUBracket a b w +
         (1 - exp (-(2 * π * I * b * m))) *
@@ -82,17 +82,11 @@ theorem kummerULog_add_two_pi_mul_I (a : ℂ) {b : ℂ} (hb : ∀ n : ℤ, b ≠
         exp (-(2 * π * I * b * m)) * kummerULog a b w := by
   have hs : sin (π * b) ≠ 0 :=
     sin_pi_mul_ne_zero (mem_integerComplement_iff.mpr fun ⟨n, hn⟩ => hb n hn.symm)
-  -- `1 - e^{-2it} = 2i e^{-it} sin t` at `t = πbm`
-  have hinv : exp (-(π * b * m) * I) * exp (π * b * m * I) = 1 := by
-    rw [← exp_add, neg_mul, neg_add_cancel, exp_zero]
-  have hsq : exp (-(2 * π * I * b * m)) = exp (-(π * b * m) * I) * exp (-(π * b * m) * I) := by
-    rw [← exp_add]
-    ring_nf
-  have he : 1 - exp (-(2 * π * I * b * m)) = 2 * I * exp (-(π * I * b * m)) * sin (π * b * m) := by
-    -- `Complex.sin` is stated with `exp (x * I)`: move `I` to the right of the exponent
-    rw [hsq, sin, show -(π * I * b * m) = -(π * b * m) * I by ring]
-    linear_combination -hinv - (exp (-(π * b * m) * I) * (exp (-(π * b * m) * I) -
-      exp (π * b * m * I))) * I_sq
+  have he : 1 - exp (-(2 * π * I * b * m)) =
+      2 * I * exp (-(π * I * b * m)) * sin (π * b * m) := by
+    -- Normalize the exponents to apply the existing exponential form at `-πbm`.
+    convert one_sub_exp_two_mul_I_mul (-(π * b * m)) using 1 <;>
+      simp [sin_neg] <;> ring_nf; simp
   -- `kummerUBracket` writes `Γ(a - b + 1)`; the statement writes `Γ(1 + a - b)`
   rw [kummerULog_eq_div_sin _ hb, kummerULog_eq_div_sin _ hb, kummerUBracket_add_two_pi_mul_I,
     he, show a - b + 1 = 1 + a - b by ring]
@@ -106,18 +100,17 @@ theorem kummerULog_intCast_add_two_pi_mul_I (a : ℂ) (n : ℤ) (w : ℂ) (m : �
     kummerULog a n (w + 2 * π * I * m) =
       2 * π * I * m * (-1) ^ n * (Gamma (1 + a - n))⁻¹ * regularizedHGFun {a} {(n : ℂ)} (exp w) +
         kummerULog a n w := by
+  have hEn : exp (-(2 * π * I * n * m)) = 1 := by
+    -- the exponent is the integer multiple `-(nm)` of `2πi`
+    rw [show -(2 * π * I * n * m) = (-(n * m) : ℤ) * (2 * π * I) by push_cast; ring,
+      exp_int_mul_two_pi_mul_I]
   have hE : HasDerivAt (fun b : ℂ => exp (-(2 * π * I * b * m))) (-(2 * π * I * m)) n := by
     have h := (((hasDerivAt_id (n : ℂ)).const_mul (-(2 * π * I * m))).cexp)
     simp only [id, mul_one] at h
     convert h using 2 with b
     · ring_nf
-    · -- the value at `b = n` is `exp` of the integer multiple `-(nm)` of `2πi`
-      rw [show -(2 * π * I * m) * n = (-(n * m) : ℤ) * (2 * π * I) by push_cast; ring,
-        exp_int_mul_two_pi_mul_I, one_mul]
-  have hEn : exp (-(2 * π * I * n * m)) = 1 := by
-    -- the exponent is the integer multiple `-(nm)` of `2πi`
-    rw [show -(2 * π * I * n * m) = (-(n * m) : ℤ) * (2 * π * I) by push_cast; ring,
-      exp_int_mul_two_pi_mul_I]
+    · -- Normalize the derivative's exponent to reuse the integer-period value.
+      rw [show -(2 * π * I * m) * n = -(2 * π * I * n * m) by ring, hEn, one_mul]
   have hF : DifferentiableAt ℂ (fun b => kummerUBracket a b w) n := by fun_prop
   have hG : DifferentiableAt ℂ
       (fun b => regularizedHGFun {a} {b} (exp w) / Gamma (a - b + 1)) n := by
