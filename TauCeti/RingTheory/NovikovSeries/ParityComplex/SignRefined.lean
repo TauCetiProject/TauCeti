@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Ring.Int.Units
-public import TauCeti.RingTheory.NovikovSeries.ParityComplex.Death
+public import TauCeti.RingTheory.NovikovSeries.OrbitZeta.ReturnWord
+public import TauCeti.RingTheory.NovikovSeries.ParityComplex.Cancellation
 
 /-!
 # The sign-refined parity torsion and its death and birth identities
