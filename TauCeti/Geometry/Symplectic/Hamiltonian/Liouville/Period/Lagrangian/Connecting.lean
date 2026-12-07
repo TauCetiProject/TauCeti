@@ -35,8 +35,10 @@ The class `δ[t]` is exactly the obstruction to a smooth section of `π`
   coboundary, which glues local sections into a smooth section `s₀` with `s₀^* σ = η`
   (`IsLagrangianTorusFibration.exists_mpullback_eq_iff_lagrangianClass_eq_primitiveCechClass`).
 
-The comparison of `δ[t]` with the topological Chern class of `π` in `H²(B; Λ)`, defined through the
-classification of affine torus bundles, is not treated here.
+The class `δ[t]` is minus the Chern class of `π`, the class `-δ[t']` of the torsor cocycle of
+arbitrary smooth local sections under the connecting map of `0 → Λ → Ω¹ → Ω¹/Λ → 0`
+(`IsLagrangianTorusFibration.cechCohomology_map_cechCohomologyδ_lagrangianClass`, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Chern`).
 
 The connecting map of Čech cohomology is available for sheaves of modules over a ring in the
 universe of the space, so for these sheaves of `ℤ`-modules `B` and its model space live in `Type`.

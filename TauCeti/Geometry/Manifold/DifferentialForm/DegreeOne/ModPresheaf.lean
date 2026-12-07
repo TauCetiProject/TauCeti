@@ -33,7 +33,9 @@ The two instances in view are:
   fibration, this is the sheaf of smooth sections of the torus bundle `T*B/Λ`.
 
 For `Λ ≤ Λ'` pointwise, reduction of classes is a morphism of presheaves `P/Λ → P/Λ'`
-(`TauCeti.formModPresheafMap`). With `Λ = 0`, the presheaf `P/0` is the sheaf of local one-forms
+(`TauCeti.formModPresheafMap`). For a weaker condition `P ≤ P'` pointwise, keeping the classes
+is a morphism of presheaves `P/Λ → P'/Λ` (`TauCeti.formModPresheafInclusion`), such as the
+inclusion `Z¹/Λ → Ω¹/Λ`. With `Λ = 0`, the presheaf `P/0` is the sheaf of local one-forms
 satisfying `P`, and the covectors of its sections are recorded by
 `TauCeti.formModPresheaf.sectionRep`.
 
@@ -47,6 +49,7 @@ satisfying `P`, and the covectors of its sections are recorded by
   a point, and the section given by a family of classes.
 * `TauCeti.formModPresheaf.sectionRep`: the covector field of a section of `P/0`.
 * `TauCeti.formModPresheafMap`: the morphism `P/Λ → P/Λ'` for `Λ ≤ Λ'`.
+* `TauCeti.formModPresheafInclusion`: the morphism `P/Λ → P'/Λ` for `P ≤ P'`.
 
 ## Main results
 
@@ -477,5 +480,49 @@ theorem formModPresheafMap_comp
     DFunLike.congr_fun (formModSectionsMap_comp hΛ hΛ' (V.unop : Set B)) τ))
 
 end Map
+
+/-! ### Changing the condition on the one-forms -/
+
+section Inclusion
+
+variable {J P Λ} {P' : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+
+/-- A local one-form satisfying `P` modulo `Λ` is a local one-form satisfying any weaker
+condition `P' ≥ P` modulo `Λ`. -/
+theorem formModSections_mono (hP : ∀ b, P b ≤ P' b) (V : Set B) :
+    formModSections J P Λ V ≤ formModSections J P' Λ V := fun τ hτ ↦
+  mem_formModSections_iff.2 fun b ↦ by
+    obtain ⟨α, hα, hτα⟩ := mem_formModSections_iff.1 hτ b
+    exact ⟨α, hα.mono fun y hy ↦ hP y hy, hτα⟩
+
+variable (J Λ) in
+/-- **The morphism of presheaves `P/Λ → P'/Λ`** for a weaker condition `P' b ≥ P b` on the
+one-forms, keeping the family of classes. For `P` the one-forms closed at each point and `P' = ⊤`
+it is the inclusion `Z¹/Λ → Ω¹/Λ` of the classes of closed one-forms among the classes of all
+one-forms. -/
+def formModPresheafInclusion (hP : ∀ b, P b ≤ P' b) :
+    formModPresheaf J P Λ ⟶ formModPresheaf J P' Λ where
+  app V := ModuleCat.ofHom
+    (AddSubgroup.inclusion (formModSections_mono hP (V.unop : Set B))).toIntLinearMap
+  naturality _ _ _ := ModuleCat.hom_ext (LinearMap.ext fun _ ↦ Subtype.ext (funext fun _ ↦ rfl))
+
+/-- The morphism `P/Λ → P'/Λ` keeps the class at every point. -/
+@[simp]
+theorem formModPresheafInclusion_app_apply (hP : ∀ b, P b ≤ P' b)
+    {V : (Opens (TopCat.of B))ᵒᵖ} (τ : (formModPresheaf J P Λ).obj V) (y : (V.unop : Set B)) :
+    formModPresheaf.val ((formModPresheafInclusion J Λ hP).app V τ) y = formModPresheaf.val τ y :=
+  (rfl)
+
+/-- Weakening the condition on the one-forms commutes with reducing modulo larger subgroups. -/
+@[reassoc]
+theorem formModPresheafInclusion_comp_formModPresheafMap
+    {Λ' : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)} (hP : ∀ b, P b ≤ P' b)
+    (hΛ : ∀ b, Λ b ≤ Λ' b) :
+    formModPresheafInclusion J Λ hP ≫ formModPresheafMap J P' hΛ =
+      formModPresheafMap J P hΛ ≫ formModPresheafInclusion J Λ' hP :=
+  NatTrans.ext (funext fun _ ↦ ModuleCat.hom_ext (LinearMap.ext fun _ ↦
+    Subtype.ext (funext fun _ ↦ rfl)))
+
+end Inclusion
 
 end TauCeti

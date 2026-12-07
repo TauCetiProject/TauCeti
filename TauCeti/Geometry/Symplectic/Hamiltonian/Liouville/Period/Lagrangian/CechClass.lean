@@ -59,8 +59,8 @@ either. This image is Duistermaat's **Lagrangian class** of `π`
   exactly when its Lagrangian class lies in the image of `H¹(B; Z¹) → H¹(B; Z¹/Λ)`
   (`IsLagrangianTorusFibration.exists_section_iff_exists_cechCohomology_map_eq_lagrangianClass`).
 
-The relation of the Lagrangian class with the Chern class of `π` through the connecting map
-`H¹(B; Z¹/Λ) → H²(B; Λ)` is not treated here.
+The connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` sends the Lagrangian class to minus the Chern class
+of `π` (`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Chern`).
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
