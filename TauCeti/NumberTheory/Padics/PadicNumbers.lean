@@ -8,12 +8,13 @@ module
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 
 /-!
-# The multiplicative `p`-adic valuation on `ℚ` and `padicValRat`
+# Multiplicative `p`-adic valuations on `ℚ` and `ℚ_[p]`
 
 Mathlib's multiplicative valuation `Rat.padicValuation p : Valuation ℚ ℤᵐ⁰` sends a nonzero
 rational number `x` to `WithZero.exp (-padicValRat p x)`. This file records that formula and the
 resulting comparison of the two valuations: on nonzero rational numbers, `Rat.padicValuation p`
-reverses the order of `padicValRat p`.
+reverses the order of `padicValRat p`. On `ℚ_[p]`, it compares Mathlib's multiplicative valuation
+`Padic.mulValuation` with the norm at the bound one.
 
 ## Main results
 
@@ -22,6 +23,8 @@ reverses the order of `padicValRat p`.
 * `Rat.padicValuation_le_padicValuation_iff`, `Rat.padicValuation_lt_padicValuation_iff`: for
   nonzero `x` and `y`, `Rat.padicValuation p x ≤ Rat.padicValuation p y` exactly when
   `padicValRat p y ≤ padicValRat p x`, and likewise for the strict order.
+* `TauCeti.Padic.mulValuation_le_one_iff`: a `p`-adic number has multiplicative valuation at most
+  one exactly when its norm is at most one.
 -/
 
 public section
@@ -51,3 +54,15 @@ theorem padicValuation_lt_padicValuation_iff (hx : x ≠ 0) (hy : y ≠ 0) :
     neg_lt_neg_iff]
 
 end Rat
+
+namespace TauCeti.Padic
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- A `p`-adic number has multiplicative `p`-adic valuation at most one exactly when its norm is at
+most one. -/
+theorem mulValuation_le_one_iff {x : ℚ_[p]} : Padic.mulValuation x ≤ 1 ↔ ‖x‖ ≤ 1 := by
+  simpa only [norm_one, map_one] using
+    (le_iff_le_iff_lt_iff_lt.2 (Padic.norm_lt_norm_iff_mulValuation_lt (x := 1) (y := x))).symm
+
+end TauCeti.Padic
