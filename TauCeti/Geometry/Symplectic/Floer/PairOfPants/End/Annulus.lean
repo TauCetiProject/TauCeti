@@ -653,8 +653,9 @@ private theorem integrableOn_iff_and_setIntegral_eq_of_image {φ : RoughForm I M
   · rw [← himage, integral_image_eq_integral_of_eq_abs_det_smul hs hinj hvd hf,
       setIntegral_congr_set hae, integral_smul]
 
-/-- The end chart of an input end maps the half-cylinder `(0, ∞) × [0, 1)` injectively onto the
-part of `S` beyond the height `0` on that end, with positive Jacobian. -/
+/-- For a map `u` differentiable on `S` and a two-form `φ`, the pullback `u^* φ` is integrable
+over the part of `S` beyond the height `0` on an input end `q` exactly when the pullback of `φ` by
+`u ∘ φ_q` is integrable over `[0, ∞) × [0, 1]`, and the two integrals agree. -/
 private theorem integrableOn_iff_and_setIntegral_eq_comp_endChart {φ : RoughForm I M F 2}
     {u : ℝ × ℝ → M} (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal)
     {q : Puncture} (hq : q ≠ .inf) :
@@ -668,6 +669,8 @@ private theorem integrableOn_iff_and_setIntegral_eq_comp_endChart {φ : RoughFor
       ∫ z in Ici 0 ×ˢ Icc 0 1, φ (u (endChart q z))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart q) z (1, 0),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart q) z (0, 1)] := by
+  -- The end chart maps the half-cylinder `(0, ∞) × [0, 1)` injectively onto the part of `S`
+  -- beyond the height `0` on the end, with positive Jacobian.
   have hsign := Puncture.endSign_eq_one hq
   have h := integrableOn_iff_and_setIntegral_eq_of_image (φ := φ) hu q
     (fun z ↦ ((contDiff_endChart q 1).differentiable one_ne_zero z).hasFDerivAt) ?_
@@ -707,9 +710,10 @@ theorem setIntegral_comp_endChart {φ : RoughForm I M F 2} {u : ℝ × ℝ → M
         φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] :=
   (integrableOn_iff_and_setIntegral_eq_comp_endChart hu hq).2.symm
 
-/-- The output end read with its height `s ≥ 0` growing towards the puncture,
-`(s, t) ↦ φ_∞(-s, t)`, maps the half-cylinder `(0, ∞) × [0, 1)` injectively onto the part of `S`
-beyond the height `0` on the output end, with negative Jacobian. -/
+/-- For a map `u` differentiable on `S` and a two-form `φ`, the pullback `u^* φ` is integrable
+over the part of `S` beyond the height `0` on the output end exactly when the pullback of `φ` by
+`(s, t) ↦ u(φ_∞(-s, t))` is integrable over `[0, ∞) × [0, 1]`, and the integral of `u^* φ` is
+minus that of the latter. -/
 private theorem integrableOn_iff_and_setIntegral_eq_comp_endChart_inf {φ : RoughForm I M F 2}
     {u : ℝ × ℝ → M} (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal) :
     (IntegrableOn (fun z ↦ φ (u z)
@@ -729,6 +733,9 @@ private theorem integrableOn_iff_and_setIntegral_eq_comp_endChart_inf {φ : Roug
   have hL (z : ℝ × ℝ) : HasFDerivAt (fun z : ℝ × ℝ ↦ (-z.1, z.2)) L z := L.hasFDerivAt
   have hLdet : L.det = -1 := by
     simp [L, ContinuousLinearMap.det_prodMap]
+  -- The reflected end chart `(s, t) ↦ φ_∞(-s, t)` maps the half-cylinder `(0, ∞) × [0, 1)`
+  -- injectively onto the part of `S` beyond the height `0` on the output end, with negative
+  -- Jacobian.
   have h := integrableOn_iff_and_setIntegral_eq_of_image (φ := φ) hu .inf
     (v := fun z ↦ endChart .inf (-z.1, z.2))
     (fun z ↦ ((contDiff_endChart .inf 1).differentiable one_ne_zero _).hasFDerivAt.comp z (hL z))

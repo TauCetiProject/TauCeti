@@ -86,8 +86,8 @@ integrable over `S` the glued cap class has area `area κ₀ + area κ₁ + ∫_
 (`TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom_eq_add_setIntegral`). This is the
 area term of the energy identity of a capped pair of pants
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass`): the class
-`A = κ_∞ - (κ₀ ⊔_u κ₁)` of `u` relative to cap classes of its three asymptotic orbits has area
-`area κ_∞` minus this expression.
+`A = (κ₀ ⊔_u κ₁) -ᵥ κ_∞` of `u` relative to cap classes of its three asymptotic orbits has area
+this expression minus `area κ_∞`.
 
 ## Main results
 

@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Action
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
-import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 
 /-!
 # The energy identity of a pair of pants at cap classes of its asymptotic orbits
@@ -91,34 +91,9 @@ variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [T
   {u : ℝ × ℝ → M}
 
 omit [T2Space M] in
-/-- The Hamiltonian terms `∫₀¹ H(t, u(φ_q(±s, t))) dt` along the circles of an end converge to the
-Hamiltonian term `∫₀¹ H(t, γ(t)) dt` at a loop `γ` to which the loops of `u` converge pointwise on
-`[0, 1]`, for a continuous Hamiltonian on a compact manifold. -/
-private theorem tendsto_intervalIntegral_endChart_extend
-    (hu : ContinuousOn u thricePuncturedSphereReal) (q : Puncture) {Ham : ℝ → M → ℝ}
-    (hHam : Continuous (uncurry Ham)) {y : M} {γ : Path y y}
-    (hγ : ∀ t : unitInterval,
-      Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (γ t))) :
-    Tendsto (fun s : ℝ ↦ ∫ t in (0 : ℝ)..1, Ham t (u (endChart q (q.endSign * s, t)))) atTop
-      (𝓝 (∫ t in (0 : ℝ)..1, Ham t (γ.extend t))) := by
-  obtain ⟨C, hC⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod isCompact_univ
-    |>.exists_bound_of_continuousOn (f := uncurry Ham) hHam.continuousOn
-  refine tendsto_intervalIntegral_comp_of_tendsto_of_norm_le (Φ := uncurry Ham) hHam
-    (C := C) ?_ (Eventually.of_forall fun s t ht ↦
-      hC (t, _) ⟨by simpa using uIoc_subset_uIcc ht, mem_univ _⟩) fun t ht ↦ ?_
-  · -- Beyond the height `0` the circles of the end lie in `S`, where `u` is continuous.
-    filter_upwards [eventually_ge_atTop 0] with s hs
-    refine (hu.comp_continuous ((contDiff_endChart q 0).continuous.comp
-      (continuous_const.prodMk continuous_id)) fun t ↦
-        endChart_mem_thricePuncturedSphereReal ?_).continuousOn
-    rwa [← mul_assoc, Puncture.endSign_mul_self, one_mul]
-  · have ht' : t ∈ Icc (0 : ℝ) 1 := by simpa using uIoc_subset_uIcc ht
-    simpa only [Path.extend_apply γ ht'] using hγ ⟨t, ht'⟩
-
-omit [T2Space M] in
 /-- The Hamiltonian terms along the circles of the three ends of `u` converge to the Hamiltonian
 terms at the asymptotic loops `γ₀`, `γ₁` and `γ`, for continuous Hamiltonians on a compact
-manifold. -/
+manifold (`TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact` on each end). -/
 private theorem tendsto_intervalIntegral_endChart_puncture_rec
     (hu : ContinuousOn u thricePuncturedSphereReal) (hHc : ∀ q, Continuous (uncurry (H q)))
     {y₀ y₁ y : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
@@ -130,6 +105,13 @@ private theorem tendsto_intervalIntegral_endChart_puncture_rec
       (𝓝 (Puncture.rec (∫ t in (0 : ℝ)..1, H .zero t (γ₀.extend t))
         (∫ t in (0 : ℝ)..1, H .one t (γ₁.extend t)) (∫ t in (0 : ℝ)..1, H .inf t (γ.extend t))
         q)) := by
+  have hext (q : Puncture) {x : M} {δ : Path x x}
+      (hδ : ∀ t : unitInterval,
+        Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (δ t))) :
+      Tendsto (fun s ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * s, t)))) atTop
+        (𝓝 (∫ t in (0 : ℝ)..1, H q t (δ.extend t))) :=
+    tendsto_intervalIntegral_endChart_of_isCompact (hHc q) isCompact_univ hu
+      (fun _ _ ↦ mem_univ _) fun t ht ↦ by simpa only [Path.extend_apply δ ht] using hδ ⟨t, ht⟩
   have hin (q : Puncture) (hq : q.endSign = 1) {x : M} {δ : Path x x}
       (hδ : ∀ t : unitInterval, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (δ t)))
       (t : unitInterval) :
@@ -137,11 +119,33 @@ private theorem tendsto_intervalIntegral_endChart_puncture_rec
     simpa only [hq, one_mul, Function.comp_def, id] using
       (hδ t).comp (tendsto_id.prodMk tendsto_const_nhds)
   cases q
-  · exact tendsto_intervalIntegral_endChart_extend hu _ (hHc _) (hin _ Puncture.endSign_zero hγ₀)
-  · exact tendsto_intervalIntegral_endChart_extend hu _ (hHc _) (hin _ Puncture.endSign_one hγ₁)
-  · refine tendsto_intervalIntegral_endChart_extend hu _ (hHc _) fun t ↦ ?_
+  · exact hext _ (hin _ Puncture.endSign_zero hγ₀)
+  · exact hext _ (hin _ Puncture.endSign_one hγ₁)
+  · refine hext _ fun t ↦ ?_
     simpa only [Puncture.endSign_inf, neg_one_mul, Function.comp_def] using
       (hγ t).comp (tendsto_neg_atTop_atBot.prodMk tendsto_const_nhds)
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
+/-- The `eval₂` form of `ω` on the derivatives of `u` along the real and imaginary directions of
+the standard complex line is `ω` on `du (1, 0)` and `du (0, 1)`. -/
+private theorem eval₂_mfderiv_stdComplexLine (z : ℝ × ℝ) :
+    (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) =
+      ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
+  rw [SmoothBundleForm.eval₂_apply, stdComplexLineReal_eq, stdComplexLineImag_eq]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
+/-- If the symplectic area density of `u` is integrable over `S`, then its `eval₂` form on the
+standard complex line is integrable over the plane, since the complement of `S` is null. -/
+private theorem integrable_eval₂_mfderiv_stdComplexLine
+    (hA : IntegrableOn (fun z ↦ ω.val (u z)
+      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
+      thricePuncturedSphereReal) :
+    Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) := by
+  simp_rw [eval₂_mfderiv_stdComplexLine]
+  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal] at hA
 
 variable {hσ : IsSmoothForm I 1 ω.val} {hdσ : mextDeriv ω.val = 0}
   {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
@@ -232,14 +236,10 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action (hω : ω.Is
   -- The energy identity over `S`, whose complement is null.
   have hS : volume.restrict thricePuncturedSphereReal = volume :=
     Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal
-  have hA' : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal := by
-    simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using hA
-  rw [IntegrableOn, hS] at hE hA' hR
+  rw [IntegrableOn, hS] at hE hR
   have key := hω.integral_floerEnergyDensity_of_eq_smul_endAngularForm hK hKH hH
-    (hu.of_le (by simp)) hE hA' hR hh
-  simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] at key
+    (hu.of_le (by simp)) hE (integrable_eval₂_mfderiv_stdComplexLine hA) hR hh
+  simp only [eval₂_mfderiv_stdComplexLine] at key
   -- The symplectic area of `u` is the area of the glued cap class minus those of `κ₀`, `κ₁`.
   have harea := SphericalCapClass.area_pantsGlue_pairOfPantsHom_eq_add_setIntegral hu hA hγ₀ hγ₁
     hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv (ha y₀) (ha y₁)
@@ -330,17 +330,14 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add
   -- energy over `Ω` is at most that over `S`.
   have hS : volume.restrict thricePuncturedSphereReal = volume :=
     Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal
-  have hA' : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal := by
-    simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using hA
   have hR' := hR
-  rw [IntegrableOn, hS] at hA' hR'
+  rw [IntegrableOn, hS] at hR'
   have hE : IntegrableOn (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) thricePuncturedSphereReal :=
     (hω.integrable_floerEnergyDensity_of_eq_smul_endAngularForm hK hKH hH (hu.of_le (by simp))
-      (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)) hA' hR'
+      (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz))
+      (integrable_eval₂_mfderiv_stdComplexLine hA) hR'
       (tendsto_intervalIntegral_endChart_puncture_rec hu.continuousOn hHc hγ₀ hγ₁ hγ)).integrableOn
   have hmono := hω.setIntegral_floerEnergyDensity_mono_set hΩ
     isOpen_thricePuncturedSphereReal.measurableSet hE hJ hfloer
