@@ -11,7 +11,7 @@ public import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
-# σ-finiteness of restrictions to countable unions, σ-compact sets and completions
+# σ-finite restrictions, completions, and coordinate pushforwards
 
 A measure that is finite on compact sets is σ-finite on a σ-compact space
 (`MeasureTheory.SigmaFinite.of_isFiniteMeasureOnCompacts`). This file records the relative
@@ -24,14 +24,14 @@ compact sets are replaced by their measurable envelopes.
 The file also reduces almost-everywhere statements for an s-finite measure to its finite summands
 `sfiniteSeq μ n`, the s-finite counterpart of `ae_of_forall_measure_lt_top_ae_restrict`.
 
-A family of a.e. measurable functions factors through one measurable map with sigma-finite
-pushforward. A natural-number coordinate records the finite-measure exhaustion.
+For a σ-finite measure, a family of a.e. measurable functions factors through one measurable
+map whose pushforward is σ-finite. A natural-number coordinate records the finite-measure
+exhaustion.
 
 ## Main results
 
 * `Measure.exists_sigmaFinite_map_coordinate_factorization`: coordinate factorization of a
-  family of a.e. measurable functions through a sigma-finite pushforward.
-
+  family of a.e. measurable functions for a σ-finite source measure, with σ-finite pushforward.
 * `IsSigmaCompact.sigmaFinite_restrict`: a measure that is finite on compact sets has σ-finite
   restriction to every σ-compact set.
 * `IsSigmaCompact.sigmaFinite_comap_subtype`: a measure that is finite on compact sets has σ-finite
@@ -64,9 +64,9 @@ public section
 open Set MeasureTheory
 open scoped ENNReal
 
-/-- A family of a.e. measurable functions is represented by coordinates of one measurable
-map with a sigma-finite pushforward. The extra natural-number coordinate records the finite-measure
-exhaustion.
+/-- For a σ-finite measure, a family of a.e. measurable functions is represented by coordinates
+of one measurable map whose pushforward is σ-finite. The natural-number coordinate records
+the finite-measure exhaustion.
 
 Adapted from the coordinate construction in `GM.MSp.isGrothendieck_of_standard` in
 P. van den Bosch’s formalization. -/
