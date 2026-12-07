@@ -35,6 +35,7 @@ induced by a monoid homomorphism `F` restricts along `mapDomain φ` to `lift` of
 * `MonoidAlgebra.mapDomain_surjective`: the map induced by a surjection is surjective, with
   additive form `AddMonoidAlgebra.mapDomain_surjective`; likewise for the bundled algebra map,
   `MonoidAlgebra.mapDomainAlgHom_surjective` and `AddMonoidAlgebra.mapDomainAlgHom_surjective`.
+* `MonoidAlgebra.mapDomainAlgHom_of`: the bundled algebra map sends `of m` to `of (f m)`.
 * `MonoidAlgebra.mem_range_mapDomain_iff`: the image of the map induced by any map consists of
   the elements supported on its range, with additive form
   `AddMonoidAlgebra.mem_range_mapDomain_iff`.
@@ -105,6 +106,12 @@ theorem mapDomainAlgHom_surjective {k : Type*} [CommSemiring k] [Algebra k R] [M
     Function.Surjective (mapDomainAlgHom k R f) := fun y ↦ by
   obtain ⟨x, hx⟩ := mapDomain_surjective (R := R) hf y
   exact ⟨x, by rw [mapDomainAlgHom_apply, hx]⟩
+
+/-- The algebra map of monoid algebras induced by a monoid homomorphism `f` sends the basis
+element `of m` to `of (f m)`. -/
+theorem mapDomainAlgHom_of {k : Type*} [CommSemiring k] [Algebra k R] [Monoid M] [Monoid N]
+    (f : M →* N) (m : M) : mapDomainAlgHom k R f (of R M m) = of R N (f m) := by
+  simp
 
 /-- For any map `f`, an element lies in the image of `mapDomain f` exactly when its support lies
 in the range of `f`. -/

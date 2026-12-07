@@ -87,10 +87,6 @@ private theorem of_sub_one_mem_ker_of_charpoly_mul_eq
   -- Compare the restrictions of `D` along `μ : (n, g) ↦ n g` and `(n, g) ↦ g` from `A[H ⋊ G]`.
   let μ : H ⋊[MulAut.conjNormal] G →* G :=
     SemidirectProduct.lift H.subtype (MonoidHom.id G) fun g ↦ by ext; simp
-  have hof (f : H ⋊[MulAut.conjNormal] G →* G) (p : H ⋊[MulAut.conjNormal] G) :
-      MonoidAlgebra.mapDomainAlgHom A A f (MonoidAlgebra.of A _ p) =
-        MonoidAlgebra.of A G (f p) := by
-    simp
   have heq : D.comap (MonoidAlgebra.mapDomainAlgHom A A μ) =
       D.comap (MonoidAlgebra.mapDomainAlgHom A A SemidirectProduct.rightHom) := by
     refine eq_of_charpoly_eq _ _ fun p ↦ ?_
@@ -100,19 +96,20 @@ private theorem of_sub_one_mem_ker_of_charpoly_mul_eq
       simp only [μ, _root_.map_mul, SemidirectProduct.lift_inl, SemidirectProduct.lift_inr,
         Subgroup.coe_subtype, MonoidHom.id_apply]
       group
-    rw [charpoly_comap, charpoly_comap, hof, hof, hμ,
+    rw [charpoly_comap, charpoly_comap, MonoidAlgebra.mapDomainAlgHom_of,
+      MonoidAlgebra.mapDomainAlgHom_of, hμ,
       hχ _ _ (Subgroup.Normal.conj_mem' inferInstance _ p.left.property _),
       SemidirectProduct.rightHom_eq_right]
   have hmem : MonoidAlgebra.of A _ (SemidirectProduct.inl ⟨h, hh⟩) - 1 ∈
       (D.comap (MonoidAlgebra.mapDomainAlgHom A A μ)).ker := by
     rw [heq]
     refine D.ker_le_ker_comap _ ((TwoSidedIdeal.mem_ker _).mpr ?_)
-    rw [_root_.map_sub, _root_.map_one, hof, SemidirectProduct.rightHom_inl, _root_.map_one,
-      sub_self]
+    rw [_root_.map_sub, _root_.map_one, MonoidAlgebra.mapDomainAlgHom_of,
+      SemidirectProduct.rightHom_inl, _root_.map_one, sub_self]
   have hsurj : Function.Surjective (MonoidAlgebra.mapDomainAlgHom A A μ) :=
     MonoidAlgebra.mapDomainAlgHom_surjective fun g ↦ ⟨SemidirectProduct.inr g, by simp [μ]⟩
   rw [ker_comap_of_surjective _ hsurj, TwoSidedIdeal.mem_comap, _root_.map_sub, _root_.map_one,
-    hof] at hmem
+    MonoidAlgebra.mapDomainAlgHom_of] at hmem
   simpa [μ] using hmem
 
 /-- The kernel `J(H)` of `A[G] → A[G ⧸ H]` lies in `Ker(D)` if and only if `h - 1 ∈ Ker(D)` for
@@ -121,11 +118,8 @@ theorem ker_mapDomainAlgHom_le_ker_iff :
     TwoSidedIdeal.ker (MonoidAlgebra.mapDomainAlgHom A A (QuotientGroup.mk' H)) ≤ D.ker ↔
       ∀ h ∈ H, MonoidAlgebra.of A G h - 1 ∈ D.ker := by
   refine ⟨fun hle h hh ↦ hle ((TwoSidedIdeal.mem_ker _).mpr ?_), fun hH x hx ↦ ?_⟩
-  · have hof : MonoidAlgebra.mapDomainAlgHom A A (QuotientGroup.mk' H) (MonoidAlgebra.of A G h) =
-        MonoidAlgebra.of A (G ⧸ H) (h : G ⧸ H) := by
-      simp
-    rw [_root_.map_sub, _root_.map_one, hof, (QuotientGroup.eq_one_iff h).mpr hh, _root_.map_one,
-      sub_self]
+  · rw [_root_.map_sub, _root_.map_one, MonoidAlgebra.mapDomainAlgHom_of, QuotientGroup.mk'_apply,
+      (QuotientGroup.eq_one_iff h).mpr hh, _root_.map_one, sub_self]
   -- `J(H)` is generated as a left ideal by the differences `h - 1`, `h ∈ H`.
   have hx' : x ∈ RingHom.ker (MonoidAlgebra.mapDomainRingHom A (QuotientGroup.mk' H)) :=
     (TwoSidedIdeal.mem_ker _).mp hx
@@ -142,13 +136,11 @@ theorem ker_mapDomainAlgHom_le_ker_iff_charpoly_mul_eq :
     TwoSidedIdeal.ker (MonoidAlgebra.mapDomainAlgHom A A (QuotientGroup.mk' H)) ≤ D.ker ↔
       ∀ g, ∀ h ∈ H, D.charpoly (MonoidAlgebra.of A G (g * h)) =
         D.charpoly (MonoidAlgebra.of A G g) := by
-  have hof (g : G) : MonoidAlgebra.mapDomainAlgHom A A (QuotientGroup.mk' H)
-      (MonoidAlgebra.of A G g) = MonoidAlgebra.of A (G ⧸ H) (g : G ⧸ H) := by
-    simp
   refine ⟨fun hle g h hh ↦ D.charpoly_eq_of_sub_mem_ker (hle ((TwoSidedIdeal.mem_ker _).mpr ?_)),
     fun hχ ↦ D.ker_mapDomainAlgHom_le_ker_iff.mpr fun _ ↦
       D.of_sub_one_mem_ker_of_charpoly_mul_eq hχ⟩
-  rw [_root_.map_sub, hof, hof, QuotientGroup.mk_mul_of_mem g hh, sub_self]
+  rw [_root_.map_sub, MonoidAlgebra.mapDomainAlgHom_of, MonoidAlgebra.mapDomainAlgHom_of,
+    QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.mk_mul_of_mem g hh, sub_self]
 
 /-- A determinant `D` on `A[G]` is the restriction of a determinant on `A[G ⧸ H]` along
 `A[G] → A[G ⧸ H]` if and only if its characteristic polynomial is constant on the cosets of `H`.
