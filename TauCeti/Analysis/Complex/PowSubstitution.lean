@@ -71,7 +71,7 @@ holomorphic branches. The local branches of the roots of the Newton coefficient 
 collision, parametrized after the substitution `y = x + t ^ k` with `k ≤ m`, are `C¹` across the
 centre when the coefficients of the equation are Hölder, so their derivatives are bounded near the
 centre and the margin applies to them
-(`TauCeti.exists_eq_sum_map_nthRoots_contDiffOn`).
+(`TauCeti.exists_eq_sum_nsmul_map_nthRoots_contDiffOn`).
 
 ## References
 
