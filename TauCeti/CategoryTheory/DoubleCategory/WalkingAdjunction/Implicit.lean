@@ -285,9 +285,7 @@ theorem implicitExtension_mapSingletonAdjunction :
       (((GlobularDouble.inclusion WalkingAdjunction).comp
         (implicitExtension D F G A).toStrictPseudofunctor).mapAdjunction adjunction) :=
     heq_of_eq (StrictPseudofunctor.comp_mapAdjunction _ _ _).symm
-  refine h.trans ?_
-  rw [inclusion_comp_implicitExtension]
-  exact A.walkingExtension_mapAdjunction_heq
+  exact h.trans (implicitExtension_mapAdjunction_heq D F G A)
 
 /-- Every generator-preserving strict 2-functor from `implicitTwoCategory` is the universal
 implicit extension of its image of `implicitSingletonAdjunction`. -/
@@ -414,19 +412,9 @@ theorem implicitTwoFunctor_ext_unit_counit
   refine StrictDoubleCategory.HorizontalSingletonAdjunction.ext_unit_counit
     (congrArg StrictDoubleCategory.HorizontalBicategory.obj hplus)
     (congrArg StrictDoubleCategory.HorizontalBicategory.obj hminus) hf hg ?_ ?_
-  · have hu1 := ImplicitTwoFunctor.mapSingletonAdjunction_adj_unit K₁ implicitSingletonAdjunction
-    have hu2 := ImplicitTwoFunctor.mapSingletonAdjunction_adj_unit K₂ implicitSingletonAdjunction
-    exact (heq_of_eq hu1).trans ((comp_eqToHom_heq _ _).trans
-      ((K₁.toStrictPseudofunctor.mapAdjunction_unit_heq implicitAdjunction).trans
-        (hunit.trans
-          ((K₂.toStrictPseudofunctor.mapAdjunction_unit_heq implicitAdjunction).symm.trans
-            ((comp_eqToHom_heq _ _).symm.trans (heq_of_eq hu2.symm))))))
-  · have hc1 := ImplicitTwoFunctor.mapSingletonAdjunction_adj_counit K₁ implicitSingletonAdjunction
-    have hc2 := ImplicitTwoFunctor.mapSingletonAdjunction_adj_counit K₂ implicitSingletonAdjunction
-    exact (heq_of_eq hc1).trans ((eqToHom_comp_heq _ _).trans
-      ((K₁.toStrictPseudofunctor.mapAdjunction_counit_heq implicitAdjunction).trans
-        (hcounit.trans
-          ((K₂.toStrictPseudofunctor.mapAdjunction_counit_heq implicitAdjunction).symm.trans
-            ((eqToHom_comp_heq _ _).symm.trans (heq_of_eq hc2.symm))))))
+  · exact (K₁.mapSingletonAdjunction_adj_unit_heq implicitSingletonAdjunction).trans
+      (hunit.trans (K₂.mapSingletonAdjunction_adj_unit_heq implicitSingletonAdjunction).symm)
+  · exact (K₁.mapSingletonAdjunction_adj_counit_heq implicitSingletonAdjunction).trans
+      (hcounit.trans (K₂.mapSingletonAdjunction_adj_counit_heq implicitSingletonAdjunction).symm)
 
 end TauCeti.WalkingAdjunction

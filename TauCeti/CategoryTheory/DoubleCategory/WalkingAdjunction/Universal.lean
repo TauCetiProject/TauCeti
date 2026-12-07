@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Bicategory.EqToHom
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Adj
 public import TauCeti.CategoryTheory.Category.Cat
-import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 import TauCeti.CategoryTheory.Bicategory.Adj.Basic
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 
@@ -347,12 +347,7 @@ variable {F G}
 by free-category path evaluation. -/
 def _root_.CategoryTheory.Bicategory.Adjunction.onWalkingPaths
     (A : F ⊣ G) : (pathFunctor F G).map f ⊣ (pathFunctor F G).map g :=
-  cast (congrArg₂ (fun (l : a ⟶ b) (r : b ⟶ a) ↦ l ⊣ r)
-    (pathFunctor_map_f F G).symm (pathFunctor_map_g F G).symm) A
-
-private theorem onWalkingPaths_heq (A : F ⊣ G) : HEq (onWalkingPaths A) A := by
-  unfold onWalkingPaths
-  exact cast_heq _ A
+  A.ofEq (pathFunctor_map_f F G).symm (pathFunctor_map_g F G).symm
 
 /-- The path interpretation inserts only the equality identifying the two
 composite arrow images in the specified unit. -/
@@ -361,14 +356,8 @@ theorem _root_.CategoryTheory.Bicategory.Adjunction.onWalkingPaths_unit
     (A : F ⊣ G) :
     (onWalkingPaths A).unit = A.unit ≫
       eqToHom (congrArg₂ (· ≫ ·) (pathFunctor_map_f F G).symm
-        (pathFunctor_map_g F G).symm) := by
-  have aux {l : a ⟶ b} {r : b ⟶ a} (hl : l = F) (hr : r = G)
-      (A' : l ⊣ r) (h : HEq A' A) :
-      A'.unit = A.unit ≫ eqToHom (congrArg₂ (· ≫ ·) hl.symm hr.symm) := by
-    subst l r
-    cases eq_of_heq h
-    simp
-  exact aux (pathFunctor_map_f F G) (pathFunctor_map_g F G) _ (onWalkingPaths_heq A)
+        (pathFunctor_map_g F G).symm) :=
+  A.ofEq_unit (pathFunctor_map_f F G).symm (pathFunctor_map_g F G).symm
 
 /-- The path interpretation inserts only the equality identifying the two
 composite arrow images in the specified counit. -/
@@ -377,14 +366,8 @@ theorem _root_.CategoryTheory.Bicategory.Adjunction.onWalkingPaths_counit
     (A : F ⊣ G) :
     (onWalkingPaths A).counit =
       eqToHom (congrArg₂ (· ≫ ·) (pathFunctor_map_g F G) (pathFunctor_map_f F G)) ≫
-        A.counit := by
-  have aux {l : a ⟶ b} {r : b ⟶ a} (hl : l = F) (hr : r = G)
-      (A' : l ⊣ r) (h : HEq A' A) :
-      A'.counit = eqToHom (congrArg₂ (· ≫ ·) hr hl) ≫ A.counit := by
-    subst l r
-    cases eq_of_heq h
-    simp
-  exact aux (pathFunctor_map_f F G) (pathFunctor_map_g F G) _ (onWalkingPaths_heq A)
+        A.counit :=
+  A.ofEq_counit (pathFunctor_map_f F G).symm (pathFunctor_map_g F G).symm
 
 /-- The universal strict 2-functor taking the generating adjunction to `A`. -/
 @[expose]
@@ -445,7 +428,7 @@ theorem _root_.CategoryTheory.Bicategory.Adjunction.walkingExtension_mapAdjuncti
     (A : F ⊣ G) :
     HEq ((walkingExtension A).mapAdjunction adjunction) A :=
   (heq_of_eq (liftWalkingAdjunction_mapAdjunction (pathFunctor F G) (onWalkingPaths A))).trans
-    (onWalkingPaths_heq A)
+    (A.ofEq_heq (pathFunctor_map_f F G).symm (pathFunctor_map_g F G).symm)
 
 /-- Every strict 2-functor from the walking adjunction is the universal extension
 of its image of the generating specified adjunction. -/
@@ -456,7 +439,8 @@ theorem _root_.CategoryTheory.StrictPseudofunctor.walkingAdjunction_extension_re
   have h : (⟨pathFunctor (H.map f) (H.map g), onWalkingPaths (H.mapAdjunction adjunction)⟩ :
       Σ E : WalkingAdjunction ⥤ B, E.map f ⊣ E.map g) =
       ⟨H.toFunctor, H.mapAdjunction adjunction⟩ :=
-    Sigma.ext (walkingAdjunction_pathFunctor_restrict H.toFunctor) (onWalkingPaths_heq _)
+    Sigma.ext (walkingAdjunction_pathFunctor_restrict H.toFunctor)
+      (Bicategory.Adjunction.ofEq_heq _ _ _)
   exact (congrArg (fun d ↦ liftWalkingAdjunction d.1 d.2) h).trans
     (walkingAdjunction_lift_restrict H)
 

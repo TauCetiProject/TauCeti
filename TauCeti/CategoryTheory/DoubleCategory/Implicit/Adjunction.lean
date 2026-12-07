@@ -252,6 +252,22 @@ theorem mapSingletonAdjunction_adj_heq (K : ImplicitTwoFunctor D₁ D₂)
     HEq (K.mapSingletonAdjunction A).adj (K.toStrictPseudofunctor.mapAdjunction A.adj) :=
   Adjunction.ofEq_heq _ _ _
 
+/-- The transported unit is heterogeneously equal to `K.map₂ A.adj.unit`. -/
+theorem mapSingletonAdjunction_adj_unit_heq (K : ImplicitTwoFunctor D₁ D₂)
+    (A : HorizontalSingletonAdjunction D₁) :
+    HEq (K.mapSingletonAdjunction A).adj.unit (K.map₂ A.adj.unit) :=
+  (heq_of_eq (mapSingletonAdjunction_adj_unit K A)).trans
+    ((comp_eqToHom_heq _ _).trans
+      (K.toStrictPseudofunctor.mapAdjunction_unit_heq A.adj))
+
+/-- The transported counit is heterogeneously equal to `K.map₂ A.adj.counit`. -/
+theorem mapSingletonAdjunction_adj_counit_heq (K : ImplicitTwoFunctor D₁ D₂)
+    (A : HorizontalSingletonAdjunction D₁) :
+    HEq (K.mapSingletonAdjunction A).adj.counit (K.map₂ A.adj.counit) :=
+  (heq_of_eq (mapSingletonAdjunction_adj_counit K A)).trans
+    ((eqToHom_comp_heq _ _).trans
+      (K.toStrictPseudofunctor.mapAdjunction_counit_heq A.adj))
+
 /-- The identity implicit 2-functor acts trivially on horizontal singleton-path adjunctions. -/
 @[simp]
 theorem id_mapSingletonAdjunction (A : HorizontalSingletonAdjunction D₁) :
