@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Vertex.Module.Hom
 import TauCeti.Algebra.Vertex.Module.Identities
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Quotient.Basic
-import Mathlib.RingTheory.Binomial
+import TauCeti.RingTheory.Binomial
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -153,9 +153,8 @@ theorem generator_translation_pow (A : FormalVertexAxioms 𝕜 V) (a : V) (n : �
     congr 1
     have hc : ((j : 𝕜) + 1) * Ring.choose (n : 𝕜) (j + 1) =
         (n : 𝕜) * Ring.choose ((n : 𝕜) - 1) j := by
-      simpa only [Nat.choose_one_right, nsmul_eq_mul, Nat.cast_add, Nat.cast_one,
-        Ring.choose_one_right, Nat.add_sub_cancel] using
-        Ring.choose_smul_choose (n : 𝕜) (n := j + 1) (k := 1) (by omega)
+      simpa only [sub_add_cancel, nsmul_eq_mul, Nat.cast_add, Nat.cast_one] using
+        TauCeti.Ring.add_one_nsmul_choose_add_one_add_one ((n : 𝕜) - 1) j
     rw [pow_succ, Nat.factorial_succ]
     push_cast
     linear_combination ((-1 : 𝕜) ^ j * (j.factorial : 𝕜)) * hc

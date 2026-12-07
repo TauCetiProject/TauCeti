@@ -22,6 +22,24 @@ noncomputable section
 
 open scoped VertexOperator
 
+private theorem exists_joint_cutoff {X : Type*} [Zero X] (f : ℕ → ℕ → X) {K : ℕ}
+    (hK : ∀ j, K ≤ j → ∀ i, f j i = 0)
+    (hrow : ∀ j, ∃ P : ℕ, ∀ i, P ≤ i → f j i = 0) :
+    ∃ N : ℕ, ∀ j i : ℕ, N ≤ j ∨ N ≤ i → f j i = 0 := by
+  classical
+  choose P hP using hrow
+  refine ⟨max K ((Finset.range K).sup P), ?_⟩
+  intro j i hji
+  by_cases hj : j < K
+  · have hjP : P j ≤ (Finset.range K).sup P :=
+      Finset.le_sup (f := P) (Finset.mem_range.mpr hj)
+    have hi : P j ≤ i := by
+      rcases hji with hj' | hi
+      · have := le_max_left K ((Finset.range K).sup P); omega
+      · exact le_trans hjP (le_trans (le_max_right _ _) hi)
+    exact hP j i hi
+  · exact hK j (le_of_not_gt hj) i
+
 namespace TauCeti.FormalVertexAxioms
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
@@ -41,19 +59,18 @@ theorem exists_nested_product_cutoff (a b c : V) :
       ((A.field a)[[(i : ℤ)]]) (((A.field b)[[(j : ℤ)]]) c) = 0 := by
   classical
   obtain ⟨K, hK⟩ := (A.field b).exists_forall_ncoeff_apply_eq_zero c
-  choose P hP using fun j : ℕ ↦
-    (A.field a).exists_forall_ncoeff_apply_eq_zero (((A.field b)[[(j : ℤ)]]) c)
-  refine ⟨max K ((Finset.range K).sup P), ?_⟩
-  intro i j hij
-  by_cases hj : j < K
-  · have hjP : P j ≤ (Finset.range K).sup P :=
-      Finset.le_sup (f := P) (Finset.mem_range.mpr hj)
-    have hi : P j ≤ i := by
-      rcases hij with hi | hj'
-      · exact le_trans hjP (le_trans (le_max_right _ _) hi)
-      · have := le_max_left K ((Finset.range K).sup P); omega
-    exact hP j i (by exact_mod_cast hi)
-  · simp [hK j (by exact_mod_cast le_of_not_gt hj)]
+  have htail : ∀ j : ℕ, K ≤ j → ∀ i : ℕ,
+      ((A.field a)[[(i : ℤ)]]) (((A.field b)[[(j : ℤ)]]) c) = 0 := by
+    intro j hj i
+    simp [hK j (by exact_mod_cast hj)]
+  have hrow : ∀ j : ℕ, ∃ P : ℕ, ∀ i : ℕ, P ≤ i →
+      ((A.field a)[[(i : ℤ)]]) (((A.field b)[[(j : ℤ)]]) c) = 0 := by
+    intro j
+    obtain ⟨P, hP⟩ :=
+      (A.field a).exists_forall_ncoeff_apply_eq_zero (((A.field b)[[(j : ℤ)]]) c)
+    exact ⟨P, fun i hi ↦ hP i (by exact_mod_cast hi)⟩
+  obtain ⟨N, hN⟩ := exists_joint_cutoff _ htail hrow
+  exact ⟨N, fun i j hij ↦ hN j i hij.symm⟩
 
 /-- An iterated product has a joint cutoff in its inner and outer nonnegative indices. -/
 theorem exists_iterated_product_cutoff (a b c : V) :
@@ -61,18 +78,12 @@ theorem exists_iterated_product_cutoff (a b c : V) :
       ((A.field (((A.field a)[[(t : ℤ)]]) b))[[(p : ℤ)]]) c = 0 := by
   classical
   obtain ⟨K, hK⟩ := (A.field a).exists_forall_ncoeff_apply_eq_zero b
-  choose P hP using fun t : ℕ ↦
-    (A.field (((A.field a)[[(t : ℤ)]]) b)).exists_forall_ncoeff_apply_eq_zero c
-  refine ⟨max K ((Finset.range K).sup P), ?_⟩
-  intro t p htp
-  by_cases ht : t < K
-  · have htP : P t ≤ (Finset.range K).sup P :=
-      Finset.le_sup (f := P) (Finset.mem_range.mpr ht)
-    have hp : P t ≤ p := by
-      rcases htp with ht' | hp
-      · have := le_max_left K ((Finset.range K).sup P); omega
-      · exact le_trans htP (le_trans (le_max_right _ _) hp)
-    exact hP t p (by exact_mod_cast hp)
-  · simp [hK t (by exact_mod_cast le_of_not_gt ht)]
+  apply exists_joint_cutoff (K := K)
+  · intro t ht p
+    simp [hK t (by exact_mod_cast ht)]
+  · intro t
+    obtain ⟨P, hP⟩ :=
+      (A.field (((A.field a)[[(t : ℤ)]]) b)).exists_forall_ncoeff_apply_eq_zero c
+    exact ⟨P, fun p hp ↦ hP p (by exact_mod_cast hp)⟩
 
 end TauCeti.FormalVertexAxioms

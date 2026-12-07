@@ -6,7 +6,7 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.LoopBracket
-import Mathlib.RingTheory.Binomial
+import TauCeti.RingTheory.Binomial
 import TauCeti.Algebra.Vertex.Truncation
 
 /-!
@@ -74,9 +74,9 @@ theorem rawBracket_modeDerivation_single_left_eq_zero (A : FormalVertexAxioms �
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   have hc : ((i : 𝕜) + 1) * Ring.choose (m : 𝕜) (i + 1) =
       (m : 𝕜) * Ring.choose ((m - 1 : ℤ) : 𝕜) i := by
-    simpa only [Nat.choose_one_right, nsmul_eq_mul, Nat.cast_add, Nat.cast_one,
-      Ring.choose_one_right, Nat.add_sub_cancel, Int.cast_sub, Int.cast_one] using
-      Ring.choose_smul_choose (m : 𝕜) (n := i + 1) (k := 1) (by omega)
+    simpa only [sub_add_cancel, nsmul_eq_mul, Nat.cast_add, Nat.cast_one,
+      Int.cast_sub, Int.cast_one] using
+      TauCeti.Ring.add_one_nsmul_choose_add_one_add_one ((m : 𝕜) - 1) i
   rw [show (m - 1) + k - (i : ℤ) = m + k - i - 1 by ring,
     smul_smul, ← add_smul, hc, neg_add_cancel, zero_smul]
 

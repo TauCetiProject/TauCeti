@@ -6,7 +6,7 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Derivative.Left
-import Mathlib.RingTheory.Binomial
+import TauCeti.RingTheory.Binomial
 import TauCeti.Algebra.Vertex.Truncation
 
 /-!
@@ -41,8 +41,8 @@ private theorem shifted_sum (m k : ℤ) (f : ℕ → V) (N : ℕ) (hN : f N = 0)
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hc : ((i : 𝕜) + 1) * Ring.choose (m : 𝕜) (i + 1) =
       Ring.choose (m : 𝕜) i * ((m : 𝕜) - i) := by
-    simpa [Nat.choose_succ_self_right, nsmul_eq_mul] using
-      Ring.choose_smul_choose (m : 𝕜) (n := i + 1) (k := i) (Nat.le_succ i)
+    simpa only [nsmul_eq_mul, Nat.cast_add, Nat.cast_one] using
+      TauCeti.Ring.add_one_nsmul_choose_add_one (m : 𝕜) i
   rw [hc, smul_smul, smul_smul, ← add_smul]
   congr 1
   push_cast
