@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
 public import TauCeti.CategoryTheory.Preadditive.Schur
-public import TauCeti.CategoryTheory.Semisimple.Basic
+public import TauCeti.CategoryTheory.Semisimple.SplitSimpleFamily
 public import TauCeti.CategoryTheory.Simple.Classes
 
 /-!
@@ -130,13 +130,9 @@ form a split simple family. No finiteness of `SimpleClasses C` is needed. -/
 theorem isSplitSimpleFamily_simpleClasses {C : Type u} [Category.{v} C] [Abelian C]
     [HasFiniteBiproducts C] [Linear k C] [IsFiniteSemisimpleCategory C]
     [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)] :
-    IsSplitSimpleFamily k (fun S : SimpleClasses C ↦ S.repr) where
-  bijective_algebraMap S := bijective_algebraMap_end_of_simple k S.repr
-  homOrthogonal := SimpleClasses.homOrthogonal_repr
-  exists_iso_biproduct X := by
-    obtain ⟨κ, _, f, _, _, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples X
-    exact ⟨κ, inferInstance, fun j ↦ SimpleClasses.classOf (f j),
-      ⟨e ≪≫ biproduct.mapIso fun j ↦ (SimpleClasses.classOfReprIso (f j)).symm⟩⟩
+    IsSplitSimpleFamily k (fun S : SimpleClasses C ↦ S.repr) :=
+  .of_isFiniteSemisimpleCategory (Equiv.refl _) (fun _ ↦ ⟨Iso.refl _⟩) fun S ↦
+    Module.finrank_of_bijective_algebraMap (bijective_algebraMap_end_of_simple k S.repr)
 
 end SplitSimpleFamily
 
