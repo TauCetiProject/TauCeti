@@ -6,11 +6,13 @@ Authors: Chris Birkbeck, The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Factorization.Defs
+public import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Factorization.Induction
 import TauCeti.Data.ZMod.Divisibility
+import TauCeti.LinearAlgebra.Matrix.PrimitiveRepsCard
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 
 /-!
@@ -23,6 +25,9 @@ decomposition of the level then gives Dedekind's formula at every positive level
 The prime-power calculation is ported from Chris Birkbeck's AINTLIB file
 `LeanModularForms/HeckeRIngs/GL2/CongruenceIndex.lean`
 (<https://github.com/CBirkbeck/AINTLIB/tree/main/projects/LeanModularForms>).
+
+The count by primitive determinant-N representatives uses Xiangmiao Yin’s formalization of Cox’s
+[determinant-N matrices](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/CoxMatrices/Cardinality.lean).
 
 ## Main results
 
@@ -293,6 +298,21 @@ theorem Gamma0_index_eq_prod_factorization {N : ℕ} (hN : N ≠ 0) :
   refine Finsupp.prod_congr fun p hp ↦ ?_
   exact Gamma0_prime_power_index p (Nat.prime_of_mem_primeFactors hp) _
     (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hp))
+
+open ArithmeticFunction FixedDetMatrices in
+/-- The index of Γ₀(N) counts the primitive determinant-N representatives. -/
+theorem Gamma0_index_eq_card_primitiveReps (n : ℕ) :
+    (Gamma0 n).index = (primitiveReps (n : ℤ)).card := by
+  apply Nat.cast_injective (R := ℤ)
+  rw [card_primitiveReps, Int.natAbs_natCast]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [Gamma0_zero_index]
+  rw [Gamma0_index_eq_prod_factorization hn,
+    isMultiplicative_dedekindPsi.multiplicative_factorization _ hn]
+  simp only [Finsupp.prod, Nat.cast_prod, Nat.cast_mul, Nat.cast_pow, Nat.cast_add, Nat.cast_one]
+  refine Finset.prod_congr rfl fun p hp ↦ ?_
+  exact (dedekindPsi_apply_prime_pow (Nat.prime_of_mem_primeFactors hp)
+    (Finsupp.mem_support_iff.mp hp)).symm
 
 /-- **Dedekind's formula for the index of `Γ₀(N)`**:
 `[SL₂(ℤ) : Γ₀(N)] = N ∏_{p ∣ N} (1 + 1/p)`, with the denominators cleared.

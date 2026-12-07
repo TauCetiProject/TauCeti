@@ -64,10 +64,8 @@ private theorem scaledGamma_le : scaledGamma n ≤ psl2zToPSL2R.range := by
   exact conjScale_smul_scaleGL_smul γ c hc τ
 
 private instance : DiscreteTopology (scaledGamma n) :=
-  DiscreteTopology.of_continuous_injective
-    (f := fun x : scaledGamma n ↦ (⟨x, scaledGamma_le n x.property⟩ : psl2zToPSL2R.range))
-    (continuous_induced_rng.mpr continuous_subtypeVal)
-    (fun _ _ h ↦ Subtype.ext (congrArg (fun y : psl2zToPSL2R.range ↦ (y : PSL(2, ℝ))) h))
+  DiscreteTopology.of_subset (inferInstance : DiscreteTopology psl2zToPSL2R.range)
+    (scaledGamma_le n)
 
 /-- The meromorphic function on the compactification of Γ₀(n) given by the second
 degeneracy map to the level-one curve. -/

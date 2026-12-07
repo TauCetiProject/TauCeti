@@ -75,8 +75,9 @@ from the quotient by the principal ideal of the polynomial. -/
 noncomputable def aevalAevalZeroEquiv :
     {p : A × A // aevalAeval p.1 p.2 f = 0} ≃ ((R[X][Y] ⧸ Ideal.span {f}) →ₐ[R] A) :=
   ((aevalAevalEquiv R A).subtypeEquiv fun p ↦ by
-    rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
-    rfl).trans (Ideal.Quotient.liftₐEquiv R _)
+    simp only [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, aevalAevalEquiv_apply,
+      AlgHom.coe_toRingHom]).trans
+    (Ideal.Quotient.liftₐEquiv R _)
 
 @[simp]
 theorem aevalAevalZeroEquiv_apply_mk (p : {p : A × A // aevalAeval p.1 p.2 f = 0})
