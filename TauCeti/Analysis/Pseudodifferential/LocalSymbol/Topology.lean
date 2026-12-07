@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Basic
+public import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Calculus
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
@@ -51,6 +51,22 @@ symbol class `TauCeti.Symbol n V W m`.
 
 Every mixed derivative at a point of `U` is a continuous linear function of the local symbol
 (`TauCeti.LocalSymbol.mixedDerivCLM`, `TauCeti.LocalSymbol.continuous_mixedDeriv`).
+
+The operations of the local symbol calculus
+(`TauCeti.Analysis.Pseudodifferential.LocalSymbol.Calculus`) are continuous for these topologies,
+as their counterparts on `ℝⁿ` are:
+
+* the frequency and position derivatives `∂_{ξ_j}` and `∂_{x_j}` are continuous linear maps
+  (`TauCeti.LocalSymbol.frequencyDerivCLM`, `TauCeti.LocalSymbol.spatialDerivCLM`);
+* the pointwise composition `(b, a) ↦ b ∘ a` is jointly continuous
+  (`TauCeti.LocalSymbol.continuous_comp`), so the composition of two continuous parameter
+  families of local symbols is continuous (`Continuous.localSymbol_comp`); with one factor fixed it
+  is a continuous linear map (`TauCeti.LocalSymbol.compLeftCLM`,
+  `TauCeti.LocalSymbol.compRightCLM`).
+
+Each is reduced to the corresponding statement for `TauCeti.Symbol` through the cut-off extensions:
+`ψ ∂_{ξ_j} a` is `∂_{ξ_j} (ψ a)`, `ψ ∂_{x_j} a` is `∂_{x_j} (ψ a) - (∂_j ψ) a` by the Leibniz rule,
+and `ψ (b ∘ a)` is `(ψ' b) ∘ (ψ a)` for a cutoff `ψ'` equal to `1` on the support of `ψ`.
 
 ## References
 
@@ -478,6 +494,107 @@ theorem continuous_mixedDeriv (hx : x ∈ U) (α β : List (Fin n)) (ξ : Coordi
   (mixedDerivCLM V W m hx α β ξ).continuous
 
 end MixedDeriv
+
+section Deriv
+
+/-- Frequency derivatives of local symbols are continuous. -/
+theorem continuous_frequencyDeriv (j : Fin n) :
+    Continuous (frequencyDeriv (U := U) (V := V) (W := W) (m := m) j) :=
+  continuous_iff_forall_continuous_extend.2 fun ψ hψ hψU _ => by
+    -- The cut-off extension of `∂_{ξ_j} a` is `∂_{ξ_j}` of the cut-off extension of `a`.
+    simp_rw [← frequencyDeriv_extend]
+    exact (Symbol.continuous_frequencyDeriv j).comp (continuous_extend hψ hψU)
+
+/-- The frequency derivative `frequencyDeriv j` of local symbols as a continuous linear map. -/
+def frequencyDerivCLM (j : Fin n) : LocalSymbol U V W m →L[ℂ] LocalSymbol U V W (m - 1) where
+  toLinearMap := frequencyDeriv j
+  cont := continuous_frequencyDeriv j
+
+@[simp]
+theorem frequencyDerivCLM_apply (j : Fin n) (a : LocalSymbol U V W m) :
+    frequencyDerivCLM j a = frequencyDeriv j a := (rfl)
+
+/-- Position derivatives of local symbols are continuous. -/
+theorem continuous_spatialDeriv (j : Fin n) :
+    Continuous (spatialDeriv (U := U) (V := V) (W := W) (m := m) j) :=
+  continuous_iff_forall_continuous_extend.2 fun ψ hψ hψU _ => by
+    -- By the Leibniz rule, the cut-off extension `ψ ∂_{x_j} a` is `∂_{x_j} (ψ a) - (∂_j ψ) a`.
+    have h : (fun a : LocalSymbol U V W m => extend ψ hψ hψU (spatialDeriv j a)) = fun a =>
+        Symbol.spatialDeriv j (extend ψ hψ hψU a) -
+          extend (coordinateDeriv [j] ψ) (hψ.coordinateDeriv [j])
+            ((tsupport_coordinateDeriv_subset [j] ψ).trans hψU) a :=
+      funext fun a => eq_sub_of_add_eq' (spatialDeriv_extend j hψ hψU a).symm
+    rw [h]
+    exact ((Symbol.continuous_spatialDeriv j).comp (continuous_extend hψ hψU)).sub
+      (continuous_extend _ _)
+
+/-- The position derivative `spatialDeriv j` of local symbols as a continuous linear map. -/
+def spatialDerivCLM (j : Fin n) : LocalSymbol U V W m →L[ℂ] LocalSymbol U V W m where
+  toLinearMap := spatialDeriv j
+  cont := continuous_spatialDeriv j
+
+@[simp]
+theorem spatialDerivCLM_apply (j : Fin n) (a : LocalSymbol U V W m) :
+    spatialDerivCLM j a = spatialDeriv j a := (rfl)
+
+end Deriv
+
+section Comp
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
+
+/-- Composition of local symbols is jointly continuous for the symbol topologies. -/
+theorem continuous_comp :
+    Continuous fun p : LocalSymbol U W X m' × LocalSymbol U V W m => p.1.comp p.2 :=
+  continuous_iff_forall_continuous_extend.2 fun ψ hψ hψU hψc => by
+    -- With a cutoff `ψ' = 1` near the support of `ψ`, the cut-off extension `ψ (b ∘ a)` is the
+    -- composition `(ψ' b) ∘ (ψ a)` of cut-off extensions, a composition of symbols on `ℝⁿ`.
+    obtain ⟨ψ', hψ', -, hψ'1, -, hψ'U⟩ :=
+      hψc.isCompact.exists_contDiff_cutoff_eventuallyEq_one U.isOpen hψU
+    have h : (fun p : LocalSymbol U W X m' × LocalSymbol U V W m =>
+        extend ψ hψ hψU (p.1.comp p.2)) =
+          fun p => (extend ψ' hψ' hψ'U p.1).comp (extend ψ hψ hψU p.2) :=
+      funext fun p => (extend_comp_extend_of_eqOn_one hψ hψU hψ' hψ'U
+        (fun y hy => (hψ'1 y (subset_tsupport ψ hy)).self_of_nhds) p.1 p.2).symm
+    rw [h]
+    exact ((continuous_extend hψ' hψ'U).comp continuous_fst).symbol_comp
+      ((continuous_extend hψ hψU).comp continuous_snd)
+
+/-- Composition on the left with a fixed local symbol `b`, `a ↦ b ∘ a`, as a continuous linear
+map. -/
+def compLeftCLM (b : LocalSymbol U W X m') :
+    LocalSymbol U V W m →L[ℂ] LocalSymbol U V X (m' + m) where
+  toFun a := b.comp a
+  map_add' := comp_add b
+  map_smul' c a := comp_smul c b a
+  cont := continuous_comp.comp (continuous_const.prodMk continuous_id)
+
+@[simp]
+theorem compLeftCLM_apply (b : LocalSymbol U W X m') (a : LocalSymbol U V W m) :
+    compLeftCLM b a = b.comp a := (rfl)
+
+/-- Composition on the right with a fixed local symbol `a`, `b ↦ b ∘ a`, as a continuous linear
+map. -/
+def compRightCLM (a : LocalSymbol U V W m) :
+    LocalSymbol U W X m' →L[ℂ] LocalSymbol U V X (m' + m) where
+  toFun b := b.comp a
+  map_add' b₁ b₂ := add_comp b₁ b₂ a
+  map_smul' c b := smul_comp c b a
+  cont := continuous_comp.comp (continuous_id.prodMk continuous_const)
+
+@[simp]
+theorem compRightCLM_apply (a : LocalSymbol U V W m) (b : LocalSymbol U W X m') :
+    compRightCLM a b = b.comp a := (rfl)
+
+/-- The pointwise composition of two continuous families of local symbols is a continuous family
+of local symbols. -/
+@[continuity, fun_prop]
+theorem _root_.Continuous.localSymbol_comp {Y : Type*} [TopologicalSpace Y]
+    {b : Y → LocalSymbol U W X m'} {a : Y → LocalSymbol U V W m} (hb : Continuous b)
+    (ha : Continuous a) : Continuous fun y => (b y).comp (a y) :=
+  continuous_comp.comp (hb.prodMk ha)
+
+end Comp
 
 end LocalSymbol
 
