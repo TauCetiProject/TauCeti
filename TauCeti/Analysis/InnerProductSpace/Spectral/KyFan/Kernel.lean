@@ -21,10 +21,11 @@ with `μ = 0`.
 
 The lower bound is Ky Fan's minimum principle
 (`LinearMap.IsSymmetric.sum_eigenvalues_rev_le_sum_re_inner_apply_self`) for the orthonormal
-family `e/‖e‖, w₀, …, wₖ₋₁`, in which `e/‖e‖` contributes `μ`. The least value is attained on the
-`k`-dimensional part orthogonal to `e` of the span of the eigenvectors of `λₙ₋₁₋ₖ, …, λₙ₋₁`: there
-each of these `k + 1` eigenvalues enters the sum with a weight in `[0, 1]`, the weights add up to
-`k`, and the others enter with weight `0`.
+family `e/‖e‖, w₀, …, wₖ₋₁`, in which `e/‖e‖` contributes `μ`. The least value is attained by an
+orthonormal family of `k` vectors in the part orthogonal to `e` of the span of the eigenvectors
+of `λₙ₋₁₋ₖ, …, λₙ₋₁` (a subspace of dimension at least `k`): each of these `k + 1` eigenvalues
+enters the sum with a weight in `[0, 1]`, the weights add up to `k`, and the others enter with
+weight `0`.
 
 ## Main results
 
@@ -126,8 +127,8 @@ private theorem exists_orthonormal_sum_le_sum_eigenvalues_castLE_rev_sub (hT : T
     rw [b.repr_eq_zero_of_mem_spanIndices (Submodule.mem_inf.1 (v _).property).1
       (by simpa using hj), norm_zero, zero_pow two_ne_zero]
   have hcJ : ∑ j ∈ J, c j = k := by
-    rw [sum_subset (subset_univ J) fun j _ hj ↦ hc0 j hj, sum_comm]
-    simp [b.repr_apply_apply, b.sum_sq_norm_inner_right, hv.1]
+    rw [sum_subset (subset_univ J) fun j _ hj ↦ hc0 j hj]
+    simpa [c, b.repr_apply_apply] using hv.sum_sum_sq_norm_inner_eq_card b
   -- `∑_J λⱼ cⱼ - (∑_J λⱼ - λₙ₋₁) = ∑_J (λⱼ - λₙ₋₁) (cⱼ - 1) ≤ 0`
   have hneg : ∑ j ∈ J, (lam j - lam ⟨n - 1, by omega⟩) * (c j - 1) ≤ 0 :=
     sum_nonpos fun j _ ↦ mul_nonpos_of_nonneg_of_nonpos
