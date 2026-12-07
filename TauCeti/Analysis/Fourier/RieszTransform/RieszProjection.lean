@@ -132,15 +132,13 @@ theorem fourier_rieszProjection (f : Lp F 2 (volume : Measure ℝ)) :
     𝓕 (rieszProjection F f) = (rieszProjectionSymbolLp • 𝓕 f : Lp F 2 (volume : Measure ℝ)) :=
   Lp.fourier_fourierMultiplierCLM _ _
 
-/-- On the Fourier side, the Riesz projection multiplies by `1_{(0, ∞)}`, almost everywhere. -/
+/-- On the Fourier side, the Riesz projection keeps the positive frequencies and removes the
+others, almost everywhere. -/
 theorem coeFn_fourier_rieszProjection (f : Lp F 2 (volume : Measure ℝ)) :
     𝓕 (rieszProjection F f) =ᵐ[volume]
-      fun ξ ↦ (Ioi (0 : ℝ)).indicator (fun _ ↦ (1 : ℂ)) ξ •
-        (𝓕 f : Lp F 2 (volume : Measure ℝ)) ξ := by
-  rw [fourier_rieszProjection]
-  filter_upwards [Lp.coeFn_lpSMul (r := 2) rieszProjectionSymbolLp (𝓕 f),
-    coeFn_rieszProjectionSymbolLp] with ξ h₁ h₂
-  rw [h₁, Pi.smul_apply', h₂]
+      fun ξ ↦ if 0 < ξ then (𝓕 f : Lp F 2 (volume : Measure ℝ)) ξ else 0 :=
+  (Lp.coeFn_fourier_fourierMultiplierCLM_toLp f memLp_indicator_Ioi).mono fun ξ h ↦
+    h.trans (by dsimp only; split_ifs with hξ <;> simp [hξ])
 
 /-- The Riesz projection fixes exactly the functions without negative frequencies: `P₊ f = f` if
 and only if `𝓕 f` vanishes almost everywhere on `(-∞, 0]`. -/
@@ -149,15 +147,15 @@ theorem rieszProjection_eq_self_iff {f : Lp F 2 (volume : Measure ℝ)} :
       ∀ᵐ ξ ∂volume, ξ ≤ 0 → (𝓕 f : Lp F 2 (volume : Measure ℝ)) ξ = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · filter_upwards [h ▸ coeFn_fourier_rieszProjection f] with ξ hξ hξ0
-    rwa [indicator_of_notMem (notMem_Ioi.2 hξ0), zero_smul] at hξ
+    simpa [hξ0.not_gt] using hξ
   · refine (FourierTransform.fourierEquiv ℂ (Lp F 2 (volume : Measure ℝ))).injective ?_
     rw [FourierTransform.fourierEquiv_apply, FourierTransform.fourierEquiv_apply]
     refine Lp.ext ?_
     filter_upwards [coeFn_fourier_rieszProjection f, h] with ξ h₁ h₂
     rw [h₁]
-    rcases lt_or_ge 0 ξ with hξ | hξ
-    · rw [indicator_of_mem (mem_Ioi.2 hξ), one_smul]
-    · rw [indicator_of_notMem (notMem_Ioi.2 hξ), zero_smul, h₂ hξ]
+    split_ifs with hξ
+    · rfl
+    · exact (h₂ (not_lt.1 hξ)).symm
 
 /-- The Riesz projection annihilates exactly the functions without positive frequencies:
 `P₊ f = 0` if and only if `𝓕 f` vanishes almost everywhere on `(0, ∞)`. -/
@@ -169,16 +167,17 @@ theorem rieszProjection_eq_zero_iff {f : Lp F 2 (volume : Measure ℝ)} :
       rw [h, FourierTransform.fourier_zero]
       exact Lp.coeFn_zero _ _ _
     filter_upwards [coeFn_fourier_rieszProjection f, h0] with ξ h₁ h₂ hξ
-    rwa [h₂, Pi.zero_apply, indicator_of_mem (mem_Ioi.2 hξ), one_smul, eq_comm] at h₁
+    rw [h₂, Pi.zero_apply] at h₁
+    simpa [hξ, eq_comm] using h₁
   · refine (FourierTransform.fourierEquiv ℂ (Lp F 2 (volume : Measure ℝ))).injective ?_
     rw [map_zero, FourierTransform.fourierEquiv_apply]
     refine Lp.ext ?_
     filter_upwards [coeFn_fourier_rieszProjection f, h, Lp.coeFn_zero F 2 volume]
       with ξ h₁ h₂ h₃
     rw [h₁, h₃, Pi.zero_apply]
-    rcases lt_or_ge 0 ξ with hξ | hξ
-    · rw [indicator_of_mem (mem_Ioi.2 hξ), one_smul, h₂ hξ]
-    · rw [indicator_of_notMem (notMem_Ioi.2 hξ), zero_smul]
+    split_ifs with hξ
+    · exact h₂ hξ
+    · rfl
 
 /-- **The Riesz projection and the Hilbert transform.** `P₊ = (1 + i H) / 2`, where `H = R_1` is
 the Hilbert transform: away from the origin, `1_{(0, ∞)} ξ = (1 + i (-i sign ξ)) / 2`. -/

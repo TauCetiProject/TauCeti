@@ -27,10 +27,10 @@ d'Alembert's formula for the half-wave equation `∂ₜu = iDu`
 
 Since `W₋(t) = W₊(-t)` (`TauCeti.halfWavePropagator_neg`), the backward propagator moves the two
 halves the other way. On data with only positive, or only negative, frequencies the propagator is
-a translation (`TauCeti.halfWavePropagator_real_apply_of_rieszProjection_eq`,
+a translation (`TauCeti.halfWavePropagator_real_apply_of_rieszProjection_eq_self`,
 `TauCeti.halfWavePropagator_real_apply_of_rieszProjection_eq_zero`), so it preserves every `Lᵖ`
 norm, including `p = ∞`: such data do not disperse at all
-(`TauCeti.eLpNorm_halfWavePropagator_real_of_rieszProjection_eq`,
+(`TauCeti.eLpNorm_halfWavePropagator_real_of_rieszProjection_eq_self`,
 `TauCeti.eLpNorm_halfWavePropagator_real_of_rieszProjection_eq_zero`).
 
 Consequently the dispersive estimate of the wave equation in dimension `n`,
@@ -48,10 +48,10 @@ one-dimensional wave equation is governed by d'Alembert's formula instead, as fo
 ## Main declarations
 
 * `TauCeti.halfWavePropagator_real_apply`: d'Alembert's formula for `W₊(t)` on the line.
-* `TauCeti.halfWavePropagator_real_apply_of_rieszProjection_eq` and
+* `TauCeti.halfWavePropagator_real_apply_of_rieszProjection_eq_self` and
   `TauCeti.halfWavePropagator_real_apply_of_rieszProjection_eq_zero`: on data with one-sided
   frequencies, `W₊(t)` is a translation.
-* `TauCeti.eLpNorm_halfWavePropagator_real_of_rieszProjection_eq` and
+* `TauCeti.eLpNorm_halfWavePropagator_real_of_rieszProjection_eq_self` and
   `TauCeti.eLpNorm_halfWavePropagator_real_of_rieszProjection_eq_zero`: such data keep every `Lᵖ`
   norm.
 * `TauCeti.exists_integrable_fourierMultiplierCLM_ne_zero_and_eLpNorm_halfWavePropagator_eq` and
@@ -98,24 +98,18 @@ theorem halfWavePropagator_real_apply (t : ℝ) (f : Lp F 2 (volume : Measure �
     FourierTransform.fourier_sub f (rieszProjection F f) ▸
       Lp.coeFn_sub (𝓕 f) (𝓕 (rieszProjection F f)),
     coeFn_fourier_rieszProjection f] with ξ h₁ h₂ h₃ h₄ h₅ h₆
-  rw [h₁, h₂, Pi.add_apply, h₃, h₄, h₅, Pi.sub_apply, h₆,
-    RCLike.inner_apply, RCLike.inner_apply, conj_trivial, conj_trivial, Real.fourierChar_apply,
-    Real.fourierChar_apply]
-  rcases lt_or_ge 0 ξ with hξ | hξ
-  · rw [indicator_of_mem (mem_Ioi.2 hξ), one_smul, sub_self, smul_zero, add_zero,
-      Real.norm_of_nonneg hξ.le]
-    congr 4
-    ring
-  · rw [indicator_of_notMem (notMem_Ioi.2 hξ), zero_smul, smul_zero, zero_add, sub_zero,
-      Real.norm_of_nonpos hξ]
-    congr 4
-    ring
+  rw [h₁, h₂, Pi.add_apply, h₃, h₄, h₅, Pi.sub_apply, h₆]
+  split_ifs with hξ
+  · simp [Real.fourierChar_apply, Real.norm_of_nonneg hξ.le]
+    ring_nf
+  · simp [Real.fourierChar_apply, Real.norm_of_nonpos (not_lt.1 hξ)]
+    ring_nf
 
 variable {t : ℝ} {f : Lp F 2 (volume : Measure ℝ)}
 
 /-- On data with only positive frequencies, `P₊ f = f`, the half-wave propagator `W₊(t)` is the
 translation `f ↦ f (· + t)`. -/
-theorem halfWavePropagator_real_apply_of_rieszProjection_eq (hf : rieszProjection F f = f) :
+theorem halfWavePropagator_real_apply_of_rieszProjection_eq_self (hf : rieszProjection F f = f) :
     halfWavePropagator F t f = volume.translateLp 2 t f := by
   rw [halfWavePropagator_real_apply, hf, sub_self, map_zero, add_zero]
 
@@ -127,10 +121,10 @@ theorem halfWavePropagator_real_apply_of_rieszProjection_eq_zero (hf : rieszProj
 
 /-- **No dispersion on the line.** If `f` has only positive frequencies, `P₊ f = f`, then
 `‖W₊(t) f‖_p = ‖f‖_p` for every time `t` and every `p`, including `p = ∞`. -/
-theorem eLpNorm_halfWavePropagator_real_of_rieszProjection_eq (hf : rieszProjection F f = f)
+theorem eLpNorm_halfWavePropagator_real_of_rieszProjection_eq_self (hf : rieszProjection F f = f)
     (t : ℝ) (p : ℝ≥0∞) :
     eLpNorm (halfWavePropagator F t f) p volume = eLpNorm f p volume := by
-  rw [halfWavePropagator_real_apply_of_rieszProjection_eq hf, Measure.eLpNorm_translateLp]
+  rw [halfWavePropagator_real_apply_of_rieszProjection_eq_self hf, Measure.eLpNorm_translateLp]
 
 /-- **No dispersion on the line.** If `f` has only negative frequencies, `P₊ f = 0`, then
 `‖W₊(t) f‖_p = ‖f‖_p` for every time `t` and every `p`, including `p = ∞`. -/
@@ -217,7 +211,7 @@ theorem exists_integrable_fourierMultiplierCLM_ne_zero_and_eLpNorm_halfWavePropa
       (rieszProjection_eq_zero_iff.2 ?_) t p
     filter_upwards [hvan] with ξ h hξ
     exact h fun hξ' ↦ (hξ'.2.trans_le hb).not_gt hξ
-  · refine fun t p ↦ eLpNorm_halfWavePropagator_real_of_rieszProjection_eq
+  · refine fun t p ↦ eLpNorm_halfWavePropagator_real_of_rieszProjection_eq_self
       (rieszProjection_eq_self_iff.2 ?_) t p
     filter_upwards [hvan] with ξ h hξ
     exact h fun hξ' ↦ (ha.trans_lt hξ'.1).not_ge hξ
