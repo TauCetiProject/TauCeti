@@ -212,7 +212,8 @@ theorem apply_hom_apply_eq_self_of_apply_eq_zero (hPP : ∀ y a, P y (P y a) = P
 
 /-- For a field of projections, `(∇_u P)(∇_v P)` maps the image of `P` into itself: `∇_v P` maps
 the image into the kernel, and `∇_u P` maps the kernel into the image. -/
-theorem apply_hom_apply_hom_apply_of_apply_eq_self (hPP : ∀ y a, P y (P y a) = P y a) {x : M}
+theorem apply_hom_apply_hom_apply_eq_self_of_apply_eq_self (hPP : ∀ y a, P y (P y a) = P y a)
+    {x : M}
     (hP : MDiffAt
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
     (u v : TangentSpace I x) {a : V x} (ha : P x a = a) :

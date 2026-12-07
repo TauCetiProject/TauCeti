@@ -109,8 +109,8 @@ private theorem curvatureOperator_projected_of_apply_eq_self {X Y : Π x : M, Ta
     cov.projected_apply_projected_apply_of_apply_eq_self hP hPP hσ hPσ hY,
     cov.projected_apply_projected_apply_of_apply_eq_self hP hPP hσ hPσ hX,
     cov.projected_apply_of_apply_eq_self hPσ hPx (hσ.mdifferentiable (by simp) x),
-    map_add, map_add, cov.apply_hom_apply_hom_apply_of_apply_eq_self hPP hPx _ _ (hPσ x),
-    cov.apply_hom_apply_hom_apply_of_apply_eq_self hPP hPx _ _ (hPσ x)]
+    map_add, map_add, cov.apply_hom_apply_hom_apply_eq_self_of_apply_eq_self hPP hPx _ _ (hPσ x),
+    cov.apply_hom_apply_hom_apply_eq_self_of_apply_eq_self hPP hPx _ _ (hPσ x)]
   simp only [map_sub]
   abel
 
