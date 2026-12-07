@@ -393,11 +393,9 @@ variable {f g} in
 theorem mem_pullback_iff {p : A × B} : p ∈ f.pullback g ↔ f p.1 = g p.2 :=
   Iff.rfl
 
-@[simp]
 theorem pullbackFst_apply (x : f.pullback g) : f.pullbackFst g x = (x : A × B).1 :=
   (rfl)
 
-@[simp]
 theorem pullbackSnd_apply (x : f.pullback g) : f.pullbackSnd g x = (x : A × B).2 :=
   (rfl)
 
@@ -420,7 +418,6 @@ def pullbackLift (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B) (h : f.comp φ�
 
 variable {f g}
 
-@[simp]
 theorem pullbackLift_apply (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B) (h : f.comp φ₁ = g.comp φ₂)
     (x : D) :
     f.pullbackLift g φ₁ φ₂ h x = ⟨(φ₁ x, φ₂ x), mem_pullback_iff.2 (AlgHom.congr_fun h x)⟩ :=

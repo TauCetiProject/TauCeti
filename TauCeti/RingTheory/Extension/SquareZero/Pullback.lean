@@ -193,10 +193,7 @@ def pullbackMap (g : E ⟶ F) : E.pullback T ⟶ F.pullback T where
   toAlgHom := AlgHom.pullbackLift F.π (IsScalarTower.toAlgHom A T B)
     (g.toAlgHom.comp (E.pullbackFst T)) (E.pullback T).π (by ext x; simp)
   π_toAlgHom x := F.π_pullbackLift_apply T _ _ _ x
-  toAlgHom_ι m := by
-    apply F.pullback_ext T
-    · exact (F.pullbackFst_pullbackLift_apply T _ _ _ _).trans (by simp)
-    · exact (F.π_pullbackLift_apply T _ _ _ _).trans (by simp)
+  toAlgHom_ι m := Subtype.ext ((AlgHom.coe_pullbackLift_apply ..).trans (by simp; rfl))
 
 @[simp]
 theorem pullbackFst_comp_pullbackMap (g : E ⟶ F) :
@@ -307,10 +304,7 @@ theorem pullback_pullback (U : Type v) [CommRing U] [Algebra A U] [Algebra U T]
         ((E.pullbackFst T).comp g) ((E.pullback T).pullback U).π
         (by ext y; simp [g, ← IsScalarTower.algebraMap_apply U T B])
       π_toAlgHom y := E.π_pullbackLift_apply U _ _ _ y
-      toAlgHom_ι m := by
-        apply E.pullback_ext U
-        · exact (E.pullbackFst_pullbackLift_apply U _ _ _ _).trans (by simp [g])
-        · exact (E.π_pullbackLift_apply U _ _ _ _).trans (by simp) }⟩
+      toAlgHom_ι m := Subtype.ext ((AlgHom.coe_pullbackLift_apply ..).trans (by simp [g]; rfl)) }⟩
 
 /-- Pullback preserves the split class. -/
 @[simp]

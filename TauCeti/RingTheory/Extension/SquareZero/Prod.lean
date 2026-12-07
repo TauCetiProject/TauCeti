@@ -99,7 +99,7 @@ def prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) : (E.prod F).Ring :=
     AlgHom.pullbackFst E.π F.π (prodMk E F x y h) = x := (rfl)
 @[simp] theorem pullbackSnd_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
     AlgHom.pullbackSnd E.π F.π (prodMk E F x y h) = y := (rfl)
-@[simp] theorem π_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
+theorem π_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
     (E.prod F).π (prodMk E F x y h) = E.π x := (rfl)
 @[simp] theorem prodMk_coe (z : (E.prod F).Ring)
     (h : E.π (z : E.Ring × F.Ring).fst = F.π (z : E.Ring × F.Ring).snd) :
@@ -172,13 +172,11 @@ theorem coe_prodMap (x : AlgHom.pullback E.π F.π) :
       (e.toAlgHom x.val.fst, f.toAlgHom x.val.snd) :=
   AlgHom.coe_pullbackMap_apply _ _ _ _ _ x
 
-@[simp]
 theorem pullbackFst_prodMap (x : AlgHom.pullback E.π F.π) :
     AlgHom.pullbackFst E'.π F'.π ((prodMap e f).toAlgHom x) =
       e.toAlgHom (AlgHom.pullbackFst E.π F.π x) :=
   AlgHom.congr_fun (AlgHom.pullbackFst_comp_pullbackMap ..) x
 
-@[simp]
 theorem pullbackSnd_prodMap (x : AlgHom.pullback E.π F.π) :
     AlgHom.pullbackSnd E'.π F'.π ((prodMap e f).toAlgHom x) =
       f.toAlgHom (AlgHom.pullbackSnd E.π F.π x) :=

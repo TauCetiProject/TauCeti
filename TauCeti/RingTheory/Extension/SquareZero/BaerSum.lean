@@ -271,7 +271,7 @@ theorem baerSumComm_toAlgHom_baerSumMk (p : AlgHom.pullback E.π F.π) :
     (baerSumComm E F).toAlgHom (baerSumMk E F p) =
       baerSumMk F E ⟨(p.val.2, p.val.1),
         AlgHom.mem_pullback_iff.2 (AlgHom.pullback_comm_sq_apply E.π F.π p).symm⟩ := by
-  simp [baerSumComm]
+  simp [baerSumComm, AlgHom.pullbackLift_apply, AlgHom.pullbackFst_apply, AlgHom.pullbackSnd_apply]
 
 /-- The negative of a square-zero extension: the same ring and projection, with the kernel
 inclusion `m ↦ -ι m`. -/
@@ -341,7 +341,7 @@ noncomputable def toBaerSumOfSplitting (E : SquareZeroExtension.{w} A B M) (s : 
 theorem toBaerSumOfSplitting_toAlgHom (E : SquareZeroExtension.{w} A B M) (s : F.Splitting)
     (x : E.Ring) :
     (toBaerSumOfSplitting E s).toAlgHom x = baerSumMk E F ⟨(x, s.toAlgHom (E.π x)), by simp⟩ := by
-  simp [toBaerSumOfSplitting]
+  simp [toBaerSumOfSplitting, AlgHom.pullbackLift_apply]
 
 section Assoc
 
