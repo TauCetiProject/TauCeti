@@ -73,7 +73,7 @@ trivialize its twisting sheaves.
 
 public section
 
-open CategoryTheory DirectSum
+open CategoryTheory Limits DirectSum
 
 namespace CategoryTheory.CommMon
 
@@ -125,6 +125,27 @@ noncomputable def relativeProjTwistingSheafGlueData (n : ℤ) :
   map_comp i j := Proj.twistingSheafMap_app_apply_of_eq_comp _ _ _ _ _ _
     ((congrArg A.restrictGradedSectionsGradedHom ((toOpensFunctor X).map_comp i j)).trans
       (A.restrictGradedSectionsGradedHom_comp _ _)) n
+
+/-- On sections over an open `W` of the colimit, the transition map of the twisting sheaves of the
+charts of a relative `Proj` is the pullback of sections along restriction of graded sections. -/
+theorem relativeProjTwistingSheafGlueData_transition_app
+    {U V : X.AffineZariskiSite} (i : U ⟶ V)
+    (W : (colimit A.relativeProjGluingData.functor).Opens) (n : ℤ)
+    (x : Γ(Proj.twistingSheaf (A.gradedSectionsGrading V.toOpens) n,
+      colimit.ι A.relativeProjGluingData.functor V ⁻¹ᵁ W)) :
+    (((A.relativeProjTwistingSheafGlueData n).transition i).app W x :
+        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n,
+          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W)) =
+      Proj.twistingSheaf.comap _ (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
+        (A.colimit_ι_preimage_subset_comap_preimage i W) x := by
+  -- The section is presented on the chart rather than on its pushforward; `erw` identifies
+  -- these section types and the exposed chart object of the gluing datum.
+  erw [ModulesGlueData.transition_app_apply]
+  simp only [relativeProjTwistingSheafGlueData_map]
+  erw [Proj.twistingSheafMap_app]
+  exact Proj.twistingSheaf.res_comap (A.restrictGradedSectionsGradedHom
+    ((toOpensFunctor X).map i)) (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
+    (fun _ h ↦ h) _ x
 
 /-- The **twisting sheaf `𝒪(n)` on the relative `Proj`** of a graded algebra `A` on `X` with
 quasi-coherent homogeneous components, glued from the twisting sheaves `𝒪(n)` of the charts

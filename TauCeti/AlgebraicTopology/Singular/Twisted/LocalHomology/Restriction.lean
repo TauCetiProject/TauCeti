@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Category.Preorder
-public import TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Naturality
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Excision
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LivesOver
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Triple

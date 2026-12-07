@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.FixedPoints.Basic
 public import TauCeti.Topology.MappingSpace.FreeLoop
+import TauCeti.Topology.Homotopy.GenLoop.Homeomorph
 import TauCeti.Topology.Homotopy.Path
 
 /-!
@@ -47,6 +48,8 @@ the circle (`TauCeti.SeamedPath.sectionHomeomorph`, in `TauCeti.Topology.Mapping
   `φ⁻¹`-seamed paths, for a homeomorphism `φ`.
 * `TauCeti.SeamedPath.homotopic_of_continuous_square`: a jointly continuous square of seamed paths
   with fixed ends is a homotopy of paths of seamed paths.
+* `TauCeti.SeamedPath.exists_genLoop_apply_eq_of_apply_add`: a continuous seamed map
+  `u : ℝ × ℝ → X` periodic in its first variable traces a loop of seamed paths.
 
 ## References
 
@@ -274,6 +277,41 @@ def sphereLoop {x : X} (hx : IsFixedPt φ x) (p : Ω^ (Fin 2) X x) :
 theorem sphereLoop_apply {x : X} (hx : IsFixedPt φ x) (p : Ω^ (Fin 2) X x) (t : Fin 1 → I)
     (s : I) : (sphereLoop hx p t).val s = p ![s, t 0] :=
   (rfl)
+
+/-! ### The loop of seamed paths traced by a periodic map -/
+
+/-- **A seamed map periodic in `s` traces a loop of seamed paths.** If a continuous map
+`u : ℝ × ℝ → X` satisfies the seam relation `u (s, t + 1) = φ (u (s, t))` and is periodic in `s`
+with period `T`, then the seamed paths `u (T s, ·)`, `s ∈ [0, 1]`, form a loop of `φ`-seamed
+paths at the seamed path `u (0, ·)`. -/
+theorem exists_genLoop_apply_eq_of_apply_add {γ : SeamedPath φ} {u : ℝ × ℝ → X}
+    (hu : Continuous u) (hseam : ∀ s t, u (s, t + 1) = φ (u (s, t))) {T : ℝ}
+    (hper : ∀ s t, u (s + T, t) = u (s, t)) (h₀ : ∀ t : I, u (0, t) = γ.val t) :
+    ∃ p : Ω^ (Fin 1) (SeamedPath φ) γ, ∀ s t : I, (p fun _ ↦ s).val t = u (T * s, t) := by
+  have hF : Continuous fun q : I × I ↦ u (T * q.1, q.2) := hu.comp (by fun_prop)
+  refine ⟨(genLoopEquivOfUnique (Fin 1)).symm
+    (ofContinuousFamily _ hF (fun s ↦ ?_) (fun t ↦ ?_) (fun t ↦ ?_)), fun s t ↦ ?_⟩
+  · simpa using hseam (T * s) 0
+  · simpa using h₀ t
+  · simpa using (hper 0 t).trans (h₀ t)
+  · rw [GenLoop.genLoopEquivOfUnique_symm_apply, ofContinuousFamily_apply]
+
+/-- **A seamed map periodic in `s` traces a circle of seamed paths.** If a continuous map
+`u : ℝ × ℝ → X` satisfies the seam relation `u (s, t + 1) = φ (u (s, t))` and is periodic in `s`
+with period `T`, then `[r] ↦ u (T r, ·)` is a continuous map from the circle `ℝ / ℤ` to the space
+of `φ`-seamed paths. -/
+theorem exists_unitAddCircle_apply_eq_of_apply_add {u : ℝ × ℝ → X} (hu : Continuous u)
+    (hseam : ∀ s t, u (s, t + 1) = φ (u (s, t))) {T : ℝ}
+    (hper : ∀ s t, u (s + T, t) = u (s, t)) :
+    ∃ ℓ : C(UnitAddCircle, SeamedPath φ), ∀ (r : ℝ) (t : I), (ℓ r).val t = u (T * r, t) := by
+  let g := continuousFamily (fun q : ℝ × I ↦ u (T * q.1, q.2)) (hu.comp (by fun_prop))
+    fun r ↦ by simpa using hseam (T * r) 0
+  -- The family `r ↦ u (T r, ·)` has period `1`, so it descends to the circle.
+  have hg : Periodic g 1 := fun r ↦ ext fun t ↦ by simp [g, mul_add, hper]
+  refine ⟨⟨hg.lift, continuous_coinduced_dom.2 ?_⟩, fun r t ↦ ?_⟩
+  · exact g.continuous.congr fun r ↦ (hg.lift_coe r).symm
+  · exact (congrArg (fun γ : SeamedPath φ ↦ γ.val t) (hg.lift_coe r)).trans
+      (continuousFamily_apply _ _ _ r t)
 
 /-! ### Functoriality -/
 

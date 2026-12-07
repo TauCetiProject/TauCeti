@@ -12,7 +12,7 @@ import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.NormNum.GCD
 import Mathlib.Tactic.NormNum.Prime
 import Mathlib.Tactic.Positivity
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
 # Kraus's thresholds `F♯`, `G♯` and `H♯`

@@ -80,6 +80,8 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
   `LinearMap.IsSymmetric.re_inner_le_neg_mul_norm_sq_of_mem_negativeSpectralSubspace`: the
   quadratic form is coercive on the positive spectral subspace and anticoercive on the negative
   one, with the constant of `LinearMap.IsSymmetric.exists_pos_forall_le_abs_eigenvalues`.
+* `LinearMap.IsSymmetric.card_filter_eigenvalues_eq_zero`: the number of vanishing ordered
+  eigenvalues is the nullity.
 * `LinearMap.IsSymmetric.eigenvalues_rev_of_anticommute`: if an invertible operator anticommutes
   with `T`, the `i`-th largest eigenvalue of `T` is minus its `i`-th smallest.
 * `finrank_positiveSpectralSubspace_eq_finrank_negativeSpectralSubspace_of_anticommute`, in the
@@ -471,6 +473,12 @@ theorem eigenvalues_ne_zero_of_ker_eq_bot (hT : T.IsSymmetric)
   rw [hi, RCLike.ofReal_zero, Module.End.hasEigenvalue_iff, Module.End.eigenspace_zero,
     hker] at hev
   exact hev rfl
+
+/-- The number of vanishing ordered eigenvalues of a symmetric operator is its nullity. -/
+theorem card_filter_eigenvalues_eq_zero (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n) :
+    Finset.card {i | hT.eigenvalues hn i = 0} = Module.finrank 𝕜 (LinearMap.ker T) := by
+  rw [← eigenspace_zero, ← hT.card_filter_eigenvalues_eq hn 0]
+  simp
 
 /-- For an injective symmetric operator, its negative and positive spectral subspaces are
 complementary: they are disjoint and together span the whole space. -/

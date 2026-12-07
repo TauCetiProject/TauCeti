@@ -261,21 +261,15 @@ theorem neg_pathIntegral_sub_integral_eq_or_gt (h : IsLiouvilleCompletion ω α 
     (ht₀ : R < liouvilleRadialCoordinate Z W (γ t₀)) :
     -pathIntegral α.val γ 0 1 - ∫ t in 0..1, F (γ t) = -φ R ∨
       ε < -pathIntegral α.val γ 0 1 - ∫ t in 0..1, F (γ t) := by
+  obtain ⟨hU, hρ, hρZ, hF', hφ', hK⟩ := radialFunction_hypotheses h hZ hR hF hφ ht₀
   set c := liouvilleRadialCoordinate Z W (γ t₀)
-  -- `φ` is nondecreasing, so `φ'(c) ≥ 0`.
-  have hd : 0 ≤ deriv φ c := by
-    rw [← derivWithin_of_mem_nhds (Ici_mem_nhds ht₀)]
-    exact hφm.derivWithin_nonneg
-  rcases hd.eq_or_lt with hd | hd
-  · -- If `φ'(c) = 0`, convexity and monotonicity give `φ(c) = φ(R)`.
-    left
-    have hlow := h.mul_deriv_sub_le_neg_pathIntegral_sub_integral hZ hR hF hφ hφc hγ ht₀
-    rw [h.neg_pathIntegral_sub_integral_of_isMIntegralCurve hZ hR hF hφ hγ ht₀, ← hd] at hlow ⊢
-    have hle : φ R ≤ φ c := hφm self_mem_Ici ht₀.le ht₀.le
-    linarith
-  · -- If `φ'(c) > 0`, it is a period of the closed orbits of `X_r`, and the lower bound applies.
-    exact Or.inr (h.lt_neg_pathIntegral_sub_integral_of_deriv_pos hZ hR hF hφ hφc hc' hper hγ hγ1
-      ht₀ hd)
+  -- Apply the classification on the convex nondecreasing part `[R, c + 1]` of `φ`. If
+  -- `φ'(c) > 0`, it is a period of the closed orbits of `X_r`, and the lower bound applies.
+  refine (h.isNondegenerate.neg_pathIntegral_sub_integral_eq_or_mul_deriv_sub_le_of_convexOn hZ hU
+    hρ hρZ hF' hφ' hγ ht₀ hK (c₀ := c + 1) (by linarith) ⟨ht₀.le, by linarith⟩
+    (hφc.subset Icc_subset_Ici_self (convex_Icc _ _)) (hφm.mono Icc_subset_Ici_self)).imp
+    (fun hconst ↦ hconst.2) fun ⟨hd, _⟩ ↦
+      h.lt_neg_pathIntegral_sub_integral_of_deriv_pos hZ hR hF hφ hφc hc' hper hγ hγ1 ht₀ hd
 
 /-- **The two action windows of a Hamiltonian small on a truncation and radial beyond it.** On a
 completion of the Liouville domain `W`, fix a `C²` function `f` and a level `R ≥ 1` of the radial
@@ -317,16 +311,14 @@ theorem exists_pos_forall_eq_const_or_neg_pathIntegral_sub_integral_gt
   by_cases hend : ∃ t₀, R < liouvilleRadialCoordinate Z W (γ t₀)
   · -- The orbit meets the region `{r > R}`, so it stays on a level `c > R`.
     obtain ⟨t₀, ht₀⟩ := hend
-    have hd : 0 ≤ deriv φ (liouvilleRadialCoordinate Z W (γ t₀)) := by
-      rw [← derivWithin_of_mem_nhds (Ici_mem_nhds ht₀)]
-      exact hφm.derivWithin_nonneg
-    rcases hd.eq_or_lt with hd | hd
-    · -- If `φ'(c) = 0`, the field `X_F = φ'(c) X_r` vanishes along the orbit.
-      have hγc : γ = fun _ ↦ γ 0 := funext fun t ↦ hγ.apply_eq_of_forall_eq_zero (fun t ↦ by
-        have hlevel := h.liouvilleRadialCoordinate_eq_of_isMIntegralCurve hZ hR hF hφ hγ ht₀ t
-        have hRt : R < liouvilleRadialCoordinate Z W (γ t) := hlevel ▸ ht₀
-        rw [h.hamiltonianVectorField_eq_smul_of_lt hZ hR hF hRt
-          (hφ.differentiableAt (Ioi_mem_nhds hRt)), hlevel, ← hd, zero_smul]) 0 t
+    obtain ⟨hU, hρ, hρZ, hF', hφ', hK⟩ := radialFunction_hypotheses h hZ hR hF hφ ht₀
+    -- Classify on the convex nondecreasing part `[R, c + 1]` of `φ`: if `φ'(c) = 0`, the field
+    -- `X_F = φ'(c) X_r` vanishes along the orbit, which is therefore constant.
+    rcases h.isNondegenerate.neg_pathIntegral_sub_integral_eq_or_mul_deriv_sub_le_of_convexOn hZ hU
+      hρ hρZ hF' hφ' hγ ht₀ hK (c₀ := liouvilleRadialCoordinate Z W (γ t₀) + 1) (by linarith)
+      ⟨ht₀.le, by linarith⟩ (hφc.subset Icc_subset_Ici_self (convex_Icc _ _))
+      (hφm.mono Icc_subset_Ici_self) with ⟨hc, -⟩ | ⟨hd, -⟩
+    · have hγc : γ = fun _ ↦ γ 0 := funext fun t ↦ (hc t).trans (hc 0).symm
       exact Or.inl ⟨hγc, hconstAction hγc⟩
     · exact Or.inr (h.lt_neg_pathIntegral_sub_integral_of_deriv_pos hZ hR hF hφ hφc hc' hper hγ
         hγ1 ht₀ hd)

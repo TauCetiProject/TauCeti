@@ -8,7 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.WeilDivisor.LinearSystem.FixedPart
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.IdealSheaf
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Subtraction
+import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.Colon
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Topology.KrullDimension.Basic
@@ -31,6 +34,10 @@ product of the ideal sheaf of `F` and the base ideal of the moving part
 (`baseIdeal_eq_mul_baseIdeal_movingPart`). For a nonempty system, the base locus of the moving
 part contains no prime divisor (`notMem_support_baseIdeal_movingPart`), so on a scheme of
 dimension at most two it is a finite set of closed points (`finite_support_baseIdeal_movingPart`).
+On an open subscheme the base ideal is an effective Cartier divisor exactly when the open misses
+the base locus of the moving part (`isEffectiveCartier_comap_baseIdeal_iff`).
+When every member of `S` has the same line-bundle class `a`, every member of the moving part has
+class `a / [F]` (`weilToLineBundleClassHom_toMul_of_mem_movingPart`).
 The blowup that resolves the rational map of a linear system is taken along the
 scheme-theoretic base ideal of its moving part.
 
@@ -45,6 +52,7 @@ family of sections of a line bundle, defined from their zero ideal sheaves, is
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, §7 and Chapter V, §1.
 
 The definitions and proofs adapt `QPainleve/AlgebraicGeometry/WeilDivisor/LinearSystem/BaseIdeal`
+and `QPainleve/AlgebraicGeometry/WeilDivisor/LinearSystem/CartierLocus`
 from [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
@@ -191,6 +199,45 @@ theorem finite_support_baseIdeal_movingPart (hne : S.Nonempty) (hX : topological
       (fun _ ↦ WeilDivisor.nonneg_of_mem_movingPart hS)).support : Set X).Finite :=
   (Closeds.isClosed _).finite_of_subset_closedPoints
     (support_baseIdeal_movingPart_subset_closedPoints hS hne hX)
+
+/-- **The Cartier locus of a base ideal.** For a nonempty system, the restriction of the base
+ideal to an open subscheme `U` is an effective Cartier divisor exactly when `U` misses the base
+locus of the moving part. -/
+theorem isEffectiveCartier_comap_baseIdeal_iff (hne : S.Nonempty) (U : X.Opens) :
+    ((baseIdeal S hS).comap U.ι).IsEffectiveCartier ↔
+      Disjoint (U : Set X) (baseIdeal (WeilDivisor.movingPart S hS)
+        (fun _ ↦ WeilDivisor.nonneg_of_mem_movingPart hS)).support := by
+  set M := baseIdeal (WeilDivisor.movingPart S hS) (fun _ ↦ WeilDivisor.nonneg_of_mem_movingPart hS)
+  set F := idealSheaf (WeilDivisor.fixedPart S hS) (WeilDivisor.fixedPart_nonneg hS)
+  have hF : (F.comap U.ι).IsEffectiveCartier := (isEffectiveCartier_idealSheaf _ _).comap U.ι
+  rw [baseIdeal_eq_mul_baseIdeal_movingPart hS, Scheme.IdealSheafData.comap_mul]
+  refine ⟨fun h ↦ Set.disjoint_left.mpr fun x hxU hxM ↦ ?_, fun h ↦ ?_⟩
+  · -- Cancelling the Cartier factor `F` leaves an effective Cartier divisor `M|_U`, whose
+    -- support would contain a prime divisor through `x`.
+    have hM := h.colon hF.locallyPrincipal fun _ ↦ Ideal.mul_le_left
+    rw [hF.mul_colon_cancel_left] at hM
+    have hx : (⟨x, hxU⟩ : U.toScheme) ∈ ((M.comap U.ι).support : Set U.toScheme) := by
+      rw [Scheme.IdealSheafData.support_comap, Closeds.coe_preimage]
+      exact hxM
+    obtain ⟨p, hp, -⟩ := hM.mem_support_iff_exists_codimensionOnePoint.mp hx
+    apply notMem_support_baseIdeal_movingPart hS hne (p.mapOfIsOpenImmersion U.ι)
+    rw [CodimensionOnePoint.coe_mapOfIsOpenImmersion]
+    rwa [← SetLike.mem_coe, Scheme.IdealSheafData.support_comap, Closeds.coe_preimage,
+      Set.mem_preimage] at hp
+  · have hM : M.comap U.ι = ⊤ := (Scheme.IdealSheafData.comap_eq_top_iff _ _).mpr <|
+      top_unique fun x _ ↦ Set.disjoint_left.mp h x.property
+    rwa [hM, ← Scheme.IdealSheafData.one_eq_top, mul_one]
+
+/-- The members of the moving part of a system whose members all have line-bundle class `a` have
+class `a / [F]`, where `F` is the fixed part. -/
+theorem weilToLineBundleClassHom_toMul_of_mem_movingPart {a : LineBundleClass X}
+    (hclass : ∀ D ∈ S, (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul = a)
+    {E : SchemeWeilDivisor X} (hE : E ∈ WeilDivisor.movingPart S hS) :
+    (Scheme.CartierDivisor.weilToLineBundleClassHom X E).toMul = a /
+      (Scheme.CartierDivisor.weilToLineBundleClassHom X (WeilDivisor.fixedPart S hS)).toMul := by
+  have h := hclass _ ((WeilDivisor.mem_movingPart_iff hS).mp hE)
+  rw [map_add, toMul_add] at h
+  exact eq_div_iff_mul_eq'.mpr h
 
 end
 

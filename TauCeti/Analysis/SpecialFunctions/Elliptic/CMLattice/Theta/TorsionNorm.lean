@@ -8,8 +8,12 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.OrderTwoDoubling
+import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.ZMod.Basic
+import Mathlib.Topology.Algebra.Valued.NormedValued
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.ValuationIntegrality
 import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.GoodReduction
+import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
 # Ultrametric norms of theta and sigma torsion values
@@ -18,15 +22,26 @@ For a normalised pointed lattice `(Λ, t, a₁)` (`PeriodPair.IsNormalizedPointe
 homomorphism `ι : ℂ →+* K` into an ultrametric normed field `K` with `‖ι a₁ ^ 4 - 64‖ = 1`,
 the quartic doubling forms raise the norm of `(ι (T_z θ 0)², ι (T_z σ 0)²)` to the fourth power,
 so at every torsion point `u` (`n * u ∈ Λ`, `n ≠ 0`) we have `max ‖ι (T_u σ 0)‖ ‖ι (T_u θ 0)‖ = 1`.
+Moreover, projective separation of `(t / 2 ^ j, v)` (`2 ^ j * v ∈ Λ`) implies that
+`T_{t / 2 ^ (i + 1)} θ 0` and `T_{t / 2 ^ i} σ 0` have ultrametric norm `1`, whence `x(u)` and
+`y(u)` are integral at every torsion point `u` with `‖ι (T_u θ 0)‖ = 1`, the halving-point nodes
+`x(t / 2 ^ (i + 1))` are pairwise separated by norm `1`, and `‖ι (x'(t / 2 ^ (i + 1)))‖ = 1`.
 
 ## Provenance
 
 Adapted and generalized from `New.CMLattice.norm_squarePair_two_pow_mul`,
 `New.CMLattice.max_norm_torsionValue`, `New.CMLattice.hasIntegralValues_sigma`, and
-`New.CMLattice.hasIntegralValues_theta` in `grh/src/Lib/CM/Integrality/TorsionValues.lean` in
-`grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
-Anthropic, PBC), generalized from `CMLattice d` and `ℂ_[p]` to any `PeriodPair.IsNormalizedPointed`
-with `‖ι a₁ ^ 4 - 64‖ = 1` and any ultrametric normed field `K`.
+`New.CMLattice.hasIntegralValues_theta` in `grh/src/Lib/CM/Integrality/TorsionValues.lean`, and
+`New.CMLattice.norm_det_squarePair_halvingPoint`,
+`New.CMLattice.norm_torsionValue_theta_halvingPoint`,
+`New.CMLattice.norm_torsionValue_sigma_halvingPoint`,
+`New.CMLattice.norm_translatedX_le_one`, `New.CMLattice.norm_translatedY_le_one`,
+`New.CMLattice.norm_translatedX_halvingPoint_sub`, and
+`New.CMLattice.norm_deriv_translatedX_halvingPoint` in
+`grh/src/Lib/CM/Integrality/IntegralSections.lean` in `grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+generalized from `CMLattice d` and `ℂ_[p]` to any `PeriodPair.IsNormalizedPointed` with
+`‖ι a₁ ^ 4 - 64‖ = 1` and any ultrametric normed field `K`.
 -/
 
 public section
@@ -136,5 +151,203 @@ theorem norm_twistedTranslate_translatedTheta_zero_le_one (h : L.IsNormalizedPoi
     {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice) :
     ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0)‖ ≤ 1 :=
   le_of_max_le_right (h.max_norm_twistedTranslate_zero_eq_one ι hdisc hn hnu).le
+
+/-! ### Halving points -/
+
+private theorem two_pow_succ_mul_div_two_pow_mem (h : L.IsNormalizedPointed t a₁) (j : ℕ) :
+    ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) ∈ L.lattice := by
+  have hmul : ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) = 2 * t := by
+    push_cast; rw [pow_succ]; field_simp
+  rw [hmul]
+  exact h.two_mul_mem
+
+/-- Projective separation at halving points: if `2 ^ j * v ∈ Λ`, then the 2×2 determinant of the
+squared torsion-value pairs at `t / 2 ^ j` and `v` has ultrametric norm `1`. -/
+theorem norm_det_twistedTranslate_zero_sq_div_two_pow (h : L.IsNormalizedPointed t a₁)
+    (ι : ℂ →+* K) (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1)
+    {j : ℕ} {v : ℂ} (hv : (2 : ℂ) ^ j * v ∈ L.lattice) :
+    ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ j)
+        (L.translatedTheta t) 0) ^ 2 *
+      ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate v L.reducedSigma 0) ^ 2 -
+     ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ j) L.reducedSigma 0) ^ 2 *
+      ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate v
+        (L.translatedTheta t) 0) ^ 2‖ = 1 := by
+  have hc : ‖ι a₁‖ ≤ 1 := IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one four_ne_zero hdisc.le
+    (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one K 64)
+  have hnorm_pair {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice) :
+      ‖(ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0) ^ 2,
+        ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u L.reducedSigma 0) ^ 2)‖ = 1 := by
+    rw [Prod.norm_mk, norm_pow, norm_pow, ← (pow_left_monotoneOn (n := 2)).map_max (norm_nonneg _)
+      (norm_nonneg _), max_comm, h.max_norm_twistedTranslate_zero_eq_one ι hdisc hn hnu, one_pow]
+  have hiter (u : ℂ) : (WeierstrassCurve.orderTwoFormDoubling (ι a₁))^[j]
+      (ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0) ^ 2,
+       ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u L.reducedSigma 0) ^ 2) =
+      (ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (2 ^ j * u)
+        (L.translatedTheta t) 0) ^ 2,
+       ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (2 ^ j * u)
+        L.reducedSigma 0) ^ 2) := by
+    have := congrArg (Prod.map ι ι) (h.iterate_orderTwoFormDoubling_twistedTranslate_zero_sq j u)
+    rw [WeierstrassCurve.map_iterate_orderTwoFormDoubling] at this
+    simpa only [Prod.map_apply, map_pow] using this
+  refine WeierstrassCurve.norm_det_eq_one_of_iterate_orderTwoFormDoubling hc
+    (hnorm_pair (pow_ne_zero _ two_ne_zero) (h.two_pow_succ_mul_div_two_pow_mem j)).le
+    (hnorm_pair (pow_ne_zero _ two_ne_zero) (by simpa using hv))
+    (by rw [hiter, mul_div_cancel₀ t (pow_ne_zero j two_ne_zero)]
+        exact hnorm_pair two_ne_zero (by simpa using h.two_mul_mem))
+    (by rw [hiter, mul_div_cancel₀ t (pow_ne_zero j two_ne_zero)]
+        simp [AppellHumbertData.twistedTranslate_apply, L.translatedTheta_eq_zero_iff h.notMem,
+          ← two_mul, h.two_mul_mem])
+    (by rw [hiter]; simp [AppellHumbertData.twistedTranslate_apply, L.reducedSigma_eq_zero_iff, hv])
+
+/-- At every halving point `t / 2 ^ (i + 1)`, the theta torsion value has ultrametric norm `1`. -/
+theorem norm_twistedTranslate_translatedTheta_div_two_pow_succ
+    (h : L.IsNormalizedPointed t a₁) (ι : ℂ →+* K) (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) (i : ℕ) :
+    ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ (i + 1))
+      (L.translatedTheta t) 0)‖ = 1 := by
+  have hzero : (ZLattice.sigmaSignData L.lattice).twistedTranslate t
+      (L.translatedTheta t) 0 = 0 := by
+    simp [AppellHumbertData.twistedTranslate_apply, L.translatedTheta_eq_zero_iff h.notMem,
+      ← two_mul, h.two_mul_mem]
+  have h2t : (2 : ℂ) ^ (i + 1) * t ∈ L.lattice := by
+    simpa only [nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat, pow_succ, mul_assoc] using
+      nsmul_mem h.two_mul_mem (2 ^ i)
+  have hdet := h.norm_det_twistedTranslate_zero_sq_div_two_pow ι hdisc h2t
+  simp only [hzero, map_zero, zero_pow two_ne_zero, mul_zero, sub_zero, norm_mul, norm_pow] at hdet
+  set a := ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ (i + 1))
+    (L.translatedTheta t) 0)‖
+  set b := ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0)‖
+  have ha : a ≤ 1 := h.norm_twistedTranslate_translatedTheta_zero_le_one ι hdisc
+    (pow_ne_zero _ two_ne_zero) (h.two_pow_succ_mul_div_two_pow_mem (i + 1))
+  have hb : b ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _)
+    (h.norm_twistedTranslate_reducedSigma_zero_le_one ι hdisc two_ne_zero
+      (by simpa using h.two_mul_mem))
+  nlinarith [norm_nonneg (ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ (i + 1))
+    (L.translatedTheta t) 0)), mul_le_mul_of_nonneg_left hb (sq_nonneg a)]
+
+/-- At every halving point `t / 2 ^ i`, the sigma torsion value has ultrametric norm `1`. -/
+theorem norm_twistedTranslate_reducedSigma_div_two_pow
+    (h : L.IsNormalizedPointed t a₁) (ι : ℂ →+* K) (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) (i : ℕ) :
+    ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ i)
+      L.reducedSigma 0)‖ = 1 := by
+  have hzero : (ZLattice.sigmaSignData L.lattice).twistedTranslate (2 * t)
+      L.reducedSigma 0 = 0 := by
+    simp [AppellHumbertData.twistedTranslate_apply, L.reducedSigma_eq_zero_iff, h.two_mul_mem]
+  have h2t : (2 : ℂ) ^ i * (2 * t) ∈ L.lattice := by
+    simpa only [nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat] using nsmul_mem h.two_mul_mem (2 ^ i)
+  have hdet := h.norm_det_twistedTranslate_zero_sq_div_two_pow ι hdisc h2t
+  simp only [hzero, map_zero, zero_pow two_ne_zero, mul_zero, zero_sub, norm_neg, norm_mul,
+    norm_pow] at hdet
+  set a := ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ i) L.reducedSigma 0)‖
+  set b := ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (2 * t) (L.translatedTheta t) 0)‖
+  have ha : a ≤ 1 := h.norm_twistedTranslate_reducedSigma_zero_le_one ι hdisc
+    (pow_ne_zero _ two_ne_zero) (h.two_pow_succ_mul_div_two_pow_mem i)
+  have hb : b ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _)
+    (h.norm_twistedTranslate_translatedTheta_zero_le_one ι hdisc one_ne_zero
+      (by simpa using h.two_mul_mem))
+  nlinarith [norm_nonneg (ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ i)
+    L.reducedSigma 0)), mul_le_mul_of_nonneg_left hb (sq_nonneg a)]
+
+/-! ### Translated coordinates at torsion and halving points -/
+
+omit [IsUltrametricDist K] in
+private theorem add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one
+    (h : L.IsNormalizedPointed t a₁) (ι : ℂ →+* K) {u : ℂ}
+    (hθ : ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0)‖ = 1) :
+    u + t ∉ L.lattice := by
+  intro hu
+  have h0 : (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0 = 0 := by
+    simp [AppellHumbertData.twistedTranslate_apply, L.translatedTheta_eq_zero_iff h.notMem, hu]
+  simp [h0] at hθ
+
+/-- At any torsion point `u` where `‖ι (T_u θ 0)‖ = 1`, the translated `x`-coordinate
+`L.translatedX t u` is ultrametrically integral (`‖ι (x(u))‖ ≤ 1`). -/
+theorem norm_translatedX_le_one (h : L.IsNormalizedPointed t a₁) (ι : ℂ →+* K)
+    (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice)
+    (hθ : ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0)‖ = 1) :
+    ‖ι (L.translatedX t u)‖ ≤ 1 := by
+  have hut := h.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθ
+  have heq := congrArg (fun z ↦ ‖ι z‖)
+    (h.twistedTranslate_reducedSigma_zero_sq_eq_mul_translatedX hut)
+  simp only [map_mul, map_pow, norm_mul, norm_pow, hθ, one_pow, one_mul] at heq
+  rw [← heq]
+  exact pow_le_one₀ (norm_nonneg _)
+    (h.norm_twistedTranslate_reducedSigma_zero_le_one ι hdisc hn hnu)
+
+/-- At any torsion point `u` where `‖ι (T_u θ 0)‖ = 1`, the translated `y`-coordinate
+`L.translatedY t a₁ u` is ultrametrically integral (`‖ι (y(u))‖ ≤ 1`). -/
+theorem norm_translatedY_le_one (h : L.IsNormalizedPointed t a₁) (ι : ℂ →+* K)
+    (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice)
+    (hθ : ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0)‖ = 1) :
+    ‖ι (L.translatedY t a₁ u)‖ ≤ 1 := by
+  let v := NormedField.valuation (K := K)
+  have hut := h.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθ
+  have ha₁ : ‖ι a₁‖ ≤ 1 := IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one four_ne_zero
+    hdisc.le (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one K 64)
+  let a₁' : v.valuationSubring := ⟨ι a₁, by
+    rw [Valuation.mem_valuationSubring_iff, NormedField.valuation_apply]
+    exact_mod_cast ha₁⟩
+  have : (WeierstrassCurve.orderTwoForm (ι a₁)).IsIntegral v.valuationSubring :=
+    ⟨⟨WeierstrassCurve.orderTwoForm a₁',
+      (WeierstrassCurve.map_orderTwoForm a₁' (algebraMap v.valuationSubring K)).symm⟩⟩
+  have hE : (WeierstrassCurve.orderTwoForm (ι a₁)).toAffine.Equation
+      (ι (L.translatedX t u)) (ι (L.translatedY t a₁ u)) := by
+    rw [WeierstrassCurve.orderTwoForm_equation_iff]
+    have heq := congrArg ι ((WeierstrassCurve.orderTwoForm_equation_iff a₁ _ _).mp
+      (h.equation_orderTwoForm hut))
+    simpa only [map_add, map_mul, map_pow, ← translatedX_apply, ← translatedY_apply] using heq
+  have hy := WeierstrassCurve.Affine.valuation_y_le_one_of_valuation_x_le_one v hE
+    (by rw [NormedField.valuation_apply]
+        exact_mod_cast h.norm_translatedX_le_one ι hdisc hn hnu hθ)
+  rw [NormedField.valuation_apply] at hy
+  exact_mod_cast hy
+
+/-- The halving-point `x`-coordinates `x(t / 2 ^ (i + 1))` are pairwise separated by ultrametric
+norm `1` for `i ≠ j`. -/
+theorem norm_translatedX_div_two_pow_succ_sub (h : L.IsNormalizedPointed t a₁) (ι : ℂ →+* K)
+    (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) {i j : ℕ} (hij : i ≠ j) :
+    ‖ι (L.translatedX t (t / 2 ^ (i + 1))) - ι (L.translatedX t (t / 2 ^ (j + 1)))‖ = 1 := by
+  wlog hlt : i < j generalizing i j with hsymm
+  · simpa only [norm_sub_rev] using hsymm hij.symm (hij.lt_or_gt.resolve_left hlt)
+  let θsq (k : ℕ) : K :=
+    ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ (k + 1))
+      (L.translatedTheta t) 0) ^ 2
+  let σsq (k : ℕ) : K :=
+    ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ (k + 1)) L.reducedSigma 0) ^ 2
+  have hθ (k : ℕ) : ‖θsq k‖ = 1 := by
+    simp only [θsq, norm_pow, h.norm_twistedTranslate_translatedTheta_div_two_pow_succ ι hdisc k,
+      one_pow]
+  have hσ (k : ℕ) : σsq k = θsq k * ι (L.translatedX t (t / 2 ^ (k + 1))) := by
+    have hk := h.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι
+      (h.norm_twistedTranslate_translatedTheta_div_two_pow_succ ι hdisc k)
+    simpa only [θsq, σsq, map_mul, map_pow] using
+      congrArg ι (h.twistedTranslate_reducedSigma_zero_sq_eq_mul_translatedX hk)
+  have hmem : (2 : ℂ) ^ (j + 1) * (t / 2 ^ (i + 1)) ∈ L.lattice := by
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hlt
+    have heq : (2 : ℂ) ^ (i + m + 1 + 1) * (t / 2 ^ (i + 1)) = ((2 ^ m : ℕ) : ℂ) * (2 * t) := by
+      push_cast; rw [show i + m + 1 + 1 = (i + 1) + m + 1 by omega, pow_add, pow_add, pow_one]
+      field_simp
+    rw [heq]; simpa only [nsmul_eq_mul] using nsmul_mem h.two_mul_mem (2 ^ m)
+  calc ‖ι (L.translatedX t (t / 2 ^ (i + 1))) - ι (L.translatedX t (t / 2 ^ (j + 1)))‖
+      = ‖θsq j * θsq i *
+          (ι (L.translatedX t (t / 2 ^ (i + 1))) - ι (L.translatedX t (t / 2 ^ (j + 1))))‖ := by
+        simp only [norm_mul, hθ, one_mul]
+    _ = ‖θsq j * σsq i - σsq j * θsq i‖ := by
+        rw [hσ, hσ]; congr 1; ring
+    _ = 1 := h.norm_det_twistedTranslate_zero_sq_div_two_pow ι hdisc hmem
+
+/-- At every halving point `t / 2 ^ (i + 1)`, the derivative `x'(t / 2 ^ (i + 1))` has ultrametric
+norm `1`. -/
+theorem norm_deriv_translatedX_div_two_pow_succ (h : L.IsNormalizedPointed t a₁) (ι : ℂ →+* K)
+    (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) (i : ℕ) :
+    ‖ι (deriv (L.translatedX t) (t / 2 ^ (i + 1)))‖ = 1 := by
+  have hθ := h.norm_twistedTranslate_translatedTheta_div_two_pow_succ ι hdisc i
+  have hut := h.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθ
+  have h2 : 2 * (t / 2 ^ (i + 1)) = t / 2 ^ i := by rw [pow_succ]; field_simp
+  have heq := congrArg (fun z ↦ ‖ι z‖)
+    (h.twistedTranslate_reducedSigma_two_mul_zero_sq_eq_mul_deriv_translatedX_sq hut)
+  rw [h2] at heq
+  simp only [map_mul, map_pow, norm_mul, norm_pow, hθ,
+    h.norm_twistedTranslate_reducedSigma_div_two_pow ι hdisc i, one_pow, one_mul] at heq
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp heq.symm
 
 end PeriodPair.IsNormalizedPointed

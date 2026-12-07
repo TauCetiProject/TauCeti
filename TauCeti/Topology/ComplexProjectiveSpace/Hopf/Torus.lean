@@ -44,7 +44,8 @@ the Hopf charts `TauCeti.ComplexProjectiveSpace.hopfTrivialization`, which accou
 in the right action. It is built by the passage from local sections to equivariant trivializations,
 `Continuous.actionTrivializationOfSection`.
 
-The total space `(S²ⁿ⁺¹)^ι` is `2n`-connected
+The total space `(S²ⁿ⁺¹)^ι` is path connected
+(`TauCeti.ComplexProjectiveSpace.instPathConnectedSpaceTorusModel`) and `2n`-connected
 (`TauCeti.ComplexProjectiveSpace.subsingleton_homotopyGroup_torusModel_of_lt`), since each sphere
 `S²ⁿ⁺¹` is. The models are compatible as `n` grows: appending a zero coordinate,
 `TauCeti.ComplexProjectiveSpace.sphereInclusion`, is a closed embedding of `ETₙ` into `ETₙ₊₁`
@@ -76,6 +77,9 @@ equivariant cohomology, are approached.
 * `TauCeti.ComplexProjectiveSpace.eq_one_of_op_smul_eq_self_torusModel`: the torus acts freely.
 * `TauCeti.ComplexProjectiveSpace.isOpenQuotientMap_torusModelProj`: the projection is an open
   quotient map, so `(CPⁿ)^ι` carries the quotient topology of the orbit space.
+* `TauCeti.ComplexProjectiveSpace.instPathConnectedSpaceTorusModel`,
+  `TauCeti.ComplexProjectiveSpace.instPathConnectedSpaceTotalSpaceTorusModel`: the total space
+  `(S²ⁿ⁺¹)^ι` is path connected.
 * `TauCeti.ComplexProjectiveSpace.subsingleton_homotopyGroup_torusModel_of_lt`: the total space
   `(S²ⁿ⁺¹)^ι` is `2n`-connected.
 * `TauCeti.ComplexProjectiveSpace.torusModelPrincipalBundle`: the projection is a principal
@@ -174,6 +178,18 @@ theorem subsingleton_homotopyGroup_torusModel_of_lt {N : Type*} (hN : Nat.card N
   -- topology (`LeftToRightAction.instTopologicalSpace`), so its homotopy groups are those of the
   -- product, computed factorwise by `HomotopyGroup.piEquiv`.
   exact (HomotopyGroup.piEquiv (N := N) ((LeftToRightAction.equiv _ _).symm x)).subsingleton
+
+/-- **The total space of the finite torus model is path connected**: so is each sphere `S²ⁿ⁺¹`
+(`TauCeti.ComplexProjectiveSpace.instPathConnectedSpaceSphere`), and hence their product
+`(S²ⁿ⁺¹)^ι`. -/
+instance instPathConnectedSpaceTorusModel : PathConnectedSpace (ET ι n) :=
+  (LeftToRightAction.homeomorph _ _).pathConnectedSpace
+
+/-- The total space of the fibres of the finite torus model, homeomorphic to `(S²ⁿ⁺¹)^ι`, is path
+connected. -/
+instance instPathConnectedSpaceTotalSpaceTorusModel :
+    PathConnectedSpace (Bundle.TotalSpace (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n))) :=
+  (MapFiber.totalSpaceHomeomorph _ (torusModelProj ι n)).symm.pathConnectedSpace
 
 variable (ι n) in
 /-- The projection of the finite torus model is an open quotient map: `(CPⁿ)^ι` carries the
@@ -387,6 +403,14 @@ theorem torusModelTrivialization_mem_trivializationAtlas (k : ι → Fin (n + 1)
 scoped instance torusModelFiberAction (b : ι → ComplexProjectiveSpace n) :
     MulAction (ι → sphere (0 : ℂ) 1)ᵐᵒᵖ (MapFiber (torusModelProj ι n) b) :=
   MapFiber.mulAction (fun t x ↦ torusModelProj_op_smul t.unop x) b
+
+omit [Finite ι] in
+/-- The right action of the torus on a fibre of the finite torus model is the action on
+`(S²ⁿ⁺¹)^ι`, read on points of the fibre. -/
+theorem coe_torusModelFiberAction_smul {b : ι → ComplexProjectiveSpace n}
+    (t : (ι → sphere (0 : ℂ) 1)ᵐᵒᵖ) (x : MapFiber (torusModelProj ι n) b) :
+    (t • x).val = t • x.val :=
+  MapFiber.coe_smul (fun t x ↦ torusModelProj_op_smul t.unop x) t x
 
 /-- **The finite torus model is a principal bundle**: `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι` is a principal bundle
 for the torus `(S¹)^ι`, acting on the right by `x · t = t⁻¹ • x`. -/

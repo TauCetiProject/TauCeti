@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 public import Mathlib.Combinatorics.SimpleGraph.VertexCover
 public import Mathlib.Logic.Equiv.Bool
 import TauCeti.Combinatorics.SimpleGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 import TauCeti.Data.Fin.Parity
 
 /-!
@@ -46,6 +47,10 @@ two-colouring exactly when it has an even number of vertices or a single vertex;
 of the two happens is read off the parity of the number of steps the endomorphism moves a single
 vertex.
 
+A graph is bipartite exactly when it has no cycle of odd length. A non-bipartite graph has a
+closed walk of odd length, and a shortest one is a cycle: a repeated vertex would split it into
+two shorter closed walks, one of them of odd length.
+
 ## Main results
 
 * `SimpleGraph.top_between_compl_adj`, `SimpleGraph.symmDiff_top_between_compl_adj`: adjacency in
@@ -62,6 +67,10 @@ vertex.
   `SimpleGraph.IsBipartiteWith.isVertexCover_right`,
   `SimpleGraph.IsBipartiteWith.isVertexCover_sdiff_union_biUnion_neighborSet`: vertex covers
   associated with a bipartition.
+* `SimpleGraph.exists_odd_cycleGraph_isContained_of_not_isBipartite`: a graph that is not
+  bipartite contains a cycle graph of odd length at least three.
+* `SimpleGraph.isBipartite_iff_forall_isCycle_even_length`: a graph is bipartite exactly when
+  all its cycles have even length.
 * `SimpleGraph.IsBipartite.exists_sign`: a bipartite graph carries a sign `±1` changing along
   every edge.
 * `SimpleGraph.Reachable.eq_zero_of_forall_adj_add_eq_zero`,
@@ -257,6 +266,80 @@ theorem isBipartite_cycleGraph_iff {n : ℕ} : (cycleGraph n).IsBipartite ↔ Ev
   · rintro (h | rfl)
     · exact IsBipartite.cycleGraph_of_even h
     · exact (colorable_of_fintype _).mono (by simp)
+
+/-- A closed sequence `f 0, f 1, …, f k = f 0` of odd length `k` whose consecutive terms are
+adjacent contains a cycle graph of odd length at least three. If a vertex repeats at positions
+`a < b < k`, the sequence splits into closed sequences of lengths `b - a` and `k - (b - a)`, one
+of which is odd and shorter; otherwise the sequence is itself a cycle. -/
+private theorem exists_odd_cycleGraph_isContained {G : SimpleGraph V} (k : ℕ) (hk : Odd k)
+    (f : ℕ → V) (hf : ∀ i < k, G.Adj (f i) (f (i + 1))) (hfk : f k = f 0) :
+    ∃ n, Odd n ∧ 2 < n ∧ cycleGraph n ⊑ G := by
+  induction k using Nat.strong_induction_on generalizing f with
+  | _ k ih =>
+  by_cases hrep : ∃ a b, a < b ∧ b < k ∧ f a = f b
+  · obtain ⟨a, b, hab, hbk, he⟩ := hrep
+    rcases Nat.even_or_odd (b - a) with hev | hodd
+    · -- skipping from position `a` to position `b` leaves a closed sequence of odd length
+      refine ih (k - (b - a)) (by omega) (Nat.Odd.sub_even (by omega) hk hev)
+        (fun i ↦ if i ≤ a then f i else f (i + (b - a))) (fun i hi ↦ ?_) ?_
+      · split_ifs with h₁ h₂ h₂
+        · exact hf i (by omega)
+        · -- the step from position `a` jumps to position `b + 1`
+          have hia : i = a := by omega
+          have hjump : a + 1 + (b - a) = b + 1 := by omega
+          rw [hia, he, hjump]
+          exact hf b hbk
+        · omega
+        · rw [Nat.add_right_comm i 1 (b - a)]
+          exact hf _ (by omega)
+      · have hlast : ¬k - (b - a) ≤ a := by omega
+        have hend : k - (b - a) + (b - a) = k := by omega
+        simp only [hlast, Nat.zero_le, ↓reduceIte, hend, hfk]
+    · -- the closed sequence from position `a` to position `b` has odd length
+      refine ih (b - a) (by omega) hodd (fun i ↦ f (a + i)) (fun i hi ↦ hf (a + i) (by omega)) ?_
+      have hend : a + (b - a) = b := by omega
+      simp only [add_zero, hend, he]
+  · push Not at hrep
+    have hk₁ : k ≠ 1 := by
+      rintro rfl
+      exact (hf 0 one_pos).ne (by simpa using hfk.symm)
+    refine ⟨k, hk, by obtain ⟨m, rfl⟩ := hk; omega,
+      ⟨⟨⟨fun i ↦ f i, fun {i j} hij ↦ ?_⟩, fun i j hij ↦ ?_⟩⟩⟩
+    · rcases (TauCeti.cycleGraph_adj_iff_val hk₁).1 hij with h | h | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+      · rw [h]
+        exact hf i i.isLt
+      · rw [h]
+        exact (hf j j.isLt).symm
+      · -- wraparound: `i` is the first position and `j` the last
+        have := hf j (by omega)
+        rw [h₂, hfk, ← h₁] at this
+        exact this.symm
+      · have := hf i (by omega)
+        rw [h₂, hfk, ← h₁] at this
+        exact this
+    · by_contra hne
+      rcases Fin.lt_or_lt_of_ne hne with h | h
+      · exact hrep i j h j.isLt hij
+      · exact hrep j i h i.isLt hij.symm
+
+/-- **A graph that is not bipartite contains a cycle graph of odd length at least three**: a
+shortest closed walk of odd length is a cycle. -/
+theorem exists_odd_cycleGraph_isContained_of_not_isBipartite {G : SimpleGraph V}
+    (hG : ¬G.IsBipartite) : ∃ n, Odd n ∧ 2 < n ∧ cycleGraph n ⊑ G := by
+  rw [isBipartite_iff_forall_walk_even_length] at hG
+  push Not at hG
+  obtain ⟨v, p, hp⟩ := hG
+  exact exists_odd_cycleGraph_isContained p.length hp p.getVert
+    (fun i hi ↦ p.adj_getVert_succ hi) (by simp)
+
+/-- **A graph is bipartite exactly when all its cycles have even length** (Kőnig). -/
+theorem isBipartite_iff_forall_isCycle_even_length {G : SimpleGraph V} :
+    G.IsBipartite ↔ ∀ ⦃v : V⦄ (p : G.Walk v v), p.IsCycle → Even p.length := by
+  refine ⟨fun h v p _ ↦ isBipartite_iff_forall_walk_even_length.1 h v p, fun h ↦ ?_⟩
+  by_contra hG
+  obtain ⟨n, hn, hn₂, hc⟩ := exists_odd_cycleGraph_isContained_of_not_isBipartite hG
+  obtain ⟨u, q, hq, rfl⟩ := (cycleGraph_isContained_iff hn₂).1 hc
+  exact Nat.not_even_iff_odd.2 hn (h q hq)
 
 /-- **The sign of a two-colouring.** A bipartite graph carries a sign `ε v = ±1`, with values in
 any type with one and an involutive negation, which changes along every edge. -/

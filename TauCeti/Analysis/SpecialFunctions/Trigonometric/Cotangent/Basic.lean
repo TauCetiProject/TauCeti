@@ -119,6 +119,11 @@ end Complex
 
 namespace TauCeti
 
+/-- The reciprocal terms at the poles `±(n + 1)` cancel at zero. -/
+@[simp] theorem cotTerm_zero (n : ℕ) : cotTerm (0 : ℂ) n = 0 := by
+  simp only [cotTerm, zero_sub, zero_add]
+  rw [one_div_neg_eq_neg_one_div, neg_add_cancel]
+
 /-- **The partial-fraction expansion of the cotangent over `ℤ`.** For `w ∉ ℤ`,
 `π cot (π w) = ∑_{n ∈ ℤ} (1 / (w - n) + 1 / n)`, the series converging absolutely; its term at
 `n = 0` is `1 / w`. -/

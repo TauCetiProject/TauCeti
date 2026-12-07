@@ -9,13 +9,14 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Group.Pi.Units
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.Order.Filter.Ultrafilter.Basic
+public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.RingTheory.Ideal.Maps
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.Divisibility.Prod
 import TauCeti.Algebra.Ring.Divisibility
-import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Algebra.Ring.EqLocus
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 import Mathlib.Topology.Algebra.Group.ContinuousDiv
 import Mathlib.Topology.Algebra.Group.Pointwise
@@ -62,7 +63,7 @@ The main results are:
   passes to additive retracts. Hence finite products of profinite rings are profinite
   (`TauCeti.IsProfiniteRing.pi`), and so is every commutative ring that is a finite free module
   over a profinite ring (`TauCeti.IsProfiniteRing.of_free_of_finite`), such as
-  `R[X] ⧸ (f)` for a monic `f`.
+  `R[X] ⧸ (f)` for a monic `f` (`Polynomial.Monic.isProfiniteRing_adjoinRoot`).
 * `TauCeti.isProfiniteRing_eqLocus`: the subring fixed by an endomorphism `σ` of finite order is
   profinite when some element has trace `1` under the powers of `σ`.
 
@@ -422,24 +423,20 @@ theorem of_free_of_finite [IsProfiniteRing R] [Module R S] [Module.Free R S] [Mo
 
 end IsProfiniteRing
 
+/-- For a monic polynomial `Q` over a profinite commutative ring `R`, `AdjoinRoot Q` is
+profinite. -/
+theorem _root_.Polynomial.Monic.isProfiniteRing_adjoinRoot [IsProfiniteRing R] {Q : Polynomial R}
+    (hQ : Q.Monic) : IsProfiniteRing (AdjoinRoot Q) :=
+  have := hQ.free_adjoinRoot
+  have := hQ.finite_adjoinRoot
+  IsProfiniteRing.of_free_of_finite R
+
 /-- The subring of a profinite ring fixed by a ring endomorphism `σ` with `σ ^ p = 1` is profinite,
-provided some element `e` has trace `∑ i < p, σ ^ i e = 1`. Then `x ↦ ∑ i < p, σ ^ i (e * x)` is an
+provided some element `e` has trace `∑ i < p, σ ^ i e = 1`. Then `eqLocusRetraction hσ e` is an
 additive retraction onto the fixed subring. -/
 theorem isProfiniteRing_eqLocus [IsProfiniteRing R] {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) {e : R}
-    (he : ∑ i ∈ Finset.range p, (σ ^ i) e = 1) : IsProfiniteRing (σ.eqLocus (RingHom.id R)) := by
-  have h_fixed (x : R) : σ (∑ i ∈ Finset.range p, (σ ^ i) (e * x)) =
-      ∑ i ∈ Finset.range p, (σ ^ i) (e * x) :=
-    Finset.map_sum_range_eq_self_of_periodic (σ : R →+ R) (fun i ↦ (σ ^ i) (e * x))
-      (by rw [hσ, pow_zero]) fun i ↦ by simp [pow_succ']
-  let r : R →+ σ.eqLocus (RingHom.id R) :=
-    { toFun x := ⟨∑ i ∈ Finset.range p, (σ ^ i) (e * x), h_fixed x⟩
-      map_zero' := by simp
-      map_add' x y := Subtype.ext (by simp [mul_add, Finset.sum_add_distrib]) }
-  refine IsProfiniteRing.of_retract (σ.eqLocus (RingHom.id R)).subtype.toAddMonoidHom r
-    fun x ↦ Subtype.ext ?_
-  -- on a fixed `x` the retraction multiplies `x` by the trace of `e`
-  have hx (i : ℕ) : σ^[i] (x : R) = x := Function.iterate_fixed x.property i
-  have he' : ∑ i ∈ Finset.range p, σ^[i] e = 1 := by simpa using he
-  simp [r, hx, ← Finset.sum_mul, he']
+    (he : ∑ i ∈ Finset.range p, (σ ^ i) e = 1) : IsProfiniteRing (σ.eqLocus (RingHom.id R)) :=
+  IsProfiniteRing.of_retract (σ.eqLocus (RingHom.id R)).subtype.toAddMonoidHom
+    (eqLocusRetraction hσ e) (eqLocusRetraction_coe hσ he)
 
 end TauCeti

@@ -22,8 +22,9 @@ at every call site.
 
 This file also records the elementary algebraic and `L¹` properties of the Fourier integral of a
 function: it is homogeneous for every function, additive on integrable functions and zero on
-non-integrable ones, it is self-dual for a bounded bilinear pairing of two integrable functions,
-it is bounded from `L¹` to `L^∞` with norm at most one, and `L¹` convergence
+non-integrable ones, it and its inverse commute with continuous linear maps applied to the values
+of an integrable function, it is self-dual for a bounded bilinear pairing of two integrable
+functions, it is bounded from `L¹` to `L^∞` with norm at most one, and `L¹` convergence
 of integrable functions makes their Fourier integrals converge uniformly. For a family of functions
 depending on a real parameter, the inverse Fourier integral can be differentiated in the parameter
 under the integral sign under the usual domination hypothesis.
@@ -40,6 +41,8 @@ under the integral sign under the usual domination hypothesis.
 * `MeasureTheory.Integrable.fourier_add`, `MeasureTheory.Integrable.fourier_sub`: the Fourier
   integral is additive on integrable functions; `MeasureTheory.Integrable.fourierInv_add`: so is
   the inverse Fourier integral.
+* `ContinuousLinearMap.fourier_comp`, `ContinuousLinearMap.fourierInv_comp`: `𝓕 (φ ∘ f) = φ ∘ 𝓕 f`
+  and `𝓕⁻ (φ ∘ f) = φ ∘ 𝓕⁻ f` for a continuous linear map `φ` and integrable `f`.
 * `MeasureTheory.Integrable.fourierChar_smul`: an integrable function times a measurable phase
   `𝐞 (φ ξ)` is integrable.
 * `TauCeti.eLpNorm_fourier_top_le`: `‖𝓕 f‖_∞ ≤ ‖f‖₁`.
@@ -48,6 +51,7 @@ under the integral sign under the usual domination hypothesis.
   are self-dual for a bounded bilinear pairing of two integrable functions.
 * `MeasureTheory.Integrable.tendstoUniformly_fourier`: if integrable `gᵢ` tend to an integrable
   `f` in `L¹`, then `𝓕 gᵢ` tends to `𝓕 f` uniformly.
+* `Real.continuous_fourierChar_inner_right`: the phase `ξ ↦ 𝐞 ⟪ξ, x⟫` is continuous.
 * `Real.hasDerivAt_fourierInv_of_dominated_loc_of_deriv_le`: differentiation in a real parameter
   under the inverse Fourier integral, for integrands whose parameter derivatives are dominated by
   an integrable function near the base point.
@@ -148,6 +152,22 @@ Fourier integrals. -/
 theorem fourier_sub (hf : Integrable f) (hg : Integrable g) : 𝓕 (f - g) = 𝓕 f - 𝓕 g := by
   rw [sub_eq_add_neg, hf.fourier_add hg.neg, Real.fourier_neg, ← sub_eq_add_neg]
 
+/-- The Fourier integral commutes with a continuous linear map applied to the values of an
+integrable function: the Fourier transform of `x ↦ φ (f x)` is `ξ ↦ φ (𝓕 f ξ)`. -/
+theorem _root_.ContinuousLinearMap.fourier_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [CompleteSpace E] [CompleteSpace F] (φ : E →L[ℂ] F) (hf : Integrable f)
+    (ξ : V) : 𝓕 (fun x ↦ φ (f x)) ξ = φ (𝓕 f ξ) := by
+  rw [Real.fourier_eq, Real.fourier_eq,
+    ← φ.integral_comp_comm (hf.fourierChar_smul (by fun_prop))]
+  simp only [Circle.smul_def, map_smul]
+
+/-- The inverse Fourier integral commutes with a continuous linear map applied to the values of
+an integrable function: the inverse Fourier transform of `x ↦ φ (f x)` is `ξ ↦ φ (𝓕⁻ f ξ)`. -/
+theorem _root_.ContinuousLinearMap.fourierInv_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [CompleteSpace E] [CompleteSpace F] (φ : E →L[ℂ] F) (hf : Integrable f)
+    (ξ : V) : 𝓕⁻ (fun x ↦ φ (f x)) ξ = φ (𝓕⁻ f ξ) := by
+  rw [Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_neg, φ.fourier_comp hf]
+
 /-- If integrable functions `gᵢ` tend to an integrable function `f` in `L¹`, then their Fourier
 integrals tend to `𝓕 f` uniformly, since `‖𝓕 gᵢ - 𝓕 f‖_∞ ≤ ‖gᵢ - f‖₁`. -/
 theorem tendstoUniformly_fourier {ι : Type*} {l : Filter ι} {g : ι → V → E} (hf : Integrable f)
@@ -217,6 +237,11 @@ namespace Real
 variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E]
 
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+/-- The phase `ξ ↦ 𝐞 ⟪ξ, x⟫` of the inverse Fourier integral at `x` is continuous. -/
+theorem continuous_fourierChar_inner_right (x : V) : Continuous fun ξ : V ↦ 𝐞 (inner ℝ ξ x) :=
+  continuous_fourierChar.comp (continuous_id.inner continuous_const)
+
 /-- **Differentiation under the inverse Fourier integral.** If `G s` is integrable at `s = t`,
 a.e. strongly measurable for `s` near `t`, and differentiable in `s` with derivatives `G' s`
 dominated near `t` by an integrable function, then `s ↦ 𝓕⁻ (G s) x` has derivative
@@ -228,8 +253,7 @@ theorem hasDerivAt_fourierInv_of_dominated_loc_of_deriv_le {G G' : ℝ → V →
     (hbd : ∀ᵐ ξ, ∀ s ∈ S, ‖G' s ξ‖ ≤ b ξ) (hb : Integrable b)
     (hd : ∀ᵐ ξ, ∀ s ∈ S, HasDerivAt (G · ξ) (G' s ξ) s) (x : V) :
     HasDerivAt (fun s ↦ 𝓕⁻ (G s) x) (𝓕⁻ (G' t) x) t := by
-  have hc : Continuous fun ξ : V ↦ 𝐞 (inner ℝ ξ x) :=
-    continuous_fourierChar.comp (continuous_id.inner continuous_const)
+  have hc := continuous_fourierChar_inner_right x
   simp only [fourierInv_eq]
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F' := fun s ξ ↦ 𝐞 (inner ℝ ξ x) • G' s ξ) hS

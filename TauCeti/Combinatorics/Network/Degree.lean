@@ -49,6 +49,24 @@ theorem outDegree_def (v : V) : outDegree Q v = Fintype.card (Σ w, Q v w) := (r
 /-- The in-degree counts the arrows with the given target. -/
 theorem inDegree_def (v : V) : inDegree Q v = Fintype.card (Σ w, Q w v) := (rfl)
 
+/-- Counting all arrows with source `v` gives the out-degree. -/
+@[simp]
+theorem card_filter_fst_eq_outDegree [DecidableEq V] (v : V) :
+    (univ.filter (fun a : Σ x y, Q x y ↦ a.1 = v)).card = outDegree Q v := by
+  rw [← Fintype.card_subtype, outDegree_def]
+  exact Fintype.card_congr (Equiv.sigmaSubtype (β := fun x ↦ Σ y, Q x y) v)
+
+/-- Counting all arrows with target `v` gives the in-degree. -/
+@[simp]
+theorem card_filter_snd_fst_eq_inDegree [DecidableEq V] (v : V) :
+    (univ.filter (fun a : Σ x y, Q x y ↦ a.2.1 = v)).card = inDegree Q v := by
+  rw [← Fintype.card_subtype, inDegree_def]
+  exact Fintype.card_congr
+    { toFun := fun ⟨⟨x, y, e⟩, h⟩ ↦ ⟨x, (congrArg (Q x) h).mp e⟩
+      invFun := fun a ↦ ⟨⟨a.1, v, a.2⟩, rfl⟩
+      left_inv := fun ⟨⟨x, y, e⟩, h⟩ ↦ by cases h; rfl
+      right_inv := fun _ ↦ rfl }
+
 /-- The out-degree is the sum of the numbers of arrows to the individual target vertices. -/
 theorem outDegree_eq_sum (v : V) : outDegree Q v = ∑ w, Fintype.card (Q v w) :=
   Fintype.card_sigma

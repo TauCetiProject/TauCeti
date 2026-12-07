@@ -72,6 +72,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `TauCeti.IsAdaptedPseudoGradient.mapDomain_signedContinuationMapAt`: the graded and total
   continuation maps agree.
+* `TauCeti.IsAdaptedPseudoGradient.signedContinuationMapAt_single_of_signedContinuationMap_single`:
+  the graded continuation of a critical point sent to a critical point.
+* `TauCeti.IsAdaptedPseudoGradient.signedContinuationHom_f_apply`,
+  `TauCeti.IsAdaptedPseudoGradient.signedContinuationHom_comp_f_hom_apply`: in degree `n` the
+  morphism, and its composite with any morphism, is given by the graded continuation map.
 * `TauCeti.IsAdaptedPseudoGradient.signedContinuationHom_congr`: the morphism only depends on the
   integral continuation map.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedContinuationHom_eq_id_of_coe_eq_flow`,
@@ -185,6 +190,20 @@ theorem mapRange_signedContinuationMapAt {R' F : Type*} [Ring R'] [FunLike F R R
 
 variable {hX₀ hX₁ 𝔬₀ 𝔬₁ Φ}
 
+variable {hf₁} in
+/-- **The graded continuation of a critical point.** If the total integral continuation map sends
+the critical point `p` of index `n` to the critical point `q`, then the graded one sends `a • p` to
+`a • q`. -/
+theorem signedContinuationMapAt_single_of_signedContinuationMap_single
+    {p : {p : criticalPoints 𝓘(ℝ, E) f₀ // manifoldMorseIndex 𝓘(ℝ, E) f₀ p = n}}
+    {q : {q : criticalPoints 𝓘(ℝ, E) f₁ // manifoldMorseIndex 𝓘(ℝ, E) f₁ q = n}}
+    (h : hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R (Finsupp.single p.val 1) =
+      Finsupp.single q.val 1) (a : R) :
+    hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R n (Finsupp.single p a) = Finsupp.single q a := by
+  refine Finsupp.mapDomain_injective Subtype.val_injective ?_
+  rw [mapDomain_signedContinuationMapAt, Finsupp.mapDomain_single, Finsupp.mapDomain_single,
+    ← Finsupp.smul_single_one p.val, map_smul, h, Finsupp.smul_single_one]
+
 /-- **The graded maps only depend on the total map**: along two diffeomorphisms `Φ` and `Ψ` with
 the same integral continuation map, the graded integral continuation maps agree. -/
 theorem signedContinuationMapAt_congr {Ψ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M}
@@ -251,6 +270,32 @@ theorem signedContinuationHom_f
     (signedContinuationHom hsq₀ hsq₁ hcomm).f n =
       ModuleCat.ofHom (hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R n) :=
   (rfl)
+
+/-- The component of the integral continuation morphism in degree `n`, applied to a chain of
+index `n`, is the graded integral continuation map applied to it. -/
+theorem signedContinuationHom_f_apply
+    (hcomm : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R =
+      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R)
+    (n : ℕ) (c : {p : criticalPoints 𝓘(ℝ, E) f₀ // manifoldMorseIndex 𝓘(ℝ, E) f₀ p = n} →₀ R) :
+    ((signedContinuationHom hsq₀ hsq₁ hcomm).f n).hom c =
+      hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R n c := by
+  rw [signedContinuationHom_f]
+  -- `ModuleCat.hom_ofHom` does not fire: the morphism is typed between the terms
+  -- `(signedMorseComplex _).X n`, which are the chain modules only by definition.
+  exact ModuleCat.ofHom_apply _ c
+
+/-- The composite of the integral continuation morphism with a morphism `G` out of the target
+complex, in degree `n` and applied to a chain of index `n`, is `G` applied to the graded integral
+continuation of the chain. -/
+theorem signedContinuationHom_comp_f_hom_apply
+    (hcomm : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R =
+      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R)
+    {C : ChainComplex (ModuleCat R) ℕ} (G : hX₁.signedMorseComplex 𝔬₁ hf₁ R hsq₁ ⟶ C) (n : ℕ)
+    (c : {p : criticalPoints 𝓘(ℝ, E) f₀ // manifoldMorseIndex 𝓘(ℝ, E) f₀ p = n} →₀ R) :
+    ((signedContinuationHom hsq₀ hsq₁ hcomm ≫ G).f n).hom c =
+      (G.f n).hom (hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R n c) := by
+  rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.coe_comp]
+  exact congrArg (G.f n).hom (signedContinuationHom_f_apply hsq₀ hsq₁ hcomm n c)
 
 /-- **The continuation morphism only depends on the continuation map**: along two diffeomorphisms
 `Φ` and `Ψ` with the same integral continuation map, the integral continuation morphisms agree. -/

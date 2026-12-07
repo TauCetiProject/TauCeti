@@ -34,6 +34,8 @@ monic quadratic factors, in the domain itself.
   finitely many.
 * `TauCeti.finite_monicIrreducible_natDegree_le`: over a finite semiring there are finitely many
   monic irreducibles of bounded degree.
+* `TauCeti.ncard_setOf_monicIrreducible_natDegree_eq`: counting the monic irreducibles of degree
+  `d` in the subtype of monic irreducibles gives `(monicIrreduciblesOfDegree R d).ncard`.
 * `TauCeti.Polynomial.exists_finset_monic_irreducible_mem_of_natDegree_le`: over a finite
   coefficient ring, a finite set of monic irreducibles contains every monic irreducible of degree
   at most `n`.
@@ -183,6 +185,19 @@ theorem finite_monicIrreducible_natDegree_le (R : Type*) [Semiring R] [Finite R]
   intro d _
   exact ((Polynomial.finite_setOf_monic_natDegree_eq R d).preimage
     Subtype.val_injective.injOn).subset fun p hp ↦ ⟨p.property.1, hp⟩
+
+/-- The monic irreducibles of degree `d`, taken in the subtype of monic irreducibles, are as many
+as the elements of `Polynomial.monicIrreduciblesOfDegree R d`. -/
+theorem ncard_setOf_monicIrreducible_natDegree_eq (R : Type*) [Semiring R] (d : ℕ) :
+    {p : {p : Polynomial R // p.Monic ∧ Irreducible p} |
+      (p : Polynomial R).natDegree = d}.ncard =
+      (Polynomial.monicIrreduciblesOfDegree R d).ncard := by
+  rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
+  congr 1
+  ext g
+  simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists, exists_and_right, exists_eq_right,
+    Polynomial.mem_monicIrreduciblesOfDegree_iff]
+  tauto
 
 end TauCeti
 
