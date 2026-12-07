@@ -21,15 +21,13 @@ in the two readings.
 
 A matrix symbol `A` on `ℂ^ι` is transported to `F_ℂ` by the coordinates along `b_ℂ`, and the
 entries of the transported symbol along `b_ℂ` are those of `A`
-(`TauCeti.sum_quantizeSchwartzValue_map_entryMap_complexification`). Hence the chart quantization on
+(`TauCeti.Symbol.sum_quantizeSchwartzValue_map_entryMap_equivFunL`). Hence the chart quantization on
 the Sobolev scale of the transported symbols, through the complexified frames, is on smooth sections
 the operator `u ↦ ∑ᵢ (the pullback through θᵢ of Op(Aᵢ) (ψ₀ᵢ · tᵢ(u ∘ eᵢ⁻¹)))` built from the real
 frames (`TauCeti.sectionChartSobolevQuantization_map_toSectionChartSobolevSpace`).
 
 ## Main results
 
-* `TauCeti.sum_quantizeSchwartzValue_map_entryMap_complexification`: the entries along `b_ℂ` of a
-  transported matrix symbol.
 * `TauCeti.sectionChartSobolevQuantization_map_toSectionChartSobolevSpace`: the chart quantization
   on the Sobolev scale of transported matrix symbols, on smooth sections of `ℂ ⊗ V`.
 -/
@@ -63,30 +61,6 @@ local notation "Φ" =>
 
 
 namespace TauCeti
-
-/-! ### Entries of transported symbols -/
-
-omit [T2Space M] in
-/-- The scalar quantizations of the entries along the complexified basis of a matrix symbol
-transported to `F_ℂ`, applied to the components of `f`, add up to the components of the
-quantization of the matrix symbol on `f`. -/
-theorem sum_quantizeSchwartzValue_map_entryMap_complexification {m : ℝ}
-    (A : Symbol n (ι → ℂ) (ι → ℂ) m) (f : 𝓢(CoordinateSpace n, ι → ℂ)) (y : CoordinateSpace n)
-    (l : ι) :
-    ∑ k, quantizeSchwartzValue ((A.map Φ).map (Symbol.entryMap
-        (b.complexification.coord l).toContinuousLinearMap (b.complexification k))).coefficient
-      (f.postcompCLM (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) k)) y =
-      quantizeSchwartzValue A.coefficient f y l := by
-  classical
-  have hf (k : ι) : f.postcompCLM (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) k) =
-      (f.postcompCLM (𝔟 : (ι → ℂ) →L[ℂ] Complexification F)).postcompCLM
-        (b.complexification.coord k).toContinuousLinearMap := by
-    ext z
-    simp [Finsupp.single_apply, apply_ite Complex.ofReal]
-  simp only [hf]
-  rw [← Symbol.apply_quantizeSchwartzValue_eq_sum, Symbol.coefficient_map_arrowCongr,
-    quantizeSchwartzValue_arrowCongr]
-  simp [Finsupp.single_apply, apply_ite Complex.ofReal]
 
 /-! ### Chart quantizations of transported symbols on smooth sections -/
 
@@ -150,7 +124,7 @@ theorem sectionChartSobolevQuantization_map_toSectionChartSobolevSpace
       cutoffPushforwardSchwartz_cutoffFrameCoeff_complexification b (he i) (t i) (ht i) (ρ i)
         (Trivialization.subset_baseSet_complexification t hρ i) (ψ₀ i) (hρψ₀ i), ← Finset.sum_smul,
       ← Finset.mul_sum,
-      sum_quantizeSchwartzValue_map_entryMap_complexification, Complex.real_smul]
+      Symbol.sum_quantizeSchwartzValue_map_entryMap_equivFunL, Complex.real_smul]
   · simp [complexCutoffPullback_apply_of_notMem _ _ _ hx,
       sectionComplexCutoffPullback_apply_of_notMem _ _ _ _ _ _ hx]
 
