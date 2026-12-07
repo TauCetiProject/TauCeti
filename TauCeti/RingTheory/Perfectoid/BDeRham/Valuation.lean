@@ -14,13 +14,16 @@ public import TauCeti.RingTheory.Valuation.AdicSeparated
 public import Mathlib.RingTheory.Localization.Algebra
 public import Mathlib.Algebra.Field.Equiv
 
+import TauCeti.RingTheory.AdicCompletion.Algebra
+
 /-!
 # The native de Rham valuation ring
 
 For any `p`-adically complete commutative ring `R` in which `p` is not a unit, this file provides
 the canonical ring homomorphism `toBDeRhamPlus : W(R♭) →+* BDeRhamPlus R p` and the
 `isLocalization_bDeRham` instance identifying `BDeRham R p` as the localization of `BDeRhamPlus R p`
-at the submonoid of kernel generators. It proves that `toBDeRhamPlus` intertwines
+at the submonoid of kernel generators (and `isLocalization_away_bDeRham` when the kernel is
+principal). It proves that `toBDeRhamPlus` intertwines
 `fontaineThetaBDeRhamPlus` with `fontaineTheta` (`fontaineThetaBDeRhamPlus_toBDeRhamPlus`), and
 that a generator of `ker (fontaineTheta R p)` maps to a generator of
 `ker (fontaineThetaBDeRhamPlus R p)` (`ker_fontaineThetaBDeRhamPlus_eq_span`) that becomes a unit
@@ -107,6 +110,36 @@ noncomputable instance isLocalization_bDeRham :
     IsLocalization (bDeRhamSubmonoid R p) (BDeRham R p) := by
   unfold BDeRham bDeRhamSubmonoid
   infer_instance
+
+/-- When `RingHom.ker (fontaineThetaInvertP R p) = Ideal.span {ξ}`, Mathlib's `BDeRham R p` is a
+localization of `BDeRhamPlus R p` away from the image of `ξ`. -/
+theorem isLocalization_away_bDeRham {ξ : Localization.Away (p : WittVector p (PreTilt R p))}
+    (hI : RingHom.ker (fontaineThetaInvertP R p) = span {ξ}) :
+    IsLocalization.Away (R := BDeRhamPlus R p)
+      (AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ξ : BDeRhamPlus R p)
+      (BDeRham R p) := by
+  let t : BDeRhamPlus R p := AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ξ
+  have hle : Submonoid.powers t ≤ bDeRhamSubmonoid R p :=
+    Submonoid.powers_le.mpr (mem_bDeRhamSubmonoid_of_ker_eq_span R p hI)
+  have hdvd : ∀ m ∈ bDeRhamSubmonoid R p, ∃ s ∈ Submonoid.powers t, m ∣ s := by
+    intro m hm
+    rw [bDeRhamSubmonoid_def] at hm
+    refine Submonoid.closure_induction (motive := fun y _ ↦ ∃ s ∈ Submonoid.powers t, y ∣ s)
+      ?_ ⟨1, one_mem _, dvd_rfl⟩ ?_ hm
+    · rintro _ ⟨a, ha, rfl⟩
+      have hξa : a ∣ ξ := Ideal.mem_span_singleton.mp (ha ▸ hI ▸ Ideal.subset_span rfl)
+      have hdvd' :
+          AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ a ∣
+            AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ξ := by
+        simpa [AdicCompletion.algebraMap_apply] using
+          map_dvd (algebraMap (Localization.Away (p : WittVector p (PreTilt R p)))
+            (AdicCompletion (RingHom.ker (fontaineThetaInvertP R p))
+              (Localization.Away (p : WittVector p (PreTilt R p))))) hξa
+      exact ⟨t, Submonoid.mem_powers t, hdvd'⟩
+    · rintro x y _ _ ⟨s₁, hs₁, h₁⟩ ⟨s₂, hs₂, h₂⟩
+      exact ⟨s₁ * s₂, mul_mem hs₁ hs₂, mul_dvd_mul h₁ h₂⟩
+  exact (IsLocalization.iff_of_le_of_exists_dvd (Submonoid.powers t) (bDeRhamSubmonoid R p) hle
+    hdvd).mpr (isLocalization_bDeRham R p)
 
 local instance : IsLocalization.Away ((fontaineTheta R p) p) (Localization.Away (p : R)) := by
   simpa only [map_natCast] using

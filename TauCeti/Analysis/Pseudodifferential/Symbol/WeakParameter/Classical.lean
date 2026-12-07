@@ -1,0 +1,330 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.ParameterElliptic
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.LowerBound
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
+import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+
+/-!
+# Parameter-elliptic modifications of classical symbols with positive principal symbol
+
+Let `a` be a classical symbol of order `d` with values in the operators on a complex Hilbert
+space `V`, such as the symbol of a chart compression of a positive elliptic operator. Suppose that
+over an open set `U` of positions its principal symbol `σ(a)` is self-adjoint and uniformly
+positive: `μ ‖ξ‖ ^ d ‖v‖² ≤ re ⟪σ(a)(x, ξ) v, v⟫` for `x ∈ U` and `ξ ≠ 0`. The resolvent
+calculus of the weakly parametric symbols needs `1 - r a` to be invertible with the bound
+`‖(1 - r a)⁻¹‖ ≤ C (1 + ‖r‖ ⟨ξ⟩ ^ d)⁻¹` at every position (`TauCeti.Symbol.IsParameterElliptic`),
+which `a` itself need not satisfy outside `U`, nor at low frequencies. This file modifies `a` away
+from a compact set `K ⊆ U` to obtain such a symbol.
+
+* **A positive model**
+  (`TauCeti.ClassicalSymbol.exists_isHomogeneousAbove_isParameterElliptic_eq_add`).
+  There is a symbol `p` of order `d`, homogeneous of degree `d` above the radius `2`, which is
+  parameter-elliptic on every sector `Re r ≤ c ‖r‖` with `c < 1`, and agrees with `a` near `K` up
+  to a symbol `q` of order `d - 1` with compact spatial support. It blends the cut-off principal
+  symbol `χ₀(x) σ(a)(x, ξ)` with the model `(1 - χ₀(x)) ‖ξ‖ ^ d` at high frequencies, for a cutoff
+  `χ₀` equal to `1` near `K` and supported in `U`, and replaces both by the Japanese bracket
+  `⟨ξ⟩ ^ d` at low frequencies. Its values are self-adjoint with
+  `κ ⟨ξ⟩ ^ d ‖v‖² ≤ re ⟪p(x, ξ) v, v⟫` everywhere, for `κ = min μ 1 · 2 ^ (-|d| / 2) > 0`, so it
+  is parameter-elliptic on sectors
+  (`TauCeti.Symbol.isParameterElliptic_of_isSelfAdjoint`).
+* **Large spectral parameters**
+  (`TauCeti.ClassicalSymbol.exists_isParameterElliptic_inter_ball_eq`). The symbol `p + q`
+  agrees with `a` near `K` and, `q` having lower order, is parameter-elliptic on such a sector
+  intersected with a ball `‖r‖ < r₀`, that is for spectral parameters `λ = 1 / r` with
+  `‖λ‖ > 1 / r₀` (`TauCeti.Symbol.IsParameterElliptic.exists_pos_add_inclusion`). The restriction
+  to large `‖λ‖` cannot be removed in general, since the lower order part of `a` may move the
+  values of `a` off the positive real axis at low frequencies, as for `‖ξ‖ ^ 2 - 5`. A negative
+  value `a = λ` makes `1 - r a` singular at `r = 1 / λ`, which lies in the sector, and the value
+  `0` violates the bound for large `‖r‖`.
+* **Scalar symbols** (`TauCeti.ClassicalSymbol.exists_isParameterElliptic_inter_ball_eq_of_pos`).
+  For `V = ℂ` it suffices that the principal symbol be a positive real number at every nonzero
+  frequency over `U`: the uniform constant `μ` then exists near `K` by compactness of the unit
+  sphere (`TauCeti.HomogeneousSymbol.exists_isOpen_mul_le_of_pos`). This is the form in which the
+  principal symbol of a positive elliptic pseudodifferential operator on a manifold is known.
+
+Read in a chart, the symbol of a positive elliptic operator therefore admits the weakly parametric
+resolvent parametrices near every compact set of the chart, for large spectral parameters
+(`exists_norm_quantizeSobolev_le_and_rightNormalizedResolventParametrix_eq_add`, in the namespace
+`TauCeti.WeakParameterSymbol`).
+
+## References
+
+* G. Grubb and R. T. Seeley, *Weakly parametric pseudodifferential operators and Atiyah–Patodi–
+  Singer boundary problems*, Invent. Math. 121 (1995), 481–529, §1.
+* M. A. Shubin, *Pseudodifferential Operators and Spectral Theory*, second edition, Springer
+  (2001), Chapter II, §9 (operators elliptic with parameter) and §11 (complex powers).
+-/
+
+public section
+
+noncomputable section
+
+open Set Filter
+open scoped InnerProductSpace ContDiff Topology
+
+namespace TauCeti
+
+namespace ClassicalSymbol
+
+variable {n : ℕ} {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  {d : ℝ}
+
+/-- **The homogeneous blend.** For a cutoff `χ₀` with values in `[0, 1]` supported in an open set
+`U` over which the homogeneous symbol `h` of degree `d` is self-adjoint with
+`μ ‖ξ‖ ^ d ‖v‖² ≤ re ⟪h(x, ξ) v, v⟫`, the blend `χ₀(x) h(x, ξ) + (1 - χ₀(x)) ‖ξ‖ ^ d` is a
+homogeneous symbol of degree `d`, self-adjoint and positive with the constant `min μ 1` at every
+position, which is `h` where `χ₀ = 1`. -/
+private theorem exists_homogeneousSymbol_blend
+    (h : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V V d)
+    {U : Set (CoordinateSpace n)} {χ₀ : CoordinateSpace n → ℝ} (hχ₀ : ContDiff ℝ ∞ χ₀)
+    (hχ₀01 : ∀ x, χ₀ x ∈ Icc 0 1) (hχ₀U : ∀ x, χ₀ x ≠ 0 → x ∈ U)
+    (hsa : ∀ x ∈ U, ∀ ξ, ξ ≠ 0 → IsSelfAdjoint (h.coefficient (x, ξ)))
+    {μ : ℝ} (hpos : ∀ x ∈ U, ∀ ξ, ξ ≠ 0 → ∀ v,
+      μ * ‖ξ‖ ^ d * ‖v‖ ^ 2 ≤ RCLike.re ⟪h.coefficient (x, ξ) v, v⟫_ℂ) :
+    ∃ g : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V V d,
+      (∀ x ξ, IsSelfAdjoint (g.coefficient (x, ξ))) ∧
+      (∀ x ξ, ξ ≠ 0 → ∀ v,
+        min μ 1 * ‖ξ‖ ^ d * ‖v‖ ^ 2 ≤ RCLike.re ⟪g.coefficient (x, ξ) v, v⟫_ℂ) ∧
+      ∀ x, χ₀ x = 1 → ∀ ξ, g.coefficient (x, ξ) = h.coefficient (x, ξ) := by
+  set f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] V := fun p ↦
+    (χ₀ p.1 : ℂ) • h.coefficient p + (((1 - χ₀ p.1) * ‖p.2‖ ^ d : ℝ) : ℂ) •
+      (1 : V →L[ℂ] V) with hf
+  have hfs : ContDiffOn ℝ ∞ f {p | p.2 ≠ 0} := by
+    have hχ : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n ↦ (χ₀ p.1 : ℂ) :=
+      Complex.ofRealCLM.contDiff.comp (hχ₀.comp contDiff_fst)
+    have hB : ContDiffOn ℝ ∞ (fun p : CoordinateSpace n × CoordinateSpace n ↦
+        (((1 - χ₀ p.1) * ‖p.2‖ ^ d : ℝ) : ℂ)) {p | p.2 ≠ 0} := by
+      refine Complex.ofRealCLM.contDiff.comp_contDiffOn (ContDiffOn.mul ?_ fun p hp ↦ ?_)
+      · exact (contDiff_const.sub (hχ₀.comp contDiff_fst)).contDiffOn
+      · exact ((contDiffAt_norm_rpow_of_ne d hp).comp p contDiffAt_snd).contDiffWithinAt
+    exact (hχ.contDiffOn.smul h.contDiffOn_coefficient).add (hB.smul contDiffOn_const)
+  have hfh : ∀ x ξ, ξ ≠ 0 → ∀ t : ℝ, 0 < t → f (x, t • ξ) = t ^ d • f (x, ξ) := by
+    intro x ξ _ t ht
+    have hn : ‖t • ξ‖ ^ d = t ^ d * ‖ξ‖ ^ d := by
+      rw [norm_smul, Real.norm_of_nonneg ht.le, Real.mul_rpow ht.le (norm_nonneg _)]
+    simp only [hf, h.homogeneous x ξ t ht, hn, smul_add, ← Complex.coe_smul, smul_smul]
+    congr 1
+    · rw [mul_comm]
+    · push_cast
+      ring_nf
+  refine ⟨HomogeneousSymbol.mk' f hfs hfh, fun x ξ ↦ ?_, fun x ξ hξ v ↦ ?_, fun x hx ξ ↦ ?_⟩
+  · rcases eq_or_ne ξ 0 with rfl | hξ
+    · simp
+    rw [HomogeneousSymbol.coefficient_mk'_of_ne_zero _ _ _ hξ]
+    refine IsSelfAdjoint.add ?_ (IsSelfAdjoint.smul (Complex.conj_ofReal _) (IsSelfAdjoint.one _))
+    by_cases hx : χ₀ x = 0
+    · simp [hx]
+    · exact IsSelfAdjoint.smul (Complex.conj_ofReal _) (hsa x (hχ₀U x hx) ξ hξ)
+  · rw [HomogeneousSymbol.coefficient_mk'_of_ne_zero _ _ _ hξ, hf,
+      ContinuousLinearMap.re_inner_ofReal_smul_add_ofReal_smul_one]
+    dsimp only
+    obtain ⟨h0, h1⟩ := hχ₀01 x
+    have hX : 0 ≤ ‖ξ‖ ^ d * ‖v‖ ^ 2 := by positivity
+    -- `χ₀(x) re ⟪h v, v⟫ ≥ χ₀(x) μ ‖ξ‖ ^ d ‖v‖²`, trivially where `χ₀(x) = 0`.
+    have hA : χ₀ x * (min μ 1 * (‖ξ‖ ^ d * ‖v‖ ^ 2)) ≤
+        χ₀ x * RCLike.re ⟪h.coefficient (x, ξ) v, v⟫_ℂ := by
+      by_cases hx : χ₀ x = 0
+      · simp [hx]
+      refine mul_le_mul_of_nonneg_left ?_ h0
+      have := hpos x (hχ₀U x hx) ξ hξ v
+      nlinarith [min_le_left μ 1]
+    nlinarith [mul_nonneg (mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 (min_le_right μ 1))) hX]
+  · rcases eq_or_ne ξ 0 with rfl | hξ
+    · simp
+    simp [HomogeneousSymbol.coefficient_mk'_of_ne_zero _ _ _ hξ, hf, hx]
+
+/-- **The lower bound of the positive model at one frequency.** For `0 ≤ μ ≤ 1` and a weight
+`0 ≤ t ≤ 1` that vanishes unless `‖ξ‖ ≥ 1`, if `μ ‖ξ‖ ^ d s ≤ A` wherever `t ≠ 0` then
+`μ 2 ^ (-|d| / 2) ⟨ξ⟩ ^ d s ≤ t A + (1 - t) ⟨ξ⟩ ^ d s`. -/
+private theorem le_blend {μ t s A : ℝ} (hμ0 : 0 ≤ μ) (hμ1 : μ ≤ 1) (ht0 : 0 ≤ t)
+    (ht1 : t ≤ 1) {ξ : CoordinateSpace n} (hξ : t ≠ 0 → 1 ≤ ‖ξ‖) (hs : 0 ≤ s)
+    (hA : t ≠ 0 → μ * ‖ξ‖ ^ d * s ≤ A) :
+    μ * (2 ^ (|d| / 2))⁻¹ * (1 + ‖ξ‖ ^ 2) ^ (d / 2) * s ≤
+      t * A + (1 - t) * (1 + ‖ξ‖ ^ 2) ^ (d / 2) * s := by
+  have h2 : 0 < (2 : ℝ) ^ (|d| / 2) := by positivity
+  have h21 : (2 ^ (|d| / 2))⁻¹ ≤ (1 : ℝ) :=
+    inv_le_one_of_one_le₀ (Real.one_le_rpow (by norm_num) (by positivity))
+  have hW : 0 ≤ (1 + ‖ξ‖ ^ 2) ^ (d / 2) * s := by positivity
+  -- Where `t ≠ 0`, `‖ξ‖ ≥ 1`, so `⟨ξ⟩ ^ d ≤ 2 ^ (|d| / 2) ‖ξ‖ ^ d`.
+  have hA' : t * (μ * (2 ^ (|d| / 2))⁻¹ * (1 + ‖ξ‖ ^ 2) ^ (d / 2) * s) ≤ t * A := by
+    rcases eq_or_ne t 0 with ht | ht
+    · simp [ht]
+    refine mul_le_mul_of_nonneg_left (le_trans ?_ (hA ht)) ht0
+    have : (2 ^ (|d| / 2))⁻¹ * (1 + ‖ξ‖ ^ 2) ^ (d / 2) ≤ ‖ξ‖ ^ d := by
+      rw [inv_mul_le_iff₀ h2]
+      simpa only [abs_norm] using
+        Real.one_add_sq_rpow_le_two_rpow_mul_abs_rpow (t := ‖ξ‖) (by rw [abs_norm]; exact hξ ht) d
+    calc μ * (2 ^ (|d| / 2))⁻¹ * (1 + ‖ξ‖ ^ 2) ^ (d / 2) * s
+        = μ * ((2 ^ (|d| / 2))⁻¹ * (1 + ‖ξ‖ ^ 2) ^ (d / 2)) * s := by ring
+      _ ≤ μ * ‖ξ‖ ^ d * s := by gcongr
+  have hμ2 : μ * (2 ^ (|d| / 2))⁻¹ ≤ 1 := by nlinarith
+  nlinarith [mul_nonneg (sub_nonneg.2 ht1) (mul_nonneg (sub_nonneg.2 hμ2) hW)]
+
+/-- **The symbol of the positive model.** For a homogeneous symbol `g` of degree `d` whose
+values are self-adjoint with `μ ‖ξ‖ ^ d ‖v‖² ≤ re ⟪g(x, ξ) v, v⟫`, `0 < μ ≤ 1`, and a frequency
+cutoff `χ`, the function `χ(ξ) g(x, ξ) + (1 - χ(ξ)) ⟨ξ⟩ ^ d` is a symbol of order `d`,
+homogeneous above the radius `2`, with self-adjoint values and
+`μ 2 ^ (-|d| / 2) ⟨ξ⟩ ^ d ‖v‖² ≤ re ⟪p(x, ξ) v, v⟫` everywhere. -/
+private theorem exists_symbol_model
+    (g : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V V d)
+    (χ : FrequencyCutoff (CoordinateSpace n)) (hgsa : ∀ x ξ, IsSelfAdjoint (g.coefficient (x, ξ)))
+    {μ : ℝ} (hμ : 0 < μ) (hμ1 : μ ≤ 1)
+    (hgpos : ∀ x ξ, ξ ≠ 0 → ∀ v, μ * ‖ξ‖ ^ d * ‖v‖ ^ 2 ≤ RCLike.re ⟪g.coefficient (x, ξ) v, v⟫_ℂ) :
+    ∃ p : Symbol n V V d,
+      (∀ x ξ, p.coefficient (x, ξ) = (χ ξ : ℂ) • g.coefficient (x, ξ) +
+        (((1 - χ ξ) * (1 + ‖ξ‖ ^ 2) ^ (d / 2) : ℝ) : ℂ) • (1 : V →L[ℂ] V)) ∧
+      p.IsHomogeneousAbove d 2 ∧ (∀ x ξ, IsSelfAdjoint (p.coefficient (x, ξ))) ∧
+      ∀ x ξ v, μ * (2 ^ (|d| / 2))⁻¹ * (1 + ‖ξ‖ ^ 2) ^ (d / 2) * ‖v‖ ^ 2 ≤
+        RCLike.re ⟪p.coefficient (x, ξ) v, v⟫_ℂ := by
+  set f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] V := fun q ↦
+    (χ q.2 : ℂ) • g.coefficient q +
+      (((1 - χ q.2) * (1 + ‖q.2‖ ^ 2) ^ (d / 2) : ℝ) : ℂ) • (1 : V →L[ℂ] V) with hf
+  have hfc : ContDiff ℝ ∞ f := by
+    have hA : ContDiff ℝ ∞ fun q : CoordinateSpace n × CoordinateSpace n ↦
+        (χ q.2 : ℂ) • g.coefficient q := by
+      simpa [Complex.coe_smul] using g.contDiff_smul_coefficient χ
+    have hB : ContDiff ℝ ∞ fun q : CoordinateSpace n × CoordinateSpace n ↦
+        (((1 - χ q.2) * (1 + ‖q.2‖ ^ 2) ^ (d / 2) : ℝ) : ℂ) := by
+      refine Complex.ofRealCLM.contDiff.comp
+        ((contDiff_const.sub (χ.contDiff.comp contDiff_snd)).mul ?_)
+      exact ContDiff.rpow_const_of_ne (contDiff_const.add ((contDiff_norm_sq ℝ).comp contDiff_snd))
+        fun q ↦ by positivity
+    exact hA.add (hB.smul contDiff_const)
+  obtain ⟨p, hp⟩ := Symbol.exists_coefficient_eq_of_forall_le_norm hfc
+    (HomogeneousSymbol.cutoffSymbol χ g) 2 fun x ξ hξ ↦ by
+      simp [hf, χ.apply_eq_one_of_two_le_norm hξ, Complex.coe_smul]
+  refine ⟨p, fun x ξ ↦ by rw [hp], Symbol.isHomogeneousAbove_iff.2 fun x ξ hξ t ht ↦ ?_,
+    fun x ξ ↦ ?_, fun x ξ v ↦ ?_⟩
+  · have htξ : 2 ≤ ‖t • ξ‖ := by
+      rw [norm_smul, Real.norm_of_nonneg (by linarith)]
+      nlinarith
+    simp [hp, hf, χ.apply_eq_one_of_two_le_norm hξ, χ.apply_eq_one_of_two_le_norm htξ,
+      g.homogeneous x ξ t (by linarith)]
+  · rw [hp]
+    exact (IsSelfAdjoint.smul (Complex.conj_ofReal _) (hgsa x ξ)).add
+      (IsSelfAdjoint.smul (Complex.conj_ofReal _) (IsSelfAdjoint.one _))
+  · rw [hp, hf, ContinuousLinearMap.re_inner_ofReal_smul_add_ofReal_smul_one]
+    have hξ1 : χ ξ ≠ 0 → 1 ≤ ‖ξ‖ := fun hχ ↦ by
+      by_contra h
+      exact hχ (χ.apply_eq_zero_of_norm_le_one (not_le.1 h).le)
+    exact le_blend hμ.le hμ1 (χ.nonneg ξ) (χ.le_one ξ) hξ1 (by positivity)
+      fun hχ ↦ hgpos x ξ (norm_pos_iff.1 (by linarith [hξ1 hχ])) v
+
+/-- **The positive model of a classical symbol with positive principal symbol.** Let `a` be a
+classical symbol of order `d` with values in the operators on a complex Hilbert space, and
+`K ⊆ U` a compact subset of an open set of positions over which the principal symbol `σ(a)` is
+self-adjoint with `μ ‖ξ‖ ^ d ‖v‖² ≤ re ⟪σ(a)(x, ξ) v, v⟫` at nonzero frequencies, for some
+`μ > 0`. Then there is a symbol `p` of order `d`, homogeneous of degree `d` above the radius `2`
+and parameter-elliptic on every set of reciprocal parameters in a sector `Re r ≤ c ‖r‖` with
+`c < 1`, and a symbol `q` of order `d - 1` with compact spatial support, such that `a = p + q`
+near `K`. -/
+theorem exists_isHomogeneousAbove_isParameterElliptic_eq_add (a : ClassicalSymbol n V V d)
+    {K U : Set (CoordinateSpace n)} (hK : IsCompact K) (hU : IsOpen U)
+    (hKU : K ⊆ U) (hsa : ∀ x ∈ U, ∀ ξ, ξ ≠ 0 → IsSelfAdjoint (a.principal.coefficient (x, ξ)))
+    {μ : ℝ} (hμ : 0 < μ) (hpos : ∀ x ∈ U, ∀ ξ, ξ ≠ 0 → ∀ v,
+      μ * ‖ξ‖ ^ d * ‖v‖ ^ 2 ≤ RCLike.re ⟪a.principal.coefficient (x, ξ) v, v⟫_ℂ) :
+    ∃ p : Symbol n V V d, p.IsHomogeneousAbove d 2 ∧
+      (∀ {c : ℝ} {R : Set ℂ}, c < 1 → (∀ r ∈ R, r.re ≤ c * ‖r‖) → p.IsParameterElliptic R) ∧
+      ∃ q : Symbol n V V (d - 1), q.HasCompactSpatialSupport ∧
+        ∀ᶠ x in 𝓝ˢ K, ∀ ξ,
+          a.toSymbol.coefficient (x, ξ) = p.coefficient (x, ξ) + q.coefficient (x, ξ) := by
+  -- Cutoffs `χ₁ = 1` near `K` and `χ₀ = 1` near the support of `χ₁`, supported in `U`.
+  obtain ⟨χ₀, hχ₀, hχ₀r, hχ₀1, -, hχ₀U⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one hU hKU
+  have hKO : K ⊆ interior {x | χ₀ x = 1} := fun x hx ↦ mem_interior_iff_mem_nhds.2 (hχ₀1 x hx)
+  obtain ⟨χ₁, hχ₁, -, hχ₁1, hχ₁c, hχ₁O⟩ :=
+    hK.exists_contDiff_cutoff_eventuallyEq_one isOpen_interior hKO
+  have hχ₀₁ : ∀ x, χ₁ x ≠ 0 → χ₀ x = 1 := fun x hx ↦
+    interior_subset (hχ₁O (subset_tsupport _ hx))
+  obtain ⟨g, hgsa, hgpos, hgh⟩ := exists_homogeneousSymbol_blend a.principal hχ₀
+    (fun x ↦ hχ₀r ⟨x, rfl⟩) (fun x hx ↦ hχ₀U (subset_tsupport _ hx)) hsa hpos
+  set χ : FrequencyCutoff (CoordinateSpace n) := default
+  obtain ⟨p, hpf, hph, hpsa, hppos⟩ := exists_symbol_model g χ hgsa (lt_min hμ one_pos)
+    (min_le_right _ _) hgpos
+  refine ⟨p, hph, fun hc hR ↦ Symbol.isParameterElliptic_of_isSelfAdjoint
+    (fun q ↦ hpsa q.1 q.2) (fun _ _ ↦ ⟨_, by positivity, fun x _ ξ v ↦ hppos x ξ v⟩) hc hR, ?_⟩
+  -- `q = χ₁ (a - p)`, which near `K` is `a - p`, and equals `χ₁ (a - χ σ(a))` at large frequencies.
+  obtain ⟨r, hr⟩ := a.exists_sub_cutoffSymbol_principal χ
+  have hχ₁c' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ χ₁) := Complex.ofRealCLM.contDiff.comp hχ₁
+  obtain ⟨q, hq⟩ := Symbol.exists_coefficient_eq_of_forall_le_norm
+    (f := fun y ↦ (χ₁ y.1 : ℂ) • (a.toSymbol.coefficient y - p.coefficient y))
+    (hχ₁c'.comp contDiff_fst |>.smul (a.toSymbol.contDiff_coefficient.sub p.contDiff_coefficient))
+    (Symbol.smulLeft hχ₁c' r) 2 fun x ξ hξ ↦ by
+      rw [Symbol.coefficient_smulLeft, hr]
+      by_cases hx : χ₁ x = 0
+      · simp [hx]
+      simp [hpf, χ.apply_eq_one_of_two_le_norm hξ, hgh x (hχ₀₁ x hx),
+        HomogeneousSymbol.coefficient_cutoffSymbol_of_two_le_norm _ _ hξ]
+  refine ⟨q, Symbol.hasCompactSpatialSupport_iff.2 ⟨tsupport χ₁, hχ₁c.isCompact, fun x hx ξ ↦ ?_⟩,
+    ?_⟩
+  · simp [hq, image_eq_zero_of_notMem_tsupport hx]
+  · refine (eventually_nhdsSet_iff_forall.2 hχ₁1).mono fun x hx ξ ↦ ?_
+    simp [hq, hx]
+
+/-- **A classical symbol with positive principal symbol agrees near `K` with a symbol that is
+parameter-elliptic for large spectral parameters.** Under the hypotheses of
+`TauCeti.ClassicalSymbol.exists_isHomogeneousAbove_isParameterElliptic_eq_add`, for every set `R`
+of reciprocal parameters in a sector `Re r ≤ c ‖r‖` with `c < 1` there are `r₀ > 0` and a symbol
+`a'` of order `d`, equal to `a` near `K`, which is parameter-elliptic on the parameters `r ∈ R`
+with `‖r‖ < r₀`, that is for the spectral parameters `λ = 1 / r` with `‖λ‖ > 1 / r₀`. -/
+theorem exists_isParameterElliptic_inter_ball_eq (a : ClassicalSymbol n V V d)
+    {K U : Set (CoordinateSpace n)} (hK : IsCompact K) (hU : IsOpen U)
+    (hKU : K ⊆ U) (hsa : ∀ x ∈ U, ∀ ξ, ξ ≠ 0 → IsSelfAdjoint (a.principal.coefficient (x, ξ)))
+    {μ : ℝ} (hμ : 0 < μ) (hpos : ∀ x ∈ U, ∀ ξ, ξ ≠ 0 → ∀ v,
+      μ * ‖ξ‖ ^ d * ‖v‖ ^ 2 ≤ RCLike.re ⟪a.principal.coefficient (x, ξ) v, v⟫_ℂ)
+    {c : ℝ} (hc : c < 1) {R : Set ℂ} (hR : ∀ r ∈ R, r.re ≤ c * ‖r‖) :
+    ∃ r₀ : ℝ, 0 < r₀ ∧ ∃ a' : Symbol n V V d, a'.IsParameterElliptic (R ∩ Metric.ball 0 r₀) ∧
+      ∀ᶠ x in 𝓝ˢ K, ∀ ξ, a'.coefficient (x, ξ) = a.toSymbol.coefficient (x, ξ) := by
+  obtain ⟨p, -, hp, q, hq, hapq⟩ :=
+    a.exists_isHomogeneousAbove_isParameterElliptic_eq_add hK hU hKU hsa hμ hpos
+  obtain ⟨r₀, hr₀, h⟩ := (hp hc hR).exists_pos_add_inclusion (by linarith : d - 1 < d) hq
+  exact ⟨r₀, hr₀, _, h, hapq.mono fun x hx ξ ↦ by simp [hx ξ]⟩
+
+/-! ### Scalar symbols -/
+
+section Scalar
+
+open scoped ComplexOrder
+
+/-- **A scalar classical symbol with positive principal symbol agrees near `K` with a symbol that
+is parameter-elliptic for large spectral parameters.** Let `a` be a scalar classical symbol of
+order `d` whose principal symbol is a positive real number at every nonzero frequency over an open
+set `U`, and `K ⊆ U` compact. For every set `R` of reciprocal parameters in a sector
+`Re r ≤ c ‖r‖` with `c < 1` there are `r₀ > 0` and a symbol `a'` of order `d`, equal to `a` near
+`K`, which is parameter-elliptic on the parameters `r ∈ R` with `‖r‖ < r₀`. -/
+theorem exists_isParameterElliptic_inter_ball_eq_of_pos (a : ClassicalSymbol n ℂ ℂ d)
+    {K U : Set (CoordinateSpace n)} (hK : IsCompact K) (hU : IsOpen U)
+    (hKU : K ⊆ U) (hpos : ∀ x ∈ U, ∀ ξ, ξ ≠ 0 → 0 < a.principal.coefficient (x, ξ) 1)
+    {c : ℝ} (hc : c < 1) {R : Set ℂ} (hR : ∀ r ∈ R, r.re ≤ c * ‖r‖) :
+    ∃ r₀ : ℝ, 0 < r₀ ∧ ∃ a' : Symbol n ℂ ℂ d, a'.IsParameterElliptic (R ∩ Metric.ball 0 r₀) ∧
+      ∀ᶠ x in 𝓝ˢ K, ∀ ξ, a'.coefficient (x, ξ) = a.toSymbol.coefficient (x, ξ) := by
+  -- A uniform lower bound `μ ‖ξ‖ ^ d ≤ re σ(a)(x, ξ)` near `K`.
+  obtain ⟨U', hU', hKU', μ, hμ, hμU'⟩ := a.principal.exists_isOpen_mul_le_of_pos
+    (Complex.reCLM.comp ((ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)).restrictScalars ℝ)) hK
+    fun x hx ξ hξ ↦ by simpa using (Complex.pos_iff.1 (hpos x (hKU hx) ξ hξ)).1
+  have him : ∀ x ∈ U ∩ U', ∀ ξ, ξ ≠ 0 → (a.principal.coefficient (x, ξ) 1).im = 0 :=
+    fun x hx ξ hξ ↦ (Complex.pos_iff.1 (hpos x hx.1 ξ hξ)).2.symm
+  refine a.exists_isParameterElliptic_inter_ball_eq hK (hU.inter hU') (subset_inter hKU hKU')
+    (fun x hx ξ hξ ↦ ContinuousLinearMap.isSelfAdjoint_of_im_apply_one_eq_zero (him x hx ξ hξ)) hμ
+    (fun x hx ξ hξ v ↦ ?_) hc hR
+  rw [ContinuousLinearMap.re_inner_apply_self_eq_re_apply_one_mul]
+  have h := hμU' x hx.2 ξ hξ
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+    ContinuousLinearMap.apply_apply, Complex.reCLM_apply] at h
+  gcongr
+
+end Scalar
+
+end ClassicalSymbol
+
+end TauCeti

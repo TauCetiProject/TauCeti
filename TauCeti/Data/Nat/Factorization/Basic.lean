@@ -14,7 +14,8 @@ For a natural number `n`, `n.minFac` lies in `n.primeFactors` exactly when `1 < 
 `Nat.minFac` returns `1`, which is not prime). Removing the full multiplicity of `p` makes `n`
 strictly smaller exactly when `p ∈ n.primeFactors`. This is prime-factor membership, not prime
 divisibility: `Nat.primeFactors 0` is empty, and `ordCompl[p] 0 = 0` although every prime divides
-`0`. Removing the `p`-part erases `p` from the prime factors, and coprimality excludes prime factors
+`0`. The `p`-part and the `p`-free part are always coprime (`Nat.coprime_ordProj_ordCompl`).
+Removing the `p`-part erases `p` from the prime factors, and coprimality excludes prime factors
 of one number from dividing the other. These facts support induction by successively removing
 prime-power blocks. For a divisor `n ∣ m`, the `p`-free parts are related by
 `m / n * ordCompl[p] n = ordCompl[p] m * p ^ (v_p(m) - v_p(n))`, which is how a power map
@@ -74,6 +75,16 @@ theorem primeFactors_ordCompl (n p : ℕ) :
     (ordCompl[p] n).primeFactors = n.primeFactors.erase p := by
   rw [← support_factorization, factorization_ordCompl, Finsupp.support_erase,
     support_factorization]
+
+/-- The `p`-part and the `p`-free part of a natural number are coprime, for every `p` and `n`:
+if `p` is not prime or `n = 0`, the `p`-part is `1`. -/
+theorem coprime_ordProj_ordCompl (n p : ℕ) : (ordProj[p] n).Coprime (ordCompl[p] n) := by
+  by_cases hp : p.Prime
+  · rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · exact (coprime_ordCompl hp hn).pow_left _
+  · rw [ordProj_of_not_prime n p hp]
+    exact coprime_one_left _
 
 /-- For a divisor `n ∣ m`, the cofactor `m / n` times the `p`-free part of `n` is the `p`-free
 part of `m` times the power of `p` by which the `p`-parts of `m` and `n` differ. -/
