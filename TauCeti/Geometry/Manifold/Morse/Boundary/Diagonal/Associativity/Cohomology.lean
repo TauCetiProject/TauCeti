@@ -68,7 +68,8 @@ forms `φ` when the defects of its homotopy formula vanish
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseCupProduct_signedMorseCupProduct_sub_eq_iff`): on
 forms vanishing on boundaries the formula reads `(a ∪ b) ∪ c - a ∪ (b ∪ c) = H(a, b, c) ∘ ∂₀`, so
 then the integral cup product is associative on cohomology
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct_assoc_of_signedMorseTreeDefect`).
+(`signedMorseCohomologyCupProduct_assoc_of_signedMorseTreeDefect_eq_zero` in the namespace
+`TauCeti.IsAdaptedPseudoGradient`).
 For the geometric data `τ` counts the rigid trees with signs from orientations of the tree spaces,
 and the defects vanish because the broken trees are the oriented ends of the one-dimensional tree
 spaces; neither is constructed here.
@@ -85,9 +86,9 @@ spaces; neither is constructed here.
   Morse cup product with coefficients in a commutative ring is associative on cohomology when the
   two bracketings of forms vanishing on boundaries differ by a form composed with the Morse
   boundary.
-* `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct_assoc_of_signedMorseTreeDefect`:
-  it is associative on cohomology when the defects of the associativity homotopy formula of some
-  integer tree counts vanish.
+* `signedMorseCohomologyCupProduct_assoc_of_signedMorseTreeDefect_eq_zero` (in the namespace
+  `TauCeti.IsAdaptedPseudoGradient`): it is associative on cohomology when the defects of the
+  associativity homotopy formula of some integer tree counts vanish.
 
 ## References
 
@@ -348,7 +349,7 @@ counts `τ` the defect `signedMorseTreeDefect` of the associativity homotopy for
 at all critical points `p`, `q`, `r` and `s` with `ind p = ind q + ind r + ind s`. Then for classes
 `α`, `β` and `γ` of degrees `i`, `j` and `k`, `(α ∪ β) ∪ γ = α ∪ (β ∪ γ)` in the Morse cohomology
 of `f₀` with coefficients in `R`. -/
-theorem signedMorseCohomologyCupProduct_assoc_of_signedMorseTreeDefect
+theorem signedMorseCohomologyCupProduct_assoc_of_signedMorseTreeDefect_eq_zero
     (τ : criticalPoints 𝓘(ℝ, E) f₀ → criticalPoints 𝓘(ℝ, E) f₁ →
       criticalPoints 𝓘(ℝ, E) f₂ → criticalPoints 𝓘(ℝ, E) f₃ → ℤ)
     (hτ : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁)

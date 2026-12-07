@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Homotopy
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.CupProduct
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
 
@@ -32,7 +33,9 @@ function `τ p q r s`, kept only when `ind p + 1 = ind q + ind r + ind s`
 `H = TauCeti.signedMorseTreeHomotopy` is the trilinear map sending `a`, `b` and `c` to the linear
 form on the Morse chains of `f₀` whose value at `p` is the sum over `(q, r, s)` of
 `τ p q r s * a q * b r * c s` (`TauCeti.signedMorseTreeHomotopy_apply_single`). It lowers the total
-degree by one (`TauCeti.signedMorseTreeHomotopy_apply_single_eq_zero`).
+degree by one (`TauCeti.signedMorseTreeHomotopy_apply_single_eq_zero`). The homotopy and its values
+on composites with linear maps are shared with the mod-two associativity homotopy and live in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Homotopy`.
 
 **The homotopy formula.** With the Morse coboundary `δa = a ∘ ∂` and the Koszul signs `σ`, which
 multiply a critical point `q` by `(-1) ^ ind q`, the cup product satisfies the Leibniz rule
@@ -65,8 +68,9 @@ the defect of the integral diagonal (`TauCeti.IsAdaptedPseudoGradient.signedMors
 this needs neither transversality nor finiteness of any slice. On forms vanishing on boundaries
 the formula leaves `(a ∪ b) ∪ c - a ∪ (b ∪ c) = H(a, b, c) ∘ ∂₀`, which gives the associativity
 of the cup product on cohomology
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct_assoc_of_signedMorseTreeDefect`,
-in `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Cohomology`).
+(`signedMorseCohomologyCupProduct_assoc_of_signedMorseTreeDefect_eq_zero` in the namespace
+`TauCeti.IsAdaptedPseudoGradient`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Cohomology`).
 
 For the geometric data, `τ p q r s` is the number of points of the tree slice counted with the
 signs of an orientation of the one-dimensional spaces of trees, and the defects vanish because the
@@ -76,15 +80,11 @@ of their ends are not constructed here.
 
 ## Main definitions
 
-* `TauCeti.signedMorseTreeCoeff`: the coefficients of the associativity homotopy.
-* `TauCeti.signedMorseTreeHomotopy`: the associativity homotopy of signed tree counts.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseTreeDefect`: the defect of the associativity homotopy
   formula.
 
 ## Main results
 
-* `TauCeti.signedMorseTreeHomotopy_apply_single`: the values of the homotopy.
-* `TauCeti.signedMorseTreeHomotopy_apply_single_eq_zero`: the homotopy has degree `-1`.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseTreeDefect_eq_zero_of_manifoldMorseIndex_ne`: the
   defect vanishes unless `ind p = ind q + ind r + ind s`.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseCupProduct_signedMorseCupProduct_sub_eq_iff`: the
@@ -109,139 +109,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {f₀ f₁ f₂ f₃ g g' : M → ℝ}
-
-/-! ### The associativity homotopy -/
-
-section Homotopy
-
-variable {τ : criticalPoints 𝓘(ℝ, E) f₀ → criticalPoints 𝓘(ℝ, E) f₁ →
-  criticalPoints 𝓘(ℝ, E) f₂ → criticalPoints 𝓘(ℝ, E) f₃ → ℤ}
-
-variable (τ) in
-/-- The coefficient of `(q, r, s)` in the associativity homotopy of the signed tree counts `τ` at
-`p`, for critical points `p`, `q`, `r` and `s` of `f₀`, `f₁`, `f₂` and `f₃`: `τ p q r s` when
-`ind p + 1 = ind q + ind r + ind s`, and `0` otherwise. -/
-noncomputable def signedMorseTreeCoeff (p : criticalPoints 𝓘(ℝ, E) f₀)
-    (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂)
-    (s : criticalPoints 𝓘(ℝ, E) f₃) : ℤ :=
-  if manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
-      manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s then
-    τ p q r s
-  else 0
-
-/-- When `ind p + 1 = ind q + ind r + ind s`, the coefficient of the associativity homotopy is the
-signed tree count. -/
-theorem signedMorseTreeCoeff_of_manifoldMorseIndex_eq {p : criticalPoints 𝓘(ℝ, E) f₀}
-    {q : criticalPoints 𝓘(ℝ, E) f₁} {r : criticalPoints 𝓘(ℝ, E) f₂}
-    {s : criticalPoints 𝓘(ℝ, E) f₃}
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
-      manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s) :
-    signedMorseTreeCoeff τ p q r s = τ p q r s :=
-  ite_eq_left hind
-
-/-- When `ind p + 1 ≠ ind q + ind r + ind s`, the coefficient of the associativity homotopy
-vanishes. -/
-@[simp]
-theorem signedMorseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne {p : criticalPoints 𝓘(ℝ, E) f₀}
-    {q : criticalPoints 𝓘(ℝ, E) f₁} {r : criticalPoints 𝓘(ℝ, E) f₂}
-    {s : criticalPoints 𝓘(ℝ, E) f₃}
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ≠ manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
-      manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s) :
-    signedMorseTreeCoeff τ p q r s = 0 :=
-  ite_eq_right hind
-
-variable [CompactSpace M] [IsManifold 𝓘(ℝ, E) ∞ M]
-
-/-- **The associativity homotopy** of the signed tree counts `τ` with coefficients in a commutative
-ring `R`: the trilinear map sending linear forms `a`, `b` and `c` on the Morse chains of `f₁`, `f₂`
-and `f₃` to the linear form on those of `f₀` whose value at a critical point `p` is the sum, over
-the triples `(q, r, s)` with `ind q + ind r + ind s = ind p + 1`, of `τ p q r s * a q * b r * c s`
-(`TauCeti.signedMorseTreeHomotopy_apply_single`). -/
-noncomputable def signedMorseTreeHomotopy (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
-    (hf₃ : IsMorse 𝓘(ℝ, E) f₃)
-    (τ : criticalPoints 𝓘(ℝ, E) f₀ → criticalPoints 𝓘(ℝ, E) f₁ →
-      criticalPoints 𝓘(ℝ, E) f₂ → criticalPoints 𝓘(ℝ, E) f₃ → ℤ)
-    (R : Type*) [CommRing R] :
-    ((criticalPoints 𝓘(ℝ, E) f₁ →₀ R) →ₗ[R] R) →ₗ[R]
-      ((criticalPoints 𝓘(ℝ, E) f₂ →₀ R) →ₗ[R] R) →ₗ[R]
-        ((criticalPoints 𝓘(ℝ, E) f₃ →₀ R) →ₗ[R] R) →ₗ[R]
-          ((criticalPoints 𝓘(ℝ, E) f₀ →₀ R) →ₗ[R] R) :=
-  haveI := hf₁.finite_criticalPoints.to_subtype
-  haveI := hf₂.finite_criticalPoints.to_subtype
-  haveI := hf₃.finite_criticalPoints.to_subtype
-  letI := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₁)
-  letI := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₂)
-  letI := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₃)
-  -- The sum over `(q, r, s)` of the trilinear maps `(a, b, c) ↦ (a q * b r) • (c s • φ)`, for the
-  -- linear form `φ` taking the value `signedMorseTreeCoeff τ p q r s` at `p`.
-  ∑ q, ∑ r, ∑ s,
-    ((LinearMap.mul R R).compl₁₂ (LinearMap.applyₗ (Finsupp.single q 1))
-      (LinearMap.applyₗ (Finsupp.single r 1))).compr₂
-      ((LinearMap.lsmul R _).compl₂
-        (LinearMap.toSpanSingleton R _
-            (Finsupp.linearCombination R fun p ↦ (signedMorseTreeCoeff τ p q r s : R)) ∘ₗ
-          LinearMap.applyₗ (Finsupp.single s 1)))
-
-variable {R : Type*} [CommRing R]
-
-/-- **The associativity homotopy on a critical point.** The value of `H(a, b, c)` at a critical
-point `p` of `f₀` is the sum, over the critical points `q`, `r` and `s` of `f₁`, `f₂` and `f₃`, of
-the coefficient `signedMorseTreeCoeff` times `a q * b r * c s`. -/
-theorem signedMorseTreeHomotopy_apply_single [Fintype (criticalPoints 𝓘(ℝ, E) f₁)]
-    [Fintype (criticalPoints 𝓘(ℝ, E) f₂)] [Fintype (criticalPoints 𝓘(ℝ, E) f₃)]
-    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂) (hf₃ : IsMorse 𝓘(ℝ, E) f₃)
-    (a : (criticalPoints 𝓘(ℝ, E) f₁ →₀ R) →ₗ[R] R) (b : (criticalPoints 𝓘(ℝ, E) f₂ →₀ R) →ₗ[R] R)
-    (c : (criticalPoints 𝓘(ℝ, E) f₃ →₀ R) →ₗ[R] R) (p : criticalPoints 𝓘(ℝ, E) f₀) :
-    signedMorseTreeHomotopy hf₁ hf₂ hf₃ τ R a b c (Finsupp.single p 1) =
-      ∑ q : criticalPoints 𝓘(ℝ, E) f₁, ∑ r : criticalPoints 𝓘(ℝ, E) f₂,
-        ∑ s : criticalPoints 𝓘(ℝ, E) f₃, (signedMorseTreeCoeff τ p q r s : R) *
-        (a (Finsupp.single q 1) * b (Finsupp.single r 1) * c (Finsupp.single s 1)) := by
-  simp only [signedMorseTreeHomotopy, LinearMap.sum_apply]
-  -- The definition sums with the `Fintype.ofFinite` instances, which agree with the ambient ones
-  -- because `Fintype` is a subsingleton; then evaluate each summand at `p`.
-  exact Finset.sum_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ ↦
-    Finset.sum_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ ↦
-      Finset.sum_congr (congrArg (@Finset.univ _) (Subsingleton.elim _ _)) fun _ _ ↦ by
-        simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
-          LinearMap.applyₗ_apply_apply, LinearMap.compl₂_apply, LinearMap.lsmul_apply,
-          LinearMap.comp_apply, LinearMap.toSpanSingleton_apply, LinearMap.smul_apply,
-          Finsupp.linearCombination_single, smul_eq_mul, one_mul]
-        ring
-
-/-- **The associativity homotopy has degree `-1`.** If the linear forms `a`, `b` and `c` vanish on
-the critical points of `f₁`, `f₂` and `f₃` of index other than `k`, `l` and `m`, then `H(a, b, c)`
-vanishes on the critical points `p` of `f₀` with `ind p + 1 ≠ k + l + m`. -/
-theorem signedMorseTreeHomotopy_apply_single_eq_zero (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
-    (hf₂ : IsMorse 𝓘(ℝ, E) f₂) (hf₃ : IsMorse 𝓘(ℝ, E) f₃) {k l m : ℕ}
-    {a : (criticalPoints 𝓘(ℝ, E) f₁ →₀ R) →ₗ[R] R} {b : (criticalPoints 𝓘(ℝ, E) f₂ →₀ R) →ₗ[R] R}
-    {c : (criticalPoints 𝓘(ℝ, E) f₃ →₀ R) →ₗ[R] R}
-    (ha : ∀ q : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ q ≠ k →
-      a (Finsupp.single q 1) = 0)
-    (hb : ∀ r : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ r ≠ l →
-      b (Finsupp.single r 1) = 0)
-    (hc : ∀ s : criticalPoints 𝓘(ℝ, E) f₃, manifoldMorseIndex 𝓘(ℝ, E) f₃ s ≠ m →
-      c (Finsupp.single s 1) = 0)
-    {p : criticalPoints 𝓘(ℝ, E) f₀} (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ≠ k + l + m) :
-    signedMorseTreeHomotopy hf₁ hf₂ hf₃ τ R a b c (Finsupp.single p 1) = 0 := by
-  have := hf₁.finite_criticalPoints.to_subtype
-  have := hf₂.finite_criticalPoints.to_subtype
-  have := hf₃.finite_criticalPoints.to_subtype
-  let := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₁)
-  let := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₂)
-  let := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₃)
-  rw [signedMorseTreeHomotopy_apply_single]
-  refine Finset.sum_eq_zero fun q _ ↦ Finset.sum_eq_zero fun r _ ↦ Finset.sum_eq_zero fun s _ ↦ ?_
-  -- A term survives only if `ind q = k`, `ind r = l`, `ind s = m` and the indices fit.
-  by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f₁ q = k
-  · by_cases hr : manifoldMorseIndex 𝓘(ℝ, E) f₂ r = l
-    · by_cases hs : manifoldMorseIndex 𝓘(ℝ, E) f₃ s = m
-      · rw [signedMorseTreeCoeff_eq_zero_of_manifoldMorseIndex_ne (by rwa [hq, hr, hs]),
-          Int.cast_zero, zero_mul]
-      · rw [hc s hs, mul_zero, mul_zero]
-    · rw [hb r hr, mul_zero, zero_mul, mul_zero]
-  · rw [ha q hq, zero_mul, zero_mul, mul_zero]
-
-end Homotopy
 
 namespace IsAdaptedPseudoGradient
 
@@ -424,14 +291,8 @@ private theorem signedMorseTreeHomotopy_apply_signedMorseBoundary_single
         ∑ s : criticalPoints 𝓘(ℝ, E) f₃, (∑ p', (hX₀.signedMorseBoundaryCoeff 𝔬₀ p p' : R) *
           signedMorseTreeCoeff τ p' q r s) *
         (a (Finsupp.single q 1) * b (Finsupp.single r 1) * c (Finsupp.single s 1)) := by
-  simp_rw [apply_signedMorseBoundary_single hf₀, smul_eq_mul,
-    signedMorseTreeHomotopy_apply_single]
-  simp only [Finset.sum_mul, Finset.mul_sum]
-  -- Reorder the sums on the left from `p', q, r, s` to `q, r, s, p'`, the nesting on the right.
-  refine (Finset.sum_comm.trans <|
-    Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle.symm).trans ?_
-  exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
-    Fintype.sum_congr _ _ fun _ ↦ by ring
+  rw [signedMorseTreeHomotopy_apply]
+  simp_rw [signedMorseBoundary_single_apply, one_mul]
 
 /-- **`H(δa, b, c)` counts trees broken at the first leaf**: its value at `p` is the sum over
 `(q, r, s)` of `Σ_{q'} τ(p, q', r, s) ∂₁(q', q)` times `a q * b r * c s`. -/
@@ -444,14 +305,8 @@ private theorem signedMorseTreeHomotopy_comp_signedMorseBoundary_left_apply_sing
         ∑ s : criticalPoints 𝓘(ℝ, E) f₃, (∑ q', (signedMorseTreeCoeff τ p q' r s : R) *
           hX₁.signedMorseBoundaryCoeff 𝔬₁ q' q) *
         (a (Finsupp.single q 1) * b (Finsupp.single r 1) * c (Finsupp.single s 1)) := by
-  rw [signedMorseTreeHomotopy_apply_single]
-  simp_rw [LinearMap.comp_apply, apply_signedMorseBoundary_single hf₁, smul_eq_mul]
-  simp only [Finset.sum_mul, Finset.mul_sum]
-  -- Reorder the sums on the left from `q', r, s, q` to `q, r, s, q'`, the nesting on the right.
-  refine ((Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle).trans <|
-    Finset.sum_comm.trans <| Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle.symm).trans ?_
-  exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
-    Fintype.sum_congr _ _ fun _ ↦ by ring
+  rw [signedMorseTreeHomotopy_comp_left_apply_single]
+  simp_rw [signedMorseBoundary_single_apply, one_mul]
 
 /-- **`H(a ∘ σ, δb, c)` counts trees broken at the second leaf**: its value at `p` is the sum over
 `(q, r, s)` of `(-1) ^ ind q Σ_{r'} τ(p, q, r', s) ∂₂(r', r)` times `a q * b r * c s`. -/
@@ -466,18 +321,14 @@ private theorem signedMorseTreeHomotopy_comp_signedMorseBoundary_middle_apply_si
         ∑ s : criticalPoints 𝓘(ℝ, E) f₃, ((-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₁ q *
           ∑ r', (signedMorseTreeCoeff τ p q r' s : R) * hX₂.signedMorseBoundaryCoeff 𝔬₂ r' r) *
         (a (Finsupp.single q 1) * b (Finsupp.single r 1) * c (Finsupp.single s 1)) := by
-  rw [signedMorseTreeHomotopy_apply_single]
-  -- The Koszul signs contribute `(-1) ^ ind q`; expand the boundary of each `r'` in the `r`.
-  simp_rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.signEquiv_single,
-    ← Finsupp.smul_single, map_zsmul, zsmul_eq_mul, apply_signedMorseBoundary_single hf₂,
-    smul_eq_mul]
+  rw [signedMorseTreeHomotopy_comp_middle_apply_single]
+  -- Expand the boundary of each `r'` in the `r`; the Koszul signs contribute `(-1) ^ ind q`.
+  simp_rw [signedMorseBoundary_single_apply, one_mul, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, Finsupp.signEquiv_single, ← Finsupp.smul_single, map_zsmul,
+    zsmul_eq_mul]
   push_cast
-  simp only [Finset.sum_mul, Finset.mul_sum]
-  -- Reorder the sums on the left from `q, r', s, r` to `q, r, s, r'`, the nesting on the right.
-  refine (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm_cycle.trans <|
-    Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans ?_
   exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
-    Fintype.sum_congr _ _ fun _ ↦ by ring
+    by ring
 
 /-- **`H(a ∘ σ, b ∘ σ, δc)` counts trees broken at the third leaf**: its value at `p` is the sum
 over `(q, r, s)` of `(-1) ^ (ind q + ind r) Σ_{s'} τ(p, q, r, s') ∂₃(s', s)` times
@@ -496,18 +347,15 @@ private theorem signedMorseTreeHomotopy_comp_signedMorseBoundary_right_apply_sin
             manifoldMorseIndex 𝓘(ℝ, E) f₂ r) *
           ∑ s', (signedMorseTreeCoeff τ p q r s' : R) * hX₃.signedMorseBoundaryCoeff 𝔬₃ s' s) *
         (a (Finsupp.single q 1) * b (Finsupp.single r 1) * c (Finsupp.single s 1)) := by
-  rw [signedMorseTreeHomotopy_apply_single]
-  -- The Koszul signs contribute `(-1) ^ ind q` and `(-1) ^ ind r`; expand the boundary of each
-  -- `s'` in the `s`.
-  simp_rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.signEquiv_single,
-    ← Finsupp.smul_single, map_zsmul, zsmul_eq_mul, apply_signedMorseBoundary_single hf₃,
-    smul_eq_mul]
+  rw [signedMorseTreeHomotopy_comp_right_apply_single]
+  -- Expand the boundary of each `s'` in the `s`; the Koszul signs contribute `(-1) ^ ind q` and
+  -- `(-1) ^ ind r`.
+  simp_rw [signedMorseBoundary_single_apply, one_mul, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, Finsupp.signEquiv_single, ← Finsupp.smul_single, map_zsmul,
+    zsmul_eq_mul]
   push_cast
-  simp only [Finset.sum_mul, Finset.mul_sum]
-  -- Reorder the sums on the left from `q, r, s', s` to `q, r, s, s'`, the nesting on the right.
-  refine (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans ?_
   exact Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦
-    Fintype.sum_congr _ _ fun _ ↦ by ring
+    by ring
 
 /-- The difference of the two sides of the associativity homotopy formula, evaluated at `p`, is
 the sum over `(q, r, s)` of the defect times `a q * b r * c s`. -/
