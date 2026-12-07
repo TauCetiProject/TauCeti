@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Integral.IntegrableOn
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Multiplier
 import TauCeti.MeasureTheory.Measure.Support
@@ -36,7 +37,9 @@ continuous on `K`: `A ∘L B` lies in `Lᵖ(s)` whenever `B` does
 
 On a compact space with a measure that is finite on compact sets, every continuous function lies in
 every `Lᵖ`, so for a finite exponent `p ≠ 0` its `Lᵖ` seminorm is the integral
-`(∫ ‖f‖ ^ p dμ) ^ (1 / p)` (`Continuous.eLpNorm_eq_integral_rpow_norm`).
+`(∫ ‖f‖ ^ p dμ) ^ (1 / p)` (`Continuous.eLpNorm_eq_integral_rpow_norm`). On `ℝ`, a continuous
+function with limits at `±∞` is bounded, so it lies in `L^∞` for every measure
+(`Continuous.memLp_top_of_tendsto`).
 
 In the other direction, for a measure that charges every nonempty open set
 (`MeasureTheory.Measure.IsOpenPosMeasure`), the `L^∞` seminorm bounds the value of `f` at every
@@ -156,6 +159,13 @@ theorem Continuous.eLpNorm_eq_integral_rpow_norm {F : Type*} [NormedAddCommGroup
     {p : ℝ≥0∞} (hp0 : p ≠ 0) (hpt : p ≠ ∞) :
     eLpNorm f p μ = ENNReal.ofReal ((∫ x, ‖f x‖ ^ p.toReal ∂μ) ^ p.toReal⁻¹) :=
   (hf.memLp_of_hasCompactSupport (.of_compactSpace f)).eLpNorm_eq_integral_rpow_norm hp0 hpt
+
+/-- A continuous function `ℝ → F` with limits at `±∞` is essentially bounded for every measure. -/
+theorem Continuous.memLp_top_of_tendsto {F : Type*} [NormedAddCommGroup F] {f : ℝ → F}
+    {a b : F} (hf : Continuous f) (hbot : Filter.Tendsto f Filter.atBot (nhds a))
+    (htop : Filter.Tendsto f Filter.atTop (nhds b)) (μ : Measure ℝ) : MemLp f ∞ μ :=
+  have ⟨M, hM⟩ := TauCeti.exists_forall_norm_le_of_tendsto hf hbot htop
+  memLp_top_of_bound hf.aestronglyMeasurable M (.of_forall hM)
 
 /-- For an open-positive measure `μ` on `ℝ` and a nonempty open interval `(a, b)`, the real-valued
 `L^∞` norm of the identity function is `max |a| |b|`. -/
