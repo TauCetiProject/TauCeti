@@ -43,6 +43,10 @@ cannot be dropped.
   nonpositive integers, the Kummer side of DLMF 13.2.7.
 * `Complex.eval_laguerre_eq_regularizedHGFun` — the Laguerre polynomials as Kummer functions
   (DLMF 13.6.19).
+
+The binomial expansion follows `neg_nat_sum_eq` in
+`DLMF/Confluent/BasicProperties/Continuity.lean` of B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), adapted to the regularized Kummer function.
 -/
 
 public section

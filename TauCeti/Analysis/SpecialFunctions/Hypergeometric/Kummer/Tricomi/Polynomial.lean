@@ -51,7 +51,8 @@ branch for `z ≠ 0`.
   <https://dlmf.nist.gov/13.2>.
 * N. N. Lebedev, *Special Functions and Their Applications*, Dover, 1972, (9.10.7), p. 264.
 
-The proofs follow `kummerU_neg_nat_sum`, `kummerU_neg_nat` and `kummerU_shift_nat_sum` in
+The proofs follow `neg_nat_sum_eq`, `kummerU_neg_nat_sum`, `kummerU_neg_nat` and
+`kummerU_shift_nat_sum` in
 `DLMF/Confluent/BasicProperties/Continuity.lean` of B. Braams, `lean-DLMF`
 (<https://github.com/bjbraams/lean-DLMF>), adapted to the logarithmic-plane definition of
 `Complex.kummerULog`.
