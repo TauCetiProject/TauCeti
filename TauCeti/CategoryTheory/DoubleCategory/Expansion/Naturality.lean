@@ -202,4 +202,34 @@ end RepresentedImplicitDoubleIso
 
 end Implicit
 
+namespace ImplicitDoubleCategory.Representation
+
+section
+
+variable {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
+  {D : ImplicitDoubleCategory.{s₁} O H V} (R : D.Representation)
+  [Bicategory.Strict R.horizontal.GeneratorBicategory]
+  [Bicategory.Strict R.vertical.GeneratorBicategory]
+
+/-- Extracting the expansion-after-extraction comparison and composing with extraction
+after expansion recovers the identity double isomorphism on extracted squares. -/
+@[simp]
+theorem expandExtractIso_extract_trans_extractExpandIso :
+    R.expandExtractIso.extract.trans R.extract.extractExpandIso =
+      StrictDoubleIso.refl R.extract := by
+  apply StrictDoubleIso.ext
+  refine StrictDoubleFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl) ?_
+  intro a b c d p q l r α
+  -- Peel off the outer `extractExpandIso` cast before unfolding `expandExtractIso`.
+  erw [StrictDoubleFunctor.comp_map, StrictDoubleFunctor.id_map, expandSquareEquiv_apply]
+  refine (Cell.cast_heq (D := R.extract.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
+  erw [RepresentedImplicitDoubleIso.extract_hom, RepresentedImplicitDoubleFunctor.extract_map,
+    ImplicitDoubleFunctor.mapSquare_def, expandExtractIso_hom_map, expandExtractCellEquiv_apply,
+    reduceCellEquiv_toPath]
+  exact Cell.cast_heq (D := D.toDoubleCategoryStruct) _ _ _ _ _
+
+end
+
+end ImplicitDoubleCategory.Representation
+
 end TauCeti

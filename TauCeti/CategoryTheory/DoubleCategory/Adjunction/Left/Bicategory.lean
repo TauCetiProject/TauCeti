@@ -305,4 +305,56 @@ theorem generatorEvaluation_comp_generatorInclusion :
   · intro a b f g α
     exact heq_of_eq ((fullyFaithfulGeneratorEvaluation B a b).preimage_map α)
 
+/-- Evaluating the recursive horizontal representation isomorphism gives the equality
+isomorphism identifying the evaluated path with its representative. -/
+@[simp]
+theorem horizontalRepresentation_repIso_hom {B : Type u} [Bicategory.{w, v} B]
+    {a b : B} (p : Quiver.Path a b) :
+    (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).hom =
+      eqToHom (horizontalRepresentation_rep p).symm := by
+  induction p with
+  | nil =>
+    -- `HorizontalGlobular` endpoints compute `edgeId` to `Path.nil`.
+    erw [HorizontalRepresentation.repIso_nil, horizontalRepresentation_unitIso_hom]
+    rfl
+  | cons p f ih =>
+    cases p with
+    | nil =>
+      -- Singleton endpoints compute `Quiver.Hom.toPath` to `nil.cons f`.
+      erw [HorizontalRepresentation.repIso_cons_nil, Iso.refl_hom,
+        (horizontalEvaluation B a _).map_id]
+      rfl
+    | cons p g =>
+      erw [HorizontalRepresentation.repIso_cons_cons, Iso.trans_hom, Functor.map_comp,
+        horizontalRepresentation_mulIso_hom, Category.comp_id]
+      -- `hWhiskerRight` is bicategorical right whiskering in the horizontal globular bicategory.
+      change (pathEvaluation B).map₂
+        (@CategoryTheory.Bicategory.whiskerRight (leftAdjointDoubleCategory B).HorizontalBicategory
+          _ ⟨a⟩ ⟨_⟩ ⟨_⟩ _ _ ((horizontalRepresentation B).repIso (p.cons g)).hom ⟨f.toPath⟩) = _
+      rw [(pathEvaluation B).map₂_whisker_right, StrictPseudofunctor.mapComp_eq_eqToIso,
+        StrictPseudofunctor.mapComp_eq_eqToIso]
+      simp only [pathEvaluation_map₂, eqToIso.hom, eqToIso.inv, Paths.eqToHom_def]
+      erw [Paths.whiskerRight_def, Quiver.Path.whiskerRightEval_def, Quiver.Path.evalComp_toPath,
+        Quiver.Path.evalComp_toPath, Quiver.Path.evalCons_cons, Quiver.Path.evalCons_cons]
+      simp only [Iso.refl_hom, Iso.refl_inv]
+      erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id, Category.id_comp,
+        Category.comp_id, ih, CategoryTheory.Bicategory.eqToHom_whiskerRight]
+      rfl
+
+/-- Evaluating the inverse recursive horizontal comparison gives the opposite equality map. -/
+@[simp]
+theorem horizontalRepresentation_repIso_inv {B : Type u} [Bicategory.{w, v} B]
+    {a b : B} (p : Quiver.Path a b) :
+    (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).inv =
+      eqToHom (horizontalRepresentation_rep p) := by
+  have h : (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).hom ≫
+      (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).inv =
+      𝟙 ((horizontalEvaluation B a b).obj ⟨p⟩) := by
+    rw [← Functor.map_comp, Iso.hom_inv_id]
+    exact (horizontalEvaluation B a b).map_id _
+  erw [horizontalRepresentation_repIso_hom] at h
+  have h' : eqToHom (horizontalRepresentation_rep p).symm ≫
+      eqToHom (horizontalRepresentation_rep p) = 𝟙 p.eval := by simp
+  exact (cancel_epi (eqToHom (horizontalRepresentation_rep p).symm)).1 (h.trans h'.symm)
+
 end TauCeti.Bicategory.leftAdjointDoubleCategory
