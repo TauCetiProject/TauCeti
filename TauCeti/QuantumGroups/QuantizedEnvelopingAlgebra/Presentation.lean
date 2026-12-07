@@ -143,20 +143,43 @@ theorem relationsIdeal_def :
       TwoSidedIdeal.span (WithoutSerre.negativeAlgHom D q '' H ∪
         WithoutSerre.positiveAlgHom D q '' H) := (rfl)
 
+variable {D q H} in
+/-- The positive image of a prescribed relation belongs to the relations ideal. -/
+theorem positiveAlgHom_mem_relationsIdeal {x : FreeAlgebra K ι} (hx : x ∈ H) :
+    WithoutSerre.positiveAlgHom D q x ∈ relationsIdeal D q H :=
+  TwoSidedIdeal.subset_span (.inr ⟨x, hx, rfl⟩)
+
+variable {D q H} in
+/-- The negative image of a prescribed relation belongs to the relations ideal. -/
+theorem negativeAlgHom_mem_relationsIdeal {x : FreeAlgebra K ι} (hx : x ∈ H) :
+    WithoutSerre.negativeAlgHom D q x ∈ relationsIdeal D q H :=
+  TwoSidedIdeal.subset_span (.inl ⟨x, hx, rfl⟩)
+
+/-- The relations ideal lies in `J` exactly when `J` contains both images of each
+prescribed relation. -/
+theorem relationsIdeal_le_iff {J : TwoSidedIdeal (WithoutSerre D q)} :
+    relationsIdeal D q H ≤ J ↔ ∀ x ∈ H,
+      WithoutSerre.positiveAlgHom D q x ∈ J ∧ WithoutSerre.negativeAlgHom D q x ∈ J := by
+  refine ⟨fun h x hx => ⟨h (positiveAlgHom_mem_relationsIdeal hx),
+    h (negativeAlgHom_mem_relationsIdeal hx)⟩, fun h => TwoSidedIdeal.span_le.2 ?_⟩
+  rintro _ (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩)
+  · exact (h x hx).2
+  · exact (h x hx).1
+
 /-- Taking the two-sided span of the prescribed relations in the free algebra does not
 change the ideal that they generate in the algebra with the torus and mixed relations. -/
 theorem relationsIdeal_span :
     relationsIdeal D q (TwoSidedIdeal.span H : Set (FreeAlgebra K ι)) = relationsIdeal D q H := by
   let J := relationsIdeal D q H
   have map_mem (φ : FreeAlgebra K ι →ₐ[K] WithoutSerre D q)
-      (hφ : φ '' H ⊆ J) {x : FreeAlgebra K ι} (hx : x ∈ TwoSidedIdeal.span H) : φ x ∈ J := by
+      (hφ : ∀ x ∈ H, φ x ∈ J) {x : FreeAlgebra K ι} (hx : x ∈ TwoSidedIdeal.span H) :
+      φ x ∈ J := by
     refine (TwoSidedIdeal.mem_comap φ).1 (TwoSidedIdeal.span_le.2 (fun y hy => ?_) hx)
-    exact (TwoSidedIdeal.mem_comap φ).2 (hφ ⟨y, hy, rfl⟩)
+    exact (TwoSidedIdeal.mem_comap φ).2 (hφ y hy)
   apply le_antisymm
-  · apply TwoSidedIdeal.span_le.2
-    rintro u (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩)
-    · exact map_mem _ (fun _ hy => TwoSidedIdeal.subset_span (.inl hy)) hx
-    · exact map_mem _ (fun _ hy => TwoSidedIdeal.subset_span (.inr hy)) hx
+  · exact (relationsIdeal_le_iff D q _).2 fun _ hx =>
+      ⟨map_mem _ (fun _ hy => positiveAlgHom_mem_relationsIdeal hy) hx,
+        map_mem _ (fun _ hy => negativeAlgHom_mem_relationsIdeal hy) hx⟩
   · apply TwoSidedIdeal.span_mono
     exact Set.union_subset_union
       (Set.image_mono TwoSidedIdeal.subset_span) (Set.image_mono TwoSidedIdeal.subset_span)
@@ -167,22 +190,21 @@ theorem ker_quotientMap :
   apply le_antisymm
   · let J := relationsIdeal D q H
     let π := J.ringCon.mkₐ K
-    have kill (u : WithoutSerre D q) : π u = 0 ↔ u ∈ J := by
-      dsimp only [π]
-      rw [RingCon.mkₐ_apply, ← RingCon.coe_zero, RingCon.eq, ← TwoSidedIdeal.mem_iff]
+    have hker : TwoSidedIdeal.ker π = J := TwoSidedIdeal.ker_ringCon_mk' J
+    have kill (u : WithoutSerre D q) : π u = 0 ↔ u ∈ J :=
+      (TwoSidedIdeal.mem_ker π).symm.trans (by rw [hker])
     have he : ∀ x ∈ H, π (WithoutSerre.positiveAlgHom D q x) = 0 :=
-      fun x hx => (kill _).2 (TwoSidedIdeal.subset_span (.inr ⟨x, hx, rfl⟩))
+      fun x hx => (kill _).2 (positiveAlgHom_mem_relationsIdeal hx)
     have hf : ∀ x ∈ H, π (WithoutSerre.negativeAlgHom D q x) = 0 :=
-      fun x hx => (kill _).2 (TwoSidedIdeal.subset_span (.inl ⟨x, hx, rfl⟩))
+      fun x hx => (kill _).2 (negativeAlgHom_mem_relationsIdeal hx)
     intro u hu
     rw [TwoSidedIdeal.mem_ker] at hu
     have h := lift_quotientMap π he hf u
     rw [hu, map_zero] at h
     exact (kill u).1 h.symm
-  · apply TwoSidedIdeal.span_le.2
-    rintro u (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩) <;> rw [SetLike.mem_coe, TwoSidedIdeal.mem_ker]
-    · exact quotientMap_negativeAlgHom_eq_zero hx
-    · exact quotientMap_positiveAlgHom_eq_zero hx
+  · refine (relationsIdeal_le_iff D q H).2 fun x hx => ⟨?_, ?_⟩
+    · exact (TwoSidedIdeal.mem_ker _).2 (quotientMap_positiveAlgHom_eq_zero hx)
+    · exact (TwoSidedIdeal.mem_ker _).2 (quotientMap_negativeAlgHom_eq_zero hx)
 
 end PresentationRelation
 

@@ -123,8 +123,7 @@ theorem ker_ofWithoutSerre_eq_span :
       TwoSidedIdeal.span (WithoutSerre.negativeAlgHom D q '' halfSerreIdeal D q ∪
         WithoutSerre.positiveAlgHom D q '' halfSerreIdeal D q) := by
   rw [ker_ofWithoutSerre, ← PresentationRelation.relationsIdeal_span,
-    PresentationRelation.relationsIdeal_def, halfSerreIdeal_def]
-  rfl
+    PresentationRelation.relationsIdeal_def, halfSerreIdeal_def, TwoSidedIdeal.coe_asIdeal]
 
 /-! ### The triangular decomposition -/
 

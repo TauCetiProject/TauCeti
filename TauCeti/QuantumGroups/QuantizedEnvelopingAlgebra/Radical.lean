@@ -41,8 +41,13 @@ def RadicalQuotient : Type _ := RingQuot (RadicalQuotient.Relation D q)
 namespace RadicalQuotient
 
 instance : Ring (RadicalQuotient D q) := inferInstanceAs (Ring (RingQuot (Relation D q)))
-instance : Algebra K (RadicalQuotient D q) :=
-  inferInstanceAs (Algebra K (RingQuot (Relation D q)))
+
+/-- The radical presentation is an algebra over any commutative semiring acting on `K`. -/
+instance {R : Type*} [CommSemiring R] [Algebra R K] : Algebra R (RadicalQuotient D q) :=
+  inferInstanceAs (Algebra R (RingQuot (Relation D q)))
+
+instance {R : Type*} [CommSemiring R] [Algebra R K] : IsScalarTower R K (RadicalQuotient D q) :=
+  inferInstanceAs (IsScalarTower R K (RingQuot (Relation D q)))
 
 /-- The quotient map imposing the radical relations on the algebra with the torus and
 mixed relations. -/
@@ -135,6 +140,35 @@ def lift :
 @[simp]
 theorem lift_ofWithoutSerre (x : WithoutSerre D q) : lift φ he hf (ofWithoutSerre D q x) = φ x :=
   PresentationRelation.lift_quotientMap φ he hf x
+
+/-- Algebra maps out of the radical presentation correspond to algebra maps out of
+`WithoutSerre D q` that kill the radical in both halves. -/
+def liftEquiv :
+    (RadicalQuotient D q →ₐ[K] A) ≃
+      {ψ : WithoutSerre D q →ₐ[K] A //
+        (∀ x ∈ halfRadical (cartanBraiding D q), ψ (WithoutSerre.positiveAlgHom D q x) = 0) ∧
+        (∀ x ∈ halfRadical (cartanBraiding D q), ψ (WithoutSerre.negativeAlgHom D q x) = 0)} where
+  toFun ψ := ⟨ψ.comp (ofWithoutSerre D q),
+    fun x hx => by
+      have hzero : ofWithoutSerre D q (WithoutSerre.positiveAlgHom D q x) = 0 :=
+        PresentationRelation.quotientMap_positiveAlgHom_eq_zero hx
+      rw [AlgHom.comp_apply, hzero, map_zero],
+    fun x hx => by
+      have hzero : ofWithoutSerre D q (WithoutSerre.negativeAlgHom D q x) = 0 :=
+        PresentationRelation.quotientMap_negativeAlgHom_eq_zero hx
+      rw [AlgHom.comp_apply, hzero, map_zero]⟩
+  invFun ψ := lift ψ.val ψ.property.1 ψ.property.2
+  left_inv ψ := (AlgHom.cancel_right (ofWithoutSerre_surjective D q)).1 <|
+    AlgHom.ext fun x => lift_ofWithoutSerre _ _ _ x
+  right_inv ψ := Subtype.ext (AlgHom.ext (lift_ofWithoutSerre ψ.val ψ.property.1 ψ.property.2))
+
+@[simp]
+theorem liftEquiv_apply_coe (ψ : RadicalQuotient D q →ₐ[K] A) :
+    (↑(liftEquiv ψ) : WithoutSerre D q →ₐ[K] A) = ψ.comp (ofWithoutSerre D q) := (rfl)
+
+@[simp]
+theorem liftEquiv_symm_apply (ψ) :
+    (liftEquiv (D := D) (q := q) (A := A)).symm ψ = lift ψ.val ψ.property.1 ψ.property.2 := (rfl)
 
 @[simp] theorem lift_e (i : ι) : lift φ he hf (e D q i) = φ (WithoutSerre.e D q i) :=
   lift_ofWithoutSerre φ he hf _
