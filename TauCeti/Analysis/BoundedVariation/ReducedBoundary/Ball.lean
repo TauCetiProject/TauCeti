@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.BoundedVariation.Poincare
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
@@ -39,7 +38,7 @@ the reduced boundary.
   `|Dχ| (closedBall x ρ)`.
 * *The limit.* The averages of the polar density `-ν` over `closedBall x ρ` against `|Dχ|` are
   averages of the continuous field `-(y - c) / r` over sets of positive finite measure, so they
-  converge to `-(x - c) / r` as `ρ → 0`.
+  converge to `-(x - c) / r` as `ρ → 0` (`TauCeti.tendsto_setAverage_polarDensity_of_ae_eq`).
 
 ## Main results
 
@@ -214,33 +213,12 @@ private theorem tendsto_setAverage_polarDensity_ball (hr : 0 < r) (hx : x ∈ sp
     Tendsto (fun ρ => ⨍ y in ((↑) : (⊤ : Opens E) → E) ⁻¹' closedBall x ρ,
       polarDensity μ ⊤ ((ball c r).indicator 1) y ∂variationMeasure μ ⊤ ((ball c r).indicator 1))
       (𝓝[>] 0) (𝓝 (-(r⁻¹ • (x - c)))) := by
-  set V := variationMeasure μ ⊤ ((ball c r).indicator 1)
   have := isFiniteMeasure_variationMeasure_ball (μ := μ) (c := c) (r := r)
-  have hpol : ∀ᵐ y ∂V,
-      polarDensity μ ⊤ ((ball c r).indicator 1) y = -(r⁻¹ • ((y : E) - c)) := by
-    filter_upwards [ae_outerNormal_eq, ae_outerNormal_ball_eq hr] with y h1 h2
-    rw [← h2, h1, neg_neg]
-  rw [Metric.tendsto_nhdsWithin_nhds]
-  intro ε hε
-  refine ⟨ε * r / 2, by positivity, fun ρ hρ hρd => ?_⟩
-  rw [mem_Ioi] at hρ
-  rw [dist_zero_right, Real.norm_of_nonneg hρ.le] at hρd
-  have hSm : MeasurableSet (((↑) : (⊤ : Opens E) → E) ⁻¹' closedBall x ρ) :=
-    continuous_subtypeVal.measurable measurableSet_closedBall
-  have hmem := Convex.set_average_mem (convex_closedBall (-(r⁻¹ • (x - c))) (ε / 2))
-    isClosed_closedBall (variationMeasure_closedBall_ne_zero hr hx hρ) (measure_ne_top V _)
-    ((ae_restrict_iff' hSm).2 (hpol.mono fun y hy hyS => ?_))
-    (Measure.integrableOn_of_bounded (M := 1) (measure_ne_top V _)
-      measurable_polarDensity.aestronglyMeasurable
-      (ae_restrict_of_ae ((ae_norm_polarDensity_eq_one (u := (ball c r).indicator 1)
-        (locallyIntegrableOn_indicator_const measurableSet_ball.nullMeasurableSet 1)
-        forall_isCompact_exists_totalVariationOn_indicator_ball_ne_top).mono fun y hy => hy.le)))
-  · exact (mem_closedBall.1 hmem).trans_lt (half_lt_self hε)
-  · rw [hy, mem_closedBall, dist_neg_neg, dist_smul₀, dist_sub_right,
-      Real.norm_of_nonneg (inv_nonneg.2 hr.le)]
-    calc r⁻¹ * dist (y : E) x ≤ r⁻¹ * ρ := by gcongr; exact mem_closedBall.1 (mem_preimage.1 hyS)
-      _ ≤ r⁻¹ * (ε * r / 2) := by gcongr
-      _ = ε / 2 := by field_simp
+  refine tendsto_setAverage_polarDensity_of_ae_eq (n := fun y => -(r⁻¹ • (y - c))) (by fun_prop)
+    (fun ρ hρ => variationMeasure_closedBall_ne_zero hr hx hρ)
+    (Eventually.of_forall fun _ => measure_ne_top _ _) ?_
+  filter_upwards [ae_outerNormal_eq, ae_outerNormal_ball_eq hr] with y h1 h2
+  rw [← h2, h1, neg_neg]
 
 /-- Every point of the sphere is in the reduced boundary of the ball. -/
 theorem mem_reducedBoundary_ball (hr : 0 < r) (hx : x ∈ sphere c r) :

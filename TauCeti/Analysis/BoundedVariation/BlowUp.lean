@@ -94,7 +94,9 @@ perimeter measure `|Dχ_s|` at `x`.
   every compact `K`. Every sequence of radii has a subsequence along which the blow-ups converge,
   and the limit is always the same half-space.
 * `TauCeti.hasDensityAt_of_mem_reducedBoundary`: in dimension `n ≥ 2`, `s` has density one half at
-  every point of its reduced boundary, the density of the half-space at the origin.
+  every point of its reduced boundary, the density of the half-space at the origin. Any set whose
+  blow-ups at `x` converge to a half-space has density one half there
+  (`TauCeti.hasDensityAt_of_tendsto_measure_preimage_add_smul_symmDiff_setOf_inner_lt_inter`).
 * `TauCeti.perimeter_setOf_inner_lt_le_liminf`: in dimension `n ≥ 2`, by lower semicontinuity,
   `P({y | ⟪y, ν⟫ < 0}; V) ≤ liminf_{r → 0⁺} P(s_{x,r}; V)` in every bounded open set `V`.
 
@@ -717,23 +719,23 @@ theorem tendsto_measure_preimage_add_smul_symmDiff_setOf_inner_lt_inter
   exact ⟨φ, (hconv K hK).congr fun j =>
     measure_congr (EventuallyEqSet.inter (EventuallyEqSet.symmDiff .rfl hH) .rfl)⟩
 
-/-- **Points of the reduced boundary have density one half.** Let `E` have dimension `n ≥ 2` and
-let `μ` be an additive Haar measure. At every point `x` of the reduced boundary of `s` in `Ω`,
+/-- **Blow-ups converging to a half-space give density one half.** Let `μ` be an additive Haar
+measure. If, as `r → 0⁺`, the blow-ups `(fun y => x + r • y) ⁻¹' s` of `s` at `x` converge in
+measure on the closed unit ball to a half-space `{y | ⟪y, ν⟫ < 0}` with `ν ≠ 0`, then
 
 `μ(s ∩ closedBall x r) / μ(closedBall x r) → 1 / 2`     as `r → 0⁺`. -/
-theorem hasDensityAt_of_mem_reducedBoundary (hn : 2 ≤ finrank ℝ E)
-    (hx : x ∈ reducedBoundary μ Ω s) : HasDensityAt μ s x (1 / 2) := by
-  set ν := outerNormal μ Ω s x
-  have hν : ν ≠ 0 := norm_ne_zero_iff.1 (by simp [ν, norm_outerNormal hx])
+theorem hasDensityAt_of_tendsto_measure_preimage_add_smul_symmDiff_setOf_inner_lt_inter {ν : E}
+    (hν : ν ≠ 0)
+    (hΔ : Tendsto (fun r : ℝ =>
+      μ ((((fun y => x + r • y) ⁻¹' s) ∆ {y | ⟪y, ν⟫ < 0}) ∩ closedBall 0 1)) (𝓝[>] 0) (𝓝 0)) :
+    HasDensityAt μ s x (1 / 2) := by
   set H := {y : E | ⟪y, ν⟫ < 0}
   set B := closedBall (0 : E) 1
   set S : ℝ → Set E := fun r => (fun y => x + r • y) ⁻¹' s
-  have hB : μ B ≠ 0 := (measure_closedBall_pos μ 0 one_pos).ne'
-  have hB' : μ B ≠ ∞ := measure_closedBall_lt_top.ne
   have hHB : μ (H ∩ B) ≠ ∞ :=
     ((measure_mono inter_subset_right).trans_lt measure_closedBall_lt_top).ne
-  have hΔ : Tendsto (fun r => μ ((S r ∆ H) ∩ B)) (𝓝[>] 0) (𝓝 0) :=
-    tendsto_measure_preimage_add_smul_symmDiff_setOf_inner_lt_inter hn hx (isCompact_closedBall 0 1)
+  have hB : μ B ≠ 0 := (measure_closedBall_pos μ 0 one_pos).ne'
+  have hB' : μ B ≠ ∞ := measure_closedBall_lt_top.ne
   -- The volumes of the blow-ups in the unit ball converge to that of the half-ball.
   have hlim : Tendsto (fun r => μ (S r ∩ B)) (𝓝[>] 0) (𝓝 (μ (H ∩ B))) := by
     have hle (a b : Set E) : μ a ≤ μ (a ∆ b) + μ b :=
@@ -761,6 +763,17 @@ theorem hasDensityAt_of_mem_reducedBoundary (hn : 2 ≤ finrank ℝ E)
     Measure.addHaar_preimage_add_smul_inter_closedBall μ x hr.ne', abs_of_pos hr, mul_one,
     ← ENNReal.mul_div_mul_left _ _ (left_ne_zero_of_mul_eq_one hc) ENNReal.ofReal_ne_top]
   rw [← mul_assoc, hc, one_mul]
+
+/-- **Points of the reduced boundary have density one half.** Let `E` have dimension `n ≥ 2` and
+let `μ` be an additive Haar measure. At every point `x` of the reduced boundary of `s` in `Ω`,
+
+`μ(s ∩ closedBall x r) / μ(closedBall x r) → 1 / 2`     as `r → 0⁺`. -/
+theorem hasDensityAt_of_mem_reducedBoundary (hn : 2 ≤ finrank ℝ E)
+    (hx : x ∈ reducedBoundary μ Ω s) : HasDensityAt μ s x (1 / 2) :=
+  hasDensityAt_of_tendsto_measure_preimage_add_smul_symmDiff_setOf_inner_lt_inter
+    (norm_ne_zero_iff.1 (by simp [norm_outerNormal hx]))
+    (tendsto_measure_preimage_add_smul_symmDiff_setOf_inner_lt_inter hn hx
+      (isCompact_closedBall 0 1))
 
 /-! ### The density of the perimeter measure at the reduced boundary -/
 

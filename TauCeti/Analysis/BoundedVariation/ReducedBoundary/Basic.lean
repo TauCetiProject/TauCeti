@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.Perimeter
 public import TauCeti.Analysis.BoundedVariation.PolarDecomposition
 public import Mathlib.MeasureTheory.Integral.Average
+import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -44,6 +45,11 @@ proves their basic properties.
   `u = χ_s` of integration by parts against `C¹` vector fields,
   `∫ u div φ dμ = -∫ ⟪φ, σ_u⟫ d|Du|`
   (`TauCeti.integral_trace_fderiv_mul_eq_neg_integral_inner_polarDensity`).
+* Conversely, if every closed ball around `x` has positive perimeter measure, finite for small
+  radii, and the polar density agrees `|Dχ_s|`-almost everywhere with a function continuous at `x`,
+  then its averages around `x` converge to the value of that function at `x`
+  (`TauCeti.tendsto_setAverage_polarDensity_of_ae_eq`); when that value is a unit vector, `x` lies
+  in the reduced boundary.
 * A point of the reduced boundary forces `s` to have locally finite perimeter in `Ω`
   (`TauCeti.locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary`), and in
   particular to be null-measurable on `Ω`
@@ -154,6 +160,48 @@ theorem outerNormal_eq_of_tendsto {ν : E}
 theorem norm_outerNormal (hx : x ∈ reducedBoundary μ Ω s) : ‖outerNormal μ Ω s x‖ = 1 := by
   obtain ⟨-, ν, hν1, hν⟩ := hx
   rw [outerNormal_eq_of_tendsto hν, norm_neg, hν1]
+
+/-- **Averages of a polar density continuous at a point.** Suppose that every closed ball around
+`x` has positive perimeter measure, finite for small radii, and that the polar density of `Dχ_s`
+agrees `|Dχ_s|`-almost everywhere with a function `n` continuous at `x`. Then the averages of the
+polar density over the closed balls around `x` converge to `n x`. -/
+theorem tendsto_setAverage_polarDensity_of_ae_eq {n : E → E} (hn : ContinuousAt n x)
+    (hpos : ∀ r > 0,
+      variationMeasure μ Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x r) ≠ 0)
+    (hfin : ∀ᶠ r in 𝓝[>] 0,
+      variationMeasure μ Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x r) ≠ ∞)
+    (hae : ∀ᵐ y ∂variationMeasure μ Ω (s.indicator 1),
+      polarDensity μ Ω (s.indicator 1) y = n y) :
+    Tendsto (fun r => ⨍ y in ((↑) : Ω → E) ⁻¹' closedBall x r,
+      polarDensity μ Ω (s.indicator 1) y ∂variationMeasure μ Ω (s.indicator 1)) (𝓝[>] 0)
+      (𝓝 (n x)) := by
+  set V := variationMeasure μ Ω (s.indicator 1)
+  rw [Metric.tendsto_nhdsWithin_nhds]
+  intro ε hε
+  obtain ⟨δ, hδ, hδn⟩ := Metric.continuousAt_iff.1 hn (ε / 2) (half_pos hε)
+  obtain ⟨ρ, hρ, hρfin⟩ := Metric.mem_nhdsWithin_iff.1 hfin
+  refine ⟨min δ ρ, lt_min hδ hρ, fun r hr hrd => ?_⟩
+  rw [mem_Ioi] at hr
+  rw [dist_zero_right, Real.norm_of_nonneg hr.le] at hrd
+  have hrρ : r ∈ ball (0 : ℝ) ρ := by
+    rw [mem_ball_zero_iff, Real.norm_of_nonneg hr.le]
+    exact hrd.trans_le (min_le_right _ _)
+  have hrfin : V (((↑) : Ω → E) ⁻¹' closedBall x r) ≠ ∞ := hρfin ⟨hrρ, hr⟩
+  have hSm : MeasurableSet (((↑) : Ω → E) ⁻¹' closedBall x r) :=
+    continuous_subtypeVal.measurable measurableSet_closedBall
+  -- On `closedBall x r` the polar density stays within `ε / 2` of `n x`.
+  have hclose : ∀ᵐ y ∂V.restrict (((↑) : Ω → E) ⁻¹' closedBall x r),
+      polarDensity μ Ω (s.indicator 1) y ∈ closedBall (n x) (ε / 2) :=
+    (ae_restrict_iff' hSm).2 (hae.mono fun y hy hyS => by
+      rw [hy, mem_closedBall]
+      exact (hδn ((mem_closedBall.1 hyS).trans_lt (hrd.trans_le (min_le_left _ _)))).le)
+  have hmem := Convex.set_average_mem (convex_closedBall (n x) (ε / 2)) isClosed_closedBall
+    (hpos r hr) hrfin hclose
+    (Measure.integrableOn_of_bounded (M := ‖n x‖ + ε / 2) hrfin
+      measurable_polarDensity.aestronglyMeasurable (hclose.mono fun y hy => by
+        rw [mem_closedBall, dist_eq_norm] at hy
+        linarith [norm_le_norm_add_norm_sub' (polarDensity μ Ω (s.indicator 1) y) (n x)]))
+  exact (mem_closedBall.1 hmem).trans_lt (half_lt_self hε)
 
 /-- **The reduced boundary lies in the support of the perimeter measure.** Every closed ball of
 positive radius around a point of `∂*s` has positive `|Dχ_s|` measure. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Approximation
-public import TauCeti.Analysis.BoundedVariation.RegularLevel
+public import TauCeti.Analysis.BoundedVariation.RegularLevel.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.Topology.Instances.ENNReal

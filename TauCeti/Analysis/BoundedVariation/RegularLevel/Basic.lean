@@ -24,8 +24,10 @@ boundary.
 
 The selection combines the scalar BV coarea formula with the Morse--Sard theorem from
 `TauCeti.Analysis.Calculus.Sard.OutermostStratum` and Mathlib's first-moment method
-`MeasureTheory.exists_notMem_null_le_laverage`. No identification of perimeter with surface
-measure is asserted here.
+`MeasureTheory.exists_notMem_null_le_laverage`. The identification of the perimeter of a
+regular superlevel set with the surface measure of its level set is
+`ContDiffOn.perimeter_setOf_lt_eq_euclideanHausdorffMeasure`, in
+`TauCeti.Analysis.BoundedVariation.RegularLevel.Perimeter`.
 
 ## References
 

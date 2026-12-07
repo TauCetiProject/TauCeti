@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Perimeter
 import TauCeti.Analysis.BoundedVariation.Convex
-import TauCeti.Analysis.BoundedVariation.RegularLevel
+import TauCeti.Analysis.BoundedVariation.RegularLevel.Basic
 import TauCeti.Analysis.BoundedVariation.Convolution
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Integral.LayerCake
