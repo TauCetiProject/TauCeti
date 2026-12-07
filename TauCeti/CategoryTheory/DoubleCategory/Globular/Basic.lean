@@ -241,6 +241,22 @@ theorem eqToHom_comp_eqToHom_cell {p p' q q' : D.HorizontalGlobular a b}
   cases h'
   simp
 
+/-- Postcomposition by an equality morphism transports the bottom boundary of a globular cell. -/
+@[simp high]
+theorem comp_eqToHom_cell {p q q' : D.HorizontalGlobular a b} (α : p ⟶ q) (h : q = q') :
+    (α ≫ eqToHom h).cell = α.cell.cast rfl (congrArg edge h) rfl rfl := by
+  cases h
+  simp
+
+/-- Heterogeneously equal horizontal globular morphisms between equal edges have
+heterogeneously equal underlying cells. -/
+theorem cell_heq {p₁ p₂ q₁ q₂ : D.HorizontalGlobular a b} (hp : p₁ = p₂) (hq : q₁ = q₂)
+    {α : p₁ ⟶ q₁} {β : p₂ ⟶ q₂} (h : HEq α β) :
+    HEq α.cell β.cell := by
+  subst hp hq
+  cases h
+  rfl
+
 end HorizontalGlobular
 
 /-- An invertible horizontal globular cell between the horizontal edges `p` and `q`: an
