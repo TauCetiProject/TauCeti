@@ -21,7 +21,9 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Adjunction
 The left and right modules over a ring `A` give a contravariant and a covariant additive
 functor on `SingleObj Aᵐᵒᵖ`. Their coend tensor is isomorphic to the balanced tensor
 product over `A` formed over `ℤ`. The isomorphism is natural in both factors and
-identifies the two classes of a pure tensor.
+identifies the two classes of a pure tensor. Consequently `f ⊗_A N` is injective exactly when
+the corresponding morphism of coend tensors is a monomorphism
+(`ModuleCat.mono_tensor_map_app_iff_injective_rTensor`).
 
 The presentation of the tensor product of functors by balancing along morphisms is due
 to Mitchell, *Rings with several objects*, §6, pp. 26–27. For the one-object category,
@@ -195,6 +197,24 @@ theorem tensorObjSingleObjIso_naturality (M : ModuleCat.{v} Aᵐᵒᵖ)
     M.tensorObjSingleObjIso_hom_tmul X (m : M) (n : N)]
   exact (BalancedTensorProduct.map_tmul (A := A) (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
     _ _ (m : M) (n : N)).symm
+
+/-- Tensoring a map `f` of right modules with a left module `N` is injective exactly when the
+corresponding morphism of coend tensor products over `SingleObj Aᵐᵒᵖ` is a monomorphism. -/
+theorem mono_tensor_map_app_iff_injective_rTensor {M M' : ModuleCat.{v} Aᵐᵒᵖ} (f : M ⟶ M')
+    (N : ModuleCat.{v} A) :
+    Mono ((ModCat.tensor.map ((moduleCatMulOppositeEquivModCatOp A).functor.map f)).app
+        ((moduleCatEquivModCat A).functor.obj N)) ↔
+      Function.Injective (BalancedTensorProduct.rTensor ℤ N f.hom) := by
+  have h := tensorObjSingleObjIso_naturality M f (𝟙 N)
+  simp only [CategoryTheory.Functor.map_id, Category.id_comp] at h
+  rw [← mono_comp_iff_of_mono _ (tensorObjSingleObjIso M' N).hom, h, mono_comp_iff_of_isIso,
+    AddCommGrpCat.mono_iff_injective]
+  -- Both maps send `m ⊗ n` to `f m ⊗ n`.
+  convert Iff.rfl using 3
+  funext z
+  induction z using BalancedTensorProduct.induction_on with
+  | ht m n => simp
+  | ha x y hx hy => rw [map_add, map_add, hx, hy]
 
 end ModuleCat
 
