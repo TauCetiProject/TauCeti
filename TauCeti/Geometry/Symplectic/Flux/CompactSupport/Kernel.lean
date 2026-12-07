@@ -61,8 +61,8 @@ identity outside a compact set `K`.
   complementary components have noncompact closure
   (`TauCeti.exists_isCompact_finite_connectedComponents_compl`). On such a component `H_t` is
   constant, because its differential vanishes off `K`, and it vanishes somewhere, because its
-  support is compact (`MDifferentiableOn.eqOn_zero_of_hasCompactSupport`). So every `H_t` vanishes
-  outside `L`, and `F (x, t) - F (y, t)`, for a fixed point `y ∉ L`, is a Hamiltonian
+  support is compact (`MDifferentiable.eqOn_zero_compl_of_hasCompactSupport`). So every `H_t`
+  vanishes outside `L`, and `F (x, t) - F (y, t)`, for a fixed point `y ∉ L`, is a Hamiltonian
   (`TauCeti.Diffeotopy.HasHamiltonian.sub_comp_snd`) vanishing outside `L` at all times.
 
 ## Main results
@@ -174,11 +174,10 @@ private theorem eq_zero_of_isHamiltonianVectorField_of_hasCompactSupport
     (hL : IsClosed L) (hKL : K ⊆ L)
     (hLc : ∀ x ∈ Lᶜ, ¬IsCompact (closure (connectedComponentIn Lᶜ x))) {x : M} (hx : x ∉ L) :
     G x = 0 := by
-  refine hG.mdifferentiableOn.eqOn_zero_of_hasCompactSupport hL.isOpen_compl.connectedComponentIn
-    isPreconnected_connectedComponentIn (fun y hy ↦ ?_) hGc (hLc x hx) (mem_connectedComponentIn hx)
+  refine hG.eqOn_zero_compl_of_hasCompactSupport hGc hL hLc (fun y hy ↦ ?_) hx
   refine mvfderiv_eq_zero_iff.1 (ContinuousLinearMap.ext fun v ↦ ?_)
-  rw [← SmoothTwoForm.isHamiltonianVectorField_iff.1 hGX y v,
-    hX y fun hyK ↦ connectedComponentIn_subset _ _ hy (hKL hyK), SmoothBundleForm.eval₂_zero_left]
+  rw [← SmoothTwoForm.isHamiltonianVectorField_iff.1 hGX y v, hX y fun hyK ↦ hy (hKL hyK),
+    SmoothBundleForm.eval₂_zero_left]
   exact (zero_apply (F := _ →L[ℝ] ℝ) v).symm
 
 end

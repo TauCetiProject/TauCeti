@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 public import TauCeti.Geometry.Manifold.DeRham.PathIntegral
 
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Line integrals detect compactly supported primitives of one-forms
@@ -82,12 +83,10 @@ private theorem eq_zero_of_mextDeriv_eq_zero_of_hasCompactSupport {g : M → ℝ
     g x = 0 := by
   have : LocallyConnectedSpace H := I.toHomeomorph.locallyConnectedSpace
   have : LocallyConnectedSpace M := ChartedSpace.locallyConnectedSpace H M
-  refine (hg.mdifferentiable (by simp)).mdifferentiableOn.eqOn_zero_of_hasCompactSupport
-    hL.isOpen_compl.connectedComponentIn isPreconnected_connectedComponentIn (fun y hy ↦ ?_) hgc
-    (hLc x hx) (mem_connectedComponentIn hx)
+  refine (hg.mdifferentiable (by simp)).eqOn_zero_compl_of_hasCompactSupport hgc hL hLc
+    (fun y hy ↦ ?_) hx
   refine mvfderiv_eq_zero_iff.1 (ContinuousLinearMap.ext fun v ↦ ?_)
-  have h := congrArg (fun β ↦ β fun _ ↦ v)
-    (hdg y (connectedComponentIn_subset _ _ hy))
+  have h := congrArg (fun β ↦ β fun _ ↦ v) (hdg y hy)
   simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply] at h
   -- `h` reads the zero alternating map at `v`, which is the zero of the fibre `ℝ`.
   exact h
@@ -163,6 +162,13 @@ private def pathIntegralₗ (L : Set M) {γ : ℝ → M} (hγ : ContMDiff 𝓘(�
     (ψ.val.isSmoothForm.of_le (by simp) |>.intervalIntegrable_apply_curveVelocity hγ 0 1)
   map_smul' c φ := pathIntegral_smul c _ γ 0 1
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+/-- The functional `pathIntegralₗ L hγ` is the line integral along `γ`. -/
+private theorem pathIntegralₗ_apply (L : Set M) {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ)
+    (φ : vanishingOutside (I := I) L) :
+    pathIntegralₗ L hγ φ = pathIntegral ((φ.val : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) γ 0 1 :=
+  rfl
+
 /-- **Line integrals span the dual of a finite-dimensional `H¹_c`.** On a connected manifold whose
 first compactly supported de Rham cohomology is finite-dimensional, let `L` be a compact set all of
 whose complementary components have noncompact closure. Every linear functional `f` on `H¹_c(M)`
@@ -195,33 +201,34 @@ theorem exists_apply_mk_eq_sum_pathIntegral [PreconnectedSpace M]
       φ.property.2).1 hφ γ.val γ.property.1 γ.property.2
   let ℓ (γ : P) : Module.Dual ℝ Q :=
     (LinearMap.ker cl).liftQ (pathIntegralₗ L (γ.property.1.of_le (by simp))) (hker γ)
-  -- These span the dual of `Q`: a class in `Q` on which they all vanish is zero.
-  have hspan : Submodule.span ℝ (Set.range ℓ) = ⊤ := by
-    refine Submodule.span_eq_top_of_ne_zero fun z hz ↦ ?_
-    obtain ⟨φ, rfl⟩ := Submodule.mkQ_surjective _ z
-    by_contra! h
-    refine hz ((Submodule.Quotient.mk_eq_zero _).2 ?_)
-    refine (mk_eq_zero_iff_forall_pathIntegral_eq_zero hL hLc (Submodule.inclusion hZ φ)
-      φ.property.2).2 fun γ hγ hγL ↦ ?_
-    exact h _ ⟨⟨γ, hγ, hγL⟩, rfl⟩
+  -- `Submodule.liftQ_apply` is applied with `exact`: `simp` does not match it against the quotient
+  -- built with the group structure of `Z` supplied above.
+  have hℓ (γ : P) (φ : Z) : ℓ γ (Submodule.Quotient.mk φ) =
+      pathIntegral ((φ.val : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) γ.val 0 1 := by
+    exact (Submodule.liftQ_apply _ _ _).trans (pathIntegralₗ_apply _ _ _)
   let f' : Module.Dual ℝ Q := (LinearMap.ker cl).liftQ (f ∘ₗ cl) fun φ hφ ↦ by
     rw [LinearMap.mem_ker] at hφ ⊢
     rw [LinearMap.comp_apply, hφ, map_zero]
-  obtain ⟨a, ha⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1
-    (hspan ▸ Submodule.mem_top : f' ∈ Submodule.span ℝ (Set.range ℓ))
-  -- Enumerate the curves in the support of the combination.
-  let e := a.support.equivFin
-  refine ⟨a.support.card, fun j ↦ (e.symm j).val.val, fun j ↦ a (e.symm j),
-    fun j ↦ (e.symm j).val.property, fun φ hφ ↦ ?_⟩
-  have hf := congrArg (fun g : Module.Dual ℝ Q ↦ g (Submodule.Quotient.mk ⟨φ.val, φ.property, hφ⟩))
-    ha
-  simp only [Finsupp.sum, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, ℓ, f'] at hf
-  rw [← Finset.sum_coe_sort a.support] at hf
-  -- On the class of `φ`, the functional induced by a line integral is that line integral, by the
-  -- definition of `Submodule.liftQ` on classes.
-  exact hf.symm.trans (Fintype.sum_equiv e _ _ fun γ ↦ by
-    simp only [Equiv.symm_apply_apply]
-    rfl)
+  have hf' (φ : Z) : f' (Submodule.Quotient.mk φ) = f (mk I 1 (Submodule.inclusion hZ φ)) := by
+    exact Submodule.liftQ_apply _ _ _
+  -- A class in `Q` on which all these line integrals vanish is zero, so `f'` is a combination of
+  -- them.
+  obtain ⟨n, p, c, hf⟩ := Module.Dual.exists_eq_sum_smul_of_iInf_ker_le_ker ℓ (f := f')
+    fun z hz ↦ by
+      simp only [Submodule.mem_iInf, LinearMap.mem_ker] at hz
+      obtain ⟨φ, rfl⟩ := Submodule.mkQ_surjective _ z
+      suffices hφ : φ ∈ LinearMap.ker cl by
+        rw [LinearMap.mem_ker, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2 hφ,
+          map_zero]
+      refine (mk_eq_zero_iff_forall_pathIntegral_eq_zero hL hLc (Submodule.inclusion hZ φ)
+        φ.property.2).2 fun γ hγ hγL ↦ ?_
+      rw [Submodule.coe_inclusion, ← hℓ ⟨γ, hγ, hγL⟩, ← Submodule.mkQ_apply]
+      exact hz _
+  refine ⟨n, fun j ↦ (p j).val, c, fun j ↦ (p j).property, fun φ hφ ↦ ?_⟩
+  let z : Z := ⟨φ.val, φ.property, hφ⟩
+  have hz : Submodule.inclusion hZ z = φ := Subtype.ext (Submodule.coe_inclusion hZ z)
+  rw [← hz, ← hf', hf]
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, hℓ, Submodule.coe_inclusion]
 
 end compactlySupportedDeRhamCohomology
 

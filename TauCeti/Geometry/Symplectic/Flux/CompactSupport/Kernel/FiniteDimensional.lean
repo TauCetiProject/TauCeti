@@ -32,9 +32,10 @@ sequence
 support: a compactly supported symplectic isotopy has zero compactly supported flux exactly when,
 for some compact `L`, it is homotopic relative to both time ends, through diffeomorphisms preserving
 `σ` and equal to the identity outside `L`, to an isotopy with a Hamiltonian vanishing outside `L`
-(`TauCeti.Diffeotopy.compactFlux_eq_zero_iff_exists_hasHamiltonian_homotopicWith`). The case
-`H¹_c(M) = 0` (`TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer`) is a special case,
-and so is a cylinder `ℝ × N`, where `H¹_c` is a line
+(`TauCeti.Diffeotopy.compactFlux_eq_zero_iff_exists_hasHamiltonian_homotopicWith`). For
+symplectic `σ` this recovers the case `H¹_c(M) = 0`, which
+`TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer` proves for every closed `σ`, and it
+contains the case of a cylinder `ℝ × N`, where `H¹_c` is a line
 (`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel.Cylinder`).
 
 The proof is that of the compact case (`TauCeti.ker_endpointFlux`), with every primitive chosen
