@@ -151,7 +151,7 @@ open Metric
 
 section FiniteClosedCover
 
-variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [PseudoMetricSpace Y]
+variable {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [PseudoMetricSpace Y]
   {ι : Type*} [Finite ι] {f : E → Y} {K : ℝ≥0}
 
 /-- A common Lipschitz bound on the members of a finite closed cover holds on a neighbourhood of
@@ -171,6 +171,13 @@ theorem locallyLipschitzOn_interior_of_finite_closed_cover (C : ι → Set E)
   let ⟨t, ht, hft⟩ := exists_mem_nhds_lipschitzOnWith_of_finite_closed_cover C hC hf hx
   ⟨K, t, nhdsWithin_le_nhds ht, hft⟩
 
+end FiniteClosedCover
+
+section DerivativeBound
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {ι : Type*} [Finite ι] {K : ℝ≥0}
+
 /-- If a map is `K`-Lipschitz on each member of a finite closed cover, its Fréchet derivative has
 norm at most `K` at every interior point of their union. At a point where the map is not
 differentiable the derivative is `0`, so no differentiability is assumed. -/
@@ -181,7 +188,7 @@ theorem norm_fderiv_le_of_finite_closed_cover {F : Type*} [NormedAddCommGroup F]
   let ⟨_, ht, hft⟩ := exists_mem_nhds_lipschitzOnWith_of_finite_closed_cover C hC hf hx
   norm_fderiv_le_of_lipschitzOn ℝ ht hft
 
-end FiniteClosedCover
+end DerivativeBound
 
 end TauCeti
 
@@ -190,7 +197,7 @@ namespace LipschitzOnWith
 open Metric
 open scoped ENNReal
 
-variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [PseudoEMetricSpace Y]
+variable {E Y : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [PseudoEMetricSpace Y]
 
 /-- Lipschitz maps on the two sides of a continuous level set in a convex carrier glue with
 the larger Lipschitz constant when their values agree on the common level set. -/
