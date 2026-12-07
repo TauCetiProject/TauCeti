@@ -258,7 +258,9 @@ theorem norm_le (hA : A.HasRobustNullspace s ρ τ) (hs : 0 < s) (hρ : 0 ≤ ρ
   have hb : 0 ≤ L / √(s : ℝ) := div_nonneg (v.restrictedL1Norm_nonneg _) hq.le
   have hhead2 := (Real.sqrt_le_iff.1 hhead).2
   have hnorm : ‖v‖ ^ 2 = ∑ j ∈ S, v j ^ 2 + ∑ j ∈ Sᶜ, v j ^ 2 := by
-    rw [sum_add_sum_compl, EuclideanSpace.real_norm_sq_eq]
+    simpa only [Real.rpow_two, restrictedLpNorm_sq, lpNorm_two] using
+      (v.restrictedLpNorm_rpow_add_restrictedLpNorm_compl_rpow
+        (by norm_num : (2 : ℝ) ≠ 0) S).symm
   have e : (1 + ρ) / √(s : ℝ) * L + τ * ‖toEuclideanLin A v‖ =
       (ρ / √(s : ℝ) * L + τ * ‖toEuclideanLin A v‖) + L / √(s : ℝ) := by ring
   rw [e]

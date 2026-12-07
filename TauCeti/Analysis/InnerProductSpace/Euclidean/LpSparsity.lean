@@ -102,6 +102,7 @@ theorem restrictedLpNorm_rpow (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : p ≠ 
   Real.rpow_inv_rpow (sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _) hp
 
 /-- The square of the restricted `ℓ²` quantity is the sum of the coordinate squares. -/
+@[simp]
 theorem restrictedLpNorm_sq (x : EuclideanSpace ℝ ι) (S : Finset ι) :
     x.restrictedLpNorm 2 S ^ (2 : ℕ) = ∑ j ∈ S, x j ^ (2 : ℕ) := by
   simpa only [Real.rpow_two, sq_abs] using
@@ -119,6 +120,13 @@ theorem restrictedLpNorm_mono (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : 0 ≤ 
   Real.rpow_le_rpow (sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _)
     (sum_le_sum_of_subset_of_nonneg h fun _ _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _)
     (inv_nonneg.mpr hp)
+
+/-- For `p ≠ 0`, the `p`-th power on a disjoint union is the sum of the `p`-th powers. -/
+theorem restrictedLpNorm_union_rpow [DecidableEq ι] (x : EuclideanSpace ℝ ι) {p : ℝ}
+    (hp : p ≠ 0) {S T : Finset ι} (h : Disjoint S T) :
+    x.restrictedLpNorm p (S ∪ T) ^ p =
+      x.restrictedLpNorm p S ^ p + x.restrictedLpNorm p T ^ p := by
+  simp only [restrictedLpNorm_rpow x hp, sum_union h]
 
 /-- For `p ≠ 0`, the restricted `ℓᵖ` quantity on a singleton is the absolute coordinate. -/
 @[simp]
@@ -203,11 +211,13 @@ theorem restrictedLpNorm_toLp_indicator [DecidableEq ι] (x : EuclideanSpace ℝ
       x.restrictedLpNorm p (T ∩ S) := by
   -- At `p = 0` both sides are a real number raised to the power `0⁻¹ = 0`.
   rcases eq_or_ne p 0 with rfl | hp
-  · simp [restrictedLpNorm_def]
+  · simp only [restrictedLpNorm_exponent_zero]
   -- Intentionally reduce the `WithLp` constructor projection to expose the indicator.
-  simp only [restrictedLpNorm_def, Set.indicator_apply, mem_coe, apply_ite,
-    abs_zero]
-  simp only [apply_ite (fun t : ℝ ↦ t ^ p), Real.zero_rpow hp, sum_ite_mem]
+  simp only [restrictedLpNorm_def,
+    ← Function.comp_apply (f := fun a : ℝ ↦ |a| ^ p),
+    ← Set.indicator_comp_of_zero (g := fun a : ℝ ↦ |a| ^ p)
+      (by simp [Real.zero_rpow hp]),
+    sum_indicator_eq_sum_inter]
 
 variable [Fintype ι]
 
@@ -220,8 +230,8 @@ theorem lpNorm_exponent_zero (x : EuclideanSpace ℝ ι) : x.lpNorm 0 = 1 :=
 theorem restrictedLpNorm_rpow_add_restrictedLpNorm_compl_rpow [DecidableEq ι]
     (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : p ≠ 0) (S : Finset ι) :
     x.restrictedLpNorm p S ^ p + x.restrictedLpNorm p Sᶜ ^ p = x.lpNorm p ^ p := by
-  simp only [lpNorm_def, restrictedLpNorm_rpow x hp]
-  exact sum_add_sum_compl S _
+  simpa only [union_compl, lpNorm_def] using
+    (x.restrictedLpNorm_union_rpow hp (S := S) disjoint_compl_right).symm
 
 /-- The `ℓᵖ` quantity is nonnegative. -/
 theorem lpNorm_nonneg (x : EuclideanSpace ℝ ι) (p : ℝ) : 0 ≤ x.lpNorm p :=
