@@ -23,6 +23,7 @@ open scoped Manifold
 namespace TauCeti.holomorphicStructureSheaf
 
 /-- Dilation of a meromorphic germ is holomorphic exactly when the original germ is. -/
+@[simp↓] -- Apply before `RingHom.mem_range` expands the membership.
 theorem rescale_mem_range_toMeromorphicGerms_iff (q : ℂˣ) (φ : meromorphicGerms ℂ 0) :
     meromorphicGerms.rescale q φ ∈ (toMeromorphicGerms 0).range ↔
       φ ∈ (toMeromorphicGerms 0).range := by

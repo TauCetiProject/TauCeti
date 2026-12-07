@@ -113,6 +113,14 @@ theorem coe_restrictFrobeniusEquiv_apply (L : Submodule R M.carrier)
     (M.restrictFrobeniusEquiv hρ L hF hFinv x : M.carrier) = M.frobenius x :=
   (rfl)
 
+variable (M) in
+/-- The inverse of the restricted Frobenius agrees with the ambient inverse on the submodule. -/
+@[simp]
+theorem coe_restrictFrobeniusEquiv_symm_apply (L : Submodule R M.carrier)
+    (hF : Set.MapsTo M.frobenius L L) (hFinv : Set.MapsTo M.frobeniusEquiv.symm L L) (x : L) :
+    ((M.restrictFrobeniusEquiv hρ L hF hFinv).symm x : M.carrier) = M.frobeniusEquiv.symm x :=
+  (rfl)
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 include hρ in
