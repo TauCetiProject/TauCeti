@@ -41,6 +41,9 @@ the frames.
   symbol `a` with compact spatial support, the chart quantization of `a^♯` from `F` to `E`,
   localized by `ψ` and `φ`, is a formal adjoint of the chart quantization of `a` from `E` to `F`,
   localized by `φ` and `ψ`.
+* `OpenPartialHomeomorph.sectionChartQuantization_weightedAdjoint_smulLeft_sub_mem`: for `θ = 1`
+  near the support of `φ` and `c ∼ ∑ⱼ weightedAdjointTerm a j`, the chart quantizations from `F`
+  to `E` of `(θ a)^♯` and of `c` by `φ`, `ψ` differ by an operator of order `-∞`.
 * `TauCeti.HasSectionChartFullSymbol.of_isFormalAdjoint`: if `a` is a full symbol of `P` in `e`,
   `t`, `t'`, then every classical symbol `c ∼ ∑ⱼ weightedAdjointTerm a j` is a full symbol of `Q` in
   `e`, `t'`, `t`.
@@ -126,13 +129,8 @@ theorem integrable_inner_apply_sectionChartQuantization (hρ : ContinuousOn ρ e
     (hψ : e.symm '' tsupport ψ ⊆ t.baseSet) (a : ClassicalSymbol n V W m)
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) (s' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     Integrable (fun x ↦ inner ℝ (s x) (e.sectionChartQuantization he t t' φ ψ hφ hψ a s' x)) μ :=
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := W) (V := F)
-  integrable_of_support_subset_symm_image hμ hρ
-    (ContMDiffSection.continuous_inner _ _).continuousOn φ.hasCompactSupport.isCompact
-    φ.tsupport_subset fun x hx ↦ tsupport_sectionChartQuantization_subset he t t' φ ψ hφ hψ a s'
-      ((e.sectionChartQuantization he t t' φ ψ hφ hψ a s').mem_tsupport_of_ne_zero
-        fun h ↦ hx (by simp [h]))
+  (integrable_inner_sectionChartQuantization_apply he t t' hρ hμ φ ψ hφ hψ a s' s).congr
+    (Eventually.of_forall fun _ ↦ real_inner_comm _ _)
 
 end OpenPartialHomeomorph
 
@@ -166,7 +164,7 @@ classical symbol with the weighted adjoint expansion of the classical symbol `a`
 `k`. Then the chart quantizations from `F` to `E` by `φ` and `ψ` of the weighted adjoint
 `(θ a)^♯` of `θ a` and of `c` differ by an operator of order `-∞`: where `φ ≠ 0`, the factor `θ` is
 invisible to the terms of the expansion. -/
-private theorem sectionChartQuantization_weightedAdjoint_smulLeft_sub_mem
+theorem sectionChartQuantization_weightedAdjoint_smulLeft_sub_mem
     {φ ψ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ : e.symm '' tsupport φ ⊆ t.baseSet)
     (hψ : e.symm '' tsupport ψ ⊆ t'.baseSet) (hθφ : ∀ᶠ y in 𝓝ˢ (tsupport φ), θ y = 1)
     {g : CoordinateSpace n → V →L[ℂ] V} (hg : ContDiff ℝ ∞ g) (hgi : ∀ y, (g y).IsInvertible)
@@ -252,9 +250,9 @@ private theorem integral_inner_sectionChartQuantization_apply_eq (hρ : Continuo
   -- Write `s'` at `e⁻¹ y` through the frame `t'`, and read the inner product with the weight `k`.
   conv_lhs => rw [← t'.symmL_continuousLinearMapAt (R := ℂ) (hφ (mem_image_of_mem _ hyφ))
     (s' (e.symm y))]
-  rw [smul_eq_mul, hkt y hyφ, RCLike.real_smul_eq_coe_smul (K := ℂ),
-    RCLike.real_smul_eq_coe_smul (K := ℂ), map_smul, inner_smul_left, inner_smul_right,
-    RCLike.conj_ofReal]
+  rw [smul_eq_mul, hkt y hyφ]
+  simp only [RCLike.real_smul_eq_coe_smul (K := ℂ), map_smul, inner_smul_real_left,
+    inner_smul_real_right]
 
 omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E] in
 /-- In the chart and the frame `t'`, the pairing `∫ ⟪s, Op_e(b) s'⟫ dμ` is
@@ -274,29 +272,14 @@ private theorem integral_inner_apply_sectionChartQuantization_eq (hρ : Continuo
       ∫ y, RCLike.re (inner ℂ (e.sectionCutoffPushforwardSchwartz he t' φ hφ s y)
         (k y (quantizeSchwartzValue b.toSymbol.coefficient
           (e.sectionCutoffPushforwardSchwartz he t ψ hψ s') y))) := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := W) (V := F)
-  rw [integral_eq_setIntegral_target_smul hμ (hρ.aemeasurable e.open_target.measurableSet) hρ0
-      (ContMDiffSection.continuous_inner _ _).continuousOn
-      fun x hx ↦ by simp [sectionChartQuantization_apply_of_notMem he t t' φ ψ hφ hψ b s' hx],
-    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := e.target)
-      (f := fun y ↦ RCLike.re (inner ℂ (e.sectionCutoffPushforwardSchwartz he t' φ hφ s y)
-        (k y (quantizeSchwartzValue b.toSymbol.coefficient
-          (e.sectionCutoffPushforwardSchwartz he t ψ hψ s') y)))) fun y hy ↦ by
-      simp [image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h)]]
-  refine setIntegral_congr_fun e.open_target.measurableSet fun y hy ↦ ?_
-  have hx : e.symm y ∈ e.source := e.map_target hy
-  rw [sectionChartQuantization_apply_of_mem he t t' φ ψ hφ hψ b s' hx, e.right_inv hy,
-    sectionCutoffPushforwardSchwartz_apply]
-  by_cases hφy : φ y = 0
-  · simp [hφy]
-  have hyφ : y ∈ tsupport φ := subset_tsupport _ hφy
-  -- Write `s` at `e⁻¹ y` through the frame `t'`, and read the inner product with the weight `k`.
-  conv_lhs => rw [← t'.symmL_continuousLinearMapAt (R := ℂ) (hφ (mem_image_of_mem _ hyφ))
-    (s (e.symm y))]
-  rw [smul_eq_mul, hkt y hyφ, RCLike.real_smul_eq_coe_smul (K := ℂ),
-    RCLike.real_smul_eq_coe_smul (K := ℂ), map_smul, inner_smul_left, inner_smul_right,
-    RCLike.conj_ofReal]
+  -- Swap both pairings: the fibre metric is symmetric, and so is its reading through `k`.
+  refine (integral_congr_ae (Eventually.of_forall fun x ↦ real_inner_comm _ _)).trans
+    ((integral_inner_sectionChartQuantization_apply_eq he t t' hρ hρ0 hμ φ ψ hφ hψ hkt b s' s).trans
+      (integral_congr_ae (Eventually.of_forall fun y ↦ ?_)))
+  beta_reduce
+  by_cases hyφ : y ∈ tsupport φ
+  · rw [← hkt y hyφ, ← hkt y hyφ, real_inner_comm]
+  · simp [sectionCutoffPushforwardSchwartz_apply, image_eq_zero_of_notMem_tsupport hyφ]
 
 /-- **The formal adjoint of a chart quantization between bundles is the chart quantization of the
 weighted adjoint symbol.** Let `μ` read in the chart `e` as `ρ(y) dy`, with `ρ` continuous and
@@ -363,18 +346,6 @@ variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, IsScalarTower �
   {t' : Trivialization W (π W F)} [MemTrivializationAtlas t']
   {hE : e.source ⊆ t.baseSet} {hF : e.source ⊆ t'.baseSet}
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, IsScalarTower ℝ ℂ (E x)] in
-/-- A cutoff read on `M` through a chart is real, so it moves from one side of a real inner
-product of vectors of a complex vector space to the other. -/
-private theorem inner_complexCutoffPullback_smul_left {G : Type*} [NormedAddCommGroup G]
-    [InnerProductSpace ℝ G] [Module ℂ G] [IsScalarTower ℝ ℂ G] (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-    (x : M) (v w : G) :
-    inner ℝ (e.complexCutoffPullback he φ 1 x • v) w =
-      inner ℝ v (e.complexCutoffPullback he φ 1 x • w) := by
-  have h (u : G) : ((e.cutoffPullback he φ 1 x : ℝ) : ℂ) • u = e.cutoffPullback he φ 1 x • u :=
-    (RCLike.real_smul_eq_coe_smul (K := ℂ) _ u).symm
-  rw [e.complexCutoffPullback_one_apply he, h, h, real_inner_smul_left, real_inner_smul_right]
-
 variable [MeasurableSpace M] [BorelSpace M] {μ : Measure M} {ρ : CoordinateSpace n → ℝ}
 
 omit [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
@@ -418,16 +389,21 @@ private theorem integral_inner_smul_comp_comp_smul_eq (hρ : ContinuousOn ρ e.t
       (ContMDiffSection.isClosed_tsupport _)
       ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ _).trans
         inter_subset_left)
+  have hr (χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (x : M) :
+      starRingEnd ℂ (e.complexCutoffPullback he χ 1 x) = e.complexCutoffPullback he χ 1 x := by
+    simp [e.complexCutoffPullback_one_apply he]
   calc ∫ x, inner ℝ ((e.complexCutoffPullback he ψ 1 •
           (P ∘ₗ (e.complexCutoffPullback he φ 1 • LinearMap.id))) s x) (s' x) ∂μ
       _ = ∫ x, inner ℝ (P (e.complexCutoffPullback he φ 1 • s) x)
           ((e.complexCutoffPullback he ψ 1 • s') x) ∂μ := integral_congr_ae
-        (Eventually.of_forall fun x ↦ by simp [inner_complexCutoffPullback_smul_left])
+        (Eventually.of_forall fun x ↦ by
+          simp [real_inner_smul_left_eq_real_inner_smul_right (hr ψ x)])
       _ = ∫ x, inner ℝ ((e.complexCutoffPullback he φ 1 • s) x)
           (Q (e.complexCutoffPullback he ψ 1 • s') x) ∂μ :=
         hPQ.integral_inner_eq (Or.inl (hc φ))
       _ = _ := integral_congr_ae
-        (Eventually.of_forall fun x ↦ by simp [inner_complexCutoffPullback_smul_left])
+        (Eventually.of_forall fun x ↦ by
+          simp [real_inner_smul_left_eq_real_inner_smul_right (hr φ x)])
 
 /-- **The full symbol of a formal adjoint between bundles.** Let `μ` be a measure on `M` with a
 smooth positive density, reading in the chart `e` as `ρ(y) dy`, and let the fibres of `E` and `F`
