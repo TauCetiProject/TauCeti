@@ -52,6 +52,8 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
 * `NumberField.IsCMField.algebraMap_norm_eq_mul_complexConj`: the norm from `K` to `K⁺` is
   `x * complexConj K x`, and `NumberField.IsCMField.complexEmbedding_algebraMap_norm`: under a
   complex embedding it is `φ x * star (φ x)`.
+* `TauCeti.NumberField.IsCMField.embedding_of_isReal_neg_of_complexConj_eq_neg`: the square of a
+  nonzero `d` with `conj d = -d` is negative at every real place of `K⁺`.
 * `TauCeti.NumberField.IsCMField.exists_isSquare_algebraMap_and_neg`: `K⁺` has an element,
   negative at every real place, that is a square in `K`.
 * `NumberField.comap_subtype_maximalRealSubfield`: if `K` is algebraic over a subfield `E`, the
@@ -130,10 +132,32 @@ open _root_.NumberField _root_.NumberField.IsCMField _root_.NumberField.Infinite
 
 variable {K : Type*} [Field K] [CharZero K] [IsCMField K] [Algebra.IsIntegral ℚ K]
 
+/-- **Squares of purely imaginary elements are totally negative.** If `d ≠ 0` in a CM field `K`
+satisfies `conj d = -d`, then `d * d`, viewed in `K⁺`, is negative at every real place of `K⁺`:
+`φ d` is purely imaginary and nonzero under every complex embedding `φ`. -/
+theorem embedding_of_isReal_neg_of_complexConj_eq_neg {d : K} (hd : complexConj K d = -d)
+    (hd0 : d ≠ 0) {b : maximalRealSubfield K}
+    (hb : algebraMap (maximalRealSubfield K) K b = d * d)
+    (v : {v : InfinitePlace (maximalRealSubfield K) // v.IsReal}) :
+    embedding_of_isReal v.property b < 0 := by
+  obtain ⟨v, hv⟩ := v
+  -- The real embedding at `v` is `φ` on `K⁺`, for `φ` the embedding at a place `w` above `v`.
+  obtain ⟨w, hwv⟩ := InfinitePlace.comap_surjective (K := K) v
+  set φ := w.embedding
+  have hw : v = mk (φ.comp (algebraMap (maximalRealSubfield K) K)) :=
+    hwv.symm.trans (by rw [← comap_mk, mk_embedding])
+  have hφd : starRingEnd ℂ (φ d) = -φ d := by rw [← complexEmbedding_complexConj, hd, map_neg]
+  have h : (embedding_of_isReal hv b : ℂ) = ((-Complex.normSq (φ d) : ℝ) : ℂ) := by
+    rw [embedding_of_isReal_apply, hw, embedding_mk_eq_of_isReal (isReal_mk_iff.mp (hw ▸ hv)),
+      RingHom.comp_apply, hb, map_mul, Complex.ofReal_neg, ← Complex.mul_conj, hφd, mul_neg,
+      neg_neg]
+  rw [Complex.ofReal_injective h]
+  exact neg_neg_of_pos (Complex.normSq_pos.2 ((map_ne_zero φ).2 hd0))
+
 /-- **A totally negative element of `K⁺` that is a square in `K`.** The maximal real subfield `K⁺`
 of a CM field `K` has a unit `b`, negative at every real place, that is a square in `K`:
-`b = (x - conj x)²` for any `x ∈ K` with `conj x ≠ x`, since `φ (x - conj x)` is purely imaginary
-and nonzero under every complex embedding `φ`. -/
+`b = (x - conj x)²` for any `x ∈ K` with `conj x ≠ x`
+(`TauCeti.NumberField.IsCMField.embedding_of_isReal_neg_of_complexConj_eq_neg`). -/
 theorem exists_isSquare_algebraMap_and_neg :
     ∃ b : (maximalRealSubfield K)ˣ, IsSquare (algebraMap (maximalRealSubfield K) K b) ∧
       ∀ v : {v : InfinitePlace (maximalRealSubfield K) // v.IsReal},
@@ -141,31 +165,15 @@ theorem exists_isSquare_algebraMap_and_neg :
   obtain ⟨x, hx⟩ : ∃ x : K, complexConj K x ≠ x := by
     by_contra! h
     exact complexConj_ne_one K (AlgEquiv.ext h)
-  set d := x - complexConj K x with hd_def
+  set d := x - complexConj K x
   have hd : d ≠ 0 := sub_ne_zero.mpr hx.symm
   have hdK : d * d ∈ maximalRealSubfield K := by
     rw [← complexConj_eq_self_iff, map_mul, map_sub, complexConj_apply_apply]
     ring
   refine ⟨Units.mk0 ⟨d * d, hdK⟩ fun h ↦ hd (mul_self_eq_zero.mp (congrArg Subtype.val h)),
     ⟨d, by rw [Units.val_mk0, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]⟩,
-    fun ⟨v, hv⟩ ↦ ?_⟩
-  -- The real embedding at `v` is `φ` on `K⁺`, for `φ` the embedding at a place `w` above `v`.
-  obtain ⟨w, hwv⟩ := InfinitePlace.comap_surjective (K := K) v
-  set φ := w.embedding
-  have hw : v = mk (φ.comp (algebraMap (maximalRealSubfield K) K)) :=
-    hwv.symm.trans (by rw [← comap_mk, mk_embedding])
-  have hφd : φ d = ((2 * (φ x).im : ℝ) : ℂ) * Complex.I := by
-    rw [hd_def, map_sub, complexEmbedding_complexConj, Complex.sub_conj]
-  have him : 2 * (φ x).im ≠ 0 := fun h ↦ hd (φ.injective (by rw [hφd, h, map_zero]; simp))
-  have h : embedding_of_isReal hv ⟨d * d, hdK⟩ = -(2 * (φ x).im) ^ 2 := by
-    apply Complex.ofReal_injective
-    rw [embedding_of_isReal_apply, hw, embedding_mk_eq_of_isReal (isReal_mk_iff.mp (hw ▸ hv)),
-      RingHom.comp_apply, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype, map_mul, hφd,
-      mul_mul_mul_comm, Complex.I_mul_I]
-    push_cast
-    ring
-  rw [Units.val_mk0, h]
-  exact neg_neg_of_pos (sq_pos_of_ne_zero him)
+    embedding_of_isReal_neg_of_complexConj_eq_neg (by rw [map_sub, complexConj_apply_apply,
+      neg_sub]) hd (by rw [Units.val_mk0, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype])⟩
 
 end TauCeti.NumberField.IsCMField
 
