@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.FreeModule.ModN
 -- Proof-only: torsion modules have rank zero.
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import TauCeti.Algebra.CharP.Two
@@ -60,13 +62,18 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 * `TauCeti.natCard_addMonoidHom_eq_pow_finrank`: a free abelian group of finite rank `r` has
   `Nat.card A ^ r` homomorphisms to `A`; they are finite in number when `A` is finite
   (`TauCeti.finite_addMonoidHom`).
+* `TauCeti.forall_addMonoidHom_zmod_apply_eq_zero_iff`: in a free abelian group, the elements on
+  which every homomorphism to `ℤ/n` vanishes are the multiples `n • y`.
 * `TauCeti.nodup_addMonoidHom_zmod_two`: for a nonzero `ι : G →+ ℤ/2` and a `χ` other than `0`
   and `ι`, the homomorphisms `0`, `ι`, `χ` and `χ + ι` are pairwise distinct.
 * `TauCeti.univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two`,
   `TauCeti.addMonoidHom_zmod_two_eq_zero_or_eq_or_eq_or_eq_add_of_finrank_eq_two`: a free abelian
   group of rank two has four homomorphisms to `ℤ/2`, namely `0`, `ι`, `χ` and `χ + ι` for any
   nonzero `ι` and any `χ` other than `0` and `ι`; in particular for every `ι` there is such a `χ`
-  (`TauCeti.exists_ne_zero_ne_of_finrank_eq_two`).
+  (`TauCeti.exists_ne_zero_ne_of_finrank_eq_two`). So a product over them has these four factors
+  (`TauCeti.finprod_addMonoidHom_zmod_two_eq_of_finrank_eq_two`), and an element is twice an
+  element exactly when `ι` and `χ` vanish there
+  (`TauCeti.exists_two_smul_eq_iff_of_finrank_eq_two`).
 * `TauCeti.prodIntAddMonoidHomEquiv`: homomorphisms `ℤ × ℤ →+ A` are pairs of elements of `A`.
 * `AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int`: when a homomorphism restricts to a
   given one on a subgroup isomorphic to `ℤ × ℤ`, in terms of a basis of the subgroup.
@@ -226,6 +233,23 @@ instance finite_addMonoidHom (M A : Type*) [AddCommGroup M] [AddCommGroup A] [Mo
     rw [natCard_addMonoidHom_eq_pow_finrank]
     exact pow_ne_zero _ Nat.card_pos.ne'
 
+/-- **Homomorphisms to `ℤ/n` detect multiples of `n`.** In a free abelian group `G`, every
+homomorphism `G →+ ℤ/n` vanishes at `g` exactly when `g = n • y` for some `y`: the homomorphisms
+from `G / nG`, a free `ℤ/n`-module, to `ℤ/n` separate its points. For a lattice `Λ` and `n = 2`,
+the common kernel of the sign characters is `2Λ`. -/
+theorem forall_addMonoidHom_zmod_apply_eq_zero_iff {G : Type*} [AddCommGroup G]
+    [Module.Free ℤ G] (n : ℕ) [NeZero n] (g : G) :
+    (∀ ψ : G →+ ZMod n, ψ g = 0) ↔ ∃ y : G, n • y = g := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have : Module.Free (ZMod n) (ModN G n) :=
+      .of_basis (ModN.basis (Module.Free.chooseBasis ℤ G))
+    have h0 : ModN.mkQ n g = 0 := (Module.forall_dual_apply_eq_zero_iff (ZMod n) _).1 fun φ ↦
+      h (φ.toAddMonoidHom.comp (ModN.mkQ n))
+    obtain ⟨y, hy⟩ := (Submodule.Quotient.mk_eq_zero _).1 h0
+    exact ⟨y, by simpa using hy⟩
+  · rintro ⟨y, rfl⟩ ψ
+    rw [map_nsmul, ← Nat.cast_smul_eq_nsmul (ZMod n), ZMod.natCast_self, zero_smul]
+
 /-- For a nonzero homomorphism `ι` to `ℤ/2` and a `χ` other than `0` and `ι`, the homomorphisms
 `0`, `ι`, `χ` and `χ + ι` are pairwise distinct. -/
 theorem nodup_addMonoidHom_zmod_two {G : Type*} [AddCommGroup G] {ι χ : G →+ ZMod 2}
@@ -303,6 +327,28 @@ theorem exists_ne_zero_ne_of_finrank_eq_two (h : Module.finrank ℤ Λ = 2) (ι 
   rw [Finset.card_univ, ← Nat.card_eq_fintype_card,
     natCard_addMonoidHom_zmod_two_of_finrank_eq_two h] at this
   omega
+
+/-- **The product over the homomorphisms to `ℤ/2` of a lattice of rank two.** If `ι` is a nonzero
+homomorphism to `ℤ/2` and `χ` is neither `0` nor `ι`, a product over all homomorphisms to `ℤ/2` is
+the product of the four factors at `0`, `ι`, `χ` and `χ + ι`. -/
+theorem finprod_addMonoidHom_zmod_two_eq_of_finrank_eq_two {M : Type*} [CommMonoid M]
+    (h : Module.finrank ℤ Λ = 2) {ι χ : Λ →+ ZMod 2} (hι : ι ≠ 0) (hχ₀ : χ ≠ 0) (hχι : χ ≠ ι)
+    (f : (Λ →+ ZMod 2) → M) : ∏ᶠ ψ, f ψ = f 0 * f ι * f χ * f (χ + ι) := by
+  classical
+  let _ := Fintype.ofFinite (Λ →+ ZMod 2)
+  rw [finprod_eq_prod_of_fintype, univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two h hι hχ₀ hχι]
+  simpa [mul_assoc] using List.prod_toFinset f (nodup_addMonoidHom_zmod_two hι hχ₀ hχι)
+
+/-- **Multiples of two in a lattice of rank two.** If `ι` is a nonzero homomorphism to `ℤ/2` and
+`χ` is neither `0` nor `ι`, an element `v` is twice an element exactly when `ι` and `χ` vanish at
+`v`: then so do `0` and `χ + ι`, which are all the homomorphisms to `ℤ/2`. -/
+theorem exists_two_smul_eq_iff_of_finrank_eq_two (h : Module.finrank ℤ Λ = 2)
+    {ι χ : Λ →+ ZMod 2} (hι : ι ≠ 0) (hχ₀ : χ ≠ 0) (hχι : χ ≠ ι) (v : Λ) :
+    (∃ y : Λ, 2 • y = v) ↔ ι v = 0 ∧ χ v = 0 := by
+  rw [← forall_addMonoidHom_zmod_apply_eq_zero_iff]
+  refine ⟨fun hv ↦ ⟨hv ι, hv χ⟩, fun hv ψ ↦ ?_⟩
+  rcases addMonoidHom_zmod_two_eq_zero_or_eq_or_eq_or_eq_add_of_finrank_eq_two h hι hχ₀ hχι ψ with
+    rfl | rfl | rfl | rfl <;> simp [hv]
 
 end RankTwo
 
