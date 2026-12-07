@@ -339,28 +339,22 @@ private theorem circleTimesSphereTorusRegion_subset_compl (hε : 0 < ε) (hε₁
   rintro _ ⟨⟨u, y⟩, hp, rfl⟩
   simp only [mem_compl_iff, mem_union, torusMk_mem_straightCircle_iff,
     torusMk_mem_range_graphCircleMap_iff, not_or]
+  rw [← (AddCircle.coe_zero 1 : ((0 : ℝ) : UnitAddCircle) = 0)]
   have hc := abs_circleTimesSphereHeight_lt_one hε hε₁ u
-  have hcoe : ((0 : ℝ) : UnitAddCircle) = 0 := QuotientAddGroup.mk_zero _
+  -- Two reals less than `1` apart have distinct images in the circle.
+  have hne {a b : ℝ} (h₁ : a < b) (h₂ : b < a + 1) : (a : UnitAddCircle) ≠ b := fun h ↦
+    h₁.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt h (abs_lt.2 ⟨by linarith, by linarith⟩))
   fin_cases k
   · obtain ⟨hp₀, hp₁⟩ := mk_mem_circleTimesSphereBand_zero.1 hp
     have h₁ := (le_max_left _ _).trans_lt hp₀
     have h₂ := (le_max_right _ _).trans_lt hp₀
     have h₃ := min_le_left (circleTimesSphereHeight ε u) 0
     have h₄ := min_le_right (circleTimesSphereHeight ε u) 0
-    exact ⟨fun h ↦ h₂.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt (hcoe.trans h.symm)
-        (abs_lt.2 ⟨by linarith, by linarith⟩)),
-      fun h ↦ h₁.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt h.symm
-        (abs_lt.2 ⟨by linarith, by linarith⟩))⟩
+    exact ⟨(hne h₂ (by linarith)).symm, (hne h₁ (by linarith)).symm⟩
   · obtain ⟨-, hp₀, hp₁⟩ := mk_mem_circleTimesSphereBand_one.1 hp
-    exact ⟨fun h ↦ hp₀.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt (hcoe.trans h.symm)
-        (abs_lt.2 ⟨by linarith, by linarith⟩)),
-      fun h ↦ hp₁.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt h
-        (abs_lt.2 ⟨by linarith, by linarith⟩))⟩
+    exact ⟨(hne hp₀ (by linarith)).symm, hne hp₁ (by linarith)⟩
   · obtain ⟨-, hp₀, hp₁⟩ := mk_mem_circleTimesSphereBand_two.1 hp
-    exact ⟨fun h ↦ hp₁.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt (h.trans hcoe.symm)
-        (abs_lt.2 ⟨by linarith, by linarith⟩)),
-      fun h ↦ hp₀.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt h.symm
-        (abs_lt.2 ⟨by linarith, by linarith⟩))⟩
+    exact ⟨hne hp₁ (by linarith), (hne hp₀ (by linarith)).symm⟩
 
 /-- Over `0 ≤ u < 1`, the height of `β` is positive only over `0 < u < 1/2` and negative only over
 `1/2 < u < 1`. -/
