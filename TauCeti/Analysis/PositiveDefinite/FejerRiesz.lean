@@ -17,12 +17,19 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 A trigonometric polynomial `p z = ∑_{|k| ≤ n} a k z ^ k` that is nonnegative on the unit circle
 and not identically zero there is `‖q z‖ ^ 2` on the circle for exactly one polynomial `q` of
-degree at most `n` with no zero in the open unit disc and a positive constant coefficient.
+degree at most `n` with no zero in the open unit disc and a constant coefficient `q.coeff 0` that
+is real and positive. Here `0 < q.coeff 0` is the order of the `ComplexOrder` scope, in which
+`0 < c` means that `c` is real and positive.
 
 ## Main statements
 
 * `TauCeti.existsUnique_polynomial_fejerRiesz`: the Fejér–Riesz theorem, with uniqueness of the
   outer factor `q`.
+* `Polynomial.eval_reflect_map_conj`, `Polynomial.eval_reflect_map_conj_circle`: the values of the
+  conjugate reflection `reflect N (P.map conj)` of a complex polynomial, in general and on the unit
+  circle.
+* `Polynomial.eq_of_eval_circle_eq`: two complex polynomials that agree on the unit circle are
+  equal.
 
 ## Implementation notes
 
@@ -38,8 +45,9 @@ by `‖q‖ ^ 2` on the circle, and two outer factors share each root, which can
 ## References
 
 * Michael A. Dritschel and James Rovnyak, *The operator Fejér–Riesz theorem*, arXiv:0903.3639,
-  version 1 (March 2009): §1, p. 2 (the classical Fejér–Riesz theorem), and the remark on
-  uniqueness after the proof of Theorem 2.1, p. 7.
+  version 1 (March 2009), published in *A Glimpse at Hilbert Space Operators*, Birkhäuser, 2010:
+  §1, p. 2 (the classical Fejér–Riesz theorem); Theorem 2.1, p. 4, and the remark on uniqueness
+  after its proof, p. 7.
 -/
 
 public section
@@ -47,12 +55,11 @@ public section
 open Polynomial ComplexConjugate Filter Topology Set
 open scoped ComplexOrder
 
-namespace TauCeti
+namespace Polynomial
 
-namespace FejerRiesz
-
-/-- The value of the conjugate reflection of a polynomial at a nonzero point. -/
-private lemma eval_reflect_map_conj {P : ℂ[X]} {N : ℕ} (hP : P.natDegree ≤ N) {x : ℂ}
+/-- For a complex polynomial `P` of degree at most `N` and `x ≠ 0`, the conjugate reflection
+`reflect N (P.map conj)` takes the value `x ^ N * conj (P ((conj x)⁻¹))` at `x`. -/
+theorem eval_reflect_map_conj {P : ℂ[X]} {N : ℕ} (hP : P.natDegree ≤ N) {x : ℂ}
     (hx : x ≠ 0) :
     (reflect N (P.map (starRingEnd ℂ))).eval x = x ^ N * conj (P.eval (conj x)⁻¹) := by
   let _ : Invertible x⁻¹ := invertibleOfNonzero (inv_ne_zero hx)
@@ -64,10 +71,9 @@ private lemma eval_reflect_map_conj {P : ℂ[X]} {N : ℕ} (hP : P.natDegree ≤
   rw [h2] at h
   rw [← h, mul_comm, mul_assoc, ← mul_pow, inv_mul_cancel₀ hx, one_pow, mul_one]
 
-/-- On the circle, the conjugate reflection of `q` of index `N` takes the value
-`z ^ N * conj (q z)`. -/
-private lemma eval_reflect_map_conj_circle {P : ℂ[X]} {N : ℕ} (hP : P.natDegree ≤ N)
-    (z : Circle) :
+/-- On the unit circle, the conjugate reflection `reflect N (P.map conj)` of a complex polynomial
+`P` of degree at most `N` takes the value `z ^ N * conj (P z)`. -/
+theorem eval_reflect_map_conj_circle {P : ℂ[X]} {N : ℕ} (hP : P.natDegree ≤ N) (z : Circle) :
     (reflect N (P.map (starRingEnd ℂ))).eval (z : ℂ) = (z : ℂ) ^ N * conj (P.eval (z : ℂ)) := by
   have hz : (z : ℂ) ≠ 0 := Circle.coe_ne_zero z
   rw [eval_reflect_map_conj hP hz, ← map_inv₀, Complex.inv_eq_conj (Circle.norm_coe z),
@@ -80,17 +86,26 @@ private lemma infinite_range_circle : (range ((↑) : Circle → ℂ)).Infinite 
       (Circle.coe_injective.comp_injOn (Circle.exp_injOn_Icc (by linarith [Real.two_le_pi])))
   exact h.mono (by rintro _ ⟨t, -, rfl⟩; exact mem_range_self _)
 
+/-- Two complex polynomials that take the same value at every point of the unit circle are
+equal. -/
+theorem eq_of_eval_circle_eq {P Q : ℂ[X]} (h : ∀ z : Circle, P.eval (z : ℂ) = Q.eval (z : ℂ)) :
+    P = Q := by
+  refine eq_of_infinite_eval_eq _ _ (infinite_range_circle.mono ?_)
+  rintro _ ⟨z, rfl⟩
+  exact h z
+
+end Polynomial
+
+namespace TauCeti
+
+namespace FejerRiesz
+
 /-- A polynomial of degree at most `2 n` whose twisted values `conj z ^ n * P z` are
 nonnegative on the circle equals its conjugate reflection of index `2 n`. -/
 private lemma reflect_map_conj_eq {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2 * n)
     (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) :
     reflect (2 * n) (P.map (starRingEnd ℂ)) = P := by
-  suffices h : ∀ z : Circle,
-      (reflect (2 * n) (P.map (starRingEnd ℂ))).eval (z : ℂ) = P.eval (z : ℂ) by
-    refine eq_of_infinite_eval_eq _ _ (infinite_range_circle.mono ?_)
-    rintro _ ⟨z, rfl⟩
-    exact h z
-  intro z
+  refine eq_of_eval_circle_eq fun z ↦ ?_
   rw [eval_reflect_map_conj_circle hP]
   have hreal := Complex.conj_eq_iff_im.2 (Complex.nonneg_iff.1 (hnn z)).2.symm
   rw [map_mul, map_pow, starRingEnd_self_apply] at hreal
@@ -170,7 +185,8 @@ private lemma eval_divByMonic_eq_zero {n : ℕ} {P : ℂ[X]} (ζ : Circle)
       ((t⁻¹ : ℝ) : ℂ) * (conj (γ t) ^ n * P.eval (γ t)) := by
     intro t
     rw [slope_def_module, hPR, eval_mul]
-    simp [γ, k, Complex.real_smul]
+    simp only [sub_zero, Complex.ofReal_zero, zero_mul, Complex.exp_zero, mul_one,
+      Complex.real_smul, Complex.ofReal_inv, map_mul, eval_sub, eval_X, eval_C, γ, k]
     ring
   have hnn' : ∀ t, 0 ≤ conj (γ t) ^ n * P.eval (γ t) := fun t ↦ by rw [hγ]; exact hnn _
   have hge : 0 ≤ (ζ : ℂ) * Complex.I * k 0 := by
@@ -256,7 +272,7 @@ private lemma hasOuterFactor_of_coeff_zero {n : ℕ}
   exact ⟨q, hq1.trans n.le_succ, hq2, fun z ↦ by rw [heq, hq3]⟩
 
 /-- A polynomial as in `reflect_map_conj_eq` with nonzero constant coefficient has a root `η`
-with `1 ≤ ‖η‖` such that `X - C η` and `X - C (conj η)⁻¹` both divide it, with product. -/
+with `1 ≤ ‖η‖` such that `P = (X - C η) * ((X - C (conj η)⁻¹) * R)` for a polynomial `R`. -/
 private lemma exists_eq_mul_root_pair {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2 * (n + 1))
     (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ (n + 1) * P.eval (z : ℂ)) (h0 : P.coeff 0 ≠ 0) :
     ∃ (η : ℂ) (R : ℂ[X]), 1 ≤ ‖η‖ ∧ P = (X - C η) * ((X - C (conj η)⁻¹) * R) := by
@@ -525,8 +541,9 @@ private lemma eval_mul_reflect_circle {n : ℕ} {q : ℂ[X]} (hq : q.natDegree �
 
 /-- **The Fejér–Riesz theorem.** A trigonometric polynomial `∑_{|k| ≤ n} a k z ^ k` that is
 nonnegative on the circle and not identically zero there is `‖q z‖ ^ 2` on the circle for exactly
-one polynomial `q` of degree at most `n` with no zero in the open unit disc and a positive
-constant coefficient. -/
+one polynomial `q` of degree at most `n` with no zero in the open unit disc and `q.coeff 0` real
+and positive. Nonnegativity and positivity in `ℂ` are those of the `ComplexOrder` scope: `0 ≤ c`
+means that `c` is real and nonnegative, `0 < c` that it is real and positive. -/
 theorem existsUnique_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
     (hnonneg : ∀ z : Circle, 0 ≤ ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k)
     (hne : ∃ z : Circle, ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k ≠ 0) :
@@ -540,12 +557,7 @@ theorem existsUnique_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
   refine eq_of_mul_reflect_eq n q' q hq'1 hq1 hq'2 hq2 ?_ ?_
   · rw [Complex.eq_coe_norm_of_nonneg hq3.le, Complex.conj_ofReal]
     exact mul_pos hq'3 (by exact_mod_cast norm_pos_iff.2 hq3.ne')
-  · suffices h : ∀ z : Circle, (q' * reflect n (q'.map (starRingEnd ℂ))).eval (z : ℂ) =
-        (q * reflect n (q.map (starRingEnd ℂ))).eval (z : ℂ) by
-      refine eq_of_infinite_eval_eq _ _ (infinite_range_circle.mono ?_)
-      rintro _ ⟨z, rfl⟩
-      exact h z
-    intro z
+  · refine eq_of_eval_circle_eq fun z ↦ ?_
     rw [eval_mul_reflect_circle hq'1, eval_mul_reflect_circle hq1, ← hq'4, ← hq4]
 
 end TauCeti
