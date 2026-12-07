@@ -101,19 +101,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [T2Space M] [CompactSpace M] {m k : ℕ}
   (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin m)) (hk : k + 1 + 0 = m)
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] [T2Space M] [CompactSpace M] in
-include o hk in
-/-- Top forms are closed: there are no nonzero forms above the top degree. -/
-private theorem mem_closedForms_top (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
-    φ ∈ closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) := by
-  have h := o.card_eq
-  rw [Fintype.card_fin] at h
-  rw [mem_closedForms_iff_mextDerivₗ_eq_zero]
-  refine Subtype.ext ?_
-  rw [mextDerivₗ_apply, mextDeriv_eq_zero_of_finrank_le (by omega) φ.val, ZeroMemClass.coe_zero]
-
 /-! ### The harmonic projection -/
 
 /-- **The harmonic projection** of smooth top forms on a compact oriented Riemannian manifold
@@ -124,7 +111,8 @@ def harmonicProjectionTop :
     SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1) →ₗ[ℝ] harmonicForms o hk :=
   (harmonicFormsEquivDeRhamCohomology o hk).symm.toLinearMap ∘ₗ
     deRhamCohomology.mk 𝓘(ℝ, CoordinateSpace n) (k + 1) ∘ₗ
-      LinearMap.codRestrict _ LinearMap.id (mem_closedForms_top o hk)
+      LinearMap.codRestrict _ LinearMap.id (mem_closedForms_of_finrank_le _
+        (o.card_eq.symm.trans_le (by rw [Fintype.card_fin]; omega)))
 
 /-- The inverse of the Hodge isomorphism sends the de Rham class of a top form to its harmonic
 projection. -/
@@ -134,8 +122,11 @@ theorem harmonicFormsEquivDeRhamCohomology_symm_mk_top
     (harmonicFormsEquivDeRhamCohomology o hk).symm
         (deRhamCohomology.mk 𝓘(ℝ, CoordinateSpace n) (k + 1) φ) =
       harmonicProjectionTop o hk φ := by
-  simp only [harmonicProjectionTop, LinearMap.comp_apply]
-  rfl
+  rw [harmonicProjectionTop, LinearMap.comp_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap]
+  -- `codRestrict` sends `↑φ` back to `φ`.
+  exact congrArg _ (congrArg _
+    (Subtype.ext ((LinearMap.codRestrict_apply _ _ _).trans (LinearMap.id_apply _)).symm))
 
 /-- **The harmonic projection of a top form represents its de Rham class.** -/
 theorem harmonicForms.toDeRhamCohomology_harmonicProjectionTop
@@ -151,10 +142,11 @@ theorem harmonicProjectionTop_eq_iff {φ : SmoothForm 𝓘(ℝ, CoordinateSpace 
     {η : harmonicForms o hk} :
     harmonicProjectionTop o hk φ = η ↔
       φ - η ∈ exactForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) := by
-  have h := harmonicForms.toDeRhamCohomology_harmonicProjectionTop o hk
-    ⟨φ, mem_closedForms_top o hk φ⟩
-  rw [← (harmonicForms.toDeRhamCohomology_injective o hk).eq_iff,
-    show harmonicForms.toDeRhamCohomology o hk (harmonicProjectionTop o hk φ) = _ from h,
+  have hφ : φ ∈ closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) :=
+    mem_closedForms_of_finrank_le _ (o.card_eq.symm.trans_le (by rw [Fintype.card_fin]; omega)) φ
+  have h := harmonicForms.toDeRhamCohomology_harmonicProjectionTop o hk ⟨φ, hφ⟩
+  rw [Subtype.coe_mk] at h
+  rw [← (harmonicForms.toDeRhamCohomology_injective o hk).eq_iff, h,
     harmonicForms.toDeRhamCohomology_apply, deRhamCohomology.mk_eq_mk_iff]
 
 /-- **A top form differs from its harmonic projection by an exact form.** -/
@@ -248,12 +240,12 @@ and exact top forms have integral zero. On a connected manifold, `H φ` is there
 multiple of the volume form with the same integral as `φ`. -/
 @[simp]
 theorem integralTopForm_harmonicProjectionTop
-    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (k + 1))) (hk : k + 1 + 0 = k + 1)
+    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (k + 1)))
     (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     integralTopForm o
-        (harmonicProjectionTop o hk φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)).val =
+        (harmonicProjectionTop o rfl φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)).val =
       integralTopForm o φ.val := by
-  obtain ⟨α, hα⟩ := (exactForms_succ _ k).le (sub_harmonicProjectionTop_mem_exactForms o hk φ)
+  obtain ⟨α, hα⟩ := (exactForms_succ _ k).le (sub_harmonicProjectionTop_mem_exactForms o rfl φ)
   have h := SmoothForm.integralTopFormₗ_mextDerivₗ_eq_zero o α
   rw [hα, map_sub, sub_eq_zero, SmoothForm.integralTopFormₗ_apply,
     SmoothForm.integralTopFormₗ_apply] at h
@@ -320,41 +312,17 @@ theorem eq_zero_of_hodgeLaplacian_eq_zero_of_harmonicProjectionTop_eq_zero
 
 /-! ### The Green operator -/
 
-/-- The Hodge Laplacian of top forms, restricted to the forms with zero harmonic projection. -/
-private def hodgeLaplacianKerTop :
-    LinearMap.ker (harmonicProjectionTop o hk) →ₗ[ℝ] LinearMap.ker (harmonicProjectionTop o hk) :=
-  (SmoothForm.hodgeLaplacian o hk).restrict fun β _ ↦
-    LinearMap.mem_ker.2 (harmonicProjectionTop_hodgeLaplacian o hk β)
-
-/-- The Hodge Laplacian is a linear automorphism of the top forms with zero harmonic
-projection. -/
-private theorem bijective_hodgeLaplacianKerTop :
-    Function.Bijective (hodgeLaplacianKerTop o hk) := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun β hβ ↦ Subtype.ext ?_, fun ψ ↦ ?_⟩
-  · exact eq_zero_of_hodgeLaplacian_eq_zero_of_harmonicProjectionTop_eq_zero o hk
-      (congrArg Subtype.val hβ) (LinearMap.mem_ker.1 β.property)
-  · -- A solution `β` of `Δβ = ψ`, corrected by its harmonic part `H β`.
-    obtain ⟨β, hβ⟩ := (range_hodgeLaplacian_eq_ker_harmonicProjectionTop o hk).ge ψ.property
-    refine ⟨⟨β - harmonicProjectionTop o hk β, LinearMap.mem_ker.2
-      (harmonicProjectionTop_sub_harmonicProjectionTop o hk β)⟩, Subtype.ext ?_⟩
-    simp [hodgeLaplacianKerTop, hβ]
-
-/-- The projection `φ ↦ φ - H φ` onto the top forms with zero harmonic projection. -/
-private def subHarmonicProjectionTop :
-    SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1) →ₗ[ℝ]
-      LinearMap.ker (harmonicProjectionTop o hk) :=
-  LinearMap.codRestrict _ (LinearMap.id - (harmonicForms o hk).subtype ∘ₗ
-    harmonicProjectionTop o hk) fun φ ↦ LinearMap.mem_ker.2 (by simp)
-
 /-- **The Green operator** of the Hodge Laplacian on smooth top forms of a compact oriented
 Riemannian manifold without boundary: `G φ` is the unique smooth top form with zero harmonic
-projection and `Δ (G φ) = φ - H φ` (`TauCeti.greenOperatorTop_eq_iff`). -/
+projection and `Δ (G φ) = φ - H φ` (`TauCeti.greenOperatorTop_eq_iff`). It is the Green operator
+`LinearMap.greenOperator` of `Δ` relative to the harmonic projection. -/
 def greenOperatorTop :
     SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1) →ₗ[ℝ]
       SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1) :=
-  (LinearMap.ker (harmonicProjectionTop o hk)).subtype ∘ₗ
-    (LinearEquiv.ofBijective _ (bijective_hodgeLaplacianKerTop o hk)).symm.toLinearMap ∘ₗ
-      subHarmonicProjectionTop o hk
+  (SmoothForm.hodgeLaplacian o hk).greenOperator (harmonicProjectionTop o hk)
+    (fun _ ↦ coe_harmonicProjectionTop_of_mem o hk)
+    (Submodule.ext fun φ ↦ LinearMap.mem_ker.trans (mem_harmonicForms o hk φ).symm)
+    (range_hodgeLaplacian_eq_ker_harmonicProjectionTop o hk)
 
 /-- **The Green operator inverts the Hodge Laplacian up to the harmonic part**:
 `Δ (G φ) = φ - H φ`. -/
@@ -362,16 +330,14 @@ def greenOperatorTop :
 theorem hodgeLaplacian_greenOperatorTop (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     SmoothForm.hodgeLaplacian o hk (greenOperatorTop o hk φ) =
       φ - harmonicProjectionTop o hk φ :=
-  congrArg Subtype.val
-    ((LinearEquiv.ofBijective _ (bijective_hodgeLaplacianKerTop o hk)).apply_symm_apply
-      (subHarmonicProjectionTop o hk φ))
+  LinearMap.apply_greenOperator _ _ _ _ _ φ
 
 /-- **The Green operator takes values orthogonal to the harmonic forms**: `H (G φ) = 0`. -/
 @[simp]
 theorem harmonicProjectionTop_greenOperatorTop
     (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     harmonicProjectionTop o hk (greenOperatorTop o hk φ) = 0 :=
-  LinearMap.mem_ker.1 (Submodule.coe_mem _)
+  LinearMap.mem_ker.1 (LinearMap.greenOperator_mem_ker _ _ _ _ _ φ)
 
 /-- **The Hodge decomposition `φ = H φ + Δ (G φ)` of a top form.** -/
 theorem harmonicProjectionTop_add_hodgeLaplacian_greenOperatorTop
@@ -385,33 +351,21 @@ harmonic projection and `Δβ = φ - H φ`. -/
 theorem greenOperatorTop_eq_iff {φ β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} :
     greenOperatorTop o hk φ = β ↔
       harmonicProjectionTop o hk β = 0 ∧
-        SmoothForm.hodgeLaplacian o hk β = φ - harmonicProjectionTop o hk φ := by
-  refine ⟨?_, fun ⟨hH, hΔ⟩ ↦ ?_⟩
-  · rintro rfl
-    exact ⟨harmonicProjectionTop_greenOperatorTop o hk φ, hodgeLaplacian_greenOperatorTop o hk φ⟩
-  · rw [← sub_eq_zero]
-    refine eq_zero_of_hodgeLaplacian_eq_zero_of_harmonicProjectionTop_eq_zero o hk ?_ ?_
-    · rw [map_sub, hodgeLaplacian_greenOperatorTop, hΔ, sub_self]
-    · rw [LinearMap.map_sub, harmonicProjectionTop_greenOperatorTop, hH, sub_self]
+        SmoothForm.hodgeLaplacian o hk β = φ - harmonicProjectionTop o hk φ :=
+  LinearMap.greenOperator_eq_iff _ _ _ _ _
 
 /-- **The Green operator inverts the Hodge Laplacian on the complement of the harmonic forms**:
 `G (Δ β) = β - H β`. -/
 @[simp]
 theorem greenOperatorTop_hodgeLaplacian (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     greenOperatorTop o hk (SmoothForm.hodgeLaplacian o hk β) =
-      β - harmonicProjectionTop o hk β := by
-  refine (greenOperatorTop_eq_iff o hk).2
-    ⟨harmonicProjectionTop_sub_harmonicProjectionTop o hk β, ?_⟩
-  simp
+      β - harmonicProjectionTop o hk β :=
+  LinearMap.greenOperator_apply_apply _ _ _ _ _ β
 
 /-- **The Green operator vanishes exactly on the harmonic forms.** -/
 theorem greenOperatorTop_eq_zero_iff {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} :
-    greenOperatorTop o hk φ = 0 ↔ φ ∈ harmonicForms o hk := by
-  rw [greenOperatorTop_eq_iff, map_zero, map_zero]
-  refine ⟨fun ⟨_, h⟩ ↦ ?_, fun hφ ↦ ⟨rfl, ?_⟩⟩
-  · rw [eq_comm, sub_eq_zero] at h
-    exact h ▸ Submodule.coe_mem _
-  · rw [coe_harmonicProjectionTop_of_mem o hk hφ, sub_self]
+    greenOperatorTop o hk φ = 0 ↔ φ ∈ harmonicForms o hk :=
+  LinearMap.greenOperator_eq_zero_iff _ _ _ _ _
 
 /-- The Green operator kills harmonic forms. -/
 @[simp]
@@ -421,16 +375,13 @@ theorem greenOperatorTop_coe (α : harmonicForms o hk) :
 
 /-- The kernel of the Green operator is the space of harmonic forms. -/
 theorem ker_greenOperatorTop : LinearMap.ker (greenOperatorTop o hk) = harmonicForms o hk :=
-  Submodule.ext fun _ ↦ greenOperatorTop_eq_zero_iff o hk
+  LinearMap.ker_greenOperator _ _ _ _ _
 
 /-- The range of the Green operator is the kernel of the harmonic projection, the exact top
 forms. -/
 theorem range_greenOperatorTop :
-    LinearMap.range (greenOperatorTop o hk) = LinearMap.ker (harmonicProjectionTop o hk) := by
-  refine le_antisymm ?_ fun β hβ ↦ ⟨SmoothForm.hodgeLaplacian o hk β, ?_⟩
-  · rintro _ ⟨φ, rfl⟩
-    exact harmonicProjectionTop_greenOperatorTop o hk φ
-  · simp [LinearMap.mem_ker.1 hβ]
+    LinearMap.range (greenOperatorTop o hk) = LinearMap.ker (harmonicProjectionTop o hk) :=
+  LinearMap.range_greenOperator _ _ _ _ _
 
 section Intermediate
 
@@ -494,6 +445,7 @@ theorem primitiveSelectorTop_coe (α : harmonicForms o hk) :
   rw [primitiveSelectorTop_apply, greenOperatorTop_coe, map_zero]
 
 /-- **The primitive selector of a top form**: `d (S φ) = dd*Gφ = Δ (G φ) = φ - H φ`. -/
+@[simp]
 theorem mextDerivₗ_primitiveSelectorTop (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     mextDerivₗ 𝓘(ℝ, CoordinateSpace n) k (primitiveSelectorTop o hk φ) =
       φ - harmonicProjectionTop o hk φ := by
