@@ -514,14 +514,12 @@ theorem exists_re_pos_and_valuation_eq_one {n : Type*} [Fintype n] (K : Matrix n
     refine ⟨fun v _ ↦ ?_, fun w _ ↦ ?_⟩
     · change 0 < (InfinitePlace.Completion.extensionEmbedding v 1).re
       simp
-    · -- `(1 : CompletionsAt E S) w` is `1` (`CompletionsAt.one_apply`).
-      change Valued.v (1 : w.val.adicCompletion E) = 1
+    · change Valued.v (1 : w.val.adicCompletion E) = 1 -- by `CompletionsAt.one_apply`
       exact map_one _)
   refine ⟨u, fun v ↦ by simpa using hu.1 v (Set.mem_univ v), fun w hw ↦ ?_⟩
   have h := hu.2 ⟨w, hw⟩ (Set.mem_univ _)
-  -- The component at `w` of the image of `x ∈ E` is its image in the completion at `w`
-  -- (`CompletionsAt.algebraMap_apply`).
-  change Valued.v (algebraMap E (w.adicCompletion E) (star u ⬝ᵥ K *ᵥ u)) = 1 at h
+  -- The component at `w` of the image of `x ∈ E` is its image in the completion at `w`.
+  change Valued.v (algebraMap E (w.adicCompletion E) _) = 1 at h -- `CompletionsAt.algebraMap_apply`
   rwa [algebraMap_adicCompletion, Function.comp_apply, valuedAdicCompletion_eq_valuation',
     Algebra.algebraMap_self_apply] at h
 
