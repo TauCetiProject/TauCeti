@@ -162,26 +162,6 @@ private lemma shortExact_mayerVietorisHom (hS : S.ShortExact) {K₁ K₂ K₃ K�
   ⟨mappingCone.shortExact_mapShortComplex _ (shortExact_sectionsShortComplex hS K₄)
     (shortExact_restrictionHom_target hS K₂ K₃), shortExact_sectionsShortComplex hS K₁⟩
 
-section Colimit
-
-variable [HasFilteredColimitsOfSize.{w, w} C] [AB5OfSize.{w, w} C] [WeaklyLocallyCompactSpace X]
-
-/-- Filtered colimits are exact, so the colimits of the sections of `S` over the compact
-neighbourhoods of `K` form a short exact sequence. -/
-private lemma shortExact_map_colimNhds (hS : S.ShortExact) (K : Compacts X) :
-    (S.map (colimNhds K)).ShortExact := by
-  let S' : ShortComplex ((K.compactNhds)ᵒᵖ ⥤ CochainComplex C ℤ) :=
-    ShortComplex.mk (Functor.whiskerLeft (Set.mono_coe K.compactNhds).functor.op S.f)
-      (Functor.whiskerLeft (Set.mono_coe K.compactNhds).functor.op S.g) (by
-        ext L : 2
-        simp [f_app_comp_g_app])
-  have hS' : S'.ShortExact := ShortComplex.shortExact_of_forall_evaluation S' fun L ↦
-    shortExact_sectionsShortComplex hS L.unop.val
-  exact ShortComplex.shortExact_of_iso (ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
-    (by simp) (by simp)) (hS'.map_of_exact colim)
-
-end Colimit
-
 end TopCat.KPresheaf
 
 /-! ### Two out of three -/
@@ -206,7 +186,7 @@ theorem exists_isColimit_quasiIso_desc_X₂ (K : Compacts X)
       _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
     ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₂)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K)) :=
-  ⟨_, colimit.isColimit _, quasiIso_τ₂ (colimNhdsHom K S) (shortExact_map_colimNhds hS K)
+  ⟨_, colimit.isColimit _, quasiIso_τ₂ (colimNhdsHom K S) (hS.map_of_exact (colimNhds K))
     (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₁ _)
     (quasiIso_desc_of_exists_isColimit h₃ _)⟩
 
@@ -220,7 +200,7 @@ theorem exists_isColimit_quasiIso_desc_X₁ (K : Compacts X)
       _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
     ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₁)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)) :=
-  ⟨_, colimit.isColimit _, quasiIso_τ₁ (colimNhdsHom K S) (shortExact_map_colimNhds hS K)
+  ⟨_, colimit.isColimit _, quasiIso_τ₁ (colimNhdsHom K S) (hS.map_of_exact (colimNhds K))
     (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₂ _)
     (quasiIso_desc_of_exists_isColimit h₃ _)⟩
 
@@ -234,7 +214,7 @@ theorem exists_isColimit_quasiIso_desc_X₃ (K : Compacts X)
       _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K))) :
     ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₃)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K)) :=
-  ⟨_, colimit.isColimit _, quasiIso_τ₃ (colimNhdsHom K S) (shortExact_map_colimNhds hS K)
+  ⟨_, colimit.isColimit _, quasiIso_τ₃ (colimNhdsHom K S) (hS.map_of_exact (colimNhds K))
     (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₁ _)
     (quasiIso_desc_of_exists_isColimit h₂ _)⟩
 

@@ -9,10 +9,10 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.Topology.Sheaves.KPresheaf
+public import TauCeti.Topology.Sets.Compacts
 import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
-import TauCeti.Topology.Sets.Compacts
 
 /-!
 # Kernels and cokernels of K-presheaves and the colimit axiom
@@ -43,6 +43,10 @@ along a morphism which is an isomorphism on stalks.
 
 * `TopCat.KPresheaf.isIso_colimit_desc_coconeOfCompacts_iff`: the colimit axiom at `K` holds
   exactly when its comparison map is an isomorphism.
+* `TopCat.KPresheaf.preservesFiniteColimits_colimNhds`: the colimit over the compact
+  neighbourhoods of `K` is right exact.
+* `TopCat.KPresheaf.preservesFiniteLimits_colimNhds`: it is left exact when filtered colimits are
+  exact.
 * `TopCat.KPresheaf.nonempty_isColimit_coconeOfCompacts_kernel`: the kernel of a morphism of
   K-presheaves satisfying the colimit axiom satisfies it, if filtered colimits are exact.
 * `TopCat.KPresheaf.nonempty_isColimit_coconeOfCompacts_cokernel`: so does the cokernel.
@@ -105,21 +109,15 @@ variable {X : TopCat.{w}} {C : Type u} [Category.{v} C] [Abelian C]
 
 /-- Restricting to the compact neighbourhoods of `K` and taking the colimit preserves finite
 limits, since the compact neighbourhoods of `K` form a filtered family. -/
-private lemma preservesFiniteLimits_colimNhds [AB5OfSize.{w, w} C] :
-    PreservesFiniteLimits (colimNhds (C := C) K) := by
-  have : PreservesFiniteLimits
-      ((Functor.whiskeringLeft _ _ C).obj (Set.mono_coe K.compactNhds).functor.op) :=
-    ⟨fun _ _ _ ↦ inferInstance⟩
-  exact comp_preservesFiniteLimits _ _
+instance preservesFiniteLimits_colimNhds [AB5OfSize.{w, w} C] :
+    PreservesFiniteLimits (colimNhds (C := C) K) :=
+  comp_preservesFiniteLimits _ _
 
 /-- Restricting to the compact neighbourhoods of `K` and taking the colimit preserves finite
 colimits. -/
-private lemma preservesFiniteColimits_colimNhds :
-    PreservesFiniteColimits (colimNhds (C := C) K) := by
-  have : PreservesFiniteColimits
-      ((Functor.whiskeringLeft _ _ C).obj (Set.mono_coe K.compactNhds).functor.op) :=
-    ⟨fun _ _ _ ↦ inferInstance⟩
-  exact comp_preservesFiniteColimits _ _
+instance preservesFiniteColimits_colimNhds :
+    PreservesFiniteColimits (colimNhds (C := C) K) :=
+  comp_preservesFiniteColimits _ _
 
 /-- **The colimit axiom passes to kernels.** If `F(K)` is the colimit of the values of `F` over
 the compact neighbourhoods of `K`, and likewise for `G`, then the same holds for the kernel of a
@@ -130,8 +128,6 @@ theorem nonempty_isColimit_coconeOfCompacts_kernel [AB5OfSize.{w, w} C]
     Nonempty (IsColimit ((kernel α).coconeOfCompacts K)) := by
   -- compare the left exact sequences `0 ⟶ ker α ⟶ F ⟶ G` after the colimit and at `K`
   let S := ShortComplex.kernelSequence α
-  have := preservesFiniteLimits_colimNhds (C := C) K
-  have := preservesFiniteColimits_colimNhds (C := C) K
   have : IsIso (colimNhdsHom K S).τ₂ := (isIso_colimit_desc_coconeOfCompacts_iff K _).2 hF
   have : IsIso (colimNhdsHom K S).τ₃ := (isIso_colimit_desc_coconeOfCompacts_iff K _).2 hG
   have : Mono (S.map (colimNhds K)).f := (colimNhds K).map_mono (kernel.ι α)
@@ -154,7 +150,6 @@ theorem nonempty_isColimit_coconeOfCompacts_cokernel
     Nonempty (IsColimit ((cokernel α).coconeOfCompacts K)) := by
   -- compare the right exact sequences `F ⟶ G ⟶ coker α ⟶ 0` after the colimit and at `K`
   let S := ShortComplex.cokernelSequence α
-  have := preservesFiniteColimits_colimNhds (C := C) K
   have : IsIso (colimNhdsHom K S).τ₁ := (isIso_colimit_desc_coconeOfCompacts_iff K _).2 hF
   have : IsIso (colimNhdsHom K S).τ₂ := (isIso_colimit_desc_coconeOfCompacts_iff K _).2 hG
   have : Epi (S.map (colimNhds K)).g := (colimNhds K).map_epi (cokernel.π α)
