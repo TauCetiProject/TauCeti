@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Grading
 
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.Data.Finsupp.Order
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.RankOne
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Strings
@@ -164,10 +165,7 @@ theorem weight_cartan_nonpos_of_halfSerreRemove_eq_zero_of_halfSerreRemoveRight_
   classical
   have hgeom (n : ℕ) : ∑ m ∈ Finset.range (n + 1), cartanBraiding D q i i ^ m ≠ 0 := by
     rw [cartanBraiding_self]
-    intro hsum
-    have h := geom_sum_mul ((q ^ D.symmetrizer i) ^ 2) (n + 1)
-    rw [hsum, zero_mul] at h
-    exact (ht.pow (by decide : 0 < 2)).pow_ne_one (Nat.succ_pos n) (sub_eq_zero.mp h.symm)
+    exact fun hsum => (ht.pow two_pos).pow_ne_one n.succ_pos (pow_eq_one_of_geom_sum_eq_zero hsum)
   have hc : x ∈ halfSerreStringSubalgebra D q i := by
     rw [← Subalgebra.mem_toSubmodule, toSubmodule_halfSerreStringSubalgebra hfac i hgeom]
     exact LinearMap.mem_ker.mpr hR
