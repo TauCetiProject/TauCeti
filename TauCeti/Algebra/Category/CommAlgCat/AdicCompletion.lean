@@ -139,7 +139,7 @@ theorem adicCompletionHomEquiv_apply (hI : I.FG) (A B : CommAlgCat.{w} R)
 /-- Composing the canonical completion map with the inverse of `adicCompletionHomEquiv` recovers
 the original morphism. -/
 @[simp]
-theorem adicCompletionHomEquiv_symm_comp (hI : I.FG) (A B : CommAlgCat.{w} R)
+theorem adicCompletionOf_app_comp_adicCompletionHomEquiv_symm (hI : I.FG) (A B : CommAlgCat.{w} R)
     [IsAdicComplete (I.map (algebraMap R B)) B] (f : A ⟶ B) :
     (adicCompletionOf.{u, w} R I).app A ≫ (adicCompletionHomEquiv R I hI A B).symm f = f :=
   (adicCompletionHomEquiv R I hI A B).apply_symm_apply f
@@ -151,7 +151,8 @@ theorem adicCompletionHomEquiv_symm_apply_of (hI : I.FG) (A B : CommAlgCat.{w} R
     [IsAdicComplete (I.map (algebraMap R B)) B] (f : A ⟶ B) (x : A) :
     ((adicCompletionHomEquiv R I hI A B).symm f).hom
       (AdicCompletion.of (I.map (algebraMap R A)) A x) = f.hom x := by
-  have h := congrArg (fun h : A ⟶ B ↦ h.hom x) (adicCompletionHomEquiv_symm_comp R I hI A B f)
+  have h := congrArg (fun h : A ⟶ B ↦ h.hom x)
+    (adicCompletionOf_app_comp_adicCompletionHomEquiv_symm R I hI A B f)
   rw [hom_comp, AlgHom.comp_apply, adicCompletionOf_app_hom] at h
   exact h
 
@@ -187,7 +188,7 @@ noncomputable def adicCompletionAdj (hI : I.FG) :
           ObjectProperty.homMk_hom, ObjectProperty.lift_map]
         rw [Equiv.apply_symm_apply, adicCompletionHomEquiv_apply,
           ← (adicCompletionOf.{u, w} R I).naturality_assoc f,
-          adicCompletionHomEquiv_symm_comp, Functor.id_map]
+          adicCompletionOf_app_comp_adicCompletionHomEquiv_symm, Functor.id_map]
       homEquiv_naturality_right := fun {A B B'} f g ↦ by
         simp only [Equiv.coe_fn_mk, ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.ι_map]
         rw [adicCompletionHomEquiv_apply, adicCompletionHomEquiv_apply, Category.assoc] }
@@ -362,14 +363,7 @@ theorem AdicCompleteAlg.completedExtendRestrictScalarsAdj_homEquiv_apply_hom (hI
       ).hom x = f.hom.hom (AdicCompletion.of _ _ (1 ⊗ₜ[R] x)) := by
   rw [AdicCompleteAlg.completedExtendRestrictScalarsAdj,
     Adjunction.restrictFullyFaithful_homEquiv_apply]
-  suffices h :
-      ((CommAlgCat.completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).unit.app A.obj).hom x =
-        AdicCompletion.of _ _ (1 ⊗ₜ[R] x) by
-    simp [h]
-  rw [← Adjunction.homEquiv_id]
-  simpa using
-    CommAlgCat.completedExtendRestrictScalarsAdj_homEquiv_apply_hom.{u, v, w} R S I hI A.obj _
-      (𝟙 _) x
+  simp [CommAlgCat.completedExtendRestrictScalarsAdj_unit_app_hom.{u, v, w} R S I hI A.obj x]
 
 /-- Evaluation of the inverse hom-set equivalence of
 `AdicCompleteAlg.completedExtendRestrictScalarsAdj`. -/
