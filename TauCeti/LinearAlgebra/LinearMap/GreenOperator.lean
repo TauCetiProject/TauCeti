@@ -51,6 +51,16 @@ variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V] {p : Submodule R V
   (Δ : V →ₗ[R] V) (H : V →ₗ[R] p) (hH : ∀ x ∈ p, (H x : V) = x) (hker : ker Δ = p)
   (hrange : range Δ = ker H)
 
+include hH in
+/-- `H` is idempotent: `H (H x) = H x`. -/
+private theorem retraction_apply_retraction (x : V) : H (H x) = H x :=
+  Subtype.ext (hH _ (H x).property)
+
+include hker in
+/-- `Δ` vanishes on the image of `H`: `Δ (H x) = 0`. -/
+private theorem apply_retraction (x : V) : Δ (H x) = 0 :=
+  mem_ker.1 (hker.ge (H x).property)
+
 /-- `Δ`, restricted to the kernel of `H`. -/
 private def restrictKer : ker H →ₗ[R] ker H :=
   Δ.restrict fun β _ ↦ hrange.le (mem_range_self Δ β)
@@ -65,16 +75,13 @@ private theorem bijective_restrictKer : Function.Bijective (restrictKer Δ H hra
     rw [← hH β hβp, mem_ker.1 β.property, Submodule.coe_zero, Submodule.coe_zero]
   · -- A solution `β` of `Δβ = ψ`, corrected by its component `H β ∈ ker Δ`.
     obtain ⟨β, hβ⟩ := hrange.ge ψ.property
-    refine ⟨⟨β - H β, mem_ker.2 (by rw [map_sub, Subtype.ext (hH _ (H β).property), sub_self])⟩,
-      Subtype.ext ?_⟩
-    have hHβ : Δ (H β) = 0 := mem_ker.1 (hker.ge (H β).property)
-    simp only [restrictKer, coe_restrict_apply, map_sub, hHβ, sub_zero, hβ]
+    refine ⟨⟨β - H β, mem_ker.2 (by simp [retraction_apply_retraction H hH])⟩, Subtype.ext ?_⟩
+    simp only [restrictKer, coe_restrict_apply, map_sub, apply_retraction Δ H hker, sub_zero, hβ]
 
 /-- The projection `φ ↦ φ - H φ` onto the kernel of `H`. -/
 private def subRetraction : V →ₗ[R] ker H :=
   codRestrict _ (LinearMap.id - p.subtype ∘ₗ H) fun φ ↦
-    mem_ker.2 (by rw [LinearMap.sub_apply, map_sub, comp_apply, Submodule.subtype_apply,
-      Subtype.ext (hH _ (H φ).property), id_apply, sub_self])
+    mem_ker.2 (by simp [retraction_apply_retraction H hH])
 
 /-- **The Green operator** of a linear endomorphism `Δ` with kernel `p`, relative to a linear
 retraction `H` onto `p` whose kernel is the range of `Δ`: `G φ` is the unique vector with
@@ -120,11 +127,9 @@ theorem greenOperator_eq_iff {φ β : V} :
 @[simp]
 theorem greenOperator_apply_apply (β : V) :
     Δ.greenOperator H hH hker hrange (Δ β) = β - H β := by
-  have hHβ : Δ (H β) = 0 := mem_ker.1 (hker.ge (H β).property)
   refine (greenOperator_eq_iff Δ H hH hker hrange).2
-    ⟨by rw [map_sub, Subtype.ext (hH _ (H β).property), sub_self], ?_⟩
-  rw [map_sub, hHβ, sub_zero, mem_ker.1 (hrange.le (mem_range_self Δ β)), Submodule.coe_zero,
-    sub_zero]
+    ⟨by simp [retraction_apply_retraction H hH], ?_⟩
+  simp [apply_retraction Δ H hker, mem_ker.1 (hrange.le (mem_range_self Δ β))]
 
 /-- **The Green operator vanishes exactly on the kernel of `Δ`.** -/
 theorem greenOperator_eq_zero_iff {φ : V} : Δ.greenOperator H hH hker hrange φ = 0 ↔ φ ∈ p := by
