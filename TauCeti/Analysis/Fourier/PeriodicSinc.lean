@@ -10,6 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.Algebra.Order.Round
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
@@ -42,11 +44,19 @@ summing its `r`-th power over the translates `ξ = t + m` gives `H_r(t)`.
   even, so `C_r` is also the infimum of `H_r` over all of `ℝ` (`TauCeti.sincLower_eq_iInf`).
 * `TauCeti.sincPeriodicSum_one_half_right`: at the half period,
   `H_r(1 / 2) = 2 (2 / π) ^ r ∑_{n ≥ 0} (2 n + 1) ^ (-r)`.
+* `TauCeti.sincPeriodicSum_one_half_le`, `TauCeti.sincLower_eq_sincPeriodicSum_one_half`: for every
+  real `r ≥ 2`, `H_r` is smallest at the half period, so `C_r = H_r(1 / 2)`. The proof pairs the
+  index `m` with `-(m + 1)`: for `m ≥ 1` the pair sums of `H₂` are largest at `t = 1 / 2`, while all
+  of them add up to `H₂ = 1`, and the tangent lines of `x ↦ x ^ (r / 2)` turn this into the
+  comparison of the `H_r`. This follows Gijswijt and van Neerven.
 
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces, Volume I*,
   Chapter 2, on Fourier type and the passage between `ℝᵈ` and the torus.
+* D. Gijswijt and J. van Neerven, *The paper ‘On the constant in a transference inequality for
+  the vector-valued Fourier transform’ revisited*, arXiv:2601.15454, for the minimum of `H_r` at
+  the half period (Proposition 0.1 and Lemma 1.4).
 -/
 
 public section
@@ -288,5 +298,151 @@ theorem sincLower_le_one {r : ℝ} (hr : r ≠ 0) : sincLower r ≤ 1 :=
 @[simp]
 theorem sincLower_two : sincLower 2 = 1 := by
   simp [sincLower_eq_iInf]
+
+
+/-! ### The minimum at the half period
+
+For `r ≥ 2` the infimum `C_r` is attained at `t = 1 / 2`. Write `h(y) = sinc (π y) ^ 2` and pair
+the index `m ≥ 0` with `-(m + 1)`. The pair sums `s_m(t) = h(t + m) + h(t - (m + 1))` add up to
+`H₂(t) = 1`, and for `m ≥ 1` each `s_m` is largest at `t = 1 / 2` on `[0, 1]`. At `t = 1 / 2` both
+members of a pair equal `c_m = h(1 / 2 + m)`, and `c_m ≤ c_0`. With `ρ = r / 2 ≥ 1`, the tangent
+line of `x ↦ x ^ ρ` at `c_m` gives
+`h(t + m) ^ ρ + h(t - (m + 1)) ^ ρ ≥ 2 c_m ^ ρ + ρ c_m ^ (ρ - 1) (s_m(t) - 2 c_m)`. Replacing the
+slope by `ρ c_0 ^ (ρ - 1)` only lowers the right side, since `s_m(t) ≤ 2 c_m` for `m ≥ 1`, and the
+replaced terms sum to `ρ c_0 ^ (ρ - 1) (H₂(t) - H₂(1 / 2)) = 0`.
+-/
+
+/-- The square of `sinc` at the half-integer `1 / 2 + m`. -/
+private theorem sinc_pi_mul_one_half_add_natCast_sq (m : ℕ) :
+    sinc (π * (1 / 2 + m)) ^ 2 = (2 / π) ^ 2 / (2 * m + 1) ^ 2 := by
+  have h := Real.abs_sinc_pi_mul_one_half_add_intCast m
+  push_cast at h
+  rw [abs_of_pos (by positivity : (0 : ℝ) < 2 * m + 1)] at h
+  rw [← sq_abs, h, mul_pow, inv_pow, ← div_eq_mul_inv]
+
+/-- `h(1 / 2 - (m + 1)) = h(1 / 2 + m)`, since `sinc` is even. -/
+private theorem sinc_pi_mul_one_half_sub_sq (m : ℕ) :
+    sinc (π * (1 / 2 - (m + 1))) ^ 2 = sinc (π * (1 / 2 + m)) ^ 2 := by
+  rw [← sinc_neg]
+  ring_nf
+
+/-- The polynomial inequality behind `sinc_pi_mul_add_sq_add_sinc_pi_mul_sub_sq_le`: for `m ≥ 1`,
+`8 (t + m)² (m + 1 - t)² - 4 t (1 - t) ((t + m)² + (m + 1 - t)²) (2 m + 1)²` is `8 (t - 1 / 2)²`
+times a nonnegative factor. -/
+private theorem four_mul_mul_one_sub_mul_le {m : ℝ} (hm : 1 ≤ m) (t : ℝ) :
+    4 * t * (1 - t) * ((t + m) ^ 2 + (m + 1 - t) ^ 2) * (2 * m + 1) ^ 2 ≤
+      8 * (t + m) ^ 2 * (m + 1 - t) ^ 2 := by
+  have hE : 0 ≤ 4 * (m + 1 / 2) ^ 4 - 3 * (m + 1 / 2) ^ 2 := by
+    have : 9 / 4 ≤ (m + 1 / 2) ^ 2 := by nlinarith
+    nlinarith [mul_nonneg (by positivity : (0 : ℝ) ≤ (m + 1 / 2) ^ 2)
+      (by linarith : (0 : ℝ) ≤ 4 * (m + 1 / 2) ^ 2 - 3)]
+  rw [← sub_nonneg, show 8 * (t + m) ^ 2 * (m + 1 - t) ^ 2 -
+      4 * t * (1 - t) * ((t + m) ^ 2 + (m + 1 - t) ^ 2) * (2 * m + 1) ^ 2 =
+      8 * (t - 1 / 2) ^ 2 * (4 * (m + 1 / 2) ^ 4 - 3 * (m + 1 / 2) ^ 2 +
+        4 * (t - 1 / 2) ^ 2 * (m + 1 / 2) ^ 2 + (t - 1 / 2) ^ 2) by ring]
+  exact mul_nonneg (by positivity) (add_nonneg (add_nonneg hE (by positivity)) (by positivity))
+
+/-- For `m ≥ 1` and `t ∈ [0, 1]`, the pair sum `h(t + m) + h(t - (m + 1))` is at most its value
+`2 h(1 / 2 + m)` at the half period. -/
+private theorem sinc_pi_mul_add_sq_add_sinc_pi_mul_sub_sq_le {m : ℕ} (hm : m ≠ 0) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) :
+    sinc (π * (t + m)) ^ 2 + sinc (π * (t - (m + 1))) ^ 2 ≤ 2 * sinc (π * (1 / 2 + m)) ^ 2 := by
+  obtain ⟨ht₀, ht₁⟩ := ht
+  have hm₁ : (1 : ℝ) ≤ m := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hm
+  have ha : 0 < t + m := by linarith
+  have hb : 0 < m + 1 - t := by linarith
+  -- Both sines are `± sin (π t)`.
+  have hsa : Real.sin (π * (t + m)) ^ 2 = Real.sin (π * t) ^ 2 := by
+    rw [show π * (t + m) = π * t + m * π by ring, Real.sin_add_nat_mul_pi]
+    simp [mul_pow, ← pow_mul]
+  have hsb : Real.sin (π * (t - (m + 1))) ^ 2 = Real.sin (π * t) ^ 2 := by
+    rw [show π * (t - (m + 1)) = π * t - ((m + 1 : ℕ) : ℝ) * π by push_cast; ring,
+      Real.sin_sub_nat_mul_pi]
+    simp [mul_pow, ← pow_mul]
+  rw [sinc_of_ne_zero (mul_ne_zero pi_ne_zero ha.ne'),
+    sinc_of_ne_zero (mul_ne_zero pi_ne_zero (by linarith : t - (m + 1) ≠ 0)),
+    sinc_pi_mul_one_half_add_natCast_sq, div_pow, div_pow, hsa, hsb, mul_pow, mul_pow,
+    show (t - (m + 1)) ^ 2 = (m + 1 - t) ^ 2 by ring]
+  -- Clear the denominators.
+  rw [div_add_div _ _ (by positivity) (by positivity), mul_div_assoc',
+    div_le_div_iff₀ (by positivity) (by positivity)]
+  -- Bound `sin (π t) ^ 2` by `4 t (1 - t)`, then clear the common factor `π ^ 2`.
+  have h := (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
+    (sin_pi_mul_sq_le_four_mul_mul_one_sub ht₀ ht₁) (by positivity)) (by positivity)).trans
+    (four_mul_mul_one_sub_mul_le hm₁ t)
+  rw [show 2 * (2 / π) ^ 2 * (π ^ 2 * (t + m) ^ 2 * (π ^ 2 * (m + 1 - t) ^ 2)) =
+    π ^ 2 * (8 * (t + m) ^ 2 * (m + 1 - t) ^ 2) by field_simp; ring]
+  linear_combination mul_le_mul_of_nonneg_left h (sq_nonneg π)
+
+/-- The comparison of the `m`-th pair at `t ∈ [0, 1]` with the pair at the half period, for
+`ρ ≥ 1`: the tangent lines of `x ↦ x ^ ρ` at `c_m = h(1 / 2 + m)`, with the common slope
+`ρ c_0 ^ (ρ - 1)`, stay below `h(t + m) ^ ρ + h(t - (m + 1)) ^ ρ`. -/
+private theorem pair_rpow_add_mul_sub_le {ρ : ℝ} (hρ : 1 ≤ ρ) (m : ℕ) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) :
+    (sinc (π * (1 / 2 + m)) ^ 2) ^ ρ + (sinc (π * (1 / 2 - (m + 1))) ^ 2) ^ ρ +
+        ρ * ((2 / π) ^ 2) ^ (ρ - 1) *
+          ((sinc (π * (t + m)) ^ 2 + sinc (π * (t - (m + 1))) ^ 2) -
+            (sinc (π * (1 / 2 + m)) ^ 2 + sinc (π * (1 / 2 - (m + 1))) ^ 2)) ≤
+      (sinc (π * (t + m)) ^ 2) ^ ρ + (sinc (π * (t - (m + 1))) ^ 2) ^ ρ := by
+  rw [sinc_pi_mul_one_half_sub_sq]
+  set c := sinc (π * (1 / 2 + m)) ^ 2
+  set a := sinc (π * (t + m)) ^ 2
+  set b := sinc (π * (t - (m + 1))) ^ 2
+  have hc : c = (2 / π) ^ 2 / (2 * m + 1) ^ 2 := sinc_pi_mul_one_half_add_natCast_sq m
+  have hc₀ : 0 < c := by rw [hc]; positivity
+  have ha := Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow hρ (sq_nonneg _) hc₀.le (u := a)
+  have hb := Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow hρ (sq_nonneg _) hc₀.le (u := b)
+  -- Lowering the slope from `ρ c_m ^ (ρ - 1)` to `ρ c_0 ^ (ρ - 1)` only lowers the tangent sum.
+  have hslope : ρ * ((2 / π) ^ 2) ^ (ρ - 1) * (a + b - (c + c)) ≤
+      ρ * c ^ (ρ - 1) * (a + b - (c + c)) := by
+    rcases eq_or_ne m 0 with rfl | hm
+    · rw [hc]
+      norm_num
+    have hab : a + b - (c + c) ≤ 0 := by
+      have := sinc_pi_mul_add_sq_add_sinc_pi_mul_sub_sq_le hm ht
+      linarith
+    have hcc : c ^ (ρ - 1) ≤ ((2 / π) ^ 2) ^ (ρ - 1) := by
+      refine Real.rpow_le_rpow hc₀.le ?_ (by linarith)
+      rw [hc]
+      refine div_le_self (by positivity) (one_le_pow₀ ?_)
+      have : (0 : ℝ) ≤ m := m.cast_nonneg
+      linarith
+    exact mul_le_mul_of_nonpos_right
+      (mul_le_mul_of_nonneg_left hcc (by linarith)) hab
+  linarith
+
+/-- **The half-period minimum.** For `r ≥ 2` the periodized sum `H_r` is smallest at the half
+period: `H_r(1 / 2) ≤ H_r(t)` for every real `t`. -/
+theorem sincPeriodicSum_one_half_le {r : ℝ} (hr : 2 ≤ r) (t : ℝ) :
+    sincPeriodicSum r (1 / 2) ≤ sincPeriodicSum r t := by
+  obtain ⟨y, ⟨hy₀, hy₁⟩, hty⟩ := (sincPeriodicSum_periodic r).exists_mem_Ico₀ one_pos t
+  rw [hty]
+  set ρ := r / 2 with hρ_def
+  have hρ : 1 ≤ ρ := by linarith
+  have hpow (x : ℝ) : |x| ^ r = (x ^ 2) ^ ρ := by
+    rw [← sq_abs, ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg x), hρ_def]
+    congr 1
+    ring
+  -- Pair the index `m` with `-(m + 1)` in the series of `H_r` and of `H₂ = 1`.
+  have hH (s : ℝ) : HasSum (fun m : ℕ ↦ (sinc (π * (s + m)) ^ 2) ^ ρ +
+      (sinc (π * (s - (m + 1))) ^ 2) ^ ρ) (sincPeriodicSum r s) := by
+    convert (hasSum_sincPeriodicSum (r := r) (by linarith) s).nat_add_neg_add_one using 2 with m
+    simp only [hpow, Int.cast_natCast, Int.cast_neg, Int.cast_add, Int.cast_one, sub_eq_add_neg]
+  have hP (s : ℝ) : HasSum (fun m : ℕ ↦ sinc (π * (s + m)) ^ 2 +
+      sinc (π * (s - (m + 1))) ^ 2) 1 := by
+    convert (hasSum_sinc_pi_mul_add_intCast_sq s).nat_add_neg_add_one using 2 with m
+    simp only [Int.cast_natCast, Int.cast_neg, Int.cast_add, Int.cast_one, sub_eq_add_neg]
+  have h := ((hH (1 / 2)).add (((hP y).sub (hP (1 / 2))).mul_left
+    (ρ * ((2 / π) ^ 2) ^ (ρ - 1))))
+  rw [sub_self, mul_zero, add_zero] at h
+  exact hasSum_le (fun m ↦ pair_rpow_add_mul_sub_le hρ m ⟨hy₀, hy₁.le⟩) h (hH y)
+
+/-- For `r ≥ 2` the infimum `C_r` of the periodized sum is its value at the half period,
+`C_r = H_r(1 / 2) = 2 (2 / π) ^ r ∑_{n ≥ 0} (2 n + 1) ^ (-r)`
+(see `TauCeti.sincPeriodicSum_one_half_right`). -/
+theorem sincLower_eq_sincPeriodicSum_one_half {r : ℝ} (hr : 2 ≤ r) :
+    sincLower r = sincPeriodicSum r (1 / 2) :=
+  le_antisymm (sincLower_le_sincPeriodicSum r _)
+    (le_sincLower_iff.2 (sincPeriodicSum_one_half_le hr))
 
 end TauCeti

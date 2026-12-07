@@ -22,7 +22,8 @@ Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`, and the 
 on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a sin² θ` is
 positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
 `1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
-`[0, π / 2]`. Cosine is positive strictly between two
+`[0, π / 2]`, and `sin (π t) ^ 2 ≤ 4 t (1 - t)` on `[0, 1]`
+(`TauCeti.sin_pi_mul_sq_le_four_mul_mul_one_sub`). Cosine is positive strictly between two
 angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`). On
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
 Every open interval of length greater than `π` contains a zero of cosine
@@ -280,6 +281,21 @@ theorem exists_abs_sub_int_lt_of_cos_lt {x r : ℝ} (hr₀ : 0 ≤ r)
 theorem le_pi_div_two_mul_sin {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ ≤ π / 2) : θ ≤ π / 2 * sin θ := by
   calc θ = π / 2 * (2 / π * θ) := by field_simp
     _ ≤ π / 2 * sin θ := by gcongr; exact mul_le_sin h0 h1
+
+/-- Jordan's inequality about the midpoint `1 / 2` gives `sin (π t) ^ 2 ≤ 4 t (1 - t)` for
+`t ∈ [0, 1]`, with equality at `t = 0, 1 / 2, 1`. -/
+theorem sin_pi_mul_sq_le_four_mul_mul_one_sub {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) :
+    sin (π * t) ^ 2 ≤ 4 * t * (1 - t) := by
+  have ht : |t - 1 / 2| ≤ 1 / 2 := abs_le.mpr ⟨by linarith, by linarith⟩
+  have hJ := mul_abs_le_abs_sin (x := π * (t - 1 / 2)) (by
+    rw [abs_mul, abs_of_pos pi_pos]
+    nlinarith [pi_pos])
+  rw [abs_mul, abs_of_pos pi_pos, ← mul_assoc, div_mul_cancel₀ _ pi_ne_zero] at hJ
+  have hJ2 : (2 * |t - 1 / 2|) ^ 2 ≤ sin (π * (t - 1 / 2)) ^ 2 := by
+    rw [← sq_abs (sin _)]
+    exact pow_le_pow_left₀ (by positivity) hJ 2
+  rw [show π * t = π * (t - 1 / 2) + π / 2 by ring, sin_add_pi_div_two, cos_sq']
+  nlinarith [sq_abs (t - 1 / 2)]
 
 /-- **The parameters of the hyperbolic law of cosines.** Positive angles `α, β` and `γ ≥ 0` with
 `α + β + γ < π` determine `K` with `K sin α sin β = cos α cos β + cos γ` and `t > 1` with
