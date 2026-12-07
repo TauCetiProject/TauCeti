@@ -88,7 +88,8 @@ private theorem sqrtPosPart_apply_eq_spectralIntegral_apply {A : H →ₗ.[ℂ] 
   LinearPMap.congr_fun hA.sqrtPosPart_eq_spectralIntegral x.property
     (sqrtPosPart_mem_spectralIntegral_domain hA x)
 
-private theorem sqrtPosPart_eq_spectralIntegral_ofReal {A : H →ₗ.[ℂ] H}
+/-- The full root is the spectral integral of the real square-root multiplier. -/
+theorem _root_.IsSelfAdjoint.sqrtPosPart_eq_spectralIntegral_ofReal {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) :
     A.sqrtPosPart hA = (A.spectralPVM hA).spectralIntegral
       (fun t ↦ (Real.sqrt (max t 0) : ℂ))
@@ -101,7 +102,7 @@ private theorem sqrtPosPart_eq_spectralIntegral_ofReal {A : H →ₗ.[ℂ] H}
 /-- The positive-part square root is self-adjoint for every self-adjoint operator. -/
 theorem _root_.IsSelfAdjoint.isSelfAdjoint_sqrtPosPart {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) : IsSelfAdjoint (A.sqrtPosPart hA) := by
-  rw [sqrtPosPart_eq_spectralIntegral_ofReal hA]
+  rw [hA.sqrtPosPart_eq_spectralIntegral_ofReal]
   exact (A.spectralPVM hA).isSelfAdjoint_spectralIntegral_ofReal
     (measurable_id.max measurable_const).sqrt
 
@@ -119,7 +120,7 @@ theorem _root_.IsSelfAdjoint.inner_sqrtPosPart_apply {A : H →ₗ.[ℂ] H}
 theorem _root_.IsSelfAdjoint.re_inner_sqrtPosPart_apply_nonneg {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (x : (A.sqrtPosPart hA).domain) :
     0 ≤ (inner ℂ (A.sqrtPosPart hA x) (x : H)).re := by
-  have he := sqrtPosPart_eq_spectralIntegral_ofReal hA
+  have he := hA.sqrtPosPart_eq_spectralIntegral_ofReal
   have hx : (x : H) ∈ ((A.spectralPVM hA).spectralIntegral
       (fun t ↦ (Real.sqrt (max t 0) : ℂ))
       (Complex.continuous_ofReal.measurable.comp
@@ -138,7 +139,7 @@ theorem _root_.IsSelfAdjoint.adjointComp_sqrtPosPart_eq_spectralIntegral_max
     (A.sqrtPosPart hA).adjointComp = (A.spectralPVM hA).spectralIntegral
       (fun t ↦ ((max t 0 : ℝ) : ℂ))
       (Complex.continuous_ofReal.measurable.comp (measurable_id.max measurable_const)) := by
-  rw [sqrtPosPart_eq_spectralIntegral_ofReal hA]
+  rw [hA.sqrtPosPart_eq_spectralIntegral_ofReal]
   refine ((A.spectralPVM hA).adjointComp_spectralIntegral_ofReal
     (measurable_id.max measurable_const).sqrt).trans ?_
   apply (A.spectralPVM hA).spectralIntegral_congr_ae _ _
