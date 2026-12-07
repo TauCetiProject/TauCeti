@@ -118,6 +118,7 @@ All declarations except `TauCeti.localCone` and its membership lemmas are in the
 * `exists_localCone_eq_add_range_weightMomentMap`, `TauCeti.mem_localCone_of_forall_eq_zero`:
   `C_x` is the annihilator of `𝔤_x` plus the cone spanned by the negatives of extensions to `𝔤`
   of the weights of characters of `G_x`; in particular it contains the annihilator.
+* `TauCeti.smul_mem_localCone`: `C_x` is closed under multiplication by nonnegative scalars.
 * `convex_range`, `isPreconnected_preimage_singleton`: the image of the moment map on a compact
   preconnected manifold is convex and its fibres are connected;
   `convex_range_toContinuousLinearMap` and `isPreconnected_preimage_singleton_toContinuousLinearMap`
@@ -192,6 +193,23 @@ theorem mem_localCone_of_forall_eq_zero {μ : M → Module.Dual ℝ (GroupLieAlg
     (hν : ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x, ν ξ = 0) :
     ν ∈ localCone I' μ x :=
   ⟨0, fun ξ hξ ↦ by simp [hν ξ hξ]⟩
+
+/-- **The local cone is a cone.** A nonnegative multiple `t • ν` of a covector `ν` of the local
+cone at `x` lies in the local cone: if the tangent vector `v` gives `ν`, then `√t • v` gives
+`t • ν`, the Hessians being quadratic in the tangent vector. -/
+theorem smul_mem_localCone {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} {x : M}
+    {ν : StrongDual ℝ E} (hν : ν ∈ localCone I' μ x) {t : ℝ} (ht : 0 ≤ t) :
+    t • ν ∈ localCone I' μ x := by
+  obtain ⟨v, hv⟩ := mem_localCone_iff.1 hν
+  refine mem_localCone_iff.2 ⟨Real.sqrt t • v, fun ξ hξ ↦ ?_⟩
+  have hH : criticalHessian I' (fun y ↦ μ y ξ) x (Real.sqrt t • v) (Real.sqrt t • v) =
+      t * criticalHessian I' (fun y ↦ μ y ξ) x v v := by
+    simp only [map_smul, smul_apply, smul_eq_mul]
+    rw [← mul_assoc, Real.mul_self_sqrt ht]
+  rw [hH, mul_div_assoc, ← hv ξ hξ]
+  -- `(t • ν) ξ` is `t * ν ξ` by the definition of the pointwise action; `smul_apply` cannot be
+  -- rewritten here because `ξ` lies in `GroupLieAlgebra I G`, a synonym of the domain `E` of `ν`.
+  rfl
 
 end LocalCone
 
