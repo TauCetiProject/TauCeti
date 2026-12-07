@@ -12,6 +12,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.RealComplexification
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification
+import TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition
 
 /-!
 # The cokernel of a real elliptic differential operator and real elliptic complexes
@@ -80,7 +81,10 @@ which meet trivially (`LinearMap.IsFormalAdjoint.disjoint_range_ker`), so it van
 (`TauCeti.IsSectionElliptic.finiteDimensional_ker_quotient_range`). These are the real forms of the
 smooth Hodge theory of complex elliptic complexes of
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge`, here with no
-common order of `P` and `Q` and no condition on them beyond the ellipticity of `Δ`.
+common order of `P` and `Q` and no condition on them beyond the ellipticity of `Δ`. Both are
+instances of the linear algebra of `TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition`
+(`LinearMap.ker_eq_range_sup_ker_inf_ker_of_codisjoint`,
+`LinearMap.kerQuotientRangeEquivOfCodisjoint`).
 
 ## Main results
 
@@ -341,8 +345,8 @@ include hμ in
 finite measure `μ` having a smooth positive density, let `P : Γ(V) → Γ(W)` and `Q : Γ(W) → Γ(U)`
 be real operators between bundles with Riemannian metrics, with formal adjoints `P'` and `Q'` for
 `μ` and the metrics, such that the Laplacian `Δ = P P' + Q' Q` at `W` is an elliptic differential
-operator. Then `Γ(W) = Δ Γ(W) ⊕ (ker P' ⊓ ker Q)`: the Poisson equation `Δ w = f` has a smooth
-solution exactly when `f` is orthogonal to the harmonic sections, those killed by `P'` and `Q`. -/
+operator. Then `Γ(W) = Δ Γ(W) ⊕ (ker P' ⊓ ker Q)`: every smooth section `f` of `W` is `Δ w + h`
+for a smooth section `w` and a unique harmonic section `h`, killed by `P'` and `Q`. -/
 theorem isCompl_range_comp_add_comp_ker_inf_ker (hΔe : IsSectionElliptic ⟨_, hΔ⟩)
     (hPP' : P.IsFormalAdjoint P' μ) (hQQ' : Q.IsFormalAdjoint Q' μ) :
     IsCompl (LinearMap.range (P ∘ₗ P' + Q' ∘ₗ Q)) (LinearMap.ker P' ⊓ LinearMap.ker Q) := by
@@ -374,15 +378,9 @@ and an element of the range of `Q'`. This is the real form of
 `TauCeti.IsSectionClassicalElliptic.range_sup_ker_inf_ker_sup_range_eq_top`. -/
 theorem range_sup_ker_inf_ker_sup_range_eq_top (hΔe : IsSectionElliptic ⟨_, hΔ⟩)
     (hPP' : P.IsFormalAdjoint P' μ) (hQQ' : Q.IsFormalAdjoint Q' μ) :
-    LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) ⊔ LinearMap.range Q' = ⊤ := by
-  refine eq_top_iff.2 fun f _ ↦ ?_
-  -- Write `f = Δ w + h` with `h` harmonic and expand `Δ w = P (P' w) + Q' (Q w)`.
-  obtain ⟨_, ⟨w, rfl⟩, h, hh, rfl⟩ := Submodule.mem_sup.1
-    ((isCompl_range_comp_add_comp_ker_inf_ker hμ hΔ hΔe hPP' hQQ').sup_eq_top ▸
-      Submodule.mem_top (x := f))
-  rw [LinearMap.add_apply, add_right_comm]
-  exact add_mem (Submodule.mem_sup_left (Submodule.add_mem_sup ⟨_, rfl⟩ hh))
-    (Submodule.mem_sup_right ⟨_, rfl⟩)
+    LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) ⊔ LinearMap.range Q' = ⊤ :=
+  LinearMap.range_sup_ker_inf_ker_sup_range_eq_top_of_codisjoint
+    (isCompl_range_comp_add_comp_ker_inf_ker hμ hΔ hΔe hPP' hQQ').codisjoint
 
 include hμ in
 /-- **Closed smooth sections of a real elliptic complex are exact up to harmonic ones.** Under the
@@ -392,43 +390,13 @@ hypotheses of `TauCeti.IsSectionElliptic.isCompl_range_comp_add_comp_ker_inf_ker
 `TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`. -/
 theorem ker_eq_range_sup_ker_inf_ker (hΔe : IsSectionElliptic ⟨_, hΔ⟩)
     (hPP' : P.IsFormalAdjoint P' μ) (hQQ' : Q.IsFormalAdjoint Q' μ) (hQP : Q ∘ₗ P = 0) :
-    LinearMap.ker Q = LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := G)
+    LinearMap.ker Q = LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) :=
+  haveI := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  haveI := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := G)
     (V := W)
-  refine le_antisymm (fun f hf ↦ ?_) (sup_le (LinearMap.range_le_ker_iff.2 hQP) inf_le_right)
-  obtain ⟨_, ⟨w, rfl⟩, h, hh, hwh⟩ := Submodule.mem_sup.1
-    ((isCompl_range_comp_add_comp_ker_inf_ker hμ hΔ hΔe hPP' hQQ').sup_eq_top ▸
-      Submodule.mem_top (x := f))
-  -- `Q' (Q w) = f - P (P' w) - h` lies in the range of `Q'` and in `ker Q`, so it vanishes.
-  have hQw : Q' (Q w) = 0 := by
-    refine Submodule.disjoint_def.1 hQQ'.symm.disjoint_range_ker _ ⟨_, rfl⟩ ?_
-    have hQPw : Q (P (P' w)) = 0 := by simpa using LinearMap.congr_fun hQP (P' w)
-    have hf' : Q f = 0 := hf
-    rw [← hwh] at hf'
-    simpa [LinearMap.mem_ker, hQPw, LinearMap.mem_ker.1 (Submodule.mem_inf.1 hh).2] using hf'
-  rw [← hwh, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, hQw, add_zero]
-  exact Submodule.add_mem_sup ⟨_, rfl⟩ hh
-
-include hμ in
-/-- Under the hypotheses of `TauCeti.IsSectionElliptic.ker_eq_range_sup_ker_inf_ker`, inside
-`ker Q` the range of `P` and the smooth harmonic sections are complementary. -/
-private theorem isCompl_comap_range_comap_ker_inf_ker (hΔe : IsSectionElliptic ⟨_, hΔ⟩)
-    (hPP' : P.IsFormalAdjoint P' μ) (hQQ' : Q.IsFormalAdjoint Q' μ) (hQP : Q ∘ₗ P = 0) :
-    IsCompl ((LinearMap.range P).comap (LinearMap.ker Q).subtype)
-      ((LinearMap.ker P' ⊓ LinearMap.ker Q).comap (LinearMap.ker Q).subtype) := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := G)
-    (V := W)
-  have hker := ker_eq_range_sup_ker_inf_ker hμ hΔ hΔe hPP' hQQ' hQP
-  refine ⟨Submodule.disjoint_def.2 fun x hx hx' ↦ Subtype.ext ?_, codisjoint_iff.2 ?_⟩
-  · exact Submodule.disjoint_def.1 hPP'.disjoint_range_ker _ hx hx'.1
-  · refine eq_top_iff.2 fun x _ ↦ ?_
-    have hx : (x : Cₛ^∞⟮I₀; G, W⟯) ∈ LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) :=
-      hker ▸ x.property
-    obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1 hx
-    exact Submodule.mem_sup.2 ⟨⟨y, LinearMap.range_le_ker_iff.2 hQP hy⟩, hy, ⟨z, hz.2⟩, hz,
-      Subtype.ext hyz⟩
+  LinearMap.ker_eq_range_sup_ker_inf_ker_of_codisjoint
+    (isCompl_range_comp_add_comp_ker_inf_ker hμ hΔ hΔe hPP' hQQ').codisjoint
+    hQQ'.symm.disjoint_range_ker hQP
 
 include hμ in
 /-- **The smooth cohomology of a real elliptic complex is represented by harmonic sections.** Under
@@ -441,9 +409,12 @@ noncomputable def kerQuotientRangeEquiv (hΔe : IsSectionElliptic ⟨_, hΔ⟩)
     (hPP' : P.IsFormalAdjoint P' μ) (hQQ' : Q.IsFormalAdjoint Q' μ) (hQP : Q ∘ₗ P = 0) :
     (LinearMap.ker Q ⧸ (LinearMap.range P).comap (LinearMap.ker Q).subtype) ≃ₗ[ℝ]
       ↥(LinearMap.ker P' ⊓ LinearMap.ker Q) :=
-  (Submodule.quotientEquivOfIsCompl _ _
-    (isCompl_comap_range_comap_ker_inf_ker hμ hΔ hΔe hPP' hQQ' hQP)).trans
-    (Submodule.comapSubtypeEquivOfLe inf_le_right)
+  haveI := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  haveI := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := G)
+    (V := W)
+  LinearMap.kerQuotientRangeEquivOfCodisjoint
+    (isCompl_range_comp_add_comp_ker_inf_ker hμ hΔ hΔe hPP' hQQ').codisjoint
+    hPP'.disjoint_range_ker hQQ'.symm.disjoint_range_ker hQP
 
 /-- The isomorphism `TauCeti.IsSectionElliptic.kerQuotientRangeEquiv` sends the class of a smooth
 harmonic section to itself: its inverse sends a smooth section `h` of `W` with `P' h = 0` and
@@ -454,8 +425,7 @@ theorem kerQuotientRangeEquiv_symm_apply (hΔe : IsSectionElliptic ⟨_, hΔ⟩)
     (h : ↥(LinearMap.ker P' ⊓ LinearMap.ker Q)) :
     (kerQuotientRangeEquiv hμ hΔ hΔe hPP' hQQ' hQP).symm h =
       Submodule.Quotient.mk ⟨h, (Submodule.mem_inf.1 h.property).2⟩ := by
-  rw [kerQuotientRangeEquiv, LinearEquiv.symm_trans_apply,
-    Submodule.quotientEquivOfIsCompl_symm_apply, Submodule.comapSubtypeEquivOfLe_symm_apply]
+  rw [kerQuotientRangeEquiv, LinearMap.kerQuotientRangeEquivOfCodisjoint_symm_apply]
 
 /-- **The harmonic representative of a smooth cohomology class.** The isomorphism
 `TauCeti.IsSectionElliptic.kerQuotientRangeEquiv` sends the class of a smooth section `f` of `W`
@@ -465,10 +435,8 @@ theorem sub_kerQuotientRangeEquiv_mk_mem_range (hΔe : IsSectionElliptic ⟨_, h
     (f : LinearMap.ker Q) :
     (f : Cₛ^∞⟮I₀; G, W⟯) - (kerQuotientRangeEquiv hμ hΔ hΔe hPP' hQQ' hQP
       (Submodule.Quotient.mk f) : Cₛ^∞⟮I₀; G, W⟯) ∈ LinearMap.range P := by
-  have h := (kerQuotientRangeEquiv hμ hΔ hΔe hPP' hQQ' hQP).symm_apply_apply
-    (Submodule.Quotient.mk f)
-  rw [kerQuotientRangeEquiv_symm_apply, eq_comm, Submodule.Quotient.eq] at h
-  exact h
+  rw [kerQuotientRangeEquiv]
+  exact LinearMap.sub_kerQuotientRangeEquivOfCodisjoint_mk_mem_range _ _ _ hQP f
 
 include hμ in
 /-- **The smooth cohomology of a real elliptic complex is finite-dimensional.** Under the
