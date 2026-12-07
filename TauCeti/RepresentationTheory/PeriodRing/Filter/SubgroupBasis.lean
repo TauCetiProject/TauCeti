@@ -144,9 +144,7 @@ theorem periodComparisonFilter_surjective_iff_exists_subgroup [Module.Finite B (
       ∃ i, p i ∧ Function.Surjective (periodComparison B (ρ.comp (H i).subtype) E) := by
   simp only [← LinearMap.range_eq_top, range_periodComparisonFilter_eq_biSup B E hl ρ]
   refine ⟨fun h ↦ ?_, fun ⟨i, hi, h⟩ ↦ eq_top_iff.mpr (h.ge.trans (le_iSup₂_of_le i hi le_rfl))⟩
-  have : Nonempty {i // p i} := by
-    obtain ⟨i, hi, -⟩ := hl.mem_iff.mp Filter.univ_mem
-    exact ⟨⟨i, hi⟩⟩
+  have : Nonempty {i // p i} := let ⟨i, hi⟩ := hl.ex_mem; ⟨⟨i, hi⟩⟩
   have hdir : Directed (· ≤ ·)
       (fun i : {i // p i} ↦ LinearMap.range (periodComparison B (ρ.comp (H i.val).subtype) E)) := by
     rintro ⟨i, hi⟩ ⟨j, hj⟩
