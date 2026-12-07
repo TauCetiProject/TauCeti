@@ -14,11 +14,10 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 /-!
 # Positive combinations of two exponentials
 
-For exponents `β₁ < 0 < β₂` the function `g t = A e^{β₁ t} + B e^{β₂ t}` with `A, B > 0` is
-strictly convex and tends to `+∞` in both directions, so its sublevel set `{g ≤ 1}` is a closed
-interval. Conversely every closed interval `[c₁, c₂]` arises this way: for `c₁ < c₂` the constants
-solve `g c₁ = g c₂ = 1`, and for `c₁ = c₂` they make `g` tangent to `1` at `c₁`. These functions are
-the likelihood-ratio thresholds of two-sided tests in one-parameter exponential families.
+For exponents `β₁ < 0 < β₂` and real endpoints `c₁`, `c₂`, there are `A, B > 0` such that
+`g t = A e^{β₁ t} + B e^{β₂ t}` satisfies `g ≤ 1` on `[c₁, c₂]` and `g ≥ 1` off `(c₁, c₂)`.
+These functions are the likelihood-ratio thresholds of two-sided tests in one-parameter
+exponential families.
 
 ## Main results
 
@@ -51,8 +50,7 @@ theorem convexOn_mul_exp_add_mul_exp {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (
 
 /-- **Two-sided exponential thresholds.** For exponents `β₁ < 0 < β₂` and real `c₁`, `c₂` there
 are `A, B > 0` such that `g t = A e^{β₁ t} + B e^{β₂ t}` satisfies `g ≤ 1` on `[c₁, c₂]` and
-`g ≥ 1` off `(c₁, c₂)`. For `c₁ < c₂` the constants solve `g c₁ = g c₂ = 1`; for `c₁ = c₂` they
-make `g` tangent to `1` at `c₁`; for `c₂ < c₁` the interval is empty. -/
+`g ≥ 1` off `(c₁, c₂)`. -/
 theorem exists_mul_exp_add_mul_exp_le_one_of_mem_Icc {β₁ β₂ : ℝ} (hβ₁ : β₁ < 0) (hβ₂ : 0 < β₂)
     (c₁ c₂ : ℝ) :
     ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ ∀ t,

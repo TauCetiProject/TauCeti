@@ -90,13 +90,11 @@ theorem integral_exponentialFamilyMeasure_eq_div (g : X → ℝ) :
   simp only [smul_eq_mul]
   ring
 
-/-- The integral of a real observable under an exponential-family measure is its reference
-integral against the density `e^{⟪η, T⟫} / ∫ e^{⟪η, T⟫} dν`. -/
-theorem integral_exponentialFamilyMeasure_eq_integral_mul (g : X → ℝ) :
-    ∫ x, g x ∂exponentialFamilyMeasure ν T η =
-      ∫ x, g x * (exp ⟪η, T x⟫ / ∫ y, exp ⟪η, T y⟫ ∂ν) ∂ν := by
-  rw [exponentialFamilyMeasure_def, integral_tilted]
-  simp only [smul_eq_mul, mul_comm]
+/-- Outside the natural parameter space, the exponential-family measure is zero. -/
+@[simp]
+theorem exponentialFamilyMeasure_of_notMem_naturalParameterSpace
+    (hη : η ∉ naturalParameterSpace ν T) : exponentialFamilyMeasure ν T η = 0 := by
+  rw [exponentialFamilyMeasure_def, tilted_of_not_integrable (mt mem_naturalParameterSpace.mpr hη)]
 
 /-- The density `e^{⟪η, T⟫} / ∫ e^{⟪η, T⟫} dν` of the exponential-family measure is integrable
 under the reference measure (off the natural parameter space it is the junk value `0`). -/
@@ -296,9 +294,8 @@ exponential family is the zero measure outside it. -/
 theorem frequently_exponentialFamilyMeasure_eq_zero {T : X → ℝ} {η₀ : ℝ}
     (h : η₀ ∉ interior (naturalParameterSpace ν T)) :
     ∃ᶠ η in 𝓝[≠] η₀, exponentialFamilyMeasure ν T η = 0 := by
-  refine Frequently.mono ?_ fun η (hη : η ∉ naturalParameterSpace ν T) ↦ by
-    rw [mem_naturalParameterSpace] at hη
-    rw [exponentialFamilyMeasure_def, tilted_of_not_integrable hη]
+  refine Frequently.mono ?_ fun η hη ↦
+    exponentialFamilyMeasure_of_notMem_naturalParameterSpace hη
   by_contra hS
   simp only [not_frequently, not_not] at hS
   refine h ?_

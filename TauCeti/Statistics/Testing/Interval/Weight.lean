@@ -9,7 +9,8 @@ public import TauCeti.Probability.Quantile
 public import TauCeti.Statistics.Experiments.Tests
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Ioo
+import Mathlib.Probability.HasLaw
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 
 /-!
 # Interval weights and windows of quantile levels
@@ -54,14 +55,6 @@ open MeasureTheory MeasureTheory.Measure Set
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- Change of variables by inverse transform sampling: `∫ g dμ = ∫_{(0, 1)} g (Q v) dv`. -/
-private theorem integral_eq_setIntegral_comp_quantile (μ : Measure ℝ) [IsProbabilityMeasure μ]
-    {g : ℝ → ℝ} (hg : AEStronglyMeasurable g μ) :
-    ∫ t, g t ∂μ = ∫ v in Ioo 0 1, g (μ.quantile v) := by
-  have h := integral_map (μ := volume.restrict (Ioo (0 : ℝ) 1))
-    (measurable_quantile μ).aemeasurable (f := g) (by rwa [map_quantile_volume_Ioo μ])
-  rwa [map_quantile_volume_Ioo μ] at h
 
 /-- A level set `{v ∈ (0, 1) | Q v = c}` of the quantile function is measurable. -/
 private theorem measurableSet_Ioo_inter_quantile_preimage (μ : Measure ℝ) (c : ℝ) :
@@ -142,8 +135,7 @@ private theorem intervalTest_quantile_mul_eq_indicator (μ : Measure ℝ) {a b v
 `a, b ∈ (0, 1)`, there are `γ₁, γ₂ ∈ [0, 1]` such that the interval test
 `t ↦ intervalTest t (Q a) (Q b) γ₁ γ₂` (equal to `1` on `(Q a, Q b)`, to `γ₁` at `Q a`, to `γ₂` at
 `Q b ≠ Q a` and to `0` elsewhere) integrates every `μ`-integrable `ψ` like the window `(a, b)` of
-levels: `∫ intervalTest t (Q a) (Q b) γ₁ γ₂ · ψ t dμ = ∫_{(a, b)} ψ (Q v) dv`. The weights can
-be taken to be the fraction of the levels of the atom at each endpoint that the window covers. -/
+levels: `∫ intervalTest t (Q a) (Q b) γ₁ γ₂ · ψ t dμ = ∫_{(a, b)} ψ (Q v) dv`. -/
 theorem exists_integral_intervalTest_mul_eq_setIntegral_quantile (μ : Measure ℝ)
     [IsProbabilityMeasure μ] {a b : ℝ} (ha1 : a ∈ Ioo 0 1) (hb1 : b ∈ Ioo 0 1) :
     ∃ γ₁ γ₂ : ℝ, γ₁ ∈ Icc 0 1 ∧ γ₂ ∈ Icc 0 1 ∧ ∀ ψ : ℝ → ℝ, Integrable ψ μ →
@@ -163,7 +155,8 @@ theorem exists_integral_intervalTest_mul_eq_setIntegral_quantile (μ : Measure �
   have hψQ : IntegrableOn (fun v ↦ ψ (μ.quantile v)) (Ioo 0 1) :=
     ((measurePreserving_quantile μ).integrable_comp hψ.1).2 hψ
   have hmap : ∫ t, I t * ψ t ∂μ = ∫ v in Ioo 0 1, I (μ.quantile v) * ψ (μ.quantile v) :=
-    integral_eq_setIntegral_comp_quantile μ (hIt.measurable.aestronglyMeasurable.mul hψ.1)
+    ((measurePreserving_quantile μ).hasLaw.integral_comp
+      (hIt.measurable.aestronglyMeasurable.mul hψ.1)).symm
   have hwin : ∫ v in Ioo a b, ψ (μ.quantile v) =
       ∫ v in Ioo 0 1, (Ioo a b).indicator (fun v ↦ ψ (μ.quantile v)) v := by
     rw [setIntegral_indicator measurableSet_Ioo, Ioo_inter_Ioo, max_eq_right ha1.1.le,
@@ -195,9 +188,7 @@ theorem exists_integral_intervalTest_mul_eq_setIntegral_quantile (μ : Measure �
 
 /-- **Windows of quantile levels.** For a probability law `μ` on `ℝ` with quantile function `Q`, a
 nondecreasing `μ`-integrable `f` and `α ∈ [0, 1)`, some window `(a, a + α)` of levels inside
-`(0, 1)` satisfies `∫_{(a, a + α)} f (Q v) dv = α ∫ f dμ`. When `f ∘ Q` is not almost everywhere
-constant on `(0, 1)`, this is the intermediate value theorem: the window integral is continuous
-in `a`, below `α ∫ f dμ` at `a = 0` and above it at `a = 1 − α`. -/
+`(0, 1)` satisfies `∫_{(a, a + α)} f (Q v) dv = α ∫ f dμ`. -/
 theorem exists_setIntegral_comp_quantile_eq_mul (μ : Measure ℝ) [IsProbabilityMeasure μ]
     {f : ℝ → ℝ} (hf : Monotone f) (hfi : Integrable f μ) {α : ℝ} (hα : α ∈ Ico 0 1) :
     ∃ a, 0 < a ∧ a + α < 1 ∧
@@ -205,7 +196,7 @@ theorem exists_setIntegral_comp_quantile_eq_mul (μ : Measure ℝ) [IsProbabilit
   set h : ℝ → ℝ := fun v ↦ f (μ.quantile v)
   have hmp := measurePreserving_quantile μ
   have hh : IntegrableOn h (Ioo 0 1) := (hmp.integrable_comp hfi.1).2 hfi
-  have hm : ∫ t, f t ∂μ = ∫ v in Ioo 0 1, h v := integral_eq_setIntegral_comp_quantile μ hfi.1
+  have hm : ∫ t, f t ∂μ = ∫ v in Ioo 0 1, h v := (hmp.hasLaw.integral_comp hfi.1).symm
   by_cases hnc : ∃ c, ∀ᵐ v ∂volume.restrict (Ioo (0 : ℝ) 1), h v = c
   · -- `f ∘ Q` is almost everywhere constant: every window works, e.g. the centred one.
     obtain ⟨c, hc⟩ := hnc
@@ -223,17 +214,19 @@ theorem exists_setIntegral_comp_quantile_eq_mul (μ : Measure ℝ) [IsProbabilit
   · exact ⟨1 / 2, by norm_num, by norm_num, by simp⟩
   have hα' : α ∈ Ioo 0 1 := ⟨hα0, hα.2⟩
   have hmono : MonotoneOn h (Ioo 0 1) := hf.comp_monotoneOn (monotoneOn_quantile μ)
-  set h' := (Ioo (0 : ℝ) 1).indicator h
-  have hi (x y : ℝ) : IntervalIntegrable h' volume x y :=
-    ((integrable_indicator_iff measurableSet_Ioo).2 hh).intervalIntegrable
-  set H : ℝ → ℝ := fun u ↦ (∫ v in (0 : ℝ)..(u + α), h' v) - ∫ v in (0 : ℝ)..u, h' v
+  set H : ℝ → ℝ := fun u ↦
+    (∫ v in (0 : ℝ)..(u + α), h v ∂volume.restrict (Ioo 0 1)) -
+      ∫ v in (0 : ℝ)..u, h v ∂volume.restrict (Ioo 0 1)
   have hHc : Continuous H :=
-    ((intervalIntegral.continuous_primitive hi 0).comp (continuous_id.add continuous_const)).sub
-      (intervalIntegral.continuous_primitive hi 0)
+    ((hh.continuous_primitive 0).comp (continuous_id.add continuous_const)).sub
+      (hh.continuous_primitive 0)
   have hHeq (u : ℝ) (hu : 0 ≤ u) (hu1 : u + α ≤ 1) : H u = ∫ v in Ioo u (u + α), h v := by
     simp only [H]
-    rw [intervalIntegral.integral_interval_sub_left (hi _ _) (hi _ _),
-      intervalIntegral_indicator_Ioo_eq_setIntegral hu (by linarith [hα0]) hu1]
+    rw [intervalIntegral.integral_interval_sub_left
+      (Integrable.intervalIntegrable hh) (Integrable.intervalIntegrable hh),
+      intervalIntegral.integral_of_le (by linarith [hα0] : u ≤ u + α),
+      integral_Ioc_eq_integral_Ioo, Measure.restrict_restrict measurableSet_Ioo,
+      inter_eq_left.2 (Ioo_subset_Ioo hu hu1)]
   have hH0 : H 0 < α * ∫ t, f t ∂μ := by
     rw [hHeq 0 le_rfl (by linarith [hα.2]), zero_add, hm]
     exact setIntegral_Ioo_lt_mul_of_monotoneOn hh hmono hnc hα'

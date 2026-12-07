@@ -71,41 +71,39 @@ theorem integral_le_of_exponentialFamily_neyman_pearson {θ ζ₁ ζ₂ : ℝ}
   · simp
   by_cases hθ : θ ∈ naturalParameterSpace ν T
   swap
-  · rw [mem_naturalParameterSpace] at hθ
-    simp only [exponentialFamilyMeasure_def, tilted_of_not_integrable hθ, integral_zero_measure,
-      le_refl]
+  · simp only [exponentialFamilyMeasure_of_notMem_naturalParameterSpace hθ,
+      integral_zero_measure, le_refl]
   set p : ℝ → X → ℝ := fun s x ↦ exp ⟪s, T x⟫ / ∫ y, exp ⟪s, T y⟫ ∂ν with hp
   set Z : ℝ → ℝ := fun s ↦ ∫ y, exp ⟪s, T y⟫ ∂ν with hZ
+  have hZθ : 0 < Z θ := integral_exp_pos (mem_naturalParameterSpace.mp hθ)
+  have hZζ₁ : 0 < Z ζ₁ := integral_exp_pos (mem_naturalParameterSpace.mp hζ₁)
+  have hZζ₂ : 0 < Z ζ₂ := integral_exp_pos (mem_naturalParameterSpace.mp hζ₂)
   -- Change of reference parameter for the densities.
-  have hch (ζ : ℝ) (hζ : ζ ∈ naturalParameterSpace ν T) (K : ℝ) (x : X) :
+  have hch (ζ : ℝ) (hZζ : 0 < Z ζ) (K : ℝ) (x : X) :
       K * (Z ζ / Z θ) * p ζ x = p θ x * (K * exp ((ζ - θ) * T x)) := by
-    have hZζ := (integral_exp_pos (mem_naturalParameterSpace.mp hζ)).ne'
-    have hZθ := (integral_exp_pos (mem_naturalParameterSpace.mp hθ)).ne'
-    simp only [hp, hZ]
+    simp only [hp, hZ] at hZζ hZθ ⊢
     rw [show ⟪ζ, T x⟫ = ⟪θ, T x⟫ + (ζ - θ) * T x by simp only [Real.inner_apply]; ring, exp_add]
-    field_simp
-  rw [integral_exponentialFamilyMeasure_eq_integral_mul,
-    integral_exponentialFamilyMeasure_eq_integral_mul]
+    field_simp [hZζ.ne', hZθ.ne']
+  simp only [exponentialFamilyMeasure_def, integral_tilted, smul_eq_mul, mul_comm _ (ψ _),
+    mul_comm _ (φ _)]
   have hf (i : Fin 2) : Integrable (![p ζ₁, p ζ₂] i) ν := by
     fin_cases i
     exacts [integrable_exp_inner_div_integral ν T ζ₁, integrable_exp_inner_div_integral ν T ζ₂]
   refine integral_le_of_generalized_neyman_pearson (ι := Fin 2) ν (p θ) ![p ζ₁, p ζ₂]
     ![K₁ * (Z ζ₁ / Z θ), K₂ * (Z ζ₂ / Z θ)] (integrable_exp_inner_div_integral ν T θ) hf
     φ ψ (fun i ↦ hφ.integrable_mul (hf i)) hψ (ae_of_all _ fun x ↦ ?_) ?_
-  · simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hch ζ₁ hζ₁,
-      hch ζ₂ hζ₂, ← mul_add]
+  · simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hch ζ₁ hZζ₁,
+      hch ζ₂ hZζ₂, ← mul_add]
     have hpos : 0 < p θ x :=
-      div_pos (exp_pos _) (integral_exp_pos (mem_naturalParameterSpace.mp hθ))
+      div_pos (exp_pos _) hZθ
     exact ⟨fun h ↦ (hthr x).1 (by simpa using (mul_lt_iff_lt_one_right hpos).1 h),
       fun h ↦ (hthr x).2 (by simpa using (lt_mul_iff_one_lt_right hpos).1 h)⟩
   · have hZ₁ : 0 ≤ Z ζ₁ / Z θ :=
-      div_nonneg (integral_exp_pos (mem_naturalParameterSpace.mp hζ₁)).le
-        (integral_exp_pos (mem_naturalParameterSpace.mp hθ)).le
+      div_nonneg hZζ₁.le hZθ.le
     have hZ₂ : 0 ≤ Z ζ₂ / Z θ :=
-      div_nonneg (integral_exp_pos (mem_naturalParameterSpace.mp hζ₂)).le
-        (integral_exp_pos (mem_naturalParameterSpace.mp hθ)).le
-    rw [integral_exponentialFamilyMeasure_eq_integral_mul,
-      integral_exponentialFamilyMeasure_eq_integral_mul] at h₁ h₂
+      div_nonneg hZζ₂.le hZθ.le
+    simp only [exponentialFamilyMeasure_def, integral_tilted, smul_eq_mul,
+      mul_comm _ (ψ _), mul_comm _ (φ _)] at h₁ h₂
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
     have e₁ := mul_le_mul_of_nonneg_right h₁ hZ₁
     have e₂ := mul_le_mul_of_nonneg_right h₂ hZ₂
@@ -139,8 +137,7 @@ theorem integral_le_size_of_exponentialFamily_neyman_pearson {θ ζ₁ ζ₂ : �
     rw [hφ.integral_one_sub, hζα, integral_const, probReal_univ, one_smul]
   by_cases hθ : θ ∈ naturalParameterSpace ν T
   swap
-  · rw [mem_naturalParameterSpace] at hθ
-    rw [exponentialFamilyMeasure_def, tilted_of_not_integrable hθ, integral_zero_measure]
+  · rw [exponentialFamilyMeasure_of_notMem_naturalParameterSpace hθ, integral_zero_measure]
     exact hα.1
   have key := integral_le_of_exponentialFamily_neyman_pearson hζ₁ hζ₂ K₁ K₂ hφ.one_sub hconst
     (fun x ↦ ⟨fun h ↦ by rw [(hthr x).1 h, sub_zero], fun h ↦ by rw [(hthr x).2 h, sub_self]⟩)

@@ -8,6 +8,7 @@ module
 public import TauCeti.Statistics.ExponentialFamily.Basic
 public import TauCeti.Statistics.Experiments.Tests
 
+import Mathlib.Probability.HasLaw
 import TauCeti.Analysis.SpecialFunctions.Exp.TwoExponentials
 import TauCeti.Statistics.Testing.Interval.Weight
 import TauCeti.Statistics.Testing.NeymanPearson.ExponentialFamily
@@ -29,7 +30,7 @@ gives a window that carries the fraction `α` of it
 the level follow from the generalized Neyman–Pearson lemma in exponential families
 (`TauCeti.integral_le_of_exponentialFamily_neyman_pearson`,
 `TauCeti.integral_le_size_of_exponentialFamily_neyman_pearson`), with the likelihood-ratio threshold
-`A e^{β₁ t} + B e^{β₂ t} ≤ 1` exactly on `[c₁, c₂]`
+`A e^{β₁ t} + B e^{β₂ t} ≤ 1` on `[c₁, c₂]` and `≥ 1` off `(c₁, c₂)`
 (`Real.exists_mul_exp_add_mul_exp_le_one_of_mem_Icc`).
 
 ## Main results
@@ -53,6 +54,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Set
+open scoped RealInnerProductSpace
 
 namespace TauCeti
 
@@ -69,36 +71,35 @@ private theorem exists_intervalTest_integral_eq [NeZero ν] (hT : Measurable T) 
       ∫ x, intervalTest (T x) c₁ c₂ γ₁ γ₂ ∂exponentialFamilyMeasure ν T η₁ = α ∧
       ∫ x, intervalTest (T x) c₁ c₂ γ₁ γ₂ ∂exponentialFamilyMeasure ν T η₂ = α := by
   have := isProbabilityMeasure_exponentialFamilyMeasure hη₁
-  set P₁ := exponentialFamilyMeasure ν T η₁
+  set P₁ := exponentialFamilyMeasure ν T η₁ with hP₁
   set μ₁ := P₁.map T
-  set Z₁ := ∫ y, exp (η₁ * T y) ∂ν with hZ₁d
-  set Z₂ := ∫ y, exp (η₂ * T y) ∂ν with hZ₂d
-  obtain ⟨hZ₁, hZ₂⟩ : 0 < Z₁ ∧ 0 < Z₂ := by
-    have := And.intro (integral_exp_pos (mem_naturalParameterSpace.mp hη₁))
-      (integral_exp_pos (mem_naturalParameterSpace.mp hη₂))
-    simpa only [Real.inner_apply] using this
+  set d : X → ℝ := fun x ↦ (η₂ - η₁) * T x
+  have hsum (x : X) : ⟪η₁, T x⟫ + d x = ⟪η₂, T x⟫ := by
+    simp only [d, Real.inner_apply]
+    ring
+  have hd : Integrable (fun x ↦ exp (d x)) P₁ := by
+    rw [hP₁, exponentialFamilyMeasure_def,
+      integrable_tilted_iff (mem_naturalParameterSpace.mp hη₁)]
+    simpa only [smul_eq_mul, ← exp_add, hsum] using
+      (mem_naturalParameterSpace.mp hη₂)
+  have hP₂ : exponentialFamilyMeasure ν T η₂ = P₁.tilted d := by
+    simpa only [hP₁, exponentialFamilyMeasure_def,
+      tilted_tilted (mem_naturalParameterSpace.mp hη₁), Pi.add_def] using
+      congrArg (Measure.tilted ν) (funext hsum).symm
+  set Z := ∫ x, exp (d x) ∂P₁
+  have hZ : 0 < Z := integral_exp_pos hd
   -- The likelihood ratio `dP_{η₂} / dP_{η₁}` as a function of the statistic.
-  set L : ℝ → ℝ := fun t ↦ exp ((η₂ - η₁) * t) * (Z₁ / Z₂) with hL
-  have hLmono : Monotone L := fun s t hst ↦ mul_le_mul_of_nonneg_right
-    (exp_le_exp.2 (mul_le_mul_of_nonneg_left hst (sub_pos.2 hη).le)) (div_pos hZ₁ hZ₂).le
+  set L : ℝ → ℝ := fun t ↦ exp ((η₂ - η₁) * t) / Z with hL
+  have hLmono : Monotone L := fun s t hst ↦ div_le_div_of_nonneg_right
+    (exp_le_exp.2 (mul_le_mul_of_nonneg_left hst (sub_pos.2 hη).le)) hZ.le
   have hLm : Measurable L := by fun_prop
-  have hp₂ (x : X) : exp (η₂ * T x) / Z₂ = exp (η₁ * T x) / Z₁ * L (T x) := by
-    rw [hL, show η₂ * T x = η₁ * T x + (η₂ - η₁) * T x by ring, exp_add]
-    field_simp
-  have hmapint (g : ℝ → ℝ) (hg : Measurable g) : ∫ t, g t ∂μ₁ = ∫ x, g (T x) ∂P₁ :=
-    integral_map hT.aemeasurable hg.aestronglyMeasurable
+  have hmap := hasLaw_map (P := P₁) hT.aemeasurable
   have hLi : Integrable L μ₁ := by
-    rw [integrable_map_measure hLm.aestronglyMeasurable hT.aemeasurable,
-      integrable_exponentialFamilyMeasure_iff hη₁]
-    refine ((integrable_exp_inner_div_integral ν T η₂).const_mul Z₁).congr (ae_of_all _ fun x ↦ ?_)
-    simp only [Function.comp_apply, smul_eq_mul, Real.inner_apply]
-    rw [← hZ₂d, hp₂ x]
-    field_simp
+    rw [integrable_map_measure hLm.aestronglyMeasurable hT.aemeasurable]
+    exact hd.div_const Z
   have hL1 : ∫ t, L t ∂μ₁ = 1 := by
-    rw [hmapint L hLm, integral_exponentialFamilyMeasure_eq_integral_mul,
-      integral_congr_ae (g := fun x ↦ exp (η₂ * T x) / Z₂)
-        (ae_of_all _ fun x ↦ by beta_reduce; simp only [Real.inner_apply]; rw [hp₂ x]; ring),
-      integral_div, ← hZ₂d, div_self hZ₂.ne']
+    rw [← hmap.integral_comp hLm.aestronglyMeasurable]
+    exact (integral_div Z (fun x ↦ exp (d x))).trans (div_self hZ.ne')
   obtain ⟨a, ha0, ha1, ha⟩ := exists_setIntegral_comp_quantile_eq_mul μ₁ hLmono hLi hα
   rw [hL1, mul_one] at ha
   obtain ⟨γ₁, γ₂, hγ₁, hγ₂, hW⟩ := exists_integral_intervalTest_mul_eq_setIntegral_quantile μ₁
@@ -112,13 +113,14 @@ private theorem exists_intervalTest_integral_eq [NeZero ν] (hT : Measurable T) 
   · have h := hW (fun _ ↦ 1) (integrable_const _)
     simp only [mul_one, setIntegral_const, smul_eq_mul,
       Real.volume_real_Ioo_of_le (by linarith [hα.1] : a ≤ a + α), add_sub_cancel_left] at h
-    rw [← hmapint _ hIm, h]
+    exact (hmap.integral_comp hIm.aestronglyMeasurable).trans h
   · have e : ∫ x, intervalTest (T x) c₁ c₂ γ₁ γ₂ ∂exponentialFamilyMeasure ν T η₂ =
-        ∫ x, intervalTest (T x) c₁ c₂ γ₁ γ₂ * L (T x) ∂exponentialFamilyMeasure ν T η₁ := by
-      simp only [integral_exponentialFamilyMeasure_eq_integral_mul, Real.inner_apply, ← hZ₁d,
-        ← hZ₂d]
-      exact integral_congr_ae (ae_of_all _ fun x ↦ by beta_reduce; rw [hp₂ x]; ring)
-    rw [e, ← hmapint (fun t ↦ intervalTest t c₁ c₂ γ₁ γ₂ * L t) (hIm.mul hLm), hW L hLi, ha]
+        ∫ x, intervalTest (T x) c₁ c₂ γ₁ γ₂ * L (T x) ∂P₁ := by
+      rw [hP₂, integral_tilted]
+      simp only [smul_eq_mul, hL, d, Z, hP₁, mul_comm]
+    rw [e]
+    simpa only [Function.comp_def, Pi.mul_apply] using
+      (hmap.integral_comp (hIm.mul hLm).aestronglyMeasurable).trans ((hW L hLi).trans ha)
 
 /-- The interval test in `T` vanishes where `g ∘ T > 1` and equals `1` where `g ∘ T < 1`, for
 any `g` with `g ≤ 1` on `[c₁, c₂]` and `g ≥ 1` off `(c₁, c₂)`. -/
@@ -175,7 +177,7 @@ private theorem integral_intervalTest_le {η₁ η₂ θ : ℝ}
 /-- **Optimality of the interval test.** Let the interval test in `T` have size `α` at
 `η₁ < η₂`. At every `θ ∈ (η₁, η₂)` its power is at least that of every test `ψ` with power at
 most `α` at `η₁` and at `η₂`: the generalized Neyman–Pearson lemma with the threshold
-`A e^{(η₁ - θ) t} + B e^{(η₂ - θ) t}`, at most `1` exactly on `[c₁, c₂]`. -/
+`A e^{(η₁ - θ) t} + B e^{(η₂ - θ) t}`, at most `1` on `[c₁, c₂]` and at least `1` off `(c₁, c₂)`. -/
 private theorem integral_le_integral_intervalTest {η₁ η₂ θ : ℝ}
     (hη₁ : η₁ ∈ naturalParameterSpace ν T) (hη₂ : η₂ ∈ naturalParameterSpace ν T)
     (hθη : θ ∈ Ioo η₁ η₂) {α : ℝ}

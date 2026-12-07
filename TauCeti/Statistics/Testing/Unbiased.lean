@@ -164,9 +164,7 @@ theorem integral_le_integral_of_two_tail_of_moment_eq {ν : Measure X} {T : X �
     ∫ x, ψ x ∂exponentialFamilyMeasure ν T η ≤ ∫ x, φ x ∂exponentialFamilyMeasure ν T η := by
   by_cases hη : η ∈ naturalParameterSpace ν T
   swap
-  · rw [mem_naturalParameterSpace] at hη
-    rw [exponentialFamilyMeasure_def, tilted_of_not_integrable hη]
-    simp
+  · simp [exponentialFamilyMeasure_of_notMem_naturalParameterSpace hη]
   rcases eq_zero_or_neZero ν with rfl | hν
   · simp
   have hfree := fun x ↦ abs_le_one_of_two_tail (x := x) htail
