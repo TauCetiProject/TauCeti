@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.AB
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.LongExactSequence
 public import TauCeti.Topology.Sheaves.KSheaf.Cech.Basic
-import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 import TauCeti.Topology.Sheaves.KSheaf.Cech.Stalk
 import TauCeti.Topology.Sheaves.KSheaf.Kernel
