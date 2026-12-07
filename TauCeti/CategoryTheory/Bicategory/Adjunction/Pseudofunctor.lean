@@ -28,7 +28,7 @@ the two comparison maps on adjoints are conjugate, with the right-adjoint map re
 
 public section
 
-universe w₁ w₂ v₁ v₂ u₁ u₂
+universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
 
 namespace CategoryTheory.Pseudofunctor
 
@@ -161,4 +161,86 @@ theorem mapAdjunctionCompIso_inv_τl (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣
 theorem mapAdjunctionCompIso_inv_τr (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
     (F.mapAdjunctionCompIso adj₁ adj₂).inv.τr = (F.mapComp g₂ g₁).hom := (rfl)
 
+/-- Mapping heterogeneously equal specified adjunctions across equal endpoints along a
+pseudofunctor yields heterogeneously equal adjunctions. -/
+theorem mapAdjunction_congr_heq {a b : B} {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a}
+    (hl : l₁ = l₂) (hr : r₁ = r₂) {adj₁ : l₁ ⊣ r₁} {adj₂ : l₂ ⊣ r₂} (h : HEq adj₁ adj₂) :
+    HEq (F.mapAdjunction adj₁) (F.mapAdjunction adj₂) := by
+  subst hl hr
+  cases eq_of_heq h
+  exact HEq.rfl
+
+/-- Mapping a specified adjunction along the identity pseudofunctor does nothing. -/
+@[simp]
+theorem id_mapAdjunction {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    (Pseudofunctor.id B).mapAdjunction adj = adj := by
+  ext <;>
+    · dsimp only [mapAdjunction, Pseudofunctor.id, PrelaxFunctor.id, PrelaxFunctorStruct.id]
+      -- Match the identity pseudofunctor's wrapped endpoints to apply categorical unit laws.
+      -- Match the identity pseudofunctor's wrapped endpoints to apply categorical unit laws.
+      erw [Category.id_comp, Category.comp_id]
+
+/-- Mapping a specified adjunction along a composite of pseudofunctors agrees with
+applying the two mapped-adjunction operations successively. -/
+@[simp]
+theorem comp_mapAdjunction {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    (F.comp G).mapAdjunction adj = G.mapAdjunction (F.mapAdjunction adj) := by
+  ext <;>
+    · dsimp only [mapAdjunction, Pseudofunctor.comp, PrelaxFunctor.comp,
+        PrelaxFunctorStruct.comp, Prefunctor.comp, Iso.trans, PrelaxFunctor.map₂Iso,
+        Functor.mapIso, PrelaxFunctor.mapFunctor]
+      -- Match the wrapped endpoints of `(F.comp G)` when simplifying in `D`.
+      erw [G.map₂_comp, G.map₂_comp, G.map₂_iso_inv, Category.assoc]
+      congr 1
+      erw [Category.assoc, Category.assoc]
+      rfl
+
 end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.StrictPseudofunctor
+
+open Bicategory
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
+  {C : Type u₂} [Bicategory.{w₂, v₂} C]
+
+/-- Mapping heterogeneously equal specified adjunctions across equal endpoints along a
+strict 2-functor yields heterogeneously equal adjunctions. -/
+theorem mapAdjunction_congr_heq (F : StrictPseudofunctor B C) {a b : B}
+    {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a} (hl : l₁ = l₂) (hr : r₁ = r₂)
+    {adj₁ : l₁ ⊣ r₁} {adj₂ : l₂ ⊣ r₂} (h : HEq adj₁ adj₂) :
+    HEq (F.mapAdjunction adj₁) (F.mapAdjunction adj₂) :=
+  F.toPseudofunctor.mapAdjunction_congr_heq hl hr h
+
+/-- Mapping a specified adjunction along the identity strict 2-functor does nothing. -/
+@[simp]
+theorem id_mapAdjunction {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    (StrictPseudofunctor.id B).mapAdjunction adj = adj := by
+  ext <;>
+    · dsimp only [mapAdjunction, Pseudofunctor.mapAdjunction, StrictPseudofunctor.id,
+        StrictlyUnitaryPseudofunctor.id, Pseudofunctor.id, PrelaxFunctor.id,
+        PrelaxFunctorStruct.id]
+      -- Match the identity pseudofunctor's wrapped endpoints to apply categorical unit laws.
+      erw [Category.id_comp, Category.comp_id]
+
+/-- Mapping a specified adjunction along a composite of strict 2-functors agrees with
+applying the two mapped-adjunction operations successively. -/
+@[simp]
+theorem comp_mapAdjunction {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (F : StrictPseudofunctor B C) (G : StrictPseudofunctor C D)
+    {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    (F.comp G).mapAdjunction adj = G.mapAdjunction (F.mapAdjunction adj) := by
+  ext <;>
+    · dsimp only [mapAdjunction, Pseudofunctor.mapAdjunction, StrictPseudofunctor.comp,
+        StrictlyUnitaryPseudofunctor.comp, Pseudofunctor.comp, PrelaxFunctor.comp,
+        PrelaxFunctorStruct.comp, Prefunctor.comp, Iso.trans, PrelaxFunctor.map₂Iso,
+        Functor.mapIso, PrelaxFunctor.mapFunctor]
+      -- Match the wrapped endpoints of `(F.comp G)` when simplifying in `D`.
+      erw [PrelaxFunctor.map₂_comp, PrelaxFunctor.map₂_comp, G.toPseudofunctor.map₂_iso_inv,
+        Category.assoc]
+      congr 1
+      erw [Category.assoc, Category.assoc]
+      rfl
+
+end CategoryTheory.StrictPseudofunctor

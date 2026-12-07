@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Universal
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.OfBicategory.Comparison
+public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Adjunction
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 
 /-!
 # The walking adjunction in implicit 2-categories
@@ -27,7 +29,7 @@ extension of the full specified adjunction, including its unit and counit.
 
 public section
 
-universe s u h
+universe s s₂ u u₂ h h₂
 
 namespace TauCeti.WalkingAdjunction
 
@@ -90,7 +92,6 @@ theorem implicitExtension_map {x y : implicitTwoCategory.HorizontalBicategory} (
 
 /-- A globular cell is interpreted by the universal extension of the specified
 adjunction after removing its empty-vertical presentation. -/
-@[simp]
 theorem implicitExtension_map₂ {x y : implicitTwoCategory.HorizontalBicategory}
     {p q : x ⟶ y} (α : p ⟶ q) :
     (implicitExtension D F G A).map₂ α =
@@ -143,5 +144,247 @@ theorem implicitExtension_unique (K : ImplicitTwoFunctor implicitTwoCategory D)
       (GlobularDouble.evaluation_comp_inclusion WalkingAdjunction)
   apply ImplicitTwoFunctor.ext
   rw [← recover K.toStrictPseudofunctor, h, implicitExtension_toStrictPseudofunctor]
+
+/-- The generating adjunction `f ⊣ g` inside the empty-vertical implicit 2-category
+presentation of the walking adjunction. -/
+@[expose]
+def implicitAdjunction :
+    CategoryTheory.Bicategory.Adjunction (B := implicitTwoCategory.HorizontalBicategory)
+      (a := ⟨plus⟩) (b := ⟨minus⟩)
+      (HorizontalGlobular.mk f) (HorizontalGlobular.mk g) :=
+  (GlobularDouble.inclusion WalkingAdjunction).mapAdjunction adjunction
+
+/-- Removing the empty-vertical presentation from `implicitAdjunction`'s unit recovers `unit`. -/
+@[simp]
+theorem implicitAdjunction_unit_cell :
+    GlobularDouble.cellEquiv WalkingAdjunction (𝟙 plus) (f ≫ g)
+      implicitAdjunction.unit.cell = unit := by
+  dsimp only [implicitAdjunction]
+  rw [StrictPseudofunctor.mapAdjunction_unit', HorizontalGlobular.eqToHom_comp_eqToHom_cell]
+  -- Reduce the empty-path boundaries of `inclusion` to match `cellEquiv_cast`.
+  erw [GlobularDouble.cellEquiv_cast, GlobularDouble.inclusion_map₂, eqToHom_refl,
+    eqToHom_refl, Category.id_comp, Category.comp_id]
+  simp
+
+/-- Removing the empty-vertical presentation from `implicitAdjunction`'s counit recovers
+`counit`. -/
+@[simp]
+theorem implicitAdjunction_counit_cell :
+    GlobularDouble.cellEquiv WalkingAdjunction (g ≫ f) (𝟙 minus)
+      implicitAdjunction.counit.cell = counit := by
+  dsimp only [implicitAdjunction]
+  rw [StrictPseudofunctor.mapAdjunction_counit', HorizontalGlobular.eqToHom_comp_eqToHom_cell]
+  -- Reduce the empty-path boundaries of `inclusion` to match `cellEquiv_cast`.
+  erw [GlobularDouble.cellEquiv_cast, GlobularDouble.inclusion_map₂, eqToHom_refl,
+    eqToHom_refl, Category.id_comp, Category.comp_id]
+  simp
+
+/-- Evaluating the implicit generating adjunction recovers `WalkingAdjunction.adjunction`. -/
+@[simp]
+theorem evaluation_mapAdjunction_implicitAdjunction :
+    (GlobularDouble.evaluation WalkingAdjunction).mapAdjunction implicitAdjunction =
+      adjunction := by
+  apply eq_of_heq
+  have h : HEq ((GlobularDouble.evaluation WalkingAdjunction).mapAdjunction implicitAdjunction)
+      (((GlobularDouble.inclusion WalkingAdjunction).comp
+        (GlobularDouble.evaluation WalkingAdjunction)).mapAdjunction adjunction) :=
+    heq_of_eq (StrictPseudofunctor.comp_mapAdjunction _ _ _).symm
+  refine h.trans ?_
+  rw [GlobularDouble.inclusion_comp_evaluation, StrictPseudofunctor.id_mapAdjunction]
+  exact HEq.rfl
+
+/-- The generating adjunction packaged as a horizontal singleton-path adjunction in
+`implicitTwoCategory`. -/
+@[expose]
+def implicitSingletonAdjunction :
+    StrictDoubleCategory.HorizontalSingletonAdjunction implicitTwoCategory where
+  src := plus
+  dst := minus
+  left := WalkingAdjunctionQuiver.Arrow.f
+  right := WalkingAdjunctionQuiver.Arrow.g
+  adj := implicitAdjunction
+
+/-- Evaluating `implicitExtension` on the generating unit recovers `A.unit` up to free-path
+evaluation equalities. -/
+@[simp]
+theorem implicitExtension_map₂_unit :
+    (implicitExtension D F G A).map₂ implicitAdjunction.unit =
+      eqToHom ((pathFunctor _ _).map_id plus) ≫ A.unit ≫
+        eqToHom ((congrArg₂ (· ≫ ·) (pathFunctor_map_f _ _).symm
+          (pathFunctor_map_g _ _).symm).trans ((pathFunctor _ _).map_comp f g).symm) := by
+  rw [implicitExtension_map₂]
+  -- Match the `implicitTwoCategory` path endpoints with `WalkingAdjunction`.
+  erw [implicitAdjunction_unit_cell]
+  exact A.walkingExtension_map₂_unit
+
+/-- Evaluating `implicitExtension` on the generating counit recovers `A.counit` up to free-path
+evaluation equalities. -/
+@[simp]
+theorem implicitExtension_map₂_counit :
+    (implicitExtension D F G A).map₂ implicitAdjunction.counit =
+      eqToHom (((pathFunctor _ _).map_comp g f).trans
+        (congrArg₂ (· ≫ ·) (pathFunctor_map_g _ _) (pathFunctor_map_f _ _))) ≫
+        A.counit ≫ eqToHom ((pathFunctor _ _).map_id minus).symm := by
+  rw [implicitExtension_map₂]
+  -- Match the `implicitTwoCategory` path endpoints with `WalkingAdjunction`.
+  erw [implicitAdjunction_counit_cell]
+  exact A.walkingExtension_map₂_counit
+
+/-- Restricting the implicit extension along `implicitSingletonAdjunction` recovers
+`⟨a, b, F, G, A⟩`. -/
+@[simp]
+theorem implicitExtension_mapSingletonAdjunction :
+    (implicitExtension D F G A).mapSingletonAdjunction implicitSingletonAdjunction =
+      ⟨a, b, F, G, A⟩ := by
+  refine StrictDoubleCategory.HorizontalSingletonAdjunction.ext rfl rfl HEq.rfl HEq.rfl ?_
+  refine (ImplicitTwoFunctor.mapSingletonAdjunction_adj_heq _ _).trans ?_
+  have h : HEq ((implicitExtension D F G A).toStrictPseudofunctor.mapAdjunction
+      ((GlobularDouble.inclusion WalkingAdjunction).mapAdjunction adjunction))
+      (((GlobularDouble.inclusion WalkingAdjunction).comp
+        (implicitExtension D F G A).toStrictPseudofunctor).mapAdjunction adjunction) :=
+    heq_of_eq (StrictPseudofunctor.comp_mapAdjunction _ _ _).symm
+  refine h.trans ?_
+  rw [inclusion_comp_implicitExtension]
+  exact A.walkingExtension_mapAdjunction_heq
+
+/-- Every generator-preserving strict 2-functor from `implicitTwoCategory` is the universal
+implicit extension of its image of `implicitSingletonAdjunction`. -/
+@[simp]
+theorem implicitExtension_restrict (K : ImplicitTwoFunctor implicitTwoCategory D) :
+    implicitExtension D (K.generator .f) (K.generator .g)
+        (K.mapSingletonAdjunction implicitSingletonAdjunction).adj = K := by
+  symm
+  refine implicitExtension_unique D _ _ _ K rfl rfl
+    (heq_of_eq (HorizontalGlobular.ext (K.map_singleton .f)))
+    (heq_of_eq (HorizontalGlobular.ext (K.map_singleton .g))) ?_
+  dsimp only [implicitSingletonAdjunction, implicitAdjunction]
+  refine (heq_of_eq (StrictPseudofunctor.comp_mapAdjunction _ _ _)).trans ?_
+  exact (ImplicitTwoFunctor.mapSingletonAdjunction_adj_heq K implicitSingletonAdjunction).symm
+
+/-- Extending the generating singleton-path adjunction inside `implicitTwoCategory` gives the
+identity implicit 2-functor. -/
+@[simp]
+theorem implicitExtension_id :
+    implicitExtension implicitTwoCategory .f .g implicitAdjunction =
+      ImplicitTwoFunctor.id implicitTwoCategory := by
+  symm
+  refine implicitExtension_unique implicitTwoCategory .f .g implicitAdjunction
+    (ImplicitTwoFunctor.id implicitTwoCategory) rfl rfl HEq.rfl HEq.rfl ?_
+  have h1 : HEq (((GlobularDouble.inclusion WalkingAdjunction).comp
+      (ImplicitTwoFunctor.id implicitTwoCategory).toStrictPseudofunctor).mapAdjunction adjunction)
+      ((ImplicitTwoFunctor.id implicitTwoCategory).toStrictPseudofunctor.mapAdjunction
+        implicitAdjunction) :=
+    heq_of_eq (StrictPseudofunctor.comp_mapAdjunction _ _ _)
+  have h2 : HEq ((ImplicitTwoFunctor.id implicitTwoCategory).toStrictPseudofunctor.mapAdjunction
+      implicitAdjunction)
+      ((StrictPseudofunctor.id implicitTwoCategory.HorizontalBicategory).mapAdjunction
+        implicitAdjunction) := by
+    rw [ImplicitTwoFunctor.id_toStrictPseudofunctor]
+  exact h1.trans (h2.trans (heq_of_eq (StrictPseudofunctor.id_mapAdjunction implicitAdjunction)))
+
+/-- Postcomposing an implicit extension with an implicit 2-functor extends the transported
+singleton-path adjunction. -/
+@[simp]
+theorem implicitExtension_comp {O₂ : Type u₂} {H₂ : Quiver.{h₂} O₂}
+    {D₂ : ImplicitTwoCategory.{s₂} O₂ H₂} (K : ImplicitTwoFunctor D D₂) :
+    (implicitExtension D F G A).comp K =
+      implicitExtension D₂ (K.generator F) (K.generator G)
+        (K.mapSingletonAdjunction ⟨a, b, F, G, A⟩).adj := by
+  refine implicitExtension_unique D₂ _ _ _ ((implicitExtension D F G A).comp K) rfl rfl ?_ ?_ ?_
+  · exact heq_of_eq (HorizontalGlobular.ext
+      (((implicitExtension D F G A).comp K).map_singleton .f))
+  · exact heq_of_eq (HorizontalGlobular.ext
+      (((implicitExtension D F G A).comp K).map_singleton .g))
+  · have hcomp :
+        (GlobularDouble.inclusion WalkingAdjunction).comp
+          ((implicitExtension D F G A).comp K).toStrictPseudofunctor =
+          A.walkingExtension.comp K.toStrictPseudofunctor := by
+      rw [← inclusion_comp_implicitExtension D F G A]
+      exact StrictPseudofunctor.ext rfl
+    rw [hcomp, StrictPseudofunctor.comp_mapAdjunction]
+    exact (K.toStrictPseudofunctor.mapAdjunction_congr_heq
+      A.walkingExtension_map_f A.walkingExtension_map_g
+      A.walkingExtension_mapAdjunction_heq).trans
+      (ImplicitTwoFunctor.mapSingletonAdjunction_adj_heq K ⟨a, b, F, G, A⟩).symm
+
+/-- Generator-preserving strict 2-functors out of the walking adjunction into an implicit
+2-category `D` correspond bijectively to horizontal singleton-path adjunctions in `D`. Its body is
+exposed so object and generator projections compute in dependent adjunction types. -/
+@[expose]
+def implicitAdjunctionEquiv (D : ImplicitTwoCategory.{s} O H) :
+    StrictDoubleCategory.HorizontalSingletonAdjunction D ≃
+      ImplicitTwoFunctor implicitTwoCategory D where
+  toFun A := implicitExtension D A.left A.right A.adj
+  invFun K := K.mapSingletonAdjunction implicitSingletonAdjunction
+  left_inv A := implicitExtension_mapSingletonAdjunction D A.left A.right A.adj
+  right_inv K := implicitExtension_restrict D K
+
+@[simp]
+theorem implicitAdjunctionEquiv_apply
+    (A : StrictDoubleCategory.HorizontalSingletonAdjunction D) :
+    implicitAdjunctionEquiv D A = implicitExtension D A.left A.right A.adj := (rfl)
+
+@[simp]
+theorem implicitAdjunctionEquiv_symm_apply (K : ImplicitTwoFunctor implicitTwoCategory D) :
+    (implicitAdjunctionEquiv D).symm K =
+      K.mapSingletonAdjunction implicitSingletonAdjunction := (rfl)
+
+/-- Under `implicitAdjunctionEquiv`, the generating singleton-path adjunction corresponds to
+the identity implicit 2-functor. -/
+theorem implicitAdjunctionEquiv_id :
+    implicitAdjunctionEquiv implicitTwoCategory implicitSingletonAdjunction =
+      ImplicitTwoFunctor.id implicitTwoCategory :=
+  implicitExtension_id
+
+/-- Postcomposition with an implicit 2-functor commutes with `implicitAdjunctionEquiv`. -/
+theorem implicitAdjunctionEquiv_comp {O₂ : Type u₂} {H₂ : Quiver.{h₂} O₂}
+    {D₂ : ImplicitTwoCategory.{s₂} O₂ H₂}
+    (A : StrictDoubleCategory.HorizontalSingletonAdjunction D)
+    (K : ImplicitTwoFunctor D D₂) :
+    (implicitAdjunctionEquiv D A).comp K =
+      implicitAdjunctionEquiv D₂ (K.mapSingletonAdjunction A) :=
+  implicitExtension_comp D A.left A.right A.adj K
+
+/-- Postcomposition with an implicit 2-functor commutes with the inverse of
+`implicitAdjunctionEquiv`. -/
+theorem implicitAdjunctionEquiv_symm_comp {O₂ : Type u₂} {H₂ : Quiver.{h₂} O₂}
+    {D₂ : ImplicitTwoCategory.{s₂} O₂ H₂}
+    (K₁ : ImplicitTwoFunctor implicitTwoCategory D) (K₂ : ImplicitTwoFunctor D D₂) :
+    (implicitAdjunctionEquiv D₂).symm (K₁.comp K₂) =
+      K₂.mapSingletonAdjunction ((implicitAdjunctionEquiv D).symm K₁) := by
+  simp
+
+/-- Two generator-preserving strict 2-functors from `implicitTwoCategory` are equal if they
+agree on the two objects, the two generating arrows, and the generating unit and counit. -/
+theorem implicitTwoFunctor_ext_unit_counit
+    {K₁ K₂ : ImplicitTwoFunctor implicitTwoCategory D}
+    (hplus : K₁.obj ⟨plus⟩ = K₂.obj ⟨plus⟩) (hminus : K₁.obj ⟨minus⟩ = K₂.obj ⟨minus⟩)
+    (hf : HEq (K₁.generator .f) (K₂.generator .f))
+    (hg : HEq (K₁.generator .g) (K₂.generator .g))
+    (hunit : HEq (K₁.map₂ implicitAdjunction.unit) (K₂.map₂ implicitAdjunction.unit))
+    (hcounit : HEq (K₁.map₂ implicitAdjunction.counit) (K₂.map₂ implicitAdjunction.counit)) :
+    K₁ = K₂ := by
+  apply (implicitAdjunctionEquiv D).symm.injective
+  refine StrictDoubleCategory.HorizontalSingletonAdjunction.ext_unit_counit
+    (congrArg StrictDoubleCategory.HorizontalBicategory.obj hplus)
+    (congrArg StrictDoubleCategory.HorizontalBicategory.obj hminus) hf hg ?_ ?_
+  · have hu1 := ImplicitTwoFunctor.mapSingletonAdjunction_adj_unit K₁ implicitSingletonAdjunction
+    have hu2 := ImplicitTwoFunctor.mapSingletonAdjunction_adj_unit K₂ implicitSingletonAdjunction
+    have hu : HEq (K₁.toStrictPseudofunctor.mapAdjunction implicitAdjunction).unit
+        (K₂.toStrictPseudofunctor.mapAdjunction implicitAdjunction).unit := by
+      rw [StrictPseudofunctor.mapAdjunction_unit', StrictPseudofunctor.mapAdjunction_unit']
+      exact (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans (hunit.trans
+        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm))
+    exact (heq_of_eq hu1).trans ((comp_eqToHom_heq _ _).trans (hu.trans
+      ((comp_eqToHom_heq _ _).symm.trans (heq_of_eq hu2.symm))))
+  · have hc1 := ImplicitTwoFunctor.mapSingletonAdjunction_adj_counit K₁ implicitSingletonAdjunction
+    have hc2 := ImplicitTwoFunctor.mapSingletonAdjunction_adj_counit K₂ implicitSingletonAdjunction
+    have hc : HEq (K₁.toStrictPseudofunctor.mapAdjunction implicitAdjunction).counit
+        (K₂.toStrictPseudofunctor.mapAdjunction implicitAdjunction).counit := by
+      rw [StrictPseudofunctor.mapAdjunction_counit', StrictPseudofunctor.mapAdjunction_counit']
+      exact (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans (hcounit.trans
+        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm))
+    exact (heq_of_eq hc1).trans ((eqToHom_comp_heq _ _).trans (hc.trans
+      ((eqToHom_comp_heq _ _).symm.trans (heq_of_eq hc2.symm))))
 
 end TauCeti.WalkingAdjunction
