@@ -208,33 +208,24 @@ private theorem linearIndependent_prodBideterminant_option (R : Type*) [CommRing
     (ih : LinearIndependent R (prodBideterminant R (N := fun τ ↦ N (some τ))
       (n := fun τ ↦ n (some τ)) (fun τ ↦ μ (some τ)) (fun τ ↦ hμ (some τ)))) :
     LinearIndependent R (prodBideterminant R (N := N) μ hμ) := by
-  classical
-  let p := fun τ : Option Φ ↦ Fin (N τ) × Fin (n τ)
   let S := MvPolynomial (Σ τ : Φ, Fin (N (some τ)) × Fin (n (some τ))) R
   let φ : MvPolynomial (Σ τ : Option Φ, Fin (N τ) × Fin (n τ)) R ≃ₐ[R]
       MvPolynomial (Fin (N none) × Fin (n none)) S :=
-    (renameEquiv R (Equiv.sigmaOptionEquivSum p)).trans (sumAlgEquiv R _ _)
-  rw [Fintype.linearIndependent_iff]; intro g hg
-  have hφ := congrArg φ hg; rw [map_sum, map_zero] at hφ
-  have hterm : ∀ T, φ (g T • prodBideterminant R (N := N) μ hμ T) =
-      (g T • prodBideterminant R (N := fun τ ↦ N (some τ)) (n := fun τ ↦ n (some τ))
-        (fun τ ↦ μ (some τ)) (fun τ ↦ hμ (some τ)) (fun τ ↦ T (some τ))) •
-        bideterminant S (μ none) (hμ none) (ssytFilling (T none)) := fun T ↦ by
-    rw [map_smul, sumAlgEquiv_rename_prodBideterminant R μ hμ T, smul_assoc]
-  simp_rw [hterm] at hφ
-  let eT := (Equiv.piOptionEquivProd (β := fun τ ↦ BoundedSSYT (N τ) (μ τ))).symm
-  rw [← Fintype.sum_equiv eT _ _ (fun _ ↦ rfl), Fintype.sum_prod_type] at hφ
-  have hφ' : ∑ T₀, (∑ T', g (eT (T₀, T')) • prodBideterminant R (N := fun τ ↦ N (some τ))
-      (n := fun τ ↦ n (some τ)) (fun τ ↦ μ (some τ)) (fun τ ↦ hμ (some τ)) T') •
-      bideterminant S (μ none) (hμ none) (ssytFilling T₀) = 0 := by
-    simpa only [Finset.sum_smul, eT, Equiv.piOptionEquivProd_symm_apply] using hφ
-  have hinner := (Fintype.linearIndependent_iff.mp
-    (linearIndependent_bideterminant_ssytFilling S (N none) (μ none) (hμ none))) _ hφ'
-  intro T
-  have hcoef := (Fintype.linearIndependent_iff.mp ih)
-    (fun T' ↦ g (eT (T none, T'))) (hinner (T none)) (fun τ ↦ T (some τ))
-  have heq : eT (T none, fun τ ↦ T (some τ)) = T := by ext τ; cases τ <;> rfl
-  rwa [heq] at hcoef
+    (renameEquiv R (Equiv.sigmaOptionEquivSum (fun τ ↦ Fin (N τ) × Fin (n τ)))).trans
+      (sumAlgEquiv R _ _)
+  let eT := (Equiv.piOptionEquivProd (β := fun τ ↦ BoundedSSYT (N τ) (μ τ))).trans
+    (Equiv.prodComm _ _)
+  have hsmul := (linearIndependent_smul ih
+    (linearIndependent_bideterminant_ssytFilling S (N none) (μ none) (hμ none))).comp eT
+    eT.injective
+  have hcomp : φ.toLinearEquiv ∘ prodBideterminant R (N := N) μ hμ =
+      (fun ij ↦ prodBideterminant R (N := fun τ ↦ N (some τ)) (n := fun τ ↦ n (some τ))
+        (fun τ ↦ μ (some τ)) (fun τ ↦ hμ (some τ)) ij.1 •
+        bideterminant S (μ none) (hμ none) (ssytFilling ij.2)) ∘ eT := by
+    funext T
+    simpa [φ, eT] using sumAlgEquiv_rename_prodBideterminant R μ hμ T
+  rw [← hcomp] at hsmul
+  exact hsmul.of_comp φ.toLinearEquiv.toLinearMap
 
 /-- **Linear independence of multi-place standard bideterminants over every commutative ring.** -/
 theorem linearIndependent_prodBideterminant (R : Type*) [CommRing R] {Φ : Type*} [Fintype Φ]
