@@ -51,6 +51,8 @@ and `TauCeti.Analysis.SpecialFunctions.Gaussian.Basic`.
 * `SchwartzMap.fourier_gaussian_pi`: at `b = π`, the Gaussian is fixed by Fourier transform.
 * `SchwartzMap.eLpNorm_gaussian`, `SchwartzMap.eLpNorm_gaussian_top`: its `Lᵖ` norms
   `(π / (p b.re))^(n/(2p))`, `0 < p < ∞`, and its `L^∞` norm `1`.
+* `SchwartzMap.eLpNorm_gaussian_pi`: at `b = π`, its `Lʳ` norms `(r^(1/r))^(-n/2)`,
+  `0 < r ≤ ∞`.
 * `TauCeti.norm_toLp_gaussian_sq`: its squared `L²` norm `(π / (2 b.re))^(n/2)`.
 * `SchwartzMap.eLpNorm_fourier_gaussian`: the `L^q` norms
   `π^(n/2) (π b.re q)^(-n/(2q)) ‖b‖^(n/q - n/2)`, `0 < q < ∞`, of its Fourier transform. For fixed
@@ -266,6 +268,24 @@ theorem eLpNorm_gaussian_top [MeasurableSpace V] [OpensMeasurableSpace V] {b : �
   rw [← Lp.norm_toLp _ hm]
   exact Lp.norm_le_norm_top_of_ae_eq_of_continuousAt hm.coeFn_toLp
     (gaussian hb).continuous.continuousAt
+
+open MeasureTheory in
+open scoped ENNReal in
+/-- **The Lebesgue norms of the self-dual Gaussian.** On a real inner product space of dimension
+`n`, the Gaussian `exp (-π ‖x‖²)` has `Lʳ` norm `(r ^ (1 / r)) ^ (-n / 2)` for every `0 < r ≤ ∞`,
+with `ENNReal.toReal` reading `∞` and `1 / ∞` as `0`, and `0 ^ 0 = 1`. -/
+theorem eLpNorm_gaussian_pi [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    {r : ℝ≥0∞} (hr : r ≠ 0) :
+    eLpNorm (gaussian (b := Real.pi) (by simpa using Real.pi_pos) : 𝓢(V, ℂ)) r volume =
+      ENNReal.ofReal ((r.toReal ^ (r⁻¹).toReal) ^ (-(Module.finrank ℝ V : ℝ) / 2)) := by
+  rcases eq_or_ne r ∞ with rfl | hr'
+  · simp [eLpNorm_gaussian_top]
+  have hr₀ : 0 < r.toReal := ENNReal.toReal_pos hr hr'
+  -- Both sides are `r ^ (-n / (2 r))`.
+  rw [eLpNorm_gaussian _ hr hr', ofReal_re, div_mul_cancel_left₀ Real.pi_ne_zero,
+    Real.inv_rpow hr₀.le, ← Real.rpow_neg hr₀.le, ENNReal.toReal_inv, ← Real.rpow_mul hr₀.le]
+  congr 2
+  field_simp
 
 open MeasureTheory in
 open scoped ENNReal in

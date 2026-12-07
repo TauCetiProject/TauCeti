@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 
 /-!
 # Volume on `L²` products: componentwise maps and Fubini's theorem
@@ -23,7 +24,9 @@ product measure on `U × V` (`MeasureTheory.integrable_comp_toLp_prod_iff`). It 
 theorem on `WithLp 2 (U × V)`: the integral of an integrable function is the iterated integral
 over the two factors, in either order
 (`MeasureTheory.Integrable.integral_eq_integral_integral_toLp` and
-`MeasureTheory.Integrable.integral_eq_integral_integral_toLp_symm`).
+`MeasureTheory.Integrable.integral_eq_integral_integral_toLp_symm`). It also computes the `Lʳ`
+seminorm of a tensor product `(x, y) ↦ g x • f y` on `WithLp 2 (U × V)` as `‖g‖_r ‖f‖_r`
+(`TauCeti.eLpNorm_withLp_prod_smul`), from the corresponding identity for product measures.
 -/
 
 public section
@@ -91,3 +94,34 @@ theorem integral_eq_integral_integral_toLp_symm (hf : Integrable f) :
 end Integrable
 
 end MeasureTheory
+
+section Tensor
+
+open MeasureTheory WithLp
+open scoped ENNReal
+
+variable {U V 𝕜 ε : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
+  [MeasurableSpace U] [BorelSpace U] [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+  [TopologicalSpace 𝕜] [TopologicalSpace ε] [SMul 𝕜 ε] [ContinuousSMul 𝕜 ε]
+  {g : U → 𝕜} {f : V → ε}
+
+/-- The tensor product `(x, y) ↦ g x • f y` of almost everywhere strongly measurable functions is
+almost everywhere strongly measurable on `WithLp 2 (U × V)`. -/
+theorem MeasureTheory.AEStronglyMeasurable.withLp_prod_smul (hg : AEStronglyMeasurable g volume)
+    (hf : AEStronglyMeasurable f volume) :
+    AEStronglyMeasurable (fun z : WithLp 2 (U × V) ↦ g z.fst • f z.snd) volume :=
+  (hg.comp_fst.smul hf.comp_snd).comp_measurePreserving (volume_preserving_ofLp U V)
+
+/-- **The `Lʳ` seminorm of a tensor product on `WithLp 2 (U × V)`.** The `Lʳ` seminorm of
+`(x, y) ↦ g x • f y` is `‖g‖_r ‖f‖_r`, for every exponent `r`. -/
+theorem TauCeti.eLpNorm_withLp_prod_smul [ContinuousENorm 𝕜] [ContinuousENorm ε]
+    [ENormSMulClass 𝕜 ε] (hg : AEStronglyMeasurable g volume)
+    (hf : AEStronglyMeasurable f volume) (r : ℝ≥0∞) :
+    eLpNorm (fun z : WithLp 2 (U × V) ↦ g z.fst • f z.snd) r volume =
+      eLpNorm g r volume * eLpNorm f r volume := by
+  rw [← eLpNorm_comp_measurePreserving (hg.withLp_prod_smul hf) (volume_preserving_toLp U V),
+    Measure.volume_eq_prod]
+  exact eLpNorm_prod_smul hg hf
+
+end Tensor

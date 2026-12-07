@@ -115,6 +115,10 @@ theorem FourierBound.mono (h : FourierBound X V p q A) (hAB : A ≤ B) : Fourier
   let ⟨U, hUA, hU⟩ := h
   ⟨U, hUA.trans hAB, hU⟩
 
+/-- Every constant is a Fourier bound for the zero space. -/
+theorem fourierBound_of_subsingleton [Subsingleton X] : FourierBound X V p q A :=
+  .intro 0 (by simp) fun _ _ ↦ ae_of_all _ fun _ ↦ Subsingleton.elim _ _
+
 /-- A Fourier bound bounds the Fourier integral on `L¹ ∩ Lᵖ`: `‖𝓕 f‖_q ≤ A ‖f‖_p`. -/
 theorem FourierBound.eLpNorm_fourier_le (h : FourierBound X V p q A) {f : V → X}
     (hf : Integrable f) (hfp : MemLp f p) :

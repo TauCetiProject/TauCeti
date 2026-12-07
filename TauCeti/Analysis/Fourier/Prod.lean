@@ -25,7 +25,9 @@ orthogonal decomposition `E ⊕ D`, and for integrable `f` the same Fubini argum
 either composite of the two is the full transform `𝓕 f`
 (`Real.fourier_eq_partialFourierFst_partialFourierSnd`,
 `Real.fourier_eq_partialFourierSnd_partialFourierFst`), so that the two partial transforms commute
-(`Real.partialFourierFst_partialFourierSnd_comm`). A partial transform sends a tensor product to
+(`Real.partialFourierFst_partialFourierSnd_comm`). Written on `E × D` with the product of the
+volumes, the partial transform of an integrable function is almost everywhere strongly measurable
+(`Real.aestronglyMeasurable_fourier_prod_right`). A partial transform sends a tensor product to
 the tensor product with the transformed factor (`Real.partialFourierSnd_prod_smul`). For complete
 `F`, applied twice it reflects its own variable at a point
 (`Real.partialFourierSnd_partialFourierSnd`) by Fourier inversion on the fibre through that point,
@@ -209,6 +211,28 @@ theorem partialFourierFst_partialFourierSnd_comm {f : WithLp 2 (E × D) → F}
     partialFourierFst (partialFourierSnd f) = partialFourierSnd (partialFourierFst f) := by
   rw [← fourier_eq_partialFourierFst_partialFourierSnd hf,
     fourier_eq_partialFourierSnd_partialFourierFst hf]
+
+/-- The partial Fourier transform `(x, η) ↦ 𝓕 (f (x, ·)) η` in the second variable of an integrable
+function `f` on `E × D` is almost everywhere strongly measurable for the product of the volumes. -/
+theorem aestronglyMeasurable_fourier_prod_right {f : E × D → F}
+    (hf : Integrable f ((volume : Measure E).prod volume)) :
+    AEStronglyMeasurable (fun z : E × D ↦ 𝓕 (fun y ↦ f (z.1, y)) z.2)
+      ((volume : Measure E).prod volume) := by
+  -- Replace `f` by a strongly measurable representative and use measurability of parametric
+  -- integrals.
+  set f' := hf.aestronglyMeasurable.mk f
+  have hf' : StronglyMeasurable f' := hf.aestronglyMeasurable.stronglyMeasurable_mk
+  have hff' : f =ᵐ[(volume : Measure E).prod volume] f' := hf.aestronglyMeasurable.ae_eq_mk
+  refine ⟨fun z ↦ ∫ y, (𝐞 (-⟪y, z.2⟫) : ℂ) • f' (z.1, y), ?_, ?_⟩
+  · refine StronglyMeasurable.integral_prod_right
+      (f := fun (z : E × D) (y : D) ↦ (𝐞 (-⟪y, z.2⟫) : ℂ) • f' (z.1, y)) ?_
+    refine StronglyMeasurable.smul ?_ (hf'.comp_measurable (by fun_prop))
+    exact (continuous_subtypeVal.comp (continuous_fourierChar.comp
+      (by fun_prop))).stronglyMeasurable
+  · filter_upwards [Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ae_of_ae_prod hff')]
+      with z hz
+    rw [fourier_congr_ae hz, fourier_eq]
+    simp only [Circle.smul_def]
 
 variable [CompleteSpace F]
 
