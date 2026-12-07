@@ -224,20 +224,19 @@ theorem PettisIntegrable.smul_of_top_right (hf : PettisIntegrable 𝕜 f μ) {φ
 /-- The Pettis integral of `φ • f`, for an essentially bounded scalar function `φ`, is the value of
 the Pettis integration operator of `f` at the class of `φ`. -/
 theorem pettisLinftyCLM_toLp {φ : S → 𝕜} (hφ : MemLp φ ∞ μ) :
-    pettisLinftyCLM f hf (hφ.toLp φ) = pettisIntegral 𝕜 μ (φ • f) := by
-  refine (((hf.smul_of_top_right hφ).pettisIntegral_eq_iff).2 fun x' ↦ ?_).symm
-  rw [← dual_def 𝕜 X, inclusionInDoubleDual_pettisLinftyCLM, dunfordLinftyCLM_toLp]
-  simp only [Pi.smul_apply', map_smul, smul_eq_mul]
+    pettisLinftyCLM f hf (hφ.toLp φ) = pettisIntegral 𝕜 μ (φ • f) :=
+  liftDoubleDual_dunfordLpCLM_toLp hφ (hf.smul_of_top_right hφ)
 
 /-- The value of the Pettis integration operator at the class of `𝟙_A` is the Pettis integral of
 `f` over the null-measurable set `A`. -/
 theorem pettisLinftyCLM_toLp_indicator {A : Set S} (hA : NullMeasurableSet A μ) :
     pettisLinftyCLM f hf (((memLp_top_const (1 : 𝕜)).indicator hA).toLp _) =
-      pettisIntegral 𝕜 (μ.restrict A) f :=
-  (pettisLinftyCLM_apply_eq_iff _ _).2 fun x' ↦ by
-    rw [hf.strongDual_apply_pettisIntegral_restrict hA,
-      ← dunfordLinftyCLM_apply (hf := hf.weaklyIntegrable), dunfordLinftyCLM_toLp_indicator hA,
-      one_smul, dunfordSetIntegral_apply]
+      pettisIntegral 𝕜 (μ.restrict A) f := by
+  have h1 : (fun _ : S ↦ (1 : 𝕜)) • f = f := funext fun s ↦ one_smul 𝕜 (f s)
+  refine (liftDoubleDual_dunfordLpCLM_toLp_indicator (memLp_top_const 1) hA ?_).trans
+    (by rw [h1])
+  rw [h1]
+  exact hf.restrict hA
 
 end Pettis
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Normed.Module.DoubleDual
 public import TauCeti.MeasureTheory.Function.Lp.ScalarEvaluation
+public import TauCeti.MeasureTheory.Integral.Pettis.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -31,7 +32,10 @@ the characterization of its values (`TauCeti.liftDoubleDual_dunfordLpCLM_apply_e
 at the classes of `𝟙_A φ`
 (`TauCeti.strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator`) and its norm bound
 (`TauCeti.norm_liftDoubleDual_dunfordLpCLM_le`) are proved here once, for every exponent and every
-proof `h` that the values lie in the image.
+proof `h` that the values lie in the image. So are the identifications of its values at the
+classes of `𝟙_A φ` and of `φ` with the Pettis integrals of `φ • f` over `A` and over the whole
+space, whenever these exist (`TauCeti.liftDoubleDual_dunfordLpCLM_toLp_indicator`,
+`TauCeti.liftDoubleDual_dunfordLpCLM_toLp`).
 -/
 
 public section
@@ -130,6 +134,26 @@ theorem strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator {φ : S → 
     dunfordLpCLM_toLp, ← integral_indicator₀ hA]
   refine integral_congr_ae (.of_forall fun s ↦ ?_)
   simp only [map_smul, smul_eq_mul, Set.indicator_mul_left]
+
+/-- The value of the lift of the Dunford integration operator to `X` at the class of `𝟙_A φ` is the
+Pettis integral of `φ • f` over the null-measurable set `A`, when `φ • f` is Pettis integrable
+on `A`. -/
+theorem liftDoubleDual_dunfordLpCLM_toLp_indicator {φ : S → 𝕜} (hφ : MemLp φ q μ) {A : Set S}
+    (hA : NullMeasurableSet A μ) (hφf : PettisIntegrable 𝕜 (φ • f) (μ.restrict A)) :
+    (dunfordLpCLM f hfp).liftDoubleDual h ((hφ.indicator hA).toLp _) =
+      pettisIntegral 𝕜 (μ.restrict A) (φ • f) :=
+  (hφf.pettisIntegral_eq_iff.2
+    (strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator hφ hA)).symm
+
+/-- The value of the lift of the Dunford integration operator to `X` at the class of `φ` is the
+Pettis integral of `φ • f`, when `φ • f` is Pettis integrable. -/
+theorem liftDoubleDual_dunfordLpCLM_toLp {φ : S → 𝕜} (hφ : MemLp φ q μ)
+    (hφf : PettisIntegrable 𝕜 (φ • f) μ) :
+    (dunfordLpCLM f hfp).liftDoubleDual h (hφ.toLp φ) = pettisIntegral 𝕜 μ (φ • f) := by
+  rw [MemLp.toLp_congr hφ (hφ.indicator nullMeasurableSet_univ) (by rw [Set.indicator_univ]),
+    liftDoubleDual_dunfordLpCLM_toLp_indicator hφ nullMeasurableSet_univ
+      (by rwa [Measure.restrict_univ]),
+    Measure.restrict_univ]
 
 /-- The lift of the Dunford integration operator to `X` has norm at most the norm of the
 scalar-evaluation operator `x' ↦ [x' ∘ f]` from `X*` to `Lᵖ(μ)`. -/
