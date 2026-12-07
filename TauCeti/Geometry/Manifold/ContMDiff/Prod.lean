@@ -54,6 +54,8 @@ slice.
 * `TauCeti.eventually_mdifferentiableAt_mem_extChartAt_source`: a family `F : E₁ → E₂ → M` which
   is jointly `C^n`, `n ≠ 0`, at `z₀`, with `F z₀.1 z₀.2` in an extended chart source, has
   differentiable slices `F z.1` at `z.2` with values in that source for all `z` near `z₀`.
+* `TauCeti.eventually_eventually_mdifferentiableAt_mem_extChartAt_source`: the curried form of
+  the previous statement, for `x` near `z₀.1` and then `y` near `z₀.2`.
 * `TauCeti.contMDiff_prodMap_id_prodMap_equivRealProdCLM_symm`: reading the complex factor of
   `P × ℂ × V` in real coordinates is `C^n` from the self-model of `P × (ℝ × ℝ) × V`.
 * `TauCeti.contMDiff_prodMk_equivRealProdCLM_symm`: the same on `(P × (ℝ × ℝ)) × M` for a
@@ -247,6 +249,20 @@ theorem eventually_mdifferentiableAt_mem_extChartAt_source [IsManifold I' 1 M]
       (hF.of_le (ENat.one_le_iff_ne_zero_withTop.mpr hn)),
     hF.continuousAt.eventually (extChartAt_source_mem_nhds' hsrc)] with z hz hz'
   exact ⟨hz.mdifferentiableAt_slice_right one_ne_zero, hz'⟩
+
+/-- The curried form of `TauCeti.eventually_mdifferentiableAt_mem_extChartAt_source`: if a family
+`F : E₁ → E₂ → M` is jointly `C^n` at `z₀` with `n ≠ 0`, and `F z₀.1 z₀.2` lies in the source of an
+extended chart, then for `x` near `z₀.1` and then `y` near `z₀.2`, the slice `F x` is
+differentiable at `y` and `F x y` lies in that source. -/
+theorem eventually_eventually_mdifferentiableAt_mem_extChartAt_source [IsManifold I' 1 M]
+    {F : E₁ → E₂ → M} {z₀ : E₁ × E₂} {x₀ : M}
+    (hF : ContMDiffAt 𝓘(𝕜, E₁ × E₂) I' n (fun z : E₁ × E₂ ↦ F z.1 z.2) z₀) (hn : n ≠ 0)
+    (hsrc : F z₀.1 z₀.2 ∈ (extChartAt I' x₀).source) :
+    ∀ᶠ x in 𝓝 z₀.1, ∀ᶠ y in 𝓝 z₀.2,
+      MDifferentiableAt 𝓘(𝕜, E₂) I' (F x) y ∧ F x y ∈ (extChartAt I' x₀).source := by
+  have h := eventually_mdifferentiableAt_mem_extChartAt_source hF hn hsrc
+  rw [nhds_prod_eq] at h
+  exact h.curry
 
 /-- A jointly `C^n` family in the model space, fixing the base point of an extended chart at time
 zero, gives a family on the manifold, jointly `C^n` at the base point and time zero, by

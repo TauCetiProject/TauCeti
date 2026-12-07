@@ -11,9 +11,8 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.NeckCutoff
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Domain
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Patching
-import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.AdjointEnergy
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 
 /-!
@@ -53,24 +52,25 @@ the pair of pants in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Pa
   against the weight `|z - c|²`, which far out is at most `20 ρ⁻¹`
   (`TauCeti.Floer.norm_sub_ofReal_sq_le_mul_inv_cylindricalWeight_of_fst_positiveEndCoord_inf_pos`).
 
-The covector field is cut as `η = f η + (1 - f) η` by a cutoff `f` that is a function of the
-longitudinal coordinate of the shifted recentred chart `ψ`, rising from `0` to `1` on a neck
-`[a, b]`: the cutoff `TauCeti.Floer.cappedNeckCutoff c (a + 1) (b + 1)` of the recentred output end.
-The error `D^*(f η) - f D^* η` is the derivative of the cutoff times `η` read in `ψ`
+The covector field is cut as `η = f η + (1 - f) η` by the cutoff
+`f = TauCeti.Floer.recenteredCutoff c (a + 1) (b + 1)` of the longitudinal coordinate of the
+recentred end, which read in the shifted recentred chart `ψ` rises from `0` to `1` on a neck
+`[a, b]`. The error `D^*(f η) - f D^* η` is the derivative of the cutoff times `η` read in `ψ`
 (`TauCeti.SymplecticForm.floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition`). In
 `∫ ρ⁻¹ ‖·‖²` one factor of the Jacobian `4π² |z - c|²` of `ψ` is absorbed by the change of
 variables along `ψ`, and the other by `ρ⁻¹ ≤ |z|² ≤ 4π² |z - c|²`, so a long neck absorbs the error
 (`TauCeti.SymplecticForm.lintegral_mul_norm_floerLinearizationAdjoint_fun_smul_sub_sq_le`, for any
-weight). The energy, its splitting along the cutoff, the absorption at a long neck, the energy of
-the far piece and the transfer of the estimate of the near piece from `u` to `w_R` are the ones
-for an arbitrary family of end charts in
-`TauCeti.Geometry.Symplectic.Floer.SemiFredholm.AdjointEnergy` and
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Patching`
+weight). The energy, its splitting along the cutoff, the absorption at a long neck and the transfer
+of the estimate of the near piece from `u` to `w_R` are the ones for an arbitrary family of end
+charts, core and weight in `TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching`
 (`TauCeti.SymplecticForm.adjointEnergy`,
 `TauCeti.SymplecticForm.adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff`,
-`TauCeti.SymplecticForm.adjointEnergy_eq_setIntegral_of_tsupport_subset`,
 `TauCeti.SymplecticForm.adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq`),
-for the family of the positive end charts on the input ends and `ψ` on the output end.
+and the energy of the far piece is that of the pair of pants in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Patching`
+(`TauCeti.SymplecticForm.adjointEnergy_eq_setIntegral_of_tsupport_subset`), for the family of the
+positive end charts on the input ends and `ψ` on the output end, with the truncation `S_T` as
+core.
 
 ## Main results
 
@@ -153,16 +153,15 @@ private theorem fst_positiveEndCoord_positiveEndChart_inf_add_add_sub (c : ℝ) 
 
 /-! ### The cutoff along the neck -/
 
-/-- The cutoff `TauCeti.Floer.cappedNeckCutoff` of the neck `[a + 1, b + 1]` of the output end
-recentred at `c`, read in the shifted recentred chart, is a function of `s` alone, rising on the
-neck `[a, b]`. -/
-private theorem cappedNeckCutoff_add_one_comp (c a b : ℝ) :
-    cappedNeckCutoff c (a + 1) (b + 1) ∘ (fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) =
+/-- The cutoff `TauCeti.Floer.recenteredCutoff` of the recentred end on the neck `[a + 1, b + 1]`,
+read in the shifted recentred chart, is a function of `s` alone, rising on `[a, b]`. -/
+private theorem recenteredCutoff_comp (c a b : ℝ) :
+    recenteredCutoff c (a + 1) (b + 1) ∘ (fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) =
       fun ζ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)) := by
   funext ζ
-  have h := congrFun (cappedNeckCutoff_comp_cappedEndChart c (a + 1) (b + 1)) (ζ + (1, 0))
-  rw [comp_apply, cappedEndChart_false] at h
-  rw [comp_apply, h, Prod.fst_add, add_sub_add_right_eq_sub, add_sub_add_right_eq_sub]
+  rw [comp_apply, recenteredCutoff_apply, fst_positiveEndCoord_positiveEndChart_inf_add_add_sub]
+  congr 1
+  ring
 
 /-! ### The error of the cutoff -/
 
@@ -195,21 +194,20 @@ private theorem inv_cylindricalWeight_le_det_fderiv_positiveEndChart_inf_add_add
   nlinarith [sq_nonneg ‖y - c‖]
 
 /-- Off the image under the shifted recentred chart `ψ` of the neck `[a, b] × [0, 1)`, the cutoff
-of the neck `[a + 1, b + 1]` of the recentred end has derivative zero, for `a ≥ 0`. -/
-private theorem fderiv_cappedNeckCutoff_add_one_eq_zero_of_notMem_image {a b : ℝ} (ha : 0 ≤ a)
+on the neck `[a + 1, b + 1]` of the recentred end has derivative zero, for `a ≥ 0`: that image is
+the image of the neck `[a + 1, b + 1] × [0, 1)` under the chart `c + φ'_∞`. -/
+private theorem fderiv_recenteredCutoff_add_one_eq_zero_of_notMem_image {a b : ℝ} (ha : 0 ≤ a)
     (hab : a < b) {z : ℝ × ℝ}
     (hz : z ∉ (fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) '' (Icc a b ×ˢ Ico 0 1)) :
-    fderiv ℝ (cappedNeckCutoff c (a + 1) (b + 1)) z = 0 := by
-  refine fderiv_cappedNeckCutoff_eq_zero (by linarith) (by linarith) fun h ↦ ?_
-  rw [cappedEndCoord_false] at h
-  have hc := inf.ne_endCenter_of_endSign_mul_re_endCoord_pos
-    (w := Complex.equivRealProdCLM.symm (z - (c, 0)))
-    (by rw [← fst_positiveEndCoord]; linarith [h.1])
-  refine hz ⟨endBandCoord inf (z - (c, 0)) - (1, 0),
-    ⟨?_, by simpa using (endBandCoord_mem inf (z - (c, 0))).2⟩, ?_⟩
-  · simp only [endBandCoord_apply, Prod.fst_sub, mem_Icc]
-    constructor <;> linarith [h.1, h.2]
-  · simp only [sub_add_cancel, positiveEndChart_endBandCoord inf hc]
+    fderiv ℝ (recenteredCutoff c (a + 1) (b + 1)) z = 0 := by
+  refine fderiv_recenteredCutoff_eq_zero_of_notMem_image (by linarith) (by linarith) ?_
+  rintro ⟨ζ, ⟨⟨h₁, h₂⟩, hζ⟩, rfl⟩
+  refine hz ⟨ζ - (1, 0), ⟨⟨?_, ?_⟩, by simpa using hζ⟩, ?_⟩
+  · simp only [Prod.fst_sub]
+    linarith
+  · simp only [Prod.fst_sub]
+    linarith
+  · simp only [cappedEndChart_false, sub_add_cancel]
 
 /-! ### The energy of the far piece -/
 
@@ -344,48 +342,47 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
   -- The left side is the energy in the recentred end charts by definition.
   rw [← adjointEnergy_def]
   have ha : 0 < a := hT.trans_lt hTa
-  set f := cappedNeckCutoff c (a + 1) (b + 1)
+  set f := recenteredCutoff c (a + 1) (b + 1)
   have hf : ContDiffOn ℝ 2 f thricePuncturedSphereReal :=
-    (contDiff_cappedNeckCutoff (by linarith) (by linarith)).contDiffOn
+    (contDiff_recenteredCutoff (by linarith) (by linarith)).contDiffOn
   have hc (g : ℝ × ℝ → ℝ) : HasCompactSupport (fun z ↦ g z • η z) :=
     hηc.mono' ((subset_tsupport _).trans (tsupport_smul_subset_right _ _))
   have h₁ : ContDiff ℝ 2 fun z ↦ f z • η z :=
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hf hη.contDiffOn
       isOpen_thricePuncturedSphereReal hηS
   -- The far piece `f η` lives beyond the height `a + 1` of the recentred output end.
-  have hfarS := tsupport_cappedNeckCutoff_smul_subset (c := c) (a := a + 1) (b := b + 1)
+  have hfarS := tsupport_recenteredCutoff_smul_subset (c := c) (a := a + 1) (b := b + 1)
     (by linarith) (by linarith) hηS
-  rw [funext (cappedEndCoord_false (c := c))] at hfarS
   -- The near piece `(1 - f) η` lives up to the height `b + 1`, where `w = u`.
-  have hnearS :=
-    tsupport_one_sub_cappedNeckCutoff_smul_subset (c := c) (a := a + 1) (b := b + 1)
-      (by linarith) (by linarith) hηS
-  rw [funext (cappedEndCoord_false (c := c))] at hnearS
+  have hnearS := tsupport_one_sub_recenteredCutoff_smul_subset (c := c) (a := a + 1) (b := b + 1)
+    (by linarith) (by linarith) hηS
   have h₂ : ContDiff ℝ 2 fun z ↦ (1 - f z) • η z :=
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
       (contDiffOn_const.sub hf) hη.contDiffOn isOpen_thricePuncturedSphereReal hηS
   have hnear := adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq ω
-    (update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) _ _ J Ks Kt T
-    C₀ (fun z hz ↦ hwu z (hnearS hz).1 (hnearS hz).2)
+    (update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0))
+    (Complex.equivRealProdCLM.symm ⁻¹' truncation T) J Ks Kt (fun z ↦ (cylindricalWeight z)⁻¹) T C₀
+    (fun z hz ↦ hwu z (hnearS hz).1 (hnearS hz).2)
     ((adjointEnergy_def ..).trans_le (hu h₂ (hc _) fun z hz ↦ (hnearS hz).1))
   have hψ (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) : 0 ≤ ζ.1 := ha.le.trans hζ.1.1
   have hψS (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) :=
     positiveEndChart_inf_add_add_mem_thricePuncturedSphereReal hc₀ hc₁ (hψ ζ hζ)
-  have hφ (q : Puncture) := contDiff_and_le_fst_positiveEndCoord_update hc₀ hc₁ q
   exact adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff ω
     isOpen_thricePuncturedSphereReal hJ hKs hKt hw continuousOn_inv_cylindricalWeight
-    (fun z ↦ inv_nonneg.2 (cylindricalWeight_nonneg z)) (fun q ↦ (hφ q).1)
-    (isCompact_preimage_truncation T) (fun q _ hθ hθc hθS ↦
-      integrableOn_sobolevDensity_covectorPullback_of_le_fst_positiveEndCoord hJ hw hθ hθc hθS
-        (hφ q).1 (hφ q).2 T)
+    (fun z ↦ inv_nonneg.2 (cylindricalWeight_nonneg z))
+    (fun q ↦ (contDiff_and_le_fst_positiveEndCoord_update hc₀ hc₁ q).1)
+    (isCompact_preimage_truncation T)
+    (fun q _ hθ hθc hθS ↦ integrableOn_sobolevDensity_covectorPullback_of_le_fst_positiveEndCoord
+      hJ hw hθ hθc hθS (contDiff_and_le_fst_positiveEndCoord_update hc₀ hc₁ q).1
+      (contDiff_and_le_fst_positiveEndCoord_update hc₀ hc₁ q).2 T)
     (update_self ..) hTa hab hC₀ hC₁ hneck
     ((injOn_positiveEndChart_inf_add_add c).mono (prod_mono (subset_univ _) subset_rfl)) hψS
     (fun ζ _ ↦ (isComplexLinearMap_fderiv_positiveEndChart_inf_add_add_and_ne_zero c ζ).1)
     (fun ζ hζ ↦ inv_pos.2 (isWeight_cylindricalWeight.pos _ (hψS ζ hζ)))
     (fun ζ hζ ↦ inv_cylindricalWeight_le_det_fderiv_positiveEndChart_inf_add_add hc₀ hc₁ (hψ ζ hζ))
-    (hf.of_le one_le_two) (fun z _ ↦ cappedNeckCutoff_mem_Icc c (a + 1) (b + 1) z)
-    (cappedNeckCutoff_add_one_comp c a b)
-    (fun z _ hz ↦ fderiv_cappedNeckCutoff_add_one_eq_zero_of_notMem_image ha.le hab hz)
+    (hf.of_le one_le_two) (fun z _ ↦ recenteredCutoff_mem_Icc c (a + 1) (b + 1) z)
+    (recenteredCutoff_comp c a b)
+    (fun z _ hz ↦ fderiv_recenteredCutoff_add_one_eq_zero_of_notMem_image ha.le hab hz)
     (hη.of_le one_le_two) hηc hηS
     ((adjointEnergy_le_of_tsupport_subset_of_recentered hJ hw hc₀ hc₁ hT (h₁.of_le one_le_two)
       (hc f) fun z hz ↦ ⟨(hfarS hz).1, by linarith [(hfarS hz).2]⟩).trans

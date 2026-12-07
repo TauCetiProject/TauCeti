@@ -112,6 +112,17 @@ theorem orderedProdEval_eq_aeval {D : Type*} [CommSemiring D] [Algebra R D]
     simp [coe_basisMonomials, aeval_monomial, Fin.prod_ofFn, Finsupp.prod_fintype, Algebra.smul_def]
   exact DFunLike.congr_fun h p
 
+/-- An element commuting with every variable value commutes with each ordered evaluation. -/
+theorem commute_orderedProdEval {x : Fin m → B} {c : B} (hc : ∀ t, Commute c (x t))
+    (p : MvPolynomial (Fin m) R) : Commute c (orderedProdEval x p) := by
+  induction p using MvPolynomial.induction_on' with
+  | monomial d r =>
+    rw [orderedProdEval_monomial]
+    exact (Commute.list_prod_right _ _ fun b hb => by
+      obtain ⟨t, rfl⟩ := List.mem_ofFn.mp hb
+      exact (hc t).pow_right _).smul_right r
+  | add p q hp hq => simpa only [map_add] using hp.add_right hq
+
 /-- Ordered evaluations at two families of points agree next to `ε` if the points agree next
 to `ε` and the points of the second family commute with `ε`. -/
 theorem orderedProdEval_mul_eq_of_mul_eq {x x' : Fin m → B} {ε : B} (hx : ∀ t, x t * ε = x' t * ε)

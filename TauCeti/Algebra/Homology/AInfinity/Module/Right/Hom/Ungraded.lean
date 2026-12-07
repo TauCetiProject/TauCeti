@@ -38,7 +38,10 @@ a DG algebra in characteristic two they forget to morphisms of this kind
   `(m, m') ↦ (m_{n+1}(m, a…), m'_{n+1}(m', a…) + f_{n+1}(m, a…))` on `M × M'` satisfy the `A∞`
   relations (`TauCeti.UngradedAInfinityRightModuleHom.cone`). This turns statements about
   morphisms into statements about modules: the box tensor differential of the cone squares to
-  zero, and its off-diagonal component is the map induced by `f`.
+  zero, and its off-diagonal component is the map induced by `f`. Conversely, the off-diagonal
+  components of any module structure of this block triangular form, read through a linear
+  equivalence with `M × M'`, form a morphism (`TauCeti.UngradedAInfinityRightModuleHom.ofCone`).
+  This turns statements about modules into statements about morphisms.
 * **Strict morphisms.** Over a ring of characteristic two, a linear map `L` commuting with all the
   operations is a morphism with `f₁ = L` and `f_{n+1} = 0` for `n ≥ 1`
   (`TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap`). This gives the identity morphism
@@ -75,6 +78,8 @@ a DG algebra in characteristic two they forget to morphisms of this kind
 
 * `TauCeti.UngradedAInfinityRightModuleHom`: a morphism of ungraded `A∞` right modules.
 * `TauCeti.UngradedAInfinityRightModuleHom.cone`: its mapping cone.
+* `TauCeti.UngradedAInfinityRightModuleHom.ofCone`: the morphism given by the off-diagonal
+  components of a block triangular module.
 * `TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap`: the strict morphism of a linear map
   commuting with the operations.
 * `TauCeti.UngradedAInfinityRightModuleHom.id`: the identity morphism.
@@ -281,6 +286,64 @@ theorem snd_matrixAct_cone_apply_inl (X : Type*) [Fintype X] [DecidableEq X] (n 
         f.map n (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0)) else 0 := by
   have h0 : Mm'.matrixAct X n F (fun _ => 0) = 0 := map_zero _
   simp [matrixAct_cone_apply, h0]
+
+/-! ### Morphisms from block triangular modules -/
+
+section OfCone
+
+variable {P : Type*} [AddCommGroup P] [Module R P]
+
+/-- **A block triangular module gives a morphism.** Let `Cc` be an `A∞` module structure on `P`,
+and let `e : P ≃ₗ[R] M × M'` carry its operations to the block triangular form
+`(m, m') ↦ (m_{n+1}(m, a…), m'_{n+1}(m', a…) + g_{n+1}(m, a…))`. Then the family `g` of
+off-diagonal components is a morphism from `M` to `M'`: its relation of length `n` is the second
+component of the relation of `Cc` of length `n` at `e⁻¹ (m, 0)`. This is the converse of the mapping
+cone `TauCeti.UngradedAInfinityRightModuleHom.cone`, whose operations have this form for `e` the
+identity and `g` the components of a morphism. -/
+def ofCone (Cc : UngradedAInfinityRightModule d P) (e : P ≃ₗ[R] M × M')
+    (g : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    (hg : ∀ n a p, e (Cc.act n a p) =
+      (Mm.act n a (e p).1, Mm'.act n a (e p).2 + g n a (e p).1)) :
+    UngradedAInfinityRightModuleHom Mm Mm' where
+  map := g
+  stasheff n a m := by
+    -- On the points `e⁻¹ (m, 0)` the operations of `Cc` read `(m_{n+1}(m, a…), g_{n+1}(m, a…))`.
+    have hC (k : ℕ) (b : Fin k → A) (m : M) :
+        e (Cc.act k b (e.symm (m, 0))) = (Mm.act k b m, g k b m) := by
+      rw [hg, e.apply_symm_apply, map_zero, zero_add]
+    have hcomp : (e (ungradedStasheffComp Cc.act n a (e.symm (m, 0)))).2 =
+        ∑ k : Fin (n + 1), g (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
+            (Mm.act k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
+          ∑ k : Fin (n + 1), Mm'.act (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
+            (g k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) := by
+      rw [ungradedStasheffComp_def, map_sum, Prod.snd_sum, ← sum_add_distrib]
+      refine sum_congr rfl fun k _ => ?_
+      rw [hg, hC]
+      exact add_comm _ _
+    have hdiff : (e (ungradedStasheffDiff Cc.act d n a (e.symm (m, 0)))).2 =
+        ungradedStasheffDiff g d n a m := by
+      rw [ungradedStasheffDiff_apply, ungradedStasheffDiff_apply, map_sum, Prod.snd_sum]
+      simp only [hC]
+    have hmul : (e (ungradedStasheffMul Cc.act n a (e.symm (m, 0)))).2 =
+        ungradedStasheffMul g n a m := by
+      cases n with
+      | zero => simp
+      | succ n =>
+        rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ_apply, map_sum, Prod.snd_sum]
+        simp only [hC]
+    have h := congrArg (fun q => (e q).2) (Cc.stasheff n a (e.symm (m, 0)))
+    simp only [map_add, Prod.snd_add, map_zero, Prod.snd_zero] at h
+    rwa [hcomp, hdiff, hmul] at h
+
+@[simp]
+theorem ofCone_map (Cc : UngradedAInfinityRightModule d P) (e : P ≃ₗ[R] M × M')
+    (g : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    (hg : ∀ n a p, e (Cc.act n a p) =
+      (Mm.act n a (e p).1, Mm'.act n a (e p).2 + g n a (e p).1)) :
+    (ofCone Cc e g hg).map = g :=
+  (rfl)
+
+end OfCone
 
 /-! ### Strict morphisms -/
 

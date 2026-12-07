@@ -131,6 +131,16 @@ theorem W1p.gradient_ofTestFunctionₗ (phi : 𝓓(Omega, ℝ)) :
     W1p.gradient (W1p.ofTestFunctionₗ mu Omega p phi) = gradientTestFunctionLp p phi :=
   W1p.gradient_mk _ _ _
 
+open scoped Gradient in
+/-- Pairing a field with the gradient of an embedded test function over `Ω` is pairing it with the
+classical gradient of the test function. -/
+theorem W1p.setIntegral_inner_gradient_ofTestFunctionₗ (g : E → E) (phi : 𝓓(Omega, ℝ)) :
+    ∫ x in Omega, ⟪g x, W1p.gradient (W1p.ofTestFunctionₗ mu Omega p phi) x⟫_ℝ ∂mu =
+      ∫ x in Omega, ⟪g x, ∇ (phi : E → ℝ) x⟫_ℝ ∂mu := by
+  refine integral_congr_ae ?_
+  filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) p phi] with x hx
+  rw [W1p.gradient_ofTestFunctionₗ, hx]
+
 /-- On the whole space, the value of an embedded test function agrees `μ`-almost everywhere with
 the test function itself. -/
 theorem W1p.value_ofTestFunctionₗ_top_ae (phi : 𝓓((⊤ : Opens E), ℝ)) :

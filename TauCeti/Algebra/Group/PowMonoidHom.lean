@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Subgroup.Even
 public import Mathlib.GroupTheory.Schreier
 import Mathlib.GroupTheory.Perm.Cycle.Type
 import Mathlib.Tactic.NormNum
+import TauCeti.Data.Nat.Factorization.Basic
 
 /-!
 # The subgroup of `n`th powers
@@ -41,6 +42,12 @@ power class groups in `TauCeti.Algebra.Group.PowerClassGroup.Basic`.
 *Which characters factor?* If `π : G →* Q` is surjective with kernel inside `Gᵏ`, then every
 homomorphism from `G` to a group of exponent dividing `k` factors uniquely through `π`.
 
+*Which kernels are subgroups of powers?* If the kernel of `f : G →* Q` has order prime to `#Q`,
+it is the subgroup of `#Q`-th powers, since the `#Q`-th power map is a bijection of the kernel.
+In particular a surjection onto a group of order `ordProj[p] #G` is the quotient by the
+`ordProj[p] #G`-th powers; when `G` is finite and `p` is prime, this is the maximal `p`-quotient
+of `G`.
+
 ## Main results
 
 * `TauCeti.powMonoidHom_range_mk_eq_one_iff_exists_pow`: the class of a unit in `Mˣ ⧸ (Mˣ)ⁿ` is
@@ -53,6 +60,9 @@ homomorphism from `G` to a group of exponent dividing `k` factors uniquely throu
 * `MonoidHom.square_le_comap`: `G² ≤ (H²).comap f` for a homomorphism `f : G →* H`.
 * `MonoidHom.bijective_comp_of_ker_le_range_powMonoidHom`: precomposition with a surjection whose
   kernel lies in `Gᵏ` is a bijection on homomorphisms into a group of exponent dividing `k`.
+* `MonoidHom.ker_eq_range_powMonoidHom_of_coprime`: a kernel of order prime to `#Q` is `G^{#Q}`.
+* `MonoidHom.ker_eq_range_powMonoidHom_ordProj_of_surjective`: a surjection onto a group of order
+  `ordProj[p] #G` has kernel `G^{ordProj[p] #G}`.
 * `TauCeti.index_powMonoidHom_range_le_of_closure_eq_top`: `[G : Gⁿ] ≤ n ^ S.card` for `n ≠ 0`.
 * `TauCeti.index_square_le_of_closure_eq_top`: `[G : G²] ≤ 2 ^ S.card`.
 
@@ -198,6 +208,47 @@ theorem _root_.MonoidHom.bijective_comp_of_ker_le_range_powMonoidHom {G Q U : Ty
     obtain ⟨y, rfl⟩ := hker hx
     rw [MonoidHom.mem_ker, powMonoidHom_apply, map_pow, hU]
   exact ⟨π.liftOfSurjective hπ ⟨χ, hle⟩, π.liftOfRightInverse_comp _ _ ⟨χ, hle⟩⟩
+
+/-- **A kernel of order prime to the target is the subgroup of powers.** For a homomorphism
+`f : G →* Q` from a commutative group whose kernel has order prime to the order of `Q`, the kernel
+is the subgroup of `#Q`-th powers of `G`. So when `f` is onto, `Q` is `G ⧸ G^{#Q}`; for
+instance, a surjection of a finite commutative group onto a group of order `ordProj[p] #G` is the
+quotient by the `ordProj[p] #G`-th powers, which for prime `p` is the maximal `p`-quotient. -/
+@[to_additive /-- **A kernel of order prime to the target is the subgroup of multiples.** For a
+homomorphism `f : G →+ Q` from an additive commutative group whose kernel has order prime to the
+order of `Q`, the kernel is the subgroup of `#Q`-th multiples of `G`. -/]
+theorem _root_.MonoidHom.ker_eq_range_powMonoidHom_of_coprime {G Q : Type*} [CommGroup G]
+    [Group Q] (f : G →* Q) (h : (Nat.card Q).Coprime (Nat.card f.ker)) :
+    f.ker = (powMonoidHom (Nat.card Q) : G →* G).range := by
+  refine le_antisymm (fun x hx ↦ ?_) ?_
+  -- Inside the kernel, of order prime to `#Q`, every element is a `#Q`-th power.
+  · obtain ⟨y, hy⟩ := h.symm.pow_left_bijective.surjective (⟨x, hx⟩ : f.ker)
+    exact ⟨y, congrArg Subtype.val hy⟩
+  · rintro _ ⟨y, rfl⟩
+    rw [MonoidHom.mem_ker, powMonoidHom_apply, map_pow, pow_card_eq_one']
+
+/-- **A surjection onto the `p`-part of the order is a quotient by powers.** If
+`f : G →* Q` is onto and `#Q = ordProj[p] #G`, then the kernel of `f`, of the complementary order
+`ordCompl[p] #G`, is the subgroup of `ordProj[p] #G`-th powers of `G`. When `G` is finite and `p`
+is prime, `Q` is therefore the maximal `p`-quotient of `G`; for infinite `G` (where `#G = 0`) or
+non-prime `p` the hypothesis forces `Q` to be trivial and the statement only says the kernel is
+all of `G`. -/
+@[to_additive /-- **A surjection onto the `p`-part of the order is a quotient by powers.**
+If `f : G →+ Q` is onto and `#Q = ordProj[p] #G`, then the kernel of `f` is the subgroup of
+`ordProj[p] #G`-th multiples of `G`. When `G` is finite and `p` is prime, `Q` is therefore the
+maximal `p`-quotient of `G`; otherwise the hypothesis forces `Q` to be trivial. -/]
+theorem _root_.MonoidHom.ker_eq_range_powMonoidHom_ordProj_of_surjective {G Q : Type*}
+    [CommGroup G] [Group Q] (f : G →* Q) (hf : Function.Surjective f) {p : ℕ}
+    (hQ : Nat.card Q = ordProj[p] (Nat.card G)) :
+    f.ker = (powMonoidHom (ordProj[p] (Nat.card G)) : G →* G).range := by
+  have hker : Nat.card f.ker = ordCompl[p] (Nat.card G) := by
+    refine Nat.eq_of_mul_eq_mul_right (Nat.ordProj_pos (Nat.card G) p) ?_
+    rw [← hQ, Subgroup.card_ker_mul_card_of_surjective hf, hQ, mul_comm,
+      Nat.ordProj_mul_ordCompl_eq_self]
+  rw [← hQ]
+  exact f.ker_eq_range_powMonoidHom_of_coprime <| by
+    rw [hQ, hker]
+    exact Nat.coprime_ordProj_ordCompl _ _
 
 /-- In a commutative group generated by a finite set `S`, the subgroup of squares has index at
 most `2 ^ S.card`. The quotient by the squares is an elementary abelian `2`-group spanned by

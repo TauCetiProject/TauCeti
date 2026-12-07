@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
@@ -27,7 +28,10 @@ A function vanishing almost everywhere outside a set `s` has the same `Lᵖ` nor
 `μ.restrict s` (`MeasureTheory.eLpNorm_restrict_eq_of_ae_compl_eq_zero`), the almost-everywhere
 version of Mathlib's `MeasureTheory.eLpNorm_restrict_eq_of_support_subset`. For classes in `Lᵖ`
 this says that restricting an element of `Lᵖ(μ|t)` vanishing off `s ⊆ t` to `Lᵖ(μ|s)` preserves
-its norm (`MeasureTheory.Lp.norm_eq_norm_of_ae_eq_restrict`).
+its norm (`MeasureTheory.Lp.norm_eq_norm_of_ae_eq_restrict`). Applying Mathlib's
+`MeasureTheory.eLpNorm_le_eLpNorm_mul_rpow_measure_univ` to `μ.restrict s` gives Hölder's comparison
+`eLpNorm f p μ ≤ eLpNorm f q μ μ(s)^(1/p - 1/q)`, `p ≤ q`, for such a function
+(`MeasureTheory.eLpNorm_le_eLpNorm_mul_rpow_measure_of_ae_compl_eq_zero`).
 
 For `0 < p < ∞` the `p`-th power of the `Lᵖ` seminorm is additive on functions whose supports are
 almost everywhere disjoint (`MeasureTheory.AEDisjoint.eLpNorm_add_rpow`), and likewise for the norms
@@ -73,6 +77,16 @@ theorem eLpNorm_restrict_eq_of_ae_compl_eq_zero {ε : Type*} [TopologicalSpace �
   · -- Both sides are `∞`, since `f` is not a.e. strongly measurable for `μ.restrict s` either.
     rw [eLpNorm_of_not_aestronglyMeasurable hfm, eLpNorm_of_not_aestronglyMeasurable
       fun h ↦ hfm (h.of_restrict_of_ae_compl_eq aestronglyMeasurable_const hf)]
+
+/-- **Hölder's comparison of `Lᵖ` seminorms on a set.** For `p ≤ q`, a function vanishing almost
+everywhere outside a set `s` has `eLpNorm f p μ ≤ eLpNorm f q μ μ(s)^(1/p - 1/q)`. -/
+theorem eLpNorm_le_eLpNorm_mul_rpow_measure_of_ae_compl_eq_zero {ε : Type*} [TopologicalSpace ε]
+    [ESeminormedAddMonoid ε] {f : α → ε} {s : Set α} {p q : ℝ≥0∞} (hpq : p ≤ q)
+    (hf : AEStronglyMeasurable f μ) (hfs : ∀ᵐ x ∂μ, x ∉ s → f x = 0) :
+    eLpNorm f p μ ≤ eLpNorm f q μ * μ s ^ (1 / p.toReal - 1 / q.toReal) := by
+  rw [← eLpNorm_restrict_eq_of_ae_compl_eq_zero (p := p) hfs,
+    ← eLpNorm_restrict_eq_of_ae_compl_eq_zero (p := q) hfs, ← Measure.restrict_apply_univ]
+  exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpq hf.restrict
 
 /-- A function bounded by `C` almost everywhere in extended norm and vanishing almost everywhere
 outside a set `s` has `Lᵖ` seminorm at most `C μ(s)^(1/p)`. -/

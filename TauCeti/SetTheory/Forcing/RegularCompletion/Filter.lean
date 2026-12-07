@@ -164,6 +164,24 @@ theorem isCoinitial_setOf_le_or_le_compl (b : B) : IsCoinitial {p | e p ≤ b �
   · obtain ⟨r, hrp, hr⟩ := e.exists_le_apply_le_of_inf_ne_bot h
     exact ⟨r, Or.inl hr, hrp⟩
 
+/-- If `bᶜ` lies below the join of the `c i`, the conditions whose image lies below `b` or below
+some `c i` are dense: a condition whose image is not below `b` meets `bᶜ`, hence some `c i`, and
+can be strengthened into it. -/
+theorem isCoinitial_setOf_le_or_exists_le {C : Type*} [CompleteBooleanAlgebra C]
+    (f : CompletionMap P C) {ι : Sort*} {b : C} {c : ι → C} (h : bᶜ ≤ ⨆ i, c i) :
+    IsCoinitial {p | f p ≤ b ∨ ∃ i, f p ≤ c i} := fun p ↦ by
+  by_cases hp : f p ≤ b
+  · exact ⟨p, .inl hp, le_rfl⟩
+  obtain ⟨i, hi⟩ : ∃ i, f p ⊓ c i ≠ ⊥ := by
+    by_contra! hc
+    refine hp (disjoint_compl_right_iff.1 (disjoint_iff_inf_le.2 ?_))
+    calc f p ⊓ bᶜ
+        _ ≤ f p ⊓ ⨆ i, c i := inf_le_inf_left _ h
+        _ = ⨆ i, f p ⊓ c i := inf_iSup_eq _ _
+        _ ≤ ⊥ := iSup_le fun i ↦ (hc i).le
+  obtain ⟨q, hqp, hq⟩ := f.exists_le_apply_le_of_inf_ne_bot hi
+  exact ⟨q, .inr ⟨i, hq⟩, hqp⟩
+
 /-- The conditions deciding `b` form a lower set. -/
 theorem isLowerSet_setOf_le_or_le_compl (b : B) : IsLowerSet {p | e p ≤ b ∨ e p ≤ bᶜ} :=
   fun _ _ hqp hp ↦ hp.imp (OrderHomClass.mono e hqp).trans (OrderHomClass.mono e hqp).trans
@@ -195,7 +213,7 @@ whose image lies below a member of `D` are dense. -/
 theorem isCoinitial_preimage_lowerClosure {D : Set B} (hD : ∀ b ≠ ⊥, ∃ d ∈ D, d ≠ ⊥ ∧ d ≤ b) :
     IsCoinitial (e ⁻¹' lowerClosure D) := fun q ↦ by
   obtain ⟨d, hd, hd₀, hdq⟩ := hD (e q) (e.ne_bot q)
-  obtain ⟨r, hrq, hr⟩ := e.exists_le_apply_le_of_inf_ne_bot (b := d) (by rwa [inf_eq_right.2 hdq])
+  obtain ⟨r, hrq, hr⟩ := e.exists_le_apply_le_of_le hd₀ hdq
   exact ⟨r, ⟨d, hd, hr⟩, hrq⟩
 
 /-! ### The filters generated over a separative preorder -/

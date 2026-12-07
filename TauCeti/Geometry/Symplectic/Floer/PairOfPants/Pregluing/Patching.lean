@@ -9,12 +9,11 @@ public import TauCeti.Geometry.Symplectic.Floer.Linearization.Adjoint
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
-public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.AdjointEnergy
+public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm
-import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -57,10 +56,11 @@ absorbs it.
 
 ## Main results
 
-The energy `TauCeti.SymplecticForm.adjointEnergy` and the steps of the patching that do not depend
-on the domain are in `TauCeti.Geometry.Symplectic.Floer.SemiFredholm.AdjointEnergy`; here the core
-is the truncation `S_T`. For an arbitrary family of end charts, so that the patching also applies
-to the recentred output end of the input-exchange family:
+The energy `TauCeti.SymplecticForm.adjointEnergy` of a covector field, read in a family of end
+charts with the truncation `S_T` as core, its splitting along a cutoff, the absorption of the error
+of the cutoff at a long neck and the transfer of an estimate to a map that agrees near the support
+are shared with the other domains in `TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching`.
+Here:
 
 * `adjointEnergy_eq_setIntegral_of_tsupport_subset`: a covector field supported beyond a height of
   one end has the energy of its pullback to that end, when the other charts are positive end charts.
@@ -198,30 +198,14 @@ theorem adjointEnergy_eq_setIntegral_of_tsupport_subset {φ : Puncture → ℝ �
     (w : ℝ × ℝ → V) {T : ℝ} (hT : 0 ≤ T) {θ : ℝ × ℝ → V →L[ℝ] ℝ}
     (hθS : ∀ z ∈ tsupport θ, T < (positiveEndCoord q z).1) :
     adjointEnergy φ (Complex.equivRealProdCLM.symm ⁻¹' truncation T) J w T θ =
-      ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (φ q) J w θ) ζ := by
-  -- On the core `S_T` the field vanishes near every point.
-  have hcore : ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity θ z = 0 := by
-    refine setIntegral_eq_zero_of_forall_eq_zero fun z hz ↦ ?_
-    have hzθ : z ∉ tsupport θ := fun h ↦ by
-      linarith [hθS z h, (mem_preimage_truncation_iff.1 hz).2 q]
-    rw [sobolevDensity_congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.1 hzθ),
-      sobolevDensity_zero]
-  -- On the other ends its pullback vanishes beyond the height `0`.
-  have hend (q' : Puncture) (hq' : q' ≠ q) : ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-      sobolevDensity (covectorPullback (φ q') J w θ) ζ = 0 := by
-    refine setIntegral_eq_zero_of_forall_eq_zero fun ζ hζ ↦ ?_
-    have h0 : covectorPullback (φ q') J w θ =ᶠ[𝓝 ζ] 0 := by
-      filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
-        (hT.trans_lt hζ.1)] with ζ' hζ'
-      refine covectorPullback_eq_zero_of_apply_eq_zero _ _ _
-        (image_eq_zero_of_notMem_tsupport fun h ↦ ?_)
+      ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (φ q) J w θ) ζ :=
+  adjointEnergy_eq_setIntegral_of_forall_notMem_tsupport (φ := φ) J w hT q
+    (fun z hz h ↦ by linarith [hθS z h, (mem_preimage_truncation_iff.1 hz).2 q])
+    fun q' hq' ζ hζ h ↦ by
       rw [hφ q' hq'] at h
-      have := fst_positiveEndCoord_nonpos_of_ne hq' (z := positiveEndChart q' ζ')
+      have := fst_positiveEndCoord_nonpos_of_ne hq' (z := positiveEndChart q' ζ)
         (by rwa [fst_positiveEndCoord_positiveEndChart])
       linarith [hθS _ h]
-    rw [sobolevDensity_congr_of_eventuallyEq h0, sobolevDensity_zero]
-  rw [adjointEnergy_def, hcore, add_zero,
-    Finset.sum_eq_single q (fun q' _ hq' ↦ hend q' hq') (by simp)]
 
 omit [FiniteDimensional ℝ V] in
 /-- **The far piece only sees one end.** A covector field supported in the part `±s > r` of the end
@@ -316,7 +300,7 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
       ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity η z ≤
     8 * (C₀ + C₁) *
       ∫ z, (cylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2 := by
-  -- The left side is the energy in the positive end charts by definition.
+  -- The left side is the energy `TauCeti.SymplecticForm.adjointEnergy` of `η` by definition.
   rw [← adjointEnergy_def]
   have ha : 0 < a := hT.trans_lt (hTr.trans_lt hra)
   set f := gluingCutoff q a b
@@ -338,9 +322,8 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
       (contDiffOn_const.sub hf) hη.contDiffOn isOpen_thricePuncturedSphereReal hηS
   have hnear := adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq ω
-    positiveEndChart (Complex.equivRealProdCLM.symm ⁻¹' truncation T)
-    (fun z ↦ (cylindricalWeight z)⁻¹) J Ks Kt T C₀
-    (fun z hz ↦ hwu z (hnearS hz).1 (hnearS hz).2)
+    positiveEndChart (Complex.equivRealProdCLM.symm ⁻¹' truncation T) J Ks Kt
+    (fun z ↦ (cylindricalWeight z)⁻¹) T C₀ (fun z hz ↦ hwu z (hnearS hz).1 (hnearS hz).2)
     ((adjointEnergy_def ..).trans_le (hu h₂ (hc _) fun z hz ↦ (hnearS hz).1))
   have hψS (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) :
       positiveEndChart q ζ ∈ thricePuncturedSphereReal :=
@@ -349,9 +332,9 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
     isOpen_thricePuncturedSphereReal hJ hKs hKt hw continuousOn_inv_cylindricalWeight
     (fun z ↦ inv_nonneg.2 (cylindricalWeight_nonneg z)) (fun q ↦ contDiff_positiveEndChart q 2)
     (isCompact_preimage_truncation T)
-    (fun q _ hθ hθc hθS ↦ integrableOn_sobolevDensity_covectorPullback_of_le_fst_positiveEndCoord
-      hJ hw hθ hθc hθS (contDiff_positiveEndChart q 2)
-      (fun ζ _ ↦ (fst_positiveEndCoord_positiveEndChart q ζ).ge) T)
+    (fun p _ hθ hθc hθS ↦ integrableOn_sobolevDensity_covectorPullback_of_le_fst_positiveEndCoord
+      hJ hw hθ hθc hθS (contDiff_positiveEndChart p 2)
+      (fun ζ _ ↦ (fst_positiveEndCoord_positiveEndChart p ζ).ge) T)
     rfl (hTr.trans_lt hra) hab hC₀
     hC₁ hneck ((injOn_positiveEndChart q 0).mono (prod_mono (subset_univ _) (by norm_num))) hψS
     (fun ζ _ ↦ isComplexLinearMap_fderiv_positiveEndChart q ζ)
