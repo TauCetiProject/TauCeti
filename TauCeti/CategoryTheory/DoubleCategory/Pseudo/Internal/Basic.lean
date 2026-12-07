@@ -276,9 +276,6 @@ variable (I : InternalPseudoDoubleCategoryData.{u, v, w, x} D₀ D₁)
 /-- The combined source–target functor `D₁ ⥤ D₀ × D₀`. -/
 abbrev srcTgt : D₁ ⥤ D₀ × D₀ := I.src.prod' I.tgt
 
-@[simp]
-theorem srcTgt_obj (X : D₁) : I.srcTgt.obj X = (I.src.obj X, I.tgt.obj X) := (rfl)
-
 theorem srcTgt_comp_fst : I.srcTgt ⋙ CategoryTheory.Prod.fst D₀ D₀ = I.src := rfl
 
 theorem srcTgt_comp_snd : I.srcTgt ⋙ CategoryTheory.Prod.snd D₀ D₀ = I.tgt := rfl

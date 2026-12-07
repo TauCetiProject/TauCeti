@@ -190,46 +190,26 @@ theorem looseArrowIsoCat_inverse_comp_srcTgt :
 /-- The functor of `looseArrowIsoCat I` commutes strictly with `src`. -/
 theorem looseArrowIsoCat_functor_comp_src :
     @Functor.comp _ _ _ _ _ _ (looseArrowIsoCat I).functor I.src =
-      @PseudoDoubleCategory.src D₀ _ (PseudoDoubleCategory.ofInternal I) :=
-  Functor.ext
-    (fun X => (I.looseVal_prop (@LooseArrow.loose D₀ _
-      (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct X)).1)
-    fun {X Y} φ =>
-      (I.cellVal_prop (@LooseArrow.Hom.cell D₀ _
-        (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct X Y φ)).1
+      @PseudoDoubleCategory.src D₀ _ (PseudoDoubleCategory.ofInternal I) := by
+  apply (looseArrowIsoCat I).symm.functor_comp_injective
+  rw [IsoCat.symm_functor, ← Functor.assoc, (looseArrowIsoCat I).counit_eq,
+    Functor.id_comp, looseArrowIsoCat_inverse_comp_src]
 
 /-- The functor of `looseArrowIsoCat I` commutes strictly with `tgt`. -/
 theorem looseArrowIsoCat_functor_comp_tgt :
     @Functor.comp _ _ _ _ _ _ (looseArrowIsoCat I).functor I.tgt =
-      @PseudoDoubleCategory.tgt D₀ _ (PseudoDoubleCategory.ofInternal I) :=
-  Functor.ext
-    (fun X => (I.looseVal_prop (@LooseArrow.loose D₀ _
-      (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct X)).2)
-    fun {X Y} φ =>
-      (I.cellVal_prop (@LooseArrow.Hom.cell D₀ _
-        (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct X Y φ)).2
+      @PseudoDoubleCategory.tgt D₀ _ (PseudoDoubleCategory.ofInternal I) := by
+  apply (looseArrowIsoCat I).symm.functor_comp_injective
+  rw [IsoCat.symm_functor, ← Functor.assoc, (looseArrowIsoCat I).counit_eq,
+    Functor.id_comp, looseArrowIsoCat_inverse_comp_tgt]
 
 /-- The functor of `looseArrowIsoCat I` commutes strictly with `srcTgt`. -/
 theorem looseArrowIsoCat_functor_comp_srcTgt :
     @Functor.comp _ _ _ _ _ _ (looseArrowIsoCat I).functor I.srcTgt =
-      @PseudoDoubleCategory.srcTgt D₀ _ (PseudoDoubleCategory.ofInternal I) :=
-  Functor.ext
-    (fun X => Prod.ext
-      (I.looseVal_prop (@LooseArrow.loose D₀ _
-        (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct X)).1
-      (I.looseVal_prop (@LooseArrow.loose D₀ _
-        (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct X)).2)
-    fun {X Y} φ => Prod.ext
-      (by
-        dsimp only [Functor.comp_map, CategoryStruct.comp]
-        rw [CategoryTheory.eqToHom_fst, CategoryTheory.eqToHom_fst]
-        exact (I.cellVal_prop (@LooseArrow.Hom.cell D₀ _
-          (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct X Y φ)).1)
-      (by
-        dsimp only [Functor.comp_map, CategoryStruct.comp]
-        rw [CategoryTheory.eqToHom_snd, CategoryTheory.eqToHom_snd]
-        exact (I.cellVal_prop (@LooseArrow.Hom.cell D₀ _
-          (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct X Y φ)).2)
+      @PseudoDoubleCategory.srcTgt D₀ _ (PseudoDoubleCategory.ofInternal I) := by
+  apply (looseArrowIsoCat I).symm.functor_comp_injective
+  rw [IsoCat.symm_functor, ← Functor.assoc, (looseArrowIsoCat I).counit_eq,
+    Functor.id_comp, looseArrowIsoCat_inverse_comp_srcTgt]
 
 /-- The functor of `looseArrowIsoCat I` preserves the loose unit functor. -/
 theorem unit_comp_looseArrowIsoCat_functor :
@@ -242,26 +222,9 @@ theorem unit_comp_looseArrowIsoCat_functor :
 theorem unit_comp_looseArrowIsoCat_inverse :
     @Functor.comp _ _ _ _ _ _ I.unit (looseArrowIsoCat I).inverse =
       @PseudoDoubleCategory.unit D₀ _ (PseudoDoubleCategory.ofInternal I) := by
-  let _inst := PseudoDoubleCategory.ofInternal I
-  refine Functor.ext (fun a => ?_) fun {a b} f => ?_
-  · dsimp only [Functor.comp_obj]
-    exact LooseArrow.ext (I.src_unit_obj a) (I.tgt_unit_obj a)
-      (Subtype.ext (PseudoDoubleCategory.ofInternal_loose_cast_val I ⟨I.unit.obj a, rfl, rfl⟩
-        (I.src_unit_obj a) (I.tgt_unit_obj a)))
-  · refine LooseArrow.Hom.ext ?_ ?_ ?_
-    · simp only [Functor.comp_map, LooseArrow.comp_left,
-        LooseArrow.eqToHom_left, I.src_unit_map f]
-      exact (conj_eqToHom_iff_heq' _ _ _ _).mpr
-        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
-    · simp only [Functor.comp_map, LooseArrow.comp_right,
-        LooseArrow.eqToHom_right, I.tgt_unit_map f]
-      exact (conj_eqToHom_iff_heq' _ _ _ _).mpr
-        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
-    · apply I.cell_ext
-      simp only [Functor.comp_map, LooseArrow.comp_cell,
-        PseudoDoubleCategory.ofInternal_cell_cast_val, ofInternal_vcomp_val,
-        looseArrow_eqToHom_cell_val]
-      exact (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
+  apply (looseArrowIsoCat I).comp_functor_injective
+  rw [Functor.assoc, (looseArrowIsoCat I).counit_eq, Functor.comp_id,
+    unit_comp_looseArrowIsoCat_functor]
 
 /-- Strict isomorphism of categories between `LooseArrow.ComposablePair D₀` (for `ofInternal I`)
 and `InternalPseudoDoubleCategory.ComposablePair I.src I.tgt`. -/
@@ -407,26 +370,10 @@ theorem comp_comp_looseArrowIsoCat_inverse :
     @Functor.comp _ _ _ _ _ _ I.comp (looseArrowIsoCat I).inverse =
       @Functor.comp _ _ _ _ _ _ (composablePairIsoCat I).inverse
         (@PseudoDoubleCategory.hcompFunctor D₀ _ (PseudoDoubleCategory.ofInternal I)) := by
-  let _inst := PseudoDoubleCategory.ofInternal I
-  refine Functor.ext (fun X => ?_) fun {X Y} φ => ?_
-  · dsimp only [Functor.comp_obj]
-    exact LooseArrow.ext (I.src_comp_obj X) (I.tgt_comp_obj X)
-      (Subtype.ext (PseudoDoubleCategory.ofInternal_loose_cast_val I ⟨I.comp.obj X, rfl, rfl⟩
-        (I.src_comp_obj X) (I.tgt_comp_obj X)))
-  · refine LooseArrow.Hom.ext ?_ ?_ ?_
-    · simp only [Functor.comp_map, LooseArrow.comp_left,
-        LooseArrow.eqToHom_left, I.src_comp_map φ]
-      exact (conj_eqToHom_iff_heq' _ _ _ _).mpr
-        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
-    · simp only [Functor.comp_map, LooseArrow.comp_right,
-        LooseArrow.eqToHom_right, I.tgt_comp_map φ]
-      exact (conj_eqToHom_iff_heq' _ _ _ _).mpr
-        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
-    · apply I.cell_ext
-      simp only [Functor.comp_map, LooseArrow.comp_cell,
-        PseudoDoubleCategory.ofInternal_cell_cast_val, ofInternal_vcomp_val,
-        looseArrow_eqToHom_cell_val]
-      exact (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
+  apply (looseArrowIsoCat I).comp_functor_injective
+  rw [Functor.assoc, (looseArrowIsoCat I).counit_eq, Functor.comp_id,
+    Functor.assoc, ← composablePairIsoCat_functor_comp, ← Functor.assoc,
+    (composablePairIsoCat I).counit_eq, Functor.id_comp]
 
 /-- The forward isomorphism preserves the leftUnitor coherence component. -/
 theorem looseArrowIsoCat_functor_map_leftUnitor (m : D₁) :

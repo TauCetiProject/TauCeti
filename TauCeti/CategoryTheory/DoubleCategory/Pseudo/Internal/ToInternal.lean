@@ -101,22 +101,6 @@ theorem fst_right_heq_snd_left {X Y : ComposablePair (src D) (tgt D)} (φ : X �
   rcases ComposablePair.exists_loose_mk D Y with ⟨a', b', c', m', n', rfl⟩
   exact heq_of_eq (eqToHom_tgt_src_elim D rfl rfl φ.fst φ.snd φ.eq)
 
-/-- Compatibility of vertical composition with `Cell.castEndpoints`. -/
-private theorem vcomp_castEndpoints {a b c d e e' : D}
-    {m : Loose a b} {n : Loose c d} {p : Loose e e'}
-    {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
-    (α : Cell m n f g) (β : Cell n p f' g')
-    (ha₁ : a = a) (hb₁ : b = b) (hc₁ : c = c) (hd₁ : d = d)
-    (hf₁ : f ≍ f) (hg₁ : g ≍ g)
-    (hc₂ : c = c) (hd₂ : d = d) (he₂ : e = e) (he₂' : e' = e')
-    (hf₂ : f' ≍ f') (hg₂ : g' ≍ g') :
-    vcomp α β rfl rfl ≍
-      vcomp (α.castEndpoints ha₁ hb₁ hc₁ hd₁ hf₁ hg₁)
-        (β.castEndpoints hc₂ hd₂ he₂ he₂' hf₂ hg₂) rfl rfl := by
-  rw [eq_of_heq (Cell.castEndpoints_heq α ha₁ hb₁ hc₁ hd₁ hf₁ hg₁),
-      eq_of_heq (Cell.castEndpoints_heq β hc₂ hd₂ he₂ he₂' hf₂ hg₂)]
-  exact vcomp_heq_vcomp α β _ _ _ _
-
 /-- Strict isomorphism of categories between `LooseArrow.ComposablePair D` and the strict fiber
 product `InternalPseudoDoubleCategory.ComposablePair (src D) (tgt D)`. -/
 @[expose]
@@ -147,7 +131,10 @@ def composablePairIsoCat :
         subst sl sl'
         refine LooseArrow.ComposablePair.Hom.ext' rfl rfl rfl HEq.rfl ?_
         exact (Cell.castEndpoints_heq _ _ _ _ _ _ _).trans
-          (vcomp_castEndpoints D sc sc' _ _ _ _ _ _ _ _ _ _ _ _) }
+          (by
+            exact vcomp_heq_of_heq rfl rfl rfl rfl rfl rfl rfl
+              (heq_of_eq (Cell.castEndpoints_rfl sc).symm)
+              (heq_of_eq (Cell.castEndpoints_rfl sc').symm) _ _ _ _) }
   unit_eq := Functor.hext (fun _ => rfl) fun _ _ _ =>
     LooseArrow.ComposablePair.Hom.hext D rfl rfl HEq.rfl HEq.rfl HEq.rfl HEq.rfl
       ((Cell.castEndpoints_heq _ _ _ _ _ _ _).symm)
@@ -237,7 +224,6 @@ theorem toInternalData_pairRight_comp_obj (X : ComposableTriple (src D) (tgt D))
   rfl
 
 /-- Component at `X` of the associator isomorphism for `toInternal D`. -/
-@[expose]
 def toInternalAssociatorComponent (X : ComposableTriple (src D) (tgt D)) :
     ((toInternalData D).pairLeft ⋙ (toInternalData D).comp).obj X ≅
       ((toInternalData D).pairRight ⋙ (toInternalData D).comp).obj X :=
@@ -245,7 +231,9 @@ def toInternalAssociatorComponent (X : ComposableTriple (src D) (tgt D)) :
     (associatorNatIso D).app (toLooseComposableTriple D X) ≪≫
       (eqToIso (toInternalData_pairRight_comp_obj D X)).symm
 
-private theorem toInternalAssociatorComponent_hom_of_mk {a b c d : D}
+/-- On a triple with common middle objects, the internal associator is the associator cell. -/
+@[simp]
+theorem toInternalAssociatorComponent_hom_of_mk {a b c d : D}
     (m : Loose a b) (n : Loose b c) (p : Loose c d) :
     (toInternalAssociatorComponent D
         ⟨⟨a, b, m⟩, ⟨b, c, n⟩, ⟨c, d, p⟩, rfl, rfl⟩).hom =
@@ -296,17 +284,8 @@ theorem tgt_map_toInternalAssociatorComponent (X : ComposableTriple (src D) (tgt
   rw [toInternalAssociatorComponent_hom_of_mk]
   exact (eqToHom_refl _ _).symm
 
-private theorem toInternalAssociatorComponent_hom_left (X : ComposableTriple (src D) (tgt D)) :
-    (toInternalAssociatorComponent D X).hom.left =
-      eqToHom ((toInternalData D).src_pairLeft_comp_eq_pairRight_comp_obj X) :=
-  src_map_toInternalAssociatorComponent D X
-
-private theorem toInternalAssociatorComponent_hom_right (X : ComposableTriple (src D) (tgt D)) :
-    (toInternalAssociatorComponent D X).hom.right =
-      eqToHom ((toInternalData D).tgt_pairLeft_comp_eq_pairRight_comp_obj X) :=
-  tgt_map_toInternalAssociatorComponent D X
-
-private theorem toInternalAssociatorComponent_hom_cell_heq (X : ComposableTriple (src D) (tgt D)) :
+/-- The cell of an internal associator component is the associator of the transported arrows. -/
+theorem toInternalAssociatorComponent_hom_cell_heq (X : ComposableTriple (src D) (tgt D)) :
     (toInternalAssociatorComponent D X).hom.cell ≍
       associator X.fst.loose (X.snd.loose.cast X.eq₁₂.symm rfl)
         (X.thd.loose.cast X.eq₂₃.symm rfl) := by

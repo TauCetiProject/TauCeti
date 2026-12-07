@@ -59,18 +59,6 @@ theorem ofInternal_leftUnitor_obj_eq
       I.comp.obj ⟨I.unit.obj a, m, (I.tgt_unit_obj a).trans ha.symm⟩ :=
   congrArg I.comp.obj (ComposablePair.ext (congrArg I.unit.obj ha) rfl)
 
-@[simp]
-private theorem eqToHom_ofInternal_leftUnitor_obj_eq
-    (I : InternalPseudoDoubleCategory.{u, v, w, x} D₀ D₁) (m : D₁) :
-    eqToHom (ofInternal_leftUnitor_obj_eq I m rfl) = 𝟙 _ :=
-  eqToHom_refl _ _
-
-@[simp]
-private theorem eqToHom_ofInternal_leftUnitor_obj_eq_symm
-    (I : InternalPseudoDoubleCategory.{u, v, w, x} D₀ D₁) (m : D₁) :
-    eqToHom (ofInternal_leftUnitor_obj_eq I m rfl).symm = 𝟙 _ :=
-  eqToHom_refl _ _
-
 /-- Identification of `(I.rightUnitorPair ⋙ I.comp).obj m` with `I.comp.obj (m, unit b)` along
 `hb : I.tgt.obj m = b`. -/
 theorem ofInternal_rightUnitor_obj_eq
@@ -79,18 +67,6 @@ theorem ofInternal_rightUnitor_obj_eq
     (I.rightUnitorPair ⋙ I.comp).obj m =
       I.comp.obj ⟨m, I.unit.obj b, hb.trans (I.src_unit_obj b).symm⟩ :=
   congrArg I.comp.obj (ComposablePair.ext rfl (congrArg I.unit.obj hb))
-
-@[simp]
-private theorem eqToHom_ofInternal_rightUnitor_obj_eq
-    (I : InternalPseudoDoubleCategory.{u, v, w, x} D₀ D₁) (m : D₁) :
-    eqToHom (ofInternal_rightUnitor_obj_eq I m rfl) = 𝟙 _ :=
-  eqToHom_refl _ _
-
-@[simp]
-private theorem eqToHom_ofInternal_rightUnitor_obj_eq_symm
-    (I : InternalPseudoDoubleCategory.{u, v, w, x} D₀ D₁) (m : D₁) :
-    eqToHom (ofInternal_rightUnitor_obj_eq I m rfl).symm = 𝟙 _ :=
-  eqToHom_refl _ _
 
 /-- Construct `PseudoDoubleCategoryStruct D₀` from an internal pseudo double category
 `I : InternalPseudoDoubleCategory D₀ D₁`. -/
@@ -312,7 +288,8 @@ theorem ofInternal_leftUnitor_naturality {a b c d : D₀}
   subst hf'
   apply I.cell_ext
   simp only [ofInternal_vcomp_val, ofInternal_hcomp_val, ofInternal_unitCell_val,
-    ofInternal_leftUnitor_val, eqToHom_ofInternal_leftUnitor_obj_eq_symm, Category.id_comp]
+    ofInternal_leftUnitor_val]
+  simp only [eqToHom_refl, Category.id_comp]
   exact I.leftUnitor.hom.naturality α
 
 /-- Naturality of `rightUnitor` in `PseudoDoubleCategoryStruct.ofInternal I`. -/
@@ -336,7 +313,8 @@ theorem ofInternal_rightUnitor_naturality {a b c d : D₀}
   subst hg'
   apply I.cell_ext
   simp only [ofInternal_vcomp_val, ofInternal_hcomp_val, ofInternal_unitCell_val,
-    ofInternal_rightUnitor_val, eqToHom_ofInternal_rightUnitor_obj_eq_symm, Category.id_comp]
+    ofInternal_rightUnitor_val]
+  simp only [eqToHom_refl, Category.id_comp]
   exact I.rightUnitor.hom.naturality α
 
 /-- The triangle identity for `PseudoDoubleCategoryStruct.ofInternal I`. -/
@@ -358,7 +336,7 @@ theorem ofInternal_triangle {a b c : D₀}
   apply I.cell_ext
   simp only [ofInternal_vcomp_val, ofInternal_associator_val, ofInternal_hcomp_val,
     ofInternal_cellId_val, ofInternal_leftUnitor_val, ofInternal_rightUnitor_val,
-    eqToHom_ofInternal_rightUnitor_obj_eq_symm, Category.id_comp]
+    eqToHom_refl, Category.id_comp]
   dsimp only [looseVal]
   let X : ComposablePair I.src I.tgt := ⟨m, n, hn.symm⟩
   let φR : ComposablePair.Hom (I.pairRight.obj (I.rightUnitTriple X)) X :=
