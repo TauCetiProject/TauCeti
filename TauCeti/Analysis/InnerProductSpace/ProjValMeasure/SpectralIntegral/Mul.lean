@@ -127,7 +127,7 @@ theorem adjointComp_spectralIntegral_ofReal (P : ProjValMeasure X H)
   rw [P.adjointComp_spectralIntegral]
   apply P.spectralIntegral_congr_ae _ _
   filter_upwards [] with t
-  simp only [Pi.mul_apply, Function.comp_apply, Complex.star_def, Complex.conj_ofReal,
+  simp only [Pi.mul_apply, Pi.star_apply, Complex.star_def, Complex.conj_ofReal,
     pow_two, Complex.ofReal_mul]
 
 /-- Bounded symbols `r` and `g` with `f * r = g` almost everywhere for `P.diag x` give
