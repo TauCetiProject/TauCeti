@@ -371,6 +371,27 @@ theorem contDiff_uncurry_floerZerothOrder (ω : SymplecticForm V) {J : ℝ × �
   (ω.contDiff_hamiltonianVectorField_uncurry hKs).neg.sub
     (hJ.clm_apply (ω.contDiff_hamiltonianVectorField_uncurry hKt))
 
+/-- **Smoothness of the zeroth-order term on an open set.** If `J` is `Cⁿ` and the Hamiltonians
+`K_s` and `K_t` are `Cⁿ⁺¹` jointly in `(z, y)` on `U × V`, `U` open, then the zeroth-order term
+`G = -X_Ks - J X_Kt` of the Floer operator is `Cⁿ` jointly in `(z, y)` there. This is the local
+form of `TauCeti.SymplecticForm.contDiff_uncurry_floerZerothOrder`, for data such as those of a
+pair of pants, smooth away from the punctures only. -/
+theorem contDiffOn_uncurry_floerZerothOrder (ω : SymplecticForm V) {U : Set (ℝ × ℝ)}
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} (hU : IsOpen U) {n : WithTop ℕ∞}
+    (hJ : ContDiffOn ℝ n (Function.uncurry J) (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ (n + 1) (Function.uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ (n + 1) (Function.uncurry Kt) (U ×ˢ Set.univ)) :
+    ContDiffOn ℝ n (Function.uncurry (ω.floerZerothOrder J Ks Kt)) (U ×ˢ Set.univ) := by
+  have hW : IsOpen (U ×ˢ (Set.univ : Set V)) := hU.prod isOpen_univ
+  have hX {K : ℝ × ℝ → V → ℝ}
+      (hK : ContDiffOn ℝ (n + 1) (Function.uncurry K) (U ×ˢ Set.univ)) :
+      ContDiffOn ℝ n (fun y : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (K y.1) y.2)
+        (U ×ˢ Set.univ) := fun y hy ↦
+    (ω.contDiffAt_hamiltonianVectorField_uncurry (hK.contDiffAt (hW.mem_nhds hy)))
+      |>.contDiffWithinAt
+  exact ((hX hKs).neg.sub (hJ.clm_apply (hX hKt))).congr fun y _ ↦
+    ω.floerZerothOrder_def J Ks Kt y.1 y.2
+
 /-- **Translation invariance of the Floer operator.** For the cylindrical datum `K = H_t dt` and a
 structure `J_t` independent of `s`, the Floer operator of the translate `w ↦ f(w - (R, 0))` at `z`
 is the Floer operator of `f` at `z - (R, 0)`. -/

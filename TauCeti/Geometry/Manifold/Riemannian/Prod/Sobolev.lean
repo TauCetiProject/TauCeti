@@ -35,9 +35,8 @@ with one derivative in the `M`-direction, respectively in the `N`-direction. Thi
 for the representatives `x` and `y` of `w` in the two tensor products
 (`TauCeti.Manifold.SobolevH1.norm_sq_add_norm_toLp_sq_eq_norm_sq_add_norm_sq`). This is the scalar
 case of the comparison between `H¹` of a product and the common domain of amplified first order
-operators on the two factors; for sections of vector bundles, one inclusion is
-`CovariantDerivative.SobolevH1.mem_range_rTensorCompletion_of_mem_range_toLp` and
-`CovariantDerivative.SobolevH1.mem_range_lTensorCompletion_of_mem_range_toLp`. Separately, the
+operators on the two factors; for sections of vector bundles it is
+`CovariantDerivative.SobolevH1.castₗᵢ_completedTensorProdEquiv_mem_range_toLp_iff`. Separately, the
 products `(x, y) ↦ f x * g y` of smooth functions are dense in `H¹(M × N)`
 (`TauCeti.Manifold.SobolevH1.dense_span_ofSmooth_comp_fst_mul_comp_snd`), since the eigenfunction
 expansion in the product basis converges in `H¹(M × N)`.

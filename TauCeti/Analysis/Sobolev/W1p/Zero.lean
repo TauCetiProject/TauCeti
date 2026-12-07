@@ -45,6 +45,9 @@ subspace under a suitable geometric hypothesis but not on all of `W^{1,p}(Ω)`.
   `C_c^∞(Ω) → W^{1,p}(Ω)`, and its injectivity.
 * `TauCeti.W1p.norm_sq_ofTestFunctionₗ_top_le`: on the whole space, the squared `W^{1,2}` norm of
   a finite family of test functions is at most the integral of their squared values and gradients.
+* `TauCeti.W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_of_norm_le`:
+  rescaling a bounded sequence of test functions, separated in `L^q(Ω)`, into the unit ball of
+  `W^{1,p}(Ω)`.
 * `TauCeti.w1p0Submodule` and `TauCeti.W1p0`: the space `W^{1,p}_0(Ω)`, complete for the graph
   norm.
 * `TauCeti.W1p0.valueL` and `TauCeti.W1p0.valueL_injective`: the canonical continuous value map
@@ -131,6 +134,16 @@ theorem W1p.gradient_ofTestFunctionₗ (phi : 𝓓(Omega, ℝ)) :
     W1p.gradient (W1p.ofTestFunctionₗ mu Omega p phi) = gradientTestFunctionLp p phi :=
   W1p.gradient_mk _ _ _
 
+open scoped Gradient in
+/-- Pairing a field with the gradient of an embedded test function over `Ω` is pairing it with the
+classical gradient of the test function. -/
+theorem W1p.setIntegral_inner_gradient_ofTestFunctionₗ (g : E → E) (phi : 𝓓(Omega, ℝ)) :
+    ∫ x in Omega, ⟪g x, W1p.gradient (W1p.ofTestFunctionₗ mu Omega p phi) x⟫_ℝ ∂mu =
+      ∫ x in Omega, ⟪g x, ∇ (phi : E → ℝ) x⟫_ℝ ∂mu := by
+  refine integral_congr_ae ?_
+  filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) p phi] with x hx
+  rw [W1p.gradient_ofTestFunctionₗ, hx]
+
 /-- On the whole space, the value of an embedded test function agrees `μ`-almost everywhere with
 the test function itself. -/
 theorem W1p.value_ofTestFunctionₗ_top_ae (phi : 𝓓((⊤ : Opens E), ℝ)) :
@@ -199,6 +212,31 @@ theorem W1p.ofTestFunctionₗ_injective :
   intro phi psi h
   apply testFunctionLp_injective (nu := mu) (U := Omega) p
   simpa using congrArg W1p.value h
+
+/-- **Normalising a separated sequence into the unit ball.** If test functions `v k` have
+`W^{1,p}` norm at most `C` and are pairwise at least `δ > 0` apart in `L^q(Ω)`, then rescaling
+them by `(C + 1)⁻¹` gives test functions in the closed unit ball of `W^{1,p}(Ω)` that are pairwise
+a fixed positive distance apart in `L^q(Ω)`. This is the form in which a separated sequence
+contradicts the compactness of a map `W^{1,p}(Ω) → L^q(Ω)`. -/
+theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_of_norm_le
+    {q : ENNReal} {v : ℕ → 𝓓(Omega, ℝ)} {C δ : ℝ}
+    (hv : ∀ k, ‖W1p.ofTestFunctionₗ mu Omega p (v k)‖ ≤ C) (hδ : 0 < δ)
+    (hsep : ∀ i j, i ≠ j →
+      δ ≤ ‖testFunctionLp (mu := mu) q (v i) - testFunctionLp (mu := mu) q (v j)‖) :
+    ∃ (u : ℕ → 𝓓(Omega, ℝ)) (δ' : ℝ), 0 < δ' ∧
+      (∀ j, ‖W1p.ofTestFunctionₗ mu Omega p (u j)‖ ≤ 1) ∧
+      ∀ i j, i ≠ j →
+        δ' ≤ ‖testFunctionLp (mu := mu) q (u i) - testFunctionLp (mu := mu) q (u j)‖ := by
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hv 0)
+  have hκ : 0 < (C + 1)⁻¹ := by positivity
+  refine ⟨fun k => (C + 1)⁻¹ • v k, (C + 1)⁻¹ * δ, mul_pos hκ hδ, fun j => ?_, fun i j hij => ?_⟩
+  · rw [map_smul, norm_smul, Real.norm_of_nonneg hκ.le, inv_mul_le_iff₀ (by positivity)]
+    linarith [hv j]
+  · -- The `L^q` norm is homogeneous for every `q`, without `1 ≤ q`.
+    rw [testFunctionLp_smul, testFunctionLp_smul, ← smul_sub, Lp.norm_def,
+      eLpNorm_congr_ae (Lp.coeFn_smul _ _), eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm,
+      Real.norm_of_nonneg hκ.le, ← Lp.norm_def]
+    exact mul_le_mul_of_nonneg_left (hsep i j hij) hκ.le
 
 /-! ### The space `W^{1,p}_0(Ω)` -/
 

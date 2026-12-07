@@ -43,7 +43,9 @@ Scaling a square matrix by a semifield scalar scales its nonsingular inverse by 
 (`Matrix.mul_map_nonsing_inv_mul`).
 
 When `det A` is a unit, multiplying a vector by `A` and by `A⁻¹`, in either order, returns it
-(`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`).
+(`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`). If `G` is invertible,
+`S' * S = 1`, and `P * M * S' = M` for both `M = G` and `M = A`, then `G⁻¹ * A` commutes with `S`
+(`Matrix.commute_inv_mul_of_mul_mul_eq`).
 
 For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`
 (`Matrix.inv_mul_eq_one_sub_inv_mul`). If `A` is also Hermitian, then with `G = M⁻¹ * N` and
@@ -289,3 +291,24 @@ theorem Matrix.abs_inv_sub_inv_apply_le {A B : Matrix ι ι R} {L d : R}
       ring
 
 end InverseBound
+
+/-- If `G` is invertible, `S' * S = 1`, and both `G` and `A` are preserved under
+`M ↦ P * M * S'`, then `G⁻¹ * A` commutes with `S`. -/
+theorem Matrix.commute_inv_mul_of_mul_mul_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    {G A S S' P : Matrix ι ι R}
+    (hG : IsUnit G.det) (hS : S' * S = 1) (hG_inv : P * G * S' = G) (hA_inv : P * A * S' = A) :
+    (G⁻¹ * A) * S = S * (G⁻¹ * A) := by
+  have hG_comm : P * G = G * S := by
+    calc P * G = (P * G * S') * S := by rw [Matrix.mul_assoc, hS, Matrix.mul_one]
+      _ = G * S := by rw [hG_inv]
+  have hA_comm : P * A = A * S := by
+    calc P * A = (P * A * S') * S := by rw [Matrix.mul_assoc, hS, Matrix.mul_one]
+      _ = A * S := by rw [hA_inv]
+  have hmul : G * (S * (G⁻¹ * A)) = G * ((G⁻¹ * A) * S) := by
+    calc G * (S * (G⁻¹ * A)) = (P * G) * (G⁻¹ * A) := by rw [← Matrix.mul_assoc, hG_comm]
+      _ = P * A := by simp only [Matrix.mul_assoc, ← Matrix.mul_assoc G,
+            Matrix.mul_nonsing_inv G hG, Matrix.one_mul]
+      _ = (G * G⁻¹) * A * S := by rw [hA_comm, Matrix.mul_nonsing_inv G hG, Matrix.one_mul]
+      _ = G * ((G⁻¹ * A) * S) := by simp only [Matrix.mul_assoc]
+  simpa only [← Matrix.mul_assoc, Matrix.nonsing_inv_mul G hG, Matrix.one_mul] using
+    (congrArg (G⁻¹ * ·) hmul).symm

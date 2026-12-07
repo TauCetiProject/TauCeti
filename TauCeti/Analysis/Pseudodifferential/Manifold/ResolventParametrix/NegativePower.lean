@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.Basic
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 
 /-!
@@ -351,29 +351,6 @@ theorem exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantizati
     (fun t ht ↦ hΛ t ht.le) (G := fun z ↦ chartSobolevQuantization he φ θ φ (Q z) (hQ z) 0)
     (V := fun z ↦ chartSobolevQuantization he φ θ ψ (T z) (hT z) 0) (hid 0) hC (hcont 0)
 
-/-- The continuous linear map `X ↦ T ∘ P ∘ X ∘ R ∘ E` on the operators `H⁰(ℝⁿ) → H^{r}(ℝⁿ)`, for
-`T` the inclusion `H^{r}(M) ⊆ L²(M, μ)`, `P` the pullback through `θᵢ`, `R` the reading through
-`ψᵢ` and `E` the isomorphism `L²(M, μ) ≃ H⁰(M)`: it turns an operator in the chart `eᵢ` into the
-`i`-th summand of a chart quantization, read in `L²(M, μ)`. -/
-private def chartSummandLpCLM (θ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (i : ι)
-    {r : ℝ} (hr : 0 ≤ r) :
-    (BesselPotentialSpace (CoordinateSpace n) ℂ 0 2 →L[ℂ]
-      BesselPotentialSpace (CoordinateSpace n) ℂ r 2) →L[ℂ] Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ :=
-  (ContinuousLinearMap.compL ℂ _ _ _
-      (chartSobolevToLp μ he φ hμ hφ hr ∘L chartSobolevPullback he φ (he i) (θ i) r)).comp
-    ((ContinuousLinearMap.compL ℂ _ _ _).flip (chartSobolevReading he φ (he i) (ψ i) 0 ∘L
-      ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _)))
-
-private theorem chartSummandLpCLM_apply (θ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
-    (i : ι) {r : ℝ} (hr : 0 ≤ r)
-    (X : BesselPotentialSpace (CoordinateSpace n) ℂ 0 2 →L[ℂ]
-      BesselPotentialSpace (CoordinateSpace n) ℂ r 2) :
-    chartSummandLpCLM hμ he hφ θ ψ i hr X =
-      (((chartSobolevToLp μ he φ hμ hφ hr ∘L chartSobolevPullback he φ (he i) (θ i) r) ∘L X) ∘L
-        chartSobolevReading he φ (he i) (ψ i) 0) ∘L
-          ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _) :=
-  ContinuousLinearMap.ext fun _ ↦ rfl
-
 variable {Λ : Opens ℂ} (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) {m σ : ℝ} (hσ : σ < 1)
   (hm : m - 2 * σ + 2 < 0) (B : ι → ParameterSymbol n Λ ℂ ℂ m)
   (K : ι → Compacts (CoordinateSpace n))
@@ -434,21 +411,11 @@ theorem chartSobolevToLp_comp_chartSobolevQuantization_balakrishnanIntegral :
       (fun i ↦ (hKt t i).inclusion (by linarith)) 0, ← ContinuousLinearMap.comp_assoc, hT]
   have hint (i : ι) :=
     (B i).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ hm' hm'0 (K i) (hBK i) 0
-  -- Expand the chart quantizations into their chart summands.
+  -- Pass to the order `m'`; in each chart, this is then `quantizeSobolev_balakrishnanIntegral`.
   simp only [← ContinuousLinearMap.comp_assoc, hL, hR]
-  simp only [chartSobolevQuantization_def, ContinuousLinearMap.comp_finsetSum,
-    ContinuousLinearMap.finsetSum_comp, ← ContinuousLinearMap.comp_assoc,
-    ← chartSummandLpCLM_apply hμ he hφ θ ψ, Finset.smul_sum]
-  rw [integral_finsetSum, Finset.smul_sum]
-  · -- In each chart, this is `quantizeSobolev_balakrishnanIntegral`, and the chart summand map
-    -- commutes with the integral.
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [(B i).quantizeSobolev_balakrishnanIntegral hΛ hσ hm hm' hm'0 (K i) (hBK i) 0,
-      ContinuousLinearMap.map_smul_of_tower,
-      ← ContinuousLinearMap.integral_comp_comm _ (hint i)]
-    simp only [ContinuousLinearMap.map_smul_of_tower]
-  · exact fun i _ ↦ ((chartSummandLpCLM hμ he hφ θ ψ i h0).integrable_comp (hint i)).congr
-      (ae_of_all _ fun _ ↦ ContinuousLinearMap.map_smul_of_tower _ _ _)
+  simp only [ContinuousLinearMap.comp_assoc]
+  exact comp_chartSobolevQuantization_comp_eq_smul_integral he φ θ ψ 0 hint
+    (fun i ↦ (B i).quantizeSobolev_balakrishnanIntegral hΛ hσ hm hm' hm'0 (K i) (hBK i) 0) _ _
 
 open ParameterSymbol in
 /-- **The negative powers are chart quantizations of Seeley's symbol.** Let `D`, `P`, the charts,

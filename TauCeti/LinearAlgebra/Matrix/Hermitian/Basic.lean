@@ -21,6 +21,8 @@ matrix `Xᴴ = -X` has purely imaginary diagonal entries
 index type, such as a `1 × 1` matrix, is the real scalar given by the real part of its unique entry
 (`Matrix.IsHermitian.eq_algebraMap_re`). Over any star additive monoid, the diagonal part
 `diagonal A.diag` of a Hermitian matrix `A` is Hermitian (`Matrix.IsHermitian.diagonal_diag`).
+If a Hermitian matrix over an `RCLike` field is a scalar multiple of another Hermitian matrix,
+the scalar can be taken real (`Matrix.IsHermitian.exists_eq_real_smul_of_eq_smul`).
 -/
 
 public section
@@ -64,5 +66,26 @@ theorem IsHermitian.eq_algebraMap_re {n 𝕜 : Type*} [Fintype n] [DecidableEq n
   ext i j
   rw [Subsingleton.elim i default, Subsingleton.elim j default]
   simpa [algebraMap_matrix_apply] using (RCLike.conj_eq_iff_re.1 (hA.apply default default)).symm
+
+/-- If a Hermitian matrix `A` over an `RCLike` field `𝕜` is a scalar multiple of a Hermitian
+matrix `G`, then `A` is a real scalar multiple of `G`. -/
+theorem IsHermitian.exists_eq_real_smul_of_eq_smul {ι 𝕜 : Type*} [RCLike 𝕜]
+    {A G : Matrix ι ι 𝕜} {c : 𝕜} (hA : A.IsHermitian) (hG : G.IsHermitian) (hc : A = c • G) :
+    ∃ r : ℝ, A = (r : 𝕜) • G := by
+  by_cases hG0 : G = 0
+  · exact ⟨0, by simp [hc, hG0]⟩
+  · have hstar : star c • G = c • G := by
+      calc star c • G = (c • G)ᴴ := by rw [conjTranspose_smul, hG.eq]
+        _ = Aᴴ := by rw [← hc]
+        _ = A := hA.eq
+        _ = c • G := hc
+    obtain ⟨i, j, hij⟩ : ∃ i j, G i j ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact hG0 (Matrix.ext h)
+    have hc_conj : star c = c :=
+      mul_right_cancel₀ hij (by simpa using congrFun (congrFun hstar i) j)
+    refine ⟨RCLike.re c, ?_⟩
+    rw [hc, RCLike.conj_eq_iff_re.mp (by simpa [RCLike.star_def] using hc_conj)]
 
 end Matrix

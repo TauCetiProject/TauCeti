@@ -26,7 +26,8 @@ The block-diagonal matrix `Matrix.fromBlocks e 0 0 f` is the direct sum of the s
 and `f`. It is idempotent when `e` and `f` are, which is how direct sums of idempotent matrices,
 and hence the addition of algebraic `K₀`, are formed. The direct sum of two matrix representations
 `ρ₁ : R →ₐ[A] Matrix n₁ n₁ A` and `ρ₂ : R →ₐ[A] Matrix n₂ n₂ A` is the block-diagonal
-representation `AlgHom.fromBlocks ρ₁ ρ₂`.
+representation `AlgHom.fromBlocks ρ₁ ρ₂`. Regrouped along `Equiv.sumSumSumComm`, the direct sum of
+two `2 × 2` block matrices is the `2 × 2` block matrix of the direct sums of their blocks.
 
 Idempotent matrices `e` and `f`, possibly of different sizes, are Murray–von Neumann equivalent when
 `e = a * b` and `f = b * a` for rectangular matrices `a` and `b`. After normalizing `a` and `b`, the
@@ -91,6 +92,8 @@ them.
   matrix representations, as an algebra homomorphism.
 * `Matrix.conjTranspose_fromBlocks_mul_fromBlocks_mul_fromBlocks`: congruence by a
   block-diagonal matrix is blockwise congruence.
+* `Matrix.reindex_sumSumSumComm_fromBlocks`: a regrouped direct sum of block matrices is the block
+  matrix of the direct sums of their blocks.
 * `Matrix.diagonal_comp_sumElim`: the diagonal matrix of concatenated entries is block diagonal.
 * `Matrix.fromBlocks_mul_sub_mul`: the four blocks of a difference of products.
 * `Matrix.toCols₁_eq_fromRows_iff`, `Matrix.toCols₂_eq_fromRows_iff`: a block of columns is given
@@ -100,6 +103,7 @@ them.
   projection. Conversely, by `Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff` and
   `Matrix.isStarProjection_fromBlocks_zero₁₂_zero₂₁_iff`, so are the diagonal blocks of such a
   direct sum.
+* `IsStarProjection.fromBlocks_one_zero`: the block matrix `diag(1, 0)` is a star projection.
 * `Matrix.fromBlocks_one_sub_mul_self_of_mul_eq` and
   `Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub_of_mul_eq`: Murray–von Neumann
   equivalent idempotents are conjugate after stabilization.
@@ -151,6 +155,19 @@ public theorem diagonal_comp_sumElim [DecidableEq m] [DecidableEq n] [Zero R] {�
   ext (i | i) <;> simp
 
 end OrthogonalSum
+
+/-- **Regrouping a direct sum of block matrices.** Reindexed along `Equiv.sumSumSumComm`, which
+regroups `(m₁ ⊕ m₂) ⊕ (p₁ ⊕ p₂)` as `(m₁ ⊕ p₁) ⊕ (m₂ ⊕ p₂)`, the block-diagonal matrix
+`diag([[a₁, b₁], [c₁, d₁]], [[a₂, b₂], [c₂, d₂]])` is the block matrix
+`[[diag(a₁, a₂), diag(b₁, b₂)], [diag(c₁, c₂), diag(d₁, d₂)]]`. -/
+public theorem reindex_sumSumSumComm_fromBlocks {m₁ m₂ n₁ n₂ p₁ p₂ q₁ q₂ R : Type*} [Zero R]
+    (a₁ : Matrix m₁ n₁ R) (b₁ : Matrix m₁ n₂ R) (c₁ : Matrix m₂ n₁ R) (d₁ : Matrix m₂ n₂ R)
+    (a₂ : Matrix p₁ q₁ R) (b₂ : Matrix p₁ q₂ R) (c₂ : Matrix p₂ q₁ R) (d₂ : Matrix p₂ q₂ R) :
+    reindex (Equiv.sumSumSumComm m₁ m₂ p₁ p₂) (Equiv.sumSumSumComm n₁ n₂ q₁ q₂)
+        (fromBlocks (fromBlocks a₁ b₁ c₁ d₁) 0 0 (fromBlocks a₂ b₂ c₂ d₂)) =
+      fromBlocks (fromBlocks a₁ 0 0 a₂) (fromBlocks b₁ 0 0 b₂) (fromBlocks c₁ 0 0 c₂)
+        (fromBlocks d₁ 0 0 d₂) := by
+  ext ((i | i) | (i | i)) ((j | j) | (j | j)) <;> rfl
 
 /-- With fixed off-diagonal blocks, the assembled matrix determines both diagonal blocks. -/
 public theorem fromBlocks₁₁₂₂_injective {m n p q α : Type*}
@@ -509,6 +526,12 @@ public theorem IsStarProjection.fromBlocks_zero₁₂_zero₂₁ {m n α : Type*
   ⟨hp.isIdempotentElem.fromBlocks_zero₁₂_zero₂₁ hq.isIdempotentElem,
     (hp.isSelfAdjoint.isHermitian.fromBlocks Matrix.conjTranspose_zero
       hq.isSelfAdjoint.isHermitian).isSelfAdjoint⟩
+
+/-- The block matrix `diag(1, 0) = Matrix.fromBlocks 1 0 0 0` is a star projection. -/
+public theorem IsStarProjection.fromBlocks_one_zero {m n α : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [NonAssocSemiring α] [StarRing α] :
+    IsStarProjection (Matrix.fromBlocks (1 : Matrix m m α) 0 0 (0 : Matrix n n α)) :=
+  (IsStarProjection.one _).fromBlocks_zero₁₂_zero₂₁ (.zero _)
 
 /-- This is the `iff` version of `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁`. -/
 @[simp]

@@ -37,6 +37,8 @@ complex `HomologicalComplex₂.total` is not used; the coproduct is formed direc
 * `TauCeti.MixedComplex.cyclicMap`: the chain map induced by a morphism of mixed complexes.
 * `TauCeti.MixedComplex.cyclicFunctor`: `CC` as a functor to chain complexes.
 * `TauCeti.MixedComplex.toCyclic`: the inclusion of the `u ^ 0`-column, `(M, b) ⟶ CC(M)`.
+* `TauCeti.MixedComplex.cyclicπZero`: the projection `CC(M)_n ⟶ M_n` onto the `u ^ 0`-column, a
+  retraction of `TauCeti.MixedComplex.toCyclic`.
 * `TauCeti.MixedComplex.toCyclicNatTrans`: the natural transformation `forget ⟶ CC` with
   components `TauCeti.MixedComplex.toCyclic`.
 
@@ -46,6 +48,8 @@ complex `HomologicalComplex₂.total` is not used; the coproduct is formed direc
   of the differential on the column inclusions `TauCeti.MixedComplex.cyclicι`.
 * `TauCeti.MixedComplex.cyclicι_cyclicMap_f`: the components of an induced map.
 * `TauCeti.MixedComplex.toCyclic_naturality`: the inclusion of the `u ^ 0`-column is natural.
+* `TauCeti.MixedComplex.isZero_cyclic_X_of_neg`: if `M` vanishes in negative degrees, so does
+  `CC(M)`.
 
 ## References
 
@@ -160,6 +164,38 @@ lemma toCyclic_f (n : ℤ) :
     M.toCyclic.f n = (M.complex.XIsoOfEq (by simp)).hom ≫ M.cyclicι n 0 :=
   (rfl)
 
+/-- The projection `CC(M)_n ⟶ M_n` onto the `u ^ 0`-column: the identity on that column and zero
+on the others. -/
+noncomputable def cyclicπZero (n : ℤ) : M.cyclic.X n ⟶ M.complex.X n :=
+  M.cyclicDesc n fun i ↦ if h : i = 0 then (M.complex.XIsoOfEq (by simp [h])).hom else 0
+
+/-- On the `u ^ 0`-column the projection `cyclicπZero` is the identity. -/
+@[reassoc (attr := simp)]
+lemma cyclicι_cyclicπZero_zero (n : ℤ) :
+    M.cyclicι n 0 ≫ M.cyclicπZero n = (M.complex.XIsoOfEq (by simp)).hom := by
+  simp [cyclicπZero]
+
+/-- On the column of `u ^ (-(i + 1))` the projection `cyclicπZero` vanishes. -/
+@[reassoc (attr := simp)]
+lemma cyclicι_cyclicπZero_succ (n : ℤ) (i : ℕ) :
+    M.cyclicι n (i + 1) ≫ M.cyclicπZero n = 0 := by
+  simp [cyclicπZero]
+
+/-- The projection onto the `u ^ 0`-column is a retraction of its inclusion. -/
+@[reassoc]
+lemma toCyclic_f_cyclicπZero (n : ℤ) : M.toCyclic.f n ≫ M.cyclicπZero n = 𝟙 _ := by
+  simp
+
+/-- The inclusion of the `u ^ 0`-column is a split monomorphism. -/
+instance (n : ℤ) : Mono (M.toCyclic.f n) :=
+  mono_of_mono_fac (M.toCyclic_f_cyclicπZero n)
+
+/-- If `M` vanishes in negative degrees, so does `CC(M)`. -/
+lemma isZero_cyclic_X_of_neg (hM : ∀ n < 0, IsZero (M.complex.X n)) {n : ℤ} (hn : n < 0) :
+    IsZero (M.cyclic.X n) := by
+  rw [IsZero.iff_id_eq_zero]
+  exact M.cyclic_hom_ext fun i ↦ (hM _ (by omega)).eq_of_src _ _
+
 variable {M} {N P : MixedComplex C}
 
 /-- The chain map `CC(M) ⟶ CC(N)` induced by a morphism of mixed complexes, acting on each
@@ -199,6 +235,14 @@ lemma toCyclic_naturality (f : M ⟶ N) : f.hom ≫ N.toCyclic = M.toCyclic ≫ 
   ext n : 1
   simp only [HomologicalComplex.comp_f, toCyclic_f, Category.assoc, cyclicι_cyclicMap_f,
     HomologicalComplex.XIsoOfEq_hom_naturality_assoc]
+
+/-- The projection onto the `u ^ 0`-column is natural: `CC(f) ≫ π₀ = π₀ ≫ f`. -/
+@[reassoc]
+lemma cyclicπZero_naturality (f : M ⟶ N) (n : ℤ) :
+    (cyclicMap f).f n ≫ N.cyclicπZero n = M.cyclicπZero n ≫ f.hom.f n := by
+  refine M.cyclic_hom_ext fun i ↦ ?_
+  rcases i with _ | i <;>
+    simp [cyclicι_cyclicMap_f_assoc, HomologicalComplex.XIsoOfEq_hom_naturality]
 
 variable (C) in
 /-- The cyclic complex as a functor from mixed complexes to chain complexes. -/

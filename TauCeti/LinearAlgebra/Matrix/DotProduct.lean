@@ -58,6 +58,8 @@ Over an ordered field, if the form of a symmetric matrix `M` is nonpositive at `
   `Aᴴ * M * A` is that of `M` pulled back along `A`.
 * `Matrix.star_dotProduct_sub_conjTranspose_mul_mul_mulVec`: the sesquilinear form of
   `A - Gᴴ * A * G` is that of `A` minus that of `A` pulled back along `G`.
+* `Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq`: if `Sᴴ * G = G * T`, then
+  `star (S *ᵥ ξ) ⬝ᵥ (G *ᵥ η) = star ξ ⬝ᵥ (G *ᵥ (T *ᵥ η))`.
 * `Matrix.dotProduct_transpose_mul_mul_mulVec`: the quadratic expression of a framed matrix
   `Pᵀ * N * P` at `x` is that of `N` at `P *ᵥ x`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mulVec`: the sesquilinear form of `Aᴴ * A` is the
@@ -158,6 +160,13 @@ theorem Matrix.star_dotProduct_sub_conjTranspose_mul_mul_mulVec {n R : Type*} [F
     [NonUnitalRing R] [StarRing R] (A G : Matrix n n R) (x y : n → R) :
     star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ y = star x ⬝ᵥ A *ᵥ y - star (G *ᵥ x) ⬝ᵥ A *ᵥ (G *ᵥ y) := by
   rw [sub_mulVec, dotProduct_sub, star_dotProduct_conjTranspose_mul_mul_mulVec]
+
+/-- If `Sᴴ * G = G * T`, then `T` is the right adjoint of `S` for the sesquilinear form of `G`:
+`star (S *ᵥ ξ) ⬝ᵥ (G *ᵥ η) = star ξ ⬝ᵥ (G *ᵥ (T *ᵥ η))`. -/
+theorem Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq {n α : Type*} [Fintype n]
+    [NonUnitalSemiring α] [StarRing α] {S G T : Matrix n n α} (h : Sᴴ * G = G * T)
+    (ξ η : n → α) : star (S *ᵥ ξ) ⬝ᵥ (G *ᵥ η) = star ξ ⬝ᵥ (G *ᵥ (T *ᵥ η)) := by
+  rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, h, mulVec_mulVec, dotProduct_mulVec]
 
 /-- The quadratic expression of a framed matrix `Pᵀ N P` at `x` is that of `N` at `P x`. -/
 theorem Matrix.dotProduct_transpose_mul_mul_mulVec {ι κ S : Type*} [CommSemiring S] [Fintype ι]

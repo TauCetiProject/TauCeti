@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.RingTheory.Localization.Defs
 public import TauCeti.Algebra.Category.CommAlgCat.TrivSqZeroExt
+public import TauCeti.Algebra.TrivSqZeroExt.Semilinear
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import Mathlib.RingTheory.Localization.Basic
 import TauCeti.LinearAlgebra.Basis.Semilinear
@@ -184,22 +185,12 @@ theorem withIndex_map_mod_single {ι : Type u} [Fintype ι] [LinearOrder ι]
 /-- The functor `(A, A^ι) ↦ A ⊕ A^ι` taking a Hodge pair to its trivial square-zero extension. -/
 @[expose] def sqZeroExt : HodgePair k ⥤ _root_.CommAlgCat.{u} k where
   obj X := _root_.CommAlgCat.sqZeroExt X.baseAlg (X.Index → X.baseAlg)
-  map {_ Y} f := _root_.CommAlgCat.ofHom
-    { toFun x := inl (f.alg x.fst) + inr (f.mod x.snd)
-      map_one' := by apply TrivSqZeroExt.ext <;> simp
-      map_mul' x y := by
-        apply TrivSqZeroExt.ext <;> simp [op_smul_eq_smul]
-      map_zero' := by apply TrivSqZeroExt.ext <;> simp
-      map_add' x y := by apply TrivSqZeroExt.ext <;> simp
-      commutes' r := by apply TrivSqZeroExt.ext <;> simp [Algebra.algebraMap_eq_smul_one] }
-  map_id X := _root_.CommAlgCat.hom_ext <| AlgHom.ext fun x ↦ by
-    apply TrivSqZeroExt.ext
-    · simp
-    · simpa using id_mod_apply X (snd x)
-  map_comp f g := _root_.CommAlgCat.hom_ext <| AlgHom.ext fun x ↦ by
-    apply TrivSqZeroExt.ext
-    · simp
-    · simpa using comp_mod_apply f g (snd x)
+  map f := _root_.CommAlgCat.ofHom (f.alg.hom.trivSqZeroExtMapAlgHom f.mod)
+  -- Intended definitional equalities: `(𝟙 X).alg.hom = AlgHom.id`, `(𝟙 X).mod = LinearMap.id`,
+  -- `(f ≫ g).alg.hom = g.alg.hom.comp f.alg.hom`, and `(f ≫ g).mod = g.mod.comp f.mod`.
+  map_id _ := _root_.CommAlgCat.hom_ext (AlgHom.trivSqZeroExtMapAlgHom_id (k := k))
+  map_comp f g := _root_.CommAlgCat.hom_ext
+    (AlgHom.trivSqZeroExtMapAlgHom_comp f.alg.hom g.alg.hom g.mod f.mod)
 
 /-- On objects, `sqZeroExt` sends `(A, A^ι)` to `CommAlgCat.sqZeroExt A (ι → A)`. -/
 @[simp]
@@ -211,7 +202,8 @@ module component. -/
 @[simp]
 theorem sqZeroExt_map_hom_apply {X Y : HodgePair k} (f : X ⟶ Y)
     (x : TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) :
-    (sqZeroExt.map f).hom x = inl (f.alg x.fst) + inr (f.mod x.snd) := (rfl)
+    (sqZeroExt.map f).hom x = inl (f.alg x.fst) + inr (f.mod x.snd) :=
+  AlgHom.trivSqZeroExtMapAlgHom_apply f.alg.hom f.mod x
 
 /-- The functor `(A, A^ι) ↦ ⋀_A A^ι` taking a Hodge pair to its exterior algebra as a `k`-algebra.
 -/

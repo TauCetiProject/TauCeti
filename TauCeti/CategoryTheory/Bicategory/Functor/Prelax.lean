@@ -8,11 +8,14 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
-# Mapping 2-isomorphisms with identity and composite prelax functors
+# Mapping 2-isomorphisms with prelax functors
 
 These formulas lift Mathlib's identity and composition formulas for `map₂` to
 `PrelaxFunctor.map₂Iso`. They allow comparison isomorphisms to be mapped without unfolding
 the hom functor or its isomorphism construction.
+
+The transported inverse formula `PrelaxFunctor.map₂_inv_eq_of_hom` recovers inverse preservation
+from hom preservation along equalities of endpoints.
 
 The congruence `PrelaxFunctorStruct.map₂_congr_heq` maps heterogeneously equal 2-morphisms, whose
 endpoints agree only up to equalities of objects and 1-morphisms, to heterogeneously equal
@@ -45,6 +48,17 @@ theorem comp_map₂Iso (F : PrelaxFunctor B C) (G : PrelaxFunctor C D)
   apply Iso.ext
   simp only [map₂Iso_hom]
   exact PrelaxFunctorStruct.comp_map₂ F.toPrelaxFunctorStruct G.toPrelaxFunctorStruct η.hom
+
+/-- Preservation of an isomorphism's hom, up to endpoint equality transports, determines
+preservation of its inverse with the reversed transports. -/
+theorem map₂_inv_eq_of_hom (F : PrelaxFunctor B C) {a b : B} {f g : a ⟶ b}
+    (i : f ≅ g) {u v : F.obj a ⟶ F.obj b} (j : u ≅ v)
+    (hu : u = F.map f) (hv : F.map g = v)
+    (hhom : F.map₂ i.hom = eqToHom hu.symm ≫ j.hom ≫ eqToHom hv.symm) :
+    F.map₂ i.inv = eqToHom hv ≫ j.inv ≫ eqToHom hu := by
+  subst hu hv
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hhom ⊢
+  exact congrArg Iso.inv (Iso.ext hhom : F.map₂Iso i = j)
 
 end CategoryTheory.PrelaxFunctor
 

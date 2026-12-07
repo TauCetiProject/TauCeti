@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Basic
 public import TauCeti.Analysis.PDE.Vortex.Product
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Gradient
@@ -99,8 +100,19 @@ decays exponentially away from the zeros of `D₁`
 decays away from those of `D₂`, and the two zero sets are at distance at least `δ`. The interior
 estimate for the derivatives of a solution of Poisson's equation
 (`TauCeti.norm_iteratedFDeriv_succ_le_of_norm_iteratedFDeriv_laplacian_le`) then bounds
-`D² log |h|²`. Derivatives of the section difference, which involve the covariant derivatives of
-the cluster sections, are not treated here.
+`D² log |h|²`.
+
+**First derivatives of the section.** The section difference is `(|h| - 1) α_{y₁} α_{y₂}`, with
+derivative `D|h| α_{y₁} α_{y₂} + (|h| - 1) D (α_{y₁} α_{y₂})`. Since `|h| ≤ 1`, `‖D|h|‖` is at
+most `‖D log |h|‖ = ‖D log |h|²‖ / 2`, and `||h| - 1| ≤ 1 - |h|²`. So if the cluster sections have
+derivatives `|D α_{y₁}|, |D α_{y₂}| ≤ B` in the gauge in which they are given, the derivative of
+the section difference is at most `K exp (-(c δ))`
+(`TauCeti.Vortex.exists_norm_fderiv_sectionValue_gaugeTransform_sub_mulField_le_mul_exp`). These
+bounds give `|∇ |α_{y_i}|²| ≤ 2 B`, which is the hypothesis of the connection estimate, so the
+derivative of the whole field difference `u · x - mulField y₁ y₂` obeys the same bound
+(`TauCeti.Vortex.exists_norm_fderiv_gaugeTransform_sub_mulField_le_mul_exp`): the split vortex in
+the unitary gauge of its clusters is exponentially close in the separation to the product field in
+`C¹`.
 
 ## References
 
@@ -301,12 +313,10 @@ theorem exists_norm_sectionValue_gaugeTransform_sub_sectionValue_mulField_le_mul
   have hh₁ : ‖h z‖ ≤ 1 := by nlinarith
   have hh₂ : 1 - max K 0 * ε ≤ ‖h z‖ ^ 2 := by
     linarith [mul_le_mul_of_nonneg_right (le_max_left K 0) (Real.exp_pos (-(c * δ))).le]
-  have hs₁ := sq_norm_sectionValue_le_one hy₁' hy₁sol hy₁lim z
-  have hs₂ := sq_norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z
-  have hn₁ : ‖sectionValue y₁ z‖ ≤ 1 := by nlinarith [norm_nonneg (sectionValue y₁ z)]
-  have hn₂ : ‖sectionValue y₂ z‖ ≤ 1 := by nlinarith [norm_nonneg (sectionValue y₂ z)]
   have hprod : ‖sectionValue y₁ z‖ * ‖sectionValue y₂ z‖ ≤ 1 :=
-    (mul_le_mul hn₁ hn₂ (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
+    (mul_le_mul (norm_sectionValue_le_one hy₁' hy₁sol hy₁lim z)
+      (norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z) (norm_nonneg _) zero_le_one).trans_eq
+      (one_mul 1)
   rw [← ofReal_one, ← ofReal_sub, Complex.norm_real,
     Real.norm_eq_abs, abs_of_nonpos (sub_nonpos.2 hh₁), neg_sub]
   calc (1 - ‖h z‖) * (‖sectionValue y₁ z‖ * ‖sectionValue y₂ z‖) ≤ (1 - ‖h z‖) * 1 :=
@@ -1082,5 +1092,212 @@ theorem exists_norm_fderiv_connectionDifferenceCLM_gaugeTransform_mulField_le_mu
         rw [one_mul]
         exact hK x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hB₁
           hB₂ hh hh₀ hα δ hδ₀δ hδ z
+
+/-! ### First derivatives of the section and of the whole field -/
+
+/-- **The derivative of the section difference at a point.** Let `α_x = h α_{y₁} α_{y₂}` for a
+nowhere-vanishing `C¹` factor `h`, and let `u h = |h|`. At a point where the cluster sections are
+differentiable with `|α_{y_i}| ≤ 1` and `|D α_{y_i}| ≤ B`, and where `1 - ε ≤ |h|² ≤ 1`,
+
+`‖D (α_{u · x} - α_{y₁} α_{y₂})‖ ≤ 2 B ε + ‖D log |h|²‖ / 2`.
+
+The section difference is `(|h| - 1) α_{y₁} α_{y₂}`, `||h| - 1| ≤ 1 - |h|² ≤ ε`, and
+`‖D|h|‖ ≤ ‖D log |h|‖ = ‖D log |h|²‖ / 2` since `|h| ≤ 1`. -/
+private theorem norm_fderiv_sectionValue_gaugeTransform_sub_mulField_le {h : ℂ → ℂ}
+    {u : ℂ → Circle} {B ε : ℝ} {z : ℂ} (hd₁ : DifferentiableAt ℝ (sectionValue y₁) z)
+    (hd₂ : DifferentiableAt ℝ (sectionValue y₂) z) (hn₁ : ‖sectionValue y₁ z‖ ≤ 1)
+    (hn₂ : ‖sectionValue y₂ z‖ ≤ 1) (hB₁ : ‖fderiv ℝ (sectionValue y₁) z‖ ≤ B)
+    (hB₂ : ‖fderiv ℝ (sectionValue y₂) z‖ ≤ B) (hh : ContDiff ℝ 1 h) (hh₀ : ∀ z, h z ≠ 0)
+    (hα : ∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z))
+    (hu : ∀ z, (u z : ℂ) * h z = ‖h z‖) (hlow : 1 - ε ≤ ‖h z‖ ^ 2) (hup : ‖h z‖ ^ 2 ≤ 1) :
+    ‖fderiv ℝ (sectionValue (gaugeTransform u x - mulField y₁ y₂)) z‖ ≤
+      2 * B * ε + ‖fderiv ℝ (fun w ↦ Real.log (‖h w‖ ^ 2)) z‖ / 2 := by
+  have hr : 0 < ‖h z‖ := norm_pos_iff.2 (hh₀ z)
+  have hr₁ : ‖h z‖ ≤ 1 := by nlinarith
+  set P : ℂ → ℂ := fun w ↦ sectionValue y₁ w * sectionValue y₂ w
+  have hfun : sectionValue (gaugeTransform u x - mulField y₁ y₂) =
+      fun w ↦ ((‖h w‖ : ℂ) - 1) * P w := by
+    funext w
+    rw [sectionValue_sub, sectionValue_gaugeTransform_eq_norm_mul_sectionValue_mulField hα hu w,
+      sectionValue_mulField]
+    ring
+  have hdn : DifferentiableAt ℝ (fun w ↦ ‖h w‖) z :=
+    (hh.norm ℝ hh₀).differentiable one_ne_zero z
+  have hdg : HasFDerivAt (fun w ↦ (‖h w‖ : ℂ) - 1) (ofRealCLM.comp (fderiv ℝ (fun w ↦ ‖h w‖) z))
+      z :=
+    (ofRealCLM.hasFDerivAt.comp z hdn.hasFDerivAt).sub_const 1
+  -- `‖D |h|‖ ≤ ‖D log |h|‖ = ‖D log |h|²‖ / 2`, since `|h| ≤ 1`.
+  have hlog : (fun w ↦ Real.log (‖h w‖ ^ 2)) = fun w ↦ 2 * Real.log ‖h w‖ := by
+    funext w
+    rw [Real.log_pow, Nat.cast_ofNat]
+  have hDg : ‖ofRealCLM.comp (fderiv ℝ (fun w ↦ ‖h w‖) z)‖ ≤
+      ‖fderiv ℝ (fun w ↦ Real.log (‖h w‖ ^ 2)) z‖ / 2 := by
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    rw [ofRealCLM_norm, one_mul, hlog, fderiv_const_mul (hdn.log hr.ne'), norm_smul,
+      Real.norm_two]
+    linarith [norm_fderiv_le_norm_fderiv_log hdn hr hr₁]
+  -- `|1 - |h|| ≤ 1 - |h|² ≤ ε`.
+  have hg : ‖(‖h z‖ : ℂ) - 1‖ ≤ ε := by
+    rw [← ofReal_one, ← ofReal_sub, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonpos (sub_nonpos.2 hr₁)]
+    nlinarith
+  have hP : ‖P z‖ ≤ 1 := by
+    rw [norm_mul]
+    exact (mul_le_mul hn₁ hn₂ (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
+  have hDP : ‖fderiv ℝ P z‖ ≤ 2 * B :=
+    (norm_fderiv_mul_le hd₁ hd₂).trans (by
+      nlinarith [norm_nonneg (sectionValue y₁ z), norm_nonneg (sectionValue y₂ z),
+        norm_nonneg (fderiv ℝ (sectionValue y₁) z)])
+  rw [hfun]
+  refine (norm_fderiv_mul_le hdg.differentiableAt (hd₁.mul hd₂)).trans ?_
+  rw [hdg.fderiv]
+  have hε : 0 ≤ ε := by linarith
+  calc ‖(‖h z‖ : ℂ) - 1‖ * ‖fderiv ℝ P z‖ + ‖ofRealCLM.comp (fderiv ℝ (fun w ↦ ‖h w‖) z)‖ * ‖P z‖
+      ≤ ε * (2 * B) + ‖fderiv ℝ (fun w ↦ Real.log (‖h w‖ ^ 2)) z‖ / 2 * 1 := by
+        gcongr
+    _ = 2 * B * ε + ‖fderiv ℝ (fun w ↦ Real.log (‖h w‖ ^ 2)) z‖ / 2 := by ring
+
+/-- **Uniform pointwise bound on the derivative of the section difference.** For all degrees `m₁`
+and `m₂`, every rate `0 < c < 1 / 2` and every bound `B` there are constants `K` and `δ₀` with the
+following property. Let `y₁` and `y₂` be smooth plane vortices with the degree-`m₁` and
+degree-`m₂` end framings and zero divisors `D₁` and `D₂`, with `|D α_{y₁}| ≤ B` and
+`|D α_{y₂}| ≤ B` everywhere, let `x` be a `C²` vortex with `|α| → 1` at infinity, let
+`α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C⁴` factor `h`, and let `u h = |h|`. If every
+zero of `D₁` is at distance at least `δ ≥ δ₀` from every zero of `D₂`, then at every point
+
+`‖D (α_{u · x} - α_{y₁} α_{y₂})‖ ≤ K exp (-(c δ))`.
+
+The section difference is `(|h| - 1) α_{y₁} α_{y₂}`
+(`TauCeti.Vortex.sectionValue_gaugeTransform_eq_norm_mul_sectionValue_mulField`). Its derivative
+is `D|h| α_{y₁} α_{y₂} + (|h| - 1) D (α_{y₁} α_{y₂})`: the first term is at most
+`‖D log |h|²‖ / 2`, since `|h| ≤ 1` and `|α_{y₁} α_{y₂}| ≤ 1`, and the second at most
+`2 B (1 - |h|²)`. The bound `B` is on the derivatives of the cluster sections in the gauge in
+which they are given, which are the derivatives that enter the difference. The constants depend
+only on `m₁`, `m₂`, `c` and `B`. -/
+theorem exists_norm_fderiv_sectionValue_gaugeTransform_sub_mulField_le_mul_exp (m₁ m₂ : ℕ)
+    {c : ℝ} (B : ℝ) (hc₀ : 0 < c) (hc : c < 1 / 2) :
+    ∃ K δ₀, ∀ (x y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ) (h : ℂ → ℂ)
+      (u : ℂ → Circle),
+      ContDiff ℝ 2 x → ContDiff ℝ ∞ y₁ → ContDiff ℝ ∞ y₂ → (∀ z, equation x z = 0) →
+      (∀ z, equation y₁ z = 0) → (∀ z, equation y₂ z = 0) →
+      Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1) →
+      Tendsto (fun z ↦ sectionValue y₁ z * ((z / (‖z‖ : ℂ)) ^ m₁)⁻¹) (cocompact ℂ) (𝓝 1) →
+      Tendsto (fun z ↦ sectionValue y₂ z * ((z / (‖z‖ : ℂ)) ^ m₂)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁) →
+      IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂) →
+      (∀ z, ‖fderiv ℝ (sectionValue y₁) z‖ ≤ B) → (∀ z, ‖fderiv ℝ (sectionValue y₂) z‖ ≤ B) →
+      ContDiff ℝ 4 h → (∀ z, h z ≠ 0) →
+      (∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z)) →
+      (∀ z, (u z : ℂ) * h z = ‖h z‖) →
+      ∀ δ, δ₀ ≤ δ → (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) → ∀ z,
+        ‖fderiv ℝ (sectionValue (gaugeTransform u x - mulField y₁ y₂)) z‖ ≤
+          K * Real.exp (-(c * δ)) := by
+  obtain ⟨KD, δD, hKD⟩ := exists_norm_fderiv_log_norm_sq_le_mul_exp m₁ m₂ hc₀ hc
+  obtain ⟨K₁, δ₁, -, hK₁⟩ :=
+    exists_mul_exp_le_half_and_one_sub_mul_exp_le_sq_norm_le_one m₁ m₂ hc₀ hc
+  refine ⟨2 * max B 0 * K₁ + max KD 0, max δD δ₁, fun x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol
+    hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hB₁ hB₂ hh hh₀ hα hu δ hδ₀δ hδ z ↦ ?_⟩
+  set ε := Real.exp (-(c * δ))
+  have hε : 0 ≤ ε := (Real.exp_pos _).le
+  obtain ⟨-, hbd⟩ := hK₁ x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂
+    hD₁ hD₂ (hh.of_le (by norm_num)) hh₀ hα δ (le_of_max_le_right hδ₀δ) hδ
+  obtain ⟨hlow, hup⟩ := hbd z
+  -- The cluster sections are differentiable, of modulus at most one.
+  have hdy {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : ContDiff ℝ ∞ y) :
+      DifferentiableAt ℝ (sectionValue y) z :=
+    differentiableAt_sectionValue_of_differentiableAt (hy.differentiable (by simp) z)
+  have hpt := norm_fderiv_sectionValue_gaugeTransform_sub_mulField_le (hdy hy₁) (hdy hy₂)
+    (norm_sectionValue_le_one (hy₁.of_le (by simp)) hy₁sol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁) z)
+    (norm_sectionValue_le_one (hy₂.of_le (by simp)) hy₂sol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) z)
+    ((hB₁ z).trans (le_max_left B 0)) ((hB₂ z).trans (le_max_left B 0))
+    (hh.of_le (by norm_num)) hh₀ hα hu hlow hup
+  have hKDz := (hKD x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hh
+    hh₀ hα δ (le_of_max_le_left hδ₀δ) hδ z).trans
+      (mul_le_mul_of_nonneg_right (le_max_left KD 0) hε)
+  have hKDε : 0 ≤ max KD 0 * ε := mul_nonneg (le_max_right KD 0) hε
+  linarith
+
+/-- **Uniform pointwise bound on the derivative of the field difference.** For all degrees `m₁`
+and `m₂`, every rate `0 < c < 1 / 2` and every bound `B` there are constants `K` and `δ₀` with the
+following property. In the setting of
+`exists_norm_fderiv_sectionValue_gaugeTransform_sub_mulField_le_mul_exp`, with a `C⁵` factor `h`,
+the whole fields, connections and sections together, satisfy
+
+`‖D (u · x - mulField y₁ y₂)‖ ≤ K exp (-(c δ))`
+
+at every point. The connection rows are bounded by
+`exists_norm_fderiv_connectionDifferenceCLM_gaugeTransform_mulField_le_mul_exp`, whose bound on
+`|∇ |α_{y_i}|²|` follows from `|D α_{y_i}| ≤ B` and `|α_{y_i}| ≤ 1`, and the section rows by
+`exists_norm_fderiv_sectionValue_gaugeTransform_sub_mulField_le_mul_exp`. With
+`exists_norm_gaugeTransform_sub_mulField_le_mul_exp`, the split vortex in the unitary gauge of its
+clusters is exponentially close in the separation to the product field in `C¹`. The constants
+depend only on `m₁`, `m₂`, `c` and `B`. -/
+theorem exists_norm_fderiv_gaugeTransform_sub_mulField_le_mul_exp (m₁ m₂ : ℕ) {c : ℝ} (B : ℝ)
+    (hc₀ : 0 < c) (hc : c < 1 / 2) :
+    ∃ K δ₀, ∀ (x y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ) (h : ℂ → ℂ)
+      (u : ℂ → Circle),
+      ContDiff ℝ 2 x → ContDiff ℝ ∞ y₁ → ContDiff ℝ ∞ y₂ → (∀ z, equation x z = 0) →
+      (∀ z, equation y₁ z = 0) → (∀ z, equation y₂ z = 0) →
+      Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1) →
+      Tendsto (fun z ↦ sectionValue y₁ z * ((z / (‖z‖ : ℂ)) ^ m₁)⁻¹) (cocompact ℂ) (𝓝 1) →
+      Tendsto (fun z ↦ sectionValue y₂ z * ((z / (‖z‖ : ℂ)) ^ m₂)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁) →
+      IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂) →
+      (∀ z, ‖fderiv ℝ (sectionValue y₁) z‖ ≤ B) → (∀ z, ‖fderiv ℝ (sectionValue y₂) z‖ ≤ B) →
+      ContDiff ℝ 5 h → (∀ z, h z ≠ 0) →
+      (∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z)) →
+      (∀ z, (u z : ℂ) * h z = ‖h z‖) →
+      ∀ δ, δ₀ ≤ δ → (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) → ∀ z,
+        ‖fderiv ℝ (gaugeTransform u x - mulField y₁ y₂) z‖ ≤ K * Real.exp (-(c * δ)) := by
+  obtain ⟨KS, δS, hKS⟩ :=
+    exists_norm_fderiv_sectionValue_gaugeTransform_sub_mulField_le_mul_exp m₁ m₂ B hc₀ hc
+  obtain ⟨KC, δC, hKC⟩ :=
+    exists_norm_fderiv_connectionDifferenceCLM_gaugeTransform_mulField_le_mul_exp m₁ m₂ (2 * B)
+      hc₀ hc
+  refine ⟨2 * KC + KS / 2, max δS δC, fun x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim
+    hframe₁ hframe₂ hD₁ hD₂ hB₁ hB₂ hh hh₀ hα hu δ hδ₀δ hδ z ↦ ?_⟩
+  -- The bounds `|∇ |α_{y_i}|²| ≤ 2 B` of the connection estimate.
+  have hsq {y : ℂ → EuclideanSpace ℝ (Fin 4)} {m : ℕ} (hy : ContDiff ℝ ∞ y)
+      (hysol : ∀ z, equation y z = 0)
+      (hframe : Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+      (hB : ∀ z, ‖fderiv ℝ (sectionValue y) z‖ ≤ B) (w : ℂ) :
+      ‖fderiv ℝ (fun w ↦ ‖sectionValue y w‖ ^ 2) w‖ ≤ 2 * B := by
+    have h₁ := norm_sectionValue_le_one (hy.of_le (by simp)) hysol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) w
+    refine (norm_fderiv_norm_sq_le
+      (differentiableAt_sectionValue_of_differentiableAt (hy.differentiable (by simp) w))).trans ?_
+    nlinarith [norm_nonneg (sectionValue y w), norm_nonneg (fderiv ℝ (sectionValue y) w), hB w]
+  have hC := hKC x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂
+    (hsq hy₁ hy₁sol hframe₁ hB₁) (hsq hy₂ hy₂sol hframe₂ hB₂) hh hh₀ hα hu δ
+    (le_of_max_le_right hδ₀δ) hδ z
+  have hS := hKS x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂
+    hB₁ hB₂ (hh.of_le (by norm_num)) hh₀ hα hu δ (le_of_max_le_left hδ₀δ) hδ z
+  -- The connection rows of the difference are the values of the connection difference on `1`
+  -- and `I`.
+  set G := fun w ↦ connectionDifferenceCLM (gaugeTransform u x w, mulField y₁ y₂ w)
+  have huc : ContDiff ℝ 2 fun w ↦ (u w : ℂ) :=
+    Circle.contDiff_coe_of_mul_eq_norm (hh.of_le (by norm_num)) hh₀ hu
+  have hx' : ContDiff ℝ 1 (gaugeTransform u x) :=
+    contDiff_gaugeTransform (n := 1) huc (hx.of_le (by norm_num))
+  have hm : ContDiff ℝ 1 (mulField y₁ y₂) :=
+    contDiff_mulField (hy₁.of_le (by simp)) (hy₂.of_le (by simp))
+  have hG : DifferentiableAt ℝ G z :=
+    connectionDifferenceCLM.differentiableAt.comp z
+      ((hx'.differentiable one_ne_zero z).prodMk (hm.differentiable one_ne_zero z))
+  have h0 : (fun w ↦ (gaugeTransform u x - mulField y₁ y₂) w 0) = fun w ↦ G w 1 := by
+    funext w
+    simp [G]
+  have h1 : (fun w ↦ (gaugeTransform u x - mulField y₁ y₂) w 1) = fun w ↦ G w I := by
+    funext w
+    simp [G]
+  refine (norm_fderiv_le_add_norm_fderiv_sectionValue _ z).trans ?_
+  rw [h0, h1]
+  have hG1 := norm_fderiv_clm_apply_const_le hG 1
+  have hGI := norm_fderiv_clm_apply_const_le hG I
+  rw [norm_one, mul_one] at hG1
+  rw [norm_I, mul_one] at hGI
+  linarith
 
 end TauCeti.Vortex

@@ -30,6 +30,9 @@ solution on all of `ℂ`.
 * `TauCeti.isMathieuSolution_def`, `TauCeti.IsMathieuSolution.mk`,
   `TauCeti.IsMathieuSolution.differentiable`, `TauCeti.IsMathieuSolution.deriv_deriv_add`, and
   the same for `TauCeti.IsModifiedMathieuSolution`: the API of the two predicates.
+* `TauCeti.IsMathieuSolution.hasDerivAt_deriv`: the equation as a derivative of `w'`.
+* `TauCeti.IsMathieuSolution.add`, `TauCeti.IsMathieuSolution.smul`,
+  `TauCeti.IsMathieuSolution.comp_neg`: solutions form a vector space, stable under `z ↦ -z`.
 * `TauCeti.isModifiedMathieuSolution_comp_I_mul_iff`,
   `TauCeti.isMathieuSolution_comp_neg_I_mul_iff`: `z ↦ w (i z)` solves the modified equation if
   and only if `w` solves Mathieu's equation, and `z ↦ v (-i z)` solves Mathieu's equation if and
@@ -98,6 +101,40 @@ theorem IsMathieuSolution.differentiable (hw : IsMathieuSolution a q w) : Differ
 theorem IsMathieuSolution.deriv_deriv_add (hw : IsMathieuSolution a q w) (z : ℂ) :
     deriv (deriv w) z + (a - 2 * q * Complex.cos (2 * z)) * w z = 0 :=
   hw.2 z
+
+/-- The derivative of a solution `w` of Mathieu's equation has derivative
+`-(a - 2q cos 2z) w(z)` at `z`. -/
+theorem IsMathieuSolution.hasDerivAt_deriv (hw : IsMathieuSolution a q w) (z : ℂ) :
+    HasDerivAt (deriv w) (-(a - 2 * q * Complex.cos (2 * z)) * w z) z := by
+  convert (hw.differentiable.deriv z).hasDerivAt using 1
+  linear_combination -hw.deriv_deriv_add z
+
+/-- A sum of solutions of Mathieu's equation is a solution. -/
+theorem IsMathieuSolution.add {u : ℂ → ℂ} (hu : IsMathieuSolution a q u)
+    (hw : IsMathieuSolution a q w) : IsMathieuSolution a q (u + w) := by
+  refine .mk (hu.differentiable.add hw.differentiable) fun z ↦ ?_
+  rw [Pi.add_def, deriv_deriv_fun_add
+    hu.differentiable.contDiff.contDiffAt hw.differentiable.contDiff.contDiffAt]
+  linear_combination hu.deriv_deriv_add z + hw.deriv_deriv_add z
+
+/-- A constant multiple of a solution of Mathieu's equation is a solution. -/
+theorem IsMathieuSolution.smul (c : ℂ) (hw : IsMathieuSolution a q w) :
+    IsMathieuSolution a q (c • w) := by
+  refine .mk (hw.differentiable.const_smul c) fun z ↦ ?_
+  have h : deriv (c • w) = c • deriv w := funext fun y ↦ deriv_const_smul c (hw.differentiable y)
+  rw [h, deriv_const_smul c (hw.differentiable.deriv z)]
+  simp only [Pi.smul_apply, smul_eq_mul]
+  linear_combination c * hw.deriv_deriv_add z
+
+/-- The reflection `z ↦ w (-z)` of a solution of Mathieu's equation is a solution, since the
+coefficient `a - 2q cos 2z` is even. -/
+theorem IsMathieuSolution.comp_neg (hw : IsMathieuSolution a q w) :
+    IsMathieuSolution a q fun z ↦ w (-z) := by
+  refine .mk (hw.differentiable.comp differentiable_neg) fun z ↦ ?_
+  have h := deriv_deriv_comp_mul_left (-1 : ℂ) w z
+  simp only [neg_one_mul, neg_one_sq, one_smul] at h
+  rw [h]
+  simpa only [mul_neg, Complex.cos_neg] using hw.deriv_deriv_add (-z)
 
 /-- Unfolding `IsModifiedMathieuSolution`. -/
 theorem isModifiedMathieuSolution_def : IsModifiedMathieuSolution a q w ↔
