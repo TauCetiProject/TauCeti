@@ -72,6 +72,11 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
 
+/-- The segment from the centre `x⋆` to a point `x` of `B(x⋆, κ)` lies in the ball. -/
+private lemma segment_subset_ball_of_mem {κ : ℝ} {x xStar : E} (hx : x ∈ ball xStar κ) :
+    segment ℝ xStar x ⊆ ball xStar κ :=
+  (convex_ball xStar κ).segment_subset (mem_ball_self (dist_nonneg.trans_lt hx)) hx
+
 /-- The remainder of `f` at `x` along the segment to `x⋆`: under the radial Lipschitz condition at
 `x`, `‖A⁻¹ (f' x (x - x⋆) - (f x - f x⋆))‖ ≤ K ‖x - x⋆‖² / 2`. On the segment the condition reads
 `‖A⁻¹ (f' y - f' x)‖ ≤ K ‖y - x‖`, which is the hypothesis of the quadratic mean value
@@ -82,7 +87,6 @@ private lemma norm_symm_fderiv_sub_sub_le_of_radialLipschitz {f : E → F} {f' :
     (hK : ∀ τ ∈ Icc (0 : ℝ) 1, ‖(A.symm : F →L[ℝ] E) ∘L (f' x - f' (xStar + τ • (x - xStar)))‖ ≤
       K * (1 - τ) * ‖x - xStar‖) :
     ‖(A.symm : F →L[ℝ] E) (f' x (x - xStar) - (f x - f xStar))‖ ≤ K * ‖x - xStar‖ ^ 2 / 2 := by
-  set e := x - xStar
   set A' : F →L[ℝ] E := (A.symm : F →L[ℝ] E)
   have h := (convex_segment xStar x).norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le
     (f := fun y ↦ A' (f y)) (f' := fun y ↦ A' ∘L f' y) (φ := A' ∘L f' x) (z := x) (L := K)
@@ -91,17 +95,15 @@ private lemma norm_symm_fderiv_sub_sub_le_of_radialLipschitz {f : E → F} {f' :
   · rw [sub_self, norm_zero, add_zero, norm_sub_rev xStar x] at h
     rw [← norm_neg]
     convert h using 2
-    · simp only [comp_apply, map_sub, e]
+    · simp only [comp_apply, map_sub]
       abel
     · ring
   · rw [segment_eq_image']
     rintro _ ⟨τ, hτ, rfl⟩
-    have hxy : xStar + τ • e - x = -((1 - τ) • e) := by
-      simp only [e]
-      module
-    rw [← comp_sub, ← norm_neg, ← comp_neg, neg_sub, hxy, norm_neg, norm_smul,
-      Real.norm_of_nonneg (sub_nonneg.2 hτ.2), ← mul_assoc]
-    exact hK τ hτ
+    -- The point `x⋆ + τ (x - x⋆)` is at distance `(1 - τ) ‖x - x⋆‖` from `x`.
+    have hy : xStar + τ • (x - xStar) - x = -((1 - τ) • (x - xStar)) := by module
+    rw [norm_sub_rev, ← comp_sub, hy]
+    simpa [norm_smul, abs_of_nonneg (sub_nonneg.2 hτ.2), mul_assoc] using hK τ hτ
 
 /-- **One Newton step under the radial Lipschitz condition.** Let `E` be complete, let `f` have
 derivative `f' y` at every point `y` of the segment from a zero `x⋆` of `f` to `x`, let
@@ -122,9 +124,7 @@ theorem norm_newtonMap_sub_le_of_radialLipschitz [CompleteSpace E] {f : E → F}
   -- The case `τ = 0` of the condition: `M` is within `K ‖e‖ < 1` of the identity, so the
   -- Neumann series makes it invertible with `‖M⁻¹‖ ≤ 1 / (1 - K ‖e‖)`.
   have hM1 : ‖M - .id ℝ E‖ ≤ K * ‖e‖ := by
-    have h := hK 0 ⟨le_rfl, zero_le_one⟩
-    rwa [zero_smul, add_zero, hA, comp_sub, ContinuousLinearEquiv.coe_symm_comp_coe, sub_zero,
-      mul_one] at h
+    simpa [hA, comp_sub, M, A'] using hK 0 ⟨le_rfl, zero_le_one⟩
   have hid : ‖(ContinuousLinearMap.id ℝ E).inverse‖ ≤ 1 := by
     rw [inverse_id]
     exact norm_id_le
@@ -144,7 +144,8 @@ theorem norm_newtonMap_sub_le_of_radialLipschitz [CompleteSpace E] {f : E → F}
     rw [hfac, inverse_equiv_comp]
   have hMe : M.inverse (A' (f' x e)) = e := hMinv.inverse_apply_self e
   have herr : newtonMap f x - xStar = M.inverse (A' (f' x e - (f x - f xStar))) := by
-    rw [newtonMap_def, hfx, hinv, hzero, sub_zero, map_sub, map_sub, hMe, comp_apply]
+    rw [newtonMap_def, hfx, hinv, hzero]
+    simp only [sub_zero, map_sub, comp_apply, hMe]
     simp only [e]
     abel
   rw [herr]
@@ -170,6 +171,12 @@ private lemma radialLipschitz_rate {K ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ < 2 
   rw [div_lt_one hden]
   linarith
 
+/-- The geometric bound `q ^ k ρ` with `q = K ρ / (2 (1 - K ρ))` never exceeds `ρ`. -/
+private lemma radialLipschitz_rate_pow_mul_le {K ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ < 2 / (3 * K))
+    (k : ℕ) : (K * ρ / (2 * (1 - K * ρ))) ^ k * ρ ≤ ρ := by
+  obtain ⟨-, -, hq0, hq1⟩ := radialLipschitz_rate hρ0 hρ
+  exact mul_le_of_le_one_left hρ0 (pow_le_one₀ hq0 hq1.le)
+
 /-- **The Newton errors decrease geometrically.** Under the radial Lipschitz condition on
 `B(x⋆, κ)`, with `f' x⋆ = A`, the Newton iterates from `x₀ ∈ B(x⋆, min κ (2 / (3 K)))` satisfy
 `‖x_k - x⋆‖ ≤ q ^ k ‖x₀ - x⋆‖` with `q = K ‖x₀ - x⋆‖ / (2 (1 - K ‖x₀ - x⋆‖)) < 1`. -/
@@ -185,19 +192,18 @@ theorem norm_newtonSeq_sub_le_pow_of_radialLipschitz [CompleteSpace E] {f : E �
   set ρ := ‖x₀ - xStar‖
   set q := K * ρ / (2 * (1 - K * ρ))
   rw [mem_ball_iff_norm, lt_min_iff] at hx₀
-  obtain ⟨hK0, hKρ, hq0, hq1⟩ := radialLipschitz_rate (norm_nonneg _) hx₀.2
+  obtain ⟨hK0, hKρ, hq0, -⟩ := radialLipschitz_rate (norm_nonneg _) hx₀.2
   induction k with
   | zero => simp [ρ]
   | succ k ih =>
     set d := ‖newtonSeq f x₀ k - xStar‖
-    have hdρ : d ≤ ρ := ih.trans (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hq0 hq1.le))
+    have hdρ : d ≤ ρ := ih.trans (radialLipschitz_rate_pow_mul_le (norm_nonneg _) hx₀.2 k)
     have hmem : newtonSeq f x₀ k ∈ ball xStar κ :=
       mem_ball_iff_norm.2 (hdρ.trans_lt hx₀.1)
     have hKd : K * d ≤ K * ρ := mul_le_mul_of_nonneg_left hdρ hK0.le
     have hstep := norm_newtonMap_sub_le_of_radialLipschitz
-      (fun y hy ↦ hf y ((convex_ball xStar κ).segment_subset
-        (mem_ball_self ((norm_nonneg _).trans_lt hx₀.1)) hmem hy))
-      hA (hK _ hmem) hzero (hKd.trans_lt hKρ)
+      (fun y hy ↦ hf y (segment_subset_ball_of_mem hmem hy)) hA (hK _ hmem) hzero
+      (hKd.trans_lt hKρ)
     rw [← newtonSeq_succ] at hstep
     -- `K d² / (2 (1 - K d)) ≤ q d`, since the ratio increases with `d ≤ ρ`.
     have hratio : K * d ^ 2 / (2 * (1 - K * d)) ≤ q * d := by
@@ -210,6 +216,20 @@ theorem norm_newtonSeq_sub_le_pow_of_radialLipschitz [CompleteSpace E] {f : E �
     calc ‖newtonSeq f x₀ (k + 1) - xStar‖ ≤ q * d := hstep.trans hratio
       _ ≤ q * (q ^ k * ρ) := mul_le_mul_of_nonneg_left ih hq0
       _ = q ^ (k + 1) * ρ := by ring
+
+/-- Under the hypotheses of `TauCeti.norm_newtonSeq_sub_le_pow_of_radialLipschitz`, every Newton
+iterate is at least as close to `x⋆` as `x₀`. -/
+private lemma norm_newtonSeq_sub_le_of_radialLipschitz [CompleteSpace E] {f : E → F}
+    {f' : E → E →L[ℝ] F} {A : E ≃L[ℝ] F} {κ K : ℝ} {xStar x₀ : E}
+    (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x) (hA : f' xStar = A)
+    (hK : ∀ x ∈ ball xStar κ, ∀ τ ∈ Icc (0 : ℝ) 1,
+      ‖(A.symm : F →L[ℝ] E) ∘L (f' x - f' (xStar + τ • (x - xStar)))‖ ≤
+        K * (1 - τ) * ‖x - xStar‖)
+    (hzero : f xStar = 0) (hx₀ : x₀ ∈ ball xStar (min κ (2 / (3 * K)))) (k : ℕ) :
+    ‖newtonSeq f x₀ k - xStar‖ ≤ ‖x₀ - xStar‖ :=
+  (norm_newtonSeq_sub_le_pow_of_radialLipschitz hf hA hK hzero hx₀ k).trans
+    (radialLipschitz_rate_pow_mul_le (norm_nonneg _)
+      (lt_min_iff.1 (mem_ball_iff_norm.1 hx₀)).2 k)
 
 /-- **Local quadratic convergence of Newton's method** (Ferreira, Theorem 13 with `p = 1`, and
 inequality (14)). Let `E` be complete, let `f` have derivative `f' x` at every `x ∈ B(x⋆, κ)`,
@@ -235,8 +255,7 @@ theorem newtonSeq_local_quadratic [CompleteSpace E] {f : E → F} {f' : E → E 
   have hρ := hx₀
   rw [mem_ball_iff_norm, lt_min_iff] at hρ
   obtain ⟨hK0, hKρ, hq0, hq1⟩ := radialLipschitz_rate (norm_nonneg _) hρ.2
-  have hle (k : ℕ) : ‖newtonSeq f x₀ k - xStar‖ ≤ ρ :=
-    (H k).trans (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hq0 hq1.le))
+  have hle := norm_newtonSeq_sub_le_of_radialLipschitz hf hA hK hzero hx₀
   have hmem (k : ℕ) : newtonSeq f x₀ k ∈ ball xStar (min κ (2 / (3 * K))) :=
     mem_ball_iff_norm.2 ((hle k).trans_lt (mem_ball_iff_norm.1 hx₀))
   refine ⟨hmem, fun k ↦ ?_, ?_⟩
@@ -244,8 +263,7 @@ theorem newtonSeq_local_quadratic [CompleteSpace E] {f : E → F} {f' : E → E 
     rw [mem_ball_iff_norm, lt_min_iff] at hk
     rw [newtonSeq_succ]
     exact norm_newtonMap_sub_le_of_radialLipschitz
-      (fun y hy ↦ hf y ((convex_ball xStar κ).segment_subset
-        (mem_ball_self ((norm_nonneg _).trans_lt hk.1)) (mem_ball_iff_norm.2 hk.1) hy))
+      (fun y hy ↦ hf y (segment_subset_ball_of_mem (mem_ball_iff_norm.2 hk.1) hy))
       hA (hK _ (mem_ball_iff_norm.2 hk.1)) hzero
       ((mul_le_mul_of_nonneg_left (hle k) hK0.le).trans_lt hKρ)
   · rw [tendsto_iff_norm_sub_tendsto_zero]
@@ -279,8 +297,7 @@ theorem norm_newtonSeq_succ_sub_le_of_lipschitzOnWith [CompleteSpace E] {f : E �
         K * (1 - τ) * ‖x - xStar‖ := by
     intro x hx τ hτ
     have hz : xStar + τ • (x - xStar) ∈ ball xStar κ :=
-      (convex_ball xStar κ).segment_subset (mem_ball_self ((dist_nonneg).trans_lt hx)) hx
-        (by rw [segment_eq_image']; exact ⟨τ, hτ, rfl⟩)
+      segment_subset_ball_of_mem hx (by rw [segment_eq_image']; exact ⟨τ, hτ, rfl⟩)
     have hxz : x - (xStar + τ • (x - xStar)) = (1 - τ) • (x - xStar) := by module
     have hL := lipschitzOnWith_iff_norm_sub_le.1 hf' hx hz
     rw [hxz, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 hτ.2)] at hL
@@ -294,11 +311,8 @@ theorem norm_newtonSeq_succ_sub_le_of_lipschitzOnWith [CompleteSpace E] {f : E �
   have hx₀' : x₀ ∈ ball xStar (min κ (2 / (3 * K))) :=
     mem_ball_iff_norm.2 (lt_min hx₀.1 hρ3)
   obtain ⟨-, hquad, -⟩ := newtonSeq_local_quadratic hf hA hrad hzero hx₀'
-  obtain ⟨-, -, hq0, hq1⟩ := radialLipschitz_rate (norm_nonneg _) hρ3
   set d := ‖newtonSeq f x₀ k - xStar‖
-  have hdρ : d ≤ ρ :=
-    (norm_newtonSeq_sub_le_pow_of_radialLipschitz hf hA hrad hzero hx₀' k).trans
-      (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hq0 hq1.le))
+  have hdρ : d ≤ ρ := norm_newtonSeq_sub_le_of_radialLipschitz hf hA hrad hzero hx₀' k
   have hKd : K * d ≤ K * ρ := mul_le_mul_of_nonneg_left hdρ hK0.le
   -- From `K d ≤ K ρ < 1 / 2`, the denominator `2 (1 - K d)` is at least `1`.
   refine (hquad k).trans ?_
