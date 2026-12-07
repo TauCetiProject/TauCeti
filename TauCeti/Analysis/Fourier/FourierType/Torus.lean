@@ -354,25 +354,30 @@ private def floorIdx (R : ℝ) (ξ : EuclideanSpace ℝ d) : d → ℤ :=
   fun i ↦ ⌊R * ξ i⌋
 
 omit [Fintype d] in
-private theorem measurableSet_cubeSet [Finite d] (R : ℝ) : MeasurableSet (cubeSet (d := d) R) :=
-  PiLp.measurableSet_setOf_forall_mem fun _ ↦ measurableSet_Icc
+private theorem measurableSet_cubeSet [Finite d] (R : ℝ) :
+    MeasurableSet (cubeSet (d := d) R) := by
+  unfold cubeSet
+  exact PiLp.measurableSet_setOf_forall_mem fun _ ↦ measurableSet_Icc
 
 private theorem aemeasurable_cubeRep (R : ℝ) :
-    AEMeasurable (cubeRep R) (volume : Measure (UnitAddTorus d)) :=
-  ((measurable_const_smul R).comp
+    AEMeasurable (cubeRep R) (volume : Measure (UnitAddTorus d)) := by
+  unfold cubeRep
+  exact ((measurable_const_smul R).comp
     (measurableEmbedding_toEuclideanSpaceIoc.measurable.sub_const _)).aemeasurable
 
 omit [Fintype d] in
-private theorem measurable_floorIdx [Finite d] (R : ℝ) : Measurable (floorIdx (d := d) R) :=
-  .of_eval fun i ↦ Int.measurable_floor.comp
+private theorem measurable_floorIdx [Finite d] (R : ℝ) : Measurable (floorIdx (d := d) R) := by
+  unfold floorIdx
+  exact .of_eval fun i ↦ Int.measurable_floor.comp
     (measurable_const.mul (PiLp.continuous_apply 2 _ i).measurable)
 
 /-- The scaled centred representatives carry the volume of the torus to `R⁻ᵈ` times Lebesgue
 measure on the cube `[-R/2, R/2]ᵈ`. -/
 private theorem map_cubeRep_volume {R : ℝ} (hR : 0 < R) :
     (volume : Measure (UnitAddTorus d)).map (cubeRep R) =
-      ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) • volume.restrict (cubeSet R) :=
-  map_volume_smul_toEuclideanSpaceIoc_sub hR
+      ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) • volume.restrict (cubeSet R) := by
+  unfold cubeRep cubeSet
+  exact map_volume_smul_toEuclideanSpaceIoc_sub hR
 
 private theorem aestronglyMeasurable_map_cubeRep {Y : Type*} [TopologicalSpace Y]
     {f : EuclideanSpace ℝ d → Y} (hf : AEStronglyMeasurable f volume) {R : ℝ} (hR : 0 < R) :
@@ -388,12 +393,9 @@ private theorem norm_mFourierCoeff_comp_cubeRep
     (n : d → ℤ) :
     ‖mFourierCoeff (f ∘ cubeRep R) n‖ =
       (R ^ Fintype.card d)⁻¹ * ‖𝓕 ((cubeSet R).indicator f) (R⁻¹ • latticePoint n)‖ := by
-  rw [show f ∘ cubeRep R = fun t ↦ f (R • (toEuclideanSpaceIoc t - WithLp.toLp 2 fun _ ↦ 1 / 2))
-    from rfl,
-    TauCeti.UnitAddTorus.mFourierCoeff_comp_smul_toEuclideanSpaceIoc_sub hf hR, norm_smul,
+  simp only [cubeRep, cubeSet, Function.comp_def]
+  rw [TauCeti.UnitAddTorus.mFourierCoeff_comp_smul_toEuclideanSpaceIoc_sub hf hR, norm_smul,
     norm_smul, Circle.norm_coe, one_mul, Real.norm_of_nonneg (by positivity)]
-  -- The cube of the general statement is `cubeSet R` by definition.
-  rfl
 
 omit [NormedSpace ℂ X] [CompleteSpace X] in
 /-- Read on the torus through the scaled representatives, `f` has `Lᵖ` norm `R^(-d/p)` times the
@@ -426,7 +428,9 @@ private theorem tendsto_fourier_indicator_cubeSet
     Tendsto (fun k ↦ 𝓕 ((cubeSet (R k)).indicator f) (ξ k)) atTop (𝓝 (𝓕 f ξ₀)) := by
   refine (hf.tendstoUniformly_fourier_indicator (fun _ ↦ measurableSet_cubeSet _)
     (ae_of_all _ fun y ↦ ?_)).tendsto_comp hf.continuous_fourier.continuousAt hξ
-  filter_upwards [hR.eventually_ge_atTop (2 * ‖y‖)] with k hk i
+  filter_upwards [hR.eventually_ge_atTop (2 * ‖y‖)] with k hk
+  simp only [cubeSet, Set.mem_ofPred_eq, Set.mem_Icc]
+  intro i
   refine abs_le.1 ?_
   rw [← Real.norm_eq_abs]
   linarith [PiLp.norm_apply_le y i]
@@ -493,7 +497,9 @@ theorem TorusBound.fourierBound [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   set H : ℕ → EuclideanSpace ℝ d → X := fun k ξ ↦ 𝓕 ((cubeSet ((k : ℝ) + 1)).indicator f)
     (((k : ℝ) + 1)⁻¹ • latticePoint (floorIdx ((k : ℝ) + 1) ξ))
   have hlim (ξ : EuclideanSpace ℝ d) : Tendsto (fun k ↦ H k ξ) atTop (𝓝 (𝓕 f ξ)) :=
-    tendsto_fourier_indicator_cubeSet hf hR (tendsto_inv_smul_latticePoint_floor hR ξ)
+    tendsto_fourier_indicator_cubeSet hf hR (by
+      unfold floorIdx
+      exact tendsto_inv_smul_latticePoint_floor hR ξ)
   have hH (k : ℕ) : AEStronglyMeasurable (H k) volume :=
     ((StronglyMeasurable.of_discrete (f := fun n : d → ℤ ↦ 𝓕 ((cubeSet ((k : ℝ) + 1)).indicator f)
       (((k : ℝ) + 1)⁻¹ • latticePoint n))).comp_measurable
