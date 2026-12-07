@@ -23,15 +23,22 @@ In particular a law invariant under negation has mean zero. An even integrand in
 `[-R, R]` to twice its integral from `0` to `R`. Oddness and evenness are only needed almost
 everywhere; pointwise versions follow from `Filter.Eventually.of_forall`.
 
-No integrability hypothesis is needed. The substitution `t ↦ -t` is used in two ways
+The interval and negation-invariant-measure results need no integrability hypothesis. The
+substitution `t ↦ -t` is used in two ways
 (`intervalIntegral.integral_comp_neg`). On `[-R, R]`, which it carries to itself, it identifies the
 integral of `g` with that of `t ↦ g (-t)`; for odd `g` this is the negative of the original
 integral, and in a real vector space an element equal to its own negative is zero. On `0..R` it
 carries the interval to `(-R)..0`, so for even `g` the integrals over `(-R)..0` and `0..R` agree:
 this is the reflection `∫ t in 0..-R, g t = -∫ t in 0..R, g t`, and splitting `[-R, R]` at `0`
-gives the doubling formula. When `g` fails to be integrable, both sides of each statement are `0`.
-On the whole line the same substitution folds the integral of an integrable `g` onto `(0, ∞)`:
-`∫ x, g x = ∫ x in Ioi 0, (g x + g (-x))`.
+gives the doubling formula. When `g` fails to be integrable, both sides of each of these statements
+are `0`.
+
+On the whole line the same substitution folds the integral of `g` onto `(0, ∞)`:
+`∫ x, g x = ∫ x in Ioi 0, (g x + g (-x))`
+(`MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg`), and for an odd kernel `k`,
+`∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`
+(`MeasureTheory.integral_mul_eq_setIntegral_Ioi_of_odd`). Unlike the results above, these two
+require integrability (of `g`, respectively of `f * k`), since splitting the line at `0` uses it.
 
 Dually, for a negation-invariant measure `μ`, the integral of an even function `φ` over
 `{y | 0 ≤ g y}`, for any almost-everywhere measurable odd `g : G → ℝ` with null zero locus, equals
