@@ -17,8 +17,8 @@ For continuous semilinear actions `ρ` and `σ`, the action on linear maps is
 For a finite projective source carrying its module topology, this action is jointly
 continuous for the module topology on the space of linear maps. Its fixed vectors are
 exactly the equivariant linear maps, which are the morphisms of representations
-(`TauCeti.SemilinearRep.fixedLinHomEquiv`). Specializing the target to the coefficient ring gives
-the contragredient representation, its action on morphisms, and the equivariant map to
+(`TauCeti.SemilinearRep.invariantsLinHomEquiv`). Specializing the target to the coefficient ring
+gives the contragredient representation, its action on morphisms, and the equivariant map to
 the double dual.
 
 The algebraic construction uses Mathlib's `LinearEquiv.arrowCongr`. The continuity argument
@@ -114,7 +114,7 @@ theorem Hom.linHom_act_coe {ρ : SemilinearRep G B M} {σ : SemilinearRep G B N}
 
 /-- **The fixed vectors of the Hom representation are the morphisms**: a linear map fixed by
 every conjugation is equivariant, hence a morphism, as it is automatically continuous. -/
-def fixedLinHomEquiv (ρ : SemilinearRep G B M) (σ : SemilinearRep G B N) :
+def invariantsLinHomEquiv (ρ : SemilinearRep G B M) (σ : SemilinearRep G B N) :
     {f : M →ₗ[B] N // ∀ g, (ρ.linHom σ).act g f = f} ≃ Hom ρ σ :=
   have := IsModuleTopology.toContinuousAdd B N
   have := IsModuleTopology.toContinuousSMul B N
@@ -125,15 +125,15 @@ def fixedLinHomEquiv (ρ : SemilinearRep G B M) (σ : SemilinearRep G B N) :
     right_inv f := by ext; simp }
 
 @[simp]
-theorem fixedLinHomEquiv_apply (ρ : SemilinearRep G B M) (σ : SemilinearRep G B N)
+theorem invariantsLinHomEquiv_apply (ρ : SemilinearRep G B M) (σ : SemilinearRep G B N)
     (f : {f : M →ₗ[B] N // ∀ g, (ρ.linHom σ).act g f = f}) (x : M) :
-    fixedLinHomEquiv ρ σ f x = (f : M →ₗ[B] N) x := by
-  simp [fixedLinHomEquiv]
+    invariantsLinHomEquiv ρ σ f x = (f : M →ₗ[B] N) x := by
+  simp [invariantsLinHomEquiv]
 
 @[simp]
-theorem coe_fixedLinHomEquiv_symm_apply (ρ : SemilinearRep G B M) (σ : SemilinearRep G B N)
-    (f : Hom ρ σ) (x : M) : ((fixedLinHomEquiv ρ σ).symm f : M →ₗ[B] N) x = f x := by
-  simp [fixedLinHomEquiv]
+theorem coe_invariantsLinHomEquiv_symm_apply (ρ : SemilinearRep G B M) (σ : SemilinearRep G B N)
+    (f : Hom ρ σ) (x : M) : ((invariantsLinHomEquiv ρ σ).symm f : M →ₗ[B] N) x = f x := by
+  simp [invariantsLinHomEquiv]
 
 end Topology
 
