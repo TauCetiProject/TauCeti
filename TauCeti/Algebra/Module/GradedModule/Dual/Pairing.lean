@@ -108,6 +108,15 @@ theorem finrank_piece_eq_of_pairing (hfin : ∀ q, FiniteDimensional K (G'.piece
   have := isPerfPair_domRestrict₁₂ hl hr hfin p
   Module.finrank_of_isPerfPair (B.domRestrict₁₂ (G.piece p) (G'.piece (c - p)))
 
+/-- The image of `P` under `f` has the dimension of the range of `f` restricted to a map from `P`
+to a submodule `Q` containing that image. -/
+private theorem finrank_map_eq_finrank_range_restrict {M N : Type*} [AddCommGroup M] [Module K M]
+    [AddCommGroup N] [Module K N] {f : M →ₗ[K] N} {P : Submodule K M} {Q : Submodule K N}
+    (h : ∀ v ∈ P, f v ∈ Q) :
+    finrank K (P.map f) = finrank K (LinearMap.range (f.restrict h)) := by
+  rw [LinearMap.range_restrict,
+    (Submodule.comapSubtypeEquivOfLe (Submodule.map_le_iff_le_comap.2 h)).finrank_eq]
+
 variable {d : V →ₗ[K] V} {d' : W →ₗ[K] W} {r : ι}
 
 include hl hr in
@@ -137,12 +146,16 @@ theorem finrank_map_piece_eq_of_pairing (hfin : ∀ q, FiniteDimensional K (G'.p
   -- The pairing of `V_p` is onto the dual of `W_(c - p)`, being perfect.
   have hsurj : LinearMap.range (B.domRestrict₁₂ (G.piece p) (G'.piece (c - p))) = ⊤ :=
     LinearMap.range_eq_top.2 (isPerfPair_domRestrict₁₂ hl hr hfin p).bijective_left.surjective
-  rw [← (Submodule.comapSubtypeEquivOfLe (Submodule.map_le_iff_le_comap.2 hmem)).finrank_eq,
-    ← (Submodule.comapSubtypeEquivOfLe (Submodule.map_le_iff_le_comap.2 hmem')).finrank_eq,
-    ← LinearMap.range_restrict d hmem, ← LinearMap.range_restrict d' hmem',
-    ← LinearMap.finrank_range_dualMap_eq_finrank_range A',
-    ← LinearMap.range_comp_of_range_eq_top _ hsurj, ← hcomm, LinearMap.range_comp,
-    ← (Submodule.equivMapOfInjective _ (injective_domRestrict₁₂ hl (p + r)) _).finrank_eq]
+  -- Precomposed with the surjective pairing of `V_p`, the transpose of `A'` is `A` followed by the
+  -- injective pairing of `V_(p + r)`, so its range has the dimension of the range of `A`.
+  have hA : finrank K (LinearMap.range A'.dualMap) = finrank K (LinearMap.range A) := by
+    rw [← LinearMap.range_comp_of_range_eq_top _ hsurj, ← hcomm, LinearMap.range_comp,
+      ← (Submodule.equivMapOfInjective _ (injective_domRestrict₁₂ hl (p + r)) _).finrank_eq]
+  -- The transpose of `A'` has the rank of `A'`.
+  have hA' : finrank K (LinearMap.range A'.dualMap) = finrank K (LinearMap.range A') :=
+    LinearMap.finrank_range_dualMap_eq_finrank_range A'
+  rw [finrank_map_eq_finrank_range_restrict hmem, finrank_map_eq_finrank_range_restrict hmem']
+  exact hA.symm.trans hA'
 
 end Pieces
 

@@ -272,10 +272,12 @@ theorem swapPlusMinusPairing_plusDifferential (χ : Region → ℤ)
   simp only [Finsupp.sum_fintype, zero_mul, implies_true, map_sum, map_mul, Finset.sum_mul,
     Finset.mul_sum, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
   -- Index the generators of the diagram of `-Y` by those of `Y`, and exchange the two sums.
-  conv_lhs => enter [2, x]; rw [← Equiv.sum_comp H.swapGeneratorEquiv]
+  refine (Finset.sum_congr rfl fun x _ => (Equiv.sum_comp H.swapGeneratorEquiv _).symm).trans ?_
   simp only [Equiv.symm_apply_apply]
   rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring_nf
+  -- Each summand is the same product of three Laurent polynomials, reassociated.
+  exact Finset.sum_congr rfl fun y _ => Finset.sum_congr rfl fun x _ => by
+    rw [mul_assoc, mul_comm (toLaurent (H.minusCoefficient χ x y))]
 
 end Adjoint
 
