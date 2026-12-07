@@ -634,21 +634,9 @@ private theorem Bound.typeAABoxMapAct_cone_fromCols_apply_inl
     UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _ (K := K + K₁)
       fun n hn b' => hK₁ i le_rfl n (by omega) b' _ fun _ => hB₁.fromBlocks_mem _]
   simp only [Finset.sum_apply, UngradedAInfinityBimodule.matrix_act,
-    UngradedAInfinityBimodule.matrixAct_apply_eq]
-  refine sum_congr rfl fun n _ => ?_
-  have h := ungradedMatrixAct_apply_of_injective (Mm.act i n b) (e := Sum.map id Sum.inl)
-    (Sum.map_injective.mpr ⟨Function.injective_id, Sum.inl_injective⟩)
-    (fun _ => Matrix.fromBlocks N.coeff (Matrix.fromCols F H) 0 (cone N' N'' G hG hG').coeff)
-    (fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff)
-    (fun _ a b => by rcases a with a | a <;> rcases b with b | b <;> simp)
-    (fun _ a b ha => by
-      rcases a with a | a | a
-      · exact absurd ⟨Sum.inl a, rfl⟩ ha
-      · exact absurd ⟨Sum.inr a, rfl⟩ ha
-      · rcases b with b | b <;> simp)
-    (Sum.elim φ 0) (Sum.inr y)
-  rw [Sum.elim_comp_map, Function.comp_id, Pi.zero_comp] at h
-  exact h
+    UngradedAInfinityBimodule.matrixAct_apply_eq, cone_coeff]
+  exact sum_congr rfl fun n _ =>
+    ungradedMatrixAct_fromCols_apply_inr_inl N N' N'' (Mm.act i n b) F H G φ y
 
 /-- The `N''`-components of the components of the map induced by `fromCols 0 H` into the mapping
 cone of `G` are the components of the map induced by `H`: a path starting in `X` never visits
@@ -667,25 +655,9 @@ private theorem Bound.typeAABoxMapAct_cone_fromCols_zero_apply_inr
     UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _ (K := K + K₂)
       fun n hn b' => hK₂ i le_rfl n (by omega) b' _ fun _ => hB₂.fromBlocks_mem _]
   simp only [Finset.sum_apply, UngradedAInfinityBimodule.matrix_act,
-    UngradedAInfinityBimodule.matrixAct_apply_eq]
-  refine sum_congr rfl fun n _ => ?_
-  have h := ungradedMatrixAct_apply_of_injective_of_forall_notMem_range (Mm.act i n b)
-    (e := Sum.map id Sum.inr) (Sum.map_injective.mpr ⟨Function.injective_id, Sum.inr_injective⟩)
-    (fun _ => Matrix.fromBlocks N.coeff (Matrix.fromCols 0 H) 0 (cone N' N'' G hG hG').coeff)
-    (fun _ => Matrix.fromBlocks N.coeff H 0 N''.coeff)
-    (fun _ a b => by rcases a with a | a <;> rcases b with b | b <;> simp)
-    (fun _ a b hb => by
-      rcases b with b | b | b
-      · exact absurd ⟨Sum.inl b, rfl⟩ hb
-      · rcases a with a | a <;> simp
-      · exact absurd ⟨Sum.inr b, rfl⟩ hb)
-    (φ := Sum.elim φ 0) (fun a ha => by
-      rcases a with a | a | a
-      · exact absurd ⟨Sum.inl a, rfl⟩ ha
-      · rfl
-      · exact absurd ⟨Sum.inr a, rfl⟩ ha) (Sum.inr z)
-  rw [Sum.elim_comp_map, Function.comp_id, Pi.zero_comp] at h
-  exact h
+    UngradedAInfinityBimodule.matrixAct_apply_eq, cone_coeff]
+  exact sum_congr rfl fun n _ =>
+    ungradedMatrixAct_fromCols_zero_apply_inr_inr N N' N'' (Mm.act i n b) H G φ z
 
 /-- The core of `TauCeti.TypeDStructure.typeAABoxCompHomotopyAct_stasheff`: the
 `X''`-components of the relations of `TauCeti.TypeDStructure.typeAABoxMapAct_stasheff` for the
