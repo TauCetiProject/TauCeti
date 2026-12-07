@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Endpoints
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.ChainMap
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Hom
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.SignedEnds
+public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Diffeomorph
 
 /-!
 # The integral digon homotopy
@@ -29,8 +30,8 @@ is differentiable. Its derivative on a vector `(0, w)` with no parameter compone
 derivative of `Φ l` on `w`, so the comparison map of a point `(l, y)` restricted to the unstable
 directions is the map `N_q ∘ dΘ_y ∘ F_p` of the unstable frame `F_p` of `p` and the normal
 coordinates `N_q` of `W^s_{X₁}(q)`
-(`TauCeti.IsAdaptedPseudoGradient.parametrizedPairComparison_apply_zero`). These are the maps whose
-signs the integral continuation coefficients along `Θ` count
+(`TauCeti.IsAdaptedPseudoGradient.parametrizedPairComparison_apply_zero_mk`). These are the maps
+whose signs the integral continuation coefficients along `Θ` count
 (`TauCeti.IsAdaptedPseudoGradient.signedContinuationCoeff_of_morseIndex_eq`), so the signed edge
 map of the edge `λ = l` is the integral continuation map along `Θ`
 (`TauCeti.IsAdaptedPseudoGradient.parametrizedEdgeMap_eq_signedContinuationMap`).
@@ -66,15 +67,11 @@ mod-two continuation maps by definition.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `parametrizedPairComparison_apply_zero`: on the unstable directions, the comparison map of a
-  point `(l, y)` reads only the derivative of `Φ l`.
 * `parametrizedEdgeCoeff_eq_signedContinuationCoeff`,
   `parametrizedEdgeMap_eq_signedContinuationMap`: the signed edge counts and maps are the integral
   continuation coefficients and maps.
-* `HasTransverseEdges.isMorseSmalePair_mpullback`,
-  `HasTransverseEdges.signedMorseBoundary_comp_signedContinuationMap`: along the edges of a family
-  with transverse edges, the pulled-back pairs are Morse–Smale and the integral continuation maps
-  are chain maps.
+* `HasTransverseEdges.signedMorseBoundary_comp_signedContinuationMap`: along the edges of a family
+  with transverse edges, the integral continuation maps are chain maps.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`:
 
@@ -109,28 +106,7 @@ namespace IsAdaptedPseudoGradient
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
   {Φ : ℝ → M → M} {l : ℝ} {Θ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M}
 
-/-! ### The comparison maps over an edge -/
-
-/-- **On the unstable directions, the comparison map reads the derivative of `Φ l` alone.** At a
-point `(l, y)` where `(λ, y) ↦ Φ λ y` is differentiable, the comparison map sends `(0, v)` to the
-normal coordinates of `W^s_{X₁}(q)` at `Φ l y` of the image under the derivative of `Φ l` of the
-unstable frame of `p` on `v`. -/
-theorem parametrizedPairComparison_apply_zero {p q : M} (φp : MorseChart E f₀ p)
-    (φq : MorseChart E f₁ q) {y : M}
-    (hd : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) (l, y))
-    (v : {i // φp.weight i < 0} → ℝ) :
-    hX₀.parametrizedPairComparison hX₁ φp φq Φ (l, y) (0, v) =
-      hX₁.stableNormal φq (Φ l y)
-        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ l) y (hX₀.unstableFrame φp y v)) := by
-  -- `Φ l` is the family composed with `z ↦ (l, z)`, whose derivative is the inclusion of the
-  -- second factor.
-  have hcomp := mfderiv_comp y hd
-    (mdifferentiableAt_const.prodMk mdifferentiableAt_id :
-      MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ).prod 𝓘(ℝ, E)) (fun z : M ↦ (l, z)) y)
-  rw [mfderiv_prod_right] at hcomp
-  rw [parametrizedPairComparison_apply]
-  exact congrArg (hX₁.stableNormal φq (Φ l y))
-    (ContinuousLinearMap.ext_iff.1 hcomp (hX₀.unstableFrame φp y v)).symm
+/-! ### The edge maps -/
 
 /-- **The signed edge counts are the integral continuation coefficients.** Let `Θ` be a
 diffeomorphism of `M` which is the map `Φ l` of the family over the edge `λ = l`, and suppose that
@@ -148,7 +124,7 @@ theorem parametrizedEdgeCoeff_eq_signedContinuationCoeff (hΘ : ⇑Θ = Φ l)
     refine finsum_mem_congr rfl fun y _ ↦ ?_
     rw [parametrizedEdgeSign_def]
     exact congrArg ((𝔬₀.orientation p).linearMapSign _) (LinearMap.ext fun v ↦
-      parametrizedPairComparison_apply_zero (𝔬₀.chart p) (𝔬₁.chart q) (hd y) v)
+      parametrizedPairComparison_apply_zero_mk _ _ (𝔬₀.chart p) (𝔬₁.chart q) Φ (hd y) v)
   · rw [parametrizedEdgeCoeff_eq_zero_of_morseIndex_ne hpq,
       signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ hpq]
 
@@ -166,58 +142,6 @@ theorem parametrizedEdgeMap_eq_signedContinuationMap (hΘ : ⇑Θ = Φ l)
       parametrizedEdgeCoeff_eq_signedContinuationCoeff hΘ hd]
 
 /-! ### The edges of a family with transverse edges -/
-
-/-- **The edges of a family with transverse edges are Morse–Smale pairs.** Let `Θ` be a
-diffeomorphism of `M` which is the map `Φ l` of the family over the edge `λ = l`, for `l = 0` or
-`l = 1`, and suppose that `(λ, y) ↦ Φ λ y` is differentiable along this edge. If the family has
-transverse edges, then `(X₀, Θ^* X₁)` is a Morse–Smale pair: at a point `y` of
-`W^u_{X₀}(a) ∩ Θ⁻¹ (W^s_{X₁}(b))`, the derivative of the family carries the tangent space of
-`W^u_{X₀}(a)`, with no parameter component, to the image under `dΘ_y`, which spans the tangent
-space of `M` together with that of `W^s_{X₁}(b)`, and `Θ⁻¹` carries this transverse intersection
-back to `y`. -/
-theorem HasTransverseEdges.isMorseSmalePair_mpullback (hedge : HasTransverseEdges hX₀ hX₁ Φ)
-    (hl : l = 0 ∨ l = 1) (hΘ : ⇑Θ = Φ l)
-    (hd : ∀ y, MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) (l, y)) :
-    IsMorseSmalePair hX₀ (hX₁.mpullback Θ) := by
-  refine (isMorseSmalePair_mpullback_iff hX₁ Θ).2 fun a b y hy ↦ ?_
-  -- The tangent spaces are the model space `E`, so `d(Φ l)_y` is a linear map `E → E`.
-  let F : E →ₗ[ℝ] E := (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ l) y).toLinearMap
-  -- On a vector `(0, w)` with no parameter component, the derivative of the family is
-  -- `d(Φ l)_y w`, since `Φ l` is the family composed with `z ↦ (l, z)`.
-  have hD (w : E) : mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) (l, y) ((0 : ℝ), w) = F w := by
-    have hcomp := mfderiv_comp y (hd y)
-      (mdifferentiableAt_const.prodMk mdifferentiableAt_id :
-        MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ).prod 𝓘(ℝ, E)) (fun z : M ↦ (l, z)) y)
-    rw [mfderiv_prod_right] at hcomp
-    exact (ContinuousLinearMap.ext_iff.1 hcomp w).symm
-  have hΦl : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ l) y := hΘ ▸ Θ.mdifferentiable (by simp) y
-  -- So it carries the tangent space of `W^u_{X₀}(a)`, with no parameter component, into the
-  -- tangent space of its image under `Φ l`.
-  have hmap : ((⊥ : Submodule ℝ ℝ).prod
-      (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y))).map
-        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) (l, y)).toLinearMap ≤
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Φ l '' hX₀.flow.unstableSet a) (Φ l y)) := by
-    rintro _ ⟨⟨μ, w⟩, hw, rfl⟩
-    obtain ⟨hμ, hw⟩ := Submodule.mem_prod.1 hw
-    obtain rfl : μ = 0 := (Submodule.mem_bot ℝ).1 hμ
-    have hFw : F w ∈
-        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y)).map F :=
-      Submodule.mem_map_of_mem hw
-    rw [Submodule.map_span] at hFw
-    exact (hD w).symm ▸ Submodule.span_mono
-      hΦl.hasMFDerivAt.hasMFDerivWithinAt.mapsTo_mtangentConeAt.image_subset hFw
-  have hz : (l, y) ∈ hX₀.parametrizedPairSlice hX₁ Φ a b :=
-    mem_parametrizedPairSlice_of_edge hl (by rwa [← hΘ])
-  have htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Θ '' hX₀.flow.unstableSet a) (Θ y)) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Θ y)) = ⊤ := by
-    rw [hΘ]
-    exact eq_top_iff.2
-      ((hedge.map_sup_span_mtangentConeAt_eq_top hz hl).symm.le.trans (sup_le_sup_right hmap _))
-  -- `Θ⁻¹` carries the transverse intersection at `Θ y` back to `y`.
-  have h :=
-    (Θ.symm.mdifferentiable (by simp) (Θ y)).hasMFDerivAt.span_mtangentConeAt_image_sup_eq_top
-      (Θ.symm.isInvertible_mfderiv (by simp)).surjective htr
-  rwa [Θ.symm_image_image, Θ.symm_image_eq_preimage, Θ.symm_apply_apply] at h
 
 /-- **Along the edges of a family with transverse edges, the integral continuation maps are chain
 maps.** Let `X₀` and `X₁` be Morse–Smale pseudo-gradients adapted to Morse functions, and `Θ` a

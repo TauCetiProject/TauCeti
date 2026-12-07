@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDegreeOneHomotopy
 public import TauCeti.Geometry.Manifold.Morse.Stable.ChartChange
 public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
 public import TauCeti.LinearAlgebra.Orientation.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The integral digon homotopy: signs of rigid parametrized intersections
@@ -105,6 +106,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `parametrizedPairComparison_apply_zero_mk`: on the unstable directions, the comparison map of a
+  point `(l, y)` reads only the derivative of `Φ l`.
 * `surjective_parametrizedPairComparison`, `bijective_parametrizedPairComparison`: for a
   Morse–Smale family, the comparison map is onto, and an isomorphism on rigid parametrized
   intersections.
@@ -180,6 +183,19 @@ theorem parametrizedPairComparison_apply (z : ℝ × M) (w : ℝ × ({i // φp.w
         (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z
           (w.1, hX₀.unstableFrame φp z.2 w.2)) :=
   (rfl)
+
+/-- **On the unstable directions, the comparison map reads the derivative of `Φ l` alone.** At a
+point `(l, y)` where `(λ, y) ↦ Φ λ y` is differentiable, the comparison map sends `(0, v)` to the
+normal coordinates of `W^s_{X₁}(q)` at `Φ l y` of the image under the derivative of `Φ l` of the
+unstable frame of `p` on `v`. -/
+theorem parametrizedPairComparison_apply_zero_mk {l : ℝ} {y : M}
+    (hd : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) (l, y))
+    (v : {i // φp.weight i < 0} → ℝ) :
+    hX₀.parametrizedPairComparison hX₁ φp φq Φ (l, y) (0, v) =
+      hX₁.stableNormal φq (Φ l y)
+        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ l) y (hX₀.unstableFrame φp y v)) := by
+  rw [parametrizedPairComparison_apply]
+  exact congrArg (hX₁.stableNormal φq (Φ l y)) (hd.mfderiv_uncurry_apply_zero_mk _)
 
 /-- The **sign of a point** `z` of a parametrized intersection from `p` to `q`, where
 `ind q = ind p + 1`, for orientations `op` and `oq` of the unstable manifolds of `X₀` at `p` and of

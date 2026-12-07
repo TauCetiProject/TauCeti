@@ -132,6 +132,19 @@ private noncomputable def transportedCount (Θ : M → M) (p : criticalPoints �
       (Orientation.reindex ℝ _ (finCongr hpq.symm) (𝔬₁.orientation q))
       (transportedComparison hX₀ hX₁ 𝔬₀ 𝔬₁ Θ p q y).toLinearMap
 
+/-- The count along `Θ`, with its comparison maps written out. -/
+private theorem transportedCount_eq (Θ : M → M) (p : criticalPoints 𝓘(ℝ, E) f₀)
+    (q : criticalPoints 𝓘(ℝ, E) f₁)
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
+    transportedCount hX₀ hX₁ 𝔬₀ 𝔬₁ Θ p q hpq =
+      ∑ᶠ y ∈ hX₀.flow.unstableSet p ∩ Θ ⁻¹' hX₁.flow.stableSet q,
+        (𝔬₀.orientation p).linearMapSign
+          (Orientation.reindex ℝ _ (finCongr hpq.symm) (𝔬₁.orientation q))
+          ((hX₁.stableNormal (𝔬₁.chart q) (Θ y)).comp
+            ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) Θ y).comp
+              (hX₀.unstableFrame (𝔬₀.chart p) y))).toLinearMap :=
+  rfl
+
 /-- **The integral continuation coefficients read in the charts at `q`.** Between critical points
 of the same index, the coefficient of `q` in the image of `p` under the integral continuation map
 along a diffeomorphism `Φ` is the number of points `y` of `W^u_{X₀}(p) ∩ Φ⁻¹ (W^s_{X₁}(q))`
@@ -184,7 +197,7 @@ theorem signedContinuationCoeff_of_morseIndex_eq (Φ : M ≃ₘ^∞⟮𝓘(ℝ, 
       transportedCount hX₀ hX₁ 𝔬₀ 𝔬₁ Φ p c h = transportedCount hX₀ hX₁ 𝔬₀ 𝔬₁ Φ p q hpq := by
     rintro c rfl h
     rfl
-  exact key' _ (Equiv.apply_symm_apply _ _) _
+  rw [key' _ (Equiv.apply_symm_apply _ _), transportedCount_eq]
 
 /-- The time-`s` map of the flow of `X₀` carries `W^u_{X₀}(p) ∩ Ψ⁻¹ (W^s_{X₁}(q))` onto
 `W^u_{X₀}(p) ∩ Φ⁻¹ (W^s_{X₁}(q))`, for `Ψ = Φ_t^{X₁} ∘ Φ ∘ Φ_s^{X₀}`. -/
@@ -290,8 +303,9 @@ theorem signedContinuationCoeff_eq_of_apply_eq_flow (hf₀ : IsMorse 𝓘(ℝ, E
   by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q
   · rw [signedContinuationCoeff_of_morseIndex_eq hX₀ hX₁ 𝔬₀ 𝔬₁ Ψ hpq,
       signedContinuationCoeff_of_morseIndex_eq hX₀ hX₁ 𝔬₀ 𝔬₁ Φ hpq,
-      show ⇑Ψ = hX₁.flow t ∘ Φ ∘ hX₀.flow s from funext hΨ]
-    exact transportedCount_flow_comp hX₀ hX₁ 𝔬₀ 𝔬₁ hf₀ Φ s t p q hpq
+      show ⇑Ψ = hX₁.flow t ∘ Φ ∘ hX₀.flow s from funext hΨ,
+      ← transportedCount_eq _ _ _ _ _ _ _ hpq, ← transportedCount_eq _ _ _ _ _ _ _ hpq,
+      transportedCount_flow_comp hX₀ hX₁ 𝔬₀ 𝔬₁ hf₀ Φ s t p q hpq]
   · rw [signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ hpq,
       signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ hpq]
 
@@ -316,8 +330,8 @@ theorem signedContinuationCoeff_refl (p : criticalPoints 𝓘(ℝ, E) f₀)
       hX₀.signedPairCoeff hX₁ 𝔬₀ 𝔬₁ p q := by
   by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q
   · rw [signedContinuationCoeff_of_morseIndex_eq hX₀ hX₁ 𝔬₀ 𝔬₁ _ hpq, Diffeomorph.coe_refl,
+      ← transportedCount_eq _ _ _ _ _ _ _ hpq, transportedCount_id,
       signedPairCoeff_of_morseIndex_eq hpq]
-    exact transportedCount_id hX₀ hX₁ 𝔬₀ 𝔬₁ p q hpq
   · rw [signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ hpq,
       signedPairCoeff_eq_zero_of_morseIndex_ne hpq]
 
