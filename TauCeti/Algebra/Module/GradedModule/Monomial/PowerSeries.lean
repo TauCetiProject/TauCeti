@@ -40,7 +40,9 @@ completed counterpart of `TauCeti.isHomogeneous_monomialGradedPiece`.
 
 When only finitely many chains `U ^ k x` have degree `a`, a completed chain of degree `a` has only
 finitely many nonzero terms, so it is a polynomial chain read in the completion
-(`TauCeti.exists_mem_monomialGradedPiece_coe_eq`), and the degree-`a` component of a polynomial
+(`TauCeti.exists_mem_monomialGradedPiece_coe_eq`); reading coefficients as power series is then an
+equivalence between the polynomial and the completed chains of degree `a`
+(`TauCeti.monomialGradedPieceEquivCompleted`). The degree-`a` component of a polynomial
 chain for the monomial grading is its completed degree-`a` component
 (`TauCeti.coe_decompose_monomialGrading`). These compare the homology of a completed complex with
 that of its polynomial version degree by degree.
@@ -51,6 +53,8 @@ that of its polynomial version degree by degree.
   degree.
 * `TauCeti.completedMonomialComponent`: the homogeneous component of a given degree.
 * `TauCeti.completedMonomialEquivPi`: the completed chains are the product of their pieces.
+* `TauCeti.monomialGradedPieceEquivCompleted`: the polynomial and completed chains of a degree with
+  finitely many monomials agree.
 
 ## Main results
 
@@ -145,6 +149,34 @@ theorem exists_mem_monomialGradedPiece_coe_eq {S : Type*} [CommSemiring S] {a : 
   have hcoe : (fun x => ((Finsupp.ofSupportFinite _ hsupp x : Polynomial S) : S⟦X⟧)) = c :=
     funext fun x => by rw [Finsupp.ofSupportFinite_coe, htrunc]
   exact ⟨_, by rw [← coe_mem_completedMonomialGradedPiece_iff, hcoe]; exact hc, hcoe⟩
+
+/-- **The coefficient change identifies the pieces of a degree with finitely many monomials.** If
+only finitely many chains `U ^ k x` have degree `a`, reading the coefficients of a polynomial chain
+as power series is an `S`-linear equivalence from the polynomial chains of degree `a` onto the
+completed chains of degree `a`. -/
+noncomputable def monomialGradedPieceEquivCompleted {S : Type*} [CommSemiring S] {a : ι}
+    (hfin : {xk : σ × ℕ | deg xk.1 xk.2 = a}.Finite) :
+    monomialGradedPiece S deg a ≃ₗ[S] completedMonomialGradedPiece S deg a :=
+  LinearEquiv.ofBijective
+    ({ toFun c := ⟨fun x => ((c : σ →₀ Polynomial S) x : S⟦X⟧),
+          coe_mem_completedMonomialGradedPiece_iff.mpr c.property⟩
+       map_add' c d := Subtype.ext <| funext fun x => by simp
+       map_smul' r c := Subtype.ext <| funext fun x => by
+         simp } :
+      monomialGradedPiece S deg a →ₗ[S] completedMonomialGradedPiece S deg a)
+    ⟨fun _ _ hcd => Subtype.ext <| Finsupp.ext fun x =>
+        Polynomial.coe_injective _ (congr_fun (congrArg Subtype.val hcd) x),
+      fun c => by
+        obtain ⟨p, hp, hpc⟩ := exists_mem_monomialGradedPiece_coe_eq hfin c.property
+        exact ⟨⟨p, hp⟩, Subtype.ext hpc⟩⟩
+
+/-- The equivalence of the pieces reads the coefficients of a polynomial chain as power series. -/
+@[simp]
+theorem coe_monomialGradedPieceEquivCompleted_apply {S : Type*} [CommSemiring S] {a : ι}
+    (hfin : {xk : σ × ℕ | deg xk.1 xk.2 = a}.Finite) (c : monomialGradedPiece S deg a) :
+    (monomialGradedPieceEquivCompleted hfin c : σ → S⟦X⟧) =
+      fun x => ((c : σ →₀ Polynomial S) x : S⟦X⟧) :=
+  (rfl)
 
 /-- **`U` has degree `-d`** on completed chains when multiplying a chain `U ^ k x` by `U` lowers
 its degree by `d`. -/

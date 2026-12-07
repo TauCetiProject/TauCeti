@@ -203,25 +203,21 @@ theorem IsNegativeDefinite.mem_range_completedCovectorDifferential_iff_forall_ex
 
 /-- **The coefficient change identifies the homogeneous pieces.** On a negative-definite plumbing,
 the coefficient change restricts to an `𝔽₂`-linear equivalence from the homogeneous finitely
-supported chains of grading `p` onto the homogeneous completed chains of grading `p`. -/
+supported chains of grading `p` onto the homogeneous completed chains of grading `p`: the
+equivalence `TauCeti.monomialGradedPieceEquivCompleted` for the finitely many monomials of grading
+`p`. -/
 noncomputable def IsNegativeDefinite.covectorChainPieceEquiv (h : P.IsNegativeDefinite) (p : ℚ) :
     P.covectorChainGrading.piece p ≃ₗ[ZMod 2]
       completedMonomialGradedPiece (ZMod 2) P.covectorGrading p :=
-  LinearEquiv.ofBijective
-    ((P.covectorChainToCompleted.restrictScalars (ZMod 2)).restrict fun _ hx =>
-      covectorChainToCompleted_mem_completedMonomialGradedPiece_iff.mpr hx)
-    ⟨fun _ _ hxy => Subtype.ext (P.covectorChainToCompleted_injective (congrArg Subtype.val hxy)),
-      fun c => by
-        obtain ⟨x, hx, hxc⟩ :=
-          h.exists_mem_covectorChainGrading_piece_covectorChainToCompleted_eq c.property
-        exact ⟨⟨x, hx⟩, Subtype.ext hxc⟩⟩
+  (LinearEquiv.ofEq _ _ (by rw [covectorChainGrading_def, monomialGrading_piece])).trans
+    (monomialGradedPieceEquivCompleted (h.finite_setOfPred_covectorGrading_eq p))
 
 /-- The equivalence of homogeneous pieces is the coefficient change. -/
 @[simp]
 theorem IsNegativeDefinite.coe_covectorChainPieceEquiv_apply (h : P.IsNegativeDefinite) {p : ℚ}
     (x : P.covectorChainGrading.piece p) :
-    (h.covectorChainPieceEquiv p x : P.CompletedCovectorChain) = P.covectorChainToCompleted x :=
-  (rfl)
+    (h.covectorChainPieceEquiv p x : P.CompletedCovectorChain) = P.covectorChainToCompleted x := by
+  simp [covectorChainPieceEquiv, covectorChainToCompleted_eq_coe]
 
 /-- The inverse of the equivalence of homogeneous pieces is a section of the coefficient change. -/
 @[simp]
