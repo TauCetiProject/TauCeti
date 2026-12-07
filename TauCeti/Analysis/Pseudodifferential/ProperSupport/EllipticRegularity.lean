@@ -376,14 +376,11 @@ theorem toDistr_postcomp_quantizeSobolev_smulLeft (b : Module.Basis ι ℂ V)
     (BesselPotentialSpace.postcomp _ _ 2 ℓ ((smulLeft ψ.contDiff a).quantizeSobolev
         (hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a) r u)).toDistr =
       (Distribution.mapCLM (ℓ.restrictScalars ℝ) (quantizeDistribution ha T)).cutoffTempered ψ := by
-  have := FiniteDimensional.fintypeBasisIndex b
-  have hc := hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
-  -- On `H^r = H^{r,2}` both quantizations have the same components.
-  rw [← toDistr_postcomp_quantizeUniformBesselPotentialSpace_smulLeft b ha hχ ENNReal.one_lt_two
-      ENNReal.ofNat_ne_top T u hu ℓ, BesselPotentialSpace.toDistr_postcomp,
-    BesselPotentialSpace.toDistr_postcomp, postcomp_toDistr_quantizeSobolev hc b ℓ u,
-    postcomp_toDistr_quantizeUniformBesselPotentialSpace hc ENNReal.one_lt_two
-      ENNReal.ofNat_ne_top b ℓ u]
+  -- On `H^r = H^{r,2}` the two quantizations agree.
+  rw [← (hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport
+    a).quantizeUniformBesselPotentialSpace_two r]
+  exact toDistr_postcomp_quantizeUniformBesselPotentialSpace_smulLeft b ha hχ ENNReal.one_lt_two
+    ENNReal.ofNat_ne_top T u hu ℓ
 
 /-- If the coordinates of `u ∈ H^{r,p}(ℝⁿ; V)` in a basis are the cut-off components `χ (c_j ∘ T)`,
 and `χ = 1` on the support of `φ`, then the coordinates of `φ u` are `φ (c_j ∘ T)`. -/

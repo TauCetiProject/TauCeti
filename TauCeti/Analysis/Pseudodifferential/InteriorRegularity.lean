@@ -96,8 +96,7 @@ For a scalar symbol `a`, the same argument runs once on all tempered distributio
   quantization on `H^{s,p}`, `1 < p < ∞`, is the sum of the scalar quantizations of the entries
   `ℓ ∘ a ∘ e_j` applied to the coordinates of `u`, the `H^{s,p}` form of
   `TauCeti.Symbol.postcomp_toDistr_quantizeSobolev`. It rests on
-  `TauCeti.Symbol.quantizeUniformBesselPotentialSpace_map`: the symbol `L ∘ a ∘ K` quantizes on
-  `H^{s,p}` to `L ∘ Op(a) ∘ K`.
+  `TauCeti.Symbol.quantizeUniformBesselPotentialSpace_map`.
 * `TauCeti.Symbol.memSobolev_smulLeftCLM_of_memSobolev_quantizeSobolev_of_one_lt` and
   `TauCeti.Symbol.memLittleBesov_smulLeftCLM_of_memLittleBesov_quantizeSobolev`: interior
   regularity of systems on `H^{s,p}`, `1 < p < ∞`, and on the little Besov spaces `b^s_{p,∞}`,
@@ -688,33 +687,6 @@ section MatrixBesselPotential
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
   [FiniteDimensional ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W]
   [FiniteDimensional ℂ W] {a : Symbol n V W m} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- **Composing a quantization on `H^{s,p}` with fibre maps.** Let `1 < p < ∞`. For continuous
-linear maps `L : W → W'` and `K : V' → V` of the fibres and a symbol `a` with compact spatial
-support, the symbol `L ∘ a ∘ K` quantizes on `H^{s,p}` to `L ∘ Op(a) ∘ K`. This is the `H^{s,p}`
-form of `TauCeti.Symbol.quantizeSobolev_map`. -/
-theorem quantizeUniformBesselPotentialSpace_map {V' W' : Type*} [NormedAddCommGroup V']
-    [NormedSpace ℂ V'] [CompleteSpace V'] [FiniteDimensional ℂ V'] [NormedAddCommGroup W']
-    [NormedSpace ℂ W'] [CompleteSpace W'] [FiniteDimensional ℂ W']
-    (ha : a.HasCompactSpatialSupport) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
-    {Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')} (L : W →L[ℂ] W') (K : V' →L[ℂ] V)
-    (hΦ : ∀ T, Φ T = L ∘L T ∘L K) (s : ℝ) :
-    (a.map Φ).quantizeUniformBesselPotentialSpace (ha.map Φ).isUniform s p =
-      BesselPotentialSpace.postcomp _ _ p L ∘L
-        a.quantizeUniformBesselPotentialSpace ha.isUniform s p ∘L
-          BesselPotentialSpace.postcomp _ s p K := by
-  have hΦ' := (ha.map Φ).hasBesselPotentialSpaceExtension hp hp_top
-  have ha' := ha.hasBesselPotentialSpaceExtension hp hp_top
-  refine BesselPotentialSpace.continuousLinearMap_ext hp_top fun u ↦ ?_
-  rw [hΦ'.quantizeUniformBesselPotentialSpace_toBesselPotentialSpaceCLM,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    ← SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM,
-    ha'.quantizeUniformBesselPotentialSpace_toBesselPotentialSpaceCLM,
-    ← SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM]
-  congr 1
-  ext x
-  simp only [quantizeUniformCLM_apply, SchwartzMap.postcompCLM_apply,
-    coefficient_map_eq_comp_comp L K hΦ, quantizeSchwartzValue_comp_comp]
 
 /-- **Components of a matrix-valued quantization on `H^{s,p}`.** Let `1 < p < ∞`. For a functional
 `ℓ` on `W` and a basis `(e_j)` of `V` with dual basis `(c_j)`, the component `ℓ ∘ Op(a) u` of the
