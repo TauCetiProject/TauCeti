@@ -228,6 +228,19 @@ theorem complexification_symm_apply {b : B} (hb : b ∈ e.baseSet) (z : Complexi
     e.complexification.symm b z = 1 ⊗ₜ[ℝ] e.symm b z.re + Complex.I ⊗ₜ[ℝ] e.symm b z.im :=
   Pretrivialization.complexification_symm_apply hb z
 
+/-- The coordinates of a vector of `ℂ ⊗ E x` in the complexified frame `e.complexification` are the
+coordinates in `e` of its real and imaginary parts. -/
+theorem continuousLinearMapAt_complexification (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 (Complexification F)] [∀ y, Module 𝕜 (ℂ ⊗[ℝ] E y)]
+    [VectorBundle 𝕜 (Complexification F) fun y ↦ ℂ ⊗[ℝ] E y] {x : B} (hx : x ∈ e.baseSet)
+    (u : ℂ ⊗[ℝ] E x) :
+    e.complexification.continuousLinearMapAt 𝕜 x u =
+      ⟨e.continuousLinearMapAt ℝ x (realPart (E x) u),
+        e.continuousLinearMapAt ℝ x (imaginaryPart (E x) u)⟩ := by
+  rw [continuousLinearMapAt_apply_of_mem 𝕜 _ (by simpa using hx),
+    continuousLinearMapAt_apply_of_mem ℝ _ hx, continuousLinearMapAt_apply_of_mem ℝ _ hx]
+  ext <;> simp [e.coe_linearMapAt_of_mem hx]
+
 @[simp] theorem coordChangeL_complexification (e' : Trivialization F (π F E))
     [MemTrivializationAtlas e'] {b : B} (hb : b ∈ e.baseSet ∩ e'.baseSet) :
     (e.complexification.coordChangeL ℂ e'.complexification b :
@@ -303,9 +316,10 @@ theorem trivializationAt_complexification_continuousLinearMapAt (𝕜 : Type*)
     (trivializationAt (Complexification F) (fun y ↦ ℂ ⊗[ℝ] E y) a).continuousLinearMapAt 𝕜 x u =
       ⟨(trivializationAt F E a ⟨x, realPart (E x) u⟩).2,
        (trivializationAt F E a ⟨x, imaginaryPart (E x) u⟩).2⟩ := by
-  have hx' : x ∈ (trivializationAt (Complexification F) (fun y ↦ ℂ ⊗[ℝ] E y) a).baseSet := hx
-  rw [Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hx', trivializationAt_complexification]
-  ext <;> simp [(trivializationAt F E a).coe_linearMapAt_of_mem hx]
+  rw [← Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hx,
+    ← Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hx]
+  simp only [trivializationAt_complexification]
+  exact (trivializationAt F E a).continuousLinearMapAt_complexification 𝕜 hx u
 
 /-! #### Continuity characterization and total-space homeomorphisms -/
 

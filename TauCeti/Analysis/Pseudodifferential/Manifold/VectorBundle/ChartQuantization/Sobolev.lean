@@ -39,9 +39,12 @@ on smooth sections. This is the bundle form of the chart quantization
   (`TauCeti.sectionChartSobolevQuantization_toSymbol_eq_sectionChartSobolevExtension`).
 * Its norm is controlled by the operators `Op(Tᵢ)` on the entries, so it is bounded uniformly for
   symbols with uniformly bounded seminorms
-  (`TauCeti.exists_forall_norm_sectionChartSobolevQuantization_le`), and it depends continuously on
-  the symbols (`TauCeti.continuousOn_sectionChartSobolevQuantization`), in particular on the
-  spectral parameter of parameter-dependent symbols viewed as symbols of any larger order, in the
+  (`TauCeti.exists_forall_norm_sectionChartSobolevQuantization_le`), also after mapping them by a
+  continuous linear map of the coefficient spaces
+  (`TauCeti.exists_forall_norm_sectionChartSobolevQuantization_map_le`), and it depends
+  continuously on the symbols (`TauCeti.continuousOn_sectionChartSobolevQuantization`), in
+  particular on the spectral parameter of parameter-dependent symbols, mapped by a continuous
+  linear map of the coefficient spaces and viewed as symbols of any larger order, in the
   namespace `TauCeti`:
   `continuousOn_sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization_toSymbol`.
 
@@ -61,6 +64,7 @@ on smooth sections. This is the bundle form of the chart quantization
 * `TauCeti.sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization`: raising the order of
   the symbols is following the quantization by an inclusion of Sobolev spaces.
 * `TauCeti.exists_forall_norm_sectionChartSobolevQuantization_le`,
+  `TauCeti.exists_forall_norm_sectionChartSobolevQuantization_map_le`,
   `TauCeti.continuousOn_sectionChartSobolevQuantization`: uniform bounds and continuity in the
   symbols.
 
@@ -360,29 +364,63 @@ theorem exists_forall_norm_sectionChartSobolevQuantization_le {α : Type*}
   gcongr
   exact hC i l k a ha
 
+/-- **Uniform bounds for mapped symbols.** Let `Φ : (V₀ →L[ℂ] W₀) →L[ℝ] (V →L[ℂ] W)` be a
+continuous linear map of the coefficient spaces, such as a conjugation. If symbols `Tᵢ(a)` with
+values in `V₀ →L[ℂ] W₀` all vanish at the positions outside a compact set `Kᵢ` and each of their
+seminorms on `Kᵢ` is bounded uniformly in `a ∈ S`, then the chart quantizations on the Sobolev
+scale of their images `Φ(Tᵢ(a))` are bounded uniformly in `a ∈ S`. -/
+theorem exists_forall_norm_sectionChartSobolevQuantization_map_le {α : Type*}
+    {V₀ W₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [NormedAddCommGroup W₀]
+    [NormedSpace ℂ W₀] (Φ : (V₀ →L[ℂ] W₀) →L[ℝ] (V →L[ℂ] W))
+    {T : α → γ → Symbol n V₀ W₀ m} (hT : ∀ a i, (T a i).HasCompactSpatialSupport) {S : Set α}
+    (K : γ → Compacts (CoordinateSpace n))
+    (hTK : ∀ a ∈ S, ∀ i, ∀ x ∉ K i, ∀ ξ, (T a i).coefficient (x, ξ) = 0)
+    (hTb : ∀ i β, BddAbove ((fun a ↦ Symbol.seminorm (K i) β [] (T a i)) '' S)) (r : ℝ) :
+    ∃ C, ∀ a ∈ S, ‖sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀
+      s' χ₀ hχ₀ (fun i ↦ (T a i).map Φ) (fun i ↦ (hT a i).map Φ) r‖ ≤ C := by
+  refine exists_forall_norm_sectionChartSobolevQuantization_le he ψ t ρ hρ b he' φ t' χ hχ b' hc θ
+    ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ (fun a i ↦ (hT a i).map Φ) K
+    (fun a ha i x hx ξ ↦
+      Symbol.coefficient_map_eq_zero_of_coefficient_eq_zero Φ (hTK a ha i x hx ξ))
+    (fun i β ↦ ?_) r
+  -- The seminorms of `Φ(Tᵢ(a))` are at most `‖Φ‖` times those of `Tᵢ(a)`.
+  obtain ⟨C, hC⟩ := hTb i β
+  refine ⟨‖Φ‖ * C, ?_⟩
+  rintro _ ⟨a, ha, rfl⟩
+  exact (Symbol.seminorm_map_le Φ.opNorm_nonneg Φ.le_opNorm _ _ _ _).trans
+    (mul_le_mul_of_nonneg_left (hC ⟨a, ha, rfl⟩) Φ.opNorm_nonneg)
+
 /-- **Continuity in the spectral parameter.** Let `Bᵢ` be parameter-dependent symbols of order `m`
-with values in `V →L[ℂ] W` on the spectral parameters `Λ`, vanishing at the positions outside a
-compact set `Kᵢ`. For `m < m'`, the chart quantizations `H^r(M; E) → H^{r - m}(M; F)` on the
-Sobolev scale of their symbols `Bᵢ(z)`, followed by the inclusion
-`H^{r - m}(M; F) ⊆ H^{r - m'}(M; F)`, depend continuously on `z ∈ Λ` in operator norm. -/
+with values in `V₀ →L[ℂ] W₀` on the spectral parameters `Λ`, vanishing at the positions outside a
+compact set `Kᵢ`, and let `Φ : (V₀ →L[ℂ] W₀) →L[ℝ] (V →L[ℂ] W)` be a continuous linear map of the
+coefficient spaces, such as a conjugation. For `m < m'`, the chart quantizations
+`H^r(M; E) → H^{r - m}(M; F)` on the Sobolev scale of the images `Φ(Bᵢ(z))` of their symbols,
+followed by the inclusion `H^{r - m}(M; F) ⊆ H^{r - m'}(M; F)`, depend continuously on `z ∈ Λ` in
+operator norm. -/
 theorem continuousOn_sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization_toSymbol
-    {Λ : Opens ℂ} (B : γ → ParameterSymbol n Λ V W m) {m' : ℝ} (h : m < m')
+    {V₀ W₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [NormedAddCommGroup W₀]
+    [NormedSpace ℂ W₀] {Λ : Opens ℂ} (B : γ → ParameterSymbol n Λ V₀ W₀ m)
+    (Φ : (V₀ →L[ℂ] W₀) →L[ℝ] (V →L[ℂ] W)) {m' : ℝ} (h : m < m')
     (hB : ∀ z i, ((B i).toSymbol z).HasCompactSpatialSupport) (K : γ → Compacts (CoordinateSpace n))
     (hBK : ∀ i z, ∀ x ∉ K i, ∀ ξ, ((B i).toSymbol z).coefficient (x, ξ) = 0) (r : ℝ) :
     ContinuousOn (fun z ↦ sectionChartSobolevInclusion he' φ t' χ hχ b' (sub_le_sub_left h.le r) ∘L
       sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀
-        (fun i ↦ (B i).toSymbol z) (hB z) r) Λ := by
+        (fun i ↦ ((B i).toSymbol z).map Φ) (fun i ↦ (hB z i).map Φ) r) Λ := by
   have hBK' (z : ℂ) (i : γ) (x : CoordinateSpace n) (hx : x ∉ K i) (ξ : CoordinateSpace n) :
-      (Symbol.inclusion h.le ((B i).toSymbol z)).coefficient (x, ξ) = 0 := by
-    rw [Symbol.coefficient_inclusion]
-    exact hBK i z x hx ξ
-  have hB' (z : ℂ) (i : γ) : (Symbol.inclusion h.le ((B i).toSymbol z)).HasCompactSpatialSupport :=
+      ((Symbol.inclusion h.le ((B i).toSymbol z)).map Φ).coefficient (x, ξ) = 0 :=
+    Symbol.coefficient_map_eq_zero_of_coefficient_eq_zero Φ
+      (by rw [Symbol.coefficient_inclusion]; exact hBK i z x hx ξ)
+  have hB' (z : ℂ) (i : γ) :
+      ((Symbol.inclusion h.le ((B i).toSymbol z)).map Φ).HasCompactSpatialSupport :=
     Symbol.hasCompactSpatialSupport_iff.2 ⟨_, (K i).isCompact, hBK' z i⟩
-  -- Viewed as symbols of order `m'`, the `Bᵢ(z)` depend continuously on `z ∈ Λ`.
-  exact (continuousOn_sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀
-    hρ₀ s' χ₀ hχ₀ hB' K (fun z _ ↦ hBK' z) (fun i ↦ (B i).continuousOn_inclusion_toSymbol h)
-      r).congr
-      fun z _ ↦ sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization he ψ t ρ hρ b he'
-        φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ h.le _ (hB z) (hB' z) r
+  -- Viewed as symbols of order `m'`, the `Φ(Bᵢ(z))` depend continuously on `z ∈ Λ`.
+  refine (continuousOn_sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀
+    hρ₀ s' χ₀ hχ₀ hB' K (fun z _ ↦ hBK' z)
+    (fun i ↦ (Symbol.continuous_map Φ).comp_continuousOn
+      ((B i).continuousOn_inclusion_toSymbol h)) r).congr fun z _ ↦ ?_
+  rw [sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ
+    b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ h.le _ (fun i ↦ (hB z i).map Φ)
+    (fun i ↦ ((hB z i).map Φ).inclusion h.le) r]
+  simp only [Symbol.map_inclusion]
 
 end TauCeti
