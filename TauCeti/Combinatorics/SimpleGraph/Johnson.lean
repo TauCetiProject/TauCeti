@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import TauCeti.Combinatorics.SimpleGraph.Kneser
+import Mathlib.Logic.Equiv.Fintype
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Set.PowersetCard
 
@@ -22,6 +23,8 @@ graph `TauCeti.kneserGraph α k`. The triangular graph `T(m)` is `J(m, 2)`: two 
 ## Main definitions
 
 * `TauCeti.johnsonGraph α k`: the Johnson graph of the `k`-element subsets of `α`.
+* `Equiv.johnsonGraphIso`: a bijection `e : α ≃ β` induces an isomorphism of `J(|α|, k)` with
+  `J(|β|, k)`.
 
 ## Main results
 
@@ -34,6 +37,8 @@ graph `TauCeti.kneserGraph α k`. The triangular graph `T(m)` is `J(m, 2)`: two 
 * `TauCeti.johnsonGraph_one_eq_kneserGraph`, `TauCeti.nonempty_iso_johnsonGraph_one`: `J(|α|, 1)`
   is `KG(α, 1)`, isomorphic to the complete graph on `α`.
 * `TauCeti.kneserGraph_two_eq_compl`: `KG(α, 2)` is the complement of `J(|α|, 2)`.
+* `TauCeti.isVertexTransitive_johnsonGraph`: `J(|α|, k)` is vertex-transitive, already under the
+  automorphisms `Equiv.johnsonGraphIso` induced by the permutations of `α`.
 
 ## References
 
@@ -221,5 +226,64 @@ theorem kneserGraph_two_eq_compl : kneserGraph α 2 = (johnsonGraph α 2)ᶜ := 
   rw [kneserGraph_adj, SimpleGraph.compl_adj, johnsonGraph_adj, disjoint_iff_inter_eq_empty,
     ← card_eq_zero]
   grind
+
+end TauCeti
+
+namespace Equiv
+
+open TauCeti
+
+variable {α β γ : Type*} [DecidableEq α] [DecidableEq β] [DecidableEq γ]
+
+/-- A bijection `e : α ≃ β` induces an isomorphism of `J(|α|, k)` with `J(|β|, k)`, given by
+`s ↦ s.map e`. -/
+def johnsonGraphIso (e : α ≃ β) (k : ℕ) : johnsonGraph α k ≃g johnsonGraph β k where
+  toEquiv := e.finsetCongr.subtypeEquiv fun s => by simp
+  map_rel_iff' {s t} := by simp [Subtype.ext_iff, ← map_inter]
+
+/-- The isomorphism `e.johnsonGraphIso k` sends `s` to `s.map e`. -/
+@[simp]
+theorem val_johnsonGraphIso_apply (e : α ≃ β) (k : ℕ) (s : {s : Finset α | s.card = k}) :
+    (e.johnsonGraphIso k s : Finset β) = (s : Finset α).map e.toEmbedding :=
+  (rfl)
+
+/-- The identity of `α` induces the identity of `J(|α|, k)`. -/
+@[simp]
+theorem johnsonGraphIso_refl (k : ℕ) : (Equiv.refl α).johnsonGraphIso k = SimpleGraph.Iso.refl := by
+  ext s : 2
+  simp
+
+/-- The isomorphism induced by a composite of bijections is the composite of the induced
+isomorphisms. -/
+@[simp]
+theorem johnsonGraphIso_trans (e : α ≃ β) (f : β ≃ γ) (k : ℕ) :
+    (e.trans f).johnsonGraphIso k = (e.johnsonGraphIso k).trans (f.johnsonGraphIso k) := by
+  ext s : 2
+  simp [Finset.map_map]
+
+/-- The inverse of the isomorphism induced by `e` is induced by `e.symm`. -/
+@[simp]
+theorem johnsonGraphIso_symm (e : α ≃ β) (k : ℕ) :
+    (e.johnsonGraphIso k).symm = e.symm.johnsonGraphIso k := by
+  ext s : 1
+  rw [RelIso.symm_apply_eq]
+  ext : 1
+  simp [Finset.map_map]
+
+end Equiv
+
+namespace TauCeti
+
+variable {α : Type*} [DecidableEq α] {k : ℕ}
+
+variable (α k) in
+/-- **Johnson graphs are vertex-transitive.** For every ground type `α` and every `k`, the
+automorphisms of `J(|α|, k)` induced by the permutations of `α` act transitively on its
+vertices. -/
+theorem isVertexTransitive_johnsonGraph : (johnsonGraph α k).IsVertexTransitive :=
+  SimpleGraph.isVertexTransitive_iff.2 fun s t =>
+    let ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq (s : Finset α) t
+      (s.property.trans t.property.symm)
+    ⟨σ.johnsonGraphIso k, Subtype.ext hσ⟩
 
 end TauCeti

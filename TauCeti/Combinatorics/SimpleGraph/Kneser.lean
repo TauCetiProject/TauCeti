@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
 
 import Mathlib.Data.Set.PowersetCard
+import Mathlib.Logic.Equiv.Fintype
 import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
@@ -22,7 +24,10 @@ set, which is disjoint from itself: with it, `∅` is adjacent to every other me
 and the graph has no loop.
 
 Kneser graphs are the subject of Lovász's theorem on their chromatic number and of Dol'nikov's
-bound by the colourability defect. This file sets up the graphs and their basic facts.
+bound by the colourability defect. This file sets up the graphs and their basic facts. A bijection
+of ground types induces an isomorphism of Kneser graphs; through it the permutations of `α` act on
+`KG(α, k)`, transitively on its vertices and on its darts, so Kneser graphs (the Petersen graph
+among them) are vertex- and arc-transitive.
 
 ## Main definitions
 
@@ -34,6 +39,9 @@ bound by the colourability defect. This file sets up the graphs and their basic 
   of `𝓕` into `𝓖` induces an embedding of `kneserGraphOf 𝓕` into `kneserGraphOf 𝓖`.
 * `Function.Embedding.kneserGraphEmbedding`: an injection `f : α ↪ β` induces an embedding of
   `KG(α, k)` into `KG(β, k)`.
+* `Equiv.kneserGraphIso`: a bijection `e : α ≃ β` induces an isomorphism of `KG(α, k)` with
+  `KG(β, k)`; it sends the identity and composites of bijections to the identity and composites
+  of isomorphisms (`Equiv.kneserGraphIso_refl`, `Equiv.kneserGraphIso_trans`).
 
 ## Main results
 
@@ -43,6 +51,10 @@ bound by the colourability defect. This file sets up the graphs and their basic 
   `k ≥ 1`, every vertex of `KG(α, k)` has degree `binom(|α| - k, k)`.
 * `TauCeti.petersenGraph_card`: the Petersen graph has `10` vertices, is `3`-regular and has `15`
   edges.
+* `TauCeti.isVertexTransitive_kneserGraph`, `TauCeti.isArcTransitive_kneserGraph`: for every
+  ground type `α` and every `k`, `KG(α, k)` is vertex- and arc-transitive, already under the
+  permutations of `α` (`TauCeti.exists_kneserGraphIso_apply_eq`,
+  `TauCeti.exists_kneserGraphIso_apply_eq_and_apply_eq`).
 
 ## References
 
@@ -51,6 +63,8 @@ bound by the colourability defect. This file sets up the graphs and their basic 
 * J. Matoušek, *Using the Borsuk-Ulam theorem*, Springer, 2003, Section 3.3.
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Universitext, Springer, 2012,
   Section 1.4.5, p. 10 (the Petersen graph).
+* C. Godsil and G. Royle, *Algebraic Graph Theory*, Graduate Texts in Mathematics 207, Springer,
+  2001, §3.2 (vertex- and arc-transitive graphs).
 
 The count of the edges of the Petersen graph by the handshake lemma follows B. Braams,
 `lean-ASGT` (<https://github.com/bjbraams/lean-ASGT>), file `ASGT/GraphSpectra/Families.lean`
@@ -276,3 +290,108 @@ theorem val_kneserGraphEmbedding_apply (f : α ↪ β) (k : ℕ) (A : {s : Finse
   (rfl)
 
 end Function.Embedding
+
+namespace Equiv
+
+open TauCeti
+
+variable {α β γ : Type*}
+
+/-- A bijection `e : α ≃ β` induces an isomorphism of `KG(α, k)` with `KG(β, k)`, given by
+`A ↦ A.map e`. -/
+def kneserGraphIso (e : α ≃ β) (k : ℕ) : kneserGraph α k ≃g kneserGraph β k where
+  toEquiv := e.finsetCongr.subtypeEquiv fun A => by simp
+  map_rel_iff' {A B} := by simp [Subtype.ext_iff, disjoint_map]
+
+/-- The isomorphism `e.kneserGraphIso k` sends `A` to `A.map e`. -/
+@[simp]
+theorem val_kneserGraphIso_apply (e : α ≃ β) (k : ℕ) (A : {s : Finset α | s.card = k}) :
+    (e.kneserGraphIso k A : Finset β) = (A : Finset α).map e.toEmbedding :=
+  (rfl)
+
+/-- As a map of vertices, `e.kneserGraphIso k` is the embedding induced by `e`. -/
+@[simp]
+theorem toEmbedding_kneserGraphIso (e : α ≃ β) (k : ℕ) :
+    (e.kneserGraphIso k).toEmbedding = e.toEmbedding.kneserGraphEmbedding k := by
+  ext A : 2
+  simp
+
+/-- The identity of `α` induces the identity of `KG(α, k)`. -/
+@[simp]
+theorem kneserGraphIso_refl (k : ℕ) : (Equiv.refl α).kneserGraphIso k = Iso.refl := by
+  ext A : 2
+  simp
+
+/-- The isomorphism induced by a composite of bijections is the composite of the induced
+isomorphisms. -/
+@[simp]
+theorem kneserGraphIso_trans (e : α ≃ β) (f : β ≃ γ) (k : ℕ) :
+    (e.trans f).kneserGraphIso k = (e.kneserGraphIso k).trans (f.kneserGraphIso k) := by
+  ext A : 2
+  simp [Finset.map_map]
+
+/-- The inverse of the isomorphism induced by `e` is induced by `e.symm`. -/
+@[simp]
+theorem kneserGraphIso_symm (e : α ≃ β) (k : ℕ) :
+    (e.kneserGraphIso k).symm = e.symm.kneserGraphIso k := by
+  ext A : 1
+  rw [RelIso.symm_apply_eq]
+  ext : 1
+  simp [Finset.map_map]
+
+end Equiv
+
+namespace TauCeti
+
+variable {α : Type*} {k : ℕ}
+
+/-- Any `k`-subset of `α` is carried to any other by the automorphism of `KG(α, k)` induced by a
+permutation of `α`. -/
+theorem exists_kneserGraphIso_apply_eq (A B : {s : Finset α | s.card = k}) :
+    ∃ σ : Equiv.Perm α, σ.kneserGraphIso k A = B :=
+  let ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq (A : Finset α) B (A.property.trans B.property.symm)
+  ⟨σ, Subtype.ext hσ⟩
+
+/-- Any pair of disjoint `k`-subsets of `α` is carried to any other such pair by the automorphism
+of `KG(α, k)` induced by a permutation of `α`. -/
+theorem exists_kneserGraphIso_apply_eq_and_apply_eq {A B A' B' : {s : Finset α | s.card = k}}
+    (hAB : Disjoint (A : Finset α) B) (hAB' : Disjoint (A' : Finset α) B') :
+    ∃ σ : Equiv.Perm α, σ.kneserGraphIso k A = A' ∧ σ.kneserGraphIso k B = B' := by
+  -- Match `A` with `A'` and `B` with `B'`, then extend the matching to a permutation of `α`.
+  let e := ((A : Finset α).equivOfCardEq (A.property.trans A'.property.symm)).sumCongr
+    ((B : Finset α).equivOfCardEq (B.property.trans B'.property.symm))
+  have hinj {s t : Finset α} (h : Disjoint s t) :
+      Function.Injective (Sum.elim (Subtype.val : s → α) (Subtype.val : t → α)) :=
+    Subtype.val_injective.sumElim Subtype.val_injective fun a b hab =>
+      Finset.disjoint_left.1 h a.property (hab ▸ b.property)
+  obtain ⟨σ, hσ⟩ :=
+    Equiv.Perm.exists_extending_pair _ _ (hinj hAB) ((hinj hAB').comp e.injective)
+  -- A permutation mapping a finite set into one of the same size maps it onto it.
+  have hmap {s t : Finset α} (hst : s.card = t.card) (hmem : ∀ x ∈ s, σ x ∈ t) :
+      s.map σ.toEmbedding = t :=
+    eq_of_subset_of_card_le (fun y hy => by
+      obtain ⟨x, hx, rfl⟩ := mem_map.1 hy
+      exact hmem x hx) (by simp [hst])
+  refine ⟨σ, Subtype.ext (hmap (A.property.trans A'.property.symm) fun x hx => ?_),
+    Subtype.ext (hmap (B.property.trans B'.property.symm) fun x hx => ?_)⟩
+  · simpa [e] using congrArg (· ∈ (A' : Finset α)) (hσ (.inl ⟨x, hx⟩))
+  · simpa [e] using congrArg (· ∈ (B' : Finset α)) (hσ (.inr ⟨x, hx⟩))
+
+variable (α k) in
+/-- **Kneser graphs are vertex-transitive.** For every ground type `α` and every `k`, the
+automorphism group of `KG(α, k)` acts transitively on its vertices. -/
+theorem isVertexTransitive_kneserGraph : (kneserGraph α k).IsVertexTransitive :=
+  isVertexTransitive_iff.2 fun A B =>
+    let ⟨σ, hσ⟩ := exists_kneserGraphIso_apply_eq A B
+    ⟨σ.kneserGraphIso k, hσ⟩
+
+variable (α k) in
+/-- **Kneser graphs are arc-transitive.** For every ground type `α` and every `k`, the
+automorphism group of `KG(α, k)` acts transitively on its darts. -/
+theorem isArcTransitive_kneserGraph : (kneserGraph α k).IsArcTransitive :=
+  isArcTransitive_iff.2 fun _ _ _ _ h h' =>
+    let ⟨σ, hσ⟩ :=
+      exists_kneserGraphIso_apply_eq_and_apply_eq (kneserGraph_adj.1 h).2 (kneserGraph_adj.1 h').2
+    ⟨σ.kneserGraphIso k, hσ⟩
+
+end TauCeti
