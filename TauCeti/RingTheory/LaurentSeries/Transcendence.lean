@@ -7,16 +7,17 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import Mathlib.RingTheory.Algebraic.Defs
+-- Proof-only: power series without constant term are transcendental.
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Laurent series of nonzero order are transcendental
 
 For a Laurent series of negative order over a commutative ring without zero divisors,
 the leading term of a polynomial in the series cannot cancel against the lower powers.
-For a series of positive order, which is a power series without constant term, a nonzero
-polynomial in the series factors as a power of the series times a polynomial with nonzero
-constant term, and the second factor keeps that constant term. So every Laurent series of
-nonzero order is transcendental over the coefficients.
+A series of positive order is the image of a nonzero power series without constant term, which
+is transcendental by `PowerSeries.transcendental_of_constantCoeff_eq_zero`. So every Laurent
+series of nonzero order is transcendental over the coefficients.
 
 ## Provenance
 
@@ -64,16 +65,12 @@ theorem transcendental_of_order_ne_zero {k : Type*} [CommRing k] [NoZeroDivisors
     have hQ0 : PowerSeries.constantCoeff Q = 0 := by
       have : n ≠ 0 := by rintro rfl; simp_all
       simp [Q, zero_pow this]
-    have hcomp : (HahnSeries.ofPowerSeries ℤ k).comp (algebraMap k (PowerSeries k)) =
-        algebraMap k (LaurentSeries k) := rfl
-    refine transcendental_iff.mpr fun F hF ↦ by_contra fun hF0 ↦ ?_
-    obtain ⟨q, hFq, hq⟩ := F.exists_eq_pow_rootMultiplicity_mul_and_not_dvd hF0 0
-    rw [map_zero, sub_zero] at hFq
-    rw [map_zero, sub_zero, X_dvd_iff] at hq
-    rw [hFq, map_mul, map_pow, aeval_X, mul_eq_zero_iff_left (pow_ne_zero _ hJ), ← hQ,
-      aeval_def, ← hcomp, ← hom_eval₂, ← aeval_def,
-      map_eq_zero_iff _ HahnSeries.ofPowerSeries_injective] at hF
-    apply hq
-    simpa [aeval_def, hom_eval₂, hQ0, eval₂_at_zero] using congrArg PowerSeries.constantCoeff hF
+    have hQne : Q ≠ 0 := fun h ↦ hJ (by rw [← hQ, h, map_zero])
+    rw [← hQ, ← _root_.LaurentSeries.coe_algebraMap,
+      ← IsScalarTower.toAlgHom_apply k (PowerSeries k) (LaurentSeries k), Transcendental,
+      isAlgebraic_algHom_iff _ (by
+        simpa [_root_.LaurentSeries.coe_algebraMap] using
+          HahnSeries.ofPowerSeries_injective (Γ := ℤ) (R := k))]
+    exact PowerSeries.transcendental_of_constantCoeff_eq_zero hQ0 hQne
 
 end TauCeti.LaurentSeries
