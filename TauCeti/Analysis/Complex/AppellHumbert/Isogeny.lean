@@ -26,7 +26,7 @@ The isogeny and translation formulas are those of `New.CMLattice.hermitianForm_m
 public section
 
 open Complex TauCeti
-open scoped Real ComplexConjugate Pointwise
+open scoped Real ComplexConjugate
 
 namespace ZLattice.IsIsogeny
 
@@ -37,41 +37,27 @@ theorem mapsTo_lsmul (h : IsIsogeny L M a N) :
     Set.MapsTo (ContinuousLinearMap.lsmul ℂ ℂ a : ℂ →L[ℂ] ℂ) L M := by
   intro z hz
   rw [ContinuousLinearMap.lsmul_apply]
-  exact h.smul_le (Submodule.smul_mem_pointwise_smul z a L hz)
+  exact h.mul_mem hz
 
 variable [DiscreteTopology L] [IsZLattice ℝ L] [DiscreteTopology M] [IsZLattice ℝ M]
-
-/-- The covolume-normalized Hermitian form pulls back by the degree of the isogeny. -/
-theorem hermitianForm_mul (h : IsIsogeny L M a N) (u v : ℂ) :
-    hermitianForm M (a * u) (a * v) = (N : ℂ) * hermitianForm L u v := by
-  have hL : (covolume L : ℂ) ≠ 0 := ofReal_ne_zero.mpr (covolume_pos L).ne'
-  have hM : (covolume M : ℂ) ≠ 0 := ofReal_ne_zero.mpr (covolume_pos M).ne'
-  have hN : (‖a‖ ^ 2 : ℝ) * covolume L = N * covolume M := h.norm_sq_mul_covolume
-  have hscale : ((‖a‖ ^ 2 : ℝ) : ℂ) / covolume M = (N : ℂ) / covolume L := by
-    rw [div_eq_div_iff hM hL]
-    exact_mod_cast hN
-  calc
-    hermitianForm M (a * u) (a * v) = (((‖a‖ ^ 2 : ℝ) : ℂ) / covolume M) * (u * conj v) := by
-      simp only [hermitianForm_apply, map_mul, ← normSq_eq_norm_sq, normSq_eq_conj_mul_self]
-      ring
-    _ = _ := by rw [hscale, hermitianForm_apply]; ring
-
-variable {χ : L → Circle} {ψ : M → Circle}
+  {χ : L → Circle} {ψ : M → Circle}
 
 /-- On Appell–Humbert data of complex lattices, the form scales by the degree, independently
 of the semicharacters. -/
-theorem pullback_form_eq_nsmul (h : IsIsogeny L M a N)
+theorem form_pullback_eq_nsmul (h : IsIsogeny L M a N)
     (hχ : IsAppellHumbertMultiplier L χ) (hψ : IsAppellHumbertMultiplier M ψ) :
     ((appellHumbertData M ψ hψ).pullback _ h.mapsTo_lsmul).form =
       (N • appellHumbertData L χ hχ).form := by
   refine ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun v ↦ ?_
-  simp only [AppellHumbertData.pullback_form_apply, ContinuousLinearMap.lsmul_apply, smul_eq_mul,
+  have hH := hermitianForm_mul_of_covolume_eq (covolume_pos L).ne' (covolume_pos M).ne'
+    h.norm_sq_mul_covolume v u
+  simp only [ofReal_natCast] at hH
+  simp only [AppellHumbertData.form_pullback_apply, ContinuousLinearMap.lsmul_apply, smul_eq_mul,
     AppellHumbertData.form_nsmul, ← Nat.cast_smul_eq_nsmul ℂ, smul_apply]
   calc
     _ = π * hermitianForm M (a * v) (a * u) := by
       rw [form_appellHumbertData_apply, hermitianForm_apply]; ring
-    _ = _ := by
-      rw [h.hermitianForm_mul, form_appellHumbertData_apply, hermitianForm_apply]; ring
+    _ = _ := by rw [hH, form_appellHumbertData_apply, hermitianForm_apply]; ring
 
 /-- Twisted translations commute with scalar isogenies when the degree on the source is
 multiplied by the isogeny degree. The multipliers do not enter this identity. -/
@@ -83,7 +69,7 @@ theorem twistedTranslate_comp_mul (h : IsIsogeny L M a N)
   have heq : ((k • appellHumbertData M ψ hψ).pullback _ h.mapsTo_lsmul).form =
       ((k * N) • appellHumbertData L χ hχ).form := by
     simp only [AppellHumbertData.pullback_nsmul, AppellHumbertData.form_nsmul,
-      h.pullback_form_eq_nsmul hχ hψ, mul_nsmul']
+      h.form_pullback_eq_nsmul hχ hψ, mul_nsmul']
   funext z
   have hh := congrFun
     ((k • appellHumbertData M ψ hψ).twistedTranslate_pullback_comp _ h.mapsTo_lsmul u f) z
@@ -112,7 +98,7 @@ theorem pullback_eq_nsmul (h : IsIsogeny L M a N)
   · intro l
     simp only [ContinuousLinearMap.lsmul_apply, smul_eq_mul]
     ring
-  · exact (h.pullback_form_eq_nsmul hχ hψ).trans (AppellHumbertData.form_nsmul _ _)
+  · exact (h.form_pullback_eq_nsmul hχ hψ).trans (AppellHumbertData.form_nsmul _ _)
 
 /-- Theta sections for canonical multipliers pull back along an isogeny, with their degree
 multiplied by the degree `N` of the isogeny. -/

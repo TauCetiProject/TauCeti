@@ -226,15 +226,16 @@ theorem riemannForm_nsmul (n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) :
 
 /-! ### Pull-back of a continuous `(ℝ, ℂ)`-bilinear form -/
 
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+
 /-- The **pull-back** `(u, w) ↦ B (g u, g w)` of a continuous `(ℝ, ℂ)`-bilinear form `B` along a
-continuous complex linear endomorphism `g` of `V`. -/
-noncomputable def pullbackForm (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) : V →L[ℝ] V →L[ℂ] ℂ :=
-  (((ContinuousLinearMap.compL ℂ V V ℂ).flip g).restrictScalars ℝ).comp
-    (B.comp (g.restrictScalars ℝ))
+continuous complex linear map `g`. -/
+noncomputable def pullbackForm (B : W →L[ℝ] W →L[ℂ] ℂ) (g : V →L[ℂ] W) : V →L[ℝ] V →L[ℂ] ℂ :=
+  ((ContinuousLinearMap.precomp ℂ g).restrictScalars ℝ).comp (B.comp (g.restrictScalars ℝ))
 
 /-- The defining formula of the pull-back of a form. -/
 @[simp]
-theorem pullbackForm_apply (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) (u w : V) :
+theorem pullbackForm_apply (B : W →L[ℝ] W →L[ℂ] ℂ) (g : V →L[ℂ] W) (u w : V) :
     B.pullbackForm g u w = B (g u) (g w) := (rfl)
 
 /-- The pull-back of the zero form is zero. -/
@@ -272,7 +273,7 @@ theorem pullbackForm_id (B : V →L[ℝ] V →L[ℂ] ℂ) : B.pullbackForm (.id 
 
 /-- The pull-back along the zero map is zero. -/
 @[simp]
-theorem pullbackForm_zero_map (B : V →L[ℝ] V →L[ℂ] ℂ) : B.pullbackForm 0 = 0 := by
+theorem pullbackForm_zero_map (B : V →L[ℝ] V →L[ℂ] ℂ) : B.pullbackForm (0 : V →L[ℂ] V) = 0 := by
   ext u w
   simp
 

@@ -37,37 +37,38 @@ variable {V W U : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 /-- Pull back the form in both arguments and the semicharacter along the induced map of periods. -/
 noncomputable def pullback (D : AppellHumbertData M) (A : V →L[ℂ] W)
     (hA : Set.MapsTo A L M) : AppellHumbertData L where
-  form := ((ContinuousLinearMap.precomp ℂ A).restrictScalars ℝ).comp
-    (D.form.comp (A.restrictScalars ℝ))
-  re_form_comm u v := D.re_form_comm (A u) (A v)
+  form := D.form.pullbackForm A
+  re_form_comm u v := by
+    simpa only [ContinuousLinearMap.pullbackForm_apply] using D.re_form_comm (A u) (A v)
   semichar l := D.semichar ⟨A l, hA l.property⟩
   semichar_add_eq_circleExp_mul_mul l m := by
     have hlm : (⟨A (l + m : L), hA (l + m).property⟩ : M) =
         ⟨A l, hA l.property⟩ + ⟨A m, hA m.property⟩ := Subtype.ext (A.map_add l m)
-    rw [hlm]
+    rw [hlm, ContinuousLinearMap.pullbackForm_apply, ContinuousLinearMap.pullbackForm_apply]
     exact D.semichar_add_eq_circleExp_mul_mul ⟨A l, hA l.property⟩ ⟨A m, hA m.property⟩
 
 /-- The pullback form is obtained by applying the map to both arguments. -/
 @[simp]
-theorem pullback_form_apply (D : AppellHumbertData M) (A : V →L[ℂ] W)
-    (hA : Set.MapsTo A L M) (u v : V) : (D.pullback A hA).form u v = D.form (A u) (A v) := (rfl)
+theorem form_pullback_apply (D : AppellHumbertData M) (A : V →L[ℂ] W)
+    (hA : Set.MapsTo A L M) (u v : V) : (D.pullback A hA).form u v = D.form (A u) (A v) := by
+  simpa only [pullback] using D.form.pullbackForm_apply A u v
 
 /-- The pullback semicharacter evaluates the original semicharacter on the image period. -/
 @[simp]
-theorem pullback_semichar (D : AppellHumbertData M) (A : V →L[ℂ] W)
+theorem semichar_pullback (D : AppellHumbertData M) (A : V →L[ℂ] W)
     (hA : Set.MapsTo A L M) (l : L) :
     (D.pullback A hA).semichar l = D.semichar ⟨A l, hA l.property⟩ := (rfl)
 
 /-- The Riemann form of the pullback is the pullback of the Riemann form. -/
 @[simp]
-theorem pullback_riemannForm_apply (D : AppellHumbertData M) (A : V →L[ℂ] W)
+theorem riemannForm_pullback_apply (D : AppellHumbertData M) (A : V →L[ℂ] W)
     (hA : Set.MapsTo A L M) (u v : V) :
     (D.pullback A hA).riemannForm u v = D.riemannForm (A u) (A v) := by
   simp [riemannForm_apply]
 
 /-- The factor of automorphy pulls back in the period and in the argument. -/
 @[simp]
-theorem pullback_factor (D : AppellHumbertData M) (A : V →L[ℂ] W)
+theorem factor_pullback (D : AppellHumbertData M) (A : V →L[ℂ] W)
     (hA : Set.MapsTo A L M) (l : L) (z : V) :
     (D.pullback A hA).factor l z = D.factor ⟨A l, hA l.property⟩ (A z) := by
   simp [factor_def]
@@ -80,9 +81,9 @@ theorem pullback_id (D : AppellHumbertData L) :
       rwa [ContinuousLinearMap.id_apply]) = D := by
   apply AppellHumbertData.ext
   · ext u v
-    simp only [pullback_form_apply, ContinuousLinearMap.id_apply]
+    simp only [form_pullback_apply, ContinuousLinearMap.id_apply]
   · funext l
-    simp only [pullback_semichar, ContinuousLinearMap.id_apply, Subtype.coe_eta]
+    simp only [semichar_pullback, ContinuousLinearMap.id_apply, Subtype.coe_eta]
 
 /-- Successive pullbacks agree with pullback along the composite map. -/
 @[simp]
@@ -92,9 +93,9 @@ theorem pullback_pullback (D : AppellHumbertData K) (B : W →L[ℂ] U) (hB : Se
       (by simpa only [ContinuousLinearMap.coe_comp] using hB.comp hA) := by
   apply AppellHumbertData.ext
   · ext u v
-    simp only [pullback_form_apply, ContinuousLinearMap.comp_apply]
+    simp only [form_pullback_apply, ContinuousLinearMap.comp_apply]
   · funext l
-    simp only [pullback_semichar, ContinuousLinearMap.comp_apply]
+    simp only [semichar_pullback, ContinuousLinearMap.comp_apply]
 
 /-- Pullback preserves the zero datum. -/
 @[simp]
@@ -158,7 +159,7 @@ theorem comp_mem_thetaSpace_pullback {D : AppellHumbertData M} {f : W → ℂ}
     f ∘ A ∈ (D.pullback A hA).thetaSpace := by
   refine (mem_thetaSpace_iff _).mpr ⟨(differentiable_of_mem_thetaSpace hf).comp A.differentiable,
     fun l z ↦ ?_⟩
-  simpa only [Function.comp_apply, map_add, pullback_factor] using
+  simpa only [Function.comp_apply, map_add, factor_pullback] using
     apply_add_of_mem_thetaSpace hf ⟨A l, hA l.property⟩ (A z)
 
 /-- Twisted translation by `u` on a pulled-back function is pullback of translation by `A u`. -/
@@ -177,7 +178,7 @@ theorem comp_twistedTranslate_mem_thetaSpace_pullback {D : AppellHumbertData M} 
   have ht := comp_mem_thetaSpace_pullback (twistedTranslate_mem_thetaSpace hf u) A hA
   refine (mem_thetaSpace_iff _).mpr ⟨differentiable_of_mem_thetaSpace ht, fun l z ↦ ?_⟩
   obtain ⟨n, hn⟩ := hu l
-  simpa only [pullback_factor, factor_add, factor_ofAddChar, riemannChar_apply, hn,
+  simpa only [factor_pullback, factor_add, factor_ofAddChar, riemannChar_apply, hn,
     Circle.exp_two_pi_mul_int, Circle.coe_one, mul_one] using apply_add_of_mem_thetaSpace ht l z
 
 /-- If the pulled-back form is `n` times the source form, and the map intertwines the
@@ -196,8 +197,8 @@ theorem pullback_eq_nsmul_of_semichar_eq_circleExp (D : AppellHumbertData L)
   apply AppellHumbertData.ext (hform.trans (form_nsmul D n).symm)
   funext l
   have hl := congrArg (fun E : LinearMap.BilinForm ℝ V ↦ E l (b l)) hE
-  simp only [pullback_riemannForm_apply, LinearMap.smul_apply, nsmul_eq_mul] at hl
-  rw [pullback_semichar, hχ' l, ← hcomm, hl, semichar_nsmul, Pi.pow_apply, hχ, ← Circle.exp_nsmul]
+  simp only [riemannForm_pullback_apply, LinearMap.smul_apply, nsmul_eq_mul] at hl
+  rw [semichar_pullback, hχ' l, ← hcomm, hl, semichar_nsmul, Pi.pow_apply, hχ, ← Circle.exp_nsmul]
   congr 1
   simp [nsmul_eq_mul, mul_left_comm]
 
