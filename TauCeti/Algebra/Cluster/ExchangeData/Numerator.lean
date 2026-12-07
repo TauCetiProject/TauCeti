@@ -74,6 +74,13 @@ theorem exchangeExponent_apply [Finite I] (d : ExchangeData 𝕂 row)
         ((d.polynomial k).degree - l : ℕ) * (d.dividedColumn k i)⁻ := by
   by_cases hi : i = row k <;> simp [hi, exchangeExponent_apply_of_ne]
 
+/-- The selected coordinate is the only one with a negative exchange exponent. -/
+theorem exchangeExponent_nonneg_of_ne [Finite I] (d : ExchangeData 𝕂 row)
+    (k : K) (l : ℕ) {i : I} (hi : i ≠ row k) : 0 ≤ d.exchangeExponent k l i := by
+  rw [d.exchangeExponent_apply_of_ne k l hi]
+  exact add_nonneg (mul_nonneg (Int.natCast_nonneg _) (posPart_nonneg _))
+    (mul_nonneg (Int.natCast_nonneg _) (negPart_nonneg _))
+
 /-- When column `k` has a nonzero entry, the formal Laurent exponents `d.exchangeExponent k l` for
 `0 ≤ l ≤ r_k` are pairwise distinct. -/
 theorem injOn_exchangeExponent_of_matrix_ne_zero [Finite I] (d : ExchangeData 𝕂 row)

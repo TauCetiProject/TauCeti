@@ -94,10 +94,7 @@ theorem exchangeElement_mem_of_coordinate_mem (s : Seed c row u B) (k : K)
   intro i hi
   suffices i = row k by simpa only [this] using hinv
   by_contra hne
-  rw [s.state.exchangeExponent_apply_of_ne k l hne] at hi
-  exact (not_lt_of_ge (add_nonneg
-    (mul_nonneg (Int.natCast_nonneg _) (posPart_nonneg _))
-    (mul_nonneg (Int.natCast_nonneg _) (negPart_nonneg _)))) hi
+  exact (not_lt_of_ge (s.state.exchangeExponent_nonneg_of_ne k l hne)) hi
 
 /-- An exchange uses no frozen inverses, and hence belongs to every chart algebra of the
 original seed. -/
