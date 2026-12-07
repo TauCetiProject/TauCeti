@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.FreeProbability.Cumulant.Series
 public import TauCeti.Probability.FreeProbability.Law.AdditiveConvolution
 public import TauCeti.Probability.FreeProbability.Semicircular.Law
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Moments.CompactDeterminacy
 
 /-!
@@ -41,6 +42,9 @@ variance, form a semigroup:
   measures with the same free cumulants are equal.
 * `MeasureTheory.Measure.freeCumulant_freeConv`: `κ_n(μ ⊞ ν) = κ_n(μ) + κ_n(ν)`.
 * `MeasureTheory.Measure.freeCumulant_freeConvPow`: `κ_n(μ^{⊞N}) = N κ_n(μ)`.
+* `MeasureTheory.Measure.freeCumulant_map_const_mul` and
+  `MeasureTheory.Measure.freeCumulant_map_add_const`: the free cumulants of dilations and
+  translations.
 * `MeasureTheory.Measure.freeCumulant_dirac` and
   `MeasureTheory.Measure.freeCumulant_semicircleReal`: the free cumulants of point masses and of
   semicircle laws.
@@ -149,6 +153,29 @@ theorem freeCumulant_dirac (c : ℝ) {n : ℕ} (hn : n ≠ 0) :
     hmom, rSeries_algebraMap (by simp), PowerSeries.coeff_C]
   simp
 
+/-- **Free cumulants under dilations.** Dilating a measure by `r` multiplies its `n`-th free
+cumulant by `r ^ n`: `κ_n(μ ∘ (r ·)⁻¹) = r ^ n κ_n(μ)`. -/
+theorem freeCumulant_map_const_mul (r : ℝ) (n : ℕ) :
+    (μ.map (r * ·)).freeCumulant n = r ^ n * μ.freeCumulant n := by
+  -- A linear functional on `ℝ[X]` with the moments of `μ`, so that the cumulants are multilinear.
+  let ψ : ℝ[X] →ₗ[ℝ] ℝ := lsum fun k => (∫ x, x ^ k ∂μ) • LinearMap.id
+  have hψ (k : ℕ) : ψ ((X : ℝ[X]) ^ k) = ∫ x, x ^ k ∂μ := by
+    simp [ψ, X_pow_eq_monomial]
+  have h1 : momentSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ.map (r * ·)) X =
+      momentSeries ψ (r • (X : ℝ[X])) := by
+    ext k
+    rw [coeff_momentSeries, coeff_momentSeries, _root_.smul_pow, map_smul, hψ, smul_eq_mul,
+      integral_map (measurable_const_mul r).aemeasurable (by fun_prop)]
+    simp [mul_pow, integral_const_mul]
+  have h2 : momentSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X = momentSeries ψ X := by
+    ext k
+    rw [coeff_momentSeries, coeff_momentSeries, hψ]
+    simp
+  rw [← coeff_freeCumulantSeries_eq_freeCumulant, ← coeff_freeCumulantSeries_eq_freeCumulant,
+    freeCumulantSeries_congr _ _ h1, freeCumulantSeries_congr _ _ h2, coeff_freeCumulantSeries,
+    coeff_freeCumulantSeries, freeCumulant_smul ψ (fun _ => r) (fun _ => X)]
+  simp
+
 end MeasureTheory.Measure
 
 namespace PositiveLinearMap
@@ -205,6 +232,17 @@ theorem freeCumulant_freeConvPow {μ : Measure ℝ} [IsProbabilityMeasure μ]
     rw [freeConvPow_succ, freeCumulant_freeConv (isCompact_support_freeConvPow μ N) hμ hn, ih]
     push_cast
     ring
+
+/-- **Free cumulants under translations.** Translating a compactly supported probability measure
+by `c` shifts its mean by `c` and leaves its other free cumulants unchanged: for `n ≥ 1`,
+`κ_n(μ ∘ (· + c)⁻¹) = κ_n(μ) + c` if `n = 1` and `κ_n(μ)` otherwise. -/
+theorem freeCumulant_map_add_const {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : IsCompact μ.support) (c : ℝ) {n : ℕ} (hn : n ≠ 0) :
+    (μ.map (· + c)).freeCumulant n = μ.freeCumulant n + if n = 1 then c else 0 := by
+  have hc : IsCompact (dirac c).support := by
+    rw [support_dirac, closure_singleton]
+    exact isCompact_singleton
+  rw [← freeConv_dirac μ hμ, freeCumulant_freeConv hμ hc hn, freeCumulant_dirac c hn]
 
 /-- The free cumulants of the semicircle law of centre `c` and variance `v` are `κ₁ = c`,
 `κ₂ = v` and `κ_n = 0` for `n ≥ 3`. -/

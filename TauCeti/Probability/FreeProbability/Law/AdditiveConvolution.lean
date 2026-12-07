@@ -396,9 +396,22 @@ theorem isProbabilityMeasure_freeConvPow {μ : Measure ℝ} [IsProbabilityMeasur
 
 /-- The first free convolution power of a compactly supported probability measure is the measure
 itself. -/
+@[simp]
 theorem freeConvPow_one {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμ : IsCompact μ.support) :
     μ.freeConvPow 1 = μ := by
   rw [freeConvPow_succ, freeConvPow_zero, dirac_zero_freeConv μ hμ]
+
+/-- The free convolution powers of a point mass are point masses: `δ_c^{⊞N} = δ_{N c}`. -/
+@[simp]
+theorem freeConvPow_dirac (c : ℝ) (N : ℕ) : (dirac c).freeConvPow N = dirac (N * c) := by
+  induction N with
+  | zero => simp
+  | succ N ih => rw [freeConvPow_succ, ih, dirac_freeConv_dirac, Nat.cast_succ, add_one_mul]
+
+/-- The positive free convolution powers of the zero measure vanish. -/
+@[simp]
+theorem zero_freeConvPow_succ (N : ℕ) : (0 : Measure ℝ).freeConvPow (N + 1) = 0 := by
+  rw [freeConvPow_succ, freeConv_zero]
 
 /-- Free convolution powers add exponents: `μ^{⊞(M + N)} = μ^{⊞M} ⊞ μ^{⊞N}`. When `μ` is not a
 compactly supported probability measure, both sides are `δ₀` for `M + N = 0` and `0` otherwise. -/
