@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.GroupExtension.DiscreteKernel
+import TauCeti.GroupTheory.GroupExtension.Gauge
 
 /-!
 # Pushout and pullback of extensions of topological groups with discrete kernel
@@ -84,13 +85,6 @@ namespace TopologicalGroupExtension
 variable {G : Type u} {M : Type v} [Group G] [TopologicalSpace G] [NonarchimedeanGroup G]
   [CommGroup M] [TopologicalSpace M] [DiscreteTopology M] [MulDistribMulAction G M]
   (X : TopologicalGroupExtension G M)
-
-/-- The continuous normalized section chosen for `X` has a continuous factor set. -/
-private theorem continuous_factorSet_continuousSection :
-    Continuous ⇑(GroupExtension.factorSet X.continuousSection X.continuousSection_one
-      X.inducesAction) :=
-  GroupExtension.continuous_factorSet X.isEmbedding_inl X.continuous_continuousSection
-    X.continuousSection_one X.inducesAction
 
 /-! ### Pushout along the kernel -/
 
@@ -271,7 +265,7 @@ variable [NonarchimedeanGroup H] [MulDistribMulAction H M]
 
 /-- A continuous homomorphism `ψ : Y.E → X.E` over `φ` that is the identity on the kernels carries
 some continuous normalized section of `Y` to the chosen section of `X` read along `φ`: correct the
-chosen section `τ` of `Y` by the continuous function `b : H → M` with
+chosen section `τ` of `Y` by the gauge of the continuous function `b : H → M` with
 `ψ (τ h) = inl (b h) * σ (φ h)`. -/
 private theorem exists_section_of_continuous_monoidHom (Y : TopologicalGroupExtension H M)
     (ψ : Y.E →* X.E) (hψ : Continuous ψ)
@@ -281,19 +275,14 @@ private theorem exists_section_of_continuous_monoidHom (Y : TopologicalGroupExte
       ∀ h, ψ (τ h) = X.continuousSection (φ h) := by
   set τ := Y.continuousSection
   obtain ⟨b, hbc, hb1, hb⟩ := X.exists_continuous_inl_eq φ (fun h => ψ (τ h))
-    (hψ.comp Y.continuous_continuousSection) (by simp [τ]) fun h => by
-      simpa [τ] using DFunLike.congr_fun hright (τ h)
-  let τ' : Y.toGroupExtension.Section :=
-    { toFun h := Y.toGroupExtension.inl (b h)⁻¹ * τ h
-      rightInverse_rightHom h := by
-        rw [map_mul, GroupExtension.rightHom_inl, one_mul, τ.rightHom_section] }
-  refine ⟨τ', (Y.isEmbedding_inl.continuous.comp hbc.inv).mul Y.continuous_continuousSection,
-    ?_, fun h => ?_⟩
-  · change Y.toGroupExtension.inl (b 1)⁻¹ * τ 1 = 1
-    rw [hb1, inv_one, map_one, one_mul, Y.continuousSection_one]
-  · change ψ (Y.toGroupExtension.inl (b h)⁻¹ * τ h) = X.continuousSection (φ h)
-    rw [map_mul, ← MonoidHom.comp_apply ψ, hinl, map_inv, hb, mul_inv_rev, inv_inv,
-      inv_mul_cancel_right]
+    (hψ.comp Y.continuous_continuousSection) (by simp [τ])
+    (τ.rightHom_map_section ψ (φ : H →* G) hright)
+  refine ⟨τ.gauge fun h => (b h)⁻¹,
+    ((Y.isEmbedding_inl.continuous.comp hbc.inv).mul Y.continuous_continuousSection).congr
+      fun h => (τ.gauge_apply _ h).symm,
+    (τ.gauge_one_eq_one_iff Y.continuousSection_one _).2 (by simp [hb1]), fun h => ?_⟩
+  rw [GroupExtension.Section.gauge_apply, map_mul, ← MonoidHom.comp_apply ψ, hinl, map_inv, hb,
+    mul_inv_rev, inv_inv, inv_mul_cancel_right]
 
 variable [ContinuousSMul H M] (hφ : ∀ (h : H) (m : M), h • m = φ h • m)
 
@@ -417,7 +406,7 @@ additively. -/
 theorem contCohomologyClass_comap :
     (X.comap φ hφ).contCohomologyClass =
       explicitMap2 G (Additive M) H (Additive M) φ (AddMonoidHom.id _) continuous_id
-        (fun h m => by simpa using congrArg (@Additive.ofMul M) (hφ h m.toMul).symm)
+        (φ.id_additive_smul_of_smul_eq hφ)
         X.contCohomologyClass := by
   rw [comap, contCohomologyClass_ofFactorSet, FactorSet.contCohomologyClass_comap,
     contCohomologyClass_eq X X.continuous_continuousSection X.continuousSection_one]
@@ -442,7 +431,7 @@ theorem _root_.ContinuousMonoidHom.topologicalGroupExtensionContCohomologyClassE
         (Quotient.map' (fun X => X.comap φ hφ) (fun X Y => X.continuousEquivSetoid_comap φ hφ Y)
           q) =
       explicitMap2 G (Additive M) H (Additive M) φ (AddMonoidHom.id _) continuous_id
-        (fun h m => by simpa using congrArg (@Additive.ofMul M) (hφ h m.toMul).symm)
+        (φ.id_additive_smul_of_smul_eq hφ)
         (contCohomologyClassEquiv G M q) :=
   Quotient.inductionOn q fun X => by
     simpa only [Quotient.map'_mk'', contCohomologyClassEquiv_apply_mk] using
@@ -455,7 +444,7 @@ zero along `φ`.** A lift `ℓ` with `rightHom ∘ ℓ = φ` is a continuous spl
 theorem exists_continuous_lift_iff_explicitMap2_eq_zero :
     (∃ ℓ : H →* X.E, Continuous ℓ ∧ X.toGroupExtension.rightHom.comp ℓ = φ) ↔
       explicitMap2 G (Additive M) H (Additive M) φ (AddMonoidHom.id _) continuous_id
-        (fun h m => by simpa using congrArg (@Additive.ofMul M) (hφ h m.toMul).symm)
+        (φ.id_additive_smul_of_smul_eq hφ)
         X.contCohomologyClass = 0 := by
   rw [← contCohomologyClass_comap X φ hφ]
   constructor
