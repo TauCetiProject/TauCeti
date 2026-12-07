@@ -321,6 +321,7 @@ private theorem exists_setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_ze
     setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_of_cutoff ω
       isWeight_cappedCylindricalWeight.isOpen isWeight_cappedCylindricalWeight.pos hJ hu hB
       (measurable_puncturedPlaneHeight _) (hM.mono fun _ ⟨χ, hχ, h⟩ ↦ ⟨χ, hχ.of_le (by simp), h⟩)
+      isWeight_cappedCylindricalWeight.isOpen.measurableSet subset_rfl
       (isCompact_cappedCore c (T + 1)).measurableSet
       (fun z hz ↦ mem_cappedDomain.1 (cappedCore_subset c (T + 1) hz))
       (fun z hz ↦ puncturedPlaneHeight_le_of_mem_cappedCore hc₀ hz)

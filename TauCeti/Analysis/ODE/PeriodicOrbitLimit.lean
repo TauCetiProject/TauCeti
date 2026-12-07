@@ -178,6 +178,13 @@ theorem sliceDefect_def (X : ℝ → V → V) (u : ℝ × ℝ → V) (z : ℝ ×
     sliceDefect X u z = fderiv ℝ u z (0, 1) - X z.2 (u z) :=
   (rfl)
 
+/-- The slice defect of the translate `y ↦ v (y - (a, 0))` of a map `v` in `s` at `z` is the slice
+defect of `v` at `z - (a, 0)`. -/
+theorem sliceDefect_comp_sub_fst (X : ℝ → V → V) (v : ℝ × ℝ → V) (a : ℝ) (z : ℝ × ℝ) :
+    sliceDefect X (fun y ↦ v (y - (a, 0))) z = sliceDefect X v (z - (a, 0)) := by
+  simp only [sliceDefect_def, sub_eq_add_neg, fderiv_comp_add_right, Prod.neg_mk, neg_zero,
+    Prod.snd_add, add_zero]
+
 /-- A map which agrees near `z` with the map `(s, t) ↦ x(t)` constant in `s`, where `x` solves
 `x' = X(t, x)` at `t = z.2`, has vanishing defect at `z`. -/
 theorem sliceDefect_eq_zero_of_eventuallyEq {x : ℝ → V} {z : ℝ × ℝ}

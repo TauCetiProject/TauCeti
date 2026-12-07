@@ -281,7 +281,7 @@ private theorem exists_integral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero
       (fun z _ ↦ hρ z) (fun z _ ↦ hJ z) (fun z _ ↦ hu.contDiffAt) (fun z _ ↦ hB z)
       Complex.equivRealProdCLM.symm.continuous.norm.measurable
       (hM.mono fun _ ⟨χ, hχ, h⟩ ↦ ⟨χ, hχ.of_le (by simp), h⟩)
-      hKb (subset_univ _) hN hA
+      MeasurableSet.univ subset_rfl hKb (subset_univ _) hN hA
       (fun g hg hgc _ ↦ (setIntegral_univ (f := fun z ↦ ‖g z‖ ^ 2)).trans_le
         (integral_norm_sq_le_mul_integral_floerLinearizationAdjoint_add ω hJ hu hB hadj hg hgc))
       hη.contDiffOn (fun z _ ↦ hD z) hηi.integrableOn)⟩

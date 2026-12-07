@@ -196,8 +196,7 @@ theorem tendstoUniformlyOn_sliceDefect_preglueAffineEnd_positiveEndChart_inf_add
   filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
   have heq := preglueAffineEnd_comp_positiveEndChart_inf_add_eventuallyEq (c := c) (u := u) hx hv
     hR (ζ := (s, t)) hs
-  simp only [heq.sliceDefect_eq, sliceDefect_def, sub_eq_add_neg, fderiv_comp_add_right,
-    Prod.mk_add_mk, Prod.neg_mk, neg_zero, add_zero]
+  simp only [heq.sliceDefect_eq, sliceDefect_comp_sub_fst, Prod.mk_sub_mk, sub_zero]
 
 end RecentredOutputEnd
 

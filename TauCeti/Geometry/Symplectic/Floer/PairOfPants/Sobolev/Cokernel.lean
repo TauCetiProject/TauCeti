@@ -52,11 +52,11 @@ namespace `TauCeti.SymplecticForm`), so the charts `φ_q` are arbitrary.
   namespace `TauCeti.SymplecticForm`).
 * **Cutoffs.** The weight satisfies `ρ^{-1/2} ≤ |w|` and `ρ^{-1/2} ≤ |w - 1|`, so the cutoffs of
   the plane minus the centers `0` and `1` (`TauCeti.exists_cutoff_puncturedPlaneHeight`) have
-  `ρ^{-1/2} |dχ_n|` bounded uniformly in `n`, for a bound `B` of `J` along `u`. Such a bound
-  exists because `J` is the leading coefficient of `D_u`, whose coefficient field is essentially
-  bounded, and `J` is continuous along `u`
-  (`TauCeti.SymplecticForm.exists_forall_norm_le_of_memLp_floerConformalJetCoeff`). Applying the
-  estimate to the cut-off fields `χ_n η`, which are `η` on `S_T` for large `n`, gives
+  `ρ^{-1/2} |dχ_n|` bounded uniformly in `n`. The weighted norm of `D_u^*(χ_n η)` is then
+  controlled using a bound `B` of `J` along `u`. Such a bound exists because `J` is the leading
+  coefficient of `D_u`, whose coefficient field is essentially bounded, and `J` is continuous
+  along `u` (`TauCeti.SymplecticForm.exists_forall_norm_le_of_memLp_floerConformalJetCoeff`).
+  Applying the estimate to the cut-off fields `χ_n η`, which are `η` on `S_T` for large `n`, gives
   `∫_{S_T} ‖η‖² = 0`
   (`setIntegral_norm_sq_eq_zero_of_floerLinearizationAdjoint_eq_zero_of_cutoff` in the namespace
   `TauCeti.SymplecticForm`).
@@ -145,23 +145,6 @@ private theorem exists_cutoff_pairOfPants :
 
 /-! ### Cokernel elements vanish on the truncation -/
 
-/-- On the truncation `S_T`, the height `|w| + 2 / |w| + 2 / |w - 1|` of the cutoffs on the pair of
-pants is at most `2 exp (2πT) + 2 (4 / exp (-2πT))`. -/
-private theorem puncturedPlaneHeight_le_of_mem_truncation {T : ℝ} {z : ℝ × ℝ}
-    (hz : z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation T) :
-    puncturedPlaneHeight finiteCenters z ≤
-      2 * exp (2 * π * T) + 2 * (4 / exp (-(2 * π * T))) := by
-  rw [mem_preimage, truncation_eq] at hz
-  obtain ⟨⟨h₀, h₁⟩, h₂⟩ := hz
-  simp only [mem_ofPred_eq, Metric.mem_closedBall, dist_zero_right] at h₀ h₁ h₂
-  have hd : 0 < exp (-(2 * π * T)) := exp_pos _
-  have hb (a : ℝ) (ha : exp (-(2 * π * T)) / 2 ≤ a) : 2 / a ≤ 4 / exp (-(2 * π * T)) := by
-    rw [div_le_div_iff₀ (by linarith) hd]
-    linarith
-  simp only [puncturedPlaneHeight_apply, Fin.sum_univ_two, finiteCenters, Matrix.cons_val_zero,
-    Matrix.cons_val_one, sub_zero]
-  linarith [hb _ h₀, hb _ h₁]
-
 /-- **An injectivity estimate on a truncation kills the cokernel on the pair of pants.** Let `J` be
 `C³` and `K_s`, `K_t` be `C⁴` at the points `(z, u z)` along a map `u` that is `C³` on the pair of
 pants `S`, and let the coefficient field of the linearized Floer operator `D_u` on the conformal
@@ -214,7 +197,7 @@ theorem orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot_of_tru
   have hT0 := ω.setIntegral_norm_sq_eq_zero_of_floerLinearizationAdjoint_eq_zero_of_cutoff hS
     (fun z hz ↦ isWeight_cylindricalWeight.pos z hz) hJ1 hu1 hB
     (measurable_puncturedPlaneHeight finiteCenters) hcut (measurableSet_preimage_truncation T)
-    hTS (fun z hz ↦ puncturedPlaneHeight_le_of_mem_truncation hz) (le_max_right C 0)
+    hTS (le_max_right C 0)
     (fun g hg hgc hgS ↦ (hest hg hgc hgS).trans (mul_le_mul_of_nonneg_right (le_max_left C 0)
       (integral_nonneg fun z ↦ by have := cylindricalWeight_nonneg z; positivity)))
     hη hD hηi

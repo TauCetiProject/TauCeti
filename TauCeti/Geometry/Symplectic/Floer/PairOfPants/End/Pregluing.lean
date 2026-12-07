@@ -335,8 +335,7 @@ theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart {q : Puncture
     filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
     have heq := preglueEnd_comp_positiveEndChart_eventuallyEq (q := p) (u := u) hxp hvp
       (zero_le_one.trans hR.le) (ζ := (s, t)) hs
-    simp only [heq.sliceDefect_eq, sliceDefect_def, sub_eq_add_neg, fderiv_comp_add_right,
-      Prod.mk_add_mk, Prod.neg_mk, neg_zero, add_zero]
+    simp only [heq.sliceDefect_eq, sliceDefect_comp_sub_fst, Prod.mk_sub_mk, sub_zero]
   · -- On the other ends the slice defects are those of `u ∘ φ'_p`.
     exact tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq (a := 0)
       (contDiff_positiveEndChart p 0).continuous
