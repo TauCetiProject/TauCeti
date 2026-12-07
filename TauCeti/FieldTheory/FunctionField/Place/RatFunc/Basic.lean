@@ -560,10 +560,9 @@ theorem infinite_setOf_degree_eq_one_ratFunc [Infinite k] :
 (`TauCeti.Place.ratFuncDegreeOneEquiv`); both sides are `⊤` when `k` is infinite. -/
 theorem encard_setOf_degree_eq_one_ratFunc :
     {P : Place k (RatFunc k) | P.degree = 1}.encard = ENat.card k + 1 := by
+  refine (ENat.card_congr (ratFuncDegreeOneEquiv k).symm).trans ?_
   -- The universe of the `PUnit` summand is otherwise left undetermined; take it to be `Unit`.
-  rw [← Subtype.range_coe_subtype, ← (ratFuncDegreeOneEquiv k).surjective.range_comp,
-    (Subtype.val_injective.comp (ratFuncDegreeOneEquiv k).injective).encard_range,
-    ENat.card_congr (Equiv.optionEquivSumPUnit.{0} k), ENat.card_sum]
+  rw [ENat.card_congr (Equiv.optionEquivSumPUnit.{0} k), ENat.card_sum]
   simp
 
 variable {k} in
@@ -606,11 +605,8 @@ theorem encard_setOf_degree_eq_one_adjoin {F : Type*} [Field F] [Algebra k F] {x
     (hx : Transcendental k x) :
     {P : Place k (IntermediateField.adjoin k {x}) | P.degree = 1}.encard = ENat.card k + 1 := by
   obtain ⟨τ, hτ⟩ := exists_equiv_degree_eq_adjoin hx
-  rw [← encard_setOf_degree_eq_one_ratFunc k, ← τ.injective.encard_image]
-  congr 1
-  ext Q
-  obtain ⟨P, rfl⟩ := τ.surjective Q
-  simp [hτ]
+  rw [← encard_setOf_degree_eq_one_ratFunc k]
+  exact (Set.encard_congr (τ.subtypeEquiv fun P ↦ by simp [hτ])).symm
 
 end Place
 
