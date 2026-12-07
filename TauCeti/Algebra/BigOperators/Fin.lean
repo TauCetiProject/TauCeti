@@ -18,6 +18,7 @@ import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.CutBlocks
 
 /-!
 # Sums and products over `Fin n`
