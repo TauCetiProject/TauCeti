@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.RieszThorin
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.MeasureTheory.Integral.RieszThorin
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Complexify
 
@@ -23,7 +23,7 @@ which are finite exponents.
 This file proves that `‖S₀ f‖_q ≤ M₀ ^ (1 - θ) (2 M₁) ^ θ ‖f‖_p` for every `f ∈ L² ∩ Lᵖ`
 (`TauCeti.eLpNorm_apply_le_rpow_mul_two_mul_rpow_mul_eLpNorm`).
 
-The Riesz–Thorin theorem (`TauCeti.CompatibleCouple.lebesgueMap`) is a statement about complex
+The Riesz–Thorin theorem (`ContinuousLinearMap.rieszThorin`) is a statement about complex
 scalars; for real operators it holds in general only up to a factor `2`. The factor appears here
 only at the endpoint `(r, s)`, raised to the power `θ`: at the endpoint `(2, 2)` the passage to
 complex scalars loses nothing. So the constant tends to `M₀` as `θ → 0`, which is what perturbation
@@ -58,7 +58,7 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 /-! ### Interpolation -/
 
 variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
-  {ν : Measure β} [SigmaFinite ν] {r s p q : ℝ≥0∞} [Fact (1 ≤ r)] [Fact (1 ≤ s)]
+  {ν : Measure β} {r s p q : ℝ≥0∞} [Fact (1 ≤ r)] [Fact (1 ≤ s)]
 
 /-- **The Riesz–Thorin theorem for real operators with an `L²` endpoint.** Let
 `S₀ : L²(μ; ℝⁿ) → L²(ν; ℝᵐ)` and `S₁ : Lʳ(μ; ℝⁿ) → Lˢ(ν; ℝᵐ)` be bounded real-linear operators
@@ -82,7 +82,6 @@ theorem eLpNorm_apply_le_rpow_mul_two_mul_rpow_mul_eLpNorm
     eLpNorm (S₀ f) q ν ≤ (M₀ ^ (1 - θ) * (2 * M₁) ^ θ : ℝ≥0) * eLpNorm f p μ := by
   have : Fact (1 ≤ p) := ⟨one_le_of_inv_eq one_le_two Fact.out (Ioo_subset_Icc_self hθ) hp⟩
   have : Fact (1 ≤ q) := ⟨one_le_of_inv_eq one_le_two Fact.out (Ioo_subset_Icc_self hθ) hq⟩
-  have hp_top : p ≠ ∞ := fun h => ENNReal.ofNat_ne_top ((eq_top_iff_of_inv_eq hθ hp).1 h).1
   have hq_top : q ≠ ∞ := fun h => ENNReal.ofNat_ne_top ((eq_top_iff_of_inv_eq hθ hq).1 h).1
   have hT := complexifyLp_ae_eq (μ := μ) (ν := ν) (a := 2) (b := 2) (a' := r) (b' := s) S₀ S₁ h
   -- `f`, read as a complex function in `Lᵖ`.
@@ -91,14 +90,13 @@ theorem eLpNorm_apply_le_rpow_mul_two_mul_rpow_mul_eLpNorm
   have hF : ⇑F =ᵐ[μ] ⇑(ofRealCLM.compLp f) :=
     hfp.coeFn_toLp.trans (ofRealCLM.coeFn_compLp' f).symm
   -- The interpolated operator maps `F` to `S₀ f`, read as a complex function.
-  set T := CompatibleCouple.lebesgueMap S₀.complexifyLp S₁.complexifyLp hT hθ hp hp_top hq hq_top
+  set T := S₀.complexifyLp.rieszThorin S₁.complexifyLp hT hθ hp hq (.inl hq_top)
   have hTF : ⇑(T F) =ᵐ[ν] fun x => ofRealCLM (S₀ f x) := by
-    filter_upwards [CompatibleCouple.coeFn_lebesgueMap_of_ae_eq_fst _ _ hT hθ hp hp_top hq hq_top
-      hF, ofRealCLM.coeFn_compLp (S₀ f)] with x h₁ h₂
+    filter_upwards [coeFn_rieszThorin_of_ae_eq_fst _ _ hT hθ hp hq (.inl hq_top) hF,
+      ofRealCLM.coeFn_compLp (S₀ f)] with x h₁ h₂
     rw [h₁, complexifyLp_ofRealCLM_compLp, h₂]
   have hnorm : ‖T F‖ ≤ M₀ ^ (1 - θ) * (2 * M₁) ^ θ * ‖F‖ :=
-    CompatibleCouple.norm_lebesgueMap_le _ _ hT hθ hp hp_top hq hq_top M₀.coe_nonneg
-      (by positivity)
+    norm_rieszThorin_apply_le _ _ hT hθ hp hq (.inl hq_top) M₀.coe_nonneg (by positivity)
       (fun G => (norm_complexifyLp_apply_le_of_two S₀ G).trans
         (mul_le_mul_of_nonneg_right hM₀ (norm_nonneg _)))
       (fun G => (norm_complexifyLp_apply_le S₁ G).trans (mul_le_mul_of_nonneg_right
