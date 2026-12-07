@@ -328,8 +328,10 @@ theorem not_exists_actionAngle_of_compactSpace [J.Boundaryless] [CompactSpace B]
   obtain ⟨v, hv⟩ := (h.bijective_mfderiv_of_actionAngle p hΦ hΦa b).2 (Pi.single i 1)
   have ha := ((h.contMDiff_of_actionAngle p hΦ hΦa) b).mdifferentiableAt (by simp)
   -- The `i`-th action has differential `v ↦ (da_b v)_i`, which takes the value `1` at `v`.
+  have hv₀ : mvfderiv J a b v = Pi.single i 1 := by
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, hv]
   have hv' : mvfderiv J (fun y ↦ a y i) b v = 1 := by
-    simp [← mvfderiv_apply_apply ha, hv]
+    simp [← mvfderiv_apply_apply ha, hv₀]
   rw [mem_criticalPoints.1 hb] at hv'
   simp at hv'
 

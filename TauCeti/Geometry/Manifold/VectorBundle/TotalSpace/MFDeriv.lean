@@ -315,7 +315,8 @@ theorem apply_eq_apply_zeroSection_of_mvfderiv_eq_zero {s : TotalSpace F V → F
     let v : TangentSpace (IB.prod 𝓘(𝕜, F)) (TotalSpace.mk' F x (a + (0 : 𝕜) • b)) :=
       ((0 : EB), (trivializationAt F V x).continuousLinearMapAt 𝕜 x b)
     change mfderiv (IB.prod 𝓘(𝕜, F)) 𝓘(𝕜, F') s _ ((1 : 𝕜) • v) = 0
-    rw [one_smul, ← mvfderiv_apply_eq_mfderiv_apply]
+    rw [one_smul, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply]
     refine h _ v (LinearMap.mem_ker.2 ?_)
     -- The base component of `v` is zero.
     rw [ContinuousLinearMap.coe_coe, Bundle.mfderiv_proj_apply]

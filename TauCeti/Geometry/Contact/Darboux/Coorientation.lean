@@ -174,7 +174,8 @@ theorem exists_darbouxChart_pos_smul_of_isInteriorPoint (hD : IsContactDistribut
   -- The pulled-back form is a nonzero multiple of `σ x`, whose kernel is `D x`.
   ext v
   rw [Submodule.mem_comap, SmoothForm.mem_kerDistribution, ContinuousLinearMap.coe_coe,
-    ← mvfderiv_apply_eq_mfderiv_apply, hpull x hx v, ← (hc x (hsU hx)).2.2]
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, NormedSpace.fromTangentSpace_symm_apply,
+    hpull x hx v, ← (hc x (hsU hx)).2.2]
   exact (mul_eq_zero_iff_left (hpos x hx).ne').symm
 
 /-- **Contact Darboux charts with a prescribed coorientation**, on a boundaryless manifold: a

@@ -385,7 +385,7 @@ theorem hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul
   refine ((had.add hmc).congr_deriv ?_).congr_of_eventuallyEq
     (.of_forall fun t ↦ sub_eq_iff_eq_add.1 (hsplit t))
   rw [gaugeCovariantDeriv_val, ← mextDerivₗ_apply (I := IB.prod IG) 0 ξ, mextDerivₗ_zero_apply,
-    mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact add_comm _ _
 
 omit [IB.Boundaryless] in

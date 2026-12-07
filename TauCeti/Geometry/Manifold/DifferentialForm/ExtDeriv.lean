@@ -425,7 +425,8 @@ theorem RoughForm.inChartAt_mextDeriv_ofFunction [IsManifold I 1 M] {f : M → F
   rw [hfd]
   ext v
   simp only [inChartAt_apply, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_apply_eq_mfderiv_apply]
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   -- `simp` cannot rewrite the right side: its derivative is typed between tangent spaces, whose
   -- instances agree with those of `E →L[ℝ] F` only after unfolding `TangentSpace`. Up to that
   -- unfolding, both sides are `mfderiv f (mfderivWithin φ⁻¹ (v 0))` by the definitions of

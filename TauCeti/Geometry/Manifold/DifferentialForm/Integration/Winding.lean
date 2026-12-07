@@ -94,7 +94,8 @@ private theorem mvfderiv_apply_mfderiv_orthonormalBasisOneI_repr {g : EuclideanS
       fderiv ℝ (fun w ↦ φ (g (Complex.orthonormalBasisOneI.repr w))) w v :=
   -- `mfderiv_eq_fderiv` identifies tangent spaces of model spaces with the model spaces, which
   -- they are by definition.
-  (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans <| congrArg (fun L ↦ L v)
+  ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+    (NormedSpace.fromTangentSpace_apply _ _)).trans <| congrArg (fun L ↦ L v)
     ((hφ.hasMFDerivAt.comp w (hg.hasMFDerivAt.comp w
     Complex.orthonormalBasisOneI.repr.toContinuousLinearEquiv.hasMFDerivAt)).mfderiv.symm.trans
       mfderiv_eq_fderiv)

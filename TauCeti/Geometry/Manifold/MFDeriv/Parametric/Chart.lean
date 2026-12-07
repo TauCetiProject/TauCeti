@@ -152,7 +152,8 @@ theorem tendsto_mvfderiv_comp_prodMap_of_tendsto {G : P × M → F} {z₀ : P ×
   -- The extended chart has the identity as derivative at its centre.
   have hL₀ : (mvfderiv 𝓘(𝕜, E) (extChartAt 𝓘(𝕜, E) z₀.2) z₀.2).comp L₀ = L₀ := by
     refine ContinuousLinearMap.ext fun v ↦ ?_
-    rw [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply, mfderiv_extChartAt_eq_id]
+    rw [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply, mfderiv_extChartAt_eq_id]
     rfl
   rw [hL₀] at hL
   have hprod := (ContinuousLinearMap.prodMapL 𝕜 P P V E).continuous.tendsto
