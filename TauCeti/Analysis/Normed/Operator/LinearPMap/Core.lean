@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 public import Mathlib.Analysis.Normed.Group.Continuity
+import Mathlib.Analysis.Normed.Group.Uniform
 
 /-!
 # Norm equality on graph-dense restrictions and cores
@@ -73,7 +74,7 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
   have : NeBot M := comap_neBot_iff.2 fun U hU ↦ by
     obtain ⟨p, hp⟩ := mem_closure_iff_nhds'.1 hp U hU
     obtain ⟨u, hu⟩ := p.property
-    exact ⟨u, by change f u ∈ U; rw [hu]; exact hp⟩
+    exact ⟨u, by rw [hu]; exact hp⟩
   have hlim : Tendsto f M (𝓝 ((x : E), A x)) := tendsto_comap
   let z (s : T.domain) : A.domain := ⟨s, s.property.2⟩
   let w (s : T.domain) : B.domain := ⟨s, hBD s.property.1⟩
