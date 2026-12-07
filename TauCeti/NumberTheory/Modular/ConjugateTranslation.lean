@@ -7,7 +7,6 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
-public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 import TauCeti.NumberTheory.Modular.Relations
 
@@ -20,8 +19,7 @@ translations fixing the rational cusp `γ ∞` and turns congruence-subgroup mem
 into a divisibility condition on the translation exponent. An element of `SL₂(ℤ)` with
 vanishing lower-left entry, that is one fixing `∞` itself, is a signed translation `±Tʲ`,
 and so commutes with every translation. Its class in `PSL(2, ℤ)` is then a power of `T`
-(`TauCeti.ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero`), so the stabilizer of the cusp `∞` of
-`ℙ¹(ℚ)` in `PSL(2, ℤ)` is `⟨T⟩` (`TauCeti.ModularGroup.mapGL_smul_infty_eq_infty_iff`).
+(`TauCeti.ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero`).
 
 In `PSL(2, ℤ)`, distinct integer powers of `T` are pairwise non-conjugate
 (`TauCeti.ModularGroup.eq_of_conj_coe_T_zpow_eq`), containment of a conjugate of `⟨T ^ a⟩` in
@@ -37,7 +35,7 @@ cyclic translation subgroup `⟨T ^ k⟩` has infinite index
 public section
 
 open Matrix
-open scoped MatrixGroups OnePoint Pointwise
+open scoped MatrixGroups Pointwise
 
 namespace TauCeti
 
@@ -80,21 +78,6 @@ theorem ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero {g : SL(2, ℤ)} (hc : g 
   · refine ⟨-g 0 1, ?_⟩
     rw [← QuotientGroup.mk_zpow, Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff]
     exact .inr (neg_eq_iff_eq_neg.mpr h).symm
-
-/-- **The stabilizer of the cusp `∞` in `PSL(2, ℤ)` is `⟨T⟩`.** An element of `SL(2, ℤ)` fixes
-`∞ ∈ ℙ¹(ℚ)` if and only if its class in `PSL(2, ℤ)` is a power of `T`. -/
-theorem ModularGroup.mapGL_smul_infty_eq_infty_iff {g : SL(2, ℤ)} :
-    Matrix.SpecialLinearGroup.mapGL ℚ g • (∞ : OnePoint ℚ) = ∞ ↔
-      ∃ n : ℤ, (g : PSL(2, ℤ)) = (_root_.ModularGroup.T : PSL(2, ℤ)) ^ n := by
-  have hc : Matrix.SpecialLinearGroup.mapGL ℚ g • (∞ : OnePoint ℚ) = ∞ ↔ g 1 0 = 0 := by
-    simp [OnePoint.smul_infty_eq_self_iff]
-  refine hc.trans ⟨ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero, fun ⟨n, hn⟩ ↦ ?_⟩
-  rw [← QuotientGroup.mk_zpow, Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff] at hn
-  rcases hn with h | h
-  · rw [← h, ModularGroup.coe_T_zpow]
-    simp
-  · rw [neg_eq_iff_eq_neg.mp h.symm, Matrix.SpecialLinearGroup.coe_neg, ModularGroup.coe_T_zpow]
-    simp
 
 /-- An element of `SL₂(ℤ)` with vanishing lower-left entry, being `±Tᵇ`, commutes with every
 integral translation `Tʲ`. -/
