@@ -191,8 +191,11 @@ theorem thetaCharHom_algebraMap_eq_norm {k' : Type*} [Field k'] [Finite k']
         map_pow]
     have ha_K : algebraMap k' K (algebraMap k k' (a : k)) = algebraMap k K (a : k) :=
       (IsScalarTower.algebraMap_apply k k' K a).symm
-    rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ha_K, hcard, hstep,
-      ← hnorm_K]
+    have hstep' :
+        T.thetaChar (Nat.card k' - 1) (algebraMap k K a) (algebraMap k' K y) =
+          T.thetaChar (Nat.card k - 1) (algebraMap k K a) (algebraMap k K (Algebra.norm k y)) := by
+      rw [hcard, hstep, ← hnorm_K]
+    simpa [ha_K] using hstep'
 
 end Nontrivial
 

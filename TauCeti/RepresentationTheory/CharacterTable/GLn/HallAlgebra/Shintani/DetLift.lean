@@ -107,6 +107,9 @@ theorem character_ofLinearCharacter_detNormLift_eq_detChar_of_pow_eq_inl
     have hval := congrArg Units.val hnh
     rw [Units.coe_prod, Matrix.GeneralLinearGroup.val_det_map] at hval
     rw [Algebra.norm_eq_prod_automorphisms, ← hval]
+    -- `Algebra.norm_eq_prod_automorphisms` and `MonoidHom.normHom_eq_map_left_pow_orderOf` use
+    -- different `Fintype (k' ≃ₐ[k] k')` instances (`Fintype.ofFinite` vs. `classical`); reconcile
+    -- their `Finset.univ` sets explicitly.
     exact Finset.prod_congr (Finset.ext fun _ ↦ by simp) fun τ _ ↦ by
       rw [← AlgEquiv.smul_def, ← val_det_glMapMulAut]
   have hnorm_eq : Algebra.norm k (g.left.det : k') = (γ.det : k) :=
