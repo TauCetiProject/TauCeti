@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Adjoint
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Orientation
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Section
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.DeRham.Wedge
 
 /-!
 # The Hodge decomposition along the homotopy from `δ₀` to `δ_ω`
@@ -31,8 +31,7 @@ applies to every `δ_t`:
 
 with `ker δ_t` and `ker δ_t*` finite-dimensional. Read on the copies of `Λ¹` and `Λ⁰ ⊕ Λ⁺`
 carrying the Gram metrics, `δ_t*` is a formal adjoint of `δ_t` for the Riemannian volume measure
-(`TauCeti.SeibergWitten.isFormalAdjoint_deformationOperatorGramSection`), which is the form in
-which the path is realized on Sobolev spaces.
+(`TauCeti.SeibergWitten.isFormalAdjoint_deformationOperatorGramSection`).
 
 At `t = 1` this is the decomposition for `δ_ω`: `ker δ_ω*` complements the range of `δ_ω`, and it
 is stable under the complex structure `J′` of `Ω⁰ × Ω⁺`, since `δ_ω*` is complex-linear
@@ -50,9 +49,8 @@ and the families `a`, `u` and the functional `φ`.
 
 ## Main results
 
-* `TauCeti.SeibergWitten.isGramFormalAdjoint_deformationHomotopyFormalAdjoint`,
-  `TauCeti.SeibergWitten.isGramFormalAdjoint_complexDeformationFormalAdjoint`: Green's formulas
-  for `δ_t` and `δ_ω` in the form of `TauCeti.SeibergWitten.IsGramFormalAdjoint`.
+* `TauCeti.SeibergWitten.isGramFormalAdjoint_deformationHomotopyFormalAdjoint`: Green's formula
+  for `δ_t` in the form of `TauCeti.SeibergWitten.IsGramFormalAdjoint`.
 * `TauCeti.SeibergWitten.isCompl_range_deformationHomotopy_ker_deformationHomotopyFormalAdjoint`:
   `Ω⁰ × Ω⁺ = δ_t Ω¹ ⊕ ker δ_t*` for every `t`.
 * `TauCeti.SeibergWitten.finiteDimensional_ker_deformationHomotopy`,
@@ -131,14 +129,6 @@ instance finiteDimensional_ker_deformationHomotopyFormalAdjoint (t : ℝ) :
 
 /-! ### Taubes's complex-linear operator `δ_ω` -/
 
-/-- **Green's formula for `δ_ω`**: `δ_ω*` is a formal adjoint of `δ_ω` for the Gram inner
-products of forms, on a closed oriented Riemannian four-manifold. -/
-theorem isGramFormalAdjoint_complexDeformationFormalAdjoint :
-    IsGramFormalAdjoint (complexDeformationOperator o J hJo)
-      (complexDeformationFormalAdjoint o J hJo) := by
-  rw [← deformationHomotopy_one, ← deformationHomotopyFormalAdjoint_one]
-  exact isGramFormalAdjoint_deformationHomotopyFormalAdjoint o J hJo 1
-
 /-- **The kernel of `δ_ω` is finite-dimensional** on a closed oriented Riemannian four-manifold
 with a compatible almost complex structure. -/
 instance finiteDimensional_ker_complexDeformationOperator :
@@ -166,9 +156,7 @@ instance finiteDimensional_ker_complexDeformationFormalAdjoint :
 
 /-- **Closed functions lie in `ker δ_ω*` when `ω` is closed.** On a closed oriented Riemannian
 four-manifold with a compatible almost complex structure whose Kähler form `ω` is closed, `(g, 0)`
-lies in the kernel of `δ_ω*` for every closed function `g`, such as `g = 1`. Indeed
-`δ₀*(g, 0) = -dg` vanishes, and `J′(g, 0) = (0, (√2 / 2) g ω)` is a closed self-dual form, which
-`δ₀*` also annihilates. -/
+lies in the kernel of `δ_ω*` for every closed function `g`, such as `g = 1`. -/
 theorem mk_zero_mem_ker_complexDeformationFormalAdjoint
     (hω : (J.kahlerTwoForm hJo.inner_apply_apply).IsClosed)
     {g : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0}
@@ -176,19 +164,23 @@ theorem mk_zero_mem_ker_complexDeformationFormalAdjoint
     ((g, 0) : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0 ×
       SmoothForm.selfDualForms (I := 𝓘(ℝ, CoordinateSpace n)) (M := M) o) ∈
       ker (complexDeformationFormalAdjoint o J hJo) := by
-  have hdω := (SmoothForm.isClosed_iff_mextDerivₗ_eq_zero _).1 hω
-  -- `d (ω ∧ g) = dω ∧ g + ω ∧ dg = 0`.
-  have hd : mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 2
-      (SmoothForm.wedge (J.kahlerTwoForm hJo.inner_apply_apply) g) = 0 := by
-    have h := SmoothForm.mextDerivₗ_wedge (J.kahlerTwoForm hJo.inner_apply_apply) g
-    simp only [hdω, hg, map_zero, LinearMap.zero_apply, smul_zero, add_zero] at h
-    exact h
+  -- `J′(g, 0) = (0, η)` for the self-dual form `η = (√2 / 2) ω ∧ g`.
+  obtain ⟨η, hη⟩ : ∃ η : SmoothForm.selfDualForms (I := 𝓘(ℝ, CoordinateSpace n)) (M := M) o,
+      (η : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 2) =
+        (√2 / 2 : ℝ) • SmoothForm.wedge (J.kahlerTwoForm hJo.inner_apply_apply) g :=
+    ⟨(deformationTargetComplexStructure o J hJo (g, 0)).2, by simp⟩
+  -- `η` is closed, since `ω ∧ g` is the wedge of closed forms.
+  have hdη :
+      mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 2 (η : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 2) = 0 := by
+    rw [hη, map_smul, (mem_closedForms_iff_mextDerivₗ_eq_zero _ _).1
+      (SmoothForm.wedge_mem_closedForms hω.mem_closedForms
+        ((mem_closedForms_iff_mextDerivₗ_eq_zero _ g).2 hg)), smul_zero]
+  -- `δ₀*` annihilates `(g, 0)` and `(0, η)`, as `g` and `η` are closed.
   rw [mem_ker, complexDeformationFormalAdjoint_apply,
     (asdDeformationFormalAdjoint_eq_zero_iff o _).2 ⟨hg, by simp⟩,
-    (asdDeformationFormalAdjoint_eq_zero_iff o _).2 ⟨?_, ?_⟩]
-  · simp
-  · simp
-  · simp [hd]
+    deformationTargetComplexStructure_mk_zero_eq o J hJo hη,
+    (asdDeformationFormalAdjoint_eq_zero_iff o _).2 ⟨map_zero _, hdη⟩, map_zero, sub_zero,
+    smul_zero]
 
 /-- **The Kähler calibration of the complex orientation of `δ_ω`, read in `ker δ_ω*`.** On a closed
 oriented Riemannian four-manifold with a compatible almost complex structure whose Kähler form `ω`

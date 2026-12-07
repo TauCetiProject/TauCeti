@@ -32,18 +32,17 @@ given by Green's formula
 `∫ ⟨(L a)₀, f⟩ vol + ∫ ⟨(L a)₊, γ⟩ vol = ∫ ⟨a, L' (f, γ)⟩ vol`
 
 (`TauCeti.SeibergWitten.IsGramFormalAdjoint`). Examples are `δ₀` with its formal adjoint
-`δ₀*(f, γ) = -df + √2 d*γ`
-(`TauCeti.SeibergWitten.isGramFormalAdjoint_asdDeformationFormalAdjoint`) and the operators `δ_t`
-of the homotopy from `δ₀` to Taubes's complex-linear operator `δ_ω`. This file proves the Hodge
-decomposition
+`δ₀*(f, γ) = -df + √2 d*γ` and the operators `δ_t` of the homotopy from `δ₀` to Taubes's
+complex-linear operator `δ_ω`. This file proves the Hodge decomposition
 
 `Ω⁰(M) × Ω⁺(M) = L Ω¹(M) ⊕ ker L'`
 
 (`TauCeti.SeibergWitten.HasAsdDeformationCommutator.isCompl_range_ker_of_isGramFormalAdjoint`),
 with `ker L` and `ker L'` finite-dimensional, by reading `L` and `L'` on sections of Riemannian
 bundles and applying the Fredholm alternative for real elliptic operators
-(`TauCeti.IsSectionElliptic.isCompl_range_ker_of_isFormalAdjoint`). That reading is public, since
-the Sobolev realization of these operators starts from it.
+(`TauCeti.IsSectionElliptic.isCompl_range_ker_of_isFormalAdjoint`). That reading is public: it is
+the form of `L` and `L'` to which the theory of elliptic operators on sections of Riemannian bundles
+applies.
 
 * **The Gram metrics.** The bundles of forms carry their Gram inner products: `Λ¹` the metric
   `TauCeti.SeibergWitten.oneFormGramMetric`, and the target bundle `Λ⁰ ⊕ Λ⁺` the orthogonal sum
@@ -90,8 +89,6 @@ the Sobolev realization of these operators starts from it.
 * `TauCeti.SeibergWitten.HasAsdDeformationCommutator.finiteDimensional_ker`,
   `HasAsdDeformationCommutator.finiteDimensional_ker_of_isGramFormalAdjoint`, in
   `TauCeti.SeibergWitten`: `ker L` and `ker L'` are finite-dimensional.
-* `TauCeti.SeibergWitten.isGramFormalAdjoint_asdDeformationFormalAdjoint`: Green's formula for
-  `δ₀` in the form of `TauCeti.SeibergWitten.IsGramFormalAdjoint`.
 
 ## References
 
@@ -199,16 +196,70 @@ def deformationTargetGramSectionEquiv :
   (deformationTargetSectionEquiv o).trans (WithFiberMetric.contMDiffSectionEquiv _)
 
 omit [T2Space M] in
+/-- The section of the copy of `Λ¹` given by a one-form takes the values of the form. -/
+@[simp]
+theorem oneFormGramSectionEquiv_apply (a : SmoothForm I₀ M ℝ 1) (x : M) :
+    oneFormGramSectionEquiv n M a x =
+      WithFiberMetric.toWithFiberMetric (oneFormGramMetric n M).toContinuousRiemannianMetric x
+        (a.val x) := by
+  rw [oneFormGramSectionEquiv, LinearEquiv.trans_apply, WithFiberMetric.contMDiffSectionEquiv_apply,
+    SmoothForm.toContMDiffSectionEquiv_apply, SmoothForm.toContMDiffSection_apply]
+
+omit [T2Space M] in
+/-- The one-form of a section of the copy of `Λ¹` takes the values of the section. -/
+@[simp]
+theorem oneFormGramSectionEquiv_symm_apply
+    (s : Cₛ^∞⟮I₀; CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ,
+      WithFiberMetric (oneFormGramMetric n M).toContinuousRiemannianMetric⟯) (x : M) :
+    ((oneFormGramSectionEquiv n M).symm s).val x =
+      (WithFiberMetric.toWithFiberMetric (oneFormGramMetric n M).toContinuousRiemannianMetric
+        x).symm (s x) := by
+  obtain ⟨a, rfl⟩ := (oneFormGramSectionEquiv n M).surjective s
+  rw [LinearEquiv.symm_apply_apply, oneFormGramSectionEquiv_apply,
+    ContinuousLinearEquiv.symm_apply_apply]
+
+/-- The section of the copy of `Λ⁰ ⊕ Λ⁺` given by a pair of forms takes the values of the two
+forms. -/
+@[simp]
+theorem deformationTargetGramSectionEquiv_apply
+    (p : SmoothForm I₀ M ℝ 0 × SmoothForm.selfDualForms (I := I₀) (M := M) o) (x : M) :
+    deformationTargetGramSectionEquiv o p x =
+      WithFiberMetric.toWithFiberMetric (deformationTargetGramMetric o).toContinuousRiemannianMetric
+        x (deformationTargetSectionEquiv o p x) := by
+  rw [deformationTargetGramSectionEquiv, LinearEquiv.trans_apply,
+    WithFiberMetric.contMDiffSectionEquiv_apply]
+
+/-- The function of a section of the copy of `Λ⁰ ⊕ Λ⁺` takes the values of its first component. -/
+@[simp]
+theorem deformationTargetGramSectionEquiv_symm_apply_fst
+    (s : Cₛ^∞⟮I₀; (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) × (Fin 3 → ℝ),
+      WithFiberMetric (deformationTargetGramMetric o).toContinuousRiemannianMetric⟯) (x : M) :
+    ((deformationTargetGramSectionEquiv o).symm s).1.val x =
+      ((WithFiberMetric.toWithFiberMetric
+        (deformationTargetGramMetric o).toContinuousRiemannianMetric x).symm (s x)).1 := by
+  obtain ⟨p, rfl⟩ := (deformationTargetGramSectionEquiv o).surjective s
+  rw [LinearEquiv.symm_apply_apply, deformationTargetGramSectionEquiv_apply,
+    ContinuousLinearEquiv.symm_apply_apply, deformationTargetSectionEquiv_apply]
+
+/-- The self-dual two-form of a section of the copy of `Λ⁰ ⊕ Λ⁺` takes the values of its second
+component. -/
+@[simp]
+theorem deformationTargetGramSectionEquiv_symm_apply_snd
+    (s : Cₛ^∞⟮I₀; (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) × (Fin 3 → ℝ),
+      WithFiberMetric (deformationTargetGramMetric o).toContinuousRiemannianMetric⟯) (x : M) :
+    (((deformationTargetGramSectionEquiv o).symm s).2 : SmoothForm I₀ M ℝ 2).val x =
+      ((WithFiberMetric.toWithFiberMetric
+        (deformationTargetGramMetric o).toContinuousRiemannianMetric x).symm (s x)).2 := by
+  obtain ⟨p, rfl⟩ := (deformationTargetGramSectionEquiv o).surjective s
+  rw [LinearEquiv.symm_apply_apply, deformationTargetGramSectionEquiv_apply,
+    ContinuousLinearEquiv.symm_apply_apply, deformationTargetSectionEquiv_apply]
+
+omit [T2Space M] in
 /-- The fibre inner product of the copy of `Λ¹` is the Gram inner product of one-forms. -/
 theorem inner_oneFormGramSectionEquiv_apply (a b : SmoothForm I₀ M ℝ 1) (x : M) :
     ⟪oneFormGramSectionEquiv n M a x, oneFormGramSectionEquiv n M b x⟫ =
       alternatingFormInner (TangentSpace I₀ x) 1 (a.val x) (b.val x) := by
-  simp only [oneFormGramSectionEquiv, LinearEquiv.trans_apply,
-    WithFiberMetric.contMDiffSectionEquiv_apply, WithFiberMetric.inner_toWithFiberMetric,
-    ContMDiffRiemannianMetric.toContinuousRiemannianMetric_inner]
-  rw [oneFormGramMetric_inner, SmoothForm.toContMDiffSectionEquiv_apply,
-    SmoothForm.toContMDiffSectionEquiv_apply, SmoothForm.toContMDiffSection_apply,
-    SmoothForm.toContMDiffSection_apply]
+  simp
 
 /-- The fibre inner product of the copy of `Λ⁰ ⊕ Λ⁺` is the sum of the Gram inner products of the
 functions and of the self-dual forms. -/
@@ -218,11 +269,7 @@ theorem inner_deformationTargetGramSectionEquiv_apply
       alternatingFormInner (TangentSpace I₀ x) 0 (p.1.val x) (q.1.val x) +
         alternatingFormInner (TangentSpace I₀ x) 2 ((p.2 : SmoothForm I₀ M ℝ 2).val x)
           ((q.2 : SmoothForm I₀ M ℝ 2).val x) := by
-  simp only [deformationTargetGramSectionEquiv, LinearEquiv.trans_apply,
-    WithFiberMetric.contMDiffSectionEquiv_apply, WithFiberMetric.inner_toWithFiberMetric,
-    ContMDiffRiemannianMetric.toContinuousRiemannianMetric_inner]
-  rw [deformationTargetGramMetric_inner, deformationTargetSectionEquiv_apply,
-    deformationTargetSectionEquiv_apply]
+  simp
 
 /-! ### Operators `Ω¹ → Ω⁰ × Ω⁺` read on the copies -/
 
@@ -490,13 +537,5 @@ theorem HasAsdDeformationCommutator.finiteDimensional_ker_of_isGramFormalAdjoint
   rw [ker_deformationAdjointGramSection] at h
   exact LinearEquiv.finiteDimensional
     ((ker L').equivMapOfInjective _ (deformationTargetGramSectionEquiv o).injective).symm
-
-variable (o) in
-/-- **Green's formula for `δ₀`**: `δ₀*` is a formal adjoint of `δ₀` for the Gram inner products of
-forms, on a closed oriented Riemannian four-manifold. -/
-theorem isGramFormalAdjoint_asdDeformationFormalAdjoint :
-    IsGramFormalAdjoint (asdDeformationOperator o) (asdDeformationFormalAdjoint o) :=
-  isGramFormalAdjoint_iff.2
-    (integralTopForm_inner_asdDeformationOperator_eq_inner_asdDeformationFormalAdjoint o)
 
 end TauCeti.SeibergWitten
