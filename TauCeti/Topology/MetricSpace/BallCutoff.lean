@@ -80,6 +80,11 @@ theorem norm_ballCutoff_le (x₀ : X) (r : ℝ) (x : X) : ‖ballCutoff x₀ r x
   rw [Real.norm_of_nonneg (ballCutoff_nonneg x₀ r x)]
   exact ballCutoff_le_one x₀ r x
 
+/-- The extended norm of the ball cutoff is at most `1`. -/
+theorem eNorm_ballCutoff_le_one (x₀ : X) (r : ℝ) (x : X) : ‖ballCutoff x₀ r x‖ₑ ≤ 1 := by
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_one.2 (norm_ballCutoff_le x₀ r x)
+
 /-- The ball cutoff of radius `r` is `|r|⁻¹`-Lipschitz. -/
 theorem lipschitzWith_ballCutoff (x₀ : X) (r : ℝ) : LipschitzWith ‖r‖₊⁻¹ (ballCutoff x₀ r) := by
   have hlin : LipschitzWith ‖r‖₊⁻¹ fun x : X ↦ 2 - dist x x₀ / r :=

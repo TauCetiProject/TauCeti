@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Subsequence
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
+import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 import TauCeti.Topology.MetricSpace.BallCutoff
 
 /-!
@@ -30,8 +31,8 @@ oscillation (`TauCeti.exists_memVMO_and_subseq_tendsto_setLIntegral_enorm_sub_of
 This is the compactness of coefficient fields behind estimates for elliptic equations that depend
 on the coefficients only through their ellipticity, their bound and their VMO modulus: such an
 estimate is proved by contradiction along a sequence of coefficient fields, and the fields with a
-common bound and a common VMO modulus converge, along a subsequence, almost everywhere on bounded
-sets to a field of vanishing mean oscillation with the same bound.
+common bound and a common VMO modulus converge, along a subsequence, in `L¹_loc` to a field of
+vanishing mean oscillation with the same bound.
 
 ## The argument
 
@@ -73,26 +74,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}
 
 /-! ### The translation estimate -/
-
-/-- `TauCeti.lintegral_lintegral_closedBall_enorm_sub_le` with the measures of the balls about
-the origin collected: the integral of `‖f x - f w‖` over the pairs `x ∈ B(c, r)`,
-`w ∈ closedBall x t` is at most `2ⁿ⁺¹ η_f(t) μ(B(0, t)) μ(B(c, r + t))`. -/
-private theorem lintegral_lintegral_closedBall_enorm_sub_le_mul (hf : StronglyMeasurable f)
-    {t : ℝ} (ht : 0 < t) (c : E) (r : ℝ) :
-    ∫⁻ x in ball c r, ∫⁻ w in closedBall x t, ‖f x - f w‖ₑ ∂μ ∂μ ≤
-      2 ^ (finrank ℝ E + 1) * vmoModulus f μ t * μ (ball (0 : E) t) * μ (ball c (r + t)) := by
-  set σ := μ (ball (0 : E) (t / 2))
-  have hσ0 : σ ≠ 0 := (measure_ball_pos μ _ (half_pos ht)).ne'
-  have hσtop : σ ≠ ∞ := measure_ball_lt_top.ne
-  have hρσ : μ (ball (0 : E) t) = 2 ^ finrank ℝ E * σ := by
-    rw [← mul_div_cancel₀ t two_ne_zero, Measure.addHaar_ball_mul_of_pos μ (0 : E) two_pos,
-      ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
-  refine (lintegral_lintegral_closedBall_enorm_sub_le hf ht c r).trans_eq ?_
-  rw [hρσ]
-  calc σ⁻¹ * (μ (ball c (r + t)) * ((2 ^ finrank ℝ E * σ) ^ 2 * (2 * vmoModulus f μ t)))
-      = (σ⁻¹ * σ) * (2 ^ (finrank ℝ E + 1) * vmoModulus f μ t * (2 ^ finrank ℝ E * σ) *
-          μ (ball c (r + t))) := by ring
-    _ = _ := by rw [ENNReal.inv_mul_cancel hσ0 hσtop, one_mul]
 
 omit [NormedSpace ℝ F] in
 /-- The integral of `‖f x - f w‖` over `w ∈ closedBall x t` is measurable in `x`. -/
@@ -159,7 +140,7 @@ private theorem setLIntegral_enorm_comp_add_sub_le_of_stronglyMeasurable
       (fun y => ∫⁻ w in closedBall y (2 * t), ‖f y - f w‖ₑ ∂μ) (ball (c + h) r)
     rw [Metric.preimage_add_right_ball, add_sub_cancel_right] at hτ
     rw [hτ]
-    refine (lintegral_lintegral_closedBall_enorm_sub_le_mul hf (by positivity) (c + h) r).trans ?_
+    refine (lintegral_lintegral_closedBall_enorm_sub_le hf (by positivity) (c + h) r).trans ?_
     rw [Measure.addHaar_ball_mul_of_pos μ (0 : E) two_pos, ENNReal.ofReal_pow zero_le_two,
       ENNReal.ofReal_ofNat]
     calc 2 ^ (n + 1) * η₂ * (2 ^ n * ρ) * μ (ball (c + h) (r + 2 * t))
@@ -171,7 +152,7 @@ private theorem setLIntegral_enorm_comp_add_sub_le_of_stronglyMeasurable
           linarith
   have hQ : ∫⁻ x in ball c r, ∫⁻ w in closedBall x t, ‖f x - f w‖ₑ ∂μ ∂μ ≤
       ρ * (2 ^ (n + 1) * η₂ * V) := by
-    refine (lintegral_lintegral_closedBall_enorm_sub_le_mul hf ht c r).trans ?_
+    refine (lintegral_lintegral_closedBall_enorm_sub_le hf ht c r).trans ?_
     calc 2 ^ (n + 1) * vmoModulus f μ t * ρ * μ (ball c (r + t))
         = ρ * (2 ^ (n + 1) * vmoModulus f μ t * μ (ball c (r + t))) := by ring
       _ ≤ ρ * (2 ^ (n + 1) * η₂ * V) := by
@@ -218,18 +199,15 @@ theorem setLIntegral_enorm_comp_add_sub_le_mul_vmoModulus (hf : AEStronglyMeasur
 /-! ### Total boundedness in `L¹(K)` -/
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The cut-off function `χ u`, `χ = ballCutoff 0 R`, is bounded by `‖u‖` on
-`closedBall 0 (2 R + 1)` and vanishes off it. -/
-private theorem eNorm_ballCutoff_smul_le {R : ℝ} (hR : 0 < R) (u : E → F) (x : E) :
-    ‖ballCutoff 0 R x • u x‖ₑ ≤ (closedBall (0 : E) (2 * R + 1)).indicator (fun y => ‖u y‖ₑ) x := by
+/-- The cutoff `ballCutoff 0 R` is bounded by the indicator of `closedBall 0 (2 R + 1)`. -/
+private theorem nnNorm_ballCutoff_le_indicator {R : ℝ} (hR : 0 < R) (x : E) :
+    ‖ballCutoff (0 : E) R x‖₊ ≤ (closedBall (0 : E) (2 * R + 1)).indicator (fun _ => 1) x := by
   by_cases hx : x ∈ closedBall (0 : E) (2 * R + 1)
-  · rw [indicator_of_mem hx, eNorm_smul]
-    refine mul_le_of_le_one_left' ?_
-    rw [← eNorm_one (G := ℝ), eNorm_le_iff_norm_le, norm_one]
+  · rw [indicator_of_mem hx, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]
     exact norm_ballCutoff_le 0 R x
   · rw [mem_closedBall_zero_iff, not_le] at hx
     rw [indicator_of_notMem (by simpa using hx), ballCutoff_eq_zero_of_two_mul_le_dist hR
-      (by rw [dist_zero_right]; linarith), zero_smul, eNorm_zero]
+      (by rw [dist_zero_right]; linarith), nnNorm_zero]
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The increment of the cut-off function `χ u`, `χ = ballCutoff 0 R` with `R ≥ 1`, under a
@@ -252,9 +230,7 @@ private theorem eNorm_ballCutoff_smul_comp_add_sub_le {R : ℝ} (hR : 1 ≤ R) (
       abel
     rw [hsplit]
     refine (eNorm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [eNorm_smul]
-    · refine mul_le_of_le_one_left' ?_
-      rw [← eNorm_one (G := ℝ), eNorm_le_iff_norm_le, norm_one]
-      exact norm_ballCutoff_le 0 R _
+    · exact mul_le_of_le_one_left' (eNorm_ballCutoff_le_one 0 R _)
     · gcongr
       -- The cutoff is `R⁻¹`-Lipschitz, and `R⁻¹ ≤ 1`.
       have hL := (lipschitzWith_ballCutoff (0 : E) R).dist_le_mul (x + h) x
@@ -356,9 +332,8 @@ theorem totallyBounded_of_setLIntegral_le_of_vmoModulus_le {S : Set (E → F)}
   obtain ⟨M, hM⟩ := hbdd _ (isCompact_closedBall (0 : E) (2 * R + 1))
   -- The cut-off functions `χ u`, `χ = ballCutoff 0 R`, are integrable, with `L¹` norm at most `M`.
   have hnorm (u : E → F) (hu : u ∈ S) : ∫⁻ x, ‖ballCutoff 0 R x • u x‖ₑ ∂μ ≤ M := by
-    refine (lintegral_mono (eNorm_ballCutoff_smul_le hR0 u)).trans ?_
-    rw [lintegral_indicator measurableSet_closedBall]
-    exact hM u hu
+    simpa using (lintegral_enorm_smul_le_mul_setLIntegral
+      (.of_forall (nnNorm_ballCutoff_le_indicator hR0)) u).trans (by simpa using hM u hu)
   have hint (u : E → F) (hu : u ∈ S) : Integrable (fun x => ballCutoff 0 R x • u x) μ :=
     ⟨(lipschitzWith_ballCutoff (0 : E) R).continuous.aestronglyMeasurable.smul (hmeas u hu),
       (hnorm u hu).trans_lt ENNReal.coe_lt_top⟩
@@ -443,6 +418,35 @@ theorem exists_subseq_tendsto_setLIntegral_enorm_sub_of_vmoModulus_le {u : ℕ �
       (Or.inr ENNReal.ofNat_ne_top))
   exact ge_of_tendsto' hzero hball
 
+omit [μ.IsAddHaarMeasure] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
+/-- An almost everywhere bound `‖u n‖ ≤ Λ` passes to a limit in `L¹_loc`. -/
+private theorem ae_norm_le_of_tendsto_setLIntegral_enorm_sub {u : ℕ → E → F} {v : E → F}
+    (hv : AEStronglyMeasurable v μ) {Λ : ℝ} (hΛ : ∀ n, ∀ᵐ x ∂μ, ‖u n x‖ ≤ Λ)
+    (hlim : ∀ K, IsCompact K → Tendsto (fun n => ∫⁻ x in K, ‖u n x - v x‖ₑ ∂μ) atTop (𝓝 0)) :
+    ∀ᵐ x ∂μ, ‖v x‖ ≤ Λ := by
+  -- The bound passes to the limit on every closed ball.
+  have hball (m : ℕ) : ∀ᵐ x ∂μ.restrict (closedBall (0 : E) m), ‖v x‖ ≤ Λ := by
+    have hK : IsCompact (closedBall (0 : E) m) := isCompact_closedBall 0 m
+    have hle (n : ℕ) : ∫⁻ x in closedBall (0 : E) m, ENNReal.ofReal (‖v x‖ - Λ) ∂μ ≤
+        ∫⁻ x in closedBall (0 : E) m, ‖u n x - v x‖ₑ ∂μ := by
+      refine setLIntegral_mono_ae' hK.measurableSet ((hΛ n).mono fun x hx _ => ?_)
+      rw [← ofReal_norm]
+      refine ENNReal.ofReal_le_ofReal ?_
+      have h := norm_sub_norm_le (v x) (u n x)
+      rw [norm_sub_rev] at h
+      linarith
+    have h0 : ∫⁻ x in closedBall (0 : E) m, ENNReal.ofReal (‖v x‖ - Λ) ∂μ = 0 :=
+      le_antisymm (ge_of_tendsto' (hlim _ hK) hle) bot_le
+    have hm : AEMeasurable (fun x => ENNReal.ofReal (‖v x‖ - Λ))
+        (μ.restrict (closedBall (0 : E) m)) :=
+      (hv.norm.sub aestronglyMeasurable_const).aemeasurable.ennreal_ofReal.restrict
+    rw [lintegral_eq_zero_iff' hm] at h0
+    filter_upwards [h0] with x hx
+    rwa [Pi.zero_apply, ENNReal.ofReal_eq_zero, sub_nonpos] at hx
+  have h := (ae_restrict_iUnion_iff (fun m : ℕ => closedBall (0 : E) m) fun x => ‖v x‖ ≤ Λ).2
+    hball
+  rwa [iUnion_closedBall_nat, Measure.restrict_univ] at h
+
 /-- **Uniformly bounded sequences with a common VMO modulus.** Let `u n` be a sequence of
 functions `E → F` with `‖u n x‖ ≤ Λ` almost everywhere, whose VMO moduli are all bounded by a
 function `η` with `η(r) → 0` as `r → 0⁺`. Then a subsequence converges in `L¹_loc` to a function
@@ -465,30 +469,8 @@ theorem exists_memVMO_and_subseq_tendsto_setLIntegral_enorm_sub_of_norm_le {u : 
       _ = ENNReal.ofReal Λ * μ K := setLIntegral_const K _
   obtain ⟨v, hvi, hvη, φ, hφ, hlim⟩ :=
     exists_subseq_tendsto_setLIntegral_enorm_sub_of_vmoModulus_le hmeas hbdd hη huη
-  -- The bound `Λ` passes to the limit on every closed ball.
-  have hvΛ : ∀ᵐ x ∂μ, ‖v x‖ ≤ Λ := by
-    have hball (m : ℕ) : ∀ᵐ x ∂μ.restrict (closedBall (0 : E) m), ‖v x‖ ≤ Λ := by
-      have hK : IsCompact (closedBall (0 : E) m) := isCompact_closedBall 0 m
-      have hle (j : ℕ) : ∫⁻ x in closedBall (0 : E) m, ENNReal.ofReal (‖v x‖ - Λ) ∂μ ≤
-          ∫⁻ x in closedBall (0 : E) m, ‖u (φ j) x - v x‖ₑ ∂μ := by
-        refine setLIntegral_mono_ae' hK.measurableSet ((hΛ (φ j)).mono fun x hx _ => ?_)
-        rw [← ofReal_norm]
-        refine ENNReal.ofReal_le_ofReal ?_
-        have h := norm_sub_norm_le (v x) (u (φ j) x)
-        rw [norm_sub_rev] at h
-        linarith
-      have h0 : ∫⁻ x in closedBall (0 : E) m, ENNReal.ofReal (‖v x‖ - Λ) ∂μ = 0 :=
-        le_antisymm (ge_of_tendsto' (hlim _ hK) hle) bot_le
-      have hm : AEMeasurable (fun x => ENNReal.ofReal (‖v x‖ - Λ))
-          (μ.restrict (closedBall (0 : E) m)) :=
-        (hvi.aestronglyMeasurable.norm.sub aestronglyMeasurable_const).aemeasurable.ennreal_ofReal
-          |>.restrict
-      rw [lintegral_eq_zero_iff' hm] at h0
-      filter_upwards [h0] with x hx
-      rwa [Pi.zero_apply, ENNReal.ofReal_eq_zero, sub_nonpos] at hx
-    have h := (ae_restrict_iUnion_iff (fun m : ℕ => closedBall (0 : E) m) fun x => ‖v x‖ ≤ Λ).2
-      hball
-    rwa [iUnion_closedBall_nat, Measure.restrict_univ] at h
+  have hvΛ := ae_norm_le_of_tendsto_setLIntegral_enorm_sub hvi.aestronglyMeasurable
+    (fun j => hΛ (φ j)) hlim
   refine ⟨v, memVMO_iff_tendsto.2 ⟨(memLp_top_of_bound hvi.aestronglyMeasurable Λ hvΛ).memBMO,
     ?_⟩, hvΛ, hvη, φ, hφ, hlim⟩
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hη (fun _ => bot_le) hvη
