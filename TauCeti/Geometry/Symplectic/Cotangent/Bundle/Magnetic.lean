@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Chern
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Fiberwise
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Twisted
 public import TauCeti.Geometry.Symplectic.Hamiltonian.AlmostExistence
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
