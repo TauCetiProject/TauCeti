@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Otis Chodosh, The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.SecondFundamentalForm
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
@@ -12,7 +13,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Immersion
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
-import TauCeti.Geometry.Manifold.VectorField.ModelChart
+import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -43,6 +44,9 @@ vector of two basic examples:
 
 ## Main results
 
+* `TauCeti.orthogonalNormalSpace_model_space`: the normal space is `(fderiv ℝ f x).rangeᗮ`.
+* `TauCeti.immersionSecondFundamentalFormAt_eq_secondFundamentalForm`: on model spaces the
+  connection-based second fundamental form agrees with the Fréchet second fundamental form.
 * `TauCeti.immersionSecondFundamentalForm_model_space`: `B(X, Y) = (D_X (df Y))^⊥`.
 * `TauCeti.immersionSecondFundamentalFormAt_model_space_eq_sub`: for an isometric immersion,
   `B(v, w) = D_v (df W) - df (∇_v W)`.
@@ -54,11 +58,19 @@ vector of two basic examples:
 * `TauCeti.immersionSecondFundamentalFormAt_subtypeVal_sphere`: `B_x(v, w) = -⟪v, w⟫ x`.
 * `TauCeti.immersionShapeOperatorAt_subtypeVal_sphere`: `S_ν = -⟪x, ν⟫ id`, and
   `TauCeti.immersionShapeOperatorAt_subtypeVal_sphere_self`: `S_x = -id`.
+* `TauCeti.det_immersionShapeOperatorAt_subtypeVal_sphere_self`,
+  `TauCeti.det_immersionShapeOperatorAt_subtypeVal_sphere_neg`: `det S_x = (-1)ⁿ` and
+  `det S_{-x} = 1`; on `S²` the outward value is `(-1) · (-1) = 1`.
 * `TauCeti.immersionPrincipalCurvatures_subtypeVal_sphere_self` and
   `TauCeti.immersionPrincipalCurvatures_subtypeVal_sphere_neg`: the outward principal curvatures
   are all `-1` and the inward ones are all `1`.
 * `TauCeti.metricTrace_immersionSecondFundamentalFormAt_subtypeVal_sphere`: `tr B = -n x`.
 * `TauCeti.immersionMeanCurvatureVector_subtypeVal_sphere`: `H = -x` for `n > 0`.
+
+The model-space comparison with the Fréchet second fundamental form is adapted from Otis
+Chodosh's formalization in [ColdingMinicozziTheory][model-space-source].
+
+[model-space-source]: https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/34944ff7b687eca3dd8b661c8f0859613c639d1e/ForTauCeti/Geometry/Manifold/Riemannian/Immersion/EuclideanModel.lean
 
 ## References
 
@@ -150,6 +162,53 @@ theorem immersionSecondFundamentalFormAt_model_space_eq_sub {f : M → F} {x : M
     rwa [← mvfderiv_apply_eq_mfderiv_apply, ← hT, ← sub_sub_cancel D T] at h
 
 end Flat
+
+/-! ### Model-space comparison -/
+
+section ModelSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- On normed model spaces, the normal space is the orthogonal complement of the range of the
+Fréchet derivative. -/
+theorem orthogonalNormalSpace_model_space (f : E → F) (x : E) :
+    orthogonalNormalSpace 𝓘(ℝ, E) 𝓘(ℝ, F) f x = (fderiv ℝ f x).rangeᗮ := by
+  rw [orthogonalNormalSpace_def]
+  congr 1
+  exact congrArg LinearMap.range (LinearMap.ext fun v ↦
+    (mvfderiv_apply_eq_mfderiv_apply f x v).symm.trans (mvfderiv_eq_fderiv_apply f x v))
+
+variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+
+/-- On normed model spaces, the second fundamental form for the flat ambient connection agrees
+with the second fundamental form defined using the Fréchet derivative. -/
+theorem immersionSecondFundamentalFormAt_eq_secondFundamentalForm {f : E → F} {x : E}
+    (hf : ContDiffAt ℝ 2 f x) (v w : E) :
+    immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F) f x v w =
+      secondFundamentalForm ℝ f x v w := by
+  have hw := hf.hasFDerivAt_fderiv_apply le_rfl w
+  have h := immersionSecondFundamentalFormAt_apply (cov := leviCivitaConnection 𝓘(ℝ, F) F)
+    (X := constVectorField v) (Y := constVectorField w) hf.contMDiffAt
+    ((contMDiff_constVectorField (n := ∞) v).mdifferentiable (by simp) x)
+    ((contMDiff_constVectorField (n := ∞) w).mdifferentiable (by simp) x)
+  simp only [constVectorField_eq] at h
+  have hm (g : E → F) (z a : E) : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) g z a : F) = fderiv ℝ g z a :=
+    (mvfderiv_apply_eq_mfderiv_apply g z a).symm.trans (mvfderiv_eq_fderiv_apply g z a)
+  have hd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) (fun y ↦ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f y w : F)) x := by
+    simpa only [hm] using hw.differentiableAt.mdifferentiableAt
+  have h' := immersionSecondFundamentalForm_model_space (X := fun _ ↦ v) (Y := fun _ ↦ w)
+    (hf.contMDiffAt.mdifferentiableAt (by simp)) hd
+  simp only [orthogonalNormalSpace_model_space] at h'
+  refine h.trans (h'.trans ?_)
+  have heq : (fun y ↦ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f y w : F)) =
+      fun y ↦ fderiv ℝ f y w := funext (fun z ↦ hm f z w)
+  rw [secondFundamentalForm_apply]
+  refine congrArg (fderiv ℝ f x).rangeᗮ.starProjection ?_
+  rw [heq]
+  exact (hm (fun y ↦ fderiv ℝ f y w) x v).trans (congrArg (fun L : E →L[ℝ] F ↦ L v) hw.fderiv)
+
+end ModelSpace
 
 /-! ### Affine maps -/
 
@@ -329,6 +388,32 @@ theorem immersionShapeOperatorAt_subtypeVal_sphere_self (x : sphere (0 : E) 1) :
       ((↑) : sphere (0 : E) 1 → E) x (x : E) = -1 := by
   rw [immersionShapeOperatorAt_subtypeVal_sphere x (x : E),
     inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere x), neg_smul, one_smul]
+
+/-- The determinant of the shape operator of the unit sphere `Sⁿ` in the direction `ν` is
+`(-⟪x, ν⟫)ⁿ`. -/
+theorem det_immersionShapeOperatorAt_subtypeVal_sphere (x : sphere (0 : E) 1)
+    (ν : TangentSpace 𝓘(ℝ, E) (x : E)) :
+    LinearMap.det (immersionShapeOperatorAt (I := 𝓡 n) (leviCivitaConnection 𝓘(ℝ, E) E)
+      ((↑) : sphere (0 : E) 1 → E) x ν) = (-⟪(x : E), ν⟫_ℝ) ^ n := by
+  rw [immersionShapeOperatorAt_subtypeVal_sphere, LinearMap.det_smul, Module.End.one_eq_id,
+    LinearMap.det_id, mul_one]
+  exact congrArg _ (finrank_euclideanSpace_fin (𝕜 := ℝ))
+
+/-- **The outward Gauss–Kronecker curvature of the unit sphere `Sⁿ` is `(-1)ⁿ`**: the
+determinant of `S_x = -id`. For the two-sphere it is `(-1) · (-1) = 1`. -/
+theorem det_immersionShapeOperatorAt_subtypeVal_sphere_self (x : sphere (0 : E) 1) :
+    LinearMap.det (immersionShapeOperatorAt (I := 𝓡 n) (leviCivitaConnection 𝓘(ℝ, E) E)
+      ((↑) : sphere (0 : E) 1 → E) x (x : E)) = (-1) ^ n := by
+  rw [det_immersionShapeOperatorAt_subtypeVal_sphere x (x : E),
+    inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere x)]
+
+/-- **The inward Gauss–Kronecker curvature of the unit sphere is `1`**: the determinant of
+`S_{-x} = id`. -/
+theorem det_immersionShapeOperatorAt_subtypeVal_sphere_neg (x : sphere (0 : E) 1) :
+    LinearMap.det (immersionShapeOperatorAt (I := 𝓡 n) (leviCivitaConnection 𝓘(ℝ, E) E)
+      ((↑) : sphere (0 : E) 1 → E) x (-(x : E))) = 1 := by
+  rw [det_immersionShapeOperatorAt_subtypeVal_sphere x (-(x : E)), inner_neg_right,
+    inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere x), neg_neg, one_pow]
 
 /-- **The principal curvatures of the unit sphere** in the direction `ν` all equal `-⟪x, ν⟫`. -/
 @[simp]

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 
 /-!
 # Contractions of schemes
@@ -16,8 +18,8 @@ A contraction is a proper morphism `f : X ⟶ Y` whose canonical map
 `𝒪_Y ⟶ f_*𝒪_X` is an isomorphism. We express this on sections over every open of `Y`.
 In particular this is not a condition only on global functions or on the underlying fibres.
 
-Contractions are surjective epimorphisms, compose, and remain contractions upon restriction
-to an open of the target. An affine contraction is an isomorphism. No Noetherianity,
+Contractions are surjective epimorphisms, compose, and remain contractions after flat base change.
+An affine contraction is an isomorphism. No Noetherianity,
 reducedness or connectedness assumptions on either scheme are needed for these results.
 These elementary properties provide the cancellation and locality needed when descending maps
 along contractions. Descent of a map constant on fibres can use
@@ -32,7 +34,8 @@ along contractions. Descent of a map constant on fibres can use
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry MonoidalCategory
+  CartesianMonoidalCategory
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -86,6 +89,12 @@ instance morphismRestrict (f : X ⟶ Y) [IsContraction f] (U : Y.Opens) :
     refine IsIso.comp_isIso' (isIso_app (f := f) (U.ι ''ᵁ V)) ?_
     apply Functor.map_isIso
 
+/-- A flat base change of a contraction is a contraction. -/
+instance pullback_snd (f : X ⟶ Y) (g : Z ⟶ Y) [IsContraction f] [Flat g] :
+    IsContraction (pullback.snd f g) where
+  toIsProper := inferInstance
+  isIso_app U := isIso_app_pullback_snd_of_flat f g (fun V ↦ isIso_app V.val) U
+
 end IsContraction
 
 /-- An affine morphism is a contraction exactly when it is an isomorphism. In particular,
@@ -101,5 +110,17 @@ theorem isContraction_iff_isIso (f : X ⟶ Y) [IsAffineHom f] :
     exact ⟨U, hyU, (isIso_morphismRestrict_iff_isIso_app f hU).mpr (hf.isIso_app U)⟩
   · intro hf
     infer_instance
+
+/-- If `X` is proper and integral over a field and has a rational point, then the second
+projection `X × Y ⟶ Y` is a contraction for every `Y` over that field. -/
+theorem isContraction_snd_left_of_isIntegral {K : Type u} [Field K] {X Y : Over (Spec (.of K))}
+    [IsProper X.hom] [IsIntegral X.left]
+    (x₀ : 𝟙_ _ ⟶ X) : IsContraction (snd X Y).left := by
+  have hx : x₀.left ≫ X.hom = 𝟙 (Spec (.of K)) := x₀.w
+  have hΓ : IsIso X.hom.appTop :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr (appTop_bijective_of_section hx)
+  rw [Over.snd_left]
+  exact ⟨fun U ↦ isIso_app_pullback_snd_of_flat X.hom Y.hom
+    (fun V ↦ X.hom.isIso_app_of_isIso_appTop V) U⟩
 
 end TauCeti.AlgebraicGeometry

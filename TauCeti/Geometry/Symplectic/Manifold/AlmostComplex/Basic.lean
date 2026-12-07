@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Symplectic.AlmostComplex
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
 
 /-!
 # Smooth almost complex structures on manifolds
@@ -40,7 +41,8 @@ structures produced by `almostComplexStructureAt`. Manifold-valued `J`-holomorph
   `-J` (`TauCeti.SmoothAlmostComplexStructure.neg_tangentEquiv`).
 * `TauCeti.trans_symm_apply_map_of_intertwine`: the change between two real frames of tangent
   spaces at equal points that intertwine a model map `j` with the same maps of the tangent spaces
-  commutes with `j`.
+  commutes with `j`, and `TauCeti.map_trans_symm_eq_of_map_eq`: if both frames carry a subspace
+  of the model onto the same subspaces of the tangent spaces, the change preserves it.
 * `TauCeti.SmoothAlmostComplexStructure.trans_symm_I_smul`: the change between two real frames of
   a tangent space that carry multiplication by `i` to `J` is complex linear.
 * `TauCeti.SmoothAlmostComplexStructure.contMDiff_apply`: applying the structure to a `C^n` vector
@@ -94,6 +96,21 @@ theorem trans_symm_apply_map_of_intertwine {G : Type*} [NormedAddCommGroup G] [N
   apply ψ.injective
   rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.apply_symm_apply, hφ, hψ,
     ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.apply_symm_apply]
+
+omit [IsManifold I ∞ M] in
+/-- **The change between two frames carrying a subspace onto the same subspaces preserves it.** If
+real frames `φ` and `ψ` of the tangent spaces at equal points `a = b` carry a subspace `L₀` of the
+model onto the same family `V` of subspaces of the tangent spaces, then their change of frame
+`ψ⁻¹ ∘ φ` carries `L₀` onto itself. -/
+theorem map_trans_symm_eq_of_map_eq {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {a b : M} (hab : a = b) {φ : G ≃L[ℝ] TangentSpace I a} {ψ : G ≃L[ℝ] TangentSpace I b}
+    {L₀ : Submodule ℝ G} {V : ∀ x : M, Submodule ℝ (TangentSpace I x)}
+    (hφ : L₀.map (φ : G →ₗ[ℝ] TangentSpace I a) = V a)
+    (hψ : L₀.map (ψ : G →ₗ[ℝ] TangentSpace I b) = V b) :
+    L₀.map ((φ.trans ψ.symm : G ≃L[ℝ] G) : G →ₗ[ℝ] G) = L₀ := by
+  subst hab
+  rw [ContinuousLinearEquiv.map_coe_trans, hφ]
+  exact (Submodule.map_symm_eq_iff ψ.toLinearEquiv).2 hψ
 
 /-- A smooth almost complex structure on a manifold is a smooth tangent-bundle endomorphism
 whose square is fiberwise minus the identity.
@@ -266,6 +283,12 @@ theorem trans_symm_I_smul {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
     (hφ' : ∀ v, φ' (Complex.I • v) = J x (φ' v)) (v : G) :
     φ.trans φ'.symm (Complex.I • v) = Complex.I • φ.trans φ'.symm v :=
   trans_symm_apply_map_of_intertwine (K := fun y ↦ J y) rfl hφ hφ' v
+
+/-- The endomorphism field of a smooth almost complex structure is differentiable at each point. -/
+theorem mdifferentiableAt_toEndomorphism (J : SmoothAlmostComplexStructure I M) (x : M) :
+    MDiffAt (fun y : M ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z) y (J.toEndomorphism y)) x :=
+  J.toEndomorphism.contMDiff.mdifferentiableAt (by simp)
 
 section ContMDiffApply
 

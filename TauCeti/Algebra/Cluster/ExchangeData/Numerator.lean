@@ -105,6 +105,25 @@ theorem exchangeExponent_mutation_self {R : Type*} [CommSemiring R] [Finite I]
   by_cases hi : i = row k <;>
     simp [hi, exchangeExponent_apply_of_ne, posPart_neg, negPart_neg, Nat.sub_sub_self hl, add_comm]
 
+/-- Mutating in a different direction with zero entry in the selected column fixes its
+formal exchange exponents. -/
+theorem exchangeExponent_mutation_of_matrix_row_eq_zero {R : Type*} [CommSemiring R] [Finite I]
+    [DecidableEq I] [DecidableEq K] (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row)
+    {k j : K} (hj : j ≠ k) (h0 : d.exchange.matrix (row k) j = 0) (l : ℕ) :
+    (d.mutation c k).exchangeExponent j l = d.exchangeExponent j l := by
+  have hβ : d.dividedColumn j (row k) = 0 := (d.dividedColumn_eq_zero_iff j (row k)).mpr h0
+  have hcol (i : I) : (d.mutation c k).dividedColumn j i = d.dividedColumn j i := by
+    by_cases hi : i = row k
+    · subst i
+      simp [hβ]
+    · simp [dividedColumn_mutation, hi, hj, hβ]
+  ext i
+  by_cases hi : i = row j
+  · subst i
+    simp
+  · rw [exchangeExponent_apply_of_ne _ _ _ hi, exchangeExponent_apply_of_ne _ _ _ hi,
+      hcol, mutation_polynomial, degree_mutatedPolynomial]
+
 theorem exchangeExponent_of_column_eq_zero [Finite I] (d : ExchangeData 𝕂 row) {k : K}
     (h0 : ∀ i, d.exchange.matrix i k = 0) (l : ℕ) :
     d.exchangeExponent k l = Finsupp.single (row k) (-1) := by

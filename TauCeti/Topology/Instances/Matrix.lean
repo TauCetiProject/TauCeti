@@ -9,12 +9,14 @@ public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Algebra.MvPolynomial
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.UniformSpace.Matrix
 public import Mathlib.Topology.Metrizable.Basic
+public import Mathlib.Topology.Order.Lattice
 public import TauCeti.LinearAlgebra.Matrix.TensorProduct
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 public import TauCeti.LinearAlgebra.Pi
@@ -37,6 +39,10 @@ their entries are. Matrices over a compact space are compact.
 Square matrices act jointly continuously on column vectors by `Matrix.mulVec`, the action of
 `Mathlib.LinearAlgebra.Matrix.Action`; through the unit group, so does `GL n R`
 (`Units.continuousSMul`).
+
+Powers of the absolute Vandermonde determinant are continuous in the nodes
+(`TauCeti.continuous_abs_det_vandermonde_pow`). A matrix-valued function is continuous on a set
+when each of its entries is (`TauCeti.continuousOn_matrix`).
 
 The same product topology gives entrywise control of a real matrix-valued map near a point of
 continuity, again without a matrix norm
@@ -80,7 +86,9 @@ A matrix-valued function converges exactly when each of its entries does
 sesquilinear forms gives convergence of their Gram matrices in any pair of finite bases
 (`LinearMap.tendsto_toMatrix₂`). Square matrices tending to the identity are eventually invertible
 (`Matrix.eventually_det_ne_zero_of_tendsto_one`). The matrices with nonnegative diagonal form a
-closed set (`Matrix.isClosed_setOfPred_nonneg_diag`).
+closed set (`Matrix.isClosed_setOfPred_nonneg_diag`), and over a T₁ space so do the matrices with
+prescribed entries at the positions satisfying a predicate
+(`Matrix.isClosed_setOf_forall_apply_eq`).
 
 The matrices whose entries all lie in a dense set are dense (`Dense.matrix`), the dense
 counterpart of Mathlib's `IsOpen.matrix`.
@@ -100,6 +108,17 @@ its inverse.
 public section
 
 namespace TauCeti
+
+/-- The absolute Vandermonde determinant raised to a fixed natural power is continuous. -/
+theorem continuous_abs_det_vandermonde_pow {R : Type*} [CommRing R] [LinearOrder R]
+    [TopologicalSpace R] [IsTopologicalRing R] [ContinuousSup R] {n : ℕ} (k : ℕ) :
+    Continuous (fun d : Fin n → R ↦ |(Matrix.vandermonde d).det| ^ k) := by
+  have h : Continuous (Matrix.vandermonde : (Fin n → R) → Matrix (Fin n) (Fin n) R) :=
+    continuous_matrix fun i j ↦ by
+      simp only [Matrix.vandermonde_apply]
+      exact (continuous_apply i).pow (j : ℕ)
+  simp only [abs_eq_max_neg]
+  exact (h.matrix_det.sup h.matrix_det.neg).pow k
 
 /-- A space of matrices with finitely many rows and columns over a pseudo-metrizable space is
 pseudo-metrizable. -/
@@ -135,6 +154,13 @@ instance {m n α : Type*} [TopologicalSpace α] [CompactSpace α] :
 instance {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [TopologicalSpace R]
     [ContinuousAdd R] [ContinuousMul R] : ContinuousSMul (Matrix n n R) (n → R) :=
   ⟨continuous_fst.matrix_mulVec continuous_snd⟩
+
+/-- A matrix-valued function is continuous on a set when each of its entries is, the
+`ContinuousOn` counterpart of Mathlib's `continuous_matrix`. -/
+theorem continuousOn_matrix {X m n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    {f : X → Matrix m n R} {s : Set X} (h : ∀ i j, ContinuousOn (fun x => f x i j) s) :
+    ContinuousOn f s :=
+  continuousOn_pi.2 fun i => continuousOn_pi.2 fun j => h i j
 
 end TauCeti
 
@@ -458,6 +484,15 @@ theorem isClosed_setOfPred_nonneg_diag {n R : Type*} [TopologicalSpace R] [Zero 
     [OrderClosedTopology R] : IsClosed {M : Matrix n n R | ∀ i, 0 ≤ M i i} := by
   simp only [Set.ofPred_forall]
   exact isClosed_iInter fun i ↦ isClosed_le continuous_const (continuous_id.matrix_elem i i)
+
+/-- **The matrices with prescribed entries at the positions satisfying `p` form a closed set**: the
+matrices `M` with `M i j = A i j` whenever `p i j`, over a T₁ space. -/
+theorem isClosed_setOf_forall_apply_eq {m n R : Type*} [TopologicalSpace R] [T1Space R]
+    (p : m → n → Prop) (A : Matrix m n R) :
+    IsClosed {M : Matrix m n R | ∀ i j, p i j → M i j = A i j} := by
+  simp only [Set.ofPred_forall]
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
+    isClosed_singleton.preimage (continuous_id.matrix_elem i j)
 
 end Matrix
 

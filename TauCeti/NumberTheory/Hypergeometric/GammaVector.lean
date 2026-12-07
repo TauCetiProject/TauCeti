@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Hypergeometric.CyclotomicData
 import TauCeti.RingTheory.Polynomial.Cyclotomic.ProdXPowSubOne
+import Mathlib.Data.Finset.Max
 
 /-!
 # The gamma vector of a cyclotomic datum
@@ -28,6 +29,13 @@ multiplicatively independent there (`Polynomial.eq_of_prod_X_pow_sub_one_pow_eq`
 It also defines the *gamma multiset* of the LMFDB, which lists `n` with multiplicity `γ(n)` when
 `γ(n) > 0` and `-n` with multiplicity `-γ(n)` when `γ(n) < 0`, and proves that it has no zero
 entry and sum `0`; the latter is the comparison of degrees in the defining identity.
+
+Cancellation in `γ` loses no divisibility information: every divisor of an index divides an
+index where `γ` is nonzero, since a largest such index has `γ` equal to its signed multiplicity.
+
+The positive and negative entries are counted with multiplicity by `gammaPosCount` and
+`gammaNegCount`. The rational scale `gammaScale` is the product of the powers `n ^ (n γ(n))`
+that normalize the hypergeometric coefficients.
 
 ## Main declarations
 
@@ -67,6 +75,9 @@ variable (D : CyclotomicData)
 /-- The finite set of indices at which the gamma vector can be nonzero: the divisors of the
 elements of `A` and `B`. -/
 def gammaSupport : Finset ℕ := (D.A + D.B).toFinset.biUnion Nat.divisors
+
+theorem gammaSupport_eq_biUnion_divisors :
+    D.gammaSupport = (D.A + D.B).toFinset.biUnion Nat.divisors := (rfl)
 
 theorem mem_gammaSupport {n : ℕ} : n ∈ D.gammaSupport ↔ ∃ m ∈ D.A + D.B, n ∣ m := by
   simp only [gammaSupport, Finset.mem_biUnion, Multiset.mem_toFinset, Nat.mem_divisors]
@@ -111,6 +122,47 @@ theorem gamma_eq_zero_of_notMem {n : ℕ} (hn : n ∉ D.gammaSupport) : D.gamma 
   rw [gamma_def, h (Multiset.le_add_right _ _), h (Multiset.le_add_left _ _)]
   simp
 
+/-- Every divisor of a cyclotomic index divides an index with nonzero gamma coefficient,
+and conversely. Thus cancellation in the gamma vector loses no divisibility information. -/
+theorem exists_dvd_gamma_ne_zero_iff (k : ℕ) :
+    (∃ n, D.gamma n ≠ 0 ∧ k ∣ n) ↔ ∃ n ∈ D.A + D.B, k ∣ n := by
+  constructor
+  · rintro ⟨n, hn, hkn⟩
+    obtain ⟨m, hm, hnm⟩ := D.mem_gammaSupport.1
+      (by_contra fun h ↦ hn (D.gamma_eq_zero_of_notMem h))
+    exact ⟨m, hm, hkn.trans hnm⟩
+  · rintro ⟨a, ha, hka⟩
+    let s := (D.A + D.B).toFinset.filter (k ∣ ·)
+    have hs : s.Nonempty := ⟨a, Finset.mem_filter.2 ⟨Multiset.mem_toFinset.2 ha, hka⟩⟩
+    obtain ⟨n, hn, hmax⟩ := s.exists_max_image id hs
+    obtain ⟨hnAB, hkn⟩ := Finset.mem_filter.1 hn
+    have hnAB' := Multiset.mem_toFinset.1 hnAB
+    have hnpos := D.pos n hnAB'
+    -- At a largest divisible index the Möbius sum contains only copies of that index.
+    have hside (t : Multiset ℕ) (ht : t ≤ D.A + D.B) :
+        ((t.filter (n ∣ ·)).map fun a ↦ ArithmeticFunction.moebius (a / n)).sum =
+          (t.count n : ℤ) := by
+      have hf : t.filter (n ∣ ·) = t.filter (· = n) := by
+        apply Multiset.filter_congr
+        intro m hm
+        refine ⟨fun hnm ↦ ?_, fun h ↦ h ▸ dvd_rfl⟩
+        have hmAB := Multiset.mem_of_le ht hm
+        exact Nat.le_antisymm
+          (hmax m (Finset.mem_filter.2 ⟨Multiset.mem_toFinset.2 hmAB, hkn.trans hnm⟩))
+          (Nat.le_of_dvd (D.pos m hmAB) hnm)
+      simp [hf, Multiset.filter_eq', Nat.div_self hnpos]
+    refine ⟨n, ?_, hkn⟩
+    rw [gamma_def, hside _ (Multiset.le_add_right _ _), hside _ (Multiset.le_add_left _ _)]
+    rcases Multiset.mem_add.1 hnAB' with hnA | hnB
+    · have hB := Multiset.count_eq_zero.2 (D.notMem_B_of_mem_A hnA)
+      have hA := Multiset.count_pos.2 hnA
+      simp only [hB, Nat.cast_zero, sub_zero, ne_eq, Nat.cast_eq_zero]
+      omega
+    · have hA := Multiset.count_eq_zero.2 (D.notMem_A_of_mem_B hnB)
+      have hB := Multiset.count_pos.2 hnB
+      simp only [hA, Nat.cast_zero, zero_sub, ne_eq, neg_eq_zero, Nat.cast_eq_zero]
+      omega
+
 /-- The swap `(A, B) ↦ (B, A)` negates the gamma vector. -/
 @[simp]
 theorem gamma_swap (n : ℕ) : D.swap.gamma n = -D.gamma n := by
@@ -121,6 +173,80 @@ theorem gamma_swap (n : ℕ) : D.swap.gamma n = -D.gamma n := by
 theorem gamma_default (n : ℕ) : (default : CyclotomicData).gamma n = 0 := by
   simp [gamma_def]
 
+/-- Collect the exponents in the Möbius expansions of the weights on both sides of the datum. -/
+private theorem prod_map_div_prod_map_eq_prod_zpow_gamma_of_moebius {G : Type*}
+    [DivisionCommMonoid G] {f g : ℕ → G}
+    (hinv : ∀ a ∈ D.A + D.B, (∏ x ∈ a.divisorsAntidiagonal, g x.2 ^ μ x.1) = f a)
+    (hadd : ∀ m ∈ D.gammaSupport, ∀ x y : ℤ, g m ^ (x + y) = g m ^ x * g m ^ y) :
+    (D.A.map f).prod / (D.B.map f).prod =
+      ∏ m ∈ D.gammaSupport, g m ^ D.gamma m := by
+  have hindex (a : ℕ) (ha : a ∈ D.A + D.B) :
+      f a = ∏ m ∈ D.gammaSupport, g m ^ (if m ∣ a then μ (a / m) else 0) := by
+    rw [← hinv a ha, Nat.prod_divisorsAntidiagonal' (fun i j ↦ g j ^ μ i)]
+    simp only [pow_ite, zpow_zero, ← Finset.prod_filter]
+    refine Finset.prod_congr ?_ fun _ _ ↦ rfl
+    ext d
+    simp only [Nat.mem_divisors, Finset.mem_filter]
+    exact ⟨fun hd ↦ ⟨D.mem_gammaSupport.2 ⟨a, ha, hd.1⟩, hd.1⟩,
+      fun hd ↦ ⟨hd.2, (D.pos a ha).ne'⟩⟩
+  have hside (S : Multiset ℕ) (hS : S ≤ D.A + D.B) :
+      (S.map f).prod = ∏ m ∈ D.gammaSupport,
+        g m ^ ((S.filter (m ∣ ·)).map fun a ↦ μ (a / m)).sum := by
+    rw [Multiset.map_congr rfl (fun a ha ↦ hindex a (Multiset.mem_of_le hS ha)),
+      Multiset.prod_map_prod]
+    refine Finset.prod_congr rfl fun m hm ↦ ?_
+    clear hS
+    induction S using Multiset.induction_on with
+    | empty => simp
+    | cons a S ih =>
+      by_cases hd : m ∣ a <;> simp [hd, ih, hadd m hm, -pow_ite]
+  rw [hside _ (Multiset.le_add_right _ _), hside _ (Multiset.le_add_left _ _),
+    ← Finset.prod_div_distrib]
+  exact Finset.prod_congr rfl fun m hm ↦ by
+    rw [gamma_def, sub_eq_add_neg, hadd m hm, zpow_neg, div_eq_mul_inv]
+
+/-- For weights `f` on cyclotomic indices, the quotient of products on the two
+sides equals the product of their divisor products with exponents given by `γ`. -/
+theorem prod_map_div_prod_map_eq_prod_zpow_gamma {G : Type*} [CommGroup G]
+    (f : ℕ → G) :
+    (D.A.map f).prod / (D.B.map f).prod =
+      ∏ m ∈ D.gammaSupport, (∏ d ∈ m.divisors, f d) ^ D.gamma m := by
+  refine D.prod_map_div_prod_map_eq_prod_zpow_gamma_of_moebius ?_ (fun _ _ ↦ zpow_add _)
+  exact fun a ha ↦ ArithmeticFunction.prod_eq_iff_prod_pow_moebius_eq.mp
+    (fun _ _ ↦ rfl) a (D.pos a ha)
+
+/-- The gamma product formula in a commutative group with zero, for weights nonzero on
+`gammaSupport`. -/
+theorem prod_map_div_prod_map_eq_prod_zpow_gamma_of_ne_zero {G : Type*} [CommGroupWithZero G]
+    (f : ℕ → G) (hf : ∀ a ∈ D.gammaSupport, f a ≠ 0) :
+    (D.A.map f).prod / (D.B.map f).prod =
+      ∏ m ∈ D.gammaSupport, (∏ d ∈ m.divisors, f d) ^ D.gamma m := by
+  -- Mathlib's inversion lemma requires nonzero weights even outside the support.
+  let f' (a : ℕ) := if a ∈ D.gammaSupport then f a else 1
+  let g' (m : ℕ) := ∏ d ∈ m.divisors, f' d
+  have hf' (a : ℕ) : f' a ≠ 0 := by
+    by_cases ha : a ∈ D.gammaSupport <;> simp [f', ha, hf]
+  have hg' (m : ℕ) : g' m ≠ 0 := Finset.prod_ne_zero_iff.2 fun d _ ↦ hf' d
+  have hdiv (d m : ℕ) (hdm : d ∣ m) (hm : m ∈ D.gammaSupport) : d ∈ D.gammaSupport := by
+    obtain ⟨a, ha, hma⟩ := D.mem_gammaSupport.1 hm
+    exact D.mem_gammaSupport.2 ⟨a, ha, hdm.trans hma⟩
+  have hprod (m : ℕ) (hm : m ∈ D.gammaSupport) :
+      g' m = ∏ d ∈ m.divisors, f d :=
+    Finset.prod_congr rfl fun d hd ↦ ite_eq_left (hdiv d m (Nat.dvd_of_mem_divisors hd) hm)
+  have hinv := (ArithmeticFunction.prod_eq_iff_prod_pow_moebius_eq_on_of_ne_zero
+    (D.gammaSupport : Set ℕ) hdiv (fun a _ ↦ hf' a) (fun m _ ↦ hg' m)).mp (fun _ _ _ ↦ rfl)
+  refine D.prod_map_div_prod_map_eq_prod_zpow_gamma_of_moebius ?_
+    (fun m hm ↦ zpow_add₀ ((hprod m hm) ▸ hg' m))
+  intro a ha
+  have ha' := D.mem_gammaSupport.2 ⟨a, ha, dvd_rfl⟩
+  calc
+    _ = ∏ x ∈ a.divisorsAntidiagonal, g' x.2 ^ μ x.1 := by
+      refine Finset.prod_congr rfl fun x hx ↦ ?_
+      rw [hprod _ (hdiv _ _ (Nat.dvd_of_mem_divisors
+        (Nat.snd_mem_divisors_of_mem_antidiagonal hx)) ha')]
+    _ = f' a := hinv a (D.pos a ha) ha'
+    _ = f a := ite_eq_left ha'
+
 /-! ### The defining identity -/
 
 section RatFunc
@@ -130,15 +256,12 @@ variable {K : Type*} [Field K]
 /-- The defining rational function of a cyclotomic datum is `∏_n (X ^ n - 1) ^ γ(n)`. -/
 theorem ratFunc_eq_prod_zpow :
     D.ratFunc K = ∏ n ∈ D.gammaSupport, algebraMap K[X] (RatFunc K) (X ^ n - 1) ^ D.gamma n := by
-  have hS {S : Multiset ℕ} (hS : S ≤ D.A + D.B) : ∀ a ∈ S, a.divisors ⊆ D.gammaSupport :=
-    fun a ha n hn ↦ D.mem_gammaSupport.2 ⟨a, Multiset.mem_of_le hS ha, Nat.dvd_of_mem_divisors hn⟩
-  rw [ratFunc_def, phiA_def, phiB_def,
-    algebraMap_prod_cyclotomic_eq_prod_zpow _ (hS (Multiset.le_add_right _ _)),
-    algebraMap_prod_cyclotomic_eq_prod_zpow _ (hS (Multiset.le_add_left _ _)),
-    ← Finset.prod_div_distrib]
+  simp only [ratFunc_def, phiA_def, phiB_def, map_multiset_prod, Multiset.map_map,
+    Function.comp_def]
+  rw [D.prod_map_div_prod_map_eq_prod_zpow_gamma_of_ne_zero _
+    (fun a _ ↦ RatFunc.algebraMap_ne_zero (cyclotomic_ne_zero a K))]
   refine Finset.prod_congr rfl fun n hn ↦ ?_
-  rw [gamma_def,
-    zpow_sub₀ (RatFunc.algebraMap_ne_zero (X_pow_sub_C_ne_zero (D.pos_of_mem_gammaSupport hn) 1))]
+  rw [← map_prod, prod_cyclotomic_eq_X_pow_sub_one (D.pos_of_mem_gammaSupport hn)]
 
 end RatFunc
 
@@ -335,6 +458,73 @@ theorem gammaMultiset_swap : D.swap.gammaMultiset = D.gammaMultiset.map Neg.neg 
 @[simp]
 theorem gammaMultiset_default : (default : CyclotomicData).gammaMultiset = 0 := by
   simp [gammaMultiset_def]
+
+/-- The number `r` of positive entries in the signed gamma multiset. -/
+def gammaPosCount : ℕ := D.gammaMultiset.countP (0 < ·)
+
+/-- The number `s` of negative entries in the signed gamma multiset. -/
+def gammaNegCount : ℕ := D.gammaMultiset.countP (· < 0)
+
+theorem gammaPosCount_eq_countP : D.gammaPosCount = D.gammaMultiset.countP (0 < ·) := (rfl)
+
+theorem gammaNegCount_eq_countP : D.gammaNegCount = D.gammaMultiset.countP (· < 0) := (rfl)
+
+@[simp]
+theorem gammaPosCount_swap : D.swap.gammaPosCount = D.gammaNegCount := by
+  rw [gammaPosCount_eq_countP, gammaNegCount_eq_countP, gammaMultiset_swap, Multiset.countP_map,
+    Multiset.countP_eq_card_filter]
+  simp
+
+@[simp]
+theorem gammaNegCount_swap : D.swap.gammaNegCount = D.gammaPosCount := by
+  simpa only [swap_swap] using D.swap.gammaPosCount_swap.symm
+
+/-- The number of positive entries is the sum of the positive parts of the exponents. -/
+theorem gammaPosCount_eq_sum : D.gammaPosCount = ∑ m ∈ D.gammaSupport, (D.gamma m).toNat := by
+  rw [gammaPosCount_eq_countP, gammaMultiset_def, ← Multiset.coe_countPAddMonoidHom, map_sum]
+  refine Finset.sum_congr rfl fun m hm ↦ ?_
+  simp [← Multiset.nsmul_singleton, map_nsmul, map_add, Multiset.countP_eq_card_filter,
+    Multiset.filter_singleton, D.pos_of_mem_gammaSupport hm]
+
+/-- The number of negative entries is the sum of the negative parts of the exponents. -/
+theorem gammaNegCount_eq_sum : D.gammaNegCount = ∑ m ∈ D.gammaSupport, (-D.gamma m).toNat := by
+  simpa using D.swap.gammaPosCount_eq_sum
+
+@[simp]
+theorem gammaPosCount_default : (default : CyclotomicData).gammaPosCount = 0 := by
+  simp [gammaPosCount_eq_sum]
+
+@[simp]
+theorem gammaNegCount_default : (default : CyclotomicData).gammaNegCount = 0 := by
+  simp [gammaNegCount_eq_sum]
+
+/-- The sums of the positive and absolute negative gamma entries agree. -/
+theorem sum_mul_gamma_toNat_eq :
+    ∑ m ∈ D.gammaSupport, m * (D.gamma m).toNat =
+      ∑ m ∈ D.gammaSupport, m * (-D.gamma m).toNat := by
+  zify
+  rw [← sub_eq_zero, ← Finset.sum_sub_distrib, ← D.sum_mul_gamma_eq_zero]
+  exact Finset.sum_congr rfl fun m _ ↦ by rw [← mul_sub, Int.toNat_sub_toNat_neg]
+
+/-- The positive rational scale `M = ∏ m ^ (m γ(m))` in the factorial
+formula for the hypergeometric coefficients. -/
+def gammaScale : ℚ := ∏ m ∈ D.gammaSupport, (m : ℚ) ^ ((m : ℤ) * D.gamma m)
+
+theorem gammaScale_def : D.gammaScale =
+    ∏ m ∈ D.gammaSupport, (m : ℚ) ^ ((m : ℤ) * D.gamma m) := (rfl)
+
+@[simp]
+theorem gammaScale_pos : 0 < D.gammaScale := by
+  rw [gammaScale_def]
+  exact Finset.prod_pos fun m hm ↦ zpow_pos (by exact_mod_cast D.pos_of_mem_gammaSupport hm) _
+
+@[simp]
+theorem gammaScale_swap : D.swap.gammaScale = D.gammaScale⁻¹ := by
+  simp [gammaScale_def, Finset.prod_inv_distrib]
+
+@[simp]
+theorem gammaScale_default : (default : CyclotomicData).gammaScale = 1 := by
+  simp [gammaScale_def]
 
 end CyclotomicData
 

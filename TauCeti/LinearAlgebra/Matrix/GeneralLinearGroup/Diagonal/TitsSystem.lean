@@ -31,7 +31,8 @@ system.
 * `TauCeti.glTitsSystemWeylGroupMulEquivPerm`: identifies its Weyl group with coordinate
   permutations.
 * `TauCeti.glTitsSystemSimpleRep` and `TauCeti.glTitsSystem_simple`: its simple reflections are
-  represented by the permutation matrices of the adjacent transpositions.
+  represented by the permutation matrices of the adjacent transpositions, and
+  `TauCeti.glTitsSystemSimple` names the `i`-th one.
 * `TauCeti.glTitsSystem_simple_eq_preimage`: under the Weyl-group identification, the simple
   reflections are the adjacent transpositions.
 
@@ -126,8 +127,7 @@ private theorem doubleCoset_mul_doubleCoset_subset {m : ℕ} {a b : Fin m}
   obtain ⟨b₁, hb₁, b₂, hb₂, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hz₁
   obtain ⟨b₃, hb₃, b₄, hb₄, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hz₂
   obtain ⟨d, τ, hw⟩ := mem_normalizer_diagonalTorus_iff_exists.mp w.property
-  have hd : diagGL d ∈ upperTriangularGroup (Fin m) k :=
-    UpperTriangularGroup.diagonalTorus_le (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩)
+  have hd : diagGL d ∈ upperTriangularGroup (Fin m) k := diagGL_mem_upperTriangularGroup d
   -- Replace `w = d τ` by the permutation matrix `τ` in both target double cosets.
   have hsw : permutationGL (k := k) (Equiv.swap a b) * w =
       diagGL (fun i ↦ d ((Equiv.swap a b)⁻¹ i)) *
@@ -141,7 +141,7 @@ private theorem doubleCoset_mul_doubleCoset_subset {m : ℕ} {a b : Fin m}
         permutationGL (k := k) τ) * b₄ := by
     group
   rw [hfactor]
-  rcases permutationGL_swap_mul_mul_permutationGL_mem hab
+  rcases permutationGL_swap_mul_mul_permutationGL_mem (Fin.covBy_of_val_add_one_eq hab)
       (mul_mem (mul_mem hb₂ hb₃) hd) τ with h | h
   · exact Or.inl (DoubleCoset.doubleCoset_eq_of_mem h ▸
       DoubleCoset.mem_doubleCoset.mpr ⟨b₁, hb₁, b₄, hb₄, rfl⟩)
@@ -155,16 +155,11 @@ private theorem permutationGL_swap_mul_transvectionUnit_mul_inv_notMem {m : ℕ}
     (hab : a < b) :
     permutationGL (k := k) (Equiv.swap a b) * transvectionUnit hab.ne (1 : k) *
         (permutationGL (k := k) (Equiv.swap a b))⁻¹ ∉ upperTriangularGroup (Fin m) k := by
-  have hconj : permutationGL (k := k) (Equiv.swap a b) * transvectionUnit hab.ne (1 : k) *
-      (permutationGL (k := k) (Equiv.swap a b))⁻¹ =
-        (permutationGL (k := k) (Equiv.swap a b))⁻¹ * transvectionUnit hab.ne (1 : k) *
-          permutationGL (k := k) (Equiv.swap a b) := by
-    rw [← map_inv, Equiv.swap_inv]
   intro hmem
+  rw [permutationGL_swap_inv,
+    permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap hab.ne] at hmem
   have hentry := UpperTriangularGroup.mem_iff.mp hmem (i := b) (j := a) hab
-  rw [hconj, coe_permutationGL_inv_mul_mul_permutationGL_apply, Equiv.swap_apply_left,
-    Equiv.swap_apply_right, coe_transvectionUnit, Matrix.transvection] at hentry
-  simp [hab.ne] at hentry
+  simp at hentry
 
 /-- The permutation matrix of the transposition of `i` and `i + 1`, as an element of the
 diagonal-torus normalizer. -/
@@ -265,6 +260,18 @@ theorem glTitsSystem_simple :
         (QuotientGroup.mk (glTitsSystemSimpleRep k n i) : (glTitsSystem k n).WeylGroup) :=
   (rfl)
 
+/-- The `i`-th simple reflection of the standard `GLₙ₊₁` Tits system, the class of the permutation
+matrix of the transposition of `i` and `i + 1`. -/
+def glTitsSystemSimple (i : Fin n) : (glTitsSystem k n).simple :=
+  ⟨QuotientGroup.mk (glTitsSystemSimpleRep k n i), ⟨i, rfl⟩⟩
+
+/-- The `i`-th simple reflection is the class of the `i`-th simple representative. -/
+@[simp]
+theorem coe_glTitsSystemSimple (i : Fin n) :
+    (glTitsSystemSimple k n i : (glTitsSystem k n).WeylGroup) =
+      QuotientGroup.mk (glTitsSystemSimpleRep k n i) :=
+  (rfl)
+
 /-- The Weyl group of the standard `GLₙ₊₁` Tits system is the permutation group of its
 coordinates. -/
 noncomputable def glTitsSystemWeylGroupMulEquivPerm :
@@ -290,6 +297,25 @@ theorem glTitsSystemWeylGroupMulEquivPerm_simpleRep (i : Fin n) :
   rw [MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
     diagonalNormalizerQuotientMulEquivPerm_mk]
   exact diagonalNormalizerPerm_permutationGL (Equiv.swap i.castSucc i.succ)
+
+/-- The `i`-th simple reflection acts by swapping coordinates `i` and `i + 1`. -/
+theorem glTitsSystemWeylGroupMulEquivPerm_glTitsSystemSimple (i : Fin n) :
+    glTitsSystemWeylGroupMulEquivPerm k n (glTitsSystemSimple k n i) =
+      Equiv.swap i.castSucc i.succ :=
+  glTitsSystemWeylGroupMulEquivPerm_simpleRep k n i
+
+/-- Distinct indices give distinct simple reflections. -/
+theorem glTitsSystemSimple_injective : Function.Injective (glTitsSystemSimple k n) := by
+  intro i j h
+  have h' := congrArg (fun s : (glTitsSystem k n).simple ↦
+    glTitsSystemWeylGroupMulEquivPerm k n s i.castSucc) h
+  simp only [glTitsSystemWeylGroupMulEquivPerm_glTitsSystemSimple, Equiv.swap_apply_left] at h'
+  rw [Equiv.swap_apply_def] at h'
+  split_ifs at h' with h₁ h₂
+  · exact Fin.castSucc_injective n h₁
+  · simp only [Fin.ext_iff, Fin.val_castSucc, Fin.val_succ] at h₂ h'
+    omega
+  · exact absurd h' (Fin.castSucc_lt_succ (i := i)).ne'
 
 /-- The simple reflections of the standard `GLₙ₊₁` Tits system are the classes corresponding to
 the adjacent transpositions under the identification of its Weyl group with permutations. -/

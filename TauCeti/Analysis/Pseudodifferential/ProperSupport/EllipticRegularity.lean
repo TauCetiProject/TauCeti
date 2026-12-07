@@ -116,6 +116,8 @@ matrix-valued interior regularity on `H^r` then gives `φ u ∈ H^(s + m)`, whos
   `ℓ` is `ψ (ℓ ∘ Op(a) T)`.
 * `TauCeti.Symbol.HasNearDiagonalKernel.exists_cutoffs_of_mem_nhds`: the same cutoffs, reducing
   local elliptic regularity of a scalar operator to interior regularity on any regularity scale.
+* `Distribution.exists_eventually_eq_one_and_forall_cutoffTempered_of_quantizeDistribution`: the
+  same reduction for a matrix-valued `a`, on coordinates, on any regularity scale.
 * `Distribution.memSobolev_cutoffTempered_quantizeDistribution`: properly supported operators of
   order `m` map `H^(s + m)_loc` to `H^s_loc`.
 * `vectorSobolevSingularSupport_subset_vectorSobolevSingularSupport_quantizeDistribution`:
@@ -234,8 +236,7 @@ theorem quantizeTempered_cutoffTempered (ha : a.HasNearDiagonalKernel R) (hp : p
         Metric.cthickening R (tsupport ψ) := by
     refine (tsupport_adjointTestFunctionCLM_subset ha _).trans
       (Metric.cthickening_subset_of_subset R ?_)
-    rw [TestFunction.postcompCLM_apply]
-    refine (tsupport_comp_subset (map_zero _) _).trans (closure_mono fun y hy ↦ ?_)
+    refine (TestFunction.tsupport_postcompCLM_subset _ _).trans (closure_mono fun y hy ↦ ?_)
     rw [Function.mem_support] at hy ⊢
     exact left_ne_zero_of_mul (hg y ▸ hy)
   by_cases hx : x ∈ Metric.cthickening R (tsupport ψ)
@@ -334,12 +335,10 @@ theorem toDistr_postcomp_quantizeSobolev_smulLeft (b : Module.Basis ι ℂ V)
       ((smulLeft ψ.contDiff a).map (entryMap ℓ (b j))).coefficient (x, ξ) =
         ψ x • (a.map (entryMap ℓ (b j))).coefficient (x, ξ) := by
     simp [coefficient_smulLeft]
-  have h := congrArg (fun L ↦ (L u).toDistr) (postcomp_comp_quantizeSobolev hp b ℓ r)
-  simp only [ContinuousLinearMap.comp_apply, _root_.sum_apply] at h
-  rw [h, mapCLM_quantizeDistribution_eq_sum ha b ℓ, Distribution.cutoffTempered_sum,
-    ← BesselPotentialSpace.toDistrCLM_apply, map_sum]
+  rw [BesselPotentialSpace.toDistr_postcomp, postcomp_toDistr_quantizeSobolev hp b ℓ u,
+    mapCLM_quantizeDistribution_eq_sum ha b ℓ, Distribution.cutoffTempered_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [BesselPotentialSpace.toDistrCLM_apply, toDistr_quantizeSobolev, hu j,
+  rw [← BesselPotentialSpace.toDistr_postcomp, hu j,
     quantizeTempered_cutoffTempered (ha.map ℓ _ (entryMap_apply ℓ (b j)))
       (hp.map _).isUniform (hpa j) hχ]
 
@@ -389,11 +388,64 @@ theorem memSobolev_cutoffTempered_quantizeDistribution (ha : a.HasNearDiagonalKe
   simpa using memSobolev_quantizeTempered hp
     (memSobolev_cutoffTempered_of_forall_isLocallySobolevAt fun y hy ↦ hχU hy)
 
-/-- The step common to local elliptic regularity of properly supported systems. Let `Op(a)` have
-kernel supported within distance `R` of the diagonal, and let `Op(a) T` be `H^s` near `x`. Suppose
-that interior regularity holds on the Bessel-potential spaces for the localizations
-`p = ψ a`, `tsupport ψ ⊆ U`: if `Op(p) u ∈ H^s` then `φ u ∈ H^(s + m)`, for cutoffs `φ` supported in
-`tsupport ψ` near which `p = a`. Then `T` is `H^(s + m)` near `x`. -/
+/-- **Localization of properly supported systems.** The step common to local elliptic regularity of
+properly supported systems on every regularity scale. Let `Op(a)` have kernel supported within
+distance `R` of the diagonal, let `P` and `Q` be properties of scalar tempered distributions, and
+let `(c_j)` and `(d_k)` be the coordinate functionals of bases of `V` and `W`. Suppose that each
+cut-off component `ψ (d_k ∘ Op(a) T)` has `P`, for all test functions `ψ` supported in some
+neighbourhood of `x`, and that interior regularity holds for the localizations `p = ψ a`,
+`tsupport ψ ⊆ U`: if every coordinate of `Op(p) u` has `P`, then every coordinate of `φ u` has `Q`,
+for cutoffs `φ` supported in `tsupport ψ` near which `p = a`. Then for some test function `φ` equal
+to one near `x`, every cut-off component `φ (c_j ∘ T)` has `Q`. -/
+theorem exists_eventually_eq_one_and_forall_cutoffTempered_of_quantizeDistribution {V W ι κ : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] [NormedAddCommGroup W]
+    [InnerProductSpace ℂ W] [FiniteDimensional ℂ W] [Finite κ] (bV : Module.Basis ι ℂ V)
+    (bW : Module.Basis κ ℂ W) {a : Symbol n V W m} (ha : a.HasNearDiagonalKernel R)
+    {P Q : 𝓢'(CoordinateSpace n, ℂ) → Prop} {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)}
+    {x : CoordinateSpace n} {U : Set (CoordinateSpace n)} (hU : U ∈ 𝓝 x)
+    (hT : ∀ k, ∃ U' ∈ 𝓝 x, ∀ ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ), tsupport ψ ⊆ U' →
+      P ((mapCLM ((bW.coord k).toContinuousLinearMap.restrictScalars ℝ)
+        (quantizeDistribution ha T)).cutoffTempered ψ))
+    (hreg : ∀ (ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)) (φ : 𝓢(CoordinateSpace n, ℂ)),
+      tsupport ψ ⊆ U → tsupport φ ⊆ tsupport ψ → HasCompactSupport φ →
+      (∀ᶠ y in 𝓝ˢ (tsupport φ), ∀ ξ,
+        (smulLeft ψ.contDiff a).coefficient (y, ξ) = a.coefficient (y, ξ)) →
+      ∀ (r : ℝ) (u : H^{r}(CoordinateSpace n, V)),
+        (∀ k, P (PointwiseConvergenceCLM.postcomp _ (bW.coord k).toContinuousLinearMap
+          ((smulLeft ψ.contDiff a).quantizeSobolev
+            (hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a) r u).toDistr)) →
+        ∀ j, Q (PointwiseConvergenceCLM.postcomp _ (bV.coord j).toContinuousLinearMap
+          (TemperedDistribution.smulLeftCLM V (φ : CoordinateSpace n → ℂ) u.toDistr))) :
+    ∃ φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ), (∀ᶠ y in 𝓝 x, φ y = 1) ∧
+      ∀ j, Q ((mapCLM ((bV.coord j).toContinuousLinearMap.restrictScalars ℝ) T).cutoffTempered
+        φ) := by
+  -- The coordinates of `Op(a) T` have `P` on a common neighbourhood `⋂ₖ U'ₖ` of `x`.
+  choose U' hU' hUP using hT
+  obtain ⟨φ, ψ, χ, φS, hφx, hψU, hφψ, hχψ, hφS, hφSc, hpa⟩ :=
+    exists_cutoffs_of_mem_nhds a R (Filter.inter_mem hU (Filter.iInter_mem.2 hU'))
+  -- Some `u ∈ H^r` has the cut-off coordinates `χ (c_j ∘ T)`, and `Op(ψ a) u` has coordinates
+  -- `ψ (d_k ∘ Op(a) T)`.
+  obtain ⟨r, u, hu⟩ := exists_toDistr_postcomp_coord_eq_cutoffTempered bV T χ
+  have hv (k : κ) : P (PointwiseConvergenceCLM.postcomp _ (bW.coord k).toContinuousLinearMap
+      ((smulLeft ψ.contDiff a).quantizeSobolev
+        (hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a) r u).toDistr) := by
+    rw [← BesselPotentialSpace.toDistr_postcomp,
+      toDistr_postcomp_quantizeSobolev_smulLeft bV ha hχψ T u hu]
+    exact hUP k ψ (hψU.trans (inter_subset_right.trans (iInter_subset U' k)))
+  -- Interior regularity applies to `φ u`, whose coordinates are `φ (c_j ∘ T)`.
+  have hreg' := hreg ψ φS (hψU.trans inter_subset_left) (by rw [hφS]; exact hφψ) hφSc hpa r u hv
+  rw [hφS] at hreg'
+  refine ⟨φ, hφx, fun j ↦ ?_⟩
+  rw [← postcomp_smulLeftCLM_toDistr bV T
+    (fun y hy ↦ hχψ y (Metric.self_subset_cthickening _ (hφψ hy))) u hu j]
+  exact hreg' j
+
+/-- The step common to local elliptic regularity of properly supported systems on the
+Bessel-potential spaces. Let `Op(a)` have kernel supported within distance `R` of the diagonal, and
+let `Op(a) T` be `H^s` near `x`. Suppose that interior regularity holds on the Bessel-potential
+spaces for the localizations `p = ψ a`, `tsupport ψ ⊆ U`: if `Op(p) u ∈ H^s` then
+`φ u ∈ H^(s + m)`, for cutoffs `φ` supported in `tsupport ψ` near which `p = a`. Then `T` is
+`H^(s + m)` near `x`. -/
 private theorem notMem_vectorSobolevSingularSupport_of_forall_memSobolev {V W : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] [NormedAddCommGroup W]
     [InnerProductSpace ℂ W] [FiniteDimensional ℂ W] {a : Symbol n V W m}
@@ -412,30 +464,16 @@ private theorem notMem_vectorSobolevSingularSupport_of_forall_memSobolev {V W : 
     x ∉ T.vectorSobolevSingularSupport (s + m) := by
   set bV := Module.finBasis ℂ V
   set bW := Module.finBasis ℂ W
-  -- The coordinates of `Op(a) T` are `H^s` on a common neighbourhood `⋂ₖ U'ₖ` of `x`.
   have hk := (notMem_vectorSobolevSingularSupport_iff_forall_basis bW (mem_univ x)).1 hx
-  choose U' hU' hUs using fun k ↦ (hk k).exists_nhds_forall_memSobolev_cutoffTempered
-  obtain ⟨φ, ψ, χ, φS, hφx, hψU, hφψ, hχψ, hφS, hφSc, hpa⟩ :=
-    exists_cutoffs_of_mem_nhds a R (Filter.inter_mem hU (Filter.iInter_mem.2 hU'))
-  -- Some `u ∈ H^r` has the cut-off coordinates `χ (c_j ∘ T)`, and `Op(ψ a) u ∈ H^s`.
-  obtain ⟨r, u, hu⟩ := exists_toDistr_postcomp_coord_eq_cutoffTempered bV T χ
-  have hp : (smulLeft ψ.contDiff a).HasCompactSpatialSupport :=
-    hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
-  have hv : MemSobolev s 2 ((smulLeft ψ.contDiff a).quantizeSobolev hp r u).toDistr := by
-    refine (memSobolev_iff_forall_postcomp_coord bW).2 fun k ↦ ?_
-    have h := toDistr_postcomp_quantizeSobolev_smulLeft bV ha hχψ T u hu
-      (bW.coord k).toContinuousLinearMap
-    rw [← BesselPotentialSpace.toDistr_postcomp, h]
-    exact hUs k ψ (hψU.trans (inter_subset_right.trans (iInter_subset U' k)))
-  -- Interior elliptic regularity gives `φ u ∈ H^(s + m)`; its coordinates are `φ (c_j ∘ T)`.
-  have hreg' := hreg ψ φS (hψU.trans inter_subset_left) (by rw [hφS]; exact hφψ) hφSc hpa r u hv
-  rw [hφS] at hreg'
-  refine (notMem_vectorSobolevSingularSupport_iff_forall_basis bV (mem_univ x)).2 fun j ↦
+  obtain ⟨φ, hφx, hφ⟩ :=
+    exists_eventually_eq_one_and_forall_cutoffTempered_of_quantizeDistribution bV bW ha
+      (P := MemSobolev s 2) (Q := MemSobolev (s + m) 2) hU
+      (fun k ↦ (hk k).exists_nhds_forall_memSobolev_cutoffTempered)
+      fun ψ φS hψU hφψ hφSc hpa r u hv j ↦ (hreg ψ φS hψU hφψ hφSc hpa r u
+        ((memSobolev_iff_forall_postcomp_coord bW).2 hv)).postcomp _
+  exact (notMem_vectorSobolevSingularSupport_iff_forall_basis bV (mem_univ x)).2 fun j ↦
     isLocallySobolevAt_iff_exists_memSobolev_cutoffTempered.2
-      ⟨φ, by simp [hφx.self_of_nhds], ?_⟩
-  rw [← postcomp_smulLeftCLM_toDistr bV T
-    (fun y hy ↦ hχψ y (Metric.self_subset_cthickening _ (hφψ hy))) u hu j]
-  exact hreg'.postcomp _
+      ⟨φ, by simp [hφx.self_of_nhds], hφ j⟩
 
 /-- **Local elliptic regularity of properly supported systems.** Let `a` be a symbol of order `m`
 with values in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`, whose

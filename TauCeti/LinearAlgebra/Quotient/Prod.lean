@@ -26,6 +26,8 @@ equivalence, which is the form module-theoretic consumers need. There is no subm
 * `Submodule.finrank_quotient_prod`: the ranks of the quotients add.
 * `LinearMap.cokerProdMapEquiv`: the cokernel of `f.prodMap g` is the product of the cokernels
   of `f` and `g`.
+* `LinearMap.cokerProdMapEquivOfSurjective`: for surjective `f`, the cokernel of `f.prodMap g` is
+  the cokernel of `g`.
 * `LinearMap.finite_quotient_range_prodMap`, `LinearMap.finrank_quotient_range_prodMap`: the
   cokernel of `f.prodMap g` is finite when those of `f` and `g` are, with the summed rank.
 
@@ -103,6 +105,28 @@ theorem cokerProdMapEquiv_symm_mk (y : N) (y' : N') :
     (cokerProdMapEquiv f g).symm (Submodule.Quotient.mk y, Submodule.Quotient.mk y') =
       Submodule.Quotient.mk (y, y') := by
   simp [cokerProdMapEquiv, LinearEquiv.symm_apply_eq]
+
+variable {f} in
+/-- When `f` is surjective, the cokernel of `f.prodMap g` is the cokernel of `g`, through the
+second component, with inverse `[y] ↦ [(0, y)]`. -/
+def cokerProdMapEquivOfSurjective (hf : Function.Surjective f) :
+    ((N × N') ⧸ range (f.prodMap g)) ≃ₗ[R] N' ⧸ range g :=
+  haveI : Subsingleton (N ⧸ range f) := Submodule.Quotient.subsingleton_iff.2 (range_eq_top.2 hf)
+  letI : Unique (N ⧸ range f) := uniqueOfSubsingleton 0
+  (cokerProdMapEquiv f g).trans LinearEquiv.uniqueProd
+
+variable {f} in
+@[simp]
+theorem cokerProdMapEquivOfSurjective_mk (hf : Function.Surjective f) (y : N × N') :
+    cokerProdMapEquivOfSurjective g hf (Submodule.Quotient.mk y) = Submodule.Quotient.mk y.2 := by
+  simp [cokerProdMapEquivOfSurjective]
+
+variable {f} in
+@[simp]
+theorem cokerProdMapEquivOfSurjective_symm_mk (hf : Function.Surjective f) (y : N') :
+    (cokerProdMapEquivOfSurjective g hf).symm (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (0, y) := by
+  rw [LinearEquiv.symm_apply_eq, cokerProdMapEquivOfSurjective_mk]
 
 variable {f g} in
 /-- The cokernel of `f.prodMap g` is the product of the cokernels of `f` and `g`, so it is finite

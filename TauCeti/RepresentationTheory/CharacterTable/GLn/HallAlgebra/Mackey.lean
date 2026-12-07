@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Expect
 public import TauCeti.LinearAlgebra.End.Invariant
-public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Module.Projective
@@ -31,6 +30,10 @@ subspaces `W` of `V_a`.
 
 * `TauCeti.HallAlgebra.blockAverage A a`: the function `δA(a, ·)`.
 * `TauCeti.HallAlgebra.IsCuspidal A`: `δA(a, b) = 0` whenever `a` and `b` both have positive size.
+* `TauCeti.HallAlgebra.cuspidalSubmodule`, `TauCeti.HallAlgebra.isCuspidal_zero`,
+  `TauCeti.HallAlgebra.IsCuspidal.add`, `TauCeti.HallAlgebra.IsCuspidal.smul`,
+  `TauCeti.HallAlgebra.IsCuspidal.neg`, `TauCeti.HallAlgebra.IsCuspidal.sub`: the `ℂ`-submodule
+  of cuspidal elements and its linear closure properties.
 
 ## Main results
 
@@ -46,7 +49,7 @@ subspaces `W` of `V_a`.
   `TauCeti.HallAlgebra.blockAverage_of_dim_eq_zero_right`: with a block of size `0` the block
   average is the value at the other block; `TauCeti.HallAlgebra.blockAverage_eq_self_of_dim_eq_zero`
   is the first as an equation of functions.
-* `TauCeti.HallAlgebra.blockAverage_constOne`, `TauCeti.HallAlgebra.blockAverage_one_ofEnd`: the
+* `TauCeti.HallAlgebra.blockAverage_constOne`, `TauCeti.HallAlgebra.blockAverage_one`: the
   block averages of `𝟙` and of the unit.
 
 ## References
@@ -120,6 +123,49 @@ theorem blockAverage_smul (c : ℂ) (F : HallAlgebra k) (a : SimilarityClass k) 
     blockAverage (c • F) a = c • blockAverage F a :=
   ext fun _ ↦ by simp [blockAverage, Finset.mul_expect]
 
+/-! ### Linear structure of cuspidal elements -/
+
+
+/-- `0` is cuspidal. -/
+@[simp]
+theorem isCuspidal_zero : (0 : HallAlgebra k).IsCuspidal :=
+  isCuspidal_iff.mpr fun a b _ _ ↦ by simp [blockAverage_zero]
+
+/-- The sum of two cuspidal elements is cuspidal. -/
+theorem IsCuspidal.add {F H : HallAlgebra k} (hF : F.IsCuspidal) (hH : H.IsCuspidal) :
+    (F + H).IsCuspidal :=
+  isCuspidal_iff.mpr fun a b ha hb ↦ by
+    rw [blockAverage_add, add_apply, hF.blockAverage_eq_zero ha hb,
+      hH.blockAverage_eq_zero ha hb, add_zero]
+
+/-- A complex scalar multiple of a cuspidal element is cuspidal. -/
+theorem IsCuspidal.smul {F : HallAlgebra k} (hF : F.IsCuspidal) (c : ℂ) :
+    (c • F).IsCuspidal :=
+  isCuspidal_iff.mpr fun a b ha hb ↦ by
+    rw [blockAverage_smul, smul_apply, hF.blockAverage_eq_zero ha hb, mul_zero]
+
+/-- The negation of a cuspidal element is cuspidal. -/
+theorem IsCuspidal.neg {F : HallAlgebra k} (hF : F.IsCuspidal) : (-F).IsCuspidal := by
+  simpa only [neg_one_smul] using hF.smul (-1)
+
+/-- The difference of two cuspidal elements is cuspidal. -/
+theorem IsCuspidal.sub {F H : HallAlgebra k} (hF : F.IsCuspidal) (hH : H.IsCuspidal) :
+    (F - H).IsCuspidal := by
+  simpa only [sub_eq_add_neg] using hF.add hH.neg
+
+/-- The `ℂ`-submodule of cuspidal elements in `HallAlgebra k`. -/
+def cuspidalSubmodule : Submodule ℂ (HallAlgebra k) where
+  carrier := {F | F.IsCuspidal}
+  zero_mem' := isCuspidal_zero
+  add_mem' hF hH := hF.add hH
+  smul_mem' c _ hF := hF.smul c
+
+/-- Membership in `cuspidalSubmodule` is `IsCuspidal`. -/
+@[simp]
+theorem mem_cuspidalSubmodule {F : HallAlgebra k} :
+    F ∈ (cuspidalSubmodule : Submodule ℂ (HallAlgebra k)) ↔ F.IsCuspidal :=
+  Iff.rfl
+
 variable {V W : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V]
   [AddCommGroup W] [Module k W] [Module.Finite k W]
 
@@ -145,7 +191,7 @@ theorem blockAverage_of_dim_eq_zero_left (F : HallAlgebra k) {o : SimilarityClas
   have : IsEmpty (Fin o.dim) := by rw [h]; infer_instance
   -- Each block map is similar to the representative of `a`.
   have h_class (X : Matrix (Fin o.dim) (Fin a.dim) k) :
-      ofEnd (blockTriangular o.rep a.rep (Matrix.toLin' X)) = a := by
+      ofEnd (blockTriangular o.rep a.rep X.mulVecLin) = a := by
     conv_rhs => rw [← ofEnd_rep a]
     exact ofEnd_eq_of_apply_eq LinearEquiv.uniqueProd fun p ↦ by
       simp [Subsingleton.elim (o.rep p.1 + _) 0]
@@ -161,7 +207,7 @@ theorem blockAverage_of_dim_eq_zero_right (F : HallAlgebra k) {o : SimilarityCla
     (h : o.dim = 0) (a : SimilarityClass k) : blockAverage F a o = F a := by
   have : IsEmpty (Fin o.dim) := by rw [h]; infer_instance
   have h_class (X : Matrix (Fin a.dim) (Fin o.dim) k) :
-      ofEnd (blockTriangular a.rep o.rep (Matrix.toLin' X)) = a := by
+      ofEnd (blockTriangular a.rep o.rep X.mulVecLin) = a := by
     conv_rhs => rw [← ofEnd_rep a]
     exact ofEnd_eq_of_apply_eq (LinearEquiv.prodUnique) fun p ↦ by
       simp [Subsingleton.elim p.2 0]
@@ -177,15 +223,28 @@ theorem blockAverage_constOne (c : SimilarityClass k) :
   rw [← ofEnd_rep c, ← ofEnd_rep c', blockAverage_ofEnd]
   simp
 
+/-- The block average of `F|_n` at `(a, b)` equals the block average of `F` when `a.dim + b.dim = n`
+and vanishes otherwise. -/
+@[simp]
+theorem blockAverage_rankPart (n : ℕ) (F : HallAlgebra k) (a b : SimilarityClass k) :
+    blockAverage (rankPart n F) a b = if a.dim + b.dim = n then blockAverage F a b else 0 := by
+  simp only [blockAverage, rankPart_apply, dim_ofEnd_blockTriangular, ofEnd_rep]
+  split_ifs <;> simp
+
 /-- The block average of the unit at two classes is the product of the values of the unit. -/
-theorem blockAverage_one_ofEnd (a : Module.End k V) (b : Module.End k W) :
-    blockAverage (1 : HallAlgebra k) (ofEnd a) (ofEnd b) =
-      (1 : HallAlgebra k) (ofEnd a) * (1 : HallAlgebra k) (ofEnd b) := by
-  have : Finite (W →ₗ[k] V) := Module.finite_of_finite k
-  have := Fintype.ofFinite (W →ₗ[k] V)
-  rw [blockAverage_ofEnd]
-  simp only [one_apply, dim_ofEnd, Module.finrank_prod, Nat.add_eq_zero_iff]
+theorem blockAverage_one (a b : SimilarityClass k) :
+    blockAverage (1 : HallAlgebra k) a b = (1 : HallAlgebra k) a * (1 : HallAlgebra k) b := by
+  rw [one_eq_rankPart, blockAverage_rankPart, blockAverage_constOne, constOne_apply,
+    ← one_eq_rankPart]
+  simp only [one_apply, Nat.add_eq_zero_iff]
   split_ifs <;> simp_all
+
+/-- Restricting a cuspidal element of the Hall algebra to a single rank preserves cuspidality. -/
+theorem IsCuspidal.rankPart {F : HallAlgebra k} (hF : F.IsCuspidal) (n : ℕ) :
+    (rankPart n F).IsCuspidal := by
+  rw [isCuspidal_iff]
+  intro a b ha hb
+  rw [blockAverage_rankPart, hF.blockAverage_eq_zero ha hb, ite_self]
 
 /-! ### Mackey's formula -/
 

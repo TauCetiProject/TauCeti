@@ -38,6 +38,8 @@ subtype-topology convergence API for continuous maps on subtypes.
 * `ContinuousMap.pullbackFst`, `ContinuousMap.pullbackSnd`, `ContinuousMap.mapPullback`,
   `ContinuousMap.mapPullbackSnd`, `Homeomorph.pullbackComm`: bundled projections, functoriality,
   and symmetry of the fibre product.
+* `Homeomorph.pullbackId`: the fibre product of a continuous map `φ : X → Y` with the identity of
+  `Y` is `X`.
 * `ContinuousMap.mapPullbackFst`: the map `X₁ ×_Y Z → X₂ ×_Y Z`, `(x, z) ↦ (g x, z)`, induced
   by a map `g` of first factors over `Y`, the first-factor counterpart of
   `ContinuousMap.mapPullbackSnd`.
@@ -49,6 +51,11 @@ subtype-topology convergence API for continuous maps on subtypes.
 * `Topology.IsQuotientMap.of_comp_eq_comp`: quotient maps are stable under pullback along a
   continuous injection when the pulled-back inclusion is a closed map, as for the restriction of a
   quotient map to the preimage of a closed set.
+* `IsOpenMap.of_comp_eq_comp`: open maps are stable under pullback along a continuous injection
+  when the pulled-back inclusion is inducing, as for the restriction of an open map to the
+  preimage of any set.
+* `TauCeti.induced_eq_induced_of_tendsto_iff`: two induced topologies agree when
+  convergence of filters to points agrees.
 -/
 
 public section
@@ -146,7 +153,7 @@ theorem Topology.IsInducing.isOpenMap_rangeFactorization_snd_comp [TopologicalSp
   obtain ⟨U, V, hU, hV, hwU, hwV, hUV⟩ := isOpen_prod_iff.1 hT _ _ hw
   obtain ⟨O, hO, hOU⟩ := isOpen_induced_iff.1 (hf U hU)
   have hfU : f '' U = O ∩ range f := by
-    simpa only [image_image, rangeFactorization_coe, image_preimage_eq_inter_range,
+    simpa only [image_image, subtypeVal_rangeFactorization, image_preimage_eq_inter_range,
       Subtype.range_coe] using (congrArg (Subtype.val '' ·) hOU).symm
   refine Filter.mem_of_superset ((hV.inter (hO.preimage hg)).preimage continuous_subtypeVal
     |>.mem_nhds ⟨hwV, ?_⟩) ?_
@@ -210,20 +217,41 @@ def Homeomorph.pullbackComm : f.Pullback g ≃ₜ g.Pullback f where
 
 @[simp] theorem ContinuousMap.pullbackFst_comp_pullbackComm :
     (ContinuousMap.pullbackFst g f).comp
-      (Homeomorph.pullbackComm f g : C(f.Pullback g, g.Pullback f)) =
+      (Homeomorph.pullbackComm f g).toContinuousMap =
       ContinuousMap.pullbackSnd f g := by
   ext : 1; rfl
 
 @[simp] theorem ContinuousMap.pullbackSnd_comp_pullbackComm :
     (ContinuousMap.pullbackSnd g f).comp
-      (Homeomorph.pullbackComm f g : C(f.Pullback g, g.Pullback f)) =
+      (Homeomorph.pullbackComm f g).toContinuousMap =
       ContinuousMap.pullbackFst f g := by
   ext : 1; rfl
 
 @[simp] theorem ContinuousMap.pullbackComm_comp_pullbackComm :
-    (Homeomorph.pullbackComm g f : C(g.Pullback f, f.Pullback g)).comp
-      (Homeomorph.pullbackComm f g : C(f.Pullback g, g.Pullback f)) = .id (f.Pullback g) := by
+    (Homeomorph.pullbackComm g f).toContinuousMap.comp
+      (Homeomorph.pullbackComm f g).toContinuousMap = .id (f.Pullback g) := by
   ext : 1; rfl
+
+/-- The fibre product of `φ : X → Y` with the identity map of `Y` is `X`: `(x, y) ↦ x`, with
+inverse `x ↦ (x, φ x)`. The identity is the bundled `ContinuousMap.id Y`, as in fibre products of
+bundled maps. -/
+def Homeomorph.pullbackId [TopologicalSpace Y] (φ : C(X, Y)) :
+    Function.Pullback ⇑φ ⇑(ContinuousMap.id Y) ≃ₜ X where
+  toFun x := x.val.1
+  invFun x := ⟨(x, φ x), rfl⟩
+  left_inv x := Subtype.ext (Prod.ext rfl x.property)
+  right_inv _ := rfl
+  continuous_toFun := Function.Pullback.continuous_fst
+  continuous_invFun := (continuous_id.prodMk φ.continuous).subtype_mk _
+
+-- Neither this lemma nor the next one is `@[simp]`: `simp` would rewrite `⇑(ContinuousMap.id Y)`
+-- to `id` in the type of their left-hand sides.
+theorem Homeomorph.pullbackId_apply [TopologicalSpace Y] (φ : C(X, Y))
+    (x : Function.Pullback ⇑φ ⇑(ContinuousMap.id Y)) : Homeomorph.pullbackId φ x = x.val.1 :=
+  (rfl)
+
+theorem Homeomorph.coe_pullbackId_symm_apply [TopologicalSpace Y] (φ : C(X, Y)) (x : X) :
+    ((Homeomorph.pullbackId φ).symm x).val = (x, φ x) := (rfl)
 
 variable {f g} in
 /-- **Embeddings are stable under pullback.** If `f : X → Y` is an embedding and `g : Z → Y` is
@@ -392,3 +420,46 @@ theorem Topology.IsQuotientMap.of_comp_eq_comp {X X' Y Y' : Type*} [TopologicalS
   have hjs : IsClosed (j '' s) := hf.isCoinducing.isClosed_preimage.1 (himage ▸ hi _ hs)
   rw [← hji.preimage_image s]
   exact hjs.preimage hj
+
+/-- **Open maps are stable under inducing pullback.** Let `f : X → Y` be an open map and
+`j : Y' → Y` a continuous injection. Let `g : X' → Y'` lie over `f` through an inducing map
+`i : X' → X`, so `f ∘ i = j ∘ g`, whose range contains `f ⁻¹' range j`. Then `g` is an open map:
+the image under `g` of `i ⁻¹' U` is `j ⁻¹' (f '' U)`.
+
+The model case is the restriction of `f` over an arbitrary subset `C ⊆ Y`
+(`IsOpenMap.restrictPreimage`), with `i` and `j` the inclusions of `f ⁻¹' C` and `C`; unlike for
+quotient maps (`Topology.IsQuotientMap.of_comp_eq_comp`), no closedness is needed. -/
+theorem IsOpenMap.of_comp_eq_comp {X X' Y Y' : Type*} [TopologicalSpace X]
+    [TopologicalSpace X'] [TopologicalSpace Y] [TopologicalSpace Y'] {f : X → Y} {g : X' → Y'}
+    {i : X' → X} {j : Y' → Y} (hf : IsOpenMap f) (hi : IsInducing i) (hj : Continuous j)
+    (hji : Function.Injective j) (hcomm : f ∘ i = j ∘ g) (hrange : f ⁻¹' range j ⊆ range i) :
+    IsOpenMap g := by
+  intro s hs
+  obtain ⟨u, hu, rfl⟩ := hi.isOpen_iff.1 hs
+  have himage : g '' (i ⁻¹' u) = j ⁻¹' (f '' u) := by
+    ext y
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      exact ⟨i x, hx, congrFun hcomm x⟩
+    · rintro ⟨x, hx, hxy⟩
+      obtain ⟨x', rfl⟩ := hrange ⟨y, hxy.symm⟩
+      exact ⟨x', hx, hji ((congrFun hcomm x').symm.trans hxy)⟩
+  rw [himage]
+  exact (hf u hu).preimage hj
+
+namespace TauCeti
+
+/-- Two topologies induced by maps `σ : s → α` and `τ : s → β` coincide whenever convergence of
+filters on `s` to points under `σ` and `τ` are equivalent. -/
+theorem induced_eq_induced_of_tendsto_iff {s α β : Type*}
+    [TopologicalSpace α] [TopologicalSpace β] (σ : s → α) (τ : s → β)
+    (hiff : ∀ {l : Filter s} {x : s},
+      Filter.Tendsto σ l (𝓝 (σ x)) ↔ Filter.Tendsto τ l (𝓝 (τ x))) :
+    TopologicalSpace.induced σ inferInstance = TopologicalSpace.induced τ inferInstance := by
+  refine TopologicalSpace.ext_nhds fun x ↦ ?_
+  rw [nhds_induced, nhds_induced]
+  exact le_antisymm
+    (Filter.tendsto_iff_comap.mp (hiff.mp Filter.tendsto_comap))
+    (Filter.tendsto_iff_comap.mp (hiff.mpr Filter.tendsto_comap))
+
+end TauCeti

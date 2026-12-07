@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Matching.Dimer
 public import Mathlib.MeasureTheory.Constructions.Pi
-public import Mathlib.MeasureTheory.Measure.Dirac.Basic
+public import TauCeti.MeasureTheory.Measure.Dirac
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.MeasureTheory.Constructions.Cylinder.FullShift
 
@@ -69,7 +69,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set Function
+open MeasureTheory Set Function TauCeti
 open scoped ENNReal
 
 namespace SimpleGraph
@@ -148,24 +148,33 @@ theorem dimerPartitionFunction_congr (w : G.edgeSet → ℝ) {F : Finset G.edgeS
 
 variable (G) in
 /-- **The dimer Boltzmann law** `γ^w_F(· | ω)`: the measure on the completion set `Ω_F(ω)` with
-masses `w(ω' ∩ F) / Z^w_F(ω)` (Kenyon–Okounkov–Sheffield, *Dimers and amoebae*, §2.2.1). -/
+masses `w(ω' ∩ F) / Z^w_F(ω)` (Kenyon–Okounkov–Sheffield, *Dimers and amoebae*, §2.2.1), the
+finite Boltzmann measure `TauCeti.finiteBoltzmannMeasure` of `Ω_F(ω)` for the weight
+`w(· ∩ F)`. -/
 def dimerBoltzmann (w : G.edgeSet → ℝ) (F : Finset G.edgeSet) (ω : G.edgeSet → Bool) :
     Measure (G.edgeSet → Bool) :=
-  ∑ ω' ∈ (G.finite_dimerCompletionSet F ω).toFinset,
-    ENNReal.ofReal (G.dimerWeight w F ω' / G.dimerPartitionFunction w F ω) • Measure.dirac ω'
+  finiteBoltzmannMeasure (G.finite_dimerCompletionSet F ω) (G.dimerWeight w F)
 
 theorem dimerBoltzmann_def (w : G.edgeSet → ℝ) (F : Finset G.edgeSet) (ω : G.edgeSet → Bool) :
+    G.dimerBoltzmann w F ω =
+      finiteBoltzmannMeasure (G.finite_dimerCompletionSet F ω) (G.dimerWeight w F) :=
+  (rfl)
+
+/-- `γ^w_F(· | ω)` is the sum, over the completion set `Ω_F(ω)`, of the Dirac measures with
+masses `w(ω' ∩ F) / Z^w_F(ω)`. -/
+theorem dimerBoltzmann_eq_sum (w : G.edgeSet → ℝ) (F : Finset G.edgeSet)
+    (ω : G.edgeSet → Bool) :
     G.dimerBoltzmann w F ω = ∑ ω' ∈ (G.finite_dimerCompletionSet F ω).toFinset,
       ENNReal.ofReal (G.dimerWeight w F ω' / G.dimerPartitionFunction w F ω) •
-        Measure.dirac ω' :=
-  (rfl)
+        Measure.dirac ω' := by
+  rw [dimerBoltzmann_def, finiteBoltzmannMeasure_def, dimerPartitionFunction_def]
 
 /-- The Boltzmann law `γ^w_F(· | ω)` depends on `ω` only off `F`. -/
 theorem dimerBoltzmann_congr (w : G.edgeSet → ℝ) {F : Finset G.edgeSet}
     {ω₁ ω₂ : G.edgeSet → Bool} (h : ∀ e ∉ F, ω₁ e = ω₂ e) :
     G.dimerBoltzmann w F ω₁ = G.dimerBoltzmann w F ω₂ := by
   have h' := dimerCompletionSet_congr h
-  simp only [dimerBoltzmann_def, dimerPartitionFunction_def]
+  simp only [dimerBoltzmann_eq_sum, dimerPartitionFunction_def]
   congr 1 <;> simp only [h']
 
 theorem dimerPartitionFunction_pos {w : G.edgeSet → ℝ} (hw : ∀ e, 0 < w e)
@@ -190,33 +199,25 @@ theorem dimerBoltzmann_apply (w : G.edgeSet → ℝ) (F : Finset G.edgeSet) (ω 
     G.dimerBoltzmann w F ω s = ∑ ω' ∈ (G.finite_dimerCompletionSet F ω).toFinset,
       s.indicator (fun _ => ENNReal.ofReal
         (G.dimerWeight w F ω' / G.dimerPartitionFunction w F ω)) ω' := by
-  rw [dimerBoltzmann_def, FunLike.coe_sum, Finset.sum_apply]
+  rw [dimerBoltzmann_def, finiteBoltzmannMeasure_apply' _ _ hs, ← dimerPartitionFunction_def]
   refine Finset.sum_congr rfl fun ω' _ => ?_
-  rw [smul_apply, Measure.dirac_apply' _ hs, smul_eq_mul, ← indicator_const_mul]
-  simp only [Pi.one_apply, mul_one]
+  by_cases hω' : ω' ∈ s <;> simp [hω']
 
 /-- For a positive weight and a dimer configuration `ω`, `γ^w_F(· | ω)` is a probability
 measure. -/
 theorem isProbabilityMeasure_dimerBoltzmann {w : G.edgeSet → ℝ} (hw : ∀ e, 0 < w e)
     (F : Finset G.edgeSet) {ω : G.edgeSet → Bool} (hω : G.IsDimerConfiguration ω) :
     IsProbabilityMeasure (G.dimerBoltzmann w F ω) := by
-  constructor
-  have hZ := dimerPartitionFunction_pos hw F hω
-  rw [dimerBoltzmann_apply w F ω MeasurableSet.univ]
-  simp only [indicator_univ]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun ω' _ => div_nonneg (dimerWeight_pos hw F ω').le hZ.le,
-    sum_dimerWeight_div_dimerPartitionFunction hw F hω, ENNReal.ofReal_one]
+  rw [dimerBoltzmann_def]
+  exact isProbabilityMeasure_finiteBoltzmannMeasure _ (fun ω' _ => (dimerWeight_pos hw F ω').le)
+    (dimerPartitionFunction_pos hw F hω)
 
 /-- For `w ≡ 1` the Boltzmann law is uniform on the completion set. -/
 theorem dimerBoltzmann_one (F : Finset G.edgeSet) (ω : G.edgeSet → Bool) :
     G.dimerBoltzmann 1 F ω = ((G.finite_dimerCompletionSet F ω).toFinset.card : ℝ≥0∞)⁻¹ •
       ∑ ω' ∈ (G.finite_dimerCompletionSet F ω).toFinset, Measure.dirac ω' := by
-  rw [dimerBoltzmann_def, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun ω' _ => ?_
-  rw [dimerWeight_one, dimerPartitionFunction_def]
-  simp only [dimerWeight_one, Finset.sum_const, nsmul_eq_mul, mul_one]
-  rw [one_div, ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 (Finset.card_pos.2 ⟨ω', ‹_›⟩)),
-    ENNReal.ofReal_natCast]
+  rw [dimerBoltzmann_def, show G.dimerWeight 1 F = fun _ => 1 from funext (dimerWeight_one F)]
+  exact finiteBoltzmannMeasure_const _ one_ne_zero
 
 /-! ### Sums over configurations on `F` -/
 
@@ -324,7 +325,7 @@ theorem lintegral_dimerBoltzmann [Countable G.edgeSet] (w : G.edgeSet → ℝ) (
     (ω : G.edgeSet → Bool) (f : (G.edgeSet → Bool) → ℝ≥0∞) :
     ∫⁻ ω', f ω' ∂G.dimerBoltzmann w F ω = ∑ ω' ∈ (G.finite_dimerCompletionSet F ω).toFinset,
       ENNReal.ofReal (G.dimerWeight w F ω' / G.dimerPartitionFunction w F ω) * f ω' := by
-  rw [dimerBoltzmann_def, lintegral_finsetSum_measure]
+  rw [dimerBoltzmann_eq_sum, lintegral_finsetSum_measure]
   simp only [lintegral_smul_measure, lintegral_dirac, smul_eq_mul]
 
 /-- For `Λ ⊆ Δ` and `ω'` in the completion set of `ω` at `Δ`, resampling `Λ` inside the Boltzmann
@@ -563,7 +564,7 @@ theorem dimerBoltzmann_gaugeWeight (w : G.edgeSet → ℝ) {g : V → ℝ} (hg :
     G.dimerBoltzmann (G.gaugeWeight w g) F ω = G.dimerBoltzmann w F ω := by
   classical
   obtain h | ⟨ω₀, hω₀ω⟩ := (G.dimerCompletionSet F ω).eq_empty_or_nonempty
-  · simp only [dimerBoltzmann_def, (G.finite_dimerCompletionSet F ω).toFinset_eq_empty.2 h,
+  · simp only [dimerBoltzmann_eq_sum, (G.finite_dimerCompletionSet F ω).toFinset_eq_empty.2 h,
       Finset.sum_empty]
   obtain ⟨hω₀, hω₀ω⟩ := mem_dimerCompletionSet.1 hω₀ω
   simp only [dimerBoltzmann_congr _ fun e he => (hω₀ω e he).symm]
@@ -576,7 +577,7 @@ theorem dimerBoltzmann_gaugeWeight (w : G.edgeSet → ℝ) {g : V → ℝ} (hg :
       G.dimerPartitionFunction w F ω₀ * c := by
     rw [dimerPartitionFunction_def, dimerPartitionFunction_def, Finset.sum_mul]
     exact Finset.sum_congr rfl hweight
-  rw [dimerBoltzmann_def, dimerBoltzmann_def]
+  rw [dimerBoltzmann_eq_sum, dimerBoltzmann_eq_sum]
   refine Finset.sum_congr rfl fun ω' hω' => ?_
   rw [hweight ω' hω', hZ, mul_div_mul_right _ _ hc.ne']
 

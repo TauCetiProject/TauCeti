@@ -7,7 +7,14 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Module.Torsion.Free
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+public import TauCeti.Algebra.Ring.Involution
+import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Dimension.FinrankOne
 
 /-!
 # Isometry and similitude groups of a sesquilinear form
@@ -43,6 +50,11 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
 * `LinearMap.similitudeToLinearEquiv`, `LinearMap.similitudeMultiplier`: the action and the
   multiplier of a similitude, as group homomorphisms.
 * `LinearMap.isometryToSimilitude`: an isometry is a similitude of multiplier `1`.
+* `LinearMap.normOneSubgroupToIsometryGroup`: for a form `B : M →ₛₗ[σ] M →ₗ[R] N`, scalar
+  multiplication by the units `c` with `σ c * c = 1` (`TauCeti.normOneSubgroup σ`), as a
+  homomorphism into the isometry group.
+* `LinearMap.normOneSubgroupEquivIsometryGroup`: for a left-separating form on a line, the
+  isomorphism from the norm-one units onto the isometry group.
 * `LinearMap.skewAdjointAddSubgroup`: the endomorphisms `X` with `B (X x) y = -B x (X y)`, the
   infinitesimal counterpart of the isometry group.
 
@@ -52,10 +64,18 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
   multiplier `1`.
 * `LinearMap.isometryGroup_neg`, `LinearMap.similitudeGroup_neg`: the forms `B` and `-B` have the
   same isometries and the same similitudes.
+* `LinearMap.isometryGroup_smul`: the forms `B` and `c • B` have the same isometries for a unit `c`.
+* `LinearMap.isometryGroup_flip`: the forms `B` and `B.flip` have the same isometries.
+* `LinearMap.smulOfUnit_mem_isometryGroup`: multiplication by a unit `c` with `σ c * c = 1` is an
+  isometry of every form `B : M →ₛₗ[σ] M →ₗ[R] N`.
+* `LinearMap.SeparatingLeft.apply_self_ne_zero_of_finrank_eq_one`: on a line, a left-separating
+  form does not vanish on a nonzero vector.
 * `LinearMap.similitudeToLinearEquiv_injective`: for a nonzero form, with multipliers in a
   cancellative ring acting on `N` without torsion, a similitude is determined by its action.
 * `LinearMap.similitudeMultiplier_surjective_of_eq_zero`: for the zero form every unit is a
   multiplier.
+* `LinearMap.neg_mem_isometryGroup`: negation is an isometry of every form.
+* `LinearMap.mem_skewAdjointAddSubgroup_iff_basis`: skew-adjointness can be checked on a basis.
 
 For a bilinear form `B : LinearMap.BilinForm R M`, the module
 `TauCeti.LinearAlgebra.BilinearForm.Isometry` develops an API for `B.isometryGroup` specific to
@@ -100,6 +120,57 @@ theorem mem_isometryGroup_iff {e : M ≃ₗ[R] M} :
 theorem isometryGroup_map_app (e : B.isometryGroup) (x y : M) :
     B ((e : M ≃ₗ[R] M) x) ((e : M ≃ₗ[R] M) y) = B x y :=
   e.property x y
+
+/-- Exchanging the two arguments of a form does not change its isometry group. -/
+@[simp]
+theorem isometryGroup_flip : B.flip.isometryGroup = B.isometryGroup := by
+  ext e
+  simp only [mem_isometryGroup_iff, flip_apply]
+  exact forall_comm
+
+section SMul
+
+variable {S : Type*} [Monoid S] [DistribMulAction S N] [SMulCommClass R S N]
+
+/-- An isometry of `B` is an isometry of every scalar multiple `c • B`. -/
+theorem isometryGroup_le_isometryGroup_smul (c : S) : B.isometryGroup ≤ (c • B).isometryGroup :=
+  fun e he x y ↦ by simp only [LinearMap.smul_apply, he x y]
+
+/-- Multiplying a form by a unit does not change its isometry group. -/
+@[simp]
+theorem isometryGroup_smul {c : S} (hc : IsUnit c) : (c • B).isometryGroup = B.isometryGroup :=
+  le_antisymm
+    (fun e he x y ↦ hc.smul_left_cancel.mp (by simpa only [LinearMap.smul_apply] using he x y))
+    (B.isometryGroup_le_isometryGroup_smul c)
+
+end SMul
+
+/-! ### Scalar multiplication by norm-one units -/
+
+section NormOne
+
+variable {σ : R →+* R} (B : M →ₛₗ[σ] M →ₗ[R] N)
+
+/-- Multiplication by a unit `c` with `σ c * c = 1` is an isometry of a `σ`-sesquilinear form. -/
+theorem smulOfUnit_mem_isometryGroup {c : Rˣ} (hc : c ∈ TauCeti.normOneSubgroup σ) :
+    LinearEquiv.smulOfUnit c ∈ B.isometryGroup :=
+  mem_isometryGroup_iff.2 fun x y ↦ by
+    simp [smul_smul, mul_comm _ (σ _), TauCeti.mem_normOneSubgroup.1 hc]
+
+/-- Scalar multiplication by the units `c` with `σ c * c = 1`, as a homomorphism into the
+isometry group of a `σ`-sesquilinear form. -/
+def normOneSubgroupToIsometryGroup : TauCeti.normOneSubgroup σ →* B.isometryGroup where
+  toFun c := ⟨LinearEquiv.smulOfUnit c, B.smulOfUnit_mem_isometryGroup c.property⟩
+  map_one' := by ext; simp
+  map_mul' a b := by ext; simp [smul_smul, mul_comm]
+
+/-- `normOneSubgroupToIsometryGroup` multiplies by the unit. -/
+@[simp]
+theorem coe_normOneSubgroupToIsometryGroup_apply (c : TauCeti.normOneSubgroup σ) (x : M) :
+    ((B.normOneSubgroupToIsometryGroup c : M ≃ₗ[R] M) : M → M) x = ((c : Rˣ) : R) • x := by
+  simp [normOneSubgroupToIsometryGroup]
+
+end NormOne
 
 /-! ### The similitude group -/
 
@@ -250,5 +321,83 @@ variable {B} in
 @[simp]
 theorem mem_skewAdjointAddSubgroup_iff {X : M →ₗ[R] M} :
     X ∈ B.skewAdjointAddSubgroup ↔ ∀ x y, B (X x) y = -B x (X y) := Iff.rfl
+
+/-! ### Negation -/
+
+/-- Negation `x ↦ -x` is an isometry of every sesquilinear form. -/
+theorem neg_mem_isometryGroup : LinearEquiv.neg R ∈ B.isometryGroup :=
+  mem_isometryGroup_iff.mpr fun x y ↦ by simp
+
+variable {B} in
+/-- An endomorphism is skew-adjoint exactly when it is so on a basis. -/
+theorem mem_skewAdjointAddSubgroup_iff_basis {ι : Type*} (b : Module.Basis ι R M)
+    {X : M →ₗ[R] M} :
+    X ∈ B.skewAdjointAddSubgroup ↔ ∀ i j, B (X (b i)) (b j) = -B (b i) (X (b j)) := by
+  refine ⟨fun h i j ↦ h _ _, fun h x y ↦ ?_⟩
+  have : B.comp X = -B.compl₂ X := Module.Basis.ext b fun i ↦ Module.Basis.ext b fun j ↦ by
+    simpa using h i j
+  simpa using LinearMap.congr_fun₂ this x y
+
+end LinearMap
+
+/-! ### The isometry group of a line -/
+
+namespace LinearMap
+
+open Module
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}
+
+/-- On a line, a left-separating sesquilinear form does not vanish on a nonzero vector. -/
+theorem SeparatingLeft.apply_self_ne_zero_of_finrank_eq_one {B : V →ₛₗ[σ] V →ₗ[K] K}
+    (hB : B.SeparatingLeft) (hV : finrank K V = 1) {v : V} (hv : v ≠ 0) : B v v ≠ 0 :=
+  TauCeti.apply_ne_zero_of_finrank_eq_one hV (f := B v)
+    (fun h ↦ hv (hB v fun w ↦ by simp [h])) hv
+
+variable (B : V →ₛₗ[σ] V →ₗ[K] K)
+
+/-- **The isometry group of a line.** For a left-separating `σ`-sesquilinear form on a space of
+dimension one, scalar multiplication identifies the norm-one units `{c | σ c * c = 1}` with the
+isometry group. For a signed hermitian line this is its unitary group. -/
+noncomputable def normOneSubgroupEquivIsometryGroup (hB : B.SeparatingLeft)
+    (hV : finrank K V = 1) : TauCeti.normOneSubgroup σ ≃* B.isometryGroup :=
+  MulEquiv.ofBijective B.normOneSubgroupToIsometryGroup <| by
+    have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
+    obtain ⟨v, hv⟩ := exists_ne (0 : V)
+    refine ⟨fun a b hab ↦ ?_, fun e ↦ ?_⟩
+    · have := congrArg (fun e : B.isometryGroup ↦ (e : V ≃ₗ[K] V) v) hab
+      simp only [coe_normOneSubgroupToIsometryGroup_apply] at this
+      exact Subtype.ext (Units.ext (smul_left_injective K hv this))
+    obtain ⟨c, hc, -⟩ := existsUnique_eq_smul_id_of_finrank_eq_one hV
+      (e : V ≃ₗ[K] V).toLinearMap
+    have he (w : V) : (e : V ≃ₗ[K] V) w = c • w := by simpa using LinearMap.congr_fun hc w
+    have hc₀ : c ≠ 0 := by
+      rintro rfl
+      exact hv ((e : V ≃ₗ[K] V).map_eq_zero_iff.1 (by rw [he, zero_smul]))
+    have hnorm : σ c * c = 1 := by
+      have h := mem_isometryGroup_iff.1 e.property v v
+      simp only [he, map_smulₛₗ, LinearMap.smul_apply, RingHom.id_apply, smul_eq_mul] at h
+      have h2 : (σ c * c - 1) * B v v = 0 := by linear_combination h
+      exact sub_eq_zero.1 ((mul_eq_zero.1 h2).resolve_right
+        (hB.apply_self_ne_zero_of_finrank_eq_one hV hv))
+    refine ⟨⟨Units.mk0 c hc₀, TauCeti.mem_normOneSubgroup.2 hnorm⟩,
+      Subtype.ext (LinearEquiv.ext fun w ↦ ?_)⟩
+    rw [coe_normOneSubgroupToIsometryGroup_apply, he, Units.val_mk0]
+
+/-- `normOneSubgroupEquivIsometryGroup` is scalar multiplication by the norm-one unit. -/
+@[simp]
+theorem normOneSubgroupEquivIsometryGroup_apply (hB : B.SeparatingLeft) (hV : finrank K V = 1)
+    (c : TauCeti.normOneSubgroup σ) :
+    B.normOneSubgroupEquivIsometryGroup hB hV c = B.normOneSubgroupToIsometryGroup c := by
+  rw [normOneSubgroupEquivIsometryGroup, MulEquiv.ofBijective_apply]
+
+/-- The inverse of `normOneSubgroupEquivIsometryGroup` sends an isometry of a line to the scalar
+by which it acts. -/
+theorem normOneSubgroupEquivIsometryGroup_symm_apply_smul (hB : B.SeparatingLeft)
+    (hV : finrank K V = 1) (e : B.isometryGroup) (x : V) :
+    (((B.normOneSubgroupEquivIsometryGroup hB hV).symm e : Kˣ) : K) • x =
+      (e : V ≃ₗ[K] V) x := by
+  conv_rhs => rw [← (B.normOneSubgroupEquivIsometryGroup hB hV).apply_symm_apply e]
+  rw [normOneSubgroupEquivIsometryGroup_apply, coe_normOneSubgroupToIsometryGroup_apply]
 
 end LinearMap

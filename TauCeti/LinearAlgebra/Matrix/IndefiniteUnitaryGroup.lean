@@ -8,11 +8,12 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Lie.Orthogonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
@@ -54,7 +55,9 @@ The basic structure of these groups is recorded here.
 * Over a field of characteristic zero, the centre of `U(p, q)` is the group of unit scalars
   `λ • 1` with `star λ * λ = 1`. The proof uses the reflections
   `1 - (2 / ⟨v, v⟩) • vecMulVec v (star v ᵥ* A)` in the non-isotropic vectors `v`, which lie in
-  `unitaryGroupOf A` for every Hermitian invertible `A` (`Matrix.unitaryGroupOf.reflection`): a
+  `unitaryGroupOf A` for every Hermitian `A` (`Matrix.unitaryGroupOf.reflection`, defined in
+  `TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection` for every vector, as the
+  identity at isotropic vectors): a
   central element commutes with the rank-one matrices `vecMulVec v (star v ᵥ* A)`, and for `A = J`
   testing this on the vectors `eₖ` and `eᵢ + 2 eₖ` forces it to be scalar.
 
@@ -65,8 +68,6 @@ The basic structure of these groups is recorded here.
   `g ↦ b⁻¹ g b` from `unitaryGroupOf A` onto `unitaryGroupOf A'`.
 * `Matrix.unitaryGroupOf.transport`: for such `b` and `a b ∈ unitaryGroupOf A'`, the bijection
   `g ↦ a g b` from `unitaryGroupOf A` onto `unitaryGroupOf A'`.
-* `Matrix.unitaryGroupOf.reflection`: the reflection in a non-isotropic vector, for a Hermitian
-  invertible Gram matrix `A`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup p q R`: the group `U(p, q)` of invertible matrices
   preserving the Hermitian form of Gram matrix `diag(1, …, 1, -1, …, -1)`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.fromBlocksHom`: the block-diagonal embedding of
@@ -75,7 +76,8 @@ The basic structure of these groups is recorded here.
 ## Main results
 
 * `Matrix.mem_unitaryGroupOf_iff_forall_dotProduct`: membership as preservation of the
-  form.
+  form; `Matrix.dotProduct_mulVec_inv_mulVec_of_mulVec_eq`: an isometry fixing `v` fixes
+  `⟨v, ·⟩` along its inverse.
 * `Matrix.specialIsometryGroup_starRingEnd_eq_comap_unitaryGroupOf`: the determinant-one elements
   of `unitaryGroupOf A` are the special isometry group of the form.
 * `Matrix.mem_unitaryGroupOf_iff'`: membership as the equation `g * A⁻¹ * star g = A⁻¹`.
@@ -133,6 +135,16 @@ theorem mem_unitaryGroupOf_iff_forall_dotProduct {g : GL n R} :
   ext i j
   simpa [mulVec_single_one, Pi.star_single] using h (Pi.single i 1) (Pi.single j 1)
 
+/-- An isometry `g` of the form that fixes `v` leaves `⟨v, ·⟩` unchanged along `g⁻¹`:
+`⟨v, g⁻¹ w⟩ = ⟨v, w⟩`, where `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/
+theorem dotProduct_mulVec_inv_mulVec_of_mulVec_eq {g : GL n R} (hg : g ∈ unitaryGroupOf A)
+    {v : n → R} (hv : (g : Matrix n n R) *ᵥ v = v) (w : n → R) :
+    star v ⬝ᵥ A *ᵥ (((g⁻¹ : GL n R) : Matrix n n R) *ᵥ w) = star v ⬝ᵥ A *ᵥ w := by
+  -- Apply the isometry `g` to the pair `(v, g⁻¹ w)`.
+  have key := mem_unitaryGroupOf_iff_forall_dotProduct.1 hg v (((g⁻¹ : GL n R) : Matrix n n R) *ᵥ w)
+  rw [hv, GeneralLinearGroup.mulVec_inv_mulVec] at key
+  exact key.symm
+
 /-- The determinant-one elements of `unitaryGroupOf A` form Tau Ceti's special isometry group
 `Matrix.specialIsometryGroup A (starRingEnd R)` of the `star`-sesquilinear form: the two defining
 equations agree, since `star g = (g.map star)ᵀ`. -/
@@ -140,10 +152,8 @@ theorem specialIsometryGroup_starRingEnd_eq_comap_unitaryGroupOf :
     A.specialIsometryGroup (starRingEnd R) =
       (unitaryGroupOf A).comap SpecialLinearGroup.toGL :=
   Subgroup.ext fun g => by
-    have h : ((g : Matrix n n R).map (starRingEnd R))ᵀ = star (g : Matrix n n R) := by
-      ext; simp [starRingEnd_apply]
     rw [mem_specialIsometryGroup_iff, Subgroup.mem_comap, mem_unitaryGroupOf_iff,
-      SpecialLinearGroup.coe_GL_coe_matrix, h]
+      SpecialLinearGroup.coe_GL_coe_matrix, transpose_map_starRingEnd, ← star_eq_conjTranspose]
 
 /-- For invertible `A`, membership in `unitaryGroupOf A` is equivalent to the equation
 `g * A⁻¹ * star g = A⁻¹`. -/
@@ -331,92 +341,30 @@ section Field
 
 variable {K : Type*} [Field K] [StarRing K] {A : Matrix n n K}
 
-/-- For Hermitian `A`, the reflection matrix `1 - (2 / ⟨v, v⟩) • v (star v ᵥ* A)` preserves the
-form. -/
-private theorem star_reflectionMatrix_mul_mul (hA : A.IsHermitian) {v : n → K}
-    (hv : star v ⬝ᵥ A *ᵥ v ≠ 0) :
-    star (1 - (2 / (star v ⬝ᵥ A *ᵥ v)) • vecMulVec v (star v ᵥ* A)) * A *
-      (1 - (2 / (star v ⬝ᵥ A *ᵥ v)) • vecMulVec v (star v ᵥ* A)) = A := by
-  set c := star v ⬝ᵥ A *ᵥ v
-  set S := vecMulVec (A *ᵥ v) (star v ᵥ* A)
-  have hstar : star (vecMulVec v (star v ᵥ* A)) = vecMulVec (A *ᵥ v) (star v) := by
-    rw [star_eq_conjTranspose, conjTranspose_vecMulVec, star_vecMul, star_star, hA.eq]
-  have ha : star (2 / c) = 2 / c := by
-    rw [star_div₀, star_ofNat, hA.star_dotProduct_mulVec_comm]
-  have hNS : star (vecMulVec v (star v ᵥ* A)) * A = S := by
-    rw [hstar, vecMulVec_mul]
-  have hSN : A * vecMulVec v (star v ᵥ* A) = S := by
-    rw [mul_vecMulVec]
-  have hSNN : S * vecMulVec v (star v ᵥ* A) = c • S := by
-    rw [vecMulVec_mul_vecMulVec, ← dotProduct_mulVec, vecMulVec_smul]
-  rw [star_sub, star_one, star_smul, ha]
-  simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul,
-    hNS, hSN, hSNN, smul_smul]
-  have h2 : 2 / c * (2 / c * c) = 2 / c + 2 / c := by
-    field_simp
-    ring
-  rw [h2, add_smul]
-  abel
-
 namespace unitaryGroupOf
 
-/-- **The reflection in a non-isotropic vector**, for a Hermitian invertible Gram matrix `A`. For
-`v` with `⟨v, v⟩ ≠ 0`, the element `1 - (2 / ⟨v, v⟩) • v (star v ᵥ* A)` of `unitaryGroupOf A`,
-which sends `v` to `-v` (`reflection_mulVec_self`) and fixes the vectors orthogonal to `v` for the
-form (`reflection_mulVec_of_dotProduct_eq_zero`). -/
-noncomputable def reflection (hA : A.IsHermitian) (hA' : IsUnit A) (v : n → K)
-    (hv : star v ⬝ᵥ A *ᵥ v ≠ 0) : unitaryGroupOf A :=
-  ofMatrix hA' _ (star_reflectionMatrix_mul_mul hA hv)
-
-@[simp]
-theorem val_reflection (hA : A.IsHermitian) (hA' : IsUnit A) (v : n → K)
-    (hv : star v ⬝ᵥ A *ᵥ v ≠ 0) :
-    ((reflection hA hA' v hv : GL n K) : Matrix n n K) =
-      1 - (2 / (star v ⬝ᵥ A *ᵥ v)) • vecMulVec v (star v ᵥ* A) :=
-  val_ofMatrix _ _ _
-
-/-- The reflection in `v` sends `x` to `x - (2 ⟨v, x⟩ / ⟨v, v⟩) v`. -/
-theorem reflection_mulVec (hA : A.IsHermitian) (hA' : IsUnit A) (v : n → K)
-    (hv : star v ⬝ᵥ A *ᵥ v ≠ 0) (x : n → K) :
-    ((reflection hA hA' v hv : GL n K) : Matrix n n K) *ᵥ x =
-      x - (2 / (star v ⬝ᵥ A *ᵥ v) * (star v ⬝ᵥ A *ᵥ x)) • v := by
-  simp [sub_mulVec, smul_mulVec, vecMulVec_mulVec, ← dotProduct_mulVec, smul_smul]
-
-/-- The reflection in `v` sends `v` to `-v`. -/
-theorem reflection_mulVec_self (hA : A.IsHermitian) (hA' : IsUnit A) (v : n → K)
-    (hv : star v ⬝ᵥ A *ᵥ v ≠ 0) :
-    ((reflection hA hA' v hv : GL n K) : Matrix n n K) *ᵥ v = -v := by
-  simp [sub_mulVec, smul_mulVec, vecMulVec_mulVec, ← dotProduct_mulVec, smul_smul,
-    div_mul_cancel₀ _ hv, two_smul]
-
-/-- The reflection in `v` fixes every vector `w` orthogonal to `v` for the form. -/
-theorem reflection_mulVec_of_dotProduct_eq_zero (hA : A.IsHermitian) (hA' : IsUnit A) (v : n → K)
-    (hv : star v ⬝ᵥ A *ᵥ v ≠ 0) {w : n → K} (hw : star v ⬝ᵥ A *ᵥ w = 0) :
-    ((reflection hA hA' v hv : GL n K) : Matrix n n K) *ᵥ w = w := by
-  simp [sub_mulVec, smul_mulVec, vecMulVec_mulVec, ← dotProduct_mulVec, hw]
-
-/-- For a Hermitian invertible Gram matrix `A`, an element of the centre of `unitaryGroupOf A`
+/-- For a Hermitian Gram matrix `A`, an element of the centre of `unitaryGroupOf A`
 commutes with the rank-one matrix `v (star v ᵥ* A)` of every non-isotropic vector `v`, since it
 commutes with the reflection in `v`. -/
 private theorem mul_vecMulVec_eq_of_mem_center [NeZero (2 : K)] (hA : A.IsHermitian)
-    (hA' : IsUnit A) {g : unitaryGroupOf A} (hg : g ∈ Subgroup.center (unitaryGroupOf A))
+    {g : unitaryGroupOf A} (hg : g ∈ Subgroup.center (unitaryGroupOf A))
     {v : n → K} (hv : star v ⬝ᵥ A *ᵥ v ≠ 0) :
     ((g : GL n K) : Matrix n n K) * vecMulVec v (star v ᵥ* A) =
       vecMulVec v (star v ᵥ* A) * (g : GL n K) := by
   have h := congrArg (fun x : unitaryGroupOf A => ((x : GL n K) : Matrix n n K))
-    (Subgroup.mem_center_iff.mp hg (reflection hA hA' v hv))
+    (Subgroup.mem_center_iff.mp hg (reflection hA v))
   simp only [Subgroup.coe_mul, Units.val_mul, val_reflection, sub_mul, mul_sub, Matrix.one_mul,
     Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul, sub_right_inj] at h
   exact (smul_right_injective _ (div_ne_zero two_ne_zero hv) h).symm
 
 /-- The entry `(i, k)` of `g * v (star v ᵥ* A) = v (star v ᵥ* A) * g`. -/
 private theorem mulVec_apply_mul_eq_of_mem_center [NeZero (2 : K)] (hA : A.IsHermitian)
-    (hA' : IsUnit A) {g : unitaryGroupOf A} (hg : g ∈ Subgroup.center (unitaryGroupOf A))
+    {g : unitaryGroupOf A} (hg : g ∈ Subgroup.center (unitaryGroupOf A))
     {v : n → K} (hv : star v ⬝ᵥ A *ᵥ v ≠ 0) (i k : n) :
     (((g : GL n K) : Matrix n n K) *ᵥ v) i * (star v ᵥ* A) k =
       v i * (star v ᵥ* A ᵥ* ((g : GL n K) : Matrix n n K)) k := by
   simpa [mul_vecMulVec, vecMulVec_mul, vecMulVec_apply] using
-    congrFun (congrFun (mul_vecMulVec_eq_of_mem_center hA hA' hg hv) i) k
+    congrFun (congrFun (mul_vecMulVec_eq_of_mem_center hA hg hv) i) k
 
 end unitaryGroupOf
 
@@ -477,6 +425,16 @@ theorem star_diagonal_mul_indefiniteDiagonal_mul_diagonal_eq_iff {d : p ⊕ q �
   rcases i with i | i <;> simp [neg_eq_iff_eq_neg]
 
 namespace indefiniteUnitaryGroup
+
+/-- The identity element of the indefinite unitary group has the identity matrix. -/
+theorem val_one :
+    ((1 : indefiniteUnitaryGroup p q R).val : Matrix (p ⊕ q) (p ⊕ q) R) = 1 := by
+  rw [Subgroup.coe_one, GeneralLinearGroup.coe_one]
+
+/-- Multiplication in the indefinite unitary group is matrix multiplication on the values. -/
+theorem val_mul (g h : indefiniteUnitaryGroup p q R) :
+    ((g * h).val : Matrix (p ⊕ q) (p ⊕ q) R) = (g.val : Matrix (p ⊕ q) (p ⊕ q) R) * h.val := by
+  rw [Subgroup.coe_mul, GeneralLinearGroup.coe_mul]
 
 variable (p q R) in
 /-- The **block-diagonal embedding** `(A, D) ↦ diag(A, D)` of `U(p) × U(q)` in `U(p, q)`. Its
@@ -586,7 +544,7 @@ private theorem apply_eq_zero_of_mem_center {g : indefiniteUnitaryGroup p q K}
     simpa [Pi.single_star, mulVec_single_one, single_one_dotProduct] using
       indefiniteDiagonal_apply_self_ne_zero k
   have h := unitaryGroupOf.mulVec_apply_mul_eq_of_mem_center isHermitian_indefiniteDiagonal
-    isUnit_indefiniteDiagonal hg hv i k
+    hg hv i k
   simp only [mulVec_single, MulOpposite.op_one, Pi.smul_apply, col_apply, one_smul,
     Pi.star_single, star_one, single_vecMul, row_apply, smul_eq_mul, one_mul, ne_eq, hik,
     not_false_eq_true, Pi.single_eq_of_ne, zero_mul, mul_eq_zero] at h
@@ -628,7 +586,7 @@ private theorem apply_self_eq_of_mem_center {g : indefiniteUnitaryGroup p q K}
     rcases indefiniteDiagonal_apply_self_eq_one_or_eq_neg_one (p := p) (q := q) (R := K) k
       with h2 | h2 <;> rw [h1, h2] <;> norm_num
   have h := unitaryGroupOf.mulVec_apply_mul_eq_of_mem_center isHermitian_indefiniteDiagonal
-    isUnit_indefiniteDiagonal hg hv i k
+    hg hv i k
   rw [eq_diagonal_of_mem_center hg, mulVec_diagonal, vecMul_diagonal, hsv,
     vecMul_indefiniteDiagonal_apply, hvi, hvk] at h
   apply mul_right_cancel₀ (mul_ne_zero two_ne_zero (indefiniteDiagonal_apply_self_ne_zero k))

@@ -34,6 +34,7 @@ The main results are:
   at order `1`;
 * `TauCeti.jetTruncate_jetCoordChange`: naturality with respect to jet truncation `jetTruncate`;
 * `TauCeti.jetCoordChange_iteratedFDeriv`: the higher-order chain rule on `C^r` local sections;
+* `TauCeti.jetCoordChange_clm_apply_zero`: a fibre-linear coordinate change fixes the zero jet;
 * `TauCeti.jetCoordChange_id`, `TauCeti.jetCoordChange_comp`, `TauCeti.jetCoordChange_inverse`:
   identity, cocycle, and local germ-inverse laws for arbitrary jet tuples;
 * `TauCeti.jetCoordChange_comp_perm`: preservation of slot symmetry over any nontrivially normed
@@ -271,6 +272,19 @@ theorem jetCoordChange_iteratedFDeriv {r : ℕ} {h : E' → E} {g : E' × F → 
   exact FormalMultilinearSeries.taylorComp_congr
     (fun _ hm ↦ jetFTaylorSeries_iteratedFDeriv r s (h x) (hm.trans (hk.trans hi_le)))
     (fun _ _ _ ↦ rfl)
+
+/-- A fibre-linear change of coordinates `(z, v) ↦ g z v` sends the zero jet to zero, as soon as
+`h` and `g` are `C^r` at `x`. -/
+theorem jetCoordChange_clm_apply_zero {r : ℕ} {h : E' → E} {g : E' → F →L[𝕜] G} {x : E'}
+    (hh : ContDiffAt 𝕜 r h x) (hg : ContDiffAt 𝕜 r g x) :
+    jetCoordChange r h (fun p : E' × F ↦ g p.1 p.2) x
+      (0 : (i : Fin (r + 1)) → E [×i.val]→L[𝕜] F) = 0 := by
+  -- The zero jet is the jet of the zero function, which `(z, v) ↦ g z v` sends to zero.
+  have h0 := jetCoordChange_iteratedFDeriv (s := (0 : E → F)) hh contDiffAt_const
+    ((hg.comp _ contDiffAt_fst).clm_apply contDiffAt_snd)
+  simp only [iteratedFDeriv_zero, iteratedFDeriv_fun_zero, Pi.zero_apply, Function.comp_apply,
+    map_zero] at h0
+  exact h0
 
 /-- Identity base and fibre coordinate changes act as the identity on all `r`-jet tuples. -/
 @[simp]

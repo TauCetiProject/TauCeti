@@ -45,6 +45,9 @@ No measure is used, so the construction works over every coefficient ring.
 * `TauCeti.PermutationHecke.one_apply`, `TauCeti.PermutationHecke.algebraMap_apply`,
   `TauCeti.PermutationHecke.toIntertwiningMapAlgEquiv`: for finitely many orbits, the unit, the
   scalar matrices and the algebra isomorphism with `End_G(A[S])`.
+* `TauCeti.PermutationHecke.instModuleMonoidAlgebra`: for finitely many orbits, `A[S]` as a left
+  `Fun_G(S × S, A)`-module (`TauCeti.PermutationHecke.smul_def`), the action commuting with that
+  of `G` (`TauCeti.PermutationHecke.ofMulAction_smul_comm`).
 
 ## References
 
@@ -450,6 +453,32 @@ theorem toIntertwiningMapAlgEquiv_symm_apply
     ((toIntertwiningMapAlgEquiv G S A).symm φ : S × S → A) (t, s) =
       (φ (MonoidAlgebra.single s 1)).coeff t := by
   rw [(toIntertwiningMapAlgEquiv G S A).symm_apply_eq.mpr (toIntertwiningMap_matrix φ).symm]
+
+/-- `A[S]` is a left module over `Fun_G(S × S, A)`, acting by the intertwining maps
+`toIntertwiningMap`: `h` sends the basis vector `s` to `Σ_t h(t, s) t`. -/
+instance instModuleMonoidAlgebra : Module (permutationHeckeModule G S A) (MonoidAlgebra A S) :=
+  Module.compHom _
+    ({ toFun h := (toIntertwiningMap G S A h).toLinearMap
+       map_one' := congrArg Representation.IntertwiningMap.toLinearMap toIntertwiningMap_one
+       map_mul' h₁ h₂ :=
+         congrArg Representation.IntertwiningMap.toLinearMap (toIntertwiningMap_mul h₁ h₂)
+       map_zero' := congrArg Representation.IntertwiningMap.toLinearMap (map_zero _)
+       map_add' h₁ h₂ :=
+         congrArg Representation.IntertwiningMap.toLinearMap (map_add _ h₁ h₂) } :
+      permutationHeckeModule G S A →+* Module.End A (MonoidAlgebra A S))
+
+/-- An element of `Fun_G(S × S, A)` acts on `A[S]` by `toIntertwiningMap`. -/
+theorem smul_def (h : permutationHeckeModule G S A) (f : MonoidAlgebra A S) :
+    h • f = toIntertwiningMap G S A h f :=
+  (rfl)
+
+instance : IsScalarTower A (permutationHeckeModule G S A) (MonoidAlgebra A S) :=
+  ⟨fun c h f ↦ by simp [smul_def]⟩
+
+/-- The action of `Fun_G(S × S, A)` on `A[S]` commutes with the permutation action of `G`. -/
+theorem ofMulAction_smul_comm (g : G) (h : permutationHeckeModule G S A) (f : MonoidAlgebra A S) :
+    Representation.ofMulAction A G S g (h • f) = h • Representation.ofMulAction A G S g f :=
+  (Representation.IntertwiningMap.isIntertwining _ _ (toIntertwiningMap G S A h) g f).symm
 
 end FiniteOrbits
 

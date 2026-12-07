@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+import Mathlib.Topology.Instances.Matrix
 import TauCeti.Algebra.Algebra.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
@@ -50,10 +51,20 @@ it contains `d Rⁿ` and is contained in `d⁻¹ Rⁿ`.
   `ψ : K → 𝔸_f/Ô` is `y ↦ [h y]` for a single finite adele `h`.
 * `LinearMap.exists_eq_mulVecQuotient`: if every local integer ring is compact, every `R`-linear
   map `Kⁿ → T_m` is `mulVecQuotient h` for a matrix `h` over `𝔸_f`.
+* `IsDedekindDomain.FiniteAdeleRing.mk_comp_eq_zero_iff`,
+  `Matrix.GeneralLinearGroup.torsionClass_eq_mk_comp`: the class of a vector of `𝔸_fⁿ` vanishes
+  exactly when the vector is integral, and `[y]_g` is the class of `g⁻¹ y`.
 * `Matrix.GeneralLinearGroup.torsionClass_surjective`: every class in `T_n` is a torsion class.
+* `Matrix.GeneralLinearGroup.mem_of_forall_torsionClass_mem`: a closed condition on `𝔸_fⁿ` that
+  holds at `g⁻¹ y` for every `y ∈ Kⁿ` with `[y]_g` in a set `S` of classes holds at every vector
+  whose class lies in `S`, as the vectors `g⁻¹ y` are dense.
 * `Matrix.GeneralLinearGroup.fg_frameLattice`,
   `Matrix.GeneralLinearGroup.span_frameLattice_eq_top`: `Kⁿ ∩ g Ôⁿ` is finitely generated and
   spans `Kⁿ`.
+* `Matrix.GeneralLinearGroup.mulVec_mem_frameLattice`: `z ∈ M_n(K)` carries `Kⁿ ∩ g Ôⁿ` into
+  `Kⁿ ∩ g' Ôⁿ` when `g'⁻¹ z g` is integral; in particular
+  `Matrix.GeneralLinearGroup.frameLattice_le_frameLattice_mul`: `Kⁿ ∩ g Ôⁿ ⊆ Kⁿ ∩ g h Ôⁿ` when
+  `h⁻¹` is integral.
 * `Matrix.GeneralLinearGroup.torsionClass_map_mul_mulVec`,
   `Matrix.GeneralLinearGroup.mulVec_mem_frameLattice_map_mul_iff`: change of rational basis,
   `[z y]_{z g} = [y]_g` for `z ∈ GL_n(K)`.
@@ -62,7 +73,11 @@ it contains `d Rⁿ` and is contained in `d⁻¹ Rⁿ`.
 
 * the folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207 (`New.AdelicTorsion`,
-  `New.Variety.exists_matrix_torsionClass_eq`).
+  `New.Variety.exists_matrix_torsionClass_eq`, `New.torsionClass_mulVec_eq_zero`,
+  `New.Variety.realVecAction_mem_frameLattice`; the density argument of
+  `Matrix.GeneralLinearGroup.mem_of_forall_torsionClass_mem` follows the proof of
+  `New.ThetaTori.PeriodMap.dualLattice_inf_latticeOver_top` in
+  `Lib/Shimura/ThetaModuli/PELThetaTori.lean`).
 -/
 
 public section
@@ -86,6 +101,13 @@ def adelicTorsionEquiv (n : Type*) : (n → K ⧸ (1 : Submodule R K)) ≃ₗ[R]
 theorem adelicTorsionEquiv_apply {n : Type*} (y : n → K ⧸ (1 : Submodule R K)) (i : n) :
     adelicTorsionEquiv R K n y i = quotientEquivQuotientIntegralAdeles R K (y i) :=
   (rfl)
+
+/-- The class of a vector of `𝔸_fⁿ` in `(𝔸_f/Ô)ⁿ` vanishes exactly when the vector is
+integral. -/
+theorem mk_comp_eq_zero_iff {n : Type*} {z : n → FiniteAdeleRing R K} :
+    Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ z = 0 ↔
+      ∀ i, z i ∈ integralAdeles R K := by
+  simp [funext_iff, Submodule.Quotient.mk_eq_zero]
 
 /-- The `R`-linear map `K → 𝔸_f/Ô`, `y ↦ [h y]`, of a finite adele `h`. -/
 private def mulMkQ (h : FiniteAdeleRing R K) : K →ₗ[R] AdeleQuotient R K :=
@@ -211,6 +233,12 @@ theorem torsionClass_apply (g : GL n (FiniteAdeleRing R K)) (y : n → K) (i : n
       (((↑g⁻¹ : Matrix n n (FiniteAdeleRing R K)) *ᵥ fun j ↦ algebraMap K _ (y j)) i) :=
   (rfl)
 
+/-- The torsion class `[y]_g` is the class of `g⁻¹ y`, as a function of the coordinates. -/
+theorem torsionClass_eq_mk_comp (g : GL n (FiniteAdeleRing R K)) (y : n → K) :
+    g.torsionClass y = Submodule.Quotient.mk ∘
+      ((↑g⁻¹ : Matrix n n (FiniteAdeleRing R K)) *ᵥ fun j ↦ algebraMap K _ (y j)) :=
+  funext (torsionClass_apply g y)
+
 /-- **Every class of `(𝔸_f/Ô)ⁿ` is a torsion class.** -/
 theorem torsionClass_surjective (g : GL n (FiniteAdeleRing R K)) :
     Function.Surjective g.torsionClass := by
@@ -237,6 +265,37 @@ theorem torsionClass_surjective (g : GL n (FiniteAdeleRing R K)) :
   rw [torsionClass_apply, hv, ← ha i, Submodule.Quotient.eq, Subalgebra.mem_toSubmodule,
     mulVec_sub, inv_mulVec_mulVec, mulVec_smul, Pi.sub_apply, sub_sub_cancel_left]
   exact neg_mem (smul_mulVec_mem_integralAdeles (fun i j ↦ hd (i, j)) (fun j ↦ hx j) i)
+
+/-- **Closed conditions extend from rational representatives.** Let `S` be a set of classes in
+`(𝔸_f/Ô)ⁿ` and `P` a closed subset of `𝔸_fⁿ`. If `g⁻¹ y ∈ P` for every `y ∈ Kⁿ` with `[y]_g ∈ S`,
+then every `z ∈ 𝔸_fⁿ` whose class lies in `S` lies in `P`: these `z` form an open set, in which
+the vectors `g⁻¹ y`, `y ∈ Kⁿ`, are dense. -/
+theorem mem_of_forall_torsionClass_mem (g : GL n (FiniteAdeleRing R K))
+    {S : Set (n → AdeleQuotient R K)} {P : Set (n → FiniteAdeleRing R K)} (hP : IsClosed P)
+    (h : ∀ y : n → K, g.torsionClass y ∈ S →
+      ((↑g⁻¹ : Matrix n n (FiniteAdeleRing R K)) *ᵥ fun j ↦ algebraMap K _ (y j)) ∈ P)
+    {z : n → FiniteAdeleRing R K} (hz : Submodule.Quotient.mk ∘ z ∈ S) : z ∈ P := by
+  set U : Set (n → FiniteAdeleRing R K) := {z | Submodule.Quotient.mk ∘ z ∈ S}
+  -- `U` is a union of cosets of the open subgroup `Ôⁿ`
+  have hU : IsOpen U := by
+    refine isOpen_iff_forall_mem_open.mpr fun z hz ↦ ⟨{z' | ∀ i, z' i - z i ∈ integralAdeles R K},
+      fun z' hz' ↦ ?_, ?_, fun i ↦ by simp⟩
+    · have : Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ z' =
+          Submodule.Quotient.mk ∘ z :=
+        funext fun i ↦ (Submodule.Quotient.eq _).mpr (hz' i)
+      simpa [U, this] using hz
+    · rw [Set.ofPred_forall]
+      exact isOpen_iInter_of_finite fun i ↦ (isOpen_integralAdeles R K).preimage (by fun_prop)
+  -- the vectors `g⁻¹ y` are dense, as the image of the dense set `Kⁿ` under a homeomorphism
+  have hK : DenseRange fun (y : n → K) (j : n) ↦ algebraMap K (FiniteAdeleRing R K) (y j) :=
+    DenseRange.piMap fun _ ↦ denseRange_algebraMap R K
+  have hg : Function.Surjective fun v : n → FiniteAdeleRing R K ↦
+      (↑g⁻¹ : Matrix n n (FiniteAdeleRing R K)) *ᵥ v :=
+    fun v ↦ ⟨(↑g : Matrix n n (FiniteAdeleRing R K)) *ᵥ v, inv_mulVec_mulVec g v⟩
+  have hD := hg.denseRange.comp hK (continuous_const.matrix_mulVec continuous_id)
+  refine closure_minimal ?_ hP (hD.open_subset_closure_inter hU hz)
+  rintro _ ⟨hy, ⟨y, rfl⟩⟩
+  exact h y (by rwa [torsionClass_eq_mk_comp])
 
 /-- The `R`-module `Kⁿ ∩ g Ôⁿ` of `g ∈ GL_n(𝔸_f)`: the vectors whose torsion class under `g`
 vanishes. -/
@@ -286,6 +345,39 @@ theorem mem_frameLattice_iff {g : GL n (FiniteAdeleRing R K)} {y : n → K} :
       fun j ↦ algebraMap K _ (y j)) i ∈ integralAdeles R K := by
   simp only [frameLattice, LinearMap.mem_ker, funext_iff, torsionClass_apply, Pi.zero_apply,
     Submodule.Quotient.mk_eq_zero, Subalgebra.mem_toSubmodule]
+
+/-- **Matrices carrying one frame lattice into another**: if `z ∈ M_n(K)` and `g'⁻¹ ι(z) g` has
+integral entries, then `z` carries `Kⁿ ∩ g Ôⁿ` into `Kⁿ ∩ g' Ôⁿ`, as
+`g'⁻¹ (z y) = (g'⁻¹ ι(z) g) (g⁻¹ y)`. -/
+theorem mulVec_mem_frameLattice {g g' : GL n (FiniteAdeleRing R K)} {z : Matrix n n K}
+    (hz : ∀ i j, ((↑g'⁻¹ : Matrix n n (FiniteAdeleRing R K)) *
+      z.map (algebraMap K (FiniteAdeleRing R K)) * (↑g : Matrix n n (FiniteAdeleRing R K))) i j ∈
+        integralAdeles R K)
+    {y : n → K} (hy : y ∈ g.frameLattice) : z *ᵥ y ∈ g'.frameLattice := by
+  rw [mem_frameLattice_iff] at hy ⊢
+  intro i
+  set v : n → FiniteAdeleRing R K := fun j ↦ algebraMap K _ (y j)
+  have hv : v = (↑g : Matrix n n (FiniteAdeleRing R K)) *ᵥ
+      (↑g⁻¹ : Matrix n n (FiniteAdeleRing R K)) *ᵥ v := by
+    simp
+  have h : (fun j ↦ algebraMap K (FiniteAdeleRing R K) ((z *ᵥ y) j)) =
+      z.map (algebraMap K (FiniteAdeleRing R K)) *ᵥ v :=
+    funext fun j ↦ RingHom.map_mulVec _ _ _ j
+  rw [h, hv, mulVec_mulVec, mulVec_mulVec]
+  exact Subalgebra.sum_mem _ fun j _ ↦ Subalgebra.mul_mem _ (hz i j) (hy j)
+
+/-- **Frame lattices grow under integral right multiplication**: if `h⁻¹` has integral entries,
+then `h⁻¹ Ôⁿ ⊆ Ôⁿ`, so `Kⁿ ∩ g Ôⁿ ⊆ Kⁿ ∩ g h Ôⁿ`. -/
+theorem frameLattice_le_frameLattice_mul {g h : GL n (FiniteAdeleRing R K)}
+    (hh : ∀ i j, (↑h⁻¹ : Matrix n n (FiniteAdeleRing R K)) i j ∈ integralAdeles R K) :
+    g.frameLattice ≤ (g * h).frameLattice := fun y hy ↦ by
+  have e : (↑(g * h)⁻¹ : Matrix n n (FiniteAdeleRing R K)) *
+      (1 : Matrix n n K).map (algebraMap K (FiniteAdeleRing R K)) *
+        (↑g : Matrix n n (FiniteAdeleRing R K)) = ↑h⁻¹ := by
+    rw [Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one, ← Units.val_mul,
+      _root_.mul_inv_rev, inv_mul_cancel_right]
+  have h1 := mulVec_mem_frameLattice (g' := g * h) (z := 1) (fun i j ↦ by rw [e]; exact hh i j) hy
+  rwa [one_mulVec] at h1
 
 /-- `y` lies in `Kⁿ ∩ g Ôⁿ` exactly when `y = g z` for an integral vector `z`. -/
 theorem mem_frameLattice_iff_exists {g : GL n (FiniteAdeleRing R K)} {y : n → K} :

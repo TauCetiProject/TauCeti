@@ -12,6 +12,8 @@ public import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Calculus.FDeriv.Truncation
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.PDE.Vortex.Gauge.IntegrationByParts
+import TauCeti.Analysis.PDE.Vortex.Gauge.Symbol
 import TauCeti.Analysis.PDE.Vortex.WeightedEstimate
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.Adjoint
@@ -1069,7 +1071,7 @@ theorem exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_integral_inner_gaugeFix
   -- `Φ` is within `√b + log m` of the distance to the zeros, of which there are at most `m`, so
   -- the weights `exp (c Φ)` and `exp (c d_D)` are comparable.
   have hcmp := abs_softMinDist_sub_infDist_le hb.le
-    ((Multiset.toFinset_card_le D).trans (hD.card_eq_of_tendsto_mul_inv_pow hframe).le)
+    (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
   exact eLpNorm_two_smul_le_of_lintegral_le_of_sq_le
     (continuous_const.mul (Metric.continuous_infDist_pt _)).rexp.aestronglyMeasurable
     (by positivity) (by positivity)

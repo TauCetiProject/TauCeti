@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Polynomial.SymmetricPower
 public import TauCeti.RingTheory.Polynomial.Roots
 
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
@@ -22,8 +23,10 @@ multiplicity, can be **matched bijectively** with those of `f` so that matched r
 
 The input is `Sym.eventually_exists_ofFn_eq_coeffEquiv_symm`, the continuity of the inverse
 of the elementary symmetric chart `Sym.coeffHomeomorph`, which comes from Cauchy's bound
-`Polynomial.cauchyBound` through properness of the coefficient map. Nothing here chooses a
-continuous labelling of the roots; the matching is made separately for each nearby polynomial.
+`Polynomial.cauchyBound` through properness of the coefficient map. The matching is made
+separately for each nearby polynomial. Only where no nearby polynomial of the family has more
+distinct roots than the central one does it give a labelling of the roots continuous at the centre,
+by branches through the central roots.
 
 ## Main results
 
@@ -39,6 +42,8 @@ continuous labelling of the roots; the matching is made separately for each near
   continuity of roots.
 * `Polynomial.Monic.exists_rel_roots_norm_sub_lt`: the multiset form of continuity of roots, the
   root multisets of `f` and `g` being related by `Multiset.Rel` for `‖z - w‖ < ε`.
+* `Polynomial.Monic.eventually_rel_roots_norm_sub_lt`: the same along a filter, for monic
+  polynomials of eventually equal degree whose coefficients converge.
 * `Polynomial.rel_roots_iff_countP_roots_mem_ball`: when the `ε`-discs around the distinct roots of
   `f` are disjoint, the multiset form and the disc form are equivalent.
 * `Polynomial.eventually_exists_C_mul_prod_X_sub_C_norm_sub_lt`: the matching for a family of
@@ -51,6 +56,10 @@ continuous labelling of the roots; the matching is made separately for each near
 * `Polynomial.continuousAt_sum_map_roots`: the sum of a function over the roots, with multiplicity,
   is continuous in the family, at a point where the function is continuous at the roots, except
   possibly at one point whose multiplicity as a root stays constant nearby.
+* `Polynomial.exists_continuousAt_roots_eq_map_of_card_toFinset_le`: if no nearby member of the
+  family has more distinct roots than the central one (as in
+  `Polynomial.eventually_exists_bijOn_roots_toFinset`), the roots of nearby members are listed,
+  with multiplicity, by branches through the roots of the central one, continuous at the centre.
 
 ## References
 
@@ -169,10 +178,8 @@ private theorem exists_bijOn_roots_toFinset_of_norm_sub_lt [DecidableEq K] {f g 
     intro i j h
     exact hinj (by simp) (by simp) (by rw [hψ, hψ, h])
   have he : ∀ i, Function.extend a b id (a i) = b i := hab'.extend_apply id
-  have hcount : ∀ i, g.rootMultiplicity (b i) = f.rootMultiplicity (a i) := fun i => by
-    rw [← count_roots, ← count_roots, hf, hg, Multiset.count_map, Multiset.count_map]
-    exact congrArg Multiset.card (Multiset.filter_congr fun j _ =>
-      ⟨fun h => (hba h.symm).symm, fun h => (hab' h.symm).symm⟩)
+  have hcount : ∀ i, g.rootMultiplicity (b i) = f.rootMultiplicity (a i) := fun i =>
+    rootMultiplicity_eq_of_roots_eq_map hg hf fun _ _ => ⟨fun h => hba h, fun h => hab' h⟩
   simp only [Set.BijOn, Set.MapsTo, Set.InjOn, Set.SurjOn, Set.subset_def, Finset.mem_coe,
     Multiset.mem_toFinset, hf, hg, Multiset.mem_map, Finset.mem_val, Finset.mem_univ, true_and,
     Set.mem_image, forall_exists_index, forall_apply_eq_imp_iff]
@@ -241,6 +248,24 @@ theorem Monic.exists_rel_roots_norm_sub_lt {f : K[X]} (hf : f.Monic) {ε : ℝ} 
   exact ⟨δ, hδ, fun g hg hdeg hcoeff =>
     (hf.rel_roots_iff_exists_prod_X_sub_C hg (IsAlgClosed.splits f) (IsAlgClosed.splits g)).2
       (h g hg hdeg hcoeff)⟩
+
+/-- **Continuity of roots along a filter, as multisets.** Let `f` be a monic polynomial and `F x`
+monic polynomials that eventually along a filter `l` have the degree of `f`, with coefficients below
+that degree tending to those of `f` along `l`. Then eventually along `l` the root multisets of `f`
+and `F x` are related by `Multiset.Rel` for the relation `‖z - w‖ < ε`. -/
+theorem Monic.eventually_rel_roots_norm_sub_lt {B : Type*} {l : Filter B} {f : K[X]}
+    {F : B → K[X]} (hf : f.Monic) (hF : ∀ᶠ x in l, (F x).Monic)
+    (hdeg : ∀ᶠ x in l, (F x).natDegree = f.natDegree)
+    (hcoeff : ∀ i < f.natDegree, Tendsto (fun x => (F x).coeff i) l (𝓝 (f.coeff i))) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∀ᶠ x in l, f.roots.Rel (fun z w => ‖z - w‖ < ε) (F x).roots := by
+  obtain ⟨δ, hδ, h⟩ := hf.exists_rel_roots_norm_sub_lt hε
+  have hclose : ∀ᶠ x in l, ∀ i ∈ Finset.range f.natDegree, ‖(F x).coeff i - f.coeff i‖ < δ :=
+    (Finset.eventually_all _).2 fun i hi => by
+      simpa only [dist_eq_norm] using
+        Metric.tendsto_nhds.1 (hcoeff i (Finset.mem_range.1 hi)) δ hδ
+  filter_upwards [hF, hdeg, hclose] with x hx hxd hxc
+  exact h _ hx hxd fun i hi => hxc i (Finset.mem_range.2 hi)
 
 /-- **Continuity of roots in a family.** Let `F x` be polynomials of degree `d`, near `x₀`, whose
 coefficients of index at most `d` are continuous at `x₀`. Then for `x` near `x₀` the roots of
@@ -373,6 +398,63 @@ theorem continuousAt_sum_map_roots {B E : Type*} [TopologicalSpace B] [Seminorme
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_div_assoc',
         div_lt_iff₀ (by positivity)]
       nlinarith
+
+open scoped Classical in
+/-- **Root branches where the number of distinct roots is locally maximal.** Let `F x` be
+polynomials of degree `d`, near `x₀`, whose coefficients of index at most `d` are continuous at
+`x₀`, and suppose that near `x₀` the polynomial `F x` has at most as many distinct roots as `F x₀`.
+Then near `x₀` the roots of `F x` are listed, with multiplicity, by branches through the roots of
+`F x₀`: there are functions `v z`, continuous at `x₀` with `v z x₀ = z`, such that `(F x).roots` is
+the multiset of the values `v z x`, `z ∈ (F x₀).roots`. A root of `F x₀` of multiplicity `k` thus
+stays a root of multiplicity `k` of the nearby `F x`, along a branch continuous at `x₀`. -/
+theorem exists_continuousAt_roots_eq_map_of_card_toFinset_le {B : Type*} [TopologicalSpace B]
+    {F : B → K[X]} {x₀ : B} {d : ℕ} (hF : ∀ i ≤ d, ContinuousAt (fun x => (F x).coeff i) x₀)
+    (hdeg : ∀ᶠ x in 𝓝 x₀, (F x).degree = d)
+    (hcard : ∀ᶠ x in 𝓝 x₀, (F x).roots.toFinset.card ≤ (F x₀).roots.toFinset.card) :
+    ∃ v : K → B → K, (∀ z ∈ (F x₀).roots, v z x₀ = z ∧ ContinuousAt (v z) x₀) ∧
+      ∀ᶠ x in 𝓝 x₀, (F x).roots = (F x₀).roots.map fun z => v z x := by
+  -- a radius `r` such that the distinct roots of `F x₀` are more than `2 r` apart
+  obtain ⟨r, hr0, -, hsep⟩ := exists_pos_closedBall_subset_and_lt_dist
+    (T := (F x₀).roots.toFinset) (U := fun _ => Set.univ) fun _ _ => univ_mem
+  -- the branch through `z` picks a root of `F x` within `r` of `z`
+  set v : K → B → K := fun z x =>
+    if h : ∃ w ∈ (F x).roots, ‖w - z‖ < r then h.choose else z with hv
+  have hvspec (z : K) (x : B) (h : ∃ w ∈ (F x).roots, ‖w - z‖ < r) :
+      v z x ∈ (F x).roots ∧ ‖v z x - z‖ < r := by
+    simp only [hv, h, ↓reduceDIte]
+    exact h.choose_spec
+  have hsep' (z : K) (hz : z ∈ (F x₀).roots) (z' : K) (hz' : z' ∈ (F x₀).roots) :
+      z ≠ z' → 2 * r < dist z z' :=
+    hsep z (Multiset.mem_toFinset.2 hz) z' (Multiset.mem_toFinset.2 hz')
+  -- for `ε ≤ r`, near `x₀` the branches are `ε`-close to their roots and list the roots of `F x`
+  have hkey : ∀ ε > 0, ε ≤ r → ∀ᶠ x in 𝓝 x₀,
+      (∀ z ∈ (F x₀).roots, ‖v z x - z‖ < ε) ∧ (F x).roots = (F x₀).roots.map fun z => v z x := by
+    intro ε hε hεr
+    filter_upwards [eventually_exists_bijOn_roots_toFinset hF hdeg hcard hε] with x ⟨e, he, hed⟩
+    -- `v z x` is the image of `z` under the matching `e`
+    have hve : ∀ z ∈ (F x₀).roots, v z x = e z := by
+      intro z hz
+      have hez : e z ∈ (F x).roots := by simpa using he.mapsTo (Multiset.mem_toFinset.2 hz)
+      obtain ⟨hw, hwz⟩ := hvspec z x ⟨e z, hez, (hed z hz).1.trans_le hεr⟩
+      obtain ⟨z', hz', hz'w⟩ := he.surjOn (Multiset.mem_toFinset.2 hw)
+      rw [Finset.mem_coe, Multiset.mem_toFinset] at hz'
+      have hzz' : z = z' := eq_of_dist_lt_of_dist_lt (hsep' z hz z' hz') (y := v z x)
+        (by rwa [dist_eq_norm]) (by rw [dist_eq_norm, ← hz'w]; exact (hed z' hz').1.trans_le hεr)
+      rw [← hz'w, hzz']
+    refine ⟨fun z hz => by rw [hve z hz]; exact (hed z hz).1, ?_⟩
+    rw [Multiset.map_congr rfl hve]
+    exact roots_eq_map_of_bijOn he fun z hz => (hed z hz).2
+  -- the branches pass through the roots of `F x₀` and are continuous there
+  have hvx : ∀ z ∈ (F x₀).roots, v z x₀ = z := fun z hz => by
+    obtain ⟨hw, hwz⟩ := hvspec z x₀ ⟨z, hz, by simpa using hr0⟩
+    exact eq_of_dist_lt_of_dist_lt (hsep' _ hw z hz) (y := z)
+      (by rwa [dist_eq_norm, norm_sub_rev]) (by simpa using hr0)
+  refine ⟨v, fun z hz => ⟨hvx z hz, ?_⟩, (hkey r hr0 le_rfl).mono fun _ h => h.2⟩
+  rw [Metric.continuousAt_iff']
+  intro ε hε
+  filter_upwards [hkey (min ε r) (lt_min hε hr0) (min_le_right _ _)] with x hx
+  rw [dist_eq_norm, hvx z hz]
+  exact (hx.1 z hz).trans_le (min_le_left _ _)
 
 end Continuity
 

@@ -7,8 +7,14 @@ module
 
 public import Mathlib.Data.ZMod.QuotientGroup
 public import Mathlib.Topology.Instances.AddCircle.Real
+public import TauCeti.LowDimTopology.Heegaard.CurveSystem
 public import TauCeti.Topology.Instances.AddCircle.StraightCircle
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.Data.ZMod.IntCast
+import TauCeti.Topology.Instances.AddCircle.ZMod
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
 
 /-!
 # Genus-one Heegaard diagrams with straight attaching circles
@@ -46,25 +52,42 @@ These are statements about classes in `ℤ² / ⟨u, v⟩` only. Informally, thr
 of `ℤ² / ⟨u, v⟩` with `H₁` of the represented manifold and Ozsváth and Szabó's correspondence
 between `ε` and spin^c structures, they say that distinct generators lie in distinct spin^c
 structures, so that no Whitney disc joins two of them, and that each spin^c structure carries
-exactly one generator; neither the identification nor the correspondence is formalized here.
+exactly one generator; the correspondence is not formalized here.
 
 These are the geometric counterparts, for these diagrams, of the statements about the incidence
 data `TauCeti.HeegaardRegionSystem.lensSpace` proved in
-`TauCeti.LowDimTopology.Heegaard.LensSpace.Diagram`. The identification of `ℤ² / ⟨u, v⟩` with the
-first homology of the represented three-manifold, by the Mayer–Vietoris sequence, is not
-formalized here.
+`TauCeti.LowDimTopology.Heegaard.LensSpace.Diagram`; the two diagrams are compared in
+`TauCeti.LowDimTopology.Heegaard.LensSpace.StraightDiagram`. The identification of `ℤ² / ⟨u, v⟩`
+with the first homology of the represented three-manifold, by the Mayer–Vietoris sequence, is made
+for `u = (1, 0)` and `v = (q, p)` in `TauCeti.LowDimTopology.Heegaard.DehnFilling.Diagram`.
 
 For the lens space diagram, `u = (1, 0)` and `v = (q, p)` with `p ≠ 0` coprime to `q`,
-`ℤ² / ⟨u, v⟩` is `ℤ/p` through the second coordinate (`TauCeti.lensQuotientEquiv`). The examples
+`ℤ² / ⟨u, v⟩` is `ℤ/p` through the second coordinate (`TauCeti.lensQuotientEquiv`). The
+intersection points are then the `p` points `x_j = [(j / p, 0)]`, `j ∈ ℤ/p`
+(`TauCeti.lensSpaceTorusPointEquiv`). Moving `x_j` by `1 / p` along `α` reaches `x_{j + 1}` and
+moving it by `1 / p` along `β` reaches `x_{j + q}`, with no intersection point in between
+(`TauCeti.lensSpaceTorusPoint_add_straightCircleHom_one_zero_notMem`,
+`TauCeti.lensSpaceTorusPoint_add_straightCircleHom_notMem`), and
+`ε(x_a, x_b) = -q⁻¹ (b - a)` in `ℤ/p`
+(`TauCeti.lensQuotientEquiv_straightDiagramEpsilon_lensSpaceTorusPointEquiv`). The examples
 `(1, 0), (0, 1)` with its single generator and `(1, 0), (1, 3)` with its three generators are
 worked out at the end: in the second, the generator `y = [(1/3, 0)]` has
 `ε(0, y) = 2` and `ε(y, 0) = 1` in `ℤ/3` (`TauCeti.lensQuotientEquiv_straightDiagramEpsilon_three`).
+
+The two straight circles, parametrized by `TauCeti.straightCircleHom`, also form a system of circles
+`TauCeti.straightCurveSystem` in the sense of `TauCeti.LowDimTopology.Heegaard.CurveSystem`, from
+which the intersection data of the diagram are extracted; its generators are counted by the same
+determinant (`TauCeti.card_generator_straightCurveSystem`), so the two examples have one and three
+generators.
 
 ## Main definitions
 
 * `TauCeti.straightDiagramGenerators`: the intersection points of the straight circles.
 * `TauCeti.straightDiagramEpsilon`: the class `ε(x, y) ∈ ℤ² / ⟨u, v⟩` of two generators.
 * `TauCeti.lensQuotientEquiv`: `ℤ² / ⟨(1, 0), (q, p)⟩ ≃ ℤ/p`.
+* `TauCeti.lensSpaceTorusPoint`, `TauCeti.lensSpaceTorusPointEquiv`: the intersection points
+  `x_j = [(j / p, 0)]` of the lens space diagram.
+* `TauCeti.straightCurveSystem`: the straight circles as a system of circles.
 
 ## Main results
 
@@ -74,6 +97,10 @@ worked out at the end: in the second, the generator `y = [(1/3, 0)]` has
 * `TauCeti.straightDiagramEpsilon_add_straightDiagramEpsilon`,
   `TauCeti.straightDiagramEpsilon_eq_zero_iff`, `TauCeti.straightDiagramEpsilon_bijective`: `ε`
   is additive and sorts the generators bijectively into the classes of `ℤ² / ⟨u, v⟩`.
+* `TauCeti.lensQuotientEquiv_straightDiagramEpsilon_lensSpaceTorusPointEquiv`: in the lens space
+  diagram, `ε(x_a, x_b) = -q⁻¹ (b - a)` in `ℤ/p`.
+* `TauCeti.card_generator_straightCurveSystem`: the intersection data extracted from the straight
+  circles have `|u₀ v₁ - u₁ v₀|` generators.
 
 ## References
 
@@ -233,6 +260,175 @@ theorem lensQuotientEquiv_comp_straightDiagramEpsilon_bijective (hpq : IsCoprime
 
 end Lens
 
+/-! ### The intersection points of a lens space diagram -/
+
+section LensPoints
+
+variable (p : ℕ) [NeZero p]
+
+/-- The point `x_j = [(j / p, 0)]` of the torus `ℝ² / ℤ²`, for `j ∈ ℤ/p`: the image of
+`ZMod.toAddCircle j = [j / p]` on the straight circle `α` of direction `(1, 0)`. For `p` coprime to
+`q`, these are the intersection points of `α` with the straight circle of direction `(q, p)`
+(`TauCeti.lensSpaceTorusPointEquiv`). -/
+def lensSpaceTorusPoint : ZMod p →+ UnitAddTorus (Fin 2) :=
+  (straightCircleHom UnitAddCircle ![1, 0]).comp ZMod.toAddCircle
+
+variable {p}
+
+/-- `x_j` is the point of `α` at time `[j / p]`. -/
+theorem lensSpaceTorusPoint_apply (j : ZMod p) :
+    lensSpaceTorusPoint p j = straightCircleHom UnitAddCircle ![1, 0] (ZMod.toAddCircle j) :=
+  (rfl)
+
+@[simp]
+theorem lensSpaceTorusPoint_apply_zero (j : ZMod p) :
+    lensSpaceTorusPoint p j 0 = ZMod.toAddCircle j := by
+  simp [lensSpaceTorusPoint_apply]
+
+@[simp]
+theorem lensSpaceTorusPoint_apply_one (j : ZMod p) : lensSpaceTorusPoint p j 1 = 0 := by
+  simp [lensSpaceTorusPoint_apply]
+
+theorem lensSpaceTorusPoint_injective : Function.Injective (lensSpaceTorusPoint p) :=
+  (straightCircleHom_injective (by simp [isCoprime_one_left])).comp (ZMod.toAddCircle_injective p)
+
+/-- The straight circle of direction `(q, p)` meets `α` at time `[k / p]` in the point `x_{q k}`. -/
+theorem straightCircleHom_toAddCircle_eq_lensSpaceTorusPoint (q : ℤ) (k : ZMod p) :
+    straightCircleHom UnitAddCircle ![q, (p : ℤ)] (ZMod.toAddCircle k) =
+      lensSpaceTorusPoint p (q * k) := by
+  ext i
+  fin_cases i <;> simp [← map_zsmul, zsmul_eq_mul]
+
+variable {q : ℤ}
+
+/-- For `q` coprime to `p`, each `x_j` is an intersection point of the straight circles of
+directions `(1, 0)` and `(q, p)`. -/
+theorem lensSpaceTorusPoint_mem_straightDiagramGenerators (hq : IsCoprime q p) (j : ZMod p) :
+    lensSpaceTorusPoint p j ∈ straightDiagramGenerators ![1, 0] ![q, (p : ℤ)] := by
+  obtain ⟨a, b, hab⟩ := hq
+  have ha : (q : ZMod p) * a = 1 := by rw [mul_comm]; exact ZMod.intCast_mul_intCast_eq_one hab
+  refine (mem_straightDiagramGenerators_iff _ _).2 ⟨⟨ZMod.toAddCircle j, rfl⟩,
+    ZMod.toAddCircle ((a : ZMod p) * j), ?_⟩
+  rw [straightCircleHom_toAddCircle_eq_lensSpaceTorusPoint, ← mul_assoc, ha, one_mul]
+
+variable (p) in
+/-- **The intersection points of a lens space diagram.** For `q` coprime to `p`, the straight
+circles of directions `(1, 0)` and `(q, p)` meet exactly in the `p` points `x_j = [(j / p, 0)]`,
+`j ∈ ℤ/p`, and `j ↦ x_j` is an isomorphism from `ℤ/p` onto the group of these intersection
+points. -/
+def lensSpaceTorusPointEquiv (hq : IsCoprime q p) :
+    ZMod p ≃+ straightDiagramGenerators ![1, 0] ![q, (p : ℤ)] :=
+  have hcard : Nat.card (straightDiagramGenerators ![1, 0] ![q, (p : ℤ)]) = p :=
+    natCard_straightDiagramGenerators_lens hq
+  have : Finite (straightDiagramGenerators ![1, 0] ![q, (p : ℤ)]) :=
+    Nat.finite_of_card_ne_zero (hcard.trans_ne (NeZero.ne p))
+  AddEquiv.ofBijective ((lensSpaceTorusPoint p).codRestrict _
+      (lensSpaceTorusPoint_mem_straightDiagramGenerators hq))
+    (Function.Injective.bijective_of_nat_card_le
+      (fun _ _ h ↦ lensSpaceTorusPoint_injective (congrArg Subtype.val h))
+      (by rw [hcard, Nat.card_zmod]))
+
+@[simp]
+theorem coe_lensSpaceTorusPointEquiv_apply (hq : IsCoprime q p) (j : ZMod p) :
+    (lensSpaceTorusPointEquiv p hq j : UnitAddTorus (Fin 2)) = lensSpaceTorusPoint p j :=
+  (rfl)
+
+/-- **The arcs of `α`.** Moving `x_j` by `1 / p` along `α` reaches `x_{j + 1}`. -/
+theorem lensSpaceTorusPoint_add_straightCircleHom_one_zero_inv (j : ZMod p) :
+    lensSpaceTorusPoint p j +
+        straightCircleHom UnitAddCircle ![1, 0] (((p : ℝ)⁻¹ : ℝ) : UnitAddCircle) =
+      lensSpaceTorusPoint p (j + 1) := by
+  rw [map_add, ← ZMod.toAddCircle_one, lensSpaceTorusPoint_apply, lensSpaceTorusPoint_apply]
+
+/-- **The arcs of `β`.** Moving `x_j` by `1 / p` along the straight circle `β` of direction
+`(q, p)` reaches `x_{j + q}`. -/
+theorem lensSpaceTorusPoint_add_straightCircleHom_inv (q : ℤ) (j : ZMod p) :
+    lensSpaceTorusPoint p j +
+        straightCircleHom UnitAddCircle ![q, (p : ℤ)] (((p : ℝ)⁻¹ : ℝ) : UnitAddCircle) =
+      lensSpaceTorusPoint p (j + q) := by
+  rw [← ZMod.toAddCircle_one, straightCircleHom_toAddCircle_eq_lensSpaceTorusPoint, mul_one,
+    map_add]
+
+/-- **No intersection point inside an arc of `α`.** For `0 < s < 1 / p`, the point reached from
+`x_j` by moving `s` along `α` is not an intersection point: `x_{j + 1}` is the next intersection
+point after `x_j` along `α`. -/
+theorem lensSpaceTorusPoint_add_straightCircleHom_one_zero_notMem (hq : IsCoprime q p)
+    (j : ZMod p) {s : ℝ} (hs₀ : 0 < s) (hs : s < (p : ℝ)⁻¹) :
+    lensSpaceTorusPoint p j + straightCircleHom UnitAddCircle ![1, 0] (s : UnitAddCircle) ∉
+      straightDiagramGenerators ![1, 0] ![q, (p : ℤ)] := by
+  intro h
+  obtain ⟨k, hk⟩ := (lensSpaceTorusPointEquiv p hq).surjective ⟨_, h⟩
+  have hk' := congrArg Subtype.val hk
+  rw [coe_lensSpaceTorusPointEquiv_apply, ← sub_eq_iff_eq_add', ← map_sub] at hk'
+  have hσ := straightCircleHom_injective (G := UnitAddCircle) (u := ![1, 0])
+    (by simp [isCoprime_one_left]) hk'
+  have hp : (0 : ℝ) < p := Nat.cast_pos.mpr (NeZero.pos p)
+  have hp₁ : (p : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by exact_mod_cast NeZero.one_le)
+  rw [ZMod.toAddCircle_apply, AddCircle.coe_eq_coe_iff_of_mem_Ico (a := 0)
+    ⟨by positivity, by rw [zero_add, div_lt_one hp]; exact_mod_cast ZMod.val_lt (k - j)⟩
+    ⟨hs₀.le, by linarith⟩] at hσ
+  rw [← hσ, div_eq_mul_inv] at hs₀ hs
+  have h0 : 0 < (k - j).val := by
+    exact_mod_cast pos_of_mul_pos_left hs₀ (inv_nonneg.mpr hp.le)
+  have h1 : (k - j).val < 1 := by
+    exact_mod_cast (mul_lt_mul_iff_left₀ (inv_pos.mpr hp)).mp (hs.trans_eq (one_mul _).symm)
+  omega
+
+/-- **No intersection point inside an arc of `β`.** For `0 < t < 1 / p`, the point reached from
+`x_j` by moving `t` along the straight circle of direction `(q, p)` is not an intersection point:
+its second coordinate `[p t]` is nonzero, while every intersection point lies on `α`. So
+`x_{j + q}` is the next intersection point after `x_j` along this circle. -/
+theorem lensSpaceTorusPoint_add_straightCircleHom_notMem (j : ZMod p) {t : ℝ}
+    (ht₀ : 0 < t) (ht : t < (p : ℝ)⁻¹) :
+    lensSpaceTorusPoint p j + straightCircleHom UnitAddCircle ![q, (p : ℤ)] (t : UnitAddCircle) ∉
+      straightDiagramGenerators ![1, 0] ![q, (p : ℤ)] := by
+  rintro ⟨⟨σ, hσ⟩, -⟩
+  have h1 := congrFun hσ 1
+  have hp : (0 : ℝ) < p := Nat.cast_pos.mpr (NeZero.pos p)
+  simp only [straightCircleHom_apply, Matrix.cons_val_one, Matrix.cons_val_zero, zero_smul,
+    Pi.add_apply, lensSpaceTorusPoint_apply_one, zero_add, ← AddCircle.coe_zsmul,
+    zsmul_eq_mul, Int.cast_natCast] at h1
+  rw [← AddCircle.coe_zero, AddCircle.coe_eq_coe_iff_of_mem_Ico (a := 0) ⟨le_rfl, by simp⟩
+    ⟨by positivity, by
+      rw [zero_add]
+      calc (p : ℝ) * t < p * (p : ℝ)⁻¹ := mul_lt_mul_of_pos_left ht hp
+        _ = 1 := mul_inv_cancel₀ hp.ne'⟩] at h1
+  exact (mul_pos hp ht₀).ne' h1.symm
+
+/-- **The classes `ε` of a lens space diagram.** In the diagram with straight attaching circles of
+directions `(1, 0)` and `(q, p)`, `q` coprime to `p`, the class `ε(x_a, x_b)`, read in `ℤ/p`
+through `TauCeti.lensQuotientEquiv`, is `-q⁻¹ (b - a)`. The loop from `0` to `x_1` along `α` and
+back along the circle of direction `(q, p)` lifts to `(1 / p) (1, 0) + (-c / p) (q, p) = (d, -c)`
+for `c q + d p = 1`, and `-c = -q⁻¹` in `ℤ/p`. -/
+theorem lensQuotientEquiv_straightDiagramEpsilon_lensSpaceTorusPointEquiv (hq : IsCoprime q p)
+    (a b : ZMod p) :
+    lensQuotientEquiv p q (straightDiagramEpsilon (by simp [isCoprime_one_left])
+        (by simpa using hq) (by simp [NeZero.ne p]) (lensSpaceTorusPointEquiv p hq a)
+        (lensSpaceTorusPointEquiv p hq b)) =
+      -((q : ZMod p)⁻¹ * (b - a)) := by
+  -- With `c q + d p = 1` and `k = (b - a).val`, the loop from `x_a` to `x_b` along `α` and back
+  -- lifts to `(k / p) (1, 0) + (-c k / p) (q, p) = (d k, -c k)`.
+  obtain ⟨c, d, hcd⟩ := id hq
+  have hp : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne p)
+  have hcd' : (c : ℝ) * q + d * p = 1 := by exact_mod_cast hcd
+  rw [straightDiagramEpsilon_eq _ _ _ (s := (b - a).val / p) (t := -(c * (b - a).val) / p)
+    (n := ![d * (b - a).val, -(c * (b - a).val)]) (fun i ↦ ?_) ?_, lensQuotientEquiv_mk]
+  · have hc : (q : ZMod p)⁻¹ = c := ZMod.inv_eq_of_mul_eq_one _ _ _ <| by
+      rw [mul_comm]; exact ZMod.intCast_mul_intCast_eq_one hcd
+    simp [hc]
+  · rw [coe_lensSpaceTorusPointEquiv_apply, coe_lensSpaceTorusPointEquiv_apply,
+      ← ZMod.toAddCircle_apply, ← lensSpaceTorusPoint_apply, ← map_add, add_sub_cancel]
+  · fin_cases i
+    · simp only [Fin.zero_eta, Matrix.cons_val_zero, Int.cast_one, mul_one, Int.cast_mul,
+        Int.cast_natCast]
+      field_simp
+      linear_combination -((b - a).val : ℝ) * hcd'
+    · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero, Int.cast_natCast,
+        Int.cast_neg, Int.cast_mul, Int.cast_zero, mul_zero, zero_add]
+      field_simp
+
+end LensPoints
+
 /-! ### Examples -/
 
 /-- The genus-one diagram of `S³`, with straight attaching circles of directions `(1, 0)` and
@@ -278,5 +474,81 @@ theorem lensQuotientEquiv_straightDiagramEpsilon_three
   simp only [Matrix.cons_val_one, Matrix.cons_val_zero, Pi.neg_apply, Int.cast_neg, Int.cast_one,
     neg_neg]
   decide
+
+/-! ### The straight diagram as a system of circles -/
+
+section CurveSystem
+
+variable {u v}
+
+/-- The generators of the straight diagram are the common points of the two straight circles. -/
+theorem coe_straightDiagramGenerators :
+    (straightDiagramGenerators u v : Set (UnitAddTorus (Fin 2))) =
+      Set.range (straightCircleHom UnitAddCircle u) ∩
+        Set.range (straightCircleHom UnitAddCircle v) := by
+  ext x
+  simp only [SetLike.mem_coe, mem_straightDiagramGenerators_iff, Set.mem_inter_iff,
+    Set.mem_range]
+
+/-- The genus-one diagram on `T²` whose attaching circles are the straight circles of primitive,
+non-parallel directions `u` and `v`, parametrized by `TauCeti.straightCircleHom`, as a system of
+circles. Its intersection data are extracted by
+`TauCeti.HeegaardCurveSystem.toHeegaardIntersectionSystem`. -/
+def straightCurveSystem (hu : IsCoprime (u 0) (u 1)) (hv : IsCoprime (v 0) (v 1))
+    (hdet : u 0 * v 1 - u 1 * v 0 ≠ 0) :
+    HeegaardCurveSystem 1 UnitAddCircle (UnitAddTorus (Fin 2)) where
+  alpha := ⟨fun _ => straightCircleHom UnitAddCircle u, fun _ => straightCircleHom_injective hu,
+    Subsingleton.pairwise⟩
+  beta := ⟨fun _ => straightCircleHom UnitAddCircle v, fun _ => straightCircleHom_injective hv,
+    Subsingleton.pairwise⟩
+  finite_inter _ _ := by
+    rw [← coe_straightDiagramGenerators]
+    have : Finite (straightDiagramGenerators u v) := Nat.finite_of_card_ne_zero <| by
+      rw [natCard_straightDiagramGenerators hu hv]
+      exact Int.natAbs_ne_zero.2 hdet
+    exact Set.toFinite _
+
+/-- The `α`-circle of `TauCeti.straightCurveSystem` is the straight circle of direction `u`. -/
+@[simp]
+theorem straightCurveSystem_alpha_curve (hu : IsCoprime (u 0) (u 1)) (hv : IsCoprime (v 0) (v 1))
+    (hdet : u 0 * v 1 - u 1 * v 0 ≠ 0) (i : Fin 1) :
+    (straightCurveSystem hu hv hdet).alpha.curve i = straightCircleHom UnitAddCircle u :=
+  (rfl)
+
+/-- The `β`-circle of `TauCeti.straightCurveSystem` is the straight circle of direction `v`. -/
+@[simp]
+theorem straightCurveSystem_beta_curve (hu : IsCoprime (u 0) (u 1)) (hv : IsCoprime (v 0) (v 1))
+    (hdet : u 0 * v 1 - u 1 * v 0 ≠ 0) (j : Fin 1) :
+    (straightCurveSystem hu hv hdet).beta.curve j = straightCircleHom UnitAddCircle v :=
+  (rfl)
+
+/-- **The straight diagram has `|u₀ v₁ - u₁ v₀|` generators**, counted through the intersection
+data extracted from its circles. -/
+theorem card_generator_straightCurveSystem (hu : IsCoprime (u 0) (u 1))
+    (hv : IsCoprime (v 0) (v 1)) (hdet : u 0 * v 1 - u 1 * v 0 ≠ 0) :
+    Fintype.card (straightCurveSystem hu hv hdet).toHeegaardIntersectionSystem.Generator =
+      (u 0 * v 1 - u 1 * v 0).natAbs := by
+  rw [HeegaardCurveSystem.card_generator, Matrix.permanent_unique, Matrix.of_apply]
+  simp only [straightCurveSystem_alpha_curve, straightCurveSystem_beta_curve]
+  rw [← coe_straightDiagramGenerators, SetLike.coe_sort_coe,
+    natCard_straightDiagramGenerators hu hv]
+
+/-- The diagram of `S³` drawn with straight circles of directions `(1, 0)` and `(0, 1)` has a single
+generator. -/
+theorem card_generator_straightCurveSystem_sphere :
+    Fintype.card (straightCurveSystem (u := ![1, 0]) (v := ![0, 1]) (by simp [isCoprime_one_left])
+      (by simp [isCoprime_one_right]) (by simp)).toHeegaardIntersectionSystem.Generator = 1 := by
+  rw [card_generator_straightCurveSystem]
+  simp
+
+/-- The diagram of `L(3, 1)` drawn with straight circles of directions `(1, 0)` and `(1, 3)` has
+three generators. -/
+theorem card_generator_straightCurveSystem_three :
+    Fintype.card (straightCurveSystem (u := ![1, 0]) (v := ![1, 3]) (by simp [isCoprime_one_left])
+      (by simp [isCoprime_one_left]) (by simp)).toHeegaardIntersectionSystem.Generator = 3 := by
+  rw [card_generator_straightCurveSystem]
+  simp
+
+end CurveSystem
 
 end TauCeti

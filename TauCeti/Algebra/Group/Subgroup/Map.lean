@@ -44,6 +44,9 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   whose kernel lies in the subgroup.
 * `MonoidHom.subgroupOrderEmbedding`: the order embedding of subgroup lattices induced by an
   injective group homomorphism.
+* `MonoidHom.subgroupComapOrderIsoOfSurjective`: the correspondence theorem, the order isomorphism
+  from the subgroups of the codomain of a surjective group homomorphism to the subgroups of its
+  domain containing the kernel.
 
 ## Main results
 
@@ -53,6 +56,9 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   `f(H) ⊓ K`.
 * `Subgroup.normalCore_comap_of_forall_exists_mul_eq`: the normal core of `f⁻¹(B)` is the preimage
   of the normal core of `B` when every element is `f x * b` with `b` in the normalizer of `B`.
+* `Subgroup.normalCore_inf_eq_bot_of_disjoint_map_conj`,
+  `AddSubgroup.normalCore_inf_eq_bot_of_disjoint_map_addConj`: if `U` is disjoint from a
+  `w`-conjugate of `B`, then the normal core of `B` meets `U` trivially.
 * `Subgroup.mul_mul_injective_of_disjoint`: the coordinates `u n b` are unique when `U`
   meets `n B n⁻¹` trivially.
 * `Subgroup.map_conj_map_conj`: successive conjugations of a subgroup compose to one
@@ -76,6 +82,7 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   isomorphisms `subgroupOfEquivOfLe` and `congrOfMapEq` commute with the inclusions of subgroups.
 * `Subgroup.subgroupOf_smul_eq`: the actions of `V` and of `V.subgroupOf U` through a scalar
   action of `G` agree on elements with the same image in `G`.
+* `MonoidHom.subgroupMap_smul`: the image in `H.map f` of an element `h` of `H` acts as `f h`.
 * `MonoidHom.closure_preimage_eq_of_injective`, `AddMonoidHom.closure_preimage_eq_of_injective`:
   taking subgroup closure commutes with preimage under an injective homomorphism when the
   generating set lies in its range.
@@ -87,6 +94,19 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
 public section
 
 namespace TauCeti
+
+/-- If transition homomorphisms commute with the projections and carry each subgroup into
+the subgroup at every lower index, the pullbacks along the projections form an antitone family. -/
+theorem antitone_comap_of_map_le {ι G : Type*} [Preorder ι] [Group G] {Gᵢ : ι → Type*}
+    [∀ i, Group (Gᵢ i)] (p : ∀ i, G →* Gᵢ i) (r : ∀ ⦃i j⦄, i ≤ j → Gᵢ j →* Gᵢ i)
+    (H : ∀ i, Subgroup (Gᵢ i))
+    (hcomp : ∀ ⦃i j⦄ (hij : i ≤ j), (r hij).comp (p j) = p i)
+    (hH : ∀ ⦃i j⦄ (hij : i ≤ j), (H j).map (r hij) ≤ H i) :
+    Antitone (fun i ↦ (H i).comap (p i)) := by
+  intro i j hij
+  dsimp only
+  rw [← hcomp hij, ← Subgroup.comap_comap]
+  exact Subgroup.comap_mono (Subgroup.map_le_iff_le_comap.mp (hH hij))
 
 variable {G H : Type*} [Group G] [Group H]
 
@@ -103,6 +123,31 @@ theorem _root_.MonoidHom.subgroupOrderEmbedding_apply (f : G →* H)
     (hf : Function.Injective f) (K : Subgroup G) :
     f.subgroupOrderEmbedding hf K = K.map f := by
   rfl
+
+/-- The correspondence theorem for a surjective group homomorphism `f : G →* H`: taking preimages
+identifies the subgroups of `H` with the subgroups of `G` containing the kernel of `f`. The inverse
+takes images. Mathlib's `QuotientGroup.comapMk'OrderIso` is the case of a quotient map. -/
+def _root_.MonoidHom.subgroupComapOrderIsoOfSurjective (f : G →* H)
+    (hf : Function.Surjective f) : Subgroup H ≃o Set.Ici f.ker where
+  toFun K := ⟨K.comap f, f.ker_le_comap K⟩
+  invFun L := L.val.map f
+  left_inv := Subgroup.map_comap_eq_self_of_surjective hf
+  right_inv L := Subtype.ext (Subgroup.comap_map_eq_self L.property)
+  map_rel_iff' := Subgroup.comap_le_comap_of_surjective hf
+
+/-- The correspondence along a surjective homomorphism takes preimages. -/
+@[simp]
+theorem _root_.MonoidHom.coe_subgroupComapOrderIsoOfSurjective_apply (f : G →* H)
+    (hf : Function.Surjective f) (K : Subgroup H) :
+    (f.subgroupComapOrderIsoOfSurjective hf K : Subgroup G) = K.comap f :=
+  (rfl)
+
+/-- The inverse of the correspondence along a surjective homomorphism takes images. -/
+@[simp]
+theorem _root_.MonoidHom.subgroupComapOrderIsoOfSurjective_symm_apply (f : G →* H)
+    (hf : Function.Surjective f) (L : Set.Ici f.ker) :
+    (f.subgroupComapOrderIsoOfSurjective hf).symm L = L.val.map f :=
+  (rfl)
 
 /-- The descending chain condition on subgroups passes along an injective homomorphism from its
 codomain to its domain. -/
@@ -374,6 +419,14 @@ theorem _root_.Subgroup.normalCore_comap_of_forall_exists_mul_eq (f : G →* H) 
   rw [hconj]
   exact (Subgroup.mem_normalizer_iff.mp (inv_mem hb) _).mp (hx y⁻¹)
 
+/-- If `U` is disjoint from the `w`-conjugate of `B`, then the normal core of `B` meets `U`
+trivially. -/
+@[to_additive /-- If `U` is disjoint from the `w`-conjugate of `B`, then the normal core of `B`
+meets `U` trivially. -/]
+theorem _root_.Subgroup.normalCore_inf_eq_bot_of_disjoint_map_conj {B U : Subgroup G} (w : G)
+    (h : Disjoint U (B.map (MulAut.conj w).toMonoidHom)) : B.normalCore ⊓ U = ⊥ :=
+  disjoint_iff.mp <| (h.mono_right <| B.normalCore_eq_iInf_map_conj ▸ iInf_le _ w).symm
+
 /-- The coordinates `u n b` are unique if `U` meets `n B n⁻¹` trivially. -/
 theorem _root_.Subgroup.mul_mul_injective_of_disjoint (U B : Subgroup G) {n : G}
     (h : Disjoint U (B.map (MulAut.conj n).toMonoidHom)) :
@@ -594,6 +647,13 @@ theorem QuotientGroup.congrOfSurjectiveOfKerLe_mk (ψ : G →* H)
 end TauCeti
 
 namespace MonoidHom
+
+/-- The image `f.subgroupMap H h` in `H.map f` of an element `h` of a subgroup `H` acts as
+`f h`. -/
+@[simp]
+theorem subgroupMap_smul {G G' X : Type*} [Group G] [Group G'] [SMul G' X]
+    (f : G →* G') (H : Subgroup G) (h : H) (x : X) : f.subgroupMap H h • x = f (h : G) • x :=
+  (rfl)
 
 variable {A B : Type*} [CommGroup A] [Group B]
 

@@ -24,6 +24,10 @@ terms of multiplication matrices:
   (`restrictScalars_periodMatrixQuotientArtinEquiv_mk`,
   `periodMatrixQuotientArtinEquiv_mk_apply`) and norm product
   (`algebraMap_norm_hilbertClassField_periodMatrixQuotient`).
+* `TauCeti.ClassFieldTheory.periodMatrixArtinHom`: the resulting surjective action of
+  `periodMatrixGroup (a : ZMod N) (b : ZMod N)` on the ray class field over `hilbertClassField K`,
+  whose kernel is exactly the reduction of the actual units of `𝓞 K`
+  (`ker_periodMatrixArtinHom`, `periodMatrixArtinHom_surjective`).
 
 For the level-`2` and unipotent level-`3` specializations when `discr a b < -4`, see
 `TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.LevelTwo` and
@@ -119,5 +123,43 @@ theorem algebraMap_norm_hilbertClassField_periodMatrixQuotient {a b : ℤ}
   rw [algebraMap_norm_hilbertClassField_of_infinitePart_eq_empty
     (Modulus.spanNat_infinitePart (K := K) N)]
   exact (finprod_comp_equiv (residueUnitsQuotientPeriodMatrixEquiv e N).symm.toEquiv).symm
+
+/-- **The multiplication-matrix action on `K_(N)` over `H_K`**: a level-`N` multiplication matrix
+`M` acts as the Galois automorphism `periodMatrixQuotientArtinEquiv e N` of its coset, that is,
+as the Artin symbol of the residue unit with multiplication matrix `M`. -/
+def periodMatrixArtinHom {a b : ℤ} (e : 𝓞 K ≃+* QuadraticAlgebra ℤ a b) (N : ℕ) [NeZero N]
+    [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))] :
+    periodMatrixGroup (a : ZMod N) (b : ZMod N) →*
+      Gal(rayClassField (Modulus.spanNat K N)/hilbertClassField K) :=
+  (periodMatrixQuotientArtinEquiv e N).toMonoidHom.comp (QuotientGroup.mk' _)
+
+/-- `periodMatrixArtinHom e N` sends `M` to `periodMatrixQuotientArtinEquiv e N` of its coset. -/
+@[simp]
+theorem periodMatrixArtinHom_apply {a b : ℤ} (e : 𝓞 K ≃+* QuadraticAlgebra ℤ a b) (N : ℕ)
+    [NeZero N] [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+    (M : periodMatrixGroup (a : ZMod N) (b : ZMod N)) :
+    periodMatrixArtinHom e N M = periodMatrixQuotientArtinEquiv e N M := by
+  simp only [periodMatrixArtinHom, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom,
+    Function.comp_apply, QuotientGroup.mk'_apply]
+
+/-- Every automorphism of `K_(N)` over `H_K` is the action of a multiplication matrix. -/
+theorem periodMatrixArtinHom_surjective {a b : ℤ} (e : 𝓞 K ≃+* QuadraticAlgebra ℤ a b) (N : ℕ)
+    [NeZero N] [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))] :
+    Function.Surjective (periodMatrixArtinHom e N) :=
+  (periodMatrixQuotientArtinEquiv e N).surjective.comp (QuotientGroup.mk'_surjective _)
+
+/-- **The kernel of the multiplication-matrix action is the image of the actual units**: a
+level-`N` multiplication matrix acts trivially on `K_(N)` over `H_K` exactly when it is the
+reduction of a unit of `𝓞 K`. -/
+theorem ker_periodMatrixArtinHom {a b : ℤ} (e : 𝓞 K ≃+* QuadraticAlgebra ℤ a b) (N : ℕ)
+    [NeZero N] [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+    [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))] :
+    (periodMatrixArtinHom e N).ker = unitPeriodMatrixSubgroup a b N := by
+  ext M
+  rw [MonoidHom.mem_ker, periodMatrixArtinHom_apply, MulEquiv.map_eq_one_iff,
+    QuotientGroup.eq_one_iff]
 
 end TauCeti.ClassFieldTheory

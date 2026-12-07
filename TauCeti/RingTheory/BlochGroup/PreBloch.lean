@@ -100,6 +100,13 @@ theorem one_sub_mem_exceptionalUnits {x : A} :
     1 - x ∈ exceptionalUnits A ↔ x ∈ exceptionalUnits A := by
   simp [and_comm]
 
+/-- For an exceptional unit `x`, the element `x⁻¹ - 1 = (1 - x)/x` is a unit. -/
+theorem isUnit_ringInverse_sub_one {x : A} (hx : x ∈ exceptionalUnits A) :
+    IsUnit (x⁻¹ʳ - 1) := by
+  have h : x⁻¹ʳ - 1 = (1 - x) * x⁻¹ʳ := by rw [sub_mul, one_mul, Ring.mul_inverse_cancel x hx.1]
+  rw [h]
+  exact hx.2.mul hx.1.ringInverse
+
 /-- A ring homomorphism maps exceptional units to exceptional units. -/
 theorem map_mem_exceptionalUnits {F : Type*} [FunLike F A B] [RingHomClass F A B] (f : F)
     {x : A} (hx : x ∈ exceptionalUnits A) : f x ∈ exceptionalUnits B :=
@@ -293,12 +300,59 @@ theorem one_sub_ringInverse_one_sub {z : A} (hz : z ∈ exceptionalUnits A) :
       (1 - z)⁻¹ʳ * Ring.mul_inverse_cancel _ hz.1
   rw [← Ring.inverse_mul_cancel_left _ (1 - (1 - z)⁻¹ʳ) (.of_mul_eq_one _ h), h, mul_one]
 
+/-- For an admissible pair `(x, y)`, write `X, Y, P, Q, D` for the units `x`, `y`, `1 - x`, `1 - y`
+and `x - y`. Every argument of the five-term relation, one minus every argument, and `x⁻¹ - 1` are
+products of these units and their inverses. -/
+theorem IsFiveTermAdmissible.exists_units_factorization {x y : A}
+    (h : IsFiveTermAdmissible x y) :
+    ∃ X Y P Q D : Aˣ, (X : A) = x ∧ (Y : A) = y ∧ (P : A) = 1 - x ∧ (Q : A) = 1 - y ∧
+      y * x⁻¹ʳ = (Y * X⁻¹ : Aˣ) ∧ 1 - y * x⁻¹ʳ = (D * X⁻¹ : Aˣ) ∧
+      (1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ = (P * Y * Q⁻¹ * X⁻¹ : Aˣ) ∧
+      1 - (1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ = (D * Q⁻¹ * X⁻¹ : Aˣ) ∧
+      (1 - x) * (1 - y)⁻¹ʳ = (P * Q⁻¹ : Aˣ) ∧ 1 - (1 - x) * (1 - y)⁻¹ʳ = (D * Q⁻¹ : Aˣ) ∧
+      x⁻¹ʳ - 1 = (P * X⁻¹ : Aˣ) := by
+  obtain ⟨⟨X, rfl⟩, P, hP⟩ := mem_exceptionalUnits.1 h.left_mem
+  obtain ⟨⟨Y, rfl⟩, Q, hQ⟩ := mem_exceptionalUnits.1 h.right_mem
+  obtain ⟨D, hD⟩ := h.isUnit_sub
+  have hX := X.mul_inv
+  have hY := Y.mul_inv
+  have hQ' := Q.mul_inv
+  have hQinv : (1 - (Y : A)⁻¹ʳ)⁻¹ʳ = ((-(Y * Q⁻¹) : Aˣ) : A) := by
+    have : 1 - (Y : A)⁻¹ʳ = ((-(Q * Y⁻¹) : Aˣ) : A) := by
+      rw [Ring.inverse_unit, Units.val_neg, Units.val_mul]
+      linear_combination ((Y⁻¹ : Aˣ) : A) * hQ - hY
+    rw [this, Ring.inverse_unit, inv_neg, mul_inv_rev, inv_inv]
+  refine ⟨X, Y, P, Q, D, rfl, rfl, hP, hQ, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [Ring.inverse_unit, Units.val_mul]
+  · rw [Ring.inverse_unit, Units.val_mul, hD]
+    linear_combination -hX
+  · rw [hQinv, Ring.inverse_unit]
+    simp only [Units.val_mul, Units.val_neg, hP]
+    linear_combination ((Q⁻¹ : Aˣ) : A) * Y * hX
+  · rw [hQinv, Ring.inverse_unit]
+    simp only [Units.val_mul, Units.val_neg, hD]
+    linear_combination ((Q⁻¹ : Aˣ) : A) * hQ - ((Q⁻¹ : Aˣ) : A) * hX - hQ'
+  · rw [← hP, ← hQ, Ring.inverse_unit, Units.val_mul]
+  · rw [← hQ, Ring.inverse_unit, Units.val_mul, hD]
+    linear_combination ((Q⁻¹ : Aˣ) : A) * hQ - hQ'
+  · rw [Ring.inverse_unit, Units.val_mul, hP]
+    linear_combination hX
+
 /-- The *five-term element* `[x] - [y] + [y/x] - [(1 - x⁻¹)/(1 - y⁻¹)] + [(1 - x)/(1 - y)]` of the
 free abelian group on the units, in Suslin's normalisation. It is a relation of the pre-Bloch group
 when `(x, y)` is admissible. -/
 noncomputable def preBlochFiveTerm (x y : A) : FreeAddCommGroup Aˣ :=
   preBlochRawSymbol x - preBlochRawSymbol y + preBlochRawSymbol (y * x⁻¹ʳ) -
     preBlochRawSymbol ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) + preBlochRawSymbol ((1 - x) * (1 - y)⁻¹ʳ)
+
+/-- Unfolding lemma for the five-term element `preBlochFiveTerm`, whose body is not exposed to
+downstream modules. -/
+theorem preBlochFiveTerm_def (x y : A) :
+    preBlochFiveTerm x y =
+      preBlochRawSymbol x - preBlochRawSymbol y + preBlochRawSymbol (y * x⁻¹ʳ) -
+        preBlochRawSymbol ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) +
+        preBlochRawSymbol ((1 - x) * (1 - y)⁻¹ʳ) :=
+  (rfl)
 
 /-- A ring homomorphism maps the five-term element of an admissible pair `(x, y)` to the five-term
 element of `(f x, f y)`. -/

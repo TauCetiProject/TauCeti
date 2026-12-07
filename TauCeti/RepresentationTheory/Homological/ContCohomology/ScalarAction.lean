@@ -201,17 +201,14 @@ theorem ofDiscreteModuleRestrictScalarsIntEquiv_smul (r : R)
       ((ofDiscreteModuleSMulMap_hom_apply (G := G) (M := X.V) r x).trans ?_)
     refine Eq.symm ((restrictScalarsInt_map_hom_apply (r • 𝟙 X) _).trans ?_)
     refine (DFunLike.congr_fun (TopRep.hom_smul r (𝟙 X)) _).trans
-      ((ContIntertwiningMap.smul_apply r (𝟙 X : X ⟶ X).hom _).trans
+      ((smul_apply (𝟙 X : X ⟶ X).hom r _).trans
         (congrArg (r • ·) ((TopRep.id_apply X _).trans (cast_eq _ _))))
   rw [ofDiscreteModuleRestrictScalarsIntEquiv_apply,
     ofDiscreteModuleRestrictScalarsIntEquiv_apply, smul_def, hsq _ _ hf,
     restrictScalarsIntEquiv_apply, restrictScalarsIntEquiv_apply,
     ← ConcreteCategory.comp_apply, coeffMap_comp_restrictScalarsIntIso_hom,
     ConcreteCategory.comp_apply]
-  have hc : coeffMap (r • 𝟙 X) n = r • 𝟙 (continuousCohomology n X) :=
-    ((continuousCohomologyFunctor R G n).map_smul r (𝟙 X)).trans
-      (congrArg (r • ·) (coeffMap_id X n))
-  rw [hc]
+  rw [coeffMap_smul_id]
   -- the two sides live in the carriers of `restrictScalarsInt.obj (continuousCohomology n X)` and
   -- `continuousCohomology n X`, which agree only up to unfolding, so `rw` cannot see through
   exact (TopModuleCat.restrictScalarsInt_map_apply (r • 𝟙 (continuousCohomology n X)) _).trans

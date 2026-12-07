@@ -8,6 +8,14 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
+public import Mathlib.Data.Finsupp.Weight
+public import TauCeti.Data.Finsupp.Multiset
+public import Mathlib.RingTheory.Finiteness.Basic
+
+import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+import Mathlib.Algebra.Order.BigOperators.Group.List
+import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
+
 
 /-!
 # Homogeneous words in algebra generators
@@ -35,6 +43,13 @@ algebra is graded as soon as it sends each generator into the piece of the gener
 * `TauCeti.GradedAlgebra.wordSpan`: the `R`-submodule spanned by generator words of a given total
   degree, with `wordSpan_gradedMonoid`, `iSup_wordSpan`, `map_mem_of_mem_wordSpan`, and
   `algHom_apply_of_mem_wordSpan`.
+* `TauCeti.GradedAlgebra.isInternal_wordSpan_of_algHom`: the word spans form an internal direct sum
+  as soon as an algebra map to their direct sum places each generator in its summand.
+* `TauCeti.GradedAlgebra.wordSpan_zero_eq_span_one`: for canonically ordered degrees, when every
+  degree-zero generator vanishes, the degree-zero word span is `R ∙ 1`.
+* `TauCeti.GradedAlgebra.finite_wordSpan_single`, `wordSpan_single_zero`: for the multidegree
+  grading `deg i = Finsupp.single i 1`, each word span is finitely generated, and degree `0` gives
+  `R ∙ 1`.
 * `TauCeti.GradedAlgebra.grade_eq_wordSpan`: a homogeneous generating family spans each graded piece
   by `wordSpan`, i.e., words of that total degree.
 * `TauCeti.GradedAlgebra.grade_le_of_adjoin_eq_top` and
@@ -175,7 +190,68 @@ theorem algHom_apply_of_mem_wordSpan {F : Type*} [DecidableEq Γ]
       f (AddMonoidHom.id Γ) hf hx)
     (hcoe x)
 
+/-- If an algebra map `f : A → ⨁ n, wordSpan R e deg n` places each generator `e s` in its
+`(deg s)`-th summand and is split by `DirectSum.coeAlgHom`, then the word spans form an internal
+direct sum: the grading by `deg` descends to `A`. -/
+theorem isInternal_wordSpan_of_algHom [DecidableEq Γ] (e : S → A) (deg : S → Γ)
+    (f : A →ₐ[R] ⨁ n, wordSpan R e deg n)
+    (hcoe : (DirectSum.coeAlgHom (wordSpan R e deg)).comp f = AlgHom.id R A)
+    (hf : ∀ s, f (e s) ∈ DirectSum.summand R (fun n => ↥(wordSpan R e deg n)) (deg s)) :
+    DirectSum.IsInternal (wordSpan R e deg) := by
+  let := _root_.GradedAlgebra.ofAlgHom (wordSpan R e deg) f hcoe fun _ x =>
+    algHom_apply_of_mem_wordSpan f (AlgHom.congr_fun hcoe) hf x.property
+  exact DirectSum.Decomposition.isInternal (wordSpan R e deg)
+
 end WordSpan
+
+section OrderedDegree
+
+variable (R : Type*) {A S : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- If generators of degree zero vanish in a canonically ordered degree monoid, the
+degree-zero word span is the scalar line. -/
+theorem wordSpan_zero_eq_span_one {Γ : Type*} [AddMonoid Γ] [PartialOrder Γ]
+    [CanonicallyOrderedAdd Γ] (e : S → A) (deg : S → Γ)
+    (hzero : ∀ s, deg s = 0 → e s = 0) : wordSpan R e deg 0 = R ∙ (1 : A) := by
+  apply le_antisymm
+  · rw [wordSpan_le_iff]
+    intro l hl
+    cases l with
+    | nil =>
+      simpa only [List.map_nil, List.prod_nil] using Submodule.mem_span_singleton_self (1 : A)
+    | cons a l =>
+      have ha : deg a = 0 := by
+        exact le_antisymm (hl ▸ List.le_sum_of_mem (by simp)) zero_le
+      simpa only [List.map_cons, List.prod_cons, hzero a ha, zero_mul] using
+        (Submodule.zero_mem (R ∙ (1 : A)))
+  · exact (Submodule.span_singleton_le_iff_mem _ _).mpr
+      (SetLike.one_mem_graded (wordSpan R e deg))
+
+end OrderedDegree
+
+section Multidegree
+
+variable {I : Type*}
+
+variable (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- For the multidegree grading, each word span is finitely generated. -/
+theorem finite_wordSpan_single (e : I → A) (ν : I →₀ ℕ) :
+    Module.Finite R (wordSpan R e (fun i => Finsupp.single i 1) ν) := by
+  rw [wordSpan_def]
+  have hfin := (Finsupp.linearIndependent_single_one ℕ I).finite_setOf_sum_map_eq ν
+  refine Module.Finite.span_of_finite R ((hfin.image fun l => (l.map e).prod).subset ?_)
+  rintro _ ⟨l, hl, rfl⟩
+  exact ⟨l, hl, rfl⟩
+
+/-- For the multidegree grading, the word span of degree `0` is the line `R ∙ 1`. -/
+theorem wordSpan_single_zero (e : I → A) :
+    wordSpan R e (fun i => Finsupp.single i 1) 0 = R ∙ 1 := by
+  exact wordSpan_zero_eq_span_one R e _ fun i hi => by
+    have h : (1 : ℕ) = 0 := by simpa only [Finsupp.single_eq_zero] using hi
+    exact (Nat.one_ne_zero h).elim
+
+end Multidegree
 
 section Words
 

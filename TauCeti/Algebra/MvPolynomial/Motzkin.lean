@@ -1,0 +1,153 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Algebra.Ring.IsFormallyReal
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.MvPolynomial.NewtonPolytope
+import TauCeti.Algebra.Ring.IsFormallyReal
+import TauCeti.Algebra.Ring.SumsOfSquares
+
+/-!
+# The Motzkin polynomial is not a sum of squares
+
+The Motzkin polynomial `M(x, y) = x²y²(x² + y² − 3) + 1 = x⁴y² + x²y⁴ − 3x²y² + 1`
+(`TauCeti.motzkin`) is nonnegative on `ℝ²`, by the inequality of the arithmetic and geometric
+means for `x⁴y²`, `x²y⁴` and `1`, but it is not a sum of squares of polynomials
+(`TauCeti.not_isSumSq_motzkin`). It was the first explicit nonnegative polynomial known not to be a
+sum of squares, after Hilbert had shown in 1888 that such polynomials exist. Its nonnegativity is
+proved in Mathlib's `Counterexamples/Motzkin.lean`, outside the library.
+
+The proof is by term inspection. If `M = ∑ₖ qₖ²`, Reznick's theorem on Newton polytopes
+(`MvPolynomial.two_smul_exponentVector_mem_newtonPolytope`) puts twice every exponent of every `qₖ`
+in the triangle with vertices `(0, 0)`, `(4, 2)`, `(2, 4)` spanned by the exponents of `M`. The
+only exponents `α` of two variables with `2α` in that triangle are `(0, 0)`, `(1, 1)`, `(2, 1)` and
+`(1, 2)`, and among them only `(1, 1) + (1, 1)` adds up to `(2, 2)`. So the coefficient of `x²y²`
+in `∑ₖ qₖ²` is the sum of the squares of the coefficients of `xy` in the `qₖ`, while in `M` it is
+`−3`. The argument works over every nontrivial formally real coefficient ring, such as `ℚ` or `ℝ`.
+
+## Main definitions
+
+* `TauCeti.motzkin R`: the Motzkin polynomial in `MvPolynomial (Fin 2) R`.
+
+## Main results
+
+* `TauCeti.not_isSumSq_motzkin`: the Motzkin polynomial is not a sum of squares.
+
+## References
+
+* T. S. Motzkin, *The arithmetic-geometric inequality*, in *Inequalities* (Proc. Sympos.
+  Wright-Patterson Air Force Base, 1965), Academic Press, 1967, 205–224.
+* B. Reznick, *Some concrete aspects of Hilbert's 17th problem*, in *Real algebraic geometry and
+  ordered structures*, Contemp. Math. 253 (2000), 251–272, §4a.
+-/
+
+public section
+
+open MvPolynomial Finsupp
+
+namespace TauCeti
+
+variable (R : Type*) [CommRing R]
+
+/-- The Motzkin polynomial `x²y²(x² + y² − 3) + 1 = x⁴y² + x²y⁴ − 3x²y² + 1`, in the variables
+`x = X 0` and `y = X 1`. -/
+noncomputable def motzkin : MvPolynomial (Fin 2) R :=
+  X 0 ^ 2 * X 1 ^ 2 * (X 0 ^ 2 + X 1 ^ 2 - 3) + 1
+
+/-- The defining factored form `x²y²(x² + y² − 3) + 1` of the Motzkin polynomial. -/
+theorem motzkin_def : motzkin R = X 0 ^ 2 * X 1 ^ 2 * (X 0 ^ 2 + X 1 ^ 2 - 3) + 1 := (rfl)
+
+@[simp]
+theorem eval_motzkin (x : Fin 2 → R) :
+    eval x (motzkin R) = x 0 ^ 2 * x 1 ^ 2 * (x 0 ^ 2 + x 1 ^ 2 - 3) + 1 := by
+  simp [motzkin]
+
+/-- The Motzkin polynomial as a sum of its four monomials. -/
+theorem motzkin_eq_monomial_add :
+    motzkin R = monomial (single 0 4 + single 1 2) 1 + monomial (single 0 2 + single 1 4) 1 +
+      monomial (single 0 2 + single 1 2) (-3) + monomial 0 1 := by
+  have h (a b : ℕ) (r : R) :
+      monomial (single 0 a + single 1 b : Fin 2 →₀ ℕ) r = C r * X 0 ^ a * X 1 ^ b := by
+    simp [X_pow_eq_monomial, C_mul_monomial, monomial_mul_monomial]
+  simp only [h, monomial_zero', motzkin, map_neg, map_one, map_ofNat]
+  ring
+
+/-- The exponents of the Motzkin polynomial are among `(4, 2)`, `(2, 4)`, `(2, 2)` and `(0, 0)`. -/
+theorem support_motzkin_subset :
+    (motzkin R).support ⊆
+      {single 0 4 + single 1 2, single 0 2 + single 1 4, single 0 2 + single 1 2, 0} := by
+  classical
+  intro α hα
+  rw [MvPolynomial.mem_support_iff, motzkin_eq_monomial_add] at hα
+  simp only [Finset.mem_insert, Finset.mem_singleton]
+  by_contra! h
+  simp [coeff_monomial, coeff_one, h.1.symm, h.2.1.symm, h.2.2.1.symm, h.2.2.2.symm] at hα
+
+/-- The coefficient of `x²y²` in the Motzkin polynomial is `−3`. -/
+theorem coeff_motzkin_two_two : (motzkin R).coeff (single 0 2 + single 1 2) = -3 := by
+  classical
+  rw [motzkin_eq_monomial_add]
+  simp [coeff_monomial, coeff_one, Finsupp.ext_iff, Fin.forall_fin_two]
+
+variable {R}
+
+/-- If the Motzkin polynomial is `∑ i ∈ s, q i ^ 2`, every exponent `α` of every `q k` lies in the
+triangle `α₁ ≤ 2α₀`, `α₀ ≤ 2α₁`, `α₀ + α₁ ≤ 3`: twice that triangle contains the Newton polytope
+of the Motzkin polynomial. -/
+private theorem mem_triangle_of_motzkin_eq [IsFormallyReal R] {ι : Type*} {s : Finset ι}
+    {q : ι → MvPolynomial (Fin 2) R} (h : motzkin R = ∑ i ∈ s, q i ^ 2) {k : ι} (hk : k ∈ s)
+    {α : Fin 2 →₀ ℕ} (hα : α ∈ (q k).support) :
+    α 1 ≤ 2 * α 0 ∧ α 0 ≤ 2 * α 1 ∧ α 0 + α 1 ≤ 3 := by
+  set C : Set (Fin 2 → ℝ) := {v | v 1 ≤ 2 * v 0 ∧ v 0 ≤ 2 * v 1 ∧ v 0 + v 1 ≤ 6}
+  have hC : Convex ℝ C := by
+    intro x hx y hy a b ha hb _
+    simp only [C, Set.mem_ofPred_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hx hy ⊢
+    refine ⟨?_, ?_, ?_⟩ <;> nlinarith
+  have hN : newtonPolytope (motzkin R) ⊆ C := by
+    refine (newtonPolytope_subset_iff hC).2 fun β hβ ↦ ?_
+    have := support_motzkin_subset R hβ
+    simp only [Finset.mem_insert, Finset.mem_singleton] at this
+    rcases this with rfl | rfl | rfl | rfl <;> norm_num [C]
+  have hα2 := hN (h ▸ two_smul_exponentVector_mem_newtonPolytope s q hk hα)
+  simp only [C, Set.mem_ofPred_eq, Pi.smul_apply, exponentVector_apply, smul_eq_mul] at hα2
+  obtain ⟨h₁, h₂, h₃⟩ := hα2
+  refine ⟨?_, ?_, ?_⟩
+  · exact_mod_cast (by linarith : (α 1 : ℝ) ≤ 2 * α 0)
+  · exact_mod_cast (by linarith : (α 0 : ℝ) ≤ 2 * α 1)
+  · exact_mod_cast (by linarith : (α 0 : ℝ) + α 1 ≤ 3)
+
+/-- **The Motzkin polynomial is not a sum of squares** (Motzkin 1967; Reznick 2000, §4a), over any
+nontrivial formally real coefficient ring, such as `ℝ`. -/
+theorem not_isSumSq_motzkin [IsFormallyReal R] [Nontrivial R] : ¬ IsSumSq (motzkin R) := by
+  intro h
+  obtain ⟨m, q, hq⟩ := isSumSq_iff_exists_eq_sum_sq.1 h
+  -- In the triangle of `mem_triangle_of_motzkin_eq`, `(2, 2)` is only `(1, 1) + (1, 1)`.
+  have hc := coeff_sum_sq_of_forall_add_eq Finset.univ q
+    (S := {α | α 1 ≤ 2 * α 0 ∧ α 0 ≤ 2 * α 1 ∧ α 0 + α 1 ≤ 3})
+    (fun _ hi _ hγ ↦ mem_triangle_of_motzkin_eq hq hi hγ) (β := single 0 1 + single 1 1)
+    (by
+      rintro a ⟨ha₁, ha₂, ha₃⟩ b ⟨hb₁, hb₂, hb₃⟩ he
+      have h₀ := congr($he 0)
+      have h₁ := congr($he 1)
+      simp only [coe_add, Pi.add_apply, single_apply] at h₀ h₁
+      norm_num at h₀ h₁
+      refine ⟨?_, ?_⟩ <;> ext i <;> fin_cases i <;> simp <;> omega)
+  have hβ : single 0 1 + single 1 1 + (single 0 1 + single 1 1) =
+      (single 0 2 + single 1 2 : Fin 2 →₀ ℕ) := by
+    ext i; fin_cases i <;> simp
+  rw [← hq, hβ, coeff_motzkin_two_two] at hc
+  -- `-3` is a sum of squares, and so is `3`, so `3 = 0` and `1 = 0`.
+  have h3 : (3 : R) = 0 := IsFormallyReal.eq_zero_of_isSumSq_of_isSumSq_neg
+    (by exact_mod_cast IsSumSq.natCast (R := R) 3) (hc ▸ IsSumSq.sum_sq _ _)
+  refine one_ne_zero (IsFormallyReal.eq_zero_of_nsmul_eq_zero (three_ne_zero (α := ℕ))
+    (a := (1 : R)) ?_)
+  rw [nsmul_eq_mul, mul_one]
+  exact_mod_cast h3
+
+end TauCeti

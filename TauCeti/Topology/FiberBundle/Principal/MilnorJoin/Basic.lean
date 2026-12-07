@@ -24,9 +24,9 @@ with the weak simplicial topology and left group action on `universalGSpace G`.
 * `TauCeti.MilnorTotalSpace`, `weight`, `coordSet`, `label`, `ofFinsetCoord`, `map`,
   `continuous_iff`, `coneAtFreshIndexHomotopy`, `weight_coneAtFreshIndexHomotopy`,
   `label_coneAtFreshIndexHomotopy_self`, `label_coneAtFreshIndexHomotopy_of_ne`,
-  `instPathConnectedSpaceMilnorTotalSpace`, `instT2Space`: strong-topology join,
+  `instT2Space`: strong-topology join,
   coordinates `(t_i, g_i)`, finite-support coordinate constructor, universal continuity criterion,
-  fresh-index cone homotopy, path-connectedness, and Hausdorffness.
+  fresh-index cone homotopy, and Hausdorffness.
 * `TauCeti.MilnorTotalSpace.instContinuousSMul`, `instIsCancelSMulOp`,
   `TauCeti.weakToMilnorTotalSpace`, `MilnorTotalSpace.map_basepoint`,
   `MilnorTotalSpace.map_op_smul`,
@@ -555,22 +555,6 @@ retains the original vertex label `label i (g x)`. -/
 
 end Cone
 
-/-- `MilnorTotalSpace G` is path-connected whenever `G` is nonempty: any two points join to a
-vertex at an index beyond both of their finite supports. -/
-instance instPathConnectedSpaceMilnorTotalSpace [Nonempty G] :
-    PathConnectedSpace (MilnorTotalSpace G) where
-  nonempty := inferInstance
-  joined p q := by
-    obtain ⟨a⟩ := ‹Nonempty G›
-    obtain ⟨N₁, hN₁⟩ := exists_forall_le_weight_eq_zero p
-    obtain ⟨N₂, hN₂⟩ := exists_forall_le_weight_eq_zero q
-    let N := max N₁ N₂
-    have hp : weight N p = 0 := hN₁ N (le_max_left N₁ N₂)
-    have hq : weight N q = 0 := hN₂ N (le_max_right N₁ N₂)
-    exact ⟨((coneAtFreshIndexHomotopy N a (ContinuousMap.const Unit p) fun _ ↦ hp).evalAt ()).trans
-      ((coneAtFreshIndexHomotopy N a (ContinuousMap.const Unit q) fun _ ↦ hq).evalAt ()).symm⟩
-
-
 instance instT2Space [T2Space G] : T2Space (MilnorTotalSpace G) :=
   t2Space_iff_disjoint_nhds.mpr fun p q hpq ↦ by
     by_cases hw : ∀ i, weight i p = weight i q
@@ -760,13 +744,13 @@ variable {G : Type u} {H : Type v} [Monoid G] [Monoid H] [TopologicalSpace G] [T
 
 /-- A continuous monoid homomorphism preserves the base point of `MilnorTotalSpace`. -/
 @[simp] theorem map_basepoint (φ : G →ₜ* H) :
-    map (φ : C(G, H)) (basepoint G) = basepoint H := by
+    map φ.toContinuousMap (basepoint G) = basepoint H := by
   simp [basepoint]
 
 /-- A continuous monoid homomorphism is equivariant with respect to the right `G`-action on
 `MilnorTotalSpace`. -/
 @[simp] theorem map_op_smul (φ : G →ₜ* H) (g : G) (p : MilnorTotalSpace G) :
-    map (φ : C(G, H)) (op g • p) = op (φ g) • map (φ : C(G, H)) p := by
+    map φ.toContinuousMap (op g • p) = op (φ g) • map φ.toContinuousMap p := by
   apply ext_val
   simp only [val_map, val_op_smul, ← Finsupp.mapDomain_comp]
   congr 1; funext ⟨_, _⟩; simp
@@ -780,7 +764,7 @@ def weakToMilnorTotalSpace (G : Type u) [Group G] [TopologicalSpace G] :
     C(universalGSpace G, MilnorTotalSpace G) :=
   ContinuousMap.comp
     ⟨MilnorTotalSpace.ofRealization, MilnorTotalSpace.continuous_ofRealization⟩
-    (MilnorTotalSpace.invRealizationHomeomorph G : C(universalGSpace G, universalGSpace G))
+    (MilnorTotalSpace.invRealizationHomeomorph G).toContinuousMap
 
 /-- Pointwise formula for the comparison map `weakToMilnorTotalSpace G`. -/
 theorem weakToMilnorTotalSpace_apply (G : Type u) [Group G] [TopologicalSpace G]
@@ -824,7 +808,7 @@ variable {G : Type u} {H : Type v} [Group G] [Group H] [TopologicalSpace G] [Top
 
 /-- **Naturality of `weakToMilnorTotalSpace`** with respect to continuous group homomorphisms. -/
 theorem milnorTotalSpaceMap_comp_weakToMilnorTotalSpace (φ : G →ₜ* H) :
-    (MilnorTotalSpace.map (φ : C(G, H))).comp (weakToMilnorTotalSpace G) =
+    (MilnorTotalSpace.map φ.toContinuousMap).comp (weakToMilnorTotalSpace G) =
       (weakToMilnorTotalSpace H).comp φ.toMonoidHom.universalGSpaceMap := by
   ext1 x
   apply MilnorTotalSpace.ext_val

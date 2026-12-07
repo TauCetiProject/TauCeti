@@ -12,6 +12,7 @@ import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -44,6 +45,8 @@ equivalently `r = k`. Its incidence matrix commutes with `J` and is invertible o
 * `TauCeti.Design.IsTwoDesign.card_blocks_through_eq_replication` and
   `TauCeti.Design.IsTwoDesign.replication_mul_sub_one`: every point lies on `r = replication v k ℓ`
   blocks and `r * (k - 1) = ℓ * (v - 1)`.
+* `TauCeti.Design.IsTwoDesign.exists_not_inc_not_inc`: for `2 k < v`, some point lies on neither
+  of two given blocks.
 * `TauCeti.Design.IsTwoDesign.card_blocks_mul`: `Nat.card L * k = v * replication v k ℓ`.
 * `TauCeti.Design.IsTwoDesign.incMatrix_mul_ones` and
   `TauCeti.Design.IsTwoDesign.ones_mul_incMatrix`: row and column sums of `incMatrix`.
@@ -54,6 +57,11 @@ equivalently `r = k`. Its incidence matrix commutes with `J` and is invertible o
 * `TauCeti.Design.IsTwoDesign.rank_incMatrix`: the incidence matrix over a field of characteristic
   zero has rank `v`.
 * `TauCeti.Design.IsTwoDesign.isSymmetricDesign_iff`: a `2`-design is symmetric iff `r = k`.
+* `TauCeti.Design.IsSymmetricDesign.replication_eq` and `TauCeti.Design.IsSymmetricDesign.lt`:
+  a symmetric design has `r = k` and `ℓ < k`.
+* `TauCeti.Design.IsSymmetricDesign.add_mul_sub_one_eq_sq`: `k + ℓ (v - 1) = k²`.
+* `TauCeti.Design.IsSymmetricDesign.submatrix_mul_transpose`: the Gram identity
+  `N Nᵀ = (k - ℓ) • 1 + ℓ • J` of a square incidence matrix.
 * `TauCeti.Design.IsSymmetricDesign.flip`: the dual of a symmetric design is a symmetric design
   with the same parameters.
 * `TauCeti.Design.IsSymmetricDesign.incMatrix_transpose_mul`: `Nᵀ * N = (k - ℓ) • 1 + ℓ • J`.
@@ -66,7 +74,7 @@ equivalently `r = k`. Its incidence matrix commutes with `J` and is invertible o
 
 public section
 
-open Matrix
+open Matrix Finset
 
 namespace TauCeti.Design
 
@@ -121,6 +129,24 @@ theorem IsTwoDesign.finite_blocks (h : IsTwoDesign inc v k ℓ) : Finite L := by
     Σ x : {pq : P × P // pq.1 ≠ pq.2}, {l // inc x.val.1 l ∧ inc x.val.2 l}))
     fun l₁ l₂ heq ↦ ?_
   exact congrArg (fun x ↦ x.snd.val) heq
+
+open Finset in
+/-- If `2 k < v`, then for any two blocks of a `2`-`(v, k, ℓ)` design some point lies on
+neither of them, since the two blocks together have at most `2 k` points. -/
+theorem IsTwoDesign.exists_not_inc_not_inc (h : IsTwoDesign inc v k ℓ) (hk : 2 * k < v)
+    (l l' : L) : ∃ p, ¬inc p l ∧ ¬inc p l' := by
+  have := h.finite_points
+  let := Fintype.ofFinite P
+  classical
+  let s (b : L) : Finset P := {p | inc p b}
+  have hs (b : L) : #(s b) = k := by
+    rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+      h.card_points_of_block]
+  have hu : #(s l ∪ s l') < #(univ : Finset P) := by
+    refine (card_union_le _ _).trans_lt ?_
+    rwa [hs, hs, card_univ, ← Nat.card_eq_fintype_card, h.card_points, ← two_mul]
+  obtain ⟨p, -, hp⟩ := exists_mem_notMem_of_card_lt_card hu
+  exact ⟨p, by simpa only [s, mem_union, mem_filter, mem_univ, true_and, not_or] using hp⟩
 
 /-! ### Counting blocks and the replication number -/
 
@@ -268,6 +294,65 @@ theorem IsTwoDesign.incMatrix_mul_transpose [Fintype L] [DecidableEq P] [Decidab
   · rw [h.card_pair p q hpq]
     simp [hpq]
 
+/-- The `(l, l')` entry of `Nᵀ * N` counts the points incident with both `l` and `l'`. -/
+theorem transpose_incMatrix_mul_apply [Fintype P] [DecidableRel inc] {R : Type*}
+    [NonAssocSemiring R] (l l' : L) :
+    ((incMatrix R inc)ᵀ * incMatrix R inc) l l' = #{p | inc p l ∧ inc p l'} := by
+  simpa only [transpose_incMatrix, Matrix.transpose_transpose, Fintype.card_subtype] using
+    incMatrix_mul_transpose_apply (R := R) (inc := fun l p ↦ inc p l) l l'
+
+/-- In a `2`-`(v, k, ℓ)` design, multiplying the transposed incidence matrix on the right by an
+all-ones matrix multiplies it by the block size `k`. -/
+theorem IsTwoDesign.transpose_incMatrix_mul_ones [Fintype P] [DecidableRel inc] {R α : Type*}
+    [NonAssocSemiring R] (h : IsTwoDesign inc v k ℓ) :
+    (incMatrix R inc)ᵀ * (Matrix.of fun _ _ ↦ 1 : Matrix P α R) =
+      (k : R) • Matrix.of fun _ _ ↦ 1 := by
+  ext l a
+  simpa only [Matrix.mul_apply, transpose_apply, Matrix.of_apply, mul_one, one_mul,
+    Matrix.smul_apply, smul_eq_mul] using
+    congr_fun₂ (h.ones_mul_incMatrix (R := R) (α := α)) a l
+
+/-- In a `2`-`(v, k, ℓ)` design, multiplying the transposed incidence matrix on the left by an
+all-ones matrix multiplies it by the replication number `r`. -/
+theorem IsTwoDesign.ones_mul_transpose_incMatrix [Fintype L] [DecidableRel inc] {R α : Type*}
+    [NonAssocSemiring R] (h : IsTwoDesign inc v k ℓ) :
+    (Matrix.of fun _ _ ↦ 1 : Matrix α L R) * (incMatrix R inc)ᵀ =
+      (replication v k ℓ : R) • Matrix.of fun _ _ ↦ 1 := by
+  ext a p
+  simpa only [Matrix.mul_apply, transpose_apply, Matrix.of_apply, mul_one, one_mul,
+    Matrix.smul_apply, smul_eq_mul] using
+    congr_fun₂ (h.incMatrix_mul_ones (R := R) (α := α)) p a
+
+/-- For a `2`-`(v, k, ℓ)` design with replication number `r`, the matrix `M = Nᵀ * N` of block
+intersection sizes satisfies `M * M = (r - ℓ) M + ℓ k² J`. -/
+theorem IsTwoDesign.transpose_incMatrix_mul_mul_self [Fintype P] [Fintype L] [DecidableRel inc]
+    {R : Type*} [Ring R] (h : IsTwoDesign inc v k ℓ) :
+    (incMatrix R inc)ᵀ * incMatrix R inc * ((incMatrix R inc)ᵀ * incMatrix R inc) =
+      ((replication v k ℓ : R) - ℓ) • ((incMatrix R inc)ᵀ * incMatrix R inc) +
+        ((ℓ : R) * k ^ 2) • Matrix.of fun _ _ ↦ 1 := by
+  classical
+  -- Over `ℤ`, where scalars commute with matrices, expand `Nᵀ (N Nᵀ) N` by the Gram identity.
+  have hZ : (incMatrix ℤ inc)ᵀ * incMatrix ℤ inc * ((incMatrix ℤ inc)ᵀ * incMatrix ℤ inc) =
+      ((replication v k ℓ : ℤ) - ℓ) • ((incMatrix ℤ inc)ᵀ * incMatrix ℤ inc) +
+        ((ℓ : ℤ) * k ^ 2) • Matrix.of fun _ _ ↦ 1 := by
+    calc _ = (incMatrix ℤ inc)ᵀ * (incMatrix ℤ inc * (incMatrix ℤ inc)ᵀ) * incMatrix ℤ inc := by
+          simp only [Matrix.mul_assoc]
+      _ = _ := by
+        rw [h.incMatrix_mul_transpose]
+        simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
+          Matrix.mul_one, h.ones_mul_incMatrix, h.transpose_incMatrix_mul_ones, smul_smul]
+        module
+  have := congrArg (Int.castRingHom R).mapMatrix hZ
+  simp only [map_mul, map_add, map_zsmul, RingHom.mapMatrix_apply, Matrix.map_mul, transpose_map,
+    incMatrix_map, ← Int.cast_smul_eq_zsmul R] at this
+  have hJ : (Matrix.of fun _ _ ↦ (1 : ℤ) : Matrix L L ℤ).map (Int.castRingHom R) =
+      Matrix.of fun _ _ ↦ 1 := by
+    ext
+    simp
+  rw [hJ] at this
+  push_cast at this
+  exact this
+
 /-- **The converse of the Gram identity.** Blocks of size `k` with `2 ≤ k < v`, `0 < ℓ`, and
 `N * Nᵀ = d • 1 + ℓ • J` over a semiring of characteristic zero form a `2`-`(v, k, ℓ)`
 design. -/
@@ -332,6 +417,47 @@ theorem IsTwoDesign.isSymmetricDesign_iff (h : IsTwoDesign inc v k ℓ) :
     rw [hr] at hmul
     exact Nat.mul_right_cancel hkpos hmul
 
+/-- In a symmetric `2`-`(v, k, ℓ)` design every point lies on `k` blocks:
+`replication v k ℓ = k`. -/
+theorem IsSymmetricDesign.replication_eq (h : IsSymmetricDesign inc v k ℓ) :
+    replication v k ℓ = k :=
+  h.toIsTwoDesign.isSymmetricDesign_iff.1 h
+
+/-- In a symmetric `2`-`(v, k, ℓ)` design, `ℓ < k`. -/
+theorem IsSymmetricDesign.lt (h : IsSymmetricDesign inc v k ℓ) : ℓ < k :=
+  h.replication_eq ▸ h.toIsTwoDesign.lt_replication
+
+/-- A symmetric design has as many points as blocks, so there is a bijection from the points to
+the blocks. -/
+theorem IsSymmetricDesign.nonempty_equiv (h : IsSymmetricDesign inc v k ℓ) : Nonempty (P ≃ L) :=
+  have := h.finite_points
+  have := h.finite_blocks
+  Finite.card_eq.1 (h.card_points.trans h.card_blocks_eq.symm)
+
+/-- The parameter relation `k (k - 1) = ℓ (v - 1)` of a symmetric `2`-`(v, k, ℓ)` design, in the
+form `k + ℓ (v - 1) = k²`. -/
+theorem IsSymmetricDesign.add_mul_sub_one_eq_sq (h : IsSymmetricDesign inc v k ℓ) :
+    k + ℓ * (v - 1) = k ^ 2 := by
+  rw [← h.toIsTwoDesign.replication_mul_sub_one, h.replication_eq]
+  obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by have := h.two_le; omega⟩
+  rw [add_tsub_cancel_right]
+  ring
+
+/-- **The Gram identity of a square incidence matrix.** For a symmetric `2`-`(v, k, ℓ)` design,
+ordering the points by `e₁` and the blocks by `e₂` gives a square incidence matrix `N` with
+`N Nᵀ = (k - ℓ) • 1 + ℓ • J`. -/
+theorem IsSymmetricDesign.submatrix_mul_transpose [DecidableRel inc]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {R : Type*} [NonAssocRing R]
+    (h : IsSymmetricDesign inc v k ℓ) (e₁ : ι ≃ P) (e₂ : ι ≃ L) :
+    (incMatrix R inc).submatrix e₁ e₂ * ((incMatrix R inc).submatrix e₁ e₂)ᵀ =
+      ((k : R) - ℓ) • (1 : Matrix ι ι R) + (ℓ : R) • Matrix.of fun _ _ ↦ 1 := by
+  classical
+  let := Fintype.ofEquiv ι e₂
+  rw [transpose_submatrix, submatrix_mul_equiv _ _ e₁ e₂ e₁,
+    h.toIsTwoDesign.incMatrix_mul_transpose, h.replication_eq]
+  ext i j
+  by_cases hij : i = j <;> simp [hij]
+
 /-- For a symmetric design over `ℚ`, `Nᵀ * N` equals `(k - ℓ) • 1 + ℓ • J`. -/
 private theorem IsSymmetricDesign.incMatrix_transpose_mul_rat [Fintype P] [DecidableEq L]
     [DecidableRel inc] (h : IsSymmetricDesign inc v k ℓ) :
@@ -340,19 +466,15 @@ private theorem IsSymmetricDesign.incMatrix_transpose_mul_rat [Fintype P] [Decid
   have := h.finite_blocks
   let := Fintype.ofFinite L
   classical
-  have hr : replication v k ℓ = k := h.toIsTwoDesign.isSymmetricDesign_iff.1 h
-  have hcard : Fintype.card P = Fintype.card L := by
-    rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, h.card_points, h.card_blocks_eq]
-  let e : P ≃ L := Fintype.equivOfCardEq hcard
+  have hr : replication v k ℓ = k := h.replication_eq
+  obtain ⟨e⟩ := h.nonempty_equiv
   let N : Matrix P L ℚ := incMatrix ℚ inc
   let N' : Matrix P P ℚ := N.submatrix (Equiv.refl P) e
   let J : Matrix P P ℚ := Matrix.of fun _ _ ↦ 1
   have hsub : N'ᵀ = Nᵀ.submatrix e (Equiv.refl P) :=
     Matrix.transpose_submatrix N (Equiv.refl P) e
-  have hNN' : N' * N'ᵀ = ((k : ℚ) - ℓ) • (1 : Matrix P P ℚ) + (ℓ : ℚ) • J := by
-    rw [hsub, submatrix_mul_equiv N Nᵀ (Equiv.refl P) e (Equiv.refl P), Equiv.coe_refl,
-      submatrix_id_id]
-    simpa only [hr] using h.toIsTwoDesign.incMatrix_mul_transpose (R := ℚ)
+  have hNN' : N' * N'ᵀ = ((k : ℚ) - ℓ) • (1 : Matrix P P ℚ) + (ℓ : ℚ) • J :=
+    h.submatrix_mul_transpose (Equiv.refl P) e
   have hunit : IsUnit N' := by
     rw [← Matrix.mulVec_injective_iff_isUnit, ← Matrix.rank_eq_card_iff_mulVec_injective,
       Matrix.rank_submatrix N (Equiv.refl P) e, h.toIsTwoDesign.rank_incMatrix,
@@ -390,7 +512,7 @@ theorem IsSymmetricDesign.flip (h : IsSymmetricDesign inc v k ℓ) :
   let := Fintype.ofFinite P
   let := Fintype.ofFinite L
   classical
-  have hr : replication v k ℓ = k := h.toIsTwoDesign.isSymmetricDesign_iff.1 h
+  have hr : replication v k ℓ = k := h.replication_eq
   have hcard : ∀ p, Nat.card {l // inc p l} = k := fun p ↦
     (h.toIsTwoDesign.card_blocks_through_eq_replication p).trans hr
   have hNtN := h.incMatrix_transpose_mul_rat
@@ -404,7 +526,7 @@ theorem IsSymmetricDesign.incMatrix_transpose_mul [Fintype P] [DecidableEq L] [D
     {R : Type*} [NonAssocRing R] (h : IsSymmetricDesign inc v k ℓ) :
     (incMatrix R inc)ᵀ * incMatrix R inc =
       ((k : R) - ℓ) • (1 : Matrix L L R) + (ℓ : R) • Matrix.of fun _ _ ↦ 1 := by
-  have hr : replication v k ℓ = k := h.toIsTwoDesign.isSymmetricDesign_iff.1 h
+  have hr : replication v k ℓ = k := h.replication_eq
   have hflip : IsSymmetricDesign (fun l p ↦ inc p l) v k ℓ := by
     simpa only [Function.flip_def] using h.flip
   conv_lhs => rhs; rw [← Matrix.transpose_transpose (incMatrix R inc)]

@@ -12,8 +12,10 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 
 This module extends `Mathlib.Analysis.SpecificLimits.Basic` with asymptotic divergence for real
 sequences under eventual multiplicative step growth, with the comparison of two geometric
-sequences of different ratios, and with the summability over `ℤ` of a geometric sequence cut off
-below.
+sequences of different ratios, with the summability over `ℤ` of a geometric sequence cut off
+below, with the eventual bound `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, and with the eventual
+positivity at `+∞` of a power series whose coefficients are nonnegative from some index `m`
+onward and whose coefficient at `m` is positive.
 
 ## Main results
 
@@ -25,6 +27,10 @@ below.
   `y ^ n ≤ x ^ n + z ^ n`.
 * `TauCeti.summable_ite_le_zpow`: for `0 < ρ < 1`, `n ↦ ρ ^ n` on `n ≥ N` (and `0` below) is
   summable over `ℤ`.
+* `TauCeti.eventually_mul_inv_pow_le_inv_add_one_pow`: for `θ < 1` and every `m`,
+  `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for large natural `k`.
+* `TauCeti.eventually_pos_of_hasSum_mul_pow`: a real power series whose coefficients are
+  nonnegative from some index `m` on, with a positive `m`-th coefficient, is eventually positive.
 -/
 
 public section
@@ -86,5 +92,57 @@ theorem summable_ite_le_zpow (N : ℤ) {ρ : ℝ} (hρ₀ : 0 < ρ) (hρ : ρ < 
   · refine summable_of_ne_finset_zero (s := Finset.range (-N).toNat) fun k hk ↦ ?_
     rw [Finset.mem_range, not_lt] at hk
     exact ite_eq_right_iff.2 fun h ↦ absurd h (by omega)
+
+/-- For `θ < 1` and every exponent `m`, `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for large natural `k`, since
+`(k / (k + 1))ᵐ → 1`. -/
+theorem eventually_mul_inv_pow_le_inv_add_one_pow {θ : ℝ} (hθ : θ < 1) (m : ℕ) :
+    ∀ᶠ k : ℕ in atTop, θ * ((k : ℝ) ^ m)⁻¹ ≤ (((k + 1 : ℕ) : ℝ) ^ m)⁻¹ := by
+  have h := (tendsto_natCast_div_add_atTop (1 : ℝ)).pow m
+  rw [one_pow] at h
+  filter_upwards [h.eventually (lt_mem_nhds hθ), eventually_ne_atTop 0] with k hk hk0
+  have hk' : (k : ℝ) ^ m ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 hk0)
+  calc θ * ((k : ℝ) ^ m)⁻¹ ≤ ((k : ℝ) / (k + 1)) ^ m * ((k : ℝ) ^ m)⁻¹ := by
+        gcongr
+    _ = (((k + 1 : ℕ) : ℝ) ^ m)⁻¹ := by
+        rw [div_pow]
+        push_cast
+        field_simp [hk']
+
+/-- A real power series whose coefficients are nonnegative from the index `m` on, with
+`c m > 0`, is eventually positive at `+∞`: if `∑ c k yᵏ = S y` for all large `y`, then `S y > 0`
+for all large `y`. The finitely many earlier coefficients may have any sign. -/
+theorem eventually_pos_of_hasSum_mul_pow {c : ℕ → ℝ} {S : ℝ → ℝ} {m : ℕ}
+    (hc : ∀ k, m ≤ k → 0 ≤ c k) (hm : 0 < c m)
+    (hS : ∀ᶠ y in atTop, HasSum (fun k => c k * y ^ k) (S y)) :
+    ∀ᶠ y in atTop, 0 < S y := by
+  set C := ∑ k ∈ Finset.range m, |c k|
+  filter_upwards [hS, eventually_gt_atTop (max 1 (C / c m))] with y hy hyC
+  have hy1 : 1 < y := (le_max_left _ _).trans_lt hyC
+  have hy0 : 0 < y := one_pos.trans hy1
+  have hCy : C < c m * y := by
+    rw [← div_lt_iff₀' hm]
+    exact (le_max_right _ _).trans_lt hyC
+  -- the tail from the index `m` on is at least its first term
+  have htail : c m * y ^ m ≤ S y - ∑ k ∈ Finset.range m, c k * y ^ k := by
+    have := le_hasSum ((hasSum_nat_add_iff' m).mpr hy) 0 fun j _ =>
+      mul_nonneg (hc _ (by omega)) (by positivity)
+    simpa using this
+  -- the head is at most `C yᵐ / y`, since `yᵏ⁺¹ ≤ yᵐ` for `k < m`
+  have hhead : |∑ k ∈ Finset.range m, c k * y ^ k| * y ≤ C * y ^ m := by
+    calc |∑ k ∈ Finset.range m, c k * y ^ k| * y
+        ≤ (∑ k ∈ Finset.range m, |c k| * y ^ k) * y := by
+          gcongr
+          refine (Finset.abs_sum_le_sum_abs _ _).trans_eq (Finset.sum_congr rfl fun k _ => ?_)
+          rw [abs_mul, abs_of_pos (pow_pos hy0 k)]
+      _ ≤ C * y ^ m := by
+          rw [Finset.sum_mul, Finset.sum_mul]
+          refine Finset.sum_le_sum fun k hk => ?_
+          rw [mul_assoc, ← pow_succ]
+          gcongr
+          exacts [hy1.le, Finset.mem_range.1 hk]
+  have hlt : |∑ k ∈ Finset.range m, c k * y ^ k| < c m * y ^ m := by
+    refine lt_of_mul_lt_mul_right (hhead.trans_lt ?_) hy0.le
+    nlinarith [pow_pos hy0 m]
+  linarith [neg_abs_le (∑ k ∈ Finset.range m, c k * y ^ k)]
 
 end TauCeti

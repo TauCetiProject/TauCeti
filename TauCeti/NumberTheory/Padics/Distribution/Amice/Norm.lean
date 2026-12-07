@@ -11,8 +11,9 @@ public import TauCeti.NumberTheory.Padics.Measure.MahlerDuality
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Basic
 import Mathlib.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Factorial
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The dual stage norms and the disc norms of Amice transforms
@@ -115,11 +116,9 @@ theorem amiceRadius_def (h : ℕ) :
 
 variable {p}
 
-private theorem one_lt_natCast : (1 : ℝ) < p := by exact_mod_cast hp.out.one_lt
+private theorem natCast_pos : (0 : ℝ) < p := zero_lt_one.trans (one_lt_natCast_p (p := p))
 
-private theorem natCast_pos : (0 : ℝ) < p := zero_lt_one.trans (one_lt_natCast (p := p))
-
-private theorem sub_one_pos : (0 : ℝ) < (p : ℝ) - 1 := sub_pos.mpr (one_lt_natCast (p := p))
+private theorem sub_one_pos : (0 : ℝ) < (p : ℝ) - 1 := sub_pos.mpr (one_lt_natCast_p (p := p))
 
 /-- The radii `r_h` are positive. -/
 theorem amiceRadius_pos (h : ℕ) : 0 < amiceRadius p h :=
@@ -127,7 +126,7 @@ theorem amiceRadius_pos (h : ℕ) : 0 < amiceRadius p h :=
 
 /-- The radii `r_h` are smaller than `1`. -/
 theorem amiceRadius_lt_one (h : ℕ) : amiceRadius p h < 1 := by
-  refine Real.rpow_lt_one_of_one_lt_of_neg one_lt_natCast (neg_neg_of_pos ?_)
+  refine Real.rpow_lt_one_of_one_lt_of_neg one_lt_natCast_p (neg_neg_of_pos ?_)
   have := sub_one_pos (p := p)
   have := natCast_pos (p := p)
   positivity
@@ -165,7 +164,7 @@ theorem zpow_neg_lt_amiceRadius_zero {i : ℕ} (hi : 1 < (p - 1) * i) :
     push_cast [Nat.cast_sub hp.out.one_le] at h
     exact h
   rw [← Real.rpow_intCast, amiceRadius_def]
-  refine Real.rpow_lt_rpow_of_exponent_lt one_lt_natCast ?_
+  refine Real.rpow_lt_rpow_of_exponent_lt one_lt_natCast_p ?_
   push_cast
   rw [neg_lt_neg_iff, pow_zero, mul_one, div_lt_iff₀ sub_one_pos]
   linarith
@@ -180,12 +179,12 @@ theorem amiceRadius_succ_pow (h : ℕ) : amiceRadius p (h + 1) ^ p = amiceRadius
 
 /-- The radii `r_h` increase strictly with the level `h`. -/
 theorem strictMono_amiceRadius : StrictMono (amiceRadius p) := by
-  refine strictMono_nat_of_lt_succ fun h ↦ Real.rpow_lt_rpow_of_exponent_lt one_lt_natCast ?_
+  refine strictMono_nat_of_lt_succ fun h ↦ Real.rpow_lt_rpow_of_exponent_lt one_lt_natCast_p ?_
   have := sub_one_pos (p := p)
   have := natCast_pos (p := p)
   rw [neg_lt_neg_iff, pow_succ]
   gcongr
-  exact lt_mul_of_one_lt_right (by positivity) one_lt_natCast
+  exact lt_mul_of_one_lt_right (by positivity) one_lt_natCast_p
 
 omit hp in
 /-- The radii `r_h` tend to `1`. -/
@@ -202,20 +201,19 @@ theorem tendsto_amiceRadius : Tendsto (amiceRadius p) atTop (𝓝 1) := by
       simp [amiceRadius, zero_pow (Nat.pos_iff_ne_zero.mp hh)]
     · exact tendsto_const_nhds.congr fun h ↦ by simp [amiceRadius]
 
-/-! ### The weights `‖⌊n / pʰ⌋!‖` -/
+omit hp in
+/-- Every radius below `1` is exceeded by some radius `r_h`. -/
+theorem exists_lt_amiceRadius {r : ℝ} (hr : r < 1) : ∃ h, r < amiceRadius p h :=
+  (tendsto_amiceRadius.eventually (lt_mem_nhds hr)).exists
 
-/-- The norm in `ℚ_p` of a nonzero natural number `m` is `p ^ (-v_p(m))`, as a real power. -/
-private theorem norm_natCast_eq_rpow {m : ℕ} (hm : m ≠ 0) :
-    ‖(m : ℚ_[p])‖ = (p : ℝ) ^ (-(padicValNat p m : ℝ)) := by
-  rw [Padic.norm_natCast_eq_zpow hm, ← Real.rpow_intCast]
-  simp
+/-! ### The weights `‖⌊n / pʰ⌋!‖` -/
 
 /-- **Lower weight bound.** `r_hⁿ ≤ ‖⌊n / pʰ⌋!‖`: the weight `r_hⁿ` of the Gauss norm at the
 radius `r_h` is at most the weight of the dual stage norm at level `h`. -/
 theorem amiceRadius_pow_le_norm_factorial (h n : ℕ) :
     amiceRadius p h ^ n ≤ ‖((n / p ^ h)! : ℚ_[p])‖ := by
   rw [amiceRadius_pow]
-  refine le_trans (Real.rpow_le_rpow_of_exponent_le one_lt_natCast.le (neg_le_neg ?_))
+  refine le_trans (Real.rpow_le_rpow_of_exponent_le one_lt_natCast_p.le (neg_le_neg ?_))
     (Padic.rpow_neg_div_le_norm_factorial (n / p ^ h))
   have hdiv : ((n / p ^ h : ℕ) : ℝ) ≤ (n : ℝ) / (p : ℝ) ^ h := by
     rw [le_div_iff₀ (pow_pos natCast_pos _)]
@@ -230,8 +228,8 @@ theorem amiceRadius_zero_pow_sub_one_le_norm_factorial {L : Type*} [SeminormedRi
     [NormOneClass L] [NormedAlgebra ℚ_[p] L] {n : ℕ} (hn : n ≠ 0) :
     amiceRadius p 0 ^ (n - 1) ≤ ‖(n ! : L)‖ := by
   rw [norm_natCast_eq_norm_padic (p := p), amiceRadius_pow,
-    norm_natCast_eq_rpow (factorial_ne_zero n)]
-  refine Real.rpow_le_rpow_of_exponent_le one_lt_natCast.le ?_
+    Padic.norm_natCast_eq_rpow (factorial_ne_zero n)]
+  refine Real.rpow_le_rpow_of_exponent_le one_lt_natCast_p.le ?_
   -- Legendre's formula: `(p - 1) v_p(n!) = n - s_p(n) < n`.
   have hleg : (((p - 1) * padicValNat p n ! : ℕ) : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := by
     have h := sub_one_mul_multiplicity_factorial_lt_of_ne_zero p hn
@@ -257,7 +255,7 @@ theorem amiceRadius_zero_pow_sub_one_le_norm_natCast {L : Type*} [SeminormedRing
 level `h` is at most `p` times the weight `r_{h+1}ⁿ` of the Gauss norm at the radius `r_{h+1}`. -/
 theorem norm_factorial_le_mul_amiceRadius_succ_pow (h n : ℕ) :
     ‖((n / p ^ h)! : ℚ_[p])‖ ≤ p * amiceRadius p (h + 1) ^ n := by
-  rw [amiceRadius_pow, norm_natCast_eq_rpow (factorial_ne_zero _)]
+  rw [amiceRadius_pow, Padic.norm_natCast_eq_rpow (factorial_ne_zero _)]
   have hp0 := natCast_pos (p := p)
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.out.two_le
   -- Compare both sides through `k = ⌊n / p^(h+1)⌋`.
@@ -279,7 +277,7 @@ theorem norm_factorial_le_mul_amiceRadius_succ_pow (h n : ℕ) :
       (by positivity : (0 : ℝ) ≤ k + 1)]
   calc (p : ℝ) ^ (-(padicValNat p (n / p ^ h)! : ℝ))
       ≤ (p : ℝ) ^ (1 + -((n : ℝ) / (((p : ℝ) - 1) * (p : ℝ) ^ (h + 1)))) :=
-        Real.rpow_le_rpow_of_exponent_le one_lt_natCast.le (by linarith)
+        Real.rpow_le_rpow_of_exponent_le one_lt_natCast_p.le (by linarith)
     _ = p * (p : ℝ) ^ (-((n : ℝ) / (((p : ℝ) - 1) * (p : ℝ) ^ (h + 1)))) := by
         rw [Real.rpow_add hp0, Real.rpow_one]
 
@@ -290,7 +288,7 @@ theorem norm_factorial_pow_eq_mul_amiceRadius_pow (h k : ℕ) :
     ‖((p ^ k)! : ℚ_[p])‖ = (p : ℝ) ^ (1 / ((p : ℝ) - 1)) * amiceRadius p h ^ p ^ (h + k) := by
   have hsub := sub_one_pos (p := p)
   have hp0 := natCast_pos (p := p)
-  rw [norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def,
+  rw [Padic.norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def,
     cast_multiplicity_factorial_pow, amiceRadius_pow, ← Real.rpow_add hp0]
   congr 1
   push_cast
@@ -429,7 +427,7 @@ theorem memℓp_factorial_mul_coeff_of_onOpenDisc [NormedAlgebra ℚ_[p] K]
 private theorem not_bddAbove_range_of_eq_pow {f : ℕ → ℝ} (g : ℕ → ℕ)
     (hf : ∀ k, f (g k) = (p : ℝ) ^ k) : ¬ BddAbove (Set.range f) := by
   refine fun hB ↦ not_bddAbove_of_tendsto_atTop
-    (tendsto_pow_atTop_atTop_of_one_lt (one_lt_natCast (p := p))) (hB.mono ?_)
+    (tendsto_pow_atTop_atTop_of_one_lt (one_lt_natCast_p (p := p))) (hB.mono ?_)
   rintro _ ⟨k, rfl⟩
   exact ⟨g k, hf k⟩
 

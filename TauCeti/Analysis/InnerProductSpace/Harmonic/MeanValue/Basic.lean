@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The mean-value property and the sub-mean-value inequality
@@ -83,6 +84,8 @@ tend to `r₁` gives the same bound with `r₁ ^ (n - 1)` in place of `a ^ (n - 
 * `InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq`,
   `InnerProductSpace.HarmonicOnNhd.average_toSphere_eq`: **the mean-value property on spheres**,
   in integral and in average form.
+* `InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq_of_continuousOn`: the mean-value property
+  on the boundary sphere of a ball, for a function harmonic inside and continuous up to the sphere.
 * `InnerProductSpace.HarmonicOnNhd.setIntegral_ball_eq`,
   `InnerProductSpace.HarmonicOnNhd.setAverage_ball_eq`: **the mean-value property on balls**, in
   integral and in average form.
@@ -175,8 +178,8 @@ private lemma exists_integral_smul_laplacian_eq_two_smul_integral_deriv_smul [No
         (2 * deriv ψ s) • ∫ θ : sphere (0 : E) 1, u (s • (θ : E)) ∂μ.toSphere := by
     intro s hs
     have hs : 0 < s := hs
-    have hnorm : ∀ θ : sphere (0 : E) 1, ‖s • (θ : E)‖ = s := fun θ ↦ by
-      rw [norm_smul, norm_eq_of_mem_sphere θ, mul_one, Real.norm_of_nonneg hs.le]
+    have hnorm : ∀ θ : sphere (0 : E) 1, ‖s • (θ : E)‖ = s := fun θ ↦
+      norm_smul_of_mem_sphere hs.le θ
     simp_rw [hΔ, hnorm]
     rw [MeasureTheory.integral_smul, smul_smul, pow_mul_add_eq_two_mul_deriv
       Module.finrank_pos.ne' (hσ.differentiable (by simp) (s ^ 2)) hψρ hs]
@@ -232,15 +235,47 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq {x₀ : E}
     ((harmonicOnNhd_comp_add_right_closedBall_zero_iff x₀ R).mpr hu) hR
   simpa [add_comm] using h
 
+/-- **The mean-value property on the boundary sphere.** If `u` is harmonic on the open ball
+`ball x₀ R`, `0 < R`, and continuous on the closed ball, then the integral of `u` over the sphere
+of radius `R` about `x₀`, parametrized by the unit sphere with the surface measure `μ.toSphere`,
+is the total surface measure times `u x₀`. -/
+theorem _root_.InnerProductSpace.HarmonicOnNhd.integral_toSphere_eq_of_continuousOn {x₀ : E}
+    (hu : HarmonicOnNhd u (ball x₀ R)) (huc : ContinuousOn u (closedBall x₀ R)) (hR : 0 < R) :
+    ∫ θ : sphere (0 : E) 1, u (x₀ + R • (θ : E)) ∂μ.toSphere = μ.toSphere.real univ • u x₀ := by
+  obtain ⟨C, hC⟩ := (isCompact_closedBall x₀ R).exists_bound_of_continuousOn huc
+  have hmem (ρ : ℝ) (hρ : ρ ∈ Icc 0 R) (θ : sphere (0 : E) 1) :
+      x₀ + ρ • (θ : E) ∈ closedBall x₀ R := by
+    simp [norm_smul, abs_of_nonneg hρ.1, hρ.2]
+  have hev : ∀ᶠ ρ in 𝓝[<] R, ρ ∈ Icc 0 R :=
+    Filter.mem_of_superset (Ioo_mem_nhdsLT hR) Ioo_subset_Icc_self
+  have hlim : Tendsto (fun ρ : ℝ ↦ ∫ θ, u (x₀ + ρ • (θ : E)) ∂μ.toSphere) (𝓝[<] R)
+      (𝓝 (∫ θ, u (x₀ + R • (θ : E)) ∂μ.toSphere)) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ C) ?_ ?_
+      (integrable_const C) (ae_of_all _ fun θ ↦ ?_)
+    · filter_upwards [hev] with ρ hρ
+      exact (huc.comp_continuous (by fun_prop) (hmem ρ hρ)).aestronglyMeasurable
+    · filter_upwards [hev] with ρ hρ
+      exact ae_of_all _ fun θ ↦ hC _ (hmem ρ hρ θ)
+    · have ht : Tendsto (fun ρ : ℝ ↦ x₀ + ρ • (θ : E)) (𝓝[<] R)
+          (𝓝[closedBall x₀ R] (x₀ + R • (θ : E))) :=
+        tendsto_nhdsWithin_iff.2 ⟨((continuous_const.add (continuous_id.smul
+          continuous_const)).tendsto' R _ rfl).mono_left nhdsWithin_le_nhds,
+          hev.mono fun ρ hρ ↦ hmem ρ hρ θ⟩
+      exact (huc _ (hmem R ⟨hR.le, le_rfl⟩ θ)).tendsto.comp ht
+  have heq : ∀ᶠ ρ in 𝓝[<] R,
+      ∫ θ, u (x₀ + ρ • (θ : E)) ∂μ.toSphere = μ.toSphere.real univ • u x₀ := by
+    filter_upwards [Ioo_mem_nhdsLT hR] with ρ hρ
+    exact (hu.mono (closedBall_subset_ball hρ.2)).integral_toSphere_eq hρ.1.le
+  exact tendsto_nhds_unique hlim (tendsto_const_nhds.congr' (heq.mono fun _ h ↦ h.symm))
+
 /-- **The mean-value property on spheres, average form.** A function harmonic on a neighbourhood
 of the closed ball `closedBall x₀ R`, `0 ≤ R`, in a nontrivial space has value `u x₀` at the
 centre equal to its average over the sphere of radius `R` about `x₀`. -/
 theorem _root_.InnerProductSpace.HarmonicOnNhd.average_toSphere_eq [Nontrivial E] {x₀ : E}
     (hu : HarmonicOnNhd u (closedBall x₀ R)) (hR : 0 ≤ R) :
     ⨍ θ : sphere (0 : E) 1, u (x₀ + R • (θ : E)) ∂μ.toSphere = u x₀ := by
-  have : NeZero μ.toSphere := ⟨μ.toSphere_ne_zero⟩
-  rw [average_eq, hu.integral_toSphere_eq hR, smul_smul, inv_mul_cancel₀ measureReal_univ_ne_zero,
-    one_smul]
+  rw [average_eq, hu.integral_toSphere_eq hR, smul_smul,
+    inv_mul_cancel₀ μ.toSphere_real_univ_pos.ne', one_smul]
 
 /-- The mean-value property on balls about the origin. -/
 private lemma setIntegral_ball_eq_of_harmonicOnNhd_zero [Nontrivial E]
@@ -400,8 +435,7 @@ theorem le_average_toSphere_of_laplacian_nonneg [Nontrivial E] {x₀ : E}
     (hf : ContDiffOn ℝ 2 f (ball x₀ R)) (hfc : ContinuousOn f (closedBall x₀ R))
     (hΔ : ∀ x ∈ ball x₀ R, 0 ≤ Δ f x) (hR : 0 ≤ R) :
     f x₀ ≤ ⨍ θ : sphere (0 : E) 1, f (x₀ + R • (θ : E)) ∂μ.toSphere := by
-  have : NeZero μ.toSphere := ⟨μ.toSphere_ne_zero⟩
-  rw [average_eq, smul_eq_mul, le_inv_mul_iff₀ measureReal_univ_pos]
+  rw [average_eq, smul_eq_mul, le_inv_mul_iff₀ μ.toSphere_real_univ_pos]
   exact mul_le_integral_toSphere_of_laplacian_nonneg hf hfc hΔ hR
 
 /-- The sub-mean-value inequality on balls about the origin. -/

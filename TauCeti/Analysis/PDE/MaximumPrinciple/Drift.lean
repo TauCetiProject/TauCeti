@@ -437,7 +437,7 @@ theorem UniformlyEllipticOn.value_le_of_forall_eLpNorm_le
       rw [energyFormH1_sub_left hcoeff]
       exact sub_nonpos.2 (huv w hw)
   have hvalue : W1p.value (u - v) = W1p.value u - W1p.value v := by
-    simp only [← W1p.valueL_apply, map_sub]
+    simp only [map_sub]
   filter_upwards [hsub, Lp.coeFn_sub (W1p.value u) (W1p.value v)] with x hx hval
   rw [hvalue, hval, Pi.sub_apply] at hx
   exact sub_nonpos.mp hx

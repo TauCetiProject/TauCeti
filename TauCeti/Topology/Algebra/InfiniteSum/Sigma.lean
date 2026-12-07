@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Antidiag.Prod
+public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import TauCeti.Order.Filter.AtTopBot.Finset
@@ -24,6 +25,8 @@ In particular a series over `A × A` can be regrouped along the antidiagonals `i
   when grouped by `b`.
 * `HasSum.sum_antidiagonal`: a series over `A × A` sums to the same value when grouped along the
   antidiagonals.
+* `HasProd.pow_natCard_fiber`: a product of factors `F (g c)` depending only on `g c`, for a map
+  `g` with finite fibres, is the product of the powers `F r ^ Nat.card (g ⁻¹' {r})`.
 -/
 
 public section
@@ -50,3 +53,22 @@ theorem HasProd.prod_antidiagonal {α A : Type*} [CommMonoid α] [TopologicalSpa
     HasProd (fun n ↦ ∏ q ∈ antidiagonal n, f q) a := by
   simpa [prod_attach] using
     (HasAntidiagonal.sigmaAntidiagonalEquivProd.hasProd_iff.2 ha).sigma_of_finite
+
+/-- **Regrouping along the finite fibres of a map.** If every fibre of `g : ι → κ` is finite and
+the factors `F (g c)` have product `a`, then so do the powers `F r ^ Nat.card (g ⁻¹' {r})`. -/
+@[to_additive /-- **Regrouping along the finite fibres of a map.** If every fibre of `g : ι → κ`
+is finite and the terms `F (g c)` sum to `a`, then so do the multiples
+`Nat.card (g ⁻¹' {r}) • F r`. -/]
+theorem HasProd.pow_natCard_fiber {α ι κ : Type*} [CommMonoid α] [TopologicalSpace α]
+    {g : ι → κ} (hg : ∀ r, (g ⁻¹' {r}).Finite) {F : κ → α} {a : α}
+    (ha : HasProd (fun c ↦ F (g c)) a) : HasProd (fun r ↦ F r ^ Nat.card (g ⁻¹' {r})) a := by
+  classical
+  -- the fibre `g ⁻¹' {r}` as the subtype `{c // g c = r}` used by `Equiv.sigmaFiberEquiv`
+  let e (r : κ) : g ⁻¹' {r} ≃ {c // g c = r} :=
+    Equiv.subtypeEquivRight fun _ ↦ Set.mem_preimage.trans Set.mem_singleton_iff
+  have (r : κ) : Finite {c // g c = r} := (e r).finite_iff.mp (hg r).to_subtype
+  let (r : κ) : Fintype {c // g c = r} := Fintype.ofFinite _
+  refine ((Equiv.sigmaFiberEquiv g).hasProd_iff.mpr ha).sigma_of_finite.congr_fun fun r ↦ ?_
+  calc F r ^ Nat.card (g ⁻¹' {r}) = ∏ _c : {c // g c = r}, F r := by
+        rw [prod_const, card_univ, ← Nat.card_eq_fintype_card, Nat.card_congr (e r)]
+    _ = _ := prod_congr rfl fun c _ ↦ (congrArg F c.property).symm

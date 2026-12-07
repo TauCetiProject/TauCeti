@@ -20,7 +20,7 @@ subshift `X` of configurations `I → S`. The invariant Gibbs measures `𝒢_inv
 (`TauCeti.Specification.gibbsInvariant`) form a face of the convex set `𝔓_inv(X)` of invariant
 probability measures (`TauCeti.Specification.isExtreme_gibbsInvariant`): if a convex combination
 with positive weights of two invariant probability measures is Gibbs, then so are both. Hence, for
-a countable group, an invariant Gibbs measure is an extreme point of `𝒢_inv(γ)` if and only if it
+any group, an invariant Gibbs measure is an extreme point of `𝒢_inv(γ)` if and only if it
 is ergodic (`TauCeti.Specification.mem_extremePoints_gibbsInvariant_iff_ergodicSMul`), and
 conditioning an invariant Gibbs measure on a null-measurable, almost invariant event of positive
 mass gives an invariant Gibbs measure (`TauCeti.Specification.cond_mem_gibbsInvariant`). No
@@ -97,10 +97,10 @@ theorem isExtreme_gibbsInvariant (hmove : ∀ F Λ : Finset I, ∃ g : Γ, ∀ i
     exact mem_gibbsInvariant_iff.2 ⟨hμ₁, hγμ.of_absolutelyContinuous hmove
       ((Measure.absolutelyContinuous_smul ha.ne').add_right _)⟩
 
-/-- **Ergodic invariant Gibbs measures are the extreme ones.** If the countable group `Γ` can move
+/-- **Ergodic invariant Gibbs measures are the extreme ones.** If the group `Γ` can move
 every finite subset of the countable index set off every finite subset, then an invariant Gibbs
 measure is an extreme point of the invariant Gibbs measures if and only if it is ergodic. -/
-theorem mem_extremePoints_gibbsInvariant_iff_ergodicSMul [Countable Γ]
+theorem mem_extremePoints_gibbsInvariant_iff_ergodicSMul
     (hmove : ∀ F Λ : Finset I, ∃ g : Γ, ∀ i ∈ F, g • i ∉ Λ) (hμ : μ ∈ γ.gibbsInvariant) :
     μ ∈ extremePoints ℝ≥0∞ γ.gibbsInvariant ↔ ErgodicSMul Γ X μ := by
   have : IsProbabilityMeasure μ :=

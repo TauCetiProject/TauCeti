@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting
+public import TauCeti.NumberTheory.NumberField.CMField.AddChar
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 
 /-!
 # Weil data of a CM field
@@ -61,7 +63,21 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.im_embedding_j`: `Im Φ_w(j) = |j|_w`, so it is positive.
 * `TauCeti.WeilData.traceOne_add_star`: `c₀ + conj c₀ = 1`.
 * `TauCeti.WeilData.toFractionalIdeal_scaleIdele`: `j α (conj α)` generates `𝔇⁻¹`.
+* `TauCeti.WeilData.toFractionalIdeal_mul_star_eq_dual` and
+  `TauCeti.WeilData.isIntegral_trace_mul_star_of_mem_weil_lattice`: if `j` generates the
+  extended base inverse different, the Weil lattice times its conjugate is the relative inverse
+  different, so its Hermitian trace pairing is integral over `ℤ`.
 * `TauCeti.WeilData.forall_selfDualAddChar_mul_eq_one_iff`: `Ô` is self-dual for `ψ₀`.
+* `TauCeti.WeilData.forall_selfDualAddChar_star_dotProduct_eq_one_iff`: `Ôⁿ` is self-dual for
+  the pairing `ψ₀(y* z)`.
+* `TauCeti.WeilData.selfDualAddChar_eq_one_of_mem`, `TauCeti.WeilData.selfDualAddChar_star`,
+  `TauCeti.WeilData.selfDualAddChar_sub_star`: `ψ₀` is trivial on `Ô`, `ψ₀(conj z) = ψ₀(−z)`, and
+  `ψ₀(w − conj w) = ψ₀(w)²`.
+* `TauCeti.WeilData.selfDualAddChar_algebraMap_div_two_mul_sq`: `ψ₀(½ x z)² = ψ₀(x z)` for
+  `x ∈ E`.
+* `TauCeti.WeilData.semichar_sq_of_forall_mem`, `TauCeti.WeilData.semichar_add_of_forall_mem`: on
+  `Ôⁿ` the semicharacter takes the values `±1` and satisfies
+  `semi(a + b) = semi(a) semi(b) ψ₀(½ b* a)`.
 * `TauCeti.WeilData.vacuum_zero`, `TauCeti.WeilData.norm_vacuum_of_forall_mem`,
   `TauCeti.WeilData.vacuum_of_not_forall_mem`, `TauCeti.WeilData.continuous_vacuum`: the vacuum
   is `1` at `0`, a Gaussian in absolute value on `𝔸_∞^n × α Ô^n`, zero off it, and continuous.
@@ -78,6 +94,8 @@ The data and the scalars built from them follow `New.WeilData`, `New.WeilData.tr
 `New.vacuumFn` and `New.stdLattice.semichar` in `src/Lib/Weil/Construction/WeilData.lean` and
 `src/Lib/Weil/Construction/FiniteMultiplier.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+The relative trace pairing follows `New.Parameters.sum_mul_conj_mem_quadInt` in
+`grh/src/New/Derivatives/Vacuum/TightFrames.lean` of grh-lean (commit `72fead1`).
 -/
 
 public section
@@ -85,7 +103,7 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.IsCMField
 open TauCeti.GlobalNumberFields
-open scoped NumberField nonZeroDivisors Real ComplexConjugate
+open scoped NumberField NumberField.AdeleRing nonZeroDivisors Real ComplexConjugate
 
 namespace TauCeti
 
@@ -130,12 +148,8 @@ variable {Φ : CMType E} (W : WeilData Φ)
 
 /-- `j` is purely imaginary under every complex embedding. -/
 @[simp]
-theorem re_embedding_j (φ : E →+* ℂ) : (φ W.j).re = 0 := by
-  have h : conj (φ W.j) = -φ W.j := by
-    rw [← complexEmbedding_complexConj, ← star_eq_complexConj, W.star_j, map_neg]
-  have := congrArg Complex.re h
-  rw [Complex.conj_re, Complex.neg_re] at this
-  linarith
+theorem re_embedding_j (φ : E →+* ℂ) : (φ W.j).re = 0 :=
+  re_complexEmbedding_eq_zero_of_complexConj_eq_neg (by rw [← star_eq_complexConj, W.star_j]) φ
 
 /-- **`Im Φ_w(j) = |j|_w`**: `Φ_w(j)` is purely imaginary with positive imaginary part. -/
 @[simp]
@@ -153,6 +167,11 @@ theorem j_ne_zero : W.j ≠ 0 := by
   obtain ⟨w⟩ : Nonempty (InfinitePlace E) := inferInstance
   exact fun h ↦ (W.apply_j_pos w).ne' (by simp [h])
 
+/-- `j / 2` is purely imaginary. -/
+theorem half_j_mem_skewAdjoint : W.j / 2 ∈ skewAdjoint E := by
+  simpa [smul_eq_mul, div_eq_mul_inv] using
+    (IsSelfAdjoint.ofNat (R := E) 2).inv₀.smul_mem_skewAdjoint W.star_j
+
 /-! ### The algebraic integer `c₀` -/
 
 /-- The element `c₀ = (1 − j⁻¹)/2` of `E`. -/
@@ -164,6 +183,11 @@ theorem traceOne_def : W.traceOne = (1 - W.j⁻¹) / 2 := (rfl)
 /-- `c₀ = (1 − j⁻¹)/2` is an algebraic integer. -/
 theorem isIntegral_traceOne : IsIntegral ℤ W.traceOne :=
   W.isIntegral_one_sub_inv_j_div_two
+
+/-- `c₀` is integral at every finite place. -/
+theorem algebraMap_traceOne_mem_integralAdeles :
+    algebraMap E (FiniteAdeleRing (𝓞 E) E) W.traceOne ∈ integralAdeles (𝓞 E) E :=
+  (algebraMap_mem_integralAdeles_iff _).2 ⟨⟨W.traceOne, W.isIntegral_traceOne⟩, rfl⟩
 
 /-- **`c₀ + conj c₀ = 1`**, as `j⁻¹` is purely imaginary. -/
 theorem traceOne_add_star : W.traceOne + star W.traceOne = 1 := by
@@ -193,6 +217,39 @@ theorem toFractionalIdeal_scaleIdele :
   rw [scaleIdele, map_mul, toFractionalIdeal_unitEmbedding, Units.val_mul, coe_toPrincipalIdeal,
     Units.val_mk0, Units.val_mk0, W.spanSingleton_mul_toFractionalIdeal]
 
+section RelativeTrace
+
+variable {K : Type*} [Field K] [NumberField K] [Algebra K E]
+
+/-- If the imaginary scalar generates the extension of the base field's absolute inverse different,
+the product of the Weil lattice with its conjugate is the relative inverse different. -/
+theorem toFractionalIdeal_mul_star_eq_dual
+    (hbase : (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K)).extendedHom E (𝓞 E) =
+      FractionalIdeal.spanSingleton (𝓞 E)⁰ W.j) :
+    (toFractionalIdeal (W.α * star W.α) : FractionalIdeal (𝓞 E)⁰ E) =
+      FractionalIdeal.dual (𝓞 K) K 1 := by
+  have h := W.spanSingleton_mul_toFractionalIdeal
+  rw [FractionalIdeal.dual_eq_dual_mul_dual ℤ ℚ K (𝓞 K) (𝓞 E) E, hbase,
+    mul_comm (FractionalIdeal.dual (𝓞 K) K _)] at h
+  exact mul_left_cancel₀ (by simpa using W.j_ne_zero) h
+
+/-- The relative trace of `x * star y`, for `x` and `y` in the Weil lattice `E ∩ α Ô`,
+is a base integer when the imaginary scalar generates the extended absolute inverse different
+of the base. -/
+theorem isIntegral_trace_mul_star_of_mem_weil_lattice
+    (hbase : (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K)).extendedHom E (𝓞 E) =
+      FractionalIdeal.spanSingleton (𝓞 E)⁰ W.j)
+    {x y : E} (hx : x ∈ (toFractionalIdeal W.α : FractionalIdeal (𝓞 E)⁰ E))
+    (hy : y ∈ (toFractionalIdeal W.α : FractionalIdeal (𝓞 E)⁰ E)) :
+    IsIntegral ℤ (Algebra.trace K E (x * star y)) := by
+  let : FiniteDimensional K E := FiniteDimensional.right ℚ K E
+  have hxy := FractionalIdeal.mul_mem_mul hx (star_mem_toFractionalIdeal_iff.2 hy)
+  rw [← Units.val_mul, ← map_mul, W.toFractionalIdeal_mul_star_eq_dual hbase] at hxy
+  obtain ⟨a, ha⟩ := FractionalIdeal.trace_mem_range_of_mem_dual_one hxy
+  exact ha ▸ a.isIntegral_coe
+
+end RelativeTrace
+
 /-- The character `ψ₀(z) = ψ_f(t z)` of the finite adeles, where `t = j α (conj α)`. -/
 def selfDualAddChar : AddChar (FiniteAdeleRing (𝓞 E) E) Circle :=
   (finiteAdeleAddChar E).mulShift (W.scaleIdele : _)
@@ -202,6 +259,21 @@ def selfDualAddChar : AddChar (FiniteAdeleRing (𝓞 E) E) Circle :=
 theorem selfDualAddChar_apply (z : FiniteAdeleRing (𝓞 E) E) :
     W.selfDualAddChar z = finiteAdeleAddChar E (W.scaleIdele * z) :=
   (rfl)
+
+/-- `t = j α (conj α)` is purely imaginary: `conj t = −t`. -/
+theorem star_coe_scaleIdele :
+    star (W.scaleIdele : FiniteAdeleRing (𝓞 E) E) = -W.scaleIdele := by
+  rw [coe_scaleIdele, star_mul, star_mul, star_star, ← algebraMap_star_comm, W.star_j, map_neg]
+  ring
+
+/-- `ψ₀` is trivial on the elements `z + conj z`: `t = j α (conj α)` is purely imaginary, so
+`t (z + conj z)` is purely imaginary, and `ψ_f` is trivial on purely imaginary finite adeles. -/
+theorem selfDualAddChar_add_star (z : FiniteAdeleRing (𝓞 E) E) :
+    W.selfDualAddChar (z + star z) = 1 := by
+  rw [selfDualAddChar_apply]
+  refine GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint ?_
+  rw [skewAdjoint.mem_iff, star_mul, star_add, star_star, W.star_coe_scaleIdele]
+  ring
 
 /-- `ψ₀` is continuous. -/
 @[fun_prop, continuity]
@@ -218,6 +290,30 @@ theorem forall_selfDualAddChar_mul_eq_one_iff (z : FiniteAdeleRing (𝓞 E) E) :
     mem_finiteAdelicIdeal_iff W.scaleIdele W.toFractionalIdeal_scaleIdele,
     Units.inv_mul_cancel_left]
 
+/-- `ψ₀` is trivial on `Ô`, which is self-dual for it. -/
+theorem selfDualAddChar_eq_one_of_mem {z : FiniteAdeleRing (𝓞 E) E}
+    (hz : z ∈ integralAdeles (𝓞 E) E) : W.selfDualAddChar z = 1 := by
+  simpa using (W.forall_selfDualAddChar_mul_eq_one_iff 1).2 (one_mem _) z hz
+
+/-- `ψ₀(conj z) = ψ₀(−z)`, since `ψ_f` is invariant under conjugation and `conj t = −t`. -/
+theorem selfDualAddChar_star (z : FiniteAdeleRing (𝓞 E) E) :
+    W.selfDualAddChar (star z) = W.selfDualAddChar (-z) := by
+  rw [selfDualAddChar_apply, selfDualAddChar_apply, ← finiteAdeleAddChar_star, star_mul,
+    star_star, star_coe_scaleIdele, mul_neg, mul_neg, mul_comm]
+
+/-- `ψ₀(w − conj w) = ψ₀(w)²`. -/
+theorem selfDualAddChar_sub_star (w : FiniteAdeleRing (𝓞 E) E) :
+    W.selfDualAddChar (w - star w) = W.selfDualAddChar w ^ 2 := by
+  rw [sub_eq_add_neg, AddChar.map_add_eq_mul, ← star_neg, selfDualAddChar_star, neg_neg, sq]
+
+/-- **Halving under `ψ₀`**: `ψ₀(½ x z)² = ψ₀(x z)` for `x ∈ E`. -/
+theorem selfDualAddChar_algebraMap_div_two_mul_sq (x : E) (z : FiniteAdeleRing (𝓞 E) E) :
+    W.selfDualAddChar (algebraMap E _ (x / 2) * z) ^ 2 =
+      W.selfDualAddChar (algebraMap E _ x * z) := by
+  rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, Nat.cast_ofNat, ← mul_assoc,
+    ← map_ofNat (algebraMap E (FiniteAdeleRing (𝓞 E) E)) 2, ← map_mul,
+    mul_div_cancel₀ _ two_ne_zero]
+
 /-! ### The real scales and the Hecke character `χ_𝔸` -/
 
 /-- The real scale `κ_w = (2π Im Φ_w(j))^{−1/2}` at an infinite place `w`. -/
@@ -232,6 +328,23 @@ theorem realScale_eq (w : InfinitePlace E) :
 theorem realScale_pos (w : InfinitePlace E) : 0 < W.realScale w := by
   rw [realScale_eq]
   exact Real.rpow_pos_of_pos (by have := W.apply_j_pos w; positivity) _
+
+/-- `κ_w² = (2π |j|_w)⁻¹`. -/
+theorem realScale_sq (w : InfinitePlace E) : W.realScale w ^ 2 = (2 * π * w W.j)⁻¹ := by
+  have h : 0 < 2 * π * w W.j := by have := W.apply_j_pos w; positivity
+  rw [realScale_eq, ← Real.rpow_natCast, ← Real.rpow_mul h.le]
+  norm_num [Real.rpow_neg_one]
+
+/-- `|j|_w κ_w² = (2π)⁻¹`: the real scales normalise the infinite datum. -/
+theorem apply_j_mul_realScale_sq (w : InfinitePlace E) :
+    w W.j * W.realScale w ^ 2 = (2 * π)⁻¹ := by
+  have := (W.apply_j_pos w).ne'
+  rw [realScale_sq]
+  field_simp
+
+/-- The real scales are nonzero, as complex numbers. -/
+theorem ofReal_realScale_ne_zero (w : InfinitePlace E) : (W.realScale w : ℂ) ≠ 0 :=
+  Complex.ofReal_ne_zero.mpr (W.realScale_pos w).ne'
 
 /-- The Hecke character `χ_𝔸(x) = υ(x) |x|^{−1/2}`. -/
 def adelicChar : HeckeCharacter E := W.υ * HeckeCharacter.normPow E (-(2⁻¹ : ℂ))
@@ -316,10 +429,111 @@ theorem semichar_apply (z : n → FiniteAdeleRing (𝓞 E) E) :
     W.semichar z = W.selfDualAddChar (algebraMap E _ (W.traceOne / 2) * ∑ i, star (z i) * z i) :=
   (rfl)
 
+/-- **The semicharacter as a value of `ψ_f`**: `semi(z) = ψ_f(−¼ (α z)* (α z))` for every
+`z ∈ 𝔸_f^n`. Indeed `½ j c₀ = (j − 1)/4`, and `ψ_f` is trivial on the skew-adjoint finite adele
+`¼ j (α z)* (α z)`. -/
+theorem semichar_eq_finiteAdeleAddChar (z : n → 𝔸ᶠ[E]) :
+    W.semichar z =
+      finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] (-4⁻¹) * ∑ i, star (W.α • z i) * (W.α • z i)) := by
+  set S := ∑ i, star (z i) * z i
+  have hS : IsSelfAdjoint S :=
+    isSelfAdjoint_sum Finset.univ fun i _ ↦ IsSelfAdjoint.star_mul_self (z i)
+  set a : 𝔸ᶠ[E] := (W.α : 𝔸ᶠ[E])
+  have hαz : ∑ i, star (W.α • z i) * (W.α • z i) = a * star a * S := by
+    simpa only [dotProduct, Pi.star_apply, Pi.smul_apply, Units.smul_def] using
+      Matrix.star_smul_dotProduct_smul a z z
+  -- `j c₀ / 2 = j / 4 - 1 / 4` in `E`
+  have hj : W.j * (W.traceOne / 2) = W.j / 4 + -4⁻¹ := by
+    rw [traceOne_def]
+    field_simp [W.j_ne_zero]
+    ring
+  have hsplit : (W.scaleIdele : 𝔸ᶠ[E]) * (algebraMap E 𝔸ᶠ[E] (W.traceOne / 2) * S) =
+      algebraMap E 𝔸ᶠ[E] (W.j / 4) * (a * star a * S) +
+        algebraMap E 𝔸ᶠ[E] (-4⁻¹) * (a * star a * S) := by
+    rw [← add_mul, ← map_add, ← hj, map_mul, coe_scaleIdele]
+    ring
+  have hquad : IsSelfAdjoint (a * star a * S) := (IsSelfAdjoint.mul_star_self a).mul hS
+  have hj4 : W.j / 4 ∈ skewAdjoint E := by
+    simpa [smul_eq_mul, div_eq_mul_inv] using
+      (IsSelfAdjoint.ofNat (R := E) 4).inv₀.smul_mem_skewAdjoint W.star_j
+  have hskew : algebraMap E 𝔸ᶠ[E] (W.j / 4) * (a * star a * S) ∈ skewAdjoint 𝔸ᶠ[E] := by
+    simpa [Algebra.smul_def] using hquad.smul_mem_skewAdjoint hj4
+  rw [semichar_apply, selfDualAddChar_apply, hsplit, AddChar.map_add_eq_mul,
+    finiteAdeleAddChar_eq_one_of_mem_skewAdjoint hskew, one_mul, hαz]
+
 /-- The semicharacter takes the value `1` at `0`. -/
 @[simp]
 theorem semichar_zero : W.semichar (0 : n → FiniteAdeleRing (𝓞 E) E) = 1 := by
   simp [semichar]
+
+/-- The semicharacter is continuous. -/
+@[fun_prop, continuity]
+theorem continuous_semichar : Continuous (W.semichar (n := n)) :=
+  (W.continuous_selfDualAddChar.comp (by fun_prop)).congr fun z ↦ (W.semichar_apply z).symm
+
+/-- `ψ₀(½ c₀ z)² = ψ₀(c₀ z) = 1` for `z ∈ Ô`, as `c₀` is integral. -/
+theorem selfDualAddChar_traceOne_div_two_mul_sq_of_mem {z : FiniteAdeleRing (𝓞 E) E}
+    (hz : z ∈ integralAdeles (𝓞 E) E) :
+    W.selfDualAddChar (algebraMap E _ (W.traceOne / 2) * z) ^ 2 = 1 := by
+  rw [selfDualAddChar_algebraMap_div_two_mul_sq]
+  exact W.selfDualAddChar_eq_one_of_mem (mul_mem W.algebraMap_traceOne_mem_integralAdeles hz)
+
+/-- On `Ôⁿ` the semicharacter takes the values `±1`: `semi(z)² = ψ₀(c₀ z* z) = 1`. -/
+theorem semichar_sq_of_forall_mem {z : n → FiniteAdeleRing (𝓞 E) E}
+    (hz : ∀ i, z i ∈ integralAdeles (𝓞 E) E) : W.semichar z ^ 2 = 1 :=
+  W.selfDualAddChar_traceOne_div_two_mul_sq_of_mem
+    (dotProduct_mem (forall_star_apply_mem_integralAdeles_iff.2 hz) hz)
+
+/-- **The semicharacter law** on `Ôⁿ`: `semi(a + b) = semi(a) semi(b) ψ₀(½ b* a)` for integral
+vectors `a` and `b`. -/
+theorem semichar_add_of_forall_mem {a b : n → FiniteAdeleRing (𝓞 E) E}
+    (ha : ∀ i, a i ∈ integralAdeles (𝓞 E) E) (hb : ∀ i, b i ∈ integralAdeles (𝓞 E) E) :
+    W.semichar (a + b) =
+      W.semichar a * W.semichar b * W.selfDualAddChar (algebraMap E _ 2⁻¹ * (star b ⬝ᵥ a)) := by
+  -- With `u = b* a`, `(a + b)* (a + b) = a* a + b* b + (u + conj u)`, and for `c = ½ c₀` the
+  -- quotient of `ψ₀(c (u + conj u))` by `ψ₀(½ u)` is `ψ₀(w − conj w) = ψ₀(w)²` with
+  -- `w = c conj u`, because `c − ½ = −conj c`; it is `1` because `u` is integral.
+  set u := star b ⬝ᵥ a
+  set c := algebraMap E (FiniteAdeleRing (𝓞 E) E) (W.traceOne / 2)
+  have hu : u ∈ integralAdeles (𝓞 E) E :=
+    dotProduct_mem (forall_star_apply_mem_integralAdeles_iff.2 hb) ha
+  have hstar : star u = ∑ i, star (a i) * b i := by
+    simp only [u, dotProduct, Pi.star_apply, star_sum, star_mul, star_star]
+  have hsum : ∑ i, star ((a + b) i) * (a + b) i =
+      ∑ i, star (a i) * a i + ∑ i, star (b i) * b i + (u + star u) := by
+    rw [hstar]
+    simp only [u, dotProduct, Pi.add_apply, Pi.star_apply, star_add, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have hc : c - algebraMap E _ 2⁻¹ = -star c := by
+    rw [← algebraMap_star_comm, ← map_sub, ← map_neg, star_div₀, star_ofNat]
+    congr 1
+    linear_combination (2⁻¹ : E) * W.traceOne_add_star
+  have hw : W.selfDualAddChar (c * star u - star (c * star u)) = 1 := by
+    rw [selfDualAddChar_sub_star]
+    exact W.selfDualAddChar_traceOne_div_two_mul_sq_of_mem (star_mem_integralAdeles_iff.2 hu)
+  have hsplit : c * (u + star u) =
+      algebraMap E _ 2⁻¹ * u + (c * star u - star (c * star u)) := by
+    rw [star_mul, star_star, mul_comm u (star c)]
+    linear_combination u * hc
+  rw [semichar_apply, semichar_apply, semichar_apply, hsum, mul_add, mul_add, hsplit]
+  simp only [AddChar.map_add_eq_mul, hw, mul_one]
+
+/-- **`Ôⁿ` is self-dual for `ψ₀`**: a vector `y` lies in `Ôⁿ` exactly when `ψ₀(y* z) = 1` for
+every `z ∈ Ôⁿ`. -/
+theorem forall_selfDualAddChar_star_dotProduct_eq_one_iff (y : n → FiniteAdeleRing (𝓞 E) E) :
+    (∀ z ∈ piIntegralAdeles (𝓞 E) E n, W.selfDualAddChar (star y ⬝ᵥ z) = 1) ↔
+      y ∈ piIntegralAdeles (𝓞 E) E n := by
+  classical
+  rw [mem_piIntegralAdeles]
+  refine ⟨fun h i ↦ ?_, fun hy z hz ↦ W.selfDualAddChar_eq_one_of_mem
+    (dotProduct_mem (forall_star_apply_mem_integralAdeles_iff.2 hy) (mem_piIntegralAdeles.1 hz))⟩
+  -- test on the vectors `u eᵢ`, `u ∈ Ô`
+  rw [← star_mem_integralAdeles_iff, ← W.forall_selfDualAddChar_mul_eq_one_iff]
+  intro u hu
+  have hz : (Pi.single i u : n → FiniteAdeleRing (𝓞 E) E) ∈ piIntegralAdeles (𝓞 E) E n :=
+    mem_piIntegralAdeles.2 fun k ↦ by
+      by_cases hk : k = i <;> simp [hk, hu]
+  simpa only [dotProduct_single, Pi.star_apply] using h _ hz
 
 end WeilData
 

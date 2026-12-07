@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.ChangeOfBump
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Multiplication
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.PartialSum
@@ -180,9 +181,9 @@ theorem besselPotentialEquiv_toBesovSpaceCLM (t : ℝ) {s' : ℝ} (hs : s' = s -
       TemperedDistribution.fourierMultiplierCLM_toTemperedDistributionCLM_eq hgt])
 
 @[simp]
-theorem smulLeftCLM_toBesovSpaceCLM {g : E → ℂ} (hg : g.HasTemperateGrowth)
+theorem smulLeftCLM_toBesovSpaceCLM {g : E → ℂ}
     (hbd : ∀ n ≤ ⌊|s|⌋₊ + 1, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ C) (f : 𝓢(E, F)) :
-    TauCeti.BesovSpace.smulLeftCLM F φ s p q g hg hbd (toBesovSpaceCLM F φ s p q f) =
+    TauCeti.BesovSpace.smulLeftCLM F φ s p q g hbd (toBesovSpaceCLM F φ s p q f) =
       toBesovSpaceCLM F φ s p q (smulLeftCLM F g f) :=
   TauCeti.BesovSpace.ext (by simp [TemperedDistribution.smulLeftCLM_toTemperedDistributionCLM_eq])
 

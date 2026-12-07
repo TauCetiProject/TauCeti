@@ -54,9 +54,9 @@ noncomputable def cochainSubcomplexMap (he : ∀ (x : L') (m : M), e ⁅φ x, m�
   CochainComplex.ofHom (fun n ↦ ModuleCat.ofHom ((cochainMap e φ n).restrict (h n))) fun n ↦ by
     rw [cochainSubcomplex_d_succ, cochainSubcomplex_d_succ]
     refine ModuleCat.hom_ext <| LinearMap.ext fun ω ↦ Subtype.ext ?_
-    exact (coe_cochainSubcomplexD T hT _).trans <|
+    exact ((coe_cochainSubcomplexD T hT _).trans <|
       (cochainMap_d e φ he n ω.val).symm.trans <|
-        congrArg (cochainMap e φ (n + 1)) (coe_cochainSubcomplexD S hS ω).symm
+        congrArg (cochainMap e φ (n + 1)) (coe_cochainSubcomplexD S hS ω).symm).symm
 
 /-- In each degree, the subcomplex map is the restriction of the ambient cochain map. -/
 @[simp]

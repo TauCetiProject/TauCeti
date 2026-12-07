@@ -121,7 +121,9 @@ closed-subgroup theorem, promoting `K` to an embedded Lie subgroup with `Lie(K) 
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_inf`: for closed subgroups, the Lie algebra of an
   intersection is the intersection of the Lie algebras.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_map_conj`: the Lie algebra of a conjugate of a subgroup is
-  the adjoint image of its Lie algebra.
+  the adjoint image of its Lie algebra; `TauCeti.Lie.lieSubalgebraOfSubgroupMapConjEquiv` is the
+  resulting linear isomorphism, which preserves the kernel of the exponential
+  (`TauCeti.Lie.lieExp_lieSubalgebraOfSubgroupMapConjEquiv_eq_one_iff`).
 
 ## References
 
@@ -557,5 +559,36 @@ theorem lieSubalgebraOfSubgroup_map_conj {K : Subgroup G} (g : G) :
     refine ⟨lieExp (I := I) (t • Y), hY t, ?_⟩
     rw [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, conj_lieExp, map_smul,
       LieEquiv.coe_toLieHom]
+
+/-- The adjoint action of `g` as a linear isomorphism from the Lie algebra of `K` onto the Lie
+algebra of its conjugate `g K g⁻¹` (`lieSubalgebraOfSubgroup_map_conj`). -/
+def lieSubalgebraOfSubgroupMapConjEquiv (K : Subgroup G) (g : G) :
+    (lieSubalgebraOfSubgroup (I := I) K).toSubmodule ≃ₗ[ℝ]
+      (lieSubalgebraOfSubgroup (I := I) (K.map (MulAut.conj g).toMonoidHom)).toSubmodule :=
+  ((Ad (I := I) g).ofSubalgebras _ _ (lieSubalgebraOfSubgroup_map_conj g).symm).toLinearEquiv
+
+/-- `lieSubalgebraOfSubgroupMapConjEquiv K g` acts as `Ad g`. -/
+theorem coe_lieSubalgebraOfSubgroupMapConjEquiv_apply (K : Subgroup G) (g : G)
+    (X : (lieSubalgebraOfSubgroup (I := I) K).toSubmodule) :
+    (lieSubalgebraOfSubgroupMapConjEquiv K g X : LeftInvariantDerivation I G) =
+      Ad (I := I) g X :=
+  LieEquiv.ofSubalgebras_apply _ _ _ (lieSubalgebraOfSubgroup_map_conj g).symm X
+
+/-- The inverse of `lieSubalgebraOfSubgroupMapConjEquiv K g` acts as `Ad g⁻¹`. -/
+theorem coe_lieSubalgebraOfSubgroupMapConjEquiv_symm_apply (K : Subgroup G) (g : G)
+    (X : (lieSubalgebraOfSubgroup (I := I) (K.map (MulAut.conj g).toMonoidHom)).toSubmodule) :
+    ((lieSubalgebraOfSubgroupMapConjEquiv K g).symm X : LeftInvariantDerivation I G) =
+      Ad (I := I) g⁻¹ X :=
+  (LieEquiv.ofSubalgebras_symm_apply _ _ _ (lieSubalgebraOfSubgroup_map_conj g).symm X).trans
+    (by rw [map_inv, LieEquiv.coe_inv])
+
+/-- **Conjugation transports the kernel of the exponential.** For `X` in the Lie algebra of `K`,
+`exp(Ad g X) = 1` exactly when `exp X = 1`. So `Ad g` carries the period lattice
+`(2π)⁻¹ ker(exp)` of `K` onto that of `g K g⁻¹`. -/
+theorem lieExp_lieSubalgebraOfSubgroupMapConjEquiv_eq_one_iff {K : Subgroup G} {g : G}
+    (X : (lieSubalgebraOfSubgroup (I := I) K).toSubmodule) :
+    lieExp (I := I) (lieSubalgebraOfSubgroupMapConjEquiv K g X : LeftInvariantDerivation I G) = 1 ↔
+      lieExp (I := I) (X : LeftInvariantDerivation I G) = 1 := by
+  rw [coe_lieSubalgebraOfSubgroupMapConjEquiv_apply, ← conj_lieExp, conj_eq_one_iff]
 
 end TauCeti.Lie

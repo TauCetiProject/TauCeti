@@ -49,6 +49,8 @@ formalised here.
 
 ## Main results
 
+* `Valuation.CofinalValue.exists_pow_lt` : some power of a cofinal value lies below every
+  nonzero value `v b`.
 * `Valuation.exists_pow_lt_of_forall_cofinalValue` : one exponent serves finitely many
   cofinal values.
 * `Valuation.mem_characteristicSubgroup_iff` : Membership in `cΓ_v` is bounding by a
@@ -93,6 +95,13 @@ def CofinalValue (v : Valuation A Γ₀) (a : A) : Prop :=
 theorem cofinalValue_iff {v : Valuation A Γ₀} {a : A} :
     CofinalValue v a ↔ ∀ γ : v.ValueGroup₀, 0 < γ → ∃ n : ℕ, v.restrict a ^ n < γ :=
   Iff.rfl
+
+/-- Some power of a cofinal value `v a` lies strictly below every nonzero value `v b`, read in
+`Γ₀` rather than in the value group of `v`. -/
+theorem CofinalValue.exists_pow_lt {v : Valuation A Γ₀} {a : A} (hcof : CofinalValue v a)
+    {b : A} (hb : v b ≠ 0) : ∃ n : ℕ, v a ^ n < v b := by
+  obtain ⟨n, hn⟩ := hcof (v.restrict b) (by simpa using pos_iff_ne_zero.mpr hb)
+  exact ⟨n, by simpa only [map_pow, embedding_restrict] using ValueGroup₀.embedding_strictMono hn⟩
 
 /-- **A uniform exponent for finitely many cofinal values.** If every member of a finite set has
 cofinal value, then a single exponent works for all of them at once.
