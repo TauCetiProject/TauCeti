@@ -34,6 +34,8 @@ components.
   functions on the vertices that are constant along the edges.
 * `SimpleGraph.natCard_subtype_forall_adj_eq`: with finitely many components, those functions
   number `Nat.card β` raised to the number of components.
+* `SimpleGraph.natCard_connectedComponent_bot`: the graph without edges has one component for
+  each vertex.
 * `SimpleGraph.numComponents`: the number of components of the graph on all of `V` with a given
   edge set, and `SimpleGraph.numComponents_empty`: with no edges it is the number of vertices.
 * `SimpleGraph.connected_of_exists_adj_lt`: a graph on a type with a well-founded `<`, in which
@@ -207,6 +209,13 @@ theorem natCard_subtype_forall_adj_eq {V : Type*} (G : SimpleGraph V) (β : Type
       Nat.card β ^ Nat.card G.ConnectedComponent := by
   rw [← Nat.card_congr (ConnectedComponent.funEquiv G β), Nat.card_fun]
 
+/-- The graph without edges has one connected component for each vertex. -/
+theorem natCard_connectedComponent_bot {V : Type*} :
+    Nat.card (⊥ : SimpleGraph V).ConnectedComponent = Nat.card V :=
+  (Nat.card_congr (Equiv.ofBijective (⊥ : SimpleGraph V).connectedComponentMk
+    ⟨fun _ _ h ↦ reachable_bot.mp (ConnectedComponent.exact h),
+      fun c ↦ c.ind fun v ↦ ⟨v, rfl⟩⟩)).symm
+
 section NumComponents
 
 variable {V : Type*}
@@ -225,10 +234,7 @@ theorem numComponents_def (A : Set (Sym2 V)) :
 /-- With no edges, every vertex is its own component. -/
 @[simp]
 theorem numComponents_empty : numComponents (∅ : Set (Sym2 V)) = Nat.card V := by
-  rw [numComponents, fromEdgeSet_empty]
-  exact (Nat.card_congr (Equiv.ofBijective (⊥ : SimpleGraph V).connectedComponentMk
-    ⟨fun _ _ h ↦ reachable_bot.mp (ConnectedComponent.exact h),
-      fun c ↦ c.ind fun v ↦ ⟨v, rfl⟩⟩)).symm
+  rw [numComponents, fromEdgeSet_empty, natCard_connectedComponent_bot]
 
 /-- The number of components is invariant under a relabelling of the vertices. -/
 theorem numComponents_image_map {W : Type*} (e : V ≃ W) (A : Set (Sym2 V)) :
