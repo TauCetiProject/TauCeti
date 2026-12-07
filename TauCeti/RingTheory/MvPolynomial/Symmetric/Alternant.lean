@@ -300,17 +300,28 @@ theorem alternant_card_lt_eq_prod {β : Type*} [LinearOrder β] {l : σ → β}
   rw [hfilter, Finset.prod_map]
   simp
 
-/-- **The Vandermonde alternant within the fibers of a map.** Let `f` map the alphabet into a
-linear order, `l` be a map into a linear order that is injective on each fiber of `f`, and `δ a`
+/-- **The Vandermonde alternant within the fibers of a map.** Let `f` be a map on the alphabet,
+`l` be a map into a linear order that is injective on each fiber of `f`, and `δ a`
 the number of letters `b` in the fiber of `a` with `l b < l a`. Then the signed sum of the
 monomials `∏ a, X (w a) ^ δ a` over the permutations `w` preserving the fibers of `f`
 (`TauCeti.fiberSubgroup f`) is the product of `X a - X b` over the pairs in a common fiber with
 `l b < l a`. -/
-theorem sum_sign_smul_prod_X_pow_card_lt_eq_prod {ι β : Type*} [LinearOrder ι] [LinearOrder β]
+theorem sum_sign_smul_prod_X_pow_card_lt_eq_prod {ι β : Type*} [DecidableEq ι] [LinearOrder β]
     (f : σ → ι) {l : σ → β} (hl : ∀ a b, f a = f b → l a = l b → a = b) :
     ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
         Perm.sign w • ∏ a, (X (w a) : MvPolynomial σ R) ^ #{b | f b = f a ∧ l b < l a} =
       ∏ a, ∏ b ∈ ({b | f b = f a ∧ l b < l a} : Finset σ), (X a - X b) := by
+  -- Replace `f` by a map with the same fibers into the linear order `ℕ`: the index of a
+  -- representative of the fiber, chosen from the fiber alone.
+  obtain ⟨g, hg⟩ : ∃ g : σ → ℕ, ∀ a b, f a = f b ↔ g a = g b := by
+    let r (a : σ) : σ := @Classical.epsilon σ ⟨a⟩ fun b ↦ f b = f a
+    have hr (a : σ) : f (r a) = f a := Classical.epsilon_spec (p := fun b ↦ f b = f a) ⟨a, rfl⟩
+    refine ⟨fun a ↦ Fintype.equivFin σ (r a), fun a b ↦ ⟨fun h ↦ by simp only [r, h], fun h ↦ ?_⟩⟩
+    rw [← hr a, ← hr b, (Fintype.equivFin σ).injective (Fin.val_injective h)]
+  simp only [hg]
+  replace hl : ∀ a b, g a = g b → l a = l b → a = b := fun a b h ↦ hl a b ((hg a b).2 h)
+  clear hg f
+  rename' g => f
   let M : Matrix σ σ (MvPolynomial σ R) :=
     Matrix.of fun i j ↦ if f i = f j then X i ^ #{b | f b = f j ∧ l b < l j} else 0
   -- In the Leibniz expansion of `det M`, only the permutations preserving the fibers contribute.
@@ -323,7 +334,7 @@ theorem sum_sign_smul_prod_X_pow_card_lt_eq_prod {ι β : Type*} [LinearOrder ι
     · obtain ⟨a, ha⟩ := not_forall.1 hw
       rw [Finset.prod_eq_zero (mem_univ a) (by simp [M, ha]), smul_zero]
   -- The letters of the fiber of `a` below `a` correspond to those of the subtype of the fiber.
-  have h_map (k : ι) (a : {a // f a = k}) :
+  have h_map (k : ℕ) (a : {a // f a = k}) :
       ({b | l b < l a} : Finset {a // f a = k}).map (Function.Embedding.subtype _) =
         ({b | f b = f a ∧ l b < l a} : Finset σ) := by
     ext b
@@ -331,7 +342,7 @@ theorem sum_sign_smul_prod_X_pow_card_lt_eq_prod {ι β : Type*} [LinearOrder ι
       Function.Embedding.coe_subtype, Subtype.exists, exists_and_right, exists_eq_right,
       a.property, exists_prop]
   -- `M` is block diagonal for `f`, and its block on a fiber is the alternant of that fiber.
-  have h_block (k : ι) : (M.toSquareBlock f k).det = ∏ a : {a // f a = k},
+  have h_block (k : ℕ) : (M.toSquareBlock f k).det = ∏ a : {a // f a = k},
       ∏ b ∈ ({b | f b = f a ∧ l b < l a} : Finset σ), (X (a : σ) - X b) := by
     have h := congrArg (rename (R := R) Subtype.val)
       (alternant_card_lt_eq_prod (σ := {a // f a = k}) (R := R) (l := l ∘ Subtype.val)
