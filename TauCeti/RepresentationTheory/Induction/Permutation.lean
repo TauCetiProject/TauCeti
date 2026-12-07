@@ -232,6 +232,17 @@ private theorem quotientIndTrivialEquiv_apply_single (c : C) (s : k) :
     indTrivialEquiv_symm_apply_single, map_smul, Representation.Equiv.ind_mk]
   simp
 
+-- This identity coefficient map gives the restricted trivial representation an explicit target.
+private noncomputable def subgroupResTrivialEquiv :
+    (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom
+      (Rep.trivial k (D.subgroupOf C) (ULift.{v} k))).ρ.Equiv
+      (Representation.trivial k D (ULift.{v} k)) :=
+  Representation.Equiv.refl _
+
+private lemma subgroupResTrivialEquiv_apply (a : ULift.{v} k) :
+    subgroupResTrivialEquiv k h a = a := by
+  rfl
+
 include h in
 /-- **Induction of a coset permutation representation.** For subgroups `D ≤ C ≤ G`, inducing the
 permutation representation of `C` on its cosets `C ⧸ (D ⊓ C)` along `C.subtype` gives the
@@ -244,17 +255,12 @@ noncomputable def indOfMulActionQuotientEquiv :
     ((Representation.equivOfIso
       ((Rep.indFunctorSubgroupOfIso.{u, v, 0} h).app
         (Rep.trivial k (D.subgroupOf C) (ULift.{v} k)))).trans
-        (((Representation.Equiv.trivialCongr D
-          (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).symm.ind D.subtype).trans
-            (indTrivialEquiv k D)))
+        (((subgroupResTrivialEquiv k h).ind D.subtype).trans
+          (((Representation.Equiv.trivialCongr D
+            (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).symm.ind D.subtype).trans
+              (indTrivialEquiv k D))))
 
 -- Pre-order simplification evaluates the map before `simp` unfolds `Representation.IndV.mk`.
-private lemma subgroupResTrivial_ρ :
-    (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom
-      (Rep.trivial k (D.subgroupOf C) (ULift.{v} k))).ρ =
-      Representation.trivial k D (ULift.{v} k) := by
-  rfl
-
 /-- The generator computation rule for `TauCeti.indOfMulActionQuotientEquiv`: it sends
 `⟦single x 1 ⊗ₜ single ⟦c⟧ s⟧` to `single ⟦x⁻¹ * c⟧ s`. -/
 @[simp↓]
@@ -270,8 +276,9 @@ theorem indOfMulActionQuotientEquiv_apply_mk (x : G) (c : C) (s : k) :
   dsimp only [ConcreteCategory.hom]
   rw [quotientIndTrivialEquiv_apply_single, map_smul, map_smul,
     Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk]
-  rw [subgroupResTrivial_ρ]
-  rw [map_smul, map_smul, Representation.Equiv.ind_mk, indTrivialEquiv_apply_mk]
+  rw [map_smul, Representation.Equiv.trans_apply, Representation.Equiv.ind_mk,
+    subgroupResTrivialEquiv_apply, Representation.Equiv.trans_apply,
+    Representation.Equiv.ind_mk, indTrivialEquiv_apply_mk]
   simp [mul_inv_rev]
 
 /-- The generator computation rule for the inverse of `TauCeti.indOfMulActionQuotientEquiv`. -/
