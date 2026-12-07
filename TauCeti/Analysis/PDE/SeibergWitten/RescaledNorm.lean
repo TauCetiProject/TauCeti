@@ -560,6 +560,19 @@ theorem rescaledTargetNormSq_clm_comp_le {s : ℕ} {y : V → T} {T' : Type*} [N
         · exact lpNorm_nonneg
     _ = _ := by ring
 
+/-- **Bounded changes of the target**, unsquared. For a continuous linear map `g : T →L[ℝ] T'` of
+operator norm at most `C` and `y` of class `C^(s-1)` with square-integrable derivatives through
+order `s - 1`, `‖g ∘ y‖_(F_(r,s-1)) ≤ C ‖y‖_(F_(r,s-1))`. -/
+theorem sqrt_rescaledTargetNormSq_clm_comp_le {s : ℕ} {y : V → T} {T' : Type*}
+    [NormedAddCommGroup T'] [NormedSpace ℝ T'] (g : T →L[ℝ] T') (hy : ContDiff ℝ (s - 1 : ℕ) y)
+    (hym : ∀ j < s, MemLp (iteratedFDeriv ℝ j y) 2) (h : ℝ) {C : ℝ} (hg : ‖g‖ ≤ C) :
+    √(rescaledTargetNormSq s h (g ∘ y)) ≤ C * √(rescaledTargetNormSq s h y) := by
+  have hC : 0 ≤ C := (norm_nonneg g).trans hg
+  calc √(rescaledTargetNormSq s h (g ∘ y)) ≤ √(C ^ 2 * rescaledTargetNormSq s h y) :=
+        Real.sqrt_le_sqrt <| (rescaledTargetNormSq_clm_comp_le g hy hym h).trans
+          (by gcongr; exact rescaledTargetNormSq_nonneg s h y)
+    _ = C * √(rescaledTargetNormSq s h y) := by rw [Real.sqrt_mul (sq_nonneg C), Real.sqrt_sq hC]
+
 /-! ### The algebra estimate -/
 
 /-- The square-root form of `rpow_mul_le_mul_rescaledTargetNormSq_succ`:

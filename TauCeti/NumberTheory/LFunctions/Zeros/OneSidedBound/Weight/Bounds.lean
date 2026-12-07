@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Data.Nat.Cast.Field
 
 /-!
 # Bounds on weights of a theta-lift chain
@@ -22,6 +23,16 @@ and the estimates in `New/Reduction/Data/LevelAndTwists` of the shorter GRH form
 public section
 
 namespace TauCeti.OneSidedBound
+
+/-- If the short cutoff is positive and the other cutoff divides `x * b`, the integral
+weights are the exact field quotients at the two cutoffs. -/
+theorem cast_twoCutoffWeight {K : Type*} [DivisionSemiring K] [CharZero K] {x x₁ b : ℕ}
+    (large : Prop) [Decidable large] (hx : 0 < x) (hdiv : x₁ ∣ x * b) :
+    ((if large then b else x * b / x₁ : ℕ) : K) =
+      if large then ((x * b : ℕ) : K) / x else ((x * b : ℕ) : K) / x₁ := by
+  split_ifs
+  · rw [Nat.mul_comm x b, Nat.cast_mul, mul_div_cancel_right₀ _ (Nat.cast_ne_zero.mpr hx.ne')]
+  · exact Nat.cast_div_charZero hdiv
 
 /-- Cutoffs separated by powers of exponent `k + 1` give a smaller weight between
 `x ^ k` and `b / x ^ k`. Both quotients are natural-number quotients. -/

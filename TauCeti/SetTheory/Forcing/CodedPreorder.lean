@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.SetTheory.Pair
 public import TauCeti.Order.PFilter
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Preorders of forcing conditions coded in a set
@@ -29,8 +30,13 @@ theory in the codes, and are absolute: for a transitive `M`, the formula holds i
 the decoded assertion holds of the condition type. This is proved for being a preorder
 (`TauCeti.Forcing.CodedPreorder.realize_preorderFormula`), for density, for lower and upper sets,
 for downward directedness and filters, for compatibility of two conditions, for antichains of
-pairwise incompatible conditions, and for predensity. In particular a set of conditions coded in
-`M` that `M` regards as dense is dense, and conversely, and similarly for filters and antichains.
+pairwise incompatible conditions, for predensity, and for regular cuts, the elements of the
+regular-open completion. In particular a set of conditions coded in `M` that `M` regards as dense
+is dense, and conversely, and similarly for filters, antichains and regular cuts. Further formulas
+code the pseudocomplement of a set of conditions and the union and the intersection of the regular
+cuts in a set, from which `M` computes the Boolean operations of the regular-open completion: the
+complement of a regular cut is its pseudocomplement, and the join of regular cuts is the double
+pseudocomplement of their union.
 Genericity over `M` quantifies over the dense sets coded in `M`; by these results, which coded sets
 are dense can be decided either inside `M` or in the condition type.
 
@@ -57,6 +63,12 @@ are dense can be decided either inside `M` or in the condition type.
   `TauCeti.Forcing.CodedPreorder.realize_predenseFormula`: absoluteness of density, of being a
   lower or an upper set, of directedness, of being a filter, of being an antichain and of
   predensity, for the decoding of an element of a transitive set.
+* `TauCeti.Forcing.CodedPreorder.realize_regularFormula`: absoluteness of regular cuts.
+* `TauCeti.Forcing.CodedPreorder.realize_complFormula`,
+  `TauCeti.Forcing.CodedPreorder.realize_memSUnionRegularFormula`,
+  `TauCeti.Forcing.CodedPreorder.realize_memSInterRegularFormula`: the formulas computing the
+  pseudocomplement of a set of conditions, and the union and the intersection of the regular cuts
+  in a set.
 
 ## References
 
@@ -379,6 +391,94 @@ theorem realize_predenseFormula (hM : M.IsTransitive) (A : M) :
   simp_realize [realize_compatibleFormula hM, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
     hM.exists_mem_and_iff_exists_mem P.carrier.prop, Cond.forall_mem_carrier_iff,
     Cond.exists_mem_carrier_iff, mem_decode, Cond.le_def]
+
+/-- The formula saying that `X` (variable `2`) contains every condition each of whose
+strengthenings has a strengthening in `X`: for a lower set `X`, its double pseudocomplement `Xᶜᶜ` is
+contained in `X`. -/
+def complComplSubsetFormula : Language.set.Formula (Fin 3) :=
+  ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 0)) ⟹
+    (∀' (mem.boundedFormula₂ &1 (var (Sum.inl 0)) ⟹
+      BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 0, Sum.inl 1] set.pairMemFormula ⟹
+        ∃' (mem.boundedFormula₂ &2 (var (Sum.inl 0)) ⊓
+          BoundedFormula.relabel (k := 0) ![Sum.inr 2, Sum.inr 1, Sum.inl 1] set.pairMemFormula ⊓
+          mem.boundedFormula₂ &2 (var (Sum.inl 2))))) ⟹
+      mem.boundedFormula₂ &0 (var (Sum.inl 2)))
+
+/-- In a transitive set, the formula `complComplSubsetFormula` holds of `X` exactly when every
+condition each of whose strengthenings has a strengthening in `X` belongs to `X`. -/
+theorem realize_complComplSubsetFormula (hM : M.IsTransitive) (X : M) :
+    complComplSubsetFormula.Realize ![P.carrier, P.rel, X] ↔
+      ∀ p, (∀ q ≤ p, ∃ r ≤ q, r ∈ P.decode X) → p ∈ P.decode X := by
+  rw [complComplSubsetFormula, Formula.Realize]
+  simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
+    hM.exists_mem_and_iff_exists_mem P.carrier.prop, Cond.forall_mem_carrier_iff,
+    Cond.exists_mem_carrier_iff, mem_decode, Cond.le_def]
+
+/-- The formula saying that the conditions in `X` (variable `2`) form a regular cut: a lower set
+containing every condition each of whose strengthenings has a strengthening in it. Regular cuts
+are the elements of the regular-open completion of the order. -/
+def regularFormula : Language.set.Formula (Fin 3) :=
+  lowerFormula ⊓ complComplSubsetFormula
+
+/-- **Absoluteness of regular cuts**: in a transitive set, the conditions coded by `X` form a
+regular cut in the sense of the set exactly when they form a lower set containing every condition
+each of whose strengthenings has a strengthening in it. -/
+theorem realize_regularFormula (hM : M.IsTransitive) (X : M) :
+    regularFormula.Realize ![P.carrier, P.rel, X] ↔ IsLowerSet (P.decode X) ∧
+      ∀ p, (∀ q ≤ p, ∃ r ≤ q, r ∈ P.decode X) → p ∈ P.decode X := by
+  rw [regularFormula, Formula.realize_inf, realize_lowerFormula hM,
+    realize_complComplSubsetFormula hM]
+
+/-- The formula saying that no strengthening of the condition `p` (variable `3`) is in `X`
+(variable `2`). For a lower set `X`, it defines the pseudocomplement of `X` in the frame of lower
+sets, which is the complement of `X` in the regular-open completion when `X` is a regular cut. -/
+def complFormula : Language.set.Formula (Fin 4) :=
+  ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 0)) ⟹
+    BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inl 3, Sum.inl 1] set.pairMemFormula ⟹
+      ∼(mem.boundedFormula₂ &0 (var (Sum.inl 2))))
+
+/-- In a transitive set, the formula `complFormula` holds of a condition `p` exactly when no
+strengthening of `p` is in `X`. -/
+theorem realize_complFormula (hM : M.IsTransitive) (X : M) (p : P.Cond) :
+    complFormula.Realize ![P.carrier, P.rel, X, ⟨p.val, p.val_mem hM⟩] ↔
+      ∀ q ≤ p, q ∉ P.decode X := by
+  rw [complFormula, Formula.Realize]
+  simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem P.carrier.prop,
+    Cond.forall_mem_carrier_iff, mem_decode, Cond.le_def]
+
+/-- The formula saying that the condition `p` (variable `3`) belongs to some member of `F`
+(variable `2`) that is a regular cut: in a ground, `p` lies in the union of the regular cuts in
+`F`. -/
+def memSUnionRegularFormula : Language.set.Formula (Fin 4) :=
+  ∃' (mem.boundedFormula₂ &0 (var (Sum.inl 2)) ⊓
+    BoundedFormula.relabel (k := 0) ![Sum.inl 0, Sum.inl 1, Sum.inr 0] regularFormula ⊓
+    mem.boundedFormula₂ (var (Sum.inl 3)) &0)
+
+/-- In a transitive set, the formula `memSUnionRegularFormula` holds of a condition `p` exactly
+when `p` belongs to a member of `F` that is a regular cut in the sense of the set. -/
+theorem realize_memSUnionRegularFormula (hM : M.IsTransitive) (F : M) (p : P.Cond) :
+    memSUnionRegularFormula.Realize ![P.carrier, P.rel, F, ⟨p.val, p.val_mem hM⟩] ↔
+      ∃ X : M, (X : ZFSet.{u}) ∈ (F : ZFSet.{u}) ∧
+        regularFormula.Realize ![P.carrier, P.rel, X] ∧ p ∈ P.decode X := by
+  rw [memSUnionRegularFormula, Formula.Realize]
+  simp_realize [Matrix.sumElim_comp_vecCons_inl_inl_inr, mem_decode]
+
+/-- The formula saying that the condition `p` (variable `3`) belongs to every member of `F`
+(variable `2`) that is a regular cut: in a ground, `p` lies in the intersection of the regular
+cuts in `F`. -/
+def memSInterRegularFormula : Language.set.Formula (Fin 4) :=
+  ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 2)) ⟹
+    BoundedFormula.relabel (k := 0) ![Sum.inl 0, Sum.inl 1, Sum.inr 0] regularFormula ⟹
+    mem.boundedFormula₂ (var (Sum.inl 3)) &0)
+
+/-- In a transitive set, the formula `memSInterRegularFormula` holds of a condition `p` exactly
+when `p` belongs to every member of `F` that is a regular cut in the sense of the set. -/
+theorem realize_memSInterRegularFormula (hM : M.IsTransitive) (F : M) (p : P.Cond) :
+    memSInterRegularFormula.Realize ![P.carrier, P.rel, F, ⟨p.val, p.val_mem hM⟩] ↔
+      ∀ X : M, (X : ZFSet.{u}) ∈ (F : ZFSet.{u}) →
+        regularFormula.Realize ![P.carrier, P.rel, X] → p ∈ P.decode X := by
+  rw [memSInterRegularFormula, Formula.Realize]
+  simp_realize [Matrix.sumElim_comp_vecCons_inl_inl_inr, mem_decode]
 
 end Formulas
 

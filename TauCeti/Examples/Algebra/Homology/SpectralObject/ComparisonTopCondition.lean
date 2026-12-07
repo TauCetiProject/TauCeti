@@ -151,7 +151,8 @@ theorem not_hasConvergenceBounds (a b : ℤ) : ¬ spectralObject.HasConvergenceB
   refine not_isZero_homology_degreeZero ((isZero_homology_complex 0).of_iso ?_)
   exact homologyMapIso (filtrationFunctorObjIsoOfEqMk filtration monotone_filtration inclusion
       (p := max b 0) (filtration_of_nonneg (le_max_right _ _))).symm 0 ≪≫
-    (spectralObjectHBotIso filtration monotone_filtration _ 0).symm ≪≫
+    (spectralObjectHBotIso _ (isZero_filtrationFunctor_obj_bot filtration monotone_filtration) _
+      0).symm ≪≫
     asIso ((spectralObject.H 0).map (twoδ₂Toδ₁ (homOfLE (bot_le : (⊥ : EInt) ≤ (max b 0 : ℤ)))
       (homOfLE (le_top : ((max b 0 : ℤ) : EInt) ≤ ⊤)) (homOfLE bot_le) (Subsingleton.elim _ _))) ≪≫
     filtrationAbutmentIso filtration monotone_filtration 0

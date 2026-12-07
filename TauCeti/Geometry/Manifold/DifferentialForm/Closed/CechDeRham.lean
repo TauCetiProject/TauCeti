@@ -103,7 +103,7 @@ variable {F : Type v} {H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [To
   {J : ModelWithCorners ℝ F H} {B : Type u} [TopologicalSpace B] [ChartedSpace H B]
   [IsManifold J ∞ B]
 
-open closedFormModPresheaf (sectionRep mk_sectionRep sectionRep_zero sectionRep_add sectionRep_sub
+open formModPresheaf (sectionRep mk_sectionRep sectionRep_zero sectionRep_add sectionRep_sub
   sectionRep_map exists_eventually_sectionRep_eq contMDiffAt_sectionRep)
 
 /-! ### The partition-of-unity primitives -/
@@ -216,8 +216,8 @@ private theorem mextDerivₗ_cutoffForm_eq (hf1 : ∀ i y, ρ i y ≠ 0 → f i 
       rw [degreeOneEquiv_cutoffForm_sub hρ (hρ i (subset_tsupport _ hz.1.1))
         (hρ j (subset_tsupport _ hz.1.2)) (hf1 i z hz.1.1) (hf1 j z hz.1.2), hz.2]
   have hd : (mextDerivₗ J 1 (cutoffForm c hρ hf hfU j - cutoffForm c hρ hf hfU i)).val y = 0 := by
-    rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq hαγ, ← mextDerivₗ_apply]
-    exact hγ.self_of_nhds
+    rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq hαγ]
+    exact mem_closedAtForms.1 hγ.self_of_nhds
   rwa [SmoothForm.mextDerivₗ_sub_apply, sub_eq_zero] at hd
 
 variable (c hf hfU) in
@@ -293,11 +293,11 @@ theorem exists_primitiveCochain_eq_cochainsMap₁ {ι : Type w} {U : ι → Open
   · obtain ⟨i, hi⟩ := ρ.exists_pos_of_mem (mem_univ b)
     exact ⟨i, hi.ne'⟩
   · funext i j
-    refine closedFormModPresheaf.ext fun y ↦ ?_
+    refine formModPresheaf.ext fun y ↦ ?_
     obtain ⟨hyi, hyj⟩ := y.property
     have hyU : (y : B) ∈ U i ⊓ U j := ⟨hVU i hyi, hVU j hyj⟩
     rw [primitiveCochain_apply, Topology.CechOne.cochainsMap₁_apply,
-      closedFormModPresheaf_map_apply, degreeOneEquiv_cutoffForm_sub hρ (hVU i hyi) (hVU j hyj)
+      formModPresheaf_map_apply, degreeOneEquiv_cutoffForm_sub hρ (hVU i hyi) (hVU j hyj)
         (hf1 i y hyi) (hf1 j y hyj), mk_sectionRep _ hyU]
     -- The refinement `V ≤ U` has the identity as its map of indices.
     rfl
