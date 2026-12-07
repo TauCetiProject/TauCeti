@@ -57,8 +57,8 @@ separate the trajectories broken at `q₁`.
 
 ## Main results
 
-* `TauCeti.hasStrictFDerivAt_toLp_smul_smul`: the exits `(r • g (r • w), w)` of the glued orbits
-  form a disc strictly differentiable at the broken exit point.
+* `TauCeti.hasStrictFDerivAt_toLp_smul_smul`: the map `(r, w) ↦ (r • g (r • w), w)` giving the
+  exits of the glued orbits is strictly differentiable at the broken exit point.
 * `TauCeti.eq_and_eq_of_toLp_smul_smul_eq`: a glued exit determines its gluing parameter and its
   exit direction.
 * `TauCeti.exists_homeomorph_closure_biUnion_splitGluingPairs_corner`: the glued exits, carried
@@ -89,11 +89,12 @@ variable {Eₛ Eᵤ : Type*} [NormedAddCommGroup Eₛ] [NormedSpace ℝ Eₛ]
 
 /-! ### The exits of the orbits glued through one box -/
 
-/-- **The glued exits form a disc through the broken exit point.** For a map `g` Lipschitz near
-`0`, the map `(r, w) ↦ (r • g (r • w), w)` is strictly differentiable at every point `(0, w₀)`,
-with derivative `(r, w) ↦ (r • g 0, w)`. For `‖w‖ = ε` and `0 < r` its value is the exit point of
-the orbit of the split hyperbolic flow entering the box at `(g (r • w), r • w)`
-(`TauCeti.splitPassage_toLp_smul`); at `r = 0` it is the point `(0, w)` of the unstable set. -/
+/-- **The glued exit map is strictly differentiable at the broken exit point.** For a map `g`
+Lipschitz near `0`, the map `(r, w) ↦ (r • g (r • w), w)` is strictly differentiable at every
+point `(0, w₀)`, with derivative `(r, w) ↦ (r • g 0, w)`. For `‖w‖ = ε` and `0 < r` its value is
+the exit point of the orbit of the split hyperbolic flow entering the box at `(g (r • w), r • w)`
+(`TauCeti.splitPassage_toLp_smul`); at `r = 0` it is the point `(0, w)` of the unstable set. When
+`g 0 ≠ 0` this derivative is injective. -/
 theorem hasStrictFDerivAt_toLp_smul_smul {K : ℝ≥0} {s : Set Eᵤ} (hg : LipschitzOnWith K g s)
     (hs : s ∈ 𝓝 0) (w₀ : Eᵤ) :
     HasStrictFDerivAt (fun q : ℝ × Eᵤ ↦ WithLp.toLp 2 (q.1 • g (q.1 • q.2), q.2))
