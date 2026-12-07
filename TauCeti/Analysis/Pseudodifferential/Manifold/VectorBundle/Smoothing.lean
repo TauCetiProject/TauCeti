@@ -57,6 +57,8 @@ operator between the bundles and `f`, `g` are smooth functions with disjoint sup
 * `TauCeti.exists_isSmoothing_quantizeSchwartzValue_eq_apply_chartCutoffSection`,
   `TauCeti.isSmoothing_of_quantizeSchwartzValue_eq_apply_chartCutoffSection`: the chart
   compressions of an operator of order `-∞` are quantizations of smoothing symbols.
+* `OpenPartialHomeomorph.sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`:
+  chart quantizations of smoothing symbols have order `-∞`.
 * `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_quantizeSchwartzValue_eq`: an
   operator localized in a chart with a smoothing chart symbol has order `-∞`.
 * `TauCeti.smul_mem_sectionSmoothingPseudodifferentialOperators`,
@@ -71,6 +73,8 @@ operator between the bundles and `f`, `g` are smooth functions with disjoint sup
 * `TauCeti.smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators`: pseudolocality.
 * `TauCeti.smul_sub_smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators`: localization,
   `ρ P` and `ρ P χ` differ by an operator of order `-∞` when `χ = 1` near the support of `ρ`.
+* `TauCeti.smul_comp_comp_smul_sub_comp_mem_sectionSmoothingPseudodifferentialOperators`:
+  localizing a composition, `φ R P ψ` and `(φ R χ₂) (χ P ψ)` differ by an operator of order `-∞`.
 * `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_forall_smul_comp_smul_mem`: order
   `-∞` is local, decided by the compressions `φ P ψ` by cutoffs in the charts of a covering family.
 
@@ -85,10 +89,8 @@ public section
 
 noncomputable section
 
-open Bundle Set
+open Bundle Set TauCeti
 open scoped ContDiff Distributions Manifold SchwartzMap Topology
-
-namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
@@ -101,6 +103,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
 
+namespace TauCeti
 
 /-! ### Operators of order `-∞` -/
 
@@ -254,6 +257,36 @@ theorem isSmoothing_of_quantizeSchwartzValue_eq_apply_chartCutoffSection
       funext fun y ↦ (hrq u y).trans (ha u y).symm
   exact hr.of_coefficient_eq hcoeff.symm
 
+end TauCeti
+
+namespace OpenPartialHomeomorph
+
+/-- **Chart quantizations of smoothing symbols have order `-∞`.** If the full symbol of the
+classical symbol `a` with values in `V →L[ℂ] W` is smoothing, then its chart quantization in the
+chart `e` and the frames `t`, `t'`, by cutoffs `φ`, `ψ`, has order `-∞`. -/
+theorem sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (hφ : e.symm '' tsupport φ ⊆ t'.baseSet)
+    (hψ : e.symm '' tsupport ψ ⊆ t.baseSet) {m : ℝ} {a : ClassicalSymbol n V W m}
+    (ha : a.toSymbol.IsSmoothing) :
+    e.sectionChartQuantization he t t' φ ψ hφ hψ a ∈
+      sectionSmoothingPseudodifferentialOperators := by
+  refine mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun μ ↦ ?_
+  -- In order `μ`, `a` has the full symbol of a classical symbol `b` of order `μ`.
+  obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 ha μ
+  rw [e.sectionChartQuantization_congr he t t' φ ψ hφ hψ a
+    (b := ClassicalSymbol.ofIsSmoothing b (ha.of_coefficient_eq hb))
+    (by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb])]
+  exact e.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators he _ _ _ _ _ _ _
+
+end OpenPartialHomeomorph
+
+namespace TauCeti
+
 /-- **An operator localized in a chart with a smoothing chart symbol has order `-∞`.** Let `e` be a
 chart whose source lies in the base sets of trivializations `t` of `E` and `t'` of `F`, and let
 `P` be an operator between the bundles equal to its localization `s ↦ φ · P (ψ s)` by cutoffs `φ`
@@ -281,14 +314,12 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_of_quantizeSchwartzValue
     φ.hasCompactSupport.isCompact φ.tsupport_subset
   obtain ⟨ψ₁, hψ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     ψ.hasCompactSupport.isCompact ψ.tsupport_subset
-  refine mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun m' ↦ ?_
-  obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 ha m'
-  have hb' : b.IsSmoothing := ha.of_coefficient_eq hb
   rw [← hP, ← e.sectionChartQuantization_eq_smul_comp_comp_smul he t t' hE hF
-    (a := ClassicalSymbol.ofIsSmoothing b hb')
-    (fun u y ↦ by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb, hop])
+    (a := ClassicalSymbol.ofIsSmoothing a ha)
+    (fun u y ↦ by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hop])
     (fun y hy ↦ hφ₁.self_of_nhdsSet y hy) (fun y hy ↦ hψ₁.self_of_nhdsSet y hy)]
-  exact e.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators he _ _ _ _ _ _ _
+  exact e.sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators he t t' _ _ _ _
+    (by rwa [ClassicalSymbol.toSymbol_ofIsSmoothing])
 
 /-! ### Pseudolocality -/
 
@@ -399,6 +430,45 @@ theorem comp_mem_sectionSmoothingPseudodifferentialOperators_of_right {m : ℝ}
   mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun m' ↦ add_sub_cancel m m' ▸
     comp_mem_sectionClassicalPseudodifferentialOperators hR
       (mem_sectionSmoothingPseudodifferentialOperators_iff.1 hP (m' - m))
+
+/-- **Localizing a composition.** Let `χ` be equal to `1` near the support of `φ` and `χ₂` equal to
+`1` on the support of `χ`, all cutoffs in a chart `e` read on `M` through the chart. Then
+`s ↦ φ R (P (ψ s))` and `s ↦ φ R (χ₂ χ P (ψ s))` differ by an operator of order `-∞`: since
+`χ₂ χ = χ`, their difference is `φ R (1 - χ) P ψ`, and `φ R (1 - χ)` has order `-∞` by
+pseudolocality. -/
+theorem smul_comp_comp_smul_sub_comp_mem_sectionSmoothingPseudodifferentialOperators {m m' : ℝ}
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    {he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    {φ ψ χ χ₂ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hχφ : ∀ᶠ y in 𝓝ˢ (tsupport φ), χ y = 1) (hχ₂χ : ∀ y ∈ tsupport χ, χ₂ y = 1) :
+    e.complexCutoffPullback he φ 1 •
+        ((R ∘ₗ P) ∘ₗ (e.complexCutoffPullback he ψ 1 • LinearMap.id)) -
+      (e.complexCutoffPullback he φ 1 •
+          (R ∘ₗ (e.complexCutoffPullback he χ₂ 1 • LinearMap.id))) ∘ₗ
+        (e.complexCutoffPullback he χ 1 •
+          (P ∘ₗ (e.complexCutoffPullback he ψ 1 • LinearMap.id))) ∈
+      sectionSmoothingPseudodifferentialOperators := by
+  set X := e.complexCutoffPullback he χ 1
+  have hX : X * e.complexCutoffPullback he χ₂ 1 = X :=
+    e.complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he hχ₂χ
+  -- Since `χ₂ χ = χ`, the difference is `φ R (1 - χ) P ψ`.
+  have hsplit : e.complexCutoffPullback he φ 1 •
+        ((R ∘ₗ P) ∘ₗ (e.complexCutoffPullback he ψ 1 • LinearMap.id)) -
+      (e.complexCutoffPullback he φ 1 •
+          (R ∘ₗ (e.complexCutoffPullback he χ₂ 1 • LinearMap.id))) ∘ₗ
+        (X • (P ∘ₗ (e.complexCutoffPullback he ψ 1 • LinearMap.id))) =
+      (e.complexCutoffPullback he φ 1 • (R ∘ₗ ((1 - X) • LinearMap.id))) ∘ₗ
+        (P ∘ₗ (e.complexCutoffPullback he ψ 1 • LinearMap.id)) := by
+    refine LinearMap.ext fun s ↦ ?_
+    simp only [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.comp_apply,
+      LinearMap.id_apply, smul_smul, mul_comm _ X, hX, sub_smul, one_smul, map_sub, smul_sub]
+  rw [hsplit]
+  exact comp_mem_sectionSmoothingPseudodifferentialOperators_of_left
+    (smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators hR
+      (e.disjoint_tsupport_complexCutoffPullback_one_sub he hχφ))
+    (comp_smul_mem_sectionClassicalPseudodifferentialOperators hP _)
 
 end Ideal
 

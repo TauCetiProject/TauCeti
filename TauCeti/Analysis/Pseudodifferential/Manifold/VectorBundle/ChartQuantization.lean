@@ -333,6 +333,23 @@ theorem sectionChartQuantization_eq_add {m₁ m₂ : ℝ} {b : ClassicalSymbol n
     sectionChartQuantization_apply, sectionChartQuantization_apply, h,
     Symbol.quantizeSchwartzValue_coefficient_add, smul_add, map_add]
 
+/-- A smooth function `θ` of the position equal to `1` on the support of `φ` leaves the chart
+quantization unchanged when it multiplies the symbol: `Op_e(θ a) = Op_e(a)`. -/
+theorem sectionChartQuantization_smulLeft {θ : CoordinateSpace n → ℂ} (hθ : ContDiff ℝ ∞ θ)
+    (hθφ : ∀ y ∈ tsupport φ, θ y = 1) :
+    e.sectionChartQuantization he t t' φ ψ hφ hψ (ClassicalSymbol.smulLeft hθ a) =
+      e.sectionChartQuantization he t t' φ ψ hφ hψ a := by
+  ext s x
+  by_cases hx : x ∈ e.source
+  · rw [sectionChartQuantization_apply_of_mem he t t' φ ψ hφ hψ _ s hx,
+      sectionChartQuantization_apply_of_mem he t t' φ ψ hφ hψ a s hx,
+      ClassicalSymbol.toSymbol_smulLeft, Symbol.quantizeSchwartzValue_smulLeft]
+    by_cases hφx : φ (e x) = 0
+    · simp [hφx]
+    · rw [hθφ _ (subset_tsupport _ hφx), one_smul]
+  · rw [sectionChartQuantization_apply_of_notMem he t t' φ ψ hφ hψ _ s hx,
+      sectionChartQuantization_apply_of_notMem he t t' φ ψ hφ hψ a s hx]
+
 /-- The chart quantization is supported in the image of the support of `φ` under the inverse of
 the chart. -/
 theorem tsupport_sectionChartQuantization_subset (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
