@@ -29,7 +29,8 @@ Hence rescaling by elements `uᵢ` by which left multiplication scales every nor
 coefficient norms, and restrictedness, when the weights are changed by the corresponding scalar
 norms. In particular, rescaling by the inverses of multiplicative units `uᵢ` turns the weighted
 coefficient norms at the radii `‖uᵢ‖⁻¹` into plain coefficient norms. Rescaling by a family of
-units and then by their inverses is the identity. Rescaling multiplies each variable by its scalar
+units and then by their inverses is the identity, and rescaling by non-zero-divisors is injective
+(`MvPowerSeries.rescale_injective`). Rescaling multiplies each variable by its scalar
 (`MvPowerSeries.rescale_X`). Rescaling by the indicator of the complement of a set of variables
 sets these variables to zero (`MvPowerSeries.coeff_rescale_indicator_compl`), and keeps restricted
 series restricted (`MvPowerSeries.IsRestricted.rescale_indicator_compl`). Substituting a
@@ -136,6 +137,15 @@ theorem rescale_X {A : Type*} [CommSemiring A] (a : σ → A) (i : σ) :
 theorem rescaleAlgHom_X {A : Type*} [CommRing A] (a : σ → A) (i : σ) :
     rescaleAlgHom a (X i) = C (a i) * X i := by
   rw [rescaleAlgHom_apply, rescale_X]
+
+/-- **Rescaling by non-zero-divisors is injective**: rescaling multiplies the coefficient of `Xᵐ`
+by the non-zero-divisor `aᵐ`. The scalars need not be units. -/
+theorem rescale_injective {A : Type*} [CommRing A] {a : σ → A}
+    (ha : ∀ i, a i ∈ nonZeroDivisors A) : Function.Injective (rescale a) := by
+  refine (injective_iff_map_eq_zero _).2 fun f hf ↦ ext fun m ↦ ?_
+  have hm := congrArg (coeff m) hf
+  rw [coeff_rescale, map_zero] at hm
+  exact (mul_left_mem_nonZeroDivisors_eq_zero_iff (prod_mem fun i _ ↦ pow_mem (ha i) _)).1 hm
 
 /-- Rescaling by a family of units and then by their inverses is the identity. -/
 theorem rescale_inv_rescale {A : Type*} [CommSemiring A] (u : σ → Aˣ) (f : MvPowerSeries σ A) :
