@@ -36,15 +36,11 @@ are the row vectors `φ : Y → B ⊗ M`, standing for `∑ y, φ y ⊗ y`, and 
 
 * **The Leibniz rule.** The differential satisfies
   `∂ (b • φ) = b • ∂ φ + d_B b • φ` for the left action of `B`
-  (`TauCeti.TypeDStructure.typeABoxDifferential_lTensor_smul`, with its two bounded forms
-  `TauCeti.TypeDStructure.typeABoxDifferential_lTensor_smul_of_isBounded` and
-  `TauCeti.TypeDStructure.typeABoxDifferential_lTensor_smul_of_act_eq_zero`), since the
-  operations of `B ⊗ M` are `B`-linear except for the Leibniz rule of `m₁`.
+  (`TauCeti.TypeDStructure.typeABoxDifferential_lTensor_smul`), since the operations of `B ⊗ M`
+  are `B`-linear except for the Leibniz rule of `m₁`.
 * **It squares to zero** when `N` is bounded, by
   `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_isBounded` applied to
-  `B ⊗ M`, and when `M` is bounded
-  (`TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero`),
-  since `B ⊗ M` is then bounded as well.
+  `B ⊗ M`, and when `M` is bounded, since `B ⊗ M` is then bounded as well.
 
 Both only use that the operations of `B ⊗ M` vanish from some arity on along the coefficient matrix
 `δ` of `N` and its derivative `d δ`. This also holds when neither `M` nor `N` is bounded but the
@@ -97,8 +93,6 @@ along `δ` and `d δ`.
 
 * `TauCeti.TypeDStructure.typeABoxDifferential_lTensor_smul`: the Leibniz rule for the left action
   of `B`.
-* `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero`: the
-  differential squares to zero when `M` is bounded.
 * `TauCeti.TypeDStructure.IsBounded.lTensorFinite`,
   `TauCeti.TypeDStructure.lTensorFinite_of_act_eq_zero`: when `N` or `M` is
   bounded, the operations of `B ⊗ M` vanish from some arity on along `δ` and `d δ`.
@@ -167,35 +161,6 @@ theorem typeABoxDifferential_lTensor_smul {K : ℕ}
     funext fun i => by rw [Subsingleton.elim i (Fin.last 0), h]
   rw [Fintype.sum_eq_single (fun _ => z) fun x hx => ite_eq_right fun h => (hx (hconst x h)).elim]
   exact ite_eq_left rfl
-
-/-- **The box tensor differential with a bounded type `DD` structure satisfies the Leibniz rule**
-for the left action of `B`: `∂ (b • φ) = b • ∂ φ + d_B b • φ`. -/
-theorem typeABoxDifferential_lTensor_smul_of_isBounded (hN : N.IsBounded) (b : B)
-    (φ : Y → B ⊗[R] M) :
-    N.typeABoxDifferential (Mm.lTensor hB) (b • φ) =
-      b • N.typeABoxDifferential (Mm.lTensor hB) φ + dB b • φ := by
-  obtain ⟨K, hK⟩ := hN.exists_matrixAct_eq_zero
-  exact N.typeABoxDifferential_lTensor_smul hB Mm (hK (Mm.lTensor hB)) b φ
-
-/-- **The box tensor differential of a bounded type `A` module with a type `DD` structure
-satisfies the Leibniz rule** for the left action of `B`: if the operations `m_{n+1}` of `M` vanish
-for `n ≥ K`, then `∂ (b • φ) = b • ∂ φ + d_B b • φ`. -/
-theorem typeABoxDifferential_lTensor_smul_of_act_eq_zero {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n = 0)
-    (b : B) (φ : Y → B ⊗[R] M) :
-    N.typeABoxDifferential (Mm.lTensor hB) (b • φ) =
-      b • N.typeABoxDifferential (Mm.lTensor hB) φ + dB b • φ :=
-  N.typeABoxDifferential_lTensor_smul hB Mm (K := K + 1) (fun n hn => by
-    rw [(Mm.lTensor hB).matrixAct_eq_zero_of_act_eq_zero Y
-      (Mm.lTensor_act_eq_zero_of_le hB hK n hn), _root_.zero_apply]) b φ
-
-/-- **The box tensor differential of a bounded type `A` module with a type `DD` structure squares
-to zero.** If the operations `m_{n+1}` of `M` vanish for `n ≥ K`, then so do those of `B ⊗ M` for
-`n ≥ K + 1`, and `∂ ∘ ∂ = 0` on the row vectors `Y → B ⊗ M`. -/
-theorem typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero {K : ℕ}
-    (hK : ∀ n, K ≤ n → Mm.act n = 0) (φ : Y → B ⊗[R] M) :
-    N.typeABoxDifferential (Mm.lTensor hB) (N.typeABoxDifferential (Mm.lTensor hB) φ) = 0 :=
-  N.typeABoxDifferential_typeABoxDifferential_of_act_eq_zero (Mm.lTensor hB)
-    (Mm.lTensor_act_eq_zero_of_le hB hK) φ
 
 /-- **The operations of `B ⊗ M` vanish from some arity on along a type `DD` structure `N`**: there
 is a `K` such that the operations of the matrix module of `B ⊗ M` of arity at least `K` vanish on
