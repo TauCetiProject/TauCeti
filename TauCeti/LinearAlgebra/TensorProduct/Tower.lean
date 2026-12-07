@@ -388,3 +388,10 @@ theorem tensorSMul_tmul (a : A) (m : M) : tensorSMul R A M (a ⊗ₜ m) = a • 
   simp [tensorSMul]
 
 end TauCeti
+
+/-- Evaluating `Module.End.baseChangeHom R A M` on an endomorphism `f` gives its base change
+`f.baseChange A`. -/
+theorem Module.End.baseChangeHom_apply {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] (f : Module.End R M) :
+    Module.End.baseChangeHom R A M f = f.baseChange A :=
+  rfl

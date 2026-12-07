@@ -8,8 +8,9 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Algebra.Polynomial.Eval.Intertwine
+import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Flat base change of jointly injective families and polynomial annihilation
@@ -92,8 +93,7 @@ theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*
   have hcomp : ((f i).comp (c' a)).baseChange B = ((c i (φ a)).comp (f i)).baseChange B :=
     congrArg (LinearMap.baseChange B) (LinearMap.ext (hφ i a))
   rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp] at hcomp
-  dsimp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    Module.End.baseChangeHom, AlgHom.ofLinearMap, LinearMap.baseChangeHom_apply]
-  exact hcomp
+  simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    Module.End.baseChangeHom_apply] using hcomp
 
 end FlatBaseChange

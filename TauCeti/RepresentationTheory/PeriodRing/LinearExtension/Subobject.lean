@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Order.Filter.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Basic
-import TauCeti.Algebra.Polynomial.Eval.Intertwine
+import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RepresentationTheory.PeriodRing.ChangeOfRing
 
