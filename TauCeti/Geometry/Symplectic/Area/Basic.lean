@@ -44,7 +44,9 @@ formula, which in general also has the integrals of `λ` along the bottom and to
 says that the symplectic area of `u` is `a(u(b, ·)) - a(u(a, ·))`
 (`TauCeti.SymplecticForm.integral_symplecticForm_fderiv_eq_loopArea_sub`). In particular the loop
 area of a closed loop is the symplectic area of the cone `r x(t)` bounding it
-(`TauCeti.SymplecticForm.integral_symplecticForm_fderiv_smul_eq_loopArea`). Reparametrizing one
+(`TauCeti.SymplecticForm.integral_symplecticForm_fderiv_smul_eq_loopArea`). Along a bottom or top
+side lying in a subspace on which `ω` vanishes, the integral of `λ` is zero
+(`TauCeti.SymplecticForm.integral_symplecticForm_deriv_eq_zero_of_mem`). Reparametrizing one
 period of a `2π`-periodic curve backwards as a loop on `[0, 1]` negates its area over `[-π, π]`
 (`TauCeti.SymplecticForm.loopArea_comp_sub_mul`); in particular a circle traversed clockwise has
 minus the loop area of the counterclockwise circle
@@ -341,6 +343,21 @@ theorem integral_symplecticForm_fderiv_eq_loopArea_sub_sub_integral (ω : Symple
     hhor ⟨le_rfl, zero_le_one⟩, ← hR] at harea
   rw [loopArea_def, loopArea_def, stdComplexLineReal_eq, stdComplexLineImag_eq, harea]
   ring
+
+/-- **The primitive vanishes along a path in a subspace on which `ω` vanishes.** If `γ s` lies in
+a subspace `L` with `ω = 0` on `L × L` for `s ∈ [a, b]`, then so does `γ'(s)` for `s ∈ (a, b)`,
+and the integral of the primitive `ω(γ, γ')` along `γ` over `[a, b]` is zero. -/
+theorem integral_symplecticForm_deriv_eq_zero_of_mem
+    (ω : SymplecticForm V) {L : Submodule ℝ V} (hLω : ∀ v ∈ L, ∀ w ∈ L, ω v w = 0) {γ : ℝ → V}
+    (hab : a ≤ b) (hγ : ∀ s ∈ Icc a b, γ s ∈ L) :
+    ∫ s in a..b, ω (γ s) (deriv γ s) = 0 := by
+  rw [intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
+  refine setIntegral_eq_zero_of_forall_eq_zero fun s hs ↦ ?_
+  have hs' : s ∈ Icc a b := Ioo_subset_Icc_self hs
+  refine hLω _ (hγ s hs') _ ?_
+  rw [← fderiv_apply_one_eq_deriv]
+  exact fderiv_apply_mem_of_eventually_sub_mem L.isClosed_of_finiteDimensional
+    (eventually_of_mem (Icc_mem_nhds hs.1 hs.2) fun y hy ↦ L.sub_mem (hγ y hy) (hγ s hs')) 1
 
 /-- **The symplectic area of a cylinder.** Let `u` be `C²` near `[a, b] × [0, 1]`, with
 `u(s, 1) = u(s, 0)` for `s ∈ [a, b]`, so that each `t ↦ u(s, t)` is a loop. Then the symplectic

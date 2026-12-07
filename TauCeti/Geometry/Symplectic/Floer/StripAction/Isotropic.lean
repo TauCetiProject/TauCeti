@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
-import TauCeti.Analysis.Calculus.FDeriv.Submodule
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
@@ -76,21 +76,11 @@ theorem integral_symplecticForm_fderiv_eq_loopArea_sub_of_isIsotropic (hL₀ : �
     ∫ z in Icc a b ×ˢ Icc 0 1,
         ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) =
       ω.loopArea (fun t ↦ u (b, t)) - ω.loopArea (fun t ↦ u (a, t)) := by
-  -- Along a horizontal side in an isotropic `L`, both `u` and `∂_s u` lie in `L`, where `ω`
-  -- vanishes.
-  have hhor {c : ℝ} {L : Submodule ℝ V} (hL : ω.IsIsotropic L)
-      (hcL : ∀ s ∈ Icc a b, u (s, c) ∈ L) :
-      ∫ s in a..b, ω (u (s, c)) (deriv (fun s ↦ u (s, c)) s) = 0 := by
-    rw [intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
-    refine setIntegral_eq_zero_of_forall_eq_zero fun s hs ↦ ?_
-    have hs' : s ∈ Icc a b := Ioo_subset_Icc_self hs
-    refine isIsotropic_iff.1 hL _ (hcL s hs') _ ?_
-    rw [← fderiv_apply_one_eq_deriv]
-    exact fderiv_apply_mem_of_eventually_sub_mem L.isClosed_of_finiteDimensional
-      (eventually_of_mem (Icc_mem_nhds hs.1 hs.2) fun y hy ↦
-        L.sub_mem (hcL y hy) (hcL s hs')) 1
-  rw [ω.integral_symplecticForm_fderiv_eq_loopArea_sub_sub_integral hab hu, hhor hL₁ hu1,
-    hhor hL₀ hu0, sub_self, mul_zero, sub_zero]
+  -- Along a horizontal side in an isotropic `L`, the primitive vanishes.
+  rw [ω.integral_symplecticForm_fderiv_eq_loopArea_sub_sub_integral hab hu,
+    ω.integral_symplecticForm_deriv_eq_zero_of_mem (isIsotropic_iff.1 hL₁) hab hu1,
+    ω.integral_symplecticForm_deriv_eq_zero_of_mem (isIsotropic_iff.1 hL₀) hab hu0, sub_self,
+    mul_zero, sub_zero]
 
 end Area
 
@@ -240,12 +230,9 @@ theorem lintegral_floerEnergyDensity_eq_of_tendstoUniformlyOn_of_isIsotropic
       ENNReal.ofReal ((∫ t in (0 : ℝ)..1, H t p₁) - ∫ t in (0 : ℝ)..1, H t p₀) := by
   -- Each path `t ↦ u(s, t)` is `C²` on an open set containing `[0, 1]`.
   have hslice (s : ℝ) : ContinuousOn (fun t ↦ u (s, t)) (Icc 0 1) ∧
-      ContinuousOn (deriv fun t ↦ u (s, t)) (Icc 0 1) := by
-    have hO : IsOpen ((fun t : ℝ ↦ (s, t)) ⁻¹' U) := hU.preimage (by fun_prop)
-    have hc : ContDiffOn ℝ 2 (fun t ↦ u (s, t)) ((fun t : ℝ ↦ (s, t)) ⁻¹' U) :=
-      hu.comp (contDiffOn_const.prodMk contDiffOn_id) fun _ ht ↦ ht
-    have hsub : Icc (0 : ℝ) 1 ⊆ (fun t : ℝ ↦ (s, t)) ⁻¹' U := fun t ht ↦ hRU ⟨mem_univ s, ht⟩
-    exact ⟨hc.continuousOn.mono hsub, (hc.continuousOn_deriv_of_isOpen hO one_le_two).mono hsub⟩
+      ContinuousOn (deriv fun t ↦ u (s, t)) (Icc 0 1) :=
+    ⟨hu.continuousOn.comp (by fun_prop) fun t ht ↦ hRU ⟨mem_univ s, ht⟩,
+      (hu.of_le one_le_two).continuousOn_deriv_slice_right hU fun t ht ↦ hRU ⟨mem_univ s, ht⟩⟩
   -- The actions of paths converging in `C¹` to a constant path converge to its action.
   have hlim {l : Filter ℝ} [l.IsCountablyGenerated] {p : V}
       (h : TendstoUniformlyOn (fun s t ↦ u (s, t)) (fun _ ↦ p) l (Icc 0 1))
