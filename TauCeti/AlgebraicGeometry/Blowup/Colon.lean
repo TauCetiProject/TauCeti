@@ -120,6 +120,18 @@ noncomputable def blowupTransform (P I : X.IdealSheafData) (r : ℕ) : P.blowup.
 theorem blowupTransform_def (P I : X.IdealSheafData) (r : ℕ) :
     P.blowupTransform I r = (I.comap P.blowupToBase).colon (P.comap P.blowupToBase ^ r) := (rfl)
 
+/-- The support of the transform lies over the support of the original ideal sheaf. -/
+theorem support_blowupTransform_le (P I : X.IdealSheafData) (r : ℕ) :
+    (P.blowupTransform I r).support ≤ I.support.preimage P.blowupToBase.continuous := by
+  rw [← support_comap, blowupTransform_def]
+  exact support_antitone (le_colon _ _)
+
+/-- Dividing by a higher power of the exceptional divisor enlarges the transform ideal. -/
+theorem blowupTransform_mono (P I : X.IdealSheafData) {r s : ℕ} (h : r ≤ s) :
+    P.blowupTransform I r ≤ P.blowupTransform I s := by
+  rw [blowupTransform_def, blowupTransform_def]
+  exact colon_mono le_rfl fun _ ↦ Ideal.pow_le_pow_right h
+
 /-- An ideal sheaf is contained in the transform exactly when its product with the power of
 the exceptional divisor is contained in the total transform. -/
 theorem le_blowupTransform_iff {P I : X.IdealSheafData} {r : ℕ}

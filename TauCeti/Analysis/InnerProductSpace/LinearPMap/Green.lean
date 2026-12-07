@@ -386,16 +386,23 @@ theorem range_greenOperator_of_ker_eq_bot (hker : A.ker = ⊥) :
   rw [range_greenOperator, hker, Submodule.bot_orthogonal_eq_top, inf_top_eq]
 
 omit [CompleteSpace H] in
+/-- The eigenvalues of an operator with nonnegative quadratic form are nonnegative: if
+`0 ≤ re ⟪A u, u⟫` on the domain, then `A u = λ u` with `u ≠ 0` forces `0 ≤ λ`. -/
+theorem nonneg_of_apply_eq_smul (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
+    {u : A.domain} (hu0 : (u : H) ≠ 0) {lam : ℝ} (hu : A u = (lam : ℂ) • (u : H)) : 0 ≤ lam := by
+  have hnorm : 0 < ‖(u : H)‖ ^ 2 := by positivity
+  have hre : RCLike.re ⟪A u, (u : H)⟫_ℂ = lam * ‖(u : H)‖ ^ 2 := by
+    rw [hu, inner_smul_left, Complex.conj_ofReal, inner_self_eq_norm_sq_to_K]
+    exact Complex.re_ofReal_mul lam _ |>.trans (by norm_cast)
+  exact nonneg_of_mul_nonneg_left (hre ▸ hpos u) hnorm
+
+omit [CompleteSpace H] in
 /-- The eigenvalues of a strictly positive operator are positive: if `0 ≤ re ⟪A u, u⟫` on the
 domain and `ker A = 0`, then `A u = λ u` with `u ≠ 0` forces `0 < λ`. -/
 theorem pos_of_apply_eq_smul (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
     (hker : A.ker = ⊥) {u : A.domain} (hu0 : (u : H) ≠ 0) {lam : ℝ}
     (hu : A u = (lam : ℂ) • (u : H)) : 0 < lam := by
-  have hnorm : 0 < ‖(u : H)‖ ^ 2 := by positivity
-  have hre : RCLike.re ⟪A u, (u : H)⟫_ℂ = lam * ‖(u : H)‖ ^ 2 := by
-    rw [hu, inner_smul_left, Complex.conj_ofReal, inner_self_eq_norm_sq_to_K]
-    exact Complex.re_ofReal_mul lam _ |>.trans (by norm_cast)
-  refine lt_of_le_of_ne (nonneg_of_mul_nonneg_left (hre ▸ hpos u) hnorm) fun hlam ↦ hu0 ?_
+  refine lt_of_le_of_ne (nonneg_of_apply_eq_smul hpos hu0 hu) fun hlam ↦ hu0 ?_
   have hmem : (u : H) ∈ A.ker := coe_mem_ker_iff.2 (by rw [hu, ← hlam, Complex.ofReal_zero,
     zero_smul])
   rwa [hker, Submodule.mem_bot] at hmem

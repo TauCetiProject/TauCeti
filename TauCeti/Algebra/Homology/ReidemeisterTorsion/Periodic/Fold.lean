@@ -20,10 +20,12 @@ term of parity `r` is the product `∏ C.X j` over the degrees `j ∈ S` of pari
 (`TauCeti.Algebra.Homology.Periodic.ParityFold`). This is how the finite parity complex of a
 Floer–Novikov theory whose relative grading is an integer grading relates to that integer complex.
 
-Over a field, give each `C.X j` a basis `c j`, and the term of parity `r` of the fold the basis made
-of the bases `c j` of the degrees of parity `r`, in an order `e r` (`ChainComplex.parityFoldBasis`).
-Give each homology group `H_j(C)` a basis `h j`. The homology of parity `r` of the fold is the
-product of the `H_j(C)` over the degrees of parity `r` (`ChainComplex.parityFoldHomologyEquiv`);
+Give each `C.X j` a basis `c j`, and the term of parity `r` of the fold the basis made of the bases
+`c j` of the degrees of parity `r`, in an order `e r` (`ChainComplex.parityFoldBasis`). In these
+bases the matrices of the differentials of the fold are made of those of `C`
+(`ChainComplex.toMatrix_parityFold_d`), over any commutative ring. Over a field, give each
+homology group `H_j(C)` a basis `h j`. The homology of parity `r` of the fold is the product of the
+`H_j(C)` over the degrees of parity `r` (`ChainComplex.parityFoldHomologyEquiv`);
 give it the basis made of the bases `h j`, in an order `f r`
 (`ChainComplex.parityFoldHomologyBasis`). Then the torsion with based homology
 `HomologicalComplex.parityTorsionWithHomology` of the two-periodic complex is, up to sign, the
@@ -56,6 +58,8 @@ the signs of the permutations (`HomologicalComplex.parityTorsion_reindex`).
 
 ## Main results
 
+* `ChainComplex.toMatrix_parityFold_d`: the matrices of the differentials of the based parity fold
+  are made of the matrices of the differentials of `C`.
 * `ChainComplex.parityTorsionWithHomology_parityFold_eq_reidemeisterTorsionWithHomology_or_eq_neg`:
   the torsion with based homology of the parity fold is, up to sign, that of `C`.
 * `ChainComplex.homologicalComplex_parityTorsion_parityFold_eq_reidemeisterTorsion_or_eq_neg`:
@@ -210,20 +214,16 @@ private theorem foldLift_spec (hS : ∀ j ∉ S, IsZero (C.X j)) {r s : ZMod 2} 
 
 end BoundaryBasis
 
-section Torsion
+section Basis
 
-open HomologicalComplex (chosenBoundaryBasis chosenBoundaryLift chosenBoundaryLift_spec
-  chosenCycle chosenCycle_spec torsionBracketWithHomology)
-
-variable {F : Type*} [Field F] {C : ChainComplex (ModuleCat F) ℤ} {S : Finset ℤ}
-  {n : ℤ → ℕ}
-  (c : ∀ i, Basis (Fin (n i)) F (C.X i)) {m : ZMod 2 → ℕ}
+variable {R : Type*} [Ring R] {C : ChainComplex (ModuleCat R) ℤ} {S : Finset ℤ} {n : ℤ → ℕ}
+  (c : ∀ i, Basis (Fin (n i)) R (C.X i)) {m : ZMod 2 → ℕ}
   (e : ∀ r, (Σ j : parityFoldDegrees S r, Fin (n j)) ≃ Fin (m r))
 
 variable (S) in
 /-- The basis of the term of parity `r` of the parity fold made of the bases `c j` of the terms of
 `C` of parity `r`, ordered by `e r`. -/
-def parityFoldBasis (r : ZMod 2) : Basis (Fin (m r)) F ((C.parityFold S).X r) :=
+def parityFoldBasis (r : ZMod 2) : Basis (Fin (m r)) R ((C.parityFold S).X r) :=
   (Pi.basis fun j : parityFoldDegrees S r ↦ c j).reindex (e r)
 
 /-- The basis vectors of `parityFoldBasis` are the basis vectors of the terms of `C`, each
@@ -239,6 +239,33 @@ bases of the terms of `C`. -/
 theorem parityFoldBasis_repr (r : ZMod 2) (x : (C.parityFold S).X r) (t : Fin (m r)) :
     (parityFoldBasis S c e r).repr x t = (c _).repr (x ((e r).symm t).fst) ((e r).symm t).snd := by
   rw [parityFoldBasis, Basis.repr_reindex_apply, Pi.basis_repr]
+
+end Basis
+
+/-- **The matrices of the differentials of the based parity fold.** In the bases
+`parityFoldBasis`, the entry of the differential of the parity fold at the basis vectors
+`(j, a)` of parity `r` and `(k, b)` of parity `s` is the entry at `a` and `b` of the matrix of the
+differential `C.d j k` in the bases `c j` and `c k`. -/
+theorem toMatrix_parityFold_d {R : Type*} [CommRing R] {C : ChainComplex (ModuleCat R) ℤ}
+    {S : Finset ℤ} {n : ℤ → ℕ} (c : ∀ i, Basis (Fin (n i)) R (C.X i)) {m : ZMod 2 → ℕ}
+    (e : ∀ r, (Σ j : parityFoldDegrees S r, Fin (n j)) ≃ Fin (m r)) (r s : ZMod 2)
+    (u : Fin (m s)) (t : Fin (m r)) :
+    LinearMap.toMatrix (parityFoldBasis S c e r) (parityFoldBasis S c e s)
+        ((C.parityFold S).d r s).hom u t =
+      LinearMap.toMatrix (c ((e r).symm t).fst) (c ((e s).symm u).fst)
+        (C.d ((e r).symm t).fst ((e s).symm u).fst).hom ((e s).symm u).snd ((e r).symm t).snd := by
+  rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply, parityFoldBasis_repr,
+    parityFoldBasis_apply, parityFold_d_single_apply]
+
+section Torsion
+
+open HomologicalComplex (chosenBoundaryBasis chosenBoundaryLift chosenBoundaryLift_spec
+  chosenCycle chosenCycle_spec torsionBracketWithHomology)
+
+variable {F : Type*} [Field F] {C : ChainComplex (ModuleCat F) ℤ} {S : Finset ℤ}
+  {n : ℤ → ℕ}
+  (c : ∀ i, Basis (Fin (n i)) F (C.X i)) {m : ZMod 2 → ℕ}
+  (e : ∀ r, (Σ j : parityFoldDegrees S r, Fin (n j)) ≃ Fin (m r))
 
 variable {k : ℤ → ℕ} (h : ∀ i, Basis (Fin (k i)) F (C.homology i)) {μ : ZMod 2 → ℕ}
   (f : ∀ r, (Σ j : parityFoldDegrees S r, Fin (k j)) ≃ Fin (μ r))

@@ -11,28 +11,32 @@ import TauCeti.Analysis.Calculus.Morse.MorseSmale.SinglePair
 import TauCeti.Analysis.Calculus.Morse.MorseSmale.Surjective
 import TauCeti.Analysis.Calculus.Morse.MorseSmale.Fredholm
 import TauCeti.Analysis.Calculus.Morse.CompactSublevel
+import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 import TauCeti.Dynamics.Flow.LevelCrossing
 import TauCeti.Dynamics.Flow.TangentCone
-import TauCeti.Analysis.Normed.Lp.ProdLp
 
 /-!
-# Morse–Smale perturbations arbitrarily close to a Morse function
+# Morse–Smale perturbations of a Morse function, for almost every small parameter
 
 Let `f` be a `C^r` function on a finite-dimensional real inner product space `E`, with
 `r ≥ dim E + 2`, whose gradient is globally Lipschitz, whose critical points are nondegenerate and
-finite in number, and whose sublevel sets are compact. This file proves that there is a finite
-family `h` of admissible `C^r` perturbations of `f` (`TauCeti.IsAdmissiblePerturbation`) such that,
-for parameters `s` arbitrarily close to `0`, the function `f_s = f + ∑ sᵢ hᵢ` (`TauCeti.perturb`)
-has the same critical points as `f`, all nondegenerate, and satisfies the Morse–Smale condition
-`TauCeti.IsMorseSmale` (`TauCeti.exists_isMorseSmale_perturb`). The family does not depend on how
-small the parameter is asked to be, so `f_s - f` tends to `0` with `s` in every vector space
-topology on a space of functions containing the `hᵢ`.
+finite in number, and whose sublevel sets are compact. This file proves that there are a finite
+family `h` of admissible `C^r` perturbations of `f` (`TauCeti.IsAdmissiblePerturbation`) and
+`ε > 0` such that, for almost every parameter `s` with `‖s‖ < ε`, the function
+`f_s = f + ∑ sᵢ hᵢ` (`TauCeti.perturb`) has the same critical points as `f`, all nondegenerate, and
+satisfies the Morse–Smale condition `TauCeti.IsMorseSmale`
+(`TauCeti.exists_ae_isMorseSmale_perturb`). In particular there are such parameters arbitrarily
+close to `0` (`TauCeti.exists_isMorseSmale_perturb`). The family does not depend on how small the
+parameter is asked to be, so `f_s - f` tends to `0` with `s` in every vector space topology on a
+space of functions containing the `hᵢ`.
 
-The statement gives good parameters arbitrarily close to `0`, for one family fixed in advance, not
-that almost every small parameter is good: the step at one critical level holds for almost every
-parameter of the family of that level, for each fixed value of the parameters of the lower levels,
-and no measurability of the set of good parameters is proved that would let these statements be
-combined.
+Without the finiteness of the critical points the same holds below every level `c` whose sublevel
+set `{f ≤ c}` is compact: there are such a family, supported in `{f < c}`, and `ε > 0` such that
+for almost every `s` with `‖s‖ < ε` the unstable set of `p` and the stable set of `q` for `f_s`
+are transverse for all critical points `p` and `q` with `f p < c`
+(`TauCeti.exists_ae_transverse_perturb_below`). Only the finitely many critical points in the
+compact sublevel set `{f ≤ c}` enter the proof, and the Morse–Smale statement above is the case of
+a level above all critical values.
 
 ## The proof
 
@@ -48,28 +52,42 @@ pseudo-gradient field. Let `v` be a critical value and `c < v` a level with no c
   transversality (`TauCeti.exists_admissible_forall_mem_range_fderiv_perturbedFlow_sup_span_eq_top`)
   gives a family `k` supported in a slab `c₁ < f < c₂`, `c₂ < c₃`, whose parameter derivative at
   time `T` spans `E` with the flow direction at every point of `C`.
-* **Lower perturbations do not matter** (`TauCeti.range_fst_fderiv_perturbedFlow_perturb_sup_span`).
-  The orbits from `C` stay above the level `c` up to the time `T`. So replacing `f` by a
-  perturbation `g` supported below `c` changes neither the time-`T` flow from `C` nor its parameter
-  derivative, and the family `k`, chosen for `f`, has the same property for `g`. This is what
-  allows one family to be fixed before the parameters are chosen.
-* **The step for almost every parameter.** The single-pair theorem, applied to `g` and `k` for each
-  pair of critical points with source of value `v`, gives transversality at the time-`T` images of
-  `C` for almost every small parameter of `k`. Every trajectory from such a source to another
-  critical point crosses the level `c₃` inside `C`, and transversality propagates along
-  trajectories, so these pairs are transverse.
+* **One parameter for all levels.** The family grows by the slab family of each level, and the
+  step at the level `v` is applied to the whole family `H` at once, so that it gives almost every
+  joint parameter: no measurability of the good parameters of one level, as functions of those of
+  the others, is needed. In the directions of `k` the parameter derivative of `H` is that of `k`
+  (`TauCeti.fst_fderiv_perturbedFlow_inr_eq`), and spanning persists for small joint parameters
+  (`TauCeti.exists_pos_forall_range_fderiv_perturbedFlow_comp_sup_span_eq_top`).
+* **A fixed target.** The stable set of a critical point `q` only stays fixed on a band around
+  `f q` that no support meets (`TauCeti.stableSet_perturb_inter_preimage_Iio_of_abs_sub_le`), so
+  the single-pair theorem
+  (`TauCeti.ae_span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_perturb_eq_top`) is
+  applied at the times `T + n`, `n : ℕ`, at which the orbits reach that band. After the time `T`
+  the orbits from `C` stay below the supports of `k`, so the spanning condition is carried along
+  (`TauCeti.range_fderiv_perturbedFlow_add_comp_sup_span_eq_top`). Countably many times and
+  finitely many pairs give transversality at the time-`T` images of `C` for almost every small
+  joint parameter. Every trajectory from a source of value `v` to another critical point crosses
+  the level `c₃` inside `C`, and transversality propagates along trajectories.
 * **Sources below the slab are not affected**
   (`TauCeti.span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_perturb`). A
   perturbation supported above the value of `p` changes neither the unstable set of `p` nor the
-  stable sets near it, so the pairs with lower source, already transverse, stay transverse.
+  stable sets near it, so the pairs with lower source stay transverse; for almost every joint
+  parameter its block of lower parameters is good, since under the projection to that block
+  preimages of Haar-null sets are Haar-null.
 
-The induction runs upward over the critical values, adding the slab family of each to the family
-(`TauCeti.perturb_perturb_sumElim`) and choosing its parameter small.
+The induction runs upward over the critical values below the level, adding the slab family of
+each to the family (`TauCeti.perturb_perturb_sumElim`) and keeping a band around every critical
+value free of supports.
 
 ## Main results
 
-* `TauCeti.exists_isMorseSmale_perturb`: for one fixed admissible family there are Morse–Smale
-  perturbations of `f` with parameters arbitrarily close to `0`.
+* `TauCeti.exists_ae_transverse_perturb_below`: for one fixed admissible family supported below a
+  level `c`, almost every small parameter makes all pairs with source below `c` transverse, with no
+  finiteness assumption on the critical points.
+* `TauCeti.exists_ae_isMorseSmale_perturb`: for one fixed admissible family, almost every small
+  parameter gives a Morse–Smale perturbation of `f` with the same critical points.
+* `TauCeti.exists_isMorseSmale_perturb`: such perturbations exist with parameters arbitrarily
+  close to `0`.
 * `TauCeti.exists_slab_admissible_family`: the slab below a critical level and its family.
 
 ## References
@@ -197,9 +215,9 @@ private theorem tsupport_subset_preimage_perturb_Ioo {c c₁ c₂ : ℝ} (hc1 : 
 /-- **Transversality at a source on the level `v`.** Let `g = perturb f h s₀` with `h` supported
 below the level `c`, and `G = perturb g k s₁` with `k` supported in the slab `c₁ < f < c₂`, where
 `c < c₁` and `c₂ < c₃ < v`, and no critical value of `f` lies in `[c, v)`. Let `p` be a critical
-point of value `v`. If the unstable set of `p` and the stable set of `q` for `G` are transverse at
-the time-`T` image of every point at the level `c₃` of the unstable set of `p` for `f`, they are
-transverse at every point. -/
+point of value `v` and `q` a critical point. If, when `q` lies below the level `c`, the unstable set
+of `p` and the stable set of `q` for `G` are transverse at the time-`T` image of every point at the
+level `c₃` of the unstable set of `p` for `f`, they are transverse at every point. -/
 private theorem span_eq_top_of_value_eq (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
     (hha : ∀ i, IsAdmissiblePerturbation f (h i)) (hka : ∀ j, IsAdmissiblePerturbation f (k j))
     {s₀ : EuclideanSpace ℝ ι} {s₁ : EuclideanSpace ℝ κ} {K₀ K₁ : ℝ≥0}
@@ -212,7 +230,7 @@ private theorem span_eq_top_of_value_eq (hfs : ContDiff ℝ 2 f) (hf : Lipschitz
     (hpf : fderiv ℝ f p = 0) (hqf : fderiv ℝ f q = 0) (hpv : f p = v)
     (hy : y ∈ Flow.unstableSet (negativeGradientFlow (perturb (perturb f h s₀) k s₁) hG) p ∩
       Flow.stableSet (negativeGradientFlow (perturb (perturb f h s₀) k s₁) hG) q)
-    (hstep : TransverseAtLevel f hf (perturb (perturb f h s₀) k s₁) hG p q c₃ T) :
+    (hstep : f q < c → TransverseAtLevel f hf (perturb (perturb f h s₀) k s₁) hG p q c₃ T) :
     Submodule.span ℝ (tangentConeAt ℝ
         (Flow.unstableSet (negativeGradientFlow (perturb (perturb f h s₀) k s₁) hG) p) y) ⊔
       Submodule.span ℝ (tangentConeAt ℝ
@@ -257,7 +275,7 @@ private theorem span_eq_top_of_value_eq (hfs : ContDiff ℝ 2 f) (hf : Lipschitz
   have hxuf : φ t₀ y ∈ Flow.unstableSet (negativeGradientFlow f hf) p :=
     ((unstableSet_perturb_inter_preimage_Ici hf hg hh p).subset
       ⟨hxug, by rw [mem_preimage, mem_Ici, ht₀]; exact (hc1.trans (h12.trans h23)).le⟩).1
-  have h1 := hstep hxuf ht₀
+  have h1 := hstep hlt hxuf ht₀
     (Flow.isInvariant_stableSet φ q T (Flow.isInvariant_stableSet φ q t₀ hy.2))
   have hdiff := differentiable_negativeGradientFlow_apply G hG hGs
   have h2 := (_root_.Flow.span_tangentConeAt_sup_span_tangentConeAt_apply_eq_top_iff
@@ -269,9 +287,9 @@ private theorem span_eq_top_of_value_eq (hfs : ContDiff ℝ 2 f) (hf : Lipschitz
 
 /-- **The induction step, given the parameter.** In the setting of `span_eq_top_of_value_eq`,
 suppose that every critical value of `f` below `c'` is below `c` or equal to `v`. If the pairs with
-source below `c` are transverse for `g`, and the pairs with source of value `v` are transverse for
-`G` at the time-`T` images of the level `c₃`, then the pairs with source below `c'` are transverse
-for `G`. -/
+source below `c` are transverse for `g`, and the pairs with source of value `v` and target below `c`
+are transverse for `G` at the time-`T` images of the level `c₃`, then the pairs with source below
+`c'` are transverse for `G`. -/
 private theorem TransverseBelow.step (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
     (hha : ∀ i, IsAdmissiblePerturbation f (h i)) (hka : ∀ j, IsAdmissiblePerturbation f (k j))
     {s₀ : EuclideanSpace ℝ ι} {s₁ : EuclideanSpace ℝ κ} {K₀ K₁ : ℝ≥0}
@@ -286,7 +304,7 @@ private theorem TransverseBelow.step (hfs : ContDiff ℝ 2 f) (hf : LipschitzWit
     (hiff : ∀ x, IsNondegenerateCriticalPoint (perturb (perturb f h s₀) k s₁) x ↔
       IsNondegenerateCriticalPoint f x)
     (htr : TransverseBelow f (perturb f h s₀) hg c)
-    (hstep : ∀ ⦃p q : E⦄, fderiv ℝ f p = 0 → f p = v → fderiv ℝ f q = 0 →
+    (hstep : ∀ ⦃p q : E⦄, fderiv ℝ f p = 0 → f p = v → fderiv ℝ f q = 0 → f q < c →
       TransverseAtLevel f hf (perturb (perturb f h s₀) k s₁) hG p q c₃ T) :
     TransverseBelow f (perturb (perturb f h s₀) k s₁) hG c' := by
   intro p q y hp hq hpc hy
@@ -309,103 +327,215 @@ private theorem TransverseBelow.step (hfs : ContDiff ℝ 2 f) (hf : LipschitzWit
   · exact span_eq_top_of_value_eq hfs hf hha hka hg hG hc1 h12 h23 h3v hh hk hv hp hpf hqf hpv hy
       (hstep hpf hpv hqf)
 
-/-! ### The step at one critical level, for almost every small parameter -/
+/-! ### Directions of the slab family inside a concatenated family -/
 
-/-- **One pair with source on the level `v`, for almost every small parameter.** Let
-`g = perturb f h s₀` with `h` supported below the level `c`, and let `k` be a family supported in
-the slab `c₁ < f < c₂`, with `c < c₁ < c₂ < c₃`. Suppose that the flow of `f` carries the level `c₃`
-of the unstable set of `p` at time `T` strictly between the levels `c` and `c₁`, with the parameter
-derivative for the family `k` spanning `E` together with the flow direction. Then for almost every
-small `s₁` the unstable set of `p` and the stable set of `q` for `perturb g k s₁` are transverse at
-the time-`T` images of that level. -/
-private theorem exists_pos_ae_span_eq_top_of_value_eq (ν : Measure (EuclideanSpace ℝ κ))
-    [ν.IsAddHaarMeasure] {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r)
-    (hfs : ContDiff ℝ r f) (hf : LipschitzWith K (∇ f))
-    (hha : ∀ i, IsAdmissiblePerturbation f (h i)) (hhr : ∀ i, ContDiff ℝ r (h i))
-    (hka : ∀ j, IsAdmissiblePerturbation f (k j)) (hkr : ∀ j, ContDiff ℝ r (k j))
-    {s₀ : EuclideanSpace ℝ ι} {K₀ : ℝ≥0} (hg : LipschitzWith K₀ (∇ (perturb f h s₀)))
-    {c c₁ c₂ c₃ T : ℝ} (hc1 : c < c₁) (h12 : c₁ < c₂) (h23 : c₂ < c₃) (hT : 0 < T)
-    (hh : ∀ i, tsupport (h i) ⊆ f ⁻¹' Iio c) (hk : ∀ j, tsupport (k j) ⊆ f ⁻¹' Ioo c₁ c₂)
-    (hiff₀ : ∀ x, IsNondegenerateCriticalPoint (perturb f h s₀) x ↔
-      IsNondegenerateCriticalPoint f x)
-    {p q : E} (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
-    (hC : IsCompact (Flow.unstableSet (negativeGradientFlow f hf) p ∩ {z | f z = c₃}))
-    (hslab : ∀ x, x ∈ Flow.unstableSet (negativeGradientFlow f hf) p → f x = c₃ →
-      f (negativeGradientFlow f hf T x) ∈ Ioo c c₁ ∧
+/-- **Spanning in the directions of the slab family, for small joint parameters.** If the family
+`k` spans at the parameter `0` at every point of a compact set `C`, then so does the concatenated
+family `Sum.elim h k` in the directions of `k`, and this persists for small joint parameters. -/
+private theorem exists_pos_forall_range_comp_inr_sup_span_eq_top (hfs : ContDiff ℝ 2 f)
+    (hf : LipschitzWith K (∇ f)) {H : ι ⊕ κ → E → ℝ} (hHa : ∀ i, IsAdmissiblePerturbation f (H i))
+    (hka : ∀ j, IsAdmissiblePerturbation f (k j)) (hHk : ∀ j, k j = H (Sum.inr j))
+    {C : Set E} (hC : IsCompact C) {T : ℝ}
+    (hspan : ∀ x ∈ C,
       LinearMap.range (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ κ)).comp
           ((fderiv ℝ (perturbedFlow f k hf (fun j ↦ (hka j).contDiff)
               (fun j ↦ (hka j).hasCompactSupport) T) (x, 0)).comp
             (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ κ)))) :
             EuclideanSpace ℝ κ →ₗ[ℝ] E) ⊔
         (ℝ ∙ ∇ f (negativeGradientFlow f hf T x)) = ⊤) :
-    ∃ δ > 0, ∀ᵐ s₁ ∂ν, ‖s₁‖ < δ → ∀ ⦃K₁ : ℝ≥0⦄
-      (hG : LipschitzWith K₁ (∇ (perturb (perturb f h s₀) k s₁))),
-      TransverseAtLevel f hf (perturb (perturb f h s₀) k s₁) hG p q c₃ T := by
-  set g := perturb f h s₀
-  set C := Flow.unstableSet (negativeGradientFlow f hf) p ∩ {z | f z = c₃}
-  have hr2 : (2 : WithTop ℕ∞) ≤ r := WithTop.coe_le_coe.2 (two_le_of_finrank_add_two_le hr)
-  have hfs2 : ContDiff ℝ 2 f := hfs.of_le hr2
-  have hgs : ContDiff ℝ r g := contDiff_perturb hfs hhr s₀
-  have hgd : Differentiable ℝ g := (hgs.of_le hr2).differentiable (by norm_num)
-  have hgf : ∀ z, c ≤ f z → g z = f z := fun z hz ↦
-    perturb_apply_of_tsupport_subset_preimage_Iio hh s₀ hz
-  -- The orbits from `C` stay above the supports of `h` up to the time `T`.
-  have havoid : ∀ x ∈ C, ∀ τ ∈ uIcc 0 T, ∀ i, negativeGradientFlow f hf τ x ∉ tsupport (h i) :=
-    fun x hx τ hτ i hmem ↦ by
-      rw [uIcc_of_le hT.le] at hτ
-      have h1 : f (negativeGradientFlow f hf τ x) < c := hh i hmem
-      have h2 := negativeGradientFlow_orbit_antitone f hf x hτ.2
-      exact absurd ((hslab x hx.1 hx.2).1.1.trans_le h2) (not_lt.2 h1.le)
-  have hend : ∀ x ∈ C, negativeGradientFlow g hg T x = negativeGradientFlow f hf T x :=
-    fun x hx ↦ negativeGradientFlow_perturb_apply_eq hf hg (havoid x hx)
-  have hgk := tsupport_subset_preimage_perturb_Ioo hc1 hh hk s₀
-  have hrpq : ((morseIndex g p - morseIndex g q : ℕ) : WithTop ℕ∞) + 2 ≤ r := by
-    have h0 := morseIndex_le_finrank (f := g) (x := p)
-    generalize hn : morseIndex g p - morseIndex g q = n
-    have h1 : n + 2 ≤ finrank ℝ E + 2 := by omega
-    have h2 : ((n + 2 : ℕ) : ℕ∞) ≤ r := le_trans (by exact_mod_cast h1) hr
-    simpa using WithTop.coe_le_coe.2 h2
-  obtain ⟨δ, hδ, hae⟩ :=
-    exists_pos_ae_span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_perturb_eq_top ν
-      hgs hg (fun j ↦ (hka j).hasCompactSupport) hkr ((hiff₀ p).2 hp) ((hiff₀ q).2 hq) hrpq
-      (fun j z hz ↦ (hgk j hz).1) (fun j z hz ↦ (hgk j hz).2) hC
-      (fun x hx ↦ ((unstableSet_perturb_inter_preimage_Ici hf hg hh p).superset
-        ⟨hx.1, by rw [mem_preimage, mem_Ici, hx.2]; exact (hc1.trans (h12.trans h23)).le⟩).1)
-      (fun x hx ↦ by
-        rw [mem_preimage, mem_Ioi, hgf x (by rw [hx.2]; exact (hc1.trans (h12.trans h23)).le),
-          hx.2]
-        exact h23)
-      (T := T) fun x hx ↦ by
-        rw [range_fst_fderiv_perturbedFlow_perturb_sup_span hfs2 hf (fun j ↦ (hka j).contDiff)
-          (fun j ↦ (hka j).hasCompactSupport) (fun i ↦ (hha i).contDiff) s₀ hg (havoid x hx)]
-        exact (hslab x hx.1 hx.2).2
-  obtain ⟨δ', hδ', hlt⟩ := exists_pos_forall_mapsTo_negativeGradientFlow_perturb hgd hg
-    (fun j ↦ (hka j).contDiff) (fun j ↦ (hka j).hasCompactSupport) hC
-    (isOpen_lt hgd.continuous continuous_const : IsOpen {y | g y < c₁}) (T := T) fun x hx ↦ by
-      rw [mem_ofPred_eq, hend x hx, hgf _ (hslab x hx.1 hx.2).1.1.le]
-      exact (hslab x hx.1 hx.2).1.2
-  refine ⟨min δ δ', lt_min hδ hδ', ?_⟩
-  filter_upwards [hae] with s hs hsδ K₁ hG x hxu hx3 hxs
-  exact hs (hsδ.trans_le (min_le_left _ _)) hG x ⟨hxu, hx3⟩
-    (hlt s (hsδ.trans_le (min_le_right _ _)) hG ⟨hxu, hx3⟩) hxs
+    ∃ δ > 0, ∀ s : EuclideanSpace ℝ (ι ⊕ κ), ‖s‖ < δ → ∀ x ∈ C,
+      LinearMap.range ((((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ (ι ⊕ κ))).comp
+          ((fderiv ℝ (perturbedFlow f H hf (fun i ↦ (hHa i).contDiff)
+              (fun i ↦ (hHa i).hasCompactSupport) T)
+            (x, s)).comp (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ (ι ⊕ κ))))).comp
+          (((PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 fun _ : ι ⊕ κ ↦ ℝ).symm.toContinuousLinearEquiv
+              |>.toContinuousLinearMap.comp
+            (WithLp.prodContinuousLinearEquiv 2 ℝ (EuclideanSpace ℝ ι)
+              (EuclideanSpace ℝ κ)).symm.toContinuousLinearMap).comp
+            (ContinuousLinearMap.inr ℝ (EuclideanSpace ℝ ι) (EuclideanSpace ℝ κ)))) :
+            EuclideanSpace ℝ κ →ₗ[ℝ] E) ⊔
+        (ℝ ∙ ∇ (perturb f H s) (perturbedFlow f H hf (fun i ↦ (hHa i).contDiff)
+            (fun i ↦ (hHa i).hasCompactSupport) T (x, s)).1) = ⊤ := by
+  classical
+  refine exists_pos_forall_range_fderiv_perturbedFlow_comp_sup_span_eq_top hfs hf _ _ _ hC
+    fun x hx ↦ ?_
+  -- In the directions of `k`, the concatenated family moves the flow as `k` does.
+  convert hspan x hx using 4
+  ext1 d
+  simpa using fst_fderiv_perturbedFlow_inr_eq hfs hf _ _ (fun j ↦ (hka j).contDiff)
+    (fun j ↦ (hka j).hasCompactSupport) Sum.inr hHk x T (d := d) fun i ↦ by
+      rcases i with i | j
+      · simp
+      · simp [Finset.sum_filter]
 
-/-- **All pairs with source on the level `v`, for almost every small parameter.** The conclusion of
-`exists_pos_ae_span_eq_top_of_value_eq` for all pairs of critical points of `f` whose source has
-value `v` at once, when `f` has finitely many critical points, all nondegenerate, compact sublevel
-sets and no critical value in `[c, v)`. -/
-private theorem exists_pos_ae_forall_span_eq_top_of_value_eq (ν : Measure (EuclideanSpace ℝ κ))
-    [ν.IsAddHaarMeasure] {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r)
-    (hfs : ContDiff ℝ r f) (hf : LipschitzWith K (∇ f))
+/-- **Spanning at every later time, for small joint parameters.** Let `k` be supported above the
+level `c₁` and span at the parameter `0` at every point of a compact set `C` that the flow of `f`
+carries below `c₁` at the time `T`. Then for small parameters of a family `H` containing `k`, the
+parameter derivative of the time-`(T + t)` perturbed flow spans `E` together with the flow direction
+at every point of `C`, for every `t ≥ 0`: after the time `T` the orbits stay below the supports of
+`k`, so its directions are carried along by the flow. -/
+private theorem exists_pos_forall_range_fderiv_perturbedFlow_add_sup_span_eq_top
+    (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f)) {H : ι ⊕ κ → E → ℝ}
+    (hHa : ∀ i, IsAdmissiblePerturbation f (H i)) (hka : ∀ j, IsAdmissiblePerturbation f (k j))
+    (hHk : ∀ j, k j = H (Sum.inr j)) {c₁ : ℝ} (hk : ∀ j, tsupport (k j) ⊆ f ⁻¹' Ioi c₁)
+    {C : Set E} (hC : IsCompact C) {T : ℝ}
+    (hslab : ∀ x ∈ C, f (negativeGradientFlow f hf T x) < c₁ ∧
+      LinearMap.range (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ κ)).comp
+          ((fderiv ℝ (perturbedFlow f k hf (fun j ↦ (hka j).contDiff)
+              (fun j ↦ (hka j).hasCompactSupport) T) (x, 0)).comp
+            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ κ)))) :
+            EuclideanSpace ℝ κ →ₗ[ℝ] E) ⊔
+        (ℝ ∙ ∇ f (negativeGradientFlow f hf T x)) = ⊤) :
+    ∃ δ > 0, δ ≤ 1 ∧ ∀ s : EuclideanSpace ℝ (ι ⊕ κ), ‖s‖ < δ → ∀ x ∈ C, ∀ t : ℝ, 0 ≤ t →
+      LinearMap.range (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ (ι ⊕ κ))).comp
+          ((fderiv ℝ (perturbedFlow f H hf (fun i ↦ (hHa i).contDiff)
+              (fun i ↦ (hHa i).hasCompactSupport) (T + t)) (x, s)).comp
+            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ (ι ⊕ κ))))) :
+            EuclideanSpace ℝ (ι ⊕ κ) →ₗ[ℝ] E) ⊔
+        (ℝ ∙ ∇ (perturb f H s) (perturbedFlow f H hf (fun i ↦ (hHa i).contDiff)
+            (fun i ↦ (hHa i).hasCompactSupport) (T + t) (x, s)).1) = ⊤ := by
+  have hd : Differentiable ℝ f := hfs.differentiable (by norm_num)
+  obtain ⟨δ₁, hδ₁, hspan⟩ := exists_pos_forall_range_comp_inr_sup_span_eq_top hfs hf hHa hka
+    hHk hC fun x hx ↦ (hslab x hx).2
+  obtain ⟨δ₂, hδ₂, hlow⟩ := exists_pos_forall_value_negativeGradientFlow_perturb_lt hd hf
+    (fun i ↦ (hHa i).contDiff) (fun i ↦ (hHa i).hasCompactSupport) hC fun x hx ↦ (hslab x hx).1
+  refine ⟨min (min δ₁ δ₂) 1, lt_min (lt_min hδ₁ hδ₂) one_pos, min_le_right _ _,
+    fun s hs x hx t ht ↦ ?_⟩
+  have hs₁ : ‖s‖ < δ₁ := hs.trans_le ((min_le_left _ _).trans (min_le_left _ _))
+  have hs₂ : ‖s‖ < δ₂ := hs.trans_le ((min_le_left _ _).trans (min_le_right _ _))
+  obtain ⟨K', hf'⟩ := exists_lipschitzWith_gradient_perturb hd hf (fun i ↦ (hHa i).contDiff)
+    (fun i ↦ (hHa i).hasCompactSupport) s
+  -- In the directions of `k`, spanning is carried from the time `T` to the time `T + t`.
+  have htr := range_fderiv_perturbedFlow_add_comp_sup_span_eq_top hfs hf _ _ _
+    (hs.trans_le (min_le_right _ _)) hf' x ht (fun σ hσ v i hi hmem ↦ by
+      rcases i with i | j
+      · exact hi (by simp)
+      · rw [← hHk j] at hmem
+        exact (hlow s hs₂ hf' x hx σ hσ.1).not_ge (hk j hmem).le)
+    (hspan s hs₁ x hx)
+  refine top_unique (htr.symm.le.trans (sup_le_sup_right ?_ _))
+  simp only [ContinuousLinearMap.toLinearMap_comp]
+  exact LinearMap.range_comp_le_range _ _
+
+/-- **Transversality at a later integer time suffices.** If, for an open set `O` containing `q`,
+the unstable set of `p` and the stable set of `q` for `F` are transverse at every point
+`φ_{T+n} x` (`n : ℕ`) in `O`, for `x` on the level `c₃` of the unstable set of `p` for `f`, then
+they are transverse at the time-`T` images of that level: the orbit of such an image in the stable
+set of `q` enters `O`, and transversality propagates along the flow. -/
+private theorem transverseAtLevel_of_forall_nat (hf : LipschitzWith K (∇ f)) {F : E → ℝ}
+    (hFs : ContDiff ℝ 2 F) {K₁ : ℝ≥0} (hG : LipschitzWith K₁ (∇ F)) {p q : E} {c₃ T : ℝ}
+    {O : Set E} (hO : IsOpen O) (hqO : q ∈ O)
+    (H : ∀ n : ℕ, ∀ x, x ∈ Flow.unstableSet (negativeGradientFlow f hf) p → f x = c₃ →
+      negativeGradientFlow F hG (T + n) x ∈ O →
+      negativeGradientFlow F hG (T + n) x ∈ Flow.stableSet (negativeGradientFlow F hG) q →
+      Submodule.span ℝ (tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow F hG) p)
+          (negativeGradientFlow F hG (T + n) x)) ⊔
+        Submodule.span ℝ (tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow F hG) q)
+          (negativeGradientFlow F hG (T + n) x)) = ⊤) :
+    TransverseAtLevel f hf F hG p q c₃ T := by
+  intro x hxu hx3 hxs
+  set φ := negativeGradientFlow F hG
+  -- The orbit of `φ_T x` tends to `q`, so at some integer time it enters `O`.
+  obtain ⟨n, hn⟩ := (((Flow.mem_stableSet.1 hxs).comp tendsto_natCast_atTop_atTop).eventually
+    (hO.mem_nhds hqO)).exists
+  have hTn : φ (T + n) x = φ n (φ T x) := by rw [add_comm, Flow.map_add]
+  have key := H n x hxu hx3 (by rw [hTn]; exact hn)
+    (by rw [hTn]; exact Flow.isInvariant_stableSet φ q n hxs)
+  rw [hTn] at key
+  have hdiff := differentiable_negativeGradientFlow_apply _ hG hFs
+  exact (_root_.Flow.span_tangentConeAt_sup_span_tangentConeAt_apply_eq_top_iff
+    (Flow.isInvariant_unstableSet φ p) (Flow.isInvariant_stableSet φ q)
+    (hdiff (-n) _) (hdiff n _)).1 key
+
+/-- **One pair with source on the level `v`, for almost every joint parameter.** Let `H` be a
+family containing a slab family `k` supported in `c₁ < f < c₂`, with all supports of `H` below
+`c₂` and none in the band `|f - f q| < ρ` around the value of a critical point `q`. Suppose that
+the flow of `f` carries the level `c₃ > c₂` of the unstable set of `p` at the time `T` below `c₁`,
+with the parameter derivative for `k` spanning `E` together with the flow direction. Then for
+almost every small parameter `s` of `H`, the unstable set of `p` and the stable set of `q` for
+`perturb f H s` are transverse at the time-`T` images of that level. -/
+private theorem exists_pos_ae_transverseAtLevel (ν : Measure (EuclideanSpace ℝ (ι ⊕ κ)))
+    [ν.IsAddHaarMeasure] {r : WithTop ℕ∞} (hfs : ContDiff ℝ r f) (hf : LipschitzWith K (∇ f))
+    {H : ι ⊕ κ → E → ℝ} (hHa : ∀ i, IsAdmissiblePerturbation f (H i))
+    (hHr : ∀ i, ContDiff ℝ r (H i)) (hka : ∀ j, IsAdmissiblePerturbation f (k j))
+    (hHk : ∀ j, k j = H (Sum.inr j)) {c₁ c₂ c₃ T ρ : ℝ} (h23 : c₂ < c₃)
+    (hk : ∀ j, tsupport (k j) ⊆ f ⁻¹' Ioi c₁) (hH₂ : ∀ i, tsupport (H i) ⊆ f ⁻¹' Iio c₂)
+    {p q : E} (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
+    (hr : ((morseIndex f p - morseIndex f q : ℕ) : WithTop ℕ∞) + 2 ≤ r) (hρ : 0 < ρ)
+    (hband : ∀ i, Disjoint (tsupport (H i)) (f ⁻¹' Ioo (f q - ρ) (f q + ρ)))
+    (hC : IsCompact (Flow.unstableSet (negativeGradientFlow f hf) p ∩ {z | f z = c₃}))
+    (hslab : ∀ x ∈ Flow.unstableSet (negativeGradientFlow f hf) p ∩ {z | f z = c₃},
+      f (negativeGradientFlow f hf T x) < c₁ ∧
+      LinearMap.range (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ κ)).comp
+          ((fderiv ℝ (perturbedFlow f k hf (fun j ↦ (hka j).contDiff)
+              (fun j ↦ (hka j).hasCompactSupport) T) (x, 0)).comp
+            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ κ)))) :
+            EuclideanSpace ℝ κ →ₗ[ℝ] E) ⊔
+        (ℝ ∙ ∇ f (negativeGradientFlow f hf T x)) = ⊤) :
+    ∃ δ > 0, ∀ᵐ s ∂ν, ‖s‖ < δ → ∀ ⦃K₁ : ℝ≥0⦄ (hG : LipschitzWith K₁ (∇ (perturb f H s))),
+      TransverseAtLevel f hf (perturb f H s) hG p q c₃ T := by
+  set C := Flow.unstableSet (negativeGradientFlow f hf) p ∩ {z | f z = c₃}
+  have hfs2 : ContDiff ℝ 2 f := hfs.of_le (le_add_self.trans hr)
+  have hfc : Continuous f := hfs2.continuous
+  obtain ⟨δ₁, hδ₁, hδ₁1, hspan⟩ := exists_pos_forall_range_fderiv_perturbedFlow_add_sup_span_eq_top
+    hfs2 hf hHa hka hHk hk hC hslab
+  obtain ⟨δ₂, hδ₂, hM⟩ := exists_pos_forall_abs_perturb_sub_le (f := f)
+    (fun i ↦ (hHa i).contDiff.continuous) (fun i ↦ (hHa i).hasCompactSupport) (η := ρ / 4)
+    (by positivity)
+  set δ := min δ₁ δ₂
+  have hδ : 0 < δ := lt_min hδ₁ hδ₂
+  -- The band around `f q` in which the stable set of `q` does not move.
+  set O := f ⁻¹' Ioo (f q - ρ) (f q + ρ / 2)
+  have hall : ∀ n : ℕ, ∀ᵐ s ∂ν, ‖s‖ < δ → ∀ ⦃K' : ℝ≥0⦄
+      (hf' : LipschitzWith K' (∇ (perturb f H s))), ∀ x ∈ C,
+      negativeGradientFlow (perturb f H s) hf' (T + n) x ∈ O →
+      negativeGradientFlow (perturb f H s) hf' (T + n) x ∈
+        Flow.stableSet (negativeGradientFlow (perturb f H s) hf') q →
+      Submodule.span ℝ (tangentConeAt ℝ
+          (Flow.unstableSet (negativeGradientFlow (perturb f H s) hf') p)
+          (negativeGradientFlow (perturb f H s) hf' (T + n) x)) ⊔
+        Submodule.span ℝ (tangentConeAt ℝ
+          (Flow.stableSet (negativeGradientFlow (perturb f H s) hf') q)
+          (negativeGradientFlow (perturb f H s) hf' (T + n) x)) = ⊤ := fun n ↦
+    ae_span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_perturb_eq_top ν hfs hf
+      (fun i ↦ (hHa i).hasCompactSupport) hHr hp hq hr (C := C) inter_subset_left
+      (hfc.isOpen_preimage _ isOpen_Ioo) (hfc.isOpen_preimage _ isOpen_Ioi) (O' := f ⁻¹' Ioi c₂)
+      (fun x hx ↦ by rw [mem_preimage, hx.2]; exact h23)
+      (fun i ↦ (hband i).mono_right (preimage_mono (Ioo_subset_Ioo_right (by linarith))))
+      ((min_le_left _ _).trans hδ₁1)
+      (fun s hs K' hf' ↦ by
+        refine inter_eq_inter_mono_right (stableSet_perturb_inter_preimage_Iio_of_abs_sub_le
+          (hfs2.differentiable two_ne_zero) hf
+          ((contDiff_perturb hfs2 (fun i ↦ (hHa i).contDiff) s).differentiable two_ne_zero) hf'
+          hband (hM s (hs.trans_le (min_le_right _ _))) (by linarith) (by linarith)) ?_
+        exact fun z hz ↦ by simp only [mem_preimage, mem_Iio]; linarith [hz.2])
+      (fun s _ K' hf' ↦ inter_eq_inter_mono_right
+        (unstableSet_perturb_inter_preimage_Ici hf hf' hH₂ p) (preimage_mono Ioi_subset_Ici_self))
+      fun s hs x hx ↦ hspan s (hs.trans_le (min_le_left _ _)) x hx n n.cast_nonneg
+  have hqO : q ∈ O := by
+    simp only [O, mem_preimage, mem_Ioo]
+    constructor <;> linarith
+  refine ⟨δ, hδ, ?_⟩
+  filter_upwards [ae_all_iff.2 hall] with s hs hsδ K₁ hG
+  exact transverseAtLevel_of_forall_nat hf (contDiff_perturb hfs2 (fun i ↦ (hHa i).contDiff) s)
+    hG (hfc.isOpen_preimage _ isOpen_Ioo) hqO fun n x hxu hx3 ↦ hs n hsδ hG x ⟨hxu, hx3⟩
+
+/-- **All pairs with source on the level `v`, for almost every joint parameter.** The conclusion
+of `exists_pos_ae_transverseAtLevel` for all pairs of the finitely many critical points in the
+sublevel set at `v` with source of value `v`, for the family `Sum.elim h k` obtained by adding the
+slab family `k` below `v`. -/
+private theorem exists_pos_ae_forall_transverseAtLevel {r : ℕ∞}
+    (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r) (hfs : ContDiff ℝ r f) (hf : LipschitzWith K (∇ f))
     (hM : HasNondegenerateCriticalPointsOn f univ)
-    (hcompact : ∀ c : ℝ, IsCompact {z | f z ≤ c}) (hfin : {x | fderiv ℝ f x = 0}.Finite)
+    {v : ℝ} (hcompact : IsCompact {z | f z ≤ v})
+    (hfin : {x ∈ {z | f z ≤ v} | fderiv ℝ f x = 0}.Finite)
     (hha : ∀ i, IsAdmissiblePerturbation f (h i)) (hhr : ∀ i, ContDiff ℝ r (h i))
     (hka : ∀ j, IsAdmissiblePerturbation f (k j)) (hkr : ∀ j, ContDiff ℝ r (k j))
-    {s₀ : EuclideanSpace ℝ ι} {K₀ : ℝ≥0} (hg : LipschitzWith K₀ (∇ (perturb f h s₀)))
-    {c c₁ c₂ c₃ v T : ℝ} (hc1 : c < c₁) (h12 : c₁ < c₂) (h23 : c₂ < c₃) (hT : 0 < T)
+    {c c₁ c₂ c₃ T ρ : ℝ} (hc1 : c < c₁) (h12 : c₁ < c₂) (h23 : c₂ < c₃)
     (hh : ∀ i, tsupport (h i) ⊆ f ⁻¹' Iio c) (hk : ∀ j, tsupport (k j) ⊆ f ⁻¹' Ioo c₁ c₂)
-    (hiff₀ : ∀ x, IsNondegenerateCriticalPoint (perturb f h s₀) x ↔
-      IsNondegenerateCriticalPoint f x)
-    (hv : ∀ a, fderiv ℝ f a = 0 → f a < v → f a < c)
+    (hv : ∀ a, fderiv ℝ f a = 0 → f a < v → f a < c) (hρ : 0 < ρ)
+    (hband : ∀ i a, fderiv ℝ f a = 0 →
+      Disjoint (tsupport (Sum.elim h k i)) (f ⁻¹' Ioo (f a - ρ) (f a + ρ)))
     (hslab : ∀ p x, fderiv ℝ f p = 0 → f p = v →
       x ∈ Flow.unstableSet (negativeGradientFlow f hf) p → f x = c₃ →
       f (negativeGradientFlow f hf T x) ∈ Ioo c c₁ ∧
@@ -415,24 +545,37 @@ private theorem exists_pos_ae_forall_span_eq_top_of_value_eq (ν : Measure (Eucl
             (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ κ)))) :
             EuclideanSpace ℝ κ →ₗ[ℝ] E) ⊔
         (ℝ ∙ ∇ f (negativeGradientFlow f hf T x)) = ⊤) :
-    ∃ δ > 0, ∀ᵐ s₁ ∂ν, ‖s₁‖ < δ → ∀ a ∈ hfin.toFinset ×ˢ hfin.toFinset, f a.1 = v →
-      ∀ ⦃K₁ : ℝ≥0⦄ (hG : LipschitzWith K₁ (∇ (perturb (perturb f h s₀) k s₁))),
-      TransverseAtLevel f hf (perturb (perturb f h s₀) k s₁) hG a.1 a.2 c₃ T := by
+    ∃ δ > 0, ∀ᵐ s ∂(volume : Measure (EuclideanSpace ℝ (ι ⊕ κ))), ‖s‖ < δ →
+      ∀ a ∈ hfin.toFinset ×ˢ hfin.toFinset, f a.1 = v →
+      ∀ ⦃K₁ : ℝ≥0⦄ (hG : LipschitzWith K₁ (∇ (perturb f (Sum.elim h k) s))),
+      TransverseAtLevel f hf (perturb f (Sum.elim h k) s) hG a.1 a.2 c₃ T := by
   have hfs2 : ContDiff ℝ 2 f :=
     hfs.of_le (WithTop.coe_le_coe.2 (two_le_of_finrank_add_two_le hr))
-  have hA : ∀ a ∈ hfin.toFinset ×ˢ hfin.toFinset, ∃ δ > 0, ∀ᵐ s₁ ∂ν, ‖s₁‖ < δ → f a.1 = v →
-      ∀ ⦃K₁ : ℝ≥0⦄ (hG : LipschitzWith K₁ (∇ (perturb (perturb f h s₀) k s₁))),
-      TransverseAtLevel f hf (perturb (perturb f h s₀) k s₁) hG a.1 a.2 c₃ T := fun a ha ↦ by
+  have hadm : ∀ i : ι ⊕ κ, IsAdmissiblePerturbation f (Sum.elim h k i) := Sum.rec hha hka
+  have hA : ∀ a ∈ hfin.toFinset ×ˢ hfin.toFinset, ∃ δ > 0, ∀ᵐ s
+      ∂(volume : Measure (EuclideanSpace ℝ (ι ⊕ κ))), ‖s‖ < δ → f a.1 = v →
+      ∀ ⦃K₁ : ℝ≥0⦄ (hG : LipschitzWith K₁ (∇ (perturb f (Sum.elim h k) s))),
+      TransverseAtLevel f hf (perturb f (Sum.elim h k) s) hG a.1 a.2 c₃ T := fun a ha ↦ by
     by_cases hpv : f a.1 = v
-    · have hp : fderiv ℝ f a.1 = 0 := hfin.mem_toFinset.1 (Finset.mem_product.1 ha).1
-      have hq : fderiv ℝ f a.2 = 0 := hfin.mem_toFinset.1 (Finset.mem_product.1 ha).2
-      obtain ⟨δ, hδ, h1⟩ := exists_pos_ae_span_eq_top_of_value_eq ν hr hfs hf hha hhr hka
-        hkr hg hc1 h12 h23 hT hh hk hiff₀
+    · have hp : fderiv ℝ f a.1 = 0 := (hfin.mem_toFinset.1 (Finset.mem_product.1 ha).1).2
+      have hq : fderiv ℝ f a.2 = 0 := (hfin.mem_toFinset.1 (Finset.mem_product.1 ha).2).2
+      have hrpq : ((morseIndex f a.1 - morseIndex f a.2 : ℕ) : WithTop ℕ∞) + 2 ≤
+          (r : WithTop ℕ∞) := by
+        have h0 := morseIndex_le_finrank (f := f) (x := a.1)
+        generalize hm : morseIndex f a.1 - morseIndex f a.2 = m
+        have h1 : m + 2 ≤ finrank ℝ E + 2 := by omega
+        have h2 : ((m + 2 : ℕ) : ℕ∞) ≤ r := le_trans (by exact_mod_cast h1) hr
+        simpa using WithTop.coe_le_coe.2 h2
+      obtain ⟨δ, hδ, h1⟩ := exists_pos_ae_transverseAtLevel volume (r := r) hfs hf hadm
+        (Sum.rec hhr hkr) hka (fun j ↦ rfl) h23 (fun j z hz ↦ (hk j hz).1)
+        (Sum.rec (fun i z hz ↦ (mem_Iio.1 (hh i hz)).trans (hc1.trans h12))
+          fun j z hz ↦ (hk j hz).2)
         (hasNondegenerateCriticalPointsOn_iff.1 hM (mem_univ _) hp)
-        (hasNondegenerateCriticalPointsOn_iff.1 hM (mem_univ _) hq)
-        (isCompact_unstableSet_inter_level_of_isCompact_sublevel hfs2 hf hM (hcompact _)
+        (hasNondegenerateCriticalPointsOn_iff.1 hM (mem_univ _) hq) hrpq hρ
+        (fun i ↦ hband i a.2 hq)
+        (isCompact_unstableSet_inter_level_of_isCompact_sublevel hfs2 hf hM (by rwa [hpv])
           fun b hb hlt ↦ (hv b hb.fderiv_eq_zero (hpv ▸ hlt)).trans (hc1.trans (h12.trans h23)))
-        fun x hxu hx3 ↦ hslab a.1 x hp hpv hxu hx3
+        fun x hx ↦ ⟨(hslab a.1 x hp hpv hx.1 hx.2).1.2, (hslab a.1 x hp hpv hx.1 hx.2).2⟩
       exact ⟨δ, hδ, h1.mono fun s hs hsδ _ ↦ hs hsδ⟩
     · exact ⟨1, one_pos, .of_forall fun s _ h ↦ absurd h hpv⟩
   choose! δ hδ hae using hA
@@ -447,43 +590,78 @@ private theorem exists_pos_ae_forall_span_eq_top_of_value_eq (ν : Measure (Eucl
 
 /-! ### The induction over the critical values -/
 
-/-- There is one admissible `C^r` family, supported below the level `c`, with arbitrarily small
-parameters for which all pairs with source below the level `c` are transverse. -/
-private def SmallBelow (f : E → ℝ) (r : ℕ∞) (c : ℝ) : Prop :=
+/-- There is one admissible `C^r` family, supported below the level `c` and away from a band
+around every critical value, such that for almost every small parameter all pairs with source
+below the level `c` are transverse. -/
+private def AeBelow (f : E → ℝ) (r : ℕ∞) (c : ℝ) : Prop :=
   ∃ (ι : Type) (_ : Fintype ι) (h : ι → E → ℝ), (∀ i, IsAdmissiblePerturbation f (h i)) ∧
     (∀ i, ContDiff ℝ r (h i)) ∧ (∀ i, tsupport (h i) ⊆ f ⁻¹' Iio c) ∧
-    ∀ ε > 0, ∃ s : EuclideanSpace ℝ ι, ‖s‖ < ε ∧ ∀ ⦃K' : ℝ≥0⦄
+    (∃ ρ > 0, ∀ i a, fderiv ℝ f a = 0 →
+      Disjoint (tsupport (h i)) (f ⁻¹' Ioo (f a - ρ) (f a + ρ))) ∧
+    ∃ ε > 0, ∀ᵐ s ∂(volume : Measure (EuclideanSpace ℝ ι)), ‖s‖ < ε → ∀ ⦃K' : ℝ≥0⦄
       (hf' : LipschitzWith K' (∇ (perturb f h s))), TransverseBelow f (perturb f h s) hf' c
 
 /-- Below all critical values there is nothing to prove. -/
-private theorem SmallBelow.of_forall_le {r : ℕ∞} {c : ℝ}
-    (hc : ∀ a, fderiv ℝ f a = 0 → c ≤ f a) : SmallBelow f r c := by
+private theorem AeBelow.of_forall_le {r : ℕ∞} {c : ℝ}
+    (hc : ∀ a, fderiv ℝ f a = 0 → c ≤ f a) : AeBelow f r c := by
   refine ⟨Empty, inferInstance, fun i ↦ i.elim, fun i ↦ i.elim, fun i ↦ i.elim, fun i ↦ i.elim,
-    fun ε hε ↦ ⟨0, by simpa using hε, fun K' hf' p q y hp _ hpc _ ↦ ?_⟩⟩
-  rw [perturb_zero] at hp
+    ⟨1, one_pos, fun i ↦ i.elim⟩, 1, one_pos, .of_forall fun s _ K' hf' p q y hp _ hpc _ ↦ ?_⟩
+  rw [Subsingleton.elim s 0, perturb_zero] at hp
   exact absurd hpc (not_lt.2 (hc p hp.fderiv_eq_zero))
+
+omit [FiniteDimensional ℝ E] [Fintype ι] [Fintype κ] in
+/-- **A band around every critical value avoided by the new family.** If the supports of `h`
+avoid the bands of half-width `ρ₀` around the critical values, and the slab family `k` below `v`
+is supported in `c₁ < f < c₂` with no critical value in `[c, v)`, then the supports of
+`Sum.elim h k` avoid the bands of half-width `min ρ₀ (min (c₁ - c) (v - c₂))`. -/
+private theorem disjoint_tsupport_sumElim_band {c c₁ c₂ v ρ₀ : ℝ}
+    (hband₀ : ∀ i a, fderiv ℝ f a = 0 →
+      Disjoint (tsupport (h i)) (f ⁻¹' Ioo (f a - ρ₀) (f a + ρ₀)))
+    (hk : ∀ j, tsupport (k j) ⊆ f ⁻¹' Ioo c₁ c₂)
+    (hv : ∀ a, fderiv ℝ f a = 0 → f a < v → f a < c) (i : ι ⊕ κ) (a : E)
+    (ha : fderiv ℝ f a = 0) :
+    Disjoint (tsupport (Sum.elim h k i)) (f ⁻¹' Ioo (f a - min ρ₀ (min (c₁ - c) (v - c₂)))
+      (f a + min ρ₀ (min (c₁ - c) (v - c₂)))) := by
+  set ρ := min ρ₀ (min (c₁ - c) (v - c₂))
+  have hρ0 : ρ ≤ ρ₀ := min_le_left _ _
+  rcases i with i | j
+  · exact (hband₀ i a ha).mono_right (preimage_mono (Ioo_subset_Ioo (by linarith) (by linarith)))
+  · refine disjoint_left.2 fun z hz hz' ↦ ?_
+    have hz1 := hk j hz
+    simp only [mem_preimage, mem_Ioo] at hz1 hz'
+    have hρ1 : ρ ≤ c₁ - c := (min_le_right _ _).trans (min_le_left _ _)
+    have hρ2 : ρ ≤ v - c₂ := (min_le_right _ _).trans (min_le_right _ _)
+    rcases lt_or_ge (f a) v with hav | hav
+    · linarith [hv a ha hav]
+    · linarith
 
 /-- **The induction step.** If no critical value lies in `[c, v)` and every critical value below
 `c'` is below `c` or equal to `v`, the statement below the level `c` gives the statement below the
-level `c'`: add to the family the slab family below `v`. -/
-private theorem SmallBelow.step {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r)
+level `c'`: add to the family the slab family below `v`, and take the joint parameter. -/
+private theorem AeBelow.step {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r)
     (hfs : ContDiff ℝ r f) (hf : LipschitzWith K (∇ f))
     (hM : HasNondegenerateCriticalPointsOn f univ)
-    (hcompact : ∀ c : ℝ, IsCompact {z | f z ≤ c}) (hfin : {x | fderiv ℝ f x = 0}.Finite)
-    {c v c' : ℝ} (hcv : c < v) (hvc' : v ≤ c')
+    {c v c' : ℝ} (hcompact : IsCompact {z | f z ≤ v}) (hcv : c < v) (hvc' : v ≤ c')
     (hv : ∀ a, fderiv ℝ f a = 0 → f a < v → f a < c)
-    (hc' : ∀ a, fderiv ℝ f a = 0 → f a < c' → f a < c ∨ f a = v) (H : SmallBelow f r c) :
-    SmallBelow f r c' := by
-  obtain ⟨ι, _, h, hha, hhr, hh, hsmall⟩ := H
+    (hc' : ∀ a, fderiv ℝ f a = 0 → f a < c' → f a < c ∨ f a = v) (H : AeBelow f r c) :
+    AeBelow f r c' := by
+  obtain ⟨ι, _, h, hha, hhr, hh, ⟨ρ₀, hρ₀, hband₀⟩, ε₀, hε₀, hae₀⟩ := H
   have hr2 : (2 : ℕ∞) ≤ r := two_le_of_finrank_add_two_le hr
   have hfs2 : ContDiff ℝ 2 f := hfs.of_le (WithTop.coe_le_coe.2 hr2)
-  have hd : Differentiable ℝ f := hfs2.differentiable (by norm_num)
-  obtain ⟨c₁, c₂, c₃, T, n, k, hka, hc1, h12, h23, h3v, hT, hkr, hk, hslab⟩ :=
-    exists_slab_admissible_family hr2 hfs hf hM (hcompact v) hcv hv
+  -- The sublevel set at `v` contains only finitely many critical points.
+  have hfin : {x ∈ {z | f z ≤ v} | fderiv ℝ f x = 0}.Finite :=
+    (hM.mono (subset_univ _)).finite_setOfPred_fderiv_eq_zero hcompact
+      (hfs2.continuous_fderiv two_ne_zero).continuousOn
+  obtain ⟨c₁, c₂, c₃, T, n, k, hka, hc1, h12, h23, h3v, -, hkr, hk, hslab⟩ :=
+    exists_slab_admissible_family hr2 hfs hf hM hcompact hcv hv
   have hadm : ∀ i : ι ⊕ Fin n, IsAdmissiblePerturbation f (Sum.elim h k i) := Sum.rec hha hka
+  -- A band around every critical value avoided by all supports.
+  set ρ := min ρ₀ (min (c₁ - c) (v - c₂))
+  have hρ : 0 < ρ := lt_min hρ₀ (lt_min (by linarith) (by linarith))
   refine ⟨ι ⊕ Fin n, inferInstance, Sum.elim h k, hadm, Sum.rec hhr hkr, Sum.rec
     (fun i z hz ↦ (mem_Iio.1 (hh i hz)).trans (hcv.trans_le hvc'))
-    (fun j z hz ↦ (mem_Ioo.1 (hk j hz)).2.trans ((h23.trans h3v).trans_le hvc')), fun ε hε ↦ ?_⟩
+    (fun j z hz ↦ (mem_Ioo.1 (hk j hz)).2.trans ((h23.trans h3v).trans_le hvc')),
+    ⟨ρ, hρ, disjoint_tsupport_sumElim_band hband₀ hk hv⟩, ?_⟩
   -- Small parameters keep the nondegenerate critical points.
   obtain ⟨δ₀, hδ₀, hiff₀⟩ := exists_pos_forall_isNondegenerateCriticalPoint_perturb_iff
     (hfs2.of_le one_le_two) (fun i ↦ (hha i).contDiff.of_le one_le_two)
@@ -491,100 +669,182 @@ private theorem SmallBelow.step {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : 
   obtain ⟨δ₂, hδ₂, hiff₂⟩ := exists_pos_forall_isNondegenerateCriticalPoint_perturb_iff
     (hfs2.of_le one_le_two) (fun i ↦ (hadm i).contDiff.of_le one_le_two)
     (fun i ↦ (hadm i).hasCompactSupport) fun i ↦ (hadm i).disjoint
-  obtain ⟨s₀, hs₀, htr⟩ := hsmall (min (min (ε / 2) δ₀) (δ₂ / 2))
-    (lt_min (lt_min (half_pos hε) hδ₀) (half_pos hδ₂))
-  have hiff₀' := hiff₀ s₀ (hs₀.trans_le ((min_le_left _ _).trans (min_le_right _ _)))
-  obtain ⟨K₀, hg⟩ := exists_lipschitzWith_gradient_perturb hd hf (fun i ↦ (hha i).contDiff)
-    (fun i ↦ (hha i).hasCompactSupport) s₀
-  -- For almost every small parameter of the slab family, all pairs of the level `v` are transverse.
-  obtain ⟨δ₁, hδ₁, hae⟩ := exists_pos_ae_forall_span_eq_top_of_value_eq
-    (volume : Measure (EuclideanSpace ℝ (Fin n))) hr hfs hf hM hcompact hfin hha hhr hka hkr hg
-    hc1 h12 h23 hT hh hk hiff₀' hv hslab
-  -- Choose such a parameter, small.
-  obtain ⟨s₁, hs₁b, hs₁⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
-    (s := Metric.ball (0 : EuclideanSpace ℝ (Fin n)) (min δ₁ (min (ε / 2) (δ₂ / 2))))
-    (Metric.isOpen_ball.measure_pos volume (Metric.nonempty_ball.2
-      (lt_min hδ₁ (lt_min (half_pos hε) (half_pos hδ₂))))).ne' (ae_restrict_of_ae hae)
-  have hs₁n : ‖s₁‖ < min δ₁ (min (ε / 2) (δ₂ / 2)) := mem_ball_zero_iff.1 hs₁b
-  have hs' : ‖(PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 fun _ : ι ⊕ Fin n ↦ ℝ).symm
-      (WithLp.toLp 2 (s₀, s₁))‖ ≤ ‖s₀‖ + ‖s₁‖ := by
-    rw [LinearIsometryEquiv.norm_map]
-    exact WithLp.prod_norm_le_norm_fst_add_norm_snd _
-  have hs₀ε : ‖s₀‖ < ε / 2 := hs₀.trans_le ((min_le_left _ _).trans (min_le_left _ _))
-  have hs₀δ : ‖s₀‖ < δ₂ / 2 := hs₀.trans_le (min_le_right _ _)
-  have hs₁ε : ‖s₁‖ < ε / 2 := hs₁n.trans_le ((min_le_right _ _).trans (min_le_left _ _))
-  have hs₁δ : ‖s₁‖ < δ₂ / 2 := hs₁n.trans_le ((min_le_right _ _).trans (min_le_right _ _))
-  refine ⟨_, hs'.trans_lt (by linarith), ?_⟩
+  -- For almost every small joint parameter, all pairs of the level `v` are transverse.
+  obtain ⟨δ₁, hδ₁, hae⟩ := exists_pos_ae_forall_transverseAtLevel hr hfs hf hM hcompact hfin hha
+    hhr hka hkr hc1 h12 h23 hh hk hv hρ (disjoint_tsupport_sumElim_band hband₀ hk hv) hslab
+  refine ⟨min (min ε₀ δ₀) (min δ₁ δ₂), lt_min (lt_min hε₀ hδ₀) (lt_min hδ₁ hδ₂), ?_⟩
+  -- Under the projection to the lower block, preimages of Haar-null sets are Haar-null.
+  have hL : Function.Surjective ((LinearMap.fst ℝ _ _).comp
+      ((WithLp.linearEquiv 2 ℝ _).toLinearMap.comp
+        (PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 fun _ : ι ⊕ Fin n ↦ ℝ).toLinearEquiv.toLinearMap) :
+      EuclideanSpace ℝ (ι ⊕ Fin n) →ₗ[ℝ] EuclideanSpace ℝ ι) := fun s₀ ↦
+    ⟨(PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 fun _ ↦ ℝ).symm (WithLp.toLp 2 (s₀, 0)), by simp⟩
+  filter_upwards [(LinearMap.quasiMeasurePreserving_of_surjective _ hL volume volume).ae hae₀, hae]
+    with s hs₀ hs₁ hsε K' hf'
+  set e := PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 fun _ : ι ⊕ Fin n ↦ ℝ
+  have hs₀n : ‖(e s).fst‖ ≤ ‖s‖ := (WithLp.norm_fst_le (x := e s)).trans_eq (e.norm_map s)
+  have heq : perturb (perturb f h (e s).fst) k (e s).snd = perturb f (Sum.elim h k) s := by
+    rw [perturb_perturb_sumElim]
+    congr 1
+    exact e.symm_apply_apply s
+  obtain ⟨K₀, hg⟩ := exists_lipschitzWith_gradient_perturb (hfs2.differentiable (by norm_num)) hf
+    (fun i ↦ (hha i).contDiff) (fun i ↦ (hha i).hasCompactSupport) (e s).fst
   -- The perturbation by the concatenated family is the perturbation in two steps.
-  have key : ∀ (F : E → ℝ) {K' : ℝ≥0} (hF : LipschitzWith K' (∇ F)),
-      F = perturb (perturb f h s₀) k s₁ →
+  have key : ∀ (F : E → ℝ) {K₁ : ℝ≥0} (hF : LipschitzWith K₁ (∇ F)),
+      F = perturb (perturb f h (e s).fst) k (e s).snd →
       (∀ x, IsNondegenerateCriticalPoint F x ↔ IsNondegenerateCriticalPoint f x) →
+      (∀ ⦃p q : E⦄, fderiv ℝ f p = 0 → f p = v → fderiv ℝ f q = 0 → f q < c →
+        TransverseAtLevel f hf F hF p q c₃ T) →
       TransverseBelow f F hF c' := by
-    rintro F K' hF rfl hiff
-    exact TransverseBelow.step hfs2 hf hha hka hF hc1 h12 h23 h3v hh hk hv hc' hiff₀' hiff
-      (htr hg) fun p q hp hpv hq ↦ hs₁ (hs₁n.trans_le (min_le_left _ _)) (p, q)
-        (Finset.mem_product.2 ⟨hfin.mem_toFinset.2 hp, hfin.mem_toFinset.2 hq⟩) hpv hF
-  intro K' hf'
-  exact key _ hf' (perturb_perturb_sumElim f h k s₀ s₁).symm
-    (hiff₂ _ (hs'.trans_lt (by linarith)))
+    rintro F K₁ hF rfl hiff hstep
+    exact TransverseBelow.step hfs2 hf hha hka hF hc1 h12 h23 h3v hh hk hv hc'
+      (hiff₀ _ (hs₀n.trans_lt (hsε.trans_le ((min_le_left _ _).trans (min_le_right _ _)))))
+      hiff (hs₀ (hs₀n.trans_lt (hsε.trans_le ((min_le_left _ _).trans (min_le_left _ _)))) hg)
+      hstep
+  exact key _ hf' heq.symm (hiff₂ s (hsε.trans_le ((min_le_right _ _).trans (min_le_right _ _))))
+    fun p q hp hpv hq hqc ↦ hs₁ (hsε.trans_le ((min_le_right _ _).trans (min_le_left _ _))) (p, q)
+      (Finset.mem_product.2 ⟨hfin.mem_toFinset.2 ⟨hpv.le, hp⟩,
+        hfin.mem_toFinset.2 ⟨(hqc.trans hcv).le, hq⟩⟩) hpv hf'
 
 /-- The statement holds below every level, by induction on the number of critical values below
-it. -/
-private theorem smallBelow {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r)
+it, which are finitely many since the sublevel sets are compact. -/
+private theorem aeBelow {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r)
     (hfs : ContDiff ℝ r f) (hf : LipschitzWith K (∇ f))
     (hM : HasNondegenerateCriticalPointsOn f univ)
-    (hcompact : ∀ c : ℝ, IsCompact {z | f z ≤ c}) (hfin : {x | fderiv ℝ f x = 0}.Finite)
-    (c : ℝ) : SmallBelow f r c := by
+    (c : ℝ) (hcompact : IsCompact {z | f z ≤ c}) : AeBelow f r c := by
   classical
+  have hfs2 : ContDiff ℝ 2 f :=
+    hfs.of_le (WithTop.coe_le_coe.2 (two_le_of_finrank_add_two_le hr))
+  have hfin : {x ∈ {z | f z ≤ c} | fderiv ℝ f x = 0}.Finite :=
+    (hM.mono (subset_univ _)).finite_setOfPred_fderiv_eq_zero hcompact
+      (hfs2.continuous_fderiv two_ne_zero).continuousOn
+  -- The sublevel sets at lower levels are closed in `{f ≤ c}`, so compact as well.
+  have hcompact' : ∀ c' ≤ c, IsCompact {z | f z ≤ c'} := fun c' hc' ↦
+    hcompact.of_isClosed_subset (isClosed_le hfs2.continuous continuous_const)
+      fun _ hz ↦ le_trans hz hc'
   set V : Finset ℝ := hfin.toFinset.image f
-  have hmem : ∀ a, fderiv ℝ f a = 0 → f a ∈ V := fun a ha ↦
-    Finset.mem_image_of_mem f (hfin.mem_toFinset.2 ha)
-  suffices H : ∀ n : ℕ, ∀ c, (V.filter (· < c)).card ≤ n → SmallBelow f r c from H _ c le_rfl
+  have hmem : ∀ a, fderiv ℝ f a = 0 → f a ≤ c → f a ∈ V := fun a ha hac ↦
+    Finset.mem_image_of_mem f (hfin.mem_toFinset.2 ⟨hac, ha⟩)
+  suffices H : ∀ n : ℕ, ∀ c' ≤ c, (V.filter (· < c')).card ≤ n → AeBelow f r c' from
+    H _ c le_rfl le_rfl
   intro n
   induction n with
   | zero =>
-    intro c hc
-    refine SmallBelow.of_forall_le fun a ha ↦ not_lt.1 fun hlt ↦ ?_
-    have h1 : f a ∈ V.filter (· < c) := Finset.mem_filter.2 ⟨hmem a ha, hlt⟩
+    intro c' hc'c hc
+    refine AeBelow.of_forall_le fun a ha ↦ not_lt.1 fun hlt ↦ ?_
+    have h1 : f a ∈ V.filter (· < c') :=
+      Finset.mem_filter.2 ⟨hmem a ha (hlt.le.trans hc'c), hlt⟩
     rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hc)] at h1
     exact Finset.notMem_empty _ h1
   | succ n ih =>
-    intro c hc
-    by_cases hne : (V.filter (· < c)).Nonempty
-    · -- The largest critical value `v` below `c`, and a level `c₀` just below it.
+    intro c' hc'c hc
+    by_cases hne : (V.filter (· < c')).Nonempty
+    · -- The largest critical value `v` below `c'`, and a level `c₀` just below it.
       obtain ⟨-, hvc⟩ := Finset.mem_filter.1 (Finset.max'_mem _ hne)
-      obtain ⟨c₀, hc₀, hlow⟩ : ∃ c₀ < (V.filter (· < c)).max' hne,
-          ∀ w ∈ V, w < (V.filter (· < c)).max' hne → w < c₀ := by
-        generalize (V.filter (· < c)).max' hne = v
+      obtain ⟨c₀, hc₀, hlow⟩ : ∃ c₀ < (V.filter (· < c')).max' hne,
+          ∀ w ∈ V, w < (V.filter (· < c')).max' hne → w < c₀ := by
+        generalize (V.filter (· < c')).max' hne = v
         have : Nonempty {w : ℝ // w < v} := ⟨⟨v - 1, sub_one_lt v⟩⟩
         obtain ⟨M, hM⟩ := Finset.exists_le ((V.filter (· < v)).subtype (· < v))
         obtain ⟨c₀, hMc, hc₀⟩ := exists_between M.property
         exact ⟨c₀, hc₀, fun w hw hwv ↦ (Subtype.coe_le_coe.2 (hM ⟨w, hwv⟩
           (Finset.mem_subtype.2 (Finset.mem_filter.2 ⟨hw, hwv⟩)))).trans_lt hMc⟩
-      refine SmallBelow.step hr hfs hf hM hcompact hfin hc₀ hvc.le
-        (fun a ha hlt ↦ hlow _ (hmem a ha) hlt) (fun a ha hlt ↦ ?_) (ih c₀ ?_)
-      · rcases (Finset.le_max' (V.filter (· < c)) _
-          (Finset.mem_filter.2 ⟨hmem a ha, hlt⟩)).lt_or_eq with h | h
-        · exact Or.inl (hlow _ (hmem a ha) h)
+      have hmem' : ∀ a, fderiv ℝ f a = 0 → f a < c' → f a ∈ V.filter (· < c') := fun a ha hlt ↦
+        Finset.mem_filter.2 ⟨hmem a ha (hlt.le.trans hc'c), hlt⟩
+      refine AeBelow.step hr hfs hf hM (hcompact' _ (hvc.le.trans hc'c)) hc₀ hvc.le
+        (fun a ha hlt ↦ hlow _ (Finset.mem_filter.1 (hmem' a ha (hlt.trans hvc))).1 hlt)
+        (fun a ha hlt ↦ ?_) (ih c₀ ((hc₀.trans hvc).le.trans hc'c) ?_)
+      · rcases (Finset.le_max' (V.filter (· < c')) _ (hmem' a ha hlt)).lt_or_eq with h | h
+        · exact Or.inl (hlow _ (Finset.mem_filter.1 (hmem' a ha hlt)).1 h)
         · exact Or.inr h
-      · have hsub : V.filter (· < c₀) ⊂ V.filter (· < c) := by
+      · have hsub : V.filter (· < c₀) ⊂ V.filter (· < c') := by
           refine Finset.ssubset_iff_subset_ne.2 ⟨fun w hw ↦ ?_, fun heq ↦ ?_⟩
           · obtain ⟨hw1, hw2⟩ := Finset.mem_filter.1 hw
             exact Finset.mem_filter.2 ⟨hw1, hw2.trans (hc₀.trans hvc)⟩
-          · have h1 : (V.filter (· < c)).max' hne ∈ V.filter (· < c₀) := by
+          · have h1 : (V.filter (· < c')).max' hne ∈ V.filter (· < c₀) := by
               rw [heq]
               exact Finset.max'_mem _ hne
             exact lt_asymm (Finset.mem_filter.1 h1).2 hc₀
         exact Nat.le_of_lt_succ ((Finset.card_lt_card hsub).trans_le hc)
-    · exact SmallBelow.of_forall_le fun a ha ↦ not_lt.1 fun hlt ↦
-        hne ⟨f a, Finset.mem_filter.2 ⟨hmem a ha, hlt⟩⟩
+    · exact AeBelow.of_forall_le fun a ha ↦ not_lt.1 fun hlt ↦
+        hne ⟨f a, Finset.mem_filter.2 ⟨hmem a ha (hlt.le.trans hc'c), hlt⟩⟩
 
-/-- **Morse–Smale perturbations exist arbitrarily close to `f`.** Let `f` be a `C^r` function on a
+/-- **Almost every small perturbation is Morse–Smale below a level.** Let `f` be a `C^r` function
+on a finite-dimensional real inner product space `E`, with `r ≥ dim E + 2`, whose gradient is
+globally Lipschitz and whose critical points are nondegenerate, and let `c` be a level whose
+sublevel set `{f ≤ c}` is compact; `f` may have infinitely many critical points. Then there are a
+finite family `h` of admissible `C^r` perturbations of `f`, supported below the level `c`, and
+`ε > 0` such that, for almost every parameter `s` with `‖s‖ < ε`, the function `f + ∑ sᵢ hᵢ` has
+the same critical points as `f`, all of them nondegenerate, and its unstable set of `p` and stable
+set of `q` are transverse for all critical points `p` and `q` with `f p < c`. -/
+theorem exists_ae_transverse_perturb_below {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r)
+    (hfs : ContDiff ℝ r f) (hf : LipschitzWith K (∇ f))
+    (hM : HasNondegenerateCriticalPointsOn f univ)
+    (c : ℝ) (hcompact : IsCompact {z | f z ≤ c}) :
+    ∃ (ι : Type) (_ : Fintype ι) (h : ι → E → ℝ), (∀ i, IsAdmissiblePerturbation f (h i)) ∧
+      (∀ i, ContDiff ℝ r (h i)) ∧ (∀ i, tsupport (h i) ⊆ f ⁻¹' Iio c) ∧
+      ∃ ε > 0, ∀ᵐ s ∂(volume : Measure (EuclideanSpace ℝ ι)), ‖s‖ < ε →
+        (∀ x, fderiv ℝ (perturb f h s) x = 0 ↔ fderiv ℝ f x = 0) ∧
+        (∀ x, IsNondegenerateCriticalPoint (perturb f h s) x ↔
+          IsNondegenerateCriticalPoint f x) ∧
+        ∀ ⦃K' : ℝ≥0⦄ (hf' : LipschitzWith K' (∇ (perturb f h s))) ⦃p q y : E⦄,
+          IsNondegenerateCriticalPoint (perturb f h s) p →
+          IsNondegenerateCriticalPoint (perturb f h s) q → f p < c →
+          y ∈ Flow.unstableSet (negativeGradientFlow (perturb f h s) hf') p →
+          y ∈ Flow.stableSet (negativeGradientFlow (perturb f h s) hf') q →
+          Submodule.span ℝ
+              (tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow (perturb f h s) hf') p) y) ⊔
+            Submodule.span ℝ
+              (tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow (perturb f h s) hf') q) y) =
+            ⊤ := by
+  obtain ⟨ι, _, h, hha, hhr, hh, -, ε, hε, hae⟩ := aeBelow hr hfs hf hM c hcompact
+  have hfs1 : ContDiff ℝ 1 f :=
+    (hfs.of_le (WithTop.coe_le_coe.2 (two_le_of_finrank_add_two_le hr))).of_le one_le_two
+  obtain ⟨δ, hδ, hiff⟩ := exists_pos_forall_isNondegenerateCriticalPoint_perturb_iff hfs1
+    (fun i ↦ (hha i).contDiff.of_le one_le_two) (fun i ↦ (hha i).hasCompactSupport)
+    fun i ↦ (hha i).disjoint
+  obtain ⟨δ', hδ', hcrit⟩ := exists_pos_forall_fderiv_perturb_eq_zero_iff hfs1
+    (fun i ↦ (hha i).contDiff.of_le one_le_two) (fun i ↦ (hha i).hasCompactSupport)
+    fun i ↦ (hha i).disjoint
+  refine ⟨ι, inferInstance, h, hha, hhr, hh, min ε (min δ δ'), lt_min hε (lt_min hδ hδ'), ?_⟩
+  filter_upwards [hae] with s htr hs
+  refine ⟨hcrit s (hs.trans_le ((min_le_right _ _).trans (min_le_right _ _))),
+    hiff s (hs.trans_le ((min_le_right _ _).trans (min_le_left _ _))),
+    fun K' hf' p q y hp hq hpc hyu hys ↦ ?_⟩
+  exact htr (hs.trans_le (min_le_left _ _)) hf' hp hq hpc ⟨hyu, hys⟩
+
+/-- **Almost every small perturbation is Morse–Smale.** Let `f` be a `C^r` function on a
 finite-dimensional real inner product space `E`, with `r ≥ dim E + 2`, whose gradient is globally
 Lipschitz, whose critical points are nondegenerate and finite in number, and whose sublevel sets
-are compact. Then there is a finite family `h` of admissible `C^r` perturbations of `f` such that,
-for parameters `s` arbitrarily close to `0`, the function `f + ∑ sᵢ hᵢ` has the same critical
-points as `f`, all of them nondegenerate, and satisfies the Morse–Smale condition. -/
+are compact. Then there are a finite family `h` of admissible `C^r` perturbations of `f` and
+`ε > 0` such that, for almost every parameter `s` with `‖s‖ < ε`, the function `f + ∑ sᵢ hᵢ` has
+the same critical points as `f`, all of them nondegenerate, and satisfies the Morse–Smale
+condition. -/
+theorem exists_ae_isMorseSmale_perturb {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r)
+    (hfs : ContDiff ℝ r f) (hf : LipschitzWith K (∇ f))
+    (hM : HasNondegenerateCriticalPointsOn f univ)
+    (hcompact : ∀ c : ℝ, IsCompact {z | f z ≤ c}) (hfin : {x | fderiv ℝ f x = 0}.Finite) :
+    ∃ (ι : Type) (_ : Fintype ι) (h : ι → E → ℝ), (∀ i, IsAdmissiblePerturbation f (h i)) ∧
+      (∀ i, ContDiff ℝ r (h i)) ∧ ∃ ε > 0, ∀ᵐ s ∂(volume : Measure (EuclideanSpace ℝ ι)),
+        ‖s‖ < ε → (∀ x, fderiv ℝ (perturb f h s) x = 0 ↔ fderiv ℝ f x = 0) ∧
+        (∀ x, IsNondegenerateCriticalPoint (perturb f h s) x ↔
+          IsNondegenerateCriticalPoint f x) ∧
+        ∀ ⦃K' : ℝ≥0⦄ (hf' : LipschitzWith K' (∇ (perturb f h s))),
+          IsMorseSmale (perturb f h s) hf' := by
+  -- All critical values lie below some level `M + 1`.
+  obtain ⟨M, hMub⟩ := (hfin.image f).bddAbove
+  obtain ⟨ι, _, h, hha, hhr, -, ε, hε, hae⟩ :=
+    exists_ae_transverse_perturb_below hr hfs hf hM (M + 1) (hcompact (M + 1))
+  refine ⟨ι, inferInstance, h, hha, hhr, ε, hε, ?_⟩
+  filter_upwards [hae] with s hs hsε
+  obtain ⟨hcrit, hiff, htr⟩ := hs hsε
+  refine ⟨hcrit, hiff, fun K' hf' ↦ .of_forall fun p q y hp hq hy ↦ htr hf' hp hq ?_ hy.1 hy.2⟩
+  exact (hMub (mem_image_of_mem f ((hiff p).1 hp).fderiv_eq_zero)).trans_lt (lt_add_one M)
+
+/-- **Morse–Smale perturbations exist arbitrarily close to `f`.** In the setting of
+`exists_ae_isMorseSmale_perturb`, there is a finite family `h` of admissible `C^r` perturbations of
+`f` such that, for parameters `s` arbitrarily close to `0`, the function `f + ∑ sᵢ hᵢ` has the same
+critical points as `f`, all of them nondegenerate, and satisfies the Morse–Smale condition. -/
 theorem exists_isMorseSmale_perturb {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ r)
     (hfs : ContDiff ℝ r f) (hf : LipschitzWith K (∇ f))
     (hM : HasNondegenerateCriticalPointsOn f univ)
@@ -596,23 +856,14 @@ theorem exists_isMorseSmale_perturb {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ
           IsNondegenerateCriticalPoint f x) ∧
         ∀ ⦃K' : ℝ≥0⦄ (hf' : LipschitzWith K' (∇ (perturb f h s))),
           IsMorseSmale (perturb f h s) hf' := by
-  obtain ⟨M, hMub⟩ := (hfin.image f).bddAbove
-  obtain ⟨ι, _, h, hha, hhr, -, hsmall⟩ := smallBelow hr hfs hf hM hcompact hfin (M + 1)
-  have hfs1 : ContDiff ℝ 1 f :=
-    (hfs.of_le (WithTop.coe_le_coe.2 (two_le_of_finrank_add_two_le hr))).of_le one_le_two
-  obtain ⟨δ, hδ, hiff⟩ := exists_pos_forall_isNondegenerateCriticalPoint_perturb_iff hfs1
-    (fun i ↦ (hha i).contDiff.of_le one_le_two) (fun i ↦ (hha i).hasCompactSupport)
-    fun i ↦ (hha i).disjoint
-  obtain ⟨δ', hδ', hcrit⟩ := exists_pos_forall_fderiv_perturb_eq_zero_iff hfs1
-    (fun i ↦ (hha i).contDiff.of_le one_le_two) (fun i ↦ (hha i).hasCompactSupport)
-    fun i ↦ (hha i).disjoint
+  obtain ⟨ι, _, h, hha, hhr, ε₀, hε₀, hae⟩ :=
+    exists_ae_isMorseSmale_perturb hr hfs hf hM hcompact hfin
   refine ⟨ι, inferInstance, h, hha, hhr, fun ε hε ↦ ?_⟩
-  obtain ⟨s, hs, htr⟩ := hsmall (min ε (min δ δ')) (lt_min hε (lt_min hδ hδ'))
-  have hiff' := hiff s (hs.trans_le ((min_le_right _ _).trans (min_le_left _ _)))
-  refine ⟨s, hs.trans_le (min_le_left _ _),
-    hcrit s (hs.trans_le ((min_le_right _ _).trans (min_le_right _ _))), hiff',
-    fun K' hf' ↦ .of_forall fun p q y hp hq hy ↦ ?_⟩
-  exact htr hf' hp hq
-    ((hMub (mem_image_of_mem f ((hiff' p).1 hp).fderiv_eq_zero)).trans_lt (lt_add_one M)) hy
+  obtain ⟨s, hsb, hs⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
+    (s := Metric.ball (0 : EuclideanSpace ℝ ι) (min ε ε₀))
+    (Metric.isOpen_ball.measure_pos volume (Metric.nonempty_ball.2 (lt_min hε hε₀))).ne'
+    (ae_restrict_of_ae hae)
+  have hsn : ‖s‖ < min ε ε₀ := mem_ball_zero_iff.1 hsb
+  exact ⟨s, hsn.trans_le (min_le_left _ _), hs (hsn.trans_le (min_le_right _ _))⟩
 
 end TauCeti

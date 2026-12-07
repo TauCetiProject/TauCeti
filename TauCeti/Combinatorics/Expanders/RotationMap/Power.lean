@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Data.Fin.Tuple.Basic
+public import TauCeti.Combinatorics.Expanders.RotationMap.Basic
 
 import TauCeti.Data.Fin.Tuple.Basic
 
@@ -18,8 +19,9 @@ Its `t`-th power follows a tuple of `t` outgoing ports and returns the arrival p
 reverse order. When the original rotation map is involutive, that tuple retraces the walk.
 
 Summing or averaging an endpoint function over the port tuples amounts to iterating the
-corresponding one-step operation. These formulas give the walk computations behind powers
-of adjacency-count and normalized adjacency matrices.
+corresponding one-step operation. Using the matrices from `RotationMap.Basic`,
+`adjCount_rotationPower` and `normAdj_rotationPower` identify the adjacency-count and normalized
+adjacency matrices of a walk with powers of the respective one-step matrices.
 
 ## References
 
@@ -30,7 +32,7 @@ of adjacency-count and normalized adjacency matrices.
 
 public section
 
-open scoped BigOperators
+open scoped BigOperators Matrix
 
 namespace TauCeti
 
@@ -121,5 +123,31 @@ theorem expect_rotationPower_fst {A : Type*} [AddCommMonoid A] [Module ℚ≥0 A
       ← Finset.univ_product_univ,
       Finset.expect_product, Function.iterate_succ_apply']
     simp only [Fin.consEquiv_apply, rotationPower_succ, Fin.cons_zero, Fin.tail_cons, ih]
+
+/-- Counting walks of length `t` gives the `t`-th power of the adjacency-count matrix,
+including the identity at `t = 0` (Reingold–Vadhan–Wigderson, §2.3). -/
+theorem adjCount_rotationPower [DecidableEq V] [Fintype V] [Fintype P] (t : ℕ) :
+    adjCount (rotationPower R t) = adjCount R ^ t := by
+  have hwalk (n : ℕ) (g : V → ℕ) :
+      ((fun (f : V → ℕ) v ↦ ∑ i : P, f (R (v, i)).1)^[n] g) = adjCount R ^ n *ᵥ g := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have hcast : (Nat.cast : ℕ → ℕ) = id := funext Nat.cast_id
+      rw [Function.iterate_succ_apply', ← adjCount_mulVec R, hcast, Matrix.map_id]
+      rw [ih, Matrix.mulVec_mulVec, pow_succ']
+  ext v w
+  have h := sum_rotationPower_fst R t (Pi.single w (1 : ℕ)) v
+  rw [hwalk, Matrix.mulVec_single_one, Matrix.col_apply] at h
+  simpa only [Pi.single_apply, Finset.sum_boole, Nat.cast_id, adjCount_apply] using h
+
+/-- The normalized adjacency matrix of `rotationPower R t` is the `t`-th power of
+`normAdj R`, even when the port type is empty. -/
+theorem normAdj_rotationPower [DecidableEq V] [Fintype V] [Fintype P] (t : ℕ) :
+    normAdj (rotationPower R t) = normAdj R ^ t := by
+  have hcard : (Fintype.card (Fin t → P) : ℝ)⁻¹ = ((Fintype.card P : ℝ)⁻¹) ^ t := by
+    rw [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, inv_pow]
+  rw [normAdj_eq_inv_card_smul_map_adjCount, normAdj_eq_inv_card_smul_map_adjCount R]
+  rw [adjCount_rotationPower, hcard, smul_pow, ← Nat.coe_castRingHom, Matrix.map_pow]
 
 end TauCeti

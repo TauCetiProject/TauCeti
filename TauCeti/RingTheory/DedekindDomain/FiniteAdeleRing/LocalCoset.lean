@@ -20,6 +20,9 @@ restricted product of the local cosets `y_v + t_v O_v`
 all but finitely many places `v` (`IsDedekindDomain.FiniteAdeleRing.eventually_localCoset_eq`).
 So the indicator of `y + t Ô` is the finite product `∏ᶠ v, 1_{y_v + t_v O_v} (x_v)`
 (`IsDedekindDomain.FiniteAdeleRing.indicator_finiteAdelicIdeal_sub_eq_finprod`).
+The indicator of each local coset is locally constant, with compact support when `O_v` is
+compact (`IsDedekindDomain.FiniteAdeleRing.isLocallyConstant_indicator_localCoset`,
+`IsDedekindDomain.FiniteAdeleRing.hasCompactSupport_indicator_localCoset`).
 
 For a family of cosets indexed by a finite type `ι`, the product over `i` of their indicators is
 the product over the places `v` of the indicators of the boxes `∏ᵢ (yᵢ,v + tᵢ,v O_v)` in `K_v^ι`
@@ -93,6 +96,21 @@ theorem isCompact_localCoset (t : 𝔸ᶠ[R, K]ˣ) (y : 𝔸ᶠ[R, K]) (v : Heig
   let h := (Homeomorph.subRight (y v)).trans
     (Homeomorph.mulLeft₀ ((t : 𝔸ᶠ[R, K]) v)⁻¹ (inv_ne_zero (coe_units_apply_ne_zero t v)))
   exact h.isCompact_preimage.mpr (isCompact_iff_compactSpace.mpr ‹_›)
+
+/-- The indicator of the local coset `y_v + t_v O_v` is locally constant. -/
+theorem isLocallyConstant_indicator_localCoset {M : Type*} [Zero M] [One M]
+    (t : 𝔸ᶠ[R, K]ˣ) (y : 𝔸ᶠ[R, K]) (v : HeightOneSpectrum R) :
+    IsLocallyConstant ((localCoset t y v).indicator (1 : v.adicCompletion K → M)) :=
+  ((LocallyConstant.const _ (1 : M)).indicator
+    ⟨isClosed_localCoset t y v, isOpen_localCoset t y v⟩).isLocallyConstant
+
+/-- The indicator of the local coset `y_v + t_v O_v` has compact support when `O_v` is
+compact. -/
+theorem hasCompactSupport_indicator_localCoset {M : Type*} [Zero M] [One M]
+    (t : 𝔸ᶠ[R, K]ˣ) (y : 𝔸ᶠ[R, K]) (v : HeightOneSpectrum R)
+    [CompactSpace (v.adicCompletionIntegers K)] :
+    HasCompactSupport ((localCoset t y v).indicator (1 : v.adicCompletion K → M)) :=
+  .intro (isCompact_localCoset t y v) fun _ hx ↦ indicator_of_notMem hx _
 
 /-- At each finite adele `x`, the local factors `1_{y_v + t_v O_v} (x_v)` are `1` at all but
 finitely many places. -/

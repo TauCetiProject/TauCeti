@@ -57,14 +57,14 @@ theorem W1p.setIntegral_value_mul_inner_gradient_add_setIntegral_inner_gradient_
     (Lp.memLp (W1p.value w)).smul hσ
   -- Both sides are continuous in `φ ∈ H¹(Ω)`, so it suffices to take `φ` a test function, for which
   -- the product `w φ` does lie in `H¹₀(Ω)`.
-  set L : W1p mu Omega 2 →L[ℝ] ℝ := (innerSL ℝ (hF.toLp _)).comp W1p.gradientL +
-    (innerSL ℝ ((hσg w).toLp _)).comp W1p.valueL
+  set L : W1p mu Omega 2 →L[ℝ] ℝ := (innerSL ℝ (hF.toLp _)).comp W1p.gradient +
+    (innerSL ℝ ((hσg w).toLp _)).comp W1p.value
   have hL : ∀ φ : W1p mu Omega 2, L φ =
       ∫ x in Omega, W1p.value w x * ⟪σ x, W1p.gradient φ x⟫_ℝ ∂mu +
         ∫ x in Omega, ⟪σ x, W1p.gradient w x⟫_ℝ * W1p.value φ x ∂mu := by
     intro φ
     simp only [L, add_apply, ContinuousLinearMap.comp_apply,
-      innerSL_apply_apply, W1p.gradientL_apply, W1p.valueL_apply, L2.inner_def]
+      innerSL_apply_apply, L2.inner_def]
     congr 1
     · refine integral_congr_ae ?_
       filter_upwards [hF.coeFn_toLp] with x hx

@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.FrameChange
+public import TauCeti.Analysis.Fredholm.DeterminantLine.Involution.Complex
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DeterminantSign
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Translation
 
 /-!
-# Anti-invariant frames and the deck translation of a torus
+# Anti-invariant frames, the deck translation of a torus and determinant signs
 
 Let `C' = ℂ ⧸ Λ'` be a torus and `a ∈ C'` with `a + a = 0`, so that translation `τ_a : x ↦ a + x`
 is an involution of `C'`. This is the situation of the double cover `C' → C = ℂ ⧸ Λ` cut out by a
@@ -39,17 +40,35 @@ isomorphically onto the `-1`-eigenspaces (`ContinuousLinearEquiv.restrictEigensp
 **The operator in the new frame.** With `ν' = ν + ∂bar e / e` and `μ' = μ conj e / e`, the
 operator `D'` with coefficients `ν'` and `μ'` satisfies `D ∘ e = e ∘ D'`
 (`TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv`), and it commutes with the deck
-involution as well (`TauCeti.torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_frame`).
+involution as well (`TauCeti.torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_frame`): its
+coefficients are invariant under `τ_a` (`TauCeti.apply_add_eq_of_eq_add_dbarFunction_div`,
+`TauCeti.apply_add_eq_of_eq_mul_conj_div`), since `∂bar` commutes with translations
+(`TauCeti.SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_comp_add_left`).
 Multiplication by `e` commutes with multiplication by `i` and conjugates the complex-linear parts
-`∂bar + ν'` and `∂bar + ν` too. These supply the hypotheses of
-`IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq`,
-which identifies the sign of `D₋` with the sign of the restriction `D'₊` of `D'` to the
-`1`-eigenspaces. Instantiating that theorem on the torus realizations is not stated here.
+`∂bar + ν'` and `∂bar + ν` too.
+
+**The determinant sign.** For `1 < p < ∞` the realization of a normal operator with
+`τ_a`-invariant coefficients restricts to its deck-invariant part `D₊`, between the
+`τ_a`-invariant sections and `(0,1)`-forms, whose canonical orientation has the determinant sign
+`TauCeti.torusDeckDetLineSign`. The determinant sign of `D` is the product of those of `D₊` and of
+the deck-invariant part `D'₊` of the operator in an anti-invariant frame
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_mul`): the sign of `D` is the product of
+the signs of its parts on the `1`- and `-1`-eigenspaces of the deck involution, and multiplication
+by `e` carries `D'₊` to the part of `D` on the `-1`-eigenspaces
+(`IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul_of_anticomm`).
 
 On the double cover, with `e` the phase frame of a lift of `ι`, the `1`-eigenspaces consist of the
 sections and forms pulled back from `C`, and `D'` is the pullback of the operator on `C` twisted by
-`ι` in its phase frame. The comparison of `D'₊` with the twisted operator on `C`, and of `D₊` with
-`D`, through the pullback along the covering map, is not made here.
+`ι` in its phase frame. The comparison of `D₊` with `D` on `C`, and of `D'₊` with the twisted
+operator on `C`, through the pullback along the covering map, is made in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`: there the sign of the normal
+operator of the double cover is the product of the untwisted and the `ι`-twisted signs of `C`
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker`).
+
+## Main definitions
+
+* `TauCeti.torusDeckDetLineSign`: the determinant sign of the deck-invariant part of the
+  normal operator of a torus.
 
 ## Main results
 
@@ -58,6 +77,9 @@ sections and forms pulled back from `C`, and `D'` is the pullback of the operato
   anti-invariant frame anticommutes with the deck involution on sections and on `(0,1)`-forms.
 * `TauCeti.torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_frame`: the operator in an
   anti-invariant frame commutes with the deck involution.
+* `TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_mul`: the determinant sign of the
+  normal operator is the product of the determinant signs of the deck-invariant parts of the
+  operator and of the operator in an anti-invariant frame.
 
 ## References
 
@@ -193,5 +215,128 @@ theorem torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_frame
     _root_.neg_neg]
 
 end Operator
+
+/-! ### Determinant signs along the deck eigenspaces -/
+
+section Sign
+
+variable {ν μ ν' μ' e : ℂ ⧸ Λ → ℂ} {a : ℂ ⧸ Λ}
+  (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
+
+/-- The **determinant sign of the deck-invariant part** of the normal operator of a torus. Let
+`a + a = 0` and let the coefficients of `D = ∂bar + ν + μ conj` be invariant under the translation
+`τ_a`. For `1 < p < ∞` the realization `D : W^{1,p} → Lᵖ` commutes with the pullbacks along `τ_a`
+(`TauCeti.torusCauchyRiemannSobolevL_comp_compDiffeomorphL`), which are involutions, so it
+restricts to an operator `D₊` between the `τ_a`-invariant sections and `(0,1)`-forms. This is the
+determinant sign of the canonical orientation of `D₊`, built from the restriction of the
+complex-linear realization of `∂bar + ν`
+(`TauCeti.IsComplexLinearMap.restrictEigenspaceOneDetLineSign`). On the double cover of a torus,
+with `τ_a` the deck transformation, `D₊` is the part of `D` on the sections and forms invariant
+under the deck transformation. -/
+@[expose]
+def torusDeckDetLineSign (ha : a + a = 0) (hνa : ∀ x, ν (a + x) = ν x)
+    (hμa : ∀ x, μ (a + x) = μ x) (hp : 1 < p) (hp_top : p ≠ ⊤) : SignType :=
+  (isComplexLinearMap_torusCauchyRiemannSobolevL A hν p).restrictEigenspaceOneDetLineSign
+    (SobolevSection.compDiffeomorphL_constVAdd_involutive A volume p 1 ha)
+    (torusZeroOneTranslateL_involutive A p 0 ha)
+    (fun _ ↦ SobolevSection.compDiffeomorphL_almostComplexStructure _)
+    (torusZeroOneTranslateL_almostComplexStructure a)
+    (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
+    (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
+    (torusCauchyRiemannSobolevL_comp_compDiffeomorphL hν contMDiff_const hνa (fun _ ↦ rfl) hp_top)
+    (torusCauchyRiemannSobolevL_comp_compDiffeomorphL hν hμ hνa hμa hp_top)
+
+/-- **The first coefficient in an anti-invariant frame is invariant.** If `ν` is invariant under
+`τ_a` and `e (a + x) = -e x`, then so is `ν' = ν + ∂bar e / e`. -/
+theorem apply_add_eq_of_eq_add_dbarFunction_div (hνa : ∀ x, ν (a + x) = ν x)
+    (hea : ∀ x, e (a + x) = -e x)
+    (hν' : ∀ x, ν' x = ν x + (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction e x (1 : ℂ) / e x)
+    (x : ℂ ⧸ Λ) : ν' (a + x) = ν' x := by
+  have h : (fun y ↦ e (a + y)) = -e := funext fun y ↦ by simp [hea]
+  have hd : (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction e (a + x) (1 : ℂ) =
+      -(ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction e x (1 : ℂ) := by
+    rw [← dbarFunction_ofComplexManifold_comp_add_left, h, dbarFunction_neg]
+    -- `(-L) 1 = -(L 1)` for a continuous linear map `L`, by definition of its negation.
+    rfl
+  rw [hν', hν', hνa, hea, hd, neg_div_neg_eq]
+
+omit [DiscreteTopology Λ] in
+/-- **The second coefficient in an anti-invariant frame is invariant.** If `μ` is invariant under
+`τ_a` and `e (a + x) = -e x`, then so is `μ' = μ conj e / e`. -/
+theorem apply_add_eq_of_eq_mul_conj_div (hμa : ∀ x, μ (a + x) = μ x)
+    (hea : ∀ x, e (a + x) = -e x) (hμ' : ∀ x, μ' x = μ x * conj (e x) / e x) (x : ℂ ⧸ Λ) :
+    μ' (a + x) = μ' x := by
+  rw [hμ', hμ', hμa, hea, map_neg, mul_neg, neg_div_neg_eq]
+
+variable (hν's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
+  (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e) (he₀ : ∀ x, e x ≠ 0)
+
+include he he₀ in
+/-- **The determinant sign splits along the deck eigenspaces.** Let `a + a = 0`, let the
+coefficients of `D = ∂bar + ν + μ conj` be invariant under the translation `τ_a`, and let `e` be a
+smooth nowhere vanishing function with `e (a + x) = -e x`, in which `D` has the coefficients
+`ν' = ν + ∂bar e / e` and `μ' = μ conj e / e` of an operator `D'`. For `1 < p < ∞` the determinant
+sign of `D` is the product of the determinant signs of the deck-invariant parts `D₊` and `D'₊` of
+`D` and `D'` (`TauCeti.torusDeckDetLineSign`).
+
+The sign of `D` is the product of the signs of its parts on the `1`- and `-1`-eigenspaces of the
+deck involution, and multiplication by `e`, which anticommutes with the involution and conjugates
+`D'` to `D`, carries the `1`-eigenspace part of `D'` to the `-1`-eigenspace part of `D`
+(`IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul_of_anticomm`). On the double
+cover of a torus, with `e` the phase frame of the covering sign character, this writes the
+determinant sign of the cover as the product of two signs of operators on invariant sections. -/
+theorem detLineSign_torusCanonicalDetLineOrientation_eq_mul (ha : a + a = 0)
+    (hνa : ∀ x, ν (a + x) = ν x) (hμa : ∀ x, μ (a + x) = μ x) (hea : ∀ x, e (a + x) = -e x)
+    (hν' : ∀ x, ν' x = ν x + (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction e x (1 : ℂ) / e x)
+    (hμ' : ∀ x, μ' x = μ x * conj (e x) / e x) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign =
+      torusDeckDetLineSign A hν hμ ha hνa hμa hp hp_top *
+        torusDeckDetLineSign A hν's hμ's ha (apply_add_eq_of_eq_add_dbarFunction_div hνa hea hν')
+          (apply_add_eq_of_eq_mul_conj_div hμa hea hμ') hp hp_top := by
+  -- The two sides are those of the abstract statement, by `torusCanonicalDetLineOrientation_def`
+  -- and the definition of `torusDeckDetLineSign`, which `exact` unfolds. They are matched by
+  -- `Eq.trans` rather than by rewriting, which would recheck the large realizations in the motive,
+  -- and the operators, involutions and frames of the abstract statement are named, to spare the
+  -- elaborator inferring them.
+  refine (congrArg Module.Ray.detLineSign
+    (torusCanonicalDetLineOrientation_def A hν hμ hp hp_top)).trans ?_
+  exact IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul_of_anticomm
+    (J := SobolevSection.almostComplexStructure A volume p 1)
+    (J' := zeroOneSobolevSections.almostComplexStructure A volume p 0)
+    (σE := SobolevSection.compDiffeomorphL A A (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p 1)
+    (σF := torusZeroOneTranslateL A p 0 a)
+    (A := torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p)
+    (B := torusCauchyRiemannSobolevL A hν hμ p)
+    (A' := torusCauchyRiemannSobolevL A hν's (μ := fun _ ↦ 0) contMDiff_const p)
+    (B' := torusCauchyRiemannSobolevL A hν's hμ's p)
+    (g := torusFrameSobolevEquiv A p he he₀) (g' := torusFrameZeroOneEquiv A p he he₀)
+    (SobolevSection.compDiffeomorphL_constVAdd_involutive A volume p 1 ha)
+    (torusZeroOneTranslateL_involutive A p 0 ha)
+    (fun _ ↦ SobolevSection.compDiffeomorphL_almostComplexStructure _)
+    (torusZeroOneTranslateL_almostComplexStructure a)
+    (isComplexLinearMap_torusCauchyRiemannSobolevL A hν p)
+    (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
+    (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
+    (torusCauchyRiemannSobolevL_comp_compDiffeomorphL hν contMDiff_const hνa (fun _ ↦ rfl) hp_top)
+    (torusCauchyRiemannSobolevL_comp_compDiffeomorphL hν hμ hνa hμa hp_top)
+    (isComplexLinearMap_torusCauchyRiemannSobolevL A hν's p)
+    (isFredholm_torusCauchyRiemannSobolevL A hν's contMDiff_const p hp hp_top)
+    (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν's p hμ's hp_top)
+    (torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_frame (μ := fun _ ↦ 0)
+      (μ' := fun _ ↦ 0) hν contMDiff_const hν's contMDiff_const he he₀ hνa (fun _ ↦ rfl) hea hν'
+      (fun x ↦ by simp) hp_top)
+    (torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_frame hν hμ hν's hμ's he he₀ hνa hμa hea
+      hν' hμ' hp_top)
+    (compDiffeomorphL_constVAdd_comp_torusFrameSobolevEquiv A p he he₀ hea)
+    (torusZeroOneTranslateL_comp_torusFrameZeroOneEquiv A p he he₀ hea)
+    (torusFrameSobolevEquiv_almostComplexStructure he he₀)
+    (torusFrameZeroOneEquiv_almostComplexStructure he he₀)
+    (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν contMDiff_const hν's
+      contMDiff_const he he₀ hν' (fun x ↦ by rw [zero_mul, zero_div]) hp_top)
+    (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν hμ hν's hμ's he he₀ hν' hμ'
+      hp_top)
+
+end Sign
 
 end TauCeti

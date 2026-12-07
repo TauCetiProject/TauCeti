@@ -174,6 +174,16 @@ theorem cast_mem_span_image_youngRowSymmetrizer_iff (q : Rˣ) {m n : ℕ} (h : m
   obtain rfl := Set.image_injective.mpr (fun _ _ ↦ Nat.Partition.ext) hs
   rw [AlgEquiv.cast_apply, cast_eq]
 
+/-- Transport along an equality `m = n` of strand counts sends the Young `q`-symmetrizer of a
+partition of `m` to that of the partition of `n` with the same parts. -/
+theorem cast_youngRowSymmetrizer (q : Rˣ) {m n : ℕ} (h : m = n) {μ : m.Partition}
+    {ν : n.Partition} (hμν : μ.parts = ν.parts) :
+    AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h (youngRowSymmetrizer q μ) =
+      youngRowSymmetrizer q ν := by
+  subst h
+  obtain rfl := Nat.Partition.ext hμν
+  rw [AlgEquiv.cast_apply, cast_eq]
+
 open scoped Classical in
 /-- The PBW coefficient of `w` in `youngRowSymmetrizer q μ` is `q ^ ℓ(w)` on `youngSubgroup μ` and
 `0` outside it. -/

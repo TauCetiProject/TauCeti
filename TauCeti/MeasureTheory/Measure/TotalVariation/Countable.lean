@@ -37,6 +37,9 @@ probability measures is at most two, not one.
 * `MeasureTheory.tvDist_sq_le_card_mul_sum_sq`: on a finite type, the Cauchy–Schwarz bound of the
   squared total variation distance by the cardinality times the squared ℓ² distance of the
   singleton masses;
+* `MeasureTheory.tvDist_sq_le_measureReal_univ_mul_sum_sq_div`: on a finite type, the bound of the
+  squared total variation distance by the total mass of `ν` times the chi-squared sum
+  `Σ_x (μ {x} - ν {x}) ^ 2 / ν {x}`, when `ν` charges every point;
 * `MeasureTheory.tendsto_tvDist_of_tendsto_measureReal_singleton`: on a finite type, convergence
   of every singleton mass gives convergence in total variation;
 * `MeasureTheory.measureReal_singleton_false`: on `Bool`, the mass at `false` is the total mass
@@ -109,6 +112,18 @@ theorem tvDist_sq_le_card_mul_sum_sq {α : Type*} [MeasurableSpace α] [Fintype 
   rw [tvDist_eq_tsum_abs_singleton, tsum_fintype]
   simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ)
     (f := fun x => |μ.real {x} - ν.real {x}|)
+
+/-- On a finite type, if `ν` charges every point, the squared total variation distance is at most
+the total mass of `ν` times the chi-squared sum `Σ_x (μ {x} - ν {x}) ^ 2 / ν {x}`. -/
+theorem tvDist_sq_le_measureReal_univ_mul_sum_sq_div {α : Type*} [MeasurableSpace α] [Fintype α]
+    [MeasurableSingletonClass α] (μ ν : Measure α) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (hν : ∀ x, ν {x} ≠ 0) :
+    tvDist μ ν ^ 2 ≤ ν.real Set.univ * ∑ x, (μ.real {x} - ν.real {x}) ^ 2 / ν.real {x} := by
+  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype, ← Finset.coe_univ,
+    ← sum_measureReal_singleton]
+  refine Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun _ _ => measureReal_nonneg)
+    (fun _ _ => div_nonneg (sq_nonneg _) measureReal_nonneg) fun x _ => ?_
+  rw [sq_abs, mul_div_cancel₀ _ ((measureReal_ne_zero_iff).2 (hν x))]
 
 open Filter Topology in
 /-- On a finite space, a family of finite measures converges in total variation to a finite

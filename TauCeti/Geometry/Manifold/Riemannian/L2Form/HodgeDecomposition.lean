@@ -159,6 +159,13 @@ theorem isClosed_harmonicSpace (o : Manifold.Orientation I M (Fin m))
     IsClosed (harmonicSpace o hkl : Set (L2Form I M (k + 1))) :=
   LinearPMap.isClosed_harmonicSpace (dense_domain_toL2Operator _) (isClosed_weakExtDeriv o hkl)
 
+/-- The harmonic space is closed in the Hilbert space `L²Ωᵏ⁺¹(M)`, so it has an orthogonal
+projection. -/
+instance hasOrthogonalProjection_harmonicSpace (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + 1 + l = m) : (harmonicSpace o hkl).HasOrthogonalProjection :=
+  have := (isClosed_harmonicSpace o hkl).completeSpace_coe
+  inferInstance
+
 /-- The closure of the exterior derivatives of compactly supported smooth forms is orthogonal to
 the harmonic space. -/
 theorem isOrtho_topologicalClosure_range_mextDerivₗ_harmonicSpace

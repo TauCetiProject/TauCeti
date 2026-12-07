@@ -89,6 +89,10 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   (`TauCeti.finrank_orbitTangent_fundamental_smul`) and the fundamental vector fields span
   `T_{g • x} M` exactly when they span `T_x M`
   (`TauCeti.orbitTangent_fundamental_smul_eq_top_iff`).
+* `TauCeti.orbitTangent_fundamental_eq_map`,
+  `TauCeti.isotropy_fundamental_eq_of_apply_fundamental_eq`: a linear map `A : T_x M → T_y N`
+  sending each `ξ_M(x)` to `ξ_N(y)` carries `𝔤 · x` onto `𝔤 · y`, and if it is injective, `x` and
+  `y` have the same isotropy algebra.
 * `TauCeti.tangentRepresentation_mem_orbitTangent_fundamental`: the tangent representation of the
   stabilizer of `x` preserves the orbit tangent space `𝔤 · x`.
 * `TauCeti.InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff`: `ξ_M` vanishes identically
@@ -853,6 +857,18 @@ theorem isotropy_fundamental_eq_of_map_smul (hφ : MDifferentiableAt I' J φ x)
     ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).mdifferentiableAt
       (by simp)) hφx, hξ, map_zero]
 
+/-- **Isotropy algebras under a linear map matching the orbit directions.** An injective linear
+map `A : T_x M → T_y N` sending each orbit direction `ξ_M(x)` to `ξ_N(y)` shows that `x` and `y`
+have the same isotropy algebra. -/
+theorem isotropy_fundamental_eq_of_apply_fundamental_eq {y : N}
+    {A : TangentSpace I' x →L[ℝ] TangentSpace J y} (hA : Function.Injective A)
+    (hAG : ∀ ξ : GroupLieAlgebra I G, A (InfinitesimalAction.fundamental I G I' M ξ x) =
+      InfinitesimalAction.fundamental I G J N ξ y) :
+    (InfinitesimalAction.fundamental I G J N).isotropy y =
+      (InfinitesimalAction.fundamental I G I' M).isotropy x := by
+  ext ξ
+  simp only [InfinitesimalAction.mem_isotropy_iff, ← hAG, map_eq_zero_iff A hA]
+
 end Equivariant
 
 section Homomorphism
@@ -953,6 +969,27 @@ theorem orbitTangent_fundamental_smul_eq_top_iff (g : G) (x : M) :
     (Diffeomorph.smul I I' 1 g).isInvertible_mfderiv one_ne_zero
   rw [orbitTangent_fundamental_smul, ← he]
   exact Submodule.map_eq_top_iff (e := e.toLinearEquiv)
+
+section LinearMap
+
+variable {F HN : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [TopologicalSpace HN] {J : ModelWithCorners ℝ F HN} {N : Type*} [TopologicalSpace N]
+  [ChartedSpace HN N] [IsManifold J ∞ N] [MulAction G N] [ContMDiffSMul I J ∞ G N]
+
+/-- **Orbit tangent spaces under a linear map matching the orbit directions.** A linear map
+`A : T_x M → T_y N` sending each orbit direction `ξ_M(x)` to `ξ_N(y)` carries the orbit tangent
+space `𝔤 · x` onto `𝔤 · y`. -/
+theorem orbitTangent_fundamental_eq_map {x : M} {y : N}
+    {A : TangentSpace I' x →L[ℝ] TangentSpace J y}
+    (hAG : ∀ ξ : GroupLieAlgebra I G, A (InfinitesimalAction.fundamental I G I' M ξ x) =
+      InfinitesimalAction.fundamental I G J N ξ y) :
+    (InfinitesimalAction.fundamental I G J N).orbitTangent y =
+      ((InfinitesimalAction.fundamental I G I' M).orbitTangent x).map A.toLinearMap := by
+  ext v
+  simp only [InfinitesimalAction.mem_orbitTangent_iff, Submodule.mem_map, ← hAG]
+  exact ⟨fun ⟨Z, hZ⟩ ↦ ⟨_, ⟨Z, rfl⟩, hZ⟩, fun ⟨_, ⟨Z, hZ⟩, h⟩ ↦ ⟨Z, hZ ▸ h⟩⟩
+
+end LinearMap
 
 /-- **The stabilizer preserves the orbit tangent space.** The tangent representation
 `g ↦ dg_x` of the stabilizer of `x` maps the orbit tangent space `𝔤 · x` of the fundamental vector

@@ -34,7 +34,8 @@ For a smooth function `f`, exterior multiplication `ε_f = df ∧ ·` by its dif
 Leibniz rule reads `d (f φ) = f dφ + df ∧ φ` (`TauCeti.SmoothForm.mextDerivₗ_funSMulₗ`), and
 `ε_f` is linear over smooth functions (`TauCeti.SmoothForm.extDerivWedgeₗ_funSMulₗ`). Since this
 commutator is fibrewise, `d` has order one: `[[d, f], g] = 0`
-(`TauCeti.SmoothForm.mextDerivₗ_lie_lie_funSMulₗ_eq_zero`).
+(`TauCeti.SmoothForm.mextDerivₗ_lie_lie_funSMulₗ_eq_zero`). Multiplication by `f` is also the
+wedge with its `0`-form (`TauCeti.SmoothForm.wedge_ofFunction`).
 
 ## References
 
@@ -294,6 +295,13 @@ theorem mextDerivₗ_funSMulₗ_apply [IsManifold I 2 M] (f : C^∞⟮I, M; ℝ�
         f x * (mextDerivₗ I k φ).val x v := by
   simp only [mextDerivₗ_apply, coe_funSMulₗ]
   exact mextDeriv_fun_smul (f.contMDiff.mdifferentiableAt (by simp)) (φ.mdifferentiableAt x) v
+
+/-- Wedging a smooth real-valued form on the right with the `0`-form of a smooth function
+multiplies the form by the function. -/
+@[simp]
+theorem wedge_ofFunction (φ : SmoothForm I M ℝ k) (g : C^∞⟮I, M; ℝ⟯) :
+    wedge φ (ofFunction g) = funSMulₗ g φ :=
+  Subtype.ext (by rw [coe_wedge, coe_ofFunction, RoughForm.wedge_ofFunction, coe_funSMulₗ])
 
 /-! ### Exterior multiplication by the differential of a function -/
 

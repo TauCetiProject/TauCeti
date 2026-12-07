@@ -292,6 +292,14 @@ theorem cornerCount_eq_card (r : Region) :
     H.cornerCount r = #{c : Point × Fin 4 | H.cornerRegion c.1 c.2 = r} :=
   (rfl)
 
+/-- The number of corners of a region is the number of corner positions it labels, written as a
+double sum over the intersection points and their four corners. -/
+theorem cornerCount_eq_sum_sum (r : Region) :
+    (H.cornerCount r : ℤ) = ∑ p, ∑ k, if H.cornerRegion p k = r then 1 else 0 := by
+  rw [cornerCount_eq_card, Finset.card_filter, Fintype.sum_prod_type]
+  push_cast
+  rfl
+
 variable [Fintype Region]
 
 /-- The Euler measure `e(D) = ∑ D(R) (χ(R) - k(R) / 4)` of a domain, where `χ(R)` is the Euler

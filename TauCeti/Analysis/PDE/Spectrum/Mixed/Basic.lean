@@ -48,7 +48,7 @@ On a bounded connected Lipschitz domain the Poincaré–Friedrichs inequality ho
 meets the boundary in a set of positive surface measure. There, then, `λ₁ > 0` is the least point
 of the spectrum of `-Δ_Γ`, it is the reciprocal of the square of the optimal Poincaré–Friedrichs
 constant, and `-Δ_Γ` has a compact self-adjoint inverse
-(`TauCeti.PDE.exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomainWith`). For `Γ = ∅` none
+(`TauCeti.PDE.exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomain`). For `Γ = ∅` none
 of this holds on a bounded `Ω`: the constants have zero energy, and `0` is a mixed eigenvalue.
 
 ## Main declarations
@@ -65,7 +65,7 @@ of this holds on a bounded `Ω`: the constants have zero energy, and `0` is a mi
 * `TauCeti.PDE.firstMixedEigenvalue_frontier`: at `Γ = ∂Ω` it is the first Dirichlet eigenvalue.
 * `TauCeti.PDE.isLeast_norm_value_le_mul_norm_gradient_inv_sqrt_firstMixedEigenvalue`: for `-Δ_Γ`,
   the optimal Poincaré–Friedrichs constant.
-* `TauCeti.PDE.exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomainWith`: the mixed Laplacian
+* `TauCeti.PDE.exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomain`: the mixed Laplacian
   on a bounded connected Lipschitz domain, for `Γ` of positive surface measure.
 
 ## References
@@ -158,7 +158,7 @@ theorem isMixedEigenvalue_firstMixedEigenvalue
     (hsymm : ∀ u v : W1pVanishingOn mu Omega 2 Γ,
       energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
         energyFormH1 a b c (v : W1p mu Omega 2) (u : W1p mu Omega 2))
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     IsMixedEigenvalue mu Omega Γ a b c (firstMixedEigenvalue hcoeff Γ hB) := by
   rw [isMixedEigenvalue_iff]
@@ -226,7 +226,7 @@ theorem isLeast_rayleighQuotient_firstMixedEigenvalue
     (hsymm : ∀ u v : W1pVanishingOn mu Omega 2 Γ,
       energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
         energyFormH1 a b c (v : W1p mu Omega 2) (u : W1p mu Omega 2))
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     IsLeast {r : ℝ | ∃ u : W1pVanishingOn mu Omega 2 Γ, W1p.value (u : W1p mu Omega 2) ≠ 0 ∧
         energyFormH1 a b c (u : W1p mu Omega 2) (u : W1p mu Omega 2) /
@@ -268,7 +268,7 @@ theorem isLeast_spectrum_mixedOperator_firstMixedEigenvalue
     (hsymm : ∀ u v : W1pVanishingOn mu Omega 2 Γ,
       energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
         energyFormH1 a b c (v : W1p mu Omega 2) (u : W1p mu Omega 2))
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     IsLeast (mixedOperator hcoeff Γ).spectrum (firstMixedEigenvalue hcoeff Γ hB) := by
   obtain ⟨theta, htheta, hgarding⟩ := exists_garding_of_isCoercive_mixedForm_zero hcoeff hB
@@ -333,13 +333,12 @@ theorem isLeast_norm_value_le_mul_norm_gradient_inv_sqrt_firstMixedEigenvalue
     rw [inv_le_comm₀ hsqrt hPpos, Real.le_sqrt (inv_nonneg.mpr hP0) hpos.le, inv_pow]
     exact hC
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {V : Opens (WithLp 2 (ℝ × E))} {L : ℝ≥0}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **The first mixed eigenvalue of `-Δ_Γ` for a boundary part of positive measure.** Let an
-affine isometry `e` carry the connected open set `Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz
-domain `V`, and let `Γ`, disjoint from `Ω`, meet the frontier of `Ω` in a set of positive surface
-measure. Then `∫_Ω ∇u · ∇v` is coercive on `H¹_Γ(Ω)`, and its first mixed eigenvalue `λ₁`
+/-- **The first mixed eigenvalue of `-Δ_Γ` for a boundary part of positive measure.** Let
+`Ω ⊆ EuclideanSpace ℝ ι` be a bounded connected Lipschitz domain, and let `Γ`, disjoint from `Ω`,
+meet the frontier of `Ω` in a set of positive surface measure. Then `∫_Ω ∇u · ∇v` is coercive on
+`H¹_Γ(Ω)`, and its first mixed eigenvalue `λ₁`
 
 * is positive;
 * is the least point of the spectrum of the mixed Laplacian `-Δ_Γ`;
@@ -348,13 +347,11 @@ measure. Then `∫_Ω ∇u · ∇v` is coercive on `H¹_Γ(Ω)`, and its first m
 
 Moreover `-Δ_Γ` is invertible with a compact self-adjoint inverse: `0` is a resolvent point, where
 the resolvent is `-S` for the mixed solution operator `S`, which is compact and symmetric. -/
-theorem exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomainWith
-    (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hVb : IsBounded (V : Set (WithLp 2 (ℝ × E))))
-    (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-    (hVΩ : (V : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' Omega)
+theorem exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomain
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
-    (hΓ : (μHE[finrank ℝ E] : Measure (EuclideanSpace ℝ ι))
+    (hΓ : (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0)
     (hΓΩ : Disjoint Γ Omega) :
     ∃ hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := volume)
@@ -377,9 +374,8 @@ theorem exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomainWith
   have hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty := by
     refine ne_empty_iff_nonempty.mp fun h ↦ hΓ ?_
     rw [h, frontier_empty, inter_empty, measure_empty]
-  have hB := isCoercive_mixedForm_laplacian_of_isLipschitzDomainWith hV hVb e hVΩ hconn hΓ
-  have hK := W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv
-    (p := 2) hV hVb e hVΩ
+  have hB := isCoercive_mixedForm_laplacian_of_isLipschitzDomain hΩ hb hconn hΓ
+  have hK := W1p.isCompactOperator_value_of_isLipschitzDomain (mu := volume) (p := 2) hΩ hb
   have hsymm (u v : W1pVanishingOn volume Omega 2 Γ) :
       energyFormH1 (fun _ ↦ 1) 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
         energyFormH1 (fun _ ↦ 1) 0 0 (v : W1p volume Omega 2) (u : W1p volume Omega 2) :=
