@@ -17,7 +17,7 @@ Let `k` be a field, `E` a finitely generated `k`-algebra, `X` an integral scheme
 type over `E`, and `Ω` a field extension of `k` of infinite transcendence degree. Then the generic
 point of `X` is the image of a morphism `Spec K ⟶ X`, for some finite field extension `K` of `Ω`,
 lying over a ring map `E → K` which extends `k → Ω → K`
-(`TauCeti.AlgebraicGeometry.Scheme.exists_spec_finite_genericPoint`).
+(`TauCeti.AlgebraicGeometry.Scheme.exists_Spec_finite_genericPoint`).
 
 The coordinate ring `A` of a nonempty affine open subset of `X` is a finitely generated `k`-domain,
 so it embeds over `k` into a finite extension `K` of `Ω`
@@ -32,7 +32,7 @@ maximal unramified extension of `ℚ_p`, of infinite transcendence degree.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.Scheme.exists_spec_finite_genericPoint`: the generic point of an
+* `TauCeti.AlgebraicGeometry.Scheme.exists_Spec_finite_genericPoint`: the generic point of an
   integral scheme locally of finite type over `E` is defined over a finite extension of `Ω`.
 
 ## References
@@ -54,7 +54,7 @@ of `k`), `X` an integral scheme locally of finite type over `E`, and `Ω` a fiel
 infinite transcendence degree. Then there are a finite field extension `K` of `Ω`, a ring map
 `ι : E → K` extending `k → Ω → K`, and a morphism `Spec K ⟶ X` over `ι` whose image is the generic
 point of `X`. -/
-theorem exists_spec_finite_genericPoint {k E Ω : Type u} [Field k] [CommRing E] [Algebra k E]
+theorem exists_Spec_finite_genericPoint {k E Ω : Type u} [Field k] [CommRing E] [Algebra k E]
     [Algebra.FiniteType k E] [Field Ω] [Algebra k Ω] (hΩ : ℵ₀ ≤ Algebra.trdeg k Ω)
     {X : Scheme.{u}} [IsIntegral X] (f : X ⟶ Spec (.of E)) [LocallyOfFiniteType f] :
     ∃ (K : Type u) (_ : Field K) (_ : Algebra Ω K) (_ : Module.Finite Ω K) (ι : E →+* K)
@@ -83,7 +83,7 @@ theorem exists_spec_finite_genericPoint {k E Ω : Type u} [Field k] [CommRing E]
   · rw [Category.assoc, ← IsAffineOpen.SpecMap_appLE_fromSpec f (isAffineOpen_top _) hU e,
       IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp, ← Spec.map_comp]
     -- Both sides are `Spec.map` of the composite `E ≅ Γ(Spec E, ⊤) → Γ(X, U) → K`.
-    rfl
+    simp only [ψ, CommRingCat.ofHom_comp, CommRingCat.ofHom_hom, Category.assoc]
   · -- The kernel of `Γ(X, U) → K` is zero, the generic point of `Spec Γ(X, U)`.
     have hz : Spec.map (CommRingCat.ofHom h.toRingHom) z = genericPoint (Spec Γ(X, U)) := by
       rw [genericPoint_eq_bot_of_affine, Spec.map_apply]

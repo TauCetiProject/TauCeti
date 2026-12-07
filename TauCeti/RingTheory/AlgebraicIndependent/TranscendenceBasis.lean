@@ -19,7 +19,8 @@ import TauCeti.Algebra.Field.Subfield.Basic
 This file records consequences of algebraic independence and Mathlib's transcendence-degree
 tower inequality `lift_trdeg_add_le` for towers of commutative rings, and compares transcendence
 bases of two domains with comparable transcendence degrees. Over a countable commutative ring
-acting faithfully, the transcendence degree of an uncountable domain equals its cardinality.
+acting faithfully, the transcendence degree of an uncountable domain equals its cardinality. A
+transcendence degree of at least `n` provides `n` algebraically independent elements.
 
 ## Main results
 
@@ -42,6 +43,8 @@ acting faithfully, the transcendence degree of an uncountable domain equals its 
   cardinality.
 * `TauCeti.trdeg_eq_cardinalMk`: the transcendence degree of an uncountable integral domain over a
   countable commutative ring acting faithfully is its cardinality.
+* `TauCeti.exists_algebraicIndependent_fin`: an algebra of transcendence degree at least `n`
+  contains an algebraically independent family indexed by `Fin n`.
 -/
 
 public section
@@ -217,3 +220,27 @@ theorem TauCeti.trdeg_eq_cardinalMk {k : Type*} {E : Type u} [CommRing k] [Count
   obtain ⟨t, ht⟩ := exists_isTranscendenceBasis k E
   rw [← ht.cardinalMk_eq_trdeg]
   exact Cardinal.lift_inj.1 (ht.lift_cardinalMk_eq_of_aleph0_lt hE)
+
+open Cardinal in
+/-- An algebra whose transcendence degree over `R` is at least `n` contains an algebraically
+independent family over `R` indexed by `Fin n`. -/
+theorem TauCeti.exists_algebraicIndependent_fin {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [FaithfulSMul R A] {n : ℕ} (hn : (n : Cardinal) ≤ Algebra.trdeg R A) :
+    ∃ x : Fin n → A, AlgebraicIndependent R x := by
+  by_contra! h
+  -- Every algebraically independent set has fewer than `n` elements.
+  have hlt (s : {s : Set A // AlgebraicIndepOn R id s}) : #s.val < n := by
+    by_contra! hle
+    obtain ⟨e⟩ : Nonempty (Fin n ↪ s.val) := by
+      rwa [← lift_mk_le', mk_fin, lift_natCast, lift_uzero]
+    exact h _ (s.property.comp e e.injective)
+  cases n with
+  | zero =>
+    exact h Fin.elim0
+      (algebraicIndependent_empty_type_iff.2 (FaithfulSMul.algebraMap_injective R A))
+  | succ m =>
+    have hle : Algebra.trdeg R A ≤ m :=
+      ciSup_le' fun s ↦ lt_natCast_add_one_iff.1 (by exact_mod_cast hlt s)
+    have := hn.trans hle
+    norm_cast at this
+    omega
