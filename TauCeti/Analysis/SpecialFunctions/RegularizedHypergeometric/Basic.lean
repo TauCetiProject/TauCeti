@@ -368,7 +368,10 @@ theorem hasDerivAt_regularizedHGFun_zero_singleton (b z : ℂ) :
 open scoped Real in
 /-- The product identity `𝐅(ν + 1; x) 𝐅(−ν; x) − x 𝐅(ν + 2; x) 𝐅(1 − ν; x) = −sin(πν)/π` for the
 regularized `𝐅(b; x) = ₀F₁(; b; x)`, for all complex `ν` and `x`: the left side is constant in `x`,
-with value `Γ(ν + 1)⁻¹ Γ(−ν)⁻¹` at `x = 0`. -/
+with value `Γ(ν + 1)⁻¹ Γ(−ν)⁻¹` at `x = 0`.
+
+Adapted from `besselWronskianSeries_eq` in the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Bessel/Basic/WeberAndHankel.lean`. -/
 theorem regularizedHGFun_zero_singleton_mul_sub_mul (ν x : ℂ) :
     regularizedHGFun 0 {ν + 1} x * regularizedHGFun 0 {-ν} x -
       x * (regularizedHGFun 0 {ν + 2} x * regularizedHGFun 0 {1 - ν} x) = -(sin (π * ν) / π) := by
