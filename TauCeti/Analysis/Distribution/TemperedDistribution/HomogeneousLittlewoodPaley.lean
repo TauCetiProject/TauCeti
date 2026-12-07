@@ -107,7 +107,9 @@ annulus carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli a
   `homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_two_le_abs`
   and `sum_Icc_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock`, in the
   same namespace: `Pⱼ Pₖ = 0` for `|j - k| ≥ 2`, and the three neighbouring blocks reproducing
-  `Pⱼ`.
+  `Pⱼ`, a case of
+  `sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock` for overlap
+  width `L`.
 * `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_compL_eq_zero`: almost
   orthogonality, also between the blocks of two bump functions, and
   `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico`: the blocks of a second
@@ -347,6 +349,25 @@ theorem homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq
   (homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ
     (φ.littlewoodPaley_mul_littlewoodPaley_eq_zero_of_two_le_abs hφ hjk)).1
 
+/-- **The nearby homogeneous blocks reproduce `Pⱼ`.** If the cutoffs `ψⱼ` and `ψₖ` have disjoint
+supports whenever `j + L ≤ k`, then `∑_{|k - j| < L} Pₖ Pⱼ = Pⱼ`. -/
+theorem sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock {L : ℕ}
+    (hL : ∀ j k : ℤ, j + L ≤ k → ∀ ξ : E, φ.littlewoodPaley j ξ * φ.littlewoodPaley k ξ = 0)
+    (j : ℤ) :
+    ∑ k ∈ Finset.Ioo (j - L) (j + L),
+        homogeneousLittlewoodPaleyBlock F φ k ∘L homogeneousLittlewoodPaleyBlock F φ j =
+      homogeneousLittlewoodPaleyBlock F φ j := by
+  simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock,
+    Complex.ofReal_mul]
+  rw [← fourierMultiplierCLM_sum F
+      (g := fun k ξ ↦ (φ.littlewoodPaley k ξ : ℂ) * φ.littlewoodPaley j ξ)
+      fun k _ ↦ (φ.hasTemperateGrowth_ofReal_littlewoodPaley k).mul
+        (φ.hasTemperateGrowth_ofReal_littlewoodPaley j),
+    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM]
+  congr 1
+  funext ξ
+  exact_mod_cast φ.sum_littlewoodPaley_mul_littlewoodPaley hL j ξ
+
 /-- **The neighbouring homogeneous blocks reproduce `Pⱼ`.** If `φ.rOut ≤ 2 φ.rIn`, then
 `(P_{j-1} + Pⱼ + P_{j+1}) Pⱼ = Pⱼ`. -/
 theorem sum_Icc_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock
@@ -358,19 +379,9 @@ theorem sum_Icc_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaley
     ext k
     simp only [Finset.mem_Icc, Finset.mem_Ioo]
     omega
-  simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock,
-    Complex.ofReal_mul]
-  rw [← fourierMultiplierCLM_sum F
-      (g := fun k ξ ↦ (φ.littlewoodPaley k ξ : ℂ) * φ.littlewoodPaley j ξ)
-      fun k _ ↦ (φ.hasTemperateGrowth_ofReal_littlewoodPaley k).mul
-        (φ.hasTemperateGrowth_ofReal_littlewoodPaley j),
-    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM]
-  congr 1
-  funext ξ
-  have h := φ.sum_littlewoodPaley_mul_littlewoodPaley (L := 2)
-    (fun _ _ h ↦ φ.littlewoodPaley_mul_littlewoodPaley_eq_zero φ hφ (by exact_mod_cast h)) j ξ
-  rw [← hW] at h
-  exact_mod_cast h
+  rw [hW]
+  exact sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock φ
+    (fun _ _ h ↦ φ.littlewoodPaley_mul_littlewoodPaley_eq_zero φ hφ (by exact_mod_cast h)) j
 
 /-- **The low-frequency blocks see only the low frequencies.** If the cutoff `ψⱼ` is carried by
 the ball where `φ (2^{-N} ·) = 1`, which is guaranteed by `2^j φ.rOut ≤ 2^N φ.rIn`, then `Pⱼ` does
