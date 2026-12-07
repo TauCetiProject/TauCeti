@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Sparsity
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Restricted `ℓᵖ` quantities and Stechkin's bound
@@ -100,6 +101,12 @@ theorem restrictedLpNorm_rpow (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : p ≠ 
     x.restrictedLpNorm p S ^ p = ∑ j ∈ S, |x j| ^ p :=
   Real.rpow_inv_rpow (sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _) hp
 
+/-- The square of the restricted `ℓ²` quantity is the sum of the coordinate squares. -/
+theorem restrictedLpNorm_sq (x : EuclideanSpace ℝ ι) (S : Finset ι) :
+    x.restrictedLpNorm 2 S ^ (2 : ℕ) = ∑ j ∈ S, x j ^ (2 : ℕ) := by
+  simpa only [Real.rpow_two, sq_abs] using
+    x.restrictedLpNorm_rpow (by norm_num : (2 : ℝ) ≠ 0) S
+
 /-- The restricted `ℓ¹` quantity is the restricted `ℓ¹` norm. -/
 @[simp]
 theorem restrictedLpNorm_one (x : EuclideanSpace ℝ ι) (S : Finset ι) :
@@ -133,16 +140,35 @@ theorem restrictedLpNorm_zero {p : ℝ} (hp : p ≠ 0) (S : Finset ι) :
     (0 : EuclideanSpace ℝ ι).restrictedLpNorm p S = 0 :=
   (restrictedLpNorm_eq_zero_iff hp).2 (by simp)
 
+/-- The `ℓᵖ` quantity `(∑ⱼ |xⱼ|ᵖ)^{1/p}`, the restricted `ℓᵖ` quantity on all coordinates; for
+`1 ≤ p` it is the `ℓᵖ` norm of `x`. The inverse uses `0⁻¹ = 0`, so at `p = 0` the value is
+`1`, even when the index type is empty. -/
+def lpNorm [Fintype ι] (x : EuclideanSpace ℝ ι) (p : ℝ) : ℝ :=
+  x.restrictedLpNorm p univ
+
+/-- The `ℓᵖ` quantity is the restricted quantity on all coordinates, using `0⁻¹ = 0`. -/
+theorem lpNorm_def [Fintype ι] (x : EuclideanSpace ℝ ι) (p : ℝ) :
+    x.lpNorm p = x.restrictedLpNorm p univ :=
+  (rfl)
+
+/-- For `0 < p`, the `ℓᵖ` quantity is the `PiLp p` `Norm` of `x`: a quasi-norm for `0 < p < 1`
+and a norm for `1 ≤ p`. -/
+theorem lpNorm_eq_norm_toLp [Fintype ι] (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : 0 < p) :
+    x.lpNorm p = ‖WithLp.toLp (ENNReal.ofReal p) (WithLp.ofLp x)‖ := by
+  have hp' : 0 < (ENNReal.ofReal p).toReal := by rwa [ENNReal.toReal_ofReal hp.le]
+  -- Intentionally let simp reduce the `WithLp.ofLp (WithLp.toLp _ _)` projection.
+  simp [PiLp.norm_eq_sum hp', ENNReal.toReal_ofReal hp.le, lpNorm_def,
+    restrictedLpNorm_def, one_div]
+
 /-- For `0 < p`, the restricted `ℓᵖ` quantity is the `PiLp p` `Norm` of `x` on the subtype of
 coordinates in `S`: a quasi-norm for `0 < p < 1` and a norm for `1 ≤ p`. -/
 theorem restrictedLpNorm_eq_norm_toLp (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : 0 < p)
     (S : Finset ι) :
     x.restrictedLpNorm p S = ‖WithLp.toLp (ENNReal.ofReal p) (fun j : S ↦ x j)‖ := by
-  have hp' : 0 < (ENNReal.ofReal p).toReal := by rwa [ENNReal.toReal_ofReal hp.le]
   -- Intentionally let simp reduce the `WithLp.ofLp (WithLp.toLp _ _)` projection.
-  simp only [PiLp.norm_eq_sum hp', ENNReal.toReal_ofReal hp.le, restrictedLpNorm_def,
-    Real.norm_eq_abs, one_div]
-  rw [Finset.sum_coe_sort S (fun j ↦ |x j| ^ p)]
+  have h := lpNorm_eq_norm_toLp (WithLp.toLp 2 (fun j : S ↦ x j)) hp
+  simp only [lpNorm_def, restrictedLpNorm_def] at h
+  rwa [Finset.sum_coe_sort S (fun j ↦ |x j| ^ p)] at h
 
 /-- The restricted `ℓᵖ` norm satisfies the triangle inequality for `1 ≤ p`. -/
 theorem restrictedLpNorm_add_le (x y : EuclideanSpace ℝ ι) {p : ℝ} (hp : 1 ≤ p)
@@ -185,16 +211,6 @@ theorem restrictedLpNorm_toLp_indicator [DecidableEq ι] (x : EuclideanSpace ℝ
 
 variable [Fintype ι]
 
-/-- The `ℓᵖ` quantity `(∑ⱼ |xⱼ|ᵖ)^{1/p}`, the restricted `ℓᵖ` quantity on all coordinates; for
-`1 ≤ p` it is the `ℓᵖ` norm of `x`. The inverse uses `0⁻¹ = 0`, so at `p = 0` the value is
-`1`, even when the index type is empty. -/
-def lpNorm (x : EuclideanSpace ℝ ι) (p : ℝ) : ℝ :=
-  x.restrictedLpNorm p univ
-
-/-- The `ℓᵖ` quantity is the restricted quantity on all coordinates, using `0⁻¹ = 0`. -/
-theorem lpNorm_def (x : EuclideanSpace ℝ ι) (p : ℝ) : x.lpNorm p = x.restrictedLpNorm p univ :=
-  (rfl)
-
 /-- At exponent zero the full quantity is `1`, even when the index type is empty. -/
 @[simp]
 theorem lpNorm_exponent_zero (x : EuclideanSpace ℝ ι) : x.lpNorm 0 = 1 :=
@@ -212,6 +228,7 @@ theorem lpNorm_nonneg (x : EuclideanSpace ℝ ι) (p : ℝ) : 0 ≤ x.lpNorm p :
   x.restrictedLpNorm_nonneg p univ
 
 /-- For `p ≠ 0`, the `ℓᵖ` quantity vanishes exactly at the zero vector. -/
+@[simp]
 theorem lpNorm_eq_zero_iff {x : EuclideanSpace ℝ ι} {p : ℝ} (hp : p ≠ 0) :
     x.lpNorm p = 0 ↔ x = 0 := by
   simp [lpNorm_def, restrictedLpNorm_eq_zero_iff hp, PiLp.ext_iff]
@@ -240,15 +257,6 @@ theorem lpNorm_neg (x : EuclideanSpace ℝ ι) (p : ℝ) : (-x).lpNorm p = x.lpN
 @[simp]
 theorem lpNorm_one (x : EuclideanSpace ℝ ι) : x.lpNorm 1 = x.restrictedL1Norm univ :=
   restrictedLpNorm_one x univ
-
-/-- For `0 < p`, the `ℓᵖ` quantity is the `PiLp p` `Norm` of `x`: a quasi-norm for `0 < p < 1`
-and a norm for `1 ≤ p`. -/
-theorem lpNorm_eq_norm_toLp (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : 0 < p) :
-    x.lpNorm p = ‖WithLp.toLp (ENNReal.ofReal p) (WithLp.ofLp x)‖ := by
-  have hp' : 0 < (ENNReal.ofReal p).toReal := by rwa [ENNReal.toReal_ofReal hp.le]
-  -- Intentionally let simp reduce the `WithLp.ofLp (WithLp.toLp _ _)` projection.
-  simp [PiLp.norm_eq_sum hp', ENNReal.toReal_ofReal hp.le, lpNorm_def,
-    restrictedLpNorm_def, one_div]
 
 /-- The `ℓ²` quantity is the Euclidean norm. -/
 @[simp]
@@ -289,7 +297,6 @@ theorem restrictedLpNorm_compl_le {q : ℝ} (hq : 1 ≤ q) {s : ℕ} (hs : 1 ≤
       (s : ℝ) ^ (q⁻¹ - 1) *
         (x.restrictedL1Norm S ^ (1 - q⁻¹) * x.restrictedL1Norm Sᶜ ^ q⁻¹) := by
     have hexp : (q - 1) * q⁻¹ = 1 - q⁻¹ := by field_simp
-    have hneg : q⁻¹ - 1 = -(1 - q⁻¹) := by ring
     calc
       _ = ((x.restrictedL1Norm S / s) ^ ((q - 1) * q⁻¹)) *
           x.restrictedL1Norm Sᶜ ^ q⁻¹ := by
@@ -299,7 +306,7 @@ theorem restrictedLpNorm_compl_le {q : ℝ} (hq : 1 ≤ q) {s : ℕ} (hs : 1 ≤
           x.restrictedL1Norm Sᶜ ^ q⁻¹ := by
         rw [hexp, Real.div_rpow hA hs'.le]
       _ = _ := by
-        rw [hneg, Real.rpow_neg hs'.le]
+        rw [Real.rpow_one_sub_eq_inv_rpow_sub_one hs'.le (q⁻¹), div_eq_mul_inv, inv_inv]
         ring
   have h3 : x.restrictedL1Norm S ^ (1 - q⁻¹) * x.restrictedL1Norm Sᶜ ^ q⁻¹ ≤
       x.restrictedL1Norm S + x.restrictedL1Norm Sᶜ := by

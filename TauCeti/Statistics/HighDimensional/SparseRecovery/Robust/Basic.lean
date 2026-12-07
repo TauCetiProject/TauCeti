@@ -9,6 +9,7 @@ public import TauCeti.Statistics.HighDimensional.SparseRecovery.Robust.At
 public import TauCeti.Analysis.Matrix.RestrictedIsometry
 import TauCeti.Analysis.InnerProductSpace.Euclidean.DecreasingBlocks
 import TauCeti.Analysis.InnerProductSpace.Euclidean.LpSparsity
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The robust nullspace property and stable sparse recovery
@@ -244,11 +245,10 @@ theorem norm_le (hA : A.HasRobustNullspace s ρ τ) (hs : 0 < s) (hρ : 0 ≤ ρ
       restrictedLpNorm_compl_le (by norm_num) (Nat.one_le_of_lt hs) v S hSs' hmax
     have hexp : (s : ℝ) ^ ((2 : ℝ)⁻¹ - 1) * L = L / √(s : ℝ) := by
       have hexponent : (2 : ℝ)⁻¹ - 1 = (-1 : ℝ) / 2 := by norm_num
-      rw [hexponent, Real.rpow_div_two_eq_sqrt _ hs'.le, Real.rpow_neg_one,
-        div_eq_mul_inv, mul_comm]
-    rw [hexp, ← v.lpNorm_toLp_indicator 2 Sᶜ, lpNorm_two] at hstk
-    simpa only [norm_sq_toLp_indicator] using
-      pow_le_pow_left₀ (norm_nonneg _) hstk 2
+      rw [hexponent, ← Real.inv_sqrt_eq_rpow, div_eq_mul_inv, mul_comm]
+    rw [hexp] at hstk
+    simpa only [restrictedLpNorm_sq] using
+      pow_le_pow_left₀ (v.restrictedLpNorm_nonneg 2 Sᶜ) hstk 2
   have hhead : √(∑ j ∈ S, v j ^ 2) ≤ ρ / √(s : ℝ) * L + τ * ‖toEuclideanLin A v‖ := by
     refine (hA v S hSs).trans ?_
     rw [mul_div_right_comm]
