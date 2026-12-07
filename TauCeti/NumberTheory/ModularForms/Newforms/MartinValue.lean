@@ -475,41 +475,46 @@ private theorem seven_le_of_five_lt {r : ℕ} (hr : r.Prime) (h : 5 < r) : (7 : 
   have : r ≠ 6 := by rintro rfl; norm_num at hr
   exact_mod_cast (show 7 ≤ r by omega)
 
+private theorem abs_martinLocalTerms_two_one_two : |martinLocalTerms 2 1 2| = 1 := by
+  simp [martinLocalTerms_prime_one Nat.prime_two]
+
+private theorem abs_martinLocalTerms_two_one_three : |martinLocalTerms 2 1 3| = 2 := by
+  simp [martinLocalTerms_prime_one Nat.prime_two]
+
+private theorem abs_martinLocalTerms_three_one_two : |martinLocalTerms 3 1 2| = 2 := by
+  simp [martinLocalTerms_prime_one Nat.prime_three]
+
+private theorem abs_martinLocalTerms_three_one_three : |martinLocalTerms 3 1 3| = 1 := by
+  simp [martinLocalTerms_prime_one Nat.prime_three]
+
+private theorem abs_martinLocalTerms_five_one_two : |martinLocalTerms 5 1 2| = 0 := by
+  simp [martinLocalTerms_prime_one (p := 5) (by norm_num)]
+
+private theorem abs_martinLocalTerms_five_one_three : |martinLocalTerms 5 1 3| = 2 := by
+  simp [martinLocalTerms_prime_one (p := 5) (by norm_num)]
+
 /-- The slack at `2 q r` is at least `2`, for primes `2 < q < r`. -/
 private theorem two_le_martinSlack_two_mul_mul {q r : ℕ} (hq : q.Prime) (hr : r.Prime)
     (h2q : 2 < q) (hqr : q < r) : 2 ≤ martinSlack (2 * q * r) := by
   rw [martinSlack_mul_mul Nat.prime_two hq hr (by omega) (by omega) hqr.ne]
-  have e2 : |martinLocalTerms 2 1 2| = 1 := by simp [martinLocalTerms_prime_one Nat.prime_two]
-  have e3 : |martinLocalTerms 2 1 3| = 2 := by simp [martinLocalTerms_prime_one Nat.prime_two]
   have hr' : (r : ℚ) ≥ q + 1 := by exact_mod_cast hqr
   have haq := (abs_martinLocalTerms_le_two q 1).1
   have hbq := (abs_martinLocalTerms_le_two q 1).2
   have h0 := abs_nonneg (martinLocalTerms r 1 2)
   have h0' := abs_nonneg (martinLocalTerms r 1 3)
-  rw [e2, e3]
+  rw [abs_martinLocalTerms_two_one_two, abs_martinLocalTerms_two_one_three]
   push_cast
   rcases eq_or_lt_of_le (show 3 ≤ q by omega) with rfl | hq3
   · -- `q = 3`; at `r = 5` the order-two correction vanishes
-    have e2' : |martinLocalTerms 3 1 2| = 2 := by
-      simp [martinLocalTerms_prime_one Nat.prime_three]
-    have e3' : |martinLocalTerms 3 1 3| = 1 := by
-      simp [martinLocalTerms_prime_one Nat.prime_three]
-    rw [e2', e3']
+    rw [abs_martinLocalTerms_three_one_two, abs_martinLocalTerms_three_one_three]
     push_cast
-    rcases eq_or_lt_of_le (show 5 ≤ r by
-      have : r ≠ 4 := by rintro rfl; norm_num at hr
-      omega) with rfl | hr5
-    · have e2'' : |martinLocalTerms 5 1 2| = 0 := by
-        simp [martinLocalTerms_prime_one (p := 5) (by norm_num)]
-      have e3'' : |martinLocalTerms 5 1 3| = 2 := by
-        simp [martinLocalTerms_prime_one (p := 5) (by norm_num)]
-      rw [e2'', e3'']
+    rcases eq_or_lt_of_le (hr.five_le_of_ne_two_of_ne_three (by omega) (by omega)) with
+      rfl | hr5
+    · rw [abs_martinLocalTerms_five_one_two, abs_martinLocalTerms_five_one_three]
       norm_num
     · have := seven_le_of_five_lt hr hr5
       nlinarith [(abs_martinLocalTerms_le_two r 1).1, (abs_martinLocalTerms_le_two r 1).2]
-  · have hq5n : 5 ≤ q := by
-      have : q ≠ 4 := by rintro rfl; norm_num at hq
-      omega
+  · have hq5n := hq.five_le_of_ne_two_of_ne_three (by omega) (by omega)
     have hq5 : (5 : ℚ) ≤ q := by exact_mod_cast hq5n
     have := seven_le_of_five_lt hr (by omega)
     nlinarith [mul_le_mul haq (abs_martinLocalTerms_le_two r 1).1 h0 (by norm_num),
@@ -532,13 +537,8 @@ private theorem martinSlack_three_primes_of_lt {p q r : ℕ} (hp : p.Prime) (hq 
     · -- `p = 3`
       rw [martinSlack_mul_mul Nat.prime_three hq hr hpq.ne (by omega) hqr.ne]
       have hq5 : (5 : ℚ) ≤ q := by
-        have : q ≠ 4 := by rintro rfl; norm_num at hq
-        exact_mod_cast (show 5 ≤ q by omega)
-      have e2 : |martinLocalTerms 3 1 2| = 2 := by
-        simp [martinLocalTerms_prime_one Nat.prime_three]
-      have e3 : |martinLocalTerms 3 1 3| = 1 := by
-        simp [martinLocalTerms_prime_one Nat.prime_three]
-      rw [e2, e3]
+        exact_mod_cast hq.five_le_of_ne_two_of_ne_three (by omega) (by omega)
+      rw [abs_martinLocalTerms_three_one_two, abs_martinLocalTerms_three_one_three]
       push_cast
       nlinarith [mul_le_mul haq har h0 (by norm_num), mul_le_mul hbq hbr h0' (by norm_num)]
   · -- all three primes are at least `5`, and each local factor is at most `2`
@@ -609,8 +609,10 @@ private theorem martinSlack_sq_mul_prime_pow {p q b : ℕ} (hp : p = 2 ∨ p = 3
         exact .inr ⟨rfl, by omega⟩
     rcases hb1 with rfl | ⟨rfl, rfl⟩
     · have hq4 : q < 5 := by simpa using h5
-      have : q ≠ 4 := by rintro rfl; norm_num at hq
-      obtain rfl | rfl : q = 2 ∨ q = 3 := by have := hq.two_le; omega
+      obtain rfl | rfl : q = 2 ∨ q = 3 := by
+        by_contra! h
+        have := hq.five_le_of_ne_two_of_ne_three h.1 h.2
+        omega
       all_goals
         rw [pow_one, martinTerms_prime hq, martinLocalTerms_prime_one hq]
         rcases hp with rfl | rfl | rfl
@@ -721,7 +723,7 @@ private theorem twelve_mul_martinValue_le_self_of_not_squarefree {N : ℕ} (hN :
   obtain ⟨ha2, hp7⟩ := hgood
   have hp' : p = 2 ∨ p = 3 ∨ p = 5 := by
     have := hp.two_le
-    interval_cases p <;> simp_all <;> norm_num at hp
+    interval_cases p <;> first | omega | (norm_num at hp)
   rcases eq_or_ne N₁ 1 with h1 | h1
   · rw [← hN₁, h1, mul_one, ha2, martinValue_sq hp']
     simp
@@ -774,7 +776,7 @@ private theorem twelve_mul_martinValue_le_self_of_four_le_card {N : ℕ} (hsq : 
       have hx' := Nat.prime_of_mem_primeFactors hx
       have := h x hx
       have := hx'.two_le
-      interval_cases x <;> simp_all <;> norm_num at hx'
+      interval_cases x <;> first | decide | (norm_num at hx')
     have := card_le_card this
     simp at this
     omega
