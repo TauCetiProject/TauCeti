@@ -554,7 +554,6 @@ theorem sum_qianIndexSet (hN : Odd N) (hn : 2 < n) (hNn : n + 7 < N) :
 /-- Membership in Qian's index set of rank `n > 2`, read on the representative `b.val ∈ [0, N)`:
 `b` is `1`, `2` or `-3` (for `n` odd), or `1`, `2`, `3` or `-6` (for `n` even), or lies in the
 middle interval, the self-dual index set of rank `n - 3` or `n - 4`. -/
-@[simp]
 theorem mem_qianIndexSet (hn : 2 < n) (hNn : n + 7 < N) {b : ZMod N} :
     b ∈ qianIndexSet N n ↔
       (n % 2 = 1 ∧ (b.val = 1 ∨ b.val = 2 ∨ b.val = N - 3 ∨
