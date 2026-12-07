@@ -10,8 +10,6 @@ public import TauCeti.Geometry.Contact.Flow
 public import TauCeti.Geometry.Contact.StableHamiltonian.ClosedOrbit
 public import TauCeti.Geometry.Manifold.DifferentialForm.AddCircle
 public import TauCeti.Geometry.Manifold.VectorField.AddCircle
-import TauCeti.Dynamics.Flow.PeriodBound
-import TauCeti.Geometry.Manifold.Flow.NondegenerateOrbit
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.Flow.ClosedOrbit
 public import TauCeti.Geometry.Manifold.Flow.Monodromy
