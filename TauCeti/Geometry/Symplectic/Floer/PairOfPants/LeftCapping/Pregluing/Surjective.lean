@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Fredholm
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Adjoint
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Cokernel
 
 /-!
 # The linearized operator along the capped input-exchange family pre-glued at its output end is onto
@@ -48,9 +47,9 @@ same namespace.
   (`eventually_sum_setIntegral_le_floerLinearizationAdjoint_preglueAffineEnd_of_cappedExchange`
   in the namespace `TauCeti.SymplecticForm`), kills the cokernel of `D_{w_R}` for long necks
   whenever its coefficient field is essentially bounded
-  (`TauCeti.SymplecticForm.orthogonal_range_floerConformalSobolevOperator_capped_eq_bot`). This is
-  the vanishing of the cokernel in
-  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Cokernel`.
+  (`TauCeti.SymplecticForm.orthogonal_range_floerConformalSobolevOperator_capped_eq_bot`), as
+  `eventually_orthogonal_range_preglueAffineEnd_eq_bot_of_cappedExchange` in the namespace
+  `TauCeti.SymplecticForm` shows.
 * **The range is closed.** With the ends above, the coefficient field of `D_{w_R}` is essentially
   bounded (`memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueAffineEnd`) and the
   range of `D_{w_R}` is closed
@@ -456,21 +455,13 @@ eventually_surjective_floerConformalSobolevOperator_cappedExchangePerturbation_p
   have hyc : Continuous y := continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt
   have hR₁ {r : ℝ} (hr : max R₁ 3 ≤ r) : R₁ ≤ r := (le_max_left _ _).trans hr
   have h2 {r : ℝ} (hr : max R₁ 3 ≤ r) : 2 < r := by linarith [le_max_right R₁ 3]
-  -- The formal adjoint along `w_R` satisfies the injectivity estimate uniformly in `R`. This and
-  -- the cokernel criterion below are the two steps of the vanishing of the cokernel in
-  -- `TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Cokernel`, whose name is
-  -- too long to be applied within the line-length limit.
-  have hu₂ (ζ : ℝ × ℝ) (hζ : 2 < ζ.1) : ContDiffAt ℝ 2 u (positiveEndChart inf ζ + (c, 0)) :=
-    (hu.contDiffAt (isOpen_cappedDomain.mem_nhds (mem_cappedDomain.2
-      (equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one hc₀ hc₁ (by linarith))))).of_le
-      (by norm_num)
-  have hunif :=
-    eventually_sum_setIntegral_le_floerLinearizationAdjoint_preglueAffineEnd_of_cappedExchange ω hH
-      (fun q ↦ (hHs q).of_le (by norm_num)) hL hc₀ hc₁
-      (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) (hJe inf (by decide)) hJeq_inf
-      (hx inf (by decide)) hxp (hu.of_le (by norm_num)) hu₂ hF_inf (hv.of_le (by norm_num)) hvp
-      hvF hκ hux' hdux' hvx hdvx hT hC₀ hCv hest hestv
-  filter_upwards [hunif, eventually_gt_atTop 2] with R hR hR2
+  -- For long necks the cokernel of `D_{w_R}` vanishes once its coefficient field is essentially
+  -- bounded.
+  have hcok :=
+    ω.eventually_orthogonal_range_preglueAffineEnd_eq_bot_of_cappedExchange hH hHs hL hc₀ hc₁ hJ
+      (hJe inf (by decide)) hJeq_inf (hx inf (by decide)) hxp hu hF_inf hv hvp hvF hκ hux' hdux'
+      hvx hdvx hT hC₀ hCv hest hestv
+  filter_upwards [hcok, eventually_gt_atTop 2] with R hR hR2
   -- The coefficient field of `D_{w_R}` is essentially bounded, so its cokernel vanishes.
   have hM := ω.memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueAffineEnd hH
     (fun q ↦ (hHs q).of_le (by norm_num)) hL hc₀ hc₁ (x := x) hxc.continuousOn
@@ -478,13 +469,7 @@ eventually_surjective_floerConformalSobolevOperator_cappedExchangePerturbation_p
     (fun q hq ↦ (hJe q hq).of_le one_le_two) (R₁ := max R₁ 3) (fun ζ hζ ↦ hJeq ζ (hR₁ hζ))
     (fun ζ hζ ↦ hJeq_inf ζ (h2 hζ)) (hu.of_le (by norm_num))
     (fun z hz hzR ↦ hF z hz (hR₁ hzR)) hux hδ (hv.of_le (by norm_num)) hvp hvF hvy hδv hR2
-  have hw := contDiffOn_preglueAffineEnd_inf (n := 3) (c := c) one_ne_zero hx₃ hxp hv hvp
-    (by linarith) isOpen_cappedDomain hu
-  have hperp := ω.orthogonal_range_floerConformalSobolevOperator_capped_eq_bot hc₀ hc₁
-    (fun z hz ↦ hJ z (mem_cappedDomain.2 hz) _)
-    (fun z hz ↦ contDiffAt_uncurry_cappedExchangePerturbation hH hHs hL c hz _ 1)
-    (fun z hz ↦ contDiffAt_uncurry_cappedExchangePerturbation hH hHs hL c hz _ Complex.I)
-    (fun z hz ↦ hw.contDiffAt (isOpen_cappedDomain.mem_nhds (mem_cappedDomain.2 hz))) hM hT hR
+  have hperp := hR hM
   -- Its range is closed, so it is onto.
   have hcl :=
     ω.isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation_preglueAffineEnd hH
