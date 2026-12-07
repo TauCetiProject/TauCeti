@@ -81,7 +81,11 @@ Transport along a concatenation `F.trans G` of free homotopies of loops, a cylin
 cylinders at a common loop, is transport along `F` and then along `G`
 (`TauCeti.Floer.RawCap.transportAlong_trans`,
 `TauCeti.Floer.SphericalCapClass.transportAlong_trans`), by the computation of the based homotopy
-class of a concatenation (`ContinuousMap.HomotopyWith.conjLoopHom_trans`).
+class of a concatenation (`ContinuousMap.HomotopyWith.conjLoopHom_trans`). Transport along the
+reversed homotopy `F.symm` undoes transport along `F`
+(`TauCeti.Floer.RawCap.transportAlong_symm_transportAlong`,
+`TauCeti.Floer.SphericalCapClass.transportAlong_symm_transportAlong`): the concatenation of `F`
+and `F.symm` deforms to the constant homotopy by running `F` only up to a shrinking time.
 
 Transport also commutes with gluing along a pair of pants `P : γ₀ ⟶ γ₁ ⬝ γ₂`: transporting the cap
 glued from caps of `γ₁` and `γ₂` along `p` is gluing the transported caps along the conjugated pair
@@ -155,6 +159,9 @@ continuously with `μ`, so they are homotopic.
 * `TauCeti.Floer.RawCap.transportAlong_trans`,
   `TauCeti.Floer.SphericalCapClass.transportAlong_trans`: transport along a concatenation of free
   homotopies of loops is transport along each in turn.
+* `TauCeti.Floer.RawCap.transportAlong_symm_transportAlong`,
+  `TauCeti.Floer.SphericalCapClass.transportAlong_symm_transportAlong`: transport along the
+  reversed homotopy undoes transport along a free homotopy of loops.
 * `TauCeti.Floer.SphericalCapClass.ofDisc_of_forall_eq`: the cap class of a based disc.
 * `TauCeti.Floer.RawCap.transport_pantsGlue`, `TauCeti.Floer.SphericalCapClass.transport_pantsGlue`:
   transport commutes with gluing along a pair of pants.
@@ -545,6 +552,38 @@ theorem transportAlong_reparamTime {x : X} {γ₀ : Ω X x}
     ((hρ.comp (continuous_fst.prodMk (continuous_fst.comp continuous_snd))).prodMk
       (continuous_snd.comp continuous_snd))
 
+/-- **Transport back along the reversed homotopy.** Lifting a raw cap along a free homotopy of
+loops `F` and then along the reversed homotopy `F.symm` gives back the cap. -/
+@[simp]
+theorem transportAlong_symm_transportAlong {x : X} {γ₀ : Ω X x}
+    (F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1) (D : RawCap γ₀) :
+    transportAlong F.symm (transportAlong F D) = D := by
+  -- Mathlib's contraction of the path of times `Path.id.trans Path.id.symm` to the constant
+  -- time `0`, rel endpoints, deforms `F.trans F.symm`, through homotopies from `γ₀` to `γ₀`, to
+  -- the constant homotopy.
+  let H := (Path.Homotopy.reflTransSymm Path.id).symm
+  have hH₀ (r : I) : H (0, r) = (Path.id.trans Path.id.symm) r := H.apply_zero r
+  have hH₁ (r : I) : H (1, r) = 0 := H.apply_one r
+  let Φ : I → HomotopyWith γ₀.toContinuousMap γ₀.toContinuousMap fun g => g 0 = g 1 := fun μ ↦
+    { toFun := fun q ↦ F (H (μ, q.1), q.2)
+      continuous_toFun := by fun_prop
+      map_zero_left := fun t ↦ by simp
+      map_one_left := fun t ↦ by simp
+      prop' := fun r ↦ F.prop (H (μ, r)) }
+  have hΦ (μ : I) (q : I × I) : Φ μ q = F (H (μ, q.1), q.2) := (rfl)
+  have h₀ : Φ 0 = F.trans F.symm := HomotopyWith.ext fun q ↦ by
+    rw [hΦ, hH₀, HomotopyWith.trans_apply, Path.trans_apply]
+    split_ifs <;>
+      simp only [HomotopyWith.symm_apply, Path.symm_apply, Path.id_apply, Function.comp_apply]
+  have h₁ : Φ 1 = HomotopyWith.refl (P := fun g : C(I, X) => g 0 = g 1) γ₀.toContinuousMap
+      (γ₀.source.trans γ₀.target.symm) := HomotopyWith.ext fun q ↦ by
+    simp [hΦ, hH₁]
+  have hΦc : Continuous fun q : I × I × I ↦ Φ q.1 q.2 := by
+    simp only [hΦ]
+    fun_prop
+  rw [← transportAlong_trans, ← h₀, transportAlong_eq_of_continuous Φ hΦc D, h₁,
+    transportAlong_refl]
+
 /-- **The trivial cap is transported to the same cap along a continuous family of free homotopies
 of loops** from constant loops `Path.refl (c μ)`, at a moving point `c μ`, to a fixed loop `γ₁`. -/
 theorem transportAlong_id_eq_of_continuous {c : I → X}
@@ -851,6 +890,15 @@ theorem transportAlong_reparamTime
     transportAlong (F.reparamTime r hr hr₀ hr₁) q = transportAlong F q := by
   induction q using induction_on with | h D =>
   rw [transportAlong_mk, transportAlong_mk, RawCap.transportAlong_reparamTime F hr hr₀ hr₁]
+
+/-- **Transport back along the reversed homotopy.** Lifting a cap class along a free homotopy of
+loops `F` and then along the reversed homotopy `F.symm` gives back the cap class. -/
+@[simp]
+theorem transportAlong_symm_transportAlong
+    (F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
+    (q : SphericalCapClass ω c γ₀) : transportAlong F.symm (transportAlong F q) = q := by
+  induction q using induction_on with | h D =>
+  rw [transportAlong_mk, transportAlong_mk, RawCap.transportAlong_symm_transportAlong]
 
 variable [PathConnectedSpace X]
 

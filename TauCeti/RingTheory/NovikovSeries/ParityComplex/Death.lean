@@ -102,9 +102,7 @@ theorem exists_parityComplexTorsion_mul_algebraMap_eq_of_cancel_odd (ha : IsUnit
           algebraMap _ Q ζ' =
         ε * (parityComplexTorsion ψ g deg D hg hψ hD hDD Q * algebraMap _ Q ζ) := by
   obtain ⟨ε, hε, h⟩ := exists_parityComplexTorsion_eq_of_cancel_odd hg hψ hD hDD Q ha hp
-  have hu : IsUnit (parityMatrix ψ g deg D p q) := by
-    rw [parityMatrix_apply]
-    exact isUnit_shiftToKer hg (hD p q) ha
+  have hu : IsUnit (parityMatrix ψ g deg D p q) := isUnit_parityMatrix_of_isUnit hg (hD p q) ha
   have hinv : algebraMap _ Q (Ring.inverse (parityMatrix ψ g deg D p q)) *
       algebraMap _ Q (parityMatrix ψ g deg D p q) = 1 := by
     rw [← _root_.map_mul, Ring.inverse_mul_cancel _ hu, _root_.map_one]

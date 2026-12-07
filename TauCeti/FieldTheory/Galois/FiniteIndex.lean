@@ -64,8 +64,9 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
 * B. Köck, *Belyi's theorem revisited*, Beiträge zur Algebra und Geometrie 45 (2004), (1.6) Lemma,
   for subgroups of finite index in `Aut(ℂ)`.
 * The minimal-polynomial argument follows the shape of
-  `TauCeti.FiniteField.map_minpoly_eq_prod_orbit` in `TauCeti/FieldTheory/Finite/MinpolyOrbit.lean`,
-  which treats the Frobenius orbit over a finite base field.
+  `TauCeti.FiniteField.map_minpoly_eq_prod_orbit` in
+  `TauCeti/FieldTheory/Finite/Minpoly/Orbit.lean`, which treats the Frobenius orbit over a finite
+  base field.
 -/
 
 public section
