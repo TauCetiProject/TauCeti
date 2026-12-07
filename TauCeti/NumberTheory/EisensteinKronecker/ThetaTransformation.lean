@@ -138,8 +138,8 @@ private theorem covolume_modelLattice (hh : ∀ i, 0 < h i) (Λ : Submodule ℤ 
   have hcomp : modelLattice hh Λ = ZLattice.comap ℝ
       (ZLattice.comap ℝ Λ ((sqrtScale hh).symm.restrictScalars ℝ).toLinearMap)
       (PiLp.continuousLinearEquiv 2 ℝ fun _ : ι ↦ ℂ).toLinearMap := by
-    rw [ZLattice.comap_comp]
-    rfl
+    rw [ZLattice.comap_comp, modelLattice, euclideanModel,
+      ContinuousLinearEquiv.trans_toLinearEquiv, LinearEquiv.coe_trans]
   rw [hcomp]
   refine (ZLattice.covolume_comap
     (ZLattice.comap ℝ Λ ((sqrtScale hh).symm.restrictScalars ℝ).toLinearMap)
@@ -221,24 +221,19 @@ private theorem fourier_term_euclideanModel_symm (hh : ∀ i, 0 < h i) (z w m : 
         Real.exp (-π * (hermitianPairing h (w + m) (w + m)).re * t⁻¹)) := by
   have hnorm : (‖(euclideanModel hh).symm (I • w) - (euclideanModel hh).symm (-I • m)‖ : ℂ) ^ 2 =
       ((hermitianPairing h (w + m) (w + m)).re : ℂ) := by
-    rw [← map_sub, neg_smul, sub_neg_eq_add, ← smul_add, ← ofReal_pow,
-      norm_euclideanModel_symm_sq, re_hermitianPairing_self, re_hermitianPairing_self]
-    simp
+    rw [← map_sub, ← ofReal_pow, norm_euclideanModel_symm_sq]
+    simp [← smul_add]
   have hphase : ⟪(euclideanModel hh).symm z, (euclideanModel hh).symm (-I • m)⟫ =
       (hermitianPairing h m z).im := by
-    rw [inner_euclideanModel_symm, LinearMap.map_smulₛₗ, smul_eq_mul, map_neg, conj_I, neg_neg,
-      I_mul_re, im_hermitianPairing_swap, neg_neg]
+    rw [inner_euclideanModel_symm, im_hermitianPairing_swap]
+    simp [-hermitianPairing_apply]
   -- `finrank ℝ ℂ^ι = 2d`, so the prefactor `(π / (π t))^(2d / 2)` is `t^(-d)`.
   have hfinrank : Module.finrank ℝ (EuclideanSpace ℂ ι) = 2 * Fintype.card ι := by
-    rw [(euclideanModel hh).toLinearEquiv.finrank_eq, Module.finrank_pi_fintype,
-      Complex.finrank_real_complex, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  rw [hnorm, hphase, hfinrank, ofReal_mul, div_mul_cancel_left₀ hπ, Nat.cast_mul, Nat.cast_ofNat,
-    mul_div_cancel_left₀ _ two_ne_zero, cpow_natCast, inv_pow, ofReal_pow, ofReal_exp,
-    mul_assoc, mul_comm (cexp _)]
-  congr 2
+    simp [(euclideanModel hh).toLinearEquiv.finrank_eq, Module.finrank_pi_fintype, mul_comm]
+  rw [hnorm, hphase, hfinrank]
   push_cast
   field_simp
+  simp
 
 /-- **Poisson summation for the Eisenstein–Kronecker theta function.** For `t > 0`,
 `∑_{λ ∈ Λ} e(⟨z + λ, w⟩) exp(-π t H(z + λ, z + λ)) =
@@ -341,10 +336,12 @@ theorem kroneckerTheta_zero_functional_equation (hh : ∀ i, 0 < h i) (Λ : Subm
     rw [← tsum_mul_left]
     refine tsum_congr fun l ↦ ?_
     rw [map_add, LinearMap.add_apply, add_im, ofReal_add, mul_add, Complex.exp_add, mul_assoc]
+  -- Poisson summation for the shifted sum, then cancel the phase `e(⟨z, w⟩)` with `hphase`.
+  have hP := hshift.symm.trans (tsum_cexp_mul_rexp_eq hh Λ z w ht)
   rw [← tsum_cexp_mul_rexp_eq_kroneckerTheta hh Λ z w ht,
-    ← tsum_cexp_mul_rexp_eq_kroneckerTheta hh (alternatingDual h Λ) w z (inv_pos.2 ht),
-    ← one_mul (∑' l : Λ, _), ← hphase, mul_assoc, ← hshift, tsum_cexp_mul_rexp_eq hh Λ z w ht,
-    div_eq_mul_inv]
-  ring
+    ← tsum_cexp_mul_rexp_eq_kroneckerTheta hh (alternatingDual h Λ) w z (inv_pos.2 ht)]
+  set S := ∑' l : Λ, cexp (2 * π * I * (hermitianPairing h l w).im) *
+    Real.exp (-π * (hermitianPairing h (z + l) (z + l)).re * t)
+  linear_combination cexp (2 * π * I * (hermitianPairing h w z).im) * hP - S * hphase
 
 end TauCeti.EisensteinKronecker
