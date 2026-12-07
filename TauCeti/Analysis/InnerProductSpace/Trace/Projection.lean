@@ -100,8 +100,7 @@ theorem trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner_of_span_eq
   simp [trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner T _ b, hb]
 
 /-- Two finite orthonormal families `v` and `w` with the same span give the same sum of diagonal
-entries `⟪T x, x⟫` of a linear map `T`: both sums are the trace of the compression of `T` to the
-span. -/
+entries `⟪T x, x⟫` of a linear map `T`. -/
 theorem _root_.Orthonormal.sum_inner_apply_self_eq_of_span_eq {ι κ : Type*} [Fintype ι]
     [Fintype κ] {v : ι → E} {w : κ → E} (hv : Orthonormal 𝕜 v) (hw : Orthonormal 𝕜 w)
     (h : Submodule.span 𝕜 (Set.range v) = Submodule.span 𝕜 (Set.range w)) (T : E →ₗ[𝕜] E) :
