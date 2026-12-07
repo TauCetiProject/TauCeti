@@ -29,9 +29,10 @@ the two curves is bounded by the rest of the two arcs and by the `β`-arc from `
 `alphaNext c`, which crosses both curves positively
 (`TauCeti.HeegaardRegionSystem.IsHandleSlideArc`). When that `β`-arc runs from `alphaNext c` to
 `alphaNext a` instead, the same construction applies to the diagram with the `β`-curves reversed,
-`TauCeti.HeegaardRegionSystem.reverseBeta`, in which it crosses both curves positively. The
-construction does not cover the curves `α₁` and `α₂` oriented oppositely along `R`, which needs the
-orientation of `α₂` alone to be reversed.
+`TauCeti.HeegaardRegionSystem.reverseBeta`, in which it crosses both curves positively. When the
+curves `α₁` and `α₂` are oriented oppositely along `R`, the orientation of `α₂` alone is reversed
+first: that slide is `TauCeti.HeegaardRegionSystem.oppositeHandleSlide`, in
+`TauCeti.LowDimTopology.Heegaard.HandleSlide.Opposite`.
 
 **The new diagram.** The copy of `α₂` runs alongside `α₂` on the side of `R`, so every
 intersection point `q` of `α₂` has a copy `Sum.inr q` on `α₁'` and on the `β`-curve of `q`. The
@@ -483,6 +484,7 @@ region `R`, and reaches the `α`-arc starting at `c`, on another `α`-curve `α�
 right. The piece of `R` beyond `δ`, in the direction of the two curves, is bounded by the rest of
 these two arcs and by the `β`-arc from `alphaNext a` to `alphaNext c`, which crosses both curves
 positively. -/
+@[mk_iff]
 structure IsHandleSlideArc : Prop where
   /-- The arc joins two different `α`-curves. -/
   alpha_ne : H.alpha a ≠ H.alpha c
