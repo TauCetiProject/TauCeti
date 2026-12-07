@@ -48,12 +48,11 @@ instance (priority := 100) IsCATZeroSpace.contractibleSpace [Nonempty X] :
   set H : unitInterval × X → X := fun p ↦ γ p.2 p.1
   -- `H` is continuous in `t` and, by Busemann convexity, `1`-Lipschitz in `y`.
   have hc : Continuous H := continuous_prod_of_continuous_lipschitzWith' H 1
-    (fun t ↦ LipschitzWith.of_dist_le_mul fun y y₀ ↦ by
+    (fun t ↦ LipschitzWith.mk_one fun y y₀ ↦ by
       have h := (hγ y).dist_le_of_isCATZeroSpace (hγ y₀) t.property
       rw [dist_self, mul_zero, zero_add] at h
-      simpa only [H, NNReal.coe_one, one_mul] using
-        h.trans (mul_le_of_le_one_left dist_nonneg t.property.2))
-    (fun y ↦ (hγ y).continuousOn.comp_continuous continuous_subtypeVal Subtype.prop)
+      exact h.trans (mul_le_of_le_one_left dist_nonneg t.property.2))
+    (fun y ↦ (hγ y).continuousOn.domRestrict)
   let F : ContinuousMap.Homotopy (ContinuousMap.const X x₀) (ContinuousMap.id X) :=
     { toFun := H
       continuous_toFun := hc

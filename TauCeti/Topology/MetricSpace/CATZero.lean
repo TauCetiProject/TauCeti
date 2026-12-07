@@ -123,8 +123,7 @@ private theorem IsCATZeroSpace.mul_dist_sq_add_dist_sq_le (x₁ x₂ x₃ x₄ :
   have hv := mul_le_mul_of_nonneg_left (hσ.dist_sq_le x₃ ht) ht.1
   rw [dist_comm x₁ x₄] at hu
   rw [dist_comm x₃ x₂] at hv
-  have h13 : dist x₁ x₃ ≤ dist x₁ (σ t) + dist x₃ (σ t) :=
-    (dist_triangle x₁ (σ t) x₃).trans_eq (by rw [dist_comm (σ t) x₃])
+  have h13 : dist x₁ x₃ ≤ dist x₁ (σ t) + dist x₃ (σ t) := dist_triangle_right x₁ x₃ (σ t)
   have h13' := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ dist_nonneg h13 2)
     (mul_nonneg ht.1 (sub_nonneg.2 ht.2))
   nlinarith [sq_nonneg ((1 - t) * dist x₁ (σ t) - t * dist x₃ (σ t))]
@@ -137,17 +136,14 @@ theorem IsCATZeroSpace.dist_sq_add_dist_sq_le (x₁ x₂ x₃ x₄ : X) :
       dist x₂ x₃ ^ 2 + dist x₄ x₁ ^ 2 + 2 * dist x₁ x₂ * dist x₃ x₄ := by
   rcases (dist_nonneg (x := x₁) (y := x₂)).eq_or_lt with ha | ha
   · -- If `d(x₁, x₂) = 0`, then `x₁` and `x₂` have the same distances to `x₃` and `x₄`.
-    have h13 : dist x₁ x₃ = dist x₂ x₃ := (dist_comm _ _).trans
-      ((PseudoMetricSpace.dist_eq_of_dist_zero x₃ ha.symm).trans (dist_comm _ _))
-    have h41 : dist x₄ x₁ = dist x₂ x₄ :=
-      (PseudoMetricSpace.dist_eq_of_dist_zero x₄ ha.symm).trans (dist_comm _ _)
+    have h13 : dist x₁ x₃ = dist x₂ x₃ := dist_congr_right ha.symm
+    have h41 : dist x₄ x₁ = dist x₂ x₄ := (dist_congr_left ha.symm).trans (dist_comm _ _)
     rw [h13, h41, ← ha]
     linarith
   rcases (dist_nonneg (x := x₃) (y := x₄)).eq_or_lt with hb | hb
   · -- If `d(x₃, x₄) = 0`, then `x₃` and `x₄` have the same distances to `x₁` and `x₂`.
-    have h24 : dist x₂ x₄ = dist x₂ x₃ := (PseudoMetricSpace.dist_eq_of_dist_zero x₂ hb.symm).symm
-    have h41 : dist x₄ x₁ = dist x₁ x₃ :=
-      (dist_comm _ _).trans (PseudoMetricSpace.dist_eq_of_dist_zero x₁ hb.symm).symm
+    have h24 : dist x₂ x₄ = dist x₂ x₃ := (dist_congr_left hb.symm).symm
+    have h41 : dist x₄ x₁ = dist x₁ x₃ := (dist_congr_right hb.symm).symm.trans (dist_comm _ _)
     rw [h24, h41, ← hb]
     linarith
   set a := dist x₁ x₂
