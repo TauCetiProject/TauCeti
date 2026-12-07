@@ -88,7 +88,7 @@ end Normed
 section Uniqueness
 
 variable {𝕜 X Y : Type*} [RCLike 𝕜]
-  [NormedAddCommGroup X] [InnerProductSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+  [NormedAddCommGroup X] [InnerProductSpace 𝕜 X] [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
 
 /-- **Uniqueness of the minimum norm solution with discrepancy `δ`.** -/
 theorem IsMinNormDiscrepancySolution.unique {K : X →L[𝕜] Y} {y : Y} {δ : ℝ} {x₁ x₂ : X}
