@@ -122,7 +122,7 @@ private theorem integral_mul_eq_card_inv_mul
       ℓ φ b c
     simpa only [Representation.toContRepresentation_apply,
       Module.finrank_fintype_fun_eq_card] using h
-  · have := isEmpty_pi_boundedSSYT_of_not_forall_colLen_le hμ
+  · have := BoundedSSYT.isEmpty_pi_of_not_forall_colLen_le hμ
     have hc : c = 0 := Subsingleton.elim _ _
     subst hc
     simp
