@@ -16,14 +16,14 @@ word with its rightmost letter acting first. It returns `none` if any required
 domain admission fails; an undefined value is distinct from the zero vector.
 The vectors admitting a word form the submodule `LinearPMap.wordDomain`.
 The bundled partial linear map `LinearPMap.wordPMap` has that domain and action.
-For a repeated-letter word, this is exactly the existing `LinearPMap.domainPow`.
+For a repeated-letter word, the word domain is exactly `LinearPMap.domainPow`.
 
 A common invariant submodule contains every successfully evaluated word value.
 Restriction to that submodule commutes with bundled word formation, including actual domains.
 If it is also contained in all generator domains, every word is defined on the submodule.
 No density, topology,
 or everywhere-defined extension of the generators is assumed. Invariance uses
-the existing `LinearPMap.IsInvariant` predicate.
+the `LinearPMap.IsInvariant` predicate.
 -/
 
 public section
@@ -177,7 +177,7 @@ theorem wordDomain_cons_le (S : I → E →ₗ.[R] E) (i : I) (w : List I) :
     wordDomain S (i :: w) ≤ wordDomain S w :=
   wordDomain_append_le S [i] w
 
-/-- Repeating one letter has exactly the native iterated domain of its operator. -/
+/-- Repeating one letter has exactly the iterated domain of its operator. -/
 @[simp]
 theorem wordDomain_replicate (S : I → E →ₗ.[R] E) (i : I) (n : ℕ) :
     wordDomain S (List.replicate n i) = (S i).domainPow n := by
@@ -405,7 +405,7 @@ theorem isInvariant_wordPMap {S : I → E →ₗ.[R] E} {D : Submodule R E}
   intro x hx
   exact applyWord_mem_of_eq_some hinv (applyWord_eq_some_wordPMap S w x) hx
 
-/-- If a common invariant submodule lies in every generator domain, the native restriction
+/-- If a common invariant submodule lies in every generator domain, the restriction
 of each word to it is everywhere defined. -/
 theorem wordPMap_restrict_domain_eq_top {S : I → E →ₗ.[R] E} {D : Submodule R E}
     (hD : ∀ i, D ≤ (S i).domain) (hinv : ∀ i, (S i).IsInvariant D) (w : List I) :
@@ -413,7 +413,7 @@ theorem wordPMap_restrict_domain_eq_top {S : I → E →ₗ.[R] E} {D : Submodul
   apply (restrict_domain_eq_top_iff (isInvariant_wordPMap hinv w).apply_mem).mpr
   exact le_wordDomain hD hinv w
 
-/-- The native invariant-submodule restriction evaluates to the original word value in E. -/
+/-- The invariant-submodule restriction evaluates to the original word value in E. -/
 theorem applyWord_eq_some_coe_restrict_wordPMap
     {S : I → E →ₗ.[R] E} {D : Submodule R E}
     (hinv : ∀ i, (S i).IsInvariant D) (w : List I)
