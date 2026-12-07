@@ -99,8 +99,8 @@ theorem _root_.TauCeti.AlgebraicGeometry.frobeniusCongruence_span_iff {m : I →
     FrobeniusCongruence m (Ideal.span 𝔴 : Set R) p a u ↔ FrobeniusCongruence m 𝔴 p a u := by
   refine ⟨fun h k _ _ x hx ↦ h k x fun r hr ↦ ?_, fun h ↦ h.mono_set Ideal.subset_span⟩
   have hker : Ideal.span 𝔴 ≤ RingHom.ker (Spec.preimage (x ≫ W.hom)).hom :=
-    Ideal.span_le.mpr fun s hs ↦ hx s hs
-  exact hker hr
+    Ideal.span_le.mpr fun s hs ↦ RingHom.mem_ker.mpr (hx s hs)
+  exact RingHom.mem_ker.mp (hker hr)
 
 /-- Postcomposing `u i : W ⟶ Y` with `g : Y ⟶ Z` over `Spec R` preserves Frobenius congruences. -/
 theorem postcomp {Z : Over (Spec R)} {m : I → ℤ} {𝔴 : Set R} {p : ℕ} [Fact p.Prime] {a : I → ℕ}
