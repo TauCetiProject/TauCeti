@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.BoundedLimit
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
@@ -134,10 +135,7 @@ theorem tendsto_setIntegral_apply_apply_of_tendsto_ae_of_tendsto_toWeakSpace
   have : IsFiniteMeasure (ν.restrict S) := isFiniteMeasure_restrict.2 hS
   set μ := ν.restrict S
   set R := LpToLpRestrictCLM α Y 𝕜 ν p S
-  have ha₀ : AEStronglyMeasurable a₀ ν := aestronglyMeasurable_of_tendsto_ae _ ha hlim
-  have hC₀ : ∀ᵐ t ∂ν, ‖a₀ t‖ ≤ C := by
-    filter_upwards [hlim, ae_all_iff.2 hC] with t ht hCt
-    exact le_of_tendsto' ht.norm hCt
+  obtain ⟨ha₀, hC₀⟩ := aestronglyMeasurable_and_ae_norm_le_of_tendsto_ae ha hC hlim
   have hmem (n : ℕ) : MemLp (a n) q μ := .of_bound (ha n).restrict C (ae_restrict_of_ae (hC n))
   have hmem₀ : MemLp a₀ q μ := .of_bound ha₀.restrict C (ae_restrict_of_ae hC₀)
   -- By dominated convergence, the coefficients converge strongly in `L^q(ν|_S)`.

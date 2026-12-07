@@ -15,6 +15,7 @@ import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Sobolev.Wkp.Reflexive
 import TauCeti.MeasureTheory.Function.Lp.WeakConvergence
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.BoundedLimit
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
@@ -52,10 +53,11 @@ Each of the three terms is a bounded bilinear expression `B (aₙ x) (gₙ x)` i
 and a component `gₙ` of `uₙ`: the Hessian `D²uₙ`, the gradient `∇uₙ` or the value `uₙ`. These
 components are bounded linear images of `uₙ`, so they converge weakly in `Lᵖ(Ω)`, and the
 coefficients converge almost everywhere and are bounded, so
-`∫_S B (aₙ x) (gₙ x) → ∫_S B (a x) (g x)` on every set `S`
+`∫_S B (aₙ x) (gₙ x) → ∫_S B (a x) (g x)` on every set `S` of finite measure
 (`ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_tendsto_ae_of_tendsto_toWeakSpace`).
 Integrating the equation over `S` and passing to the limit shows that both sides of the limit
-equation have the same integral over every measurable set, so they agree almost everywhere.
+equation have the same integral over every measurable set of finite measure, so, the measure being
+σ-finite, they agree almost everywhere.
 
 ## References
 
@@ -183,15 +185,9 @@ theorem ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace (hp : 1 < p
   have hcκ' (n : ℕ) : ∀ᵐ x ∂mu.restrict (Omega : Set E), ‖c n x‖ ≤ κ :=
     (hcκ n).mono fun x hx ↦ by rwa [Real.norm_eq_abs]
   -- The limit coefficients are measurable and satisfy the same bounds.
-  have hA₀ := aestronglyMeasurable_of_tendsto_ae _ hA hAlim
-  have hb₀ := aestronglyMeasurable_of_tendsto_ae _ hb hblim
-  have hc₀ := aestronglyMeasurable_of_tendsto_ae _ hc hclim
-  have hA₀Λ : ∀ᵐ x ∂mu.restrict (Omega : Set E), ‖A₀ x‖ ≤ Λ := by
-    filter_upwards [hAlim, ae_all_iff.2 hAΛ] with x hx h using le_of_tendsto' hx.norm h
-  have hb₀β : ∀ᵐ x ∂mu.restrict (Omega : Set E), ‖b₀ x‖ ≤ β := by
-    filter_upwards [hblim, ae_all_iff.2 hbβ] with x hx h using le_of_tendsto' hx.norm h
-  have hc₀κ : ∀ᵐ x ∂mu.restrict (Omega : Set E), ‖c₀ x‖ ≤ κ := by
-    filter_upwards [hclim, ae_all_iff.2 hcκ'] with x hx h using le_of_tendsto' hx.norm h
+  obtain ⟨hA₀, hA₀Λ⟩ := aestronglyMeasurable_and_ae_norm_le_of_tendsto_ae hA hAΛ hAlim
+  obtain ⟨hb₀, hb₀β⟩ := aestronglyMeasurable_and_ae_norm_le_of_tendsto_ae hb hbβ hblim
+  obtain ⟨hc₀, hc₀κ⟩ := aestronglyMeasurable_and_ae_norm_le_of_tendsto_ae hc hcκ' hclim
   refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
     (fun s _ hs ↦ by
       obtain ⟨i₁, i₂, i₃⟩ :=

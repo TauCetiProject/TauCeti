@@ -25,8 +25,8 @@ compactness used to pass to the limit in sequences of solutions of elliptic equa
 `W^{k,p}`, for instance in the compactness arguments behind a priori estimates whose constants are
 uniform over a class of coefficients.
 
-The graph norm of `W^{k,p}(Ω)` is not uniformly convex, so the Milman–Pettis theorem does not apply
-to it directly. Instead the argument is by induction on `k`. At order zero `W^{0,p}(Ω) = Lᵖ(Ω)` is
+Rather than establishing uniform convexity of the iterated norm of `W^{k,p}(Ω)` and applying the
+Milman–Pettis theorem, the argument is by induction on `k`. At order zero `W^{0,p}(Ω) = Lᵖ(Ω)` is
 uniformly convex, hence reflexive (`MeasureTheory.Lp.surjective_inclusionInDoubleDual`). At order
 `k + 1` the lower-order part and the highest weak derivative embed `W^{k+1,p}(Ω)` antilipschitz
 into `W^{k,p}(Ω) × Lᵖ(Ω; D^{k+1})`
