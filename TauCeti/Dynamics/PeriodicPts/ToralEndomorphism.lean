@@ -79,10 +79,8 @@ toral endomorphism of `1 - A ^ n`. -/
 theorem fixedPoints_iterate_toralEndomorphism (A : Matrix ι ι ℤ) (n : ℕ) :
     fixedPoints (⇑(toralEndomorphism A))^[n] =
       (toralEndomorphism (1 - A ^ n) : UnitAddTorus ι →+ UnitAddTorus ι).ker := by
-  ext x
-  rw [iterate_toralEndomorphism]
-  simp [IsFixedPt, toralEndomorphism_def, Matrix.smulVecHom_sub_apply, sub_eq_zero,
-    eq_comm (a := x)]
+  simp only [toralEndomorphism_def]
+  exact A.fixedPoints_iterate_smulVecHom n
 
 /-- **The number of fixed points of an iterate of a toral endomorphism.** For every square integer
 matrix `A` and every `n`, the set of fixed points of the `n`-th iterate of the toral endomorphism
