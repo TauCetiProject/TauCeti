@@ -36,8 +36,9 @@ distributional sections.
   which is continuous for the weak topology has exactly one kernel
   (`LinearMap.existsUnique_sectionKernelOperator_eq`); these are exactly the operators with a
   kernel (`LinearMap.exists_sectionKernelOperator_eq_iff`). This includes every continuous linear
-  operator, for the topology of compact convergence on the distributional sections, whose kernel is
-  the one of `ContinuousLinearMap.existsUnique_schwartzKernel_dualDensityProd`
+  operator, for the topology of compact convergence on the distributional sections
+  (`ContinuousLinearMap.existsUnique_sectionKernelOperator_eq`), whose kernel is the one of
+  `ContinuousLinearMap.existsUnique_schwartzKernel_dualDensityProd`
   (`TauCeti.BundleDistribution.sectionKernelOperator_eq_iff`).
 * For a continuous linear operator `A` between bundle tests, the operator with the kernel
   `K_A` of `A` (`ContinuousLinearMap.sectionSchwartzKernelDistribution`) sends `s` to the
@@ -49,6 +50,11 @@ distributional sections.
   kernel whose support meets every `M × L`, `L ⊆ N` compact, in a compact set sends tests to
   compactly supported distributional sections
   (`TauCeti.BundleDistribution.isCompact_dsupport_sectionKernelOperator`).
+
+The construction and its API follow the Euclidean operator with a Schwartz kernel,
+`Distribution.kernelOperator`, with `Distribution.continuous_kernelOperator_apply`,
+`LinearMap.existsUnique_kernelOperator_eq`, `LinearMap.exists_kernelOperator_eq_iff` and
+`ContinuousLinearMap.existsUnique_kernelOperator_eq`.
 
 ## References
 
@@ -227,6 +233,17 @@ theorem LinearMap.exists_sectionKernelOperator_eq_iff
   refine ⟨?_, fun hA ↦ (A.existsUnique_sectionKernelOperator_eq hA).exists⟩
   rintro ⟨K, rfl⟩ φ
   exact continuous_sectionKernelOperator_apply K φ
+
+/-- **The Schwartz kernel theorem for distributional sections, continuous operator form.** Every
+continuous linear map `A` from the tests of `W` to the distributional sections of `V`, for the
+topology of compact convergence on distributional sections, is the operator with exactly one
+Schwartz kernel. -/
+theorem ContinuousLinearMap.existsUnique_sectionKernelOperator_eq
+    (A : BundleTest J G W →L[ℝ] BundleDistribution I M F V) :
+    ∃! K : BundleDistribution (I.prod J) (M × N) PK (KernelCoeff J V W),
+      sectionKernelOperator K = (A : BundleTest J G W →ₗ[ℝ] BundleDistribution I M F V) :=
+  LinearMap.existsUnique_sectionKernelOperator_eq _
+    fun φ ↦ (ContinuousEvalConst.continuous_eval_const φ).comp A.continuous
 
 /-- **Pairing with the kernel recovers the operator.** For a continuous linear operator `A` between
 bundle tests, the operator with Schwartz kernel `K_A`
