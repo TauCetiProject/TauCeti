@@ -331,8 +331,10 @@ private theorem pairOfPantsInputHomotopy_symm_apply_of_mem_Ioo
     rw [unitInterval.coe_symm_eq]
     exact ⟨by linarith [hr.2], by linarith [hr.1]⟩
   rw [ContinuousMap.HomotopyWith.symm_apply, pairOfPantsInputHomotopy_apply_of_mem_Ioo hu hq hγ hr',
-    Function.comp_apply, endClampChart_of_ne_inf_of_nonneg hq (le_max_right _ _),
-    unitInterval.coe_symm_eq, sub_sub_cancel, ← Real.log_inv, inv_div]
+    Function.comp_apply, endClampChart_of_ne_inf_of_nonneg hq (le_max_right _ _)]
+  -- The heights agree: `-log ((1 - r) / r) = log (r / (1 - r))`.
+  congr 4
+  simp [unitInterval.coe_symm_eq, ← Real.log_inv]
 
 end Deformation
 
@@ -630,16 +632,14 @@ theorem RawCap.area_transportAlong_pairOfPantsInputHomotopy (hφ : IsSmoothForm 
     intro ε hε
     filter_upwards [hconv ε hε, eventually_gt_atTop 0] with s hs hs₀ t
     have heq : Φ ∘ v =ᶠ[𝓝 (s, t)] Φ ∘ u ∘ endChart q :=
-      (endClampChart_eventuallyEq (by rwa [Puncture.endSign_eq_one hq, one_mul])).fun_comp
-        (Φ ∘ u)
+      (endClampChart_eventuallyEq_of_ne_inf hq hs₀).fun_comp (Φ ∘ u)
     rw [heq.fderiv_eq, hv, Function.comp_apply,
       endClampChart_of_ne_inf_of_nonneg hq (z := (s, t)) hs₀.le]
     exact hs t
   -- On `(0, ∞) × [0, 1]`, which has full measure in the half-cylinder, the end agrees with `v`
   -- near every point, so the two pullbacks have the same integral.
   have hnhds (z : ℝ × ℝ) (hz : z ∈ Ioi (0 : ℝ) ×ˢ Icc (0 : ℝ) 1) : u ∘ endChart q =ᶠ[𝓝 z] v :=
-    ((endClampChart_eventuallyEq (by rw [Puncture.endSign_eq_one hq, one_mul]; exact hz.1)).fun_comp
-      u).symm
+    ((endClampChart_eventuallyEq_of_ne_inf hq hz.1).fun_comp u).symm
   have hae : Ioi (0 : ℝ) ×ˢ Icc (0 : ℝ) 1 =ᵐ[volume] Ici 0 ×ˢ Icc 0 1 := by
     rw [Measure.volume_eq_prod]
     exact Measure.set_prod_ae_eq Ioi_ae_eq_Ici Filter.EventuallyEqSet.rfl
