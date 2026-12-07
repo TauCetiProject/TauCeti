@@ -29,8 +29,9 @@ of smoothness `ω_r(f, t)_p` at `t = 0` is measured by the dyadic quasi-norm
 
 the quasi-norm of the Besov space of `ω_r`. The `ℓ_q` quasi-norm of a sequence is its `L^q`
 seminorm for the counting measure on `ℕ`, so every `0 < p, q ≤ ∞` is covered, the quasi-normed
-range `p < 1` or `q < 1` included. This file proves that this quasi-norm does not depend on the
-order `r` as long as `s < r`, and that it is equivalent to its continuous form
+range `p < 1` or `q < 1` included. This file proves that the quasi-norms of any two orders
+greater than `s` are equivalent, that is, each is bounded by a constant times the other (their
+values may differ), and that each is equivalent to its continuous form
 
 `‖f‖_p + (∫_0^1 (t ^ (-s) ω_r(f, t)_p) ^ q dt / t) ^ (1 / q)`,
 
@@ -50,7 +51,9 @@ for `s < k < r` is where the work lies: the discrete form of Marchaud's inequali
 for partial sums with the geometric weight `2 ^ (-n (k - s))` turns this into a bound in `ℓ_q`.
 The continuous form follows from the monotonicity of `ω_r(f, ·)_p`, which compares it on each
 dyadic interval `[2 ^ (-(n + 1)), 2 ^ (-n)]` with its values at the ends; the value
-`ω_r(f, 1)_p` at the right end of `(0, 1]` is not seen by the integral and is bounded by `‖f‖_p`.
+`ω_r(f, 1)_p` at the right end of `(0, 1]` is not seen by the integral and is bounded by
+`(2 ^ r) ^ ρ⁻¹ ‖f‖_p` (`MeasureTheory.Measure.modulusOfSmoothness_le_two_pow_mul`), where the
+factor is again `1` for `p = 0`.
 
 ## Main declarations
 
@@ -307,7 +310,7 @@ theorem exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le_eLpNorm_multHaar (s :
   set a : ℕ → ℝ≥0∞ := fun n ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * s) * μ.modulusOfSmoothness p r f ((2 ^ n)⁻¹)
   set I := eLpNorm (fun t ↦ ENNReal.ofReal (t ^ (-s)) * μ.modulusOfSmoothness p r f t) q
     (TauCeti.multHaar.restrict (Set.Ioc 0 1))
-  -- the first term is the modulus at `1`, bounded by the norm
+  -- the first term is the modulus at `1`, bounded by `A = (2 ^ r) ^ ρ⁻¹` times the norm
   have ha₀ : ‖a 0‖ₑ ≤ A * eLpNorm f p μ := by
     simpa [a] using modulusOfSmoothness_le_two_pow_mul (μ := μ) f r 1
   -- the tail is bounded by the integral
