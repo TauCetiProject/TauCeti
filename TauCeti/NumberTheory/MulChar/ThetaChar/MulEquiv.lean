@@ -26,7 +26,9 @@ multiplicative character whose restriction to `kˣ` has trivial kernel
 homomorphism is injective (`MulChar.thetaCharHom_injective`) and hence bijective
 (`MulChar.thetaCharHom_bijective`) between finite groups of the same cardinality. Its inverse is
 `MulChar.thetaCharMulEquiv T hT : MulChar k ℂ ≃* kˣ`, attaching to each multiplicative character `χ`
-of `k` the unique unit `x_χ ∈ kˣ` whose `thetaChar` restricts to `χ` on `k`.
+of `k` the unique unit `x_χ ∈ kˣ` whose `thetaChar` restricts to `χ` on `k`. Along a finite-field
+extension `k ⊆ k'`, base change of `thetaCharHom` corresponds to lifting characters through the
+field norm (`MulChar.thetaCharHom_algebraMap_eq_norm`).
 
 ## Main definitions
 
@@ -47,6 +49,9 @@ of `k` the unique unit `x_χ ∈ kˣ` whose `thetaChar` restricts to `χ` on `k`
 * `MulChar.thetaChar_thetaCharMulEquiv`:
   `T.thetaChar (|k| - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ)) (algebraMap k K y) = χ y`
   for every `y ∈ k`.
+* `MulChar.thetaCharHom_algebraMap_eq_norm`: along a finite-field extension `k ⊆ k'`,
+  `T.thetaCharHom (Units.map (algebraMap k k').toMonoidHom a) y` equals
+  `T.thetaCharHom a (Algebra.norm k y)`.
 
 ## References
 
