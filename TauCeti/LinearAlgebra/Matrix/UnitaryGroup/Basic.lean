@@ -27,7 +27,9 @@ unitarity along a possibly rectangular matrix whose conjugate transpose is a two
 `Bᴴ * (1 + a • B) = -B` for a rescaled difference `B = v • (γ - 1)` when `γᴴ * γ = 1`,
 `a * v * v = v`, and `star v = v`.
 `Matrix.map_mem_unitary` says that a star-preserving ring homomorphism applied entrywise preserves
-unitary matrices.
+unitary matrices, and `Matrix.UnitaryGroup.conj` packages entrywise star conjugation as a
+multiplicative involution of `unitaryGroup n R` (compatible with `Unitary.toUnits` via
+`Matrix.UnitaryGroup.toUnits_conj`).
 
 `Matrix.UnitaryGroup.detUnitary` is the determinant of a unitary matrix, as a monoid morphism
 to the unitary scalars, and `Matrix.UnitaryGroup.det_toUnits` identifies
@@ -122,6 +124,47 @@ theorem map_mem_unitary {R S n : Type*} [Semiring R] [StarRing R] [Semiring S] [
   rw [← conjTranspose_map f hf, ← Matrix.map_mul, ← Matrix.map_mul, hM.1, hM.2,
     Matrix.map_one _ f.map_zero f.map_one]
   exact ⟨rfl, rfl⟩
+
+/-- Entrywise star conjugation on the unitary group `unitaryGroup n R`, packaging
+`Matrix.UnitaryGroup.map_star` as a multiplicative involution. -/
+def UnitaryGroup.conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] :
+    unitaryGroup n R ≃* unitaryGroup n R where
+  toFun := UnitaryGroup.map_star
+  invFun := UnitaryGroup.map_star
+  left_inv u := by ext i j; simp
+  right_inv u := by ext i j; simp
+  map_mul' u v := by ext i j; simp [Matrix.mul_apply]
+
+theorem UnitaryGroup.conj_apply {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
+    (u : unitaryGroup n R) : UnitaryGroup.conj u = UnitaryGroup.map_star u := by
+  rfl
+
+@[simp]
+theorem UnitaryGroup.coe_conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
+    (u : unitaryGroup n R) :
+    (UnitaryGroup.conj u : Matrix n n R) = (u : Matrix n n R).map (starRingEnd R) :=
+  UnitaryGroup.map_star_coe u
+
+@[simp]
+theorem UnitaryGroup.conj_symm {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] :
+    (UnitaryGroup.conj (n := n) (R := R)).symm = UnitaryGroup.conj := by
+  ext u i j
+  rfl
+
+@[simp]
+theorem UnitaryGroup.conj_conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
+    (u : unitaryGroup n R) :
+    UnitaryGroup.conj (UnitaryGroup.conj u) = u := by
+  ext i j
+  simp
+
+@[simp]
+theorem UnitaryGroup.toUnits_conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [StarRing R] (u : unitaryGroup n R) :
+    Unitary.toUnits (UnitaryGroup.conj u) =
+      GeneralLinearGroup.map (starRingEnd R) (Unitary.toUnits u) := by
+  ext i j
+  simp [Unitary.val_toUnits_apply, starRingEnd_apply]
 
 /-- A diagonal matrix whose diagonal entries are all `1` except the `i`-th one is unitary exactly
 when its `i`-th diagonal entry is unitary. -/
