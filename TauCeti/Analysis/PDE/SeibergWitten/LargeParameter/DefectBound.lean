@@ -11,10 +11,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
-import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Geometry.Manifold.DeRham.Harmonic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
-import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
+import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Measure
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 
 /-!
@@ -61,7 +60,7 @@ compares the parts `G± = (G ± ⋆G) / 2` of the curvature. When the frames car
 `M` to the orientation `o` of the model, they carry the Hodge star of `M` to that of `o`
 (`Orientation.formHodgeStar_compContinuousLinearMap`), so `G±` represent the self-dual and
 anti-self-dual parts of `dθ`. These have equal energy, since `∫_M dθ ∧ dθ = 0`
-(`TauCeti.SmoothForm.integralTopForm_inner_selfDualPart_eq_inner_antiSelfDualPart`); hence
+(`TauCeti.SmoothForm.integral_inner_selfDualPart_eq_inner_antiSelfDualPart`); hence
 `∫_M |G⁻|² = ∫_M |G⁺|²`
 (`TauCeti.SeibergWitten.`
 `integral_norm_smul_sub_hodgeStar_sq_eq_integral_norm_smul_add_hodgeStar_sq`) and
@@ -146,22 +145,6 @@ section Chern
 variable (τ : Π x : M, TangentSpace I x ≃ₗᵢ[ℝ] U) (θ : SmoothForm I M ℝ 1) {G Ω : M → ⋀[ℝ]^2 U}
   {ω₀ : SmoothForm I M ℝ 2}
 
-/-- A two-form `α` on a real inner product space `T`, represented in an isometric frame
-`e : T ≃ U` by the two-vector `a`, is the pullback along `e` of the form of `a`: a two-form is
-determined by its values on pairs, and `e` carries a pair `v` to the pair `e ∘ v`. -/
-private theorem eq_compContinuousLinearMap_alternatingFormEquiv {T : Type*}
-    [NormedAddCommGroup T] [InnerProductSpace ℝ T] [FiniteDimensional ℝ T] (e : T ≃ₗᵢ[ℝ] U)
-    (a : ⋀[ℝ]^2 U) (α : T [⋀^Fin 2]→L[ℝ] ℝ)
-    (ha : ∀ u v, ⟪a, exteriorPower.ιMulti ℝ 2 ![e u, e v]⟫ = α ![u, v]) :
-    α = (alternatingFormEquiv U 2 a).compContinuousLinearMap e.toContinuousLinearMap := by
-  ext v
-  have hv : v = ![v 0, v 1] := by
-    ext i
-    fin_cases i <;> rfl
-  rw [hv, ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two,
-    alternatingFormEquiv_apply]
-  exact (ha _ _).symm
-
 omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M] in
 /-- In the frames `τ`, the inner product of the two-vectors `Ω` and `G` representing `ω₀` and `dθ`
@@ -171,8 +154,9 @@ private theorem inner_eq_alternatingFormInner
     (hΩω : ∀ x u v, ⟪Ω x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x v]⟫ = ω₀.val x ![u, v]) (x : M) :
     ⟪Ω x, G x⟫ = alternatingFormInner (TangentSpace I x) 2
       ((mextDerivₗ I (F := ℝ) 1 θ).val x) (ω₀.val x) := by
-  rw [mextDerivₗ_apply, eq_compContinuousLinearMap_alternatingFormEquiv _ _ _ (hG x),
-    eq_compContinuousLinearMap_alternatingFormEquiv _ _ _ (hΩω x),
+  rw [mextDerivₗ_apply,
+    eq_compContinuousLinearMap_alternatingFormEquiv (τ x).toContinuousLinearMap _ _ (hG x),
+    eq_compContinuousLinearMap_alternatingFormEquiv (τ x).toContinuousLinearMap _ _ (hΩω x),
     LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap,
     alternatingFormInner_alternatingFormEquiv, real_inner_comm]
 
@@ -216,7 +200,8 @@ private theorem alternatingFormInner_smul_add_smul_hodgeStar (hkl : 2 + 2 = finr
         (a • mextDeriv θ.val x + b • RoughForm.hodgeStar oM rfl (mextDeriv θ.val) x) =
       ‖a • G x + b • o.hodgeStar hkl (G x)‖ ^ 2 := by
   let := oM.fact_finrank_tangentSpace x
-  have hα := eq_compContinuousLinearMap_alternatingFormEquiv (τ x) (G x) _ (hG x)
+  have hα := eq_compContinuousLinearMap_alternatingFormEquiv (τ x).toContinuousLinearMap (G x) _
+    (hG x)
   -- The Hodge star commutes with the pullback along the oriented isometry `τ x`.
   have hstar : RoughForm.hodgeStar oM rfl (mextDeriv θ.val) x =
       (alternatingFormEquiv U 2 (o.hodgeStar hkl (G x))).compContinuousLinearMap
@@ -242,18 +227,6 @@ section Energy
 variable (hkl : 2 + 2 = finrank ℝ U) (oM : Manifold.Orientation I M (Fin (2 + 2)))
   (hτo : ∀ x, Orientation.map (Fin (2 + 2)) (τ x).toLinearEquiv (oM.orientationAt x) = o)
   (hG : ∀ x u v, ⟪G x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x v]⟫ = mextDeriv θ.val x ![u, v])
-
-omit [T2Space M] in
-/-- On a compact manifold, `∫_M ⟨β, β⟩ vol` for a smooth two-form `β` is the integral of the
-continuous function `⟨β, β⟩` against the Riemannian volume. -/
-private theorem integralTopForm_inner_self_smul_eq_integral [CompactSpace M]
-    (β : SmoothForm I M ℝ 2) :
-    integralTopForm oM (fun x ↦ alternatingFormInner (TangentSpace I x) 2 (β.val x) (β.val x) •
-        riemannianVolumeForm oM x) =
-      ∫ x, alternatingFormInner (TangentSpace I x) 2 (β.val x) (β.val x) ∂riemannianVolume I M :=
-  integralTopForm_smul_riemannianVolumeForm oM
-    ((β.isSmoothForm.of_le bot_le).continuous_alternatingFormInner (β.isSmoothForm.of_le bot_le))
-    (HasCompactSupport.of_compactSpace _)
 
 include hkl hτo hG
 
@@ -303,11 +276,9 @@ theorem integral_norm_smul_sub_hodgeStar_sq_eq_integral_norm_smul_add_hodgeStar_
     [CompactSpace M] [BoundarylessManifold I M] :
     ∫ x, ‖(2⁻¹ : ℝ) • (G x - o.hodgeStar hkl (G x))‖ ^ 2 ∂riemannianVolume I M =
       ∫ x, ‖(2⁻¹ : ℝ) • (G x + o.hodgeStar hkl (G x))‖ ^ 2 ∂riemannianVolume I M := by
-  have h := SmoothForm.integralTopForm_inner_selfDualPart_eq_inner_antiSelfDualPart oM
+  have h := SmoothForm.integral_inner_selfDualPart_eq_inner_antiSelfDualPart oM
     (β := mextDerivₗ I (F := ℝ) 1 θ) (by rw [exactForms_succ]; exact LinearMap.mem_range_self _ θ)
     (by simp [compactlySupportedForms_eq_top])
-  rw [integralTopForm_inner_self_smul_eq_integral oM,
-    integralTopForm_inner_self_smul_eq_integral oM] at h
   simp only [alternatingFormInner_selfDualPart_mextDerivₗ o τ θ hkl oM hτo hG,
     alternatingFormInner_antiSelfDualPart_mextDerivₗ o τ θ hkl oM hτo hG] at h
   exact h.symm
@@ -321,16 +292,12 @@ theorem integral_norm_sq_eq_two_mul_integral_norm_smul_add_hodgeStar_sq [Compact
     [BoundarylessManifold I M] :
     ∫ x, ‖G x‖ ^ 2 ∂riemannianVolume I M =
       2 * ∫ x, ‖(2⁻¹ : ℝ) • (G x + o.hodgeStar hkl (G x))‖ ^ 2 ∂riemannianVolume I M := by
-  have h := SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_eq_add oM
-    (α := mextDerivₗ I (F := ℝ) 1 θ) (by simp [compactlySupportedForms_eq_top])
-  rw [integralTopForm_inner_self_smul_eq_integral oM,
-    integralTopForm_inner_self_smul_eq_integral oM,
-    integralTopForm_inner_self_smul_eq_integral oM] at h
-  simp only [alternatingFormInner_mextDerivₗ o τ θ hkl oM hτo hG,
-    alternatingFormInner_selfDualPart_mextDerivₗ o τ θ hkl oM hτo hG,
-    alternatingFormInner_antiSelfDualPart_mextDerivₗ o τ θ hkl oM hτo hG] at h
-  rw [h, integral_norm_smul_sub_hodgeStar_sq_eq_integral_norm_smul_add_hodgeStar_sq o τ θ hkl oM
-    hτo hG, two_mul]
+  simpa only [alternatingFormInner_mextDerivₗ o τ θ hkl oM hτo hG,
+    alternatingFormInner_selfDualPart_mextDerivₗ o τ θ hkl oM hτo hG] using
+    SmoothForm.integral_inner_self_eq_two_mul_selfDualPart_of_mem_exactForms oM
+      (β := mextDerivₗ I (F := ℝ) 1 θ)
+      (by rw [exactForms_succ]; exact LinearMap.mem_range_self _ θ)
+      (by simp [compactlySupportedForms_eq_top])
 
 end Energy
 
