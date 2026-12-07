@@ -16,6 +16,7 @@ import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.FieldTheory.Minpoly.Dvd
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Charpoly.Degree
+import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
 
@@ -45,11 +46,16 @@ the Fitting component `ker P(g)^N` and on the quotient are similar to `g`, since
 * `TauCeti.HallAlgebra.greenCuspidal_eq_neg_moebius_mul`: `C_η = -(μ ∗ β_η)`.
 * `TauCeti.HallAlgebra.greenCuspidal_mul_constOne`: `C_η ∗ 𝟙 = -β_η`.
 * `TauCeti.HallAlgebra.greenCuspidal_eq_zero_of_dim_eq_zero`,
-  `TauCeti.HallAlgebra.isCuspidal_greenCuspidal`: `C_η` vanishes in size `0` and is cuspidal.
+  `TauCeti.HallAlgebra.toClassFunction_greenCuspidal_of_isEmpty`,
+  `TauCeti.HallAlgebra.isCuspidal_greenCuspidal`: `C_η` vanishes in size `0` (and as a class
+  function on empty index types) and is cuspidal.
 * `TauCeti.HallAlgebra.IsCuspidal.exists_charpoly_eq_pow`: if `A` is cuspidal and `A(g) ≠ 0`, the
   characteristic polynomial of `g` is a power of an irreducible polynomial.
-* `TauCeti.HallAlgebra.greenCuspidal_ofEnd_eq_mul`: `C_η(g)` only depends on `η` at the elements
-  whose Frobenius orbit lists the eigenvalues of `g`.
+* `TauCeti.HallAlgebra.greenCuspidal_ofEnd_eq_mul`,
+  `TauCeti.HallAlgebra.greenCuspidal_ofEnd_congr_of_isUnit`,
+  `TauCeti.HallAlgebra.toClassFunction_greenCuspidal_congr`: `C_η(g)` only depends on `η` at the
+  elements whose Frobenius orbit lists the eigenvalues of `g`, and on invertible endomorphisms
+  (and `GL n k`) depends only on the values of `η` on nonzero elements of `K`.
 * `TauCeti.HallAlgebra.rankPart_greenCuspidal_congr`: two functions `η, η' : K → ℂ` agreeing at `0`
   and on all nonzero `(|k| ^ n - 1)`-th roots of unity define the same rank-`n` part of
   `greenCuspidal`.
@@ -295,6 +301,17 @@ theorem greenCuspidal_eq_zero_of_dim_eq_zero {o : SimilarityClass k} (h : o.dim 
   rw [eigenvalueSum_eq_zero_of_dim_eq_zero K η (by simp [Module.finrank_zero_of_subsingleton]),
     zero_mul]
 
+/-- Green's cuspidal function `C_η` restricts to `0` on `GL n k` for every empty index type `n`. -/
+@[simp]
+theorem toClassFunction_greenCuspidal_of_isEmpty (n : Type*) [Fintype n] [DecidableEq n]
+    [IsEmpty n] :
+    (greenCuspidal (k := k) K η).toClassFunction n = 0 := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  have hdim : (ofEnd (Matrix.toLin' (g : Matrix n n k))).dim = 0 := by
+    rw [dim_ofEnd, Module.finrank_zero_of_subsingleton]
+  rw [toClassFunction_apply, greenCuspidal_eq_zero_of_dim_eq_zero (k := k) K η hdim,
+    Submodule.coe_zero, Pi.zero_apply]
+
 end Green
 
 section GreenFintype
@@ -380,5 +397,34 @@ theorem rankPart_greenCuspidal_congr {k K : Type*} [Field k] [Finite k] [Field K
         simpa [Module.finrank_fin_fun, Nat.card_eq_fintype_card, hc] using hz_fix
       exact h z hz (pow_sub_one_eq_one_of_pow_eq_self hz hz_fix')
   · simp only [hc, ↓reduceIte]
+
+/-- On an invertible endomorphism `g`, Green's cuspidal function `greenCuspidal K η (ofEnd g)`
+depends only on the values of `η` on nonzero elements of `K`. -/
+theorem greenCuspidal_ofEnd_congr_of_isUnit [Finite k] (K : Type*) [Field K] [Algebra k K]
+    {V : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V] {g : Module.End k V}
+    (hg : IsUnit g) {η₁ η₂ : K → ℂ} (hη : ∀ x : K, x ≠ 0 → η₁ x = η₂ x) :
+    greenCuspidal K η₁ (ofEnd g) = greenCuspidal K η₂ (ofEnd g) := by
+  by_cases h0 : Module.finrank k V = 0
+  · have hdim : (ofEnd g).dim = 0 := by rw [dim_ofEnd, h0]
+    rw [greenCuspidal_eq_zero_of_dim_eq_zero K η₁ hdim,
+      greenCuspidal_eq_zero_of_dim_eq_zero K η₂ hdim]
+  have : Fintype k := Fintype.ofFinite k
+  refine (greenCuspidal_ofEnd_eq_mul (k := k) (K := K) (a := 1) fun z hz _ ↦ ?_).trans (one_mul _)
+  have hzero := LinearMap.zero_notMem_aroots_charpoly hg K
+  have hmem : z ∈ g.charpoly.aroots K := by
+    rw [hz]
+    exact Multiset.mem_map.mpr ⟨0, Multiset.mem_range.mpr (Nat.pos_of_ne_zero h0), by simp⟩
+  rw [one_mul]
+  exact hη z fun h ↦ hzero (h ▸ hmem)
+
+/-- On `GL n k` for any finite index type `n`, Green's cuspidal function `greenCuspidal K η`
+depends only on the values of `η` on nonzero elements of `K`. -/
+theorem toClassFunction_greenCuspidal_congr [Finite k] (K : Type*) [Field K] [Algebra k K]
+    {η₁ η₂ : K → ℂ} (hη : ∀ x : K, x ≠ 0 → η₁ x = η₂ x) (n : Type*) [Fintype n] [DecidableEq n] :
+    (greenCuspidal (k := k) K η₁).toClassFunction n =
+      (greenCuspidal (k := k) K η₂).toClassFunction n := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  rw [toClassFunction_apply, toClassFunction_apply]
+  exact greenCuspidal_ofEnd_congr_of_isUnit K (Matrix.isUnit_mulVecLin_iff.mpr g.isUnit) hη
 
 end TauCeti.HallAlgebra

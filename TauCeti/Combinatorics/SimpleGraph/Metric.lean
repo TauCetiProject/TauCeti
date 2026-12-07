@@ -8,6 +8,9 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
+
 /-!
 # Neighbours and distances along shortest walks
 
@@ -36,6 +39,14 @@ are one more than distances from its neighbour. These facts support leaf-removal
   `1` from `x` are the common neighbours of `x` and `y`.
 * `SimpleGraph.card_adj_dist_eq_zero_eq_ite`: if `y` is reachable from `x`, it has one neighbour
   at distance `0` from `x` when `x` and `y` are adjacent, and none otherwise.
+* `SimpleGraph.sum_card_adj_dist_eq_add_one_eq_sum`: the edges between the vertices at distance
+  `i` and at distance `i + 1` from `x`, counted from both ends.
+* `SimpleGraph.one_le_card_adj_dist_add_one_eq`: a vertex at positive distance from `x` has at
+  least one neighbour one step closer to `x`.
+* `SimpleGraph.card_adj_eq_of_mul_card_le`: if each vertex at distance `i` from `x` has at most
+  `m` neighbours one step further, and the vertices at distance `i + 1` are at least `m` times as
+  many, then these counts are exact and each vertex at distance `i + 1` has one neighbour at
+  distance `i`.
 * `SimpleGraph.Reachable.dist_eq_dist_add_one_of_forall_adj_eq`: distances from a leaf are one
   more than distances from its neighbour.
 * `SimpleGraph.Preconnected.dist_induce_compl_singleton_of_degree_eq_one`: deleting a leaf
@@ -183,6 +194,61 @@ theorem card_adj_dist_eq_zero_eq_ite {x y : V} (hxy : G.Reachable x y) :
       exact ⟨ha.symm, by simp⟩
   · refine card_eq_zero.2 (filter_eq_empty_iff.2 fun z _ hz ↦ ha ?_)
     exact ((hxy.trans hz.1.reachable).dist_eq_zero_iff.1 hz.2) ▸ hz.1.symm
+
+/-- The edges from the vertices at distance `i` from `x` to the vertices at distance `i + 1`,
+counted at both ends: the number of neighbours one step further from `x`, summed over the
+vertices at distance `i`, equals the number of neighbours one step closer to `x`, summed over the
+vertices at distance `i + 1`. -/
+theorem sum_card_adj_dist_eq_add_one_eq_sum (x : V) (i : ℕ) :
+    ∑ v ∈ ({v | G.dist x v = i} : Finset V), #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} =
+      ∑ w ∈ ({w | G.dist x w = i + 1} : Finset V),
+        #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} := by
+  classical
+  convert sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (r := G.Adj)
+    (s := ({v | G.dist x v = i} : Finset V)) (t := ({w | G.dist x w = i + 1} : Finset V))
+    using 1
+  · refine sum_congr rfl fun v hv ↦ congrArg card ?_
+    simp only [mem_filter, mem_univ, true_and] at hv
+    ext z
+    simp [bipartiteAbove, hv, and_comm]
+  · refine sum_congr rfl fun w hw ↦ congrArg card ?_
+    simp only [mem_filter, mem_univ, true_and] at hw
+    ext z
+    simp only [bipartiteBelow, mem_filter, mem_univ, true_and, hw]
+    constructor
+    · rintro ⟨h, h'⟩; exact ⟨by omega, h.symm⟩
+    · rintro ⟨h, h'⟩; exact ⟨h'.symm, by omega⟩
+
+/-- A vertex `w` that is not at distance `0` from `x` has a neighbour one step closer to `x`. -/
+theorem one_le_card_adj_dist_add_one_eq {x w : V} (hw : G.dist x w ≠ 0) :
+    1 ≤ #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} := by
+  obtain ⟨u, hu, hdu⟩ := exists_adj_dist_add_one_eq hw
+  exact one_le_card.mpr ⟨u, by simp [hu.symm, hdu]⟩
+
+/-- Suppose that each vertex at distance `i` from `x` has at most `m` neighbours at distance
+`i + 1`, and that there are at least `m` times as many vertices at distance `i + 1` as at
+distance `i`. Then each vertex at distance `i` has exactly `m` neighbours at distance `i + 1`,
+and each vertex at distance `i + 1` has exactly one neighbour at distance `i`. -/
+theorem card_adj_eq_of_mul_card_le {x : V} {i m : ℕ}
+    (hle : ∀ v, G.dist x v = i → #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} ≤ m)
+    (hcard : m * #({v | G.dist x v = i} : Finset V) ≤ #({w | G.dist x w = i + 1} : Finset V)) :
+    (∀ v, G.dist x v = i → #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} = m) ∧
+      ∀ w, G.dist x w = i + 1 → #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} = 1 := by
+  have hpar (w : V) (hw : w ∈ ({w | G.dist x w = i + 1} : Finset V)) :
+      1 ≤ #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} :=
+    one_le_card_adj_dist_add_one_eq (by rw [(mem_filter.mp hw).2]; omega)
+  have hle' (v : V) (hv : v ∈ ({v | G.dist x v = i} : Finset V)) :
+      #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} ≤ m := hle v (by simpa using hv)
+  have h1 := sum_le_sum hpar
+  have h2 := sum_le_sum hle'
+  have h3 := sum_card_adj_dist_eq_add_one_eq_sum (G := G) x i
+  simp only [sum_const, smul_eq_mul, mul_one] at h1 h2
+  rw [mul_comm] at hcard
+  refine ⟨fun v hv ↦ ?_, fun w hw ↦ ?_⟩
+  · exact (sum_eq_sum_iff_of_le hle').mp (by rw [sum_const, smul_eq_mul]; omega) v
+      (by simpa using hv)
+  · exact ((sum_eq_sum_iff_of_le hpar).mp (by rw [sum_const, smul_eq_mul, mul_one]; omega) w
+      (by simpa using hw)).symm
 
 end Count
 

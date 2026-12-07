@@ -144,10 +144,14 @@ theorem expandExtractCellEquiv_hComp {a b c d e f : O}
   apply eq_of_heq
   refine hcomp.trans ((heq_of_eq h).trans ((Cell.cast_heq _ _ _ _ _).trans ?_))
   refine HEq.trans ?_ (Cell.cast_heq _ _ _ _ _).symm
-  exact R.extract.hComp_heq (R.horizontal.rep_eq_composePath p)
-    (R.horizontal.rep_eq_composePath q) (R.horizontal.rep_eq_composePath r)
-    (R.horizontal.rep_eq_composePath t) (R.vertical.rep_eq_composePath l)
-    (R.vertical.rep_eq_composePath m) (R.vertical.rep_eq_composePath n) hα.symm hβ.symm
+  exact R.extract.hComp_heq rfl rfl rfl rfl rfl rfl
+    (heq_of_eq (R.horizontal.rep_eq_composePath p))
+    (heq_of_eq (R.horizontal.rep_eq_composePath q))
+    (heq_of_eq (R.horizontal.rep_eq_composePath r))
+    (heq_of_eq (R.horizontal.rep_eq_composePath t))
+    (heq_of_eq (R.vertical.rep_eq_composePath l))
+    (heq_of_eq (R.vertical.rep_eq_composePath m))
+    (heq_of_eq (R.vertical.rep_eq_composePath n)) hα.symm hβ.symm
 
 /-- The cell comparison preserves vertical pasting with arbitrary path boundaries. -/
 @[simp]
@@ -267,6 +271,15 @@ attribute [simp] expandExtractIso_hom_obj expandExtractIso_hom_hMap expandExtrac
   expandExtractIso_hom_hGenerator expandExtractIso_hom_vGenerator
   expandExtractIso_inv_obj expandExtractIso_inv_hMap expandExtractIso_inv_vMap
   expandExtractIso_inv_hGenerator expandExtractIso_inv_vGenerator
+
+/-- The expansion-after-extraction comparison fixes singleton squares up to the
+boundary transports between extracted edges and their singleton paths. -/
+theorem expandExtractIso_hom_map_toPath_heq {a b c d : O}
+    {p : @Quiver.Hom O H a b} {q : @Quiver.Hom O H c d}
+    {l : @Quiver.Hom O V a c} {r : @Quiver.Hom O V b d} (α : D.Square p q l r) :
+    R.expandExtractIso.hom.map α ≍ α := by
+  rw [expandExtractIso_hom_map]
+  exact (R.expandExtractCellEquiv_heq α).trans (heq_of_eq (R.reduceCellEquiv_toPath α))
 
 -- Keep cell-map projection formulas explicit so forward/inverse composites retain
 -- their shape. The generic Equiv cancellation rules simplify both composites.
