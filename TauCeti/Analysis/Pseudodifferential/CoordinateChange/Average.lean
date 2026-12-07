@@ -20,9 +20,9 @@ the **average**
 
 `u ↦ ∫ Op(a) ((ψ u) ∘ κ_{ι y}⁻¹) (κ_{ι y} x) dν(y)`
 
-of these transported operators is again `Op(b)` for a classical symbol `b` of order `m`, whose
-principal symbol is the average of the pullbacks of the principal symbol of `a` by the cotangent
-maps of the `κ_{ι y}`:
+of these transported operators, whose integrand is integrable, is again `Op(b)` for a classical
+symbol `b` of order `m`, whose principal symbol is the average of the pullbacks of the principal
+symbol of `a` by the cotangent maps of the `κ_{ι y}`:
 
 `σ(b)(x, ξ) = ψ(x) ∫ σ(a)(κ_{ι y} x, (Dκ_{ι y}(x)*)⁻¹ ξ) dν(y)`
 
@@ -83,7 +83,8 @@ a finite measure `ν`. Let `a` be a classical symbol of order `m` vanishing at p
 compact set `K`, and `ψ` a smooth compactly supported cutoff such that, for every `y`, `Dκ_{ι y}` is
 invertible on the support of `ψ` and the averaged derivative `hadamardFactor (κ (ι y)) z x` is
 invertible whenever `κ_{ι y} x ∈ K` and `z` lies in the support of `ψ`. Then there is a classical
-symbol `b` of order `m` such that, whenever `v_y ∘ κ_{ι y} = ψ • u` for every `y`,
+symbol `b` of order `m` such that, whenever `v_y ∘ κ_{ι y} = ψ • u` for every `y`, the integrand
+`y ↦ Op(a) v_y (κ_{ι y} x)` is integrable and
 
 `∫ Op(a) v_y (κ_{ι y} x) dν(y) = Op(b) u (x)`,
 
@@ -103,8 +104,9 @@ theorem ClassicalSymbol.exists_integral_quantizeSchwartzValue_comp_eq
           ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ (ι y)) x)) ξ) ∂ν) ∧
       ∀ (u : 𝓢(CoordinateSpace n, V)) (v : Y → 𝓢(CoordinateSpace n, V)),
         (∀ y z, v y (κ (ι y) z) = ψ z • u z) → ∀ x,
-          ∫ y, quantizeSchwartzValue a.toSymbol.coefficient (v y) (κ (ι y) x) ∂ν =
-            quantizeSchwartzValue b.toSymbol.coefficient u x := by
+          Integrable (fun y ↦ quantizeSchwartzValue a.toSymbol.coefficient (v y) (κ (ι y) x)) ν ∧
+            ∫ y, quantizeSchwartzValue a.toSymbol.coefficient (v y) (κ (ι y) x) ∂ν =
+              quantizeSchwartzValue b.toSymbol.coefficient u x := by
   obtain ⟨M, g, hM, hg, hgc, hgM, hg₁, hM₁, -, hop⟩ :=
     exists_forall_quantizeSchwartzValue_comp_eq_compAmplitudeFamily (V := V) (W := W) hK
       (isCompact_range hι) κ hκ hκs hψ hψc (fun _ ⟨y, hy⟩ ↦ hy ▸ hκ' y) (fun _ ⟨y, hy⟩ ↦ hy ▸ hΦ y)
@@ -145,11 +147,16 @@ theorem ClassicalSymbol.exists_integral_quantizeSchwartzValue_comp_eq
     exact integral_congr_ae (ae_of_all _ fun y ↦
       a.coefficient_term_zero_compAmplitudeFamily_self haK hκ hM hg hgc hgM (hg₁ _ ⟨y, rfl⟩)
         (hM₁ _ ⟨y, rfl⟩) x ξ)
-  · rw [ClassicalAmplitude.quantizeSchwartzValue_leftSymbol_integral ν c hjets htjets hbound hsupp]
-    refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-    dsimp only
-    rw [hop a.toSymbol haK (ι y) ⟨y, rfl⟩ u (v y) (huv y) x,
-      Amplitude.quantizeSchwartzValue_leftSymbol, hc_def,
-      ClassicalSymbol.toAmplitude_compAmplitudeFamily]
+  · -- Each transported operator is the quantization of the amplitude `c y`.
+    have hcy (y : Y) : quantizeSchwartzValue a.toSymbol.coefficient (v y) (κ (ι y) x) =
+        quantizeAmplitudeValue (c y).toAmplitude.coefficient u x := by
+      rw [hop a.toSymbol haK (ι y) ⟨y, rfl⟩ u (v y) (huv y) x,
+        Amplitude.quantizeSchwartzValue_leftSymbol, hc_def,
+        ClassicalSymbol.toAmplitude_compAmplitudeFamily]
+    simp_rw [hcy]
+    exact ⟨Amplitude.integrable_quantizeAmplitudeValue ν (fun y ↦ (c y).toAmplitude) hjets
+      (ClassicalAmplitude.exists_uniform_bound_toAmplitude_of_remainder c hbound) hsupp u x,
+      (ClassicalAmplitude.quantizeSchwartzValue_leftSymbol_integral ν c hjets htjets hbound hsupp
+        u x).symm⟩
 
 end TauCeti
