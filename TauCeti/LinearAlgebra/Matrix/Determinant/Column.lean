@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Algebra.Ring.NegOnePow
-import Mathlib.Algebra.Ring.Subring.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.List.ProdOfFn
 import TauCeti.GroupTheory.Perm.Basic
@@ -22,8 +22,9 @@ Without commutativity the order matters: in the first-column expansion the selec
 on the left, and in the last-column expansion it is on the right. Both formulas apply without
 relations among the entries. The construction is alternating in rows, but not in columns in
 general. Over a commutative ring it recovers `Matrix.det`, and when the entries of a matrix
-pairwise commute over an arbitrary ring it is also alternating in columns
-(`Matrix.columnDet_eq_zero_of_col_eq`, `Matrix.columnDet_submatrix_right`) and invariant under
+pairwise commute over an arbitrary ring it lifts to a matrix over a commutative subring
+(`Matrix.exists_isMulCommutative_subring_map_eq`), so `columnDet` is also alternating in columns
+(`Matrix.columnDet_eq_zero_of_column_eq`, `Matrix.columnDet_permute'`) and invariant under
 transposition (`Matrix.columnDet_transpose_of_commute`).
 
 See A. Chervov, G. Falqui and V. Rubtsov, *Algebraic properties of Manin matrices I*, §3.1.
@@ -176,35 +177,37 @@ theorem columnDet_smul_of_upper_smul_eq_zero {S M : Type*} [CommMonoid S]
     A.columnDet = A.det := by
   simp only [columnDet_apply, det_apply, List.prod_ofFn]
 
+/-- A matrix with pairwise-commuting entries over a ring is the image of a matrix over a
+commutative subring. -/
+theorem exists_isMulCommutative_subring_map_eq (A : Matrix (Fin n) (Fin n) R)
+    (hcomm : ∀ i j k l, Commute (A i j) (A k l)) :
+    ∃ (S : Subring R) (_ : IsMulCommutative S) (B : Matrix (Fin n) (Fin n) S),
+      A = B.map S.subtype :=
+  ⟨Subring.closure (Set.range fun p : Fin n × Fin n ↦ A p.fst p.snd),
+    Subring.isMulCommutative_closure (by
+      rintro _ ⟨⟨r₁, c₁⟩, rfl⟩ _ ⟨⟨r₂, c₂⟩, rfl⟩ _; exact hcomm r₁ c₁ r₂ c₂),
+    of fun r c ↦ ⟨A r c, Subring.subset_closure ⟨(r, c), rfl⟩⟩, by ext r c; rfl⟩
+
 /-- The column determinant of a matrix with pairwise-commuting entries vanishes when two distinct
 columns agree. -/
-theorem columnDet_eq_zero_of_col_eq (A : Matrix (Fin n) (Fin n) R)
+theorem columnDet_eq_zero_of_column_eq (A : Matrix (Fin n) (Fin n) R)
     (hcomm : ∀ i j k l, Commute (A i j) (A k l)) {i j : Fin n} (hij : i ≠ j)
     (h : ∀ r, A r i = A r j) : A.columnDet = 0 := by
   open scoped IsMulCommutative in
-  let S : Subring R := Subring.closure (Set.range fun p : Fin n × Fin n ↦ A p.fst p.snd)
-  have : IsMulCommutative S := Subring.isMulCommutative_closure (by
-    rintro _ ⟨⟨r₁, c₁⟩, rfl⟩ _ ⟨⟨r₂, c₂⟩, rfl⟩ _; exact hcomm r₁ c₁ r₂ c₂)
-  let A_S : Matrix (Fin n) (Fin n) S :=
-    of fun r c ↦ ⟨A r c, Subring.subset_closure ⟨(r, c), rfl⟩⟩
-  have hmap : A = A_S.map S.subtype := by ext r c; rfl
-  rw [hmap, ← RingHom.map_columnDet, columnDet_eq_det,
+  obtain ⟨S, _, B, rfl⟩ := exists_isMulCommutative_subring_map_eq A hcomm
+  rw [← RingHom.map_columnDet, columnDet_eq_det,
     det_zero_of_column_eq hij (fun r ↦ Subtype.ext (h r)), map_zero]
 
 /-- Permuting the columns of a matrix with pairwise-commuting entries multiplies its column
 determinant by the sign of the permutation. -/
-theorem columnDet_submatrix_right (A : Matrix (Fin n) (Fin n) R)
+theorem columnDet_permute' (A : Matrix (Fin n) (Fin n) R)
     (hcomm : ∀ i j k l, Commute (A i j) (A k l)) (e : Perm (Fin n)) :
     (A.submatrix id e).columnDet = sign e • A.columnDet := by
   open scoped IsMulCommutative in
-  let S : Subring R := Subring.closure (Set.range fun p : Fin n × Fin n ↦ A p.fst p.snd)
-  have : IsMulCommutative S := Subring.isMulCommutative_closure (by
-    rintro _ ⟨⟨r₁, c₁⟩, rfl⟩ _ ⟨⟨r₂, c₂⟩, rfl⟩ _; exact hcomm r₁ c₁ r₂ c₂)
-  let A_S : Matrix (Fin n) (Fin n) S :=
-    of fun r c ↦ ⟨A r c, Subring.subset_closure ⟨(r, c), rfl⟩⟩
-  have h1 : A.submatrix id e = (A_S.submatrix id e).map S.subtype := by ext r c; rfl
-  have h2 : A = A_S.map S.subtype := by ext r c; rfl
-  rw [h1, h2, ← RingHom.map_columnDet, ← RingHom.map_columnDet, columnDet_eq_det,
+  obtain ⟨S, _, B, rfl⟩ := exists_isMulCommutative_subring_map_eq A hcomm
+  have hsub : (B.map S.subtype).submatrix id e = (B.submatrix id e).map S.subtype := by
+    ext r c; rfl
+  rw [hsub, ← RingHom.map_columnDet, ← RingHom.map_columnDet, columnDet_eq_det,
     columnDet_eq_det, det_permute', map_mul, map_intCast, Units.smul_def, zsmul_eq_mul]
 
 /-- Transposing a matrix with pairwise-commuting entries leaves its column determinant
@@ -212,14 +215,9 @@ unchanged. -/
 theorem columnDet_transpose_of_commute (A : Matrix (Fin n) (Fin n) R)
     (hcomm : ∀ i j k l, Commute (A i j) (A k l)) : Aᵀ.columnDet = A.columnDet := by
   open scoped IsMulCommutative in
-  let S : Subring R := Subring.closure (Set.range fun p : Fin n × Fin n ↦ A p.fst p.snd)
-  have : IsMulCommutative S := Subring.isMulCommutative_closure (by
-    rintro _ ⟨⟨r₁, c₁⟩, rfl⟩ _ ⟨⟨r₂, c₂⟩, rfl⟩ _; exact hcomm r₁ c₁ r₂ c₂)
-  let A_S : Matrix (Fin n) (Fin n) S :=
-    of fun r c ↦ ⟨A r c, Subring.subset_closure ⟨(r, c), rfl⟩⟩
-  have h1 : Aᵀ = A_Sᵀ.map S.subtype := by ext r c; rfl
-  have h2 : A = A_S.map S.subtype := by ext r c; rfl
-  rw [h1, h2, ← RingHom.map_columnDet, ← RingHom.map_columnDet, columnDet_eq_det,
+  obtain ⟨S, _, B, rfl⟩ := exists_isMulCommutative_subring_map_eq A hcomm
+  have htr : (B.map S.subtype)ᵀ = Bᵀ.map S.subtype := by ext r c; rfl
+  rw [htr, ← RingHom.map_columnDet, ← RingHom.map_columnDet, columnDet_eq_det,
     columnDet_eq_det, det_transpose]
 
 end Matrix

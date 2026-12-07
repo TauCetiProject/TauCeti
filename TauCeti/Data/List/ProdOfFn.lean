@@ -56,7 +56,7 @@ For an element `d` satisfying `d * x j = x j * d + c j` in a semiring, commuting
 `(ofFn x).prod` replaces one factor `x r` by `c r` in each summand
 (`List.mul_prod_ofFn_of_commutator`). For pairwise-commuting factors `x` in a monoid, multiplying
 `x r` on the left of the product with the `r`-th factor replaced by `1` recovers `(ofFn x).prod`
-(`List.mul_prod_ofFn_ite_eq_one`).
+(`List.mul_prod_ofFn_ite_one_eq_prod_ofFn`).
 -/
 
 public section
@@ -295,8 +295,8 @@ theorem mul_prod_ofFn_of_commutator {R : Type*} [Semiring R] {k : ℕ} (d : R) (
 
 /-- For pairwise-commuting factors `x`, multiplying `x r` on the left of the product with the
 `r`-th factor replaced by `1` recovers `(ofFn x).prod`. -/
-theorem mul_prod_ofFn_ite_eq_one {M : Type*} [Monoid M] {k : ℕ} (x : Fin k → M) (r : Fin k)
-    (hcomm : ∀ i j, Commute (x i) (x j)) :
+theorem mul_prod_ofFn_ite_one_eq_prod_ofFn {M : Type*} [Monoid M] {k : ℕ} (x : Fin k → M)
+    (r : Fin k) (hcomm : ∀ i j, Commute (x i) (x j)) :
     x r * (ofFn fun j : Fin k ↦ if j = r then 1 else x j).prod = (ofFn x).prod := by
   induction k with
   | zero => exact r.elim0
