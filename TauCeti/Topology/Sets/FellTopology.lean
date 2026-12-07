@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.Sets.KuratowskiLimit
 public import Mathlib.Topology.Sets.Closeds
 
-import TauCeti.Topology.Compactness.SecondCountable
+import TauCeti.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.Compactness.CountablyCompact
 import Mathlib.Topology.Compactness.Lindelof
 import Mathlib.Topology.Sequences
@@ -33,6 +33,8 @@ already carries the topology of the Hausdorff distance, which is a different one
 * `TauCeti.tendsto_nhds_fell_iff`: convergence in the Fell topology, in any space, is convergence
   of the miss and the hit conditions.
 * `TauCeti.tendsto_nhds_fell_bot_iff`: convergence to `∅` is the miss condition alone.
+* `TauCeti.IsKuratowskiLimit.tendsto_fell`: in any space, Kuratowski convergence implies
+  convergence in the Fell topology.
 * `TauCeti.tendsto_fell_iff`: in a locally compact space, convergence in the Fell topology is
   Kuratowski convergence (`TauCeti.IsKuratowskiLimit`).
 * `TauCeti.t2Space_fell`: in a locally compact space, the Fell topology is Hausdorff.
@@ -47,7 +49,7 @@ a countable family of compact sets that fits between every compact set and every
 containing it (`TauCeti.exists_countable_compact_between`); compactness follows from
 second countability and sequential compactness, which is the sequential compactness of Kuratowski
 convergence (`TauCeti.exists_strictMono_isKuratowskiLimit`) read through
-`TauCeti.tendsto_fell_iff`.
+`TauCeti.IsKuratowskiLimit.tendsto_fell`.
 
 ## References
 
@@ -103,8 +105,8 @@ theorem tendsto_nhds_fell_iff {ι : Type*} {l : Filter ι} {F : ι → Closeds X
       (∀ C, IsCompact C → Disjoint (F₀ : Set X) C → ∀ᶠ i in l, Disjoint (F i : Set X) C) ∧
         ∀ U, IsOpen U → ((F₀ : Set X) ∩ U).Nonempty → ∀ᶠ i in l, ((F i : Set X) ∩ U).Nonempty := by
   rw [fellTopology_def, tendsto_nhds_generateFrom_iff]
-  simp only [forall_mem_union, forall_mem_image, mem_ofPred_eq]
-  rfl
+  simp only [forall_mem_union, forall_mem_image, mem_ofPred_eq, preimage_ofPred_eq,
+    ← eventually_iff]
 
 /-- Closed sets `F i` converge to `∅` in the Fell topology exactly when every compact set is
 eventually missed by `F i`. -/
@@ -113,6 +115,16 @@ theorem tendsto_nhds_fell_bot_iff {ι : Type*} {l : Filter ι} {F : ι → Close
       ∀ C, IsCompact C → ∀ᶠ i in l, Disjoint (F i : Set X) C := by
   simp [tendsto_nhds_fell_iff]
 
+/-- **Kuratowski convergence implies Fell convergence.** In any topological space, closed sets
+`F i` converging to `F₀` in the sense of Kuratowski converge to `F₀` in the Fell topology. -/
+theorem IsKuratowskiLimit.tendsto_fell {ι : Type*} {l : Filter ι} {F : ι → Closeds X}
+    {F₀ : Closeds X} (h : IsKuratowskiLimit l (fun i ↦ (F i : Set X)) F₀) :
+    Tendsto F l (@nhds _ (fellTopology X) F₀) := by
+  refine tendsto_nhds_fell_iff.2 ⟨fun C hC hFC ↦ ?_,
+    fun U hU ⟨x, hxF, hxU⟩ ↦ h.eventually_inter_nonempty x hxF U (hU.mem_nhds hxU)⟩
+  obtain ⟨U, hU, hFU⟩ := h.exists_mem_nhdsSet_eventually_disjoint hC hFC.symm
+  exact hFU.mono fun i hi ↦ hi.mono_right (subset_of_mem_nhdsSet hU)
+
 /-- **Fell convergence is Kuratowski convergence.** In a locally compact space, closed sets `F i`
 converge to `F₀` in the Fell topology if and only if they converge to `F₀` in the sense of
 Kuratowski. -/
@@ -120,17 +132,15 @@ theorem tendsto_fell_iff [LocallyCompactSpace X] {ι : Type*} {l : Filter ι} {F
     {F₀ : Closeds X} :
     Tendsto F l (@nhds _ (fellTopology X) F₀) ↔
       IsKuratowskiLimit l (fun i ↦ (F i : Set X)) F₀ := by
-  rw [tendsto_nhds_fell_iff]
-  refine ⟨fun ⟨hmiss, hhit⟩ ↦ ⟨fun x hx U hU ↦ ?_, fun x hx ↦ ?_⟩, fun h ↦ ⟨fun C hC hFC ↦ ?_,
-    fun U hU ⟨x, hxF, hxU⟩ ↦ h.eventually_inter_nonempty x hxF U (hU.mem_nhds hxU)⟩⟩
+  refine ⟨fun hF ↦ ?_, IsKuratowskiLimit.tendsto_fell⟩
+  obtain ⟨hmiss, hhit⟩ := tendsto_nhds_fell_iff.1 hF
+  refine ⟨fun x hx U hU ↦ ?_, fun x hx ↦ ?_⟩
   · -- An open neighbourhood of `x` inside `U` is hit by `F₀`, hence eventually by `F i`.
     obtain ⟨V, hVU, hV, hxV⟩ := mem_nhds_iff.1 hU
     exact (hhit V hV ⟨x, hx, hxV⟩).mono fun i hi ↦ hi.mono (inter_subset_inter_right _ hVU)
   · -- A compact neighbourhood of `x` inside the open complement of `F₀` is missed by `F₀`.
     obtain ⟨C, hC, hCF, hCc⟩ := local_compact_nhds (F₀.isClosed.isOpen_compl.mem_nhds hx)
     exact ⟨C, hC, hmiss C hCc (subset_compl_iff_disjoint_right.1 hCF).symm⟩
-  · obtain ⟨U, hU, hFU⟩ := h.exists_mem_nhdsSet_eventually_disjoint hC hFC.symm
-    exact hFU.mono fun i hi ↦ hi.mono_right (subset_of_mem_nhdsSet hU)
 
 /-- A point of `F` outside the closed set `G` separates `F` from `G` in the Fell topology: a
 compact neighbourhood of the point missing `G` gives disjoint hit and miss neighbourhoods. -/
@@ -201,7 +211,7 @@ theorem compactSpace_t2Space_secondCountable_fell [LocallyCompactSpace X]
   -- Every sequence has a Kuratowski convergent subsequence, whose limit is a Fell limit.
   have : SeqCompactSpace (Closeds X) := ⟨fun F _ ↦ by
     obtain ⟨φ, hφ, Z₀, hZ₀⟩ := exists_strictMono_isKuratowskiLimit fun n ↦ (F n : Set X)
-    exact ⟨⟨Z₀, hZ₀.isClosed⟩, mem_univ _, φ, hφ, tendsto_fell_iff.2 hZ₀⟩⟩
+    exact ⟨⟨Z₀, hZ₀.isClosed⟩, mem_univ _, φ, hφ, hZ₀.tendsto_fell⟩⟩
   exact ⟨LindelofSpace.compactSpace, t2Space_fell, hsc⟩
 
 end TauCeti
