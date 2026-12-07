@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.Coefficients
 public import TauCeti.Algebra.Homology.DG.Twisted.FirstPage
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Continuation
 import Mathlib.Data.Fintype.Order
+import TauCeti.Algebra.Homology.DG.Module.Right.Truncation
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
 
 /-!
@@ -40,6 +41,22 @@ of three for the short exact sequence `F_p → F_{p+1} → F_{p+1} / F_p` conclu
 filtered complexes which is a quasi-isomorphism on every piece induces an isomorphism of spectral
 objects (`CochainComplex.isIso_spectralObjectMap`), hence of spectral sequences.
 
+Over a DG algebra concentrated in cohomological degrees `≤ 0`, such as the chains on Moore loops,
+this turns bounds on the cohomology of the coefficients into vanishing of the cohomology of the
+index filtration. If `H^k(ℳ) = 0` for `k < k₀`, the projection onto the quotient truncation
+`τ^{≥ k₀} ℳ` (`TauCeti.DGRightModuleCat.πTruncGE`) is a quasi-isomorphism onto coefficients that
+vanish in degrees `< k₀`, so the stage `F_p` has no cohomology in degrees `k` with `k + p < k₀`
+(`TauCeti.TwistingCocycle.isZero_homology_twistedIndexSubobject_of_cohomologyGrading_eq_bot`).
+If `H^k(ℳ) = 0` for `k > 0`, the inclusion of the canonical truncation `τ^{≤ 0} ℳ`
+(`TauCeti.DGRightModuleCat.ιTruncLE`) is a quasi-isomorphism from coefficients that vanish in
+degrees `> 0`, so the graded piece `F_{i+1} / F_i` has no cohomology in degrees `k` with
+`0 < k + i + 1`
+(`TwistingCocycle.isZero_homology_cokernel_twistedIndexSubobject_of_cohomologyGrading_eq_bot`).
+These are the vanishing hypotheses of the strong convergence of the index spectral sequence
+(`TauCeti.TwistingCocycle.indexSpectralSequencePageXIsoGradedOfIsZero`), under the bounds on the
+homology of the coefficients of conditions (B) and (A) of Barraud–Damian–Humilière–Oancea,
+Theorem 3.49(ii).
+
 For the DG Morse complexes of Barraud, Damian, Humilière and Oancea, the index spectral sequence
 of the Barraud–Cornea cocycle with coefficients in a DG local system is thus natural in the DG
 local system, and depends on it only up to quasi-isomorphism. For instance, for a map `p` with a
@@ -65,11 +82,15 @@ spectral sequences.
   coefficients restricts to quasi-isomorphisms of the pieces of the index filtration.
 * `TauCeti.TwistingCocycle.isIso_indexSpectralSequenceCoefficientMap`: a quasi-isomorphism of
   coefficients induces an isomorphism of index spectral sequences.
+* `TauCeti.TwistingCocycle.isZero_homology_twistedIndexSubobject_of_cohomologyGrading_eq_bot`,
+  `TwistingCocycle.isZero_homology_cokernel_twistedIndexSubobject_of_cohomologyGrading_eq_bot`:
+  bounds on the cohomology of the coefficients make the cohomology of the stages and of the graded
+  pieces of the index filtration vanish.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, Definition 3.38.
+  Applications to cotangent bundles*, arXiv:2404.07953, Definition 3.38 and Theorem 3.49.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Section 4.2.
 -/
@@ -324,6 +345,64 @@ theorem isIso_indexSpectralSequenceCoefficientMap {f : DGRightModuleHom hM hN}
   have := m.quasiIso_indexFiltrationCoefficientMap_app hM hN hf
   rw [indexSpectralSequenceCoefficientMap_eq]
   infer_instance
+
+/-! ### Coefficients with cohomology bounded on one side -/
+
+/-- **The index filtration of coefficients with cohomology bounded above.** Over a DG algebra
+concentrated in cohomological degrees `≤ 0`, if the cohomology of the coefficients vanishes in every
+degree `> 0`, then the graded piece `F_{i+1} / F_i` of the index filtration has no cohomology in
+each degree `k` with `0 < k + i + 1`. This is the homological form of
+`TauCeti.TwistingCocycle.isZero_homology_cokernel_twistedIndexSubobject`, which asks the
+coefficients themselves to vanish in degrees `> 0`. -/
+theorem isZero_homology_cokernel_twistedIndexSubobject_of_cohomologyGrading_eq_bot
+    (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (hℳ : ∀ k, 0 < k → hM.cohomologyGrading k = ⊥) {i k : ℤ}
+    (hik : 0 < k + (i + 1)) :
+    IsZero ((cokernel (Subobject.ofLE (m.twistedIndexSubobject hM i)
+      (m.twistedIndexSubobject hM (i + 1))
+      (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology k) := by
+  -- The graded piece is the twisted complex of the zero cocycle on the generators of index
+  -- `i + 1`. The inclusion of the canonical truncation `τ^{≤ 0} ℳ`, which vanishes in degrees
+  -- `> 0`, is a quasi-isomorphism, hence so is the map it induces on that twisted complex.
+  let m₀ : TwistingCocycle 𝒜 d {x // ind x = i + 1} fun x ↦ ind x := 0
+  let N := (DGRightModuleCat.of hM).truncLE h𝒜 0
+  let f : DGRightModuleHom N.isDGRightModule hM := (DGRightModuleCat.of hM).ιTruncLE h𝒜 0
+  have := m₀.quasiIso_twistedCochainComplexMap N.isDGRightModule hM
+    (f := f) (DGRightModuleCat.isQuasiIso_ιTruncLE hℳ)
+  refine IsZero.of_iso ?_ ((HomologicalComplex.homologyFunctor _ _ k).mapIso
+    ((CochainComplex.cokernelFiltrationFunctorMapIso _ _ _ ≪≫
+      Subobject.cokernelOfLEIsoOfEq (CochainComplex.filtrationEInt_coe _ i)
+        (CochainComplex.filtrationEInt_coe _ (i + 1)) _ _).symm ≪≫
+      m.twistedIndexCokernelIso dM hM i))
+  refine IsZero.of_iso ?_ (asIso (HomologicalComplex.homologyMap
+    (m₀.twistedCochainComplexMap N.isDGRightModule hM f) k)).symm
+  exact ShortComplex.isZero_homology_of_isZero_X₂ _
+    (m₀.isZero_twistedCochainComplex_X N.isDGRightModule
+      (fun _ hk ↦ DGRightModuleCat.truncLE_grading_eq_bot hk)
+      fun x ↦ by rw [x.property]; exact hik)
+
+/-- **The index filtration of coefficients with cohomology bounded below.** Over a DG algebra
+concentrated in cohomological degrees `≤ 0`, if the cohomology of the coefficients vanishes in every
+degree `< k₀`, then the stage `F_p` of the index filtration has no cohomology in each degree `k`
+with `k + p < k₀`. This is the homological form of
+`TauCeti.TwistingCocycle.isZero_homology_twistedIndexSubobject_of_add_lt`, which asks the
+coefficients themselves to vanish in degrees `< k₀`. -/
+theorem isZero_homology_twistedIndexSubobject_of_cohomologyGrading_eq_bot
+    (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) {k₀ : ℤ} (hℳ : ∀ k < k₀, hM.cohomologyGrading k = ⊥)
+    {p k : ℤ} (hpk : k + p < k₀) :
+    IsZero ((m.twistedIndexSubobject hM p :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology k) := by
+  -- The projection onto the quotient truncation `τ^{≥ k₀} ℳ`, which vanishes in degrees `< k₀`,
+  -- is a quasi-isomorphism, hence so is the map it induces on the stages `F_p`.
+  let N := (DGRightModuleCat.of hM).truncGE h𝒜 k₀
+  let f : DGRightModuleHom hM N.isDGRightModule := (DGRightModuleCat.of hM).πTruncGE h𝒜 k₀
+  have := m.quasiIso_indexFiltrationCoefficientMap_app hM N.isDGRightModule
+    (f := f) (DGRightModuleCat.isQuasiIso_πTruncGE hℳ) p
+  rw [← CochainComplex.filtrationFunctor_obj_coe _ (m.twistedIndexSubobject_mono hM)]
+  refine IsZero.of_iso ?_ (asIso (HomologicalComplex.homologyMap
+    ((m.indexFiltrationCoefficientMap hM N.isDGRightModule f).app p) k))
+  rw [CochainComplex.filtrationFunctor_obj_coe]
+  exact m.isZero_homology_twistedIndexSubobject_of_add_lt N.isDGRightModule
+    (fun _ hk ↦ DGRightModuleCat.truncGE_grading_eq_bot hk) hpk
 
 end TwistingCocycle
 
