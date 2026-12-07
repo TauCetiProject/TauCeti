@@ -6,44 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Sign.Defs
-public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 
 import Mathlib.Basic.Sign.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.FinCases
 
-/-! # Determinant linear forms and affine line-map signs -/
+/-! # Affine line-map signs for linear forms -/
 
 public section
-open AffineMap Module
-
-namespace Module.Basis
-variable {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V]
-
-/-- The determinant linear form with fixed second and third directions. -/
-def detLinearForm (b : Basis (Fin 3) K V) (w d : V) : V →ₗ[K] K :=
-  b.det.toMultilinearMap.toLinearMap ![0, w, d] 0
-
-@[simp] theorem detLinearForm_apply (b : Basis (Fin 3) K V) (w d v : V) :
-    b.detLinearForm w d v = b.det ![v, w, d] := by
-  rw [detLinearForm, MultilinearMap.toLinearMap_apply, AlternatingMap.coe_multilinearMap]
-  congr 1
-  ext k
-  fin_cases k <;> simp [Function.update]
-
-theorem detLinearForm_apply_left (b : Basis (Fin 3) K V) (w d : V) :
-    b.detLinearForm w d w = 0 := by
-  rw [detLinearForm_apply]
-  exact b.det.map_eq_zero_of_eq _ (i := 0) (j := 1) (by simp) (by decide)
-
-theorem detLinearForm_apply_right (b : Basis (Fin 3) K V) (w d : V) :
-    b.detLinearForm w d d = 0 := by
-  rw [detLinearForm_apply]
-  exact b.det.map_eq_zero_of_eq _ (i := 0) (j := 2) (by simp) (by decide)
-
-end Module.Basis
+open AffineMap
 
 namespace LinearMap
 variable {K V P : Type*} [CommRing K] [AddCommGroup V] [Module K V]

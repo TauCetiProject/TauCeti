@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.AffineSpace.LinearForm
+public import TauCeti.LinearAlgebra.Determinant.Basic
 public import TauCeti.Geometry.Polygon.RegularProjection
 
 import Mathlib.LinearAlgebra.AffineSpace.AffineMap

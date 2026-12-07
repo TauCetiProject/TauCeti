@@ -102,6 +102,11 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
   family in a basis `b` is the coordinate in `b` of its single vector.
 * `Module.Basis.det_unique_smul`: over an index type with a single element, the single vector of
   a family is its determinant in a basis `b` times the single vector of `b`.
+* `Module.Basis.detLinearForm`: the determinant, linear in the first direction with two
+  directions fixed.
+* `Module.Basis.detLinearForm_apply`: evaluation of the linear form is the three-vector determinant.
+* `Module.Basis.detLinearForm_apply_left`, `Module.Basis.detLinearForm_apply_right`: repeated
+  fixed directions vanish.
 * `Module.Basis.det_smul_smul_vecCons`: rescaling the first two of three vectors by `r` and `r'`
   multiplies their determinant by `r * r'`.
 * `Module.Basis.det_equivFun_symm_trans_equivFun`: the coordinate change from a basis `b` to a
@@ -274,6 +279,33 @@ theorem det_smul_smul_vecCons (b : Basis (Fin 3) R M) (r r' : R) (u w d : M) :
     fin_cases k <;> simp
   rw [hv, AlternatingMap.map_smul_univ, Fin.prod_univ_three]
   simp
+
+section DetLinearForm
+
+variable {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V]
+
+/-- The determinant linear form with fixed second and third directions. -/
+def detLinearForm (b : Basis (Fin 3) K V) (w d : V) : V →ₗ[K] K :=
+  b.det.toMultilinearMap.toLinearMap ![0, w, d] 0
+
+@[simp] theorem detLinearForm_apply (b : Basis (Fin 3) K V) (w d v : V) :
+    b.detLinearForm w d v = b.det ![v, w, d] := by
+  rw [detLinearForm, MultilinearMap.toLinearMap_apply, AlternatingMap.coe_multilinearMap]
+  congr 1
+  ext k
+  fin_cases k <;> simp [Function.update]
+
+theorem detLinearForm_apply_left (b : Basis (Fin 3) K V) (w d : V) :
+    b.detLinearForm w d w = 0 := by
+  rw [detLinearForm_apply]
+  exact b.det.map_eq_zero_of_eq _ (i := 0) (j := 1) (by simp) (by decide)
+
+theorem detLinearForm_apply_right (b : Basis (Fin 3) K V) (w d : V) :
+    b.detLinearForm w d d = 0 := by
+  rw [detLinearForm_apply]
+  exact b.det.map_eq_zero_of_eq _ (i := 0) (j := 2) (by simp) (by decide)
+
+end DetLinearForm
 
 /-- The coordinate change from the basis `b` to the basis `b'`, which sends the coordinates `x` of
 `∑ i, x i • b i` in `b` to its coordinates in `b'`, has determinant `b'.det b`. -/
