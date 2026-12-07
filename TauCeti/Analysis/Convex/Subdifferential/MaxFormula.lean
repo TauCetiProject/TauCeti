@@ -60,7 +60,7 @@ variable {E : Type*} {f : E → EReal} {x : E}
 /-- If `f` is bounded above by a real number near `x` and `f x ≠ ⊥`, then no directional
 derivative of `f` at `x` is `⊤`. No convexity is needed. -/
 theorem dirDeriv_ne_top_of_eventually_le [AddZeroClass E] [SMulWithZero ℝ E] [TopologicalSpace E]
-    [ContinuousAdd E] [ContinuousSMul ℝ E] (hxb : f x ≠ ⊥) {M : ℝ}
+    [SeparatelyContinuousAdd E] [ContinuousSMul ℝ E] (hxb : f x ≠ ⊥) {M : ℝ}
     (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (d : E) : dirDeriv f x d ≠ ⊤ := by
   obtain ⟨t, htM, ht⟩ := ((tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) x d).eventually hM).and
     self_mem_nhdsWithin |>.exists
@@ -117,9 +117,7 @@ theorem _root_.Convex.dirDeriv_add_le_of_eventually_le (hf : Convex ℝ {p : E �
   set r := (f x).toReal
   have hr : f x = r := (EReal.coe_toReal hx hxb).symm
   have h2 : Tendsto (fun t : ℝ ↦ 2 * t) (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨((continuous_const.mul continuous_id).tendsto' 0 0
-      (by simp)).mono_left nhdsWithin_le_nhds, eventually_mem_nhdsWithin.mono fun t ht ↦
-        mul_pos two_pos ht⟩
+    tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero two_pos).ge
   -- Near `t = 0`, the values at `x + (2 * t) • d` and `x + (2 * t) • e` are at most `M`.
   have hnear (v : E) : ∀ᶠ t in 𝓝[>] (0 : ℝ), f (x + (2 * t) • v) ≤ M :=
     h2.eventually ((tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) x v).eventually hM)
