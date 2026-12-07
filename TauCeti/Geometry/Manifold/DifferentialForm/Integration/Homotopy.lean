@@ -221,6 +221,34 @@ theorem rectangleIntegral_congr {φ : RoughForm I M F 2} {u v : ℝ × ℝ → M
   exact congrFun (congrArg DFunLike.coe ((Filter.eventuallyEq_of_mem hmem
     (h.mono (prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self))).mpullback_eq φ)) _
 
+/-- For a continuous form `φ` and a map `u` which agrees on a closed rectangle with a `C¹` map of
+the plane, the integral over `u` on the rectangle is the integral of `φ_{u(z)}(∂_s u, ∂_t u)` over
+the rectangle. The map `u` itself need only be differentiable in the interior of the rectangle, as
+for a map read through a chart that is only defined up to the boundary. -/
+theorem IsSmoothForm.setIntegral_eq_rectangleIntegral_of_eqOn [IsManifold I 1 M]
+    {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ) {u v : ℝ × ℝ → M}
+    (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) {a b : ℝ × ℝ} (hab : a ≤ b) (h : EqOn u v (Icc a b)) :
+    ∫ z in Icc a b, φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0),
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] = rectangleIntegral φ u a b := by
+  -- The maps agree near every point of the open rectangle, which has full measure in the closed
+  -- one.
+  have hsub : Ioo a.1 b.1 ×ˢ Ioo a.2 b.2 ⊆ Icc a b :=
+    fun w hw ↦ ⟨⟨hw.1.1.le, hw.2.1.le⟩, ⟨hw.1.2.le, hw.2.2.le⟩⟩
+  have hae : Ioo a.1 b.1 ×ˢ Ioo a.2 b.2 =ᵐ[volume] Icc a b := by
+    rw [Icc_prod_eq, Measure.volume_eq_prod]
+    exact Measure.set_prod_ae_eq Ioo_ae_eq_Icc Ioo_ae_eq_Icc
+  calc _ = ∫ z in Ioo a.1 b.1 ×ˢ Ioo a.2 b.2, φ (v z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0),
+          mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)] := by
+        rw [setIntegral_congr_set hae.symm]
+        exact setIntegral_apply_mfderiv_congr φ (measurableSet_Ioo.prod measurableSet_Ioo)
+          fun z hz ↦ Filter.eventuallyEq_of_mem ((isOpen_Ioo.prod isOpen_Ioo).mem_nhds hz)
+            (h.mono hsub)
+    _ = rectangleIntegral φ v a b := by
+        rw [setIntegral_congr_set hae, hφ.setIntegral_eq_rectangleIntegral hv hab]
+    _ = rectangleIntegral φ u a b := rectangleIntegral_congr fun z hz ↦ (h (by
+        rw [uIcc_of_le hab.1, uIcc_of_le hab.2] at hz
+        exact ⟨⟨hz.1.1, hz.2.1⟩, ⟨hz.1.2, hz.2.2⟩⟩)).symm
+
 /-- The integral of the zero form vanishes. -/
 @[simp]
 theorem rectangleIntegral_zero (u : ℝ × ℝ → M) (a b : ℝ × ℝ) :

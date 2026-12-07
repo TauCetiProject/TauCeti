@@ -157,6 +157,11 @@ theorem endClampChart_mem_thricePuncturedSphereReal (q : Puncture) (z : ℝ × �
   have hl := Real.log_two_gt_d9
   nlinarith [Real.pi_pos]
 
+/-- The clamped end chart has period one in the angular coordinate. -/
+theorem endClampChart_add_one (q : Puncture) (s t : ℝ) :
+    endClampChart q (s, t + 1) = endClampChart q (s, t) :=
+  endChart_add_one q _ t
+
 /-- The clamped end chart is smooth. -/
 theorem contDiff_endClampChart (q : Puncture) {n : ℕ∞} :
     ContDiff ℝ n (endClampChart q) :=
