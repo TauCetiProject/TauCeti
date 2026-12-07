@@ -15,6 +15,8 @@ import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Data.ZMod.IntCast
 import TauCeti.RingTheory.Jacobson.DimensionLEOne
 import TauCeti.RingTheory.KrullDimension.GenericFiber
+import TauCeti.RingTheory.Localization.Ideal
+import TauCeti.RingTheory.Localization.Integral
 import TauCeti.RingTheory.NoetherNormalization
 
 /-!
@@ -135,14 +137,13 @@ private theorem exists_map_mem_forall_ncard_le [Finite ι] (J : Ideal (MvPolynom
       simp [L, x, Int.cast_smul_eq_zsmul, zsmul_eq_mul]
   choose Q c hc hQ hQz using fun j ↦
     (RingHom.Finite.to_isIntegral hM (x j)).exists_leadingCoeff_eq_C_eval₂_eq_zero (R := ℤ)
-  refine ⟨fun j ↦ (Q j).eval₂ (aeval L).toRingHom (X j), ∏ j, (Q j).natDegree,
-    Finset.univ.sup fun j ↦ (c j).natAbs, fun j ↦ ?_, fun p hp hpM ↦ ?_⟩
+  obtain ⟨M₀, hM₀⟩ := ZMod.exists_forall_intCast_ne_zero fun j ↦ nonZeroDivisors.ne_zero (hc j)
+  refine ⟨fun j ↦ (Q j).eval₂ (aeval L).toRingHom (X j), ∏ j, (Q j).natDegree, M₀,
+    fun j ↦ ?_, fun p hp hpM ↦ ?_⟩
   · rw [← Ideal.Quotient.eq_zero_iff_mem, ← RingHom.comp_apply, Polynomial.hom_eval₂, hL]
     simpa [x] using hQz j
   · have := Fact.mk hp
-    refine (ncard_setOf_forall_aeval_eval₂_eq_zero_le L Q c hQ fun j ↦
-      ZMod.intCast_ne_zero_of_natAbs_lt (nonZeroDivisors.ne_zero (hc j))
-        ((Finset.le_sup (f := fun j ↦ (c j).natAbs) (Finset.mem_univ j)).trans_lt hpM)).trans
+    exact (ncard_setOf_forall_aeval_eval₂_eq_zero_le L Q c hQ (hM₀ p hpM)).trans
       (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hp.pos hed))
 
 /-- **Points modulo large primes of a scheme with small generic fibre.** Let `I` be an ideal of
@@ -154,20 +155,17 @@ theorem exists_ncard_zmod_points_le_of_ringKrullDim_map_le [Finite ι]
     (hd : ringKrullDim (MvPolynomial ι ℚ ⧸ I.map (map (Int.castRingHom ℚ))) ≤ d) :
     ∃ K M₀ : ℕ, ∀ p : ℕ, p.Prime → M₀ < p →
       {a : ι → ZMod p | ∀ f ∈ I, aeval a f = 0}.ncard ≤ K * p ^ d := by
-  classical
-  let := Fintype.ofFinite ι
   obtain ⟨G, K, M₀, hG, hcount⟩ := exists_map_mem_forall_ncard_le _ hd
   -- Each `G j` has a nonzero integer multiple `n j * G j` in `I`.
   choose n hn hnG using fun j ↦ exists_C_mul_mem_of_map_mem I (hG j)
-  refine ⟨K, max M₀ (Finset.univ.sup fun j ↦ (n j).natAbs), fun p hp hpM ↦ ?_⟩
+  obtain ⟨M₁, hM₁⟩ := ZMod.exists_forall_intCast_ne_zero fun j ↦ nonZeroDivisors.ne_zero (hn j)
+  refine ⟨K, max M₀ M₁, fun p hp hpM ↦ ?_⟩
   have := Fact.mk hp
   refine (Set.ncard_le_ncard (fun a ha ↦ Set.mem_ofPred.mpr fun j ↦ ?_) (Set.toFinite _)).trans
     (hcount p hp ((le_max_left _ _).trans_lt hpM))
   have h := ha _ (hnG j)
   rw [map_mul, aeval_C, algebraMap_int_eq, eq_intCast] at h
-  exact (mul_eq_zero.mp h).resolve_left <| ZMod.intCast_ne_zero_of_natAbs_lt
-    (nonZeroDivisors.ne_zero (hn j)) (((Finset.le_sup (f := fun j ↦ (n j).natAbs)
-      (Finset.mem_univ j)).trans (le_max_right _ _)).trans_lt hpM)
+  exact (mul_eq_zero.mp h).resolve_left (hM₁ p ((le_max_right _ _).trans_lt hpM) j)
 
 /-- **Uniform bound for points of a subscheme modulo `p`.** Let `Y = Spec (ℤ[ι] ⧸ I)` have Krull
 dimension at most `d + 1`; for `ι` of cardinality `n` this says that `Y` has codimension at least

@@ -18,12 +18,13 @@ is bounded by `d` exactly when the heights of these primes are
 (`TauCeti.ringKrullDim_localization_le_iff_height_le`).
 
 Localizing a quotient `A ⧸ I` gives the quotient `S ⧸ I S` of the localization, whose primes are
-among those of `A ⧸ I`, so its dimension is at most that of `A ⧸ I`
-(`TauCeti.ringKrullDim_quotient_map_algebraMap_le`). If moreover every maximal ideal of `A`
-containing `I` meets `M`, no prime of `S ⧸ I S` pulls back to a maximal ideal, so every chain of
-primes of `S ⧸ I S` pulls back to one that a maximal ideal lengthens, and the dimension drops by
-at least one (`TauCeti.ringKrullDim_quotient_map_algebraMap_add_one_le`). For a finitely generated
-`ℤ`-algebra and `M` the nonzero integers, this says that the generic fibre has smaller dimension.
+among those of `A ⧸ I` (`TauCeti.strictMono_comap_quotientMap_algebraMap`), so its dimension is
+at most that of `A ⧸ I` (`TauCeti.ringKrullDim_quotient_map_algebraMap_le`). If moreover every
+maximal ideal of `A` containing `I` meets `M`, no prime of `S ⧸ I S` pulls back to a maximal ideal,
+so every chain of primes of `S ⧸ I S` pulls back to one that a maximal ideal lengthens, and the
+dimension drops by at least one (`TauCeti.ringKrullDim_quotient_map_algebraMap_add_one_le`). For a
+finitely generated `ℤ`-algebra and `M` the nonzero integers, this says that the generic fibre has
+smaller dimension.
 -/
 
 public section
@@ -44,9 +45,10 @@ theorem ringKrullDim_localization_le_iff_height_le {A S : Type*} [CommRing A] [C
     exact h (p.under A) inferInstance
       ((IsLocalization.isPrime_iff_isPrime_disjoint M S p).mp hp).2
 
-/-- Pulling back primes along `A ⧸ I → S ⧸ I S`, for a localization `S` of `A`, is strictly
-monotone. -/
-private theorem strictMono_comap_quotientMap_algebraMap {A S : Type*} [CommRing A] [CommRing S]
+/-- **Pulling back primes along a localized quotient.** For a localization `S` of `A` and an ideal
+`I` of `A`, pulling back primes along `A ⧸ I → S ⧸ I S` is strictly monotone: it is monotone, and
+injective because primes of a localization and of a quotient are determined by their preimages. -/
+theorem strictMono_comap_quotientMap_algebraMap {A S : Type*} [CommRing A] [CommRing S]
     [Algebra A S] (M : Submonoid A) [IsLocalization M S] (I : Ideal A) :
     StrictMono (PrimeSpectrum.comap
       (Ideal.quotientMap (I.map (algebraMap A S)) (algebraMap A S) Ideal.le_comap_map)) := by

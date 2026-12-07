@@ -8,15 +8,18 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Integers read in `ZMod p`
 
-Three facts about the cast of integers into `ZMod p`. Bézout's identity `c q + d p = 1`, read in
+Four facts about the cast of integers into `ZMod p`. Bézout's identity `c q + d p = 1`, read in
 `ZMod p`, says that `c` is an inverse of `q` (`ZMod.intCast_mul_intCast_eq_one`). Weighting each
 point `j ∈ ZMod p` by `j`, the weighted sum of the differences `f (j - d) - f j` of an
 integer-valued `f` is `d` times the total of `f` (`ZMod.sum_intCast_sub_mul`). A nonzero integer
-of absolute value less than `p` stays nonzero in `ZMod p` (`ZMod.intCast_ne_zero_of_natAbs_lt`).
+of absolute value less than `p` stays nonzero in `ZMod p` (`ZMod.intCast_ne_zero_of_natAbs_lt`),
+so finitely many nonzero integers all stay nonzero in `ZMod p` for every large enough `p`
+(`ZMod.exists_forall_intCast_ne_zero`).
 -/
 
 public section
@@ -44,5 +47,11 @@ theorem sum_intCast_sub_mul [NeZero p] (d : ZMod p) (f : ZMod p → ℤ) :
 theorem intCast_ne_zero_of_natAbs_lt {n : ℤ} (hn : n ≠ 0) (hp : n.natAbs < p) :
     (n : ZMod p) ≠ 0 := fun h ↦ hn <| Int.eq_zero_of_dvd_of_natAbs_lt_natAbs
   ((intCast_zmod_eq_zero_iff_dvd _ _).mp h) (by simpa using hp)
+
+/-- Finitely many nonzero integers all stay nonzero in `ZMod p` for every large enough `p`. -/
+theorem exists_forall_intCast_ne_zero {ι : Type*} [Finite ι] {c : ι → ℤ} (hc : ∀ j, c j ≠ 0) :
+    ∃ M₀ : ℕ, ∀ q : ℕ, M₀ < q → ∀ j, (c j : ZMod q) ≠ 0 := by
+  obtain ⟨M₀, hM₀⟩ := Finite.exists_le fun j ↦ (c j).natAbs
+  exact ⟨M₀, fun q hq j ↦ intCast_ne_zero_of_natAbs_lt (hc j) ((hM₀ j).trans_lt hq)⟩
 
 end ZMod
