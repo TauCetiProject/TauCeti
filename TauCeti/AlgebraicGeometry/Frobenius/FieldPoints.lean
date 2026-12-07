@@ -55,33 +55,6 @@ theorem qPowerFrobeniusOver_pow_left_eq_SpecMap [Fintype k] [Algebra.IsAlgebraic
     _ = (FiniteField.frobeniusAlgEquivOfAlgebraic k E ^ n) z := by
       rw [AlgEquiv.coe_pow, FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate]
 
-/-- An `E`-point of a `k`-scheme is defined over the finite field `k` exactly when
-precomposition with the `q`-power Frobenius of `Spec E` fixes it. -/
-theorem exists_toUnit_comp_eq_iff_qPowerFrobeniusOver_comp_eq
-    {X : Over (Spec (.of k))} (x : Over.mk (Spec.algebraMap k E) ⟶ X) :
-    (∃ y : 𝟙_ (Over (Spec (.of k))) ⟶ X, toUnit _ ≫ y = x) ↔
-      qPowerFrobeniusOver k a ha _ ≫ x = x := by
-  constructor
-  · rintro ⟨y, rfl⟩
-    rw [← Category.assoc, comp_toUnit]
-  · intro hx
-    have : CharP E p := charP_of_injective_algebraMap (algebraMap k E).injective p
-    have : Finite k := Nat.finite_of_card_ne_zero (ha ▸ pow_ne_zero _ (Fact.out : p.Prime).ne_zero)
-    let σ := _root_.iterateFrobenius E p a
-    have hσ : Set.range (algebraMap k E) = {z | ∀ f ∈ ({σ} : Set (E →+* E)), f z = z} := by
-      ext z
-      simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, forall_eq, σ, iterateFrobenius_def]
-      rw [← ha, TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap]
-    have hx' : ∀ f ∈ ({σ} : Set (E →+* E)), Spec.map (CommRingCat.ofHom f) ≫ x.left = x.left := by
-      rintro f ⟨⟩
-      simpa only [Over.comp_left, qPowerFrobeniusOver_left, qPowerFrobenius_eq_iterated,
-        Over.mk_left, ← Spec_map_iterateFrobenius] using congrArg Over.Hom.left hx
-    let y := ((Algebra.ofId k E).fromSpecOverEquivOfRangeEq {σ} hσ X.hom).symm
-      ⟨x.left, Over.w x, hx'⟩
-    exact ⟨Over.homMk y.val (by simpa using y.property), Over.OverMorphism.ext
-      ((Algebra.ofId k E).SpecMap_comp_fromSpecOverEquivOfRangeEq_symm_apply {σ} hσ X.hom
-        ⟨x.left, Over.w x, hx'⟩)⟩
-
 /-- **Points over a finite extension inside points over a larger field.** Let `E` be a finite
 extension of `k` of degree `n` and `e : E → Ω` an embedding over `k` into a field `Ω`. An
 `Ω`-point `x` of a `k`-scheme comes from an `E`-point through `e` exactly when it is fixed by the
@@ -125,5 +98,20 @@ theorem exists_SpecMap_comp_eq_iff_qPowerFrobeniusOver_pow_comp_eq [Module.Finit
     let y := (e.fromSpecOverEquivOfRangeEq {σ} hσ X.hom).symm ⟨x.left, Over.w x, hσx⟩
     exact ⟨Over.homMk y.val (by simpa using y.property),
       e.SpecMap_comp_fromSpecOverEquivOfRangeEq_symm_apply {σ} hσ X.hom ⟨x.left, Over.w x, hσx⟩⟩
+
+/-- An `E`-point of a `k`-scheme is defined over the finite field `k` exactly when
+precomposition with the `q`-power Frobenius of `Spec E` fixes it. -/
+theorem exists_toUnit_comp_eq_iff_qPowerFrobeniusOver_comp_eq
+    {X : Over (Spec (.of k))} (x : Over.mk (Spec.algebraMap k E) ⟶ X) :
+    (∃ y : 𝟙_ (Over (Spec (.of k))) ⟶ X, toUnit _ ≫ y = x) ↔
+      qPowerFrobeniusOver k a ha _ ≫ x = x := by
+  constructor
+  · rintro ⟨y, rfl⟩
+    rw [← Category.assoc, comp_toUnit]
+  · intro hx
+    -- The case `E := k` of the descent to a finite extension, where `finrank k k = 1`.
+    obtain ⟨y, hy⟩ := (exists_SpecMap_comp_eq_iff_qPowerFrobeniusOver_pow_comp_eq k a ha k E
+      (Algebra.ofId k E) x).2 (by rwa [Module.finrank_self, pow_one])
+    exact ⟨Over.homMk y.left (by simp), Over.OverMorphism.ext (by simpa using hy)⟩
 
 end AlgebraicGeometry.Scheme
