@@ -112,22 +112,6 @@ theorem coe_restrict_apply (x : (A.restrict hUV).domain) :
 
 end Restrict
 
-section Composition
-
-variable {G : Type*} [Module R F] [AddCommGroup G] [Module R G]
-
-/-- Composition with a map admitting every intermediate value preserves the source domain. -/
-@[simp] theorem comp_domain (g : F →ₗ.[R] G) (f : E →ₗ.[R] F)
-    (H : ∀ x : f.domain, f x ∈ g.domain) : (g.comp f H).domain = f.domain :=
-  (rfl)
-
-/-- Composition applies the first map to the admitted value of the second map. -/
-@[simp] theorem comp_apply (g : F →ₗ.[R] G) (f : E →ₗ.[R] F)
-    (H : ∀ x : f.domain, f x ∈ g.domain) (x : (g.comp f H).domain) :
-    g.comp f H x = g ⟨f x, H x⟩ :=
-  (rfl)
-
-end Composition
 
 /-- The graph of the restriction is the preimage of the graph of `A` under the inclusion
 `U × V → E × F`. -/

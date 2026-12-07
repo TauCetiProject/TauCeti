@@ -227,7 +227,7 @@ theorem applyWord_eq_some_wordPMap (S : I → E →ₗ.[R] E) (w : List I)
   Classical.choose_spec (mem_wordDomain.mp x.property)
 
 /-- Evaluation agrees with the bundled action after any domain restriction. -/
-theorem applyWord_eq_some_domRestrict_wordPMap (S : I → E →ₗ.[R] E) (w : List I)
+private theorem applyWord_eq_some_domRestrict_wordPMap (S : I → E →ₗ.[R] E) (w : List I)
     (p : Submodule R E) (x : ((wordPMap S w).domRestrict p).domain) :
     applyWord S w x = some ((wordPMap S w).domRestrict p x) := by
   rw [domRestrict_apply (f := wordPMap S w)
@@ -404,7 +404,7 @@ theorem wordPMap_restrict_domain_eq_top {S : I → E →ₗ.[R] E} {D : Submodul
   exact le_wordDomain hD hinv w
 
 /-- The invariant-submodule restriction evaluates to the original word value in E. -/
-theorem applyWord_eq_some_coe_restrict_wordPMap
+private theorem applyWord_eq_some_coe_restrict_wordPMap
     {S : I → E →ₗ.[R] E} {D : Submodule R E}
     (hinv : ∀ i, (S i).IsInvariant D) (w : List I)
     (x : ((wordPMap S w).restrict (isInvariant_wordPMap hinv w).apply_mem).domain) :

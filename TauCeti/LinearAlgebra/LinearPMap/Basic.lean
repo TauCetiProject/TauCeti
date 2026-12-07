@@ -14,6 +14,9 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
 
 ## Main results
 
+* `LinearPMap.comp_domain` and `LinearPMap.comp_apply`: the source domain and action of
+  admitted semilinear composition.
+
 * `LinearPMap.congr_fun`: the value-level part of `LinearPMap.ext_iff`, with the two domain
   memberships as explicit arguments.
 * `LinearPMap.neg_smul` and `LinearPMap.smul_neg`: a negation moves through a scalar multiple.
@@ -49,6 +52,26 @@ with the two domain memberships as explicit arguments. -/
 protected theorem congr_fun {f g : E →ₛₗ.[σ] F} (h : f = g) {x : E} (hf : x ∈ f.domain)
     (hg : x ∈ g.domain) : f ⟨x, hf⟩ = g ⟨x, hg⟩ :=
   (LinearPMap.ext_iff.mp h).2 (x := x) (hf := hf) (hg := hg)
+
+section Composition
+
+variable {T G : Type*} [Ring T] [AddCommGroup G] [Module T G]
+  {τ : S →+* T} {ρ : R →+* T} [RingHomCompTriple σ τ ρ]
+
+/-- Composition with a map admitting every intermediate value preserves the source domain. -/
+@[simp] theorem comp_domain (g : F →ₛₗ.[τ] G) (f : E →ₛₗ.[σ] F)
+    (H : ∀ x : f.domain, f x ∈ g.domain) :
+    (g.comp f H : E →ₛₗ.[ρ] G).domain = f.domain :=
+  (rfl)
+
+/-- Composition applies the first map to the admitted value of the second map. -/
+@[simp] theorem comp_apply (g : F →ₛₗ.[τ] G) (f : E →ₛₗ.[σ] F)
+    (H : ∀ x : f.domain, f x ∈ g.domain)
+    (x : (g.comp f H : E →ₛₗ.[ρ] G).domain) :
+    (g.comp f H : E →ₛₗ.[ρ] G) x = g ⟨f x, H x⟩ :=
+  (rfl)
+
+end Composition
 
 /-- Negating the scalar negates the scalar multiple of a partial linear map (`LinearPMap` is not a
 module, so this is not an instance of `neg_smul`). -/
