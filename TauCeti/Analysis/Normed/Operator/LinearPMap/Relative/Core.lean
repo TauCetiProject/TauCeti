@@ -99,7 +99,8 @@ theorem isRelativelyBounded_of_graph_subset_closure (A : E →ₗ.[R] F)
       apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
       exact squeeze_zero (fun _ ↦ dist_nonneg)
         (fun p ↦ by simpa only [dist_eq_norm] using hbound.norm_sub_apply_le p.1 p.2)
-        (by simpa only [dist_eq_norm] using (hE.const_mul a).add (hF.const_mul b))
+        (by simpa only [dist_eq_norm, mul_zero, add_zero] using
+          (hE.const_mul a).add (hF.const_mul b))
     obtain ⟨hx, hy⟩ := A.exists_mem_domain_tendsto_of_graph_subset_closure
       hbound.domain_le hD hB x hC
     have hR : Tendsto (fun s : T.domain ↦ a * ‖(s : E)‖ + b * ‖T s‖) M
