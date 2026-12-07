@@ -100,6 +100,13 @@ theorem snd_lt_of_rowLen_zero_le_of_mem {μ : YoungDiagram} {d : ℕ}
     (hμ : μ.rowLen 0 ≤ d) {i j : ℕ} (h : (i, j) ∈ μ) : j < d :=
   (mem_iff_lt_rowLen.mp h).trans_le ((μ.rowLen_anti 0 i (Nat.zero_le _)).trans hμ)
 
+/-- Filtering `range K` (with `μ.rowLen 0 ≤ K`) by `i < μ.colLen j` gives `range (μ.rowLen i)`. -/
+theorem filter_range_lt_colLen (μ : YoungDiagram) {K : ℕ} (hK : μ.rowLen 0 ≤ K) (i : ℕ) :
+    (Finset.range K).filter (fun j ↦ i < μ.colLen j) = Finset.range (μ.rowLen i) := by
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_range, ← mem_iff_lt_colLen, mem_iff_lt_rowLen]
+  exact ⟨And.right, fun h ↦ ⟨h.trans_le ((μ.rowLen_anti 0 i (Nat.zero_le _)).trans hK), h⟩⟩
+
 /-- The empty Young diagram has no cells, so every row of it is empty. -/
 @[simp]
 theorem rowLen_bot (i : ℕ) : (⊥ : YoungDiagram).rowLen i = 0 :=

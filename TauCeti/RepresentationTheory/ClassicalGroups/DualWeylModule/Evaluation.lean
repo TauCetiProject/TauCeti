@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
 import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Span
 
@@ -137,25 +138,13 @@ theorem evalVector_apply_highestWeight_of_blockTriangular (hμ : μ.colLen 0 ≤
       intro a b hab
       rw [submatrix_apply, hrow a]
       exact hM (Fin.lt_def.mpr hab)
-    rw [htri.det, Finset.image_id, ← Finset.prod_filter]
-    refine Finset.prod_bij
-      (fun i _ ↦ Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) i)
-      (fun i _ ↦ by simp [i.isLt])
-      (fun i₁ _ i₂ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-      (fun a ha ↦ ⟨⟨a.val, (Finset.mem_filter.mp ha).right⟩, mem_univ _, rfl⟩)
-      (fun i _ ↦ by simp [hrow i])
+    rw [htri.det, Finset.image_id, Fin.prod_ite_lt_eq_prod_castLE
+      ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ)]
+    exact Finset.prod_congr rfl fun i _ ↦ by simp [hrow i]
   rw [Finset.prod_congr rfl hprod, Finset.prod_comm]
   refine Finset.prod_congr rfl fun a _ ↦ ?_
-  rw [← Finset.prod_filter, Finset.prod_const]
-  have hfilt : (range (μ.rowLen 0)).filter (fun j ↦ (a : ℕ) < μ.colLen j) =
-      range (μ.rowLen a) := by
-    ext j
-    simp only [mem_filter, Finset.mem_range, ← YoungDiagram.mem_iff_lt_colLen,
-      ← YoungDiagram.mem_iff_lt_rowLen]
-    exact ⟨fun h ↦ h.right, fun h ↦
-      ⟨YoungDiagram.mem_iff_lt_rowLen.mpr (YoungDiagram.snd_lt_of_rowLen_zero_le_of_mem le_rfl h),
-        h⟩⟩
-  rw [hfilt, Finset.card_range]
+  rw [← Finset.prod_filter, μ.filter_range_lt_colLen le_rfl a,
+    Finset.prod_const, Finset.card_range]
 
 /-- For an upper triangular matrix `M : Matrix (Fin N) (Fin N) R`, `evalVector μ hμ M` vanishes
 at every tableau other than `BoundedSSYT.highestWeight μ hμ`. -/
