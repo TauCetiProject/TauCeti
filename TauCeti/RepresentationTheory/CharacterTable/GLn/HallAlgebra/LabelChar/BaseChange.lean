@@ -86,8 +86,7 @@ theorem labelChar_map_eq_prod_greenTau_minpoly_pow_card_pow (T : MulChar K ℂ) 
   rw [hP.map_eq_C_leadingCoeff_mul_prod_minpoly_pow_card_pow hx, labelChar_C_mul T hlc, map_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   exact labelChar_eq_greenTau T
-    (minpoly.irreducible
-      (IsAlgebraic.tower_top k' ⟨P, hP.ne_zero, aeval_pow_card_pow_eq_zero hx i⟩).isIntegral)
+    (irreducible_minpoly_of_aeval_eq_zero hP.ne_zero (aeval_pow_card_pow_eq_zero hx i))
 
 /-- General-`gcd` character identification for each irreducible factor `minpoly k' (x ^ |k| ^ i)`
 of `P.map (algebraMap k k')`: with `d = gcd(deg P, [k' : k])`, its Green cuspidal function has
@@ -109,7 +108,7 @@ theorem greenTau_minpoly_pow_card_pow (T : MulChar K ℂ) {P : k[X]} (hP : Irred
   set d := Nat.gcd m l
   have hx_i : aeval (x ^ (Nat.card k ^ i)) P = 0 := aeval_pow_card_pow_eq_zero hx i
   have hQ_irr : Irreducible (minpoly k' (x ^ (Nat.card k ^ i))) :=
-    minpoly.irreducible (IsAlgebraic.tower_top k' ⟨P, hP.ne_zero, hx_i⟩).isIntegral
+    irreducible_minpoly_of_aeval_eq_zero hP.ne_zero hx_i
   have hdeg : (minpoly k' (x ^ (Nat.card k ^ i))).natDegree = m / d :=
     hP.natDegree_minpoly_baseChange hx_i
   have hr_pos : 0 < l / d :=

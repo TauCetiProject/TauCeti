@@ -70,6 +70,10 @@ the Fitting component `ker P(g)^N` and on the quotient are similar to `g`, since
   taken from the minimal polynomial. The similarity of a semisimple block triangular map with its
   block diagonal part is `TauCeti.SimilarityClass.ofEnd_blockTriangular_of_isSemisimple`, and the
   Sylvester equation on a Fitting component is `Module.End.exists_sylvester_eq`.
+* `TauCeti.HallAlgebra.rankPart_greenCuspidal_congr` is factored from the proof of
+  `New.rankPart_greenCuspidal_pow` in `src/Lib/LocalGL/Green/TauFunctions.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), generalized to
+  arbitrary `η, η' : K → ℂ`.
 -/
 
 public section

@@ -62,7 +62,7 @@ theorem natDegree_minpoly_baseChange {P : k[X]} (hP : Irreducible P) {x : K}
   have := Fintype.ofFinite k'
   have : Module.Finite k k' := Module.Finite.of_finite
   have hQ_irr : Irreducible (minpoly k' x) :=
-    minpoly.irreducible (IsAlgebraic.tower_top k' ⟨P, hP.ne_zero, hx⟩).isIntegral
+    irreducible_minpoly_of_aeval_eq_zero hP.ne_zero hx
   have hiff (n : ℕ) : (minpoly k' x).natDegree ∣ n ↔
       P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') ∣ n := by
     rw [← pow_card_pow_eq_self_iff hQ_irr (minpoly.aeval k' x),
@@ -82,8 +82,7 @@ theorem minpoly_pow_card_pow_injective {P : k[X]} (hP : Irreducible P) {x : K}
   intro i j hij
   dsimp only at hij
   have hQ_i : Irreducible (minpoly k' (x ^ (Nat.card k ^ (i : ℕ)))) :=
-    minpoly.irreducible
-      (IsAlgebraic.tower_top k' ⟨P, hP.ne_zero, aeval_pow_card_pow_eq_zero hx i⟩).isIntegral
+    irreducible_minpoly_of_aeval_eq_zero hP.ne_zero (aeval_pow_card_pow_eq_zero hx i)
   have hmem : x ^ (Nat.card k ^ (j : ℕ)) ∈
       (minpoly k' (x ^ (Nat.card k ^ (i : ℕ)))).aroots K := by
     rw [mem_aroots]
@@ -116,7 +115,7 @@ theorem map_eq_prod_minpoly_pow_card_pow {P : k[X]} (hP : Irreducible P) (hPm : 
   set d := Nat.gcd P.natDegree (Module.finrank k k')
   let Q : Fin d → k'[X] := fun i ↦ minpoly k' (x ^ (Nat.card k ^ (i : ℕ)))
   have hQ_int (i : Fin d) : IsIntegral k' (x ^ (Nat.card k ^ (i : ℕ))) :=
-    (IsAlgebraic.tower_top k' ⟨P, hP.ne_zero, aeval_pow_card_pow_eq_zero hx i⟩).isIntegral
+    isIntegral_tower_top_of_aeval_eq_zero hP.ne_zero (aeval_pow_card_pow_eq_zero hx i)
   have hQ_irr (i : Fin d) : Irreducible (Q i) := minpoly.irreducible (hQ_int i)
   have hQ_monic (i : Fin d) : (Q i).Monic := minpoly.monic (hQ_int i)
   have hQ_dvd (i : Fin d) : Q i ∣ P.map (algebraMap k k') :=

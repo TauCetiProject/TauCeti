@@ -22,6 +22,10 @@ infinite case, where `[k' : k] = 0` forces `deg P = 1`) implies:
 
 ## Main results
 
+* `Polynomial.isIntegral_tower_top_of_aeval_eq_zero`: a root in `K` of a nonzero polynomial over
+  `k` is integral over any intermediate field `k'`.
+* `Polynomial.irreducible_minpoly_of_aeval_eq_zero`: the minimal polynomial over `k'` of a root in
+  `K` of a nonzero polynomial over `k` is irreducible.
 * `Irreducible.map_eq_minpoly_of_coprime_finrank`: for monic irreducible `P ∈ k[X]` with
   `Nat.Coprime P.natDegree (Module.finrank k k')`, `P.map (algebraMap k k') = minpoly k' x`.
 * `Irreducible.map_of_coprime_finrank`: `P.map (algebraMap k k')` remains irreducible when
@@ -31,6 +35,26 @@ infinite case, where `[k' : k] = 0` forces `deg P = 1`) implies:
 public section
 
 open Polynomial
+
+namespace Polynomial
+
+/-- A root in `K` of a nonzero polynomial over `k` is integral over any intermediate field `k'`
+in a scalar tower `k ⊆ k' ⊆ K`. -/
+theorem isIntegral_tower_top_of_aeval_eq_zero {k k' K : Type*} [Field k] [Field k'] [Ring K]
+    [Algebra k k'] [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
+    {P : k[X]} (hP : P ≠ 0) {x : K} (hx : aeval x P = 0) :
+    IsIntegral k' x :=
+  (IsAlgebraic.tower_top k' ⟨P, hP, hx⟩).isIntegral
+
+/-- The minimal polynomial over `k'` of a root in a domain `K` of a nonzero polynomial over `k`
+is irreducible. -/
+theorem irreducible_minpoly_of_aeval_eq_zero {k k' K : Type*} [Field k] [Field k'] [Ring K]
+    [IsDomain K] [Algebra k k'] [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
+    {P : k[X]} (hP : P ≠ 0) {x : K} (hx : aeval x P = 0) :
+    Irreducible (minpoly k' x) :=
+  minpoly.irreducible (isIntegral_tower_top_of_aeval_eq_zero hP hx)
+
+end Polynomial
 
 namespace Irreducible
 
@@ -44,7 +68,7 @@ theorem map_eq_minpoly_of_coprime_finrank {P : k[X]} (hP : Irreducible P)
     (hx : aeval x P = 0) :
     P.map (algebraMap k k') = minpoly k' x := by
   have hx_k : IsIntegral k x := IsAlgebraic.isIntegral ⟨P, hP.ne_zero, hx⟩
-  have hx_k' : IsIntegral k' x := (IsAlgebraic.tower_top k' ⟨P, hP.ne_zero, hx⟩).isIntegral
+  have hx_k' : IsIntegral k' x := isIntegral_tower_top_of_aeval_eq_zero hP.ne_zero hx
   have hdvd_poly : minpoly k' x ∣ P.map (algebraMap k k') :=
     minpoly.dvd k' x (by rwa [aeval_map_algebraMap])
   have hdeg_ge : (P.map (algebraMap k k')).natDegree ≤ (minpoly k' x).natDegree := by
@@ -85,7 +109,7 @@ theorem map_of_coprime_finrank {P : k[X]} (hP : Irreducible P)
     (monic_mul_leadingCoeff_inv hP.ne_zero) (by rwa [hQ_deg]) hx
   have hirr : Irreducible ((P * C P.leadingCoeff⁻¹).map (algebraMap k k')) := by
     rw [hmap]
-    exact minpoly.irreducible (IsAlgebraic.tower_top k' ⟨_, hQ_irr.ne_zero, hx⟩).isIntegral
+    exact irreducible_minpoly_of_aeval_eq_zero hQ_irr.ne_zero hx
   have hu : IsUnit (C P.leadingCoeff⁻¹) :=
     isUnit_C.mpr (isUnit_iff_ne_zero.mpr (inv_ne_zero (leadingCoeff_ne_zero.mpr hP.ne_zero)))
   exact ((associated_mul_unit_right P _ hu).symm.map (mapRingHom (algebraMap k k'))).irreducible
