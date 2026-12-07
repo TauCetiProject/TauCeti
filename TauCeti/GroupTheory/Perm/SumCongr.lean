@@ -25,7 +25,7 @@ one. Every cycle stays inside one of the two halves, so all the cycle data simpl
 
 ## Main results
 
-* `Equiv.Perm.cycleType_sumCongr`, `Equiv.Perm.card_support_sumCongr`,
+* `Equiv.Perm.cycleType_sumCongr`, `Equiv.Perm.card_supportFinset_sumCongr`,
   `Equiv.Perm.parts_partition_sumCongr`: the cycle type, the number of moved points and the parts
   of the full, fixed-point-aware partition are additive.
 * `Equiv.Perm.orbitCount_sumCongr`: so is the number of orbits, fixed points included.
@@ -372,8 +372,8 @@ theorem cycleType_sumCongr (σ : Perm α) (τ : Perm β) :
 /-- The points moved by `Equiv.Perm.sumCongr σ τ` are those moved by `σ` together with those
 moved by `τ`. -/
 @[simp]
-theorem card_support_sumCongr (σ : Perm α) (τ : Perm β) :
-    (Perm.sumCongr σ τ).support.card = σ.support.card + τ.support.card := by
+theorem card_supportFinset_sumCongr (σ : Perm α) (τ : Perm β) :
+    (Perm.sumCongr σ τ).supportFinset.card = σ.supportFinset.card + τ.supportFinset.card := by
   rw [← sum_cycleType, ← sum_cycleType, ← sum_cycleType, cycleType_sumCongr, Multiset.sum_add]
 
 /-- The full, fixed-point-aware cycle partition of a sum permutation is the concatenation of the
@@ -383,12 +383,12 @@ triples is computed from. -/
 @[simp]
 theorem parts_partition_sumCongr (σ : Perm α) (τ : Perm β) :
     (Perm.sumCongr σ τ).partition.parts = σ.partition.parts + τ.partition.parts := by
-  have hα : σ.support.card ≤ Fintype.card α := by simpa using σ.support.card_le_univ
-  have hβ : τ.support.card ≤ Fintype.card β := by simpa using τ.support.card_le_univ
-  have hsub : Fintype.card α + Fintype.card β - (σ.support.card + τ.support.card) =
-      (Fintype.card α - σ.support.card) + (Fintype.card β - τ.support.card) := by omega
+  have hα : σ.supportFinset.card ≤ Fintype.card α := by simpa using σ.supportFinset.card_le_univ
+  have hβ : τ.supportFinset.card ≤ Fintype.card β := by simpa using τ.supportFinset.card_le_univ
+  have hsub : Fintype.card α + Fintype.card β - (σ.supportFinset.card + τ.supportFinset.card) =
+      (Fintype.card α - σ.supportFinset.card) + (Fintype.card β - τ.supportFinset.card) := by omega
   rw [parts_partition, parts_partition, parts_partition, cycleType_sumCongr,
-    card_support_sumCongr, Fintype.card_sum, hsub, Multiset.replicate_add]
+    card_supportFinset_sumCongr, Fintype.card_sum, hsub, Multiset.replicate_add]
   abel
 
 end Finite
