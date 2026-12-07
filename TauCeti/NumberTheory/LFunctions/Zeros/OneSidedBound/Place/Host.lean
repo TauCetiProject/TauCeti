@@ -47,6 +47,12 @@ def hostEmbedding (u : (ZMod (P.q₁ s))ˣ) : P.hostField s →ₐ[P.baseField] 
   (P.hostField s).val.comp
     ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm u).toAlgHom
 
+/-- The embedding for a label is the fixed inclusion after the automorphism with that label. -/
+theorem hostEmbedding_apply (u : (ZMod (P.q₁ s))ˣ) (x : P.hostField s) :
+    P.hostEmbedding s u x =
+      ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm u x : ℂ) :=
+  (rfl)
+
 /-- The labels parametrize all complex embeddings over the fixed quadratic base. -/
 theorem hostEmbedding_bijective : Function.Bijective (P.hostEmbedding s) :=
   ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm.toEquiv.trans
