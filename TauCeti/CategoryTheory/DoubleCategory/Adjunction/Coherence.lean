@@ -70,6 +70,7 @@ theorem horizontalEvaluation_repIso_triple {a b c d : B} (f : a ⟶ b) (g : b �
     horizontalRepresentation_mulIso_hom, horizontalRepresentation_mulIso_hom,
     Path.whiskerRightEval_def, he, he']
   simp only [Iso.refl_hom, Iso.refl_inv]
+  -- Reduce singleton evaluation in the mapped identities to their ambient endpoints.
   change (𝟙 ((f ≫ g) ≫ h) ≫ 𝟙 (f ≫ g) ▷ h ≫ 𝟙 ((f ≫ g) ≫ h)) ≫ 𝟙 ((f ≫ g) ≫ h) =
     𝟙 ((f ≫ g) ≫ h)
   simp only [id_whiskerRight, Category.id_comp]
@@ -92,6 +93,7 @@ theorem horizontalEvaluation_rightReductionIso {a b c d : B}
   erw [Functor.map_comp, horizontalEvaluation_hWhiskerLeft, horizontalRepresentation_mulIso_hom,
     horizontalRepresentation_mulIso_hom, Path.whiskerLeftEval_def, he, he']
   simp only [Iso.refl_inv]
+  -- Reduce singleton evaluation in the mapped identity to its ambient endpoint.
   change ((α_ f g h).hom ≫ f ◁ 𝟙 (g ≫ h) ≫ 𝟙 (f ≫ g ≫ h)) ≫ 𝟙 (f ≫ g ≫ h) = (α_ f g h).hom
   simp only [whiskerLeft_id, Category.comp_id]
 
@@ -105,16 +107,7 @@ theorem cellEquiv_horizontalAssociator_hom {a b c d : B}
           (@CategoryTheory.Bicategory.associator
             (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom).cell =
       (ρ_ ((f ≫ g) ≫ h)).hom ≫ (α_ f g h).hom ≫ (λ_ (f ≫ g ≫ h)).inv := by
-  have ha := (generatorEvaluation B).toPseudofunctor.map₂_associator
-    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) f g h
-  simp only [generatorEvaluation_map₂, generatorEvaluation_mapComp,
-    Iso.refl_hom, Iso.refl_inv] at ha
-  change (horizontalEvaluation B a d).map
-      (((leftAdjointDoubleCategory B).singletonFunctor a d).map
-        (@CategoryTheory.Bicategory.associator
-          (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom) =
-    𝟙 ((f ≫ g) ≫ h) ≫ 𝟙 (f ≫ g) ▷ h ≫ (α_ f g h).hom ≫ f ◁ 𝟙 (g ≫ h) ≫ 𝟙 (f ≫ g ≫ h) at ha
-  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id] at ha
+  have ha := horizontalEvaluation_map_associator_hom f g h
   have hc := cellEquiv_horizontalIso_hom
     (((leftAdjointDoubleCategory B).singletonFunctor a d).mapIso
       (@CategoryTheory.Bicategory.associator
@@ -189,16 +182,7 @@ theorem rebracketHorizontalIso_assoc {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (
           (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h) := by
   apply Iso.ext
   apply (fullyFaithfulHorizontalEvaluation B a d).map_injective
-  have ha := (generatorEvaluation B).toPseudofunctor.map₂_associator
-    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) f g h
-  simp only [generatorEvaluation_map₂, generatorEvaluation_mapComp,
-    Iso.refl_hom, Iso.refl_inv] at ha
-  change (horizontalEvaluation B a d).map
-      (((leftAdjointDoubleCategory B).singletonFunctor a d).map
-        (@CategoryTheory.Bicategory.associator
-          (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom) =
-    𝟙 ((f ≫ g) ≫ h) ≫ 𝟙 (f ≫ g) ▷ h ≫ (α_ f g h).hom ≫ f ◁ 𝟙 (g ≫ h) ≫ 𝟙 (f ≫ g ≫ h) at ha
-  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id] at ha
+  have ha := horizontalEvaluation_map_associator_hom f g h
   erw [← Functor.mapIso_hom, horizontalEvaluation_rebracketHorizontalIso,
     Prefunctor.rebracketIso_assoc]
   exact ha.symm
@@ -381,38 +365,13 @@ theorem verticalEvaluation_repIso_triple {a b c d : B}
     verticalEvaluation_hWhiskerRight, verticalRepresentation_mulIso_hom,
     verticalRepresentation_mulIso_hom, he, he']
   simp only [Iso.refl_hom, Iso.refl_inv]
+  -- Reduce singleton evaluation in the mapped identities before applying unop_id.
   change (𝟙 (Opposite.op ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩))).unop ≫
       𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
         (𝟙 (Opposite.op (F₁ ≫ F₂ : (⟨a⟩ : Adj B) ⟶ ⟨c⟩))).unop ▷ F₃ ≫
           𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) =
     (𝟙 (Opposite.op ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩))).unop
   simp only [unop_id, id_whiskerRight, Category.id_comp]
-
-private theorem evalAdjunctionComp_singleton_pair {a b c d : B}
-    (F₁ : Adj.Hom a b) (F₂ : Adj.Hom b c) (F₃ : Adj.Hom c d) :
-    Path.evalAdjunctionComp
-      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁)
-      (@Path.cons B (adjunctionQuiver B) _ _ _
-        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂) F₃) =
-      @CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃ := by
-  apply Iso.ext
-  have ha := Path.evalAdjunctionComp_assoc_hom
-    (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁)
-    (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂)
-    (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₃)
-  erw [Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath,
-    Path.evalAdjunctionComp_cons_toPath, Iso.refl_hom, eqToHom_refl] at ha
-  change 𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
-      (Path.evalAdjunctionComp (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁)
-        (@Path.cons B (adjunctionQuiver B) _ _ _
-          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂) F₃)).hom ≫
-        F₁ ◁ 𝟙 (F₂ ≫ F₃ : (⟨b⟩ : Adj B) ⟶ ⟨d⟩) =
-    𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
-      𝟙 (F₁ ≫ F₂ : (⟨a⟩ : Adj B) ⟶ ⟨c⟩) ▷ F₃ ≫
-        (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom at ha
-  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp] at ha
-  erw [Category.comp_id] at ha
-  exact ha
 
 /-- Evaluating the right-associated reduction of a length-three vertical path of specified
 adjunctions gives the reversed adjunction associator in the 2-cell dual. -/
@@ -433,15 +392,16 @@ theorem verticalEvaluation_rightReductionIso {a b c d : B}
   rw [Functor.mapIso_hom, HorizontalRepresentation.rightReductionIso_hom]
   erw [Functor.map_comp, unop_comp, verticalEvaluation_hWhiskerLeft,
     verticalRepresentation_mulIso_hom, verticalRepresentation_mulIso_hom,
-    he, evalAdjunctionComp_singleton_pair]
+    he, Path.evalAdjunctionComp_toPath_cons_toPath]
   simp only [Iso.refl_hom]
+  -- Reduce singleton evaluation in the mapped identities before applying unop_id.
   change (𝟙 (Opposite.op (F₁ ≫ (F₂ ≫ F₃) : (⟨a⟩ : Adj B) ⟶ ⟨d⟩))).unop ≫
       𝟙 (F₁ ≫ (F₂ ≫ F₃) : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
         F₁ ◁ (𝟙 (Opposite.op (F₂ ≫ F₃ : (⟨b⟩ : Adj B) ⟶ ⟨d⟩))).unop ≫
           (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).inv =
     (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).symm.op.hom.unop
-  simp only [unop_id, whiskerLeft_id, Category.id_comp]
-  rfl
+  simp only [unop_id, whiskerLeft_id, Category.id_comp,
+    Iso.op_hom, Quiver.Hom.unop_op, Iso.symm_hom]
 
 /-- The reversed left component of the vertical associator cell of `L(B)` on three
 specified adjunctions is the inverse ambient associator on their left adjoints. -/
@@ -454,12 +414,15 @@ theorem verticalCellEquiv_verticalAssociator_hom {a b c d : B}
           (@CategoryTheory.Bicategory.associator
             (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom).cell =
       (α_ F₁.l F₂.l F₃.l).inv := by
-  have ha := (verticalGeneratorEvaluation B).toPseudofunctor.map₂_associator
-    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) F₁ F₂ F₃
-  simp only [verticalGeneratorEvaluation_mapComp, Iso.refl_hom, Iso.refl_inv] at ha
-  erw [id_whiskerRight, whiskerLeft_id,
-    Category.id_comp, Category.id_comp, Category.comp_id, Category.comp_id] at ha
-  have hτ := congrArg (fun σ ↦ σ.unop.τl) ha
+  have hp := verticalPreimage_associator (B := B)
+    (a := Co.co (⟨a⟩ : Adj B)) (b := Co.co (⟨b⟩ : Adj B))
+    (c := Co.co (⟨c⟩ : Adj B)) (d := Co.co (⟨d⟩ : Adj B))
+    (Opposite.op F₁) (Opposite.op F₂) (Opposite.op F₃)
+  have ha := congrArg ((verticalGeneratorEvaluation B).mapFunctor ⟨a⟩ ⟨d⟩).map hp
+  erw [Functor.FullyFaithful.map_preimage] at ha
+  -- The hom-functor acts on morphisms by the pseudofunctor cell map.
+  dsimp only [PrelaxFunctor.mapFunctor] at ha
+  have hτ := congrArg (fun σ ↦ σ.unop.τl) ha.symm
   erw [verticalGeneratorEvaluation_map₂, verticalEvaluation_map_τl,
     VerticalGlobular.homEquiv_apply, Co.unop_associator_hom, Adj.associator_inv_τl] at hτ
   exact hτ

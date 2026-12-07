@@ -118,19 +118,6 @@ theorem singletonFunctor_mapIso_associator {a b c d : O} (f : @Quiver.Hom O H a 
   -- The remaining singleton endpoints differ only by the exposed toPath constructor.
   rfl
 
-/-- Composing the recursive left reduction of a length-three path with the singleton
-image of the induced associator gives the right-associated reduction. -/
-theorem repIso_triple_trans_singletonFunctor_mapIso_associator {a b c d : O}
-    (f : @Quiver.Hom O H a b) (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
-    R.repIso (((@Quiver.Hom.toPath O H _ _ f).cons g).cons h) ≪≫
-        (D.singletonFunctor a d).mapIso
-          (@CategoryTheory.Bicategory.associator R.GeneratorBicategory _
-            ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h) =
-      R.rightReductionIso f g h := by
-  erw [singletonFunctor_mapIso_associator]
-  apply Iso.ext
-  erw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.hom_inv_id_assoc]
-
 end HorizontalRepresentation
 
 end TauCeti.StrictDoubleCategory

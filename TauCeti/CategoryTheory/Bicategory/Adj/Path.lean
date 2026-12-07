@@ -278,6 +278,35 @@ theorem evalAdjunctionComp_assoc_hom (p : @Path B (adjunctionQuiver B) a b)
       (@Prefunctor.mapPath B (adjunctionQuiver B) (Adj B) inferInstance
         adjunctionInclusion _ _ r)).symm
 
+/-- Comparing a singleton with a two-generator path gives the adjunction associator. -/
+@[simp]
+theorem evalAdjunctionComp_toPath_cons_toPath {a b c d : B}
+    (F₁ : Adj.Hom a b) (F₂ : Adj.Hom b c) (F₃ : Adj.Hom c d) :
+    Path.evalAdjunctionComp
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁)
+      (@Path.cons B (adjunctionQuiver B) _ _ _
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂) F₃) =
+      @CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃ := by
+  apply Iso.ext
+  have ha := Path.evalAdjunctionComp_assoc_hom
+    (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁)
+    (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂)
+    (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₃)
+  erw [Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath,
+    Path.evalAdjunctionComp_cons_toPath, Iso.refl_hom, eqToHom_refl] at ha
+  -- Reduce singleton evaluation and path concatenation to expose the identity whiskerings.
+  change 𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
+      (Path.evalAdjunctionComp (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁)
+        (@Path.cons B (adjunctionQuiver B) _ _ _
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂) F₃)).hom ≫
+        F₁ ◁ 𝟙 (F₂ ≫ F₃ : (⟨b⟩ : Adj B) ⟶ ⟨d⟩) =
+    𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
+      𝟙 (F₁ ≫ F₂ : (⟨a⟩ : Adj B) ⟶ ⟨c⟩) ▷ F₃ ≫
+        (@CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom at ha
+  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp] at ha
+  erw [Category.comp_id] at ha
+  exact ha
+
 section LeftComponent
 
 variable {a b c : Adj B}

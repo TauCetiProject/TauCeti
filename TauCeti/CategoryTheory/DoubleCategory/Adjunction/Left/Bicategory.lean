@@ -71,9 +71,13 @@ theorem horizontalEvaluation_hWhiskerRight {a b c : B}
   have hm := (pathEvaluation B).toPseudofunctor.map₂_whisker_right
     (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (f := p) (g := q) α hr
   simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at hm
-  erw [Paths.whiskerRight_def, Paths.comp₂_def, Paths.comp₂_def, Paths.eqToHom_def rfl,
-    Paths.eqToHom_def rfl, eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at hm
-  -- Path evaluation and the globular hom-functor have the same underlying cell map.
+  erw [Paths.whiskerRight_def, Paths.comp₂_def, Paths.comp₂_def] at hm
+  erw [Paths.eqToHom_def rfl, Paths.eqToHom_def rfl] at hm
+  -- The strict comparison endpoints compute to the same paths; expose their identities
+  -- before simp, which does not unfold the projection's object map at implicit transparency.
+  change _ = 𝟙 _ ≫ Path.whiskerRightEval ((horizontalEvaluation B a b).map α) r ≫ 𝟙 _ at hm
+  simp only [Category.id_comp, Category.comp_id] at hm
+  -- Path evaluation and globular evaluation have the same underlying cell map.
   exact hm.trans rfl
 
 variable {B} in
@@ -86,9 +90,13 @@ theorem horizontalEvaluation_hWhiskerLeft {a b c : B} (p : Path a b)
   have hm := (pathEvaluation B).toPseudofunctor.map₂_whisker_left
     (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) hp (g := q) (h := r) α
   simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at hm
-  erw [Paths.whiskerLeft_def, Paths.comp₂_def, Paths.comp₂_def, Paths.eqToHom_def rfl,
-    Paths.eqToHom_def rfl, eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at hm
-  -- Path evaluation and the globular hom-functor have the same underlying cell map.
+  erw [Paths.whiskerLeft_def, Paths.comp₂_def, Paths.comp₂_def] at hm
+  erw [Paths.eqToHom_def rfl, Paths.eqToHom_def rfl] at hm
+  -- The strict comparison endpoints compute to the same paths; expose their identities
+  -- before simp, which does not unfold the projection's object map at implicit transparency.
+  change _ = 𝟙 _ ≫ Path.whiskerLeftEval p ((horizontalEvaluation B b c).map α) ≫ 𝟙 _ at hm
+  simp only [Category.id_comp, Category.comp_id] at hm
+  -- Path evaluation and globular evaluation have the same underlying cell map.
   exact hm.trans rfl
 
 private abbrev generatorEvaluationAux :
@@ -247,7 +255,8 @@ private theorem preimage_rightUnitor {a b : B} (f : a ⟶ b) :
   erw [CategoryTheory.Bicategory.whiskerLeft_id, Category.id_comp, Category.id_comp] at hp
   exact hp
 
-private theorem preimage_associator {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+/-- The ambient associator lifts to the horizontal generator associator. -/
+theorem preimage_associator {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨d⟩).preimage
       (X := (f ≫ g) ≫ h) (Y := f ≫ g ≫ h) (α_ f g h).hom =
         (@CategoryTheory.Bicategory.associator (horizontalRepresentation B).GeneratorBicategory
@@ -260,6 +269,17 @@ private theorem preimage_associator {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h
   erw [CategoryTheory.Bicategory.id_whiskerRight, CategoryTheory.Bicategory.whiskerLeft_id,
     Category.id_comp, Category.id_comp, Category.comp_id, Category.comp_id] at hp
   exact hp
+
+/-- Horizontal singleton evaluation sends the generator associator to the ambient associator. -/
+theorem horizontalEvaluation_map_associator_hom {a b c d : B}
+    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (horizontalEvaluation B a d).map
+        (@CategoryTheory.Bicategory.associator (horizontalRepresentation B).GeneratorBicategory
+          _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom = (α_ f g h).hom := by
+  have ha := (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨d⟩).map_preimage
+    (X := (f ≫ g) ≫ h) (Y := f ≫ g ≫ h) (α_ f g h).hom
+  rw [preimage_associator] at ha
+  exact ha
 
 variable (B)
 

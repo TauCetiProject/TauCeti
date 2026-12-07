@@ -365,7 +365,8 @@ private theorem verticalPreimage_rightUnitor {a b : Co (Adj B)} (f : a ⟶ b) :
   erw [whiskerLeft_id, Category.id_comp, Category.id_comp] at hp
   exact hp
 
-private theorem verticalPreimage_associator {a b c d : Co (Adj B)}
+/-- The associator in the 2-cell dual lifts to the vertical generator associator. -/
+theorem verticalPreimage_associator {a b c d : Co (Adj B)}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (fullyFaithfulVerticalGeneratorEvaluation B ⟨a.unco.obj⟩ ⟨d.unco.obj⟩).preimage
       (X := Opposite.unop ((f ≫ g) ≫ h)) (Y := Opposite.unop (f ≫ g ≫ h)) (α_ f g h).hom =
