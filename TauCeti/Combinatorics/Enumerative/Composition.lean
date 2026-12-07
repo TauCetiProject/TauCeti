@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Composition
+public import Mathlib.Data.Finset.Sort
+public import Mathlib.Data.Finsupp.Weight
+import TauCeti.Data.Finsupp.Single
 
 /-!
 # Order of the blocks of a composition
@@ -14,6 +17,17 @@ The block index of a position in a composition is monotone, and a position lies 
 the first `k` blocks exactly when it precedes their total size. This lets the consecutive
 blocks of an arbitrary composition be used as the level sets of a monotone function,
 and hence as the blocks of a standard parabolic subgroup of a symmetric group.
+
+## The composition of an exponent vector
+
+For a linearly ordered alphabet `σ`, an exponent vector `t : σ →₀ ℕ` of degree `n` has a
+composition of `n`: its blocks are the nonzero values of `t`, read in the increasing order of the
+letters (`Composition.ofFinsupp`). Enumerating the support of `t` increasingly by `φ`, the vector
+`t` is the exponent vector `∑ᵢ single (φ i) (aᵢ)` of the monomial `∏ᵢ x_(φ i)^(aᵢ)` of its
+composition `(a_0, …, a_(k-1))` (`Composition.sum_single_ofFinsupp_blocksFun`). Conversely, the
+composition of `∑ᵢ single (φ i) (cᵢ)` is `c` for every strictly increasing `φ`
+(`Composition.ofFinsupp_sum_single`), so a monomial of this shape determines its composition.
+These are the monomials whose coefficients make up a quasisymmetric polynomial.
 -/
 
 public section
@@ -43,5 +57,93 @@ theorem index_lt_iff (c : Composition n) (x : Fin n) (k : ℕ) :
 theorem blocksFinEquiv_apply (c : Composition n)
     (x : Σ i : Fin c.length, Fin (c.blocksFun i)) :
     c.blocksFinEquiv x = c.embedding x.1 x.2 := (rfl)
+
+/-! ### The composition of an exponent vector -/
+
+section ofFinsupp
+
+open Finsupp
+
+/-- The exponent vector `∑ᵢ single (φ i) (cᵢ)` of the monomial `∏ᵢ x_(φ i)^(cᵢ)` of a composition
+`c` of `n` has degree `n`. -/
+theorem degree_sum_single_blocksFun {σ : Type*} (c : Composition n) (φ : Fin c.length → σ) :
+    (∑ i, Finsupp.single (φ i) (c.blocksFun i)).degree = n := by
+  rw [map_sum]
+  simp only [degree_single, c.sum_blocksFun]
+
+variable {σ : Type*} [LinearOrder σ]
+
+/-- **The composition of an exponent vector** `t` of degree `n`: its blocks are the nonzero values
+of `t`, read in the increasing order of the letters. -/
+def ofFinsupp (t : σ →₀ ℕ) (h : t.degree = n) : Composition n where
+  blocks := (t.support.sort (· ≤ ·)).map t
+  blocks_pos hi := by
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hi
+    exact Nat.pos_of_ne_zero (mem_support_iff.mp ((t.support.mem_sort _).mp hx))
+  blocks_sum := by
+    rw [← h, degree_apply, Finset.sum_eq_multiset_sum, ← Finset.sort_eq t.support (· ≤ ·),
+      Multiset.map_coe, Multiset.sum_coe]
+
+/-- The blocks of the composition of an exponent vector are its values on its support, sorted
+increasingly. -/
+@[simp]
+theorem ofFinsupp_blocks (t : σ →₀ ℕ) (h : t.degree = n) :
+    (ofFinsupp t h).blocks = (t.support.sort (· ≤ ·)).map t :=
+  (rfl)
+
+/-- The composition of an exponent vector has one block for each letter of its support. -/
+@[simp]
+theorem ofFinsupp_length (t : σ →₀ ℕ) (h : t.degree = n) :
+    (ofFinsupp t h).length = t.support.card := by
+  rw [← blocks_length, ofFinsupp_blocks, List.length_map, Finset.length_sort]
+
+/-- The `i`th block of the composition of an exponent vector `t` is the value of `t` at the `i`th
+letter of its support. -/
+theorem ofFinsupp_blocksFun (t : σ →₀ ℕ) (h : t.degree = n) (i : Fin (ofFinsupp t h).length) :
+    (ofFinsupp t h).blocksFun i = t (t.support.orderEmbOfFin (ofFinsupp_length t h).symm i) := by
+  simp only [blocksFun, ofFinsupp_blocks, List.get_eq_getElem, List.getElem_map,
+    Finset.orderEmbOfFin_apply, Fin.getElem_fin]
+
+/-- **An exponent vector is the monomial of its composition**: enumerating the support of `t`
+increasingly by `φ`, `t = ∑ᵢ single (φ i) (aᵢ)` for the composition `(a_0, …, a_(k-1))` of
+`t`. -/
+theorem sum_single_ofFinsupp_blocksFun (t : σ →₀ ℕ) (h : t.degree = n) :
+    ∑ i, Finsupp.single (t.support.orderEmbOfFin (ofFinsupp_length t h).symm i)
+      ((ofFinsupp t h).blocksFun i) = t := by
+  set φ := t.support.orderEmbOfFin (ofFinsupp_length t h).symm
+  calc ∑ i, Finsupp.single (φ i) ((ofFinsupp t h).blocksFun i)
+      = ∑ x ∈ Finset.univ.map φ.toEmbedding, Finsupp.single x (t x) := by
+        rw [Finset.sum_map]
+        exact Finset.sum_congr rfl fun i _ => congrArg _ (ofFinsupp_blocksFun t h i)
+    _ = t := by rw [Finset.map_orderEmbOfFin_univ]; exact t.sum_single
+
+/-- **The composition of the monomial of a composition**: for a strictly increasing `φ`, the
+composition of the exponent vector `∑ᵢ single (φ i) (cᵢ)` of `∏ᵢ x_(φ i)^(cᵢ)` is `c`. -/
+theorem ofFinsupp_sum_single (c : Composition n) {φ : Fin c.length → σ} (hφ : StrictMono φ) :
+    ofFinsupp (∑ i, Finsupp.single (φ i) (c.blocksFun i)) (c.degree_sum_single_blocksFun φ) =
+      c := by
+  classical
+  set t : σ →₀ ℕ := ∑ i, Finsupp.single (φ i) (c.blocksFun i)
+  have ht : ∀ i, t (φ i) = c.blocksFun i := fun i => by
+    rw [show t = (equivFunOnFinite.symm c.blocksFun).mapDomain φ from
+      (mapDomain_equivFunOnFinite_symm _ _).symm, mapDomain_apply_of_injective hφ.injective,
+      coe_equivFunOnFinite_symm]
+  have hsupp : t.support = Finset.univ.image φ := by
+    refine (support_finsetSum_single_subset _ _ _).antisymm fun x hx => ?_
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
+    rw [mem_support_iff, ht]
+    exact Nat.one_le_iff_ne_zero.mp (c.one_le_blocksFun i)
+  have hcard : t.support.card = c.length := by
+    rw [hsupp, Finset.card_image_of_injective _ hφ.injective, Finset.card_univ, Fintype.card_fin]
+  -- `φ` is the increasing enumeration of the support of `t`.
+  have hφ' : φ = t.support.orderEmbOfFin hcard :=
+    Finset.orderEmbOfFin_unique hcard (fun i => hsupp ▸ Finset.mem_image_of_mem φ
+      (Finset.mem_univ i)) hφ
+  refine Composition.ext ?_
+  rw [ofFinsupp_blocks, ← Finset.listMap_orderEmbOfFin_finRange t.support hcard, ← hφ',
+    List.map_map, ← c.ofFn_blocksFun, List.ofFn_eq_map]
+  exact List.map_congr_left fun i _ => ht i
+
+end ofFinsupp
 
 end Composition
