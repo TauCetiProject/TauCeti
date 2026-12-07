@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.LineGraph
+public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Basic
 public import TauCeti.Combinatorics.SimpleGraph.CompleteMultipartite
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.LineGraph.Spectrum
@@ -398,8 +398,8 @@ def Iso.generalizedLineGraph {H' : SimpleGraph W'} (e : H ≃g H') (a' : W' → 
   map_rel_iff' {u v} := by
     rcases u with u | ⟨x, i, b⟩ <;> rcases v with v | ⟨y, j, c⟩
     · simpa using e.lineGraph.map_rel_iff
-    · simp [Iso.lineGraph, Copy.lineGraph, Copy.toLineGraphEmbedding, Sym2.mem_map]
-    · simp [Iso.lineGraph, Copy.lineGraph, Copy.toLineGraphEmbedding, Sym2.mem_map]
+    · simp [Sym2.mem_map]
+    · simp [Sym2.mem_map]
     · simp
 
 /-- `L(H; a' ∘ e) ≃g L(H'; a')` sends an edge of `H` to its image under `e`. -/
