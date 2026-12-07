@@ -54,6 +54,8 @@ can be strict: `ℍ[ℚ,1,7]` is split, so `D = 1`, although the bound is `14`.
 * `TauCeti.QuaternionAlgebra.prime_dvd_discNat_iff`: a prime `p` divides `D` exactly when
   `ℍ[ℚ,a,b]` is ramified at `p`.
 * `TauCeti.QuaternionAlgebra.squarefree_discNat`: `D` is squarefree.
+* `TauCeti.QuaternionAlgebra.card_primeFactors_discNat`: `D` has one prime factor for each
+  ramified finite place.
 * `TauCeti.QuaternionAlgebra.discNat_dvd_ramificationBound`: `D` divides
   `2 · num(a) · den(a) · num(b) · den(b)`.
 * `TauCeti.QuaternionAlgebra.discNat_eq_prod_primeFactors`: `D` is the product of the primes
@@ -204,6 +206,27 @@ theorem squarefree_discNat : Squarefree (discNat a b) := by
     Nat.coprime_primes (prime_natGenerator v) (prime_natGenerator w)]
   exact natGenerator_injective.ne hvw
 
+/-- The discriminant `D` of `ℍ[ℚ,a,b]` is the product of the distinct primes below its ramified
+finite places. -/
+theorem discNat_eq_prod_image :
+    discNat a b = ∏ p ∈ (ramifiedFinitePlaces a b).image natGenerator, p := by
+  rw [Finset.prod_image fun v _ w _ h ↦ natGenerator_injective h, discNat_def]
+
+/-- The prime divisors of the discriminant `D` of `ℍ[ℚ,a,b]` are the primes below its ramified
+finite places. -/
+theorem primeFactors_discNat :
+    (discNat a b).primeFactors = (ramifiedFinitePlaces a b).image natGenerator := by
+  rw [discNat_eq_prod_image]
+  exact Nat.primeFactors_prod fun p hp ↦ by
+    obtain ⟨v, -, rfl⟩ := Finset.mem_image.1 hp
+    exact prime_natGenerator v
+
+/-- The number of prime factors of the discriminant `D` of `ℍ[ℚ,a,b]` is the number of finite
+places at which `ℍ[ℚ,a,b]` is ramified. -/
+theorem card_primeFactors_discNat :
+    (discNat a b).primeFactors.card = (ramifiedFinitePlaces a b).card := by
+  rw [primeFactors_discNat, Finset.card_image_of_injective _ natGenerator_injective]
+
 variable {a b}
 
 /-- The discriminant `D` of `ℍ[ℚ,a,b]` is `1` exactly when `ℍ[ℚ,a,b]` is unramified at every
@@ -236,10 +259,7 @@ variable (a b)
 /-- The discriminant `D` of `ℍ[ℚ,a,b]` divides `2 · num(a) · den(a) · num(b) · den(b)`. -/
 theorem discNat_dvd_ramificationBound : discNat a b ∣ ramificationBound a b := by
   classical
-  -- `D` is the product of the distinct primes in the image of the ramified places
-  have himage : discNat a b = ∏ p ∈ (ramifiedFinitePlaces a b).image natGenerator, p := by
-    rw [Finset.prod_image fun v _ w _ h ↦ natGenerator_injective h, discNat_def]
-  rw [himage]
+  rw [discNat_eq_prod_image]
   refine Finset.prod_primes_dvd _ (fun p hp ↦ ?_) fun p hp ↦ ?_ <;>
     obtain ⟨v, hv, rfl⟩ := Finset.mem_image.1 hp
   · exact Nat.prime_iff.1 (prime_natGenerator v)
