@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Weitzenbock
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.VectorEquation
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.ScalarOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
@@ -488,15 +489,12 @@ theorem norm_sq_le_two_of_diracOperator_eq_zero [CompactSpace M] [I.Boundaryless
 on the canonical line satisfies `|φ|² ≤ |χ|² ≤ 2` everywhere once `r ≥ C² + 8 C`. -/
 theorem norm_apply_sq_le_two_of_diracOperator_eq_zero [CompactSpace M] [I.Boundaryless] {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
-    (hrK : C ^ 2 + 8 * C ≤ r) (x : M) : ‖P x (σ x)‖ ^ 2 ≤ 2 := by
-  obtain ⟨hC0, hα₂, hβ₂, hWα, hWβ⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
-    hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC x
-  -- `|φ|² ≤ |φ|² + |β|² ≤ 1 + (C² + 8 C) / r ≤ 2`.
-  have hχ := norm_sq_add_norm_sq_le_one_add_div
-    (Dα := cov.addOneForm (smulRightOneForm θ J) (fun z ↦ P z (σ z)))
-    (Dβ := cov.addOneForm (smulRightOneForm θ J) (fun z ↦ σ z - P z (σ z))) hC0 hr hα₂ hβ₂ hWα hWβ x
-  have hdiv : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
-  nlinarith [sq_nonneg ‖σ x - P x (σ x)‖]
+    (hrK : C ^ 2 + 8 * C ≤ r) (x : M) : ‖P x (σ x)‖ ^ 2 ≤ 2 :=
+  (pow_le_pow_left₀ (norm_nonneg _)
+    ((ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) (hPadj x)).norm_apply_le (σ x))
+    2).trans
+    (norm_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ
+      hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hrK x)
 
 /-- **Taubes's bound `|β|² ≤ (4 C² / r) (1 - |φ|²) + O(r⁻²)` for solutions.** Under the
 hypotheses of `TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`, the
