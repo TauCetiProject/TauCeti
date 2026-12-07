@@ -28,6 +28,9 @@ the limit of `⟪S xₙ, yₙ⟫_𝕜` (Kato, Chapter VI, §1.3).
 ## Main declarations
 
 * `LinearPMap.friedrichsClosedForm`: the closure of the form of `S`, a closed semibounded form.
+* `LinearPMap.friedrichsClosedFormDomainEquiv`: the form completion `LinearPMap.FriedrichsSpace`
+  identified with the domain of the closed form, under which the closed form is
+  `LinearPMap.friedrichsForm`.
 * `LinearPMap.friedrichsClosedForm_form_coe`: it extends `⟪S x, y⟫_𝕜`.
 * `LinearPMap.isLowerBound_friedrichsClosedForm`, `LinearPMap.isClosed_friedrichsClosedForm` and
   `LinearPMap.dense_domain_friedrichsClosedForm`.
@@ -62,16 +65,24 @@ def friedrichsClosedForm : SemiboundedForm 𝕜 E :=
   SemiboundedForm.ofModel (friedrichsInclusion hS) (friedrichsInclusion_injective hS)
     (friedrichsForm hS) (friedrichsForm_eq_star hS) ⟨γ, mul_norm_sq_le_re_friedrichsForm hS⟩
 
-/-- The form completion identified with the domain of the closed form. -/
-private def toClosedFormDomain : FriedrichsSpace S γ hS ≃ₗ[𝕜] (friedrichsClosedForm hS).domain :=
+/-- The form completion `LinearPMap.FriedrichsSpace S γ hS` identified with the domain of the
+closed form, `u ↦ LinearPMap.friedrichsInclusion hS u`. -/
+def friedrichsClosedFormDomainEquiv :
+    FriedrichsSpace S γ hS ≃ₗ[𝕜] (friedrichsClosedForm hS).domain :=
   SemiboundedForm.toOfModel _ _ _ _ _
 
-private theorem coe_toClosedFormDomain (u : FriedrichsSpace S γ hS) :
-    (toClosedFormDomain hS u : E) = friedrichsInclusion hS u :=
+/-- `LinearPMap.friedrichsClosedFormDomainEquiv` sends `u` to
+`LinearPMap.friedrichsInclusion hS u`. -/
+@[simp]
+theorem coe_friedrichsClosedFormDomainEquiv (u : FriedrichsSpace S γ hS) :
+    (friedrichsClosedFormDomainEquiv hS u : E) = friedrichsInclusion hS u :=
   SemiboundedForm.coe_toOfModel _ _ _ _ _ u
 
-private theorem form_toClosedFormDomain (u v : FriedrichsSpace S γ hS) :
-    (friedrichsClosedForm hS).form (toClosedFormDomain hS u) (toClosedFormDomain hS v) =
+/-- Under `LinearPMap.friedrichsClosedFormDomainEquiv`, the closed form is the completed form
+`LinearPMap.friedrichsForm`. -/
+theorem friedrichsClosedForm_form_friedrichsClosedFormDomainEquiv (u v : FriedrichsSpace S γ hS) :
+    (friedrichsClosedForm hS).form (friedrichsClosedFormDomainEquiv hS u)
+        (friedrichsClosedFormDomainEquiv hS v) =
       friedrichsForm hS u v :=
   SemiboundedForm.ofModel_form_toOfModel _ _ _ _ _ u v
 
@@ -87,19 +98,23 @@ theorem coe_mem_domain_friedrichsClosedForm (x : S.domain) :
   rw [domain_friedrichsClosedForm]
   exact ⟨toFriedrichsSpace hS x, friedrichsInclusion_toFriedrichsSpace hS x⟩
 
-private theorem toClosedFormDomain_toFriedrichsSpace (x : S.domain) :
-    toClosedFormDomain hS (toFriedrichsSpace hS x) =
+/-- `LinearPMap.friedrichsClosedFormDomainEquiv` sends the image of a vector `x` of the domain of
+`S` in the form completion to `x`. -/
+theorem friedrichsClosedFormDomainEquiv_toFriedrichsSpace (x : S.domain) :
+    friedrichsClosedFormDomainEquiv hS (toFriedrichsSpace hS x) =
       ⟨x, coe_mem_domain_friedrichsClosedForm hS x⟩ :=
-  Subtype.ext ((coe_toClosedFormDomain hS _).trans (friedrichsInclusion_toFriedrichsSpace hS x))
+  Subtype.ext
+    ((coe_friedrichsClosedFormDomainEquiv hS _).trans (friedrichsInclusion_toFriedrichsSpace hS x))
 
 /-- The closed form extends the form of `S`. -/
 @[simp]
 theorem friedrichsClosedForm_form_coe (x y : S.domain) :
     (friedrichsClosedForm hS).form ⟨x, coe_mem_domain_friedrichsClosedForm hS x⟩
       ⟨y, coe_mem_domain_friedrichsClosedForm hS y⟩ = ⟪S x, (y : E)⟫_𝕜 := by
-  rw [← toClosedFormDomain_toFriedrichsSpace, ← toClosedFormDomain_toFriedrichsSpace,
-    form_toClosedFormDomain, friedrichsForm_toFriedrichsSpace_left,
-    friedrichsInclusion_toFriedrichsSpace]
+  rw [← friedrichsClosedFormDomainEquiv_toFriedrichsSpace,
+    ← friedrichsClosedFormDomainEquiv_toFriedrichsSpace,
+    friedrichsClosedForm_form_friedrichsClosedFormDomainEquiv,
+    friedrichsForm_toFriedrichsSpace_left, friedrichsInclusion_toFriedrichsSpace]
 
 /-- The closed form keeps the lower bound `γ` of `S`. -/
 theorem isLowerBound_friedrichsClosedForm : (friedrichsClosedForm hS).IsLowerBound γ :=
@@ -127,12 +142,13 @@ theorem dense_domain_friedrichsClosedForm (hdense : Dense (S.domain : Set E)) :
 /-! ### Form cores -/
 
 /-- The form completion is isometric to the form space of the shift `1 - γ`. -/
-private theorem norm_toFormSpace_toClosedFormDomain (u : FriedrichsSpace S γ hS) :
+private theorem norm_toFormSpace_friedrichsClosedFormDomainEquiv (u : FriedrichsSpace S γ hS) :
     ‖(friedrichsClosedForm hS).toFormSpace
         (isAdmissibleShift_friedrichsClosedForm hS (by linarith : -γ < 1 - γ))
-        (toClosedFormDomain hS u)‖ = ‖u‖ := by
+        (friedrichsClosedFormDomainEquiv hS u)‖ = ‖u‖ := by
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), SemiboundedForm.norm_toFormSpace_sq,
-    form_toClosedFormDomain, coe_toClosedFormDomain, re_friedrichsForm_self]
+    friedrichsClosedForm_form_friedrichsClosedFormDomainEquiv, coe_friedrichsClosedFormDomainEquiv,
+    re_friedrichsForm_self]
   ring
 
 variable {hS} in
@@ -146,20 +162,20 @@ theorem IsFormCore.dense_toFormSpace {D : Submodule 𝕜 E} (hD : IsFormCore hS 
   let q := friedrichsClosedForm hS
   let Φ : FriedrichsSpace S γ hS →ₗ[𝕜] q.FormSpace α hα :=
     (q.formSpaceEquiv h₁ hα).toLinearEquiv.toLinearMap ∘ₗ
-      (q.toFormSpace h₁).toLinearMap ∘ₗ (toClosedFormDomain hS).toLinearMap
+      (q.toFormSpace h₁).toLinearMap ∘ₗ (friedrichsClosedFormDomainEquiv hS).toLinearMap
   have hΦ : Continuous Φ :=
     (q.formSpaceEquiv h₁ hα).continuous.comp <|
       AddMonoidHomClass.continuous_of_bound
-        ((q.toFormSpace h₁).toLinearMap ∘ₗ (toClosedFormDomain hS).toLinearMap) 1
-        fun u ↦ by simp [q, norm_toFormSpace_toClosedFormDomain]
+        ((q.toFormSpace h₁).toLinearMap ∘ₗ (friedrichsClosedFormDomainEquiv hS).toLinearMap) 1
+        fun u ↦ by simp [q, norm_toFormSpace_friedrichsClosedFormDomainEquiv]
   have hsurj : Function.Surjective Φ :=
     (q.formSpaceEquiv h₁ hα).surjective.comp
-      ((q.toFormSpace h₁).surjective.comp (toClosedFormDomain hS).surjective)
+      ((q.toFormSpace h₁).surjective.comp (friedrichsClosedFormDomainEquiv hS).surjective)
   convert hsurj.denseRange.dense_image hΦ hD.dense using 1
   rw [Set.image_image]
   refine Set.image_congr fun x _ ↦ ?_
   simp only [Φ, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-    toClosedFormDomain_toFriedrichsSpace]
+    friedrichsClosedFormDomainEquiv_toFriedrichsSpace]
   exact (q.formSpaceEquiv_toFormSpace h₁ hα _).symm
 
 /-! ### Sequences that are Cauchy for the form -/
@@ -236,12 +252,14 @@ theorem tendsto_inner_friedrichsClosedForm_form {s t : ℕ → S.domain}
       (𝓝 ((friedrichsClosedForm hS).form x y)) := by
   obtain ⟨u, hu, hsu⟩ := exists_tendsto_toFriedrichsSpace hS hsx hs
   obtain ⟨v, hv, htv⟩ := exists_tendsto_toFriedrichsSpace hS hty ht
-  obtain rfl : toClosedFormDomain hS u = x := Subtype.ext ((coe_toClosedFormDomain hS u).trans hu)
-  obtain rfl : toClosedFormDomain hS v = y := Subtype.ext ((coe_toClosedFormDomain hS v).trans hv)
+  obtain rfl : friedrichsClosedFormDomainEquiv hS u = x :=
+    Subtype.ext ((coe_friedrichsClosedFormDomainEquiv hS u).trans hu)
+  obtain rfl : friedrichsClosedFormDomainEquiv hS v = y :=
+    Subtype.ext ((coe_friedrichsClosedFormDomainEquiv hS v).trans hv)
   have hB : Continuous fun p : FriedrichsSpace S γ hS × FriedrichsSpace S γ hS ↦
       friedrichsForm hS p.1 p.2 :=
     ((friedrichsForm hS).continuous.comp continuous_fst).clm_apply continuous_snd
-  rw [form_toClosedFormDomain]
+  rw [friedrichsClosedForm_form_friedrichsClosedFormDomainEquiv]
   refine ((hB.tendsto (u, v)).comp (hsu.prodMk_nhds htv)).congr fun n ↦ ?_
   rw [Function.comp_apply, friedrichsForm_toFriedrichsSpace_left,
     friedrichsInclusion_toFriedrichsSpace]

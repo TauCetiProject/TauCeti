@@ -196,6 +196,13 @@ are the limits of `ℰ` along such sequences
 def closedDirichletForm : SemiboundedForm ℝ (Lp ℝ 2 T.μ) :=
   friedrichsClosedForm T.isSymmetricBoundedBelow_neg_testGenerator
 
+variable (T) in
+/-- The closed Dirichlet form is the closure `LinearPMap.friedrichsClosedForm` of the form of
+`-L`. -/
+theorem closedDirichletForm_eq :
+    T.closedDirichletForm = friedrichsClosedForm T.isSymmetricBoundedBelow_neg_testGenerator :=
+  (rfl)
+
 /-- The class of a test function lies in the domain `𝒟(ℰ)` of the closed Dirichlet form. -/
 theorem toL2_mem_domain_closedDirichletForm (f : T.A₀) :
     T.toL2 f ∈ T.closedDirichletForm.domain :=
@@ -248,7 +255,7 @@ theorem denseRange_toFormSpace_toL2 {α : ℝ} (hα : T.closedDirichletForm.IsAd
       T.closedDirichletForm.toFormSpace hα ⟨T.toL2 f, toL2_mem_domain_closedDirichletForm f⟩ := by
   have hα' :
       (friedrichsClosedForm T.isSymmetricBoundedBelow_neg_testGenerator).IsAdmissibleShift α :=
-    hα
+    closedDirichletForm_eq T ▸ hα
   refine ((isFormCore_domain T.isSymmetricBoundedBelow_neg_testGenerator).dense_toFormSpace
     hα').mono ?_
   rintro _ ⟨x, -, rfl⟩
