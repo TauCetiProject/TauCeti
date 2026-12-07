@@ -218,7 +218,7 @@ example {θ : ℝ} (hθ : 0 < θ) :
       (θ + 1)⁻¹ θ := by
   set f : ℝ → Bool → ℝ := fun θ b ↦ if b then θ else 1
   have hf' (θ' : ℝ) (b : Bool) : HasGradientAt (f · b) (if b then 1 else 0) θ' := by
-    cases b
+    cases b <;> simp only [f, Bool.false_eq_true, ↓reduceIte]
     · exact hasGradientAt_const θ' (1 : ℝ)
     · have h := (hasDerivAt_id θ').hasGradientAt
       simp only [map_one] at h

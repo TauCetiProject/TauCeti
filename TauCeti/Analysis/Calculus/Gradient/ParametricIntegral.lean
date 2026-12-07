@@ -45,13 +45,18 @@ theorem hasGradientAt_integral_of_dominated_of_gradient_le {F : E → α → ℝ
     (bound_integrable : Integrable bound μ)
     (h_diff : ∀ᵐ a ∂μ, ∀ x ∈ s, HasGradientAt (F · a) (F' x a) x) :
     HasGradientAt (fun x ↦ ∫ a, F x a ∂μ) (∫ a, F' x₀ a ∂μ) x₀ := by
+  -- Over `ℝ`, the Riesz map `toDual` used by `HasGradientAt` agrees with `innerSL`, which
+  -- commutes with the integral.
+  have hdual (v : E) : InnerProductSpace.toDual ℝ E v = innerSL ℝ v := by
+    ext; simp only [InnerProductSpace.toDual_apply_apply, innerSL_apply_apply]
+  rw [hasGradientAt_iff_hasFDerivAt, hdual]
   have hF'_int : Integrable (F' x₀) μ := bound_integrable.mono' hF'_meas
     (h_bound.mono fun a ha ↦ ha x₀ (mem_of_mem_nhds hs))
   have h := hasFDerivAt_integral_of_dominated_of_fderiv_le (F' := fun x a ↦ innerSL ℝ (F' x a))
     hs hF_meas hF_int ((innerSL ℝ).continuous.comp_aestronglyMeasurable hF'_meas)
     (h_bound.mono fun a ha x hx ↦ by simpa only [innerSL_apply_norm] using ha x hx)
-    bound_integrable (h_diff.mono fun a ha x hx ↦ (ha x hx).hasFDerivAt)
-  rw [(innerSL ℝ).integral_comp_comm hF'_int] at h
-  exact h
+    bound_integrable (h_diff.mono fun a ha x hx ↦ by
+      simpa only [hasGradientAt_iff_hasFDerivAt, hdual] using ha x hx)
+  rwa [(innerSL ℝ).integral_comp_comm hF'_int] at h
 
 end TauCeti
