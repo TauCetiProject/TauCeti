@@ -162,4 +162,62 @@ theorem eulerChar_eq_homologyEulerChar [∀ n, Module.Finite k (K.X n)]
   exact K.eulerChar_eq_homologyEulerChar_of_finset (Finset.range (n + 1))
     (fun i hi ↦ hn i (by simp at hi; omega)) (fun _ _ ↦ inferInstance)
 
+/-- **Positive and negative cells.**  Let `f : K ⟶ L` be a map of chain complexes of
+finite-dimensional vector spaces, injective in every degree and surjective in every degree except
+`m + 1`, where the dimension goes up by one. Then either `dim H_{m+1}` goes up by one, or `dim H_m`
+goes down by one, and no other homology dimension changes. -/
+theorem finrank_homology_eq_add_one_or_add_one_eq [∀ n, Module.Finite k (K.X n)]
+    {L : ChainComplex (ModuleCat.{v} k) ℕ} (f : K ⟶ L) {m : ℕ}
+    (hinj : ∀ n, Function.Injective (f.f n).hom)
+    (hsurj : ∀ n ≠ m + 1, Function.Surjective (f.f n).hom)
+    (hX : finrank k (L.X (m + 1)) = finrank k (K.X (m + 1)) + 1) :
+    (finrank k (L.homology (m + 1)) = finrank k (K.homology (m + 1)) + 1 ∧
+        ∀ q ≠ m + 1, finrank k (L.homology q) = finrank k (K.homology q)) ∨
+      (finrank k (L.homology m) + 1 = finrank k (K.homology m) ∧
+        ∀ q ≠ m, finrank k (L.homology q) = finrank k (K.homology q)) := by
+  have hfin : ∀ n, Module.Finite k (L.X n) := fun n ↦ by
+    by_cases hn : n = m + 1
+    · subst hn
+      exact Module.finite_of_finrank_pos (by omega)
+    · exact Module.Finite.of_surjective _ (hsurj n hn)
+  have hdim : ∀ n ≠ m + 1, finrank k (L.X n) = finrank k (K.X n) := fun n hn ↦
+    (LinearEquiv.ofBijective (f.f n).hom ⟨hinj n, hsurj n hn⟩).finrank_eq.symm
+  have hA : ∀ i j, i ≠ m + 1 → finrank k (LinearMap.range (L.d i j).hom) =
+      finrank k (LinearMap.range (K.d i j).hom) := fun i j hi ↦
+    HomologicalComplex.finrank_range_d_eq_of_surjective_of_injective f (hsurj i hi) (hinj j)
+  -- Away from degrees `m` and `m + 1`, rank--nullity gives the same homology dimension.
+  have hq : ∀ q, q ≠ m → q ≠ m + 1 → finrank k (L.homology q) = finrank k (K.homology q) := by
+    intro q h₁ h₂
+    have := L.finrank_X q
+    have := K.finrank_X q
+    have := hdim q h₂
+    have := hA (q + 1) q (by omega)
+    have := hA q (q - 1) h₂
+    omega
+  -- The rank of `L_{m+1} ⟶ L_m` exceeds that of `K_{m+1} ⟶ K_m` by `0` or `1`.
+  have hB₁ := HomologicalComplex.finrank_range_d_le_finrank_range_d_of_injective f (i := m + 1)
+    (hinj m)
+  have hB₂ := HomologicalComplex.finrank_range_d_le_finrank_range_d_add_one f (j := m)
+    (hinj (m + 1)) hX
+  have hLm := L.finrank_X m
+  have hKm := K.finrank_X m
+  have hLm₁ := L.finrank_X_succ m
+  have hKm₁ := K.finrank_X_succ m
+  have := hdim m (by omega)
+  have := hA m (m - 1) (by omega)
+  have := hA (m + 2) (m + 1) (by omega)
+  rcases Nat.le_succ_iff.1 hB₂ with h | h
+  · left
+    refine ⟨by omega, fun q hq₁ ↦ ?_⟩
+    by_cases hqm : q = m
+    · subst hqm
+      omega
+    · exact hq q hqm hq₁
+  · right
+    refine ⟨by omega, fun q hq₁ ↦ ?_⟩
+    by_cases hqm : q = m + 1
+    · subst hqm
+      omega
+    · exact hq q hq₁ hqm
+
 end ChainComplex
