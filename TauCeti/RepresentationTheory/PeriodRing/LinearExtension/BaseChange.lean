@@ -253,17 +253,12 @@ theorem periodBaseChangeEquiv_lsmul_baseChange_algebraMap (bS : Module.Basis ι 
     periodBaseChangeEquiv B bS
         ((Algebra.lsmul F F (S ⊗[R] V) (algebraMap R S r)).baseChange B x) i =
       (Algebra.lsmul F F V r).baseChange B (periodBaseChangeEquiv B bS x i) := by
-  have hlsmul : Algebra.lsmul F F (S ⊗[R] V) (algebraMap R S r) =
-      ((Algebra.lsmul R R V r).baseChange S).restrictScalars F :=
-    LinearMap.ext fun w ↦ TensorProduct.inductionOn w
-      (fun s v ↦ by simp [Algebra.smul_def, TensorProduct.smul_tmul'])
-      fun _ _ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]
-  have hres : Algebra.lsmul F F V r = (Algebra.lsmul R R V r).restrictScalars F :=
-    LinearMap.ext fun _ ↦ rfl
-  rw [hlsmul, hres, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_def,
-    LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_def, ← AlgHom.toLinearMap_id]
-  exact periodBaseChangeEquiv_tensorMap_baseChange B bS (AlgHom.id F B)
-    (Algebra.lsmul R R V r) x i
+  induction x using TensorProduct.inductionOn with
+  | tmul b w =>
+    induction w using TensorProduct.inductionOn with
+    | tmul s v => simp [TensorProduct.smul_tmul', mul_smul]
+    | add _ _ hw₁ hw₂ => simp only [TensorProduct.tmul_add, map_add, Finsupp.add_apply, hw₁, hw₂]
+  | add _ _ hx₁ hx₂ => simp [hx₁, hx₂]
 
 /-- `periodBaseChangeEquiv` intertwines evaluation of `P.map (algebraMap R S)` at the linear
 extension on `S ⊗[R] V` with coordinatewise evaluation of `P` at the linear extension on `V`. -/
@@ -286,13 +281,16 @@ theorem periodBaseChangeEquiv_eval₂_periodLinearExt (bS : Module.Basis ι R S)
         ((ρ.restrictScalars F).periodLinearExt B E hbij T) P (periodBaseChangeEquiv B bS y i) := by
   set cV : R →+* Module.End B (B ⊗[F] V) :=
     ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom
+  -- Lift the `R`-action on `B ⊗[F] V` coordinatewise to `ι →₀ (B ⊗[F] V)`.
   let cF : R →+* Module.End B (ι →₀ (B ⊗[F] V)) :=
     { toFun := fun r ↦ Finsupp.mapRange.linearMap (cV r)
-      map_one' := LinearMap.ext fun f ↦ Finsupp.ext fun j ↦ by simp [cV]
-      map_mul' := fun r₁ r₂ ↦ LinearMap.ext fun f ↦ Finsupp.ext fun j ↦ by
+      map_one' := LinearMap.ext fun _ ↦ Finsupp.ext fun _ ↦ by simp [cV]
+      map_mul' := fun _ _ ↦ LinearMap.ext fun _ ↦ Finsupp.ext fun _ ↦ by
         simp [cV, mul_apply_eq_comp]
-      map_zero' := LinearMap.ext fun f ↦ Finsupp.ext fun j ↦ by simp [cV]
-      map_add' := fun r₁ r₂ ↦ LinearMap.ext fun f ↦ Finsupp.ext fun j ↦ by simp [cV] }
+      map_zero' := LinearMap.ext fun _ ↦ Finsupp.ext fun _ ↦ by simp [cV]
+      map_add' := fun _ _ ↦ LinearMap.ext fun _ ↦ Finsupp.ext fun _ ↦ by simp [cV] }
+  -- Step 1: transport `eval₂` along `(periodBaseChangeEquiv B bS).symm` from `ι →₀ (B ⊗[F] V)`
+  -- to `B ⊗[F] (S ⊗[R] V)`, mapping coefficients via `algebraMap R S`.
   have hβ : (periodBaseChangeEquiv B bS).symm.toLinearMap.comp
       (Finsupp.mapRange.linearMap ((ρ.restrictScalars F).periodLinearExt B E hbij T)) =
       (((ρ.baseChange S).restrictScalars F).periodLinearExt B E hbijS T_S).comp
@@ -313,17 +311,20 @@ theorem periodBaseChangeEquiv_eval₂_periodLinearExt (bS : Module.Basis ι R S)
       exact h.symm
   have hcomp := (periodBaseChangeEquiv B bS).symm.toLinearMap.comp_eval₂_eq_eval₂_map_comp
     hβ hc P
+  -- Step 2: project the coordinatewise `eval₂` on `ι →₀ (B ⊗[F] V)` to coordinate `i`.
   have hlapply := (Finsupp.lapply (R := B) i).comp_eval₂_eq_eval₂_map_comp
     (α := Finsupp.mapRange.linearMap ((ρ.restrictScalars F).periodLinearExt B E hbij T))
     (β := (ρ.restrictScalars F).periodLinearExt B E hbij T)
-    (LinearMap.ext fun f ↦ by simp) (φ := RingHom.id R) (c := cF) (c' := cV)
-    (fun r ↦ LinearMap.ext fun f ↦ by simp [cF]) P
+    (LinearMap.ext fun _ ↦ by simp) (φ := RingHom.id R) (c := cF) (c' := cV)
+    (fun _ ↦ LinearMap.ext fun _ ↦ by simp [cF]) P
   have hy := congrArg (fun z ↦ periodBaseChangeEquiv B bS z i)
     (LinearMap.congr_fun hcomp (periodBaseChangeEquiv B bS y))
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
     LinearEquiv.symm_apply_apply] at hy
   rw [← hy]
-  simpa [Polynomial.map_id] using LinearMap.congr_fun hlapply (periodBaseChangeEquiv B bS y)
+  have hi := LinearMap.congr_fun hlapply (periodBaseChangeEquiv B bS y)
+  rw [Polynomial.map_id] at hi
+  exact hi
 
 /-- For a nonempty `R`-basis `bS` of `S`, a polynomial `P ∈ R[X]` mapped to `S[X]` annihilates the
 linear extension of `T_S` on `B ⊗[F] (S ⊗[R] V)` if and only if `P` annihilates the linear
