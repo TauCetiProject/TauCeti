@@ -49,7 +49,8 @@ may also escape along the ends, where Floer cylinders break off. This file finds
   and the punctures lie in the disc of radius `2 e^{2π}`, which the part `s > 1` of the output end
   avoids. Read in the positive end chart `ζ ↦ φ_∞(-ζ)` of the output end, in which it is a positive
   end, each `uₖ` is a Floer half-cylinder of the reversed Hamiltonian `-Hout(-t)` and of the
-  structures `J_∞(-t)`. The translated ends `uₖ(φ_∞(-(z + (Rₖ, 0))))` converge to a Floer cylinder
+  structures `J_∞(-t)`, so the breaking along ends read through affine maps applies again, with the
+  identity `w ↦ 0 + 1 w`. The translated ends `uₖ(φ_∞(-(z + (Rₖ, 0))))` converge to a Floer cylinder
   of `-Hout(-t)` and `J_∞(-t)`
   (`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_endChart_associativityPerturbation`),
   which runs between two orbits of `-Hout(-t)` when they are nondegenerate
@@ -333,88 +334,52 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_realChart_associativityPe
   simpa only [realChart_add_mul_positiveEndChart_zero,
     positiveEndHamiltonian_of_endSign_eq_one (fun _ ↦ H i) Puncture.endSign_zero] using h'
 
-/-- **The output end of a solution of the associativity family is a Floer half-cylinder.** Let
-`L > 2`, `τ ∈ ℝ`, and let `u` be a `Cⁿ` solution, `n ≥ 1`, of the Floer equation for `K_τ` and
-`J(z, x)` on the plane minus the punctures of `τ`, of energy at most `E ≥ 0` there, where `J` is
-the structure `J_∞(t, x)`, tamed by `ω`, beyond `T₀` on the output end, read through
-`(s, t) ↦ φ_∞(-s, t)`. Then `v(z) = u(φ_∞(-z))` is `Cⁿ` on `s > max T₀ 2` and of period one in
-`t`, and it solves the Floer equation for the reversed Hamiltonian `-Hout(-t)` and the structures
-`J_∞(-t)` on `s ≥ max T₀ 2 + 1`, with integrable energy density over the half-strip
-`[max T₀ 2 + 1, ∞) × [0, 1)` and energy at most `E` there. -/
-private theorem floer_and_setIntegral_le_endChart_associativityPerturbation
-    (hω : ω.IsNondegenerate) (hHout : Periodic Hout 1)
-    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry Hout)) (hL : 2 < L) {τ : ℝ}
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
+omit [FiniteDimensional ℝ E] [IsManifold I ⊤ M] in
+/-- **The output end of the associativity family beyond `max T₀ 2`.** Let `L > 2` and `τ ∈ ℝ`.
+Read through the identity `w ↦ 0 + 1 w`, the datum `K_τ` is `Hout(t) dt` beyond the height
+`max T₀ 2` of the end `∞`; structures `J` that are `J_∞(t)` beyond `T₀` on the output end, read
+through `(s, t) ↦ φ_∞(-s, t)`, are the end structures `J_∞(-t)`, with the time reversed, in the
+positive end chart of `∞`; and the part `s > max T₀ 2` of that chart avoids the punctures of
+`τ`. -/
+private theorem outputEnd_associativityPerturbation (hHout : Periodic Hout 1) (hL : 2 < L)
+    (τ : ℝ) {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
     {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (endChart .inf (-s, t)) x = Jout t x)
-    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jout t x)) {n : WithTop ℕ∞} (hn : 1 ≤ n)
-    {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u {z : ℝ × ℝ | ∀ j, equivRealProdCLM.symm z ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j})
-    (hfl : ∀ z ∈ {z : ℝ × ℝ | ∀ j, equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j},
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-        (ω.perturbedMFDeriv
-          (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x
-            Complex.I) u z).toLinearMap)
-    {E₀ : ℝ} (hE0 : 0 ≤ E₀)
-    (hE : ∫⁻ z in {z : ℝ × ℝ | ∀ j, equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j},
-      ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x
-          Complex.I) u z) ≤ ENNReal.ofReal E₀) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (fun z ↦ u (endChart .inf (-z))) (Ioi (max T₀ 2) ×ˢ univ) ∧
-      (∀ s t, u (endChart .inf (-(s, t + 1))) = u (endChart .inf (-(s, t)))) ∧
-      (∀ z, max T₀ 2 + 1 ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (Jout (-z.2) (u (endChart .inf (-z))))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
-          (fun z ↦ u (endChart .inf (-z))) z).toLinearMap) ∧
-      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
-        (fun z ↦ u (endChart .inf (-z)))) (Ici (max T₀ 2 + 1) ×ˢ Ico 0 1) ∧
-      ∫ z in Ici (max T₀ 2 + 1) ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
-        (fun w x ↦ -Hout (-w.2) x) (fun z ↦ u (endChart .inf (-z))) z ≤ E₀ := by
+    (hJe : ∀ s t x, T₀ ≤ s → J (endChart .inf (-s, t)) x = Jout t x) :
+    (∀ w x, max T₀ 2 ≤ inf.endSign * (inf.endCoord w).re →
+      (associativityPerturbation H Hout G G' L τ (0 + 1 * w) x).comp
+          (ContinuousLinearMap.mul ℝ ℂ 1) =
+        Hout (inf.endCoord w).im x • inf.endAngularForm w) ∧
+      (∀ s t x, max T₀ 2 ≤ s →
+        J (realChart (fun w ↦ 0 + 1 * w) (positiveEndChart .inf (s, t))) x = Jout (-t) x) ∧
+      ∀ ζ : ℝ × ℝ, max T₀ 2 < ζ.1 →
+        realChart (fun w ↦ 0 + 1 * w) (positiveEndChart .inf ζ) ∈
+          {z : ℝ × ℝ | ∀ j, equivRealProdCLM.symm z ≠
+            associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j} := by
   obtain ⟨-, -, hcn⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
-  -- Read through the identity and the positive end chart `ζ ↦ φ_∞(-ζ)` of `∞`, the end
-  -- Hamiltonian is the reversed Hamiltonian `-Hout(-t)`.
-  have hcomp : ((u ∘ realChart fun w ↦ 0 + 1 * w) ∘ positiveEndChart .inf) =
-      fun z ↦ u (endChart .inf (-z)) :=
-    funext fun z ↦ by
-      simp only [comp_apply, TauCeti.Complex.realChart_zero_add_one_mul, positiveEndChart_apply,
-        Puncture.endSign_inf, neg_one_smul]
-  have hend := hω.contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart
-    (H := fun _ ↦ Hout) (q := .inf) (c := 0) (a := 1) one_ne_zero (T := max T₀ 2)
-    (fun w x hw ↦ comp_mul_eq_smul_endAngularForm
+  refine ⟨fun w x hw ↦ comp_mul_eq_smul_endAngularForm
       (fun z x v hz ↦ by
         simpa using associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two
           (H := H) (G := G) (G' := G') hL τ hHout
           (by simp only [Puncture.endSign_inf] at hz; linarith [le_max_right T₀ 2]) x v)
       (fun hw0 ↦ by
         rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
-        linarith [le_max_right T₀ 2]) hw x)
-    hHout hHouts (isOpen_forall_ne equivRealProdCLM.symm.continuous)
-    (fun ζ hζ j hj ↦ by
-      rw [TauCeti.Complex.realChart_zero_add_one_mul] at hj
-      have hne : equivRealProdCLM.symm (positiveEndChart .inf ζ) ≠ 0 := by
-        rw [positiveEndChart_apply, ← Puncture.endCenter_inf]
-        exact equivRealProdCLM_symm_endChart_ne_endCenter _ _
-      have hlt := (lt_fst_positiveEndCoord_inf_iff (r := max T₀ 2) hne).1
-        (by rwa [fst_positiveEndCoord_positiveEndChart])
-      rw [hj] at hlt
-      have hexp : Real.exp (2 * π) ≤ Real.exp (2 * π * max T₀ 2) :=
-        Real.exp_le_exp.2 (by nlinarith [Real.pi_pos, le_max_right T₀ 2])
-      linarith [hcn j, norm_nonneg (associativityScale (Real.exp (-(2 * π * L)) / 4) τ j)])
-    hn hu (Jq := fun t ↦ Jout (-t))
-    (fun s t x hs ↦ by
-      rw [TauCeti.Complex.realChart_zero_add_one_mul, positiveEndChart_mk, Puncture.endSign_inf,
-        neg_one_mul, neg_one_mul]
-      exact hJe s (-t) x ((le_max_left T₀ 2).trans hs)) (fun t x ↦ hJt (-t) x) hfl hE0 hE
-    (b := max T₀ 2 + 1) (lt_add_one _)
-  rw [hcomp, positiveEndHamiltonian_of_endSign_eq_neg_one _ Puncture.endSign_inf] at hend
-  exact hend
+        linarith [le_max_right T₀ 2]) hw x,
+    fun s t x hs ↦ ?_, fun ζ hζ j hj ↦ ?_⟩
+  · rw [TauCeti.Complex.realChart_zero_add_one_mul, positiveEndChart_mk, Puncture.endSign_inf,
+      neg_one_mul, neg_one_mul]
+    exact hJe s (-t) x ((le_max_left T₀ 2).trans hs)
+  · rw [TauCeti.Complex.realChart_zero_add_one_mul] at hj
+    have hne : equivRealProdCLM.symm (positiveEndChart .inf ζ) ≠ 0 := by
+      rw [positiveEndChart_apply, ← Puncture.endCenter_inf]
+      exact equivRealProdCLM_symm_endChart_ne_endCenter _ _
+    have hlt := (lt_fst_positiveEndCoord_inf_iff (r := max T₀ 2) hne).1
+      (by rwa [fst_positiveEndCoord_positiveEndChart])
+    rw [hj] at hlt
+    have hexp : Real.exp (2 * π) ≤ Real.exp (2 * π * max T₀ 2) :=
+      Real.exp_le_exp.2 (by nlinarith [Real.pi_pos, le_max_right T₀ 2])
+    linarith [hcn j, norm_nonneg (associativityScale (Real.exp (-(2 * π * L)) / 4) τ j)]
 
 /-- **The translated output ends of solutions of the associativity family converge in `C¹` to a
 Floer cylinder of finite energy.** Let `ω` be a nondegenerate two-form on a compact boundaryless
@@ -493,20 +458,28 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_endChart_associativit
           (univ ×ˢ Ico 0 1) ∧
         ∫ y in univ ×ˢ Ico 0 1,
           ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x) v y ≤ E₀ := by
-  obtain ⟨δ, hδ, h⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici
-    (H := fun t x ↦ -Hout (-t) x) (J := fun t ↦ Jout (-t))
-    (hHouts.comp ((contDiff_neg.contMDiff (n := 3)).prodMap contMDiff_id)).neg
-    (hHout.comp_neg.comp Neg.neg) (fun α ↦ contDiffOn_almostComplexInChartAt_comp
-      (f := fun t : ℝ ↦ -t) (hJout α) contDiff_neg fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-    (fun t x ↦ hJt _ x) hJper.comp_neg he he_inj
+  -- Breaking along the output end read through the identity `w ↦ 0 + 1 w`, in its positive end
+  -- chart `ζ ↦ φ_∞(-ζ)`, whose end data are `-Hout(-t)` and `J_∞(-t)`.
+  obtain ⟨δ, hδ, h⟩ :=
+    hω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_realChart_add_mul_positiveEndChart
+      (H := fun _ ↦ Hout) (q := .inf) (Jq := fun t ↦ Jout (-t)) hHout hHouts
+      (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJout α) contDiff_neg
+        fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
+      (fun t x ↦ hJt (-t) x) hJper.comp_neg he he_inj
   refine ⟨δ, hδ, fun τ u R E₀ hR hτC hu hfl hE0 hE ↦ ?_⟩
-  -- Read in the positive end chart of `∞`, every `uₖ` is a Floer half-cylinder of `-Hout(-t)` and
-  -- `J_∞(-t)` beyond `max T₀ 2`.
-  have hend (k : ℕ) := floer_and_setIntegral_le_endChart_associativityPerturbation hω hHout
-    (hHouts.of_le (by norm_num)) hL (J := J (τ k)) (hJe (τ k) (hτC k)) hJt (by simp) (hu k)
-    (hfl k) hE0 (hE k)
-  exact h hR (lt_add_one (max T₀ 2)) (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1)
-    (fun k ↦ (hend k).2.2.1) (fun k ↦ (hend k).2.2.2.1) fun k ↦ (hend k).2.2.2.2
+  -- Beyond `max T₀ 2` the data are `Hout(t) dt` on the output end, the structures are those of
+  -- the end, and the output end avoids the punctures.
+  have hk (k : ℕ) := outputEnd_associativityPerturbation (H := H) (G := G) (G' := G') hHout hL
+    (τ k) (hJe (τ k) (hτC k))
+  have h' := h (T := max T₀ 2) (c := fun _ ↦ 0) (a := fun _ ↦ 1)
+    (U := fun k ↦ {z : ℝ × ℝ | ∀ j, equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) j}) (fun _ ↦ one_ne_zero)
+    (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
+    (fun _ ↦ isOpen_forall_ne equivRealProdCLM.symm.continuous) (fun k ↦ (hk k).2.2) hR hu hfl
+    hE0 hE
+  simpa only [TauCeti.Complex.realChart_zero_add_one_mul, positiveEndChart_apply,
+    Puncture.endSign_inf, neg_one_smul,
+    positiveEndHamiltonian_of_endSign_eq_neg_one (fun _ ↦ Hout) Puncture.endSign_inf] using h'
 
 /-- **The translated output ends of solutions of the associativity family converge to a Floer
 cylinder between two orbits.** Under the hypotheses of
@@ -576,19 +549,30 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_endChart_associativityPer
         ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y)) 1,
           TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x) atTop ∧
             ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (x t)) := by
-  obtain ⟨δ, hδ, h⟩ := hω.exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_Ici
-    (H := fun t x ↦ -Hout (-t) x) (J := fun t ↦ Jout (-t))
-    (hHouts.comp ((contDiff_neg.contMDiff (n := 4)).prodMap contMDiff_id)).neg
-    (hHout.comp_neg.comp Neg.neg) (fun α ↦ contDiffOn_almostComplexInChartAt_comp
-      (f := fun t : ℝ ↦ -t) (hJout α) contDiff_neg fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-    (fun t x ↦ hJt _ x) hJper.comp_neg he he_inj hde hnd
+  -- Breaking along the output end read through the identity `w ↦ 0 + 1 w`, in its positive end
+  -- chart `ζ ↦ φ_∞(-ζ)`, whose end data are `-Hout(-t)` and `J_∞(-t)`.
+  obtain ⟨δ, hδ, h⟩ :=
+    hω.exists_pos_forall_exists_mem_periodicSolutions_realChart_add_mul_positiveEndChart
+      (H := fun _ ↦ Hout) (q := .inf) (Jq := fun t ↦ Jout (-t)) hHout hHouts
+      (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJout α) contDiff_neg
+        fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
+      (fun t x ↦ hJt (-t) x) hJper.comp_neg he he_inj hde
+      (by
+        simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one (fun _ ↦ Hout)
+          Puncture.endSign_inf] using hnd)
   refine ⟨δ, hδ, fun τ u R E₀ hR hτC hu hfl hE0 hE ↦ ?_⟩
-  -- Read in the positive end chart of `∞`, every `uₖ` is a Floer half-cylinder of `-Hout(-t)` and
-  -- `J_∞(-t)` beyond `max T₀ 2`.
-  have hend (k : ℕ) := floer_and_setIntegral_le_endChart_associativityPerturbation hω hHout
-    (hHouts.of_le (by norm_num)) hL (J := J (τ k)) (hJe (τ k) (hτC k)) hJt (by simp) (hu k)
-    (hfl k) hE0 (hE k)
-  exact h hR (lt_add_one (max T₀ 2)) (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1)
-    (fun k ↦ (hend k).2.2.1) (fun k ↦ (hend k).2.2.2.1) fun k ↦ (hend k).2.2.2.2
+  -- Beyond `max T₀ 2` the data are `Hout(t) dt` on the output end, the structures are those of
+  -- the end, and the output end avoids the punctures.
+  have hk (k : ℕ) := outputEnd_associativityPerturbation (H := H) (G := G) (G' := G') hHout hL
+    (τ k) (hJe (τ k) (hτC k))
+  have h' := h (T := max T₀ 2) (c := fun _ ↦ 0) (a := fun _ ↦ 1)
+    (U := fun k ↦ {z : ℝ × ℝ | ∀ j, equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) j}) (fun _ ↦ one_ne_zero)
+    (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
+    (fun _ ↦ isOpen_forall_ne equivRealProdCLM.symm.continuous) (fun k ↦ (hk k).2.2) hR hu hfl
+    hE0 hE
+  simpa only [TauCeti.Complex.realChart_zero_add_one_mul, positiveEndChart_apply,
+    Puncture.endSign_inf, neg_one_smul,
+    positiveEndHamiltonian_of_endSign_eq_neg_one (fun _ ↦ Hout) Puncture.endSign_inf] using h'
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
