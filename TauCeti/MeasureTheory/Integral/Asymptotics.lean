@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Integrability from asymptotics at infinity and at an endpoint
@@ -79,7 +80,7 @@ end MeasureTheory
 
 namespace TauCeti
 
-open Asymptotics Filter MeasureTheory Set
+open Asymptotics Filter _root_.MeasureTheory Set
 open scoped Topology ENNReal
 
 /-- A locally integrable weighted factor with sufficient logarithmic growth is integrable,
@@ -176,22 +177,13 @@ theorem _root_.Asymptotics.IsBigO.not_memLp_Ioi_of_isBigO_one {E : Type*} [Norme
     {f : ℝ → E} {a : ℝ} {p : ℝ≥0∞} (hO : (fun _ ↦ (1 : ℝ)) =O[atTop] f) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
     ¬MemLp f p (volume.restrict (Ioi a)) := by
   intro hf
-  obtain ⟨C, hC⟩ := hO.bound
-  obtain ⟨R, hR⟩ := eventually_atTop.1 hC
-  have hCpos : 0 < C := by
-    by_contra hC0
-    have h := hR R le_rfl
-    rw [norm_one] at h
-    nlinarith [mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hC0) (norm_nonneg (f R))]
-  have hε : (C⁻¹).toNNReal ≠ 0 := (Real.toNNReal_pos.2 (inv_pos.2 hCpos)).ne'
-  have hsub : Ioi (max a R) ⊆ {x | (C⁻¹).toNNReal ≤ ‖f x‖₊} ∩ Ioi a := fun t ht ↦ by
-    refine ⟨?_, (le_max_left a R).trans_lt ht⟩
-    have h := hR t ((le_max_right a R).trans ht.le)
-    rw [norm_one] at h
-    rw [mem_ofPred_eq, Real.toNNReal_le_iff_le_coe, coe_nnNorm, inv_eq_one_div, div_le_iff₀ hCpos]
-    linarith
-  refine (hf.meas_ge_lt_top hp0 hp hε).ne (top_unique ?_)
-  rw [Measure.restrict_apply' measurableSet_Ioi, ← Real.volume_Ioi (a := max a R)]
-  exact measure_mono hsub
+  obtain ⟨C, hCpos, hC⟩ := hO.exists_pos
+  refine MeasureTheory.not_integrableOn_Ioi_of_eventually_le_norm (ε := C⁻¹ ^ p.toReal)
+    (by positivity) a ?_ (hf.integrable_norm_rpow hp0 hp)
+  filter_upwards [hC.bound] with t ht
+  rw [norm_one] at ht
+  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  exact Real.rpow_le_rpow (by positivity) (by rwa [inv_le_iff_one_le_mul₀' hCpos])
+    ENNReal.toReal_nonneg
 
 end TauCeti
