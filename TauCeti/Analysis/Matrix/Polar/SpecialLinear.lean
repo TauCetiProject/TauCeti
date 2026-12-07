@@ -244,7 +244,8 @@ theorem polarRetraction_mk (g : SpecialLinearGroup n 𝕜) :
 /-- The polar retraction fixes `PSU(n)`. -/
 theorem polarRetraction_toPSL (k : specialUnitaryGroup n 𝕜) :
     polarRetraction n 𝕜 (toPSL k) = toPSL.rangeRestrict k := by
-  rw [toPSL_apply, polarRetraction_mk, SpecialLinearGroup.polarRetraction_toSL]
+  rw [polarRetraction_eq_descendRetraction]
+  exact descendRetraction_toPSL _ _ SpecialLinearGroup.polarRetraction_toSL k
 
 variable (n 𝕜) in
 /-- **`PSL(n, 𝕜)` deformation retracts onto `PSU(n)`**, for `𝕜 = ℝ` or `ℂ`: the homotopy

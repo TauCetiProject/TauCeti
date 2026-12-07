@@ -383,9 +383,7 @@ theorem mul_conj_add_mul_conj_jetNormalizationHomotopy :
 @[simp]
 theorem jetNormalizationRetraction_toSL (k : specialUnitaryGroup (Fin 2) ℂ) :
     jetNormalizationRetraction (toSL k) = k :=
-  toSL_injective (by
-    simpa using (jetNormalizationHomotopy.apply_one (toSL k)).symm.trans
-      (jetNormalizationHomotopy.eq_fst 1 (Set.mem_range_self k)))
+  retraction_toSL_of_homotopyRel jetNormalizationHomotopy k
 
 /-- The jet normalization commutes with the center `{±1}` of `SL(2, ℂ)`. -/
 theorem jetNormalizationHomotopy_toSL_mul (t : I) (k : specialUnitaryGroup (Fin 2) ℂ)
@@ -425,9 +423,7 @@ theorem jetNormalizationRetraction_coe
     (k : (toPSL : specialUnitaryGroup (Fin 2) ℂ →* PSL(2, ℂ)).range) :
     jetNormalizationRetraction (k : PSL(2, ℂ)) = k := by
   obtain ⟨_, k, rfl⟩ := k
-  refine Subtype.ext ?_
-  simp only [toPSL_apply, jetNormalizationRetraction_mk, MonoidHom.coe_rangeRestrict,
-    SpecialLinearGroup.jetNormalizationRetraction_toSL]
+  exact descendRetraction_toPSL _ _ SpecialLinearGroup.jetNormalizationRetraction_toSL k
 
 /-- **`PSL(2, ℂ)` deformation retracts onto `PSU(2)` by jet normalization.** The homotopy induced
 by the jet normalization of `SL(2, ℂ)` runs from the identity to the jet normalization retraction

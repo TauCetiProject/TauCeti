@@ -35,6 +35,10 @@ the unit interval is again a quotient map.
 
 * `Matrix.SpecialLinearGroup.retraction_toSL_mul_of_homotopyRel`: the end of a deformation
   retraction of `SL(n, 𝕜)` onto `SU(n)` commuting with the center commutes with the center.
+* `Matrix.SpecialLinearGroup.retraction_toSL_of_homotopyRel`,
+  `Matrix.ProjectiveSpecialLinearGroup.descendRetraction_toPSL`: the end of a deformation
+  retraction of `SL(n, 𝕜)` onto `SU(n)` fixes `SU(n)`, and the descent of a retraction fixing
+  `SU(n)` fixes `PSU(n)`.
 * `Matrix.ProjectiveSpecialLinearGroup.descendRetraction_mk`,
   `Matrix.ProjectiveSpecialLinearGroup.descendHomotopyRel_mk`: the descended maps are induced by
   the maps of `SL(n, 𝕜)`.
@@ -82,6 +86,17 @@ theorem _root_.Matrix.SpecialLinearGroup.retraction_toSL_mul_of_homotopyRel
     rw [map_mul toSL]
     exact h
 
+/-- The end `r` of a homotopy relative to `SU(n)` from the identity of `SL(n, 𝕜)` to `r` fixes
+`SU(n)`. -/
+theorem _root_.Matrix.SpecialLinearGroup.retraction_toSL_of_homotopyRel
+    {r : C(SpecialLinearGroup n 𝕜, specialUnitaryGroup n 𝕜)}
+    (F : (ContinuousMap.id (SpecialLinearGroup n 𝕜)).HomotopyRel
+      ((⟨toSL, continuous_toSL⟩ : C(specialUnitaryGroup n 𝕜, SpecialLinearGroup n 𝕜)).comp r)
+      (Set.range toSL))
+    (k : specialUnitaryGroup n 𝕜) :
+    r (toSL k) = k :=
+  toSL_injective (F.fst_eq_snd (Set.mem_range_self k)).symm
+
 /-- **Descent of retractions of `SL(n, 𝕜)` onto `SU(n)`.** A retraction `r : SL(n, 𝕜) → SU(n)`
 which commutes with left multiplication by the central elements of `SL(n, 𝕜)` induces a retraction
 `PSL(n, 𝕜) → PSU(n)`: the class of `g` goes to the class of `r g`. -/
@@ -107,6 +122,14 @@ theorem descendRetraction_mk (r : C(SpecialLinearGroup n 𝕜, specialUnitaryGro
     (g : SpecialLinearGroup n 𝕜) :
     descendRetraction r hr (g : ProjectiveSpecialLinearGroup n 𝕜) = toPSL.rangeRestrict (r g) :=
   (rfl)
+
+/-- The descended retraction fixes `PSU(n)` when `r` fixes `SU(n)`. -/
+theorem descendRetraction_toPSL (r : C(SpecialLinearGroup n 𝕜, specialUnitaryGroup n 𝕜))
+    (hr : ∀ (k : specialUnitaryGroup n 𝕜) (g : SpecialLinearGroup n 𝕜),
+      toSL k ∈ Subgroup.center (SpecialLinearGroup n 𝕜) → r (toSL k * g) = k * r g)
+    (hr' : ∀ k : specialUnitaryGroup n 𝕜, r (toSL k) = k) (k : specialUnitaryGroup n 𝕜) :
+    descendRetraction r hr (toPSL k) = toPSL.rangeRestrict k := by
+  rw [toPSL_apply, descendRetraction_mk, hr']
 
 variable {r : C(SpecialLinearGroup n 𝕜, specialUnitaryGroup n 𝕜)}
 
