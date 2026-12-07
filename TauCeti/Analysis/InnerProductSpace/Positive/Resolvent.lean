@@ -140,8 +140,7 @@ theorem isInvertible_one_sub_smul_of_mul (hGP : IsSelfAdjoint (G * P)) (hG : IsS
       _ = star (G * P) := (star_mul G P).symm
       _ = G * P := hGP.star_eq
   have hadj : ContinuousLinearMap.adjoint (1 - r • P) * G = G * (1 - conj r • P) := by
-    rw [← ContinuousLinearMap.star_eq_adjoint, star_sub, star_one, star_smul, sub_mul, one_mul,
-      smul_mul_assoc, hPG, mul_sub, mul_one, mul_smul_comm, starRingEnd_apply]
+    simp [← ContinuousLinearMap.star_eq_adjoint, sub_mul, mul_sub, hPG]
   have hinj : Function.Injective (ContinuousLinearMap.adjoint (1 - r • P)) := by
     refine (injective_iff_map_eq_zero _).2 fun u hu ↦ ?_
     obtain ⟨v, rfl⟩ := (ContinuousLinearMap.isUnit_iff_bijective.1 hGunit).2 u
@@ -177,12 +176,6 @@ theorem mul_norm_inverse_one_sub_smul_le_norm (hGP : IsSelfAdjoint (G * P))
 
 /-! ### Self-adjoint operators -/
 
-omit [CompleteSpace V] in
-/-- The weight `1` is the inner product itself: `1 ‖v‖² ≤ re ⟪1 v, v⟫`. -/
-private theorem one_mul_norm_sq_le_re_inner_one_apply (v : V) :
-    1 * ‖v‖ ^ 2 ≤ RCLike.re ⟪(1 : V →L[ℂ] V) v, v⟫_ℂ := by
-  simp [← inner_self_eq_norm_sq (𝕜 := ℂ)]
-
 /-- **The normalized resolvent of a positive self-adjoint operator is bounded below on sectors.**
 If `P` is self-adjoint with `w ‖v‖² ≤ re ⟪P v, v⟫` for some `w ≥ 0`, and `r` lies in the sector
 `Re r ≤ c ‖r‖`, then `(1 - max c (-1)) / 2 * (1 + ‖r‖ w) ‖v‖ ≤ ‖(1 - r P) v‖` for every `v`. This
@@ -191,7 +184,8 @@ theorem mul_norm_le_norm_one_sub_smul_apply (hP : IsSelfAdjoint P) (hw : 0 ≤ w
     (hPw : ∀ v, w * ‖v‖ ^ 2 ≤ RCLike.re ⟪P v, v⟫_ℂ) (hr : r.re ≤ c * ‖r‖) (v : V) :
     (1 - max c (-1)) / 2 * (1 + ‖r‖ * w) * ‖v‖ ≤ ‖(1 - r • P) v‖ :=
   ((one_mul P).symm ▸ hP).mul_norm_le_norm_mul_norm_one_sub_smul_apply (IsSelfAdjoint.one _)
-    one_pos one_mul_norm_sq_le_re_inner_one_apply hw (by simpa using hPw) hr v |>.trans <|
+    one_pos ContinuousLinearMap.one_mul_norm_sq_le_re_inner_one_apply hw (by simpa using hPw)
+    hr v |>.trans <|
     mul_le_of_le_one_left (norm_nonneg _) ContinuousLinearMap.norm_id_le
 
 /-- **Positive self-adjoint operators have invertible normalized resolvents on sectors.** If `P` is
@@ -201,7 +195,7 @@ theorem isInvertible_one_sub_smul (hP : IsSelfAdjoint P) (hw : 0 ≤ w)
     (hPw : ∀ v, w * ‖v‖ ^ 2 ≤ RCLike.re ⟪P v, v⟫_ℂ) (hc : c < 1) (hr : r.re ≤ c * ‖r‖) :
     (1 - r • P).IsInvertible :=
   ((one_mul P).symm ▸ hP).isInvertible_one_sub_smul_of_mul (IsSelfAdjoint.one _) one_pos
-    one_mul_norm_sq_le_re_inner_one_apply hw (by simpa using hPw) hc hr
+    ContinuousLinearMap.one_mul_norm_sq_le_re_inner_one_apply hw (by simpa using hPw) hc hr
 
 /-- **The normalized resolvent bound of a positive self-adjoint operator on sectors.** If `P` is
 self-adjoint with `w ‖v‖² ≤ re ⟪P v, v⟫` for some `w ≥ 0`, and `r` lies in the sector
@@ -210,7 +204,7 @@ theorem mul_norm_inverse_one_sub_smul_le (hP : IsSelfAdjoint P) (hw : 0 ≤ w)
     (hPw : ∀ v, w * ‖v‖ ^ 2 ≤ RCLike.re ⟪P v, v⟫_ℂ) (hr : r.re ≤ c * ‖r‖) :
     (1 - max c (-1)) / 2 * (1 + ‖r‖ * w) * ‖(1 - r • P).inverse‖ ≤ 1 :=
   (((one_mul P).symm ▸ hP).mul_norm_inverse_one_sub_smul_le_norm (IsSelfAdjoint.one _) one_pos
-    one_mul_norm_sq_le_re_inner_one_apply hw (by simpa using hPw) hr).trans
+    ContinuousLinearMap.one_mul_norm_sq_le_re_inner_one_apply hw (by simpa using hPw) hr).trans
     ContinuousLinearMap.norm_id_le
 
 end IsSelfAdjoint

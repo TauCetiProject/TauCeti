@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Pullback
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Resolvent
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.Positive.Resolvent
 import TauCeti.Analysis.Normed.Operator.CompactFamily
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
@@ -157,7 +158,7 @@ theorem isParameterElliptic_of_isSelfAdjoint {p : Symbol n V V d}
     p.IsParameterElliptic R :=
   isParameterElliptic_of_isSelfAdjoint_mul (G := fun _ ↦ 1) (fun _ ↦ .one _)
     (fun _ _ ↦ ⟨1, 1, one_pos, fun _ _ ↦ ⟨ContinuousLinearMap.norm_id_le,
-      fun v ↦ by simp [← inner_self_eq_norm_sq (𝕜 := ℂ)]⟩⟩)
+      ContinuousLinearMap.one_mul_norm_sq_le_re_inner_one_apply⟩⟩)
     (fun x ξ ↦ by simpa using hsa (x, ξ)) (by simpa using hpos) hc' hR
 
 end Positive

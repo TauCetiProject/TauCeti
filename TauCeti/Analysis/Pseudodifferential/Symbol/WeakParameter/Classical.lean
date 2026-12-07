@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
 import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.LowerBound
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
+import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
@@ -52,11 +53,13 @@ from a compact set `K ⊆ U` to obtain such a symbol.
   `TauCeti.ClassicalSymbol.exists_isParameterElliptic_inter_ball_eq_of_isSelfAdjoint_mul`). Both
   constructions only need `σ(a)` to be self-adjoint and uniformly positive for inner products
   `⟪G(x) v, w⟫` depending on the position, with `G(x)` self-adjoint, bounded and uniformly
-  positive on compact sets: `G(x) σ(a)(x, ξ)` self-adjoint with
+  positive on compact subsets of `U`: `G(x) σ(a)(x, ξ)` self-adjoint with
   `μ ‖ξ‖ ^ d ‖v‖² ≤ re ⟪G(x) σ(a)(x, ξ) v, v⟫` over `U`. The same symbols `p` and `q` work, since
-  the identity is self-adjoint for every `G(x)`, and `p` is positive for `⟪G(x) ·, ·⟫` with a
-  constant depending on the lower bound of `G` on each compact set, which suffices for
-  parameter-ellipticity (`TauCeti.Symbol.isParameterElliptic_of_isSelfAdjoint_mul`). The
+  the identity is self-adjoint for every `G(x)`. Outside the support of `χ₀`, where `p` is a
+  multiple of the identity, `G` may be replaced by `1`, and `p` is then positive for
+  `⟪G(x) ·, ·⟫` with a constant depending on the lower bound of `G` on each compact set, which
+  suffices for parameter-ellipticity (`TauCeti.Symbol.isParameterElliptic_of_isSelfAdjoint_mul`).
+  The
   unweighted statements above are the case `G = 1`. This is the form in which the principal
   symbol of a positive elliptic operator on a Hermitian bundle is known in an arbitrary frame,
   with `G(x)` the Gram operator of the fibre metric in that frame.
@@ -248,22 +251,51 @@ private theorem exists_symbol_model
       (fun hχ ↦ hgpos ξ (norm_pos_iff.1 (by linarith [hξ1 hχ])) v) (hGμ v)
     linarith
 
+/-- **Extending a weight by the identity.** Let `G(x)` be self-adjoint, bounded and uniformly
+positive on compact subsets of `U`. For a closed set `F ⊆ U`, the weight equal to `G` on `F` and
+to `1` elsewhere is self-adjoint at every position, and bounded and uniformly positive on every
+compact set. -/
+private theorem piecewise_one_weight {G : CoordinateSpace n → V →L[ℂ] V}
+    {U F : Set (CoordinateSpace n)} [DecidablePred (· ∈ F)] (hFU : F ⊆ U) (hF : IsClosed F)
+    (hG : ∀ x ∈ U, IsSelfAdjoint (G x))
+    (hGK : ∀ K' ⊆ U, IsCompact K' → ∃ γ B, 0 < γ ∧ ∀ x ∈ K', ‖G x‖ ≤ B ∧
+      ∀ v, γ * ‖v‖ ^ 2 ≤ RCLike.re ⟪G x v, v⟫_ℂ) :
+    (∀ x, IsSelfAdjoint (F.piecewise G 1 x)) ∧
+      ∀ K' : Set (CoordinateSpace n), IsCompact K' → ∃ γ B, 0 < γ ∧ ∀ x ∈ K',
+        ‖F.piecewise G 1 x‖ ≤ B ∧ ∀ v, γ * ‖v‖ ^ 2 ≤ RCLike.re ⟪F.piecewise G 1 x v, v⟫_ℂ := by
+  refine ⟨fun x ↦ ?_, fun L hL ↦ ?_⟩
+  · by_cases hx : x ∈ F
+    · simpa [hx] using hG x (hFU hx)
+    · simp [hx]
+  obtain ⟨γ, B, hγ, hGL⟩ := hGK (L ∩ F) (inter_subset_right.trans hFU) (hL.inter_right hF)
+  refine ⟨min γ 1, max B 1, lt_min hγ one_pos, fun x hx ↦ ?_⟩
+  by_cases hxF : x ∈ F
+  · obtain ⟨hB, hγx⟩ := hGL x ⟨hx, hxF⟩
+    simp only [piecewise_eq_of_mem _ _ _ hxF]
+    exact ⟨hB.trans (le_max_left _ _), fun v ↦
+      (mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg _)).trans (hγx v)⟩
+  · simp only [piecewise_eq_of_notMem _ _ _ hxF, Pi.one_apply]
+    exact ⟨ContinuousLinearMap.norm_id_le.trans (le_max_right _ _), fun v ↦
+      (mul_le_mul_of_nonneg_right (min_le_right _ _) (sq_nonneg _)).trans
+        (ContinuousLinearMap.one_mul_norm_sq_le_re_inner_one_apply v)⟩
+
 /-- **The positive model of a classical symbol whose principal symbol is positive for a varying
 Hermitian form.** Let `a` be a classical symbol of order `d` with values in the operators on a
-complex Hilbert space, and let `G(x)` be self-adjoint operators, bounded and uniformly positive on
-compact sets of positions: `‖G(x)‖ ≤ B` and `γ ‖v‖² ≤ re ⟪G(x) v, v⟫` with `γ > 0`. Let `K ⊆ U`
-be a compact subset of an open set of positions over which the principal symbol `σ(a)` is
-self-adjoint for the inner products `⟪G(x) ·, ·⟫`, that is `G(x) σ(a)(x, ξ)` is self-adjoint, with
-`μ ‖ξ‖ ^ d ‖v‖² ≤ re ⟪G(x) σ(a)(x, ξ) v, v⟫` at nonzero frequencies, for some `μ > 0`. Then there
+complex Hilbert space, and `K ⊆ U` a compact subset of an open set of positions. Let `G(x)` be
+self-adjoint operators for `x ∈ U`, bounded and uniformly positive on compact subsets of `U`:
+`‖G(x)‖ ≤ B` and `γ ‖v‖² ≤ re ⟪G(x) v, v⟫` with `γ > 0`. Suppose that over `U` the principal
+symbol `σ(a)` is self-adjoint for the inner products `⟪G(x) ·, ·⟫`, that is `G(x) σ(a)(x, ξ)` is
+self-adjoint, with `μ ‖ξ‖ ^ d ‖v‖² ≤ re ⟪G(x) σ(a)(x, ξ) v, v⟫` at nonzero frequencies, for some
+`μ > 0`. Then there
 is a symbol `p` of order `d`, homogeneous of degree `d` above the radius `2` and parameter-elliptic
 on every set of reciprocal parameters in a sector `Re r ≤ c ‖r‖` with `c < 1`, and a symbol `q` of
 order `d - 1` with compact spatial support, such that `a = p + q` near `K`. -/
 theorem exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_isSelfAdjoint_mul
     (a : ClassicalSymbol n V V d) {G : CoordinateSpace n → V →L[ℂ] V}
-    (hG : ∀ x, IsSelfAdjoint (G x))
-    (hGK : ∀ K' : Set (CoordinateSpace n), IsCompact K' → ∃ γ B, 0 < γ ∧ ∀ x ∈ K', ‖G x‖ ≤ B ∧
-      ∀ v, γ * ‖v‖ ^ 2 ≤ RCLike.re ⟪G x v, v⟫_ℂ)
     {K U : Set (CoordinateSpace n)} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U)
+    (hG : ∀ x ∈ U, IsSelfAdjoint (G x))
+    (hGK : ∀ K' ⊆ U, IsCompact K' → ∃ γ B, 0 < γ ∧ ∀ x ∈ K', ‖G x‖ ≤ B ∧
+      ∀ v, γ * ‖v‖ ^ 2 ≤ RCLike.re ⟪G x v, v⟫_ℂ)
     (hsa : ∀ x ∈ U, ∀ ξ, ξ ≠ 0 → IsSelfAdjoint (G x * a.principal.coefficient (x, ξ)))
     {μ : ℝ} (hμ : 0 < μ) (hpos : ∀ x ∈ U, ∀ ξ, ξ ≠ 0 → ∀ v,
       μ * ‖ξ‖ ^ d * ‖v‖ ^ 2 ≤ RCLike.re ⟪G x (a.principal.coefficient (x, ξ) v), v⟫_ℂ) :
@@ -279,15 +311,21 @@ theorem exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_isSelfAdjoint_mu
     hK.exists_contDiff_cutoff_eventuallyEq_one isOpen_interior hKO
   have hχ₀₁ : ∀ x, χ₁ x ≠ 0 → χ₀ x = 1 := fun x hx ↦
     interior_subset (hχ₁O (subset_tsupport _ hx))
-  obtain ⟨g, hgsa, hgpos, hgh⟩ := exists_homogeneousSymbol_blend a.principal hG hχ₀
-    (fun x ↦ hχ₀r ⟨x, rfl⟩) (fun x hx ↦ hχ₀U (subset_tsupport _ hx)) hsa hpos
+  -- Replace `G` by `1` outside the support of `χ₀`, where the blend is a multiple of `1`.
+  classical
+  set G' := (tsupport χ₀).piecewise G 1
+  obtain ⟨hG', hGK'⟩ := piecewise_one_weight hχ₀U (isClosed_tsupport χ₀) hG hGK
+  obtain ⟨g, hgsa, hgpos, hgh⟩ := exists_homogeneousSymbol_blend a.principal hG' hχ₀
+    (fun x ↦ hχ₀r ⟨x, rfl⟩) (fun x hx ↦ subset_tsupport _ hx)
+    (fun x hx ↦ by simpa [G', hx] using hsa x (hχ₀U hx))
+    (fun x hx ↦ by simpa [G', hx] using hpos x (hχ₀U hx))
   set χ : FrequencyCutoff (CoordinateSpace n) := default
-  obtain ⟨p, hpf, hph, hpsa, hppos⟩ := exists_symbol_model g χ hG hgsa
-  -- On a compact set where `γ ‖v‖² ≤ re ⟪G v, v⟫`, the model is positive with the constant
+  obtain ⟨p, hpf, hph, hpsa, hppos⟩ := exists_symbol_model g χ hG' hgsa
+  -- On a compact set where `γ ‖v‖² ≤ re ⟪G' v, v⟫`, the model is positive with the constant
   -- `min μ γ * 2 ^ (-|d| / 2)`.
-  refine ⟨p, hph, fun hc hR ↦ Symbol.isParameterElliptic_of_isSelfAdjoint_mul hG hGK hpsa
+  refine ⟨p, hph, fun hc hR ↦ Symbol.isParameterElliptic_of_isSelfAdjoint_mul hG' hGK' hpsa
     (fun L hL ↦ ?_) hc hR, ?_⟩
-  · obtain ⟨γ, _, hγ, hGL⟩ := hGK L hL
+  · obtain ⟨γ, _, hγ, hGL⟩ := hGK' L hL
     refine ⟨min μ γ * (2 ^ (|d| / 2))⁻¹, by have := lt_min hμ hγ; positivity,
       fun x hx ξ v ↦ ?_⟩
     have hGx := (hGL x hx).2
@@ -311,14 +349,6 @@ theorem exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_isSelfAdjoint_mu
   · refine (eventually_nhdsSet_iff_forall.2 hχ₁1).mono fun x hx ξ ↦ ?_
     simp [hq, hx]
 
-omit [CompleteSpace V] in
-/-- The constant weight `G = 1` is bounded and uniformly positive on every compact set. -/
-private theorem exists_forall_norm_one_le_and_le_re_inner (K : Set (CoordinateSpace n)) :
-    ∃ γ B : ℝ, 0 < γ ∧ ∀ x ∈ K, ‖(fun _ ↦ (1 : V →L[ℂ] V)) x‖ ≤ B ∧
-      ∀ v, γ * ‖v‖ ^ 2 ≤ RCLike.re ⟪(fun _ ↦ (1 : V →L[ℂ] V)) x v, v⟫_ℂ :=
-  ⟨1, 1, one_pos, fun _ _ ↦ ⟨ContinuousLinearMap.norm_id_le,
-    fun v ↦ by simp [← inner_self_eq_norm_sq (𝕜 := ℂ)]⟩⟩
-
 /-- **The positive model of a classical symbol with positive principal symbol.** Let `a` be a
 classical symbol of order `d` with values in the operators on a complex Hilbert space, and
 `K ⊆ U` a compact subset of an open set of positions over which the principal symbol `σ(a)` is
@@ -339,8 +369,10 @@ theorem exists_isHomogeneousAbove_isParameterElliptic_eq_add (a : ClassicalSymbo
       ∃ q : Symbol n V V (d - 1), q.HasCompactSpatialSupport ∧
         ∀ᶠ x in 𝓝ˢ K, ∀ ξ,
           a.toSymbol.coefficient (x, ξ) = p.coefficient (x, ξ) + q.coefficient (x, ξ) :=
-  a.exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_isSelfAdjoint_mul (fun _ ↦ .one _)
-    (fun K' _ ↦ exists_forall_norm_one_le_and_le_re_inner K') hK hU hKU
+  a.exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_isSelfAdjoint_mul (G := fun _ ↦ 1)
+    hK hU hKU (fun _ _ ↦ .one _)
+    (fun _ _ _ ↦ ⟨1, 1, one_pos, fun _ _ ↦ ⟨ContinuousLinearMap.norm_id_le,
+      ContinuousLinearMap.one_mul_norm_sq_le_re_inner_one_apply⟩⟩)
     (by simpa using hsa) hμ (by simpa using hpos)
 
 /-- **A classical symbol whose principal symbol is positive for a varying Hermitian form agrees
@@ -353,10 +385,10 @@ parameters `r ∈ R` with `‖r‖ < r₀`, that is for the spectral parameters 
 `‖λ‖ > 1 / r₀`. -/
 theorem exists_isParameterElliptic_inter_ball_eq_of_isSelfAdjoint_mul
     (a : ClassicalSymbol n V V d) {G : CoordinateSpace n → V →L[ℂ] V}
-    (hG : ∀ x, IsSelfAdjoint (G x))
-    (hGK : ∀ K' : Set (CoordinateSpace n), IsCompact K' → ∃ γ B, 0 < γ ∧ ∀ x ∈ K', ‖G x‖ ≤ B ∧
-      ∀ v, γ * ‖v‖ ^ 2 ≤ RCLike.re ⟪G x v, v⟫_ℂ)
     {K U : Set (CoordinateSpace n)} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U)
+    (hG : ∀ x ∈ U, IsSelfAdjoint (G x))
+    (hGK : ∀ K' ⊆ U, IsCompact K' → ∃ γ B, 0 < γ ∧ ∀ x ∈ K', ‖G x‖ ≤ B ∧
+      ∀ v, γ * ‖v‖ ^ 2 ≤ RCLike.re ⟪G x v, v⟫_ℂ)
     (hsa : ∀ x ∈ U, ∀ ξ, ξ ≠ 0 → IsSelfAdjoint (G x * a.principal.coefficient (x, ξ)))
     {μ : ℝ} (hμ : 0 < μ) (hpos : ∀ x ∈ U, ∀ ξ, ξ ≠ 0 → ∀ v,
       μ * ‖ξ‖ ^ d * ‖v‖ ^ 2 ≤ RCLike.re ⟪G x (a.principal.coefficient (x, ξ) v), v⟫_ℂ)
@@ -364,7 +396,7 @@ theorem exists_isParameterElliptic_inter_ball_eq_of_isSelfAdjoint_mul
     ∃ r₀ : ℝ, 0 < r₀ ∧ ∃ a' : Symbol n V V d, a'.IsParameterElliptic (R ∩ Metric.ball 0 r₀) ∧
       ∀ᶠ x in 𝓝ˢ K, ∀ ξ, a'.coefficient (x, ξ) = a.toSymbol.coefficient (x, ξ) := by
   obtain ⟨p, -, hp, q, hq, hapq⟩ :=
-    a.exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_isSelfAdjoint_mul hG hGK hK hU hKU
+    a.exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_isSelfAdjoint_mul hK hU hKU hG hGK
       hsa hμ hpos
   obtain ⟨r₀, hr₀, h⟩ := (hp hc hR).exists_pos_add_inclusion (by linarith : d - 1 < d) hq
   exact ⟨r₀, hr₀, _, h, hapq.mono fun x hx ξ ↦ by simp [hx ξ]⟩
@@ -383,8 +415,10 @@ theorem exists_isParameterElliptic_inter_ball_eq (a : ClassicalSymbol n V V d)
     {c : ℝ} (hc : c < 1) {R : Set ℂ} (hR : ∀ r ∈ R, r.re ≤ c * ‖r‖) :
     ∃ r₀ : ℝ, 0 < r₀ ∧ ∃ a' : Symbol n V V d, a'.IsParameterElliptic (R ∩ Metric.ball 0 r₀) ∧
       ∀ᶠ x in 𝓝ˢ K, ∀ ξ, a'.coefficient (x, ξ) = a.toSymbol.coefficient (x, ξ) :=
-  a.exists_isParameterElliptic_inter_ball_eq_of_isSelfAdjoint_mul (fun _ ↦ .one _)
-    (fun K' _ ↦ exists_forall_norm_one_le_and_le_re_inner K') hK hU hKU
+  a.exists_isParameterElliptic_inter_ball_eq_of_isSelfAdjoint_mul (G := fun _ ↦ 1) hK hU hKU
+    (fun _ _ ↦ .one _)
+    (fun _ _ _ ↦ ⟨1, 1, one_pos, fun _ _ ↦ ⟨ContinuousLinearMap.norm_id_le,
+      ContinuousLinearMap.one_mul_norm_sq_le_re_inner_one_apply⟩⟩)
     (by simpa using hsa) hμ (by simpa using hpos) hc hR
 
 /-! ### Scalar symbols -/
