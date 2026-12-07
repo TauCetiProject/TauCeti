@@ -10,7 +10,6 @@ public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.RoundPr
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Basic
 import TauCeti.Algebra.Ring.Idempotent.Basic
-import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.InvSqrt
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.CStarAlgebra.Matrix.ProjectionCorner
