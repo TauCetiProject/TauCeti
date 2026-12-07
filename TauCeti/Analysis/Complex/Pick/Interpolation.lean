@@ -241,7 +241,10 @@ private lemma posSemidef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
   have hj : conj (z (some j)) ≠ 0 := (map_ne_zero _).mpr (hz j)
   have hi := hz i
   have hij := hzz i j
-  simp [Matrix.mul_apply, map_div₀]
+  simp only [inv_one, Matrix.mul_one, Matrix.sub_apply, pickMatrix_apply, Function.comp_apply,
+    Matrix.mul_apply, Finset.univ_unique, PUnit.default_eq_unit, of_apply, conjTranspose_apply,
+    star_one, mul_one, Finset.sum_const, Finset.card_singleton, one_smul, Complex.coe_algebraMap,
+    Complex.ofReal_one, map_div₀, one_mul]
   field_simp
   ring
 
