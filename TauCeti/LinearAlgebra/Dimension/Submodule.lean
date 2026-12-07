@@ -22,8 +22,10 @@ codimension two (`Submodule.finrank_inf_add_two_eq_of_ne`). Dually, the preimage
 `W` under a linear map out of an `m`-dimensional space has codimension at most the codimension
 of `W`; without finiteness, the codimension (the rank of the quotient) of a preimage is at most
 that of the submodule, and the codimension of an intersection is at most the sum of the
-codimensions. A subspace whose codimension is less than the number of factors of a finite product
-maps onto one of the factors under every surjection onto the product
+codimensions. Hence an `(n + d)`-dimensional subspace meets a subspace of codimension at most `d`
+in a subspace containing an `n`-dimensional one (`Submodule.exists_le_inf_finrank_eq`). A
+subspace whose codimension is less than the number of factors of a finite product maps onto one
+of the factors under every surjection onto the product
 (`Submodule.exists_map_proj_comp_eq_top_of_rank_quotient_lt`). A set spans a subspace of
 dimension at least `n` exactly when it contains `n` linearly independent vectors, and a subspace
 of rank at least `k` contains a subspace of rank exactly `k`; for `1 ≤ k ≤ rank E`, every
@@ -496,6 +498,25 @@ theorem finrank_comap_subtype {R M : Type*} [Semiring R] [AddCommMonoid M] [Modu
     (p q : Submodule R M) :
     finrank R ↥(p.comap q.subtype) = finrank R ↥(p ⊓ q) := by
   rw [← q.finrank_map_subtype_eq, map_comap_eq, range_subtype, inf_comm]
+
+/-- A submodule `M` of dimension `n + d` meets a submodule `L` of codimension at most `d` in a
+subspace containing an `n`-dimensional submodule. -/
+theorem exists_le_inf_finrank_eq [DivisionRing 𝕜] {E : Type*} [AddCommGroup E] [Module 𝕜 E]
+    {L M : Submodule 𝕜 E} {n d : ℕ} (hL : Module.rank 𝕜 (E ⧸ L) ≤ d)
+    (hM : finrank 𝕜 M = n + d) : ∃ N ≤ M ⊓ L, finrank 𝕜 N = n := by
+  rcases Nat.eq_zero_or_pos (n + d) with h | h
+  · exact ⟨⊥, bot_le, by rw [finrank_bot]; omega⟩
+  have : FiniteDimensional 𝕜 M := Module.finite_of_finrank_pos (by omega)
+  -- The preimage of `L` in `M` has codimension at most `d` there, and it is `M ⊓ L`.
+  have hq : finrank 𝕜 (M ⧸ L.comap M.subtype) ≤ d :=
+    Module.finrank_le_of_rank_le (rank_quotient_comap_le_of_le hL M.subtype)
+  have hsum := (L.comap M.subtype).finrank_quotient_add_finrank
+  rw [finrank_comap_subtype, inf_comm] at hsum
+  have : FiniteDimensional 𝕜 ↥(M ⊓ L) := finiteDimensional_inf_left M L
+  obtain ⟨N, hN, hNr⟩ := exists_le_rank_eq (M := M ⊓ L) (k := n) (by
+    rw [← Module.finrank_eq_rank, Nat.cast_le]
+    omega)
+  exact ⟨N, hN, Module.finrank_eq_of_rank_eq hNr⟩
 
 end Submodule
 
