@@ -39,6 +39,9 @@ Lagrange basis `ℓ_x`, and `L_m(ℓ_x) = L_m(ℓ_x ^ 2) > 0`. The ranks follow 
 * `TauCeti.exists_atomic_of_not_posDef`: a positive semidefinite Hankel sequence with a section
   of size `n` that is not positive definite is the moment sequence of fewer than `n` positive
   point masses, and its sections have the ranks given by the number of atoms.
+* `TauCeti.exists_atomic_of_isSolution`: a solution of a linear recurrence of order `r` with a
+  positive semidefinite section of size `r` is the moment sequence of at most `r` positive point
+  masses.
 
 ## References
 
@@ -194,6 +197,19 @@ theorem exists_atomic_of_not_posDef {n : ℕ}
   refine ⟨Z, w, hZr.trans_lt hrn, hw, fun k => congrFun hmk k, fun N => ?_⟩
   rw [hmk]
   exact rank_hankelMatrix_sum_mul_pow hw N
+
+/-- **Atomic representation of a positive semidefinite recursively generated sequence.** If `m`
+solves a linear recurrence `E` of order `r` and the Hankel section of size `r` is positive
+semidefinite, then there are a finite set `s` with at most `r` points and weights `w` positive on
+`s` with `m k = ∑_{x ∈ s} w x * x ^ k` for every `k`, and the section of every size `N` has rank
+`min N |s|`. -/
+theorem exists_atomic_of_isSolution {E : LinearRecurrence ℝ} (hE : E.IsSolution m)
+    (hm : (hankelMatrix m E.order).PosSemidef) :
+    ∃ (s : Finset ℝ) (w : ℝ → ℝ), s.card ≤ E.order ∧ (∀ x ∈ s, 0 < w x) ∧
+      (∀ k, m k = ∑ x ∈ s, w x * x ^ k) ∧ ∀ N, (hankelMatrix m N).rank = min N s.card := by
+  obtain ⟨s, w, hs, h⟩ := exists_atomic_of_not_posDef (posSemidef_hankel_of_isSolution hE hm)
+    (not_posDef_hankelMatrix_of_isSolution hE)
+  exact ⟨s, w, Nat.lt_succ_iff.mp hs, h⟩
 
 /-! ### Checks -/
 

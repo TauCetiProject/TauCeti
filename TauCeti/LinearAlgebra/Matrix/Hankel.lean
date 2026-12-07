@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.LinearRecurrence
 public import Mathlib.Algebra.Polynomial.Degree.Support
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
@@ -54,6 +55,8 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
   value `L_m (p_ξ * p_η)` of the Riesz functional, for the polynomials `p_ξ = ∑_{i<n} ξᵢ Xⁱ`.
 * `TauCeti.hankelDet_eq_zero_of_recurrence`: if `m` satisfies a linear recurrence of order `r`,
   the Hankel determinants of size greater than `r` vanish.
+* `TauCeti.rieszFunctional_charPoly_mul_eq_zero`: the Riesz functional of a solution of a linear
+  recurrence vanishes on the multiples of its characteristic polynomial.
 
 ## References
 
@@ -288,6 +291,18 @@ theorem hankelDet_eq_zero_of_recurrence {m : ℕ → R} {r n : ℕ} (hrn : r < n
   rw [← det_hankelMatrix]
   exact det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors hv (i := ⟨r, hrn⟩)
     (by simpa [hw_eq] using isUnit_one.neg.mem_nonZeroDivisors)
+
+/-- The Riesz functional `L_m` of a solution `m` of a linear recurrence `E` vanishes on the
+multiples of the characteristic polynomial `X ^ r - ∑_{i<r} cᵢ Xⁱ` of `E`: the recurrence
+`m (j + r) = ∑_{i<r} cᵢ m (j + i)` says exactly that `L_m (E.charPoly * X ^ j) = 0`. -/
+theorem rieszFunctional_charPoly_mul_eq_zero {E : LinearRecurrence R} {m : ℕ → R}
+    (hE : E.IsSolution m) (q : R[X]) : rieszFunctional m (E.charPoly * q) = 0 := by
+  induction q using Polynomial.induction_on' with
+  | add p q hp hq => rw [mul_add, map_add, hp, hq, add_zero]
+  | monomial j a =>
+    simp only [LinearRecurrence.charPoly, sub_mul, Finset.sum_mul, monomial_mul_monomial, map_sub,
+      map_sum, rieszFunctional_monomial, add_comm _ j, hE j, Finset.mul_sum]
+    exact sub_eq_zero.mpr (Finset.sum_congr rfl fun i _ => by ring)
 
 end Recurrence
 
