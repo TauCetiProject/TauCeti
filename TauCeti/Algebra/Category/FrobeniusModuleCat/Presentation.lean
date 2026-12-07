@@ -40,29 +40,6 @@ local notation "D" => SkewMonoidAlgebra K (Multiplicative ℤ)
 
 variable {n : ℕ}
 
-private theorem skewLaurentObjAddEquiv_symm_single_natCast_smul
-    (M : Diff) (i : ℕ) (a : K) (x : (skewLaurentEquivalence K).functor.obj M) :
-    M.skewLaurentObjAddEquiv.symm (single (ofAdd (i : ℤ)) a • x) =
-      a • (M.frobenius^[i]) (M.skewLaurentObjAddEquiv.symm x) := by
-  have hpow (j : ℕ) :
-      M.skewLaurentObjAddEquiv.symm ((shiftUnit K : D) ^ j • x) =
-        M.frobenius^[j] (M.skewLaurentObjAddEquiv.symm x) := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      rw [pow_succ', mul_smul, skewLaurentObjAddEquiv_symm_shiftUnit_smul, ih,
-        Function.iterate_succ_apply']
-  have hs : single (ofAdd (i : ℤ)) a = single 1 a * (shiftUnit K : D) ^ i := by
-    rw [← Units.val_pow_eq_pow_val, ← zpow_natCast, coe_shiftUnit_zpow]
-    simp [single_mul_single]
-  rw [hs, mul_smul, skewLaurentObjAddEquiv_symm_single_one_smul, hpow]
-
-private theorem cyclicBasis_apply {M : Diff} {v : M.carrier}
-    (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v) (i : Fin n) :
-    h.basis i = M.frobenius^[i.val] v :=
-  (congrFun h.coe_basis i).trans
-    (congrFun (AddMonoid.End.coe_pow M.carrier M.frobenius.toAddMonoidHom i.val) v)
-
 /-- The monic relation of a cyclic vector, obtained by subtracting the cyclic basis expansion
 of the next iterate from the monomial of degree `n`. -/
 public noncomputable def cyclicOperator
@@ -71,23 +48,6 @@ public noncomputable def cyclicOperator
   SkewPolynomial.monomial n 1 -
     ∑ i : Fin n, SkewPolynomial.monomial (i : ℕ)
       (h.basis.repr (M.frobenius^[n] v) i)
-
-omit [MulSemiringAction (Multiplicative ℤ) K] in
-private theorem coeff_sum_monomial_fin (c : Fin n → K) (j : ℕ) :
-    (∑ i : Fin n, SkewPolynomial.monomial (i : ℕ) (c i) : SkewPolynomial K).coeff j =
-      if hj : j < n then c ⟨j, hj⟩ else 0 := by
-  classical
-  unfold SkewPolynomial.coeff
-  rw [← coeffAddEquiv_apply, _root_.map_sum, Finset.sum_apply']
-  simp only [coeffAddEquiv_apply, SkewPolynomial.monomial_def, coeff_single_apply,
-    ofAdd.injective.eq_iff]
-  split_ifs with hj
-  · rw [Finset.sum_eq_single (⟨j, hj⟩ : Fin n)]
-    · simp
-    · intro b _ hb
-      exact ite_eq_right (fun e ↦ hb (Fin.ext e))
-    · simp
-  · exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right (by have := i.isLt; omega)
 
 /-- The coefficients below the leading term are the negatives of the coordinates of the
 next iterate. At the leading exponent the coefficient is one, and above it they vanish. -/
@@ -98,7 +58,7 @@ public theorem coeff_cyclicOperator
       if hj : j < n then -h.basis.repr (M.frobenius^[n] v) ⟨j, hj⟩
       else if j = n then 1 else 0 := by
   rw [cyclicOperator, SkewPolynomial.coeff_sub, SkewPolynomial.coeff_monomial,
-    coeff_sum_monomial_fin]
+    SkewPolynomial.coeff_sum_monomial_fin]
   by_cases hj : j < n
   · have hn : n ≠ j := by omega
     simp [hj, hn]
@@ -123,7 +83,8 @@ public theorem coeff_cyclicOperator_zero_ne_zero
   have hcoe : (⇑M.frobeniusEquiv : M.carrier → M.carrier) = M.frobenius :=
     funext M.frobeniusEquiv_apply
   have hb (i : Fin n) : h.basis i = M.frobeniusEquiv^[i.val] v := by
-    rw [hcoe, cyclicBasis_apply h]
+    rw [hcoe]
+    exact h.basis_apply i
   rw [coeff_cyclicOperator, dite_eq_left (Nat.pos_of_ne_zero (NeZero.ne n)), ← hcoe,
     neg_ne_zero]
   exact M.frobeniusEquiv.repr_iterate_zero_ne_zero h.basis hb
@@ -137,26 +98,8 @@ public theorem coeff_cyclicOperator_zero_ne_zero
   simp only [cyclicOperator, map_sub, _root_.map_sum, SkewPolynomial.toLaurent_monomial,
     sub_smul, Finset.sum_smul, skewLaurentObjAddEquiv_symm_single_natCast_smul,
     AddEquiv.symm_apply_apply, one_smul, map_zero]
-  simp only [← cyclicBasis_apply h]
-  rw [h.basis.sum_repr, sub_self]
-
-omit [MulSemiringAction (Multiplicative ℤ) K] in
-private theorem sum_single_coeff_of_window (r : D)
-    (hr : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0) :
-    (∑ i : Fin n, single (ofAdd (i.val : ℤ)) (r.coeff (ofAdd (i.val : ℤ)))) = r := by
-  classical
-  let e : Fin n ↪ Multiplicative ℤ :=
-    ⟨fun i ↦ ofAdd (i.val : ℤ), fun _ _ h ↦ Fin.ext (by exact_mod_cast ofAdd.injective h)⟩
-  have hs : r.coeff.support ⊆ Finset.univ.map e := by
-    intro j hj
-    obtain ⟨j, rfl⟩ := ofAdd.surjective j
-    have hj' : ¬ (j < 0 ∨ (n : ℤ) ≤ j) := fun h ↦ Finsupp.mem_support_iff.mp hj (hr j h)
-    exact Finset.mem_map.mpr ⟨⟨j.toNat, by omega⟩, Finset.mem_univ _,
-      congrArg ofAdd (Int.toNat_of_nonneg (by omega))⟩
-  calc
-    _ = ∑ j ∈ Finset.univ.map e, single j (r.coeff j) := (Finset.sum_map _ _ _).symm
-    _ = r.coeff.sum single := (Finsupp.sum_of_support_subset _ hs _ (fun j _ ↦ single_zero j)).symm
-    _ = r := sum_coeff_single r
+  exact sub_eq_zero.mpr (by
+    simpa only [h.basis_apply] using! (h.basis.sum_repr (M.frobenius^[n] v)).symm)
 
 private theorem eq_zero_of_smul_cyclicVector_of_window
     {M : Diff} {v : M.carrier}
@@ -166,10 +109,12 @@ private theorem eq_zero_of_smul_cyclicVector_of_window
   have he := congrArg M.skewLaurentObjAddEquiv.symm hz
   rw [← sum_single_coeff_of_window r hr] at he
   simp only [Finset.sum_smul, _root_.map_sum, skewLaurentObjAddEquiv_symm_single_natCast_smul,
-    AddEquiv.symm_apply_apply, ← cyclicBasis_apply h, map_zero] at he
+    AddEquiv.symm_apply_apply, map_zero] at he
+  have he' : ∑ i : Fin n, r.coeff (ofAdd (i.val : ℤ)) • h.basis i = 0 := by
+    simpa only [h.basis_apply] using! he
   have hc (i : Fin n) : r.coeff (ofAdd (i.val : ℤ)) = 0 := by
     simpa only [h.basis.repr_sum_self, map_zero, Finsupp.zero_apply] using
-      congrArg (fun x ↦ h.basis.repr x i) he
+      congrArg (fun x ↦ h.basis.repr x i) he'
   rw [← sum_single_coeff_of_window r hr]
   simp only [hc, single_zero, Finset.sum_const_zero]
 
@@ -188,7 +133,7 @@ private theorem coeff_toLaurent_cyclicOperator_eq_zero
   rcases hi with hi | hi
   · exact SkewPolynomial.coeff_toLaurent_eq_zero_of_neg _ hi
   · have hi' : n < i.toNat := by omega
-    rw [← Int.toNat_of_nonneg (by omega : 0 ≤ i), SkewPolynomial.coeff_toLaurent_natCast]
+    rw [SkewPolynomial.coeff_toLaurent_of_nonneg _ (by omega)]
     exact coeff_cyclicOperator_eq_zero_of_lt h hi'
 
 /-- The monic skew polynomial of degree `n` killing a given cyclic vector is unique. -/
@@ -203,13 +148,13 @@ public theorem eq_cyclicOperator_of_monic
   · intro j hj
     rw [coeff_sub, Finsupp.sub_apply]
     rcases hj with hj | hj
-    · simp [SkewPolynomial.coeff_toLaurent_eq_zero_of_neg _ hj]
-    · have hnj : n ≤ j.toNat := by omega
-      rw [← Int.toNat_of_nonneg (by omega : 0 ≤ j),
-        SkewPolynomial.coeff_toLaurent_natCast, SkewPolynomial.coeff_toLaurent_natCast]
-      rcases hnj.eq_or_lt with he | he
-      · simp [← he, hmonic]
-      · simp [hdeg _ he, coeff_cyclicOperator_eq_zero_of_lt h he]
+    · rw [SkewPolynomial.coeff_toLaurent_eq_zero_of_neg _ hj,
+        coeff_toLaurent_cyclicOperator_eq_zero h (Or.inl hj), sub_self]
+    · rcases hj.eq_or_lt with he | he
+      · rw [← he, SkewPolynomial.coeff_toLaurent_natCast, SkewPolynomial.coeff_toLaurent_natCast,
+          hmonic, coeff_cyclicOperator_self, sub_self]
+      · rw [SkewPolynomial.coeff_toLaurent_of_nonneg _ (by omega), hdeg _ (by omega),
+          coeff_toLaurent_cyclicOperator_eq_zero h (Or.inr he), sub_self]
   · rw [sub_smul, hP, cyclicOperator_smul_eq_zero, sub_self]
 
 /-- The operators killing a cyclic vector form the principal left ideal generated by its
@@ -258,9 +203,8 @@ private theorem surjective_toSpanSingleton_cyclicVector
   refine ⟨∑ i : Fin n, single (ofAdd (i.val : ℤ)) (h.basis.repr y' i), ?_⟩
   apply M.skewLaurentObjAddEquiv.symm.injective
   simp only [LinearMap.toSpanSingleton_apply, _root_.map_sum,
-    skewLaurentObjAddEquiv_symm_single_natCast_smul, AddEquiv.symm_apply_apply,
-    ← cyclicBasis_apply h]
-  exact h.basis.sum_repr y'
+    skewLaurentObjAddEquiv_symm_single_natCast_smul, AddEquiv.symm_apply_apply]
+  simpa only [h.basis_apply] using! h.basis.sum_repr y'
 
 /-- The quotient by the cyclic relation is isomorphic to the module over skew Laurent
 operators. The quotient class of an operator maps to its value on the chosen cyclic vector. -/

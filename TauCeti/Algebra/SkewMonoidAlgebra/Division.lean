@@ -21,6 +21,25 @@ open Multiplicative
 
 namespace SkewMonoidAlgebra
 
+/-- A Laurent operator supported in `[0,n)` is the sum of its monomials in that range. -/
+public theorem sum_single_coeff_of_window {R : Type*} [AddCommMonoid R] {n : ℕ}
+    (r : SkewMonoidAlgebra R (Multiplicative ℤ))
+    (hr : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0) :
+    (∑ i : Fin n, single (ofAdd (i.val : ℤ)) (r.coeff (ofAdd (i.val : ℤ)))) = r := by
+  classical
+  let e : Fin n ↪ Multiplicative ℤ :=
+    ⟨fun i ↦ ofAdd (i.val : ℤ), fun _ _ h ↦ Fin.ext (by exact_mod_cast ofAdd.injective h)⟩
+  have hs : r.coeff.support ⊆ Finset.univ.map e := by
+    intro j hj
+    obtain ⟨j, rfl⟩ := ofAdd.surjective j
+    have hj' : ¬ (j < 0 ∨ (n : ℤ) ≤ j) := fun h ↦ Finsupp.mem_support_iff.mp hj (hr j h)
+    exact Finset.mem_map.mpr ⟨⟨j.toNat, by omega⟩, Finset.mem_univ _,
+      congrArg ofAdd (Int.toNat_of_nonneg (by omega))⟩
+  calc
+    _ = ∑ j ∈ Finset.univ.map e, single j (r.coeff j) := (Finset.sum_map _ _ _).symm
+    _ = r.coeff.sum single := (Finsupp.sum_of_support_subset _ hs _ (fun j _ ↦ single_zero j)).symm
+    _ = r := sum_coeff_single r
+
 variable {R : Type*} [Ring R] [MulSemiringAction (Multiplicative ℤ) R]
 
 local notation "D" => SkewMonoidAlgebra R (Multiplicative ℤ)
