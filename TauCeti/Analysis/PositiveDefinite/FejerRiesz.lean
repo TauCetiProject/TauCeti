@@ -39,11 +39,12 @@ is real and positive. Here `0 < q.coeff 0` is the order of the `ComplexOrder` sc
 We work with the polynomial `P = ∑ k, a k X ^ (k + n)`, so that `p z = conj z ^ n * P z` on the
 circle. Since `p` is real there, `P` equals its conjugate reflection `X ^ (2 n) * conj P (1 / X)`,
 so its nonzero roots come in pairs `ζ`, `(conj ζ)⁻¹`. A root on the circle has multiplicity at
-least two, since otherwise `p` changes sign along the circle there. Existence goes by induction on
-`n`: divide out `(X - C η) * (X - C (conj η)⁻¹)` for a root `η` with `1 ≤ ‖η‖`, which divides `p` by
+least two, since `p` has a minimum there. Existence goes by induction on `n`: divide out
+`(X - C η) * (X - C (conj η)⁻¹)` for a root `η` with `1 ≤ ‖η‖`, which divides `p` by
 `‖z - η‖ ^ 2` on the circle, and multiply the outer factor of the quotient by `X - C η`.
-Uniqueness goes by induction too: the product of `q` and its conjugate reflection is determined
-by `‖q‖ ^ 2` on the circle, and two outer factors share each root, which can then be divided out.
+For uniqueness, `‖q‖ ^ 2` on the circle determines the product of `q` and its conjugate
+reflection. Its root multiplicities determine those of an outer factor `q`, so two outer factors
+have the same roots and differ by a constant factor.
 
 ## References
 
@@ -115,7 +116,7 @@ private lemma nonneg_of_forall_ne {n : ℕ} {P : ℂ[X]} (η : ℂ)
   exact hcl.closure_subset_iff.2 hsub (dense_compl_singleton z z)
 
 /-- A root `ζ` on the circle of a polynomial `P` with `conj z ^ n * P z ≥ 0` on the circle is
-a root of `P /ₘ (X - C ζ)`: the twisted values would change sign at `ζ` otherwise. -/
+a root of `P /ₘ (X - C ζ)`. -/
 private lemma eval_divByMonic_eq_zero {n : ℕ} {P : ℂ[X]} (ζ : Circle)
     (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) (hroot : P.eval (ζ : ℂ) = 0) :
     (P /ₘ (X - C (ζ : ℂ))).eval (ζ : ℂ) = 0 := by
