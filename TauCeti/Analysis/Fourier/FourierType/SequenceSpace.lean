@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Fourier.FourierType.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
@@ -53,7 +54,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Set Finset
-open scoped ENNReal NNReal FourierTransform
+open scoped ENNReal NNReal FourierTransform Function
 
 namespace TauCeti
 
@@ -117,28 +118,28 @@ theorem FourierBound.lp [Countable ι] (hpr : p ≤ r) (hrq : r ≤ q) (hq : q �
 
 section Necessity
 
-/-- If `a N ^ s ≤ K N ^ t` for every natural number `N`, where `t < s`, `a ≠ 0` and `K < ∞`, we
-have a contradiction, since `N ^ (s - t)` is unbounded. -/
-private theorem false_of_forall_mul_natCast_rpow_le {s t : ℝ} (hts : t < s) {a K : ℝ≥0∞}
-    (ha : a ≠ 0) (hK : K ≠ ∞) (h : ∀ N : ℕ, a * (N : ℝ≥0∞) ^ s ≤ K * (N : ℝ≥0∞) ^ t) :
-    False := by
+/-- If `a N ^ s ≤ K N ^ t` for every natural number `N`, where `0 < s`, `t < s`, `a ≠ 0` and
+`K < ∞`, we have a contradiction. This passes to real numbers and applies
+`Real.le_of_forall_natCast_rpow_le_mul_rpow`. -/
+private theorem false_of_forall_mul_natCast_rpow_le {s t : ℝ} (hs : 0 < s) (hts : t < s)
+    {a K : ℝ≥0∞} (ha : a ≠ 0) (hK : K ≠ ∞)
+    (h : ∀ N : ℕ, a * (N : ℝ≥0∞) ^ s ≤ K * (N : ℝ≥0∞) ^ t) : False := by
   -- Replace `a` by the finite nonzero `min a 1`, and pass to real numbers.
   set b := (min a 1).toReal
   have hb : 0 < b := ENNReal.toReal_pos (by simpa using ha)
     ((min_le_right a 1).trans_lt ENNReal.one_lt_top).ne
-  have key (N : ℕ) (hN : 1 ≤ N) : b * (N : ℝ) ^ (s - t) ≤ K.toReal := by
-    have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
-    have hNt : (N : ℝ≥0∞) ^ t ≠ ∞ :=
-      ENNReal.rpow_ne_top_of_ne_zero (by exact_mod_cast hN0.ne') (ENNReal.natCast_ne_top N)
-    have h1 := ENNReal.toReal_mono (ENNReal.mul_ne_top hK hNt)
-      ((mul_le_mul_left (min_le_left a 1) _).trans (h N))
-    simp only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_natCast] at h1
-    rw [Real.rpow_sub hN0, ← mul_div_assoc, div_le_iff₀ (Real.rpow_pos_of_pos hN0 t)]
-    exact h1
-  have hlim : Tendsto (fun N : ℕ ↦ b * (N : ℝ) ^ (s - t)) atTop atTop :=
-    ((tendsto_rpow_atTop (sub_pos.2 hts)).comp tendsto_natCast_atTop_atTop).const_mul_atTop hb
-  obtain ⟨N, hN, hK'⟩ := ((eventually_ge_atTop 1).and (hlim.eventually_gt_atTop K.toReal)).exists
-  exact (key N hN).not_gt hK'
+  refine hts.not_ge (Real.le_of_forall_natCast_rpow_le_mul_rpow (C := K.toReal / b) fun N ↦ ?_)
+  rcases N.eq_zero_or_pos with rfl | hN
+  · rw [Nat.cast_zero, Real.zero_rpow hs.ne']
+    exact mul_nonneg (div_nonneg ENNReal.toReal_nonneg hb.le) (Real.rpow_nonneg le_rfl t)
+  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
+  have hNt : (N : ℝ≥0∞) ^ t ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_ne_zero (by exact_mod_cast hN0.ne') (ENNReal.natCast_ne_top N)
+  have h1 := ENNReal.toReal_mono (ENNReal.mul_ne_top hK hNt)
+    ((mul_le_mul_left (min_le_left a 1) _).trans (h N))
+  simp only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_natCast] at h1
+  rw [div_mul_eq_mul_div, le_div_iff₀ hb]
+  linarith
 
 /-- The Fourier transform of `𝟙_{B(0, 1)}` does not vanish at the origin, where it is
 `|B(0, 1)|`. -/
@@ -152,27 +153,28 @@ private theorem fourier_indicator_ball_apply_zero_ne_zero :
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 /-- For a unit vector `w`, the balls of radius `R` centred at the points `3 n R w`, `n ∈ ℕ`, are
 pairwise disjoint. -/
-private theorem notMem_ball_smul_of_mem_ball_smul {w : V} (hw : ‖w‖ = 1) {R : ℝ} (hR : 0 < R)
-    {m n : ℕ} (hmn : m ≠ n) {x : V} (hm : x ∈ Metric.ball ((3 * m * R : ℝ) • w) R) :
-    x ∉ Metric.ball ((3 * n * R : ℝ) • w) R := by
-  intro hn
+private theorem pairwise_disjoint_ball_smul {w : V} (hw : ‖w‖ = 1) {R : ℝ} (hR : 0 < R) :
+    Pairwise (Disjoint on fun n : ℕ ↦ Metric.ball ((3 * n * R : ℝ) • w) R) := by
+  intro m n hmn
   have h1 : (1 : ℝ) ≤ |(m : ℝ) - n| := by
     have := Int.one_le_abs (sub_ne_zero.2 (by exact_mod_cast hmn : (m : ℤ) ≠ n))
     exact_mod_cast this
-  have h2 : dist ((3 * m * R : ℝ) • w) ((3 * n * R : ℝ) • w) = 3 * R * |(m : ℝ) - n| := by
-    rw [dist_eq_norm, ← sub_smul, norm_smul, hw, mul_one, Real.norm_eq_abs,
-      show 3 * (m : ℝ) * R - 3 * n * R = 3 * R * (m - n) by ring, abs_mul,
-      abs_of_pos (by positivity)]
-  have h3 := dist_triangle_left ((3 * m * R : ℝ) • w) ((3 * n * R : ℝ) • w) x
-  rw [Metric.mem_ball] at hm hn
+  refine Metric.ball_disjoint_ball ?_
+  rw [dist_eq_norm, ← sub_smul, norm_smul, hw, mul_one, Real.norm_eq_abs,
+    show 3 * (m : ℝ) * R - 3 * n * R = 3 * R * (m - n) by ring, abs_mul,
+    abs_of_pos (by positivity)]
   nlinarith
+
+/-- The indicator of a ball with a constant value is integrable. -/
+private theorem integrable_indicator_ball {E : Type*} [NormedAddCommGroup E] (c : V) (R : ℝ)
+    (v : E) : Integrable ((Metric.ball c R).indicator fun _ ↦ v) :=
+  (integrableOn_const measure_ball_lt_top.ne).integrable_indicator measurableSet_ball
 
 /-- The `L^q` norm of the Fourier transform of `𝟙_{B(0, 1)}` is not zero. -/
 private theorem eLpNorm_fourier_indicator_ball_ne_zero :
     eLpNorm (𝓕 ((Metric.ball (0 : V) 1).indicator fun _ ↦ (1 : ℂ))) q volume ≠ 0 := by
   have hc : Continuous (𝓕 ((Metric.ball (0 : V) 1).indicator fun _ ↦ (1 : ℂ))) :=
-    ((integrableOn_const measure_ball_lt_top.ne).integrable_indicator
-      measurableSet_ball).continuous_fourier
+    (integrable_indicator_ball 0 1 (1 : ℂ)).continuous_fourier
   rw [Ne, eLpNorm_eq_zero_iff (zero_lt_one.trans_le Fact.out).ne']
   exact fun h ↦ fourier_indicator_ball_apply_zero_ne_zero
     (congrFun ((hc.ae_eq_iff_eq volume continuous_zero).1 h) 0)
@@ -252,7 +254,14 @@ section Translates
 /-- `N` coordinates carrying the indicators of the disjoint unit balls centred at `3 n w`, with
 value `v`. Here `g` enumerates the coordinates used. -/
 private def translateTest (g : ℕ ↪ ι) (w : V) (v : X) (i : ι) : V → X :=
-  (Metric.ball ((3 * Function.invFun g i * 1 : ℝ) • w) 1).indicator fun _ ↦ v
+  (Metric.ball ((3 * Function.invFun g i : ℝ) • w) 1).indicator fun _ ↦ v
+
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [NormedSpace ℂ X]
+  [CompleteSpace X] in
+/-- The coordinate `g n` carries the indicator of the ball centred at `3 n w`. -/
+private theorem translateTest_apply (g : ℕ ↪ ι) (w : V) (v : X) (n : ℕ) :
+    translateTest g w v (g n) = (Metric.ball ((3 * n : ℝ) • w) 1).indicator fun _ ↦ v := by
+  rw [translateTest, Function.leftInverse_invFun g.injective n]
 
 /-- `‖𝓕 (translateTest g w v i) ξ‖ = ‖𝓕 𝟙_{B(0, 1)} ξ‖` for a unit vector `v`. -/
 private theorem norm_fourier_translateTest (g : ℕ ↪ ι) (w : V) {v : X} (hv : ‖v‖ = 1) (i : ι)
@@ -261,7 +270,7 @@ private theorem norm_fourier_translateTest (g : ℕ ↪ ι) (w : V) {v : X} (hv 
   classical
   have : translateTest g w v i = fun x ↦
       (Metric.ball (0 : V) 1).indicator (fun _ ↦ (1 : ℂ))
-        (x - (3 * Function.invFun g i * 1 : ℝ) • w) • v := by
+        (x - (3 * Function.invFun g i : ℝ) • w) • v := by
     funext x
     simp only [translateTest, Set.indicator_apply, Metric.mem_ball, dist_eq_norm, sub_zero,
       ite_smul, one_smul, zero_smul]
@@ -274,14 +283,14 @@ private theorem eLpNorm_sumSingle_translateTest_le [DecidableEq ι] (g : ℕ ↪
     (hw : ‖w‖ = 1) {v : X} (hv : ‖v‖ = 1) (N : ℕ) :
     eLpNorm (sumSingle r ((Finset.range N).map g) (translateTest g w v)) p volume ≤
       (N : ℝ≥0∞) ^ p.toReal⁻¹ * volume (Metric.ball (0 : V) 1) ^ p.toReal⁻¹ := by
-  set U := ⋃ n ∈ Finset.range N, Metric.ball ((3 * n * 1 : ℝ) • w) 1
-  have hz (i : ι) : Integrable (translateTest g w v i) :=
-    (integrableOn_const measure_ball_lt_top.ne).integrable_indicator measurableSet_ball
-  have hκ (n : ℕ) : Function.invFun g (g n) = n := Function.leftInverse_invFun g.injective n
+  set U := ⋃ n ∈ Finset.range N, Metric.ball ((3 * n : ℝ) • w) 1
+  have hz (i : ι) : Integrable (translateTest g w v i) := integrable_indicator_ball _ _ v
+  have hd : Pairwise (Disjoint on fun n : ℕ ↦ Metric.ball ((3 * n : ℝ) • w) 1) := by
+    simpa only [mul_one] using pairwise_disjoint_ball_smul hw one_pos
   have hnorm (x : V) : ‖sumSingle r ((Finset.range N).map g) (translateTest g w v) x‖ ≤
       U.indicator (fun _ ↦ (1 : ℝ)) x := by
     by_cases hx : x ∈ U
-    · obtain ⟨n, hn, hxn⟩ : ∃ n ∈ Finset.range N, x ∈ Metric.ball ((3 * n * 1 : ℝ) • w) 1 := by
+    · obtain ⟨n, hn, hxn⟩ : ∃ n ∈ Finset.range N, x ∈ Metric.ball ((3 * n : ℝ) • w) 1 := by
         simpa [U] using hx
       -- Only the coordinate `g n` is nonzero at `x`.
       have hF : sumSingle r ((Finset.range N).map g) (translateTest g w v) x =
@@ -290,18 +299,18 @@ private theorem eLpNorm_sumSingle_translateTest_le [DecidableEq ι] (g : ℕ ↪
           fun i hi hin ↦ ?_).symm
         obtain ⟨m, -, rfl⟩ := Finset.mem_map.1 hi
         have hmn : n ≠ m := fun e ↦ hin (by simp [e])
-        rw [translateTest, hκ, Set.indicator_of_notMem
-          (notMem_ball_smul_of_mem_ball_smul hw one_pos hmn hxn), lp.single_zero]
+        rw [translateTest_apply, Set.indicator_of_notMem (Set.disjoint_left.1 (hd hmn) hxn),
+          lp.single_zero]
       rw [hF, Set.indicator_of_mem hx]
       simpa using norm_sumSingle_le (r := r) (S := {g n}) zero_le_one fun i hi ↦ by
-        rw [Finset.mem_singleton.1 hi, translateTest, hκ, Set.indicator_of_mem hxn, hv]
+        rw [Finset.mem_singleton.1 hi, translateTest_apply, Set.indicator_of_mem hxn, hv]
     · rw [Set.indicator_of_notMem hx]
       refine (norm_sumSingle_le le_rfl fun i hi ↦ ?_).trans_eq (mul_zero _)
       obtain ⟨m, hm, rfl⟩ := Finset.mem_map.1 hi
-      have hxm : x ∉ Metric.ball ((3 * m * 1 : ℝ) • w) 1 := fun h ↦ hx <| by
+      have hxm : x ∉ Metric.ball ((3 * m : ℝ) • w) 1 := fun h ↦ hx <| by
         simp only [U, Set.mem_iUnion]
         exact ⟨m, hm, h⟩
-      rw [translateTest, hκ, Set.indicator_of_notMem hxm, norm_zero]
+      rw [translateTest_apply, Set.indicator_of_notMem hxm, norm_zero]
   have hU : MeasurableSet U := Finset.measurableSet_biUnion _ fun _ _ ↦ measurableSet_ball
   calc _ ≤ eLpNorm (U.indicator fun _ ↦ (1 : ℝ)) p volume :=
         eLpNorm_mono_real (integrable_sumSingle _ hz).aestronglyMeasurable hnorm
@@ -310,20 +319,23 @@ private theorem eLpNorm_sumSingle_translateTest_le [DecidableEq ι] (g : ℕ ↪
     _ ≤ ((N : ℝ≥0∞) * volume (Metric.ball (0 : V) 1)) ^ p.toReal⁻¹ := by
         rw [eNorm_one, one_mul, one_div]
         gcongr
-        calc _ ≤ ∑ n ∈ Finset.range N, volume (Metric.ball ((3 * n * 1 : ℝ) • w) 1) :=
+        calc _ ≤ ∑ n ∈ Finset.range N, volume (Metric.ball ((3 * n : ℝ) • w) 1) :=
               measure_biUnion_finset_le _ _
           _ = _ := by simp [Measure.addHaar_ball_center]
     _ = _ := ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
 
 end Translates
 
-/-- **`ℓʳ` has no Fourier bound at `(p, q)` for `r < p`.** Test on `N` disjoint translates of
-`𝟙_{B(0, 1)}`, placed in `N` different coordinates: the `Lᵖ` norm grows like `N ^ (1 / p)`, while
-the `L^q` norm of the Fourier transform grows like `N ^ (1 / r)`. -/
+/-- **`ℓʳ` has no Fourier bound at `(p, q)` for `r < p`.** For a nonzero Banach space `X`, a nonzero
+space `V` and an infinite index type `ι`, if `r < p`, then `ℓʳ(ι; X)` has no Fourier bound at
+`(p, q)`. -/
 theorem not_fourierBound_lp_of_lt [Nontrivial X] [Nontrivial V] [Infinite ι] (hrp : r < p) :
     ¬ FourierBound (_root_.lp (fun _ : ι ↦ X) r) V p q A := by
   classical
   intro h
+  -- Test on `N` disjoint translates of `𝟙_{B(0, 1)}`, placed in `N` different coordinates: the
+  -- `Lᵖ` norm grows like `N ^ (1 / p)`, while the `L^q` norm of the Fourier transform grows like
+  -- `N ^ (1 / r)`.
   have hr0 : 0 < r.toReal :=
     ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hrp.ne_top
   obtain ⟨v, hv⟩ := exists_norm_eq X zero_le_one
@@ -331,10 +343,10 @@ theorem not_fourierBound_lp_of_lt [Nontrivial X] [Nontrivial V] [Infinite ι] (h
   let g : ℕ ↪ ι := Infinite.natEmbedding ι
   let φ : V → ℂ := (Metric.ball (0 : V) 1).indicator fun _ ↦ 1
   let F (N : ℕ) := sumSingle r ((Finset.range N).map g) (translateTest g w v)
-  have hz (i : ι) : Integrable (translateTest g w v i) :=
-    (integrableOn_const measure_ball_lt_top.ne).integrable_indicator measurableSet_ball
+  have hz (i : ι) : Integrable (translateTest g w v i) := integrable_indicator_ball _ _ v
   have hFp (N : ℕ) := eLpNorm_sumSingle_translateTest_le (r := r) (p := p) g hw hv N
-  refine false_of_forall_mul_natCast_rpow_le (s := r.toReal⁻¹) (t := p.toReal⁻¹) ?_
+  refine false_of_forall_mul_natCast_rpow_le (s := r.toReal⁻¹) (t := p.toReal⁻¹)
+    (inv_pos.2 hr0) ?_
     (eLpNorm_fourier_indicator_ball_ne_zero (V := V) (q := q))
     (K := A * volume (Metric.ball (0 : V) 1) ^ p.toReal⁻¹) ?_ fun N ↦ ?_
   · rcases eq_or_ne p ∞ with rfl | hp
@@ -342,8 +354,7 @@ theorem not_fourierBound_lp_of_lt [Nontrivial X] [Nontrivial V] [Infinite ι] (h
     · exact inv_strictAnti₀ hr0 ((ENNReal.toReal_lt_toReal hrp.ne_top hp).2 hrp)
   · exact ENNReal.mul_ne_top ENNReal.coe_ne_top
       (ENNReal.rpow_ne_top_of_nonneg (by positivity) measure_ball_lt_top.ne)
-  have hFφ : Continuous (𝓕 φ) := ((integrableOn_const measure_ball_lt_top.ne).integrable_indicator
-    measurableSet_ball).continuous_fourier
+  have hFφ : Continuous (𝓕 φ) := (integrable_indicator_ball 0 1 (1 : ℂ)).continuous_fourier
   calc eLpNorm (𝓕 φ) q volume * (N : ℝ≥0∞) ^ r.toReal⁻¹
       = eLpNorm (((N : ℝ) ^ r.toReal⁻¹) • 𝓕 φ) q volume := by
         rw [eLpNorm_const_smul, mul_comm, Real.eNorm_eq_ofReal (by positivity),
@@ -375,6 +386,18 @@ the coordinates used. -/
 private def modulationTest (g : ℕ ↪ ι) (δ : ℝ) (w : V) (φ : V → ℂ) (v : X) (i : ι) : V → X :=
   fun x ↦ 𝐞 (inner ℝ x ((3 * Function.invFun g i * δ : ℝ) • w)) • (φ x • v)
 
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [CompleteSpace X] in
+/-- The coordinate `g n` carries `φ • v` modulated by the frequency `3 n δ w`. -/
+private theorem modulationTest_apply (g : ℕ ↪ ι) (δ : ℝ) (w : V) (φ : V → ℂ) (v : X) (n : ℕ) :
+    modulationTest g δ w φ v (g n) = fun x ↦ 𝐞 (inner ℝ x ((3 * n * δ : ℝ) • w)) • (φ x • v) := by
+  unfold modulationTest
+  rw [Function.leftInverse_invFun g.injective n]
+
+omit [CompleteSpace X] in
+private theorem integrable_modulationTest (g : ℕ ↪ ι) (δ : ℝ) (w : V) {φ : V → ℂ}
+    (hφ : Integrable φ) (v : X) (i : ι) : Integrable (modulationTest g δ w φ v i) :=
+  (hφ.smul_const v).fourierChar_smul (by fun_prop)
+
 /-- If `‖𝓕 φ‖ > m` on `B(0, δ)`, then the Fourier transform of `N` coordinates modulated by
 frequencies `3 n δ w` has `L^q` norm at least `m (N |B(0, δ)|) ^ (1 / q)`, since the balls
 `B(3 n δ w, δ)` are disjoint. -/
@@ -386,9 +409,7 @@ private theorem le_eLpNorm_fourier_sumSingle_modulationTest [DecidableEq ι] (hq
       eLpNorm (𝓕 (sumSingle r ((Finset.range N).map g) (modulationTest g δ w φ v))) q volume := by
   set d : ℕ → V := fun n ↦ (3 * n * δ : ℝ) • w
   set U := ⋃ n ∈ Finset.range N, Metric.ball (d n) δ
-  have hκ (n : ℕ) : Function.invFun g (g n) = n := Function.leftInverse_invFun g.injective n
-  have hz (i : ι) : Integrable (modulationTest g δ w φ v i) :=
-    (hφ.smul_const v).fourierChar_smul (by fun_prop)
+  have hz := integrable_modulationTest g δ w hφ v
   -- On `B(d n, δ)` the coordinate `g n` of the Fourier transform has norm at least `m`.
   have hlow (ξ : V) : U.indicator (fun _ ↦ m) ξ ≤
       ‖𝓕 (sumSingle r ((Finset.range N).map g) (modulationTest g δ w φ v)) ξ‖ := by
@@ -401,17 +422,15 @@ private theorem le_eLpNorm_fourier_sumSingle_modulationTest [DecidableEq ι] (hq
       calc m ≤ ‖𝓕 φ (ξ - d n)‖ := (hball hξ').le
         _ = ‖𝓕 (sumSingle r ((Finset.range N).map g) (modulationTest g δ w φ v)) ξ (g n)‖ := by
           have hmod : modulationTest g δ w φ v (g n) =
-              fun x ↦ 𝐞 (inner ℝ x (d n)) • (φ x • v) := by
-            unfold modulationTest
-            rw [hκ]
+              fun x ↦ 𝐞 (inner ℝ x (d n)) • (φ x • v) :=
+            modulationTest_apply g δ w φ v n
           rw [fourier_sumSingle_apply hz (Finset.mem_map_of_mem g hn), hmod,
             fourier_fourierChar_smul, fourier_smul_const, norm_smul, hv, mul_one]
         _ ≤ _ := lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' _ _
     · rw [Set.indicator_of_notMem hξ]
       exact norm_nonneg _
   have hd : (Set.univ : Set ℕ).PairwiseDisjoint fun n ↦ Metric.ball (d n) δ :=
-    fun _ _ _ _ hmn ↦ Set.disjoint_left.2 fun _ hx ↦
-      notMem_ball_smul_of_mem_ball_smul hw hδ hmn hx
+    fun _ _ _ _ hmn ↦ pairwise_disjoint_ball_smul hw hδ hmn
   have hU : MeasurableSet U := Finset.measurableSet_biUnion _ fun _ _ ↦ measurableSet_ball
   calc _ = ‖m‖ₑ * volume U ^ (1 / q.toReal) := by
         rw [measure_biUnion_finset (hd.subset (Set.subset_univ _)) fun _ _ ↦ measurableSet_ball]
@@ -432,8 +451,7 @@ private theorem eLpNorm_sumSingle_modulationTest_le [DecidableEq ι] (g : ℕ �
     {φ : V → ℂ} (hφ : Integrable φ) {v : X} (hv : ‖v‖ = 1) (N : ℕ) :
     eLpNorm (sumSingle r ((Finset.range N).map g) (modulationTest g δ w φ v)) p volume ≤
       (N : ℝ≥0∞) ^ r.toReal⁻¹ * eLpNorm φ p volume := by
-  have hz (i : ι) : Integrable (modulationTest g δ w φ v i) :=
-    (hφ.smul_const v).fourierChar_smul (by fun_prop)
+  have hz := integrable_modulationTest g δ w hφ v
   calc _ ≤ eLpNorm (((N : ℝ) ^ r.toReal⁻¹) • φ) p volume :=
         eLpNorm_mono (integrable_sumSingle _ hz).aestronglyMeasurable fun x ↦ by
           rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg (by positivity)]
@@ -449,13 +467,16 @@ private theorem eLpNorm_sumSingle_modulationTest_le [DecidableEq ι] (g : ℕ �
 
 end Modulations
 
-/-- **`ℓʳ` has no Fourier bound at `(p, q)` for `q < r`.** Test on `𝟙_{B(0, 1)}` modulated by `N`
-well-separated frequencies, placed in `N` different coordinates: the `Lᵖ` norm grows like
-`N ^ (1 / r)`, while the `L^q` norm of the Fourier transform grows like `N ^ (1 / q)`. -/
+/-- **`ℓʳ` has no Fourier bound at `(p, q)` for `q < r`.** For a nonzero Banach space `X`, a nonzero
+space `V` and an infinite index type `ι`, if `q < r`, then `ℓʳ(ι; X)` has no Fourier bound at
+`(p, q)`. -/
 theorem not_fourierBound_lp_of_gt [Nontrivial X] [Nontrivial V] [Infinite ι] (hqr : q < r) :
     ¬ FourierBound (_root_.lp (fun _ : ι ↦ X) r) V p q A := by
   classical
   intro h
+  -- Test on `𝟙_{B(0, 1)}` modulated by `N` well-separated frequencies, placed in `N` different
+  -- coordinates: the `Lᵖ` norm grows like `N ^ (1 / r)`, while the `L^q` norm of the Fourier
+  -- transform grows like `N ^ (1 / q)`.
   have hq0 : 0 < q.toReal :=
     ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hqr.ne_top
   obtain ⟨v, hv⟩ := exists_norm_eq X zero_le_one
@@ -463,20 +484,19 @@ theorem not_fourierBound_lp_of_gt [Nontrivial X] [Nontrivial V] [Infinite ι] (h
   let g : ℕ ↪ ι := Infinite.natEmbedding ι
   -- The Fourier transform of `φ = 𝟙_{B(0, 1)}` has norm greater than `m > 0` on a ball `B(0, δ)`.
   let φ : V → ℂ := (Metric.ball (0 : V) 1).indicator fun _ ↦ 1
-  have hφ : Integrable φ :=
-    (integrableOn_const measure_ball_lt_top.ne).integrable_indicator measurableSet_ball
+  have hφ : Integrable φ := integrable_indicator_ball 0 1 1
   have hφ0 : 0 < ‖𝓕 φ 0‖ := norm_pos_iff.2 fourier_indicator_ball_apply_zero_ne_zero
   obtain ⟨δ, hδ, hball⟩ : ∃ δ > 0, Metric.ball (0 : V) δ ⊆ {ξ | ‖𝓕 φ 0‖ / 2 < ‖𝓕 φ ξ‖} :=
     Metric.isOpen_iff.1 (isOpen_lt continuous_const hφ.continuous_fourier.norm) 0
       (half_lt_self hφ0)
   let F (N : ℕ) := sumSingle r ((Finset.range N).map g) (modulationTest g δ w φ v)
-  have hz (i : ι) : Integrable (modulationTest g δ w φ v i) :=
-    (hφ.smul_const v).fourierChar_smul (by fun_prop)
+  have hz := integrable_modulationTest g δ w hφ v
   have hφp : eLpNorm φ p volume ≠ ∞ :=
     (memLp_indicator_const p measurableSet_ball.nullMeasurableSet (1 : ℂ)
       (Or.inr measure_ball_lt_top.ne)).ne
   have hFp (N : ℕ) := eLpNorm_sumSingle_modulationTest_le (r := r) (p := p) g δ w hφ hv N
-  refine false_of_forall_mul_natCast_rpow_le (s := q.toReal⁻¹) (t := r.toReal⁻¹) ?_
+  refine false_of_forall_mul_natCast_rpow_le (s := q.toReal⁻¹) (t := r.toReal⁻¹)
+    (inv_pos.2 hq0) ?_
     (a := ‖‖𝓕 φ 0‖ / 2‖ₑ * volume (Metric.ball (0 : V) δ) ^ q.toReal⁻¹) ?_
     (K := A * eLpNorm φ p volume) (ENNReal.mul_ne_top ENNReal.coe_ne_top hφp) fun N ↦ ?_
   · rcases eq_or_ne r ∞ with rfl | hr
@@ -501,8 +521,8 @@ end Necessity
 /-! ### Fourier type of `ℓʳ` -/
 
 /-- **Fourier type of `ℓʳ(ι; X)`.** Let `X` be a nonzero Banach space with a Fourier bound at the
-conjugate exponents `(p, q)`, and `ι` countably infinite. Then `ℓʳ(ι; X)` has a Fourier bound at
-`(p, q)` if and only if `p ≤ r ≤ q`. -/
+conjugate exponents `(p, q)` on a nonzero space `V`, and `ι` countably infinite. Then `ℓʳ(ι; X)`
+has a Fourier bound at `(p, q)` if and only if `p ≤ r ≤ q`. -/
 theorem FourierBound.exists_fourierBound_lp_iff [Nontrivial X] [Nontrivial V] [Countable ι]
     [Infinite ι] (hpq : p⁻¹ + q⁻¹ = 1) (h : FourierBound X V p q A) :
     (∃ B, FourierBound (_root_.lp (fun _ : ι ↦ X) r) V p q B) ↔ p ≤ r ∧ r ≤ q := by
@@ -514,8 +534,9 @@ theorem FourierBound.exists_fourierBound_lp_iff [Nontrivial X] [Nontrivial V] [C
     exact ⟨1, fourierBound_one_top⟩
   · exact ⟨A, h.lp hpr hrq hq⟩
 
-/-- **Fourier type of scalar `ℓʳ`.** For `1 ≤ p ≤ 2` with conjugate exponent `q` and a countably
-infinite `ι`, the space `ℓʳ(ι)` has a Fourier bound at `(p, q)` if and only if `p ≤ r ≤ q`. -/
+/-- **Fourier type of scalar `ℓʳ`.** For `1 ≤ p ≤ 2` with conjugate exponent `q`, a nonzero
+space `V` and a countably infinite `ι`, the space `ℓʳ(ι)` has a Fourier bound at `(p, q)` on `V`
+if and only if `p ≤ r ≤ q`. -/
 theorem exists_fourierBound_lp_complex_iff [Nontrivial V] [Countable ι] [Infinite ι]
     (hp₂ : p ≤ 2) (hpq : p⁻¹ + q⁻¹ = 1) :
     (∃ B, FourierBound (_root_.lp (fun _ : ι ↦ ℂ) r) V p q B) ↔ p ≤ r ∧ r ≤ q :=
