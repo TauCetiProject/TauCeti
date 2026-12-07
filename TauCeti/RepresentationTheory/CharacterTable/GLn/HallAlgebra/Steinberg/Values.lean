@@ -45,6 +45,8 @@ and transfers the vanishing and torus-value formulas for `moebius` directly to `
   `moebius.toClassFunction (Fin (n + 1)) = (-1) ^ (n + 1) • steinbergClassFunction n`.
 * `TauCeti.HallAlgebra.steinbergClassFunction_eq_neg_one_pow_smul_toClassFunction_moebius`:
   `steinbergClassFunction n = (-1) ^ (n + 1) • moebius.toClassFunction (Fin (n + 1))`.
+* `TauCeti.HallAlgebra.steinbergClassFunction_apply`: pointwise evaluation of
+  `steinbergClassFunction n` in terms of `moebius`.
 * `TauCeti.HallAlgebra.steinbergClassFunction_apply_eq_zero_of_not_isSemisimple`: vanishing of
   `steinbergClassFunction n` off semisimple elements of `GL (Fin (n + 1)) k`.
 * `TauCeti.HallAlgebra.steinbergClassFunction_apply_of_lsmul`: value of `steinbergClassFunction n`
@@ -110,13 +112,20 @@ theorem steinbergClassFunction_eq_neg_one_pow_smul_toClassFunction_moebius (n : 
   rw [toClassFunction_moebius_eq_neg_one_pow_smul_steinbergClassFunction, smul_smul, ← mul_pow]
   norm_num
 
+/-- Pointwise evaluation of `steinbergClassFunction n` in terms of `moebius`. -/
+theorem steinbergClassFunction_apply (n : ℕ) (g : GL (Fin (n + 1)) k) :
+    (steinbergClassFunction (k := k) n).val g =
+      (-1 : ℂ) ^ (n + 1) *
+        (moebius : HallAlgebra k) (SimilarityClass.ofEnd (Matrix.toLin' g.val)) := by
+  rw [steinbergClassFunction_eq_neg_one_pow_smul_toClassFunction_moebius]
+  simp only [Submodule.coe_smul_of_tower, Pi.smul_apply, toClassFunction_apply, smul_eq_mul]
+
 /-- The Steinberg class function on `GL (Fin (n + 1)) k` vanishes at every element whose linear
 endomorphism is not semisimple. -/
 theorem steinbergClassFunction_apply_eq_zero_of_not_isSemisimple {n : ℕ}
     {g : GL (Fin (n + 1)) k} (hg : ¬ Module.End.IsSemisimple (Matrix.toLin' g.val)) :
     (steinbergClassFunction (k := k) n).val g = 0 := by
-  rw [steinbergClassFunction_eq_neg_one_pow_smul_toClassFunction_moebius]
-  simp only [Submodule.coe_smul_of_tower, Pi.smul_apply, toClassFunction_apply, smul_eq_mul]
+  rw [steinbergClassFunction_apply]
   have hzero : (moebius : HallAlgebra k) (SimilarityClass.ofEnd (Matrix.toLin' g.val)) = 0 := by
     by_contra hne
     exact hg (Module.End.isSemisimple_of_moebius_ne_zero _ hne)
@@ -135,9 +144,7 @@ theorem steinbergClassFunction_apply_of_lsmul {F V : Type*} [Field F] [Algebra k
       (-1 : ℂ) ^ (n + 1 + Module.finrank F V) *
         (Nat.card F : ℂ) ^ (Module.finrank F V).choose 2 := by
   have : Module.Finite k V := Module.Finite.equiv e.symm
-  rw [steinbergClassFunction_eq_neg_one_pow_smul_toClassFunction_moebius]
-  simp only [Submodule.coe_smul_of_tower, Pi.smul_apply, toClassFunction_apply, smul_eq_mul]
-  rw [← hg, SimilarityClass.ofEnd_conj, moebius_ofEnd_lsmul hz,
+  rw [steinbergClassFunction_apply, ← hg, SimilarityClass.ofEnd_conj, moebius_ofEnd_lsmul hz,
     Lagrange.eval_nodal_range_pow_at_zero, ← mul_assoc, ← pow_add]
 
 /-- The degree of the Steinberg class function on `GL (Fin (n + 1)) k` is `|k| ^ binom(n + 1, 2)`.
@@ -145,12 +152,8 @@ theorem steinbergClassFunction_apply_of_lsmul {F V : Type*} [Field F] [Algebra k
 @[simp]
 theorem steinbergClassFunction_apply_one (n : ℕ) :
     (steinbergClassFunction (k := k) n).val 1 = (Nat.card k : ℂ) ^ (n + 1).choose 2 := by
-  rw [steinbergClassFunction_eq_neg_one_pow_smul_toClassFunction_moebius]
-  simp only [Submodule.coe_smul_of_tower, Pi.smul_apply, toClassFunction_apply, smul_eq_mul,
-    Units.val_one]
-  have h1 : Matrix.toLin' (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) k) =
-      (1 : Module.End k (Fin (n + 1) → k)) := by ext; simp
-  rw [h1, moebius_ofEnd_one, Module.finrank_fin_fun, ← mul_assoc, ← mul_pow]
+  rw [steinbergClassFunction_apply, Units.val_one, Matrix.toLin'_apply', Matrix.mulVecLin_one,
+    ← Module.End.one_eq_id, moebius_ofEnd_one, Module.finrank_fin_fun, ← mul_assoc, ← mul_pow]
   norm_num
 
 end TauCeti.HallAlgebra
