@@ -9,7 +9,6 @@ public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.CategoryTheory.Exact.Stable.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Transpose
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Stable.Transpose
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
 import Mathlib.Algebra.Category.Grp.Limits
 import Mathlib.Algebra.Category.Grp.Zero
@@ -39,11 +38,11 @@ The formula is also natural in the finitely presented module. A morphism of pres
 `Tr f ⟶ Tr g` (`TauCeti.ModCat.transposeMap`), and the two sides of the formula correspond along
 them (`TauCeti.ModCat.stableHomAddEquivTorTranspose_naturality_presentation`). Every stable map
 `u : coker g ⟶ coker f` lifts to a morphism of presentations
-(`TauCeti.ModCat.exists_projectiveStableFunctor_map_presentationCokernelMap_eq`), and the induced
-map `Tor₁(Tr f, N) ⟶ Tor₁(Tr g, N)` (`TauCeti.ModCat.torTransposeMap`) does not depend on the
-lift: two lifts differ by a morphism vanishing in the stable category of finitely presented
-modules, whose transpose then factors through a finitely generated projective right module, on
-which `Tor₁(-, N)` vanishes. So precomposition with `u` corresponds to `torTransposeMap u N`
+(`TauCeti.ModCat.exists_projectiveStableFunctor_map_presentationCokernelMap_eq`). The maps of
+transposes induced by two lifts need not agree, but the maps they induce on `Tor₁(-, N)` do: by
+naturality in the presentation, both correspond under the formula to precomposition with `u`.
+This gives a well-defined map `Tor₁(Tr f, N) ⟶ Tor₁(Tr g, N)` on `Tor₁` of the transposes
+(`TauCeti.ModCat.torTransposeMap`), and precomposition with `u` corresponds to `torTransposeMap u N`
 (`TauCeti.ModCat.stableHomAddEquivTorTranspose_naturality_left`), and
 `TauCeti.ModCat.exists_stableHomEquivTorTranspose` records the formula with both naturalities.
 
@@ -148,6 +147,11 @@ private theorem connecting_apply (hS : S.ShortExact) (φ : cokernel f.hom ⟶ S.
     connecting f hS φ = κ :=
   mk_connectingKer_eq f hS φ ψ hψ κ hκ
 
+/-- The connecting map sends `φ` to the class of `connectingKer`. -/
+private theorem connecting_eq_connectingKer (hS : S.ShortExact) (φ : cokernel f.hom ⟶ S.X₃) :
+    connecting f hS φ = connectingKer f hS φ :=
+  connecting_apply f hS φ _ (connectingLift_comp f hS φ) _ (connectingKer_comp f hS φ)
+
 /-- The kernel of the connecting map consists of the maps lifting along `S.g`. -/
 private theorem connecting_eq_zero_iff (hS : S.ShortExact) (φ : cokernel f.hom ⟶ S.X₃) :
     connecting f hS φ = 0 ↔ ∃ t : cokernel f.hom ⟶ S.X₂, t ≫ S.g = φ := by
@@ -214,9 +218,8 @@ private theorem tensor_map_symm_connecting (hS : S.ShortExact) (φ : cokernel f.
     (tensor.obj (transpose f)).map S.f
       ((transposeTensorObjAddEquiv f S.X₁).symm (connecting f hS φ)) = 0 := by
   apply (transposeTensorObjAddEquiv f S.X₂).injective
-  rw [map_zero,
-    connecting_apply f hS φ _ (connectingLift_comp f hS φ) _ (connectingKer_comp f hS φ),
-    transposeTensorObjAddEquiv_map_symm_mk, connectingKer_comp, QuotientAddGroup.eq_zero_iff]
+  rw [map_zero, connecting_eq_connectingKer, transposeTensorObjAddEquiv_map_symm_mk,
+    connectingKer_comp, QuotientAddGroup.eq_zero_iff]
   exact ⟨connectingLift f hS φ, by simp only [Preadditive.leftComp, AddMonoidHom.mk'_apply]⟩
 
 /-- The map `Hom(coker f, S.X₃) ⟶ Tor₁(Tr f, S.X₃)` whose boundary is the connecting map. -/
@@ -304,8 +307,8 @@ private theorem toTorTranspose_comp (hS : S.ShortExact) (hS' : S'.ShortExact) [P
   rw [h, torConnectingToTensorObj_toTorTranspose, torConnectingToTensorObj_toTorTranspose,
     connecting_comp f hS hS' α φ]
   apply (transposeTensorObjAddEquiv f S'.X₁).injective
-  rw [connecting_apply f hS φ _ (connectingLift_comp f hS φ) _ (connectingKer_comp f hS φ),
-    transposeTensorObjAddEquiv_map_symm_mk, AddEquiv.apply_symm_apply]
+  rw [connecting_eq_connectingKer, transposeTensorObjAddEquiv_map_symm_mk,
+    AddEquiv.apply_symm_apply]
 
 /-- `toTorTranspose` is natural in morphisms of presentations. -/
 private theorem toTorTranspose_presentationCokernelMap {f g : Arrow (proj C).FullSubcategory}
@@ -319,8 +322,8 @@ private theorem toTorTranspose_presentationCokernelMap {f g : Arrow (proj C).Ful
   rw [h, torConnectingToTensorObj_toTorTranspose, torConnectingToTensorObj_toTorTranspose,
     connecting_presentationCokernelMap]
   apply (transposeTensorObjAddEquiv g.hom S.X₁).injective
-  rw [AddEquiv.apply_symm_apply, connecting_apply f.hom hS φ _ (connectingLift_comp f.hom hS φ) _
-    (connectingKer_comp f.hom hS φ), transposeTensorObjAddEquiv_map_transposeMap_symm_mk]
+  rw [AddEquiv.apply_symm_apply, connecting_eq_connectingKer,
+    transposeTensorObjAddEquiv_map_transposeMap_symm_mk]
 
 /-- **The Auslander–Bridger formula.** For a morphism `f : P₁ ⟶ P₀` of finitely generated
 projective left modules and any left module `N`, the group of morphisms from `coker f` to `N` in
@@ -429,30 +432,15 @@ theorem exists_projectiveStableFunctor_map_presentationCokernelMap_eq
       (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom.hom)) :
     ∃ a : g ⟶ f, (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map
       (presentationCokernelMap a) = u := by
-  obtain ⟨m, rfl⟩ :=
-    (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map_surjective u
-  obtain ⟨a, ha⟩ := (presentationCokernel C).map_surjective
-    (ObjectProperty.homMk m.hom : (presentationCokernel C).obj g ⟶ (presentationCokernel C).obj f)
-  refine ⟨a, congrArg _ ?_⟩
-  rw [← ofFinitelyPresented_map_presentationCokernel_map, ha]
-  rfl
-
-/-- Positive-degree `Tor` kills maps of finitely presented right modules factoring through
-finitely generated projectives. -/
-private theorem factorIdeal_le_kerIdeal_tor (N : ModCat.{v} C) (n : ℕ) :
-    (projInMod Cᵒᵖ).factorIdeal ≤
-      (ofFinitelyPresented Cᵒᵖ ⋙ (tor (n + 1)).flip.obj N).kerIdeal :=
-  ObjectProperty.factorIdeal_le_iff.2 fun {_ _ Z} hZ i p ↦ by
-    have : Projective ((ofFinitelyPresented Cᵒᵖ).obj Z) := (projInMod_iff _ _).1 hZ
-    have hz : IsZero ((ofFinitelyPresented Cᵒᵖ ⋙ (tor (n + 1)).flip.obj N).obj Z) :=
-      isZero_tor_succ_of_projective_right _ N n
-    rw [Functor.mem_kerIdeal_hom, Functor.map_comp,
-      hz.eq_zero_of_src ((ofFinitelyPresented Cᵒᵖ ⋙ (tor (n + 1)).flip.obj N).map p), comp_zero]
+  obtain ⟨a, ha⟩ := (presentationCokernel C ⋙ ofFinitelyPresented C ⋙
+    (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor).map_surjective u
+  rw [Functor.comp_map, Functor.comp_map, ofFinitelyPresented_map_presentationCokernel_map] at ha
+  exact ⟨a, ha⟩
 
 /-- Two morphisms of presentations inducing the same stable map of cokernels induce the same map
-of `Tor₁` of the transposes: their difference vanishes in `underline{mod C}`, so its transpose
-vanishes in `underline{mod Cᵒᵖ}` and factors through a finitely generated projective right module,
-on which `Tor₁(-, N)` vanishes. -/
+of `Tor₁` of the transposes: every element of `Tor₁(Tr f, N)` corresponds to a stable map
+`φ : coker f ⟶ N`, and by naturality of the formula in the presentation both maps send it to the
+element corresponding to the common composite of the stable map of cokernels with `φ`. -/
 private theorem tor_map_transposeMap_eq {a a' : g ⟶ f}
     (h : (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map
         (presentationCokernelMap a) =
@@ -460,32 +448,16 @@ private theorem tor_map_transposeMap_eq {a a' : g ⟶ f}
         (presentationCokernelMap a'))
     (N : ModCat.{v} C) :
     ((tor 1).map (transposeMap a)).app N = ((tor 1).map (transposeMap a')).app N := by
-  -- The difference of the presentation morphisms vanishes in `underline{mod C}`.
-  have h₁ : (StableFP.ofPresentationFunctor C).map (a - a') = 0 := by
-    rw [Functor.map_sub, sub_eq_zero, StableFP.ofPresentationFunctor_eq, Functor.comp_map,
-      Functor.comp_map, MorphismIdeal.quotientFunctor_map_eq_iff, projInMod_factorIdeal_eq_comap,
-      MorphismIdeal.mem_comap_hom, Functor.map_sub, ← MorphismIdeal.quotientFunctor_map_eq_iff,
-      ofFinitelyPresented_map_presentationCokernel_map,
-      ofFinitelyPresented_map_presentationCokernel_map]
-    exact h
-  -- Hence so does its transpose, in `underline{mod Cᵒᵖ}`.
-  have h₂ := (ofPresentationFunctor_map_projDualArrow_map_eq_zero_iff (a - a').op).2 h₁
-  rw [op_sub, Functor.map_sub, Functor.map_sub, sub_eq_zero, StableFP.ofPresentationFunctor_eq,
-    Functor.comp_map, Functor.comp_map] at h₂
-  have := MorphismIdeal.map_eq_of_rel _ (ofFinitelyPresented Cᵒᵖ ⋙ (tor 1).flip.obj N)
-    (factorIdeal_le_kerIdeal_tor N 0)
-    ((MorphismIdeal.rel_iff _).2 (MorphismIdeal.quotientFunctor_map_eq_iff _ |>.1 h₂))
-  rw [Functor.comp_map, Functor.comp_map,
-    ofFinitelyPresented_map_presentationCokernel_map_projDualArrow_map,
-    ofFinitelyPresented_map_presentationCokernel_map_projDualArrow_map] at this
-  -- The cokernel of the dual presentation of `f` is `Tr f` by definition of `transpose`, so `this`
-  -- is the goal up to unfolding the source and target objects.
-  exact this
+  ext x
+  obtain ⟨φ, rfl⟩ := (stableHomAddEquivTorTranspose f.hom N).surjective x
+  rw [← stableHomAddEquivTorTranspose_naturality_presentation,
+    ← stableHomAddEquivTorTranspose_naturality_presentation, h]
 
 /-- The map `Tor₁(Tr f, N) ⟶ Tor₁(Tr g, N)` induced by a stable map `u : coker g ⟶ coker f`
 between cokernels of presentations: `Tor₁(-, N)` of the map of transposes induced by any morphism
-of presentations lifting `u` (`torTransposeMap_eq`). It does not depend on the lift, because
-`Tor₁(-, N)` vanishes on projective right modules. -/
+of presentations lifting `u` (`torTransposeMap_eq`). The maps of transposes induced by two lifts
+may differ, but their maps on `Tor₁(-, N)` agree, because both correspond to precomposition with
+`u` under the Auslander–Bridger formula. -/
 def torTransposeMap
     (u : (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel g.hom.hom) ⟶
       (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom.hom))
@@ -514,6 +486,7 @@ theorem torTransposeMap_id (f : Arrow (proj C).FullSubcategory) (N : ModCat.{v} 
     NatTrans.id_app]
 
 /-- `torTransposeMap` reverses composition. -/
+@[simp]
 theorem torTransposeMap_comp {h : Arrow (proj C).FullSubcategory}
     (u : (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel g.hom.hom) ⟶
       (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom.hom))
@@ -541,8 +514,8 @@ theorem torTransposeMap_naturality
 
 /-- **The Auslander–Bridger formula is natural in the finitely presented module.** For a stable
 map `u : coker g ⟶ coker f` between cokernels of presentations, precomposing a stable map
-`φ : coker f ⟶ N` with `u` corresponds to the map `Tor₁(Tr f, N) ⟶ Tor₁(Tr g, N)` induced by the
-transpose of `u` (`torTransposeMap`). -/
+`φ : coker f ⟶ N` with `u` corresponds to the induced map `Tor₁(Tr f, N) ⟶ Tor₁(Tr g, N)` on
+`Tor₁` of the transposes (`torTransposeMap`). -/
 theorem stableHomAddEquivTorTranspose_naturality_left
     (u : (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel g.hom.hom) ⟶
       (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom.hom))
@@ -555,10 +528,36 @@ theorem stableHomAddEquivTorTranspose_naturality_left
   rw [torTransposeMap_eq a rfl]
   exact stableHomAddEquivTorTranspose_naturality_presentation a N φ
 
+/-- `torTransposeMap` is additive in the stable map. -/
+@[simp]
+theorem torTransposeMap_add
+    (u u' : (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj
+        (cokernel g.hom.hom) ⟶
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom.hom))
+    (N : ModCat.{v} C) :
+    torTransposeMap (u + u') N = torTransposeMap u N + torTransposeMap u' N := by
+  ext x
+  obtain ⟨φ, rfl⟩ := (stableHomAddEquivTorTranspose f.hom N).surjective x
+  rw [AddCommGrpCat.hom_add_apply, ← stableHomAddEquivTorTranspose_naturality_left,
+    ← stableHomAddEquivTorTranspose_naturality_left,
+    ← stableHomAddEquivTorTranspose_naturality_left, Preadditive.add_comp, map_add]
+
+/-- `torTransposeMap` sends the zero stable map to zero. -/
+@[simp]
+theorem torTransposeMap_zero (N : ModCat.{v} C) :
+    torTransposeMap (0 : (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj
+        (cokernel g.hom.hom) ⟶
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom.hom))
+      N = 0 := by
+  ext x
+  obtain ⟨φ, rfl⟩ := (stableHomAddEquivTorTranspose f.hom N).surjective x
+  rw [← stableHomAddEquivTorTranspose_naturality_left, zero_comp, map_zero,
+    AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply]
+
 /-- **The Auslander–Bridger formula.** For presentations `f` by finitely generated projective left
 modules and left modules `N`, there are isomorphisms `stable Hom(coker f, N) ≃ Tor₁(Tr f, N)`,
-natural in `N` and, through the induced maps `torTransposeMap` of transposes, contravariantly
-natural in stable maps `coker g ⟶ coker f`. -/
+natural in `N` and, through the induced maps `torTransposeMap` on `Tor₁` of the transposes,
+contravariantly natural in stable maps `coker g ⟶ coker f`. -/
 theorem exists_stableHomEquivTorTranspose :
     ∃ η : ∀ (f : Arrow (proj C).FullSubcategory) (N : ModCat.{v} C),
         ((ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom.hom) ⟶

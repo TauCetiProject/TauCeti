@@ -324,6 +324,19 @@ theorem presentationCokernelMap_comp (a : f ⟶ g) (b : g ⟶ h) :
   ((ofFinitelyPresented C).congr_map ((presentationCokernel C).map_comp a b)).trans
     ((ofFinitelyPresented C).map_comp _ _)
 
+/-- The induced map of cokernels is additive in the morphism of presentations. -/
+@[simp]
+theorem presentationCokernelMap_add (a b : f ⟶ g) :
+    presentationCokernelMap (a + b) = presentationCokernelMap a + presentationCokernelMap b :=
+  ((ofFinitelyPresented C).congr_map ((presentationCokernel C).map_add)).trans
+    ((ofFinitelyPresented C).map_add)
+
+/-- The zero morphism of presentations induces the zero map of cokernels. -/
+@[simp]
+theorem presentationCokernelMap_zero : presentationCokernelMap (0 : f ⟶ g) = 0 :=
+  ((ofFinitelyPresented C).congr_map ((presentationCokernel C).map_zero f g)).trans
+    ((ofFinitelyPresented C).map_zero _ _)
+
 end PresentationCokernelMap
 
 /-- Finitely generated projectives are closed under retracts. -/

@@ -59,40 +59,52 @@ section Map
 variable {f g h : Arrow (proj C).FullSubcategory}
 
 /-- The map of Auslander–Bridger transposes induced by a morphism `a : g ⟶ f` of presentations:
-dualizing `a` gives a morphism from the dual presentation of `f` to that of `g`, and so a map
-`Tr f ⟶ Tr g` of cokernels. -/
+dualizing `a` gives a morphism from the dual presentation of `f` to that of `g` (`projDualArrow`),
+and so a map `Tr f ⟶ Tr g` of their cokernels. -/
 def transposeMap (a : g ⟶ f) : transpose f.hom ⟶ transpose g.hom :=
-  cokernel.map _ _ ((projDualFunctor C).map a.right.op).hom ((projDualFunctor C).map a.left.op).hom
-    (by
-      rw [← ObjectProperty.FullSubcategory.comp_hom, ← ObjectProperty.FullSubcategory.comp_hom,
-        ← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp, Arrow.w])
+  presentationCokernelMap ((projDualArrow C).map a.op)
+
+/-- The map of transposes is the map of cokernels of the dual presentations. -/
+theorem presentationCokernelMap_projDualArrow_map (a : g ⟶ f) :
+    presentationCokernelMap ((projDualArrow C).map a.op) = transposeMap a :=
+  (rfl)
 
 /-- The map of transposes is induced on cokernels by the dual of the source component. -/
 @[reassoc (attr := simp)]
 theorem π_transposeMap (a : g ⟶ f) :
     cokernel.π _ ≫ transposeMap a =
       ((projDualFunctor C).map a.left.op).hom ≫ cokernel.π ((projDualFunctor C).map g.hom.op).hom :=
-  cokernel.π_desc _ _ _
-
-/-- The map of transposes is the map of cokernels of the dual presentations
-(`projDualArrow`). -/
-theorem ofFinitelyPresented_map_presentationCokernel_map_projDualArrow_map (a : g ⟶ f) :
-    (ofFinitelyPresented Cᵒᵖ).map ((presentationCokernel Cᵒᵖ).map ((projDualArrow C).map a.op)) =
-      transposeMap a :=
-  (rfl)
+  -- The target component of `(projDualArrow C).map a.op` is `(projDualFunctor C).map a.left.op`
+  -- by definition (`projDualArrow_map_right`).
+  π_presentationCokernelMap ((projDualArrow C).map a.op)
 
 /-- The identity of a presentation induces the identity of its transpose. -/
 @[simp]
 theorem transposeMap_id (f : Arrow (proj C).FullSubcategory) : transposeMap (𝟙 f) = 𝟙 _ :=
-  -- `transposeMap` is this functor composite on morphisms (see the lemma above).
-  (projDualArrow C ⋙ presentationCokernel Cᵒᵖ ⋙ ofFinitelyPresented Cᵒᵖ).map_id (op f)
+  (congrArg presentationCokernelMap ((projDualArrow C).map_id (op f))).trans
+    (presentationCokernelMap_id _)
 
 /-- The map of transposes reverses composition of morphisms of presentations. -/
 @[simp]
 theorem transposeMap_comp (a : g ⟶ f) (b : h ⟶ g) :
     transposeMap (b ≫ a) = transposeMap a ≫ transposeMap b :=
-  -- `transposeMap` is this functor composite on morphisms (see the lemma above).
-  (projDualArrow C ⋙ presentationCokernel Cᵒᵖ ⋙ ofFinitelyPresented Cᵒᵖ).map_comp a.op b.op
+  (congrArg presentationCokernelMap ((projDualArrow C).map_comp a.op b.op)).trans
+    (presentationCokernelMap_comp _ _)
+
+/-- The map of transposes is additive in the morphism of presentations. -/
+@[simp]
+theorem transposeMap_add (a b : g ⟶ f) :
+    transposeMap (a + b) = transposeMap a + transposeMap b :=
+  (congrArg presentationCokernelMap
+      (((projDualArrow C).congr_map (op_add _ a b)).trans (projDualArrow C).map_add)).trans
+    (presentationCokernelMap_add _ _)
+
+/-- The zero morphism of presentations induces the zero map of transposes. -/
+@[simp]
+theorem transposeMap_zero : transposeMap (0 : g ⟶ f) = 0 :=
+  (congrArg presentationCokernelMap
+      (((projDualArrow C).congr_map (op_zero _ _)).trans ((projDualArrow C).map_zero _ _))).trans
+    presentationCokernelMap_zero
 
 end Map
 
