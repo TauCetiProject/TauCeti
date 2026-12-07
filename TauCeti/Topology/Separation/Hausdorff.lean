@@ -19,7 +19,9 @@ neighbourhood of `a`, then `g b = f a` when both maps are continuous there and t
 Hausdorff. The points where a continuous map avoids finitely many continuously varying values
 form an open set; so if a continuous map `f` avoids at `x` the limits of finitely many converging
 values, it avoids the values themselves, eventually, on a whole neighbourhood of `x`, since the
-pairs `(c, y)` with `f y` off every `c i` form an open set.
+pairs `(c, y)` with `f y` off every `c i` form an open set. For the same reason a continuous map
+whose values lie on finitely many continuous branches through distinct points follows, near a
+point, the branch through its value there.
 
 Mathlib's `image_closure_of_isCompact` identifies the image of a compact closure with the closure
 of the image; consequently a map into a Hausdorff space that is continuous on the closure of a
@@ -41,8 +43,15 @@ neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluatin
   a Hausdorff space and finitely many indices.
 * `TauCeti.exists_mem_nhds_eventually_subset_setOf_forall_ne`: if `f x` avoids the limits `c₀ i`
   of finitely many converging values `cₙ i`, a neighbourhood of `x` eventually avoids the `cₙ i`.
+* `TauCeti.eventually_injOn_of_continuousAt`: continuous maps through distinct points stay
+  pairwise distinct nearby.
+* `TauCeti.eventually_apply_eq_of_eventually_exists_mem`: a continuous map taking its values among
+  finitely many continuous branches through distinct points is, near `x`, the branch through its
+  value at `x`.
 * `IsCompact.closure_image`: a map into a Hausdorff space, continuous on the closure of `s`, sends
   a set `s` with compact closure to a set with compact closure.
+* `ContinuousAt.eventually_ne_fun`: two maps into a Hausdorff space continuous at `x` and different
+  there differ near `x`.
 * `ContinuousAt.eq_of_eventuallyEq_nhdsNE`: two maps into a Hausdorff space continuous at a
   non-isolated point `x` that agree on a punctured neighbourhood of `x` agree at `x`.
 -/
@@ -50,6 +59,12 @@ neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluatin
 public section
 
 open Filter Topology
+
+/-- Two maps into a Hausdorff space, continuous at `x` and different at `x`, differ near `x`. -/
+theorem ContinuousAt.eventually_ne_fun {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [T2Space Y] {f g : X → Y} {x : X} (hf : ContinuousAt f x) (hg : ContinuousAt g x)
+    (hne : f x ≠ g x) : ∀ᶠ z in 𝓝 x, f z ≠ g z :=
+  (hf.prodMk_nhds hg).eventually (isClosed_diagonal.isOpen_compl.mem_nhds hne)
 
 namespace TauCeti
 
@@ -108,6 +123,39 @@ theorem exists_mem_nhds_eventually_subset_setOf_forall_ne {X Y ι α : Type*} [T
   have hmem : (c₀, x) ∈ {q : (ι → Y) × X | ∀ i, f q.2 ≠ q.1 i} := hx
   obtain ⟨U, hU, N, hN, hUN⟩ := mem_nhds_prod_iff.1 (hO.mem_nhds hmem)
   exact ⟨N, hN, (hc.eventually hU).mono fun n hn y hy ↦ hUN (Set.mk_mem_prod hn hy)⟩
+
+/-- **Branches through distinct points stay apart.** Maps `f w`, for `w` in a finite set `s`, into
+a Hausdorff space, continuous at `x` with `f w x = w`, are pairwise distinct near `x`. -/
+theorem eventually_injOn_of_continuousAt {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [T2Space Y] {s : Finset Y} {f : Y → X → Y} {x : X}
+    (hf : ∀ w ∈ s, f w x = w ∧ ContinuousAt (f w) x) :
+    ∀ᶠ z in 𝓝 x, Set.InjOn (fun w ↦ f w z) s := by
+  have h : ∀ᶠ z in 𝓝 x, ∀ w ∈ s, ∀ w' ∈ s, w ≠ w' → f w z ≠ f w' z :=
+    s.eventually_all.2 fun w hw ↦ s.eventually_all.2 fun w' hw' ↦ by
+      by_cases hww : w = w'
+      · exact Eventually.of_forall fun _ h ↦ absurd hww h
+      · exact ((hf w hw).2.eventually_ne_fun (hf w' hw').2
+          (by rwa [(hf w hw).1, (hf w' hw').1])).mono fun _ h _ ↦ h
+  exact h.mono fun z hz w hw w' hw' he ↦ by_contra fun hne ↦ hz w hw w' hw' hne he
+
+/-- **A continuous selection among finitely many branches follows one branch.** Let `f w`, for `w`
+in a finite set `s`, be maps into a Hausdorff space, continuous at `x` with `f w x = w`, and let
+`u` be continuous at `x` with `u z` equal to one of the values `f w z` for every `z` near `x`.
+Then near `x` the map `u` is the branch through `u x`: `f (u x) z = u z`. For instance, a
+continuous root of a family of polynomials follows the branch of roots through its value. -/
+theorem eventually_apply_eq_of_eventually_exists_mem {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [T2Space Y] {s : Finset Y} {f : Y → X → Y} {u : X → Y} {x : X}
+    (hf : ∀ w ∈ s, f w x = w ∧ ContinuousAt (f w) x) (hu : ContinuousAt u x)
+    (hmem : ∀ᶠ z in 𝓝 x, ∃ w ∈ s, f w z = u z) : ∀ᶠ z in 𝓝 x, f (u x) z = u z := by
+  -- near `x`, the branches through the other points of `s` avoid `u`
+  have hne : ∀ᶠ z in 𝓝 x, ∀ w ∈ s, w ≠ u x → f w z ≠ u z :=
+    s.eventually_all.2 fun w hw ↦ by
+      by_cases h : w = u x
+      · exact Eventually.of_forall fun _ h' ↦ absurd h h'
+      · exact ((hf w hw).2.eventually_ne_fun hu (by rwa [(hf w hw).1])).mono fun _ h' _ ↦ h'
+  filter_upwards [hmem, hne] with z ⟨w, hws, hwz⟩ hz
+  obtain rfl : w = u x := by_contra fun h ↦ hz w hws h hwz
+  exact hwz
 
 end TauCeti
 

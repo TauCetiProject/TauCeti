@@ -151,7 +151,8 @@ for `y` in the disc `ball c R`, with lower coefficients analytic on the disc and
 possibly at the centre `c`. After the substitution `y = c + ζ ^ n`, with `d ! ∣ n` and the disc
 `ball 0 R'` mapped into `ball c R`, the family splits on the whole disc `ball 0 R'` into `d`
 linear factors `X - u_i(ζ)` with analytic roots `u_i`, pairwise distinct for `ζ ≠ 0`. This is the
-analytic counterpart of `TauCeti.Polynomial.exists_continuousOn_prod_X_sub_C_add_pow`. -/
+analytic counterpart, for families separable off the centre, of
+`TauCeti.Polynomial.exists_continuousOn_prod_X_sub_C_add_pow`. -/
 theorem exists_analyticOnNhd_prod_X_sub_C_add_pow {F : ℂ → ℂ[X]} {c : ℂ}
     (hF : ∀ i < d, AnalyticOnNhd ℂ (fun y ↦ (F y).coeff i) (ball c R))
     (hmonic : ∀ y ∈ ball c R, (F y).Monic) (hdeg : ∀ y ∈ ball c R, (F y).natDegree = d)

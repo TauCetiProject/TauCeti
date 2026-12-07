@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.Polynomial.Roots
 
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Topology.MetricSpace.SeparatedBalls
+import TauCeti.Topology.Algebra.Polynomial.Basic
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Continuity of the roots of a polynomial, with multiplicities
@@ -60,6 +62,10 @@ by branches through the central roots.
   family has more distinct roots than the central one (as in
   `Polynomial.eventually_exists_bijOn_roots_toFinset`), the roots of nearby members are listed,
   with multiplicity, by branches through the roots of the central one, continuous at the centre.
+* `Polynomial.continuousAt_coeff_prod_roots_toFinset`: where the number of distinct roots is
+  locally constant, the product of `X - w` over the distinct roots `w` has continuous coefficients.
+* `Polynomial.eventually_count_roots_eq`: where the number of distinct roots is locally constant,
+  a continuous root keeps its multiplicity.
 
 ## References
 
@@ -455,6 +461,64 @@ theorem exists_continuousAt_roots_eq_map_of_card_toFinset_le {B : Type*} [Topolo
   filter_upwards [hkey (min ε r) (lt_min hε hr0) (min_le_right _ _)] with x hx
   rw [dist_eq_norm, hvx z hz]
   exact (hx.1 z hz).trans_le (min_le_left _ _)
+
+
+open scoped Classical in
+/-- **The distinct roots of a family vary continuously** where their number does not change: near
+a point `y₀` where a continuous family of degree `d` keeps the number of its distinct roots, the
+product of `X - w` over the distinct roots `w` has coefficients continuous at `y₀`. -/
+theorem continuousAt_coeff_prod_roots_toFinset {B : Type*} [TopologicalSpace B] {F : B → K[X]}
+    {y₀ : B} {d : ℕ} (hF : ∀ i ≤ d, ContinuousAt (fun y => (F y).coeff i) y₀)
+    (hdeg : ∀ᶠ y in 𝓝 y₀, (F y).degree = d)
+    (hcard : ∀ᶠ y in 𝓝 y₀, (F y).roots.toFinset.card = (F y₀).roots.toFinset.card) (k : ℕ) :
+    ContinuousAt (fun y => (∏ w ∈ (F y).roots.toFinset, (X - C w)).coeff k) y₀ := by
+  classical
+  obtain ⟨v, hv, hroots⟩ := exists_continuousAt_roots_eq_map_of_card_toFinset_le hF hdeg
+    (hcard.mono fun _ h => h.le)
+  set S := (F y₀).roots.toFinset
+  -- near `y₀` the distinct roots are the values of the branches through those of `F y₀`
+  have heq : (fun y => (∏ w ∈ (F y).roots.toFinset, (X - C w)).coeff k) =ᶠ[𝓝 y₀]
+      fun y => (∏ w : S, (X - C (v w y))).coeff k := by
+    filter_upwards [hroots, eventually_injOn_of_continuousAt (s := S)
+      fun w hw => hv w (Multiset.mem_toFinset.1 hw)] with y hy hyinj
+    rw [hy, Multiset.toFinset_map, Finset.prod_image hyinj]
+    exact congrArg (fun p => p.coeff k) (Finset.prod_coe_sort S fun w => X - C (v w y)).symm
+  exact ((TauCeti.Polynomial.continuous_coeff_prod_X_sub_C Finset.univ k).continuousAt.comp
+    (f := fun y (w : S) => v w y)
+    (continuousAt_pi.2 fun w => (hv w (Multiset.mem_toFinset.1 w.property)).2)).congr heq.symm
+
+open scoped Classical in
+/-- **A continuous root keeps its multiplicity** where the number of distinct roots does not
+change. Let `F` be a continuous family of degree `d` near `y₁` whose number of distinct roots is
+locally constant at `y₁`, let `h` be continuous at `ζ₁` with `h ζ₁ = y₁`, and let `u ζ` be a root
+of `F (h ζ)` for `ζ` near `ζ₁`, with `u` continuous at `ζ₁`. Then near `ζ₁` the multiplicity of
+the root `u ζ` of `F (h ζ)` is that of `u ζ₁` as a root of `F y₁`. -/
+theorem eventually_count_roots_eq {B Z : Type*} [TopologicalSpace B] [TopologicalSpace Z]
+    {F : B → K[X]} {y₁ : B} {d : ℕ} (hF : ∀ i ≤ d, ContinuousAt (fun y => (F y).coeff i) y₁)
+    (hdeg : ∀ᶠ y in 𝓝 y₁, (F y).degree = d)
+    (hcard : ∀ᶠ y in 𝓝 y₁, (F y).roots.toFinset.card = (F y₁).roots.toFinset.card)
+    {h : Z → B} {u : Z → K} {ζ₁ : Z} (hh : ContinuousAt h ζ₁) (hhy : h ζ₁ = y₁)
+    (hu : ContinuousAt u ζ₁) (hroot : ∀ᶠ ζ in 𝓝 ζ₁, u ζ ∈ (F (h ζ)).roots) :
+    ∀ᶠ ζ in 𝓝 ζ₁, (F (h ζ)).roots.count (u ζ) = (F y₁).roots.count (u ζ₁) := by
+  classical
+  subst hhy
+  obtain ⟨v, hv, hroots⟩ := exists_continuousAt_roots_eq_map_of_card_toFinset_le hF hdeg
+    (hcard.mono fun _ h => h.le)
+  have hv' : ∀ w ∈ (F (h ζ₁)).roots.toFinset, v w (h ζ₁) = w ∧ ContinuousAt (v w) (h ζ₁) :=
+    fun w hw => hv w (Multiset.mem_toFinset.1 hw)
+  -- near `ζ₁`, the root `u` follows the branch through `u ζ₁`
+  have hmem : ∀ᶠ ζ in 𝓝 ζ₁, ∃ w ∈ (F (h ζ₁)).roots.toFinset, v w (h ζ) = u ζ := by
+    filter_upwards [hroot, hh.eventually hroots] with ζ hζ hζr
+    obtain ⟨w, hw, hwe⟩ := Multiset.mem_map.1 (hζr ▸ hζ)
+    exact ⟨w, Multiset.mem_toFinset.2 hw, hwe⟩
+  have hfollow := eventually_apply_eq_of_eventually_exists_mem (f := fun w ζ => v w (h ζ))
+    (fun w hw => ⟨(hv' w hw).1, (hv' w hw).2.comp hh⟩) hu hmem
+  -- and the branches stay apart, so the multiplicity does not change along it
+  filter_upwards [hfollow, hh.eventually hroots,
+    hh.eventually (eventually_injOn_of_continuousAt hv')] with ζ hζ hζr hζinj
+  rw [← hζ, hζr]
+  exact Multiset.count_map_eq_count _ _ (fun w hw w' hw' he => hζinj
+    (Multiset.mem_toFinset.2 hw) (Multiset.mem_toFinset.2 hw') he) _ hroot.self_of_nhds
 
 end Continuity
 

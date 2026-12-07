@@ -13,10 +13,11 @@ public import TauCeti.Analysis.Complex.Wirtinger.Root.Normalization
 # Regularity of the root branches of the Newton coefficient equation at a collision
 
 Let `b₁, …, b_m` be `C¹` on a disc `ball x r`, with `b_j(y) = e_j(R(y))` for the multiset `R(y)` of
-the `m` roots of `P_y(W) = Wᵐ - b₁(y) W^(m-1) + ⋯ + (-1)ᵐ b_m(y)`, simple for `y ≠ x`, and suppose
-that they solve the equation of the elementary symmetric functions of `m` solutions of
-`D_C = \bar∂ + ν W + μ \bar W`. Near the collision `x` the root multigraph is normalized by local
-branches `t ↦ (x + t^(kₐ), vₐ(t))` with multiplicities `kₐ` summing to `m`
+the `m` roots of `P_y(W) = Wᵐ - b₁(y) W^(m-1) + ⋯ + (-1)ᵐ b_m(y)`, with the same number `d` of
+distinct roots for every `y ≠ x`, and suppose that they solve the equation of the elementary
+symmetric functions of `m` solutions of `D_C = \bar∂ + ν W + μ \bar W`. Near the collision `x` the
+root multigraph is normalized by local branches `t ↦ (x + t^(kₐ), vₐ(t))` with sheet numbers `kₐ`
+summing to `d` and root multiplicities `lₐ`, with `∑ₐ lₐ kₐ = m`
 (`TauCeti.exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn`); each `vₐ` is continuous, `C¹`
 off `t = 0`, and solves the pulled-back equation
 
@@ -109,14 +110,16 @@ variable {m : ℕ} {b : ℕ → ℂ → ℂ} {x : ℂ} {r : ℝ} {R : ℂ → Mu
 
 /-- **Normalization of the root multigraph across a collision by `C¹` branches.** Let
 `b₁, …, b_m` be `C¹` on the disc `ball x r`, `r > 0`, with `b_j(y) = e_j(R(y))` for multisets
-`R(y)` of `m` points, simple for `y ≠ x`, and let them solve the equation of the elementary
-symmetric functions of `m` solutions of `D_C = \bar∂ + ν W + μ \bar W`, with forms `ν`, `μ` that
-are `α`-Hölder on the compact subsets of the disc for some `α > 0`. Then near `x` the root
-multigraph `{(y, w) : w ∈ R(y)}` is parametrized by finitely many local branches
-`t ↦ (x + t^(kₐ), vₐ(t))` on a disc `ball 0 δ`, with multiplicities `kₐ ≥ 1` summing to `m`:
+`R(y)` of `m` points which have the same number `d` of distinct points for every `y ≠ x`, and let
+them solve the equation of the elementary symmetric functions of `m` solutions of
+`D_C = \bar∂ + ν W + μ \bar W`, with forms `ν`, `μ` that are `α`-Hölder on the compact subsets of
+the disc for some `α > 0`. Then near `x` the root multigraph `{(y, w) : w ∈ R(y)}` is parametrized
+by finitely many local branches `t ↦ (x + t^(kₐ), vₐ(t))` on a disc `ball 0 δ`, with sheet numbers
+`kₐ ≥ 1` summing to `d` and root multiplicities `lₐ ≥ 1`, with `∑ₐ lₐ kₐ = m`:
 
 * for `s` in a disc `ball 0 ε`, `R(x + s)` is, with multiplicity, the multiset of the values
-  `vₐ(t)` at the `kₐ`-th roots `t` of `s`, over all branches `a`, and these roots lie in `ball 0 δ`;
+  `vₐ(t)` at the `kₐ`-th roots `t` of `s`, each taken `lₐ` times, over all branches `a`, and these
+  roots lie in `ball 0 δ`;
 * each branch parametrization `t ↦ (t^(kₐ), vₐ(t))` is injective on `ball 0 δ`, the
   parametrizations of distinct branches meet only over `s = 0`, and `t ↦ x + t^(kₐ)` maps
   `ball 0 δ` into `ball x r`;
@@ -129,14 +132,14 @@ multigraph `{(y, w) : w ∈ R(y)}` is parametrized by finitely many local branch
 theorem exists_eq_sum_map_nthRoots_contDiffOn (hr : 0 < r)
     (hb : ∀ j ∈ Finset.Icc 1 m, ContDiffOn ℝ 1 (b j) (ball x r))
     (hR : ∀ y ∈ ball x r, Multiset.card (R y) = m ∧ ∀ j ∈ Finset.Icc 1 m, b j y = (R y).esymm j)
-    (hsimple : ∀ y ∈ ball x r, y ≠ x → (R y).Nodup) {ν μ : ℂ → ℂ →L⋆[ℂ] ℂ} {α : ℝ≥0}
-    (hα : 0 < α) (hν : ∀ K ⊆ ball x r, IsCompact K → ∃ C, HolderOnWith C α ν K)
+    {d : ℕ} (hcard : ∀ y ∈ ball x r, y ≠ x → (R y).toFinset.card = d) {ν μ : ℂ → ℂ →L⋆[ℂ] ℂ}
+    {α : ℝ≥0} (hα : 0 < α) (hν : ∀ K ⊆ ball x r, IsCompact K → ∃ C, HolderOnWith C α ν K)
     (hμ : ∀ K ⊆ ball x r, IsCompact K → ∃ C, HolderOnWith C α μ K)
     (heq : ∀ y ∈ ball x r, ∀ j ∈ Finset.Icc 1 m, conjWirtingerDeriv (b j) y + (j * b j y) • ν y +
       ((R y).map fun w ↦ conj w * ((R y).erase w).esymm (j - 1)).sum • μ y = 0) :
-    ∃ (ι : Type) (_ : Fintype ι) (k : ι → ℕ) (v : ι → ℂ → ℂ), ∃ ε > 0, ∃ δ > 0,
-      (∀ a, 0 < k a) ∧ ∑ a, k a = m ∧
-      (∀ s ∈ ball (0 : ℂ) ε, R (x + s) = ∑ a, (nthRoots (k a) s).map (v a)) ∧
+    ∃ (ι : Type) (_ : Fintype ι) (k l : ι → ℕ) (v : ι → ℂ → ℂ), ∃ ε > 0, ∃ δ > 0,
+      (∀ a, 0 < k a) ∧ (∀ a, 0 < l a) ∧ ∑ a, k a = d ∧ ∑ a, l a * k a = m ∧
+      (∀ s ∈ ball (0 : ℂ) ε, R (x + s) = ∑ a, l a • (nthRoots (k a) s).map (v a)) ∧
       (∀ a, ∀ s ∈ ball (0 : ℂ) ε, ∀ t ∈ nthRoots (k a) s, t ∈ ball (0 : ℂ) δ) ∧
       (∀ a, Set.InjOn (fun t ↦ (t ^ k a, v a t)) (ball 0 δ)) ∧
       (∀ a a', a ≠ a' → ∀ t ∈ ball (0 : ℂ) δ, ∀ t' ∈ ball (0 : ℂ) δ, t ≠ 0 →
@@ -149,15 +152,15 @@ theorem exists_eq_sum_map_nthRoots_contDiffOn (hr : 0 < r)
         (∀ t ∈ s, V (x + t ^ k a) = v a t) →
         MemLp (fun y ↦ ‖fderiv ℝ V y‖) (ENNReal.ofReal (2 + 2 / m))
           (volume.restrict ((fun t ↦ x + t ^ k a) '' s)) := by
-  obtain ⟨ι, _, k, v, ε, hε, δ, hδ, hk, hsum, hroots, hnth, hinj, hdisj, hmaps, hvc, -, hweak⟩ :=
-    exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn hr hb hR hsimple
+  obtain ⟨ι, _, k, l, v, ε, hε, δ, hδ, hk, hl, hsum, hlk, hroots, hnth, hinj, hdisj, hmaps, hvc, -,
+    hweak⟩ := exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn hr hb hR hcard
       (continuousOn_of_forall_isCompact_holderOnWith isOpen_ball hα hν)
       (continuousOn_of_forall_isCompact_holderOnWith isOpen_ball hα hμ) heq
   -- each branch is a classical solution across the centre
   have hreg (a : ι) := (hweak a).contDiffOn_and_conjWirtingerDeriv_add_smul_eq_zero hα (hvc a)
     (hmaps a) hν hμ
-  refine ⟨ι, inferInstance, k, v, ε, hε, δ, hδ, hk, hsum, hroots, hnth, hinj, hdisj, hmaps,
-    fun a ↦ (hreg a).1, fun a ↦ (hreg a).2, fun a s hs hsδ V hV ↦ ?_⟩
+  refine ⟨ι, inferInstance, k, l, v, ε, hε, δ, hδ, hk, hl, hsum, hlk, hroots, hnth, hinj, hdisj,
+    hmaps, fun a ↦ (hreg a).1, fun a ↦ (hreg a).2, fun a s hs hsδ V hV ↦ ?_⟩
   -- the derivative of `vₐ` is bounded on the compact closure of `s`
   have hcs : IsCompact (closure s) :=
     (isCompact_closedBall (0 : ℂ) δ).of_isClosed_subset isClosed_closure
@@ -165,7 +168,9 @@ theorem exists_eq_sum_map_nthRoots_contDiffOn (hr : 0 < r)
   obtain ⟨M, hM⟩ := hcs.exists_bound_of_continuousOn
     (((hreg a).1.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).mono hsδ)
   have hsb : s ⊆ ball 0 δ := subset_closure.trans hsδ
-  have hkm : k a ≤ m := hsum ▸ Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ a)
+  -- `kₐ ≤ lₐ kₐ ≤ ∑ lₐ kₐ = m`
+  have hkm : k a ≤ m := hlk ▸ (Nat.le_mul_of_pos_left _ (hl a)).trans
+    (Finset.single_le_sum (f := fun a ↦ l a * k a) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ a))
   have hφ : Continuous fun t : ℂ ↦ x + t ^ k a := by fun_prop
   exact memLp_norm_fderiv_image_add_pow_two_add_two_div hkm hs
     (fun t ht ↦ ((hreg a).1.differentiableOn one_ne_zero t (hsb ht)).differentiableAt
