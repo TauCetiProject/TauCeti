@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.HSpace
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Loop
 public import TauCeti.Topology.PathSpace.CollaredTrans
-import TauCeti.Topology.Homotopy.HomotopyGroup.Conjugation.Basic
+import TauCeti.Topology.Homotopy.Path
 
 /-!
 # Gluing caps along a pair of pants
@@ -192,8 +192,7 @@ theorem exists_continuous_pantsGlue_inv_collaredTransHom {Λ : Type*} [Topologic
   have hK : Path.collaredTransHom (ℓ₀ μ) (ℓ₁ μ) =
       FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (K μ)) :=
     Path.collaredTransHom_def _ _
-  -- The groupoid inverse of the class of `K μ` is the class of `(K μ).symm` by definition.
-  rw [hK]
+  rw [hK, Groupoid.inv_eq_inv, FundamentalGroupoid.inv_fromPath_mk]
   exact pantsGlue_fromPath_mk (K μ).symm (e₀ μ) (e₁ μ)
 
 /-- **Recapping the first input recaps the glued cap**: gluing a sphere at the centre of the first

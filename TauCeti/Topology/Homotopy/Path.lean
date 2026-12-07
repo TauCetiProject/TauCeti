@@ -112,6 +112,10 @@ along a pair of pants in `Geometry/Symplectic/Floer/Cap/Loop.lean`.
 written differently.
 `Path.Homotopy.reflTransSymm_apply` evaluates Mathlib's homotopy from the constant path to
 `p.trans p.symm`, which has no `simps` lemmas of its own.
+`Path.symm_apply_continuous_family` and `Path.trans_apply_continuous_family` reverse and
+concatenate continuous families of paths between paths whose ends move with the member, such as
+paths of loops at moving base points; Mathlib's `Path.symm_continuous_family` and
+`Path.trans_continuous_family` need paths in one fixed space.
 
 Every point of a path lies in the path component of its source (`Path.mem_pathComponent`). So the
 paths in a subspace `S` starting at a point whose path component lies in `S` are the paths of the
@@ -672,6 +676,48 @@ theorem homotopic_trans_symm_trans_trans_symm {α : A → Path x y} {ρ : A → 
      map_one_left a := Path.ext <| funext <| cancelHomotopyFun_one α ρ β a }⟩
 
 end Cancellation
+
+section Family
+
+variable {ι : Type*} [TopologicalSpace ι]
+
+/-- **Reversal of paths of paths in families.** For a continuous family of paths `d i` between
+paths with moving ends `x i` and `y i`, read as paths in `X`, the reversed paths form a continuous
+family. Mathlib's `Path.symm_continuous_family` needs paths in one fixed space. -/
+theorem symm_apply_continuous_family {x y : ι → X} {a b : ∀ i, Path (x i) (y i)}
+    (d : ∀ i, Path (a i) (b i)) (hd : Continuous ↿fun v : ι × I => d v.1 v.2) :
+    Continuous ↿fun v : ι × I => (d v.1).symm v.2 :=
+  hd.comp (f := fun w : (ι × I) × I => ((w.1.1, σ w.1.2), w.2)) (by fun_prop)
+
+/-- **Concatenation of paths of paths in families.** For continuous families of paths `d i` from
+`a i` to `b i` and `e i` from `b i` to `c i`, between paths with moving ends `x i` and `y i` and
+read as paths in `X`, the concatenated paths form a continuous family. Mathlib's
+`Path.trans_continuous_family` needs paths in one fixed space. -/
+theorem trans_apply_continuous_family {x y : ι → X} {a b c : ∀ i, Path (x i) (y i)}
+    (d : ∀ i, Path (a i) (b i)) (hd : Continuous ↿fun v : ι × I => d v.1 v.2)
+    (e : ∀ i, Path (b i) (c i)) (he : Continuous ↿fun v : ι × I => e v.1 v.2) :
+    Continuous ↿fun v : ι × I => (d v.1).trans (e v.1) v.2 := by
+  have hd' : Continuous fun w : (ι × ℝ) × I => (d w.1.1).extend w.1.2 w.2 :=
+    hd.comp ((continuous_fst.fst.prodMk
+      ((continuous_projIcc (h := zero_le_one)).comp continuous_fst.snd)).prodMk continuous_snd)
+  have he' : Continuous fun w : (ι × ℝ) × I => (e w.1.1).extend w.1.2 w.2 :=
+    he.comp ((continuous_fst.fst.prodMk
+      ((continuous_projIcc (h := zero_le_one)).comp continuous_fst.snd)).prodMk continuous_snd)
+  -- As for `Path.trans_continuous_family`, the two halves agree at the time `1 / 2`.
+  refine (Continuous.if_le (hd'.comp (by fun_prop : Continuous fun w : (ι × I) × I =>
+      ((w.1.1, 2 * (w.1.2 : ℝ)), w.2)))
+    (he'.comp (by fun_prop : Continuous fun w : (ι × I) × I =>
+      ((w.1.1, 2 * (w.1.2 : ℝ) - 1), w.2)))
+    (continuous_subtypeVal.comp continuous_fst.snd) (continuous_const (y := (1 / 2 : ℝ))) ?_).congr
+      ?_
+  · rintro w hw
+    simp only [Function.comp_apply] at hw
+    simp [hw]
+  · rintro ⟨⟨i, s⟩, t⟩
+    simp only [Function.HasUncurry.uncurry, Path.trans, Path.coe_mk_mk, Function.comp_apply]
+    split_ifs <;> rfl
+
+end Family
 
 /-- If every parameter `s` has some `γ ⁻¹' U i` as a neighbourhood, then `γ` can be subdivided
 at finitely many monotone times, starting at `0` and ending at `1`, so that the subpath between

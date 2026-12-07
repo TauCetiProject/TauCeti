@@ -353,21 +353,21 @@ end Homotopy
 
 section Family
 
-variable {X : Type*} [TopologicalSpace X] {u : I → ℝ × ℝ → X}
+variable {X : Type*} [TopologicalSpace X] {Λ : Type*} [TopologicalSpace Λ] {u : Λ → ℝ × ℝ → X}
 
-/-- A family of maps continuous jointly on `I × S` gives a continuous map when composed with a
+/-- A family of maps continuous jointly on `Λ × S` gives a continuous map when composed with a
 continuous family of points of `S`. -/
 private theorem continuous_comp_of_continuousOn {Z : Type*} [TopologicalSpace Z]
-    (hU : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
-    {μ : Z → I} {g : Z → ℝ × ℝ} (hμ : Continuous μ) (hg : Continuous g)
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    {μ : Z → Λ} {g : Z → ℝ × ℝ} (hμ : Continuous μ) (hg : Continuous g)
     (hgS : ∀ z, g z ∈ thricePuncturedSphereReal) : Continuous fun z ↦ u (μ z) (g z) :=
   hU.comp_continuous (hμ.prodMk hg) fun z ↦ ⟨mem_univ _, hgS z⟩
 
 /-- The loops of a continuous family of maps along the circle of an input end at height `0` form
 a continuous family. -/
 private theorem continuous_apply_endChart_mk_zero_family
-    (hU : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
-    {q : Puncture} (hq : q ≠ .inf) : Continuous fun z : I × ℝ ↦ u z.1 (endChart q (0, z.2)) :=
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    {q : Puncture} (hq : q ≠ .inf) : Continuous fun z : Λ × ℝ ↦ u z.1 (endChart q (0, z.2)) :=
   continuous_comp_of_continuousOn hU continuous_fst
     ((contDiff_endChart q 0).continuous.comp (by fun_prop))
     fun _ ↦ endChart_mem_thricePuncturedSphereReal (by simp [Puncture.endSign_eq_one hq])
@@ -375,7 +375,7 @@ private theorem continuous_apply_endChart_mk_zero_family
 /-- **The input loops of a continuous family of maps** of the pair of pants at height `0` form a
 continuous family of loops. -/
 theorem continuous_pairOfPantsInputLoop_family
-    (hU : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
     (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal) {q : Puncture} (hq : q ≠ .inf) :
     Continuous ↿fun μ ↦ pairOfPantsInputLoop (hu μ) hq :=
   (continuous_apply_endChart_mk_zero_family hU hq).comp
@@ -385,13 +385,13 @@ theorem continuous_pairOfPantsInputLoop_family
 input end `q` converge to the same loop `γ` locally uniformly in the member, trace a continuous
 family of free homotopies of loops. -/
 theorem continuous_pairOfPantsInputHomotopy_family
-    (hU : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
     (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal) {q : Puncture} (hq : q ≠ .inf)
     {y : X} {γ : Path y y}
     (hγ : ∀ μ (t : I), Tendsto (u μ ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (Hγ : ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 (endChart q z.2))
+    (Hγ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart q z.2))
       (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t))) :
-    Continuous fun w : I × I × I ↦ pairOfPantsInputHomotopy (hu w.1) hq (hγ w.1) w.2 := by
+    Continuous fun w : Λ × I × I ↦ pairOfPantsInputHomotopy (hu w.1) hq (hγ w.1) w.2 := by
   have hloop₀ := continuous_apply_endChart_mk_zero_family hU hq
   refine continuous_asymptoticLoopHomotopy_family (w := fun μ ↦ inputEndMap (u μ) q)
     (γ₀ := fun _ ↦ γ) (γ₁ := fun μ ↦ pairOfPantsInputLoop (hu μ) hq)
@@ -423,13 +423,13 @@ theorem continuous_pairOfPantsInputHomotopy_family
 along the output end converge to the same loop `γ` locally uniformly in the member, trace a
 continuous family of free homotopies of loops. -/
 theorem continuous_pairOfPantsOutputHomotopy_family
-    (hU : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
     (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal) {y : X} {γ : Path y y}
     (hγ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (Hγ : ∀ μ (t : I), Tendsto (fun z : I × ℝ × ℝ ↦ u z.1 (endChart .inf z.2))
+    (Hγ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart .inf z.2))
       (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t))) :
-    Continuous fun w : I × I × I ↦ pairOfPantsOutputHomotopy (hu w.1) (hγ w.1) w.2 := by
-  have hcore : Continuous fun z : I × ℝ ↦ u z.1 (pairOfPantsCoreChart (0, z.2)) :=
+    Continuous fun w : Λ × I × I ↦ pairOfPantsOutputHomotopy (hu w.1) (hγ w.1) w.2 := by
+  have hcore : Continuous fun z : Λ × ℝ ↦ u z.1 (pairOfPantsCoreChart (0, z.2)) :=
     continuous_comp_of_continuousOn hU continuous_fst
       ((contDiff_pairOfPantsCoreChart (n := 0)).continuous.comp (by fun_prop))
       fun _ ↦ pairOfPantsCoreChart_mem_thricePuncturedSphereReal _
@@ -551,12 +551,14 @@ theorem pantsGlue_pairOfPantsHom_eq_of_continuous {u : I → ℝ × ℝ → X}
   induction D₀ using Path.Homotopic.Quotient.ind with | mk d₀ =>
   induction D₁ using Path.Homotopic.Quotient.ind with | mk d₁ =>
   -- The caps lifted along the input ends are the classes of continuous families of paths of loops.
-  obtain ⟨e₀, he₀, hE₀⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk
+  obtain ⟨e₀, he₀, hE₀⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk (fun _ ↦ d₀)
+    ((Path.continuous_uncurry_iff.2 d₀.continuous).comp continuous_snd)
     (fun μ ↦ pairOfPantsInputHomotopy (hu μ) (q := .zero) (by decide) (hγ₀ μ))
-    (continuous_pairOfPantsInputHomotopy_family hU hu (by decide) hγ₀ Hγ₀) d₀
-  obtain ⟨e₁, he₁, hE₁⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk
+    (continuous_pairOfPantsInputHomotopy_family hU hu (by decide) hγ₀ Hγ₀)
+  obtain ⟨e₁, he₁, hE₁⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk (fun _ ↦ d₁)
+    ((Path.continuous_uncurry_iff.2 d₁.continuous).comp continuous_snd)
     (fun μ ↦ pairOfPantsInputHomotopy (hu μ) (q := .one) (by decide) (hγ₁ μ))
-    (continuous_pairOfPantsInputHomotopy_family hU hu (by decide) hγ₁ Hγ₁) d₁
+    (continuous_pairOfPantsInputHomotopy_family hU hu (by decide) hγ₁ Hγ₁)
   -- The cap glued at height `0` is the class of a continuous family of paths of loops.
   obtain ⟨f, hfc, hf⟩ := RawCap.exists_continuous_pantsGlue_inv_collaredTransHom
     (ℓ₀ := fun μ ↦ pairOfPantsInputLoop (hu μ) (q := .zero) (by decide))
