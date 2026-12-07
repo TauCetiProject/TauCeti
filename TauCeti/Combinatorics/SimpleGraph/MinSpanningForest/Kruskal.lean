@@ -115,15 +115,6 @@ section Order
 
 variable {G : SimpleGraph V} {lt : Sym2 V → Sym2 V → Prop} {u v : V}
 
-/-- If the ends of every edge of `G₁` are joined in `G₂`, then so are any two vertices joined in
-`G₁`. -/
-private theorem reachable_of_forall_adj_reachable {G₁ G₂ : SimpleGraph V}
-    (h : ∀ ⦃a b⦄, G₁.Adj a b → G₂.Reachable a b) (huv : G₁.Reachable u v) :
-    G₂.Reachable u v := by
-  rw [reachable_iff_reflTransGen] at huv ⊢
-  exact Relation.ReflTransGen.lift' id
-    (fun a b hab ↦ (reachable_iff_reflTransGen a b).mp (h hab)) _ _ huv
-
 /-- For a transitive well-founded relation `lt` and any `e`, the edges of `G.kruskalForest lt`
 before `e` join the same vertices as the edges of `G` before `e`. -/
 theorem reachable_kruskalForest_deleteEdges_iff [IsTrans (Sym2 V) lt] [WellFounded lt]
@@ -133,7 +124,7 @@ theorem reachable_kruskalForest_deleteEdges_iff [IsTrans (Sym2 V) lt] [WellFound
   refine ⟨Reachable.mono (deleteEdges_mono (kruskalForest_le G lt)), ?_⟩
   induction e using (‹WellFounded lt›).induction generalizing u v with
   | _ e ih =>
-    refine reachable_of_forall_adj_reachable fun a b hab ↦ ?_
+    refine Reachable.of_forall_adj_reachable fun a b hab ↦ ?_
     obtain ⟨hab, hlt⟩ := deleteEdges_adj.mp hab
     simp only [Set.mem_ofPred_eq, not_not] at hlt
     by_cases hK : (G.kruskalForest lt).Adj a b
@@ -177,7 +168,7 @@ theorem isAcyclic_kruskalForest [IsStrictTotalOrder (Sym2 V) lt] :
 theorem reachable_kruskalForest_iff [IsTrans (Sym2 V) lt] [WellFounded lt] :
     (G.kruskalForest lt).Reachable u v ↔ G.Reachable u v := by
   refine ⟨Reachable.mono (kruskalForest_le G lt),
-    reachable_of_forall_adj_reachable fun a b hab ↦ ?_⟩
+    Reachable.of_forall_adj_reachable fun a b hab ↦ ?_⟩
   by_cases hK : (G.kruskalForest lt).Adj a b
   · exact hK.reachable
   · exact ((reachable_kruskalForest_deleteEdges_iff _).mpr
@@ -217,7 +208,7 @@ theorem IsSpanningForest.eq_kruskalForest_iff [IsWellOrder (Sym2 V) lt] {F : Sim
   refine kruskalForest_adj.mpr ⟨hF.le huv, fun hreach ↦ ?_⟩
   refine isBridge_iff.mp (isAcyclic_iff_forall_adj_isBridge.mp hF.isAcyclic huv) ?_
   have hlift : (F.deleteEdges {e | ¬lt e s(u, v)}).Reachable u v := by
-    refine reachable_of_forall_adj_reachable (fun a b hab ↦ ?_) hreach
+    refine Reachable.of_forall_adj_reachable (fun a b hab ↦ ?_) hreach
     obtain ⟨hab, hlt⟩ := deleteEdges_adj.mp hab
     simp only [Set.mem_ofPred_eq, not_not] at hlt
     by_cases hFab : F.Adj a b
