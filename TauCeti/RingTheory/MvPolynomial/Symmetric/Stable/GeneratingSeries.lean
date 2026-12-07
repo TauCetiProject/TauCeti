@@ -13,6 +13,8 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.PowerSum
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
+import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # The generating series of the complete homogeneous, elementary and power sum symmetric functions
@@ -137,8 +139,8 @@ theorem derivative_hsymmSeries : d⁄dX (hsymmSeries R) = psumSeries R * hsymmSe
     rw [← hH, ← hP, ← map_X φ, derivative_map, ← map_mul, ← map_mul, coeff_map,
       coeff_map] at h
     exact h
-  rw [mul_left_comm, mul_comm (hsymmSeries R)] at h
-  exact PowerSeries.ext fun n => by simpa [coeff_succ_X_mul] using congrArg (coeff (n + 1)) h
+  rw [mul_left_comm (hsymmSeries R) X, mul_comm (hsymmSeries R)] at h
+  exact X_mul_cancel h
 
 end CommSemiring
 
@@ -157,28 +159,6 @@ theorem sum_antidiagonal_of_stableHsymm_mul_neg_one_pow_mul_of_stableEsymm (m : 
     ← sum_antidiagonal_hsymm_mul_neg_one_pow_mul_esymm (σ := Fin d) R m]
   simp
 
-/-- The `h`–`e` relation with the roles of `e` and `h` exchanged:
-`∑_{i + j = m} eᵢ (-1)ʲ hⱼ = δ_{m0}`. -/
-theorem sum_antidiagonal_of_stableEsymm_mul_neg_one_pow_mul_of_stableHsymm (m : ℕ) :
-    ∑ p ∈ antidiagonal m, of _ p.1 (stableEsymm R p.1) *
-        ((-1 : SymmetricFunction R) ^ p.2 * of _ p.2 (stableHsymm R p.2)) =
-      if m = 0 then 1 else 0 := by
-  obtain rfl | hm := eq_or_ne m 0
-  · simp
-  have h := sum_antidiagonal_of_stableHsymm_mul_neg_one_pow_mul_of_stableEsymm R m
-  simp only [hm, ↓reduceIte] at h ⊢
-  rw [← Nat.sum_antidiagonal_swap, ← mul_zero ((-1 : SymmetricFunction R) ^ m), ← h,
-    mul_sum]
-  refine sum_congr rfl fun p hp => ?_
-  rw [mem_antidiagonal] at hp
-  subst hp
-  have h2 : (-1 : SymmetricFunction R) ^ p.2 * (-1) ^ p.2 = 1 := by
-    rw [← pow_add, ← two_mul, pow_mul]
-    simp
-  rw [Prod.fst_swap, Prod.snd_swap, pow_add]
-  linear_combination (-(-1 : SymmetricFunction R) ^ p.1 * of _ p.1 (stableHsymm R p.1) *
-    of _ p.2 (stableEsymm R p.2)) * h2
-
 variable {R}
 
 /-- **`H(t) E(-t) = 1`**: the generating series of the complete homogeneous symmetric functions is
@@ -194,8 +174,19 @@ theorem hsymmSeries_mul_rescale_esymmSeries :
 theorem rescale_hsymmSeries_mul_esymmSeries :
     rescale (-1) (hsymmSeries R) * esymmSeries R = 1 := by
   have h := congrArg (rescale (-1 : SymmetricFunction R)) (hsymmSeries_mul_rescale_esymmSeries)
-  rwa [map_mul, rescale_rescale, neg_one_mul, neg_neg, rescale_one, RingHom.id_apply,
-    map_one] at h
+  rwa [map_mul, rescale_neg_one_rescale_neg_one, map_one] at h
+
+variable (R) in
+/-- The `h`–`e` relation with the roles of `e` and `h` exchanged:
+`∑_{i + j = m} eᵢ (-1)ʲ hⱼ = δ_{m0}`, the coefficient of `tᵐ` in `E(t) H(-t) = 1`. -/
+theorem sum_antidiagonal_of_stableEsymm_mul_neg_one_pow_mul_of_stableHsymm (m : ℕ) :
+    ∑ p ∈ antidiagonal m, of _ p.1 (stableEsymm R p.1) *
+        ((-1 : SymmetricFunction R) ^ p.2 * of _ p.2 (stableHsymm R p.2)) =
+      if m = 0 then 1 else 0 := by
+  have h := congrArg (coeff m) (rescale_hsymmSeries_mul_esymmSeries (R := R))
+  rw [mul_comm, coeff_mul, coeff_one] at h
+  rw [← h]
+  simp [coeff_rescale]
 
 /-- **The logarithmic derivative of `E(t)`**: `E'(t) = P(-t) E(t)`. Its coefficient of `tᵐ⁻¹` is
 Newton's identity `m eₘ = ∑_{i = 1}^{m} (-1)^(i - 1) pᵢ e_{m - i}`. -/
@@ -205,12 +196,14 @@ theorem derivative_esymmSeries :
   set E := esymmSeries R
   set P := psumSeries R
   -- `G(t) = H(-t)` satisfies `G' = -P(-t) G` and `G E = 1`; differentiate `G E = 1`.
-  have hG : d⁄dX (rescale (-1) H) = -(rescale (-1) P * rescale (-1) H) := by
+  have hG' : d⁄dX (rescale (-1) H) = -(rescale (-1) P * rescale (-1) H) := by
     rw [derivative_rescale, derivative_hsymmSeries, map_mul, map_neg, map_one, neg_one_mul]
   have hGE : rescale (-1) H * E = 1 := rescale_hsymmSeries_mul_esymmSeries
   have h := congrArg (d⁄dX) hGE
-  rw [Derivation.leibniz, Derivation.map_one_eq_zero, smul_eq_mul, smul_eq_mul, hG] at h
-  linear_combination E * h - (d⁄dX E - rescale (-1) P * E) * hGE
+  rw [Derivation.leibniz, Derivation.map_one_eq_zero, smul_eq_mul, smul_eq_mul, hG'] at h
+  -- The Leibniz rule gives `G E' = G P(-t) E`; cancel the unit `G`.
+  refine (IsUnit.of_mul_eq_one _ hGE).mul_left_cancel ?_
+  linear_combination h
 
 end CommRing
 
@@ -218,44 +211,26 @@ section Rat
 
 variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
-/-- The derivative of `∑_{k ≥ 1} cₖ pₖ tᵏ / k` is `∑_{k ≥ 0} cₖ₊₁ pₖ₊₁ tᵏ`. -/
-private theorem derivative_mk_smul_of_stablePsum (c : ℕ → R) :
-    d⁄dX (PowerSeries.mk fun k => if hk : k = 0 then 0 else
-        (c k * algebraMap ℚ R (k : ℚ)⁻¹) • of _ k (stablePsum R hk) :
-          (SymmetricFunction R)⟦X⟧) =
-      PowerSeries.mk fun n => c (n + 1) • of _ (n + 1) (stablePsum R n.succ_ne_zero) := by
-  refine PowerSeries.ext fun n => ?_
-  have hn : ((n + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr n.succ_ne_zero
-  -- The point: the factor `n + 1` from differentiating cancels the `(n + 1)⁻¹`.
-  have hc :
-      ((n + 1 : ℕ) : R) * (c (n + 1) * algebraMap ℚ R ((n + 1 : ℕ) : ℚ)⁻¹) = c (n + 1) := by
-    rw [← map_natCast (algebraMap ℚ R), mul_left_comm _ (c (n + 1)), ← map_mul,
-      mul_inv_cancel₀ hn, map_one, mul_one]
-  have hcast : (n : SymmetricFunction R) + 1 = algebraMap R _ ((n + 1 : ℕ) : R) := by simp
-  simp only [coeff_derivative, coeff_mk, Nat.succ_ne_zero, ↓reduceDIte]
-  rw [hcast, ← Algebra.commutes, ← Algebra.smul_def, smul_smul, hc]
-
 /-- **`H(t) = exp (∑_{k ≥ 1} pₖ tᵏ / k)`** over a `ℚ`-algebra. -/
 theorem hsymmSeries_eq_subst_exp :
     hsymmSeries R = (exp R).subst (PowerSeries.mk fun k => if hk : k = 0 then 0 else
       algebraMap ℚ R (k : ℚ)⁻¹ • of _ k (stablePsum R hk) : (SymmetricFunction R)⟦X⟧) := by
-  have hL := derivative_mk_smul_of_stablePsum (R := R) fun _ => 1
-  beta_reduce at hL
-  simp only [one_mul, one_smul] at hL
+  have hL := derivative_mk_inv_smul (A := R) (S := SymmetricFunction R) fun k =>
+    if hk : k = 0 then 0 else of _ k (stablePsum R hk)
+  simp only [smul_dite, smul_zero, Nat.succ_ne_zero, ↓reduceDIte] at hL
   refine eq_subst_exp_of_derivative_eq_mul (by simp [← coeff_zero_eq_constantCoeff_apply])
     constantCoeff_hsymmSeries ?_
-  have hP : (PowerSeries.mk fun n => of _ (n + 1) (stablePsum R n.succ_ne_zero)) = psumSeries R :=
-    PowerSeries.ext fun n => by rw [coeff_mk, coeff_psumSeries]
-  rw [derivative_hsymmSeries, hL, hP]
+  rw [derivative_hsymmSeries, hL, psumSeries]
 
 /-- **`E(t) = exp (∑_{k ≥ 1} (-1)^(k - 1) pₖ tᵏ / k)`** over a `ℚ`-algebra. -/
 theorem esymmSeries_eq_subst_exp :
     esymmSeries R = (exp R).subst (PowerSeries.mk fun k => if hk : k = 0 then 0 else
       algebraMap ℚ R ((-1) ^ (k + 1) / k) • of _ k (stablePsum R hk) :
         (SymmetricFunction R)⟦X⟧) := by
-  have hL := derivative_mk_smul_of_stablePsum (R := R) fun k => algebraMap ℚ R ((-1) ^ (k + 1))
-  beta_reduce at hL
-  simp only [← map_mul, ← div_eq_mul_inv] at hL
+  have hL := derivative_mk_inv_smul (A := R) (S := SymmetricFunction R) fun k =>
+    if hk : k = 0 then 0 else algebraMap ℚ R ((-1) ^ (k + 1)) • of _ k (stablePsum R hk)
+  simp only [smul_dite, smul_zero, smul_smul, ← map_mul, ← div_eq_inv_mul, Nat.succ_ne_zero,
+    ↓reduceDIte] at hL
   refine eq_subst_exp_of_derivative_eq_mul (by simp [← coeff_zero_eq_constantCoeff_apply])
     constantCoeff_esymmSeries ?_
   rw [derivative_esymmSeries, hL]

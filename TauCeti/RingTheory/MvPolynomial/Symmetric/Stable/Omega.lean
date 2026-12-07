@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.PowerSeries.Derivative
 
@@ -297,15 +296,14 @@ power sums, `ω` rescales it by `-1`. -/
 theorem map_omega_psumSeries :
     PowerSeries.map (omega R : SymmetricFunction R →+* SymmetricFunction R) (psumSeries R) =
       PowerSeries.rescale (-1) (psumSeries R) := by
-  set ω : SymmetricFunction R →+* SymmetricFunction R := ↑(omega R)
-  set P := psumSeries R
   -- Applying `ω` to `H'(t) = P(t) H(t)` gives `E'(t) = ω(P)(t) E(t)`, while `E'(t) = P(-t) E(t)`;
   -- cancel `E(t)`, whose inverse is `H(-t)`.
-  have h := congrArg (PowerSeries.map ω) (derivative_hsymmSeries (R := R))
+  have h := congrArg (PowerSeries.map (omega R : SymmetricFunction R →+* SymmetricFunction R))
+    (derivative_hsymmSeries (R := R))
   rw [← PowerSeries.derivative_map, map_mul, map_omega_hsymmSeries, derivative_esymmSeries] at h
-  have hinv := rescale_hsymmSeries_mul_esymmSeries (R := R)
-  linear_combination (-PowerSeries.rescale (-1) (hsymmSeries R)) * h -
-    (PowerSeries.map ω P - PowerSeries.rescale (-1) P) * hinv
+  have hE : IsUnit (esymmSeries R) :=
+    .of_mul_eq_one_right _ (rescale_hsymmSeries_mul_esymmSeries (R := R))
+  exact (hE.mul_right_cancel h).symm
 
 /-- **`ω(p_n) = (-1)^(n + 1) p_n`**, for `n ≠ 0`. -/
 @[simp]

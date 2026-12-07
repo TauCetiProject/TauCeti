@@ -156,14 +156,17 @@ theorem coeff_log_eq_neg_one_pow_div {k : Type*} [Field k] [Algebra ℚ k] (n : 
 
 /-! ## Logarithm and exponential as inverse operations -/
 
-/-- The derivative of `∑ sₙ Xⁿ / n` is `∑ sₙ₊₁ Xⁿ`. The constant term `s₀` plays no role. -/
-theorem derivative_mk_inv_smul (s : ℕ → A) :
-    d⁄dX (mk fun n ↦ (n : ℚ)⁻¹ • s n) = mk fun n ↦ s (n + 1) := by
+/-- The derivative of `∑ sₙ Xⁿ / n` is `∑ sₙ₊₁ Xⁿ`. The constant term `s₀` plays no role. The
+coefficients `sₙ` lie in any algebra `S` over the `ℚ`-algebra `A`, which need not itself carry a
+`ℚ`-module structure; the scalar `1 / n` acts through its image in `A`. -/
+theorem derivative_mk_inv_smul {S : Type*} [CommRing S] [Algebra A S] (s : ℕ → S) :
+    d⁄dX (mk fun n ↦ algebraMap ℚ A (n : ℚ)⁻¹ • s n) = mk fun n ↦ s (n + 1) := by
   ext n
   simp only [coeff_derivative, coeff_mk]
-  -- Move the factor `n + 1` into the rational scalar, where it cancels against `(n + 1)⁻¹`.
-  rw [mul_comm, ← Nat.cast_succ, ← map_natCast (algebraMap ℚ A), ← Algebra.smul_def, smul_smul]
-  simp [Nat.cast_add_one_ne_zero]
+  -- Move the factor `n + 1` into the scalar, where it cancels against `(n + 1)⁻¹`.
+  rw [mul_comm, ← Nat.cast_add_one, ← map_natCast (algebraMap A S), ← Algebra.smul_def, smul_smul,
+    ← map_natCast (algebraMap ℚ A), ← map_mul,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr n.succ_ne_zero), map_one, one_smul]
 
 /-- A power series with constant coefficient one has logarithm `∑ sₙ Xⁿ / n` exactly when
 `∑ sₙ₊₁ Xⁿ` is its logarithmic derivative, that is, when `(∑ sₙ₊₁ Xⁿ) * f = f'`. -/
@@ -171,7 +174,9 @@ theorem logOf_eq_mk_iff {f : A⟦X⟧} (hf : constantCoeff f = 1) (s : ℕ → A
     logOf f = (mk fun n ↦ (n : ℚ)⁻¹ • s n) ↔ (mk fun n ↦ s (n + 1)) * f = d⁄dX f := by
   have : HasUniqueDiv A := .of_module_rat A
   have hunit : IsUnit f := isUnit_iff_constantCoeff.mpr (hf ▸ isUnit_one)
-  rw [← logDeriv_mul f hf]
+  have hs : (mk fun n ↦ (n : ℚ)⁻¹ • s n) = mk fun n ↦ algebraMap ℚ A (n : ℚ)⁻¹ • s n := by
+    simp only [algebraMap_smul]
+  rw [← logDeriv_mul f hf, hs]
   refine ⟨fun h ↦ by rw [logDeriv, h, derivative_mk_inv_smul], fun h ↦ ?_⟩
   refine derivative.ext ?_ ?_
   · rw [derivative_mk_inv_smul, ← logDeriv_def]
