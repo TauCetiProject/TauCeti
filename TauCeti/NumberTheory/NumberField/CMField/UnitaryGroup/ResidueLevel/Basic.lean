@@ -203,6 +203,12 @@ def residueLevel {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
 variable {σ : Type*} {w : σ → HeightOneSpectrum (𝓞 E)}
   {H : Subgroup (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))}
 
+/-- The inverse image of `H` under reduction, mapped into the finite adelic group, is `K_H`. -/
+theorem residueLevel_eq_map_comap :
+    residueLevel E ι w H =
+      (H.comap (residuePi E ι w)).map (integralAdelicUnitaryGroup E ι).subtype :=
+  (rfl)
+
 /-- `g ∈ G_f` lies in `K_H` exactly when `g ∈ K₀` and the reduction of `g` lies in `H`. -/
 theorem mem_residueLevel_iff {g : finiteAdelicUnitaryGroup E ι} :
     g ∈ residueLevel E ι w H ↔
