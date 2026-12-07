@@ -20,7 +20,6 @@ import TauCeti.Analysis.Asymptotics.Sum.EulerMaclaurin
 import TauCeti.Analysis.MellinTransform.UpperTail
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.ZetaValues
-import TauCeti.RingTheory.Binomial
 
 /-!
 # The asymptotic expansion of the power sums

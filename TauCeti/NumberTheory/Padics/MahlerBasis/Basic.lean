@@ -12,7 +12,6 @@ public import Mathlib.Topology.ContinuousMap.Polynomial
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import Mathlib.RingTheory.PowerSeries.Binomial
 import TauCeti.Data.Nat.Choose.Sum
-import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.PowerSeries.Order
 
 /-!

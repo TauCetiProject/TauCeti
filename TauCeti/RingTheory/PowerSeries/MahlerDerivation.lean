@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.Substitution
-import TauCeti.RingTheory.Binomial
 
 /-!
 # The Mahler derivation of power series
