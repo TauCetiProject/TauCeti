@@ -9,6 +9,9 @@ public import TauCeti.Analysis.PDE.HeatKernel.DyadicWeight
 public import TauCeti.Analysis.PDE.HeatKernel.Fourier
 public import TauCeti.Analysis.Sobolev.Homogeneous
 public import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
+import TauCeti.Analysis.PDE.HeatKernel.HomogeneousSobolev
+import TauCeti.Analysis.Semigroups.Orbit.Algebra
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Dyadic heat energies and the homogeneous seminorms of order `1/2` and `3/2`
@@ -118,11 +121,9 @@ theorem compLpₗᵢ_heatSemigroup {H : Type*} [NormedAddCommGroup H] [NormedSpa
     [CompleteSpace H] (L : G →ₗᵢ[ℝ] H) (t : ℝ≥0) (f : Lp G 2 (volume : Measure E)) :
     L.compLpₗᵢ 2 volume (heatSemigroup (p := 2) ENNReal.ofNat_ne_top t f) =
       heatSemigroup ENNReal.ofNat_ne_top t (L.compLpₗᵢ 2 volume f) := by
-  have h (g : Lp G 2 (volume : Measure E)) :
-      L.compLpₗᵢ 2 volume g = L.toContinuousLinearMap.compLpL 2 volume g :=
-    Lp.ext ((L.coeFn_compLpₗᵢ g).trans (L.toContinuousLinearMap.coeFn_compLp' g).symm)
-  rw [h, h]
-  exact compLpL_heatSemigroup _ t _ f
+  simpa only [← LinearIsometry.toContinuousLinearMap_compLpₗᵢ,
+    LinearIsometry.coe_toContinuousLinearMap] using
+    compLpL_heatSemigroup ENNReal.ofNat_ne_top t L.toContinuousLinearMap f
 
 /-- Postcomposition with a linear isometry commutes with the dyadic heat differences. -/
 theorem compLpₗᵢ_dyadicHeatDiff {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
@@ -141,11 +142,9 @@ theorem dyadicHeatEnergy_compLpₗᵢ {H : Type*} [NormedAddCommGroup H] [Normed
   rw [← compLpₗᵢ_heatSemigroup, LinearIsometry.norm_map, LinearIsometry.norm_map]
 
 theorem sub_norm_heatSemigroup_sq_nonneg (t : ℝ≥0) (f : Lp G 2 (volume : Measure E)) :
-    0 ≤ ‖f‖ ^ 2 - ‖heatSemigroup (p := 2) ENNReal.ofNat_ne_top t f‖ ^ 2 := by
-  refine sub_nonneg.2 (pow_le_pow_left₀ (norm_nonneg _) ?_ 2)
-  exact ((heatSemigroup (p := 2) ENNReal.ofNat_ne_top t).le_opNorm f).trans
-    (mul_le_of_le_one_left (norm_nonneg _)
-      ((heatSemigroup (E := E) (F := G) (p := 2) ENNReal.ofNat_ne_top).contracting t))
+    0 ≤ ‖f‖ ^ 2 - ‖heatSemigroup (p := 2) ENNReal.ofNat_ne_top t f‖ ^ 2 :=
+  sub_nonneg.2 (pow_le_pow_left₀ (norm_nonneg _)
+    ((heatSemigroup (p := 2) ENNReal.ofNat_ne_top).norm_apply_le t f) 2)
 
 /-- The dyadic heat energies are nonnegative. -/
 theorem dyadicHeatEnergy_nonneg (N : ℕ) (f : Lp G 2 (volume : Measure E)) :
@@ -181,11 +180,12 @@ theorem enorm_heatSemigroup_sq (t : ℝ≥0) (f : Lp F 2 (volume : Measure E)) :
     ‖heatSemigroup (p := 2) ENNReal.ofNat_ne_top t f‖ₑ ^ 2 =
       ∫⁻ ξ, ENNReal.ofReal (exp (-(4 * π ^ 2 * t * ‖ξ‖ ^ 2)) ^ 2) *
         ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
-  rw [enorm_sq_eq_lintegral_fourier]
-  refine lintegral_congr_ae ?_
-  filter_upwards [coeFn_fourier_heatSemigroup t f] with ξ hξ
-  rw [hξ, eNorm_smul, mul_pow, Real.eNorm_of_nonneg (exp_pos _).le,
-    ENNReal.ofReal_pow (exp_pos _).le]
+  rw [← Lp.eHomogeneousSobolevNorm_zero, eHomogeneousSobolevNorm_heatSemigroup_sq le_rfl]
+  refine lintegral_congr fun ξ ↦ ?_
+  rw [mul_zero, ENNReal.rpow_zero, one_mul, ← exp_natCast_mul]
+  congr 3
+  push_cast
+  ring
 
 /-- The energy lost by a heat flow on the Fourier side:
 `‖f‖² - ‖e^{tΔ} f‖² = ∫ (1 - exp(-4π² t ‖ξ‖²)²) ‖f̂(ξ)‖²`. -/
@@ -356,7 +356,8 @@ theorem sum_enorm_fourier_complexifyLp_apply_sq_ae_eq {ι : Type*} [Fintype ι]
   set L : X →L[ℝ] WithLp 2 (Complexification X) :=
     (WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap
   have hc (g : Lp X 2 (volume : Measure E)) : complexifyLp E X g = L.compLp g :=
-    Lp.ext (((WithLp.complexificationOfRealₗᵢ X).coeFn_compLpₗᵢ g).trans (L.coeFn_compLp' g).symm)
+    congr($(LinearIsometry.toContinuousLinearMap_compLpₗᵢ 2 volume
+      (WithLp.complexificationOfRealₗᵢ X)) g)
   have hd (i : ι) : ∂_{b i} (Lp.toTemperedDistribution (complexifyLp E X f)) =
       Lp.toTemperedDistribution
         (complexifyLp E X ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) := by

@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.WeakFDeriv
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes
 public import TauCeti.Analysis.PDE.Incompressible.StokesSemigroup
+import TauCeti.Analysis.Semigroups.Orbit.Algebra
+import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 
 /-!
 # The heat flow of weak solutions of the linear Stokes system
@@ -29,8 +31,6 @@ homogeneous Sobolev space `\dot H^{1/2}`.
 
 ## Main declarations
 
-* `TauCeti.integral_hilbertSchmidtInner_eq_sum_inner`: the Hilbert–Schmidt pairing of two `L²`
-  matrix fields is the sum of the `L²` pairings of their columns.
 * `TauCeti.SolenoidalW1p.heat`: the heat semigroup on `H¹_σ(E)`, with
   `TauCeti.SolenoidalW1p.coe_toLpL_heat` and `TauCeti.SolenoidalW1p.weakFDerivL_heat`.
 * `TauCeti.SolenoidalW1p.heat_add`: the semigroup law.
@@ -51,21 +51,6 @@ open scoped ENNReal NNReal InnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- **The Hilbert–Schmidt pairing of `L²` matrix fields in columns.** For an orthonormal basis
-`(bᵢ)` of `E`, `∫ ⟪G₁, G₂⟫_HS = ∑ᵢ ⟪G₁ bᵢ, G₂ bᵢ⟫_{L²}`. -/
-theorem integral_hilbertSchmidtInner_eq_sum_inner {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ E) (G₁ G₂ : Lp (E →L[ℝ] E) 2 (volume : Measure E)) :
-    ∫ x, (G₁ x).hilbertSchmidtInner (G₂ x) =
-      ∑ i, ⟪(apply ℝ E (b i)).compLp G₁, (apply ℝ E (b i)).compLp G₂⟫_ℝ := by
-  have hae (i : ι) : (fun x ↦ ⟪(apply ℝ E (b i)).compLp G₁ x, (apply ℝ E (b i)).compLp G₂ x⟫_ℝ)
-      =ᵐ[volume] fun x ↦ ⟪G₁ x (b i), G₂ x (b i)⟫_ℝ := by
-    filter_upwards [(apply ℝ E (b i)).coeFn_compLp' G₁, (apply ℝ E (b i)).coeFn_compLp' G₂]
-      with x h₁ h₂
-    rw [h₁, h₂, apply_apply, apply_apply]
-  simp_rw [hilbertSchmidtInner_eq_sum _ _ b, L2.inner_def]
-  rw [integral_finsetSum _ fun i _ ↦ (L2.integrable_inner _ _).congr (hae i)]
-  exact Finset.sum_congr rfl fun i _ ↦ (integral_congr_ae (hae i)).symm
-
 /-- **The heat semigroup is self-adjoint for the Hilbert–Schmidt pairing** of `L²` matrix fields:
 `∫ ⟪e^{tΔ} G₁, G₂⟫_HS = ∫ ⟪G₁, e^{tΔ} G₂⟫_HS`. -/
 theorem integral_hilbertSchmidtInner_heatSemigroup (t : ℝ≥0)
@@ -73,22 +58,11 @@ theorem integral_hilbertSchmidtInner_heatSemigroup (t : ℝ≥0)
     ∫ x, (heatSemigroup ENNReal.ofNat_ne_top t G₁ x).hilbertSchmidtInner (G₂ x) =
       ∫ x, (G₁ x).hilbertSchmidtInner (heatSemigroup ENNReal.ofNat_ne_top t G₂ x) := by
   set b := stdOrthonormalBasis ℝ E
-  rw [integral_hilbertSchmidtInner_eq_sum_inner b, integral_hilbertSchmidtInner_eq_sum_inner b]
+  rw [Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b,
+    Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hc (G : Lp (E →L[ℝ] E) 2 (volume : Measure E)) :
-      (apply ℝ E (b i)).compLp (heatSemigroup ENNReal.ofNat_ne_top t G) =
-        heatSemigroup ENNReal.ofNat_ne_top t ((apply ℝ E (b i)).compLp G) :=
-    compLpL_heatSemigroup _ t _ G
-  rw [hc, hc]
+  rw [compLpL_heatSemigroup, compLpL_heatSemigroup]
   exact (isSelfAdjoint_heatSemigroup t).isSymmetric _ _
-
-/-- The heat semigroup on `L²` does not increase norms. -/
-theorem norm_heatSemigroup_apply_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    [CompleteSpace G] (t : ℝ≥0) (x : Lp G 2 (volume : Measure E)) :
-    ‖heatSemigroup (p := 2) ENNReal.ofNat_ne_top t x‖ ≤ ‖x‖ :=
-  ((heatSemigroup (p := 2) ENNReal.ofNat_ne_top t).le_opNorm x).trans
-    (mul_le_of_le_one_left (norm_nonneg _)
-      ((heatSemigroup (E := E) (F := G) (p := 2) ENNReal.ofNat_ne_top).contracting t))
 
 namespace SolenoidalW1p
 
@@ -129,10 +103,10 @@ theorem norm_heatAux_le (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E
     ‖heatAux t u‖ ≤ ‖u‖ := by
   have h₁ : ‖toLpL E 2 volume (heatAux t u)‖ ≤ ‖toLpL E 2 volume u‖ := by
     rw [← Submodule.norm_coe, ← Submodule.norm_coe, coe_toLpL_heatAux]
-    exact norm_heatSemigroup_apply_le t _
+    exact (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).norm_apply_le t _
   have h₂ : ‖weakFDerivL E 2 volume (heatAux t u)‖ ≤ ‖weakFDerivL E 2 volume u‖ := by
     rw [weakFDerivL_heatAux]
-    exact norm_heatSemigroup_apply_le t _
+    exact (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).norm_apply_le t _
   have h := norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq (heatAux t u)
   have h' := norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq u
   refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_

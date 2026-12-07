@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.HeatKernel.DyadicEnergy
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes.Heat
+import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 
 /-!
 # An energy estimate in `\dot H^{1/2}` for the linear Stokes system
@@ -89,8 +90,8 @@ theorem gradientForm_self_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis
     (v : SolenoidalW1p E 2 (volume : Measure E)) :
     gradientForm volume v v =
       ∑ i, ‖(apply ℝ E (b i)).compLp (weakFDerivL E 2 volume v)‖ ^ 2 := by
-  rw [gradientForm_apply_apply, integral_hilbertSchmidtInner_eq_sum_inner b]
-  simp only [real_inner_self_eq_norm_sq]
+  rw [gradientForm_apply_self, Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq _ b]
+  rfl
 
 theorem gradientForm_heat_two_mul {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
     (τ : ℝ≥0) (v : SolenoidalW1p E 2 (volume : Measure E)) :
