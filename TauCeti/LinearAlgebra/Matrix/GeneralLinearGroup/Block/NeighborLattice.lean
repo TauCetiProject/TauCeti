@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RingTheory.LocalRing.ResidueField.Pi
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Length
 
 /-!
 # The standard neighbouring lattice of a two-block parahoric
@@ -19,10 +20,10 @@ lattice in the minuscule Hecke correspondence.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.standardParahoricLattice`: the standard neighbour of type `r`.
-* `TauCeti.GeneralLinear.maximalIdeal_smul_top_le_standardParahoricLattice`: it contains
+* `TauCeti.GeneralLinear.standardNeighborLattice`: the standard neighbour of type `r`.
+* `TauCeti.GeneralLinear.maximalIdeal_smul_top_le_standardNeighborLattice`: it contains
   `𝔪 • R^k`.
-* `TauCeti.GeneralLinear.range_diagonal_mulVecLin_eq_standardParahoricLattice`: it is the image
+* `TauCeti.GeneralLinear.range_mulVecLin_diagonal_eq_standardNeighborLattice`: it is the image
   of the minuscule diagonal matrix.
 
 ## Provenance
@@ -56,40 +57,32 @@ private theorem mem_standardResidueSubspace {v : Fin k → ResidueField R} :
 variable (R k r) in
 /-- The standard neighbour of type `r`: the vectors of `R^k` whose first `r` coordinates lie in
 the maximal ideal. -/
-noncomputable def standardParahoricLattice : Submodule R (Fin k → R) :=
+noncomputable def standardNeighborLattice : Submodule R (Fin k → R) :=
   (standardResidueSubspace r).comap (residuePi R (Fin k))
 
 /-- Membership in the standard neighbour tests only the coordinates below the block boundary. -/
 @[simp]
-theorem mem_standardParahoricLattice {v : Fin k → R} :
-    v ∈ standardParahoricLattice R k r ↔ ∀ i : Fin k, (i : ℕ) < r → v i ∈ maximalIdeal R := by
-  simp [standardParahoricLattice, mem_standardResidueSubspace, residue_eq_zero_iff]
+theorem mem_standardNeighborLattice {v : Fin k → R} :
+    v ∈ standardNeighborLattice R k r ↔ ∀ i : Fin k, (i : ℕ) < r → v i ∈ maximalIdeal R := by
+  simp [standardNeighborLattice, mem_standardResidueSubspace, residue_eq_zero_iff]
 
 /-- The standard neighbour contains `𝔪 • R^k`. -/
-theorem maximalIdeal_smul_top_le_standardParahoricLattice :
-    maximalIdeal R • (⊤ : Submodule R (Fin k → R)) ≤ standardParahoricLattice R k r := by
+theorem maximalIdeal_smul_top_le_standardNeighborLattice :
+    maximalIdeal R • (⊤ : Submodule R (Fin k → R)) ≤ standardNeighborLattice R k r := by
   rw [← ker_residuePi]
-  exact Submodule.comap_mono bot_le
+  exact LinearMap.ker_le_comap _
 
 /-- When `π` generates the maximal ideal, the standard neighbour is the column image of the
 diagonal matrix with `π` in the first `r` diagonal entries and `1` elsewhere. -/
-theorem range_diagonal_mulVecLin_eq_standardParahoricLattice {π : R}
+theorem range_mulVecLin_diagonal_eq_standardNeighborLattice {π : R}
     (hπ : Ideal.span {π} = maximalIdeal R) :
     (diagonal fun i : Fin k ↦ if (i : ℕ) < r then π else 1).mulVecLin.range =
-      standardParahoricLattice R k r := by
-  refine Submodule.ext fun v ↦ ?_
-  simp only [LinearMap.mem_range, mulVecLin_apply, mem_standardParahoricLattice, ← hπ,
-    Ideal.mem_span_singleton]
-  constructor
-  · rintro ⟨x, rfl⟩ i hi
-    exact ⟨x i, by simp only [mulVec_diagonal, ite_eq_left hi]⟩
-  · intro hv
-    have H (i : Fin k) : ∃ t : R, (if (i : ℕ) < r then π else 1) * t = v i := by
-      by_cases hi : (i : ℕ) < r
-      · obtain ⟨t, ht⟩ := hv i hi
-        exact ⟨t, by simpa [hi] using ht.symm⟩
-      · exact ⟨v i, by simp [hi]⟩
-    choose x hx using H
-    exact ⟨x, funext fun i ↦ (mulVec_diagonal _ _ i).trans (hx i)⟩
+      standardNeighborLattice R k r := by
+  rw [range_mulVecLin_diagonal]
+  ext v
+  simp only [Submodule.mem_pi, Set.mem_univ, forall_const, apply_ite, hπ, Ideal.span_singleton_one,
+    mem_standardNeighborLattice]
+  refine forall_congr' fun i ↦ ?_
+  split_ifs with hi <;> simp [hi]
 
 end TauCeti.GeneralLinear
