@@ -36,8 +36,7 @@ enumeration multiplies the torsion by a sign
 The element `ε` is a sign in each residue field of `Q`, and these signs can differ between residue
 fields. The componentwise sign-refined torsions
 (`HomologicalComplex.componentwiseSignRefinedParityTorsion`) differ by the same factor `a⁻¹` or `a`
-up to a single sign `s = ±1` of `ℤ`, the same in every residue field, which only depends on the
-enumerations of the generators
+up to a single sign `s = ±1` of `ℤ`, the same in every residue field
 (`TauCeti.exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_cancel_odd`,
 `TauCeti.exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_cancel_even`). This
 follows from the exact cancellation theorems for the sign-refined torsion of based two-periodic
@@ -211,8 +210,7 @@ omit [Fintype ι] [DecidableEq ι] in
 private theorem exists_mul_self_eq_one_of_subsingleton [Subsingleton R] {Q : Type*} [CommRing Q]
     (f : R →+* Q)
     (x y z : Q) : ∃ ε : Q, ε * ε = 1 ∧ x = ε * y * z := by
-  have : Subsingleton Q := subsingleton_of_zero_eq_one (by
-    rw [← map_zero f, ← map_one f, Subsingleton.elim (0 : R) 1])
+  have := f.codomain_trivial
   exact ⟨1, mul_one 1, Subsingleton.elim _ _⟩
 
 variable {S : Matrix {j // j ≠ p ∧ j ≠ q} {j // j ≠ p ∧ j ≠ q} R}
@@ -342,14 +340,6 @@ theorem exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_even
 
 /-! ### The sign-refined torsion after cancelling a pair -/
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- Over the zero ring every sign-refined torsion identity holds. -/
-private theorem exists_units_int_of_subsingleton [Subsingleton R] {Q : Type*} [CommRing Q]
-    (f : R →+* Q) (x y z : Q) : ∃ s : ℤˣ, x = ((s : ℤ) : Q) * y * z := by
-  have : Subsingleton Q := subsingleton_of_zero_eq_one (by
-    rw [← map_zero f, ← map_one f, Subsingleton.elim (0 : R) 1])
-  exact ⟨1, Subsingleton.elim _ _⟩
-
 /-- A sign-refined torsion identity in the bases enumerated with the pivots first holds, up to a
 global sign, in any enumerations. -/
 private theorem exists_componentwiseSignRefinedParityTorsion_eq_of_pivot (hpq : e q = e p + 1)
@@ -381,7 +371,7 @@ private theorem exists_componentwiseSignRefinedParityTorsion_eq_of_pivot (hpq : 
 Let the generator `p` be odd and let the entry `a = D p q` be a unit. Then, for the componentwise
 sign-refined torsions along `f` of the complex of `D` and of the complex of the Schur complement
 `S` of `a`, in any enumerations of their generators, `τ'(D) = s · f a⁻¹ · τ'(S)` for a sign
-`s = ±1`, the same in every residue field of `Q`, fixed by the enumerations. -/
+`s = ±1`, the same in every residue field of `Q`. -/
 theorem exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_cancel_odd
     (hSD : S = D.cancelPair p q) (ha : IsUnit (D p q)) (hp : e p = 1) :
     ∃ s : ℤˣ, (gradedMatrixComplex e D hD hDD).componentwiseSignRefinedParityTorsion
@@ -391,7 +381,8 @@ theorem exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_c
           (fun k ↦ (gradedMatrixComplexBasis (e ∘ Subtype.val) S hS hSS k).reindex (τ k)) f := by
   subst hSD
   rcases subsingleton_or_nontrivial R with hR | hR
-  · exact exists_units_int_of_subsingleton f _ _ _
+  · have := f.codomain_trivial
+    exact ⟨1, Subsingleton.elim _ _⟩
   have hpq : e q = e p + 1 := hD p q ha.ne_zero
   obtain ⟨h₁, h₀, hrepr⟩ := cancelPairHom_hypotheses (hD := hD) (hDD := hDD) (k' := 0) ha hpq hp
     (by rw [hpq, hp]; decide)
@@ -415,7 +406,7 @@ theorem exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_c
 Let the generator `p` be even and let the entry `a = D p q` be a unit. Then, for the componentwise
 sign-refined torsions along `f` of the complex of `D` and of the complex of the Schur complement
 `S` of `a`, in any enumerations of their generators, `τ'(D) = s · f a · τ'(S)` for a sign
-`s = ±1`, the same in every residue field of `Q`, fixed by the enumerations. -/
+`s = ±1`, the same in every residue field of `Q`. -/
 theorem exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_cancel_even
     (hSD : S = D.cancelPair p q) (ha : IsUnit (D p q)) (hp : e p = 0) :
     ∃ s : ℤˣ, (gradedMatrixComplex e D hD hDD).componentwiseSignRefinedParityTorsion
@@ -425,7 +416,8 @@ theorem exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_c
           (fun k ↦ (gradedMatrixComplexBasis (e ∘ Subtype.val) S hS hSS k).reindex (τ k)) f := by
   subst hSD
   rcases subsingleton_or_nontrivial R with hR | hR
-  · exact exists_units_int_of_subsingleton f _ _ _
+  · have := f.codomain_trivial
+    exact ⟨1, Subsingleton.elim _ _⟩
   have hpq : e q = e p + 1 := hD p q ha.ne_zero
   obtain ⟨h₀, h₁, hrepr⟩ := cancelPairHom_hypotheses (hD := hD) (hDD := hDD) (k' := 1) ha hpq hp
     (by rw [hpq, hp]; decide)

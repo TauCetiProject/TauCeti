@@ -43,21 +43,21 @@ degree of `p`, `τ₋ = τ'(D)` before the death and `τ₊ = τ'(S)` after it, 
 
 `τ₊ = ± a ^ ((-1) ^ (i + 1)) τ₋`.
 
-This sign only comes from the enumerations of the generators of each parity. If the zeta function
+This sign is the same in every residue field of `Q`. If the zeta function
 jumps by the opposite factor, `ζ₊ = a ^ ((-1) ^ i) ζ₋`, then `τ₊ ζ₊ = ± τ₋ ζ₋` with a global sign
 (`TauCeti.NovikovSeries.exists_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_odd`,
 `TauCeti.NovikovSeries.exists_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_even`).
 This includes the residue fields in which the complexes are not acyclic, where both sides vanish,
 with no division by the torsion, and the class of `τ' ζ` modulo signed deck monomials is unchanged
-(`TauCeti.NovikovSeries.mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_odd`,
-`TauCeti.NovikovSeries.mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_even`).
+(`torsionClass_mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_odd`,
+`torsionClass_mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_even`).
 
 In the Floer–Novikov setting `a = 1 + b`, where `b` counts the return trajectories joining the
 pair, and the closed orbits created at the death are the closed words in the letters of `b`
 (`TauCeti.RingTheory.NovikovSeries.OrbitZeta.ReturnWord`). With them the class of `τ' ζ` is again
 unchanged at the death
-(`TauCeti.NovikovSeries.mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_odd`,
-`TauCeti.NovikovSeries.mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_even`), in all
+(`torsionClass_mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_odd`,
+`torsionClass_mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_even`), in all
 field components of `Q` at once. Read backwards, the same identities are those at the birth of the
 pair, with the roles of the two sides exchanged.
 
@@ -77,11 +77,11 @@ pair, with the roles of the two sides exchanged.
   `TauCeti.NovikovSeries.exists_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_even`:
   the sign-refined parity torsion times the zeta function at the death of a pair, up to a global
   sign.
-* `TauCeti.NovikovSeries.mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_odd`,
-  `TauCeti.NovikovSeries.mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_even`:
+* `torsionClass_mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_odd`,
+  `torsionClass_mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_even`:
   its class modulo signed deck monomials is unchanged.
-* `TauCeti.NovikovSeries.mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_odd`,
-  `TauCeti.NovikovSeries.mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_even`: the
+* `torsionClass_mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_odd`,
+  `torsionClass_mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_even`: the
   class of the sign-refined parity torsion times the zeta function of the orbits, enlarged by the
   closed words created at the death of a pair joined by `1 + b`, is unchanged.
 
@@ -195,7 +195,7 @@ theorem exists_signRefinedParityComplexTorsion_eq_of_cancel_odd (ha : IsUnit (D 
   exact exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_cancel_odd
     (fun _ ↦ Fintype.equivFin _) (fun _ ↦ Fintype.equivFin _) _
     (parityMatrix_cancelPair hg hD ha)
-    (by rw [parityMatrix_apply]; exact isUnit_shiftToKer hg (hD p q) ha) hp.intCast_zmod_two
+    (isUnit_parityMatrix_of_isUnit hg (hD p q) ha) hp.intCast_zmod_two
 
 /-- **The sign-refined parity torsion at the death of a pair joined by the even-to-odd
 differential.** Let the entry `a = D p q` be a unit, with `p` of even degree. Then the sign-refined
@@ -213,7 +213,7 @@ theorem exists_signRefinedParityComplexTorsion_eq_of_cancel_even (ha : IsUnit (D
   exact exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_cancel_even
     (fun _ ↦ Fintype.equivFin _) (fun _ ↦ Fintype.equivFin _) _
     (parityMatrix_cancelPair hg hD ha)
-    (by rw [parityMatrix_apply]; exact isUnit_shiftToKer hg (hD p q) ha)
+    (isUnit_parityMatrix_of_isUnit hg (hD p q) ha)
     ((ZMod.intCast_eq_zero_iff_even).2 hp)
 
 /-- **Sign-refined torsion times zeta function at the death of a pair, odd case.** Let the entry
@@ -233,9 +233,7 @@ theorem exists_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_odd
         ((s : ℤ) : Q) *
           (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q * algebraMap _ Q ζ) := by
   obtain ⟨s, h⟩ := exists_signRefinedParityComplexTorsion_eq_of_cancel_odd ψ hg hψ hD hDD Q ha hp
-  have hu : IsUnit (parityMatrix ψ g deg D p q) := by
-    rw [parityMatrix_apply]
-    exact isUnit_shiftToKer hg (hD p q) ha
+  have hu : IsUnit (parityMatrix ψ g deg D p q) := isUnit_parityMatrix_of_isUnit hg (hD p q) ha
   have hinv : algebraMap _ Q (Ring.inverse (parityMatrix ψ g deg D p q)) *
       algebraMap _ Q (parityMatrix ψ g deg D p q) = 1 := by
     rw [← _root_.map_mul, Ring.inverse_mul_cancel _ hu, _root_.map_one]
@@ -272,7 +270,7 @@ case.** Under the hypotheses of
 `TauCeti.NovikovSeries.exists_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_odd`, the
 sign-refined parity torsion of the Schur complement of `a` times `ζ'` has the same class modulo
 signed deck monomials as the sign-refined parity torsion of `D` times `ζ`. -/
-theorem mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_odd
+theorem torsionClass_mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_odd
     (ha : IsUnit (D p q)) (hp : Odd (deg p))
     {ζ ζ' : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)}
     (hζ : ζ' * parityMatrix ψ g deg D p q = ζ) :
@@ -292,7 +290,7 @@ case.** Under the hypotheses of
 `TauCeti.NovikovSeries.exists_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_even`, the
 sign-refined parity torsion of the Schur complement of `a` times `ζ'` has the same class modulo
 signed deck monomials as the sign-refined parity torsion of `D` times `ζ`. -/
-theorem mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_even
+theorem torsionClass_mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_even
     (ha : IsUnit (D p q)) (hp : Even (deg p))
     {ζ ζ' : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)}
     (hζ : ζ' = ζ * parityMatrix ψ g deg D p q) :
@@ -319,8 +317,9 @@ the `x i`, the `k`-fold iterate of a word `w` of length `d` signed by `(∏_{m <
 Then the sign-refined parity torsion of the Schur complement of `D p q` times the zeta function of
 the enlarged family has the same class modulo signed deck monomials as the sign-refined parity
 torsion of `D` times the zeta function of `γ`. -/
-theorem mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_odd (ha : IsUnit (D p q))
-    (hp : Odd (deg p)) (hb : parityMatrix ψ g deg D p q = 1 + ∑ j, single (A j) (β j : R))
+theorem torsionClass_mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_odd
+    (ha : IsUnit (D p q)) (hp : Odd (deg p))
+    (hb : parityMatrix ψ g deg D p q = 1 + ∑ j, single (A j) (β j : R))
     (hpos : ∀ i, 0 < N (γ i)) (hfin : Tendsto (fun i ↦ N (γ i)) cofinite atTop)
     (hx : ∀ i, x i ∈ periodicPts (shift (1 : ℕ)))
     (hrep : ∀ y ∈ periodicPts (shift (1 : ℕ)), ∃! i, ∃ j, (shift (1 : ℕ))^[j] (x i) = y)
@@ -335,8 +334,8 @@ theorem mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_odd (ha : 
         TorsionClass R (N.comp ψ.ker.subtype) Q) =
       TauCeti.TorsionClass.mk _ (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q *
         algebraMap _ Q (orbitZeta R (N.comp ψ.ker.subtype) γ σ)) := by
-  refine mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_odd ψ hg hψ hD hDD Q ha hp
-    ?_
+  refine torsionClass_mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_odd ψ hg hψ hD
+    hDD Q ha hp ?_
   rw [hb]
   exact orbitZeta_sumElim_shift_mul_one_add R (by simpa using hpos) (by simpa using hfin) hx
     hrep (by simpa using hA) β σ
@@ -349,8 +348,9 @@ represented by the `x i`, the `k`-fold iterate of a word `w` of length `d` signe
 `-(∏_{m < d} -β (w m)) ^ k`. Then the sign-refined parity torsion of the Schur complement of
 `D p q` times the zeta function of the enlarged family has the same class modulo signed deck
 monomials as the sign-refined parity torsion of `D` times the zeta function of `γ`. -/
-theorem mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_even (ha : IsUnit (D p q))
-    (hp : Even (deg p)) (hb : parityMatrix ψ g deg D p q = 1 + ∑ j, single (A j) (β j : R))
+theorem torsionClass_mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_even
+    (ha : IsUnit (D p q)) (hp : Even (deg p))
+    (hb : parityMatrix ψ g deg D p q = 1 + ∑ j, single (A j) (β j : R))
     (hpos : ∀ i, 0 < N (γ i)) (hfin : Tendsto (fun i ↦ N (γ i)) cofinite atTop)
     (hx : ∀ i, x i ∈ periodicPts (shift (1 : ℕ)))
     (hrep : ∀ y ∈ periodicPts (shift (1 : ℕ)), ∃! i, ∃ j, (shift (1 : ℕ))^[j] (x i) = y)
@@ -365,8 +365,8 @@ theorem mk_signRefinedParityComplexTorsion_mul_orbitZeta_eq_of_cancel_even (ha :
         TorsionClass R (N.comp ψ.ker.subtype) Q) =
       TauCeti.TorsionClass.mk _ (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q *
         algebraMap _ Q (orbitZeta R (N.comp ψ.ker.subtype) γ σ)) := by
-  refine mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_even ψ hg hψ hD hDD Q ha hp
-    ?_
+  refine torsionClass_mk_signRefinedParityComplexTorsion_mul_algebraMap_eq_of_cancel_even ψ hg hψ hD
+    hDD Q ha hp ?_
   rw [hb]
   exact orbitZeta_sumElim_shift_neg_eq_mul_one_add R (by simpa using hpos) (by simpa using hfin)
     hx hrep (by simpa using hA) β σ
