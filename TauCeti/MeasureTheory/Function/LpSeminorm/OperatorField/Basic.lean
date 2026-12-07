@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 
 /-!
 # The `eLpNorm` of an operator field through measurable unit vector fields
@@ -24,6 +28,10 @@ bidual is isometric, in particular over `ℝ` or `ℂ`, it also tests a vector-v
 against measurable fields of functionals.
 These are the pointwise test functions used to compute the norm of the integral pairing between
 Bochner spaces `Lᵖ(μ; X)` and `L^q(μ; X⋆)`.
+
+On an inner product space it is enough to test against the vectors of an orthonormal basis, up to
+a sum: for `1 ≤ p`, `eLpNorm G p μ ≤ ∑ i, eLpNorm (fun s ↦ G s (b i)) p μ`
+(`MeasureTheory.AEStronglyMeasurable.eLpNorm_le_sum_eLpNorm_apply`).
 
 ## References
 
@@ -61,5 +69,26 @@ theorem AEStronglyMeasurable.eLpNorm_le_of_forall_eLpNorm_apply_le {G : S → E 
         simpa only [eNorm_eq_self, ENNReal.ofReal_mul ENNReal.toReal_nonneg, ofReal_norm,
           ENNReal.ofReal_toReal ha.ne_top] using ENNReal.ofReal_le_ofReal hs
     _ ≤ C := hC x hx hxc hx1
+
+section OrthonormalBasis
+
+variable {𝕜 E F ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι]
+
+/-- For `1 ≤ p`, the `Lᵖ` seminorm of an almost everywhere strongly measurable field `G` of linear
+maps on an inner product space is at most the sum of the `Lᵖ` seminorms of its values on the
+vectors of an orthonormal basis `b`. -/
+theorem AEStronglyMeasurable.eLpNorm_le_sum_eLpNorm_apply {G : S → E →L[𝕜] F}
+    (hG : AEStronglyMeasurable G μ) (b : OrthonormalBasis ι 𝕜 E) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm G p μ ≤ ∑ i, eLpNorm (fun s ↦ G s (b i)) p μ :=
+  calc eLpNorm G p μ ≤ eLpNorm (∑ i, fun s ↦ ‖G s (b i)‖) p μ := by
+        refine eLpNorm_mono hG fun s ↦ ?_
+        rw [Finset.sum_apply, Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
+        exact (G s).opNorm_le_sum_norm_apply_orthonormalBasis b
+    _ ≤ ∑ i, eLpNorm (fun s ↦ ‖G s (b i)‖) p μ := eLpNorm_sum_le hp
+    _ = ∑ i, eLpNorm (fun s ↦ G s (b i)) p μ := Finset.sum_congr rfl fun i _ ↦
+        eLpNorm_norm _ (hG.apply_continuousLinearMap (b i))
+
+end OrthonormalBasis
 
 end MeasureTheory

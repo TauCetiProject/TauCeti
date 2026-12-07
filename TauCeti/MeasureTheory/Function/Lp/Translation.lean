@@ -47,6 +47,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   isometric equivalence of `Lᵖ`.
 * `MeasureTheory.Measure.coeFn_translateLp`, `MeasureTheory.MemLp.coeFn_translateLp_toLp`:
   translation is almost everywhere precomposition by addition.
+* `MeasureTheory.Measure.coeFn_translateLp_ae_eq`: translates of almost everywhere equal
+  functions are almost everywhere equal, also between different exponents.
 * `MeasureTheory.MemLp.restrict_Ici_indicator_comp_sub`: the translate
   `u ↦ f(u - t₀) 1_{u ≥ t₀}`, for `t₀ ≥ 0`, of a function in `Lᵖ` on `[0, ∞)` is again in `Lᵖ` on
   `[0, ∞)`.
@@ -151,6 +153,16 @@ theorem coeFn_translateLp (h : E) (f : Lp F p mu) :
     ⇑(translateLp mu p h f) =ᵐ[mu] ⇑f ∘ (· + h) := by
   rw [translateLp]
   exact Lp.coeFn_compMeasurePreservingₗᵢEquiv ℝ _ _ _ f
+
+/-- Translations of almost everywhere equal functions are almost everywhere equal, also between
+different exponents. -/
+theorem coeFn_translateLp_ae_eq {q : ℝ≥0∞} [Fact (1 ≤ q)] (h : E) {f : Lp F p mu}
+    {g : Lp F q mu} (hfg : ⇑f =ᵐ[mu] ⇑g) :
+    ⇑(translateLp mu p h f) =ᵐ[mu] ⇑(translateLp mu q h g) := by
+  filter_upwards [coeFn_translateLp (mu := mu) h f, coeFn_translateLp (mu := mu) h g,
+    (measurePreserving_add_right mu h).quasiMeasurePreserving.ae_eq_comp hfg] with z h₁ h₂ h₃
+  rw [h₁, h₂]
+  exact h₃
 
 /-- Translation commutes with postcomposition by a continuous linear map. -/
 theorem _root_.ContinuousLinearMap.compLpL_translateLp {G : Type*} [NormedAddCommGroup G]
