@@ -220,7 +220,7 @@ theorem integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvatu
   -- Near infinity the coefficients are `C²` with invertible Gram matrix, so the coordinate scalar
   -- curvature is continuous there.
   have hdet : ∀ᶠ x in cobounded _, (Matrix.of fun i j ↦ g x i j).det ≠ 0 :=
-    Matrix.eventually_det_ne_zero_of_tendsto_one (tendsto_matrix_of_of_isSymbolAtInfinity ht hg)
+    (tendsto_matrix_of_of_isSymbolAtInfinity ht hg).eventually_matrix_det_ne_zero (by simp)
   obtain ⟨R, -, hR⟩ :=
     (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1
       ((eventually_contDiffAt_of_isSymbolAtInfinity hg).and hdet)
