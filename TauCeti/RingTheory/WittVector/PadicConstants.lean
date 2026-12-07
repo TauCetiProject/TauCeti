@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.WittVector.Compare
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import TauCeti.RingTheory.WittVector.Ideal.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # `p`-adic and finite constants in Witt vectors
@@ -126,24 +128,21 @@ theorem frobenius_padicConstants (z : ℤ_[p]) :
   intro n
   rw [padicConstants_apply, map_coeff, ← map_pow, ZMod.pow_card]
 
+/-- `W(k)` is `p`-adically separated for any commutative ring `k` of characteristic `p`. -/
+instance isHausdorff_span_p : IsHausdorff (Ideal.span {(p : 𝕎 k)}) (𝕎 k) where
+  haus' x hx := by
+    ext n
+    have hmem : x ∈ Ideal.span {(p : 𝕎 k)} ^ (n + 1) := by
+      simpa [SModEq.zero, smul_eq_mul, Ideal.mul_top] using hx (n + 1)
+    rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hmem
+    obtain ⟨u, rfl⟩ := hmem
+    rw [mul_comm, zero_coeff]
+    exact mul_pow_charP_coeff_zero u (Nat.lt_succ_self n)
+
 /-- Any ring homomorphism `ℤ_[p] →+* W(k)` equals `padicConstants p k`, because both agree modulo
 `p ^ (n + 1)` for every `n` and `W(k)` is `p`-adically separated in characteristic `p`. -/
-theorem ringHom_eq_padicConstants (f : ℤ_[p] →+* 𝕎 k) : f = padicConstants p k := by
-  ext z : 1
-  refine sub_eq_zero.mp (ext fun n ↦ ?_)
-  set m : ℕ := (PadicInt.toZModPow (n + 1) z).val
-  have hm : z - m ∈ RingHom.ker (PadicInt.toZModPow (n + 1)) := by
-    rw [RingHom.mem_ker, map_sub, map_natCast, ZMod.natCast_zmod_val, sub_self]
-  rw [PadicInt.ker_toZModPow, Ideal.mem_span_singleton] at hm
-  have h1 : (p : 𝕎 k) ^ (n + 1) ∣ f z - m := by
-    simpa only [map_pow, map_natCast, map_sub] using map_dvd f hm
-  have h2 : (p : 𝕎 k) ^ (n + 1) ∣ padicConstants p k z - m := by
-    simpa only [map_pow, map_natCast, map_sub] using map_dvd (padicConstants p k) hm
-  have hsub : (p : 𝕎 k) ^ (n + 1) ∣ f z - padicConstants p k z := by
-    simpa only [sub_sub_sub_cancel_right] using dvd_sub h1 h2
-  obtain ⟨u, hu⟩ := hsub
-  rw [hu, mul_comm, zero_coeff]
-  exact mul_pow_charP_coeff_zero u (Nat.lt_succ_self n)
+theorem ringHom_eq_padicConstants (f : ℤ_[p] →+* 𝕎 k) : f = padicConstants p k :=
+  PadicInt.ringHom_eq_of_isHausdorff f (padicConstants p k)
 
 /-- Every `ℤ_[p]`-algebra structure on `W(k)` has structure map equal to `padicConstants p k`. -/
 @[simp]

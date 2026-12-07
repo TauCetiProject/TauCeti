@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
+public import TauCeti.RingTheory.WittVector.MapEquiv
 public import TauCeti.RingTheory.WittVector.PadicConstants
 
 import Mathlib.RingTheory.AdicCompletion.Functoriality
@@ -18,7 +19,6 @@ import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Jacobson.Finite
 import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
 import TauCeti.RingTheory.WittVector.Complete
-import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -127,9 +127,7 @@ a ring homomorphism `f : k →+* k'`. -/
 def mapTensor {k' : Type*} [CommRing k'] [CharP k' p] [Algebra ℤ_[p] (𝕎 k)]
     [Algebra ℤ_[p] (𝕎 k')] (T : Type*) [CommRing T] [Algebra ℤ_[p] T] (f : k →+* k') :
     𝕎 k ⊗[ℤ_[p]] T →ₐ[ℤ_[p]] 𝕎 k' ⊗[ℤ_[p]] T :=
-  Algebra.TensorProduct.rTensor T
-    { toRingHom := _root_.WittVector.map f
-      commutes' := fun z ↦ by simp }
+  Algebra.TensorProduct.rTensor T (f.wittVectorMapAlgHom fun z ↦ by simp)
 
 @[simp]
 theorem mapTensor_tmul {k' : Type*} [CommRing k'] [CharP k' p] [Algebra ℤ_[p] (𝕎 k)]
