@@ -32,8 +32,10 @@ the invariance.
 ## Main statements
 
 * `TauCeti.range_gaussMap`: the range of the Gauss map is `[0, 1)`.
-* `TauCeti.gaussMap_inv_intCast_add`: the inverse branches `x ↦ 1 / (a + x)`.
-* `TauCeti.gaussMeasure_Ioc`: the mass of `(a, b]` is `(log (1 + b) - log (1 + a)) / log 2`.
+* `TauCeti.gaussMap_inv_intCast_add`: for an integer `a` and `x ∈ [0, 1)`, the Gauss map sends
+  `(a + x)⁻¹` to `x`. For `a ≥ 1` these maps are the inverse branches on `(0, 1]`.
+* `TauCeti.gaussMeasure_Ioc`: for `0 ≤ a ≤ b ≤ 1`, the mass of `(a, b]` is
+  `(log (1 + b) - log (1 + a)) / log 2`.
 * `TauCeti.isProbabilityMeasure_gaussMeasure`: the Gauss measure is a probability measure.
 * `TauCeti.gaussMeasure_absolutelyContinuous`, `TauCeti.absolutelyContinuous_gaussMeasure`:
   the Gauss measure and Lebesgue measure on `(0, 1]` have the same null sets.
@@ -69,7 +71,8 @@ theorem gaussMap_zero : gaussMap 0 = 0 := by
 theorem gaussMap_mem_Ico (x : ℝ) : gaussMap x ∈ Ico (0 : ℝ) 1 :=
   ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
 
-/-- The inverse branch `x ↦ 1 / (a + x)` of the Gauss map, for an integer `a`. -/
+/-- For an integer `a` and `x ∈ [0, 1)`, the Gauss map sends `(a + x)⁻¹` to `x`. For `a ≥ 1` the
+maps `x ↦ (a + x)⁻¹` are the inverse branches of the Gauss map on `(0, 1]`. -/
 theorem gaussMap_inv_intCast_add (a : ℤ) {x : ℝ} (hx : x ∈ Ico (0 : ℝ) 1) :
     gaussMap (a + x)⁻¹ = x := by
   rw [gaussMap_apply, inv_inv, Int.fract_intCast_add, Int.fract_eq_self.2 hx]
@@ -212,8 +215,9 @@ private theorem pairwise_disjoint_Icc_inv {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c
   have : (n : ℝ) < m + 1 := by linarith
   exact_mod_cast (Nat.lt_succ_iff.1 (by exact_mod_cast this)).not_gt hmn
 
-/-- The Gauss masses of the pieces `[1 / (n + 1 + c), 1 / (n + 1)]` add up to the Gauss mass
-`log (1 + c) / log 2` of `(0, c]`. -/
+/-- For `0 ≤ c`, the numbers `(log (1 + 1 / (n + 1)) - log (1 + 1 / (n + 1 + c))) / log 2` add up
+to `log (1 + c) / log 2`. Term `n` is the Gauss mass of `[1 / (n + 1 + c), 1 / (n + 1)]`. Only
+for `c ≤ 1` is the sum the Gauss mass of `(0, c]`. -/
 private theorem tsum_ofReal_log_pieces {c : ℝ} (hc₀ : 0 ≤ c) :
     ∑' n : ℕ, ENNReal.ofReal
         ((Real.log (1 + (n + 1 : ℝ)⁻¹) - Real.log (1 + (n + 1 + c)⁻¹)) / Real.log 2) =
@@ -244,10 +248,12 @@ private theorem tsum_ofReal_log_pieces {c : ℝ} (hc₀ : 0 ≤ c) :
       (Real.log (1 + c)) := by
     rw [hasSum_iff_tendsto_nat_of_nonneg hnn]
     simp_rw [hterm, Finset.sum_range_sub]
-    convert hlim.sub_const (g 0) using 2
-    simp only [hg, CharP.cast_eq_zero, zero_add, zero_sub]
-    rw [Real.log_div one_ne_zero (by positivity), Real.log_one]
-    ring
+    have hg₀ : Real.log (1 + c) = 0 - g 0 := by
+      simp only [hg, CharP.cast_eq_zero, zero_add, zero_sub]
+      rw [Real.log_div one_ne_zero (by positivity), Real.log_one]
+      ring
+    rw [hg₀]
+    exact hlim.sub_const (g 0)
   have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => div_nonneg (hnn n) hlog2.le)
     (hsum.div_const _).summable, (hsum.div_const _).tsum_eq]
@@ -278,9 +284,9 @@ theorem measurePreserving_gaussMap : MeasurePreserving gaussMap gaussMeasure gau
     rw [tsum_ofReal_log_pieces hc₀]
     simp
   · have h₁ : gaussMap ⁻¹' Iic c = univ :=
-      eq_univ_of_forall fun x => ((gaussMap_mem_Ico x).2.le.trans hc₁ : _)
+      eq_univ_of_forall fun x => mem_preimage.2 (mem_Iic.2 ((gaussMap_mem_Ico x).2.le.trans hc₁))
     rw [h₁, ← gaussMeasure_inter_Ioc (Iic c),
-      inter_eq_right.2 fun x (hx : x ∈ Ioc (0 : ℝ) 1) => hx.2.trans hc₁,
+      inter_eq_right.2 fun x (hx : x ∈ Ioc (0 : ℝ) 1) => mem_Iic.2 (hx.2.trans hc₁),
       gaussMeasure_Ioc_zero_one, measure_univ]
 
 end TauCeti
