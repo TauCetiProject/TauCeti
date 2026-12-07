@@ -25,6 +25,12 @@ extension of scalars. The proof reduces to an integral affine étale chart centr
 `AlgebraicGeometry.Smooth.exists_etale_chart_of_section` and applies
 `AlgebraicGeometry.Scheme.Hom.exists_marked_etale_curve`.
 
+At the marks, `c` is a section of the structure morphism of `C`, which is `g` followed by that of
+`Y`, so `κ(c)` and `κ(y)` are both `k` and the map of residue fields induced by `g` is bijective
+(`TauCeti.AlgebraicGeometry.residueFieldMap_bijective_of_section_comp`). Over a finite field this
+is the input for comparing Frobenius at `c` with Frobenius at `y`, with no power of Frobenius
+arising.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.exists_same_field_curve`: a smooth, geometrically integral affine

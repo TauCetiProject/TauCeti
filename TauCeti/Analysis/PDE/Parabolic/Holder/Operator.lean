@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Parabolic.Holder.Trace
 public import TauCeti.Analysis.PDE.MaximumPrinciple.Parabolic.WholeSpace
 public import TauCeti.Analysis.Holder.Bilinear
 public import TauCeti.Analysis.Holder.Coefficient
+import TauCeti.Analysis.Matrix.Contraction
 import TauCeti.Analysis.Matrix.QuadraticBounds
 
 /-!

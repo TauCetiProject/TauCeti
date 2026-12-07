@@ -82,11 +82,6 @@ theorem windingNumber_arcLoop (hab : a ≤ b) (hc : AbsolutelyContinuousOnInterv
       windingNumber (circleCap z₀ r b (b + 1) α β) b (b + 1) z :=
     windingNumber_congr_curve fun s hs => eqOn_arcLoop_Ici hb
       ((uIcc_of_le (lt_add_one b).le ▸ uIoo_subset_uIcc_self hs).1)
-  have hcircle : ∀ θ ∈ uIcc α β, circleMap z₀ r θ ≠ z := by
-    intro θ hθ heq
-    apply hz
-    rw [image_arcLoop hab hb]
-    exact Or.inr ⟨θ, hθ, heq⟩
   rw [(hL.mono h1).windingNumber_concat (hL.mono h2)
     (fun h => hz (image_mono h1 h)) (fun h => hz (image_mono h2 h)), hleft, hright]
   congr 1
@@ -97,9 +92,7 @@ theorem windingNumber_arcLoop (hab : a ≤ b) (hc : AbsolutelyContinuousOnInterv
       ring)]
   have hstart : (β - α) * b + (α - (β - α) * b) = α := by ring
   have hend : (β - α) * (b + 1) + (α - (β - α) * b) = β := by ring
-  rw [windingNumber_comp_mul_add (fun θ _ => differentiable_circleMap z₀ r θ)
-    (continuous_deriv_circleMap z₀ r).continuousOn (fun θ hθ => hcircle θ (by
-      rwa [hstart, hend] at hθ)), hstart, hend]
+  rw [windingNumber_comp_mul_add, hstart, hend]
 
 /-- The winding numbers of the loops closed by the circle arcs from `α` to `β` and from `α` to
 `β - 2π` differ by one at every point of the open disk off the arc `c`. -/

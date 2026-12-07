@@ -341,7 +341,7 @@ private noncomputable def retargetDomChart [I.Boundaryless] [J.Boundaryless]
     (h : IsSubmersionAtOfComplement F I J n f x) (ψ : OpenPartialHomeomorph N G) :
     OpenPartialHomeomorph M H :=
   ((h.domChart.transHomeomorph I.toHomeomorph).trans
-    (h.equiv.liftCodTransition
+    (h.equiv.toHomeomorph.liftCodTransition
       ((h.codChart.extendTrans J (Homeomorph.refl E'')).symm ≫ₕ
         ψ.extendTrans J (Homeomorph.refl E'')))).transHomeomorph I.toHomeomorph.symm
 
@@ -361,8 +361,9 @@ private theorem retargetDomChart_mem_maximalAtlas [I.Boundaryless] [J.Boundaryle
       h.codChart_mem_maximalAtlas contDiff_id.contDiffOn contDiff_id.contDiffOn).congr fun _ _ ↦
         OpenPartialHomeomorph.trans_apply _ _).contMDiffOn
   exact TauCeti.conj_mem_maximalAtlas h.domChart_mem_maximalAtlas
-    (h.equiv.liftCodTransition_mem_maximalAtlas
-      (τ.mem_maximalAtlas_of_contMDiffOn hτ hτ_symm))
+    (h.equiv.toHomeomorph.liftCodTransition_mem_maximalAtlas
+      (τ.mem_maximalAtlas_of_contMDiffOn hτ hτ_symm)
+      h.equiv.contDiff.contDiffOn h.equiv.symm.contDiff.contDiffOn)
 
 private theorem codChart_extendTrans_symm_equiv_fst [J.Boundaryless]
     (h : IsSubmersionAtOfComplement F I J n f x) {z : M} (hz : z ∈ h.domChart.source) :
@@ -380,7 +381,7 @@ private theorem mem_retargetDomChart_source_iff' [I.Boundaryless] [J.Boundaryles
             ψ.extendTrans J (Homeomorph.refl E'')).source := by
   simp only [retargetDomChart, OpenPartialHomeomorph.transHomeomorph_source,
     OpenPartialHomeomorph.trans_source, Set.mem_inter_iff, Set.mem_preimage,
-    ContinuousLinearEquiv.mem_liftCodTransition_source_iff,
+    Homeomorph.mem_liftCodTransition_source_iff, ContinuousLinearEquiv.coe_toHomeomorph,
     OpenPartialHomeomorph.transHomeomorph_apply, ModelWithCorners.toHomeomorph_apply,
     OpenPartialHomeomorph.extend_coe, Function.comp_apply]
 
@@ -396,7 +397,7 @@ private theorem mem_retargetDomChart_source_iff [I.Boundaryless] [J.Boundaryless
 private theorem retargetDomChart_extend_apply [I.Boundaryless] [J.Boundaryless]
     (h : IsSubmersionAtOfComplement F I J n f x) (ψ : OpenPartialHomeomorph N G) (z : M) :
     (retargetDomChart h ψ).extend I z =
-      h.equiv.liftCodTransition
+      h.equiv.toHomeomorph.liftCodTransition
         ((h.codChart.extendTrans J (Homeomorph.refl E'')).symm ≫ₕ
           ψ.extendTrans J (Homeomorph.refl E''))
         (h.domChart.extend I z) := by
@@ -419,7 +420,8 @@ theorem exists_domChart_of_codChart [I.Boundaryless] [J.Boundaryless] [IsManifol
   · exact fun z hz ↦ ((mem_retargetDomChart_source_iff h ψ z).1 hz).2
   · intro z hz
     have hzd : z ∈ h.domChart.source := ((mem_retargetDomChart_source_iff h ψ z).1 hz).1
-    rw [retargetDomChart_extend_apply, ContinuousLinearEquiv.liftCodTransition_apply_fst,
+    rw [retargetDomChart_extend_apply, ← ContinuousLinearEquiv.coe_toHomeomorph,
+      Homeomorph.liftCodTransition_apply_fst, ContinuousLinearEquiv.coe_toHomeomorph,
       OpenPartialHomeomorph.trans_apply, codChart_extendTrans_symm_equiv_fst h hzd]
     simp
 

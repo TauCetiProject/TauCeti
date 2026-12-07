@@ -504,7 +504,7 @@ theorem _root_.Transcendental.isIntegrallyClosedIn_adjoin (hx : Transcendental k
     IsIntegrallyClosedIn k k⟮x⟯ :=
   (RatFunc.algEquivOfTranscendental x hx).isIntegrallyClosedIn.mp isIntegrallyClosedIn_ratFunc
 
-open scoped RatFunc in
+open scoped _root_.RatFunc in
 /-- When `F` is already a `k[X]`-algebra in which `X` acts as `x`, the structure induced by `x` is
 Mathlib's scoped `RatFunc.liftAlgebra`, the extension of the `k[X]`-action to fractions: the two
 `k(X)`-algebra structures agree on `k[X]`, hence everywhere. This lets results stated for

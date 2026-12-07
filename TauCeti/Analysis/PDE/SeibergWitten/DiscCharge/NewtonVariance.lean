@@ -61,6 +61,8 @@ to such a model
   `L¹` distance.
 * `TauCeti.SeibergWitten.tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure`: the
   same along a family, as a limit statement.
+* `TauCeti.SeibergWitten.integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_le_mul`: the
+  Newton variance of a slice of bounded total variation is bounded by its mass.
 * `TauCeti.SeibergWitten.exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_integral_abs_sub_le`:
   the compact moment lemma for slices `L¹`-close to model slices of small Newton variance.
 
@@ -145,6 +147,32 @@ theorem exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_le (m : �
     _ ≤ 2 * (∫ w, ‖(newtonPolynomial M' m).eval w‖ ^ 2 ∂posSliceMeasure g R + B ^ 2 * δ) +
         2 * (max V 0 + 1) * (E ^ 2 * δ) := by gcongr; exact hcross.trans (by gcongr)
     _ = _ := by ring
+
+/-- **A uniform bound on the Newton variance.** If the normalized slice of `f` on the closed disc
+of radius `R ≥ 0` has total variation `(2π)⁻¹ ∫_{B_R} |f| ≤ V`, then its Newton variance
+`∫ |P_f|² dμ_f⁺` is at most `μ_f⁺(ℂ) ((m + 1) ((V + 1) R)ᵐ)²`: the moments of order `k` are at
+most `V Rᵏ`, which bounds `P_f` on the disc. -/
+theorem integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_le_mul (m : ℕ) (hR : 0 ≤ R)
+    {V : ℝ} (hf : IntegrableOn f (closedBall 0 R))
+    (hV : (2 * π)⁻¹ * ∫ w in closedBall 0 R, |f w| ≤ V) :
+    ∫ w, ‖(newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂posSliceMeasure f R -
+        ∫ w, w ^ k ∂negSliceMeasure f R) m).eval w‖ ^ 2 ∂posSliceMeasure f R ≤
+      (posSliceMeasure f R).real univ * ((m + 1) * ((V + 1) * R) ^ m) ^ 2 := by
+  have := isFiniteMeasure_posSliceMeasure hf
+  have hV₀ : 0 ≤ V := le_trans (by positivity) hV
+  have hM (k : ℕ) (_ : k ≠ 0) (_ : k ≤ m) :
+      ‖∫ w, w ^ k ∂posSliceMeasure f R - ∫ w, w ^ k ∂negSliceMeasure f R‖ ≤ V * R ^ k :=
+    (norm_integral_posSliceMeasure_sub_integral_negSliceMeasure_le hf
+      fun _ hw ↦ norm_pow_le_of_mem_closedBall hw k).trans
+        (by rw [mul_comm]; exact mul_le_mul_of_nonneg_right hV (by positivity))
+  have hμR := posSliceMeasure_compl_closedBall (f := f) (R := R)
+  have hae : ∀ᵐ w ∂posSliceMeasure f R, w ∈ closedBall (0 : ℂ) R :=
+    mem_ae_iff.2 (by rwa [compl_def] at hμR)
+  refine (integral_mono_ae (integrable_posSliceMeasure hf
+    ((Polynomial.continuous _).norm.pow 2).continuousOn) (integrable_const _)
+    (hae.mono fun w hw ↦ pow_le_pow_left₀ (norm_nonneg _) (norm_eval_newtonPolynomial_le
+      hV₀ hM (mem_closedBall_zero_iff.1 hw)) 2)).trans_eq ?_
+  rw [integral_const, smul_eq_mul]
 
 /-- **The Newton variance along a family of slices.** Let `f i` and `g i` be densities integrable
 on the closed disc of radius `R ≥ 0`, along a filter `l`, with `(2π)⁻¹ ∫_{B_R} |g i| ≤ V`

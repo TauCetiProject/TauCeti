@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 public import Mathlib.CategoryTheory.Monoidal.Linear
@@ -36,6 +37,13 @@ between symmetric monoidal categories to a weak symmetric monoidal functor
 (`TauCeti.WeakSymmetricFunctor.comp`), and the identity functor carries the identity structure
 (`TauCeti.WeakSymmetricFunctor.id`).
 
+These weak data already support an Eckmann–Hilton argument: an endomorphism `f` of the unit
+acts on every object `X` by `λ_X⁻¹ ≫ (f ⊗ X) ≫ λ_X`
+(`TauCeti.WeakSymmetricTensorStructure.unitEndAction`), naturally in `X`; since the symmetry of
+the unit with itself is the identity, `f` acts on the unit as itself, so the action is injective
+and the endomorphisms of the unit commute
+(`TauCeti.WeakSymmetricTensorStructure.commute_unitEnd`).
+
 The weak data do not determine the scale of the unitor: in a linear category, rescaling the left
 unitor by a unit scalar `c` gives another weak symmetric tensor structure
 (`TauCeti.WeakSymmetricTensorStructure.smulLeftUnitor`). In a symmetric monoidal linear category
@@ -48,7 +56,8 @@ the identity.
 ## References
 
 * Gal Dor, *Exotic Monoidal Structures and Abstractly Automorphic Representations for GL(2)*,
-  Forum of Mathematics, Pi 11 (2023), e20, Definitions 3.7 and 3.8 and Remark 3.9.
+  Forum of Mathematics, Pi 11 (2023), e20, Definitions 3.7 and 3.8 and Remark 3.9; for the
+  action of the endomorphisms of the unit, Corollary 3.21 and the proof of Claim 3.32.
 -/
 
 public section
@@ -85,7 +94,7 @@ structure WeakSymmetricTensorStructure (C : Type u₁) [Category.{v₁} C] where
 namespace WeakSymmetricTensorStructure
 
 attribute [reassoc (attr := simp)] braiding_hom_app_braiding_hom_app
-  braiding_hom_app_leftUnitor_hom_app
+attribute [reassoc] braiding_hom_app_leftUnitor_hom_app
 
 variable {C : Type u₁} [Category.{v₁} C] (T : WeakSymmetricTensorStructure C)
 
@@ -96,13 +105,51 @@ theorem braiding_inv_app_app (X Y : C) :
   rw [← cancel_epi ((T.braiding.hom.app X).app Y), braiding_hom_app_braiding_hom_app]
   exact congr_app (T.braiding.hom_inv_id_app X) Y
 
-/-- The inverse of the left unitor of `𝟙` is compatible with the symmetry of `𝟙 ⊗ 𝟙`. -/
-@[reassoc (attr := simp)]
-theorem leftUnitor_inv_app_braiding_hom_app :
-    T.leftUnitor.inv.app T.unit ≫ (T.braiding.hom.app T.unit).app T.unit =
-      T.leftUnitor.inv.app T.unit := by
-  rw [← cancel_mono (T.leftUnitor.hom.app T.unit), Category.assoc,
-    braiding_hom_app_leftUnitor_hom_app]
+/-- The symmetry of the unit with itself is the identity, because the left unitor of the unit
+is an isomorphism. -/
+@[simp]
+theorem braiding_hom_app_unit_app_unit :
+    (T.braiding.hom.app T.unit).app T.unit = 𝟙 _ := by
+  rw [← cancel_mono (T.leftUnitor.hom.app T.unit), braiding_hom_app_leftUnitor_hom_app,
+    Category.id_comp]
+
+/-- On an endomorphism of the unit, tensoring with the unit on the right agrees with tensoring
+with the unit on the left: the symmetry of the unit with itself is the identity. -/
+@[simp]
+theorem tensor_map_app_unit (f : T.unit ⟶ T.unit) :
+    (T.tensor.map f).app T.unit = (T.tensor.obj T.unit).map f := by
+  have h := congr_app (T.braiding.hom.naturality f) T.unit
+  rwa [NatTrans.comp_app, NatTrans.comp_app, braiding_hom_app_unit_app_unit, Category.comp_id,
+    Category.id_comp, Functor.flip_map_app] at h
+
+/-- The action of the endomorphisms of the unit on every object: `f` acts on `X` by
+`λ_X⁻¹ ≫ (f ⊗ X) ≫ λ_X`. It is a monoid homomorphism to the endomorphisms of the identity
+functor, so every endomorphism of the unit acts naturally on all objects. -/
+def unitEndAction : End T.unit →* End (𝟭 C) :=
+  T.leftUnitor.conj.toMonoidHom.comp (T.tensor.mapEnd T.unit)
+
+/-- An endomorphism `f` of the unit acts on `X` by `λ_X⁻¹ ≫ (f ⊗ X) ≫ λ_X`. -/
+@[simp]
+theorem unitEndAction_asHom_app (f : End T.unit) (X : C) :
+    (T.unitEndAction f).asHom.app X =
+      T.leftUnitor.inv.app X ≫ (T.tensor.map f.asHom).app X ≫ T.leftUnitor.hom.app X := by
+  simp [unitEndAction]
+
+/-- An endomorphism of the unit acts on the unit as itself. -/
+theorem unitEndAction_asHom_app_unit (f : End T.unit) :
+    (T.unitEndAction f).asHom.app T.unit = f.asHom := by
+  simp
+
+/-- The action of the endomorphisms of the unit on all objects is injective. -/
+theorem unitEndAction_injective : Function.Injective T.unitEndAction := fun f g h ↦ by
+  ext
+  simpa using congr_arg (fun e : End (𝟭 C) ↦ e.asHom.app T.unit) h
+
+/-- The endomorphisms of the unit commute (Eckmann–Hilton): `g` commutes with the action of `f`,
+which is natural, and `f` acts on the unit as itself. No associator is needed. -/
+theorem commute_unitEnd (f g : End T.unit) : Commute f g := by
+  ext
+  simpa using (T.unitEndAction f).asHom.naturality g.asHom
 
 /-- The weak symmetric tensor structure underlying a symmetric monoidal category, forgetting the
 associator and the right unitor.

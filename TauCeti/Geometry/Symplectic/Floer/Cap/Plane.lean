@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Transport
+public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
 public import TauCeti.Topology.Homotopy.AsymptoticCylinder
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
@@ -54,6 +53,16 @@ such a family is constant (`TauCeti.Floer.RawCap.transportAlong_id_eq_of_continu
 bubbling off at the end of the planes would change the cap; the locally uniform convergence at the
 end excludes it.
 
+A plane asymptotic to an input of a seamed pair of pants glues into that input, as in the unit of
+the pair-of-pants product, and leaves a seamed cylinder from the other input to the output: the
+pair of pants capped by the disc of the plane
+(`TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_left`,
+`TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_right`). Its class is the class of the pair of
+pants relative to a reference cap class `r` of that input plus the class `r -ᵥ u` in which the
+plane is counted
+(`TauCeti.Floer.PSSPlane.cylinderClass_cylinderGlue_pantsCapLeft_rawCap`,
+`TauCeti.Floer.PSSPlane.cylinderClass_cylinderGlue_pantsCapRight_rawCap`).
+
 ## Main definitions
 
 * `TauCeti.Floer.PSSPlane.endLoopMap`: the end loops of a map of the plane, as a map of the
@@ -70,6 +79,12 @@ end excludes it.
   `TauCeti.Floer.PSSPlane.capClass_eq_of_continuous`,
   `TauCeti.Floer.PSSPlane.orbitCapClass_eq_of_continuous`: the cap of a plane is constant along a
   continuous family of planes with a fixed asymptotic loop.
+* `TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_left`,
+  `TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_right`: a plane glued into an input of a seamed
+  pair of pants gives a seamed cylinder.
+* `TauCeti.Floer.PSSPlane.cylinderClass_cylinderGlue_pantsCapLeft_rawCap`,
+  `TauCeti.Floer.PSSPlane.cylinderClass_cylinderGlue_pantsCapRight_rawCap`: the classes of the
+  pair of pants and of the plane add.
 
 ## References
 
@@ -350,5 +365,81 @@ theorem orbitCapClass_eq_of_continuous (p : PSSPlane) {v : unitInterval → ℝ 
   exact p.capClass_eq_of_continuous ω c hv (fun μ t ↦ by simpa using hxv μ t) _ _ _ _
 
 end Orbit
+
+/-! ### Planes glued into an input of a pair of pants -/
+
+section PantsGlue
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type} [TopologicalSpace M] [ChartedSpace H M]
+  {X₀ X₁ X₂ : ℝ → (x : M) → TangentSpace I x} {x₀ : contractiblePeriodicSolutions X₀ 1}
+  {x₁ : contractiblePeriodicSolutions X₁ 1} {x₂ : contractiblePeriodicSolutions X₂ 1}
+  {v : ℝ × ℝ → M}
+  (ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℝ)
+  (c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℤ)
+  (p₁ : Path (x₁.val 0) (x₀.val 0)) (p₂ : Path (x₂.val 0) (x₀.val 0))
+  (P : (⟨orbitLoop x₀⟩ : FundamentalGroupoid (Ω M (x₀.val 0))) ⟶
+    ⟨(p₁.conjLoop (orbitLoop x₁)).trans (p₂.conjLoop (orbitLoop x₂))⟩)
+
+/-- **A plane glued into the first input of a seamed pair of pants** gives a seamed cylinder from
+the second input to the output: gluing the cap class of a plane `v` asymptotic to `x₁` and a cap
+class of `x₂` along `P` is gluing the cap class of `x₂` along the cylinder with seam `p₂` left by
+capping the first input of `P` with the disc of the plane, its raw cap transported along `p₁`. -/
+theorem pantsGlue_orbitCapClass_left (p : PSSPlane) (hv : Continuous v)
+    (hx : ∀ t : unitInterval, Tendsto (p.endLoopMap v) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x₁.val t))) :
+    OrbitCapClass.pantsGlue p₁ p₂ P (p.orbitCapClass ω c hv hx) =
+      OrbitCapClass.cylinderGlue p₂ (RawCap.pantsCapLeft P
+        (RawCap.transport p₁ (p.rawCap hv (γ := orbitLoop x₁) fun t ↦ by simpa using hx t))) :=
+  OrbitCapClass.pantsGlue_eq_cylinderGlue_left p₁ p₂ P
+    (by rw [toSphericalCapClass_orbitCapClass, capClass_def])
+
+/-- **A plane glued into the second input of a seamed pair of pants** gives a seamed cylinder from
+the first input to the output: gluing a cap class of `x₁` and the cap class of a plane `v`
+asymptotic to `x₂` along `P` is gluing the cap class of `x₁` along the cylinder with seam `p₁` left
+by capping the second input of `P` with the disc of the plane, its raw cap transported along
+`p₂`. -/
+theorem pantsGlue_orbitCapClass_right (p : PSSPlane) (hv : Continuous v)
+    (hx : ∀ t : unitInterval, Tendsto (p.endLoopMap v) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x₂.val t))) :
+    (OrbitCapClass.pantsGlue p₁ p₂ P · (p.orbitCapClass ω c hv hx)) =
+      OrbitCapClass.cylinderGlue p₁ (RawCap.pantsCapRight P
+        (RawCap.transport p₂ (p.rawCap hv (γ := orbitLoop x₂) fun t ↦ by simpa using hx t))) :=
+  OrbitCapClass.pantsGlue_eq_cylinderGlue_right p₁ p₂ P
+    (by rw [toSphericalCapClass_orbitCapClass, capClass_def])
+
+variable [PathConnectedSpace M]
+
+/-- **Classes add when a plane is glued into the first input.** A plane `v` asymptotic to `x₁` is
+counted in the class `r₁ -ᵥ u` relative to a reference cap class `r₁`, where `u` is its cap
+class. The class of the seamed cylinder of `TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_left`,
+relative to caps `q₂` of `x₂` and `q₀` of `x₀`, is the class of `P` relative to `r₁`, `q₂`, `q₀`
+plus the class of the plane. -/
+theorem cylinderClass_cylinderGlue_pantsCapLeft_rawCap (p : PSSPlane) (hv : Continuous v)
+    (hx : ∀ t : unitInterval, Tendsto (p.endLoopMap v) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x₁.val t)))
+    (r₁ : OrbitCapClass ω c x₁) (q₂ : OrbitCapClass ω c x₂) (q₀ : OrbitCapClass ω c x₀) :
+    cylinderClass (OrbitCapClass.cylinderGlue p₂ (RawCap.pantsCapLeft P
+        (RawCap.transport p₁ (p.rawCap hv (γ := orbitLoop x₁) fun t ↦ by simpa using hx t))))
+        q₂ q₀ =
+      productClass (OrbitCapClass.pantsGlue p₁ p₂ P) r₁ q₂ q₀ + (r₁ -ᵥ p.orbitCapClass ω c hv hx) :=
+  OrbitCapClass.cylinderClass_cylinderGlue_pantsCapLeft p₁ p₂ P
+    (by rw [toSphericalCapClass_orbitCapClass, capClass_def]) r₁ q₂ q₀
+
+/-- **Classes add when a plane is glued into the second input.** A plane `v` asymptotic to `x₂` is
+counted in the class `r₂ -ᵥ u` relative to a reference cap class `r₂`, where `u` is its cap
+class. The class of the seamed cylinder of `TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_right`,
+relative to caps `q₁` of `x₁` and `q₀` of `x₀`, is the class of `P` relative to `q₁`, `r₂`, `q₀`
+plus the class of the plane. -/
+theorem cylinderClass_cylinderGlue_pantsCapRight_rawCap (p : PSSPlane) (hv : Continuous v)
+    (hx : ∀ t : unitInterval, Tendsto (p.endLoopMap v) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x₂.val t)))
+    (r₂ : OrbitCapClass ω c x₂) (q₁ : OrbitCapClass ω c x₁) (q₀ : OrbitCapClass ω c x₀) :
+    cylinderClass (OrbitCapClass.cylinderGlue p₁ (RawCap.pantsCapRight P
+        (RawCap.transport p₂ (p.rawCap hv (γ := orbitLoop x₂) fun t ↦ by simpa using hx t))))
+        q₁ q₀ =
+      productClass (OrbitCapClass.pantsGlue p₁ p₂ P) q₁ r₂ q₀ + (r₂ -ᵥ p.orbitCapClass ω c hv hx) :=
+  OrbitCapClass.cylinderClass_cylinderGlue_pantsCapRight p₁ p₂ P
+    (by rw [toSphericalCapClass_orbitCapClass, capClass_def]) r₂ q₁ q₀
+
+end PantsGlue
 
 end TauCeti.Floer.PSSPlane

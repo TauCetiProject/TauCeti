@@ -30,7 +30,9 @@ the paired wedge of their coordinates with the pairing expressed in coordinates
 When the codomain is a fixed space, a fibre alternating map read in the trivialization at `x₀`
 is precomposed with the inverse, at its base point, of the trivialization of the domain bundle at
 `x₀` (`FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd`). This holds everywhere,
-with no base-set hypothesis.
+with no base-set hypothesis. Conversely, on the base set, the inverse chart sends a model map to
+the fibre map whose coordinates it is
+(`FiberBundle.compContinuousLinearMap_symm_continuousLinearEquivAt`).
 
 The coordinate maps are Mathlib's `ContinuousAlternatingMap.inCoordinates` and
 `ContinuousLinearMap.inCoordinates`.
@@ -146,5 +148,20 @@ theorem trivializationAt_continuousAlternatingMap_apply_snd (x₀ : B) {x : B}
       ω.compContinuousLinearMap ((trivializationAt F₁ V x₀).symmL 𝕜 x) := by
   ext v
   simp [trivializationAt_continuousAlternatingMap_apply, ContinuousAlternatingMap.inCoordinates]
+
+/-- In the trivialization at `x₀` of the bundle of alternating maps from `V` to a fixed space `F`,
+the inverse chart at `x` sends a model map `ψ` to the fibre map whose coordinates are `ψ`: its
+precomposition with the inverse, at `x`, of the trivialization of `V` at `x₀` is `ψ`. -/
+theorem compContinuousLinearMap_symm_continuousLinearEquivAt (x₀ : B) {x : B}
+    (hx : x ∈ (trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun x ↦ V x [⋀^ι]→L[𝕜] F) x₀).baseSet)
+    (ψ : F₁ [⋀^ι]→L[𝕜] F) :
+    ((Trivialization.continuousLinearEquivAt 𝕜 (trivializationAt (F₁ [⋀^ι]→L[𝕜] F)
+      (fun x ↦ V x [⋀^ι]→L[𝕜] F) x₀) x hx).symm ψ).compContinuousLinearMap
+        ((trivializationAt F₁ V x₀).symmL 𝕜 x) = ψ := by
+  set e := trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun x ↦ V x [⋀^ι]→L[𝕜] F) x₀
+  rw [← trivializationAt_continuousAlternatingMap_apply_snd x₀,
+    ← Trivialization.continuousLinearEquivAt_apply' (R := 𝕜) e ⟨x, _⟩
+      ((Trivialization.mem_source _).2 hx),
+    ContinuousLinearEquiv.apply_symm_apply]
 
 end FiberBundle

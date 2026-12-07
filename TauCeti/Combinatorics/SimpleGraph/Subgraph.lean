@@ -25,6 +25,8 @@ This file collects general lemmas for `SimpleGraph.Subgraph` extending Mathlib's
 * `SimpleGraph.subgraphInduceEquiv`: subgraphs of the induced graph `G.induce s` are the subgraphs
   of `G` whose vertices lie in `s`, and `SimpleGraph.ncard_edgeSet_subgraphInduceEquiv`: this
   preserves their numbers of edges.
+* `SimpleGraph.subgraphEquivOfLE`: for `G₁ ≤ G₂`, subgraphs of `G₁` are the subgraphs of `G₂` all
+  of whose edges are edges of `G₁`.
 * `SimpleGraph.Subgraph.symmDiffEdges M N`: the *edge symmetric difference* of two subgraphs,
   whose edges are those lying in exactly one of `M` and `N`, and
   `SimpleGraph.Subgraph.edgeSet_symmDiffEdges` and `SimpleGraph.Subgraph.spanningCoe_symmDiffEdges`:
@@ -161,5 +163,21 @@ theorem ncard_edgeSet_subgraphInduceEquiv {G : SimpleGraph V} {s : Set V}
     (G.subgraphInduceEquiv s M).val.edgeSet.ncard = M.edgeSet.ncard := by
   rw [subgraphInduceEquiv_apply_coe]
   exact Subgraph.ncard_edgeSet_map _ M (Embedding.induce (G := G) s).injective.injOn
+
+/-- Subgraphs of a graph `G₁ ≤ G₂` correspond to the subgraphs of `G₂` all of whose edges are edges
+of `G₁`, by mapping along the identity homomorphism `G₁ →g G₂`. -/
+@[expose, simps]
+def subgraphEquivOfLE {G₁ G₂ : SimpleGraph V} (h : G₁ ≤ G₂) :
+    G₁.Subgraph ≃ {M : G₂.Subgraph // M.edgeSet ⊆ G₁.edgeSet} where
+  toFun M := ⟨M.map (Hom.ofLE h), by simpa using M.edgeSet_subset⟩
+  invFun M := M.val.comap (Hom.ofLE h)
+  left_inv M := by
+    ext v w
+    · simp
+    · simpa [Relation.Map] using fun h ↦ M.adj_sub h
+  right_inv M := by
+    ext v w
+    · simp
+    · simpa [Relation.Map] using fun hvw ↦ M.property (Subgraph.mem_edgeSet.2 hvw)
 
 end SimpleGraph

@@ -117,6 +117,31 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M} {Z : (x : M) → TangentSpace I x}
   {F : M → ℝ} {φ : ℝ → ℝ} {R : ℝ} {γ : ℝ → M} {t₀ : ℝ}
 
+/-- The region `{r > R}`, `R ≥ 1`, of a completion, with the radial coordinate `r` and a
+Hamiltonian `F = φ ∘ r` there, satisfies the hypotheses of the results on radial functions of
+`TauCeti.Geometry.Symplectic.Liouville.RadialFunction`, for an orbit meeting it at time `t₀`. -/
+private theorem radialFunction_hypotheses (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 ≤ R)
+    (hF : ∀ y, R < liouvilleRadialCoordinate Z W y → F y = φ (liouvilleRadialCoordinate Z W y))
+    (hφ : DifferentiableOn ℝ φ (Ioi R)) (ht₀ : R < liouvilleRadialCoordinate Z W (γ t₀)) :
+    IsOpen {y | R < liouvilleRadialCoordinate Z W y} ∧
+      (∀ y ∈ {y | R < liouvilleRadialCoordinate Z W y},
+        MDifferentiableAt I 𝓘(ℝ) (liouvilleRadialCoordinate Z W) y) ∧
+      (∀ y ∈ {y | R < liouvilleRadialCoordinate Z W y},
+        mvfderiv I (liouvilleRadialCoordinate Z W) y (Z y) = liouvilleRadialCoordinate Z W y) ∧
+      EqOn F (φ ∘ liouvilleRadialCoordinate Z W) {y | R < liouvilleRadialCoordinate Z W y} ∧
+      (∀ y ∈ {y | R < liouvilleRadialCoordinate Z W y},
+        DifferentiableAt ℝ φ (liouvilleRadialCoordinate Z W y)) ∧
+      IsClosed {y | y ∈ {y | R < liouvilleRadialCoordinate Z W y} ∧
+        liouvilleRadialCoordinate Z W y = liouvilleRadialCoordinate Z W (γ t₀)} := by
+  have hW : ∀ y, R < liouvilleRadialCoordinate Z W y → y ∉ W := fun _ hy ↦
+    (h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hy)
+  exact ⟨isOpen_lt continuous_const (h.continuous_liouvilleRadialCoordinate hZ),
+    fun y hy ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ (hW y hy)).mdifferentiableAt (by simp),
+    fun y hy ↦ h.mvfderiv_liouvilleRadialCoordinate_apply hZ (hW y hy), fun y hy ↦ hF y hy,
+    fun _ hy ↦ hφ.differentiableAt (Ioi_mem_nhds hy),
+    h.isClosed_setOf_lt_and_liouvilleRadialCoordinate_eq hZ ht₀⟩
+
 /-- **The primitive along an orbit of a radial Hamiltonian.** On a completion, let `F` agree with
 `φ ∘ r` on the region `{r > R}`, `R ≥ 1`, with `φ` differentiable on `(R, ∞)`. Along an integral
 curve `γ` of `X_F` that meets this region on the level `c`, the primitive takes the constant value
@@ -128,13 +153,8 @@ theorem apply_curveVelocity_of_isMIntegralCurve (h : IsLiouvilleCompletion ω α
     (ht₀ : R < liouvilleRadialCoordinate Z W (γ t₀)) (t : ℝ) :
     α.val (γ t) (fun _ ↦ Manifold.curveVelocity I γ t) =
       -(liouvilleRadialCoordinate Z W (γ t₀) * deriv φ (liouvilleRadialCoordinate Z W (γ t₀))) := by
-  have hc := h.liouvilleRadialCoordinate_eq_of_isMIntegralCurve hZ hR hF hφ hγ ht₀ t
-  have hRt : R < liouvilleRadialCoordinate Z W (γ t) := hc ▸ ht₀
-  rw [(Manifold.isMIntegralCurve_iff_curveVelocity_eq.1 hγ t).2, ← Matrix.vec_single_eq_const,
-    h.apply_hamiltonianVectorField_of_eventuallyEq hZ
-      ((h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hRt))
-      (h.eventuallyEq_comp_liouvilleRadialCoordinate_of_lt hZ hF hRt)
-      (hφ.differentiableAt (Ioi_mem_nhds hRt)), hc]
+  obtain ⟨hU, hρ, hρZ, hF', hφ', hK⟩ := radialFunction_hypotheses h hZ hR hF hφ ht₀
+  exact h.isNondegenerate.apply_curveVelocity_of_isMIntegralCurve hZ hU hρ hρZ hF' hφ' hγ ht₀ hK t
 
 /-- **The line integral of the primitive along an orbit of a radial Hamiltonian.** Under the
 hypotheses of `TauCeti.IsLiouvilleCompletion.apply_curveVelocity_of_isMIntegralCurve`, the
@@ -148,8 +168,8 @@ theorem pathIntegral_of_isMIntegralCurve (h : IsLiouvilleCompletion ω α W)
     pathIntegral α.val γ a b =
       -((b - a) * (liouvilleRadialCoordinate Z W (γ t₀) *
         deriv φ (liouvilleRadialCoordinate Z W (γ t₀)))) := by
-  simp only [pathIntegral_def, h.apply_curveVelocity_of_isMIntegralCurve hZ hR hF hφ hγ ht₀,
-    intervalIntegral.integral_const, smul_eq_mul, mul_neg]
+  obtain ⟨hU, hρ, hρZ, hF', hφ', hK⟩ := radialFunction_hypotheses h hZ hR hF hφ ht₀
+  exact h.isNondegenerate.pathIntegral_of_isMIntegralCurve hZ hU hρ hρZ hF' hφ' hγ ht₀ hK a b
 
 /-- **The action of an orbit of a radial Hamiltonian.** On a completion, let `F` agree with
 `φ ∘ r` on the region `{r > R}`, `R ≥ 1`, with `φ` differentiable on `(R, ∞)`. An integral curve
@@ -163,12 +183,9 @@ theorem neg_pathIntegral_sub_integral_of_isMIntegralCurve (h : IsLiouvilleComple
     -pathIntegral α.val γ 0 1 - ∫ t in 0..1, F (γ t) =
       liouvilleRadialCoordinate Z W (γ t₀) * deriv φ (liouvilleRadialCoordinate Z W (γ t₀)) -
         φ (liouvilleRadialCoordinate Z W (γ t₀)) := by
-  have hFγ : ∀ t, F (γ t) = φ (liouvilleRadialCoordinate Z W (γ t₀)) := fun t ↦ by
-    have hc := h.liouvilleRadialCoordinate_eq_of_isMIntegralCurve hZ hR hF hφ hγ ht₀ t
-    rw [hF _ (hc ▸ ht₀), hc]
-  simp only [h.pathIntegral_of_isMIntegralCurve hZ hR hF hφ hγ ht₀, hFγ,
-    intervalIntegral.integral_const, smul_eq_mul]
-  ring
+  obtain ⟨hU, hρ, hρZ, hF', hφ', hK⟩ := radialFunction_hypotheses h hZ hR hF hφ ht₀
+  exact h.isNondegenerate.neg_pathIntegral_sub_integral_of_isMIntegralCurve hZ hU hρ hρZ hF' hφ'
+    hγ ht₀ hK
 
 /-- **The action of a capped orbit of a radial Hamiltonian.** Under the hypotheses of
 `TauCeti.IsLiouvilleCompletion.neg_pathIntegral_sub_integral_of_isMIntegralCurve`, if the orbit
@@ -181,8 +198,9 @@ theorem contractibleLoopAction_of_isMIntegralCurve (h : IsLiouvilleCompletion ω
     contractibleLoopAction ω.val (fun _ ↦ F) γ =
       liouvilleRadialCoordinate Z W (γ t₀) * deriv φ (liouvilleRadialCoordinate Z W (γ t₀)) -
         φ (liouvilleRadialCoordinate Z W (γ t₀)) := by
-  rw [← h.mextDeriv_eq, contractibleLoopAction_mextDeriv (α.isSmoothForm.of_le (by simp)) _ hu]
-  exact h.neg_pathIntegral_sub_integral_of_isMIntegralCurve hZ hR hF hφ hγ ht₀
+  obtain ⟨hU, hρ, hρZ, hF', hφ', hK⟩ := radialFunction_hypotheses h hZ hR hF hφ ht₀
+  exact h.isNondegenerate.contractibleLoopAction_of_isMIntegralCurve hZ h.mextDeriv_eq hU hρ hρZ
+    hF' hφ' hγ ht₀ hK hu
 
 /-- **The action of an orbit of a convex radial Hamiltonian is bounded below.** If moreover `φ` is
 convex on `[R, ∞)`, an integral curve `γ` of `X_F` meeting the region `{r > R}` on the level `c`
@@ -195,12 +213,9 @@ theorem mul_deriv_sub_le_neg_pathIntegral_sub_integral (h : IsLiouvilleCompletio
     (ht₀ : R < liouvilleRadialCoordinate Z W (γ t₀)) :
     R * deriv φ (liouvilleRadialCoordinate Z W (γ t₀)) - φ R ≤
       -pathIntegral α.val γ 0 1 - ∫ t in 0..1, F (γ t) := by
-  set c := liouvilleRadialCoordinate Z W (γ t₀)
-  rw [h.neg_pathIntegral_sub_integral_of_isMIntegralCurve hZ hR hF hφ hγ ht₀]
-  have hslope := hφc.slope_le_deriv self_mem_Ici ht₀.le ht₀
-    (hφ.differentiableAt (Ioi_mem_nhds ht₀))
-  rw [slope_def_field, div_le_iff₀ (sub_pos.2 ht₀)] at hslope
-  linarith
+  obtain ⟨hU, hρ, hρZ, hF', hφ', hK⟩ := radialFunction_hypotheses h hZ hR hF hφ ht₀
+  exact h.isNondegenerate.mul_deriv_sub_le_neg_pathIntegral_sub_integral hZ hU hρ hρZ hF' hφ' hγ
+    ht₀ hK ht₀ (hφc.subset Icc_subset_Ici_self (convex_Icc _ _))
 
 /-- **Nonconstant orbits of a convex radial Hamiltonian have large action.** On a completion, let
 `F` agree with `φ ∘ r` on the region `{r > R}`, `R ≥ 1`, with `φ` convex on `[R, ∞)` and
@@ -246,21 +261,15 @@ theorem neg_pathIntegral_sub_integral_eq_or_gt (h : IsLiouvilleCompletion ω α 
     (ht₀ : R < liouvilleRadialCoordinate Z W (γ t₀)) :
     -pathIntegral α.val γ 0 1 - ∫ t in 0..1, F (γ t) = -φ R ∨
       ε < -pathIntegral α.val γ 0 1 - ∫ t in 0..1, F (γ t) := by
+  obtain ⟨hU, hρ, hρZ, hF', hφ', hK⟩ := radialFunction_hypotheses h hZ hR hF hφ ht₀
   set c := liouvilleRadialCoordinate Z W (γ t₀)
-  -- `φ` is nondecreasing, so `φ'(c) ≥ 0`.
-  have hd : 0 ≤ deriv φ c := by
-    rw [← derivWithin_of_mem_nhds (Ici_mem_nhds ht₀)]
-    exact hφm.derivWithin_nonneg
-  rcases hd.eq_or_lt with hd | hd
-  · -- If `φ'(c) = 0`, convexity and monotonicity give `φ(c) = φ(R)`.
-    left
-    have hlow := h.mul_deriv_sub_le_neg_pathIntegral_sub_integral hZ hR hF hφ hφc hγ ht₀
-    rw [h.neg_pathIntegral_sub_integral_of_isMIntegralCurve hZ hR hF hφ hγ ht₀, ← hd] at hlow ⊢
-    have hle : φ R ≤ φ c := hφm self_mem_Ici ht₀.le ht₀.le
-    linarith
-  · -- If `φ'(c) > 0`, it is a period of the closed orbits of `X_r`, and the lower bound applies.
-    exact Or.inr (h.lt_neg_pathIntegral_sub_integral_of_deriv_pos hZ hR hF hφ hφc hc' hper hγ hγ1
-      ht₀ hd)
+  -- Apply the classification on the convex nondecreasing part `[R, c + 1]` of `φ`. If
+  -- `φ'(c) > 0`, it is a period of the closed orbits of `X_r`, and the lower bound applies.
+  refine (h.isNondegenerate.neg_pathIntegral_sub_integral_eq_or_mul_deriv_sub_le_of_convexOn hZ hU
+    hρ hρZ hF' hφ' hγ ht₀ hK (c₀ := c + 1) (by linarith) ⟨ht₀.le, by linarith⟩
+    (hφc.subset Icc_subset_Ici_self (convex_Icc _ _)) (hφm.mono Icc_subset_Ici_self)).imp
+    (fun hconst ↦ hconst.2) fun ⟨hd, _⟩ ↦
+      h.lt_neg_pathIntegral_sub_integral_of_deriv_pos hZ hR hF hφ hφc hc' hper hγ hγ1 ht₀ hd
 
 /-- **The two action windows of a Hamiltonian small on a truncation and radial beyond it.** On a
 completion of the Liouville domain `W`, fix a `C²` function `f` and a level `R ≥ 1` of the radial
@@ -302,16 +311,14 @@ theorem exists_pos_forall_eq_const_or_neg_pathIntegral_sub_integral_gt
   by_cases hend : ∃ t₀, R < liouvilleRadialCoordinate Z W (γ t₀)
   · -- The orbit meets the region `{r > R}`, so it stays on a level `c > R`.
     obtain ⟨t₀, ht₀⟩ := hend
-    have hd : 0 ≤ deriv φ (liouvilleRadialCoordinate Z W (γ t₀)) := by
-      rw [← derivWithin_of_mem_nhds (Ici_mem_nhds ht₀)]
-      exact hφm.derivWithin_nonneg
-    rcases hd.eq_or_lt with hd | hd
-    · -- If `φ'(c) = 0`, the field `X_F = φ'(c) X_r` vanishes along the orbit.
-      have hγc : γ = fun _ ↦ γ 0 := funext fun t ↦ hγ.apply_eq_of_forall_eq_zero (fun t ↦ by
-        have hlevel := h.liouvilleRadialCoordinate_eq_of_isMIntegralCurve hZ hR hF hφ hγ ht₀ t
-        have hRt : R < liouvilleRadialCoordinate Z W (γ t) := hlevel ▸ ht₀
-        rw [h.hamiltonianVectorField_eq_smul_of_lt hZ hR hF hRt
-          (hφ.differentiableAt (Ioi_mem_nhds hRt)), hlevel, ← hd, zero_smul]) 0 t
+    obtain ⟨hU, hρ, hρZ, hF', hφ', hK⟩ := radialFunction_hypotheses h hZ hR hF hφ ht₀
+    -- Classify on the convex nondecreasing part `[R, c + 1]` of `φ`: if `φ'(c) = 0`, the field
+    -- `X_F = φ'(c) X_r` vanishes along the orbit, which is therefore constant.
+    rcases h.isNondegenerate.neg_pathIntegral_sub_integral_eq_or_mul_deriv_sub_le_of_convexOn hZ hU
+      hρ hρZ hF' hφ' hγ ht₀ hK (c₀ := liouvilleRadialCoordinate Z W (γ t₀) + 1) (by linarith)
+      ⟨ht₀.le, by linarith⟩ (hφc.subset Icc_subset_Ici_self (convex_Icc _ _))
+      (hφm.mono Icc_subset_Ici_self) with ⟨hc, -⟩ | ⟨hd, -⟩
+    · have hγc : γ = fun _ ↦ γ 0 := funext fun t ↦ (hc t).trans (hc 0).symm
       exact Or.inl ⟨hγc, hconstAction hγc⟩
     · exact Or.inr (h.lt_neg_pathIntegral_sub_integral_of_deriv_pos hZ hR hF hφ hφc hc' hper hγ
         hγ1 ht₀ hd)

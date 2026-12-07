@@ -17,6 +17,8 @@ at a stopping time preserves the supermartingale property for a sigma-finite fil
 expectation of a bounded stopped value with the process at a deterministic lower time.
 The bounds on the stopping time need only hold almost surely, and no sigma-finiteness
 assumption is needed.
+`MeasureTheory.IsStoppingTime.integrable_stoppedValue_of_ae_le` gives integrability
+of a stopped value using only integrability up to its almost-sure bound.
 -/
 
 public section
@@ -71,5 +73,17 @@ theorem Supermartingale.condExp_stoppedValue_ae_le (hV : Supermartingale V ℱ �
     filter_upwards [hle, condExp_congr_ae (m := ℱ n) hright, hleft] with ω hω hEq hVal using
       hEq ▸ hVal ▸ hω
   · simpa only [condExp_of_not_sigmaFinite (ℱ.le n) hfin] using hV.condExp_ae_le (le_refl n)
+
+/-- The value at a stopping time `τ` almost surely bounded by `N` is integrable if
+the process `u` is integrable at every time up to `N`. -/
+theorem IsStoppingTime.integrable_stoppedValue_of_ae_le {E : Type*} [NormedAddCommGroup E]
+    {u : ℕ → Ω → E} (hτ : IsStoppingTime ℱ τ) (hint : ∀ k ≤ N, Integrable (u k) μ)
+    (hN : ∀ᵐ ω ∂μ, τ ω ≤ (N : WithTop ℕ)) : Integrable (stoppedValue u τ) μ := by
+  -- Freeze the process at `N` to apply integrability of the stopped process.
+  refine (integrable_stoppedProcess hτ (u := fun k ↦ u (min k N))
+    (fun k ↦ hint _ (min_le_right k N)) N).congr ?_
+  filter_upwards [hN] with ω hω
+  rw [stoppedProcess_eq_of_ge (i := N) hω, stoppedValue]
+  exact congrArg (fun k ↦ u k ω) (min_eq_left (WithTop.untopA_le hω))
 
 end MeasureTheory

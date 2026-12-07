@@ -23,6 +23,13 @@ For a polynomial homogeneous of degree `m`, the restriction to the line through 
 direction `a` has degree at most `m`, with coefficient `p(a)` in degree `m`; so it has degree
 exactly `m` and leading coefficient `p(a)` when `p(a) ≠ 0`. Its derivative is the restriction of
 the directional derivative `D_a p = ∑ᵢ aᵢ ∂p/∂Xᵢ`.
+The derivation form `derivative_aeval_C_add_C_mul_X_eq_aeval_of_derivation` also allows
+algebra-valued base points and an arbitrary variable type.
+
+Over a domain, a polynomial that vanishes at more points of a line than its total degree
+restricts to zero on the line (`MvPolynomial.aeval_C_add_C_mul_X_eq_zero_of_eval_eq_zero`), so it
+vanishes on the whole line (`MvPolynomial.eval_eq_zero_of_eval_eq_zero_on_line`). This is the step
+the polynomial method takes on every line, for example in Dvir's bound for Kakeya sets.
 -/
 
 public section
@@ -187,6 +194,26 @@ theorem eval_map_aeval_C_add_C_mul_X (f : R →+* S) (p : MvPolynomial σ R) (x 
       smul_eq_mul]
     ring
 
+/-- Let `L` be a derivation sending each variable `X i` to the constant `v i`.
+Along an affine line with base point in an `R`-algebra and direction `v`, the derivative of
+the restriction of `p` is the restriction of `L p`. No finiteness of the variable type is needed. -/
+theorem derivative_aeval_C_add_C_mul_X_eq_aeval_of_derivation
+    {A : Type*} [CommSemiring A] [Algebra R A]
+    (z : σ → A) (v : σ → R)
+    (L : Derivation R (MvPolynomial σ R) (MvPolynomial σ R)) (hL : ∀ i, L (X i) = C (v i))
+    (p : MvPolynomial σ R) :
+    Polynomial.derivative (aeval (fun i ↦ Polynomial.C (z i) +
+        Polynomial.C (algebraMap R A (v i)) * Polynomial.X) p) =
+      aeval (fun i ↦ Polynomial.C (z i) +
+        Polynomial.C (algebraMap R A (v i)) * Polynomial.X) (L p) := by
+  induction p using MvPolynomial.induction_on with
+  | C a => simp
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | mul_X p i hp =>
+    rw [map_mul, Polynomial.derivative_mul, hp, Derivation.leibniz, hL]
+    simp [Polynomial.algebraMap_apply]
+    ring
+
 /-- The derivative of the restriction of `p` to the affine line through `x` in the direction `a`
 is the restriction of the directional derivative `D_a p = ∑ᵢ aᵢ ∂p/∂Xᵢ` to the same line. -/
 theorem derivative_aeval_C_add_C_mul_X [Fintype σ] (p : MvPolynomial σ R) (x a : σ → R) :
@@ -198,6 +225,30 @@ theorem derivative_aeval_C_add_C_mul_X [Fintype σ] (p : MvPolynomial σ R) (x a
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [Polynomial.smul_eq_C_mul]
   ring
+
+section IsDomain
+
+variable {A : Type*} [CommRing A] [IsDomain A]
+
+/-- A polynomial over a domain that vanishes at the points `z + t • y` of an affine line for more
+parameters `t` than its total degree restricts to zero on that line. -/
+theorem aeval_C_add_C_mul_X_eq_zero_of_eval_eq_zero (p : MvPolynomial σ A) (z y : σ → A)
+    (T : Finset A) (hT : p.totalDegree < T.card) (hzero : ∀ t ∈ T, eval (z + t • y) p = 0) :
+    aeval (fun i ↦ Polynomial.C (z i) + Polynomial.C (y i) * Polynomial.X) p = 0 := by
+  refine Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero' _ T
+    (fun t ht ↦ by rw [eval_aeval_C_add_C_mul_X]; exact hzero t ht) (lt_of_le_of_lt ?_ hT)
+  simpa [aeval_def, Polynomial.algebraMap_eq] using
+    natDegree_eval₂_C_add_C_mul_X_le p (RingHom.id A) z y
+
+/-- A polynomial over a domain that vanishes at the points `z + t • y` of an affine line for more
+parameters `t` than its total degree vanishes at every point of that line. -/
+theorem eval_eq_zero_of_eval_eq_zero_on_line (p : MvPolynomial σ A) (z y : σ → A)
+    (T : Finset A) (hT : p.totalDegree < T.card) (hzero : ∀ t ∈ T, eval (z + t • y) p = 0)
+    (t : A) : eval (z + t • y) p = 0 := by
+  rw [← eval_aeval_C_add_C_mul_X, p.aeval_C_add_C_mul_X_eq_zero_of_eval_eq_zero z y T hT hzero,
+    Polynomial.eval_zero]
+
+end IsDomain
 
 section Shear
 

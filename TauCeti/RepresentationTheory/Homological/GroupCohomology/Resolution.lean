@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
 public import TauCeti.Algebra.Homology.LinearYoneda
-import TauCeti.Algebra.Homology.Ext.ProjectiveResolution
+import TauCeti.Algebra.Homology.Ext.Projective.Resolution
 
 /-!
 # Group cohomology from a projective resolution, through a comparison map

@@ -43,6 +43,8 @@ canonically isomorphic as an `R`-algebra to `A`.
 
 * `TauCeti.LeftModuleAlgebra.SmashProduct.coact_pure_eq_sum`: Sweedler formula
   `coact (a # h) = ∑ (a # h₁) ⊗ h₂` in any `Coalgebra.Repr`.
+* `TauCeti.LeftModuleAlgebra.SmashProduct.rTensor_linearEquivTensor_coact`: under
+  `A # H ≃ A ⊗ H` the coaction is the cofree coaction `id ⊗ Δ`.
 * `TauCeti.LeftModuleAlgebra.SmashProduct.coinvariants_eq_includeA_range`: the coinvariants of
   `A # H` are precisely `(includeA (μ := μ)).range`.
 * `TauCeti.LeftModuleAlgebra.SmashProduct.coactAlgHom_comp_mapBialg`: naturality of the coaction
@@ -179,6 +181,24 @@ theorem coactAlgHom_comp_includeH (μ : LeftModuleAlgebra R H A) :
         (Bialgebra.comulAlgHom R H) :=
   AlgHom.ext fun h => by simp [Bialgebra.comulAlgHom_apply]
 
+/-- The coaction of `A # H` is the algebra map induced, through the universal property of the
+smash product, by the pair `a ↦ (a # 1) ⊗ 1`, `h ↦ Σ (1 # h₁) ⊗ h₂`. -/
+theorem coactAlgHom_eq_lift (μ : LeftModuleAlgebra R H A) :
+    ComoduleAlgebra.coactAlgHom R H (SmashProduct μ) =
+      lift _ _ ((smashCompatible_includeA_includeH (μ := μ)).includeLeft_map_comul
+        (AlgHom.id R H)) :=
+  algHom_ext (by rw [coactAlgHom_comp_includeA, lift_comp_includeA])
+    (by rw [coactAlgHom_comp_includeH, lift_comp_includeH])
+
+/-- Under the identification `A # H ≃ A ⊗ H`, the coaction is the cofree coaction `id ⊗ Δ`. -/
+theorem rTensor_linearEquivTensor_coact (x : SmashProduct μ) :
+    (linearEquivTensor μ).toLinearMap.rTensor H (Comodule.coact (R := R) (C := H) x) =
+      Comodule.cofreeCoact R H A (linearEquivTensor μ x) := by
+  induction x using inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | pure a h =>
+    simp [← (ℛ R h).eq, map_sum, TensorProduct.tmul_sum]
+
 end Coaction
 
 /-! ### Coinvariants of the smash product -/
@@ -287,6 +307,17 @@ theorem mapComoduleHom_apply {μ : LeftModuleAlgebra R H A} {ν : LeftModuleAlge
   exact LinearMap.congr_fun
     (lhom_ext (f := (mapComoduleHom f).toLinearMap) (g := (map f).toLinearMap) fun a h => by
       simp [mapComoduleHom]) x
+
+/-- The map `A # H → B # H` induced by an equivariant algebra map `A → B` is colinear. -/
+theorem coact_map {μ : LeftModuleAlgebra R H A} {ν : LeftModuleAlgebra R H B}
+    (f : Hom μ ν) (x : SmashProduct μ) :
+    Comodule.coact (R := R) (C := H) (map f x) =
+      (map f).toLinearMap.rTensor H (Comodule.coact (R := R) (C := H) x) := by
+  induction x using inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | pure a h =>
+    rw [map_pure, coact_pure_eq_sum (ℛ R h), coact_pure_eq_sum (ℛ R h)]
+    simp [map_sum]
 
 end Functoriality
 

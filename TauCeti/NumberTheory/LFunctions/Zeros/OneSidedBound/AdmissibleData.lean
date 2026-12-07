@@ -135,6 +135,11 @@ theorem AdmissibleData.x_le_x₁_and_x₁_le_b {P : Parameters} {vacuumBound : �
   ⟨(Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁,
     (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b⟩
 
+/-- The second cutoff divides the full order of the long rows. -/
+theorem AdmissibleData.x₁_dvd_mul_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : D.x₁ ∣ x * D.b :=
+  ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).mul_left x
+
 /-- The integral norm of the auxiliary generator is the product of the two auxiliary primes. -/
 theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) : Algebra.norm ℤ D.πM = (D.p₀ : ℤ) * D.p₁ := by
@@ -179,18 +184,14 @@ theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D
   ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans
     (P.constantBound_le_log vacuumBound D.constant_le)
 
-/-- Powers of the logarithm of the large cutoff, up to exponent `100`, fit in the short cutoff. -/
-theorem log_b_pow_le_cutoff (D : AdmissibleData P vacuumBound x) {k : ℕ} (hk : k ≤ 100) :
-    log (D.b : ℝ) ^ k ≤ x :=
-  (pow_le_pow_right₀ (by linarith [D.sixty_four_le_log_b]) hk).trans D.log_b_pow_le
-
 /-- At admissible scales the short cutoff is at least `3 ^ 8`. -/
 theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 ≤ x := by
   have hL := D.sixty_four_le_log_b
   have h : (3 : ℝ) ^ 8 ≤ x := calc
     _ ≤ (64 : ℝ) ^ 3 := by norm_num
     _ ≤ log (D.b : ℝ) ^ 3 := by gcongr
-    _ ≤ x := D.log_b_pow_le_cutoff (by decide)
+    _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith) (by decide)
+    _ ≤ x := D.log_b_pow_le
   exact_mod_cast h
 
 /-- The square of the dyadic chain length lies between the short cutoff and four times it. -/

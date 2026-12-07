@@ -21,6 +21,8 @@ The absolute Galois group of `ℚ` realizes every unit modulo each positive inte
 unity. Irreducibility of cyclotomic polynomials over `ℚ` supplies the finite-level
 surjectivity; compactness of the absolute Galois group supplies a single automorphism realizing
 all `p`-power levels, or all positive levels at once.
+For each positive integer `N`, this makes the cyclotomic character mod `N` of `G_ℚ`,
+`localModularCyclotomicCharacter ℚ N`, surjective onto `(ℤ/N)ˣ`.
 The `p`-adic statements cover both `localCyclotomicCharacter` on the absolute Galois group
 and Mathlib's `cyclotomicCharacter` on ring automorphisms of `AlgebraicClosure ℚ`.
 
@@ -49,6 +51,12 @@ theorem surjective_modularCyclotomicCharacter_rat (n : ℕ) [NeZero n] :
         (HasEnoughRootsOfUnity.natCard_rootsOfUnity (AlgebraicClosure ℚ) n) σ.toRingEquiv) :=
   modularCyclotomicCharacter_surjective_of_irreducible (K := ℚ) _
     (Polynomial.cyclotomic.irreducible_rat (NeZero.pos n))
+
+/-- The cyclotomic character mod `N` of `G_ℚ` is surjective. -/
+theorem surjective_localModularCyclotomicCharacter_rat (N : ℕ) [NeZero N] :
+    Function.Surjective (localModularCyclotomicCharacter ℚ N) :=
+  surjective_localModularCyclotomicCharacter_of_irreducible
+    (Polynomial.cyclotomic.irreducible_rat (NeZero.pos N))
 
 /-- The `p`-adic cyclotomic character of `G_ℚ` is surjective for every prime `p`, including
 `p = 2`. -/

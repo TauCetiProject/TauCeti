@@ -151,6 +151,15 @@ theorem floerConformalJetCoeff_def (ω : SymplecticForm V) (ρ : ℝ × ℝ → 
       firstOrderJetCoeff (J z (u z)) ((√(ρ z))⁻¹ • ω.floerLinearizationCoeff J Ks Kt u z) :=
   (rfl)
 
+/-- For the flat weight `ρ = 1`, the coefficient field on conformal jets is the coefficient field
+`TauCeti.SymplecticForm.floerJetCoeff` of the linearized Floer operator on jets. -/
+@[simp]
+theorem floerConformalJetCoeff_one (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) :
+    ω.floerConformalJetCoeff (fun _ ↦ 1) J Ks Kt = ω.floerJetCoeff J Ks Kt := by
+  ext u z : 2
+  rw [floerConformalJetCoeff_def, floerJetCoeff_def, Real.sqrt_one, inv_one, one_smul]
+
 /-- The coefficient field of the linearized Floer operator on conformal jets, evaluated on a
 jet. -/
 theorem floerConformalJetCoeff_apply (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
@@ -318,13 +327,10 @@ theorem exists_forall_norm_le_of_memLp_floerConformalJetCoeff (ω : SymplecticFo
   set B := (eLpNorm (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U)).toReal
   -- Almost everywhere on `U`, the leading coefficient is bounded by the essential supremum.
   have hae : ∀ᵐ z ∂volume.restrict U, ‖J z (u z)‖ ≤ B := by
-    filter_upwards [ae_le_eLpNormEssSup (f := ω.floerConformalJetCoeff ρ J Ks Kt u)
-      (μ := volume.restrict U)] with z hz
-    rw [← eLpNorm_exponent_top hM.aestronglyMeasurable] at hz
+    filter_upwards [ae_le_lpNorm_exponent_top hM] with z hz
     refine (norm_le_norm_firstOrderJetCoeff_left _
       ((√(ρ z))⁻¹ • ω.floerLinearizationCoeff J Ks Kt u z)).trans ?_
-    rw [← floerConformalJetCoeff_def]
-    exact (toReal_eNorm _).symm.trans_le (ENNReal.toReal_mono hM.eLpNorm_ne_top hz)
+    rwa [← floerConformalJetCoeff_def]
   exact ⟨B, ContinuousOn.le_of_ae_le hU hJ.norm continuousOn_const hae⟩
 
 /-- **The coefficient field on conformal jets in a holomorphic chart of an end.** Let `ψ` be

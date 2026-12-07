@@ -22,6 +22,11 @@ import Mathlib.Topology.Separation.Hausdorff
 A space in which every point has a locally compact neighbourhood is locally compact
 (`TauCeti.locallyCompactSpace_of_forall_exists_mem_nhds`).
 
+In a locally compact subspace `S`, every neighbourhood within `S` of a compact set contains a
+compact one (`TauCeti.exists_mem_nhdsSetWithin_isCompact_subset`), and the tube lemma
+`generalized_tube_lemma'` holds with compact neighbourhoods
+(`TauCeti.exists_mem_nhdsSetWithin_isCompact_prod_subset`).
+
 On an open subset of a locally compact space, functions eventually bounded above on every compact
 subset are eventually bounded above near each point
 (`TauCeti.forall_exists_mem_nhds_eventually_forall_le_of_isCompact`). Along an open map `g`, bounds
@@ -74,6 +79,39 @@ theorem locallyCompactSpace_of_forall_exists_mem_nhds {X : Type*} [TopologicalSp
   obtain ⟨K, hKx, hKW, hKc⟩ := local_compact_nhds hW
   exact ⟨(↑) '' K, Filter.image_mem_map hKx, image_subset_iff.mpr hKW,
     hKc.image continuous_subtypeVal⟩
+
+/-- **Compact neighbourhoods in a locally compact subspace.** If `S` is locally compact, every
+neighbourhood `u` within `S` of a compact set `K ⊆ S` contains a compact neighbourhood `L ⊆ S` of
+`K` within `S`. This is `exists_compact_between` in the subspace `S`, read in `X`. -/
+theorem exists_mem_nhdsSetWithin_isCompact_subset {X : Type*} [TopologicalSpace X]
+    {S K u : Set X} [LocallyCompactSpace S] (hK : IsCompact K) (hKS : K ⊆ S) (hu : u ∈ 𝓝ˢ[S] K) :
+    ∃ L ∈ 𝓝ˢ[S] K, IsCompact L ∧ L ⊆ S ∩ u := by
+  obtain ⟨v, hv, hKv, hvu⟩ := mem_nhdsSetWithin.1 hu
+  have hK' : IsCompact ((↑) ⁻¹' K : Set S) := by
+    rwa [Subtype.isCompact_iff, Subtype.image_preimage_coe, inter_eq_right.2 hKS]
+  obtain ⟨L, hL, hKL, hLv⟩ :=
+    exists_compact_between hK' (hv.preimage continuous_subtypeVal) (preimage_mono hKv)
+  have hLK := mem_nhdsSet_subtype_iff_nhdsSetWithin.1 (subset_interior_iff_mem_nhdsSet.1 hKL)
+  rw [Subtype.image_preimage_coe, inter_eq_right.2 hKS] at hLK
+  refine ⟨(↑) '' L, hLK, hL.image continuous_subtypeVal, ?_⟩
+  rintro _ ⟨z, hz, rfl⟩
+  exact ⟨z.property, hvu ⟨hLv hz, z.property⟩⟩
+
+/-- **The tube lemma with compact neighbourhoods.** If `S` and `T` are locally compact and `U` is
+a neighbourhood within `S ×ˢ T` of the product of compact sets `P ⊆ S` and `Q ⊆ T`, then `P` and
+`Q` have compact neighbourhoods `P' ⊆ S` and `Q' ⊆ T` within `S` and `T` with `P' ×ˢ Q' ⊆ U`.
+This refines `generalized_tube_lemma'`. -/
+theorem exists_mem_nhdsSetWithin_isCompact_prod_subset {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {S : Set X} {T : Set Y} [LocallyCompactSpace S] [LocallyCompactSpace T]
+    {P : Set X} {Q : Set Y} (hP : IsCompact P) (hQ : IsCompact Q) (hPS : P ⊆ S) (hQT : Q ⊆ T)
+    {U : Set (X × Y)} (hU : U ∈ 𝓝ˢ[S ×ˢ T] (P ×ˢ Q)) :
+    ∃ P' ∈ 𝓝ˢ[S] P, ∃ Q' ∈ 𝓝ˢ[T] Q,
+      IsCompact P' ∧ IsCompact Q' ∧ P' ⊆ S ∧ Q' ⊆ T ∧ P' ×ˢ Q' ⊆ U := by
+  obtain ⟨u, hu, v, hv, huv⟩ := generalized_tube_lemma' hP hQ hU
+  obtain ⟨P', hP'P, hP', hP'S⟩ := exists_mem_nhdsSetWithin_isCompact_subset hP hPS hu
+  obtain ⟨Q', hQ'Q, hQ', hQ'T⟩ := exists_mem_nhdsSetWithin_isCompact_subset hQ hQT hv
+  exact ⟨P', hP'P, Q', hQ'Q, hP', hQ', fun a ha ↦ (hP'S ha).1, fun b hb ↦ (hQ'T hb).1,
+    (prod_mono (fun a ha ↦ (hP'S ha).2) fun b hb ↦ (hQ'T hb).2).trans huv⟩
 
 /-- **Local bounds from bounds on compact sets.** On an open subset `O` of a locally compact
 space, if functions `gᵢ` are eventually bounded above on every compact subset of `O` along `l`,

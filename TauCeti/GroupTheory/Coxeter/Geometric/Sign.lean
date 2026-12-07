@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Finsupp.Order
 public import Mathlib.GroupTheory.Coxeter.Length
 public import TauCeti.GroupTheory.Coxeter.Geometric.Basic
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 import TauCeti.GroupTheory.Coxeter.Dihedral
 import TauCeti.GroupTheory.Coxeter.Geometric.RankTwo
 

@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ChainPrimeGain
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.PrimeGain
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ChainSize
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Size
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ModOne
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.AdmissiblePrimeSum
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
@@ -124,7 +125,11 @@ theorem rootDiscr_hostField_le_b :
   have hd : (P.d : ℝ) ≤ log (D.b : ℝ) :=
     ((le_max_left _ _).trans ((le_max_right _ _).trans (P.max_le_constantBound vacuumBound))).trans
       (P.constantBound_le_log vacuumBound D.constant_le)
-  have hlogx := D.log_b_le_cutoff
+  have hlogx : log (D.b : ℝ) ≤ x := by
+    calc
+      _ = log (D.b : ℝ) ^ 1 := (pow_one _).symm
+      _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith [D.sixty_four_le_log_b]) (by decide)
+      _ ≤ x := D.log_b_pow_le
   -- The second cutoff dominates the quadratic discriminant.
   have hd' : (P.d : ℝ) ≤ D.x₁ := hd.trans (hlogx.trans (Nat.cast_le.mpr D.x_le_x₁_and_x₁_le_b.1))
   have hq := (P.rootDiscr_mem_Icc (22 * D.e) (P.hostField (22 * D.e)) P.discr_baseField).2
@@ -193,20 +198,13 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
         32 * (f : ℝ) * (a : ℝ) * log (D.b : ℝ) := by
   intro s m k a f c κ main gain
   let expected := (a : ℝ) * (log a - (𝔼 τ, log (κ τ)) + (logDerivMean P.d 1 1).re)
-  have hκ (τ) : a / (D.x₁ : ℝ) ≤ κ τ ∧ κ τ ≤ a := by
-    have h := D.cutoffWeight_mem_Icc τ
-    have hd : D.x₁ ∣ a := ((dvd_mul_left D.x₁ _).trans D.order_mul_dvd_b).trans
-      (dvd_mul_left D.b x)
-    refine ⟨?_, Nat.cast_le.mpr (h.2.trans (Nat.le_mul_of_pos_left _ D.x_pos))⟩
-    rw [← Nat.cast_div_charZero hd]
-    exact Nat.cast_le.mpr h.1
   have hrem : P.totalRemainder s D.bPlaces a a x D.x₁ =
       ∑ τ ∈ D.aPlaces, (P.placePrimeSum s a κ a τ - expected) := by
-    simp only [Parameters.totalRemainder_def, aPlaces_def, s, expected,
-      Fintype.expect_eq_sum_div_card, κ, D.cast_cutoffWeight, a, Nat.cast_mul]
+    simpa only [Parameters.primeSum_def] using D.totalRemainder_eq_sum_sub_mainPrimeSum
   have hgain := two_mul_sum_smallNonsplit_chainPrimeGain_mul_log P.d
     (A := a) (m := m) (k := k) (S := D.aPlaces) (next := fun n τ ↦ P.placeOfInt s (-(n : ℤ)) * τ)
-    (Nat.cast_pos.mpr D.x₁_pos) (Nat.cast_nonneg a) (fun τ ↦ (hκ τ).1) (fun τ ↦ (hκ τ).2)
+    (Nat.cast_pos.mpr D.x₁_pos) (Nat.cast_nonneg a)
+    (fun τ ↦ (D.cast_cutoffWeight_mem_Icc τ).1) (fun τ ↦ (D.cast_cutoffWeight_mem_Icc τ).2)
   let G := ∑ p ∈ (Nat.primesLE a).filter (fun p ↦ p < D.x₁ ∧ legendreSym P.d p ≠ 1), gain p * log p
   have hG : (m : ℝ) * (∑ τ ∈ D.aPlaces, P.placePrimeSum s a κ a τ) +
       (m * k : ℝ) * (∑ τ, P.placePrimeSum s a κ (κ τ) τ) ≤ 2 * G := by

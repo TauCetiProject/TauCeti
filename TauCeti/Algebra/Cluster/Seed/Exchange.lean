@@ -24,6 +24,11 @@ with the monomials in the other coordinates (`Seed.exchangeElement_mul_monomial`
 faithfulness of the new chart is a consequence, not an assumption. No commutativity, division
 ring or rank hypothesis is needed.
 
+When the matrix entry at `(row k, j)` is zero for distinct directions, mutation in direction
+`k` leaves the exchange element in direction `j` unchanged. The exchange exponents for `j`
+avoid the changed coordinate, so this applies to the normalized chart in an arbitrary
+ambient semiring.
+
 Conversely, the exchange relation reverses in an arbitrary ambient semiring: the target chart
 already supplies the unit needed to cancel the mutated coordinate, so mutating twice in the same
 direction recovers the seed. Reversal of the selected polynomial matches its reflected
@@ -37,6 +42,9 @@ coefficients with the original exchange terms one by one.
   arbitrary ambient semirings.
 * T. Nakanishi, *Structure of seeds in generalized cluster algebras*, Pacific Journal of
   Mathematics 277 (2015), §2, for polynomial exchange.
+* S. Fomin, L. Williams and A. Zelevinsky, *Introduction to Cluster Algebras*, Chapter 3,
+  for the exchange relation in commuting directions. See also AxiomMath's
+  [formalization](https://github.com/AxiomMath/ClusterAlgebras/blob/c597eceb9b394614005208ea9c62fd4cfff7b589/ClusterAlgebras/LaurentPhenomenon/StepOne.lean).
 -/
 
 public section
@@ -125,6 +133,24 @@ theorem IsMutation.monomial_eq_of_apply_eq_zero (h : s.IsMutation k t) {a : I �
       exact hrow ▸ ha
   have hmon := congrArg (fun M ↦ M.monomial b) hh
   simpa only [BasedChart.comap_monomial, f, Finsupp.lmapDomain_apply, hb] using hmon
+
+/-- Mutation in direction `k` leaves the exchange element in direction `j ≠ k` unchanged
+when the corresponding matrix entry is zero. -/
+theorem IsMutation.exchangeElement_eq_of_matrix_row_eq_zero (h : s.IsMutation k t)
+    {j : K} (hj : j ≠ k) (h0 : s.state.exchange.matrix (row k) j = 0) :
+    t.exchangeElement j = s.exchangeElement j := by
+  have hpoly : (s.state.mutation c k).polynomial j = s.state.polynomial j := by
+    rw [ExchangeData.mutation_polynomial,
+      s.state.mutatedPolynomial_of_matrix_row_eq_zero c hj h0,
+      c.normalize_eq_self_iff.mpr (ExchangeData.isNormalized_iff.mp s.isNormalized j)]
+  have hβ : s.state.dividedColumn j (row k) = 0 :=
+    (s.state.dividedColumn_eq_zero_iff j (row k)).mpr h0
+  have hrow : row k ≠ row j := row.injective.ne hj.symm
+  rw [t.exchangeElement_def, s.exchangeElement_def, h.state_eq, hpoly]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [s.state.exchangeExponent_mutation_of_matrix_row_eq_zero c hj h0,
+    h.monomial_eq_of_apply_eq_zero]
+  simp [s.state.exchangeExponent_apply_of_ne j l hrow, hβ]
 
 private noncomputable def dividedVector (s : Seed c row u B) (k : K) : I →₀ ℤ :=
   Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k)

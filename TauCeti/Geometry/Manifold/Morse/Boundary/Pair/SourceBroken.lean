@@ -152,8 +152,7 @@ theorem tendsto_pairComparison_of_sourceBroken (hf₀ : IsMorse 𝓘(ℝ, E) f�
   obtain ⟨c, hc⟩ := hX₁.exists_eventually_mem_linearForwardTimes hφr hz₀.2
   have hc₀ : c ∈ hX₁.linearForwardTimes φr z₀ := hc.self_of_nhds hz₀.2
   have hlam := hX₀.tendsto_mvfderiv_comp_unstableFrame_flow hφp hφa hf₀ hy₀.1 hs ht
-    ((contMDiffAt_toChart_comp_flow ((hX₁.mem_linearForwardTimes φr).1 hc₀).1).of_le
-      (by norm_cast)) hy
+    (contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes hc₀) hy
     (hwl.mono fun n hn ↦ (Flow.apply_mem_unstableSet_iff _ _).1 ((hyw n).symm ▸ hn.1)) hT
     (eventually_forall_linearFlow_mem_target_of_broken hφa hf₀ hy₀.2 hs hz₀.1 ht hy hz) hz
   replace hlam : Tendsto (fun n ↦ (mvfderiv 𝓘(ℝ, E) (φr.toChart ∘ hX₁.flow c) (w n)).comp

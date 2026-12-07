@@ -16,6 +16,7 @@ public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 public import Mathlib.Topology.Sets.Opens
 
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.Determinant
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
@@ -83,16 +84,24 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
 * `TauCeti.fderiv_comp_fderiv_eq_id_of_eqOn_comp_id`, `TauCeti.det_fderiv_ne_zero_of_eqOn_comp_id`:
   `Dg(f y) ∘ Df(y) = id` for a left inverse `g` of `f` on a set within which derivatives are
   unique, so `Df(y)` has nonzero determinant.
-* `HasFDerivWithinAt.isInvertible_of_invOn`: maps between sets with unique derivatives, inverse to
-  each other and differentiable within those sets, have invertible derivatives.
+* `HasFDerivWithinAt.comp_eq_id_of_leftInvOn`: `Dg(f y) ∘ Df(y) = id` within sets, for a left
+  inverse `g` of `f` on a set within which derivatives at `y` are unique.
+* `HasFDerivWithinAt.isInvertible_of_invOn`, `HasFDerivWithinAt.eq_inverse_of_invOn`: maps between
+  sets with unique derivatives, inverse to each other and differentiable within those sets, have
+  invertible derivatives, and the derivative of the inverse is the inverse of the derivative.
 * `TauCeti.differentiableAt_of_det_fderiv_ne_zero`: in finite dimension, a map of a space to itself
   is differentiable wherever its totalized derivative has nonzero determinant.
+* `TauCeti.exists_openPartialHomeomorph_comp_affine`: an open partial homeomorphism that is `C^n`
+  with invertible derivative on an open set, read through an affine map `z ↦ ε⁻¹ L (z - c)`, is
+  again one, with the chain-rule derivative.
 * `Homeomorph.hasFDerivAt_symm_of_det_fderiv_ne_zero`: in finite dimension, the inverse of a
   homeomorphism `e` of a space to itself has derivative `De(e⁻¹ q)⁻¹` at every point `q` where
   `De(e⁻¹ q)` has nonzero determinant.
 * `Equiv.det_fderiv_symm_mul_det_fderiv`: for a bijection `φ` differentiable at `φ⁻¹ y` with its
   inverse differentiable at `y`, the Jacobian determinants are reciprocal,
   `det Dφ⁻¹(y) · det Dφ(φ⁻¹ y) = 1`, so `det Dφ⁻¹(y) ≠ 0` (`Equiv.det_fderiv_symm_ne_zero`).
+* `ContinuousLinearEquiv.comp_right_fderiv_apply`, `LinearIsometryEquiv.comp_right_fderiv_apply`:
+  `D(f ∘ e)(x) v = Df(e x) (e v)` for a continuous linear or linear isometry equivalence `e`.
 * `ContinuousLinearEquiv.image_vanishingFDeriv_comp`: precomposition by a continuous linear
   equivalence preserves the image of the vanishing-derivative locus.
 * `ContinuousLinearEquiv.det_fderiv_symm_comp_comp`: conjugation by a continuous linear
@@ -414,6 +423,17 @@ theorem det_fderiv_ne_zero_of_eqOn_comp_id {f g : E → E} {S : Set E} {y : E}
   rw [← ContinuousLinearMap.det_comp,
     fderiv_comp_fderiv_eq_id_of_eqOn_comp_id hS hf hg hid hy, ContinuousLinearMap.det_id]
 
+/-- **Left inverses within sets.** Let `f` map `s` into `t` and `g` be a left inverse of `f` on
+`s`. If `f` has derivative `A` within `s` at `y ∈ s`, `g` has derivative `B` within `t` at `f y`,
+and derivatives within `s` at `y` are unique, then `B ∘ A = id`. This is the within-set form of
+`TauCeti.fderiv_comp_fderiv_eq_id_of_eqOn_comp_id`. -/
+theorem _root_.HasFDerivWithinAt.comp_eq_id_of_leftInvOn {f : E → F} {g : F → E}
+    {A : E →L[𝕜] F} {B : F →L[𝕜] E} {s : Set E} {t : Set F} {y : E}
+    (hA : HasFDerivWithinAt f A s y) (hB : HasFDerivWithinAt g B t (f y)) (hfs : MapsTo f s t)
+    (hinv : LeftInvOn g f s) (hs : UniqueDiffWithinAt 𝕜 s y) (hy : y ∈ s) :
+    B ∘L A = .id 𝕜 E :=
+  hs.eq (hB.comp y hA hfs) ((hasFDerivWithinAt_id y s).congr (fun _ hz ↦ hinv hz) (hinv hy))
+
 /-- **Mutually inverse maps on sets with unique derivatives.** Let `f` map `s` into `t` and `g` map
 `t` into `s`, mutually inverse there. If `f` has derivative `A` within `s` at `y ∈ s`, `g` has
 derivative `B` within `t` at `f y`, and derivatives within `s` at `y` and within `t` at `f y` are
@@ -424,13 +444,21 @@ theorem _root_.HasFDerivWithinAt.isInvertible_of_invOn {f : E → F} {g : F → 
     (hA : HasFDerivWithinAt f A s y) (hB : HasFDerivWithinAt g B t (f y)) (hfs : MapsTo f s t)
     (hgt : MapsTo g t s) (hinv : InvOn g f s t) (hs : UniqueDiffWithinAt 𝕜 s y)
     (ht : UniqueDiffWithinAt 𝕜 t (f y)) (hy : y ∈ s) : A.IsInvertible := by
-  -- Differentiate `g ∘ f = id` at `y` within `s` and `f ∘ g = id` at `f y` within `t`.
-  have h₁ : B ∘L A = .id 𝕜 E := hs.eq (hB.comp y hA hfs)
-    ((hasFDerivWithinAt_id y s).congr (fun _ hz ↦ hinv.1 hz) (hinv.1 hy))
+  -- Differentiate `f ∘ g = id` at `f y` within `t` and `g ∘ f = id` at `y` within `s`.
   have hA' : HasFDerivWithinAt f A s (g (f y)) := by rwa [hinv.1 hy]
-  have h₂ : A ∘L B = .id 𝕜 F := ht.eq (hA'.comp (f y) hB hgt)
-    ((hasFDerivWithinAt_id (f y) t).congr (fun _ hz ↦ hinv.2 hz) (hinv.2 (hfs hy)))
-  exact .of_inverse h₂ h₁
+  exact .of_inverse (hB.comp_eq_id_of_leftInvOn hA' hgt hinv.2 ht (hfs hy))
+    (hA.comp_eq_id_of_leftInvOn hB hfs hinv.1 hs hy)
+
+/-- **The derivative of an inverse within sets.** Under the hypotheses of
+`HasFDerivWithinAt.isInvertible_of_invOn`, the derivative `B` of `g` within `t` at `f y` is the
+inverse of the derivative `A` of `f` within `s` at `y`. -/
+theorem _root_.HasFDerivWithinAt.eq_inverse_of_invOn {f : E → F} {g : F → E}
+    {A : E →L[𝕜] F} {B : F →L[𝕜] E} {s : Set E} {t : Set F} {y : E}
+    (hA : HasFDerivWithinAt f A s y) (hB : HasFDerivWithinAt g B t (f y)) (hfs : MapsTo f s t)
+    (hgt : MapsTo g t s) (hinv : InvOn g f s t) (hs : UniqueDiffWithinAt 𝕜 s y)
+    (ht : UniqueDiffWithinAt 𝕜 t (f y)) (hy : y ∈ s) : B = A.inverse :=
+  (hA.isInvertible_of_invOn hB hfs hgt hinv hs ht hy).eq_inverse_of_comp_eq_id_left
+    (hA.comp_eq_id_of_leftInvOn hB hfs hinv.1 hs hy)
 
 /-- A map of a finite-dimensional space to itself is differentiable wherever the determinant of
 its totalized derivative does not vanish: where the map is not differentiable its derivative is
@@ -442,6 +470,45 @@ theorem differentiableAt_of_det_fderiv_ne_zero [FiniteDimensional 𝕜 E] {f : E
   by_contra hnd
   rw [fderiv_zero_of_not_differentiableAt hnd] at h
   simp [ContinuousLinearMap.det, LinearMap.det_zero, Module.finrank_pos.ne'] at h
+
+/-- **Reading an open partial homeomorphism through an affine map.** Let `φ` be `C^n`, `n ≠ 0`,
+with invertible derivative on an open set `s`, and `e` an open partial homeomorphism with
+`⇑e = φ`. For a continuous linear equivalence `L`, a scalar `ε ≠ 0` and a point `c`, the map
+`z ↦ φ (ε⁻¹ L (z - c))`, defined where `ε⁻¹ L (z - c)` lies in `e.source ∩ s`, is an open partial
+homeomorphism that is `C^n` on its source, with invertible derivative `Dφ ∘ ε⁻¹ L` there. -/
+theorem exists_openPartialHomeomorph_comp_affine {φ : E → F} {e : OpenPartialHomeomorph E F}
+    (he : ⇑e = φ) {s : Set E} (hs : IsOpen s) {n : WithTop ℕ∞} (hφ : ContDiffOn 𝕜 n φ s)
+    (hn : n ≠ 0) (hinv : ∀ w ∈ s, (fderiv 𝕜 φ w).IsInvertible) (L : E ≃L[𝕜] E) {ε : 𝕜}
+    (hε : ε ≠ 0) (c : E) :
+    ∃ e' : OpenPartialHomeomorph E F, ⇑e' = (fun z ↦ φ (ε⁻¹ • L (z - c))) ∧
+      (∀ z, z ∈ e'.source ↔ ε⁻¹ • L (z - c) ∈ e.source ∧ ε⁻¹ • L (z - c) ∈ s) ∧
+      ContDiffOn 𝕜 n e' e'.source ∧ (∀ z ∈ e'.source, (fderiv 𝕜 e' z).IsInvertible) ∧
+      ∀ z ∈ e'.source, fderiv 𝕜 e' z =
+        (fderiv 𝕜 φ (ε⁻¹ • L (z - c))).comp (ε⁻¹ • (L : E →L[𝕜] E)) := by
+  set T : E →L[𝕜] E := ε⁻¹ • (L : E →L[𝕜] E)
+  have hT (z : E) : T z = ε⁻¹ • L z := by simp [T]
+  have hTinv : T.IsInvertible := .of_inverse (g := ε • (L.symm : E →L[𝕜] E))
+    (by ext; simp [T, smul_smul, hε]) (by ext; simp [T, smul_smul, hε])
+  let R : E ≃ₜ E := (Homeomorph.subRight c).trans
+    (L.toHomeomorph.trans (Homeomorph.smulOfNeZero ε⁻¹ (inv_ne_zero hε)))
+  set e' := R.toOpenPartialHomeomorph.trans (e.restrOpen s hs)
+  have he' : ⇑e' = fun z ↦ φ (T (z - c)) := by
+    ext z
+    simp [e', R, he, hT]
+  have he's (z : E) : z ∈ e'.source ↔ T (z - c) ∈ e.source ∧ T (z - c) ∈ s := by
+    simp [e', R, hT]
+  have hde' (z : E) (hz : z ∈ e'.source) : fderiv 𝕜 e' z = (fderiv 𝕜 φ (T (z - c))).comp T := by
+    have hzs := ((he's z).mp hz).2
+    have hφd : DifferentiableAt 𝕜 φ (T (z - c)) :=
+      (hφ.differentiableOn hn _ hzs).differentiableAt (hs.mem_nhds hzs)
+    rw [he']
+    exact (hφd.hasFDerivAt.comp z (T.hasFDerivAt.comp z ((hasFDerivAt_id z).sub_const c))).fderiv
+  refine ⟨e', he', he's, ?_, fun z hz ↦ ?_, hde'⟩
+  · rw [he']
+    exact hφ.comp (T.contDiff.comp (contDiff_id.sub contDiff_const)).contDiffOn
+      fun z hz ↦ ((he's z).mp hz).2
+  · rw [hde' z hz]
+    exact (hinv _ ((he's z).mp hz).2).comp hTinv
 
 end TauCeti
 
@@ -484,6 +551,22 @@ theorem det_fderiv_symm_ne_zero {y : E} (hφ : DifferentiableAt 𝕜 φ (φ.symm
   left_ne_zero_of_mul_eq_one (φ.det_fderiv_symm_mul_det_fderiv hφ hψ)
 
 end Equiv
+
+/-- The derivative of `f ∘ e` for a continuous linear equivalence `e`, applied to a vector `v`, is
+the derivative of `f` at `e x` applied to `e v`. No differentiability hypothesis is needed. -/
+theorem ContinuousLinearEquiv.comp_right_fderiv_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E F G : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] (e : E ≃L[𝕜] F) (f : F → G)
+    (x v : E) : fderiv 𝕜 (f ∘ e) x v = fderiv 𝕜 f (e x) (e v) := by
+  rw [e.comp_right_fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+
+/-- The derivative of `f ∘ e` for a linear isometry equivalence `e`, applied to a vector `v`, is
+the derivative of `f` at `e x` applied to `e v`. No differentiability hypothesis is needed. -/
+theorem LinearIsometryEquiv.comp_right_fderiv_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E F G : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] (e : E ≃ₗᵢ[𝕜] F) (f : F → G)
+    (x v : E) : fderiv 𝕜 (f ∘ e) x v = fderiv 𝕜 f (e x) (e v) :=
+  e.toContinuousLinearEquiv.comp_right_fderiv_apply f x v
 
 /-- Precomposition by a continuous linear equivalence preserves the image of the locus where
 the totalized Fréchet derivative vanishes. No differentiability hypothesis is needed. -/

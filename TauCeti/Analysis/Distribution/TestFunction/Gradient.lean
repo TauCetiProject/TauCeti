@@ -19,7 +19,8 @@ the same open set. This lets a test gradient serve as the input to pairings on v
 
 The second derivatives of a test function `φ` form the derivative `D(∇φ)` of its gradient, with
 `⟪D(∇φ) v, w⟫ = ∂_v ∂_w φ` and `D(∇φ) v = ∇(∂_v φ)`. The contraction `∑ⱼₖ ∂ⱼ∂ₖφ Aⱼₖ` with an
-operator `A` is the trace of `D(∇φ) A`, so it does not depend on the orthonormal basis.
+operator `A` is the trace of `D(∇φ) A`, so it does not depend on the orthonormal basis; so is
+the column sum `∑ₖ ⟪D(∇φ) eₖ, A eₖ⟫`.
 -/
 
 public section
@@ -59,17 +60,26 @@ theorem fderiv_gradient_apply (φ : 𝓓(Ω, ℝ)) (v x : E) :
   rw [inner_fderiv_gradient_apply, lineDerivOp_comm, real_inner_comm,
     ← lineDerivCLM_apply_eq_inner _ le_top, ← lineDerivOp_eq_lineDerivCLM ℝ]
 
+/-- The trace of `D(∇φ) A`, for a test function `φ` and an operator `A`, is the column sum
+`∑ₖ ⟪D(∇φ) eₖ, A eₖ⟫` in every orthonormal basis, since the Hessian `D(∇φ)` is symmetric. -/
+theorem trace_fderiv_gradient_comp_eq_sum_inner {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (φ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E) (x : E) :
+    LinearMap.trace ℝ E (fderiv ℝ (∇ (φ : E → ℝ)) x ∘L A : E →L[ℝ] E) =
+      ∑ k, ⟪fderiv ℝ (∇ (φ : E → ℝ)) x (b k), A (b k)⟫ := by
+  rw [LinearMap.trace_eq_sum_inner _ b]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, real_inner_comm,
+    inner_fderiv_gradient_apply, lineDerivOp_comm, ← inner_fderiv_gradient_apply]
+
 /-- The trace of `D(∇φ) A`, for a test function `φ` and an operator `A`, is the contraction
 `∑ⱼₖ ∂ⱼ∂ₖφ Aⱼₖ` in every orthonormal basis, where `Aⱼₖ = ⟪eⱼ, A eₖ⟫`. -/
 theorem trace_fderiv_gradient_comp_eq_sum {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E) (φ : 𝓓(Ω, ℝ)) (A : E →L[ℝ] E) (x : E) :
     LinearMap.trace ℝ E (fderiv ℝ (∇ (φ : E → ℝ)) x ∘L A : E →L[ℝ] E) =
       ∑ j, ∑ k, (∂_{b j} (∂_{b k} φ)) x * ⟪b j, A (b k)⟫ := by
-  rw [LinearMap.trace_eq_sum_inner _ b, Finset.sum_comm]
+  rw [trace_fderiv_gradient_comp_eq_sum_inner b, Finset.sum_comm]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, real_inner_comm,
-    inner_fderiv_gradient_apply, lineDerivOp_comm, ← inner_fderiv_gradient_apply,
-    ← b.sum_inner_mul_inner]
+  rw [← b.sum_inner_mul_inner]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [inner_fderiv_gradient_apply, lineDerivOp_comm]
 

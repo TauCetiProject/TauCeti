@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Euclidean.Incenter.Basic
+public import TauCeti.Geometry.Euclidean.Altitude
 import Mathlib.Analysis.Convex.Topology
 
 /-!
@@ -19,18 +20,26 @@ the affine span of the simplex lying in the open ball about the incenter with ra
 is a point of the open simplex
 (`Affine.Simplex.ball_incenter_inradius_inter_affineSpan_subset_interior`). For a simplex spanning
 the whole space, the open ball itself lies in the open simplex
-(`Affine.Simplex.ball_incenter_inradius_subset_interior`). Consequently the diameter of the closed
-simplex is at least the diameter `2 r` of its inscribed ball
+(`Affine.Simplex.ball_incenter_inradius_subset_interior`).
+
+The inradius `r` and the heights `hᵢ` of a simplex of positive dimension satisfy
+`r⁻¹ = ∑ᵢ hᵢ⁻¹` (`Affine.Simplex.inv_inradius_eq_sum_inv_height`), and every height is at least
+`2 r` (`Affine.Simplex.two_mul_inradius_le_height`), with equality for a segment
+(`Affine.Simplex.two_mul_inradius_eq_dist`). A height is at most the length of each edge at its
+vertex (`Affine.Simplex.height_le_dist`), so every edge of a simplex is at least `2 r` long
+(`Affine.Simplex.two_mul_inradius_le_dist`), and in particular the diameter of the closed simplex
+is at least `2 r`
 (`Affine.Simplex.two_mul_inradius_le_diam_closedInterior`).
 
 In finite element analysis these facts say that a simplicial cell is star-shaped with respect to
 its inscribed ball, and that the ratio of the diameter of a cell to the diameter of its inscribed
-ball, its shape parameter, is at least one.
+ball, its shape parameter, is at least one; the edge bound lets shape regularity of a cell
+control the size of its faces.
 
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
-  2021, Definition 11.2.
+  2021, Definition 11.2 and the proof of Proposition 11.6.
 -/
 
 public section
@@ -84,37 +93,50 @@ theorem ball_incenter_inradius_subset_interior (hs : affineSpan ℝ (range s.poi
   s.ball_incenter_inradius_inter_affineSpan_subset_interior
     ⟨hp, hs ▸ AffineSubspace.mem_top ℝ V p⟩
 
+/-- The inverse inradius of a simplex is the sum of the inverses of its heights. -/
+theorem inv_inradius_eq_sum_inv_height : s.inradius⁻¹ = ∑ i, (s.height i)⁻¹ := by
+  rw [inradius_eq_abs_inv_sum, abs_of_pos (inv_pos.2 s.sum_excenterWeightsUnnorm_empty_pos),
+    inv_inv]
+  simp
+
+/-- The diameter `2 r` of the inscribed ball of a simplex is at most each of its heights. -/
+theorem two_mul_inradius_le_height (i : Fin (n + 1)) : 2 * s.inradius ≤ s.height i := by
+  -- The inverse heights of the other vertices sum to at least the inverse height of `i`: for a
+  -- segment both heights are its length, and in higher dimension Mathlib's
+  -- `inv_height_lt_sum_inv_height` gives a strict inequality.
+  have hsum : (s.height i)⁻¹ ≤ ∑ j ∈ {k | k ≠ i}, (s.height j)⁻¹ := by
+    obtain _ | _ | n := n
+    · exact absurd rfl (NeZero.ne 0)
+    · fin_cases i <;> simp [Finset.filter_ne']
+    · exact (s.inv_height_lt_sum_inv_height i).le
+  have hinv : 2 * (s.height i)⁻¹ ≤ s.inradius⁻¹ := by
+    rw [inv_inradius_eq_sum_inv_height, ← Finset.add_sum_erase _ _ (Finset.mem_univ i),
+      ← Finset.filter_ne']
+    linarith
+  have hr := s.inradius_pos
+  have hh := s.height_pos i
+  field_simp at hinv
+  linarith
+
+/-- Every edge of a simplex is at least as long as the diameter `2 r` of its inscribed ball. -/
+theorem two_mul_inradius_le_dist {i j : Fin (n + 1)} (hij : i ≠ j) :
+    2 * s.inradius ≤ dist (s.points i) (s.points j) :=
+  (s.two_mul_inradius_le_height i).trans (s.height_le_dist hij)
+
+/-- The diameter `2 r` of the inscribed ball of a segment is its length. -/
+theorem two_mul_inradius_eq_dist (s : Simplex ℝ P 1) :
+    2 * s.inradius = dist (s.points 0) (s.points 1) := by
+  have h := s.inv_inradius_eq_sum_inv_height
+  have hr := s.inradius_pos
+  have hd : 0 < dist (s.points 0) (s.points 1) := by simpa using s.height_pos 0
+  rw [Fin.sum_univ_two, height_eq_dist, height_eq_dist] at h
+  field_simp at h
+  linarith
+
 /-- The diameter of a closed simplex is at least the diameter `2 r` of its inscribed ball. -/
-theorem two_mul_inradius_le_diam_closedInterior : 2 * s.inradius ≤ diam s.closedInterior := by
-  -- With `v` an edge vector and `t < r`, the points `c ± (t / ‖v‖) • v` lie in the affine span
-  -- at distance `t` from the incenter `c`, hence in the simplex, and they are `2 t` apart.
-  set c := s.incenter with hc
-  have hne : s.points (Fin.last n) ≠ s.points 0 :=
-    s.independent.injective.ne (Fin.last_pos'.ne' : Fin.last n ≠ 0)
-  set v := s.points (Fin.last n) -ᵥ s.points 0
-  have hv : ‖v‖ ≠ 0 := norm_ne_zero_iff.mpr (vsub_ne_zero.mpr hne)
-  have hvdir : v ∈ (affineSpan ℝ (range s.points)).direction :=
-    AffineSubspace.vsub_mem_direction (mem_affineSpan ℝ (mem_range_self _))
-      (mem_affineSpan ℝ (mem_range_self _))
-  have hbdd := s.isCompact_closedInterior.isBounded
-  refine le_of_forall_lt fun d hd ↦ ?_
-  obtain ⟨t, ht, htr⟩ : ∃ t, max (d / 2) 0 < t ∧ t < s.inradius :=
-    exists_between (max_lt (by linarith) s.inradius_pos)
-  have hmem (a : ℝ) (ha : |a| = t) :
-      (a / ‖v‖) • v +ᵥ c ∈ s.closedInterior := by
-    refine s.interior_subset_closedInterior
-      (s.ball_incenter_inradius_inter_affineSpan_subset_interior ⟨?_, ?_⟩)
-    · rw [Metric.mem_ball, ← hc]
-      simpa [dist_vadd_left, norm_smul, norm_div, hv, ha] using htr
-    · exact AffineSubspace.vadd_mem_of_mem_direction
-        (Submodule.smul_mem _ _ hvdir) s.incenter_mem_affineSpan_range
-  have ht0 : 0 < t := lt_of_le_of_lt (le_max_right _ _) ht
-  have hdist : dist ((t / ‖v‖) • v +ᵥ c) ((-t / ‖v‖) • v +ᵥ c) = 2 * t := by
-    rw [dist_vadd_cancel_right, dist_eq_norm, ← sub_smul, ← sub_div,
-      show t - -t = 2 * t by ring]
-    simp [norm_smul, norm_div, hv, abs_of_pos ht0]
-  have hle := dist_le_diam_of_mem hbdd (hmem t (abs_of_pos ht0))
-    (hmem (-t) (by rw [abs_neg, abs_of_pos ht0]))
-  linarith [le_max_left (d / 2) 0]
+theorem two_mul_inradius_le_diam_closedInterior : 2 * s.inradius ≤ diam s.closedInterior :=
+  (s.two_mul_inradius_le_dist (Fin.last_pos'.ne' : Fin.last n ≠ 0)).trans <|
+    dist_le_diam_of_mem s.isCompact_closedInterior.isBounded (s.point_mem_closedInterior _)
+      (s.point_mem_closedInterior _)
 
 end Affine.Simplex

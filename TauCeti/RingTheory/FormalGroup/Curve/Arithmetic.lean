@@ -114,7 +114,7 @@ theorem monomialCurve_one (F : FormalGroup R) :
 theorem map_monomialCurve (F : FormalGroup R) (φ : R →+* S) (n : ℕ) (hn : n ≠ 0) (c : R) :
     Curve.map φ (F.monomialCurve n hn c) = (F.map φ).monomialCurve n hn (φ c) := by
   ext k
-  simp [apply_ite φ]
+  simp
 
 /-- Base change along `φ : R →+* S` identifying `F.map φ = G` sends the power series of a finite
 sum of monomial curves `∑ j ∈ s, (u j) T^(e j)` on `F` to `∑ j ∈ s, (v j) T^(e j)` on `G`. -/

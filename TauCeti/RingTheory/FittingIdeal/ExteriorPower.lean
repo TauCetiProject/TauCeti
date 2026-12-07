@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.ExteriorPower.Basic
+public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.RingTheory.FittingIdeal.Basic
 
 import TauCeti.LinearAlgebra.Matrix.Compound
 import TauCeti.RingTheory.FittingIdeal.Determinant
 
 /-!
-# Fitting ideals annihilate exterior-power cokernels
+# Fitting ideals and exterior-power cokernels
 
 For a finite `R`-module `M` over a commutative ring `R`, a submodule `N ≤ M`, and any `r : ℕ`,
 the zeroth Fitting ideal `TauCeti.fittingIdeal R (M ⧸ N) 0` annihilates the cokernel of the natural
@@ -45,6 +45,10 @@ of `⋀[R]^r N`.
 * `LinearMap.fittingIdeal_coker_zero_le_annihilator_exteriorPower_cokernel`: the linear-map form
   for any `f : P →ₗ[R] M` into a finite `R`-module `M`.
 
+For a map between finite free modules of the same rank, passing to its top exterior power
+preserves the zeroth Fitting ideal of its cokernel
+(`LinearMap.fittingIdeal_coker_zero_exteriorPower_top`).
+
 ## Implementation notes
 
 Dasgupta and Kakde state Lemma 3.9 assuming `M` is finitely presented, `N` is finitely generated,
@@ -56,6 +60,9 @@ with no hypotheses on `N` or `r`.
 ## References
 
 * S. Dasgupta, M. Kakde, *On the Brumer–Stark conjecture*, Ann. of Math. (2) 197 (2023), Lemma 3.9.
+* The top exterior power comparison is adapted from [QPainleve (Apache-2.0)][QPainleve].
+
+[QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/RingTheory/FittingIdeal/ExteriorPower.lean
 -/
 
 public section
@@ -141,6 +148,35 @@ theorem fittingIdeal_coker_zero_le_annihilator_exteriorPower_cokernel {R P M : T
         (LinearMap.range_eq_top.mpr (exteriorPower.map_surjective f.surjective_rangeRestrict))]
   rw [hrange]
   exact (LinearMap.range f).fittingIdeal_le_annihilator_exteriorPower_cokernel r
+
+section Top
+
+variable {R M N : Type*} [CommRing R]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  [Module.Free R M] [Module.Finite R M] [Module.Free R N] [Module.Finite R N]
+
+/-- Taking the top exterior power of a map between finite free modules of the same rank
+preserves the zeroth Fitting ideal of its cokernel. -/
+theorem fittingIdeal_coker_zero_exteriorPower_top (f : M →ₗ[R] N) {n : ℕ}
+    (hM : finrank R M = n) (hN : finrank R N = n) :
+    TauCeti.fittingIdeal R (⋀[R]^n N ⧸ range (exteriorPower.map n f)) 0 =
+      TauCeti.fittingIdeal R (N ⧸ range f) 0 := by
+  nontriviality R
+  subst hN
+  -- Precompose `f` with an isomorphism `N ≃ M` to get an endomorphism with the same ranges.
+  let e := LinearEquiv.ofFinrankEq N M hM.symm
+  have hwedge : range (exteriorPower.map (finrank R N) (f ∘ₗ e.toLinearMap)) =
+      range (exteriorPower.map (finrank R N) f) := by
+    rw [exteriorPower.map_comp]
+    exact range_comp_of_range_eq_top _
+      (range_eq_top.mpr (exteriorPower.map_surjective e.surjective))
+  have hdim : finrank R (⋀[R]^(finrank R N) N) = 1 := by
+    rw [exteriorPower.finrank_eq, Nat.choose_self]
+  rw [← hwedge, ← e.range_comp f, fittingIdeal_coker_zero_eq_span_det,
+    fittingIdeal_coker_zero_eq_span_det, LinearMap.map_exteriorPower_finrank_eq_det_smul]
+  simp [hdim]
+
+end Top
 
 end LinearMap
 

@@ -76,8 +76,10 @@ whose first `n` coordinates lie in `𝔪`.
   `x ∈ W(𝔪) + p^n W(K)` iff each of the first `n` coordinates of `x` lies in `𝔪`; this subgroup
   is stable under Frobenius, and `V^k x` lies in `W(𝔪) + p^(n+k) W(K)` iff `x` lies in
   `W(𝔪) + p^n W(K)`.
-* `WittVector.forall_mem_ideal_mul_p_pow_eq_zero_iff`: in characteristic `p`, `p ^ c` kills `W(N)`
-  exactly when `a ^ p ^ c = 0` for all `a ∈ N`.
+* `WittVector.forall_mem_ideal_mul_p_pow_mem_ideal_iff`: in characteristic `p`, `p ^ c` carries
+  `W(J)` into `W(I)` exactly when `a ^ p ^ c ∈ I` for all `a ∈ J`; for `I = 0`
+  (`WittVector.forall_mem_ideal_mul_p_pow_eq_zero_iff`), `p ^ c` kills `W(N)` exactly when
+  `a ^ p ^ c = 0` for all `a ∈ N`.
 
 ## References
 
@@ -361,13 +363,21 @@ theorem exponentExists_ideal {N : Ideal A} {c : ℕ} (h : ∀ a ∈ N, a ^ p ^ c
   refine ⟨p ^ c, pow_pos hp.out.pos c, fun x ↦ Subtype.ext ?_⟩
   simpa [← Nat.cast_pow, Nat.cast_comm] using mul_p_pow_eq_zero_of_mem_ideal h x.property
 
+/-- In characteristic `p`, multiplication by `p ^ c` carries `W(J)` into `W(I)` exactly when
+`a ^ p ^ c ∈ I` for every `a ∈ J`. -/
+theorem forall_mem_ideal_mul_p_pow_mem_ideal_iff {I J : Ideal A} {c : ℕ} :
+    (∀ x ∈ ideal p J, x * (p : 𝕎 A) ^ c ∈ ideal p I) ↔ ∀ a ∈ J, a ^ p ^ c ∈ I := by
+  refine ⟨fun h a ha ↦ ?_, fun h _ ↦ mul_p_pow_mem_ideal h⟩
+  -- The `c`-th Witt coordinate of `[a] * p ^ c` is `a ^ p ^ c`.
+  rw [← teichmuller_mul_pow_coeff]
+  exact mem_ideal_iff.mp (h _ (teichmuller_mem_ideal_iff.mpr ha)) c
+
 /-- In characteristic `p`, `p ^ c` kills the Witt ideal `W(N)` exactly when `a ^ p ^ c = 0` for
 every `a ∈ N`. -/
 theorem forall_mem_ideal_mul_p_pow_eq_zero_iff {N : Ideal A} {c : ℕ} :
     (∀ x ∈ ideal p N, x * (p : 𝕎 A) ^ c = 0) ↔ ∀ a ∈ N, a ^ p ^ c = 0 := by
-  refine ⟨fun h a ha ↦ ?_, fun h _ ↦ mul_p_pow_eq_zero_of_mem_ideal h⟩
-  -- The `c`-th Witt coordinate of `[a] * p ^ c` is `a ^ p ^ c`.
-  rw [← teichmuller_mul_pow_coeff, h _ (teichmuller_mem_ideal_iff.mpr ha), zero_coeff]
+  simpa only [ideal_bot, Ideal.mem_bot] using
+    forall_mem_ideal_mul_p_pow_mem_ideal_iff (p := p) (I := ⊥) (J := N) (c := c)
 
 end CharP
 

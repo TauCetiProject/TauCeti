@@ -74,7 +74,15 @@ the dual coefficients.
 
 All of this holds for the empty set `B = ∅` too, where `E_B = 0`. Then `B_B^0 = C_0(0, ∅)` is
 `k`, and `[E_B]` is the class of the point with coefficient the dual of the point class of `o_0`.
-The compatibility of `[E_B]` with the product by `[E_(B' ∖ B)]` for `B ⊆ B'` is not treated here.
+For vector spaces, the cross product of the canonical classes, with coefficients carried by the
+identification of dual orientation lines induced by the cross product itself
+(`TauCeti.dualOrientationModuleCross`), is the canonical class of the product, and the
+identifications with `k` multiply
+(`TauCeti.singularHomologyCoefficientMap_singularHomologyComplZeroPairCross_dualOrientationClass`,
+`dualOrientationEquivSelf_singularHomologyCoefficientMap_singularHomologyComplZeroPairCross`). The
+comparison of that identification with the product of orientations
+(`TauCeti.LocalOrientation.tensorIso`) is not treated, nor is the compatibility of `[E_B]` with the
+product by `[E_(B' ∖ B)]` for `B ⊆ B'`, through the identification `E_B × E_(B' ∖ B) ≃ E_(B')`.
 
 ## References
 

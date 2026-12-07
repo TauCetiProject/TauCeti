@@ -237,20 +237,15 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear {α : ℝ≥0
   · exact ⟨1, one_pos, fun hβ _ _ _ hβq =>
       absurd (natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ)
         (zero_lt_two.trans_le hq).ne' hβq) hqn⟩
-  -- The exponents of the global Hölder estimate: `f ∈ Lʳ` with `n + 1 < r < q`, and the bounded
-  -- field `F` in `L^{n + 3}`.
-  obtain ⟨r, hnr, hrq⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hqn
-  have hnr' : (n : ℝ) + 1 < r := by exact_mod_cast hnr
-  have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
-  have : (0 : ℝ) ≤ n := n.cast_nonneg
   have hΩL : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E :=
     isLipschitzDomain_of_contDiffAt fun x hx => by
       obtain ⟨e, ψ, h₀, r₀, -, hex, hh₀, hr₀, hψ0, hψ, -, hgraph⟩ := hchart x hx
       exact ⟨e, ψ, h₀, r₀, hex, hh₀, hr₀, hψ0, hψ.contDiffAt, hgraph⟩
-  obtain ⟨α₀, C₀, hα₀, -, -, hreg⟩ := hΩL.exists_ae_eq_and_holderOnWith_quasilinear (mu := volume)
-    hΩ (lam := lam) (Lam := Lam) (r := r) (q := n + 3)
-    (by exact_mod_cast (show (1 : ℝ) < r by linarith)) (by rw [hcard]; linarith)
-    (by push_cast; linarith) (by rw [hcard]; push_cast; linarith)
+  -- The global Hölder estimate, with `f ∈ Lʳ` for some `r ≤ q` and the bounded field `F` in
+  -- `L^{n + 3}`.
+  obtain ⟨r, α₀, C₀, hrq, hα₀, -, -, hreg⟩ :=
+    hΩL.exists_le_and_ae_eq_and_holderOnWith_quasilinear (mu := volume) hΩ lam Lam
+      (by simpa using hqn)
   refine ⟨α₀, hα₀, fun {β} hβ hβ1 hβα hβα₀ hβq {A F Dg f G u g KF Kg K₀ K₁} hA hAx hAs hF hf
     hug hDg hDgK hgG hGL hG0 hu => ?_⟩
   have hα : 0 < α := hβ.trans_le hβα
@@ -265,7 +260,7 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear {α : ℝ≥0
   -- The global Hölder estimate: `u` agrees with an `α₀`-Hölder function.
   obtain ⟨hAΩ, hAm, hAc⟩ := caratheodory_of_holderOnWith hα hA hAx hAs
   obtain ⟨v, hv, hvK⟩ := hreg hAΩ hAm hAc
-    (hf.mono_exponent hrq.le) (hFtop.mono_exponent le_top) hug hu hgG hGL hG0
+    (hf.mono_exponent hrq) (hFtop.mono_exponent le_top) hug hu hgG hGL hG0
   exact exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWith hβ hβ1 hβα
     hβα₀ hq hβq hΩ hchart hA hAx hAs hF.neg hf hug hDg hDgK hv hvK
     (energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 hu)

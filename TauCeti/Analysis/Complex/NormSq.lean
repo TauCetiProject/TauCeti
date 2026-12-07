@@ -17,7 +17,10 @@ on the real line, the set of points with the same power with respect to both, is
 when the centres are distinct, and it contains every intersection point of the two circles. This
 file also records on which side of a second circle the points of such a circle lie, and that a
 real point of a circle centred at a real point `m` lies on the sphere of the same centre and
-radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`).
+radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`). Finally, it expresses the square of the
+extended norm `‖w‖ₑ` through `normSq` (`Complex.eNorm_sq_eq_ofReal_normSq`), and its fourth power
+as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`), and records that a
+nonnegative real number `r` has extended norm `ENNReal.ofReal r` in `ℂ` (`Complex.eNorm_of_nonneg`).
 
 ## Main results
 
@@ -25,6 +28,8 @@ radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`).
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
 * `Complex.one_lt_norm_div_sub_one_iff`: the modulus of `z / (z - 1)` exceeds one precisely
   to the right of the line `re z = 1 / 2`, except at the pole.
+* `Complex.norm_div_sub_one_lt_one_of_re_lt_half`: the corresponding bound in the left half-plane.
+* `Real.norm_div_sub_one_lt_one_of_lt_half`: the same bound for a real argument.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.
 * `Complex.norm_sq_add_I_mul_div_sqrt_two`: the squared norm of a normalized complex pair.
 * `Complex.lt_normSq_sub_of_le_normSq_sub`: if the second of two circles has its centre to the
@@ -40,6 +45,9 @@ radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`).
   `2 |re z| / R`.
 * `Complex.sqrt_sq_add_sq_le_norm_add_mul_I`: a lower bound from a nonnegative real-coordinate
   margin at a fixed imaginary height.
+* `Complex.eNorm_sq_eq_ofReal_normSq`: `‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w)`.
+* `Complex.eNorm_pow_four_eq_ofReal_normSq_sq`: `‖w‖ₑ ^ 4 = ENNReal.ofReal (normSq w) ^ 2`.
+* `Complex.eNorm_of_nonneg`: `‖(r : ℂ)‖ₑ = ENNReal.ofReal r` for `0 ≤ r`.
 -/
 
 public section
@@ -78,6 +86,17 @@ theorem one_lt_norm_div_sub_one_iff (z : ℂ) : 1 < ‖z / (z - 1)‖ ↔ z ≠ 
     Complex.sq_norm, Complex.sq_norm]
   rw [← ofReal_one, normSq_sub_ofReal, normSq_apply z]
   constructor <;> intro h <;> nlinarith only [h]
+
+/-- The modulus of `z / (z - 1)` is less than one to the left of `re z = 1 / 2`. -/
+theorem norm_div_sub_one_lt_one_of_re_lt_half {z : ℂ} (hz : z.re < 1 / 2) : ‖z / (z - 1)‖ < 1 := by
+  have hne : z ≠ 1 := by rintro rfl; norm_num at hz
+  have hsq : normSq z < normSq (z - 1) := by
+    rw [← ofReal_one, normSq_sub_ofReal, normSq_apply z]
+    linarith
+  have hnorm : ‖z‖ < ‖z - 1‖ := by
+    simpa only [← Complex.sq_norm, sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _)] using hsq
+  rw [norm_div, div_lt_one (norm_pos_iff.mpr (sub_ne_zero.mpr hne))]
+  exact hnorm
 
 /-- The "radical line" identity: for real centres `c₁` and `c₂`, the difference of the two power
 functions `|z - c|² - |C - c|²` of `z` is affine in `z.re` and vanishes at `C.re`. -/
@@ -160,9 +179,30 @@ theorem sqrt_sq_add_sq_le_norm_add_mul_I {a c t : ℝ} (ha : 0 ≤ a) (hac : a �
   rw [Complex.sq_norm, Complex.normSq_add_mul_I]
   nlinarith only [ha, hac, sq_abs c]
 
+/-- The square of the extended norm of a complex number is its squared norm, in `ℝ≥0∞`. -/
+theorem eNorm_sq_eq_ofReal_normSq (w : ℂ) : ‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w) := by
+  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), normSq_eq_norm_sq]
+
+/-- The fourth power of the extended norm of a complex number is the square of its squared norm,
+in `ℝ≥0∞`. -/
+theorem eNorm_pow_four_eq_ofReal_normSq_sq (w : ℂ) :
+    ‖w‖ₑ ^ 4 = ENNReal.ofReal (normSq w) ^ 2 := by
+  rw [← eNorm_sq_eq_ofReal_normSq, ← pow_mul]
+
+/-- A nonnegative real number cast to `ℂ` has extended norm `ENNReal.ofReal r`: the extended-norm
+counterpart of `Complex.norm_of_nonneg`. -/
+theorem eNorm_of_nonneg {r : ℝ} (hr : 0 ≤ r) : ‖(r : ℂ)‖ₑ = ENNReal.ofReal r := by
+  rw [← ofReal_norm, Complex.norm_of_nonneg hr]
+
 end Complex
 
 namespace Real
+
+/-- The modulus of `x / (x - 1)` is less than one for a real `x < 1 / 2`. -/
+theorem norm_div_sub_one_lt_one_of_lt_half {x : ℝ} (hx : x < 1 / 2) : ‖x / (x - 1)‖ < 1 := by
+  simpa only [← Complex.ofReal_one, ← Complex.ofReal_sub, ← Complex.ofReal_div,
+    Complex.norm_real] using
+    Complex.norm_div_sub_one_lt_one_of_re_lt_half (z := x) (by rwa [Complex.ofReal_re])
 
 /-- A real point `x` on the circle of centre `m` and radius `ρ ≥ 0` in `ℂ` lies on the sphere of
 centre `m` and radius `ρ` in `ℝ`, since the inclusion `ℝ → ℂ` is an isometry. -/

@@ -46,6 +46,8 @@ group `𝔽₅ˣ` is zero, so the boundary into it vanishes on all of `P(𝔽₅
   homomorphism.
 * `TauCeti.preBloch.boundary_preBlochSymbol_add_preBlochSymbol_inv`: over a field,
   `∂([u] + [u⁻¹]) = u ∧ (-u)` for every unit `u`.
+* `TauCeti.blochGroup.exact_subtype_boundary`: `0 → B(A) → P(A) → antisymSquare ℤ (Additive Aˣ)`
+  is exact.
 * `TauCeti.preBlochSymbol_add_preBlochSymbol_one_sub_mem_blochGroup`: `[x] + [1 - x] ∈ B(A)` for
   every `x`.
 
@@ -232,6 +234,13 @@ theorem map_mem_blochGroup (f : A →+* B) {z : preBloch A} (hz : z ∈ blochGro
   rw [preBloch.boundary_map, hz, map_zero]
 
 namespace blochGroup
+
+variable (A) in
+/-- The sequence `0 → B(A) → P(A) → antisymSquare ℤ (Additive Aˣ)` is exact at `P(A)`: the
+Bloch group is the kernel of the Bloch boundary. -/
+theorem exact_subtype_boundary :
+    Function.Exact (blochGroup A).subtype (preBloch.boundary A) := fun z =>
+  ⟨fun hz => ⟨⟨z, mem_blochGroup.2 hz⟩, rfl⟩, by rintro ⟨w, rfl⟩; exact mem_blochGroup.1 w.property⟩
 
 /-- The homomorphism of Bloch groups induced by a ring homomorphism `f : A →+* B`, the restriction
 of `TauCeti.preBloch.map f`. -/

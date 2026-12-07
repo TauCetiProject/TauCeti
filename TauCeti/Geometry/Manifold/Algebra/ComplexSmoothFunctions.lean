@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Topology.Algebra.Support.Complex
 
 /-!
 # Complex-valued smooth functions on real manifolds
@@ -197,6 +198,18 @@ theorem tsupport_ofReal (f : C^n⟮I, M; ℝ⟯) : tsupport (ofReal f) = tsuppor
 theorem hasCompactSupport_ofReal {f : C^n⟮I, M; ℝ⟯} :
     HasCompactSupport (ofReal f) ↔ HasCompactSupport f := by
   rw [HasCompactSupport, tsupport_ofReal, HasCompactSupport]
+
+/-- The real part of a compactly supported complex-valued function has compact support: the form of
+`HasCompactSupport.re` for `ContMDiffMap.re`. -/
+theorem hasCompactSupport_re {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f) :
+    HasCompactSupport f.re :=
+  hf.re
+
+/-- The imaginary part of a compactly supported complex-valued function has compact support: the
+form of `HasCompactSupport.im` for `ContMDiffMap.im`. -/
+theorem hasCompactSupport_im {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f) :
+    HasCompactSupport f.im :=
+  hf.im
 
 /-- Multiplying a complex-valued function `g` by a real function equal to `1` on the support of `g`
 does not change `g`. -/
@@ -463,6 +476,13 @@ theorem complexifyLinearMap_apply (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, N
     (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
     complexifyLinearMap D f = ofReal (D f.re) + Complex.I • ofReal (D f.im) :=
   (rfl)
+
+/-- The complexification of the identity is the identity. -/
+@[simp]
+theorem complexifyLinearMap_id :
+    complexifyLinearMap (LinearMap.id : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮I, M; ℝ⟯) = LinearMap.id := by
+  ext1 f
+  exact ofReal_re_add_I_smul_im f
 
 /-- The complexification of `D` extends `D` from real to complex functions. -/
 theorem complexifyLinearMap_ofReal (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, N; ℝ⟯) (u : C^n⟮I, M; ℝ⟯) :

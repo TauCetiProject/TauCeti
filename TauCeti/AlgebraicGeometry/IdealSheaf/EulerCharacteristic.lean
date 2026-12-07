@@ -102,16 +102,6 @@ private lemma algebraMap_eq :
       ((Scheme.ΓSpecIso (.of k)).inv ≫ (I.subschemeι ≫ X ↘ Spec (.of k)).appTop).hom := by
   exact RingHom.ext fun r ↦ baseRingToGlobalSections_apply k I.subscheme r
 
-/-- The projection formula for the closed immersion `ι : V(I) ⟶ X`:
-`E ⊗ ι_* 𝒪_{V(I)} ≅ ι_* (ι^* E)` for a vector bundle `E` on `X`. -/
-def tensorPushforwardSubschemeIso (E : FiniteLocallyFreeSheaf X) :
-    E.obj ⊗ I.pushforwardSubscheme ≅ (Scheme.Modules.pushforward I.subschemeι).obj
-      ((FiniteLocallyFreeSheaf.pullback I.subschemeι).obj E).obj :=
-  -- The projection formula is stated for the monoidal unit of `V(I).Modules`.
-  eqToIso (congrArg (fun F ↦ E.obj ⊗ (Scheme.Modules.pushforward I.subschemeι).obj F)
-      (TauCeti.SheafOfModules.tensorUnit_eq I.subscheme.sheaf).symm) ≪≫
-    FiniteLocallyFreeSheaf.tensorPushforwardUnitIso I.subschemeι E
-
 /-- `χ(X, E ⊗ ι_* 𝒪_{V(I)}) = χ(V(I), ι^* E)` for a vector bundle `E` on `X`: by the projection
 formula `E ⊗ ι_* 𝒪_{V(I)}` is the direct image of `ι^* E` along the closed immersion `ι`. -/
 theorem eulerCharBelow_tensor_pushforwardSubscheme (E : FiniteLocallyFreeSheaf X) (n : ℕ) :

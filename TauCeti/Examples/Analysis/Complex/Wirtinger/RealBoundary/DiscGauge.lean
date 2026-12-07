@@ -28,9 +28,6 @@ namespace TauCeti.Examples.DiscRealTraceGauge
 
 open TauCeti.DiscRealTraceGauge
 
-local instance : Fact (1 ≤ (1 : ℝ≥0∞)) := ⟨le_rfl⟩
-local instance : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
-
 example : ∃ u : RealTracePair 1, u ≠ 0 ∧ Solves 1 u ∧
     (pairValue u =ᵐ[volume.restrict (unitBallOpens ℂ : Set ℂ)]
       fun z : ℂ ↦ (Real.exp (-2 * 1 * z.re) : ℂ)) ∧

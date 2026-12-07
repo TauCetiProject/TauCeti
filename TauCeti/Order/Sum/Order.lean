@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Sum.Order
 public import Mathlib.Order.Hom.Basic
+public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Logic.Equiv.Sum
 
 /-!
@@ -14,7 +15,8 @@ public import Mathlib.Logic.Equiv.Sum
 
 A subtype of the lexicographic sum `α ⊕ₗ β` is order isomorphic to the lexicographic sum of its
 part in `α` and its part in `β`: `OrderIso.subtypeSumLex`. This is the order version of Mathlib's
-`Equiv.subtypeSum`.
+`Equiv.subtypeSum`. For finite ordinals, `OrderIso.sumLexFinSuccAbove` removes one
+index from each summand using `finSuccAboveOrderIso`.
 -/
 
 public section
@@ -62,5 +64,34 @@ theorem subtypeSumLex_symm_apply_inl (a : {a // p (toLex (Sum.inl a))}) :
 theorem subtypeSumLex_symm_apply_inr (b : {b // p (toLex (Sum.inr b))}) :
     subtypeSumLex.symm (toLex (Sum.inr b)) = ⟨toLex (Sum.inr b.val), b.property⟩ :=
   (rfl)
+
+/-- Removing one index from each summand of a lexicographic sum of finite ordinals
+gives the lexicographic sum of the two remaining finite ordinals. -/
+def sumLexFinSuccAbove {m n : ℕ} (i : Fin (m + 1)) (j : Fin (n + 1)) :
+    Fin m ⊕ₗ Fin n ≃o
+      {x : Fin (m + 1) ⊕ₗ Fin (n + 1) // x ≠ toLex (Sum.inl i) ∧ x ≠ toLex (Sum.inr j)} :=
+  let p (x : Fin (m + 1) ⊕ₗ Fin (n + 1)) :=
+    x ≠ toLex (Sum.inl i) ∧ x ≠ toLex (Sum.inr j)
+  let left : {a : Fin (m + 1) // a ≠ i} ≃o {a // p (toLex (Sum.inl a))} :=
+    { toEquiv := Equiv.subtypeEquivRight fun _ ↦ by simp [p]
+      map_rel_iff' := Iff.rfl }
+  let right : {i : Fin (n + 1) // i ≠ j} ≃o {i // p (toLex (Sum.inr i))} :=
+    { toEquiv := Equiv.subtypeEquivRight fun _ ↦ by simp [p]
+      map_rel_iff' := Iff.rfl }
+  (((finSuccAboveOrderIso i).trans left).sumLexCongr
+    ((finSuccAboveOrderIso j).trans right)).trans OrderIso.subtypeSumLex.symm
+
+/-- On indices, `sumLexFinSuccAbove` skips `i` on the left and `j` on the right. -/
+@[simp]
+theorem sumLexFinSuccAbove_apply {m n : ℕ} (i : Fin (m + 1)) (j : Fin (n + 1))
+    (x : Fin m ⊕ₗ Fin n) :
+    (sumLexFinSuccAbove i j x).val = toLex (Sum.map i.succAbove j.succAbove (ofLex x)) := by
+  rw [sumLexFinSuccAbove]
+  obtain ⟨a | b, rfl⟩ := toLex.surjective x <;>
+    simp only [OrderIso.trans_apply, OrderIso.sumLexCongr_apply,
+      OrderIso.subtypeSumLex_symm_apply_inl, OrderIso.subtypeSumLex_symm_apply_inr,
+      finSuccAboveOrderIso_apply, ofLex_toLex, Sum.map_inl, Sum.map_inr] <;>
+    rw [← OrderIso.coe_toEquiv] <;>
+    simp only [Equiv.subtypeEquivRight_apply]
 
 end OrderIso

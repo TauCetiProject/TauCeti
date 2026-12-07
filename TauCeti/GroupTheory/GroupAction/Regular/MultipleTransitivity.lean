@@ -7,7 +7,9 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.Regular.Stabilizer
 import Mathlib.GroupTheory.PGroup
+import TauCeti.Algebra.Group.Action.Faithful
 import TauCeti.GroupTheory.ExponentPrime.Automorphisms
+import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 
 /-!
 # Multiply transitive groups with a regular normal subgroup
@@ -20,7 +22,9 @@ remaining points (`Subgroup.isMultiplyPretransitive_succ_iff_of_regular_normal`,
 more automorphisms `N` has, and this restricts `N` and the degree:
 
 * if `Ω` is finite and nonempty and `G` is 2-transitive, then `N` is elementary abelian and the
-  degree is a power of a prime;
+  degree is a power of a prime; the same holds for a nontrivial finite normal subgroup `N` that
+  acts freely on a nonempty `Ω`, which is then regular; and a finite normal subgroup that acts
+  faithfully acts freely if and only if it is commutative;
 * if `G` is 2-primitive, or 3-transitive, on at least four points, then every element of `N` has
   square `1`;
 * if `G` is 4-transitive on at least four points, then there are exactly four points.
@@ -37,6 +41,11 @@ act freely: a normal subgroup of a primitive group that acts freely is trivial o
 
 * `Subgroup.exists_prime_pow_eq_one_of_regular_normal`: a regular normal subgroup of a 2-transitive
   group of finite degree is elementary abelian, and the degree is a power of the same prime.
+* `Subgroup.exists_prime_pow_eq_one_of_normal_of_ne_bot`: a nontrivial finite normal subgroup of
+  a 2-transitive group that acts freely on a nonempty type is regular and elementary abelian, and
+  the degree is a power of the same prime.
+* `Subgroup.isCancelSMul_iff_isMulCommutative_of_normal`: a finite normal subgroup of a
+  2-transitive group that acts faithfully acts freely if and only if it is commutative.
 * `Subgroup.sq_eq_one_of_regular_normal_of_two_preprimitive`,
   `Subgroup.sq_eq_one_of_regular_normal_of_three_pretransitive`: in a 2-primitive or 3-transitive
   group of degree at least four, the elements of a normal subgroup acting freely have square `1`.
@@ -77,6 +86,38 @@ theorem exists_prime_pow_eq_one_of_regular_normal [IsPretransitive N Ω] [Finite
   have hP : IsPGroup p N := fun n ↦ ⟨1, by rw [pow_one, hpN n]⟩
   exact ⟨hc, p, hp, hpN,
     (IsPGroup.iff_card.mp hP).imp fun d hd ↦ (natCard_eq_of_regular N a).symm.trans hd⟩
+
+/-- Let `G` act 2-transitively on a nonempty type `Ω`, and let `N` be a nontrivial finite normal
+subgroup of `G` acting freely on `Ω`. Then `N` acts transitively, and so regularly, on `Ω`, and
+`N` is elementary abelian: it is commutative and there is a prime `p` with `n ^ p = 1` for all
+`n : N`. Moreover the number of points is a power of `p`. -/
+theorem exists_prime_pow_eq_one_of_normal_of_ne_bot [Finite N] [Nonempty Ω]
+    [IsMultiplyPretransitive G Ω 2] (hN : N ≠ ⊥) :
+    IsPretransitive N Ω ∧ IsMulCommutative N ∧
+      ∃ p : ℕ, p.Prime ∧ (∀ n : N, n ^ p = 1) ∧ ∃ d : ℕ, Nat.card Ω = p ^ d := by
+  obtain ⟨a⟩ := ‹Nonempty Ω›
+  have := (nontrivial_iff_ne_bot N).mpr hN
+  obtain ⟨n, hn⟩ := exists_ne (1 : N)
+  -- The group `G` is primitive and `n` moves `a`, so `N` is transitive, and `Ω` is finite.
+  have : IsPreprimitive G Ω := isPreprimitive_of_is_two_pretransitive inferInstance
+  have htrans : IsPretransitive N Ω := IsQuasiPreprimitive.isPretransitive_of_normal fun hfix ↦
+    hn <| IsCancelSMul.eq_one_of_smul (mem_fixedPoints.mp (Set.eq_univ_iff_forall.mp hfix a) n)
+  have : Finite Ω := .of_equiv N (regularEquiv N a)
+  exact ⟨htrans, N.exists_prime_pow_eq_one_of_regular_normal⟩
+
+omit [IsCancelSMul N Ω] in
+/-- Let `G` act 2-transitively on `Ω`, and let `N` be a finite normal subgroup of `G` that acts
+faithfully on `Ω`. Then `N` acts freely on `Ω` if and only if it is commutative. -/
+theorem isCancelSMul_iff_isMulCommutative_of_normal [Finite N] [FaithfulSMul N Ω]
+    [IsMultiplyPretransitive G Ω 2] : IsCancelSMul N Ω ↔ IsMulCommutative N := by
+  have : IsPreprimitive G Ω := isPreprimitive_of_is_two_pretransitive inferInstance
+  refine ⟨fun _ ↦ ?_, fun _ ↦ isCancelSMul_of_normal_of_isMulCommutative N⟩
+  obtain rfl | hN := eq_or_ne N ⊥
+  · infer_instance
+  · -- A nontrivial `N` acting faithfully acts on a nonempty type.
+    have := (nontrivial_iff_ne_bot N).mpr hN
+    have := FaithfulSMul.nonempty N Ω
+    exact (N.exists_prime_pow_eq_one_of_normal_of_ne_bot (Ω := Ω) hN).2.1
 
 /-- Let `G` act 2-primitively (Mathlib's `MulAction.IsMultiplyPreprimitive G Ω 2`) on a type `Ω`
 with at least four points, and let `N` be a normal subgroup of `G` acting freely on `Ω`, for

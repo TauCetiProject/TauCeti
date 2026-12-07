@@ -25,6 +25,9 @@ nonnegative product.
   congruent modulo `I`.
 * `Algebra.intCast_norm_eq_of_sub_mem_span_natCast`: congruent elements have congruent integer
   norms.
+* `Units.norm_eq_one_of_congruent_one`: a unit congruent to `1` modulo an integer not dividing
+  `2` has norm `1`. In particular, the norm and inverse-norm characters on number-field units
+  restrict trivially to these congruence units.
 -/
 
 public section
@@ -67,5 +70,23 @@ theorem Algebra.intCast_norm_eq_of_sub_mem_span_natCast {m : ℕ} {a b : S}
     ((Algebra.norm ℤ a : ℤ) : ZMod m) = ((Algebra.norm ℤ b : ℤ) : ZMod m) := by
   rw [ZMod.intCast_eq_intCast_iff_dvd_sub, ← neg_sub, dvd_neg, ← Ideal.mem_span_singleton]
   exact Algebra.norm_sub_norm_mem_of_sub_mem_map (by simpa [Ideal.map_span] using h)
+
+/-- A unit congruent to `1` modulo an integer `N` not dividing `2` has integer norm `1`.
+The ring need not be commutative. For the number-field application, see Birkbeck, Heuer,
+and Williams,
+*Overconvergent Hilbert modular forms via perfectoid modular varieties*, Ann. Inst. Fourier 73
+(2023), §9.1, pp. 1780–1782. -/
+theorem Units.norm_eq_one_of_congruent_one (η : Sˣ) {N : ℤ}
+    (hN : ¬ N ∣ (2 : ℤ)) (hη : (η : S) - 1 ∈ Ideal.span {(N : S)}) :
+    Algebra.norm ℤ (η : S) = 1 := by
+  have hnorm : N ∣ Algebra.norm ℤ (η : S) - 1 := by
+    rw [← Ideal.mem_span_singleton, ← map_one (Algebra.norm ℤ : S →* ℤ)]
+    exact Algebra.norm_sub_norm_mem_of_sub_mem_map (by
+      simpa only [Ideal.map_span, Set.image_singleton, algebraMap_int_eq, Int.coe_castRingHom]
+        using hη)
+  rcases Int.isUnit_eq_one_or (η.isUnit.map (Algebra.norm ℤ)) with h | h
+  · exact h
+  · have hd : N ∣ (2 : ℤ) := by simpa only [h, Int.reduceSub, dvd_neg] using hnorm
+    exact (hN hd).elim
 
 end IntCongruence

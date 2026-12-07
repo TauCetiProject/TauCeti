@@ -9,6 +9,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Full
 public import TauCeti.AlgebraicTopology.SimplexCategory.Rigidity
 public import Mathlib.CategoryTheory.IsoCat
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # The positive hom-category of the walking adjunction
@@ -81,6 +83,11 @@ simplex object and map. -/
 instance : plusSimplex.IsIso where
   bijective_obj := plusSimplex_obj_bijective
 
+/-- The empty positive endopath is initial in its hom-category. -/
+def isInitialIdPlus : Limits.IsInitial (𝟙 plus : plus ⟶ plus) :=
+  (WithInitial.starInitial.isInitialObj plusSimplex .star).ofIso
+    (eqToIso plusSimplex_obj_star)
+
 /-- The augmented simplex category is isomorphic to the positive endomorphism
 category of the walking adjunction, with strict inverse functor laws. -/
 def plusSimplexIso : IsoCat AugmentedSimplexCategory (plus ⟶ plus) :=
@@ -125,5 +132,52 @@ and faithful as well as bijective on positive endopaths. -/
 instance : plusOrdinal.IsIso := by
   rw [← plusSimplexIso_inverse_eq_plusOrdinal]
   exact plusSimplexIso.symm.isIso_functor
+
+/-- Any doubly whiskered generating unit acts under `plusOrdinal` as the corresponding
+coface map in `AugmentedSimplexCategory`, provided the total loop count is positive. -/
+theorem plusOrdinal_map_unit_whiskered {n m k : ℕ} (h : n + m = k + 1) :
+    plusOrdinal.map (((f ≫ g).loopPow n ◁ unit) ▷ (f ≫ g).loopPow m) ≍
+      _root_.AugmentedSimplexCategory.inclusion.map
+        (_root_.SimplexCategory.δ (n := k) ⟨m, by omega⟩) := by
+  have hres : ((plusComonad.resolutionFace (k + 1) ⟨m, by omega⟩).app (op (𝟙 plus))).unop ≍
+      ((plusComonad.resolutionFace (n + m) ⟨m, by omega⟩).app (op (𝟙 plus))).unop :=
+    TauCeti.unop_heq (by rw [h]) (by rw [h])
+      (plusComonad.resolutionFace_app_heq h.symm rfl (op (𝟙 plus)))
+  have hδ : plusSimplex.map (X := .of ⦋k⦌) (Y := .of ⦋k + 1⦌)
+      (_root_.SimplexCategory.δ (n := k) ⟨m, by omega⟩) ≍
+      ((f ≫ g).loopPow n ◁ unit) ▷ (f ≫ g).loopPow m := by
+    rw [plusSimplex_map_δ]
+    exact hres.trans (resolutionFace_heq_unit n m)
+  have hmap := plusOrdinal.map_heq
+    (by rw [plusSimplex_obj_of, Strict.comp_id, loopPow_comp_loopPow, h])
+    (by
+      rw [plusSimplex_obj_of, loopPow_comp_self, loopPow_comp_loopPow]
+      congr 1; omega) hδ
+  have hid := Functor.hcongr_hom plusSimplex_comp_plusOrdinal
+    (X := .of ⦋k⦌) (Y := .of ⦋k + 1⦌) (_root_.SimplexCategory.δ (n := k) ⟨m, by omega⟩)
+  exact hmap.symm.trans hid
+
+/-- Any doubly whiskered generating counit acts under `plusOrdinal` as the corresponding
+codegeneracy map in `AugmentedSimplexCategory`. -/
+theorem plusOrdinal_map_counit_whiskered (n m : ℕ) :
+    plusOrdinal.map ((((f ≫ g).loopPow n ≫ f) ◁ counit) ▷ (g ≫ (f ≫ g).loopPow m)) ≍
+      _root_.AugmentedSimplexCategory.inclusion.map
+        (_root_.SimplexCategory.σ (n := n + m) ⟨m, by omega⟩) := by
+  have hσ : plusSimplex.map (X := .of ⦋n + m + 1⦌) (Y := .of ⦋n + m⦌)
+      (_root_.SimplexCategory.σ (n := n + m) ⟨m, by omega⟩) ≍
+      (((f ≫ g).loopPow n ≫ f) ◁ counit) ▷ (g ≫ (f ≫ g).loopPow m) := by
+    rw [plusSimplex_map_σ]
+    exact resolutionDegeneracy_heq_counit n m
+  have hmap := plusOrdinal.map_heq
+    (by
+      rw [plusSimplex_obj_of, fg_loopPow_comp_f_comp_gf,
+        fg_loopPow_comp_f_comp_g_comp_fg_loopPow]
+      congr 1; omega)
+    (by rw [plusSimplex_obj_of, Strict.comp_id, fg_loopPow_comp_f_comp_g_comp_fg_loopPow])
+    hσ
+  have hid := Functor.hcongr_hom plusSimplex_comp_plusOrdinal
+    (X := .of ⦋n + m + 1⦌) (Y := .of ⦋n + m⦌)
+    (_root_.SimplexCategory.σ (n := n + m) ⟨m, by omega⟩)
+  exact hmap.symm.trans hid
 
 end TauCeti.WalkingAdjunction
