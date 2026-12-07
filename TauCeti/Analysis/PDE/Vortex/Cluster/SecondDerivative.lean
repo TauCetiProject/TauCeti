@@ -9,9 +9,7 @@ public import TauCeti.Analysis.PDE.Vortex.Cluster.UnitaryGauge
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.PDE.Regularity.PlanarGradientEstimate
-import TauCeti.Analysis.PDE.Vortex.UniformDerivativeDecay
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
-import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
 
 /-!
 # Second derivatives of a split plane vortex in the unitary gauge of its clusters
@@ -48,7 +46,8 @@ applied to the second derivatives, once the second derivative of the Laplacian
 the factor `|h|² - 1` carries the rate. In the second, every term of the Leibniz expansion is a
 product of a derivative of `1 - s₁`, which decays exponentially away from the zeros of `D₁`, with a
 derivative of `1 - s₂`, which decays away from those of `D₂`, and the two zero sets are at
-distance at least `δ` (`TauCeti.Vortex.exists_norm_iteratedFDeriv_one_sub_sq_norm_mul_le_mul_exp`).
+distance at least `δ`
+(`exists_norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_mul_norm_iteratedFDeriv_le_mul_exp`).
 So the third derivative of `log |h|²` is at most a constant times `ε`
 (`TauCeti.Vortex.exists_norm_iteratedFDeriv_three_log_norm_sq_le_mul_exp`), and so is the second
 derivative of the connection difference
@@ -429,11 +428,14 @@ private theorem exists_norm_iteratedFDeriv_two_laplacian_log_norm_sq_le_mul_exp 
   obtain ⟨Kg, δ₀, -, hKg⟩ :=
     exists_forall_norm_iteratedFDeriv_norm_sub_one_le_mul_exp m₁ m₂ (4 * (B' * B')) hc₀ hc
   obtain ⟨K₀, hK₀⟩ :=
-    exists_norm_iteratedFDeriv_one_sub_sq_norm_mul_le_mul_exp m₁ m₂ 0 2 Bs hc₀.le hc
+    exists_norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_mul_norm_iteratedFDeriv_le_mul_exp
+      m₁ m₂ 0 2 Bs hc₀.le hc
   obtain ⟨K₁, hK₁⟩ :=
-    exists_norm_iteratedFDeriv_one_sub_sq_norm_mul_le_mul_exp m₁ m₂ 1 1 Bs hc₀.le hc
+    exists_norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_mul_norm_iteratedFDeriv_le_mul_exp
+      m₁ m₂ 1 1 Bs hc₀.le hc
   obtain ⟨K₂, hK₂⟩ :=
-    exists_norm_iteratedFDeriv_one_sub_sq_norm_mul_le_mul_exp m₁ m₂ 2 0 Bs hc₀.le hc
+    exists_norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_mul_norm_iteratedFDeriv_le_mul_exp
+      m₁ m₂ 2 0 Bs hc₀.le hc
   refine ⟨4⁻¹ * (4 * (Kg * (4 * (Bs * Bs))) + (max K₀ 0 + 2 * max K₁ 0 + max K₂ 0)), δ₀,
     fun x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hB₁ hB₂ hB₁'
       hB₂' hh hh₀ hα δ hδ₀δ hδ z ↦ ?_⟩

@@ -100,8 +100,8 @@ The first two terms are small by the first-order bound and the bound `B`. In the
 decays exponentially away from the zeros of `D₁` while `1 - s₂` decays away from those of `D₂`, and
 the two zero sets are at distance at least `δ`. Such overlaps of derivatives of every order of the
 two defects `1 - s₁` and `1 - s₂` are at most a constant times `exp (-(c δ))`
-(`TauCeti.Vortex.exists_norm_iteratedFDeriv_one_sub_sq_norm_mul_le_mul_exp`). The interior
-estimate for the derivatives of a solution of Poisson's equation
+(`exists_norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_mul_norm_iteratedFDeriv_le_mul_exp`).
+The interior estimate for the derivatives of a solution of Poisson's equation
 (`TauCeti.norm_iteratedFDeriv_succ_le_of_norm_iteratedFDeriv_laplacian_le`) then bounds
 `D² log |h|²`.
 
@@ -809,7 +809,8 @@ Let `y₁` and `y₂` be smooth plane vortices with the degree-`m₁` and degree
 zero divisors `D₁` and `D₂`, whose defects `1 - s₁` and `1 - s₂`, `s = |α|²`, have derivatives of
 orders `i` and `j` at most `B` everywhere. If every zero of `D₁` is at distance at least `δ` from
 every zero of `D₂`, then `‖Dⁱ (1 - s₁)‖ ‖Dʲ (1 - s₂)‖ ≤ K exp (-(c δ))` at every point. -/
-theorem exists_norm_iteratedFDeriv_one_sub_sq_norm_mul_le_mul_exp (m₁ m₂ i j : ℕ)
+theorem exists_norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_mul_norm_iteratedFDeriv_le_mul_exp
+    (m₁ m₂ i j : ℕ)
     {c : ℝ} (B : ℝ) (hc₀ : 0 ≤ c) (hc : c < 1 / 2) :
     ∃ K, ∀ (y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ),
       ContDiff ℝ ∞ y₁ → ContDiff ℝ ∞ y₂ → (∀ z, equation y₁ z = 0) → (∀ z, equation y₂ z = 0) →
@@ -857,7 +858,8 @@ private theorem exists_norm_fderiv_mul_one_sub_sq_norm_sectionValue_le_mul_exp (
         ‖fderiv ℝ (fun w ↦ ‖sectionValue y₁ w‖ ^ 2) z‖ * (1 - ‖sectionValue y₂ z‖ ^ 2) ≤
           K * Real.exp (-(c * δ)) := by
   obtain ⟨K, hK⟩ :=
-    exists_norm_iteratedFDeriv_one_sub_sq_norm_mul_le_mul_exp m₁ m₂ 1 0 (max B 1) hc₀ hc
+    exists_norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_mul_norm_iteratedFDeriv_le_mul_exp
+      m₁ m₂ 1 0 (max B 1) hc₀ hc
   refine ⟨K, fun y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ hB δ hδ z ↦ ?_⟩
   -- The derivative of `1 - |α_{y₁}|²` is that of `|α_{y₁}|²` up to sign, and
   -- `0 ≤ 1 - |α_{y₂}|² ≤ 1`.
