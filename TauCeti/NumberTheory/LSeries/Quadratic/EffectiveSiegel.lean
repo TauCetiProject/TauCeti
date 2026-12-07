@@ -21,10 +21,10 @@ quadratic Dirichlet character `χ` of level `N`, primitive or not
 conductor `q`. Since `log q ≤ q ^ ε / ε`, the bound implies Siegel's bound
 `L(1, χ) ≥ c ε q ^ (-ε)` for every `ε > 0`.
 
-Siegel's own proof (`TauCeti.Multiquadratic.quadratic_LFunction_siegel`, after Goldfeld) splits on
-whether some quadratic character has a real zero close to `1`, and its constant depends on that
-hypothetical character. The proof here has no such case split: it rests on the uniform exclusion
-of Landau–Siegel zeros, through the exception-free zero-free region
+The existing proof of Siegel's theorem (`TauCeti.Multiquadratic.quadratic_LFunction_siegel`, after
+Goldfeld) splits on whether some quadratic character has a real zero close to `1`, and its
+constant depends on that hypothetical character. The proof here has no such case split: it rests
+on the uniform exclusion of Landau–Siegel zeros, through the exception-free zero-free region
 (`TauCeti.LFunctions.exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero`). The Lean statement is
 existential and does not record the effectivity of `c`.
 
