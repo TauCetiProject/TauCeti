@@ -69,6 +69,9 @@ The character need not be primitive: `(-12 / ·)` is induced from `(-3 / ·)`.
   `TauCeti.kroneckerSym_natCast_right_of_odd`: `(D / n) = (n / D)` for `D > 0`, `D ≡ 1 (mod 4)`,
   and `(b / n) = (n* / b)` for odd `n > 0` and `n* = (-1) ^ ((n - 1) / 2) n`, so that the
   Kronecker symbol with a fixed denominator is a Kronecker symbol in its numerator.
+* `TauCeti.two_mul_ite_kroneckerSym_eq`: `2 [D ≡ 1 (mod 4)] (D / n) = (4n / D) + (-4n / D)` for
+  `n ≠ 0`, which turns a sum of `(D / n)` over the discriminants `D ≡ 1 (mod 4)` into sums of the
+  Kronecker characters of `4n` and `-4n`.
 * `TauCeti.kroneckerSym_sq_right`, `TauCeti.kroneckerSym_sq_left`: `(a / b²)` and `(a² / b)` are
   the indicator of `gcd (a, b) = 1`.
 * `TauCeti.kroneckerSym_mod_right'`: for `D ≡ 0, 1 (mod 4)`, `(D / ·)` is periodic modulo `D`.
@@ -471,11 +474,9 @@ theorem kroneckerSym_two_left (b : ℤ) : kroneckerSym 2 b = χ₈ b := by
 `(4 / b) = (2 / b)² = 1`. -/
 theorem kroneckerSym_four_mul_left_of_odd (a : ℤ) {b : ℤ} (hb : Odd b) :
     kroneckerSym (4 * a) b = kroneckerSym a b := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · rw [mul_zero]
-  have h2 : (2 : ℤ).gcd b = 1 := Int.isCoprime_iff_gcd_eq_one.mp (Int.isCoprime_two_left.mpr hb)
-  rw [kroneckerSym_mul_left (by norm_num) ha, show (4 : ℤ) = 2 ^ 2 by norm_num,
-    kroneckerSym_sq_one h2, one_mul]
+  rw [mul_comm, show (4 : ℤ) = 2 ^ 2 by norm_num]
+  exact kroneckerSym_mul_sq two_ne_zero
+    (Int.isCoprime_iff_gcd_eq_one.mp (Int.isCoprime_two_left.mpr hb))
 
 /-- **Quadratic reciprocity for the Kronecker symbol** at an odd positive numerator `n`: for every
 integer `b`, `(n / b) = (b / n) · (-1 / b) ^ ((n - 1) / 2)`. For odd `b > 0` this is the
@@ -547,6 +548,35 @@ theorem kroneckerSym_eq_zero_of_two_dvd {D m : ℤ} (hD : 2 ∣ D) (hm : 2 ∣ m
     have := Int.dvd_gcd hD hm
     rw [h] at this
     norm_num at this
+
+/-- For `n ≠ 0`, `2 [D ≡ 1 (mod 4)] (D / n) = (4n / D) + (-4n / D)`: at odd `D` the two
+symbols are `(n / D)` and `χ₄(D) (n / D)`, and `(D / n) = (n / D)` for `D ≡ 1 (mod 4)`. At even
+`D` both sides vanish. -/
+theorem two_mul_ite_kroneckerSym_eq (D n : ℕ) (hn : n ≠ 0) :
+    2 * (if D % 4 = 1 then kroneckerSym D n else 0) =
+      kroneckerSym (4 * n) D + kroneckerSym (-4 * n) D := by
+  rcases Nat.even_or_odd D with hD | hD
+  · have h2 : (2 : ℤ) ∣ D := by exact_mod_cast even_iff_two_dvd.mp hD
+    rw [kroneckerSym_eq_zero_of_two_dvd (dvd_mul_of_dvd_left (by norm_num) _) h2,
+      kroneckerSym_eq_zero_of_two_dvd (dvd_mul_of_dvd_left (by norm_num) _) h2,
+      ite_eq_right_iff.mpr fun h ↦ absurd (even_iff_two_dvd.mp hD) (by omega)]
+    simp
+  · have hDo : Odd (D : ℤ) := by exact_mod_cast hD
+    rw [kroneckerSym_four_mul_left_of_odd _ hDo, neg_mul,
+      neg_eq_neg_one_mul (4 * (n : ℤ)),
+      kroneckerSym_mul_left (by norm_num) (mul_ne_zero four_ne_zero (by exact_mod_cast hn)),
+      kroneckerSym_four_mul_left_of_odd _ hDo, kroneckerSym_neg_one_left_of_odd hDo,
+      ZMod.χ₄_int_eq_if_mod_four]
+    have h2 : (D : ℤ) % 2 = 1 := Int.odd_iff.mp hDo
+    rcases (by omega : D % 4 = 1 ∨ D % 4 = 3) with h4 | h4
+    · have h4' : (D : ℤ) % 4 = 1 := by omega
+      simp only [h4, h4', h2, ite_true, one_ne_zero, ite_false,
+        kroneckerSym_quadratic_reciprocity_one_mod_four h4]
+      ring
+    · have h4' : (D : ℤ) % 4 = 3 := by omega
+      simp only [h4, h4', h2, one_ne_zero, ite_false, (by norm_num : (3 : ℤ) ≠ 1),
+        (by norm_num : (3 : ℕ) ≠ 1)]
+      ring
 
 /-- For a discriminant `D ≡ 0, 1 (mod 4)`, the Kronecker symbol `(D / ·)` is periodic modulo `D`. -/
 theorem kroneckerSym_mod_right' {D : ℤ} (hD : D ≡ 0 [ZMOD 4] ∨ D ≡ 1 [ZMOD 4]) {m n : ℤ}

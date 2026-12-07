@@ -139,18 +139,17 @@ theorem card_filter_odd_range (n : ℕ) : ((Finset.range n).filter Odd).card = n
 /-- A sum over the squares in `[1, N]` is a sum over `m ^ 2` for `m ∈ [1, ⌊√N⌋]`. -/
 theorem sum_Icc_filter_isSquare_eq {M : Type*} [AddCommMonoid M] (g : ℕ → M) (N : ℕ) :
     ∑ n ∈ Finset.Icc 1 N with IsSquare n, g n = ∑ m ∈ Finset.Icc 1 (Nat.sqrt N), g (m ^ 2) := by
-  refine Finset.sum_nbij' Nat.sqrt (· ^ 2) (fun n hn ↦ ?_) (fun m hm ↦ ?_) (fun n hn ↦ ?_)
-    (fun m hm ↦ ?_) (fun n hn ↦ ?_)
+  have hsq {n : ℕ} (hn : IsSquare n) : Nat.sqrt n ^ 2 = n := by
+    obtain ⟨r, rfl⟩ := hn
+    rw [Nat.sqrt_eq, sq]
+  refine Finset.sum_nbij' Nat.sqrt (· ^ 2) (fun n hn ↦ ?_) (fun m hm ↦ ?_)
+    (fun n hn ↦ hsq (Finset.mem_filter.mp hn).2) (fun m _ ↦ Nat.sqrt_eq' m)
+    (fun n hn ↦ by rw [hsq (Finset.mem_filter.mp hn).2])
   all_goals simp only [Finset.mem_filter, Finset.mem_Icc] at *
   · obtain ⟨⟨h1, h2⟩, r, rfl⟩ := hn
     rw [Nat.sqrt_eq]
     exact ⟨by nlinarith, Nat.le_sqrt.mpr h2⟩
   · exact ⟨⟨Nat.one_le_pow _ _ hm.1, Nat.le_sqrt'.mp hm.2⟩, m, sq m⟩
-  · obtain ⟨-, r, rfl⟩ := hn
-    rw [Nat.sqrt_eq, sq]
-  · exact Nat.sqrt_eq' m
-  · obtain ⟨-, r, rfl⟩ := hn
-    rw [Nat.sqrt_eq, sq]
 
 /-- There are `⌊√N⌋` squares in `[1, N]`. -/
 theorem card_Icc_filter_isSquare (N : ℕ) :
