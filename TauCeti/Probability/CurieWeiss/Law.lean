@@ -11,7 +11,6 @@ public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 public import TauCeti.Probability.CurieWeiss.FreeEnergy
 public import TauCeti.Probability.Distributions.Gibbs.Basic
 
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.SpecialFunctions.BinaryEntropy
 import TauCeti.Data.Fintype.BoolFun
 import TauCeti.Data.Set.Pi
