@@ -66,6 +66,8 @@ restrictions from `Pⱼ` to these fibres differ by the transport `τⱼ`, so tha
   `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M) ⟶ ∏ⱼ Hq(p⁻¹(χⱼ(1)); M)`, `x ↦ (x|χⱼ(1) - τⱼ (x|χⱼ(-1)))ⱼ`.
 * `TauCeti.TopCat.comp_oneCellCohomologyTransportDifference_eq_zero_iff`: a morphism is killed by
   it exactly when its restrictions to the end fibres of every `1`-cell agree through `τⱼ`.
+* `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXZeroIso`:
+  `E₁^{0,q} ≅ Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)`.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceSecondPageXZeroIsoKernel`: `E₂^{0,q}` is its
   kernel.
 * `TauCeti.TopCat.homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoKernel_hom_comp_ι`
@@ -218,20 +220,9 @@ private lemma fiberCohomologyTransport_cellPath (q : ℕ) (j : cell C 1) :
         (cellULiftMap_closedBallOnePoint j (-1) (by norm_num))
         (cellULiftMap_closedBallOnePoint j 1 (by norm_num)) := by
   rw [fiberCohomologyTransport_eq_pullbackFiberCohomologyTransport]
-  -- The interval `I` maps to the ball by `t ↦ 2t - 1`, over `B`.
-  let φ : _root_.TopCat.I.{u} ⟶ _root_.TopCat.of (closedBall (0 : ULift.{u} (Fin 1 → ℝ)) 1) :=
-    _root_.TopCat.ofHom ⟨fun t ↦ closedBallOnePoint (2 * (_root_.TopCat.I.homeomorph t : ℝ) - 1)
-      (unitInterval.abs_two_mul_sub_one_le_one _), by fun_prop⟩
-  refine pullbackFiberCohomologyTransport_comp_left hp _ k M q _ _ φ ?_ (t₀ := 0) (t₁ := 1) ?_ ?_
+  exact pullbackFiberCohomologyTransport_comp_left hp _ k M q _ _ cellIntervalToBall
+    (cellIntervalToBall_comp_cellULiftMap j) cellIntervalToBall_zero cellIntervalToBall_one
     _ _ _ _
-  · ext t
-    simp only [ConcreteCategory.comp_apply]
-    rw [TopCat.pathEquiv_symm_hom_apply, cellPath_apply]
-    exact cellULiftMap_closedBallOnePoint j _ (unitInterval.abs_two_mul_sub_one_le_one _)
-  · refine Subtype.ext (ULift.ext (funext fun _ ↦ ?_))
-    simp [φ]
-  · refine Subtype.ext (ULift.ext (funext fun _ ↦ ?_))
-    norm_num [φ]
 
 include hp in
 omit [T2Space B] in
@@ -418,17 +409,30 @@ private lemma comp_singularCohomologyδ_eq_zero_iff {s t w : Set E} (h₁ : s �
         (kernel_ι_oneCellCohomologyTransportDifference_comp_skeletonδ R k M hp q)).trans
           comp_zero))
 
+variable (C) in
+/-- The object `E₁^{0,q}` of the first page of the cohomological Serre spectral sequence, at
+`st = (s, t)` with `s = 0` and `t = q`, is `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)`, the cohomology of the pair
+`TauCeti.TopCat.preimageSkeletonPair` over the `0`-skeleton. -/
+def serreCohomologySpectralSequenceFirstPageXZeroIso (q : ℕ) (st : ℤ × ℤ) (hs : st.1 = 0)
+    (ht : st.2 = q) :
+    ((serreCohomologySpectralSequence C p R k M).page 1 le_rfl).X st ≅
+      (preimageSkeletonPair p C 0).singularCohomology (ModuleCat.of R R) k M q :=
+  filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
+      (monotone_preimageSkeleton p) st.1 st.2 (0 - 1) 0 (by rw [hs]) hs.symm q
+      (by rw [hs, ht, zero_add]) ≪≫
+    eqToIso (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M q)
+      (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) 0 (0 - 1) (by lia)))
+
 /-- Read in `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)`, a morphism into `E₁^{0,q}` is killed by the first
 differential exactly when it is killed by the transport differences. -/
 private lemma comp_d_eq_zero_iff (q : ℕ) {Z : ModuleCat.{u} k}
     (x : Z ⟶ ((serreCohomologySpectralSequence C p R k M).page 1 le_rfl).X (0, (q : ℤ))) :
     x ≫ ((serreCohomologySpectralSequence C p R k M).page 1 le_rfl).d (0, (q : ℤ))
         (0 + 1, (q : ℤ)) = 0 ↔
-      x ≫ (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
-          (monotone_preimageSkeleton p) 0 q (0 - 1) 0 rfl rfl q (by simp)).hom ≫
-        eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M q)
-          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) 0 (0 - 1) (by lia))) ≫
+      x ≫ (serreCohomologySpectralSequenceFirstPageXZeroIso C R k M q (0, q) rfl rfl).hom ≫
         oneCellCohomologyTransportDifference C R k M hp q = 0 := by
+  rw [serreCohomologySpectralSequenceFirstPageXZeroIso, Iso.trans_hom, eqToIso.hom,
+    Category.assoc]
   -- The first differential is the connecting map of the triple, between isomorphisms.
   rw [filteredSpaceCohomologySpectralSequence_first_page_d_eq (ModuleCat.of R R) k M
     (monotone_preimageSkeleton p) 0 q q (by simp)]
@@ -458,18 +462,12 @@ private def cyclesIsoKernel (q : ℕ) :
     ((serreCohomologySpectralSequence C p R k M).page 1 le_rfl).cycles (0, (q : ℤ)) ≅
       kernel (oneCellCohomologyTransportDifference C R k M hp q) where
   hom := kernel.lift _ (((serreCohomologySpectralSequence C p R k M).page 1 le_rfl).iCycles
-      (0, (q : ℤ)) ≫ (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
-        (monotone_preimageSkeleton p) 0 q (0 - 1) 0 rfl rfl q (by simp)).hom ≫
-      eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M q)
-        (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) 0 (0 - 1) (by lia)))) (by
+      (0, (q : ℤ)) ≫
+        (serreCohomologySpectralSequenceFirstPageXZeroIso C R k M q (0, q) rfl rfl).hom) (by
     simpa only [Category.assoc] using (comp_d_eq_zero_iff R k M hp q _).1
       (((serreCohomologySpectralSequence C p R k M).page 1 le_rfl).iCycles_d _ _))
   inv := ((serreCohomologySpectralSequence C p R k M).page 1 le_rfl).liftCycles
-    (kernel.ι _ ≫ eqToHom (congrArg
-        (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M q)
-        (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) 0 (0 - 1) (by lia))).symm ≫
-      (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
-        (monotone_preimageSkeleton p) 0 q (0 - 1) 0 rfl rfl q (by simp)).inv)
+    (kernel.ι _ ≫ (serreCohomologySpectralSequenceFirstPageXZeroIso C R k M q (0, q) rfl rfl).inv)
     (0 + 1, (q : ℤ)) (ComplexShape.next_eq' _ (Prod.ext (by simp) (by simp)))
     ((comp_d_eq_zero_iff R k M hp q _).2 (by simp))
   hom_inv_id := by
@@ -509,19 +507,21 @@ def serreCohomologySpectralSequenceSecondPageXZeroIsoKernel (q : ℕ) (st : ℤ 
     homologyIsoKernel C R k M hp q
 
 /-- Under `TauCeti.TopCat.serreCohomologySpectralSequenceSecondPageXZeroIsoKernel`, the inclusion of
-the cycles of the first page at `(0, q)` into `E₁^{0,q} = Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)` is the inclusion
-of the kernel of the transport differences. -/
+the cycles of the first page at `st = (0, q)` into `E₁^{0,q} = Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)`
+(`TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXZeroIso`) is the inclusion of the kernel
+of the transport differences. -/
 @[reassoc]
-lemma homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoKernel_hom_comp_ι (q : ℕ) :
-    ((serreCohomologySpectralSequence C p R k M).page 1 le_rfl).homologyπ (0, (q : ℤ)) ≫
-        ((serreCohomologySpectralSequence C p R k M).iso 1 2 (0, (q : ℤ)) rfl le_rfl).hom ≫
-        (serreCohomologySpectralSequenceSecondPageXZeroIsoKernel C R k M hp q (0, q) rfl
-          rfl).hom ≫ kernel.ι (oneCellCohomologyTransportDifference C R k M hp q) =
-      ((serreCohomologySpectralSequence C p R k M).page 1 le_rfl).iCycles (0, (q : ℤ)) ≫
-        (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) k M
-          (monotone_preimageSkeleton p) 0 q (0 - 1) 0 rfl rfl q (by simp)).hom ≫
-        eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) k M q)
-          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) 0 (0 - 1) (by lia))) := by
+lemma homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoKernel_hom_comp_ι (q : ℕ)
+    (st : ℤ × ℤ) (hs : st.1 = 0) (ht : st.2 = q) :
+    ((serreCohomologySpectralSequence C p R k M).page 1 le_rfl).homologyπ st ≫
+        ((serreCohomologySpectralSequence C p R k M).iso 1 2 st rfl le_rfl).hom ≫
+        (serreCohomologySpectralSequenceSecondPageXZeroIsoKernel C R k M hp q st hs ht).hom ≫
+        kernel.ι (oneCellCohomologyTransportDifference C R k M hp q) =
+      ((serreCohomologySpectralSequence C p R k M).page 1 le_rfl).iCycles st ≫
+        (serreCohomologySpectralSequenceFirstPageXZeroIso C R k M q st hs ht).hom := by
+  obtain ⟨s, t⟩ := st
+  obtain rfl : s = 0 := hs
+  obtain rfl : t = q := ht
   simp only [serreCohomologySpectralSequenceSecondPageXZeroIsoKernel, homologyIsoKernel,
     cyclesIsoKernel, Iso.trans_hom, Iso.symm_hom, eqToIso_refl, Iso.refl_hom, Category.id_comp,
     Category.assoc, Iso.hom_inv_id_assoc, HomologicalComplex.isoHomologyπ_hom_inv_id_assoc,

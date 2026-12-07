@@ -311,6 +311,32 @@ lemma cellBoundaryFiberι_comp_snd (j : cell C 1) (c : ℝ) (hc : |c| = 1) :
   have := TopPair.Hom.w_apply (cellDiskPullbackPairMap p C 1 j) (cellBoundaryFiberι p j c hc e)
   exact (congrArg Subtype.val this).trans (coe_cellDiskPullbackPairMap_fst_apply 1 j _)
 
+/-- The interval `I` as the closed unit ball of `ℝ¹`, by `t ↦ 2t - 1`, so that the path of a
+`1`-cell is its characteristic map read through it
+(`TauCeti.TopCat.cellIntervalToBall_comp_cellULiftMap`). -/
+def cellIntervalToBall :
+    _root_.TopCat.I.{u} ⟶ _root_.TopCat.of (closedBall (0 : ULift.{u} (Fin 1 → ℝ)) 1) :=
+  _root_.TopCat.ofHom ⟨fun t ↦ closedBallOnePoint (2 * (_root_.TopCat.I.homeomorph t : ℝ) - 1)
+    (unitInterval.abs_two_mul_sub_one_le_one _), by fun_prop⟩
+
+omit [T2Space B] in
+/-- Read through `cellIntervalToBall`, the characteristic map of a `1`-cell is its path. -/
+lemma cellIntervalToBall_comp_cellULiftMap (j : cell C 1) :
+    cellIntervalToBall ≫ cellULiftMap C 1 j =
+      (_root_.TopCat.pathEquiv.symm (cellPath C j)).hom := by
+  ext t
+  simp only [ConcreteCategory.comp_apply]
+  rw [TopCat.pathEquiv_symm_hom_apply, cellPath_apply]
+  exact cellULiftMap_closedBallOnePoint j _ (unitInterval.abs_two_mul_sub_one_le_one _)
+
+/-- `cellIntervalToBall` sends `0` to the initial end `-1` of the ball. -/
+lemma cellIntervalToBall_zero : cellIntervalToBall.{u} 0 = closedBallOnePoint (-1) (by norm_num) :=
+  Subtype.ext (ULift.ext (funext fun _ ↦ by simp [cellIntervalToBall]))
+
+/-- `cellIntervalToBall` sends `1` to the final end `1` of the ball. -/
+lemma cellIntervalToBall_one : cellIntervalToBall.{u} 1 = closedBallOnePoint 1 (by norm_num) :=
+  Subtype.ext (ULift.ext (funext fun _ ↦ by norm_num [cellIntervalToBall]))
+
 variable (R : Type u) [Ring R] (hp : serreFibrations p)
 
 omit [T2Space B] in
@@ -322,19 +348,8 @@ private lemma fiberHomologyTransport_cellPath (q : ℕ) (j : cell C 1) :
         (cellULiftMap_closedBallOnePoint j (-1) (by norm_num))
         (cellULiftMap_closedBallOnePoint j 1 (by norm_num)) := by
   rw [fiberHomologyTransport_eq_pullbackFiberTransport]
-  -- The interval `I` maps to the ball by `t ↦ 2t - 1`, over `B`.
-  let φ : _root_.TopCat.I.{u} ⟶ _root_.TopCat.of (closedBall (0 : ULift.{u} (Fin 1 → ℝ)) 1) :=
-    _root_.TopCat.ofHom ⟨fun t ↦ closedBallOnePoint (2 * (_root_.TopCat.I.homeomorph t : ℝ) - 1)
-      (unitInterval.abs_two_mul_sub_one_le_one _), by fun_prop⟩
-  refine pullbackFiberTransport_comp_left hp _ q _ _ φ ?_ (k₀ := 0) (k₁ := 1) ?_ ?_ _ _ _ _
-  · ext t
-    simp only [ConcreteCategory.comp_apply]
-    rw [TopCat.pathEquiv_symm_hom_apply, cellPath_apply]
-    exact cellULiftMap_closedBallOnePoint j _ (unitInterval.abs_two_mul_sub_one_le_one _)
-  · refine Subtype.ext (ULift.ext (funext fun _ ↦ ?_))
-    simp [φ]
-  · refine Subtype.ext (ULift.ext (funext fun _ ↦ ?_))
-    norm_num [φ]
+  exact pullbackFiberTransport_comp_left hp _ q _ _ cellIntervalToBall
+    (cellIntervalToBall_comp_cellULiftMap j) cellIntervalToBall_zero cellIntervalToBall_one _ _ _ _
 
 /-! ### The two ends of the boundary of a `1`-cell -/
 
