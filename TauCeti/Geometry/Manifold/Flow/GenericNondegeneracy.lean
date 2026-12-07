@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.VectorFieldSpace
+import TauCeti.Geometry.Manifold.Flow.Complete
+import TauCeti.Geometry.Manifold.Flow.FlowOut
 import TauCeti.Geometry.Manifold.Flow.IteratePerturbation
 import TauCeti.Geometry.Manifold.Flow.KupkaSmale
 import TauCeti.Geometry.Manifold.Flow.RestPoint
@@ -56,11 +57,10 @@ smooth field. This follows Peixoto's induction on the period bound.
     (`TauCeti.exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact`), while the
     other closed orbits stay nondegenerate by persistence.
 
-Along the way, the file proves some general facts on flows: the existence of least periods
-(`TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`), the independence of
+The proof also uses the existence of least periods
+(`TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`) and the independence of
 nondegeneracy from the point of the orbit
-(`TauCeti.exists_not_hasEigenvalue_returnDerivative_flowOf`), and the two statements on families of
-fields used above.
+(`TauCeti.exists_not_hasEigenvalue_returnDerivative_flowOf`).
 
 ## Main results
 
@@ -71,10 +71,6 @@ fields used above.
   theorem for closed orbits**, the `C^k` fields all of whose nonstationary closed orbits are
   nondegenerate form a residual set.
 * `TauCeti.dense_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative`: this set is dense.
-* `TauCeti.eventually_fst_eq_and_exists_flowOf_eq_snd_param`: nondegenerate closed orbits are
-  isolated, uniformly in the parameter of a family of fields.
-* `TauCeti.eventually_forall_velocity_mem_flowOf_ne`: the absence of closed orbits with velocity in
-  a closed set, in a compact window, persists in families of fields.
 
 ## References
 
@@ -97,161 +93,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [T2Space M]
 
-section Field
-
-variable [IsManifold I 1 M] [BoundarylessManifold I M] {v : (x : M) → TangentSpace I x}
-
-/-- **Least periods.** A point of nonzero velocity that returns to itself at a positive time `t`
-has a least positive return time `τ ≤ t`. -/
-theorem exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne [FiniteDimensional ℝ E]
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M} (ht : 0 < t)
-    (hx : (t, x) ∈ flowDomain v) (hper : flowOf v t x = x) (hvx : v x ≠ 0) :
-    ∃ τ ∈ Ioc 0 t, flowOf v τ x = x ∧ ∀ s ∈ Ioo 0 τ, flowOf v s x ≠ x := by
-  obtain ⟨ε, hε, U, hU, hbound⟩ := exists_pos_period_le_nhds_flowOf hv hvx
-  have hbx := hbound x (mem_of_mem_nhds hU)
-  -- The trajectory through `x` is defined for all time, so it is continuous.
-  have hdom (s : ℝ) : (s, x) ∈ flowDomain v :=
-    mem_flowDomain_of_flowOf_eq_of_ne_zero hv hx hper ht.ne' s
-  have hcont : Continuous fun s : ℝ ↦ flowOf v s x :=
-    continuous_iff_continuousAt.2 fun s ↦
-      ContinuousAt.comp (f := fun s : ℝ ↦ (s, x)) (g := fun q : ℝ × M ↦ flowOf v q.1 q.2)
-        ((contMDiffOn_flowOf le_rfl hv).continuousOn.continuousAt
-          ((isOpen_flowDomain hv).mem_nhds (hdom s)))
-        (continuous_id.prodMk continuous_const).continuousAt
-  -- The least return time is the least element of the closed set of returns in `[ε, t]`.
-  set R := Icc ε t ∩ {s | flowOf v s x = x}
-  have hR : IsClosed R := isClosed_Icc.inter (isClosed_eq hcont continuous_const)
-  have htR : t ∈ R := ⟨⟨hbx t ht hx hper, le_rfl⟩, hper⟩
-  have hbdd : BddBelow R := ⟨ε, fun s hs ↦ hs.1.1⟩
-  have hτ := hR.csInf_mem ⟨t, htR⟩ hbdd
-  refine ⟨sInf R, ⟨hε.trans_le hτ.1.1, csInf_le hbdd htR⟩, hτ.2, fun s hs hsx ↦ ?_⟩
-  have hsR : s ∈ R := ⟨⟨hbx s hs.1 (hdom s) hsx, hs.2.le.trans hτ.1.2⟩, hsx⟩
-  exact (csInf_le hbdd hsR).not_gt hs.2
-
-/-- **Nondegeneracy does not depend on the point of the orbit.** If the closed orbit through `y`
-is nondegenerate at return time `t` for some transverse section, then so is the closed orbit
-through every point `flowOf v r y` of its trajectory, for a complete field. -/
-theorem exists_not_hasEigenvalue_returnDerivative_flowOf [FiniteDimensional ℝ E]
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hc : IsCompleteVectorField v)
-    {t : ℝ} {y : M} (hy : flowOf v t y = y)
-    (hnd : ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g y ∧ mvfderiv I g y (v y) ≠ 0 ∧
-      ¬(returnDerivative v g t y).HasEigenvalue 1) (r : ℝ) :
-    ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v r y) ∧
-      mvfderiv I g (flowOf v r y) (v (flowOf v r y)) ≠ 0 ∧
-        ¬(returnDerivative v g t (flowOf v r y)).HasEigenvalue 1 := by
-  obtain ⟨g, hg, hgv, hndg⟩ := hnd
-  -- A rest point is fixed by the flow, so the velocity along the orbit does not vanish.
-  have hvx : v (flowOf v r y) ≠ 0 := by
-    intro h0
-    have hback := flowOf_neg_flowOf hv (hc.mem_flowDomain r y)
-    rw [flowOf_eq_self_of_eq_zero hv h0] at hback
-    exact hgv (by rw [← hback, h0, map_zero])
-  obtain ⟨g', hg', hg'v⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hvx 1
-  refine ⟨g', hg', hg'v, fun h ↦ hndg ?_⟩
-  exact (hasEigenvalue_returnDerivative_iff hv (hc.mem_flowDomain r y) rfl
-    (hc.mem_flowDomain t y) hy hg hgv hg' hg'v 1).2 h
-
-end Field
-
-section Family
-
-variable {F G N : Type*} [FiniteDimensional ℝ E] [IsManifold I 1 M] [BoundarylessManifold I M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [TopologicalSpace G]
-  {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N] [T2Space N]
-  [IsManifold J 1 N] [BoundarylessManifold J N]
-  {v : N → (x : M) → TangentSpace I x} {a₀ : N}
-
-variable (hv : ContMDiff (J.prod I) I.tangent 1
-  (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
-include hv
-
-/-- **Nondegenerate closed orbits are isolated, uniformly in the parameter.** Let `v` be a jointly
-`C¹` family of vector fields and let `p` return to itself at time `T₀` under the flow of `v a₀`,
-with a nondegenerate closed orbit for the transverse section `{g = g p}`. For every `(a, t, x)`
-close to `(a₀, T₀, p)` such that `p` still returns to itself at time `T₀` under the flow of `v a`
-and `x` returns to itself at time `t`, the return time is `t = T₀` and `x` lies on the trajectory
-of `p` under `v a`. -/
-theorem eventually_fst_eq_and_exists_flowOf_eq_snd_param {g : M → ℝ} {T₀ : ℝ} {p : M}
-    (hP : (T₀, p) ∈ flowDomain (v a₀)) (hp : flowOf (v a₀) T₀ p = p)
-    (hg : ContMDiffAt I 𝓘(ℝ) 1 g p) (hgv : mvfderiv I g p (v a₀ p) ≠ 0)
-    (hnd : ¬(returnDerivative (v a₀) g T₀ p).HasEigenvalue 1) :
-    ∀ᶠ y in 𝓝 (a₀, T₀, p), flowOf (v y.1) T₀ p = p → y.2 ∈ flowDomain (v y.1) →
-      flowOf (v y.1) y.2.1 y.2.2 = y.2.2 →
-        y.2.1 = T₀ ∧ ∃ s, (s, p) ∈ flowDomain (v y.1) ∧ flowOf (v y.1) s p = y.2.2 := by
-  obtain ⟨τ, c, -, -, -, -, -, huniq⟩ :=
-    exists_contMDiffAt_closedOrbit_continuation (n := 1) le_rfl hv hP hp hg hgv hnd
-  obtain ⟨σ, hlev, hπ⟩ := exists_eventually_flowOf_mem_level_and_tendsto hv hg hgv
-  have hpair : Tendsto (fun y : N × ℝ × M ↦ (y.1, y.2.2)) (𝓝 (a₀, T₀, p)) (𝓝 (a₀, p)) :=
-    (continuous_fst.prodMk continuous_snd.snd).tendsto _
-  have hproj : Tendsto (fun y : N × ℝ × M ↦ (y.1, y.2.1, flowOf (v y.1) (σ (y.1, y.2.2)) y.2.2))
-      (𝓝 (a₀, T₀, p)) (𝓝 (a₀, T₀, p)) :=
-    (continuous_fst.tendsto _).prodMk_nhds
-      ((continuous_snd.fst.tendsto _).prodMk_nhds (hπ.comp hpair))
-  have hbase : Tendsto (fun y : N × ℝ × M ↦ (y.1, T₀, p)) (𝓝 (a₀, T₀, p)) (𝓝 (a₀, T₀, p)) :=
-    (continuous_fst.tendsto _).prodMk_nhds tendsto_const_nhds
-  filter_upwards [hpair.eventually hlev, hproj.eventually huniq, hbase.eventually huniq,
-    hbase.eventually (eventually_mem_flowDomain_param hv hP)]
-    with ⟨a, t, x⟩ ⟨hσdom, hσg⟩ hu hu₀ hPa hpa hdom hper
-  dsimp only at hσdom hσg hu hu₀ hPa hpa hdom hper ⊢
-  -- The closed orbit of `p` is the continued orbit through the section, and so is the point
-  -- `x'` where the trajectory of `x` meets the section.
-  obtain ⟨hτ, hc⟩ := hu₀.1 ⟨hpa, rfl⟩
-  obtain ⟨-, hper'⟩ := flowOf_flowOf_of_flowOf_eq (hv.apply_param a) hdom hper
-  obtain ⟨ht, hx'⟩ := hu.1 ⟨hper', hσg⟩
-  have hx'p : flowOf (v a) (σ (a, x)) x = p := hx'.trans hc.symm
-  refine ⟨ht.trans hτ.symm, -σ (a, x), ?_, ?_⟩
-  · have h := neg_mem_flowDomain_flowOf (hv.apply_param a) hσdom
-    rwa [hx'p] at h
-  · have h := flowOf_neg_flowOf (hv.apply_param a) hσdom
-    rwa [hx'p] at h
-
-variable {S : Set (ℝ × M)} {L : Set (TangentBundle I M)}
-
-/-- **No closed orbits with velocity in a closed set is an open condition.** Let `v` be a jointly
-`C¹` family of vector fields, `S` a compact set of pairs `(t, x)` in the flow domain of `v a₀` and
-`L` a closed set of tangent vectors. Suppose that no point `x` returns to itself under the flow of
-`v a₀` at a positive time `t` with `(t, x) ∈ S` and velocity `v a₀ x ∈ L`, and that no pair
-`(0, x) ∈ S` has a zero velocity lying in `L`. Then the same holds for every parameter `a` near
-`a₀`. -/
-theorem eventually_forall_velocity_mem_flowOf_ne
-    (hS : IsCompact S) (hSD : S ⊆ flowDomain (v a₀)) (hL : IsClosed L)
-    (h0 : ∀ x ∈ S, x.1 = 0 → (⟨x.2, v a₀ x.2⟩ : TangentBundle I M) ∈ L → v a₀ x.2 ≠ 0)
-    (hno : ∀ x ∈ S, 0 < x.1 → flowOf (v a₀) x.1 x.2 = x.2 →
-      (⟨x.2, v a₀ x.2⟩ : TangentBundle I M) ∉ L) :
-    ∀ᶠ a in 𝓝 a₀, ∀ x ∈ S, 0 < x.1 → x ∈ flowDomain (v a) → flowOf (v a) x.1 x.2 = x.2 →
-      (⟨x.2, v a x.2⟩ : TangentBundle I M) ∉ L := by
-  refine hS.eventually_forall_of_forall_eventually (P := fun a y ↦ 0 < y.1 →
-    y ∈ flowDomain (v a) → flowOf (v a) y.1 y.2 = y.2 →
-      (⟨y.2, v a y.2⟩ : TangentBundle I M) ∉ L) fun y hy ↦ ?_
-  obtain ⟨t, x⟩ := y
-  by_cases hxL : (⟨x, v a₀ x⟩ : TangentBundle I M) ∈ L
-  swap
-  · -- The velocity stays outside the closed set `L`.
-    have hvel : ContinuousAt (fun z : N × (ℝ × M) ↦ (⟨z.2.2, v z.1 z.2.2⟩ : TangentBundle I M))
-        (a₀, (t, x)) :=
-      (hv.continuous.comp (continuous_fst.prodMk continuous_snd.snd)).continuousAt
-    filter_upwards [hvel.eventually (hL.isOpen_compl.mem_nhds hxL)] with z hzL
-    exact fun _ _ _ ↦ hzL
-  rcases lt_trichotomy t 0 with ht | rfl | ht
-  · -- Negative times stay negative.
-    filter_upwards [(continuous_snd.fst.tendsto _).eventually (gt_mem_nhds ht)] with z hzt
-    exact fun hpos ↦ absurd hzt hpos.not_gt
-  · -- At time `0` the velocity is nonzero, so short positive return times do not occur nearby.
-    filter_upwards [eventually_flowOf_ne_self_of_ne_zero hv (h0 _ hy rfl hxL)] with z hzne
-    exact fun hpos hz hper ↦ absurd hper (hzne hpos hz)
-  · -- Positive times: `x` does not return at time `t`, and by continuity of the flow neither do
-    -- the nearby points under the nearby fields.
-    have hper : flowOf (v a₀) t x ≠ x := fun h ↦ hno _ hy ht h hxL
-    have hcont : ContinuousAt (fun z : N × (ℝ × M) ↦ (flowOf (v z.1) z.2.1 z.2.2, z.2.2))
-        (a₀, (t, x)) :=
-      (contMDiffAt_flowOf_param le_rfl hv (hSD hy)).continuousAt.prodMk
-        continuous_snd.snd.continuousAt
-    filter_upwards [hcont.eventually ((isClosed_diagonal (X := M)).isOpen_compl.mem_nhds
-      (mt mem_diagonal_iff.1 hper))] with z hz
-    exact fun _ _ h ↦ absurd (mem_diagonal_iff.2 h) hz
-
-end Family
-
 section VectorFieldSpace
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M]
@@ -262,27 +103,6 @@ private abbrev IsNondegenerateReturn (X : (x : M) → TangentSpace I x) (t : ℝ
   ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (X x) ≠ 0 ∧
     ¬(returnDerivative X g t x).HasEigenvalue 1
 
-/-- The closed orbits of a smooth field through a closed orbit that is nondegenerate at return
-time `t` are nondegenerate nearby: the pairs `(t', x')` near `(t, x)` either do not solve the
-closed-orbit equation or are nondegenerate. -/
-private theorem eventually_isNondegenerateReturn {X : (x : M) → TangentSpace I x}
-    (hX : CMDiff 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
-    (hper : flowOf X t x = x) (hnd : IsNondegenerateReturn X t x) :
-    ∀ᶠ y in 𝓝 (t, x), flowOf X y.1 y.2 = y.2 → IsNondegenerateReturn X y.1 y.2 := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  obtain ⟨g, hg, hgv, hndg⟩ := hnd
-  -- Read the single field as a constant family indexed by `ℝ`.
-  have hfam : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun z : ℝ × M ↦ (⟨z.2, X z.2⟩ : TangentBundle I M)) :=
-    hX.comp contMDiff_snd
-  have h := eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq (J := 𝓘(ℝ, ℝ))
-    (v := fun _ ↦ X) hfam (a₀ := 0)
-    ((isCompleteVectorField_of_compactSpace hX).mem_flowDomain t x) hper hg hgv hndg
-  have hslice : Tendsto (fun y : ℝ × M ↦ ((0 : ℝ), y)) (𝓝 (t, x)) (𝓝 (0, t, x)) :=
-    tendsto_const_nhds.prodMk_nhds tendsto_id
-  filter_upwards [hslice.eventually h] with y hy hyper
-  exact ⟨g, hy hyper⟩
-
 /-- The degenerate closed orbits of a `C¹` field with velocity in a closed set form a closed set
 of pairs `(t, x)`. -/
 private theorem isClosed_setOf_not_isNondegenerateReturn {X : (x : M) → TangentSpace I x}
@@ -292,22 +112,24 @@ private theorem isClosed_setOf_not_isNondegenerateReturn {X : (x : M) → Tangen
       ¬IsNondegenerateReturn X y.1 y.2} := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have hc := isCompleteVectorField_of_compactSpace hX
-  have hflow : Continuous fun y : ℝ × M ↦ flowOf X y.1 y.2 := by
-    have h := (contMDiffOn_flowOf le_rfl hX).continuousOn
-    rwa [hc.flowDomain_eq_univ, continuousOn_univ] at h
+  -- Read the single field as a constant family indexed by `ℝ`.
+  have hfam : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun z : ℝ × M ↦ (⟨z.2, X z.2⟩ : TangentBundle I M)) :=
+    hX.comp contMDiff_snd
   have hsec : Continuous fun y : ℝ × M ↦ (⟨y.2, X y.2⟩ : TangentBundle I M) :=
     hX.continuous.comp continuous_snd
   refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun y hy ↦ ?_)
   simp only [mem_compl_iff, mem_ofPred_eq, not_and, not_not] at hy
-  by_cases hper : flowOf X y.1 y.2 = y.2
-  · by_cases hyL : (⟨y.2, X y.2⟩ : TangentBundle I M) ∈ L
-    · filter_upwards [eventually_isNondegenerateReturn hX hper (hy hper hyL)] with z hz
-      exact fun ⟨hzper, _, hzn⟩ ↦ hzn (hz hzper)
-    · filter_upwards [hsec.continuousAt.eventually (hL.isOpen_compl.mem_nhds hyL)] with z hz
-      exact fun ⟨_, hzL, _⟩ ↦ hz hzL
-  · filter_upwards [(hflow.prodMk continuous_snd).continuousAt.eventually
-      ((isClosed_diagonal (X := M)).isOpen_compl.mem_nhds (mt mem_diagonal_iff.1 hper))] with z hz
-    exact fun ⟨hzper, _⟩ ↦ hz (mem_diagonal_iff.2 hzper)
+  by_cases hyL : (⟨y.2, X y.2⟩ : TangentBundle I M) ∈ L
+  · -- Either `y` is not a closed orbit or it is nondegenerate, and this persists nearby.
+    have h := eventually_returnsNondegenerately (J := 𝓘(ℝ, ℝ)) (v := fun _ ↦ X) hfam (a₀ := 0)
+      ⟨hc.mem_flowDomain y.1 y.2, fun hper ↦ hy hper hyL⟩
+    have hslice : Tendsto (fun z : ℝ × M ↦ ((0 : ℝ), z)) (𝓝 y) (𝓝 (0, y)) :=
+      tendsto_const_nhds.prodMk_nhds tendsto_id
+    filter_upwards [hslice.eventually h] with z hz
+    exact fun ⟨hzper, _, hzn⟩ ↦ hzn (hz.2 hzper)
+  · filter_upwards [hsec.continuousAt.eventually (hL.isOpen_compl.mem_nhds hyL)] with z hz
+    exact fun ⟨_, hzL, _⟩ ↦ hz hzL
 
 /-- **No short closed orbits with velocity in `L`.** A `C¹` vector field has no closed orbit of
 small positive return time through a point with velocity in a closed set `L` of nonzero vectors,
@@ -382,13 +204,8 @@ private theorem exists_smooth_forall_isNondegenerateReturn_two_mul
     rcases le_or_gt s T with hsT | hsT
     · exact hcov x s ⟨hs.1, hsT⟩ hs' hxL t ⟨hT.trans_le hTt, ht2⟩ hper
     · -- Then `t - s ∈ (0, T]` is a return time as well.
-      have hneg : flowOf Y (-s) x = x := by
-        have h := flowOf_neg_flowOf hY1 (hYc.mem_flowDomain s x)
-        rwa [hs'] at h
-      have hts : flowOf Y (t - s) x = x := by
-        have h := (flowOf_add hY1 (hYc.mem_flowDomain t x) (hYc.mem_flowDomain (-s) _)).2
-        rw [hper, hneg] at h
-        rw [sub_eq_add_neg, ← h]
+      have hts : flowOf Y (t - s) x = x :=
+        ((periodic_flowOf_of_flowOf_eq hY1 (hYc.mem_flowDomain s x) hs').sub_eq t).trans hper
       exact hcov x (t - s) ⟨by linarith [hs.2], by linarith⟩ hts hxL t
         ⟨hT.trans_le hTt, ht2⟩ hper
   obtain ⟨n, W, hW, -, U', hU', hdense⟩ :=
@@ -442,6 +259,192 @@ private theorem exists_smooth_forall_isNondegenerateReturn_two_mul
       hg hgv⟩
   · exact hwQ (t, x) ⟨⟨⟨ht.1.le, ht.2⟩, mem_univ x⟩, htx⟩ ht.1 hper hxL
 
+/-- **Isolation of a closed orbit among fields agreeing along it.** Let `y` return to itself at
+time `τ > 0` under a `C^k` field `X`, `k ≥ 1`, and let the point `x` of its trajectory lie on a
+closed orbit, nondegenerate at return time `t`. For every field `Z` near `X` agreeing with `X` along
+the trajectory of `y`, and every `(t', x')` near `(t, x)` such that `x'` returns to itself at time
+`t'` under `Z`, the point `x'` lies on the trajectory of `y` under `Z`. -/
+private theorem eventually_exists_flowOf_eq_of_eqOn_orbit (hk : 1 ≤ k)
+    {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯} {t τ r : ℝ} {x y : M} (hτ : 0 < τ)
+    (hyτ : flowOf X τ y = y) (hr : flowOf X r y = x) (hper : flowOf X t x = x)
+    (hnd : IsNondegenerateReturn X t x) :
+    letI := finiteAtlasNormedAddCommGroup (𝕜 := ℝ) k e U hU hK
+    ∀ᶠ w : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ × (ℝ × M) in 𝓝 (X, t, x),
+      (∀ s ∈ Icc 0 τ, w.1 (flowOf X s y) = X (flowOf X s y)) →
+        flowOf w.1 w.2.1 w.2.2 = w.2.2 → ∃ r', flowOf w.1 r' y = w.2.2 := by
+  let := finiteAtlasNormedAddCommGroup (𝕜 := ℝ) k e U hU hK
+  let := finiteAtlasNormedSpace (𝕜 := ℝ) k e U hU hK
+  have := completeSpace_finiteAtlas (𝕜 := ℝ) k e U hU hK
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have h1 (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) :
+      CMDiff 1 (fun x ↦ (⟨x, Z x⟩ : TangentBundle I M)) :=
+    Z.contMDiff.of_le (by exact_mod_cast hk)
+  have hc (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) := isCompleteVectorField_of_compactSpace (h1 Z)
+  -- The `C^k` vector fields form a jointly `C¹` family, indexed by themselves.
+  have hev : ContMDiff (𝓘(ℝ, Cₛ^k⟮I; E, TangentSpace (M := M) I⟯).prod I) I.tangent 1
+      (fun z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ × M ↦ (⟨z.2, z.1 z.2⟩ : TangentBundle I M)) :=
+    (contMDiff_totalSpace_eval_finiteAtlas k e U hU hK).of_le (by exact_mod_cast hk)
+  obtain ⟨g, hg, hgv, hnd⟩ := hnd
+  have hy : flowOf X t y = y := by
+    rw [← flowOf_flowOf_eq_flowOf_iff (h1 X) (hc X) r, hr, hper]
+  filter_upwards [eventually_fst_eq_and_exists_flowOf_eq_snd_param hev
+    (v := fun (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) x ↦ Z x) (a₀ := X)
+    ((hc X).mem_flowDomain _ _) hper hg hgv hnd] with ⟨Z, t', x'⟩ hZ hagree hper'
+  dsimp only at hZ hper' ⊢
+  -- The trajectory of `y` under `Z` is that under `X`, so `x` returns at time `t` under `Z`.
+  have hZr (s : ℝ) : flowOf Z s y = flowOf X s y :=
+    (flowOf_eq_of_forall_mem_Icc_eq (h1 X) (h1 Z) hτ ((hc X).mem_flowDomain _ _) hyτ hagree s).2
+  have hxZ : flowOf Z r y = x := (hZr r).trans hr
+  have hperZ : flowOf Z t x = x := by
+    rw [← hxZ, flowOf_flowOf_eq_flowOf_iff (h1 Z) (hc Z), hZr, hy]
+  obtain ⟨-, s, -, hs⟩ := hZ hperZ ((hc Z).mem_flowDomain _ _) hper'
+  refine ⟨r + s, ?_⟩
+  rw [← (flowOf_add (h1 Z) ((hc Z).mem_flowDomain _ _) ((hc Z).mem_flowDomain _ _)).2, hxZ, hs]
+
+/-- **A dilation along one trajectory.** Let `X` be a `C¹` field and `F` a finite set of pairs
+whose points `y.2` have least period `τ y > 0` under `X`, and let the smooth field `Y` agree with
+`X` along the trajectories of these points. For `i ∈ F`, every neighbourhood of `Y` contains a
+smooth field that still agrees with `X` along these trajectories and whose returns of `i.2` at
+times in `[τ i, B]` are nondegenerate: a generic flow-box dilation along the trajectory of `i.2`,
+vanishing along all the trajectories. -/
+private theorem exists_smooth_eqOn_orbit_and_isNondegenerateReturn
+    {X Y : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯}
+    (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hY : ContMDiff I I.tangent ∞ fun x ↦ (⟨x, Y x⟩ : TangentBundle I M))
+    {F : Finset (ℝ × M)} {τ : ℝ × M → ℝ} (hτ : ∀ y ∈ F, 0 < τ y)
+    (hτper : ∀ y ∈ F, flowOf X (τ y) y.2 = y.2)
+    (hτmin : ∀ y ∈ F, ∀ s ∈ Ioo 0 (τ y), flowOf X s y.2 ≠ y.2)
+    (hYa : ∀ y ∈ F, ∀ s ∈ Icc 0 (τ y), Y (flowOf X s y.2) = X (flowOf X s y.2))
+    {i : ℝ × M} (hi : i ∈ F) (B : ℝ) :
+    letI := finiteAtlasNormedAddCommGroup (𝕜 := ℝ) k e U hU hK
+    ∀ 𝒲 ∈ 𝓝 Y, ∃ Y' ∈ 𝒲, (ContMDiff I I.tangent ∞ fun x ↦ (⟨x, Y' x⟩ : TangentBundle I M)) ∧
+      (∀ y ∈ F, ∀ s ∈ Icc 0 (τ y), Y' (flowOf X s y.2) = X (flowOf X s y.2)) ∧
+      ∀ t ∈ Icc (τ i) B, flowOf Y' t i.2 = i.2 → IsNondegenerateReturn Y' t i.2 := by
+  let := finiteAtlasNormedAddCommGroup (𝕜 := ℝ) k e U hU hK
+  let := finiteAtlasNormedSpace (𝕜 := ℝ) k e U hU hK
+  intro 𝒲 h𝒲
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have hXc := isCompleteVectorField_of_compactSpace hX
+  have hY1 : CMDiff 1 (fun x ↦ (⟨x, Y x⟩ : TangentBundle I M)) := hY.of_le (by simp)
+  -- The point `i.2` has the same trajectory under `Y`, so it has least period `τ i`.
+  have hYi (r : ℝ) : flowOf Y r i.2 = flowOf X r i.2 :=
+    (flowOf_eq_of_forall_mem_Icc_eq hX hY1 (hτ i hi) (hXc.mem_flowDomain _ _) (hτper i hi)
+      (hYa i hi) r).2
+  have hYper : flowOf Y (τ i) i.2 = i.2 := (hYi _).trans (hτper i hi)
+  have hYmin : ∀ s ∈ Ioo 0 (τ i), flowOf Y s i.2 ≠ i.2 := fun s hs ↦
+    (hYi s).symm ▸ hτmin i hi s hs
+  -- Perturb away from the trajectories not through `i.2`.
+  set γ : ℝ × M → Set M := fun y ↦ (fun s ↦ flowOf X s y.2) '' Icc 0 (τ y)
+  set N : Set M := {q | ∀ y ∈ F, i.2 ∉ γ y → q ∉ γ y}
+  have hN : N ∈ 𝓝 i.2 := by
+    refine (Filter.eventually_all_finset F).2 fun y _ ↦ ?_
+    by_cases hiy : i.2 ∈ γ y
+    · exact Filter.Eventually.of_forall fun _ h ↦ absurd hiy h
+    · have hγ : IsClosed (γ y) := (isCompact_Icc.image ((continuous_flowOf_comp hXc hX
+        continuous_id).comp (continuous_id.prodMk continuous_const))).isClosed
+      filter_upwards [hγ.isOpen_compl.mem_nhds hiy] with q hq _ using hq
+  obtain ⟨W, hW, ⟨KW, hKWN, -, hWK⟩, hWorb, C, hC, hgood⟩ :=
+    exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul hY (hτ i hi)
+      ((isCompleteVectorField_of_compactSpace hY1).mem_flowDomain _ _) hYper hYmin hN
+  let Wsec : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ := ⟨W, hW.of_le (by simp)⟩
+  -- A generic small multiple keeps the field in `𝒲`.
+  have hA : IsOpen {a : ℝ | Y + a • Wsec ∈ interior 𝒲} :=
+    isOpen_interior.preimage (continuous_const.add (continuous_id.smul continuous_const))
+  obtain ⟨a, haA, haC⟩ := (hC.dense_compl ℝ).inter_open_nonempty _ hA
+    ⟨0, by simpa using mem_interior_iff_mem_nhds.2 h𝒲⟩
+  have hYa' : ⇑(Y + a • Wsec) = ⇑Y + a • W := by
+    ext x
+    simp [Wsec]
+  have hZ : ContMDiff I I.tangent ∞ fun x ↦ (⟨x, (⇑Y + a • W) x⟩ : TangentBundle I M) :=
+    hY.add_section hW.const_smul_section
+  -- The perturbation vanishes along all the trajectories.
+  have hW0 : ∀ y ∈ F, ∀ s ∈ Icc 0 (τ y), W (flowOf X s y.2) = 0 := by
+    intro y hy s hs
+    by_cases hiy : i.2 ∈ γ y
+    · -- The trajectory through `i.2`, along which `W` vanishes.
+      obtain ⟨r₀, -, hr₀⟩ := hiy
+      obtain ⟨r, hr, hrs⟩ := (periodic_flowOf_of_flowOf_eq hX (hXc.mem_flowDomain _ _)
+        (hτper i hi)).exists_mem_Ico₀ (hτ i hi) (s - r₀)
+      have hs' : flowOf X (s - r₀) i.2 = flowOf X s y.2 := by
+        rw [← hr₀, (flowOf_add hX (hXc.mem_flowDomain _ _) (hXc.mem_flowDomain _ _)).2,
+          add_sub_cancel]
+      rw [← hs', hrs, ← hYi r]
+      exact hWorb r (Ico_subset_Icc_self hr)
+    · exact hWK _ fun hK ↦ hKWN hK y hy hiy ⟨s, hs, rfl⟩
+  refine ⟨Y + a • Wsec, interior_subset haA, hYa' ▸ hZ, fun y hy s hs ↦ ?_, ?_⟩
+  · rw [hYa', Pi.add_apply, Pi.smul_apply, hW0 y hy s hs, smul_zero, add_zero, hYa y hy s hs]
+  -- The returns of `i.2`, by the choice of a generic dilation along its trajectory.
+  rintro t ⟨hτt, htB⟩ hper
+  rw [hYa'] at hper ⊢
+  have hvx : (⇑Y + a • W) i.2 ≠ 0 := by
+    have h0 := hW0 i hi 0 ⟨le_rfl, (hτ i hi).le⟩
+    rw [flowOf_zero] at h0
+    rw [Pi.add_apply, Pi.smul_apply, h0, smul_zero, add_zero,
+      ← flowOf_zero (⇑X) i.2, hYa i hi 0 ⟨le_rfl, (hτ i hi).le⟩, flowOf_zero]
+    exact apply_ne_zero_of_forall_flowOf_ne hX (hτ i hi) (hτmin i hi)
+  obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hvx 1
+  exact ⟨g, hg, hgv, (hgood a haC B).self_of_nhds t ⟨(hτ i hi).trans_le hτt, htB⟩
+    ((isCompleteVectorField_of_compactSpace (hZ.of_le (by simp))).mem_flowDomain _ _) hper g hg
+    hgv⟩
+
+/-- **Dilations along finitely many trajectories.** Let `X` be a smooth field and `F` a finite set
+of pairs whose points `y.2` have least period `τ y > 0` under `X`. Every neighbourhood of `X`
+contains a smooth field `Y` agreeing with `X` along the trajectories of these points, for which
+every return of a point `y.2` at a time in `[τ y, B]` is nondegenerate. -/
+private theorem exists_smooth_eqOn_orbit_and_forall_isNondegenerateReturn (hk : 1 ≤ k)
+    {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯}
+    (hX : ContMDiff I I.tangent ∞ fun x ↦ (⟨x, X x⟩ : TangentBundle I M))
+    {F : Finset (ℝ × M)} {τ : ℝ × M → ℝ} (hτ : ∀ y ∈ F, 0 < τ y)
+    (hτper : ∀ y ∈ F, flowOf X (τ y) y.2 = y.2)
+    (hτmin : ∀ y ∈ F, ∀ s ∈ Ioo 0 (τ y), flowOf X s y.2 ≠ y.2) (B : ℝ) :
+    letI := finiteAtlasNormedAddCommGroup (𝕜 := ℝ) k e U hU hK
+    ∀ 𝒱 ∈ 𝓝 X, ∃ Y ∈ 𝒱, (ContMDiff I I.tangent ∞ fun x ↦ (⟨x, Y x⟩ : TangentBundle I M)) ∧
+      (∀ y ∈ F, ∀ s ∈ Icc 0 (τ y), Y (flowOf X s y.2) = X (flowOf X s y.2)) ∧
+      ∀ y ∈ F, ∀ t ∈ Icc (τ y) B, flowOf Y t y.2 = y.2 → IsNondegenerateReturn Y t y.2 := by
+  classical
+  let := finiteAtlasNormedAddCommGroup (𝕜 := ℝ) k e U hU hK
+  let := finiteAtlasNormedSpace (𝕜 := ℝ) k e U hU hK
+  have := completeSpace_finiteAtlas (𝕜 := ℝ) k e U hU hK
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have hev : ContMDiff (𝓘(ℝ, Cₛ^k⟮I; E, TangentSpace (M := M) I⟯).prod I) I.tangent 1
+      (fun z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ × M ↦ (⟨z.2, z.1 z.2⟩ : TangentBundle I M)) :=
+    (contMDiff_totalSpace_eval_finiteAtlas k e U hU hK).of_le (by exact_mod_cast hk)
+  -- The fields whose returns of `y.2` at times in `[τ y, B]` are nondegenerate form an open set.
+  set Win : ℝ × M → Set Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ := fun y ↦
+    {Z | Icc (τ y) B ×ˢ {y.2} ⊆ flowDomain Z ∧ ∀ z ∈ Icc (τ y) B ×ˢ {y.2},
+      flowOf Z z.1 z.2 = z.2 → IsNondegenerateReturn Z z.1 z.2}
+  have hWin (y : ℝ × M) : IsOpen (Win y) :=
+    isOpen_setOf_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivative hev
+      (v := fun (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) x ↦ Z x)
+      (isCompact_Icc.prod isCompact_singleton)
+  suffices h : ∀ F' : Finset (ℝ × M), F' ⊆ F → ∀ 𝒱 ∈ 𝓝 X,
+      ∃ Y ∈ 𝒱, (ContMDiff I I.tangent ∞ fun x ↦ (⟨x, Y x⟩ : TangentBundle I M)) ∧
+        (∀ y ∈ F, ∀ s ∈ Icc 0 (τ y), Y (flowOf X s y.2) = X (flowOf X s y.2)) ∧
+        ∀ y ∈ F', Y ∈ Win y by
+    intro 𝒱 h𝒱
+    obtain ⟨Y, hY𝒱, hY, hYa, hYw⟩ := h F subset_rfl 𝒱 h𝒱
+    exact ⟨Y, hY𝒱, hY, hYa, fun y hy t ht hper ↦ (hYw y hy).2 (t, y.2) ⟨ht, rfl⟩ hper⟩
+  -- One trajectory at a time, keeping the windows already obtained.
+  intro F'
+  induction F' using Finset.induction_on with
+  | empty => exact fun _ 𝒱 h𝒱 ↦ ⟨X, mem_of_mem_nhds h𝒱, hX, fun _ _ _ _ ↦ rfl, by simp⟩
+  | insert i F' hi ih =>
+    intro hsub 𝒱 h𝒱
+    obtain ⟨Y, hY𝒱, hY, hYa, hYw⟩ :=
+      ih ((Finset.subset_insert _ _).trans hsub) (interior 𝒱) (interior_mem_nhds.2 h𝒱)
+    obtain ⟨Y', ⟨hY'𝒱, hY'w⟩, hY', hY'a, hY'i⟩ := exists_smooth_eqOn_orbit_and_isNondegenerateReturn
+      hK (hX.of_le (by simp)) hY hτ hτper hτmin hYa (hsub (Finset.mem_insert_self i F')) B
+      (interior 𝒱 ∩ ⋂ y ∈ F', Win y)
+      ((isOpen_interior.inter (isOpen_biInter_finset fun y _ ↦ hWin y)).mem_nhds
+        ⟨hY𝒱, mem_iInter₂.2 hYw⟩)
+    refine ⟨Y', interior_subset hY'𝒱, hY', hY'a, fun y hy ↦ ?_⟩
+    rcases Finset.mem_insert.1 hy with rfl | hy
+    · refine ⟨fun z _ ↦ (isCompleteVectorField_of_compactSpace
+        (hY'.of_le (by simp))).mem_flowDomain z.1 z.2, ?_⟩
+      rintro ⟨t, x⟩ ⟨ht, rfl⟩ hper
+      exact hY'i t ht hper
+    · exact mem_iInter₂.1 hY'w y hy
+
 /-- **The step for covers of short closed orbits.** Let `X` be a smooth vector field whose closed
 orbits of return time at most `T` through points with velocity in the closed set `L` of nonzero
 vectors are nondegenerate. Then arbitrarily close to `X` in the `C^k` topology there is a smooth
@@ -460,7 +463,6 @@ private theorem exists_smooth_forall_isNondegenerateReturn_cover (hk : 1 ≤ k)
     ∀ 𝒰 ∈ 𝓝 X, ∃ Y ∈ 𝒰, (ContMDiff I I.tangent ∞ fun x ↦ (⟨x, Y x⟩ : TangentBundle I M)) ∧
       ∀ x, ∀ s ∈ Ioc 0 T, flowOf Y s x = x → (⟨x, Y x⟩ : TangentBundle I M) ∈ L →
         ∀ t ∈ Ioc 0 (2 * T), flowOf Y t x = x → IsNondegenerateReturn Y t x := by
-  classical
   let := finiteAtlasNormedAddCommGroup (𝕜 := ℝ) k e U hU hK
   let := finiteAtlasNormedSpace (𝕜 := ℝ) k e U hU hK
   have := completeSpace_finiteAtlas (𝕜 := ℝ) k e U hU hK
@@ -476,9 +478,6 @@ private theorem exists_smooth_forall_isNondegenerateReturn_cover (hk : 1 ≤ k)
   have hev : ContMDiff (𝓘(ℝ, Cₛ^k⟮I; E, TangentSpace (M := M) I⟯).prod I) I.tangent 1
       (fun z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ × M ↦ (⟨z.2, z.1 z.2⟩ : TangentBundle I M)) :=
     (contMDiff_totalSpace_eval_finiteAtlas k e U hU hK).of_le (by exact_mod_cast hk)
-  have hflowX : Continuous fun y : ℝ × M ↦ flowOf X y.1 y.2 := by
-    have h := (contMDiffOn_flowOf le_rfl (h1 X)).continuousOn
-    rwa [(hc X).flowDomain_eq_univ, continuousOn_univ] at h
   -- The points with velocity in `L` form a compact set on which `X` does not vanish, so the
   -- return times of `X` through them are bounded below by some `ε > 0`.
   set KL : Set M := {x | (⟨x, X x⟩ : TangentBundle I M) ∈ L}
@@ -502,16 +501,11 @@ private theorem exists_smooth_forall_isNondegenerateReturn_cover (hk : 1 ≤ k)
       (hε.trans_le (hFS y hy).1.1.1) ((hc X).mem_flowDomain _ _) (hFS y hy).2
       (hL0' (hFS y hy).1.2)
   choose! τ hτ hτper hτmin using hτex
-  -- A field `Z` agreeing with `X` along these trajectories has the same trajectories there.
-  have htraj {Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯} {y : ℝ × M} (hy : y ∈ F)
-      (hZ : ∀ s ∈ Icc 0 (τ y), Z (flowOf X s y.2) = X (flowOf X s y.2)) (r : ℝ) :
-      flowOf Z r y.2 = flowOf X r y.2 :=
-    (flowOf_eq_of_forall_mem_Icc_eq (h1 X) (h1 Z) (hτ y hy).1 ((hc X).mem_flowDomain _ _)
-      (hτper y hy) hZ r).2
   -- **Isolation.** For every field `Z` near `X` agreeing with `X` along these trajectories,
   -- the closed orbits of `Z` near those of `X` lie on these trajectories.
   set CX : Set (ℝ × M) := {y ∈ Csh | flowOf X y.1 y.2 = y.2}
-  have hCX : IsCompact CX := hCsh.inter_right (isClosed_eq hflowX continuous_snd)
+  have hCX : IsCompact CX := hCsh.inter_right
+    (isClosed_eq (continuous_flowOf_comp (hc X) (h1 X) continuous_id) continuous_snd)
   have hiso : ∀ᶠ w : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ × (ℝ × M) in
       𝓝ˢ (({X} : Set Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) ×ˢ CX),
       (∀ y ∈ F, ∀ s ∈ Icc 0 (τ y), w.1 (flowOf X s y.2) = X (flowOf X s y.2)) →
@@ -521,25 +515,9 @@ private theorem exists_smooth_forall_isNondegenerateReturn_cover (hk : 1 ≤ k)
     rw [show Z₀ = X from hZ₀]
     obtain ⟨y, hyF, rfl, r, -, hr⟩ := hF (t, x) ⟨⟨htε, htT⟩, hxL⟩ hper
     dsimp only at hr
-    obtain ⟨g, hg, hgv, hnd⟩ := hXT x y.1 ⟨hε.trans_le htε, htT⟩ hper hxL
-    filter_upwards [eventually_fst_eq_and_exists_flowOf_eq_snd_param hev
-      (v := fun (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) x ↦ Z x) (a₀ := X)
-      ((hc X).mem_flowDomain _ _) hper hg hgv hnd] with ⟨Z, t', x'⟩ hZ hagree hper'
-    dsimp only at hZ hper' ⊢
-    -- The trajectory of `y.2` under `Z` is that under `X`, so `x` returns at time `y.1`.
-    have hZr (s : ℝ) : flowOf Z s y.2 = flowOf X s y.2 := htraj hyF (hagree y hyF) s
-    have hxZ : flowOf Z r y.2 = x := (hZr r).trans hr
-    have hperZ : flowOf Z y.1 x = x :=
-      calc flowOf Z y.1 x = flowOf Z y.1 (flowOf Z r y.2) := by rw [hxZ]
-        _ = flowOf Z (r + y.1) y.2 :=
-          (flowOf_add (h1 Z) ((hc Z).mem_flowDomain _ _) ((hc Z).mem_flowDomain _ _)).2
-        _ = flowOf X (r + y.1) y.2 := hZr _
-        _ = flowOf X y.1 (flowOf X r y.2) :=
-          (flowOf_add (h1 X) ((hc X).mem_flowDomain _ _) ((hc X).mem_flowDomain _ _)).2.symm
-        _ = x := by rw [hr, hper]
-    obtain ⟨-, s, -, hs⟩ := hZ hperZ ((hc Z).mem_flowDomain _ _) hper'
-    refine ⟨y, hyF, r + s, ?_⟩
-    rw [← (flowOf_add (h1 Z) ((hc Z).mem_flowDomain _ _) ((hc Z).mem_flowDomain _ _)).2, hxZ, hs]
+    filter_upwards [eventually_exists_flowOf_eq_of_eqOn_orbit hK hk (hτ y hyF).1 (hτper y hyF) hr
+      hper (hXT x y.1 ⟨hε.trans_le htε, htT⟩ hper hxL)] with w hw hagree hper'
+    exact ⟨y, hyF, hw (hagree y hyF) hper'⟩
   rw [isCompact_singleton.nhdsSet_prod_eq hCX, nhdsSet_singleton] at hiso
   obtain ⟨pa, hpa, pb, hpb, hpab⟩ := Filter.eventually_prod_iff.1 hiso
   set V : Set (ℝ × M) := interior {z | pb z}
@@ -552,111 +530,27 @@ private theorem exists_smooth_forall_isNondegenerateReturn_cover (hk : 1 ≤ k)
     (v := fun (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) x ↦ Z x) (a₀ := X) hQ
     (fun z _ ↦ (hc X).mem_flowDomain z.1 z.2) hL (fun z _ _ hzL ↦ hL0' hzL)
     fun z hz hpos hper hzL ↦ hz.2 (hCXV ⟨⟨⟨hεX z.2 hzL z.1 hpos hper, hz.1.1.2⟩, hzL⟩, hper⟩)
-  -- **The perturbation**, one trajectory at a time.
-  set γ : ℝ × M → Set M := fun y ↦ (fun s ↦ flowOf X s y.2) '' Icc 0 (τ y)
-  have hγ (y : ℝ × M) : IsClosed (γ y) :=
-    (isCompact_Icc.image (hflowX.comp (continuous_id.prodMk continuous_const))).isClosed
-  set Win : ℝ × M → Set Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ := fun y ↦
-    {Z | Icc (τ y) (2 * T) ×ˢ {y.2} ⊆ flowDomain Z ∧ ∀ z ∈ Icc (τ y) (2 * T) ×ˢ {y.2},
-      flowOf Z z.1 z.2 = z.2 → IsNondegenerateReturn Z z.1 z.2}
-  have hWin (y : ℝ × M) : IsOpen (Win y) :=
-    isOpen_setOf_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivative hev
-      (v := fun (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) x ↦ Z x)
-      (isCompact_Icc.prod isCompact_singleton)
-  have hind : ∀ F' : Finset (ℝ × M), F' ⊆ F → ∀ 𝒱 ∈ 𝓝 X,
-      ∃ Y ∈ 𝒱, (ContMDiff I I.tangent ∞ fun x ↦ (⟨x, Y x⟩ : TangentBundle I M)) ∧
-        (∀ y ∈ F, ∀ s ∈ Icc 0 (τ y), Y (flowOf X s y.2) = X (flowOf X s y.2)) ∧
-        ∀ y ∈ F', Y ∈ Win y := by
-    intro F'
-    induction F' using Finset.induction_on with
-    | empty => exact fun _ 𝒱 h𝒱 ↦ ⟨X, mem_of_mem_nhds h𝒱, hX, fun _ _ _ _ ↦ rfl, by simp⟩
-    | insert i F' hi ih =>
-      intro hsub 𝒱 h𝒱
-      have hiF := hsub (Finset.mem_insert_self i F')
-      obtain ⟨Y, hY𝒱, hY, hYa, hYw⟩ :=
-        ih ((Finset.subset_insert _ _).trans hsub) (interior 𝒱) (interior_mem_nhds.2 h𝒱)
-      -- The point `i.2` has least period `τ i` under `Y`, as under `X`.
-      have hYi (r : ℝ) := htraj hiF (hYa i hiF) r
-      have hYper : flowOf Y (τ i) i.2 = i.2 := (hYi _).trans (hτper i hiF)
-      have hYmin : ∀ s ∈ Ioo 0 (τ i), flowOf Y s i.2 ≠ i.2 := fun s hs ↦
-        (hYi s).symm ▸ hτmin i hiF s hs
-      -- Perturb away from the trajectories not through `i.2`.
-      set N : Set M := {q | ∀ y ∈ F, i.2 ∉ γ y → q ∉ γ y}
-      have hN : N ∈ 𝓝 i.2 := by
-        refine (Filter.eventually_all_finset F).2 fun y _ ↦ ?_
-        by_cases hiy : i.2 ∈ γ y
-        · exact Filter.Eventually.of_forall fun _ h ↦ absurd hiy h
-        · filter_upwards [(hγ y).isOpen_compl.mem_nhds hiy] with q hq _ using hq
-      obtain ⟨W, hW, ⟨KW, hKWN, -, hWK⟩, hWorb, C, hC, hgood⟩ :=
-        exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul hY (hτ i hiF).1
-          ((hc Y).mem_flowDomain _ _) hYper hYmin hN
-      let Wsec : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ := ⟨W, hW.of_le (by simp)⟩
-      -- A generic small multiple keeps the field in `𝒱` and the windows already obtained.
-      set 𝒲 := interior 𝒱 ∩ ⋂ y ∈ F', Win y
-      have h𝒲 : IsOpen 𝒲 := isOpen_interior.inter (isOpen_biInter_finset fun y _ ↦ hWin y)
-      have hA : IsOpen {a : ℝ | Y + a • Wsec ∈ 𝒲} :=
-        h𝒲.preimage (continuous_const.add (continuous_id.smul continuous_const))
-      obtain ⟨a, haA, haC⟩ := (hC.dense_compl ℝ).inter_open_nonempty _ hA
-        ⟨0, by simpa using ⟨hY𝒱, mem_iInter₂.2 hYw⟩⟩
-      obtain ⟨ha𝒱, haW⟩ := haA
-      have hYa' : ⇑(Y + a • Wsec) = ⇑Y + a • W := by
-        ext x
-        simp [Wsec]
-      -- The perturbation vanishes along all the trajectories.
-      have hW0 : ∀ y ∈ F, ∀ s ∈ Icc 0 (τ y), W (flowOf X s y.2) = 0 := by
-        intro y hy s hs
-        by_cases hiy : i.2 ∈ γ y
-        · -- The trajectory through `i.2`, along which `W` vanishes.
-          obtain ⟨r₀, -, hr₀⟩ := hiy
-          obtain ⟨r, hr, hrs⟩ := (periodic_flowOf_of_flowOf_eq (h1 X) ((hc X).mem_flowDomain _ _)
-            (hτper i hiF)).exists_mem_Ico₀ (hτ i hiF).1 (s - r₀)
-          have hs' : flowOf X (s - r₀) i.2 = flowOf X s y.2 := by
-            rw [← hr₀, (flowOf_add (h1 X) ((hc X).mem_flowDomain _ _)
-              ((hc X).mem_flowDomain _ _)).2, add_sub_cancel]
-          rw [← hs', hrs, ← hYi r]
-          exact hWorb r (Ico_subset_Icc_self hr)
-        · exact hWK _ fun hK ↦ hKWN hK y hy hiy ⟨s, hs, rfl⟩
-      refine ⟨Y + a • Wsec, interior_subset ha𝒱, hYa' ▸ hY.add_section hW.const_smul_section,
-        fun y hy s hs ↦ ?_, fun y hy ↦ ?_⟩
-      · rw [hYa', Pi.add_apply, Pi.smul_apply, hW0 y hy s hs, smul_zero, add_zero, hYa y hy s hs]
-      rcases Finset.mem_insert.1 hy with rfl | hy
-      · -- The new window, from the generic dilation along the trajectory of `i.2`.
-        refine ⟨fun z _ ↦ (hc _).mem_flowDomain z.1 z.2, ?_⟩
-        rintro ⟨t, x⟩ ⟨⟨hτt, ht2⟩, rfl⟩ hper
-        rw [hYa'] at hper ⊢
-        have hvx : (⇑Y + a • W) y.2 ≠ 0 := by
-          have h0 := hW0 y hiF 0 ⟨le_rfl, (hτ y hiF).1.le⟩
-          rw [flowOf_zero] at h0
-          rw [Pi.add_apply, Pi.smul_apply, h0, smul_zero, add_zero,
-            ← flowOf_zero (⇑X) y.2, hYa y hiF 0 ⟨le_rfl, (hτ y hiF).1.le⟩, flowOf_zero]
-          exact hL0' (hFS y hiF).1.2
-        obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hvx 1
-        exact ⟨g, hg, hgv, (hgood a haC (2 * T)).self_of_nhds t
-          ⟨(hτ y hiF).1.trans_le hτt, ht2⟩ ((isCompleteVectorField_of_compactSpace
-            (hYa' ▸ h1 (Y + a • Wsec))).mem_flowDomain _ _) hper g hg hgv⟩
-      · exact mem_iInter₂.1 haW y hy
-  -- **Conclusion.** The returns up to `2 T` of the short closed orbits of the perturbed field are
-  -- returns of the points `y.2`, where the windows apply.
+  -- **The perturbation**, a dilation along each of these trajectories.
   obtain ⟨Y, ⟨⟨hY𝒰, hYpa⟩, hYusc⟩, hY, hYa, hYw⟩ :=
-    hind F subset_rfl _ (inter_mem (inter_mem h𝒰 hpa) husc)
+    exists_smooth_eqOn_orbit_and_forall_isNondegenerateReturn hK hk hX
+      (fun y hy ↦ (hτ y hy).1) hτper hτmin (2 * T) _ (inter_mem (inter_mem h𝒰 hpa) husc)
+  -- **Conclusion.** The returns up to `2 T` of the short closed orbits of the perturbed field are
+  -- returns of the points `y.2`, where the dilations apply.
   refine ⟨Y, hY𝒰, hY, fun x s hs hpers hxL t ht hper ↦ ?_⟩
   have hsV : (s, x) ∈ V := by
     by_contra hsV
-    exact hYusc (s, x) ⟨⟨⟨hs.1.le, hs.2⟩, mem_univ x⟩, hsV⟩ hs.1 ((hc Y).mem_flowDomain _ _)
-      hpers hxL
+    exact hYusc (s, x) ⟨⟨⟨hs.1.le, hs.2⟩, mem_univ x⟩, hsV⟩ hs.1 hpers hxL
   obtain ⟨y, hyF, r, hr⟩ := hpab hYpa (interior_subset hsV) hYa hpers
   dsimp only at hr
   have hyper : flowOf Y t y.2 = y.2 := by
-    have hback := flowOf_neg_flowOf (h1 Y) ((hc Y).mem_flowDomain r y.2)
-    rw [hr] at hback
-    rw [← hback]
-    exact (flowOf_flowOf_of_flowOf_eq (h1 Y) ((hc Y).mem_flowDomain t x) hper).2
+    rwa [← hr, flowOf_flowOf_eq_flowOf_iff (h1 Y) (hc Y)] at hper
   have hτt : τ y ≤ t := by
     by_contra hlt
-    exact hτmin y hyF t ⟨ht.1, not_le.1 hlt⟩ ((htraj hyF (hYa y hyF) t).symm.trans hyper)
+    refine hτmin y hyF t ⟨ht.1, not_le.1 hlt⟩ ((flowOf_eq_of_forall_mem_Icc_eq (h1 X) (h1 Y)
+      (hτ y hyF).1 ((hc X).mem_flowDomain _ _) (hτper y hyF) (hYa y hyF) t).2.symm.trans hyper)
   rw [← hr]
-  exact exists_not_hasEigenvalue_returnDerivative_flowOf (h1 Y) (hc Y) hyper
-    ((hYw y hyF).2 (t, y.2) ⟨⟨hτt, ht.2⟩, rfl⟩ hyper) r
+  exact exists_not_hasEigenvalue_returnDerivative_flowOf (h1 Y) ((hc Y).mem_flowDomain _ _) hyper
+    ((hc Y).mem_flowDomain _ _) (hYw y hyF t ⟨hτt, ht.2⟩ hyper)
 
 /-- **Doubling the period bound.** A smooth vector field whose closed orbits of return time at most
 `T` through points with velocity in `L` are nondegenerate is a limit of smooth vector fields whose

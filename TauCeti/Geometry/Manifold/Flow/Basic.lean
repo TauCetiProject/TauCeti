@@ -94,6 +94,8 @@ compact set.
   bijective (`TauCeti.bijective_mfderiv_flowOf`), even for incomplete fields.
 * `TauCeti.exists_pos_period_le_nhds_flowOf`: positive return times near a point where the field
   is nonzero are bounded away from zero.
+* `TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`: a point of nonzero velocity
+  that returns to itself has a least positive return time.
 * `TauCeti.eventually_flowOf_notMem`: escape from compact sets at a finite right endpoint.
 
 ## References
@@ -916,6 +918,31 @@ theorem exists_pos_period_le_nhds_flowOf
     hne.mono fun _ hp hreturn ↦ hp hreturn.2
   obtain ⟨ε, hε, U, hU, hbound⟩ := exists_pos_period_le_nhds_of_eventually_not_mem hnotMem
   exact ⟨ε, hε, U, hU, fun y hy T hT hdom hfix ↦ hbound y hy T hT ⟨hdom, hfix⟩⟩
+
+/-- **Least periods.** A point of nonzero velocity that returns to itself at a positive time `t`
+has a least positive return time `τ ≤ t`. -/
+theorem exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M} (ht : 0 < t)
+    (hx : (t, x) ∈ flowDomain v) (hper : flowOf v t x = x) (hvx : v x ≠ 0) :
+    ∃ τ ∈ Ioc 0 t, flowOf v τ x = x ∧ ∀ s ∈ Ioo 0 τ, flowOf v s x ≠ x := by
+  obtain ⟨ε, hε, U, hU, hbound⟩ := exists_pos_period_le_nhds_flowOf hv hvx
+  have hbx := hbound x (mem_of_mem_nhds hU)
+  -- The trajectory through `x` is defined for all time, so it is continuous.
+  have hdom (s : ℝ) : (s, x) ∈ flowDomain v :=
+    mem_flowDomain_of_flowOf_eq_of_ne_zero hv hx hper ht.ne' s
+  have hcont : Continuous fun s : ℝ ↦ flowOf v s x := continuous_iff_continuousAt.2 fun s ↦
+    ContinuousAt.comp (f := fun s : ℝ ↦ (s, x)) (g := fun q : ℝ × M ↦ flowOf v q.1 q.2)
+      (mdifferentiableAt_flowOf_prod hv (hdom s)).continuousAt
+      (continuous_id.prodMk continuous_const).continuousAt
+  -- The least return time is the least element of the closed set of returns in `[ε, t]`.
+  set R := Icc ε t ∩ {s | flowOf v s x = x}
+  have hR : IsClosed R := isClosed_Icc.inter (isClosed_eq hcont continuous_const)
+  have htR : t ∈ R := ⟨⟨hbx t ht hx hper, le_rfl⟩, hper⟩
+  have hbdd : BddBelow R := ⟨ε, fun s hs ↦ hs.1.1⟩
+  have hτ := hR.csInf_mem ⟨t, htR⟩ hbdd
+  refine ⟨sInf R, ⟨hε.trans_le hτ.1.1, csInf_le hbdd htR⟩, hτ.2, fun s hs hsx ↦ ?_⟩
+  have hsR : s ∈ R := ⟨⟨hbx s hs.1 (hdom s) hsx, hs.2.le.trans hτ.1.2⟩, hsx⟩
+  exact (csInf_le hbdd hsR).not_gt hs.2
 
 /-- At a finite right endpoint of a maximal interval, the trajectory eventually leaves every
 compact set. -/

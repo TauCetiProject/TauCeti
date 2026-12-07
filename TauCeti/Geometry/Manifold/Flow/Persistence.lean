@@ -58,6 +58,10 @@ of closed orbits in the window.
   section, uniformly in the parameter.
 * `TauCeti.eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq`: closed orbits near a
   nondegenerate one, of nearby fields and with nearby return times, are nondegenerate.
+* `TauCeti.eventually_fst_eq_and_exists_flowOf_eq_snd_param`: nondegenerate closed orbits are
+  isolated, uniformly in the parameter.
+* `TauCeti.eventually_returnsNondegenerately`: the window predicate
+  `TauCeti.ReturnsNondegenerately` at one pair persists to nearby pairs and parameters.
 * `TauCeti.eventually_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivative`: the closed
   orbits in a compact window stay nondegenerate under small changes of the parameter.
 * `TauCeti.isOpen_setOf_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivative`: the
@@ -65,6 +69,8 @@ of closed orbits in the window.
 * `TauCeti.eventually_forall_velocity_mem_not_hasEigenvalue_returnDerivative`: the closed orbits
   in a compact window with positive return time and velocity in a closed set stay nondegenerate
   under small changes of the parameter, also when the field has rest points.
+* `TauCeti.eventually_forall_velocity_mem_flowOf_ne`: the absence of such closed orbits persists
+  as well.
 
 ## References
 
@@ -133,7 +139,7 @@ omit hv in
 /-- The pair `y = (t, x)` lies in the flow domain of `w`, and if `x` returns to itself at time `t`
 under the flow of `w`, then the closed orbit through `x` is nondegenerate at return time `t` for
 some transverse section. This is the window predicate of the persistence statements below. -/
-private abbrev ReturnsNondegenerately (w : (x : M) → TangentSpace I x) (y : ℝ × M) : Prop :=
+abbrev ReturnsNondegenerately (w : (x : M) → TangentSpace I x) (y : ℝ × M) : Prop :=
   y ∈ flowDomain w ∧ (flowOf w y.1 y.2 = y.2 → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g y.2 ∧
     mvfderiv I g y.2 (w y.2) ≠ 0 ∧ ¬(returnDerivative w g y.1 y.2).HasEigenvalue 1)
 
@@ -180,11 +186,63 @@ theorem eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq {g : M → �
   refine ⟨hgx, hgvx, ?_⟩
   rwa [hasEigenvalue_returnDerivative_iff (hv.apply_param a) hσdom rfl htx hper hgx hgvx hgx' hgvx']
 
-/-- The per-point step of the persistence statements: if the pair `y` satisfies the window
+/-- **Nondegenerate closed orbits are isolated, uniformly in the parameter.** Let `v` be a jointly
+`C¹` family of vector fields and let `p` return to itself at time `T₀` under the flow of `v a₀`,
+with a nondegenerate closed orbit for the transverse section `{g = g p}`. For every `(a, t, x)`
+close to `(a₀, T₀, p)` such that `p` still returns to itself at time `T₀` under the flow of `v a`
+and `x` returns to itself at time `t`, the return time is `t = T₀` and `x` lies on the trajectory
+of `p` under `v a`. -/
+theorem eventually_fst_eq_and_exists_flowOf_eq_snd_param {g : M → ℝ} {T₀ : ℝ} {p : M}
+    (hP : (T₀, p) ∈ flowDomain (v a₀)) (hp : flowOf (v a₀) T₀ p = p)
+    (hg : ContMDiffAt I 𝓘(ℝ) 1 g p) (hgv : mvfderiv I g p (v a₀ p) ≠ 0)
+    (hnd : ¬(returnDerivative (v a₀) g T₀ p).HasEigenvalue 1) :
+    ∀ᶠ y in 𝓝 (a₀, T₀, p), flowOf (v y.1) T₀ p = p → y.2 ∈ flowDomain (v y.1) →
+      flowOf (v y.1) y.2.1 y.2.2 = y.2.2 →
+        y.2.1 = T₀ ∧ ∃ s, (s, p) ∈ flowDomain (v y.1) ∧ flowOf (v y.1) s p = y.2.2 := by
+  obtain ⟨τ, c, -, -, -, -, -, huniq⟩ :=
+    exists_contMDiffAt_closedOrbit_continuation (n := 1) le_rfl hv hP hp hg hgv hnd
+  obtain ⟨σ, hlev, hπ⟩ := exists_eventually_flowOf_mem_level_and_tendsto hv hg hgv
+  have hpair : Tendsto (fun y : N × ℝ × M ↦ (y.1, y.2.2)) (𝓝 (a₀, T₀, p)) (𝓝 (a₀, p)) :=
+    (continuous_fst.prodMk continuous_snd.snd).tendsto _
+  have hproj : Tendsto (fun y : N × ℝ × M ↦ (y.1, y.2.1, flowOf (v y.1) (σ (y.1, y.2.2)) y.2.2))
+      (𝓝 (a₀, T₀, p)) (𝓝 (a₀, T₀, p)) :=
+    (continuous_fst.tendsto _).prodMk_nhds
+      ((continuous_snd.fst.tendsto _).prodMk_nhds (hπ.comp hpair))
+  have hbase : Tendsto (fun y : N × ℝ × M ↦ (y.1, T₀, p)) (𝓝 (a₀, T₀, p)) (𝓝 (a₀, T₀, p)) :=
+    (continuous_fst.tendsto _).prodMk_nhds tendsto_const_nhds
+  filter_upwards [hpair.eventually hlev, hproj.eventually huniq, hbase.eventually huniq,
+    hbase.eventually (eventually_mem_flowDomain_param hv hP)]
+    with ⟨a, t, x⟩ ⟨hσdom, hσg⟩ hu hu₀ hPa hpa hdom hper
+  dsimp only at hσdom hσg hu hu₀ hPa hpa hdom hper ⊢
+  -- The closed orbit of `p` is the continued orbit through the section, and so is the point
+  -- `x'` where the trajectory of `x` meets the section.
+  obtain ⟨hτ, hc⟩ := hu₀.1 ⟨hpa, rfl⟩
+  obtain ⟨-, hper'⟩ := flowOf_flowOf_of_flowOf_eq (hv.apply_param a) hdom hper
+  obtain ⟨ht, hx'⟩ := hu.1 ⟨hper', hσg⟩
+  have hx'p : flowOf (v a) (σ (a, x)) x = p := hx'.trans hc.symm
+  refine ⟨ht.trans hτ.symm, -σ (a, x), ?_, ?_⟩
+  · have h := neg_mem_flowDomain_flowOf (hv.apply_param a) hσdom
+    rwa [hx'p] at h
+  · have h := flowOf_neg_flowOf (hv.apply_param a) hσdom
+    rwa [hx'p] at h
+
+/-- If `x` does not return to itself at time `t` under the flow of `v a₀`, then by continuity of
+the flow, nearby points do not return to themselves at nearby times under nearby fields. -/
+private theorem eventually_flowOf_ne {t : ℝ} {x : M} (hD : (t, x) ∈ flowDomain (v a₀))
+    (hper : flowOf (v a₀) t x ≠ x) :
+    ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, (t, x)), flowOf (v z.1) z.2.1 z.2.2 ≠ z.2.2 := by
+  have hcont : ContinuousAt (fun z : N × (ℝ × M) ↦ (flowOf (v z.1) z.2.1 z.2.2, z.2.2))
+      (a₀, (t, x)) :=
+    (contMDiffAt_flowOf_param le_rfl hv hD).continuousAt.prodMk continuous_snd.snd.continuousAt
+  filter_upwards [hcont.eventually ((isClosed_diagonal (X := M)).isOpen_compl.mem_nhds
+    (mt mem_diagonal_iff.1 hper))] with z hz
+  exact fun h ↦ hz (mem_diagonal_iff.2 h)
+
+/-- **The per-point step of the persistence statements.** If the pair `y` satisfies the window
 predicate for `v a₀`, either because `y.2` does not return at time `y.1` or because its closed
 orbit is nondegenerate, then the predicate holds for `v a` at every pair near `y`, for every `a`
 near `a₀`. -/
-private theorem eventually_returnsNondegenerately {y : ℝ × M}
+theorem eventually_returnsNondegenerately {y : ℝ × M}
     (hy : ReturnsNondegenerately (v a₀) y) :
     ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, y), ReturnsNondegenerately (v z.1) z.2 := by
   obtain ⟨t, x⟩ := y
@@ -198,11 +256,7 @@ private theorem eventually_returnsNondegenerately {y : ℝ × M}
       with z hz hzg
     exact ⟨hz, fun hzper ↦ ⟨g, hzg hzper⟩⟩
   · -- Not a closed orbit of `v a₀`: by continuity of the flow, nor of the nearby fields.
-    have hcont : ContinuousAt (fun z : N × (ℝ × M) ↦ (flowOf (v z.1) z.2.1 z.2.2, z.2.2))
-        (a₀, (t, x)) :=
-      (contMDiffAt_flowOf_param le_rfl hv hD).continuousAt.prodMk continuous_snd.snd.continuousAt
-    filter_upwards [hdom, hcont.eventually ((isClosed_diagonal (X := M)).isOpen_compl.mem_nhds
-      (mt mem_diagonal_iff.1 hper))] with z hz hzper
+    filter_upwards [hdom, eventually_flowOf_ne hv hD hper] with z hz hzper
     exact ⟨hz, fun h ↦ absurd h hzper⟩
 
 variable {S : Set (ℝ × M)}
@@ -240,6 +294,39 @@ theorem isOpen_setOf_subset_flowDomain_and_forall_not_hasEigenvalue_returnDeriva
 
 variable {L : Set (TangentBundle I M)}
 
+/-- The per-point step of the statements on velocity windows. Let `y` be a pair in the flow domain
+of `v a₀` such that `v a₀ y.2` does not vanish if `y.1 = 0` and the velocity lies in the closed
+set `L`. If, when `y.1 > 0` and the velocity lies in `L`, the closed orbits of the nearby fields
+through the nearby pairs satisfy a property `Q`, then so do the closed orbits of positive return
+time with velocity in `L` through all the pairs near `y`, for all the fields near `v a₀`. -/
+private theorem eventually_velocity_mem_imp {Q : N → ℝ × M → Prop} {y : ℝ × M}
+    (hD : y ∈ flowDomain (v a₀)) (hL : IsClosed L)
+    (h0 : y.1 = 0 → (⟨y.2, v a₀ y.2⟩ : TangentBundle I M) ∈ L → v a₀ y.2 ≠ 0)
+    (hpos : 0 < y.1 → (⟨y.2, v a₀ y.2⟩ : TangentBundle I M) ∈ L →
+      ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, y), flowOf (v z.1) z.2.1 z.2.2 = z.2.2 → Q z.1 z.2) :
+    ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, y), 0 < z.2.1 → flowOf (v z.1) z.2.1 z.2.2 = z.2.2 →
+      (⟨z.2.2, v z.1 z.2.2⟩ : TangentBundle I M) ∈ L → Q z.1 z.2 := by
+  obtain ⟨t, x⟩ := y
+  by_cases hxL : (⟨x, v a₀ x⟩ : TangentBundle I M) ∈ L
+  swap
+  · -- The velocity stays outside the closed set `L`.
+    have hvel : ContinuousAt (fun z : N × (ℝ × M) ↦ (⟨z.2.2, v z.1 z.2.2⟩ : TangentBundle I M))
+        (a₀, (t, x)) :=
+      (hv.continuous.comp (continuous_fst.prodMk continuous_snd.snd)).continuousAt
+    filter_upwards [hvel.eventually (hL.isOpen_compl.mem_nhds hxL)] with z hzL
+    exact fun _ _ h ↦ absurd h hzL
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · -- Negative times stay negative.
+    filter_upwards [(continuous_snd.fst.tendsto _).eventually (gt_mem_nhds ht)] with z hzt
+    exact fun hpos ↦ absurd hzt hpos.not_gt
+  · -- At time `0` the velocity is nonzero, so short positive return times do not occur nearby.
+    filter_upwards [eventually_mem_flowDomain_param hv hD,
+      eventually_flowOf_ne_self_of_ne_zero hv (h0 rfl hxL)] with z hz hzne
+    exact fun hpos hper ↦ absurd hper (hzne hpos hz)
+  · -- Positive times: the given property of nearby closed orbits.
+    filter_upwards [hpos ht hxL] with z hz
+    exact fun _ hper _ ↦ hz hper
+
 /-- **Nondegeneracy of the closed orbits with velocity in a closed set is an open condition.** Let
 `v` be a jointly `C¹` family of vector fields, `S` a compact set of pairs `(t, x)` in the flow
 domain of `v a₀`, and `L` a closed set of tangent vectors. Suppose that whenever `x` returns to
@@ -262,29 +349,28 @@ theorem eventually_forall_velocity_mem_not_hasEigenvalue_returnDerivative
         mvfderiv I g x.2 (v a₀ x.2) ≠ 0 ∧ ¬(returnDerivative (v a₀) g x.1 x.2).HasEigenvalue 1) :
     ∀ᶠ a in 𝓝 a₀, ∀ x ∈ S, 0 < x.1 → flowOf (v a) x.1 x.2 = x.2 →
       (⟨x.2, v a x.2⟩ : TangentBundle I M) ∈ L → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x.2 ∧
-        mvfderiv I g x.2 (v a x.2) ≠ 0 ∧ ¬(returnDerivative (v a) g x.1 x.2).HasEigenvalue 1 := by
-  refine (hS.eventually_forall_of_forall_eventually (P := fun a y ↦ 0 < y.1 →
-    (⟨y.2, v a y.2⟩ : TangentBundle I M) ∈ L → ReturnsNondegenerately (v a) y) fun y hy ↦ ?_).mono
-    fun _ ha y hy hpos hper hyL ↦ (ha y hy hpos hyL).2 hper
-  obtain ⟨t, x⟩ := y
-  have hdom := eventually_mem_flowDomain_param hv (hSD hy)
-  by_cases hxL : (⟨x, v a₀ x⟩ : TangentBundle I M) ∈ L
-  swap
-  · -- The velocity stays outside the closed set `L`.
-    have hvel : ContinuousAt (fun z : N × (ℝ × M) ↦ (⟨z.2.2, v z.1 z.2.2⟩ : TangentBundle I M))
-        (a₀, (t, x)) :=
-      (hv.continuous.comp (continuous_fst.prodMk continuous_snd.snd)).continuousAt
-    filter_upwards [hvel.eventually (hL.isOpen_compl.mem_nhds hxL)] with z hzL
-    exact fun _ h ↦ absurd h hzL
-  rcases lt_trichotomy t 0 with ht | rfl | ht
-  · -- Negative times stay negative.
-    filter_upwards [(continuous_snd.fst.tendsto _).eventually (gt_mem_nhds ht)] with z hzt
-    exact fun hpos ↦ absurd hzt hpos.not_gt
-  · -- At time `0` the velocity is nonzero, so short positive return times do not occur nearby.
-    filter_upwards [hdom, eventually_flowOf_ne_self_of_ne_zero hv (h0 _ hy rfl hxL)] with z hz hzne
-    exact fun hpos _ ↦ ⟨hz, fun hper ↦ absurd hper (hzne hpos hz)⟩
-  · -- Positive times: the per-point persistence step.
-    exact (eventually_returnsNondegenerately hv
-      ⟨hSD hy, fun hper ↦ hnd _ hy ht hper hxL⟩).mono fun _ hz _ _ ↦ hz
+        mvfderiv I g x.2 (v a x.2) ≠ 0 ∧ ¬(returnDerivative (v a) g x.1 x.2).HasEigenvalue 1 :=
+  hS.eventually_forall_of_forall_eventually fun y hy ↦
+    eventually_velocity_mem_imp hv (Q := fun a y ↦ ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g y.2 ∧
+      mvfderiv I g y.2 (v a y.2) ≠ 0 ∧ ¬(returnDerivative (v a) g y.1 y.2).HasEigenvalue 1)
+      (hSD hy) hL (h0 y hy) fun ht hyL ↦ (eventually_returnsNondegenerately hv
+        ⟨hSD hy, fun hper ↦ hnd y hy ht hper hyL⟩).mono fun _ hz ↦ hz.2
+
+/-- **No closed orbits with velocity in a closed set is an open condition.** Let `v` be a jointly
+`C¹` family of vector fields, `S` a compact set of pairs `(t, x)` in the flow domain of `v a₀` and
+`L` a closed set of tangent vectors. Suppose that no point `x` returns to itself under the flow of
+`v a₀` at a positive time `t` with `(t, x) ∈ S` and velocity `v a₀ x ∈ L`, and that no pair
+`(0, x) ∈ S` has a zero velocity lying in `L`. Then the same holds for every parameter `a` near
+`a₀`. -/
+theorem eventually_forall_velocity_mem_flowOf_ne
+    (hS : IsCompact S) (hSD : S ⊆ flowDomain (v a₀)) (hL : IsClosed L)
+    (h0 : ∀ x ∈ S, x.1 = 0 → (⟨x.2, v a₀ x.2⟩ : TangentBundle I M) ∈ L → v a₀ x.2 ≠ 0)
+    (hno : ∀ x ∈ S, 0 < x.1 → flowOf (v a₀) x.1 x.2 = x.2 →
+      (⟨x.2, v a₀ x.2⟩ : TangentBundle I M) ∉ L) :
+    ∀ᶠ a in 𝓝 a₀, ∀ x ∈ S, 0 < x.1 → flowOf (v a) x.1 x.2 = x.2 →
+      (⟨x.2, v a x.2⟩ : TangentBundle I M) ∉ L :=
+  hS.eventually_forall_of_forall_eventually fun y hy ↦
+    eventually_velocity_mem_imp hv (Q := fun _ _ ↦ False) (hSD hy) hL (h0 y hy) fun ht hyL ↦
+      (eventually_flowOf_ne hv (hSD hy) fun hper ↦ hno y hy ht hper hyL).mono fun _ hz h ↦ hz h
 
 end TauCeti
