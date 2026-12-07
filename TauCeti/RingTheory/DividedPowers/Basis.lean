@@ -40,6 +40,7 @@ construction. The Cartan factor is instead built from the binomial polynomials `
   expansion in divided powers for elements of the integral lattice.
 * `TauCeti.dividedPowerPolynomialBasis`: the rational basis `X ^ n / n!` of `ℚ[X]`, used for
   the outer factors of the rank-one Kostant PBW basis.
+* `TauCeti.linearIndependent_int_dividedPower_X`: the `X ^ n / n!` are integrally independent.
 
 ## References
 
@@ -238,5 +239,13 @@ theorem dividedPowerPolynomialBasis_apply (n : ℕ) :
     dividedPowerPolynomialBasis n = dividedPower n (X : ℚ[X]) := by
   simpa [dividedPowerPolynomialBasis, Module.Basis.unitsSMul_apply, coe_basisMonomials,
     ← C_mul_X_pow_eq_monomial] using invFactorialUnit_smul_pow (X : ℚ[X]) n
+
+/-- The rational polynomials `X ^ n / n!` are linearly independent over `ℤ`, so they form a
+`ℤ`-basis of the integral lattice they span. -/
+theorem linearIndependent_int_dividedPower_X :
+    LinearIndependent ℤ (fun n ↦ dividedPower n (X : ℚ[X])) := by
+  have h := dividedPowerPolynomialBasis.linearIndependent
+  simp only [funext dividedPowerPolynomialBasis_apply] at h
+  exact h.restrict_scalars (smul_left_injective ℤ one_ne_zero)
 
 end TauCeti
