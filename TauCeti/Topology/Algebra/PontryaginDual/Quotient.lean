@@ -46,9 +46,9 @@ def quotientEquivAnnihilator (H : Subgroup G) [H.Normal] :
   invFun χ := ContinuousMonoidHom.quotientLift χ.val H fun x hx ↦
     MonoidHom.mem_ker.mpr (Subgroup.mem_pontryaginAnnihilator.mp χ.property x hx)
   left_inv χ := by
-    simpa only [Subgroup.quotientContinuousMonoidHomEquiv_symm_apply,
-      Subgroup.quotientContinuousMonoidHomEquiv_apply_coe] using
-      (Subgroup.quotientContinuousMonoidHomEquiv (H := Circle) H).left_inv χ
+    refine (ContinuousMonoidHom.quotientLift_unique _ H _ χ ?_).symm
+    intro x
+    simp only [map_apply, Subgroup.quotientMkContinuousMonoidHom_apply]
   right_inv χ := by
     apply Subtype.ext
     exact ContinuousMonoidHom.quotientLift_comp_quotientMk χ.val H _
