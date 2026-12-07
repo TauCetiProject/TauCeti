@@ -13,6 +13,7 @@ import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 
 /-!
 # Positive Appell–Humbert data have nonzero theta functions
@@ -41,6 +42,9 @@ constant coefficient is `1`; so it is not identically zero.
 * `TauCeti.AppellHumbertData.poincareSeries_mem_thetaSpace`: `P_ξ` is a theta function.
 * `TauCeti.AppellHumbertData.IsPositive.exists_mem_thetaSpace_ne_zero`: a positive datum has a
   nonzero theta function.
+* `TauCeti.AppellHumbertData.torusChar`: the character `x ↦ exp (2πi E (l, x))` of `V ⧸ L` for
+  `l ∈ L`; for a positive datum it is trivial only for `l = 0`
+  (`TauCeti.AppellHumbertData.IsPositive.torusChar_eq_one_iff`).
 
 ## Provenance
 
@@ -71,6 +75,46 @@ namespace TauCeti.AppellHumbertData
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule ℤ V}
   (D : AppellHumbertData L)
+
+/-! ### Characters of the torus -/
+
+/-- For `l ∈ L`, the character `x ↦ exp (2πi E (l, x))` of the torus `V ⧸ L`; it is well defined
+because `E` is integral on `L`. -/
+noncomputable def torusChar (l : L) : AddChar (V ⧸ L.toAddSubgroup) Circle where
+  toFun := QuotientAddGroup.liftPeriodic _ (fun x ↦ Circle.exp (2 * π * D.riemannForm l x))
+    fun x m hm ↦ by
+      rw [map_add, mul_add, Circle.exp_add, D.circleExp_two_pi_mul_riemannForm_eq_one l ⟨m, hm⟩,
+        mul_one]
+  map_zero_eq_one' := by
+    rw [← QuotientAddGroup.mk_zero, QuotientAddGroup.liftPeriodic_mk]
+    simp
+  map_add_eq_mul' p q := by
+    induction p using QuotientAddGroup.induction_on with | H x => ?_
+    induction q using QuotientAddGroup.induction_on with | H y => ?_
+    simp only [← QuotientAddGroup.mk_add, QuotientAddGroup.liftPeriodic_mk, map_add, mul_add,
+      Circle.exp_add]
+
+@[simp]
+theorem torusChar_mk (l : L) (x : V) :
+    D.torusChar l x = Circle.exp (2 * π * D.riemannForm l x) :=
+  QuotientAddGroup.liftPeriodic_mk _ _ _ x
+
+/-- For a positive datum, the character `D.torusChar l` is trivial only for `l = 0`: otherwise it
+takes the value `-1` at a point `g` with `E (l, g) = 1 / 2`. -/
+theorem IsPositive.torusChar_eq_one_iff (hD : D.IsPositive) {l : L} :
+    D.torusChar l = 1 ↔ l = 0 := by
+  refine ⟨fun hl ↦ ?_, by rintro rfl; ext q; induction q using QuotientAddGroup.induction_on; simp⟩
+  by_contra hl0
+  obtain ⟨v, hv⟩ : ∃ v, D.riemannForm l v ≠ 0 := by
+    by_contra! hzero
+    exact hl0 (Subtype.ext (hD.nondegenerate.1 _ hzero))
+  have hg : 2 * π * D.riemannForm l ((2 * D.riemannForm l v)⁻¹ • v) = π := by
+    rw [map_smul, smul_eq_mul]
+    field_simp
+  have h1 := congrArg (fun χ : AddChar (V ⧸ L.toAddSubgroup) Circle ↦
+    (χ ((2 * D.riemannForm l v)⁻¹ • v : V) : ℂ)) hl
+  simp only [torusChar_mk, one_apply, Circle.coe_one, Circle.coe_exp, hg, exp_pi_mul_I] at h1
+  norm_num at h1
 
 /-! ### Poincaré series -/
 

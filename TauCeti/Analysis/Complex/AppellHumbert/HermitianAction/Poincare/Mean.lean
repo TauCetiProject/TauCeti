@@ -13,6 +13,7 @@ import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.Quotient
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Integrable
 import TauCeti.LinearAlgebra.FiniteBilinearModule.GaussSum.QuadraticExp
+import TauCeti.MeasureTheory.Integral.AddChar
 import TauCeti.MeasureTheory.Measure.Haar.Quotient
 
 /-!
@@ -238,46 +239,23 @@ theorem integral_poincareKernel_self [FiniteDimensional ℂ V] [DiscreteTopology
     (hΦ : ∀ x : V, Φ x = h.poincareKernel x x) :
     ∫ q, Φ q ∂ν = 1 := by
   set D := h.appellHumbertData
-  -- the character `x ↦ exp (2πi E (l, x))` is `L`-periodic, so it descends to `ψ l` on `V ⧸ L`
-  let e (l : L) (x : V) : Circle := Circle.exp (2 * π * D.riemannForm l x)
-  have he_add (l : L) (x y : V) : e l (x + y) = e l x * e l y := by
-    simp only [e, map_add, mul_add, Circle.exp_add]
-  let ψ (l : L) (q : V ⧸ L.toAddSubgroup) : Circle := Quotient.liftOn' q (e l) fun x y hxy ↦ by
-    obtain ⟨m, hm⟩ : ∃ m : L, y = x + m := ⟨⟨_, QuotientAddGroup.leftRel_apply.mp hxy⟩, by simp⟩
-    rw [hm, he_add, show e l m = 1 from D.circleExp_two_pi_mul_riemannForm_eq_one l m, mul_one]
-  have hψ_meas (l : L) : Measurable fun q ↦ (ψ l q : ℂ) :=
-    measurable_from_quotient.2 (by fun_prop : Continuous fun x : V ↦ (e l x : ℂ)).measurable
-  -- a nontrivial character changes sign under translation by `y` with `E (l, y) = 1 / 2`
-  have hψ_int (l : L) (hl : l ≠ 0) : ∫ q, (ψ l q : ℂ) ∂ν = 0 := by
-    obtain ⟨v, hv⟩ : ∃ v, D.riemannForm l v ≠ 0 := by
-      by_contra! hzero
-      exact hl (Subtype.ext (h.isPositive.nondegenerate.1 _ hzero))
-    set g : V := (2 * D.riemannForm l v)⁻¹ • v
-    have hg : (e l g : ℂ) = -1 := by
-      have hy : 2 * π * D.riemannForm l g = π := by
-        rw [map_smul, smul_eq_mul]
-        field_simp
-      rw [Circle.coe_exp, hy, exp_pi_mul_I]
-    refine integral_eq_zero_of_add_left_eq_neg (g := (g : V ⧸ L.toAddSubgroup)) fun q ↦ ?_
-    induction q using QuotientAddGroup.induction_on with | H x => ?_
-    rw [← QuotientAddGroup.mk_add]
-    change (e l (g + x) : ℂ) = -(e l x : ℂ) -- `ψ l` is `e l` on classes, by `Quotient.liftOn'`
-    rw [he_add, Circle.coe_mul, hg, neg_one_mul]
-  -- `Φ` is the Fourier series with coefficients `a l = χ (l)⁻¹ exp (-B (l, l) / 2)`
+  -- `Φ` is the Fourier series with coefficients `a l = χ (l)⁻¹ exp (-B (l, l) / 2)` in the
+  -- characters `D.torusChar l` of `V ⧸ L`
   let a (l : L) : ℂ := (D.semichar l : ℂ)⁻¹ * exp (-(B l l / 2))
-  have hΦ_eq (q : V ⧸ L.toAddSubgroup) : Φ q = ∑' l, a l * ψ l q := by
-    induction q using QuotientAddGroup.induction_on with
-    | H x => exact (hΦ x).trans (h.poincareKernel_self_eq_tsum x)
-  have hint (l : L) : Integrable (fun q ↦ a l * ψ l q) ν :=
-    .of_bound ((hψ_meas l).const_mul _).aestronglyMeasurable ‖a l‖ (.of_forall fun q ↦ by simp)
-  -- `L` is discrete in a second countable space, hence countable
-  have : Countable L := TopologicalSpace.separableSpace_iff_countable.mp inferInstance
-  have hψ_zero (q : V ⧸ L.toAddSubgroup) : ψ 0 q = 1 := by
-    induction q using QuotientAddGroup.induction_on with | H x => simp [ψ, e]
+  have hΦ_eq (q : V ⧸ L.toAddSubgroup) : Φ q = ∑' l, (D.torusChar l q : ℂ) • a l := by
+    induction q using QuotientAddGroup.induction_on with | H x => ?_
+    rw [hΦ, h.poincareKernel_self_eq_tsum]
+    exact tsum_congr fun l ↦ by rw [AppellHumbertData.torusChar_mk, smul_eq_mul, mul_comm]
+  have hmeas (l : L) : AEStronglyMeasurable (fun q ↦ (D.torusChar l q : ℂ)) ν := by
+    have hcont : Continuous fun x : V ↦ (Circle.exp (2 * π * D.riemannForm l x) : ℂ) := by fun_prop
+    exact (measurable_from_quotient.2 (by simpa [Function.comp_def] using hcont.measurable))
+      |>.aestronglyMeasurable
+  -- only the trivial character `l = 0` survives integration
   simp_rw [hΦ_eq]
-  rw [← integral_tsum_of_summable_integral_norm hint (by
-      simpa [a, D, integral_const] using h.isPositive.summable_norm_semichar_inv_mul_exp),
-    tsum_eq_single 0 fun l hl ↦ by rw [integral_const_mul, hψ_int l hl, mul_zero]]
-  simp [a, hψ_zero]
+  rw [← AddChar.tsum_eq_integral_tsum_smul ν hmeas
+    (by simpa [a, D] using h.isPositive.summable_norm_semichar_inv_mul_exp)
+    (fun l ↦ (h.isPositive.torusChar_eq_one_iff).trans Set.mem_singleton_iff.symm),
+    tsum_singleton]
+  simp [a]
 
 end TauCeti.IsHermitianAction
