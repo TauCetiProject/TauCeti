@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Incidence
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Map
 public import TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Evaluation
 
 import TauCeti.LinearAlgebra.Projectivization.OnePoint
@@ -43,9 +44,20 @@ scalar, which does not change the map `[x] ↦ [A x]`.
 So every three-pointed genus-zero stable map in the class `L` with marks of distinct images
 determines a unique point of the space of marked lines, and the evaluation of the stable map at its
 marks is the evaluation `TauCeti.markedLineEval` at that point, the map whose transversality to
-`H × {p} × {q}` is `TauCeti.range_mfderiv_markedLineEval_sup_eq_top`. The converse, that every
-point of the space of marked lines comes from such a stable map, and the compactification by the
-stable maps with contracted components are not treated here.
+`H × {p} × {q}` is `TauCeti.range_mfderiv_markedLineEval_sup_eq_top`.
+
+Conversely, every point `[A]` of the space of marked lines comes from such a stable map: the line
+`[x] ↦ [A x]` (`TauCeti.ComplexProjectiveSpace.line`) on the Riemann sphere with a single component
+and no node, marked at `0`, `1` and `∞`, is holomorphic, in the class of any line, nonconstant, and
+separates its marks, and `[A]` is the point attached to it, with the Möbius transformation `1`
+(`TauCeti.ComplexProjectiveSpace.exists_normalizationClass_eq_and_markedLineEval_eq`). So the
+assignment of a point of the space of marked lines to each such stable map is onto. In
+particular, for a hyperplane `H` and two points `p ≠ q` off `H`, the marked line through `p` and `q`
+is such a stable map sending its marks into `H`, to `p` and to `q`
+(`TauCeti.ComplexProjectiveSpace.exists_normalizationClass_eq_and_mem_and_eq_and_eq`), and by
+`TauCeti.ComplexProjectiveSpace.exists_eq_map_markedLine_of_normalizationClass_eq` every such stable
+map is this marked line, up to a Möbius reparametrization of its single component. The
+compactification by the stable maps with contracted components is not treated here.
 
 ## Main results
 
@@ -54,6 +66,11 @@ stable maps with contracted components are not treated here.
 * `TauCeti.ComplexProjectiveSpace.existsUnique_mem_markedLineSpace_of_normalizationClass_eq`: a
   three-pointed stable map in the line class whose marks have distinct images is the marked line
   of exactly one point of the space of marked lines.
+* `TauCeti.ComplexProjectiveSpace.exists_normalizationClass_eq_and_markedLineEval_eq`: every point
+  of the space of marked lines is the marked line of a three-pointed stable map in the line class.
+* `TauCeti.ComplexProjectiveSpace.exists_normalizationClass_eq_and_mem_and_eq_and_eq`: the marked
+  line through two points off a hyperplane is a three-pointed stable map in the line class through
+  the hyperplane and the two points.
 
 ## References
 
@@ -163,5 +180,115 @@ theorem existsUnique_mem_markedLineSpace_of_normalizationClass_eq {m : Marking d
   rintro y ⟨hy, i₁, g₁, hline₁, h₀, h₁, h₂⟩
   exact injOn_markedLineEval hy hx ((markedLineEval_eq_of_forall_eq_map e hy hline₁ h₀ h₁ h₂).trans
     (markedLineEval_eq_of_forall_eq_map e hx hlineₓ hm₀ hm₁ hm₂).symm)
+
+/-! ### Marked lines are three-pointed stable maps -/
+
+section MarkedLine
+
+variable {A B : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ}
+
+/-- The Riemann sphere, as a nodal curve with a single component and no node, marked at `0`, `1`
+and `∞`. -/
+private def riemannSphereMarking : Marking (default : FlagPairData Unit Empty fun _ ↦ OnePoint ℂ)
+    (Fin 3) where
+  point := ![⟨(), (0 : ℂ)⟩, ⟨(), (1 : ℂ)⟩, ⟨(), OnePoint.infty⟩]
+  point_injective := by
+    intro l l' h
+    fin_cases l <;> fin_cases l' <;> simp_all
+  point_notMem_flagPointSet _ := by simp
+
+/-- The line of `A` on the Riemann sphere with one component has the class of the line of any
+`B`. -/
+private theorem normalizationClass_sigma_line (hA : Injective A) (hB : Injective B) :
+    normalizationClass (ContinuousMap.sigma fun _ : Unit ↦ line A hA) =
+      (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass Complex.finrank_real_complex
+        (line B hB) :=
+  normalizationClass_eq_of_eq_map (fun _ ↦ Diffeomorph.refl 𝓘(ℂ, ℂ) (OnePoint ℂ) 1) (i₀ := ())
+    hA hB (homeomorphProjectivization_line hA) (fun j hj ↦ absurd (Subsingleton.elim j ()) hj)
+    (homeomorphProjectivization_line hB)
+
+/-- **Every marked line is a three-pointed stable map in the line class.** Let `[A]` be a point of
+the space of marked lines `TauCeti.markedLineSpace ℂ (n + 1)`. Then the line `[x] ↦ [A x]`, on the
+Riemann sphere with a single component and no node, marked at `0`, `1` and `∞`, is a genus-zero
+stable map to `CPⁿ⁺¹` in the class of any line `B`: it is holomorphic, its class is that of the line
+of `B`, its Serre graph is a tree, it satisfies the stability condition (it is constant on no
+component), and its marks have pairwise distinct images. The evaluation of marked lines sends
+`[A]` to the images of the marks. This is the converse of
+`TauCeti.ComplexProjectiveSpace.existsUnique_mem_markedLineSpace_of_normalizationClass_eq`: `[A]` is
+the point which that theorem attaches to this stable map, with the Möbius transformation `1`. -/
+theorem exists_normalizationClass_eq_and_markedLineEval_eq
+    {x : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ)} (hx : x ∈ markedLineSpace ℂ (n + 1))
+    (hB : Injective B) :
+    ∃ (d : FlagPairData Unit Empty fun _ ↦ OnePoint ℂ) (m : Marking d (Fin 3))
+      (w : C((Σ _ : Unit, OnePoint ℂ), ComplexProjectiveSpace (n + 1))),
+      (∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) fun z : OnePoint ℂ ↦ w ⟨i, z⟩) ∧
+      normalizationClass w = (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex (line B hB) ∧
+      (serreGraph d).IsTree ∧
+      (∀ i, (∀ z z' : OnePoint ℂ, w ⟨i, z⟩ = w ⟨i, z'⟩) → 2 < (m.specialPoints i).encard) ∧
+      Injective (w ∘ m.point) ∧
+      (∀ z, homeomorphProjectivization (n + 1) (w ⟨(), z⟩) =
+        Projectivization.map (markedLineCoords ℂ (n + 1) x.rep) ((mem_markedLineSpace_iff x).1 hx)
+          (OnePoint.equivProjectivization ℂ z)) ∧
+      m.point 0 = ⟨(), (0 : ℂ)⟩ ∧ m.point 1 = ⟨(), (1 : ℂ)⟩ ∧ m.point 2 = ⟨(), OnePoint.infty⟩ ∧
+      markedLineEval ℂ (n + 1) x =
+        (homeomorphProjectivization (n + 1) (w (m.point 0)),
+          homeomorphProjectivization (n + 1) (w (m.point 1)),
+          homeomorphProjectivization (n + 1) (w (m.point 2))) := by
+  have hA := (mem_markedLineSpace_iff x).1 hx
+  set w := ContinuousMap.sigma fun _ : Unit ↦ line _ hA
+  have hline (z : OnePoint ℂ) : homeomorphProjectivization (n + 1) (w ⟨(), z⟩) =
+      Projectivization.map _ hA (OnePoint.equivProjectivization ℂ z) :=
+    homeomorphProjectivization_line hA z
+  -- The line is injective, so it is constant on no component and separates the marks.
+  have hinj : Injective (w ∘ riemannSphereMarking.point) :=
+    (injective_line hA).comp fun l l' h ↦ riemannSphereMarking.point_injective
+      (Sigma.ext rfl (heq_of_eq h))
+  refine ⟨_, riemannSphereMarking, w, fun _ ↦ mdifferentiable_line hA,
+    normalizationClass_sigma_line hA hB,
+    isTree_serreGraph_iff_of_isEmpty.2 ⟨inferInstance, inferInstance⟩,
+    fun _ hc ↦ (OnePoint.coe_ne_infty (0 : ℂ) (injective_line hA (hc (0 : ℂ) OnePoint.infty))).elim,
+    hinj, hline, rfl, rfl, rfl, ?_⟩
+  exact markedLineEval_eq_of_forall_eq_map (fun _ ↦ Diffeomorph.refl 𝓘(ℂ, ℂ) (OnePoint ℂ) 1) hx
+    (g := 1) (fun z ↦ by rw [one_smul]; exact hline z) (by rw [one_smul]; rfl)
+    (by rw [one_smul]; rfl) (by rw [one_smul]; rfl)
+
+/-- **A stable map in the line class through a hyperplane and two points.** Let `H = ℙ(ker φ)` be a
+hyperplane of `CPⁿ⁺¹` and `p ≠ q` two points off `H`. Then the line through `p` and `q`, on the
+Riemann sphere with a single component and no node, marked at its point on `H`, at `p` and at `q`,
+is a genus-zero stable map in the class of any line `B` which sends its three marks into `H`, to `p`
+and to `q`. This is the existence counterpart of
+`TauCeti.ComplexProjectiveSpace.exists_eq_map_markedLine_of_normalizationClass_eq`, by which every
+such stable map is this marked line, up to a Möbius reparametrization of its single component. -/
+theorem exists_normalizationClass_eq_and_mem_and_eq_and_eq
+    {φ : Module.Dual ℂ (Fin (n + 2) → ℂ)} {p q : ℙ ℂ (Fin (n + 2) → ℂ)} (hpq : p ≠ q)
+    (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization)
+    (hB : Injective B) :
+    ∃ (d : FlagPairData Unit Empty fun _ ↦ OnePoint ℂ) (m : Marking d (Fin 3))
+      (w : C((Σ _ : Unit, OnePoint ℂ), ComplexProjectiveSpace (n + 1))),
+      (∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) fun z : OnePoint ℂ ↦ w ⟨i, z⟩) ∧
+      normalizationClass w = (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex (line B hB) ∧
+      (serreGraph d).IsTree ∧
+      (∀ i, (∀ z z' : OnePoint ℂ, w ⟨i, z⟩ = w ⟨i, z'⟩) → 2 < (m.specialPoints i).encard) ∧
+      homeomorphProjectivization (n + 1) (w (m.point 0)) ∈ (LinearMap.ker φ).projectivization ∧
+      homeomorphProjectivization (n + 1) (w (m.point 1)) = p ∧
+      homeomorphProjectivization (n + 1) (w (m.point 2)) = q := by
+  -- The homogeneous coordinates of the marked line through `p` and `q` give a point of the space of
+  -- marked lines, the only one which the evaluation sends into `H × {p} × {q}`.
+  set v₀ := (markedLineCoords ℂ (n + 1)).symm (markedLine φ p.rep q.rep)
+  have h₀ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ p.rep q.rep :=
+    LinearEquiv.apply_symm_apply _ _
+  have hv₀ : v₀ ≠ 0 := (LinearEquiv.map_ne_zero_iff _).2
+    (LinearMap.ne_zero_of_injective (markedLine_rep_injective hpq hp hq))
+  have hmem := (markedLineSpace_inter_preimage_markedLineEval hpq hp hq hv₀ h₀).ge rfl
+  obtain ⟨d, m, w, hw, hclass, hT, hstab, -, -, -, -, -, heval⟩ :=
+    exists_normalizationClass_eq_and_markedLineEval_eq hmem.1 hB
+  have hev := hmem.2
+  rw [Set.mem_preimage, heval] at hev
+  obtain ⟨h₀, h₁, h₂⟩ := hev
+  exact ⟨d, m, w, hw, hclass, hT, hstab, h₀, h₁, h₂⟩
+
+end MarkedLine
 
 end TauCeti.ComplexProjectiveSpace
