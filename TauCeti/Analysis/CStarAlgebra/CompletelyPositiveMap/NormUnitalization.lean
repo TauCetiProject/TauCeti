@@ -346,7 +346,7 @@ theorem exists_unital_normalizedTrace_sub_le [DecidableEq n] {δ η : ℝ}
   refine ⟨_, ψ, hψ1, fun a ↦ ?_, hdefect⟩
   have hδ0 : 0 ≤ δ := (norm_nonneg _).trans hδ
   have hψa : ‖normalizedTrace (ψ a)‖ ≤ ‖a‖ := (norm_normalizedTrace_le_norm _).trans
-    (CompletelyPositiveMapClass.norm_map_le_of_map_one_eq_one ψ hψ1 a)
+    (CompletelyPositiveMapClass.norm_map_le_of_map_one ψ hψ1 a)
   have hφQ : ‖φ 1 - roundProjection (φ 1)‖ ≤ 2 * δ :=
     norm_sub_roundProjection_le (IsSelfAdjoint.of_nonneg (map_nonneg φ zero_le_one)) hδ
       (by linarith)

@@ -106,7 +106,7 @@ theorem isAmenableTrace_iff_exists_unital (hτ : τ 1 = 1) : τ.IsAmenableTrace 
           nlinarith [mul_nonneg (mul_nonneg hM.le hM.le) (Real.sqrt_nonneg η)]
         _ < ε := hηε
   · obtain ⟨k, φ, hφ1, hmul, htr⟩ := h F ε hε
-    exact ⟨k, φ, CompletelyPositiveMapClass.norm_map_le_of_map_one_eq_one φ hφ1, hmul, htr⟩
+    exact ⟨k, φ, CompletelyPositiveMapClass.norm_map_le_of_map_one φ hφ1, hmul, htr⟩
 
 /-- **Unital approximants of uniform amenable traces.** If `τ(1) = 1`, then `τ` is uniform
 amenable exactly when for every finite `F ⊆ A` and `ε > 0` some unital completely positive
@@ -141,7 +141,7 @@ theorem isUniformAmenableTrace_iff_exists_unital (hτ : τ 1 = 1) : τ.IsUniform
           gcongr
           nlinarith [Real.sqrt_nonneg η, mul_nonneg (mul_nonneg hM.le hM.le) (Real.sqrt_nonneg η)]
   · obtain ⟨k, φ, hφ1, hmul, htr⟩ := h F ε hε
-    exact ⟨k, φ, CompletelyPositiveMapClass.norm_map_le_of_map_one_eq_one φ hφ1, hmul, htr⟩
+    exact ⟨k, φ, CompletelyPositiveMapClass.norm_map_le_of_map_one φ hφ1, hmul, htr⟩
 
 /-- **Unital approximants of quasidiagonal traces.** If `τ(1) = 1`, then `τ` is quasidiagonal
 exactly when for every finite `F ⊆ A` and `ε > 0` some unital completely positive `φ : A → M_k`
@@ -185,6 +185,6 @@ theorem isQuasidiagonalTrace_iff_exists_unital (hτ : τ 1 = 1) : τ.IsQuasidiag
           nlinarith [mul_nonneg hM.le hM.le, mul_nonneg hM.le (Real.sqrt_nonneg η)]
         _ < ε := hηε
   · obtain ⟨k, φ, hφ1, hmul, htr⟩ := h F ε hε
-    exact ⟨k, φ, CompletelyPositiveMapClass.norm_map_le_of_map_one_eq_one φ hφ1, hmul, htr⟩
+    exact ⟨k, φ, CompletelyPositiveMapClass.norm_map_le_of_map_one φ hφ1, hmul, htr⟩
 
 end PositiveContinuousLinearMap
