@@ -134,15 +134,13 @@ private theorem image_setOf_two_le_and (R : ℝ × ℝ → Prop) :
   · rintro ⟨⟨⟨q, hq, rfl⟩, r, hr, rfl⟩, hR⟩
     exact ⟨q, r, ⟨hq, hr, hR⟩, rfl, rfl⟩
 
-/-- Among the pairs with `2 ≤ q, r`, the pair `(2, ∞)` is the one with reciprocals `(1/2, 0)`. -/
-private theorem eq_two_top_iff {q r : ℝ≥0∞} (hq : 2 ≤ q) (hr : 2 ≤ r) :
+/-- Among the pairs with `2 ≤ r`, the pair `(2, ∞)` is the one with reciprocals `(1/2, 0)`. -/
+private theorem eq_two_top_iff {q r : ℝ≥0∞} (hr : 2 ≤ r) :
     (q, r) = (2, ∞) ↔ ((q⁻¹).toReal, (r⁻¹).toReal) = ((2 : ℝ)⁻¹, 0) := by
   simp only [Prod.mk.injEq]
-  refine and_congr ⟨by rintro rfl; simp, fun h ↦ ?_⟩
+  exact and_congr
+    (by simpa using (ENNReal.toReal_inv_eq_inv_natCast_iff (r := q) (n := 2) two_ne_zero).symm)
     (ENNReal.toReal_inv_eq_zero_iff (two_pos.trans_le hr).ne').symm
-  have h' : (q⁻¹).toReal = ((2 : ℝ≥0∞)⁻¹).toReal := by simpa using h
-  rwa [ENNReal.toReal_eq_toReal_iff' (ENNReal.inv_ne_top.2 (two_pos.trans_le hq).ne') (by simp),
-    inv_inj] at h'
 
 /-- **The `σ`-admissible region.** For every real `σ`, the reciprocals `(1 / q, 1 / r)` of the
 `σ`-admissible pairs are the points of the square `[0, 1/2]²` on or below the line
@@ -156,8 +154,8 @@ theorem image_strichartzAdmissiblePairs (σ : ℝ) :
   congr 1
   ext ⟨q, r⟩
   simp only [mem_strichartzAdmissiblePairs, mem_ofPred_eq]
-  refine and_congr_right fun hq ↦ and_congr_right fun hr ↦ ?_
-  rw [eq_two_top_iff hq hr]
+  refine and_congr_right fun _ ↦ and_congr_right fun hr ↦ ?_
+  rw [eq_two_top_iff hr]
 
 /-- **The sharp `σ`-admissible line.** For every real `σ`, the reciprocals `(1 / q, 1 / r)` of the
 sharp `σ`-admissible pairs are the points of the square `[0, 1/2]²` on the line
@@ -173,9 +171,9 @@ theorem image_sharpStrichartzAdmissiblePairs (σ : ℝ) :
   simp only [mem_sharpStrichartzAdmissiblePairs, mem_strichartzAdmissiblePairs, mem_ofPred_eq]
   constructor
   · rintro ⟨⟨hq, hr, -, hne⟩, heq⟩
-    exact ⟨hq, hr, heq, by rwa [← eq_two_top_iff hq hr]⟩
+    exact ⟨hq, hr, heq, by rwa [← eq_two_top_iff hr]⟩
   · rintro ⟨hq, hr, heq, hne⟩
-    exact ⟨⟨hq, hr, heq.le, by rwa [eq_two_top_iff hq hr]⟩, heq⟩
+    exact ⟨⟨hq, hr, heq.le, by rwa [eq_two_top_iff hr]⟩, heq⟩
 
 /-! ### The geometry of the square cut by the line -/
 
