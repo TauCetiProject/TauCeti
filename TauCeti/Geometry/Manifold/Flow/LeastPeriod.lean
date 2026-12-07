@@ -69,12 +69,10 @@ theorem flowOf_flowOf_eq_flowOf_add_of_flowOf_eq (hP : (T, p) ∈ flowDomain v)
 
 /-- **The trajectory of a closed orbit is continuous.** If `p` returns to itself at a nonzero
 time, its trajectory `t ↦ flowOf v t p` is continuous on all of `ℝ`. -/
-theorem continuous_flowOf_of_flowOf_eq [CompleteSpace E] (hP : (T, p) ∈ flowDomain v)
-    (hp : flowOf v T p = p) (hT : T ≠ 0) : Continuous fun t ↦ flowOf v t p := by
-  have hdom := mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hp hT
-  exact continuous_iff_continuousAt.2 fun t ↦
-    (mdifferentiableAt_flowOf_prod hv (hdom t)).continuousAt.comp (f := fun s : ℝ ↦ (s, p))
-      (continuous_id.prodMk continuous_const).continuousAt
+theorem continuous_flowOf_of_flowOf_eq (hP : (T, p) ∈ flowDomain v)
+    (hp : flowOf v T p = p) (hT : T ≠ 0) : Continuous fun t ↦ flowOf v t p :=
+  continuousOn_univ.1 ((isMIntegralCurveOn_flowOf hv p).continuousOn.mono fun t _ ↦
+    mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hp hT t)
 
 /-- **The returns of a point of an orbit are returns of the orbit.** If `p` returns to itself at
 a nonzero time, every return of a point `flowOf v s p` of its trajectory to itself at time `t` is a

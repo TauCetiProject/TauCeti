@@ -64,10 +64,12 @@ compact window `[ε, A] × K`. There they are finitely many, each with a least p
 (`TauCeti.exists_finset_forall_flowOf_eq_of_isCompact`), and the previous step applies to them
 (`TauCeti.exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul_of_isCompact`).
 The perturbed field keeps these orbits, and makes all their covers up to any period `B`
-nondegenerate, which the hypothesis does not give beyond the period `A`. In the induction of the
-Kupka–Smale theorem on the period bound, this is the step that treats the covers of the orbits
-already known to be nondegenerate, before the remaining closed orbits, of least period, are treated
-by `TauCeti.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact`.
+nondegenerate, which the hypothesis does not give beyond the period `A`, together with every
+closed orbit of period at most `B` passing near the points of `K` on these orbits. In the
+induction of the Kupka–Smale theorem on the period bound, this is the step that treats the covers
+of the orbits already known to be nondegenerate, before the remaining closed orbits, of least
+period, are treated by
+`TauCeti.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact`.
 
 ## Main results
 
@@ -79,8 +81,8 @@ by `TauCeti.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact
   same for finitely many distinct closed orbits at once, near every point of each orbit.
 * `TauCeti.exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul_of_isCompact`:
   if the closed orbits through a compact set `K` of period at most `A` are nondegenerate, a single
-  generic dilation keeps them and makes the closed orbits of period at most `B` near them
-  nondegenerate, for every `B`.
+  generic dilation keeps them and makes the closed orbits of period at most `B` near the points of
+  `K` on them nondegenerate, for every `B`.
 
 ## References
 
@@ -138,7 +140,7 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
   rw [returnDerivative_natCast_mul hV hP hp hg hgV hk, ← hret]
   exact hpow k hk
 
-omit [IsManifold I ∞ M] in
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 /-- A neighbourhood of a point `p i` of one of finitely many pairwise distinct closed orbits
 contains a neighbourhood avoiding all the other orbits. -/
 private theorem inter_mem_nhds_forall_ne_flowOf [IsManifold I 1 M] {ι : Type*} [Finite ι]
@@ -273,7 +275,7 @@ returning to itself at a time in `(0, A]` and for `z` near `x`, every return of 
 `v + a • W` at a time `t ∈ (0, B]` is nondegenerate, for every section transverse to `v + a • W` at
 `z`. So the closed orbits through `K` of period at most `A` stay closed orbits of `v + a • W`, now
 with all their covers up to period `B` nondegenerate, and every closed orbit of period at most `B`
-passing near them is nondegenerate. -/
+passing near the points of `K` on these orbits is nondegenerate. -/
 theorem exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul_of_isCompact
     {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
