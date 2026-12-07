@@ -1,14 +1,20 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Jin-Cheng Guu
 -/
 module
 
 public import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
+public import Mathlib.CategoryTheory.Functor.Currying
+public import Mathlib.CategoryTheory.Products.Associator
 
 /-!
-# Congruence and coherence in bicategories
+# Congruence and horizontal coherence in bicategories
+
+The associator is natural simultaneously in its three arguments. We bundle this as a
+natural isomorphism between the two bracketings of the horizontal-composition functor
+on a product of three hom-categories.
 
 For a `1`-morphism `X : a ⟶ b` in a bicategory, `ρ_ X ≪≫ (λ_ X).symm : X ≫ 𝟙 b ≅ 𝟙 a ≫ X` is
 the naturality isomorphism of an identity component. This file records the coherence
@@ -32,6 +38,7 @@ agree propositionally, without requiring explicit equality transports.
 
 ## Main statements
 
+* `CategoryTheory.Bicategory.associatorNatIso`: joint naturality of the associator;
 * `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality`: naturality in `X`;
 * `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality_id`,
   `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality_comp`: the unit and
@@ -53,6 +60,34 @@ namespace CategoryTheory.Bicategory
 universe w v u
 
 variable {B : Type u} [Bicategory.{w, v} B]
+
+/-- The associator is natural jointly on the product of three hom-categories. -/
+def associatorNatIso (a b c d : B) :
+    (Functor.uncurry.obj (precomposing a b c)).prod (𝟭 (c ⟶ d)) ⋙
+      Functor.uncurry.obj (precomposing a c d) ≅
+    CategoryTheory.prod.associator (a ⟶ b) (b ⟶ c) (c ⟶ d) ⋙
+      (𝟭 (a ⟶ b)).prod (Functor.uncurry.obj (precomposing b c d)) ⋙
+        Functor.uncurry.obj (precomposing a b d) :=
+  NatIso.ofComponents (fun x => α_ x.1.1 x.1.2 x.2) (by
+    intro X Y η
+    -- Normalize objects and maps together so the hom-category boundaries also reduce.
+    dsimp only [Functor.comp, Functor.uncurry, precomposing, precomp, Functor.prod,
+      prod.associator, Functor.id]
+    simp only [comp_whiskerRight, whiskerLeft_comp, Category.assoc,
+      associator_naturality_right, associator_naturality_middle_assoc,
+      associator_naturality_left_assoc])
+
+/-- The forward component of the jointly natural associator. -/
+@[simp]
+theorem associatorNatIso_hom_app (a b c d : B)
+    (x : ((a ⟶ b) × (b ⟶ c)) × (c ⟶ d)) :
+    (associatorNatIso a b c d).hom.app x = (α_ x.1.1 x.1.2 x.2).hom := (rfl)
+
+/-- The inverse component of the jointly natural associator. -/
+@[simp]
+theorem associatorNatIso_inv_app (a b c d : B)
+    (x : ((a ⟶ b) × (b ⟶ c)) × (c ⟶ d)) :
+    (associatorNatIso a b c d).inv.app x = (α_ x.1.1 x.1.2 x.2).inv := (rfl)
 
 /-- Double whiskering in a bicategory respects equalities of `1`-cells and heterogeneous
 equality of `2`-cells. -/
