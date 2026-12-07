@@ -931,9 +931,7 @@ theorem exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne
   have hdom (s : ℝ) : (s, x) ∈ flowDomain v :=
     mem_flowDomain_of_flowOf_eq_of_ne_zero hv hx hper ht.ne' s
   have hcont : Continuous fun s : ℝ ↦ flowOf v s x := continuous_iff_continuousAt.2 fun s ↦
-    ContinuousAt.comp (f := fun s : ℝ ↦ (s, x)) (g := fun q : ℝ × M ↦ flowOf v q.1 q.2)
-      (mdifferentiableAt_flowOf_prod hv (hdom s)).continuousAt
-      (continuous_id.prodMk continuous_const).continuousAt
+    (isMIntegralCurveAt_flowOf hv (hdom s)).continuousAt
   -- The least return time is the least element of the closed set of returns in `[ε, t]`.
   set R := Icc ε t ∩ {s | flowOf v s x = x}
   have hR : IsClosed R := isClosed_Icc.inter (isClosed_eq hcont continuous_const)
