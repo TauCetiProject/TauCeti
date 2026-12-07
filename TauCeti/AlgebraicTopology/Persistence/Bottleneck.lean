@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Persistence.Diagram
+public import TauCeti.Data.EReal.Dist
 public import Mathlib.Basic.PEquiv
 public import Mathlib.Basic.ENNReal.Inv
-import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Matchings of persistence diagrams and the bottleneck distance
@@ -29,12 +29,13 @@ point may be sent to the diagonal, so the bottleneck distance between a diagram 
 diagram is the largest distance of its points to the diagonal.
 
 The bottleneck distance is the distance on diagrams in which the isometry theorem and the
-stability theorems of persistence are stated: for `q`-tame modules it equals the interleaving
-distance of the modules (`TauCeti.interleavingDist`) between their diagrams.
+stability theorems of persistence are stated. By the isometry theorem
+(Chazal–de Silva–Glisse–Oudot), for `q`-tame modules the bottleneck distance between their
+diagrams equals their interleaving distance `TauCeti.interleavingDist`; that theorem is not proved
+here.
 
 ## Main definitions
 
-* `TauCeti.eRealDist a b`: the extended distance on `EReal`.
 * `TauCeti.pointDist x y`: the `ℓ^∞` distance between points above the diagonal.
 * `TauCeti.diagDist x`: the `ℓ^∞` distance of a point to the diagonal.
 * `TauCeti.Matching D E`: a partial bijection between the points of the diagrams `D` and `E`.
@@ -43,7 +44,7 @@ distance of the modules (`TauCeti.interleavingDist`) between their diagrams.
 
 ## Main results
 
-* `TauCeti.eRealDist_triangle`, `TauCeti.pointDist_triangle`: the triangle inequalities.
+* `TauCeti.pointDist_triangle`: the triangle inequality for the `ℓ^∞` distance.
 * `TauCeti.diagDist_le_pointDist_add`: the distance to the diagonal is `1`-Lipschitz.
 * `TauCeti.Matching.cost_trans_le`: composing matchings adds at most their costs.
 * `TauCeti.bottleneckDist_triangle`, `TauCeti.bottleneckDist_comm`,
@@ -59,79 +60,6 @@ noncomputable section
 open scoped ENNReal
 
 namespace TauCeti
-
-/-! ### The distance on the extended reals -/
-
-/-- The extended distance on `EReal`: `0` on equal arguments, `⊤` when the arguments differ and
-one of them is `⊥` or `⊤`, and `|a - b|` on real arguments. -/
-def eRealDist (a b : EReal) : ℝ≥0∞ :=
-  if a = b then 0
-  else if a = ⊤ ∨ a = ⊥ ∨ b = ⊤ ∨ b = ⊥ then ⊤ else ENNReal.ofReal |a.toReal - b.toReal|
-
-/-- Every extended real is at distance `0` from itself. -/
-@[simp]
-theorem eRealDist_self (a : EReal) : eRealDist a a = 0 := by
-  simp [eRealDist]
-
-/-- On real arguments the extended distance is `|x - y|`. -/
-@[simp]
-theorem eRealDist_coe_coe (x y : ℝ) : eRealDist x y = ENNReal.ofReal |x - y| := by
-  by_cases h : x = y
-  · simp [h]
-  · simp [eRealDist, h]
-
-/-- `⊤` is at infinite distance from every real. -/
-@[simp]
-theorem eRealDist_top_coe (x : ℝ) : eRealDist ⊤ x = ⊤ := by
-  simp [eRealDist]
-
-/-- Every real is at infinite distance from `⊤`. -/
-@[simp]
-theorem eRealDist_coe_top (x : ℝ) : eRealDist x ⊤ = ⊤ := by
-  simp [eRealDist]
-
-/-- `⊥` is at infinite distance from every real. -/
-@[simp]
-theorem eRealDist_bot_coe (x : ℝ) : eRealDist ⊥ x = ⊤ := by
-  simp [eRealDist]
-
-/-- Every real is at infinite distance from `⊥`. -/
-@[simp]
-theorem eRealDist_coe_bot (x : ℝ) : eRealDist x ⊥ = ⊤ := by
-  simp [eRealDist]
-
-/-- `⊤` and `⊥` are at infinite distance. -/
-@[simp]
-theorem eRealDist_top_bot : eRealDist ⊤ ⊥ = ⊤ := by
-  simp [eRealDist]
-
-/-- `⊥` and `⊤` are at infinite distance. -/
-@[simp]
-theorem eRealDist_bot_top : eRealDist ⊥ ⊤ = ⊤ := by
-  simp [eRealDist]
-
-/-- The extended distance on `EReal` is infinite exactly between distinct arguments one of which
-is infinite. -/
-theorem eRealDist_eq_top_iff {a b : EReal} :
-    eRealDist a b = ⊤ ↔ a ≠ b ∧ (a = ⊤ ∨ a = ⊥ ∨ b = ⊤ ∨ b = ⊥) := by
-  unfold eRealDist
-  split_ifs <;> simp_all
-
-/-- The extended distance on `EReal` is symmetric. -/
-theorem eRealDist_comm (a b : EReal) : eRealDist a b = eRealDist b a := by
-  induction a using EReal.rec <;> induction b using EReal.rec <;> simp [abs_sub_comm]
-
-/-- The extended distance on `EReal` vanishes exactly on equal arguments. -/
-@[simp]
-theorem eRealDist_eq_zero {a b : EReal} : eRealDist a b = 0 ↔ a = b := by
-  induction a using EReal.rec <;> induction b using EReal.rec <;> simp [sub_eq_zero]
-
-/-- **Triangle inequality** for the extended distance on `EReal`. -/
-theorem eRealDist_triangle (a b c : EReal) : eRealDist a c ≤ eRealDist a b + eRealDist b c := by
-  induction a using EReal.rec <;> induction b using EReal.rec <;> induction c using EReal.rec
-  case coe.coe.coe x y z =>
-    simpa only [eRealDist_coe_coe, edist_dist, Real.dist_eq] using edist_triangle x y z
-  all_goals simp
 
 /-! ### Distances between points of the extended plane -/
 
@@ -178,8 +106,8 @@ theorem diagDist_def (x : OffDiag) : diagDist x = eRealDist x.val.1 x.val.2 / 2 
 theorem diagDist_eq_ofReal {x : OffDiag} {b d : ℝ} (hb : x.val.1 = b) (hd : x.val.2 = d) :
     diagDist x = ENNReal.ofReal ((d - b) / 2) := by
   have hbd : b < d := by simpa [hb, hd] using x.property
-  rw [diagDist_def, hb, hd, eRealDist_coe_coe, abs_sub_comm, abs_of_pos (sub_pos.2 hbd),
-    ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat]
+  rw [diagDist_def, hb, hd]
+  simp [abs_of_neg (sub_neg.2 hbd), ENNReal.ofReal_div_of_pos]
 
 /-- The distance to the diagonal is infinite exactly for the points with an infinite
 coordinate, the bars born at `-∞` or never dying. -/
