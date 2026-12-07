@@ -10,7 +10,8 @@ import Mathlib.AlgebraicGeometry.Gluing
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike.Coefficient
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Homomorphisms between diagonalizable group schemes
@@ -22,9 +23,9 @@ bijection from `N →+ M` onto the homomorphisms `D_S(M) ⟶ D_S(N)`. For instan
 endomorphisms of `𝔾_m = D_S(ℤ)` over a connected base are the power maps `t ↦ tⁿ`.
 
 Both hypotheses are needed. Over the empty scheme there is a single homomorphism, while `N →+ M`
-may have many elements: injectivity holds exactly over a nonempty base. Over a disconnected base
-such as `Spec (k × k)`, a homomorphism may be `D(φ)` over one component and `D(ψ)` over the other:
-in general homomorphisms correspond to locally constant functions `S → Hom(N, M)`.
+may have many elements, so nonemptiness is needed for injectivity in general. Over a disconnected
+base such as `Spec (k × k)`, a homomorphism may be `D(φ)` over one component and `D(ψ)` over the
+other: in general homomorphisms correspond to locally constant functions `S → Hom(N, M)`.
 
 Injectivity is checked on the fibre at a point, where it is the faithfulness of
 `TauCeti.DiagonalizableGroup.schemeFunctor` over a field. For surjectivity, a homomorphism
@@ -60,37 +61,6 @@ universe u
 
 variable {S : Scheme.{u}} {M N : Type u} [AddCommGroup M] [AddGroup.FG M] [AddCommGroup N]
   [AddGroup.FG N]
-
-/-- Homomorphisms that agree after base change along `g` and then along `f` agree after base
-change along `f ≫ g`. -/
-private theorem mapGrp_map_pullback_comp_eq {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
-    {G H : Grp (Over Z)} {a b : G ⟶ H}
-    (h : (Over.pullback f).mapGrp.map ((Over.pullback g).mapGrp.map a) =
-      (Over.pullback f).mapGrp.map ((Over.pullback g).mapGrp.map b)) :
-    (Over.pullback (f ≫ g)).mapGrp.map a = (Over.pullback (f ≫ g)).mapGrp.map b := by
-  rw [← NatIso.naturality_2 (Over.mapGrpPullbackComp f g) a,
-    ← NatIso.naturality_2 (Over.mapGrpPullbackComp f g) b, Functor.comp_map, Functor.comp_map, h]
-
-/-- Homomorphisms of group schemes over `S` that agree after base change to the members of an open
-cover of `S` are equal. -/
-private theorem eq_of_mapGrp_map_pullback_eq {G H : Grp (Over S)} {a b : G ⟶ H}
-    (T : S → Scheme.{u}) (t : ∀ s, T s ⟶ S) [∀ s, IsOpenImmersion (t s)]
-    (hs : ∀ s, s ∈ Set.range (t s))
-    (h : ∀ s, (Over.pullback (t s)).mapGrp.map a = (Over.pullback (t s)).mapGrp.map b) :
-    a = b := by
-  apply Grp.hom_ext
-  apply Over.OverMorphism.ext
-  -- The first projections `G ×_S T s ⟶ G` form an open cover of the scheme underlying `G`.
-  let 𝒰 : G.X.left.OpenCover := Scheme.Cover.mkOfCovers (P := @IsOpenImmersion) G.X.left
-    (fun y ↦ pullback G.X.hom (t (G.X.hom y))) (fun y ↦ pullback.fst _ _) fun y ↦ by
-      obtain ⟨z, hz⟩ := hs (G.X.hom y)
-      obtain ⟨w, hw, -⟩ := Scheme.Pullback.exists_preimage_pullback y z hz.symm
-      exact ⟨y, w, hw⟩
-  refine 𝒰.hom_ext _ _ fun y ↦ ?_
-  -- `𝒰.f y` is by definition the first projection `pullback.fst G.X.hom (t (G.X.hom y))`.
-  exact (Over.isPullback_pullback_map_left (t (G.X.hom y)) a.hom.hom).w.symm.trans
-    ((congrArg (fun c ↦ c.hom.hom.left ≫ pullback.fst _ _) (h (G.X.hom y))).trans
-      (Over.isPullback_pullback_map_left _ b.hom.hom).w)
 
 variable (S) in
 /-- **Over a nonempty base, `φ ↦ D(φ)` is injective**: distinct homomorphisms `N →+ M` induce
@@ -172,9 +142,8 @@ private theorem exists_mapGrp_map_spec_eq (R : Type u) [CommRing R]
   | zero => simp
   | add a b ha hb => simp only [map_add, smul_add, ha, hb]
   | single g c =>
-    rw [← mul_one c, ← smul_eq_mul, ← _root_.MonoidAlgebra.smul_single, map_smul, map_smul,
-      smul_comm r c, smul_comm r c, hψ g]
-    simp
+    rw [← mul_one c, ← _root_.MonoidAlgebra.smul_single', map_smul, smul_comm, hψ g]
+    simp [mul_comm]
 
 /-- Every homomorphism `D_S(M) ⟶ D_S(N)` agrees with some `D(φ)` after base change to an open
 neighbourhood of any given point of `S`. -/
@@ -191,7 +160,7 @@ private theorem exists_mapGrp_map_eq (f : diagonalizable S M ⟶ diagonalizable 
         simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id, Iso.hom_inv_id_assoc]⟩
   obtain ⟨r, hr, φ, hφ⟩ := exists_mapGrp_map_spec_eq (𝒰.X (𝒰.idx s)) f₀ x
   refine ⟨_, Spec.map (CommRingCat.ofHom (algebraMap (𝒰.X (𝒰.idx s)) (Localization.Away r))) ≫ t₀,
-    inferInstance, ?_, φ, mapGrp_map_pullback_comp_eq _ _ ?_⟩
+    inferInstance, ?_, φ, Over.mapGrp_map_pullback_comp_eq _ _ ?_⟩
   · obtain ⟨y, hy⟩ : x ∈ Set.range
         (Spec.map (CommRingCat.ofHom (algebraMap (𝒰.X (𝒰.idx s)) (Localization.Away r)))) := by
       rw [← Scheme.Hom.coe_opensRange, Scheme.Hom.opensRange_localizationAway]
@@ -218,11 +187,14 @@ private theorem eq_of_mapGrp_map_eq {f : diagonalizable S M ⟶ diagonalizable S
   obtain ⟨y', hy'⟩ := hs'
   obtain ⟨z, -, -⟩ := Scheme.Pullback.exists_preimage_pullback y y' hy'.symm
   have : Nonempty ↥(pullback t t') := ⟨z⟩
-  have h₁ := mapGrp_map_pullback_comp_eq (pullback.fst t t') t
+  have h₁ := Over.mapGrp_map_pullback_comp_eq (pullback.fst t t') t
     (congrArg (Over.pullback (pullback.fst t t')).mapGrp.map h)
-  have h₂ := mapGrp_map_pullback_comp_eq (pullback.snd t t') t'
-    (congrArg (Over.pullback (pullback.snd t t')).mapGrp.map h')
-  rw [← pullback.condition] at h₂
+  -- `rw [← pullback.condition] at h₂` fails, as the instance argument of `Over.pullback` depends
+  -- on the composite, so the transport goes through an explicit motive.
+  have h₂ := Eq.subst (motive := fun u : pullback t t' ⟶ S ↦ (Over.pullback u).mapGrp.map f =
+      (Over.pullback u).mapGrp.map (diagonalizableMap S ψ)) pullback.condition.symm
+    (Over.mapGrp_map_pullback_comp_eq (pullback.snd t t') t'
+      (congrArg (Over.pullback (pullback.snd t t')).mapGrp.map h'))
   apply diagonalizableMap_injective (pullback t t')
   rw [← cancel_epi (diagonalizableBaseChangeIso M (pullback.fst t t' ≫ t)).hom,
     ← diagonalizableBaseChangeIso_hom_naturality, ← diagonalizableBaseChangeIso_hom_naturality,
@@ -245,7 +217,8 @@ theorem diagonalizableMap_surjective [PreconnectedSpace S] :
     · exact ⟨0, fun s ↦ hS.elim s⟩
     · exact ⟨φ s₀, fun s ↦ hloc.apply_eq_of_preconnectedSpace s s₀⟩
   have := ht
-  exact ⟨φ₀, (eq_of_mapGrp_map_pullback_eq T t hs fun s ↦ hφ₀ s ▸ hφ s).symm⟩
+  exact ⟨φ₀, (Scheme.OpenCover.grp_hom_ext (Scheme.Cover.mkOfCovers (P := @IsOpenImmersion) S T t
+    fun s ↦ ⟨s, hs s⟩) fun s ↦ hφ₀ s ▸ hφ s).symm⟩
 
 variable (S) in
 /-- **Homomorphisms of diagonalizable groups over a connected base** (SGA 3, Exp. VIII, 1.6):
@@ -267,5 +240,13 @@ noncomputable def diagonalizableMapEquiv [ConnectedSpace S] :
 theorem diagonalizableMapEquiv_apply [ConnectedSpace S] (φ : N →+ M) :
     diagonalizableMapEquiv S M N φ = diagonalizableMap S φ :=
   (rfl)
+
+/-- Over a connected base, `D(φ)` for the `φ` that `diagonalizableMapEquiv` assigns to a
+homomorphism `f : D_S(M) ⟶ D_S(N)` is `f` itself. -/
+@[simp]
+theorem diagonalizableMap_diagonalizableMapEquiv_symm [ConnectedSpace S]
+    (f : diagonalizable S M ⟶ diagonalizable S N) :
+    diagonalizableMap S ((diagonalizableMapEquiv S M N).symm f) = f :=
+  (diagonalizableMapEquiv S M N).apply_symm_apply f
 
 end TauCeti.GroupScheme

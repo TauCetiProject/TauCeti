@@ -57,6 +57,9 @@ variable {R : Type u} [CommSemiring R] {H : Type v} {x : MonoidAlgebra R H}
 
 /-- The coefficients of a group-like element of a monoid algebra are orthogonal idempotents:
 `x_g x_h` is `x_g` if `g = h` and `0` otherwise. -/
+@[to_additive (dont_translate := R)
+/-- The coefficients of a group-like element of an additive monoid algebra are orthogonal
+idempotents: `x_g x_h` is `x_g` if `g = h` and `0` otherwise. -/]
 theorem coeff_mul_coeff_of_isGroupLikeElem [DecidableEq H] (hx : IsGroupLikeElem R x) (g h : H) :
     x.coeff g * x.coeff h = if g = h then x.coeff g else 0 := by
   have hcomul := congrArg
@@ -149,11 +152,11 @@ theorem exists_smul_bialgHom_single_eq [Monoid.FG G]
   refine ⟨r, hr, φ, fun g ↦ ?_⟩
   induction hS ▸ Submonoid.mem_top g using Submonoid.closure_induction with
   | mem g hg =>
-    rw [hr_def, ← Finset.mul_prod_erase _ _ (hSfin.mem_toFinset.mpr hg), mul_comm, mul_smul,
-      hsmul, smul_single, smul_eq_mul, MonoidHom.coe_mk, OneHom.coe_mk]
-  | one => rw [← one_def, map_one, one_def, smul_single, smul_eq_mul, mul_one, map_one]
+    rw [hr_def, ← Finset.mul_prod_erase _ _ (hSfin.mem_toFinset.mpr hg), mul_comm, mul_smul]
+    simp [hsmul, φ]
+  | one => simpa [← one_def] using smul_single r (1 : H) (1 : R)
   | mul a b _ _ ha hb =>
-    rw [hmul, map_mul, ← hidem.eq, ← smul_mul_smul_comm, ha, hb, single_mul_single, map_mul,
-      hidem.eq]
+    rw [hmul, map_mul, ← hidem.eq, ← smul_mul_smul_comm, ha, hb]
+    simp [hidem.eq]
 
 end TauCeti.MonoidAlgebra
