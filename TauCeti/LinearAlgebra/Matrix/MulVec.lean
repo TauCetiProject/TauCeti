@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.Group.Hom.Defs
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -62,6 +63,8 @@ A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
 
 * `Matrix.mulVec_mulVec_eq_zero_of_sq_eq_zero`: a square-zero matrix annihilates every
   vector in two multiplications.
+* `Matrix.forall_mem_of_mulVec_eq_smul`: recover coordinates in a subsemiring using a scaled
+  left inverse with entries in that subsemiring.
 * `Matrix.mulVec_apply_eq_mul_of_forall_ne_eq_zero`: if row `i` of `A` vanishes off the diagonal,
   then `(A *ᵥ v) i = A i i * v i`.
 * `Matrix.mulVec_comp_of_submatrix_eq`: multiplying an `e₂`-invariant vector by an
@@ -103,6 +106,31 @@ variable {m n : Type*} [Fintype n]
 theorem mulVec_mulVec_eq_zero_of_sq_eq_zero [DecidableEq n] {R : Type*} [Semiring R]
     {M : Matrix n n R} (hM : M ^ 2 = 0) (v : n → R) : M *ᵥ M *ᵥ v = 0 := by
   rw [mulVec_mulVec, ← sq, hM, zero_mulVec]
+
+/-- Recover coordinates in `S` using `B * A = h • 1`: if `h` is left cancellable and commutes
+with the entries of `B`, then `A *ᵥ x = h • y` and membership of the entries of `B` and `y` in `S`
+imply that the entries of `x` lie in `S`. The scalar need not be a unit in `S`.
+
+This generalizes `New.Data.mem_embValRing_of_dualPairing_eq_dualHook_mul` in
+[lsernau/grh-lean, `New/Determinant/AuxiliaryForms/SpanningForms.lean`][source].
+
+[source]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/AuxiliaryForms/SpanningForms.lean#L463
+-/
+theorem forall_mem_of_mulVec_eq_smul {R : Type*} [Fintype m] [DecidableEq n] [Semiring R]
+    (B : Matrix n m R) {A : Matrix m n R} {h : R} (hBA : B * A = h • 1) (hh : IsLeftRegular h)
+    (hcomm : ∀ i j, Commute (B i j) h) {S : Subsemiring R} (hB : ∀ i j, B i j ∈ S)
+    {x : n → R} {y : m → R} (hxy : A *ᵥ x = h • y) (hy : ∀ j, y j ∈ S) :
+    ∀ i, x i ∈ S := by
+  have hsmul : B *ᵥ (h • y) = h • (B *ᵥ y) := by
+    funext i
+    simp only [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [← mul_assoc, (hcomm i j).eq, mul_assoc]
+  have heq := congrArg (fun v ↦ B *ᵥ v) hxy
+  simp only [mulVec_mulVec, hBA, smul_mulVec, one_mulVec, hsmul] at heq
+  intro i
+  have hi : x i = (B *ᵥ y) i := hh (congrFun heq i)
+  rw [hi, mulVec]
+  exact TauCeti.dotProduct_mem (hB i) hy
 
 section NonUnitalNonAssocSemiring
 
