@@ -25,8 +25,9 @@ symmetric group, the span of the polytabloids (`TauCeti.spechtModule`), when `n!
 
 * at `q = 1`, `S^p` is the Specht module `S^p` of `Sₙ`;
 * at `q = -1`, where the index character `T_i ↦ q` of the Hecke algebra is the sign character of
-  `Sₙ`, `S^p` is the Specht module `S^(p′)` of the conjugate partition, the sign twist of `S^p`
-  (`TauCeti.spechtModuleTensorSignIso`).
+  `Sₙ`, `S^p` is the Specht module `S^(p′)` of the conjugate partition. Over `ℚ` this is in turn
+  the sign twist `S^p ⊗ sgn` of `S^p` (`TauCeti.spechtModuleTensorSignIso`, which is stated over
+  `ℚ` only).
 
 The route is through the polytabloid Specht modules of the Hecke algebra
 (`TauCeti.TypeAHeckeAlgebra.youngPolytabloidSubmodule`). Under the split-semisimplicity
@@ -36,8 +37,8 @@ to each other at every such `q`. At `q = 1` the polytabloid Specht module is the
 (`TauCeti.TypeAHeckeAlgebra.youngPolytabloidSubmoduleEquiv`). At `q = -1` the seminormal module
 of `p` is carried to the seminormal module of the transposed diagram at `q = 1` by the
 transposition map of the seminormal tableau bases
-(`TauCeti.TypeAHeckeAlgebra.seminormalTransposeMap`). At `Q = 1` the criterion says that `n!` is
-nonzero in `K`.
+(`TauCeti.TypeAHeckeAlgebra.seminormalTransposeMap`). At `Q = 1` the criterion holds when `n!` is
+nonzero in `K` (`TauCeti.TypeAHeckeAlgebra.additiveContent_ne_zero_of_factorial_ne_zero`).
 
 The isomorphisms are not canonical: the comparison of Murphy's Specht modules with the seminormal
 modules goes through the classification of the simple modules, so the results are stated as
@@ -100,16 +101,6 @@ theorem exists_linearEquiv_cellModule_murphyCellularBasis_youngPolytabloidSubmod
     seminormalBlockRep_apply_eq_seminormalRep, youngPolytabloidSeminormalEquiv_smul,
     LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
 
-/-- At `Q = q² = 1` the split-semisimplicity criterion `[d]_Q ≠ 0`, `0 < d ≤ n`, is the condition
-that `n!` is nonzero. -/
-private theorem additiveContent_ne_zero_of_factorial_ne_zero {q : Kˣ} (hq : (q : K) ^ 2 = 1)
-    (hn : (n.factorial : K) ≠ 0) :
-    ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0 := by
-  intro d hd hdn h
-  rw [hq, additiveContent_one, Int.cast_natCast] at h
-  obtain ⟨c, hc⟩ := Nat.dvd_factorial hd hdn
-  exact hn (by rw [hc, Nat.cast_mul, h, zero_mul])
-
 /-- **Murphy's Specht modules at `q = 1`.** Over a field in which `n!` is nonzero, at `q = 1` the
 Specht module `S^p` of a partition `p` of `n`, the cell module of Murphy's cellular basis, is
 carried by `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv`, `T_i ↦ s_i`, to the Specht module `S^p`
@@ -122,14 +113,13 @@ theorem exists_linearEquiv_cellModule_murphyCellularBasis_spechtModule
         e (a • x) = _root_.Representation.asAlgebraHom (spechtModule (R := K) (ofDual p)).ρ
           (groupAlgebraEquiv (permCoxeterSystem n) inv_one.symm a) (e x) := by
   obtain ⟨e, he⟩ := exists_linearEquiv_cellModule_murphyCellularBasis_youngPolytabloidSubmodule
-    (additiveContent_ne_zero_of_factorial_ne_zero (q := (1 : Kˣ)) (by simp) hn) p
+    (additiveContent_ne_zero_of_factorial_ne_zero (Q := ((1 : Kˣ) : K) ^ 2) (by simp) hn) p
   let f : (murphyCellularBasis (1 : Kˣ) n).CellModule p ≃ₗ[K] spechtModule (R := K) (ofDual p) :=
     e.trans (youngPolytabloidSubmoduleEquiv (R := K) (ofPartition (ofDual p)))
   refine ⟨f, map_smul_eq_asAlgebraHom_groupAlgebraEquiv _ _ _ f.toLinearMap fun i x ↦ ?_⟩
-  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, he, cast_T,
-    youngPolytabloidSubmoduleEquiv_T_smul, permCoxeterSystem_simple, spechtModule_ρ_apply,
-    BraidGroup.permCongr_finCongr_transposition]
-  rfl
+  simp only [f, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
+  rw [he, cast_T, youngPolytabloidSubmoduleEquiv_T_smul, permCoxeterSystem_simple,
+    spechtModule_ρ_apply, BraidGroup.permCongr_finCongr_transposition]
 
 /-- **Murphy's Specht modules at `q = -1`.** Over a field in which `n!` is nonzero, at `q = -1`
 the Specht module `S^p` of a partition `p` of `n`, the cell module of Murphy's cellular basis, is
@@ -148,8 +138,8 @@ theorem exists_linearEquiv_cellModule_murphyCellularBasis_neg_one_spechtModule_c
   set μ := ofPartition (ofDual p)
   have hμ : μ.card = n := card_ofPartition _
   have hν : μ.transpose.card = n := (YoungDiagram.card_transpose μ).trans hμ
-  have hm := additiveContent_ne_zero_of_factorial_ne_zero (q := (-1 : Kˣ)) (by simp) hn
-  have h1 := additiveContent_ne_zero_of_factorial_ne_zero (q := (1 : Kˣ)) (by simp) hn
+  have hm := additiveContent_ne_zero_of_factorial_ne_zero (Q := ((-1 : Kˣ) : K) ^ 2) (by simp) hn
+  have h1 := additiveContent_ne_zero_of_factorial_ne_zero (Q := ((1 : Kˣ) : K) ^ 2) (by simp) hn
   have hmμ (d : ℕ) (hd : 0 < d) (hdn : d ≤ μ.card) := hm d hd (hdn.trans_eq hμ)
   have h1ν (d : ℕ) (hd : 0 < d) (hdn : d ≤ μ.transpose.card) := h1 d hd (hdn.trans_eq hν)
   -- `S^p` is the seminormal module of `μ` at `-1`; transposing the tableaux maps it to the
@@ -174,14 +164,15 @@ theorem exists_linearEquiv_cellModule_murphyCellularBasis_neg_one_spechtModule_c
   rw [he, seminormalBlockRep_apply_eq_seminormalRep, cast_T, hτ,
     youngPolytabloidSeminormalEquiv_symm_seminormalRep, youngPolytabloidSubmoduleEquiv_T_smul,
     permCoxeterSystem_simple, spechtModule_ρ_apply]
-  -- `C` intertwines the two transported actions of `Sₙ`; the two casts of `i` agree by
-  -- definition.
+  -- `C` intertwines the two transported actions of `Sₙ`.
   have hC := C.toIntertwiningMap.isIntertwining _ _ (BraidGroup.transposition i)
     ((youngPolytabloidSubmoduleEquiv μ.transpose) ((youngPolytabloidSeminormalEquiv h1ν).symm
       (τ (e x))))
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Equiv.permCongrHom_coe,
     BraidGroup.permCongr_finCongr_transposition] at hC
+  -- The double cast of `i` through `j` collapses to a single cast.
   rw [BraidGroup.permCongr_finCongr_transposition]
+  simp only [j, Fin.cast_cast]
   exact hC
 
 end TauCeti.TypeAHeckeAlgebra

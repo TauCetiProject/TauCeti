@@ -620,8 +620,9 @@ theorem seminormalRep_T_apply (i : Fin (μ.card - 1)) (ψ : StandardYoungTableau
       linearMap_apply_of_injective K StandardYoungTableau.toTableau_injective]
 
 /-- **The seminormal representation under the sign twist.** The seminormal representations at
-`q` and at `-q` have the same parameter `Q = q²`, and the sign twist
-`TauCeti.TypeAHeckeAlgebra.negEquiv`, `T_i ↦ -T_i`, carries the first to the second. -/
+`q` and at `-q` have the same parameter `Q = q²`: the seminormal representation at `-q`,
+precomposed with the sign twist `TauCeti.TypeAHeckeAlgebra.negEquiv`, `T_i ↦ -T_i`, is the
+seminormal representation at `q`. -/
 theorem seminormalRep_neg_negEquiv
     {hμ' : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent (((-q : Kˣ) : K) ^ 2) d ≠ 0}
     (x : TypeAHeckeAlgebra K q μ.card) :
