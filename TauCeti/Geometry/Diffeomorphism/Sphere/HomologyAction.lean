@@ -27,7 +27,9 @@ complex structures.
 
 The integral homology of `S² × S²` is free, by the Künneth theorem
 (`TauCeti.free_singularHomology_onePoint_prod`). So nothing is lost in passing to real
-coefficients: for every smooth form `σ` on `S² × S²`, a diffeomorphism preserving `σ` acts
+coefficients: two homeomorphisms of `S² × S²` act in the same way on integral homology exactly
+when they do on real homology (`Homeomorph.singularHomologyAction_onePoint_prod_eq_iff_of_flat`),
+and for every smooth form `σ` on `S² × S²`, a diffeomorphism preserving `σ` acts
 trivially on `Hₘ(S² × S²; ℤ)` exactly when it acts trivially on `Hₘ(S² × S²; ℝ)`, or on
 `Hₘ(S² × S²; S)` for any flat `ℤ`-algebra `S` into which `ℤ` embeds
 (`TauCeti.SmoothForm.homologicallyTrivialStabilizer_onePoint_prod_eq_of_flat`). This identifies
@@ -38,6 +40,8 @@ cohomology.
 
 * `TauCeti.free_singularHomology_onePoint_prod`: the integral homology of the product of two
   Riemann spheres is free.
+* `Homeomorph.singularHomologyAction_onePoint_prod_eq_iff_of_flat`: two homeomorphisms of
+  `S² × S²` act in the same way on integral homology exactly when they do on real homology.
 * `TauCeti.SmoothForm.homologicallyTrivialStabilizer_onePoint_prod_eq_of_flat`: on `S² × S²`, the
   homologically trivial stabilizer for integral homology is the one for real homology.
 * `TauCeti.SmoothForm.prodComm_sphere_notMem_homologicallyTrivialStabilizer`: the factor swap of
@@ -71,6 +75,25 @@ instance free_singularHomology_onePoint_prod (m : ℕ) :
       (onePointHomeomorphTopCatSphere.prodCongr onePointHomeomorphTopCatSphere))).toLinearEquiv.symm
 
 end TauCeti
+
+namespace Homeomorph
+
+/-- **On `S² × S²`, integral and real homology see the same actions.** Two homeomorphisms of the
+product `OnePoint ℂ × OnePoint ℂ` of two Riemann spheres act in the same way on
+`Hₘ(S² × S²; ℤ)` exactly when they act in the same way on `Hₘ(S² × S²; S)`, for every flat
+`ℤ`-algebra `S` into which `ℤ` embeds, such as `ℚ` or `ℝ`: the integral homology of `S² × S²` is
+free. -/
+theorem singularHomologyAction_onePoint_prod_eq_iff_of_flat (S : Type) [CommRing S]
+    [Module.Flat ℤ S] [FaithfulSMul ℤ S] (m : ℕ)
+    (ψ₁ ψ₂ : (OnePoint ℂ × OnePoint ℂ) ≃ₜ (OnePoint ℂ × OnePoint ℂ)) :
+    singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) m ψ₁ =
+        singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) m ψ₂ ↔
+      singularHomologyAction (ModuleCat.of S S) m ψ₁ =
+        singularHomologyAction (ModuleCat.of S S) m ψ₂ :=
+  (singularHomologyAction_eq_iff_of_iso ULift.moduleEquiv.toModuleIso ψ₁ ψ₂).trans
+    (singularHomologyAction_eq_iff_of_flat (R := ℤ) m ψ₁ ψ₂).symm
+
+end Homeomorph
 
 namespace TauCeti.SmoothForm
 
@@ -113,7 +136,7 @@ theorem homologicallyTrivialStabilizer_onePoint_prod_eq_of_flat (S : Type) [Comm
     (σ : SmoothForm (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) F j) (m : ℕ) :
     σ.homologicallyTrivialStabilizer (ModuleCat.of ℤ (ULift.{0} ℤ)) m =
       σ.homologicallyTrivialStabilizer (ModuleCat.of S S) m :=
-  (homologicallyTrivialStabilizer_congr ULift.moduleEquiv.toModuleIso).trans
-    (homologicallyTrivialStabilizer_eq_of_flat (R := ℤ) (S := S)).symm
+  homologicallyTrivialStabilizer_eq_of_forall_iff
+    (Homeomorph.singularHomologyAction_onePoint_prod_eq_iff_of_flat S m)
 
 end TauCeti.SmoothForm

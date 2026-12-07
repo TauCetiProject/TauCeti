@@ -45,8 +45,10 @@ since `H₂(S²; ℝ)` is nontrivial
 (`Diffeomorph.singularHomologyAction_toHomeomorphHom_prodComm_ne_one`).
 
 Gromov's group `G₀` is the kernel of the action on integral homology `H₂(S² × S²; ℤ)`. Since the
-integral homology of `S² × S²` is free, two diffeomorphisms act in the same way on it exactly when
+integral homology of `S² × S²` is free, two homeomorphisms act in the same way on it exactly when
 they act in the same way on real homology
+(`Homeomorph.singularHomologyAction_onePoint_prod_eq_iff_of_flat`); in particular a
+diffeomorphism acts trivially on integral homology exactly when it acts trivially on real homology
 (`TauCeti.SmoothForm.homologicallyTrivialStabilizer_onePoint_prod_eq_of_flat`). So the real
 computation gives the same conclusions on `H₂(S² × S²; ℤ)`: equal-area symplectomorphisms act on it
 as the identity or as the swap
@@ -408,25 +410,18 @@ theorem singularHomologyAction_int_eq_one_or_eq_prodComm_onePoint
         Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2
           (Diffeomorph.toHomeomorphHom
             (Diffeomorph.prodComm 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint ℂ) (OnePoint ℂ) ∞)) := by
-  -- Comparing two actions on `H₂(S² × S²; ℤ)` is the same as comparing them on real homology,
-  -- since the integral homology is free.
-  have hcomp (ψ₁ ψ₂ : (OnePoint ℂ × OnePoint ℂ) ≃ₜ (OnePoint ℂ × OnePoint ℂ)) :
-      Homeomorph.singularHomologyAction (ModuleCat.of ℝ ℝ) 2 ψ₁ =
-          Homeomorph.singularHomologyAction (ModuleCat.of ℝ ℝ) 2 ψ₂ →
-        Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2 ψ₁ =
-          Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2 ψ₂ := fun h ↦
-    (Homeomorph.singularHomologyAction_eq_iff_of_iso ULift.moduleEquiv.toModuleIso ψ₁ ψ₂).2
-      ((Homeomorph.singularHomologyAction_eq_iff_of_flat (R := ℤ) 2 ψ₁ ψ₂).1 h)
+  -- Integral and real homology of `S² × S²` see the same actions, since the integral homology is
+  -- free.
   rcases singularHomologyAction_eq_one_or_eq_prodComm_onePoint hσ hφ with h | h
-  · left
-    rw [← map_one (Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)]
-    exact hcomp _ _ (h.trans (map_one _).symm)
-  · exact .inr (hcomp _ _ h)
+  · have hφ₀ : φ ∈ (σ.prod σ).homologicallyTrivialStabilizer (ModuleCat.of ℝ ℝ) 2 :=
+      SmoothForm.mem_homologicallyTrivialStabilizer.2 ⟨hφ, h⟩
+    rw [← SmoothForm.homologicallyTrivialStabilizer_onePoint_prod_eq_of_flat ℝ] at hφ₀
+    exact .inl (SmoothForm.mem_homologicallyTrivialStabilizer.1 hφ₀).2
+  · exact .inr ((Homeomorph.singularHomologyAction_onePoint_prod_eq_iff_of_flat ℝ 2 _ _).2 h)
 
 /-- **Gromov's group `G₀` has index two.** Let `σ` be a two-form of nonzero total area on the
 Riemann sphere `S²`. Among the diffeomorphisms of `S² × S²` preserving the split form `σ ⊕ σ`,
-those acting trivially on `H₂(S² × S²; ℤ)` form a subgroup of index two, whose other coset contains
-the factor swap. -/
+those acting trivially on `H₂(S² × S²; ℤ)` form a subgroup of index two. -/
 theorem relIndex_homologicallyTrivialStabilizer_int_prod_self_onePoint
     {σ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ)}
     (hσ : integralTopForm ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex

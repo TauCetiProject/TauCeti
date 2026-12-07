@@ -65,6 +65,8 @@ computations over `ℝ`, such as those with de Rham classes, determine `G₀`.
 * `TauCeti.SmoothForm.prodComm_notMem_homologicallyTrivialStabilizer`,
   `TauCeti.HomologicalOrientation.prodComm_notMem_homologicallyTrivialStabilizer`: the factor swap
   acts nontrivially on homology.
+* `TauCeti.SmoothForm.homologicallyTrivialStabilizer_eq_of_forall_iff`: the homologically trivial
+  stabilizers for two coefficient modules agree when the two actions make the same identifications.
 * `TauCeti.SmoothForm.homologicallyTrivialStabilizer_congr`,
   `TauCeti.SmoothForm.homologicallyTrivialStabilizer_eq_of_flat`: the homologically trivial
   stabilizer is unchanged by an isomorphism of coefficients, and by a faithful flat change of rings
@@ -186,16 +188,27 @@ instance normal_homologicallyTrivialStabilizer_subgroupOf :
   rw [homologicallyTrivialStabilizer, Subgroup.inf_subgroupOf_left]
   exact Subgroup.normal_subgroupOf
 
-/-- **The homologically trivial stabilizer depends on the coefficients only up to isomorphism.**
-For isomorphic coefficient modules `R ≅ R'`, the diffeomorphisms preserving `σ` and acting
-trivially on `Hₘ(M; R)` are those acting trivially on `Hₘ(M; R')`. -/
-theorem homologicallyTrivialStabilizer_congr {R' : ModuleCat.{u} k} (e : R ≅ R') :
+/-- The homologically trivial stabilizers for two coefficient modules `R` and `R'` agree when any
+two homeomorphisms of `M` act in the same way on `Hₘ(M; R)` exactly when they act in the same way
+on `Hₘ(M; R')`. -/
+theorem homologicallyTrivialStabilizer_eq_of_forall_iff {k' : Type u} [Ring k']
+    {R' : ModuleCat.{u} k'}
+    (h : ∀ φ ψ : M ≃ₜ M, Homeomorph.singularHomologyAction R m φ =
+        Homeomorph.singularHomologyAction R m ψ ↔
+      Homeomorph.singularHomologyAction R' m φ = Homeomorph.singularHomologyAction R' m ψ) :
     σ.homologicallyTrivialStabilizer R m = σ.homologicallyTrivialStabilizer R' m := by
   ext φ
   simp only [mem_homologicallyTrivialStabilizer]
   rw [← map_one (Homeomorph.singularHomologyAction R m),
-    ← map_one (Homeomorph.singularHomologyAction R' m),
-    Homeomorph.singularHomologyAction_eq_iff_of_iso e]
+    ← map_one (Homeomorph.singularHomologyAction R' m), h]
+
+/-- **The homologically trivial stabilizer depends on the coefficients only up to isomorphism.**
+For isomorphic coefficient modules `R ≅ R'`, the diffeomorphisms preserving `σ` and acting
+trivially on `Hₘ(M; R)` are those acting trivially on `Hₘ(M; R')`. -/
+theorem homologicallyTrivialStabilizer_congr {R' : ModuleCat.{u} k} (e : R ≅ R') :
+    σ.homologicallyTrivialStabilizer R m = σ.homologicallyTrivialStabilizer R' m :=
+  homologicallyTrivialStabilizer_eq_of_forall_iff
+    (Homeomorph.singularHomologyAction_eq_iff_of_iso e)
 
 /-- **Integral and real homologically trivial stabilizers agree without torsion.** Let `S` be a
 flat `R`-algebra with `R → S` injective, such as `ℝ` over `ℤ`. If `Hₘ(M; R)` is a flat
@@ -207,12 +220,9 @@ theorem homologicallyTrivialStabilizer_eq_of_flat {R S : Type u} [CommRing R] [C
       (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
         (ModuleCat.of R R)).obj (TopCat.of M))] :
     σ.homologicallyTrivialStabilizer (ModuleCat.of S S) m =
-      σ.homologicallyTrivialStabilizer (ModuleCat.of R R) m := by
-  ext φ
-  simp only [mem_homologicallyTrivialStabilizer]
-  rw [← map_one (Homeomorph.singularHomologyAction (ModuleCat.of S S) m),
-    ← map_one (Homeomorph.singularHomologyAction (ModuleCat.of R R) m),
-    Homeomorph.singularHomologyAction_eq_iff_of_flat (R := R)]
+      σ.homologicallyTrivialStabilizer (ModuleCat.of R R) m :=
+  homologicallyTrivialStabilizer_eq_of_forall_iff
+    (Homeomorph.singularHomologyAction_eq_iff_of_flat (R := R) m)
 
 /-- **The factor swap acts nontrivially on homology.** If the manifold `M` is nonempty and has
 nontrivial homology `Hₘ(M; R)` in a positive degree `m`, then for every smooth form `σ` on
