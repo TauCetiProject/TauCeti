@@ -92,7 +92,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `twistedMorseCoboundary`: the Morse coboundary of `f` with values in `L`.
 * `twistedMorseCochainComplex`: the Morse cochain complex of `f` with values in `L`, when the
   coboundary squares to zero; it vanishes in negative degrees
-  (`isZero_twistedMorseCochainComplex_X_of_neg`).
+  (`isZero_twistedMorseCochainComplex_X_of_neg`), and so does its cohomology
+  (`isZero_homology_twistedMorseCochainComplex_of_neg`).
 
 In the namespace `TauCeti`:
 
@@ -445,6 +446,12 @@ theorem isZero_twistedMorseCochainComplex_X_of_neg {k : ℤ} (hk : k < 0) :
       (by omega),
     mem_twistedMorseCochainGrading_iff.1 (twistedMorseCochainComplexXEquiv hf hδ k b).property p
       (by omega)]
+
+/-- The cohomology of the Morse cochain complex with values in `L` vanishes in negative degrees,
+where the complex itself vanishes. -/
+theorem isZero_homology_twistedMorseCochainComplex_of_neg {k : ℤ} (hk : k < 0) :
+    IsZero ((hX.twistedMorseCochainComplex 𝔬 L hf hδ).homology k) :=
+  ShortComplex.isZero_homology_of_isZero_X₂ _ (isZero_twistedMorseCochainComplex_X_of_neg hf hδ hk)
 
 end Complex
 

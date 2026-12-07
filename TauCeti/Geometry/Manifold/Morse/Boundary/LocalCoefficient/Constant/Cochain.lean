@@ -168,17 +168,14 @@ private theorem finsum_signedMorseBoundaryCoeff_smul_cochainValues (n : ℕ)
   · -- Only the critical points `q` of index `n` contribute, and there the sum is the value of `a`
     -- on the boundary of `p`, expanded in the basis of the chains of index `n`.
     rw [cochainValues_apply_val (p := ⟨p, hp⟩), LinearMap.comp_apply,
-      ← Finsupp.sum_single (hX.signedMorseBoundaryAt 𝔬 hf ℤ n (Finsupp.single ⟨p, hp⟩ 1)),
-      map_finsuppSum, ← Finset.sum_filter_of_ne (p := fun q : criticalPoints 𝓘(ℝ, E) f ↦
-        manifoldMorseIndex 𝓘(ℝ, E) f q = n) fun q _ hq ↦ by
-          by_contra hqn
-          exact hq (by rw [cochainValues_apply_of_ne a hqn, smul_zero]),
-      Finset.sum_subtype (p := fun q : criticalPoints 𝓘(ℝ, E) f ↦
-        manifoldMorseIndex 𝓘(ℝ, E) f q = n) _ (fun q ↦ by simp) _,
-      Finsupp.sum_fintype _ _ fun _ ↦ by rw [Finsupp.single_zero, map_zero]]
-    refine Finset.sum_congr rfl fun q _ ↦ ?_
-    rw [cochainValues_apply_val, signedMorseBoundaryAt_single_apply, one_mul, Int.cast_id,
-      ← map_zsmul, Finsupp.smul_single, smul_eq_mul, mul_one]
+      apply_signedMorseBoundaryAt_single, finsum_eq_sum_of_fintype,
+      ← Fintype.sum_subtype_add_sum_subtype fun q : criticalPoints 𝓘(ℝ, E) f ↦
+        manifoldMorseIndex 𝓘(ℝ, E) f q = n,
+      Finset.sum_eq_zero fun (q : {q : criticalPoints 𝓘(ℝ, E) f //
+        ¬manifoldMorseIndex 𝓘(ℝ, E) f q = n}) _ ↦ by
+          rw [cochainValues_apply_of_ne a q.property, smul_zero],
+      add_zero]
+    exact Fintype.sum_congr _ _ fun q ↦ by rw [cochainValues_apply_val, zsmul_eq_mul']
   · rw [cochainValues_apply_of_ne _ hp]
     refine Finset.sum_eq_zero fun q _ ↦ ?_
     by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q = n
