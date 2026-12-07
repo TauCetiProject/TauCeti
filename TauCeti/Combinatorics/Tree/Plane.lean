@@ -13,7 +13,8 @@ public import Mathlib.Algebra.Order.Group.Nat
 
 `TauCeti.PlaneTree` is the type of finite rooted trees with labelled nodes and ordered children.
 Its `label` and `children` determine the tree. The recursor `TauCeti.PlaneTree.rec'` supports
-definitions and proofs from results on the children, and `TauCeti.PlaneTree.size` counts nodes.
+definitions and proofs from results on the children, `TauCeti.PlaneTree.size` counts nodes, and
+`TauCeti.PlaneTree.labels` lists the labels of all nodes.
 
 These trees are the objects of the plane-tree form of Kruskal’s theorem, where a well-quasi-order
 on labels induces a well-quasi-order on trees under homeomorphic embedding. The recursor and
@@ -82,6 +83,16 @@ theorem size_lt_size_of_mem {a : α} {ts : List (PlaneTree α)} {t : PlaneTree �
     List.le_sum_of_mem (List.mem_map_of_mem h)
   simpa only [size_node, Nat.add_comm 1] using Nat.lt_succ_of_le hle
 
+/-- The labels of the nodes of a plane tree, listed in preorder: the root first, then the labels of
+each child's subtree in turn. -/
+def labels : PlaneTree α → List α
+  | node a ts => a :: ts.flatMap fun t ↦ labels t
+
+/-- The labels of a `node` are its label followed by the labels of its children in order. -/
+@[simp] theorem labels_node (a : α) (ts : List (PlaneTree α)) :
+    (node a ts).labels = a :: ts.flatMap labels := by
+  rw [labels]
+
 /-- To construct `motive` at a node, use its label, its ordered child list, and a result
 of type `motive t` for each child `t`. The motive may be a type or a proposition. -/
 @[elab_as_elim, induction_eliminator]
@@ -96,6 +107,12 @@ decreasing_by exact size_lt_size_of_mem (by assumption)
     (step : ∀ a ts, (∀ t ∈ ts, motive t) → motive (.node a ts)) (a : α) (ts : List (PlaneTree α)) :
     PlaneTree.rec' step (.node a ts) = step a ts (fun t _ ↦ PlaneTree.rec' step t) := by
   rw [PlaneTree.rec']
+
+/-- A plane tree has one label for each of its nodes. -/
+@[simp] theorem length_labels (t : PlaneTree α) : t.labels.length = t.size := by
+  induction t with
+  | step a ts ih =>
+    simp [List.length_flatMap, List.map_congr_left ih, Nat.add_comm]
 
 end PlaneTree
 end TauCeti
