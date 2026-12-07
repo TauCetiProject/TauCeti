@@ -82,9 +82,11 @@ theorem IsCartanInvolution.exists_eq_prodCongr {K L L' : Type*} [Field K] [Linea
   have : FiniteDimensional K L' := .of_surjective (LinearMap.snd K L L') Prod.snd_surjective
   -- `Θ` preserves the ideals `L × 0` and `0 × L'`, the kernels of the projections.
   have h₁ (x : L) : Θ (x, 0) = ((Θ (x, 0)).1, 0) :=
-    Prod.ext rfl (hΘ.apply_mem (I := (LieHom.snd K L L').ker) (x := (x, 0)) (by simp))
+    Prod.ext rfl <| LieHom.mem_ker.mp <|
+      hΘ.apply_mem (I := (LieHom.snd K L L').ker) (x := (x, 0)) (by simp)
   have h₂ (y : L') : Θ (0, y) = (0, (Θ (0, y)).2) :=
-    Prod.ext (hΘ.apply_mem (I := (LieHom.fst K L L').ker) (x := (0, y)) (by simp)) rfl
+    Prod.ext (LieHom.mem_ker.mp <|
+      hΘ.apply_mem (I := (LieHom.fst K L L').ker) (x := (0, y)) (by simp)) rfl
   -- The components of `Θ` on the factors are involutive Lie algebra endomorphisms.
   let f : L →ₗ⁅K⁆ L := (LieHom.fst K L L').comp (Θ.toLieHom.comp (LieHom.inl K L L'))
   let f' : L' →ₗ⁅K⁆ L' := (LieHom.snd K L L').comp (Θ.toLieHom.comp (LieHom.inr K L L'))
