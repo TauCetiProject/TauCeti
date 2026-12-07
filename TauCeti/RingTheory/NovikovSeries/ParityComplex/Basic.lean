@@ -394,8 +394,9 @@ theorem parityMatrix_mul_self_eq_zero [Fintype ι] (hg : ∀ h, ψ g ∣ ψ h)
 /-- An entry of the parity matrix coming from a homogeneous unit entry of `D` is a unit. -/
 theorem isUnit_parityMatrix_of_isUnit (hg : ∀ h, ψ g ∣ ψ h) {i k : ι}
     (hD : D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (hu : IsUnit (D i k)) :
-    IsUnit (parityMatrix ψ g deg D i k) :=
-  isUnit_shiftToKer hg hD hu
+    IsUnit (parityMatrix ψ g deg D i k) := by
+  rw [parityMatrix_apply]
+  exact isUnit_shiftToKer hg hD hu
 
 /-- A nonzero entry of the parity matrix comes from a nonzero entry of `D`, of degree
 `deg i + 1 - deg k` in the image of `ψ`. -/

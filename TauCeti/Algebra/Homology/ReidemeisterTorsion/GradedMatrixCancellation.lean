@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Cancellation
 
+import TauCeti.Algebra.Ring.Int.Units
+
 /-!
 # The torsion after cancelling a pair of generators of a graded matrix complex
 
@@ -25,13 +27,7 @@ between them. The componentwise torsions of the two complexes, in any enumeratio
 generators, differ by `a⁻¹` when `p` is odd and by `a` when `p` is even, up to an element `ε` with
 `ε * ε = 1`
 (`TauCeti.exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_odd`,
-`TauCeti.exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_even`). This follows
-from the cancellation theorems for based two-periodic complexes
-(`HomologicalComplex.exists_componentwiseParityTorsion_eq_of_cancel_one_zero`,
-`HomologicalComplex.exists_componentwiseParityTorsion_eq_of_cancel_zero_one`), applied in the
-bases of generators enumerated with the cancelled generator first; changing to any other
-enumeration multiplies the torsion by a sign
-(`HomologicalComplex.componentwiseParityTorsion_reindex_eq_reindex_mul_sign`).
+`TauCeti.exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_even`).
 
 The element `ε` is a sign in each residue field of `Q`, and these signs can differ between residue
 fields. The componentwise sign-refined torsions
@@ -41,7 +37,12 @@ up to a single sign `s = ±1` of `ℤ`, the same in every residue field
 `TauCeti.exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_cancel_even`). This
 follows from the exact cancellation theorems for the sign-refined torsion of based two-periodic
 complexes (`HomologicalComplex.componentwiseSignRefinedParityTorsion_eq_of_cancel_one_zero`,
-`HomologicalComplex.componentwiseSignRefinedParityTorsion_eq_of_cancel_zero_one`).
+`HomologicalComplex.componentwiseSignRefinedParityTorsion_eq_of_cancel_zero_one`), applied in the
+bases of generators enumerated with the cancelled generator first; changing to any other
+enumeration multiplies the sign-refined torsion by a sign of `ℤ`
+(`HomologicalComplex.componentwiseSignRefinedParityTorsion_reindex_eq_reindex_mul_sign`). The
+identities for the torsions follow, since each sign-refined torsion is the torsion times an element
+`ε` with `ε * ε = 1` (`HomologicalComplex.exists_componentwiseSignRefinedParityTorsion_eq_mul`).
 
 ## Main results
 
@@ -72,7 +73,7 @@ namespace TauCeti
 
 section Torsion
 
-/-! ### The torsion after cancelling a pair -/
+/-! ### The sign-refined torsion after cancelling a pair -/
 
 universe u v
 
@@ -205,49 +206,11 @@ private theorem repr_d_basis_pivot (hpq : e q = e p + 1) {k k' : ZMod 2} (hk : e
   rw [hp, hq, ← LinearMap.toMatrix_apply, toMatrix_gradedMatrixComplex_d, transpose_apply,
     submatrix_apply]
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- Over the zero ring every torsion identity holds. -/
-private theorem exists_mul_self_eq_one_of_subsingleton [Subsingleton R] {Q : Type*} [CommRing Q]
-    (f : R →+* Q)
-    (x y z : Q) : ∃ ε : Q, ε * ε = 1 ∧ x = ε * y * z := by
-  have := f.codomain_trivial
-  exact ⟨1, mul_one 1, Subsingleton.elim _ _⟩
-
 variable {S : Matrix {j // j ≠ p ∧ j ≠ q} {j // j ≠ p ∧ j ≠ q} R}
   {hS : ∀ j l, S j l ≠ 0 → e l = e j + 1} {hSS : S * S = 0} {n n' : ZMod 2 → ℕ}
   (σ : ∀ k, {i // e i = k} ≃ Fin (n k))
   (τ : ∀ k, {j : {j // j ≠ p ∧ j ≠ q} // e j = k} ≃ Fin (n' k))
   {Q : Type*} [CommRing Q] [IsArtinianRing Q] [IsReduced Q] (f : R →+* Q)
-
-/-- A torsion identity in the bases enumerated with the pivots first holds, up to a sign, in any
-enumerations. -/
-private theorem exists_componentwiseParityTorsion_eq_of_pivot (hpq : e q = e p + 1) {x : Q}
-    (h : ∃ ε : Q, ε * ε = 1 ∧ (gradedMatrixComplex e D hD hDD).componentwiseParityTorsion
-        (fun k ↦ (gradedMatrixComplexBasis e D hD hDD k).reindex (pivotEnum hpq k)) f =
-      ε * x * (gradedMatrixComplex (e ∘ Subtype.val) S hS hSS).componentwiseParityTorsion
-        (fun k ↦ (gradedMatrixComplexBasis (e ∘ Subtype.val) S hS hSS k).reindex
-          (Fintype.equivFin _)) f) :
-    ∃ ε : Q, ε * ε = 1 ∧ (gradedMatrixComplex e D hD hDD).componentwiseParityTorsion
-        (fun k ↦ (gradedMatrixComplexBasis e D hD hDD k).reindex (σ k)) f =
-      ε * x * (gradedMatrixComplex (e ∘ Subtype.val) S hS hSS).componentwiseParityTorsion
-        (fun k ↦ (gradedMatrixComplexBasis (e ∘ Subtype.val) S hS hSS k).reindex (τ k)) f := by
-  obtain ⟨ε, hε, h⟩ := h
-  obtain rfl : n = fun k ↦ Fintype.card {j : {j // j ≠ p ∧ j ≠ q} // e j = k} + 1 :=
-    funext fun k ↦ by simpa using Fintype.card_congr ((σ k).symm.trans (pivotEnum hpq k))
-  obtain rfl : n' = fun k ↦ Fintype.card {j : {j // j ≠ p ∧ j ≠ q} // e j = k} :=
-    funext fun k ↦ by simpa using (Fintype.card_congr (τ k)).symm
-  rw [HomologicalComplex.componentwiseParityTorsion_reindex_eq_reindex_mul_sign _ σ (pivotEnum hpq),
-    h, HomologicalComplex.componentwiseParityTorsion_reindex_eq_reindex_mul_sign _
-      (fun k ↦ Fintype.equivFin {i // (e ∘ Subtype.val) i = k}) τ]
-  -- Both reorderings contribute the image in `Q` of a unit of `ℤ`, whose square is `1`.
-  suffices key : ∀ (s s' : ℤˣ) (y : Q), ∃ ε' : Q, ε' * ε' = 1 ∧
-      ε * x * (y * ((s' : ℤ) : Q)) * ((s : ℤ) : Q) = ε' * x * y from key _ _ _
-  intro s s' y
-  have hsq (u : ℤˣ) : ((u : ℤ) : Q) * u = 1 := by
-    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
-  refine ⟨ε * s * s', ?_, by ring⟩
-  rw [show ε * s * s' * (ε * s * s') = ε * ε * (s * s) * (s' * s') by ring, hε, hsq, hsq,
-    one_mul, one_mul]
 
 omit [DecidableEq ι] in
 /-- The hypotheses of the cancellation theorems for based two-periodic complexes, in the bases
@@ -280,65 +243,6 @@ private theorem cancelPairHom_hypotheses [DecidableEq ι] (ha : IsUnit (D p q))
     exact cancelPairHom_f_basis_sub_eq_zero ha (by rw [← hk', hpq]; exact ne_add_one_self _) _
   · rw [Basis.repr_reindex_apply, Basis.reindex_apply, pivotEnum_symm_zero, pivotEnum_symm_zero]
     exact repr_d_basis_pivot hpq hk hk'
-
-/-- **The torsion after cancelling a pair joined by the odd-to-even differential.** Let the
-generator `p` be odd and let the entry `a = D p q` be a unit. Then, for the componentwise torsions
-along `f` of the complex of `D` and of the complex of the Schur complement `S` of `a`, in any
-enumerations of their generators, `τ(D) = ε · f a⁻¹ · τ(S)` for some `ε` with `ε * ε = 1`. -/
-theorem exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_odd
-    (hSD : S = D.cancelPair p q) (ha : IsUnit (D p q)) (hp : e p = 1) :
-    ∃ ε : Q, ε * ε = 1 ∧ (gradedMatrixComplex e D hD hDD).componentwiseParityTorsion
-        (fun k ↦ (gradedMatrixComplexBasis e D hD hDD k).reindex (σ k)) f =
-      ε * f (Ring.inverse (D p q)) *
-        (gradedMatrixComplex (e ∘ Subtype.val) S hS hSS).componentwiseParityTorsion
-          (fun k ↦ (gradedMatrixComplexBasis (e ∘ Subtype.val) S hS hSS k).reindex (τ k)) f := by
-  subst hSD
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact exists_mul_self_eq_one_of_subsingleton f _ _ _
-  have hpq : e q = e p + 1 := hD p q ha.ne_zero
-  obtain ⟨h₁, h₀, hrepr⟩ := cancelPairHom_hypotheses (hD := hD) (hDD := hDD) (k' := 0) ha hpq hp
-    (by rw [hpq, hp]; decide)
-  refine exists_componentwiseParityTorsion_eq_of_pivot σ τ f hpq ?_
-  obtain ⟨ε, hε, h⟩ := HomologicalComplex.exists_componentwiseParityTorsion_eq_of_cancel_one_zero
-    (C := gradedMatrixComplex e D hD hDD)
-    (D := gradedMatrixComplex (e ∘ Subtype.val) (D.cancelPair p q) hS hSS)
-    (n := fun k ↦ Fintype.card {j : {j // j ≠ p ∧ j ≠ q} // e j = k})
-    (c := fun k ↦ (gradedMatrixComplexBasis e D hD hDD k).reindex (pivotEnum hpq k))
-    (e := fun k ↦ (gradedMatrixComplexBasis _ _ hS hSS k).reindex (Fintype.equivFin _))
-    (φ := gradedMatrixComplexCancelPairHom hD hDD ha) h₁ h₀ f (by rw [hrepr]; exact ha.map f)
-  refine ⟨ε, hε, h.trans ?_⟩
-  congr 2
-  refine (Units.eq_inv_of_mul_eq_one_left ?_).symm
-  rw [IsUnit.unit_spec, hrepr, ← map_mul, Ring.mul_inverse_cancel _ ha, map_one]
-
-/-- **The torsion after cancelling a pair joined by the even-to-odd differential.** Let the
-generator `p` be even and let the entry `a = D p q` be a unit. Then, for the componentwise torsions
-along `f` of the complex of `D` and of the complex of the Schur complement `S` of `a`, in any
-enumerations of their generators, `τ(D) = ε · f a · τ(S)` for some `ε` with `ε * ε = 1`. -/
-theorem exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_even
-    (hSD : S = D.cancelPair p q) (ha : IsUnit (D p q)) (hp : e p = 0) :
-    ∃ ε : Q, ε * ε = 1 ∧ (gradedMatrixComplex e D hD hDD).componentwiseParityTorsion
-        (fun k ↦ (gradedMatrixComplexBasis e D hD hDD k).reindex (σ k)) f =
-      ε * f (D p q) * (gradedMatrixComplex (e ∘ Subtype.val) S hS hSS).componentwiseParityTorsion
-          (fun k ↦ (gradedMatrixComplexBasis (e ∘ Subtype.val) S hS hSS k).reindex (τ k)) f := by
-  subst hSD
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact exists_mul_self_eq_one_of_subsingleton f _ _ _
-  have hpq : e q = e p + 1 := hD p q ha.ne_zero
-  obtain ⟨h₀, h₁, hrepr⟩ := cancelPairHom_hypotheses (hD := hD) (hDD := hDD) (k' := 1) ha hpq hp
-    (by rw [hpq, hp]; decide)
-  refine exists_componentwiseParityTorsion_eq_of_pivot σ τ f hpq ?_
-  obtain ⟨ε, hε, h⟩ := HomologicalComplex.exists_componentwiseParityTorsion_eq_of_cancel_zero_one
-    (C := gradedMatrixComplex e D hD hDD)
-    (D := gradedMatrixComplex (e ∘ Subtype.val) (D.cancelPair p q) hS hSS)
-    (n := fun k ↦ Fintype.card {j : {j // j ≠ p ∧ j ≠ q} // e j = k})
-    (c := fun k ↦ (gradedMatrixComplexBasis e D hD hDD k).reindex (pivotEnum hpq k))
-    (e := fun k ↦ (gradedMatrixComplexBasis _ _ hS hSS k).reindex (Fintype.equivFin _))
-    (φ := gradedMatrixComplexCancelPairHom hD hDD ha) h₀ h₁ f (by rw [hrepr]; exact ha.map f)
-  rw [hrepr] at h
-  exact ⟨ε, hε, h⟩
-
-/-! ### The sign-refined torsion after cancelling a pair -/
 
 /-- A sign-refined torsion identity in the bases enumerated with the pivots first holds, up to a
 global sign, in any enumerations. -/
@@ -430,6 +334,61 @@ theorem exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_c
     (e := fun k ↦ (gradedMatrixComplexBasis _ _ hS hSS k).reindex (Fintype.equivFin _))
     (φ := gradedMatrixComplexCancelPairHom hD hDD ha) h₀ h₁ f (by rw [hrepr]; exact ha.map f)
   rwa [hrepr] at h
+
+/-! ### The torsion after cancelling a pair -/
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A sign-refined torsion identity up to a global sign gives the torsion identity up to an
+element `ε` with `ε * ε = 1`, since each sign-refined torsion is such an element times the
+torsion. -/
+private theorem exists_componentwiseParityTorsion_eq_of_signRefined
+    {C C' : HomologicalComplex (ModuleCat R) (ComplexShape.up (ZMod 2))} {m m' : ZMod 2 → ℕ}
+    {c : ∀ k, Basis (Fin (m k)) R (C.X k)} {c' : ∀ k, Basis (Fin (m' k)) R (C'.X k)} {x : Q}
+    (h : ∃ s : ℤˣ, C.componentwiseSignRefinedParityTorsion c f =
+      ((s : ℤ) : Q) * x * C'.componentwiseSignRefinedParityTorsion c' f) :
+    ∃ ε : Q, ε * ε = 1 ∧
+      C.componentwiseParityTorsion c f = ε * x * C'.componentwiseParityTorsion c' f := by
+  obtain ⟨s, h⟩ := h
+  obtain ⟨ε, hε, hC⟩ :=
+    HomologicalComplex.exists_componentwiseSignRefinedParityTorsion_eq_mul (C := C) (c := c)
+      (f := f)
+  obtain ⟨ε', hε', hC'⟩ :=
+    HomologicalComplex.exists_componentwiseSignRefinedParityTorsion_eq_mul (C := C') (c := c')
+      (f := f)
+  rw [hC, hC'] at h
+  refine ⟨ε * s * ε', ?_, ?_⟩
+  · linear_combination ((s : ℤ) : Q) * ((s : ℤ) : Q) * ε' * ε' * hε +
+      ε' * ε' * Int.cast_units_mul_self (R := Q) s + hε'
+  · linear_combination ε * h - C.componentwiseParityTorsion c f * hε
+
+/-- **The torsion after cancelling a pair joined by the odd-to-even differential.** Let the
+generator `p` be odd and let the entry `a = D p q` be a unit. Then, for the componentwise torsions
+along `f` of the complex of `D` and of the complex of the Schur complement `S` of `a`, in any
+enumerations of their generators, `τ(D) = ε · f a⁻¹ · τ(S)` for some `ε` with `ε * ε = 1`. -/
+theorem exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_odd
+    (hSD : S = D.cancelPair p q) (ha : IsUnit (D p q)) (hp : e p = 1) :
+    ∃ ε : Q, ε * ε = 1 ∧ (gradedMatrixComplex e D hD hDD).componentwiseParityTorsion
+        (fun k ↦ (gradedMatrixComplexBasis e D hD hDD k).reindex (σ k)) f =
+      ε * f (Ring.inverse (D p q)) *
+        (gradedMatrixComplex (e ∘ Subtype.val) S hS hSS).componentwiseParityTorsion
+          (fun k ↦ (gradedMatrixComplexBasis (e ∘ Subtype.val) S hS hSS k).reindex (τ k)) f :=
+  exists_componentwiseParityTorsion_eq_of_signRefined f
+    (exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_cancel_odd σ τ f hSD ha
+      hp)
+
+/-- **The torsion after cancelling a pair joined by the even-to-odd differential.** Let the
+generator `p` be even and let the entry `a = D p q` be a unit. Then, for the componentwise torsions
+along `f` of the complex of `D` and of the complex of the Schur complement `S` of `a`, in any
+enumerations of their generators, `τ(D) = ε · f a · τ(S)` for some `ε` with `ε * ε = 1`. -/
+theorem exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_even
+    (hSD : S = D.cancelPair p q) (ha : IsUnit (D p q)) (hp : e p = 0) :
+    ∃ ε : Q, ε * ε = 1 ∧ (gradedMatrixComplex e D hD hDD).componentwiseParityTorsion
+        (fun k ↦ (gradedMatrixComplexBasis e D hD hDD k).reindex (σ k)) f =
+      ε * f (D p q) * (gradedMatrixComplex (e ∘ Subtype.val) S hS hSS).componentwiseParityTorsion
+          (fun k ↦ (gradedMatrixComplexBasis (e ∘ Subtype.val) S hS hSS k).reindex (τ k)) f :=
+  exists_componentwiseParityTorsion_eq_of_signRefined f
+    (exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_cancel_even σ τ f hSD ha
+      hp)
 
 end Torsion
 
