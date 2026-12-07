@@ -20,7 +20,8 @@ that the cylinder sets, and those of a fixed configuration, form π-systems. Und
 probability measures `μ i` on the coordinates, the cylinder set of `x` on `U` has measure
 `∏ i ∈ U, μ i {x i}`; for a constant family `μ i = p` this is the Bernoulli measure of a cylinder.
 Over the alphabet `Bool`, the cylinder sets `{x : x = 1 on F}` of the constant `1` alone generate
-the product σ-algebra, so a finite measure on `I → Bool` is determined by its values on them.
+the product σ-algebra, so a finite measure on `I → Bool` is determined by its values on them, and a
+finite measure on a set of such configurations by its values on their traces.
 
 ## Main results
 
@@ -36,6 +37,8 @@ the product σ-algebra, so a finite measure on `I → Bool` is determined by its
   `1` generate the product σ-algebra on `I → Bool`.
 * `TauCeti.measure_ext_of_cylinder_true`: a finite measure on `I → Bool` is determined by its
   values on the cylinder sets of the constant `1`.
+* `TauCeti.measure_ext_of_preimage_cylinder_true`: a finite measure on a set of `Bool`-valued
+  configurations is determined by its values on the traces of these cylinder sets.
 -/
 
 public section
@@ -130,7 +133,7 @@ namespace TauCeti
 
 open SymbolicDynamics
 
-variable {I : Type*}
+variable {I : Type*} {X : Set (I → Bool)}
 
 /-- The cylinder sets of the constant `1` generate the product σ-algebra on `Bool`-valued
 configurations. -/
@@ -167,5 +170,22 @@ theorem measure_ext_of_cylinder_true {μ ν : Measure (I → Bool)} [IsFiniteMea
   convert FullShift.isPiSystem_cylinder_fixed fun _ : I => true using 1
   ext
   simp [eq_comm]
+
+/-- **The traces of the cylinder sets of the constant `1` determine a finite measure.** Two
+measures on a set of `Bool`-valued configurations, the first finite, that give equal mass to the
+set of configurations equal to `1` on `F`, for every finite set `F` of indices, are equal. -/
+theorem measure_ext_of_preimage_cylinder_true {μ ν : Measure X} [IsFiniteMeasure μ]
+    (h : ∀ F : Finset I, μ ((↑) ⁻¹' FullShift.cylinder F fun _ => true) =
+      ν ((↑) ⁻¹' FullShift.cylinder F fun _ => true)) :
+    μ = ν := by
+  -- The pushforwards to the whole space of configurations agree on the cylinder sets.
+  have hmap : μ.map ((↑) : X → I → Bool) = ν.map (↑) := measure_ext_of_cylinder_true fun F => by
+    simpa only [Measure.map_apply measurable_subtypeVal (FullShift.measurableSet_cylinder _ _)]
+      using h F
+  -- Every measurable set of `X` is the trace of a measurable set of configurations.
+  ext s hs
+  obtain ⟨t, ht, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hs
+  rw [← Measure.map_apply measurable_subtypeVal ht, hmap,
+    Measure.map_apply measurable_subtypeVal ht]
 
 end TauCeti

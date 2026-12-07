@@ -43,13 +43,13 @@ traces of the cylinder events prescribing a single pattern converge
 
 For `S = Bool` the *correlation functions* `ρ_F(μ) = μ{x : x = 1 on F}`, `F ⊆ I` finite
 (`MeasureTheory.ProbabilityMeasure.correlationFunction`), determine `μ`
-(`TauCeti.ext_of_correlationFunction`). More generally, a finite measure on `X` is determined by
-the masses of the traces of the sets `{x : x = 1 on F}`
-(`TauCeti.measure_ext_of_preimage_cylinder_true`), which generate the trace σ-algebra
-(`TauCeti.measurableSpace_eq_generateFrom_cylinder_true`). This follows from the same facts on the
-whole space `I → Bool`, proved in `TauCeti.MeasureTheory.Constructions.Cylinder.FullShift`
-(`TauCeti.measurableSpace_pi_eq_generateFrom_cylinder_true`,
-`TauCeti.measure_ext_of_cylinder_true`). For countable
+(`TauCeti.ext_of_correlationFunction`). This is the case of probability measures of
+`TauCeti.measure_ext_of_preimage_cylinder_true`, proved in
+`TauCeti.MeasureTheory.Constructions.Cylinder.FullShift`: a finite measure on `X` is determined by
+the masses of the traces of the sets `{x : x = 1 on F}`. These traces generate the trace
+σ-algebra (`TauCeti.measurableSpace_eq_generateFrom_cylinder_true`), because the sets
+`{x : x = 1 on F}` generate the product σ-algebra on `I → Bool`
+(`TauCeti.measurableSpace_pi_eq_generateFrom_cylinder_true`). For countable
 `I` weak convergence is convergence of all correlation functions,
 `TauCeti.tendsto_iff_forall_tendsto_correlationFunction`. The set of
 configurations that are `1` on `A` and `0` on `B` is the set `{x = 1 on A}` minus the finite union
@@ -320,23 +320,6 @@ theorem measurableSpace_eq_generateFrom_cylinder_true :
     ← measurableSpace_pi_eq_generateFrom_cylinder_true]
   -- The σ-algebra on `X` is by definition the pullback of the product σ-algebra.
   rfl
-
-/-- **The traces of the cylinder sets of the constant `1` determine a finite measure.** Two
-measures on a set of `Bool`-valued configurations, the first finite, that give equal mass to the
-set of configurations equal to `1` on `F`, for every finite set `F` of indices, are equal. -/
-theorem measure_ext_of_preimage_cylinder_true {μ ν : Measure X} [IsFiniteMeasure μ]
-    (h : ∀ F : Finset I, μ ((↑) ⁻¹' FullShift.cylinder F fun _ => true) =
-      ν ((↑) ⁻¹' FullShift.cylinder F fun _ => true)) :
-    μ = ν := by
-  -- The pushforwards to the whole space of configurations agree on the cylinder sets.
-  have hmap : μ.map ((↑) : X → I → Bool) = ν.map (↑) := measure_ext_of_cylinder_true fun F => by
-    simpa only [Measure.map_apply measurable_subtypeVal (FullShift.measurableSet_cylinder _ _)]
-      using h F
-  -- Every measurable set of `X` is the trace of a measurable set of configurations.
-  ext s hs
-  obtain ⟨t, ht, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hs
-  rw [← Measure.map_apply measurable_subtypeVal ht, hmap,
-    Measure.map_apply measurable_subtypeVal ht]
 
 /-- **Correlation functions determine the measure.** Two probability measures on a set of
 `Bool`-valued configurations with the same correlation functions are equal. -/
