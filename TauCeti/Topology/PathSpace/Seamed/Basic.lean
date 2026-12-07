@@ -42,6 +42,8 @@ the circle (`TauCeti.SeamedPath.sectionHomeomorph`, in `TauCeti.Topology.Mapping
 
 * `TauCeti.SeamedPath.fixedPointsHomeomorph`: the constant `φ`-seamed paths are the fixed points
   of `φ`.
+* `TauCeti.SeamedPath.isEmpty_constant_iff_fixedPoints_eq_empty`: there are no constant
+  `φ`-seamed paths exactly when `φ` has no fixed points.
 * `TauCeti.SeamedPath.idHomeomorph`: the `id`-seamed paths are the closed paths, that is, the free
   loops.
 * `TauCeti.SeamedPath.symmHomeomorph`: reversing paths identifies the `φ`-seamed paths with the
@@ -183,6 +185,12 @@ theorem fixedPointsHomeomorph_apply (x : fixedPoints φ) :
 theorem fixedPointsHomeomorph_symm_apply (γ : {γ : SeamedPath φ // ∀ t, γ.val t = γ.val 0}) :
     ((fixedPointsHomeomorph φ).symm γ).val = γ.val.val 0 :=
   (rfl)
+
+/-- **No constant seamed paths.** There are no constant `φ`-seamed paths exactly when `φ` has no
+fixed points. -/
+theorem isEmpty_constant_iff_fixedPoints_eq_empty :
+    IsEmpty {γ : SeamedPath φ // ∀ t, γ.val t = γ.val 0} ↔ fixedPoints φ = ∅ := by
+  rw [← (fixedPointsHomeomorph φ).toEquiv.isEmpty_congr, Set.isEmpty_coe_sort]
 
 /-! ### The identity seam: free loops -/
 
