@@ -109,6 +109,8 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
 * `TauCeti.PrincipalBundle.gaugeGroup`: the gauge group, as a subgroup of the maps `P → G`.
 * `TauCeti.PrincipalBundle.gaugeMap`: the map `x ↦ x · u(x)` of the total space.
 * `TauCeti.PrincipalBundle.gaugeDiffeomorph`: the diffeomorphism `Φ_u` of a gauge function.
+* `TauCeti.PrincipalBundle.gaugeDiffeomorphHom`: `u ↦ Φ_u` as a homomorphism to the
+  diffeomorphism group of the total space.
 * `TauCeti.PrincipalBundle.gaugeEquiv`: `Φ_u` as an equivalence of principal bundles.
 * `TauCeti.PrincipalBundle.gaugeOfEquivariant`: the gauge function of an equivariant
   fibrewise map.
@@ -396,6 +398,20 @@ theorem gaugeDiffeomorph_mul (u v : gaugeGroup G P IB IG) :
     gaugeDiffeomorph (u * v) = (gaugeDiffeomorph v).trans (gaugeDiffeomorph u) :=
   Diffeomorph.ext fun x ↦
     (congrFun (gaugeMap_comp_gaugeMap (apply_op_smul_of_mem_gaugeGroup u.property) v) x).symm
+
+variable (G P IB IG) in
+/-- The automorphisms of gauge transformations as a **homomorphism from the gauge group to the
+diffeomorphism group** of the total space, `u ↦ Φ_u`. -/
+def gaugeDiffeomorphHom : gaugeGroup G P IB IG →*
+    (ManifoldTotalSpace G P ≃ₘ^∞⟮IB.prod IG, IB.prod IG⟯ ManifoldTotalSpace G P) where
+  toFun := gaugeDiffeomorph
+  map_one' := by rw [gaugeDiffeomorph_one, Diffeomorph.one_def]
+  map_mul' u v := by rw [gaugeDiffeomorph_mul, Diffeomorph.mul_def]
+
+@[simp]
+theorem gaugeDiffeomorphHom_apply (u : gaugeGroup G P IB IG) :
+    gaugeDiffeomorphHom G P IB IG u = gaugeDiffeomorph u :=
+  (rfl)
 
 private theorem continuous_gaugeFiberMap {u : ManifoldTotalSpace G P → G}
     (hu : ContMDiff (IB.prod IG) IG ∞ u) :
