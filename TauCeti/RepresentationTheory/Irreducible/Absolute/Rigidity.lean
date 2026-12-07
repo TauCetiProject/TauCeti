@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Trace
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.TensorProduct.Free
-import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
+import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 import TauCeti.RepresentationTheory.Lattice
 
@@ -59,10 +59,6 @@ congruent to `1` have equivalent reductions but, in general, different determina
 
 ## Main results
 
-* `Representation.isAbsolutelyIrreducible_baseChange_of_baseChange`: absolute irreducibility of one
-  fibre of a representation on a finite free module passes to every field containing the ring.
-* `Representation.isAbsolutelyIrreducible_of_baseChange`: over a field, absolute irreducibility
-  descends from any extension of scalars.
 * `Representation.trace_eq_of_nonempty_equiv_baseChange_residueField`: representations with
   equivalent closed fibres over a ring with zero Jacobson radical have the same traces.
 * `Representation.IntertwiningMap.exists_eq_smul_and_baseChange_ne_zero`: over a principal ideal
@@ -88,42 +84,6 @@ variable {A G V W : Type*} [CommRing A] [Monoid G]
   [AddCommGroup V] [Module A V] [Module.Free A V] [Module.Finite A V]
   [AddCommGroup W] [Module A W] [Module.Free A W] [Module.Finite A W]
   {ρ : Representation A G V} {σ : Representation A G W}
-
-omit [Module.Free A V] [Module.Finite A V] in
-/-- After extending scalars to a field `L`, the operators `ρ g` span the endomorphisms exactly
-when their matrix coordinates in a basis `b`, read in `L`, span the coordinate space. -/
-private theorem span_range_baseChange_eq_top_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Module.Basis ι A V) (L : Type*) [Field L] [Algebra A L] :
-    Submodule.span L (Set.range (baseChange L ρ)) = ⊤ ↔
-      Submodule.span L (Set.range fun g ↦ algebraMap A L ∘ fun ij : ι × ι ↦
-        LinearMap.toMatrix b b (ρ g) ij.1 ij.2) = ⊤ := by
-  -- Coordinates on `End_L(L ⊗ V)` in the basis extended from `b`.
-  let Ψ : Module.End L (L ⊗[A] V) ≃ₗ[L] (ι × ι → L) :=
-    (LinearMap.toMatrix (Algebra.TensorProduct.basis L b) (Algebra.TensorProduct.basis L b)).trans
-      ((Matrix.ofLinearEquiv L).symm.trans (LinearEquiv.curry L L ι ι).symm)
-  have hΨ : (Set.range fun g ↦ algebraMap A L ∘ fun ij : ι × ι ↦
-      LinearMap.toMatrix b b (ρ g) ij.1 ij.2) = Ψ.toLinearMap '' Set.range (baseChange L ρ) := by
-    rw [← Set.range_comp]
-    congr 1
-    funext g
-    ext ⟨i, j⟩
-    simp [Ψ, LinearMap.toMatrix_baseChange]
-  rw [hΨ, Submodule.span_image, Submodule.map_eq_top_iff]
-
-/-- **Absolute irreducibility spreads from one fibre to the generic fibre.** For a representation
-of a monoid on a finite free module over a commutative ring `A`, if the fibre over some field `k`
-is absolutely irreducible, then so is the fibre over every field `K` into which `A` embeds. -/
-theorem isAbsolutelyIrreducible_baseChange_of_baseChange {k K : Type*} [Field k] [Field K]
-    [Algebra A k] [Algebra A K] [FaithfulSMul A K] (h : (baseChange k ρ).IsAbsolutelyIrreducible) :
-    (baseChange K ρ).IsAbsolutelyIrreducible := by
-  classical
-  have : Nontrivial A := (algebraMap A k).domain_nontrivial
-  have hpos := h.finrank_pos
-  rw [Module.finrank_baseChange] at hpos
-  refine ⟨by rwa [Module.finrank_baseChange], ?_⟩
-  have h' := h.span_range_eq_top
-  rw [span_range_baseChange_eq_top_iff (Module.Free.chooseBasis A V)] at h' ⊢
-  exact TauCeti.span_range_algebraMap_comp_eq_top_of_span_eq_top h'
 
 /-- **Equivalent closed fibres force equal traces.** Over a commutative ring with zero Jacobson
 radical, if two representations on finite free modules have equivalent fibres at every maximal
@@ -250,22 +210,5 @@ theorem nonempty_equiv_of_nonempty_equiv_baseChange_residueField [IsDomain A]
   obtain ⟨-, φ, -, hφ⟩ := f.exists_eq_smul_and_baseChange_ne_zero hf
   exact φ.nonempty_equiv_of_baseChange_ne_zero (fun m _ ↦ (hρ m).isIrreducible)
     (fun m _ ↦ (hσ m).isIrreducible) hφ
-
-section Descent
-
-variable {k K G V : Type*} [Field k] [Field K] [Algebra k K] [Monoid G] [AddCommGroup V]
-  [Module k V]
-
-/-- **Absolute irreducibility descends along field extensions.** A representation over a field
-`k` that becomes absolutely irreducible after extending scalars to some field `K` is already
-absolutely irreducible. -/
-theorem isAbsolutelyIrreducible_of_baseChange {ρ : Representation k G V}
-    (h : (baseChange K ρ).IsAbsolutelyIrreducible) : ρ.IsAbsolutelyIrreducible :=
-  have : FiniteDimensional k V := Module.finite_of_finrank_pos <| by
-    simpa only [Module.finrank_baseChange] using h.finrank_pos
-  (Equiv.mk (_root_.TensorProduct.lid k V) fun g ↦ by ext; simp).isAbsolutelyIrreducible_iff.mp
-    (isAbsolutelyIrreducible_baseChange_of_baseChange (K := k) h)
-
-end Descent
 
 end Representation

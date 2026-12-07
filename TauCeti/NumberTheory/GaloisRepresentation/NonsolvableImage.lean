@@ -22,8 +22,8 @@ subgroup `Gal(L/K)` of `Gal(L/F)` fixing `K` keeps its image nonsolvable: `Gal(L
 of the restriction map to `Gal(K/F)`, so the quotient by it embeds in a solvable group. When `ρ`
 is two-dimensional, the restriction is therefore absolutely irreducible, over any coefficient
 field (`Representation.isAbsolutelyIrreducible_of_not_isSolvable_range_asGroupHom`). Cyclotomic
-extensions are abelian, and quadratic extensions are normal with cyclic Galois group, so this
-applies in particular to `K = F(ζ_n)` and to `K = F(√d)` for `d ∈ F`.
+extensions are abelian, and extensions of degree at most two are normal with cyclic Galois group,
+so this applies in particular to `K = F(ζ_n)` and to `K = F(√d)` for `d ∈ F`.
 
 Take for `ρ` a residual representation of `G_ℚ`, so that `L` is an algebraic closure of `ℚ`, on a
 two-dimensional vector space over a finite field or an algebraic closure of `𝔽_p`, with nonsolvable
@@ -31,10 +31,10 @@ image. Then the residual representation is absolutely irreducible, and stays abs
 irreducible, with nonsolvable image, on `G_K` for every solvable Galois extension `K/ℚ`, for
 instance on `G_{ℚ(ζ_{p^n})}`. For an odd prime `p` it is absolutely irreducible on `G_{ℚ(√p*)}`,
 where `p* = (-1)^((p-1)/2) p` (`TauCeti.Multiquadratic.oddPrimeDiscriminant`): take for `x` a
-square root of `p*` in `L`. The nonsolvable-image hypothesis in modularity lifting theorems for
-two-dimensional Galois representations is used in this form: it survives the solvable base
-changes of their proofs, and implies the absolute irreducibility over `ℚ(√p*)` and `ℚ(ζ_p)` that
-the odd-prime theorems need.
+square root of `p*` in `L`. Modularity lifting theorems for two-dimensional Galois
+representations that assume nonsolvable residual image use it in this form: it survives the
+solvable base changes of their proofs. Where a formulation instead assumes absolute irreducibility
+over `ℚ(√p*)` or over `ℚ(ζ_p)`, these results supply that condition.
 
 No continuity is involved: the statements hold for the abstract group `Gal(L/F)`, so they apply
 to continuous representations of profinite Galois groups as well.
@@ -48,8 +48,10 @@ to continuous representations of profinite Galois groups as well.
   `Gal(L/K)`.
 * `Representation.isAbsolutelyIrreducible_comp_fixingSubgroup_of_isCyclotomicExtension`: the same
   for a cyclotomic intermediate field `K`.
-* `Representation.isAbsolutelyIrreducible_comp_fixingSubgroup_adjoin_of_sq_eq_algebraMap`: the
-  same for `F(x)` with `x² ∈ F`, such as `ℚ(√p*)`.
+* `Representation.isAbsolutelyIrreducible_comp_fixingSubgroup_of_finrank_le_two`: the same for an
+  intermediate field `K` of degree at most two over `F`.
+* `Representation.isAbsolutelyIrreducible_comp_fixingSubgroup_adjoin_simple_of_sq_eq_algebraMap`:
+  the same for `F(x)` with `x² ∈ F`, such as `ℚ(√p*)`.
 
 ## References
 
@@ -103,21 +105,36 @@ theorem isAbsolutelyIrreducible_comp_fixingSubgroup_of_isCyclotomicExtension [Fi
   isAbsolutelyIrreducible_comp_fixingSubgroup_of_not_isSolvable_range_asGroupHom hV K h
 
 /-- A two-dimensional representation of `Gal(L/F)` with nonsolvable image stays absolutely
+irreducible on the subgroup fixing a finite intermediate field `K` of degree at most two over
+`F`. -/
+theorem isAbsolutelyIrreducible_comp_fixingSubgroup_of_finrank_le_two [Field k] [Module k V]
+    {ρ : Representation k (L ≃ₐ[F] L) V} (hV : finrank k V = 2) (K : IntermediateField F L)
+    [FiniteDimensional F K] (hK : finrank F K ≤ 2) (h : ¬ Group.IsSolvable ρ.asGroupHom.range) :
+    IsAbsolutelyIrreducible (ρ.comp K.fixingSubgroup.subtype) := by
+  obtain hK | hK := hK.lt_or_eq
+  · -- A field of degree one over `F` is `F`, which is fixed by the whole group.
+    have h1 : finrank F K = 1 := by have : 0 < finrank F K := finrank_pos; omega
+    rw [finrank_eq_one_iff.mp h1, fixingSubgroup_bot]
+    have := QuotientGroup.subsingleton_quotient_top (G := Gal(L/F))
+    exact isAbsolutelyIrreducible_comp_subtype_of_not_isSolvable_range_asGroupHom hV ⊤ h
+  · -- A quadratic extension is normal with cyclic Galois group.
+    have : Algebra.IsQuadraticExtension F K := ⟨hK⟩
+    exact isAbsolutelyIrreducible_comp_fixingSubgroup_of_not_isSolvable_range_asGroupHom hV K h
+
+/-- A two-dimensional representation of `Gal(L/F)` with nonsolvable image stays absolutely
 irreducible on the subgroup fixing `F(x)`, for any square root `x` in `L` of an element of `F`.
-For `F = ℚ` and `x² = p*`, where `p* = (-1)^((p-1)/2) p` for an odd prime `p`, this is the
-absolute irreducibility over `ℚ(√p*)` assumed in modularity lifting theorems at `p`. -/
-theorem isAbsolutelyIrreducible_comp_fixingSubgroup_adjoin_of_sq_eq_algebraMap [Field k]
+For `F = ℚ` and `x² = p*`, where `p* = (-1)^((p-1)/2) p` for an odd prime `p`, this is absolute
+irreducibility over `ℚ(√p*)`, a condition in modularity lifting theorems at `p` that are
+formulated with it. -/
+theorem isAbsolutelyIrreducible_comp_fixingSubgroup_adjoin_simple_of_sq_eq_algebraMap [Field k]
     [Module k V] {ρ : Representation k (L ≃ₐ[F] L) V} (hV : finrank k V = 2) {d : F} {x : L}
     (hx : x ^ 2 = algebraMap F L d) (h : ¬ Group.IsSolvable ρ.asGroupHom.range) :
     IsAbsolutelyIrreducible (ρ.comp F⟮x⟯.fixingSubgroup.subtype) := by
   by_cases hxb : x ∈ (⊥ : IntermediateField F L)
-  · -- If `x ∈ F` then `F(x) = F` is fixed by the whole group.
-    rw [adjoin_simple_eq_bot_iff.mpr hxb, fixingSubgroup_bot]
-    have := QuotientGroup.subsingleton_quotient_top (G := Gal(L/F))
-    exact isAbsolutelyIrreducible_comp_subtype_of_not_isSolvable_range_asGroupHom hV ⊤ h
-  · -- Otherwise `F(x)/F` is quadratic, hence normal with cyclic Galois group.
-    have : Algebra.IsQuadraticExtension F F⟮x⟯ :=
-      ⟨TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_notMem_bot hx hxb⟩
-    exact isAbsolutelyIrreducible_comp_fixingSubgroup_of_not_isSolvable_range_asGroupHom hV _ h
+  · rw [adjoin_simple_eq_bot_iff.mpr hxb]
+    exact isAbsolutelyIrreducible_comp_fixingSubgroup_of_finrank_le_two hV ⊥ (by simp) h
+  · have h2 := TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_notMem_bot hx hxb
+    have : FiniteDimensional F F⟮x⟯ := Module.finite_of_finrank_eq_succ h2
+    exact isAbsolutelyIrreducible_comp_fixingSubgroup_of_finrank_le_two hV _ h2.le h
 
 end Representation

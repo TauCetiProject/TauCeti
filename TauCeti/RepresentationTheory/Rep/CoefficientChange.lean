@@ -249,7 +249,7 @@ variable (A : Type u) [CommRing A]
 noncomputable def extendScalarsId :
     (extendScalars A : Rep.{max u w} A G ⥤ Rep.{max u w} A G) ≅ 𝟭 _ :=
   NatIso.ofComponents
-    (fun V ↦ mkIso <| .mk (TensorProduct.lid A V) fun g ↦ by ext v; simp)
+    (fun V ↦ mkIso V.ρ.baseChangeSelfEquiv)
     fun f ↦ extendScalars_hom_ext A fun a v ↦ by simp [mkIso]
 
 -- Not `@[simp]`, like the other component lemmas of `extendScalarsId` and `extendScalarsComp`:
@@ -258,12 +258,12 @@ noncomputable def extendScalarsId :
 /-- `extendScalarsId` sends `a ⊗ v` to `a • v`. -/
 lemma extendScalarsId_hom_app_hom_tmul (V : Rep.{max u w} A G) (a : A) (v : V) :
     ((extendScalarsId A).hom.app V).hom (a ⊗ₜ[A] v) = a • v :=
-  TensorProduct.lid_tmul v a
+  V.ρ.baseChangeSelfEquiv_tmul a v
 
 /-- The inverse of `extendScalarsId` sends `v` to `1 ⊗ v`. -/
 lemma extendScalarsId_inv_app_hom_apply (V : Rep.{max u w} A G) (v : V) :
     ((extendScalarsId A).inv.app V).hom v = (1 : A) ⊗ₜ[A] v :=
-  TensorProduct.lid_symm_apply v
+  V.ρ.baseChangeSelfEquiv_symm_apply v
 
 variable {A} (B : Type v) [CommRing B] [Algebra A B] (C : Type v) [CommRing C] [Algebra A C]
   [Algebra B C] [IsScalarTower A B C]
