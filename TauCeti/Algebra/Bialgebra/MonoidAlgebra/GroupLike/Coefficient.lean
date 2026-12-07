@@ -34,8 +34,8 @@ schemes over a connected base.
   are orthogonal idempotents.
 * `MonoidAlgebra.coeff_smul_eq_single_of_isGroupLikeElem`: `x_h • x = single h x_h`.
 * `MonoidAlgebra.exists_coeff_notMem_of_isGroupLikeElem` and
-  `MonoidAlgebra.eq_of_coeff_notMem_of_isGroupLikeElem`: at a prime ideal, exactly one coefficient
-  lies outside it.
+  `MonoidAlgebra.eq_of_coeff_notMem_of_isGroupLikeElem`: some coefficient lies outside every
+  proper ideal, and at most one lies outside a prime ideal.
 * `TauCeti.MonoidAlgebra.exists_smul_bialgHom_single_eq`: a bialgebra morphism `R[G] → R[H]`,
   with `G` finitely generated, is induced by a monoid homomorphism after multiplying by some
   `r ∉ p`.
@@ -78,12 +78,12 @@ theorem coeff_smul_eq_single_of_isGroupLikeElem (hx : IsGroupLikeElem R x) (g : 
   rw [coeff_smul, Finsupp.smul_apply, smul_eq_mul, coeff_mul_coeff_of_isGroupLikeElem hx,
     coeff_single, Finsupp.single_apply]
 
-/-- A group-like element has a coefficient outside every prime ideal, since its coefficients sum
+/-- A group-like element has a coefficient outside every proper ideal, since its coefficients sum
 to its counit `1`. -/
 theorem exists_coeff_notMem_of_isGroupLikeElem (hx : IsGroupLikeElem R x) {p : Ideal R}
-    (hp : p.IsPrime) : ∃ g, x.coeff g ∉ p := by
+    (hp : p ≠ ⊤) : ∃ g, x.coeff g ∉ p := by
   by_contra! h
-  apply hp.ne_top
+  apply hp
   rw [Ideal.eq_top_iff_one, ← hx.counit_eq_one, ← sum_coeff_single x, Finsupp.sum, map_sum]
   exact Submodule.sum_mem _ fun g _ ↦ by simpa using h g
 
@@ -121,7 +121,7 @@ theorem exists_smul_bialgHom_single_eq [Monoid.FG G]
     rw [single_mul_single, mul_one]
   -- `ψ g` is the index of the coefficient of `F (single g 1)` outside `p`, and `c g` that
   -- coefficient, so that `c g • F (single g 1) = single (ψ g) (c g)`.
-  choose ψ hψ using fun g ↦ exists_coeff_notMem_of_isGroupLikeElem (hF g) hp
+  choose ψ hψ using fun g ↦ exists_coeff_notMem_of_isGroupLikeElem (hF g) hp.ne_top
   set c : G → R := fun g ↦ (F (single g 1)).coeff (ψ g)
   have huniq {g : G} {h : H} (hh : (F (single g 1)).coeff h ∉ p) : ψ g = h :=
     eq_of_coeff_notMem_of_isGroupLikeElem (hF g) hp (hψ g) hh
