@@ -1,0 +1,174 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.BilinearForm.Henselian
+import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.RingTheory.Henselian.SquareClasses
+
+/-!
+# The unit determinant of a Jordan constituent
+
+Let `N` be a Jordan splitting of a bilinear form `B` with respect to `π`. The form on the
+constituent `N i` is `π ^ i • C` for a perfect pairing `C`, its unimodular rescaling, unique when
+`π` is a non-zero-divisor. The Gram determinant of `C` is a unit, determined by `C` up to the square
+of a unit. So whether it is a square does not depend on the basis
+(`LinearMap.BilinForm.IsJordanSplitting.IsSquareUnitDet`, characterized by
+`LinearMap.BilinForm.IsJordanSplitting.isSquareUnitDet_iff`).
+
+Over a Henselian local domain with finite residue field in which `2` is invertible, such as
+`ℤ_p` for an odd prime `p`, a unit is a square exactly when its residue is, and a unimodular
+symmetric form is determined by its rank and the square class of its determinant. A constituent is
+thus determined up to isometry by its rank and by whether its unit determinant is a square
+(`IsJordanSplitting.equivalent_restrict_iff_finrank_eq_and_isSquareUnitDet_iff`), and two
+symmetric forms are isometric exactly when, at every scale, the constituents of Jordan splittings of
+them have the same rank and the same unit determinant square class
+(`LinearMap.BilinForm.IsJordanSplitting.equivalent_iff_forall_finrank_eq_and_isSquareUnitDet_iff`).
+For `ℤ_p` this square class is the Legendre symbol of the unit determinant: these are the data of
+the Conway–Sloane `p`-adic symbol at an odd prime.
+
+## Main definitions
+
+* `LinearMap.BilinForm.IsJordanSplitting.IsSquareUnitDet`: the unimodular rescaling of a constituent
+  has square Gram determinant.
+
+## Main results
+
+* `LinearMap.BilinForm.IsJordanSplitting.isSquareUnitDet_iff`: the predicate may be tested on any
+  rescaling and in any finite basis.
+* `LinearMap.BilinForm.IsModular.isSquareUnitDet_isJordanSplitting_iff`: the unit determinant of a
+  modular form, split as a single constituent.
+* `IsJordanSplitting.equivalent_restrict_iff_finrank_eq_and_isSquareUnitDet_iff`: at odd residue
+  characteristic, two constituents of the same scale are isometric exactly when they have the same
+  rank and the same unit determinant square class.
+* `LinearMap.BilinForm.IsJordanSplitting.equivalent_iff_forall_finrank_eq_and_isSquareUnitDet_iff`:
+  the ranks and unit determinant square classes of the constituents classify symmetric forms at odd
+  residue characteristic.
+
+## References
+
+* O. T. O'Meara, *Introduction to Quadratic Forms*, 92:1--92:2.
+* J. H. Conway and N. J. A. Sloane, *Sphere Packings, Lattices and Groups*, Chapter 15, §7.
+-/
+
+public section
+
+open Module
+
+namespace LinearMap.BilinForm
+
+open LinearMap (BilinForm)
+
+section CommRing
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M} {π : R}
+  {N : ℕ → Submodule R M}
+
+/-- The `i`-th constituent of a Jordan splitting `N` of `B` with respect to `π` has **square unit
+determinant** when its unimodular rescaling, a perfect pairing `C` with
+`π ^ i • C = B.restrict (N i)`, has a square Gram determinant in some finite basis.
+
+When `π` is a non-zero-divisor, `C` is unique and the condition holds in every finite basis
+(`LinearMap.BilinForm.IsJordanSplitting.isSquareUnitDet_iff`). -/
+def IsJordanSplitting.IsSquareUnitDet (h : B.IsJordanSplitting π N) (i : ℕ) : Prop :=
+  ∃ (n : ℕ) (b : Basis (Fin n) R (N i)),
+    IsSquare (((isModular_def.mp (h.isModular i)).choose).toMatrix b).det
+
+/-- **The unit determinant square class does not depend on choices.** If `π` is a
+non-zero-divisor, then the `i`-th constituent has square unit determinant exactly when the
+rescaling `C` with `π ^ i • C = B.restrict (N i)` has a square Gram determinant in a given finite
+basis `b`. -/
+theorem IsJordanSplitting.isSquareUnitDet_iff (h : B.IsJordanSplitting π N)
+    (hπ : π ∈ nonZeroDivisors R) {i : ℕ} {C : BilinForm R (N i)}
+    (hC : π ^ i • C = B.restrict (N i)) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Basis ι R (N i)) : h.IsSquareUnitDet i ↔ IsSquare (C.toMatrix b).det := by
+  obtain rfl : (isModular_def.mp (h.isModular i)).choose = C :=
+    eq_of_smul_eq (isRegular_iff_mem_nonZeroDivisors.mpr (pow_mem hπ i)).left
+      (isModular_def.mp (h.isModular i)).choose_spec.1 hC
+  exact ⟨fun ⟨_, c, hc⟩ ↦ (isSquare_det_toMatrix_iff c b).mp hc, fun hb ↦
+    ⟨_, b.reindex (Fintype.equivFin ι), (isSquare_det_toMatrix_iff _ b).mpr hb⟩⟩
+
+/-- A constituent of rank zero has square unit determinant: its Gram matrix is empty, with
+determinant `1`. -/
+theorem IsJordanSplitting.isSquareUnitDet_of_finrank_eq_zero [IsLocalRing R] [Module.Flat R M]
+    [Module.Finite R M] (h : B.IsJordanSplitting π N) {i : ℕ} (hi : finrank R (N i) = 0) :
+    h.IsSquareUnitDet i := by
+  have := h.free i; have := h.finite i
+  exact ⟨0, (Module.finBasis R (N i)).reindex (finCongr hi), by simp [Matrix.det_isEmpty]⟩
+
+/-- The unit determinant of a `π ^ i`-modular form `B = π ^ i • C`, split as a single constituent
+(`LinearMap.BilinForm.IsModular.isJordanSplitting`), is the Gram determinant of `C`. -/
+theorem IsModular.isSquareUnitDet_isJordanSplitting_iff {i : ℕ} (hmod : B.IsModular (π ^ i))
+    (hπ : π ∈ nonZeroDivisors R) {C : BilinForm R M} (hC : π ^ i • C = B) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : Basis ι R M) :
+    hmod.isJordanSplitting.IsSquareUnitDet i ↔ IsSquare (C.toMatrix b).det := by
+  have htop : (if i = i then ⊤ else ⊥ : Submodule R M) = ⊤ := ite_eq_left rfl
+  rw [hmod.isJordanSplitting.isSquareUnitDet_iff hπ (C := C.restrict _)
+    (by rw [← hC, restrict_smul]) (b.map (LinearEquiv.ofTop _ htop).symm)]
+  -- The two Gram matrices agree entrywise: the basis of `⊤` is `b` itself.
+  congr! 2
+
+end CommRing
+
+section Henselian
+
+variable {R M M' : Type*} [CommRing R] [IsDomain R] [HenselianLocalRing R]
+  [Finite (IsLocalRing.ResidueField R)] [AddCommGroup M] [Module R M] [Module.Free R M]
+  [Module.Finite R M] [AddCommGroup M'] [Module R M'] [Module.Free R M'] [Module.Finite R M']
+  {B : BilinForm R M} {B' : BilinForm R M'} {π : R} {N : ℕ → Submodule R M}
+  {N' : ℕ → Submodule R M'}
+
+/-- **Jordan constituents at odd residue characteristic.** Over a Henselian local domain with
+finite residue field and two invertible, let `N` and `N'` be Jordan splittings of symmetric forms
+`B` and `B'` with respect to the same nonzero `π`. Then the constituents `N i` and `N' i` are
+isometric exactly when they have the same rank and the same unit determinant square class. -/
+theorem IsJordanSplitting.equivalent_restrict_iff_finrank_eq_and_isSquareUnitDet_iff
+    (h : B.IsJordanSplitting π N) (h' : B'.IsJordanSplitting π N') (hB : B.IsSymm)
+    (hB' : B'.IsSymm) (h2 : IsUnit (2 : R)) (hπ : π ≠ 0) (i : ℕ) :
+    (B.restrict (N i)).Equivalent (B'.restrict (N' i)) ↔
+      finrank R (N i) = finrank R (N' i) ∧ (h.IsSquareUnitDet i ↔ h'.IsSquareUnitDet i) := by
+  have := h.free i; have := h'.free i; have := h.finite i; have := h'.finite i
+  have hπ₀ := mem_nonZeroDivisors_of_ne_zero hπ
+  have hπi : π ^ i ∈ nonZeroDivisors R := pow_mem hπ₀ i
+  obtain ⟨C, hC, -⟩ := isModular_def.mp (h.isModular i)
+  obtain ⟨C', hC', -⟩ := isModular_def.mp (h'.isModular i)
+  have hreg := IsSMulRegular.of_ne_zero (M := R) (pow_ne_zero i hπ)
+  have hCs : C.IsSymm := hreg.isSymm_smul_iff.mp (hC ▸ hB.restrict (N i))
+  have hC's : C'.IsSymm := hreg.isSymm_smul_iff.mp (hC' ▸ hB'.restrict (N' i))
+  set b := Module.finBasis R (N i)
+  set b' := Module.finBasis R (N' i)
+  have hdet := (h.isModular i).isUnit_det_of_smul_eq hπi hC b
+  have hdet' := (h'.isModular i).isUnit_det_of_smul_eq hπi hC' b'
+  rw [h.isSquareUnitDet_iff hπ₀ hC b, h'.isSquareUnitDet_iff hπ₀ hC' b', ← hC, ← hC',
+    equivalent_smul_iff (isRegular_iff_mem_nonZeroDivisors.mpr hπi),
+    ← TauCeti.HenselianLocalRing.isSquare_mul_iff h2 hdet hdet']
+  refine ⟨fun he ↦ ⟨he.some.toLinearEquiv.finrank_eq, he.isSquare_det_mul_det b b'⟩,
+    fun ⟨hrank, hsq⟩ ↦ ?_⟩
+  -- Compare the two rescalings in bases indexed by the same `Fin n`.
+  set e := finCongr hrank.symm
+  have hdet'' : IsUnit (C'.toMatrix (b'.reindex e)).det := by rwa [det_toMatrix_reindex]
+  exact (hCs.equivalent_iff_isSquare_det_mul_det hC's h2 b (b'.reindex e) hdet hdet'').mpr
+    (by rwa [det_toMatrix_reindex])
+
+/-- **The unit determinant square classes classify forms at odd residue characteristic.** Over a
+Henselian local domain with finite residue field and two invertible, let `N` and `N'` be Jordan
+splittings of symmetric forms `B` and `B'` with respect to the same nonzero non-unit `π`. Then `B`
+and `B'` are isometric exactly when, at every scale `π ^ i`, the constituents `N i` and `N' i`
+have the same rank and the same unit determinant square class. -/
+theorem IsJordanSplitting.equivalent_iff_forall_finrank_eq_and_isSquareUnitDet_iff
+    (h : B.IsJordanSplitting π N) (h' : B'.IsJordanSplitting π N') (hB : B.IsSymm)
+    (hB' : B'.IsSymm) (h2 : IsUnit (2 : R)) (hπ : π ≠ 0) (hπ' : ¬IsUnit π) :
+    B.Equivalent B' ↔ ∀ i, finrank R (N i) = finrank R (N' i) ∧
+      (h.IsSquareUnitDet i ↔ h'.IsSquareUnitDet i) := by
+  rw [h.equivalent_iff_forall_equivalent_restrict h' hB h2 hπ hπ']
+  exact forall_congr' fun i ↦
+    h.equivalent_restrict_iff_finrank_eq_and_isSquareUnitDet_iff h' hB hB' h2 hπ i
+
+end Henselian
+
+end LinearMap.BilinForm
