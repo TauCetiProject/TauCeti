@@ -334,22 +334,18 @@ theorem det_eq_one_of_add_smul_eq_of_involutive {R V : Type*} [CommRing R] [AddC
       (fun _ ↦ hV (.of_surjective _ (fst_surjective (M₂ := V)))) L
 
 /-- **Determinant of a block upper triangular map on a direct summand.** Conjugating the map
-`(x, t) ↦ (F x + S t, a • t)` across `e : (V × T) ≃ₗ[R] P` satisfies
-`det ψ * a ^ card ι = a ^ card ν * det F` in any finite bases `d : Basis ν R P` and
-`bV : Basis ι R V`, without assuming `T` is free: swap the `V`-summand of `P` with an external
-copy of `V` on `P × V`. -/
+`F.blockTriangular (a • LinearMap.id) S`, sending `(x, t) ↦ (F x + S t, a • t)`, across
+`e : (V × T) ≃ₗ[R] P` satisfies `det ψ * a ^ card ι = a ^ card ν * det F` in any finite bases
+`d : Basis ν R P` and `bV : Basis ι R V`, without assuming `T` is free. -/
 theorem det_toMatrix_conj_blockUpper_mul_pow {R V T P ι ν : Type*} [CommRing R] [AddCommMonoid V]
     [Module R V] [AddCommMonoid T] [Module R T] [AddCommMonoid P] [Module R P] [Fintype ι]
     [DecidableEq ι] [Fintype ν] [DecidableEq ν] (e : (V × T) ≃ₗ[R] P) (bV : Module.Basis ι R V)
-    (d : Module.Basis ν R P) (F : V →ₗ[R] V) (S : T →ₗ[R] V) (a : R) :
-    let L : (V × T) →ₗ[R] (V × T) :=
-      (F.comp (LinearMap.fst R V T) + S.comp (LinearMap.snd R V T)).prod
-        (a • LinearMap.snd R V T)
-    (LinearMap.toMatrix d d (e.toLinearMap ∘ₗ L ∘ₗ e.symm.toLinearMap)).det *
+    (d : Module.Basis ν R P) (F : Module.End R V) (S : T →ₗ[R] V) (a : R) :
+    (LinearMap.toMatrix d d (e.conj (F.blockTriangular (a • LinearMap.id) S))).det *
         a ^ Fintype.card ι =
       a ^ Fintype.card ν * (LinearMap.toMatrix bV bV F).det := by
-  intro L
-  let ψ : P →ₗ[R] P := e.toLinearMap ∘ₗ L ∘ₗ e.symm.toLinearMap
+  -- Swap the `V`-summand of `P` with an external copy of `V` on `P × V`.
+  let ψ : P →ₗ[R] P := e.conj (F.blockTriangular (a • LinearMap.id) S)
   let swapV : ((V × T) × V) ≃ₗ[R] ((V × T) × V) :=
     { toFun := fun ⟨⟨x, t⟩, w⟩ ↦ ⟨⟨w, t⟩, x⟩
       invFun := fun ⟨⟨x, t⟩, w⟩ ↦ ⟨⟨w, t⟩, x⟩
@@ -367,7 +363,7 @@ theorem det_toMatrix_conj_blockUpper_mul_pow {R V T P ι ν : Type*} [CommRing R
       σ.toLinearMap ∘ₗ LinearMap.prodMap ψ (a • LinearMap.id) ∘ₗ σ.symm.toLinearMap = G := by
     refine LinearMap.ext fun ⟨p, x⟩ ↦ ?_
     obtain ⟨⟨w, t⟩, rfl⟩ := e.surjective p
-    simp [σ, swapV, ψ, L, G, ← map_smul]
+    simp [σ, swapV, ψ, G, LinearEquiv.conj_apply, ← map_smul]
   let D := d.prod bV
   have hM1 : LinearMap.toMatrix D D (LinearMap.prodMap ψ (a • LinearMap.id)) =
       Matrix.fromBlocks (LinearMap.toMatrix d d ψ) 0 0 (a • 1) := by

@@ -92,8 +92,9 @@ one fiber form a basis of their span (`Module.Basis.spanImageFiber`).
 
 For an internal direct sum `hV : DirectSum.IsInternal V` of submodules,
 `DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof` evaluates the inverse equivalence on a
-summand `V i`, and `DirectSum.IsInternal.induction` provides induction from summands, zero, and
-addition.
+summand `V i`, `DirectSum.IsInternal.induction` provides induction from summands, zero, and
+addition, and `DirectSum.isInternal_ne_bot_iff'` restricts an internal direct sum to its nonzero
+summands over any semiring and additive commutative monoid.
 -/
 
 public section
@@ -972,3 +973,33 @@ theorem DirectSum.IsInternal.induction {R M ι : Type*} [Semiring R] [AddCommMon
     (add : ∀ x y, motive x → motive y → motive (x + y)) (x : M) : motive x :=
   Submodule.iSup_induction V (motive := motive) (hV.submodule_iSup_eq_top ▸ Submodule.mem_top)
     mem zero add
+
+/-- A family of submodules over a semiring forms an internal direct sum if and only if the
+subfamily of its nonzero submodules does. This generalizes Mathlib's
+`DirectSum.isInternal_ne_bot_iff` from rings and additive commutative groups to semirings and
+additive commutative monoids. -/
+theorem DirectSum.isInternal_ne_bot_iff' {R ι M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [DecidableEq ι] {A : ι → Submodule R M} :
+    (DirectSum.IsInternal fun i : {i // A i ≠ ⊥} ↦ A i) ↔ DirectSum.IsInternal A := by
+  classical
+  let f : (⨁ i : {i // A i ≠ ⊥}, A i) →ₗ[R] (⨁ i : ι, A i) :=
+    DirectSum.toModule R _ _ fun i ↦ DirectSum.lof R ι (fun j ↦ A j) i.val
+  let g : (⨁ i : ι, A i) →ₗ[R] (⨁ i : {i // A i ≠ ⊥}, A i) :=
+    DirectSum.toModule R _ _ fun i ↦
+      if hi : A i ≠ ⊥ then DirectSum.lof R _ (fun j : {i // A i ≠ ⊥} ↦ A j) ⟨i, hi⟩ else 0
+  have hfg : f.comp g = LinearMap.id := DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun x ↦ by
+    by_cases hi : A i ≠ ⊥
+    · simp [f, g, hi]
+    · have hx : x = 0 := Subtype.ext (by simpa [not_not.mp hi] using x.property)
+      simp [hx]
+  have hgf : g.comp f = LinearMap.id := DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun x ↦ by
+    simp [f, g, i.property]
+  have hf : Function.Bijective f :=
+    Function.bijective_iff_has_inverse.mpr ⟨g, LinearMap.congr_fun hgf, LinearMap.congr_fun hfg⟩
+  have hcomp : DirectSum.coeLinearMap (fun i : {i // A i ≠ ⊥} ↦ A i) =
+      DirectSum.coeLinearMap A ∘ₗ f :=
+    DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun x ↦ by simp [f]
+  have hcoe : (DirectSum.coeAddMonoidHom fun i : {i // A i ≠ ⊥} ↦ A i : _ → M) =
+      DirectSum.coeAddMonoidHom A ∘ f := congrArg DFunLike.coe hcomp
+  rw [DirectSum.IsInternal, DirectSum.IsInternal, hcoe]
+  exact Function.Bijective.of_comp_iff _ hf
