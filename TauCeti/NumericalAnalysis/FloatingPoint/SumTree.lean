@@ -379,8 +379,7 @@ theorem exists_roundedEval_eq_sum_map_leaves_mul (t : FreeAddMagma ι) (hnd : t.
         ring
     · have hθ (θ : ℝ) (hθ : |θ| ≤ roundingGamma u d) : |(1 + θ) * (1 + δ) - 1| ≤
           roundingGamma u (d + 1) := by
-        simpa using hasRelativeError_one_left_iff.1
-          (hasRelativeError_mul_of_roundingGamma hd hθ hδ)
+        simpa using abs_one_add_mul_one_add_sub_one_le hd hθ hδ
       have hmono {k : ℕ} (hk : k ≤ d) : roundingGamma u k ≤ roundingGamma u d :=
         roundingGamma_mono hu hk (hlt d.le_succ)
       dsimp only
@@ -411,11 +410,8 @@ private theorem exists_mul_eq_sum_append_step {ls lo : List ι} {i₀ : ι} (hi�
       roundingGamma u j ≤ roundingGamma u k :=
     roundingGamma_mono hu hjk (natCast_mul_lt_one_of_le hk hn)
   -- The new factor on `x i₀` is `(1 + θs) / (1 + δ)`.
-  have hinv : |(1 + δ)⁻¹ - 1| ≤ roundingGamma u 1 := by
-    simpa using abs_zpow_one_add_sub_one_le hu1 hδ (ρ := -1) (Or.inr rfl)
-  have hθ₀ := hasRelativeError_one_left_iff.1 (hasRelativeError_mul_of_roundingGamma
-    (natCast_mul_lt_one_of_le (k := ns + no - 1) (by omega) hn) hθs hinv)
-  rw [add_sub_cancel] at hθ₀
+  have hθ₀ := abs_one_add_mul_inv_one_add_sub_one_le
+    (natCast_mul_lt_one_of_le (k := ns + no - 1) (by omega) hn) hθs hδ
   refine ⟨(1 + θs) * (1 + δ)⁻¹ - 1,
     fun i ↦ if i ∈ ls then εs i else (1 + η i) * (1 + θs) - 1, ?_, by simp [hi₀, hεs₀],
     fun i hi ↦ ?_, ?_⟩
@@ -423,8 +419,8 @@ private theorem exists_mul_eq_sum_append_step {ls lo : List ι} {i₀ : ι} (hi�
   · dsimp only
     split_ifs
     · exact (hεs i hi).trans (hmono (by omega) (by omega))
-    · have := hasRelativeError_one_left_iff.1 (hasRelativeError_mul_of_roundingGamma
-        (natCast_mul_lt_one_of_le (k := ns + no - 1) (by omega) hn) (hη i) hθs)
+    · have := abs_one_add_mul_one_add_sub_one_le
+        (natCast_mul_lt_one_of_le (k := ns + no - 1) (by omega) hn) (hη i) hθs
       simpa [show no - 1 + (ns - 1) = ns + no - 2 by omega] using this
   · rw [add_sub_cancel, show (Ss + So) * (1 + δ) * ((1 + θs) * (1 + δ)⁻¹) =
         Ss * (1 + θs) + So * (1 + θs) by field_simp, hS, hO, ← List.sum_map_mul_right]

@@ -128,9 +128,9 @@ theorem IsComputedResidual.exists_eq {rnd : ℝ → ℝ} {u c y : ℝ} {k : ℕ}
   · have hk1 : 1 ≤ k := Nat.one_le_iff_ne_zero.2 (Fin.pos i).ne'
     have hu1 : u < 1 := by
       simpa using natCast_mul_lt_one_of_le (j := 1) hk1 hk
-    have := hasRelativeError_one_left_iff.1 (hasRelativeError_mul_of_roundingGamma
-      (k := 1) (j := k - 1) (by rwa [Nat.add_sub_cancel' hk1])
-      ((hδ i).trans (le_roundingGamma_one hu1)) (hε i.succ (Fin.succ_ne_zero i)))
+    have := abs_one_add_mul_one_add_sub_one_le (k := 1) (j := k - 1)
+      (by rwa [Nat.add_sub_cancel' hk1]) ((hδ i).trans (le_roundingGamma_one hu1))
+      (hε i.succ (Fin.succ_ne_zero i))
     simpa [Nat.add_sub_cancel' hk1] using this
   · rw [heq, sum_map_leaves_eq_sum hperm, Fin.sum_univ_succ]
     simp only [residualTerms_zero, residualTerms_succ, hε₀, hrnd]
@@ -154,12 +154,7 @@ theorem IsComputedResidualQuotient.exists_eq {rnd : ℝ → ℝ} {u c d y : ℝ}
   have hδ0 : 1 + δ ≠ 0 := by linarith [(abs_le.1 hδ).1]
   obtain ⟨θ₀, θ, hθ₀, hθ, heq⟩ := hs.exists_eq (natCast_mul_lt_one_of_le (by omega) hk)
   -- The rounding of the division joins the factor on `y` as `(1 + δ)⁻¹`.
-  have hinv : |(1 + δ)⁻¹ - 1| ≤ roundingGamma u 1 := by
-    simpa using abs_zpow_one_add_sub_one_le hu1 hδ (ρ := -1) (Or.inr rfl)
-  have hθ₀' := hasRelativeError_one_left_iff.1
-    (hasRelativeError_mul_of_roundingGamma (k := k) (j := 1) hk hθ₀ hinv)
-  rw [add_sub_cancel] at hθ₀'
-  refine ⟨(1 + θ₀) * (1 + δ)⁻¹ - 1, θ, hθ₀',
+  refine ⟨(1 + θ₀) * (1 + δ)⁻¹ - 1, θ, abs_one_add_mul_inv_one_add_sub_one_le hk hθ₀ hδ,
     fun i ↦ (hθ i).trans (roundingGamma_mono hu k.le_succ hk), ?_⟩
   rw [← heq, add_sub_cancel]
   field_simp
