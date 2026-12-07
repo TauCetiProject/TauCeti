@@ -105,15 +105,18 @@ derivative of `q(Ψ)` written through the covariant derivative
 
 `T(u, w) = q'(∇_u Ψ, ∇_w Ψ) + q'(Ψ, ∇_u ∇_w Ψ) + D²η(u, w)`
 
-(`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_sum`). Simplifying the right side by
-the Dirac and Weitzenböck equations into a differential inequality at the eigenvectors of the least
-eigenvalue of `B` when `β ≠ 0`, and the terms from a nonconstant `J` and a background connection
+(`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_sum`). The barrier identity with
+`β` and `∂bar_a α` kept as an exact remainder is in
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.CoupledBarrier`. Bounding that remainder by the
+Dirac and Weitzenböck equations, and the terms from a nonconstant `J` and a background connection
 on a manifold, are not treated here.
 
 ## Main results
 
-* `TauCeti.SeibergWitten.fderiv_fderiv_norm_sq_add_eq_of_covariantDBar_eq_zero`: the second
-  derivatives of `|α|²` along `v` and `J v` for a section with `∂bar_a α = 0`.
+* `TauCeti.SeibergWitten.fderiv_fderiv_norm_sq_add_eq`: the second derivatives of `|α|²` along
+  `v` and `J v`, through `∇_v α` and `∂bar_a α`.
+* `TauCeti.SeibergWitten.fderiv_fderiv_norm_sq_add_eq_of_covariantDBar_eq_zero`: the same for a
+  section with `∂bar_a α = 0`.
 * `TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_extDeriv_codifferential`: the
   Laplacian of the Hermitian part of the curvature from the curvature equation.
 * `TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_extDeriv_codifferential`,
@@ -153,49 +156,83 @@ section Holomorphic
 variable [FiniteDimensional ℝ V] {J : AlmostComplexStructure V}
   {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → ℂ} {x : V}
 
+/-- **Second derivatives of `|α|²` along a complex line.** For a section `α` that is `C²` at `x`
+and a connection form `b` differentiable at `x`, write `δ = ∂bar_a α (v)` for the value of
+`∂bar_a α` on a vector `v`, as a function of the point. Then along `v`,
+
+`D² |α|² (v, v) + D² |α|² (J v, J v) = 4 |∇_v α|² + 2 db(v, J v) |α|²`
+`  + 4 Re (conj α (∇_v δ - i ∇_{J v} δ)) - 8 Re (conj (∇_v α) δ) + 8 |δ|²`.
+
+The relation `∇_{J v} α = i ∇_v α - 2 i δ`, together with the curvature of the covariant
+derivative, gives `∇_{J v} ∇_{J v} α = -∇_v ∇_v α + db(v, J v) α + 2 (∇_v δ - i ∇_{J v} δ)`. -/
+theorem fderiv_fderiv_norm_sq_add_eq (hα : ContDiffAt ℝ 2 α x) (hb : DifferentiableAt ℝ b x)
+    (v : V) :
+    fderiv ℝ (fderiv ℝ fun y ↦ ‖α y‖ ^ 2) x v v +
+        fderiv ℝ (fderiv ℝ fun y ↦ ‖α y‖ ^ 2) x (J v) (J v) =
+      4 * ‖covariantDeriv b α x v‖ ^ 2 + 2 * extDeriv b x ![v, J v] * ‖α x‖ ^ 2 +
+        4 * (starRingEnd ℂ (α x) * (covariantDeriv b (fun y ↦ covariantDBar J b α y v) x v -
+          I * covariantDeriv b (fun y ↦ covariantDBar J b α y v) x (J v))).re -
+        8 * (starRingEnd ℂ (covariantDeriv b α x v) * covariantDBar J b α x v).re +
+        8 * ‖covariantDBar J b α x v‖ ^ 2 := by
+  have hα₁ : DifferentiableAt ℝ α x := hα.differentiableAt (by norm_num)
+  have hα₂ : DifferentiableAt ℝ (fderiv ℝ α) x :=
+    (hα.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  set δ : V → ℂ := fun y ↦ covariantDBar J b α y v with hδdef
+  have hA : DifferentiableAt ℝ (fun y ↦ covariantDeriv b α y v) x :=
+    differentiableAt_covariantDeriv_apply hα₁ hα₂ hb v
+  have hδ : DifferentiableAt ℝ δ x := by
+    have hB := (differentiableAt_covariantDeriv_apply hα₁ hα₂ hb (J v)).const_mul I
+    refine ((hA.add hB).mul_const (2⁻¹ : ℂ)).congr_of_eventuallyEq
+      (Eventually.of_forall fun y ↦ ?_)
+    simp [hδdef, covariantDBar_apply, div_eq_mul_inv]
+  -- At every point, `∇_{J v} α = i ∇_v α - 2 i δ`.
+  have hJv : (fun y ↦ covariantDeriv b α y (J v)) =
+      fun y ↦ I • covariantDeriv b α y v - (2 * I) • δ y := by
+    funext y
+    simp only [hδdef, covariantDBar_apply, smul_eq_mul]
+    linear_combination covariantDeriv b α y (J v) * I_sq
+  have hout (u : V) : covariantDeriv b (fun y ↦ covariantDeriv b α y (J v)) x u =
+      I * covariantDeriv b (fun y ↦ covariantDeriv b α y v) x u -
+        2 * I * covariantDeriv b δ x u := by
+    rw [hJv, covariantDeriv_sub (f := fun y ↦ I • covariantDeriv b α y v)
+      (g := fun y ↦ (2 * I) • δ y) (hA.const_smul I) (hδ.const_smul (2 * I)),
+      covariantDeriv_const_smul I hA, covariantDeriv_const_smul (2 * I) hδ]
+    simp
+  have hswap := covariantDeriv_sub_swap hα hb v (J v)
+  rw [hout] at hswap
+  have hJJ : covariantDeriv b (fun y ↦ covariantDeriv b α y (J v)) x (J v) =
+      -covariantDeriv b (fun y ↦ covariantDeriv b α y v) x v + extDeriv b x ![v, J v] * α x +
+        2 * (covariantDeriv b δ x v - I * covariantDeriv b δ x (J v)) := by
+    rw [hout]
+    simp only [real_smul, smul_eq_mul] at hswap
+    linear_combination (-I) * hswap +
+      (covariantDeriv b (fun y ↦ covariantDeriv b α y v) x v - 2 * covariantDeriv b δ x v -
+        extDeriv b x ![v, J v] * α x) * I_sq
+  rw [fderiv_fderiv_norm_sq_apply_self hα hb, fderiv_fderiv_norm_sq_apply_self hα hb, hJJ,
+    congrFun hJv x]
+  simp only [RCLike.inner_apply, smul_eq_mul, Complex.sq_norm, Complex.normSq_apply, Complex.mul_re,
+    Complex.mul_im, Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im,
+    Complex.neg_re, Complex.neg_im, Complex.conj_re, Complex.conj_im, Complex.I_re, Complex.I_im,
+    Complex.ofReal_re, Complex.ofReal_im, Complex.re_ofNat, Complex.im_ofNat]
+  ring
+
 /-- **Second derivatives of `|α|²` for a holomorphic section.** If `∂bar_a α = 0` near `x`, for a
 section `α` that is `C²` at `x` and a connection form `b` differentiable at `x`, then along every
 vector `v`,
 
 `D² |α|² (v, v) + D² |α|² (J v, J v) = 4 |∇_v α|² + 2 db(v, J v) |α|²`.
 
-Holomorphicity gives `∇_{J v} ∇_{J v} α = -∇_v ∇_v α + db(v, J v) α` through the curvature of
-the covariant derivative. -/
+This is `TauCeti.SeibergWitten.fderiv_fderiv_norm_sq_add_eq` with `δ = 0` near `x`. -/
 theorem fderiv_fderiv_norm_sq_add_eq_of_covariantDBar_eq_zero (hα : ContDiffAt ℝ 2 α x)
     (hb : DifferentiableAt ℝ b x) (hdbar : ∀ᶠ y in 𝓝 x, covariantDBar J b α y = 0) (v : V) :
     fderiv ℝ (fderiv ℝ fun y ↦ ‖α y‖ ^ 2) x v v +
         fderiv ℝ (fderiv ℝ fun y ↦ ‖α y‖ ^ 2) x (J v) (J v) =
       4 * ‖covariantDeriv b α x v‖ ^ 2 + 2 * extDeriv b x ![v, J v] * ‖α x‖ ^ 2 := by
-  have hα₁ : DifferentiableAt ℝ α x := hα.differentiableAt (by norm_num)
-  have hα₂ : DifferentiableAt ℝ (fderiv ℝ α) x :=
-    (hα.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  -- Near `x`, `∇_{J v} α = i ∇_v α`, so the outer derivatives of `∇_{J v} α` are `i` times those
-  -- of `∇_v α`.
-  have hJv : (fun y ↦ covariantDeriv b α y (J v)) =ᶠ[𝓝 x]
-      fun y ↦ (I • ContinuousLinearMap.id ℂ ℂ) (covariantDeriv b α y v) :=
-    hdbar.mono fun y hy ↦ by simp [(covariantDBar_eq_zero_iff J b α y).1 hy v]
-  have hout (u : V) : covariantDeriv b (fun y ↦ covariantDeriv b α y (J v)) x u =
-      I * covariantDeriv b (fun y ↦ covariantDeriv b α y v) x u := by
-    rw [covariantDeriv_congr_of_eventuallyEq hJv, covariantDeriv_continuousLinearMap_comp _
-      (differentiableAt_covariantDeriv_apply hα₁ hα₂ hb v)]
-    simp
-  have hswap := covariantDeriv_sub_swap hα hb v (J v)
-  rw [hout] at hswap
-  have hJJ : covariantDeriv b (fun y ↦ covariantDeriv b α y (J v)) x (J v) =
-      -covariantDeriv b (fun y ↦ covariantDeriv b α y v) x v + extDeriv b x ![v, J v] * α x := by
-    rw [hout]
-    simp only [real_smul, smul_eq_mul] at hswap
-    linear_combination (-I) * hswap +
-      (covariantDeriv b (fun y ↦ covariantDeriv b α y v) x v -
-        extDeriv b x ![v, J v] * α x) * I_sq
-  have hnorm : ‖covariantDeriv b α x (J v)‖ = ‖covariantDeriv b α x v‖ := by
-    rw [(covariantDBar_eq_zero_iff J b α x).1 hdbar.self_of_nhds v, norm_mul, norm_I, one_mul]
-  rw [fderiv_fderiv_norm_sq_apply_self hα hb, fderiv_fderiv_norm_sq_apply_self hα hb, hJJ,
-    hnorm]
-  have hre (c : ℝ) (z : ℂ) : ((c : ℂ) * z * starRingEnd ℂ z).re = c * ‖z‖ ^ 2 := by
-    rw [mul_assoc, mul_conj, re_ofReal_mul, normSq_eq_norm_sq, ofReal_re]
-  simp only [RCLike.inner_apply, add_mul, neg_mul, add_re, neg_re, hre]
-  ring
+  have h₀ : (fun y ↦ covariantDBar J b α y v) =ᶠ[𝓝 x] 0 :=
+    hdbar.mono fun y hy ↦ by simp [hy]
+  rw [fderiv_fderiv_norm_sq_add_eq hα hb v, covariantDeriv_eq_zero_of_eventuallyEq h₀,
+    hdbar.self_of_nhds]
+  simp
 
 end Holomorphic
 
