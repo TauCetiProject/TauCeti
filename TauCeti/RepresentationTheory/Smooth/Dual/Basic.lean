@@ -137,8 +137,8 @@ theorem IntertwiningMap.coe_smoothDualMap_apply (f : IntertwiningMap ρ σ)
 
 private theorem dualMap_injective_of_surjective (f : IntertwiningMap ρ σ)
     (hf : Function.Surjective f) : Function.Injective f.dualMap := by
-  simpa only [IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_dualMap] using
-    LinearMap.dualMap_injective_of_surjective hf
+  rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_dualMap]
+  exact LinearMap.dualMap_injective_of_surjective hf
 
 @[simp]
 theorem IntertwiningMap.smoothDualMap_apply_coe (f : IntertwiningMap ρ σ)
@@ -149,9 +149,20 @@ theorem IntertwiningMap.smoothDualMap_apply_coe (f : IntertwiningMap ρ σ)
 /-- The smooth transpose of a surjective intertwining map is injective. -/
 theorem IntertwiningMap.smoothDualMap_injective_of_surjective (f : IntertwiningMap ρ σ)
     (hf : Function.Surjective f) : Function.Injective f.smoothDualMap := by
-  have hi := (dualMap_injective_of_surjective f hf).comp
+  have hi := (LinearMap.dualMap_injective_of_surjective hf).comp
     (Subtype.coe_injective (p := fun l : Dual A W ↦ l ∈ σ.dual.smoothVectors))
-  simpa only [smoothDualMap] using hi.codRestrict _
+  have hsm : ∀ l : σ.dual.smoothVectors.toSubmodule,
+      f.toLinearMap.dualMap l.val ∈ ρ.dual.smoothVectors.toSubmodule := by
+    intro l
+    rw [← IntertwiningMap.coe_smoothDualMap_apply]
+    exact (f.smoothDualMap l).property
+  have heq : (f.smoothDualMap : σ.dual.smoothVectors.toSubmodule →
+      ρ.dual.smoothVectors.toSubmodule) =
+      Set.codRestrict (f.toLinearMap.dualMap ∘ Subtype.val) _ hsm := by
+    funext l
+    exact Subtype.ext (f.coe_smoothDualMap_apply l)
+  rw [heq]
+  exact hi.codRestrict hsm
 
 @[simp]
 theorem IntertwiningMap.smoothDualMap_id :
@@ -299,10 +310,8 @@ theorem IntertwiningMap.smoothDualMap_exact (f : IntertwiningMap ρ σ)
   constructor
   · intro hl
     have hz : f.toLinearMap.dualMap l.val = 0 := by
-      ext v
-      simpa only [LinearMap.dualMap_apply, IntertwiningMap.toLinearMap_apply,
-        IntertwiningMap.smoothDualMap_apply_coe, LinearMap.zero_apply,
-        Submodule.coe_zero] using congrArg (fun a ↦ a.val v) hl
+      simpa only [IntertwiningMap.coe_smoothDualMap_apply, Submodule.coe_zero] using
+        congrArg Subtype.val hl
     obtain ⟨m, hm⟩ := (halg l.val).mp hz
     have hm' : g.dualMap m = l.val := by
       simpa only [← IntertwiningMap.toLinearMap_dualMap,
