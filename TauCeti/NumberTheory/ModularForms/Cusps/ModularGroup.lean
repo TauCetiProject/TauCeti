@@ -114,8 +114,9 @@ noncomputable instance instMulActionPSLIntOnePointRat : MulAction PSL(2, ℤ) (O
 /-- The class of `g ∈ SL(2, ℤ)` in `PSL(2, ℤ)` acts on `ℙ¹(ℚ)` as `g` does. -/
 @[simp]
 theorem ModularGroup.pslMk_smul_onePoint (g : SL(2, ℤ)) (c : OnePoint ℚ) :
-    (g : PSL(2, ℤ)) • c = mapGL ℚ g • c :=
-  OnePoint.pglMk_smul (mapGL ℚ g) c
+    (g : PSL(2, ℤ)) • c = mapGL ℚ g • c := by
+  rw [instMulActionPSLIntOnePointRat, MulAction.compHom_smul_def, QuotientGroup.lift_mk,
+    MonoidHom.comp_apply, OnePoint.pglMk_smul]
 
 /-- **The stabilizer of the cusp `∞` in `PSL(2, ℤ)` is `⟨T⟩`.** -/
 theorem ModularGroup.stabilizer_infty :
