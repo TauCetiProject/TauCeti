@@ -138,16 +138,8 @@ theorem torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL
         (SobolevSection.compLocalDiffeomorphL A' A f hf hfs volume p 1) =
       (torusZeroOneCompL A A' p 0 f hf hfs).comp (torusCauchyRiemannSobolevL A hν hμ p) := by
   rw [torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL_of_eq_smul hν hμ hν' hμ' hf hfs
-    one_ne_zero (fun σ x ↦ by rw [hD, one_smul]) hp]
-  -- Multiplication by the constant frame `1` fixes every representative, so it is the identity.
-  ext1 w
-  obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord
-    (torusZeroOneCompL A A' p 0 f hf hfs (torusCauchyRiemannSobolevL A hν hμ p w) :
-      SobolevSection A'.tangentHom volume p 0)
-  refine Subtype.ext (SobolevSection.eq_of_ae_eq_coord (fun i ↦ ?_) hθ)
-  simpa only [one_smul, ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe,
-    Function.comp_apply] using
-    chartValueL_torusFrameZeroOneEquiv_ae_coord contMDiff_const (fun _ ↦ one_ne_zero) hθ i
+    one_ne_zero (fun σ x ↦ by rw [hD, one_smul]) hp, torusFrameZeroOneEquiv_const_one]
+  rfl
 
 end Operator
 
