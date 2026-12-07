@@ -21,6 +21,7 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.Sobolev.Wkp.InteriorMorrey
 import TauCeti.Data.ENNReal.Mul
+import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -427,21 +428,15 @@ private theorem abs_le_mul_eLpNorm_of_traceCLM_comp_iteratedGradient_add_mul_eq 
   have : IsFiniteMeasure (volume.restrict (Omega : Set F)) :=
     isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   have hK : 0 ≤ diam (Omega : Set F) / (finrank ℝ F * lam *
-      (volume (ball (0 : F) 1)).toReal ^ (finrank ℝ F : ℝ)⁻¹) :=
-    div_nonneg diam_nonneg (by positivity)
+      (volume (ball (0 : F) 1)).toReal ^ (finrank ℝ F : ℝ)⁻¹) := by
+    positivity
   -- `u ∈ W^{2,n}(Ω)`, and the negative parts of `f` and `-f` are at most `|f|`.
   set v := ofExponentLEL hpn 2 u
   have hv := value_ofExponentLEL_ae hpn 2 u
   have hD := iteratedGradient_ofExponentLEL_ae hpn 1 u
   have hfm := aestronglyMeasurable_of_eLpNorm_ne_top hf
-  have hfneg := eLpNorm_mono (p := finrank ℝ F) (μ := volume.restrict (Omega : Set F)) (g := f)
-    (continuous_negPart.comp_aestronglyMeasurable hfm) fun y => by
-      rw [Real.norm_of_nonneg (negPart_nonneg _), Real.norm_eq_abs]
-      exact sup_le (neg_le_abs (f y)) (abs_nonneg _)
-  have hfpos := eLpNorm_mono (p := finrank ℝ F) (μ := volume.restrict (Omega : Set F)) (g := f)
-    (continuous_negPart.comp_aestronglyMeasurable hfm.neg) fun y => by
-      rw [Real.norm_of_nonneg (negPart_nonneg _), Pi.neg_apply, negPart_neg, Real.norm_eq_abs]
-      exact sup_le (le_abs_self (f y)) (abs_nonneg _)
+  have hfneg := eLpNorm_negPart_le hfm (finrank ℝ F)
+  have hfpos := (eLpNorm_negPart_le hfm.neg (finrank ℝ F)).trans_eq (eLpNorm_neg f _ _)
   -- The Aleksandrov–Bakelman–Pucci estimate for `v` and for `-v`.
   have hle := PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_mul hb rfl
     v hcont (hv.trans huū) hlam hA hc (ne_top_of_le_ne_top hf hfneg) (by
@@ -519,8 +514,7 @@ theorem exists_norm_value_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_isL
   calc (eLpNorm (value 2 u) p μ).toReal ≤ (μ univ ^ p.toReal⁻¹).toReal *
         (K * (eLpNorm f n μ).toReal) := by
         have := ENNReal.toReal_mono (ENNReal.mul_ne_top hb_ne ENNReal.ofReal_ne_top) hbound
-        rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal (mul_nonneg
-          (div_nonneg diam_nonneg (by positivity)) ENNReal.toReal_nonneg)] at this
+        rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at this
     _ ≤ (μ univ ^ p.toReal⁻¹).toReal * (K * ((eLpNorm f p μ).toReal *
         (μ univ ^ (1 / (n : ℝ≥0∞).toReal - 1 / p.toReal)).toReal)) := by
         gcongr

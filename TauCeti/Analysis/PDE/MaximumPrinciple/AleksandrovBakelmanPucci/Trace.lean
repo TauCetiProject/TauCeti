@@ -708,8 +708,9 @@ private theorem volume_ball_le_ofReal_eLpNorm_negPart_div_pow
     rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (by positivity), div_eq_inv_mul,
       ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal hf]
   have h := lintegral_rpow_eNorm_eq_rpow_eLpNorm' (μ := volume.restrict (Ω : Set F))
-    (f := (n * lam)⁻¹ • fun y => (f y)⁻) (q := (n : ℝ≥0∞).toReal) (by simp; omega)
-  rw [← eLpNorm_eq_eLpNorm' (by simp; omega) (by simp)
+    (f := (n * lam)⁻¹ • fun y => (f y)⁻) (q := (n : ℝ≥0∞).toReal)
+    (by rw [ENNReal.toReal_natCast]; exact Nat.cast_pos.2 (by omega))
+  rw [← eLpNorm_eq_eLpNorm' (Nat.cast_ne_zero.2 (by omega)) (ENNReal.natCast_ne_top n)
     ((aestronglyMeasurable_of_eLpNorm_ne_top hf).const_smul _), hg] at h
   simp only [ENNReal.toReal_natCast, ENNReal.rpow_natCast] at h
   rw [ENNReal.ofReal_pow (by positivity), ← h]
@@ -742,8 +743,7 @@ theorem le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient
   have hn : 1 ≤ n := one_le_finrank_of_eq hp
   have : Nontrivial F := Module.nontrivial_of_finrank_pos hn
   rcases le_or_gt (ū x) m with hxm | hxm
-  · exact hxm.trans (le_add_of_nonneg_right (mul_nonneg (div_nonneg diam_nonneg (by positivity))
-      ENNReal.toReal_nonneg))
+  · exact hxm.trans (le_add_of_nonneg_right (by positivity))
   have hdiam : 0 < diam (Ω : Set F) :=
     diam_pos (infinite_of_mem_nhds x (Ω.isOpen.mem_nhds hx)).nontrivial hΩb
   set R := (ū x - m) / diam (Ω : Set F)
@@ -797,8 +797,7 @@ theorem le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_mul
   have hn : 1 ≤ finrank ℝ F := one_le_finrank_of_eq hp
   have : Nontrivial F := Module.nontrivial_of_finrank_pos hn
   rcases le_or_gt (ū x) m with hxm | hxm
-  · exact hxm.trans (le_add_of_nonneg_right (mul_nonneg (div_nonneg diam_nonneg (by positivity))
-      ENNReal.toReal_nonneg))
+  · exact hxm.trans (le_add_of_nonneg_right (by positivity))
   -- Apply the case `c = 0` on `V = {y ∈ Ω | m < ū y}`, where `c u ≤ 0`.
   obtain ⟨V, hVΩ, hxV, hVm, hcV⟩ :=
     exists_le_and_mem_and_le_frontier_and_mul_value_nonpos hcont hū hc hm0 hm hx hxm
@@ -818,7 +817,7 @@ theorem le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_mul
   -- The diameter and the norm only grow from `V` to `Ω`.
   refine key.trans (add_le_add_right (mul_le_mul (div_le_div_of_nonneg_right
     (diam_mono hVΩ hΩb) (by positivity)) (ENNReal.toReal_mono hf hNV) ENNReal.toReal_nonneg
-    (div_nonneg diam_nonneg (by positivity))) _)
+    (by positivity)) _)
 
 end Estimate
 
