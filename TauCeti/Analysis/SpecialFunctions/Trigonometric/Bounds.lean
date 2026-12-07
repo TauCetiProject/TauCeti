@@ -294,7 +294,13 @@ theorem sin_pi_mul_sq_le_four_mul_mul_one_sub {t : ℝ} (ht₀ : 0 ≤ t) (ht₁
   have hJ2 : (2 * |t - 1 / 2|) ^ 2 ≤ sin (π * (t - 1 / 2)) ^ 2 := by
     rw [← sq_abs (sin _)]
     exact pow_le_pow_left₀ (by positivity) hJ 2
-  rw [show π * t = π * (t - 1 / 2) + π / 2 by ring, sin_add_pi_div_two, cos_sq']
+  -- Shifting by the midpoint turns the sine into `cos (π (t - 1 / 2))` via `sin_add_pi_div_two`,
+  -- and `cos² = 1 - sin²` brings in the Jordan bound at `π (t - 1 / 2)`.
+  have hphase : sin (π * t) = cos (π * (t - 1 / 2)) := by
+    rw [← sin_add_pi_div_two]
+    congr 1
+    ring
+  rw [hphase, cos_sq']
   nlinarith [sq_abs (t - 1 / 2)]
 
 /-- **The parameters of the hyperbolic law of cosines.** Positive angles `α, β` and `γ ≥ 0` with
