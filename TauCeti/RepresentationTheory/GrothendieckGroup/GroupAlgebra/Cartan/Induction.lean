@@ -31,6 +31,14 @@ through the split Grothendieck group, likewise commutes with the Cartan map.
 
 * `TauCeti.cartanMap_comp_projIndK0`: the Cartan map commutes with `TauCeti.projIndK0`.
 * `TauCeti.resK0_cartanMap`: the Cartan map commutes with restriction.
+
+## References
+
+* J.-P. Serre, *Linear Representations of Finite Groups*, Springer GTM 42 (1977), Part III,
+  §14.1, for the induction and restriction homomorphisms on Grothendieck groups and the
+  compatibility of the Cartan homomorphism with them; the identification of the induced
+  module with the balanced extension `k[G] ⊗_{k[S]} M` is
+  `TauCeti.indAsModuleEquivBalancedExtension`.
 -/
 
 public section
@@ -61,13 +69,78 @@ theorem resK0_cartanMap (x : ExactK0.{u} (finiteProjectiveModulesExactStructure 
     resK0 k S.subtype (cartanMap k[G] x) = cartanMap k[↥S] (resProjK0 k S x) := by
   obtain ⟨y, rfl⟩ := (ExactK0.fromSplitEquiv.{u}
     (E := finiteProjectiveModulesExactStructure k[G])
-    (fun hT ↦ by simpa only [finiteProjectiveModulesExactStructure_eq_split,
-      ExactStructure.split_conflation] using hT)).surjective x
+    (finiteProjectiveModulesExactStructure_splitting k[G])).surjective x
   simp only [resProjK0, resK0, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom,
     Function.comp_apply, AddEquiv.symm_apply_apply]
-  simp only [ExactK0.fromSplitEquiv_apply]
+  rw [ExactK0.fromSplitEquiv_apply.{u, u, u + 1}
+    (finiteProjectiveModulesExactStructure_splitting k[G])]
+  rw [ExactK0.fromSplitEquiv_apply.{u, u, u + 1}
+    (finiteProjectiveModulesExactStructure_splitting k[↥S])]
   exact (RingHom.cartanMap_fromSplit_finiteProjectiveModulesK0Restrict
     (MonoidAlgebra.mapDomainRingHom k S.subtype) _ _ y).symm
+
+/-- **The induced representation is the representation on the balanced extension.**
+For a `k[S]`-module `M` with a compatible `k`-module structure, the representation of `G`
+induced from the representation of `S` on `M` is equivalent to the representation of `G`
+on the balanced extension of `M` along the inclusion `k[S] →+* k[G]`: the underlying
+`k`-linear equivalence is `TauCeti.indAsModuleEquivBalancedExtension`, and the content is
+that it intertwines the two `G`-actions. -/
+private noncomputable def indEquivBalancedExtension (S : Subgroup G)
+    {M : Type u} [AddCommGroup M] [Module k[↥S] M] [Module k M]
+    [IsScalarTower k k[↥S] M] :
+    ((Representation.ofModule' (k := k) (G := S) M).ind S.subtype).Equiv
+      (Representation.ofModule' (k := k) (G := G)
+        (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) M)) := by
+  let eL : (Representation.ind S.subtype
+      (Representation.ofModule' (k := k) (G := S) M)).asModule
+      ≃ₗ[k] BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) M :=
+    { toFun := (indAsModuleEquivBalancedExtension S (M := M)).toFun,
+      map_add' := (indAsModuleEquivBalancedExtension S (M := M)).map_add,
+      map_smul' := fun c x => by
+        have hsc : c • x = (algebraMap k k[G] c) • x := by
+          -- The change unfolds the `k`-action on the induced module into the
+          -- action of its `asAlgebraHom`.
+          change c • x = (Representation.ind S.subtype
+              (Representation.ofModule' (k := k) (G := S) M)).asAlgebraHom
+              (algebraMap k k[G] c) x
+          rw [show algebraMap k k[G] c = MonoidAlgebra.single (1 : G) c from by simp,
+            Representation.asAlgebraHom_single, map_one]
+          rfl
+        have hBE : ∀ y : BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) M,
+            c • y = (algebraMap k k[G] c) • y := fun y => rfl
+        change (indAsModuleEquivBalancedExtension S (M := M)) (c • x) =
+          c • (indAsModuleEquivBalancedExtension S (M := M)) x
+        rw [hsc, (indAsModuleEquivBalancedExtension S (M := M)).map_smul, ← hBE],
+      invFun := (indAsModuleEquivBalancedExtension S (M := M)).invFun,
+      left_inv := (indAsModuleEquivBalancedExtension S (M := M)).left_inv,
+      right_inv := (indAsModuleEquivBalancedExtension S (M := M)).right_inv }
+  have he : ∀ g : G, ∀ x : (Representation.ind S.subtype
+        (Representation.ofModule' (k := k) (G := S) M)).asModule,
+      eL ((Representation.ind S.subtype
+          (Representation.ofModule' (k := k) (G := S) M)) g x) =
+        (Representation.ofModule' (k := k) (G := G)
+          (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) M)) g
+          (eL x) := by
+    intro g x
+    have h1 : (Representation.ind S.subtype
+        (Representation.ofModule' (k := k) (G := S) M)) g x =
+        (MonoidAlgebra.single g (1 : k) : k[G]) • x := by
+      -- The change unfolds the induced representation's action into the action
+      -- of its `asAlgebraHom`.
+      change (Representation.ind S.subtype
+          (Representation.ofModule' (k := k) (G := S) M)) g x =
+        (Representation.ind S.subtype
+          (Representation.ofModule' (k := k) (G := S) M)).asAlgebraHom
+          (MonoidAlgebra.single g (1 : k)) x
+      rw [Representation.asAlgebraHom_single, one_smul]
+    have h2 : (Representation.ofModule' (k := k) (G := G)
+        (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) M)) g (eL x) =
+        (MonoidAlgebra.single g (1 : k) : k[G]) •
+          (indAsModuleEquivBalancedExtension S (M := M)) x :=
+      Representation.ofModule'_apply _ _ _
+    rw [h1, h2]
+    exact (indAsModuleEquivBalancedExtension S (M := M)).map_smul _ _
+  exact Representation.Equiv.mk eL (fun g => LinearMap.ext fun x => he g x)
 
 /-- The Cartan map of a group algebra commutes with induction of projective modules:
 inducing a projective `k[S]`-module and then applying the Cartan map of `k[G]` agrees with
@@ -85,8 +158,6 @@ theorem cartanMap_comp_projIndK0 :
     IsScalarTower.of_algebraMap_smul (fun r x => (hsmK r x).symm)
   have hPfin : Module.Finite k[↥S] P.obj := (finiteProjectiveModules_iff.mp P.property).1
   have hfinK : Module.Finite k P.obj := Module.Finite.trans k[↥S] P.obj
-  have hfinBE : Module.Finite k[G]
-      (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj) := inferInstance
   have _hfinBEk : Module.Finite k
       (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj) :=
     Module.Finite.trans k[G] _
@@ -103,56 +174,9 @@ theorem cartanMap_comp_projIndK0 :
   have hfinAsS : Module.Finite k[↥S]
       (Representation.ofModule' (k := k) (G := S) P.obj).asModule :=
     Module.Finite.equiv eS.symm
-  let eL : (Representation.ind S.subtype
-      (Representation.ofModule' (k := k) (G := S) P.obj)).asModule
-      ≃ₗ[k] BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj :=
-    { toFun := (indAsModuleEquivBalancedExtension S (M := P.obj)).toFun,
-      map_add' := (indAsModuleEquivBalancedExtension S (M := P.obj)).map_add,
-      map_smul' := fun c x => by
-        have hsc : c • x = (algebraMap k k[G] c) • x := by
-          change c • x = (Representation.ind S.subtype
-              (Representation.ofModule' (k := k) (G := S) P.obj)).asAlgebraHom
-              (algebraMap k k[G] c) x
-          rw [show algebraMap k k[G] c = MonoidAlgebra.single (1 : G) c from by simp,
-            Representation.asAlgebraHom_single, map_one]
-          rfl
-        have hBE : ∀ y : BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj,
-            c • y = (algebraMap k k[G] c) • y := fun y => rfl
-        change (indAsModuleEquivBalancedExtension S (M := P.obj)) (c • x) =
-          c • (indAsModuleEquivBalancedExtension S (M := P.obj)) x
-        rw [hsc, (indAsModuleEquivBalancedExtension S (M := P.obj)).map_smul, ← hBE],
-      invFun := (indAsModuleEquivBalancedExtension S (M := P.obj)).invFun,
-      left_inv := (indAsModuleEquivBalancedExtension S (M := P.obj)).left_inv,
-      right_inv := (indAsModuleEquivBalancedExtension S (M := P.obj)).right_inv }
-  have he : ∀ g : G, ∀ x : (Representation.ind S.subtype
-        (Representation.ofModule' (k := k) (G := S) P.obj)).asModule,
-      eL ((Representation.ind S.subtype
-          (Representation.ofModule' (k := k) (G := S) P.obj)) g x) =
-        (Representation.ofModule' (k := k) (G := G)
-          (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj)) g
-          (eL x) := by
-    intro g x
-    have h1 : (Representation.ind S.subtype
-        (Representation.ofModule' (k := k) (G := S) P.obj)) g x =
-        (MonoidAlgebra.single g (1 : k) : k[G]) • x := by
-      change (Representation.ind S.subtype
-          (Representation.ofModule' (k := k) (G := S) P.obj)) g x =
-        (Representation.ind S.subtype
-          (Representation.ofModule' (k := k) (G := S) P.obj)).asAlgebraHom
-          (MonoidAlgebra.single g (1 : k)) x
-      rw [Representation.asAlgebraHom_single, one_smul]
-    have h2 : (Representation.ofModule' (k := k) (G := G)
-        (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj)) g (eL x) =
-        (MonoidAlgebra.single g (1 : k) : k[G]) •
-          (indAsModuleEquivBalancedExtension S (M := P.obj)) x :=
-      Representation.ofModule'_apply _ _ _
-    rw [h1, h2]
-    exact (indAsModuleEquivBalancedExtension S (M := P.obj)).map_smul _ _
-  have e : (Representation.ofModule' (k := k) (G := S) P.obj).ind S.subtype |>.Equiv
-      (Representation.ofModule' (k := k) (G := G)
-        (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj)) :=
-    Representation.Equiv.mk eL (fun g => LinearMap.ext fun x => he g x)
   simp only [AddMonoidHom.comp_apply]
+  -- First leg: projective induction sends the class to the class of the balanced
+  -- extension, identified with the `ofModule'` module on it via `eG`.
   trans ExactK0.of (FGModuleCat.of k[G]
     (Representation.ofModule' (k := k) (G := G)
       (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj)).asModule)
@@ -160,7 +184,9 @@ theorem cartanMap_comp_projIndK0 :
     exact ExactK0.of_congr (ObjectProperty.isoMk _
       (eqToIso (RingHom.finiteProjectiveModulesExtendScalars_obj_obj
         (MonoidAlgebra.mapDomainRingHom k S.subtype) P) ≪≫ eG.symm.toModuleIso))
-  · rw [cartanMap_of]
+  · -- Second leg: the class is induction of the Cartan map, via the representation
+    -- equivalence `indEquivBalancedExtension`.
+    rw [cartanMap_of]
     have hconv : (ExactK0.of (⟨P.obj, (ModuleCat.isFG_iff P.obj).mpr
             (finiteProjectiveModules_iff.mp P.property).1⟩ :
             FGModuleCat.{u} k[↥S]) :
@@ -168,7 +194,7 @@ theorem cartanMap_comp_projIndK0 :
         ExactK0.of (FGModuleCat.of k[↥S]
           (Representation.ofModule' (k := k) (G := S) P.obj).asModule) :=
       ExactK0.of_congr (ObjectProperty.isoMk _ eS.symm.toModuleIso)
-    rw [hconv, ← indK0_of_asModule_of_equiv k S _ _ e]
+    rw [hconv, ← indK0_of_asModule_of_equiv k S _ _ (indEquivBalancedExtension S)]
 
 end CartanInduction
 
