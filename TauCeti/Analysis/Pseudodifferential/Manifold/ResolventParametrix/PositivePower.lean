@@ -36,7 +36,8 @@ apply `P` to these chart quantizations.
 
 **The power `0`.** `A^0` is the identity, and so is the chart quantization `∑ᵢ θᵢ Op(ψᵢ) φᵢ` of the
 symbols `ψᵢ(x)` of order `0`: `Op(ψᵢ)` is multiplication by `ψᵢ`, which is `1` on the support of
-`φᵢ`, as is `θᵢ`, and the `φᵢ` add up to `1`.
+`φᵢ`, as is `θᵢ`, and the `φᵢ` add up to `1`
+(`TauCeti.chartSobolevQuantization_eq_chartSobolevInclusion`).
 
 **From `σ` to `σ + 1`.** On `H^{2 (σ + 1)}(M)`, `A^σ = ∑ᵢ θᵢ Op(dᵢ) φᵢ - S` takes values in
 `H²(M)`, the domain of `A`, and `A^{σ + 1} = A A^σ`
@@ -393,66 +394,6 @@ private theorem exists_posPow_chartSobolevRealization_eq_of_lt_one
 
 /-! #### The power `0` -/
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [MeasurableSpace M]
-  [BorelSpace M] in
-include hφ in
-/-- On smooth functions, the chart quantization of symbols equal to `ψᵢ(x)` is the identity:
-`∑ᵢ (θᵢ · Op(dᵢ) (φᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ = u`, as `Op(dᵢ)` is multiplication by `ψᵢ`, the cutoffs
-`ψᵢ` and `θᵢ` are `1` on the support of `φᵢ`, and the `φᵢ` add up to `1`. -/
-private theorem sum_complexCutoffPullback_quantizeSchwartzValue_eq_self
-    (hφψ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1)
-    (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1) {m : ℝ} {d : ι → Symbol n ℂ ℂ m}
-    (hdc : ∀ i x ξ, (d i).coefficient (x, ξ) = ψ i x • ContinuousLinearMap.id ℂ ℂ)
-    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ∑ i, (e i).complexCutoffPullback (he i) (θ i)
-        (ContMDiffMap.ofContDiff (quantizeSchwartzValue (d i).coefficient
-          ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
-          (Symbol.contDiff_quantizeSchwartzValue _ _)) = u := by
-  -- Each summand is `(φᵢ ∘ eᵢ) u`.
-  have hsum (i : ι) : (e i).complexCutoffPullback (he i) (θ i)
-      (ContMDiffMap.ofContDiff (quantizeSchwartzValue (d i).coefficient
-        ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
-        (Symbol.contDiff_quantizeSchwartzValue _ _)) =
-      (e i).complexCutoffPullback (he i) (φ i) 1 * u := by
-    ext p
-    by_cases hp : p ∈ (e i).source
-    · rw [complexCutoffPullback_apply_of_mem (he i) _ _ hp, ContMDiffMap.coe_ofContDiff,
-        quantizeSchwartzValue_congr_left (b := (Symbol.ofSpatial
-          (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ)
-          ((ψ i).contDiff.smul contDiff_const)).coefficient)
-          (fun ξ ↦ by rw [hdc, Symbol.coefficient_ofSpatial]),
-        Symbol.quantizeSchwartzValue_ofSpatial,
-        cutoffPushforwardSchwartz_apply_eq_of_mem (he i) _ _ hp,
-        ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_one_apply,
-        cutoffPullback_one_apply_of_mem (he i) _ hp]
-      by_cases hφp : φ i (e i p) = 0
-      · simp [hφp]
-      · -- On the support of `φᵢ`, both `ψᵢ` and `θᵢ` are `1`.
-        have hψ1 : ψ i (e i p) = 1 := (hφψ i).self_of_nhdsSet _ (subset_tsupport _ hφp)
-        have hθ1 : θ i (e i p) = 1 :=
-          hθψ i _ (subset_tsupport _ (by rw [Function.mem_support, hψ1]; exact one_ne_zero))
-        simp [hψ1, hθ1]
-    · simp [complexCutoffPullback_apply_of_notMem (he i) _ _ hp]
-  simp only [hsum, ← Finset.sum_mul, sum_complexCutoffPullback_one_eq_one he φ hφ, one_mul]
-
-/-- **The identity as a chart quantization.** The chart quantization `H^r(M) → H^{r - m}(M)` of
-symbols equal to `ψᵢ(x)`, read in `L²(M, μ)`, is the inclusion of `H^r(M)`. -/
-private theorem chartSobolevToLp_chartSobolevQuantization_eq_self
-    (hφψ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1)
-    (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1) {m : ℝ} {d : ι → Symbol n ℂ ℂ m}
-    (hd : ∀ i, (d i).HasCompactSpatialSupport)
-    (hdc : ∀ i x ξ, (d i).coefficient (x, ξ) = ψ i x • ContinuousLinearMap.id ℂ ℂ) {r : ℝ}
-    (hr : 0 ≤ r - m) (hr' : 0 ≤ r) (x : chartSobolevSpace he φ r) :
-    chartSobolevToLp μ he φ hμ hφ hr (chartSobolevQuantization he φ θ φ d hd r x) =
-      chartSobolevToLp μ he φ hμ hφ hr' x := by
-  have hQ : chartSobolevToLp μ he φ hμ hφ hr ∘L chartSobolevQuantization he φ θ φ d hd r =
-      chartSobolevToLp μ he φ hμ hφ hr' := by
-    refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
-    rw [ContinuousLinearMap.comp_apply, chartSobolevQuantization_toChartSobolevSpace he θ φ hφ,
-      chartSobolevToLp_toChartSobolevSpace, chartSobolevToLp_toChartSobolevSpace,
-      sum_complexCutoffPullback_quantizeSchwartzValue_eq_self he hφ hφψ hθψ hdc]
-  exact DFunLike.congr_fun hQ x
-
 /-- **The power `0`.** `A^0` is the identity, the chart quantization of the symbols `ψᵢ(x)` of order
 `0`, whose principal symbols are `ψᵢ q i ^ 0`, with remainder `0`. -/
 private theorem posPowChartQuantization_zero
@@ -496,8 +437,14 @@ private theorem posPowChartQuantization_zero
       hpos hker (f := chartSobolevToLp μ he φ hμ hφ (by positivity) x)
       (by rw [LinearPMap.negPow_zero hpos, one_apply_eq_self])
     refine ⟨hx, hpow.trans ?_⟩
-    rw [zero_apply, map_zero, sub_zero,
-      chartSobolevToLp_chartSobolevQuantization_eq_self hμ he hφ hφψ hθψ _ (fun i ↦ hdc i)]
+    -- `ψᵢ` and `θᵢ` are `1` on the support of `φᵢ`.
+    have hφψ' (i : ι) (y : CoordinateSpace n) (hy : y ∈ tsupport (φ i)) : ψ i y = 1 :=
+      (hφψ i).self_of_nhdsSet y hy
+    have hφθ (i : ι) (y : CoordinateSpace n) (hy : y ∈ tsupport (φ i)) : θ i y = 1 :=
+      hθψ i y (subset_tsupport _ (by rw [Function.mem_support, hφψ' i y hy]; exact one_ne_zero))
+    rw [zero_apply, map_zero, sub_zero, chartSobolevQuantization_eq_chartSobolevInclusion he θ hφ
+      (χ := fun i ↦ ψ i) hφψ' hφθ (by simp) _ (fun i ↦ hdc i),
+      chartSobolevToLp_chartSobolevInclusion]
 
 /-! #### From `σ` to `σ + 1` -/
 
@@ -572,6 +519,42 @@ private theorem PosPowChartQuantization.add_one
   exact ⟨hx', hpow.trans (chartSobolevRealization_eq_chartSobolevQuantization_sub hμ he hφ hθψ hb'
     hk' heq h2 hd hdψ hd' hd'c x _ hy)⟩
 
+/-- **From `σ - ⌊σ⌋` to `σ`.** If the conclusion holds for the fractional part `σ - ⌊σ⌋` of `σ`,
+then raising the power by one `⌊σ⌋` times (`PosPowChartQuantization.add_one`) gives it for `σ`. -/
+private theorem PosPowChartQuantization.of_tsub_floor
+    (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1)
+    {hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ
+      (ContMDiffMap.complexifyLinearMap D.val) (zero_le_two : (0 : ℝ) ≤ 2))}
+    {h : (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
+      (zero_le_two : (0 : ℝ) ≤ 2)).HasCompactResolvent}
+    (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
+        (zero_le_two : (0 : ℝ) ≤ 2)).domain,
+      0 ≤ RCLike.re (inner ℂ (chartSobolevRealization hμ he φ hφ
+        (ContMDiffMap.complexifyLinearMap D.val) (zero_le_two : (0 : ℝ) ≤ 2) u) (u : Lp ℂ 2 μ)))
+    (hker : (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
+      (zero_le_two : (0 : ℝ) ≤ 2)).ker = ⊥)
+    {κ : Type*} {k' : ι → κ → ℕ} {s' : ι → Finset κ} {v' : ∀ i α, Fin (k' i α) → CoordinateSpace n}
+    {b' : ι → κ → CoordinateSpace n → ℂ →L[ℂ] ℂ} (hb' : ∀ i, ∀ α ∈ s' i, ContDiff ℝ ∞ (b' i α))
+    (hk' : ∀ i, ∀ α ∈ s' i, k' i α ≤ 2) {q : ι → CoordinateSpace n × CoordinateSpace n → ℝ}
+    {μ' : ℝ} (hμ' : 0 < μ') (hq : ∀ i x ξ, μ' * ‖ξ‖ ^ 2 ≤ q i (x, ξ))
+    (hpq : ∀ i x ξ, differentialSymbol {α ∈ s' i | k' i α = 2} (v' i) (b' i) (x, ξ) =
+      (q i (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ ℂ)
+    (heq : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (ψ i)), ∀ ξ, differentialSymbol (s' i) (v' i) (b' i) (x, ξ) =
+      (ClassicalSymbol.ofDifferentialOperator ℂ ((e i).chartCompressionDifferentialOperators
+        (he i) (θ i) (θ i) 2 D)).toSymbol.coefficient (x, ξ))
+    {σ : ℝ≥0} (H : PosPowChartQuantization hμ he hφ hA h ψ θ q (σ - ⌊σ⌋₊)) :
+    PosPowChartQuantization hμ he hφ hA h ψ θ q σ := by
+  have hq0 (i : ι) (x ξ : CoordinateSpace n) (hξ : ξ ≠ 0) : 0 < q i (x, ξ) :=
+    (mul_pos hμ' (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hq i x ξ)
+  have hk (k : ℕ) : PosPowChartQuantization hμ he hφ hA h ψ θ q (σ - ⌊σ⌋₊ + k) := by
+    induction k with
+    | zero => simpa using H
+    | succ k ih =>
+      rw [Nat.cast_succ, ← add_assoc]
+      exact ih.add_one hμ he hφ hθψ hpos hker hb' hk' hq0 hpq heq
+  have hσ : σ - ⌊σ⌋₊ + ⌊σ⌋₊ = σ := tsub_add_cancel_of_le (Nat.floor_le (zero_le : (0 : ℝ≥0) ≤ σ))
+  exact hσ ▸ hk ⌊σ⌋₊
+
 /-! #### Every power -/
 
 /-- **The positive powers of an operator of Laplace type are chart quantizations of classical
@@ -634,40 +617,18 @@ theorem exists_posPow_chartSobolevRealization_eq_chartSobolevQuantization_classi
   -- Write `σ = τ + k` with `0 ≤ τ < 1` and `k = ⌊σ⌋`.
   have hτ1 : σ - ⌊σ⌋₊ < 1 := (tsub_lt_iff_left (Nat.floor_le (zero_le : (0 : ℝ≥0) ≤ σ))).2
     (Nat.lt_floor_add_one σ)
-  obtain ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, H⟩ :
-      ∃ μ' : ℝ, 0 < μ' ∧ ∃ (k' : ι → (Fin n → ℕ) ⊕ Fin n → ℕ)
-        (s' : ι → Finset ((Fin n → ℕ) ⊕ Fin n)) (v' : ∀ i α, Fin (k' i α) → CoordinateSpace n)
-        (b' : ι → (Fin n → ℕ) ⊕ Fin n → CoordinateSpace n → ℂ →L[ℂ] ℂ)
-        (_ : ∀ i, ∀ α ∈ s' i, ContDiff ℝ ∞ (b' i α)) (_ : ∀ i, ∀ α ∈ s' i, k' i α ≤ 2)
-        (q : ι → CoordinateSpace n × CoordinateSpace n → ℝ),
-        (∀ i x ξ, μ' * ‖ξ‖ ^ 2 ≤ q i (x, ξ)) ∧
-        (∀ i x ξ, differentialSymbol {α ∈ s' i | k' i α = 2} (v' i) (b' i) (x, ξ) =
-          (q i (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ ℂ) ∧
-        (∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (ψ i)), ∀ ξ, differentialSymbol (s' i) (v' i) (b' i) (x, ξ) =
-          (ClassicalSymbol.ofDifferentialOperator ℂ ((e i).chartCompressionDifferentialOperators
-            (he i) (θ i) (θ i) 2 D)).toSymbol.coefficient (x, ξ)) ∧
-        PosPowChartQuantization hμ he hφ hA h ψ θ q (σ - ⌊σ⌋₊) := by
-    rcases eq_zero_or_pos (σ - ⌊σ⌋₊) with hτ | hτ
-    · -- For `τ = 0` only the chart symbols of `D` are needed, here taken from the power `1 / 2`.
-      obtain ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, -⟩ :=
-        exists_posPow_chartSobolevRealization_eq_of_lt_one hμ he hφ hD hφψ hθψ hA h hpos hker
-          (σ := 1 / 2) (by norm_num) (by norm_num)
-      rw [hτ]
-      exact ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq,
-        posPowChartQuantization_zero hμ he hφ hφψ hθψ hA h hpos hker q⟩
-    · exact exists_posPow_chartSobolevRealization_eq_of_lt_one hμ he hφ hD hφψ hθψ hA h hpos hker
-        hτ hτ1
-  have hq0 (i : ι) (x ξ : CoordinateSpace n) (hξ : ξ ≠ 0) : 0 < q i (x, ξ) :=
-    (mul_pos hμ' (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hq i x ξ)
-  -- Then raise the power `τ` by one `k` times.
-  have hk (k : ℕ) : PosPowChartQuantization hμ he hφ hA h ψ θ q (σ - ⌊σ⌋₊ + k) := by
-    induction k with
-    | zero => simpa using H
-    | succ k ih =>
-      rw [Nat.cast_succ, ← add_assoc]
-      exact ih.add_one hμ he hφ hθψ hpos hker hb' hk' hq0 hpq heq
-  have hσ : σ - ⌊σ⌋₊ + ⌊σ⌋₊ = σ := tsub_add_cancel_of_le (Nat.floor_le (zero_le : (0 : ℝ≥0) ≤ σ))
-  exact ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, hσ ▸ hk ⌊σ⌋₊⟩
+  rcases eq_zero_or_pos (σ - ⌊σ⌋₊) with hτ | hτ
+  · -- For `τ = 0` only the chart symbols of `D` are needed, as `A^0` is the identity.
+    obtain ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, -⟩ :=
+      exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_add he hD hφ hφψ hθψ
+    refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq,
+      PosPowChartQuantization.of_tsub_floor hμ he hφ hθψ hpos hker hb' hk' hμ' hq hpq heq ?_⟩
+    rw [hτ]
+    exact posPowChartQuantization_zero hμ he hφ hφψ hθψ hA h hpos hker q
+  · obtain ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, H⟩ :=
+      exists_posPow_chartSobolevRealization_eq_of_lt_one hμ he hφ hD hφψ hθψ hA h hpos hker hτ hτ1
+    exact ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq,
+      H.of_tsub_floor hμ he hφ hθψ hpos hker hb' hk' hμ' hq hpq heq⟩
 
 end PositivePower
 
