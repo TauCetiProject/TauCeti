@@ -127,12 +127,8 @@ private theorem inputEnd_associativityPerturbation {i : Fin 3} (hH : Periodic (H
   obtain ⟨ha, hsep, -⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
-  refine ⟨ha i, fun w x hw ↦ comp_mul_eq_smul_endAngularForm
-      (fun z x v hz ↦ associativityPerturbation_cylindricalEndLift_of_two_le hL τ hH
-        ((le_max_right T₀ 2).trans (by simpa using hz)) x v)
-      (fun hw0 ↦ by
-        rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
-        linarith [le_max_right T₀ 2]) hw x,
+  refine ⟨ha i, fun w x hw ↦ associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm
+      hL τ hH ((le_max_right T₀ 2).trans hw) x,
     fun s t x hs ↦ ?_, fun ζ hζ ↦ ?_⟩
   · rw [realChart_add_mul_positiveEndChart_zero]
     exact hJe s t x ((le_max_left T₀ 2).trans hs)
@@ -358,14 +354,9 @@ private theorem outputEnd_associativityPerturbation (hHout : Periodic Hout 1) (h
   obtain ⟨-, -, hcn⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
-  refine ⟨fun w x hw ↦ comp_mul_eq_smul_endAngularForm
-      (fun z x v hz ↦ by
-        simpa using associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two
-          (H := H) (G := G) (G' := G') hL τ hHout
-          (by simp only [Puncture.endSign_inf] at hz; linarith [le_max_right T₀ 2]) x v)
-      (fun hw0 ↦ by
-        rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
-        linarith [le_max_right T₀ 2]) hw x,
+  refine ⟨fun w x hw ↦
+      associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf (H := H)
+        (G := G) (G' := G') hL τ hHout ((le_max_right T₀ 2).trans hw) x,
     fun s t x hs ↦ ?_, fun ζ hζ j hj ↦ ?_⟩
   · rw [TauCeti.Complex.realChart_zero_add_one_mul, positiveEndChart_mk, Puncture.endSign_inf,
       neg_one_mul, neg_one_mul]
