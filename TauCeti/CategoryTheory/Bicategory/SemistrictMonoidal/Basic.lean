@@ -313,8 +313,9 @@ theorem tensorator_hom_comp_left_heq {u : B} (f₁ : s ⟶ t) (f₂ : t ⟶ u)
     Strict.associator_eqToIso (tensorRightMap f₁ s')
       (tensorRightMap f₂ s') (tensorLeftMap u g)]
   simp only [eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
-    Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff]
-  simpa only [← Category.assoc, comp_eqToHom_heq_iff]
+    eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff]
+  simp only [← Category.assoc, comp_eqToHom_heq_iff]
+  rfl
 
 /-- The forward tensorator of a composite in its second variable, up to boundary transports.
 The middle inverse associator remains explicit between the two elementary crossings. -/
@@ -330,8 +331,9 @@ theorem tensorator_hom_comp_right_heq {u' : B} (f : s ⟶ t)
     Strict.associator_eqToIso (tensorRightMap f s')
       (tensorLeftMap t g₁) (tensorLeftMap t g₂)]
   simp only [eqToIso.hom, whiskerLeft_eqToHom, eqToHom_whiskerRight,
-    Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff]
-  simpa only [← Category.assoc, comp_eqToHom_heq_iff]
+    eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff]
+  simp only [← Category.assoc, comp_eqToHom_heq_iff]
+  rfl
 
 /-- The tensorator depends on its first 1-morphism only through its equality class. -/
 theorem tensorator_hom_congr_left {f f' : s ⟶ t} (h : f = f') (g : s' ⟶ t') :
