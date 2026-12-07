@@ -29,8 +29,6 @@ no symmetric `2`-`(22, 7, 2)` design exists, although `7 · 6 = 2 · 21`.
 
 ## Main results
 
-* `TauCeti.Design.IsSymmetricDesign.submatrix_mul_transpose`: the Gram identity
-  `N Nᵀ = (k - ℓ) I + ℓ J` of the square incidence matrix.
 * `TauCeti.Design.IsSymmetricDesign.det_sq`: `(det N)² = k² (k - ℓ) ^ (v - 1)`.
 * `TauCeti.Design.IsSymmetricDesign.isSquare_of_even`: if `v` is even, `k - ℓ` is a square.
 
@@ -47,21 +45,6 @@ open Matrix
 namespace TauCeti.Design
 
 variable {P L : Type*} {inc : P → L → Prop} {v k ℓ : ℕ}
-
-/-- **The Gram identity of a square incidence matrix.** For a symmetric `2`-`(v, k, ℓ)` design,
-ordering the points by `e₁` and the blocks by `e₂` gives a square incidence matrix `N` with
-`N Nᵀ = (k - ℓ) • 1 + ℓ • J`. -/
-theorem IsSymmetricDesign.submatrix_mul_transpose [DecidableRel inc]
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {R : Type*} [NonAssocRing R]
-    (h : IsSymmetricDesign inc v k ℓ) (e₁ : ι ≃ P) (e₂ : ι ≃ L) :
-    (incMatrix R inc).submatrix e₁ e₂ * ((incMatrix R inc).submatrix e₁ e₂)ᵀ =
-      ((k : R) - ℓ) • (1 : Matrix ι ι R) + (ℓ : R) • Matrix.of fun _ _ ↦ 1 := by
-  classical
-  let := Fintype.ofEquiv ι e₂
-  rw [transpose_submatrix, submatrix_mul_equiv _ _ e₁ e₂ e₁,
-    h.toIsTwoDesign.incMatrix_mul_transpose, h.replication_eq]
-  ext i j
-  by_cases hij : i = j <;> simp [hij]
 
 /-- **The determinant of a symmetric design.** For a symmetric `2`-`(v, k, ℓ)` design and any
 bijection `e` from the points to the blocks, the square incidence matrix `N` with columns ordered
