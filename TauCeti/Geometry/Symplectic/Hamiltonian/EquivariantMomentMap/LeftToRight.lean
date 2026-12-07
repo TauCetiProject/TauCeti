@@ -32,9 +32,9 @@ moved to the right action changes the sign of its contraction equation and keeps
   (`TauCeti.SmoothTwoForm.IsMomentMap.isHamiltonianVectorField_rightFundamentalVectorField`);
 * if `μ` is moreover equivariant, then `μ'` is equivariant for the right coadjoint action,
   `μ'(y · g) = μ'(y) ∘ Ad_g`
-  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.apply_equiv_symm_op_smul_apply`; this holds for
-  any coadjoint-equivariant map, `TauCeti.LeftToRightAction.apply_equiv_symm_op_smul_apply`), the
-  generators differentiate it by `⟨dμ'(ξ♯), η⟩ = ⟨μ', ⁅ξ, η⁆⟩`
+  (`TauCeti.LeftToRightAction.apply_equiv_symm_op_smul_apply`, which holds for any
+  coadjoint-equivariant map, applied to `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.apply_smul`),
+  the generators differentiate it by `⟨dμ'(ξ♯), η⟩ = ⟨μ', ⁅ξ, η⁆⟩`
   (`mvfderiv_apply_equiv_symm_rightFundamentalVectorField`, in the namespace
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`), and the values of `σ'` on generators are those
   of `σ`, `σ'(ξ♯, η♯) = ⟨μ', ⁅ξ, η⁆⟩` (`eval₂_mpullback_equiv_symm_rightFundamentalVectorField`, in
@@ -116,15 +116,6 @@ theorem IsMomentMap.isHamiltonianVectorField_rightFundamentalVectorField
         InfinitesimalAction.fundamental_apply, Pi.neg_apply]
 
 namespace IsEquivariantMomentMap
-
-/-- **An equivariant moment map is equivariant for the converted right actions**: for the right
-action `y · g = g⁻¹ • y`, `μ'(y · g) = μ'(y) ∘ Ad_g`, the right coadjoint action
-`ν · g = ν ∘ Ad_g`. This is `TauCeti.LeftToRightAction.apply_equiv_symm_op_smul_apply`. -/
-theorem apply_equiv_symm_op_smul_apply (h : σ.IsEquivariantMomentMap μ) (g : G)
-    (y : LeftToRightAction G M) (η : GroupLieAlgebra I G) :
-    μ ((LeftToRightAction.equiv G M).symm (op g • y)) η =
-      μ ((LeftToRightAction.equiv G M).symm y) (Lie.adjointContinuousLinearMap (I := I) g η) :=
-  LeftToRightAction.apply_equiv_symm_op_smul_apply h.apply_smul g y η
 
 variable [FiniteDimensional ℝ E] [LieGroup I ∞ G]
 
