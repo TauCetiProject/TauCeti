@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.L2
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
 import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 
 /-!
 # The convective term of a field in `H²` in dimension three
@@ -34,7 +35,10 @@ solenoidal field `Δu`. The nonlinear term is absorbed into the dissipation:
 
 `2 |∫ ⟪(u · ∇) u, Δu⟫| ≤ ν ‖Δu‖₂² + 162 C⁶ ν⁻³ ‖∇u‖₂⁶`
 
-for every `ν > 0` (`TauCeti.two_mul_abs_integral_inner_apply_le_of_finrank_eq_three`). Here `Δu`
+for every `ν > 0` (`TauCeti.two_mul_abs_integral_inner_apply_le_of_finrank_eq_three`). The
+absorption itself, the Cauchy–Schwarz inequality followed by Young's inequality twice, holds in
+every dimension: `‖f‖₂² ≤ A ‖g‖₂` gives `2 |∫ ⟪f, g⟫| ≤ ν ‖g‖₂² + 2 A² ν⁻³`
+(`TauCeti.two_mul_abs_integral_inner_le_of_sq_le_mul`). Here `Δu`
 is the trace of the weak Hessian in an orthonormal basis, which controls the whole Hessian in `L²`
 (`TauCeti.HasWeakFDerivOn.eLpNorm_le_eLpNorm_sum_apply_apply`). Combined with the energy identity
 above, which this file does not prove, the bound gives the differential inequality
@@ -119,43 +123,25 @@ theorem eLpNorm_apply_le_of_finrank_eq_three (hE : finrank ℝ E = 3) {u : E →
         norm_num
         ring
 
-/-- The absorption behind `two_mul_abs_integral_inner_apply_le_of_finrank_eq_three`: if the
-convective term has `L²` norm `N ≤ 3 K ^ (3 / 2) a ^ (3 / 2) w ^ (1 / 2)`, where `a` and `w` are
-the `L²` norms of the first and second derivatives and `w ≤ d`, the `L²` norm of the Laplacian,
-then `2 N d ≤ ν d² + 162 K⁶ ν⁻³ a⁶`. It is Young's inequality, applied twice. -/
-private theorem two_mul_mul_le_of_le {ν K N a w d : ℝ} (hν : 0 < ν) (hK : 0 ≤ K) (hN₀ : 0 ≤ N)
-    (ha : 0 ≤ a) (hw₀ : 0 ≤ w) (hw : w ≤ d)
+/-- Squaring the bound of `eLpNorm_apply_le_of_finrank_eq_three`: if the convective term has
+`L²` norm `N ≤ 3 K ^ (3 / 2) a ^ (3 / 2) w ^ (1 / 2)`, where `a` and `w` are the `L²` norms of the
+first and second derivatives and `w ≤ d`, the `L²` norm of the Laplacian, then
+`N² ≤ 9 K³ a³ d`. -/
+private theorem sq_le_of_le {K N a w d : ℝ} (hK : 0 ≤ K) (hN₀ : 0 ≤ N) (ha : 0 ≤ a)
+    (hw₀ : 0 ≤ w) (hw : w ≤ d)
     (hN : N ≤ 3 * K ^ (3 / 2 : ℝ) * a * a ^ (1 / 2 : ℝ) * w ^ (1 / 2 : ℝ)) :
-    2 * N * d ≤ ν * d ^ 2 + 162 * K ^ 6 / ν ^ 3 * a ^ 6 := by
-  -- Squaring the bound: `N² ≤ 9 K³ a³ w`.
+    N ^ 2 ≤ 9 * (K ^ 3 * a ^ 3) * d := by
   have hsq {x : ℝ} (hx : 0 ≤ x) (r : ℝ) : (x ^ r) ^ 2 = x ^ (2 * r) := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul hx, mul_comm, Nat.cast_ofNat]
-  have hN2 : N ^ 2 ≤ 9 * (K ^ 3 * a ^ 3) * w := by
-    calc N ^ 2 ≤ (3 * K ^ (3 / 2 : ℝ) * a * a ^ (1 / 2 : ℝ) * w ^ (1 / 2 : ℝ)) ^ 2 :=
-          pow_le_pow_left₀ hN₀ hN 2
-      _ = 9 * (K ^ 3 * a ^ 3) * w := by
-          rw [mul_pow, mul_pow, mul_pow, mul_pow, hsq hK, hsq ha, hsq hw₀,
-            show (2 : ℝ) * (3 / 2) = (3 : ℕ) by norm_num,
-            show (2 : ℝ) * (1 / 2) = (1 : ℕ) by norm_num,
-            Real.rpow_natCast, Real.rpow_natCast, Real.rpow_natCast]
-          ring
-  -- `2 N d ≤ ν d² / 2 + 2 N² / ν`, then `2 N² / ν ≤ 18 K³ a³ d / ν ≤ ν d² / 2 + 162 K⁶ a⁶ / ν³`.
-  set A := K ^ 3 * a ^ 3
-  have hA : 0 ≤ A := mul_nonneg (pow_nonneg hK 3) (pow_nonneg ha 3)
-  have h₁ : ν / 2 * d ^ 2 + 2 * N ^ 2 / ν - 2 * N * d = (ν * d - 2 * N) ^ 2 / (2 * ν) := by
-    field_simp
-    ring
-  have h₂ : 2 * N ^ 2 / ν ≤ 18 * A * d / ν :=
-    div_le_div_of_nonneg_right (by nlinarith) hν.le
-  have h₃ : ν / 2 * d ^ 2 + 162 * A ^ 2 / ν ^ 3 - 18 * A * d / ν =
-      (ν ^ 2 * d - 18 * A) ^ 2 / (2 * ν ^ 3) := by
-    field_simp
-    ring
-  have h₄ : 162 * A ^ 2 / ν ^ 3 = 162 * K ^ 6 / ν ^ 3 * a ^ 6 := by
-    simp only [A]
-    ring
-  nlinarith [div_nonneg (sq_nonneg (ν * d - 2 * N)) (by positivity : (0 : ℝ) ≤ 2 * ν),
-    div_nonneg (sq_nonneg (ν ^ 2 * d - 18 * A)) (by positivity : (0 : ℝ) ≤ 2 * ν ^ 3)]
+  calc N ^ 2 ≤ (3 * K ^ (3 / 2 : ℝ) * a * a ^ (1 / 2 : ℝ) * w ^ (1 / 2 : ℝ)) ^ 2 :=
+        pow_le_pow_left₀ hN₀ hN 2
+    _ = 9 * (K ^ 3 * a ^ 3) * w := by
+        rw [mul_pow, mul_pow, mul_pow, mul_pow, hsq hK, hsq ha, hsq hw₀,
+          show (2 : ℝ) * (3 / 2) = (3 : ℕ) by norm_num,
+          show (2 : ℝ) * (1 / 2) = (1 : ℕ) by norm_num,
+          Real.rpow_natCast, Real.rpow_natCast, Real.rpow_natCast]
+        ring
+    _ ≤ 9 * (K ^ 3 * a ^ 3) * d := by gcongr
 
 /-- **The convective term against the Laplacian**, in dimension three. Let `u ∈ L²` have a weak
 derivative `U ∈ L²` with a weak derivative `V ∈ L²`, and let `Δu = ∑ᵢ V (bᵢ) (bᵢ)` in an
@@ -181,28 +167,16 @@ theorem two_mul_abs_integral_inner_apply_le_of_finrank_eq_three (hE : finrank �
     have := hU2.eLpNorm_ne_top
     have := hV2.eLpNorm_ne_top
     finiteness
-  have hΔ : MemLp Δ 2 volume := memLp_finsetSum _ fun i _ ↦
-    hV2.of_le_mul (g := V) (f := fun x ↦ V x (b i) (b i)) (c := ‖b i‖ * ‖b i‖)
-      (((ContinuousLinearMap.apply ℝ E (b i)).continuous.comp
-        (ContinuousLinearMap.apply ℝ (E →L[ℝ] E) (b i)).continuous).comp_aestronglyMeasurable
-          hV2.aestronglyMeasurable)
-      (ae_of_all _ fun x ↦ ((V x).le_opNorm₂ (b i) (b i)).trans_eq (by ring))
-  -- Cauchy–Schwarz in `L²`: `|∫ ⟪(u · ∇) u, Δu⟫| ≤ ‖(u · ∇) u‖₂ ‖Δu‖₂`.
-  have hI : |∫ x, ⟪U x (u x), Δ x⟫_ℝ| ≤
-      (eLpNorm (fun x ↦ U x (u x)) 2 volume).toReal * (eLpNorm Δ 2 volume).toReal := by
-    have h := ENNReal.toReal_mono
-      (ENNReal.mul_ne_top (hB.trans_lt hfin.lt_top).ne hΔ.eLpNorm_ne_top)
-      (enorm_integral_inner_le (𝕜 := ℝ) (p := 2) (q := 2) (μ := volume)
-        (u := fun x ↦ U x (u x)) (v := Δ))
-    rwa [ENNReal.toReal_mul, toReal_eNorm, Real.norm_eq_abs] at h
+  have hΔ : MemLp Δ 2 volume := hV2.sum_apply_apply b
   -- The Hessian is controlled by the Laplacian: `‖V‖₂ ≤ ‖Δu‖₂`.
   have hw := ENNReal.toReal_mono hΔ.eLpNorm_ne_top
     (hu.eLpNorm_le_eLpNorm_sum_apply_apply hU hU2 hV2 b)
   have hN := ENNReal.toReal_mono hfin hB
   simp only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.coe_toReal,
     ENNReal.toReal_ofNat] at hN
-  have key := two_mul_mul_le_of_le hν (NNReal.coe_nonneg _) ENNReal.toReal_nonneg
-    ENNReal.toReal_nonneg ENNReal.toReal_nonneg hw hN
-  nlinarith [hI]
+  refine (two_mul_abs_integral_inner_le_of_sq_le_mul hν (hB.trans_lt hfin.lt_top).ne
+    hΔ.eLpNorm_ne_top (sq_le_of_le (NNReal.coe_nonneg _) ENNReal.toReal_nonneg
+      ENNReal.toReal_nonneg ENNReal.toReal_nonneg hw hN)).trans_eq ?_
+  ring
 
 end TauCeti
