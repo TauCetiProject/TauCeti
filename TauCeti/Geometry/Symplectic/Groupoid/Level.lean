@@ -227,10 +227,8 @@ private theorem exists_mfderiv_act_eq_tangentSpaceCast (x : X) (w : TangentSpace
     hpr₁.trans (mfderiv_comp_apply x ((hunit _).mdifferentiableAt (by simp))
       ((hμ x).mdifferentiableAt (by simp)) w),
     hpr₂.trans (DFunLike.congr_fun (mfderiv_id (I := K) (x := x)) w)⟩
-  rw [hact, hid.mfderiv_eq, mfderiv_id]
-  -- `tangentSpaceCast` between the equal base points `x` and `1_{μ x} · x` is the identity of the
-  -- model fibre, so it agrees with `id` definitionally.
-  rfl
+  rw [hact, hid.mfderiv_eq, mfderiv_id, ContinuousLinearMap.comp_id, ContinuousLinearEquiv.coe_coe,
+    id_eq]
 
 namespace IsMultiplicativeAction
 

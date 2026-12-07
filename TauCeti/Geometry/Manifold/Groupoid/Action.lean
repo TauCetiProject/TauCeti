@@ -375,15 +375,16 @@ theorem mfderiv_infinitesimalAction (x : X)
       GroupoidAction.act g.val x g.property) =ᶠ[nhds ⟨⟨p x, p x, 𝟙 (p x)⟩, rfl⟩]
       fun g ↦ g.val.right :=
     Filter.Eventually.of_forall fun g ↦ GroupoidAction.p_act g.val x g.property
-  rw [infinitesimalAction_apply]
-  -- Moving the base point from `x` to `1_{p x} · x = x` only identifies equal tangent spaces.
+  rw [infinitesimalAction_apply, ← tangentSpaceCast_self (mfderiv K I p x _)]
+  -- Move the base point from `x` to `1_{p x} · x = x`, transporting `dp` back to `T_{p x} M`.
   refine (apply_eq_of_tangentSpaceCast (fun y (w : TangentSpace K y) ↦
-    (mfderiv K I p y w : TangentSpace I (p x))) (GroupoidAction.act_unit x).symm
+    tangentSpaceCast I (p y) (p x) (mfderiv K I p y w)) (GroupoidAction.act_unit x).symm
     ((tangentSpaceCast_trans (GroupoidAction.act_unit x) (GroupoidAction.act_unit x).symm _).trans
       (tangentSpaceCast_self _))).trans ?_
-  rw [← mfderiv_comp_apply _ ((hp _).mdifferentiableAt (by simp)) horbit, hcomp.mfderiv_eq]
-  -- `tangentSpaceCast` is the identity of the model fibre.
-  rfl
+  rw [← mfderiv_comp_apply _ ((hp _).mdifferentiableAt (by simp)) horbit, hcomp.mfderiv_eq,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+  exact (tangentSpaceCast_trans (GroupoidAction.p_act _ x rfl).symm
+    (GroupoidAction.p_act _ x rfl) _).trans (tangentSpaceCast_self _)
 
 /-! ### Transport between regular fibres -/
 
