@@ -325,7 +325,8 @@ private theorem exists_mem_rowsSubgroup_toGL_eq (s : Finset ι) {g : GL ι R}
         by_cases hba : b = a
         · subst hba
           rw [mul_toGL_rowHom_apply_self, UpperUnitriangularGroup.apply_diag ⟨g, hg⟩, one_apply_eq]
-        · rw [mul_toGL_rowHom_apply _ v a ⟨b, hba⟩, UpperUnitriangularGroup.apply_diag ⟨g, hg⟩,
+        · have hvb : v ⟨b, hba⟩ = -(g : Matrix ι ι R) a b := rfl
+          rw [mul_toGL_rowHom_apply _ v a ⟨b, hba⟩, hvb, UpperUnitriangularGroup.apply_diag ⟨g, hg⟩,
             one_mul, add_neg_cancel, one_apply_ne (Ne.symm hba)]
       · have hga := hrows a (by simp [hat, ha])
         by_cases hbt : b = t
