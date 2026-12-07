@@ -91,7 +91,8 @@ an even shift keeps them, so the refining sign is the same on both sides of each
 * J. Milnor, *Whitehead torsion*, Bull. Amer. Math. Soc. 72 (1966), §3 (the torsion of the dual
   complex).
 * V. Turaev, *Introduction to combinatorial torsions*, Birkhäuser 2001, §I.1 and §I.3 (duality of
-  torsions over products of fields).
+  torsions over products of fields) and §I.18 (the sign-refined torsion, its duality and its
+  behaviour under shifts).
 * M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002),
   Section 2 (torsion in the total ring of fractions of a Novikov ring, with zero components).
 * Y.-J. Lee, *Reidemeister torsion in Floer–Novikov theory and counting pseudo-holomorphic tori,

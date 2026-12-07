@@ -55,6 +55,8 @@ computes the effect on the torsion in each residue field
 ## References
 
 * J. Milnor, *Whitehead torsion*, Bull. Amer. Math. Soc. 72 (1966), §3.
+* V. Turaev, *Introduction to combinatorial torsions*, Birkhäuser 2001, §I.18 (the sign-refined
+  torsion).
 * Y.-J. Lee, *Reidemeister torsion in Floer–Novikov theory and counting pseudo-holomorphic tori, I*,
   J. Symplectic Geom. 3 (2005), §2.
 -/

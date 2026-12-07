@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Homotop
 public import TauCeti.RingTheory.NovikovSeries.ParityComplex.Basic
 public import TauCeti.RingTheory.NovikovSeries.TorsionClass
 import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Rescale
-import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The torsion of the finite parity complex of an index-graded Novikov matrix
@@ -65,9 +64,9 @@ the generators of degree `ψ g - 1` by `e^(-k₀)`, and in each residue field of
 torsion by a power of the image of `e^(k₀)`, with an exponent computed in that residue field
 (`TauCeti.NovikovSeries.exists_mk_parityComplexTorsion_add_ker`). This follows from the effect on
 the torsion of a two-periodic complex of rescaling the sources of one differential
-(`HomologicalComplex.exists_parityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal`). The
-rescaling by units keeps the ranks of the differentials in each residue field
-(`TauCeti.NovikovSeries.finrank_range_matrixBaseChange_parityComplex_add_ker_d`).
+(`HomologicalComplex.exists_parityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal`), applied
+in each residue field to the rescaling of
+`TauCeti.NovikovSeries.exists_toMatrix_matrixBaseChange_parityComplex_add_ker`.
 
 Shifting the degrees of all generators by an odd integer exchanges the even and odd generators,
 and replaces the class by its componentwise inverse, which inverts each nonzero field component and
@@ -119,8 +118,8 @@ complexes have the same bases of generators.
   `TauCeti.NovikovSeries.parityComplexTorsionClass_neg_generator`: independence of the sign of `g`.
 * `TauCeti.NovikovSeries.exists_mk_parityComplexTorsion_add_ker`: replacing `g` by `g + k₀`
   multiplies each residue component of the torsion by a power of the image of `e^(k₀)`.
-* `TauCeti.NovikovSeries.finrank_range_matrixBaseChange_parityComplex_add_ker_d`: replacing `g`
-  by `g + k₀` keeps the ranks of the differentials of every coordinate base change.
+* `TauCeti.NovikovSeries.exists_toMatrix_matrixBaseChange_parityComplex_add_ker`: in each residue
+  field, replacing `g` by `g + k₀` rescales the sources of the odd-to-even differential by units.
 * `TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_even`,
   `TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_odd`: the class under a shift of the
   degrees.
@@ -360,35 +359,67 @@ private theorem toMatrix_matrixBaseChange_parityComplex_add_ker
   simp only [Matrix.map_apply, toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun _ ↦ Fin _) σ,
     parityMatrix_add_ker_of_mem_Ico hg hD hdeg, _root_.map_mul]
 
-/-- **Changing the generator `g` by an element of `ker ψ` keeps the ranks.** When the degrees lie
-in `[0, ψ g)`, replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`, does not change the ranks of the
-differentials of the coordinate base change of the parity complex along any `φ`: their matrices
-differ by the diagonal matrix of the images of the units `e^(-k₀)` and `1`. -/
-theorem finrank_range_matrixBaseChange_parityComplex_add_ker_d
-    (hdeg : ∀ i, deg i ∈ Set.Ico 0 (ψ g)) (k₀ : ψ.ker) (hg' : ∀ h, ψ (g + k₀) ∣ ψ h) {K : Type*}
-    [CommRing K] (φ : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype) →+* K) {n : ZMod 2 → ℕ}
-    (σ : ∀ a, {i // ((deg i : ℤ) : ZMod 2) = a} ≃ Fin (n a)) (a b : ZMod 2) :
-    finrank K (LinearMap.range (((parityComplex ψ (g + k₀) deg D hg' hψ hD hDD).matrixBaseChange
-        (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (σ a)) φ).d a b).hom) =
-      finrank K (LinearMap.range (((parityComplex ψ g deg D hg hψ hD hDD).matrixBaseChange
-        (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (σ a)) φ).d a b).hom) := by
+omit [IsArtinianRing Q] [IsReduced Q] in
+/-- **Changing the generator `g` by an element of `ker ψ`, in a residue field.** When the degrees
+lie in `[0, ψ g)`, replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`, keeps the matrix of the
+even-to-odd differential of the coordinate base change of the parity complex to a residue field
+`Q ⧸ m` of `Q`, and rescales the sources of its odd-to-even differential by units `w j`, each `1` or
+the image of `e^(-k₀)`. So the inverse of a product of the `w j` is a power of the image of
+`e^(k₀)`. -/
+theorem exists_toMatrix_matrixBaseChange_parityComplex_add_ker
+    (hdeg : ∀ i, deg i ∈ Set.Ico 0 (ψ g)) (k₀ : ψ.ker) (hg' : ∀ h, ψ (g + k₀) ∣ ψ h)
+    (m : MaximalSpectrum Q) :
+    ∃ w : Fin (Fintype.card {i // ((deg i : ℤ) : ZMod 2) = 1}) → (Q ⧸ m.asIdeal)ˣ,
+      LinearMap.toMatrix (matrixBaseChangeBasis _ _ _ 0) (matrixBaseChangeBasis _ _ _ 1)
+          (((parityComplex ψ (g + k₀) deg D hg' hψ hD hDD).matrixBaseChange
+            (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _))
+            ((Ideal.Quotient.mk m.asIdeal).comp (algebraMap _ Q))).d 0 1).hom =
+        LinearMap.toMatrix (matrixBaseChangeBasis _ _ _ 0) (matrixBaseChangeBasis _ _ _ 1)
+          (((parityComplex ψ g deg D hg hψ hD hDD).matrixBaseChange
+            (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _))
+            ((Ideal.Quotient.mk m.asIdeal).comp (algebraMap _ Q))).d 0 1).hom ∧
+      LinearMap.toMatrix (matrixBaseChangeBasis _ _ _ 1) (matrixBaseChangeBasis _ _ _ 0)
+          (((parityComplex ψ (g + k₀) deg D hg' hψ hD hDD).matrixBaseChange
+            (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _))
+            ((Ideal.Quotient.mk m.asIdeal).comp (algebraMap _ Q))).d 1 0).hom =
+        LinearMap.toMatrix (matrixBaseChangeBasis _ _ _ 1) (matrixBaseChangeBasis _ _ _ 0)
+          (((parityComplex ψ g deg D hg hψ hD hDD).matrixBaseChange
+            (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _))
+            ((Ideal.Quotient.mk m.asIdeal).comp (algebraMap _ Q))).d 1 0).hom *
+          Matrix.diagonal (fun j ↦ (w j : Q ⧸ m.asIdeal)) ∧
+      ∀ J : Finset _, ∃ r : ℕ, (∏ j ∈ J, (w j : Q ⧸ m.asIdeal))⁻¹ =
+        Ideal.Quotient.mk m.asIdeal (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q
+          (single k₀ 1)) ^ r := by
   classical
-  -- The deck monomial `e^(-k₀)` is a unit, with inverse `e^(k₀)`.
-  have hu : IsUnit (single (-k₀) 1 : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) :=
-    .of_mul_eq_one (single k₀ 1) (by
-      rw [single_mul_single, neg_add_cancel, mul_one, single_zero_one])
-  rw [← LinearMap.rank_toMatrix _ (matrixBaseChangeBasis _ _ φ a) (matrixBaseChangeBasis _ _ φ b),
-    ← LinearMap.rank_toMatrix _ (matrixBaseChangeBasis _ _ φ a) (matrixBaseChangeBasis _ _ φ b)]
-  convert Matrix.rank_mul_eq_left_of_isUnit_det (Matrix.diagonal fun s ↦
-    φ (if deg ((σ a).symm s : ι) = ψ g - 1 then single (-k₀) 1 else 1)) _ ?_ using 2
-  · ext r s
+  set φ := (Ideal.Quotient.mk m.asIdeal).comp
+    (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q)
+  -- The image `u` of `e^(-k₀)` in the residue field, a unit with inverse the image of `e^(k₀)`.
+  have hu : φ (single (-k₀) 1) * φ (single k₀ 1) = 1 := by
+    rw [← _root_.map_mul, single_mul_single, neg_add_cancel, mul_one, single_zero_one,
+      _root_.map_one]
+  let u : (Q ⧸ m.asIdeal)ˣ := ⟨φ (single (-k₀) 1), φ (single k₀ 1), hu, by rw [mul_comm, hu]⟩
+  let σ (a : ZMod 2) := Fintype.equivFin {i // ((deg i : ℤ) : ZMod 2) = a}
+  -- An even generator does not have the odd degree `ψ g - 1`.
+  have heven (i : {i // ((deg i : ℤ) : ZMod 2) = 0}) : deg (i : ι) ≠ ψ g - 1 := fun h ↦ by
+    have hi := i.property
+    rw [h, Int.cast_sub, (ZMod.intCast_eq_zero_iff_even).2 (hψ g), Int.cast_one] at hi
+    exact absurd hi (by decide)
+  refine ⟨fun j ↦ if deg ((σ 1).symm j : ι) = ψ g - 1 then u else 1, ?_, ?_, fun J ↦ ?_⟩
+  · -- The even rows of the parity matrix do not change.
+    ext r s
+    rw [toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD hdeg k₀ hg']
+    simp only [heven, ↓reduceIte, _root_.map_one, one_mul]
+  · -- The odd rows of degree `ψ g - 1` are multiplied by `e^(-k₀)`.
+    ext r s
     rw [toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD hdeg k₀ hg',
       Matrix.mul_diagonal, mul_comm]
-  · rw [Matrix.det_diagonal, IsUnit.prod_univ_iff]
-    intro s
-    split_ifs
-    · exact hu.map φ
-    · simp
+    simp only [u, σ, apply_ite Units.val, apply_ite φ, Units.val_one, _root_.map_one]
+  -- The product of the `w j` over `J` is the power of `u` counting the generators of degree
+  -- `ψ g - 1` in `J`, and the inverse of `u` is the image of `e^(k₀)`.
+  refine ⟨(J.filter fun j ↦ deg ((σ 1).symm j : ι) = ψ g - 1).card, ?_⟩
+  simp only [apply_ite Units.val, Units.val_one, Finset.prod_ite, Finset.prod_const, one_pow,
+    mul_one]
+  rw [← inv_pow, inv_eq_of_mul_eq_one_right hu, RingHom.comp_apply]
 
 /-- **Changing the generator `g` by an element of `ker ψ`.** Let the degrees of the generators lie
 in the fundamental interval `[0, ψ g)`. Replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`, multiplies the
@@ -402,48 +433,15 @@ theorem exists_mk_parityComplexTorsion_add_ker (hdeg : ∀ i, deg i ∈ Set.Ico 
       Ideal.Quotient.mk m.asIdeal (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q
         (single k₀ 1)) ^ r *
         Ideal.Quotient.mk m.asIdeal (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) := by
-  classical
-  set φ := (Ideal.Quotient.mk m.asIdeal).comp
-    (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q)
-  -- The image `u` of `e^(-k₀)` in the residue field, a unit with inverse the image of `e^(k₀)`.
-  have hu : φ (single (-k₀) 1) * φ (single k₀ 1) = 1 := by
-    rw [← _root_.map_mul, single_mul_single, neg_add_cancel, mul_one, single_zero_one,
-      _root_.map_one]
-  let u : (Q ⧸ m.asIdeal)ˣ := ⟨φ (single (-k₀) 1), φ (single k₀ 1), hu, by rw [mul_comm, hu]⟩
-  let σ (a : ZMod 2) := Fintype.equivFin {i // ((deg i : ℤ) : ZMod 2) = a}
-  let w : Fin (Fintype.card {i // ((deg i : ℤ) : ZMod 2) = 1}) → (Q ⧸ m.asIdeal)ˣ :=
-    fun j ↦ if deg ((σ 1).symm j : ι) = ψ g - 1 then u else 1
-  -- An even generator does not have the odd degree `ψ g - 1`.
-  have heven (i : {i // ((deg i : ℤ) : ZMod 2) = 0}) : deg (i : ι) ≠ ψ g - 1 := fun h ↦ by
-    have hi := i.property
-    rw [h, Int.cast_sub, (ZMod.intCast_eq_zero_iff_even).2 (hψ g), Int.cast_one] at hi
-    exact absurd hi (by decide)
-  refine (HomologicalComplex.exists_parityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal
-    (w := w) (C := (parityComplex ψ g deg D hg hψ hD hDD).matrixBaseChange
-      (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (σ a)) φ)
-    (D := (parityComplex ψ (g + k₀) deg D hg' hψ hD hDD).matrixBaseChange
-      (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (σ a)) φ)
-    (c := HomologicalComplex.matrixBaseChangeBasis _ _ φ)
-    (e := HomologicalComplex.matrixBaseChangeBasis _ _ φ) ?_ ?_).elim fun J hJ ↦ ?_
-  · -- The even rows of the parity matrix do not change.
-    ext r s
-    rw [toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD hdeg k₀ hg']
-    simp only [heven, ↓reduceIte, _root_.map_one, one_mul]
-  · -- The odd rows of degree `ψ g - 1` are multiplied by `e^(-k₀)`.
-    ext r s
-    rw [toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD hdeg k₀ hg',
-      Matrix.mul_diagonal, mul_comm]
-    simp only [w, u, apply_ite Units.val, apply_ite φ, Units.val_one, _root_.map_one]
-  refine ⟨(J.filter fun j ↦ deg ((σ 1).symm j : ι) = ψ g - 1).card, ?_⟩
+  obtain ⟨w, h₀₁, h₁₀, hw⟩ :=
+    exists_toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD Q hdeg k₀ hg' m
+  obtain ⟨J, hJ⟩ :=
+    HomologicalComplex.exists_parityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal h₀₁ h₁₀
+  obtain ⟨r, hr⟩ := hw J
+  refine ⟨r, ?_⟩
   rw [parityComplexTorsion_def, parityComplexTorsion_def,
     HomologicalComplex.mk_componentwiseParityTorsion,
-    HomologicalComplex.mk_componentwiseParityTorsion, hJ]
-  congr 1
-  -- The product of the `w j` over `J` is the power of `u` counting the generators of degree
-  -- `ψ g - 1` in `J`, and the inverse of `u` is the image of `e^(k₀)`.
-  simp only [w, apply_ite Units.val, Units.val_one, Finset.prod_ite, Finset.prod_const, one_pow,
-    mul_one]
-  rw [← inv_pow, inv_eq_of_mul_eq_one_right hu, RingHom.comp_apply]
+    HomologicalComplex.mk_componentwiseParityTorsion, hJ, hr]
 
 end Generator
 

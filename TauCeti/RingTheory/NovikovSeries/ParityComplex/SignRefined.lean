@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Ring.Int.Units
 public import TauCeti.RingTheory.NovikovSeries.OrbitZeta.ReturnWord
 public import TauCeti.RingTheory.NovikovSeries.ParityComplex.Cancellation
+import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Rescale
 
 /-!
 # The sign-refined parity torsion and its death and birth identities
@@ -192,9 +193,10 @@ attribute [local instance] Ideal.Quotient.field in
 in the fundamental interval `[0, ψ g)`. Replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`, multiplies the
 sign-refined parity torsion in each residue field `Q ⧸ m` of `Q` by a power of the image of
 `e^(k₀)`, as it does the parity torsion
-(`TauCeti.NovikovSeries.exists_mk_parityComplexTorsion_add_ker`), with no additional sign: the
-change does not alter the ranks of the differentials of the parity complex there
-(`TauCeti.NovikovSeries.finrank_range_matrixBaseChange_parityComplex_add_ker_d`). -/
+(`TauCeti.NovikovSeries.exists_mk_parityComplexTorsion_add_ker`), with no additional sign: there
+the change rescales the sources of one differential by units
+(`TauCeti.NovikovSeries.exists_toMatrix_matrixBaseChange_parityComplex_add_ker`), which keeps the
+ranks of the differentials. -/
 theorem exists_mk_signRefinedParityComplexTorsion_add_ker (hdeg : ∀ i, deg i ∈ Set.Ico 0 (ψ g))
     (k₀ : ψ.ker) (hg' : ∀ h, ψ (g + k₀) ∣ ψ h) (m : MaximalSpectrum Q) :
     ∃ r : ℕ, Ideal.Quotient.mk m.asIdeal
@@ -202,16 +204,14 @@ theorem exists_mk_signRefinedParityComplexTorsion_add_ker (hdeg : ∀ i, deg i �
       Ideal.Quotient.mk m.asIdeal (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q
         (single k₀ 1)) ^ r *
         Ideal.Quotient.mk m.asIdeal (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q) := by
-  obtain ⟨r, hr⟩ := exists_mk_parityComplexTorsion_add_ker ψ hg hψ hD hDD Q hdeg k₀ hg' m
+  obtain ⟨w, h₀₁, h₁₀, hw⟩ :=
+    exists_toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD Q hdeg k₀ hg' m
+  obtain ⟨J, hJ⟩ := exists_signRefinedParityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal
+    h₀₁ h₁₀
+  obtain ⟨r, hr⟩ := hw J
   refine ⟨r, ?_⟩
-  rw [parityComplexTorsion_def, parityComplexTorsion_def, mk_componentwiseParityTorsion,
-    mk_componentwiseParityTorsion] at hr
   rw [signRefinedParityComplexTorsion_def, signRefinedParityComplexTorsion_def,
-    mk_componentwiseSignRefinedParityTorsion, mk_componentwiseSignRefinedParityTorsion,
-    signRefinedParityTorsion_def, signRefinedParityTorsion_def, hr,
-    finrank_range_matrixBaseChange_parityComplex_add_ker_d ψ hg hψ hD hDD hdeg k₀ hg',
-    finrank_range_matrixBaseChange_parityComplex_add_ker_d ψ hg hψ hD hDD hdeg k₀ hg',
-    mul_left_comm]
+    mk_componentwiseSignRefinedParityTorsion, mk_componentwiseSignRefinedParityTorsion, hJ, hr]
 
 /-! ### The death and birth of a pair of generators -/
 
