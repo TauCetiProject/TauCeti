@@ -129,17 +129,6 @@ theorem val_add_eq_eval₂ [UniformSpace R] [DiscreteUniformity R] (x y : F.TopN
   rw [DiscreteUniformity.eq_bot (X := R)]
   rfl
 
-/-- Evaluating the additive formal group law gives ordinary addition of coordinates. -/
-@[simp]
-theorem val_add_𝔾ₐ (x y : (𝔾ₐ (R := R)).TopNilpotentPoint A) :
-    (x + y).val = x.val + y.val := by
-  let _ : UniformSpace R := ⊥
-  have ha := hasEval_finTwo x.hasEval y.hasEval
-  rw [val_add_eq_eval₂, 𝔾ₐ_toPowerSeries,
-    ← coe_eval₂Hom continuous_of_discreteTopology ha]
-  simp only [map_add, coe_eval₂Hom, eval₂_X,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-
 /-- The negation of a point as an evaluation, for any discrete uniform structure on `R`. -/
 theorem val_neg_eq_eval₂ [UniformSpace R] [DiscreteUniformity R] (x : F.TopNilpotentPoint A) :
     (-x).val = PowerSeries.eval₂ (algebraMap R A) x.val F.addInvX := by

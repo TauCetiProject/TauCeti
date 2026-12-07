@@ -389,17 +389,6 @@ theorem eq_adicEval₂Hom {ψ : R⟦X⟧ →+* S} (hC : ψ.comp C = φ) (hX : ψ
   ringHom_ext_of_mem (I := I) (by rw [hC, adicEval₂Hom_comp_C]) (by rw [hX, adicEval₂Hom_X])
     (hX ▸ ha)
 
-/-- Topological evaluation at a point of an adically complete ideal agrees with algebraic
-adic evaluation, for any target topology in which evaluation converges. -/
-theorem eval₂_eq_adicEval₂Hom [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R]
-    [UniformSpace S] [IsUniformAddGroup S]
-    [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]
-    (hφ : Continuous φ) (ha' : HasEval a) (f : R⟦X⟧) :
-    eval₂ φ a f = adicEval₂Hom φ I ha f := by
-  have h := eq_adicEval₂Hom φ I ha (ψ := eval₂Hom hφ ha')
-    (by ext; simp [coe_eval₂Hom]) (by simp [coe_eval₂Hom])
-  simpa only [coe_eval₂Hom] using RingHom.congr_fun h f
-
 /-- Evaluation commutes with ring homomorphisms: for `ψ : S →+* T` with `T` complete for the
 `J`-adic filtration and `ψ a ∈ J`, applying `ψ` to the value at `a` along `φ` is the value at
 `ψ a` along `ψ.comp φ`. No compatibility of `ψ` with `I` and `J` is needed. -/

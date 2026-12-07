@@ -68,13 +68,6 @@ theorem bDeRhamLogarithm_eq_adicLogOneAdd :
       (J).adicLogOneAdd ⟨toBDeRhamPlus R p (teichmuller p ε) - 1,
         toBDeRhamPlus_teichmuller_sub_one_mem_ker ε hε⟩ := (rfl)
 
-/-- The de Rham logarithm is evaluation of the formal series `log(1 + X)` at `[ε] - 1`. -/
-theorem bDeRhamLogarithm_def :
-    bDeRhamLogarithm ε hε =
-      PowerSeries.adicEval₂Hom (algebraMap ℚ B) J
-        (toBDeRhamPlus_teichmuller_sub_one_mem_ker ε hε) (PowerSeries.log ℚ) :=
-  Ideal.adicLogOneAdd_def _ _
-
 omit ε hε in
 /-- The de Rham logarithm of the identity tilt element is zero. -/
 @[simp]
@@ -151,8 +144,8 @@ theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu
     (hζ : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε) ≠ 1) :
     IsUnit (toBDeRhamPlus (𝒪[C]) p
       ((_root_.WittVector.frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm μ)) := by
-  rw [← IsLocalRing.notMem_maximalIdeal, maximalIdeal_bDeRhamPlus_integer,
-    RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus]
+  rw [isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero _ _ maximalIdeal_bDeRhamPlus_integer,
+    fontaineThetaBDeRhamPlus_toBDeRhamPlus]
   have hp0 : (p : 𝒪[C]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
   have hinj := IsLocalization.injective (Localization.Away (p : 𝒪[C]))
     (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero hp0))
