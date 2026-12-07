@@ -37,6 +37,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.one_div_toReal_inj`: on nonzero exponents, `s ↦ 1 / s.toReal` is injective.
 * `ENNReal.two_le_of_toReal_inv_le`: an exponent `r ≠ 0` with `1 / r ≤ 1 / 2` satisfies `2 ≤ r`;
   conversely `ENNReal.toReal_inv_le_of_two_le`: an exponent `2 ≤ r` has `1 / r ≤ 1 / 2`.
+  Together, `ENNReal.image_toReal_inv_Ici_two`: the reciprocals of the exponents `2 ≤ r` fill
+  `[0, 1/2]`.
 * `ENNReal.toReal_inv_eq_zero_iff`, `ENNReal.toReal_inv_eq_inv_natCast_iff`,
   `ENNReal.toReal_inv_le_inv_natCast_iff`: for `r ≠ 0`, `1 / r = 0` exactly when `r = ∞`, and for
   `n ≠ 0`, `1 / r = 1 / n` exactly when `r = n` and `1 / r ≤ 1 / n` exactly when `n ≤ r`.
@@ -178,6 +180,19 @@ is the converse of `ENNReal.two_le_of_toReal_inv_le`. -/
 theorem toReal_inv_le_of_two_le {r : ℝ≥0∞} (hr : 2 ≤ r) : (r⁻¹).toReal ≤ 2⁻¹ := by
   rw [← ENNReal.toReal_ofNat, ← ENNReal.toReal_inv]
   exact ENNReal.toReal_mono (by simp) (ENNReal.inv_le_inv.2 hr)
+
+/-- The reciprocals `1 / t`, read in `ℝ` (with `1 / ∞` read as `0`), of the exponents `2 ≤ t` are
+exactly the reals in `[0, 1/2]`. -/
+theorem image_toReal_inv_Ici_two :
+    (fun t : ℝ≥0∞ ↦ (t⁻¹).toReal) '' Set.Ici 2 = Set.Icc 0 2⁻¹ := by
+  ext x
+  refine ⟨?_, fun hx ↦ ⟨(ENNReal.ofReal x)⁻¹, ?_, ?_⟩⟩
+  · rintro ⟨t, ht, rfl⟩
+    exact ⟨toReal_nonneg, toReal_inv_le_of_two_le ht⟩
+  · refine two_le_of_toReal_inv_le (ENNReal.inv_ne_zero.2 ofReal_ne_top) ?_
+    rw [inv_inv, toReal_ofReal hx.1]
+    exact hx.2
+  · simp only [inv_inv, toReal_ofReal hx.1]
 
 /-- An exponent `r ≠ 0` has `1 / r = 0`, read in `ℝ`, exactly when `r = ∞`. -/
 theorem toReal_inv_eq_zero_iff {r : ℝ≥0∞} (hr : r ≠ 0) : (r⁻¹).toReal = 0 ↔ r = ∞ := by
