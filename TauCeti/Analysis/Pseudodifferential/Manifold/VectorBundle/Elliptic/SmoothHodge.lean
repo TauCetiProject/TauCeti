@@ -533,7 +533,7 @@ theorem IsSectionClassicalElliptic.exists_sub_mem_ker_inf_ker
     hμ hφ hχφ hP hP' hQ hQ' hPP' hQQ' hm.le
   -- `h` is the projection of `f` onto the kernel, and `R g = f - h` since `f - h ⊥ ker R`.
   obtain ⟨h, hh, hπ⟩ := hker.le (R.ker.starProjection_apply_mem (ContMDiffSection.toLp 2 μ f))
-  obtain ⟨g, hg⟩ := (hRs.exists_apply_eq_iff_mem_orthogonal_ker hRc).2
+  obtain ⟨g, hg⟩ := (hRs.exists_apply_eq_iff_mem_orthogonal_ker hRc.isClosed_range).2
     (R.ker.sub_starProjection_mem_orthogonal (ContMDiffSection.toLp 2 μ f))
   rw [← hπ, ← map_sub] at hg
   -- Elliptic regularity: `R g` is smooth, so `g` lies in every `H^s(M; F)` and is smooth.

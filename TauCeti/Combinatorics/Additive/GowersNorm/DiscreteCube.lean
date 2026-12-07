@@ -136,6 +136,12 @@ theorem norm_conjPow (ω : ι → Bool) (z : ℂ) : ‖conjPow ω z‖ = ‖z‖
   simp only [conjPow_apply]
   split_ifs <;> simp
 
+/-- The endomorphism `conjPow ω` of `ℂ` is continuous. -/
+@[fun_prop]
+theorem continuous_conjPow (ω : ι → Bool) : Continuous (conjPow ω) := by
+  simp_rw [funext (conjPow_apply ω)]
+  split_ifs <;> fun_prop
+
 @[simp]
 theorem conjPow_ofReal (ω : ι → Bool) (x : ℝ) : conjPow ω x = x := by
   simp only [conjPow_apply]
@@ -201,6 +207,11 @@ coordinate is `x¹ i` where `ω i = true` and `x⁰ i` elsewhere. It is `Set.pie
 set of coordinates where `ω` is `true`. -/
 def select (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) : ∀ i, X i :=
   {i | ω i = true}.piecewise x₁ x₀
+
+/-- The vertex `select ω x⁰ x¹` is `Set.piecewise` along the coordinates where `ω` is `true`. -/
+theorem select_eq_piecewise (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) :
+    select ω x₀ x₁ = {i | ω i = true}.piecewise x₁ x₀ :=
+  (rfl)
 
 theorem select_apply (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) (i : ι) :
     select ω x₀ x₁ i = if ω i then x₁ i else x₀ i := by

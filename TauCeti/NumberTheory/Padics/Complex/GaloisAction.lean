@@ -62,6 +62,8 @@ its siblings restate them for the action instance search finds.
   continuous extension of `σ`.
 * `PadicComplex.algEquiv_smul_add`, `PadicComplex.algEquiv_smul_mul` and their siblings: the
   ring-automorphism identities for the action of `σ` on `ℂ_p`, in a form `rw` and `simp` can use.
+* `PadicComplex.algEquiv_smul_coe_intermediateField`: every `g ∈ G_L` fixes the image of `L` in
+  `ℂ_p`.
 * `TauCeti.PadicComplexInt.galoisEquiv`,
   `TauCeti.PadicComplexInt.galoisEquiv_symm_sub_pow_mem_maximalIdeal`: the
   induced ring automorphism of `𝓞_ℂ_[p]` and extension of a Frobenius congruence from
@@ -131,6 +133,15 @@ theorem algEquiv_smul_inv_smul (x : ℂ_[p]) : σ • σ⁻¹ • x = x :=
 theorem algEquiv_inv_smul_smul (x : ℂ_[p]) : σ⁻¹ • σ • x = x :=
   inv_smul_smul σ x
 
+/-- Every `g : Gal(PadicAlgCl p / L)` fixes the image of `a : L` inside `ℂ_p`. -/
+-- Not `@[simp]` because `UniformSpace.Completion.algEquiv_smul_coe` already simplifies the LHS.
+theorem algEquiv_smul_coe_intermediateField {L : IntermediateField ℚ_[p] (PadicAlgCl p)}
+    (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (a : L) :
+    g • ((a : PadicAlgCl p) : ℂ_[p]) = ((a : PadicAlgCl p) : ℂ_[p]) := by
+  rw [UniformSpace.Completion.algEquiv_smul_coe]
+  simpa [IntermediateField.algebraMap_apply] using
+    congrArg ((↑) : PadicAlgCl p → ℂ_[p]) (g.commutes a)
+
 end PadicComplex
 
 namespace TauCeti.PadicComplexInt
@@ -151,6 +162,18 @@ noncomputable def galoisEquiv (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
 theorem galoisEquiv_apply_coe (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : 𝓞_ℂ_[p]) :
     ((galoisEquiv σ a : 𝓞_ℂ_[p]) : ℂ_[p]) = σ • (a : ℂ_[p]) := by
   rfl
+
+/-- If `a : 𝓞_ℂ_[p]` has the same image in `ℂ_[p]` as `x : PadicAlgCl p`, then `galoisEquiv σ`
+fixes `a` if and only if `σ` fixes `x`. -/
+theorem galoisEquiv_eq_self_iff_apply_eq_of_coe_eq {a : 𝓞_ℂ_[p]} {x : PadicAlgCl p}
+    (h : (a : ℂ_[p]) = (x : ℂ_[p])) (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    galoisEquiv σ a = a ↔ σ x = x :=
+  ⟨fun hσ ↦ UniformSpace.Completion.coe_inj.mp (by
+    have h1 : σ • (a : ℂ_[p]) = (a : ℂ_[p]) := by
+      simpa only [← galoisEquiv_apply_coe] using congrArg Subtype.val hσ
+    rwa [h, UniformSpace.Completion.algEquiv_smul_coe] at h1),
+   fun hσ ↦ Subtype.ext (by
+    rw [galoisEquiv_apply_coe, h, UniformSpace.Completion.algEquiv_smul_coe, hσ])⟩
 
 theorem galoisEquiv_symm_apply_coe (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : 𝓞_ℂ_[p]) :
     (((galoisEquiv σ).symm a : 𝓞_ℂ_[p]) : ℂ_[p]) = σ⁻¹ • (a : ℂ_[p]) := by

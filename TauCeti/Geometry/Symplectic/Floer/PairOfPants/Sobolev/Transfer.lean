@@ -121,6 +121,12 @@ theorem positiveEndBandChart_chart (q : Puncture) :
     (positiveEndBandChart q).chart = positiveEndChart q :=
   (rfl)
 
+/-- The positive end chart, as the chart of a conformal band chart, is smooth. -/
+theorem contDiff_positiveEndBandChart_chart (q : Puncture) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (positiveEndBandChart q).chart := by
+  rw [positiveEndBandChart_chart]
+  exact contDiff_positiveEndChart q n
+
 @[simp]
 theorem positiveEndBandChart_scale (q : Puncture) :
     (positiveEndBandChart q).scale = positiveEndChartScale q :=
@@ -141,6 +147,20 @@ theorem positiveEndBandChart_center (q : Puncture) :
 theorem ne_positiveEndBandChart_center_iff {q : Puncture} {z : ℝ × ℝ} :
     z ≠ (positiveEndBandChart q).center ↔ Complex.equivRealProdCLM.symm z ≠ q.endCenter :=
   Complex.equivRealProdCLM.symm_apply_eq.not.symm
+
+/-- **The end chart leaves every compact subset of `S`.** For a compact subset `K` of `S` there is
+an `N` such that the end chart misses `K` wherever `|s| ≥ N`, because the coordinate `s` of the end
+is bounded on `K`, which lies at a positive distance from the center of the end. -/
+theorem exists_forall_le_abs_positiveEndBandChart_chart_notMem (q : Puncture) {K : Set (ℝ × ℝ)}
+    (hKS : K ⊆ thricePuncturedSphereReal) (hK : IsCompact K) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → (positiveEndBandChart q).chart ζ ∉ K := by
+  obtain ⟨N, hN⟩ := hK.exists_bound_of_continuousOn fun z hz ↦
+    (continuousAt_fst_positiveEndCoord q
+      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 (hKS hz)) q)).continuousWithinAt
+  refine ⟨N + 1, fun ζ hζ hmem ↦ ?_⟩
+  have h := hN _ hmem
+  rw [positiveEndBandChart_chart, fst_positiveEndCoord_positiveEndChart, Real.norm_eq_abs] at h
+  linarith
 
 /-- **The positive end chart is quasi-measure-preserving** from the strip to `S`: the
 quasi-measure-preservation of a conformal band chart, for the positive end chart of `q`. -/
@@ -608,16 +628,6 @@ theorem coe_farEndTransfer (q : Puncture) (x : CylinderSobolev.H1 V) :
       (positiveEndBandChart q).transfer cylindricalWeight (endCutoff q 1)
         (x : Lp (V × V × V) 2 StripSobolev.stripMeasure) :=
   ConformalBandChart.coe_transferH1 _ _ _ _ _ x
-
-/-- The far-end transfer is bounded by any bound of the jet coefficient of the transfer. -/
-theorem norm_farEndTransfer_apply_le {q : Puncture} {τ : ℝ}
-    (hτ : ∀ ζ,
-      ‖(positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight (endCutoff q 1) ζ‖ ≤ τ)
-    (x : CylinderSobolev.H1 V) :
-    ‖farEndTransfer q x‖ ≤ τ * ‖x‖ := by
-  rw [← Submodule.norm_coe (farEndTransfer q x), ← Submodule.norm_coe x, coe_farEndTransfer]
-  exact (positiveEndBandChart q).norm_transfer_apply_le (memLp_transferCoeff_endCutoff q le_rfl)
-    hτ _
 
 end EndCutoffTransfer
 
