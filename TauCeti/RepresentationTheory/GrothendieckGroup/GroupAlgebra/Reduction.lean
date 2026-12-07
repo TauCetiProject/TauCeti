@@ -25,15 +25,6 @@ where `W` is an abelian group, and the residue field `k` of a discrete valuation
 ## Main definitions
 
 * `TauCeti.reductionK0`: the class in `G₀(k[G])` of the reduction `k ⊗_O W`.
-* `Representation.asModuleFG`: a representation bundled directly as a finitely generated
-  group-algebra module.
-
-## Attribution
-
-`Representation.asModuleFG` and its characterisation lemmas are ported from PaperLib:
-`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
-google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
-licensed under the Apache License 2.0.
 
 ## Main results
 
@@ -62,36 +53,6 @@ instance instModuleFiniteAsModuleBaseChange {W : Type u} [AddCommGroup W] [Modul
   Module.Finite.of_restrictScalars_finite k k[G] _
 
 variable {W : Type u} [AddCommGroup W] [Module O W] [Module.Finite k (k ⊗[O] W)]
-
-/-- A representation of `M` on a finitely generated `F`-module, bundled directly in
-`FGModuleCat F[M]` via `Representation.asModule`.
-
-Ported from PaperLib:
-`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
-google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
-licensed under the Apache License 2.0. -/
-noncomputable abbrev _root_.Representation.asModuleFG {F M W : Type u} [CommRing F] [Monoid M]
-    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
-    [Module.Finite F[M] ρ.asModule] :
-    FGModuleCat.{u} F[M] :=
-  FGModuleCat.of F[M] ρ.asModule
-
-/-- The bundled module `Representation.asModuleFG ρ` is the finitely generated module
-bundling of `ρ.asModule`. -/
-theorem _root_.Representation.asModuleFG_def {F M W : Type u} [CommRing F] [Monoid M]
-    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
-    [Module.Finite F[M] ρ.asModule] :
-    Representation.asModuleFG ρ = FGModuleCat.of F[M] ρ.asModule :=
-  rfl
-
-/-- The bundled module underlying `Representation.asModuleFG ρ` is the `ModuleCat` bundling
-of `ρ.asModule`. -/
-@[simp]
-theorem _root_.Representation.asModuleFG_obj {F M W : Type u} [CommRing F] [Monoid M]
-    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
-    [Module.Finite F[M] ρ.asModule] :
-    (Representation.asModuleFG ρ).obj = ModuleCat.of F[M] ρ.asModule :=
-  rfl
 
 /-- **The reduction class** of a representation `ρ` of `G` on an `O`-module `W` whose reduction
 `k ⊗_O W` is finitely generated over `k`, for instance because `W` is finitely generated over `O`:
