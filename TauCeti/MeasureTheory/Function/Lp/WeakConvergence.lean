@@ -11,6 +11,9 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Function.UniformIntegrable
+import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
+import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
@@ -32,6 +35,16 @@ Weak convergence in `L²` also passes through bounded bilinear pairings over arb
 `gₙ → g` weakly in `L²(ν; X)`, then `∫_S B (gₙ t) (h t) → ∫_S B (g t) (h t)` for every bounded
 bilinear form `B`, every `h ∈ L²(ν; Y)` and every set `S`
 (`ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_tendsto_toWeakSpace`).
+
+For `1 < p ≤ ∞`, weak convergence also survives multiplication by coefficients that converge
+almost everywhere and are uniformly bounded: if `gₙ → g` weakly in `Lᵖ(ν; Y)`, `‖aₙ‖ ≤ C` and
+`aₙ → a` almost everywhere, then `∫_S B (aₙ t) (gₙ t) → ∫_S B (a t) (g t)` for every bounded
+bilinear form `B` and every set `S` of finite measure
+(`ContinuousLinearMap.tendsto_setIntegral_apply_apply_of_tendsto_ae_of_tendsto_toWeakSpace`).
+By dominated convergence the coefficients converge strongly in the dual exponent `L^q(S)`, and a
+pairing of a strongly convergent sequence with a bounded weakly convergent one converges. This is
+how products such as `tr (Aₙ ∘ D²uₙ)` pass to the limit when the Hessians converge only weakly in
+`Lᵖ` and the coefficient fields `Aₙ` converge almost everywhere.
 -/
 
 public section
@@ -104,5 +117,61 @@ theorem tendsto_setIntegral_apply_apply_of_tendsto_toWeakSpace (B : X →L[𝕜]
   simpa only [key] using TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hlim
     (((B.lpPairing (ν.restrict S) 2 2).flip (LpToLpRestrictCLM α Y 𝕜 ν 2 S (hh.toLp h))).comp
       (LpToLpRestrictCLM α X 𝕜 ν 2 S))
+
+/-- **Weak convergence passes through almost everywhere convergent bounded coefficients.** For
+`1 < p ≤ ∞`, let `gₙ → g` weakly in `Lᵖ(ν; Y)` and let `aₙ → a` almost everywhere with `‖aₙ‖ ≤ C`
+almost everywhere. Then `∫_S B (aₙ t) (gₙ t) → ∫_S B (a t) (g t)` for every bounded bilinear form
+`B` and every set `S` of finite measure. -/
+theorem tendsto_setIntegral_apply_apply_of_tendsto_ae_of_tendsto_toWeakSpace
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] [q.HolderConjugate p] (hq : q ≠ ∞) (B : X →L[𝕜] Y →L[𝕜] 𝕜)
+    {a : ℕ → α → X} {a₀ : α → X} (ha : ∀ n, AEStronglyMeasurable (a n) ν) {C : ℝ}
+    (hC : ∀ n, ∀ᵐ t ∂ν, ‖a n t‖ ≤ C) (hlim : ∀ᵐ t ∂ν, Tendsto (fun n ↦ a n t) atTop (𝓝 (a₀ t)))
+    {g : ℕ → Lp Y p ν} {g₀ : Lp Y p ν}
+    (hg : Tendsto (fun n ↦ toWeakSpace 𝕜 (Lp Y p ν) (g n)) atTop (𝓝 (toWeakSpace 𝕜 _ g₀)))
+    {S : Set α} (hS : ν S ≠ ∞) :
+    Tendsto (fun n ↦ ∫ t in S, B (a n t) (g n t) ∂ν) atTop
+      (𝓝 (∫ t in S, B (a₀ t) (g₀ t) ∂ν)) := by
+  have : IsFiniteMeasure (ν.restrict S) := isFiniteMeasure_restrict.2 hS
+  set μ := ν.restrict S
+  set R := LpToLpRestrictCLM α Y 𝕜 ν p S
+  have ha₀ : AEStronglyMeasurable a₀ ν := aestronglyMeasurable_of_tendsto_ae _ ha hlim
+  have hC₀ : ∀ᵐ t ∂ν, ‖a₀ t‖ ≤ C := by
+    filter_upwards [hlim, ae_all_iff.2 hC] with t ht hCt
+    exact le_of_tendsto' ht.norm hCt
+  have hmem (n : ℕ) : MemLp (a n) q μ := .of_bound (ha n).restrict C (ae_restrict_of_ae (hC n))
+  have hmem₀ : MemLp a₀ q μ := .of_bound ha₀.restrict C (ae_restrict_of_ae hC₀)
+  -- By dominated convergence, the coefficients converge strongly in `L^q(ν|_S)`.
+  have hA : Tendsto (fun n ↦ (hmem n).toLp (a n)) atTop (𝓝 (hmem₀.toLp a₀)) := by
+    rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm _ a₀ hmem₀]
+    have hUI : UnifIntegrable a q μ :=
+      ((memLp_const C).uniformIntegrable_of_eNorm_le Fact.out hq (fun n ↦ (ha n).restrict)
+        fun n ↦ by
+          filter_upwards [ae_restrict_of_ae (hC n)] with t ht
+          rw [← ofReal_norm, ← ofReal_norm]
+          exact ENNReal.ofReal_le_ofReal (ht.trans (Real.le_norm_self C))).unifIntegrable
+    refine (tendsto_Lp_finite_of_tendsto_ae Fact.out hq (fun n ↦ (ha n).restrict) hmem₀ hUI
+      (ae_restrict_of_ae hlim)).congr fun n ↦ eLpNorm_congr_ae ?_
+    filter_upwards [(hmem n).coeFn_toLp] with t ht
+    simp only [Pi.sub_apply, ht]
+  -- Restriction to `S` is weakly continuous, and weakly convergent sequences are bounded.
+  have hRg := R.tendsto_toWeakSpace_comp hg
+  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 hRg.isBounded_range_of_toWeakSpace
+  set P := B.lpPairing μ q p
+  have hP (h : α → X) (hh : MemLp h q μ) (f : Lp Y p ν) :
+      P (hh.toLp h) (R f) = ∫ t in S, B (h t) (f t) ∂ν := by
+    rw [lpPairing_eq_integral]
+    refine integral_congr_ae ?_
+    filter_upwards [hh.coeFn_toLp, LpToLpRestrictCLM_coeFn 𝕜 S f] with t h₁ h₂
+    rw [h₁, h₂]
+  rw [← hP a₀ hmem₀ g₀]
+  refine Tendsto.congr (fun n ↦ hP (a n) (hmem n) (g n)) ?_
+  -- `P (Aₙ) (R gₙ) = P (Aₙ - A) (R gₙ) + P A (R gₙ)`; the first term tends to zero.
+  have h₁ : Tendsto (fun n ↦ P ((hmem n).toLp (a n) - hmem₀.toLp a₀) (R (g n))) atTop (𝓝 0) := by
+    refine squeeze_zero_norm (fun n ↦ (P.le_opNorm₂ _ _).trans ?_)
+      ((((tendsto_iff_norm_sub_tendsto_zero.1 hA).const_mul ‖P‖).mul_const M).trans_eq ?_)
+    · exact mul_le_mul_of_nonneg_left (hM _ ⟨n, rfl⟩) (by positivity)
+    · simp
+  have h₂ := TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hRg (P (hmem₀.toLp a₀))
+  simpa only [map_sub, sub_apply, sub_add_cancel, zero_add] using h₁.add h₂
 
 end ContinuousLinearMap
