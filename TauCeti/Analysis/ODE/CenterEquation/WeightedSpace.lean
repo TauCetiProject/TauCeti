@@ -175,8 +175,8 @@ theorem weightSMul_apply (ξ : 𝓓ℝ) (s : ℝ) : w.weightSMul ξ s = w.weight
 
 /-- The value of `P ξ`. -/
 @[simp]
-theorem projApply_apply (ξ : 𝓓ℝ) (s : ℝ) : w.projApply ξ s = w.proj s (ξ s) :=
-  (rfl)
+theorem projApply_apply (ξ : 𝓓ℝ) (s : ℝ) : w.projApply ξ s = w.proj s (ξ s) := by
+  simp only [projApply, TestFunction.bilinLeftCLM_apply, ContinuousLinearMap.apply_apply]
 
 /-- The section `σ^{1/2} ξ`, as a function. -/
 theorem coe_sqrtWeightSMul (ξ : 𝓓ℝ) : ⇑(w.sqrtWeightSMul ξ) = fun s ↦ √(w.weight s) • ξ s :=
@@ -184,7 +184,7 @@ theorem coe_sqrtWeightSMul (ξ : 𝓓ℝ) : ⇑(w.sqrtWeightSMul ξ) = fun s ↦
 
 /-- The section `P ξ`, as a function. -/
 theorem coe_projApply (ξ : 𝓓ℝ) : ⇑(w.projApply ξ) = fun s ↦ w.proj s (ξ s) :=
-  (rfl)
+  funext (w.projApply_apply ξ)
 
 variable (q : ℝ≥0∞) [Fact (1 ≤ q)]
 
@@ -206,31 +206,31 @@ def targetJet : 𝓓ℝ →L[ℝ] PiLp 1 (fun _ : Fin 2 ↦ Lp E q (volume : Mea
 
 /-- The first component of the domain jet is the class of `σ^{1/2} ξ`. -/
 @[simp]
-theorem domainJet_apply_zero (ξ : 𝓓ℝ) : w.domainJet q ξ 0 = toLpℝ q (w.sqrtWeightSMul ξ) :=
-  (rfl)
+theorem domainJet_apply_zero (ξ : 𝓓ℝ) : w.domainJet q ξ 0 = toLpℝ q (w.sqrtWeightSMul ξ) := by
+  simp [domainJet]
 
 /-- The second component of the domain jet is the class of `(σ^{1/2} ξ)'`. -/
 @[simp]
 theorem domainJet_apply_one (ξ : 𝓓ℝ) :
-    w.domainJet q ξ 1 = toLpℝ q (∂ₛ (w.sqrtWeightSMul ξ)) :=
-  (rfl)
+    w.domainJet q ξ 1 = toLpℝ q (∂ₛ (w.sqrtWeightSMul ξ)) := by
+  simp [domainJet]
 
 /-- The third component of the domain jet is the class of `σ (P ξ)'`. -/
 @[simp]
 theorem domainJet_apply_two (ξ : 𝓓ℝ) :
-    w.domainJet q ξ 2 = toLpℝ q (w.weightSMul (∂ₛ (w.projApply ξ))) :=
-  (rfl)
+    w.domainJet q ξ 2 = toLpℝ q (w.weightSMul (∂ₛ (w.projApply ξ))) := by
+  simp [domainJet]
 
 /-- The first component of the target jet is the class of `σ^{1/2} η`. -/
 @[simp]
-theorem targetJet_apply_zero (η : 𝓓ℝ) : w.targetJet q η 0 = toLpℝ q (w.sqrtWeightSMul η) :=
-  (rfl)
+theorem targetJet_apply_zero (η : 𝓓ℝ) : w.targetJet q η 0 = toLpℝ q (w.sqrtWeightSMul η) := by
+  simp [targetJet]
 
 /-- The second component of the target jet is the class of `σ P η`. -/
 @[simp]
 theorem targetJet_apply_one (η : 𝓓ℝ) :
-    w.targetJet q η 1 = toLpℝ q (w.weightSMul (w.projApply η)) :=
-  (rfl)
+    w.targetJet q η 1 = toLpℝ q (w.weightSMul (w.projApply η)) := by
+  simp [targetJet]
 
 /-- **The norm of `W_u`.** The norm of the jet of `ξ` is
 `‖σ^{1/2} ξ‖_{L^q} + ‖(σ^{1/2} ξ)'‖_{L^q} + ‖σ (P ξ)'‖_{L^q}`. -/
@@ -264,28 +264,23 @@ theorem norm_targetJet (η : 𝓓ℝ) :
     TestFunction.norm_ambientToLp, TestFunction.norm_ambientToLp, h, coe_sqrtWeightSMul]
 
 /-- A test function is determined by the class of `σ^{1/2} ξ`, since the weight is positive. -/
-theorem toLp_sqrtWeightSMul_injective :
+theorem ambientToLp_sqrtWeightSMul_injective :
     Function.Injective fun ξ : 𝓓ℝ ↦ toLpℝ q (w.sqrtWeightSMul ξ) := by
-  intro ξ η h
-  -- Two continuous functions equal almost everywhere are equal.
-  have hae : (w.sqrtWeightSMul ξ : ℝ → E) =ᵐ[volume] w.sqrtWeightSMul η :=
-    (TestFunction.coeFn_ambientToLp _).symm.trans
-      ((congrArg (fun f : Lp E q volume ↦ (f : ℝ → E)) h).symm ▸
-        TestFunction.coeFn_ambientToLp _)
-  have heq := (Continuous.ae_eq_iff_eq volume (w.sqrtWeightSMul ξ).continuous
-    (w.sqrtWeightSMul η).continuous).1 hae
-  ext s
-  have hs := congrFun heq s
-  simp only [sqrtWeightSMul_apply] at hs
+  have h : Function.Injective (toLpℝ q : 𝓓ℝ → Lp E q volume) := by
+    convert TestFunction.ambientToLp_restrict_injective (𝕜 := ℝ) (p := q) (Ω := ⊤) (F := E)
+      (μ := (volume : Measure ℝ)) <;> rw [Opens.coe_top, Measure.restrict_univ]
+  refine h.comp fun ξ η hξη ↦ TestFunction.ext fun s ↦ ?_
+  have hs := DFunLike.congr_fun hξη s
+  rw [sqrtWeightSMul_apply, sqrtWeightSMul_apply] at hs
   exact smul_right_injective E (w.sqrt_weight_pos s).ne' hs
 
 /-- The norm of `W_u` is a norm: the jet of the domain is injective. -/
 theorem domainJet_injective : Function.Injective (w.domainJet q) :=
-  fun _ _ h ↦ w.toLp_sqrtWeightSMul_injective q (congrArg (· 0) h)
+  fun _ _ h ↦ w.ambientToLp_sqrtWeightSMul_injective q (congrArg (· 0) h)
 
 /-- The norm of `L_u` is a norm: the jet of the target is injective. -/
 theorem targetJet_injective : Function.Injective (w.targetJet q) :=
-  fun _ _ h ↦ w.toLp_sqrtWeightSMul_injective q (congrArg (· 0) h)
+  fun _ _ h ↦ w.ambientToLp_sqrtWeightSMul_injective q (congrArg (· 0) h)
 
 /-! ### The spaces `W_u` and `L_u` -/
 
@@ -407,9 +402,7 @@ private theorem weightSMul_projApply_lineDerivOp (hP' : ContDiff ℝ ∞ (deriv 
 
 /-- **The derivative is bounded from `W_u` to `L_u`.** If the square root of the weight and the
 operator family vary slowly, `|(σ^{1/2})'| ≤ K σ^{1/2}` and `σ ‖P'‖ ≤ K σ^{1/2}`, then for every
-test function `‖ξ'‖_{L_u} ≤ (1 + 2 K) ‖ξ‖_{W_u}`. The two terms of `‖ξ'‖_{L_u}` are
-`σ^{1/2} ξ' = (σ^{1/2} ξ)' - (σ^{1/2})' ξ` and `σ P ξ' = σ (P ξ)' - σ P' ξ`, whose correction terms
-are bounded pointwise by `K σ^{1/2} ‖ξ‖`. -/
+test function `‖ξ'‖_{L_u} ≤ (1 + 2 K) ‖ξ‖_{W_u}`. -/
 theorem norm_targetJet_lineDerivOp_le {K : ℝ}
     (hρ : ∀ s, |deriv (fun s ↦ √(w.weight s)) s| ≤ K * √(w.weight s))
     (hP : ∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K * √(w.weight s)) (ξ : 𝓓ℝ) :
@@ -515,7 +508,8 @@ private theorem exists_bound_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, 
       ∀ s, (ofVelocity v c a hv hne hc).weight s * ‖deriv (ofVelocity v c a hv hne hc).proj s‖ ≤
         K * √((ofVelocity v c a hv hne hc).weight s) := by
   have hv₁ : ContDiff ℝ 1 v := hv.of_le (by simp)
-  obtain ⟨K₁, h₁⟩ := exists_forall_abs_deriv_sqrt_tailWeight_le (a := a) hv₁ hne hc hfold hfold'
+  obtain ⟨K₁, h₁⟩ :=
+    exists_forall_abs_deriv_sqrt_tailWeight_le (a := a) hv₁ (fun s _ ↦ hne s) hc hfold hfold'
   obtain ⟨K₂, h₂⟩ :=
     exists_forall_tailWeight_mul_norm_deriv_starProjection_le (a := a) hv₁ hne hc hfold hfold' hbot
   exact ⟨max K₁ K₂,

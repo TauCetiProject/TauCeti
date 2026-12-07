@@ -141,9 +141,7 @@ theorem exists_eventually_forall_inv_norm_mul_norm_starProjectionSpanSingletonFD
 /-- **The longitudinal projection varies slowly for the tail weight.** Let `γ` be `C¹` and never
 vanish, with `‖γ s‖ ≍ s⁻²` and `γ' = O(s⁻³)` as `s → ∞`, and `γ' = O(γ)` as `s → -∞`. Then the
 projection `Π(s)` onto `ℝ ∙ γ s` satisfies `σ ‖Π'‖ ≤ K σ^{1/2}` on the whole line for the tail
-weight `σ = TauCeti.tailWeight γ c a` and some constant `K`: at `+∞` this is
-`TauCeti.isBigO_inv_norm_smul_starProjectionSpanSingletonFDeriv_sqrt`, at `-∞` the weight is
-constant and `‖Π'‖ ≤ ‖γ'‖ / ‖γ‖` is bounded, and `σ^{1/2} ‖Π'‖` is continuous in between. -/
+weight `σ = TauCeti.tailWeight γ c a` and some constant `K`. -/
 theorem exists_forall_tailWeight_mul_norm_deriv_starProjection_le {γ : ℝ → E} {c a : ℝ}
     (hγ : ContDiff ℝ 1 γ) (hne : ∀ s, γ s ≠ 0) (hc : 0 < c)
     (hfold : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
@@ -154,7 +152,7 @@ theorem exists_forall_tailWeight_mul_norm_deriv_starProjection_le {γ : ℝ → 
   have hderiv (s : ℝ) : deriv (fun s ↦ (ℝ ∙ γ s).starProjection) s =
       starProjectionSpanSingletonFDeriv (γ s) (deriv γ s) :=
     ((hγ.differentiable one_ne_zero s).hasDerivAt.starProjection_span_singleton (hne s)).deriv
-  -- `σ^{1/2} ‖Π'‖` is continuous and bounded at both ends
+  -- `σ^{1/2} ‖Π'‖` is continuous, bounded at `-∞` (`σ` constant, `‖Π'‖ ≤ ‖γ'‖ / ‖γ‖`) and at `+∞`
   have hcont : Continuous fun s ↦
       √(tailWeight γ c a s) * ‖deriv (fun s ↦ (ℝ ∙ γ s).starProjection) s‖ :=
     (contDiff_tailWeight hγ fun s _ ↦ hne s).continuous.sqrt.mul

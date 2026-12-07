@@ -355,21 +355,19 @@ theorem isBigO_deriv_sqrt_tailWeight (hγd : ∀ᶠ s in atTop, HasDerivAt γ (�
   · filter_upwards [eventually_gt_atTop 0] with s hs
     field_simp
 
-/-- **The square root of the tail weight varies slowly.** If `γ` is `C¹` and never vanishes,
-`‖γ s‖ ≍ s⁻²` and `γ' = O(s⁻³)` as `s → ∞`, then `|(σ^{1/2})'| ≤ K σ^{1/2}` on the whole line for
-some constant `K`: the derivative vanishes on `(-∞, a)`, where `σ` is constant, is bounded at `+∞`
-(`TauCeti.isBigO_deriv_sqrt_tailWeight`) while `σ^{1/2}` grows, and the ratio
-`(σ^{1/2})' / σ^{1/2}` is continuous in between. -/
-theorem exists_forall_abs_deriv_sqrt_tailWeight_le (hγ : ContDiff ℝ 1 γ) (hne : ∀ s, γ s ≠ 0)
+/-- **The square root of the tail weight varies slowly.** If `γ` is `C¹` and does not vanish on
+`[a, ∞)`, `‖γ s‖ ≍ s⁻²` and `γ' = O(s⁻³)` as `s → ∞`, then `|(σ^{1/2})'| ≤ K σ^{1/2}` on the whole
+line for some constant `K`. -/
+theorem exists_forall_abs_deriv_sqrt_tailWeight_le (hγ : ContDiff ℝ 1 γ) (hne : ∀ s ≥ a, γ s ≠ 0)
     (hc : 0 < c) (hfold : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
     (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
     ∃ K, ∀ s, |deriv (fun s ↦ √(tailWeight γ c a s)) s| ≤ K * √(tailWeight γ c a s) := by
   have hpos (s : ℝ) : 0 < √(tailWeight γ c a s) :=
-    Real.sqrt_pos.2 (tailWeight_pos hc (fun s _ ↦ hne s) s)
+    Real.sqrt_pos.2 (tailWeight_pos hc (fun s hs ↦ hne s hs.le) s)
   have hρ : ContDiff ℝ 1 fun s ↦ √(tailWeight γ c a s) :=
-    (contDiff_tailWeight hγ fun s _ ↦ hne s).sqrt fun s ↦
-      (tailWeight_pos hc (fun s _ ↦ hne s) s).ne'
-  -- the ratio `(σ^{1/2})' / σ^{1/2}` is continuous and bounded at both ends
+    (contDiff_tailWeight hγ hne).sqrt fun s ↦ (Real.sqrt_pos.1 (hpos s)).ne'
+  -- the derivative vanishes on `(-∞, a)`, where `σ` is constant, is bounded at `+∞` while
+  -- `σ^{1/2}` grows, so the ratio `(σ^{1/2})' / σ^{1/2}` is continuous and bounded at both ends
   have hcont : Continuous fun s ↦ deriv (fun s ↦ √(tailWeight γ c a s)) s / √(tailWeight γ c a s) :=
     (hρ.continuous_deriv (by norm_num)).div hρ.continuous fun s ↦ (hpos s).ne'
   have hbot : (fun s ↦ deriv (fun s ↦ √(tailWeight γ c a s)) s / √(tailWeight γ c a s)) =O[atBot]
