@@ -24,13 +24,13 @@ in the transfer domain.
 For a `C^n` vector bundle over a `C^n` manifold without boundary modelled on a real normed space,
 the coordinate change of the bundle, read in chart `j`, is `C^n` on the transfer domain.
 
-If `M` and `E` are Hausdorff, the image of each chart is covered by finitely many open pieces with
-compact closure in a transfer domain, each mapped by the chart coordinate change
-`(A.chart j).symm ≫ₕ A.chart i` into an open set with compact closure in the image of another chart.
-These pieces are built from the shrinking
-`TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom` of the chart domains, and the charts
-they are mapped into may be restricted to any family of charts whose domains still cover the
-manifold.
+If `M` and `E` are Hausdorff, the image of each chart is covered by open pieces, one for each
+chart of a covering family, with compact closure in a transfer domain, each mapped by the chart
+coordinate change `(A.chart j).symm ≫ₕ A.chart i` into an open set with compact closure in the
+image of another chart. These pieces are built from the shrinking
+`TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom` of the chart domains, and the
+covering family may be the charts of the atlas or any family of charts whose domains still cover
+the manifold.
 
 ## Main definitions
 
