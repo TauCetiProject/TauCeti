@@ -124,14 +124,6 @@ theorem transcendental_laurentQExpansion_modularLambda (N : ℕ+) :
     rw [order_laurentQExpansion_modularLambda]
     exact_mod_cast N.ne_zero
 
-/-- The two ways of viewing `ℚ` as scalars on the Laurent series over `ℂ` agree, because there is
-at most one ring homomorphism out of `ℚ`. -/
-private theorem isScalarTower_rat :
-    @IsScalarTower ℚ ℂ (LaurentSeries ℂ) Algebra.toSMul Algebra.toSMul Algebra.toSMul :=
-  .of_algebraMap_eq fun q ↦ by simp only [eq_ratCast, map_ratCast]
-
-attribute [local instance] isScalarTower_rat
-
 /-- `lambdaField N` is the intermediate field `ℚ⟮λ⟯` generated over `ℚ` by the expansion of `λ`,
 viewed as a subfield. -/
 theorem lambdaField_eq_toSubfield_adjoin (N : ℕ) :
@@ -221,5 +213,17 @@ theorem map_expand_lambdaField (N d : ℕ+) :
     (lambdaField N).map (LaurentSeries.expand ℂ d).toRingHom = lambdaField (d * N : ℕ+) := by
   rw [lambdaField, lambdaField, RingHom.map_field_closure, Set.image_singleton]
   exact congrArg (fun x ↦ Subfield.closure {x}) (expand_laurentQExpansion_modularLambda N d)
+
+/-- **The level-change isomorphism.** The substitution `t ↦ t ^ d` as an isomorphism from
+`lambdaField N` onto `lambdaField (d N)`. -/
+def lambdaFieldExpandEquiv (N d : ℕ+) : lambdaField N ≃+* lambdaField (d * N) :=
+  ((lambdaField N).toSubring.equivMapOfInjective _ (LaurentSeries.expand_injective d)).trans
+    (RingEquiv.subfieldCongr ((map_expand_lambdaField N d).trans (by rw [PNat.mul_coe])))
+
+/-- `lambdaFieldExpandEquiv` substitutes `t ^ d` for `t` in the underlying Laurent series. -/
+@[simp]
+theorem coe_lambdaFieldExpandEquiv_apply (N d : ℕ+) (x : lambdaField N) :
+    (lambdaFieldExpandEquiv N d x : LaurentSeries ℂ) = LaurentSeries.expand ℂ d x :=
+  Subring.coe_equivMapOfInjective_apply _ _ (LaurentSeries.expand_injective d) x
 
 end TauCeti.ModularForm

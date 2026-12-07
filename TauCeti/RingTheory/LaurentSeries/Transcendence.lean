@@ -7,16 +7,16 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import Mathlib.RingTheory.Algebraic.Defs
-import Mathlib.RingTheory.Algebraic.Basic
-import TauCeti.RingTheory.HahnSeries.Inverse
 
 /-!
 # Laurent series of nonzero order are transcendental
 
 For a Laurent series of negative order over a commutative ring without zero divisors,
 the leading term of a polynomial in the series cannot cancel against the lower powers.
-Over a field, a series of positive order has an inverse of negative order, so every Laurent
-series of nonzero order is transcendental over the coefficient field.
+For a series of positive order, which is a power series without constant term, a nonzero
+polynomial in the series factors as a power of the series times a polynomial with nonzero
+constant term, and the second factor keeps that constant term. So every Laurent series of
+nonzero order is transcendental over the coefficients.
 
 ## Provenance
 
@@ -48,16 +48,32 @@ theorem transcendental_of_orderTop_lt_zero {k : Type*} [CommRing k] [NoZeroDivis
   exact (mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hne)
     (pow_ne_zero _ (HahnSeries.leadingCoeff_ne_zero.mpr hJ))) hc.symm
 
-/-- A Laurent series of nonzero order is transcendental over its coefficient field. -/
-theorem transcendental_of_order_ne_zero {K : Type*} [Field K] {J : LaurentSeries K}
-    (h : J.order ≠ 0) : Transcendental K J := by
+/-- A Laurent series of nonzero order is transcendental over a coefficient ring without zero
+divisors. -/
+theorem transcendental_of_order_ne_zero {k : Type*} [CommRing k] [NoZeroDivisors k]
+    {J : LaurentSeries k} (h : J.order ≠ 0) : Transcendental k J := by
   have hJ : J ≠ 0 := fun he ↦ h (by simp [he])
   rcases h.lt_or_gt with hneg | hpos
   · exact transcendental_of_orderTop_lt_zero <| by
       rw [← HahnSeries.order_eq_orderTop_of_ne_zero hJ]
       exact_mod_cast hneg
-  · refine fun halg ↦ transcendental_of_orderTop_lt_zero (k := K) (J := J⁻¹) ?_ halg.inv
-    rw [← HahnSeries.order_eq_orderTop_of_ne_zero (inv_ne_zero hJ), HahnSeries.order_inv]
-    exact_mod_cast neg_neg_of_pos hpos
+  · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hpos.le
+    set Q : PowerSeries k := PowerSeries.X ^ n * J.powerSeriesPart
+    have hQ : HahnSeries.ofPowerSeries ℤ k Q = J :=
+      LaurentSeries.X_order_mul_powerSeriesPart hn.symm
+    have hQ0 : PowerSeries.constantCoeff Q = 0 := by
+      have : n ≠ 0 := by rintro rfl; simp_all
+      simp [Q, zero_pow this]
+    have hcomp : (HahnSeries.ofPowerSeries ℤ k).comp (algebraMap k (PowerSeries k)) =
+        algebraMap k (LaurentSeries k) := rfl
+    refine transcendental_iff.mpr fun F hF ↦ by_contra fun hF0 ↦ ?_
+    obtain ⟨q, hFq, hq⟩ := F.exists_eq_pow_rootMultiplicity_mul_and_not_dvd hF0 0
+    rw [map_zero, sub_zero] at hFq
+    rw [map_zero, sub_zero, X_dvd_iff] at hq
+    rw [hFq, map_mul, map_pow, aeval_X, mul_eq_zero_iff_left (pow_ne_zero _ hJ), ← hQ,
+      aeval_def, ← hcomp, ← hom_eval₂, ← aeval_def,
+      map_eq_zero_iff _ HahnSeries.ofPowerSeries_injective] at hF
+    apply hq
+    simpa [aeval_def, hom_eval₂, hQ0, eval₂_at_zero] using congrArg PowerSeries.constantCoeff hF
 
 end TauCeti.LaurentSeries
