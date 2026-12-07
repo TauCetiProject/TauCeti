@@ -502,6 +502,14 @@ def looseHomEquivOp (a b : Dᵒᵖ) : LooseHom a b ≌ (LooseHom a.unop b.unop)�
   functor_unitIso_comp _ := by
     simp only [eqToIso.hom, eqToHom_app, eqToHom_map, eqToHom_trans, eqToHom_refl]
 
+@[simp]
+theorem looseHomEquivOp_functor (a b : Dᵒᵖ) :
+    (looseHomEquivOp a b).functor = looseHomToOp a b := (rfl)
+
+@[simp]
+theorem looseHomEquivOp_inverse (a b : Dᵒᵖ) :
+    (looseHomEquivOp a b).inverse = looseHomOfOp a b := (rfl)
+
 end Lawful
 
 end TightOp
@@ -608,6 +616,14 @@ def categoryEquivalence : LooseOp D ≌ D where
   counitIso := eqToIso lopFunctor_comp_unlopFunctor
   functor_unitIso_comp _ := by
     simp only [eqToIso.hom, eqToHom_app, eqToHom_map, eqToHom_trans, eqToHom_refl]
+
+@[simp]
+theorem categoryEquivalence_functor :
+    (categoryEquivalence (D := D)).functor = unlopFunctor := (rfl)
+
+@[simp]
+theorem categoryEquivalence_inverse :
+    (categoryEquivalence (D := D)).inverse = lopFunctor := (rfl)
 
 instance isIso_hom {a b : LooseOp D} (f : a ⟶ b) [IsIso f] : IsIso f.hom :=
   unlopFunctor.map_isIso f
@@ -1172,6 +1188,15 @@ def looseBicatMapFunctorEquiv (a b : LooseBicat (LooseOp D)) :
       counitIso := eqToIso counitEquality
       functor_unitIso_comp _ := by
         simp only [eqToIso.hom, eqToHom_app, eqToHom_map, eqToHom_trans, eqToHom_refl] }
+
+@[simp]
+theorem looseBicatMapFunctorEquiv_functor (a b : LooseBicat (LooseOp D)) :
+    (looseBicatMapFunctorEquiv a b).functor = looseBicatToOp.mapFunctor a b := (rfl)
+
+@[simp]
+theorem looseBicatMapFunctorEquiv_inverse (a b : LooseBicat (LooseOp D)) :
+    (looseBicatMapFunctorEquiv a b).inverse =
+      looseBicatOfOp.mapFunctor (looseBicatToOp.obj a) (looseBicatToOp.obj b) := (rfl)
 
 end Lawful
 

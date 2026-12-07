@@ -463,6 +463,14 @@ def looseHomEquiv (a b : D × E) : LooseHom a b ≌ LooseHom a.1 b.1 × LooseHom
   functor_unitIso_comp _ := by
     simp only [eqToIso.hom, eqToHom_app, eqToHom_map, eqToHom_trans, eqToHom_refl]
 
+@[simp]
+theorem looseHomEquiv_functor (a b : D × E) :
+    (looseHomEquiv a b).functor = (fstLooseHom a b).prod' (sndLooseHom a b) := (rfl)
+
+@[simp]
+theorem looseHomEquiv_inverse (a b : D × E) :
+    (looseHomEquiv a b).inverse = prodLooseHom a b := (rfl)
+
 -- The exposed object and 1-cell maps determine the types in the map and map₂ equations.
 /-- Strict pseudofunctor from `LooseBicat (D × E)` to Mathlib's product bicategory
 `LooseBicat D × LooseBicat E`. -/
