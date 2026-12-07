@@ -210,11 +210,6 @@ theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → PointMeasur
     Measurable N ↔ Measurable fun ω ↦ (N ω : Measure S) :=
   measurable_comap_iff
 
-/-- The measurable sets of point measures are the preimages of measurable sets of measures. -/
-theorem measurableSet_iff {s : Set (PointMeasure S)} :
-    MeasurableSet s ↔ ∃ t : Set (Measure S), MeasurableSet t ∧ toMeasure ⁻¹' t = s :=
-  MeasurableSpace.measurableSet_comap
-
 /-- Forgetting the point measure structure is measurable. -/
 @[fun_prop]
 theorem measurable_toMeasure : Measurable (fun ξ : PointMeasure S ↦ (ξ : Measure S)) :=

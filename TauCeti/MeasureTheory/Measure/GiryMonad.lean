@@ -43,6 +43,18 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
+/-- Pushing forward along a map that induces the domain measurable space is injective on
+measures. Neither injectivity of the map nor measurability of its range is required. -/
+theorem map_injective_of_comap {α β : Type*} [mα : MeasurableSpace α]
+    [mβ : MeasurableSpace β] {f : α → β} (hf : mα = mβ.comap f) :
+    Function.Injective (Measure.map f) := by
+  have hmeas : Measurable f := Measurable.of_comap_le hf.ge
+  intro μ ν h
+  ext s hs
+  have hs' : MeasurableSet[mβ.comap f] s := hf ▸ hs
+  obtain ⟨t, ht, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hs'
+  simpa only [map_apply hmeas ht] using congrArg (fun Q ↦ Q t) h
+
 section RandomMeasures
 
 variable {X : Type*} [MeasurableSpace X]

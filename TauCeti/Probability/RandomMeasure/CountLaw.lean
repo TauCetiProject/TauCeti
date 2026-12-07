@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.PointMeasure
+public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.Probability.RandomMeasure.Law
@@ -13,25 +13,30 @@ import TauCeti.Probability.RandomMeasure.Law
 /-!
 # Relatively compact windows determine the law of a random measure
 
-Two random measures on a σ-compact R₁ space `S`, for instance a locally compact Polish space,
-have the same law as soon as they have the same joint mass laws on all finite families of
+Two almost everywhere measurable random measures on a σ-compact R₁ space `S` whose open sets
+are measurable, for instance a locally compact Polish space with its Borel σ-algebra, have the same
+law as soon as they have the same joint mass laws on all finite families of
 pairwise disjoint measurable windows with compact closure
 (`MeasureTheory.Measure.map_eq_of_forall_map_eval_eq_of_isCompact_closure`). For point processes
 the masses are the counts (`TauCeti.PointMeasure.map_eq_of_forall_map_count_eq`). The two random
 measures may live on different sample spaces; only the first sample measure needs to be finite,
-since the empty family of windows forces the total masses to agree, and both are then normalized
-to probability measures.
+since the empty family of windows forces their finite total masses to agree. When that common
+mass is nonzero, both sample measures are normalized to probability measures.
 
 The result `MeasureTheory.Measure.map_eq_iff_forall_map_eval_eq_of_pairwise_disjoint` (in
 `TauCeti.Probability.RandomMeasure.Law`) reduces the law to the joint laws of the masses of finite
-families of pairwise disjoint measurable windows, which need not have compact closure. Cut each
-window by the closures of the members of a compact exhaustion of `S`: the truncated mass vectors
-have equal laws by hypothesis, and they converge to the full mass vector for every realization,
-by continuity from below. Almost sure convergence implies convergence in distribution, and limits
-in distribution are unique.
+families of pairwise disjoint measurable windows, which need not have compact closure. More
+generally, `MeasureTheory.Measure.map_eq_of_forall_map_eval_eq_of_exhaustion` tests windows
+contained in members of any increasing measurable exhaustion. For the relatively compact case,
+cut each window by the closures of the members of a compact exhaustion of `S`: the truncated mass
+vectors have equal laws by hypothesis, and they converge to the full mass vector for every
+realization, by continuity from below. Almost sure convergence implies convergence in distribution,
+and limits in distribution are unique.
 
 ## Main results
 
+* `MeasureTheory.Measure.map_eq_of_forall_map_eval_eq_of_exhaustion`: the joint mass laws on
+  disjoint windows in a measurable exhaustion determine the law of a random measure.
 * `MeasureTheory.Measure.map_eq_of_forall_map_eval_eq_of_isCompact_closure`: the joint mass laws
   on disjoint relatively compact windows determine the law of a random measure.
 * `TauCeti.PointMeasure.map_eq_of_forall_map_count_eq`: the joint count laws on disjoint
@@ -50,26 +55,25 @@ public section
 open MeasureTheory Set Filter Topology Function
 open scoped ENNReal
 
-variable {S Ω Ω' : Type*} [TopologicalSpace S] [R1Space S] [SigmaCompactSpace S]
-  [MeasurableSpace S] [OpensMeasurableSpace S] [MeasurableSpace Ω] [MeasurableSpace Ω']
+variable {S Ω Ω' : Type*} [MeasurableSpace S] [MeasurableSpace Ω] [MeasurableSpace Ω']
 
 namespace MeasureTheory.Measure
 
 /-- For two random measures on probability spaces with the same joint mass laws on disjoint
-relatively compact windows, the joint mass laws of disjoint measurable windows agree. -/
-private theorem map_eval_eq_of_isCompact_closure_aux {P : Measure Ω}
-    {P' : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure P'] {N : Ω → Measure S}
-    {N' : Ω' → Measure S} (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
-    (h : ∀ (n : ℕ) (A : Fin n → Set S), (∀ i, MeasurableSet (A i) ∧ IsCompact (closure (A i))) →
-      Pairwise (Disjoint on A) → P.map (fun ω i ↦ N ω (A i)) = P'.map (fun ω i ↦ N' ω (A i)))
+windows in a measurable exhaustion, the joint mass laws of disjoint measurable windows agree. -/
+private theorem map_eval_eq_of_exhaustion_aux {K : ℕ → Set S}
+    (hK : ∀ m, MeasurableSet (K m)) (hmono : Monotone K) (hKU : ⋃ m, K m = univ)
+    {P : Measure Ω} {P' : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure P']
+    {N : Ω → Measure S} {N' : Ω' → Measure S} (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
+    (h : ∀ (n : ℕ) (A : Fin n → Set S), (∀ i, MeasurableSet (A i)) →
+      (∃ m, ∀ i, A i ⊆ K m) → Pairwise (Disjoint on A) →
+        P.map (fun ω i ↦ N ω (A i)) = P'.map (fun ω i ↦ N' ω (A i)))
     {n : ℕ} {A : Fin n → Set S} (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Disjoint on A)) :
     P.map (fun ω i ↦ N ω (A i)) = P'.map (fun ω i ↦ N' ω (A i)) := by
-  -- The windows cut by the compact closed sets `closure (compactCovering S m)`, which exhaust `S`.
-  have hKU : ⋃ m, closure (compactCovering S m) = univ :=
-    eq_univ_of_univ_subset <| iUnion_compactCovering S ▸ iUnion_mono fun m ↦ subset_closure
-  set B : ℕ → Fin n → Set S := fun m i ↦ A i ∩ closure (compactCovering S m)
+  -- Truncate all windows by the same member of the measurable exhaustion.
+  set B : ℕ → Fin n → Set S := fun m i ↦ A i ∩ K m
   have hB (m : ℕ) (i : Fin n) : MeasurableSet (B m i) :=
-    (hA i).inter isClosed_closure.measurableSet
+    (hA i).inter (hK m)
   have hm (m : ℕ) : Measurable fun (μ : Measure S) (i : Fin n) ↦ μ (B m i) :=
     Measurable.of_eval fun i ↦ measurable_coe (hB m i)
   have hlim (μ : Measure S) :
@@ -77,12 +81,10 @@ private theorem map_eval_eq_of_isCompact_closure_aux {P : Measure Ω}
     tendsto_pi_nhds.2 fun i ↦ by
       simpa only [B, ← inter_iUnion, hKU, inter_univ, Function.comp_def] using
         tendsto_measure_iUnion_atTop fun a b hab ↦
-          inter_subset_inter_right _ (closure_mono (compactCovering_subset S hab))
-  -- The truncated windows have compact closure, so their mass vectors have equal laws.
+          inter_subset_inter_right _ (hmono hab)
+  -- All truncated windows lie in one exhaustion set, so their mass vectors have equal laws.
   have heq (m : ℕ) : P.map (fun ω i ↦ N ω (B m i)) = P'.map (fun ω i ↦ N' ω (B m i)) :=
-    h n (B m) (fun i ↦ ⟨hB m i, (isCompact_compactCovering S m).closure.of_isClosed_subset
-      isClosed_closure
-      (closure_minimal inter_subset_right isClosed_closure)⟩)
+    h n (B m) (hB m) ⟨m, fun _ ↦ inter_subset_right⟩
       fun i j hij ↦ (hd hij).mono inter_subset_left inter_subset_left
   -- Almost sure convergence of the truncations, and uniqueness of limits in distribution.
   have h₁ := tendstoInDistribution_of_ae_tendsto (fun m ↦ (hm m).comp_aemeasurable hN)
@@ -91,28 +93,27 @@ private theorem map_eval_eq_of_isCompact_closure_aux {P : Measure Ω}
   have h₂ := tendstoInDistribution_of_ae_tendsto (fun m ↦ (hm m).comp_aemeasurable hN')
     ((Measurable.of_eval fun i ↦ measurable_coe (hA i)).comp_aemeasurable hN')
     (ae_of_all P' fun ω ↦ hlim (N' ω))
-  exact tendstoInDistribution_unique _ h₁
-    { forall_aemeasurable := h₁.forall_aemeasurable
-      aemeasurable_limit := h₂.aemeasurable_limit
-      tendsto := by
-        convert h₂.tendsto using 2 with m
-        · -- `ProbabilityMeasure` is a subtype of `Measure`.
-          exact Subtype.ext (heq m)
-        · simp only [Function.comp_def] }
+  have heq' (m : ℕ) := (Measure.toProbabilityMeasure_inj _ _).2 (heq m)
+  exact (Measure.toProbabilityMeasure_inj _ _).1
+    (tendsto_nhds_unique h₁.tendsto (h₂.tendsto.congr fun m ↦ (heq' m).symm))
 
-/-- **Relatively compact windows determine the law of a random measure.** Two random measures on
-a σ-compact R₁ space with the same joint mass laws on all finite families of pairwise disjoint
-measurable windows with compact closure have the same law. Only the first sample measure needs to
-be finite. -/
-theorem map_eq_of_forall_map_eval_eq_of_isCompact_closure {P : Measure Ω} {P' : Measure Ω'}
+/-- Almost everywhere measurable random measures have the same law if their joint mass laws
+agree on disjoint finite families of measurable windows contained in a common member of an
+increasing measurable exhaustion of the underlying space. Only the first sample measure needs
+to be finite. No topology on the underlying space is required. -/
+theorem map_eq_of_forall_map_eval_eq_of_exhaustion {K : ℕ → Set S}
+    (hK : ∀ m, MeasurableSet (K m)) (hmono : Monotone K) (hKU : ⋃ m, K m = univ)
+    {P : Measure Ω} {P' : Measure Ω'}
     [IsFiniteMeasure P] {N : Ω → Measure S} {N' : Ω' → Measure S}
     (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
-    (h : ∀ (n : ℕ) (A : Fin n → Set S), (∀ i, MeasurableSet (A i) ∧ IsCompact (closure (A i))) →
-      Pairwise (Disjoint on A) → P.map (fun ω i ↦ N ω (A i)) = P'.map (fun ω i ↦ N' ω (A i))) :
+    (h : ∀ (n : ℕ) (A : Fin n → Set S), (∀ i, MeasurableSet (A i)) →
+      (∃ m, ∀ i, A i ⊆ K m) → Pairwise (Disjoint on A) →
+        P.map (fun ω i ↦ N ω (A i)) = P'.map (fun ω i ↦ N' ω (A i))) :
     P.map N = P'.map N' := by
   -- The empty family of windows gives `P' univ = P univ`.
   have huniv : P' univ = P univ := by
-    have h0 := congrArg (fun Q ↦ Q univ) (h 0 Fin.elim0 (fun i ↦ i.elim0) fun i ↦ i.elim0)
+    have h0 := congrArg (fun Q ↦ Q univ)
+      (h 0 Fin.elim0 (fun i ↦ i.elim0) ⟨0, fun i ↦ i.elim0⟩ fun i ↦ i.elim0)
     simpa only [map_apply_of_aemeasurable
       (measurable_of_subsingleton_codomain _).aemeasurable MeasurableSet.univ, preimage_univ]
       using h0.symm
@@ -130,26 +131,49 @@ theorem map_eq_of_forall_map_eval_eq_of_isCompact_closure {P : Measure Ω} {P' :
       Measurable fun (μ : Measure S) i ↦ μ (A i) :=
     Measurable.of_eval fun i ↦ measurable_coe (hA i)
   have hlaw := (map_eq_iff_forall_map_eval_eq_of_pairwise_disjoint (hN.smul_measure c)
-    (hN'.smul_measure c)).2 fun n A hA hd ↦ map_eval_eq_of_isCompact_closure_aux
-      (hN.smul_measure c) (hN'.smul_measure c) (fun n A hA hd ↦ by
-        have hm := hev fun i ↦ (hA i).1
+    (hN'.smul_measure c)).2 fun n A hA hd ↦ map_eval_eq_of_exhaustion_aux
+      hK hmono hKU (hN.smul_measure c) (hN'.smul_measure c) (fun n A hA hsub hd ↦ by
+        have hm := hev hA
         rw [Measure.map_smul c (f := fun ω i ↦ N ω (A i)) (hm.comp_aemeasurable hN),
           Measure.map_smul c (f := fun ω i ↦ N' ω (A i)) (hm.comp_aemeasurable hN'),
-          h n A hA hd]) hA hd
-  -- Cancel the normalization.
-  ext s _
-  have := congrArg (fun Q ↦ Q s) hlaw
-  rwa [Measure.map_smul c hN, Measure.map_smul c hN', smul_apply, smul_apply, smul_eq_mul,
-    smul_eq_mul, ENNReal.mul_right_inj hc0 hct] at this
+          h n A hA hsub hd]) hA hd
+  -- Cancel the normalization at the measure level.
+  rw [Measure.map_smul c hN, Measure.map_smul c hN'] at hlaw
+  simpa only [smul_smul, ENNReal.inv_mul_cancel hc0 hct, one_smul] using
+    congrArg (fun Q ↦ c⁻¹ • Q) hlaw
+
+variable [TopologicalSpace S] [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
+
+/-- **Relatively compact windows determine the law of a random measure.** Two almost everywhere
+measurable random measures on a σ-compact R₁ space whose open sets are measurable have the same
+law if their joint mass laws agree on all finite families of pairwise disjoint measurable
+windows with compact closure. Only the first sample measure needs to be finite. -/
+theorem map_eq_of_forall_map_eval_eq_of_isCompact_closure {P : Measure Ω} {P' : Measure Ω'}
+    [IsFiniteMeasure P] {N : Ω → Measure S} {N' : Ω' → Measure S}
+    (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
+    (h : ∀ (n : ℕ) (A : Fin n → Set S), (∀ i, MeasurableSet (A i) ∧ IsCompact (closure (A i))) →
+      Pairwise (Disjoint on A) → P.map (fun ω i ↦ N ω (A i)) = P'.map (fun ω i ↦ N' ω (A i))) :
+    P.map N = P'.map N' := by
+  apply map_eq_of_forall_map_eval_eq_of_exhaustion
+    (K := fun m ↦ closure (compactCovering S m))
+    (fun _ ↦ isClosed_closure.measurableSet)
+    (fun _ _ hab ↦ closure_mono (compactCovering_subset S hab))
+    (eq_univ_of_univ_subset <| iUnion_compactCovering S ▸ iUnion_mono fun _ ↦ subset_closure) hN hN'
+  intro n A hA hsub hd
+  obtain ⟨m, hm⟩ := hsub
+  exact h n A (fun i ↦ ⟨hA i, (isCompact_compactCovering S m).closure.of_isClosed_subset
+    isClosed_closure (closure_minimal (hm i) isClosed_closure)⟩) hd
 
 end MeasureTheory.Measure
 
 namespace TauCeti.PointMeasure
 
-/-- **The joint count laws determine the law of a point process.** Two point processes on a
-σ-compact R₁ space with the same joint count laws on all finite families of pairwise disjoint
-measurable windows with compact closure have the same law. Only the first sample measure needs to
-be finite. -/
+variable [TopologicalSpace S] [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
+
+/-- **The joint count laws determine the law of a point process.** Two almost everywhere measurable
+point processes on a σ-compact R₁ space whose open sets are measurable have the same law if their
+joint count laws agree on all finite families of pairwise disjoint measurable windows with compact
+closure. Only the first sample measure needs to be finite. -/
 theorem map_eq_of_forall_map_count_eq {P : Measure Ω} {P' : Measure Ω'} [IsFiniteMeasure P]
     {N : Ω → PointMeasure S} {N' : Ω' → PointMeasure S}
     (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
@@ -171,14 +195,10 @@ theorem map_eq_of_forall_map_count_eq {P : Measure Ω} {P' : Measure Ω'} [IsFin
     rw [AEMeasurable.map_map_of_aemeasurable hc.aemeasurable hAN,
       AEMeasurable.map_map_of_aemeasurable hc.aemeasurable hAN'] at e
     simpa only [Function.comp_def, coe_count] using e
-  -- Pull the equality back along `toMeasure`.
-  ext s hs
-  obtain ⟨C, hC, rfl⟩ := measurableSet_iff.1 hs
-  have := congrArg (fun Q ↦ Q C) hlaw
-  rw [Measure.map_apply_of_aemeasurable hT hC, Measure.map_apply_of_aemeasurable hT' hC] at this
-  rw [Measure.map_apply_of_aemeasurable hN (measurable_toMeasure hC),
-    Measure.map_apply_of_aemeasurable hN' (measurable_toMeasure hC), preimage_preimage,
-    preimage_preimage]
-  exact this
+  -- The measurable space of point measures is induced by `toMeasure`.
+  apply Measure.map_injective_of_comap (f := toMeasure) rfl
+  simpa only [AEMeasurable.map_map_of_aemeasurable measurable_toMeasure.aemeasurable hN,
+    AEMeasurable.map_map_of_aemeasurable measurable_toMeasure.aemeasurable hN',
+    Function.comp_def] using hlaw
 
 end TauCeti.PointMeasure
