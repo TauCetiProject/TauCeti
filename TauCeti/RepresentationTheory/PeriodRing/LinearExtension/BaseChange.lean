@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.PeriodRing.BaseChange
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Basic
+import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # Scalar extension of linear extensions on Fontaine's period invariants
@@ -165,15 +166,10 @@ theorem periodBaseChangeEquiv_eval₂_periodLinearExt (bS : Module.Basis ι R S)
         ((ρ.restrictScalars F).periodLinearExt B E hbij T) P (periodBaseChangeEquiv B bS y i) := by
   rw [Polynomial.eval₂_map]
   simpa [Polynomial.map_id] using LinearMap.congr_fun
-    (((ρ.baseChange S).restrictScalars F).comp_eval₂_periodLinearExt hbijS hbij
-      (ψ := (Finsupp.lapply (R := B) i).comp (periodBaseChangeEquiv B bS).toLinearMap)
-      (fun x ↦ by
-        rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
-          ← coe_periodInvariantsBaseChangeEquiv_apply B E bS ρ]
-        exact (periodInvariantsBaseChangeEquiv B E bS ρ x i).prop)
-      (fun x ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
-          ← coe_periodInvariantsBaseChangeEquiv_apply B E bS ρ, hT x i])
+    (LinearMap.comp_eval₂_eq_eval₂_map_comp
+      ((Finsupp.lapply (R := B) i).comp (periodBaseChangeEquiv B bS).toLinearMap)
+      (LinearMap.ext fun z ↦
+        periodBaseChangeEquiv_periodLinearExt_apply B E bS ρ hbij hbijS T T_S hT z i)
       (φ := RingHom.id R)
       (c := (((Module.End.baseChangeHom F B (S ⊗[R] V)).comp
         (Algebra.lsmul F F (S ⊗[R] V))).toRingHom).comp (algebraMap R S))
