@@ -110,7 +110,6 @@ private lemma natCard_coloring_eq_card_inf [Fintype V] [DecidableEq V] (G : Simp
 /-- **Whitney's expansion counts colourings.** For every natural number `k`, `P_G(k)` is the
 number of proper colourings of `G` with `k` colours. The vertex type must be finite: on an
 infinite one `numComponents` takes the junk value `0`. -/
-@[simp]
 theorem eval_chromaticPolynomial [Finite V] (G : SimpleGraph V) [Fintype G.edgeSet] (k : ℕ) :
     G.chromaticPolynomial.eval (k : ℤ) = Nat.card (G.Coloring (Fin k)) := by
   classical
@@ -150,16 +149,12 @@ theorem chromaticPolynomial_congr {G : SimpleGraph V} {H : SimpleGraph W} [Finty
     simp only [Finset.mem_powerset] at hA ⊢
     intro x hx
     obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hx
-    have := hA hy
-    induction y using Sym2.ind with
-    | h v w => simpa [e.map_adj_iff] using this
+    exact mem_edgeFinset.2 (e.map_mem_edgeSet_iff.2 (mem_edgeFinset.1 (hA hy)))
   · intro B hB
     simp only [Finset.mem_powerset] at hB ⊢
     intro x hx
     obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hx
-    have := hB hy
-    induction y using Sym2.ind with
-    | h v w => simpa [e.symm.map_adj_iff] using this
+    exact mem_edgeFinset.2 (e.symm.map_mem_edgeSet_iff.2 (mem_edgeFinset.1 (hB hy)))
   · intro A _
     simp [Finset.image_image, Sym2.map_map, Function.comp_def]
   · intro B _
