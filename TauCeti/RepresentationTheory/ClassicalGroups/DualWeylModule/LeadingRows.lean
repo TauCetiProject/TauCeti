@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Basic
 import TauCeti.Data.Fin.Cast
 
 /-!

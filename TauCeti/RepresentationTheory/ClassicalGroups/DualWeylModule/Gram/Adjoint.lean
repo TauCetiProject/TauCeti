@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -27,13 +27,13 @@ Hermitian Gram form `star v ⬝ᵥ (G *ᵥ w)`.
 * `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix_mul` and
   `TauCeti.DualWeylModule.conjTranspose_submatrix_schurMatrix_mul_gramMatrix_mul`: Hermitian
   adjointness of rectangular Schur matrices for `gramMatrix`, without and with `d` full columns.
-* `TauCeti.DualWeylModule.conjTranspose_kroneckerPi_submatrix_schurMatrix_mul_gramMatrix_mul`:
-  multi-place Hermitian adjointness via `Matrix.kroneckerPi`.
+* `TauCeti.DualWeylModule.conjTranspose_kroneckerPi_submatrix_schurMatrix_mul_prodGramMatrix_mul`:
+  multi-place Hermitian adjointness for `prodGramMatrix`.
 * `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup` and
   `TauCeti.DualWeylModule.conjTranspose_schurRep_toUnits_mul_gramMatrix_mul`: unitary invariance
   of `gramMatrix` under `schurMatrix` and `schurRep`.
-* `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix` and
-  `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep`: multi-place
+* `TauCeti.DualWeylModule.star_dotProduct_prodGramMatrix_mulVec_schurMatrix` and
+  `TauCeti.DualWeylModule.star_dotProduct_prodGramMatrix_mulVec_schurRep`: multi-place
   invariance of the Hermitian Gram pairing under `schurMatrix` and `schurRep` of unitary
   matrices.
 
@@ -131,19 +131,20 @@ diagrams `ν τ` obtained by prepending `d τ` full columns of height `N τ` to 
 reindexed on columns by `BoundedSSYT.fullColumnsEquiv`, `G'` on `BoundedSSYT (N' τ) (ν τ)`, and
 `G` on `BoundedSSYT (N τ) (μ τ)`,
 `S_ν(w)ᴴ * G' * S_ν(z) = (∏ τ, det (w τᴴ * z τ) ^ d τ) • (G * S_μ(wᴴ * z))`. -/
-theorem conjTranspose_kroneckerPi_submatrix_schurMatrix_mul_gramMatrix_mul
+theorem conjTranspose_kroneckerPi_submatrix_schurMatrix_mul_prodGramMatrix_mul
     {N N' : Φ → ℕ} {μ ν : Φ → YoungDiagram} {d : Φ → ℕ}
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
     (h : ∀ τ i, i < N τ → (ν τ).rowLen i = (μ τ).rowLen i + d τ)
     (w z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
     (kroneckerPi fun τ ↦ (schurMatrix (ν τ) (w τ)).submatrix id
           (BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm)ᴴ *
-        kroneckerPi (fun τ ↦ gramMatrix R (N' τ) (ν τ)) *
+        prodGramMatrix R N' ν *
         kroneckerPi (fun τ ↦ (schurMatrix (ν τ) (z τ)).submatrix id
           (BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm) =
       (∏ τ, ((w τ)ᴴ * z τ).det ^ d τ) •
-        (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *
+        (prodGramMatrix R N μ *
           kroneckerPi (fun τ ↦ schurMatrix (μ τ) ((w τ)ᴴ * z τ))) := by
+  simp only [prodGramMatrix_def]
   rw [conjTranspose_kroneckerPi_mul_mul, ← kroneckerPi_mul, ← kroneckerPi_smul]
   congr 1; funext τ
   exact conjTranspose_submatrix_schurMatrix_mul_gramMatrix_mul
@@ -152,32 +153,34 @@ theorem conjTranspose_kroneckerPi_submatrix_schurMatrix_mul_gramMatrix_mul
 /-- **Multi-place unitary invariance of the Hermitian Gram pairing under `schurMatrix`:** for every
 family of unitary matrices `u τ` over a commutative star ring `R`, the product action
 `kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ))` preserves `star v ⬝ᵥ (G *ᵥ w)`. -/
-theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix
+theorem star_dotProduct_prodGramMatrix_mulVec_schurMatrix
     {N : Φ → ℕ} {μ : Φ → YoungDiagram}
     (u : ∀ τ, unitaryGroup (Fin (N τ)) R)
     (v w : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
     star (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix _ _ R)) *ᵥ v) ⬝ᵥ
-        (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ
+        (prodGramMatrix R N μ *ᵥ
           (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix _ _ R)) *ᵥ w)) =
-      star v ⬝ᵥ (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ w) :=
-  Matrix.star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul
+      star v ⬝ᵥ (prodGramMatrix R N μ *ᵥ w) := by
+  simp only [prodGramMatrix_def]
+  exact Matrix.star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul
     (fun τ ↦ conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup (u τ).property) v w
 
 /-- **Multi-place unitary invariance of the Hermitian Gram pairing under `schurRep`:** for every
 family of unitary matrices `u τ` over a commutative star ring `R` and twists `e τ : ℤ`, the
 product action `kroneckerPi (fun τ ↦ schurRep (μ τ) (e τ) (u τ))` preserves `star v ⬝ᵥ (G *ᵥ w)`.
 -/
-theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep
+theorem star_dotProduct_prodGramMatrix_mulVec_schurRep
     {N : Φ → ℕ} {μ : Φ → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
     (e : Φ → ℤ) (u : ∀ τ, unitaryGroup (Fin (N τ)) R)
     (v w : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
     star (kroneckerPi (fun τ ↦
           (schurRep (μ τ) (e τ) (Unitary.toUnits (u τ)) : Matrix _ _ R)) *ᵥ v) ⬝ᵥ
-        (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ
+        (prodGramMatrix R N μ *ᵥ
           (kroneckerPi (fun τ ↦
             (schurRep (μ τ) (e τ) (Unitary.toUnits (u τ)) : Matrix _ _ R)) *ᵥ w)) =
-      star v ⬝ᵥ (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ w) :=
-  Matrix.star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul
+      star v ⬝ᵥ (prodGramMatrix R N μ *ᵥ w) := by
+  simp only [prodGramMatrix_def]
+  exact Matrix.star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul
     (fun τ ↦ conjTranspose_schurRep_toUnits_mul_gramMatrix_mul (e τ) (u τ)) v w
 
 end MultiPlace
