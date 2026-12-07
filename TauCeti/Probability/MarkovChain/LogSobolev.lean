@@ -261,7 +261,7 @@ theorem two_mul_mul_variance_le_dirichletForm_of_entropy_sq_le {c : ℝ}
 
 /-- For a probability measure, linearizing the entropy inequality gives an upper bound on
 twice the logarithmic Sobolev constant by the spectral gap. -/
-theorem two_mul_logSobolevConstant_le_spectralGap_of_probability :
+private theorem two_mul_logSobolevConstant_le_spectralGap_of_probability :
     2 * κ.logSobolevConstant μ ≤ κ.spectralGap μ := by
   by_cases hv : ∃ f : S → ℝ, Var[f; μ] ≠ 0
   · refine le_spectralGap (κ := κ) hv fun f hf => ?_
