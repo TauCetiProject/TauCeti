@@ -105,6 +105,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
 * `Representation.IntertwiningMap.coe_equivLinearMapAsModule_baseChange`: the module map of a
   base-changed intertwining map `f` is `A ⊗ f`.
 * `Representation.Equiv.baseChange`: base change transports an equivalence of representations.
+* `Representation.baseChangeSelfEquiv`: extension of scalars to the coefficient ring itself is
+  equivalent to the original representation.
 * `LinearMap.isIntertwiningMap_liftBaseChange_iff`: the `A`-linear extension of an `R`-linear map
   intertwines the base-changed representation exactly when the map intertwines on `V`.
 * `Representation.baseChangeQuotSMulTopEquiv`: if `r` maps to `0` in `A`, the base change of `ρ`
@@ -183,6 +185,23 @@ theorem ker_baseChange {G : Type*} [Group G] (A : Type v) [Semiring A] [Algebra 
   ext v
   exact Module.Flat.tensorProduct_mk_injective R V A
     (by simpa using LinearMap.congr_fun hg (1 ⊗ₜ v))
+
+/-- **Extension of scalars to the coefficient ring itself is trivial**: `R ⊗[R] V ≃ V`,
+`r ⊗ v ↦ r • v` (Mathlib's `TensorProduct.lid`), is an equivalence of representations. -/
+def baseChangeSelfEquiv (ρ : Representation R G V) : (baseChange R ρ).Equiv ρ :=
+  .mk (_root_.TensorProduct.lid R V) fun g ↦ by ext; simp
+
+/-- The identification `R ⊗[R] V ≃ V` is the scalar multiplication on pure tensors. -/
+@[simp]
+theorem baseChangeSelfEquiv_tmul (ρ : Representation R G V) (r : R) (v : V) :
+    ρ.baseChangeSelfEquiv (r ⊗ₜ v) = r • v :=
+  _root_.TensorProduct.lid_tmul v r
+
+/-- The inverse of the identification `R ⊗[R] V ≃ V` sends `v` to `1 ⊗ v`. -/
+@[simp]
+theorem baseChangeSelfEquiv_symm_apply (ρ : Representation R G V) (v : V) :
+    ρ.baseChangeSelfEquiv.symm v = 1 ⊗ₜ v :=
+  _root_.TensorProduct.lid_symm_apply v
 
 end BaseChange
 
