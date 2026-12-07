@@ -196,8 +196,8 @@ private theorem nnNorm_ballCutoff_le_indicator {R : ℝ} (hR : 0 < R) (x : E) :
   · rw [indicator_of_mem hx, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]
     exact norm_ballCutoff_le 0 R x
   · rw [mem_closedBall_zero_iff, not_le] at hx
-    rw [indicator_of_notMem (by simpa using hx), ballCutoff_eq_zero_of_two_mul_le_dist hR
-      (by rw [dist_zero_right]; linarith), nnNorm_zero]
+    rw [indicator_of_notMem (by simpa using hx),
+      ballCutoff_zero_eq_zero_of_two_mul_le_norm hR (by linarith), nnNorm_zero]
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The increment of the cut-off function `χ u`, `χ = ballCutoff 0 R` with `R ≥ 1`, under a
@@ -229,9 +229,9 @@ private theorem eNorm_ballCutoff_smul_comp_add_sub_le {R : ℝ} (hR : 1 ≤ R) (
       rw [eNorm_le_iff_norm_le]
       exact hL.trans (mul_le_of_le_one_left (norm_nonneg h) (inv_le_one_of_one_le₀ hR))
   · rw [mem_ball_zero_iff, not_lt] at hx
-    rw [ballCutoff_eq_zero_of_two_mul_le_dist hR0 (by rw [dist_zero_right]; linarith),
-      ballCutoff_eq_zero_of_two_mul_le_dist hR0 (by rw [dist_zero_right]; linarith), zero_smul,
-      zero_smul, sub_zero, eNorm_zero]
+    rw [ballCutoff_zero_eq_zero_of_two_mul_le_norm hR0 (by linarith),
+      ballCutoff_zero_eq_zero_of_two_mul_le_norm hR0 (by linarith), zero_smul, zero_smul,
+      sub_zero, eNorm_zero]
     exact bot_le
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
@@ -322,8 +322,10 @@ theorem totallyBounded_of_setLIntegral_le_of_vmoModulus_le {S : Set (E → F)}
   obtain ⟨M, hM⟩ := hbdd _ (isCompact_closedBall (0 : E) (2 * R + 1))
   -- The cut-off functions `χ u`, `χ = ballCutoff 0 R`, are integrable, with `L¹` norm at most `M`.
   have hnorm (u : E → F) (hu : u ∈ S) : ∫⁻ x, ‖ballCutoff 0 R x • u x‖ₑ ∂μ ≤ M := by
-    simpa using (lintegral_enorm_smul_le_mul_setLIntegral
-      (.of_forall (nnNorm_ballCutoff_le_indicator hR0)) u).trans (by simpa using hM u hu)
+    refine (lintegral_enorm_smul_le_mul_setLIntegral (M := 1)
+      (.of_forall (nnNorm_ballCutoff_le_indicator hR0)) u).trans ?_
+    rw [ENNReal.coe_one, one_mul]
+    exact hM u hu
   have hint (u : E → F) (hu : u ∈ S) : Integrable (fun x => ballCutoff 0 R x • u x) μ :=
     ⟨(lipschitzWith_ballCutoff (0 : E) R).continuous.aestronglyMeasurable.smul (hmeas u hu),
       (hnorm u hu).trans_lt ENNReal.coe_lt_top⟩
@@ -334,8 +336,7 @@ theorem totallyBounded_of_setLIntegral_le_of_vmoModulus_le {S : Set (E → F)}
     · rintro f ⟨u, -, hf⟩
       filter_upwards [hf] with x hx hxL
       rw [mem_closedBall_zero_iff, not_le] at hxL
-      rw [hx, ballCutoff_eq_zero_of_two_mul_le_dist hR0 (by rw [dist_zero_right]; exact hxL.le),
-        zero_smul]
+      rw [hx, ballCutoff_zero_eq_zero_of_two_mul_le_norm hR0 hxL.le, zero_smul]
     · rintro f ⟨u, hu, hf⟩
       rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable f),
         lintegral_congr_ae (hf.mono fun x hx => by rw [hx])]

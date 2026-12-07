@@ -113,7 +113,7 @@ theorem ae_norm_le_of_tendsto_setLIntegral_enorm_sub [SigmaCompactSpace X] {v : 
       refine tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero
         ((hlim _ (isCompact_compactCovering X m)).congr fun n => ?_)
       rw [eLpNorm_one_eq_lintegral_eNorm ((hu n).restrict.sub hv.restrict)]
-      rfl
+      simp only [Pi.sub_apply]
     obtain ⟨ns, -, hns⟩ := hm.exists_seq_tendsto_ae
     filter_upwards [hns, ae_all_iff.2 fun i => ae_restrict_of_ae (hΛ (ns i))] with x hx hxΛ
     exact le_of_tendsto' hx.norm hxΛ

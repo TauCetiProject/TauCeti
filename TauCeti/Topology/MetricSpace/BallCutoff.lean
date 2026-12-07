@@ -110,6 +110,11 @@ section NormRpow
 
 variable {E : Type*}
 
+/-- The ball cutoff about `0` vanishes where `2 r ≤ ‖x‖`. -/
+theorem ballCutoff_zero_eq_zero_of_two_mul_le_norm [SeminormedAddCommGroup E] (hr : 0 < r)
+    {x : E} (hx : 2 * r ≤ ‖x‖) : ballCutoff 0 r x = 0 :=
+  ballCutoff_eq_zero_of_two_mul_le_dist hr (by rwa [dist_zero_right])
+
 /-- For `0 < r ≤ 1/2`, on the support of the cutoff `ballCutoff 0 r` the cusp `‖x‖ ^ a`, `a ≥ 0`,
 agrees with its truncation `min (‖x‖ ^ a) 1`. -/
 theorem norm_rpow_mul_ballCutoff_eq_min_mul [SeminormedAddCommGroup E] (hr : 0 < r)
