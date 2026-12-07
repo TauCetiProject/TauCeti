@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.WithoutSerre
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Presentation
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 
 import Mathlib.Tactic.LinearCombination
@@ -281,17 +281,23 @@ theorem commute_of_serreSum_eq_zero {A : Type*} [Ring A] [Algebra K A]
     ← sub_eq_add_neg] at h
   exact (sub_eq_zero.mp h).symm
 
-/-- The defining relations of the Drinfeld–Jimbo quantized enveloping algebra on
-`FreeAlgebra K (Generator ι Y)`: the torus and mixed relations `WithoutSerre.Rel D q`, and the
-positive and negative quantum Serre relations. -/
-inductive Rel (D : CartanDatum ι X Y) (q : K) :
-    FreeAlgebra K (Generator ι Y) → FreeAlgebra K (Generator ι Y) → Prop
-  | withoutSerre {a b : FreeAlgebra K (Generator ι Y)} :
-      WithoutSerre.Rel D q a b → Rel D q a b
-  | serre_e {i j : ι} (hij : i ≠ j) :
-      Rel D q (serreSum D q (fun l => FreeAlgebra.ι K (.e l)) i j) 0
-  | serre_f {i j : ι} (hij : i ≠ j) :
-      Rel D q (serreSum D q (fun l => FreeAlgebra.ι K (.f l)) i j) 0
+/-- The quantum Serre elements in the free algebra on the simple indices. -/
+def serreElements (D : CartanDatum ι X Y) (q : K) : Set (FreeAlgebra K ι) :=
+  {x | ∃ i j, i ≠ j ∧ serreSum D q (FreeAlgebra.ι K) i j = x}
+
+/-- The quantum Serre elements are the Serre sums for pairs of distinct indices. -/
+theorem mem_serreElements {D : CartanDatum ι X Y} {q : K} {x : FreeAlgebra K ι} :
+    x ∈ serreElements D q ↔ ∃ i j, i ≠ j ∧ serreSum D q (FreeAlgebra.ι K) i j = x :=
+  Iff.rfl
+
+/-- The Serre sum for distinct simple indices is a defining relation. -/
+theorem serreSum_mem_serreElements {D : CartanDatum ι X Y} {q : K} {i j : ι} (hij : i ≠ j) :
+    serreSum D q (FreeAlgebra.ι K) i j ∈ serreElements D q :=
+  mem_serreElements.mpr ⟨i, j, hij, rfl⟩
+
+/-- The defining relations of the Drinfeld–Jimbo presentation, imposing the quantum Serre
+elements on both halves. -/
+abbrev Rel (D : CartanDatum ι X Y) (q : K) := PresentationRelation D q (serreElements D q)
 
 /-- The `q`-commutator string of length `serreLength i j` is `(-1)^(serreLength i j)` times the
 quantum Serre combination. For `i ≠ j` the length is `1 - aᵢⱼ`, at which the twist exponent
@@ -351,8 +357,6 @@ noncomputable def mkAlgHom : FreeAlgebra K (Generator ι Y) →ₐ[K] QuantizedE
   RingQuot.mkAlgHom K (Rel D q)
 theorem mkAlgHom_surjective : Function.Surjective (mkAlgHom D q) :=
   RingQuot.mkAlgHom_surjective K (Rel D q)
-private theorem mkAlgHom_eq_of_rel {a b : FreeAlgebra K (Generator ι Y)} (h : Rel D q a b) :
-    mkAlgHom D q a = mkAlgHom D q b := RingQuot.mkAlgHom_rel K h
 
 /-- The image in `QuantizedEnvelopingAlgebra D q` of a generator in `Generator ι Y`. -/
 noncomputable def generator (g : Generator ι Y) : QuantizedEnvelopingAlgebra D q :=
@@ -390,39 +394,33 @@ theorem normalizedF_def (i : ι) : normalizedF D q i = f D q i * simpleK D q i :
 
 /-! ### The quotient map from the algebra without Serre relations -/
 
-/-- The generators of `QuantizedEnvelopingAlgebra D q` satisfy the torus and mixed relations. -/
-private noncomputable def withoutSerreTuple :
-    WithoutSerre.GeneratorTuple D q (QuantizedEnvelopingAlgebra D q) where
-  e := e D q
-  f := f D q
-  k := k D q
-  k_zero := by simpa using mkAlgHom_eq_of_rel D q (.withoutSerre .k_zero)
-  k_mul_k y z := by simpa using mkAlgHom_eq_of_rel D q (.withoutSerre (.k_mul_k y z))
-  conjugate_e y i := by simpa using mkAlgHom_eq_of_rel D q (.withoutSerre (.conjugate_e y i))
-  conjugate_f y i := by simpa using mkAlgHom_eq_of_rel D q (.withoutSerre (.conjugate_f y i))
-  commutator_self i := by
-    simpa using mkAlgHom_eq_of_rel D q (.withoutSerre (.commutator_self i))
-  commutator_ne hij := by simpa using mkAlgHom_eq_of_rel D q (.withoutSerre (.commutator_ne hij))
-
 /-- The quotient map `U' → U` from the algebra without Serre relations
 (`TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre`), imposing the quantum Serre relations. -/
 noncomputable def ofWithoutSerre : WithoutSerre D q →ₐ[K] QuantizedEnvelopingAlgebra D q :=
-  WithoutSerre.lift (withoutSerreTuple D q)
-
-@[simp] theorem ofWithoutSerre_e (i : ι) : ofWithoutSerre D q (WithoutSerre.e D q i) = e D q i :=
-  WithoutSerre.lift_e _ i
-@[simp] theorem ofWithoutSerre_f (i : ι) : ofWithoutSerre D q (WithoutSerre.f D q i) = f D q i :=
-  WithoutSerre.lift_f _ i
-@[simp] theorem ofWithoutSerre_k (y : Y) : ofWithoutSerre D q (WithoutSerre.k D q y) = k D q y :=
-  WithoutSerre.lift_k _ y
+  Presentation.ofWithoutSerre D q (serreElements D q)
 
 theorem ofWithoutSerre_comp_mkAlgHom :
-    (ofWithoutSerre D q).comp (WithoutSerre.mkAlgHom D q) = mkAlgHom D q := by
-  ext (i | i | y) <;> simp
+    (ofWithoutSerre D q).comp (WithoutSerre.mkAlgHom D q) = mkAlgHom D q :=
+  AlgHom.ext (Presentation.ofWithoutSerre_mkAlgHom D q (serreElements D q))
 
-theorem ofWithoutSerre_surjective : Function.Surjective (ofWithoutSerre D q) := fun u => by
-  obtain ⟨x, rfl⟩ := mkAlgHom_surjective D q u
-  exact ⟨WithoutSerre.mkAlgHom D q x, by rw [← ofWithoutSerre_comp_mkAlgHom, AlgHom.comp_apply]⟩
+@[simp] theorem ofWithoutSerre_e (i : ι) : ofWithoutSerre D q (WithoutSerre.e D q i) = e D q i :=
+  by simpa using
+    DFunLike.congr_fun (ofWithoutSerre_comp_mkAlgHom D q) (FreeAlgebra.ι K (.e i))
+@[simp] theorem ofWithoutSerre_f (i : ι) : ofWithoutSerre D q (WithoutSerre.f D q i) = f D q i :=
+  by simpa using
+    DFunLike.congr_fun (ofWithoutSerre_comp_mkAlgHom D q) (FreeAlgebra.ι K (.f i))
+@[simp] theorem ofWithoutSerre_k (y : Y) : ofWithoutSerre D q (WithoutSerre.k D q y) = k D q y :=
+  by simpa using
+    DFunLike.congr_fun (ofWithoutSerre_comp_mkAlgHom D q) (FreeAlgebra.ι K (.k y))
+
+theorem ofWithoutSerre_surjective : Function.Surjective (ofWithoutSerre D q) :=
+  Presentation.ofWithoutSerre_surjective D q (serreElements D q)
+
+/-- The kernel of the Serre presentation map is generated by the images of the Serre elements
+in the two halves. -/
+theorem ofWithoutSerre_eq_zero_iff_mem_relationIdeal (u : WithoutSerre D q) :
+    ofWithoutSerre D q u = 0 ↔ u ∈ Presentation.relationIdeal D q (serreElements D q) :=
+  Presentation.ofWithoutSerre_eq_zero_iff D q (serreElements D q) u
 
 /-! ### Toral group structure -/
 
@@ -673,11 +671,17 @@ end RankOne
 
 /-- The positive quantum Serre relation in `QuantizedEnvelopingAlgebra D q` for `i ≠ j`. -/
 theorem serreE_eq_zero {i j : ι} (hij : i ≠ j) : serreSum D q (e D q) i j = 0 := by
-  simpa using mkAlgHom_eq_of_rel D q (Rel.serre_e hij)
+  have h : ofWithoutSerre D q
+      (WithoutSerre.positiveAlgHom D q (serreSum D q (FreeAlgebra.ι K) i j)) = 0 :=
+    Presentation.ofWithoutSerre_positiveAlgHom_eq_zero (serreSum_mem_serreElements hij)
+  simpa using h
 
 /-- The negative quantum Serre relation in `QuantizedEnvelopingAlgebra D q` for `i ≠ j`. -/
 theorem serreF_eq_zero {i j : ι} (hij : i ≠ j) : serreSum D q (f D q) i j = 0 := by
-  simpa using mkAlgHom_eq_of_rel D q (Rel.serre_f hij)
+  have h : ofWithoutSerre D q
+      (WithoutSerre.negativeAlgHom D q (serreSum D q (FreeAlgebra.ι K) i j)) = 0 :=
+    Presentation.ofWithoutSerre_negativeAlgHom_eq_zero (serreSum_mem_serreElements hij)
+  simpa using h
 
 /-- When `aᵢⱼ = 0` and `qᵢ - qᵢ⁻¹ ≠ 0`, `Eᵢ` and `Eⱼ` commute. -/
 theorem commute_e_e_of_cartan_eq_zero {i j : ι} (hcartan : D.cartan i j = 0)
@@ -712,16 +716,24 @@ variable {D q} {A : Type*} [Ring A] [Algebra K A]
 /-- **Universal property of `QuantizedEnvelopingAlgebra`**: a `GeneratorTuple` in a `K`-algebra `A`
 extends uniquely to a `K`-algebra homomorphism `QuantizedEnvelopingAlgebra D q →ₐ[K] A`. -/
 noncomputable def lift (T : GeneratorTuple D q A) : QuantizedEnvelopingAlgebra D q →ₐ[K] A :=
-  RingQuot.liftAlgHom K ⟨FreeAlgebra.lift K T.toFun, by
-    intro a b h
-    cases h with
-    | withoutSerre h => exact T.toGeneratorTuple.lift_eq_of_rel h
-    | serre_e hij => simpa using T.serre_e hij
-    | serre_f hij => simpa using T.serre_f hij⟩
+  Presentation.lift D q (serreElements D q) (WithoutSerre.lift T.toGeneratorTuple)
+    (fun _ hx => by
+      obtain ⟨i, j, hij, rfl⟩ := mem_serreElements.mp hx
+      simpa using T.serre_e hij)
+    (fun _ hx => by
+      obtain ⟨i, j, hij, rfl⟩ := mem_serreElements.mp hx
+      simpa using T.serre_f hij)
+
+/-- `lift T` restricts along the quotient map to the lift of the underlying tuple of `U'`. -/
+@[simp] theorem lift_comp_ofWithoutSerre (T : GeneratorTuple D q A) :
+    (lift T).comp (ofWithoutSerre D q) = WithoutSerre.lift T.toGeneratorTuple :=
+  AlgHom.ext (Presentation.lift_ofWithoutSerre _ _ _)
 
 @[simp] theorem lift_generator (T : GeneratorTuple D q A) (g : Generator ι Y) :
-    lift T (generator D q g) = T.toFun g :=
-  (RingQuot.liftAlgHom_mkAlgHom_apply K _ _ _).trans (FreeAlgebra.lift_ι_apply _ _)
+    lift T (generator D q g) = T.toFun g := by
+  rw [generator, ← DFunLike.congr_fun (ofWithoutSerre_comp_mkAlgHom D q) (FreeAlgebra.ι K g),
+    AlgHom.comp_apply, ← AlgHom.comp_apply (lift T), lift_comp_ofWithoutSerre]
+  cases g <;> simp
 @[simp] theorem lift_e (T : GeneratorTuple D q A) (i : ι) : lift T (e D q i) = T.e i :=
   (lift_generator T (.e i)).trans (WithoutSerre.GeneratorTuple.toFun_e _ i)
 @[simp] theorem lift_f (T : GeneratorTuple D q A) (i : ι) : lift T (f D q i) = T.f i :=
@@ -744,11 +756,6 @@ theorem hom_ext {φ ψ : QuantizedEnvelopingAlgebra D q →ₐ[K] A}
   refine AlgHom.ext fun u => ?_
   obtain ⟨v, rfl⟩ := ofWithoutSerre_surjective D q u
   exact DFunLike.congr_fun h v
-
-/-- `lift T` restricts along the quotient map to the lift of the underlying tuple of `U'`. -/
-@[simp] theorem lift_comp_ofWithoutSerre (T : GeneratorTuple D q A) :
-    (lift T).comp (ofWithoutSerre D q) = WithoutSerre.lift T.toGeneratorTuple :=
-  WithoutSerre.hom_ext (by simp) (by simp) (by simp)
 
 /-- Equivalence between `K`-algebra maps `QuantizedEnvelopingAlgebra D q →ₐ[K] A` and
 `GeneratorTuple D q A`. -/

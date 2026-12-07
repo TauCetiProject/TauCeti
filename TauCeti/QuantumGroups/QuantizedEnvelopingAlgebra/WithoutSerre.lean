@@ -63,8 +63,7 @@ namespace QuantizedEnvelopingAlgebra
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 
 /-- The torus and mixed relations of the quantized enveloping algebra, on
-`FreeAlgebra K (Generator ι Y)`: the defining relations of `QuantizedEnvelopingAlgebra.Rel` other
-than the quantum Serre relations. -/
+`FreeAlgebra K (Generator ι Y)`. -/
 inductive WithoutSerre.Rel (D : CartanDatum ι X Y) (q : K) :
     FreeAlgebra K (Generator ι Y) → FreeAlgebra K (Generator ι Y) → Prop
   | k_zero : WithoutSerre.Rel D q (FreeAlgebra.ι K (.k 0)) 1
@@ -110,7 +109,21 @@ def mkAlgHom : FreeAlgebra K (Generator ι Y) →ₐ[K] WithoutSerre D q :=
 theorem mkAlgHom_surjective : Function.Surjective (mkAlgHom D q) :=
   RingQuot.mkAlgHom_surjective K (Rel D q)
 
-private theorem mkAlgHom_eq_of_rel {a b : FreeAlgebra K (Generator ι Y)} (h : Rel D q a b) :
+/-- A map from the free algebra that respects the torus and mixed relations descends to
+`WithoutSerre D q`. -/
+def liftRel {A : Type*} [Semiring A] [Algebra K A]
+    (φ : FreeAlgebra K (Generator ι Y) →ₐ[K] A) (hφ : ∀ a b, Rel D q a b → φ a = φ b) :
+    WithoutSerre D q →ₐ[K] A :=
+  RingQuot.liftAlgHom K ⟨φ, hφ⟩
+
+/-- The descended map agrees with the original map on free representatives. -/
+@[simp] theorem liftRel_mkAlgHom {A : Type*} [Semiring A] [Algebra K A]
+    (φ : FreeAlgebra K (Generator ι Y) →ₐ[K] A) (hφ : ∀ a b, Rel D q a b → φ a = φ b)
+    (x : FreeAlgebra K (Generator ι Y)) : liftRel D q φ hφ (mkAlgHom D q x) = φ x :=
+  RingQuot.liftAlgHom_mkAlgHom_apply K φ hφ x
+
+/-- The quotient map identifies the two sides of each torus or mixed relation. -/
+theorem mkAlgHom_eq_of_rel {a b : FreeAlgebra K (Generator ι Y)} (h : Rel D q a b) :
     mkAlgHom D q a = mkAlgHom D q b := RingQuot.mkAlgHom_rel K h
 
 /-- The raising generator `Eᵢ` of `WithoutSerre D q`. -/
@@ -239,14 +252,14 @@ theorem GeneratorTuple.lift_eq_of_rel (T : GeneratorTuple D q A)
 /-- **Universal property of `WithoutSerre`**: a `GeneratorTuple` in a `K`-algebra `A` extends to a
 `K`-algebra homomorphism `WithoutSerre D q →ₐ[K] A`. -/
 def lift (T : GeneratorTuple D q A) : WithoutSerre D q →ₐ[K] A :=
-  RingQuot.liftAlgHom K ⟨FreeAlgebra.lift K T.toFun, fun _ _ h => T.lift_eq_of_rel h⟩
+  liftRel D q (FreeAlgebra.lift K T.toFun) fun _ _ h => T.lift_eq_of_rel h
 
 @[simp] theorem lift_e (T : GeneratorTuple D q A) (i : ι) : lift T (e D q i) = T.e i :=
-  (RingQuot.liftAlgHom_mkAlgHom_apply K _ _ _).trans (FreeAlgebra.lift_ι_apply _ _)
+  (liftRel_mkAlgHom D q _ _ _).trans (FreeAlgebra.lift_ι_apply _ _)
 @[simp] theorem lift_f (T : GeneratorTuple D q A) (i : ι) : lift T (f D q i) = T.f i :=
-  (RingQuot.liftAlgHom_mkAlgHom_apply K _ _ _).trans (FreeAlgebra.lift_ι_apply _ _)
+  (liftRel_mkAlgHom D q _ _ _).trans (FreeAlgebra.lift_ι_apply _ _)
 @[simp] theorem lift_k (T : GeneratorTuple D q A) (y : Y) : lift T (k D q y) = T.k y :=
-  (RingQuot.liftAlgHom_mkAlgHom_apply K _ _ _).trans (FreeAlgebra.lift_ι_apply _ _)
+  (liftRel_mkAlgHom D q _ _ _).trans (FreeAlgebra.lift_ι_apply _ _)
 
 /-- Two `K`-algebra homomorphisms out of `WithoutSerre D q` agreeing on `e`, `f` and `k` are
 equal. -/
