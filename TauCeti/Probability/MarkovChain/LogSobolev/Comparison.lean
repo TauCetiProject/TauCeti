@@ -82,7 +82,7 @@ private theorem dirichletForm_eq_zero_of_forall_entropy_sq_eq_zero {κ : Kernel 
   exact dirichletForm_eq_zero_of_ae_eq_const hμ hf
 
 private theorem logSobolevConstant_le_scaled_rayleigh (κ κ' : Kernel S S)
-    (μ ν : Measure S) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (μ ν : Measure S) [IsProbabilityMeasure μ]
     (hν : ∀ x, ν {x} ≠ 0) {a : ℝ}
     (hE : ∀ f, κ'.dirichletForm ν f ≤ a * κ.dirichletForm μ f)
     (f : S → ℝ) (hf : μ.entropy (fun x => f x ^ 2) ≠ 0) :
@@ -93,6 +93,16 @@ private theorem logSobolevConstant_le_scaled_rayleigh (κ κ' : Kernel S S)
   · obtain ⟨hform, hform'⟩ := dirichletForms_eq_zero_of_neg ha hE
     rw [κ'.logSobolevConstant_eq_zero_of_forall_dirichletForm_eq_zero ν hform',
       hform f, zero_div, mul_zero]
+  by_cases hνprob : ν Set.univ = 1
+  swap
+  · obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure μ
+    have hM : 0 ≤ ⨆ z, μ.real {z} / ν.real {z} :=
+      (div_nonneg measureReal_nonneg measureReal_nonneg).trans
+        (le_ciSup (f := fun z => μ.real {z} / ν.real {z}) (Set.finite_range _).bddAbove x)
+    exact (κ'.logSobolevConstant_nonpos_of_measure_univ_ne_one ν hνprob).trans
+      (mul_nonneg (mul_nonneg hM ha)
+        (div_nonneg (κ.dirichletForm_nonneg μ f) (μ.entropy_sq_nonneg_finite f)))
+  have : IsProbabilityMeasure ν := ⟨hνprob⟩
   let M := ⨆ x, μ.real {x} / ν.real {x}
   have hu : 0 < μ.entropy (fun x => f x ^ 2) :=
     (μ.entropy_sq_nonneg_finite f).lt_of_ne' hf
@@ -119,8 +129,11 @@ private theorem logSobolevConstant_le_scaled_rayleigh (κ κ' : Kernel S S)
       apply (le_div_iff₀ hu).mpr
       nlinarith only [hmul]
 
-private theorem logSobolevConstant_le_of_dirichletForm_le_of_probabilityMeasure (κ κ' : Kernel S S)
-    (μ ν : Measure S) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+/-- If the first reference probability measure is invariant and the second measure charges every
+state, domination of Dirichlet forms compares the logarithmic Sobolev constants by the largest
+singleton-mass ratio. The domination coefficient may be any real number. -/
+theorem logSobolevConstant_le_of_dirichletForm_le (κ κ' : Kernel S S)
+    (μ ν : Measure S) [IsProbabilityMeasure μ]
     (hμ : κ.Invariant μ) (hν : ∀ x, ν {x} ≠ 0) {a : ℝ}
     (hE : ∀ f, κ'.dirichletForm ν f ≤ a * κ.dirichletForm μ f) :
     κ'.logSobolevConstant ν ≤
@@ -154,30 +167,6 @@ private theorem logSobolevConstant_le_of_dirichletForm_le_of_probabilityMeasure 
       rw [hform f, mul_zero] at this
       exact le_antisymm this (κ'.dirichletForm_nonneg ν f)
     rw [κ.logSobolevConstant_eq_zero_of_forall_entropy_sq_eq_zero μ hzero,
-      κ'.logSobolevConstant_eq_zero_of_forall_dirichletForm_eq_zero ν hform', mul_zero]
-
-/-- If the first reference probability measure is invariant and the second measure charges every
-state, domination of Dirichlet forms compares the logarithmic Sobolev constants by the largest
-singleton-mass ratio. The domination coefficient may be any real number. -/
-theorem logSobolevConstant_le_of_dirichletForm_le (κ κ' : Kernel S S) (μ ν : Measure S)
-    [IsProbabilityMeasure μ] (hμ : κ.Invariant μ)
-    (hν : ∀ x, ν {x} ≠ 0) {a : ℝ}
-    (hE : ∀ f, κ'.dirichletForm ν f ≤ a * κ.dirichletForm μ f) :
-    κ'.logSobolevConstant ν ≤
-      (⨆ x, μ.real {x} / ν.real {x}) * a * κ.logSobolevConstant μ := by
-  rcases le_or_gt 0 a with ha | ha
-  · by_cases hνprob : ν Set.univ = 1
-    · have : IsProbabilityMeasure ν := ⟨hνprob⟩
-      exact logSobolevConstant_le_of_dirichletForm_le_of_probabilityMeasure κ κ' μ ν hμ hν hE
-    · obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure μ
-      have hM : 0 ≤ ⨆ z, μ.real {z} / ν.real {z} :=
-        (div_nonneg measureReal_nonneg measureReal_nonneg).trans
-          (le_ciSup (f := fun z => μ.real {z} / ν.real {z})
-            (Set.finite_range _).bddAbove x)
-      exact (κ'.logSobolevConstant_nonpos_of_measure_univ_ne_one ν hνprob).trans
-        (mul_nonneg (mul_nonneg hM ha) (κ.logSobolevConstant_nonneg μ))
-  · obtain ⟨hform, hform'⟩ := dirichletForms_eq_zero_of_neg ha hE
-    rw [κ.logSobolevConstant_eq_zero_of_forall_dirichletForm_eq_zero μ hform,
       κ'.logSobolevConstant_eq_zero_of_forall_dirichletForm_eq_zero ν hform', mul_zero]
 
 end ProbabilityTheory.Kernel
