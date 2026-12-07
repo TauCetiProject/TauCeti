@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Duplication
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Division
@@ -36,7 +37,9 @@ proves:
   at `-t` when `a = 0` (`PeriodPair.monomialSection_zero_neg_self_ne_zero`), lie in degree
   `a + 2 b + 3 c` (`PeriodPair.IsNormalizedPointed.monomialSection_mem_thetaSpace`), satisfy
   `θ^a (σ²)^b G^c = θ^(a + 2 b + 3 c) x^b y^c` off `-t + Λ`
-  (`PeriodPair.IsNormalizedPointed.monomialSection_eq_mul_translatedTheta_pow`), and expand
+  (`PeriodPair.IsNormalizedPointed.monomialSection_eq_mul_translatedTheta_pow`), have Taylor
+  series `θ^(a + 2 b + 3 c) x^b y^c` at `0`
+  (`PeriodPair.IsNormalizedPointed.taylorSeries_monomialSection`), and expand
   `θ^m y^e P(x)`
   (`PeriodPair.IsNormalizedPointed.translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum`);
 * the theta space of degree `m` of `θ` is spanned by the monomial sections with `c ≤ 1` and
@@ -51,10 +54,11 @@ proves:
 * The statements follow `New.CMLattice.translatedYThetaCube`,
   `New.CMLattice.translatedYThetaCube_eq_translatedY_mul_theta_cube`,
   `New.CMLattice.translatedYThetaCube_sq_add`, `New.CMLattice.monomialSection`,
-  `New.CMLattice.monomialSection_mem`, `New.CMLattice.monomialSection_eq`, and
+  `New.CMLattice.monomialSection_mem`, `New.CMLattice.monomialSection_eq`,
   `New.CMLattice.monomialSection_neg_t_ne_zero`, `New.CMLattice.sections_zero_le_const`,
-  `New.CMLattice.mul_theta_mem_span_monomialSection`, and
-  `New.CMLattice.sections_le_span_monomialSection` in `Lib/CM/Sigma/ThetaSections.lean`, and
+  `New.CMLattice.mul_theta_mem_span_monomialSection`,
+  `New.CMLattice.sections_le_span_monomialSection`, and
+  `New.CMLattice.taylorAtZero_monomialSection_eq` in `Lib/CM/Sigma/ThetaSections.lean`, and
   `New.CMLattice.theta_pow_mul_eval_eq_sum` in `Lib/CM/Integrality/IntegralSections.lean`, of the
   folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207 (Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -250,6 +254,26 @@ theorem monomialSection_eq_mul_translatedTheta_pow (h : L.IsNormalizedPointed t 
   rw [monomialSection_apply, h.reducedSigma_sq_eq_mul_translatedTheta_sq hzt,
     h.cubicSection_eq_mul_translatedTheta_cube hzt, ← translatedX_apply, ← translatedY_apply]
   ring
+
+/-- The Taylor series at `0` of the monomial section `θ^a (σ²)^b G^c` is
+`θ^(a + 2 b + 3 c) x^b y^c`, computed from the Taylor series of `θ`, `x` and `y` at `0`. -/
+theorem taylorSeries_monomialSection (h : L.IsNormalizedPointed t a₁) (a b c : ℕ) :
+    TauCeti.taylorSeries (L.monomialSection t a₁ a b c) 0 =
+      TauCeti.taylorSeries (L.translatedTheta t) 0 ^ (a + 2 * b + 3 * c) *
+        (TauCeti.taylorSeries (L.translatedX t) 0 ^ b *
+          TauCeti.taylorSeries (L.translatedY t a₁) 0 ^ c) := by
+  have h0 : (0 : ℂ) + t ∉ L.lattice := by simpa using h.notMem
+  have hθ := (L.differentiable_translatedTheta t).analyticAt (0 : ℂ)
+  have hx := L.analyticAt_translatedX h0
+  have hy := L.analyticAt_translatedY a₁ h0
+  -- near `0` we have `z + t ∉ Λ`, where the monomial section factors as `θ^m x^b y^c`
+  have heq : L.monomialSection t a₁ a b c =ᶠ[nhds 0] L.translatedTheta t ^ (a + 2 * b + 3 * c) *
+      (L.translatedX t ^ b * L.translatedY t a₁ ^ c) :=
+    Filter.Eventually.mono ((L.isOpen_setOf_add_notMem_lattice t).mem_nhds h0) fun z hz ↦
+      h.monomialSection_eq_mul_translatedTheta_pow a b c hz
+  rw [TauCeti.taylorSeries_congr heq, TauCeti.taylorSeries_mul (hθ.pow _) ((hx.pow b).mul
+    (hy.pow c)), TauCeti.taylorSeries_mul (hx.pow b) (hy.pow c), TauCeti.taylorSeries_pow hθ,
+    TauCeti.taylorSeries_pow hx, TauCeti.taylorSeries_pow hy]
 
 /-- Every monomial section `θ^a (σ²)^b G^c` lies in the theta space of degree `a + 2 b + 3 c`
 for `θ = L.translatedTheta t`. -/
