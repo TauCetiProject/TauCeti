@@ -14,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.NeckCutoff
+import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.AdjointEnergy
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 
 /-!
@@ -39,8 +40,12 @@ along the capped family
 (`exists_forall_le_mul_integral_floerLinearizationAdjoint_cappedExchangePerturbation_add` in the
 namespace `TauCeti.SymplecticForm`): on each end the `W^{1,2}` energy beyond a height `T` of `η`
 read as a `(0, 1)`-form in the chart of that end (`TauCeti.Floer.covectorPullback`), and on the
-core `Σ_T` (`TauCeti.Floer.cappedCore`) the `W^{1,2}` energy of `η`. The adjoint is measured by
-`∫ ρ⁻¹ ‖D^* η‖²` for the cylindrical weight `ρ` of the capped surface
+core `Σ_T` (`TauCeti.Floer.cappedCore`) the `W^{1,2}` energy of `η`. This is the energy
+`TauCeti.SymplecticForm.adjointEnergy` of
+`TauCeti.Geometry.Symplectic.Floer.SemiFredholm.AdjointEnergy` for the end charts
+`TauCeti.Floer.cappedEndChart c` and the core `Σ_T`, whose splitting along a cutoff, absorption
+at a long neck and transfer between maps that agree near the support are used here. The adjoint is
+measured by `∫ ρ⁻¹ ‖D^* η‖²` for the cylindrical weight `ρ` of the capped surface
 (`TauCeti.Floer.cappedCylindricalWeight`).
 
 The injectivity estimate along `w_R` is patched together from two pieces, as for the recentred
@@ -113,117 +118,26 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-! ### The energy of a covector field on the capped surface -/
 
-/-- The energy of a covector field `η` on the capped surface along `w`: the `W^{1,2}` energy beyond
-the height `T` of `η` read in the chart of each end, plus that of `η` on the core `Σ_T`. -/
-private noncomputable def cappedAdjointEnergy (c : ℝ) (J : ℝ × ℝ → V → V →L[ℝ] V)
-    (w : ℝ × ℝ → V) (T : ℝ) (η : ℝ × ℝ → V →L[ℝ] ℝ) : ℝ :=
-  (∑ e, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-    sobolevDensity (covectorPullback (cappedEndChart c e) J w η) ζ) +
-    ∫ z in cappedCore c T, sobolevDensity η z
-
 omit [FiniteDimensional ℝ V] in
-private theorem cappedAdjointEnergy_eq (c : ℝ) (J : ℝ × ℝ → V → V →L[ℝ] V) (w : ℝ × ℝ → V)
-    (T : ℝ) (η : ℝ × ℝ → V →L[ℝ] ℝ) :
-    cappedAdjointEnergy c J w T η =
+/-- On the capped surface the energy `TauCeti.SymplecticForm.adjointEnergy` in the end charts
+`TauCeti.Floer.cappedEndChart c` with the core `Σ_T` is the sum of the energies beyond the height
+`T` in the positive end chart `φ'_1` of the input end and in the chart `ψ` of the recentred output
+end, plus the energy on `Σ_T`. -/
+private theorem adjointEnergy_cappedEndChart (c : ℝ) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (w : ℝ × ℝ → V) (T : ℝ) (η : ℝ × ℝ → V →L[ℝ] ℝ) :
+    adjointEnergy (cappedEndChart c) (cappedCore c T) J w T η =
       (∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
         sobolevDensity (covectorPullback (positiveEndChart one) J w η) ζ) +
       (∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity
         (covectorPullback (fun ζ ↦ positiveEndChart inf ζ + (c, 0)) J w η) ζ) +
       ∫ z in cappedCore c T, sobolevDensity η z := by
-  rw [cappedAdjointEnergy, Fintype.sum_bool, cappedEndChart_true, cappedEndChart_false]
-
-omit [FiniteDimensional ℝ V] in
-private theorem cappedAdjointEnergy_nonneg (c : ℝ) (J : ℝ × ℝ → V → V →L[ℝ] V)
-    (w : ℝ × ℝ → V) (T : ℝ) (η : ℝ × ℝ → V →L[ℝ] ℝ) : 0 ≤ cappedAdjointEnergy c J w T η :=
-  add_nonneg (Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _)
-    (integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _)
-
-omit [FiniteDimensional ℝ V] in
-/-- **Splitting the energy.** For a `C¹` function `f` on the capped surface, the energy of a `C¹`
-covector field `η` with compact support there is at most twice the sum of the energies of `f η`
-and `(1 - f) η`. -/
-private theorem cappedAdjointEnergy_le_add {J : ℝ × ℝ → V → V →L[ℝ] V} {w : ℝ × ℝ → V}
-    (hJ : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 (uncurry J) (z, w z))
-    (hw : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 w z) (c T : ℝ) {f : ℝ × ℝ → ℝ}
-    (hf : ContDiffOn ℝ 1 f cappedDomain) {η : ℝ × ℝ → V →L[ℝ] ℝ}
-    (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (hηS : tsupport η ⊆ cappedDomain) :
-    cappedAdjointEnergy c J w T η ≤ 2 * cappedAdjointEnergy c J w T (fun z ↦ f z • η z) +
-      2 * cappedAdjointEnergy c J w T (fun z ↦ (1 - f z) • η z) := by
-  have hpiece {g : ℝ × ℝ → ℝ} (hg : ContDiffOn ℝ 1 g cappedDomain) :
-      ContDiff ℝ 1 (fun z ↦ g z • η z) ∧ HasCompactSupport (fun z ↦ g z • η z) ∧
-        tsupport (fun z ↦ g z • η z) ⊆ cappedDomain :=
-    ⟨(ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hg hη.contDiffOn
-      isOpen_cappedDomain hηS,
-      hηc.mono' ((subset_tsupport _).trans (tsupport_smul_subset_right _ _)),
-      (tsupport_smul_subset_right _ _).trans hηS⟩
-  obtain ⟨h₁, h₁c, h₁S⟩ := hpiece hf
-  obtain ⟨h₂, h₂c, h₂S⟩ := hpiece (contDiffOn_const.sub hf)
-  have hsum : η = (fun z ↦ f z • η z) + fun z ↦ (1 - f z) • η z :=
-    funext fun z ↦ by rw [Pi.add_apply]; module
-  have hpb (e : Bool) : covectorPullback (cappedEndChart c e) J w η =
-      covectorPullback (cappedEndChart c e) J w (fun z ↦ f z • η z) +
-        covectorPullback (cappedEndChart c e) J w (fun z ↦ (1 - f z) • η z) :=
-    funext fun ζ ↦ by
-      rw [Pi.add_apply, covectorPullback_fun_smul, covectorPullback_fun_smul]; module
-  have hends : ∀ e ∈ Finset.univ, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-      sobolevDensity (covectorPullback (cappedEndChart c e) J w η) ζ ≤
-      2 * (∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-        sobolevDensity (covectorPullback (cappedEndChart c e) J w (fun z ↦ f z • η z)) ζ) +
-      2 * ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-        sobolevDensity (covectorPullback (cappedEndChart c e) J w (fun z ↦ (1 - f z) • η z)) ζ :=
-    fun e _ ↦ hpb e ▸ setIntegral_sobolevDensity_add_le (measurableSet_Ioi.prod measurableSet_Icc)
-      (fun ζ _ ↦ (contDiff_covectorPullback (n := 1) (contDiff_cappedEndChart e) hJ hw h₁
-        h₁S).differentiable one_ne_zero ζ)
-      (integrableOn_sobolevDensity_covectorPullback_cappedEndChart hJ hw h₁ h₁c h₁S e T)
-      (integrableOn_sobolevDensity_covectorPullback_cappedEndChart hJ hw h₂ h₂c h₂S e T)
-  have hK (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ : ContDiff ℝ 1 θ) :
-      IntegrableOn (sobolevDensity θ) (cappedCore c T) :=
-    (continuous_sobolevDensity hθ).continuousOn.integrableOn_compact (isCompact_cappedCore c T)
-  have hcore := setIntegral_sobolevDensity_add_le
-    (isCompact_cappedCore c T).isClosed.measurableSet
-    (fun z _ ↦ h₁.differentiable one_ne_zero z) (hK _ h₁) (hK _ h₂)
-  rw [← hsum] at hcore
-  have := add_le_add (Finset.sum_le_sum hends) hcore
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at this
-  simp only [cappedAdjointEnergy]
-  linarith
-
-omit [FiniteDimensional ℝ V] in
-/-- **The neck is part of the energy.** The square norm of `η` read in the chart of the recentred
-output end over the neck `[a, b] × [0, 1)`, beyond the height `T < a`, is at most the energy
-of `η`. -/
-private theorem setIntegral_norm_covectorPullback_sq_le_cappedAdjointEnergy
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {w : ℝ × ℝ → V}
-    (hJ : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 (uncurry J) (z, w z))
-    (hw : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 w z) {T a b : ℝ} (hTa : T < a)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
-    (hηS : tsupport η ⊆ cappedDomain) :
-    ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1, ‖covectorPullback (cappedEndChart c false) J w η ζ‖ ^ 2 ≤
-      cappedAdjointEnergy c J w T η := by
-  have hI := integrableOn_sobolevDensity_covectorPullback_cappedEndChart (c := c) hJ hw hη hηc
-    hηS false T
-  have hsub : Icc a b ×ˢ Ico (0 : ℝ) 1 ⊆ Ioi T ×ˢ Icc (0 : ℝ) 1 :=
-    prod_mono (fun _ hx ↦ hTa.trans_le hx.1) Ico_subset_Icc_self
-  calc _ ≤ ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1,
-        sobolevDensity (covectorPullback (cappedEndChart c false) J w η) ζ :=
-        integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _) (hI.mono_set hsub)
-          (ae_of_all _ fun _ ↦ norm_sq_le_sobolevDensity _ _)
-    _ ≤ ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-        sobolevDensity (covectorPullback (cappedEndChart c false) J w η) ζ :=
-        setIntegral_mono_set hI (ae_of_all _ fun _ ↦ sobolevDensity_nonneg _ _)
-          (ae_of_all _ fun _ hx ↦ hsub hx)
-    _ ≤ cappedAdjointEnergy c J w T η :=
-        (Finset.single_le_sum (f := fun e ↦ ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-          sobolevDensity (covectorPullback (cappedEndChart c e) J w η) ζ)
-          (fun _ _ ↦ integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _)
-          (Finset.mem_univ false)).trans
-        (le_add_of_nonneg_right (integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _))
+  rw [adjointEnergy_def, Fintype.sum_bool, cappedEndChart_true, cappedEndChart_false]
 
 /-- **Patching along the cutoff at a long neck.** If the energies of the pieces `f η` and
 `(1 - f) η` of a `C¹` covector field `η`, cut by the cutoff of the recentred output end along the
 neck `[a, b]`, are at most `C₁` and `C₀` times `∫ ρ⁻¹ ‖D^*_w ·‖²`, and the neck is long, then
 `E(η) ≤ 8 (C₀ + C₁) ∫ ρ⁻¹ ‖D^*_w η‖²`. -/
-private theorem cappedAdjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff
+private theorem adjointEnergy_cappedEndChart_le_mul_integral_floerLinearizationAdjoint_of_cutoff
     (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
     (hJ : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 (uncurry J) (z, w z))
     (hKs : ∀ z ∈ cappedDomain, ContDiffAt ℝ 2 (uncurry Ks) (z, w z))
@@ -233,47 +147,35 @@ private theorem cappedAdjointEnergy_le_mul_integral_floerLinearizationAdjoint_of
     (hneck : 8 * (C₀ + C₁) * (⨆ s, deriv Real.smoothTransition s) ^ 2 ≤ (b - a) ^ 2)
     {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
     (hηS : tsupport η ⊆ cappedDomain)
-    (hfar : cappedAdjointEnergy c J w T (fun z ↦ cappedNeckCutoff c a b z • η z) ≤
+    (hfar : adjointEnergy (cappedEndChart c) (cappedCore c T) J w T
+        (fun z ↦ cappedNeckCutoff c a b z • η z) ≤
       C₁ * ∫ z, (cappedCylindricalWeight z)⁻¹ *
         ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ cappedNeckCutoff c a b z • η z) z‖ ^ 2)
-    (hnear : cappedAdjointEnergy c J w T (fun z ↦ (1 - cappedNeckCutoff c a b z) • η z) ≤
+    (hnear : adjointEnergy (cappedEndChart c) (cappedCore c T) J w T
+        (fun z ↦ (1 - cappedNeckCutoff c a b z) • η z) ≤
       C₀ * ∫ z, (cappedCylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt w
         (fun z ↦ (1 - cappedNeckCutoff c a b z) • η z) z‖ ^ 2) :
-    cappedAdjointEnergy c J w T η ≤ 8 * (C₀ + C₁) *
+    adjointEnergy (cappedEndChart c) (cappedCore c T) J w T η ≤ 8 * (C₀ + C₁) *
       ∫ z, (cappedCylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2 := by
   have ha : 0 < a := hT.trans_lt hTa
-  set f := cappedNeckCutoff c a b
-  have hf : ContDiffOn ℝ 1 f cappedDomain := (contDiff_cappedNeckCutoff ha hab).contDiffOn
   have hψ (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) :
       cappedEndChart c false ζ ∈ cappedDomain :=
     cappedEndChart_mem_cappedDomain hc₀ hc₁ false (ha.trans_le hζ.1.1)
-  -- The adjoint on each cut piece, up to the error of the cutoff on the neck.
-  have hX (g : ℝ × ℝ → ℝ) (hg : g = f ∨ g = fun z ↦ 1 - f z) :=
-    ω.integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_le
-      isOpen_cappedDomain hJ hKs hKt hw
-      (continuousOn_inv_cappedCylindricalWeight.mono fun _ ↦ mem_cappedDomain.1)
-      (fun z ↦ inv_nonneg.2 (cappedCylindricalWeight_nonneg z)) hf
-      (fun z _ ↦ cappedNeckCutoff_mem_Icc c a b z) hg hη hηc hηS
-      (mul_nonneg (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _))
-      (ω.lintegral_mul_norm_floerLinearizationAdjoint_fun_smul_sub_sq_le hJ hw hab
-        (contDiff_cappedEndChart false)
-        ((injOn_cappedEndChart false).mono (prod_mono (subset_univ _) subset_rfl)) hψ
-        (fun ζ _ ↦ isComplexLinearMap_fderiv_cappedEndChart c false ζ)
-        (fun ζ hζ ↦ inv_pos.2 (isWeight_cappedCylindricalWeight.pos _
-          (mem_cappedDomain.1 (hψ ζ hζ))))
-        (fun ζ hζ ↦ inv_cappedCylindricalWeight_le_det_fderiv_cappedEndChart hc₀ hc₁ false
-          (ha.le.trans hζ.1.1))
-        (fun z hz ↦ (hf.contDiffAt (isOpen_cappedDomain.mem_nhds hz)).differentiableAt
-          one_ne_zero)
-        (cappedNeckCutoff_comp_cappedEndChart c a b)
-        (fun z _ hz ↦ fderiv_cappedNeckCutoff_eq_zero_of_notMem_image ha hab hz) hη hηS)
-  -- The neck term is part of the energy of `η`, and the long neck absorbs it.
-  exact le_mul_of_le_two_mul_add_two_mul hab hC₀ hC₁ hneck
-    (cappedAdjointEnergy_le_add hJ hw c T hf hη hηc hηS)
-    (hfar.trans (mul_le_mul_of_nonneg_left (hX f (Or.inl rfl)) hC₁))
-    (hnear.trans (mul_le_mul_of_nonneg_left (hX _ (Or.inr rfl)) hC₀))
-    (setIntegral_norm_covectorPullback_sq_le_cappedAdjointEnergy hJ hw hTa hη hηc hηS)
-    (cappedAdjointEnergy_nonneg c J w T η)
+  exact adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff ω isOpen_cappedDomain
+    hJ hKs hKt hw (continuousOn_inv_cappedCylindricalWeight.mono fun _ ↦ mem_cappedDomain.1)
+    (fun z ↦ inv_nonneg.2 (cappedCylindricalWeight_nonneg z)) (fun e ↦ contDiff_cappedEndChart e)
+    (isCompact_cappedCore c T)
+    (fun e _ hθ hθc hθS ↦
+      integrableOn_sobolevDensity_covectorPullback_cappedEndChart hJ hw hθ hθc hθS e T)
+    rfl hTa hab hC₀ hC₁ hneck
+    ((injOn_cappedEndChart false).mono (prod_mono (subset_univ _) subset_rfl)) hψ
+    (fun ζ _ ↦ isComplexLinearMap_fderiv_cappedEndChart c false ζ)
+    (fun ζ hζ ↦ inv_pos.2 (isWeight_cappedCylindricalWeight.pos _ (mem_cappedDomain.1 (hψ ζ hζ))))
+    (fun ζ hζ ↦ inv_cappedCylindricalWeight_le_det_fderiv_cappedEndChart hc₀ hc₁ false
+      (ha.le.trans hζ.1.1))
+    (contDiff_cappedNeckCutoff ha hab).contDiffOn (fun z _ ↦ cappedNeckCutoff_mem_Icc c a b z)
+    (cappedNeckCutoff_comp_cappedEndChart c a b)
+    (fun z _ hz ↦ fderiv_cappedNeckCutoff_eq_zero_of_notMem_image ha hab hz) hη hηc hηS hfar hnear
 
 /-! ### The patched estimate -/
 
@@ -282,12 +184,12 @@ omit [FiniteDimensional ℝ V] in
 `T ≥ 0` of the output end recentred at `c ∈ [0, 1]` vanishes on the core `Σ_T` and on the input end
 beyond the height `0`, so its energy is at most that of its pullback to the chart of the recentred
 end beyond the height `0`. -/
-private theorem cappedAdjointEnergy_le_of_tsupport_subset {J : ℝ × ℝ → V → V →L[ℝ] V}
+private theorem adjointEnergy_cappedEndChart_le_of_tsupport_subset {J : ℝ × ℝ → V → V →L[ℝ] V}
     {w : ℝ × ℝ → V} (hJ : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 (uncurry J) (z, w z))
     (hw : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 w z) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {T : ℝ}
     (hT : 0 ≤ T) {θ : ℝ × ℝ → V →L[ℝ] ℝ} (hθ : ContDiff ℝ 1 θ) (hθc : HasCompactSupport θ)
     (hθS : tsupport θ ⊆ {z | z ∈ cappedDomain ∧ T < cappedEndCoord c false z}) :
-    cappedAdjointEnergy c J w T θ ≤ ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1,
+    adjointEnergy (cappedEndChart c) (cappedCore c T) J w T θ ≤ ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1,
       sobolevDensity (covectorPullback (cappedEndChart c false) J w θ) ζ := by
   -- On the core `Σ_T` the field vanishes near every point.
   have hcore : ∫ z in cappedCore c T, sobolevDensity θ z = 0 := by
@@ -312,26 +214,9 @@ private theorem cappedAdjointEnergy_le_of_tsupport_subset {J : ℝ × ℝ → V 
     rw [sobolevDensity_congr_of_eventuallyEq h0, sobolevDensity_zero]
   have hI := integrableOn_sobolevDensity_covectorPullback_cappedEndChart (c := c) hJ hw hθ hθc
     (fun z hz ↦ (hθS hz).1) false 0
-  rw [cappedAdjointEnergy, Fintype.sum_bool, hin, hcore, zero_add, add_zero]
+  rw [adjointEnergy_def, Fintype.sum_bool, hin, hcore, zero_add, add_zero]
   exact setIntegral_mono_set hI (ae_of_all _ fun _ ↦ sobolevDensity_nonneg _ _)
     (ae_of_all _ fun _ hx ↦ prod_mono (Ioi_subset_Ioi hT) subset_rfl hx)
-
-/-- **Moving an estimate to a map that agrees near the support.** If `w = u` near every point of
-the support of a covector field `θ`, an estimate of the energy of `θ` along `u` by
-`∫ ρ⁻¹ ‖D^*_u θ‖²` is the same estimate along `w`. -/
-private theorem cappedAdjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq
-    (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ)
-    {u w : ℝ × ℝ → V} (T C : ℝ) {θ : ℝ × ℝ → V →L[ℝ] ℝ}
-    (hwu : ∀ z ∈ tsupport θ, w =ᶠ[𝓝 z] u)
-    (hu : cappedAdjointEnergy c J u T θ ≤ C * ∫ z, (cappedCylindricalWeight z)⁻¹ *
-      ‖ω.floerLinearizationAdjoint J Ks Kt u θ z‖ ^ 2) :
-    cappedAdjointEnergy c J w T θ ≤ C * ∫ z, (cappedCylindricalWeight z)⁻¹ *
-      ‖ω.floerLinearizationAdjoint J Ks Kt w θ z‖ ^ 2 := by
-  have hpb (e : Bool) : covectorPullback (cappedEndChart c e) J w θ =
-      covectorPullback (cappedEndChart c e) J u θ :=
-    covectorPullback_congr_map_of_support _ J θ fun z hz ↦ (hwu z (subset_tsupport _ hz)).eq_of_nhds
-  rw [ω.floerLinearizationAdjoint_congr_map_of_tsupport J Ks Kt θ hwu]
-  simpa only [cappedAdjointEnergy, hpb] using hu
 
 /-- **Patching the estimate of the formal adjoint at a long neck of the recentred output end of the
 capped surface.** Let `(J, K_s, K_t)` be data on the capped surface `ℂ ∖ {1}` with `J` `C¹` and
@@ -386,7 +271,7 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
       ∫ z in cappedCore c T, sobolevDensity η z ≤
     8 * (C₀ + C₁) *
       ∫ z, (cappedCylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2 := by
-  rw [← cappedAdjointEnergy_eq]
+  rw [← adjointEnergy_cappedEndChart]
   have ha : 0 < a := hT.trans_lt hTa
   set f := cappedNeckCutoff c a b
   have hf : ContDiffOn ℝ 2 f cappedDomain := (contDiff_cappedNeckCutoff ha hab).contDiffOn
@@ -402,15 +287,16 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
   have h₂ : ContDiff ℝ 2 fun z ↦ (1 - f z) • η z :=
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
       (contDiffOn_const.sub hf) hη.contDiffOn isOpen_cappedDomain hηS
-  have hnear := cappedAdjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq ω J
-    Ks Kt T C₀ (fun z hz ↦ hwu z (hnearS hz).1 (hnearS hz).2)
-    ((cappedAdjointEnergy_eq ..).trans_le (hu h₂ (hc _) fun z hz ↦ (hnearS hz).1))
-  have hfar' := (cappedAdjointEnergy_le_of_tsupport_subset hJ hw hc₀ hc₁ hT (h₁.of_le one_le_two)
-    (hc f) fun z hz ↦ ⟨(hfarS hz).1, hTa.trans_le (hfarS hz).2⟩).trans
+  have hnear := adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq ω
+    (cappedEndChart c) (cappedCore c T) (fun z ↦ (cappedCylindricalWeight z)⁻¹) J Ks Kt T C₀
+    (fun z hz ↦ hwu z (hnearS hz).1 (hnearS hz).2)
+    ((adjointEnergy_cappedEndChart ..).trans_le (hu h₂ (hc _) fun z hz ↦ (hnearS hz).1))
+  have hfar' := (adjointEnergy_cappedEndChart_le_of_tsupport_subset hJ hw hc₀ hc₁ hT
+    (h₁.of_le one_le_two) (hc f) fun z hz ↦ ⟨(hfarS hz).1, hTa.trans_le (hfarS hz).2⟩).trans
     (cappedEndChart_false (c := c) ▸
       hfar h₁ (hc f) fun z hz ↦ ⟨(hfarS hz).1, hra.trans_le (hfarS hz).2⟩)
-  exact cappedAdjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff ω hJ hKs hKt hw
-    hc₀ hc₁ hT hTa hab hC₀ hC₁ hneck (hη.of_le one_le_two) hηc hηS hfar' hnear
+  exact adjointEnergy_cappedEndChart_le_mul_integral_floerLinearizationAdjoint_of_cutoff ω hJ hKs
+    hKt hw hc₀ hc₁ hT hTa hab hC₀ hC₁ hneck (hη.of_le one_le_two) hηc hηS hfar' hnear
 
 /-! ### Along the capped input-exchange family -/
 

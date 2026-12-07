@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.NeckCutoff
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Patching
+import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.AdjointEnergy
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 
 /-!
@@ -63,6 +64,7 @@ variables along `ψ`, and the other by `ρ⁻¹ ≤ |z|² ≤ 4π² |z - c|²`, 
 weight). The energy, its splitting along the cutoff, the absorption at a long neck, the energy of
 the far piece and the transfer of the estimate of the near piece from `u` to `w_R` are the ones
 for an arbitrary family of end charts in
+`TauCeti.Geometry.Symplectic.Floer.SemiFredholm.AdjointEnergy` and
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Patching`
 (`TauCeti.SymplecticForm.adjointEnergy`,
 `TauCeti.SymplecticForm.adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff`,
@@ -272,7 +274,7 @@ private theorem adjointEnergy_le_of_tsupport_subset_of_recentered {J : ℝ × �
     (hθS : tsupport θ ⊆ {z | z ∈ thricePuncturedSphereReal ∧
       T + 1 < (positiveEndCoord inf (z - (c, 0))).1}) :
     adjointEnergy (update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0))
-        J w T θ ≤ ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1,
+        (Complex.equivRealProdCLM.symm ⁻¹' truncation T) J w T θ ≤ ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1,
       sobolevDensity (covectorPullback (fun ζ ↦ positiveEndChart inf ζ + (c, 0)) J w θ) ζ := by
   -- Only the output end counts; there, enlarging the band to `(-1, ∞)` and translating by `1`.
   have hI := integrableOn_sobolevDensity_covectorPullback_of_le_fst_positiveEndCoord hJ hw hθ hθc
@@ -363,17 +365,23 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
       (contDiffOn_const.sub hf) hη.contDiffOn isOpen_thricePuncturedSphereReal hηS
   have hnear := adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq ω
-    (update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) J Ks Kt T C₀
-    (fun z hz ↦ hwu z (hnearS hz).1 (hnearS hz).2)
+    (update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) _ _ J Ks Kt T
+    C₀ (fun z hz ↦ hwu z (hnearS hz).1 (hnearS hz).2)
     ((adjointEnergy_def ..).trans_le (hu h₂ (hc _) fun z hz ↦ (hnearS hz).1))
   have hψ (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) : 0 ≤ ζ.1 := ha.le.trans hζ.1.1
-  exact adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff ω hJ hKs hKt hw
-    (fun q ↦ (contDiff_and_le_fst_positiveEndCoord_update hc₀ hc₁ q).1)
-    (fun q ↦ (contDiff_and_le_fst_positiveEndCoord_update hc₀ hc₁ q).2) (update_self ..) hTa hab
-    hC₀ hC₁ hneck
-    ((injOn_positiveEndChart_inf_add_add c).mono (prod_mono (subset_univ _) subset_rfl))
-    (fun ζ hζ ↦ positiveEndChart_inf_add_add_mem_thricePuncturedSphereReal hc₀ hc₁ (hψ ζ hζ))
+  have hψS (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) :=
+    positiveEndChart_inf_add_add_mem_thricePuncturedSphereReal hc₀ hc₁ (hψ ζ hζ)
+  have hφ (q : Puncture) := contDiff_and_le_fst_positiveEndCoord_update hc₀ hc₁ q
+  exact adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff ω
+    isOpen_thricePuncturedSphereReal hJ hKs hKt hw continuousOn_inv_cylindricalWeight
+    (fun z ↦ inv_nonneg.2 (cylindricalWeight_nonneg z)) (fun q ↦ (hφ q).1)
+    (isCompact_preimage_truncation T) (fun q _ hθ hθc hθS ↦
+      integrableOn_sobolevDensity_covectorPullback_of_le_fst_positiveEndCoord hJ hw hθ hθc hθS
+        (hφ q).1 (hφ q).2 T)
+    (update_self ..) hTa hab hC₀ hC₁ hneck
+    ((injOn_positiveEndChart_inf_add_add c).mono (prod_mono (subset_univ _) subset_rfl)) hψS
     (fun ζ _ ↦ (isComplexLinearMap_fderiv_positiveEndChart_inf_add_add_and_ne_zero c ζ).1)
+    (fun ζ hζ ↦ inv_pos.2 (isWeight_cylindricalWeight.pos _ (hψS ζ hζ)))
     (fun ζ hζ ↦ inv_cylindricalWeight_le_det_fderiv_positiveEndChart_inf_add_add hc₀ hc₁ (hψ ζ hζ))
     (hf.of_le one_le_two) (fun z _ ↦ cappedNeckCutoff_mem_Icc c (a + 1) (b + 1) z)
     (cappedNeckCutoff_add_one_comp c a b)
