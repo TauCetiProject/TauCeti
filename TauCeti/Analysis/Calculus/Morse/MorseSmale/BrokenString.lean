@@ -59,8 +59,6 @@ disjoint, so one field serves them all.
 
 ## Main results
 
-* `TauCeti.le_or_le_of_forall_castSucc_eq_succ`: the level ranges of the pieces of a broken string
-  overlap at most at their ends.
 * `TauCeti.exists_forall_exists_sub_coprod_endTailL_ae_eq`: one localized metric variation makes
   the universal linearization onto with arbitrarily prescribed free endpoint variables.
 * `TauCeti.exists_forall_sub_eq_and_exists_sub_coprod_endTailL_ae_eq`: the universal linearization
@@ -86,35 +84,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {f : E → ℝ}
 
 local notation "μ⊤" => volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ)
-
-/-- **The level ranges of a broken string.** Let `γ j`, for `j ≤ n`, be negative gradient
-trajectories of a differentiable function `f`, from `p j` at `-∞` to `q j` at `+∞`, forming a broken
-string: `q j = p (j + 1)`. Then the ranges of values `[f (q j), f (p j)]` of two different pieces
-overlap at most at their ends, the hypothesis on the windows of
-`TauCeti.exists_forall_sub_ae_eq_of_forall_mem_nhds_range_sup_metricVariations_eq_top`. Indeed
-`f` decreases along each piece, so `f ∘ p` is antitone. -/
-theorem le_or_le_of_forall_castSucc_eq_succ {n : ℕ} (hf : Differentiable ℝ f)
-    {γ : Fin (n + 1) → ℝ → E} (hγ : ∀ j, IsIntegralCurve (γ j) (fun _ x ↦ -∇ f x))
-    {p q : Fin (n + 1) → E} (hbot : ∀ j, Tendsto (γ j) atBot (𝓝 (p j)))
-    (htop : ∀ j, Tendsto (γ j) atTop (𝓝 (q j))) (hmatch : ∀ j : Fin n, q j.castSucc = p j.succ)
-    (i j : Fin (n + 1)) (hij : i ≠ j) :
-    f (p j) ≤ f (q i) ∨ f (p i) ≤ f (q j) := by
-  -- Along each piece, `f` decreases from `f (p j)` to `f (q j)`.
-  have hpq (j : Fin (n + 1)) : f (q j) ≤ f (p j) := by
-    obtain ⟨h₁, h₂⟩ := (hγ j).mem_Icc_comp_neg_gradient (fun _ ↦ hf _)
-      hf.continuous.continuousAt hf.continuous.continuousAt (hbot j) (htop j) 0
-    exact h₁.trans h₂
-  have hanti : Antitone (f ∘ p) := Fin.antitone_iff_succ_le.2 fun k ↦ by
-    simpa [← hmatch k] using hpq k.castSucc
-  -- For `i < j`, the piece `i` ends at `p (i + 1)`, and `f (p j) ≤ f (p (i + 1))`.
-  have key (i j : Fin (n + 1)) (hij : i < j) : f (p j) ≤ f (q i) := by
-    obtain ⟨k, rfl⟩ : ∃ k : Fin n, k.castSucc = i :=
-      ⟨i.castLT (by have := Fin.lt_def.1 hij; have := j.isLt; omega), Fin.castSucc_castLT _ _⟩
-    rw [hmatch k]
-    exact hanti (Fin.castSucc_lt_iff_succ_le.1 hij)
-  rcases hij.lt_or_gt with h | h
-  · exact .inl (key i j h)
-  · exact .inr (key j i h)
 
 /-- **Prescribed free endpoint variables along a broken string.** Let `f` be a `C²` function on a
 finite-dimensional real inner product space, and `γ j`, for `j` in a finite type, negative gradient
