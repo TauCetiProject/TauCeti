@@ -140,7 +140,7 @@ lemma isPullback_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Alg
 
 /-- The underlying scheme map of a base-changed homomorphism is the pullback of the original
 scheme map along the base-change projection on the target. -/
-lemma isPullback_hom_baseChange {A B : AbelianVariety K} (f : A ⟶ B)
+lemma isPullback_toSchemeHom_baseChange {A B : AbelianVariety K} (f : A ⟶ B)
     (L : Type u) [Field L] [Algebra K L] :
     IsPullback (Hom.toSchemeHom (Hom.baseChange f L)) (A.baseChangeπ L) (B.baseChangeπ L)
       (Hom.toSchemeHom f) := by

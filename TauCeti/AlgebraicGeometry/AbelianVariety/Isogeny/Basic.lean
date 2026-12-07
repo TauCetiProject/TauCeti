@@ -141,7 +141,7 @@ lemma isIsogeny_baseChange_iff {A B : AbelianVariety K} (f : A ⟶ B)
     Q.of_isPullback (isPullback_baseChangeπ B L).flip
       ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
   exact MorphismProperty.iff_of_isPullback (P := P) (Q := Q)
-    (isPullback_hom_baseChange f L) hcover
+    (isPullback_toSchemeHom_baseChange f L) hcover
 
 /-- Extending the ground field preserves isogenies. -/
 lemma IsIsogeny.baseChange {A B : AbelianVariety K} {f : A ⟶ B} (hf : IsIsogeny f)
