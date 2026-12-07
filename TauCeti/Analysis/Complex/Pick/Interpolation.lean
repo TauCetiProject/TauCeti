@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Complex.Pick.InverseStep
 import Mathlib.Data.Fintype.Option
 import TauCeti.Analysis.Complex.Conformal.Moebius
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Pick's interpolation theorem
@@ -59,6 +58,7 @@ variable {ι κ : Type*}
 noncomputable def pickMatrix (z w : ι → ℂ) : Matrix ι ι ℂ :=
   Matrix.of fun i j ↦ (1 - w i * conj (w j)) / (1 - z i * conj (z j))
 
+/-- The entry of the Pick matrix in row `i` and column `j`. -/
 @[simp]
 theorem pickMatrix_apply (z w : ι → ℂ) (i j : ι) :
     pickMatrix z w i j = (1 - w i * conj (w j)) / (1 - z i * conj (z j)) := by
