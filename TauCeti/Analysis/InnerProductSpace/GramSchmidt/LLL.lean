@@ -81,17 +81,20 @@ theorem gramSchmidt_add_sum_lllCoefficient_smul (b : ι → E) (i : ι) :
   simp only [lllCoefficient_def, real_inner_comm, RCLike.ofReal_real_eq_id, id]
 
 /-- The diagonal Gram–Schmidt coefficient is `1` when the residual is nonzero. -/
+@[simp]
 theorem lllCoefficient_self {b : ι → E} {i : ι} (h : gramSchmidt ℝ b i ≠ 0) :
     lllCoefficient b i i = 1 := by
   rw [lllCoefficient_def, real_inner_comm, inner_gramSchmidt_eq_norm_sq,
     RCLike.ofReal_real_eq_id, id, div_self (by positivity)]
 
 /-- The Gram–Schmidt coefficients above the diagonal vanish: `μᵢⱼ = 0` for `i < j`. -/
+@[simp]
 theorem lllCoefficient_eq_zero_of_lt (b : ι → E) {i j : ι} (h : i < j) :
     lllCoefficient b i j = 0 := by
   rw [lllCoefficient_def, real_inner_comm, gramSchmidt_inv_triangular ℝ b h, zero_div]
 
 /-- The off-diagonal Gram–Schmidt coefficients of a pairwise orthogonal family vanish. -/
+@[simp]
 theorem lllCoefficient_eq_zero_of_orthogonal {b : ι → E}
     (hb : Pairwise fun i j ↦ inner ℝ (b i) (b j) = 0) {i j : ι} (h : i ≠ j) :
     lllCoefficient b i j = 0 := by
@@ -144,7 +147,9 @@ theorem norm_gramSchmidt_sq_le_two_pow_mul (hb : IsLLLReduced b) {i j : Fin n} (
           gcongr
           exact hb.norm_gramSchmidt_sq_le_two_mul (by simp [k]; omega)
       _ = 2 ^ (i.val - j.val) * ‖gramSchmidt ℝ b i‖ ^ 2 := by
-          rw [← mul_assoc, ← pow_succ, show k.val - j.val + 1 = i.val - j.val by simp [k]; omega]
+          -- `i = j + (d + 1)` and `k = j + d`, so one more doubling reaches the exponent `i - j`.
+          have hexp : k.val - j.val + 1 = i.val - j.val := by simp [k]; omega
+          rw [← mul_assoc, ← pow_succ, hexp]
 
 /-- **The LLL approximation factor**: the first vector `b₀` of an LLL-reduced family is a shortest
 nonzero vector of its integer span up to the factor `2 ^ ((n - 1) / 2)`, that is,
