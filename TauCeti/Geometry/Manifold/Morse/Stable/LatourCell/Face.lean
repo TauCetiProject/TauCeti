@@ -150,15 +150,6 @@ theorem injective_morseLatourCellComp (x z : criticalPoints 𝓘(ℝ, E) f) :
     Function.Injective (hX.morseLatourCellComp hc x z) :=
   (hX.isEmbedding_morseLatourCellComp hc x z).injective
 
-/-- The concatenations at `z` of an unbroken trajectory and an unbroken half-trajectory, as the
-image of the product of the interiors. -/
-theorem range_morseLatourCellComp_compl_prod_compl (x z : criticalPoints 𝓘(ℝ, E) f) :
-    (range fun r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
-        ↥(hX.morseLatourCellBoundary c z)ᶜ ↦ hX.morseLatourCellComp hc x z (r.1, r.2)) =
-      hX.morseLatourCellComp hc x z ''
-        ((hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×ˢ (hX.morseLatourCellBoundary c z)ᶜ) :=
-  range_restrict_prod _ _ _
-
 /-- **The once-broken half-trajectories** of `∂Ū(x)`, the union over the critical points `z` of the
 interiors of the faces: the points of the boundary that are the concatenation at some `z` of an
 unbroken trajectory from `x` to `z` and an unbroken half-trajectory leaving `z`. -/
@@ -371,7 +362,7 @@ theorem isOpenEmbedding_morseLatourCellComp_compl_prod_compl [Countable ι]
       (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)) _
       (isClosed_iUnion_of_finite fun z' ↦ isClosed_iUnion_of_finite fun (_ : z' ≠ z) ↦
         h.isClosed_range_morseLatourCellComp hc hf x z')
-      ((hX.range_morseLatourCellComp_compl_prod_compl hc x z).trans
+      ((range_restrict_prod _ _ _).trans
         (hX.image_morseLatourCellComp_compl_prod_compl hc hdense x z))
 
 include h hf hc hdense in

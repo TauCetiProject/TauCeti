@@ -69,10 +69,13 @@ With the unbroken trajectories and the unbroken configurations as interiors, the
 the hypotheses `hj`, `hκj`, `hκ'j`, `hUκ`, `hUκ'`, `hU'κ`, `hU'κ'`, `hUB` and `hU'B` of
 `TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units` for the continuation
 spaces, once the complement of the range of the inclusion of the unbroken configurations is read as
-the boundary; the density statement reduces its hypothesis `hU` to that gluing theorem. Its
-associativity hypotheses and `hκB`, `hκ'B` already hold for the composition maps. The remaining
-hypotheses are the charts and collars of the boundaries and the local generators, which need the
-transversality of `φ` to the stable manifolds of `X₁` and are not proved here.
+the boundary. The density statement reduces its hypothesis `hU` to that gluing theorem together
+with the emptiness of the faces at the break points outside its index bounds: `hU` counts only
+those faces, while `TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceFaceInterior` counts the
+faces at every critical point. Its associativity hypotheses and `hκB`, `hκ'B` already hold for the
+composition maps. The remaining hypotheses, that emptiness, the charts and collars of the
+boundaries and the local generators, need the transversality of `φ` to the stable manifolds of
+`X₁` and are not proved here.
 
 ## Main definitions
 
@@ -494,10 +497,6 @@ theorem mem_morseContinuationSpaceFaceInterior {x : criticalPoints 𝓘(ℝ, E) 
   · rintro ⟨w, e, b, he, hb, hq⟩
     exact ⟨w, (e, b), ⟨he, hb⟩, hq⟩
 
-variable (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
-  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
-
-include hdense₀ hdense₁ in
 /-- **The interiors of the faces are dense in the boundary when the unbroken configurations are
 dense in the continuation spaces.** For levels dense between the critical values, suppose that
 the continuation spaces `N(z, r)` and `N(x, w)` are the closures of their unbroken configurations,
@@ -509,6 +508,8 @@ configurations, and an unbroken trajectory. So both are limits of configurations
 once. -/
 theorem dense_morseContinuationSpaceFaceInterior
     {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
+    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
+    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ w) ⊆ closure (range c₁))
     (hsrc : ∀ z : criticalPoints 𝓘(ℝ, E) f₀,
       Dense (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ)
     (htgt : ∀ w : criticalPoints 𝓘(ℝ, E') f₁,
@@ -522,14 +523,14 @@ theorem dense_morseContinuationSpaceFaceInterior
       (f := fun d' ↦ hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r (a, d'))
       ((map_continuous _).comp (Continuous.prodMk_right a)) (hsrc z d) fun d' hd' ↦ ?_
     exact ⟨⟨_, morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀
-      (hdense₀ x z) _⟩, Or.inl ⟨z, (a, d'), ⟨ha, hd'⟩, rfl⟩, rfl⟩
+      (hdense₀ z) _⟩, Or.inl ⟨z, (a, d'), ⟨ha, hd'⟩, rfl⟩, rfl⟩
   · -- Broken at the target: the configuration before the last break is a limit of unbroken ones.
     obtain ⟨w, e, b, hb, rfl⟩ := exists_morseContinuationSpaceTargetComp_eq hc₁ hv
     refine map_mem_closure
       (f := fun e' ↦ hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r (e', b))
       ((map_continuous _).comp (Continuous.prodMk_left b)) (htgt w e) fun e' he' ↦ ?_
     exact ⟨⟨_, morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁
-      (hdense₁ w r) _⟩, Or.inr ⟨w, (e', b), ⟨he', hb⟩, rfl⟩, rfl⟩
+      (hdense₁ w) _⟩, Or.inr ⟨w, (e', b), ⟨he', hb⟩, rfl⟩, rfl⟩
 
 end FaceInterior
 
@@ -559,24 +560,26 @@ theorem isClosed_range_morseContinuationSpaceTargetComp [Countable ι] (p : M)
     (mfderiv_ne_zero_of_apply_eq hc₀) (mfderiv_ne_zero_of_apply_eq hc₁) p w
   exact (isCompact_range (map_continuous _)).isClosed
 
-variable (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
-  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
-
-include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+include h₀ h₁ hf₀ hc₀ hc₁ in
 /-- **The boundary of a continuation space is closed**, for Morse functions with Morse–Smale
 pseudo-gradients and countably many levels, dense between the critical values, none of which is a
 critical value. It is the union of the faces, finitely many since a Morse function on a compact
 manifold has finitely many critical points. So the unbroken configurations form an open subset. -/
 theorem isClosed_morseContinuationSpaceBoundary [Countable ι] (x : criticalPoints 𝓘(ℝ, E) f₀)
-    (r : criticalPoints 𝓘(ℝ, E') f₁) :
+    (r : criticalPoints 𝓘(ℝ, E') f₁)
+    (hdense₀ : ∀ y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
+    (hdense₁ : ∀ y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ y) ⊆ closure (range c₁)) :
     IsClosed (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) := by
   have := hf₀.finite_criticalPoints.to_subtype
   have := hf₁.finite_criticalPoints.to_subtype
-  rw [morseContinuationSpaceBoundary_eq_iUnion_range hc₀ hc₁ x r (hdense₀ x) fun y ↦ hdense₁ y r]
+  rw [morseContinuationSpaceBoundary_eq_iUnion_range hc₀ hc₁ x r hdense₀ hdense₁]
   exact (isClosed_iUnion_of_finite fun z ↦
       isClosed_range_morseContinuationSpaceSourceComp hc₀ hc₁ h₀ h₁ hf₀ x z r).union
     (isClosed_iUnion_of_finite fun w ↦
       isClosed_range_morseContinuationSpaceTargetComp hc₀ hc₁ h₀ h₁ hf₀ x w r)
+
+variable (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
+  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
 
 include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- **Composition at the source is an open embedding of the product of the unbroken trajectories

@@ -86,13 +86,9 @@ theorem Set.preimage_prodMk_singleton {α β γ : Type*} (f : α → β) (g : α
 /-- The values of `f` on the pairs of a point of `s` and a point of `t` form the image of
 `s ×ˢ t`. -/
 theorem Set.range_restrict_prod {α β γ : Type*} (f : α × β → γ) (s : Set α) (t : Set β) :
-    Set.range (fun q : s × t ↦ f (q.1, q.2)) = f '' (s ×ˢ t) := by
-  ext w
-  constructor
-  · rintro ⟨q, rfl⟩
-    exact ⟨(q.1, q.2), ⟨q.1.property, q.2.property⟩, rfl⟩
-  · rintro ⟨p, ⟨h₁, h₂⟩, rfl⟩
-    exact ⟨(⟨p.1, h₁⟩, ⟨p.2, h₂⟩), rfl⟩
+    Set.range (fun q : s × t ↦ f (q.1, q.2)) = f '' (s ×ˢ t) :=
+  (Set.range_comp f (Prod.map Subtype.val Subtype.val)).trans
+    (by rw [Set.range_prodMap, Subtype.range_val, Subtype.range_val])
 
 variable {X Y Z : Type*} {f : X → Y} {g : Z → Y}
 

@@ -31,11 +31,7 @@ into `S`, is an open embedding. -/
 theorem isOpenEmbedding_codRestrict_of_range_eq_sdiff (hg : IsEmbedding g) (hS : ∀ a, g a ∈ S)
     (hC : IsClosed C) (h : range g = S \ C) : IsOpenEmbedding (S.codRestrict g hS) := by
   refine ⟨hg.codRestrict S hS, ?_⟩
-  convert hC.isOpen_compl.preimage continuous_subtypeVal using 1
-  ext x
-  have hx := congrArg (x.val ∈ ·) h
-  simp only [mem_sdiff, x.property, true_and, eq_iff_iff] at hx
-  rw [mem_preimage, mem_compl_iff, ← hx]
-  exact ⟨fun ⟨a, ha⟩ ↦ ⟨a, congrArg Subtype.val ha⟩, fun ⟨a, ha⟩ ↦ ⟨a, Subtype.ext ha⟩⟩
+  rw [range_codRestrict, h, sdiff_eq, preimage_inter, Subtype.coe_preimage_self, univ_inter]
+  exact hC.isOpen_compl.preimage continuous_subtypeVal
 
 end Topology.IsEmbedding
