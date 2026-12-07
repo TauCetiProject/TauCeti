@@ -294,22 +294,6 @@ theorem coe_katoEisensteinE_one_four :
 
 /-! ### `q`-expansions -/
 
-/-- Kato's normalizing factor of `E^(k)` cancels the factor `(-2πi)^k / ((k-1)! N^k)` of the
-Lipschitz formula. -/
-private lemma katoFactor_mul_eq_one :
-    (-1) ^ k * (k - 1)! * (N : ℂ) ^ k / (2 * π * I) ^ k *
-      ((-2 * π * I) ^ k / ((k - 1)! * N ^ k)) = 1 := by
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  have hπ : (2 * π * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, I_ne_zero]
-  have hs : ((-1 : ℂ) ^ k) ^ 2 = 1 := by
-    rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
-  have h : (-2 * π * I : ℂ) ^ k = (-1) ^ k * (2 * π * I) ^ k := by
-    rw [← mul_pow]
-    ring
-  rw [h]
-  field_simp
-  rw [hs, one_mul, div_self (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))]
-
 /-- The normalizing factor of `F^(k)`, which lacks the `N^k` of `E^(k)`, against the factor of the
 Lipschitz formula. -/
 private lemma katoFactorF_mul :
@@ -319,7 +303,48 @@ private lemma katoFactorF_mul :
   calc _ = (-1) ^ k * (k - 1)! * (N : ℂ) ^ k / (2 * π * I) ^ k *
         ((-2 * π * I) ^ k / ((k - 1)! * N ^ k)) / N ^ k := by
           field_simp
-    _ = _ := by rw [katoFactor_mul_eq_one, one_div]
+    _ = _ := by rw [ZMod.neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one, one_div]
+
+/-- The discrete Fourier coefficient at `-m` of the row `c` of the weight `Pi.single a 1` of
+`E^(k)`: the indicator of `c = a₀` times `ζ_N^(a₁ m)`. -/
+private lemma dft_singleRow (a : Fin 2 → ZMod N) (c m : ZMod N) :
+    𝓕 (fun d ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![c, d]) (-m) =
+      if c = a 0 then ZMod.stdAddChar (a 1 * m) else 0 := by
+  simp [ZMod.dft_apply, Pi.single_apply, funext_iff, Fin.forall_fin_two, ite_and, mul_comm]
+
+/-- The discrete Fourier coefficients of the rows `c` and `-c` of the weight `Pi.single a 1` of
+`E^(k)`, folded together as in `qExpansion_coeff_of_coe_eq_weightedEisensteinSeries`. -/
+private lemma dft_singleRow_fold (a : Fin 2 → ZMod N) (c m : ZMod N) :
+    𝓕 (fun d ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![c, d] +
+      (-1) ^ k * (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![-c, -d]) (-m) =
+      (if c = a 0 then ZMod.stdAddChar (a 1 * m) else 0) +
+        (-1) ^ k * if c = -a 0 then ZMod.stdAddChar (-(a 1 * m)) else 0 := by
+  have hfun : (fun d ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![c, d] +
+      (-1) ^ k * (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![-c, -d]) =
+      (fun d ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![c, d]) +
+        ((-1 : ℂ) ^ k) • fun d ↦ (Pi.single (-a) 1 : (Fin 2 → ZMod N) → ℂ) ![c, d] := by
+    ext d
+    simp [Pi.single_apply, funext_iff, Fin.forall_fin_two, neg_eq_iff_eq_neg]
+  rw [hfun, map_add, map_smul, Pi.add_apply, Pi.smul_apply, dft_singleRow, dft_singleRow]
+  simp
+
+/-- The symplectic character `x ↦ ζ_N^(a₁ x₀ - a₀ x₁)` on the row `x = (c, d)` is
+`ζ_N^(a₁ c) ζ_N^(-a₀ d)`. -/
+private lemma stdAddChar_symplectic_row (a : Fin 2 → ZMod N) (c d : ZMod N) :
+    ZMod.stdAddChar (a 1 * (![c, d] : Fin 2 → ZMod N) 0 - a 0 * (![c, d] : Fin 2 → ZMod N) 1) =
+      ZMod.stdAddChar (a 1 * c) * ZMod.stdAddChar (-a 0 * d) := by
+  rw [← AddChar.map_add_eq_mul]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  ring_nf
+
+/-- The discrete Fourier coefficient at `-m` of the row `c` of the symplectic weight
+`x ↦ ζ_N^(a₁ x₀ - a₀ x₁)` of `F^(k)`: `N` times the indicator of `m = a₀` times `ζ_N^(a₁ c)`. -/
+private lemma dft_symplecticRow (a : Fin 2 → ZMod N) (c m : ZMod N) :
+    𝓕 (fun d ↦ ZMod.stdAddChar (a 1 * (![c, d] : Fin 2 → ZMod N) 0 -
+      a 0 * (![c, d] : Fin 2 → ZMod N) 1)) (-m) =
+      N * if m = a 0 then ZMod.stdAddChar (a 1 * c) else 0 := by
+  simp_rw [stdAddChar_symplectic_row, ZMod.dft_const_mul, ZMod.dft_stdAddChar_mul, neg_inj]
+  split_ifs <;> ring
 
 /-- The discrete Fourier coefficients of the rows `c` and `-c` of the symplectic weight
 `x ↦ ζ_N^(a₁ x₀ - a₀ x₁)` of `F^(k)`, folded together as in
@@ -333,16 +358,16 @@ private lemma dft_symplecticRow_fold (a : Fin 2 → ZMod N) (c m : ZMod N) :
   have hfun : (fun d ↦ ZMod.stdAddChar (a 1 * (![c, d] : Fin 2 → ZMod N) 0 -
       a 0 * (![c, d] : Fin 2 → ZMod N) 1) + (-1) ^ k * ZMod.stdAddChar
         (a 1 * (![-c, -d] : Fin 2 → ZMod N) 0 - a 0 * (![-c, -d] : Fin 2 → ZMod N) 1)) =
-      (fun d ↦ ZMod.stdAddChar (a 1 * c) * ZMod.stdAddChar (-a 0 * d)) +
-        ((-1 : ℂ) ^ k) • fun d ↦ ZMod.stdAddChar (-(a 1 * c)) * ZMod.stdAddChar (a 0 * d) := by
+      (fun d ↦ ZMod.stdAddChar (a 1 * (![c, d] : Fin 2 → ZMod N) 0 -
+        a 0 * (![c, d] : Fin 2 → ZMod N) 1)) + ((-1 : ℂ) ^ k) • fun d ↦ ZMod.stdAddChar
+          ((-a) 1 * (![c, d] : Fin 2 → ZMod N) 0 - (-a) 0 * (![c, d] : Fin 2 → ZMod N) 1) := by
     ext d
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-      Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← AddChar.map_add_eq_mul]
-    ring_nf
-  rw [hfun, map_add, map_smul, ZMod.dft_const_mul, ZMod.dft_const_mul,
-    ZMod.dft_stdAddChar_mul, ZMod.dft_stdAddChar_mul]
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, neg_eq_iff_eq_neg, neg_neg]
-  split_ifs <;> ring
+    rw [Pi.add_apply, Pi.smul_apply, smul_eq_mul, stdAddChar_symplectic_row,
+      stdAddChar_symplectic_row, stdAddChar_symplectic_row]
+    simp only [Pi.neg_apply, mul_neg, neg_mul, neg_neg]
+  rw [hfun, map_add, map_smul, Pi.add_apply, Pi.smul_apply, dft_symplecticRow,
+    dft_symplecticRow, smul_eq_mul, Pi.neg_apply, Pi.neg_apply, neg_mul]
+  ring
 
 /-- **The `q`-expansion of `E^(k)`.** In `q_N = e^{2πiτ/N}`, the constant coefficient of
 `E^(k)_(a/N)` is `L(j ↦ ζ_N^(a₁ j), 1 - k) = ∑_j ζ_N^(a₁ j) ζ(j, 1 - k)`, a combination of
@@ -365,17 +390,11 @@ theorem qExpansion_katoEisensteinE_coeff (a : Fin 2 → ZMod N) (n : ℕ) :
   · -- the constant term is the series `∑_{d ≡ a₁} d^(-k)`, an `L`-value at `1 - k`
     rw [(ZMod.hasSum_mul_zpow_neg_LFunction
       (fun d ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![0, d]) (by omega)).tsum_eq,
-      ← mul_assoc, katoFactor_mul_eq_one, one_mul]
-    congr 1
-    ext j
-    simp [ZMod.dft_apply, Pi.single_apply, funext_iff, Fin.forall_fin_two, ha, mul_comm]
+      ← mul_assoc, ZMod.neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one, one_mul]
+    simp [dft_singleRow, ha]
   · simp [funext_iff, Fin.forall_fin_two, Ne.symm ha]
-  · rw [← mul_assoc, katoFactor_mul_eq_one, one_mul]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    congr 1
-    simp [ZMod.dft_apply, Pi.single_apply, funext_iff, Fin.forall_fin_two, mul_add,
-      Finset.sum_add_distrib, ite_and, neg_eq_iff_eq_neg]
-    split_ifs <;> ring
+  · rw [← mul_assoc, ZMod.neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one, one_mul]
+    simp_rw [dft_singleRow_fold]
 
 /-- The constant term of `E^(k)_(a/N)` is `L(j ↦ ζ_N^(a₁ j), 1 - k)` when `a₀ = 0`, and `0`
 otherwise. -/
@@ -414,16 +433,10 @@ theorem qExpansion_katoEisensteinF_coeff (a : Fin 2 → ZMod N) (n : ℕ) :
     rw [(ZMod.hasSum_mul_zpow_neg_LFunction (fun d ↦ ZMod.stdAddChar
       (a 1 * (![0, d] : Fin 2 → ZMod N) 0 - a 0 * (![0, d] : Fin 2 → ZMod N) 1))
       (by omega)).tsum_eq, ← mul_assoc, katoFactorF_mul]
-    have h : (fun j ↦ 𝓕 (fun d ↦ ZMod.stdAddChar (a 1 * (![0, d] : Fin 2 → ZMod N) 0 -
-        a 0 * (![0, d] : Fin 2 → ZMod N) 1)) (-j)) =
-          fun j ↦ (N : ℂ) * (Pi.single (a 0) 1 : ZMod N → ℂ) j := by
-      have hfun : (fun d ↦ ZMod.stdAddChar (a 1 * (![0, d] : Fin 2 → ZMod N) 0 -
-          a 0 * (![0, d] : Fin 2 → ZMod N) 1)) = fun d ↦ ZMod.stdAddChar (-a 0 * d) := by
-        ext d
-        simp
-      ext j
-      rw [hfun, ZMod.dft_stdAddChar_mul]
+    have h : (fun j ↦ (N : ℂ) * if j = a 0 then ZMod.stdAddChar (a 1 * 0) else 0) =
+        fun j ↦ (N : ℂ) * (Pi.single (a 0) 1 : ZMod N → ℂ) j := by
       simp [Pi.single_apply]
+    simp_rw [dft_symplecticRow]
     rw [h, ZMod.LFunction_const_mul, ← mul_assoc, hNk]
     field_simp
   · rw [← mul_assoc, katoFactorF_mul]
