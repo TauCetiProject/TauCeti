@@ -100,8 +100,9 @@ theorem eq_finrankK0_smul_trivial_of_isPGroup (hG : IsPGroup p G)
 noncomputable def pGroupFinrankK0Equiv (hG : IsPGroup p G) :
     ExactK0 (finiteModulesExactStructure k[G]) ≃+* ℤ := by
   letI : IsArtinianRing k[G] := IsArtinianRing.of_finite k k[G]
-  exact (finrankK0Equiv k k[G] _ (isExhaustiveSimpleFamily_trivial_of_isPGroup p hG)
-    (finrank_eq_one_of_isSimpleModule_of_isPGroup p hG _)).toRingEquiv fun x y ↦ by
+  exact AddEquiv.toRingEquiv (finrankK0Equiv k k[G] _
+    (isExhaustiveSimpleFamily_trivial_of_isPGroup p hG)
+    (finrank_eq_one_of_isSimpleModule_of_isPGroup p hG _)) fun x y ↦ by
       simpa only [finrankK0Equiv_apply] using finrankK0_mul x y
 
 /-- The dimension equivalence agrees with the dimension homomorphism. -/
