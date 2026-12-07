@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
@@ -365,9 +366,11 @@ private def trapezoid (x : ℝ) : ℝ := max 0 (min x 1) - max 0 (min (x - 2) 1)
 private def trapezoidDeriv (x : ℝ) : ℝ :=
   (Icc (0 : ℝ) 1).indicator (fun _ ↦ 1) x - (Icc (2 : ℝ) 3).indicator (fun _ ↦ 1) x
 
-private theorem locallyLipschitz_trapezoid : LocallyLipschitz trapezoid :=
-  (LocallyLipschitz.id.min_const 1 |>.const_max 0).sub
-    ((LocallyLipschitz.id.sub (LocallyLipschitz.const 2)).min_const 1 |>.const_max 0)
+private theorem lipschitzWith_trapezoid : LipschitzWith 2 trapezoid := by
+  convert (LipschitzWith.id.min_const 1 |>.const_max 0).sub
+    ((LipschitzWith.id.sub (LipschitzWith.const 2)).min_const 1 |>.const_max 0) using 1
+  · norm_num
+  · rfl
 
 private theorem abs_trapezoid_le (x : ℝ) : |trapezoid x| ≤ 1 := by
   unfold trapezoid
@@ -375,15 +378,6 @@ private theorem abs_trapezoid_le (x : ℝ) : |trapezoid x| ≤ 1 := by
   constructor <;>
   linarith [le_max_left 0 (min x 1), le_max_left 0 (min (x - 2) 1),
     max_le (zero_le_one' ℝ) (min_le_right x 1), max_le (zero_le_one' ℝ) (min_le_right (x - 2) 1)]
-
-private theorem measurable_trapezoidDeriv : Measurable trapezoidDeriv :=
-  (measurable_const.indicator measurableSet_Icc).sub (measurable_const.indicator measurableSet_Icc)
-
-private theorem abs_trapezoidDeriv_le (x : ℝ) : |trapezoidDeriv x| ≤ 1 := by
-  unfold trapezoidDeriv
-  by_cases h₁ : x ∈ Icc (0 : ℝ) 1 <;> by_cases h₂ : x ∈ Icc (2 : ℝ) 3
-  · exact absurd (h₁.2.trans_lt (by norm_num : (1 : ℝ) < 2)) (not_lt.2 h₂.1)
-  all_goals simp [h₁, h₂]
 
 /-- Away from its corners the trapezoid is differentiable, with derivative
 `1_{[0, 1]} - 1_{[2, 3]}`: it is affine near every other point. -/
@@ -489,34 +483,23 @@ theorem exists_wkp_value_ae_eq_and_not_memSobolev_one_top :
   have hvol : (volume : Measure ℝ).restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ) = volume := by
     simp
   have hLip : LocallyLipschitzOn ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ) trapezoid :=
-    locallyLipschitz_trapezoid.locallyLipschitzOn
+    lipschitzWith_trapezoid.locallyLipschitz.locallyLipschitzOn
   have hu : MemLp trapezoid ∞ volume :=
-    memLp_top_of_bound locallyLipschitz_trapezoid.continuous.aestronglyMeasurable 1
+    memLp_top_of_bound lipschitzWith_trapezoid.continuous.aestronglyMeasurable 1
       (ae_of_all _ fun x ↦ by simpa [Real.norm_eq_abs] using abs_trapezoid_le x)
-  have hd : MemLp trapezoidDeriv ∞ volume :=
-    memLp_top_of_bound measurable_trapezoidDeriv.aestronglyMeasurable 1
-      (ae_of_all _ fun x ↦ by simpa [Real.norm_eq_abs] using abs_trapezoidDeriv_le x)
   refine ⟨hu.toLp trapezoid, ?_, fun hJ ↦ ?_⟩
-  · -- The trapezoid is Lipschitz, so its almost-everywhere derivative is its weak derivative.
-    have hF : HasWeakFDerivOn volume ⊤ trapezoid fun x ↦ innerSL ℝ (trapezoidDeriv x) :=
-      hLip.hasWeakFDerivOn (ae_hasDerivAt_trapezoid.mono fun x hx _ ↦ by
-        convert hx.hasFDerivAt using 1
-        ext
-        simp)
-    have hu' : MemLp trapezoid ∞ (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ)) := by
-      rwa [hvol]
-    have hd' : MemLp trapezoidDeriv ∞
-        (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ)) := by
-      rwa [hvol]
-    let w : Wkp volume ⊤ ∞ 1 := W1p.mk (hu'.toLp trapezoid) (hd'.toLp trapezoidDeriv)
-      ((hF.congr_ae hu'.coeFn_toLp.symm).congr_ae_deriv
-        (hd'.coeFn_toLp.mono fun _ hx ↦ congrArg _ hx.symm))
+  · -- The trapezoid is Lipschitz with bounded gradient, so it is represented in `W^{1,∞}`.
+    obtain ⟨w, hw, -⟩ := W1p.exists_value_gradient_ae_eq_of_locallyLipschitzOn (mu := volume)
+      (Omega := ⊤) (p := ∞) hLip (by rwa [hvol])
+      (memLp_top_of_bound (measurable_gradient trapezoid).aestronglyMeasurable 2
+        (ae_of_all _ fun x ↦ by
+          rw [_root_.gradient, LinearIsometryEquiv.norm_map]
+          exact norm_fderiv_le_of_lipschitz ℝ lipschitzWith_trapezoid))
     refine ⟨w, ?_⟩
-    rw [Wkp.value_one, W1p.value_mk]
-    have h₁ : (hu'.toLp trapezoid : ℝ → ℝ) =ᵐ[volume] trapezoid :=
-      (ae_restrict_iff' (TopologicalSpace.Opens.isOpen ⊤).measurableSet).1 hu'.coeFn_toLp |>.mono
-        fun _ hx ↦ hx trivial
-    exact h₁.trans hu.coeFn_toLp.symm
+    rw [Wkp.value_one (p := ∞) (Omega := ⊤) w]
+    exact Filter.EventuallyEq.trans
+      ((ae_restrict_iff' (TopologicalSpace.Opens.isOpen ⊤).measurableSet).1 hw |>.mono
+        fun _ hx ↦ hx trivial) hu.coeFn_toLp.symm
   · -- Its weak derivative `1_{[0, 1]} - 1_{[2, 3]}` has an unbounded Hilbert transform.
     have hweak : HasWeakLineDerivOn volume ⊤ (hu.toLp trapezoid) trapezoidDeriv₂ 1 := by
       refine ((hLip.hasWeakLineDerivOn (u' := trapezoidDeriv)
