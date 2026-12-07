@@ -40,8 +40,8 @@ the level `μ⁻¹(S°)` along which the symplectic cross-section theorem applie
 `Y_p = {x ∈ M | μ(x) ∈ 𝔪_p°, the Kirillov form of μ(x) is nondegenerate on 𝔪_p}`.
 
 * **It contains the fibres over the open star of `p`.** If `μ(x) = B q` for a point `q ∈ t` with
-  `α_i(q) ≠ 0` whenever `α_i(p) ≠ 0`, that is for `q` in every open face of the chamber whose
-  closure contains `p`, then `x ∈ Y_p`
+  `α_i(q) ≠ 0` whenever `α_i(p) ≠ 0`, in particular for every `q` in the open star of `p` (the
+  open faces of the chamber whose closure contains `p`), then `x ∈ Y_p`
   (`TauCeti.SmoothTwoForm.IsMomentMap.mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq`):
   `B q` vanishes on `𝔪_p`
   (`TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator_biSup`), and its Kirillov form is
@@ -161,8 +161,8 @@ variable {ι : Type*} [Finite ι] {B : LinearMap.BilinForm ℝ 𝔤} {t : Submod
 `𝔤 = t + Σ P_i` be a root-plane decomposition for an invariant form `B`, and `s` a set of indices.
 If `μ(x) = B q` for a point `q ∈ t` at which no root of `s` vanishes, then `x` lies in the
 cross-section `{x ∈ kirillovOpens 𝔪_s | μ(x) ∈ 𝔪_s°}` along `𝔪_s = ⨆ i ∈ s, P_i`. For
-`s = {i | α_i(p) ≠ 0}` this is the cross-section at `p`, and `q` ranges over the open star of
-`p`. -/
+`s = {i | α_i(p) ≠ 0}` this is the cross-section at `p`, and `q` ranges over the points of `t` at
+which no root moved by `p` vanishes, which include the open star of `p`. -/
 theorem mem_kirillovOpens_and_apply_mem_dualAnnihilator_of_apply_eq (h : σ.IsMomentMap a μ)
     (hD : IsRootPlaneDecomposition B t α P J) (hB : B.lieInvariant 𝔤) {s : Set ι} {q : t}
     (hq : ∀ i ∈ s, α i q ≠ 0) {x : M} (hx : μ x = B q) :
