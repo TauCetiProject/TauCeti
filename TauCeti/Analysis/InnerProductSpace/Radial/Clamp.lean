@@ -124,6 +124,22 @@ theorem radialClamp_eventuallyEq_id (hb : 0 < b) (hba : b < a) :
   rw [Metric.mem_ball, dist_eq_norm] at hx
   exact radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by linarith))
 
+/-- **A radial clamp onto a sphere from outside is continuous.** For `0 < b < a` the clamp, which
+pulls everything outside the sphere of radius `a` onto it and is the identity inside the ball of
+radius `b`, is continuous everywhere, its center included. -/
+theorem continuous_radialClamp (c : E) (hb : 0 < b) (hba : b < a) :
+    Continuous (radialClamp c a b) := by
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  rcases eq_or_ne x c with rfl | hx
+  · exact continuousAt_id.congr (radialClamp_eventuallyEq_id hb hba).symm
+  · have hn : ‖x - c‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hx)
+    have hs : ContinuousAt (fun y ↦ y - c) x := continuousAt_id.sub continuousAt_const
+    have hg : ContinuousAt (fun r ↦ smoothLowerTruncation a b r / r) ‖x - c‖ :=
+      ((contDiff_smoothLowerTruncation a b (n := 0)).continuous.continuousAt).div
+        continuousAt_id hn
+    simp only [funext (radialClamp_def c a b), radialRescale_apply]
+    exact continuousAt_const.add ((hg.comp (f := fun y ↦ ‖y - c‖) hs.norm).smul hs)
+
 end NormedSpace
 
 /-- **The radial clamp is smooth away from its center.** -/
@@ -133,15 +149,5 @@ theorem contDiffAt_radialClamp {E : Type*} [NormedAddCommGroup E] [InnerProductS
   exact contDiffAt_const.add ((contDiffAt_radialRescale (sub_ne_zero.2 hx)
     (((contDiff_smoothLowerTruncation a b).contDiffAt).div contDiffAt_id hn)).comp x
     (contDiffAt_id.sub contDiffAt_const))
-
-/-- **A radial clamp onto a sphere from outside is continuous.** For `0 < b < a` the clamp, which
-pulls everything outside the sphere of radius `a` onto it and is the identity inside the ball of
-radius `b`, is continuous everywhere, its center included. -/
-theorem continuous_radialClamp {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (c : E)
-    {a b : ℝ} (hb : 0 < b) (hba : b < a) : Continuous (radialClamp c a b) := by
-  refine continuous_iff_continuousAt.2 fun x ↦ ?_
-  rcases eq_or_ne x c with rfl | hx
-  · exact continuousAt_id.congr (radialClamp_eventuallyEq_id hb hba).symm
-  · exact (contDiffAt_radialClamp c a b (n := 0) hx).continuousAt
 
 end TauCeti
