@@ -75,6 +75,37 @@ open Set Function AffineMap Module TauCeti
 
 namespace Polygon
 
+section ProjectionHeights
+variable {V P : Type*} [AddCommGroup V] [Module ℝ V] [AddTorsor V P]
+  {n : ℕ} {poly : Polygon P n} {p₀ : P} {d : V}
+
+/-- Positive parallel-separation witnesses agree for points of a Δ-move triangle projecting
+onto one edge containing neither old endpoint: a positive separation exists on one side iff
+it exists on the other. Points may lie anywhere in the triangle's closed interior, and the
+positive coefficients need not be equal. -/
+theorem IsDeltaMove.exists_pos_smul_eq_vsub_iff {i j : Fin n} {c : P}
+    (h : poly.IsDeltaMove ℝ i c)
+    (ha : poly i ∉ poly.edgeSet ℝ j)
+    (hb : poly (finRotate n i) ∉ poly.edgeSet ℝ j)
+    {x y x' y' : P}
+    (hx : x ∈ h.triangle.closedInterior) (hy : y ∈ h.triangle.closedInterior)
+    (hx' : x' ∈ poly.edgeSet ℝ j) (hy' : y' ∈ poly.edgeSet ℝ j)
+    (hπx : projAlong ℝ p₀ d x = projAlong ℝ p₀ d x')
+    (hπy : projAlong ℝ p₀ d y = projAlong ℝ p₀ d y') :
+    (∃ k : ℝ, 0 < k ∧ k • d = x -ᵥ x') ↔
+      (∃ k : ℝ, 0 < k ∧ k • d = y -ᵥ y') := by
+  constructor
+  · rintro ⟨h₀, hpos, hh₀⟩
+    obtain ⟨h₁, hh₁⟩ := projAlong_eq_projAlong_iff.mp hπy
+    exact ⟨h₁, (h.pos_iff_pos_of_smul_eq_vsub ha hb hx hy hx' hy' hh₀ hh₁).mp hpos, hh₁⟩
+  · rintro ⟨h₁, hpos, hh₁⟩
+    obtain ⟨h₀, hh₀⟩ := projAlong_eq_projAlong_iff.mp hπx
+    exact ⟨h₀,
+      (h.pos_iff_pos_of_smul_eq_vsub ha hb hx hy hx' hy' hh₀ hh₁).mpr hpos, hh₀⟩
+
+end ProjectionHeights
+
+
 section Disjoint
 
 variable {V P : Type*} [AddCommGroup V] [Module ℝ V] [AddTorsor V P] {n : ℕ} [NeZero n]
@@ -951,8 +982,8 @@ end CrossingTimesAux
 correspondence `g` keeps over/under. At the moved crossing, `x` and `y` lie in `D` and `x'` and
 `y'` on edge `j`, which `D` does not meet, so the heights of `x` over `x'` and of `y` over `y'` have
 the same sign (`Affine.Simplex.pos_iff_pos_of_disjoint`); elsewhere `g` is the identity. -/
-private theorem exists_pos_smul_eq_vsub (hd : d ≠ 0) {i j : Fin n} {c : P}
-    (hΔ : poly.IsDeltaMove ℝ i c) (hji : j ≠ i) (ha : poly i ∉ poly.edgeSet ℝ j)
+private theorem exists_pos_smul_eq_vsub {i j : Fin n} {c : P}
+    (hΔ : poly.IsDeltaMove ℝ i c) (ha : poly i ∉ poly.edgeSet ℝ j)
     (ha' : poly (finRotate n i) ∉ poly.edgeSet ℝ j) {g : P → P} {x x' y y' : P}
     (hgx : g x = y) (hgx' : g x' = y')
     (hgoff : ∀ z, projAlong ℝ p₀ d z ≠ projAlong ℝ p₀ d x → g z = z)
@@ -962,17 +993,13 @@ private theorem exists_pos_smul_eq_vsub (hd : d ≠ 0) {i j : Fin n} {c : P}
     (hpair : ∀ z ∈ poly.boundary ℝ, projAlong ℝ p₀ d z = projAlong ℝ p₀ d x → z = x ∨ z = x') :
     ∀ z ∈ poly.doublePoints ℝ (projAlong ℝ p₀ d), ∀ w ∈ poly.doublePoints ℝ (projAlong ℝ p₀ d),
       (∃ c : ℝ, 0 < c ∧ c • d = z -ᵥ w) → ∃ c : ℝ, 0 < c ∧ c • d = g z -ᵥ g w := by
-  have hdisj : ∀ z ∈ hΔ.triangle.closedInterior,
-      z ∉ affineSegment ℝ (poly j) (poly (finRotate n j)) := fun z hz hzj ↦ by
-    rcases hΔ.edgeSet_inter_closedInterior_subset hji ⟨hzj, hz⟩ with rfl | rfl
-    exacts [ha hzj, ha' hzj]
   obtain ⟨h₁, hh₁⟩ := projAlong_eq_projAlong_iff.1 hπy
   have hheight {h₀ : ℝ} (hh₀ : h₀ • d = x -ᵥ x') : 0 < h₀ ↔ 0 < h₁ :=
-    hΔ.triangle.pos_iff_pos_of_disjoint hdisj hxD hyD hx'j hy'j hh₀ hh₁
-  have hh₁0 : h₁ ≠ 0 := by
-    rintro rfl
-    rw [zero_smul, eq_comm, vsub_eq_zero_iff_eq] at hh₁
-    exact hyy' hh₁
+    hΔ.pos_iff_pos_of_smul_eq_vsub ha ha' hxD hyD hx'j hy'j hh₀ hh₁
+  have hsmulne : h₁ • d ≠ 0 := by
+    rw [hh₁, vsub_ne_zero]
+    exact hyy'
+  obtain ⟨hh₁0, hd⟩ := smul_ne_zero_iff.mp hsmulne
   rintro z hz w hw ⟨e, he, hed⟩
   have hπzw : projAlong ℝ p₀ d z = projAlong ℝ p₀ d w := projAlong_eq_projAlong_iff.2 ⟨e, hed⟩
   by_cases hzx : projAlong ℝ p₀ d z = projAlong ℝ p₀ d x
@@ -983,7 +1010,8 @@ private theorem exists_pos_smul_eq_vsub (hd : d ≠ 0) {i j : Fin n} {c : P}
     rcases hpair z (doublePoints_subset_boundary hz) hzx with rfl | rfl <;>
       rcases hpair w (doublePoints_subset_boundary hw) (hπzw ▸ hzx) with rfl | rfl
     · exact (hzw rfl).elim
-    · exact ⟨h₁, (hheight hed).1 he, by rw [hgx, hgx', hh₁]⟩
+    · simpa only [hgx, hgx'] using
+        (hΔ.exists_pos_smul_eq_vsub_iff ha ha' hxD hyD hx'j hy'j hπzw hπy).mp ⟨e, he, hed⟩
     · refine ⟨-h₁, ?_, by rw [hgx, hgx', neg_smul, hh₁, neg_vsub_eq_vsub_rev]⟩
       have : ¬ 0 < h₁ := fun h ↦ by
         have := (hheight (by rw [neg_smul, hed, neg_vsub_eq_vsub_rev] : (-e) • d = _)).2 h
@@ -1126,7 +1154,7 @@ theorem gaussCode_insertVertex_of_crossing (hs : poly.IsSimple ℝ)
     fun z hz ↦ exists_mem_doublePoints_eq hπ hgx hgx' hgo hxDP hx'DP hxx' hπx hxq hN hz
   -- Stage 5: the over/under data and the signs are kept.
   exact gaussCode_eq_of_strictMonoOn b hs hπ b hs' hπ' hφ hct hbp
-    (exists_pos_smul_eq_vsub hd hΔ hji ha ha' hgx hgx' hgoff (hΔ.edgeSet_subset_closedInterior hx)
+    (exists_pos_smul_eq_vsub hΔ ha ha' hgx hgx' hgoff (hΔ.edgeSet_subset_closedInterior hx)
       hyD hx' ⟨s₁, Ioo_subset_Icc_self hs₁, rfl⟩ hyy' hπy hpair)
     (sign_det_eq_of_slide hbpinj hπ b hji hr hs₀ hxx' hπx hτx hτx' hL hφx hdir hdiry)
 
