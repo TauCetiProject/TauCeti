@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
-public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Group.Int.TypeTags
 public import Mathlib.Algebra.Group.Units.Hom
-public import Mathlib.Algebra.Ring.Action.End
-public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.Algebra.SkewPolynomial.Basic
 import TauCeti.Data.Nat.Cast.Basic
 
@@ -365,15 +362,11 @@ section Reversal
 variable {R₁ R₂ : Type*} [Semiring R₁] [Semiring R₂]
   [MulSemiringAction (Multiplicative ℤ) R₁] [MulSemiringAction (Multiplicative ℤ) R₂]
 
-private theorem singleOneRingHom_apply_eq {R G : Type*} [Semiring R] [Monoid G]
-    [MulSemiringAction G R] (r : R) :
-    (singleOneRingHom : R →+* SkewMonoidAlgebra R G) r = single 1 r := rfl
-
 private def laurentReverseHom (e : R₁ ≃+* R₂)
     (he : ∀ r, e (ofAdd (1 : ℤ) • r) = ofAdd (-1 : ℤ) • e r) :
     SkewMonoidAlgebra R₁ (Multiplicative ℤ) →+* SkewMonoidAlgebra R₂ (Multiplicative ℤ) :=
   (singleOneRingHom.comp e.toRingHom).skewLaurentLift (shiftUnit R₂)⁻¹ fun r ↦ by
-    simp only [RingHom.comp_apply, singleOneRingHom_apply_eq, coe_shiftUnit_inv,
+    simp only [RingHom.comp_apply, singleOneRingHom_apply, coe_shiftUnit_inv,
       single_mul_single, one_mul, mul_one, one_smul]
     exact congrArg (single (ofAdd (-1))) (he r)
 
@@ -393,8 +386,8 @@ private theorem laurentReverseHom_comp (e : R₁ ≃+* R₂)
         (laurentReverseHom e he) = RingHom.id _ := by
   apply laurent_ringHom_ext
   · intro r
-    simp [laurentReverseHom, singleOneRingHom_apply_eq]
-  · simp [laurentReverseHom, singleOneRingHom_apply_eq]
+    simp [laurentReverseHom]
+  · simp [laurentReverseHom]
 
 /-- Reversal `j ↦ -j` on skew Laurent operators: an equivalence of coefficient rings intertwining
 `Φ` with `Φ⁻¹` induces a ring isomorphism `R₁[Φ, Φ⁻¹; σ] ≃+* R₂[Φ⁻¹, Φ; σ⁻¹]`. -/
@@ -407,8 +400,8 @@ def laurentReverseEquiv (e : R₁ ≃+* R₂)
   have h2 : fwd.comp bwd = RingHom.id _ := by
     apply laurent_ringHom_ext
     · intro r
-      simp [fwd, bwd, laurentReverseHom, singleOneRingHom_apply_eq]
-    · simp [fwd, bwd, laurentReverseHom, singleOneRingHom_apply_eq]
+      simp [fwd, bwd, laurentReverseHom]
+    · simp [fwd, bwd, laurentReverseHom]
   { toFun := fwd
     invFun := bwd
     left_inv := RingHom.congr_fun h1
@@ -423,10 +416,11 @@ theorem laurentReverseEquiv_single (e : R₁ ≃+* R₂)
     laurentReverseEquiv e he (single n r) = single n⁻¹ (e r) := by
   have hdef : laurentReverseEquiv e he (single n r) = laurentReverseHom e he (single n r) := rfl
   rw [hdef, laurentReverseHom, RingHom.skewLaurentLift_single, RingHom.comp_apply,
-    singleOneRingHom_apply_eq, inv_zpow, ← zpow_neg, coe_shiftUnit_zpow, single_mul_single,
-    one_mul, one_smul, mul_one, ofAdd_neg, ofAdd_toAdd]
-  rfl
+    singleOneRingHom_apply, inv_zpow, ← zpow_neg, coe_shiftUnit_zpow, single_mul_single,
+    one_mul, one_smul, mul_one, ofAdd_neg, ofAdd_toAdd, RingEquiv.toRingHom_eq_coe,
+    RingEquiv.coe_toRingHom]
 
+@[simp↓]
 theorem laurentReverseEquiv_shiftUnit (e : R₁ ≃+* R₂)
     (he : ∀ r, e (ofAdd (1 : ℤ) • r) = ofAdd (-1 : ℤ) • e r) :
     laurentReverseEquiv e he (shiftUnit R₁) = ↑(shiftUnit R₂)⁻¹ := by

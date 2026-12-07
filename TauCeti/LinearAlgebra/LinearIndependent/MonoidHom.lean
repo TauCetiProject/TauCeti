@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.Algebra.GroupWithZero.Regular
+public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 
@@ -53,6 +54,8 @@ difference in a domain is replaced by cancellation of a regular difference.
 
 * `TauCeti.linearIndependent_monoidHom_of_isRegular`: characters separated by regular
   differences are linearly independent over a commutative ring, possibly with zero divisors.
+* `RingEquiv.linearIndependent_pow_of_ne_one`: distinct initial powers of a ring automorphism
+  are linearly independent.
 * `TauCeti.linearIndependent_geometric`: geometric sequences with distinct bases are linearly
   independent, including when one base is zero.
 * `TauCeti.linearIndependent_algebraMap_comp_algHom`: distinct `R₀`-algebra homomorphisms
@@ -203,3 +206,24 @@ theorem finset_eq_of_forall_sum_apply_eq {s t : Finset (G →* M)}
   split_ifs at ha with hs ht ht <;> simp_all
 
 end MonoidHom
+
+namespace RingEquiv
+
+/-- If no positive power up to `r` is the identity, the first `r + 1` powers of the
+automorphism are linearly independent as functions. -/
+theorem linearIndependent_pow_of_ne_one {K : Type*} [CommRing K] [IsDomain K]
+    (σ : K ≃+* K) {r : ℕ} (hord : ∀ k : ℕ, 0 < k → k ≤ r → σ ^ k ≠ 1) :
+    LinearIndependent K (fun j : Fin (r + 1) ↦ ⇑(σ ^ j.val)) := by
+  have hstep {a b : Fin (r + 1)} (hlt : a.val < b.val) (hab : σ ^ a.val = σ ^ b.val) :
+      False := by
+    apply hord (b.val - a.val) (Nat.sub_pos_of_lt hlt) (by omega)
+    rw [pow_sub σ hlt.le, hab, mul_inv_cancel]
+  refine (linearIndependent_monoidHom K K).comp (fun j : Fin (r + 1) ↦
+    (σ ^ j.val).toRingHom.toMonoidHom) fun i j hij ↦ ?_
+  have hpow : σ ^ i.val = σ ^ j.val := RingEquiv.ext fun x ↦ DFunLike.congr_fun hij x
+  rcases lt_trichotomy i.val j.val with hlt | heq | hgt
+  · exact (hstep hlt hpow).elim
+  · exact Fin.ext heq
+  · exact (hstep hgt hpow.symm).elim
+
+end RingEquiv

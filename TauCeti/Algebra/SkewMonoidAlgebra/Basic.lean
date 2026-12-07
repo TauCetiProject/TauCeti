@@ -23,6 +23,11 @@ namespace SkewMonoidAlgebra
 
 variable {k G R : Type*} [Semiring k] [Monoid G] [MulSemiringAction G k] [Semiring R]
 
+/-- The coefficient inclusion sends `r` to the monomial supported at the identity. -/
+@[simp]
+theorem singleOneRingHom_apply (r : k) :
+    (singleOneRingHom : k →+* SkewMonoidAlgebra k G) r = single 1 r := (rfl)
+
 /-- Ring homomorphisms from a skew monoid algebra to any semiring agree if they agree
 on all `single 1 b` and all `single a 1`. -/
 theorem ringHom_ext_of {f g : SkewMonoidAlgebra k G →+* R}

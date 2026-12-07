@@ -29,6 +29,20 @@ theorem coeff_finset_sum {R ι : Type*} [Semiring R] (s : Finset ι) (f : ι →
     ∑ x ∈ s, SkewMonoidAlgebra.coeffAddEquiv (f x) (ofAdd j)
   rw [map_sum, Finsupp.finsetSum_apply]
 
+/-- The coefficient of a sum of monomials indexed by `Fin n` is the corresponding coefficient
+below `n` and zero at all higher degrees. -/
+theorem coeff_sum_monomial_fin {R : Type*} [Semiring R] {n : ℕ} (c : Fin n → R) (k : ℕ) :
+    (∑ j : Fin n, monomial j.val (c j)).coeff k = if hk : k < n then c ⟨k, hk⟩ else 0 := by
+  rw [coeff_finset_sum]
+  split_ifs with hk
+  · rw [Finset.sum_eq_single ⟨k, hk⟩]
+    · simp [coeff_monomial]
+    · intro j _ hj
+      simp [coeff_monomial, Fin.val_ne_of_ne hj]
+    · simp
+  · refine Finset.sum_eq_zero fun j _ ↦ ?_
+    simp [coeff_monomial, (j.isLt.trans_le (Nat.le_of_not_gt hk)).ne]
+
 /-- A skew polynomial with coefficients vanishing from degree `n` onward is the sum of its
 monomials indexed by `Fin n`. -/
 theorem eq_sum_monomial_of_coeff_ge {R : Type*} [Semiring R] {n : ℕ}
@@ -36,16 +50,10 @@ theorem eq_sum_monomial_of_coeff_ge {R : Type*} [Semiring R] {n : ℕ}
     rem = ∑ j : Fin n, monomial j.val (rem.coeff j.val) := by
   apply ext
   intro k
-  rw [coeff_finset_sum]
-  by_cases hk : k < n
-  · rw [Finset.sum_eq_single ⟨k, hk⟩]
-    · simp [coeff_monomial]
-    · intro j _ hj
-      simp [coeff_monomial, Fin.val_ne_of_ne hj]
-    · simp
-  · rw [hrem k (Nat.not_lt.mp hk), Finset.sum_eq_zero]
-    intro j _
-    simp [coeff_monomial, (Nat.lt_of_lt_of_le j.isLt (Nat.not_lt.mp hk)).ne]
+  rw [coeff_sum_monomial_fin]
+  split_ifs with hk
+  · rfl
+  · exact hrem k (Nat.le_of_not_gt hk)
 
 section MonicDiv
 

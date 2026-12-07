@@ -14,8 +14,8 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
-import TauCeti.FieldTheory.Automorphism.Independence
 
 /-!
 # Cyclic vectors for finite-dimensional difference modules
@@ -97,8 +97,8 @@ private theorem frobenius_iterate_smul {K : Type u} [CommRing K] {σ : K →+* K
   induction k generalizing a x with
   | zero => simp
   | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, map_smulₛₗ, pow_succ']
-    rfl
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, map_smulₛₗ,
+      RingHom.coe_pow, RingHom.coe_pow, Function.iterate_succ_apply']
 
 /-- In any minimal linear dependence `Φʳ(v) = ∑_{j < r} dⱼ Φʲ(v)` over an invertible shift `σ`,
 the coefficient `d₀` of `v` is nonzero. -/
@@ -321,16 +321,6 @@ end Helpers
 
 section Existence
 
-private theorem exists_cyclic_rank_one {K : Type u} [Field K] {σ : K ≃+* K}
-    (M : FrobeniusModuleCat (σ : K →+* K)) (hn : finrank K M.carrier ≠ 0) :
-    ∃ v₀ : M.carrier, LinearIndependent K fun _ : Fin 1 ↦ M.frobenius^[0] v₀ := by
-  have hv0 : ∃ v₀ : M.carrier, v₀ ≠ 0 := by
-    by_contra! hall
-    have : Subsingleton M.carrier := ⟨fun x y ↦ (hall x).trans (hall y).symm⟩
-    exact hn finrank_zero_of_subsingleton
-  obtain ⟨v₀, hv₀⟩ := hv0
-  exact ⟨v₀, linearIndependent_unique_iff.mpr hv₀⟩
-
 /-- **Cyclic vector theorem.** A finite-dimensional difference module of rank `n = finrank K M`
 over an automorphism `σ : K ≃+* K` admits a cyclic vector whenever the fixed field `{t | σ t = t}`
 is infinite and `σ ^ k ≠ 1` for all `0 < k < n`. -/
@@ -346,8 +336,9 @@ theorem exists_cyclicVector {K : Type u} [Field K] {σ : K ≃+* K}
       (by rw [h0]; exact linearIndependent_empty_type)⟩
   let S : Finset ℕ := (Finset.range (finrank K M.carrier + 1)).filter
     fun r ↦ ∃ v : M.carrier, LinearIndependent K fun i : Fin r ↦ M.frobenius^[i.val] v
-  have h1mem : 1 ∈ S := (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),
-    by simpa using exists_cyclic_rank_one M h0⟩)
+  obtain ⟨v₀, hv₀⟩ := Module.finrank_pos_iff_exists_ne_zero.mp (Nat.pos_of_ne_zero h0)
+  have h1mem : 1 ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),
+    ⟨v₀, linearIndependent_unique_iff.mpr hv₀⟩⟩
   obtain ⟨r, hr_mem, hr_max⟩ := S.exists_max_image id ⟨1, h1mem⟩
   have hr_pos : 0 < r := Nat.lt_of_lt_of_le Nat.one_pos (hr_max 1 h1mem)
   rcases Finset.mem_filter.mp hr_mem with ⟨hr_le, v, hv⟩
@@ -417,7 +408,10 @@ theorem not_exists_cyclicVector_refl_finTwo {K : Type u} [Field K] :
       MatrixDifferenceSystem.systemMatrix_toFrobeniusModule ⟨2, 1⟩
     have hrepr := M.repr_frobenius (Pi.basisFun K (Fin 2)) x
     rw [hsys, inv_one, Units.val_one, Matrix.one_mulVec] at hrepr
-    simpa [RingEquiv.refl] using hrepr
+    apply (Pi.basisFun K (Fin 2)).ext_elem
+    intro i
+    simp only [RingEquiv.coe_toRingHom, RingEquiv.coe_refl, Function.id_comp] at hrepr
+    exact congrFun hrepr i
   have hfin : finrank K M.carrier = 2 := Module.finrank_fin_fun K
   have heq : M.frobenius^[(⟨0, by omega⟩ : Fin (finrank K M.carrier)).val] v =
       M.frobenius^[(⟨1, by omega⟩ : Fin (finrank K M.carrier)).val] v := by

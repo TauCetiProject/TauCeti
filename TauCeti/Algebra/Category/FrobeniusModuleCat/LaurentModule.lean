@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Reversal
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 public import TauCeti.Algebra.Ring.Action.End
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent
-import Mathlib.Algebra.Module.End
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Difference modules as modules over the skew Laurent operator ring
@@ -31,7 +31,7 @@ Under this equivalence, restriction of scalars along `single 1 : R →+* D` reco
 `R`-module, so the finite, finite projective, and finite free subcategories correspond to modules
 whose restriction to `R` has the corresponding property. Reversing `(M, Φ)` to `(M, Φ⁻¹)`
 over `(R, σ⁻¹)` corresponds to the reversal `j ↦ -j` on skew Laurent operators
-(`TauCeti.FrobeniusModuleCat.toSkewLaurentEnd_reverse` and
+(`TauCeti.FrobeniusModuleCat.toSkewLaurentModule_reverse_smul` and
 `SkewMonoidAlgebra.laurentReverseEquiv`).
 
 ## Main definitions
@@ -43,8 +43,6 @@ over `(R, σ⁻¹)` corresponds to the reversal `j ↦ -j` on skew Laurent opera
 * `TauCeti.FrobeniusModuleCat.ofSkewLaurentModule`: quasi-inverse functor.
 * `TauCeti.FrobeniusModuleCat.equivalenceSkewLaurentModule`: equivalence of categories between
   difference modules and left `D`-modules.
-* `TauCeti.FrobeniusModuleCat.toSkewLaurentEnd`: action of skew Laurent operators as additive
-  endomorphisms of `M.carrier`.
 * `TauCeti.FrobeniusModuleCat.toSkewLaurentModuleCompRestrictScalarsIso`: restricting a `D`-module
   to `R` recovers the forgetful functor.
 
@@ -56,7 +54,7 @@ over `(R, σ⁻¹)` corresponds to the reversal `j ↦ -j` on skew Laurent opera
   `TauCeti.FrobeniusModuleCat.isFiniteProjective_iff_restrictScalars`, and
   `TauCeti.FrobeniusModuleCat.isFiniteFree_iff_restrictScalars`: finiteness, projectivity, and
   freeness are detected by restriction to `R`.
-* `TauCeti.FrobeniusModuleCat.toSkewLaurentEnd_reverse`: reversal of difference modules
+* `TauCeti.FrobeniusModuleCat.toSkewLaurentModule_reverse_smul`: reversal of difference modules
   corresponds to `SkewMonoidAlgebra.laurentReverseEquiv`.
 
 ## References
@@ -104,7 +102,9 @@ theorem zpowersDistribMulAction_smul (M : FrobeniusModuleCat (σ : R →+* R))
       ((frobeniusEndUnit σ M ^ j : (AddMonoid.End M.carrier)ˣ) : AddMonoid.End M.carrier) m :=
   (rfl)
 
-private theorem zpowersDistribMulAction_one (M : FrobeniusModuleCat (σ : R →+* R))
+/-- The generator of the integer-power action acts by Frobenius. -/
+@[simp]
+theorem zpowersDistribMulAction_one (M : FrobeniusModuleCat (σ : R →+* R))
     (m : M.carrier) :
     letI := zpowersDistribMulAction σ M
     (ofAdd (1 : ℤ) : Multiplicative ℤ) • m = M.frobenius m := by
@@ -113,16 +113,20 @@ private theorem zpowersDistribMulAction_one (M : FrobeniusModuleCat (σ : R →+
   -- The underlying additive endomorphism is the corresponding semilinear operator.
   exact M.frobeniusEquiv_apply m
 
-private theorem zpowersDistribMulAction_neg_one (M : FrobeniusModuleCat (σ : R →+* R))
+/-- The inverse generator acts by inverse Frobenius. -/
+@[simp]
+theorem zpowersDistribMulAction_neg_one (M : FrobeniusModuleCat (σ : R →+* R))
     (m : M.carrier) :
     letI := zpowersDistribMulAction σ M
-    (ofAdd (-1 : ℤ) : Multiplicative ℤ) • m = M.frobeniusEquiv.symm m := by
+    (ofAdd (1 : ℤ) : Multiplicative ℤ)⁻¹ • m = M.frobeniusEquiv.symm m := by
   let := zpowersDistribMulAction σ M
-  rw [zpowersDistribMulAction_smul, zpow_neg_one]
+  rw [← ofAdd_neg, zpowersDistribMulAction_smul, zpow_neg_one]
   -- The underlying additive endomorphism is the corresponding semilinear operator.
   rfl
 
-private theorem zpowersDistribMulAction_natCast (M : FrobeniusModuleCat (σ : R →+* R))
+/-- Nonnegative powers of the generator act by iterates of Frobenius. -/
+@[simp]
+theorem zpowersDistribMulAction_natCast (M : FrobeniusModuleCat (σ : R →+* R))
     (n : ℕ) (m : M.carrier) :
     letI := zpowersDistribMulAction σ M
     (ofAdd (n : ℤ) : Multiplicative ℤ) • m = M.frobenius^[n] m := by
@@ -134,7 +138,9 @@ private theorem zpowersDistribMulAction_natCast (M : FrobeniusModuleCat (σ : R 
     rw [Nat.cast_succ, add_comm (n : ℤ) 1, ofAdd_add, mul_smul, zpowersDistribMulAction_one, ih,
       Function.iterate_succ_apply']
 
-private theorem frobeniusEndUnit_zpow_apply (M : FrobeniusModuleCat (σ : R →+* R))
+/-- Powers of the additive Frobenius unit act by powers of the underlying permutation. -/
+@[simp]
+theorem frobeniusEndUnit_zpow_apply (M : FrobeniusModuleCat (σ : R →+* R))
     (j : ℤ) (m : M.carrier) :
     ((frobeniusEndUnit σ M ^ j : (AddMonoid.End M.carrier)ˣ) : AddMonoid.End M.carrier) m =
       (M.frobeniusEquiv.toEquiv ^ j) m := by
@@ -153,11 +159,6 @@ section Equivalence
 
 variable {R : Type u} [CommRing R] (σ : R ≃+* R) [MulSemiringAction (Multiplicative ℤ) R]
 
-private theorem hσ_symm (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r) (r : R) :
-    (ofAdd (-1 : ℤ) : Multiplicative ℤ) • r = σ.symm r := by
-  apply σ.injective
-  rw [σ.apply_symm_apply, ← hσ, smul_smul, ← ofAdd_add, add_neg_cancel, ofAdd_zero, one_smul]
-
 /-- The integer-power action of `M.frobenius` distributes over scalar multiplication on `M`. -/
 theorem zpowersSMulDistribClass
     (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
@@ -166,21 +167,16 @@ theorem zpowersSMulDistribClass
     SMulDistribClass (Multiplicative ℤ) R M.carrier := by
   let := zpowersDistribMulAction σ M
   refine ⟨fun g a m ↦ ?_⟩
-  obtain ⟨n, rfl⟩ := ofAdd.surjective g
-  induction n using Int.induction_on generalizing a m with
-  | zero => simp
-  | succ k ih =>
-    rw [add_comm (k : ℤ) 1, ofAdd_add, mul_smul, zpowersDistribMulAction_one, ih,
-      map_smulₛₗ, RingEquiv.coe_toRingHom, ← hσ _, ← zpowersDistribMulAction_one σ M,
-      ← mul_smul]
-    congr 1
-    rw [mul_smul]
-  | pred k ih =>
-    rw [sub_eq_add_neg, add_comm (-(k : ℤ)) (-1), ofAdd_add, mul_smul,
-      zpowersDistribMulAction_neg_one, ih, map_smulₛₗ, RingEquiv.coe_toRingHom,
-      ← hσ_symm σ hσ _, ← zpowersDistribMulAction_neg_one σ M, ← mul_smul]
-    congr 1
-    rw [mul_smul]
+  have h (x : R × M.carrier) :
+      (ofAdd (1 : ℤ) • x).1 • (ofAdd (1 : ℤ) • x).2 =
+        ofAdd (1 : ℤ) • (x.1 • x.2) := by
+    change (ofAdd (1 : ℤ) • x.1) • (ofAdd (1 : ℤ) • x.2) =
+      ofAdd (1 : ℤ) • (x.1 • x.2)
+    rw [hσ, zpowersDistribMulAction_one, zpowersDistribMulAction_one, map_smulₛₗ,
+      RingEquiv.coe_toRingHom]
+  have hpow := TauCeti.apply_zpow_smul (f := fun x : R × M.carrier ↦ x.1 • x.2) h g.toAdd (a, m)
+  simp only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd] at hpow
+  exact hpow.symm
 
 -- Exposed so that `toEquivariantModuleObj σ hσ M` has underlying type `M.carrier` definitionally.
 /-- View a difference module over `(R, σ)` as a `Multiplicative ℤ`-equivariant `R`-module
@@ -198,35 +194,17 @@ theorem toEquivariantModule_comm
     (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     {M N : FrobeniusModuleCat (σ : R →+* R)} (f : M ⟶ N)
     (g : Multiplicative ℤ) (m : toEquivariantModuleObj σ hσ M) :
-    let fm : toEquivariantModuleObj σ hσ N := f.hom.f.hom m
-    f.hom.f.hom (g • m) = g • fm := by
-  intro fm
-  obtain ⟨n, rfl⟩ := ofAdd.surjective g
-  induction n using Int.induction_on generalizing m with
-  | zero =>
-    -- The identity group element is expressed via its multiplicative integer tag.
-    change f.hom.f.hom ((1 : Multiplicative ℤ) • m) = (1 : Multiplicative ℤ) • fm
-    rw [one_smul, one_smul]
-  | succ k ih =>
-    rw [add_comm (k : ℤ) 1, ofAdd_add, mul_smul, mul_smul]
-    have h1M (x : toEquivariantModuleObj σ hσ M) :
-        (ofAdd (1 : ℤ) : Multiplicative ℤ) • x = M.frobenius x :=
-      zpowersDistribMulAction_one σ M x
-    have h1N (x : toEquivariantModuleObj σ hσ N) :
-        (ofAdd (1 : ℤ) : Multiplicative ℤ) • x = N.frobenius x :=
-      zpowersDistribMulAction_one σ N x
-    rw [h1M, h1N]
-    exact (map_frobenius f _).trans (congrArg N.frobenius (ih m))
-  | pred k ih =>
-    rw [sub_eq_add_neg, add_comm (-(k : ℤ)) (-1), ofAdd_add, mul_smul, mul_smul]
-    have h1M (x : toEquivariantModuleObj σ hσ M) :
-        (ofAdd (-1 : ℤ) : Multiplicative ℤ) • x = M.frobeniusEquiv.symm x :=
-      zpowersDistribMulAction_neg_one σ M x
-    have h1N (x : toEquivariantModuleObj σ hσ N) :
-        (ofAdd (-1 : ℤ) : Multiplicative ℤ) • x = N.frobeniusEquiv.symm x :=
-      zpowersDistribMulAction_neg_one σ N x
-    rw [h1M, h1N]
-    exact (map_frobeniusEquiv_symm f _).trans (congrArg N.frobeniusEquiv.symm (ih m))
+    f.hom.f.hom (g • m) =
+      g • (show toEquivariantModuleObj σ hσ N from f.hom.f.hom m) := by
+  let F : toEquivariantModuleObj σ hσ M → toEquivariantModuleObj σ hσ N :=
+    fun x ↦ f.hom.f.hom x
+  have h (x : toEquivariantModuleObj σ hσ M) :
+      F (ofAdd (1 : ℤ) • x) = ofAdd (1 : ℤ) • F x :=
+    (congrArg f.hom.f.hom (zpowersDistribMulAction_one σ M x)).trans
+      ((map_frobenius f x).trans (zpowersDistribMulAction_one σ N _).symm)
+  have hpow := TauCeti.apply_zpow_smul h g.toAdd m
+  simp only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd] at hpow
+  exact hpow
 
 -- Exposed so that `(toEquivariantModule σ hσ).obj M` has underlying type `M.carrier`.
 /-- The functor from difference modules over `(R, σ)` to `Multiplicative ℤ`-equivariant
@@ -251,7 +229,6 @@ theorem toEquivariantModule_map_hom
     ((toEquivariantModule σ hσ).map f).hom = f.hom.f.hom := (rfl)
 
 /-- The `σ`-semilinear equivalence on an equivariant module given by `ofAdd 1 • ·`. -/
-@[expose]
 def ofEquivariantSemilinearEquiv
     (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) :
@@ -266,8 +243,21 @@ def ofEquivariantSemilinearEquiv
     rw [smul_smul, ← ofAdd_add, add_neg_cancel, ofAdd_zero, one_smul]
   map_add' _ _ := smul_add _ _ _
   map_smul' r m := by
-    rw [smul_distrib_smul, hσ]
-    rfl
+    rw [smul_distrib_smul, hσ, RingEquiv.coe_toRingHom]
+
+/-- The semilinear equivalence of an equivariant module acts by the shift. -/
+@[simp]
+theorem ofEquivariantSemilinearEquiv_apply
+    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
+    (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) (x : X) :
+    ofEquivariantSemilinearEquiv σ hσ X x = ofAdd (1 : ℤ) • x := (rfl)
+
+/-- The inverse semilinear equivalence of an equivariant module acts by the inverse shift. -/
+@[simp]
+theorem ofEquivariantSemilinearEquiv_symm_apply
+    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
+    (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) (x : X) :
+    (ofEquivariantSemilinearEquiv σ hσ X).symm x = ofAdd (-1 : ℤ) • x := (rfl)
 
 -- Exposed so that `(ofEquivariantModuleObj σ hσ X).carrier` is `ModuleCat.of R X`.
 /-- View a `Multiplicative ℤ`-equivariant `R`-module as a difference module over `(R, σ)`. -/
@@ -278,6 +268,26 @@ def ofEquivariantModuleObj (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative �
   have := ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_toLinearMap
     (M := ModuleCat.of R X) (N := ModuleCat.of R X) σ (ofEquivariantSemilinearEquiv σ hσ X)
   ofFrobenius (ModuleCat.of R X) (ofEquivariantSemilinearEquiv σ hσ X).toLinearMap
+
+/-- The Frobenius of the reconstructed difference module is the action of the shift. -/
+@[simp]
+theorem frobenius_ofEquivariantModuleObj
+    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
+    (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) (x : X) :
+    (ofEquivariantModuleObj σ hσ X).frobenius x = ofAdd (1 : ℤ) • x := by
+  dsimp only [ofEquivariantModuleObj]
+  rw [frobenius_ofFrobenius]
+  exact ofEquivariantSemilinearEquiv_apply σ hσ X x
+
+/-- The inverse Frobenius of the reconstructed module is the action of the inverse shift. -/
+@[simp]
+theorem frobeniusEquiv_symm_ofEquivariantModuleObj
+    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
+    (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) (x : X) :
+    (ofEquivariantModuleObj σ hσ X).frobeniusEquiv.symm x = ofAdd (-1 : ℤ) • x := by
+  dsimp only [ofEquivariantModuleObj]
+  rw [frobeniusEquiv_ofFrobenius]
+  exact ofEquivariantSemilinearEquiv_symm_apply σ hσ X x
 
 -- Exposed so that `((ofEquivariantModule σ hσ).obj X).carrier` is `ModuleCat.of R X`.
 /-- The functor from `Multiplicative ℤ`-equivariant `R`-modules to difference modules over
@@ -291,9 +301,9 @@ def ofEquivariantModule (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ)
       (map_comp_linearization_hom_iff (σ := (σ : R →+* R))
         (M := ofEquivariantModuleObj σ hσ X)
         (N := ofEquivariantModuleObj σ hσ Y) (ModuleCat.ofHom f.hom)).mpr fun m ↦ by
-        dsimp only [ofEquivariantModuleObj]
-        rw [frobenius_ofFrobenius, frobenius_ofFrobenius]
-        exact f.comm (ofAdd (1 : ℤ)) m⟩
+        exact (congrArg f.hom (frobenius_ofEquivariantModuleObj σ hσ X m)).trans
+          ((f.comm (ofAdd (1 : ℤ)) m).trans
+            (frobenius_ofEquivariantModuleObj σ hσ Y (f.hom m)).symm)⟩
   map_id _ := hom_ext (rfl)
   map_comp _ _ := hom_ext (rfl)
 
@@ -319,12 +329,10 @@ private def equivEquivUnitIso (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicativ
               map_add' _ _ := rfl
               map_smul' _ _ := rfl }
           h := (map_comp_linearization_hom_iff _).mpr fun m ↦ by
-            -- Unfold `ofEquivariantModuleObj` so `frobenius_ofFrobenius` exposes `ofAdd 1 • ·`.
             change M.frobenius m =
               (ofEquivariantModuleObj σ hσ (toEquivariantModuleObj σ hσ M)).frobenius m
-            dsimp only [ofEquivariantModuleObj]
-            rw [frobenius_ofFrobenius]
-            exact (zpowersDistribMulAction_one σ M m).symm }
+            exact ((frobenius_ofEquivariantModuleObj σ hσ (toEquivariantModuleObj σ hσ M) m).trans
+              (zpowersDistribMulAction_one σ M m)).symm }
       inv :=
         { f := ModuleCat.ofHom
             (X := ((ofEquivariantModule σ hσ).obj ((toEquivariantModule σ hσ).obj M)).carrier)
@@ -337,9 +345,8 @@ private def equivEquivUnitIso (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicativ
             -- Express the inverse comparison using the reconstructed Frobenius on the same carrier.
             change (ofEquivariantModuleObj σ hσ (toEquivariantModuleObj σ hσ M)).frobenius m =
               M.frobenius m
-            dsimp only [ofEquivariantModuleObj]
-            rw [frobenius_ofFrobenius]
-            exact zpowersDistribMulAction_one σ M m }
+            exact (frobenius_ofEquivariantModuleObj σ hσ (toEquivariantModuleObj σ hσ M) m).trans
+              (zpowersDistribMulAction_one σ M m) }
       hom_inv_id := rfl
       inv_hom_id := rfl }
 
@@ -350,36 +357,14 @@ private theorem equivEquivCounit_smul
     let xY : toEquivariantModuleObj σ hσ (ofEquivariantModuleObj σ hσ X) := x
     (g • xY : X) = g • x := by
   intro xY
-  obtain ⟨n, rfl⟩ := ofAdd.surjective g
-  induction n using Int.induction_on with
-  | zero =>
-    rw [ofAdd_zero]
-    exact (one_smul (Multiplicative ℤ) xY).trans (one_smul (Multiplicative ℤ) x).symm
-  | succ k ih =>
-    rw [add_comm (k : ℤ) 1, ofAdd_add, mul_smul, mul_smul]
-    let y : X := (ofAdd (k : ℤ) : Multiplicative ℤ) • xY
-    have h1 : (ofAdd (1 : ℤ) : Multiplicative ℤ) • ((ofAdd (k : ℤ) : Multiplicative ℤ) • xY) =
-        (ofEquivariantModuleObj σ hσ X).frobenius y :=
-      zpowersDistribMulAction_one σ (ofEquivariantModuleObj σ hσ X) _
-    have h2 : (ofEquivariantModuleObj σ hσ X).frobenius y =
-        (ofAdd (1 : ℤ) : Multiplicative ℤ) • y := by
-      dsimp only [ofEquivariantModuleObj]
-      rw [frobenius_ofFrobenius]
-      rfl
-    exact h1.trans (h2.trans (congrArg ((ofAdd (1 : ℤ) : Multiplicative ℤ) • ·) ih))
-  | pred k ih =>
-    rw [sub_eq_add_neg, add_comm (-(k : ℤ)) (-1), ofAdd_add, mul_smul, mul_smul]
-    let y : X := (ofAdd (-(k : ℤ)) : Multiplicative ℤ) • xY
-    have h1 : (ofAdd (-1 : ℤ) : Multiplicative ℤ) •
-          ((ofAdd (-(k : ℤ)) : Multiplicative ℤ) • xY) =
-        (ofEquivariantModuleObj σ hσ X).frobeniusEquiv.symm y :=
-      zpowersDistribMulAction_neg_one σ (ofEquivariantModuleObj σ hσ X) _
-    have h2 : (ofEquivariantModuleObj σ hσ X).frobeniusEquiv.symm y =
-        (ofAdd (-1 : ℤ) : Multiplicative ℤ) • y := by
-      dsimp only [ofEquivariantModuleObj]
-      rw [frobeniusEquiv_ofFrobenius]
-      rfl
-    exact h1.trans (h2.trans (congrArg ((ofAdd (-1 : ℤ) : Multiplicative ℤ) • ·) ih))
+  let f : toEquivariantModuleObj σ hσ (ofEquivariantModuleObj σ hσ X) → X := fun y ↦ y
+  have h (y : toEquivariantModuleObj σ hσ (ofEquivariantModuleObj σ hσ X)) :
+      f (ofAdd (1 : ℤ) • y) = ofAdd (1 : ℤ) • f y :=
+    (zpowersDistribMulAction_one σ (ofEquivariantModuleObj σ hσ X) y).trans
+      (frobenius_ofEquivariantModuleObj σ hσ X y)
+  have hpow := TauCeti.apply_zpow_smul h g.toAdd xY
+  simp only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd] at hpow
+  exact hpow
 
 private def equivEquivCounitIso (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) :
@@ -439,16 +424,16 @@ theorem equivalenceSkewLaurentModule_functor
     (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r) :
     (equivalenceSkewLaurentModule σ hσ).functor = toSkewLaurentModule σ hσ := by
   rw [equivalenceSkewLaurentModule, Equivalence.trans_functor,
-    EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_functor]
-  rfl
+    EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_functor,
+    equivalenceEquivariantModule, toSkewLaurentModule]
 
 @[simp]
 theorem equivalenceSkewLaurentModule_inverse
     (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r) :
     (equivalenceSkewLaurentModule σ hσ).inverse = ofSkewLaurentModule σ hσ := by
   rw [equivalenceSkewLaurentModule, Equivalence.trans_inverse,
-    EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_inverse]
-  rfl
+    EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_inverse,
+    equivalenceEquivariantModule, ofSkewLaurentModule]
 
 instance (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r) :
     (toEquivariantModule σ hσ).IsEquivalence :=
@@ -514,6 +499,7 @@ theorem toSkewLaurentModule_shiftUnit_inv_smul
     (↑(shiftUnit R)⁻¹ : SkewMonoidAlgebra R (Multiplicative ℤ)) • m =
       M.frobeniusEquiv.symm m := by
   rw [coe_shiftUnit_inv, toSkewLaurentModule_single_smul, one_smul, zpow_neg_one]
+  -- Inversion of the underlying permutation is the inverse semilinear equivalence on elements.
   rfl
 
 /-- Included skew polynomials act by iterates of `M.frobenius`. -/
@@ -561,7 +547,9 @@ theorem toSkewLaurentModule_single_one_smul
     (single 1 a : SkewMonoidAlgebra R (Multiplicative ℤ)) • m =
       (toSkewLaurentModuleRestrictScalarsEquiv σ hσ M).symm
         (a • toSkewLaurentModuleRestrictScalarsEquiv σ hσ M m) := by
-  rw [← ofAdd_zero, ← Nat.cast_zero, toSkewLaurentModule_single_natCast_smul]
+  rw [← ofAdd_zero, ← Nat.cast_zero, toSkewLaurentModule_single_natCast_smul,
+    Function.iterate_zero]
+  -- The restriction equivalence and its inverse are the identity on the common carrier.
   rfl
 
 /-- Restricting a `R[Φ, Φ⁻¹; σ]`-module along `single 1 : R →+* R[Φ, Φ⁻¹; σ]` recovers the
@@ -639,27 +627,6 @@ theorem isFiniteFree_iff_restrictScalars
 
 end Subcategories
 
-section Endomorphism
-
-variable {R : Type u} [CommRing R] (σ : R ≃+* R) [MulSemiringAction (Multiplicative ℤ) R]
-
-/-- The representation of `R[Φ, Φ⁻¹; σ]` as additive endomorphisms of `M.carrier`. -/
-def toSkewLaurentEnd
-    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
-    (M : FrobeniusModuleCat (σ : R →+* R)) :
-    SkewMonoidAlgebra R (Multiplicative ℤ) →+* AddMonoid.End M.carrier :=
-  Module.toAddMonoidEnd _ ((toSkewLaurentModule σ hσ).obj M)
-
-@[simp]
-theorem toSkewLaurentEnd_apply
-    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
-    (M : FrobeniusModuleCat (σ : R →+* R))
-    (d : SkewMonoidAlgebra R (Multiplicative ℤ))
-    (m : (toSkewLaurentModule σ hσ).obj M) :
-    toSkewLaurentEnd σ hσ M d m = d • m := (rfl)
-
-end Endomorphism
-
 section Reversal
 
 variable {R : Type u} [CommRing R] (σ : R ≃+* R)
@@ -677,75 +644,57 @@ private theorem zpow_equiv_symm_apply {α : Type*} (e : Equiv.Perm α) (j : ℤ)
   have h : (e⁻¹ ^ (-j) : Equiv.Perm α) = e ^ j := by rw [zpow_neg, inv_zpow, inv_inv]
   exact congrArg (fun p : Equiv.Perm α ↦ p x) h
 
-private theorem toSkewLaurentEnd_reverse_single (M : FrobeniusModuleCat (σ : R →+* R))
-    (n : Multiplicative ℤ) (r : R) :
+/-- Reversing a difference module and its Laurent operator leaves the operator's action on
+the common carrier unchanged. -/
+theorem toSkewLaurentModule_reverse_smul (M : FrobeniusModuleCat (σ : R →+* R))
+    (d : SkewMonoidAlgebra R (Multiplicative ℤ)) (m : M.carrier) :
     let instFwd := σ.zpowersMulSemiringAction
     let instRev := σ.symm.zpowersMulSemiringAction
     let e := @SkewMonoidAlgebra.laurentReverseEquiv R R _ _ instFwd instRev (RingEquiv.refl R)
       (zpowersMulSemiringAction_one_eq_symm_neg_one σ)
-    (@toSkewLaurentEnd R _ σ.symm instRev
-      σ.symm.zpowersMulSemiringAction_smul_one ((reverse σ).obj M)) (e (single n r)) =
-      @toSkewLaurentEnd R _ σ instFwd σ.zpowersMulSemiringAction_smul_one M (single n r) := by
-  let instFwd := σ.zpowersMulSemiringAction
-  let instRev := σ.symm.zpowersMulSemiringAction
-  let e := @SkewMonoidAlgebra.laurentReverseEquiv R R _ _ instFwd instRev (RingEquiv.refl R)
-    (zpowersMulSemiringAction_one_eq_symm_neg_one σ)
-  ext m
-  have he : e (single n r) = single n⁻¹ r :=
-    @SkewMonoidAlgebra.laurentReverseEquiv_single R R _ _ instFwd instRev
-      (RingEquiv.refl R) (zpowersMulSemiringAction_one_eq_symm_neg_one σ) n r
-  -- Fix both action instances explicitly before rewriting the Laurent monomial under reversal.
-  change (@toSkewLaurentEnd R _ σ.symm instRev
-    σ.symm.zpowersMulSemiringAction_smul_one ((reverse σ).obj M)) (e (single n r)) m =
-    (@toSkewLaurentEnd R _ σ instFwd σ.zpowersMulSemiringAction_smul_one M) (single n r) m
-  rw [he]
-  obtain ⟨j, rfl⟩ := ofAdd.surjective n
-  rw [← ofAdd_neg]
-  let mRev : (@toSkewLaurentModule R _ σ.symm instRev
-    σ.symm.zpowersMulSemiringAction_smul_one).obj ((reverse σ).obj M) := m
-  let mFwd : (@toSkewLaurentModule R _ σ instFwd
-    σ.zpowersMulSemiringAction_smul_one).obj M := m
-  rw [@toSkewLaurentEnd_apply R _ σ.symm instRev _ ((reverse σ).obj M)
-      (single (ofAdd (-j)) r) mRev,
-    @toSkewLaurentEnd_apply R _ σ instFwd _ M (single (ofAdd j) r) mFwd,
-    @toSkewLaurentModule_single_smul R _ σ.symm instRev _ ((reverse σ).obj M) (-j) r mRev,
-    @toSkewLaurentModule_single_smul R _ σ instFwd _ M j r mFwd]
-  have heq : ((reverse σ).obj M).frobeniusEquiv.toEquiv = M.frobeniusEquiv.toEquiv.symm := by
-    ext x
-    exact DFunLike.congr_fun (reverse_frobeniusEquiv M) x
-  rw [heq]
-  exact congrArg (r • ·) (zpow_equiv_symm_apply M.frobeniusEquiv.toEquiv j m)
-
-/-- Reversing a difference module `(M, Φ)` to `(M, Φ⁻¹)` corresponds to the reversal
-automorphism `SkewMonoidAlgebra.laurentReverseEquiv` sending `Φ` to `Φ⁻¹`. -/
-theorem toSkewLaurentEnd_reverse (M : FrobeniusModuleCat (σ : R →+* R))
-    (d : SkewMonoidAlgebra R (Multiplicative ℤ)) :
-    (@toSkewLaurentEnd R _ σ.symm σ.symm.zpowersMulSemiringAction
-      σ.symm.zpowersMulSemiringAction_smul_one ((reverse σ).obj M))
-      ((@SkewMonoidAlgebra.laurentReverseEquiv R R _ _ σ.zpowersMulSemiringAction
-        σ.symm.zpowersMulSemiringAction (RingEquiv.refl R)
-        (zpowersMulSemiringAction_one_eq_symm_neg_one σ)) d) =
-      @toSkewLaurentEnd R _ σ σ.zpowersMulSemiringAction
-        σ.zpowersMulSemiringAction_smul_one M d := by
-  let instFwd := σ.zpowersMulSemiringAction
-  let instRev := σ.symm.zpowersMulSemiringAction
-  let e := @SkewMonoidAlgebra.laurentReverseEquiv R R _ _ instFwd instRev (RingEquiv.refl R)
-    (zpowersMulSemiringAction_one_eq_symm_neg_one σ)
-  let fRev := @toSkewLaurentEnd R _ σ.symm instRev
-    σ.symm.zpowersMulSemiringAction_smul_one ((reverse σ).obj M)
-  let fFwd := @toSkewLaurentEnd R _ σ instFwd σ.zpowersMulSemiringAction_smul_one M
+    let X := (@toSkewLaurentModule R _ σ instFwd σ.zpowersMulSemiringAction_smul_one).obj M
+    let Y := (@toSkewLaurentModule R _ σ.symm instRev
+      σ.symm.zpowersMulSemiringAction_smul_one).obj ((reverse σ).obj M)
+    let actFwd : SkewMonoidAlgebra R (Multiplicative ℤ) → M.carrier := fun x ↦
+      letI := instFwd; (x • (show X from m) : X)
+    let actRev : SkewMonoidAlgebra R (Multiplicative ℤ) → M.carrier := fun x ↦
+      letI := instRev; (x • (show Y from m) : Y)
+    actRev (e d) = actFwd d := by
+  intro instFwd instRev e X Y actFwd actRev
   induction d using SkewMonoidAlgebra.induction_on with
   | zero =>
-    -- The forward and reversed representations have the same carrier and zero endomorphism.
-    change fRev (e 0) = fFwd 0
-    rw [map_zero e, map_zero fRev, map_zero fFwd]
-    rfl
+    rw [map_zero e]
+    have hRev : actRev 0 = 0 := by
+      let := instRev
+      exact zero_smul (SkewMonoidAlgebra R (Multiplicative ℤ)) (show Y from m)
+    have hFwd : actFwd 0 = 0 := by
+      let := instFwd
+      exact zero_smul (SkewMonoidAlgebra R (Multiplicative ℤ)) (show X from m)
+    exact hRev.trans hFwd.symm
   | add d₁ d₂ h₁ h₂ =>
-    -- Keep the two action instances fixed while distributing through the ring homomorphisms.
-    change fRev (e (d₁ + d₂)) = fFwd (d₁ + d₂)
-    rw [map_add e, map_add fRev, map_add fFwd, h₁, h₂]
-    rfl
-  | single n r => exact toSkewLaurentEnd_reverse_single σ M n r
+    rw [map_add e]
+    have hRev : actRev (e d₁ + e d₂) = actRev (e d₁) + actRev (e d₂) := by
+      let := instRev
+      exact add_smul (e d₁) (e d₂) (show Y from m)
+    have hFwd : actFwd (d₁ + d₂) = actFwd d₁ + actFwd d₂ := by
+      let := instFwd
+      exact add_smul d₁ d₂ (show X from m)
+    exact hRev.trans ((congrArg₂ (· + ·) h₁ h₂).trans hFwd.symm)
+  | single n r =>
+    obtain ⟨j, rfl⟩ := ofAdd.surjective n
+    have he : e (single (ofAdd j) r) = single (ofAdd (-j)) r :=
+      (@SkewMonoidAlgebra.laurentReverseEquiv_single R R _ _ instFwd instRev
+        (RingEquiv.refl R) (zpowersMulSemiringAction_one_eq_symm_neg_one σ) (ofAdd j) r).trans
+          (congrArg (single · r) (ofAdd_neg j).symm)
+    have hrev : ((reverse σ).obj M).frobeniusEquiv.toEquiv = M.frobeniusEquiv.toEquiv.symm :=
+      congrArg LinearEquiv.toEquiv (reverse_frobeniusEquiv M)
+    have hRev : actRev (single (ofAdd (-j)) r) =
+        r • (((reverse σ).obj M).frobeniusEquiv.toEquiv ^ (-j)) m :=
+      @toSkewLaurentModule_single_smul R _ σ.symm instRev _ ((reverse σ).obj M) (-j) r m
+    have hFwd : actFwd (single (ofAdd j) r) = r • (M.frobeniusEquiv.toEquiv ^ j) m :=
+      @toSkewLaurentModule_single_smul R _ σ instFwd _ M j r m
+    rw [he, hRev, hFwd, hrev]
+    exact congrArg (r • ·) (zpow_equiv_symm_apply M.frobeniusEquiv.toEquiv j m)
 
 end Reversal
 
