@@ -77,6 +77,9 @@ finite-dimensional Lyapunov–Schmidt reduction.
   the normalized generator of `A`.
 * `TauCeti.bijective_of_bijective_reduction`: an operator with a bijective reduction to an
   endomorphism is bijective.
+* `TauCeti.isInvertible_prod_coprod_of_bijective_parameterToCoker`: stabilizing directions
+  mapping bijectively onto the cokernel, together with a projection onto the kernel, give a kernel
+  chart.
 * `TauCeti.IsDetLineCoherentOn.exists_eventually_sign_detLineEquivOfBijective_eq`: near `x₀`, a
   continuous orientation has, at bijective members, the sign of the determinant of any reduction,
   up to a fixed sign.
@@ -474,6 +477,35 @@ theorem bijective_of_bijective_reduction {T₀ : E →L[ℝ] F} {σ : V →L[ℝ
     rw [hw₁, map_neg] at h₁
     rw [← h₁]
     abel
+
+omit [FiniteDimensional ℝ V] in
+/-- **Kernel charts from a bijective crossing map.** If `σ : V →L[ℝ] F` induces a bijection
+`V → F ⧸ range T₀` and `r : E →L[ℝ] ker T₀` is a projection onto the kernel, then `σ` and `r` give
+a kernel chart of `T₀`: `(e, w) ↦ (T₀ e + σ w, r e)` is invertible. -/
+theorem isInvertible_prod_coprod_of_bijective_parameterToCoker [CompleteSpace F]
+    [CompleteSpace V] {T₀ : E →L[ℝ] F} {σ : V →L[ℝ] F}
+    (hΓ : Function.Bijective (parameterToCoker T₀ σ))
+    {r : E →L[ℝ] ker (T₀ : E →ₗ[ℝ] F)} (hr : ∀ k : ker (T₀ : E →ₗ[ℝ] F), r k = k) :
+    ((T₀.coprod σ).prod (r ∘L fst ℝ E V)).IsInvertible := by
+  refine isInvertible_iff_bijective.2 ⟨(injective_iff_map_eq_zero _).2 fun ⟨e, w⟩ h ↦ ?_,
+    fun ⟨f, v⟩ ↦ ?_⟩
+  · simp only [ContinuousLinearMap.prod_apply, coprod_apply, comp_apply, coe_fst',
+      Prod.mk_eq_zero] at h
+    -- `[σ w] = [-T₀ e] = 0`, so `w = 0`; then `e ∈ ker T₀` and `e = r e = 0`.
+    have hw : w = 0 := hΓ.1 (by
+      rw [parameterToCoker_apply, map_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+      exact ⟨-e, by simpa using neg_eq_of_add_eq_zero_right h.1⟩)
+    subst hw
+    have he : e ∈ ker (T₀ : E →ₗ[ℝ] F) := by simpa using h.1
+    have : (⟨e, he⟩ : ker (T₀ : E →ₗ[ℝ] F)) = 0 := by
+      rw [← hr ⟨e, he⟩]
+      exact h.2
+    simpa using congrArg Subtype.val this
+  · -- Solve `T₀ e₀ + σ w = f`, then correct `e₀` along the kernel so that `r e = v`.
+    obtain ⟨⟨e₀, w⟩, he₀⟩ := (parameterToCoker_surjective_iff_coprod_surjective _ _).1 hΓ.2 f
+    refine ⟨(e₀ + ((v - r e₀ : ker (T₀ : E →ₗ[ℝ] F)) : E), w), Prod.ext ?_ ?_⟩
+    · simpa using he₀
+    · simp [hr]
 
 /-- **Orientation signs at invertible operators are read off reductions.** Let `v` be a continuous
 orientation of the determinant lines of a family `T x : E →L[ℝ] F` over `s`, with `T` continuous

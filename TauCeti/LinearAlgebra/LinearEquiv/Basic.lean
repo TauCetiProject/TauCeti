@@ -250,6 +250,7 @@ theorem bijective_iff_of_comp_eq {R M₁ M₂ M₃ M₄ : Type*} [Semiring R]
 
 /-- Every vector is its image under a linear equivalence `e : M ≃ₗ[R] R` times the generator
 `e.symm 1`. -/
+@[simp]
 theorem apply_smul_symm_one {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (e : M ≃ₗ[R] R) (x : M) : e x • e.symm 1 = x := by
   rw [← map_smul, smul_eq_mul, mul_one, symm_apply_apply]

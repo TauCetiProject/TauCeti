@@ -109,35 +109,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {T : ℝ → E →L[ℝ] F} {T' : E →L[ℝ] F} {t₀ : ℝ}
 
-/-- At a regular crossing, the stabilizer `σ = T'|_K` on `K = ker T(t₀)` and a projection
-`r : E → K` give a kernel chart of `T(t₀)`. -/
-private theorem isInvertible_prod_coprod_of_bijective_parameterToCoker {T₀ : E →L[ℝ] F}
-    (hΓ : Function.Bijective
-      (parameterToCoker T₀ (T' ∘L (LinearMap.ker (T₀ : E →ₗ[ℝ] F)).subtypeL)))
-    {r : E →L[ℝ] LinearMap.ker (T₀ : E →ₗ[ℝ] F)}
-    (hr : ∀ k : LinearMap.ker (T₀ : E →ₗ[ℝ] F), r k = k) :
-    ((T₀.coprod (T' ∘L (LinearMap.ker (T₀ : E →ₗ[ℝ] F)).subtypeL)).prod
-      (r ∘L fst ℝ E _)).IsInvertible := by
-  refine isInvertible_iff_bijective.2 ⟨(injective_iff_map_eq_zero _).2 fun ⟨e, w⟩ h ↦ ?_,
-    fun ⟨f, v⟩ ↦ ?_⟩
-  · simp only [ContinuousLinearMap.prod_apply, coprod_apply, comp_apply, coe_fst',
-      Submodule.coe_subtypeL, Submodule.coe_subtype, Prod.mk_eq_zero] at h
-    -- `[T' w] = [-T₀ e] = 0`, so `w = 0`; then `e ∈ ker T₀` and `e = r e = 0`.
-    have hw : w = 0 := hΓ.1 (by
-      rw [parameterToCoker_apply, map_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-      exact ⟨-e, by simpa using neg_eq_of_add_eq_zero_right h.1⟩)
-    subst hw
-    have he : e ∈ LinearMap.ker (T₀ : E →ₗ[ℝ] F) := by simpa using h.1
-    have : (⟨e, he⟩ : LinearMap.ker (T₀ : E →ₗ[ℝ] F)) = 0 := by
-      rw [← hr ⟨e, he⟩]
-      exact h.2
-    simpa using congrArg Subtype.val this
-  · -- Solve `T₀ e₀ + T' w = f`, then correct `e₀` along the kernel so that `r e = v`.
-    obtain ⟨⟨e₀, w⟩, he₀⟩ := (parameterToCoker_surjective_iff_coprod_surjective _ _).1 hΓ.2 f
-    refine ⟨(e₀ + ((v - r e₀ : LinearMap.ker (T₀ : E →ₗ[ℝ] F)) : E), w), Prod.ext ?_ ?_⟩
-    · simpa using he₀
-    · simp [hr]
-
 /-- **The reduction at a regular crossing.** Let `T(t₀)` be Fredholm with kernel `K`, let `T` have
 derivative `T'` at `t₀`, and let the crossing map of `T'` at `T(t₀)` be bijective. Then there are a
 projection `r : E → K` and a family `A(t)` of endomorphisms of `K` such that `σ = T'|_K` and `r`
