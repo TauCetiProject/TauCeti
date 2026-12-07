@@ -16,8 +16,10 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 # Coordinate action and diagonal stabilizers of unitary matrices
 
 `Matrix.UnitaryGroup.toLinearEquiv_apply` describes the linear equivalence associated to a unitary
-matrix by its matrix-vector action, and `Matrix.permMatrix_mem_unitary` records that
-permutation matrices over a possibly noncommutative star semiring are unitary. Accordingly
+matrix by its matrix-vector action, and `Matrix.UnitaryGroup.toGL_smul` says that the image of a
+unitary matrix in the general linear group acts on vectors by matrix multiplication.
+`Matrix.permMatrix_mem_unitary` records that permutation matrices over a possibly noncommutative
+star semiring are unitary. Accordingly
 `Matrix.permutationUnitary` is `Matrix.permMatrixHom` with values in the unitary matrices.
 
 `Matrix.mem_unitary_iff_conjTranspose` characterizes `unitary (Matrix n n R)` via the conjugate
@@ -73,6 +75,12 @@ multiplication. -/
 @[simp]
 theorem toLinearEquiv_apply (U : Matrix.unitaryGroup n R) (x : n → R) :
     Matrix.UnitaryGroup.toLinearEquiv U x = Matrix.toLin' (U : Matrix n n R) x := rfl
+
+/-- A unitary matrix acts on vectors, through the general linear group, by matrix
+multiplication. -/
+@[simp]
+theorem toGL_smul (A : unitaryGroup n R) (v : n → R) : toGL A • v = (A : Matrix n n R) *ᵥ v :=
+  (rfl)
 
 end Matrix.UnitaryGroup
 
