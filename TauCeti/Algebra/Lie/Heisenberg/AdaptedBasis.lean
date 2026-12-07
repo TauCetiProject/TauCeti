@@ -13,8 +13,8 @@ public import TauCeti.Algebra.Lie.Heisenberg.Basic
 
 The standard basis `(x, y, z)` of the Heisenberg Lie algebra (`TauCeti.heisenbergBasis`), with
 weights `(1, 1, 2)`, is adapted to the lower central filtration `F 1 = L`, `F 2 = R ∙ z`,
-`F 3 = 0` (`TauCeti.heisenbergBasis_isAdapted_lowerCentral`). Since these weights are monotone,
-the basis has the nesting property (`TauCeti.heisenbergBasis_isNesting`). The order matters: over a
+`F 3 = 0` (`TauCeti.isAdapted_lowerCentral_heisenbergBasis`). Since these weights are monotone,
+the basis has the nesting property (`TauCeti.isNesting_heisenbergBasis`). The order matters: over a
 nontrivial ring the reordered basis `(x, z, y)` is not nesting
 (`TauCeti.not_isNesting_heisenbergBasis_reindex_swap`), because `⁅x, y⁆ = z` does not lie in the
 span of the basis vectors after `y`.
@@ -30,7 +30,7 @@ variable (R : Type*) [CommRing R]
 
 /-- The standard basis `(x, y, z)` of the Heisenberg Lie algebra with weights `(1, 1, 2)` is
 adapted to its lower central filtration. -/
-theorem heisenbergBasis_isAdapted_lowerCentral :
+theorem isAdapted_lowerCentral_heisenbergBasis :
     (LieFiltration.lowerCentral R (heisenberg R)).IsAdapted (heisenbergBasis R) ![1, 1, 2] := by
   refine ⟨fun i ↦ by fin_cases i <;> simp, fun j hj ↦ ?_⟩
   rw [LieFiltration.lowerCentral_layer_eq_toSubmodule]
@@ -49,8 +49,8 @@ theorem heisenbergBasis_isAdapted_lowerCentral :
       (lowerCentralSeries_heisenberg_two R), LieSubmodule.bot_toSubmodule]
 
 /-- The standard basis `(x, y, z)` of the Heisenberg Lie algebra has the nesting property. -/
-theorem heisenbergBasis_isNesting : (heisenbergBasis R).IsNesting :=
-  (heisenbergBasis_isAdapted_lowerCentral R).isNesting (Fin.monotone_iff_le_succ.mpr (by decide))
+theorem isNesting_heisenbergBasis : (heisenbergBasis R).IsNesting :=
+  (isAdapted_lowerCentral_heisenbergBasis R).isNesting (Fin.monotone_iff_le_succ.mpr (by decide))
 
 /-- Over a nontrivial ring, the reordered basis `(x, z, y)` of the Heisenberg Lie algebra does not
 have the nesting property: `⁅x, y⁆ = z` has a nonzero coordinate at `z`, which comes before `y`. -/
