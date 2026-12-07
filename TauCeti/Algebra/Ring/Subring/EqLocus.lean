@@ -103,19 +103,28 @@ theorem map_eqLocus_id_eq_of_factor (ι : R →+* S) (ψ : S →+* R)
   · exact ⟨_, ((ι.eqLocusIdEquivOfFactor ψ hιψ hψι).symm ⟨x, hx⟩).property,
       congrArg Subtype.val ((ι.eqLocusIdEquivOfFactor ψ hιψ hψι).apply_symm_apply ⟨x, hx⟩)⟩
 
+private noncomputable def rangeEquivOfInjective (ι : R →+* S) (hι : Function.Injective ι) :
+    R ≃+* ι.range :=
+  RingEquiv.ofBijective ι.rangeRestrict
+    (show Function.Bijective ι.rangeRestrict from
+      ⟨fun _ _ h ↦ hι (congrArg Subtype.val h), ι.rangeRestrict_surjective⟩)
+
 private noncomputable def factorOfRangeSubset (ι : R →+* S) (hι : Function.Injective ι)
     {φS : S →+* S} (hrange : Set.range φS ⊆ Set.range ι) : S →+* R :=
-  (RingEquiv.ofBijective ι.rangeRestrict
-    ⟨fun _ _ h ↦ hι (congrArg Subtype.val h), ι.rangeRestrict_surjective⟩).symm.toRingHom.comp
+  (ι.rangeEquivOfInjective hι).symm.toRingHom.comp
     (φS.codRestrict ι.range fun s ↦ hrange ⟨s, rfl⟩)
 
 private theorem comp_factorOfRangeSubset (ι : R →+* S) (hι : Function.Injective ι)
     {φS : S →+* S} (hrange : Set.range φS ⊆ Set.range ι) :
-    ι.comp (ι.factorOfRangeSubset hι hrange) = φS :=
-  RingHom.ext fun s ↦ congrArg Subtype.val <|
-    (RingEquiv.ofBijective ι.rangeRestrict
-      ⟨fun _ _ h ↦ hι (congrArg Subtype.val h), ι.rangeRestrict_surjective⟩).apply_symm_apply
+    ι.comp (ι.factorOfRangeSubset hι hrange) = φS := by
+  ext s
+  have h := congrArg Subtype.val <|
+    (ι.rangeEquivOfInjective hι).apply_symm_apply
       (φS.codRestrict ι.range (fun s ↦ hrange ⟨s, rfl⟩) s)
+  rw [rangeEquivOfInjective, RingEquiv.ofBijective_apply, RingHom.coe_rangeRestrict] at h
+  rw [RingHom.comp_apply, factorOfRangeSubset, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
+    RingEquiv.coe_toRingHom, rangeEquivOfInjective]
+  exact h
 
 private theorem factorOfRangeSubset_comp (ι : R →+* S) (hι : Function.Injective ι)
     {φR : R →+* R} {φS : S →+* S} (hcomm : φS.comp ι = ι.comp φR)
