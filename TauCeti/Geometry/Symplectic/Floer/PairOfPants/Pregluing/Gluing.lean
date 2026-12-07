@@ -238,6 +238,17 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
     rw [preglueEnd_comp_positiveEndChart hxp hvp (by linarith), fderiv_comp_sub]
     exact hR ζ (by rwa [hζ, endBandCoord_apply]) (Ico_subset_Icc_self (endBandCoord_mem q z).2)
 
+/-- The pre-glued pair of pants of continuous maps is measurable for the area measure of the
+cylindrical metric on `S`. -/
+theorem aestronglyMeasurable_preglueEnd {q : Puncture} {x : ℝ → V} (hx : Continuous x)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hv : Continuous v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {R : ℝ} (hR : 1 ≤ R) :
+    AEStronglyMeasurable (preglueEnd q x u v R)
+      (areaMeasure thricePuncturedSphereReal cylindricalWeight) :=
+  ((contDiffOn_preglueEnd (n := 0) (contDiff_zero.2 hx) hxp (contDiffOn_zero.2 hu)
+    (contDiff_zero.2 hv) hvp hR).continuousOn.aestronglyMeasurable
+      isOpen_thricePuncturedSphereReal.measurableSet).mono_ac areaMeasure_absolutelyContinuous
+
 end Floer
 
 namespace SymplecticForm
@@ -350,13 +361,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add (ω : 
   refine ⟨2 * C₁ * CF, ?_⟩
   filter_upwards [hB', hCF, hQ, hsmall, eventually_ge_atTop 1] with R hBR ⟨hFm, hFn⟩
     ⟨Q, hQR, hQn⟩ hsm hR1
-  -- The pre-glued map is continuous on `S`, hence measurable for the area measure on `S`.
-  have hw : AEStronglyMeasurable (preglueEnd q x u v R)
-      (areaMeasure thricePuncturedSphereReal cylindricalWeight) :=
-    ((contDiffOn_preglueEnd (n := 0) (contDiff_zero.2 hxc) hxp (hu.of_le (by norm_num))
-      (hv.of_le (by norm_num)) hvp hR1).continuousOn.aestronglyMeasurable
-        isOpen_thricePuncturedSphereReal.measurableSet).mono_ac
-      (by rw [areaMeasure_def]; exact withDensity_absolutelyContinuous _ _)
+  have hw := aestronglyMeasurable_preglueEnd (q := q) hxc hxp hu.continuousOn hv.continuous hvp hR1
   have hQ0 : 0 ≤ ‖Q‖ := opNorm_nonneg Q
   have hC₁ : 0 ≤ C₁ := hQ0.trans hQn
   obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal hp hpt
