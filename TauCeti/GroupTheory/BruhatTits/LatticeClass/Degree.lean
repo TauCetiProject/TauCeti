@@ -105,23 +105,14 @@ private theorem exists_smul_eq_residue_smul (L : Submodule O V) (a : ResidueFiel
   obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective a
   exact ⟨r, fun x ↦ (algebraMap_smul (ResidueField O) r x).symm⟩
 
-/-- The reduction `κ ⊗[O] L` of `L` is `L ⧸ 𝔪 L`. -/
-private noncomputable def reductionEquiv (L : Submodule O V) :
-    ResidueField O ⊗[O] L ≃ₗ[O] L ⧸ maximalIdeal O • (⊤ : Submodule O L) :=
-  TensorProduct.quotTensorEquivQuotSMul L (maximalIdeal O)
-
-private theorem reductionEquiv_one_tmul (L : Submodule O V) (x : L) :
-    reductionEquiv L ((1 : ResidueField O) ⊗ₜ[O] x) = Submodule.Quotient.mk x := by
-  -- The residue field is the quotient `O ⧸ 𝔪` by definition, with `1` the class of `1`.
-  have h := TensorProduct.quotTensorEquivQuotSMul_mk_tmul (M := L) (maximalIdeal O) 1 x
-  rw [one_smul] at h
-  exact h
-
-/-- The `O`-submodules of `L ⧸ 𝔪 L` are the `κ`-subspaces of `κ ⊗[O] L`. -/
+/-- The `O`-submodules of `L ⧸ 𝔪 L` are the `κ`-subspaces of `κ ⊗[O] L`, through the
+identification `κ ⊗[O] L ≅ L ⧸ 𝔪 L` of `TensorProduct.quotTensorEquivQuotSMul`. -/
 private noncomputable def submoduleQuotientEquiv (L : Submodule O V) :
     Submodule O (L ⧸ maximalIdeal O • (⊤ : Submodule O L)) ≃
       Submodule (ResidueField O) (ResidueField O ⊗[O] L) :=
-  (Submodule.orderIsoMapComap (reductionEquiv L).symm).toEquiv.trans
+  (Submodule.orderIsoMapComap
+    (show ResidueField O ⊗[O] L ≃ₗ[O] L ⧸ maximalIdeal O • (⊤ : Submodule O L) from
+      TensorProduct.quotTensorEquivQuotSMul L (maximalIdeal O)).symm).toEquiv.trans
     (Submodule.equivOfScalarAction (exists_smul_eq_residue_smul L))
 
 private theorem submoduleQuotientEquiv_eq_bot_iff (L : Submodule O V)
@@ -158,8 +149,9 @@ theorem one_tmul_mem_neighborSubspaceEquiv_iff (L : fullLattices O K V)
       (x : V) ∈ (neighborEquiv L y : Submodule O V) := by
   simp only [neighborSubspaceEquiv, submoduleQuotientEquiv, Equiv.trans_apply,
     Equiv.subtypeEquiv_apply, Submodule.mem_equivOfScalarAction, OrderIso.coe_toEquiv,
-    Submodule.orderIsoMapComap_apply, Submodule.mem_map_equiv, LinearEquiv.symm_symm]
-  rw [reductionEquiv_one_tmul, mk_mem_betweenEquivSubmodule_iff]
+    Submodule.orderIsoMapComap_apply, Submodule.mem_map_equiv]
+  exact (TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul (maximalIdeal O) x ▸
+    mk_mem_betweenEquivSubmodule_iff _ _ x)
 
 /-- A vector space of dimension at least two has a proper nonzero subspace, for instance a
 line. -/
