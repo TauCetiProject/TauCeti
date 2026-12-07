@@ -73,6 +73,14 @@ theorem rigidRotation_symm_apply (α : ℝ) (p : ℝ × ℝ) :
   rw [eq_comm, (rigidRotation α).eq_symm_apply (by simp [rigidRotation]) (by simp [rigidRotation]),
     rigidRotation_apply, sub_add_cancel]
 
+/-- A rigid rotation is the translation by `(α, 0)`. -/
+theorem coe_rigidRotation (α : ℝ) : ⇑(rigidRotation α) = (· + ((α, 0) : ℝ × ℝ)) := by
+  ext <;> simp
+
+/-- The inverse of a rigid rotation is the translation by `-(α, 0)`. -/
+theorem coe_rigidRotation_symm (α : ℝ) : ⇑(rigidRotation α).symm = (· - ((α, 0) : ℝ × ℝ)) := by
+  ext <;> simp
+
 @[simp]
 theorem rigidRotation_source (α : ℝ) : (rigidRotation α).source = univ := by
   simp [rigidRotation]
@@ -83,13 +91,12 @@ theorem rigidRotation_target (α : ℝ) : (rigidRotation α).target = univ := by
 
 /-- A rigid rotation is smooth. -/
 theorem contDiff_rigidRotation (α : ℝ) : ContDiff ℝ ∞ (rigidRotation α) := by
-  rw [show ⇑(rigidRotation α) = fun p : ℝ × ℝ ↦ (p.1 + α, p.2) from funext (rigidRotation_apply α)]
+  rw [coe_rigidRotation]
   fun_prop
 
 /-- The inverse of a rigid rotation is smooth. -/
 theorem contDiff_rigidRotation_symm (α : ℝ) : ContDiff ℝ ∞ (rigidRotation α).symm := by
-  rw [show ⇑(rigidRotation α).symm = fun p : ℝ × ℝ ↦ (p.1 - α, p.2) from
-    funext (rigidRotation_symm_apply α)]
+  rw [coe_rigidRotation_symm]
   fun_prop
 
 /-- A rigid rotation maps every horizontal band `ℝ × s`, such as the strip and its boundary lines,
@@ -102,18 +109,15 @@ theorem image_rigidRotation_univ_prod (α : ℝ) (s : Set ℝ) :
   exact ⟨fun ⟨_, _, hb, _, hy⟩ ↦ hy ▸ hb, fun hy ↦ ⟨x - α, y, hy, by ring, rfl⟩⟩
 
 /-- A rigid rotation commutes with the deck translation `(x, y) ↦ (x + 1, y)`. -/
-theorem rigidRotation_add_one_zero (α : ℝ) (p : ℝ × ℝ) :
+theorem rigidRotation_add_fst (α : ℝ) (p : ℝ × ℝ) :
     rigidRotation α (p + (1, 0)) = rigidRotation α p + (1, 0) := by
-  ext <;> simp; ring
+  ext <;> simp [add_right_comm]
 
 /-- The differential of a rigid rotation is the identity. -/
 @[simp]
 theorem fderiv_rigidRotation (α : ℝ) (p : ℝ × ℝ) :
     fderiv ℝ (rigidRotation α) p = ContinuousLinearMap.id ℝ (ℝ × ℝ) := by
-  have : ⇑(rigidRotation α) = fun q ↦ q + ((α, 0) : ℝ × ℝ) := by
-    funext q
-    simp [Prod.ext_iff]
-  rw [this, fderiv_add_const, fderiv_fun_id]
+  rw [coe_rigidRotation, fderiv_add_const, fderiv_fun_id]
 
 /-- A rigid rotation preserves the area form `dx ∧ dy`: its Jacobian determinant is `1`. -/
 theorem det_fderiv_rigidRotation (α : ℝ) (p : ℝ × ℝ) :
