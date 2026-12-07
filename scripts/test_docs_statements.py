@@ -186,12 +186,19 @@ class DecodingTests(unittest.TestCase):
 class StatementTextTests(unittest.TestCase):
     def test_normalisation_and_hash(self):
         args = [{"binder": "(n : Nat)", "implicit": False}, {"binder": "{m\n    : Nat}", "implicit": True}]
-        self.assertEqual(statements.statement_text(args, "n +\n    0 =\t m "), "(n : Nat) {m : Nat} : n + 0 = m")
+        self.assertEqual(statements.statement_text(args, "n +\n    0 =\r\n  m "), "(n : Nat) {m : Nat} : n + 0 = m")
         self.assertEqual(statements.statement_text([], "True"), ": True")
         self.assertEqual(statements.statement_sha256([], "True"),
                          hashlib.sha256(b": True").hexdigest())
-        # Only space, tab, LF and CR are whitespace; a no-break space is part of the text.
+        # Spaces on one line may be a string literal's, so they are part of the statement.
+        self.assertNotEqual(statements.statement_sha256([], 's = "a  b"'),
+                            statements.statement_sha256([], 's = "a b"'))
         self.assertEqual(statements.statement_text([], "a b"), ": a b")
+
+    def test_page_comparison_keeps_literal_whitespace(self):
+        self.assertEqual(statements._squash('f  x = "a  b" ∧ c = \'"\' ∧ d  = "\\" e"'),
+                         'fx="a  b"∧c=\'"\'∧d="\\" e"')
+        self.assertNotEqual(statements._squash('s = "a  b"'), statements._squash('s = "a b"'))
 
 
 class ExportTests(unittest.TestCase):

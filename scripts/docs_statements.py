@@ -33,8 +33,9 @@ from docs_facts import FactsError, _require
 SCHEMA = "tauceti-statements/v1"
 STATEMENTS_NAME = "statements.json.gz"
 
-_WHITESPACE = re.compile(r"[ \t\n\r]+")
-_ANY_WHITESPACE = re.compile(r"\s+")
+_LINE_BREAK = re.compile(r"\r?\n[ \t]*")
+# A string literal, or the character literal of a double quote, which opens no string.
+_LITERAL_OR_SPACE = re.compile(r"""('\\?"'|"(?:\\.|[^"\\])*")|\s+""", re.S)
 _TAG = re.compile(r"<[^>]*>")
 _HEADER_RE = re.compile(r'<div class="decl_header">(.*?)<div class="decl_type">(.*?)</div>', re.S)
 _EXTENDS = '<span class="decl_extends">'
@@ -44,9 +45,11 @@ _EXTENDS = '<span class="decl_extends">'
 
 
 def statement_text(args, type_text) -> str:
-    """The normalised statement: binders, `:` and type joined by spaces, whitespace runs collapsed."""
+    """The normalised statement: binders, `:` and type joined by spaces, each line break and the
+    indentation after it replaced by one space. Spaces on a line are kept: they may be a string
+    literal's."""
     joined = " ".join([*(a["binder"] for a in args), ":", type_text])
-    return _WHITESPACE.sub(" ", joined).strip(" ")
+    return _LINE_BREAK.sub(" ", joined).strip(" ")
 
 
 def statement_sha256(args, type_text) -> str:
@@ -176,12 +179,12 @@ def _db_signatures(db_path, wanted):
 
 
 def _squash(text: str) -> str:
-    """`text` with every whitespace character removed."""
-    return _ANY_WHITESPACE.sub("", text)
+    """`text` with whitespace removed everywhere but inside a string literal."""
+    return _LITERAL_OR_SPACE.sub(lambda m: m.group(1) or "", text)
 
 
 def _bare(fragment: str) -> str:
-    """The text of an HTML fragment with every whitespace character removed."""
+    """The text of an HTML fragment, whitespace removed as by `_squash`."""
     return _squash(html.unescape(_TAG.sub("", fragment)))
 
 
@@ -221,7 +224,8 @@ def collect(doc_dir, db_path, repo, root, source_commit):
             type_text, sorried, args = signatures[(module, name)]
             head, shown_type, extends = shown[name]
             # The page is rendered from the same database, so a decoding error shows up here. The
-            # page's markup adds whitespace of its own, hence the whitespace-free comparison.
+            # page's markup adds whitespace of its own, hence the comparison without whitespace
+            # outside string literals.
             # The database holds plain text, where `<$>` is an operator and `&lt;` is itself.
             expected_head = _squash(info["kind"] + name + "".join(a["binder"] for a in args))
             _require(shown_type == _squash(type_text), f"{page}: type of {name} differs from the database")

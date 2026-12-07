@@ -90,19 +90,20 @@ The hash of the normalised statement text, which a consumer recomputes from `arg
 
 1. Join `binder` of each argument in order, then `:`, then `type`, separated by single spaces. A
    declaration without arguments gives `: <type>`.
-2. Replace every maximal run of the characters space, tab, line feed and carriage return
-   (U+0020, U+0009, U+000A, U+000D) by one space, and remove a leading and a trailing space. No
-   other character, a no-break space included, is changed, and no Unicode normalisation is
-   applied.
+2. Replace every line break (U+000A, with a U+000D before it if there is one) together with the
+   spaces and tabs that follow it by one space, and remove leading and trailing spaces. Nothing
+   else is changed: a run of spaces on one line is kept, since it may be the content of a string
+   literal, and no Unicode normalisation is applied.
 3. Take the SHA-256 of the UTF-8 bytes, as 64 lowercase hexadecimal digits.
 
 ```python
 text = " ".join([a["binder"] for a in args] + [":", type])
-text = re.sub(r"[ \t\n\r]+", " ", text).strip(" ")
+text = re.sub(r"\r?\n[ \t]*", " ", text).strip(" ")
 hashlib.sha256(text.encode()).hexdigest()
 ```
 
-The normalisation removes only line breaking, which depends on the printer's width. Anything else
+The normalisation removes only line breaking, which depends on the printer's width. It relies on
+a printed string literal holding no line break, which is how Lean prints one (`"\n"`). Anything else
 the printer changes changes the hash: a Lean or doc-gen4 bump that prints a statement differently
 changes its hash without the statement having changed. Compare hashes between files with the
 same `toolchain` and `doc_gen`, or treat a change across a bump as a prompt to look again.
@@ -124,7 +125,7 @@ tree and database, and writes `statements.json.gz` beside `SOURCE_SHA`. It takes
 modules and kinds from the facts exporter's own collection, so every refusal above applies. For
 each declaration it reads the `name_info.type` and `declaration_args.binder` blobs, which are
 doc-gen4's `RenderedCode` serialized with leansqlite's `ToBinary`, and takes their text. It also
-refuses, and writes nothing, unless each declaration's type and binders, whitespace aside, are
+refuses, and writes nothing, unless each declaration's type and binders, whitespace outside string literals aside, are
 exactly the signature on its module page, which doc-gen4 renders from the same rows. Failure is
 handled as for the facts file: the tree is saved and deployed without the file, with a warning.
 `docs_facts_fixture/statements.json` is the uncompressed file for the fixture;
