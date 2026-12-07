@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
+import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
@@ -231,16 +232,15 @@ theorem eq_compContinuousLinearMap_alternatingFormEquiv {T : Type*} [NormedAddCo
   have hv : v = ![v 0, v 1] := by
     ext i
     fin_cases i <;> rfl
-  rw [hv, ← ha, ContinuousAlternatingMap.compContinuousLinearMap_apply, alternatingFormEquiv_apply]
-  congr 2
-  ext i
-  fin_cases i <;> rfl
+  rw [hv, ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two,
+    alternatingFormEquiv_apply]
+  exact (ha _ _).symm
 
 /-! ### Exterior multiplication and the interior product on forms -/
 
 section WedgeCovector
 
-open ContinuousAlternatingMap (curryLeftFlipL curryLeftFlipL_apply_apply)
+open _root_.ContinuousAlternatingMap (curryLeftFlipL curryLeftFlipL_apply_apply)
 
 /-- **Exterior multiplication by a covector**: the map `α ↦ ⟪u, ·⟫ ∧ α` from `k`-forms to
 `(k + 1)`-forms, read through the identification of forms with the exterior powers as exterior
