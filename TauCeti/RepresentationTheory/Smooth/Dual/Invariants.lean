@@ -137,8 +137,16 @@ theorem IntertwiningMap.smoothDualInvariantsEquiv_invariantsMap_smoothDualMap
         ((f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap l) =
       (f.res U.toSubgroup.subtype).invariantsMap.dualMap
         (σ.smoothDualInvariantsEquiv U hU l) := by
-  ext v
-  simpa using congrArg (fun a ↦ a v) (f.dualRestrict_invariantsMap U.toSubgroup l.val.val)
+  calc
+    _ = (invariants (ρ.comp U.toSubgroup.subtype)).dualRestrict (f.dualMap l.val.val) := by
+      ext v
+      simp
+    _ = (f.res U.toSubgroup.subtype).invariantsMap.dualMap
+        ((invariants (σ.comp U.toSubgroup.subtype)).dualRestrict l.val.val) :=
+      f.dualRestrict_invariantsMap U.toSubgroup l.val.val
+    _ = _ := by
+      ext v
+      simp
 
 
 end Invariants
