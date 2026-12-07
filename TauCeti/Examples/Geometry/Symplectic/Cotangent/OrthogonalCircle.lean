@@ -20,9 +20,9 @@ cotangent lift acts on the cylinder `T*S¹ = S¹ × ℝ` preserving the canonica
 
 The Lie algebra `so(2)` is spanned by the quarter turn `J`, whose fundamental vector field is the
 unit tangent field `x ↦ J x` of the circle, so `⟨μ(x, p), J⟩` is the angular momentum `p(J x)`.
-This is the smallest Hamiltonian action of a disconnected group, and it shows that the
-equivariance of a moment map is not determined by its infinitesimal behaviour. Unqualified names
-below are in `TauCeti.Examples.OrthogonalCotangentCircle`.
+This Hamiltonian action of the disconnected group `O(2)` shows that the equivariance of a moment
+map is not determined by its infinitesimal behaviour. Unqualified names below are in
+`TauCeti.Examples.OrthogonalCotangentCircle`.
 
 * **Rotations preserve the angular momentum, reflections negate it.** Since `O(2)` acts on
   `so(2)*` by the determinant, `μ(g • z) = μ(z)` for a rotation `g`
