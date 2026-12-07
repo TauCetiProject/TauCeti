@@ -51,6 +51,7 @@ avoiding heterogeneous equality or `eqToHom` casts in the axioms.
   its endpoints.
 * `TauCeti.PseudoDoubleCategoryStruct.Cell.cast`: transport of a cell along equalities of its
   two tight frames, with compatibility lemmas for `vcomp`, `hcomp`, and `unitCell`.
+  `TauCeti.PseudoDoubleCategoryStruct.Cell.castEndpoints` also transports endpoints.
 * `TauCeti.Globular`: globular cells (cells with identity tight frames), with identity, tight
   composition, whiskering, interchange, naturality, pentagon, and triangle.
 * `TauCeti.LooseHom`: the category of loose arrows with fixed endpoints and globular cells.
@@ -239,7 +240,6 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} 
   {a a' a'' b b' b'' : D}
 
 /-- Transport a loose arrow along equalities of its source and target objects. -/
-@[expose]
 def _root_.TauCeti.PseudoDoubleCategoryStruct.Loose.cast
     (m : Loose a b) (ha : a = a') (hb : b = b') : Loose a' b' := by
   subst ha hb
@@ -276,6 +276,33 @@ theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Loose.cast_inj
   rfl
 
 end LooseCast
+
+/-! ### Endpoint transport for cells -/
+
+section CellEndpoints
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+  {a b c d a' b' c' d' : D} {m : Loose a b} {n : Loose c d}
+  {f : a ⟶ c} {g : b ⟶ d} {f' : a' ⟶ c'} {g' : b' ⟶ d'}
+
+/-- Transport a cell along endpoint equalities and heterogeneous equalities of its tight frames. -/
+def _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castEndpoints (α : Cell m n f g)
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    (hf : f ≍ f') (hg : g ≍ g') : Cell (m.cast ha hb) (n.cast hc hd) f' g' := by
+  subst ha hb hc hd
+  obtain rfl := eq_of_heq hf
+  obtain rfl := eq_of_heq hg
+  simpa using α
+
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castEndpoints_heq (α : Cell m n f g)
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    (hf : f ≍ f') (hg : g ≍ g') : α.castEndpoints ha hb hc hd hf hg ≍ α := by
+  subst ha hb hc hd
+  obtain rfl := eq_of_heq hf
+  obtain rfl := eq_of_heq hg
+  simp [Cell.castEndpoints]
+
+end CellEndpoints
 
 /-! ### Frame transport for cells -/
 
@@ -587,6 +614,24 @@ theorem triangle {a b c : D} (m : Loose a b) (n : Loose b c) :
 end Lawful
 
 end Globular
+
+namespace PseudoDoubleCategory
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+
+/-- A naturality square with globular sides commutes up to heterogeneous equality before
+normalizing its composite tight frames. -/
+theorem vcomp_naturality_heq {a b c d : D} {m m' : Loose a b} {n n' : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) (β : Cell m' n' f g)
+    (η : Globular m m') (θ : Globular n n')
+    (h : vcomp α θ (Category.comp_id _) (Category.comp_id _) =
+      vcomp η β (Category.id_comp _) (Category.id_comp _)) :
+    vcomp α θ rfl rfl ≍ vcomp η β rfl rfl :=
+  (vcomp_heq_vcomp _ _ rfl rfl (Category.comp_id _) (Category.comp_id _)).trans
+    ((heq_of_eq h).trans
+      (vcomp_heq_vcomp _ _ (Category.id_comp _) (Category.id_comp _) rfl rfl))
+
+end PseudoDoubleCategory
 
 /-! ### The globular hom-category -/
 
