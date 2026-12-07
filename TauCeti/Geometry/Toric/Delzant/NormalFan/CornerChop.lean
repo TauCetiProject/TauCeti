@@ -191,24 +191,12 @@ private theorem exists_insert_none_image_some_subset_activeSet [Finite ι]
       insert none (some '' ((s : Set ι) \ {j₀})) ⊆
         activeSet (facetPairing i (cornerChopNormal u s)) (cornerChopSupport c s ε) z := by
   classical
-  obtain ⟨w, hw, -⟩ := hv.exists_coord hi hs
-  have hvs := apply_eq_of_coe_eq_activeSet hs
-  -- The point `v + ε w j₀` has the coordinate `ε` at `j₀` and `0` at the other facets in `s`.
-  have hz (k : ι) (hk : k ∈ s) :
-      (v + ε • w j₀) (i (u k)) = c k + if j₀ = k then ε else 0 := by
-    simp [hvs k hk, hw j₀ hj₀ k hk]
-  have hzj (j : ι) (hj : j ∈ s) (hne : j ≠ j₀) : (v + ε • w j₀) (i (u j)) = c j := by
-    simp [hz j hj, Ne.symm hne]
-  have hzj₀ : (v + ε • w j₀) (i (u j₀)) = c j₀ + ε := by
-    simp [hz j₀ hj₀]
-  refine ⟨v + ε • w j₀, extremePoints_subset
-    ((hv.mem_extremePoints_facetPolyhedron_cornerChop_iff hi hs hε0 hε).2
-      (Or.inr ⟨j₀, hj₀, hzj₀, hzj⟩)), ?_⟩
+  obtain ⟨z, hz, hzA⟩ := hv.exists_mem_extremePoints_cornerChop_activeSet_eq hi hs hε0 hε hj₀
+  refine ⟨z, extremePoints_subset hz, ?_⟩
+  rw [hzA]
   rintro _ (rfl | ⟨j, ⟨hj, hjj₀⟩, rfl⟩)
-  · rw [none_mem_activeSet_cornerChop_iff, sum_apply_sub_eq_single_of_mem hj₀ hzj, hzj₀,
-      add_sub_cancel_left]
-  · rw [some_mem_activeSet_cornerChop_iff, mem_activeSet, facetPairing_apply]
-    exact hzj j hj (by simpa using hjj₀)
+  · simp
+  · simpa [Finset.mem_erase] using ⟨hjj₀, hj⟩
 
 /-- Every normal cone of `Δ` not containing the normal cone at the chopped vertex `v` is a normal
 cone of the chopped polytope. -/

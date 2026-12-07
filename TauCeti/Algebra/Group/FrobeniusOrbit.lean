@@ -21,9 +21,12 @@ functoriality lemmas.
 * `TauCeti.frobeniusOrbit`: `{a ^ (q ^ i) | 0 ≤ i < d}` as a `Finset M`.
 * `TauCeti.frobeniusOrbit_zero`, `TauCeti.frobeniusOrbit_one`, `TauCeti.mem_frobeniusOrbit`,
   `TauCeti.mem_frobeniusOrbit_self`, `TauCeti.frobeniusOrbit_nonempty`,
-  `TauCeti.card_frobeniusOrbit_le`, `TauCeti.card_frobeniusOrbit_of_injOn`: basic membership,
-  nonemptiness, and cardinality lemmas.
-* `TauCeti.pow_mem_frobeniusOrbit`: stability under `· ^ q` when `a ^ (q ^ d) = a`.
+  `TauCeti.card_frobeniusOrbit_le`, `TauCeti.card_frobeniusOrbit_of_injOn`,
+  `TauCeti.card_frobeniusOrbit_eq_iff_injOn`: basic membership, nonemptiness, and cardinality
+  lemmas.
+* `TauCeti.pow_mem_frobeniusOrbit`, `TauCeti.pow_pow_mem_frobeniusOrbit`,
+  `TauCeti.frobeniusOrbit_eq_of_mem`: stability under `· ^ q`, iterated powers, and orbit partition
+  when `a ^ (q ^ d) = a`.
 * `MonoidHom.image_frobeniusOrbit`, `TauCeti.image_val_frobeniusOrbit`: compatibility with monoid
   homomorphisms `f : M →* N` and unit coercion `Units.val : Mˣ → M`.
 
@@ -90,6 +93,15 @@ theorem card_frobeniusOrbit_of_injOn {q d : ℕ} {a : M}
   classical
   rw [frobeniusOrbit, Finset.card_image_of_injOn hinj, Finset.card_range]
 
+/-- The `d`-step Frobenius orbit of `a` has cardinality `d` if and only if the first `d` iterated
+`q`-th powers of `a` are pairwise distinct. -/
+theorem card_frobeniusOrbit_eq_iff_injOn {q d : ℕ} {a : M} :
+    (frobeniusOrbit q d a).card = d ↔
+      Set.InjOn (fun i : ℕ ↦ a ^ (q ^ i)) (Finset.range d : Set ℕ) := by
+  classical
+  simpa [frobeniusOrbit] using
+    Finset.card_image_iff (f := fun i : ℕ ↦ a ^ (q ^ i)) (s := Finset.range d)
+
 /-- If `a` is fixed by the `q ^ d`-th power map, then `TauCeti.frobeniusOrbit q d a` is closed
 under raising to the `q`-th power. -/
 theorem pow_mem_frobeniusOrbit {q d : ℕ} {a b : M} (hb : b ∈ frobeniusOrbit q d a)
@@ -101,6 +113,36 @@ theorem pow_mem_frobeniusOrbit {q d : ℕ} {a b : M} (hb : b ∈ frobeniusOrbit 
   · have hid : i + 1 = d := by omega
     rw [hid, hfix]
     exact mem_frobeniusOrbit_self (by omega) a
+
+/-- If `a` is fixed by the `q ^ d`-th power map (`0 < d`), then every iterated `q`-th power
+`a ^ (q ^ m)` lies in `TauCeti.frobeniusOrbit q d a`. -/
+theorem pow_pow_mem_frobeniusOrbit {q d : ℕ} {a : M} (hd : 0 < d) (hfix : a ^ (q ^ d) = a)
+    (m : ℕ) : a ^ (q ^ m) ∈ frobeniusOrbit q d a := by
+  induction m with
+  | zero => simpa using mem_frobeniusOrbit_self hd a
+  | succ m ih =>
+    rw [Nat.pow_add_one, pow_mul]
+    exact pow_mem_frobeniusOrbit ih hfix
+
+/-- If `a` is fixed by the `q ^ d`-th power map (`0 < d`) and `b` lies in the `d`-step Frobenius
+orbit of `a`, then `b` and `a` have the same `d`-step Frobenius orbit. -/
+theorem frobeniusOrbit_eq_of_mem {q d : ℕ} {a b : M} (hd : 0 < d) (hfix : a ^ (q ^ d) = a)
+    (hb : b ∈ frobeniusOrbit q d a) : frobeniusOrbit q d b = frobeniusOrbit q d a := by
+  obtain ⟨i, hi, rfl⟩ := mem_frobeniusOrbit.mp hb
+  have hfix' : (a ^ q ^ i) ^ (q ^ d) = a ^ q ^ i := by
+    rw [pow_right_comm, hfix]
+  ext c
+  simp only [mem_frobeniusOrbit]
+  constructor
+  · rintro ⟨j, -, rfl⟩
+    rw [← pow_mul, ← Nat.pow_add]
+    exact mem_frobeniusOrbit.mp (pow_pow_mem_frobeniusOrbit hd hfix (i + j))
+  · rintro ⟨j, -, rfl⟩
+    have hshift : (a ^ q ^ i) ^ q ^ (d - i + j) = a ^ q ^ j := by
+      have hexp : i + (d - i + j) = d + j := by omega
+      rw [← pow_mul, ← Nat.pow_add, hexp, Nat.pow_add, pow_mul, hfix]
+    rw [← hshift]
+    exact mem_frobeniusOrbit.mp (pow_pow_mem_frobeniusOrbit hd hfix' (d - i + j))
 
 end TauCeti
 
