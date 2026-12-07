@@ -43,7 +43,7 @@ is the upper rank; from the terminal stage on, the whole lower space is definite
 def lowerChainDefiniteRank (j : ℕ) : ℕ :=
   if j < m then r + 1 - m + j * (t + 1) else r + j * t
 
-/-- Before the last stage, the definite block is the upper space of that stage. -/
+/-- Before the terminal stage, the definite block has the upper-space rank. -/
 theorem lowerChainDefiniteRank_of_lt {j : ℕ} (hj : j < m) :
     D.lowerChainDefiniteRank j = r + 1 - m + j * (t + 1) := by
   simp [lowerChainDefiniteRank, hj]
@@ -54,11 +54,23 @@ theorem lowerChainDefiniteRank_of_le {j : ℕ} (hj : m ≤ j) :
   simp [lowerChainDefiniteRank, not_lt.mpr hj]
 
 /-- The length of the string in the lower space at stage `j`. Natural subtraction makes
-the string empty at the terminal stage and thereafter. -/
+the string empty from the penultimate stage onward. -/
 def lowerChainStringLength (j : ℕ) : ℕ := m - 1 - j
 
 /-- The string has one fewer coordinate after each step, until it is empty. -/
 theorem lowerChainStringLength_def (j : ℕ) : D.lowerChainStringLength j = m - 1 - j := (rfl)
+
+/-- The lower-chain string is empty from the penultimate stage onward. -/
+theorem lowerChainStringLength_eq_zero_iff {j : ℕ} :
+    D.lowerChainStringLength j = 0 ↔ m - 1 ≤ j :=
+  Nat.sub_eq_zero_iff_le
+
+/-- Before the terminal stage, the string has even length exactly at odd stages. -/
+theorem even_lowerChainStringLength_iff {j : ℕ} (hj : j < m) :
+    Even (D.lowerChainStringLength j) ↔ Odd j := by
+  have hm : Even m := even_two.pow_of_ne_zero D.e_pos.ne'
+  have hm' : Odd (m - 1) := Nat.Even.sub_odd (by omega) hm odd_one
+  rw [lowerChainStringLength_def, Nat.even_sub' (by omega : j ≤ m - 1), iff_true_left hm']
 
 /-- The Gram matrix of the lower space in definite-block and string coordinates. In the
 string the middle norm is the negative of the level prime. -/
@@ -67,6 +79,23 @@ def lowerChainGram (R : Type*) [AddGroupWithOne R] (j : ℕ) :
       (Fin (D.lowerChainDefiniteRank j) ⊕ Fin (D.lowerChainStringLength j)) R :=
   gradedGram _ _ (D.N : R)
 
+/-- The lower-chain Gram index type has the full lower-space rank at every stage. -/
+theorem card_lowerChainGram_index (j : ℕ) :
+    Fintype.card (Fin (D.lowerChainDefiniteRank j) ⊕ Fin (D.lowerChainStringLength j)) =
+      r + j * t := by
+  rw [Fintype.card_sum, Fintype.card_fin, Fintype.card_fin]
+  by_cases hj : j < m
+  · have hs : 2 * Real.sqrt x ≤ (x : ℝ) + 1 := by
+      nlinarith [sq_nonneg (Real.sqrt x - 1), Real.sq_sqrt (Nat.cast_nonneg x)]
+    have hmx : m ≤ x + 1 := by
+      exact_mod_cast D.length_mem.2.trans hs
+    have hxr : x ≤ r := (Nat.le_self_pow (by decide : 5 ≠ 0) x).trans D.rank_mem.1
+    have hm : m ≤ r + 1 := hmx.trans (Nat.add_le_add_right hxr 1)
+    rw [D.lowerChainDefiniteRank_of_lt hj, lowerChainStringLength_def, Nat.mul_succ]
+    omega
+  · rw [D.lowerChainDefiniteRank_of_le (Nat.le_of_not_gt hj),
+      D.lowerChainStringLength_eq_zero_iff.mpr (by omega), add_zero]
+
 /-- The lower chain uses the graded Gram matrix with middle parameter `N`. -/
 theorem lowerChainGram_def (R : Type*) [AddGroupWithOne R] (j : ℕ) :
     D.lowerChainGram R j = gradedGram (Fin (D.lowerChainDefiniteRank j))
@@ -74,27 +103,19 @@ theorem lowerChainGram_def (R : Type*) [AddGroupWithOne R] (j : ℕ) :
 
 /-- The Gram matrix of the lower chain is obtained by changing coefficients from the
 same integer matrix. -/
-@[simp] theorem lowerChainGram_map {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (j : ℕ) :
+@[simp] theorem lowerChainGram_map {R S : Type*} [NonAssocRing R] [NonAssocRing S]
+    (f : R →+* S) (j : ℕ) :
     (D.lowerChainGram R j).map f = D.lowerChainGram S j := by
   simp [lowerChainGram_def]
 
-/-- The form is standard definite as soon as the string has become empty, including at
-the penultimate stage. -/
+/-- The Gram matrix is the identity from the penultimate stage onward. -/
 theorem lowerChainGram_eq_one_of_le (R : Type*) [AddGroupWithOne R] {j : ℕ} (hj : m - 1 ≤ j) :
     D.lowerChainGram R j = 1 := by
-  have hl : D.lowerChainStringLength j = 0 := by
-    rw [lowerChainStringLength_def]
-    exact Nat.sub_eq_zero_of_le hj
-  have helim (i : Fin (D.lowerChainStringLength j)) : False :=
-    Nat.not_lt_zero i.val (hl ▸ i.isLt)
-  ext (a | a) (b | b)
-  · simp [lowerChainGram_def, Matrix.one_apply]
-  · exact (helim b).elim
-  · exact (helim a).elim
-  · exact (helim a).elim
+  rw [lowerChainGram_def, D.lowerChainStringLength_eq_zero_iff.mpr hj, gradedGram_zero]
 
-/-- In particular this gives a Hermitian matrix over the CM host with its conjugation. -/
-theorem isHermitian_lowerChainGram (R : Type*) [Ring R] [StarRing R] (j : ℕ) :
+/-- The lower-chain Gram matrix is Hermitian, in particular over the CM host with its
+conjugation. -/
+@[simp] theorem isHermitian_lowerChainGram (R : Type*) [NonAssocRing R] [StarRing R] (j : ℕ) :
     (D.lowerChainGram R j).IsHermitian := by
   rw [lowerChainGram_def]
   exact isHermitian_gradedGram (by simp)
@@ -104,18 +125,14 @@ precisely, the only stages at which a nonunit level prime obstructs unimodularit
 even stages strictly before the end. -/
 theorem isUnit_det_lowerChainGram_iff (R : Type*) [CommRing R] (j : ℕ) :
     IsUnit (D.lowerChainGram R j).det ↔ m ≤ j ∨ Odd j ∨ IsUnit (D.N : R) := by
-  rw [lowerChainGram_def, isUnit_det_gradedGram_iff, lowerChainStringLength_def]
-  by_cases hj : m ≤ j
-  · have hz : m - 1 - j = 0 := by omega
-    simp [hj, hz]
-  · have hm : Even m := (by decide : Even (2 : ℕ)).pow_of_ne_zero D.e_pos.ne'
-    simp only [Nat.even_iff] at hm ⊢
-    rw [Nat.odd_iff]
-    have hparity : (m - 1 - j) % 2 = 0 ↔ j % 2 = 1 := by omega
-    simp [hparity, hj]
+  by_cases hj : j < m
+  · rw [lowerChainGram_def, isUnit_det_gradedGram_iff, D.even_lowerChainStringLength_iff hj]
+    simp [not_le.mpr hj]
+  · have hm := Nat.le_of_not_gt hj
+    simp [D.lowerChainGram_eq_one_of_le R ((Nat.sub_le _ _).trans hm), hm]
 
 /-- The lower-space Gram matrix over the cyclotomic host is nonsingular. -/
-theorem isUnit_det_lowerChainGram_hostField (j : ℕ) :
+@[simp high] theorem isUnit_det_lowerChainGram_hostField (j : ℕ) :
     IsUnit (D.lowerChainGram (P.hostField (22 * D.e)) j).det :=
   (D.isUnit_det_lowerChainGram_iff _ j).2 <|
     Or.inr <| Or.inr <| (Nat.cast_ne_zero.mpr D.prime_N.ne_zero).isUnit

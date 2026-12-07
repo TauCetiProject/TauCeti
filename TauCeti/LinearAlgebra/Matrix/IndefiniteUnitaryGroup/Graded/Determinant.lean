@@ -28,39 +28,42 @@ pairs, and of `-N` over its middle line if present. -/
 theorem det_gradedGram {X R : Type*} [Fintype X] [DecidableEq X] [CommRing R]
     (s : ℕ) (N : R) : (gradedGram X s N).det = (-1) ^ ((s + 1) / 2) * N ^ (s % 2) := by
   let d (a : Fin s) : R := if a.rev = a then -N else 1
-  have hblock : gradedGram X s N =
-      fromBlocks 1 0 0 ((diagonal d).submatrix id Fin.revPerm) := by
-    ext (i | i) (j | j) <;> simp [d, diagonal_apply, eq_comm]
+  have hblock : (gradedGram X s N).toBlocks₂₂ = (diagonal d).submatrix id Fin.revPerm := by
+    ext i j
     by_cases h : i.rev = j
     · subst j
-      simp
-    · have h' : i ≠ j.rev := fun hij ↦ h (by rw [hij, Fin.rev_rev])
-      simp [Ne.symm h, h']
-  rw [hblock, det_fromBlocks_zero₂₁, det_one, one_mul, det_permute', det_diagonal,
-    Fin.sign_revPerm, Nat.neg_one_pow_choose_two]
-  simp only [Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one, Int.cast_pow, Int.cast_neg,
-    Int.cast_one]
-  rcases Nat.mod_two_eq_zero_or_one s with hs | hs
-  · have h (a : Fin s) : a.rev ≠ a := by
-      intro ha
-      have hv := congrArg Fin.val ha
-      simp only [Fin.val_rev] at hv
-      omega
-    have hhalf : (s + 1) / 2 = s / 2 := by omega
-    simp [d, h, hs, hhalf]
-  · let c : Fin s := ⟨s / 2, by omega⟩
-    have h (a : Fin s) : a.rev = a ↔ a = c := by
-      simp only [Fin.ext_iff, Fin.val_rev, c]
-      omega
-    simp only [d, h, Finset.prod_ite_eq', Finset.mem_univ, ite_true, hs, pow_one]
-    have hhalf : (s + 1) / 2 = s / 2 + 1 := by omega
-    rw [hhalf, pow_succ]
-    ring
+      simp [toBlocks₂₂, d, eq_comm]
+    · simp [toBlocks₂₂, h, Fin.rev_ne_iff.mp h]
+  have hsign : (↑(↑(Equiv.Perm.sign (Fin.revPerm (n := s))) : ℤ) : R) = (-1) ^ (s / 2) := by
+    simp [Fin.sign_revPerm, Nat.neg_one_pow_choose_two, Units.val_pow_eq_pow_val, Units.val_neg]
+  calc
+    (gradedGram X s N).det = (-1) ^ (s / 2) * ∏ a, d a := by
+      rw [gradedGram_eq_fromBlocks, hblock, det_fromBlocks_zero₂₁, det_permute', det_diagonal]
+      simp only [det_one, one_mul, hsign]
+    _ = (-1) ^ ((s + 1) / 2) * N ^ (s % 2) := by
+      rcases Nat.mod_two_eq_zero_or_one s with hs | hs
+      · have h (a : Fin s) : a.rev ≠ a := by
+          intro ha
+          have hv := congrArg Fin.val ha
+          simp only [Fin.val_rev] at hv
+          omega
+        have hhalf := Nat.succ_div_of_mod_ne_zero (by
+          rw [Nat.succ_mod_two_eq_one_iff.mpr hs]
+          exact Nat.one_ne_zero)
+        simp [d, h, hs, hhalf]
+      · let c : Fin s := ⟨s / 2, by omega⟩
+        have h (a : Fin s) : a.rev = a ↔ a = c := by
+          simp only [Fin.ext_iff, Fin.val_rev, c]
+          omega
+        have hhalf := Nat.succ_div_of_mod_eq_zero (Nat.succ_mod_two_eq_zero_iff.mpr hs)
+        simp [d, h, hs, hhalf, pow_succ]
 
 /-- A graded Gram matrix is unimodular exactly when it has no middle line or that line has
 unit norm. -/
 theorem isUnit_det_gradedGram_iff {X R : Type*} [Fintype X] [DecidableEq X] [CommRing R]
     (s : ℕ) (N : R) : IsUnit (gradedGram X s N).det ↔ Even s ∨ IsUnit N := by
+  refine ⟨?_, fun h ↦ h.elim (fun hs ↦ isUnit_det_gradedGram_of_even hs N)
+    isUnit_det_gradedGram⟩
   rw [det_gradedGram]
   have hu : IsUnit ((-1 : R) ^ ((s + 1) / 2)) := isUnit_one.neg.pow _
   rw [hu.mul_left_iff, Nat.even_iff]

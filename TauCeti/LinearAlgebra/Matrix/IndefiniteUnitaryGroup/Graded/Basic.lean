@@ -382,6 +382,12 @@ theorem toBlocks₂₂_gradedGram [Zero R] [One R] [Neg R] (N : R) :
     (gradedGram X s N).toBlocks₂₂ = gradedStringGram s N := by
   rw [gradedGram_eq_fromBlocks, toBlocks_fromBlocks₂₂]
 
+/-- With an empty string the graded Gram matrix is the identity. -/
+@[simp] theorem gradedGram_zero [Zero R] [One R] [Neg R] (N : R) :
+    gradedGram X 0 N = 1 := by
+  have h : (gradedGram X 0 N).toBlocks₂₂ = 1 := Matrix.ext fun i _ ↦ Fin.elim0 i
+  rw [gradedGram_eq_fromBlocks, h, fromBlocks_one]
+
 /-- The graded Gram matrix acts as the identity on the rows indexed by `X`. -/
 theorem gradedGram_mul_apply_inl [Fintype X] [NonAssocRing R] (N : R) {m : Type*}
     (M : Matrix (X ⊕ Fin s) m R) (x : X) (j : m) :
@@ -397,7 +403,7 @@ theorem gradedGram_mul_apply_inr [Fintype X] [NonAssocRing R] (N : R) {m : Type*
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
 /-- The graded Gram matrix is hermitian when `N` is self-adjoint. -/
-theorem isHermitian_gradedGram [Ring R] [StarRing R] {N : R} (hN : star N = N) :
+theorem isHermitian_gradedGram [NonAssocRing R] [StarRing R] {N : R} (hN : star N = N) :
     (gradedGram X s N).IsHermitian := by
   ext (x | a) (y | b)
   · simp [(isHermitian_one (n := X) (α := R)).apply]
@@ -555,7 +561,7 @@ theorem gradedGram_eq_of_even [Zero R] [One R] [Neg R] (hs : Even s) (N N' : R) 
     · simp only [gradedGram_inr_inr, ite_eq_right hij]
 
 /-- The graded Gram matrix of an even string is Hermitian for any middle parameter. -/
-theorem isHermitian_gradedGram_of_even [Ring R] [StarRing R] (hs : Even s) (N : R) :
+theorem isHermitian_gradedGram_of_even [NonAssocRing R] [StarRing R] (hs : Even s) (N : R) :
     (gradedGram X s N).IsHermitian := by
   rw [gradedGram_eq_of_even (X := X) hs N 1]
   exact isHermitian_gradedGram (star_one R)
@@ -1069,7 +1075,8 @@ section Map
 variable {S : Type*}
 
 /-- The graded Gram matrix is compatible with ring homomorphisms. -/
-@[simp] theorem gradedGram_map [Ring R] [Ring S] [DecidableEq X] (f : R →+* S) (N : R) :
+@[simp] theorem gradedGram_map [NonAssocRing R] [NonAssocRing S] [DecidableEq X]
+    (f : R →+* S) (N : R) :
     (gradedGram X s N).map f = gradedGram X s (f N) := by
   ext (x | a) (y | b) <;> simp [Matrix.one_apply, apply_ite f]
 
