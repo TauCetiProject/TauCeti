@@ -17,16 +17,14 @@ import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 Let `R₀` be a commutative semiring, `B` a flat `R₀`-algebra, and `T`, `S i` (`i : κ`, `κ` finite)
 `R₀`-modules. This file shows that base change along `B` preserves injectivity of the product map
 `LinearMap.pi f : T →ₗ[R₀] ∀ i, S i` and combines this with
-`Polynomial.eval₂_eq_zero_of_jointly_injective` to reflect polynomial annihilation of base-changed
-endomorphisms:
+`Polynomial.eval₂_eq_zero_of_trivial_common_kernel` to reflect polynomial annihilation of
+base-changed endomorphisms:
 
-* `Module.Flat.lTensor_pi_injective`: tensoring on the left with a flat `R₀`-module `M` preserves
-  injectivity of `LinearMap.pi f` for any finite family `f : ∀ i : κ, T →ₗ[R₀] S i`.
-* `LinearMap.pi_baseChange_injective_of_flat`: over a flat `R₀`-algebra `B`, if `LinearMap.pi f`
+* `TauCeti.pi_lTensor_injective_of_flat`: tensoring on the left with a flat `R₀`-module `M`
+  preserves injectivity of `LinearMap.pi f` for any finite family `f : ∀ i : κ, T →ₗ[R₀] S i`.
+* `TauCeti.pi_baseChange_injective_of_flat`: over a flat `R₀`-algebra `B`, if `LinearMap.pi f`
   is injective for a finite family `f : ∀ i : κ, T →ₗ[R₀] S i`, then
   `LinearMap.pi fun i ↦ (f i).baseChange B` is injective.
-* `LinearMap.eq_zero_of_baseChange_eq_zero_of_flat`: pointwise-vanishing consequence of
-  `LinearMap.pi_baseChange_injective_of_flat`.
 * `Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective`: if a finite family of `R₀`-linear
   maps `f i : T →ₗ[R₀] S i` with injective `LinearMap.pi f` intertwines coefficient actions
   `c' : R' →+* Module.End R₀ T` and `c i : R →+* Module.End R₀ (S i)` along `φ : R' →+* R` and
@@ -55,7 +53,7 @@ variable {R₀ M T κ : Type*} {S : κ → Type*} [CommSemiring R₀] [AddCommMo
 
 /-- Tensoring on the left with a flat `R₀`-module `M` preserves injectivity of `LinearMap.pi f`
 for any finite family of `R₀`-linear maps `f i : T →ₗ[R₀] S i`. -/
-theorem Module.Flat.lTensor_pi_injective (f : ∀ i : κ, T →ₗ[R₀] S i)
+theorem TauCeti.pi_lTensor_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
     (hf : Function.Injective (LinearMap.pi f)) :
     Function.Injective (LinearMap.pi fun i ↦ (f i).lTensor M) :=
   (TensorProduct.injective_pi_lTensor_iff f).mpr
@@ -71,22 +69,12 @@ variable {R₀ B T κ : Type*} {S : κ → Type*} [CommSemiring R₀] [Semiring 
 
 /-- Over a flat `R₀`-algebra `B`, base change preserves injectivity of `LinearMap.pi f` for any
 finite family of `R₀`-linear maps `f i : T →ₗ[R₀] S i`. -/
-theorem LinearMap.pi_baseChange_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
+theorem TauCeti.pi_baseChange_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
     (hf : Function.Injective (LinearMap.pi f)) :
     Function.Injective (LinearMap.pi fun i ↦ (f i).baseChange B) := by
   intro x y h
-  exact Module.Flat.lTensor_pi_injective (M := B) f hf
+  exact TauCeti.pi_lTensor_injective_of_flat (M := B) f hf
     (by simpa [LinearMap.pi_apply, LinearMap.baseChange_eq_lTensor, funext_iff] using h)
-
-/-- Over a flat `R₀`-algebra `B`, if `LinearMap.pi f` is injective for a finite family
-`f i : T →ₗ[R₀] S i`, then any element of `B ⊗[R₀] T` killed by every `(f i).baseChange B` is
-zero. -/
-theorem LinearMap.eq_zero_of_baseChange_eq_zero_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
-    (hf : Function.Injective (LinearMap.pi f)) {x : B ⊗[R₀] T}
-    (hx : ∀ i : κ, (f i).baseChange B x = 0) : x = 0 :=
-  LinearMap.pi_baseChange_injective_of_flat f hf (by
-    rw [map_zero]
-    exact funext fun i ↦ by simpa [LinearMap.pi_apply] using hx i)
 
 /-- Over a flat `R₀`-algebra `B`, let `f i : T →ₗ[R₀] S i` (`i : κ`, `κ` finite) be a family of
 `R₀`-linear maps with `LinearMap.pi f` injective that intertwine coefficient actions
@@ -96,23 +84,24 @@ then `Q` annihilates `β`. -/
 theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*}
     [Semiring R'] [Semiring R] {φ : R' →+* R}
     {c' : R' →+* Module.End R₀ T} {c : ∀ i, R →+* Module.End R₀ (S i)}
-    (f : ∀ i : κ, T →ₗ[R₀] S i) (hinj : Function.Injective (LinearMap.pi f))
+    (Q : Polynomial R') (f : ∀ i : κ, T →ₗ[R₀] S i) (hinj : Function.Injective (LinearMap.pi f))
     (hφ : ∀ i a x, f i (c' a x) = c i (φ a) (f i x))
     {β : Module.End B (B ⊗[R₀] T)} {β' : ∀ i, Module.End B (B ⊗[R₀] S i)}
-    (hβ : ∀ i x, (f i).baseChange B (β x) = β' i ((f i).baseChange B x)) {Q : Polynomial R'}
+    (hβ : ∀ i x, (f i).baseChange B (β x) = β' i ((f i).baseChange B x))
     (hQ : ∀ i, Polynomial.eval₂
       ((Module.End.baseChangeHom R₀ B (S i)).toRingHom.comp (c i))
       (β' i) (Q.map φ) = 0) :
     Polynomial.eval₂
       ((Module.End.baseChangeHom R₀ B T).toRingHom.comp c')
       β Q = 0 := by
-  refine Polynomial.eval₂_eq_zero_of_jointly_injective
-    (fun i ↦ ((f i).baseChange B).toAddMonoidHom)
-    (fun _ hx ↦ LinearMap.eq_zero_of_baseChange_eq_zero_of_flat f hinj hx)
-    hβ (fun i a y ↦ ?_) hQ
+  refine Q.eval₂_eq_zero_of_trivial_common_kernel (fun i ↦ (f i).baseChange B)
+    (fun x hx ↦ (LinearMap.map_eq_zero_iff _
+      (TauCeti.pi_baseChange_injective_of_flat f hinj)).mp
+      (funext fun i ↦ by simpa [LinearMap.pi_apply] using hx i))
+    (fun i ↦ LinearMap.ext (hβ i)) (fun i a ↦ ?_) hQ
   have hcomp : ((f i).comp (c' a)).baseChange B = ((c i (φ a)).comp (f i)).baseChange B :=
     congrArg (LinearMap.baseChange B) (LinearMap.ext (hφ i a))
   rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp] at hcomp
-  exact LinearMap.congr_fun hcomp y
+  exact hcomp
 
 end FlatBaseChange

@@ -159,6 +159,15 @@ theorem piRightHom_apply_eq_lTensor_proj (S : Type*) [CommSemiring S] [Algebra R
   simpa only [LinearMap.pi_proj, LinearMap.lTensor_id, LinearMap.id_apply] using
     congrFun (piRightHom_lTensor_pi S (fun j ↦ LinearMap.proj (R := R) (φ := M) j) x) i
 
+/-- Composing `TensorProduct.piRight R S N M` with `(LinearMap.pi f).lTensor N` yields
+`LinearMap.pi fun i ↦ (f i).lTensor N`. -/
+theorem piRight_comp_lTensor_pi (S : Type*) [CommSemiring S] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] [Fintype ι] [DecidableEq ι] (f : ∀ i, N' →ₗ[R] M i) :
+    (piRight R S N M : N ⊗[R] (∀ i, M i) → ∀ i, N ⊗[R] M i) ∘
+        ((LinearMap.pi f).lTensor N) = LinearMap.pi fun i ↦ (f i).lTensor N := by
+  ext x i
+  simp [piRight_apply]
+
 /-- For a finite family `f : ∀ i, N' →ₗ[R] M i`, `LinearMap.pi fun i ↦ (f i).lTensor N` is
 injective if and only if `(LinearMap.pi f).lTensor N` is injective. -/
 theorem injective_pi_lTensor_iff [Finite ι] (f : ∀ i, N' →ₗ[R] M i) :
@@ -166,11 +175,7 @@ theorem injective_pi_lTensor_iff [Finite ι] (f : ∀ i, N' →ₗ[R] M i) :
       Function.Injective ((LinearMap.pi f).lTensor N) := by
   classical
   let := Fintype.ofFinite ι
-  have hcomp : (piRight R R N M : N ⊗[R] (∀ i, M i) → ∀ i, N ⊗[R] M i) ∘
-      ((LinearMap.pi f).lTensor N) = LinearMap.pi fun i ↦ (f i).lTensor N := by
-    ext x i
-    simp [piRight_apply]
-  rw [← hcomp, (piRight R R N M).injective.of_comp_iff]
+  rw [← piRight_comp_lTensor_pi R f, (piRight R R N M).injective.of_comp_iff]
 
 /-- For a finite family, a tensor over a product equals a pure tensor exactly when the
 corresponding coordinate equations hold. -/

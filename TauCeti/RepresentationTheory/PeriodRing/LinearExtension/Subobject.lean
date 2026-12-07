@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Filter.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Basic
+import TauCeti.Algebra.Polynomial.Eval.Intertwine
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RepresentationTheory.PeriodRing.ChangeOfRing
 
@@ -63,25 +64,23 @@ theorem eval₂_periodLinearExt_eq_zero_of_jointly_injective {κ R R' : Type*} {
     (hQ : ∀ i, Polynomial.eval₂ (c_τ i) ((τ i).periodLinearExt B E (hbij_τ i) (T_τ i))
       (Q.map φ) = 0) :
     Polynomial.eval₂ c (ρ.periodLinearExt B E hbij T) Q = 0 := by
-  refine LinearMap.ext fun y ↦ (_root_.TensorProduct.comm F B V).injective ?_
-  set w := Polynomial.eval₂ c (ρ.periodLinearExt B E hbij T) Q y
-  rw [LinearMap.zero_apply, map_zero]
-  refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun ψ ↦ ?_
-  rw [map_zero]
-  refine hinj _ fun i ↦ ?_
-  have hcomm := ρ.comp_eval₂_periodLinearExt hbij (hbij_τ i)
-    (periodInvariants.baseChange_mem (f i))
-    (fun z ↦ (hT i z).trans <|
-      congrArg (fun u ↦ (T_τ i u : B ⊗[F] S i)) (Subtype.ext (periodInvariants.coe_map (f i) z)))
-    (hc i) Q
-  have hi : (f i).toLinearMap.rTensor B (_root_.TensorProduct.comm F B V w) = 0 := by
-    have hswap := LinearMap.congr_fun (LinearMap.rTensor_comp_comm (N := B) (f i).toLinearMap) w
-    simpa [w, hQ i, LinearMap.baseChange_eq_lTensor] using hswap.trans
-      (congrArg (_root_.TensorProduct.comm F B (S i)) (LinearMap.congr_fun hcomm y))
-  simpa only [← LinearMap.rTensor_def, hi, map_zero, LinearMap.comp_id,
-    IntertwiningMap.coe_toLinearMap] using
-    (LinearMap.tensorComponent_map ψ (f i).toLinearMap LinearMap.id
-      (_root_.TensorProduct.comm F B V w)).symm
+  refine Q.eval₂_eq_zero_of_trivial_common_kernel
+    (fun i ↦ (f i).toLinearMap.baseChange B) (fun w hw ↦ ?_) (fun i ↦ ?_) hc hQ
+  · refine (_root_.TensorProduct.comm F B V).injective ?_
+    rw [map_zero]
+    refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun ψ ↦ ?_
+    rw [map_zero]
+    refine hinj _ fun i ↦ ?_
+    have hi : (f i).toLinearMap.rTensor B (_root_.TensorProduct.comm F B V w) = 0 := by
+      have hswap := LinearMap.congr_fun (LinearMap.rTensor_comp_comm (N := B) (f i).toLinearMap) w
+      simpa [← LinearMap.baseChange_eq_lTensor, hw i] using hswap
+    simpa only [← LinearMap.rTensor_def, hi, map_zero, LinearMap.comp_id,
+      IntertwiningMap.coe_toLinearMap] using
+      (LinearMap.tensorComponent_map ψ (f i).toLinearMap LinearMap.id
+        (_root_.TensorProduct.comm F B V w)).symm
+  · exact ρ.comp_periodLinearExt_eq hbij (hbij_τ i) (periodInvariants.baseChange_mem (f i))
+      (fun z ↦ (hT i z).trans <|
+        congrArg (fun u ↦ (T_τ i u : B ⊗[F] S i)) (Subtype.ext (periodInvariants.coe_map (f i) z)))
 
 /-- **Eventual triviality of linear extensions on finitely generated base-changed representations.**
 If `B ⊗[F] V` is finitely generated over `B`, `ρ.periodComparison B E` is bijective, and every

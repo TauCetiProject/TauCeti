@@ -117,7 +117,8 @@ theorem exists_leftInverse_pi_baseChange_iff_baseChange_pi {κ : Type*} [Finite 
   have hcomp : (e : A ⊗[R] ((i : κ) → N i) → ((i : κ) → A ⊗[R] N i)) ∘
       ((LinearMap.pi f).baseChange A) = (LinearMap.pi fun i ↦ (f i).baseChange A) := by
     funext x i
-    simp [e, TensorProduct.piRight_apply, LinearMap.baseChange_eq_lTensor]
+    simpa only [Function.comp_apply, e, LinearMap.pi_apply, LinearMap.baseChange_eq_lTensor] using
+      congrFun (congrFun (TensorProduct.piRight_comp_lTensor_pi (N := A) A f) x) i
   constructor
   · rintro ⟨Ψ, hΨ⟩
     exact ⟨Ψ ∘ₗ e.toLinearMap, fun x ↦ by simpa [← hcomp] using hΨ x⟩
