@@ -106,6 +106,21 @@ theorem notMem_inversions_iff {f : α → β} (hf : Injective f) {s : Finset α}
     obtain ⟨_, _, _, hlt⟩ := mem_inversions.mp h'
     exact (not_lt_of_ge h.le) hlt
 
+/-- Postcomposing an injective map with a strictly decreasing map turns its noninversions
+into inversions. The complement is taken among the pairs `a < b` in the indexing set. -/
+theorem inversions_comp_strictAnti {f : α → β} (hf : Injective f) {g : β → γ}
+    (hg : StrictAnti g) (s : Finset α) :
+    s.inversions (g ∘ f) = ((s ×ˢ s).filter fun p => p.1 < p.2) \ s.inversions f := by
+  ext ⟨i, j⟩
+  simp only [mem_inversions, Function.comp_apply, hg.lt_iff_gt, mem_sdiff, mem_filter,
+    mem_product]
+  constructor
+  · rintro ⟨hi, hj, hij, h⟩
+    exact ⟨⟨⟨hi, hj⟩, hij⟩, fun h' => h.not_gt h'.2.2.2⟩
+  · rintro ⟨⟨⟨hi, hj⟩, hij⟩, h⟩
+    exact ⟨hi, hj, hij, lt_of_le_of_ne (le_of_not_gt fun h' => h ⟨hi, hj, hij, h'⟩)
+      (hf.ne hij.ne)⟩
+
 @[simp]
 theorem inversions_empty (f : α → β) : (∅ : Finset α).inversions f = ∅ := by
   ext
