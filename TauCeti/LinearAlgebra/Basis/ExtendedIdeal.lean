@@ -60,6 +60,8 @@ determinant of an `A`-valued matrix coordinatewise.
   `M ⧸ J M`.
 * `Module.Basis.span_mk_smul_top`: the classes of the basis vectors span `M ⧸ J M` over
   `R ⧸ J`.
+* `Module.Free.quotientSMulTop`: hence `M ⧸ J M` is free over `R ⧸ J` when `M` is free over
+  `R`.
 * `Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange`: reducing a linear
   combination modulo `J M` gives the combination over `R ⧸ J` of the reductions, with the
   coefficients reduced modulo `J`.
@@ -216,6 +218,13 @@ theorem span_mk_smul_top (b : Basis ι R M) (J : Ideal R) [J.IsTwoSided] :
     simp [Function.comp_def, Submodule.mkQ_apply]
   rw [hrange, ← Submodule.map_span, b.span_eq, Submodule.map_top, Submodule.range_mkQ]
   trivial
+
+/-- The reduction `M ⧸ J M` of a free `R`-module is free over `R ⧸ J`, on the classes of any
+basis of `M`. -/
+instance _root_.Module.Free.quotientSMulTop [Module.Free R M] (J : Ideal R) [J.IsTwoSided] :
+    Module.Free (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M)) :=
+  let b := Module.Free.chooseBasis R M
+  .of_basis (Basis.mk (b.linearIndependent_mk_smul_top J) (b.span_mk_smul_top J).ge)
 
 end QuotientSMulTop
 

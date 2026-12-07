@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.Algebra.Module.Projective
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 import TauCeti.RingTheory.AdicCompletion.Basic
@@ -31,6 +33,12 @@ extension of its underlying linear map, which is multiplicative by uniqueness of
 applied once in each variable. For `I` finitely generated, the canonical map `M → AdicCompletion I
 M` is bijective on completions (`AdicCompletion.bijective_map_of`).
 
+When every reduction `N ⧸ Iⁿ N` is projective over `R ⧸ Iⁿ`, the second condition only needs
+to be checked for `n = 1` (`AdicCompletion.map_bijective_of_projective`): a section of the
+reduction of `f` modulo `Iⁿ` splits off its kernel `K`, and injectivity modulo `I` gives
+`K = I • K`, which vanishes because `Iⁿ` kills `K`. This is the lifted-basis property of
+orthonormalizable modules.
+
 This is the form in which `p`-adic completions are compared with each other: a map of
 `p`-torsion-free algebras that is an isomorphism modulo `p`, or the inclusion of an algebra into
 its completion, does not change the maps into `p`-adically complete algebras.
@@ -48,6 +56,10 @@ its completion, does not change the maps into `p`-adically complete algebras.
   `I`-adically complete `P`.
 * `AdicCompletion.bijective_algHom_comp_of_map_bijective`: the same for algebra maps along an
   algebra map `κ : A →ₐ[R] B`, into an `I`-adically complete `R`-algebra.
+* `AdicCompletion.comap_pow_smul_top_le_of_projective`,
+  `AdicCompletion.map_bijective_of_projective`: if `f` is bijective modulo `I` and the reductions
+  `N ⧸ Iⁿ N` are projective over `R ⧸ Iⁿ`, then `f x ∈ Iⁿ N` forces `x ∈ Iⁿ M`, and `map I f` is
+  bijective.
 * `AdicCompletion.bijective_map_of`: for `I` finitely generated, `M → AdicCompletion I M` induces a
   bijection of completions.
 
@@ -182,5 +194,81 @@ theorem bijective_map_of (hI : I.FG) : Function.Bijective (map I (of I M)) := by
     rw [pow_one] at hmem
     simpa only [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.eq] using hmem
   · exact of_mem_pow_smul_top_iff.mp hx
+
+/-- If `f` is onto modulo `I`, then it is onto modulo every power of `I`. -/
+theorem surjective_reduceModIdeal_pow
+    (hf : Function.Surjective ((I • ⊤ : Submodule R N).mkQ ∘ₗ f)) (n : ℕ) :
+    Function.Surjective (f.reduceModIdeal (I ^ n)) := by
+  intro y
+  obtain ⟨z, rfl⟩ := eval_surjective I N n y
+  obtain ⟨x, rfl⟩ := map_surjective_of_mkQ_comp_surjective hf z
+  exact ⟨x.val n, (map_val_apply I f x).symm⟩
+
+/-- **Injectivity modulo `I` propagates through projective reductions.** Let `f` be onto modulo
+`I`, let `f x ∈ I N` force `x ∈ I M`, and let `N ⧸ Iⁿ N` be projective over `R ⧸ Iⁿ`. Then
+`f x ∈ Iⁿ N` forces `x ∈ Iⁿ M`. -/
+theorem comap_pow_smul_top_le_of_projective (n : ℕ)
+    [Module.Projective (R ⧸ I ^ n) (N ⧸ (I ^ n • ⊤ : Submodule R N))]
+    (hsurj : Function.Surjective ((I • ⊤ : Submodule R N).mkQ ∘ₗ f))
+    (hinj : (I • ⊤ : Submodule R N).comap f ≤ I • ⊤) :
+    (I ^ n • ⊤ : Submodule R N).comap f ≤ I ^ n • ⊤ := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  set g := f.reduceModIdeal (I ^ n)
+  -- Split the surjection `g` by a section `s`; then `π = 1 - s ∘ g` projects onto `ker g`.
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property g LinearMap.id
+    (surjective_reduceModIdeal_pow hsurj n)
+  let π := (LinearMap.id - s ∘ₗ g).restrictScalars R
+  have hπ (x : M ⧸ (I ^ n • ⊤ : Submodule R M)) (hx : g x = 0) : π x = x := by
+    simp [π, hx]
+  have hπg (x : M ⧸ (I ^ n • ⊤ : Submodule R M)) : g (π x) = 0 := by
+    simp [π, ← LinearMap.comp_apply g s, hs]
+  let K := (LinearMap.ker g).restrictScalars R
+  -- Injectivity modulo `I` puts `K` inside `I • ⊤`, and applying `π` gives `K ≤ I • K`.
+  have hKI : K ≤ I • K := by
+    intro x hx
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    have hy : f y ∈ (I • ⊤ : Submodule R N) := by
+      have : f y ∈ (I ^ n • ⊤ : Submodule R N) := by
+        simpa [K, g, Submodule.Quotient.mk_eq_zero] using hx
+      exact Submodule.smul_mono_left (Ideal.pow_le_self hn.ne') this
+    have hmem : Submodule.Quotient.mk y ∈
+        (I • ⊤ : Submodule R (M ⧸ (I ^ n • ⊤ : Submodule R M))) := by
+      rw [← Submodule.range_mkQ, ← Submodule.map_top, ← Submodule.map_smul'']
+      exact Submodule.mem_map_of_mem (hinj hy)
+    have hle : (I • ⊤ : Submodule R _).map π ≤ I • K := by
+      rw [Submodule.map_smul'']
+      refine smul_mono_right _ ?_
+      rintro _ ⟨z, -, rfl⟩
+      exact hπg z
+    rw [← hπ _ hx]
+    exact hle (Submodule.mem_map_of_mem hmem)
+  have hKpow (m : ℕ) : K ≤ I ^ m • K := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [pow_succ', Submodule.mul_smul]
+      exact hKI.trans (smul_mono_right _ ih)
+  -- Since `Iⁿ` kills `M ⧸ Iⁿ M`, the submodule `K ≤ Iⁿ • K` is zero.
+  have h0 : I ^ n • (⊤ : Submodule R (M ⧸ (I ^ n • ⊤ : Submodule R M))) = ⊥ := by
+    refine eq_bot_iff.mpr (Submodule.smul_le.mpr fun r hr x _ ↦ ?_)
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    rw [← Submodule.Quotient.mk_smul, Submodule.mem_bot, Submodule.Quotient.mk_eq_zero]
+    exact Submodule.smul_mem_smul hr Submodule.mem_top
+  intro x hx
+  have hxK : (Submodule.Quotient.mk x : M ⧸ (I ^ n • ⊤ : Submodule R M)) ∈ K := by
+    simpa [K, g, Submodule.Quotient.mk_eq_zero] using hx
+  have := (hKpow n).trans (smul_mono_right _ le_top) hxK
+  rwa [h0, Submodule.mem_bot, Submodule.Quotient.mk_eq_zero] at this
+
+/-- **Bijectivity on completions from bijectivity modulo `I`.** If every reduction `N ⧸ Iⁿ N` is
+projective over `R ⧸ Iⁿ`, then `map I f` is bijective as soon as `f` is onto modulo `I` and
+`f x ∈ I N` forces `x ∈ I M`. -/
+theorem map_bijective_of_projective
+    [∀ n, Module.Projective (R ⧸ I ^ n) (N ⧸ (I ^ n • ⊤ : Submodule R N))]
+    (hsurj : Function.Surjective ((I • ⊤ : Submodule R N).mkQ ∘ₗ f))
+    (hinj : (I • ⊤ : Submodule R N).comap f ≤ I • ⊤) :
+    Function.Bijective (map I f) :=
+  map_bijective_iff.mpr ⟨hsurj, fun n ↦ comap_pow_smul_top_le_of_projective n hsurj hinj⟩
 
 end AdicCompletion
