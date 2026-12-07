@@ -128,11 +128,6 @@ private theorem positiveEndHamiltonian_frozenNeckHamiltonian (q : Puncture) (σ 
   simp only [positiveEndHamiltonian_apply, frozenNeckHamiltonian_self, continuationHomotopy_def]
   ring
 
-/-- The signed longitudinal coordinate of the end `q` at the point `φ'_q(ζ)` is `ζ.1`. -/
-private theorem endSign_mul_re_endCoord_positiveEndChart (q : Puncture) (ζ : ℝ × ℝ) :
-    q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm (positiveEndChart q ζ))).re = ζ.1 := by
-  rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
-
 /-- At a point `φ'_q(ζ)` of the end `q` beyond the collar, the datum with continuation necks is
 the pair-of-pants perturbation of the Hamiltonians frozen at the height `ζ.1`. -/
 private theorem pairOfPantsContinuationPerturbation_positiveEndChart {q : Puncture} {ζ : ℝ × ℝ}

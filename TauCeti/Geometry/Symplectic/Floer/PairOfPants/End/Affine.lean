@@ -370,7 +370,7 @@ theorem floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero
   -- At `p`, the datum read through `A` is `H_q(t)` times the angular form of `q`, so the
   -- components of `K` at `A p` are differentiable in the target point.
   have hKp (x : V) := hKH (Complex.equivRealProdCLM.symm p) x (by
-    rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+    rw [endSign_mul_re_endCoord_positiveEndChart]
     exact hζ)
   have hA : DifferentiableAt ℝ (realChart fun w ↦ c + a * w) p :=
     (TauCeti.Complex.contDiff_realChart (n := 1) (by fun_prop)).differentiable one_ne_zero p
