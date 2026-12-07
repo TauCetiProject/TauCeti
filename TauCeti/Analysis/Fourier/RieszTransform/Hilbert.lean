@@ -239,19 +239,13 @@ theorem eLpNorm_top_rieszTransform_indicatorConstLp_eq_top {v : ℝ} (hv : v ≠
       ∞ := by
   set g := rieszTransform F v
     (indicatorConstLp (s := Icc a b) 2 measurableSet_Icc measure_Icc_lt_top.ne c)
-  -- The ratio `(x - a) / (x - b)` tends to `∞` as `x → b⁺`, hence so does the norm of
+  -- The logarithm `log ((x - a) / (x - b))` tends to `∞` as `x → b⁺`, hence so does the norm of
   -- `(v / π * log ((x - a) / (x - b))) • c`, which agrees with `g` almost everywhere on `(b, ∞)`.
-  have hratio : Tendsto (fun x ↦ (x - a) / (x - b)) (𝓝[>] b) atTop := by
-    simp_rw [div_eq_mul_inv]
-    refine Tendsto.pos_mul_atTop (sub_pos.2 hab)
-      (tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right a).tendsto b))
-      (tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩))
-    · simpa using tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right b).tendsto b)
-    · exact eventually_nhdsWithin_of_forall fun x hx ↦ sub_pos.2 hx
   have hnorm : Tendsto (fun x ↦ ‖(v / π * Real.log ((x - a) / (x - b))) • c‖) (𝓝[>] b) atTop := by
     simp_rw [norm_smul, Real.norm_eq_abs, abs_mul]
-    exact ((tendsto_abs_atTop_atTop.comp (Real.tendsto_log_atTop.comp hratio)).const_mul_atTop
-      (by positivity)).atTop_mul_const (norm_pos_iff.2 hc)
+    exact ((tendsto_abs_atTop_atTop.comp
+      (Real.tendsto_log_div_sub_nhdsGT_atTop hab)).const_mul_atTop (by positivity)).atTop_mul_const
+        (norm_pos_iff.2 hc)
   have hg : ¬ MemLp g ∞ volume := fun hg ↦
     not_memLp_top_of_tendsto_norm_nhdsWithin_atTop isOpen_Ioi (by simp) hnorm <|
       (hg.mono_measure Measure.restrict_le_self).ae_eq <| by

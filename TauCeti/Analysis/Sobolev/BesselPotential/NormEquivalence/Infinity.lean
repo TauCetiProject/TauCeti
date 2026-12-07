@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
+import TauCeti.Analysis.SpecialFunctions.Log.DivSub
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
@@ -441,13 +442,9 @@ tends to infinity and the second to `log (1 / 2)` as `x → 1⁺`. -/
 private theorem not_memLp_top_rieszTransform_trapezoidDeriv₂ :
     ¬ MemLp (rieszTransform ℂ (1 : ℝ) (Complex.ofRealCLM.compLp trapezoidDeriv₂)) ∞ volume := by
   rw [ofRealCLM_compLp_trapezoidDeriv₂, map_sub]
-  have hratio : Tendsto (fun x : ℝ ↦ (x - 0) / (x - 1)) (𝓝[Ioo 1 2] 1) atTop := by
-    simp_rw [div_eq_mul_inv]
-    refine Tendsto.pos_mul_atTop (by norm_num : (0 : ℝ) < 1 - 0)
-      (tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right 0).tendsto 1))
-      (tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩))
-    · simpa using tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right (1 : ℝ)).tendsto 1)
-    · exact eventually_nhdsWithin_of_forall fun x hx ↦ sub_pos.2 hx.1
+  have hlog₁ : Tendsto (fun x : ℝ ↦ Real.log ((x - 0) / (x - 1))) (𝓝[Ioo 1 2] 1) atTop :=
+    (Real.tendsto_log_div_sub_nhdsGT_atTop zero_lt_one).mono_left
+      (nhdsWithin_mono _ Ioo_subset_Ioi_self)
   have hlog₂ : Tendsto (fun x : ℝ ↦ Real.log ((x - 2) / (x - 3))) (𝓝[Ioo 1 2] 1)
       (𝓝 (Real.log ((1 - 2) / (1 - 3)))) :=
     tendsto_nhdsWithin_of_tendsto_nhds (((continuous_sub_right 2).continuousAt.div
@@ -456,8 +453,8 @@ private theorem not_memLp_top_rieszTransform_trapezoidDeriv₂ :
       (1 / π * Real.log ((x - 2) / (x - 3))) • (1 : ℂ)‖) (𝓝[Ioo 1 2] 1) atTop := by
     simp only [← sub_smul, norm_smul, norm_one, mul_one, Real.norm_eq_abs, ← mul_sub,
       sub_eq_add_neg (Real.log _)]
-    exact tendsto_abs_atTop_atTop.comp (((Real.tendsto_log_atTop.comp hratio).atTop_add
-      hlog₂.neg).const_mul_atTop (by positivity))
+    exact tendsto_abs_atTop_atTop.comp
+      ((hlog₁.atTop_add hlog₂.neg).const_mul_atTop (by positivity))
   intro h
   refine not_memLp_top_of_tendsto_norm_nhdsWithin_atTop isOpen_Ioo
     (by rw [closure_Ioo (by norm_num)]; norm_num) hnorm <|
