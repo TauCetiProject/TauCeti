@@ -206,6 +206,57 @@ theorem reindex_kroneckerPi {R : Type*} [CommMonoid R] {a' b' : S → Type*}
   ext β α
   simp [kroneckerPi_apply]
 
+/-- Right-multiplying `T` by a Kronecker product that is `1` away from a single factor `s₀` acts
+only along the `s₀`-th column coordinate. -/
+theorem mul_kroneckerPi_update_one {S R : Type*} [Fintype S] [DecidableEq S] [CommSemiring R]
+    {a b : S → Type*} [∀ s, Fintype (b s)] [∀ s, DecidableEq (b s)]
+    (T : Matrix (∀ s, a s) (∀ s, b s) R) (s₀ : S) (M : Matrix (b s₀) (b s₀) R)
+    (i : ∀ s, a s) (j : ∀ s, b s) :
+    (T * kroneckerPi (Function.update (fun s ↦ (1 : Matrix (b s) (b s) R)) s₀ M)) i j =
+      ∑ k : b s₀, T i (Function.update j s₀ k) * M k (j s₀) := by
+  rw [Matrix.mul_apply, ← Finset.sum_subset (Finset.subset_univ
+      (Finset.univ.image (Function.update j s₀)))]
+  · rw [Finset.sum_image (fun k₁ _ k₂ _ h ↦ Function.update_injective j s₀ h)]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    simp only [kroneckerPi_apply]
+    rw [Finset.prod_eq_single s₀]
+    · simp
+    · intro s _ hs; simp [hs]
+    · intro h; exact absurd (Finset.mem_univ s₀) h
+  · intro x _ hx
+    have hne : ∃ s, s ≠ s₀ ∧ x s ≠ j s := by
+      by_contra hall
+      push Not at hall
+      refine hx (Finset.mem_image.mpr ⟨x s₀, Finset.mem_univ _, funext fun s ↦ ?_⟩)
+      by_cases hs : s = s₀
+      · subst hs; simp
+      · simp [hs, (hall s hs).symm]
+    obtain ⟨s, hs, hxs⟩ := hne
+    rw [kroneckerPi_apply, Finset.prod_eq_zero (Finset.mem_univ s) (by simp [hs, hxs]), mul_zero]
+
+/-- Left-multiplying `T` by a Kronecker product that is `1` away from a single factor `s₀` acts
+only along the `s₀`-th row coordinate. -/
+theorem kroneckerPi_update_one_mul {S R : Type*} [Fintype S] [DecidableEq S] [CommSemiring R]
+    {a b : S → Type*} [∀ s, Fintype (a s)] [∀ s, DecidableEq (a s)]
+    (T : Matrix (∀ s, a s) (∀ s, b s) R) (s₀ : S) (L : Matrix (a s₀) (a s₀) R)
+    (i : ∀ s, a s) (j : ∀ s, b s) :
+    (kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ L) * T) i j =
+      ∑ k : a s₀, L (i s₀) k * T (Function.update i s₀ k) j := by
+  have h := mul_kroneckerPi_update_one Tᵀ s₀ Lᵀ j i
+  have hkr : (kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ L))ᵀ =
+      kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ Lᵀ) := by
+    ext x y
+    simp only [Matrix.transpose_apply, kroneckerPi_apply]
+    refine Finset.prod_congr rfl fun s _ ↦ ?_
+    by_cases hs : s = s₀
+    · subst hs; simp
+    · simp [hs, Matrix.one_apply, eq_comm]
+  have hmul : (kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ L) * T) i j =
+      (Tᵀ * kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ Lᵀ)) j i := by
+    rw [← hkr, ← Matrix.transpose_mul, Matrix.transpose_apply]
+  rw [hmul, h]
+  simp [mul_comm]
+
 /-- Reindexing a two-factor `kroneckerPi` (indexed by `Fin 2`) along `piFinTwoEquiv` recovers the
 binary Kronecker product `A 0 ⊗ₖ A 1`. -/
 theorem reindex_kroneckerPi_finTwo {R : Type*} [CommMonoid R] {a b : Fin 2 → Type*}

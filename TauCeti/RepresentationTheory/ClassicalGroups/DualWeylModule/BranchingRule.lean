@@ -45,12 +45,19 @@ from `GL (N + 1) ℂ` to `GL N ℂ` (`TauCeti.nonempty_equiv_rationalWeylRep_com
 * `TauCeti.DualWeylModule.exists_ne_zero_prodSchurRep_glBlockSucc_equivariant`: for a finite
   family of interlacing pairs, the Kronecker product of single-place intertwiners gives a nonzero
   `∏ τ, GL (Fin (N τ)) ℂ`-equivariant matrix.
-* `TauCeti.DualWeylModule.ne_zero_of_spans_unitary_branching`,
-  `TauCeti.DualWeylModule.prodSchurRep_glBlockSucc_equivariant_iff_exists_smul`, and
-  `TauCeti.DualWeylModule.prodSchurRep_glBlockSucc_equivariant_iff_unitary`: any matrix whose
-  complex multiples exhaust the `∏ τ, unitaryGroup (Fin (N τ)) ℂ`-equivariant matrices is nonzero;
-  if it is `∏ τ, GL (Fin (N τ)) ℂ`-equivariant, its complex multiples coincide with both the
-  unitary-equivariant and the `∏ τ, GL (Fin (N τ)) ℂ`-equivariant matrices.
+* `TauCeti.DualWeylModule.coe_prodSchurRep_mulSingle`,
+  `TauCeti.DualWeylModule.prodSchurRep_glBlockSucc_mulSingle_equivariant`, and
+  `TauCeti.DualWeylModule.prodSchurRep_glBlockSucc_equivariant_iff_unitary`: a complex matrix
+  intertwines `prodSchurRep μ e` (along `glBlockSucc`) with `prodSchurRep μ₀ e₀` on
+  `∏ τ, GL (Fin (N τ)) ℂ` if and only if it intertwines them on
+  `∏ τ, unitaryGroup (Fin (N τ)) ℂ`.
+* `TauCeti.DualWeylModule.ne_zero_of_spans_unitary_branching` and
+  `TauCeti.DualWeylModule.prodSchurRep_glBlockSucc_equivariant_iff_exists_smul`: under the shape
+  bounds `∀ τ, (μ τ).colLen 0 ≤ N τ + 1`, `∀ τ, (μ₀ τ).colLen 0 ≤ N τ` and interlacing at every
+  place, any matrix whose complex multiples exhaust the
+  `∏ τ, unitaryGroup (Fin (N τ)) ℂ`-equivariant matrices is nonzero; if in addition it is
+  unitary-equivariant, its complex multiples coincide with the
+  `∏ τ, GL (Fin (N τ)) ℂ`-equivariant matrices.
 
 ## References
 
@@ -274,6 +281,127 @@ theorem exists_ne_zero_prodSchurRep_glBlockSucc_equivariant
     funext τ
     exact hT_eq τ (g τ)
 
+/-- Evaluating `prodSchurRep` on a single-coordinate group element `Pi.mulSingle τ₀ k` gives a
+Kronecker product equal to `1` at every place `τ ≠ τ₀` and `schurRep (μ τ₀) (e τ₀) k` at `τ₀`. -/
+theorem coe_prodSchurRep_mulSingle (τ₀ : Φ) (k : GL (Fin (N τ₀)) ℂ) :
+    (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
+        (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ k) : Matrix _ _ ℂ) =
+      kroneckerPi (Function.update
+        (β := fun τ ↦ Matrix (BoundedSSYT (N τ) (μ₀ τ)) (BoundedSSYT (N τ) (μ₀ τ)) ℂ)
+        (fun _ ↦ 1) τ₀ (schurRep (R := ℂ) (N := N τ₀) (μ₀ τ₀) (e₀ τ₀) k : Matrix _ _ ℂ)) := by
+  rw [coe_prodSchurRep_eq_kroneckerPi]
+  congr 1
+  funext τ
+  by_cases hτ : τ = τ₀
+  · subst hτ; simp
+  · simp [hτ]
+
+/-- **Single-coordinate unitary trick for multi-place branching intertwiners.** If a complex matrix
+`T` intertwines `prodSchurRep μ e` (along `glBlockSucc`) with `prodSchurRep μ₀ e₀` on
+`∏ τ, unitaryGroup (Fin (N τ)) ℂ`, then it intertwines them on every single-coordinate element
+`Pi.mulSingle τ₀ h` (`h : GL (Fin (N τ₀)) ℂ`). -/
+theorem prodSchurRep_glBlockSucc_mulSingle_equivariant
+    (T : Matrix (∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (μ τ)) ℂ)
+    (hu : ∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
+      T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
+          (fun τ ↦ glBlockSucc ℂ (N τ) (Unitary.toUnits (u τ))) : Matrix _ _ ℂ) =
+        (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
+          (fun τ ↦ Unitary.toUnits (u τ)) : Matrix _ _ ℂ) * T)
+    (τ₀ : Φ) (h : GL (Fin (N τ₀)) ℂ) :
+    T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
+        (fun τ ↦ glBlockSucc ℂ (N τ)
+          (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ h τ)) : Matrix _ _ ℂ) =
+      (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
+        (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ h) : Matrix _ _ ℂ) * T := by
+  let singleGL (k : GL (Fin (N τ₀)) ℂ) : ∀ τ, GL (Fin (N τ)) ℂ :=
+    Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ k
+  have hgl (k : GL (Fin (N τ₀)) ℂ) :
+      (fun τ ↦ glBlockSucc ℂ (N τ) (singleGL k τ)) =
+        Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ + 1)) ℂ) τ₀ (glBlockSucc ℂ (N τ₀) k) := by
+    funext τ; by_cases hτ : τ = τ₀ <;> [subst hτ; skip] <;> [simp [singleGL]; simp [singleGL, hτ]]
+  have hmul (a : ∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (b : ∀ τ, BoundedSSYT (N τ + 1) (μ τ))
+      (k : GL (Fin (N τ₀)) ℂ) :
+      (T * Units.val (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
+          (fun τ ↦ glBlockSucc ℂ (N τ) (singleGL k τ)))) a b =
+        ((Matrix.of fun i j ↦ T (Function.update a τ₀ i) (Function.update b τ₀ j)) *
+          Units.val (schurRep (R := ℂ) (N := N τ₀ + 1) (μ τ₀) (e τ₀)
+            (glBlockSucc ℂ (N τ₀) k))) (a τ₀) (b τ₀) ∧
+      (Units.val (prodSchurRep (R := ℂ) (N := N) μ₀ e₀ (singleGL k)) * T) a b =
+        (Units.val (schurRep (R := ℂ) (N := N τ₀) (μ₀ τ₀) (e₀ τ₀) k) *
+          (Matrix.of fun i j ↦ T (Function.update a τ₀ i) (Function.update b τ₀ j)))
+          (a τ₀) (b τ₀) := by
+    rw [hgl, coe_prodSchurRep_mulSingle (N := fun τ ↦ N τ + 1) (μ₀ := μ) (e₀ := e),
+      coe_prodSchurRep_mulSingle (N := N) (μ₀ := μ₀) (e₀ := e₀),
+      mul_kroneckerPi_update_one, kroneckerPi_update_one_mul, Matrix.mul_apply, Matrix.mul_apply]
+    simp
+  ext a b
+  let S : Matrix (BoundedSSYT (N τ₀) (μ₀ τ₀)) (BoundedSSYT (N τ₀ + 1) (μ τ₀)) ℂ :=
+    Matrix.of fun i j ↦ T (Function.update a τ₀ i) (Function.update b τ₀ j)
+  have hS := (schurRep_glBlockSucc_equivariant_iff_unitary (μ := μ τ₀) (μ₀ := μ₀ τ₀)
+      (e := e τ₀) (e₀ := e₀ τ₀) S).mpr fun u₀ ↦ by
+    ext i j
+    have h1 := hmul (Function.update a τ₀ i) (Function.update b τ₀ j) (Unitary.toUnits u₀)
+    have hu0 := congrFun (congrFun (hu (Pi.mulSingle (M := fun τ ↦ unitaryGroup (Fin (N τ)) ℂ)
+      τ₀ u₀)) (Function.update a τ₀ i)) (Function.update b τ₀ j)
+    have hms_τ : ∀ τ, Unitary.toUnits
+        (Pi.mulSingle (M := fun τ ↦ unitaryGroup (Fin (N τ)) ℂ) τ₀ u₀ τ) =
+        singleGL (Unitary.toUnits u₀) τ := fun τ ↦ by
+      by_cases hτ : τ = τ₀
+      · subst hτ; simp [singleGL]
+      · simp [singleGL, hτ]
+    simp only [hms_τ, Function.update_idem, Function.update_self] at hu0 h1
+    exact h1.1.symm.trans (hu0.trans h1.2)
+  exact (hmul a b h).1.trans ((congrFun (congrFun (hS h) (a τ₀)) (b τ₀)).trans (hmul a b h).2.symm)
+
+/-- **Multi-place unitary trick for branching intertwiners.** A complex matrix intertwines
+`prodSchurRep μ e` (along `glBlockSucc`) with `prodSchurRep μ₀ e₀` for all
+`g : ∀ τ, GL (Fin (N τ)) ℂ` if and only if it does so for all
+`u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ`. -/
+theorem prodSchurRep_glBlockSucc_equivariant_iff_unitary
+    (T : Matrix (∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (μ τ)) ℂ) :
+    (∀ g : ∀ τ, GL (Fin (N τ)) ℂ,
+      T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
+          (fun τ ↦ glBlockSucc ℂ (N τ) (g τ)) : Matrix _ _ ℂ) =
+        (prodSchurRep (R := ℂ) (N := N) μ₀ e₀ g : Matrix _ _ ℂ) * T) ↔
+    (∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
+      T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
+          (fun τ ↦ glBlockSucc ℂ (N τ) (Unitary.toUnits (u τ))) : Matrix _ _ ℂ) =
+        (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
+          (fun τ ↦ Unitary.toUnits (u τ)) : Matrix _ _ ℂ) * T) := by
+  refine ⟨fun h u ↦ h fun τ ↦ Unitary.toUnits (u τ), fun hu g ↦ ?_⟩
+  have hprod : ∀ s : Finset Φ,
+      T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
+          (fun τ ↦ glBlockSucc ℂ (N τ) (if τ ∈ s then g τ else 1)) : Matrix _ _ ℂ) =
+        (prodSchurRep (R := ℂ) (N := N) μ₀ e₀ (fun τ ↦ if τ ∈ s then g τ else 1) :
+          Matrix _ _ ℂ) * T := by
+    intro s
+    induction s using Finset.cons_induction with
+    | empty =>
+      have h1 : (fun τ ↦ if τ ∈ (∅ : Finset Φ) then g τ else 1) = 1 := funext fun _ ↦ by simp
+      have h2 : (fun τ ↦ glBlockSucc ℂ (N τ) (if τ ∈ (∅ : Finset Φ) then g τ else 1)) = 1 :=
+        funext fun _ ↦ by simp
+      rw [h1, h2, map_one, map_one, Units.val_one, Units.val_one, Matrix.mul_one, Matrix.one_mul]
+    | cons τ s hτ ih =>
+      have hfac : (fun x ↦ if x ∈ Finset.cons τ s hτ then g x else 1) =
+          Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ (g τ) *
+            fun x ↦ if x ∈ s then g x else 1 := by
+        funext x; by_cases hx : x = τ
+        · subst hx; simp [hτ]
+        · simp [hx]
+      have hfacL : (fun x ↦ glBlockSucc ℂ (N x) (if x ∈ Finset.cons τ s hτ then g x else 1)) =
+          (fun x ↦ glBlockSucc ℂ (N x)
+            (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ (g τ) x)) *
+          (fun x ↦ glBlockSucc ℂ (N x) (if x ∈ s then g x else 1)) := by
+        funext x
+        rw [show (if x ∈ Finset.cons τ s hτ then g x else 1) =
+          (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ (g τ) *
+            fun y ↦ if y ∈ s then g y else 1) x from congrFun hfac x, Pi.mul_apply, map_mul]
+        rfl
+      rw [hfac, hfacL, map_mul, map_mul, Units.val_mul, Units.val_mul, ← Matrix.mul_assoc,
+        prodSchurRep_glBlockSucc_mulSingle_equivariant T hu τ (g τ),
+        Matrix.mul_assoc, ih, Matrix.mul_assoc]
+  simpa using hprod Finset.univ
+
 /-- **Nonvanishing of a spanning branching matrix.** If every
 `∏ τ, unitaryGroup (Fin (N τ)) ℂ`-equivariant matrix is a complex multiple of `br`, then `br ≠ 0`
 whenever the shifted highest weights interlace at every place. -/
@@ -297,65 +425,31 @@ theorem ne_zero_of_spans_unitary_branching
   simp [hc] at hT₀_ne
 
 /-- **Characterization of the branching intertwiner line.** If `br` is
-`∏ τ, GL (Fin (N τ)) ℂ`-equivariant and its complex multiples exhaust the
+`∏ τ, unitaryGroup (Fin (N τ)) ℂ`-equivariant and its complex multiples exhaust the
 `∏ τ, unitaryGroup (Fin (N τ)) ℂ`-equivariant matrices, then a complex matrix `T` is
-`∏ τ, GL (Fin (N τ)) ℂ`-equivariant if and only if it is
-`∏ τ, unitaryGroup (Fin (N τ)) ℂ`-equivariant, if and only if `T = c • br` for some `c : ℂ`. -/
+`∏ τ, GL (Fin (N τ)) ℂ`-equivariant if and only if `T = c • br` for some `c : ℂ`. -/
 theorem prodSchurRep_glBlockSucc_equivariant_iff_exists_smul
     (br : Matrix (∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (μ τ)) ℂ)
-    (hbr : ∀ g : ∀ τ, GL (Fin (N τ)) ℂ,
+    (hbr : ∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
       br * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
-          (fun τ ↦ glBlockSucc ℂ (N τ) (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := N) μ₀ e₀ g : Matrix _ _ ℂ) * br)
-    (hspan : ∀ T : Matrix (∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (μ τ)) ℂ,
-      (∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
-        T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
-            (fun τ ↦ glBlockSucc ℂ (N τ) (Unitary.toUnits (u τ))) : Matrix _ _ ℂ) =
-          (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
-            (fun τ ↦ Unitary.toUnits (u τ)) : Matrix _ _ ℂ) * T) →
-      ∃ c : ℂ, T = c • br)
-    (T : Matrix (∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (μ τ)) ℂ) :
-    (∀ g : ∀ τ, GL (Fin (N τ)) ℂ,
-      T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
-          (fun τ ↦ glBlockSucc ℂ (N τ) (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := N) μ₀ e₀ g : Matrix _ _ ℂ) * T) ↔
-    ∃ c : ℂ, T = c • br := by
-  constructor
-  · intro hT
-    exact hspan T fun u ↦ hT fun τ ↦ Unitary.toUnits (u τ)
-  · rintro ⟨c, rfl⟩ g
-    rw [Matrix.smul_mul, Matrix.mul_smul, hbr g]
-
-/-- **Multi-place unitary-to-`GL` equivalence on the branching line.** Under the same hypotheses as
-`prodSchurRep_glBlockSucc_equivariant_iff_exists_smul`, a complex matrix `T` is
-`∏ τ, GL (Fin (N τ)) ℂ`-equivariant if and only if it is
-`∏ τ, unitaryGroup (Fin (N τ)) ℂ`-equivariant. -/
-theorem prodSchurRep_glBlockSucc_equivariant_iff_unitary
-    (br : Matrix (∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (μ τ)) ℂ)
-    (hbr : ∀ g : ∀ τ, GL (Fin (N τ)) ℂ,
-      br * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
-          (fun τ ↦ glBlockSucc ℂ (N τ) (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := N) μ₀ e₀ g : Matrix _ _ ℂ) * br)
-    (hspan : ∀ T : Matrix (∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (μ τ)) ℂ,
-      (∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
-        T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
-            (fun τ ↦ glBlockSucc ℂ (N τ) (Unitary.toUnits (u τ))) : Matrix _ _ ℂ) =
-          (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
-            (fun τ ↦ Unitary.toUnits (u τ)) : Matrix _ _ ℂ) * T) →
-      ∃ c : ℂ, T = c • br)
-    (T : Matrix (∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (μ τ)) ℂ) :
-    (∀ g : ∀ τ, GL (Fin (N τ)) ℂ,
-      T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
-          (fun τ ↦ glBlockSucc ℂ (N τ) (g τ)) : Matrix _ _ ℂ) =
-        (prodSchurRep (R := ℂ) (N := N) μ₀ e₀ g : Matrix _ _ ℂ) * T) ↔
-    (∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
-      T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
           (fun τ ↦ glBlockSucc ℂ (N τ) (Unitary.toUnits (u τ))) : Matrix _ _ ℂ) =
         (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
-          (fun τ ↦ Unitary.toUnits (u τ)) : Matrix _ _ ℂ) * T) :=
-  ⟨fun h u ↦ h fun τ ↦ Unitary.toUnits (u τ),
-    fun hu ↦ (prodSchurRep_glBlockSucc_equivariant_iff_exists_smul br hbr hspan T).mpr
-      (hspan T hu)⟩
+          (fun τ ↦ Unitary.toUnits (u τ)) : Matrix _ _ ℂ) * br)
+    (hspan : ∀ T : Matrix (∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (μ τ)) ℂ,
+      (∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
+        T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
+            (fun τ ↦ glBlockSucc ℂ (N τ) (Unitary.toUnits (u τ))) : Matrix _ _ ℂ) =
+          (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
+            (fun τ ↦ Unitary.toUnits (u τ)) : Matrix _ _ ℂ) * T) →
+      ∃ c : ℂ, T = c • br)
+    (T : Matrix (∀ τ, BoundedSSYT (N τ) (μ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (μ τ)) ℂ) :
+    (∀ g : ∀ τ, GL (Fin (N τ)) ℂ,
+      T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) μ e
+          (fun τ ↦ glBlockSucc ℂ (N τ) (g τ)) : Matrix _ _ ℂ) =
+        (prodSchurRep (R := ℂ) (N := N) μ₀ e₀ g : Matrix _ _ ℂ) * T) ↔
+    ∃ c : ℂ, T = c • br :=
+  (prodSchurRep_glBlockSucc_equivariant_iff_unitary T).trans
+    ⟨hspan T, by rintro ⟨c, rfl⟩ u; rw [Matrix.smul_mul, Matrix.mul_smul, hbr u]⟩
 
 end MultiPlace
 
