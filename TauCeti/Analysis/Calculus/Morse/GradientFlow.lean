@@ -84,6 +84,8 @@ route to Morse homology.
   consists entirely of critical points and is constant.
 * `IsIntegralCurve.eq_const_of_tendsto`: a trajectory with the same limit at both ends is
   constant.
+* `TauCeti.le_or_le_of_forall_castSucc_eq_succ`: the level ranges of the pieces of a broken
+  trajectory overlap at most at their ends.
 * `Flow.IsNegativeGradient`: every orbit of a flow solves the negative gradient equation.
 * `Flow.isNegativeGradient_iff`: the introduction and elimination rule for that predicate.
 * `Flow.IsNegativeGradient.isIntegralCurve`: the orbit curve through a point, as an integral
@@ -456,6 +458,39 @@ theorem comp_neg_neg_gradient (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) 
   simpa using hγ.comp_neg_neg_gradient
 
 end IsIntegralCurve
+
+namespace TauCeti
+
+/-- **The level ranges of a broken string.** Let `γ j`, for `j ≤ n`, be negative gradient
+trajectories of a differentiable function `f`, from `p j` at `-∞` to `q j` at `+∞`, forming a broken
+string: `q j = p (j + 1)`. Then the ranges of values `[f (q j), f (p j)]` of two different pieces
+overlap at most at their ends, the hypothesis on the windows of
+`TauCeti.exists_forall_sub_ae_eq_of_forall_mem_nhds_range_sup_metricVariations_eq_top`. Indeed
+`f` decreases along each piece, so `f ∘ p` is antitone. -/
+theorem le_or_le_of_forall_castSucc_eq_succ {n : ℕ} (hf : Differentiable ℝ f)
+    {γ : Fin (n + 1) → ℝ → E} (hγ : ∀ j, IsIntegralCurve (γ j) (fun _ x ↦ -∇ f x))
+    {p q : Fin (n + 1) → E} (hbot : ∀ j, Tendsto (γ j) atBot (𝓝 (p j)))
+    (htop : ∀ j, Tendsto (γ j) atTop (𝓝 (q j))) (hmatch : ∀ j : Fin n, q j.castSucc = p j.succ)
+    (i j : Fin (n + 1)) (hij : i ≠ j) :
+    f (p j) ≤ f (q i) ∨ f (p i) ≤ f (q j) := by
+  -- Along each piece, `f` decreases from `f (p j)` to `f (q j)`.
+  have hpq (j : Fin (n + 1)) : f (q j) ≤ f (p j) := by
+    obtain ⟨h₁, h₂⟩ := (hγ j).mem_Icc_comp_neg_gradient (fun _ ↦ hf _)
+      hf.continuous.continuousAt hf.continuous.continuousAt (hbot j) (htop j) 0
+    exact h₁.trans h₂
+  have hanti : Antitone (f ∘ p) := Fin.antitone_iff_succ_le.2 fun k ↦ by
+    simpa [← hmatch k] using hpq k.castSucc
+  -- For `i < j`, the piece `i` ends at `p (i + 1)`, and `f (p j) ≤ f (p (i + 1))`.
+  have key (i j : Fin (n + 1)) (hij : i < j) : f (p j) ≤ f (q i) := by
+    obtain ⟨k, rfl⟩ : ∃ k : Fin n, k.castSucc = i :=
+      ⟨i.castLT (by have := Fin.lt_def.1 hij; have := j.isLt; omega), Fin.castSucc_castLT _ _⟩
+    rw [hmatch k]
+    exact hanti (Fin.castSucc_lt_iff_succ_le.1 hij)
+  rcases hij.lt_or_gt with h | h
+  · exact .inl (key i j h)
+  · exact .inr (key j i h)
+
+end TauCeti
 
 end
 
