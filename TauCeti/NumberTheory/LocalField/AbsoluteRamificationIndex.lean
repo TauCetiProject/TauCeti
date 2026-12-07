@@ -145,6 +145,12 @@ theorem absoluteRamificationIndex_lt_sub_one_mul_of_lt {j : ℕ}
     (h : absoluteRamificationIndex K p < j) : absoluteRamificationIndex K p < (p - 1) * j :=
   h.trans_le <| Nat.le_mul_of_pos_left _ (Nat.sub_pos_of_lt (Fact.out : p.Prime).one_lt)
 
+/-- The depth `e + 1` satisfies the bound `e < (p - 1) * (e + 1)`, so it lies beyond the
+convergence threshold of the `p`-adic exponential and logarithm. -/
+theorem absoluteRamificationIndex_lt_sub_one_mul_succ :
+    absoluteRamificationIndex K p < (p - 1) * (absoluteRamificationIndex K p + 1) :=
+  absoluteRamificationIndex_lt_sub_one_mul_of_lt (Nat.lt_succ_self _)
+
 /-- In a finite extension `K/ℚ_[p]`, the normalized valuation of a nonzero natural number is the
 absolute ramification index times its `p`-adic valuation. -/
 theorem natCastValuation_eq_absoluteRamificationIndex_mul_padicValNat

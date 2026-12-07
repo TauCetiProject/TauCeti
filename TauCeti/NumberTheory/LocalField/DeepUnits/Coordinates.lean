@@ -154,13 +154,6 @@ theorem continuousSMul_deepUnitPadicInt
 
 /-! ### Linear maps through the deep-unit logarithm -/
 
-variable (K p) in
-/-- The depth `e_K + 1` lies beyond the convergence threshold of the exponential of `K`, so the
-logarithm is an injective homomorphism on `U(K, e_K + 1)`. -/
-theorem absoluteRamificationIndex_lt_sub_one_mul_succ :
-    absoluteRamificationIndex K p < (p - 1) * (absoluteRamificationIndex K p + 1) :=
-  absoluteRamificationIndex_lt_sub_one_mul_of_lt (Nat.lt_succ_self _)
-
 /-- The logarithm on the deep units `U(K,i)`, written additively, as an additive map to `K`: the
 additive form of `deepUnitExpLogEquiv`, read in `K`. -/
 def deepLog (hi : absoluteRamificationIndex K p < (p - 1) * i) :
