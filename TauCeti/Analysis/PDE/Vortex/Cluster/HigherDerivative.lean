@@ -293,6 +293,20 @@ private theorem norm_iteratedFDeriv_mul_mul_sub_sub_add_one_div_four_le {g s₁ 
         exact (norm_add_le _ _).trans (add_le_add h₁ h₂)
     _ = _ := by ring
 
+/-- The derivatives of order at most `n` of `|α|²` for a smooth plane vortex with an end framing
+are at most `max B 1` when those of orders `1` to `n` are at most `B`, since `|α|² ≤ 1`. -/
+private theorem norm_iteratedFDeriv_sq_norm_sectionValue_le_max {m n : ℕ} (hy : ContDiff ℝ ∞ y)
+    (hysol : ∀ z, equation y z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+    {B : ℝ} (hB : ∀ j, 1 ≤ j → j ≤ n → ∀ z,
+      ‖iteratedFDeriv ℝ j (fun w ↦ ‖sectionValue y w‖ ^ 2) z‖ ≤ B)
+    (z : ℂ) {j : ℕ} (hj : j ≤ n) :
+    ‖iteratedFDeriv ℝ j (fun w ↦ ‖sectionValue y w‖ ^ 2) z‖ ≤ max B 1 :=
+  norm_iteratedFDeriv_le_max_of_norm_le_one (f := fun w ↦ ‖sectionValue y w‖ ^ 2)
+    ((Real.norm_of_nonneg (sq_nonneg _)).trans_le (sq_norm_sectionValue_le_one (hy.of_le (by simp))
+      hysol (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) z))
+    (fun j hj hjn ↦ hB j hj hjn z) hj
+
 /-- **The derivatives of the Laplacian of `log |h|²` at a point.** In the setting of the cluster
 estimates, with derivatives of orders `1` to `n` of `|α_{yₖ}|²` bounded by `B`, suppose that at `y`
 the derivatives of `log |h|²` of order at most `n` are at most `K ε`, with `0 ≤ ε ≤ 1`, and the
@@ -331,15 +345,8 @@ private theorem norm_iteratedFDeriv_laplacian_log_norm_sq_le {m₁ m₂ n : ℕ}
     ((contDiff_sq_norm_sectionValue hy₂).of_le (by simp))
     (sq_norm_le_one_of_sectionValue_eq_mul_mul hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁
       hframe₂ hD₁ hD₂ hh₂ hh₀ hα y) hε₀ hε₁ hlow
-    (fun j ↦ norm_iteratedFDeriv_le_max_of_norm_le_one (f := fun w ↦ ‖sectionValue y₁ w‖ ^ 2)
-      ((Real.norm_of_nonneg (sq_nonneg _)).trans_le (sq_norm_sectionValue_le_one hy₁' hy₁sol
-        (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁) y))
-      fun j hj hjn ↦ hB₁ j hj hjn y)
-    (fun j ↦ norm_iteratedFDeriv_le_max_of_norm_le_one (f := fun w ↦ ‖sectionValue y₂ w‖ ^ 2)
-      ((Real.norm_of_nonneg (sq_nonneg _)).trans_le (sq_norm_sectionValue_le_one hy₂' hy₂sol
-        (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) y))
-      fun j hj hjn ↦ hB₂ j hj hjn y)
-    ho
+    (fun _ ↦ norm_iteratedFDeriv_sq_norm_sectionValue_le_max hy₁ hy₁sol hframe₁ hB₁ y)
+    (fun _ ↦ norm_iteratedFDeriv_sq_norm_sectionValue_le_max hy₂ hy₂sol hframe₂ hB₂ y) ho
 
 /-- The induction behind `exists_norm_iteratedFDeriv_log_norm_sq_le_mul_exp`: one pair of
 constants for all orders at most `n`, with `δ₀ ≥ 0`. -/
@@ -679,14 +686,14 @@ theorem exists_norm_iteratedFDeriv_sectionValue_gaugeTransform_sub_mulField_le_m
     gcongr
     exact le_max_left 1 K
   -- The Leibniz bound for the product of `|h| - 1` with `α_{y₁} α_{y₂}`.
-  have h := (ContinuousLinearMap.mul ℝ ℂ).norm_iteratedFDeriv_le_of_bilinear_of_forall_le
+  have hL := (ContinuousLinearMap.mul ℝ ℂ).norm_iteratedFDeriv_le_of_bilinear_of_forall_le
     hφ.contDiffAt (((contDiff_sectionValue_of_contDiff hy₁).mul
       (contDiff_sectionValue_of_contDiff hy₂)).of_le (by simp)).contDiffAt hDφ
     fun _ hk ↦ norm_iteratedFDeriv_sectionValue_mul_le hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hB₁
       hB₂ z hk
-  simp only [ContinuousLinearMap.mul_apply', ContinuousLinearMap.opNorm_mul, one_mul] at h
+  simp only [ContinuousLinearMap.mul_apply', ContinuousLinearMap.opNorm_mul, one_mul] at hL
   rw [sectionValue_gaugeTransform_sub_mulField_eq hh₀ hα hu]
-  exact h.trans_eq (by ring)
+  exact hL.trans_eq (by ring)
 
 /-- **Uniform pointwise bound on the derivative of the field difference.** For all degrees `m₁`
 and `m₂`, every rate `0 < c < 1 / 2` and every bound `B` there are constants `K` and `δ₀` with the
