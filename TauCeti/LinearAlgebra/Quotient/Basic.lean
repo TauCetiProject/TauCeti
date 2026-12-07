@@ -23,7 +23,8 @@ every `v` with `Φ v ∈ N` vanishes on the inverse image `Φ⁻¹(N)`, and so d
 quotient by that inverse image. A scalar `p` kills the quotient of `V` by `Φ⁻¹(N)` as soon as `Φ`
 sends every multiple `p • v` into `N`. When the image of `W` under `d` and `S` span the target and
 `W` has the dimension of the quotient by `S`, the onto map `W → N ⧸ S` is injective, so `0` is the
-only vector of `W` sent into `S`.
+only vector of `W` sent into `S`. In general the vectors of `W` sent into `S` form its kernel, of
+dimension `dim W - dim (N ⧸ S)`.
 
 ## Main results
 
@@ -42,6 +43,9 @@ only vector of `W` sent into `S`.
   followed by the quotient by `S`, is onto when the image of `W` and `S` span the target.
 * `Submodule.eq_zero_of_map_sup_eq_top_of_finrank_eq`: if moreover `W` has the dimension of the
   quotient by `S`, then `0` is the only vector of `W` sent into `S`.
+* `Submodule.finrank_inf_comap_add_finrank_quotient_of_map_sup_eq_top`: when the image of `W`
+  and `S` span the target, the vectors of `W` sent into `S` have dimension
+  `dim W - dim (N ⧸ S)`.
 * `LinearMap.quotientComapEquivOfSupEqTop`: a linear map `f` whose range spans the target together
   with `W` induces an isomorphism `M ⧸ f⁻¹(W) ≃ N ⧸ W`.
 * `Submodule.comap_le_ker`: a linear map vanishing at the `v` with `Φ v ∈ N` vanishes on
@@ -135,6 +139,24 @@ theorem eq_zero_of_map_sup_eq_top_of_finrank_eq {K V N : Type*} [DivisionRing K]
   have hv0 : (S.mkQ ∘ₗ d ∘ₗ W.subtype) ⟨v, hv⟩ = 0 := by
     simpa [Quotient.mk_eq_zero] using hdv
   exact congrArg Subtype.val (hinj (hv0.trans (map_zero _).symm))
+
+/-- If the image of a finite-dimensional `W` under `d` and `S` span the target, then the vectors
+of `W` that `d` sends into `S` form a subspace of dimension `dim W - dim (N ⧸ S)`: it is the kernel
+of the onto map `W → N ⧸ S` of `surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top`. -/
+theorem finrank_inf_comap_add_finrank_quotient_of_map_sup_eq_top {K V N : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] [AddCommGroup N] [Module K N] {d : V →ₗ[K] N}
+    {W : Submodule K V} {S : Submodule K N} [FiniteDimensional K W] (h : W.map d ⊔ S = ⊤) :
+    Module.finrank K ↥(W ⊓ S.comap d) + Module.finrank K (N ⧸ S) = Module.finrank K W := by
+  set g : W →ₗ[K] N ⧸ S := S.mkQ ∘ₗ d ∘ₗ W.subtype
+  have hker : (LinearMap.ker g).map W.subtype = W ⊓ S.comap d := by
+    have hkerg : LinearMap.ker g = (S.comap d).comap W.subtype := by
+      ext v
+      simp [g, Quotient.mk_eq_zero]
+    rw [hkerg, map_comap_subtype]
+  have hrn := LinearMap.finrank_range_add_finrank_ker g
+  rw [LinearMap.range_eq_top.2 (surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top h), finrank_top,
+    ← finrank_map_subtype_eq, hker] at hrn
+  rw [← hrn, add_comm]
 
 end Submodule
 
