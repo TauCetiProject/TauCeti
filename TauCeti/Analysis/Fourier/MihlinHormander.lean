@@ -15,6 +15,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.InnerProductSpace
 
@@ -65,7 +66,8 @@ with `m` for large `n`.
   (`TauCeti.exists_eLpNorm_le_of_hormander`) then bounds `T_{σₙ}` in the `Lᵖ` norm uniformly
   in `n`.
 * `T_{σₙ} f → T_m f` in `L²` (`MeasureTheory.Lp.tendsto_fourierMultiplierCLM_apply`), so almost
-  everywhere along a subsequence, and Fatou's lemma passes the bound to `T_m`.
+  everywhere along a subsequence, and Fatou's lemma passes the bound to `T_m`
+  (`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto`).
 
 The proof first treats symbols with Mihlin constant `1` and then rescales.
 
@@ -371,18 +373,12 @@ private theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le
   obtain ⟨C, hC⟩ := exists_eLpNorm_fourierMultiplierCLM_mihlinTrunc_le (F := F) hN hp hp_top
   refine ⟨C, fun {m} hm hmA m' hm' f ↦ ?_⟩
   have hm0 : ∀ ξ ≠ 0, ‖m ξ‖ ≤ 1 := fun ξ hξ ↦ by simpa using hmA 0 (Nat.zero_le _) ξ hξ
-  have hlim : Tendsto (fun n ↦ Lp.fourierMultiplierCLM F ((mihlinTrunc hm n).toLp ∞ volume) f)
-      atTop (𝓝 (Lp.fourierMultiplierCLM F m' f)) := by
-    refine Lp.tendsto_fourierMultiplierCLM_apply (C := 1)
-      (.of_forall (norm_toLp_mihlinTrunc_le hm hm0)) ?_ f
-    filter_upwards [ae_all_iff.2 fun n ↦ (mihlinTrunc hm n).coeFn_toLp ∞ (volume : Measure V),
-      hm', Measure.ae_ne volume 0] with ξ h₁ h₂ h₃
-    simp only [h₁, h₂]
-    exact tendsto_mihlinTrunc hm h₃
-  obtain ⟨ns, -, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hlim).exists_seq_tendsto_ae
-  refine (Lp.eLpNorm_lim_le_liminf_eLpNorm (fun _ ↦ Lp.aestronglyMeasurable _) _
-    (Lp.aestronglyMeasurable _) hae).trans ?_
-  exact liminf_le_of_frequently_le' (.of_forall fun n ↦ hC hm hmA (ns n) f)
+  refine Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto (B := 1)
+    (.of_forall (norm_toLp_mihlinTrunc_le hm hm0)) ?_ f fun n ↦ hC hm hmA n f
+  filter_upwards [ae_all_iff.2 fun n ↦ (mihlinTrunc hm n).coeFn_toLp ∞ (volume : Measure V),
+    hm', Measure.ae_ne volume 0] with ξ h₁ h₂ h₃
+  simp only [h₁, h₂]
+  exact tendsto_mihlinTrunc hm h₃
 
 /-- **The Mihlin–Hörmander multiplier theorem.** Let `V` be a real inner product space of finite
 dimension `n ≥ 1`, let `N` be an integer with `2N > n`, and let `1 < p < ∞`. There is a constant
