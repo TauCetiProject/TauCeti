@@ -10,8 +10,10 @@ public import Mathlib.Logic.Relation
 public import TauCeti.Analysis.Convex.Between
 public import TauCeti.Analysis.Convex.Combination
 public import TauCeti.Geometry.Polygon.Simple
+public import TauCeti.Geometry.Polygon.RegularProjection
 public import TauCeti.LinearAlgebra.AffineSpace.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.Triangle.Chart
+import Mathlib.Basic.Sign.Defs
 
 /-!
 # Δ-moves and combinatorial equivalence of polygons
@@ -70,6 +72,9 @@ affine map `R × R →ᵃ[R] P` (`Polygon.isDeltaMove_of_chart`), and in particu
   the converses, for simple polygons.
 * `Polygon.IsDeltaMove.isSimple_insertVertex_iff`: a Δ-move keeps a polygon simple, and so does
   its inverse.
+* `Polygon.IsDeltaMove.exists_smul_vsub_and_sign_eq`: projected coincidences on the inserted
+  sides over an external edge have nonzero heights of the same sign.
+* `Polygon.IsDeltaMove.pos_smul_vsub_iff`: the positive-height witness agrees at the two sides.
 * `Affine.Triangle.isDeltaMove_parallelogram`: a triangle `abd` becomes the parallelogram `abcd` by
   a Δ-move across its edge `bd`.
 
@@ -668,3 +673,92 @@ theorem combinatoriallyEquivalent_subdivide (p : SimplePolygon R P) (i : Fin p.n
 end SimplePolygon
 
 end TauCeti
+
+/-! ### Projection heights on the inserted sides -/
+
+namespace Polygon
+
+variable {V P : Type*} [AddCommGroup V] [Module ℝ V] [AddTorsor V P]
+  {n : ℕ} {poly : Polygon P n} {p₀ : P} {d : V}
+
+/-- Points on the two inserted sides sharing projections with one external edge have nonzero
+separations parallel to d of the same sign, if that edge contains neither old endpoint. -/
+theorem IsDeltaMove.exists_smul_vsub_and_sign_eq {i j : Fin n} {c : P}
+    (hΔ : poly.IsDeltaMove ℝ i c)
+    (ha : poly i ∉ poly.edgeSet ℝ j)
+    (hb : poly (finRotate n i) ∉ poly.edgeSet ℝ j)
+    {r₀ r₁ s₀ s₁ : ℝ}
+    (hr₀ : r₀ ∈ Icc (0 : ℝ) 1) (hr₁ : r₁ ∈ Icc (0 : ℝ) 1)
+    (hs₀ : s₀ ∈ Icc (0 : ℝ) 1) (hs₁ : s₁ ∈ Icc (0 : ℝ) 1)
+    (hπ₀ : projAlong ℝ p₀ d (AffineMap.lineMap (poly i) c r₀) =
+      projAlong ℝ p₀ d (poly.edgePath ℝ j s₀))
+    (hπ₁ : projAlong ℝ p₀ d (AffineMap.lineMap c (poly (finRotate n i)) r₁) =
+      projAlong ℝ p₀ d (poly.edgePath ℝ j s₁)) :
+    d ≠ 0 ∧ ∃ h₀ h₁ : ℝ,
+      h₀ • d = AffineMap.lineMap (poly i) c r₀ -ᵥ poly.edgePath ℝ j s₀ ∧
+      h₁ • d = AffineMap.lineMap c (poly (finRotate n i)) r₁ -ᵥ poly.edgePath ℝ j s₁ ∧
+      h₀ ≠ 0 ∧ h₁ ≠ 0 ∧ SignType.sign h₀ = SignType.sign h₁ := by
+  have hji : j ≠ i := by
+    rintro rfl
+    exact ha (apply_mem_edgeSet_self ℝ poly _)
+  have hdisj : ∀ z ∈ hΔ.triangle.closedInterior,
+      z ∉ affineSegment ℝ (poly j) (poly (finRotate n j)) := by
+    intro z hz hzj
+    rcases hΔ.edgeSet_inter_closedInterior_subset hji ⟨hzj, hz⟩ with rfl | rfl
+    exacts [ha hzj, hb hzj]
+  have hxD := hΔ.affineSegment_left_subset_closedInterior ⟨r₀, hr₀, rfl⟩
+  have hyD := hΔ.affineSegment_right_subset_closedInterior ⟨r₁, hr₁, rfl⟩
+  have hxj : poly.edgePath ℝ j s₀ ∈ poly.edgeSet ℝ j := ⟨s₀, hs₀, rfl⟩
+  have hyj : poly.edgePath ℝ j s₁ ∈ poly.edgeSet ℝ j := ⟨s₁, hs₁, rfl⟩
+  obtain ⟨h₀, hh₀⟩ := projAlong_eq_projAlong_iff.mp hπ₀
+  obtain ⟨h₁, hh₁⟩ := projAlong_eq_projAlong_iff.mp hπ₁
+  have hd : d ≠ 0 := by
+    intro hz
+    have heq := vsub_eq_zero_iff_eq.mp (by simpa only [hz, smul_zero] using hh₀.symm)
+    exact hdisj _ hxD (heq.symm ▸ hxj)
+  have hh₀ne : h₀ ≠ 0 := by
+    intro h
+    have heq := vsub_eq_zero_iff_eq.mp (by simpa only [h, zero_smul] using hh₀.symm)
+    exact hdisj _ hxD (heq.symm ▸ hxj)
+  have hh₁ne : h₁ ≠ 0 := by
+    intro h
+    have heq := vsub_eq_zero_iff_eq.mp (by simpa only [h, zero_smul] using hh₁.symm)
+    exact hdisj _ hyD (heq.symm ▸ hyj)
+  have hpos := hΔ.triangle.pos_iff_pos_of_disjoint hdisj hxD hyD hxj hyj hh₀ hh₁
+  refine ⟨hd, h₀, h₁, hh₀, hh₁, hh₀ne, hh₁ne, ?_⟩
+  by_cases h₀pos : 0 < h₀
+  · exact (sign_pos h₀pos).trans (sign_pos (hpos.mp h₀pos)).symm
+  · have h₁n : ¬ 0 < h₁ := fun h => h₀pos (hpos.mpr h)
+    exact (sign_neg (lt_of_le_of_ne (not_lt.mp h₀pos) hh₀ne)).trans
+      (sign_neg (lt_of_le_of_ne (not_lt.mp h₁n) hh₁ne)).symm
+
+/-- The positive-separation witness agrees at the two inserted sides of a delta move. -/
+theorem IsDeltaMove.pos_smul_vsub_iff {i j : Fin n} {c : P}
+    (hΔ : poly.IsDeltaMove ℝ i c)
+    (ha : poly i ∉ poly.edgeSet ℝ j)
+    (hb : poly (finRotate n i) ∉ poly.edgeSet ℝ j)
+    {r₀ r₁ s₀ s₁ : ℝ}
+    (hr₀ : r₀ ∈ Icc (0 : ℝ) 1) (hr₁ : r₁ ∈ Icc (0 : ℝ) 1)
+    (hs₀ : s₀ ∈ Icc (0 : ℝ) 1) (hs₁ : s₁ ∈ Icc (0 : ℝ) 1)
+    (hπ₀ : projAlong ℝ p₀ d (AffineMap.lineMap (poly i) c r₀) =
+      projAlong ℝ p₀ d (poly.edgePath ℝ j s₀))
+    (hπ₁ : projAlong ℝ p₀ d (AffineMap.lineMap c (poly (finRotate n i)) r₁) =
+      projAlong ℝ p₀ d (poly.edgePath ℝ j s₁)) :
+    (∃ k : ℝ, 0 < k ∧ k • d = AffineMap.lineMap (poly i) c r₀ -ᵥ
+      poly.edgePath ℝ j s₀) ↔
+    (∃ k : ℝ, 0 < k ∧ k • d = AffineMap.lineMap c (poly (finRotate n i)) r₁ -ᵥ
+      poly.edgePath ℝ j s₁) := by
+  obtain ⟨hd, h₀, h₁, hh₀, hh₁, _, _, hsign⟩ :=
+    hΔ.exists_smul_vsub_and_sign_eq ha hb hr₀ hr₁ hs₀ hs₁ hπ₀ hπ₁
+  have hpos : 0 < h₀ ↔ 0 < h₁ :=
+    ⟨fun h => sign_eq_one_iff.mp (hsign.symm.trans (sign_pos h)),
+      fun h => sign_eq_one_iff.mp (hsign.trans (sign_pos h))⟩
+  constructor
+  · rintro ⟨k, hk, hkx⟩
+    have hkeq := smul_left_injective ℝ hd (hkx.trans hh₀.symm)
+    exact ⟨h₁, hpos.mp (hkeq ▸ hk), hh₁⟩
+  · rintro ⟨k, hk, hky⟩
+    have hkeq := smul_left_injective ℝ hd (hky.trans hh₁.symm)
+    exact ⟨h₀, hpos.mpr (hkeq ▸ hk), hh₀⟩
+
+end Polygon
