@@ -24,7 +24,7 @@ squares, both pastings (horizontal and vertical, with reversed right-adjoint ord
 a `2 × 2` middle-four interchange grid, and agreement with extraction of the
 general represented mates isomorphism `representedMatesDoubleIso`. Concrete natural-number
 evaluations confirm non-degeneracy. A final section transports the same currying data
-along `ULiftHomULiftCategory.equiv` to verify that the local `CategoryTheory.mateEquiv`
+along `ULiftHomULiftCategory.equiv` to verify that Mathlib's `CategoryTheory.mateEquiv`
 retains eight independent universe parameters while matching the fixed-`Cat` formula.
 
 ## References
@@ -164,21 +164,16 @@ example :
       StrictDoubleFunctor.id (ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}) :=
   (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom_inv_id
 
-/-- The Kelly–Street isomorphism on `curryingSquare h` agrees with `CategoryTheory.mateEquiv`. -/
-theorem ordinaryMates_curryingSquare_toNatTrans {A B M N : Type u} (h : B × M → N × A) :
-    ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h)).toNatTrans =
-      CategoryTheory.mateEquiv (Types.tensorProductAdjunction A)
-        (Types.tensorProductAdjunction B) (curryingNatTrans h) := by
-  exact CategoryTheory.Adjunction.toNatTrans_ordinaryMates_map
-    (a := typeCat.{u}) (b := typeCat.{u}) (c := typeCat.{u}) (d := typeCat.{u})
-    (Types.tensorProductAdjunction A) (Types.tensorProductAdjunction B) (curryingNatTrans h)
-
 /-- Component formula for the Kelly–Street mate of `curryingSquare h`. -/
 theorem ordinaryMates_curryingSquare_app {A B M N Y : Type u} (h : B × M → N × A) :
     ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h)).toNatTrans.app Y =
       TypeCat.ofHom fun p : M × (A ⟶ Y) ↦
         TypeCat.ofHom fun b : B ↦ ((h (b, p.1)).1, p.2 (h (b, p.1)).2) := by
-  rw [ordinaryMates_curryingSquare_toNatTrans]
+  rw [ordinaryRightAdjointDoubleCategory.toNatTrans_mates_map, curryingSquare]
+  -- `erw` reduces the mates functor's object map when matching the dependent cell family.
+  erw [Equiv.apply_symm_apply]
+  -- `mateEquiv` inserts the currying unit z ↦ (a ↦ (a, z)) and counit (a, f) ↦ f a.
+  -- The `ofCat`/`toCat` and `TypeCat.ofHom` round trips reduce definitionally.
   rfl
 
 /- Applying the inverse Kelly–Street functor after the forward functor fixes
@@ -198,16 +193,6 @@ example {A B M N : Type u}
       ((ordinaryMatesDoubleIso Cat.{u, u + 1}).inv.map β) = β :=
   ordinaryRightAdjointDoubleCategory.mates_map_inv_map β
 
-/-- Extracting `representedMatesDoubleIso` through `extractOrdinaryIso` agrees with
-`ordinaryMatesDoubleIso` on `curryingSquare h`. -/
-theorem extract_representedMates_curryingSquare {A B M N : Type u} (h : B × M → N × A) :
-    (rightAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).hom.map
-      ((representedMatesDoubleIso Cat.{u, u + 1}).extract.hom.map
-        ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
-          (curryingSquare h))) =
-      (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h) := by
-  exact extract_representedMates_map (curryingSquare h)
-
 /-- Extracted `representedMatesDoubleIso` satisfies the same component formula on
 `curryingSquare h`. -/
 theorem extract_representedMates_curryingSquare_app {A B M N Y : Type u}
@@ -218,7 +203,7 @@ theorem extract_representedMates_curryingSquare_app {A B M N Y : Type u}
           (curryingSquare h)))).toNatTrans.app Y =
       TypeCat.ofHom fun p : M × (A ⟶ Y) ↦
         TypeCat.ofHom fun b : B ↦ ((h (b, p.1)).1, p.2 (h (b, p.1)).2) := by
-  rw [extract_representedMates_curryingSquare, ordinaryMates_curryingSquare_app]
+  rw [extract_representedMates_map, ordinaryMates_curryingSquare_app]
 
 /-- Horizontal identity squares under `ordinaryMatesDoubleIso` evaluate to the identity
 on `A ⟶ Y`. -/
@@ -432,6 +417,9 @@ theorem independentUniverse_mateEquiv_app {A B M N Y : Type 0} (h : B × M → N
           (liftedTypeEquiv.{v₃, u₃}.functor.obj Y)) =
       TypeCat.ofHom fun p : M × (A ⟶ Y) ↦
         TypeCat.ofHom fun b : B ↦ ((h (b, p.1)).1, p.2 (h (b, p.1)).2) :=
+  -- The ULift equivalences wrap/unwrap objects and morphisms and have identity unit/counit.
+  -- Unfolding the transported adjunctions and `mateEquiv` therefore leaves the currying
+  -- unit z ↦ (a ↦ (a, z)) and counit (a, f) ↦ f a, inside `TypeCat.ofHom` wrappers.
   rfl
 
 /-- The component of `CategoryTheory.mateEquiv` across eight independent universes matches

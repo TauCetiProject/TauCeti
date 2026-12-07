@@ -262,24 +262,4 @@ theorem toNatTrans_mates_inv_map_singletons (β : TwoSquare G₁ T S G₂) :
   erw [toNatTrans_mates_inv_map]
   rfl
 
-/-- Insert an ordinary `TwoSquare` into `ordinaryLeftAdjointDoubleCategory Cat` and apply
-`ordinaryMatesDoubleIso`: the resulting natural transformation is its usual mate. -/
-theorem toNatTrans_ordinaryMates_map (α : TwoSquare S F₁ F₂ T) :
-    ((ordinaryMatesDoubleIso Cat.{v, u}).hom.map
-      ((ordinaryLeftAdjointDoubleCategory.cellEquiv S.toCatHom T.toCatHom
-        (Adj.Hom.mk adj₁.toCat) (Adj.Hom.mk adj₂.toCat)).symm α.toCatHom₂)).toNatTrans =
-      CategoryTheory.mateEquiv adj₁ adj₂ α := by
-  rw [ordinaryRightAdjointDoubleCategory.toNatTrans_mates_map, Equiv.apply_symm_apply]
-  rfl
-
-/-- Applying the inverse of `ordinaryMatesDoubleIso` to an ordinary right-adjoint `TwoSquare`
-recovers its inverse usual mate. -/
-theorem toNatTrans_ordinaryMates_inv_map (β : TwoSquare G₁ T S G₂) :
-    (ordinaryLeftAdjointDoubleCategory.cellEquiv S.toCatHom T.toCatHom
-      (Adj.Hom.mk adj₁.toCat) (Adj.Hom.mk adj₂.toCat)
-      ((ordinaryMatesDoubleIso Cat.{v, u}).inv.map β.toCatHom₂)).toNatTrans =
-      (CategoryTheory.mateEquiv adj₁ adj₂).symm β :=
-  (ordinaryRightAdjointDoubleCategory.toNatTrans_mates_inv_map
-    (l := Adj.Hom.mk adj₁.toCat) (r := Adj.Hom.mk adj₂.toCat) β.toCatHom₂)
-
 end CategoryTheory.Adjunction
