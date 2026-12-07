@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 public import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.Topology.Algebra.Module.Alternating.Basic
+import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Differential forms on diffeological spaces
@@ -155,28 +156,15 @@ theorem toFun_apply_eq_of_eqOn (σ : DifferentialForm X F k) {n m : ℕ} {p : �
   have h0 : h 0 = u := OpenPartialHomeomorph.univBall_apply_zero u r
   have hgu : DifferentiableAt ℝ g u :=
     (hg.contDiffAt (hW.mem_nhds hu)).differentiableAt (by simp)
-  -- The derivative of `h` at `0` is onto, since `h` has a differentiable right inverse near `u`.
-  have hsurj : Function.Surjective (fderiv ℝ h 0) := by
-    have hu_t : u ∈ h.target := by
-      rw [OpenPartialHomeomorph.univBall_target u hr]
-      exact Metric.mem_ball_self hr
-    have hsymm : DifferentiableAt ℝ h.symm u :=
-      ((OpenPartialHomeomorph.contDiffOn_univBall_symm (n := 1)).contDiffAt
-        (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hr))).differentiableAt one_ne_zero
-    have hs0 : h.symm u = 0 := OpenPartialHomeomorph.univBall_symm_apply_center u r
-    have hev : h ∘ h.symm =ᶠ[nhds u] id := h.eventually_right_inverse hu_t
-    have hid : fderiv ℝ (h ∘ h.symm) u = ContinuousLinearMap.id ℝ 𝔼ⁿ := by
-      rw [hev.fderiv_eq, fderiv_id]
-    rw [fderiv_comp u (hs0 ▸ (hh.differentiable (by simp)) (h.symm u)) hsymm, hs0] at hid
-    exact fun v ↦ ⟨fderiv ℝ h.symm u v, by simpa using congrArg (fun L ↦ L v) hid⟩
   have key := σ.toFun_comp p hp h hh 0
   rw [σ.toFun_congr (_root_.Diffeology.isPlot_reparam hp hh)
       (_root_.Diffeology.isPlot_reparam hq hgh) (funext fun z ↦ hpq (hrW (hball z))),
     σ.toFun_comp q hq (g ∘ h) hgh 0, comp_apply, h0,
     fderiv_comp 0 (h0 ▸ hgu) ((hh.differentiable (by simp)) 0), h0] at key
+  -- The derivative of `h` at `0` is `r • id`, so every family of vectors is in its image.
   ext v
-  choose w hw using fun i ↦ hsurj (v i)
-  obtain rfl : ⇑(fderiv ℝ h 0) ∘ w = v := funext hw
+  obtain ⟨w, rfl⟩ : ∃ w, ⇑(fderiv ℝ h 0) ∘ w = v := ⟨fun i ↦ r⁻¹ • v i, funext fun i ↦ by
+    simp [h, OpenPartialHomeomorph.fderiv_univBall_zero hr, hr.ne']⟩
   simpa [Function.comp_def] using congrArg (fun a ↦ a w) key.symm
 
 /-! ### The vector space of forms -/
