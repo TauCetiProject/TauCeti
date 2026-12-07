@@ -46,25 +46,23 @@ theorem finrank_ker_toBlocks₁₂_le [DecidableEq p] [DecidableEq q]
   rw [← fromBlocks_toBlocks N, ← fromBlocks_toBlocks M, fromBlocks_multiply, ← fromBlocks_one,
     fromBlocks_inj] at hNM
   obtain ⟨-, h₁₂, -, h₂₂⟩ := hNM
-  have hker (x : LinearMap.ker M.toBlocks₁₂.mulVecLin) : M.toBlocks₁₂ *ᵥ (x : q → K) = 0 := by
-    simpa only [LinearMap.mem_ker, mulVecLin_apply] using x.property
-  have hmem (x : LinearMap.ker M.toBlocks₁₂.mulVecLin) :
-      M.toBlocks₂₂ *ᵥ (x : q → K) ∈ LinearMap.ker N.toBlocks₁₂.mulVecLin := by
-    have := congrArg (· *ᵥ (x : q → K)) h₁₂
-    simpa only [LinearMap.mem_ker, mulVecLin_apply, add_mulVec, ← mulVec_mulVec, hker x,
+  have hker {x : q → K} (hx : x ∈ LinearMap.ker M.toBlocks₁₂.mulVecLin) :
+      M.toBlocks₁₂ *ᵥ x = 0 := by
+    simpa only [LinearMap.mem_ker, mulVecLin_apply] using hx
+  have hmem (x : q → K) (hx : x ∈ LinearMap.ker M.toBlocks₁₂.mulVecLin) :
+      M.toBlocks₂₂.mulVecLin x ∈ LinearMap.ker N.toBlocks₁₂.mulVecLin := by
+    have := congrArg (· *ᵥ x) h₁₂
+    simpa only [LinearMap.mem_ker, mulVecLin_apply, add_mulVec, ← mulVec_mulVec, hker hx,
       mulVec_zero, zero_add, zero_mulVec] using this
-  let f : LinearMap.ker M.toBlocks₁₂.mulVecLin →ₗ[K] LinearMap.ker N.toBlocks₁₂.mulVecLin :=
-    LinearMap.codRestrict _ (M.toBlocks₂₂.mulVecLin ∘ₗ Submodule.subtype _) hmem
-  refine LinearMap.finrank_le_finrank_of_injective (f := f) fun x y hxy => ?_
-  -- The value of `f x` is `M₂₂ *ᵥ x` by `LinearMap.codRestrict_apply` and `mulVecLin_apply`,
-  -- both proved by `rfl`.
-  have hxy' : M.toBlocks₂₂ *ᵥ (x : q → K) = M.toBlocks₂₂ *ᵥ (y : q → K) :=
-    congrArg Subtype.val hxy
+  refine LinearMap.finrank_le_finrank_of_injective
+    (f := M.toBlocks₂₂.mulVecLin.restrict hmem) fun x y hxy => ?_
+  have hxy' : M.toBlocks₂₂ *ᵥ (x : q → K) = M.toBlocks₂₂ *ᵥ (y : q → K) := by
+    simpa only [LinearMap.coe_restrict_apply, mulVecLin_apply] using congrArg Subtype.val hxy
   have key (z : q → K) : z = N.toBlocks₂₁ *ᵥ (M.toBlocks₁₂ *ᵥ z) +
       N.toBlocks₂₂ *ᵥ (M.toBlocks₂₂ *ᵥ z) := by
     rw [mulVec_mulVec, mulVec_mulVec, ← add_mulVec, h₂₂, one_mulVec]
   ext1
-  rw [key x, key y, hker x, hker y, hxy']
+  rw [key x, key y, hker x.property, hker y.property, hxy']
 
 /-- **The nullity theorem.** If `M` on `m ⊕ n` by `p ⊕ q` and `N` on `p ⊕ q` by `m ⊕ n` are
 inverse to each other, the corner `M₁₂` (rows `m`, columns `q`) and the complementary corner

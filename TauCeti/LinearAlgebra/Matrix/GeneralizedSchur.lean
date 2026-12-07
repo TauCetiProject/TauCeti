@@ -33,7 +33,7 @@ positive and the negative index of `M` are the sums of those of `A` and of `D - 
 * `Matrix.rank_fromBlocks_zero₁₂_of_mul_mul_eq`: the rank of `[[A, 0], [C, D]]` when
   `C G A = C`.
 * `Matrix.rank_fromBlocks_eq_add_rank_sub`: Guttman's rank formula.
-* `Matrix.toQuadraticForm'_fromBlocks_equivalent`: the form of `[[A, B], [Bᵀ, D]]` is
+* `Matrix.equivalent_toQuadraticForm'_fromBlocks`: the form of `[[A, B], [Bᵀ, D]]` is
   isometric to the product of the forms of `A` and of `D - Bᵀ G B`.
 * `Matrix.sigPos_sigNeg_fromBlocks`: Haynsworth's inertia formula.
 
@@ -78,10 +78,9 @@ section Rank
 
 variable {K : Type*} [Field K]
 
-/-- If `C G A = C`, that is the rows of `C` lie in the row space of `A`, then
-`[[A, 0], [C, D]]` has rank `rank A + rank D`. The row indices `n` of `C` and `D` need not be
-finite: the matrix is the block-diagonal one followed by the row operation that adds `C G` times
-the first block of rows to the second. -/
+/-- If `C G A = C` (for instance, `G` is a generalized inverse of `A` and the rows of `C` lie in
+the row space of `A`), then `[[A, 0], [C, D]]` has rank `rank A + rank D`. The row index `n` of
+`C` and `D` need not be finite. -/
 theorem rank_fromBlocks_zero₁₂_of_mul_mul_eq [Fintype m] [Fintype p] [Finite q]
     {A : Matrix m p K} {C : Matrix n p K} (D : Matrix n q K) {G : Matrix p m K}
     (hC : C * G * A = C) :
@@ -89,14 +88,8 @@ theorem rank_fromBlocks_zero₁₂_of_mul_mul_eq [Fintype m] [Fintype p] [Finite
   have := Fintype.ofFinite q
   let E : (m ⊕ n → K) →ₗ[K] (m ⊕ n → K) :=
     { toFun y := Sum.elim 0 ((C * G) *ᵥ (y ∘ Sum.inl))
-      map_add' y z := by
-        ext (i | i)
-        · simp
-        · exact congrFun (mulVec_add (C * G) (y ∘ Sum.inl) (z ∘ Sum.inl)) i
-      map_smul' c y := by
-        ext (i | i)
-        · simp
-        · exact congrFun (mulVec_smul (C * G) c (y ∘ Sum.inl)) i }
+      map_add' y z := by ext (i | i) <;> simp [Pi.add_comp, mulVec_add]
+      map_smul' c y := by ext (i | i) <;> simp [Pi.smul_comp, mulVec_smul] }
   let e : (m ⊕ n → K) ≃ₗ[K] (m ⊕ n → K) :=
     LinearEquiv.ofLinearMap (E + LinearMap.id) (LinearMap.id - E)
       (LinearMap.ext fun y => by ext (i | i) <;> simp [E, Function.comp_def])
@@ -130,7 +123,7 @@ variable [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
 /-- If `A` is symmetric and `A G B = B`, then the quadratic form of `[[A, B], [Bᵀ, D]]` is
 isometric to the product of the quadratic forms of `A` and of `D - Bᵀ G B`. -/
-theorem toQuadraticForm'_fromBlocks_equivalent [CommRing R] {A : Matrix m m R}
+theorem equivalent_toQuadraticForm'_fromBlocks [CommRing R] {A : Matrix m m R}
     {B : Matrix m n R} (D : Matrix n n R) {G : Matrix m m R} (hA : Aᵀ = A)
     (hB : A * G * B = B) :
     (fromBlocks A B Bᵀ D).toQuadraticForm'.Equivalent
@@ -155,7 +148,7 @@ theorem sigPos_sigNeg_fromBlocks {K : Type*} [Field K] [LinearOrder K] [IsStrict
         sigPos A.toQuadraticForm' + sigPos (D - Bᵀ * G * B).toQuadraticForm' ∧
       sigNeg (fromBlocks A B Bᵀ D).toQuadraticForm' =
         sigNeg A.toQuadraticForm' + sigNeg (D - Bᵀ * G * B).toQuadraticForm' := by
-  have h := toQuadraticForm'_fromBlocks_equivalent D hA hB
+  have h := equivalent_toQuadraticForm'_fromBlocks D hA hB
   rw [h.sigPos_eq, h.sigNeg_eq, QuadraticForm.sigPos_prod, QuadraticForm.sigNeg_prod]
   exact ⟨rfl, rfl⟩
 
