@@ -86,7 +86,9 @@ identity and Duhamel's formula.
 * `TauCeti.norm_waveSinPropagator_sub_apply_le`: `‖D⁻¹ sin((t - s)D) g‖ ≤ |t| ‖g‖ +
   ‖D⁻¹ sin(sD) g‖`, so the retarded integrand `s ↦ D⁻¹ sin((t - s)D) G(s)` is integrable on the
   whole line whenever `G` and `s ↦ D⁻¹ sin(sD) G(s)` are
-  (`TauCeti.integrable_waveSinPropagator_sub_apply`): the retarded integral exists.
+  (`TauCeti.integrable_waveSinPropagator_sub_apply`): the retarded integral exists. In particular
+  it exists for `G` integrable on `[0, T]` and restricted to `[0, T]`
+  (`TauCeti.integrable_waveSinPropagator_sub_apply_indicator_Icc`).
 * `TauCeti.hasDerivAt_waveSinPropagator_apply`, `TauCeti.hasDerivAt_waveCosPropagator_apply`:
   the time derivatives.
 
@@ -554,6 +556,29 @@ theorem integrable_waveSinPropagator_sub_apply {G : ℝ → Lp F 2 (volume : Mea
   ((hG.norm.const_mul |t|).add hSG.norm).mono'
     (hG.aestronglyMeasurable.waveSinPropagator_sub_apply t)
     (.of_forall fun s ↦ norm_waveSinPropagator_sub_apply_le s t (G s))
+
+/-- For `G` integrable on `[0, T]`, the retarded integrand
+`τ ↦ D⁻¹ sin((t - τ)D) 1_{[0, T]}(τ) G(τ)` of the forcing restricted to `[0, T]` is integrable, at
+every time `t`. -/
+theorem integrable_waveSinPropagator_sub_apply_indicator_Icc {T : ℝ}
+    {G : ℝ → Lp F 2 (volume : Measure E)} (hG : IntegrableOn G (Set.Icc 0 T)) (t : ℝ) :
+    Integrable fun τ ↦ waveSinPropagator F (t - τ) ((Set.Icc 0 T).indicator G τ) := by
+  have hf : Integrable ((Set.Icc 0 T).indicator G) :=
+    (integrable_indicator_iff measurableSet_Icc).2 hG
+  refine integrable_waveSinPropagator_sub_apply hf ?_ t
+  -- `‖D⁻¹ sin(τD)‖ ≤ |τ| ≤ |T|` on `[0, T]`.
+  have hm : AEStronglyMeasurable
+      (fun τ ↦ waveSinPropagator F τ ((Set.Icc 0 T).indicator G τ)) volume := by
+    have := continuous_waveSinPropagator_uncurry.comp_aestronglyMeasurable
+      (aestronglyMeasurable_id.prodMk hf.aestronglyMeasurable)
+    exact this
+  refine (hf.norm.const_mul |T|).mono' hm (.of_forall fun τ ↦ ?_)
+  by_cases hτ : τ ∈ Set.Icc 0 T
+  · refine ((waveSinPropagator F τ).le_opNorm _).trans
+      (mul_le_mul_of_nonneg_right ((norm_waveSinPropagator_le τ).trans ?_) (norm_nonneg _))
+    rw [abs_of_nonneg hτ.1, abs_of_nonneg (hτ.1.trans hτ.2)]
+    exact hτ.2
+  · simp [Set.indicator_of_notMem hτ]
 
 /-- For a continuous `G : ℝ → L²`, the map `t ↦ cos(tD) G(t)` is continuous. -/
 theorem _root_.Continuous.waveCosPropagator_apply {G : ℝ → Lp F 2 (volume : Measure E)}
