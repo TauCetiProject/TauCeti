@@ -12,8 +12,8 @@ import TauCeti.Analysis.Calculus.FDeriv.Smul
 # Gluing a twice-broken trajectory through two split hyperbolic boxes
 
 A trajectory broken twice runs from a critical point `p` to a critical point `q₁`, from `q₁` to a
-critical point `q₂`, and from `q₂` to a critical point `r`. Near the twice-broken trajectory, the
-compactified space of trajectories from `p` to `r` is expected to have a corner: two gluing
+critical point `q₂`, and from `q₂` to a critical point `q₃`. Near the twice-broken trajectory, the
+compactified space of trajectories from `p` to `q₃` is expected to have a corner: two gluing
 parameters, one at each break. This file constructs the local model of that corner from the model
 gluing in one split hyperbolic box, applied twice
 (`TauCeti.exists_homeomorph_closure_biUnion_splitGluingPairs_of_hasStrictFDerivAt`).
@@ -38,12 +38,12 @@ exits form a disc through that point with the gluing parameter `r` of the first 
 coordinate, transverse to the stable set when the trace of the unstable manifold of `q₁` is. In
 Morse theory `Ψ` follows the flow of the pseudo-gradient from the exit face of the first box to the
 entrance face of the second, and the transversality is the Morse–Smale condition along the
-trajectory from `q₁` to `q₂`. Feeding this disc and the trace of the stable manifold of `r` to the
+trajectory from `q₁` to `q₂`. Feeding this disc and the trace of the stable manifold of `q₃` to the
 model gluing in the second box gives a chart by `[0, r₀]` times a ball, whose coordinates are the
 gluing parameter of the second box, the gluing parameter `r` of the first box and the parameter of
 the last disc (`TauCeti.exists_homeomorph_closure_biUnion_splitGluingPairs_corner`). Its part
 `0 ≤ r` consists of the orbits from the unstable manifold of `p` through both boxes to the stable
-manifold of `r`, together with the orbits broken at one or both critical points: the face `r = 0`
+manifold of `q₃`, together with the orbits broken at one or both critical points: the face `r = 0`
 carries the orbits broken at `q₁`, and the face of second gluing parameter `0` those broken at
 `q₂`. This is the local model of the corner of the compactified space of trajectories at a
 twice-broken trajectory.
@@ -273,12 +273,13 @@ Then the conclusion of that theorem holds for the disc `(r, h) ↦ Ψ (r • g (
 the gluing parameter `r` of the first box as its parameter. With `S` the closed ball of radius `ρ`
 in `ℝ × Q`, the closure of the union over `(r, t) ∈ S` of the pairs of orbits through the second
 box, from the entrance trace `g₂ (r, ·)` to the exit trace `k (t, ·)`, is homeomorphic to
-`[0, r₀] × S`, with the broken pairs at second gluing parameter `0`. Every point of the entrance
-trace `g₂ (r, ·)` is the entry point of the orbit through `Ψ (r • g (r • σ h), σ h)` for some `h`
-with `(r, h) ∈ U`. For `0 < r` and `‖σ h‖ = ε` this is the exit point of an orbit glued through the
-first box with gluing parameter `r`, and for `r = 0` it is a point of the unstable set of the first
-box. Conversely, the orbits through the second box near the twice-broken one, from these points to
-the exit disc, are pairs of the member `(r, d z)`.
+`[0, r₀] × S`, with the broken pairs at second gluing parameter `0`. The broken entry point
+`(g₂ (r, 0), 0)`, and the entry point of every glued pair of the member `(r, t)`, is the entry point
+into the second box of the orbit through `Ψ (r • g (r • σ h), σ h)` for some `h` with
+`(r, h) ∈ U`. For `0 < r` and `‖σ h‖ = ε` the point `(r • g (r • σ h), σ h)` is the exit point of an
+orbit glued through the first box with gluing parameter `r`, and for `r = 0` it is a point of the
+unstable set of the first box. Conversely, the orbits through the second box near the twice-broken
+one, from these points to the exit disc, are pairs of the member `(r, d z)`.
 
 So the part `0 ≤ r` of the chart is the local model of the corner of a compactified space of
 trajectories at a twice-broken trajectory: the two gluing parameters `r` and the second-box
