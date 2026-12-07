@@ -150,12 +150,6 @@ theorem binaryResultant_zero_right (F : MvPolynomial (Fin 2) R) {m : ℕ} (n : �
     F.binaryResultant 0 m n = 0 := by
   rw [binaryResultant_def, map_zero, resultant_zero_right, zero_pow hm, zero_mul]
 
-/-- A form whose resultant with some form of positive formal degree is nonzero is not zero. -/
-theorem ne_zero_of_binaryResultant_ne_zero {F G : MvPolynomial (Fin 2) R} {m n : ℕ} (hn : n ≠ 0)
-    (h : F.binaryResultant G m n ≠ 0) : F ≠ 0 := by
-  rintro rfl
-  exact h (binaryResultant_zero_left G m hn)
-
 /-- With first formal degree zero, the resultant is `Res_{0,n}(F, G) = F(0, 1) ^ n`; in particular
 `Res_{0,0}(F, G) = 1`. -/
 @[simp]

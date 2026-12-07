@@ -153,16 +153,15 @@ degree zero it vanishes nowhere. -/
 theorem eval_eq_zero_iff (F : HomogeneousLift K d) {x : Fin 2 → K} :
     F.eval x = 0 ↔ x = 0 ∧ d ≠ 0 := by
   refine ⟨fun hx ↦ ?_, fun ⟨hx, hd⟩ ↦ ?_⟩
-  · obtain ⟨q, -, hq⟩ := F.exists_sum_mul_forms_eq_X_pow
-    have hpow k : x k ^ (d - 1 + d) = 0 := by
-      have := congr(MvPolynomial.eval x $(hq k))
-      simp only [map_sum, map_mul, map_pow, eval_X] at this
-      rw [← this]
-      exact Finset.sum_eq_zero fun j _ ↦ by rw [← eval_apply, hx, Pi.zero_apply, mul_zero]
-    have hd : d ≠ 0 := by
-      rintro rfl
-      simpa using hpow 0
-    exact ⟨funext fun k ↦ pow_eq_zero_iff (by omega) |>.mp (hpow k), hd⟩
+  · rcases eq_or_ne d 0 with rfl | hd
+    · -- In degree zero the forms are the constants `F(0)`, which are not both zero.
+      refine absurd (funext fun i ↦ ?_) F.forms_ne_zero
+      have hi := congrFun hx i
+      rw [eval_apply, F.forms_eq_C i, eval_C, Pi.zero_apply] at hi
+      rw [F.forms_eq_C i, hi, map_zero, Pi.zero_apply]
+    · exact ⟨(F.isHomogeneous_forms 0).eq_zero_of_eval_eq_zero_of_binaryResultant_ne_zero
+        (F.isHomogeneous_forms 1) (.inl hd) F.binaryResultant_forms_ne_zero
+        (congrFun hx 0) (congrFun hx 1), hd⟩
   · subst hx
     simpa [zero_pow hd] using F.eval_smul 0 0
 
@@ -223,8 +222,9 @@ one, given by Mathlib's `Matrix.toMvPolynomial`; its resultant is `det γ`. -/
 noncomputable def ofGL (γ : GL (Fin 2) K) : HomogeneousLift K 1 where
   forms := (γ : Matrix (Fin 2) (Fin 2) K).toMvPolynomial
   isHomogeneous_forms := (γ : Matrix (Fin 2) (Fin 2) K).toMvPolynomial_isHomogeneous
-  forms_ne_zero h := ne_zero_of_binaryResultant_ne_zero one_ne_zero
-    ((Matrix.binaryResultant_toMvPolynomial _).trans_ne γ.det_ne_zero) (congrFun h 0)
+  forms_ne_zero h := γ.det_ne_zero (by
+    rw [← Matrix.binaryResultant_toMvPolynomial, congrFun h 0, Pi.zero_apply,
+      binaryResultant_zero_left _ _ one_ne_zero])
   binaryResultant_forms_ne_zero :=
     (Matrix.binaryResultant_toMvPolynomial _).trans_ne γ.det_ne_zero
 
