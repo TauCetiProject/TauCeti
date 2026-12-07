@@ -83,18 +83,20 @@ section RCLike
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
   {A : H →ₗ.[𝕜] H}
 
-/-- **Fredholm alternative.** The range of a self-adjoint operator with compact resolvent is the
-orthogonal complement of its kernel. -/
+/-- **Fredholm alternative.** The range of a self-adjoint operator with closed range, for instance
+one with compact resolvent (`LinearPMap.HasCompactResolvent.isClosed_range`), is the orthogonal
+complement of its kernel. -/
 theorem _root_.IsSelfAdjoint.range_eq_orthogonal_ker (hA : IsSelfAdjoint A)
-    (h : A.HasCompactResolvent) : LinearMap.range A.toFun = A.kerᗮ := by
+    (hR : _root_.IsClosed (LinearMap.range A.toFun : Set H)) :
+    LinearMap.range A.toFun = A.kerᗮ := by
   rw [← hA.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure,
-    h.isClosed_range.submodule_topologicalClosure_eq]
+    hR.submodule_topologicalClosure_eq]
 
 /-- **Solvability.** For a self-adjoint operator with compact resolvent, `A u = f` has a solution
 `u ∈ D(A)` exactly when `f` is orthogonal to the kernel of `A`. -/
 theorem _root_.IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker (hA : IsSelfAdjoint A)
     (h : A.HasCompactResolvent) {f : H} : (∃ u : A.domain, A u = f) ↔ f ∈ A.kerᗮ := by
-  rw [← hA.range_eq_orthogonal_ker h, LinearMap.mem_range]
+  rw [← hA.range_eq_orthogonal_ker h.isClosed_range, LinearMap.mem_range]
   rfl
 
 /-- **Hodge splitting.** For a self-adjoint operator with compact resolvent, `H` is the orthogonal
@@ -102,7 +104,7 @@ direct sum of the kernel and the range. -/
 theorem _root_.IsSelfAdjoint.isCompl_ker_range (hA : IsSelfAdjoint A)
     (h : A.HasCompactResolvent) : IsCompl A.ker (LinearMap.range A.toFun) := by
   have := h.hasOrthogonalProjection_ker
-  rw [hA.range_eq_orthogonal_ker h]
+  rw [hA.range_eq_orthogonal_ker h.isClosed_range]
   exact A.ker.isCompl_orthogonal
 
 end RCLike

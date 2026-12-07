@@ -37,7 +37,9 @@ namespace `TauCeti.L2Form`), and every weakly closed `L²` form is `D α + h`
 
 The input is that the Hodge Laplacian `Δ` on `L²` forms has compact resolvent
 (`TauCeti.L2Form.hasCompactResolvent_hodgeLaplacian`), so that its range is closed
-(`LinearPMap.HasCompactResolvent.isClosed_range`). `Δ` is the Laplacian of the Hilbert complex
+(`LinearPMap.HasCompactResolvent.isClosed_range`, `TauCeti.L2Form.isClosed_range_hodgeLaplacian`),
+and that range is the orthogonal complement of the harmonic space
+(`TauCeti.L2Form.range_hodgeLaplacian`). `Δ` is the Laplacian of the Hilbert complex
 formed by the exterior derivative of compactly supported smooth `k`-forms and the weak exterior
 derivative of `(k + 1)`-forms. In a Hilbert complex whose Laplacian has closed range, the closure
 of the first map, its adjoint, the second map and its adjoint all have closed range
@@ -49,6 +51,9 @@ weak exterior derivative and the weak codifferential have closed ranges
 
 All in the namespace `TauCeti.L2Form`:
 
+* `isClosed_range_hodgeLaplacian`, `range_hodgeLaplacian`: the Hodge Laplacian has closed range,
+  the orthogonal complement of the `L²` harmonic space, so `Δ u = f` is solvable exactly when `f`
+  is orthogonal to the harmonic forms.
 * `range_adjoint_weakCodifferential_eq_topologicalClosure_range`,
   `range_adjoint_weakExtDeriv_eq_topologicalClosure_range`: the closures of the exterior
   derivatives and of the codifferentials of smooth forms are the ranges of `D` and `δ`.
@@ -98,15 +103,33 @@ open compactlySupportedForms
 variable {m l : ℕ} (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin m))
   (hkl : k + 1 + 1 + l = m)
 
-/-- The Hodge Laplacian on `L²` forms, the Laplacian of the Hilbert complex formed by the exterior
-derivative of compactly supported smooth `k`-forms and the weak exterior derivative, has closed
-range, since it has compact resolvent. -/
+/-- **The Hodge Laplacian on `L²` forms has closed range.** On a compact oriented Riemannian
+manifold without boundary, modelled on `ℝⁿ`, with a smooth metric, the Hodge Laplacian on
+`L²Ωᵏ⁺¹(M)` has closed range, since it has compact resolvent. -/
+theorem isClosed_range_hodgeLaplacian :
+    IsClosed (LinearMap.range (hodgeLaplacian o hkl).toFun :
+      Set (L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) :=
+  (hasCompactResolvent_hodgeLaplacian o hkl).isClosed_range
+
+/-- **Solvability of `Δ u = f` for `L²` forms.** On a compact oriented Riemannian manifold without
+boundary, modelled on `ℝⁿ`, with a smooth metric, the range of the Hodge Laplacian on `L²Ωᵏ⁺¹(M)`
+is the orthogonal complement of the `L²` harmonic space: `Δ u = f` has a solution exactly when `f`
+is orthogonal to every weakly closed and weakly coclosed form. -/
+theorem range_hodgeLaplacian :
+    LinearMap.range (hodgeLaplacian o hkl).toFun = (harmonicSpace o hkl)ᗮ := by
+  rw [← ker_hodgeLaplacian o hkl]
+  exact (isSelfAdjoint_hodgeLaplacian o hkl).range_eq_orthogonal_ker
+    (isClosed_range_hodgeLaplacian o hkl)
+
+/-- `L2Form.isClosed_range_hodgeLaplacian`, stated for the Laplacian of the Hilbert complex formed
+by the exterior derivative of compactly supported smooth `k`-forms and the weak exterior derivative,
+as the Hilbert-complex lemmas take it. -/
 private theorem isClosed_range_hodgeLaplacian_toL2Operator :
     IsClosed (LinearMap.range (LinearPMap.hodgeLaplacian
       (toL2Operator (compactlySupportedForms.mextDerivₗ 𝓘(ℝ, CoordinateSpace n) M k))
       (weakExtDeriv o hkl)).toFun : Set (L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) := by
   rw [LinearPMap.hodgeLaplacian_def, ← weakCodifferential_def, ← hodgeLaplacian_def o hkl]
-  exact (hasCompactResolvent_hodgeLaplacian o hkl).isClosed_range
+  exact isClosed_range_hodgeLaplacian o hkl
 
 include o hkl in
 /-- **The closure of `d` has closed range.** On a compact oriented Riemannian manifold without

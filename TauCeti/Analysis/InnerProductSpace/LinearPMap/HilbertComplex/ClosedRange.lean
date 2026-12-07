@@ -46,8 +46,6 @@ cohomology, has a harmonic representative.
 
 ## Main results
 
-* `LinearPMap.range_hodgeLaplacian_of_isClosed_range`: a Laplacian with closed range maps onto the
-  orthogonal complement of the harmonic space.
 * `LinearPMap.range_adjoint_adjoint_eq_topologicalClosure_range_of_isClosed_range_hodgeLaplacian`,
   `LinearPMap.isClosed_range_adjoint_adjoint_left_of_isClosed_range_hodgeLaplacian`,
   `LinearPMap.isClosed_range_adjoint_left_of_isClosed_range_hodgeLaplacian`,
@@ -78,20 +76,6 @@ variable {𝕜 E F G : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
   [NormedAddCommGroup G] [InnerProductSpace 𝕜 G] [CompleteSpace G]
   {d₀ : E →ₗ.[𝕜] F} {d₁ : F →ₗ.[𝕜] G}
-
-/-- **A Laplacian with closed range maps onto the complement of the harmonic space.** For `d₀`
-densely defined and closable, `d₁` closed and densely defined and `range d₀ ≤ ker d₁`, if the
-Laplacian `d₀†† d₀† + d₁† d₁` has closed range, then its range is the orthogonal complement of the
-harmonic space: `Δ u = f` has a solution exactly when `f` is orthogonal to every harmonic
-vector. -/
-theorem range_hodgeLaplacian_of_isClosed_range (hd₀ : Dense (d₀.domain : Set E))
-    (hc₀ : d₀.IsClosable) (hc₁ : d₁.IsClosed) (hd₁ : Dense (d₁.domain : Set F))
-    (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker)
-    (hR : _root_.IsClosed (LinearMap.range (hodgeLaplacian d₀ d₁).toFun : Set F)) :
-    LinearMap.range (hodgeLaplacian d₀ d₁).toFun = (harmonicSpace d₀ d₁)ᗮ := by
-  rw [← ker_hodgeLaplacian hc₀ hd₁,
-    ← (isSelfAdjoint_hodgeLaplacian hd₀ hc₀ hc₁ hd₁ hcomplex).orthogonal_range_eq_ker,
-    Submodule.orthogonal_orthogonal_eq_closure, hR.submodule_topologicalClosure_eq]
 
 /-- If the Laplacian has closed range, every vector `x` orthogonal to the harmonic space is
 `a + b` with `a = d₀†† (d₀† u)` in the range of `d₀††` and in the closure of the range of `d₀`, and
