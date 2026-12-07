@@ -49,10 +49,11 @@ square root. In rank zero there is no nonzero lattice vector, `ρ = 0`, and both
 
 ## Implementation notes
 
-The fundamental-domain identity `volume_iUnion_ball_packingRadius_inter`, and the containment of
-the packing balls in a fundamental domain used for `density_le_one`, follow Mathlib's proof of
-Blichfeldt's principle `MeasureTheory.exists_pair_mem_lattice_not_disjoint_vadd`, through
+The fundamental-domain identity `volume_iUnion_ball_packingRadius_inter` follows Mathlib's proof
+of Blichfeldt's principle `MeasureTheory.exists_pair_mem_lattice_not_disjoint_vadd`, through
 `MeasureTheory.IsAddFundamentalDomain.measure_eq_tsum` and `MeasureTheory.measure_iUnion₀`.
+As in that proof, `density_le_one` then only uses that the union of the pieces `ball v ρ ∩ F` is
+contained in the fundamental domain `F`.
 
 ## References
 
