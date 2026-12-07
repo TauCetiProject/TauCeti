@@ -69,12 +69,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 @[simp]
 theorem lieExp_mem_connectedComponent_one (X : LeftInvariantDerivation I G) :
     lieExp X ∈ connectedComponent (1 : G) := by
-  have hcont : Continuous fun t : ℝ ↦ lieExp (t • X) := by
-    simpa only [oneParameterSubgroup_apply] using
-      (contMDiff_oneParameterSubgroup (I := I) X).continuous
   have h1 : (1 : G) ∈ range fun t : ℝ ↦ lieExp (t • X) := ⟨0, by simp⟩
   have hX : lieExp X ∈ range fun t : ℝ ↦ lieExp (t • X) := ⟨1, by simp⟩
-  exact (isPreconnected_range hcont).subset_connectedComponent h1 hX
+  exact (isPreconnected_range (continuous_lieExp_smul X)).subset_connectedComponent h1 hX
 
 /-- The exponential image is a neighbourhood of the identity. -/
 theorem range_lieExp_mem_nhds_one : range (lieExp (I := I) (G := G)) ∈ 𝓝 (1 : G) :=
