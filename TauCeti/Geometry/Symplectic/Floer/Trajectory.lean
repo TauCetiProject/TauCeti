@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 
@@ -190,14 +191,10 @@ theorem exists_pos_forall_ofReal_le_lintegral_floerEnergyDensity
     have hstat := (ω.lintegral_floerEnergyDensity_eq_zero_iff hH isOpen_univ
       (hu.of_le one_le_two).contDiffOn (subset_univ _) hJ hfloer).1
       (hEeq.trans (ENNReal.ofReal_eq_zero.2 (sub_nonpos.2 hle)))
-    -- By periodicity it suffices to compare the loops at `t - ⌊t⌋ ∈ [0, 1)`.
-    have hmem : t - ⌊t⌋ * 1 ∈ Icc (0 : ℝ) 1 := by
-      rw [mul_one, Int.self_sub_floor]
-      exact ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
-    refine hst ?_
-    calc u (s, t) = u (s, t - ⌊t⌋ * 1) := ((hper s).sub_int_mul_eq ⌊t⌋).symm
-      _ = u (0, t - ⌊t⌋ * 1) := hstat s _ hmem
-      _ = u (0, t) := (hper 0).sub_int_mul_eq ⌊t⌋
+    -- The loops are periodic and agree with `u(0, ·)` on `[0, 1)`, so everywhere.
+    refine hst (congrFun ((hper s).eq_of_eqOn_Ico (hper 0) one_pos 0 fun t ht ↦ ?_) t)
+    rw [zero_add] at ht
+    exact hstat s t (Ico_subset_Icc_self ht)
   rw [hEeq]
   exact ENNReal.ofReal_le_ofReal
     (hδ _ (Or.inl ⟨(A x₀, A x₁), ⟨⟨mem_image_of_mem A hx₀, mem_image_of_mem A hx₁⟩, hlt⟩, rfl⟩))

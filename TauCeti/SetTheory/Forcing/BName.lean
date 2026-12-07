@@ -41,6 +41,8 @@ Heyting-valued universe over a frame.
   to its children.
 * `TauCeti.Forcing.BName.eqVal`, `TauCeti.Forcing.BName.memVal`: Boolean equality and membership.
 * `TauCeti.Forcing.BName.eqVal_eq_iInf_himp_memVal`: equality is mutual inclusion.
+* `TauCeti.Forcing.BName.compl_eqVal`: in a complete Boolean algebra, the complement of `⟦x = y⟧`
+  is the join of the values `wₓ i \ ⟦xᵢ ∈ y⟧` and `w_y j \ ⟦y_j ∈ x⟧`.
 * `TauCeti.Forcing.BName.eqVal_self`, `TauCeti.Forcing.BName.eqVal_comm`,
   `TauCeti.Forcing.BName.eqVal_trans`: reflexivity, symmetry and transitivity of equality.
 * `TauCeti.Forcing.BName.memVal_congr_left`, `TauCeti.Forcing.BName.memVal_congr_right`:
@@ -343,6 +345,14 @@ theorem le_eqVal_of_refinement {x y : BName.{v, w} B} {b : B} (f : y.Index → x
           exact inf_le_inf_left _ (hchild j)
 
 end Frame
+
+/-- In a complete Boolean algebra, the complement of `⟦x = y⟧` is the join of the values
+`wₓ i \ ⟦xᵢ ∈ y⟧` and `w_y j \ ⟦y_j ∈ x⟧`: two names fail to be equal to the extent that a child
+of one, with its weight, fails to belong to the other. -/
+theorem compl_eqVal [CompleteBooleanAlgebra B] (x y : BName.{v, w} B) :
+    (eqVal x y)ᶜ = (⨆ i, x.weight i \ memVal (x.child i) y) ⊔
+      ⨆ j, y.weight j \ memVal (y.child j) x := by
+  simp only [eqVal_eq_iInf_himp_memVal, compl_inf, compl_iInf, compl_himp]
 
 end BName
 

@@ -376,6 +376,16 @@ end Extend
 
 section Congr
 
+/-- Pairing the second coordinates by a perfect matching in each fiber gives a perfect
+matching of the product. -/
+theorem isPerfectMatching_prodCongrRight {τ : α → Equiv.Perm β}
+    (h : ∀ a, IsPerfectMatching (τ a)) : IsPerfectMatching (Equiv.prodCongrRight τ) := by
+  refine isPerfectMatching_iff.mpr ⟨?_, ?_⟩
+  · rintro ⟨a, b⟩
+    simp [Equiv.prodCongrRight_apply, (h a).apply_apply]
+  · rintro ⟨a, b⟩
+    simp [Equiv.prodCongrRight_apply, (h a).apply_ne]
+
 /-- Transporting an involution without fixed points along an equivalence leaves it an involution
 without fixed points. -/
 theorem isPerfectMatching_permCongr (e : α ≃ β) {f : Equiv.Perm α} (hf : IsPerfectMatching f) :
