@@ -49,3 +49,83 @@ including when a Pages run reuses an older tree. A failed export only leaves the
 tree, with a warning; the documentation still deploys, readers fall back to the HTML pages, and
 the next hourly `api-docs.yml` run exports again. Set the repository variable `DOCS_BASE_URL` to
 change the documentation base used in `url` (default `https://taucetiproject.org/docs`).
+
+# Declaration statements file
+
+An audit of a roadmap section compares the section with the statements of the declarations
+credited to it. `/docs/statements.json.gz` gives every declaration of the facts file its statement
+as doc-gen4 printed it for the same build, so the comparison is against one documented commit.
+`source_commit` pairs it with the facts file of the same build.
+
+## Format
+
+Gzipped UTF-8 JSON with sorted keys and no insignificant whitespace, like the facts file:
+
+- `schema`: the string `tauceti-statements/v1`.
+- `source_commit`: the documented commit, the same as `/docs/SOURCE_SHA`.
+- `toolchain`: the `lean-toolchain` pin; `doc_gen` and `mathlib`: `<repository>@<rev>` of
+  doc-gen4 and Mathlib in the docs project's Lake manifest.
+- `declarations`: `{full_name: {module, kind, type, args, sorried, statement_sha256}}`, for
+  exactly the declarations of the facts file:
+  - `module`: the module name (`TauCeti.Foo.Bar`).
+  - `kind`: the rendered kind, as in the facts file.
+  - `args`: the binders doc-gen4 shows before the colon, in order, each
+    `{binder, implicit}`: `binder` is the binder's text (`(n : ℕ)`, `{x : X}`, `[Group G]`) and
+    `implicit` is true for every binder that is not `( )` explicit.
+  - `type`: the text after the colon. For a theorem this is the proposition, for a `def`,
+    `instance` or `abbrev` the type, for a structure, class or inductive its sort. Nothing is
+    unfolded: this is what the module page shows.
+  - `sorried`: doc-gen4's flag that the declaration's own value contains `sorryAx`. It is set only
+    for theorems, definitions and instances, and does not follow other declarations, including
+    auxiliary lemmas a tactic proof generated.
+  - `statement_sha256`: see below.
+
+`args` and `type` are the plain text of doc-gen4's rendered code, the pretty printer's output with
+its line breaks and indentation, as the page shows it. Definition bodies, structure fields and
+constructors are not part of a statement and are not in the file.
+
+## `statement_sha256`
+
+The hash of the normalised statement text, which a consumer recomputes from `args` and `type`:
+
+1. Join `binder` of each argument in order, then `:`, then `type`, separated by single spaces. A
+   declaration without arguments gives `: <type>`.
+2. Replace every maximal run of the characters space, tab, line feed and carriage return
+   (U+0020, U+0009, U+000A, U+000D) by one space, and remove a leading and a trailing space. No
+   other character, a no-break space included, is changed, and no Unicode normalisation is
+   applied.
+3. Take the SHA-256 of the UTF-8 bytes, as 64 lowercase hexadecimal digits.
+
+```python
+text = " ".join([a["binder"] for a in args] + [":", type])
+text = re.sub(r"[ \t\n\r]+", " ", text).strip(" ")
+hashlib.sha256(text.encode()).hexdigest()
+```
+
+The normalisation removes only line breaking, which depends on the printer's width. Anything else
+the printer changes changes the hash: a Lean or doc-gen4 bump that prints a statement differently
+changes its hash without the statement having changed. Compare hashes between files with the
+same `toolchain` and `doc_gen`, or treat a change across a bump as a prompt to look again.
+
+## Not in v1
+
+- Dependencies (`uses`): doc-gen4 records none. The only references in its database are the
+  links in the printed statement, which name the constants the printer shows, not what a proof
+  uses.
+- Mathlib and core declarations: with `DOCGEN_LOCAL_MODULE_ROOTS` set, doc-gen4 analyzes only
+  TauCeti's modules. Every other declaration has a name-only database row, which under
+  `DOCGEN_LINK_HOVERS=table` carries the whole signature as one plain string, without arguments,
+  `sorried` or a source commit.
+
+## Producer
+
+`scripts/docs_statements.py export` runs in `api-docs.yml` after the facts export, on the same doc
+tree and database, and writes `statements.json.gz` beside `SOURCE_SHA`. It takes the declarations,
+modules and kinds from the facts exporter's own collection, so every refusal above applies. For
+each declaration it reads the `name_info.type` and `declaration_args.binder` blobs, which are
+doc-gen4's `RenderedCode` serialized with leansqlite's `ToBinary`, and takes their text. It also
+refuses, and writes nothing, unless each declaration's type and binders, whitespace aside, are
+exactly the signature on its module page, which doc-gen4 renders from the same rows. Failure is
+handled as for the facts file: the tree is saved and deployed without the file, with a warning.
+`docs_facts_fixture/statements.json` is the uncompressed file for the fixture;
+`scripts/test_docs_statements.py` keeps it current.

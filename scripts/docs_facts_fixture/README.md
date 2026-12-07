@@ -11,3 +11,9 @@ Fixtures for `scripts/test_docs_facts.py`; the format is in `scripts/docs-facts.
   recorded commit `937b7d87c3dec2f992a6791337a04a2cafd0d243`, which the tests replace.
 - `facts.json` is the uncompressed facts file this exporter writes for that output. Regenerate it
   with `python3 scripts/test_docs_facts.py --regenerate`.
+- `statements.json` is the uncompressed statements file `scripts/docs_statements.py` writes for that
+  output once `scripts/test_docs_statements.py` has filled in the statements. Its blobs are
+  constructed, not recorded: each is a `RenderedCode` tree with the text of the signature on the
+  real module page, serialized as doc-gen4 does at the pinned revision, and the `declaration_args`
+  table is added with doc-gen4's definition. Regenerate it with
+  `python3 scripts/test_docs_statements.py --regenerate`.

@@ -1,0 +1,306 @@
+#!/usr/bin/env python3
+"""Export the declaration statements file served at /docs/statements.json.gz.
+
+An audit of a roadmap section compares the section with the statements of the declarations
+credited to it, and has to know that those statements are the ones of one documented commit. This
+file gives every declaration of `facts.json.gz` its statement as doc-gen4 printed it, from the same
+build. See `docs-facts.md` beside this file for the format and for how `statement_sha256` is
+computed.
+
+`export` runs in api-docs.yml after the facts export, on the same doc-gen4 tree and database, and
+writes `statements.json.gz` beside `SOURCE_SHA`. `check` validates a file.
+
+Nothing here runs Lean. The declarations, their modules and kinds are exactly those the facts
+exporter accepts (`docs_facts.collect`, with all its cross-checks); the statement of each is read
+from doc-gen4's analysis database, where it is stored as serialized `RenderedCode`, and must agree
+with the signature on the declaration's rendered page.
+"""
+
+from __future__ import annotations
+
+import argparse
+import gzip
+import hashlib
+import html
+import pathlib
+import re
+import sqlite3
+import sys
+
+import docs_facts as facts
+from docs_facts import FactsError, _require
+
+SCHEMA = "tauceti-statements/v1"
+STATEMENTS_NAME = "statements.json.gz"
+
+_WHITESPACE = re.compile(r"[ \t\n\r]+")
+_ANY_WHITESPACE = re.compile(r"\s+")
+_TAG = re.compile(r"<[^>]*>")
+_HEADER_RE = re.compile(r'<div class="decl_header">(.*?)<div class="decl_type">(.*?)</div>', re.S)
+_EXTENDS = '<span class="decl_extends">'
+
+
+# ----- statement text ------------------------------------------------------------------------
+
+
+def statement_text(args, type_text) -> str:
+    """The normalised statement: binders, `:` and type joined by spaces, whitespace runs collapsed."""
+    joined = " ".join([*(a["binder"] for a in args), ":", type_text])
+    return _WHITESPACE.sub(" ", joined).strip(" ")
+
+
+def statement_sha256(args, type_text) -> str:
+    return hashlib.sha256(statement_text(args, type_text).encode("utf-8")).hexdigest()
+
+
+# ----- doc-gen4's RenderedCode blobs ---------------------------------------------------------
+#
+# The encoding is leansqlite's `ToBinary` as instantiated by doc-gen4 (`DocGen4/RenderedCode.lean`):
+# `TaggedText` is a byte 0 (text: String), 1 (tag: Tag, TaggedText) or 2 (append: Array); `Tag` a
+# byte 0-8, where 2 carries a `Name` and 8 a `String`; `Name` a byte 0 (anonymous), 1 (str: Name,
+# String) or 2 (num: Name, Nat); `String` a Nat byte length and UTF-8; `Array` a Nat count and its
+# items; `Nat` little-endian base 128 with the high bit marking continuation.
+
+
+class _Reader:
+    def __init__(self, data: bytes):
+        self.data = data
+        self.pos = 0
+
+    def byte(self) -> int:
+        _require(self.pos < len(self.data), "no more data")
+        self.pos += 1
+        return self.data[self.pos - 1]
+
+    def nat(self) -> int:
+        value = shift = 0
+        while True:
+            b = self.byte()
+            value |= (b & 0x7F) << shift
+            if b < 0x80:
+                return value
+            shift += 7
+
+    def string(self) -> str:
+        size = self.nat()
+        end = self.pos + size
+        _require(end <= len(self.data), "string runs past the end")
+        try:
+            text = self.data[self.pos:end].decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise FactsError(f"invalid UTF-8: {exc}") from exc
+        self.pos = end
+        return text
+
+    def name(self):
+        # Serialized outermost constructor first, so the payloads follow in reverse order.
+        ctors = []
+        while (b := self.byte()) != 0:
+            _require(b in (1, 2), f"expected 0...2 for Name, got {b}")
+            ctors.append(b)
+        for b in reversed(ctors):
+            self.string() if b == 1 else self.nat()
+
+    def tag(self):
+        b = self.byte()
+        _require(b <= 8, f"expected 0...8 for Tag, got {b}")
+        if b == 2:
+            self.name()
+        elif b == 8:
+            self.string()
+
+
+def plaintext(blob) -> str:
+    """The text of a serialized `RenderedCode`, without its tags (doc-gen4's `plaintext`)."""
+    _require(isinstance(blob, bytes), "not a blob")
+    reader = _Reader(blob)
+    out = []
+    # Pre-order serialization: counting the values still to read keeps deep terms off the stack.
+    pending = 1
+    while pending:
+        pending -= 1
+        b = reader.byte()
+        if b == 0:
+            out.append(reader.string())
+        elif b == 1:
+            reader.tag()
+            pending += 1
+        elif b == 2:
+            pending += reader.nat()
+        else:
+            raise FactsError(f"expected 0...2 for TaggedText, got {b}")
+    _require(reader.pos == len(blob), f"{len(blob) - reader.pos} bytes were not read")
+    return "".join(out)
+
+
+# ----- export --------------------------------------------------------------------------------
+
+
+def _decode(blob, what):
+    try:
+        return plaintext(blob)
+    except FactsError as exc:
+        raise FactsError(f"database: {what} is undecodable: {exc}") from exc
+
+
+def _db_signatures(db_path, wanted):
+    """`{(module, name): (type, sorried, args)}` for the rendered declarations in `wanted`."""
+    db = sqlite3.connect(f"file:{pathlib.Path(db_path).resolve()}?mode=ro", uri=True)
+    try:
+        rows: dict[tuple[str, str], tuple] = {}
+        positions: dict[tuple[str, int], tuple[str, str]] = {}
+        for module, position, name, type_blob, sorried in db.execute(
+                "SELECT module_name, position, name, type, sorried FROM name_info WHERE render = 1"):
+            if (module, name) not in wanted:
+                continue
+            _require((module, name) not in rows, f"database: {name} is recorded twice in {module}")
+            _require(sorried in (0, 1), f"database: {name} has sorried = {sorried!r}")
+            rows[(module, name)] = (_decode(type_blob, f"type of {name}"), bool(sorried), [])
+            positions[(module, position)] = (module, name)
+        for module, position, sequence, binder, implicit in db.execute(
+                "SELECT module_name, position, sequence, binder, is_implicit FROM declaration_args"
+                " ORDER BY module_name, position, sequence"):
+            key = positions.get((module, position))
+            if key is None:
+                continue
+            args = rows[key][2]
+            _require(sequence == len(args) and implicit in (0, 1),
+                     f"database: arguments of {key[1]} are not a sequence from 0")
+            args.append({"binder": _decode(binder, f"argument {sequence} of {key[1]}"),
+                         "implicit": bool(implicit)})
+    except sqlite3.Error as exc:
+        raise FactsError(f"{db_path}: unreadable doc-gen4 database: {exc}") from exc
+    finally:
+        db.close()
+    return rows
+
+
+def _bare(fragment: str) -> str:
+    """The text of an HTML fragment with every whitespace character removed."""
+    return _ANY_WHITESPACE.sub("", html.unescape(_TAG.sub("", fragment)))
+
+
+def _page_signatures(text: str, page: str) -> dict[str, tuple[str, str, bool]]:
+    """`{name: (header text up to the type or `extends`, type text, has extends)}` from a module
+    page, whitespace removed."""
+    marks = [(m.start(), html.unescape(m.group(1))) for m in facts._DECL_RE.finditer(text)]
+    out = {}
+    for i, (pos, name) in enumerate(marks):
+        segment = text[pos:marks[i + 1][0] if i + 1 < len(marks) else len(text)]
+        header = _HEADER_RE.search(segment)
+        _require(header is not None, f"{page}: declaration {name} has no signature; unrecognized markup")
+        head, extends, _ = header.group(1).partition(_EXTENDS)
+        out[name] = (_bare(head), _bare(header.group(2)), bool(extends))
+    return out
+
+
+def collect(doc_dir, db_path, repo, root, source_commit):
+    """The statements payload for one doc-gen4 tree, without provenance.
+
+    Covers exactly the declarations `docs_facts.collect` accepts for the same tree, and refuses
+    whatever that refuses. Raises FactsError if a statement cannot be decoded or disagrees with
+    the declaration's page.
+    """
+    doc_dir = pathlib.Path(doc_dir)
+    documented = facts.collect(doc_dir, db_path, repo, root, source_commit)
+    signatures = _db_signatures(db_path, {(path[:-5].replace("/", "."), name)
+                                          for path, decls in documented["modules"].items()
+                                          for name in decls})
+    declarations = {}
+    for path, decls in documented["modules"].items():
+        if not decls:
+            continue
+        module = path[:-5].replace("/", ".")
+        page = path[:-5] + ".html"
+        shown = _page_signatures((doc_dir / page).read_text(encoding="utf-8"), page)
+        for name, info in decls.items():
+            _require((module, name) in signatures, f"database: {name} is not rendered in {module}")
+            type_text, sorried, args = signatures[(module, name)]
+            head, shown_type, extends = shown[name]
+            # The page is rendered from the same database, so a decoding error shows up here. The
+            # page's markup adds whitespace of its own, hence the whitespace-free comparison.
+            expected_head = _bare(info["kind"] + name + "".join(a["binder"] for a in args))
+            _require(shown_type == _bare(type_text), f"{page}: type of {name} differs from the database")
+            _require(head == (expected_head if extends else expected_head + ":"),
+                     f"{page}: arguments of {name} differ from the database")
+            declarations[name] = {
+                "module": module,
+                "kind": info["kind"],
+                "type": type_text,
+                "args": args,
+                "sorried": sorried,
+                "statement_sha256": statement_sha256(args, type_text),
+            }
+    return {"schema": SCHEMA, "source_commit": documented["source_commit"], "declarations": declarations}
+
+
+def validate(packed: bytes) -> dict:
+    """Check a statements file's structure and hashes; return the payload."""
+    try:
+        raw = gzip.decompress(packed)
+    except (OSError, EOFError) as exc:
+        raise FactsError(f"statements: invalid gzip: {exc}") from exc
+    data = facts._strict_json(raw, "statements")
+    _require(data.get("schema") == SCHEMA, "statements: unsupported schema")
+    _require(isinstance(data.get("source_commit"), str)
+             and facts._SHA40.fullmatch(data["source_commit"]) is not None,
+             "statements: invalid source commit")
+    _require(all(isinstance(data.get(k), str) and data[k] for k in ("toolchain", "doc_gen", "mathlib")),
+             "statements: missing toolchain/doc-gen/mathlib provenance")
+    declarations = data.get("declarations")
+    _require(isinstance(declarations, dict) and declarations, "statements: no declarations")
+    for name, info in declarations.items():
+        _require(name and isinstance(info, dict), f"statements: invalid declaration {name!r}")
+        _require(set(info) == {"module", "kind", "type", "args", "sorried", "statement_sha256"},
+                 f"statements: unexpected fields for {name}")
+        _require(isinstance(info["module"], str) and info["module"]
+                 and isinstance(info["kind"], str) and info["kind"]
+                 and isinstance(info["type"], str) and type(info["sorried"]) is bool,
+                 f"statements: invalid module/kind/type/sorried for {name}")
+        args = info["args"]
+        _require(isinstance(args, list) and all(
+            isinstance(a, dict) and set(a) == {"binder", "implicit"} and isinstance(a["binder"], str)
+            and type(a["implicit"]) is bool for a in args), f"statements: invalid args for {name}")
+        _require(isinstance(info["statement_sha256"], str)
+                 and info["statement_sha256"] == statement_sha256(args, info["type"]),
+                 f"statements: statement_sha256 does not match the statement of {name}")
+    return data
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+    exp = sub.add_parser("export", help="write statements.json.gz from a doc-gen4 tree")
+    exp.add_argument("--doc-dir", required=True)
+    exp.add_argument("--db", required=True)
+    exp.add_argument("--repo", required=True)
+    exp.add_argument("--root", default="TauCeti")
+    exp.add_argument("--toolchain-file", required=True)
+    exp.add_argument("--docs-manifest", required=True, help="the docs project's lake-manifest.json")
+    exp.add_argument("--out", help=f"default: <doc-dir>/{STATEMENTS_NAME}")
+    chk = sub.add_parser("check", help="validate a statements file")
+    chk.add_argument("file")
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "export":
+            doc_dir = pathlib.Path(args.doc_dir)
+            payload = collect(doc_dir, args.db, args.repo, args.root, facts.read_source_commit(doc_dir))
+            payload["toolchain"] = pathlib.Path(args.toolchain_file).read_text().strip()
+            payload["doc_gen"] = facts.package_provenance(args.docs_manifest)
+            payload["mathlib"] = facts.package_provenance(args.docs_manifest, "mathlib")
+            packed = facts.pack(payload)
+            validate(packed)
+            facts.write_once(args.out or doc_dir / STATEMENTS_NAME, packed)
+            print(f"exported statements for {payload['source_commit']}: "
+                  f"{len(payload['declarations'])} declarations, {len(packed)} bytes compressed")
+        else:
+            data = validate(pathlib.Path(args.file).read_bytes())
+            print(f"valid statements for {data['source_commit']}")
+    except FactsError as exc:
+        print(f"::error title=Declaration statements::{exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
