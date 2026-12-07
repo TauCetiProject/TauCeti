@@ -166,8 +166,7 @@ theorem greenOperator_hodgeLaplacian (β : SmoothForm 𝓘(ℝ, CoordinateSpace 
       β - harmonicProjection o hkl hkl' β := by
   refine (greenOperator_eq_iff o hkl hkl').2
     ⟨harmonicProjection_sub_harmonicProjection o hkl hkl' β, ?_⟩
-  rw [map_sub, hodgeLaplacian_harmonicProjection, sub_zero, harmonicProjection_hodgeLaplacian,
-    Submodule.coe_zero, sub_zero]
+  simp
 
 /-- **The Green operator vanishes exactly on the harmonic forms.** -/
 theorem greenOperator_eq_zero_iff {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} :
@@ -195,7 +194,7 @@ theorem range_greenOperator :
   refine le_antisymm ?_ fun β hβ ↦ ⟨SmoothForm.hodgeLaplacian o hkl' β, ?_⟩
   · rintro _ ⟨φ, rfl⟩
     exact harmonicProjection_greenOperator o hkl hkl' φ
-  · rw [greenOperator_hodgeLaplacian, LinearMap.mem_ker.1 hβ, Submodule.coe_zero, sub_zero]
+  · simp [LinearMap.mem_ker.1 hβ]
 
 /-- **The Green operator commutes with the exterior derivative**: `G (dα) = d (G α)`, when both
 `k + 1` and `k + 2` are intermediate degrees. -/
@@ -209,8 +208,8 @@ theorem greenOperator_mextDerivₗ {l' : ℕ} (hkl₂ : k + 1 + 1 + 1 + l' = m)
   have hH : mextDerivₗ 𝓘(ℝ, CoordinateSpace n) (k + 1) (harmonicProjection o hkl hkl' α) = 0 :=
     (mem_closedForms_iff_mextDerivₗ_eq_zero _ _).1
       (harmonicForms_le_closedForms o hkl' (Submodule.coe_mem _))
-  rw [SmoothForm.hodgeLaplacian_mextDerivₗ o hkl₂' hkl', hodgeLaplacian_greenOperator, map_sub, hH,
-    harmonicProjection_mextDerivₗ, Submodule.coe_zero, sub_zero]
+  rw [SmoothForm.hodgeLaplacian_mextDerivₗ o hkl₂' hkl']
+  simp [hH]
 
 /-- **The Green operator commutes with the codifferential**: `G (d*β) = d* (G β)`, when both
 `k + 1` and `k + 2` are intermediate degrees. -/
@@ -223,8 +222,8 @@ theorem greenOperator_codifferential {l' : ℕ} (hkl₂ : k + 1 + 1 + 1 + l' = m
   -- `Δ (d* G β) = d* (Δ G β) = d* (β - H β) = d*β`, since harmonic forms are coclosed.
   have hH : SmoothForm.codifferential o hkl (harmonicProjection o hkl₂ hkl₂' β) = 0 :=
     codifferential_eq_zero_of_mem_harmonicForms o hkl (Submodule.coe_mem _)
-  rw [SmoothForm.hodgeLaplacian_codifferential o hkl hkl', hodgeLaplacian_greenOperator, map_sub,
-    hH, harmonicProjection_codifferential, Submodule.coe_zero, sub_zero]
+  rw [SmoothForm.hodgeLaplacian_codifferential o hkl hkl']
+  simp [hH]
 
 /-! ### The primitive selector -/
 
@@ -246,7 +245,7 @@ theorem primitiveSelector_apply (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M 
 theorem primitiveSelector_mem_coexactForms (hkl'' : k + (l + 1 + 1) = m)
     (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     primitiveSelector o hkl hkl' φ ∈ coexactForms o hkl'' :=
-  (mem_coexactForms_add_one o hkl'' _).2 ⟨_, rfl⟩
+  (mem_coexactForms_add_one o hkl'' _).2 ⟨_, (primitiveSelector_apply o hkl hkl' φ).symm⟩
 
 /-- The primitive selector kills harmonic forms. -/
 @[simp]
