@@ -18,11 +18,10 @@ for invertible `J` and arbitrary `I`. This describes how inversion changes
 when a fractional ideal is rescaled by an invertible factor.
 
 Mathlib's `FractionalIdeal.mul_one_div_le_one` says `I (1 / I) ≤ 1` for every fractional ideal `I`
-of a domain. This file records it as `I * I⁻¹ ≤ 1` (`FractionalIdeal.mul_inv_le_one`), and its
-elementwise form: the product of an element of `I⁻¹` and an element of `I` is integral
-(`FractionalIdeal.mul_mem_one_of_mem_inv`). No invertibility of `I` is needed. Consequently a
-`2 × 2` matrix `(a b; c d)` with `a, d ∈ R`, `b ∈ I⁻¹` and `c ∈ I` has integral determinant
-`ad - bc` (`Matrix.det_fin_two_mem_one_of_mem_inv`).
+of a domain. This file also records its elementwise form: the product of an element of `I⁻¹` and
+an element of `I` is integral (`FractionalIdeal.mul_mem_one_of_mem_inv`). No invertibility of `I`
+is needed. Consequently a `2 × 2` matrix `(a b; c d)` with `a, d ∈ R`, `b ∈ I⁻¹` and `c ∈ I` has
+integral determinant `ad - bc` (`Matrix.det_fin_two_mem_one_of_mem_inv`).
 
 Invertibility of a fractional ideal `I` can be checked locally: it suffices that, for every
 maximal ideal `M` of `R`, the product `I * I⁻¹` contains an element of `R` outside `M`
@@ -38,12 +37,6 @@ open scoped nonZeroDivisors
 namespace FractionalIdeal
 
 variable {R K : Type*} [CommRing R] [IsDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
-
-/-- The product of a fractional ideal and its inverse is integral: `I * I⁻¹ ≤ 1`. This is
-Mathlib's `FractionalIdeal.mul_one_div_le_one` with `I⁻¹ = 1 / I`. -/
-theorem mul_inv_le_one (I : FractionalIdeal R⁰ K) : I * I⁻¹ ≤ 1 := by
-  rw [inv_eq]
-  exact mul_one_div_le_one
 
 /-- Multiplication by an invertible fractional ideal `J` transforms the inverse of `I` by
 multiplication by `J⁻¹`, even when `I` is not invertible. -/
@@ -69,19 +62,22 @@ theorem mul_inv_of_isUnit (I : FractionalIdeal R⁰ K) {J : FractionalIdeal R⁰
     calc
       (J⁻¹ * I⁻¹) * (J * I) = (J * J⁻¹) * (I * I⁻¹) := by ac_rfl
       _ = I * I⁻¹ := by rw [hcancel, one_mul]
-      _ ≤ 1 := FractionalIdeal.mul_inv_le_one I
+      -- `I⁻¹` is `1 / I` by definition (`FractionalIdeal.inv_eq`).
+      _ ≤ 1 := mul_one_div_le_one
 
 /-- The product of an element of `I⁻¹` and an element of `I` lies in the unit fractional ideal
 `1`. -/
 theorem mul_mem_one_of_mem_inv {I : FractionalIdeal R⁰ K} {x y : K} (hx : x ∈ I⁻¹) (hy : y ∈ I) :
     x * y ∈ (1 : FractionalIdeal R⁰ K) :=
-  mul_comm y x ▸ FractionalIdeal.mul_inv_le_one I (mul_mem_mul hy hx)
+  -- `I⁻¹` is `1 / I` by definition (`FractionalIdeal.inv_eq`).
+  mul_comm y x ▸ mul_one_div_le_one (I := I) (mul_mem_mul hy hx)
 
 /-- Local criterion for invertibility: a fractional ideal `I` is a unit when, for every maximal
 ideal `M` of `R`, the product `I * I⁻¹` contains the image of some `s ∉ M`. -/
 theorem isUnit_of_forall_isMaximal_exists_notMem_mem_mul_inv (I : FractionalIdeal R⁰ K)
     (h : ∀ M : Ideal R, M.IsMaximal → ∃ s ∉ M, algebraMap R K s ∈ I * I⁻¹) : IsUnit I := by
-  obtain ⟨J, hJ⟩ := le_one_iff_exists_coeIdeal.1 (FractionalIdeal.mul_inv_le_one I)
+  obtain ⟨J, hJ⟩ := le_one_iff_exists_coeIdeal.1 (mul_one_div_le_one (I := I))
+  rw [← inv_eq] at hJ
   rw [← mul_inv_cancel_iff_isUnit K, ← hJ, coeIdeal_eq_one, Ideal.one_eq_top]
   by_contra hne
   obtain ⟨M, hM, hJM⟩ := Ideal.exists_le_maximal J hne

@@ -74,11 +74,11 @@ theorem IsPruferDomain.coeIdeal_mul_inv (K : Type*) [Field K] [Algebra R K] [IsF
 /-- A Bézout domain is a Prüfer domain. -/
 instance (priority := 100) IsPruferDomain.of_isBezout [IsBezout R] : IsPruferDomain R where
   isUnit_coeIdeal I hI h0 := by
-    obtain ⟨x, rfl⟩ := (IsBezout.isPrincipal_of_FG I hI).principal
-    have hx : x ≠ 0 := by
-      rintro rfl
-      simp at h0
+    -- The principal ideal `I` gives a principal submodule of the fraction field.
+    have := (IsFractionRing.coeSubmodule_isPrincipal R (FractionRing R)).2
+      (IsBezout.isPrincipal_of_FG I hI)
+    rw [← FractionalIdeal.coeToSubmodule_coeIdeal (S := R⁰) I] at this
     exact (FractionalIdeal.mul_inv_cancel_iff_isUnit _).1
-      (FractionalIdeal.coeIdeal_span_singleton_mul_inv _ hx)
+      (FractionalIdeal.invertible_of_principal _ _ (FractionalIdeal.coeIdeal_ne_zero.mpr h0))
 
 end TauCeti
