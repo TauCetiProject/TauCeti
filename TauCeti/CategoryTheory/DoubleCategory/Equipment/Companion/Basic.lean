@@ -471,6 +471,19 @@ theorem uniqueUpToIso_trans_cast_right_hom {a b : D} {f g : a ⟶ b} (h : f = g)
     ((GlobularIso.trans_hom _ _).symm.trans
       (congrArg CellIso.hom (uniqueUpToIso_trans_cast_right h F₁ F₂ F₃)))
 
+/-- Three comparison homs ending at a transported companion compose to its cast comparison. -/
+@[simp]
+theorem uniqueUpToIso_trans_trans_cast_right_hom {a b : D} {f g : a ⟶ b} (h : f = g)
+    (F₁ F₂ F₃ : Companion f) (F₄ : Companion g) :
+    vcomp (F₁.uniqueUpToIso F₂).hom
+        (vcomp (F₂.uniqueUpToIso F₃).hom (F₃.uniqueUpToIso (F₄.cast h.symm)).hom
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) =
+      ((F₁.cast h).uniqueUpToIso F₄).hom := by
+  rw [← Globular.comp_def, ← Globular.comp_def,
+    uniqueUpToIso_trans_hom, uniqueUpToIso_trans_hom]
+  exact congrArg CellIso.hom (uniqueUpToIso_cast_right h F₁ F₄)
+
 /-- Two companions with the same loose arrow and matching units are equal. -/
 @[ext]
 theorem ext_of_unit {a b : D} {f : a ⟶ b} {F₁ F₂ : Companion f}
@@ -806,6 +819,19 @@ theorem uniqueUpToIso_trans_cast_right_hom {a b : D} {f g : a ⟶ b} (h : f = g)
   (Globular.comp_def _ _).symm.trans
     ((GlobularIso.trans_hom _ _).symm.trans
       (congrArg CellIso.hom (uniqueUpToIso_trans_cast_right h F₁ F₂ F₃)))
+
+/-- Three comparison homs ending at a transported conjoint compose to its cast comparison. -/
+@[simp]
+theorem uniqueUpToIso_trans_trans_cast_right_hom {a b : D} {f g : a ⟶ b} (h : f = g)
+    (F₁ F₂ F₃ : Conjoint f) (F₄ : Conjoint g) :
+    vcomp (F₁.uniqueUpToIso F₂).hom
+        (vcomp (F₂.uniqueUpToIso F₃).hom (F₃.uniqueUpToIso (F₄.cast h.symm)).hom
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) =
+      ((F₁.cast h).uniqueUpToIso F₄).hom := by
+  rw [← Globular.comp_def, ← Globular.comp_def,
+    uniqueUpToIso_trans_hom, uniqueUpToIso_trans_hom]
+  exact congrArg CellIso.hom (uniqueUpToIso_cast_right h F₁ F₄)
 
 /-- Two conjoints with the same loose arrow and matching units are equal. -/
 @[ext]

@@ -78,16 +78,9 @@ private theorem compIso_id_comp_hom {a b : D} {f : a ⟶ b}
   have h3 : leftUnitor F.loose =
       (((Companion.id a).comp F).uniqueUpToIso (F.cast (Category.id_comp f).symm)).hom :=
     (leftUnitorIso_hom F.loose).symm.trans (congrArg CellIso.hom (uniqueUpToIso_id_comp F)).symm
-  -- Compose at the comparison endpoints before translating back to cell pasting.
-  have h123 : Globular.comp (FG.uniqueUpToIso (F₀.comp F)).hom
-      (Globular.comp ((F₀.comp F).uniqueUpToIso ((Companion.id a).comp F)).hom
-        (((Companion.id a).comp F).uniqueUpToIso (F.cast (Category.id_comp f).symm)).hom) =
-      ((FG.cast (Category.id_comp f)).uniqueUpToIso F).hom := by
-    rw [uniqueUpToIso_trans_hom, uniqueUpToIso_trans_hom,
-      uniqueUpToIso_cast_right (Category.id_comp f) FG F]
   rw [LooseHom.comp_def, LooseHom.comp_def, h1, h2, h3]
-  rw [Globular.comp_def, Globular.comp_def] at h123
-  exact h123
+  exact uniqueUpToIso_trans_trans_cast_right_hom (Category.id_comp f)
+    FG (F₀.comp F) ((Companion.id a).comp F) F
 
 private theorem compIso_comp_id_hom {a b : D} {f : a ⟶ b}
     (F : Companion f) (F₀ : Companion (𝟙 b)) (FG : Companion (f ≫ 𝟙 b)) :
@@ -102,16 +95,9 @@ private theorem compIso_comp_id_hom {a b : D} {f : a ⟶ b}
   have h3 : rightUnitor F.loose =
       ((F.comp (Companion.id b)).uniqueUpToIso (F.cast (Category.comp_id f).symm)).hom :=
     (rightUnitorIso_hom F.loose).symm.trans (congrArg CellIso.hom (uniqueUpToIso_comp_id F)).symm
-  -- Compose at the comparison endpoints before translating back to cell pasting.
-  have h123 : Globular.comp (FG.uniqueUpToIso (F.comp F₀)).hom
-      (Globular.comp ((F.comp F₀).uniqueUpToIso (F.comp (Companion.id b))).hom
-        ((F.comp (Companion.id b)).uniqueUpToIso (F.cast (Category.comp_id f).symm)).hom) =
-      ((FG.cast (Category.comp_id f)).uniqueUpToIso F).hom := by
-    rw [uniqueUpToIso_trans_hom, uniqueUpToIso_trans_hom,
-      uniqueUpToIso_cast_right (Category.comp_id f) FG F]
   rw [LooseHom.comp_def, LooseHom.comp_def, h1, h2, h3]
-  rw [Globular.comp_def, Globular.comp_def] at h123
-  exact h123
+  exact uniqueUpToIso_trans_trans_cast_right_hom (Category.comp_id f)
+    FG (F.comp F₀) (F.comp (Companion.id b)) F
 
 private theorem compIso_assoc_hom {a b c d : D} {f : a ⟶ b} {g : b ⟶ c} {h : c ⟶ d}
     (F₁ : Companion f) (F₂ : Companion g) (F₃ : Companion h)
@@ -153,13 +139,24 @@ private theorem compIso_assoc_hom {a b c d : D} {f : a ⟶ b} {g : b ⟶ c} {h :
     (F₁₂.comp F₃) ((F₁.comp F₂).comp F₃) F'₁₂₃
   have h12345 := uniqueUpToIso_trans_cast_right_hom (Category.assoc f g h)
     F₁₂₃ (F₁₂.comp F₃) F'₁₂₃
-  have hall :=
-    (congrArg (fun α => vcomp _ α (Category.id_comp _) (Category.id_comp _))
-      ((congrArg (fun α => vcomp _ α (Category.id_comp _) (Category.id_comp _)) h345).trans
-        h2345)).trans h12345
   rw [LooseHom.comp_def, LooseHom.comp_def, LooseHom.comp_def, LooseHom.comp_def,
     h1, h2, h3, h4, h5]
-  exact hall
+  calc
+    _ = vcomp (F₁₂₃.uniqueUpToIso (F₁₂.comp F₃)).hom
+        (vcomp ((F₁₂.comp F₃).uniqueUpToIso ((F₁.comp F₂).comp F₃)).hom
+          ((((F₁.comp F₂).comp F₃).cast (Category.assoc f g h)).uniqueUpToIso F'₁₂₃).hom
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) :=
+      congrArg (fun α => vcomp (F₁₂₃.uniqueUpToIso (F₁₂.comp F₃)).hom
+        (vcomp ((F₁₂.comp F₃).uniqueUpToIso ((F₁.comp F₂).comp F₃)).hom α
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _)) h345
+    _ = vcomp (F₁₂₃.uniqueUpToIso (F₁₂.comp F₃)).hom
+        (((F₁₂.comp F₃).cast (Category.assoc f g h)).uniqueUpToIso F'₁₂₃).hom
+        (Category.id_comp _) (Category.id_comp _) :=
+      congrArg (fun α => vcomp (F₁₂₃.uniqueUpToIso (F₁₂.comp F₃)).hom α
+        (Category.id_comp _) (Category.id_comp _)) h2345
+    _ = _ := by exact h12345
 
 end Companion
 
@@ -189,16 +186,9 @@ private theorem compIso_comp_id_hom {a b : D} {f : a ⟶ b}
   have h3 : leftUnitor F.loose =
       ((F.comp (Conjoint.id b)).uniqueUpToIso (F.cast (Category.comp_id f).symm)).hom :=
     (leftUnitorIso_hom F.loose).symm.trans (congrArg CellIso.hom (uniqueUpToIso_comp_id F)).symm
-  -- Compose at the comparison endpoints before translating back to cell pasting.
-  have h123 : Globular.comp (FG.uniqueUpToIso (F.comp F₀)).hom
-      (Globular.comp ((F.comp F₀).uniqueUpToIso (F.comp (Conjoint.id b))).hom
-        ((F.comp (Conjoint.id b)).uniqueUpToIso (F.cast (Category.comp_id f).symm)).hom) =
-      ((FG.cast (Category.comp_id f)).uniqueUpToIso F).hom := by
-    rw [uniqueUpToIso_trans_hom, uniqueUpToIso_trans_hom,
-      uniqueUpToIso_cast_right (Category.comp_id f) FG F]
   rw [LooseHom.comp_def, LooseHom.comp_def, h1, h2, h3]
-  rw [Globular.comp_def, Globular.comp_def] at h123
-  exact h123
+  exact uniqueUpToIso_trans_trans_cast_right_hom (Category.comp_id f)
+    FG (F.comp F₀) (F.comp (Conjoint.id b)) F
 
 private theorem compIso_id_comp_hom {a b : D} {f : a ⟶ b}
     (F₀ : Conjoint (𝟙 a)) (F : Conjoint f) (FG : Conjoint (𝟙 a ≫ f)) :
@@ -213,16 +203,9 @@ private theorem compIso_id_comp_hom {a b : D} {f : a ⟶ b}
   have h3 : rightUnitor F.loose =
       (((Conjoint.id a).comp F).uniqueUpToIso (F.cast (Category.id_comp f).symm)).hom :=
     (rightUnitorIso_hom F.loose).symm.trans (congrArg CellIso.hom (uniqueUpToIso_id_comp F)).symm
-  -- Compose at the comparison endpoints before translating back to cell pasting.
-  have h123 : Globular.comp (FG.uniqueUpToIso (F₀.comp F)).hom
-      (Globular.comp ((F₀.comp F).uniqueUpToIso ((Conjoint.id a).comp F)).hom
-        (((Conjoint.id a).comp F).uniqueUpToIso (F.cast (Category.id_comp f).symm)).hom) =
-      ((FG.cast (Category.id_comp f)).uniqueUpToIso F).hom := by
-    rw [uniqueUpToIso_trans_hom, uniqueUpToIso_trans_hom,
-      uniqueUpToIso_cast_right (Category.id_comp f) FG F]
   rw [LooseHom.comp_def, LooseHom.comp_def, h1, h2, h3]
-  rw [Globular.comp_def, Globular.comp_def] at h123
-  exact h123
+  exact uniqueUpToIso_trans_trans_cast_right_hom (Category.id_comp f)
+    FG (F₀.comp F) ((Conjoint.id a).comp F) F
 
 private theorem compIso_assoc_hom {a b c d : D} {f : a ⟶ b} {g : b ⟶ c} {h : c ⟶ d}
     (F₁ : Conjoint f) (F₂ : Conjoint g) (F₃ : Conjoint h)
@@ -266,13 +249,24 @@ private theorem compIso_assoc_hom {a b c d : D} {f : a ⟶ b} {g : b ⟶ c} {h :
     (F₁.comp F₂₃) (F₁.comp (F₂.comp F₃)) F'₁₂₃
   have h12345 := uniqueUpToIso_trans_cast_right_hom (Category.assoc f g h).symm
     F₁₂₃ (F₁.comp F₂₃) F'₁₂₃
-  have hall :=
-    (congrArg (fun α => vcomp _ α (Category.id_comp _) (Category.id_comp _))
-      ((congrArg (fun α => vcomp _ α (Category.id_comp _) (Category.id_comp _)) h345).trans
-        h2345)).trans h12345
   rw [LooseHom.comp_def, LooseHom.comp_def, LooseHom.comp_def, LooseHom.comp_def,
     h1, h2, h3, h4, h5]
-  exact hall
+  calc
+    _ = vcomp (F₁₂₃.uniqueUpToIso (F₁.comp F₂₃)).hom
+        (vcomp ((F₁.comp F₂₃).uniqueUpToIso (F₁.comp (F₂.comp F₃))).hom
+          (((F₁.comp (F₂.comp F₃)).cast (Category.assoc f g h).symm).uniqueUpToIso F'₁₂₃).hom
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) :=
+      congrArg (fun α => vcomp (F₁₂₃.uniqueUpToIso (F₁.comp F₂₃)).hom
+        (vcomp ((F₁.comp F₂₃).uniqueUpToIso (F₁.comp (F₂.comp F₃))).hom α
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _)) h345
+    _ = vcomp (F₁₂₃.uniqueUpToIso (F₁.comp F₂₃)).hom
+        (((F₁.comp F₂₃).cast (Category.assoc f g h).symm).uniqueUpToIso F'₁₂₃).hom
+        (Category.id_comp _) (Category.id_comp _) :=
+      congrArg (fun α => vcomp (F₁₂₃.uniqueUpToIso (F₁.comp F₂₃)).hom α
+        (Category.id_comp _) (Category.id_comp _)) h2345
+    _ = _ := by exact h12345
 
 end Conjoint
 
