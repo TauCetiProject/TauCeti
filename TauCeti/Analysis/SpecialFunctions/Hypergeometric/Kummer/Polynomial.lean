@@ -38,7 +38,7 @@ cannot be dropped.
 * `Complex.regularizedHGFun_singleton_neg_one` — `𝐌(-1, b, z) = Γ(b)⁻¹ - z Γ(b + 1)⁻¹`.
 * `Complex.regularizedHGFun_singleton_neg_natCast_eq_inv_Gamma_mul_sum` — the pole-free
   binomial expansion, with the common factor `Γ(b + m)⁻¹`.
-* `Complex.ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_neg_natCast` —
+* `Complex.ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast` —
   `(b)ₘ Γ(b) 𝐌(-m, b, z) = ∑_{s ≤ m} C(m, s) (b + s)_{m - s} (-z)^s` for `b` outside the
   nonpositive integers, the Kummer side of DLMF 13.2.7.
 * `Complex.eval_laguerre_eq_regularizedHGFun` — the Laguerre polynomials as Kummer functions
@@ -96,7 +96,7 @@ theorem regularizedHGFun_singleton_neg_natCast_eq_inv_Gamma_mul_sum (b z : ℂ) 
 `(b)ₘ Γ(b) 𝐌(-m, b, z) = ∑_{s ≤ m} C(m, s) (b + s)_{m - s} (-z)^s`, that is `(b)ₘ M(-m, b, z)` with
 Kummer's function `M(a, b, z) = Γ(b) 𝐌(a, b, z)`. At `b = -j` the left side is `0` through
 `Γ(b) = 0`, while the right side is not `0` in general (it is `-z` at `m = 1`, `b = 0`). -/
-theorem ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_neg_natCast {b : ℂ}
+theorem ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast {b : ℂ}
     (hb : ∀ k : ℕ, b ≠ -k) (m : ℕ) (z : ℂ) :
     (ascPochhammer ℂ m).eval b * (Gamma b * regularizedHGFun {-(m : ℂ)} {b} z) =
       ∑ s ∈ range (m + 1), (m.choose s : ℂ) * (ascPochhammer ℂ (m - s)).eval (b + s) *
@@ -114,8 +114,9 @@ nonpositive integers, `Lₙ^{(α)}(z) = (α + 1)ₙ / n! · Γ(α + 1) 𝐌(-n, 
 theorem eval_laguerre_eq_regularizedHGFun {α : ℂ} (hα : ∀ m : ℕ, α + 1 ≠ -m) (n : ℕ) (z : ℂ) :
     (laguerre α n).eval z = (ascPochhammer ℂ n).eval (α + 1) / n ! *
       (Gamma (α + 1) * regularizedHGFun {-(n : ℂ)} {α + 1} z) := by
-  rw [div_mul_eq_mul_div, ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_neg_natCast hα,
-    sum_div, eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_laguerre_le α n))]
+  rw [div_mul_eq_mul_div,
+    ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast hα, sum_div,
+    eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_laguerre_le α n))]
   refine sum_congr rfl fun k hk => ?_
   have hkn : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
   rw [coeff_laguerre_of_le_eq_algebraMap_mul_eval _ hkn, Nat.cast_choose ℂ hkn, neg_pow z]

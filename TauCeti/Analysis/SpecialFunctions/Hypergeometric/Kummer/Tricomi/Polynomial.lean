@@ -96,7 +96,7 @@ theorem kummerULog_neg_natCast_left (m : ℕ) (b w : ℂ) :
       sub_zero, ← Gamma_mul_Gamma_one_sub, show -(m : ℂ) - c + 1 = -c - m + 1 by ring,
       div_eq_mul_inv, hinv]
     field_simp
-  rw [hM, ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_neg_natCast
+  rw [hM, ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast
     fun k hk => hc' (-k) (by simpa using hk)]
 
 /-- **DLMF 13.2.7**: for every natural `m`, every complex `b` and `z ≠ 0`,
@@ -114,7 +114,7 @@ theorem kummerU_neg_nat (m : ℕ) (b : ℂ) {z : ℂ} (hz : z ≠ 0) :
       (m.choose s : ℂ) * (ascPochhammer ℂ (m - s)).eval (b + s) * (-z) ^ s := by
     rw [kummerU_def, kummerULog_neg_natCast_left, exp_log hz]
   refine ⟨h, fun hb => ?_⟩
-  rw [h, mul_assoc, ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_neg_natCast hb]
+  rw [h, mul_assoc, ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast hb]
 
 /-- `U(-1, b, e^w) = e^w - b` for all complex `b` and `w` (DLMF 13.2.7 at `m = 1`). -/
 @[simp]
