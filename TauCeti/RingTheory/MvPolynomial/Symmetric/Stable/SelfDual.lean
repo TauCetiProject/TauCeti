@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HopfAlgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
-import TauCeti.RingTheory.MvPolynomial.Bihomogeneous
+import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
 # The symmetric functions as a self-dual Hopf algebra

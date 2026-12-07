@@ -103,6 +103,7 @@ theorem skew_apply (f g : SymmetricFunction R) :
 
 /-- **The skewing operator of `f` is the adjoint of multiplication by `f`**:
 `⟨f^⊥ g, h⟩ = ⟨g, f h⟩`. -/
+@[simp]
 theorem hallInner_skew (f g h : SymmetricFunction R) :
     hallInner R (skew R f g) h = hallInner R g (f * h) :=
   hallInner_skewAux f g h

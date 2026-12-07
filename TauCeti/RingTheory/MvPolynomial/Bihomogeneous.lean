@@ -35,9 +35,6 @@ weight vectors of the tensor product are explicit products of powers.
 
 ## Main results
 
-* `MvPolynomial.coeff_sumElim_rename_inl_mul_rename_inr`: the coefficient of `x^a y^b` in
-  `p(x) q(y)`, for polynomials `p` and `q` in the disjoint sets of variables `x` and `y`, is the
-  coefficient of `x^a` in `p` times the coefficient of `y^b` in `q`.
 * `MvPolynomial.tensorEquivFinTwoProd_tmul`: `p ⊗ q` goes to `p(X (0, ·)) * q(X (1, ·))`.
 * `MvPolynomial.IsHomogeneous.isMultiHomogeneous_tensorEquivFinTwoProd_tmul`: the tensor product of
   forms of degrees `i` and `j` is multihomogeneous of bidegree `(i, j)`.
@@ -57,34 +54,6 @@ public section
 open scoped TensorProduct
 
 namespace MvPolynomial
-
-/-- **The coefficients of a product of polynomials in two disjoint sets of variables**: writing `p`
-in the variables `X (Sum.inl i)` and `q` in the variables `X (Sum.inr j)`, the coefficient of the
-monomial with exponents `a` on the first set and `b` on the second is the coefficient of `x^a` in
-`p` times the coefficient of `y^b` in `q`. -/
-theorem coeff_sumElim_rename_inl_mul_rename_inr {σ τ R : Type*} [CommSemiring R]
-    (p : MvPolynomial σ R) (q : MvPolynomial τ R) (a : σ →₀ ℕ) (b : τ →₀ ℕ) :
-    (rename Sum.inl p * rename Sum.inr q).coeff (a.sumElim b) = p.coeff a * q.coeff b := by
-  classical
-  induction p using MvPolynomial.induction_on' with
-  | add p p' hp hp' =>
-    simp only [map_add, add_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hp']
-  | monomial s c =>
-  induction q using MvPolynomial.induction_on' with
-  | add q q' hq hq' =>
-    simp only [map_add, mul_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hq, hq']
-  | monomial t c' =>
-  rw [rename_monomial, rename_monomial, monomial_mul_monomial, coeff_monomial, coeff_monomial,
-    coeff_monomial]
-  have h : s.mapDomain Sum.inl + t.mapDomain Sum.inr = s.sumElim t := by
-    ext (i | j) <;> simp [Finsupp.mapDomain_of_notMem_range,
-      Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
-      Finsupp.mapDomain_apply_of_injective Sum.inr_injective]
-  have hinj : s.sumElim t = a.sumElim b ↔ s = a ∧ t = b :=
-    ⟨fun h => ⟨Finsupp.ext fun i => DFunLike.congr_fun h (Sum.inl i),
-      Finsupp.ext fun j => DFunLike.congr_fun h (Sum.inr j)⟩, by rintro ⟨rfl, rfl⟩; rfl⟩
-  simp only [h, hinj, ite_and]
-  split_ifs <;> simp
 
 section TensorEquiv
 
