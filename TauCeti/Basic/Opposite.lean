@@ -8,10 +8,10 @@ module
 public import Mathlib.Basic.Opposite
 
 /-!
-# Heterogeneous equality of opposite objects
+# Heterogeneous equality through taking opposites
 
-Opposite objects retain heterogeneous equality when their carrier types are identified.
-This transports object-valued operations between opposite hom-categories.
+`Opposite.op` sends any heterogeneous equality `x ≍ y` to `op x ≍ op y`.
+This applies to opposite objects and opposite arrows (`Quiver.Hom.op`).
 -/
 
 public section
@@ -20,7 +20,8 @@ universe u
 
 namespace Opposite
 
-/-- Taking the opposite of objects preserves heterogeneous equality of their carrier types. -/
+/-- Taking opposites preserves heterogeneous equality of elements:
+if `x ≍ y`, then `op x ≍ op y`. -/
 theorem op_heq {α β : Sort u} {x : α} {y : β} (h : x ≍ y) : op x ≍ op y := by
   cases h
   rfl
