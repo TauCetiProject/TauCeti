@@ -489,11 +489,14 @@ theorem nahmEq_two_goldenRatio_inv : NahmEq !![(2 : ℝ)] fun _ ↦ φ⁻¹ := b
 `x = 1 - φ⁻¹ = φ⁻²`, whose square root is `φ⁻¹`. -/
 theorem nahmEq_half_one_sub_goldenRatio_inv : NahmEq !![(1 / 2 : ℝ)] fun _ ↦ 1 - φ⁻¹ := by
   have h0 : 0 < φ⁻¹ := inv_pos.2 Real.goldenRatio_pos
+  -- The square root of `1 - φ⁻¹ = φ⁻¹ ^ 2` is `φ⁻¹`.
+  have hsqrt : (1 - φ⁻¹) ^ (1 / 2 : ℝ) = φ⁻¹ := by
+    rw [← inv_goldenRatio_sq, ← Real.sqrt_eq_rpow, Real.sqrt_sq h0.le]
   refine ⟨fun _ ↦ ⟨sub_pos.2 (inv_lt_one_of_one_lt₀ Real.one_lt_goldenRatio),
     sub_lt_self 1 h0⟩, fun i ↦ ?_⟩
   fin_cases i
   simp only [Fin.prod_univ_one, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_fin_one]
-  rw [← inv_goldenRatio_sq, ← Real.sqrt_eq_rpow, Real.sqrt_sq h0.le, inv_goldenRatio_sq]
+  rw [hsqrt]
   ring
 
 /-- The Nahm discriminant of `A = 2` at the golden solution `z = φ⁻¹` is `φ + 2 = (5 + √5) / 2`;

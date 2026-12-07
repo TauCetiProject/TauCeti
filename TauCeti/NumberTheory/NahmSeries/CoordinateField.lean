@@ -133,8 +133,9 @@ the positive root lifts for `d` and `e * d` are coherent choices of roots, as in
 `TauCeti.aeval_nahmClearingPolynomial_smul`. -/
 theorem positiveRootLift_mul_pow (he : e ≠ 0) (hx : 0 ≤ x i) :
     positiveRootLift (e * d) x i ^ e = positiveRootLift d x i := by
-  rw [positiveRootLift_apply, positiveRootLift_apply, ← Real.rpow_mul_natCast hx, Nat.cast_mul,
-    mul_inv, mul_right_comm, inv_mul_cancel₀ (Nat.cast_ne_zero.2 he), one_mul]
+  rw [positiveRootLift_apply, positiveRootLift_apply, ← Real.rpow_mul_natCast hx]
+  congr 1
+  simp [he]
 
 /-! ### The coherent equations at the positive root lift -/
 
