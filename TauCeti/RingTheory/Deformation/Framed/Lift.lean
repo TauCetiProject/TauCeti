@@ -457,6 +457,11 @@ theorem forgetFramingEquivOfIsEmpty_apply [IsEmpty T] (c : FramedStrictClass ρb
     forgetFramingEquivOfIsEmpty c = forgetFraming c :=
   (rfl)
 
+/-- With no frames, a strict class carries at most one framing. -/
+theorem forgetFraming_injective_of_isEmpty [IsEmpty T] :
+    Function.Injective (forgetFraming : FramedStrictClass ρbar T A → StrictClass ρbar A) :=
+  forgetFramingEquivOfIsEmpty.injective
+
 @[simp]
 theorem forgetFramingEquivOfIsEmpty_symm_mk [IsEmpty T] (ρ : Lift ρbar A) :
     (forgetFramingEquivOfIsEmpty.symm (StrictClass.mk ρ) : FramedStrictClass ρbar T A) =
