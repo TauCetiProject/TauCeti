@@ -79,6 +79,8 @@ exactly as the Schur polynomial itself vanishes for such a shape
   `TauCeti.coeff_msymm_partWeight`: the sorted monomial of a partition the alphabet records has
   degree `n` and shape that partition, so `m_ν` is the indicator of its own sorted monomial.  This
   is what makes the monomial symmetric polynomials independent.
+* `TauCeti.prod_map_weightPartition_parts`: a product over the parts of the partition of the
+  exponents of a monomial is the product over the letters of the alphabet.
 * `TauCeti.isHomogeneous_msymm`: a monomial symmetric polynomial is homogeneous.
 * `TauCeti.weightPartition_mapDomain`, `TauCeti.weightPartition_rowLenWeight`: renaming the letters
   injectively keeps the partition of the exponents, and the exponents of `x₀^{ν₀} x₁^{ν₁} ⋯` have
@@ -172,6 +174,15 @@ omit [Fintype σ] [DecidableEq σ] in
 theorem degree_eq_of_map_support_eq {d : σ →₀ ℕ} (ν : n.Partition)
     (h : d.support.val.map d = ν.parts) : d.degree = n := by
   rw [Finsupp.degree_apply, Finset.sum_eq_multiset_sum, h, ν.parts_sum]
+
+/-- **A product over the parts of the partition of the exponents is a product over the letters**:
+for `φ : ℕ → M` with `φ 0 = 1`, the product of `φ` over the parts of the partition of the exponents
+of `d` is `∏ₓ φ (d x)`, each letter not occurring in `d` contributing `φ 0 = 1`. -/
+theorem prod_map_weightPartition_parts {M : Type*} [CommMonoid M] {φ : ℕ → M} (hφ : φ 0 = 1)
+    (d : σ →₀ ℕ) (h : d.degree = n) :
+    ((weightPartition d h).parts.map φ).prod = ∏ x, φ (d x) := by
+  rw [weightPartition_parts, Multiset.map_map]
+  exact Finsupp.prod_fintype d (fun _ k => φ k) fun _ => hφ
 
 omit [Fintype σ] in
 /-- **Renaming the letters injectively does not change the partition of the exponents** of a

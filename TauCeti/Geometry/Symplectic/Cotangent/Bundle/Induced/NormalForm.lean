@@ -214,8 +214,8 @@ theorem exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq
     (Diffeomorph.coe_toPartialDiffeomorph _).trans (Diffeomorph.coe_refl _ _ _)
   obtain ⟨Φ, hp₀, hΦp, hΦG, hΦσ, -⟩ := SmoothTwoForm.exists_partialDiffeomorph_of_eval₂_eq
     (I := I) hσc (isClosed_balancedProductInducedForm (isClosed_localModelForm ωV)) hσ
-    (fun g ↦ mpullback_smul_balancedProductInducedForm g) Ψ id₀ hΨ
-    (by rw [hid]; exact contMDiff_id) hΨG (fun _ _ ↦ by rw [hid]; rfl) hs (fun _ ↦ by simp [id₀])
+    (fun g ↦ mpullback_smul_balancedProductInducedForm g) Ψ id₀ hΨ hΨG
+    (fun _ _ ↦ by rw [hid]; rfl) hs (fun _ ↦ by simp [id₀])
     (hΨ0 ▸ hnd) fun a b ↦ by
       rw [hid, mfderiv_id]
       exact (hΨσ 1 a b).symm
