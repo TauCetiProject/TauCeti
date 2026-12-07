@@ -10,6 +10,8 @@ public import TauCeti.Dynamics.PeriodicPts.SaddleNode
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.TwistSign
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 
+import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
+
 /-!
 # Birth and death of orbit tori at a saddle-node bifurcation
 
@@ -146,9 +148,8 @@ theorem configurationCount_insert_insert_of_isSaddleNode
   -- The untwisted signs, from the fixed-point index.
   have h₁ := hΦ.sign_det_one_sub_eq_neg hP hQ hP' hQ'
   -- Read the determinants and the weights through the matrices of the maps.
-  simp only [← LinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
-    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one, map_sub, map_add,
-    LinearMap.toMatrix'_one] at h₁ hPQ hP'
+  simp only [ContinuousLinearMap.det_one_sub_eq_det_toMatrix',
+    ContinuousLinearMap.det_one_add_eq_det_toMatrix'] at h₁ hPQ hP'
   refine configurationCount_insert_insert_of_eq_torusWeight_update_zero (by simp) hc hd hr hcls
     hcomp (by simpa using hP') hwc ?_ hpos hfin
   rw [hwd, orbitTorusTwistSign_eq_update_zero_neg h₁ hPQ]

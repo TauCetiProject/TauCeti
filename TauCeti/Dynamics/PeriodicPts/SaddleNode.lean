@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Basic
-public import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The signs of the fixed points at a saddle-node bifurcation
@@ -79,15 +78,26 @@ namespace IsSaddleNode
 
 variable {H : φ₀.Homotopy φ₁} {U : Opens E} {p q : E}
 
-/-- The fixed points `p` and `q` lie in `U` and are fixed by `φ₁`. -/
-theorem mem_and_apply (hH : H.IsSaddleNode U p q) :
-    (p ∈ U ∧ φ₁ p = p) ∧ q ∈ U ∧ φ₁ q = q :=
-  ⟨(Set.ext_iff.1 hH.setOf_right p).2 (by simp), (Set.ext_iff.1 hH.setOf_right q).2 (by simp)⟩
+/-- The fixed point `p` lies in `U`. -/
+theorem mem_left (hH : H.IsSaddleNode U p q) : p ∈ U :=
+  ((Set.ext_iff.1 hH.setOf_right p).2 (by simp)).1
+
+/-- The fixed point `q` lies in `U`. -/
+theorem mem_right (hH : H.IsSaddleNode U p q) : q ∈ U :=
+  ((Set.ext_iff.1 hH.setOf_right q).2 (by simp)).1
+
+/-- The point `p` is fixed by `φ₁`. -/
+theorem apply_left (hH : H.IsSaddleNode U p q) : φ₁ p = p :=
+  ((Set.ext_iff.1 hH.setOf_right p).2 (by simp)).2
+
+/-- The point `q` is fixed by `φ₁`. -/
+theorem apply_right (hH : H.IsSaddleNode U p q) : φ₁ q = q :=
+  ((Set.ext_iff.1 hH.setOf_right q).2 (by simp)).2
 
 /-- The fixed points of `φ₁` in `U`, as a set of points of `U`, are `p` and `q`. -/
 theorem setOf_apply_right (hH : H.IsSaddleNode U p q) :
     {z | φ₁.comp U.subtypeVal z = z} =
-      {⟨p, hH.mem_and_apply.1.1⟩, ⟨q, hH.mem_and_apply.2.1⟩} := by
+      {⟨p, hH.mem_left⟩, ⟨q, hH.mem_right⟩} := by
   ext z
   simpa [Subtype.ext_iff] using Set.ext_iff.1 hH.setOf_right z
 
@@ -108,21 +118,24 @@ theorem sign_det_one_sub_eq_neg (hH : H.IsSaddleNode U p q) {P Q : E →L[ℝ] E
     (hQ' : (1 - Q).det ≠ 0) :
     SignType.sign (1 - Q).det = -SignType.sign (1 - P).det := by
   classical
-  obtain ⟨⟨-, hp⟩, -, hq⟩ := hH.mem_and_apply
   let G := H.compContinuousMap U.subtypeVal
   have h := ContinuousMap.fixedPointIndex_eq_of_homotopy G hH.isCompact
+  -- At `τ = 1` the fixed points are `p` and `q`.
+  have hfin : {z | φ₁.comp U.subtypeVal z = z}.Finite := by
+    rw [hH.setOf_apply_right]
+    exact Set.toFinite _
+  have hs : hfin.toFinset = {⟨p, hH.mem_left⟩, ⟨q, hH.mem_right⟩} := by
+    ext z
+    rw [Set.Finite.mem_toFinset, hH.setOf_apply_right]
+    simp
   -- At `τ = 0` there is no fixed point, so the index vanishes.
   rw [ContinuousMap.fixedPointIndex_eq_zero_of_forall_ne _ fun z ↦ hH.apply_ne_left z z.property,
-    ContinuousMap.fixedPointIndex_eq_sum_localFixedPointIndex _
-      (hH.setOf_apply_right ▸ Set.toFinite _)] at h
-  -- At `τ = 1` the fixed points are `p` and `q`.
-  simp only [hH.setOf_apply_right, Set.toFinite_toFinset, Set.toFinset_insert,
-    Set.toFinset_singleton] at h
-  rw [Finset.sum_pair (by simpa [Subtype.ext_iff] using hH.ne),
-    ContinuousMap.localFixedPointIndex_eq_sign_det (φ := φ₁) hp (.of_forall fun _ ↦ by simp) hP
-      hP',
-    ContinuousMap.localFixedPointIndex_eq_sign_det (φ := φ₁) hq (.of_forall fun _ ↦ by simp) hQ
-      hQ'] at h
+    ContinuousMap.fixedPointIndex_eq_sum_localFixedPointIndex _ hfin, hs,
+    Finset.sum_pair (by simpa [Subtype.ext_iff] using hH.ne),
+    ContinuousMap.localFixedPointIndex_eq_sign_det (φ := φ₁) hH.apply_left
+      (.of_forall fun _ ↦ by simp) hP hP',
+    ContinuousMap.localFixedPointIndex_eq_sign_det (φ := φ₁) hH.apply_right
+      (.of_forall fun _ ↦ by simp) hQ hQ'] at h
   -- Signs are determined by their values in `ℤ`.
   exact (by decide : ∀ a b : SignType, (0 : ℤ) = a + b → b = -a) _ _ h
 
