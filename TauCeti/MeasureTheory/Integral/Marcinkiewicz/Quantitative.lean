@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Superlevel
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.TruncationMoments
 import TauCeti.Analysis.MeanInequalities.TwoPowerSum
-import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Marcinkiewicz interpolation with explicit constants
@@ -121,13 +120,12 @@ for the infimum `M` of `g` on `(0, ∞)`. -/
 private theorem le_ofReal_mul_of_isGLB {X K : ℝ≥0∞} {g : ℝ → ℝ} {M : ℝ} (hK : K ≠ ∞)
     (hM : IsGLB (g '' Ioi 0) M) (h : ∀ c, 0 < c → X ≤ ENNReal.ofReal (g c) * K) :
     X ≤ ENNReal.ofReal M * K := by
-  refine ENNReal.le_of_forall_pos_le_add_ofReal_mul hK fun ε hε => ?_
-  obtain ⟨_, ⟨c, hc, rfl⟩, -, hlt⟩ := hM.exists_between (lt_add_of_pos_right M hε)
-  calc X ≤ ENNReal.ofReal (g c) * K := h c hc
-    _ ≤ (ENNReal.ofReal M + ENNReal.ofReal ε) * K := by
-        gcongr
-        exact (ENNReal.ofReal_le_ofReal hlt.le).trans ENNReal.ofReal_add_le
-    _ = ENNReal.ofReal M * K + ENNReal.ofReal ε * K := add_mul _ _ _
+  refine ((hM.isGLB_of_tendsto (f := fun x => ENNReal.ofReal x * K)
+    (fun _ _ _ _ hxy => mul_le_mul_left (ENNReal.ofReal_mono hxy) K) (nonempty_Ioi.image g)
+    ((((ENNReal.continuous_mul_const hK).comp ENNReal.continuous_ofReal).tendsto M).mono_left
+      nhdsWithin_le_nhds)).2 ?_)
+  rintro _ ⟨_, ⟨c, hc, rfl⟩, rfl⟩
+  exact h c hc
 
 /-- The radial retraction splits `f` as `(f - R_l f) + R_l f`. -/
 private theorem sub_radialRetraction_add_radialRetraction {α E : Type*} [SeminormedAddCommGroup E]
@@ -141,12 +139,6 @@ variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measu
 
 /-! ### The constants at a given scale -/
 
-/-- The coefficient `a(s, p) = Γ(s + 1) Γ(p - s) / Γ(p)` is nonnegative. -/
-private theorem gamma_mul_gamma_div_gamma_nonneg (hs : 0 < s) (hsp : s < p) :
-    0 ≤ Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p :=
-  div_nonneg (mul_nonneg (Real.Gamma_pos_of_pos (by linarith)).le
-    (Real.Gamma_pos_of_pos (sub_pos.2 hsp)).le) (Real.Gamma_pos_of_pos (hs.trans hsp)).le
-
 omit [NormedSpace ℝ E] in
 /-- The `p`-th power integral of a function in `Lᵖ` is finite. -/
 private theorem lintegral_enorm_rpow_ne_top (hf : MemLp f (ENNReal.ofReal p) μ) (hp : 0 < p) :
@@ -155,12 +147,6 @@ private theorem lintegral_enorm_rpow_ne_top (hf : MemLp f (ENNReal.ofReal p) μ)
     ENNReal.ofReal_ne_top hf
   rw [ENNReal.toReal_ofReal hp.le] at h
   exact h.ne
-
-/-- `ofReal a * (A * ofReal x) = ofReal (a A x)` for `a ≥ 0` and finite `A`. -/
-private theorem ofReal_mul_mul_ofReal {a x : ℝ} (ha : 0 ≤ a) {A : ℝ≥0∞} (hA : A ≠ ∞) :
-    ENNReal.ofReal a * (A * ENNReal.ofReal x) = ENNReal.ofReal (a * A.toReal * x) := by
-  rw [ENNReal.ofReal_mul (mul_nonneg ha ENNReal.toReal_nonneg), ENNReal.ofReal_mul ha,
-    ENNReal.ofReal_toReal hA, mul_assoc]
 
 /-- For finite `A₀` and `A₁`, the constant of the bounds between two finite exponents at the scale
 `c` is the sum of two real powers of `c`. -/
@@ -173,17 +159,19 @@ private theorem coeff_eq_ofReal (hs : 0 < s) (hsp : s < p) (hpr : p < r) (hc : 0
         (Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p * A₀.toReal * d ^ (-s) *
             c ^ (s - p) +
           r / (r - p) * A₁.toReal * e ^ (-r) * c ^ (r - p)) := by
-  have ha := gamma_mul_gamma_div_gamma_nonneg hs hsp
-  have hb : 0 ≤ r / (r - p) := div_nonneg (hs.trans (hsp.trans hpr)).le (sub_pos.2 hpr).le
-  rw [ofReal_mul_mul_ofReal (mul_nonneg ha (Real.rpow_nonneg hc.le _)) hA₀,
-    ofReal_mul_mul_ofReal (mul_nonneg hb (Real.rpow_nonneg hc.le _)) hA₁,
-    ← ENNReal.ofReal_add
-      (mul_nonneg (mul_nonneg (mul_nonneg ha (Real.rpow_nonneg hc.le _)) ENNReal.toReal_nonneg)
-        (Real.rpow_nonneg hd.le _))
-      (mul_nonneg (mul_nonneg (mul_nonneg hb (Real.rpow_nonneg hc.le _)) ENNReal.toReal_nonneg)
-        (Real.rpow_nonneg he.le _))]
-  congr 1
-  ring
+  have ha := mul_nonneg (gamma_add_one_mul_gamma_sub_div_gamma_pos hs hsp).le
+    (Real.rpow_nonneg hc.le (s - p))
+  have hb := mul_nonneg (div_nonneg (hs.trans (hsp.trans hpr)).le (sub_pos.2 hpr).le)
+    (Real.rpow_nonneg hc.le (r - p))
+  rw [show Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p * A₀.toReal * d ^ (-s) *
+        c ^ (s - p) + r / (r - p) * A₁.toReal * e ^ (-r) * c ^ (r - p) =
+      Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p * c ^ (s - p) * A₀.toReal *
+        d ^ (-s) + r / (r - p) * c ^ (r - p) * A₁.toReal * e ^ (-r) by ring,
+    ENNReal.ofReal_add (mul_nonneg (mul_nonneg ha ENNReal.toReal_nonneg) (Real.rpow_nonneg hd.le _))
+      (mul_nonneg (mul_nonneg hb ENNReal.toReal_nonneg) (Real.rpow_nonneg he.le _)),
+    ENNReal.ofReal_mul (mul_nonneg ha ENNReal.toReal_nonneg), ENNReal.ofReal_mul ha,
+    ENNReal.ofReal_mul (mul_nonneg hb ENNReal.toReal_nonneg), ENNReal.ofReal_mul hb,
+    ENNReal.ofReal_toReal hA₀, ENNReal.ofReal_toReal hA₁, mul_assoc, mul_assoc]
 
 /-- The infimum over the scales `c > 0` of the constant of the bounds between two finite
 exponents, by `Real.isGLB_mul_rpow_add_mul_rpow`. -/
@@ -197,7 +185,7 @@ private theorem isGLB_coeff (hs : 0 < s) (hsp : s < p) (hpr : p < r) (hd : 0 < d
           (r - p)) ^ ((r - p) / (r - s)) *
         (r / (r - p) * A₁.toReal * e ^ (-r) / (p - s)) ^ ((p - s) / (r - s))) := by
   have h := Real.isGLB_mul_rpow_add_mul_rpow (sub_neg.2 hsp) (sub_pos.2 hpr)
-    (mul_nonneg (mul_nonneg (gamma_mul_gamma_div_gamma_nonneg hs hsp)
+    (mul_nonneg (mul_nonneg ((gamma_add_one_mul_gamma_sub_div_gamma_pos hs hsp).le)
       (ENNReal.toReal_nonneg (a := A₀))) (Real.rpow_nonneg hd.le (-s)))
     (mul_nonneg (mul_nonneg (div_nonneg (hs.trans (hsp.trans hpr)).le (sub_pos.2 hpr).le)
       (ENNReal.toReal_nonneg (a := A₁))) (Real.rpow_nonneg he.le (-r)))
@@ -212,7 +200,7 @@ private theorem le_ofReal_mul_div_rpow {X K : ℝ≥0∞} {a B : ℝ} (ha : 0 �
   rcases hB.eq_or_lt with rfl | hB
   · -- With `B = 0` every scale is admissible, and the constants `a c ^ (s - p)` tend to zero.
     rw [zero_div, Real.zero_rpow (sub_pos.2 hsp).ne', mul_zero]
-    exact le_ofReal_mul_of_isGLB hK (Real.isGLB_mul_rpow_of_neg (sub_neg.2 hsp) ha)
+    exact le_ofReal_mul_of_isGLB hK (Real.isGLB_mul_rpow_of_ne_zero (sub_neg.2 hsp).ne ha)
       fun c hc => h c hc (by rw [zero_mul]; exact he.le)
   · have hpow : (e / B) ^ (s - p) = (B / e) ^ (p - s) := by
       rw [show p - s = -(s - p) by ring, Real.rpow_neg (div_pos hB he).le,
@@ -591,7 +579,7 @@ theorem lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp
       ENNReal.ofReal (Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p * (B / e) ^ (p - s)) *
         (A₀ * ENNReal.ofReal (d ^ (-s))) * ∫⁻ x, ‖f x‖ₑ ^ p ∂μ := by
   rw [mul_assoc]
-  exact le_ofReal_mul_div_rpow (gamma_mul_gamma_div_gamma_nonneg hs hsp) hsp hB he
+  exact le_ofReal_mul_div_rpow ((gamma_add_one_mul_gamma_sub_div_gamma_pos hs hsp).le) hsp hB he
     (ENNReal.mul_ne_top (ENNReal.mul_ne_top hA₀ ENNReal.ofReal_ne_top)
       (lintegral_enorm_rpow_ne_top hf (hs.trans hsp)))
     fun c hc hBc => (lintegral_rpow_le_of_le_eLpNormEssSup_of_memLp hadd hweak₀ hinfty hf hs hsp hc
@@ -660,7 +648,7 @@ theorem eLorentzNorm_top_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLorentz
       ENNReal.ofReal (Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p * (B / e) ^ (p - s)) *
         (A₀ * ENNReal.ofReal (d ^ (-s))) * eLorentzNorm f (ENNReal.ofReal p) ∞ μ ^ p := by
   rw [mul_assoc]
-  exact le_ofReal_mul_div_rpow (gamma_mul_gamma_div_gamma_nonneg hs hsp) hsp hB he
+  exact le_ofReal_mul_div_rpow ((gamma_add_one_mul_gamma_sub_div_gamma_pos hs hsp).le) hsp hB he
     (ENNReal.mul_ne_top (ENNReal.mul_ne_top hA₀ ENNReal.ofReal_ne_top)
       (ENNReal.rpow_ne_top_of_nonneg (hs.trans hsp).le hf.eLorentzNorm_ne_top))
     fun c hc hBc => (eLorentzNorm_top_rpow_le_of_le_eLpNormEssSup_of_memLorentz hadd hweak₀ hinfty

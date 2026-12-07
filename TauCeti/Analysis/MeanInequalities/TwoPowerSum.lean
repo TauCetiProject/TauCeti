@@ -10,6 +10,7 @@ public import Mathlib.Order.Bounds.Basic
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The infimum of a sum of two powers
@@ -42,8 +43,8 @@ in Marcinkiewicz interpolation between two finite exponents
 * `Real.le_mul_rpow_add_mul_rpow`: `M ≤ P c ^ u + Q c ^ v` for every `c > 0`.
 * `Real.isLeast_mul_rpow_add_mul_rpow`: for `P, Q > 0` the value `M` is attained.
 * `Real.isGLB_mul_rpow_add_mul_rpow`: for `P, Q ≥ 0` the value `M` is the infimum.
-* `Real.isGLB_mul_rpow_of_neg`, `Real.isGLB_mul_rpow_of_pos`: a single power
-  with nonnegative coefficient has infimum `0` on `(0, ∞)`.
+* `Real.isGLB_mul_rpow_of_ne_zero`: a single nonzero power with nonnegative coefficient has
+  infimum `0` on `(0, ∞)`.
 -/
 
 public section
@@ -54,27 +55,17 @@ namespace Real
 
 variable {u v P Q c : ℝ}
 
-/-- A single decreasing power `P c ^ u`, `u < 0`, with `P ≥ 0`, has infimum `0` on `(0, ∞)`. -/
-theorem isGLB_mul_rpow_of_neg (hu : u < 0) (hP : 0 ≤ P) :
-    IsGLB ((fun c ↦ P * c ^ u) '' Ioi 0) 0 := by
-  refine ⟨?_, fun b hb ↦ ?_⟩
-  · rintro _ ⟨c, hc, rfl⟩
-    exact mul_nonneg hP (rpow_nonneg (le_of_lt hc) u)
-  · have hlim : Tendsto (fun c : ℝ ↦ P * c ^ u) atTop (𝓝 0) := by
-      simpa only [neg_neg, mul_zero] using (tendsto_rpow_neg_atTop (neg_pos.2 hu)).const_mul P
-    exact ge_of_tendsto hlim ((eventually_gt_atTop 0).mono fun c hc ↦ hb ⟨c, hc, rfl⟩)
-
-/-- A single increasing power `Q c ^ v`, `0 < v`, with `Q ≥ 0`, has infimum `0` on `(0, ∞)`. -/
-theorem isGLB_mul_rpow_of_pos (hv : 0 < v) (hQ : 0 ≤ Q) :
-    IsGLB ((fun c ↦ Q * c ^ v) '' Ioi 0) 0 := by
-  refine ⟨?_, fun b hb ↦ ?_⟩
-  · rintro _ ⟨c, hc, rfl⟩
-    exact mul_nonneg hQ (rpow_nonneg (le_of_lt hc) v)
-  · have hlim : Tendsto (fun c : ℝ ↦ Q * c ^ v) (𝓝[>] 0) (𝓝 0) := by
-      have h := ((continuous_rpow_const hv.le).tendsto 0).const_mul Q
-      rw [zero_rpow hv.ne', mul_zero] at h
-      exact h.mono_left nhdsWithin_le_nhds
-    exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun c hc ↦ hb ⟨c, hc, rfl⟩)
+/-- A single power `P c ^ a`, `a ≠ 0`, with `P ≥ 0`, has infimum `0` on `(0, ∞)`: the power
+`c ↦ c ^ a` maps `(0, ∞)` onto itself. -/
+theorem isGLB_mul_rpow_of_ne_zero {a : ℝ} (ha : a ≠ 0) (hP : 0 ≤ P) :
+    IsGLB ((fun c ↦ P * c ^ a) '' Ioi 0) 0 := by
+  have himg : (fun c : ℝ ↦ c ^ a) '' Ioi 0 = Ioi 0 := by
+    refine Subset.antisymm ?_ fun y (hy : 0 < y) ↦ ⟨y ^ a⁻¹, rpow_pos_of_pos hy _, ?_⟩
+    · rintro _ ⟨c, hc, rfl⟩
+      exact rpow_pos_of_pos hc a
+    · exact rpow_inv_rpow hy.le ha
+  have h := (isGLB_Ioi (a := (0 : ℝ))).mul_left hP
+  rwa [← himg, image_image, mul_zero] at h
 
 /-- The weighted geometric mean of `z₁ = P c ^ u / w₁` and `z₂ = Q c ^ v / w₂`, with the weights
 `w₁ = v / (v - u)` and `w₂ = -u / (v - u)`, does not depend on `c`. -/
@@ -85,24 +76,21 @@ private theorem rpow_mul_rpow_eq (hu : u < 0) (hv : 0 < v) (hP : 0 ≤ P) (hQ : 
   have hk : 0 < v - u := by linarith
   have hu' : 0 < -u := neg_pos.2 hu
   have hk0 : v - u ≠ 0 := hk.ne'
-  rw [show (v - u) / v * P * c ^ u = (v - u) * (P / v) * c ^ u by ring,
-    show (v - u) / -u * Q * c ^ v = (v - u) * (Q / -u) * c ^ v by ring,
-    mul_rpow (mul_nonneg hk.le (div_nonneg hP hv.le)) (rpow_nonneg hc.le _),
-    mul_rpow hk.le (div_nonneg hP hv.le), ← rpow_mul hc.le,
-    mul_rpow (mul_nonneg hk.le (div_nonneg hQ hu'.le)) (rpow_nonneg hc.le _),
-    mul_rpow hk.le (div_nonneg hQ hu'.le), ← rpow_mul hc.le]
-  have hkw : (v - u) ^ (v / (v - u)) * (v - u) ^ (-u / (v - u)) = v - u := by
-    rw [← rpow_add hk, show v / (v - u) + -u / (v - u) = 1 by field_simp; ring, rpow_one]
+  rw [show (v - u) / v * P * c ^ u = (v - u) * (P / v * c ^ u) by ring,
+    show (v - u) / -u * Q * c ^ v = (v - u) * (Q / -u * c ^ v) by ring,
+    mul_rpow_mul_mul_rpow_of_add_eq_one hk.le (by field_simp; ring),
+    mul_rpow (div_nonneg hP hv.le) (rpow_nonneg hc.le _), ← rpow_mul hc.le,
+    mul_rpow (div_nonneg hQ hu'.le) (rpow_nonneg hc.le _), ← rpow_mul hc.le]
   have hcw : c ^ (u * (v / (v - u))) * c ^ (v * (-u / (v - u))) = 1 := by
     rw [← rpow_add hc, show u * (v / (v - u)) + v * (-u / (v - u)) = 0 by field_simp; ring,
       rpow_zero]
-  calc (v - u) ^ (v / (v - u)) * (P / v) ^ (v / (v - u)) * c ^ (u * (v / (v - u))) *
-        ((v - u) ^ (-u / (v - u)) * (Q / -u) ^ (-u / (v - u)) * c ^ (v * (-u / (v - u))))
-      = ((v - u) ^ (v / (v - u)) * (v - u) ^ (-u / (v - u))) * (P / v) ^ (v / (v - u)) *
-          (Q / -u) ^ (-u / (v - u)) * (c ^ (u * (v / (v - u))) * c ^ (v * (-u / (v - u)))) := by
+  calc (v - u) * ((P / v) ^ (v / (v - u)) * c ^ (u * (v / (v - u))) *
+        ((Q / -u) ^ (-u / (v - u)) * c ^ (v * (-u / (v - u)))))
+      = (v - u) * (P / v) ^ (v / (v - u)) * (Q / -u) ^ (-u / (v - u)) *
+          (c ^ (u * (v / (v - u))) * c ^ (v * (-u / (v - u)))) := by
         ring
     _ = (v - u) * (P / v) ^ (v / (v - u)) * (Q / -u) ^ (-u / (v - u)) := by
-        rw [hkw, hcw, mul_one]
+        rw [hcw, mul_one]
 
 /-- **The sum of two powers is bounded below.** For `u < 0 < v`, `P, Q ≥ 0` and `c > 0`,
 
@@ -166,10 +154,10 @@ theorem isGLB_mul_rpow_add_mul_rpow (hu : u < 0) (hv : 0 < v) (hP : 0 ≤ P) (hQ
   have hk : 0 < v - u := by linarith
   rcases hP.eq_or_lt with rfl | hP
   · rw [zero_div, zero_rpow (div_pos hv hk).ne', mul_zero, zero_mul]
-    simpa only [zero_mul, zero_add] using isGLB_mul_rpow_of_pos hv hQ
+    simpa only [zero_mul, zero_add] using isGLB_mul_rpow_of_ne_zero hv.ne' hQ
   rcases hQ.eq_or_lt with rfl | hQ
   · rw [zero_div, zero_rpow (div_pos (neg_pos.2 hu) hk).ne', mul_zero]
-    simpa only [zero_mul, add_zero] using isGLB_mul_rpow_of_neg hu hP.le
+    simpa only [zero_mul, add_zero] using isGLB_mul_rpow_of_ne_zero hu.ne hP.le
   exact (isLeast_mul_rpow_add_mul_rpow hu hv hP hQ).isGLB
 
 end Real
