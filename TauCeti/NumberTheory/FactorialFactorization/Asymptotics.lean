@@ -261,8 +261,8 @@ private lemma initialSmoothSet_prod_factorization {n M L p : ℕ} :
     factorization_prod_apply fun _ hm ↦
       Nat.ne_zero_of_mem_smoothNumbers (mem_factorialFactorizationInitialSmoothSet.1 hm).2.2]
 
-/-- For primes `p ≥ n / L`, `factorialFactorizationInitial n M L` has no factor divisible by `p`,
-so its balance at `p` is `-(n / p)`. -/
+/-- For `n < (n / L) ^ 2` and primes `p ≥ n / L`, `factorialFactorizationInitial n M L` has no
+factor divisible by `p`, so its balance at `p` is `-(n / p)`. -/
 theorem factorialFactorizationBalance_factorialFactorizationInitial_of_div_le {n M L p : ℕ}
     (hn2 : n < (n / L) ^ 2) (hp : p.Prime) (hp_ge : n / L ≤ p) :
     factorialFactorizationBalance n (factorialFactorizationInitial n M L) p =
@@ -283,8 +283,8 @@ theorem factorialFactorizationBalance_factorialFactorizationInitial_of_div_le {n
   rw [factorialFactorizationBalance_eq_sub, initialSmoothSet_prod_factorization,
     hsum0, mul_zero, hfac_n, Int.natCast_zero, zero_sub]
 
-/-- For every prime `p`, the balance of `factorialFactorizationInitial n M L` at `p` is at most
-`M * Nat.log p n`. -/
+/-- For `2 ≤ M` and every prime `p`, the balance of `factorialFactorizationInitial n M L` at `p`
+is at most `M * Nat.log p n`. -/
 theorem factorialFactorizationBalance_factorialFactorizationInitial_le_mul_log {n M L p : ℕ}
     (hM : 2 ≤ M) (hp : p.Prime) :
     factorialFactorizationBalance n (factorialFactorizationInitial n M L) p ≤
@@ -303,7 +303,7 @@ theorem factorialFactorizationBalance_factorialFactorizationInitial_le_mul_log {
   have := Nat.mul_le_mul_left M hsum_le
   omega
 
-/-- For every prime `p` with `n < p ^ 2`, `balance_p ≤ M`. -/
+/-- For `2 ≤ M` and every prime `p` with `n < p ^ 2`, `balance_p ≤ M`. -/
 theorem factorialFactorizationBalance_factorialFactorizationInitial_le_of_lt_sq {n M L p : ℕ}
     (hM : 2 ≤ M) (hp : p.Prime) (hnp : n < p ^ 2) :
     factorialFactorizationBalance n (factorialFactorizationInitial n M L) p ≤ M := by
@@ -312,7 +312,7 @@ theorem factorialFactorizationBalance_factorialFactorizationInitial_le_of_lt_sq 
   have h2 : M * Nat.log p n ≤ M := mul_log_le_of_lt_sq hnp
   omega
 
-/-- For every prime `p`, `balance_p ≤ M * log n / log 2`. -/
+/-- For `2 ≤ M` and every prime `p`, `balance_p ≤ M * log n / log 2`. -/
 theorem factorialFactorizationBalance_factorialFactorizationInitial_le {n M L p : ℕ}
     (hM : 2 ≤ M) (hp : p.Prime) :
     (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p : ℝ) ≤
@@ -352,8 +352,8 @@ private lemma neg_mul_log_le_factorialFactorizationBalance_initial_of {n M L p :
   rw [factorialFactorizationBalance_eq_sub, initialSmoothSet_prod_factorization, hsum_eq]
   omega
 
-/-- For primes `p` with `n < p ^ 2` and `p < n / L`, every multiple of `p` in `[n - n / M, n)`
-is `(n / L)`-smooth, so `-(M : ℤ) ≤ balance_p`. -/
+/-- For `2 ≤ M` and primes `p` with `n < p ^ 2` and `p < n / L`, every multiple of `p` in
+`[n - n / M, n)` is `(n / L)`-smooth, so `-(M : ℤ) ≤ balance_p`. -/
 theorem neg_le_factorialFactorizationBalance_factorialFactorizationInitial_of_lt_sq {n M L p : ℕ}
     (hM : 2 ≤ M) (hp : p.Prime) (hnp : n < p ^ 2) (hp_lt : p < n / L) :
     -(M : ℤ) ≤ factorialFactorizationBalance n (factorialFactorizationInitial n M L) p := by
@@ -363,8 +363,8 @@ theorem neg_le_factorialFactorizationBalance_factorialFactorizationInitial_of_lt
   have h2 : M * Nat.log p n ≤ M := mul_log_le_of_lt_sq hnp
   omega
 
-/-- For primes `L < p < n / L`, every multiple of `p` in `[n - n / M, n)` is `(n / L)`-smooth,
-so `-(M * log n / log 2) ≤ balance_p`. -/
+/-- For `2 ≤ M`, `n < (n / L) ^ 2`, and primes `L < p < n / L`, every multiple of `p` in
+`[n - n / M, n)` is `(n / L)`-smooth, so `-(M * log n / log 2) ≤ balance_p`. -/
 theorem neg_le_factorialFactorizationBalance_factorialFactorizationInitial_of_gt {n M L p : ℕ}
     (hM : 2 ≤ M) (hn2 : n < (n / L) ^ 2) (hp : p.Prime) (hpL : L < p) (hp_lt : p < n / L) :
     -(M * (Real.log n / Real.log 2)) ≤
@@ -451,7 +451,8 @@ private lemma sum_Ico_sdiff_initialSmoothSet_factorization_le {n M L p : ℕ}
         exact (Finset.card_le_card (Finset.filter_subset _ _)).trans_eq
           (Nat.primesLE_card_eq_primeCounting n)
 
-/-- For primes `p ≤ L`, `-(M * log n / log 2 + M * L * π(n)) ≤ balance_p`. -/
+/-- For `2 ≤ M`, `n < (n / L) ^ 2`, and primes `p ≤ L`,
+`-(M * log n / log 2 + M * L * π(n)) ≤ balance_p`. -/
 theorem neg_le_factorialFactorizationBalance_factorialFactorizationInitial_of_le {n M L p : ℕ}
     (hM : 2 ≤ M) (hn2 : n < (n / L) ^ 2) (hp : p.Prime) (hpL : p ≤ L) :
     -(M * (Real.log n / Real.log 2) + M * L * (Nat.primeCounting n : ℝ)) ≤
