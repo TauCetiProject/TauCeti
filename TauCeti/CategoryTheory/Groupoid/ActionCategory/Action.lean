@@ -26,7 +26,8 @@ action of a Lie group `G` with equivariant moment map `μ : P → 𝔤*`, the ac
 The isotropy group at the object of `y` consists of the arrows `y ⟶ y`, whose labels are the
 elements of the stabilizer of `y`: sending an arrow to its label is a group isomorphism onto the
 stabilizer (`CategoryTheory.ActionCategory.isotropyMulEquivStabilizer`). The isotropy group acts on
-the fibre `f⁻¹(y)` through these labels (`TauCeti.GroupoidAction.coe_smul_actionCategory`).
+the fibre `f⁻¹(y)` through these labels (`TauCeti.GroupoidAction.coe_smul_actionCategory`), so
+it acts freely there when `G` does (`TauCeti.GroupoidAction.isCancelSMul_isotropy`).
 
 Its action domain, the pairs of an arrow and a point over its source, is `M × X`
 (`TauCeti.GroupoidAction.actionDomainEquiv`), and read there the action map is
@@ -40,6 +41,11 @@ Its action domain, the pairs of an arrow and a point over its source, is `M × X
   `M × X`.
 * `CategoryTheory.ActionCategory.isotropyMulEquivStabilizer`: the isotropy group of a group action
   groupoid at `x` is the stabilizer of `x`.
+
+## Main results
+
+* `TauCeti.GroupoidAction.isCancelSMul_isotropy`: the isotropy group at `y` acts freely on the
+  fibre `f⁻¹(y)` when the points of the fibre have trivial stabilizers.
 
 ## References
 
@@ -173,3 +179,37 @@ theorem left_arrow_isotropyMulEquivStabilizer_symm_apply (x : X) (g : stabilizer
   ((isotropyMulEquivStabilizer G x).symm g).left_eq
 
 end CategoryTheory.ActionCategory
+
+namespace TauCeti.GroupoidAction
+
+open CategoryTheory MulAction
+
+variable {G : Type*} [Group G] {X Y : Type*} [MulAction G X] [MulAction G Y] (f : X →[G] Y)
+
+/-- An element of `G` carrying a point of the fibre `f⁻¹(y)` of an equivariant map into that
+fibre is the label of an arrow of the isotropy group of `G ⋉ Y` at `y`: by equivariance it fixes
+`y`. -/
+theorem exists_isotropy_label_eq {y : Y} {g : G} {x x' : X} (hx : f x = y) (hx' : f x' = y)
+    (hgx : g • x = x') :
+    ∃ k : Isotropy (ActionCategory G Y) (ActionCategory.objEquiv G Y y), k.arrow.hom.hom = g := by
+  have hg : g ∈ stabilizer G y := by
+    rw [mem_stabilizer_iff, ← hx, ← map_smul, hgx, hx', hx]
+  exact ⟨(ActionCategory.isotropyMulEquivStabilizer G y).symm ⟨g, hg⟩,
+    ActionCategory.hom_hom_arrow_isotropyMulEquivStabilizer_symm_apply _ _⟩
+
+/-- **The isotropy group acts freely on a fibre** of an equivariant map `f` when every point of
+the fibre `f⁻¹(y)` has trivial stabilizer in `G`: an isotropy arrow of `G ⋉ Y` at `y` fixing a
+point of the fibre has a label fixing that point. -/
+theorem isCancelSMul_isotropy (y : Y) (hfree : ∀ x, f x = y → stabilizer G x = ⊥) :
+    IsCancelSMul (Isotropy (ActionCategory G Y) (ActionCategory.objEquiv G Y y))
+      {z : X // ActionCategory.objEquiv G Y (f z) = ActionCategory.objEquiv G Y y} := by
+  refine isCancelSMul_iff_stabilizer_eq_bot.2 fun z ↦ (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦ ?_
+  have hgz : g.arrow.hom.hom • (z : X) = z :=
+    (coe_smul_actionCategory f g z).symm.trans (congrArg Subtype.val (mem_stabilizer_iff.1 hg))
+  -- The label of `g` fixes the point `z` of the fibre, so it is trivial.
+  refine (ActionCategory.isotropyMulEquivStabilizer G y).injective (Subtype.ext ?_)
+  rw [map_one, ActionCategory.coe_isotropyMulEquivStabilizer_apply]
+  exact (Subgroup.eq_bot_iff_forall _).1
+    (hfree z ((ActionCategory.objEquiv G Y).injective z.property)) _ (mem_stabilizer_iff.2 hgz)
+
+end TauCeti.GroupoidAction

@@ -9,6 +9,9 @@ public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Action
 public import TauCeti.Topology.CategoryTheory.ActionGroupoid.Basic
 public import TauCeti.Topology.CategoryTheory.Groupoid.Isotropy
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import Mathlib.Topology.Algebra.ProperAction.Basic
+
+import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # The isotropy groups of a topological action groupoid
@@ -22,8 +25,8 @@ and sources (`TauCeti.ActionGroupoid.arrowHomeomorph`). As the source of an isot
 is `x` itself, its label alone determines it, so the identification of the isotropy group with
 the stabilizer, with the subspace topology of `G`, is a homeomorphism
 (`TauCeti.ActionGroupoid.isotropyContinuousMulEquivStabilizer`). Properness of the actions of
-the isotropy groups on the fibres of an equivariant map, for instance, may thus be read off
-from properness of the action of `G`.
+the isotropy groups on the fibres of an equivariant map may thus be read off from properness of
+the action of `G` (`TauCeti.ActionGroupoid.properSMul_isotropy`).
 
 ## Main definitions
 
@@ -34,6 +37,8 @@ from properness of the action of `G`.
 
 * `TauCeti.ActionGroupoid.isEmbedding_isotropy_label`: the label of an isotropy arrow at `x` is a
   topological embedding of the isotropy group into `G`.
+* `TauCeti.ActionGroupoid.properSMul_isotropy`: if `G` acts properly on `X`, the isotropy group
+  of `G ⋉ Y` at `y` acts properly on the fibre over `y` of an equivariant map `f : X →[G] Y`.
 -/
 
 public section
@@ -96,5 +101,18 @@ theorem isEmbedding_isotropy_label (x : X) :
   rw [h]
   exact IsEmbedding.subtypeVal.comp
     (isotropyContinuousMulEquivStabilizer G x).toHomeomorph.isEmbedding
+
+/-- **The isotropy group acts properly on a fibre.** If `G` acts properly on `X`, then for an
+equivariant map `f : X →[G] Y` the isotropy group of `G ⋉ Y` at `y` acts properly on the fibre
+`f⁻¹(y)`: it embeds into `G` by the labels of its arrows, and every element of `G` carrying a point
+of the fibre into the fibre is such a label. -/
+theorem properSMul_isotropy {Y : Type*} [MulAction G Y] [TopologicalSpace Y] [ProperSMul G X]
+    (f : X →[G] Y) (y : Y) :
+    ProperSMul (Isotropy (ActionCategory G Y) (objEquiv G Y y))
+      {z : X // objEquiv G Y (f z) = objEquiv G Y y} :=
+  IsEmbedding.subtypeVal.properSMul_of_isEmbedding (isEmbedding_isotropy_label G y)
+    (GroupoidAction.coe_smul_actionCategory f) fun _ z z' hzz' ↦
+      GroupoidAction.exists_isotropy_label_eq f ((objEquiv G Y).injective z.property)
+        ((objEquiv G Y).injective z'.property) hzz'
 
 end TauCeti.ActionGroupoid

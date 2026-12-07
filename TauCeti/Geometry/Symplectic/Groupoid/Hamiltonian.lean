@@ -40,7 +40,9 @@ of `-d⟨μ, θ⟩`.
 **The groupoid action.** The moment map, read in the coadjoint module, is an equivariant map
 `P →[G] 𝔤*` (`TauCeti.CotangentGroupoid.momentHom`), so the action groupoid `G ⋉ 𝔤*` acts on it
 (`TauCeti.GroupoidAction.instActionCategory`): the arrow `(g, μ(x))` sends `x` to `g • x`, and
-this action is smooth (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isLieGroupoidAction`). The
+this action is smooth (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isLieGroupoidAction`). Its
+anchor fibre over a covector `c` (`TauCeti.CotangentGroupoid.objOf`) is the level `μ⁻¹(c)`
+(`TauCeti.CotangentGroupoid.anchor_eq_objOf_iff`). The
 action domain `{(a, x) | s(a) = μ(x)}` is diffeomorphic to `G × P` by `(a, x) ↦ (label a, x)`
 (`TauCeti.GroupoidAction.actionDomainEquiv`, `TauCeti.ActionGroupoid.contMDiff_actionDomainEquiv`),
 under which the action map becomes `A`, the projection to the arrows becomes `id × μ` read in
@@ -57,9 +59,12 @@ Neither connectedness of `G` nor compactness is used.
 
 * `TauCeti.CotangentGroupoid.momentHom`: an equivariant moment map as an equivariant map to the
   coadjoint module, the anchor of the cotangent groupoid action.
+* `TauCeti.CotangentGroupoid.objOf`: a covector `c ∈ 𝔤*` as an object of the cotangent groupoid.
 
 ## Main results
 
+* `TauCeti.CotangentGroupoid.anchor_eq_objOf_iff`: the fibre of the anchor over `c` is the level
+  `μ⁻¹(c)`.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_smul_eq_mpullback_prodMap_add`: the action
   map pulls `σ` back to `(id × μ)^* (-d⟨a, θ⟩) + pr_P^* σ`.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isLieGroupoidAction`: the cotangent groupoid acts
@@ -120,6 +125,24 @@ theorem momentHom_apply
     (hμ : ∀ (g : G) (x : P), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) (x : P) :
     momentHom μ hμ x = CoadjointModule.of (LinearMap.toContinuousLinearMap (μ x) : E →L[ℝ] ℝ) :=
   (rfl)
+
+variable (I G) in
+/-- A covector `c ∈ 𝔤*`, as an object of the cotangent groupoid `T*G ⇉ 𝔤*`, the action groupoid
+of the coadjoint action on the coadjoint module. -/
+abbrev objOf (c : Module.Dual ℝ (GroupLieAlgebra I G)) : ActionCategory G (CoadjointModule I G) :=
+  ActionCategory.objEquiv G (CoadjointModule I G)
+    (CoadjointModule.of (LinearMap.toContinuousLinearMap c : E →L[ℝ] ℝ))
+
+/-- **The fibres of the anchor are the levels of the moment map.** A point lies over the object
+`c` of the cotangent groupoid exactly when its moment is `c`. -/
+theorem anchor_eq_objOf_iff
+    (hμ : ∀ (g : G) (x : P), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) {x : P}
+    {c : Module.Dual ℝ (GroupLieAlgebra I G)} :
+    ActionCategory.objEquiv G (CoadjointModule I G) (momentHom μ hμ x) = objOf I G c ↔ μ x = c := by
+  rw [(ActionCategory.objEquiv G (CoadjointModule I G)).injective.eq_iff, momentHom_apply,
+    CoadjointModule.of.injective.eq_iff]
+  exact ⟨fun h ↦ (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] (E →L[ℝ] ℝ)).injective h,
+    fun h ↦ h ▸ rfl⟩
 
 end CotangentGroupoid
 
