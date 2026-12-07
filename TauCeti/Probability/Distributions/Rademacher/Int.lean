@@ -79,7 +79,7 @@ instance : signLaw.IsNegInvariant :=
   norm_num
 
 /-- The uniform law on the signs `ℤˣ`, viewed in `ℤ`, is the fair-sign law. -/
-theorem uniformOfFinset_univ_map_val :
+theorem uniformOfFinset_univ_map_val_eq_signLaw :
     (Measure.uniformOfFinset (Finset.univ : Finset ℤˣ)).map Units.val = signLaw := by
   simp only [Measure.uniformOfFinset,
     Measure.map_finset_sum Measurable.of_discrete.aemeasurable,
@@ -90,7 +90,7 @@ theorem uniformOfFinset_univ_map_val :
 
 /-- The uniform law on sign vectors indexed by a finite type, viewed in `ℤ`, is the product of
 copies of the fair-sign law. -/
-theorem uniformOfFinset_univ_map_pi_val {ι : Type*} [Fintype ι] [DecidableEq ι] :
+theorem uniformOfFinset_univ_map_pi_val_eq_pi_signLaw {ι : Type*} [Fintype ι] [DecidableEq ι] :
     (Measure.uniformOfFinset (Finset.univ : Finset (ι → ℤˣ))).map (fun ε i ↦ (ε i : ℤ)) =
       Measure.pi fun _ : ι ↦ signLaw := by
   have hpi : Measure.pi (fun _ : ι ↦ Measure.uniformOfFinset (Finset.univ : Finset ℤˣ)) =
@@ -98,6 +98,6 @@ theorem uniformOfFinset_univ_map_pi_val {ι : Type*} [Fintype ι] [DecidableEq �
     simpa only [← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset]
       using (uniformOn_univ_pi (Ω := fun _ : ι ↦ ℤˣ)).symm
   rw [← hpi, Measure.pi_map_pi (fun _ ↦ Measurable.of_discrete.aemeasurable)]
-  simp only [uniformOfFinset_univ_map_val]
+  simp only [uniformOfFinset_univ_map_val_eq_signLaw]
 
 end TauCeti.Probability

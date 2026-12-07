@@ -43,7 +43,7 @@ theorem IsSimpleRandomWalk.measure_steps (h : IsSimpleRandomWalk P ξ) (n : ℕ)
         (2 : ℝ≥0∞) ^ n := by
   classical
   rw [(h.hasLaw_steps_fin n).measure_eq (MeasurableSet.of_discrete),
-    ← uniformOfFinset_univ_map_pi_val,
+    ← uniformOfFinset_univ_map_pi_val_eq_pi_signLaw,
     Measure.map_apply Measurable.of_discrete (MeasurableSet.of_discrete),
     Measure.uniformOfFinset_apply]
   simp
