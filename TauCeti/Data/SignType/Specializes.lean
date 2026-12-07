@@ -11,7 +11,6 @@ public import Mathlib.Data.Finset.Piecewise
 public import Mathlib.Data.Fintype.Defs
 public import Mathlib.Order.Preorder.Chain
 public import TauCeti.Data.Finset.Chain
-import Mathlib.Data.Finset.Order
 
 /-!
 # Specialization of sign vectors
@@ -34,10 +33,8 @@ an arrangement, and, read upwards, the order of the critical points of the Eucli
 * `TauCeti.SignSpecializes.eq_piecewise`: a specialization of `σ` is the restriction of `σ` to
   its support, and `TauCeti.signSpecializes_iff_signSupport_subset`: two specializations of `σ`
   are comparable exactly as their supports are.
-* `TauCeti.card_le_of_isChain`: a chain of nonzero sign vectors supported in `T` has at most
-  `#T` elements.
-* `TauCeti.exists_forall_signSpecializes_of_isChain`: a nonempty finite chain has a largest
-  element.
+* `TauCeti.card_le_card_of_isChain_of_signSupport_subset`: a chain of nonzero sign vectors
+  supported in `T` has at most `#T` elements.
 
 `SignSpecializes`, `signSpecializes_iff`, `SignSpecializes.refl` and `SignSpecializes.trans` are
 adapted from `Mei/Geometry/Convex/Polyhedron/SignCell.lean` in
@@ -204,7 +201,7 @@ theorem isChain_image_signSupport {s : Set (ι → SignType)} (hs : IsChain Sign
     SignSpecializes.signSupport_subset
 
 /-- A chain of nonzero sign vectors supported in `T` has at most `#T` elements. -/
-theorem card_le_of_isChain {s : Finset (ι → SignType)}
+theorem card_le_card_of_isChain_of_signSupport_subset {s : Finset (ι → SignType)}
     (hs : IsChain SignSpecializes (s : Set (ι → SignType))) {T : Finset ι}
     (hT : ∀ σ ∈ s, σ ≠ 0 ∧ signSupport σ ⊆ T) : s.card ≤ T.card := by
   classical
@@ -214,13 +211,5 @@ theorem card_le_of_isChain {s : Finset (ι → SignType)}
   exact ⟨signSupport_nonempty.2 (hT σ hσ).1, (hT σ hσ).2⟩
 
 end Chain
-
-/-- A nonempty finite chain of sign vectors has a largest element. -/
-theorem exists_forall_signSpecializes_of_isChain {s : Finset (ι → SignType)}
-    (hs : IsChain SignSpecializes (s : Set (ι → SignType))) (hne : s.Nonempty) :
-    ∃ σ ∈ s, ∀ τ ∈ s, SignSpecializes τ σ := by
-  have : Nonempty (s : Set (ι → SignType)) := hne.to_set.to_subtype
-  obtain ⟨σ, hσ⟩ := (directedOn_iff_directed.1 hs.directedOn).finset_le s.attach
-  exact ⟨σ, σ.property, fun τ hτ => hσ ⟨τ, hτ⟩ (Finset.mem_attach _ _)⟩
 
 end TauCeti

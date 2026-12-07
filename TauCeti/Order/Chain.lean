@@ -21,7 +21,9 @@ For these extremum results (`IsChain.exists_isGreatest`, `IsChain.exists_isLeast
 `Finset.exists_max_image_of_forall_comparable`) the order is an arbitrary reflexive transitive `≤`
 rather than a `Preorder`, matching the level of `Set.Finite.exists_maximal` and
 `Set.Finite.exists_minimal`, so they also apply to a relation carrying no `Preorder` instance.
-Every preorder supplies both instances.
+Every preorder supplies both instances. `Finset.exists_forall_of_isChain` states the greatest
+element for a reflexive transitive relation `r` written as such, for relations that are not the
+`≤` of their type.
 
 The file also records that a function strictly monotone on a chain is injective on it and reflects
 the order on it; these lemmas assume a partial order on the domain.
@@ -33,6 +35,8 @@ the order on it; these lemmas assume a partial order on the domain.
 * `IsChain.decidableFinset`: being a chain for a decidable relation is decidable on finite sets.
 * `IsChain.injOn_of_strictMonoOn`: a strictly monotone function is injective on a chain.
 * `IsChain.le_iff_le_of_strictMonoOn`: a strictly monotone function reflects the order on a chain.
+* `Finset.exists_forall_of_isChain`: a nonempty finite set that is a chain for a reflexive
+  transitive relation `r` has an element above all its elements for `r`.
 * `Finset.exists_max_image_of_forall_comparable`: a nonempty finite set on which a function to a
   reflexive transitive order takes pairwise comparable values has a point where the value is
   greatest.
@@ -84,6 +88,13 @@ theorem IsChain.le_iff_le_of_strictMonoOn {α β : Type*} [PartialOrder α] [Pre
     · exact le_rfl
 
 namespace Finset
+
+/-- A nonempty finite set that is a chain for a reflexive transitive relation `r` has an element
+`a` with `r b a` for all of its elements `b`. -/
+theorem exists_forall_of_isChain {α : Type*} {r : α → α → Prop} [Std.Refl r] [IsTrans α r]
+    {s : Finset α} (hs : IsChain r (s : Set α)) (hne : s.Nonempty) : ∃ a ∈ s, ∀ b ∈ s, r b a :=
+  letI : LE α := ⟨r⟩
+  (hs.exists_isGreatest s.finite_toSet hne).imp fun _ ha => ⟨ha.1, fun _ hb => ha.2 hb⟩
 
 /-- On a nonempty finite set on which the values of `C` are pairwise comparable, some point has the
 greatest value. -/

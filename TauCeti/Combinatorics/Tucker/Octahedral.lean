@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Algebra.Order.Group.Int
 public import TauCeti.Data.SignType.Specializes
 import TauCeti.Combinatorics.Tucker.Flag
+import TauCeti.Order.Chain
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Data.Fintype.Pi
@@ -150,7 +151,7 @@ private lemma image_neg_notMem_hemi {d : ℕ} (hd : d < n) {s : Finset (Fin n �
     · have key : ∀ x : SignType, 0 ≤ -x → 0 ≤ x → x = 0 := by decide
       exact absurd (key _ (h2.2 j h) (h1.2 j h)) (mem_signSupport.1 hj)
     · exact absurd (h1.1 j h) (mem_signSupport.1 hj)
-  have := card_le_of_isChain hs.1 hT
+  have := card_le_card_of_isChain_of_signSupport_subset hs.1 hT
   simp only [Fin.card_Iio] at this
   omega
 
@@ -279,9 +280,10 @@ private lemma signSpecializes_of_card_signSupport_le {ρ : Finset (Fin n → Sig
     (hcard : #(signSupport Y) ≤ #ρ) {Z : Fin n → SignType} (hZρ : Z ∉ ρ) (hZ : Z ≠ 0)
     (hcomp : ∀ X ∈ ρ, SignSpecializes X Z ∨ SignSpecializes Z X) : SignSpecializes Y Z :=
   (hcomp Y hY).elim id fun h => absurd
-    (card_le_of_isChain (isChain_insert hρ hcomp) (T := signSupport Y) fun X hX => by
-      rcases mem_insert.1 hX with rfl | hX
-      exacts [⟨hZ, h.signSupport_subset⟩, ⟨hρ0 X hX, (htop X hX).signSupport_subset⟩])
+    (card_le_card_of_isChain_of_signSupport_subset (isChain_insert hρ hcomp) (T := signSupport Y)
+      fun X hX => by
+        rcases mem_insert.1 hX with rfl | hX
+        exacts [⟨hZ, h.signSupport_subset⟩, ⟨hρ0 X hX, (htop X hX).signSupport_subset⟩])
     (by rw [card_insert_of_notMem hZρ]; omega)
 
 /-- If the largest element `Y` of a chain `ρ` of `d + 1` elements of the `(d + 1)`-th hemisphere
@@ -387,7 +389,7 @@ private lemma card_hemi_supset_eq {d : ℕ} (hd : d + 1 < n) {ρ : Finset (Fin n
       if ρ ∈ hemi n d ∨ ρ.image (-·) ∈ hemi n d then 1 else 2 := by
   rw [show d + 2 = #ρ + 1 by omega, card_hemi_supset hρ]
   have hρ' := mem_hemi.1 hρ
-  obtain ⟨Y, hY, htop⟩ := exists_forall_signSpecializes_of_isChain hρ'.1 (card_pos.1 (by omega))
+  obtain ⟨Y, hY, htop⟩ := exists_forall_of_isChain hρ'.1 (card_pos.1 (by omega))
   have hYU : signSupport Y ⊆ Iic ⟨d + 1, hd⟩ := (hρ'.2 Y hY).signSupport_subset hd
   by_cases hsupp : signSupport Y = Iic ⟨d + 1, hd⟩
   · -- `Y` is nonzero at `d + 1`, so neither `ρ` nor its antipode lies in the `d`-th hemisphere
@@ -398,7 +400,8 @@ private lemma card_hemi_supset_eq {d : ℕ} (hd : d + 1 < n) {ρ : Finset (Fin n
     simp only [hn, ↓reduceIte]
   · -- `Y` is supported in `d + 1` of the `d + 2` coordinates `j ≤ d + 1`; let `i` be the other
     have hle : #ρ ≤ #(signSupport Y) :=
-      card_le_of_isChain hρ'.1 fun X hX => ⟨(hρ'.2 X hX).1, (htop X hX).signSupport_subset⟩
+      card_le_card_of_isChain_of_signSupport_subset hρ'.1 fun X hX =>
+        ⟨(hρ'.2 X hX).1, (htop X hX).signSupport_subset⟩
     have hlt := card_lt_card (ssubset_of_subset_of_ne hYU hsupp)
     have h1 : #(Iic (⟨d + 1, hd⟩ : Fin n) \ signSupport Y) = 1 := by
       rw [card_sdiff_of_subset hYU]
