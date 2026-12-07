@@ -14,6 +14,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Schwartz
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.AnnularSpectrum
 
 /-!
 # Inhomogeneous Besov spaces under dyadic dilations
@@ -60,14 +61,16 @@ their own low-frequency blocks
 `‖u (2^m ·)‖_{B^s_{p,q}} = 2^{-mn/p} ‖u‖_{B^s_{p,q}}`
 
 for every `m ∈ ℤ`, a factor which does not depend on `s`
-(`TauCeti.BesovSpace.norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv_of_isVanishingOn`). Such
-nonzero distributions exist in every Besov space (in the `TauCeti.BesovSpace` namespace,
+(`TauCeti.BesovSpace.norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv_of_isVanishingOn`). For
+`m ≥ 0`, nonzero such elements exist in every space `B^s_{p,q}` of `ℂ`-valued distributions (in
+the `TauCeti.BesovSpace` namespace,
 `exists_ne_zero_and_toDistr_eq_compCLMOfContinuousLinearEquiv_and_norm_eq_two_rpow_neg`).
-For instance at `p = ∞` a plane wave `x ↦ 𝐞 ⟪x, ξ⟫` with `2^m ‖ξ‖ ≤ φ.rIn` keeps its norm `1` under
-the dilation, for every `s`, where the dyadic law would multiply it by `2^{ms}`. Comparing the two
-regimes, the inhomogeneous norm has no dilation law at all when `m ≥ 1` and `s ≠ 0`: no constant
-`c` satisfies `‖u (2^m ·)‖ = c ‖u‖` for every `u ∈ B^s_{p,q}` (in the `TauCeti.BesovSpace`
-namespace, `not_exists_forall_norm_eq_mul_norm_of_toDistr_eq_compCLMOfContinuousLinearEquiv`).
+For instance at `p = ∞` a plane wave `x ↦ 𝐞 ⟪x, ξ⟫` with `‖ξ‖ ≤ φ.rIn` and `2^m ‖ξ‖ ≤ φ.rIn` keeps
+its norm `1` under the dilation, for every `s`, where the dyadic law would multiply it by `2^{ms}`.
+Comparing the two regimes on a nontrivial space `E`, the inhomogeneous norm has no dilation law at
+all when `m ≥ 1` and `s ≠ 0`: no constant `c` satisfies `‖u (2^m ·)‖ = c ‖u‖` for every
+`u ∈ B^s_{p,q}` with values in `ℂ` (in the `TauCeti.BesovSpace` namespace,
+`not_exists_forall_norm_eq_mul_norm_of_toDistr_eq_compCLMOfContinuousLinearEquiv`).
 
 ## Main declarations
 
@@ -86,8 +89,8 @@ namespace, `not_exists_forall_norm_eq_mul_norm_of_toDistr_eq_compCLMOfContinuous
 * `TauCeti.BesovSpace.norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv_of_isVanishingOn`: the
   dilation law `‖u (2^m ·)‖ = 2^{-mn/p} ‖u‖` for distributions with only low frequencies.
 * `not_exists_forall_norm_eq_mul_norm_of_toDistr_eq_compCLMOfContinuousLinearEquiv`, in the
-  `TauCeti.BesovSpace` namespace: for `m ≥ 1` and `s ≠ 0` the inhomogeneous norm is not scaled by
-  any single factor.
+  `TauCeti.BesovSpace` namespace: for `m ≥ 1` and `s ≠ 0` the inhomogeneous norm on `ℂ`-valued
+  distributions on a nontrivial space is not scaled by any single factor.
 
 ## References
 
@@ -193,16 +196,6 @@ theorem littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_eq_ite {e : E ≃L[�
     rw [φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le, Complex.ofReal_zero]
     rw [hnorm]
     exact (hball hmem).le.trans (le_mul_of_one_le_left φ.rIn_pos.le (one_le_pow₀ one_le_two))
-
-/-- **The blocks of a distribution with only low frequencies.** If the Fourier transform of `u`
-vanishes outside the closed ball of radius `ρ ≤ φ.rIn`, then `u` is its own low-frequency block,
-`Δ₀ u = u`, and all its other blocks vanish. -/
-theorem littlewoodPaleyBlock_eq_ite_of_isVanishingOn {u : 𝓢'(E, F)} {ρ : ℝ}
-    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) (Metric.closedBall 0 ρ)ᶜ) (hρ : ρ ≤ φ.rIn) (j : ℕ) :
-    littlewoodPaleyBlock F φ j u = if j = 0 then u else 0 := by
-  simpa only [compCLMOfContinuousLinearEquiv_refl] using
-    littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_eq_ite φ
-      (e := ContinuousLinearEquiv.refl ℝ E) (m := 0) (fun x ↦ by simp) hu (by simpa using hρ) j
 
 variable [CompleteSpace F] {φ} {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -328,16 +321,6 @@ theorem exists_ne_zero_and_toDistr_eq_compCLMOfContinuousLinearEquiv_and_norm_eq
       linarith
     exact (SchwartzMap.isVanishingOn_toTemperedDistributionCLM_compl_tsupport _ σ).mono hsub
 
-/-- **The Besov norm at low frequencies.** If the Fourier transform of `u ∈ B^s_{p,q}` vanishes
-outside the closed ball of radius `ρ ≤ φ.rIn`, then `u` is its own low-frequency block and
-`‖u‖ = ‖Δ₀ u‖_p`, whatever `s` and `q`. -/
-theorem norm_eq_norm_block_zero_of_isVanishingOn {u : BesovSpace F φ s p q} {ρ : ℝ}
-    (hu : IsVanishingOn (𝓕 u.toDistr : 𝓢'(E, F)) (Metric.closedBall 0 ρ)ᶜ) (hρ : ρ ≤ φ.rIn) :
-    ‖u‖ = ‖u.block 0‖ := by
-  rw [norm_eq_of_block_eq_zero (m := 0) fun k hk ↦ block_eq_zero_iff.2 <| by
-    simp [littlewoodPaleyBlock_eq_ite_of_isVanishingOn φ hu hρ, hk]]
-  simp
-
 /-- **The dilation law of the inhomogeneous Besov norm at low frequencies.** Let `e` be the dilation
 `x ↦ 2^m x` with `m ∈ ℤ`, let the Fourier transform of `u ∈ B^s_{p,q}` vanish outside the closed
 ball of radius `ρ`, where `ρ ≤ φ.rIn` and `2^m ρ ≤ φ.rIn`, and let `v` be the dilate `u ∘ e`. Then
@@ -415,11 +398,11 @@ theorem exists_ne_zero_and_toDistr_eq_compCLMOfContinuousLinearEquiv_and_norm_eq
     exact (SchwartzMap.isVanishingOn_toTemperedDistributionCLM_compl_tsupport _ σ).mono hsub
 
 variable [Nontrivial E] in
-/-- **The inhomogeneous Besov norm has no dilation law.** Let `e` be the dilation `x ↦ 2^m x` with
-`m ≥ 1`, and let `s ≠ 0`. Then there is no constant `c` with `‖u ∘ e‖ = c ‖u‖` for all
-`u ∈ B^s_{p,q}`: at high frequencies the factor is `2^{m(s - n/p)}`
-(`TauCeti.BesovSpace.norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv`), and at low frequencies
-it is `2^{-mn/p}`
+/-- **The inhomogeneous Besov norm has no dilation law.** Let `E` be nontrivial, let `e` be the
+dilation `x ↦ 2^m x` with `m ≥ 1`, and let `s ≠ 0`. Then there is no constant `c` with
+`‖u ∘ e‖ = c ‖u‖` for all `u ∈ B^s_{p,q}` with values in `ℂ`: at high frequencies the factor is
+`2^{m(s - n/p)}` (`TauCeti.BesovSpace.norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv`), and
+at low frequencies it is `2^{-mn/p}`
 (`TauCeti.BesovSpace.norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv_of_isVanishingOn`), since
 the low-frequency block `Δ₀` is not shifted by the dilation. The homogeneous norm, by contrast,
 scales exactly by `2^{m(s - n/p)}`. -/
