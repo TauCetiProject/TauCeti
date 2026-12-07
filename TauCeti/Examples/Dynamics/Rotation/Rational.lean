@@ -27,7 +27,8 @@ cannot be dropped.
 * The continued fraction of `1/2`. Its convergent denominators are `1, 2, 2, 2, …` and its
   convergent errors `1/2, 0, 0, …`. So the strict monotonicity of the convergent denominators,
   the Fibonacci lower bound on them, the strict bound `|qₙ ξ - pₙ| < 1 / qₙ₊₁` and the strict
-  decrease of the errors all fail at `ξ = 1/2`: their irrationality hypotheses are needed.
+  decrease of the errors all fail at `ξ = 1/2`. So the irrationality hypotheses of the first two
+  and the non-termination hypotheses of the last two are needed.
 * Three-gap computations. For `α = 1/3` and `N = 5` there are three points and the three gaps are
   all `1/3`. For `α = 2/5` and `N = 4` the least positive point and the wrap-around gap are both
   `1/5`, and the gaps are `1/5` three times and `2/5` once. For `α = 0` and `N = 3` there is one
@@ -128,7 +129,7 @@ theorem tendsto_integral_fourier_empiricalMeasure_nsmul_half {k : ℤ} (hk : Odd
 
 /-! ### The orbit of `0` -/
 
-/-- The orbit of `0` is the single point `0`: here `q = 0` and `(0 : ℚ).den = 1`. -/
+/-- The orbit of `0` is the single point `0`. -/
 example : Set.range (· • (0 : UnitAddCircle) : ℕ → UnitAddCircle) = {0} := by
   simp
 
@@ -156,7 +157,7 @@ theorem convergent_half_succ (n : ℕ) : (1 / 2 : ℝ).convergent (n + 1) = 1 / 
   rw [Real.convergent_succ, hfloor, hfract, Real.convergent_of_int]
   norm_num
 
-/-- The convergent denominators of `1/2` are `1, 2, 2, 2, …`. -/
+/-- The convergent denominators of `1/2` after the zeroth are all `2`. -/
 theorem convDen_half_succ (n : ℕ) : (1 / 2 : ℝ).convDen (n + 1) = 2 := by
   rw [Real.convDen_def, convergent_half_succ]
   norm_num
