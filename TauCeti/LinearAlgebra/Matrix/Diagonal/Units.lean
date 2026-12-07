@@ -114,13 +114,14 @@ theorem exists_comp_eq_mul_diagonal_mulVec_iff (W : (Matrix ι ι R)ˣ) (d : ι 
   constructor
   · rintro ⟨x, hx⟩
     let f : ι → R := (↑W⁻¹ : Matrix ι ι R) *ᵥ x
-    have hWf : algebraMap R K ∘ (W.val *ᵥ f) = (mapMulDiagonalUnit W d : Matrix ι ι K) *ᵥ b := by
-      simp [f, Matrix.mulVec_mulVec, hx]
-    have heq := congrArg (mapMulDiagonalEquiv W d)
-      ((mul_diagonal_mulVec_mul_inv W.val d f).trans hWf)
-    exact fun i ↦ ⟨f i, by
-      simpa only [mapMulDiagonalEquiv_apply, ← mapMulDiagonalUnit_val,
-        Matrix.mulVec_mulVec, Units.inv_mul, Matrix.one_mulVec] using (congrFun heq i).symm⟩
+    have hWf : algebraMap R K ∘ (W.val *ᵥ f) =
+        (W.val.map (algebraMap R K) * Matrix.diagonal fun i ↦ (d i : K)) *ᵥ b := by
+      simpa [f, Matrix.mulVec_mulVec] using hx
+    have heq : (fun i ↦ algebraMap R K (f i) * (↑(d i)⁻¹ : K)) = b := by
+      rw [← (mapMulDiagonalEquiv W d).symm.injective.eq_iff,
+        mapMulDiagonalEquiv_symm_apply, mapMulDiagonalEquiv_symm_apply,
+        mul_diagonal_mulVec_mul_inv, hWf]
+    exact fun i ↦ ⟨f i, (congrFun heq i).symm⟩
   · intro hb; choose f hf using hb
     exact ⟨W.val *ᵥ f, by
       rw [← mul_diagonal_mulVec_mul_inv W.val d f]
@@ -134,11 +135,11 @@ theorem mapMulDiagonalEquiv_mulVec_comp (W : (Matrix ι ι R)ˣ) (d : ι → Kˣ
       W.val.map (algebraMap R K) * Matrix.diagonal fun i ↦ (d i : K))
     (y : ι → K) :
     mapMulDiagonalEquiv W d (M *ᵥ (φ ∘ y)) = φ ∘ mapMulDiagonalEquiv W d y := by
-  let H : Matrix ι ι K := W.val.map (algebraMap R K) * Matrix.diagonal fun i ↦ (d i : K)
   obtain ⟨b, rfl⟩ := (mapMulDiagonalEquiv W d).symm.surjective y
+  rw [(mapMulDiagonalEquiv W d).apply_symm_apply, ← (mapMulDiagonalEquiv W d).eq_symm_apply,
+    mapMulDiagonalEquiv_symm_apply, mapMulDiagonalEquiv_symm_apply]
+  set H : Matrix ι ι K := W.val.map (algebraMap R K) * Matrix.diagonal fun i ↦ (d i : K)
   have hmap : φ ∘ (H *ᵥ b) = H.map φ *ᵥ (φ ∘ b) := funext (φ.map_mulVec H b)
-  rw [(mapMulDiagonalEquiv W d).apply_symm_apply, ← (mapMulDiagonalEquiv W d).eq_symm_apply]
-  simp only [mapMulDiagonalEquiv_symm_apply]
   rw [hmap, Matrix.mulVec_mulVec, hinv]
 
 /-- `mapMulDiagonalEquiv W d` maps the image of `ι → R` onto `∏ i, (d i)⁻¹ · R`. -/
