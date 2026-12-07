@@ -50,8 +50,9 @@ On real Hilbert spaces the Riesz isomorphisms carry the adjoint to the transpose
 For a continuous linear equivalence between complete inner product spaces, the adjoint is
 bijective (`ContinuousLinearEquiv.adjoint_bijective`).
 Its adjoint gives an equivalence in the reverse direction (`ContinuousLinearEquiv.adjointEquiv`),
-with the adjoint of the inverse as inverse. For a family of equivalences continuous in the
-operator norm, the adjoints are again continuous
+with the adjoint of the inverse as inverse; the adjoint of a dilation by `c` is the dilation
+by the conjugate of `c` (`ContinuousLinearEquiv.adjointEquiv_apply_of_eq_smul`). For a family of
+equivalences continuous in the operator norm, the adjoints are again continuous
 (`ContinuousLinearEquiv.continuous_adjointEquiv`).
 For a finite-dimensional linear isometry, the adjoint returns its image vectors to their
 preimages (`LinearIsometry.adjoint_apply_apply`); for an isometry of a space to itself it is also
@@ -626,6 +627,13 @@ theorem adjointEquiv_symm_apply [CompleteSpace E] [CompleteSpace F]
 theorem coe_adjointEquiv [CompleteSpace E] [CompleteSpace F] (A : E ≃L[𝕜] F) :
     (A.adjointEquiv : F →L[𝕜] E) = ContinuousLinearMap.adjoint (A : E →L[𝕜] F) :=
   ContinuousLinearMap.ext A.adjointEquiv_apply
+
+/-- The adjoint of the dilation `x ↦ c x` is the dilation by the conjugate of `c`. -/
+theorem adjointEquiv_apply_of_eq_smul [CompleteSpace E] {A : E ≃L[𝕜] E} {c : 𝕜}
+    (hA : ∀ x, A x = c • x) (x : E) : A.adjointEquiv x = starRingEnd 𝕜 c • x := by
+  refine ext_inner_right 𝕜 fun y ↦ ?_
+  rw [adjointEquiv_apply, ContinuousLinearMap.adjoint_inner_left, coe_coe, hA, inner_smul_right,
+    inner_smul_left, RCLike.conj_conj]
 
 /-- The adjoint equivalence depends continuously on the operator: if `A x` depends continuously on
 `x` as a continuous linear map, then so does its adjoint. -/
