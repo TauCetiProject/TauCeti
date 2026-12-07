@@ -785,6 +785,23 @@ theorem conjWirtingerDeriv_apply_eq_conj_smul_apply_one {f : ℂ → W} (x v : �
     conjWirtingerDeriv f x v = conj v • conjWirtingerDeriv f x 1 := by
   simpa only [smul_eq_mul, mul_one] using (conjWirtingerDeriv f x).map_smulₛₗ v (1 : ℂ)
 
+/-- Precomposing `f : ℂ → W` with complex conjugation turns its conjugate Wirtinger derivative into
+its complex-linear Wirtinger derivative at the conjugate point:
+`\bar∂(f ∘ conj)(y) v = ∂f(conj y)(conj v)`. -/
+theorem conjWirtingerDeriv_comp_conj_apply (f : ℂ → W) (y v : ℂ) :
+    conjWirtingerDeriv (fun x ↦ f (conj x)) y v = wirtingerDeriv f (conj y) (conj v) := by
+  have hcomp : (fun x ↦ f (conj x)) = f ∘ (conjCLE : ℂ ≃L[ℝ] ℂ) := funext fun x ↦ by simp
+  rw [conjWirtingerDeriv_apply, wirtingerDeriv_apply, hcomp, conjCLE.comp_right_fderiv]
+  simp [map_mul, sub_eq_add_neg]
+
+/-- Precomposing `f : ℂ → W` with complex conjugation turns its complex-linear Wirtinger derivative
+into its conjugate Wirtinger derivative at the conjugate point:
+`∂(f ∘ conj)(y) v = \bar∂f(conj y)(conj v)`. -/
+theorem wirtingerDeriv_comp_conj_apply (f : ℂ → W) (y v : ℂ) :
+    wirtingerDeriv (fun x ↦ f (conj x)) y v = conjWirtingerDeriv f (conj y) (conj v) := by
+  simpa only [conj_conj] using
+    (conjWirtingerDeriv_comp_conj_apply (fun x ↦ f (conj x)) (conj y) (conj v)).symm
+
 /-- In one variable the real differential is the sum of its `dz` and `dbar z` terms.
 This identity also holds for the totalized derivative, without a differentiability assumption. -/
 theorem fderiv_apply_eq_smul_wirtingerDeriv_add_smul_conjWirtingerDeriv {f : ℂ → W} (x v : ℂ) :

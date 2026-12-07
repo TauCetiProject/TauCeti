@@ -62,6 +62,9 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_eq_sum_normSq`: over `ℂ`, the Gram
   pairing `star w ⬝ᵥ G *ᵥ w` equals `∑ k, Complex.normSq ((ι *ᵥ w) k)`.
 * `TauCeti.DualWeylModule.gramMatrix_mul_schurMatrix`: `G * S(g) = S(gᵀ)ᵀ * G`.
+* `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix_mul_schurMatrix` and
+  `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_schurMatrix_mulVec`: star-adjoint
+  formula `S(w)ᴴ * G * S(z) = G * S(wᴴ * z)` and star-Gram norm preservation when `ιᴴ * ι = 1`.
 * `TauCeti.DualWeylModule.weylKernel_eq_det_pow_mul` and
   `TauCeti.DualWeylModule.gramMatrix_eq_submatrix`: full columns of height `N` split off from
   the Weyl kernel as `det (yᵀ * x) ^ d` and reindex the Gram matrix via `fullColumnsEquiv`.
@@ -269,6 +272,34 @@ theorem gramMatrix_mul_schurMatrix (g : Matrix (Fin N') (Fin N) R) :
     _ = (schurMatrix μ gᵀ)ᵀ * gramMatrix R N μ := by
         rw [gramMatrix_def, Matrix.mul_assoc]
 
+/-- Adjoint formula for rectangular Schur matrices over a commutative star ring:
+`(schurMatrix μ w)ᴴ * gramMatrix R N μ * schurMatrix μ z =
+gramMatrix R N₁ μ * schurMatrix μ (wᴴ * z)`. -/
+theorem conjTranspose_schurMatrix_mul_gramMatrix_mul_schurMatrix [StarRing R] {N₁ N₂ : ℕ}
+    (w : Matrix (Fin N) (Fin N₁) R) (z : Matrix (Fin N) (Fin N₂) R) :
+    (schurMatrix μ w)ᴴ * gramMatrix R N μ * schurMatrix μ z =
+      gramMatrix R N₁ μ * schurMatrix μ (wᴴ * z) := by
+  have hwT : wᴴᵀ = w.map (starRingEnd R) := by
+    ext i j
+    simp [Matrix.transpose_apply, Matrix.conjTranspose_apply, Matrix.map_apply, starRingEnd_apply]
+  have hw : (schurMatrix μ w)ᴴ = (schurMatrix μ wᴴᵀ)ᵀ := by
+    rw [hwT, schurMatrix_map]
+    ext i j
+    simp [Matrix.transpose_apply, Matrix.conjTranspose_apply, Matrix.map_apply, starRingEnd_apply]
+  rw [hw, ← gramMatrix_mul_schurMatrix (R := R) (μ := μ) wᴴ, Matrix.mul_assoc, schurMatrix_mul]
+
+/-- If `ιᴴ * ι = 1`, then `schurMatrix μ ι` preserves the star-Gram pairing:
+`star (schurMatrix μ ι *ᵥ v) ⬝ᵥ gramMatrix R N μ *ᵥ (schurMatrix μ ι *ᵥ v) =
+star v ⬝ᵥ gramMatrix R N₁ μ *ᵥ v`. -/
+theorem star_dotProduct_gramMatrix_mulVec_schurMatrix_mulVec [StarRing R] {N₁ : ℕ}
+    {ι : Matrix (Fin N) (Fin N₁) R} (hι : ιᴴ * ι = 1) (v : BoundedSSYT N₁ μ → R) :
+    star (schurMatrix μ ι *ᵥ v) ⬝ᵥ gramMatrix R N μ *ᵥ (schurMatrix μ ι *ᵥ v) =
+      star v ⬝ᵥ gramMatrix R N₁ μ *ᵥ v := by
+  classical
+  rw [Matrix.star_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul,
+    ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec,
+    conjTranspose_schurMatrix_mul_gramMatrix_mul_schurMatrix, hι, schurMatrix_one, Matrix.mul_one]
+
 /-- **Full columns of the Weyl kernel.** If `ν` is `μ` with `d` columns of full height `N`
 prepended, then `weylKernel ν hν x y = (yᵀ * x).det ^ d * weylKernel μ hμ x y` for square
 `N × N` matrices `x` and `y`. -/
@@ -324,15 +355,7 @@ theorem gramMatrix_eq_submatrix {ν : YoungDiagram} {d : ℕ}
   refine (gramMatrix_eq_iff (R := ℤ) (N := N) (n := N) hν).mpr fun x y ↦ ?_
   have hev (z : Matrix (Fin N) (Fin N) ℤ) (T : BoundedSSYT N ν) :
       evalVector ν hν z T = z.det ^ d * evalVector μ hμ z (e T) := by
-    rw [evalVector_apply, evalVector_apply, bideterminant_ssytFilling_eq_pow_mul hμ hν h le_rfl,
-      map_mul, map_pow]
-    have hΔ : MvPolynomial.eval (fun p ↦ z p.fst p.snd)
-        (mvPolynomialMinor ℤ id (Fin.castLE le_rfl)) = z.det := by
-      rw [← MvPolynomial.aeval_eq_eval, aeval_mvPolynomialMinor]
-      refine congrArg Matrix.det ?_
-      ext a b
-      simp
-    rw [hΔ]
+    simpa [e] using evalVector_eq_det_pow_mul_evalVector_fullColumnsEquiv hμ hν h le_rfl z T
   calc weylKernel ν hν x y
       = (yᵀ * x).det ^ d * (evalVector μ hμ x ⬝ᵥ (gramMatrix ℤ N μ *ᵥ evalVector μ hμ y)) := by
         rw [weylKernel_eq_det_pow_mul hμ hν h, weylKernel_eq_dotProduct_gramMatrix_mulVec]

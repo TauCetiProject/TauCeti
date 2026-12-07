@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.SecondCohomology
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.EmbeddedTorus
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.FirstChernClass
 
 /-!
@@ -43,6 +44,18 @@ in which the line labels and chambers of the suspension
 `TauCeti.Geometry.Symplectic.Manifold.Suspension.Chamber`) and its Seiberg–Witten wall class
 (`TauCeti.Geometry.Symplectic.Manifold.Suspension.WallClass`) take the canonical class.
 
+**Orbit tori.** For a periodic point `x` of least period `d > 0`, the orbit torus
+`(ℝ / ℤ) × γ` over its closed orbit `γ` is an embedded pseudoholomorphic curve whose class, read
+with chain coefficients `ℤ`, is minus the cross product `[ℝ / ℤ] × [γ]`
+(`TauCeti.SmoothMappingTorus.`
+`uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus_suspensionAlmostComplexStructure`). The
+projection `pr₂` kills this cross product, and `κ` is pulled back along `pr₂`, so `κ` evaluates
+to zero on the class of every orbit torus
+(`TauCeti.SmoothMappingTorus.`
+`singularKronecker_suspensionCanonicalClass_embeddedCurveClass_range_orbitTorus_eq_zero`). This
+is the condition `κ · [C] = 0` under which Taubes's count admits the torus `C` with multiplicities
+above one.
+
 ## Main definitions
 
 * `TauCeti.SmoothMappingTorus.suspensionCanonicalClass`: the canonical class
@@ -57,6 +70,9 @@ in which the line labels and chambers of the suspension
 * `TauCeti.SmoothMappingTorus.isOfFinAddOrder_suspensionCanonicalClass_sub_smul`: if
   `b₁(Y_φ) = 1`, then `κ - (2g - 2) pr₂^* v` has finite order for every `v ∈ H²(Y_φ; ℤ)` pairing to
   one with the fibre class.
+* `TauCeti.SmoothMappingTorus.`
+  `singularKronecker_suspensionCanonicalClass_embeddedCurveClass_range_orbitTorus_eq_zero`: `κ`
+  evaluates to zero on the class of every orbit torus.
 
 ## References
 
@@ -188,5 +204,37 @@ theorem isOfFinAddOrder_suspensionCanonicalClass_sub_smul [CompactSpace M] [Conn
       |>.toAddMonoidHom.isOfFinAddOrder hY
   rwa [LinearMap.toAddMonoidHom_coe, map_sub, map_zsmul,
     ← suspensionCanonicalClass_eq hK hs ht G hφ hE hKo] at h
+
+/-- **The canonical class vanishes on orbit tori.** If every `K_p` induces the orientation `o` of
+`M`, preserved by `φ`, then for a periodic point `x` of least period `d > 0`, the canonical class
+`κ` of the suspension evaluates to zero on the class of the orbit torus `(ℝ / ℤ) × γ` over the
+closed orbit `γ` of `x`, an embedded pseudoholomorphic curve for the block almost complex
+structure: `κ · [(ℝ / ℤ) × γ] = 0`. -/
+theorem singularKronecker_suspensionCanonicalClass_embeddedCurveClass_range_orbitTorus_eq_zero
+    {o : Manifold.Orientation 𝓘(ℝ, E) M (Fin 2)} (hφ : ∀ x, IsOrientationPreservingAt o o φ x)
+    (hE : finrank ℝ E = 2) (hKo : ∀ p, (K p).orientation hE = o.orientationAt p.2) {d : ℕ}
+    {x : M} (hx : Function.IsPeriodicPt φ d x) [Fact (0 < (d : ℝ))]
+    (hmin : Function.minimalPeriod φ x = d) :
+    ((TopCat.of (UnitAddCircle × SmoothMappingTorus φ)).singularKronecker ℤ 2
+        (suspensionCanonicalClass hK hs ht G)).hom
+      (embeddedCurveClass (suspensionAlmostComplexStructure φ hK hs ht)
+        (Set.range (orbitTorus φ hx))) = 0 := by
+  rw [suspensionCanonicalClass_eq hK hs ht G hφ hE hKo, TopCat.singularKronecker_naturality,
+    ModuleCat.hom_comp, LinearMap.comp_apply]
+  -- Read with chain coefficients `ℤ`, the class of the orbit torus is minus the cross product
+  -- `[ℝ / ℤ] × [γ]`, which `pr₂` kills.
+  have hcross : ContinuousMap.singularHomologyMap ℤ 2
+      (ContinuousMap.snd : C(UnitAddCircle × SmoothMappingTorus φ, SmoothMappingTorus φ))
+      ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom
+        (embeddedCurveClass (suspensionAlmostComplexStructure φ hK hs ht)
+          (Set.range (orbitTorus φ hx)))) = 0 := by
+    rw [uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus_suspensionAlmostComplexStructure
+      hx hmin, map_neg, orbitTorusHomologyClass_def,
+      TopCat.singularHomologyMap_snd_singularHomologyCrossBilinear_eq_zero ℤ (n := 2) rfl
+        one_ne_zero, neg_zero]
+  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at hcross
+  -- So the image of the class under `pr₂`, with coefficients `ULift ℤ`, vanishes.
+  exact (congrArg _ ((homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom _ 2 _).2 hcross)).trans
+    (map_zero _)
 
 end TauCeti.SmoothMappingTorus

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.Injective
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
-import TauCeti.Logic.Equiv.PartialEquiv
 import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
@@ -38,7 +37,9 @@ that on `M`, so it is a local diffeomorphism at every `[g, z]` with `z` near `z�
 Shrinking `V` to the points whose `K`-orbit stays in both neighbourhoods, which is open because the
 stabilizer of a proper action is compact, makes `V` invariant. An injective local diffeomorphism on
 the open set `G ×_K V` is a diffeomorphism onto its open image
-(`IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn`).
+(`IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn`), with `G`-equivariant inverse
+(`TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_of_injOn`, which holds for
+any open `V` and any smooth equivariant `ι`).
 
 ## Main results
 
@@ -152,29 +153,10 @@ theorem exists_partialDiffeomorph_liftRightTranslation [CompleteSpace EM] [Prope
       Φ.target = {x | ∃ g : G, ∃ z ∈ V, x = g • ι z} ∧
       ∀ g : G, ∀ x ∈ Φ.target, Φ.symm (g • x) = g • Φ.symm x := by
   let _ := rightTranslationChartedSpace K Z I IZ F
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := IZ) (G := K) (M := Z) ∞
   obtain ⟨V, hV, hz₀V, hVinv, hinjW, hloc⟩ :=
     exists_isOpen_injOn_isLocalDiffeomorphOn_liftRightTranslation hι hz₀ hK hinj hcompl hF
   have : Nonempty (BalancedProduct K K.RightTranslation Z) := ⟨mk K (K.toRightTranslation 1) z₀⟩
-  set Φ := hloc.partialDiffeomorphOfInjOn (isOpen_setOf_exists_mk_toRightTranslation hV) hinjW
-  have hΦ : ⇑Φ = liftRightTranslation ι := hloc.coe_partialDiffeomorphOfInjOn _ hinjW
-  have hsource : Φ.source = {y | ∃ g, ∃ z ∈ V, y = mk K (K.toRightTranslation g) z} :=
-    hloc.partialDiffeomorphOfInjOn_source _ hinjW
-  have htarget : Φ.target = {x | ∃ g : G, ∃ z ∈ V, x = g • ι z} := by
-    rw [hloc.partialDiffeomorphOfInjOn_target _ hinjW]
-    ext x
-    constructor
-    · rintro ⟨_, ⟨g, z, hz, rfl⟩, rfl⟩
-      exact ⟨g, z, hz, liftRightTranslation_mk ι g z⟩
-    · rintro ⟨g, z, hz, rfl⟩
-      exact ⟨_, ⟨g, z, hz, rfl⟩, liftRightTranslation_mk ι g z⟩
-  refine ⟨V, Φ, hV, hz₀V, hVinv, hΦ, hsource, htarget, fun g x hx ↦
-    (Φ.toPartialEquiv.symm_map_of_intertwines (f := (g • ·)) (A := (g • ·)) ?_ hx).2⟩
-  -- The inverse is equivariant: `Φ` is, and `G ×_K V` is `G`-invariant.
-  rw [hsource]
-  rintro _ ⟨g', z, hz, rfl⟩
-  refine ⟨⟨g * g', z, hz, smul_mk_toRightTranslation g g' z⟩, ?_⟩
-  rw [hΦ, liftRightTranslation_smul]
+  obtain ⟨Φ, hΦ⟩ := exists_partialDiffeomorph_liftRightTranslation_of_injOn hV hinjW hloc
+  exact ⟨V, Φ, hV, hz₀V, hVinv, hΦ⟩
 
 end TauCeti.BalancedProduct
