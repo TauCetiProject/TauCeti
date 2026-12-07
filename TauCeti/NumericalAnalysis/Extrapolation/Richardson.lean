@@ -16,13 +16,14 @@ For values `A j = A(h_j)` of a quantity computed on the geometric steps `h_j = q
 exponents `p 0, p 1, …`, the *Richardson tableau* is `T_{j,0} = A j` and
 `T_{j,k+1} = T_{j,k} + (T_{j,k} - T_{j-1,k}) / (q^{-p k} - 1)`. Column `k + 1` eliminates the
 term `h^{p k}` from column `k`: if `A j` has the asymptotic expansion
-`a₀ + Σ_{i<k} c_i h_j^{p i} + O(h_j^{p k})` for every `k ≤ K`, then `T_{j+k,k} → a₀` with order
-`h_j^{p k}` for every `k ≤ K`.
+`a₀ + Σ_{i<k} c_i h_j^{p i} + O(h_j^{p k})` for every `k ≤ K`, then
+`T_{j+k,k} - a₀ = O(h_j^{p k})` for every `k ≤ K`. This implies convergence to `a₀` when
+`0 < q < 1` and `p k > 0`.
 
 The proof follows the surviving terms: in column `k` the coefficient of `h^{p i}` is multiplied by
 `∏_{l<k} (q^{-p l} - q^{-p i}) / (q^{-p l} - 1)`, which vanishes for `i < k`. No ordering of the
-exponents and no bound `q < 1` is needed, only `q > 0` and `p k ≠ 0` for the columns that are
-formed.
+exponents and no bound `q < 1` is needed for the error bound, only `q > 0` and `p k ≠ 0` for the
+columns that are formed.
 
 ## Main definitions
 
@@ -32,7 +33,7 @@ formed.
 
 * `TauCeti.richardsonTableau_sub_sum_isBigO`: column `k` of the tableau has the expansion of `A`
   with the terms `h^{p i}`, `i < k`, removed and the others rescaled.
-* `TauCeti.richardsonTableau_sub_isBigO`: column `k ≤ K` converges to `a₀` with order `h^{p k}`.
+* `TauCeti.richardsonTableau_sub_isBigO`: column `k ≤ K` has error `O(h_j^{p k})` relative to `a₀`.
 
 ## References
 
@@ -77,34 +78,34 @@ theorem richardsonTableau_one (j k : ℕ) : richardsonTableau A 1 p j k = A j :=
 
 variable {A q p}
 
-/-- **The surviving terms of the Richardson tableau.** Let `q > 0` and `q^{-p l} ≠ 1` for `l < K`,
-and let `A j - (a₀ + Σ_{i<m} c_i (q^j)^{p i}) = O((q^j)^{p m})` for every `m ≤ K`. Then for
-`k ≤ m ≤ K`, `T_{j+k,k} - a₀` equals `Σ_{k≤i<m} c_i ρ_{k,i} (q^{j+k})^{p i} + O((q^j)^{p m})`
+/-- **The surviving terms of the Richardson tableau.** Let `q > 0` and `q^{-p l} ≠ 1` for `l < k`,
+and let `A j - (a₀ + Σ_{i<m} c_i (q^j)^{p i}) = O((q^j)^{p m})`. Then for
+`k ≤ m`, `T_{j+k,k} - a₀` equals `Σ_{k≤i<m} c_i ρ_{k,i} (q^{j+k})^{p i} + O((q^j)^{p m})`
 with `ρ_{k,i} = ∏_{l<k} (q^{-p l} - q^{-p i}) / (q^{-p l} - 1)`. -/
-theorem richardsonTableau_sub_sum_isBigO (hq0 : 0 < q) {a₀ : ℝ} {c : ℕ → ℝ} {K : ℕ}
-    (hp : ∀ k < K, q ^ (-p k) ≠ 1)
-    (hA : ∀ k ≤ K, (fun j ↦ A j - (a₀ + ∑ i ∈ range k, c i * (q ^ j) ^ p i)) =O[atTop]
-      fun j ↦ (q ^ j) ^ p k) :
-    ∀ k ≤ K, ∀ m, k ≤ m → m ≤ K →
-      (fun j ↦ richardsonTableau A q p (j + k) k - a₀ - ∑ i ∈ Ico k m,
-        c i * (∏ l ∈ range k, (q ^ (-p l) - q ^ (-p i)) / (q ^ (-p l) - 1)) *
-          (q ^ (j + k)) ^ p i) =O[atTop] fun j ↦ (q ^ j) ^ p m := by
+theorem richardsonTableau_sub_sum_isBigO (hq0 : 0 < q) {a₀ : ℝ} {c : ℕ → ℝ} {k m : ℕ}
+    (hp : ∀ l < k, q ^ (-p l) ≠ 1)
+    (hA : (fun j ↦ A j - (a₀ + ∑ i ∈ range m, c i * (q ^ j) ^ p i)) =O[atTop]
+      fun j ↦ (q ^ j) ^ p m) (hkm : k ≤ m) :
+    (fun j ↦ richardsonTableau A q p (j + k) k - a₀ - ∑ i ∈ Ico k m,
+      c i * (∏ l ∈ range k, (q ^ (-p l) - q ^ (-p i)) / (q ^ (-p l) - 1)) *
+        (q ^ (j + k)) ^ p i) =O[atTop] fun j ↦ (q ^ j) ^ p m := by
   -- `(q^{j+1})^s = q^s (q^j)^s` and `q^{-s} q^s = 1`.
   have hshift (j : ℕ) (s : ℝ) : (q ^ (j + 1)) ^ s = q ^ s * (q ^ j) ^ s := by
     rw [pow_succ, Real.mul_rpow (by positivity) hq0.le, mul_comm]
   have hinv (s : ℝ) : q ^ (-s) * q ^ s = 1 := by
     rw [Real.rpow_neg hq0.le, inv_mul_cancel₀ (by positivity)]
-  intro k
+  revert hp hkm
   induction k with
   | zero =>
-    intro _ m _ hm
-    simpa [sub_sub, Nat.Ico_zero_eq_range] using hA m hm
+    intro _ _
+    simpa [sub_sub, Nat.Ico_zero_eq_range] using hA
   | succ k ih =>
-    intro hk m hkm hm
-    have hr : q ^ (-p k) - 1 ≠ 0 := sub_ne_zero.2 (hp k hk)
+    intro hp hkm
+    have hr : q ^ (-p k) - 1 ≠ 0 := sub_ne_zero.2 (hp k (by omega))
     set E : ℕ → ℝ := fun j ↦ richardsonTableau A q p (j + k) k - a₀ - ∑ i ∈ Ico k m,
       c i * (∏ l ∈ range k, (q ^ (-p l) - q ^ (-p i)) / (q ^ (-p l) - 1)) * (q ^ (j + k)) ^ p i
-    have hE : E =O[atTop] fun j ↦ (q ^ j) ^ p m := ih (by omega) m (by omega) hm
+    have hE : E =O[atTop] fun j ↦ (q ^ j) ^ p m :=
+      ih (fun l hl ↦ hp l (by omega)) (by omega)
     have hE1 : (fun j ↦ E (j + 1)) =O[atTop] fun j ↦ (q ^ j) ^ p m := by
       refine (hE.comp_tendsto (tendsto_add_atTop_nat 1)).trans ?_
       simp only [Function.comp_def, hshift]
@@ -124,8 +125,9 @@ theorem richardsonTableau_sub_sum_isBigO (hq0 : 0 < q) {a₀ : ℝ} {c : ℕ →
         (c i * ρ * (q ^ (j + k)) ^ p i / (q ^ (-p k) - 1)) * hinv (p i)
     have hsum := sum_congr rfl fun i (_ : i ∈ Ico k m) ↦
       hterm i (∏ l ∈ range k, (q ^ (-p l) - q ^ (-p i)) / (q ^ (-p l) - 1))
-    rw [sum_eq_sum_Ico_succ_bot (by omega : k < m) (fun i ↦ c i * _ * _), sub_self, zero_div,
-      mul_zero, mul_zero, zero_mul, zero_add, sum_add_distrib, ← sum_div, sum_sub_distrib] at hsum
+    rw [sum_eq_sum_Ico_succ_bot (by omega : k < m) (fun i ↦ c i * _ * _)] at hsum
+    simp only [sub_self, zero_div, mul_zero, zero_mul, zero_add] at hsum
+    rw [sum_add_distrib, ← sum_div, sum_sub_distrib] at hsum
     rw [(by omega : j + (k + 1) = j + 1 + k), richardsonTableau_succ,
       (by omega : j + 1 + k - 1 = j + k)]
     simp only [prod_range_succ, ← hsum, E]
@@ -133,8 +135,9 @@ theorem richardsonTableau_sub_sum_isBigO (hq0 : 0 < q) {a₀ : ℝ} {c : ℕ →
 
 /-- **Repeated Richardson extrapolation** (Gautschi, *Numerical Analysis*, Theorem 3.2.2): if
 `A j` has the asymptotic expansion `a₀ + Σ_i c_i h_j^{p i}` through the exponent `p K`, with
-`h_j = q^j`, `q > 0` and `p k ≠ 0` for `k < K`, then column `k ≤ K` of the tableau converges to
-`a₀` with order `h^{p k}`. -/
+`h_j = q^j`, `q > 0` and `p k ≠ 0` for `k < K`, then column `k ≤ K` has error
+`T_{j+k,k} - a₀ = O(h_j^{p k})`. Thus it converges to `a₀` with that order when `0 < q < 1`
+and `p k > 0`. -/
 theorem richardsonTableau_sub_isBigO (hq0 : 0 < q) {a₀ : ℝ} {c : ℕ → ℝ} {K : ℕ}
     (hp : ∀ k < K, p k ≠ 0)
     (hA : ∀ k ≤ K, (fun j ↦ A j - (a₀ + ∑ i ∈ range k, c i * (q ^ j) ^ p i)) =O[atTop]
@@ -147,15 +150,9 @@ theorem richardsonTableau_sub_isBigO (hq0 : 0 < q) {a₀ : ℝ} {c : ℕ → ℝ
     simpa [Function.comp_def] using
       (hA 0 (Nat.zero_le _)).comp_tendsto (tendsto_add_atTop_nat k)
   have hp' (l : ℕ) (hl : l < K) : q ^ (-p l) ≠ 1 := by
-    intro h
-    have h1 := Real.rpow_lt_one_iff_of_pos hq0 (y := -p l)
-    have h2 := Real.one_lt_rpow_iff_of_pos hq0 (y := -p l)
-    rw [h] at h1 h2
-    rcases hq1.lt_or_gt with hq | hq <;> rcases (hp l hl).lt_or_gt with hpl | hpl
-    · exact lt_irrefl _ (h1.2 (Or.inr ⟨hq, neg_pos.2 hpl⟩))
-    · exact lt_irrefl _ (h2.2 (Or.inr ⟨hq, neg_lt_zero.2 hpl⟩))
-    · exact lt_irrefl _ (h2.2 (Or.inl ⟨hq, neg_pos.2 hpl⟩))
-    · exact lt_irrefl _ (h1.2 (Or.inl ⟨hq, neg_lt_zero.2 hpl⟩))
-  simpa using richardsonTableau_sub_sum_isBigO hq0 hp' hA k hk k le_rfl hk
+    rw [Ne, ← Real.rpow_zero q, Real.rpow_right_inj hq0 hq1]
+    simpa using hp l hl
+  simpa using richardsonTableau_sub_sum_isBigO hq0
+    (fun l hl ↦ hp' l (by omega)) (hA k hk) le_rfl
 
 end TauCeti
