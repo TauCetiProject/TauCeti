@@ -5,59 +5,54 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Intertwining
-
-import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RingTheory.KrullSchmidt.Cancellation
+public import TauCeti.RepresentationTheory.AsModule
+public import TauCeti.RingTheory.KrullSchmidt.Cancellation
 
 /-!
-# Cancelling a trivial line from an equivalence of representations
+# Cancelling a common summand from an equivalence of representations
 
-Let `ρ` and `σ` be representations of a monoid `G` over a field `k`, and write `1` for the trivial
-representation of `G` on `k`. If `1 ⊕ ρ` and `1 ⊕ σ` are equivalent, then so are `ρ` and `σ`
-(`Representation.nonempty_equiv_trivial_prod_iff`). No finiteness or semisimplicity is assumed:
-the trivial line cancels from every direct sum.
+Let `ρ`, `σ` and `τ` be representations of a monoid `G` over a commutative ring `k`, with `τ` on a
+`k`-module of finite length, for instance a finite-dimensional vector space. If `τ ⊕ ρ` and
+`τ ⊕ σ` are equivalent, then so are `ρ` and `σ`
+(`Representation.nonempty_prod_equiv_prod_iff`). No finiteness is needed of `ρ` and `σ`.
 
-This is the Krull–Schmidt–Azumaya cancellation of a summand with local endomorphism ring
-(`TauCeti.nonempty_linearEquiv_of_prod_linearEquiv_of_isLocalRing_end`), applied to the
-`k[G]`-modules of the representations. The trivial line is a simple `k[G]`-module, so its
-endomorphism ring is local (`TauCeti.IsSimpleModule.isLocalRing_end`).
+This is Krull–Schmidt cancellation for the `k[G]`-modules of the representations
+(`TauCeti.nonempty_linearEquiv_of_prod_linearEquiv_of_isFiniteLength`), read through the
+identification of equivalences of representations with isomorphisms of their modules
+(`TauCeti.Representation.nonempty_equiv_iff`): the module of `τ` has finite length over `k[G]`
+because it has finite length over `k`.
+
+The main use is with `τ` the trivial representation on the line `k`: an isomorphism of the
+eight-dimensional octonion representations of two homomorphisms into `G₂`, each the trivial line
+plus a seven-dimensional representation, gives an isomorphism of the seven-dimensional ones.
 
 ## Main results
 
-* `Representation.nonempty_equiv_trivial_prod_iff`: `1 ⊕ ρ ≅ 1 ⊕ σ` exactly when `ρ ≅ σ`.
-
-## References
-
-* F. W. Anderson and K. R. Fuller, *Rings and Categories of Modules*, second edition, §12, for the
-  exchange and cancellation of summands with local endomorphism rings.
+* `Representation.nonempty_prod_equiv_prod_iff`: `τ ⊕ ρ` and `τ ⊕ σ` are equivalent exactly when
+  `ρ` and `σ` are.
 -/
 
 public section
 
-open scoped MonoidAlgebra
-
 namespace Representation
 
-variable {k G V W : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [AddCommGroup W]
-  [Module k W]
+variable {k G U V W : Type*} [CommRing k] [Monoid G] [AddCommGroup U] [Module k U]
+  [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W] {ρ : Representation k G V}
+  {σ : Representation k G W}
 
-/-- **The trivial line cancels from equivalences of representations.** Over a field, the
-representations `1 ⊕ ρ` and `1 ⊕ σ`, where `1` is the trivial representation on the base field,
-are equivalent exactly when `ρ` and `σ` are. No finiteness or semisimplicity is needed. -/
-theorem nonempty_equiv_trivial_prod_iff {ρ : Representation k G V} {σ : Representation k G W} :
-    Nonempty (((trivial k G k).prod ρ).Equiv ((trivial k G k).prod σ)) ↔
-      Nonempty (ρ.Equiv σ) := by
-  refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨e⟩ ↦ ⟨(Equiv.refl _).prodCongr e⟩⟩
-  -- The trivial line is a simple `k[G]`-module, so its endomorphism ring is local
-  -- (`TauCeti.IsSimpleModule.isLocalRing_end`).
-  have : IsSimpleModule k[G] (trivial k G k).asModule :=
-    (irreducible_iff_isSimpleModule_asModule _).mp inferInstance
-  rw [TauCeti.Representation.nonempty_equiv_iff]
-  exact TauCeti.nonempty_linearEquiv_of_prod_linearEquiv_of_isLocalRing_end
-    ⟨LinearEquiv.prodComm _ _ _ ≪≫ₗ ((trivial k G k).prodAsModuleEquiv ρ).symm ≪≫ₗ
-      TauCeti.Representation.asModuleLinearEquivOfEquiv e ≪≫ₗ
-      (trivial k G k).prodAsModuleEquiv σ ≪≫ₗ LinearEquiv.prodComm _ _ _⟩
+/-- **Cancellation of a common summand of finite length.** If `τ` is a representation on a
+Noetherian and Artinian `k`-module, for instance a finite-dimensional vector space, then
+`τ ⊕ ρ` and `τ ⊕ σ` are equivalent exactly when `ρ` and `σ` are. No finiteness is assumed of `ρ`
+and `σ`. -/
+theorem nonempty_prod_equiv_prod_iff [IsNoetherian k U] [IsArtinian k U]
+    (τ : Representation k G U) :
+    Nonempty ((τ.prod ρ).Equiv (τ.prod σ)) ↔ Nonempty (ρ.Equiv σ) := by
+  refine ⟨fun h => ?_, fun ⟨e⟩ => ⟨(Equiv.refl τ).prodCongr e⟩⟩
+  obtain ⟨e⟩ := TauCeti.Representation.nonempty_equiv_iff.1 h
+  refine TauCeti.Representation.nonempty_equiv_iff.2 <|
+    TauCeti.nonempty_linearEquiv_of_prod_linearEquiv_of_isFiniteLength (P := τ.asModule)
+      (isFiniteLength_iff_isNoetherian_isArtinian.2 ⟨inferInstance, inferInstance⟩) ⟨?_⟩
+  exact (LinearEquiv.prodComm _ _ _).trans <| (τ.prodAsModuleEquiv ρ).symm.trans <|
+    e.trans <| (τ.prodAsModuleEquiv σ).trans (LinearEquiv.prodComm _ _ _)
 
 end Representation

@@ -54,6 +54,7 @@ The preferred-chart identifications used here are in
     `MDifferentiableAt.differentiableWithinAt_and_fderivWithin_extChartAt_comp_eq_zero`: coordinate
     derivatives within `range I` and zero-differential transfer for maps between `C¹` manifolds.
   - `ContMDiffAt.contDiffAt_extChartAt_comp_extChartAt_symm`,
+    `ContMDiffOn.contDiffOn_extChartAt_comp`, `ContMDiff.contDiffOn_extChartAt_comp`,
     `TauCeti.contDiffAt_ext_coord_change`, `TauCeti.contDiffAt_ext_coord_change_extChartAt`, and
     `TauCeti.isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt`: `C^n` regularity of maps,
     coordinate changes, and open coordinate domains on `C^n` manifolds.
@@ -545,6 +546,22 @@ theorem ContMDiffAt.contDiffAt_extChartAt_comp_extChartAt_symm [IsManifold I' n 
   rw [(extChartAt I β).right_inv (interior_subset hy)] at h
   exact h.contDiffAt (Filter.mem_of_superset (isOpen_interior.mem_nhds hy)
     (interior_subset.trans (extChartAt_target_subset_range β)))
+
+/-- **The coordinate expression of a map `C^n` on a set is `C^n` there.** If a map `f` from a
+normed space is `C^n` on `s` and maps `s` into the source of the chart at `α`, its coordinate
+expression in that chart is `C^n` on `s`. -/
+theorem ContMDiffOn.contDiffOn_extChartAt_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {f : F → M} {s : Set F} {α : M} (hf : ContMDiffOn 𝓘(𝕜, F) I n f s)
+    (hs : MapsTo f s (extChartAt I α).source) :
+    ContDiffOn 𝕜 n (extChartAt I α ∘ f) s :=
+  contMDiffOn_iff_contDiffOn.1 <| (contMDiffOn_extChartAt (n := n)).comp hf
+    fun y hy ↦ by rw [mem_preimage, ← extChartAt_source I]; exact hs hy
+
+/-- **The coordinate expression of a `C^n` map is `C^n` on the preimage of the chart source.** -/
+theorem ContMDiff.contDiffOn_extChartAt_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {f : F → M} (hf : ContMDiff 𝓘(𝕜, F) I n f) (α : M) :
+    ContDiffOn 𝕜 n (extChartAt I α ∘ f) (f ⁻¹' (extChartAt I α).source) :=
+  hf.contMDiffOn.contDiffOn_extChartAt_comp (mapsTo_preimage _ _)
 
 namespace TauCeti
 

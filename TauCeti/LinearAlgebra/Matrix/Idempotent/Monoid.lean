@@ -37,6 +37,8 @@ commutative monoid with zero the empty matrix. No cancellation is assumed.
   complement relation `mk_add_mk_one_sub` (`[f] + [1 - f] = [1]`), the ring
   group-completion normal form `exists_of_mk_sub_of_mk_one_eq`, and the division-ring rank
   isomorphisms `finrankAddEquiv : IdempotentMonoid D ≃+ ℕ` and `grothendieckAddGroupEquivInt`.
+* `IsIdempotentElem.idempotentEquivalent_one`: over a division ring every idempotent matrix is
+  equivalent to an identity matrix.
 
 ## References
 
@@ -706,6 +708,16 @@ theorem finrankAddEquiv_mk {ι : Type*} [Fintype ι] (e : Matrix ι ι D) (he : 
 theorem finrankAddEquiv_symm_apply (n : ℕ) :
     (finrankAddEquiv D).symm n = mk (1 : Matrix (Fin n) (Fin n) D) IsIdempotentElem.one :=
   (rfl)
+
+variable {D} in
+/-- **Over a division ring every idempotent matrix is equivalent to an identity matrix**, whose
+size is the right `D`-dimension of the column range of the idempotent. -/
+theorem _root_.IsIdempotentElem.idempotentEquivalent_one {ι : Type*} [Fintype ι]
+    {e : Matrix ι ι D} (he : IsIdempotentElem e) :
+    IdempotentEquivalent e (1 : Matrix (Fin (Module.finrank Dᵐᵒᵖ (range (e.mulVecBilin D Dᵐᵒᵖ))))
+      (Fin (Module.finrank Dᵐᵒᵖ (range (e.mulVecBilin D Dᵐᵒᵖ)))) D) := by
+  rw [← mk_eq_mk_iff he .one, ← finrankAddEquiv_symm_apply, ← finrankAddEquiv_mk,
+    AddEquiv.symm_apply_apply]
 
 /-- **Grothendieck group of idempotent matrices over a division ring.** Group completion of
 `IdempotentMonoid D` is canonically isomorphic to `ℤ` via column-range dimension. -/

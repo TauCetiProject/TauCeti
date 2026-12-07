@@ -93,7 +93,7 @@ and the inverse of the isomorphism induced by the fibre homotopy equivalence `E 
 def brownModelFibrationSerreSpectralSequenceIso {p : C(E, B)} (hp : IsHurewiczFibration.{0} p) :
     (brownModel H R τ hC).cocycle.indexSpectralSequence
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) ≅
+        (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) ≅
       TopCat.serreSpectralSequence C (TopCat.ofHom p) R :=
   haveI := (fiberHomotopyEquiv hp).isIso_serreSpectralSequenceMapOver (C := C) R
     (p := TopCat.ofHom p) (p' := TopCat.ofHom (endpoint p))
@@ -117,7 +117,7 @@ theorem brownModelFibrationSerreSpectralSequenceIso_hom_comp {p : C(E, B)}
           (TopCat.hom_ext (endpoint_comp_incl p)) =
       (brownModel H R τ hC).serreSpectralSequenceMap p
           (brownModel_comparison_mem_pathFromChainSkeleton τ hC)
-          (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) ≫
+          (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) ≫
         (filteredSpaceCubicalSpectralSequenceIso R _).hom := by
   simp [brownModelFibrationSerreSpectralSequenceIso]
 
@@ -137,15 +137,15 @@ def brownModelLiftingSerreSpectralSequenceIso {p : C(E, B)} {Φ : MooreLiftingFu
     letI := hΦ.continuousSMul b
     (brownModel H R τ hC).cocycle.indexSpectralSequence
         (liftingLocalSystem (R := R) hΦ b).isDGRightModule
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) ≅
+        (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) ≅
       TopCat.serreSpectralSequence C (TopCat.ofHom p) R :=
   letI := hΦ.mulAction b
   letI := hΦ.continuousSMul b
   haveI := (brownModel H R τ hC).cocycle.isIso_indexSpectralSequenceCoefficientMap _ _
-    (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) (a := -1)
+    (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) (a := -1)
     (fun _ ↦ by lia) (isQuasiIso_transportLocalSystemHom (R := R) hΦ b)
   (asIso ((brownModel H R τ hC).cocycle.indexSpectralSequenceCoefficientMap _ _
-      (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h)
+      (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h)
       (transportLocalSystemHom hΦ b))).symm ≪≫
     brownModelFibrationSerreSpectralSequenceIso τ hC Φ.isHurewiczFibration
 
@@ -159,7 +159,8 @@ theorem indexSpectralSequenceCoefficientMap_brownModelLiftingSerreSpectralSequen
     letI := hΦ.mulAction b
     letI := hΦ.continuousSMul b
     (brownModel H R τ hC).cocycle.indexSpectralSequenceCoefficientMap _ _
-          (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) (transportLocalSystemHom hΦ b) ≫
+          (fun _ _ ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le)
+          (transportLocalSystemHom hΦ b) ≫
         (brownModelLiftingSerreSpectralSequenceIso τ hC hΦ).hom =
       (brownModelFibrationSerreSpectralSequenceIso τ hC Φ.isHurewiczFibration).hom := by
   simp [brownModelLiftingSerreSpectralSequenceIso]
@@ -180,7 +181,7 @@ def brownModelLiftingSerreSecondPageXIso {p : C(E, B)} {Φ : MooreLiftingFunctio
     ((TopCat.serreSpectralSequence C (TopCat.ofHom p) R).page 3).X (i, j) ≅
       (RowFiniteTwistingCocycle.indexCohomologyComplex
         (liftingLocalSystem (R := R) hΦ b).isDGRightModule
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h)
+        (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h)
         (i + 2 * j + 1)).homology (j + 1) :=
   letI := hΦ.mulAction b
   letI := hΦ.continuousSMul b

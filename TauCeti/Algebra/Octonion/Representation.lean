@@ -6,54 +6,53 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Octonion.Automorphism
+public import TauCeti.RepresentationTheory.Intertwining.Cancellation
 public import TauCeti.RepresentationTheory.Semisimple
-import TauCeti.RepresentationTheory.Intertwining.Cancellation
-import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
+public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
-# The octonion representation is the trivial line plus the seven-dimensional one
+# The octonion representation splits off a trivial line
 
 Let `ρ : Γ → Aut(𝕆)` be a homomorphism from a monoid into the automorphism group of the split
-octonions `𝕆 = TauCeti.Octonion R`, which over a field of characteristic zero is the split group
-of type `G₂`. Besides the action `TauCeti.Octonion.octonionRep ρ` on all of `𝕆`, the
-automorphisms preserve the imaginary octonions (`TauCeti.Octonion.restrictImaginary`), and acting
-there gives the seven-dimensional representation `TauCeti.Octonion.imaginaryRep ρ`; for `R = ℂ`
-this is the composite `v ∘ ρ` of `ρ` with the standard representation `v` of `G₂(ℂ)`. It is a
-faithful image of `ρ` (`TauCeti.Octonion.imaginaryRep_apply_eq_one_iff`).
+octonions `𝕆 = TauCeti.Octonion R`. Over a field of characteristic zero `Aut(𝕆)` is the group
+`G₂`, and its seven-dimensional representation `v` is the action on the imaginary octonions
+`TauCeti.Octonion.imaginary R`. This file compares the representation `octonionRep ρ` of `Γ` on
+`𝕆` with the representation `imaginaryRep ρ` on the imaginary octonions, that is `v ∘ ρ`.
 
-When `2` is invertible, `𝕆` is the direct sum of the line `R • 1` and the imaginary octonions:
-`x = (⅟2 * trace x) • 1 + (x - (⅟2 * trace x) • 1)` (`TauCeti.Octonion.scalarImaginaryEquiv`).
-Automorphisms fix `1` and preserve the trace, so this splitting is an equivalence of
-representations from `octonionRep ρ` to the product of the trivial representation on `R` with
-`imaginaryRep ρ` (`TauCeti.Octonion.octonionRepEquivTrivialProd`).
+When `2` is invertible, `𝕆 = R · 1 ⊕ imaginary R` through `x ↦ (½ trace x, x - ½ trace x • 1)`
+(`TauCeti.Octonion.linearEquivProdImaginary`, in `TauCeti.Algebra.Octonion.Basic`). Automorphisms
+fix `1` and preserve the trace, so this is an equivalence of `octonionRep ρ` with
+`1 ⊕ imaginaryRep ρ`, where `1` is the trivial representation on `R`
+(`TauCeti.Octonion.octonionRepEquivProd`). Consequently, over a field in
+which `2 ≠ 0`:
 
-Over a field in which `2` is invertible, it follows that `octonionRep ρ` is semisimple exactly
-when `imaginaryRep ρ` is, and that `octonionRep ρ` and `octonionRep ρ'` are equivalent exactly
-when `imaginaryRep ρ` and `imaginaryRep ρ'` are, since the trivial line cancels from equivalences
-of representations (`Representation.nonempty_equiv_trivial_prod_iff`). So conditions on the
-eight-dimensional representations, such as the hypotheses of Griess's conjugacy theorem, are the
-same conditions on the seven-dimensional ones.
+* `octonionRep ρ` is semisimple exactly when `imaginaryRep ρ` is
+  (`TauCeti.Octonion.isSemisimpleRepresentation_octonionRep_iff`);
+* `octonionRep ρ` and `octonionRep ρ'` are equivalent exactly when `imaginaryRep ρ` and
+  `imaginaryRep ρ'` are (`TauCeti.Octonion.nonempty_octonionRep_equiv_iff`), by cancelling the
+  trivial line (`Representation.nonempty_prod_equiv_prod_iff`).
+
+So a statement about homomorphisms into `G₂` phrased through their eight-dimensional octonion
+representations, such as Griess's conjugacy theorem, is the same statement phrased through their
+seven-dimensional representations `v ∘ ρ`.
 
 ## Main definitions
 
-* `TauCeti.Octonion.imaginaryRep`: the representation of an automorphism-valued homomorphism on
-  the imaginary octonions.
-* `TauCeti.Octonion.octonionRepEquivTrivialProd`: the splitting of `octonionRep ρ` into the
-  trivial line and `imaginaryRep ρ`.
+* `TauCeti.Octonion.imaginaryRep`: the representation `v ∘ ρ` on the imaginary octonions.
+* `TauCeti.Octonion.octonionRepEquivProd`: the equivalence `octonionRep ρ ≃ 1 ⊕ imaginaryRep ρ`.
 
 ## Main results
 
-* `TauCeti.Octonion.isSemisimpleRepresentation_octonionRep_iff`: `octonionRep ρ` is semisimple
-  exactly when `imaginaryRep ρ` is.
-* `TauCeti.Octonion.nonempty_equiv_octonionRep_iff`: `octonionRep ρ ≅ octonionRep ρ'` exactly when
-  `imaginaryRep ρ ≅ imaginaryRep ρ'`.
+* `TauCeti.Octonion.isSemisimpleRepresentation_octonionRep_iff`
+* `TauCeti.Octonion.nonempty_octonionRep_equiv_iff`
+* `TauCeti.Octonion.imaginaryRep_apply_eq_one_iff`: `imaginaryRep ρ` is a faithful image of `ρ`.
 
 ## References
 
-* R. L. Griess, Jr., *Basic conjugacy theorems for `G₂`*, Invent. Math. 121 (1995), 257–277,
-  Theorem 1, for the conjugacy theorem phrased with the seven-dimensional representation.
-* W. T. Gan and G. Savin, *The local Langlands conjecture for `G₂`*, Forum Math. Pi 11 (2023),
-  e28, §3.4, for its use in the parametrization of representations of `G₂`.
+* R. L. Griess, Jr., *Basic conjugacy theorems for G₂*, Invent. Math. 121 (1995), 257–277,
+  Theorem 1, for the conjugacy theorem phrased through the seven-dimensional representation.
+* W. T. Gan and G. Savin, *The local Langlands conjecture for G₂*, Forum Math. Pi 11 (2023), e28,
+  §3.4, for its use through `v`.
 -/
 
 public section
@@ -62,14 +61,16 @@ namespace TauCeti
 
 namespace Octonion
 
-variable {R : Type*} [CommRing R] {Γ : Type*} [Monoid Γ]
+variable {R : Type*} [CommRing R]
 
-/-! ### The seven-dimensional representation -/
+section Representation
 
-/-- **The seven-dimensional representation** of a homomorphism `ρ` into the automorphism group of
-`𝕆`: `Γ` acts on the imaginary octonions through `ρ` followed by
-`TauCeti.Octonion.restrictImaginary`. For `R = ℂ`, it is the composite `v ∘ ρ` of `ρ` with the
-standard representation `v` of `G₂(ℂ)`. -/
+variable {Γ : Type*} [Monoid Γ]
+
+/-- The representation `v ∘ ρ` of `Γ` on the imaginary octonions, for a homomorphism `ρ` into the
+octonion automorphism group: `γ` acts by the restriction of `ρ γ`
+(`TauCeti.Octonion.restrictImaginary`). Over `ℂ` it is the seven-dimensional representation of
+`G₂` composed with `ρ`. -/
 def imaginaryRep (ρ : Γ →* automorphismGroup R (Octonion R)) :
     Representation R Γ (imaginary R) :=
   LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp (restrictImaginary.comp ρ)
@@ -82,7 +83,7 @@ theorem coe_imaginaryRep_apply (ρ : Γ →* automorphismGroup R (Octonion R)) (
 
 /-- **`imaginaryRep ρ` is a faithful image of `ρ`**: `γ` acts trivially on the imaginary
 octonions exactly when `ρ γ` is the identity, since an automorphism of `𝕆` is determined by its
-restriction to the imaginary octonions. -/
+restriction to the imaginary octonions (`TauCeti.Octonion.restrictImaginary_injective`). -/
 theorem imaginaryRep_apply_eq_one_iff (ρ : Γ →* automorphismGroup R (Octonion R)) (γ : Γ) :
     imaginaryRep ρ γ = 1 ↔ ρ γ = 1 := by
   rw [← restrictImaginary_injective.eq_iff, map_one]
@@ -91,80 +92,64 @@ theorem imaginaryRep_apply_eq_one_iff (ρ : Γ →* automorphismGroup R (Octonio
   · simpa using congrArg Subtype.val (LinearMap.congr_fun h x)
   · simpa using congrArg Subtype.val (LinearEquiv.congr_fun h x)
 
-/-! ### Splitting off the trivial line -/
-
-section Splitting
-
 variable [Invertible (2 : R)]
 
-/-- **The octonion representation splits off the trivial line.** When `2` is invertible,
-`x ↦ (⅟2 * trace x, x - (⅟2 * trace x) • 1)` is an equivalence from `octonionRep ρ` to the product
-of the trivial representation on `R`, spanned by the unit, with the seven-dimensional
-representation `imaginaryRep ρ`. -/
-noncomputable def octonionRepEquivTrivialProd (ρ : Γ →* automorphismGroup R (Octonion R)) :
+/-- **The octonion representation is the trivial line plus the imaginary representation**: the
+splitting `TauCeti.Octonion.linearEquivProdImaginary` is an equivalence of `octonionRep ρ` with
+`1 ⊕ imaginaryRep ρ`, where `1` is the trivial representation of `Γ` on `R`. -/
+noncomputable def octonionRepEquivProd (ρ : Γ →* automorphismGroup R (Octonion R)) :
     (octonionRep ρ).Equiv ((Representation.trivial R Γ R).prod (imaginaryRep ρ)) :=
-  .mk (scalarImaginaryEquiv R) fun γ ↦ LinearMap.ext fun x ↦ by
+  .mk linearEquivProdImaginary fun γ => LinearMap.ext fun x => by
     refine Prod.ext ?_ (Subtype.ext ?_)
     · simp [trace_map_of_mem_automorphismGroup (ρ γ).property]
     · simp [trace_map_of_mem_automorphismGroup (ρ γ).property,
         map_one_of_mem_automorphismGroup (ρ γ).property]
 
-/-- The linear equivalence underlying `octonionRepEquivTrivialProd ρ` is the scalar/imaginary
-splitting `scalarImaginaryEquiv R`. -/
+/-- The equivalence `TauCeti.Octonion.octonionRepEquivProd` evaluates the splitting. -/
 @[simp]
-theorem toLinearEquiv_octonionRepEquivTrivialProd (ρ : Γ →* automorphismGroup R (Octonion R)) :
-    (octonionRepEquivTrivialProd ρ).toLinearEquiv = scalarImaginaryEquiv R := by
-  rw [octonionRepEquivTrivialProd, Representation.Equiv.toLinearEquiv_mk']
+theorem octonionRepEquivProd_apply (ρ : Γ →* automorphismGroup R (Octonion R))
+    (x : Octonion R) : octonionRepEquivProd ρ x = linearEquivProdImaginary x :=
+  (rfl)
 
-/-- The scalar component of `octonionRepEquivTrivialProd ρ x` is half the trace of `x`. -/
+/-- The linear equivalence underlying `TauCeti.Octonion.octonionRepEquivProd` is the splitting. -/
 @[simp]
-theorem octonionRepEquivTrivialProd_apply_fst (ρ : Γ →* automorphismGroup R (Octonion R))
-    (x : Octonion R) : (octonionRepEquivTrivialProd ρ x).1 = ⅟2 * trace x := by
-  rw [octonionRepEquivTrivialProd, Representation.Equiv.mk_apply, scalarImaginaryEquiv_apply_fst]
+theorem toLinearEquiv_octonionRepEquivProd (ρ : Γ →* automorphismGroup R (Octonion R)) :
+    (octonionRepEquivProd ρ).toLinearEquiv = linearEquivProdImaginary :=
+  (rfl)
 
-/-- The imaginary component of `octonionRepEquivTrivialProd ρ x` is `x` minus its scalar part. -/
+/-- The inverse of `TauCeti.Octonion.octonionRepEquivProd` reassembles `c • 1 + y`. -/
 @[simp]
-theorem coe_octonionRepEquivTrivialProd_apply_snd (ρ : Γ →* automorphismGroup R (Octonion R))
-    (x : Octonion R) :
-    ((octonionRepEquivTrivialProd ρ x).2 : Octonion R) = x - (⅟2 * trace x) • 1 := by
-  rw [octonionRepEquivTrivialProd, Representation.Equiv.mk_apply,
-    coe_scalarImaginaryEquiv_apply_snd]
+theorem octonionRepEquivProd_symm_apply (ρ : Γ →* automorphismGroup R (Octonion R))
+    (p : R × imaginary R) : (octonionRepEquivProd ρ).symm p = p.1 • (1 : Octonion R) + p.2 := by
+  rw [← Representation.Equiv.coe_symm, toLinearEquiv_octonionRepEquivProd,
+    linearEquivProdImaginary_symm_apply]
 
-/-- The inverse of `octonionRepEquivTrivialProd ρ` reassembles a scalar and an imaginary
-octonion. -/
-@[simp]
-theorem octonionRepEquivTrivialProd_symm_apply (ρ : Γ →* automorphismGroup R (Octonion R))
-    (p : R × imaginary R) : (octonionRepEquivTrivialProd ρ).symm p = p.1 • 1 + p.2 := by
-  rw [octonionRepEquivTrivialProd, Representation.Equiv.mk_symm, Representation.Equiv.mk_apply,
-    scalarImaginaryEquiv_symm_apply]
-
-end Splitting
-
-/-! ### Semisimplicity and equivalence -/
+end Representation
 
 section Field
 
-variable {K : Type*} [Field K] [Invertible (2 : K)]
+variable {K Γ : Type*} [Field K] [NeZero (2 : K)] [Monoid Γ]
 
-/-- **The octonion representation is semisimple exactly when the seven-dimensional one is**,
-over a field in which `2` is invertible: it is the sum of `imaginaryRep ρ` and a trivial line. -/
+/-- **The octonion representation is semisimple exactly when `v ∘ ρ` is.** Over a field in which
+`2 ≠ 0`, the representation of `Γ` on `𝕆` through `ρ` is completely reducible exactly when its
+representation on the imaginary octonions is. -/
 theorem isSemisimpleRepresentation_octonionRep_iff (ρ : Γ →* automorphismGroup K (Octonion K)) :
     (octonionRep ρ).IsSemisimpleRepresentation ↔ (imaginaryRep ρ).IsSemisimpleRepresentation := by
-  rw [(octonionRepEquivTrivialProd ρ).isSemisimpleRepresentation_iff,
-    Representation.isSemisimpleRepresentation_prod_iff]
-  exact and_iff_right inferInstance
+  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  rw [(octonionRepEquivProd ρ).isSemisimpleRepresentation_iff,
+    Representation.isSemisimpleRepresentation_prod_iff,
+    and_iff_right Representation.isSemisimpleRepresentation_trivial]
 
-/-- **Two octonion representations are equivalent exactly when their seven-dimensional
-representations are**, over a field in which `2` is invertible: both are sums of a trivial line
-and the seven-dimensional representation, and the trivial line cancels. -/
-theorem nonempty_equiv_octonionRep_iff (ρ ρ' : Γ →* automorphismGroup K (Octonion K)) :
+/-- **The octonion representations of `ρ` and `ρ'` are equivalent exactly when `v ∘ ρ` and
+`v ∘ ρ'` are.** Over a field in which `2 ≠ 0`, both octonion representations are the trivial line
+plus the representation on the imaginary octonions, and the trivial line cancels. -/
+theorem nonempty_octonionRep_equiv_iff (ρ ρ' : Γ →* automorphismGroup K (Octonion K)) :
     Nonempty ((octonionRep ρ).Equiv (octonionRep ρ')) ↔
       Nonempty ((imaginaryRep ρ).Equiv (imaginaryRep ρ')) := by
-  rw [← Representation.nonempty_equiv_trivial_prod_iff (ρ := imaginaryRep ρ)]
-  exact ⟨fun ⟨e⟩ ↦ ⟨((octonionRepEquivTrivialProd ρ).symm.trans e).trans
-      (octonionRepEquivTrivialProd ρ')⟩,
-    fun ⟨e⟩ ↦ ⟨((octonionRepEquivTrivialProd ρ).trans e).trans
-      (octonionRepEquivTrivialProd ρ').symm⟩⟩
+  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  refine Iff.trans ?_ (Representation.nonempty_prod_equiv_prod_iff (Representation.trivial K Γ K))
+  exact ⟨fun ⟨e⟩ => ⟨(octonionRepEquivProd ρ).symm.trans (e.trans (octonionRepEquivProd ρ'))⟩,
+    fun ⟨e⟩ => ⟨(octonionRepEquivProd ρ).trans (e.trans (octonionRepEquivProd ρ').symm)⟩⟩
 
 end Field
 

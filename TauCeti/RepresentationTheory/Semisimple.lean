@@ -11,8 +11,7 @@ public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RingTheory.Semisimple.Multiplicity
 public import TauCeti.RingTheory.Semisimple.Trace.Basic
--- Non-public: used only inside proofs.
-import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
+-- Non-public: used only inside the proofs about the image of `k[G]`.
 import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.SimpleModule.Subalgebra
 
@@ -125,18 +124,16 @@ instance isSemisimpleRepresentation_prod (ρ : Representation k G V) (σ : Repre
   exact (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule _).mpr
     (IsSemisimpleModule.congr (ρ.prodAsModuleEquiv σ))
 
-/-- **A product of representations is semisimple exactly when both factors are**: each factor is
-a quotient of the product, by the projections `Representation.IntertwiningMap.fst` and
-`Representation.IntertwiningMap.snd`. -/
+/-- **A product representation is semisimple exactly when both factors are.** The factors are
+quotients of the product, through the two projections. -/
 theorem isSemisimpleRepresentation_prod_iff (ρ : Representation k G V)
-    (σ : Representation k G W) :
-    (ρ.prod σ).IsSemisimpleRepresentation ↔
+    (σ : Representation k G W) : (ρ.prod σ).IsSemisimpleRepresentation ↔
       ρ.IsSemisimpleRepresentation ∧ σ.IsSemisimpleRepresentation := by
-  refine ⟨fun _ ↦ ⟨?_, ?_⟩, fun ⟨_, _⟩ ↦ inferInstance⟩
-  · exact (IntertwiningMap.fst k ρ σ).isSemisimpleRepresentation_of_surjective
-      (IntertwiningMap.fst_surjective ρ σ)
-  · exact (IntertwiningMap.snd k ρ σ).isSemisimpleRepresentation_of_surjective
-      (IntertwiningMap.snd_surjective ρ σ)
+  refine ⟨fun h => ?_, fun ⟨_, _⟩ => inferInstance⟩
+  simp only [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule] at h ⊢
+  have := IsSemisimpleModule.congr (ρ.prodAsModuleEquiv σ).symm
+  exact ⟨.of_surjective (LinearMap.fst k[G] ρ.asModule σ.asModule) LinearMap.fst_surjective,
+    .of_surjective (LinearMap.snd k[G] ρ.asModule σ.asModule) LinearMap.snd_surjective⟩
 
 /-- **A representation whose image algebra is a semisimple ring is semisimple.** No finiteness is
 needed: `V` is a module over the image `A` of `k[G]` in `End_k(V)`, semisimple because `A` is, and

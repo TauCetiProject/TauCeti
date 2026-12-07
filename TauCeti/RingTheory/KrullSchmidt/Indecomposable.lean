@@ -44,8 +44,6 @@ local-endomorphism-ring theorem. Both are supplied here.
   is Noetherian and Artinian, together with
   `TauCeti.IsIndecomposableModule.isNilpotent_iff_not_isUnit`, which reads it as an identification
   of the non-units of the endomorphism ring with its nilpotents.
-* `TauCeti.IsSimpleModule.isLocalRing_end`: the endomorphism ring of a simple module is local,
-  with no finiteness hypothesis.
 * `TauCeti.isLocalRing_end_of_isIndecomposable`: the endomorphism ring of an indecomposable module
   of finite length is local.
 * `TauCeti.isIndecomposableModule_iff_isLocalRing_end`: for a module of finite length the converse
@@ -225,14 +223,6 @@ theorem IsSimpleModule.isIndecomposableModule [IsSimpleModule A M] :
   · refine Or.inr ?_
     have hdisj : Disjoint (⊤ : Submodule A M) P := hN ▸ hNP.disjoint
     simpa using hdisj
-
-/-- **The endomorphism ring of a simple module is local**: by Schur's lemma every nonzero
-endomorphism is invertible. -/
-instance IsSimpleModule.isLocalRing_end [IsSimpleModule A M] : IsLocalRing (Module.End A M) := by
-  refine IsLocalRing.of_isUnit_or_isUnit_one_sub_self fun f ↦ ?_
-  obtain rfl | hf := eq_or_ne f 0
-  · simp
-  · exact .inl ((Module.End.isUnit_iff f).mpr (LinearMap.bijective_of_ne_zero hf))
 
 /-- An indecomposable semisimple module is simple. -/
 theorem IsIndecomposableModule.isSimpleModule [IsSemisimpleModule A M]

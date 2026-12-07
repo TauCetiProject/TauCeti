@@ -280,40 +280,6 @@ variable {q : Puncture}
 
 /-! ### The end of one solution -/
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- **The end of a Floer solution with a cylindrical end solves the Floer equation of a
-half-cylinder.** Let `K` be equal to `H_q(t) dt` beyond `T₀` on the end `q` of `S = ℂ ∖ {0, 1}`,
-and let `u` be a `C¹` solution on `S` of the Floer equation of `K` for structures `J` which on the
-end `q` beyond `T₀` are structures `J_q(t)` in the positive end chart `φ'_q`. Then its reading
-`u ∘ φ'_q` solves the Floer equation of the cylindrical datum `H'_q(t) dt`, for the end Hamiltonian
-`H'_q` in the positive end chart, and the structures `J_q(t)` beyond the height `max T₀ 2`. -/
-private theorem floer_comp_positiveEndChart {K : ℂ → M → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
-    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq t x) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
-    (hfl : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-        (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
-    (z : ℝ × ℝ) (hz : max T₀ 2 ≤ z.1) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq z.2 (u (positiveEndChart q z)))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-        (u ∘ positiveEndChart q) z).toLinearMap := by
-  have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H q t) :=
-    (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
-  have hS : positiveEndChart q z ∈ thricePuncturedSphereReal :=
-    positiveEndChart_mem_thricePuncturedSphereReal (by linarith [le_max_right T₀ 2])
-  have hJz : J (positiveEndChart q z) = Jq z.2 := funext fun x ↦
-    hJe z.1 z.2 x ((le_max_left T₀ 2).trans hz)
-  have h := isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart hKH hH hHd
-    ((le_max_left T₀ 2).trans hz)
-    ((hu.contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).mdifferentiableAt
-      one_ne_zero) (hfl _ hS)
-  rwa [hJz] at h
-
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The energy of an end of a Floer solution with a cylindrical end.** Let `K` be equal to
 `H_q(t) dt` beyond `T₀` on the end `q` of `S = ℂ ∖ {0, 1}`, and let `u` be a `C¹` solution on `S`
@@ -357,7 +323,8 @@ private theorem integrableOn_and_setIntegral_le_comp_positiveEndChart (hω : ω.
       0 ≤ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
         (u ∘ positiveEndChart q) z :=
     floerEnergyDensity_nonneg hω (hJqt _ _)
-      (floer_comp_positiveEndChart hKH hH hHs hJe hu hfl z hz.1.le)
+      (isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_of_max_le hKH hH hHs hJe hu hfl z
+        hz.1.le)
   -- The vector fields of the data `0` and `H_q(t) dt` are continuous.
   have hX₀ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (0 + 1)
       (uncurry fun (_ : ℝ × ℝ) (_ : M) ↦ (0 : ℝ)) := contMDiff_const
@@ -420,12 +387,9 @@ private theorem halfCylinder_comp_positiveEndChart (hω : ω.IsNondegenerate)
   have hu1 : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal := hu.of_le (by norm_num)
   obtain ⟨hint, hle⟩ := integrableOn_and_setIntegral_le_comp_positiveEndChart hω hKH hH hHs hJqt
     hJe hu1 hfl hE0 hE
-  refine ⟨?_, fun s t ↦ ?_, fun z hz ↦ ?_, hint, hle⟩
-  · -- The points of positive height lie in `S`, where `u` is smooth.
-    exact hu.comp (contDiff_positiveEndChart q _).contMDiff.contMDiffOn fun z hz ↦
-      positiveEndChart_mem_thricePuncturedSphereReal hz.1
-  · simp only [comp_apply, positiveEndChart_add_one]
-  · exact floer_comp_positiveEndChart hKH hH hHs hJe hu1 hfl z (by linarith [le_max_right T₀ 2])
+  obtain ⟨hr, hper, hfl'⟩ := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart
+    hKH hH hHs hJe (by norm_num) hu hfl
+  exact ⟨hr, fun s t ↦ hper s t, fun z hz ↦ hfl' z (by linarith), hint, hle⟩
 
 /-! ### Breaking along the ends -/
 
