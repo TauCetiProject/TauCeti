@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 public import TauCeti.RepresentationTheory.Smooth.Dual.Functor
 public import TauCeti.RepresentationTheory.Smooth.Exact
-public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 
 /-!
 # Exactness of the smooth dual
@@ -40,30 +40,6 @@ variable {k V W : Type*} [Field k] [AddCommGroup V] [Module k V]
   [IsSmooth ρ] [IsSmooth σ]
 
 omit [IsSmooth ρ] in
-/-- Over a field, an injective intertwining map into a smooth representation induces a
-surjection on the smooth duals fixed by the prescribed compact open subgroup. Only that subgroup
-must have invertible pro-order. -/
-theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_of_injective
-    (f : IntertwiningMap ρ σ)
-    (hf : Function.Injective f) (U : OpenSubgroup G) [CompactSpace U]
-    (hU : TauCeti.HasUnitProOrder k U) :
-    Function.Surjective ((f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap
-      (V := σ.dual.smoothVectors.toSubmodule) (W := ρ.dual.smoothVectors.toSubmodule)) := by
-  intro lU
-  have : IsSmooth ρ := IsSmooth.of_injective f hf
-  let fU := (f.res U.toSubgroup.subtype).invariantsMap
-  have hfU : Function.Injective fU :=
-    (f.res U.toSubgroup.subtype).invariantsMap_injective (by
-      simpa only [IntertwiningMap.coe_res] using hf)
-  obtain ⟨m, hm⟩ := LinearMap.dualMap_surjective_of_injective hfU
-    (ρ.smoothDualInvariantsEquiv U hU lU)
-  let mU := (σ.smoothDualInvariantsEquiv U hU).symm m
-  refine ⟨mU, ?_⟩
-  apply (ρ.smoothDualInvariantsEquiv U hU).injective
-  rw [f.smoothDualInvariantsEquiv_invariantsMap_smoothDualMap (U := U) (hU := hU)]
-  simpa [mU, fU] using hm
-
-omit [IsSmooth ρ] in
 /-- The smooth transpose of an injective intertwining map into a smooth representation is
 surjective when compact open subgroups of invertible pro-order form a neighbourhood basis. -/
 theorem IntertwiningMap.smoothDualMap_surjective_of_injective (f : IntertwiningMap ρ σ)
@@ -77,19 +53,6 @@ theorem IntertwiningMap.smoothDualMap_surjective_of_injective (f : IntertwiningM
     ⟨l, mem_invariants_comp_subtype_iff.mpr hfix⟩
   refine ⟨m.val, ?_⟩
   simpa only [coe_invariantsMap_apply, IntertwiningMap.coe_res] using congrArg Subtype.val hm
-
-variable {X : Type*} [AddCommGroup X] [Module k X] {τ : Representation k G X}
-
-omit [IsSmooth ρ] in
-/-- A short exact sequence over a field with smooth middle representation dualizes to a short
-exact sequence when compact open subgroups of invertible pro-order form a neighbourhood basis. -/
-theorem IntertwiningMap.smoothDualMap_shortExact (f : IntertwiningMap ρ σ)
-    (g : IntertwiningMap σ τ) (hf : Function.Injective f) (hfg : Function.Exact f g)
-    (hg : Function.Surjective g) (hG : TauCeti.HasCofinalUnitProOrder k G) :
-    Function.Injective g.smoothDualMap ∧ Function.Exact g.smoothDualMap f.smoothDualMap ∧
-      Function.Surjective f.smoothDualMap := by
-  exact ⟨g.smoothDualMap_injective_of_surjective hg, f.smoothDualMap_exact g hfg hg,
-    f.smoothDualMap_surjective_of_injective hf hG⟩
 
 end Field
 
@@ -110,14 +73,28 @@ theorem shortExact_map_smoothDualFunctor (hG : HasCofinalUnitProOrder k G)
     {S : ShortComplex (SmoothRep.{max u w} k G)} (hS : S.ShortExact) :
     (S.map (smoothDualFunctor k G)).ShortExact := by
   apply (ShortComplex.shortExact_iff_unop _).mpr
-  obtain ⟨hi, he, hs⟩ := S.f.hom.hom.smoothDualMap_shortExact S.g.hom.hom
-    ((mono_iff_injective S.f).mp hS.mono_f) ((exact_iff_function_exact S).mp hS.exact)
-    ((epi_iff_surjective S.g).mp hS.epi_g) hG
+  have hf : ((S.map (smoothDualFunctor k G)).unop.f).hom.hom =
+      S.g.hom.hom.smoothDualMap := (rfl)
+  have hg : ((S.map (smoothDualFunctor k G)).unop.g).hom.hom =
+      S.f.hom.hom.smoothDualMap := (rfl)
   refine { exact := (exact_iff_function_exact _).mpr ?_,
            mono_f := (mono_iff_injective _).mpr ?_,
            epi_g := (epi_iff_surjective _).mpr ?_ }
-  · exact he
-  · exact hi
-  · exact hs
+  · rw [hf, hg]
+    exact S.f.hom.hom.smoothDualMap_exact S.g.hom.hom
+      ((exact_iff_function_exact S).mp hS.exact) ((epi_iff_surjective S.g).mp hS.epi_g)
+  · rw [hf]
+    exact S.g.hom.hom.smoothDualMap_injective_of_surjective
+      ((epi_iff_surjective S.g).mp hS.epi_g)
+  · rw [hg]
+    exact S.f.hom.hom.smoothDualMap_surjective_of_injective
+      ((mono_iff_injective S.f).mp hS.mono_f) hG
+
+/-- The smooth dual preserves homology when compact open subgroups of invertible pro-order
+are cofinal. This supplies the standard exact-functor interface. -/
+theorem preservesHomology_smoothDualFunctor (hG : HasCofinalUnitProOrder k G) :
+    (smoothDualFunctor.{w} k G).PreservesHomology :=
+  ((Functor.exact_tfae (smoothDualFunctor.{w} k G)).out 1 3).mp
+    (fun _ hS ↦ shortExact_map_smoothDualFunctor hG hS)
 
 end TauCeti.SmoothRep

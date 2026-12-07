@@ -24,23 +24,6 @@ open Module
 
 namespace Representation
 
-section Restriction
-
-variable {A G V W : Type*} [CommRing A] [Group G] [AddCommGroup V] [Module A V]
-  [AddCommGroup W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
-
-/-- Restricting a pulled-back functional to fixed vectors is precomposition by the map on
-fixed vectors. This holds for every subgroup, without smoothness or averaging hypotheses. -/
-theorem IntertwiningMap.dualRestrict_invariantsMap (f : IntertwiningMap ρ σ)
-    (U : Subgroup G) (l : Dual A W) :
-    (invariants (ρ.comp U.subtype)).dualRestrict (f.dualMap l) =
-      (f.res U.subtype).invariantsMap.dualMap
-        ((invariants (σ.comp U.subtype)).dualRestrict l) := by
-  ext v
-  simp
-
-end Restriction
-
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup V] [Module A V] (ρ : Representation A G V) [IsSmooth ρ]
 
@@ -143,12 +126,54 @@ theorem IntertwiningMap.smoothDualInvariantsEquiv_invariantsMap_smoothDualMap
       simp
     _ = (f.res U.toSubgroup.subtype).invariantsMap.dualMap
         ((invariants (σ.comp U.toSubgroup.subtype)).dualRestrict l.val.val) :=
-      f.dualRestrict_invariantsMap U.toSubgroup l.val.val
+      by
+        simpa only [IntertwiningMap.toLinearMap_dualMap, IntertwiningMap.coe_toLinearMap,
+          IntertwiningMap.coe_res] using
+          (f.res U.toSubgroup.subtype).dualRestrict_dualMap_invariants l.val.val
     _ = _ := by
       ext v
       simp
 
 
 end Invariants
+
+section Field
+
+variable {k G V W : Type*} [Field k] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [AddCommGroup V] [Module k V]
+  [AddCommGroup W] [Module k W] {ρ : Representation k G V} {σ : Representation k G W}
+  [IsSmooth ρ] [IsSmooth σ]
+
+/-- Fixed smooth functionals lift at a compact open subgroup of invertible pro-order whenever
+the map on that subgroup's fixed vectors is injective. -/
+theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_of_invariantsMap_injective
+    (f : IntertwiningMap ρ σ) (U : OpenSubgroup G) [CompactSpace U]
+    (hU : TauCeti.HasUnitProOrder k U)
+    (hfU : Function.Injective (f.res U.toSubgroup.subtype).invariantsMap) :
+    Function.Surjective ((f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap
+      (V := σ.dual.smoothVectors.toSubmodule) (W := ρ.dual.smoothVectors.toSubmodule)) := by
+  intro lU
+  obtain ⟨m, hm⟩ := LinearMap.dualMap_surjective_of_injective hfU
+    (ρ.smoothDualInvariantsEquiv U hU lU)
+  let mU := (σ.smoothDualInvariantsEquiv U hU).symm m
+  refine ⟨mU, ?_⟩
+  apply (ρ.smoothDualInvariantsEquiv U hU).injective
+  rw [f.smoothDualInvariantsEquiv_invariantsMap_smoothDualMap (U := U) (hU := hU)]
+  simpa [mU] using hm
+
+omit [IsSmooth ρ] in
+/-- An injective map into a smooth representation lifts fixed smooth functionals at the
+prescribed compact open subgroup of invertible pro-order. -/
+theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_of_injective
+    (f : IntertwiningMap ρ σ) (hf : Function.Injective f) (U : OpenSubgroup G) [CompactSpace U]
+    (hU : TauCeti.HasUnitProOrder k U) :
+    Function.Surjective ((f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap
+      (V := σ.dual.smoothVectors.toSubmodule) (W := ρ.dual.smoothVectors.toSubmodule)) := by
+  have : IsSmooth ρ := IsSmooth.of_injective f hf
+  exact f.smoothDualMap_invariantsMap_surjective_of_invariantsMap_injective U hU
+    ((f.res U.toSubgroup.subtype).invariantsMap_injective (by
+      simpa only [IntertwiningMap.coe_res] using hf))
+
+end Field
 
 end Representation

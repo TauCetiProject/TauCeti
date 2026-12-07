@@ -8,16 +8,14 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 import TauCeti.LinearAlgebra.Dual.DoubleDual
-import TauCeti.RepresentationTheory.Dual
 
 /-!
-# Fixed vectors of the smooth dual and smooth biduality
+# Smooth biduality
 
-For a smooth representation and a compact open subgroup `U` of invertible pro-order,
-restriction identifies the `U`-fixed smooth functionals with the algebraic dual of `Vᵁ`.
-The inverse extends a functional by precomposing with the averaging projector. Applying this
-identification twice turns smooth bidual evaluation on `U`-fixed vectors into ordinary bidual
-evaluation on `Vᵁ`.
+The fixed-space comparison supplied by `Smooth.Dual.Invariants` identifies the `U`-fixed
+smooth functionals with the algebraic dual of `Vᵁ`, for a compact open subgroup `U` of
+invertible pro-order. Applying that comparison twice turns smooth bidual evaluation on
+`U`-fixed vectors into ordinary bidual evaluation on `Vᵁ`.
 
 When such subgroups form a neighbourhood basis, the smooth dual separates points of a
 representation on a projective module. Over a field, evaluation into the smooth bidual is

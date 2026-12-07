@@ -88,6 +88,14 @@ instance additive_smoothDualFunctor : (smoothDualFunctor.{w} A G).Additive where
     ext v l
     simp [hadd, Rep.add_hom]
 
+/-- The smooth transpose preserves scalar multiplication of intertwining maps. -/
+instance linear_smoothDualFunctor : (smoothDualFunctor.{w} A G).Linear A where
+  map_smul f r := by
+    have h : (r • f).hom = r • f.hom := (ι A G).map_smul r f
+    apply Quiver.Hom.unop_inj
+    ext v l
+    simp [h, Rep.smul_hom]
+
 variable (A G) in
 /-- **The smooth dual is adjoint to its opposite**: `Hom_G(V, W^∨) ≃ Hom_G(W, V^∨)` naturally in
 `V` and `W` (`Representation.smoothDualHomEquiv`), both sides being the `G`-invariant bilinear

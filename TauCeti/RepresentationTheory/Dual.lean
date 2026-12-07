@@ -207,6 +207,22 @@ theorem apply_of_mem_invariants_dual {ρ : Representation k G V} {ψ : Module.Du
 
 end Group
 
+section Restriction
+
+variable {A G V W : Type*} [CommRing A] [Group G] [AddCommGroup V] [Module A V]
+  [AddCommGroup W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
+
+/-- Restricting a pulled-back functional to fixed vectors is precomposition by the induced
+map on fixed vectors. No topology, smoothness or averaging is required. -/
+theorem _root_.Representation.IntertwiningMap.dualRestrict_dualMap_invariants
+    (f : IntertwiningMap ρ σ) (l : Module.Dual A W) :
+    ρ.invariants.dualRestrict (f.toLinearMap.dualMap l) =
+      f.invariantsMap.dualMap (σ.invariants.dualRestrict l) := by
+  ext v
+  simp
+
+end Restriction
+
 /-! ### Counting the invariants of a dual -/
 
 section Averaging
