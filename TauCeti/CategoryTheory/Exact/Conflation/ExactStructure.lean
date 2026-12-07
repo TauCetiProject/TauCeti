@@ -380,7 +380,7 @@ theorem not_balanced_conflationCategory {X : C} (hX : ¬ IsZero X) :
   intro _
   let φ : (⟨.mk (0 : 0 ⟶ X) (𝟙 X) (by simp), E.conflation_zero_id X⟩ : E.ConflationCategory) ⟶
       ⟨.mk (𝟙 X) (0 : X ⟶ 0) (by simp), E.conflation_id_zero X⟩ :=
-    ObjectProperty.homMk (ShortComplex.homMk 0 (𝟙 X) 0 (by simp) (by simp))
+    homMk 0 (𝟙 X) 0
   -- A morphism `ψ` with `ψ ≫ φ = 0` vanishes in the middle, hence on the quotient, whose map from
   -- the middle is an epimorphism; dually for `φ ≫ χ = 0`.
   have : Mono φ := Preadditive.mono_of_cancel_zero _ fun {U} ψ hψ => by

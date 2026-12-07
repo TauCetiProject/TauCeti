@@ -75,12 +75,12 @@ variable [EssentiallySmall.{w} C]
 of conflations, so its class is the sum of their classes. -/
 private lemma of_eq_add_of_idZero_zeroId (S : E.ConflationCategory) :
     (of S : ExactK0 E.conflationCategory) = of (idZero E S.obj.X₁) + of (zeroId E S.obj.X₃) :=
-  of_eq_add_of_conflation
-    (i := ObjectProperty.homMk (ShortComplex.homMk (𝟙 _) S.obj.f 0 (by simp) (by simp)))
-    (p := ObjectProperty.homMk (ShortComplex.homMk 0 S.obj.g (𝟙 _) (by simp) (by simp)))
-    (by ext; simp)
+  of_eq_add_of_conflation (i := ConflationClass.ConflationCategory.homMk (𝟙 _) S.obj.f 0)
+    (p := ConflationClass.ConflationCategory.homMk 0 S.obj.g (𝟙 _)) (by ext; simp)
     ((conflationCategory_conflation_iff _).2
-      ⟨E.conflation_id_zero _, S.property, E.conflation_zero_id _⟩)
+      ⟨E.conflation_mk_of_eq (E.conflation_id_zero _) (by simp) (by simp),
+        E.conflation_mk_of_eq S.property (by simp) (by simp),
+        E.conflation_mk_of_eq (E.conflation_zero_id _) (by simp) (by simp)⟩)
 
 /-- **Conflations have split classes.** In the exact Grothendieck group of conflations, a
 conflation `X ⟶ Y ⟶ Z` has the same class as the split sequence `X ⟶ X ⊞ Z ⟶ Z`. -/
