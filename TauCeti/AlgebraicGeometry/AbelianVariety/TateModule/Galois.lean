@@ -33,19 +33,18 @@ universe u
 
 variable {K : Type u} [Field K] {A B : AbelianVariety K}
 
-/-- The additive map on geometric points induced by a Galois element, as group-valued
-Yoneda precomposition. -/
+/-- The additive map on geometric points induced by a Galois element. -/
 private noncomputable def geometricPointsGaloisMap (A : AbelianVariety K)
     (σ : AbsoluteGaloisGroup K) : A.geometricPoints →+ A.geometricPoints :=
-  ((yonedaGrpObj A.toOver).map
-    ((algSpec (.of K)).map (CommAlgCat.ofHom σ.toAlgHom).op).op).hom.toAdditive
+  (MulDistribMulAction.toMonoidHom
+    (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K (SeparableClosure K)))) ⟶ A.toOver)
+    σ).toAdditive
 
 private lemma geometricPointsGaloisMap_apply
     (σ : AbsoluteGaloisGroup K) (x : A.geometricPoints) :
-    (geometricPointsGaloisMap A σ x).toMul = σ • x.toMul := by
-  rw [Over.pointGaloisAction_smul, geometricPointsGaloisMap]
-  simp only [yonedaGrpObj]
-  rfl
+    geometricPointsGaloisMap A σ x = Additive.ofMul (σ • x.toMul) := by
+  simp only [geometricPointsGaloisMap, MonoidHom.coe_toAdditive, Function.comp_apply,
+    MulDistribMulAction.toMonoidHom_apply]
 
 variable (A) (ℓ : ℕ) [Fact ℓ.Prime]
 
@@ -56,11 +55,11 @@ noncomputable def tateModuleGaloisRepresentation :
   map_one' := LinearMap.ext fun x ↦ TateModule.ext fun n ↦ Subtype.ext <| by
     apply Additive.toMul.injective
     simp only [TateModule.mapLinearMap_apply, TateModule.proj_map, TateModule.levelMap_apply,
-      geometricPointsGaloisMap_apply, one_smul, one_apply_eq_self]
+      geometricPointsGaloisMap_apply, toMul_ofMul, one_smul, one_apply_eq_self]
   map_mul' σ τ := LinearMap.ext fun x ↦ TateModule.ext fun n ↦ Subtype.ext <| by
     apply Additive.toMul.injective
     simp only [TateModule.mapLinearMap_apply, TateModule.proj_map, TateModule.levelMap_apply,
-      mul_apply_eq_comp, geometricPointsGaloisMap_apply, mul_smul]
+      mul_apply_eq_comp, geometricPointsGaloisMap_apply, toMul_ofMul, mul_smul]
 
 variable {A}
 
@@ -72,7 +71,7 @@ theorem coe_proj_tateModuleGaloisRepresentation
       σ • (TateModule.proj n x : A.geometricPoints).toMul := by
   simp only [tateModuleGaloisRepresentation, MonoidHom.coe_mk, OneHom.coe_mk,
     TateModule.mapLinearMap_apply, TateModule.proj_map, TateModule.levelMap_apply,
-    geometricPointsGaloisMap_apply]
+    geometricPointsGaloisMap_apply, toMul_ofMul]
 
 /-- The Galois action on the Tate module is jointly continuous. -/
 theorem continuous_tateModuleGaloisRepresentation_apply (A : AbelianVariety K) :
@@ -80,12 +79,7 @@ theorem continuous_tateModuleGaloisRepresentation_apply (A : AbelianVariety K) :
       A.tateModuleGaloisRepresentation ℓ q.1 q.2 := by
   refine (TateModule.continuous_map_apply (p := ℓ) (f := geometricPointsGaloisMap A) ?_).congr ?_
   · intro n x
-    have h (σ : AbsoluteGaloisGroup K) :
-        geometricPointsGaloisMap A σ x =
-          Additive.ofMul (σ • (x : A.geometricPoints).toMul) := by
-      rw [← geometricPointsGaloisMap_apply (A := A) σ (x : A.geometricPoints)]
-      rfl
-    simp_rw [h]
+    simp_rw [geometricPointsGaloisMap_apply]
     exact (Over.isLocallyConstant_pointGaloisAction A.toOver
       (x : A.geometricPoints).toMul).comp Additive.ofMul
   · intro q

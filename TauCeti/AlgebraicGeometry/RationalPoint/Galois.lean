@@ -72,6 +72,16 @@ theorem pointGaloisAction_smul_left (σ : L ≃ₐ[K] L)
     (σ • x).left = Spec.map (CommRingCat.ofHom (σ : L →+* L)) ≫ x.left :=
   (rfl)
 
+open scoped MonObj in
+/-- For a monoid object over `K`, the Galois action on `L`-valued points is by monoid
+homomorphisms, since precomposition preserves the pointwise product. -/
+noncomputable scoped instance pointGaloisMulDistribMulAction [MonObj X] :
+    MulDistribMulAction (L ≃ₐ[K] L) (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X)
+    where
+  __ := pointGaloisAction X
+  smul_mul _ := MonObj.comp_mul _
+  smul_one _ := MonObj.comp_one _
+
 /-- The Galois orbit of a point of a locally finite type scheme over a field is locally
 constant for the Krull topology if the point takes values in an algebraic extension. -/
 theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]

@@ -57,8 +57,8 @@ noncomputable def tateMap (f : A ⟶ B) :
 theorem coe_proj_tateMap (f : A ⟶ B) (x : A.tateModule ℓ) (n : ℕ) :
     (TateModule.proj n (tateMap ℓ f x) : B.geometricPoints).toMul =
       (TateModule.proj n x : A.geometricPoints).toMul ≫ Hom.toOverHom f := by
-  simp only [tateMap, TateModule.mapLinearMap_apply, TateModule.proj_map, TateModule.levelMap_apply]
-  rfl
+  simp only [tateMap, TateModule.mapLinearMap_apply, TateModule.proj_map, TateModule.levelMap_apply,
+    MonoidHom.coe_toAdditive, Function.comp_apply, IsMonHom.monoidHom_apply, toMul_ofMul]
 
 /-- The map on Tate modules is continuous for the inverse-limit topology. -/
 theorem continuous_tateMap (f : A ⟶ B) :
@@ -107,5 +107,51 @@ theorem tateMap_one :
     tateMap ℓ (1 : A ⟶ B) = 0 := by
   apply add_left_cancel (a := tateMap ℓ (1 : A ⟶ B))
   simpa only [one_mul, add_zero] using (tateMap_mul ℓ (1 : A ⟶ B) 1).symm
+
+open scoped Hom in
+/-- The Tate maps as an additive homomorphism out of the group of homomorphisms, written
+additively. -/
+noncomputable def tateMapAddMonoidHom :
+    Additive (A ⟶ B) →+ (A.tateModule ℓ →ₗ[ℤ_[ℓ]] B.tateModule ℓ) :=
+  AddMonoidHom.mk' (fun f ↦ tateMap ℓ f.toMul) fun f g ↦ tateMap_mul ℓ f.toMul g.toMul
+
+open scoped Hom in
+/-- The bundled additive homomorphism evaluates to the Tate map of the homomorphism. -/
+@[simp]
+theorem tateMapAddMonoidHom_apply (f : Additive (A ⟶ B)) :
+    tateMapAddMonoidHom ℓ f = tateMap ℓ f.toMul := by
+  simp only [tateMapAddMonoidHom, AddMonoidHom.mk'_apply]
+
+open scoped Hom in
+/-- The inverse homomorphism induces the negated Tate map. -/
+@[simp]
+theorem tateMap_inv (f : A ⟶ B) :
+    tateMap ℓ f⁻¹ = -tateMap ℓ f := by
+  simpa only [tateMapAddMonoidHom_apply, toMul_neg, toMul_ofMul] using
+    map_neg (tateMapAddMonoidHom (A := A) (B := B) ℓ) (Additive.ofMul f)
+
+open scoped Hom in
+/-- The quotient of homomorphisms induces the difference of Tate maps. -/
+@[simp]
+theorem tateMap_div (f g : A ⟶ B) :
+    tateMap ℓ (f / g) = tateMap ℓ f - tateMap ℓ g := by
+  simpa only [tateMapAddMonoidHom_apply, toMul_sub, toMul_ofMul] using
+    map_sub (tateMapAddMonoidHom (A := A) (B := B) ℓ) (Additive.ofMul f) (Additive.ofMul g)
+
+open scoped Hom in
+/-- A natural power of a homomorphism induces the corresponding multiple of its Tate map. -/
+@[simp]
+theorem tateMap_pow (f : A ⟶ B) (m : ℕ) :
+    tateMap ℓ (f ^ m) = m • tateMap ℓ f := by
+  simpa only [tateMapAddMonoidHom_apply, toMul_nsmul, toMul_ofMul] using
+    map_nsmul (tateMapAddMonoidHom (A := A) (B := B) ℓ) m (Additive.ofMul f)
+
+open scoped Hom in
+/-- An integer power of a homomorphism induces the corresponding multiple of its Tate map. -/
+@[simp]
+theorem tateMap_zpow (f : A ⟶ B) (m : ℤ) :
+    tateMap ℓ (f ^ m) = m • tateMap ℓ f := by
+  simpa only [tateMapAddMonoidHom_apply, toMul_zsmul, toMul_ofMul] using
+    map_zsmul (tateMapAddMonoidHom (A := A) (B := B) ℓ) m (Additive.ofMul f)
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
