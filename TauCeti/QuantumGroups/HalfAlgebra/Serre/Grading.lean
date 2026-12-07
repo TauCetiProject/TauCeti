@@ -45,6 +45,8 @@ sending `θᵢ` to its own summand of `⨁ ν, halfSerreGradedPiece D q ν` is w
 * `TauCeti.halfSerreGradedPiece_single`: the piece of degree `αᵢ` is `K · θᵢ`.
 * `TauCeti.halfSerreScale_of_mem_gradedPiece`: diagonal scaling acts on each piece by the monomial
   of its multidegree.
+* `TauCeti.proj_halfSerreScale`: diagonal scaling multiplies each homogeneous component by the
+  monomial of its multidegree.
 * `TauCeti.halfSerreScale_cartanBraiding_of_mem_gradedPiece`: for `qᵢ ≠ 0`, simple-root scaling
   acts by the power of `qᵢ` given by the simple coroot pairing.
 
@@ -105,38 +107,6 @@ theorem halfSerreGradedPiece_single (i : I) :
     halfSerreGradedPiece D q (Finsupp.single i 1) = K ∙ halfSerreGenerator D q i :=
   GradedAlgebra.wordSpan_single_one K _ i
 
-/-- Diagonal scaling acts on the piece of degree `ν` by the monomial with exponents `ν`. -/
-theorem halfSerreScale_of_mem_gradedPiece (c : I → K) {ν : I →₀ ℕ} {x : HalfSerre D q}
-    (hx : x ∈ halfSerreGradedPiece D q ν) :
-    halfSerreScale D q c x = (ν.prod fun j n => c j ^ n) • x := by
-  induction hx using GradedAlgebra.wordSpan_induction with
-  | word l hdegree =>
-    subst ν
-    induction l with
-    | nil => simp
-    | cons j l ih =>
-      simp only [List.map_cons, List.prod_cons, List.sum_cons, map_mul, halfSerreScale_generator,
-        Finsupp.prod_add_index' (fun j => pow_zero (c j)) (fun j => pow_add (c j)),
-        ih, smul_mul_smul_comm]
-      rw [Finsupp.prod_single_index] <;> simp
-  | zero => simp
-  | add x y _ _ ihx ihy => simp [ihx, ihy, smul_add]
-  | smul a x _ ih => rw [map_smul, ih, smul_comm]
-
-/-- The simple-root scaling on degree `ν` is the power of `qᵢ` given by the pairing of `ν`
-with the simple coroot `hᵢ`. -/
-theorem halfSerreScale_cartanBraiding_of_mem_gradedPiece (i : I)
-    (ht : q ^ D.symmetrizer i ≠ 0) {ν : I →₀ ℕ} {x : HalfSerre D q}
-    (hx : x ∈ halfSerreGradedPiece D q ν) :
-    halfSerreScale D q (cartanBraiding D q i) x =
-      (q ^ D.symmetrizer i) ^ (Finsupp.weight (D.cartan i) ν) • x := by
-  rw [halfSerreScale_of_mem_gradedPiece D q _ hx]
-  congr 1
-  simp only [Finsupp.prod, Finsupp.weight_apply, Finsupp.sum, cartanBraiding_apply, nsmul_eq_mul]
-  rw [← Finset.prod_zpow_eq_zpow_sum_of_isUnit ν.support ht.isUnit]
-  refine Finset.prod_congr rfl fun j _ => ?_
-  rw [← zpow_natCast ((q ^ D.symmetrizer i) ^ D.cartan i j) (ν j), ← zpow_mul, mul_comm]
-
 /-! ### The pieces form a direct sum -/
 
 section DirectSum
@@ -171,5 +141,53 @@ instance : GradedAlgebra (halfSerreGradedPiece D q) :=
   (isInternal_halfSerreGradedPiece D q).gradedAlgebra
 
 end DirectSum
+
+/-! ### Diagonal scaling -/
+
+private theorem exists_rescale_eq_halfSerreScale [DecidableEq I] (c : I → K) :
+    ∃ χ : AddChar (I →₀ ℕ) K, (∀ ν, χ ν = ν.prod fun j n => c j ^ n) ∧
+      (GradedAlgebra.rescale (halfSerreGradedPiece D q) χ).toAlgHom = halfSerreScale D q c := by
+  let χ : AddChar (I →₀ ℕ) K :=
+    { toFun := fun ν => ν.prod fun j n => c j ^ n
+      map_zero_eq_one' := Finsupp.prod_zero_index
+      map_add_eq_mul' _ _ :=
+        Finsupp.prod_add_index' (fun j => pow_zero (c j)) (fun j => pow_add (c j)) }
+  refine ⟨χ, fun _ => rfl, ?_⟩
+  apply halfSerre_algHom_ext
+  intro i
+  simpa [χ] using
+    GradedAlgebra.rescale_of_mem (halfSerreGradedPiece D q) χ
+      (halfSerreGenerator_mem_halfSerreGradedPiece D q i)
+
+/-- Diagonal scaling acts on the piece of degree `ν` by the monomial with exponents `ν`. -/
+theorem halfSerreScale_of_mem_gradedPiece (c : I → K) {ν : I →₀ ℕ} {x : HalfSerre D q}
+    (hx : x ∈ halfSerreGradedPiece D q ν) :
+    halfSerreScale D q c x = (ν.prod fun j n => c j ^ n) • x := by
+  classical
+  obtain ⟨χ, hχ, hscale⟩ := exists_rescale_eq_halfSerreScale D q c
+  rw [← hscale, GradedAlgHom.coe_toAlgHom, GradedAlgebra.rescale_of_mem _ _ hx, hχ]
+
+/-- The degree-`ν` component of a diagonally scaled element is multiplied by the monomial
+with exponents `ν`. -/
+theorem proj_halfSerreScale [DecidableEq I] (c : I → K) (ν : I →₀ ℕ) (x : HalfSerre D q) :
+    GradedAlgebra.proj (halfSerreGradedPiece D q) ν (halfSerreScale D q c x) =
+      (ν.prod fun j n => c j ^ n) • GradedAlgebra.proj (halfSerreGradedPiece D q) ν x := by
+  obtain ⟨χ, hχ, hscale⟩ := exists_rescale_eq_halfSerreScale D q c
+  rw [← hscale, GradedAlgHom.coe_toAlgHom, _root_.GradedAlgebra.proj_apply,
+    _root_.GradedAlgebra.proj_apply, GradedAlgebra.decompose_rescale, Submodule.coe_smul, hχ]
+
+/-- The simple-root scaling on degree `ν` is the power of `qᵢ` given by the pairing of `ν`
+with the simple coroot `hᵢ`. -/
+theorem halfSerreScale_cartanBraiding_of_mem_gradedPiece (i : I)
+    (ht : q ^ D.symmetrizer i ≠ 0) {ν : I →₀ ℕ} {x : HalfSerre D q}
+    (hx : x ∈ halfSerreGradedPiece D q ν) :
+    halfSerreScale D q (cartanBraiding D q i) x =
+      (q ^ D.symmetrizer i) ^ (Finsupp.weight (D.cartan i) ν) • x := by
+  rw [halfSerreScale_of_mem_gradedPiece D q _ hx]
+  congr 1
+  simp only [Finsupp.prod, Finsupp.weight_apply, Finsupp.sum, cartanBraiding_apply, nsmul_eq_mul]
+  rw [← Finset.prod_zpow_eq_zpow_sum_of_isUnit ν.support ht.isUnit]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  rw [← zpow_natCast ((q ^ D.symmetrizer i) ^ D.cartan i j) (ν j), ← zpow_mul, mul_comm]
 
 end TauCeti

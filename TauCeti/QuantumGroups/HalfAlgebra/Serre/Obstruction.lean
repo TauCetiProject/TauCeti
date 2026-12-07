@@ -43,26 +43,17 @@ variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidabl
 local notation "H" => HalfSerre D q
 local notation "G" => halfSerreGradedPiece D q
 
-private theorem scale_update_of_mem (j : I) (t : K) {ν : I →₀ ℕ} {x : H} (hx : x ∈ G ν) :
-    halfSerreScale D q (Function.update 1 j t) x = t ^ ν j • x := by
-  rw [halfSerreScale_of_mem_gradedPiece D q _ hx, Finsupp.prod_eq_single j]
+private theorem prod_pow_update (j : I) (t : K) (ν : I →₀ ℕ) :
+    (ν.prod fun k n => Function.update (1 : I → K) j t k ^ n) = t ^ ν j := by
+  rw [Finsupp.prod_eq_single j]
   · simp
   · intro k _ hkj
     simp [Function.update_of_ne hkj]
   · simp
 
-private theorem proj_scale_update (j : I) (t : K) (μ : I →₀ ℕ) (x : H) :
-    GradedAlgebra.proj G μ (halfSerreScale D q (Function.update 1 j t) x) =
-      t ^ μ j • GradedAlgebra.proj G μ x := by
-  induction x using DirectSum.Decomposition.inductionOn G with
-  | zero => simp
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy, smul_add]
-  | @homogeneous ν x =>
-    rw [scale_update_of_mem j t x.property, map_smul]
-    rcases eq_or_ne ν μ with rfl | hν
-    · rfl
-    · rw [TauCeti.GradedAlgebra.proj_of_mem_ne x.property hν]
-      simp
+private theorem scale_update_of_mem (j : I) (t : K) {ν : I →₀ ℕ} {x : H} (hx : x ∈ G ν) :
+    halfSerreScale D q (Function.update 1 j t) x = t ^ ν j • x := by
+  rw [halfSerreScale_of_mem_gradedPiece D q _ hx, prod_pow_update]
 
 private theorem degree_eq_add_single_of_proj_ne_zero (i : I) (f : H →ₗ[K] H)
     (hgen : ∀ j, IsGenericQuantumParameter (q ^ D.symmetrizer j))
@@ -72,7 +63,8 @@ private theorem degree_eq_add_single_of_proj_ne_zero (i : I) (f : H →ₗ[K] H)
   ext j
   let t := q ^ D.symmetrizer j
   have h := congrArg (GradedAlgebra.proj G μ) (hcov (Function.update 1 j t) x)
-  rw [scale_update_of_mem j t hx, map_smul, map_smul, map_smul, proj_scale_update, smul_smul] at h
+  rw [scale_update_of_mem j t hx, map_smul, map_smul, map_smul, proj_halfSerreScale,
+    prod_pow_update, smul_smul] at h
   have hpow := (smul_left_injective K hμ) h
   apply (hgen j).pow_injective
   rcases eq_or_ne j i with rfl | hji
