@@ -33,9 +33,10 @@ Main constructions and results:
   `RelCat.graphFunctor`, the bicategorical adjunction `graphRelAdjunction`, kernel/cokernel
   formulas, and characterizations of inclusions (`Function.Injective`) and covers
   (`Function.Surjective`).
-* `TauCeti.RelDbl.restrictRel` and `TauCeti.RelDbl.extendRel`: explicit formulas for restriction
-  and extension in `RelDbl`, their universal properties (`restrictRelEquiv`, `extendRelEquiv`),
-  and the adjunction `extendRelFunctor f g ⊣ restrictRelFunctor f g`.
+* Restriction (`Function.bicompl S f g`) and extension (`Relation.Map R f g`) in `RelDbl`:
+  their equipment formulas (`graphRel_comp_looseComp_converseGraphRel`,
+  `converseGraphRel_comp_looseComp_graphRel`), universal properties (`restrictRelEquiv`,
+  `extendRelEquiv`), and the adjunction `extendRelFunctor f g ⊣ restrictRelFunctor f g`.
 * Characterization of cells between unit or graph relations (`nonempty_cell_looseId_iff`,
   `nonempty_globular_graphRel_iff`) and transposition of cells by `Function.swap`
   (`swapCellEquiv`).
@@ -593,141 +594,112 @@ theorem isIso_graphRelAdjunction_counit_iff {X Y : RelDbl.{u}} (f : X ⟶ Y) :
 
 /-! ### Restriction and extension -/
 
-/-- The restriction `(f, g)^* S` of a relation `S : Loose Z W` along `(f : X ⟶ Z, g : Y ⟶ W)`. -/
-def restrictRel {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (S : Loose Z W) (g : Y ⟶ W) : Loose X Y :=
-  fun x y => S (f x) (g y)
-
-@[simp]
-theorem restrictRel_apply {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (S : Loose Z W) (g : Y ⟶ W)
-    (x : X.obj) (y : Y.obj) :
-    restrictRel f S g x y ↔ S (f x) (g y) :=
-  Iff.rfl
-
-/-- The equipment formula `(f_! ⊙ S) ⊙ g^* = (f, g)^* S` in `RelDbl`. -/
+/-- The equipment formula `(f_! ⊙ S) ⊙ g^* = (f, g)^* S` in `RelDbl`, where restriction is
+`Function.bicompl S f g`. -/
 theorem graphRel_comp_looseComp_converseGraphRel {X Y Z W : RelDbl.{u}}
     (f : X ⟶ Z) (S : Loose Z W) (g : Y ⟶ W) :
-    (graphRel f ⊙ S) ⊙ converseGraphRel g = restrictRel f S g := by
+    (graphRel f ⊙ S) ⊙ converseGraphRel g = Function.bicompl S f g := by
   ext x y
-  simp
+  simp [Function.bicompl]
 
-/-- The cartesian cell witnessing `restrictRel f S g` as the restriction of `S` along `(f, g)`. -/
+/-- The cartesian cell witnessing `Function.bicompl S f g` as the restriction of `S` along
+`(f, g)`. -/
 def restrictRelCell {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (S : Loose Z W) (g : Y ⟶ W) :
-    Cell (restrictRel f S g) S f g :=
+    Cell (Function.bicompl S f g) S f g :=
   cellMk fun _ _ h => h
 
 /-- Universal property of `restrictRelCell`: cells into `S` over `(h ≫ f, k ≫ g)` correspond
-bijectively to cells into `restrictRel f S g` over `(h, k)`. -/
+bijectively to cells into `Function.bicompl S f g` over `(h, k)`. -/
 def restrictRelEquiv {X' Y' X Y Z W : RelDbl.{u}}
     {R : Loose X' Y'} {S : Loose Z W} {f : X ⟶ Z} {g : Y ⟶ W}
     {h : X' ⟶ X} {k : Y' ⟶ Y} {f' : X' ⟶ Z} {g' : Y' ⟶ W}
     (hf : h ≫ f = f') (hg : k ≫ g = g') :
-    Cell R (restrictRel f S g) h k ≃ Cell R S f' g' where
+    Cell R (Function.bicompl S f g) h k ≃ Cell R S f' g' where
   toFun φ := vcomp φ (restrictRelCell f S g) hf hg
   invFun ψ := cellMk fun x' y' hr => by
     have hψ := cell_apply ψ hr
     rw [← hf, ← hg] at hψ
     exact hψ
-  left_inv _ := Subsingleton.elim _ _
+  left_inv _ := IsFlat.subsingleton_cell.elim _ _
   right_inv _ := Subsingleton.elim _ _
 
 @[simp]
 theorem restrictRelEquiv_apply {X' Y' X Y Z W : RelDbl.{u}}
     {R : Loose X' Y'} {S : Loose Z W} {f : X ⟶ Z} {g : Y ⟶ W}
     {h : X' ⟶ X} {k : Y' ⟶ Y} {f' : X' ⟶ Z} {g' : Y' ⟶ W}
-    (hf : h ≫ f = f') (hg : k ≫ g = g') (φ : Cell R (restrictRel f S g) h k) :
+    (hf : h ≫ f = f') (hg : k ≫ g = g') (φ : Cell R (Function.bicompl S f g) h k) :
     restrictRelEquiv hf hg φ = vcomp φ (restrictRelCell f S g) hf hg := (rfl)
 
-/-- The extension `∐_{f,g} R` of a relation `R : Loose X Y` along `(f : X ⟶ Z, g : Y ⟶ W)`. -/
-def extendRel {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (R : Loose X Y) (g : Y ⟶ W) : Loose Z W :=
-  fun z w => ∃ x y, f x = z ∧ g y = w ∧ R x y
-
-@[simp]
-theorem extendRel_apply {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (R : Loose X Y) (g : Y ⟶ W)
-    (z : Z.obj) (w : W.obj) :
-    extendRel f R g z w ↔ ∃ x y, f x = z ∧ g y = w ∧ R x y :=
-  Iff.rfl
-
-/-- The equipment formula `(f^* ⊙ R) ⊙ g_! = ∐_{f,g} R` in `RelDbl`. -/
+/-- The equipment formula `(f^* ⊙ R) ⊙ g_! = ∐_{f,g} R` in `RelDbl`, where extension is
+`Relation.Map R f g`. -/
 theorem converseGraphRel_comp_looseComp_graphRel {X Y Z W : RelDbl.{u}}
     (f : X ⟶ Z) (R : Loose X Y) (g : Y ⟶ W) :
-    (converseGraphRel f ⊙ R) ⊙ graphRel g = extendRel f R g := by
+    (converseGraphRel f ⊙ R) ⊙ graphRel g = Relation.Map R f g := by
   ext z w
   constructor
   · rintro ⟨y, ⟨x, hfx, hR⟩, hgy⟩
-    exact ⟨x, y, hfx, hgy, hR⟩
-  · rintro ⟨x, y, hfx, hgy, hR⟩
+    exact ⟨x, y, hR, hfx, hgy⟩
+  · rintro ⟨x, y, hR, hfx, hgy⟩
     exact ⟨y, ⟨x, hfx, hR⟩, hgy⟩
 
-/-- The opcartesian cell witnessing `extendRel f R g` as the extension of `R` along `(f, g)`. -/
+/-- The opcartesian cell witnessing `Relation.Map R f g` as the extension of `R` along
+`(f, g)`. -/
 def extendRelCell {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (R : Loose X Y) (g : Y ⟶ W) :
-    Cell R (extendRel f R g) f g :=
-  cellMk fun x y h => ⟨x, y, rfl, rfl, h⟩
+    Cell R (Relation.Map R f g) f g :=
+  cellMk (Relation.le_bicompl_map R)
 
 /-- Universal property of `extendRelCell`: cells out of `R` over `(f ≫ h, g ≫ k)` correspond
-bijectively to cells out of `extendRel f R g` over `(h, k)`. -/
+bijectively to cells out of `Relation.Map R f g` over `(h, k)`. -/
 def extendRelEquiv {X Y Z W Z' W' : RelDbl.{u}}
     {R : Loose X Y} {T : Loose Z' W'} {f : X ⟶ Z} {g : Y ⟶ W}
     {h : Z ⟶ Z'} {k : W ⟶ W'} {f' : X ⟶ Z'} {g' : Y ⟶ W'}
     (hf : f ≫ h = f') (hg : g ≫ k = g') :
-    Cell (extendRel f R g) T h k ≃ Cell R T f' g' where
+    Cell (Relation.Map R f g) T h k ≃ Cell R T f' g' where
   toFun φ := vcomp (extendRelCell f R g) φ hf hg
-  invFun ψ := cellMk fun _ _ ⟨x, y, hx, hy, hR⟩ => by
-    have hψ := cell_apply ψ hR
-    rw [← hf, ← hg] at hψ
-    exact hx ▸ hy ▸ hψ
-  left_inv _ := Subsingleton.elim _ _
+  invFun ψ := by
+    subst hf hg
+    exact cellMk (Relation.map_le_iff_le_bicompl (s := Function.bicompl T h k).2 ψ.down)
+  left_inv _ := IsFlat.subsingleton_cell.elim _ _
   right_inv _ := Subsingleton.elim _ _
 
 @[simp]
 theorem extendRelEquiv_apply {X Y Z W Z' W' : RelDbl.{u}}
     {R : Loose X Y} {T : Loose Z' W'} {f : X ⟶ Z} {g : Y ⟶ W}
     {h : Z ⟶ Z'} {k : W ⟶ W'} {f' : X ⟶ Z'} {g' : Y ⟶ W'}
-    (hf : f ≫ h = f') (hg : g ≫ k = g') (φ : Cell (extendRel f R g) T h k) :
+    (hf : f ≫ h = f') (hg : g ≫ k = g') (φ : Cell (Relation.Map R f g) T h k) :
     extendRelEquiv hf hg φ = vcomp (extendRelCell f R g) φ hf hg := (rfl)
-
-@[simp]
-theorem restrictRel_id_id {X Y : RelDbl.{u}} (R : Loose X Y) :
-    restrictRel (𝟙 X) R (𝟙 Y) = R := by
-  ext x y
-  simp
-
-@[simp]
-theorem extendRel_id_id {X Y : RelDbl.{u}} (R : Loose X Y) :
-    extendRel (𝟙 X) R (𝟙 Y) = R := by
-  ext x y
-  simp
 
 /-- Restriction along `(f, g)` as a functor `LooseHom Z W ⥤ LooseHom X Y`. -/
 def restrictRelFunctor {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (g : Y ⟶ W) :
     LooseHom Z W ⥤ LooseHom X Y where
-  obj S := restrictRel f S g
+  obj S := Function.bicompl S f g
   map α := cellMk fun x y h => cell_apply α h
 
 @[simp]
 theorem restrictRelFunctor_obj {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (g : Y ⟶ W)
     (S : LooseHom Z W) :
-    (restrictRelFunctor f g).obj S = restrictRel f S g := (rfl)
+    (restrictRelFunctor f g).obj S = Function.bicompl S f g := (rfl)
 
 /-- Extension along `(f, g)` as a functor `LooseHom X Y ⥤ LooseHom Z W`. -/
 def extendRelFunctor {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (g : Y ⟶ W) :
     LooseHom X Y ⥤ LooseHom Z W where
-  obj R := extendRel f R g
-  map α := cellMk fun _ _ ⟨x, y, hx, hy, hR⟩ => ⟨x, y, hx, hy, cell_apply α hR⟩
+  obj R := Relation.Map R f g
+  map α := cellMk (Relation.map_mono (fun _ _ h => cell_apply α h))
 
 @[simp]
 theorem extendRelFunctor_obj {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (g : Y ⟶ W)
     (R : LooseHom X Y) :
-    (extendRelFunctor f g).obj R = extendRel f R g := (rfl)
+    (extendRelFunctor f g).obj R = Relation.Map R f g := (rfl)
 
 /-- Extension is left adjoint to restriction between the hom-categories of `RelDbl`. -/
 def extendRelAdjunction {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (g : Y ⟶ W) :
     extendRelFunctor f g ⊣ restrictRelFunctor f g :=
   CategoryTheory.Adjunction.mkOfUnitCounit
     { unit :=
-        { app := fun _ => cellMk fun x y h => ⟨x, y, rfl, rfl, h⟩
+        { app := fun R => cellMk (Relation.le_bicompl_map R)
           naturality := fun _ _ _ => Subsingleton.elim _ _ }
       counit :=
-        { app := fun _ => cellMk fun _ _ ⟨_, _, hx, hy, h⟩ => hx ▸ hy ▸ h
+        { app := fun S => cellMk (Relation.map_bicompl_le S f g)
           naturality := fun _ _ _ => Subsingleton.elim _ _ }
       left_triangle := Subsingleton.elim _ _
       right_triangle := Subsingleton.elim _ _ }
@@ -759,17 +731,14 @@ theorem nonempty_globular_graphRel_iff {X Y : RelDbl.{u}} {f g : X ⟶ Y} :
 
 @[simp]
 theorem swap_looseId (X : RelDbl.{u}) :
-    (Function.swap (looseId X) : Loose X X) = looseId X := by
-  ext x y
-  exact eq_comm
+    (Function.swap (looseId X) : Loose X X) = looseId X :=
+  Std.Symm.swap_eq (r := @Eq X.obj)
 
 @[simp]
 theorem swap_looseComp {X Y Z : RelDbl.{u}} (R : Loose X Y) (S : Loose Y Z) :
     (Function.swap (R ⊙ S) : Loose Z X) =
-      looseComp (a := Z) (b := Y) (c := X) (Function.swap S) (Function.swap R) := by
-  ext z x
-  simp only [Function.swap, looseComp_apply]
-  exact ⟨fun ⟨y, h1, h2⟩ => ⟨y, h2, h1⟩, fun ⟨y, h2, h1⟩ => ⟨y, h1, h2⟩⟩
+      looseComp (a := Z) (b := Y) (c := X) (Function.swap S) (Function.swap R) :=
+  Relation.flip_comp
 
 @[simp]
 theorem swap_graphRel {X Y : RelDbl.{u}} (f : X ⟶ Y) :
