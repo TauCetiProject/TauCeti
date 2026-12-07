@@ -25,8 +25,9 @@ regular-determinant matrix maps on finite product submodules `I^ι`.
 The file also describes two maps between submodule lattices: the inverse of the interval
 isomorphism `Submodule.mapIic` is the inverse image along the inclusion, and an injective map
 restricted to `B` carries the trace `A.comap B.subtype` of `A` in `B` onto the trace of `A.map f`
-in `B.map f`. The subquotient identifications in `TauCeti/Algebra/Module/Submodule/Quotient.lean`
-use both. An element of `q` lies in the trace `p.submoduleOf q` exactly when its underlying vector
+in `B.map f`. The subquotient identifications in
+`TauCeti/Algebra/Module/Submodule/Quotient/Basic.lean` use both.
+An element of `q` lies in the trace `p.submoduleOf q` exactly when its underlying vector
 lies in `p` (`Submodule.mem_submoduleOf`). For a surjective semilinear map, inverse image
 identifies the target's submodules with the source's submodules containing the kernel, including
 when the scalar homomorphism is a surjection rather than an isomorphism. For a scalar tower
