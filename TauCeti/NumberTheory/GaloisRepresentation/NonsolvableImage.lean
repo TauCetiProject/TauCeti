@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
-import TauCeti.FieldTheory.IntermediateField.Quadratic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.GroupTheory.Solvable
 import TauCeti.RepresentationTheory.SolvableImage
 import TauCeti.RepresentationTheory.SolvableImage.Absolute
@@ -61,7 +61,7 @@ to continuous representations of profinite Galois groups as well.
 
 public section
 
-open Module IntermediateField
+open Module IntermediateField Polynomial
 
 namespace Representation
 
@@ -130,11 +130,11 @@ theorem isAbsolutelyIrreducible_comp_fixingSubgroup_adjoin_simple_of_sq_eq_algeb
     [Module k V] {ρ : Representation k (L ≃ₐ[F] L) V} (hV : finrank k V = 2) {d : F} {x : L}
     (hx : x ^ 2 = algebraMap F L d) (h : ¬ Group.IsSolvable ρ.asGroupHom.range) :
     IsAbsolutelyIrreducible (ρ.comp F⟮x⟯.fixingSubgroup.subtype) := by
-  by_cases hxb : x ∈ (⊥ : IntermediateField F L)
-  · rw [adjoin_simple_eq_bot_iff.mpr hxb]
-    exact isAbsolutelyIrreducible_comp_fixingSubgroup_of_finrank_le_two hV ⊥ (by simp) h
-  · have h2 := TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_notMem_bot hx hxb
-    have : FiniteDimensional F F⟮x⟯ := Module.finite_of_finrank_eq_succ h2
-    exact isAbsolutelyIrreducible_comp_fixingSubgroup_of_finrank_le_two hV _ h2.le h
+  have hm : (X ^ 2 - C d : F[X]).Monic := monic_X_pow_sub_C d two_ne_zero
+  have hax : aeval x (X ^ 2 - C d) = 0 := by simp [hx]
+  have : FiniteDimensional F F⟮x⟯ := adjoin.finiteDimensional ⟨_, hm, hax⟩
+  exact isAbsolutelyIrreducible_comp_fixingSubgroup_of_finrank_le_two hV _
+    ((TauCeti.IntermediateField.finrank_adjoin_simple_le_natDegree hm.ne_zero hax).trans
+      (natDegree_X_pow_sub_C d).le) h
 
 end Representation
