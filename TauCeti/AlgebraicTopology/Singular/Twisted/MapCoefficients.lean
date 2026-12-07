@@ -25,7 +25,10 @@ the chains twisted by `L ⋙ F`. This identifies the chain complexes
 
 The identification is pinned on generators: it sends `F` applied to the summand of a simplex `σ`
 to the summand of the same simplex `σ`
-(`CategoryTheory.Functor.map_ιTwistedChainComplex_mapTwistedChainComplexIso_hom_f`). It is natural
+(`CategoryTheory.Functor.map_ιTwistedChainComplex_mapTwistedChainComplexIso_hom_f`). The
+construction and its generator lemma are the twisted analogues of Mathlib's
+`SSet.chainComplexFunctorObjCompMapIso` and
+`SSet.map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f`. It is natural
 in the coefficient system and in the space. When `F` also preserves cokernels it identifies the
 relative chains `F (C(X, A; L)) ≅ C(X, A; L ⋙ F)` of a pair
 (`CategoryTheory.Functor.mapPairTwistedChainComplexIso`), compatibly with the quotient maps and
@@ -155,7 +158,9 @@ is the image under `F` of the chain complex twisted by `L`. It is Mathlib's
 `AlgebraicTopology.alternatingFaceMapComplexCompMapHomologicalComplexIso` followed by the
 simplicial comparison of twisted chains, and it sends `F` applied to the summand of a simplex to the
 summand of the same simplex
-(`CategoryTheory.Functor.map_ιTwistedChainComplex_mapTwistedChainComplexIso_hom_f`). -/
+(`CategoryTheory.Functor.map_ιTwistedChainComplex_mapTwistedChainComplexIso_hom_f`). It is the
+twisted analogue of Mathlib's `SSet.chainComplexFunctorObjCompMapIso`, whose generator lemma is
+`SSet.map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f`. -/
 def mapTwistedChainComplexIso :
     (F.mapHomologicalComplex _).obj (twistedChainComplex L) ≅ twistedChainComplex (L ⋙ F) :=
   (F.mapHomologicalComplex _).mapIso (twistedChainComplexIsoAlternatingFaceMapComplex L) ≪≫

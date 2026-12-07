@@ -48,6 +48,7 @@ variable (M : ModuleCat.{max v w} R) (K : LocalCoefficientSystem.{max v w, v, ma
 
 /-- The local systems `K ⋙ (M ⊗ -)` and `M ⊗ K` have the same fibres `M ⊗ K x` and the same
 transports; this is the identity between them. -/
+@[simps]
 private def tensorLeftCompToConstantTensor :
     K ⋙ tensorLeft M ⟶ (constantFunctor X).obj M ⊗ K where
   app _ := 𝟙 _
@@ -75,7 +76,9 @@ lemma whiskerLeft_ιTwistedChainComplex_twistedChainComplexAction_f (q : ℕ)
   rw [twistedChainComplexAction, comp_f]
   refine ((tensorLeft M).map_ιTwistedChainComplex_mapTwistedChainComplexIso_hom_f_assoc K q σ
     _).trans ?_
-  rw [ιTwistedChainComplex_twistedChainComplexCoefficientMap_f]
+  rw [ιTwistedChainComplex_twistedChainComplexCoefficientMap_f, tensorLeftCompToConstantTensor_app]
+  -- The fibres of `K ⋙ (M ⊗ -)` and `M ⊗ K` agree only up to defeq, so `rw [Category.id_comp]`
+  -- cannot see the identity; `exact` checks it up to that defeq.
   exact Category.id_comp _
 
 variable {M K} {K' : LocalCoefficientSystem.{max v w, v, max v w} R X}
