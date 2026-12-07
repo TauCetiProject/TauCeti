@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Polar
+public import TauCeti.Geometry.Symplectic.Manifold.Opens
 
 /-!
 # Examples: the Lagrangian neighbourhood of the unit circle in the plane
@@ -126,12 +127,10 @@ theorem exists_diffeomorph_opens_cotangent_unitCircle :
   · refine SmoothBundleForm.ext_eval₂ fun x u v ↦ ?_
     have hcomp : Subtype.val ∘ ψ = Φ₀ ∘ Subtype.val := funext hψ
     have hx0 : (x : ℂ) ≠ 0 := (Set.ext_iff.1 hsrc _).1 x.property
+    -- The pullback through `ψ` is the pullback through `Φ₀` restricted to the punctured plane.
     rw [SmoothForm.mpullback_mpullback,
       SmoothForm.mpullback_congr _ (hcomp ▸ contMDiff_subtypeVal.comp ψ.contMDiff) hcomp,
-      SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback,
-      Manifold.mfderiv_comp_subtype_val_apply, Manifold.mfderiv_comp_subtype_val_apply,
-      Manifold.mfderiv_subtype_val_apply, Manifold.mfderiv_subtype_val_apply,
-      Function.comp_apply]
+      SmoothTwoForm.eval₂_mpullback_comp_subtype_val, SmoothTwoForm.eval₂_mpullback_subtype_val]
     exact (eval₂_symplecticForm_mfderiv_polarCovector_one_sub_sq_div_two b hx0 u v).trans
       ((det_orthonormalBasisOneI_eq_imInnerSymplecticForm u v).trans
         (SymplecticForm.fromTangentSpace_constSmooth_apply _ _ u v).symm)
