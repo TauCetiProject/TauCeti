@@ -164,13 +164,6 @@ theorem antilipschitzWith_schurComplement_of_antilipschitzWith {s : ℝ≥0}
   rw [this]
   nlinarith [mul_le_mul_of_nonneg_left hSz hs]
 
-/-- The coupling term `C A⁻¹ y₁` of a solution is `O(h)` when `‖C‖ ≤ γ ‖h‖`. -/
-private theorem norm_apply_symm_fst_le (hC : ‖C‖ ≤ γ * ‖h‖) (y : F₁ × F₂) :
-    ‖C (A.symm y.1)‖ ≤ γ * ‖h‖ * (‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖y‖) :=
-  (C.le_opNorm _).trans (mul_le_mul hC (((A.symm : F₁ →L[𝕜] E₁).le_opNorm _).trans
-    (mul_le_mul_of_nonneg_left (norm_fst_le y) (norm_nonneg _))) (norm_nonneg _)
-    ((norm_nonneg _).trans hC))
-
 /-- The slow component of a solution of `M x = y` is `O(h⁻¹)`: `‖h‖ ‖x₂‖ ≤ 2 ‖Q‖ ‖y₂ - C A⁻¹ y₁‖`,
 from the a priori estimate for the Schur complement. -/
 private theorem norm_mul_norm_snd_le_of_coprod_prod_coprod_apply_eq (hh : h ≠ 0)
@@ -181,10 +174,8 @@ private theorem norm_mul_norm_snd_le_of_coprod_prod_coprod_apply_eq (hh : h ≠ 
   set a := ‖(A.symm : F₁ →L[𝕜] E₁)‖
   have hpos : 0 < ‖h‖ := norm_pos_iff.2 hh
   have h₂ := ((coprod_prod_coprod_apply_eq_iff A B C D).1 hxy).2
-  have hz : ‖y.2 - C (A.symm y.1)‖ ≤ (1 + a * γ * ‖h‖) * ‖y‖ := by
-    calc ‖y.2 - C (A.symm y.1)‖ ≤ ‖y‖ + γ * ‖h‖ * (a * ‖y‖) :=
-          norm_sub_le_of_le (norm_snd_le y) (norm_apply_symm_fst_le hC y)
-      _ = (1 + a * γ * ‖h‖) * ‖y‖ := by ring
+  have hz : ‖y.2 - C (A.symm y.1)‖ ≤ (1 + a * γ * ‖h‖) * ‖y‖ :=
+    (norm_snd_sub_apply_symm_fst_le A C y).trans (by rw [mul_assoc a]; gcongr)
   have hS : AntilipschitzWith ‖Q‖₊ S := Q.lipschitzWith.to_rightInverse (DFunLike.congr_fun hQ)
   have hEQ : ‖h⁻¹ • A.schurComplement B C D - S‖ * ‖Q‖₊ ≤ 1 / 2 := by
     rw [coe_nnNorm]
@@ -243,29 +234,26 @@ theorem norm_fst_le_and_norm_snd_sub_inv_smul_le_of_coprod_prod_coprod_apply_eq 
   set q := ‖Q‖
   set E := h⁻¹ • A.schurComplement B C D - S
   have hpos : 0 < ‖h‖ := norm_pos_iff.2 hh
-  have ha : 0 ≤ a := norm_nonneg _
   have hβ : 0 ≤ β := (mul_nonneg_iff_of_pos_right hpos).1 ((norm_nonneg _).trans hB)
   have hε : 0 ≤ ε := (mul_nonneg_iff_of_pos_right hpos).1 ((norm_nonneg _).trans hE)
   have hx₂ := norm_mul_norm_snd_le_of_coprod_prod_coprod_apply_eq hh hC hE hQ hsmall hxy
   constructor
   · -- The fast component `x₁ = A⁻¹ (y₁ - B x₂)`.
     rw [((coprod_prod_coprod_apply_eq_iff A B C D).1 hxy).1]
-    have hBx : ‖B x.2‖ ≤ β * (2 * q * ((1 + a * γ * ‖h‖) * ‖y‖)) :=
-      (B.le_opNorm _).trans (by
-        calc ‖B‖ * ‖x.2‖ ≤ β * ‖h‖ * ‖x.2‖ := by gcongr
-          _ = β * (‖h‖ * ‖x.2‖) := by ring
-          _ ≤ _ := by gcongr)
-    calc ‖A.symm (y.1 - B x.2)‖ ≤ a * ‖y.1 - B x.2‖ := (A.symm : F₁ →L[𝕜] E₁).le_opNorm _
-      _ ≤ a * (‖y‖ + β * (2 * q * ((1 + a * γ * ‖h‖) * ‖y‖))) :=
-          mul_le_mul_of_nonneg_left (norm_sub_le_of_le (norm_fst_le y) hBx) ha
+    have hBx : ‖B‖ * ‖x.2‖ ≤ β * (2 * q * ((1 + a * γ * ‖h‖) * ‖y‖)) :=
+      calc ‖B‖ * ‖x.2‖ ≤ β * ‖h‖ * ‖x.2‖ := by gcongr
+        _ = β * (‖h‖ * ‖x.2‖) := by ring
+        _ ≤ _ := by gcongr
+    calc ‖A.symm (y.1 - B x.2)‖ ≤ a * (‖y‖ + ‖B‖ * ‖x.2‖) := norm_symm_fst_sub_apply_le A B y x.2
+      _ ≤ a * (‖y‖ + β * (2 * q * ((1 + a * γ * ‖h‖) * ‖y‖))) := by gcongr a * (_ + ?_)
       _ = a * (1 + 2 * β * q * (1 + a * γ * ‖h‖)) * ‖y‖ := by ring
   · -- The slow component `x₂ - h⁻¹ Q y₂ = -h⁻¹ Q C A⁻¹ y₁ - Q E x₂`.
     have hT₁ : ‖h⁻¹ • Q (C (A.symm y.1))‖ ≤ q * (a * γ) * ‖y‖ := by
       rw [norm_smul, norm_inv]
       calc ‖h‖⁻¹ * ‖Q (C (A.symm y.1))‖ ≤ ‖h‖⁻¹ * (q * (γ * ‖h‖ * (a * ‖y‖))) := by
             gcongr
-            exact (Q.le_opNorm _).trans
-              (mul_le_mul_of_nonneg_left (norm_apply_symm_fst_le hC y) (norm_nonneg Q))
+            exact Q.le_opNorm_of_le (C.le_of_opNorm_le_of_le hC
+              ((A.symm : F₁ →L[𝕜] E₁).le_opNorm_of_le (norm_fst_le y)))
         _ = q * (a * γ) * ‖y‖ := by
             field_simp
     have hT₂ : ‖Q (E x.2)‖ ≤ q * (2 * q * ε * (1 + a * γ * ‖h‖)) * ‖y‖ := by
