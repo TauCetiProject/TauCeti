@@ -130,20 +130,6 @@ private theorem mem_and_isSectionClassicalElliptic_of_isFormalAdjoint :
     (.of_compactSpace Q) hPQ,
     (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace Q) hPQ).2 hPe⟩
 
-omit [MeasurableSpace M] [BorelSpace M] [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] in
-/-- The transpose by `P` annihilates the smooth solutions of `P v = 0`: `(T ∘ P)(v) = T(P v)`. -/
-private theorem besselPotentialPairing_besselPotentialSectionPseudodifferentialDualCLM
-    (T : A.besselPotentialSpace s p) {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} (hv : P v = 0) :
-    B.besselPotentialPairing (s - m) p v
-      (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top T) = 0 := by
-  have hPv : BundleTest.sectionPseudodifferentialCLM P hP
-      (BundleTest.ofCompactSpace _ V E v) = BundleTest.ofCompactSpace _ W F (P v) :=
-    BundleTest.ext fun x ↦ by simp
-  rw [SquareChartPartition.besselPotentialPairing_apply,
-    A.besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDualCLM,
-    BundleTest.sectionPseudodifferentialDualCLM_apply, hPv, hv, map_zero, map_zero]
-
 include hμ hE hF hPe hPQ in
 /-- An element of `H^{s - m,p}(B)` representing the `L²` pairing with a smooth section `g` and
 annihilating the smooth kernel of `P` is the transpose by `P` of an element of `H^{s,p}(A)`. -/
@@ -183,10 +169,7 @@ private theorem mem_range_of_eq_integralInnerL {u : B.besselPotentialSpace (s - 
     rw [BundleTest.sectionPseudodifferentialDualCLM_integralInnerL hP hPQ, hgv, ← hu]
     exact B.memBesselPotential_besselPotentialToDistribution u
   refine ⟨A.ofMemBesselPotential hT, B.besselPotentialToDistribution_injective ?_⟩
-  rw [ContinuousLinearMap.coe_coe,
-    A.besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDualCLM,
-    SquareChartPartition.besselPotentialToDistribution_ofMemBesselPotential,
-    BundleTest.sectionPseudodifferentialDualCLM_integralInnerL hP hPQ, hgv, hu]
+  simp [BundleTest.sectionPseudodifferentialDualCLM_integralInnerL hP hPQ, hgv, hu]
 
 include hμ hE hF hPe hPQ in
 /-- **Solvability on the `H^{s,p}` scale.** On a compact manifold with a finite measure `μ` having a
@@ -201,8 +184,8 @@ theorem mem_range_besselPotentialSectionPseudodifferentialDualCLM_iff
         (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top).toLinearMap ↔
       ∀ v, P v = 0 → B.besselPotentialPairing (s - m) p v S = 0 := by
   refine ⟨fun ⟨T, hT⟩ v hv ↦ hT ▸
-    besselPotentialPairing_besselPotentialSectionPseudodifferentialDualCLM A B hP hp hp_top s T hv,
-    fun hS ↦ ?_⟩
+    (A.besselPotentialPairing_besselPotentialSectionPseudodifferentialDualCLM B hP hp hp_top v T
+      ).trans (by simp [hv]), fun hS ↦ ?_⟩
   obtain ⟨hQ, hQe⟩ := mem_and_isSectionClassicalElliptic_of_isFormalAdjoint hμ hE hF hP hPe hPQ
   -- `H^{s - m,p}(B)` is the kernel of the transpose of `Q` plus the elements satisfying the
   -- conditions; the projection `pr` onto the latter along the former.
