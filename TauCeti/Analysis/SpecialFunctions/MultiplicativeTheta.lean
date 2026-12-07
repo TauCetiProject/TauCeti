@@ -21,19 +21,20 @@ import TauCeti.Data.Int.MulPred
 For `‖q‖ < 1` in a complete normed field `𝕜`, the **multiplicative theta function** is the
 bilateral Laurent series
 `Θ_q(z) = ∑_{m ∈ ℤ} q^{m(m - 1)/2} z^m`.
-Its relation to the Tate curve theta series `tateTheta` (`Θ_q(z) = tateTheta q (-z)`) and to
-the theta product `qTheta` via Jacobi's triple product identity
-`Θ_q(z) = qTheta q (-z) ∏_{n ≥ 1} (1 - qⁿ)` yields absolute and locally uniform convergence on
-`𝕜ˣ`, holomorphy on `ℂˣ`, the functional equations `Θ_q(q z) = z⁻¹ Θ_q(z)` and
-`Θ_q(z⁻¹) = z⁻¹ Θ_q(z)`, and the fact that the zeros of `Θ_q` on `ℂˣ` are precisely the simple
-zeros `-q^ℤ`.
+The series converges absolutely and locally uniformly on `𝕜ˣ` and is holomorphic on `ℂˣ`.
+For `z ≠ 0`, Jacobi's triple product gives `Θ_q(z) = qTheta q (-z) ∏_{n ≥ 1} (1 - qⁿ)`,
+and the inversion law is `Θ_q(z⁻¹) = z⁻¹ Θ_q(z)`. If also `q ≠ 0`, the identification
+`Θ_q(z) = tateTheta q (-z)` gives the shift `Θ_q(q z) = z⁻¹ Θ_q(z)`. For `q ≠ 0`,
+the zeros on `ℂˣ` are precisely the simple zeros `-q^ℤ`.
 
 From `Θ_q` one forms, for `c ∈ 𝕜ˣ`, the **q-character**
 `e_c(z) = Θ_q(z) / Θ_q(c z)` (`qChar`)
 and, over `ℂ`, the **q-logarithm**
-`ℓ_q(z) = -z Θ'_q(z) / Θ_q(z)` (`qLog`),
-which satisfy `e_c(q z) = c e_c(z)`, `e_{q c}(z) = c z e_c(z)`, and `ℓ_q(q z) = ℓ_q(z) + 1`, with
-simple poles for `ℓ_q` at `-q^ℤ` and `q`-invariant tensor ratios `e_c e_d / e_{c d}`.
+`ℓ_q(z) = -z Θ'_q(z) / Θ_q(z)` (`qLog`).
+For nonzero `q` and `z`, the shifts are `e_c(q z) = c e_c(z)` and `e_{q c}(z) = c z e_c(z)`,
+and the tensor ratios `e_c e_d / e_{c d}` are `q`-invariant for `c, d ∈ 𝕜ˣ`.
+The pointwise logarithm shift `ℓ_q(q z) = ℓ_q(z) + 1` further requires `Θ_q(z) ≠ 0`.
+For nonzero `q`, `ℓ_q` has simple poles at `-q^ℤ`.
 
 ## Main definitions
 
@@ -324,7 +325,7 @@ section NormedField
 variable {𝕜 : Type*} [NormedField 𝕜]
 
 /-- The **q-character** `e_c(z) = Θ_q(z) / Θ_q(c z)`, solving the rank-one constant system
-`e_c(q z) = c e_c(z)`. -/
+`e_c(q z) = c e_c(z)` for nonzero `q`, `c`, and `z`. -/
 def qChar (q c z : 𝕜) : 𝕜 :=
   multTheta q z / multTheta q (c * z)
 
@@ -355,6 +356,7 @@ theorem qChar_mul_param_left {q c z : 𝕜} (hq₀ : q ≠ 0) (hc : c ≠ 0) (hz
   · field_simp
 
 /-- At `c = 1`, `e_1(z) = 1` wherever `Θ_q(z) ≠ 0`. -/
+@[simp]
 theorem qChar_one {q z : 𝕜} (hθ : multTheta q z ≠ 0) :
     qChar q 1 z = 1 := by
   rw [qChar_def, one_mul, div_self hθ]
@@ -451,7 +453,8 @@ end QChar
 
 section QLog
 
-/-- The **q-logarithm** `ℓ_q(z) = -z Θ'_q(z) / Θ_q(z)`, solving `ℓ_q(q z) = ℓ_q(z) + 1`. -/
+/-- The **q-logarithm** `ℓ_q(z) = -z Θ'_q(z) / Θ_q(z)`. For `0 < ‖q‖ < 1` and `z ≠ 0`,
+the pointwise shift `ℓ_q(q z) = ℓ_q(z) + 1` holds wherever `Θ_q(z) ≠ 0`. -/
 def qLog (q z : ℂ) : ℂ :=
   -z * deriv (multTheta q) z / multTheta q z
 
