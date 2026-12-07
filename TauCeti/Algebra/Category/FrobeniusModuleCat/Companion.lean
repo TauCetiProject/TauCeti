@@ -52,7 +52,7 @@ variable {K : Type u} [Field K] {σ : K →+* K}
 
 /-- The monic skew polynomial annihilator `Φⁿ + ∑_{j < n} cⱼ Φʲ` of a cyclic vector `v` in a
 finite-dimensional difference module `(M, Φ)` of rank `n`, where `Φⁿ(v) = ∑_{j < n} (-cⱼ) Φʲ(v)`. -/
-def cyclicAnnihilator (M : FrobeniusModuleCat σ) [Module.Finite K M.carrier]
+def cyclicAnnihilator (M : FrobeniusModuleCat σ)
     {v : M.carrier} (hv : IsCyclicVector M v) : SkewPolynomial K :=
   SkewPolynomial.monomial (finrank K M.carrier) 1 +
     ∑ j : Fin (finrank K M.carrier),
@@ -69,7 +69,7 @@ private theorem coeff_finset_sum_skew {R : Type*} [Ring R] {ι : Type*} (s : Fin
     rw [Finset.sum_insert ha, SkewPolynomial.coeff_add, Finset.sum_insert ha, ih]
 
 @[simp]
-theorem cyclicAnnihilator_coeff_lt (M : FrobeniusModuleCat σ) [Module.Finite K M.carrier]
+theorem cyclicAnnihilator_coeff_lt (M : FrobeniusModuleCat σ)
     {v : M.carrier} (hv : IsCyclicVector M v) (j : Fin (finrank K M.carrier)) :
     (cyclicAnnihilator M hv).coeff j.val =
       -((cyclicBasis M hv).repr (M.frobenius^[finrank K M.carrier] v) j) := by
@@ -81,7 +81,7 @@ theorem cyclicAnnihilator_coeff_lt (M : FrobeniusModuleCat σ) [Module.Finite K 
   · simp
 
 @[simp]
-theorem cyclicAnnihilator_coeff_finrank (M : FrobeniusModuleCat σ) [Module.Finite K M.carrier]
+theorem cyclicAnnihilator_coeff_finrank (M : FrobeniusModuleCat σ)
     {v : M.carrier} (hv : IsCyclicVector M v) :
     (cyclicAnnihilator M hv).coeff (finrank K M.carrier) = 1 := by
   rw [cyclicAnnihilator, SkewPolynomial.coeff_add, SkewPolynomial.coeff_monomial,
@@ -91,7 +91,7 @@ theorem cyclicAnnihilator_coeff_finrank (M : FrobeniusModuleCat σ) [Module.Fini
     simp [SkewPolynomial.coeff_monomial, j.isLt.ne]
 
 @[simp]
-theorem cyclicAnnihilator_coeff_gt (M : FrobeniusModuleCat σ) [Module.Finite K M.carrier]
+theorem cyclicAnnihilator_coeff_gt (M : FrobeniusModuleCat σ)
     {v : M.carrier} (hv : IsCyclicVector M v) {k : ℕ} (hk : finrank K M.carrier < k) :
     (cyclicAnnihilator M hv).coeff k = 0 := by
   rw [cyclicAnnihilator, SkewPolynomial.coeff_add, SkewPolynomial.coeff_monomial,
@@ -103,7 +103,7 @@ theorem cyclicAnnihilator_coeff_gt (M : FrobeniusModuleCat σ) [Module.Finite K 
 /-- Over an invertible shift, the constant term of `cyclicAnnihilator M hv` is nonzero (when
 `finrank K M = 0`, the constant term is `1`). -/
 theorem cyclicAnnihilator_coeff_zero_ne_zero {σ : K ≃+* K}
-    (M : FrobeniusModuleCat (σ : K →+* K)) [Module.Finite K M.carrier]
+    (M : FrobeniusModuleCat (σ : K →+* K))
     {v : M.carrier} (hv : IsCyclicVector M v) :
     (cyclicAnnihilator M hv).coeff 0 ≠ 0 := by
   by_cases hn : 0 < finrank K M.carrier
@@ -115,7 +115,7 @@ theorem cyclicAnnihilator_coeff_zero_ne_zero {σ : K ≃+* K}
             M.frobenius^[j.val] v := by
       have hsum := (cyclicBasis M hv).sum_repr (M.frobenius^[finrank K M.carrier] v)
       simpa only [cyclicBasis_apply] using hsum.symm
-    exact neg_ne_zero.mpr (frobenius_iterate_repr_zero_ne_zero M hn v hv _ hdep)
+    exact neg_ne_zero.mpr (frobenius_iterate_repr_zero_ne_zero M hn v hv.1 _ hdep)
   · have h0 : finrank K M.carrier = 0 := Nat.eq_zero_of_not_pos hn
     rw [← h0, cyclicAnnihilator_coeff_finrank]
     exact one_ne_zero
@@ -130,7 +130,7 @@ variable {K : Type u} [Field K] (σ : K ≃+* K) [MulSemiringAction (Multiplicat
 Laurent operator ring. -/
 theorem toLaurent_cyclicAnnihilator_smul_eq_zero
     (hσ : ∀ r : K, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
-    (M : FrobeniusModuleCat (σ : K →+* K)) [Module.Finite K M.carrier]
+    (M : FrobeniusModuleCat (σ : K →+* K))
     {v : M.carrier} (hv : IsCyclicVector M v) :
     letI := TauCeti.skewLaurentNatAction K
     SkewPolynomial.toLaurent K (cyclicAnnihilator M hv) •
@@ -178,7 +178,7 @@ private theorem skewPolynomial_eq_sum_of_coeff_ge {R : Type*} [Ring R] {n : ℕ}
 
 private def cyclicPresentationMap
     (hσ : ∀ r : K, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
-    (M : FrobeniusModuleCat (σ : K →+* K)) [Module.Finite K M.carrier]
+    (M : FrobeniusModuleCat (σ : K →+* K))
     {v : M.carrier} (hv : IsCyclicVector M v) :
     letI := TauCeti.skewLaurentNatAction K
     (SkewMonoidAlgebra K (Multiplicative ℤ) ⧸
@@ -196,7 +196,7 @@ private def cyclicPresentationMap
 
 private theorem cyclicPresentationMap_surjective
     (hσ : ∀ r : K, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
-    (M : FrobeniusModuleCat (σ : K →+* K)) [Module.Finite K M.carrier]
+    (M : FrobeniusModuleCat (σ : K →+* K))
     {v : M.carrier} (hv : IsCyclicVector M v) :
     Function.Surjective (cyclicPresentationMap σ hσ M hv) := by
   let := TauCeti.skewLaurentNatAction K
@@ -230,11 +230,11 @@ private theorem rem_eq_zero_of_toLaurent_smul
       (show (toSkewLaurentModule σ hσ).obj M from v)).symm
   rw [skewPolynomial_eq_sum_of_coeff_ge rem hrem_hi]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
-  rw [Fintype.linearIndependent_iff.mp hv _ hrem_sum j, SkewPolynomial.monomial_zero_right]
+  rw [Fintype.linearIndependent_iff.mp hv.1 _ hrem_sum j, SkewPolynomial.monomial_zero_right]
 
 private theorem cyclicPresentationMap_injective
     (hσ : ∀ r : K, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
-    (M : FrobeniusModuleCat (σ : K →+* K)) [Module.Finite K M.carrier]
+    (M : FrobeniusModuleCat (σ : K →+* K))
     {v : M.carrier} (hv : IsCyclicVector M v) :
     Function.Injective (cyclicPresentationMap σ hσ M hv) := by
   let := TauCeti.skewLaurentNatAction K
@@ -277,7 +277,7 @@ isomorphism `K[Φ, Φ⁻¹; σ] ⧸ K[Φ, Φ⁻¹; σ] P ≃ₗ (toSkewLaurentMo
 to `v`, where `P = cyclicAnnihilator M hv`. -/
 def cyclicPresentationEquiv
     (hσ : ∀ r : K, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
-    (M : FrobeniusModuleCat (σ : K →+* K)) [Module.Finite K M.carrier]
+    (M : FrobeniusModuleCat (σ : K →+* K))
     {v : M.carrier} (hv : IsCyclicVector M v) :
     letI := TauCeti.skewLaurentNatAction K
     (SkewMonoidAlgebra K (Multiplicative ℤ) ⧸
@@ -290,7 +290,7 @@ def cyclicPresentationEquiv
 @[simp]
 theorem cyclicPresentationEquiv_mk
     (hσ : ∀ r : K, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
-    (M : FrobeniusModuleCat (σ : K →+* K)) [Module.Finite K M.carrier]
+    (M : FrobeniusModuleCat (σ : K →+* K))
     {v : M.carrier} (hv : IsCyclicVector M v)
     (d : SkewMonoidAlgebra K (Multiplicative ℤ)) :
     letI := TauCeti.skewLaurentNatAction K
@@ -531,7 +531,7 @@ variable {K : Type u} [Field K] {σ : K ≃+* K}
 /-- In the cyclic basis `(v, Φ(v), ..., Φⁿ⁻¹(v))`, the system matrix of `M` is the companion
 system matrix of `cyclicAnnihilator M hv`. -/
 theorem systemMatrix_cyclicBasis (M : FrobeniusModuleCat (σ : K →+* K))
-    [Module.Finite K M.carrier] {v : M.carrier} (hv : IsCyclicVector M v)
+    {v : M.carrier} (hv : IsCyclicVector M v)
     (hn : 0 < finrank K M.carrier) :
     M.systemMatrix (cyclicBasis M hv) =
       companionSystemMatrix hn (fun j ↦ (cyclicAnnihilator M hv).coeff j.val)
@@ -562,7 +562,7 @@ theorem systemMatrix_cyclicBasis (M : FrobeniusModuleCat (σ : K →+* K))
 /-- **Cyclic companion isomorphism.** Any nonzero finite-dimensional difference module `(M, Φ)`
 over `(K, σ)` with a cyclic vector `v` is isomorphic to the companion difference module of
 `cyclicAnnihilator M hv`. -/
-def cyclicCompanionIso (M : FrobeniusModuleCat (σ : K →+* K)) [Module.Finite K M.carrier]
+def cyclicCompanionIso (M : FrobeniusModuleCat (σ : K →+* K))
     {v : M.carrier} (hv : IsCyclicVector M v) (hn : 0 < finrank K M.carrier) :
     companionModule (σ : K →+* K) hn (fun j ↦ (cyclicAnnihilator M hv).coeff j.val)
       (IsUnit.mk0 _ (by simpa using cyclicAnnihilator_coeff_zero_ne_zero M hv)) ≅ M :=
@@ -588,7 +588,8 @@ theorem isCyclicVector_companionModule (σ : K →+* K) {n : ℕ} (hn : 0 < n) (
       rw [frobenius_iterate_companionModule σ hn c hc j.val j.isLt, Pi.basisFun_apply]
     rw [hfun]
     exact (Pi.basisFun K (Fin n)).linearIndependent
-  exact hind.comp (Fin.cast hfin) (Fin.cast_injective hfin)
+  exact (isCyclicVector_iff_linearIndependent M _).mpr
+    (hind.comp (Fin.cast hfin) (Fin.cast_injective hfin))
 
 private theorem companionModule_frobenius_finrank (σ : K →+* K) {n : ℕ} (hn : 0 < n)
     (c : Fin n → K) (hc : IsUnit (c ⟨0, hn⟩)) :
