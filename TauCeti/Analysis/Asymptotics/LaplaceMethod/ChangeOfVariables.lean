@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.LaplaceTransform.Watson.Basic
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # Laplace's method by change of variables
@@ -195,8 +196,7 @@ theorem hasAsymptoticExpansion_laplace_method_of_eq_deriv_smul {q f : ℝ → �
     HasAsymptoticExpansion atTop (fun s (x : ℝ) => (x : ℂ) ^ (-α s))
       (fun s => Complex.Gamma (α s) * c s)
       fun x => Real.exp (x * p a) • ∫ t in Ioi a, Real.exp (-x * p t) • q t := by
-  have hd : 0 < p b - p a := sub_pos.2 <| TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos hpc hpd hpos
-    (left_mem_Icc.2 hab.le) (right_mem_Icc.2 hab.le) hab
+  have hd : 0 < p b - p a := sub_pos.2 (TauCeti.lt_of_hasDerivAt_pos hab hpc hpd hpos)
   have hintb : IntegrableOn (fun t => Real.exp (-x₀ * p t) • q t) (Ici b) :=
     hint.mono_set (Ici_subset_Ioi.2 hab)
   -- The transformed amplitude is integrable on `(0, p(b) - p(a))`.
