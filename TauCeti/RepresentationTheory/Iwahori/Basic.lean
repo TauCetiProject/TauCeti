@@ -58,13 +58,10 @@ theorem transvectionUnit_apply_permutationGL_inv_eq (ρ : Representation R (GL m
     (hr : A.valuation r < 1 ∨ (A.valuation r ≤ 1 ∧ σ a < σ b)) :
     ρ (TauCeti.transvectionUnit hab r) (ρ (TauCeti.permutationGL σ⁻¹) x) =
       ρ (TauCeti.permutationGL σ⁻¹) x := by
-  have hconj : TauCeti.transvectionUnit hab r * TauCeti.permutationGL σ⁻¹ =
-      TauCeti.permutationGL σ⁻¹ * TauCeti.transvectionUnit (σ.injective.ne hab) r := by
-    rw [← TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL (A := K) σ⁻¹ hab r]
-    group
   have hmem := TauCeti.transvectionUnit_mem_map_iwahoriOne (A := A) (σ.injective.ne hab) hr
   have hfix : ρ (TauCeti.transvectionUnit (σ.injective.ne hab) r) x = x := hx ⟨_, hmem⟩
-  rw [← mul_apply_eq_comp, ← map_mul, hconj, map_mul, mul_apply_eq_comp, hfix]
+  rw [← mul_apply_eq_comp, ← map_mul, TauCeti.transvectionUnit_mul_permutationGL_inv, map_mul,
+    mul_apply_eq_comp, hfix]
 
 /-- The operator `ρ (diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u))` on `V^{I₁}` depends only
 on the residue class of `u ∈ Aˣ`. -/

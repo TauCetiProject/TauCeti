@@ -6,27 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.RepresentationTheory.Smooth.Exponent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
+
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+import TauCeti.RepresentationTheory.Iwahori.Basic
 
 /-!
 # Transvection invariance and diagonal weights on permutation translates
 
-Let `K` be a field with valuation subring `A`, `m`
-a finite linear order, and `I₁ ⊆ GL_m(K)` the image of `TauCeti.iwahoriOne m A`. For an `R`-linear
-representation `ρ` of `GL_m(K)` on `V`, this file proves transvection invariance and diagonal-weight
-compatibility on permutation translates `ρ (permutationGL σ⁻¹) x` and diagonal translates
-`ρ (diagGL t) w` used when exchanging adjacent roots of pro-`p` Iwahori exponents:
+Let `K` be a field with valuation subring `A`, `m` a finite linear order, and `I₁ ⊆ GL_m(K)` the
+image of `TauCeti.iwahoriOne m A`. For an `R`-linear representation `ρ` of `GL_m(K)` on `V`, this
+file proves transvection invariance on swapped permutation translates and diagonal-weight
+compatibility on permutation translates `ρ (permutationGL σ⁻¹) x` used when exchanging adjacent
+roots of pro-`p` Iwahori exponents:
 
-* `Representation.apply_transvectionUnit_permutationGL_inv_eq`: for `x ∈ V^{I₁}` and `σ i < σ j`,
-  every integral transvection `x_{ij}(a)` (`a ∈ A`) fixes `ρ (permutationGL σ⁻¹) x`.
-* `Representation.apply_transvectionUnit_permutationGL_mul_swap_inv_eq`: if in addition
+* `Representation.apply_transvectionUnit_permutationGL_mul_swap_inv_eq`: if `x ∈ V^{I₁}` and
   `permutationGL (swap (σ i) (σ j))` scales `x`, then `ρ (permutationGL (σ * swap i j)⁻¹) x` is
-  fixed by `x_{ab}(d)` (`d ∈ A`) whenever `σ a < σ b` or `(σ * swap i j) a < (σ * swap i j) b`.
-* `Representation.apply_transvectionUnit_diagGL_eq`: over any ring `K` and subgroup `C ≤ GL_m(K)`,
-  `x_{ij}(c)` fixes `ρ (diagGL t) w` for `w ∈ V^C` whenever `x_{ij}((t i)⁻¹ * c * t j) ∈ C`.
+  fixed by every transvection `x_{ab}(r)` (`r ∈ K`) with `A.valuation r < 1`, or with
+  `A.valuation r ≤ 1` and `σ a < σ b` or `(σ * swap i j) a < (σ * swap i j) b`.
 * `Representation.IsExponent.smul_map_permutationGL_inv_eq`: for an exponent `ℓ` at `I₁` with
   character `ξ` and a vector `x` on which `A.unitDiag (d ∘ ⇑σ⁻¹)` acts by `c`,
   `ξ (A.unitDiag d) • ℓ (ρ (permutationGL σ⁻¹) x) = c • ℓ (ρ (permutationGL σ⁻¹) x)`.
@@ -40,13 +38,12 @@ compatibility on permutation translates `ρ (permutationGL σ⁻¹) x` and diago
 * W. Casselman, *The unramified principal series of `p`-adic groups. I. The spherical function*,
   Compositio Math. **40** (1980), 387–406.
 * Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
-  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
-  `src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` (`New.transvectionGL_apply_permGL_inv`) and
-  `src/Lib/LocalGL/Iwahori/SortedExponents.lean` (`New.transvectionGL_apply_diagGL_compactMean`,
-  `New.IsExponent.apply_mulSingle_eq_or_apply_permGL_inv_eq_zero`,
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/LocalGL/Iwahori/SortedExponents.lean`
+  (`New.IsExponent.apply_mulSingle_eq_or_apply_permGL_inv_eq_zero`,
   `New.transvectionGL_apply_permGL_swap_inv_eq`), generalized to arbitrary commutative coefficient
-  rings `R`, finite linear orders `m`, arbitrary valuation subrings `A`, and arbitrary subgroups
-  `C ≤ GL m K` over any ring `K` (with `C`-invariant vectors in place of compact averages).
+  rings `R`, finite linear orders `m`, arbitrary valuation subrings `A`, and arbitrary `r : K`
+  satisfying the valuation bound.
 -/
 
 public section
@@ -61,56 +58,28 @@ variable {R K V : Type*} [CommRing R] [Field K] {A : ValuationSubring K}
   {m : Type*} [Fintype m] [LinearOrder m] [AddCommGroup V] [Module R V]
   {ρ : Representation R (GL m K) V}
 
-/-- If `x ∈ V^{I₁}` and `σ i < σ j`, then every integral transvection `x_{ij}(a)` (`a ∈ A`) fixes
-`ρ (permutationGL σ⁻¹) x`. -/
-theorem apply_transvectionUnit_permutationGL_inv_eq {x : V}
-    (hx : x ∈ invariants (ρ.comp ((iwahoriOne m A).map
-      (GeneralLinearGroup.map (algebraMap A K))).subtype))
-    {i j : m} (hij : i ≠ j) {σ : Equiv.Perm m} (hσ : σ i < σ j) (a : A) :
-    ρ (transvectionUnit hij (a : K)) (ρ (permutationGL σ⁻¹) x) = ρ (permutationGL σ⁻¹) x := by
-  have hmem : transvectionUnit (σ.injective.ne hij) (a : K) ∈
-      (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) :=
-    transvectionUnit_mem_map_iwahoriOne (A := A) (σ.injective.ne hij)
-      (Or.inr ⟨(A.valuation_le_one_iff (a : K)).mpr a.property, hσ⟩)
-  rw [← mul_apply_eq_comp, ← map_mul, transvectionUnit_mul_permutationGL_inv, map_mul,
-    mul_apply_eq_comp]
-  exact congrArg _ (hx ⟨_, hmem⟩)
-
 /-- If `x ∈ V^{I₁}` and `permutationGL (swap (σ i) (σ j))` scales `x` by `c`, then
-`ρ (permutationGL (σ * swap i j)⁻¹) x` is fixed by `x_{ab}(d)` (`d ∈ A`) whenever `σ a < σ b` or
+`ρ (permutationGL (σ * swap i j)⁻¹) x` is fixed by every transvection `x_{ab}(r)` (`r ∈ K`) with
+`A.valuation r < 1`, or with `A.valuation r ≤ 1` and `σ a < σ b` or
 `(σ * swap i j) a < (σ * swap i j) b`. -/
 theorem apply_transvectionUnit_permutationGL_mul_swap_inv_eq {x : V}
     (hx : x ∈ invariants (ρ.comp ((iwahoriOne m A).map
       (GeneralLinearGroup.map (algebraMap A K))).subtype))
     {i j a b : m} (hab : a ≠ b) {σ : Equiv.Perm m} {c : R}
-    (hc : ρ (permutationGL (Equiv.swap (σ i) (σ j))) x = c • x)
-    (hσ : σ a < σ b ∨ (σ * Equiv.swap i j) a < (σ * Equiv.swap i j) b) (d : A) :
-    ρ (transvectionUnit hab (d : K)) (ρ (permutationGL (σ * Equiv.swap i j)⁻¹) x) =
+    (hc : ρ (permutationGL (Equiv.swap (σ i) (σ j))) x = c • x) {r : K}
+    (hr : A.valuation r < 1 ∨
+      (A.valuation r ≤ 1 ∧ (σ a < σ b ∨ (σ * Equiv.swap i j) a < (σ * Equiv.swap i j) b))) :
+    ρ (transvectionUnit hab r) (ρ (permutationGL (σ * Equiv.swap i j)⁻¹) x) =
       ρ (permutationGL (σ * Equiv.swap i j)⁻¹) x := by
-  rcases hσ with h₁ | h₂
+  rcases hr with hlt | ⟨hle, h₁ | h₂⟩
+  · exact transvectionUnit_apply_permutationGL_inv_eq ρ hx hab (Or.inl hlt)
   · have hperm : (σ * Equiv.swap i j)⁻¹ = σ⁻¹ * Equiv.swap (σ i) (σ j) := by
       rw [Equiv.mul_swap_eq_swap_mul, _root_.mul_inv_rev, Equiv.swap_inv]
     rw [hperm, map_mul, map_mul, mul_apply_eq_comp, hc, map_smul, map_smul,
-      apply_transvectionUnit_permutationGL_inv_eq hx hab h₁ d]
-  · exact apply_transvectionUnit_permutationGL_inv_eq hx hab h₂ d
+      transvectionUnit_apply_permutationGL_inv_eq ρ hx hab (Or.inr ⟨hle, h₁⟩)]
+  · exact transvectionUnit_apply_permutationGL_inv_eq ρ hx hab (Or.inr ⟨hle, h₂⟩)
 
 end TransvectionInvariance
-
-section DiagTranslate
-
-variable {R K V : Type*} [CommRing R] [Ring K] {m : Type*} [Fintype m] [DecidableEq m]
-  [AddCommGroup V] [Module R V] {ρ : Representation R (GL m K) V} {C : Subgroup (GL m K)}
-
-/-- If `w ∈ V^C` and `x_{ij}((t i)⁻¹ * c * t j) ∈ C`, then `x_{ij}(c)` fixes
-`ρ (diagGL t) w`. -/
-theorem apply_transvectionUnit_diagGL_eq {w : V} (hw : w ∈ invariants (ρ.comp C.subtype))
-    {i j : m} (hij : i ≠ j) {t : m → Kˣ} {c : K}
-    (hc : transvectionUnit hij (((t i)⁻¹ : Kˣ) * c * (t j : K)) ∈ C) :
-    ρ (transvectionUnit hij c) (ρ (diagGL t) w) = ρ (diagGL t) w := by
-  rw [← mul_apply_eq_comp, ← map_mul, transvectionUnit_mul_diagGL, map_mul, mul_apply_eq_comp]
-  exact congrArg _ (hw ⟨_, hc⟩)
-
-end DiagTranslate
 
 section DiagonalWeight
 
@@ -142,11 +111,14 @@ either `ξ (A.unitDiag d) = c` or `ℓ (ρ (permutationGL σ⁻¹) x) = 0`. -/
 theorem IsExponent.apply_unitDiag_eq_or_map_permutationGL_inv_eq_zero [NoZeroSMulDivisors R W]
     (hℓ : ρ.IsExponent _ hI _ ξ ℓ) {d : m → Aˣ} {σ : Equiv.Perm m} {c : R}
     (hx : ρ (A.unitDiag (d ∘ ⇑σ⁻¹) : GL m K) x = c • x) :
-    ξ (A.unitDiag d) = c ∨ ℓ (ρ (permutationGL σ⁻¹) x) = 0 := by
-  have h : (ξ (A.unitDiag d) - c) • ℓ (ρ (permutationGL σ⁻¹) x) = 0 := by
-    rw [sub_smul, sub_eq_zero]
-    exact hℓ.smul_map_permutationGL_inv_eq hx
-  exact (eq_zero_or_eq_zero_of_smul_eq_zero h).imp_left sub_eq_zero.mp
+    ξ (A.unitDiag d) = c ∨ ℓ (ρ (permutationGL σ⁻¹) x) = 0 :=
+  hℓ.apply_eq_or_map_apply_eq_zero_of_conj_mem (t := A.unitDiag d) (g := permutationGL σ⁻¹)
+    (s := (A.unitDiag (d ∘ ⇑σ⁻¹) : GL m K)) (fun k hk ↦ by
+      rw [ValuationSubring.unitDiag_coe]
+      exact ((diagGL_mem_normalizer_map_iwahoriOne_iff (A := A)).mpr
+        (fun _ _ ↦ by simp) k).mp hk)
+    (by simpa [ValuationSubring.unitDiag_coe] using
+      diagGL_mul_permutationGL (k := K) σ⁻¹ (fun i ↦ Units.map (algebraMap A K) (d i))) hx
 
 /-- Single-coordinate specialization of
 `Representation.IsExponent.apply_unitDiag_eq_or_map_permutationGL_inv_eq_zero`. -/
