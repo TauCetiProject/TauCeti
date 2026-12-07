@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Topology.Sets.Opens
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 import TauCeti.Geometry.Manifold.DifferentialForm.Support
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Topology.PartitionOfUnity.Basic
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 
@@ -39,6 +40,9 @@ extension by zero is discontinuous at the other origin.
   consists of the compactly supported forms supported in the smaller open subset.
 * `TauCeti.compactlySupportedForms.exists_sum_extendByZero`: every compactly supported form is
   a finite sum of extensions by zero from an arbitrary open cover.
+* `TauCeti.compactlySupportedForms.exists_mpullback_eq_of_isLocalDiffeomorph`: every compactly
+  supported smooth form on `N` is the pullback, along an injective local diffeomorphism `N → M`,
+  of a compactly supported smooth form on `M` supported in its image.
 * `TauCeti.compactlySupportedForms.mextDerivₗ_extendByZero`: it commutes with the exterior
   derivative.
 * `TauCeti.compactlySupportedDeRhamComplex.extendByZero`: the induced cochain map of compactly
@@ -164,6 +168,47 @@ theorem mem_range_extendByZero_iff {U W : Opens M} (h : U ≤ W) {k : ℕ}
   · rw [coe_extendByZero, RoughForm.extendByZero_apply_of_notMem _ hx]
     exact (_root_.image_eq_zero_of_notMem_tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ)
       fun hx' ↦ hx (hφ hx')).symm
+
+/-- A compactly supported smooth form on `N` is the pullback, along an injective local
+diffeomorphism `j : N → M`, of a compactly supported smooth form on `M` supported in the image of
+`j`: its transport to the open image `W = j(N)` by the inverse of `j`, extended by zero to the open
+subset `⊤` and read on `M` through `Diffeomorph.ofTop`. -/
+theorem exists_mpullback_eq_of_isLocalDiffeomorph {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold I' 1 N] {j : N → M} (hj : IsLocalDiffeomorph I' I ∞ j)
+    (hinj : Function.Injective j) {k : ℕ} {γ : SmoothForm I' N ℝ k}
+    (hγ : γ ∈ compactlySupportedForms I' N k) :
+    ∃ β ∈ compactlySupportedForms I M k,
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) β.val ⊆ Set.range j ∧
+        SmoothForm.mpullback j hj.contMDiff β = γ := by
+  -- `j` is a diffeomorphism `D` onto its open image `W`, followed by the inclusion of `W`.
+  let D := hj.diffeomorphOfInjective hinj
+  let Φ : (⊤ : Opens M) ≃ₘ⟮I, I⟯ M := Diffeomorph.ofTop ⊤ rfl
+  have hD : IsProperMap D.symm := D.symm.toHomeomorph.isProperMap
+  have hΦ : IsProperMap Φ.symm := Φ.symm.toHomeomorph.isProperMap
+  set δ := mpullback D.symm D.symm.contMDiff hD k ⟨γ, hγ⟩
+  have hδ : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) δ.val.val) :=
+    (mem_compactlySupportedForms I).1 δ.property
+  refine ⟨_, (mpullback Φ.symm Φ.symm.contMDiff hΦ k
+    (extendByZero (le_top : hj.image ≤ ⊤) k δ)).property, ?_, Subtype.ext ?_⟩
+  · rw [coe_mpullback, SmoothForm.coe_mpullback, coe_extendByZero]
+    refine (RoughForm.tsupport_mpullback_subset_preimage Φ.symm.continuous _).trans
+      fun x hx ↦ ?_
+    obtain ⟨y, -, hy⟩ := RoughForm.tsupport_extendByZero_subset le_top hδ hx
+    have hyx : (y : M) = x := by
+      simpa [Φ, Diffeomorph.coe_ofTop_symm_apply] using congrArg Subtype.val hy
+    exact hj.image_coe.le (hyx ▸ y.property)
+  · -- Read on `W`, the extension by zero restricts back to the transport of `γ`.
+    have hcomp : Φ.symm ∘ j = Opens.inclusion (le_top : hj.image ≤ ⊤) ∘ D :=
+      funext fun x ↦ Subtype.ext (by simp [Φ, D, Diffeomorph.coe_ofTop_symm_apply])
+    rw [SmoothForm.coe_mpullback, coe_mpullback, SmoothForm.coe_mpullback, coe_extendByZero,
+      ← TauCeti.mpullback_comp (hj.contMDiff.mdifferentiable (by simp))
+        (Φ.symm.mdifferentiable (by simp)), hcomp,
+      TauCeti.mpullback_comp (D.mdifferentiable (by simp))
+        ((contMDiff_inclusion (n := 1) le_top).mdifferentiable one_ne_zero),
+      RoughForm.mpullback_inclusion_extendByZero, coe_mpullback, SmoothForm.coe_mpullback,
+      ← TauCeti.mpullback_comp (D.mdifferentiable (by simp)) (D.symm.mdifferentiable (by simp)),
+      show ⇑D.symm ∘ ⇑D = id from funext D.symm_apply_apply, TauCeti.mpullback_id]
 
 end Forms
 

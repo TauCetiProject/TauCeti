@@ -115,6 +115,19 @@ theorem alternatingFormCoeffs_injective (k : ℕ) :
   exact (alternatingFormEquiv V k).symm.injective
     (Subtype.ext (b.toBasis.ExteriorAlgebra.equivFun.injective h))
 
+/-- **The coframe form of an index set.** For an index set `s = {i₁ < ⋯ < iₖ}` of cardinality
+`k` there is a `k`-form, the coframe form `e^{i₁} ∧ ⋯ ∧ e^{iₖ}`, whose coordinates are the
+indicator of `s`. -/
+theorem exists_alternatingFormCoeffs_eq_single {k : ℕ} {s : Finset ι} (hs : s.card = k) :
+    ∃ ω : V [⋀^Fin k]→L[ℝ] ℝ, b.alternatingFormCoeffs k ω = Pi.single s 1 := by
+  subst hs
+  refine ⟨alternatingFormEquiv V s.card
+    ⟨b.toBasis.ExteriorAlgebra s, ExteriorAlgebra.basis_mem_exteriorPower b.toBasis s⟩, ?_⟩
+  funext u
+  rw [alternatingFormCoeffs_alternatingFormEquiv, b.toBasis.ExteriorAlgebra.equivFun_self,
+    Pi.single_apply]
+  simp only [eq_comm]
+
 /-- Two forms are equal exactly when their coordinates are. -/
 @[simp]
 theorem alternatingFormCoeffs_inj {k : ℕ} {α β : V [⋀^Fin k]→L[ℝ] ℝ} :
