@@ -359,6 +359,13 @@ noncomputable def minusDifferential (χ : Region → ℤ) :
   Finsupp.linearCombination (ZMod 2)[X] fun x =>
     Finsupp.equivFunOnFinite.symm (H.minusCoefficient χ x)
 
+/-- The minus differential is the linear map on the free module on generators with matrix
+coefficients `TauCeti.HeegaardRegionSystem.minusCoefficient`. -/
+theorem minusDifferential_def (χ : Region → ℤ) :
+    H.minusDifferential χ = Finsupp.linearCombination (ZMod 2)[X] fun x =>
+      Finsupp.equivFunOnFinite.symm (H.minusCoefficient χ x) :=
+  (rfl)
+
 variable {χ : Region → ℤ}
 
 /-- The matrix coefficients of the minus differential are the polynomials
