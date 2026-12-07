@@ -77,18 +77,6 @@ namespace Subgroup
 
 variable {Δ Γ Θ : Subgroup PSL(2, ℝ)}
 
-/-- The orbit of a point under a countable subgroup misses a point of the upper half-plane. -/
-theorem exists_notMem_orbit (Γ : Subgroup PSL(2, ℝ)) [Countable Γ] (w : ℍ) :
-    ∃ z : ℍ, z ∉ orbit Γ w := by
-  by_contra! hall
-  have hcount : (Set.univ : Set ℍ).Countable :=
-    (Set.countable_range fun g : Γ ↦ g • w).mono fun z _ ↦ hall z
-  -- the horizontal line `t ↦ t + I` embeds the uncountable `ℝ` into the upper half-plane
-  have hinj : Function.Injective fun t : ℝ ↦ (⟨t + Complex.I, by simp⟩ : ℍ) := fun s t hst ↦ by
-    simpa using congrArg (fun z : ℍ ↦ (z : ℂ).re) hst
-  have : Countable ℍ := Set.countable_univ_iff.mp hcount
-  exact not_countable (α := ℝ) hinj.countable
-
 /-- **The map of compactified quotients is not constant.** For an inclusion `Δ ≤ Γ` with `Γ`
 discrete, the orbit of `I` under the countable group `Γ` is countable, so it misses a point of the
 uncountable upper half-plane, and the orbits of these two points have different images. -/
