@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Orthogonal.TypeD.GraphAutomorphism
 public import TauCeti.RepresentationTheory.Spin.Polarization.TypeD.KostantLattice
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 
 /-!
 # The graph automorphism of the type-`D` spin representation

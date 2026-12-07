@@ -162,9 +162,8 @@ lemma existsUnique_constant (A : AbelianVariety k) (f : toOver k ⟶ A.toOver) :
 /-- Every pointed morphism from the native projective line to an abelian variety is trivial. -/
 lemma eq_one_of_comp_eq_one (A : AbelianVariety k)
     {p : 𝟙_ (Over (Spec (.of k))) ⟶ toOver k} (f : toOver k ⟶ A.toOver)
-    (hf : p ≫ f = η[A.toOver]) : f = 1 := by
-  rw [eq_toUnit_comp A f p, hf]
-  rfl
+    (hf : p ≫ f = η[A.toOver]) : f = 1 :=
+  AbelianVariety.eq_one_of_toUnit_comp_eq hf (p ≫ f) (eq_toUnit_comp A f p).symm
 
 end projectiveLine
 
@@ -177,12 +176,8 @@ open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom
 /-- The trivial abelian variety has the Albanese property for the native projective line with any
 rational base point. -/
 lemma isAlbanese_projectiveLine (p : 𝟙_ (Over (Spec (.of k))) ⟶ projectiveLine.toOver k) :
-    IsAlbanese p (1 : projectiveLine.toOver k ⟶ (trivial k).toOver) where
-  comp_eq_one := by rw [MonObj.comp_one]; rfl
-  existsUnique_fac A f hf := by
-    have h := projectiveLine.eq_one_of_comp_eq_one A f hf
-    refine ⟨1, ?_, fun φ _ ↦ Subsingleton.elim _ _⟩
-    simp [h]
+    IsAlbanese p (1 : projectiveLine.toOver k ⟶ (trivial k).toOver) :=
+  isAlbanese_one_of_forall_eq_one fun A f ↦ projectiveLine.eq_one_of_comp_eq_one A f
 
 end AbelianVariety
 

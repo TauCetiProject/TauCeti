@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Basic
 public import TauCeti.Analysis.ODE.Propagator.SymmetricPart
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
 import TauCeti.Analysis.ODE.DiracSystem.ZeroFree
 
 /-!
@@ -36,6 +37,11 @@ Thus whenever `q` is integrable between `0` and `t`,
 on which `q` is integrable, either modulus grows by at most `exp |∫ₛᵗ |q||`
 (`TauCeti.norm_diracFundamentalMatrix_ofReal_sub_I_mul_le_mul_exp_abs_integral`).
 
+The determinant identity `det M_q(t, x) = 1` gives
+`Im (-E~(t, x) / E(t, x)) = 1 / |E(t, x)|²` and `Im (E(t, x) / E~(t, x)) = 1 / |E~(t, x)|²`
+(`TauCeti.im_neg_div_diracHermiteBiehler_ofReal`,
+`TauCeti.im_div_diracHermiteBiehlerDirichlet_ofReal`).
+
 ## References
 
 * A. Poltoratski, *Pointwise convergence of the non-linear Fourier transform*, Ann. of Math. (2)
@@ -44,7 +50,7 @@ on which `q` is integrable, either modulus grows by at most `exp |∫ₛᵗ |q||
 
 public section
 
-open MeasureTheory Set Matrix Complex
+open MeasureTheory Set Matrix Complex ComplexConjugate
 open scoped RealInnerProductSpace
 
 namespace TauCeti
@@ -183,5 +189,38 @@ theorem exp_neg_le_norm_diracHermiteBiehlerDirichlet_ofReal
   rw [norm_diracHermiteBiehlerDirichlet_ofReal hq]
   simpa using exp_neg_mul_norm_le_norm_toEuclideanCLM_diracFundamentalMatrix_ofReal_apply hq x
     (EuclideanSpace.single 1 1)
+
+/-- On the real axis, `det M_q(t, x) = 1` gives `Im (E(t, x) conj E~(t, x)) = 1`. -/
+private theorem im_diracHermiteBiehler_mul_conj_ofReal (hq : IntegrableOn q (Icc 0 t))
+    (ht : 0 ≤ t) (x : ℝ) :
+    (diracHermiteBiehler q t x * conj (diracHermiteBiehlerDirichlet q t x)).im = 1 := by
+  have h := congrArg im (diracHermiteBiehler_mul_conj_sub_mul_conj hq ht (x : ℂ))
+  rw [conj_ofReal] at h
+  simp only [sub_im, mul_im, conj_re, conj_im, I_re, I_im, re_ofNat, im_ofNat] at h ⊢
+  linarith
+
+/-- **The Weyl approximants on the real axis.** For real `x`,
+`Im (-E~(t, x) / E(t, x)) = 1 / |E(t, x)|²`. -/
+theorem im_neg_div_diracHermiteBiehler_ofReal (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
+    (x : ℝ) :
+    (-diracHermiteBiehlerDirichlet q t x / diracHermiteBiehler q t x).im =
+      (‖diracHermiteBiehler q t x‖ ^ 2)⁻¹ := by
+  have h := im_diracHermiteBiehler_mul_conj_ofReal hq ht x
+  rw [← normSq_eq_norm_sq, div_im, ← sub_div, inv_eq_one_div]
+  congr 1
+  simp only [mul_im, conj_re, conj_im, neg_re, neg_im] at h ⊢
+  linarith
+
+/-- **The Dirichlet approximants on the real axis.** For real `x`,
+`Im (E(t, x) / E~(t, x)) = 1 / |E~(t, x)|²`. -/
+theorem im_div_diracHermiteBiehlerDirichlet_ofReal (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
+    (x : ℝ) :
+    (diracHermiteBiehler q t x / diracHermiteBiehlerDirichlet q t x).im =
+      (‖diracHermiteBiehlerDirichlet q t x‖ ^ 2)⁻¹ := by
+  have h := im_diracHermiteBiehler_mul_conj_ofReal hq ht x
+  rw [← normSq_eq_norm_sq, div_im, ← sub_div, inv_eq_one_div]
+  congr 1
+  simp only [mul_im, conj_re, conj_im] at h ⊢
+  linarith
 
 end TauCeti

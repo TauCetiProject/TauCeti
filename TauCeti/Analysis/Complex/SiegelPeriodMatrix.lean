@@ -20,7 +20,7 @@ For `Ω` in the Siegel upper half space `H_g`, the fibre of the Siegel family ov
 `[Ω 1]` (`TauCeti.siegelPeriodMatrix`).
 
 An integral symplectic matrix `M = [[A, B], [C, D]]` acts on `H_g` by `Ω ↦ M · Ω`
-(`TauCeti.siegelAction`), on the fibres by the linear maps `R_M(Ω) = (C Ω + D)⁻ᵀ`
+(`TauCeti.siegelAction` of its real image), on the fibres by the linear maps `R_M(Ω) = (C Ω + D)⁻ᵀ`
 (`TauCeti.siegelFiberMap`), and on the lattice `ℤ^{2g}` by `ρ(M) = M⁻ᵀ`
 (`TauCeti.siegelLatticeMap`). This file proves that these three actions are compatible: the
 **period-equivariance law** `R_M(Ω) Π_Ω(v) = Π_{M · Ω}(M⁻ᵀ v)`
@@ -38,8 +38,8 @@ An integral symplectic matrix `M = [[A, B], [C, D]]` acts on `H_g` by `Ω ↦ M 
 ## Main results
 
 * `TauCeti.siegelPeriodMatrix_mulVec_sumElim`: `Π_Ω(a, b) = Ω a + b`.
-* `TauCeti.siegelPeriodMatrix_mul_transpose`: `[Ω 1] Mᵀ = [(A Ω + B)ᵀ (C Ω + D)ᵀ]` for symmetric
-  `Ω`.
+* `TauCeti.siegelPeriodMatrix_mul_transpose`: `[Ω 1] Mᵀ = [(A Ω + B)ᵀ (C Ω + D)ᵀ]` for a real
+  block matrix `M` and symmetric `Ω`.
 * `TauCeti.siegelFiberMap_mul_siegelPeriodMatrix`: `R_M(Ω) Π_Ω = Π_{M · Ω} M⁻ᵀ` for symplectic `M`
   and `Ω ∈ H_g`, and its vector form `TauCeti.siegelFiberMap_mulVec_siegelPeriodMatrix_mulVec`.
 * `TauCeti.siegelFiberMap_mul_of_isUnit`: the cocycle law `R_{M N}(Ω) = R_M(N · Ω) R_N(Ω)` when
@@ -85,11 +85,27 @@ invertible linear map from the fibre over `Ω` to the fibre over `M · Ω` only 
 otherwise `C Ω + D` may be singular, and then this matrix is `0`. -/
 noncomputable def siegelFiberMap (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ)
     (Ω : Matrix (Fin g) (Fin g) ℂ) : Matrix (Fin g) (Fin g) ℂ :=
-  (siegelFactor M Ω)⁻¹ᵀ
+  (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω)⁻¹ᵀ
 
 theorem siegelFiberMap_def (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ)
-    (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelFiberMap M Ω = (siegelFactor M Ω)⁻¹ᵀ :=
+    (Ω : Matrix (Fin g) (Fin g) ℂ) :
+    siegelFiberMap M Ω = (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω)⁻¹ᵀ :=
   (rfl)
+
+/-- An integral symplectic matrix, viewed over `ℝ`, scales `J` by `1`. -/
+private theorem transpose_map_intCast_mul_J_mul {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ}
+    (hM : M ∈ symplecticGroup (Fin g) ℤ) :
+    (M.map ((↑) : ℤ → ℝ))ᵀ * J (Fin g) ℝ * M.map ((↑) : ℤ → ℝ) = (1 : ℝ) • J (Fin g) ℝ := by
+  rw [one_smul]
+  exact SymplecticGroup.mem_iff'.1 (SymplecticGroup.map_mem hM (Int.castRingHom ℝ))
+
+/-- For an integral symplectic `M` and `Ω` in the Siegel space, the automorphy factor of the real
+image of `M` is invertible. -/
+private theorem isUnit_det_siegelFactor_map_intCast
+    {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ} {Ω : Matrix (Fin g) (Fin g) ℂ}
+    (hM : M ∈ symplecticGroup (Fin g) ℤ) (hΩ : Ω ∈ SiegelUpperHalfSpace g) :
+    IsUnit (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω).det :=
+  isUnit_det_siegelFactor (transpose_map_intCast_mul_J_mul hM) one_ne_zero hΩ
 
 /-- The **lattice action** `ρ(M) = M⁻ᵀ` on `ℤ^{2g}`, where `⁻¹` is `Matrix.nonsing_inv` over `ℤ`.
 It is the inverse transpose of `M`, and so an automorphism of `ℤ^{2g}`, only for unimodular (for
@@ -104,7 +120,8 @@ theorem siegelLatticeMap_def (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ
 
 @[simp]
 theorem siegelFiberMap_one (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelFiberMap 1 Ω = 1 := by
-  rw [siegelFiberMap_def, siegelFactor_one, inv_one, transpose_one]
+  rw [siegelFiberMap_def, Matrix.map_one _ Int.cast_zero Int.cast_one, siegelFactor_one, inv_one,
+    transpose_one]
 
 @[simp]
 theorem siegelLatticeMap_one :
@@ -115,7 +132,7 @@ theorem siegelLatticeMap_one :
 @[simp]
 theorem siegelFiberMap_translation (B : Matrix (Fin g) (Fin g) ℤ) (Ω : Matrix (Fin g) (Fin g) ℂ) :
     siegelFiberMap (fromBlocks 1 B 0 1) Ω = 1 := by
-  rw [siegelFiberMap_def, siegelFactor_translation, inv_one, transpose_one]
+  simp [siegelFiberMap_def, fromBlocks_map]
 
 /-- The lattice action of a translation `[[1, B], [0, 1]]` is `[[1, 0], [-Bᵀ, 1]]`. -/
 @[simp]
@@ -154,67 +171,76 @@ theorem siegelLatticeMap_mem_symplecticGroup {M : Matrix (Fin g ⊕ Fin g) (Fin 
 /-- **The cocycle law** `R_{M N}(Ω) = R_M(N · Ω) R_N(Ω)`, whenever `j(N, Ω) = C_N Ω + D_N` is
 invertible. -/
 theorem siegelFiberMap_mul_of_isUnit {M N : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ}
-    {Ω : Matrix (Fin g) (Fin g) ℂ} (hN : IsUnit (siegelFactor N Ω).det) :
-    siegelFiberMap (M * N) Ω = siegelFiberMap M (siegelAction N Ω) * siegelFiberMap N Ω := by
-  rw [siegelFiberMap_def, siegelFactor_mul_of_isUnit hN, Matrix.mul_inv_rev, transpose_mul,
-    siegelFiberMap_def, siegelFiberMap_def]
+    {Ω : Matrix (Fin g) (Fin g) ℂ} (hN : IsUnit (siegelFactor (N.map ((↑) : ℤ → ℝ)) Ω).det) :
+    siegelFiberMap (M * N) Ω =
+      siegelFiberMap M (siegelAction (N.map ((↑) : ℤ → ℝ)) Ω) * siegelFiberMap N Ω := by
+  rw [siegelFiberMap_def, Matrix.map_mul_intCast, siegelFactor_mul_of_isUnit hN, Matrix.mul_inv_rev,
+    transpose_mul, siegelFiberMap_def, siegelFiberMap_def]
 
 /-- **The cocycle law** `R_{M N}(Ω) = R_M(N · Ω) R_N(Ω)` for symplectic `N` and `Ω` in the Siegel
 space. -/
 theorem siegelFiberMap_mul {M N : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ}
     {Ω : Matrix (Fin g) (Fin g) ℂ} (hN : N ∈ symplecticGroup (Fin g) ℤ)
     (hΩ : Ω ∈ SiegelUpperHalfSpace g) :
-    siegelFiberMap (M * N) Ω = siegelFiberMap M (siegelAction N Ω) * siegelFiberMap N Ω :=
-  siegelFiberMap_mul_of_isUnit (isUnit_det_siegelFactor hN hΩ)
+    siegelFiberMap (M * N) Ω =
+      siegelFiberMap M (siegelAction (N.map ((↑) : ℤ → ℝ)) Ω) * siegelFiberMap N Ω :=
+  siegelFiberMap_mul_of_isUnit (isUnit_det_siegelFactor_map_intCast hN hΩ)
 
 /-- For symplectic `M` and `Ω` in the Siegel space, the fibre map is invertible. -/
 theorem isUnit_det_siegelFiberMap {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ}
     {Ω : Matrix (Fin g) (Fin g) ℂ} (hM : M ∈ symplecticGroup (Fin g) ℤ)
     (hΩ : Ω ∈ SiegelUpperHalfSpace g) : IsUnit (siegelFiberMap M Ω).det := by
   rw [siegelFiberMap_def, det_transpose]
-  exact isUnit_nonsing_inv_det _ (isUnit_det_siegelFactor hM hΩ)
+  exact isUnit_nonsing_inv_det _
+    (isUnit_det_siegelFactor_map_intCast hM hΩ)
 
 /-- When `j(M, Ω) = C Ω + D` is invertible, `R_M(Ω) = j(M, Ω)⁻ᵀ` is a left inverse of
 `j(M, Ω)ᵀ`. -/
 theorem siegelFiberMap_mul_transpose_siegelFactor_of_isUnit
     {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ} {Ω : Matrix (Fin g) (Fin g) ℂ}
-    (hM : IsUnit (siegelFactor M Ω).det) : siegelFiberMap M Ω * (siegelFactor M Ω)ᵀ = 1 := by
+    (hM : IsUnit (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω).det) :
+    siegelFiberMap M Ω * (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω)ᵀ = 1 := by
   rw [siegelFiberMap_def, ← transpose_mul, mul_nonsing_inv _ hM, transpose_one]
 
 /-- When `j(M, Ω) = C Ω + D` is invertible, `R_M(Ω) = j(M, Ω)⁻ᵀ` is a right inverse of
 `j(M, Ω)ᵀ`. -/
 theorem transpose_siegelFactor_mul_siegelFiberMap_of_isUnit
     {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ} {Ω : Matrix (Fin g) (Fin g) ℂ}
-    (hM : IsUnit (siegelFactor M Ω).det) : (siegelFactor M Ω)ᵀ * siegelFiberMap M Ω = 1 := by
+    (hM : IsUnit (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω).det) :
+    (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω)ᵀ * siegelFiberMap M Ω = 1 := by
   rw [siegelFiberMap_def, ← transpose_mul, nonsing_inv_mul _ hM, transpose_one]
 
 /-- For symplectic `M` and `Ω` in the Siegel space, `R_M(Ω) j(M, Ω)ᵀ = 1`. -/
 theorem siegelFiberMap_mul_transpose_siegelFactor {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ}
     {Ω : Matrix (Fin g) (Fin g) ℂ} (hM : M ∈ symplecticGroup (Fin g) ℤ)
-    (hΩ : Ω ∈ SiegelUpperHalfSpace g) : siegelFiberMap M Ω * (siegelFactor M Ω)ᵀ = 1 :=
-  siegelFiberMap_mul_transpose_siegelFactor_of_isUnit (isUnit_det_siegelFactor hM hΩ)
+    (hΩ : Ω ∈ SiegelUpperHalfSpace g) :
+    siegelFiberMap M Ω * (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω)ᵀ = 1 :=
+  siegelFiberMap_mul_transpose_siegelFactor_of_isUnit (isUnit_det_siegelFactor_map_intCast hM hΩ)
 
 /-- For symplectic `M` and `Ω` in the Siegel space, `j(M, Ω)ᵀ R_M(Ω) = 1`. -/
 theorem transpose_siegelFactor_mul_siegelFiberMap {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ}
     {Ω : Matrix (Fin g) (Fin g) ℂ} (hM : M ∈ symplecticGroup (Fin g) ℤ)
-    (hΩ : Ω ∈ SiegelUpperHalfSpace g) : (siegelFactor M Ω)ᵀ * siegelFiberMap M Ω = 1 :=
-  transpose_siegelFactor_mul_siegelFiberMap_of_isUnit (isUnit_det_siegelFactor hM hΩ)
+    (hΩ : Ω ∈ SiegelUpperHalfSpace g) :
+    (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω)ᵀ * siegelFiberMap M Ω = 1 :=
+  transpose_siegelFactor_mul_siegelFiberMap_of_isUnit (isUnit_det_siegelFactor_map_intCast hM hΩ)
 
 /-- For symplectic `M` and `Ω` in the Siegel space, the fibre map sends `(A Ω + B)ᵀ` to
 `(M · Ω)ᵀ = M · Ω`. -/
 theorem siegelFiberMap_mul_transpose_siegelNumerator
     {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ} {Ω : Matrix (Fin g) (Fin g) ℂ}
     (hM : M ∈ symplecticGroup (Fin g) ℤ) (hΩ : Ω ∈ SiegelUpperHalfSpace g) :
-    siegelFiberMap M Ω * (siegelNumerator M Ω)ᵀ = siegelAction M Ω := by
-  rw [← transpose_siegelAction hM hΩ, siegelAction_def, transpose_mul, siegelFiberMap_def]
+    siegelFiberMap M Ω * (siegelNumerator (M.map ((↑) : ℤ → ℝ)) Ω)ᵀ =
+      siegelAction (M.map ((↑) : ℤ → ℝ)) Ω := by
+  rw [← transpose_siegelAction (transpose_map_intCast_mul_J_mul hM) one_ne_zero hΩ,
+    siegelAction_def, transpose_mul, siegelFiberMap_def]
 
-/-- **The period matrix times `Mᵀ`.** For a symmetric `Ω` and an integral block matrix
+/-- **The period matrix times `Mᵀ`.** For a symmetric `Ω` and a real block matrix
 `M = [[A, B], [C, D]]`, `[Ω 1] Mᵀ = [(A Ω + B)ᵀ (C Ω + D)ᵀ]`. -/
-theorem siegelPeriodMatrix_mul_transpose (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ)
+theorem siegelPeriodMatrix_mul_transpose (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
     {Ω : Matrix (Fin g) (Fin g) ℂ} (hΩ : Ωᵀ = Ω) :
-    siegelPeriodMatrix Ω * (M.map ((↑) : ℤ → ℂ))ᵀ =
+    siegelPeriodMatrix Ω * (M.map ((↑) : ℝ → ℂ))ᵀ =
       fromCols (siegelNumerator M Ω)ᵀ (siegelFactor M Ω)ᵀ := by
-  conv_lhs => rw [← fromBlocks_toBlocks (M.map ((↑) : ℤ → ℂ))]
+  conv_lhs => rw [← fromBlocks_toBlocks (M.map ((↑) : ℝ → ℂ))]
   simp only [siegelPeriodMatrix_def, siegelNumerator_def, siegelFactor_def, fromBlocks_transpose,
     fromCols_mul_fromBlocks, transpose_add, transpose_mul, hΩ, Matrix.one_mul]
 
@@ -224,10 +250,14 @@ theorem siegelFiberMap_mul_siegelPeriodMatrix_mul_transpose
     {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ} {Ω : Matrix (Fin g) (Fin g) ℂ}
     (hM : M ∈ symplecticGroup (Fin g) ℤ) (hΩ : Ω ∈ SiegelUpperHalfSpace g) :
     siegelFiberMap M Ω * siegelPeriodMatrix Ω * (M.map ((↑) : ℤ → ℂ))ᵀ =
-      siegelPeriodMatrix (siegelAction M Ω) := by
+      siegelPeriodMatrix (siegelAction (M.map ((↑) : ℤ → ℝ)) Ω) := by
+  have hMC : (M.map ((↑) : ℤ → ℝ)).map ((↑) : ℝ → ℂ) = M.map ((↑) : ℤ → ℂ) := by
+    ext i j
+    simp
   -- `R_M(Ω) = j(M, Ω)⁻ᵀ` cancels `j(M, Ω)ᵀ`, and turns `(A Ω + B)ᵀ` into `(M · Ω)ᵀ = M · Ω`.
-  rw [Matrix.mul_assoc, siegelPeriodMatrix_mul_transpose M (SiegelUpperHalfSpace.transpose_eq hΩ),
-    mul_fromCols, siegelFiberMap_mul_transpose_siegelFactor hM hΩ,
+  rw [Matrix.mul_assoc, ← hMC,
+    siegelPeriodMatrix_mul_transpose _ (SiegelUpperHalfSpace.transpose_eq hΩ), mul_fromCols,
+    siegelFiberMap_mul_transpose_siegelFactor hM hΩ,
     siegelFiberMap_mul_transpose_siegelNumerator hM hΩ, siegelPeriodMatrix_def]
 
 /-- **Period equivariance**, matrix form: for symplectic `M` and `Ω` in the Siegel space,
@@ -236,7 +266,8 @@ theorem siegelFiberMap_mul_siegelPeriodMatrix {M : Matrix (Fin g ⊕ Fin g) (Fin
     {Ω : Matrix (Fin g) (Fin g) ℂ} (hM : M ∈ symplecticGroup (Fin g) ℤ)
     (hΩ : Ω ∈ SiegelUpperHalfSpace g) :
     siegelFiberMap M Ω * siegelPeriodMatrix Ω =
-      siegelPeriodMatrix (siegelAction M Ω) * (siegelLatticeMap M).map ((↑) : ℤ → ℂ) := by
+      siegelPeriodMatrix (siegelAction (M.map ((↑) : ℤ → ℝ)) Ω) *
+        (siegelLatticeMap M).map ((↑) : ℤ → ℂ) := by
   rw [← siegelFiberMap_mul_siegelPeriodMatrix_mul_transpose hM hΩ, Matrix.mul_assoc,
     ← transpose_map, ← Matrix.map_mul_intCast,
     transpose_mul_siegelLatticeMap (SymplecticGroup.symplectic_det hM),
@@ -249,7 +280,8 @@ theorem siegelFiberMap_mulVec_siegelPeriodMatrix_mulVec
     (hM : M ∈ symplecticGroup (Fin g) ℤ) (hΩ : Ω ∈ SiegelUpperHalfSpace g)
     (v : Fin g ⊕ Fin g → ℤ) :
     siegelFiberMap M Ω *ᵥ (siegelPeriodMatrix Ω *ᵥ ((↑) ∘ v)) =
-      siegelPeriodMatrix (siegelAction M Ω) *ᵥ ((↑) ∘ (siegelLatticeMap M *ᵥ v)) := by
+      siegelPeriodMatrix (siegelAction (M.map ((↑) : ℤ → ℝ)) Ω) *ᵥ
+        ((↑) ∘ (siegelLatticeMap M *ᵥ v)) := by
   rw [mulVec_mulVec, siegelFiberMap_mul_siegelPeriodMatrix hM hΩ, ← mulVec_mulVec]
   congr 1
   funext i

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Flux.Endpoint
 public import TauCeti.Geometry.Manifold.DifferentialForm.CylinderTimeForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Flow.TimeDependent
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -102,8 +103,12 @@ form is its case `t = 1`, and the other times give the exact primitives of
   `TauCeti.Diffeotopy.HasHamiltonian.transDiffeomorph`: Hamiltonians of composites, inverses
   and conjugates.
 * `TauCeti.Diffeotopy.HasHamiltonian.add`: Hamiltonians are additive in the two-form.
-* `TauCeti.Diffeotopy.HasHamiltonian.sub_comp_snd`: subtracting a smooth function of time from a
-  Hamiltonian gives a Hamiltonian.
+* `TauCeti.Diffeotopy.HasHamiltonian.sub_of_isLocallyConstant`,
+  `TauCeti.Diffeotopy.HasHamiltonian.sub_comp_snd`: subtracting from a Hamiltonian a smooth
+  function which is locally constant in space, such as a smooth function of time, gives a
+  Hamiltonian.
+* `TauCeti.Diffeotopy.HasHamiltonian.isLocallyConstant_sub`: conversely, two Hamiltonians of the
+  same diffeotopy differ at every time by a function locally constant in space.
 * `TauCeti.Diffeotopy.HasHamiltonian.mpullback_of_semiconj`,
   `TauCeti.Diffeotopy.IsHamiltonian.mpullback_of_semiconj`: if a smooth map `g` intertwines two
   diffeotopies, `g ∘ φ'_t = φ_t ∘ g`, a Hamiltonian `F` of `φ_t` for `σ` gives the Hamiltonian
@@ -190,6 +195,16 @@ theorem HasHamiltonian.mpullback_cylinderMap_apply (h : Φ.HasHamiltonian σ F)
         ![((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2)), (v, (0 : EuclideanSpace ℝ (Fin 1)))] =
       mvfderiv (J.prod (𝓡∂ 1)) F p (v, (0 : EuclideanSpace ℝ (Fin 1))) :=
   h.2 p v
+
+/-- The differential of the time-`t` slice `F_t = F (·, t)` of a Hamiltonian `F` of `φ_t`, read
+along the motion: `d(F_t)_x(v) = σ_{φ_t x}(∂ₜ φ_t x, dφ_t v)`. -/
+theorem HasHamiltonian.mvfderiv_slice_apply (h : Φ.HasHamiltonian σ F) (x : M)
+    (t : unitInterval) (v : E) :
+    mvfderiv J (fun y ↦ F (y, t)) x v =
+      mpullback (J.prod (𝓡∂ 1)) J Φ.cylinderMap σ.val (x, t)
+        ![((0 : E), (1 : TangentSpace (𝓡∂ 1) t)), (v, (0 : EuclideanSpace ℝ (Fin 1)))] :=
+  ((h.1.mdifferentiableAt (by simp)).mvfderiv_prod_eq_apply_of_snd_eq_zero
+    (p := (x, t)) (v := (v, 0)) rfl).symm.trans (h.2 (x, t) v).symm
 
 /-! ### The flux form of a Hamiltonian diffeotopy -/
 
@@ -468,30 +483,52 @@ is one for `τ`, then `F + G` is a Hamiltonian of `φ_t` for `σ + τ`. -/
 theorem HasHamiltonian.add {τ : SmoothForm J M ℝ 2} (hF : Φ.HasHamiltonian σ F)
     (hG : Φ.HasHamiltonian τ G) : Φ.HasHamiltonian (σ + τ) (fun p ↦ F p + G p) := by
   refine ⟨hF.1.add hG.1, fun p v ↦ ?_⟩
-  rw [SmoothForm.add_toRoughForm, mpullback_add, Pi.add_apply,
+  rw [SmoothForm.add_toRoughForm, map_add, Pi.add_apply,
     _root_.add_apply, hF.2 p v, hG.2 p v]
   exact (DFunLike.congr_fun (mvfderiv_fun_add (g := F) (g' := G) (x := p)
     (hF.1.mdifferentiableAt (by simp)) (hG.1.mdifferentiableAt (by simp))) _).symm
 
+/-- **Shifting a Hamiltonian by a locally constant function of space.** If `F` is a Hamiltonian
+of `φ_t`, then so is `F - G` for every smooth function `G` on the cylinder which at every time `t`
+is locally constant on `M`, for instance a function of time alone on each connected component. -/
+theorem HasHamiltonian.sub_of_isLocallyConstant (hF : Φ.HasHamiltonian σ F)
+    (hG : ContMDiff (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ G) (hGt : ∀ t, IsLocallyConstant fun x ↦ G (x, t)) :
+    Φ.HasHamiltonian σ (fun p ↦ F p - G p) := by
+  refine ⟨hF.1.sub hG, fun p v ↦ ?_⟩
+  -- A function locally constant in space has zero derivative along the spatial vector `(v, 0)`.
+  have h0 : mvfderiv (J.prod (𝓡∂ 1)) G p (v, (0 : EuclideanSpace ℝ (Fin 1))) = 0 := by
+    rw [(hG.mdifferentiableAt (by simp)).mvfderiv_prod_eq_apply_of_snd_eq_zero (v := (v, 0)) rfl,
+      (hGt p.2).mvfderiv_eq_zero]
+    exact zero_apply _
+  -- So the derivative of `F - G` along `(v, 0)` is that of `F`.
+  have hsub := DFunLike.congr_fun (mvfderiv_fun_sub (hF.1.mdifferentiableAt (by simp))
+    (hG.mdifferentiableAt (by simp)) (x := p)) (v, (0 : EuclideanSpace ℝ (Fin 1)))
+  refine (hF.2 p v).trans (hsub.trans ?_).symm
+  exact (sub_apply _ _ _).trans (sub_eq_self.2 h0)
+
+/-- **Two Hamiltonians of one diffeotopy differ by a locally constant function of space.** If `F`
+and `G` are Hamiltonians of `φ_t`, read along the motion, then at every time `t` the difference
+`x ↦ F (x, t) - G (x, t)` has zero differential, so it is locally constant on `M`. -/
+theorem HasHamiltonian.isLocallyConstant_sub (hF : Φ.HasHamiltonian σ F)
+    (hG : Φ.HasHamiltonian σ G) (t : unitInterval) :
+    IsLocallyConstant fun x ↦ F (x, t) - G (x, t) := by
+  have hFt : MDifferentiable J 𝓘(ℝ) fun x ↦ F (x, t) :=
+    (hF.1.comp (contMDiff_id.prodMk contMDiff_const)).mdifferentiable (by simp)
+  have hGt : MDifferentiable J 𝓘(ℝ) fun x ↦ G (x, t) :=
+    (hG.1.comp (contMDiff_id.prodMk contMDiff_const)).mdifferentiable (by simp)
+  refine (hFt.sub hGt).isLocallyConstant_of_mfderiv_eq_zero fun x ↦ mvfderiv_eq_zero_iff.1 ?_
+  ext v
+  -- Both derivatives are the same value of the pullback of `σ` along the motion.
+  rw [mvfderiv_sub (hFt x) (hGt x), sub_apply, hF.mvfderiv_slice_apply x t v,
+    hG.mvfderiv_slice_apply x t v,
+    sub_self, zero_apply]
+
 /-- **Shifting a Hamiltonian by a function of time.** If `F` is a Hamiltonian of `φ_t`,
 then so is `(x, t) ↦ F (x, t) - c t` for every smooth function `c` of time alone. -/
 theorem HasHamiltonian.sub_comp_snd (hF : Φ.HasHamiltonian σ F) {c : unitInterval → ℝ}
-    (hc : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ c) : Φ.HasHamiltonian σ (fun p ↦ F p - c p.2) := by
-  have hc' : ContMDiff (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ fun p : M × unitInterval ↦ c p.2 :=
-    hc.comp contMDiff_snd
-  refine ⟨hF.1.sub hc', fun p v ↦ ?_⟩
-  -- The function of time has zero derivative along the spatial vector `(v, 0)`.
-  have h0 : mvfderiv (J.prod (𝓡∂ 1)) (fun p : M × unitInterval ↦ c p.2) p
-      (v, (0 : EuclideanSpace ℝ (Fin 1))) = 0 := by
-    rw [(hc'.mdifferentiableAt (by simp)).mvfderiv_prod_eq_apply_of_snd_eq_zero (v := (v, 0)) rfl]
-    dsimp only
-    rw [mvfderiv_const]
-    exact zero_apply _
-  -- So the derivative of `F - c ∘ snd` along `(v, 0)` is that of `F`.
-  have hsub := DFunLike.congr_fun (mvfderiv_fun_sub (hF.1.mdifferentiableAt (by simp))
-    (hc'.mdifferentiableAt (by simp)) (x := p)) (v, (0 : EuclideanSpace ℝ (Fin 1)))
-  refine (hF.2 p v).trans (hsub.trans ?_).symm
-  exact (sub_apply _ _ _).trans (sub_eq_self.2 h0)
+    (hc : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ c) : Φ.HasHamiltonian σ (fun p ↦ F p - c p.2) :=
+  hF.sub_of_isLocallyConstant (hc.comp contMDiff_snd) fun t ↦
+    (IsLocallyConstant.const (c t) : IsLocallyConstant fun _ : M ↦ c t)
 
 section Semiconj
 

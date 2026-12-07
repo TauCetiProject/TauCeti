@@ -178,7 +178,6 @@ theorem card_filter_dvd_orderOf_mul_prod_primeFactors (hf : f ∣ Fintype.card �
   have hprime : ∀ i : ↥f.primeFactors, (i : ℕ).Prime := fun i => Nat.prime_of_mem_primeFactors
       i.property
   have hane : ∀ i, NeZero (a i) := fun i => ⟨pow_ne_zero _ (hprime i).ne_zero⟩
-  have : NeZero (∏ i, a i) := ⟨Finset.prod_ne_zero_iff.mpr fun i _ => (hane i).ne⟩
   have hcop : Pairwise (Nat.Coprime on a) := fun i j hij =>
     Nat.Coprime.pow _ _ ((Nat.coprime_primes (hprime i) (hprime j)).mpr
       fun h => hij (Subtype.ext h))

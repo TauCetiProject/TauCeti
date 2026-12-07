@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Maps
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Category.Basic
+public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 import Mathlib.Topology.Algebra.Ring.Real
 
@@ -35,6 +36,8 @@ extension under these maps.
 * `PreAbstractSimplicialComplex.SimplicialMap.realizationMap`: the induced continuous map.
 * `PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph`: the homeomorphism induced by
   mutually inverse simplicial maps.
+* `TauCeti.OrderedSimplicialComplexCat.realization`: geometric realization as a functor to
+  `TopCat`.
 
 ## References
 
@@ -340,3 +343,36 @@ theorem linearExtension_realizationMap {κ : Type*} [DecidableEq κ]
     Finsupp.linearCombination_mapDomain]
 
 end AbstractSimplicialComplex
+
+namespace TauCeti.OrderedSimplicialComplexCat
+
+open CategoryTheory _root_.AbstractSimplicialComplex
+
+universe u
+
+/-- Geometric realization as a functor from simplicial complexes with ordered vertices to
+topological spaces. The vertex orders play no role. -/
+@[expose]
+def realization : OrderedSimplicialComplexCat.{u} ⥤ TopCat.{u} where
+  obj X := TopCat.of (Realization X.complex)
+  map f := TopCat.ofHom f.hom.realizationMap
+  map_id X := by
+    ext x
+    simp
+  map_comp f g := by
+    ext x
+    simp
+
+/-- The realization functor sends a complex to its weak realization. -/
+@[simp]
+theorem realization_obj (X : OrderedSimplicialComplexCat.{u}) :
+    realization.obj X = TopCat.of (Realization X.complex) :=
+  rfl
+
+/-- The realization functor acts on a morphism by the realization of its simplicial map. -/
+@[simp]
+theorem realization_map {X Y : OrderedSimplicialComplexCat.{u}} (f : X ⟶ Y) :
+    realization.map f = TopCat.ofHom f.hom.realizationMap :=
+  rfl
+
+end TauCeti.OrderedSimplicialComplexCat

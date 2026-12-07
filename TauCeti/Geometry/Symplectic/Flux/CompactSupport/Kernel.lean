@@ -62,6 +62,14 @@ identity outside a compact set `K`.
 
 ## Main results
 
+* `TauCeti.interiorₗ_mem_compactlySupportedClosedForms_of_eulerianField`: the contractions
+  `ι_(X_u) σ` of the velocity fields are compactly supported closed one-forms.
+* `TauCeti.Diffeotopy.exists_hasHamiltonian_of_forall_hasCompactSupport`: a compactly supported
+  isotopy whose velocity field has a compactly supported Hamiltonian at every time has one
+  Hamiltonian vanishing outside a compact set at all times.
+* `TauCeti.Diffeotopy.final_mem_compactHamiltonianGroup_of_forall_hasCompactSupport`,
+  `TauCeti.Diffeotopy.compactFlux_eq_zero_of_forall_hasCompactSupport`: such an isotopy ends in
+  `Ham_c(M, σ)` if it preserves `σ`, and it has zero compactly supported flux.
 * `TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer`: `Ham_c(M, σ) = Symp_(c,0)(M, σ)`
   when `H¹_c(M) = 0`.
 * `TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer_of_finrank_ne_one`: the same on a
@@ -92,6 +100,36 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {I : ModelWithCorners ℝ E H} [I.Boundaryless] {M : Type*}
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
 
+/-- **The contractions of the velocity fields are compactly supported and closed.** Let `φ_u`,
+`u ∈ ℝ`, be a smooth family of diffeomorphisms, with smooth inverses, all preserving a closed
+two-form `σ` and all equal to the identity outside a compact set `K`. At every time `u`, the
+contraction `ι_(X_u) σ` of the Eulerian velocity field `X_u` with `σ` is a compactly supported
+closed one-form. -/
+theorem interiorₗ_mem_compactlySupportedClosedForms_of_eulerianField {σ : SmoothTwoForm I M}
+    (hσ : σ.IsClosed) {φ : ℝ → M ≃ M}
+    (hφ : ContMDiff (𝓘(ℝ, ℝ).prod I) I ∞ (fun p : ℝ × M ↦ φ p.1 p.2))
+    (hφ' : ContMDiff (𝓘(ℝ, ℝ).prod I) I ∞ (fun p : ℝ × M ↦ (φ p.1).symm p.2))
+    (hφσ : ∀ u, mpullback I I (φ u) (σ : RoughForm I M ℝ 2) = σ) {K : Set M} (hK : IsCompact K)
+    (hφK : ∀ u, ∀ x ∉ K, φ u x = x) (u : ℝ) {Z : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯}
+    (hZ : ⇑Z = eulerianField I φ u) :
+    σ.interiorₗ Z ∈ compactlySupportedClosedForms I M 1 := by
+  have hβ : (σ.interiorₗ Z : RoughForm I M ℝ 1) =
+      RoughForm.interior (eulerianField I φ u) σ.val := by
+    rw [SmoothTwoForm.coe_interiorₗ, hZ]
+  refine (mem_compactlySupportedClosedForms _).2 ⟨(mem_compactlySupportedForms _).2 ?_, ?_⟩
+  · -- `ι_(X_u) σ` is supported in `K`, where `X_u` vanishes.
+    refine hK.of_isClosed_subset (isClosed_tsupport _) ?_
+    rw [hβ]
+    refine (RoughForm.tsupport_interior_subset _ _).trans
+      (closure_minimal (fun x hx ↦ ?_) hK.isClosed)
+    by_contra hxK
+    exact hx (eulerianField_eq_zero_of_forall_apply_eq (hφK · x hxK))
+  · -- `ι_(X_u) σ` is closed, since every `φ_u` preserves `σ`.
+    rw [mem_closedForms, hβ]
+    exact mextDeriv_interior_eulerianField_eq_zero (hφ.of_le (by simp)) (hφ'.of_le (by simp))
+      (((isSmoothForm_def ∞ _).1 (SmoothForm.isSmoothForm σ)).mdifferentiable (by simp))
+      ((isClosed_def σ).1 hσ) hφσ u
+
 /-- **Compactly supported Hamiltonians of the velocity fields.** Let `φ_u`, `u ∈ ℝ`, be a smooth
 family of diffeomorphisms, with smooth inverses, all preserving a closed two-form `σ` and all
 equal to the identity outside a compact set `K`. If `H¹_c(M) = 0`, then at every time `u` the
@@ -106,36 +144,21 @@ theorem exists_hasCompactSupport_isHamiltonianVectorField_eulerianField
     (hφK : ∀ u, ∀ x ∉ K, φ u x = x) (u : ℝ) :
     ∃ G : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ G ∧ HasCompactSupport G ∧
       σ.IsHamiltonianVectorField G (eulerianField I φ u) := by
-  -- The velocity field `Z` at time `u` as a smooth vector field, and its contraction `β = ι_Z σ`.
+  -- The velocity field `Z` at time `u` as a smooth vector field, and its contraction `ι_Z σ`, a
+  -- compactly supported closed one-form.
   have hZ : ContMDiff I I.tangent ∞
       (fun x ↦ (⟨x, eulerianField I φ u x⟩ : TangentBundle I M)) :=
     (contMDiff_eulerianField (m := ∞) (n := ∞) (by simp) hφ hφ').comp
       (contMDiff_const.prodMk contMDiff_id)
-  set β : SmoothForm I M ℝ 1 := SmoothTwoForm.interiorₗ σ ⟨eulerianField I φ u, hZ⟩
-  have hβ : (β : RoughForm I M ℝ 1) = RoughForm.interior (eulerianField I φ u) σ.val :=
-    SmoothTwoForm.coe_interiorₗ _
-  -- `β` is closed, since every `φ_u` preserves `σ`, and supported in `K`, where `Z` vanishes.
-  have hβclosed : β ∈ closedForms I M 1 := by
-    rw [mem_closedForms, hβ]
-    exact mextDeriv_interior_eulerianField_eq_zero (hφ.of_le (by simp)) (hφ'.of_le (by simp))
-      (((isSmoothForm_def ∞ _).1 (SmoothForm.isSmoothForm σ)).mdifferentiable (by simp))
-      ((isClosed_def σ).1 hσ) hφσ u
-  have hβK : tsupport (α := E [⋀^Fin 1]→L[ℝ] ℝ) β.val ⊆ K := by
-    rw [hβ]
-    refine (RoughForm.tsupport_interior_subset _ _).trans
-      (closure_minimal (fun x hx ↦ ?_) hK.isClosed)
-    by_contra hxK
-    exact hx (eulerianField_eq_zero_of_forall_apply_eq (hφK · x hxK))
-  -- As `H¹_c(M) = 0`, the class of `β` vanishes: `β` has a compactly supported primitive.
-  have hexact : β ∈ exactCompactlySupportedForms I M 1 :=
-    (compactlySupportedDeRhamCohomology.mk_eq_zero_iff I 1
-      ⟨β, (mem_compactlySupportedClosedForms I).2
-        ⟨(mem_compactlySupportedForms I).2 (hK.of_isClosed_subset (isClosed_tsupport _) hβK),
-          hβclosed⟩⟩).1 (Subsingleton.elim _ _)
+  have hβ := interiorₗ_mem_compactlySupportedClosedForms_of_eulerianField hσ hφ hφ' hφσ hK hφK u
+    (Z := ⟨eulerianField I φ u, hZ⟩) rfl
+  -- As `H¹_c(M) = 0`, the class of `ι_Z σ` vanishes: it has a compactly supported primitive.
+  have hexact : σ.interiorₗ ⟨eulerianField I φ u, hZ⟩ ∈ exactCompactlySupportedForms I M 1 :=
+    (compactlySupportedDeRhamCohomology.mk_eq_zero_iff I 1 ⟨_, hβ⟩).1 (Subsingleton.elim _ _)
   obtain ⟨G, hG, hGc, hdG⟩ :=
     exists_contMDiff_hasCompactSupport_mextDeriv_eq_of_mem_exactCompactlySupportedForms I hexact
   exact ⟨G, hG, hGc, SmoothTwoForm.isHamiltonianVectorField_iff_interior_eq.2
-    (hβ.symm.trans hdG.symm)⟩
+    ((SmoothTwoForm.coe_interiorₗ _).symm.trans hdG.symm)⟩
 
 omit [I.Boundaryless] [T2Space M] in
 /-- A compactly supported Hamiltonian `G` of a vector field `X` vanishing outside `K` vanishes
@@ -162,6 +185,83 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M] [PreconnectedSpace M]
   [FiniteDimensional ℝ E]
 
+/-- **One compactly supported Hamiltonian from compactly supported Hamiltonians at every time.**
+On a connected boundaryless finite-dimensional manifold `M`, let `φ_t` be a diffeotopy equal to the
+identity outside a compact set. If at every time `t` its velocity field is the Hamiltonian vector
+field of a smooth compactly supported function, then `φ_t` has a Hamiltonian, read along the
+motion, which vanishes outside one compact set at every time. -/
+theorem Diffeotopy.exists_hasHamiltonian_of_forall_hasCompactSupport
+    {σ : SmoothTwoForm I M} {Φ : Diffeotopy I ∞ M} {K : Set M} (hK : IsCompact K)
+    (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
+    (hG : ∀ t, ∃ G : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ G ∧ HasCompactSupport G ∧
+      σ.IsHamiltonianVectorField G (Φ.velocity t)) :
+    ∃ (F : M × unitInterval → ℝ) (L : Set M), Φ.HasHamiltonian σ F ∧ IsCompact L ∧
+      ∀ x ∉ L, ∀ t, F (x, t) = 0 := by
+  -- Compactly supported Hamiltonians `G t` of the velocity fields, and one smooth Hamiltonian `F`
+  -- of `Φ` read along the motion.
+  choose G hG hGc hGX using hG
+  obtain ⟨F, hF⟩ := Diffeotopy.exists_hasHamiltonian_iff.2 fun t ↦
+    ⟨G t, (hG t).mdifferentiable (by simp), hGX t⟩
+  -- A compact `L ⊇ K` all of whose complementary components have noncompact closure. Every
+  -- `G t` vanishes outside `L`.
+  have : LocallyConnectedSpace H := I.toHomeomorph.locallyConnectedSpace
+  have : LocallyConnectedSpace M := ChartedSpace.locallyConnectedSpace H M
+  have := Manifold.locallyCompact_of_finiteDimensional I (M := M)
+  obtain ⟨L, hL, hKL, -, hLc⟩ := exists_isCompact_finite_connectedComponents_compl hK
+  have hKL' : K ⊆ L := hKL.trans interior_subset
+  have hGL (t : unitInterval) (x : M) (hx : x ∉ L) : G t x = 0 :=
+    eq_zero_of_isHamiltonianVectorField_of_hasCompactSupport ((hG t).mdifferentiable (by simp))
+      (hGc t) (hGX t)
+      (fun y hy ↦ Φ.velocity_eq_zero_of_forall_apply_eq (by simp) (fun s ↦ hΦK s hy) t)
+      hL.isClosed hKL' hLc hx
+  by_cases hLM : ∃ y, y ∉ L
+  · -- Normalize `F` at a point `y ∉ L`. Outside `K`, `F_t` is a constant plus `G t`, so the
+    -- normalized Hamiltonian vanishes outside `L` at all times.
+    obtain ⟨y, hy⟩ := hLM
+    have hc : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ fun t : unitInterval ↦ F (y, t) :=
+      hF.contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
+    refine ⟨_, L, hF.sub_comp_snd hc, hL, fun x hx t ↦ ?_⟩
+    -- `F_t - G t ∘ φ_t` is constant, and `φ_t` fixes `x, y ∉ L`, where `G t` vanishes.
+    have hFG := hF.sub_apply_eq_sub_apply_of_isHamiltonianVectorField
+      ((hG t).mdifferentiable (by simp)) (hGX t) x y
+    have hΦx : Φ (t, x) = x := hΦK t fun h ↦ hx (hKL' h)
+    have hΦy : Φ (t, y) = y := hΦK t fun h ↦ hy (hKL' h)
+    rw [hΦx, hΦy, hGL t x hx, hGL t y hy, sub_zero, sub_zero] at hFG
+    exact sub_eq_zero.2 hFG
+  · -- Otherwise `L` is the whole compact manifold, and every Hamiltonian vanishes outside it.
+    simp only [not_exists, not_not] at hLM
+    exact ⟨F, L, hF, hL, fun x hx ↦ absurd (hLM x) hx⟩
+
+/-- **Compactly supported Hamiltonians at every time.** On a connected boundaryless
+finite-dimensional manifold `M`, let `φ_t` be a diffeotopy preserving a two-form `σ` at every
+time and equal to the identity outside a compact set. If at every time `t` its velocity field is
+the Hamiltonian vector field of a smooth compactly supported function, then `φ₁` lies in
+`Ham_c(M, σ)`. -/
+theorem Diffeotopy.final_mem_compactHamiltonianGroup_of_forall_hasCompactSupport
+    {σ : SmoothTwoForm I M} {Φ : Diffeotopy I ∞ M} {K : Set M} (hK : IsCompact K)
+    (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
+    (hΦσ : ∀ t, Φ.timeSlice t ∈ diffeomorphStabilizer σ)
+    (hG : ∀ t, ∃ G : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ G ∧ HasCompactSupport G ∧
+      σ.IsHamiltonianVectorField G (Φ.velocity t)) :
+    Φ.final ∈ compactHamiltonianGroup σ := by
+  obtain ⟨F, L, hF, hL, hFL⟩ := Φ.exists_hasHamiltonian_of_forall_hasCompactSupport hK hΦK hG
+  exact final_mem_compactHamiltonianGroup hK hΦK hΦσ hF hL hFL
+
+/-- **A diffeotopy with compactly supported Hamiltonians at every time has zero compactly supported
+flux.** On a connected boundaryless finite-dimensional manifold `M`, let `φ_t` be a diffeotopy
+equal to the identity outside a compact set whose final diffeomorphism preserves a closed two-form
+`σ`. If at every time `t` its velocity field is the Hamiltonian vector field of a smooth compactly
+supported function, then its compactly supported flux vanishes. -/
+theorem Diffeotopy.compactFlux_eq_zero_of_forall_hasCompactSupport {σ : closedForms I M 2}
+    {Φ : Diffeotopy I ∞ M} {K : Set M} (hK : IsCompact K)
+    (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
+    (hG : ∀ t, ∃ G : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ G ∧ HasCompactSupport G ∧
+      SmoothTwoForm.IsHamiltonianVectorField σ.val G (Φ.velocity t))
+    (hΦ : Φ.final ∈ diffeomorphStabilizer σ.val)
+    (hc : Φ.fluxForm σ.val ∈ compactlySupportedForms I M 1) : Φ.compactFlux σ hΦ hc = 0 := by
+  obtain ⟨F, L, hF, hL, hFL⟩ := Φ.exists_hasHamiltonian_of_forall_hasCompactSupport hK hΦK hG
+  exact hF.compactFlux_eq_zero hL hFL hΦ hc
+
 /-- **`Ham_c(M, σ) = Symp_(c,0)(M, σ)` when `H¹_c(M) = 0`.** On a connected boundaryless
 finite-dimensional manifold `M`, compact or not, with `H¹_c(M) = 0` and a closed two-form `σ`, every
 final map of a diffeotopy preserving `σ` and equal to the identity outside one compact set is
@@ -174,7 +274,7 @@ theorem compactHamiltonianGroup_eq_compactIsotopyStabilizer
   obtain ⟨Φ, ⟨K, hK, hΦK⟩, hΦσ, rfl⟩ := mem_compactIsotopyStabilizer.1 hφ₁
   -- Read the motion at all real times as a smooth family `φ_u` of time slices of `Φ`; these are
   -- the identity outside `K`.
-  obtain ⟨Φ', φ, hhom, hΦ'σ, hφΦ', hφΦ, hφ, hφ', hφσ⟩ :=
+  obtain ⟨Φ', φ, hhom, -, hΦ'σ, hφΦ', hφΦ, hφ, hφ', hφσ⟩ :=
     Diffeotopy.exists_homotopicWith_apply_eq hΦσ
   have hφK (u : ℝ) (x : M) (hx : x ∉ K) : φ u x = x := by
     obtain ⟨s, hs⟩ := hφΦ u
@@ -184,42 +284,13 @@ theorem compactHamiltonianGroup_eq_compactIsotopyStabilizer
   have hvel (t : unitInterval) : Φ'.velocity t = eulerianField I φ t := funext fun x ↦
     Φ'.velocity_eq_eulerianField (by simp) hφΦ'
       ((hφ.comp (contMDiff_id.prodMk contMDiff_const)).mdifferentiableAt (by simp))
-  -- Compactly supported Hamiltonians `G u` of the velocity fields, and one smooth Hamiltonian `F`
-  -- of `Φ'` read along the motion.
-  choose G hG hGc hGX using
-    exists_hasCompactSupport_isHamiltonianVectorField_eulerianField hσ hφ hφ' hφσ hK hφK
-  obtain ⟨F, hF⟩ := Diffeotopy.exists_hasHamiltonian_iff.2 fun t ↦
-    ⟨G t, (hG t).mdifferentiable (by simp), hvel t ▸ hGX t⟩
-  -- A compact `L ⊇ K` all of whose complementary components have noncompact closure. Every
-  -- `G u` vanishes outside `L`.
-  have : LocallyConnectedSpace H := I.toHomeomorph.locallyConnectedSpace
-  have : LocallyConnectedSpace M := ChartedSpace.locallyConnectedSpace H M
-  have := Manifold.locallyCompact_of_finiteDimensional I (M := M)
-  obtain ⟨L, hL, hKL, -, hLc⟩ := exists_isCompact_finite_connectedComponents_compl hK
-  have hKL' : K ⊆ L := hKL.trans interior_subset
-  have hGL (u : ℝ) (x : M) (hx : x ∉ L) : G u x = 0 :=
-    eq_zero_of_isHamiltonianVectorField_of_hasCompactSupport ((hG u).mdifferentiable (by simp))
-      (hGc u) (hGX u) (fun y hy ↦ eulerianField_eq_zero_of_forall_apply_eq (hφK · y hy))
-      hL.isClosed hKL' hLc hx
+  -- The velocity fields have compactly supported Hamiltonians.
   rw [← hhom.final_eq]
-  by_cases hLM : ∃ y, y ∉ L
-  · -- Normalize `F` at a point `y ∉ L`. Outside `K`, `F_t` is a constant plus `G t`, so the
-    -- normalized Hamiltonian vanishes outside `L` at all times.
-    obtain ⟨y, hy⟩ := hLM
-    have hc : ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ fun t : unitInterval ↦ F (y, t) :=
-      hF.contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
-    refine final_mem_compactHamiltonianGroup hK hΦ'K hΦ'σ (hF.sub_comp_snd hc) hL
-      fun x hx t ↦ ?_
-    -- `F_t - G t ∘ φ_t` is constant, and `φ_t` fixes `x, y ∉ L`, where `G t` vanishes.
-    have hFG := hF.sub_apply_eq_sub_apply_of_isHamiltonianVectorField
-      ((hG t).mdifferentiable (by simp)) (hvel t ▸ hGX t) x y
-    have hΦx : Φ' (t, x) = x := hΦ'K t fun h ↦ hx (hKL' h)
-    have hΦy : Φ' (t, y) = y := hΦ'K t fun h ↦ hy (hKL' h)
-    rw [hΦx, hΦy, hGL t x hx, hGL t y hy, sub_zero, sub_zero] at hFG
-    exact sub_eq_zero.2 hFG
-  · -- Otherwise `L` is the whole compact manifold, and every Hamiltonian vanishes outside it.
-    simp only [not_exists, not_not] at hLM
-    exact final_mem_compactHamiltonianGroup hK hΦ'K hΦ'σ hF hL fun x hx ↦ absurd (hLM x) hx
+  refine Diffeotopy.final_mem_compactHamiltonianGroup_of_forall_hasCompactSupport hK hΦ'K hΦ'σ
+    fun t ↦ ?_
+  obtain ⟨G, hG, hGc, hGX⟩ :=
+    exists_hasCompactSupport_isHamiltonianVectorField_eulerianField hσ hφ hφ' hφσ hK hφK t
+  exact ⟨G, hG, hGc, hvel t ▸ hGX⟩
 
 /-- **`Ham_c(V, σ) = Symp_(c,0)(V, σ)` on vector spaces.** On a finite-dimensional real vector
 space `V` of dimension other than one, for instance `ℝ²ⁿ` with `n ≥ 1` and its standard symplectic

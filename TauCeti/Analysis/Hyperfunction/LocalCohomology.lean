@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Hyperfunction.OneDimensional
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Topology.Sheaves.SupportedCohomology.Module
+import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Leray
 
 /-!
 # One-dimensional hyperfunctions as local cohomology of holomorphic functions
@@ -29,9 +30,18 @@ Second, take `W = W(U)` and the closed set `ℝ ⊆ ℂ` (`TauCeti.Hyperfunction
 injective complex-linear map
 `O(ℂ ∖ ℝ) / O(W(U)) ⟶ H¹_ℝ(W(U), 𝒪)`
 (`TauCeti.Hyperfunction.oneDimBoundaryToSupportedModuleH`), whose image is the kernel of
-`H¹_ℝ(W(U), 𝒪) ⟶ H¹(W(U), 𝒪)`. It commutes with restriction to smaller real open sets. Hence it
-is an isomorphism whenever `H¹(W(U), 𝒪) = 0`, the vanishing of the first cohomology of `𝒪` on
-open subsets of `ℂ` (the additive Cousin problem), which is not proved here.
+`H¹_ℝ(W(U), 𝒪) ⟶ H¹(W(U), 𝒪)`. It commutes with restriction to smaller real open sets.
+
+Third, the first cohomology of `𝒪` vanishes on every open subset of `ℂ`
+(`TauCeti.subsingleton_supportedModuleH_top_one_holomorphicStructureSheafModules`, from the
+Dolbeault lemma), so this map is an isomorphism
+`O(ℂ ∖ ℝ) / O(W(U)) ≃ₗ[ℂ] H¹_ℝ(W(U), 𝒪)`
+(`TauCeti.Hyperfunction.oneDimBoundaryEquivSupportedModuleH`), and the presheaf of
+one-dimensional hyperfunctions is isomorphic to `U ↦ H¹_ℝ(W(U), 𝒪)`. By excision the same holds
+for any open `W ⊆ ℂ` with `W ∩ ℝ = U` in place of `W(U)`. Together with the general isomorphism
+`H¹_ℝ(W, 𝒪) ≃ₗ[ℂ] 𝒪(W ∖ ℝ) / 𝒪(W)`, which is
+`CategoryTheory.Sheaf.supportedModuleHOneEquiv` for the closed set `ℝ`, this identifies the
+one-dimensional hyperfunctions on `U` with `𝒪(W ∖ ℝ) / 𝒪(W)` for every such `W`.
 
 ## Main declarations
 
@@ -42,7 +52,12 @@ open subsets of `ℂ` (the additive Cousin problem), which is not proved here.
   (`TauCeti.Hyperfunction.oneDimBoundaryToSupportedModuleH_injective`), with image the kernel of
   `H¹_ℝ(W(U), 𝒪) ⟶ H¹(W(U), 𝒪)`
   (`TauCeti.Hyperfunction.mem_range_oneDimBoundaryToSupportedModuleH_iff`), and natural in `U`
-  (`TauCeti.Hyperfunction.supportedModuleHPresheaf_map_oneDimBoundaryToSupportedModuleH`).
+  (`TauCeti.Hyperfunction.supportedModuleHPresheaf_map_oneDimBoundaryToSupportedModuleH`);
+* `TauCeti.Hyperfunction.oneDimBoundaryEquivSupportedModuleH`: the isomorphism
+  `O(ℂ ∖ ℝ) / O(W(U)) ≃ₗ[ℂ] H¹_ℝ(W(U), 𝒪)`, and
+  `TauCeti.Hyperfunction.oneDimBoundaryPresheafIso`, the isomorphism of presheaves on `ℝ`;
+* `TauCeti.Hyperfunction.oneDimBoundaryEquivSupportedModuleHOfPreimageEq`: the isomorphism
+  `O(ℂ ∖ ℝ) / O(W(U)) ≃ₗ[ℂ] H¹_ℝ(W, 𝒪)` for any open `W ⊆ ℂ` with `W ∩ ℝ = U`.
 
 ## References
 
@@ -258,5 +273,108 @@ theorem supportedModuleHPresheaf_map_oneDimBoundaryToSupportedModuleH {U V : Ope
       CategoryTheory.Sheaf.supportedModuleHPresheaf_map_supportedModuleHSectionsδ,
       oneDimBoundaryToSupportedModuleH_mk_of_forall_apply_eq U f _
         (map_nonRealSectionsEquiv_apply _ f)]
+
+/-! ### One-dimensional hyperfunctions are local cohomology -/
+
+/-- The map from one-dimensional hyperfunctions to local cohomology is surjective: its image is
+the kernel of `H¹_ℝ(W(U), 𝒪) ⟶ H¹(W(U), 𝒪)`, and `H¹(W(U), 𝒪) = 0`. -/
+theorem oneDimBoundaryToSupportedModuleH_surjective (U : Opens ℝ) :
+    Function.Surjective (oneDimBoundaryToSupportedModuleH U) := fun x ↦
+  (mem_range_oneDimBoundaryToSupportedModuleH_iff U x).2
+    (Subsingleton.elim (α := (holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleH ⊤
+      (complexNeighborhood U) 1) _ _)
+
+/-- **One-dimensional hyperfunctions are local cohomology.** For an open `U ⊆ ℝ`, the space
+`O(ℂ ∖ ℝ) / O(W(U))` of one-dimensional hyperfunctions on `U` is isomorphic to the local cohomology
+`H¹_ℝ(W(U), 𝒪)` of the holomorphic structure sheaf, by the connecting map of the long exact
+sequence of supports. -/
+def oneDimBoundaryEquivSupportedModuleH (U : Opens ℝ) :
+    OneDimBoundaryQuotient U ≃ₗ[ℂ]
+      (holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleH realAxis
+        (complexNeighborhood U) 1 :=
+  LinearEquiv.ofBijective (oneDimBoundaryToSupportedModuleH U)
+    ⟨oneDimBoundaryToSupportedModuleH_injective U, oneDimBoundaryToSupportedModuleH_surjective U⟩
+
+@[simp]
+theorem coe_oneDimBoundaryEquivSupportedModuleH (U : Opens ℝ) :
+    ⇑(oneDimBoundaryEquivSupportedModuleH U) = oneDimBoundaryToSupportedModuleH U :=
+  (rfl)
+
+/-- The inverse of `oneDimBoundaryEquivSupportedModuleH` undoes
+`oneDimBoundaryToSupportedModuleH`, the simp normal form of its forward map. -/
+@[simp]
+theorem oneDimBoundaryEquivSupportedModuleH_symm_oneDimBoundaryToSupportedModuleH (U : Opens ℝ)
+    (q : OneDimBoundaryQuotient U) :
+    (oneDimBoundaryEquivSupportedModuleH U).symm (oneDimBoundaryToSupportedModuleH U q) = q :=
+  (oneDimBoundaryEquivSupportedModuleH U).symm_apply_apply q
+
+/-- The presheaf of one-dimensional hyperfunctions on `ℝ` is isomorphic to the presheaf
+`U ↦ H¹_ℝ(W(U), 𝒪)` of local cohomology of the holomorphic structure sheaf, with the restriction
+maps of local cohomology along the inclusions `W(V) ⊆ W(U)` for `V ⊆ U`. -/
+def oneDimBoundaryPresheafIso :
+    oneDimBoundaryPresheaf ≅ complexNeighborhood_mono.functor.op ⋙
+      (holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleHPresheaf realAxis 1 :=
+  NatIso.ofComponents (fun U ↦ (oneDimBoundaryEquivSupportedModuleH U.unop).toModuleIso)
+    fun {U V} f ↦ by
+      ext q
+      exact (supportedModuleHPresheaf_map_oneDimBoundaryToSupportedModuleH (leOfHom f.unop) q).symm
+
+@[simp↓]
+theorem oneDimBoundaryPresheafIso_hom_app_apply (U : (Opens (TopCat.of ℝ))ᵒᵖ)
+    (q : OneDimBoundaryQuotient U.unop) :
+    oneDimBoundaryPresheafIso.hom.app U q = oneDimBoundaryToSupportedModuleH U.unop q :=
+  (rfl)
+
+@[simp↓]
+theorem oneDimBoundaryPresheafIso_inv_app_apply (U : (Opens (TopCat.of ℝ))ᵒᵖ)
+    (x : (holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleH realAxis
+      (complexNeighborhood U.unop) 1) :
+    oneDimBoundaryPresheafIso.inv.app U x = (oneDimBoundaryEquivSupportedModuleH U.unop).symm x :=
+  (rfl)
+
+/-- **The local cohomology of any complex neighbourhood.** For an open `U ⊆ ℝ` and any open
+`W ⊆ ℂ` with `W ∩ ℝ = U`, the one-dimensional hyperfunctions on `U` are isomorphic to the local
+cohomology `H¹_ℝ(W, 𝒪)`: restrict from `W(U)` to `W ⊆ W(U)`, an isomorphism by excision. -/
+def oneDimBoundaryEquivSupportedModuleHOfPreimageEq {U : Opens ℝ} {W : Opens ℂ}
+    (hW : ((↑) : ℝ → ℂ) ⁻¹' (W : Set ℂ) = U) :
+    OneDimBoundaryQuotient U ≃ₗ[ℂ]
+      (holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleH realAxis W 1 :=
+  (oneDimBoundaryEquivSupportedModuleH U).trans
+    ((holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleHExcisionEquiv realAxis
+      (le_complexNeighborhood_iff.2 hW.subset)
+      (complexNeighborhood_le_sup_compl_realAxis_iff.2 hW.symm.subset) 1)
+
+/-- The isomorphism `oneDimBoundaryEquivSupportedModuleHOfPreimageEq` sends the class of a
+holomorphic function `f` on `ℂ ∖ ℝ` to the connecting image of the restriction of `f` to
+`W ∖ ℝ`. -/
+@[simp]
+theorem oneDimBoundaryEquivSupportedModuleHOfPreimageEq_mk {U : Opens ℝ} {W : Opens ℂ}
+    (hW : ((↑) : ℝ → ℂ) ⁻¹' (W : Set ℂ) = U) (f : holomorphicSections nonRealOpen) :
+    oneDimBoundaryEquivSupportedModuleHOfPreimageEq hW (Submodule.Quotient.mk f) =
+      (holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleHSectionsδ realAxis W
+        ((holomorphicStructureSheafModules 𝓘(ℂ) ℂ).obj.map
+          (homOfLE (inf_le_right.trans compl_realAxis.le)).op
+          (holomorphicSectionsEquiv nonRealOpen f)) := by
+  rw [oneDimBoundaryEquivSupportedModuleHOfPreimageEq, LinearEquiv.trans_apply,
+    coe_oneDimBoundaryEquivSupportedModuleH,
+    oneDimBoundaryToSupportedModuleH_mk_of_forall_apply_eq U f _ (nonRealSectionsEquiv_apply U f),
+    CategoryTheory.Sheaf.supportedModuleHExcisionEquiv_apply,
+    CategoryTheory.Sheaf.supportedModuleHPresheaf_map_supportedModuleHSectionsδ]
+  exact congrArg _ (holomorphicStructureSheafModules.ext fun x ↦ by
+    rw [map_nonRealSectionsEquiv_apply, map_holomorphicSectionsEquiv_apply])
+
+/-- The inverse of `oneDimBoundaryEquivSupportedModuleHOfPreimageEq` sends the connecting image of
+the restriction to `W ∖ ℝ` of a holomorphic function `f` on `ℂ ∖ ℝ` back to the class of `f`. -/
+@[simp]
+theorem oneDimBoundaryEquivSupportedModuleHOfPreimageEq_symm_supportedModuleHSectionsδ
+    {U : Opens ℝ} {W : Opens ℂ} (hW : ((↑) : ℝ → ℂ) ⁻¹' (W : Set ℂ) = U)
+    (f : holomorphicSections nonRealOpen) :
+    (oneDimBoundaryEquivSupportedModuleHOfPreimageEq hW).symm
+        ((holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleHSectionsδ realAxis W
+          ((holomorphicStructureSheafModules 𝓘(ℂ) ℂ).obj.map
+            (homOfLE (inf_le_right.trans compl_realAxis.le)).op
+            (holomorphicSectionsEquiv nonRealOpen f))) =
+      Submodule.Quotient.mk f :=
+  (LinearEquiv.symm_apply_eq _).2 (oneDimBoundaryEquivSupportedModuleHOfPreimageEq_mk hW f).symm
 
 end TauCeti.Hyperfunction

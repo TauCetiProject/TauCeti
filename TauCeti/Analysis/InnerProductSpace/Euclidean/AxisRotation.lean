@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.WithLp
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.LinearAlgebra.CrossProduct
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # The rotations of `ℝ³` about an axis
@@ -33,6 +35,7 @@ The `Spinᶜ(3)` lift of these rotations is `TauCeti.axisSpinCLift`, in
   `w ↦ Re w e₁ + Im w e₂`.
 * `TauCeti.axisRotate w`: the map of `ℝ³` fixing `x₀` and multiplying `x₁ + i x₂` by the complex
   number `w`, the rotation about the first axis by `w` when `‖w‖ = 1`.
+* `TauCeti.axisRotateCLM w`: the map `axisRotate w` as a continuous linear map.
 
 ## Main results
 
@@ -47,6 +50,8 @@ The `Spinᶜ(3)` lift of these rotations is `TauCeti.axisSpinCLift`, in
   `TauCeti.contDiff_axisRotate`: the maps `axisRotate w` compose by multiplying the complex
   numbers, preserve the norm when `‖w‖ = 1`, fix exactly the points whose `x₁ + i x₂` is fixed by
   `w`, and depend smoothly on `(w, x)`.
+* `TauCeti.dotProduct_cross_axisRotate`: a rotation about the first axis preserves the triple
+  product `x ⬝ (a × b)`.
 * `TauCeti.axisRotation_apply_eq_axisRotate`: a rotation about the first axis is `axisRotate` by
   its angle.
 -/
@@ -344,8 +349,7 @@ theorem axisRotate_mul (w w' : ℂ) (x : ℝ³) :
 
 /-- A rotation by a unit complex number preserves the norm. -/
 theorem norm_axisRotate {w : ℂ} (hw : ‖w‖ = 1) (x : ℝ³) : ‖axisRotate w x‖ = ‖x‖ := by
-  have hw' : w.re ^ 2 + w.im ^ 2 = 1 := by
-    simpa [hw, Complex.normSq_apply, sq] using (Complex.sq_norm w).symm
+  have hw' := Complex.re_sq_add_im_sq_of_mem_sphere (mem_sphere_zero_iff_norm.2 hw)
   simp only [EuclideanSpace.norm_eq, Fin.sum_univ_three, Real.norm_eq_abs, sq_abs,
     axisRotate_apply_zero, axisRotate_apply_one, axisRotate_apply_two]
   congr 1
@@ -376,6 +380,35 @@ theorem contDiff_axisRotate {n : WithTop ℕ∞} :
   · simpa using hx 0
   · simpa using (hre.mul (hx 1)).sub (him.mul (hx 2))
   · simpa using (him.mul (hx 1)).add (hre.mul (hx 2))
+
+/-- The map `axisRotate w` as a continuous real-linear map of `ℝ³`. -/
+def axisRotateCLM (w : ℂ) : ℝ³ →L[ℝ] ℝ³ :=
+  LinearMap.toContinuousLinearMap
+    { toFun := axisRotate w
+      map_add' x y := by
+        ext i
+        fin_cases i <;> simp <;> ring
+      map_smul' c x := by
+        ext i
+        fin_cases i <;> simp <;> ring }
+
+/-- The continuous linear map `axisRotateCLM w` is `axisRotate w`. -/
+@[simp]
+theorem coe_axisRotateCLM (w : ℂ) : ⇑(axisRotateCLM w) = axisRotate w :=
+  (rfl)
+
+open Matrix in
+/-- **A rotation about the first axis preserves the triple product** `x ⬝ (a × b)`. -/
+theorem dotProduct_cross_axisRotate {w : ℂ} (hw : ‖w‖ = 1) (x a b : ℝ³) :
+    WithLp.ofLp (axisRotate w x) ⬝ᵥ WithLp.ofLp (axisRotate w a) ⨯₃ WithLp.ofLp (axisRotate w b) =
+      WithLp.ofLp x ⬝ᵥ WithLp.ofLp a ⨯₃ WithLp.ofLp b := by
+  have hw' := Complex.re_sq_add_im_sq_of_mem_sphere (mem_sphere_zero_iff_norm.2 hw)
+  simp only [dotProduct, cross_apply, Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue,
+    axisRotate_apply_one, axisRotate_apply_two, axisRotate_apply_zero, Fin.sum_univ_three,
+    cons_val_zero, cons_val_one, cons_val]
+  linear_combination
+    (x 0 * (a 1 * b 2 - a 2 * b 1) + x 1 * (a 2 * b 0 - a 0 * b 2) +
+      x 2 * (a 0 * b 1 - a 1 * b 0)) * hw'
 
 /-- **A rotation about the first axis is the rotation by its angle**: `g v = axisRotate z v` for
 the angle `z = axisRotationAngle g`. -/

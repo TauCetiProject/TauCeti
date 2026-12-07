@@ -143,7 +143,8 @@ Morse-theoretic definitions that use them.
   cutoff, at every point; `TauCeti.fderiv_fderiv_mul_apply_of_mem_or_notMem_tsupport` is its
   pointwise form, at points where both factors are `C²` or outside the support of the cutoff.
 * `TauCeti.fderiv_fderiv_apply_eq_smul_iteratedDeriv`: in one variable the second derivative is
-  the second iterated derivative.
+  the second iterated derivative, and `TauCeti.fderiv_fderiv_fderiv_apply_eq_smul_iteratedDeriv`
+  is the same statement for the third derivative.
 * `TauCeti.isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero`: in one variable the second
   derivative is invertible exactly when the second iterated derivative is nonzero.
 * `TauCeti.fderiv_scalar_comp_eq_zero_iff`: post-composition with a scalar function whose
@@ -886,6 +887,14 @@ theorem fderiv_fderiv_apply_eq_smul_iteratedDeriv (φ : 𝕜 → F) (t a b : �
   have h := iteratedFDeriv_two_apply (𝕜 := 𝕜) φ t ![a, b]
   rw [iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod] at h
   simpa [Fin.prod_univ_two] using h.symm
+
+/-- The third derivative of a function of one variable is its third iterated derivative:
+`D³φ(t)(a, b, c) = (a b c) • φ'''(t)`. -/
+theorem fderiv_fderiv_fderiv_apply_eq_smul_iteratedDeriv (φ : 𝕜 → F) (t a b c : 𝕜) :
+    fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 φ)) t a b c = (a * b * c) • iteratedDeriv 3 φ t := by
+  have h := iteratedFDeriv_three_apply (𝕜 := 𝕜) φ t ![a, b, c]
+  rw [iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod] at h
+  simpa [Fin.prod_univ_three, mul_assoc] using h.symm
 
 /-- **The second derivative of a function of separated variables.** For continuous linear maps
 `P : E → F` and `ℓ : E → 𝕜` and `C²` functions `φ` on `F` and `η` on `𝕜`, the second derivative

@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 import TauCeti.NumberTheory.NumberField.CMField.Frobenius
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Compositum
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Frobenius
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
@@ -61,8 +62,7 @@ theorem natCast_dvd_pow_sub_smul_complexConj_of_inert {ζ : E} (hζ : IsPrimitiv
     rw [τ.restrictNormal_commutes, AlgEquiv.mul_apply]
     simp [complexConj_algebraMap]
   have hτζ : τ ζ = ζ ^ (p ^ n) := by
-    have hconj := eq_inv_of_mul_eq_one_right
-      (mul_complexConj_eq_one_of_pow_eq (NeZero.ne m) hζ.pow_eq_one (by simp))
+    have hconj := complexConj_eq_inv_of_pow_eq_one (NeZero.ne m) hζ.pow_eq_one
     simp [τ, AlgEquiv.mul_apply, hconj, hσ]
   have hp : ¬ p ∣ m := by
     have hprim := hζ.map_of_injective τ.injective
@@ -87,12 +87,7 @@ theorem natCast_dvd_pow_sub_smul_complexConj_of_inert {ζ : E} (hζ : IsPrimitiv
   have := IsCyclotomicExtension.isGalois_of_isGalois_of_isCyclotomicExtension ℚ K E {m}
   refine (TauCeti.NumberField.natCast_dvd_iff_forall_mem_primesOver hun _).mpr fun Q ⟨hQ, hQo⟩ ↦ ?_
   obtain ⟨φ, hφ⟩ := NumberField.exists_isArithFrobAt_int_of_liesOver Q (p := p)
-  have hφζ : φ ζ = ζ ^ p := by
-    have hi := hφ.apply_of_pow_eq_one hζ.toInteger_isPrimitiveRoot.pow_eq_one (hm Q)
-    rw [Q.natCard_quotient_under_of_liesOver (n := p)] at hi
-    simpa [MulSemiringAction.toAlgHom_apply, NumberField.algebraMap_smul_eq_apply,
-      ← RingOfIntegers.coe_eq_algebraMap, hζ.coe_toInteger] using
-      congrArg (algebraMap (𝓞 E) E) hi
+  have hφζ := hφ.apply_eq_pow_of_pow_eq_one_of_liesOver_int hζ.pow_eq_one hp Q
   have hpw (j : ℕ) : (φ ^ j) ζ = ζ ^ (p ^ j) := by
     induction j with
     | zero => simp

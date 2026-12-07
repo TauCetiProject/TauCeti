@@ -76,7 +76,9 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace`: the components of `g ∈ G_f` at a finite
-  place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff`:
+  place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff`:
+  triviality at `conj w` is equivalent to triviality at `w`;
+  `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff`:
   one of them is integral exactly when the other is.
 * `TauCeti.finiteAdelicUnitaryGroup.ext_proj`: an element of `G_f` is determined by its
   components at the finite places.
@@ -113,6 +115,11 @@ components of `g ∈ G_f` at a place and at its conjugate, and the statement on 
 `src/Lib/Adelic/Unitary/ComponentsAndBlockSums.lean` and `src/Lib/Adelic/Unitary/GramMatrix.lean`
 of grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
 formalization here is independent of that code.
+
+`TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff` is adapted from
+`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
+of grh-lean (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -254,6 +261,17 @@ theorem finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff (g : finiteAdelicU
   rw [proj_conjPlace]
   exact (GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff _).trans h
 
+/-- An element of `G_f` has component `1` at `w.conjPlace` iff it has component `1` at `w`. -/
+@[simp]
+theorem finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff (g : finiteAdelicUnitaryGroup E ι)
+    (w : HeightOneSpectrum (𝓞 E)) :
+    finiteAdelicUnitaryGroup.proj E ι w.conjPlace g = 1 ↔
+      finiteAdelicUnitaryGroup.proj E ι w g = 1 := by
+  have himp (u : HeightOneSpectrum (𝓞 E)) (h : proj E ι u g = 1) :
+      proj E ι u.conjPlace g = 1 := by
+    rw [proj_conjPlace, h, map_one, map_one]
+  exact ⟨fun h ↦ conjPlace_conjPlace w ▸ himp w.conjPlace h, himp w⟩
+
 /-- An element of `G_f` is determined by its components at the finite places. -/
 theorem finiteAdelicUnitaryGroup.ext_proj {g h : finiteAdelicUnitaryGroup E ι}
     (H : ∀ w : HeightOneSpectrum (𝓞 E), proj E ι w g = proj E ι w h) : g = h :=
@@ -303,20 +321,9 @@ theorem mem_integralAdelicUnitaryGroup_iff_forall_place {g : finiteAdelicUnitary
     g ∈ integralAdelicUnitaryGroup E ι ↔ ∀ w : HeightOneSpectrum (𝓞 E),
       finiteAdelicUnitaryGroup.proj E ι w g ∈
         (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
-  -- Membership in `GL_n(𝒪_w)` is integrality of the entries of `g_w` and of `(g_w)⁻¹`; here
-  -- `ValuationSubring.subtype A` is by definition the inclusion of the subring `A.toSubring`.
-  have hS (w : HeightOneSpectrum (𝓞 E)) (h : GL ι (w.adicCompletion E)) :
-      h ∈ (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range ↔
-        (∀ i j, (h : Matrix ι ι _) i j ∈ w.adicCompletionIntegers E) ∧
-          ∀ i j, (↑h⁻¹ : Matrix ι ι _) i j ∈ w.adicCompletionIntegers E :=
-    GeneralLinearGroup.mem_range_map_subtype_iff (w.adicCompletionIntegers E).toSubring
-  simp only [hS, ← map_inv, finiteAdelicUnitaryGroup.proj_apply, InvMemClass.coe_inv]
-  refine ⟨fun hg w ↦ ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩, fun h ↦ ?_⟩
-  · exact FiniteAdeleRing.mem_integralAdeles.1 (mem_integralAdelicUnitaryGroup_iff.1 hg i j) w
-  · exact FiniteAdeleRing.mem_integralAdeles.1
-      (mem_integralAdelicUnitaryGroup_iff.1 (inv_mem hg) i j) w
-  · exact mem_integralAdelicUnitaryGroup_iff.2 fun i j ↦
-      FiniteAdeleRing.mem_integralAdeles.2 fun w ↦ (h w).1 i j
+  rw [mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL,
+    FiniteAdeleRing.mem_range_integralGL_iff_forall_place]
+  simp only [finiteAdelicUnitaryGroup.proj_eq_map]
 
 /-- The inclusion `integralGL : GL_n(Ô) → GL_n(𝔸_f)` commutes with conjugate transposition. -/
 theorem integralGL_star (h : GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E)) :

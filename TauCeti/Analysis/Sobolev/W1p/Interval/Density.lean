@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -125,8 +126,7 @@ theorem dense_contDiff_representatives_Ioo (hp : p ≠ ⊤) :
     exact dense_univ.mono fun u _ ↦ ⟨0, contDiff_const, by simp [h0, EventuallyEq]⟩
   intro u
   -- `u` is a constant plus the primitive of its weak derivative.
-  have hw : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (W1p.value u) (W1p.gradient u) 1 := by
-    simpa using (W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
+  have hw := W1p.hasWeakLineDerivOn_one u
   have ht₀ : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
   obtain ⟨c, hc⟩ := hw.exists_ae_eq_add_intervalIntegral ht₀
   -- Smooth `hₙ` with `‖g - hₙ‖_p ≤ 1 / (n + 1)`, and the elements `wₙ` they produce.
@@ -183,7 +183,8 @@ theorem exists_value_gradient_ae_eq_abs_sub (a b t : ℝ) :
       (lipschitzWith_one_norm (E := ℝ)).comp (isometry_add_right (-t)).lipschitzWith
   have hweak := LocallyLipschitzOn.hasWeakFDerivOn hL.locallyLipschitz.locallyLipschitzOn hderiv
   refine ⟨W1p.mk (hv.toLp _) (hg.toLp _) ((hweak.congr_ae hv.coeFn_toLp.symm).congr_ae_deriv ?_),
-    by simpa using hv.coeFn_toLp, by simpa using hg.coeFn_toLp⟩
+    by rw [W1p.value_mk]; simpa using hv.coeFn_toLp,
+    by rw [W1p.gradient_mk]; simpa using hg.coeFn_toLp⟩
   filter_upwards [hg.coeFn_toLp] with x hx
   rw [hx]
 

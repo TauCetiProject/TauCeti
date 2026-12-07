@@ -28,12 +28,16 @@ This file records elementary metric and geometric estimates on the unit additive
   `m δ ≤ ‖(c - x j : UnitAddCircle)‖ < (m + 1) δ`.
 * `TauCeti.card_le_one_of_half_lt_of_unitAddCircle_separated`: since every point of `UnitAddCircle`
   has norm at most `1 / 2`, a `δ`-separated finite family with `1 / 2 < δ` has at most one element.
+* `TauCeti.one_div_mul_le_norm_div_sub_div`: distinct reduced fractions `a / p` and `b / q` in
+  `[0, 1)` are at circular distance at least `1 / (p q)`.
 
 ## References
 
 * E. Bombieri, *A note on the large sieve*, Acta Arithmetica **18** (1971), 401–404, p. 404
   (the radial intervals `I_m` and the at-most-two-points-per-interval claim; here taken half-open
   `[m δ, (m + 1) δ)` via `⌊· / δ⌋₊ = m` so that adjacent endpoints do not overlap).
+* K. S. Kedlaya, *Notes on analytic number theory*, Chapter 16, §16.1 (the separation of the
+  fractions `a / q` with `q ≤ Q`).
 -/
 
 public section
@@ -161,5 +165,54 @@ theorem card_le_one_of_half_lt_of_unitAddCircle_separated {ι : Type*} {s : Fins
     simpa using AddCircle.norm_le_half_period (p := (1 : ℝ)) one_ne_zero
       (x := ((x i - x j : ℝ) : UnitAddCircle))
   linarith [hsep i hi j hj hne]
+
+/-- **Circular separation of reduced fractions.** If `a / p` and `b / q` are reduced fractions in
+`[0, 1)` with `(a, p) ≠ (b, q)`, their images in `UnitAddCircle` are at distance at least
+`1 / (p q)`. In particular the Farey fractions with denominators at most `Q` are
+`1 / Q ^ 2`-separated in `UnitAddCircle`. -/
+theorem one_div_mul_le_norm_div_sub_div {a b p q : ℕ} (hap : a < p) (hbq : b < q)
+    (ha : a.Coprime p) (hb : b.Coprime q) (hne : (a, p) ≠ (b, q)) :
+    1 / ((p : ℝ) * q) ≤ ‖((a / p - b / q : ℝ) : UnitAddCircle)‖ := by
+  have hp : (0 : ℝ) < p := by exact_mod_cast (Nat.zero_le a).trans_lt hap
+  have hq : (0 : ℝ) < q := by exact_mod_cast (Nat.zero_le b).trans_lt hbq
+  set x : UnitAddCircle := ((a / p - b / q : ℝ) : UnitAddCircle) with hx_def
+  -- `x ≠ 0`: an integer strictly between `-1` and `1` is zero, and reduced fractions are unique.
+  have hx : x ≠ 0 := by
+    intro h
+    obtain ⟨z, hz⟩ := (AddCircle.coe_eq_zero_iff (1 : ℝ)).1 h
+    rw [zsmul_one] at hz
+    have h1 : (a : ℝ) / p < 1 := (div_lt_one hp).2 (by exact_mod_cast hap)
+    have h2 : (b : ℝ) / q < 1 := (div_lt_one hq).2 (by exact_mod_cast hbq)
+    have h3 : 0 ≤ (a : ℝ) / p := by positivity
+    have h4 : 0 ≤ (b : ℝ) / q := by positivity
+    have hz1 : z < 1 := by exact_mod_cast (show (z : ℝ) < 1 by linarith)
+    have hz2 : -1 < z := by exact_mod_cast (show (-1 : ℝ) < z by linarith)
+    obtain rfl : z = 0 := by omega
+    have heq : ((a : ℤ) : ℚ) / (p : ℤ) = ((b : ℤ) : ℚ) / (q : ℤ) := by
+      refine Rat.cast_injective (α := ℝ) ?_
+      push_cast at hz ⊢
+      linarith
+    obtain ⟨hab, hpq⟩ :=
+      Rat.div_int_inj (by omega) (by omega) (by simpa using ha) (by simpa using hb) heq
+    exact hne (by rw [Int.ofNat_inj.1 hab, Int.ofNat_inj.1 hpq])
+  -- `x` is killed by `p q`, so its additive order is at most `p q`, and a nonzero point of finite
+  -- order `n` in `UnitAddCircle` has norm at least `1 / n`.
+  have hfin : (p * q) • x = 0 := by
+    rw [hx_def, ← AddCircle.coe_nsmul, AddCircle.coe_eq_zero_iff]
+    refine ⟨a * q - b * p, ?_⟩
+    rw [nsmul_eq_mul, zsmul_one]
+    push_cast
+    field_simp
+  have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
+  have hpos : 0 < p * q :=
+    Nat.mul_pos ((Nat.zero_le a).trans_lt hap) ((Nat.zero_le b).trans_lt hbq)
+  have hle : addOrderOf x ≤ p * q := addOrderOf_le_of_nsmul_eq_zero hpos hfin
+  have h1 := AddCircle.le_add_order_smul_norm_of_isOfFinAddOrder
+    (isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨p * q, hpos, hfin⟩) hx
+  rw [nsmul_eq_mul] at h1
+  rw [div_le_iff₀ (by positivity), mul_comm]
+  calc (1 : ℝ) ≤ addOrderOf x * ‖x‖ := h1
+    _ ≤ (p * q : ℕ) * ‖x‖ := by gcongr
+    _ = _ := by push_cast; ring
 
 end TauCeti

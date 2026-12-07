@@ -42,6 +42,10 @@ meromorphic order to every point of `closedBall c R`.
   set rules out infinite order throughout the set.
 * `AnalyticAt.meromorphicOrderAt_pos_iff_eq_zero`: an analytic function at `x` has positive
   meromorphic order at `x` if and only if `f x = 0`.
+* `MeromorphicAt.meromorphicOrderAt_eq_sub_of_lt`: subtracting a function meromorphic at `x` of
+  larger order than the difference leaves the order at `x` unchanged.
+* `AnalyticAt.meromorphicOrderAt_eq_sub_of_neg`: subtracting a function analytic at `x` leaves a
+  negative order at `x` unchanged.
 * `MeromorphicOn.meromorphicOrderAt_ne_top_of_forall_mem_sphere`: finite meromorphic order on the
   bounding sphere propagates throughout the closed disc.
 * `AnalyticOnNhd.meromorphicOrderAt_ne_top_of_forall_mem_sphere_ne_zero`: an analytic function on
@@ -105,6 +109,29 @@ theorem AnalyticAt.meromorphicOrderAt_pos_iff_eq_zero
   rw [lt_iff_le_and_ne, and_iff_right hf.meromorphicOrderAt_nonneg, ne_comm,
     hf.meromorphicOrderAt_eq, ← hf.analyticOrderAt_ne_zero]
   cases analyticOrderAt f x <;> simp
+
+/-- If `f - h` has smaller order at `x` than the function `h`, meromorphic at `x`, then `f` has the
+order of `f - h` there. This is the difference form of Mathlib's
+`meromorphicOrderAt_add_eq_left_of_lt`. -/
+theorem MeromorphicAt.meromorphicOrderAt_eq_sub_of_lt
+    {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {f h : 𝕜 → E} {x : 𝕜} (hh : MeromorphicAt h x)
+    (hlt : meromorphicOrderAt (fun w ↦ f w - h w) x < meromorphicOrderAt h x) :
+    meromorphicOrderAt f x = meromorphicOrderAt (fun w ↦ f w - h w) x := by
+  have hsum : f = (fun w ↦ f w - h w) + h := by
+    funext w
+    simp
+  conv_lhs => rw [hsum]
+  exact meromorphicOrderAt_add_eq_left_of_lt hh hlt
+
+/-- If `h` is analytic at `x` and `f - h` has negative order at `x`, then `f` has the order of
+`f - h` there: subtracting an analytic function leaves a pole in place. -/
+theorem AnalyticAt.meromorphicOrderAt_eq_sub_of_neg
+    {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {f h : 𝕜 → E} {x : 𝕜} (hh : AnalyticAt 𝕜 h x)
+    (hneg : meromorphicOrderAt (fun w ↦ f w - h w) x < 0) :
+    meromorphicOrderAt f x = meromorphicOrderAt (fun w ↦ f w - h w) x :=
+  hh.meromorphicAt.meromorphicOrderAt_eq_sub_of_lt (hneg.trans_le hh.meromorphicOrderAt_nonneg)
 
 open Filter Metric Topology
 

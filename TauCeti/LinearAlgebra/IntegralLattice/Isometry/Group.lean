@@ -188,6 +188,16 @@ def neg (L : IntegralLattice V) : Isometry L L where
 @[simp]
 theorem neg_apply (L : IntegralLattice V) (x : V) : neg L x = -x := (rfl)
 
+/-- Negation is distinct from the identity isometry in a nontrivial ambient space. -/
+theorem neg_ne_refl (L : IntegralLattice V) [Nontrivial V] : neg L ≠ refl L := by
+  obtain ⟨x, hx⟩ := exists_ne (0 : V)
+  intro h
+  have he : -x = x := by
+    simpa only [neg_apply, refl_apply] using congrArg (fun e : Isometry L L ↦ e x) h
+  have hz : (2 : ℚ) • x = 0 := by
+    rwa [two_smul, ← neg_eq_iff_add_eq_zero]
+  exact hx ((smul_eq_zero.mp hz).resolve_left two_ne_zero)
+
 /-- Negation restricts to negation of the carrier. -/
 @[simp]
 theorem carrierEquiv_neg (L : IntegralLattice V) : (neg L).carrierEquiv = LinearEquiv.neg ℤ := by

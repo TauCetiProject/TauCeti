@@ -47,6 +47,13 @@ This is the compactness of the Hölder embeddings on strict exponent margins: co
 bounded operator into `C^{0,α}(V)`, such as Morrey's embedding of a Sobolev space, it gives a
 compact operator into `C^{0,β}(V)`.
 
+Lowering the order instead of the exponent, for an atlas whose chart images are convex and
+`α ≤ 1`, the chartwise inclusions `C^{k+1,α} → C^{k,α}` (`TauCeti.CkHolderSpaceOn.inclusionSuccL`)
+give the inclusion `C^{k+1,α}(V) → C^{k,α}(V)` (`TauCeti.HolderSection.inclusionSuccL`), which
+also keeps the underlying section (`TauCeti.HolderSection.toSection_inclusionSuccL`). It supplies
+the lower-order term of norms measured through a first-order operator, such as the connection
+norm of `TauCeti.Geometry.Manifold.VectorBundle.Holder.CovariantDerivative`.
+
 ## Main declarations
 
 * `TauCeti.HolderSection.inclusionL`: the inclusion `C^{k,α}(V) → C^{k,β}(V)` for `β ≤ α`.
@@ -57,6 +64,9 @@ compact operator into `C^{0,β}(V)`.
 * `TauCeti.HolderSection.isCompactOperator_inclusionL`: it is compact for `k = 0` and `β < α`.
 * `TauCeti.HolderSection.isCompactOperator_inclusionL_of_le_one`: it is compact for every `k`,
   for `β < α ≤ 1` and finite-dimensional model spaces.
+* `TauCeti.HolderSection.inclusionSuccL`: the inclusion `C^{k+1,α}(V) → C^{k,α}(V)` for an atlas
+  with convex chart images and `α ≤ 1`, with its chart components
+  `TauCeti.HolderSection.coe_inclusionSuccL`.
 
 ## References
 
@@ -121,6 +131,36 @@ theorem _root_.TauCeti.FiniteBundleAtlas.MemHolderSection.mono_exponent (hβα :
     {s : ∀ x, V x} (hs : A.MemHolderSection k α s) : A.MemHolderSection k β s :=
   FiniteBundleAtlas.memHolderSection_iff_exists_toSection_eq.2
     ⟨inclusionL A hβα (ofSection s hs), by rw [toSection_inclusionL, toSection_ofSection]⟩
+
+variable (A) in
+/-- The inclusion `C^{k+1,α}(V) → C^{k,α}(V)` of the Hölder spaces of sections, for an atlas whose
+chart images are convex and `α ≤ 1`: the chart components of an element are included
+componentwise, and the underlying section does not change
+(`TauCeti.HolderSection.toSection_inclusionSuccL`). -/
+def inclusionSuccL (hconv : ∀ i, Convex ℝ (A.image i : Set E)) (hα : α ≤ 1) :
+    HolderSection A (k + 1) α →L[ℝ] HolderSection A k α :=
+  ((ContinuousLinearMap.piMap fun i ↦ CkHolderSpaceOn.inclusionSuccL (hconv i) hα).comp
+    (A.holderSections (k + 1) α).subtypeL).codRestrict (A.holderSections k α) fun w ↦
+    FiniteBundleAtlas.mem_holderSections_iff.2 ⟨toSection w, fun i y ↦ by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_piMap', Pi.map_apply,
+        CkHolderSpaceOn.inclusionSuccL_apply, Submodule.subtypeL_apply, coord_toSection]⟩
+
+/-- The chart components of the inclusion `C^{k+1,α}(V) → C^{k,α}(V)` are the inclusions of the
+chart components. -/
+@[simp]
+theorem coe_inclusionSuccL (hconv : ∀ i, Convex ℝ (A.image i : Set E)) (hα : α ≤ 1)
+    (w : HolderSection A (k + 1) α) (i : Fin A.n) :
+    (inclusionSuccL A hconv hα w : ∀ i : Fin A.n, CkHolderSpaceOn k α (A.image i) F) i =
+      CkHolderSpaceOn.inclusionSuccL (hconv i) hα
+        ((w : ∀ i : Fin A.n, CkHolderSpaceOn (k + 1) α (A.image i) F) i) :=
+  (rfl)
+
+/-- The inclusion `C^{k+1,α}(V) → C^{k,α}(V)` keeps the underlying section. -/
+@[simp]
+theorem toSection_inclusionSuccL (hconv : ∀ i, Convex ℝ (A.image i : Set E)) (hα : α ≤ 1)
+    (w : HolderSection A (k + 1) α) : toSection (inclusionSuccL A hconv hα w) = toSection w :=
+  toSection_eq_iff.2 fun i y ↦ by
+    rw [coe_inclusionSuccL, CkHolderSpaceOn.inclusionSuccL_apply, coord_toSection]
 
 /-- The inclusion `C^{k,α}(V) → C^{k,β}(V)` is a compact operator when every chartwise inclusion
 `C^{k,α} → C^{k,β}` on the chart images of the atlas is. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Regularity
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.Sphere
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Topology.MetricSpace.SeparatedBalls
@@ -46,9 +47,32 @@ vector fields are bounded there (in the same namespace,
 `exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedComparison_le`).
 The upper bound of the area by the mass is `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`.
 
-The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity at
-infinity for manifold targets, which is not proved here. The pole `∞` and the long-neck end
-`R → ∞` are not treated here either.
+**The pole `∞`.** The pole `∞` is not a point of the plane chart. It is the pole `0` of the chart
+`y ↦ y⁻¹` at `∞`, near which the data of the family are standard: outside a disc whose radius
+depends only on the window `C`, the perturbation `K_R` vanishes and `J_R` is the base structure
+`J₀`, so every solution is `J₀`-holomorphic there, with area there at most `A + 2 (B₀ + B₁ + B_∞)`
+(in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison`). Gromov compactness at
+infinity with bubbles then applies to the expressions `wₖ(y) = uₖ(y⁻¹)` of the solutions in that
+chart, filled at the pole with the limits of the `uₖ` at `∞` (in the namespace
+`TauCeti.SmoothTwoForm.Compatible`,
+`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedComparison_update_inv`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Pole`): along a subsequence they
+converge in `C¹` off a finite set `Z` of the disc to a `J₀`-holomorphic map of finite area, every
+point of `Z` carries a mass at least `δ`, the area of the limit and the masses together are at most
+`A + 2 (B₀ + B₁ + B_∞)`, and every point of `Z` carries a bubble, a `J₀`-holomorphic plane of area
+between a quantum and the mass. The pole itself may be a bubbling point. For maps that are
+`J₀`-holomorphic near infinity and an injective differentiable `e` for which `J₀` is uniformly
+tame, the general statement is (in the namespace `TauCeti.SmoothTwoForm`)
+`IsNondegenerate.exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_update_inv`,
+in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Infinity`.
+
+The bubbles are planes. When `σ` is closed, each of them extends, by the removal of its singularity
+at infinity, to a smooth map of the Riemann sphere, pseudoholomorphic for the frozen structure,
+whose class in `π₂(M)` has symplectic area between the quantum `κ(R₀, z)` and the mass `m z` lost at
+its bubbling point
+(`exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_cappedComparison_univ`, in the
+namespace `TauCeti.SmoothTwoForm.Compatible`). The long-neck end `R → ∞` is not treated here.
 
 ## References
 
@@ -63,11 +87,11 @@ infinity for manifold targets, which is not proved here. The pole `∞` and the 
 public section
 
 open Complex Filter Function MeasureTheory Metric Set Topology TauCeti.ThricePuncturedSphere
-open scoped Manifold
+open scoped Manifold TauCeti.ComplexManifold
 
 namespace TauCeti.SmoothTwoForm.Compatible
 
-open Bundle Floer
+open _root_.Bundle Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
@@ -84,7 +108,7 @@ map into a normed space, such as the Whitney embedding, and fix a compact window
 parameters. There are a threshold `δ > 0` and quanta `κ(R, z) > 0` with the following property.
 Let `uₖ` be smooth maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the
 Floer equation `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)`, with `Rₖ ∈ C`,
-integrable energy density and curvature term, and symplectic area `∫ uₖ^* σ ≤ A`. Then there are a
+integrable symplectic area density and area `∫ uₖ^* σ ≤ A`. Then there are a
 subsequence `φ`, a limit `R₀ ∈ C` of the parameters `R_{φ n}`, a finite set `Z`, a map `v` and
 masses `m` such that, along `φ`, the conclusions of
 `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_cappedComparison_univ`
@@ -125,14 +149,9 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedC
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (σ.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ σ.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -212,9 +231,12 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedC
       (J₀ := h₀.cappedComparisonAlmostComplex J hJ q.1 (equivRealProdCLM.symm q.2))
       fun x v ↦ SmoothAlmostComplexStructure.almostComplexStructureAt_apply _ x v
   choose r hr _ κ hκ hbub using hloc
-  refine ⟨δ, hδ, κ, hκ, fun R u A hRC hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨δ, hδ, κ, hκ, fun R u A hRC hu hfl hA harea ↦ ?_⟩
   obtain ⟨φ, hφ, R₀, hR₀, hRφ, Z, v, m, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE⟩ := hacc hRC hu hfl hint hcurv harea
+    hmE⟩ := hacc hRC hu hfl hA harea
+  -- A solution of finite area has finite energy.
+  have hint (k : ℕ) := (hω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) (R k) ((hu k).of_le (by norm_num))).2 (hA k)
   refine ⟨φ, hφ, R₀, hR₀, hRφ, Z, v, m, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm, hmE,
     fun z hz ↦ ?_⟩
   have hρ0 (n : ℕ) (y : ℝ × ℝ) (_ : y ∈ univ) := floerEnergyDensity_nonneg hω
@@ -236,5 +258,106 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedC
     (hint_v.mono_set (hr₀S.trans (compl_eq_univ_sdiff _).ge))
     (fun n ↦ (hint _).integrableOn) (fun n ↦ hρ0 _)
     ((hm z hz).mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
+
+/-- **Gromov–Floer compactness for the capped comparison family, with a pseudoholomorphic sphere
+at every bubbling point.** Under the hypotheses of
+`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedComparison_univ`, and if
+moreover `σ` is closed, the conclusions of that theorem hold, and every bubbling point `z ∈ Z`
+carries a smooth map `b` of the Riemann sphere, pseudoholomorphic for the frozen structure
+`J_{R₀}(z, ·)`, a smooth almost complex structure on `M`, to which the solutions rescaled at points
+`c'ₙ → z` by factors `εₙ → 0` converge locally uniformly through `e` on the plane, read in the real
+coordinates `y = (Re ζ, Im ζ)`; the symplectic area `σ(B)` of its class `B = b_*[S²] ∈ π₂(M, b ∞)`
+lies between the quantum `κ(R₀, z)` and the mass `m z` lost at `z`. In particular `B` has positive
+area. -/
+theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_cappedComparison_univ
+    [T2Space M] (h₀ : σ.Compatible J₀) (hσc : σ.IsClosed)
+    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ : ∀ q t, σ.Tames (J q t)) (hJp : ∀ q, Periodic (J q) 1)
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J q p.1).toEndomorphism p.2)))
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
+    {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    {C : Set ℝ} (hC : IsCompact C) (hC₀ : C ⊆ Ici 0) :
+    ∃ δ > 0, ∃ κ : ℝ × (ℝ × ℝ) → ℝ, (∀ q, 0 < κ q) ∧
+      ∀ ⦃R : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃A : ℝ⦄,
+      (∀ k, R k ∈ C) → (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)) →
+      (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.cappedComparisonAlmostComplex J hJ (R k)
+          (equivRealProdCLM.symm z)).almostComplexStructureAt (u k z))
+        (σ.perturbedMFDeriv
+          (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
+          (u k) z).toLinearMap) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
+      (∀ k, ∫ z, (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ R₀ ∈ C, Tendsto (fun n ↦ R (φ n)) atTop (𝓝 R₀) ∧
+        ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ),
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε, σ.floerEnergyDensity
+          (fun z x ↦ cappedComparisonPerturbation H (R (φ n)) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedComparisonPerturbation H (R (φ n)) (equivRealProdCLM.symm z) x Complex.I)
+          (u (φ n)) y) ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (↑Z)ᶜ ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (↑Z)ᶜ ∧
+        (∀ z ∉ Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
+        (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
+          (fderiv ℝ (extChartAt I α ∘ v)) atTop ((↑Z)ᶜ ∩ v ⁻¹' (extChartAt I α).source)) ∧
+        (∀ y ∉ Z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+          ((h₀.cappedComparisonAlmostComplex J hJ R₀
+            (equivRealProdCLM.symm y)).almostComplexStructureAt (v y))
+          (σ.perturbedMFDeriv
+            (fun z x ↦ cappedComparisonPerturbation H R₀ (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ cappedComparisonPerturbation H R₀ (equivRealProdCLM.symm z) x Complex.I)
+            v y).toLinearMap) ∧
+        IntegrableOn (σ.floerEnergyDensity
+          (fun z x ↦ cappedComparisonPerturbation H R₀ (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedComparisonPerturbation H R₀ (equivRealProdCLM.symm z) x Complex.I) v)
+          (↑Z)ᶜ ∧
+        (∀ z ∈ Z, δ ≤ m z) ∧
+        (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, σ.floerEnergyDensity
+            (fun z x ↦ cappedComparisonPerturbation H (R (φ n)) (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ cappedComparisonPerturbation H (R (φ n)) (equivRealProdCLM.symm z) x
+              Complex.I) (u (φ n)) y) atTop
+          (𝓝 (m z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity
+            (fun z x ↦ cappedComparisonPerturbation H R₀ (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ cappedComparisonPerturbation H R₀ (equivRealProdCLM.symm z) x Complex.I)
+            v y))) ∧
+        (∫ y in (↑Z)ᶜ, σ.floerEnergyDensity
+          (fun z x ↦ cappedComparisonPerturbation H R₀ (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedComparisonPerturbation H R₀ (equivRealProdCLM.symm z) x Complex.I)
+          v y) + ∑ z ∈ Z, m z ≤ A + 2 * ∑ q, B q ∧
+        ∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
+          (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
+          TendstoLocallyUniformly (fun n y ↦ e (u (φ (ψ n)) (c' n + ε n • y)))
+            (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
+            (h₀.cappedComparisonAlmostComplex J hJ R₀ (equivRealProdCLM.symm z)) b ∧
+          sphereIntegral σ.val (b OnePoint.infty)
+            (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈
+            Icc (κ (R₀, z)) (m z) := by
+  have hω := h₀.isNondegenerate
+  obtain ⟨δ, hδ, κ, hκ, hacc⟩ :=
+    exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedComparison_univ h₀ J hJ
+      hJp hJs hH hHs hB he he_inj hC hC₀
+  refine ⟨δ, hδ, κ, hκ, fun R u A hRC hu hfl hA harea ↦ ?_⟩
+  obtain ⟨φ, hφ, R₀, hR₀, hRφ, Z, v, m, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm, hmE,
+    hbub⟩ := hacc hRC hu hfl hA harea
+  refine ⟨φ, hφ, R₀, hR₀, hRφ, Z, v, m, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm, hmE,
+    fun z hz ↦ ?_⟩
+  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwm⟩ := hbub z hz
+  -- The bubble is holomorphic for the frozen structure, a smooth structure tamed by `σ`.
+  obtain ⟨b, hbconv, hb, hbhol, hbS⟩ :=
+    hω.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq hσc
+      (h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _)
+      (SmoothAlmostComplexStructure.almostComplexStructureAt_apply _) he he_inj
+      (hw.of_le (by simp)) hhol (hκ _) hκw hwm hwconv
+  exact ⟨ψ, c', ε, b, hψ, hε, hc', hε0, hbconv, hb, hbhol, hbS⟩
 
 end TauCeti.SmoothTwoForm.Compatible

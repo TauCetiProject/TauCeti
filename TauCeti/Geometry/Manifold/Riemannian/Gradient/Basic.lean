@@ -183,11 +183,17 @@ theorem mgradient_eq_zero_of_notMem_tsupport (hx : x ∉ tsupport f) :
     ((notMem_tsupport_iff_eventuallyEq.1 hx).mvfderiv_eq.trans mvfderiv_zero)
 
 variable (I) in
+/-- The gradient's topological support lies in the topological support of the scalar function. -/
+theorem tsupport_mgradient_subset : tsupport (α := E) (mgradient I f) ⊆ tsupport f :=
+  closure_minimal (fun _ hx ↦ by_contra fun h ↦ hx (mgradient_eq_zero_of_notMem_tsupport h))
+    (isClosed_tsupport f)
+
+variable (I) in
 /-- The gradient of a compactly supported function is compactly supported, since it vanishes off
 the support of the function. -/
 protected theorem _root_.HasCompactSupport.mgradient (hf : HasCompactSupport f) :
     HasCompactSupport (β := E) (mgradient I f) :=
-  hf.mono' fun _ hx ↦ by_contra fun h ↦ hx (mgradient_eq_zero_of_notMem_tsupport h)
+  hf.isCompact.of_isClosed_subset (isClosed_tsupport _) (tsupport_mgradient_subset I)
 
 /-- Pairing the gradient of a compactly supported function with any vector field gives a
 compactly supported scalar function. No differentiability assumption is needed. -/

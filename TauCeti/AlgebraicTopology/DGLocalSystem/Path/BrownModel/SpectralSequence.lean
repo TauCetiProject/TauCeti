@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Classical
 public import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 public import TauCeti.Algebra.Homology.SpectralSequence.Comparison
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Comparison
@@ -52,6 +53,17 @@ the first page on (`CochainComplex.isIso_spectralSequenceMap_hom_f_of_quasiIso`)
 hypothesis on `p` is needed, nor that the end points of `E'` lie in `C`: the two spectral
 sequences agree whether or not they converge to the homology of `E'`.
 
+On the second page, the index spectral sequence is the homology of the classical complex of the
+cocycle on the cohomology of `C_*(F'_b)`
+(`TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology`), whose entries
+are the truncations of the entries of Brown's cocycle in the group ring of `π₁(B, b)`, acting
+through the representation of the fundamental group on the homology of the fibre. So the second
+page of the Serre spectral sequence of `E' → B` is the homology of that classical complex
+(`TauCeti.brownModelSerreSecondPageXIso`). Identifying this complex with the cellular chains of
+`C` with coefficients in the local system of fibre homology needs the comparison of the truncated
+entries of Brown's cocycle with the cellular boundary with local coefficients, which is not made
+here.
+
 ## Main definitions
 
 * `TauCeti.BrownModel.fibrationComparisonCochainMap`: the fibration comparison, as a cochain map
@@ -60,6 +72,8 @@ sequences agree whether or not they converge to the homology of `E'`.
   sequence to the Serre spectral sequence on cubical chains of `E' → B`.
 * `TauCeti.brownModelSerreSpectralSequenceIso`: for Brown's model of a CW complex, the
   isomorphism of spectral sequences.
+* `TauCeti.brownModelSerreSecondPageXIso`: the second page of the Serre spectral sequence on
+  cubical chains is the homology of the classical complex of Brown's cocycle.
 
 ## Main results
 
@@ -427,6 +441,36 @@ theorem brownModelSerreSpectralSequenceIso_hom :
       (brownModel H R τ hC).serreSpectralSequenceMap p
         (brownModel_comparison_mem_pathFromChainSkeleton τ hC)
         (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) :=
+  (rfl)
+
+/-- **The second page of the Serre spectral sequence through Brown's model.** For Brown's model of
+a CW complex `C ⊆ B` containing the path component of `b` and a map `p : E → B`, the object at
+`(i, j)` of the page `3` of the Serre spectral sequence on cubical chains of `E' → B` (the
+classical `E₂` page, in Mathlib's numbering of pages) is the homology in degree `j + 1` of the
+classical complex of Brown's cocycle on the cohomology `H^{i + 2j + 1}` of the chains on the fibre
+`F'_b`: in degree `q`, the finitely supported families indexed by the `q`-cells with values in
+that cohomology, with the differential given by the truncations of the entries of Brown's cocycle
+in the group ring of `π₁(B, b)`, acting through the representation of the fundamental group
+(`TauCeti.RowFiniteTwistingCocycle.coe_indexCohomologyD_single_apply_eq_smul_linearCombination`). -/
+noncomputable def brownModelSerreSecondPageXIso (i j : ℤ) :
+    ((TopCat.cubicalSerreSpectralSequence C (TopCat.ofHom (endpoint p)) R).page 3).X (i, j) ≅
+      (RowFiniteTwistingCocycle.indexCohomologyComplex
+        (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
+        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h)
+        (i + 2 * j + 1)).homology (j + 1) :=
+  ((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ (i, j)).mapIso
+      (brownModelSerreSpectralSequenceIso (H := H) (R := R) τ hC p).symm ≪≫
+    RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology _ _ i j
+
+/-- The second-page isomorphism through Brown's model is the image on the object at `(i, j)` of
+page `3` of the inverse of `brownModelSerreSpectralSequenceIso`, followed by the second-page
+isomorphism `RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology` of the index
+spectral sequence. -/
+theorem brownModelSerreSecondPageXIso_eq (i j : ℤ) :
+    brownModelSerreSecondPageXIso (H := H) (R := R) τ hC p i j =
+      ((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ (i, j)).mapIso
+          (brownModelSerreSpectralSequenceIso (H := H) (R := R) τ hC p).symm ≪≫
+        RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology _ _ i j :=
   (rfl)
 
 end Brown

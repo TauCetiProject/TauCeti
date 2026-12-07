@@ -155,6 +155,10 @@ theorem isMulCocycle₂ : IsMulCocycle₂ ⇑α := α.isMulCocycle₂'
 lemmas below subsume it. -/
 theorem map_one_one : α (1, 1) = 1 := α.map_one_one'
 
+/-- The normalization of a factor set, stated at `1 : G × G`. -/
+@[simp]
+theorem apply_one : α 1 = 1 := α.map_one_one
+
 @[simp]
 theorem map_one_fst (g : G) : α (1, g) = 1 := by
   rw [map_one_fst_of_isMulCocycle₂ α.isMulCocycle₂, map_one_one]
@@ -249,6 +253,12 @@ theorem equivProd_apply {α : FactorSet G M} (x : α.Extension) :
 theorem equivProd_symm_apply {α : FactorSet G M} (p : M × G) :
     (equivProd α).symm p = ⟨p.1, p.2⟩ :=
   (rfl)
+
+/-- The cardinality of a factor-set extension is the product of the cardinalities of its
+coefficient group and quotient group. -/
+@[simp]
+theorem natCard (α : FactorSet G M) : Nat.card α.Extension = Nat.card M * Nat.card G := by
+  rw [Nat.card_congr (equivProd α), Nat.card_prod]
 
 variable {α : FactorSet G M}
 
@@ -357,6 +367,10 @@ def rightHom : α.Extension →* G where
 
 @[simp] theorem rightHom_apply (x : α.Extension) : rightHom α x = x.right := (rfl)
 
+/-- The projection of the twisted product onto `G` is the `G`-coordinate. -/
+theorem coe_rightHom : ⇑(rightHom α) = fun x : α.Extension => x.right :=
+  funext (rightHom_apply α)
+
 /-- The induced map of extensions commutes with the coefficient inclusions. -/
 @[simp]
 theorem mapExtension_comp_inl {N : Type*} [CommGroup N] [MulDistribMulAction G N]
@@ -436,6 +450,20 @@ The copy of `M` is normal for a second reason: it is a kernel,
 by `TauCeti.FactorSet.range_inl_eq_ker_rightHom`. -/
 theorem mul_inl (x : α.Extension) (a : M) : x * inl α a = inl α (x.right • a) * x := by
   ext <;> simp [mul_comm]
+
+/-- Conjugation by an element of the copy of `M`, in coordinates. -/
+theorem inl_mul_mul_inv_inl (a : M) (x : α.Extension) :
+    inl α a * x * (inl α a)⁻¹ = ⟨a * x.left * x.right • a⁻¹, x.right⟩ := by
+  rw [mul_inv_eq_iff_eq_mul]
+  ext <;> simp [mul_comm, mul_left_comm]
+
+/-- Conjugation by a value of the canonical section, in coordinates: the conjugation function
+`h ↦ α (g, h) / α (g * h * g⁻¹, g)` of `α` at `g` appears in the `M`-component. -/
+theorem canonicalSection_mul_mul_inv (g : G) (x : α.Extension) :
+    α.canonicalSection g * x * (α.canonicalSection g)⁻¹ =
+      ⟨g • x.left * (α (g, x.right) / α (g * x.right * g⁻¹, g)), g * x.right * g⁻¹⟩ := by
+  rw [mul_inv_eq_iff_eq_mul]
+  ext <;> simp [mul_assoc]
 
 /-- The twisted product built from a factor set conjugates its kernel by the given action of `G`. -/
 theorem inducesAction_groupExtension :
@@ -597,17 +625,20 @@ section
 
 variable (α β : FactorSet G M)
 
+/-- The coboundary relation `g • x h / x (g * h) * x g = α (g, h) / β (g, h)` between two factor
+sets, rearranged into the hypothesis of `TauCeti.FactorSet.rescaleEquiv`. -/
+theorem smul_div_mul_eq_div_iff {x : G → M} {g h : G} :
+    g • x h / x (g * h) * x g = α (g, h) / β (g, h) ↔
+      α (g, h) * x (g * h) = β (g, h) * (g • x h * x g) := by
+  rw [div_mul_eq_mul_div, div_eq_div_iff_mul_eq_mul, mul_comm (β (g, h)), eq_comm]
+
 /-- **Cohomologous factor sets build equivalent extensions.** Two factor sets whose quotient is a
 multiplicative `2`-coboundary give equivalent group extensions of `G` by `M`, the equivalence
 rescaling the canonical section by the function the coboundary comes from. -/
 theorem nonempty_groupExtensionEquiv (h : IsMulCoboundary₂ fun p : G × G => α p / β p) :
     Nonempty (α.groupExtension.Equiv β.groupExtension) := by
   obtain ⟨x, hx⟩ := h
-  refine ⟨rescaleEquiv α β x fun g h => ?_⟩
-  have key := hx g h
-  rw [div_mul_eq_mul_div, div_eq_div_iff_mul_eq_mul] at key
-  rw [← key]
-  ac_rfl
+  exact ⟨rescaleEquiv α β x fun g h => (smul_div_mul_eq_div_iff α β).1 (hx g h)⟩
 
 end
 

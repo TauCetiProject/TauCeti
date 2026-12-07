@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Sarason's characterization of vanishing mean oscillation

@@ -55,9 +55,14 @@ Applied to two semi-free resolutions `ε : K_{mP} → N` and `ε' : K_{mQ} → N
 the lifting properties give continuation cocycles in both directions
 (`TauCeti.exists_rowFiniteContinuationCocycle_homotopy`), with homotopies joining both composites
 to the identity: the cocycles are homologous, compatibly with `ε` and `ε'`
-(`TauCeti.exists_rowFiniteHomologous_homotopy`).
-So for every DG right module `M` the twisted complexes `M ⊗_A K_{mP}` and `M ⊗_A K_{mQ}` are
-homotopy equivalent (`TauCeti.RowFiniteHomologous.homotopyEquiv`), which is the independence of
+(`TauCeti.exists_rowFiniteHomologous_homotopy`). In fact every continuation cocycle `ν` from `mP`
+to `mQ` with `ε' ∘ ν` homotopic to `ε` is part of such a homology
+(`TauCeti.RowFiniteContinuationCocycle.exists_rowFiniteHomologous_ν_eq_of_homotopy`), however it
+was obtained.
+So when the generators of the two resolutions share a universe (both can be relabelled along
+`Equiv.ulift.symm` into `Type (max uP uQ)` with `TauCeti.RowFiniteHomologous.reindex`), for
+every DG right module `M` the twisted complexes `M ⊗_A K_{mP}` and `M ⊗_A K_{mQ}` are homotopy
+equivalent (`TauCeti.RowFiniteHomologous.homotopyEquiv`), which is the independence of
 the derived tensor product `M ⊗^L_A N` from the semi-free resolution used to compute it. In
 particular a continuation cocycle which is a quasi-isomorphism is itself a homotopy equivalence
 (`TauCeti.RowFiniteContinuationCocycle.exists_rowFiniteHomologous_ν_eq`).
@@ -423,15 +428,51 @@ private theorem nonempty_rowFiniteParametrizedCocycle_refl_comp
 
 end Continuation
 
-variable {Q : Type uP} {indQ : Q → ℤ} {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ}
+variable {Q : Type uQ} {indQ : Q → ℤ} {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ}
+
+/-- **A continuation cocycle compatible with two semi-free resolutions is a homotopy
+equivalence.** Let `ε : K_{mP} → N` and `ε' : K_{mQ} → N` be chain maps from two semi-free
+row-finite twisted modules, with well-founded row relations, to the same DG left module, whose
+relative cycles are relative boundaries. Then every continuation cocycle `ν` from `mP` to `mQ` such
+that `ε' ∘ ν` is homotopic to `ε`, through a homotopy `k` of degree `-1` given on the generators,
+is part of a homology between `mP` and `mQ`: there is a continuation cocycle back with both
+composites homotopic to the identity. -/
+theorem RowFiniteContinuationCocycle.exists_rowFiniteHomologous_ν_eq_of_homotopy
+    (hmP : WellFounded fun y x ↦ y ∈ (mP.m x).support)
+    (hmQ : WellFounded fun y x ↦ y ∈ (mQ.m x).support)
+    (hN : IsDGLeftModule hA 𝒩 dN) {ε : P → N} {ε' : Q → N}
+    (hε : ∀ x, ε x ∈ 𝒩 (-indP x)) (hε' : ∀ y, ε' y ∈ 𝒩 (-indQ y))
+    (hε'd : ∀ y, linearCombination A ε' (mQ.m y) = dN (ε' y))
+    (hεrel : ∀ c w, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mP.m c = 0 →
+      linearCombination A ε c = dN w →
+        ∃ u v, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mP.m u = c ∧
+          linearCombination A ε u + dN v = w)
+    (hε'rel : ∀ c w, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m c = 0 →
+      linearCombination A ε' c = dN w →
+        ∃ u v, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m u = c ∧
+          linearCombination A ε' u + dN v = w)
+    (ν : RowFiniteContinuationCocycle mP mQ) {k : P → N} (hk : ∀ x, k x ∈ 𝒩 (-indP x - 1))
+    (hkd : ∀ x, dN (k x) + rowFiniteSignedMap (𝒜 := 𝒜) k (mP.m x) =
+      ε x - linearCombination A ε' (ν.ν x)) :
+    ∃ H : RowFiniteHomologous hA mP mQ, H.ν = ν := by
+  obtain ⟨ν', k', hk', hk'd⟩ :=
+    exists_rowFiniteContinuationCocycle_homotopy hmQ hN hε' hε hε'd hεrel
+  obtain ⟨homQ⟩ :=
+    nonempty_rowFiniteParametrizedCocycle_refl_comp hmQ hN hε' hε'rel ν ν' hk hkd hk' hk'd
+  obtain ⟨homP⟩ :=
+    nonempty_rowFiniteParametrizedCocycle_refl_comp hmP hN hε hεrel ν' ν hk' hk'd hk hkd
+  exact ⟨⟨ν, ν', homP, homQ⟩, rfl⟩
 
 /-- **Semi-free resolutions are unique up to homotopy.** Let `ε : K_{mP} → N` and
 `ε' : K_{mQ} → N` be chain maps from two semi-free row-finite twisted modules, with well-founded
 row relations, to the same DG left module, whose relative cycles are relative
-boundaries. Then `mP` and `mQ` are homologous, so their twisted complexes with coefficients in
-any DG right module are homotopy equivalent (`TauCeti.RowFiniteHomologous.homotopyEquiv`).
-The equivalence is compatible with the resolutions: a homotopy `k`, of degree `-1` and given on
-the generators, joins `ε' ∘ ν` to `ε`, where `ν` is the continuation cocycle from `mP` to `mQ`. -/
+boundaries. Then `mP` and `mQ` are homologous. When `P` and `Q` lie in one universe (otherwise
+first relabel both along `Equiv.ulift.symm` into `Type (max uP uQ)` with
+`TauCeti.RowFiniteHomologous.reindex`), their twisted complexes
+with coefficients in any DG right module are therefore homotopy equivalent
+(`TauCeti.RowFiniteHomologous.homotopyEquiv`). The homology is compatible with the resolutions: a
+homotopy `k`, of degree `-1` and given on the generators, joins `ε' ∘ ν` to `ε`, where `ν` is
+the continuation cocycle from `mP` to `mQ`. -/
 theorem exists_rowFiniteHomologous_homotopy
     (hmP : WellFounded fun y x ↦ y ∈ (mP.m x).support)
     (hmQ : WellFounded fun y x ↦ y ∈ (mQ.m x).support)
@@ -450,15 +491,11 @@ theorem exists_rowFiniteHomologous_homotopy
     ∃ (H : RowFiniteHomologous hA mP mQ) (k : P → N), (∀ x, k x ∈ 𝒩 (-indP x - 1)) ∧
       ∀ x, dN (k x) + rowFiniteSignedMap (𝒜 := 𝒜) k (mP.m x) =
         ε x - linearCombination A ε' (H.ν.ν x) := by
-  obtain ⟨c, k, hk, hkd⟩ :=
+  obtain ⟨ν, k, hk, hkd⟩ :=
     exists_rowFiniteContinuationCocycle_homotopy hmP hN hε hε' hεd hε'rel
-  obtain ⟨c', k', hk', hk'd⟩ :=
-    exists_rowFiniteContinuationCocycle_homotopy hmQ hN hε' hε hε'd hεrel
-  obtain ⟨homQ⟩ := nonempty_rowFiniteParametrizedCocycle_refl_comp hmQ hN hε' hε'rel c c'
-    hk hkd hk' hk'd
-  obtain ⟨homP⟩ := nonempty_rowFiniteParametrizedCocycle_refl_comp hmP hN hε hεrel c' c
-    hk' hk'd hk hkd
-  exact ⟨⟨c, c', homP, homQ⟩, k, hk, hkd⟩
+  obtain ⟨H, rfl⟩ := ν.exists_rowFiniteHomologous_ν_eq_of_homotopy hmP hmQ hN hε hε' hε'd hεrel
+    hε'rel hk hkd
+  exact ⟨H, k, hk, hkd⟩
 
 /-- **A quasi-isomorphism of semi-free twisted modules is a homotopy equivalence.** Let `mP` and
 `mQ` be semi-free, with well-founded row relations, and let `ν` be a continuation cocycle

@@ -45,6 +45,10 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
   `k`-th `𝕜`-iterated derivative of `t ↦ f (z₀ + t • d)` along a line inside `s`.
 * `ContDiffOn.map_pow_smul_iteratedDerivWithin_eq_zero`: vanishing of a continuous `𝕜`-linear map
   on `f` along a line propagates to all `d ^ k • iteratedDerivWithin k f s` (`k ≤ n`).
+* `Filter.EventuallyEq.iteratedDerivWithin_eq_zero`: the iterated derivatives within any set of a
+  function vanishing near `x` vanish at `x`; `TauCeti.iteratedDerivWithin_eq_zero_of_lt` and
+  `TauCeti.derivWithin_eq_zero_of_lt` specialise it to real functions vanishing to the right of
+  some `M`.
 
 For the plain fundamental-theorem identity on a compact interval use Mathlib's
 `intervalIntegral.integral_derivWithin_Icc_of_contDiffOn_Icc` together with
@@ -204,3 +208,36 @@ theorem ContDiffOn.map_pow_smul_iteratedDerivWithin_eq_zero {f : 𝕜' → E} {s
       iteratedDerivWithin_fun_const_zero]
 
 end NormedAlgebra
+
+section EventuallyZero
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {g : 𝕜 → E} {x : 𝕜}
+
+/-- Every iterated derivative, within any set, of a function vanishing near `x` vanishes at
+`x`. -/
+theorem Filter.EventuallyEq.iteratedDerivWithin_eq_zero (h : g =ᶠ[𝓝 x] 0) (n : ℕ) (s : Set 𝕜) :
+    iteratedDerivWithin n g s x = 0 := by
+  rw [Filter.EventuallyEq.iteratedDerivWithin_eq (nhdsWithin_le_nhds h) h.self_of_nhds,
+    iteratedDerivWithin_const_zero]
+
+end EventuallyZero
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : ℝ → E} {M w : ℝ}
+
+/-- An iterated derivative within any set of a function vanishing to the right of `M` vanishes
+to the right of `M`. -/
+theorem iteratedDerivWithin_eq_zero_of_lt (hgM : ∀ w, M < w → g w = 0) (n : ℕ) (s : Set ℝ)
+    (hw : M < w) : iteratedDerivWithin n g s w = 0 :=
+  Filter.EventuallyEq.iteratedDerivWithin_eq_zero
+    ((eventually_gt_nhds hw).mono fun x hx ↦ hgM x hx) n s
+
+/-- The derivative within any set of a function vanishing to the right of `M` vanishes to the
+right of `M`. -/
+theorem derivWithin_eq_zero_of_lt (hgM : ∀ w, M < w → g w = 0) (s : Set ℝ) (hw : M < w) :
+    derivWithin g s w = 0 := by
+  simpa using iteratedDerivWithin_eq_zero_of_lt hgM 1 s hw
+
+end TauCeti

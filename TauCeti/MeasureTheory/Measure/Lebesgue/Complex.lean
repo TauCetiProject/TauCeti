@@ -44,11 +44,12 @@ side times its one-dimensional integral (`Complex.setLIntegral_reProdIm_comp_re`
 Splitting complex vectors into real and imaginary blocks preserves product volume, using
 Mathlib's `Complex.volume_preserving_equiv_real_prod` coordinatewise and
 `PiLp.volume_preserving_toLp` for the Euclidean volume normalization.
-The real coordinates `(x, y) ↦ x + y i` of the plane preserve area
-(`Complex.measurePreserving_equivRealProdCLM_symm`), so integrals over preimages under them are
-integrals over the plane (`Complex.setIntegral_preimage_equivRealProdCLM_symm`). Since the disc
-`|w| ≤ r`, read in the real coordinates, lies in the square `‖z‖ ≤ r`, the integral of a
-nonnegative function over the disc is at most its integral over any square `‖z‖ ≤ s` with `r ≤ s`
+The coordinates `z ↦ (Re z, Im z)` of the plane and their inverse `(x, y) ↦ x + y i` preserve area
+(`Complex.measurePreserving_equivRealProdCLM`, `Complex.measurePreserving_equivRealProdCLM_symm`),
+so integrals over preimages under the real coordinates are integrals over the plane
+(`Complex.setIntegral_preimage_equivRealProdCLM_symm`). Since the disc `|w| ≤ r`, read in the
+real coordinates, lies in the square `‖z‖ ≤ r`, the integral of a nonnegative function over the
+disc is at most its integral over any square `‖z‖ ≤ s` with `r ≤ s`
 (`TauCeti.setIntegral_setOf_norm_equivRealProdCLM_symm_le_le`). Likewise a function integrable on
 the square `‖z - z₀‖ < R`, read in the complex coordinate, is integrable on the disc of radius `R`
 about the point with real coordinates `z₀` (`TauCeti.integrableOn_comp_equivRealProdCLM_ball`).
@@ -211,6 +212,13 @@ theorem measurePreserving_coordinateSwapCLE :
   rw [heq]
   exact Complex.volume_preserving_equiv_real_prod.symm.comp
     (Measure.measurePreserving_swap.comp Complex.volume_preserving_equiv_real_prod)
+
+/-- The coordinates `z ↦ (Re z, Im z)` of the plane preserve area: as a map, the continuous linear
+equivalence `Complex.equivRealProdCLM` is the measurable equivalence
+`Complex.measurableEquivRealProd`. -/
+theorem measurePreserving_equivRealProdCLM :
+    MeasurePreserving (equivRealProdCLM : ℂ → ℝ × ℝ) volume volume :=
+  coe_measurableEquivRealProd_eq_equivRealProdCLM ▸ volume_preserving_equiv_real_prod
 
 /-- The real coordinates `(x, y) ↦ x + y i` of the plane preserve area: as a map, the inverse of
 the continuous linear equivalence `Complex.equivRealProdCLM` is the inverse of the measurable

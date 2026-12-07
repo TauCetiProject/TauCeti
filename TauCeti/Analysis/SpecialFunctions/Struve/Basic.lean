@@ -437,6 +437,7 @@ theorem tendsto_struveL_div_cpow (ν : ℂ) :
 `ν ∈ {−3/2, −5/2, …}`, where the leading coefficients `1/Γ(k + ν + 3/2)` vanish and the first
 surviving power of `z` is positive. For every other `ν ≠ −1` with `Re ν ≤ −1` it is not a limit:
 `𝐇_ν` is unbounded near `0` when `Re ν < −1` and has no limit there when `Re ν = −1`. -/
+@[simp]
 theorem struveH_zero_right {ν : ℂ} (hν : ν + 1 ≠ 0) : struveH ν 0 = 0 := by
   rw [struveH_def, zero_div, zero_cpow hν, zero_mul]
 

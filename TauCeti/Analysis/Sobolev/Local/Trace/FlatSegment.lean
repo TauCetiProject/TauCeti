@@ -134,7 +134,7 @@ theorem HasZeroRealAxisTrace.congr_ae (h : HasZeroRealAxisTrace hp U f)
 @[simp]
 theorem hasZeroRealAxisTrace_zero : HasZeroRealAxisTrace hp U 0 := fun _ _ r _ _ =>
   ⟨0, zero_mem _, by
-    rw [W1p.value_zero]
+    rw [map_zero]
     filter_upwards [Lp.coeFn_zero ℝ p (volume.restrict (halfDisc r : Set (WithLp 2 (ℝ × ℝ))))]
       with w hw
     rw [hw]
@@ -147,7 +147,7 @@ theorem HasZeroRealAxisTrace.add (hf : HasZeroRealAxisTrace hp U f)
   obtain ⟨v, hv, hvf⟩ := hf x hx r hr hxr
   obtain ⟨v', hv', hvg⟩ := hg x hx r hr hxr
   refine ⟨v + v', add_mem hv hv', ?_⟩
-  rw [W1p.value_add]
+  rw [map_add]
   filter_upwards [Lp.coeFn_add (W1p.value v) (W1p.value v'), hvf, hvg] with w h₁ h₂ h₃
   rw [h₁, Pi.add_apply, h₂, h₃, Pi.add_apply]
 
@@ -157,7 +157,7 @@ theorem HasZeroRealAxisTrace.const_smul (hf : HasZeroRealAxisTrace hp U f) (c : 
   intro x hx r hr hxr
   obtain ⟨v, hv, hvf⟩ := hf x hx r hr hxr
   refine ⟨c • v, Submodule.smul_mem _ c hv, ?_⟩
-  rw [W1p.value_smul]
+  rw [map_smul]
   filter_upwards [Lp.coeFn_smul c (W1p.value v), hvf] with w h₁ h₂
   rw [h₁, Pi.smul_apply, h₂, Pi.smul_apply]
 

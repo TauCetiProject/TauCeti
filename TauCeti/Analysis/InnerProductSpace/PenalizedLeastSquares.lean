@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
 # First-order conditions for penalized least squares
@@ -27,6 +28,12 @@ minimizers to have the same fit `A z` even when they differ in parameter, and th
 penalty; for `c = 0` the minimizers of `h` trivially have the same penalty. The expansion
 `TauCeti.penalized_sub_eq` of the change of `f` between two points underlies these results.
 
+For finitely many vectors `φᵢ` of a real inner product space, targets `vᵢ` and weights
+`c, λ ≥ 0`, a stationary point `λ f = c ∑ᵢ (vᵢ - ⟪f, φᵢ⟫) φᵢ` of the ridge objective
+`c ∑ᵢ (vᵢ - ⟪f, φᵢ⟫)² + λ ‖f‖²` is a global minimizer
+(`Finset.isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq`). With `c = n⁻¹` this is the normal
+equation of kernel ridge regression.
+
 ## Main results
 
 * `IsMinOn.mul_inner_le`: the variational inequality at a minimizer, for a convex `h`;
@@ -34,6 +41,8 @@ penalty; for `c = 0` the minimizers of `h` trivially have the same penalty. The 
   that `h` lies below its chord from `x` to `b`.
 * `TauCeti.isMinOn_of_forall_mul_inner_le`: the converse, for `c ≥ 0` and any `h`;
   `TauCeti.isMinOn_iff_forall_mul_inner_le` combines the two.
+* `Finset.isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq`: the finite-feature ridge first-order
+  condition, with nonnegative loss and quadratic penalty weights.
 * `IsMinOn.mul_norm_sq_le`: the equivalent form centred at the comparison fit `A b`,
   `c ‖A (x - b)‖² ≤ c ⟪y - A b, A (x - b)⟫ + h b - h x`.
 * `TauCeti.penalized_sub_eq`: the exact change of the objective between `x` and `b`,
@@ -164,3 +173,53 @@ theorem isMinOn_iff_forall_mul_inner_le (hc : 0 ≤ c) (hh : ConvexOn ℝ univ h
   ⟨fun hx ↦ hx.mul_inner_le hh, isMinOn_of_forall_mul_inner_le hc⟩
 
 end TauCeti
+
+namespace Finset
+
+open scoped InnerProductSpace
+
+variable {H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- **The first-order condition of ridge regression.** For vectors `φ i` indexed by a finite set
+`s`, targets `v i` and weights `c, λ ≥ 0`, a vector `f` with `λ f = c ∑_{i ∈ s} (vᵢ - ⟪f, φᵢ⟫) φᵢ`
+minimizes the ridge objective `f' ↦ c ∑_{i ∈ s} (vᵢ - ⟪f', φᵢ⟫)² + λ ‖f'‖²` over the whole
+space. -/
+theorem isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq (s : Finset ι) (φ : ι → H) (v : ι → ℝ)
+    {c lam : ℝ} (hc : 0 ≤ c) (hlam : 0 ≤ lam) {f : H}
+    (hf : lam • f = c • ∑ i ∈ s, (v i - ⟪f, φ i⟫_ℝ) • φ i) :
+    IsMinOn (fun f' : H ↦ c * ∑ i ∈ s, (v i - ⟪f', φ i⟫_ℝ) ^ 2 + lam * ‖f'‖ ^ 2) Set.univ f := by
+  let A : H →ₗ[ℝ] EuclideanSpace ℝ s :=
+    (WithLp.linearEquiv 2 ℝ (s → ℝ)).symm.toLinearMap.comp
+      (LinearMap.pi fun i : s ↦ innerₗ H (φ i))
+  have hA (z : H) (i : s) : A z i = ⟪z, φ i⟫_ℝ := by
+    simp only [A, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, WithLp.coe_symm_linearEquiv,
+      PiLp.toLp_apply, LinearMap.pi_apply, innerₗ_apply_apply, real_inner_comm (φ i) z]
+  let y : EuclideanSpace ℝ s := WithLp.toLp 2 (fun i ↦ v i)
+  have hmin : IsMinOn (fun z ↦ (2 * c) * ‖y - A z‖ ^ 2 / 2 + lam * ‖z‖ ^ 2)
+      Set.univ f := by
+    apply TauCeti.isMinOn_of_forall_mul_inner_le (by positivity)
+    intro b
+    -- Pair the first-order condition with the displacement.
+    have hcross : c * ∑ i ∈ s, (v i - ⟪f, φ i⟫_ℝ) * ⟪b - f, φ i⟫_ℝ =
+        lam * ⟪f, b - f⟫_ℝ := by
+      have := congrArg (fun g ↦ ⟪g, b - f⟫_ℝ) hf
+      simp only [real_inner_smul_left, sum_inner] at this
+      rw [this]
+      exact congrArg _ (sum_congr rfl fun i _ ↦ by rw [real_inner_comm (φ i) (b - f)])
+    have hpair : (2 * c) * ⟪y - A f, A (b - f)⟫_ℝ = 2 * lam * ⟪f, b - f⟫_ℝ := by
+      simp only [PiLp.inner_apply, PiLp.sub_apply, hA, y, Real.inner_apply,
+        Finset.univ_eq_attach,
+        sum_attach s (fun i ↦ (v i - ⟪f, φ i⟫_ℝ) * ⟪b - f, φ i⟫_ℝ)]
+      linear_combination 2 * hcross
+    rw [hpair, inner_sub_right, real_inner_self_eq_norm_sq]
+    have hnorm := norm_sub_sq_real b f
+    rw [real_inner_comm f b] at hnorm
+    nlinarith [mul_nonneg hlam (sq_nonneg ‖b - f‖)]
+  have hobj (z : H) : (2 * c) * ‖y - A z‖ ^ 2 / 2 =
+      c * ∑ i ∈ s, (v i - ⟪z, φ i⟫_ℝ) ^ 2 := by
+    simp only [EuclideanSpace.real_norm_sq_eq, PiLp.sub_apply, hA, y, Finset.univ_eq_attach,
+      sum_attach s (fun i ↦ (v i - ⟪z, φ i⟫_ℝ) ^ 2)]
+    ring
+  simpa only [hobj] using hmin
+
+end Finset

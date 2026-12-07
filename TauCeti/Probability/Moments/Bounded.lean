@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Moments.Basic
-import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
 /-!
@@ -85,9 +84,7 @@ theorem _root_.AEMeasurable.exp_le_mgf_of_abs_le [IsProbabilityMeasure μ] {X : 
   rcases lt_or_ge 1 (t * b) with htb | htb
   · -- For `1 < t b` the exponent is negative, while `E exp (t X) ≥ 1 + t E X = 1`.
     refine (exp_le_one_iff.2 (by nlinarith [mul_nonneg hv0 (sq_nonneg t)])).trans ?_
-    have hJ := convexOn_exp.map_integral_le continuous_exp.continuousOn isClosed_univ
-      (Filter.Eventually.of_forall fun _ ↦ Set.mem_univ _) (hXi.const_mul t) hexp
-    simpa only [mgf, integral_const_mul, hmean, mul_zero, exp_zero] using hJ
+    simpa only [hmean, mul_zero, exp_zero] using TauCeti.exp_mul_integral_le_mgf hXi hexp
   have hmgf := hL2.one_add_mul_le_mgf_of_neg_le
     (by filter_upwards [hb] with ω hω using (abs_le.1 hω).1) ht hexp
   simp only [hmean, mul_zero, add_zero] at hmgf

@@ -60,6 +60,8 @@ determinant of its restriction to the rows and columns indexed by a finite set o
   chosen diagonal entries.
 * `Matrix.principalMinor_submatrix`: principal minors of a restriction along an embedding of
   index types, in particular their invariance under reindexing.
+* `Matrix.det_submatrix_eq_of_range_eq`: the minor along an injective map of index types depends
+  only on the range of the map, and is the principal minor on that range.
 * `Matrix.principalMinor_transpose`, `Matrix.principalMinor_map`, `Matrix.principalMinor_smul`,
   `Matrix.principalMinor_mul_column`: principal minors under transposition, ring morphisms,
   scaling, and scaling of each row.
@@ -188,6 +190,17 @@ theorem principalMinor_submatrix (A : Matrix κ κ R) (e : ι ↪ κ) (s : Finse
     ← det_submatrix_equiv_self (s.equivMap e) (A.submatrix Subtype.val Subtype.val),
     submatrix_submatrix, submatrix_submatrix]
   rfl
+
+/-- The principal minor of a matrix along an injective map of index types depends only on the
+range of the map: it is the principal minor on that range. -/
+theorem det_submatrix_eq_of_range_eq [Fintype ι] {f : ι → κ} (hf : f.Injective) {s : Set κ}
+    [Fintype s] (hs : Set.range f = s) (M : Matrix κ κ R) :
+    (M.submatrix f f).det = (M.submatrix ((↑) : s → κ) (↑)).det := by
+  let e : ι ≃ s := (Equiv.ofInjective f hf).trans (Equiv.subtypeEquivRight fun _ ↦ by rw [hs])
+  have he : M.submatrix f f = (M.submatrix ((↑) : s → κ) (↑)).submatrix e e := by
+    ext i j
+    simp [e]
+  rw [he, det_submatrix_equiv_self]
 
 /-- Principal minors are unchanged by transposition. -/
 @[simp]

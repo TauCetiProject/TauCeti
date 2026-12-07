@@ -7,11 +7,9 @@ module
 
 public import Mathlib.RepresentationTheory.Character
 public import TauCeti.GroupTheory.OrderOfElement.PPart
-import Mathlib.RingTheory.SimpleModule.Basic
-import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.GroupAlgebra.PRegularClasses
 import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RingTheory.Semisimple.Trace.Basic
+import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 
 /-!
 # Linear independence of characters in every characteristic
@@ -21,9 +19,11 @@ inequivalent finite-dimensional irreducible representations of a monoid `G` are 
 independent over `k` (`TauCeti.linearIndependent_character`). When `|G|` is invertible in
 `k` this also follows from the orthogonality relations
 (`TauCeti.ClassFunction.linearIndependent_ofCharacter`); the argument here uses no pairing and so
-applies in the modular case as well. It is a density argument: an element of `k[G]` acting as a
-rank-one idempotent on one irreducible and as zero on the others has trace `1` on the first and
-`0` on the others.
+applies in the modular case as well. By Burnside's theorem the representations are absolutely
+irreducible, so this is a case of
+`Representation.linearIndependent_character_of_isAbsolutelyIrreducible`, a density argument: an
+element of `k[G]` acting as a rank-one idempotent on one irreducible and as zero on the others has
+trace `1` on the first and `0` on the others.
 
 In characteristic `p` the trace of `g` agrees with the trace of its `p`-regular part
 `TauCeti.pFreePart p g` (`Representation.character_pFreePart`): the `p`-part acts unipotently,
@@ -82,35 +82,9 @@ variable [Monoid G] [IsAlgClosed k]
 linearly independent**, over an algebraically closed field of any characteristic. -/
 theorem linearIndependent_character (ρ : ∀ i, Representation k G (V i))
     [∀ i, (ρ i).IsIrreducible] (h : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j))) :
-    LinearIndependent k fun i ↦ (ρ i).character := by
-  classical
-  rw [linearIndependent_iff']
-  intro s c hc
-  -- A linear relation among the characters holds for the traces of every element of `k[G]`.
-  have hA (x : MonoidAlgebra k G) :
-      ∑ i ∈ s, c i * LinearMap.trace k (V i) ((ρ i).asAlgebraHom x) = 0 := by
-    induction x using MonoidAlgebra.induction_on with
-    | of g =>
-      simpa [Representation.asAlgebraHom_of, Representation.character] using congrFun hc g
-    | add x y hx hy => simp only [map_add, mul_add, Finset.sum_add_distrib, hx, hy, add_zero]
-    | smul r x hx =>
-      simp only [map_smul, smul_eq_mul, mul_left_comm (c _), ← Finset.mul_sum, hx, mul_zero]
-  -- So does the corresponding relation among the trace functionals of the `(ρ i).asModule`, which
-  -- are pairwise non-isomorphic simple `k[G]`-modules; those functionals are independent.
-  have hT : Pairwise fun i i' ↦
-      IsEmpty ((ρ i).asModule ≃ₗ[MonoidAlgebra k G] (ρ i').asModule) := fun i i' hii' ↦
-    ⟨fun e ↦ (h hii').false (TauCeti.Representation.nonempty_equiv_iff.mpr ⟨e⟩).some⟩
-  refine linearIndependent_iff'.mp (IsSemisimpleModule.linearIndependent_trace_lsmul (k := k) hT)
-    s c (LinearMap.ext fun x ↦ ?_)
-  have htr (i : ι) : LinearMap.trace k (ρ i).asModule (Algebra.lsmul k k _ x) =
-      LinearMap.trace k (V i) ((ρ i).asAlgebraHom x) := by
-    have hx : (ρ i).asAlgebraHom x = (ρ i).asModuleEquiv.conj (Algebra.lsmul k k _ x) := by
-      ext v
-      obtain ⟨y, rfl⟩ := (ρ i).asModuleEquiv.surjective v
-      rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, Algebra.lsmul_coe,
-        Representation.asModuleEquiv_map_smul]
-    rw [hx, LinearMap.trace_conj']
-  simpa [htr] using hA x
+    LinearIndependent k fun i ↦ (ρ i).character :=
+  Representation.linearIndependent_character_of_isAbsolutelyIrreducible ρ
+    (fun i ↦ (‹∀ i, (ρ i).IsIrreducible› i).isAbsolutelyIrreducible) h
 
 end Monoid
 

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Convolution
 public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Residue
+public import TauCeti.NumberTheory.Padics.Distribution.Mul.Coord
 public import TauCeti.NumberTheory.Padics.Measure.Residue
+public import TauCeti.NumberTheory.Padics.Distribution.Topology
 
 /-!
 # Restricting locally analytic distributions to residue classes
@@ -22,7 +24,10 @@ As for measures, the restrictions at a fixed depth are orthogonal idempotents ad
 identity. Restriction bounds the stage seminorm of level `h` by the stage seminorm of level
 `max h n`, so it does not increase the stage seminorms of level at least `n`. Restriction extends
 the restriction of measures `AbstractMeasure.restrictResidue` (`restrictResidue_ofMeasure`) and
-keeps exactly the point masses in the class (`restrictResidue_dirac`).
+keeps exactly the point masses in the class (`restrictResidue_dirac`). Multiplication by the
+coordinate acts disc by disc, so it commutes with restriction (`mulCoord_restrictResidue`); the
+corresponding statements on stages and functions are in
+`TauCeti.NumberTheory.Padics.Distribution.Mul.Coord`.
 
 ## Main definitions
 
@@ -35,12 +40,15 @@ keeps exactly the point masses in the class (`restrictResidue_dirac`).
   restriction is the coordinate projection.
 * `TauCeti.LocallyAnalyticDistribution.stageSeminorm_restrictResidue_le`: restriction bounds the
   stage seminorm of level `h` by that of level `max h n`.
+* `TauCeti.LocallyAnalyticDistribution.continuous_restrictResidue`: restriction is continuous.
 * `TauCeti.LocallyAnalyticDistribution.restrictResidue_comp`,
   `TauCeti.LocallyAnalyticDistribution.sum_restrictResidue`: the restrictions at depth `n` are
   orthogonal idempotents with sum the identity.
 * `TauCeti.LocallyAnalyticDistribution.restrictResidue_dirac`,
   `TauCeti.LocallyAnalyticDistribution.restrictResidue_ofMeasure`: compatibility with point masses
   and with the restriction of measures.
+* `TauCeti.LocallyAnalyticDistribution.mulCoord_restrictResidue`: multiplication by `x` commutes
+  with restriction to residue classes.
 
 ## References
 
@@ -93,6 +101,11 @@ theorem stage_restrictResidue_of_le {h : ℕ} (hnh : n ≤ h) (μ : LocallyAnaly
         indicatorCLM K (Prod.fst ⁻¹' {b : ZMod (p ^ h) | (ZMod.cast b : ZMod (p ^ n)) = a}) := by
   ext c
   simp [AnalyticStage.restrictResidue_of_le K n a hnh]
+
+/-- Restriction to a residue class is continuous for the projective-limit topology. -/
+@[fun_prop]
+theorem continuous_restrictResidue : Continuous (restrictResidue (p := p) (K := K) n a) :=
+  continuous_dualMap
 
 /-- Restriction to a residue class modulo `pⁿ` bounds the stage seminorm of level `h` by the stage
 seminorm of level `max h n`. -/
@@ -149,6 +162,12 @@ theorem restrictResidue_dirac (x : ℤ_[p]) :
     restrictResidue n a (dirac (K := K) x) = if PadicInt.toZModPow n x = a then dirac x else 0 := by
   rw [← ofMeasure_dirac, restrictResidue_ofMeasure, AbstractMeasure.restrictResidue_dirac]
   split_ifs <;> simp
+
+/-- Multiplication by the coordinate commutes with restriction to a residue class. -/
+theorem mulCoord_restrictResidue (μ : LocallyAnalyticDistribution p K) :
+    mulCoord (restrictResidue n a μ) = restrictResidue n a (mulCoord μ) :=
+  Subtype.ext <| LinearMap.ext fun f ↦ by
+    simp [LocallyAnalytic.mulCoord_restrictResidue]
 
 end LocallyAnalyticDistribution
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.ToLp
 public import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 
 /-!
 # Complex interpolation of Bessel-potential spaces of one order

@@ -176,7 +176,7 @@ theorem laplaceBeltrami_height (x : UpperHalfSpace E) :
     exact mgradient_comp_hasDerivAt (f := height) hd
       ((contMDiff_height x).mdifferentiableAt (by simp))
   have hfin : (Module.finrank ℝ P : ℝ) = Module.finrank ℝ E + 1 := by
-    rw [(WithLp.linearEquiv 2 ℝ (E × ℝ)).finrank_eq, Module.finrank_prod, Module.finrank_self]
+    rw [finrank_model E]
     push_cast
     ring
   rw [laplaceBeltrami_height_euclidean, hgrad, inner_smul_left, real_inner_self_eq_norm_sq,

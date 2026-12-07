@@ -17,6 +17,7 @@ language map commutes with relabelling the variables of a term, and a language m
 injective on function symbols acts injectively on terms. Constructor equations for
 `BoundedFormula.constantsVarsEquiv` describe abstraction of constants in finitary formulas, and
 defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
+`BoundedFormula.toFormula` commutes with negation and existential quantification.
 
 ## Main results
 
@@ -24,6 +25,9 @@ defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
   `Sum.inl a` is a variable of `t`.
 * `FirstOrder.Language.Term.mem_varFinsetLeft_relabel`: the left variables of a relabelled term.
 * `FirstOrder.Language.Term.mem_varFinsetLeft_subst`: the left variables of a substituted term.
+* `FirstOrder.Language.Term.toVar`: in a relational language every term is a variable, and
+  `Term.toVar` is that variable (`FirstOrder.Language.Term.var_toVar`); it commutes with
+  relabelling and substitution.
 * `FirstOrder.Language.Term.exists_eq_var_of_isRelational`: in a relational language, every term
   is a variable.
 * `FirstOrder.Language.Term.exists_eq_var_inr_of_isRelational`: in a relational language, a term
@@ -52,6 +56,9 @@ defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
 * `FirstOrder.Language.BoundedFormula.top_def`, `FirstOrder.Language.BoundedFormula.inf_def`,
   `FirstOrder.Language.BoundedFormula.sup_def`: `⊤` is `⊥.not`, `φ ⊓ ψ` is `(φ.imp ψ.not).not`
   and `φ ⊔ ψ` is `φ.not.imp ψ`.
+* `FirstOrder.Language.BoundedFormula.toFormula_not`,
+  `FirstOrder.Language.BoundedFormula.toFormula_ex`: turning bound positions into free variables
+  commutes with negation and existential quantification.
 -/
 
 public section
@@ -95,11 +102,35 @@ theorem mem_varFinsetLeft_subst [DecidableEq α] [DecidableEq β] (σ : α → L
       ih]
     grind
 
-/-- In a relational language, every term is a variable. -/
-theorem exists_eq_var_of_isRelational [L.IsRelational] (t : L.Term α) : ∃ a, t = var a := by
+/-- In a relational language every term is a variable (`Term.var_toVar`): this is that
+variable. -/
+def toVar [L.IsRelational] : L.Term α → α
+  | var a => a
+  | func f _ => isEmptyElim f
+
+@[simp]
+theorem toVar_var [L.IsRelational] (a : α) : (var a : L.Term α).toVar = a :=
+  (rfl)
+
+@[simp]
+theorem var_toVar [L.IsRelational] (t : L.Term α) : var t.toVar = t := by
   cases t with
-  | var a => exact ⟨a, rfl⟩
+  | var a => rfl
   | func f _ => exact isEmptyElim f
+
+@[simp]
+theorem toVar_relabel [L.IsRelational] (g : α → β) (t : L.Term α) :
+    (t.relabel g).toVar = g t.toVar := by
+  rw [← var_toVar t, relabel, toVar_var, toVar_var]
+
+@[simp]
+theorem toVar_subst [L.IsRelational] (σ : α → L.Term β) (t : L.Term α) :
+    (t.subst σ).toVar = (σ t.toVar).toVar := by
+  rw [← var_toVar t, subst, toVar_var]
+
+/-- In a relational language, every term is a variable. -/
+theorem exists_eq_var_of_isRelational [L.IsRelational] (t : L.Term α) : ∃ a, t = var a :=
+  ⟨t.toVar, (var_toVar t).symm⟩
 
 /-- In a relational language, a term whose left variables range over an empty type is a right
 variable. -/
@@ -379,6 +410,18 @@ theorem constantsVarsEquiv_imp (φ ψ : L[[γ]].BoundedFormula α n) :
 @[simp]
 theorem constantsVarsEquiv_all (φ : L[[γ]].BoundedFormula α (n + 1)) :
     constantsVarsEquiv φ.all = (constantsVarsEquiv φ).all := (rfl)
+
+/-- Turning bound positions into free variables commutes with negation. -/
+theorem toFormula_not (φ : L.BoundedFormula α n) : φ.not.toFormula = φ.toFormula.not := (rfl)
+
+/-- Turning bound positions into free variables keeps the variable of an existential quantifier
+bound: the opened body is relabelled exactly as for `BoundedFormula.toFormula` on `∀`. -/
+theorem toFormula_ex (φ : L.BoundedFormula α (n + 1)) :
+    φ.ex.toFormula =
+      (relabel (Sum.elim (Sum.inl ∘ Sum.inl) (Sum.map Sum.inr id ∘ finSumFinEquiv.symm))
+        φ.toFormula).ex := by
+  rw [BoundedFormula.ex, toFormula_not, toFormula, toFormula_not, relabel_not]
+  rfl
 
 end BoundedFormula
 

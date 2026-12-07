@@ -86,7 +86,7 @@ theorem alongMap_add (W : ∀ x, B (f x)) {x : N}
     cov.alongMap J f (V + W) x =
       cov.alongMap J f V x + cov.alongMap J f W x := by
   ext v
-  simp only [alongMap_apply, sectionCoord_add, mvfderiv_add hV hW, Pi.add_apply,
+  simp only [alongMap_apply, map_add, Pi.add_apply, mvfderiv_add hV hW,
     map_add, add_apply]
   abel
 
@@ -95,7 +95,7 @@ theorem alongMap_add (W : ∀ x, B (f x)) {x : N}
 theorem alongMap_neg (x : N) :
     cov.alongMap J f (-V) x = -cov.alongMap J f V x := by
   ext v
-  simp only [alongMap_apply, sectionCoord_neg, mvfderiv_neg, Pi.neg_apply,
+  simp only [alongMap_apply, map_neg, Pi.neg_apply, mvfderiv_neg,
     map_neg, neg_apply, neg_add]
 
 /-- Covariant differentiation along a map commutes with subtraction of sections with
@@ -107,7 +107,7 @@ theorem alongMap_sub (W : ∀ x, B (f x)) {x : N}
     cov.alongMap J f (V - W) x =
       cov.alongMap J f V x - cov.alongMap J f W x := by
   simp only [sub_eq_add_neg]
-  rw [alongMap_add cov f V _ hV (by simpa only [sectionCoord_neg] using hW.neg)]
+  rw [alongMap_add cov f V _ hV (by simpa only [map_neg, Pi.neg_apply] using hW.neg)]
   rw [alongMap_neg]
 
 /-- Covariant differentiation along a map obeys the Leibniz rule when the scalar function and
@@ -129,15 +129,15 @@ theorem alongMap_smul (g : N → 𝕜) {x : N} (hg : MDifferentiableAt J 𝓘(�
 theorem alongMap_const_smul (c : 𝕜) (x : N) :
     cov.alongMap J f (c • V) x = c • cov.alongMap J f V x := by
   ext v
-  simp only [alongMap_apply, sectionCoord_const_smul, TauCeti.mvfderiv_const_smul_field,
-    Pi.smul_apply, map_smul, smul_apply, smul_add]
+  simp only [alongMap_apply, map_smul, Pi.smul_apply, TauCeti.mvfderiv_const_smul_field,
+    smul_apply, smul_add]
 
 /-- The zero section along a map has zero covariant derivative. -/
 @[simp, to_fun (attr := simp) alongMap_fun_zero]
 theorem alongMap_zero (x : N) :
     cov.alongMap J f (0 : ∀ y, B (f y)) x = 0 := by
   ext v
-  simp only [alongMap_apply, sectionCoord_zero, mvfderiv_zero, Pi.zero_apply, map_zero,
+  simp only [alongMap_apply, map_zero, Pi.zero_apply, mvfderiv_zero,
     zero_apply, zero_add]
 
 /-- Covariant differentiation along a map commutes with finite sums of sections with
@@ -149,9 +149,9 @@ theorem alongMap_sum {ι : Type*} (A : Finset ι)
     cov.alongMap J f (∑ i ∈ A, W i) x =
       ∑ i ∈ A, cov.alongMap J f (W i) x := by
   ext v
-  simp only [alongMap_apply, sectionCoord_sum]
+  simp only [alongMap_apply, map_sum, Finset.sum_apply]
   rw [Finset.sum_fn, TauCeti.mvfderiv_fun_sum hW]
-  simp only [Finset.sum_apply, sum_apply, map_sum, alongMap_apply, Finset.sum_add_distrib]
+  simp only [sum_apply, map_sum, alongMap_apply, Finset.sum_add_distrib]
 
 /-- Covariant differentiation along a map depends only on the germ of its section. -/
 theorem alongMap_congr {W : ∀ y, B (f y)} {x : N}

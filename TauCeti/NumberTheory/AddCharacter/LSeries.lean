@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.NumberTheory.LSeries.MonicPolynomial
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
+import TauCeti.LinearAlgebra.Trace.RestrictScalars
 import TauCeti.RingTheory.AdjoinRoot.Trace
 
 /-!
@@ -45,7 +47,7 @@ finite commutative ring the hypothesis is that `x ↦ ψ(n f_n x)` is nontrivial
 
 * `AddChar.traceWeight_X_sub_C`: `μ_f(X - c) = ψ(f(c))`.
 * `AddChar.isMonicMultiplicative_traceWeight`: `μ_f` is multiplicative on monic polynomials.
-* `AddChar.traceWeight_minpoly_pow`: at the minimal polynomial `P` of an element `α` of a finite
+* `AddChar.traceWeight_minpoly_pow`: at the minimal polynomial `P` of an element `α` of an
   extension `E / F` of fields, `μ_f(P) ^ ([E : F] / deg P) = ψ(Tr_{E/F}(f(α)))`.
 * `AddChar.coeff_one_lSeries_traceWeight`: the coefficient of `T` in `L(μ_f, T)` is
   `∑_x ψ(f(x))`.
@@ -92,7 +94,7 @@ theorem traceWeight_apply (ψ : AddChar F R) (f g : F[X]) :
 @[simp]
 theorem traceWeight_X_sub_C (ψ : AddChar F R) (f : F[X]) (c : F) :
     ψ.traceWeight f (X - C c) = ψ (f.eval c) := by
-  rw [traceWeight_apply, AdjoinRoot.trace_mk_X_sub_C]
+  simp [traceWeight_apply]
 
 /-- `μ_f(1) = 1`: the algebra `AdjoinRoot 1` is zero. -/
 @[simp]
@@ -111,21 +113,22 @@ theorem isMonicMultiplicative_traceWeight (ψ : AddChar F R) (f : F[X]) :
   isMonicMultiplicative_iff.2
     ⟨ψ.traceWeight_one f, fun _ _ hg hh ↦ ψ.traceWeight_mul f hg hh⟩
 
-/-- At the minimal polynomial `P` of an element `α` of a finite extension of fields `E / F`,
-`μ_f(P) ^ ([E : F] / deg P) = ψ(Tr_{E/F}(f(α)))`. When `F` is finite, summing over `α ∈ E` gives
+/-- At the minimal polynomial `P` of an element `α` of an extension of fields `E / F`,
+`μ_f(P) ^ ([E : F] / deg P) = ψ(Tr_{E/F}(f(α)))`.
+In infinite dimension the rank and trace vanish. For finite `E`, summing over `α ∈ E` gives
 `TauCeti.Polynomial.lSeriesPowerSum (ψ.traceWeight f) [E : F]` on the left and the character sum
 `∑_{α ∈ E} ψ(Tr_{E/F}(f(α)))` on the right. -/
 theorem traceWeight_minpoly_pow {F E R : Type*} [Field F] [Field E] [Algebra F E]
-    [FiniteDimensional F E] [Monoid R] (ψ : AddChar F R) (f : F[X]) (α : E) :
+    [Monoid R] (ψ : AddChar F R) (f : F[X]) (α : E) :
     ψ.traceWeight f (minpoly F α) ^ (Module.finrank F E / (minpoly F α).natDegree) =
       ψ (Algebra.trace F E (aeval α f)) := by
+  by_cases hfin : FiniteDimensional F E
+  swap
+  · simp [Module.finrank_of_not_finite hfin, TauCeti.Algebra.trace_eq_zero_of_not_finite hfin]
   open IntermediateField in
   have hα : IsIntegral F α := .of_finite F α
   -- `f(α)` is the image of `f mod P` under `AdjoinRoot P ≅ F⟮α⟯`, and
   -- `[E : F⟮α⟯] = [E : F] / deg P`.
-  have hfin : Module.finrank F E / (minpoly F α).natDegree = Module.finrank F⟮α⟯ E := by
-    rw [← adjoin.finrank hα, ← Module.finrank_mul_finrank F F⟮α⟯ E,
-      Nat.mul_div_cancel_left _ Module.finrank_pos]
   have hmk : adjoinRootEquivAdjoin F hα (AdjoinRoot.mk (minpoly F α) f) =
       aeval (AdjoinSimple.gen F α) f := by
     rw [← AdjoinRoot.aeval_eq, ← adjoinRootEquivAdjoin_apply_root F hα]
@@ -133,8 +136,9 @@ theorem traceWeight_minpoly_pow {F E R : Type*} [Field F] [Field E] [Algebra F E
   have hy : aeval α f = algebraMap F⟮α⟯ E (aeval (AdjoinSimple.gen F α) f) := by
     rw [← aeval_algebraMap_apply, AdjoinSimple.algebraMap_gen]
   rw [traceWeight_apply, ← Algebra.trace_eq_of_algEquiv (adjoinRootEquivAdjoin F hα), hmk,
-    ← map_nsmul_eq_pow, hfin, hy, ← Algebra.trace_trace (R := F) (S := F⟮α⟯) (T := E),
-    Algebra.trace_algebraMap, LinearMap.map_smul_of_tower]
+    ← map_nsmul_eq_pow, finrank_div_natDegree_minpoly, hy,
+    ← Algebra.trace_trace (R := F) (S := F⟮α⟯) (T := E), Algebra.trace_algebraMap,
+    LinearMap.map_smul_of_tower]
 
 /-- Changing the coefficient of `X ^ (e - n)`, `n = deg f`, of a monic polynomial of degree `e` by
 `t` multiplies `μ_f` by `ψ(-n f_n t)`. -/
@@ -179,7 +183,7 @@ theorem coeff_one_lSeries_traceWeight {F R : Type*} [CommRing F] [Fintype F] [Se
     simp [Fin.eq_zero i]
   rw [Equiv.neg_apply, hmonic, traceWeight_X_sub_C]
 
-variable {F R : Type*} [CommRing F] [Finite F] [CommRing R] [NoZeroDivisors R]
+variable {F R : Type*} [CommRing F] [Finite F] [CommSemiring R] [IsLeftCancelMulZero R]
 
 /-- **The coefficient sums of `L(μ_f, T)` vanish from degree `deg f` on.** Let `n = deg f` and
 suppose that the character `x ↦ ψ(n f_n x)` is nontrivial (over a field: `ψ ≠ 1`, `f ≠ 0` and `n`
@@ -208,9 +212,7 @@ theorem coeff_lSeries_traceWeight_eq_zero {ψ : AddChar F R} {f : F[X]}
   have hS : S = S * ψ (f.natDegree * f.leadingCoeff * x) := by
     conv_lhs => rw [← hshift]
     simp only [traceWeight_monicOfCoeff_add_single ψ f hn he, mul_neg, neg_neg, S, sum_mul]
-  have h : S * (ψ (f.natDegree * f.leadingCoeff * x) - 1) = 0 := by
-    rw [mul_sub, mul_one, ← hS, sub_self]
-  exact (mul_eq_zero.1 h).resolve_right (sub_ne_zero.2 hx)
+  exact eq_zero_of_mul_eq_self_right hx hS.symm
 
 /-- **`L(μ_f, T)` is a polynomial of degree less than `deg f`** when the character
 `x ↦ ψ(n f_n x)`, `n = deg f`, is nontrivial. -/
@@ -225,7 +227,7 @@ end LSeries
 nontrivial additive character `ψ` and a polynomial `f` whose degree is nonzero in `F`, that is,
 positive and prime to the characteristic. -/
 theorem exists_degree_lt_coe_eq_lSeries_traceWeight_of_ne_one {F R : Type*} [Field F] [Finite F]
-    [CommRing R] [NoZeroDivisors R] {ψ : AddChar F R} (hψ : ψ ≠ 1) {f : F[X]}
+    [CommSemiring R] [IsLeftCancelMulZero R] {ψ : AddChar F R} (hψ : ψ ≠ 1) {f : F[X]}
     (hf : (f.natDegree : F) ≠ 0) :
     ∃ P : R[X], P.degree < f.natDegree ∧ (P : PowerSeries R) = lSeries (ψ.traceWeight f) := by
   have hf0 : f ≠ 0 := by

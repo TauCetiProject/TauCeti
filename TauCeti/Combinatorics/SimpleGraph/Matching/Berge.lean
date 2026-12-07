@@ -58,6 +58,11 @@ concludes.
 * `SimpleGraph.Subgraph.IsMatching.exists_isAugmentingPath_of_ncard_verts_lt`: on a finite vertex
   type, a matching with fewer vertices than another matching has an augmenting path.
 * `SimpleGraph.Subgraph.isMaximumMatching_iff_forall_not_isAugmentingPath`: **Berge's theorem**.
+* `SimpleGraph.Subgraph.IsMaximumMatching.exists_exchange` and
+  `SimpleGraph.Subgraph.IsMaximumMatching.exists_sdiff_subset`: in a finite graph, trading an edge
+  of a maximum matching `N` for an adjacent edge at a vertex missed by `N` gives a maximum matching;
+  repeating this, for any maximum matching `M` and vertex `t` missed by `N`, some maximum matching
+  misses `t` and matches every other vertex of `M`.
 
 ## References
 
@@ -69,6 +74,8 @@ concludes.
 public section
 
 open Function Set
+
+open scoped symmDiff
 
 namespace SimpleGraph
 
@@ -465,6 +472,71 @@ theorem isMaximumMatching_iff_forall_not_isAugmentingPath (hM : M.IsMatching) :
   obtain ⟨u, v, p, hp⟩ := hM.exists_isAugmentingPath_of_ncard_verts_lt hN
     (by rw [hM.ncard_verts, hN.ncard_verts]; omega)
   exact h p hp
+
+/-! ### Exchanging edges of maximum matchings -/
+
+/-- In a maximum matching `N` of a finite graph, let `x` be a vertex missed by `N`, adjacent to a
+vertex `y` that `N` matches to `z`. Trading the edge `yz` for `xy` gives a maximum matching, whose
+vertices are those of `N` with `z` replaced by `x`. -/
+theorem IsMaximumMatching.exists_exchange (hN : N.IsMaximumMatching) {x y z : V}
+    (hxN : x ∉ N.verts) (hxy : G.Adj x y) (hyz : N.Adj y z) :
+    ∃ N' : G.Subgraph, N'.IsMaximumMatching ∧ N'.verts = insert x (N.verts \ {z}) ∧
+      N'.edgeSet = N.edgeSet ∆ {s(x, y), s(y, z)} := by
+  have hxz : x ≠ z := fun h ↦ hxN (h ▸ hyz.snd_mem)
+  have hNx (w : V) : ¬N.Adj x w := fun h ↦ hxN h.fst_mem
+  let p : G.Walk x z := .cons hxy (.cons (N.adj_sub hyz) .nil)
+  have hp : p.IsPath := by
+    simp [p, Walk.cons_isPath_iff, hxy.ne, (N.adj_sub hyz).ne, hxz]
+  -- The path `x y z` alternates with respect to `N`: its edge `yz` lies in `N` and `xy` does not.
+  have halt : p.toSubgraph.spanningCoe.IsAlternating N.spanningCoe := by
+    intro v w w' hww' hw hw'
+    simp only [spanningCoe_adj, Walk.adj_toSubgraph_iff_mem_edges, p, Walk.edges_cons,
+      Walk.edges_nil, List.mem_cons, List.not_mem_nil, or_false, Sym2.eq_iff] at hw hw' ⊢
+    grind [N.adj_comm]
+  have hzy : N.Adj z p.penultimate := by simpa [p] using hyz.symm
+  have hN' := hN.isMatching.symmDiffEdges_toSubgraph hp halt (absurd · hxN) fun _ ↦ hzy
+  have hverts := hN.isMatching.verts_symmDiffEdges_toSubgraph hp hxz halt hxN hzy
+  refine ⟨_, hN'.isMaximumMatching_of_ncard_verts_le hN (toFinite _) ?_, hverts, ?_⟩
+  · -- The exchange keeps the number of vertices.
+    rw [hverts, ncard_insert_of_notMem (show x ∉ N.verts \ {z} from fun h ↦ hxN h.1),
+      ncard_sdiff_singleton_add_one hyz.snd_mem]
+  · rw [edgeSet_symmDiffEdges, Walk.edgeSet_toSubgraph]
+    congr 1
+    ext e
+    simp [p, Walk.edgeSet]
+
+/-- Let `M` and `N` be maximum matchings of a finite graph, and `t` a vertex missed by `N`. Some
+maximum matching misses `t` and matches every vertex of `M` other than `t`. -/
+theorem IsMaximumMatching.exists_sdiff_subset (hM : M.IsMaximumMatching)
+    (hN : N.IsMaximumMatching) {t : V} (ht : t ∉ N.verts) :
+    ∃ N' : G.Subgraph, N'.IsMaximumMatching ∧ t ∉ N'.verts ∧ M.verts \ {t} ⊆ N'.verts := by
+  induction hn : (M.edgeSet \ N.edgeSet).ncard using Nat.strong_induction_on generalizing N with
+  | _ n ih =>
+  by_cases hsub : M.verts \ {t} ⊆ N.verts
+  · exact ⟨N, hN, ht, hsub⟩
+  obtain ⟨x, ⟨hxM, hxt⟩, hxN⟩ := not_subset.mp hsub
+  obtain ⟨y, hxy, -⟩ := hM.isMatching hxM
+  -- The `M`-partner `y` of `x` is matched by `N`, since `N` is a maximal matching.
+  have hyN : y ∈ N.verts :=
+    ((maximal_isMatching_iff.mp (hN.maximal (toFinite _))).2 (M.adj_sub hxy)).resolve_left hxN
+  obtain ⟨z, hyz, -⟩ := hN.isMatching hyN
+  obtain ⟨N', hN', hverts, hedges⟩ := hN.exists_exchange hxN (M.adj_sub hxy) hyz
+  have htx : t ≠ x := fun h ↦ hxt (h ▸ rfl)
+  refine ih _ ?_ hN' (by simp [hverts, ht, htx]) rfl
+  -- The exchange adds the edge `xy` of `M` and removes the edge `yz`, which is not in `M`.
+  have hxyN : s(x, y) ∉ N.edgeSet := fun h ↦ hxN (Subgraph.mem_edgeSet.mp h).fst_mem
+  have hyzM : s(y, z) ∉ M.edgeSet := fun h ↦ hxN <|
+    (hM.isMatching.eq_of_adj_left hxy.symm (Subgraph.mem_edgeSet.mp h)) ▸ hyz.snd_mem
+  rw [← hn]
+  refine ncard_lt_ncard ⟨fun e ⟨heM, heN'⟩ ↦ ⟨heM, fun heN ↦ ?_⟩, fun h ↦ ?_⟩
+  · have he : e ∈ ({s(x, y), s(y, z)} : Set (Sym2 V)) := by
+      by_contra he
+      exact heN' (hedges ▸ mem_symmDiff.mpr (Or.inl ⟨heN, he⟩))
+    rcases he with rfl | rfl
+    exacts [hxyN heN, hyzM heM]
+  · have := (h ⟨Subgraph.mem_edgeSet.mpr hxy, hxyN⟩).2
+    rw [hedges, mem_symmDiff] at this
+    simp [hxyN] at this
 
 end Subgraph
 

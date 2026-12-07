@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.Analysis.BoundedVariation.Perimeter
 public import TauCeti.Analysis.BoundedVariation.VariationMeasure
+import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.Analysis.BoundedVariation.Convolution
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
@@ -77,6 +78,8 @@ of the variation measure involves a choice depending on local finiteness, the me
   `|Du|(Ω) = ∫_ℝ P({u > t}; Ω) dt` for locally integrable `u`.
 * `TauCeti.ae_perimeter_setOf_lt_lt_top`: if `u` is locally integrable on `Ω` and `|Du|(Ω) < ∞`,
   then `{u > t}` has finite perimeter in `Ω` for almost every `t`.
+* `TauCeti.exists_perimeter_setOf_lt_le_totalVariationOn`: some level in `(0,1)` has perimeter
+  bounded by the total variation.
 * `TauCeti.ae_exists_perimeter_setOf_lt_ne_top`: if `u` has locally finite variation on `Ω`, then
   `{u > t}` has locally finite perimeter in `Ω` for almost every `t`.
 * `TauCeti.measurable_variationMeasure_indicator_setOf_lt`: the perimeter measure
@@ -421,6 +424,19 @@ theorem ae_perimeter_setOf_lt_lt_top (hu : LocallyIntegrableOn u Ω μ)
     (h : totalVariationOn μ Ω u ≠ ∞) : ∀ᵐ t, perimeter μ Ω {x | t < u x} < ∞ :=
   ae_lt_top (measurable_perimeter_setOf_lt hu.aestronglyMeasurable.aemeasurable)
     (by rwa [← totalVariationOn_eq_lintegral_perimeter hu])
+
+/-- A locally integrable function has a superlevel set at a level in `(0,1)` whose
+perimeter is bounded by the total variation of the function. -/
+theorem exists_perimeter_setOf_lt_le_totalVariationOn {f : E → ℝ} {W : Opens E}
+    (hf : LocallyIntegrableOn f W μ) :
+    ∃ t ∈ Ioo (0 : ℝ) 1, perimeter μ W {x | t < f x} ≤ totalVariationOn μ W f := by
+  have hvol : volume (Ioo (0 : ℝ) 1) = 1 := by rw [Real.volume_Ioo]; norm_num
+  obtain ⟨t, ht, h⟩ := exists_le_setLAverage (μ := volume) (s := Ioo (0 : ℝ) 1)
+    (f := fun t ↦ perimeter μ W {x | t < f x}) (by simp [hvol]) (by simp [hvol])
+    (measurable_perimeter_setOf_lt hf.aestronglyMeasurable.aemeasurable).aemeasurable
+  rw [setLAverage_eq, hvol, div_one] at h
+  exact ⟨t, ht, h.trans ((setLIntegral_le_lintegral _ _).trans_eq
+    (totalVariationOn_eq_lintegral_perimeter hf).symm)⟩
 
 /-! ### The coarea formula for the variation measure -/
 

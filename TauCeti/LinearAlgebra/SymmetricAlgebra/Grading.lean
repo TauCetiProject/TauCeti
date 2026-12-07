@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # The grading of a symmetric algebra
@@ -38,6 +39,8 @@ a maximal ideal over a field.
   decompose it.
 * `toIdeal_irrelevant_eq_ker_algebraMapInv`: the irrelevant ideal is the kernel of the
   augmentation.
+* `irrelevant_eq_span_ι`: over a ring the images of any spanning family generate the
+  irrelevant ideal.
 * `isRadical_toIdeal_irrelevant`: over a reduced base, the irrelevant ideal is radical.
 * `isPrime_toIdeal_irrelevant` and `isMaximal_toIdeal_irrelevant`: over a domain, respectively a
   field, the irrelevant ideal is prime, respectively maximal.
@@ -118,6 +121,34 @@ theorem toIdeal_irrelevant_eq_ker_algebraMapInv :
   rw [HomogeneousIdeal.toIdeal_irrelevant, RingHom.mem_ker, RingHom.mem_ker,
     projZeroRingHom_eq_algebraMap_comp_algebraMapInv, RingHom.comp_apply,
     map_eq_zero_iff _ (SymmetricAlgebra.algebraMap_leftInverse M).injective, RingHom.coe_coe]
+
+/-- The images of a spanning family generate the irrelevant ideal of the symmetric algebra. -/
+theorem irrelevant_eq_span_ι {S N κ : Type*}
+    [CommRing S] [AddCommMonoid N] [Module S N] (v : κ → N)
+    (hv : Submodule.span S (Set.range v) = ⊤) :
+    (HomogeneousIdeal.irrelevant (homogeneousSubmodule S N)).toIdeal =
+      Ideal.span (Set.range (_root_.SymmetricAlgebra.ι S N ∘ v)) := by
+  let J := Ideal.span (Set.range (_root_.SymmetricAlgebra.ι S N ∘ v))
+  let q := Ideal.Quotient.mkₐ S J
+  let ε : SymmetricAlgebra S N →ₐ[S] S := _root_.SymmetricAlgebra.algebraMapInv
+  let η := (Algebra.ofId S (_ ⧸ J)).comp ε
+  have hgen (i : κ) : q (_root_.SymmetricAlgebra.ι S N (v i)) = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span ⟨i, rfl⟩)
+  have hq : q = η := by
+    apply _root_.SymmetricAlgebra.algHom_ext
+    apply LinearMap.ext_on_range hv
+    intro i
+    -- The composed linear maps apply the underlying algebra homomorphisms to the generator.
+    change q (_root_.SymmetricAlgebra.ι S N (v i)) = η (_root_.SymmetricAlgebra.ι S N (v i))
+    dsimp only [η, ε]
+    rw [hgen, AlgHom.comp_apply, _root_.SymmetricAlgebra.algebraMapInv_ι, map_zero]
+  rw [toIdeal_irrelevant_eq_ker_algebraMapInv]
+  refine le_antisymm (fun a ha ↦ Ideal.Quotient.eq_zero_iff_mem.mp ?_) (Ideal.span_le.mpr ?_)
+  · have ha' : ε a = 0 := RingHom.mem_ker.mp ha
+    rw [← Ideal.Quotient.mkₐ_eq_mk S J]
+    simpa only [q, η, AlgHom.comp_apply, ha', map_zero] using DFunLike.congr_fun hq a
+  · rintro _ ⟨i, rfl⟩
+    exact RingHom.mem_ker.mpr (_root_.SymmetricAlgebra.algebraMapInv_ι (v i))
 
 variable {R M} in
 /-- An element is in the irrelevant ideal exactly when its augmentation is zero. -/

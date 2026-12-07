@@ -82,7 +82,7 @@ theorem codRestrictOpens_mem_chartJetSet_iff (f : C^n⟮I, M; J, N⟯) (O : Open
     f.codRestrictOpens O hf ∈ chartJetSet x y m K V ↔ f ∈ chartJetSet x (y : N) m K V := by
   have hchart : extChartAt J y ∘ f.codRestrictOpens O hf = extChartAt J (y : N) ∘ f :=
     funext fun z ↦ O.extChartAt_apply y _
-  simp only [mem_chartJetSet, O.extChartAt_source_eq, coe_codRestrictOpens_apply]
+  simp only [mem_chartJetSet, O.mem_extChartAt_source_iff, coe_codRestrictOpens_apply]
   rw [← Function.comp_assoc, hchart, Function.comp_assoc]
 
 variable (I M) in

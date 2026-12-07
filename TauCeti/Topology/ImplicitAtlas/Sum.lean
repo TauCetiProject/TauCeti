@@ -61,6 +61,9 @@ union is to be compared with the classes of its pieces.
 
 ## Main results
 
+* `TauCeti.ImplicitAtlas.isOpenEmbedding_sumThickening_inl`,
+  `TauCeti.ImplicitAtlas.isOpenEmbedding_sumThickening_inr`: the thickenings of the two atlases
+  are the open summands of the thickenings of the disjoint union.
 * `TauCeti.ImplicitAtlas.Core.footprintMap_sum_inl`,
   `TauCeti.ImplicitAtlas.Core.footprintMap_sum_inr`: the footprint maps of the disjoint union.
 * `TauCeti.ImplicitAtlas.Core.inl_mem_footprint_sum`,
@@ -152,6 +155,34 @@ theorem sumAct_inr (act₁ : ∀ I : Finset A₁, ((a : I) → Γ₁ a) →* (T�
       .inr ⟨act₂ I.toRight ((Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) I I.toLeft I.toRight) g).2 y.val,
         y.property⟩ :=
   (rfl)
+
+/-- If `I` has no right indices, the thickening `X₁_(I₁)` of the first atlas is an open subspace
+of the thickening `TauCeti.ImplicitAtlas.SumThickening T₁ T₂ I` of a disjoint union atlas: its
+first summand. -/
+theorem isOpenEmbedding_sumThickening_inl {I : Finset (A₁ ⊕ A₂)} (hI : I.toRight = ∅) :
+    IsOpenEmbedding fun x : T₁ I.toLeft ↦ (.inl ⟨x, hI⟩ : SumThickening T₁ T₂ I) :=
+  IsOpenEmbedding.inl.comp
+    ({ toFun x := ⟨x, hI⟩
+       invFun := Subtype.val
+       left_inv _ := rfl
+       right_inv _ := rfl
+       continuous_toFun := continuous_id.subtype_mk _
+       continuous_invFun := continuous_subtypeVal } :
+      T₁ I.toLeft ≃ₜ {_x : T₁ I.toLeft // I.toRight = ∅}).isOpenEmbedding
+
+/-- If `I` has no left indices, the thickening `X₂_(I₂)` of the second atlas is an open subspace
+of the thickening `TauCeti.ImplicitAtlas.SumThickening T₁ T₂ I` of a disjoint union atlas: its
+second summand. -/
+theorem isOpenEmbedding_sumThickening_inr {I : Finset (A₁ ⊕ A₂)} (hI : I.toLeft = ∅) :
+    IsOpenEmbedding fun y : T₂ I.toRight ↦ (.inr ⟨y, hI⟩ : SumThickening T₁ T₂ I) :=
+  IsOpenEmbedding.inr.comp
+    ({ toFun y := ⟨y, hI⟩
+       invFun := Subtype.val
+       left_inv _ := rfl
+       right_inv _ := rfl
+       continuous_toFun := continuous_id.subtype_mk _
+       continuous_invFun := continuous_subtypeVal } :
+      T₂ I.toRight ≃ₜ {_y : T₂ I.toRight // I.toLeft = ∅}).isOpenEmbedding
 
 end Data
 
@@ -761,15 +792,7 @@ theorem exists_openPartialHomeomorph_sum_inl {I J : Finset (A₁ ⊕ A₂)} (hJ 
           ∀ b : ↥(∅ : Finset A₂), Sum.elim E₁ E₂ (.inr b)) :=
     (rfl)
   -- The first summand of `X_J` is a copy of `X₁_(J₁)`.
-  let ι : T₁ J.toLeft ≃ₜ {_x : T₁ J.toLeft // J.toRight = ∅} :=
-    { toFun y := ⟨y, hJ⟩
-      invFun := Subtype.val
-      left_inv _ := rfl
-      right_inv _ := rfl
-      continuous_toFun := continuous_id.subtype_mk _
-      continuous_invFun := continuous_subtypeVal }
-  have hι : IsOpenEmbedding fun y ↦ (.inl ⟨y, hJ⟩ : SumThickening T₁ T₂ J) :=
-    IsOpenEmbedding.inl.comp ι.isOpenEmbedding
+  have hι := isOpenEmbedding_sumThickening_inl (T₁ := T₁) (T₂ := T₂) hJ
   refine ⟨(e₁.transHomeomorph ((Homeomorph.refl M).prodCongr G)).lift_openEmbedding hι, rfl,
     fun y ↦ ?_, ?_⟩
   · rw [← Subtype.coe_eta y hJ, OpenPartialHomeomorph.lift_openEmbedding_apply]
@@ -819,15 +842,7 @@ theorem exists_openPartialHomeomorph_sum_inr {I J : Finset (A₁ ⊕ A₂)} (hJ 
           ∀ b : ↥(J.toRight \ I.toRight), Sum.elim E₁ E₂ (.inr b)) :=
     (rfl)
   -- The second summand of `X_J` is a copy of `X₂_(J₂)`.
-  let ι : T₂ J.toRight ≃ₜ {_y : T₂ J.toRight // J.toLeft = ∅} :=
-    { toFun y := ⟨y, hJ⟩
-      invFun := Subtype.val
-      left_inv _ := rfl
-      right_inv _ := rfl
-      continuous_toFun := continuous_id.subtype_mk _
-      continuous_invFun := continuous_subtypeVal }
-  have hι : IsOpenEmbedding fun y ↦ (.inr ⟨y, hJ⟩ : SumThickening T₁ T₂ J) :=
-    IsOpenEmbedding.inr.comp ι.isOpenEmbedding
+  have hι := isOpenEmbedding_sumThickening_inr (T₁ := T₁) (T₂ := T₂) hJ
   refine ⟨(e₂.transHomeomorph ((Homeomorph.refl M).prodCongr G)).lift_openEmbedding hι, rfl,
     fun y ↦ ?_, ?_⟩
   · rw [← Subtype.coe_eta y hJ, OpenPartialHomeomorph.lift_openEmbedding_apply]

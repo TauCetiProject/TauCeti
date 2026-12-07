@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.BesselPotentialSpace
 public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Topology
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.LocalizedChangeOfVariables
@@ -31,7 +31,10 @@ of positions times the unit sphere of frequencies, read in charts, and the opera
 family `σ_y` of principal symbols, for instance a homotopy of elliptic symbols, lifts to a family of
 classical pseudodifferential operators `P_y` with `σ_m(P_y) = σ_y`, continuous in the operator
 norm, which starts at any prescribed operator `P₀` with principal symbol `σ_{y₀}`: take
-`P_y = Q(σ_y) + P₀ - Q(σ_{y₀})`.
+`P_y = Q(σ_y) + P₀ - Q(σ_{y₀})`. Families of principal symbols whose chart readings are jointly
+smooth in the parameter, the position and the nonzero frequency, such as smoothed homotopies of
+elliptic symbols, are continuous in this sense
+(`OpenPartialHomeomorph.continuous_chartHomogeneousSymbol_of_contDiffOn`).
 
 ## The argument
 
@@ -62,6 +65,9 @@ Since `Op_e(a)` is additive in `a`, the extension is then continuous in `a`
   of the extension of `Op_e(a)` is bounded by a continuous seminorm of `a`.
 * `OpenPartialHomeomorph.continuous_chartSobolevExtension_chartQuantization`: a continuous family
   of symbols with a common compact spatial support has a continuous family of extensions.
+* `OpenPartialHomeomorph.continuous_chartHomogeneousSymbol_of_contDiffOn`: a family of principal
+  symbols whose reading in a chart is jointly smooth in the parameter, the position and the nonzero
+  frequency has localized chart readings continuous in the parameter.
 * `TauCeti.continuous_chartSobolevExtension_principalSymbolQuantization`: the quantization of a
   family of principal symbols whose chart readings are continuous is continuous in the operator
   norm.
@@ -252,6 +258,29 @@ theorem continuous_chartSobolevExtension_chartQuantization [IsManifold 𝓘(ℝ,
   refine squeeze_zero (fun _ ↦ by positivity) (fun y ↦ hdiff y y₀) ?_
   simpa [Function.comp_def] using
     (hq.comp (hcont.sub (continuous_const (y := (a y₀).toSymbol)))).tendsto y₀
+
+omit [T2Space M] in
+/-- **Smooth families of principal symbols have continuous chart readings.** Let `p ↦ σ p` be a
+family of smooth positively homogeneous functions of degree `m` on the cotangent bundle, indexed by
+a real normed space, whose reading `(p, y, η) ↦ σ_p(e⁻¹ y, ⟪η, ·⟫ ∘ de)` in the chart `e`
+(`TauCeti.chartCotangentSymbol`) is jointly smooth on the parameters times the chart target times
+the nonzero frequencies. Then for every cutoff `θ` in the chart target, the localized readings
+`(y, η) ↦ θ(y) σ_p(e⁻¹ y, ⟪η, ·⟫ ∘ de)` depend continuously on `p` as homogeneous symbols, that is
+in every seminorm `p_{K,k}` of the derivatives on compact sets times the unit sphere. -/
+theorem continuous_chartHomogeneousSymbol_of_contDiffOn {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P]
+    {σ : P → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (hσ : ∀ p, σ p ∈ homogeneousCotangentSymbols n M m)
+    (hσe : ContDiffOn ℝ ∞
+      (fun q : P × CoordinateSpace n × CoordinateSpace n ↦ chartCotangentSymbol (σ q.1) e q.2)
+      (univ ×ˢ (e.target ×ˢ {η | η ≠ 0})))
+    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    Continuous fun p ↦ e.chartHomogeneousSymbol he θ (hσ p) := by
+  -- The coefficient of the localized reading is `θ(y) σ_p(e⁻¹ y, ⟪η, ·⟫ ∘ de)`.
+  refine HomogeneousSymbol.continuous_of_contDiffOn
+    (((contDiffOn_mul_chartCotangentSymbol θ hσe).smul
+      (contDiffOn_const (c := ContinuousLinearMap.id ℂ ℂ))).congr fun q _ ↦ ?_)
+  exact chartHomogeneousSymbol_coefficient he θ (hσ q.1) q.2.1 q.2.2
 
 end OpenPartialHomeomorph
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Units
 import TauCeti.Algebra.Star.Unitary.Basic
@@ -115,25 +115,19 @@ unit at `w`. -/
     (w : HeightOneSpectrum (𝓞 E)) :
     residueProj E ι w (ofScalar z hz) =
       GeneralLinearGroup.scalar ι (w.integralUnitsReduction z) := by
-  let u : (w.adicCompletionIntegers E).unitGroup := ⟨unitsProj E w z, by
-    apply (Valuation.mem_unitGroup_iff _ Valued.v _).2
-    simpa only [coe_unitsProj_apply] using (mem_integralUnits_iff.mp z.property w)⟩
-  -- The subtype `u` was constructed with `unitsProj E w z` as its underlying unit.
-  have hu : unitsProj E w z = (u : (w.adicCompletion E)ˣ) := rfl
-  rw [residueProj_apply, w.integralUnitsReduction_eq_of_unitsProj_eq z u hu]
-  let u' := (w.adicCompletionIntegers E).unitGroupMulEquiv u
-  have hproj : integralProj E ι w (ofScalar z hz) = GeneralLinearGroup.scalar ι u' := by
+  let a := Unitary.toUnits (exists_unitary_integralAdeles_of_integralUnits z hz).choose
+  have ha : Units.map (integralAdeles (𝓞 E) E).val.toRingHom a = z.val :=
+    (exists_unitary_integralAdeles_of_integralUnits z hz).choose_spec
+  let u := Units.map (FiniteAdeleRing.integralProj E w).toMonoidHom a
+  have hproj : integralProj E ι w (ofScalar z hz) = GeneralLinearGroup.scalar ι u := by
     rw [integralProj_eq_iff, proj_ofScalar, GeneralLinearGroup.map_scalar]
     apply congrArg (GeneralLinearGroup.scalar ι)
     apply Units.ext
-    rw [Units.coe_map]
-    -- The ring map in `integralProj_eq_iff` is the inclusion of the valuation ring.
-    change _ = ((u' : w.adicCompletionIntegers E) : w.adicCompletion E)
-    exact (congrArg Units.val hu).trans (ValuationSubring.coe_unitGroupMulEquiv_apply _ u).symm
-  rw [hproj, GeneralLinearGroup.map_scalar]
+    simp [u, ← ha, coe_unitsProj_apply]
+  rw [residueProj_apply, hproj, GeneralLinearGroup.map_scalar]
   apply congrArg (GeneralLinearGroup.scalar ι)
   apply Units.ext
-  rw [Units.coe_map, ValuationSubring.coe_unitGroupToResidueFieldUnits_apply]
-  exact IsLocalRing.residue_def _
+  simpa only [u, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using
+    w.residue_integralProj_units a z ha
 
 end TauCeti.integralAdelicUnitaryGroup

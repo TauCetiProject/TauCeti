@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+public import TauCeti.Analysis.InnerProductSpace.PolarizedMeasure
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Representation.DiagonalMeasure
 public import TauCeti.MeasureTheory.VectorMeasure.Uniqueness
 public import TauCeti.MeasureTheory.VectorMeasure.WithDensity
@@ -40,8 +41,7 @@ symbols (`StarAlgHom.representationBorelOperator`). The total variation bound
   `f`.
 * `StarAlgHom.eq_representationPolarizedMeasure_iff`: characterization among complex measures of
   regular variation.
-* `StarAlgHom.variation_representationPolarizedMeasure_le`: domination of the variation by the
-  diagonal measures, with the instance of regular variation.
+* `StarAlgHom.regular_variation_representationPolarizedMeasure`: the variation is regular.
 * `StarAlgHom.variation_representationPolarizedMeasure_univ_le`: the total variation is at most
   `2 ‖ψ‖ ‖ξ‖`.
 * `StarAlgHom.representationPolarizedMeasure_self`: the diagonal case.
@@ -73,13 +73,12 @@ private abbrev diagComplex (v : H) : ComplexMeasure K :=
   (representationDiagMeasure π v).withDensityᵥ fun _ => (1 : ℂ)
 
 /-- The **polarized complex measure** `μ_(ψ,ξ)` of a representation of `C(K, ℂ)`, the complex
-polarization `¼ (μ_(ξ+ψ) + i μ_(ξ+iψ) - μ_(ξ-ψ) - i μ_(ξ-iψ))` of the diagonal measures. It is
-the unique complex measure of regular variation with `∫ f dμ_(ψ,ξ) = ⟪ψ, π f ξ⟫` for every
-continuous `f` (`eq_representationPolarizedMeasure_iff`). It is conjugate-linear in `ψ` and linear
-in `ξ`. -/
+polarization `¼ (μ_(ξ+ψ) + i μ_(ξ+iψ) - μ_(ξ-ψ) - i μ_(ξ-iψ))` of the diagonal measures
+(`TauCeti.polarizedMeasure`). It is the unique complex measure of regular variation with
+`∫ f dμ_(ψ,ξ) = ⟪ψ, π f ξ⟫` for every continuous `f` (`eq_representationPolarizedMeasure_iff`). It
+is conjugate-linear in `ψ` and linear in `ξ`. -/
 def representationPolarizedMeasure (ψ ξ : H) : ComplexMeasure K :=
-  (1 / 4 : ℂ) • (diagComplex π (ξ + ψ) + Complex.I • diagComplex π (ξ + Complex.I • ψ) -
-    diagComplex π (ξ - ψ) - Complex.I • diagComplex π (ξ - Complex.I • ψ))
+  TauCeti.polarizedMeasure (representationDiagMeasure π) ψ ξ
 
 /-- The value of the polarized measure on a measurable set, by the polarization formula. -/
 theorem representationPolarizedMeasure_apply (ψ ξ : H) {B : Set K} (hB : MeasurableSet B) :
@@ -87,29 +86,14 @@ theorem representationPolarizedMeasure_apply (ψ ξ : H) {B : Set K} (hB : Measu
       (1 / 4 : ℂ) * ((representationDiagMeasure π (ξ + ψ)).real B +
         Complex.I * (representationDiagMeasure π (ξ + Complex.I • ψ)).real B -
         (representationDiagMeasure π (ξ - ψ)).real B -
-        Complex.I * (representationDiagMeasure π (ξ - Complex.I • ψ)).real B) := by
-  simp [representationPolarizedMeasure, withDensityᵥ_one_apply hB]
-
-/-- The variation of the polarized measure is dominated by the average of the four diagonal
-measures in the polarization formula. -/
-theorem variation_representationPolarizedMeasure_le (ψ ξ : H) :
-    (representationPolarizedMeasure π ψ ξ).variation ≤
-      (4⁻¹ : ℝ≥0) • (representationDiagMeasure π (ξ + ψ) +
-        representationDiagMeasure π (ξ + Complex.I • ψ) + representationDiagMeasure π (ξ - ψ) +
-        representationDiagMeasure π (ξ - Complex.I • ψ)) := by
-  have h4 : ‖(1 / 4 : ℂ)‖₊ = 4⁻¹ := by
-    ext
-    simp
-  rw [representationPolarizedMeasure, variation_smul, h4]
-  gcongr
-  grw [variation_sub_le, variation_sub_le, variation_add_le]
-  simp [variation_smul]
+        Complex.I * (representationDiagMeasure π (ξ - Complex.I • ψ)).real B) :=
+  TauCeti.polarizedMeasure_apply _ ψ ξ hB
 
 /-- The polarized measure has regular variation. -/
 instance regular_variation_representationPolarizedMeasure (ψ ξ : H) :
     (representationPolarizedMeasure π ψ ξ).variation.Regular :=
   (Measure.absolutelyContinuous_of_le_smul
-    (variation_representationPolarizedMeasure_le π ψ ξ)).regular
+    (TauCeti.variation_polarizedMeasure_le (representationDiagMeasure π) ψ ξ)).regular
 
 /-- Integration of a continuous function against the diagonal measure regarded as a complex
 measure gives the diagonal matrix coefficient. -/
@@ -123,7 +107,7 @@ theorem integral_representationPolarizedMeasure (ψ ξ : H) (f : C(K, ℂ)) :
     ∫ᵛ x, f x ∂[ContinuousLinearMap.mul ℝ ℂ; representationPolarizedMeasure π ψ ξ] =
       ⟪ψ, π f ξ⟫_ℂ := by
   have hf (μ : ComplexMeasure K) : μ.Integrable f := f.integrable _
-  rw [representationPolarizedMeasure, integral_smul_vectorMeasure_mul,
+  rw [representationPolarizedMeasure, TauCeti.polarizedMeasure_def, integral_smul_vectorMeasure_mul,
     integral_sub_vectorMeasure (hf _) (hf _), integral_sub_vectorMeasure (hf _) (hf _),
     integral_add_vectorMeasure (hf _) (hf _)]
   simp only [integral_smul_vectorMeasure_mul, integral_diagComplex]
@@ -205,63 +189,18 @@ theorem representationPolarizedMeasure_zero_right (ψ : H) :
     representationPolarizedMeasure π ψ 0 = 0 := by
   simpa using representationPolarizedMeasure_add_right π ψ 0 0
 
-/-- The total variation of the polarized measure is at most `‖ψ‖² + ‖ξ‖²`, the average of the
-masses `‖ξ + iᵏ ψ‖²` of the four diagonal measures. -/
-private theorem variation_real_univ_le_add (ψ ξ : H) :
-    (representationPolarizedMeasure π ψ ξ).variation.real Set.univ ≤ ‖ψ‖ ^ 2 + ‖ξ‖ ^ 2 := by
-  refine (ENNReal.toReal_mono (measure_ne_top _ Set.univ)
-    (Measure.le_iff'.1 (variation_representationPolarizedMeasure_le π ψ ξ) Set.univ)).trans_eq ?_
-  have h1 := parallelogram_law_with_norm ℂ ξ ψ
-  have h2 := parallelogram_law_with_norm ℂ ξ (Complex.I • ψ)
-  rw [norm_smul, Complex.norm_I, one_mul] at h2
-  rw [← measureReal_def, measureReal_nnreal_smul_apply, measureReal_add_apply,
-    measureReal_add_apply, measureReal_add_apply]
-  simp only [representationDiagMeasure_real_univ, NNReal.coe_inv, NNReal.coe_ofNat]
-  linear_combination (1 / 4 : ℝ) * h1 + (1 / 4 : ℝ) * h2
-
-/-- The total variation of the polarized measure `μ_(ψ,ξ)` is at most `2 ‖ψ‖ ‖ξ‖`. This follows
-from the domination by the diagonal measures, after rescaling `ψ` and `ξ` by reciprocal positive
-factors, which does not change `μ_(ψ,ξ)`. -/
+/-- The total variation of the polarized measure `μ_(ψ,ξ)` is at most `2 ‖ψ‖ ‖ξ‖`. -/
 theorem variation_representationPolarizedMeasure_univ_le (ψ ξ : H) :
     (representationPolarizedMeasure π ψ ξ).variation Set.univ ≤
-      ENNReal.ofReal (2 * ‖ψ‖ * ‖ξ‖) := by
-  rcases eq_or_ne ψ 0 with rfl | hψ
-  · simp
-  rcases eq_or_ne ξ 0 with rfl | hξ
-  · simp
-  set t := Real.sqrt (‖ξ‖ / ‖ψ‖)
-  have ht : 0 < t := Real.sqrt_pos.2 (by positivity)
-  have ht2 : t ^ 2 = ‖ξ‖ / ‖ψ‖ := Real.sq_sqrt (by positivity)
-  have hμ : representationPolarizedMeasure π ψ ξ =
-      representationPolarizedMeasure π ((t : ℂ) • ψ) (((t⁻¹ : ℝ) : ℂ) • ξ) := by
-    rw [representationPolarizedMeasure_smul_left, representationPolarizedMeasure_smul_right,
-      smul_smul]
-    simp [ht.ne']
-  rw [← ofReal_measureReal, hμ]
-  refine ENNReal.ofReal_le_ofReal ((variation_real_univ_le_add π _ _).trans_eq ?_)
-  simp only [norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht, abs_inv, mul_pow,
-    inv_pow, ht2]
-  field_simp
-  ring
+      ENNReal.ofReal (2 * ‖ψ‖ * ‖ξ‖) :=
+  TauCeti.variation_polarizedMeasure_univ_le _ (representationDiagMeasure_real_univ π)
+    (representationPolarizedMeasure_smul_left π) (representationPolarizedMeasure_smul_right π) ψ ξ
 
 /-- **Conjugate symmetry.** Exchanging the two vectors conjugates the polarized measure. -/
 theorem representationPolarizedMeasure_swap_apply (ψ ξ : H) (B : Set K) :
     representationPolarizedMeasure π ξ ψ B =
-      starRingEnd ℂ (representationPolarizedMeasure π ψ ξ B) := by
-  by_cases hB : MeasurableSet B
-  swap
-  · simp [VectorMeasure.not_measurable _ hB]
-  have h1 : ψ + ξ = ξ + ψ := add_comm ψ ξ
-  have h2 : ψ + Complex.I • ξ = Complex.I • (ξ - Complex.I • ψ) := by
-    simp [smul_sub, smul_smul, add_comm]
-  have h3 : ψ - ξ = -(ξ - ψ) := (neg_sub ξ ψ).symm
-  have h4 : ψ - Complex.I • ξ = (-Complex.I) • (ξ + Complex.I • ψ) := by
-    simp [smul_add, smul_smul, sub_eq_neg_add, add_comm]
-  rw [representationPolarizedMeasure_apply π _ _ hB, representationPolarizedMeasure_apply π _ _ hB,
-    h1, h2, h3, h4, representationDiagMeasure_smul_of_norm_eq_one π (by simp),
-    representationDiagMeasure_smul_of_norm_eq_one π (by simp), representationDiagMeasure_neg]
-  simp only [map_mul, map_sub, _root_.map_add, Complex.conj_ofReal, Complex.conj_I, map_div₀,
-    map_one, map_ofNat]
-  ring
+      starRingEnd ℂ (representationPolarizedMeasure π ψ ξ B) :=
+  TauCeti.polarizedMeasure_swap_apply _
+    (fun _ v hc ↦ representationDiagMeasure_smul_of_norm_eq_one π hc v) ψ ξ B
 
 end StarAlgHom
