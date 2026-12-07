@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.BlockSucc
 import TauCeti.LinearAlgebra.Matrix.LastRowTransvection
 import TauCeti.RingTheory.AlgebraicIndependent.BaseChange
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.Localization.IntegerMultiple
 import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.GenericShear
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
@@ -66,6 +67,8 @@ nonzero principal localization on which the finite algebra is free
   generators `x : ι → A` over an infinite field `k`.
 * `TauCeti.linear_normalization_tensorProduct_field`: persistence of the normalizing matrix `C`
   under flat base change to a field.
+* `TauCeti.exists_finite_aeval_sum_algebraMap_smul`: over the fraction field of `R`, a linear
+  normalization can be rescaled to have coefficients in `R`.
 
 ## References
 
@@ -343,6 +346,28 @@ theorem linear_normalization_tensorProduct_field {ι κ k A : Type*} [Finite ι]
     (algebraicIndependent_iff_injective_aeval.mp hindK) hfinK.to_isIntegral⟩
 
 end BaseChange
+
+section FractionRing
+
+/-- **Clearing denominators in a linear normalization.** Let `K` be the fraction field of `R`. If
+the `K`-linear combinations `yᵢ = ∑ⱼ Cᵢⱼ • xⱼ` make a `K`-algebra `A` module-finite over
+`K[X₀, …, X_{e-1}]`, then so do suitable combinations with coefficients in `R`: rescaling all
+`yᵢ` by a common denominator of the entries of `C` keeps module-finiteness. -/
+theorem exists_finite_aeval_sum_algebraMap_smul {R K A ι : Type*} [CommRing R] [Field K]
+    [Algebra R K] [IsFractionRing R K] [CommRing A] [Algebra K A] [Fintype ι] {e : ℕ}
+    (x : ι → A) (C : Matrix (Fin e) ι K) (hC : (aeval (R := K) fun i ↦ ∑ j, C i j • x j).Finite) :
+    ∃ M : Matrix (Fin e) ι R,
+      (aeval (R := K) fun i ↦ ∑ j, algebraMap R K (M i j) • x j).Finite := by
+  obtain ⟨b, m, hm⟩ := IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors R) C
+  replace hm (i) (j) : algebraMap R K (m i j) = (b : R) • C i j := congrFun (congrFun hm i) j
+  have hb0 : algebraMap R K b ≠ 0 := (IsLocalization.map_units K b).ne_zero
+  refine ⟨m, AlgHom.Finite.of_comp_finite (f := aeval fun i ↦ (algebraMap R K b)⁻¹ • X i) ?_⟩
+  convert hC using 1
+  refine MvPolynomial.algHom_ext fun i ↦ ?_
+  simp only [AlgHom.comp_apply, aeval_X, map_smul, Finset.smul_sum, smul_smul, hm,
+    Algebra.smul_def (b : R), inv_mul_cancel_left₀ hb0]
+
+end FractionRing
 
 end TauCeti
 
