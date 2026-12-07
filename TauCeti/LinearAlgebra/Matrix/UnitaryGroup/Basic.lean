@@ -150,6 +150,13 @@ theorem UnitaryGroup.conj_symm {n R : Type*} [Fintype n] [DecidableEq n] [CommRi
   rfl
 
 @[simp]
+theorem UnitaryGroup.conj_conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
+    (u : unitaryGroup n R) :
+    UnitaryGroup.conj (UnitaryGroup.conj u) = u := by
+  ext i j
+  simp
+
+@[simp]
 theorem UnitaryGroup.toUnits_conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     [StarRing R] (u : unitaryGroup n R) :
     Unitary.toUnits (UnitaryGroup.conj u) =

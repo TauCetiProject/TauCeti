@@ -103,13 +103,7 @@ theorem continuous_kroneckerPiConjSchurRep (N : Φ → ℕ) (μ : Φ → YoungDi
     (v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
     Continuous fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
       kroneckerPiConjSchurRep N μ e u v := by
-  have heq : (fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦ kroneckerPiConjSchurRep N μ e u v) =
-      (fun u ↦ kroneckerPiSchurRep N μ e u v) ∘
-        fun u τ ↦ Matrix.UnitaryGroup.conj (u τ) := by
-    funext u
-    simp only [Function.comp_apply, kroneckerPiConjSchurRep_apply, kroneckerPiSchurRep_apply,
-      Matrix.UnitaryGroup.toUnits_conj]
-  rw [heq]
+  simp_rw [kroneckerPiConjSchurRep_apply_eq]
   exact (continuous_kroneckerPiSchurRep N μ e v).comp
     (continuous_pi fun τ ↦
       (Matrix.UnitaryGroup.continuous_conj (n := Fin (N τ)) (𝕜 := ℂ)).comp (continuous_apply τ))
@@ -138,21 +132,12 @@ private theorem integral_mul_eq_card_inv_mul
       ℓ φ b c
     simpa only [Representation.toContRepresentation_apply,
       Module.finrank_fintype_fun_eq_card] using h
-  · push Not at hμ
-    obtain ⟨τ, hτ⟩ := hμ
-    have : IsEmpty (∀ τ, BoundedSSYT (N τ) (μ τ)) :=
-      ⟨fun p ↦ (BoundedSSYT.isEmpty_of_lt_colLen hτ).elim (p τ)⟩
+  · have := isEmpty_pi_boundedSSYT_of_not_forall_colLen_le hμ
     have hc : c = 0 := Subsingleton.elim _ _
     subst hc
     simp
 
 variable [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
-
-private noncomputable def prodGramLinear (a : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
-    ((∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) →ₗ[ℂ] ℂ where
-  toFun v := star a ⬝ᵥ prodGramMatrix ℂ N μ *ᵥ v
-  map_add' x y := by simp [Matrix.mulVec_add, dotProduct_add]
-  map_smul' r x := by simp [Matrix.mulVec_smul, dotProduct_smul]
 
 /-- **Dual Schur orthogonality for `kroneckerPiSchurRep`.** For any complex linear forms `ℓ, φ`
 and vectors `b, c`, integrating `ℓ (ρ(u) c) * φ (ρ(u⁻¹) b)` against normalized Haar measure on
@@ -180,7 +165,9 @@ theorem integral_kroneckerPiSchurRep_mul_gram (e : Φ → ℤ)
         ∂haarProb (∀ τ, unitaryGroup (Fin (N τ)) ℂ) =
       (Fintype.card (∀ τ, BoundedSSYT (N τ) (μ τ)) : ℂ)⁻¹ *
         (star a ⬝ᵥ prodGramMatrix ℂ N μ *ᵥ c) * ℓ b :=
-  integral_kroneckerPiSchurRep_mul e ℓ (prodGramLinear a) b c
+  by simpa only [Matrix.toLinearMap₂'_apply'] using
+    integral_kroneckerPiSchurRep_mul e ℓ
+      (Matrix.toLinearMap₂' ℂ (prodGramMatrix ℂ N μ) (star a)) b c
 
 /-- **Dual Schur orthogonality for `kroneckerPiConjSchurRep`.** For any complex linear forms
 `ℓ, φ` and vectors `b, c`, integrating `ℓ (ρ_{μ, e}(ū) c) * φ (ρ_{μ, e}(ū⁻¹) b)` against
@@ -209,7 +196,9 @@ theorem integral_kroneckerPiConjSchurRep_mul_gram (e : Φ → ℤ)
         ∂haarProb (∀ τ, unitaryGroup (Fin (N τ)) ℂ) =
       (Fintype.card (∀ τ, BoundedSSYT (N τ) (μ τ)) : ℂ)⁻¹ *
         (star a ⬝ᵥ prodGramMatrix ℂ N μ *ᵥ c) * ℓ b :=
-  integral_kroneckerPiConjSchurRep_mul e ℓ (prodGramLinear a) b c
+  by simpa only [Matrix.toLinearMap₂'_apply'] using
+    integral_kroneckerPiConjSchurRep_mul e ℓ
+      (Matrix.toLinearMap₂' ℂ (prodGramMatrix ℂ N μ) (star a)) b c
 
 end Orthogonality
 

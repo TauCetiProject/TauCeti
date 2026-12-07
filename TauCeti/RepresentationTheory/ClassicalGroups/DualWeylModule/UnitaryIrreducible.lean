@@ -43,6 +43,8 @@ is irreducible whenever `(μ τ).colLen 0 ≤ N τ` for all `τ`
 
 ## Main results
 
+* `TauCeti.DualWeylModule.isEmpty_pi_boundedSSYT_of_not_forall_colLen_le`: emptiness of the product
+  tableau index type when some diagram has more than `N τ` rows.
 * `TauCeti.DualWeylModule.isIrreducible_kroneckerPiSchurRep` and
   `TauCeti.DualWeylModule.isIrreducible_kroneckerPiConjSchurRep`: multi-place unitary
   irreducibility of `kroneckerPiSchurRep N μ e` and `kroneckerPiConjSchurRep N μ e` when
@@ -77,6 +79,15 @@ open Matrix Representation
 namespace TauCeti.DualWeylModule
 
 section MultiPlace
+
+/-- If `(μ τ).colLen 0 > N τ` for some place `τ`, then the product tableau type
+`∀ τ, BoundedSSYT (N τ) (μ τ)` is empty. -/
+theorem isEmpty_pi_boundedSSYT_of_not_forall_colLen_le {Φ : Type*} {N : Φ → ℕ}
+    {μ : Φ → YoungDiagram} (h : ¬ ∀ τ, (μ τ).colLen 0 ≤ N τ) :
+    IsEmpty (∀ τ, BoundedSSYT (N τ) (μ τ)) := by
+  push Not at h
+  obtain ⟨τ, hτ⟩ := h
+  exact ⟨fun p ↦ (BoundedSSYT.isEmpty_of_lt_colLen hτ).elim (p τ)⟩
 
 variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
 
@@ -140,6 +151,14 @@ noncomputable def kroneckerPiConjSchurRep (N : Φ → ℕ) (μ : Φ → YoungDia
   (kroneckerPiSchurRep N μ e).comp
     (MulEquiv.piCongrRight fun τ ↦ Matrix.UnitaryGroup.conj (n := Fin (N τ)) (R := ℂ)).toMonoidHom
 
+/-- `kroneckerPiConjSchurRep` is `kroneckerPiSchurRep` precomposed with entrywise conjugation. -/
+theorem kroneckerPiConjSchurRep_apply_eq (N : Φ → ℕ) (μ : Φ → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (e : Φ → ℤ)
+    (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) :
+    kroneckerPiConjSchurRep N μ e u =
+      kroneckerPiSchurRep N μ e (fun τ ↦ Matrix.UnitaryGroup.conj (u τ)) := by
+  rfl
+
 @[simp]
 theorem kroneckerPiConjSchurRep_apply (N : Φ → ℕ) (μ : Φ → YoungDiagram)
     [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (e : Φ → ℤ)
@@ -182,9 +201,8 @@ theorem exists_eq_smul_one_of_commute_kroneckerPi_schurRep {N : Φ → ℕ} {μ 
     ext p q
     simpa [Matrix.mulVec_single, Matrix.one_apply, Pi.single_apply] using
       congrFun (hc (Pi.single q 1)) p
-  · push Not at hμ
-    obtain ⟨τ, hτ⟩ := hμ
-    exact ⟨0, Matrix.ext fun p _ ↦ (BoundedSSYT.isEmpty_of_lt_colLen hτ).elim (p τ)⟩
+  · have := isEmpty_pi_boundedSSYT_of_not_forall_colLen_le hμ
+    exact ⟨0, Matrix.ext fun p _ ↦ this.elim p⟩
 
 /-- **Schur's lemma for multi-place `schurMatrix`:** any complex matrix commuting with
 `kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ))` for all `u ∈ ∏_τ U(N_τ)` is a scalar multiple of
@@ -212,9 +230,8 @@ theorem span_range_kroneckerPi_schurRep_mulVec_eq_top {N : Φ → ℕ} {μ : Φ 
   by_cases hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ
   · have : (kroneckerPiSchurRep N μ e).IsIrreducible := isIrreducible_kroneckerPiSchurRep hμ e
     exact IsIrreducible.span_range_apply_eq_top (ρ := kroneckerPiSchurRep N μ e) hv
-  · push Not at hμ
-    obtain ⟨τ, hτ⟩ := hμ
-    exact absurd (funext fun p ↦ (BoundedSSYT.isEmpty_of_lt_colLen hτ).elim (p τ)) hv
+  · have := isEmpty_pi_boundedSSYT_of_not_forall_colLen_le hμ
+    exact absurd (Subsingleton.elim _ _) hv
 
 /-- **Multi-place unitary irreducibility for the conjugated action `u ↦ ρ_{μ, e}(ū)`:** for any
 `e : Φ → ℤ` and any nonzero vector `v`, the translates of `v` under `∏_τ U(N_τ)` acting via
@@ -231,9 +248,8 @@ theorem span_range_kroneckerPi_schurRep_conj_mulVec_eq_top {N : Φ → ℕ} {μ 
       isIrreducible_kroneckerPiConjSchurRep hμ e
     simpa only [kroneckerPiConjSchurRep_apply] using
       IsIrreducible.span_range_apply_eq_top (ρ := kroneckerPiConjSchurRep N μ e) hv
-  · push Not at hμ
-    obtain ⟨τ, hτ⟩ := hμ
-    exact absurd (funext fun p ↦ (BoundedSSYT.isEmpty_of_lt_colLen hτ).elim (p τ)) hv
+  · have := isEmpty_pi_boundedSSYT_of_not_forall_colLen_le hμ
+    exact absurd (Subsingleton.elim _ _) hv
 
 end MultiPlace
 
