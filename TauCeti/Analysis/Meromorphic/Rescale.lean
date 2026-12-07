@@ -115,4 +115,20 @@ theorem rescale_eq_self_iff_mem_range_algebraMap {q : 𝕜ˣ} (hq : ¬ IsOfFinOr
   · rintro ⟨c, rfl⟩
     exact (rescale q).commutes c
 
+/-- Distinct units give distinct rescalings on meromorphic germs at zero. -/
+theorem rescale_injective : Function.Injective (rescale (𝕜 := 𝕜)) := by
+  intro q₁ q₂ h
+  have hcoord : coordinate (0 : 𝕜) ≠ 0 := fun hz ↦ by
+    have h1 := congrArg (fun f ↦ f.coeff 1) (laurentSeries_coordinate (a := (0 : 𝕜)))
+    simp [hz] at h1
+  have hx := congrArg (fun e ↦ e (coordinate 0)) h
+  simp only [rescale_coordinate] at hx
+  exact Units.ext ((algebraMap 𝕜 _).injective (mul_right_cancel₀ hcoord hx))
+
+/-- Rescaling has finite order as an automorphism iff the parameter unit has finite order. -/
+@[simp]
+theorem isOfFinOrder_rescale_iff (q : 𝕜ˣ) :
+    IsOfFinOrder (rescale (𝕜 := 𝕜) q) ↔ IsOfFinOrder q :=
+  rescale_injective.isOfFinOrder_iff
+
 end TauCeti.meromorphicGerms

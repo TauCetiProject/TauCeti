@@ -167,4 +167,18 @@ theorem valuation_rescale {K : Type*} [Field K] (a : Kˣ) (f : K⸨X⸩) :
   · simp
   · simp [valuation_le_iff_coeff_lt_log_eq_zero K hγ, zpow_ne_zero]
 
+/-- Distinct units give distinct formal rescalings on Laurent series. -/
+theorem rescale_injective : Function.Injective (rescale (R := R)) := by
+  intro a b h
+  have h1 := congrArg (fun e ↦ (e (HahnSeries.single (1 : ℤ) (1 : R))).coeff 1) h
+  simp only [coeff_rescale, zpow_one, HahnSeries.coeff_single_same, mul_one] at h1
+  exact Units.ext h1
+
+/-- Formal rescaling has finite order as an automorphism iff the parameter unit has finite
+order. -/
+@[simp]
+theorem isOfFinOrder_rescale_iff (a : Rˣ) :
+    IsOfFinOrder (rescale (R := R) a) ↔ IsOfFinOrder a :=
+  rescale_injective.isOfFinOrder_iff
+
 end TauCeti.LaurentSeries

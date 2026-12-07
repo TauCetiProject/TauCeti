@@ -470,6 +470,18 @@ theorem rescale_X (q : Kˣ) : rescale q X = C (q : K) * X := by
 theorem rescale_C (q : Kˣ) (c : K) : rescale q (C c) = C c :=
   (rescale q).commutes c
 
+/-- Distinct units give distinct rescalings on `RatFunc K`. -/
+theorem rescale_injective : Function.Injective (rescale (K := K)) := by
+  intro q₁ q₂ h
+  have hx := congrArg (fun e ↦ e X) h
+  simp only [rescale_X] at hx
+  exact Units.ext (C_injective (mul_right_cancel₀ X_ne_zero hx))
+
+/-- Rescaling has finite order as an automorphism iff the parameter unit has finite order. -/
+@[simp]
+theorem isOfFinOrder_rescale_iff (q : Kˣ) : IsOfFinOrder (rescale (K := K) q) ↔ IsOfFinOrder q :=
+  rescale_injective.isOfFinOrder_iff
+
 section Translation
 
 variable (b : K)
