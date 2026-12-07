@@ -57,21 +57,19 @@ namespace TauCeti
 variable {ι : Type*} [Fintype ι] {x : ι → ℝ}
 
 /-- The cleared-denominator step: if `x` solves the unsigned Nahm equations of a real matrix `A`
-at a point where `H` is nonsingular and `M = d A` is integral, then the coordinates of
-`positiveRootLift d x` are algebraic over `ℚ`. -/
-private theorem NahmEq.isIntegral_positiveRootLift_of_map_intCast_eq_smul [DecidableEq ι]
-    {A : Matrix ι ι ℝ} (h : NahmEq A x) {d : ℕ} {M : Matrix ι ι ℤ}
+at a point where `H` is nonsingular and `M = d A` is integral for some `d ≠ 0`, then the coordinates
+of `x` are algebraic over `ℚ`. -/
+private theorem NahmEq.isIntegral_of_map_intCast_eq_smul [DecidableEq ι] {A : Matrix ι ι ℝ}
+    (h : NahmEq A x) {d : ℕ} (hd : d ≠ 0) {M : Matrix ι ι ℤ}
     (hM : M.map ((↑) : ℤ → ℝ) = (d : ℝ) • A) (hH : (nahmHessian A x).det ≠ 0) (i : ι) :
-    IsIntegral ℚ (positiveRootLift d x i) := by
-  rcases eq_or_ne d 0 with rfl | hd
-  · simpa using isIntegral_one
+    IsIntegral ℚ (x i) := by
   -- The positive root lift is a tuple of units of `ℝ` solving the coherent equations.
   let y (j : ι) : ℝˣ := Units.mk0 (positiveRootLift d x j) (positiveRootLift_pos (h.pos j)).ne'
   have hy (j : ι) : (y j : ℝ) = positiveRootLift d x j := Units.val_mk0 _
   have hpow (j : ι) : positiveRootLift d x j ^ d = x j := positiveRootLift_pow hd (h.pos j).le
-  rw [← hy i]
-  refine isIntegral_of_isUnit_det_nahmClearedMatrix M d (fun _ ↦ (1 : ℚ)) (y := y)
-    (fun k ↦ ?_) ?_ i
+  rw [← hpow i, ← hy i]
+  refine (isIntegral_of_isUnit_det_nahmClearedMatrix M d (fun _ ↦ (1 : ℚ)) (y := y)
+    (fun k ↦ ?_) ?_ i).pow d
   · rw [Units.coe_prod]
     simp only [Units.val_zpow_eq_zpow_val, hy, map_one, one_mul]
     exact h.one_sub_positiveRootLift_pow_eq hd hM k
@@ -89,11 +87,9 @@ solves the unsigned Nahm equations of a rational matrix `A` at a point where
 `H = A + diag (x / (1 - x))` is nonsingular, then every coordinate of `x` is algebraic over
 `ℚ`. -/
 theorem NahmEq.isIntegral [DecidableEq ι] (h : NahmEq (A.map ((↑) : ℚ → ℝ)) x)
-    (hH : (nahmHessian (A.map ((↑) : ℚ → ℝ)) x).det ≠ 0) (i : ι) : IsIntegral ℚ (x i) := by
-  rw [← positiveRootLift_pow A.den_ne_zero (h.pos i).le]
+    (hH : (nahmHessian (A.map ((↑) : ℚ → ℝ)) x).det ≠ 0) (i : ι) : IsIntegral ℚ (x i) :=
   -- Clear the denominators of `A`: `A.num = A.den • A` is integral.
-  exact (h.isIntegral_positiveRootLift_of_map_intCast_eq_smul (Matrix.map_num_eq_den_smul_map A)
-    hH i).pow _
+  h.isIntegral_of_map_intCast_eq_smul A.den_ne_zero (Matrix.map_num_eq_den_smul_map A) hH i
 
 /-- **The positive root lifts of a nondegenerate solution are algebraic.** If `x` solves the
 unsigned Nahm equations of a rational matrix `A` at a point where `H = A + diag (x / (1 - x))` is
@@ -101,12 +97,8 @@ nonsingular, then for every `d` the coordinates of `positiveRootLift d x` are al
 `ℚ`. -/
 theorem NahmEq.isIntegral_positiveRootLift [DecidableEq ι] (h : NahmEq (A.map ((↑) : ℚ → ℝ)) x)
     (hH : (nahmHessian (A.map ((↑) : ℚ → ℝ)) x).det ≠ 0) (d : ℕ) (i : ι) :
-    IsIntegral ℚ (positiveRootLift d x i) := by
-  rcases eq_or_ne d 0 with rfl | hd
-  · simpa using isIntegral_one
-  refine IsIntegral.of_pow (Nat.pos_of_ne_zero hd) ?_
-  rw [positiveRootLift_pow hd (h.pos i).le]
-  exact h.isIntegral hH i
+    IsIntegral ℚ (positiveRootLift d x i) :=
+  TauCeti.isIntegral_positiveRootLift (h.isIntegral hH i) d
 
 /-- **The positive solution is algebraic.** For a rational matrix `A` that is positive
 semidefinite over `ℝ`, every coordinate of `TauCeti.nahmSolution A` is algebraic over `ℚ`: it is
@@ -126,11 +118,7 @@ theorem isIntegral_nahmSolution (hA : (A.map ((↑) : ℚ → ℝ)).PosSemidef) 
 of the positive root lift `positiveRootLift d (nahmSolution A)` are algebraic over `ℚ`. -/
 theorem isIntegral_positiveRootLift_nahmSolution (hA : (A.map ((↑) : ℚ → ℝ)).PosSemidef)
     (d : ℕ) (i : ι) :
-    IsIntegral ℚ (positiveRootLift d (nahmSolution (A.map ((↑) : ℚ → ℝ))) i) := by
-  rcases eq_or_ne d 0 with rfl | hd
-  · simpa using isIntegral_one
-  refine IsIntegral.of_pow (Nat.pos_of_ne_zero hd) ?_
-  rw [positiveRootLift_pow hd (nahmSolution_nonneg _ i)]
-  exact isIntegral_nahmSolution hA i
+    IsIntegral ℚ (positiveRootLift d (nahmSolution (A.map ((↑) : ℚ → ℝ))) i) :=
+  isIntegral_positiveRootLift (isIntegral_nahmSolution hA i) d
 
 end TauCeti
