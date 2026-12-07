@@ -46,7 +46,8 @@ dimension.
 * `Representation.nonempty_equiv_of_character_eq_of_isSemisimpleRepresentation`: **semisimple
   representations with the same character are equivalent.**
 * `Representation.isSemisimpleRepresentation_prod`: a product of semisimple representations is
-  semisimple.
+  semisimple, and `Representation.isSemisimpleRepresentation_prod_iff`: conversely, both factors
+  of a semisimple product are semisimple.
 * `Representation.isSemisimpleModule_asModule_iff_isSemisimpleModule_range_asAlgebraHom`:
   over any commutative ring `k`, `ρ.asModule` is semisimple over `k[G]` exactly when `V` is
   semisimple over the image of `k[G]`.
@@ -122,6 +123,21 @@ instance isSemisimpleRepresentation_prod (ρ : Representation k G V) (σ : Repre
   have := IsSemisimpleModule.prod (R := k[G]) (M := ρ.asModule) (N := σ.asModule)
   exact (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule _).mpr
     (IsSemisimpleModule.congr (ρ.prodAsModuleEquiv σ))
+
+/-- **A product of representations is semisimple exactly when both factors are**: each factor is
+a quotient of the product, by the projections `Representation.IntertwiningMap.fst` and
+`Representation.IntertwiningMap.snd`. -/
+theorem isSemisimpleRepresentation_prod_iff (ρ : Representation k G V)
+    (σ : Representation k G W) :
+    (ρ.prod σ).IsSemisimpleRepresentation ↔
+      ρ.IsSemisimpleRepresentation ∧ σ.IsSemisimpleRepresentation := by
+  refine ⟨fun h ↦ ?_, fun ⟨_, _⟩ ↦ inferInstance⟩
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule _).mp h
+  simp only [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
+  exact ⟨.of_surjective (IntertwiningMap.equivLinearMapAsModule _ _
+      (IntertwiningMap.fst k ρ σ)) (IntertwiningMap.fst_surjective ρ σ),
+    .of_surjective (IntertwiningMap.equivLinearMapAsModule _ _
+      (IntertwiningMap.snd k ρ σ)) (IntertwiningMap.snd_surjective ρ σ)⟩
 
 /-- **A representation whose image algebra is a semisimple ring is semisimple.** No finiteness is
 needed: `V` is a module over the image `A` of `k[G]` in `End_k(V)`, semisimple because `A` is, and
