@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Monomial
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.StarProduct
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Symbol
 import TauCeti.GroupTheory.Commutator
 
 /-!
@@ -219,7 +219,9 @@ private theorem commutatorElement_h_h_eq_perm (σ : Equiv.Perm ι) {i j k : ι} 
   | swap_mul τ a b _ ih =>
     rw [ih hij hik hjk, commutatorElement_h_h_eq_swap (τ.injective.ne hij) (τ.injective.ne hik)
       (τ.injective.ne hjk) a b]
-    rfl
+    exact congrArg₂ (⁅·, ·⁆)
+      (h_congr (Equiv.Perm.mul_apply ..).symm (Equiv.Perm.mul_apply ..).symm rfl)
+      (h_congr (Equiv.Perm.mul_apply ..).symm (Equiv.Perm.mul_apply ..).symm rfl)
 
 /-- **Symbols do not depend on the indices.** When the units of `R` commute, the commutator
 `⁅h_{ij}(u), h_{ik}(v)⁆` in `St_ι(R)` is the same for all pairwise distinct triples
@@ -233,7 +235,8 @@ theorem commutatorElement_h_h_eq_commutatorElement_h_h {i j k i' j' k' : ι} (hi
     simp [hab, hac]
   obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair _ _ (hinj hij hik hjk) (hinj hij' hik' hjk')
   rw [commutatorElement_h_h_eq_perm σ hij hik hjk]
-  congr 1 <;> exact h_congr (hσ 0) (by first | exact hσ 1 | exact hσ 2) rfl
+  exact congrArg₂ (⁅·, ·⁆) (h_congr (by simpa using hσ 0) (by simpa using hσ 1) rfl)
+    (h_congr (by simpa using hσ 0) (by simpa using hσ 2) rfl)
 
 end CommUnits
 
@@ -288,7 +291,7 @@ theorem map_symbol {S : Type*} [Ring S] (f : R →+* S) (hn : 3 ≤ n) (u v : R�
 theorem stabilize_symbol {m : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n) (u v : Rˣ) :
     SteinbergGroup.stabilize hmn (symbol (R := R) hm u v) = symbol (hm.trans hmn) u v := by
   rw [symbol_def, symbol_def, map_commutatorElement, mapIndex_h, mapIndex_h]
-  congr 1
+  exact congrArg₂ (⁅·, ·⁆) (h_congr (by simp) (by simp) rfl) (h_congr (by simp) (by simp) rfl)
 
 /-- The image of the finite-rank symbol `{u, v}_n` in the stable Steinberg group `St(R)` is the
 Steinberg symbol `{u, v}` of `K₂(R)`. -/
