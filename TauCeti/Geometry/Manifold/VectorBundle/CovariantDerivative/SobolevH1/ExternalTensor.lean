@@ -62,10 +62,10 @@ of two elliptic operators. In
 `TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.ExternalTensor.Density`,
 pure tensors are shown to be dense in `H¹(V ⊠ W)`
 (`CovariantDerivative.SobolevH1.dense_span_ofSmooth_externalTensor`). Separately, for metric
-connections, an eigensection expansion places `H¹(V ⊠ W)` inside the intersection of the two
-tensor products (`CovariantDerivative.SobolevH1.mem_range_rTensorCompletion_of_mem_range_toLp`,
-`CovariantDerivative.SobolevH1.mem_range_lTensorCompletion_of_mem_range_toLp`). For functions the
-full comparison is `TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff`.
+connections, an eigensection expansion identifies `H¹(V ⊠ W)` with the intersection of the two
+tensor products
+(`CovariantDerivative.SobolevH1.castₗᵢ_completedTensorProdEquiv_mem_range_toLp_iff`). For functions
+the comparison is `TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff`.
 
 If the values of `uᵢ ∈ H¹(V)` and `vⱼ ∈ H¹(W)` form Hilbert bases `b` of `L²(V)` and `b'` of
 `L²(W)`, the values of the products `uᵢ ⊗ vⱼ` form the Hilbert basis of `L²(V ⊠ W)` obtained from

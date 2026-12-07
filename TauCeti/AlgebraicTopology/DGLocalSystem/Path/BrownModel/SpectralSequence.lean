@@ -468,7 +468,7 @@ one on. -/
 theorem isIso_brownModel_serreSpectralSequenceMap :
     IsIso ((brownModel H R τ hC).serreSpectralSequenceMap p
       (brownModel_comparison_mem_pathFromChainSkeleton τ hC)
-      (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h)) :=
+      (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h)) :=
   BrownModel.isIso_serreSpectralSequenceMap _ p _ _ fun q _ hu _ hw hdu huw ↦
     exists_mem_rowFiniteIndexFiltration_and_brownModel_fibrationComparison_add_eq τ hC p q hu hw
       hdu huw
@@ -481,12 +481,12 @@ Moore-path replacement of `p` to the Serre spectral sequence on cubical chains o
 def brownModelSerreSpectralSequenceIso :
     (brownModel H R τ hC).cocycle.indexSpectralSequence
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) ≅
+        (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) ≅
       TopCat.cubicalSerreSpectralSequence C (TopCat.ofHom (endpoint p)) R :=
   haveI := isIso_brownModel_serreSpectralSequenceMap (H := H) (R := R) τ hC p
   asIso ((brownModel H R τ hC).serreSpectralSequenceMap p
     (brownModel_comparison_mem_pathFromChainSkeleton τ hC)
-    (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h))
+    (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h))
 
 /-- The isomorphism `TauCeti.brownModelSerreSpectralSequenceIso` is the morphism of spectral
 sequences induced by the fibration comparison. -/
@@ -495,7 +495,7 @@ theorem brownModelSerreSpectralSequenceIso_hom :
     (brownModelSerreSpectralSequenceIso (H := H) (R := R) τ hC p).hom =
       (brownModel H R τ hC).serreSpectralSequenceMap p
         (brownModel_comparison_mem_pathFromChainSkeleton τ hC)
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) :=
+        (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) :=
   (rfl)
 
 /-- **The second page of the Serre spectral sequence through Brown's model.** For Brown's model of
@@ -511,7 +511,7 @@ noncomputable def brownModelSerreSecondPageXIso (i j : ℤ) :
     ((TopCat.cubicalSerreSpectralSequence C (TopCat.ofHom (endpoint p)) R).page 3).X (i, j) ≅
       (RowFiniteTwistingCocycle.indexCohomologyComplex
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero (H := H) (R := R) τ hC h)
+        (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h)
         (i + 2 * j + 1)).homology (j + 1) :=
   ((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ (i, j)).mapIso
       (brownModelSerreSpectralSequenceIso (H := H) (R := R) τ hC p).symm ≪≫
