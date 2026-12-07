@@ -108,46 +108,57 @@ theorem IsGeodesicSegment.dist_sq_le (hγ : IsGeodesicSegment γ x y) (z : X) {t
     hγ.source, hγ.target] at h
   linarith
 
+/-- The weighted form of Reshetnyak's inequality. In a CAT(0) space, any four points and any
+`t ∈ [0, 1]` satisfy `t (1 - t) (d(x₁, x₃)² + d(x₂, x₄)²) ≤
+t (1 - t) (d(x₂, x₃)² + d(x₄, x₁)²) + (1 - t)² d(x₁, x₂)² + t² d(x₃, x₄)²`. -/
+private theorem IsCATZeroSpace.mul_dist_sq_add_dist_sq_le (x₁ x₂ x₃ x₄ : X) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) :
+    t * (1 - t) * (dist x₁ x₃ ^ 2 + dist x₂ x₄ ^ 2) ≤
+      t * (1 - t) * (dist x₂ x₃ ^ 2 + dist x₄ x₁ ^ 2) + (1 - t) ^ 2 * dist x₁ x₂ ^ 2 +
+        t ^ 2 * dist x₃ x₄ ^ 2 := by
+  -- Take `σ t` on a geodesic segment `σ` from `x₂` to `x₄`, `u = d(x₁, σ t)`,
+  -- `v = d(x₃, σ t)` and use `(1 - t) u² + t v² - t (1 - t) (u + v)² = ((1 - t) u - t v)²`.
+  obtain ⟨σ, hσ⟩ := IsGeodesicSpace.exists_isGeodesicSegment x₂ x₄
+  have hu := mul_le_mul_of_nonneg_left (hσ.dist_sq_le x₁ ht) (sub_nonneg.2 ht.2)
+  have hv := mul_le_mul_of_nonneg_left (hσ.dist_sq_le x₃ ht) ht.1
+  rw [dist_comm x₁ x₄] at hu
+  rw [dist_comm x₃ x₂] at hv
+  have h13 : dist x₁ x₃ ≤ dist x₁ (σ t) + dist x₃ (σ t) :=
+    (dist_triangle x₁ (σ t) x₃).trans_eq (by rw [dist_comm (σ t) x₃])
+  have h13' := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ dist_nonneg h13 2)
+    (mul_nonneg ht.1 (sub_nonneg.2 ht.2))
+  nlinarith [sq_nonneg ((1 - t) * dist x₁ (σ t) - t * dist x₃ (σ t))]
+
 /-- **Reshetnyak's quadruple inequality.** In a CAT(0) space, any four points satisfy
 `d(x₁, x₃)² + d(x₂, x₄)² ≤ d(x₂, x₃)² + d(x₄, x₁)² + 2 d(x₁, x₂) d(x₃, x₄)`
 (Sturm, Prop 2.4). -/
 theorem IsCATZeroSpace.dist_sq_add_dist_sq_le (x₁ x₂ x₃ x₄ : X) :
     dist x₁ x₃ ^ 2 + dist x₂ x₄ ^ 2 ≤
       dist x₂ x₃ ^ 2 + dist x₄ x₁ ^ 2 + 2 * dist x₁ x₂ * dist x₃ x₄ := by
-  set a := dist x₁ x₂
-  set b := dist x₃ x₄
   rcases (dist_nonneg (x := x₁) (y := x₂)).eq_or_lt with ha | ha
   · -- If `d(x₁, x₂) = 0`, then `x₁` and `x₂` have the same distances to `x₃` and `x₄`.
-    have h3 := PseudoMetricSpace.dist_eq_of_dist_zero x₃ ha.symm
-    have h4 := PseudoMetricSpace.dist_eq_of_dist_zero x₄ ha.symm
-    rw [dist_comm x₁ x₃, h3, dist_comm x₃ x₂, h4, dist_comm x₄ x₂, show a = 0 from ha.symm]
+    have h13 : dist x₁ x₃ = dist x₂ x₃ := (dist_comm _ _).trans
+      ((PseudoMetricSpace.dist_eq_of_dist_zero x₃ ha.symm).trans (dist_comm _ _))
+    have h41 : dist x₄ x₁ = dist x₂ x₄ :=
+      (PseudoMetricSpace.dist_eq_of_dist_zero x₄ ha.symm).trans (dist_comm _ _)
+    rw [h13, h41, ← ha]
     linarith
   rcases (dist_nonneg (x := x₃) (y := x₄)).eq_or_lt with hb | hb
   · -- If `d(x₃, x₄) = 0`, then `x₃` and `x₄` have the same distances to `x₁` and `x₂`.
-    rw [PseudoMetricSpace.dist_eq_of_dist_zero x₁ hb.symm,
-      PseudoMetricSpace.dist_eq_of_dist_zero x₂ hb.symm, dist_comm x₄ x₁, show b = 0 from hb.symm]
+    have h24 : dist x₂ x₄ = dist x₂ x₃ := (PseudoMetricSpace.dist_eq_of_dist_zero x₂ hb.symm).symm
+    have h41 : dist x₄ x₁ = dist x₁ x₃ :=
+      (dist_comm _ _).trans (PseudoMetricSpace.dist_eq_of_dist_zero x₁ hb.symm).symm
+    rw [h24, h41, ← hb]
     linarith
+  set a := dist x₁ x₂
+  set b := dist x₃ x₄
   -- Otherwise apply the weighted form at `t = a / (a + b)`, where its three weights are
   -- `a b`, `b²` and `a²` up to the common factor `(a + b)²`.
   have hs : 0 < a + b := add_pos ha hb
   set t := a / (a + b) with htdef
   have ht : t ∈ Icc (0 : ℝ) 1 :=
     ⟨div_nonneg ha.le hs.le, (div_le_one hs).2 (le_add_of_nonneg_right hb.le)⟩
-  -- A weighted form, from `σ t` on a geodesic segment `σ` from `x₂` to `x₄`, `u = d(x₁, σ t)`,
-  -- `v = d(x₃, σ t)` and `(1 - t) u² + t v² - t (1 - t) (u + v)² = ((1 - t) u - t v)²`.
-  have hw : t * (1 - t) * (dist x₁ x₃ ^ 2 + dist x₂ x₄ ^ 2) ≤
-      t * (1 - t) * (dist x₂ x₃ ^ 2 + dist x₄ x₁ ^ 2) + (1 - t) ^ 2 * dist x₁ x₂ ^ 2 +
-        t ^ 2 * dist x₃ x₄ ^ 2 := by
-    obtain ⟨σ, hσ⟩ := IsGeodesicSpace.exists_isGeodesicSegment x₂ x₄
-    have hu := mul_le_mul_of_nonneg_left (hσ.dist_sq_le x₁ ht) (sub_nonneg.2 ht.2)
-    have hv := mul_le_mul_of_nonneg_left (hσ.dist_sq_le x₃ ht) ht.1
-    rw [dist_comm x₁ x₄] at hu
-    rw [dist_comm x₃ x₂] at hv
-    have h13 : dist x₁ x₃ ≤ dist x₁ (σ t) + dist x₃ (σ t) :=
-      (dist_triangle x₁ (σ t) x₃).trans_eq (by rw [dist_comm (σ t) x₃])
-    have h13' := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ dist_nonneg h13 2)
-      (mul_nonneg ht.1 (sub_nonneg.2 ht.2))
-    nlinarith [sq_nonneg ((1 - t) * dist x₁ (σ t) - t * dist x₃ (σ t))]
+  have hw := IsCATZeroSpace.mul_dist_sq_add_dist_sq_le x₁ x₂ x₃ x₄ ht
   have h := mul_le_mul_of_nonneg_left hw (sq_nonneg (a + b))
   have e1 : t * (1 - t) * (a + b) ^ 2 = a * b := by rw [htdef]; field_simp; ring
   have e2 : (1 - t) ^ 2 * (a + b) ^ 2 = b ^ 2 := by rw [htdef]; field_simp; ring
