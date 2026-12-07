@@ -34,6 +34,8 @@ This file collects reusable trace facts for field extensions.
   has some `y` with `Tr (x * y) ≠ 0`.
 * `TauCeti.Algebra.normalizedTrace_normalizedTrace_of_le`: for intermediate fields `E ≤ F` of an
   algebraic extension, the normalized trace to `E` factors through the normalized trace to `F`.
+* `TauCeti.Algebra.normalizedTrace_eq_self_of_mem`: the normalized trace to an intermediate field
+  `E` is the identity on `E`.
 
 ## Provenance
 
@@ -147,6 +149,15 @@ theorem normalizedTrace_normalizedTrace_of_le {k Ω : Type*} [Field k] [Field Ω
   have : Algebra.IsIntegral E F := Algebra.IsIntegral.tower_bot Ω
   rw [← Algebra.normalizedTrace_trans_apply E F Ω x,
     ← Algebra.normalizedTrace_algebraMap_apply E F Ω, IntermediateField.algebraMap_apply]
+
+/-- The normalized trace from an algebraic extension `Ω / k` in characteristic zero to an
+intermediate field `E` is the identity on `E`. -/
+theorem normalizedTrace_eq_self_of_mem {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω]
+    [CharZero k] [Algebra.IsIntegral k Ω] {E : IntermediateField k Ω} {x : Ω} (hx : x ∈ E) :
+    (Algebra.normalizedTrace E Ω x : Ω) = x := by
+  lift x to E using hx
+  rw [← IntermediateField.algebraMap_apply E x, Algebra.normalizedTrace_algebraMap_apply_eq_self,
+    IntermediateField.algebraMap_apply]
 
 end Algebra
 

@@ -94,11 +94,10 @@ theorem pairwise_norm_mul_pow_ne {L : Type*} [NormedField L] {c : ℝ} (hc : 1 <
   have hc0 : 0 < c := zero_lt_one.trans hc
   have key (i : ℕ) (k : ℤ) (hk : ‖b i‖ ^ d = c ^ k) :
       ‖b i * π ^ i‖ ^ (d * e) = c⁻¹ ^ ((e : ℤ) * (-k) + i) := by
-    rw [norm_mul, norm_pow, mul_pow, pow_mul, hk, ← pow_mul, mul_comm i, pow_mul, hπ,
-      zpow_add₀ (inv_ne_zero hc0.ne'), zpow_mul, zpow_natCast, zpow_natCast]
-    congr 1
-    rw [inv_pow, inv_zpow, zpow_neg, inv_inv, ← zpow_natCast c e, ← zpow_mul, ← zpow_natCast,
-      ← zpow_mul, mul_comm]
+    have hπi : (‖π‖ ^ i) ^ (d * e) = c⁻¹ ^ i := by rw [pow_right_comm, hπ]
+    rw [norm_mul, norm_pow, mul_pow, hπi, pow_mul, hk, ← zpow_natCast (c ^ k), ← zpow_mul,
+      zpow_add₀ (inv_ne_zero hc0.ne'), zpow_natCast, inv_zpow',
+      show -((e : ℤ) * -k) = k * e by ring]
   intro i hi j hj hij h
   obtain ⟨hie, ki, hki⟩ := hs i hi
   obtain ⟨hje, kj, hkj⟩ := hs j hj

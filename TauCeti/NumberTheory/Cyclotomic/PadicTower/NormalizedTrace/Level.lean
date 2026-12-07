@@ -88,7 +88,7 @@ theorem normalizedTrace_compatibleCyclotomicRoot_succ_pow_eq_zero (m : ℕ) {k :
       rw [minpoly_compatibleCyclotomicRoot_succ]
       simp [ζ, mul_pow, ← SubmonoidClass.coe_pow, hξ.pow_eq_one])
   have h := normalizedTrace_map (K m) Ω (τ : Ω →ₐ[K m] Ω) (ζ ^ k)
-  rw [AlgEquiv.coe_toAlgHom, map_pow, hτ, mul_pow, mul_comm,
+  rw [AlgEquiv.coe_toAlgHom, map_pow, hτ, mul_pow, mul_comm (ζ ^ k),
     show ((ξ : Ω) ^ k) = algebraMap (K m) Ω (ξ ^ k) by simp, ← Algebra.smul_def, map_smul,
     smul_eq_mul] at h
   have hne : ξ ^ k ≠ 1 := hξ.pow_ne_one_of_pos_of_lt hk0.ne' hkp
@@ -125,7 +125,7 @@ theorem norm_compatibleCyclotomicRoot_succ_sub_one_pow (m : ℕ) :
 theorem norm_compatibleCyclotomicRoot_succ_sub_one_pow_sub_one (m : ℕ) :
     ‖compatibleCyclotomicRoot p Ω (m + 1) - 1‖ ^ (p - 1) = ((p : ℝ) ^ ((p : ℝ) ^ (m + 1))⁻¹)⁻¹ := by
   rw [← Real.pow_rpow_inv_natCast (pow_nonneg (norm_nonneg _) (p - 1))
-    (pow_ne_zero (m + 1) (Fact.out : p.Prime).ne_zero), ← pow_mul, mul_comm,
+    (pow_ne_zero (m + 1) (Fact.out : p.Prime).ne_zero), ← pow_mul, mul_comm (p - 1),
     norm_compatibleCyclotomicRoot_succ_sub_one_pow, Real.inv_rpow (Nat.cast_nonneg p), Nat.cast_pow]
 
 /-- **The one-step estimate for the normalized trace.** On `ℚ_p(ρ (m + 1))` the normalized trace
@@ -172,7 +172,7 @@ theorem norm_normalizedTrace_le_of_mem_succ (m : ℕ) {x : Ω} (hx : x ∈ K (m 
         exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
           (pow_le_pow_of_le_one (norm_nonneg _) hπ1 (Nat.le_sub_one_of_lt hip)) (norm_nonneg _))
           hC.le
-    _ ≤ _ := by rw [mul_comm]; gcongr
+    _ ≤ _ := by rw [mul_comm _ C]; gcongr
 
 /-! ### Uniform bounds -/
 
@@ -195,9 +195,8 @@ theorem norm_normalizedTrace_le_of_mem (n : ℕ) {m : ℕ} {x : Ω} (hx : x ∈ 
   -- On the level `ℚ_p(ρ n)` itself the normalized trace is the identity.
   have h_base (n : ℕ) {x : Ω} (hx : x ∈ K n) :
       ‖normalizedTrace (K n) Ω x‖ ≤ (p : ℝ) ^ ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ * ‖x‖ := by
-    lift x to K n using hx with y
-    rw [← IntermediateField.algebraMap_apply, normalizedTrace_algebraMap_apply_eq_self,
-      IntermediateField.algebraMap_apply, ← AddSubgroupClass.coe_norm]
+    rw [AddSubgroupClass.coe_norm _ (normalizedTrace (K n) Ω x),
+      Algebra.normalizedTrace_eq_self_of_mem hx]
     exact le_mul_of_one_le_left (norm_nonneg _)
       (Real.one_le_rpow hp.le (inv_nonneg.mpr (by nlinarith [pow_pos (zero_lt_one.trans hp) n])))
   -- Induction on the distance `k` from `ℚ_p(ρ n)`, descending one level at a time.
@@ -230,6 +229,14 @@ theorem norm_normalizedTrace_le_of_mem_cyclotomicTower (n : ℕ) {x : Ω}
   norm_normalizedTrace_le_of_mem p n hm
 
 /-! ### The inverse of `σ - 1` on the trace kernel -/
+
+/-- A power `τ ^ N` of a `ℚ_p`-automorphism `τ` of `Ω` moves each point by at most as much as `τ`
+does. -/
+private theorem norm_pow_apply_sub_le (τ : Ω ≃ₐ[ℚ_[p]] Ω) (N : ℕ) (x : Ω) :
+    ‖(τ ^ N) x - x‖ ≤ ‖τ x - x‖ := by
+  rw [AlgEquiv.coe_pow]
+  exact IsUltrametricDist.norm_iterate_sub_le τ.toAddEquiv.toAddMonoidHom
+    (fun v ↦ (AlgEquiv.norm_apply τ v).le) N x
 
 /-- If a `ℚ_p`-automorphism `τ` of `Ω` fixes `ρ m` but not `ρ (m + 1)`, then on
 `ℚ_p(ρ (m + 1))` the sum of its first `p` powers is `p` times the normalized trace to
@@ -292,9 +299,8 @@ theorem norm_le_mul_norm_apply_sub_of_mem_succ (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]
     ring
   have hle : ‖(p : Ω) * x‖ ≤ ‖τ x - x‖ := by
     rw [h, norm_neg]
-    refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun i _ ↦ ?_
-    simpa using IsUltrametricDist.norm_iterate_sub_le τ.toAddEquiv.toAddMonoidHom
-      (fun v ↦ (AlgEquiv.norm_apply τ v).le) i x
+    exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun i _ ↦
+      norm_pow_apply_sub_le p τ i x
   have hp : (0 : ℝ) < p := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
   rw [norm_mul, ← map_natCast (algebraMap ℚ_[p] Ω), PadicAlgCl.norm_extends, Padic.norm_p] at hle
   calc ‖x‖ = p * ((p : ℝ)⁻¹ * ‖x‖) := by rw [← mul_assoc, mul_inv_cancel₀ hp.ne', one_mul]
@@ -339,12 +345,12 @@ private theorem norm_le_of_mem_succ_of_forall_mem {n m : ℕ} (hnm : n ≤ m)
     ‖x‖ ≤ (p : ℝ) ^ ((p : ℝ) ^ (m + 1))⁻¹ * c * ‖σ x - x‖ := by
   set C : ℝ := (p : ℝ) ^ ((p : ℝ) ^ (m + 1))⁻¹
   -- Split `x = y + w` with `w = R_m x ∈ ℚ_p(ρ m)` and `R_m y = 0`.
-  set w : Ω := ((normalizedTrace (K m) Ω x : K m) : Ω) with hw
+  set w : Ω := ((normalizedTrace (K m) Ω x : K m) : Ω)
   set y : Ω := x - w
   set z : Ω := σ x - x with hzdef
   have hz : z ∈ K (m + 1) := sub_mem (apply_mem p Ω (m + 1) σ hx) hx
-  have hRw : normalizedTrace (K m) Ω w = normalizedTrace (K m) Ω x := by
-    rw [hw, ← IntermediateField.algebraMap_apply, normalizedTrace_algebraMap_apply_eq_self]
+  have hRw : normalizedTrace (K m) Ω w = normalizedTrace (K m) Ω x :=
+    Subtype.ext (Algebra.normalizedTrace_eq_self_of_mem (SetLike.coe_mem _))
   have hy : y ∈ K (m + 1) := sub_mem hx (le_succ p Ω m (SetLike.coe_mem _))
   have hRy : normalizedTrace (K m) Ω y = 0 := by rw [map_sub, hRw, sub_self]
   -- `R_m` commutes with `σ`, so `σ w - w = R_m z` and `σ y - y = z - R_m z`.
@@ -355,9 +361,7 @@ private theorem norm_le_of_mem_succ_of_forall_mem {n m : ℕ} (hnm : n ≤ m)
     rw [← hσw, map_sub]
     ring
   have hy' : ‖y‖ ≤ p * (C * ‖z‖) := by
-    have h1 : ‖(σ ^ N) y - y‖ ≤ ‖σ y - y‖ := by
-      simpa using IsUltrametricDist.norm_iterate_sub_le σ.toAddEquiv.toAddMonoidHom
-        (fun v ↦ (AlgEquiv.norm_apply σ v).le) N y
+    have h1 : ‖(σ ^ N) y - y‖ ≤ ‖σ y - y‖ := norm_pow_apply_sub_le p σ N y
     have h2 : ‖σ y - y‖ ≤ C * ‖z‖ := by
       rw [hσy]
       exact norm_sub_normalizedTrace_le_of_mem_succ p m hz
@@ -419,13 +423,15 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero (n : ℕ) {σ : Ω
         hfix hmove hc ih hy hy0).trans_eq ?_
       rw [← Real.rpow_add (zero_lt_one.trans hp), show n + 1 + (k + 1) = n + 1 + k + 1 by ring,
         hD (n + 1 + k), hD (n + 1 + k + 1), inv_pow_mul_sub_one_eq p (n + 1 + k)]
-      ring_nf
+      congr 2
+      ring
   obtain ⟨m, hm⟩ := (mem_cyclotomicTower_iff_exists_mem p Ω).mp hx
   rcases le_or_gt m n with hmn | hmn
   · -- On `ℚ_p(ρ n)` itself `R_n` is the identity, so `x = 0`.
-    lift x to K n using monotone p Ω hmn hm with y
-    rw [← IntermediateField.algebraMap_apply, normalizedTrace_algebraMap_apply_eq_self] at h0
-    simp [h0]
+    obtain rfl : x = 0 := by
+      rw [← Algebra.normalizedTrace_eq_self_of_mem (monotone p Ω hmn hm), h0,
+        ZeroMemClass.coe_zero]
+    simp
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hmn
     refine (key k x (by rwa [add_right_comm]) h0).trans (mul_le_mul_of_nonneg_right
       (Real.rpow_le_rpow_of_exponent_le hp.le ?_) (norm_nonneg _))
