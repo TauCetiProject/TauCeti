@@ -59,8 +59,8 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
   `k`-forms is `∑ᵢ eⁱ ∧ f(eᵢ)` in an orthonormal frame.
 * `TauCeti.alternatingFormEquiv_ιMulti_twoVectorContraction`: on two-forms, the interior product
   by `u` is the covector of the contraction `u ⌟ x`.
-* `TauCeti.eq_compContinuousLinearMap_alternatingFormEquiv`: a two-form represented through a
-  linear map `e` by a two-vector `a` is the pullback along `e` of the form of `a`.
+* `ContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv`: a two-form represented
+  through a linear map `e` by a two-vector `a` is the pullback along `e` of the form of `a`.
 * `LinearIsometry.alternatingFormEquiv_map`: musical identification commutes with isometries.
 * `ContinuousAlternatingMap.abs_alternatingFormInner_le_sqrt_mul_sqrt`: the Cauchy–Schwarz
   inequality `|⟨α, β⟩| ≤ √⟨α, α⟩ √⟨β, β⟩` for the inner product of forms.
@@ -224,8 +224,9 @@ theorem alternatingFormEquiv_ιMulti_pair (u w : V) :
 through the continuous linear map `e : T → V` by the two-vector `a`, in the sense that
 `α (u, v) = ⟪a, e u ∧ e v⟫`, is the pullback along `e` of the form of `a`: a two-form is determined
 by its values on pairs, and `e` carries a pair `v` to the pair `e ∘ v`. -/
-theorem eq_compContinuousLinearMap_alternatingFormEquiv {T : Type*} [NormedAddCommGroup T]
-    [NormedSpace ℝ T] (e : T →L[ℝ] V) (a : ⋀[ℝ]^2 V) (α : T [⋀^Fin 2]→L[ℝ] ℝ)
+theorem _root_.ContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv {T : Type*}
+    [NormedAddCommGroup T] [NormedSpace ℝ T] (e : T →L[ℝ] V) (a : ⋀[ℝ]^2 V)
+    (α : T [⋀^Fin 2]→L[ℝ] ℝ)
     (ha : ∀ u v, ⟪a, ιMulti ℝ 2 ![e u, e v]⟫ = α ![u, v]) :
     α = (alternatingFormEquiv V 2 a).compContinuousLinearMap e := by
   ext v

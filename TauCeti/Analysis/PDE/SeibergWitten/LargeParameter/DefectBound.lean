@@ -155,8 +155,8 @@ private theorem inner_eq_alternatingFormInner
     ⟪Ω x, G x⟫ = alternatingFormInner (TangentSpace I x) 2
       ((mextDerivₗ I (F := ℝ) 1 θ).val x) (ω₀.val x) := by
   rw [mextDerivₗ_apply,
-    eq_compContinuousLinearMap_alternatingFormEquiv (τ x).toContinuousLinearMap _ _ (hG x),
-    eq_compContinuousLinearMap_alternatingFormEquiv (τ x).toContinuousLinearMap _ _ (hΩω x),
+    (τ x).toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv _ _ (hG x),
+    (τ x).toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv _ _ (hΩω x),
     LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap,
     alternatingFormInner_alternatingFormEquiv, real_inner_comm]
 
@@ -200,8 +200,8 @@ private theorem alternatingFormInner_smul_add_smul_hodgeStar (hkl : 2 + 2 = finr
         (a • mextDeriv θ.val x + b • RoughForm.hodgeStar oM rfl (mextDeriv θ.val) x) =
       ‖a • G x + b • o.hodgeStar hkl (G x)‖ ^ 2 := by
   let := oM.fact_finrank_tangentSpace x
-  have hα := eq_compContinuousLinearMap_alternatingFormEquiv (τ x).toContinuousLinearMap (G x) _
-    (hG x)
+  have hα :=
+    (τ x).toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv (G x) _ (hG x)
   -- The Hodge star commutes with the pullback along the oriented isometry `τ x`.
   have hstar : RoughForm.hodgeStar oM rfl (mextDeriv θ.val) x =
       (alternatingFormEquiv U 2 (o.hodgeStar hkl (G x))).compContinuousLinearMap
