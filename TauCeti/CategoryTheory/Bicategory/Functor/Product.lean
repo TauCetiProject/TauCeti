@@ -42,8 +42,9 @@ def prod (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
   map₂_comp η θ := Prod.ext (F.map₂_comp η.1 θ.1) (G.map₂_comp η.2 θ.2)
   mapId a := Iso.prod (F.mapId a.1) (G.mapId a.2)
   mapComp f g := Iso.prod (F.mapComp f.1 g.1) (G.mapComp f.2 g.2)
-  map₂_whisker_left f {g g'} η := Prod.ext
-    (F.map₂_whisker_left f.1 η.1) (G.map₂_whisker_left f.2 η.2)
+  map₂_whisker_left := by
+    intro a b c f g g' η
+    exact Prod.ext (F.map₂_whisker_left f.1 η.1) (G.map₂_whisker_left f.2 η.2)
   map₂_whisker_right η g := Prod.ext
     (F.map₂_whisker_right η.1 g.1) (G.map₂_whisker_right η.2 g.2)
   map₂_associator f g h := Prod.ext
