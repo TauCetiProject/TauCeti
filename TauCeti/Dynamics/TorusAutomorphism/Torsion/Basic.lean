@@ -13,7 +13,7 @@ import TauCeti.Algebra.AddCircle
 import TauCeti.Algebra.Ring.Commute
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.LinearAlgebra.FreeModule.Int
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Torsion labels of the periodic points of a linear map of a torus
@@ -36,7 +36,10 @@ torus, `T` is the cokernel of `1 - A_*` on `H₁` of the fibre, which is the tor
 closed orbit through `[t]` to the universal cover of the fibre, it closes up after `n` turns at the
 translate of `t` by the integer vector `(Aⁿ - 1) t / p = -v`, so up to sign `τₙ [t]` is the torsion
 part of its homology class relative to the orbit through `0`. That identification of homology
-classes is not proved here; this file records the algebra of the labels.
+classes is `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero`,
+and in the coordinates `H₁(Y_A; ℤ) ≃ T × ℤ` the class of the closed orbit is `(τₙ [t], n)`
+(`TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_torsionPeriodClassHom`); this file
+records the algebra of the labels.
 
 * **Labels are constant along orbits.** The map `x ↦ A x` preserves the points of period `n`, and
   `τₙ (A x) = τₙ x` (`Matrix.torsionLabel_smulVecHom`): the class of `A v` is that of `v`, since

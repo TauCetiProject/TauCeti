@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Cover.Open
 public import Mathlib.AlgebraicGeometry.Gluing
 public import Mathlib.AlgebraicGeometry.Limits
+public import Mathlib.AlgebraicGeometry.Morphisms.Basic
 public import Mathlib.CategoryTheory.EquivalenceRelation
 
 /-!
@@ -90,6 +91,18 @@ theorem exists_openCover_coprod {T A B : Scheme.{u}} (r : T ⟶ A ⨿ B) :
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Scheme.OpenCover
+
+/-- A target-local property holds if it holds on explicit pullback models over a cover. -/
+theorem of_forall_isPullback {X Y : Scheme.{u}} (𝒰 : Y.OpenCover.{v}) {f : X ⟶ Y}
+    (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget P]
+    (h : ∀ i, ∃ (Z : Scheme.{u}) (a : Z ⟶ X) (b : Z ⟶ 𝒰.X i),
+      IsPullback a b f (𝒰.f i) ∧ P b) : P f := by
+  rw [IsZariskiLocalAtTarget.iff_of_openCover (P := P) 𝒰]
+  intro i
+  obtain ⟨Z, a, b, H, hb⟩ := h i
+  simp only [Scheme.Cover.pullbackHom]
+  apply (MorphismProperty.cancel_left_of_respectsIso (P := P) H.isoPullback.hom _).mp
+  exact H.isoPullback_hom_snd.symm ▸ hb
 
 /-- For a jointly monic pair `t, s : R ⟶ U`, the pair `(a, c)` of morphisms `T ⟶ U` lifts to `R`
 as soon as it does on the members of an open cover of `T`. -/

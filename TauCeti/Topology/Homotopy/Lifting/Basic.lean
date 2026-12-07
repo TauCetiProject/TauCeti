@@ -31,7 +31,9 @@ embeddings (`TauCeti.HasHomotopyLiftingProperty.of_isOpenEmbedding`), and a map 
 (`TauCeti.HasHomotopyLiftingProperty.exists_path_lift`), from fibre to fibre
 (`TauCeti.HasHomotopyLiftingProperty.exists_path_lift_fiber`), so that a point of the total space
 over the path component of `b` is joined to the fibre over `b`
-(`TauCeti.HasHomotopyLiftingProperty.exists_joined_of_joined`). By uniqueness of lifts, a covering
+(`TauCeti.HasHomotopyLiftingProperty.exists_joined_of_joined`). Over a base contracted onto a
+point, it has a section through the path component of every point of the fibre over that point
+(`TauCeti.HasHomotopyLiftingProperty.exists_section`). By uniqueness of lifts, a covering
 map also lifts a free homotopy of loops to a free homotopy of loops starting at any loop lifting the
 first loop (`IsCoveringMap.exists_lift_freeHomotopy`).
 
@@ -98,6 +100,21 @@ theorem HasHomotopyLiftingProperty.exists_joined [Nonempty A] [PathConnectedSpac
     (h : HasHomotopyLiftingProperty p A) (b : B) (y : E) : ∃ x : p ⁻¹' {b}, Joined (x : E) y :=
   h.exists_joined_of_joined (PathConnectedSpace.joined _ _)
 
+/-- **Sections over a base contracted onto a point.** Let `p : E → B` have the homotopy lifting
+property with respect to `B` itself, and let `H` be a homotopy from the constant map at `b` to the
+identity of `B` that keeps `b` fixed. Then every point `e` over `b` is joined, inside the fibre over
+`b`, to the value at `b` of a continuous section `s` of `p`: lift `H` starting at the constant map
+at `e`, and take its end. -/
+theorem HasHomotopyLiftingProperty.exists_section (h : HasHomotopyLiftingProperty p B) {b : B}
+    (H : (ContinuousMap.const B b).Homotopy (ContinuousMap.id B)) (hb : ∀ t, H (t, b) = b)
+    {e : E} (he : p e = b) :
+    ∃ s : C(B, E), p ∘ s = id ∧ JoinedIn (p ⁻¹' {b}) e (s b) := by
+  obtain ⟨G, hG, hG₀⟩ := h (.const B e) H.toContinuousMap fun a ↦ (H.apply_zero a).trans he.symm
+  have hpG (t : I) (x : B) : p (G (t, x)) = H (t, x) := congrFun hG (t, x)
+  refine ⟨⟨fun x ↦ G (1, x), by fun_prop⟩, funext fun x ↦ (hpG 1 x).trans (H.apply_one x),
+    ⟨⟨fun t ↦ G (t, b), by fun_prop⟩, hG₀ b, rfl⟩, fun t ↦ ?_⟩
+  exact (hpG t b).trans (hb t)
+
 /-- A map with the homotopy lifting property with respect to a nonempty space, from a nonempty
 space onto a path-connected space, is surjective. -/
 theorem HasHomotopyLiftingProperty.surjective [Nonempty A] [Nonempty E] [PathConnectedSpace B]
@@ -134,7 +151,7 @@ theorem HasHomotopyLiftingProperty.prodMap {E' : Type*} {B' : Type*} [Topologica
 /-- A homeomorphism has the homotopy lifting property with respect to every space. -/
 theorem _root_.Homeomorph.hasHomotopyLiftingProperty (e : E ≃ₜ B) (A : Type w)
     [TopologicalSpace A] : HasHomotopyLiftingProperty e A :=
-  fun f H hH ↦ ⟨(e.symm : C(B, E)).comp H, funext fun x ↦ by simp, fun a ↦ by simp [hH a]⟩
+  fun f H hH ↦ ⟨e.symm.toContinuousMap.comp H, funext fun x ↦ by simp, fun a ↦ by simp [hH a]⟩
 
 /-- The homotopy lifting property is closed under composition. -/
 theorem HasHomotopyLiftingProperty.comp {C : Type*} [TopologicalSpace C] {q : B → C}
@@ -216,7 +233,7 @@ theorem HasHomotopyLiftingProperty.of_homeomorph (h : HasHomotopyLiftingProperty
   intro f H hH
   let φ : C(I × A, I × A') := ⟨fun x ↦ (x.1, e x.2), by fun_prop⟩
   let ψ : C(I × A', I × A) := ⟨fun x ↦ (x.1, e.symm x.2), by fun_prop⟩
-  obtain ⟨G, hG, hG₀⟩ := h (f.comp e.symm) (H.comp ψ) fun y ↦ hH (e.symm y)
+  obtain ⟨G, hG, hG₀⟩ := h (f.comp e.symm.toContinuousMap) (H.comp ψ) fun y ↦ hH (e.symm y)
   refine ⟨G.comp φ, funext fun x ↦ ?_, fun x ↦ by simpa [φ] using hG₀ (e x)⟩
   simpa [φ, ψ] using congrFun hG (φ x)
 

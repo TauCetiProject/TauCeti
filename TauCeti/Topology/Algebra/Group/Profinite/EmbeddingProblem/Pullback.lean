@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-import TauCeti.Topology.Algebra.Group.Generation
+import TauCeti.Topology.Algebra.Group.Generation.Basic
 
 public import TauCeti.GroupTheory.GroupExtension.Of.Surjective
+public import TauCeti.GroupTheory.GroupExtension.Pullback
 public import TauCeti.Topology.Algebra.Group.Profinite.EmbeddingProblem.Basic
 public import TauCeti.Topology.Algebra.GroupExtension.Profinite
 
@@ -34,71 +35,38 @@ universe u v w
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (P : FiniteEmbeddingProblem.{u, v, w} G)
 
-/-- The subgroup of compatible pairs in an embedding problem. -/
+/-- The subgroup of compatible pairs in an embedding problem: the fibre product of `π` and `α`,
+`GroupExtension.pullbackSubgroup` for the extension `GroupExtension.ofSurjective P.α_surjective`. -/
 def pullback : Subgroup (G × P.E) :=
-  (P.π.comp (MonoidHom.fst G P.E)).eqLocus (P.α.comp (MonoidHom.snd G P.E))
+  (GroupExtension.ofSurjective P.α_surjective).pullbackSubgroup P.π
 
 @[simp]
-theorem mem_pullback (x : G × P.E) : x ∈ P.pullback ↔ P.π x.1 = P.α x.2 :=
-  Iff.rfl
+theorem mem_pullback (x : G × P.E) : x ∈ P.pullback ↔ P.π x.1 = P.α x.2 := by
+  rw [pullback, GroupExtension.mem_pullbackSubgroup, GroupExtension.ofSurjective_rightHom]
 
-/-- The projection of the pullback extension to its base. -/
-def pullbackFst : P.pullback →* G :=
-  (MonoidHom.fst G P.E).domRestrict P.pullback
-
-/-- The map from the pullback to the finite group of the embedding problem. -/
-def pullbackSnd : P.pullback →* P.E :=
-  (MonoidHom.snd G P.E).domRestrict P.pullback
-
-@[simp]
-theorem pullbackFst_apply (x : P.pullback) : P.pullbackFst x = x.val.1 :=
-  (rfl)
-
-@[simp]
-theorem pullbackSnd_apply (x : P.pullback) : P.pullbackSnd x = x.val.2 :=
-  (rfl)
-
-/-- Surjectivity of `α` makes the pullback projection surjective. -/
-theorem pullbackFst_surjective : Function.Surjective P.pullbackFst := by
-  intro g
-  obtain ⟨e, he⟩ := P.α_surjective (P.π g)
-  exact ⟨⟨(g, e), he.symm⟩, rfl⟩
-
-/-- The kernel of the pullback projection is the original kernel, by `e ↦ (1, e)`. -/
-def kernelEquivPullbackKer : P.α.ker ≃* P.pullbackFst.ker where
-  toFun n := ⟨⟨(1, n), by simpa using n.property.symm⟩, rfl⟩
-  invFun x := ⟨x.val.val.2, by
-    have hx : x.val.val.1 = 1 := (P.pullbackFst_apply x.val).symm.trans
-        (MonoidHom.mem_ker.mp x.property)
-    rw [MonoidHom.mem_ker, ← (P.mem_pullback _).mp x.val.property, hx, map_one]⟩
-  left_inv _ := rfl
-  right_inv x := Subtype.ext (Subtype.ext (Prod.ext x.property.symm rfl))
-  map_mul' _ _ := by
-    apply Subtype.ext
-    apply Subtype.ext
-    exact Prod.ext (one_mul _).symm rfl
-
-/-- The abstract extension of `G` by `ker α` obtained by pullback along `π`. -/
+/-- The abstract extension of `G` by `ker α` obtained by pullback along `π`: the pullback
+`GroupExtension.pullback` of `GroupExtension.ofSurjective P.α_surjective` along `π`. -/
 def pullbackGroupExtension : GroupExtension P.α.ker P.pullback G :=
-  GroupExtension.ofMulEquivKer P.pullbackFst_surjective P.kernelEquivPullbackKer
+  (GroupExtension.ofSurjective P.α_surjective).pullback P.π
 
 @[simp]
-theorem pullbackGroupExtension_rightHom :
-    P.pullbackGroupExtension.rightHom = P.pullbackFst :=
-  GroupExtension.ofMulEquivKer_rightHom _ _
+theorem pullbackGroupExtension_rightHom_apply (x : P.pullback) :
+    P.pullbackGroupExtension.rightHom x = x.val.1 :=
+  GroupExtension.pullback_rightHom_apply _ _ x
 
 @[simp]
 theorem pullbackGroupExtension_inl (n : P.α.ker) :
-    (P.pullbackGroupExtension.inl n : G × P.E) = ((1 : G), (n : P.E)) := by
-  rw [pullbackGroupExtension, GroupExtension.ofMulEquivKer_inl]
-  rfl
+    (P.pullbackGroupExtension.inl n : G × P.E) = ((1 : G), (n : P.E)) :=
+  (GroupExtension.coe_pullback_inl (GroupExtension.ofSurjective P.α_surjective) P.π n).trans <| by
+    rw [GroupExtension.ofSurjective_inl, Subgroup.coe_subtype]
 
 /-- Conjugation in the pullback acts on its kernel through the second coordinate. -/
 theorem coe_pullbackGroupExtension_conjAct (x : P.pullback) (n : P.α.ker) :
     (P.pullbackGroupExtension.conjAct x n : P.E) = x.val.2 * n * x.val.2⁻¹ := by
-  have h := congrArg P.pullbackSnd
+  have h := congrArg (fun y : P.pullback ↦ (y : G × P.E).2)
     (P.pullbackGroupExtension.inl_conjAct_comm (e := x) (n := n))
-  simpa only [map_mul, map_inv, pullbackSnd_apply, pullbackGroupExtension_inl] using h
+  simpa only [Subgroup.coe_mul, Subgroup.coe_inv, Prod.snd_mul, Prod.snd_inv,
+    pullbackGroupExtension_inl] using h
 
 /-- The quotient map of an embedding problem is continuous for any topology on `Q`. -/
 theorem continuous_π [TopologicalSpace P.Q] : Continuous P.π :=
@@ -108,11 +76,10 @@ section Topology
 
 variable [TopologicalSpace P.E]
 
-theorem continuous_pullbackFst : Continuous P.pullbackFst :=
-  continuous_fst.comp continuous_subtypeVal
-
-theorem continuous_pullbackSnd : Continuous P.pullbackSnd :=
-  continuous_snd.comp continuous_subtypeVal
+theorem continuous_pullbackGroupExtension_rightHom :
+    Continuous P.pullbackGroupExtension.rightHom :=
+  (continuous_fst.comp continuous_subtypeVal).congr fun x ↦
+    (P.pullbackGroupExtension_rightHom_apply x).symm
 
 theorem continuous_pullbackGroupExtension_inl : Continuous P.pullbackGroupExtension.inl := by
   apply continuous_induced_rng.mpr
@@ -134,33 +101,28 @@ solution. The solution is not required to be surjective. -/
 theorem exists_splitting_iff_hasSolution :
     (∃ s : P.pullbackGroupExtension.Splitting, Continuous ⇑s) ↔
       ∃ β : G →* P.E, P.IsSolution β := by
+  -- Splittings of the pullback are the lifts of `π` through `α`
+  -- (`GroupExtension.pullbackSplittingEquiv`); continuity matches on both sides.
+  let e := (GroupExtension.ofSurjective P.α_surjective).pullbackSplittingEquiv P.π
   constructor
   · rintro ⟨s, hs⟩
-    refine ⟨P.pullbackSnd.comp (s : G →* P.pullback), (P.isSolution_iff_continuous _).mpr
-      ⟨P.continuous_pullbackSnd.comp hs, ?_⟩⟩
-    ext g
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass, pullbackSnd_apply,
-      ← (P.mem_pullback _).mp (s g).property]
-    congr 1
-    simpa using s.rightHom_splitting g
+    refine ⟨e s, (P.isSolution_iff_continuous _).2 ⟨?_, ?_⟩⟩
+    · exact (continuous_snd.comp (continuous_subtypeVal.comp hs)).congr fun g ↦
+        (GroupExtension.coe_pullbackSplittingEquiv_apply _ _ s g).symm
+    · simpa only [GroupExtension.ofSurjective_rightHom] using (e s).property
   · rintro ⟨β, hβ⟩
-    let s : P.pullbackGroupExtension.Splitting :=
-      { toFun := fun g ↦ ⟨(g, β g), (DFunLike.congr_fun hβ.comp_eq g).symm⟩
-        map_one' := by
-          apply Subtype.ext
-          exact Prod.ext rfl (map_one β)
-        map_mul' := fun g h ↦ by
-          apply Subtype.ext
-          exact Prod.ext rfl (map_mul β g h)
-        rightInverse_rightHom := fun g ↦ by simp }
-    exact ⟨s, (continuous_id.prodMk
-      ((P.isSolution_iff_continuous β).mp hβ).1).subtype_mk _⟩
+    obtain ⟨hβc, hβπ⟩ := (P.isSolution_iff_continuous β).1 hβ
+    refine ⟨e.symm ⟨β, by rwa [GroupExtension.ofSurjective_rightHom]⟩, ?_⟩
+    refine continuous_induced_rng.2 ((continuous_id.prodMk hβc).congr fun g ↦ ?_)
+    rw [Function.comp_apply, id_eq]
+    exact (GroupExtension.coe_pullbackSplittingEquiv_symm_apply _ P.π ⟨β, _⟩ g).symm
 
 variable [TopologicalSpace P.Q] [DiscreteTopology P.Q]
 
 /-- The compatible-pair subgroup is closed in `G × E`. -/
-theorem isClosed_pullback : IsClosed (P.pullback : Set (G × P.E)) :=
-  isClosed_eq (P.continuous_π.comp continuous_fst)
+theorem isClosed_pullback : IsClosed (P.pullback : Set (G × P.E)) := by
+  rw [show (P.pullback : Set (G × P.E)) = {x | P.π x.1 = P.α x.2} from Set.ext P.mem_pullback]
+  exact isClosed_eq (P.continuous_π.comp continuous_fst)
     ((continuous_of_discreteTopology : Continuous P.α).comp continuous_snd)
 
 /-- Over a compact base the pullback group is compact. -/
@@ -224,7 +186,7 @@ theorem pullbackGroupExtension_inducesAction :
   have hg : P.α (σ g).val.2 = P.π g := by
     rw [← (P.mem_pullback _).mp (σ g).property]
     congr 1
-    simpa using σ.rightHom_section g
+    exact (P.pullbackGroupExtension_rightHom_apply _).symm.trans (σ.rightHom_section g)
   rw [← hg, coe_kernelConj]
 
 variable [TopologicalSpace P.E] [DiscreteTopology P.E]
@@ -256,7 +218,7 @@ noncomputable abbrev pullbackExtension :
     { E := P.pullback
       toGroupExtension := P.pullbackGroupExtension
       continuous_inl := P.continuous_pullbackGroupExtension_inl
-      continuous_rightHom := by simpa using P.continuous_pullbackFst
+      continuous_rightHom := P.continuous_pullbackGroupExtension_rightHom
       inducesAction := P.pullbackGroupExtension_inducesAction hcomm }
 
 end Abelian

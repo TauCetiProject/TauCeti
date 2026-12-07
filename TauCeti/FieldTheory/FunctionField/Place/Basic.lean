@@ -40,6 +40,10 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
 * `TauCeti.Place.residueFieldEquivValuationSubring`: `F_P` is the residue field of the valuation
   subring of `v_P`, where constructions for a general valuation take values.
 * `TauCeti.Place.degree`: the degree `deg P = [F_P : k]` of a place.
+* `TauCeti.Place.IsRational`: degree one, characterized by a `k`-algebra equivalence
+  `F_P ≃ₐ[k] k` in `TauCeti.Place.isRational_iff_residueFieldEquiv`.
+* `TauCeti.Place.eval`: evaluation of regular functions by reduction into `F_P`,
+  using the scalar tower `k → 𝒪_P → F_P`.
 * `TauCeti.Place.ordAddMonoidHom`: `ord_P` bundled as an additive homomorphism on `Additive Fˣ`.
   Restricting to units is what makes it additive, since `ord_P 0 = 0` is a junk value.
 * `TauCeti.Place.ord_mul_eq_zero`, `ord_inv_eq_zero` and `ord_div_eq_zero`:
@@ -54,7 +58,10 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   `TauCeti.Place.exists_eq_zpow_mul_unit` writing every nonzero `f : F` as `t ^ (ord_P f)` times
   a unit of `𝒪_P`.
 * `TauCeti.Place.ord_add_eq_min_of_ord_ne`: the strict triangle inequality (Stichtenoth,
-  Lemma 1.1.11).
+  Lemma 1.1.11), together with the finite-sum estimates
+  `TauCeti.Place.sum_ne_zero_of_forall_ord_lt`, `TauCeti.Place.ord_sum_eq_of_forall_lt`,
+  `TauCeti.Place.sum_ne_zero_of_ord_eq_mul_add_natCast`, and
+  `TauCeti.Place.ord_sum_le_of_ord_eq_mul_add_natCast`.
 * `TauCeti.Place.valuation_eq_one_of_isAlgebraic`: every nonzero element that is algebraic over
   `k` is a unit of `𝒪_P`; equivalently, an element of nonzero order is transcendental over `k`
   (`TauCeti.Place.transcendental_of_ord_ne_zero`). In particular the constant field
@@ -66,6 +73,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   (Stichtenoth, Theorem 1.1.13), and `TauCeti.Place.eq_of_integers_le`: the valuation ring of a
   place is a maximal proper subring of `F`, so a place whose valuation ring contains that of
   another place is that place (Stichtenoth, Theorem 1.1.13(d)).
+* `TauCeti.Place.isCoatom_integers_toSubring`: the valuation ring of a place is maximal among
+  proper subrings by `ValuationSubring.isCoatom_toSubring`.
 * `TauCeti.Place.mem_integers_of_isIntegral`: the valuation ring of a place is integrally closed
   in `F`.
 * `TauCeti.Place.isTrivialOn_iff_integers_comap_eq_top`: a place is trivial on a subfield `R`
@@ -296,6 +305,24 @@ theorem ord_sum_eq_of_forall_lt {ι : Type*} {s : Finset ι} {f : ι → F} {j :
     P.ord (∑ i ∈ s, f i) = P.ord (f j) :=
   Valuation.ord_sum_eq_of_forall_lt P.valuation hj
     (P.valuation.ne_zero_iff.mpr hfj) fun i hi hij _ ↦ hlt i hi hij
+
+/-- **A sum with a nonzero term whose nonzero terms have orders congruent to their indices modulo
+`e` is nonzero**: if `A j₁ ≠ 0` and each nonzero `A j` satisfies `P.ord (A j) = e * m + j` for
+some `m : ℤ`, then the nonzero terms have pairwise distinct orders and cannot cancel. -/
+theorem sum_ne_zero_of_ord_eq_mul_add_natCast {e : ℕ} (A : Fin e → F)
+    (hAord : ∀ j, A j ≠ 0 → ∃ m : ℤ, P.ord (A j) = (e : ℤ) * m + (j : ℕ))
+    {j₁ : Fin e} (hj₁ : A j₁ ≠ 0) : ∑ j, A j ≠ 0 :=
+  P.valuation.ne_zero_iff.mp <| Valuation.map_sum_ne_zero_of_ord_eq_mul_add_natCast P.valuation A
+    (fun j hj ↦ hAord j (P.valuation.ne_zero_iff.mp hj)) (P.valuation.ne_zero_iff.mpr hj₁)
+
+/-- **Upper bound on the order of a sum whose nonzero terms have orders congruent to their indices
+modulo `e`**: if `A j₁ ≠ 0` and each nonzero `A j` satisfies `P.ord (A j) = e * m + j` for some
+`m : ℤ`, then `P.ord (∑ j, A j) ≤ P.ord (A j₁)`. -/
+theorem ord_sum_le_of_ord_eq_mul_add_natCast {e : ℕ} (A : Fin e → F)
+    (hAord : ∀ j, A j ≠ 0 → ∃ m : ℤ, P.ord (A j) = (e : ℤ) * m + (j : ℕ))
+    {j₁ : Fin e} (hj₁ : A j₁ ≠ 0) : P.ord (∑ j, A j) ≤ P.ord (A j₁) :=
+  Valuation.ord_sum_le_of_ord_eq_mul_add_natCast P.valuation A
+    (fun j hj ↦ hAord j (P.valuation.ne_zero_iff.mp hj)) (P.valuation.ne_zero_iff.mpr hj₁)
 
 /-- **Functions of pairwise distinct orders are linearly independent over the constants**: a
 family of nonzero functions whose orders at `P` are pairwise distinct is `k`-linearly independent,
@@ -533,6 +560,11 @@ the other case. -/
 theorem eq_of_integers_le {P Q : Place k F} (h : P.integers ≤ Q.integers) : P = Q :=
   integers_injective (P.integers.eq_of_le_of_ne_top h Q.integers_ne_top)
 
+/-- The valuation ring of a place is a maximal proper subring of the ambient field:
+any strict overring of `P.integers.toSubring` is all of `F` (Stichtenoth, Theorem 1.1.13(d)). -/
+theorem isCoatom_integers_toSubring (P : Place k F) : IsCoatom P.integers.toSubring :=
+  P.integers.isCoatom_toSubring P.integers_ne_top
+
 /-- The valuation ring of a place is integrally closed in `F`: an element of `F` integral over a
 `k`-algebra whose image lies in `𝒪_P` lies in `𝒪_P`. -/
 theorem mem_integers_of_isIntegral {R : Type*} [CommRing R] [Algebra R F]
@@ -603,7 +635,7 @@ theorem isScalarTower_integers_extension {R F' : Type*} [CommRing R] [Field F']
   IsScalarTower.to₁₂₄ R P.integers F F'
 
 /-- The residue field `F_P = 𝒪_P / 𝔪_P` of a place (Stichtenoth, Definition 1.1.14). The
-evaluation map `f ↦ f(P)` is `IsLocalRing.residue P.integers`. -/
+evaluation map `f ↦ f(P)` is `Place.eval P`. -/
 noncomputable abbrev ResidueField : Type v := IsLocalRing.ResidueField P.integers
 
 /-- The residue field of a place is the residue field of the valuation subring of its valuation.
@@ -632,6 +664,16 @@ theorem algebraMap_residueField {R : Type*} [CommSemiring R] [Algebra R P.intege
     algebraMap R P.ResidueField r =
       IsLocalRing.residue P.integers (algebraMap R P.integers r) := by
   rw [IsScalarTower.algebraMap_apply R P.integers _, IsLocalRing.ResidueField.algebraMap_eq]
+
+/-- Evaluation `f ↦ f(P)` on the valuation ring of `P` is reduction to the residue field,
+as a `k`-algebra homomorphism (Stichtenoth, Definition 1.1.14). -/
+noncomputable def eval : P.integers →ₐ[k] P.ResidueField :=
+  IsScalarTower.toAlgHom k P.integers P.ResidueField
+
+/-- Evaluating `f` at `P` gives its residue modulo the maximal ideal of the valuation ring. -/
+@[simp]
+theorem eval_apply (f : P.integers) : P.eval f = IsLocalRing.residue P.integers f := by
+  rw [eval, IsScalarTower.toAlgHom_apply, IsLocalRing.ResidueField.algebraMap_eq]
 
 /-- Evaluation at a place vanishes exactly on elements of positive valuation. -/
 theorem residue_eq_zero_iff_valuation_lt_one {f : P.integers} :
@@ -711,8 +753,7 @@ theorem degree_eq_one_iff_forall_exists_valuation_sub_lt_one :
         IsLocalRing.residue P.integers a = algebraMap k P.ResidueField c := by
     intro a c
     rw [← hsub a c, ← P.residue_eq_zero_iff_valuation_lt_one, _root_.map_sub, sub_eq_zero]
-    rw [IsScalarTower.algebraMap_apply k P.integers P.ResidueField,
-      IsLocalRing.ResidueField.algebraMap_eq]
+    rw [P.algebraMap_residueField]
   rw [degree_eq_one_iff_algebraMap_surjective]
   constructor
   · intro h f hf
@@ -734,6 +775,23 @@ noncomputable def residueFieldEquivOfDegreeEqOne (h : P.degree = 1) : k ≃ₐ[k
 theorem residueFieldEquivOfDegreeEqOne_apply (h : P.degree = 1) (c : k) :
     residueFieldEquivOfDegreeEqOne P h c = algebraMap k P.ResidueField c :=
   AlgEquiv.ofBijective_apply _ _ _
+
+/-- A place `P` is rational if its degree is one (Stichtenoth, Definition 1.1.14). -/
+def IsRational : Prop := P.degree = 1
+
+/-- Rationality of a place is equivalent to its degree being one. -/
+theorem isRational_iff_degree_eq_one : P.IsRational ↔ P.degree = 1 := Iff.rfl
+
+/-- A place `P` is rational exactly when its residue field is isomorphic to `k`
+as a `k`-algebra (Stichtenoth, Remark 1.1.17). The canonical equivalence is the inverse
+of `Place.residueFieldEquivOfDegreeEqOne`. -/
+theorem isRational_iff_residueFieldEquiv : P.IsRational ↔ Nonempty (P.ResidueField ≃ₐ[k] k) := by
+  constructor
+  · intro h
+    exact ⟨(P.residueFieldEquivOfDegreeEqOne (P.isRational_iff_degree_eq_one.mp h)).symm⟩
+  · rintro ⟨e⟩
+    exact P.isRational_iff_degree_eq_one.mpr <|
+      P.degree_eq_finrank.trans (e.toLinearEquiv.finrank_eq.trans (Module.finrank_self k))
 
 /-- If the residue field of a place is algebraic over an algebraically closed field of constants,
 then the place is rational (Stichtenoth, Remark 1.1.17). -/

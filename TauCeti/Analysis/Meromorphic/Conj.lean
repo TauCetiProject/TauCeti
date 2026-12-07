@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Meromorphic.Divisor
 public import Mathlib.Analysis.Meromorphic.NormalForm
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Complex.RealDeriv
 import TauCeti.Analysis.Meromorphic.NormalForm
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
@@ -20,13 +21,16 @@ import TauCeti.Topology.ContinuousOn.PuncturedNhds
 For `f : ℂ → ℂ`, the reflected function `conj ∘ f ∘ conj` is again holomorphic, meromorphic, and
 has the same order, at the reflected point. Mathlib records the differentiable case as
 `DifferentiableAt.conj_conj`; this file supplies the analytic and meromorphic versions together
-with the invariance of `meromorphicOrderAt` and `MeromorphicOn.divisor`.
+with the invariance of `meromorphicOrderAt` and `MeromorphicOn.divisor`. Complex conjugation
+itself is nowhere meromorphic.
 
 These are the statements needed to transport the analytic properties of a completed L-function and
 its continued L-function to its dual, whose completed function is the reflection of the original
 one.
 
 ## Main results
+
+* `TauCeti.not_meromorphicAt_conj`: complex conjugation is nowhere meromorphic.
 
 * `AnalyticAt.conj_conj`, `TauCeti.analyticAt_conj_conj_iff`: reflection preserves analyticity.
 * `MeromorphicAt.conj_conj`, `TauCeti.meromorphicAt_conj_conj_iff`, `Meromorphic.conj_conj`,
@@ -45,6 +49,13 @@ one.
 public section
 
 open ComplexConjugate Filter Topology
+
+/-- Complex conjugation is nowhere meromorphic. -/
+theorem TauCeti.not_meromorphicAt_conj (s : ℂ) : ¬ MeromorphicAt (fun z : ℂ ↦ conj z) s := by
+  intro hm
+  obtain ⟨z, hz⟩ : ∃ z : ℂ, AnalyticAt ℂ (fun w : ℂ ↦ conj w) z :=
+    hm.eventually_analyticAt.exists
+  exact Complex.not_differentiableAt_conj z hz.differentiableAt
 
 variable {f : ℂ → ℂ} {x : ℂ}
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.NumberTheory.NumberField.ResidueDegree
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.RingTheory.RamificationInertia.Basic
+import TauCeti.NumberTheory.NumberField.Ideal.LogNorm
 
 /-!
 # Ramification-weighted logarithmic prime sums
@@ -17,6 +18,8 @@ Above a rational prime `p`, the local weights `e(v/p) log(N v) / [K : ℚ]` add 
 Thus a finite sum of local gains that depend only on the prime below the place can be computed
 as a sum over rational primes, even when the heights or colengths defining the gains come from
 an auxiliary number field. No Galois assumption on that field is needed.
+Without the ramification factor, the degree-normalized sum over a finite set of places is bounded
+by the log mass of the distinct rational primes below that set.
 
 ## References
 
@@ -122,5 +125,31 @@ theorem finsum_ramificationIdx_mul_log_absNorm_div_finrank_mul_comp_rationalPrim
       · exact congrArg (· * g p) <|
           finsum_ramificationIdx_mul_log_absNorm_div_finrank_eq_log (K := K) (hS p hp)
       · exact hfinite p hp
+
+/-- The sum of log norms of prime ideals in `S` is bounded by the field degree times the
+logarithmic sum over the distinct rational primes below `S`. This counts a rational prime
+only once even when several members of `S` lie above it. -/
+theorem sum_log_absNorm_le_finrank_mul_sum_log_rationalPrimeBelow
+    (S : Finset (HeightOneSpectrum (𝓞 K))) :
+    ∑ v ∈ S, Real.log v.asIdeal.absNorm ≤
+      (Module.finrank ℚ K : ℝ) * ∑ p ∈ S.image rationalPrimeBelow, Real.log p := by
+  let P := S.image rationalPrimeBelow
+  let n := ∏ p ∈ P, p
+  have hp (p : ℕ) (h : p ∈ P) : p.Prime := by
+    obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp h
+    exact prime_rationalPrimeBelow v
+  have hn : n ≠ 0 := Finset.prod_ne_zero_iff.mpr fun p h ↦ (hp p h).ne_zero
+  have hspan : Ideal.span {(n : 𝓞 K)} ≠ ⊥ :=
+    Ideal.span_singleton_eq_bot.not.mpr (Nat.cast_ne_zero.mpr hn)
+  calc
+    _ ≤ Real.log (Ideal.span {(n : 𝓞 K)}).absNorm :=
+      sum_log_absNorm_le_log_absNorm hspan S fun v hv ↦
+        (v.asIdeal_dvd_span_natCast_iff n).mpr
+          (Finset.dvd_prod_of_mem id (Finset.mem_image_of_mem _ hv))
+    _ = _ := by
+      rw [Ideal.absNorm_span_natCast, RingOfIntegers.rank, Nat.cast_pow, Real.log_pow]
+      have hnlog : Real.log n = ∑ p ∈ P, Real.log p := by
+        rw [Nat.cast_prod, Real.log_prod fun p h ↦ Nat.cast_ne_zero.mpr (hp p h).ne_zero]
+      rw [hnlog, mul_comm]
 
 end TauCeti

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.KnotTheory.Grid.Unblocked
 public import TauCeti.KnotTheory.Grid.Commutation.Move
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 import TauCeti.KnotTheory.Grid.Rectangle.Swap
 
 /-!

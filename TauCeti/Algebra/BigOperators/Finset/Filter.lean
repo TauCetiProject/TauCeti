@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Filtered products
@@ -41,6 +42,8 @@ level `m ≥ 1`.
   gated by `p` over `s` raises it to (or scales it by) `#{i ∈ s | p i}`.
 * `Finset.prod_ite_eq_pow_card_mul`, `Finset.sum_ite_eq_card_nsmul_add`: a two-valued product or
   sum counts a baseline at every index and a correction at the indices satisfying the predicate.
+* `Finset.prod_subtype_le_eq_mul_lt`, `Finset.sum_subtype_le_eq_add_lt`: for an injective ranking,
+  the product or sum over `{j // o j ≤ o k}` splits off the `k`-th factor from `{j // o j < o k}`.
 -/
 
 public section
@@ -168,5 +171,19 @@ theorem prod_prod_filter_eq_prod_pow_card {ι κ M : Type*} [CommMonoid M] (s : 
   simpa only [bipartiteAbove, bipartiteBelow, prod_const] using
     prod_prod_bipartiteAbove_eq_prod_prod_bipartiteBelow (s := s) (t := t)
       (r := fun k i ↦ p i k) fun _ i ↦ f i
+
+/-- For an injective ranking `o : ι → α` into a linear order, the product over the closed initial
+segment `{j // o j ≤ o k}` equals `f k` times the product over the strict initial segment
+`{j // o j < o k}`. -/
+@[to_additive /-- For an injective ranking `o : ι → α` into a linear order, the sum over the closed
+initial segment `{j // o j ≤ o k}` equals `f k` plus the sum over the strict initial segment
+`{j // o j < o k}`. -/]
+theorem prod_subtype_le_eq_mul_lt {ι α M : Type*} [Fintype ι] [LinearOrder α] [CommMonoid M]
+    {o : ι → α} (ho : Function.Injective o) (f : ι → M) (k : ι) :
+    (∏ j : {j // o j ≤ o k}, f j) = f k * ∏ j : {j // o j < o k}, f j := by
+  classical
+  rw [← prod_subtype (univ.filter fun j ↦ o j ≤ o k) (fun _ ↦ mem_filter_univ _) f,
+      ← prod_subtype (univ.filter fun j ↦ o j < o k) (fun _ ↦ mem_filter_univ _) f,
+      filter_le_eq_insert_filter_lt ho k, prod_insert (by simp)]
 
 end Finset

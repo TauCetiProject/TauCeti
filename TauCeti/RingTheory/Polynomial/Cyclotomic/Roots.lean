@@ -7,22 +7,33 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
+
 /-!
 # Roots of cyclotomic and related polynomials at primitive roots of unity
 
 A primitive `e`-th root of unity in a domain is a root of the cyclotomic polynomial `Φ_e` over any
 ring, once its coefficients are mapped into the domain along a ring homomorphism. In an integral
 domain containing a suitable primitive root of unity, this file also records the root multisets of
-`∑ k ∈ Finset.range (n + 1), X ^ k`, `X ^ n + 1`, and `(X ^ (n - 1) + 1) * (X + 1)`.
+`∑ k ∈ Finset.range (n + 1), X ^ k`, `X ^ n + 1`, and `(X ^ (n - 1) + 1) * (X + 1)`. In any integral
+domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ Finset.range n, X ^ k`.
 
 ## Main results
 
 * `IsPrimitiveRoot.eval₂_cyclotomic`: a primitive `e`-th root of unity in a domain is a root of
   `cyclotomic e S` along any ring homomorphism `S →+* R`.
+* `Polynomial.nthRoots_one_eq_cons_roots_sum_range_X_pow`: the `n`-th roots of unity are `1`
+  together with the roots of `∑ k < n, X ^ k`, over any integral domain.
 * `Polynomial.roots_sum_range_X_pow`, `Polynomial.roots_X_pow_add_one`, and
   `Polynomial.roots_X_pow_add_one_mul_X_add_one`: root multisets of `∑ k < n + 1, X ^ k`,
   `X ^ n + 1`, and `(X ^ (n - 1) + 1) * (X + 1)` over any integral domain with a primitive root of
   unity.
+* `Polynomial.isRoot_prod_cyclotomic_pow_iff`: a primitive `p ^ k`-th root of unity is a root of
+  `∏_{j ∈ s} Φ_{p ^ j}` exactly when `k ∈ s`.
+* `Polynomial.isUnit_sub_one_iff_of_isRoot_cyclotomic`: for a prime `p` and a root `z` of
+  `Φ_{p ^ (k + 1)}` in any commutative ring, `z - 1` is a unit exactly when `p` is, since `z - 1`
+  divides `p` and `p` divides `(z - 1) ^ p ^ (k + 1)`.
 -/
 
 public section
@@ -43,6 +54,16 @@ end IsPrimitiveRoot
 
 namespace Polynomial
 
+/-- In an integral domain `K`, the `n`-th roots of unity (`n ≠ 0`) are `1` together with the roots
+of `∑ k ∈ Finset.range n, X ^ k`, since that sum times `X - 1` is `X ^ n - 1`. -/
+theorem nthRoots_one_eq_cons_roots_sum_range_X_pow {K : Type*} [CommRing K] [IsDomain K] {n : ℕ}
+    (hn : n ≠ 0) :
+    nthRoots n (1 : K) = 1 ::ₘ (∑ k ∈ Finset.range n, (X : K[X]) ^ k).roots := by
+  have hp : (∑ k ∈ Finset.range n, (X : K[X]) ^ k) * (X - C 1) = X ^ n - C 1 := by
+    simpa only [C_1] using geom_sum_mul (X : K[X]) n
+  rw [nthRoots, ← hp, roots_mul (hp ▸ X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hn) 1),
+    roots_X_sub_C, add_comm, Multiset.singleton_add]
+
 /-- In an integral domain `K` with a primitive `(n + 1)`-th root of unity `ζ`, the root multiset of
 `∑ k ∈ Finset.range (n + 1), X ^ k` consists of `ζ ^ 1, ζ ^ 2, …, ζ ^ n`, each with multiplicity
 one. -/
@@ -50,15 +71,13 @@ theorem roots_sum_range_X_pow {K : Type*} [CommRing K] [IsDomain K] {ζ : K} {n 
     (hζ : IsPrimitiveRoot ζ (n + 1)) :
     (∑ k ∈ Finset.range (n + 1), (X : K[X]) ^ k).roots =
       Multiset.ofList ((List.range n).map fun k => ζ ^ (k + 1)) := by
-  have hp : (∑ k ∈ Finset.range (n + 1), (X : K[X]) ^ k) * (X - C 1) = X ^ (n + 1) - C 1 := by
-    simpa only [C_1] using geom_sum_mul (X : K[X]) (n + 1)
-  have hroots : (∑ k ∈ Finset.range (n + 1), (X : K[X]) ^ k).roots + {1} =
+  have hroots : 1 ::ₘ (∑ k ∈ Finset.range (n + 1), (X : K[X]) ^ k).roots =
       (Multiset.range (n + 1)).map fun k => ζ ^ k * 1 := by
-    rw [← roots_X_sub_C, ← roots_mul (hp ▸ X_pow_sub_C_ne_zero (Nat.succ_pos n) 1), hp,
-      ← nthRoots, hζ.nthRoots_eq (one_pow (n + 1))]
+    rw [← nthRoots_one_eq_cons_roots_sum_range_X_pow n.succ_ne_zero,
+      hζ.nthRoots_eq (one_pow (n + 1))]
   rw [← Multiset.coe_range, List.range_succ_eq_map, Multiset.map_coe, List.map_cons, List.map_map,
-    pow_zero, one_mul, ← Multiset.cons_coe, ← Multiset.singleton_add, add_comm] at hroots
-  exact (add_left_cancel hroots).trans
+    pow_zero, one_mul, ← Multiset.cons_coe] at hroots
+  exact (Multiset.cons_inj_right 1).1 hroots |>.trans
     (congrArg Multiset.ofList (List.map_congr_left fun k _ => mul_one _))
 
 /-- In an integral domain `K` with a primitive `(2 * n)`-th root of unity `ζ`, the root multiset
@@ -93,5 +112,53 @@ theorem roots_X_pow_add_one_mul_X_add_one {K : Type*} [CommRing K] [IsDomain K] 
   rw [roots_mul (mul_ne_zero hp1 hp2), roots_X_pow_add_one hζ, hx1, List.map_append,
     List.map_map, List.map_singleton]
   rfl
+
+/-- For `p ≠ 1` and a domain in which `p` is nonzero, a primitive `p ^ k`-th root of unity is a
+root of `∏_{j ∈ s} Φ_{p ^ j}` exactly when `k ∈ s`. -/
+theorem isRoot_prod_cyclotomic_pow_iff {R : Type*} [CommRing R] [IsDomain R] (p : ℕ)
+    [NeZero (p : R)] {ζ : R} {k : ℕ} (hp : p ≠ 1) (hζ : IsPrimitiveRoot ζ (p ^ k))
+    (s : Finset ℕ) : (∏ j ∈ s, cyclotomic (p ^ j) R).IsRoot ζ ↔ k ∈ s := by
+  have hp₂ : 2 ≤ p := by
+    have : p ≠ 0 := fun h ↦ NeZero.ne (p : R) (by simp [h])
+    omega
+  have h (j : ℕ) : (cyclotomic (p ^ j) R).IsRoot ζ ↔ IsPrimitiveRoot ζ (p ^ j) :=
+    have : NeZero ((p ^ j : ℕ) : R) := ⟨by simpa using pow_ne_zero j (NeZero.ne (p : R))⟩
+    isRoot_cyclotomic_iff
+  simp_rw [isRoot_prod, h]
+  refine ⟨fun ⟨j, hj, hζj⟩ ↦ ?_, fun hk ↦ ⟨k, hk, hζ⟩⟩
+  rwa [Nat.pow_right_injective hp₂ (hζ.unique hζj)]
+
+section Prime
+
+variable {R : Type*} [CommRing R] {p : ℕ} [hp : Fact p.Prime] {z : R}
+
+/-- At a root `z` of the `p ^ (k + 1)`-th cyclotomic polynomial in any commutative ring, `z - 1`
+divides `p`, because `Φ_{p ^ (k + 1)}(1) = p`. Mathlib's `IsPrimitiveRoot.sub_one_dvd_natCast` is
+the analogue for primitive roots in a domain. -/
+theorem sub_one_dvd_natCast_of_isRoot_cyclotomic {k : ℕ}
+    (hz : (cyclotomic (p ^ (k + 1)) R).IsRoot z) : z - 1 ∣ (p : R) := by
+  have h := sub_dvd_eval_sub z 1 (cyclotomic (p ^ (k + 1)) R)
+  rwa [hz.eq_zero, eval_one_cyclotomic_prime_pow, zero_sub, dvd_neg] at h
+
+/-- At a root `z` of the `p ^ (k + 1)`-th cyclotomic polynomial in any commutative ring, `p`
+divides `(z - 1) ^ p ^ (k + 1)`: since `z ^ p ^ (k + 1) = 1`, the binomial expansion of
+`((z - 1) + 1) ^ p ^ (k + 1)` gives `(z - 1) ^ p ^ (k + 1) ≡ 0` modulo `p`. -/
+theorem natCast_dvd_sub_one_pow_of_isRoot_cyclotomic {k : ℕ}
+    (hz : (cyclotomic (p ^ (k + 1)) R).IsRoot z) : (p : R) ∣ (z - 1) ^ p ^ (k + 1) := by
+  have hzp : z ^ p ^ (k + 1) = 1 :=
+    isRoot_of_unity_of_root_cyclotomic (Nat.mem_divisors_self _ (pow_ne_zero _ hp.out.ne_zero)) hz
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_pow_eq hp.out (z - 1) 1 (k + 1)
+  rw [sub_add_cancel, one_pow, hzp] at hr
+  exact ⟨-((z - 1) * r), by linear_combination -hr⟩
+
+/-- **At a root `z` of `Φ_{p ^ (k + 1)}`, `z - 1` is a unit exactly when `p` is**, in any
+commutative ring. Mathlib's `IsPrimitiveRoot.isUnit_sub_one_iff_of_prime_pow` is the analogue for
+primitive roots in a domain. -/
+theorem isUnit_sub_one_iff_of_isRoot_cyclotomic {k : ℕ}
+    (hz : (cyclotomic (p ^ (k + 1)) R).IsRoot z) : IsUnit (z - 1) ↔ IsUnit (p : R) :=
+  ⟨fun h ↦ isUnit_of_dvd_unit (natCast_dvd_sub_one_pow_of_isRoot_cyclotomic hz) (h.pow _),
+    fun h ↦ isUnit_of_dvd_unit (sub_one_dvd_natCast_of_isRoot_cyclotomic hz) h⟩
+
+end Prime
 
 end Polynomial

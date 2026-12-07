@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.PathComponent
-public import TauCeti.AlgebraicTopology.Singular.MappingTorus.SeamedTorusClass
+public import TauCeti.AlgebraicTopology.Singular.MappingTorus.Seamed.TorusClass
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.AdditiveKer
+public import TauCeti.AlgebraicTopology.UniversalCover.Map
 
 /-!
 # The reference-cylinder cover of a space of seamed paths
@@ -55,7 +56,18 @@ with the opposite orientation
 transgressions `Iω'`, `Ic'` on `H₂(Y_{φ⁻¹}; ℤ)` that read through this homeomorphism as `Iω`, `Ic`,
 the period class of a reversed loop is the negative of the period class of the loop
 (`TauCeti.Floer.seamedPeriodHom_ofMul_map_seamedPathComponentSymm`), and the period groups of `C`
-and `C⁻` agree (`TauCeti.Floer.seamedPeriodGroup_symmHomeomorph`).
+and `C⁻` agree (`TauCeti.Floer.seamedPeriodGroup_symmHomeomorph`). In particular a loop has
+trivial period class exactly when its reversal does, so reversal carries the subgroup of the
+reference-cylinder cover of `γ₀` onto that of `γ₀⁻`
+(`TauCeti.Floer.mapOfEq_seamedPathComponentSymm_mem_referenceCylinderCoverSubgroup_iff`), and it
+lifts to a homeomorphism of the reference-cylinder covers themselves
+(`TauCeti.Floer.referenceCylinderCoverSymm`): a reference cylinder from `γ₀` to `γ`, a path of
+seamed paths, is reversed into a reference cylinder from `γ₀⁻` to `γ⁻`. It lies over reversal
+(`TauCeti.Floer.referenceCylinderCoverProj_referenceCylinderCoverSymm`), keeps the reference
+point (`TauCeti.Floer.referenceCylinderCoverSymm_basepoint`), and intertwines the deck actions of
+the common period group `Γ` by negation
+(`TauCeti.Floer.referenceCylinderCoverSymm_vadd`): transporting a reference cylinder around a
+loop of period class `g` and reversing gives the reversed cylinder transported by `-g`.
 
 This is the analogue, for seamed paths, of the cap cover of the contractible free loops
 (`TauCeti.Floer.CapCover`): for `φ = id` the seamed paths are the free loops, and the reference
@@ -76,6 +88,8 @@ cylinder replaces the cap. Both are covers attached to the kernel of an onto hom
 * `TauCeti.Floer.referenceCylinderCoverDeckEquiv`: the deck group of the cover is `Γ`.
 * `TauCeti.Floer.seamedPathComponentSymm`: reversal, a homeomorphism from the path component of
   `γ₀` to that of the reversed `φ⁻¹`-seamed path.
+* `TauCeti.Floer.referenceCylinderCoverSymm`: reversal of reference cylinders, a homeomorphism
+  from the reference-cylinder cover of `γ₀` to that of the reversed path.
 
 ## Main results
 
@@ -97,6 +111,11 @@ cylinder replaces the cap. Both are covers attached to the kernel of an onto hom
 * `TauCeti.Floer.seamedPeriodGroup_symmHomeomorph`: for transgressions on `H₂(Y_{φ⁻¹})` that read
   through `TauCeti.MappingTorus.symmHomeomorph` as `Iω`, `Ic`, the period group does not change
   under reversal.
+* `TauCeti.Floer.referenceCylinderCoverProj_referenceCylinderCoverSymm`,
+  `TauCeti.Floer.referenceCylinderCoverSymm_basepoint`: reversal of reference cylinders lies over
+  reversal of seamed paths and keeps the reference point.
+* `TauCeti.Floer.referenceCylinderCoverSymm_vadd`: reversal of reference cylinders intertwines the
+  actions of the period group by negation.
 
 ## References
 
@@ -414,6 +433,21 @@ theorem ReferenceCylinderCover.vsub_mk {γ : pathComponent γ₀}
       seamedPeriodClass γ₀ Iω Ic (Additive.ofMul a) :=
   deckAdditiveKerEquiv_vsub_mk _ _ (seamedPeriodClass_surjective γ₀) a e h₁ h₂
 
+/-- The difference of two points of a fibre of the reference-cylinder cover is the period class of a
+loop `a` as soon as the point of the universal cover over the first is the translate by `a` of the
+point over the second. -/
+theorem ReferenceCylinderCover.vsub_mk_of_eq_smul {γ : pathComponent γ₀}
+    (a : HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))
+    {e e' : UniversalCover (pathComponentSelf γ₀)}
+    (he : e' = HomotopyGroup.pi1MulEquivFundamentalGroup a • e)
+    (h₁ : (Quotient.mk'' e' : ReferenceCylinderCover γ₀ Iω Ic) ∈
+      referenceCylinderCoverProj γ₀ Iω Ic ⁻¹' {γ})
+    (h₂ : (Quotient.mk'' e : ReferenceCylinderCover γ₀ Iω Ic) ∈
+      referenceCylinderCoverProj γ₀ Iω Ic ⁻¹' {γ}) :
+    (⟨_, h₁⟩ : referenceCylinderCoverProj γ₀ Iω Ic ⁻¹' {γ}) -ᵥ ⟨_, h₂⟩ =
+      seamedPeriodClass γ₀ Iω Ic (Additive.ofMul a) :=
+  deckAdditiveKerEquiv_vsub_mk_of_eq_smul _ _ (seamedPeriodClass_surjective γ₀) a he h₁ h₂
+
 end Covering
 
 /-! ### Reversal of seamed paths -/
@@ -459,9 +493,9 @@ paths at the reversed path `γ₀⁻` correspond, up to homotopy, to loops of `�
 `γ₀`. -/
 theorem map_seamedPathComponentSymm_bijective :
     Function.Bijective (HomotopyGroup.map (N := Fin 1)
-      (seamedPathComponentSymm γ₀ :
-        C(pathComponent γ₀, pathComponent (SeamedPath.symmHomeomorph φ γ₀)))
-      (seamedPathComponentSymm_self γ₀)) :=
+      (seamedPathComponentSymm γ₀).toContinuousMap
+      (show (seamedPathComponentSymm γ₀).toContinuousMap _ = _ from
+        seamedPathComponentSymm_self γ₀)) :=
   (HomotopyGroup.homeomorphEquivOfEq _ (seamedPathComponentSymm_self γ₀)).bijective
 
 /-- **The torus class of a reversed loop of seamed paths**, in the path component of `γ₀`: the
@@ -470,20 +504,20 @@ its torus class under `Y_φ ≃ₜ Y_{φ⁻¹}` (`TauCeti.MappingTorus.symmHomeo
 theorem seamedTorusClassHom_ofMul_map_seamedPathComponentSymm
     (a : Additive (HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))) :
     seamedTorusClassHom (SeamedPath.symmHomeomorph φ γ₀) (Additive.ofMul
-        (HomotopyGroup.map (seamedPathComponentSymm γ₀ :
-          C(pathComponent γ₀, pathComponent (SeamedPath.symmHomeomorph φ γ₀)))
-          (seamedPathComponentSymm_self γ₀) a.toMul)) =
+        (HomotopyGroup.map (seamedPathComponentSymm γ₀).toContinuousMap
+          (show (seamedPathComponentSymm γ₀).toContinuousMap _ = _ from
+            seamedPathComponentSymm_self γ₀) a.toMul)) =
       -ContinuousMap.singularHomologyMap ℤ 2
-        (MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm))
+        (MappingTorus.symmHomeomorph φ).toContinuousMap
         (seamedTorusClassHom γ₀ a) := by
   -- Reversal on the path component, followed by the inclusion, is the inclusion followed by
   -- reversal, also on homotopy classes.
   have hmap : HomotopyGroup.map (⟨Subtype.val, continuous_subtypeVal⟩ :
         C(pathComponent (SeamedPath.symmHomeomorph φ γ₀), SeamedPath φ.symm)) rfl
-      (HomotopyGroup.map (seamedPathComponentSymm γ₀ :
-        C(pathComponent γ₀, pathComponent (SeamedPath.symmHomeomorph φ γ₀)))
-        (seamedPathComponentSymm_self γ₀) a.toMul) =
-      HomotopyGroup.map (SeamedPath.symmHomeomorph φ : C(SeamedPath φ, SeamedPath φ.symm)) rfl
+      (HomotopyGroup.map (seamedPathComponentSymm γ₀).toContinuousMap
+        (show (seamedPathComponentSymm γ₀).toContinuousMap _ = _ from
+          seamedPathComponentSymm_self γ₀) a.toMul) =
+      HomotopyGroup.map (SeamedPath.symmHomeomorph φ).toContinuousMap rfl
         (HomotopyGroup.map (⟨Subtype.val, continuous_subtypeVal⟩ :
           C(pathComponent γ₀, SeamedPath φ)) rfl a.toMul) := by
     rw [HomotopyGroup.map_comp_apply, HomotopyGroup.map_comp_apply]
@@ -503,14 +537,14 @@ is the negative of the period class of the loop: reversing time reverses the ori
 swept torus. -/
 theorem seamedPeriodHom_ofMul_map_seamedPathComponentSymm
     (hω : ∀ A, Iω' (ContinuousMap.singularHomologyMap ℤ 2
-      (MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm)) A) = Iω A)
+      (MappingTorus.symmHomeomorph φ).toContinuousMap A) = Iω A)
     (hc : ∀ A, Ic' (ContinuousMap.singularHomologyMap ℤ 2
-      (MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm)) A) = Ic A)
+      (MappingTorus.symmHomeomorph φ).toContinuousMap A) = Ic A)
     (a : Additive (HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))) :
     seamedPeriodHom (SeamedPath.symmHomeomorph φ γ₀) Iω' Ic' (Additive.ofMul
-        (HomotopyGroup.map (seamedPathComponentSymm γ₀ :
-          C(pathComponent γ₀, pathComponent (SeamedPath.symmHomeomorph φ γ₀)))
-          (seamedPathComponentSymm_self γ₀) a.toMul)) =
+        (HomotopyGroup.map (seamedPathComponentSymm γ₀).toContinuousMap
+          (show (seamedPathComponentSymm γ₀).toContinuousMap _ = _ from
+            seamedPathComponentSymm_self γ₀) a.toMul)) =
       -seamedPeriodHom γ₀ Iω Ic a := by
   rw [seamedPeriodHom_eq_comp, AddMonoidHom.comp_apply,
     seamedTorusClassHom_ofMul_map_seamedPathComponentSymm]
@@ -525,9 +559,9 @@ and `Ic'` is the period group of the path component of `γ₀` with `Iω` and `I
 reference-cylinder covers of `γ₀` and of `γ₀⁻` have the same deck group `Γ`. -/
 theorem seamedPeriodGroup_symmHomeomorph
     (hω : ∀ A, Iω' (ContinuousMap.singularHomologyMap ℤ 2
-      (MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm)) A) = Iω A)
+      (MappingTorus.symmHomeomorph φ).toContinuousMap A) = Iω A)
     (hc : ∀ A, Ic' (ContinuousMap.singularHomologyMap ℤ 2
-      (MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm)) A) = Ic A) :
+      (MappingTorus.symmHomeomorph φ).toContinuousMap A) = Ic A) :
     seamedPeriodGroup (SeamedPath.symmHomeomorph φ γ₀) Iω' Ic' = seamedPeriodGroup γ₀ Iω Ic := by
   ext p
   simp only [mem_seamedPeriodGroup_iff]
@@ -539,10 +573,118 @@ theorem seamedPeriodGroup_symmHomeomorph
     rw [map_neg]
     exact (seamedPeriodHom_ofMul_map_seamedPathComponentSymm γ₀ hω hc (Additive.ofMul a)).symm
   · rintro ⟨a, rfl⟩
-    refine ⟨-Additive.ofMul (HomotopyGroup.map (seamedPathComponentSymm γ₀ :
-      C(pathComponent γ₀, pathComponent (SeamedPath.symmHomeomorph φ γ₀)))
-      (seamedPathComponentSymm_self γ₀) a.toMul), ?_⟩
+    refine ⟨-Additive.ofMul (HomotopyGroup.map (seamedPathComponentSymm γ₀).toContinuousMap
+      (show (seamedPathComponentSymm γ₀).toContinuousMap _ = _ from
+        seamedPathComponentSymm_self γ₀) a.toMul), ?_⟩
     rw [map_neg, seamedPeriodHom_ofMul_map_seamedPathComponentSymm γ₀ hω hc, neg_neg]
+
+/-- **Reversal matches the subgroups of the reference-cylinder covers.** Let `Iω'` and `Ic'` be
+transgressions on `H₂(Y_{φ⁻¹}; ℤ)` that read, through `Y_φ ≃ₜ Y_{φ⁻¹}`
+(`TauCeti.MappingTorus.symmHomeomorph`), as `Iω` and `Ic`. A loop of `φ`-seamed paths at `γ₀`
+lies in the subgroup of the reference-cylinder cover of `γ₀` exactly when its reversal lies in the
+subgroup of the reference-cylinder cover of the reversed path: the period class of the reversal is
+the negative of the period class of the loop. -/
+theorem mapOfEq_seamedPathComponentSymm_mem_referenceCylinderCoverSubgroup_iff
+    (hω : ∀ A, Iω' (ContinuousMap.singularHomologyMap ℤ 2
+      (MappingTorus.symmHomeomorph φ).toContinuousMap A) = Iω A)
+    (hc : ∀ A, Ic' (ContinuousMap.singularHomologyMap ℤ 2
+      (MappingTorus.symmHomeomorph φ).toContinuousMap A) = Ic A)
+    (g : FundamentalGroup (pathComponent γ₀) (pathComponentSelf γ₀)) :
+    FundamentalGroup.mapOfEq (seamedPathComponentSymm γ₀).toContinuousMap
+        (seamedPathComponentSymm_self γ₀) g ∈
+      referenceCylinderCoverSubgroup (SeamedPath.symmHomeomorph φ γ₀) Iω' Ic' ↔
+      g ∈ referenceCylinderCoverSubgroup γ₀ Iω Ic := by
+  obtain ⟨a, rfl⟩ := HomotopyGroup.pi1MulEquivFundamentalGroup.surjective g
+  have h := seamedPeriodHom_ofMul_map_seamedPathComponentSymm γ₀ hω hc (Additive.ofMul a)
+  rw [toMul_ofMul] at h
+  -- The basepoint proof of `mapOfEq` differs from the lemma's only up to proof irrelevance.
+  erw [← HomotopyGroup.pi1MulEquivFundamentalGroup_map]
+  rw [mem_referenceCylinderCoverSubgroup_iff,
+    mem_referenceCylinderCoverSubgroup_iff, MulEquiv.symm_apply_apply,
+    MulEquiv.symm_apply_apply, h, neg_eq_zero]
+
+variable (hω : ∀ A, Iω' (ContinuousMap.singularHomologyMap ℤ 2
+      (MappingTorus.symmHomeomorph φ).toContinuousMap A) = Iω A)
+  (hc : ∀ A, Ic' (ContinuousMap.singularHomologyMap ℤ 2
+      (MappingTorus.symmHomeomorph φ).toContinuousMap A) = Ic A)
+
+/-- **Reversal of reference cylinders.** Let `Iω'` and `Ic'` be transgressions on
+`H₂(Y_{φ⁻¹}; ℤ)` that read, through `Y_φ ≃ₜ Y_{φ⁻¹}` (`TauCeti.MappingTorus.symmHomeomorph`), as
+`Iω` and `Ic`. Reversing time is a homeomorphism from the reference-cylinder cover of the path
+component of `γ₀` to that of the reversed path `γ₀⁻`: the class of a path of `φ`-seamed paths from
+`γ₀` to `γ` goes to the class of the reversed path of `φ⁻¹`-seamed paths from `γ₀⁻` to `γ⁻`. It is
+induced by reversal on the path components (`TauCeti.Floer.seamedPathComponentSymm`), which
+carries the subgroup of the first cover onto that of the second. -/
+def referenceCylinderCoverSymm :
+    ReferenceCylinderCover γ₀ Iω Ic ≃ₜ
+      ReferenceCylinderCover (SeamedPath.symmHomeomorph φ γ₀) Iω' Ic' :=
+  SubgroupQuotient.congr (seamedPathComponentSymm γ₀) (seamedPathComponentSymm_self γ₀)
+    (mapOfEq_seamedPathComponentSymm_mem_referenceCylinderCoverSubgroup_iff γ₀ hω hc)
+
+/-- Reversal of reference cylinders sends the class of a point of the universal cover of the path
+component of `γ₀` to the class of its image under reversal. -/
+@[simp]
+theorem referenceCylinderCoverSymm_mk (u : UniversalCover (pathComponentSelf γ₀)) :
+    referenceCylinderCoverSymm γ₀ hω hc (Quotient.mk'' u) =
+      Quotient.mk'' (UniversalCover.map (seamedPathComponentSymm γ₀).toContinuousMap
+        (seamedPathComponentSymm_self γ₀) u) :=
+  SubgroupQuotient.congr_mk _ _ _ u
+
+/-- The inverse of reversal of reference cylinders is induced by the inverse reversal of seamed
+paths: it sends the class of a point of the universal cover of the path component of `γ₀⁻` to the
+class of its image under `(seamedPathComponentSymm γ₀).symm`. -/
+@[simp]
+theorem referenceCylinderCoverSymm_symm_mk
+    (u : UniversalCover (pathComponentSelf (SeamedPath.symmHomeomorph φ γ₀))) :
+    (referenceCylinderCoverSymm γ₀ hω hc).symm (Quotient.mk'' u) =
+      Quotient.mk'' (UniversalCover.map (seamedPathComponentSymm γ₀).symm.toContinuousMap
+        ((seamedPathComponentSymm γ₀).symm_apply_eq.mpr (seamedPathComponentSymm_self γ₀).symm)
+        u) :=
+  SubgroupQuotient.congr_symm_mk _ _ _ u
+
+/-- **Reversal of reference cylinders lies over reversal of seamed paths.** -/
+@[simp]
+theorem referenceCylinderCoverProj_referenceCylinderCoverSymm
+    (e : ReferenceCylinderCover γ₀ Iω Ic) :
+    referenceCylinderCoverProj (SeamedPath.symmHomeomorph φ γ₀) Iω' Ic'
+        (referenceCylinderCoverSymm γ₀ hω hc e) =
+      seamedPathComponentSymm γ₀ (referenceCylinderCoverProj γ₀ Iω Ic e) :=
+  subgroupQuotientProj_congr _ _ _ e
+
+/-- Reversal of reference cylinders sends the constant cylinder at `γ₀` to the constant cylinder
+at the reversed path. -/
+theorem referenceCylinderCoverSymm_basepoint :
+    referenceCylinderCoverSymm γ₀ hω hc (SubgroupQuotient.basepoint _ _) =
+      SubgroupQuotient.basepoint _ _ :=
+  SubgroupQuotient.congr_basepoint _ _ _
+
+/-- **Reversal of reference cylinders intertwines the deck actions by negation.** The period
+groups of `γ₀` and of the reversed path are the same subgroup `Γ` of `ℝ × ℤ`
+(`TauCeti.Floer.seamedPeriodGroup_symmHomeomorph`), and reversing a reference cylinder transported
+by `g ∈ Γ` gives the reversed cylinder transported by `-g`: for `g'` in the period group of the
+reversed path with the same value as `-g`, `R (g +ᵥ e) = g' +ᵥ R e`. -/
+theorem referenceCylinderCoverSymm_vadd [LocallyPathConnectedSpace (pathComponent γ₀)]
+    [SemilocallySimplyConnectedSpace (pathComponent γ₀)]
+    [LocallyPathConnectedSpace (pathComponent (SeamedPath.symmHomeomorph φ γ₀))]
+    [SemilocallySimplyConnectedSpace (pathComponent (SeamedPath.symmHomeomorph φ γ₀))]
+    (g : seamedPeriodGroup γ₀ Iω Ic)
+    (g' : seamedPeriodGroup (SeamedPath.symmHomeomorph φ γ₀) Iω' Ic')
+    (hg : (g' : ℝ × ℤ) = -g) (e : ReferenceCylinderCover γ₀ Iω Ic) :
+    referenceCylinderCoverSymm γ₀ hω hc (g +ᵥ e) = g' +ᵥ referenceCylinderCoverSymm γ₀ hω hc e := by
+  obtain ⟨a, rfl⟩ := seamedPeriodClass_surjective γ₀ g
+  induction a using Additive.rec with | ofMul a =>
+  induction e using Quotient.ind with | _ u =>
+  -- `g'` is the period class of the reversal of a loop of period class `g`.
+  obtain rfl : g' = seamedPeriodClass (SeamedPath.symmHomeomorph φ γ₀) Iω' Ic'
+      (Additive.ofMul (HomotopyGroup.map (seamedPathComponentSymm γ₀).toContinuousMap
+        (seamedPathComponentSymm_self γ₀) a)) := by
+    refine Subtype.ext ?_
+    rw [hg, coe_seamedPeriodClass, coe_seamedPeriodClass,
+      ← seamedPeriodHom_ofMul_map_seamedPathComponentSymm γ₀ hω hc (Additive.ofMul a), toMul_ofMul]
+  rw [← Quotient.mk''_eq_mk, seamedPeriodClass_vadd_mk, referenceCylinderCoverSymm_mk,
+    referenceCylinderCoverSymm_mk, seamedPeriodClass_vadd_mk]
+  -- The basepoint proofs differ from the lemmas' only up to proof irrelevance.
+  erw [UniversalCover.map_smul, HomotopyGroup.pi1MulEquivFundamentalGroup_map]
 
 end Symm
 

@@ -56,7 +56,13 @@ The exponent `i(i-1)/2` is written `Nat.choose i 2`, so no division appears in t
 * `TauCeti.coeff_glnHeckePolynomial`: the coefficient of `X^{n-i}` is `(-1)^i q^{i(i-1)/2} Tᵢ`.
 * `TauCeti.monic_glnHeckePolynomial` and `TauCeti.natDegree_glnHeckePolynomial`.
 * `TauCeti.map_glnHeckePolynomial`: compatibility with ring homomorphisms.
-* `TauCeti.glnHeckePolynomial_pow_mul_esymm`: the Satake factorization.
+* `TauCeti.glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul`,
+  `TauCeti.glnHeckePolynomial_pow_mul_esymm`,
+  `TauCeti.pow_choose_two_mul_eq_of_glnHeckePolynomial_eq`,
+  `TauCeti.glnHeckePolynomial_eq_prod_X_sub_C_iff`,
+  `TauCeti.glnHeckePolynomial_eq_prod_X_sub_C_iff_eq_pow_mul_esymm`, and
+  `TauCeti.prod_eq_pow_choose_two_mul_last_of_glnHeckePolynomial_eq_prod_X_sub_C`:
+  the unnormalized and normalized Satake factorizations, their converses, and root product.
 * `TauCeti.glnHeckePolynomial_pow_mul_comp` and
   `TauCeti.glnHeckePolynomial_pow_mul_eq_scaleRoots`: the twist formula, integrally and through
   `Polynomial.scaleRoots`.
@@ -131,6 +137,19 @@ theorem coeff_glnHeckePolynomial_of_lt (q : A) (T : Fin (n + 1) → A) {k : ℕ}
   refine Finset.sum_eq_zero fun i _ => ?_
   simp only [coeff_C_mul_X_pow, ite_eq_right_iff]
   omega
+
+/-- The `i`-th coefficient of the reciprocal Hecke polynomial `(glnHeckePolynomial n q T).reflect n`
+is `(-1)^i q^{i(i-1)/2} Tᵢ`. -/
+theorem coeff_reflect_glnHeckePolynomial (q : A) (T : Fin (n + 1) → A) (i : Fin (n + 1)) :
+    ((glnHeckePolynomial n q T).reflect n).coeff i =
+      (-1) ^ (i : ℕ) * q ^ (i : ℕ).choose 2 * T i := by
+  rw [coeff_reflect, revAt_le i.is_le, coeff_glnHeckePolynomial]
+
+/-- The reciprocal Hecke polynomial `(glnHeckePolynomial n q T).reflect n` has no coefficients
+beyond degree `n`. -/
+theorem coeff_reflect_glnHeckePolynomial_of_lt (q : A) (T : Fin (n + 1) → A) {k : ℕ} (hk : n < k) :
+    ((glnHeckePolynomial n q T).reflect n).coeff k = 0 := by
+  rw [coeff_reflect, revAt_eq_self_of_lt hk, coeff_glnHeckePolynomial_of_lt q T hk]
 
 /-- The coefficient of `X^i` in the Hecke polynomial, read from the other end: it is
 `(-1)^{n-i} q^{(n-i)(n-i-1)/2} T_{n-i}`. -/
@@ -217,11 +236,38 @@ theorem glnHeckePolynomial_two (q : A) (T : Fin 3 → A) :
     glnHeckePolynomial 2 q T = C (T 0) * X ^ 2 - C (T 1) * X + C (q * T 2) := by
   simp [glnHeckePolynomial_def, Fin.sum_univ_three, sub_eq_add_neg]
 
+/-- Equal `GL_n` Hecke polynomials have equal weighted coefficients `q ^ i.choose 2 * T i`. -/
+theorem pow_choose_two_mul_eq_of_glnHeckePolynomial_eq {q q' : A} {T T' : Fin (n + 1) → A}
+    (h : glnHeckePolynomial n q T = glnHeckePolynomial n q' T') (i : Fin (n + 1)) :
+    q ^ (i : ℕ).choose 2 * T i = q' ^ (i : ℕ).choose 2 * T' i := by
+  have hc := congrArg (fun p : A[X] ↦ p.coeff (n - i)) h
+  simp only [coeff_glnHeckePolynomial, mul_assoc] at hc
+  exact (isUnit_one.neg.pow (i : ℕ)).mul_left_cancel hc
+
 end Ring
 
 section CommRing
 
 variable {A : Type*} [CommRing A] {n : ℕ}
+
+/-- **Unnormalized Satake factorization of `TauCeti.glnHeckePolynomial`.** If `T : Fin (n + 1) → A`
+satisfies `q ^ i.choose 2 * T i = e_i(y)` for every `i : Fin (n + 1)`, then
+`glnHeckePolynomial n q T = ∏ j, (X - C (y j))`. Unlike `glnHeckePolynomial_pow_mul_esymm`, no
+square root of `q` is required. -/
+theorem glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul {q : A} {y : Fin n → A}
+    {T : Fin (n + 1) → A}
+    (hT : ∀ i : Fin (n + 1), q ^ (i : ℕ).choose 2 * T i = (Finset.univ.val.map y).esymm i) :
+    glnHeckePolynomial n q T = ∏ j : Fin n, (X - C (y j)) := by
+  have hprod : ∏ j : Fin n, (X - C (y j)) =
+      ((Finset.univ.val.map y).map fun t => X - C t).prod := by
+    simp only [Multiset.map_map, Function.comp_def, Finset.prod_map_val]
+  rw [hprod, Multiset.prod_X_sub_X_eq_sum_esymm]
+  simp only [Multiset.card_map, Finset.card_val, Finset.card_univ, Fintype.card_fin]
+  rw [Finset.sum_range, glnHeckePolynomial_def]
+  refine Fintype.sum_congr _ _ fun i => ?_
+  rw [← hT i]
+  simp only [C_mul, C_pow, C_neg, C_1]
+  ring
 
 /-- **Satake factorization of the Hecke polynomial.**  For `q = s²` and parameters
 `z₁, …, zₙ`, the Satake substitution `Tᵢ = s^{i(n-i)} eᵢ(z)` (with `eᵢ` the `i`-th elementary
@@ -231,21 +277,48 @@ theorem glnHeckePolynomial_pow_mul_esymm (s : A) (z : Fin n → A) :
     glnHeckePolynomial n (s ^ 2)
         (fun i => s ^ ((i : ℕ) * (n - i)) * (Finset.univ.val.map z).esymm i) =
       ∏ j, (X - C (s ^ (n - 1) * z j)) := by
-  have hprod : ∏ j, (X - C (s ^ (n - 1) * z j)) =
-      ((Finset.univ.val.map fun j => s ^ (n - 1) * z j).map fun t => X - C t).prod := by
-    simp only [Multiset.map_map, Function.comp_def, Finset.prod_map_val]
-  rw [hprod, Multiset.prod_X_sub_X_eq_sum_esymm]
-  simp only [Multiset.card_map, Finset.card_val, Finset.card_univ, Fintype.card_fin]
-  rw [Finset.sum_range, glnHeckePolynomial_def]
-  refine Fintype.sum_congr _ _ fun i => ?_
+  refine glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul fun i => ?_
   have hpow : (s ^ (n - 1)) ^ (i : ℕ) = (s ^ 2) ^ (i : ℕ).choose 2 * s ^ ((i : ℕ) * (n - i)) := by
     rw [← pow_mul, ← pow_mul, ← pow_add, Nat.two_mul_choose_two_add_mul_sub i.is_le]
   rw [show (Finset.univ.val.map fun j => s ^ (n - 1) * z j) =
       (Finset.univ.val.map z).map (s ^ (n - 1) • ·) by
         simp only [Multiset.map_map, Function.comp_def, smul_eq_mul],
-    ← Multiset.pow_smul_esymm, smul_eq_mul, hpow]
-  simp only [C_mul, C_pow, C_neg, C_1]
-  ring
+    ← Multiset.pow_smul_esymm, smul_eq_mul, hpow, mul_assoc]
+
+/-- **Bidirectional unnormalized Satake factorization.** Over any commutative ring `A`,
+`glnHeckePolynomial n q T = ∏ j, (X - C (y j))` holds if and only if
+`q ^ i.choose 2 * T i = e_i(y)` for every `i : Fin (n + 1)`. -/
+theorem glnHeckePolynomial_eq_prod_X_sub_C_iff {q : A} {y : Fin n → A} {T : Fin (n + 1) → A} :
+    glnHeckePolynomial n q T = ∏ j : Fin n, (X - C (y j)) ↔
+      ∀ i : Fin (n + 1), q ^ (i : ℕ).choose 2 * T i = (Finset.univ.val.map y).esymm i := by
+  refine ⟨fun h i ↦ ?_, glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul⟩
+  have h1 : glnHeckePolynomial n 1 (fun j ↦ (Finset.univ.val.map y).esymm j) =
+      ∏ j : Fin n, (X - C (y j)) :=
+    glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul fun j ↦ by simp
+  simpa using pow_choose_two_mul_eq_of_glnHeckePolynomial_eq (h.trans h1.symm) i
+
+/-- **Bidirectional normalized Satake factorization.** For a unit `s : A` with `q = s ^ 2`,
+`glnHeckePolynomial n (s ^ 2) T = ∏ j, (X - C (s ^ (n - 1) * z j))` holds if and only if
+`T i = s ^ (i * (n - i)) * e_i(z)` for every `i : Fin (n + 1)`. -/
+theorem glnHeckePolynomial_eq_prod_X_sub_C_iff_eq_pow_mul_esymm {s : A} (hs : IsUnit s)
+    {z : Fin n → A} {T : Fin (n + 1) → A} :
+    glnHeckePolynomial n (s ^ 2) T = ∏ j : Fin n, (X - C (s ^ (n - 1) * z j)) ↔
+      ∀ i : Fin (n + 1), T i = s ^ ((i : ℕ) * (n - i)) * (Finset.univ.val.map z).esymm i := by
+  rw [← glnHeckePolynomial_pow_mul_esymm s z]
+  refine ⟨fun h i ↦ ((hs.pow 2).pow ((i : ℕ).choose 2)).mul_left_cancel
+    (pow_choose_two_mul_eq_of_glnHeckePolynomial_eq h i), fun h ↦ by congr; exact funext h⟩
+
+/-- If `glnHeckePolynomial n q T = ∏ j, (X - C (y j))`, then the product of the roots equals
+`q ^ n.choose 2 * T (Fin.last n)`. -/
+theorem prod_eq_pow_choose_two_mul_last_of_glnHeckePolynomial_eq_prod_X_sub_C
+    {q : A} {y : Fin n → A} {T : Fin (n + 1) → A}
+    (h : glnHeckePolynomial n q T = ∏ j : Fin n, (X - C (y j))) :
+    ∏ j : Fin n, y j = q ^ n.choose 2 * T (Fin.last n) := by
+  have h0 := congrArg (Polynomial.eval 0) h
+  rw [← coeff_zero_eq_eval_zero, coeff_zero_glnHeckePolynomial, eval_prod] at h0
+  simp only [eval_sub, eval_X, eval_C, zero_sub, Finset.prod_neg, Finset.card_univ,
+    Fintype.card_fin, mul_assoc] at h0
+  exact ((isUnit_one.neg.pow n).mul_left_cancel h0).symm
 
 /-- **Twisting the Hecke polynomial**, integrally: replacing each `Tᵢ` by `c^i Tᵢ` and
 substituting `c X` for `X` multiplies the Hecke polynomial by `c^n`.  For an unramified
@@ -260,6 +333,19 @@ theorem glnHeckePolynomial_pow_mul_comp (q c : A) (T : Fin (n + 1) → A) :
   rw [comp_C_mul_X_coeff, coeff_C_mul, coeff_glnHeckePolynomial_val,
     coeff_glnHeckePolynomial_val, Fin.val_rev, Nat.add_sub_add_right, ← pow_mul_pow_sub c i.is_le]
   ring
+
+/-- Substituting `a X` into the reciprocal Hecke polynomial twists the eigenvalues `Tᵢ` by `a^i`. -/
+theorem reflect_glnHeckePolynomial_comp_C_mul_X (q a : A) (T : Fin (n + 1) → A) :
+    ((glnHeckePolynomial n q T).reflect n).comp (C a * X) =
+      (glnHeckePolynomial n q fun i ↦ a ^ (i : ℕ) * T i).reflect n := by
+  ext k
+  rw [comp_C_mul_X_coeff]
+  rcases le_or_gt k n with hk | hk
+  · obtain ⟨i, rfl⟩ : ∃ i : Fin (n + 1), (i : ℕ) = k := ⟨⟨k, Nat.lt_succ_of_le hk⟩, rfl⟩
+    rw [coeff_reflect_glnHeckePolynomial, coeff_reflect_glnHeckePolynomial]
+    ring
+  · rw [coeff_reflect_glnHeckePolynomial_of_lt q T hk, zero_mul,
+      coeff_reflect_glnHeckePolynomial_of_lt q _ hk]
 
 /-- **Twisting the Hecke polynomial scales its roots**: when `T₀ ≠ 0`, replacing each `Tᵢ` by
 `c^i Tᵢ` gives `Polynomial.scaleRoots` of the Hecke polynomial by `c`. -/

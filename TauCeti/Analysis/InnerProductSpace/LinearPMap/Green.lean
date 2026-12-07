@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedRange
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
+public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
+import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
 # The Green operator of a self-adjoint operator with compact resolvent
@@ -17,9 +19,11 @@ Let `A` be a self-adjoint partial linear map with compact resolvent on a complex
 `H`, such as a self-adjoint elliptic operator on a closed manifold, or the Laplacian of an
 elliptic complex. Its kernel `ker A` is finite-dimensional, and `A` is bounded below on
 `D(A) ∩ (ker A)ᗮ`: there is `c > 0`, the least absolute value of a nonzero eigenvalue when there
-is one, with `c ‖u‖ ≤ ‖A u‖` there. Consequently the range of `A` is closed and equals
-`(ker A)ᗮ`, so that `A u = f` is solvable exactly when `f` is orthogonal to `ker A`, and
-`H = ker A ⊕ range A` is an orthogonal splitting, the abstract Hodge decomposition.
+is one, with `c ‖u‖ ≤ ‖A u‖` there. The range of `A` is closed
+(`LinearPMap.HasCompactResolvent.isClosed_range`) and equals `(ker A)ᗮ`, so that `A u = f` is
+solvable exactly when `f` is orthogonal to `ker A`, and `H = ker A ⊕ range A` is an orthogonal
+splitting, the abstract Hodge decomposition. These three statements hold over real Hilbert spaces
+as well.
 
 The **Green operator** `G = A.greenOperator hA h` is the bounded operator that vanishes on
 `ker A` and inverts `A` on `(ker A)ᗮ`. With `Π` the orthogonal projection onto `ker A`, it
@@ -36,8 +40,8 @@ multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
 * `IsSelfAdjoint.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker`: with compact
   resolvent, `A` is bounded below on `D(A) ∩ (ker A)ᗮ`.
 * `IsSelfAdjoint.range_eq_orthogonal_ker`, `IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker`
-  and `IsSelfAdjoint.isCompl_ker_range`: the range is closed and equal to `(ker A)ᗮ`, the
-  solvability criterion, and the orthogonal splitting `H = ker A ⊕ range A`.
+  and `IsSelfAdjoint.isCompl_ker_range`: over `ℝ` or `ℂ`, the range is equal to `(ker A)ᗮ`,
+  the solvability criterion, and the orthogonal splitting `H = ker A ⊕ range A`.
 * `LinearPMap.greenOperator`: the Green operator, with `LinearPMap.apply_greenOperator`,
   `LinearPMap.greenOperator_apply_apply`, `LinearPMap.isSelfAdjoint_greenOperator`,
   `LinearPMap.isCompactOperator_greenOperator` and `LinearPMap.norm_greenOperator_le`.
@@ -45,6 +49,16 @@ multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
   `LinearPMap.commute_greenOperator`: for a strictly positive `A`, with `0 ≤ re ⟪A u, u⟫` and
   `ker A = 0`, the Green operator is a positive injective inverse of `A`, commuting with every
   bounded operator that commutes with `A`.
+* `LinearPMap.inv_smul_greenOperator_le_greenOperator`: if `D(A) ⊆ D(B)` and
+  `re ⟪B u, u⟫ ≤ c re ⟪A u, u⟫` on `D(A)`, for a strictly positive `B`, then `c⁻¹ G_A ≤ G_B`. The
+  proof applies the variational inequality of `B`
+  (`LinearPMap.IsFormalAdjoint.two_mul_re_inner_sub_le`) at `G_B f` and `c⁻¹ G_A f`, that is the
+  characterization `re ⟪f, G_B f⟫ = sup (2 re ⟪f, w⟫ - re ⟪B w, w⟫)` of the inverse.
+* `ContinuousLinearMap.isInvertible_of_ker_domainOperator_eq_bot` and
+  `ContinuousLinearMap.greenOperator_domainOperator`: for an injective `ι : D →L H` from a Banach
+  space `D` and `T : D →L H`, if the operator `ι x ↦ T x` with domain the range of `ι`
+  (`LinearMap.domainOperator`) is self-adjoint with compact resolvent and injective, then `T` is
+  invertible and the Green operator is `ι ∘ T⁻¹`.
 
 ## References
 
@@ -64,6 +78,35 @@ open scoped InnerProductSpace
 
 namespace LinearPMap
 
+section RCLike
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+  {A : H →ₗ.[𝕜] H}
+
+/-- **Fredholm alternative.** The range of a self-adjoint operator with compact resolvent is the
+orthogonal complement of its kernel. -/
+theorem _root_.IsSelfAdjoint.range_eq_orthogonal_ker (hA : IsSelfAdjoint A)
+    (h : A.HasCompactResolvent) : LinearMap.range A.toFun = A.kerᗮ := by
+  rw [← hA.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure,
+    h.isClosed_range.submodule_topologicalClosure_eq]
+
+/-- **Solvability.** For a self-adjoint operator with compact resolvent, `A u = f` has a solution
+`u ∈ D(A)` exactly when `f` is orthogonal to the kernel of `A`. -/
+theorem _root_.IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker (hA : IsSelfAdjoint A)
+    (h : A.HasCompactResolvent) {f : H} : (∃ u : A.domain, A u = f) ↔ f ∈ A.kerᗮ := by
+  rw [← hA.range_eq_orthogonal_ker h, LinearMap.mem_range]
+  rfl
+
+/-- **Hodge splitting.** For a self-adjoint operator with compact resolvent, `H` is the orthogonal
+direct sum of the kernel and the range. -/
+theorem _root_.IsSelfAdjoint.isCompl_ker_range (hA : IsSelfAdjoint A)
+    (h : A.HasCompactResolvent) : IsCompl A.ker (LinearMap.range A.toFun) := by
+  have := h.hasOrthogonalProjection_ker
+  rw [hA.range_eq_orthogonal_ker h]
+  exact A.ker.isCompl_orthogonal
+
+end RCLike
+
 section Complex
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
@@ -81,35 +124,6 @@ theorem _root_.IsSelfAdjoint.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal
   obtain ⟨hk', hbk⟩ := hb k
   refine Submodule.inner_right_of_mem_orthogonal (mem_ker_iff.2 ⟨⟨b k, hk'⟩, rfl, ?_⟩) hu
   rw [hbk, hk, Complex.ofReal_zero, zero_smul]
-
-/-- **Closed range.** A self-adjoint operator with compact resolvent has closed range. -/
-theorem _root_.IsSelfAdjoint.isClosed_range (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
-    _root_.IsClosed (LinearMap.range A.toFun : Set H) := by
-  obtain ⟨c, hc, hbound⟩ := hA.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker h
-  exact isClosed_range_of_norm_le_mul_norm hA.isClosed fun u hu ↦
-    (le_inv_mul_iff₀ hc).2 (hbound u hu)
-
-/-- **Fredholm alternative.** The range of a self-adjoint operator with compact resolvent is the
-orthogonal complement of its kernel. -/
-theorem _root_.IsSelfAdjoint.range_eq_orthogonal_ker (hA : IsSelfAdjoint A)
-    (h : A.HasCompactResolvent) : LinearMap.range A.toFun = A.kerᗮ := by
-  rw [← hA.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure,
-    (hA.isClosed_range h).submodule_topologicalClosure_eq]
-
-/-- **Solvability.** For a self-adjoint operator with compact resolvent, `A u = f` has a solution
-`u ∈ D(A)` exactly when `f` is orthogonal to the kernel of `A`. -/
-theorem _root_.IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker (hA : IsSelfAdjoint A)
-    (h : A.HasCompactResolvent) {f : H} : (∃ u : A.domain, A u = f) ↔ f ∈ A.kerᗮ := by
-  rw [← hA.range_eq_orthogonal_ker h, LinearMap.mem_range]
-  rfl
-
-/-- **Hodge splitting.** For a self-adjoint operator with compact resolvent, `H` is the orthogonal
-direct sum of the kernel and the range. -/
-theorem _root_.IsSelfAdjoint.isCompl_ker_range (hA : IsSelfAdjoint A)
-    (h : A.HasCompactResolvent) : IsCompl A.ker (LinearMap.range A.toFun) := by
-  have := h.hasOrthogonalProjection_ker
-  rw [hA.range_eq_orthogonal_ker h]
-  exact A.ker.isCompl_orthogonal
 
 /-! ### The Green operator -/
 
@@ -374,16 +388,23 @@ theorem range_greenOperator_of_ker_eq_bot (hker : A.ker = ⊥) :
   rw [range_greenOperator, hker, Submodule.bot_orthogonal_eq_top, inf_top_eq]
 
 omit [CompleteSpace H] in
+/-- The eigenvalues of an operator with nonnegative quadratic form are nonnegative: if
+`0 ≤ re ⟪A u, u⟫` on the domain, then `A u = λ u` with `u ≠ 0` forces `0 ≤ λ`. -/
+theorem nonneg_of_apply_eq_smul (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
+    {u : A.domain} (hu0 : (u : H) ≠ 0) {lam : ℝ} (hu : A u = (lam : ℂ) • (u : H)) : 0 ≤ lam := by
+  have hnorm : 0 < ‖(u : H)‖ ^ 2 := by positivity
+  have hre : RCLike.re ⟪A u, (u : H)⟫_ℂ = lam * ‖(u : H)‖ ^ 2 := by
+    rw [hu, inner_smul_left, Complex.conj_ofReal, inner_self_eq_norm_sq_to_K]
+    exact Complex.re_ofReal_mul lam _ |>.trans (by norm_cast)
+  exact nonneg_of_mul_nonneg_left (hre ▸ hpos u) hnorm
+
+omit [CompleteSpace H] in
 /-- The eigenvalues of a strictly positive operator are positive: if `0 ≤ re ⟪A u, u⟫` on the
 domain and `ker A = 0`, then `A u = λ u` with `u ≠ 0` forces `0 < λ`. -/
 theorem pos_of_apply_eq_smul (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
     (hker : A.ker = ⊥) {u : A.domain} (hu0 : (u : H) ≠ 0) {lam : ℝ}
     (hu : A u = (lam : ℂ) • (u : H)) : 0 < lam := by
-  have hnorm : 0 < ‖(u : H)‖ ^ 2 := by positivity
-  have hre : RCLike.re ⟪A u, (u : H)⟫_ℂ = lam * ‖(u : H)‖ ^ 2 := by
-    rw [hu, inner_smul_left, Complex.conj_ofReal, inner_self_eq_norm_sq_to_K]
-    exact Complex.re_ofReal_mul lam _ |>.trans (by norm_cast)
-  refine lt_of_le_of_ne (nonneg_of_mul_nonneg_left (hre ▸ hpos u) hnorm) fun hlam ↦ hu0 ?_
+  refine lt_of_le_of_ne (nonneg_of_apply_eq_smul hpos hu0 hu) fun hlam ↦ hu0 ?_
   have hmem : (u : H) ∈ A.ker := coe_mem_ker_iff.2 (by rw [hu, ← hlam, Complex.ofReal_zero,
     zero_smul])
   rwa [hker, Submodule.mem_bot] at hmem
@@ -401,6 +422,110 @@ theorem commute_greenOperator {U : H →L[ℂ] H} (hUdom : ∀ u ∈ A.domain, U
   rw [hUA, A.apply_greenOperator_of_ker_eq_bot hA h hker] at h1
   exact h1
 
+/-- **Comparison of Green operators.** Let `A` and `B` be self-adjoint operators with compact
+resolvent, `B` with nonnegative quadratic form and trivial kernel, such that `D(A) ⊆ D(B)` and
+`re ⟪B u, u⟫ ≤ c re ⟪A u, u⟫` on `D(A)` for some `c > 0`. Then the Green operators satisfy
+`c⁻¹ G_A ≤ G_B`: inverting reverses the comparison of the quadratic forms. -/
+theorem inv_smul_greenOperator_le_greenOperator {B : H →ₗ.[ℂ] H}
+    (hB : IsSelfAdjoint B) (hBc : B.HasCompactResolvent)
+    (hBpos : ∀ u : B.domain, 0 ≤ RCLike.re ⟪B u, (u : H)⟫_ℂ) (hBker : B.ker = ⊥)
+    (hdom : A.domain ≤ B.domain) {c : ℝ} (hc : 0 < c)
+    (hle : ∀ u : A.domain, RCLike.re ⟪B (Submodule.inclusion hdom u), (u : H)⟫_ℂ ≤
+      c * RCLike.re ⟪A u, (u : H)⟫_ℂ) :
+    c⁻¹ • A.greenOperator hA h ≤ B.greenOperator hB hBc := by
+  rw [ContinuousLinearMap.le_def]
+  refine ⟨((B.isSelfAdjoint_greenOperator hB hBc).sub
+    ((IsSelfAdjoint.all c⁻¹).smul (A.isSelfAdjoint_greenOperator hA h))).isSymmetric, fun f ↦ ?_⟩
+  rw [ContinuousLinearMap.reApplyInnerSelf_apply]
+  -- `z = G_B f` and `u = G_A f` solve `B z = f` and `A u = f - Π f`.
+  set z : B.domain := ⟨B.greenOperator hB hBc f, B.greenOperator_mem_domain hB hBc f⟩
+  set u : A.domain := ⟨A.greenOperator hA h f, A.greenOperator_mem_domain hA h f⟩
+  have hz : B z = f := B.apply_greenOperator_of_ker_eq_bot hB hBc hBker f
+  have := h.hasOrthogonalProjection_ker
+  have hu : A u = f - A.ker.starProjection f := A.apply_greenOperator hA h f
+  -- The projection of `f` onto `ker A` is orthogonal to `u = G_A f`.
+  have hPu : ⟪A.ker.starProjection f, (u : H)⟫_ℂ = 0 :=
+    Submodule.inner_right_of_mem_orthogonal (A.ker.starProjection_apply_mem f)
+      (A.greenOperator_mem_orthogonal_ker hA h f)
+  -- Apply the variational inequality of `B` at `z` and `w = c⁻¹ u`, which minimizes
+  -- `re ⟪B w, w⟫ - 2 re ⟪f, w⟫` for the larger form `c A`. Everything is expressed through
+  -- `X = re ⟪f, G_A f⟫` and `re ⟪f, G_B f⟫`.
+  set X := RCLike.re ⟪f, A.greenOperator hA h f⟫_ℂ
+  set w : B.domain := Submodule.inclusion hdom ((c⁻¹ : ℂ) • u)
+  have hw : (w : H) = ((c⁻¹ : ℝ) : ℂ) • A.greenOperator hA h f := by
+    simp [w, u, Complex.ofReal_inv]
+  have hre (x : ℂ) : RCLike.re (((c⁻¹ : ℝ) : ℂ) * x) = c⁻¹ * RCLike.re x :=
+    Complex.re_ofReal_mul _ _
+  have hfw : RCLike.re ⟪f, (w : H)⟫_ℂ = c⁻¹ * X := by
+    rw [hw, inner_smul_right, hre]
+  have hBw : RCLike.re ⟪B w, (w : H)⟫_ℂ ≤ c⁻¹ * X := by
+    have hAw : A ((c⁻¹ : ℂ) • u) = ((c⁻¹ : ℝ) : ℂ) • (f - A.ker.starProjection f) := by
+      rw [LinearPMap.map_smul, hu, Complex.ofReal_inv]
+    have hcw : (((c⁻¹ : ℂ) • u : A.domain) : H) = (w : H) :=
+      (Submodule.coe_inclusion hdom _).symm
+    have hfPw : RCLike.re ⟪f - A.ker.starProjection f, (w : H)⟫_ℂ = c⁻¹ * X := by
+      rw [inner_sub_left, _root_.map_sub, hfw, hw, inner_smul_right, hPu, mul_zero, RCLike.zero_re,
+        sub_zero]
+    have := hle ((c⁻¹ : ℂ) • u)
+    rw [hAw, hcw, inner_smul_left, Complex.conj_ofReal, hre, hfPw] at this
+    calc _ ≤ c * (c⁻¹ * (c⁻¹ * X)) := this
+      _ = c⁻¹ * X := by field_simp
+  have hpos := hB.isFormalAdjoint.two_mul_re_inner_sub_le (t := 0) (by simpa using hBpos) z w
+  simp only [RCLike.ofReal_zero, zero_smul, sub_zero, hz, hfw] at hpos
+  simp only [_root_.sub_apply, _root_.smul_apply, inner_sub_left, _root_.map_sub,
+    inner_smul_left_eq_smul, RCLike.smul_re]
+  rw [inner_re_symm (B.greenOperator hB hBc f), inner_re_symm (A.greenOperator hA h f)]
+  have hzf : (z : H) = B.greenOperator hB hBc f := rfl
+  rw [← hzf]
+  linarith
+
 end Complex
 
 end LinearPMap
+
+namespace ContinuousLinearMap
+
+open Function
+
+variable {H D : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  [NormedAddCommGroup D] [NormedSpace ℂ D] [CompleteSpace D] {ι : D →L[ℂ] H} {hι : Injective ι}
+  {T : D →L[ℂ] H}
+  (hA : IsSelfAdjoint (ι.toLinearMap.domainOperator T.toLinearMap hι))
+  (h : (ι.toLinearMap.domainOperator T.toLinearMap hι).HasCompactResolvent)
+  (hker : (ι.toLinearMap.domainOperator T.toLinearMap hι).ker = ⊥)
+
+include hA h hker in
+/-- **Invertibility on a common domain.** If the operator `ι x ↦ T x` with domain the range of an
+injective `ι : D →L H`, for a Banach space `D`, is self-adjoint with compact resolvent and
+injective, then `T : D →L H` is invertible. -/
+theorem isInvertible_of_ker_domainOperator_eq_bot : T.IsInvertible := by
+  set A := ι.toLinearMap.domainOperator T.toLinearMap hι
+  refine isInvertible_iff_bijective.2 ⟨fun x y hxy ↦ hι ?_, fun f ↦ ?_⟩
+  · -- `ι x = G (T x)`, and likewise for `y`.
+    have hx := A.greenOperator_apply_apply_of_ker_eq_bot hA h hker
+      ⟨ι x, LinearMap.apply_mem_domain_domainOperator _ _ hι x⟩
+    have hy := A.greenOperator_apply_apply_of_ker_eq_bot hA h hker
+      ⟨ι y, LinearMap.apply_mem_domain_domainOperator _ _ hι y⟩
+    rw [LinearMap.domainOperator_apply _ _ hι rfl] at hx hy
+    exact hx.symm.trans (hxy ▸ hy)
+  · -- `G f = ι x` for some `x`, and then `T x = A (G f) = f`.
+    obtain ⟨x, hx⟩ := (LinearMap.mem_domain_domainOperator_iff _ _ hι).1
+      (A.greenOperator_mem_domain hA h f)
+    refine ⟨x, ?_⟩
+    rw [← A.apply_greenOperator_of_ker_eq_bot hA h hker f]
+    exact (LinearMap.domainOperator_apply _ _ hι (y := ⟨_, A.greenOperator_mem_domain hA h f⟩)
+      hx).symm
+
+include hA h hker in
+/-- **The Green operator on a common domain.** If the operator `A : ι x ↦ T x` with domain the
+range of an injective `ι : D →L H`, for a Banach space `D`, is self-adjoint with compact resolvent
+and injective, then its Green operator is `ι ∘ T⁻¹`. -/
+theorem greenOperator_domainOperator :
+    (ι.toLinearMap.domainOperator T.toLinearMap hι).greenOperator hA h = ι ∘L T.inverse := by
+  have hT := isInvertible_of_ker_domainOperator_eq_bot hA h hker
+  ext f
+  have hf := (ι.toLinearMap.domainOperator T.toLinearMap hι).greenOperator_apply_apply_of_ker_eq_bot
+    hA h hker ⟨ι (T.inverse f), LinearMap.apply_mem_domain_domainOperator _ _ hι _⟩
+  rwa [LinearMap.domainOperator_apply _ _ hι rfl, coe_coe, hT.self_apply_inverse] at hf
+
+end ContinuousLinearMap

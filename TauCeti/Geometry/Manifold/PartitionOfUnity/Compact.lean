@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Manifold.PartitionOfUnity.Basic
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Geometry.Manifold.Algebra.Monoid
+import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 import TauCeti.Geometry.Manifold.BumpFunction
 
 /-!
@@ -19,7 +21,9 @@ On a Hausdorff manifold modelled on a finite-dimensional real space, a compact s
 open set `W` has a smooth cutoff function: a smooth `σ : M → [0, 1]`, equal to `1` on a
 neighbourhood of `K`, whose support is a compact subset of `W`
 (`IsCompact.exists_contMDiff_one_nhds_tsupport_subset`), also as a bundled smooth map
-(`IsCompact.exists_contMDiffMap_one_nhds_hasCompactSupport`).
+(`IsCompact.exists_contMDiffMap_one_nhds_hasCompactSupport`). Applied twice around a compact subset
+`K` of an open set `O`, it gives nested cutoffs: `f = 1` near `K` and `f₁ = 1` on the support of
+`f`, with `f₁` supported in `O` (`IsCompact.exists_nested_contMDiffMap_cutoffs`).
 
 Mathlib's smooth Urysohn lemma `exists_contMDiffMap_one_nhds_of_subset_interior` gives such a
 function for a closed set, but assumes the manifold σ-compact and does not make the support
@@ -36,9 +40,12 @@ partition of unity subordinate to any open cover (`IsCompact.exists_finset_contM
 requiring neither σ-compactness nor `C^∞` regularity of the manifold
 (`BumpCovering.contMDiff_toPartitionOfUnity_of_contMDiff`); in the smooth case finitely many
 functions subordinate to the cover sum to one on `K`
-(`IsCompact.exists_finite_smooth_sum_eq_one_subordinate`), and any compactly supported `C^k`
-vector field decomposes into a finite sum of `C^k` vector fields subordinate to a cover of its
-support (`HasCompactSupport.exists_subordinate_vectorField_sum`).
+(`IsCompact.exists_finite_smooth_sum_eq_one_subordinate`). Such a family splits a compactly
+supported smooth cutoff `χ` near a fibre of a continuous map `f`, as `∑ ρ i χ` with pieces in given
+neighbourhoods plus a remainder whose support `f` maps away from a given point
+(`HasCompactSupport.exists_tsupport_subset_notMem_image_tsupport_one_sub_sum_mul`). Any
+compactly supported `C^k` vector field decomposes into a finite sum of `C^k` vector fields
+subordinate to a cover of its support (`HasCompactSupport.exists_subordinate_vectorField_sum`).
 
 The cutoff construction, smoothing a finite sum of bump functions by `Real.smoothTransition`,
 follows the bump cover in the proof of `TauCeti.exists_vectorField_mvfderiv_eq_neg_one`.
@@ -105,6 +112,20 @@ theorem IsCompact.exists_contMDiffMap_one_nhds_hasCompactSupport {K : Set M} (hK
   obtain ⟨χ, hχ, h1, hc, -, -⟩ :=
     hK.exists_contMDiff_one_nhds_tsupport_subset I isOpen_univ (subset_univ _)
   exact ⟨⟨χ, hχ⟩, hc, h1⟩
+
+variable (I) in
+/-- **Nested smooth cutoffs around a compact set.** Around a compact subset `K` of an open set `O`
+of a Hausdorff manifold modelled on a finite-dimensional space, there are smooth functions `f` and
+`f₁` with `f = 1` on a neighbourhood of `K`, `f₁ = 1` on the topological support of `f`, and the
+topological support of `f₁` contained in `O`. -/
+theorem IsCompact.exists_nested_contMDiffMap_cutoffs {K O : Set M} (hK : IsCompact K)
+    (hO : IsOpen O) (hKO : K ⊆ O) :
+    ∃ f f₁ : C^∞⟮I, M; ℝ⟯, (∀ᶠ z in 𝓝ˢ K, f z = 1) ∧ (∀ z ∈ tsupport f, f₁ z = 1) ∧
+      tsupport f₁ ⊆ O := by
+  obtain ⟨f, hf, hf1, hfc, hfO, -⟩ := hK.exists_contMDiff_one_nhds_tsupport_subset I hO hKO
+  obtain ⟨f₁, hf₁, hf₁1, -, hf₁O, -⟩ :=
+    hfc.isCompact.exists_contMDiff_one_nhds_tsupport_subset I hO hfO
+  exact ⟨⟨f, hf⟩, ⟨f₁, hf₁⟩, hf1, fun z hz ↦ hf₁1.self_of_nhdsSet z hz, hf₁O⟩
 
 end
 
@@ -265,6 +286,39 @@ theorem IsCompact.exists_finite_smooth_sum_eq_one_subordinate [IsManifold I ∞ 
     fun k ↦ hρ_sub (e.symm k).val, fun x hx ↦ ?_⟩
   rw [← hρ_sum x hx, ← Finset.sum_coe_sort s fun i ↦ ρ i x]
   exact e.symm.sum_comp fun i : s ↦ ρ i.val x
+
+/-- **Splitting a cutoff near a fibre.** Let `χ` be a compactly supported smooth function on a
+Hausdorff manifold `M` modelled on a finite-dimensional space, `f : M → Y` continuous, `y` a point
+of an open set `O ⊆ Y`, and `U x` a neighbourhood of each `x ∈ f⁻¹(O)`. Then there are finitely
+many smooth functions `ρ i`, each supported in `U (c i)` for some `c i ∈ f⁻¹(O)`, such that `f`
+maps the support of the remainder `(1 - ∑ ρ i) χ` away from `y`. The cutoff
+`χ = ∑ ρ i χ + (1 - ∑ ρ i) χ` thus splits into pieces supported in the sets `U (c i)` and a piece
+vanishing near the points of `supp χ` over `y`. -/
+theorem HasCompactSupport.exists_tsupport_subset_notMem_image_tsupport_one_sub_sum_mul
+    [IsManifold I ∞ M] {χ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupport χ) {Y : Type*}
+    [TopologicalSpace Y] [T1Space Y] {f : M → Y} (hf : Continuous f) {y : Y} {O : Set Y}
+    (hO : IsOpen O) (hyO : y ∈ O) {U : M → Set M} (hU : ∀ x ∈ f ⁻¹' O, U x ∈ 𝓝 x) :
+    ∃ (n : ℕ) (c : Fin n → M) (ρ : Fin n → C^∞⟮I, M; ℝ⟯),
+      (∀ i, f (c i) ∈ O ∧ tsupport (ρ i) ⊆ U (c i)) ∧
+        y ∉ f '' tsupport ⇑((1 - ∑ i, ρ i) * χ) := by
+  have := I.locallyCompactSpace
+  have := ChartedSpace.locallyCompactSpace H M
+  -- The points of `supp χ` over `y` lie in the interior of a compact subset `L` of `f⁻¹(O)`, on
+  -- which finitely many smooth functions `ρ` subordinate to `U` sum to one.
+  obtain ⟨L, hL, hKL, hLO⟩ := exists_compact_between
+    (hχ.inter_right (isClosed_singleton.preimage hf)) (hO.preimage hf)
+    fun x hx ↦ by rwa [mem_preimage, mem_singleton_iff.1 hx.2]
+  obtain ⟨n, ρ, c, hρ, h1⟩ := hL.exists_finite_smooth_sum_eq_one_subordinate I
+    (U := fun x : f ⁻¹' O ↦ interior (U x)) (fun _ ↦ isOpen_interior)
+    fun x hx ↦ mem_iUnion.2 ⟨⟨x, hLO hx⟩, mem_interior_iff_mem_nhds.2 (hU x (hLO hx))⟩
+  refine ⟨n, fun k ↦ c k, ρ, fun k ↦ ⟨(c k).property, (hρ k).trans interior_subset⟩, ?_⟩
+  -- The remainder `(1 - ∑ ρ) χ` vanishes on the interior of `L`.
+  rintro ⟨x, hx, hxy⟩
+  rw [ContMDiffMap.coe_mul] at hx
+  have hxL : x ∈ interior L := hKL ⟨tsupport_mul_subset_right hx, hxy⟩
+  refine (notMem_tsupport_iff_eventuallyEq.2 ?_) (tsupport_mul_subset_left hx)
+  filter_upwards [isOpen_interior.mem_nhds hxL] with w hw
+  simp [ContMDiffMap.coe_sum, Finset.sum_apply, h1 w (interior_subset hw)]
 
 variable (I) in
 /-- Decompose a compactly supported `C^k` vector field `X` into a finite sum of compactly

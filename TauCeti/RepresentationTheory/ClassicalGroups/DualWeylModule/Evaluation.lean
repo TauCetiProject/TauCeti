@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
+import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Span
 
 /-!
@@ -16,6 +19,22 @@ obtained by evaluating each standard bideterminant on the same matrix. These vec
 if each entry is restricted to an infinite subset of the field and a polynomial nonvanishing
 condition is imposed. In particular, complex arrays with entries that are roots of unity can
 be used to test linear maps on the Weyl module.
+
+## Main definitions
+
+* `TauCeti.DualWeylModule.evalVector μ hμ y`: the values of the standard bideterminants at a matrix
+  `y`.
+
+## Main results
+
+* `TauCeti.DualWeylModule.evalVector_map`: base change of evaluation vectors.
+* `TauCeti.DualWeylModule.evalVector_apply_highestWeight_of_blockTriangular`,
+  `TauCeti.DualWeylModule.evalVector_apply_eq_zero_of_blockTriangular`, and
+  `TauCeti.DualWeylModule.evalVector_of_blockTriangular`: upper triangular matrices scale
+  `evalVector μ hμ 1` by the product of diagonal powers.
+* `TauCeti.DualWeylModule.span_range_evalVector_eq_top` and
+  `TauCeti.DualWeylModule.eq_zero_of_dotProduct_evalVector_eq_zero`: evaluations on a box with
+  infinite sides span, so a covector orthogonal to all evaluation vectors is zero.
 
 The evaluation criterion is the field case of `New.GL.ext_weylEval` in
 [lsernau/grh-lean][short-proof], using the standard bideterminant basis.
@@ -29,14 +48,162 @@ open MvPolynomial Set
 
 namespace TauCeti.DualWeylModule
 
-/-- Evaluations of the standard bideterminants on a matrix box with infinite sides span the
-Weyl module in dual basis coordinates. The matrices can be restricted to the complement of
+section EvalVector
+
+variable {R : Type*} [CommRing R] {N n : ℕ} (μ : YoungDiagram)
+
+/-- The **evaluation vector** of a matrix `y` with `n ≥ μ.colLen 0` columns: the values at `y` of
+the standard bideterminants of the tableaux of shape `μ` in `N` letters. -/
+noncomputable def evalVector (hμ : μ.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R) :
+    BoundedSSYT N μ → R :=
+  fun U => eval (fun p => y p.1 p.2) (bideterminant R μ hμ (ssytFilling U))
+
+@[simp]
+theorem evalVector_apply (hμ : μ.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R)
+    (U : BoundedSSYT N μ) :
+    evalVector μ hμ y U = eval (fun p => y p.1 p.2) (bideterminant R μ hμ (ssytFilling U)) :=
+  (rfl)
+
+/-- **Base change of evaluation vectors.** The evaluation vector of the image of `y` under a
+homomorphism of commutative rings `φ : R → S` is the image of the evaluation vector of `y`. -/
+theorem evalVector_map {S : Type*} [CommRing S] (hμ : μ.colLen 0 ≤ n) (φ : R →+* S)
+    (y : Matrix (Fin N) (Fin n) R) :
+    evalVector μ hμ (y.map φ) = φ ∘ evalVector μ hμ y := by
+  have hy : (fun p : Fin N × Fin n ↦ y.map φ p.1 p.2) = φ ∘ fun p ↦ y p.1 p.2 :=
+    funext fun _ ↦ Matrix.map_apply
+  funext U
+  rw [Function.comp_apply, evalVector_apply, evalVector_apply, ← map_bideterminant R φ, eval_map,
+    eval₂_comp, hy]
+
+end EvalVector
+
+/-- Evaluation vectors of the matrices in a box with infinite sides span the Weyl module in dual
+basis coordinates. The matrices can be restricted to the complement of
 the zero locus of a nonzero polynomial, for example a product of specified minors. -/
-theorem span_range_eval_bideterminant_eq_top {K : Type*} [Field K] {N n : ℕ}
+theorem span_range_evalVector_eq_top {K : Type*} [Field K] {N n : ℕ}
     (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n) {s : Fin N × Fin n → Set K}
     (hs : ∀ i, (s i).Infinite) {g : MvPolynomial (Fin N × Fin n) K} (hg : g ≠ 0) :
     Submodule.span K (Set.range fun x : {x ∈ pi univ s | eval x g ≠ 0} ↦
-      fun T : BoundedSSYT N μ ↦ eval x.val (bideterminant K μ hμ (ssytFilling T))) = ⊤ :=
-  (span_range_eval_eq_top_iff _ hs hg).2 (linearIndependent_bideterminant_ssytFilling K N μ hμ)
+      evalVector μ hμ (Matrix.of fun a b ↦ x.val (a, b))) = ⊤ := by
+  have hv : (fun x : {x ∈ pi univ s | eval x g ≠ 0} ↦
+      evalVector μ hμ (Matrix.of fun a b ↦ x.val (a, b))) =
+        fun x U ↦ eval x.val (bideterminant K μ hμ (ssytFilling U)) := by
+    funext x U
+    simp only [evalVector_apply, Matrix.of_apply, Prod.mk.eta]
+  rw [hv]
+  exact (span_range_eval_eq_top_iff _ hs hg).2
+    (linearIndependent_bideterminant_ssytFilling K N μ hμ)
+
+/-- Over an infinite field `K`, any covector orthogonal to every evaluation vector
+`evalVector μ hμ z` is zero. -/
+theorem eq_zero_of_dotProduct_evalVector_eq_zero {K : Type*} [Field K] [Infinite K] {N n : ℕ}
+    {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n) {r : BoundedSSYT N μ → K}
+    (hr : ∀ z : Matrix (Fin N) (Fin n) K, r ⬝ᵥ evalVector μ hμ z = 0) :
+    r = 0 := by
+  classical
+  have hspan := span_range_evalVector_eq_top (K := K) (N := N) μ hμ
+    (s := fun _ ↦ Set.univ) (fun _ ↦ Set.infinite_univ) (g := 1) one_ne_zero
+  have h0 : dotProductEquiv K (BoundedSSYT N μ) r = 0 :=
+    LinearMap.ext_on_range hspan fun x ↦ hr _
+  exact (dotProductEquiv K (BoundedSSYT N μ)).injective (by simpa using h0)
+
+section BlockTriangular
+
+open Matrix Finset
+
+variable {R : Type*} [CommRing R] {N : ℕ} {μ : YoungDiagram}
+
+/-- For an upper triangular matrix `M : Matrix (Fin N) (Fin N) R`, the highest-weight entry of
+`evalVector μ hμ M` is `∏ a, M a a ^ μ.rowLen a`. -/
+theorem evalVector_apply_highestWeight_of_blockTriangular (hμ : μ.colLen 0 ≤ N)
+    {M : Matrix (Fin N) (Fin N) R} (hM : M.BlockTriangular id) :
+    evalVector μ hμ M (BoundedSSYT.highestWeight μ hμ) = ∏ a : Fin N, M a a ^ μ.rowLen a := by
+  rw [evalVector_apply, bideterminant_eq_prod_range R (hK := le_rfl), map_prod]
+  have hprod : ∀ j ∈ range (μ.rowLen 0),
+      eval (fun p ↦ M p.fst p.snd)
+        (columnMinor R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hμ)) j) =
+        ∏ a : Fin N, if (a : ℕ) < μ.colLen j then M a a else 1 := by
+    intro j _
+    rw [columnMinor_def, ← aeval_eq_eval, aeval_mvPolynomialMinor]
+    have hrow (i : Fin (μ.colLen j)) :
+        ssytFilling (BoundedSSYT.highestWeight μ hμ) i j
+          (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt) =
+        Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) i :=
+      Fin.ext (val_ssytFilling_highestWeight μ hμ _)
+    have htri : (M.submatrix (fun i : Fin (μ.colLen j) ↦
+          ssytFilling (BoundedSSYT.highestWeight μ hμ) i j
+            (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt))
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ))).BlockTriangular id := by
+      intro a b hab
+      rw [submatrix_apply, hrow a]
+      exact hM (Fin.lt_def.mpr hab)
+    rw [htri.det, Finset.image_id, ← Finset.prod_filter]
+    refine Finset.prod_bij
+      (fun i _ ↦ Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) i)
+      (fun i _ ↦ by simp [i.isLt])
+      (fun i₁ _ i₂ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
+      (fun a ha ↦ ⟨⟨a.val, (Finset.mem_filter.mp ha).right⟩, mem_univ _, rfl⟩)
+      (fun i _ ↦ by simp [hrow i])
+  rw [Finset.prod_congr rfl hprod, Finset.prod_comm]
+  refine Finset.prod_congr rfl fun a _ ↦ ?_
+  rw [← Finset.prod_filter, Finset.prod_const]
+  have hfilt : (range (μ.rowLen 0)).filter (fun j ↦ (a : ℕ) < μ.colLen j) =
+      range (μ.rowLen a) := by
+    ext j
+    simp only [mem_filter, Finset.mem_range, ← YoungDiagram.mem_iff_lt_colLen,
+      ← YoungDiagram.mem_iff_lt_rowLen]
+    exact ⟨fun h ↦ h.right, fun h ↦
+      ⟨YoungDiagram.mem_iff_lt_rowLen.mpr (YoungDiagram.snd_lt_of_rowLen_zero_le_of_mem le_rfl h),
+        h⟩⟩
+  rw [hfilt, Finset.card_range]
+
+/-- For an upper triangular matrix `M : Matrix (Fin N) (Fin N) R`, `evalVector μ hμ M` vanishes
+at every tableau other than `BoundedSSYT.highestWeight μ hμ`. -/
+theorem evalVector_apply_eq_zero_of_blockTriangular (hμ : μ.colLen 0 ≤ N)
+    {M : Matrix (Fin N) (Fin N) R} (hM : M.BlockTriangular id)
+    {T : BoundedSSYT N μ} (hT : T ≠ BoundedSSYT.highestWeight μ hμ) :
+    evalVector μ hμ M T = 0 := by
+  rw [evalVector_apply, bideterminant_eq_prod_range R (hK := le_rfl), map_prod]
+  obtain ⟨⟨r, c⟩, hrc, hne⟩ : ∃ x ∈ μ.cells, T.val x.fst x.snd ≠ x.fst := by
+    by_contra hall; push Not at hall; apply hT; ext i j
+    by_cases hij : (i, j) ∈ μ
+    · simpa [BoundedSSYT.val_highestWeight, SemistandardYoungTableau.highestWeight_apply, hij]
+        using hall (i, j) ((YoungDiagram.mem_cells _).mpr hij)
+    · simp [BoundedSSYT.val_highestWeight, SemistandardYoungTableau.highestWeight_apply, hij,
+        T.val.zeros hij]
+  have hmem : (r, c) ∈ μ := (YoungDiagram.mem_cells _).mp hrc
+  have hgt : r < T.val r c :=
+    lt_of_le_of_ne (SemistandardYoungTableau.le_entry T.val hmem) (Ne.symm hne)
+  refine Finset.prod_eq_zero (Finset.mem_range.mpr
+    (YoungDiagram.snd_lt_of_rowLen_zero_le_of_mem le_rfl hmem)) ?_
+  rw [columnMinor_def, ← aeval_eq_eval, aeval_mvPolynomialMinor, Matrix.det_apply]
+  refine Finset.sum_eq_zero fun σ _ ↦ ?_
+  obtain ⟨j, hjr, hrσ⟩ :=
+    Equiv.Perm.exists_le_and_le_apply σ ⟨r, YoungDiagram.mem_iff_lt_colLen.mp hmem⟩
+  refine smul_eq_zero_of_right _ (Finset.prod_eq_zero (mem_univ j) ?_)
+  have hσmem : ((σ j).val, c) ∈ μ := YoungDiagram.mem_iff_lt_colLen.mpr (σ j).isLt
+  have hltFin : Fin.castLE ((μ.colLen_anti 0 c (Nat.zero_le c)).trans hμ) j <
+      ssytFilling T (σ j) c hσmem := by
+    rw [Fin.lt_def, Fin.val_castLE, val_ssytFilling]
+    rcases eq_or_lt_of_le hrσ with heq | hltσ
+    · rw [← heq]; exact lt_of_le_of_lt hjr hgt
+    · exact lt_of_le_of_lt hjr (hgt.trans (T.val.col_strict hltσ hσmem))
+  exact hM hltFin
+
+/-- For an upper triangular matrix `B : Matrix (Fin N) (Fin N) R`, the evaluation vector
+`evalVector μ hμ B` is `(∏ a, B a a ^ μ.rowLen a) • evalVector μ hμ 1`. -/
+theorem evalVector_of_blockTriangular (hμ : μ.colLen 0 ≤ N) {B : Matrix (Fin N) (Fin N) R}
+    (hB : B.BlockTriangular id) :
+    evalVector μ hμ B = (∏ a : Fin N, B a a ^ μ.rowLen a) • evalVector μ hμ 1 := by
+  ext T
+  by_cases hT : T = BoundedSSYT.highestWeight μ hμ
+  · subst hT
+    rw [Pi.smul_apply, smul_eq_mul, evalVector_apply_highestWeight_of_blockTriangular hμ hB,
+      evalVector_apply_highestWeight_of_blockTriangular hμ Matrix.blockTriangular_one]
+    simp
+  · rw [Pi.smul_apply, smul_eq_mul, evalVector_apply_eq_zero_of_blockTriangular hμ hB hT,
+      evalVector_apply_eq_zero_of_blockTriangular hμ Matrix.blockTriangular_one hT, mul_zero]
+
+end BlockTriangular
 
 end TauCeti.DualWeylModule

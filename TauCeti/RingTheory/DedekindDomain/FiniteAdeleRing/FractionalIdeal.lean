@@ -78,6 +78,25 @@ theorem algebraMap_mem_finiteAdelicIdeal_iff (I : (FractionalIdeal R⁰ K)ˣ) (a
   simpa [mul_apply, algebraMap_apply, algebraMap_adicCompletion, ht] using
     (mem_toFractionalIdeal_iff t (a := a)).symm
 
+/-- At a point of `K`, the indicator of an adelic ideal `I Ô` is the indicator of `I`. -/
+theorem indicator_finiteAdelicIdeal_algebraMap {M : Type*} [Zero M]
+    (I : (FractionalIdeal R⁰ K)ˣ) (g : 𝔸ᶠ[R, K] → M) (γ : K) :
+    (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]).indicator g (algebraMap K 𝔸ᶠ[R, K] γ) =
+      ((I : FractionalIdeal R⁰ K) : Set K).indicator (fun x ↦ g (algebraMap K 𝔸ᶠ[R, K] x)) γ := by
+  classical
+  simp only [Set.indicator_apply, SetLike.mem_coe, algebraMap_mem_finiteAdelicIdeal_iff]
+
+/-- The indicator of a coset `y + I Ô` depends only on the coset. -/
+theorem indicator_finiteAdelicIdeal_sub_congr {M : Type*} [Zero M] [One M]
+    (I : (FractionalIdeal R⁰ K)ˣ) {y y' : 𝔸ᶠ[R, K]} (h : y - y' ∈ finiteAdelicIdeal I)
+    (x : 𝔸ᶠ[R, K]) :
+    (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]).indicator (1 : 𝔸ᶠ[R, K] → M) (x - y') =
+      (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]).indicator 1 (x - y) := by
+  have hiff : x - y' ∈ finiteAdelicIdeal I ↔ x - y ∈ finiteAdelicIdeal I := by
+    rw [← sub_add_sub_cancel x y y', add_mem_cancel_right h]
+  classical
+  simp only [Set.indicator_apply, SetLike.mem_coe, Pi.one_apply, hiff]
+
 /-- Products of adelic ideal elements lie in the extension of the product ideal. -/
 theorem mul_mem_finiteAdelicIdeal {I J : (FractionalIdeal R⁰ K)ˣ} {x y : 𝔸ᶠ[R, K]}
     (hx : x ∈ finiteAdelicIdeal I) (hy : y ∈ finiteAdelicIdeal J) :

@@ -434,6 +434,17 @@ theorem IsOrientationPreservingAt.orientationAt_eq [IsManifold I 1 M] [IsManifol
   obtain ⟨D, hD, hDo⟩ := h'
   rwa [← hDo, ← isOrientationPreservingAt_iff_of_coe_eq _ _ _ _ D hD]
 
+/-- Two orientations of `M` from which a map preserves orientation at `x`, into the same
+orientation of `M'`, agree at `x`. -/
+theorem IsOrientationPreservingAt.orientationAt_eq_left [IsManifold I 1 M] [IsManifold I' 1 M']
+    {o p : Manifold.Orientation I M ι} {o' : Manifold.Orientation I' M' ι} {f : M → M'}
+    {x : M} (h : IsOrientationPreservingAt o o' f x) (h' : IsOrientationPreservingAt p o' f x) :
+    o.orientationAt x = p.orientationAt x := by
+  obtain ⟨D, hD, hDo⟩ := h
+  apply (_root_.Orientation.map ι D.toLinearEquiv).injective
+  rw [hDo]
+  exact ((isOrientationPreservingAt_iff_of_coe_eq _ _ _ _ D hD).1 h').symm
+
 /-- A differentiable map `f` preserves orientations at `x` when `g ∘ f` does and `g` preserves
 orientations at `f x`. -/
 theorem IsOrientationPreservingAt.of_comp [IsManifold I 1 M] [IsManifold I' 1 M']

@@ -33,6 +33,8 @@ Lusin–Souslin theorem, are in `TauCeti.MeasureTheory.Constructions.Polish.Grap
   has a measurable diagonal.
 * `Measurable.measurableSet_graph`: the graph of a measurable map into a space with measurable
   diagonal is measurable.
+* `Measurable.measurableSet_fiberProduct`: the fibre product `{(a, c) | f a = g c}` of measurable
+  maps into a space with measurable diagonal is measurable.
 * `MeasurableSet.graphOn`: the graph of a map that is measurable on a measurable set is
   measurable.
 
@@ -72,6 +74,13 @@ separated space, is measurable. -/
 theorem Measurable.measurableSet_graph [MeasurableEq β] {f : α → β} (hf : Measurable f) :
     MeasurableSet f.graph :=
   measurableSet_eq_fun (hf.comp measurable_fst) measurable_snd
+
+/-- The fibre product `{p : α × γ | f p.1 = g p.2}` of measurable maps `f : α → β` and `g : γ → β`
+into a space with measurable diagonal is measurable. -/
+theorem Measurable.measurableSet_fiberProduct {γ : Type*} [MeasurableSpace γ] [MeasurableEq β]
+    {f : α → β} {g : γ → β} (hf : Measurable f) (hg : Measurable g) :
+    MeasurableSet {p : α × γ | f p.1 = g p.2} :=
+  measurableSet_eq_fun (hf.comp measurable_fst) (hg.comp measurable_snd)
 
 /-- The graph of a map that is measurable on a measurable set `s`, into a space with measurable
 diagonal, is measurable. -/

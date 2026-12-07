@@ -9,7 +9,7 @@ import Mathlib.RingTheory.Filtration
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Huber.Padic.Basic
 import TauCeti.RingTheory.Huber.Restricted.Comparison.Basic
-import TauCeti.RingTheory.PowerSeries.AdicComplete
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 import TauCeti.RingTheory.PowerSeries.Restricted
 

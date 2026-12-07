@@ -30,9 +30,11 @@ and it has the 2-universal property of the 2-fiber product: strong transformatio
 induced by pairs of strong transformations into `F` and `G` with an invertible modification
 between their composites to `H` (`twoFiberProduct.lift`), and modifications between them are
 determined by their projections (`twoFiberProduct.homMk`, `twoFiberProduct.hom_ext`). Its fibers
-are groupoids when those of `F` and `G` are (`twoFiberProduct.isGroupoid_obj`), its second
-projection is a fiberwise equivalence when `α` is (`twoFiberProduct.isEquivalence_snd_app`), and
-its first projection is one when `β` is (`twoFiberProduct.isEquivalence_fst_app`). Finally,
+are groupoids when those of `F` and `G` are (`twoFiberProduct.isGroupoid_obj`), and discrete when
+those of `F` and `G` are (`twoFiberProduct.isDiscrete_obj`). Its second projection is a fiberwise
+equivalence when `α` is (`twoFiberProduct.isEquivalence_snd_app`), and its first projection is one
+when `β` is (`twoFiberProduct.isEquivalence_fst_app`); likewise for full and faithful components
+(`twoFiberProduct.full_fst_app` and its variants). Finally,
 2-fiber products paste: for `γ : K ⟶ F` there is a strong transformation
 `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β` whose components are equivalences
 (`twoFiberProduct.pullbackRightPullbackFst`).
@@ -64,9 +66,14 @@ values in `Cat.{v', max u' v'}`. For pseudofunctors with values in `Cat.{u, u + 
   isomorphisms.
 * `TauCeti.Stack.twoFiberProduct.isGroupoid_obj`: the fibers are groupoids when those of `F` and
   `G` are.
+* `TauCeti.Stack.twoFiberProduct.isDiscrete_obj`: the fibers are discrete when those of `F` and
+  `G` are.
 * `TauCeti.Stack.twoFiberProduct.isEquivalence_snd_app`,
   `TauCeti.Stack.twoFiberProduct.isEquivalence_fst_app`: equivalences are stable under 2-base
   change.
+* `TauCeti.Stack.twoFiberProduct.full_fst_app`, `TauCeti.Stack.twoFiberProduct.faithful_fst_app`,
+  `TauCeti.Stack.twoFiberProduct.full_snd_app`, `TauCeti.Stack.twoFiberProduct.faithful_snd_app`:
+  full and faithful functors are stable under 2-base change.
 * `TauCeti.Stack.twoFiberProduct.swap`: the symmetry comparison with the factors interchanged.
 * `TauCeti.Stack.twoFiberProduct.pullbackRightPullbackFst`,
   `TauCeti.Stack.twoFiberProduct.isEquivalence_pullbackRightPullbackFst_app`: the pasting law
@@ -457,6 +464,16 @@ instance isEquivalence_fst_app (X : LocallyDiscrete Cᵒᵖ) [(β.app X).toFunct
   -- The fiber over `X` is a categorical pullback only definitionally, so instance search does
   -- not find `CategoricalPullback.isEquivalence_π₁`.
   CategoricalPullback.isEquivalence_π₁ _ _
+
+/-- The component over `X` of the first projection is full when that of `β` is. -/
+instance full_fst_app (X : LocallyDiscrete Cᵒᵖ) [(β.app X).toFunctor.Full] :
+    ((fst α β).app X).toFunctor.Full :=
+  inferInstanceAs (π₁ (α.app X).toFunctor (β.app X).toFunctor).Full
+
+/-- The component over `X` of the first projection is faithful when that of `β` is. -/
+instance faithful_fst_app (X : LocallyDiscrete Cᵒᵖ) [(β.app X).toFunctor.Faithful] :
+    ((fst α β).app X).toFunctor.Faithful :=
+  inferInstanceAs (π₁ (α.app X).toFunctor (β.app X).toFunctor).Faithful
 
 /-- The `2`-cell `fst ≫ α ≅ snd ≫ β` of the 2-fiber product, with components the structure
 isomorphisms of the objects of the categorical pullbacks. -/
@@ -856,11 +873,27 @@ instance isGroupoid_obj (X : LocallyDiscrete Cᵒᵖ) [IsGroupoid (F.obj X)]
     [IsGroupoid (G.obj X)] : IsGroupoid ((twoFiberProduct α β).obj X) :=
   inferInstanceAs (IsGroupoid ((α.app X).toFunctor ⊡ (β.app X).toFunctor))
 
+/-- The fibers of the 2-fiber product of transformations between pseudofunctors with discrete
+fibers are discrete. -/
+instance isDiscrete_obj (X : LocallyDiscrete Cᵒᵖ) [IsDiscrete (F.obj X)]
+    [IsDiscrete (G.obj X)] : IsDiscrete ((twoFiberProduct α β).obj X) :=
+  inferInstanceAs (IsDiscrete ((α.app X).toFunctor ⊡ (β.app X).toFunctor))
+
 /-- The second projection of a 2-fiber product along a fiberwise equivalence `α` is a fiberwise
 equivalence: equivalences are stable under 2-base change. -/
 instance isEquivalence_snd_app (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.IsEquivalence] :
     ((snd α β).app X).toFunctor.IsEquivalence :=
   inferInstanceAs (π₂ (α.app X).toFunctor (β.app X).toFunctor).IsEquivalence
+
+/-- The component over `X` of the second projection is full when that of `α` is. -/
+instance full_snd_app (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.Full] :
+    ((snd α β).app X).toFunctor.Full :=
+  inferInstanceAs (π₂ (α.app X).toFunctor (β.app X).toFunctor).Full
+
+/-- The component over `X` of the second projection is faithful when that of `α` is. -/
+instance faithful_snd_app (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.Faithful] :
+    ((snd α β).app X).toFunctor.Faithful :=
+  inferInstanceAs (π₂ (α.app X).toFunctor (β.app X).toFunctor).Faithful
 
 /-! ### Pasting
 

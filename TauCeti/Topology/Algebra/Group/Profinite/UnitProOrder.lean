@@ -36,7 +36,8 @@ profinite pro-`p` group, the converse holds as well.
 For an ambient topological group `G`, `TauCeti.HasCofinalUnitProOrder A G` asserts that every
 neighbourhood of `1 : G` contains a compact open subgroup `K` with `HasUnitProOrder A K`, or
 equivalently that the compact open subgroups of `G` with invertible pro-order in `A` form a
-neighbourhood basis of `1`. Every discrete group satisfies this condition via the trivial subgroup.
+neighbourhood basis of `1`; such a topological group is then nonarchimedean and locally compact.
+Every discrete group satisfies this condition via the trivial subgroup.
 In a nonarchimedean group (and hence in every locally profinite group), it is equivalent to those
 compact open subgroups forming a coinitial family inside `OpenSubgroup G`. Finally, if `G` is a
 non-discrete totally disconnected topological group admitting a compact open pro-`p` subgroup (for
@@ -72,6 +73,9 @@ non-discrete totally disconnected topological group admitting a compact open pro
 * `TauCeti.hasCofinalUnitProOrder_iff_hasBasis_nhds_one`,
   `TauCeti.hasCofinalUnitProOrder_iff_forall_openSubgroup_exists_le`: neighbourhood-basis and
   coinitiality characterizations of `HasCofinalUnitProOrder`.
+* `TauCeti.HasCofinalUnitProOrder.nonarchimedeanGroup`,
+  `TauCeti.HasCofinalUnitProOrder.locallyCompactSpace`: a topological group with cofinal unit
+  pro-order is nonarchimedean and locally compact.
 * `TauCeti.hasCofinalUnitProOrder_of_discreteTopology`: discrete groups have cofinal unit pro-order
   over every semiring.
 * `TauCeti.hasCofinalUnitProOrder_iff_isUnit_of_isProP`: for a non-discrete totally disconnected
@@ -210,10 +214,7 @@ theorem _root_.Subgroup.hasUnitProOrder_subgroupOf_iff {H K : Subgroup U} (hHK :
 /-- The top subgroup of `U` has invertible pro-order if and only if `U` does. -/
 @[simp]
 theorem hasUnitProOrder_top_iff : HasUnitProOrder A (⊤ : Subgroup U) ↔ HasUnitProOrder A U :=
-  hasUnitProOrder_congr
-    { toMulEquiv := Subgroup.topEquiv
-      continuous_toFun := continuous_subtypeVal
-      continuous_invFun := continuous_id.subtype_mk _ }
+  hasUnitProOrder_congr Subgroup.topContinuousMulEquiv
 
 /-- On a discrete group `U` (finite or infinite), `HasUnitProOrder A U` holds if and only if
 `Nat.card U` casts to a unit in `A`. When `U` is infinite, `Nat.card U = 0`, and both sides hold
@@ -428,14 +429,20 @@ theorem HasUnitProOrder.isUnit_relIndex_openSubgroup [SeparatelyContinuousMul U]
   with_compact_openSubgroup hKc fun {_ _} ↦
     hK.isUnit_index (H.isOpen.preimage continuous_subtypeVal)
 
+/-- If `P` is a compact subgroup with invertible pro-order in `A`, then every subgroup `S ≤ P`
+whose copy `S.subgroupOf P` is open in `P` also has invertible pro-order in `A`. -/
+theorem HasUnitProOrder.of_le_of_isOpen_subgroupOf [SeparatelyContinuousMul U]
+    {S P : Subgroup U} [CompactSpace P] (hP : HasUnitProOrder A P) (hSP : S ≤ P)
+    (hS : IsOpen ((S.subgroupOf P : Subgroup P) : Set P)) : HasUnitProOrder A S :=
+  (Subgroup.hasUnitProOrder_subgroupOf_iff hSP).mp (hP.of_isOpen hS)
+
 /-- If `K` is a compact open subgroup of `G` with invertible pro-order in `A`, then every open
 subgroup `H ≤ K` also has invertible pro-order in `A`. -/
 theorem HasUnitProOrder.mono_openSubgroup [SeparatelyContinuousMul U]
     {H K : OpenSubgroup U} (hK : HasUnitProOrder A K) (hKc : IsCompact (K : Set U))
     (hHK : H ≤ K) : HasUnitProOrder A H :=
   with_compact_openSubgroup hKc fun {_ _} ↦
-    (Subgroup.hasUnitProOrder_subgroupOf_iff hHK).mp
-      (hK.of_isOpen (H.isOpen.preimage continuous_subtypeVal))
+    hK.of_le_of_isOpen_subgroupOf hHK (H.isOpen.preimage continuous_subtypeVal)
 
 /-- In a profinite group, invertible pro-order passes to every subgroup `H` in the subspace
 topology. Closedness of `H` is not needed here (it is needed only when `H` must itself be
@@ -563,6 +570,18 @@ theorem HasCofinalUnitProOrder.directedOn_ge (hG : HasCofinalUnitProOrder A G) :
   rintro K₁ - K₂ -
   obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le (K₁ ⊓ K₂)
   exact ⟨K, ⟨hKc, hKu⟩, le_inf_iff.mp hK⟩
+
+/-- A topological group with `HasCofinalUnitProOrder A G` is nonarchimedean. -/
+theorem HasCofinalUnitProOrder.nonarchimedeanGroup [IsTopologicalGroup G]
+    (hG : HasCofinalUnitProOrder A G) : NonarchimedeanGroup G where
+  is_nonarchimedean _ hs := (hG.exists_openSubgroup_subset hs).imp fun _ h ↦ h.2.2
+
+/-- A topological group with `HasCofinalUnitProOrder A G` is locally compact: it has a compact
+open subgroup, which is a compact neighbourhood of `1`. -/
+theorem HasCofinalUnitProOrder.locallyCompactSpace [IsTopologicalGroup G]
+    (hG : HasCofinalUnitProOrder A G) : LocallyCompactSpace G := by
+  obtain ⟨K, hKc, -, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+  exact hKc.locallyCompactSpace_of_mem_nhds_of_group K.mem_nhds_one
 
 /-- In a group with separately continuous multiplication, the compact open subgroups of invertible
 pro-order in `A` are closed under binary intersection and hence downward-directed, even without

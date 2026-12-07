@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Riesz
 import TauCeti.Analysis.Contour.Residue.Germ
 import TauCeti.Analysis.Contour.Residue.Noncancellation
 import TauCeti.Analysis.MellinTransform.WeightedReal
+import TauCeti.Analysis.Meromorphic.Basic
 import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Conjugate
 
@@ -200,8 +201,10 @@ private theorem residue_rieszPair (χ : PrimitiveDirichletCharacter) {ρ : ℂ} 
       (((analyticOrderNatAt χ.character.LFunction ρ : ℝ) +
         analyticOrderNatAt χ⁻¹.character.LFunction ρ) / 2) • (ρ * (1 - ρ))⁻¹ := by
   rw [Contour.residue_const_smul, Contour.residue_add
-      (meromorphicNFOn_rieszRemainderMellin _ (Set.mem_univ ρ)).meromorphicAt
-      (meromorphicNFOn_rieszRemainderMellin _ (Set.mem_univ ρ)).meromorphicAt,
+      ((meromorphicNFOn_rieszRemainderMellin _ (Set.mem_univ ρ)).meromorphicAt
+        |>.eventually_differentiableAt)
+      ((meromorphicNFOn_rieszRemainderMellin _ (Set.mem_univ ρ)).meromorphicAt
+        |>.eventually_differentiableAt),
     χ.character.residue_rieszRemainderMellin_LFunction h₀,
     χ⁻¹.character.residue_rieszRemainderMellin_LFunction h₀, Complex.real_smul, smul_eq_mul]
   push_cast
@@ -219,8 +222,8 @@ theorem residue_dirichletFamilyRieszRemainderMellin (w : PrimitiveDirichletChara
     {ρ : ℂ} (h₀ : ρ ≠ 0) :
     Contour.residue (dirichletFamilyRieszRemainderMellin w) ρ =
       (dirichletFamilyZeroMultiplicity w ρ : ℂ) / (ρ * (1 - ρ)) := by
-  rw [dirichletFamilyRieszRemainderMellin_eq_sum, Contour.residue_sum _
-      fun χ _ ↦ ((meromorphic_rieszPair χ ρ).const_smul _).const_smul _,
+  rw [dirichletFamilyRieszRemainderMellin_eq_sum, Contour.residue_sum _ fun χ _ ↦
+      (((meromorphic_rieszPair χ ρ).const_smul _).const_smul _).eventually_differentiableAt,
     dirichletFamilyZeroMultiplicity, Finsupp.sum, ofReal_sum, Finset.sum_div]
   refine Finset.sum_congr rfl fun χ _ ↦ ?_
   rw [Contour.residue_const_smul, residue_rieszPair χ h₀, Complex.real_smul, smul_eq_mul]

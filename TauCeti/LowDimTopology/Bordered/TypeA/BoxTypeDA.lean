@@ -53,6 +53,13 @@ the `A∞` relations are proved, with no bookkeeping of cuts:
   `aᵢ aᵢ₊₁` inside a block is a product in the contracted tuple, along a path that does not stop
   at `i + 1`.
 
+If `P` is compatible with right idempotents `idemA`
+(`TauCeti.TypeDAStructure.IsRightIdemCompatible`), the entries of the block matrix see them: an
+empty block, a coefficient of `δ¹₁`, vanishes between generators with different right idempotents
+(`TauCeti.TypeDAStructure.blockMatrix_self_apply_eq_zero`), and the entry to `y'` of a block ending
+at the last input `aₙ` only sees its summand `aₙ * ιA (idemA y')`
+(`TauCeti.TypeDAStructure.blockMatrix_update_last_mul_apply`).
+
 ## Main definitions
 
 * `TauCeti.TypeDAStructure.blockMatrix`: the block matrix of a tuple of inputs.
@@ -64,8 +71,13 @@ the `A∞` relations are proved, with no bookkeeping of cuts:
 * `TauCeti.TypeDAStructure.typeABoxAct_apply`: the operations of `M ⊠ P` as sums over cuts.
 * `TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential`: the operations of `M ⊠ P` as
   a twisted differential along the block matrix.
+* `TauCeti.TypeDAStructure.apply_blockMatrix_eq_zero_of_not_monotone`: a path along the block
+  matrix with a decreasing step contributes nothing.
 * `TauCeti.TypeDAStructure.blockMatrix_mul_blockMatrix_apply_of_le`: products of block matrices
   are the composite terms of the structure relations of `P`.
+* `TauCeti.TypeDAStructure.blockMatrix_self_apply_eq_zero` and
+  `TauCeti.TypeDAStructure.blockMatrix_update_last_mul_apply`: the block matrix of a bimodule
+  compatible with right idempotents.
 * `TauCeti.TypeDAStructure.typeABoxModule_toUngradedAInfinityRightModule`: for a differential module
   `M`, `M ⊠ P` is `TauCeti.TypeDAStructure.boxModule`.
 
@@ -119,6 +131,59 @@ theorem blockMatrix_apply_of_le {n : ℕ} (a : Fin n → A) {x x' : Fin (n + 1)}
       P.coeff ((x' : ℕ) - x) (fun l => a ⟨x + l, by have := x'.isLt; have := l.isLt; omega⟩) :=
   dite_eq_left h
 
+/-- **Windows of the block matrix.** The entry of the block matrix of `a₁, …, aₙ` from `s + u` to
+`s + u'` is the entry from `u` to `u'` of the block matrix of the window `a_{s+1}, …, a_{s+m}`. -/
+theorem blockMatrix_apply_add {n m : ℕ} (a : Fin n → A) {s : ℕ} (hs : s + m ≤ n)
+    (u u' : Fin (m + 1)) :
+    P.blockMatrix a ⟨s + u, by omega⟩ ⟨s + u', by omega⟩ =
+      P.blockMatrix (fun l : Fin m => a ⟨s + l, by omega⟩) u u' := by
+  by_cases h : (u : ℕ) ≤ u'
+  · rw [P.blockMatrix_apply_of_le a (by simpa using h), P.blockMatrix_apply_of_le _ h]
+    exact P.coeff_congr (by simp; omega) fun l => congrArg a (Fin.ext (by simp; omega))
+  · rw [P.blockMatrix_apply_of_lt a (Fin.lt_def.mpr (by simp; omega)),
+      P.blockMatrix_apply_of_lt _ (Fin.lt_def.mpr (by omega))]
+
+/-- **A cut into few blocks meets a vanishing entry.** If the operations of `P` vanish from arity
+`L` on, every cut `0 = x₀ → x₁ → ⋯ → x_k = n` of `a₁, …, aₙ` with `k * L < n` meets a vanishing
+entry of the block matrix: it has a decreasing step or a block of length at least `L`. -/
+theorem exists_blockMatrix_apply_eq_zero {L : ℕ} (hL : ∀ l, L ≤ l → P.coeff l = 0) {n k : ℕ}
+    (a : Fin n → A) {x : Fin (k + 1) → Fin (n + 1)} (hx0 : x 0 = 0)
+    (hxl : x (Fin.last k) = Fin.last n) (hn : k * L < n) :
+    ∃ t : Fin k, P.blockMatrix a (x t.castSucc) (x t.succ) = 0 := by
+  by_contra hne
+  push Not at hne
+  have hstep (t : Fin k) :
+      (x t.castSucc : ℕ) ≤ x t.succ ∧ (x t.succ : ℕ) < x t.castSucc + L := by
+    have hle : (x t.castSucc : ℕ) ≤ x t.succ := by
+      by_contra hlt
+      exact hne t (P.blockMatrix_apply_of_lt a (Fin.lt_def.mpr (not_le.mp hlt)))
+    refine ⟨hle, ?_⟩
+    by_contra hge
+    exact hne t (by rw [P.blockMatrix_apply_of_le a hle, hL _ (by omega), zero_apply])
+  -- Along such a cut the endpoint after `t` blocks is at most `t * L`.
+  have hbound (t : Fin (k + 1)) : (x t : ℕ) ≤ t * L := by
+    induction t using Fin.induction with
+    | zero => simp [hx0]
+    | succ t ih =>
+      have := hstep t
+      rw [Fin.val_succ, add_mul, one_mul]
+      rw [Fin.val_castSucc] at ih
+      omega
+  have hlast := hbound (Fin.last k)
+  rw [hxl, Fin.val_last, Fin.val_last] at hlast
+  omega
+
+/-- A path along the block matrix of `a` with a decreasing step contributes nothing to a
+multilinear map of its entries. -/
+theorem apply_blockMatrix_eq_zero_of_not_monotone {W : Type*} [AddCommGroup W] [Module R W]
+    {n k : ℕ} (a : Fin n → A) (g : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W)
+    {x : Fin (k + 1) → Fin (n + 1)} (hx : ¬ Monotone x) :
+    g (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) = 0 := by
+  obtain ⟨t, ht⟩ : ∃ t : Fin k, x t.succ < x t.castSucc := by
+    by_contra! h
+    exact hx (Fin.monotone_iff_le_succ.mpr h)
+  exact g.map_coord_zero t (P.blockMatrix_apply_of_lt a ht)
+
 /-- The entries of the block matrix to `y'` lie in the summand of the idempotent of `y'` on the
 right. -/
 theorem blockMatrix_apply_mul_idem {n : ℕ} (a : Fin n → A) (x x' : Fin (n + 1)) (y y' : Y) :
@@ -129,7 +194,7 @@ theorem blockMatrix_apply_mul_idem {n : ℕ} (a : Fin n → A) (x x' : Fin (n + 
   · rw [Matrix.zero_apply, zero_mul]
 
 /-- Changing an input outside the block from `x` to `x'` does not change the entry. -/
-private theorem blockMatrix_update_of_not_le_lt {n : ℕ} (a : Fin n → A) {i : Fin n} (u : A)
+theorem blockMatrix_update_of_not_le_lt {n : ℕ} (a : Fin n → A) {i : Fin n} (u : A)
     {x x' : Fin (n + 1)} (h : ¬ ((x : ℕ) ≤ i ∧ (i : ℕ) < x')) :
     P.blockMatrix (Function.update a i u) x x' = P.blockMatrix a x x' := by
   simp only [blockMatrix_apply]
@@ -159,6 +224,46 @@ private theorem blockMatrix_update_of_le_lt {n : ℕ} (a : Fin n → A) {i : Fin
   · omega
   · omega
   · rfl
+
+/-- **Empty blocks preserve the right idempotents.** If `P` is compatible with right idempotents
+`idemA`, the entry of an empty block of the block matrix, a coefficient of `δ¹₁`, vanishes between
+generators with different right idempotents. -/
+theorem blockMatrix_self_apply_eq_zero {T : Type*} {ιA : T → A} {idemA : Y → T}
+    (hP : P.IsRightIdemCompatible ιA idemA) {n : ℕ} (a : Fin n → A) (x : Fin (n + 1)) {y y' : Y}
+    (h : idemA y ≠ idemA y') : P.blockMatrix a x x y y' = 0 := by
+  rw [P.blockMatrix_apply_of_le a le_rfl,
+    P.coeff_congr (Nat.sub_self _) (a := Fin.elim0) fun l => absurd l.isLt (by simp)]
+  exact hP.coeff_zero_eq_zero _ h
+
+/-- **The last block only sees the right idempotent summand of the last input.** If `P` is
+compatible with right idempotents `idemA`, the entry to `y'` of the block of the block matrix of
+`a₁, …, aₙ₊₁` from `x` to `n + 1` does not change when `aₙ₊₁` is replaced by
+`aₙ₊₁ * ιA (idemA y')`. -/
+theorem blockMatrix_update_last_mul_apply {T : Type*} {ιA : T → A} {idemA : Y → T}
+    (hP : P.IsRightIdemCompatible ιA idemA) {n : ℕ} (a : Fin (n + 1) → A) (x : Fin (n + 2))
+    (y y' : Y) :
+    P.blockMatrix (Function.update a (Fin.last n) (a (Fin.last n) * ιA (idemA y'))) x
+        (Fin.last (n + 1)) y y' =
+      P.blockMatrix a x (Fin.last (n + 1)) y y' := by
+  -- The empty block at `n + 1` does not contain the changed input.
+  by_cases hx : (x : ℕ) ≤ n
+  swap
+  · rw [P.blockMatrix_update_of_not_le_lt a _ (by simp only [Fin.val_last]; omega)]
+  have hlen : ((Fin.last (n + 1) : ℕ) - x) = n - x + 1 := by simp only [Fin.val_last]; omega
+  have hle : (x : ℕ) ≤ Fin.last (n + 1) := by simp only [Fin.val_last]; omega
+  -- The block is `a_{x+1}, …, a_{n+1}`, of length `(n - x) + 1`, ending at the changed input.
+  let f : Fin (n - x + 1) → A := fun l => a ⟨x + l, by omega⟩
+  rw [P.blockMatrix_apply_of_le _ hle, P.blockMatrix_apply_of_le _ hle,
+    P.coeff_congr hlen (a := Function.update f (Fin.last _) (f (Fin.last _) * ιA (idemA y'))),
+    P.coeff_congr hlen (a := f), hP.coeff_update_last_mul]
+  · exact fun _ => rfl
+  · intro l
+    simp only [f, Function.update_apply, Fin.ext_iff, Fin.val_last, Fin.val_cast]
+    split_ifs with h₁ h₂ h₂
+    · exact congrArg (· * ιA (idemA y')) (congrArg a (Fin.ext (by simp only [Fin.val_last]; omega)))
+    · omega
+    · omega
+    · rfl
 
 private theorem blockMatrix_update_add {n : ℕ} (a : Fin n → A) {i : Fin n} (u v : A)
     {x x' : Fin (n + 1)} (h : (x : ℕ) ≤ i ∧ (i : ℕ) < x') :
@@ -857,6 +962,53 @@ theorem typeABoxAct_apply {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) (n : 
   rw [P.typeABoxAct_eq_sum Mm hK, _root_.sum_apply, LinearMap.sum_apply]
   exact Finset.sum_congr rfl fun k _ =>
     (Mm.matrix Y).matrixAct_single_apply (Fin (n + 1)) k _ 0 ψ (Fin.last n)
+
+/-- **Naturality of `M ⊠ P` in `M`.** A linear map `e : M → M'` intertwining the operations of two
+`A∞` modules whose operations vanish from arity `K` on intertwines the operations of `M ⊠ P` and
+`M' ⊠ P`, applied to the row vectors entrywise. -/
+theorem typeABoxAct_comp_apply {M' : Type*} [AddCommGroup M'] [Module R M']
+    (Mm' : UngradedAInfinityRightModule dB M') (e : M →ₗ[R] M')
+    (he : ∀ n a m, Mm'.act n a (e m) = e (Mm.act n a m)) {K : ℕ}
+    (hK : ∀ k, K ≤ k → Mm.act k = 0) (hK' : ∀ k, K ≤ k → Mm'.act k = 0) (n : ℕ) (a : Fin n → A)
+    (ψ : Y → M) (y : Y) :
+    P.typeABoxAct Mm' n a (fun y => e (ψ y)) y = e (P.typeABoxAct Mm n a ψ y) := by
+  rw [P.typeABoxAct_apply Mm' hK', P.typeABoxAct_apply Mm hK]
+  simp only [Finset.sum_apply, map_sum]
+  refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun x _ => ?_
+  split_ifs
+  · rw [UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrix_act,
+      UngradedAInfinityRightModule.matrixAct_apply, UngradedAInfinityRightModule.matrixAct_apply,
+      map_sum]
+    refine Finset.sum_congr rfl fun v _ => ?_
+    split_ifs
+    · exact he _ _ _
+    · exact (map_zero e).symm
+  · exact (map_zero e).symm
+
+/-- **The operations of `M ⊠ P` vanish from some arity on when those of `M` and `P` do.** If the
+operations of `M` vanish from arity `K` on and those of `P` from arity `L` on, those of `M ⊠ P`
+vanish beyond arity `K * L`: a cut of `a₁, …, aₙ` into fewer than `K` blocks has a decreasing step
+or a block of length at least `L` once `n > K * L`. -/
+theorem typeABoxAct_eq_zero_of_mul_lt {K L : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0)
+    (hL : ∀ l, L ≤ l → P.coeff l = 0) {n : ℕ} (hn : K * L < n) : P.typeABoxAct Mm n = 0 := by
+  refine MultilinearMap.ext fun a => LinearMap.ext fun ψ => ?_
+  rw [P.typeABoxAct_apply Mm hK, zero_apply, LinearMap.zero_apply]
+  refine Finset.sum_eq_zero fun k hk => Finset.sum_eq_zero fun x _ => ?_
+  split_ifs with hx
+  · obtain ⟨t, ht⟩ := P.exists_blockMatrix_apply_eq_zero hL a hx.1 hx.2
+      ((Nat.mul_le_mul_right L (Finset.mem_range.mp hk).le).trans_lt hn)
+    rw [((Mm.matrix Y).act k).map_coord_zero t ht, LinearMap.zero_apply]
+  · rfl
+
+/-- The operations of `M ⊠ P` vanish from some arity on when those of `M` and `P` do, so that
+`M ⊠ P` can be paired again. -/
+theorem exists_forall_ge_typeABoxModule_act_eq_zero [CharP R 2]
+    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hP : ∃ L, ∀ l, L ≤ l → P.coeff l = 0) :
+    ∃ K, ∀ k, K ≤ k → (P.typeABoxModule Mm hM).act k = 0 :=
+  let ⟨K, hK⟩ := hM
+  let ⟨L, hL⟩ := hP
+  ⟨K * L + 1, fun k hk => by
+    rw [typeABoxModule_act, P.typeABoxAct_eq_zero_of_mul_lt Mm hK hL (by omega)]⟩
 
 /-- **For a differential module, `M ⊠ P` is `TauCeti.TypeDAStructure.boxModule`.**
 A differential module, viewed as an `A∞` module, has no operations beyond `m₂`, so only the cuts

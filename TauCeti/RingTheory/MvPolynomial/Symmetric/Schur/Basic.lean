@@ -126,6 +126,12 @@ theorem sum_weight (T : BoundedSSYT N μ) : ∑ i, weight T i = μ.card := by
   exact SemistandardYoungTableau.sum_content_eq_card fun c hc =>
     entry_lt T ((YoungDiagram.mem_cells _).mp hc)
 
+/-- Each letter occurs at most `μ.rowLen 0` times in a bounded semistandard tableau of shape
+`μ`. -/
+theorem weight_le_rowLen_zero (T : BoundedSSYT N μ) (i : Fin N) : weight T i ≤ μ.rowLen 0 := by
+  rw [weight_apply]
+  exact T.val.content_le_rowLen_zero i
+
 /-- **Boundedness is not an extra condition on a content extended by zero**: a letter outside the
 alphabet would have to occur in the content, where the extension puts a zero. -/
 private theorem lt_of_content_eq {T : _root_.SemistandardYoungTableau μ} {d : Fin N →₀ ℕ}
@@ -287,6 +293,13 @@ theorem degree_rowLenWeight_lt (h : N < μ.colLen 0) :
   refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset (Finset.filter_subset _ _)).mpr
     ⟨(N, 0), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_colLen.mpr h), ?_⟩)
   simp
+
+/-- For a shape no taller than the alphabet the row-length exponent records every row, so its
+degree is the number of cells. -/
+theorem degree_rowLenWeight (h : μ.colLen 0 ≤ N) : (rowLenWeight N μ).degree = μ.card := by
+  rw [Finsupp.degree_eq_sum]
+  simp only [rowLenWeight_apply]
+  rw [Fin.sum_univ_eq_sum_range fun i => μ.rowLen i, YoungDiagram.card_eq_sum_range_rowLen μ h]
 
 /-- **The coefficient of a Schur polynomial at the row lengths of its shape is `1`**: the
 highest-weight tableau, whose `i`-th row consists of `i`s, is the unique tableau of shape `μ`

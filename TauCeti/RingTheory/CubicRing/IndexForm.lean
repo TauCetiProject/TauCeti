@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CubicDiscriminant
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.RingTheory.Adjoin.Polynomial.Basic
@@ -36,7 +37,14 @@ When `b 0 = 1`:
   scalars to the rows of `γ • (b 1, b 2)` for a matrix `γ`, then `det γ = b.det b'`
   (`Module.Basis.det_eq_of_apply_zero_eq_one`) and
   `det γ • I_{b'}(x, y) = I_b((x, y) γ)` (`Module.Basis.det_mul_indexForm_eq_indexForm`), so
-  `I_{b'}` is the twisted transform `(det γ)⁻¹ I_b((x, y) γ)` of `I_b`;
+  `I_{b'}` is the twisted transform `(det γ)⁻¹ I_b((x, y) γ)` of `I_b`. As an identity of
+  coefficients, `Cubic.polynomialAction γ I_b` is `det γ • I_{b'}`
+  (`Module.Basis.polynomialAction_indexForm`), and when `b' 0 = 1` the matrix `γ` is invertible
+  with `I_{b'} = γ • I_b` for the twisted action of `GL₂(R)`
+  (`Module.Basis.exists_indexForm_eq_smul`); so the index forms of the bases with first vector `1`
+  form one twisted `GL₂(R)`-orbit;
+* transporting `b` along an algebra isomorphism does not change `I_b`
+  (`Module.Basis.indexForm_map`);
 * over `ℤ`, the subring `ℤ[u]` has index `|I_b(x, y)|` in `A`, where `x, y` are the coordinates
   of `u` along `b 1, b 2` (`Module.Basis.index_closure_eq_natAbs_indexForm`). When `I_b(x, y) = 0`
   both sides vanish: the subring then has infinite index.
@@ -176,6 +184,77 @@ theorem det_mul_indexForm_eq_indexForm (hb : b 0 = 1) (b' : Basis (Fin 3) R A) (
   rw [← det_one_smul_add_smul_sq, ← smul_eq_mul, ← smul_apply,
     ← AlternatingMap.eq_smul_basis_det, det_one_sq_eq_indexForm b hb]
   simp
+
+/-- Polarized form of `Module.Basis.det_one_sq_eq_indexForm`: substituting the coordinates of
+`u, v` along `b 1, b 2` into `I_b` gives the binary cubic form `D_b(ξ, ξ ^ 2)` of `ξ = x u + y v`,
+coefficient by coefficient. -/
+private theorem polynomialAction_indexForm_aux (hb : b 0 = 1) (u v : A) :
+    Cubic.polynomialAction !![b.repr u 1, b.repr u 2; b.repr v 1, b.repr v 2] b.indexForm =
+      ⟨b.det ![1, u, u ^ 2], b.det ![1, v, u ^ 2] + 2 * b.det ![1, u, u * v],
+        2 * b.det ![1, v, u * v] + b.det ![1, u, v ^ 2], b.det ![1, v, v ^ 2]⟩ := by
+  have hexp (w : A) : w = algebraMap R A (b.repr w 0) + b.repr w 1 • b 1 + b.repr w 2 • b 2 := by
+    conv_lhs => rw [← b.sum_repr w]
+    rw [Fin.sum_univ_three, hb, Algebra.algebraMap_eq_smul_one]
+  have h1 : b.repr 1 = Finsupp.single 0 1 := by rw [← hb, repr_self]
+  -- expand `u` and `v` in `b` and compare coordinates
+  conv_rhs => rw [hexp u, hexp v]
+  ext <;>
+  simp only [Cubic.polynomialAction_a, Cubic.polynomialAction_b, Cubic.polynomialAction_c,
+    Cubic.polynomialAction_d, indexForm_a, indexForm_b, indexForm_c, indexForm_d,
+    b.det_vecCons_one hb, of_apply, cons_val', cons_val_zero, cons_val_one, empty_val',
+    cons_val_fin_one, sq, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
+    Algebra.algebraMap_eq_smul_one, one_mul, mul_one, mul_comm (b 2) (b 1), map_add, map_smul,
+    Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, h1, repr_self, Finsupp.single_apply] <;>
+  simp <;> ring
+
+/-- **Change of basis for the index form, coefficientwise.** Let `b` be a basis with `b 0 = 1`, let
+`b'` be any basis, and let `γ = (b.repr (b' i) j)_{i, j ∈ {1, 2}}`. Then the substitution
+`I_b((x, y) γ)` is `b.det b' • I_{b'}` as a binary cubic form. Unlike its pointwise form
+`Module.Basis.det_mul_indexForm_eq_indexForm`, this determines the coefficients over every
+commutative ring, including finite ones. -/
+theorem polynomialAction_indexForm (hb : b 0 = 1) (b' : Basis (Fin 3) R A) :
+    Cubic.polynomialAction
+        !![b.repr (b' 1) 1, b.repr (b' 1) 2; b.repr (b' 2) 1, b.repr (b' 2) 2] b.indexForm =
+      ⟨b.det b' * b'.indexForm.a, b.det b' * b'.indexForm.b, b.det b' * b'.indexForm.c,
+        b.det b' * b'.indexForm.d⟩ := by
+  have hdet (v : Fin 3 → A) : b.det b' * b'.det v = b.det v := by
+    conv_rhs => rw [AlternatingMap.eq_smul_basis_det b' b.det]
+    rw [smul_apply, smul_eq_mul]
+  rw [polynomialAction_indexForm_aux b hb]
+  simp only [indexForm_a, indexForm_b, indexForm_c, indexForm_d, mul_add,
+    mul_left_comm (b.det b') 2, hdet]
+
+/-- **Bases with first vector `1` have index forms in one twisted `GL₂(R)`-orbit.** If `b` and
+`b'` both have first vector `1`, the matrix `γ = (b.repr (b' i) j)_{i, j ∈ {1, 2}}` expressing
+`b' 1, b' 2` in terms of `b 1, b 2` modulo scalars is invertible, and `I_{b'} = γ • I_b` for the
+twisted action `(γ • f)(x, y) = det(γ)⁻¹ f((x, y) γ)`. -/
+theorem exists_indexForm_eq_smul (hb : b 0 = 1) {b' : Basis (Fin 3) R A} (hb' : b' 0 = 1) :
+    ∃ g : GL (Fin 2) R,
+      (g : Matrix (Fin 2) (Fin 2) R) =
+          !![b.repr (b' 1) 1, b.repr (b' 1) 2; b.repr (b' 2) 1, b.repr (b' 2) 2] ∧
+        b'.indexForm = g • b.indexForm := by
+  set M : Matrix (Fin 2) (Fin 2) R :=
+    !![b.repr (b' 1) 1, b.repr (b' 1) 2; b.repr (b' 2) 1, b.repr (b' 2) 2]
+  have hdet : M.det = b.det b' := by
+    rw [det_fin_two_of, b.det_eq_of_apply_zero_eq_one hb hb']
+  let g : GL (Fin 2) R := GeneralLinearGroup.mk'' M (hdet ▸ b.isUnit_det b')
+  have hg : (g : Matrix (Fin 2) (Fin 2) R) = M := GeneralLinearGroup.val_mk'' _ _
+  have hgdet : (GeneralLinearGroup.det g : R) = b.det b' := by
+    rw [GeneralLinearGroup.val_det_apply, hg, hdet]
+  refine ⟨g, hg, ?_⟩
+  rw [Cubic.smul_eq_polynomialAction, hg, polynomialAction_indexForm b hb, ← hgdet]
+  ext <;> exact (Units.inv_mul_cancel_left _ _).symm
+
+/-- The index form does not change when the basis is transported along an algebra
+isomorphism. -/
+@[simp]
+theorem indexForm_map {B : Type*} [CommRing B] [Algebra R B] (e : A ≃ₐ[R] B) :
+    (b.map e.toLinearEquiv).indexForm = b.indexForm := by
+  have h (u v : A) : e.toLinearEquiv.symm ∘ ![1, e u, e v] = ![1, u, v] := by
+    funext i
+    fin_cases i <;> simp
+  ext <;> simp only [indexForm_a, indexForm_b, indexForm_c, indexForm_d, det_map, map_apply,
+    AlgEquiv.toLinearEquiv_apply, ← map_pow, ← map_mul, h]
 
 /-- **The index form is invariant under translation by scalars.** If `b` and `b'` both have first
 vector `1` and `b' 1 - b 1`, `b' 2 - b 2` are scalars, then `b` and `b'` have the same index

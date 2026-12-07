@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.Sum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
-import Mathlib.NumberTheory.NumberField.House
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ModEq
 
 /-!
@@ -98,44 +97,15 @@ private theorem mul_firstMinimum_le_vectorLength_sum_standard (V : FramedHermiti
     R * V.firstMinimum ≤ (V.sum (standard E Unit)).vectorLength (a • v) := by
   let Z := V.sum (standard E Unit)
   by_cases h : 0 ≤ R
-  · obtain ⟨hl, hr⟩ := (V.mem_lattice_sum_iff _).1 hv
-    have hmin : V.firstMinimum ≤ Z.vectorLength v := by
-      by_cases hL : v ∘ Sum.inl = 0
-      · have hvR : v (Sum.inr ()) ≠ 0 := by
-          intro hR₀
-          apply hv₀
-          exact funext fun i ↦ Sum.casesOn i (congrFun hL) fun () ↦ hR₀
-        obtain ⟨z, hz⟩ := mem_lattice_standard_iff.mp hr ()
-        have hz' : (z : E) = v (Sum.inr ()) := hz
-        have hz₀ : z ≠ 0 := fun hzero ↦ hvR (by simpa [hzero] using hz'.symm)
-        obtain ⟨σ, hσ⟩ := NumberField.exists_conjugate_one_le_norm hz₀
-        let w := InfinitePlace.mk σ
-        have hw : 1 ≤ w (v (Sum.inr ())) := hz' ▸ hσ
-        refine V.firstMinimum_le_one.trans (hw.trans ?_)
-        rw [← InfiniteAdeleRing.norm_algebraMap_apply]
-        simpa [Z, ← map_inv, fromBlocks_mulVec] using
-          Z.norm_inv_frame_mulVec_apply_le_vectorLength v (Sum.inr ()) w
-      · refine (V.firstMinimum_le_vectorLength hl hL).trans ?_
-        rw [← sq_le_sq₀ (V.vectorLength_nonneg _) (Z.vectorLength_nonneg _)]
-        -- The left block contributes the same coordinates to the sum of squares.
-        simp [Z, vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type,
-          Fintype.sum_sum_type, ← map_inv, fromBlocks_mulVec, Function.comp_assoc,
-          Finset.sum_nonneg]
+  · have hmin := V.firstMinimum_le_vectorLength_sum_standard hv hv₀
     refine (mul_le_mul_of_nonneg_left hmin h).trans ?_
     rw [vectorLength_def, vectorLength_def, ← norm_smul_of_nonneg h]
     apply PiLp.norm_mono
     rintro ⟨i, w⟩
-    have hmap : algebraMap E (InfiniteAdeleRing E) ∘ (a • v) =
-        algebraMap E (InfiniteAdeleRing E) a • (algebraMap E (InfiniteAdeleRing E) ∘ v) := by
-      funext j
-      exact map_mul _ _ _
-    -- Measure both coordinates in the completion, where the diagonal adele has norm `w a`.
-    have hnorm (c : w.Completion) : ‖InfinitePlace.Completion.extensionEmbedding w c‖ = ‖c‖ :=
-      (InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero (map_zero _) c
-    simp only [PiLp.smul_apply, norm_smul, Real.norm_of_nonneg h, archCoords_apply, hnorm]
-    rw [hmap, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul, InfiniteAdeleRing.mul_apply,
-      norm_mul, InfiniteAdeleRing.norm_algebraMap_apply]
-    exact mul_le_mul_of_nonneg_right (hR w) (norm_nonneg _)
+    simpa only [PiLp.smul_apply, norm_smul, Real.norm_of_nonneg h, archCoords_smul_apply,
+      norm_mul, InfinitePlace.Completion.norm_extensionEmbedding,
+      InfiniteAdeleRing.norm_algebraMap_apply] using
+      mul_le_mul_of_nonneg_right (hR w) (norm_nonneg (Z.archCoords v (i, w)))
   · exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge h) V.firstMinimum_pos.le).trans
       (Z.vectorLength_nonneg _)
 
@@ -185,8 +155,8 @@ theorem le_norm_archCoords_sub_of_mem_principalUnitaryLevel (V : FramedHermitian
           ((algebraMap E 𝔸ᶠ[E] ∘ y) - (algebraMap E 𝔸ᶠ[E] ∘ y')) := by
         funext q
         simp [v]
-      rw [hmap, Matrix.mulVec_smul, Matrix.mulVec_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
-      exact hd
+      simpa only [hmap, Matrix.mulVec_smul, Matrix.mulVec_sub, Pi.smul_apply, Pi.sub_apply,
+        smul_eq_mul] using hd
     have hframe : (MulOpposite.op (l (x, 1)) • Z) =
         (MulOpposite.op x • V).sum (standard E Unit) := by
       simp [Z, l, V.sum_smul]

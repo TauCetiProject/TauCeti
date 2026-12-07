@@ -56,6 +56,8 @@ sign appears: that is the dual Pieri rule.
   and `TauCeti.coeff_alternant` with `TauCeti.coeff_alternant_of_injective` its coefficients.
 * `TauCeti.alternant_ne_zero_of_injective`: an alternant of pairwise distinct exponents is
   nonzero.
+* `TauCeti.det_X_pow_ne_zero`: the determinant of powers of variables is nonzero when the
+  exponents are distinct by row and the variables are distinct by column.
 * `TauCeti.isHomogeneous_alternant`: `a_α` is homogeneous of degree `∑ i, α i`.
 * `TauCeti.rename_alternant`: `a_α` is antisymmetric, permuting the variables by `e` multiplying
   it by `sign e`.
@@ -116,6 +118,15 @@ theorem eval_alternant (x : σ → R) (α : σ → ℕ) :
   ext i j
   simp
 
+/-- Changing coefficients commutes with forming an alternant. -/
+@[simp]
+theorem map_alternant (α : σ → ℕ) {S : Type*} [CommRing S] (f : R →+* S) :
+    map f (alternant σ R α) = alternant σ S α := by
+  rw [alternant_def, RingHom.map_det, alternant_def]
+  congr 1
+  ext i j
+  simp
+
 /-- **The Leibniz expansion of an alternant**: `a_α` is the signed sum, over the permutations `τ`
 of the alphabet, of the monomials `∏ᵢ X_{τ i} ^ α_i`. -/
 theorem alternant_eq_sum (α : σ → ℕ) :
@@ -171,6 +182,23 @@ theorem alternant_ne_zero_of_injective [Nontrivial R] {α : σ → ℕ} (hα : F
   have := coeff_alternant_of_injective (R := R) hα 1
   simp [h] at this
 
+/-- The determinant of a matrix of powers of variables, with distinct exponents in distinct
+rows and distinct variables in distinct columns, is nonzero: it specializes to an
+alternant. -/
+theorem det_X_pow_ne_zero {ι σ A : Type*} [Fintype ι] [DecidableEq ι] [CommRing A]
+    [Nontrivial A] (v : ι → ι → σ) (hv : ∀ u u' b b', v u b = v u' b' → b = b')
+    (e : ι → ℕ) (he : Function.Injective e) :
+    (Matrix.of fun u b ↦ (X (v u b) : MvPolynomial σ A) ^ e u).det ≠ 0 := by
+  classical
+  let φ : MvPolynomial σ A →ₐ[A] MvPolynomial ι A :=
+    aeval fun s ↦ if h : ∃ b u, v u b = s then X h.choose else 0
+  have hφ (u b : ι) : φ (X (v u b)) = X b := by
+    have h : ∃ b' u', v u' b' = v u b := ⟨b, u, rfl⟩
+    simpa [φ, h] using congrArg (X (R := A)) (hv _ _ _ _ h.choose_spec.choose_spec)
+  refine fun h_zero ↦ alternant_ne_zero_of_injective (R := A) he ?_
+  rw [alternant_def, ← Matrix.det_transpose, ← map_zero φ, ← h_zero, AlgHom.map_det]
+  exact congrArg Matrix.det (Matrix.ext fun b u ↦ by simp [hφ])
+
 /-- An alternant is homogeneous of degree the total of its exponents. -/
 theorem isHomogeneous_alternant (α : σ → ℕ) :
     (alternant σ R α).IsHomogeneous (∑ i, α i) := by
@@ -219,6 +247,37 @@ Vandermonde product `∏_{i < j} (X_j - X_i)`. -/
 theorem alternant_fin_val_eq_vandermonde (n : ℕ) :
     alternant (Fin n) R (fun j => (j : ℕ)) = ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i) :=
   Matrix.det_vandermonde (X : Fin n → MvPolynomial (Fin n) R)
+
+/-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign. -/
+theorem alternant_rev_fin_val_eq_sign_smul (n : ℕ) :
+    alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      Perm.sign (Fin.revPerm : Perm (Fin n)) • alternant (Fin n) R (fun i => i.val) := by
+  rw [← alternant_comp_perm]
+  apply congrArg (alternant (Fin n) R)
+  funext i
+  simp only [Function.comp_apply, Fin.revPerm_apply]
+
+/-- The descending-staircase alternant is the Vandermonde product with differences
+`X i - X j` for `i < j`. -/
+theorem alternant_rev_fin_val_eq_vandermonde (n : ℕ) :
+    alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      ∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j) := by
+  have he : alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      rename Fin.revPerm (alternant (Fin n) R (fun i => i.val)) := by
+    rw [alternant_rev_fin_val_eq_sign_smul, rename_alternant]
+  rw [he, alternant_fin_val_eq_vandermonde]
+  simp only [map_prod, map_sub, rename_X, Fin.revPerm_apply]
+  rw [← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp),
+    ← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp)]
+  refine prod_bij (fun x _ => (x.2.rev, x.1.rev)) ?_ ?_ ?_ ?_
+  · intro x hx
+    simpa using (mem_filter.mp hx).2
+  · intro x _ y _ hxy
+    simpa [Prod.ext_iff, and_comm] using hxy
+  · intro x hx
+    exact ⟨(x.2.rev, x.1.rev), by simpa using hx, by simp⟩
+  · intro x _
+    rfl
 
 /-- **The power-sum multiplication rule for alternants**: multiplying `a_α` by the power sum
 `p_r = ∑ᵢ X_i ^ r` gives the sum of the alternants obtained from `α` by raising a single exponent

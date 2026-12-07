@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Curvature
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import Mathlib.Geometry.Manifold.Algebra.Monoid
 import Mathlib.Geometry.Manifold.Algebra.SMul
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
@@ -657,19 +659,18 @@ theorem contMDiff_cappedComparisonPerturbation {n : ℕ∞} (hH : ∀ q, Functio
     (contMDiff_fst.prodMk ((hρL.comp (contMDiff_fst.comp contMDiff_snd)).prodMk
       (contMDiff_snd.comp contMDiff_snd)))
 
-/-- The components of the comparison family are `C^n` jointly in the family parameter `R`, the
-point of the plane chart `ℝ × ℝ` and the target point. -/
+/-- The components of the comparison family are `C^n` as functions of the pair `(R, z)` of the
+family parameter and the point of the plane chart `ℝ × ℝ`, and of the target point. This is the
+form taken by the regularity hypotheses on parametrised Hamiltonians in the charts of `M`. -/
 theorem contMDiff_cappedComparisonPerturbation_apply {n : ℕ∞}
     (hH : ∀ q, Function.Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (Function.uncurry (H q))) (v : ℂ) :
-    ContMDiff (𝓘(ℝ, ℝ).prod (𝓘(ℝ, ℝ × ℝ).prod I)) 𝓘(ℝ, ℝ) n (fun p : ℝ × ((ℝ × ℝ) × M) ↦
-      cappedComparisonPerturbation H p.1 (Complex.equivRealProdCLM.symm p.2.1) p.2.2 v) := by
-  have hι : ContMDiff (𝓘(ℝ, ℝ).prod (𝓘(ℝ, ℝ × ℝ).prod I)) (𝓘(ℝ, ℂ).prod (𝓘(ℝ, ℝ).prod I)) n
-      fun p : ℝ × ((ℝ × ℝ) × M) ↦ (Complex.equivRealProdCLM.symm p.2.1, (p.1, p.2.2)) :=
-    (Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp
-      (contMDiff_fst.comp contMDiff_snd)).prodMk
-        (contMDiff_fst.prodMk (contMDiff_snd.comp contMDiff_snd))
-  exact ((contMDiff_cappedComparisonPerturbation hH hHs).comp hι).clm_apply contMDiff_const
+    ContMDiff (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ, ℝ) n (Function.uncurry fun (p : ℝ × (ℝ × ℝ)) x ↦
+      cappedComparisonPerturbation H p.1 (Complex.equivRealProdCLM.symm p.2) x v) :=
+  (((contMDiff_cappedComparisonPerturbation hH hHs).comp
+    ((contMDiff_fst.comp contMDiff_snd).prodMk
+      (contMDiff_fst.prodMk (contMDiff_snd.comp contMDiff_snd)))).comp
+        contMDiff_prodMk_equivRealProdCLM_symm).clm_apply contMDiff_const
 
 /-- The comparison datum `K_R` is differentiable in the target point, for every `R`. -/
 theorem mdifferentiable_cappedComparisonPerturbation_target (hH : ∀ q, Function.Periodic (H q) 1)

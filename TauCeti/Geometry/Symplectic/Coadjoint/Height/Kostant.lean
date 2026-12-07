@@ -40,7 +40,10 @@ projection `pr (G · ν)` is itself convex, hence equal to that convex hull:
 for compact connected `G` and a maximal torus of any dimension
 (`TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull`), and, restricting further,
 `pr_s (G · ν) = conv (pr_s (W · ν))` for every subspace `s ⊆ t`
-(`TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull_of_le`).
+(`TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull_of_le`). For a covector
+`B p` with `p ∈ t`, the Weyl orbit is the set of points `q ∈ t` with `B q` in the coadjoint orbit
+of `B p`, and Kostant's theorem reads `pr (G · B p) = conv (pr (B q | q ∈ t, B q ∈ G · B p))`
+(`TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull_image`).
 
 Convexity of `pr (G · ν)` comes from the convexity theorem of Atiyah and Guillemin–Sternberg for
 torus actions. The orbit map `[g] ↦ Ad*_g ν` is a moment map of the Kirillov–Kostant–Souriau form
@@ -97,6 +100,9 @@ holds, while the convexity theorem needs connectedness.
   theorem** `pr (G · ν) = conv (pr (W · ν))`.
 * `TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull_of_le`: the same for the
   projections to subspaces `s ⊆ t`, `pr_s (G · ν) = conv (pr_s (W · ν))`.
+* `TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull_image`: the same for the
+  covector `B p` of a point `p ∈ t`, with the Weyl orbit described as the points of `t` whose
+  covectors lie in the coadjoint orbit.
 
 ## References
 
@@ -411,5 +417,41 @@ theorem range_domRestrict_coadjointRepresentation_eq_convexHull
           BoundarylessManifold.isInteriorPoint
             (T.weylAdjointRepresentation (I := I) w μ))).domRestrict t) :=
   range_domRestrict_coadjointRepresentation_eq_convexHull_of_le hT hB hBs hpos ht μ le_rfl
+
+/-- **Kostant's convexity theorem for a covector of `t`.** Let `T` be a maximal torus of a compact
+connected Lie group `G`, `B` an `Ad`-invariant inner product on `𝔤`, and `t` the image of the Lie
+algebra `𝔱` of `T`. For `p ∈ t`, the projection to `t*` of the coadjoint orbit of `B p` is the
+convex hull of the projections of the covectors `B q` of the points `q ∈ t` in that orbit. These
+points form the Weyl orbit of `p` (`orbitRel_coadjointRepresentation_iff_mem_range_weylOrbitPoint`),
+so this is `pr_t (G · B p) = conv (pr_t (W · B p))` without reference to the Weyl group. -/
+theorem range_domRestrict_coadjointRepresentation_eq_convexHull_image
+    [CompactSpace G] [ConnectedSpace G] (hT : IsMaximalTorus T)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hBs : B.IsSymm) (hpos : ∀ a, a ≠ 0 → 0 < B a a)
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (p : t) :
+    range (fun g : G ↦ (coadjointRepresentation ℝ I G g (B p)).domRestrict t) =
+      convexHull ℝ ((fun q : t ↦ (B q).domRestrict t) ''
+        {q | (coadjointRepresentation ℝ I G).orbitRel (B p) (B q)}) := by
+  have hsep : B.SeparatingLeft := fun a ha ↦ by_contra fun h ↦ (hpos a h).ne' (ha a)
+  -- Write `p = e μ` with `μ ∈ 𝔱`; the points of `t` in the orbit of `B p` are the `w μ`.
+  obtain ⟨μ, hμ, hμp⟩ := (ht ▸ p.property : (p : GroupLieAlgebra I G) ∈
+    (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+  have hp : (p : GroupLieAlgebra I G) = leftInvariantDerivationLieEquivGroupLieAlgebra (I := I)
+      (G := G) BoundarylessManifold.isInteriorPoint
+        ((⟨μ, hμ⟩ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
+          LeftInvariantDerivation I G) :=
+    hμp.symm
+  have hset : {q : t | (coadjointRepresentation ℝ I G).orbitRel (B p) (B q)} =
+      range (weylOrbitPoint ht ⟨μ, hμ⟩) := by
+    ext q
+    rw [mem_ofPred_eq, hp, orbitRel_coadjointRepresentation_iff_mem_range_weylOrbitPoint hT hB hsep]
+  rw [hset, ← range_comp, hp]
+  simpa only [comp_def, coe_weylOrbitPoint] using
+    range_domRestrict_coadjointRepresentation_eq_convexHull hT hB hBs hpos ht ⟨μ, hμ⟩
 
 end TauCeti.Lie

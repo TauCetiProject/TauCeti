@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.Conjugation
 public import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
 import Mathlib.Analysis.RCLike.Extend
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
 # Conjugation on the Bessel-potential spaces
@@ -43,6 +44,8 @@ vector bundles, as the fixed points of conjugation on the complex ones.
   `L : F ≃ₗᵢ⋆[ℂ] G`.
 * `SchwartzMap.toBesselPotentialSpaceCLM_conjPostcompCLM`: on Schwartz functions the operator is
   `u ↦ L ∘ u`.
+* `SchwartzMap.norm_toBesselPotentialSpaceCLM_postcompCLM_re_le`: the real part
+  `(u + conj u) / 2` of a complex Schwartz function has `H^{s,p}` norm at most that of `u`.
 * `TemperedDistribution.MemSobolev.conjPostcompCLM`: `L` preserves `H^{s,p}` tempered
   distributions.
 * `TemperedDistribution.MemSobolev.compLp_conj`: applying `L` to the values of an `Lᵖ` function
@@ -164,6 +167,35 @@ theorem SchwartzMap.toBesselPotentialSpaceCLM_conjPostcompCLM {s : ℝ} {p : ℝ
   rw [toDistr_toBesselPotentialSpaceCLM, BesselPotentialSpace.toDistr_conjPostcomp,
     toDistr_toBesselPotentialSpaceCLM, conjPostcompCLM_toTemperedDistributionCLM_eq]
 
+open Complex in
+/-- **The real part does not increase the `H^{s,p}` norm.** For every real order `s` and
+`1 ≤ p ≤ ∞`, the real part `x ↦ (u x).re` of a complex Schwartz function `u`, as a complex Schwartz
+function, has `H^{s,p}` norm at most that of `u`. -/
+theorem SchwartzMap.norm_toBesselPotentialSpaceCLM_postcompCLM_re_le {s : ℝ} {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (u : 𝓢(E, ℂ)) :
+    ‖toBesselPotentialSpaceCLM s p (postcompCLM (ofRealCLM ∘L reCLM) u)‖ ≤
+      ‖toBesselPotentialSpaceCLM s p u‖ := by
+  -- The real part is `(u + conj u) / 2`, and conjugation is isometric on `H^{s,p}`.
+  have h : postcompCLM (ofRealCLM ∘L reCLM) u = (2⁻¹ : ℂ) • (u + conjCLM u) := by
+    ext1 x
+    simp only [postcompCLM_apply, ContinuousLinearMap.comp_apply, reCLM_apply, ofRealCLM_apply,
+      smul_apply, add_apply, conjCLM_apply, smul_eq_mul, add_conj]
+    push_cast
+    ring
+  have hconj : ‖toBesselPotentialSpaceCLM s p (conjCLM u)‖ = ‖toBesselPotentialSpaceCLM s p u‖ := by
+    rw [conjCLM_eq_conjPostcompCLM, toBesselPotentialSpaceCLM_conjPostcompCLM,
+      BesselPotentialSpace.norm_conjPostcomp_apply _ fun z ↦ by simp]
+  rw [h, map_smul, map_add, norm_smul]
+  calc ‖(2⁻¹ : ℂ)‖ * ‖toBesselPotentialSpaceCLM s p u + toBesselPotentialSpaceCLM s p (conjCLM u)‖
+      ≤ 2⁻¹ * (‖toBesselPotentialSpaceCLM s p u‖ +
+          ‖toBesselPotentialSpaceCLM s p (conjCLM u)‖) := by
+        rw [norm_inv, RCLike.norm_ofNat]
+        gcongr
+        exact norm_add_le _ _
+    _ = ‖toBesselPotentialSpaceCLM s p u‖ := by
+        rw [hconj]
+        ring
+
 namespace TemperedDistribution
 
 variable {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : Lp F p (volume : Measure E)}
@@ -191,20 +223,16 @@ theorem MemSobolev.ofReal_compLp (hu : MemSobolev s p (u : 𝓢'(E, F))) (ℓ : 
   set L : F →L[ℂ] ℂ := StrongDual.extendRCLike ℓ
   have hL := hu.compLp L
   have hc := hL.compLp_conj (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap
+  rw [Lp.starL_compLp] at hc
   have heq : (Complex.ofRealCLM.compLp (ℓ.compLp u) : Lp ℂ p volume) =
-      (2⁻¹ : ℂ) • (L.compLp u + (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap.compLp
-        (L.compLp u)) := by
+      (2⁻¹ : ℂ) • (L.compLp u + star (L.compLp u)) := by
     refine Lp.ext ?_
     filter_upwards [Complex.ofRealCLM.coeFn_compLp (ℓ.compLp u), ℓ.coeFn_compLp u,
-      Lp.coeFn_smul (2⁻¹ : ℂ) (L.compLp u + (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap.compLp
-        (L.compLp u)),
-      Lp.coeFn_add (L.compLp u) ((starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap.compLp
-        (L.compLp u)),
-      (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap.coeFn_compLp (L.compLp u),
+      Lp.coeFn_smul (2⁻¹ : ℂ) (L.compLp u + star (L.compLp u)),
+      Lp.coeFn_add (L.compLp u) (star (L.compLp u)), Lp.coeFn_star (L.compLp u),
       L.coeFn_compLp u] with x h₁ h₂ h₃ h₄ h₅ h₆
-    rw [h₁, h₂, h₃, Pi.smul_apply, h₄, Pi.add_apply, h₅, h₆]
-    simp only [Complex.ofRealCLM_apply, ContinuousLinearEquiv.coe_coe, starL_apply,
-      RCLike.star_def, Complex.add_conj, smul_eq_mul]
+    rw [h₁, h₂, h₃, Pi.smul_apply, h₄, Pi.add_apply, h₅, Pi.star_apply, h₆]
+    simp only [Complex.ofRealCLM_apply, RCLike.star_def, Complex.add_conj, smul_eq_mul]
     have hre : (L (u x)).re = ℓ (u x) := StrongDual.re_extendRCLike_apply (𝕜 := ℂ) ℓ (u x)
     rw [hre]
     push_cast

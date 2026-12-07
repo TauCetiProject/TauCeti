@@ -16,6 +16,7 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.SupportedIn
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
+import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 
 /-!
 # Properly supported pseudodifferential operators on test functions and distributions
@@ -70,6 +71,10 @@ consequences that make properly supported operators act on all of `𝓓'(ℝⁿ)
 * **Dual-valued tests.** `TauCeti.Symbol.transposeTestFunctionCLM` transports the formal adjoint
   through the real Riesz equivalence twice, yielding a complex-linear transpose with the spatial
   bilinear identity `TauCeti.Symbol.integral_apply_quantizeTestFunctionCLM`.
+* **Locality of the symbol.** If `Op(a) u (y) = φ(y) Op(a₀) (ψ u) (y)` for all Schwartz `u`, where
+  `φ(y) = 1`, `ψ = 1` within distance `R` of `y`, and `Op(a₀)` has kernel supported within
+  distance `R` of the diagonal, then `a(y, ·) = a₀(y, ·)`
+  (`TauCeti.Symbol.coefficient_eq_of_quantizeSchwartzValue_eq_smul`).
 
 On test functions supported in a compact set `K`, the operator `Op(a)` agrees with `Op(ψ a)` for a
 cutoff `ψ` equal to `1` near the `R`-neighbourhood of `K`. The symbol `ψ a` has compact spatial
@@ -131,6 +136,31 @@ theorem HasNearDiagonalKernel.quantizeSchwartzValue_cutoff_comp {a : Symbol n V 
   congr 1
   funext p
   simp [coefficient_comp, Complex.coe_smul]
+
+/-- **Locally equal quantizations have equal symbols.** If `Op(a) u (y) = φ(y) Op(a₀) (ψ u) (y)`
+for all Schwartz `u`, where `φ(y) = 1`, `ψ = 1` within distance `R` of `y`, and `Op(a₀)` has kernel
+supported within distance `R` of the diagonal, then `a(y, ·) = a₀(y, ·)`. -/
+theorem coefficient_eq_of_quantizeSchwartzValue_eq_smul [CompleteSpace V] [CompleteSpace W]
+    {a a₀ : Symbol n V W m} (ha₀ : a₀.HasNearDiagonalKernel R) {Ω : Opens (CoordinateSpace n)}
+    {ψ : 𝓓(Ω, ℝ)} {φ : CoordinateSpace n → ℝ} {y : CoordinateSpace n} (hφ : φ y = 1)
+    (hψ : ∀ z ∈ Metric.ball y R, ψ z = 1)
+    (h : ∀ u v : 𝓢(CoordinateSpace n, V), (∀ z, v z = ψ z • u z) →
+      quantizeSchwartzValue a.coefficient u y = φ y • quantizeSchwartzValue a₀.coefficient v y)
+    (η : CoordinateSpace n) : a.coefficient (y, η) = a₀.coefficient (y, η) := by
+  obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice y
+  obtain ⟨C₀, -, hC₀⟩ := a₀.exists_bound_coefficient_slice y
+  refine eq_of_forall_quantizeSchwartzValue_eq (a.continuous_coefficient_slice y)
+    (a₀.continuous_coefficient_slice y) hC hC₀ (fun u _ ↦ ?_) η
+  set v := (ψ.smulSchwartzMap u).hasCompactSupport.toSchwartzMap (ψ.smulSchwartzMap u).contDiff
+  rw [h u v fun z ↦ by simp [v, TestFunction.smulSchwartzMap_apply], hφ, one_smul]
+  -- `u - v` vanishes within distance `R` of `y`, where `Op(a₀)` does not see it.
+  have h0 : quantizeSchwartzValue a₀.coefficient (u - v) y = 0 :=
+    hasNearDiagonalKernel_iff.1 ha₀ _ y fun z hz ↦ by
+      simp [v, TestFunction.smulSchwartzMap_apply, hψ z hz]
+  have hadd := quantizeSchwartzValue_add_right
+    (a₀.continuous_coefficient_slice y).aestronglyMeasurable hC₀ (u - v) v
+  rw [sub_add_cancel, h0, zero_add] at hadd
+  exact hadd.symm
 
 /-- A compact set has a smooth compactly supported cutoff equal to `1` on it. -/
 private theorem exists_cutoff (K : Set (CoordinateSpace n)) (hK : IsCompact K) :
@@ -674,8 +704,7 @@ theorem dsupport_quantizeDistribution_subset (ha : a.HasNearDiagonalKernel R)
           Metric.cthickening R (tsupport φ) := by
       refine (tsupport_adjointTestFunctionCLM_subset ha _).trans
         (Metric.cthickening_subset_of_subset R ?_)
-      rw [TestFunction.postcompCLM_apply]
-      exact tsupport_comp_subset (map_zero _) _
+      exact TestFunction.tsupport_postcompCLM_subset _ _
     exact (φ.hasCompactSupport.isCompact.disjoint_cthickening_left
       (subset_compl_iff_disjoint_right.1 hφ)).mono_left hψ
   simpa using (h.disjoint_dsupport hU).subset_compl_left

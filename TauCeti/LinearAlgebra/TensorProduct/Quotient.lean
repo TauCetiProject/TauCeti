@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Module.Projective
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Finite
@@ -57,6 +58,8 @@ relations, for instance the rationalisation of a module over an integral group r
   `S ⊗[R] cokernel f ≃ₗ[S] cokernel (S ⊗[R] f)`.
 * `TensorProduct.quotTensorQuotEquivQuotSup`: the `R`-linear isomorphism
   `(R ⧸ I) ⊗[R] (R ⧸ J) ≃ₗ[R] R ⧸ (I ⊔ J)`, with its values on representatives.
+* `TensorProduct.quotTensorQuotEquivQuotQuot`: for `I • M ≤ P`, the `R ⧸ I`-linear isomorphism
+  `(R ⧸ I) ⊗[R] (M ⧸ P) ≃ₗ[R ⧸ I] (M ⧸ I • M) ⧸ (P ⧸ I • M)`, with its values on representatives.
 
 ## Main results
 
@@ -96,12 +99,36 @@ relations, for instance the rationalisation of a module over an integral group r
   `N ⊗[R] I M` in `N ⊗[R] M` lies in `J (N ⊗[R] M)` when `I S ≤ J`.
 * `Submodule.baseChange_eq_top_iff_subsingleton`: the extension of scalars of `p ≤ M` to `A` is
   all of `A ⊗[R] M` exactly when `A ⊗[R] (M ⧸ p) = 0`.
+* `Submodule.rTensor_mkQ_bijective`: if `p.subtype.rTensor N = 0`, then `p.mkQ.rTensor N` is
+  bijective.
 * `QuotSMulTop.baseChange_mkQ_bijective`: if `r` maps to `0` in `A`, the base change of
   `M → M ⧸ rM` to `A` is bijective.
 * `QuotSMulTop.finite_baseChange`: if `r` maps to `0` in `A` and `M ⧸ rM` is finitely generated,
   then so is `A ⊗[R] M`.
 * `TauCeti.finite_baseChange_of_finite_quotSMulTop`: in characteristic `ℓ`, `k ⊗_ℤ V` is finitely
   generated over `k` when `V ⧸ ℓV` is finite.
+* `LinearMap.exact_smul_lTensor`, `LinearMap.exact_smul_rTensor`: tensoring preserves exactness of
+  `(r • ·)` followed by a surjective linear map.
+* `LinearMap.lTensor_bijective_of_exact_smul`, `LinearMap.rTensor_bijective_of_exact_smul`: a
+  reduction modulo `r` becomes bijective after tensoring with a module killed by `r`.
+
+## References
+
+* [ShortProof]: `grh-lean`,
+  https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207,
+  file `src/Lib/PadicComparison/Descent/AlmostDescent.lean`
+  (`New.Variety.tensorPush_quotient_ne_zero`);
+  Apache 2.0, Copyright 2026 Anthropic, PBC. Source of the generalized quotient-bijectivity
+  criterion `Submodule.rTensor_mkQ_bijective`.
+
+## Attribution
+
+`LinearMap.exact_smul_lTensor`, `LinearMap.exact_smul_rTensor`,
+`LinearMap.lTensor_bijective_of_exact_smul`, and `LinearMap.rTensor_bijective_of_exact_smul` are
+adapted from `New.Variety.IsReductionMod.lTensor` and `New.Variety.IsReductionMod.bijective_rTensor`
+in `src/Lib/PadicComparison/Descent/TestCategory.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -152,6 +179,53 @@ theorem quotTensorQuotEquivQuotSup_symm_mk (I J : Ideal R) (a : R) :
     (quotTensorQuotEquivQuotSup I J).symm (Ideal.Quotient.mk (I ⊔ J) a) =
       Ideal.Quotient.mk I a ⊗ₜ Ideal.Quotient.mk J 1 := by
   rw [LinearEquiv.symm_apply_eq, quotTensorQuotEquivQuotSup_mk_tmul_mk, mul_one]
+
+/-- For `I • M ≤ P`, the base change to `R ⧸ I` of `M ⧸ P` is the quotient of `M ⧸ I • M` by the
+image of `P`: `(R ⧸ I) ⊗[R] (M ⧸ P) ≃ₗ[R ⧸ I] (M ⧸ I • M) ⧸ N` for any `(R ⧸ I)`-submodule `N` of
+`M ⧸ I • M` whose underlying `R`-submodule is the image of `P`. It sends `[r] ⊗ [x]` to
+`[r] • [[x]]`. -/
+noncomputable def quotTensorQuotEquivQuotQuot {I : Ideal R} {P : Submodule R M} (hP : I • ⊤ ≤ P)
+    (N : Submodule (R ⧸ I) (M ⧸ I • (⊤ : Submodule R M)))
+    (hN : N.restrictScalars R = P.map (I • ⊤ : Submodule R M).mkQ) :
+    (R ⧸ I) ⊗[R] (M ⧸ P) ≃ₗ[R ⧸ I] (M ⧸ I • (⊤ : Submodule R M)) ⧸ N :=
+  LinearEquiv.extendScalarsOfSurjective Ideal.Quotient.mk_surjective <|
+    quotTensorEquivQuotSMul (M ⧸ P) I ≪≫ₗ
+    Submodule.quotEquivOfEqBot _ (eq_bot_iff.2 <| Submodule.smul_le.2 fun r hr x _ ↦ by
+      induction x using Submodule.Quotient.induction_on with
+      | H x =>
+        rw [Submodule.mem_bot, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+        exact hP (Submodule.smul_mem_smul hr Submodule.mem_top)) ≪≫ₗ
+    (Submodule.quotientQuotientEquivQuotient _ P hP).symm ≪≫ₗ
+    Submodule.quotEquivOfEq _ _ hN.symm ≪≫ₗ
+    Submodule.Quotient.restrictScalarsEquiv R N
+
+/-- `TensorProduct.quotTensorQuotEquivQuotQuot` sends `[r] ⊗ [x]` to `[r] • [[x]]`. -/
+@[simp]
+theorem quotTensorQuotEquivQuotQuot_mk_tmul_mk {I : Ideal R} {P : Submodule R M}
+    (hP : I • ⊤ ≤ P) (N : Submodule (R ⧸ I) (M ⧸ I • (⊤ : Submodule R M)))
+    (hN : N.restrictScalars R = P.map (I • ⊤ : Submodule R M).mkQ) (r : R) (x : M) :
+    quotTensorQuotEquivQuotQuot hP N hN
+        (Ideal.Quotient.mk I r ⊗ₜ Submodule.Quotient.mk x) =
+      Ideal.Quotient.mk I r • Submodule.Quotient.mk (Submodule.Quotient.mk x) := by
+  simp only [quotTensorQuotEquivQuotQuot, LinearEquiv.extendScalarsOfSurjective_apply,
+    LinearEquiv.trans_apply, quotTensorEquivQuotSMul_mk_tmul, Submodule.quotEquivOfEqBot_apply_mk]
+  rw [map_smul, map_smul, map_smul, ← Ideal.Quotient.algebraMap_eq, algebraMap_smul]
+  -- Mathlib states no `_symm_mk` lemma for `Submodule.quotientQuotientEquivQuotient`; its forward
+  -- map is `quotientQuotientEquivQuotientAux`, which sends `[[x]]` to `[x]`.
+  rw [(LinearEquiv.symm_apply_eq _).2
+      (Submodule.quotientQuotientEquivQuotientAux_mk_mk _ _ hP x).symm,
+    Submodule.quotEquivOfEq_mk, Submodule.Quotient.restrictScalarsEquiv_mk]
+
+/-- The inverse of `TensorProduct.quotTensorQuotEquivQuotQuot` sends `[[x]]` to `1 ⊗ [x]`. -/
+@[simp]
+theorem quotTensorQuotEquivQuotQuot_symm_mk_mk {I : Ideal R} {P : Submodule R M}
+    (hP : I • ⊤ ≤ P) (N : Submodule (R ⧸ I) (M ⧸ I • (⊤ : Submodule R M)))
+    (hN : N.restrictScalars R = P.map (I • ⊤ : Submodule R M).mkQ) (x : M) :
+    (quotTensorQuotEquivQuotQuot hP N hN).symm
+        (Submodule.Quotient.mk (Submodule.Quotient.mk x)) =
+      1 ⊗ₜ Submodule.Quotient.mk x := by
+  rw [LinearEquiv.symm_apply_eq, ← map_one (Ideal.Quotient.mk I),
+    quotTensorQuotEquivQuotQuot_mk_tmul_mk, map_one, one_smul]
 
 /-- **Base change along a surjective ring map.** If `R → S` is surjective with kernel `I`, then
 `x ↦ 1 ⊗ x` from `M` to `S ⊗[R] M` has kernel `I M`: writing `S = R ⧸ I`, the tensor product is
@@ -510,7 +584,7 @@ noncomputable def cokernelBaseChangeEquiv (f : M →ₗ[R] N) :
     S ⊗[R] (N ⧸ range f) ≃ₗ[S] (S ⊗[R] N) ⧸ range (f.baseChange S) :=
   TensorProduct.AlgebraTensorModule.tensorQuotientEquiv S R S (range f) ≪≫ₗ
     Submodule.quotEquivOfEq _ _ (by
-      rw [← baseChange_range, Submodule.baseChange]
+      rw [range_baseChange, Submodule.baseChange]
       ext x
       constructor <;> rintro ⟨y, rfl⟩ <;> exact ⟨y, rfl⟩)
 
@@ -666,7 +740,7 @@ theorem quotient_map_tensor_bijective (p : Ideal R)
     rw [← LinearMap.rTensor_comp]
     exact congrArg (LinearMap.rTensor N) (LinearMap.ext fun m ↦ by
       simp only [e, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-        LinearEquiv.coe_coe, LinearEquiv.trans_apply, Submodule.mkQ_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, Submodule.mkQ_apply,
         Submodule.quotEquivOfEq_mk, Submodule.Quotient.restrictScalarsEquiv_mk])
   rw [heq, LinearMap.coe_comp]
   exact (LinearEquiv.bijective (e.rTensor N)).comp (quotient_tensor_bijective p hN)
@@ -766,3 +840,66 @@ theorem quotient_iff :
     simp [ts, t, e]
 
 end IsBaseChange
+
+namespace Submodule
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N]
+
+/-- If the inclusion `p → M` vanishes after tensoring with `N` over `R`, then the quotient map
+`M → M ⧸ p` induces a bijection `M ⊗[R] N → (M ⧸ p) ⊗[R] N`. -/
+theorem rTensor_mkQ_bijective {p : Submodule R M}
+    (h_zero : p.subtype.rTensor N = 0) :
+    Function.Bijective (p.mkQ.rTensor N) := by
+  refine ⟨LinearMap.ker_eq_bot.mp ?_, LinearMap.rTensor_surjective N (Submodule.mkQ_surjective _)⟩
+  rw [rTensor_mkQ, h_zero, LinearMap.range_zero]
+
+end Submodule
+
+section ReductionMod
+
+variable {R M M' : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [AddCommGroup M'] [Module R M'] {r : R}
+
+/-- If `f : M →ₗ[R] M'` is surjective with kernel `r • M`, then `f.lTensor L` has kernel
+`r • (L ⊗[R] M)`. -/
+theorem LinearMap.exact_smul_lTensor (L : Type*) [AddCommGroup L] [Module R L]
+    {f : M →ₗ[R] M'} (hf_exact : Function.Exact (r • ·) f) (hf_surj : Function.Surjective f) :
+    Function.Exact (r • · : L ⊗[R] M → L ⊗[R] M) (f.lTensor L) := by
+  have h := lTensor_exact L (f := DistribSMul.toLinearMap R M r)
+    (fun x ↦ by simpa [Set.mem_range, DistribSMul.toLinearMap_apply] using hf_exact x) hf_surj
+  rwa [LinearMap.lTensor_smul_action] at h
+
+/-- If `f : M →ₗ[R] M'` is surjective with kernel `r • M`, then `f.rTensor L` has kernel
+`r • (M ⊗[R] L)`. -/
+theorem LinearMap.exact_smul_rTensor (L : Type*) [AddCommGroup L] [Module R L]
+    {f : M →ₗ[R] M'} (hf_exact : Function.Exact (r • ·) f) (hf_surj : Function.Surjective f) :
+    Function.Exact (r • · : M ⊗[R] L → M ⊗[R] L) (f.rTensor L) := by
+  have h := rTensor_exact L (f := DistribSMul.toLinearMap R M r)
+    (fun x ↦ by simpa [Set.mem_range, DistribSMul.toLinearMap_apply] using hf_exact x) hf_surj
+  rwa [LinearMap.rTensor_smul_action] at h
+
+/-- If `f : M →ₗ[R] M'` is surjective with kernel `r • M` and `r` kills `L`, then `f.lTensor L` is
+bijective. -/
+theorem LinearMap.lTensor_bijective_of_exact_smul {L : Type*} [AddCommGroup L] [Module R L]
+    {f : M →ₗ[R] M'} (hf_exact : Function.Exact (r • ·) f) (hf_surj : Function.Surjective f)
+    (hL : ∀ y : L, r • y = 0) : Function.Bijective (f.lTensor L) := by
+  have h_exact := f.exact_smul_lTensor L hf_exact hf_surj
+  have h_zero : (DistribSMul.toLinearMap R (L ⊗[R] M) r) = 0 :=
+    TensorProduct.ext' fun x y ↦ by simp [TensorProduct.smul_tmul', hL]
+  exact ⟨(LinearMap.injective_iff_eq_zero_of_exact h_exact).mpr h_zero,
+    LinearMap.lTensor_surjective L hf_surj⟩
+
+/-- If `f : M →ₗ[R] M'` is surjective with kernel `r • M` and `r` kills `L`, then `f.rTensor L` is
+bijective. -/
+theorem LinearMap.rTensor_bijective_of_exact_smul {L : Type*} [AddCommGroup L] [Module R L]
+    {f : M →ₗ[R] M'} (hf_exact : Function.Exact (r • ·) f) (hf_surj : Function.Surjective f)
+    (hL : ∀ y : L, r • y = 0) : Function.Bijective (f.rTensor L) := by
+  have h_exact := f.exact_smul_rTensor L hf_exact hf_surj
+  have h_zero : (DistribSMul.toLinearMap R (M ⊗[R] L) r) = 0 :=
+    TensorProduct.ext' fun x y ↦ by
+      simp [TensorProduct.smul_tmul', TensorProduct.smul_tmul, hL]
+  exact ⟨(LinearMap.injective_iff_eq_zero_of_exact h_exact).mpr h_zero,
+    LinearMap.rTensor_surjective L hf_surj⟩
+
+end ReductionMod

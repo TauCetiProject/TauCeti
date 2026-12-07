@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.EllipticRegularity
 public import TauCeti.Analysis.PDE.Vortex.Fredholm
+public import TauCeti.Analysis.PDE.Vortex.Gauge.Symbol
 public import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.SoftMin
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic

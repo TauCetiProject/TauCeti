@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.HalfSpace.Basic
 import TauCeti.Analysis.Calculus.ContDiff.BoundedDerivatives
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
 import TauCeti.Analysis.PDE.Regularity.HigherOrder
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormalTangential
@@ -31,7 +32,8 @@ subsets (`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_of_halfSpace_of_
 derivative of the data and of the coefficients buys one more derivative of the solution up to the
 boundary. This is the flat model of higher regularity up to the boundary: flattening the boundary
 of a domain of class `C^{m+2}` turns the equation in each chart into one of this form. The case
-`m = 0` is `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_halfSpace`; the case `m = 1`,
+`m = 0` follows from
+`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_halfSpace`. The case `m = 1`,
 for coefficients whose first derivatives are Lipschitz, is
 `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_of_halfSpace`.
 

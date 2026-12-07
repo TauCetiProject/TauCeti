@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Coherent.Basic
 import Mathlib.Algebra.DirectSum.Module
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.RingTheory.Flat.Tensor
-import TauCeti.LinearAlgebra.TensorProduct.Pi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -87,7 +87,7 @@ instance Flat.prod {N P : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid P
     ext <;> simp
   -- Up to `prodLeft`, tensoring `Q' → Q` with `N × P` is the product of the two tensored maps.
   refine Function.Injective.of_comp (f := TensorProduct.prodLeft R R N P Q) ?_
-  rw [← LinearEquiv.coe_coe, ← LinearMap.coe_comp, h, LinearMap.coe_comp]
+  rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, h, LinearMap.coe_comp]
   exact ((Flat.lTensor_preserves_injective_linearMap _ Q'.injective_subtype).prodMap
     (Flat.lTensor_preserves_injective_linearMap _ Q'.injective_subtype)).comp
       (LinearEquiv.injective _)

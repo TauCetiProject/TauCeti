@@ -57,6 +57,7 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.finRotate_neg_finRotate`: negation modulo `n` reverses the rotation, `-(i + 1) + 1 = -i`.
 * `Fin.coe_finRotate_pow`: a power of the rotation `finRotate n` adds its exponent modulo `n`;
   `Fin.coe_finRotate_of_add_one_lt` is the step away from the last index, where no wrapping occurs.
+* `Fin.finRotate_pow_apply_zero`: the `k`-th power of `finRotate (n + 1)` sends `0` to `k`.
 * `Fin.coe_finRotate_eq_ite`: the value of `finRotate n` on any `Fin n`, with wrap-around
   determined by whether the index plus one equals `n`.
 * `Fin.finCongr_finRotate`: transport along an equality of lengths commutes with rotation.
@@ -155,6 +156,8 @@ range, so the value is a `dite` rather than a plain application.
   is constant.
 * `TauCeti.eq_add_one_or_eq_add_two_fin_three`: a distinct index of `Fin 3` is one of the two
   shifts of the other.
+* `TauCeti.funext_fin_three`: two functions on `Fin 3` agreeing at an index and at its two shifts
+  are equal.
 * `TauCeti.add_one_add_one_fin_three`, `TauCeti.add_one_add_two_fin_three`,
   `TauCeti.add_two_add_one_fin_three` and `TauCeti.add_two_add_two_fin_three`: the shifts by `1`
   and `2` compose cyclically in `Fin 3`.
@@ -170,6 +173,9 @@ range, so the value is a `dite` rather than a plain application.
 * `TauCeti.exists_foldl_eq_of_parent`: a decreasing parent table gives paths from its root.
 * `TauCeti.notMem_Ioo_castSucc_succ`: a monotone `Fin` family has no value strictly between
   consecutive entries.
+* `TauCeti.twoBlockPartition`, `TauCeti.twoBlockPartition_apply`,
+  `TauCeti.card_twoBlockPartition_zero`, and `TauCeti.card_twoBlockPartition_one`: the two-block
+  ranking of `Fin m` into sizes `r` and `m - r`.
 * `Fin.exists_succ_lt_lt_castSucc`: a `Fin` family in a linear order that starts above a level,
   ends below it and never equals it drops below the level at some step.
 * `Antitone.eq_of_mem_Ioo_of_mem_Icc_fin`: for an antitone `Fin` family, the open interval between
@@ -493,6 +499,13 @@ theorem coe_finRotate_pow {n : ℕ} (k : ℕ) (c : Fin n) :
     have : NeZero n := ⟨Nat.pos_iff_ne_zero.mp c.pos⟩
     rw [pow_succ', Equiv.Perm.mul_apply, finRotate_apply, val_add, ih, val_one',
       ← Nat.add_mod, ← add_assoc]
+
+/-- The `k`-th power of the cyclic permutation `finRotate (n + 1)` sends `0` to `k`. -/
+@[simp]
+theorem finRotate_pow_apply_zero {n : ℕ} (k : Fin (n + 1)) :
+    (finRotate (n + 1) ^ (k : ℕ)) 0 = k := by
+  ext
+  rw [coe_finRotate_pow, val_zero, zero_add, Nat.mod_eq_of_lt k.isLt]
 
 /-- Away from the last index, the cyclic permutation `finRotate n` adds one without wrapping
 around. -/
@@ -1336,6 +1349,15 @@ theorem finSigmaFinEquiv_lt_finSigmaFinEquiv_iff {k : ℕ} {d : Fin k → ℕ}
 theorem eq_add_one_or_eq_add_two_fin_three {i j : Fin 3} (h : i ≠ j) : i = j + 1 ∨ i = j + 2 := by
   revert h; revert i j; decide
 
+/-- **Two functions on `Fin 3` agreeing at an index and at its two shifts are equal.** -/
+theorem funext_fin_three {α : Sort*} {f g : Fin 3 → α} (i : Fin 3) (h₀ : f i = g i)
+    (h₁ : f (i + 1) = g (i + 1)) (h₂ : f (i + 2) = g (i + 2)) : f = g := by
+  funext j
+  obtain rfl | hj := eq_or_ne j i
+  · exact h₀
+  obtain rfl | rfl := eq_add_one_or_eq_add_two_fin_three hj
+  exacts [h₁, h₂]
+
 /-- **Shifting an index of `Fin 3` by one twice is shifting it by two.** -/
 theorem add_one_add_one_fin_three (j : Fin 3) : j + 1 + 1 = j + 2 := by revert j; decide
 
@@ -1363,6 +1385,28 @@ theorem apply_fin_eq_of_val_eq {ι : Sort*} {f : ι → ℕ} {α : Sort*}
     x a j₁ = x b j₂ := by
   subst hab
   exact congrArg (x a) (Fin.ext hj)
+
+/-- The two-block ranking of `Fin m` placing indices `< r` in block `0` and indices `≥ r` in
+block `1`. -/
+def twoBlockPartition (m r : ℕ) (i : Fin m) : Fin 2 :=
+  if i.val < r then 0 else 1
+
+/-- Evaluation of `twoBlockPartition m r` at `i : Fin m`. -/
+theorem twoBlockPartition_apply (m r : ℕ) (i : Fin m) :
+    twoBlockPartition m r i = if i.val < r then 0 else 1 := by
+  rfl
+
+/-- The first block of `twoBlockPartition m r` has cardinality `r` whenever `r ≤ m`. -/
+theorem card_twoBlockPartition_zero {m r : ℕ} (hrm : r ≤ m) :
+    Fintype.card {i : Fin m // twoBlockPartition m r i = 0} = r := by
+  simp [twoBlockPartition_apply, Fintype.card_subtype, Fin.card_filter_val_lt, hrm]
+
+/-- The second block of `twoBlockPartition m r` has cardinality `m - r` whenever `r ≤ m`. -/
+theorem card_twoBlockPartition_one {m r : ℕ} (hrm : r ≤ m) :
+    Fintype.card {i : Fin m // twoBlockPartition m r i = 1} = m - r := by
+  have hpred : ∀ i : Fin m, (twoBlockPartition m r i = 1) ↔ ¬ twoBlockPartition m r i = 0 :=
+    fun i ↦ by simp only [twoBlockPartition_apply]; split_ifs <;> simp
+  simp [hpred, Fintype.card_subtype_compl, card_twoBlockPartition_zero hrm]
 
 end TauCeti
 

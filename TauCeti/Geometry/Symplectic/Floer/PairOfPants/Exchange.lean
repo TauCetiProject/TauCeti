@@ -305,11 +305,8 @@ theorem exchangePerturbation_eq_of_pos_fst_positiveEndCoord {c : ℝ} (hc₀ : 0
     exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x =
       pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x := by
   rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at hz
-  have hlt : ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ < 1 / 2 :=
-    not_le.1 fun h ↦ by linarith [re_endCoord_nonpos_of_le_norm_sub_endCenter hq h]
-  have h := norm_add_le (Complex.equivRealProdCLM.symm z - q.endCenter) q.endCenter
-  rw [sub_add_cancel] at h
-  exact exchangePerturbation_of_norm_le hc₀ hc₁ (by linarith [norm_endCenter_le_one q]) x
+  exact exchangePerturbation_of_norm_le hc₀ hc₁
+    (by linarith [norm_lt_three_halves_of_re_endCoord_pos hq hz]) x
 
 /-- **The family far out on the output end.** For `0 ≤ c ≤ 1`, beyond the height `1` of the
 output end, the member `c` of the family at `z + (c, 0)` is the pair-of-pants datum at `z`. -/
@@ -526,7 +523,7 @@ theorem contDiff_uncurry_negativePlanePerturbation_sub {n : ℕ∞} {Hp : ℝ �
     (hH : Periodic Hp 1) (hHs : ContDiff ℝ n (uncurry Hp)) (c : ℝ) (v : ℂ) :
     ContDiff ℝ n (uncurry fun z x ↦
       negativePlanePerturbation Hp (Complex.equivRealProdCLM.symm z - c) x v) := by
-  have h := (SymplecticForm.contDiff_negativePlanePerturbation_apply hH hHs v).comp
+  have h := (contDiff_negativePlanePerturbation_apply hH hHs v).comp
     (f := fun p : (ℝ × ℝ) × V ↦ (p.1 - (c, 0), p.2)) (by fun_prop)
   simp only [Function.comp_def, uncurry,
     TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero] at h

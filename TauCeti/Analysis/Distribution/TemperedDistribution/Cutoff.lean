@@ -15,6 +15,7 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -68,6 +69,8 @@ on `Ω` be replaced by one acting on the tempered distribution `χ T`.
 * `Distribution.smulLeftCLM_cutoffTempered`,
   `Distribution.smulLeftCLM_iteratedLineDerivOp_cutoffTempered`: if `χ = 1` on the support of
   `φ`, then `φ (χ T) = φ T` and `φ ∂^m (χ T) = φ ∂^m T`.
+* `Distribution.sum_smulLeftCLM_iteratedLineDerivOp_cutoffTempered`: cutting off a finite sum of
+  iterated derivatives with smooth coefficients.
 * `Distribution.smulLeftCLM_cutoffTempered_of_eqOn_one`: if `g = 1` on the support of `φ`, then
   `g (φ T) = φ T`.
 * `Distribution.smulLeftCLM_cutoffTempered_of_mul_eq`: if `g φ = χ`, then `g (φ T) = χ T`.
@@ -115,7 +118,7 @@ private theorem exists_norm_complexPairing_bilinLeftCLM_le (T : 𝓓'(Ω, ℂ)) 
       ‖T.complexPairing (bilinLeftCLM (ContinuousLinearMap.mul ℂ ℂ) (ψ.smooth ⊤) φ)‖ ≤
         C * s.sup (schwartzSeminormFamily ℂ E ℂ) ψ := by
   let K : Compacts E := ⟨tsupport φ, φ.hasCompactSupport⟩
-  obtain ⟨N, C, hC, hT⟩ := T.exists_norm_complexPairing_le (K := K) φ.tsupport_subset
+  obtain ⟨N, C, -, hC, hT⟩ := T.exists_norm_complexPairing_le (K := K) φ.tsupport_subset
   -- `φ` as a test function supported in `K`, to which the Leibniz bound applies.
   let φK : 𝓓_{K}(E, ℂ) := .of_support_subset φ.contDiff (subset_tsupport φ)
   set A := ContDiffMapSupportedIn.supSeminorm ℂ E ℂ ⊤ K N φK
@@ -412,6 +415,28 @@ theorem smulLeftCLM_iteratedLineDerivOp_cutoffTempered (T : 𝓓'(Ω, ℂ)) {χ 
       lineDerivOp_cutoffTempered]
     abel
 
+/-- Cutting off a differential operator: if `χ = 1` on the support of `ψ`, the operator
+`∑ i ∈ t, c i (g i ψ) ∂^(m i)`, whose coefficients are cut off by `ψ`, applied to `χ T` is `ψ P T`
+for `P = ∑ i ∈ t, c i g i ∂^(m i)`. -/
+theorem sum_smulLeftCLM_iteratedLineDerivOp_cutoffTempered {ι : Type*} {t : Finset ι} {c : ι → ℂ}
+    {g : ι → E → ℝ} {k : ι → ℕ} {m : ∀ i, Fin (k i) → E} (hg : ∀ i, ContDiff ℝ ∞ (g i))
+    (T : 𝓓'(Ω, ℂ))
+    {χ ψ : 𝓓(Ω, ℂ)} (h : ∀ x ∈ tsupport ψ, χ x = 1) :
+    ∑ i ∈ t, TemperedDistribution.smulLeftCLM ℂ
+        (fun x ↦ c i * TestFunction.smulLeftCLM (hg i) ψ x) (∂^{m i} (T.cutoffTempered χ)) =
+      (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).cutoffTempered ψ := by
+  rw [cutoffTempered_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  set ψi := TestFunction.smulLeftCLM (hg i) ψ
+  have hψi : tsupport ψi ⊆ tsupport ψ :=
+    (TestFunction.tsupport_smulLeftCLM_subset (hg i) ψ).trans inter_subset_right
+  rw [show (fun x ↦ c i * ψi x) = c i • (ψi : E → ℂ) from
+      funext fun x ↦ (smul_eq_mul _ _).symm,
+    TemperedDistribution.smulLeftCLM_smul (ψi.hasCompactSupport.hasTemperateGrowth ψi.contDiff),
+    smul_apply,
+    smulLeftCLM_iteratedLineDerivOp_cutoffTempered T fun x hx ↦ h x (hψi hx)]
+  simp [ψi, cutoffTempered_smulLeftCLM]
+
 end Operations
 
 /-! ### Restrictions of tempered distributions -/
@@ -600,6 +625,22 @@ theorem exists_mem_nhds_forall_cutoffTempered_iff_exists_ne_zero
     (h.hasCompactSupport.hasTemperateGrowth h.contDiff) hhχ]
   exact hP _ h hT
 
+/-- If `P` is preserved by multiplication with test functions, then where a smooth function `g`
+does not vanish, the cut-off distributions of the smooth multiple `g T` satisfy `P` near `x`
+exactly when those of `T` do. -/
+theorem exists_mem_nhds_forall_cutoffTempered_smulLeftCLM_iff [FiniteDimensional ℝ E]
+    (hP : ∀ u (ψ : 𝓓(Ω, ℂ)), P u → P (TemperedDistribution.smulLeftCLM ℂ (ψ : E → ℂ) u))
+    {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hx : g x ≠ 0) :
+    (∃ U ∈ 𝓝 x, U ⊆ Ω ∧
+        ∀ ψ : 𝓓(Ω, ℂ), tsupport ψ ⊆ U → P ((smulLeftCLM hg T).cutoffTempered ψ)) ↔
+      ∃ U ∈ 𝓝 x, U ⊆ Ω ∧ ∀ ψ : 𝓓(Ω, ℂ), tsupport ψ ⊆ U → P (T.cutoffTempered ψ) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ exists_mem_nhds_forall_cutoffTempered_smulLeftCLM h hg⟩
+  -- A cutoff `χ` for `g T` gives the cutoff `g χ` for `T`, which does not vanish at `x`.
+  obtain ⟨χ, hχx, hχ⟩ := (exists_mem_nhds_forall_cutoffTempered_iff_exists_ne_zero hP).1 h
+  refine (exists_mem_nhds_forall_cutoffTempered_iff_exists_ne_zero hP).2
+    ⟨TestFunction.smulLeftCLM hg χ, by simp [hx, hχx], ?_⟩
+  rwa [← cutoffTempered_smulLeftCLM]
+
 /-- If `P` holds for a tempered distribution `u` and is preserved by multiplication with test
 functions, then the cut-off distributions of `u`, as a distribution on `Ω`, satisfy `P` near every
 point of `Ω`. -/
@@ -633,7 +674,7 @@ theorem exists_mem_nhds_forall_cutoffTempered_mapCLM_conjCLE
   let ⟨U, hU, hUΩ, hT⟩ := h
   ⟨U, hU, hUΩ, fun ψ hψ ↦ by
     rw [cutoffTempered_mapCLM_conjCLE]
-    exact hP _ (hT _ ((tsupport_comp_subset (map_zero conjCLE) ψ).trans hψ))⟩
+    exact hP _ (hT _ ((tsupport_postcompCLM_subset _ ψ).trans hψ))⟩
 
 end LocalProperty
 

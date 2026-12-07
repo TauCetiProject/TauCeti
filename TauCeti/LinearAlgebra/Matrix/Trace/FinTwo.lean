@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Basic.Sign.Defs
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.Algebra.CharP.Two
 import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 
@@ -30,7 +33,14 @@ Every power of `A` is a combination `a • A - b • 1`, whose discriminant is `
 `det (1 - A ^ n) = 2 - trace (A ^ n)` for determinant one, this gives the sign of `det (1 - A ^ n)`,
 which decides whether `1` is an eigenvalue of `A ^ n`, for all iterates at once: it is negative for
 `2 < trace A`, alternates as `(-1) ^ (n + 1)` for `trace A < -2`, and is nonnegative for
-`|trace A| ≤ 2`.
+`|trace A| ≤ 2`. Hence, when `A ^ n` is nondegenerate, the sign of `det (1 - A ^ n)` is that of
+`det (1 - A)` for `n` odd and the product of the signs of `det (1 ∓ A)` for `n` even; and, when
+`det (1 + A ^ n) ≠ 0`, the sign of `det (1 + A ^ n)` is that of `det (1 + A)` for `n` odd and `+`
+for `n` even, since `det (1 + A ^ 2) = (trace A) ^ 2`.
+
+Over a field, if `trace A ≠ 0` and `A ^ 2 = c • 1` then `trace A • A = (c + det A) • 1`, so `A`
+is scalar. In characteristic two `A ^ 2` has trace `(trace A) ^ 2`, so by induction `A` is scalar
+as soon as some power `A ^ 2 ^ n` is.
 
 The **Fricke trace identity** expresses the trace of a commutator in `SL(2, R)` through the traces
 of the two matrices and of their product:
@@ -67,6 +77,13 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
 * `Matrix.det_one_sub_eq_two_sub_trace_of_det_eq_one`,
   `Matrix.det_one_add_eq_two_add_trace_of_det_eq_one`: `det (1 ∓ A) = 2 ∓ trace A` for a
   determinant-one matrix `A`.
+* `Matrix.det_sq_sub_smul_one_fin_two`:
+  `det (A ^ 2 - s • 1) = (det A + s) ^ 2 - s * (trace A) ^ 2`; hence
+  `Matrix.det_sq_sub_smul_one_fin_two_of_det_eq`: for `det A = q s` this is
+  `s ((q + 1) ^ 2 s - (trace A) ^ 2)`.
+* `Matrix.exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_det_sq_sub_smul_one_eq_zero_fin_two`:
+  over a field, for `det A = q s` with `q ≠ 0` and `s ≠ 0`, the characteristic polynomial of `A` is
+  `(X - a) (X - q a)` for some `a` exactly when `A ^ 2 - s • 1` is singular and `s` is a square.
 * `Matrix.mul_eq_neg_sq_of_trace_eq_zero_of_det_eq_zero_fin_two`: `Y₀₁ Y₁₀ = -Y₀₀²` for a `2 × 2`
   matrix of trace zero and determinant zero.
 * `Matrix.eq_zero_of_isDiag_of_trace_eq_zero_of_det_eq_zero_fin_two`: such a matrix that is
@@ -75,6 +92,10 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
   `Matrix.disjoint_setOf_trace_eq_zero_det_eq_zero_ne_zero`: over a linearly ordered commutative
   ring, the punctured nilpotent cone `{Y | tr Y = 0, det Y = 0, Y ≠ 0}` is the disjoint union of
   the half with `Y₀₁ ≥ 0 ≥ Y₁₀` and the half with `Y₀₁ ≤ 0 ≤ Y₁₀`.
+* `Matrix.mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two`: over a field, a
+  `2 × 2` matrix with nonzero trace and a scalar square is scalar.
+* `Matrix.mem_range_scalar_of_pow_two_pow_mem_range_scalar_fin_two`: in characteristic two, a
+  `2 × 2` matrix with nonzero trace and a scalar `2 ^ n`-th power is scalar.
 * `Matrix.trace_ne_zero_or_sub_ne_zero_of_det_eq_one_fin_two`: a determinant-one matrix is not
   both traceless and symmetric.
 * `Matrix.abs_trace_pow_le_two`: the powers of a determinant-one matrix of trace at most `2` in
@@ -89,6 +110,9 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
   have trace `2`.
 * `Matrix.sign_det_one_sub_pow_succ_of_det_eq_one`: for a determinant-one matrix, the signs of
   `det (1 - A ^ n)` over the nondegenerate powers follow a geometric sequence.
+* `Matrix.sign_det_one_sub_pow_of_odd`, `Matrix.sign_det_one_sub_pow_of_even`,
+  `Matrix.sign_det_one_add_pow_of_odd`, `Matrix.sign_det_one_add_pow_of_even`: the signs of
+  `det (1 ∓ A ^ n)` for a determinant-one matrix, according to the parity of `n`.
 * `Matrix.isHyperbolic_iff_two_lt_abs_trace`: a determinant-one matrix is hyperbolic exactly when
   its trace has absolute value greater than `2`.
 * `Matrix.isElliptic_iff_abs_trace_lt_two`: a determinant-one matrix is elliptic exactly when its
@@ -218,6 +242,30 @@ theorem det_one_add_eq_two_add_trace_of_det_eq_one {A : Matrix (Fin 2) (Fin 2) R
   rw [det_one_add_fin_two, hdet]
   ring
 
+/-- For a `2 × 2` matrix `A` of determinant one, `det (1 + A ^ 2) = (trace A) ^ 2`. -/
+theorem det_one_add_sq_eq_trace_sq_of_det_eq_one {A : Matrix (Fin 2) (Fin 2) R}
+    (hdet : A.det = 1) : (1 + A ^ 2).det = A.trace ^ 2 := by
+  rw [det_one_add_eq_two_add_trace_of_det_eq_one (by rw [det_pow, hdet, one_pow]),
+    sq_eq_trace_smul_sub_det_smul_one_fin_two A, hdet]
+  simp only [one_smul, trace_sub, trace_smul, smul_eq_mul, trace_one, Fintype.card_fin,
+    Nat.cast_ofNat]
+  ring
+
+/-- For a `2 × 2` matrix `A` and a scalar `s`,
+`det (A ^ 2 - s • 1) = (det A + s) ^ 2 - s * (trace A) ^ 2`. -/
+theorem det_sq_sub_smul_one_fin_two (A : Matrix (Fin 2) (Fin 2) R) (s : R) :
+    (A ^ 2 - s • 1).det = (A.det + s) ^ 2 - s * A.trace ^ 2 := by
+  rw [sq_eq_trace_smul_sub_det_smul_one_fin_two, sub_sub, ← add_smul,
+    TauCeti.Matrix.det_smul_sub_smul_one_fin_two]
+  ring
+
+/-- For a `2 × 2` matrix `A` of determinant `q s`,
+`det (A ^ 2 - s • 1) = s ((q + 1) ^ 2 s - (trace A) ^ 2)`. -/
+theorem det_sq_sub_smul_one_fin_two_of_det_eq (A : Matrix (Fin 2) (Fin 2) R) {q s : R}
+    (h : A.det = q * s) : (A ^ 2 - s • 1).det = s * ((q + 1) ^ 2 * s - A.trace ^ 2) := by
+  rw [det_sq_sub_smul_one_fin_two, h]
+  ring
+
 /-- The off-diagonal entries of a `2 × 2` matrix of trace zero and determinant zero satisfy
 `Y₀₁ Y₁₀ = -Y₀₀²`. -/
 theorem mul_eq_neg_sq_of_trace_eq_zero_of_det_eq_zero_fin_two {Y : Matrix (Fin 2) (Fin 2) R}
@@ -243,6 +291,57 @@ theorem eq_zero_of_isDiag_of_trace_eq_zero_of_det_eq_zero_fin_two [NoZeroDivisor
   fin_cases i <;> fin_cases j <;> simp [h00, h01, h10, h11]
 
 end CommRing
+
+section Field
+
+open Polynomial
+
+variable {K : Type*} [Field K]
+
+/-- A `2 × 2` matrix with nonzero trace whose square is scalar is itself scalar: if
+`A ^ 2 = c • 1`, Cayley–Hamilton gives `trace A • A = (c + det A) • 1`. -/
+theorem mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two
+    {A : Matrix (Fin 2) (Fin 2) K} (htr : A.trace ≠ 0)
+    (hA : A ^ 2 ∈ Set.range (scalar (Fin 2))) : A ∈ Set.range (scalar (Fin 2)) := by
+  obtain ⟨c, hc⟩ := hA
+  have hc' : A ^ 2 = c • (1 : Matrix (Fin 2) (Fin 2) K) := by
+    rw [← hc, scalar_apply, smul_one_eq_diagonal]
+  have hA' : A.trace • A = (c + A.det) • (1 : Matrix (Fin 2) (Fin 2) K) := by
+    rw [add_smul, ← hc', sq_eq_trace_smul_sub_det_smul_one_fin_two, sub_add_cancel]
+  refine ⟨A.trace⁻¹ * (c + A.det), ?_⟩
+  rw [scalar_apply, ← smul_one_eq_diagonal, mul_smul, ← hA', smul_smul, inv_mul_cancel₀ htr,
+    one_smul]
+
+/-- **Eigenvalues of ratio `q` through `A ^ 2 - s`.** A `2 × 2` matrix `A` over a field with
+`det A = q s`, where `q ≠ 0` and `s ≠ 0`, has characteristic polynomial `(X - a) (X - q a)` for
+some `a` exactly when `A ^ 2 - s • 1` is singular and `s` is a square. Over an algebraically closed
+field the square condition always holds, and it follows from the first one unless `q = -1`. -/
+theorem exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_det_sq_sub_smul_one_eq_zero_fin_two
+    (A : Matrix (Fin 2) (Fin 2) K) {q s : K} (hq : q ≠ 0) (hs : s ≠ 0) (hA : A.det = q * s) :
+    (∃ a, A.charpoly = (X - C a) * (X - C (q * a))) ↔
+      (A ^ 2 - s • 1).det = 0 ∧ IsSquare s := by
+  rw [exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_fin_two A hq hA,
+    det_sq_sub_smul_one_fin_two_of_det_eq A hA, mul_eq_zero, or_iff_right hs, sub_eq_zero, eq_comm]
+
+variable [CharP K 2]
+
+/-- In characteristic two, a `2 × 2` matrix with nonzero trace whose `2 ^ n`-th power is scalar
+is itself scalar. -/
+theorem mem_range_scalar_of_pow_two_pow_mem_range_scalar_fin_two
+    {A : Matrix (Fin 2) (Fin 2) K} (htr : A.trace ≠ 0) {n : ℕ}
+    (hA : A ^ 2 ^ n ∈ Set.range (scalar (Fin 2))) : A ∈ Set.range (scalar (Fin 2)) := by
+  induction n generalizing A with
+  | zero => simpa using hA
+  | succ n ih =>
+    -- `A ^ 2` has trace `trace A ^ 2 - 2 det A = trace A ^ 2 ≠ 0`, and a scalar `2 ^ n`-th power.
+    have htr2 : (A ^ 2).trace ≠ 0 := by
+      rw [sq_eq_trace_smul_sub_det_smul_one_fin_two, trace_sub, trace_smul, trace_smul, trace_one,
+        Fintype.card_fin]
+      simpa [CharTwo.two_eq_zero] using htr
+    exact mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two htr
+      (ih htr2 (by rwa [← pow_mul, ← pow_succ']))
+
+end Field
 
 section Ordered
 
@@ -428,6 +527,68 @@ theorem sign_det_one_sub_pow_succ_of_det_eq_one {A : Matrix (Fin 2) (Fin 2) R}
   rw [ite_eq_right (by linarith), sign_pos (hpos _ hk),
     sign_pos (a := (1 - A).det) (by simpa using hpos 1 hA)]
   simp
+
+/-- For a `2 × 2` matrix `A` of determinant one and an odd `n` with `A ^ n` nondegenerate, the
+sign of `det (1 - A ^ n)` is that of `det (1 - A)`. -/
+theorem sign_det_one_sub_pow_of_odd {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) {n : ℕ}
+    (hn : Odd n) (h : (1 - A ^ n).det ≠ 0) :
+    SignType.sign (1 - A ^ n).det = SignType.sign (1 - A).det := by
+  obtain ⟨k, rfl⟩ := hn
+  have hk := sign_det_one_sub_pow_succ_of_det_eq_one hdet h
+  have hpow : ((if (1 + A).det < 0 then -1 else 1 : ℤ)) ^ (2 * k) = 1 := by
+    split_ifs <;> simp [pow_mul]
+  rw [hpow, mul_one] at hk
+  -- The cast `SignType → ℤ` is injective.
+  exact (by decide : Function.Injective ((↑) : SignType → ℤ)) hk
+
+/-- For a `2 × 2` matrix `A` of determinant one and an odd `n` with `det (1 + A ^ n) ≠ 0`, the
+sign of `det (1 + A ^ n)` is that of `det (1 + A)`. -/
+theorem sign_det_one_add_pow_of_odd {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) {n : ℕ}
+    (hn : Odd n) (h : (1 + A ^ n).det ≠ 0) :
+    SignType.sign (1 + A ^ n).det = SignType.sign (1 + A).det := by
+  -- Apply the statement for `1 - A ^ n` to `-A`, whose `n`-th power is `-A ^ n`.
+  have hneg := sign_det_one_sub_pow_of_odd (A := -A) (by simp [det_neg, hdet]) hn
+    (by rwa [hn.neg_pow, sub_neg_eq_add])
+  rwa [hn.neg_pow, sub_neg_eq_add, sub_neg_eq_add] at hneg
+
+/-- For a `2 × 2` matrix `A` of determinant one and an even `n` with `det (1 + A ^ n) ≠ 0`,
+`det (1 + A ^ n)` is positive: for `n = 2 m` it is `(trace (A ^ m)) ^ 2`. -/
+theorem sign_det_one_add_pow_of_even {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) {n : ℕ}
+    (hn : Even n) (h : (1 + A ^ n).det ≠ 0) : SignType.sign (1 + A ^ n).det = 1 := by
+  obtain ⟨m, rfl⟩ := hn
+  have hsq : (1 + A ^ (m + m)).det = (A ^ m).trace ^ 2 := by
+    rw [← two_mul, pow_mul', det_one_add_sq_eq_trace_sq_of_det_eq_one (by simp [det_pow, hdet])]
+  rw [hsq] at h ⊢
+  exact sign_pos ((sq_nonneg _).lt_of_ne' h)
+
+/-- For a `2 × 2` matrix `A` of determinant one and an even `n` with `A ^ n` nondegenerate (so
+`n ≠ 0`), the sign of `det (1 - A ^ n)` is the product of the signs of `det (1 - A)` and
+`det (1 + A)`. -/
+theorem sign_det_one_sub_pow_of_even {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) {n : ℕ}
+    (hn : Even n) (h : (1 - A ^ n).det ≠ 0) :
+    SignType.sign (1 - A ^ n).det = SignType.sign (1 - A).det * SignType.sign (1 + A).det := by
+  -- `n ≠ 0`, since `det (1 - A ^ 0) = det 0 = 0`.
+  have hn₀ : n ≠ 0 := by
+    rintro rfl
+    simp at h
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn₀
+  have hk := sign_det_one_sub_pow_succ_of_det_eq_one hdet h
+  have hodd : Odd k := by simpa [Nat.even_add_one] using hn
+  -- `det (1 + A) ≠ 0`: otherwise `trace (-A) = 2`, so `trace (A ^ n) = trace ((-A) ^ n) = 2`.
+  have hplus : (1 + A).det ≠ 0 := by
+    intro h₀
+    have htr : (-A).trace = 2 := by
+      rw [det_one_add_eq_two_add_trace_of_det_eq_one hdet] at h₀
+      rw [trace_neg]
+      linarith
+    apply h
+    rw [← hn.neg_pow, det_one_sub_eq_two_sub_trace_of_det_eq_one (by simp [det_pow, det_neg, hdet]),
+      trace_pow_eq_two_of_trace_eq_two (by simp [det_neg, hdet]) htr, sub_self]
+  -- The cast `SignType → ℤ` is injective.
+  refine (by decide : Function.Injective ((↑) : SignType → ℤ)) ?_
+  rcases hplus.lt_or_gt with hlt | hgt
+  · simpa [hlt, hodd.neg_one_pow, sign_neg hlt] using hk
+  · simpa [hgt.not_gt, sign_pos hgt] using hk
 
 end Ordered
 

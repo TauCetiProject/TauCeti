@@ -325,7 +325,7 @@ private theorem isMomentMap_comp_smul
     rw [InfinitesimalAction.comp_apply, InfinitesimalAction.fundamental_apply,
       InfinitesimalAction.fundamental_apply, mfderiv_smul_fundamentalVectorField]
     congr 1
-    rw [← Lie.tangentAd_apply, LieEquiv.coe_toLieHom, Lie.tangentAd_inv,
+    rw [← Lie.tangentAd_apply, LieEquiv.coe_toLieHom, map_inv, LieEquiv.coe_inv,
       LieEquiv.apply_symm_apply]
   simpa only [hg, Function.comp_def] using
     h.mpullback (ContMDiffSMul.contMDiff_const_smul (I := I) g) hrel
@@ -420,6 +420,13 @@ namespace IsEquivariantMomentMap
 theorem neg (h : σ.IsEquivariantMomentMap μ) : (-σ).IsEquivariantMomentMap fun x ↦ -μ x where
   toIsMomentMap := h.toIsMomentMap.neg
   apply_smul g x := by rw [h.apply_smul, map_neg]
+
+/-- A real multiple `c • μ` of a group-level moment map for `σ` is a group-level moment map for
+`c • σ`. -/
+theorem smul (h : σ.IsEquivariantMomentMap μ) (c : ℝ) :
+    (c • σ).IsEquivariantMomentMap fun x ↦ c • μ x where
+  toIsMomentMap := h.toIsMomentMap.smul c
+  apply_smul g x := by rw [h.apply_smul, map_smul]
 
 /-- Shifting a group-level moment map by a coadjoint-invariant constant `ν ∈ 𝔤*` gives a
 group-level moment map. -/

@@ -171,10 +171,10 @@ theorem homotopicWith_cubeTransAt {B : Set Y} {j : N} {f g f' g' : C(I × (I^N),
     (cubeTransAt j f g h).HomotopicWith (cubeTransAt j f' g' h')
       fun k ↦ MapsTo k (Cube.prodBoundary N) B := by
   -- Concatenate the homotopies, read on `(I × I) × I^N`, and move the time coordinate back out.
-  let e : C((I × I) × I^N, I × (I × I^N)) := Homeomorph.prodAssoc I I (I^N)
+  let e : C((I × I) × I^N, I × (I × I^N)) := (Homeomorph.prodAssoc I I (I^N)).toContinuousMap
   let H := (cubeTransAt j (F.toContinuousMap.comp e) (G.toContinuousMap.comp e)
     fun s t ↦ hFG s.1 s.2 t).comp
-      ((Homeomorph.prodAssoc I I (I^N)).symm : C(I × (I × I^N), (I × I) × I^N))
+      (Homeomorph.prodAssoc I I (I^N)).symm.toContinuousMap
   have hH (t : I) (w : I × I^N) : H (t, w) = if (w.2 j : ℝ) ≤ 1 / 2
       then F (t, (w.1, Function.update w.2 j (projIcc 0 1 zero_le_one (2 * w.2 j))))
       else G (t, (w.1, Function.update w.2 j (projIcc 0 1 zero_le_one (2 * w.2 j - 1)))) :=
