@@ -177,10 +177,8 @@ private theorem roots_eq_sum_nsmul_singleton_of_continuousOn {F : ℂ → ℂ[X]
     prod_multiset_X_sub_C_of_monic_of_roots_card_eq hP IsAlgClosed.card_roots_eq_natDegree
   have hPmonic (ζ : ℂ) : (∏ i, (X - C (u i ζ)) ^ l i).Monic :=
     monic_prod_of_monic _ _ fun i _ => (monic_X_sub_C _).pow _
-  have hProots (ζ : ℂ) : (∏ i, (X - C (u i ζ)) ^ l i).roots = ∑ i, l i • {u i ζ} := by
-    rw [roots_prod _ _ (hPmonic ζ).ne_zero]
-    simp only [Multiset.bind, Multiset.join, roots_pow, roots_X_sub_C,
-      Finset.sum_eq_multiset_sum]
+  have hProots (ζ : ℂ) : (∏ i, (X - C (u i ζ)) ^ l i).roots = ∑ i, l i • {u i ζ} :=
+    roots_prod_X_sub_C_pow _ _ l
   have hsum : ∑ i, l i = d := by
     have h := congrArg Multiset.card (hroots ζ₀ hζ₀)
     rw [IsAlgClosed.card_roots_eq_natDegree, hdeg _ (hpow ζ₀ hζ₀.1), Multiset.card_sum] at h
@@ -221,8 +219,8 @@ private theorem exists_continuousOn_roots_toFinset_add_pow {F : ℂ → ℂ[X]} 
     (fun i _ y hy => (continuousAt_coeff_prod_roots_toFinset (d := d)
       (fun k hk => (hF k hk).continuousAt (isOpen_ball.mem_nhds hy.1))
       (eventually_of_mem (isOpen_ball.mem_nhds hy.1) hFdeg)
-      (eventually_of_mem ((isOpen_ball.sdiff isClosed_singleton).mem_nhds hy) fun z hz => by
-        rw [hcard z hz.1 hz.2, hcard y hy.1 hy.2]) i).continuousWithinAt)
+      (eventually_of_mem ((isOpen_ball.sdiff isClosed_singleton).mem_nhds hy) fun z hz =>
+        ((hcard z hz.1 hz.2).trans (hcard y hy.1 hy.2).symm).le) i).continuousWithinAt)
     (fun y _ => monic_prod_of_monic _ _ fun w _ => monic_X_sub_C w)
     (fun y hy => by
       rw [hG, natDegree_prod_of_monic _ _ fun w _ => monic_X_sub_C w]
@@ -277,8 +275,8 @@ private theorem count_roots_add_pow_eq {F : ℂ → ℂ[X]} {c : ℂ} {d e n : �
     (fun k hk => (hF k hk).continuousAt (isOpen_ball.mem_nhds hy₁.1))
     (eventually_of_mem (isOpen_ball.mem_nhds hy₁.1) fun z hz => by
       rw [degree_eq_natDegree (hmonic z hz).ne_zero, hdeg z hz])
-    (eventually_of_mem ((isOpen_ball.sdiff isClosed_singleton).mem_nhds hy₁) fun z hz => by
-      rw [hcard z hz.1 hz.2, hcard _ hy₁.1 hy₁.2])
+    (eventually_of_mem ((isOpen_ball.sdiff isClosed_singleton).mem_nhds hy₁) fun z hz =>
+      ((hcard z hz.1 hz.2).trans (hcard _ hy₁.1 hy₁.2).symm).le)
     (h := fun ζ : ℂ => c + ζ ^ n) (by fun_prop) rfl
     (huc.continuousAt (isOpen_ball.mem_nhds hζ₁.1))
     (eventually_of_mem ((isOpen_ball.sdiff isClosed_singleton).mem_nhds hζ₁) hmem)).mono

@@ -45,9 +45,6 @@ neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluatin
   of finitely many converging values `cₙ i`, a neighbourhood of `x` eventually avoids the `cₙ i`.
 * `TauCeti.eventually_injOn_of_continuousAt`: continuous maps through distinct points stay
   pairwise distinct nearby.
-* `TauCeti.eventually_apply_eq_of_eventually_mem_map`: a continuous map taking its values among
-  finitely many continuous branches through the points of a multiset is, near `x`, the branch
-  through its value at `x`.
 * `IsCompact.closure_image`: a map into a Hausdorff space, continuous on the closure of `s`, sends
   a set `s` with compact closure to a set with compact closure.
 * `ContinuousAt.eq_of_eventuallyEq_nhdsNE`: two maps into a Hausdorff space continuous at a
@@ -129,29 +126,6 @@ theorem eventually_injOn_of_continuousAt {X Y : Type*} [TopologicalSpace X]
       · exact (((hf w hw).2.ne_iff_eventually_ne (hf w' hw').2).1
           (by rwa [(hf w hw).1, (hf w' hw').1])).mono fun _ h _ ↦ h
   exact h.mono fun z hz w hw w' hw' he ↦ by_contra fun hne ↦ hz w hw w' hw' hne he
-
-/-- **A continuous selection among finitely many branches follows one branch.** Let `f w`, for `w`
-in a multiset `s`, be maps into a Hausdorff space, continuous at `x` with `f w x = w`, and let `u`
-be continuous at `x` with `u z` one of the values `f w z`, `w ∈ s`, for every `z` near `x`. Then
-near `x` the map `u` is the branch through `u x`: `f (u x) z = u z`. For instance, a continuous
-root of a family of polynomials follows the branch of roots through its value. -/
-theorem eventually_apply_eq_of_eventually_mem_map {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [T2Space Y] {s : Multiset Y} {f : Y → X → Y} {u : X → Y} {x : X}
-    (hf : ∀ w ∈ s, f w x = w ∧ ContinuousAt (f w) x) (hu : ContinuousAt u x)
-    (hmem : ∀ᶠ z in 𝓝 x, u z ∈ s.map fun w ↦ f w z) : ∀ᶠ z in 𝓝 x, f (u x) z = u z := by
-  classical
-  -- near `x`, the branches through the other points of `s` avoid `u`
-  have hne : ∀ᶠ z in 𝓝 x, ∀ w ∈ s.toFinset, w ≠ u x → f w z ≠ u z :=
-    s.toFinset.eventually_all.2 fun w hw ↦ by
-      rw [Multiset.mem_toFinset] at hw
-      by_cases h : w = u x
-      · exact Eventually.of_forall fun _ h' ↦ absurd h h'
-      · exact (((hf w hw).2.ne_iff_eventually_ne hu).1 (by rwa [(hf w hw).1])).mono
-          fun _ h' _ ↦ h'
-  filter_upwards [hmem, hne] with z hz hz'
-  obtain ⟨w, hws, hwz⟩ := Multiset.mem_map.1 hz
-  obtain rfl : w = u x := by_contra fun h ↦ hz' w (Multiset.mem_toFinset.2 hws) h hwz
-  exact hwz
 
 end TauCeti
 

@@ -10,7 +10,8 @@ public import TauCeti.Analysis.Complex.Wirtinger.Weak
 import TauCeti.Analysis.Complex.Pompeiu.Weak
 import TauCeti.Analysis.Polynomial.Puiseux.PowerSubstitution
 import TauCeti.Analysis.Complex.Wirtinger.Root.Multiple
-import TauCeti.Topology.Separation.Hausdorff
+import TauCeti.Topology.Connected.FiniteFamily
+import TauCeti.Data.Multiset.Replicate
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -69,7 +70,7 @@ Along a cycle of `σ` of length `k`, the branch `u_a` is invariant under the rot
 `v = TauCeti.descendPow (n / k) u_a`, which is continuous because `ζ ↦ ζ^(n / k)` is an open map
 (`TauCeti.continuousOn_descendPow`). These functions are the local branches of the root
 multigraph at `x`, with the cycle lengths `k` as sheet numbers and the `l` as root multiplicities
-(`TauCeti.exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn`):
+(`TauCeti.exists_eq_sum_nsmul_map_nthRoots_hasWeakConjWirtingerDerivOn`):
 
 * the sheet numbers sum to `d` and the products `l k` to `m`, and for `s` near `0` the roots
   `R(x + s)` are, with multiplicity, the values `v(t)` at the `k`-th roots `t` of `s`
@@ -82,7 +83,7 @@ multigraph at `x`, with the cycle lengths `k` as sheet numbers and the `l` as ro
 So near the collision the root multigraph is the union of the images of finitely many injective
 continuous maps `t ↦ (x + tᵏ, v(t))` of discs, disjoint off the fibre over `x`: its normalization
 there, with a multiplicity on each disc. When `ν` and `μ` are Hölder continuous, the branches are
-`C¹` across the centre as well (`TauCeti.exists_eq_sum_map_nthRoots_contDiffOn`, in
+`C¹` across the centre as well (`TauCeti.exists_eq_sum_nsmul_map_nthRoots_contDiffOn`, in
 `TauCeti.Analysis.Complex.Wirtinger.Root.Regularity`).
 
 The proof first extends the distinct roots over the punctured disc across the centre, with
@@ -107,11 +108,6 @@ open Finset Filter Metric Polynomial Topology ComplexConjugate MeasureTheory
 namespace TauCeti
 
 variable {m : ℕ} {b : ℕ → ℂ → ℂ} {x : ℂ} {r : ℝ} {R : ℂ → Multiset ℂ}
-
-/-- A branch value `u i` of positive multiplicity `l i` lies in `∑ⱼ lⱼ • {u j}`. -/
-private theorem mem_sum_nsmul_singleton {d : ℕ} {u : Fin d → ℂ} {l : Fin d → ℕ} {i : Fin d}
-    (hl : 0 < l i) : u i ∈ ∑ j, l j • ({u j} : Multiset ℂ) :=
-  Multiset.mem_sum.2 ⟨i, mem_univ i, Multiset.mem_nsmul.2 ⟨hl.ne', Multiset.mem_singleton_self _⟩⟩
 
 /-- Distinct branch values stay distinct when labelled with their multiplicities. -/
 private theorem injective_labelled {d : ℕ} {u : Fin d → ℂ} (l : Fin d → ℕ)
@@ -299,7 +295,7 @@ theorem exists_root_branches_hasWeakConjWirtingerDerivOn (hr : 0 < r)
       ((huc i).continuousAt (isOpen_ball.mem_nhds hζ))
       (eventually_of_mem (isOpen_ball.mem_nhds hζ) fun z hz ↦ by
         rw [hroots z hz]
-        exact mem_sum_nsmul_singleton (hl i))
+        exact Multiset.mem_sum_nsmul_singleton (mem_univ i) (hl i).ne')
   have hρ : ball (0 : ℂ) (R' / 2) ⊆ ball 0 R' := ball_subset_ball (half_le_self hR'.le)
   exact ⟨R' / 2, half_pos hR', u, l, hl, fun ζ hζ ↦ hroots ζ (hρ hζ),
     fun ζ hζ ↦ hinj ζ (hρ hζ), fun i ↦ (huc i).mono hρ, fun i ζ hζ hζ0 ↦ hcl i ζ (hρ hζ) hζ0,
@@ -353,7 +349,7 @@ private theorem descendPow_hasWeakConjWirtingerDerivOn
       R (x + t ^ Function.minimalPeriod σ a) := fun t ht ↦ by
     obtain ⟨ζ, hζ, -, htk, hvζ⟩ := exists_pow_eq_and_descendPow_eq hρ hρ1 hc hn hσ hinj a ht
     rw [hvζ, htk, hroots ζ hζ]
-    exact mem_sum_nsmul_singleton (hl a)
+    exact Multiset.mem_sum_nsmul_singleton (mem_univ a) (hl a).ne'
   have hpow : Set.MapsTo (fun t : ℂ ↦ x + t ^ Function.minimalPeriod σ a) (ball 0 (ρ ^ n))
       (ball x r) := fun t ht ↦ by
     have hle : (ρ ^ n) ^ Function.minimalPeriod σ a ≤ r :=
@@ -401,11 +397,10 @@ private theorem exists_perm_root_branches (hr : 0 < r)
     · simp [g, zero_pow hn]
     · -- the distinct roots are the `u i ζ`, with multiplicities `l i`
       have ha := hinj ζ hζ hζ0
-      have hset : (∑ i, l i • ({u i ζ} : Multiset ℂ)).toFinset = univ.image fun i ↦ u i ζ := by
-        ext w
-        simp [Multiset.mem_sum, Multiset.mem_nsmul, (hl _).ne', eq_comm]
-      have hcount (i : Fin d) : (∑ j, l j • ({u j ζ} : Multiset ℂ)).count (u i ζ) = l i := by
-        simp [Multiset.count_sum', Multiset.count_singleton, ha.eq_iff]
+      have hset : (∑ i, l i • ({u i ζ} : Multiset ℂ)).toFinset = univ.image fun i ↦ u i ζ :=
+        Multiset.toFinset_sum_nsmul_singleton fun i _ ↦ (hl i).ne'
+      have hcount (i : Fin d) : (∑ j, l j • ({u j ζ} : Multiset ℂ)).count (u i ζ) = l i :=
+        Multiset.count_sum_nsmul_singleton l ha.injOn (mem_univ i)
       simp only [g, pow_ne_zero n hζ0, ite_false, hroots ζ hζ, hset,
         Finset.image_val_of_injOn ha.injOn, Multiset.map_map, Function.comp_def, hcount]
   have hc := Complex.isPrimitiveRoot_exp n hn
@@ -477,7 +472,7 @@ the number of sheets of the root multigraph over `ball x ε` that come together 
 branch `a`. Along a multiply covered component two roots coincide off `x` as well, and `lₐ` is
 their common multiplicity there. When the roots are simple off `x`, `d = m` and every `lₐ` is
 one. -/
-theorem exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn (hr : 0 < r)
+theorem exists_eq_sum_nsmul_map_nthRoots_hasWeakConjWirtingerDerivOn (hr : 0 < r)
     (hb : ∀ j ∈ Icc 1 m, ContDiffOn ℝ 1 (b j) (ball x r))
     (hR : ∀ y ∈ ball x r, Multiset.card (R y) = m ∧ ∀ j ∈ Icc 1 m, b j y = (R y).esymm j)
     (hcard : ∀ y ∈ ball x r, y ≠ x → (R y).toFinset.card = d) {ν μ : ℂ → ℂ →L⋆[ℂ] ℂ}

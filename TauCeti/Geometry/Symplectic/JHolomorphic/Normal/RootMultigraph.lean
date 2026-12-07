@@ -42,12 +42,12 @@ branches, with multiplicities, and shows that it has locally finite area.
   multigraph is the union of the images of finitely many `J_N`-holomorphic discs
   `t ↦ (x + t^(kₐ), vₐ(t))`, `C¹` and injective, meeting one another only over `x`, each carrying
   a root multiplicity `lₐ`, with `∑ₐ lₐ kₐ = m`; when the roots are simple at `x`, every `kₐ` and
-  every `lₐ` is one (`TauCeti.exists_eq_sum_map_nthRoots_isJHolomorphicOn`).
+  every `lₐ` is one (`TauCeti.exists_eq_sum_nsmul_map_nthRoots_isJHolomorphicOn`).
 * **The whole multigraph.** On a connected open set `U`, the roots have the largest number of
   distinct values that occurs on `U` off a discrete set, so the root multigraph has such a
   normalization by `J_N`-holomorphic discs at every point of `U`
-  (`TauCeti.exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected`). Repeated roots are
-  allowed, as along a multiply covered component of the limiting curve, where `lₐ > 1`.
+  (`TauCeti.exists_eq_sum_nsmul_map_nthRoots_isJHolomorphicOn_of_isPreconnected`). Repeated roots
+  are allowed, as along a multiply covered component of the limiting curve, where `lₐ > 1`.
 * **Locally finite area.** Over a small disc about each point of `U` the root multigraph lies in
   finitely many images of closed discs under these `C¹` normalizing discs, which are Lipschitz
   there. So it has finite two-dimensional Hausdorff measure over every compact subset of `U`
@@ -58,7 +58,7 @@ branches, with multiplicities, and shows that it has locally finite area.
   curve.
 
 The analytic content is the regularity of the root branches across a collision
-(`TauCeti.exists_eq_sum_map_nthRoots_contDiffOn`) and the isolation of collisions
+(`TauCeti.exists_eq_sum_nsmul_map_nthRoots_contDiffOn`) and the isolation of collisions
 (`TauCeti.setOf_card_toFinset_eq_mem_codiscreteWithin`); the link with `J_N` is the
 characterization of `J_N`-holomorphic curves `t ↦ (f t, v t)` with holomorphic base component
 (`TauCeti.isJHolomorphicAt_prodMk_normalModelStructure_iff`). Here the `(0,1)`-forms `ν`, `μ` of
@@ -123,7 +123,7 @@ numbers `kₐ ≥ 1` summing to `d` and root multiplicities `lₐ ≥ 1`, with `
   `D_C`;
 * if the roots are simple at `x`, every `kₐ` and every `lₐ` is one, so that each disc
   `t ↦ (x + t, vₐ(t))` is a graph over `ball x δ`, of multiplicity one. -/
-theorem exists_eq_sum_map_nthRoots_isJHolomorphicOn {r : ℝ} (hr : 0 < r)
+theorem exists_eq_sum_nsmul_map_nthRoots_isJHolomorphicOn {r : ℝ} (hr : 0 < r)
     (hb : ∀ j ∈ Finset.Icc 1 m, ContDiffOn ℝ 1 (b j) (ball x r))
     (hR : ∀ y ∈ ball x r, Multiset.card (R y) = m ∧ ∀ j ∈ Finset.Icc 1 m, b j y = (R y).esymm j)
     {d : ℕ} (hcard : ∀ y ∈ ball x r, y ≠ x → (R y).toFinset.card = d) {α : ℝ≥0} (hα : 0 < α)
@@ -144,7 +144,7 @@ theorem exists_eq_sum_map_nthRoots_isJHolomorphicOn {r : ℝ} (hr : 0 < r)
         (normalModelStructure (ν · 1) (μ · 1)) (fun t ↦ (x + t ^ k a, v a t)) (ball 0 δ)) ∧
       ((R x).Nodup → ∀ a, k a = 1 ∧ l a = 1) := by
   obtain ⟨ι, _, k, l, v, ε, hε, δ, hδ, hk, hl, hsum, hlk, hroots, hnth, hinj, hdisj, hmaps, hvc,
-    hveq, -⟩ := exists_eq_sum_map_nthRoots_contDiffOn hr hb hR hcard hα hν hμ heq
+    hveq, -⟩ := exists_eq_sum_nsmul_map_nthRoots_contDiffOn hr hb hR hcard hα hν hμ heq
   -- the discs `uₐ` differ from the maps `t ↦ (t^(kₐ), vₐ(t))` by a translation of the base
   have hpair {p q w w' : ℂ} : ((x + p, w) = (x + q, w')) ↔ ((p, w) = (q, w')) := by
     simp only [Prod.mk.injEq, add_right_inj]
@@ -180,10 +180,10 @@ with forms `ν`, `μ` that are `α`-Hölder on the compact subsets of `U`, `α >
 `C¹` discs `t ↦ (x + t^(kₐ), vₐ(t))` lying over `U`, `J_N`-holomorphic for the structure `J_N` of
 `D_C`, meeting one another only over `x`, with sheet numbers `kₐ ≥ 1` and root multiplicities
 `lₐ ≥ 1` satisfying `∑ₐ lₐ kₐ = m`, all equal to one where the roots are simple, as in
-`TauCeti.exists_eq_sum_map_nthRoots_isJHolomorphicOn`. Repeated roots are allowed, as along a
+`TauCeti.exists_eq_sum_nsmul_map_nthRoots_isJHolomorphicOn`. Repeated roots are allowed, as along a
 multiply covered component: off a discrete subset of `U` the roots have the largest number of
 distinct values that occurs on `U`, and their multiplicities are constant along each disc. -/
-theorem exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected {U : Set ℂ}
+theorem exists_eq_sum_nsmul_map_nthRoots_isJHolomorphicOn_of_isPreconnected {U : Set ℂ}
     (hU : IsOpen U) (hUc : IsPreconnected U) (hb : ∀ j ∈ Finset.Icc 1 m, ContDiffOn ℝ 1 (b j) U)
     (hR : ∀ y ∈ U, Multiset.card (R y) = m ∧ ∀ j ∈ Finset.Icc 1 m, b j y = (R y).esymm j)
     {α : ℝ≥0} (hα : 0 < α) (hν : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α ν K)
@@ -226,9 +226,9 @@ theorem exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected {U : Set �
   have hcard (y : ℂ) (hy : y ∈ ball x r) (hyx : y ≠ x) : (R y).toFinset.card = d :=
     ((hball hy).1 hyx).resolve_right fun hyU ↦ hyU (hball hy).2
   obtain ⟨ι, _, k, l, v, ε, hε, δ, hδ, hk, hl, -, hlk, hroots, hnth, hinj, hdisj, hmaps, hvc, hJ,
-    hone⟩ := exists_eq_sum_map_nthRoots_isJHolomorphicOn hr (fun j hj ↦ (hb j hj).mono hrU)
-      (fun y hy ↦ hR y (hrU hy)) hcard hα (fun K hK ↦ hν K (hK.trans hrU))
-      (fun K hK ↦ hμ K (hK.trans hrU)) fun y hy ↦ heq y (hrU hy)
+    hone⟩ := exists_eq_sum_nsmul_map_nthRoots_isJHolomorphicOn hr
+      (fun j hj ↦ (hb j hj).mono hrU) (fun y hy ↦ hR y (hrU hy)) hcard hα
+      (fun K hK ↦ hν K (hK.trans hrU)) (fun K hK ↦ hμ K (hK.trans hrU)) fun y hy ↦ heq y (hrU hy)
   exact ⟨ι, inferInstance, k, l, v, ε, hε, δ, hδ, hk, hl, hlk, hroots, hnth, hinj, hdisj,
     fun a ↦ (hmaps a).mono_right hrU, hvc, hJ, hone⟩
 
@@ -244,7 +244,8 @@ private theorem exists_hausdorffMeasure_setOf_mem_ball_lt_top {U : Set ℂ}
       ((R y).map fun w ↦ conj w * ((R y).erase w).esymm (j - 1)).sum • μ y = 0) (hx : x ∈ U) :
     ∃ ε > 0, μH[2] {p : ℂ × ℂ | p.1 ∈ ball x ε ∧ p.2 ∈ R p.1} < ∞ := by
   obtain ⟨ι, _, k, l, v, ε, hε, δ, hδ, hk, hl, hlk, hroots, -, -, -, -, hvc, -, -⟩ :=
-    exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected hU hUc hb hR hα hν hμ heq hx
+    exists_eq_sum_nsmul_map_nthRoots_isJHolomorphicOn_of_isPreconnected hU hUc hb hR hα hν hμ heq
+      hx
   -- over `ball x (min ε (ρ ^ m))` the branches are parametrized by the closed disc of radius `ρ`
   set ρ : ℝ := min (δ / 2) 1
   have hρ : 0 < ρ := by positivity
@@ -280,7 +281,7 @@ private theorem exists_hausdorffMeasure_setOf_mem_ball_lt_top {U : Set ℂ}
   simpa [Complex.finrank_real_complex] using hK.hausdorffMeasure_image_lt_top isBounded_closedBall
 
 /-- **The root multigraph has finite area over compact sets.** Under the hypotheses of
-`TauCeti.exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected`, the part
+`TauCeti.exists_eq_sum_nsmul_map_nthRoots_isJHolomorphicOn_of_isPreconnected`, the part
 `{(y, w) : y ∈ K, w ∈ R(y)}` of the root multigraph over a compact subset `K` of `U` has finite
 two-dimensional Hausdorff measure, collisions of the branches included. -/
 theorem hausdorffMeasure_setOf_mem_lt_top_of_isPreconnected {U K : Set ℂ}
@@ -306,7 +307,7 @@ theorem hausdorffMeasure_setOf_mem_lt_top_of_isPreconnected {U K : Set ℂ}
     (ENNReal.sum_lt_top.2 fun x hx ↦ hfin x (htK x hx)))
 
 /-- **The root multigraph has locally finite area.** Under the hypotheses of
-`TauCeti.exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected`, every point `p` of
+`TauCeti.exists_eq_sum_nsmul_map_nthRoots_isJHolomorphicOn_of_isPreconnected`, every point `p` of
 `ℂ × ℂ` lying over `U` has a neighbourhood `V` in which the root multigraph
 `{(y, w) : y ∈ U, w ∈ R(y)}` has finite two-dimensional Hausdorff measure. -/
 theorem exists_mem_nhds_hausdorffMeasure_inter_lt_top_of_isPreconnected {U : Set ℂ}

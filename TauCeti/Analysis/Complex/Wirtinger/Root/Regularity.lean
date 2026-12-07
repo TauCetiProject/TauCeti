@@ -18,8 +18,8 @@ distinct roots for every `y ≠ x`, and suppose that they solve the equation of 
 symmetric functions of `m` solutions of `D_C = \bar∂ + ν W + μ \bar W`. Near the collision `x` the
 root multigraph is normalized by local branches `t ↦ (x + t^(kₐ), vₐ(t))` with sheet numbers `kₐ`
 summing to `d` and root multiplicities `lₐ`, with `∑ₐ lₐ kₐ = m`
-(`TauCeti.exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn`); each `vₐ` is continuous, `C¹`
-off `t = 0`, and solves the pulled-back equation
+(`TauCeti.exists_eq_sum_nsmul_map_nthRoots_hasWeakConjWirtingerDerivOn`); each `vₐ` is
+continuous, `C¹` off `t = 0`, and solves the pulled-back equation
 
 `\bar∂v + \overline{k t^(k-1)} (v ν(x + tᵏ) + \bar v μ(x + tᵏ)) = 0`
 
@@ -27,7 +27,7 @@ there classically and across `t = 0` only in the sense of distributions.
 
 This file shows that when the forms `ν` and `μ` are Hölder continuous, the branches are `C¹` across
 the collision as well, and solve the pulled-back equation at every point, centre included
-(`TauCeti.exists_eq_sum_map_nthRoots_contDiffOn`). The pulled-back coefficients
+(`TauCeti.exists_eq_sum_nsmul_map_nthRoots_contDiffOn`). The pulled-back coefficients
 `\overline{k t^(k-1)} ν(x + tᵏ)` and `\overline{k t^(k-1)} μ(x + tᵏ)` are Hölder on compact sets,
 so this is the regularity of continuous weak solutions of linear Cauchy–Riemann equations with
 Hölder coefficients
@@ -129,7 +129,7 @@ by finitely many local branches `t ↦ (x + t^(kₐ), vₐ(t))` on a disc `ball 
 * the derivative of each branch over a region of `y` is `L^{p_m}`, `p_m = 2 + 2 / m`: if `s` is
   open with closure in `ball 0 δ` and `V(x + t^(kₐ)) = vₐ(t)` for `t ∈ s`, then `‖dV‖` is
   `L^{p_m}` on `x + s^(kₐ)`. -/
-theorem exists_eq_sum_map_nthRoots_contDiffOn (hr : 0 < r)
+theorem exists_eq_sum_nsmul_map_nthRoots_contDiffOn (hr : 0 < r)
     (hb : ∀ j ∈ Finset.Icc 1 m, ContDiffOn ℝ 1 (b j) (ball x r))
     (hR : ∀ y ∈ ball x r, Multiset.card (R y) = m ∧ ∀ j ∈ Finset.Icc 1 m, b j y = (R y).esymm j)
     {d : ℕ} (hcard : ∀ y ∈ ball x r, y ≠ x → (R y).toFinset.card = d) {ν μ : ℂ → ℂ →L⋆[ℂ] ℂ}
@@ -153,7 +153,7 @@ theorem exists_eq_sum_map_nthRoots_contDiffOn (hr : 0 < r)
         MemLp (fun y ↦ ‖fderiv ℝ V y‖) (ENNReal.ofReal (2 + 2 / m))
           (volume.restrict ((fun t ↦ x + t ^ k a) '' s)) := by
   obtain ⟨ι, _, k, l, v, ε, hε, δ, hδ, hk, hl, hsum, hlk, hroots, hnth, hinj, hdisj, hmaps, hvc, -,
-    hweak⟩ := exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn hr hb hR hcard
+    hweak⟩ := exists_eq_sum_nsmul_map_nthRoots_hasWeakConjWirtingerDerivOn hr hb hR hcard
       (continuousOn_of_forall_isCompact_holderOnWith isOpen_ball hα hν)
       (continuousOn_of_forall_isCompact_holderOnWith isOpen_ball hα hμ) heq
   -- each branch is a classical solution across the centre
