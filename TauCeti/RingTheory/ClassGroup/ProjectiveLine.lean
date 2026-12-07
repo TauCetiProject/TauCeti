@@ -86,8 +86,10 @@ theorem exists_map_toGL_smul_eq_of_spanFinset_eq {v w : Fin 2 → K} (hv : v ≠
     exact spanFinset_univ_ne_zero (A := A) hv (h.trans (spanFinset_eq_zero.2 fun _ _ ↦ rfl))
   have hvI : ∀ i, v i ∈ I := fun i ↦ mem_spanFinset_of_mem v (Finset.mem_univ i)
   have hwI : ∀ i, w i ∈ I := fun i ↦ h ▸ mem_spanFinset_of_mem w (Finset.mem_univ i)
-  obtain ⟨a, haI, ha⟩ := exists_mem_inv_mul_add_mul_eq_one (A := A) hv
-  obtain ⟨b, hbI, hb⟩ := exists_mem_inv_mul_add_mul_eq_one (A := A) hw
+  obtain ⟨a, haI, ha⟩ := exists_mem_inv_mul_add_mul_eq_one (A := A)
+    ((mul_inv_cancel_iff_isUnit K).1 (mul_inv_cancel₀ (spanFinset_univ_ne_zero hv)))
+  obtain ⟨b, hbI, hb⟩ := exists_mem_inv_mul_add_mul_eq_one (A := A)
+    ((mul_inv_cancel_iff_isUnit K).1 (mul_inv_cancel₀ (spanFinset_univ_ne_zero hw)))
   rw [← h] at hbI
   -- Every entry below is a sum of products of an element of `I` and an element of `I⁻¹`.
   have hII : I * I⁻¹ = 1 := mul_inv_cancel₀ (spanFinset_univ_ne_zero hv)

@@ -25,9 +25,7 @@ integral determinant `ad - bc` (`Matrix.det_fin_two_mem_one_of_mem_inv`).
 
 Invertibility of a fractional ideal `I` can be checked locally: it suffices that, for every
 maximal ideal `M` of `R`, the product `I * I⁻¹` contains an element of `R` outside `M`
-(`FractionalIdeal.isUnit_of_forall_isMaximal`).
-If the ideal `(a, b)` is invertible, then `1 = a u + b v` with `u` and `v` in its inverse
-(`FractionalIdeal.exists_mul_add_mul_eq_one_of_isUnit_span_pair`).
+(`FractionalIdeal.isUnit_of_forall_isMaximal_exists_notMem_mem_mul_inv`).
 -/
 
 public section
@@ -75,7 +73,7 @@ theorem mul_mem_one_of_mem_inv {I : FractionalIdeal R⁰ K} {x y : K} (hx : x �
 
 /-- Local criterion for invertibility: a fractional ideal `I` is a unit when, for every maximal
 ideal `M` of `R`, the product `I * I⁻¹` contains the image of some `s ∉ M`. -/
-theorem isUnit_of_forall_isMaximal {I : FractionalIdeal R⁰ K}
+theorem isUnit_of_forall_isMaximal_exists_notMem_mem_mul_inv {I : FractionalIdeal R⁰ K}
     (h : ∀ M : Ideal R, M.IsMaximal → ∃ s ∉ M, algebraMap R K s ∈ I * I⁻¹) : IsUnit I := by
   rw [← mul_inv_cancel_iff_isUnit K]
   obtain ⟨J, hJ⟩ := le_one_iff_exists_coeIdeal.1 (mul_one_div_le_one (I := I))
@@ -86,22 +84,6 @@ theorem isUnit_of_forall_isMaximal {I : FractionalIdeal R⁰ K}
   rw [inv_eq, ← hJ, mem_coeIdeal] at hsJ
   obtain ⟨t, ht, hts⟩ := hsJ
   exact hs (hJM (IsFractionRing.injective R K hts ▸ ht))
-
-/-- If the ideal `(a, b)` is invertible, then `1 = a u + b v` for some `u` and `v` in its
-inverse. -/
-theorem exists_mul_add_mul_eq_one_of_isUnit_span_pair {a b : R}
-    (h : IsUnit ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ K)) :
-    ∃ u ∈ ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ K)⁻¹,
-      ∃ v ∈ ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ K)⁻¹,
-        algebraMap R K a * u + algebraMap R K b * v = 1 := by
-  have h1 := (mul_inv_cancel_iff_isUnit K).2 h ▸ one_mem_one (S := R⁰) (P := K)
-  generalize ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ K)⁻¹ = J at h1 ⊢
-  rw [Ideal.span_insert, coeIdeal_sup, coeIdeal_span_singleton, coeIdeal_span_singleton, add_mul,
-    mem_add] at h1
-  obtain ⟨y, hy, z, hz, hyz⟩ := h1
-  obtain ⟨u, hu, rfl⟩ := mem_singleton_mul.1 hy
-  obtain ⟨v, hv, rfl⟩ := mem_singleton_mul.1 hz
-  exact ⟨u, hu, v, hv, hyz⟩
 
 end FractionalIdeal
 

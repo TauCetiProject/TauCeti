@@ -14,8 +14,9 @@ public import Mathlib.RingTheory.DedekindDomain.Ideal.Basic
 Let `A` be a domain with fraction field `K`. A vector `v ∈ K^ι` spans the fractional ideal
 `spanFinset A univ v = ∑ᵢ A vᵢ`. Rescaling `v` by `t ∈ K` multiplies this ideal by the principal
 ideal `(t)`, a matrix with entries in `A` can only shrink it, and so an element of `GL(ι, A)` does
-not change it. Over a Dedekind domain, the ideal `𝔟` spanned by a nonzero `v ∈ K²` is invertible,
-which gives a Bézout identity `1 = a₀ v₀ + a₁ v₁` with coefficients in `𝔟⁻¹`.
+not change it. When the ideal `𝔟` spanned by `v ∈ K²` is invertible, for instance when `A` is a
+Dedekind domain and `v ≠ 0`, there is a Bézout identity `1 = a₀ v₀ + a₁ v₁` with coefficients in
+`𝔟⁻¹`.
 
 ## Main results
 
@@ -23,8 +24,10 @@ which gives a Bézout identity `1 = a₀ v₀ + a₁ v₁` with coefficients in 
   ideal they span.
 * `FractionalIdeal.spanFinset_univ_map_smul`: an element of `GL(ι, A)` does not change the
   fractional ideal spanned by the coordinates of a vector.
-* `FractionalIdeal.exists_mem_inv_mul_add_mul_eq_one`: the Bézout identity over the fractional
-  ideal spanned by a nonzero vector of `K²`.
+* `FractionalIdeal.spanFinset_univ_algebraMap_pair`: the vector `(a, b)` of elements of `A` spans
+  the image of the ideal `(a, b)`.
+* `FractionalIdeal.exists_mem_inv_mul_add_mul_eq_one`: the Bézout identity over an invertible
+  fractional ideal spanned by a vector of `K²`.
 -/
 
 public section
@@ -85,13 +88,24 @@ theorem spanFinset_univ_map_smul {ι : Type*} [Fintype ι] [DecidableEq ι] (g :
         rw [smul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]
     _ ≤ _ := key _ _
 
-/-- **Bézout over a fractional ideal.** If `v ∈ K²` is nonzero and `𝔟` is the fractional ideal
-spanned by its coordinates, then `1 = a₀ v₀ + a₁ v₁` for some `a₀, a₁ ∈ 𝔟⁻¹`. -/
-theorem exists_mem_inv_mul_add_mul_eq_one [IsDedekindDomain A] {v : Fin 2 → K} (hv : v ≠ 0) :
+/-- The vector `(a, b)` of images of elements of `A` spans the image of the ideal `(a, b)`. -/
+theorem spanFinset_univ_algebraMap_pair (a b : A) :
+    spanFinset A Finset.univ ![algebraMap A K a, algebraMap A K b] =
+      ((Ideal.span {a, b} : Ideal A) : FractionalIdeal A⁰ K) := by
+  rw [← coeToSubmodule_inj, coeToSubmodule_spanFinset, coeToSubmodule_coeIdeal,
+    IsLocalization.coeSubmodule_span]
+  congr 1
+  ext
+  simp [or_comm]
+
+/-- **Bézout over a fractional ideal.** If the fractional ideal `𝔟` spanned by the coordinates of
+`v ∈ K²` is invertible, then `1 = a₀ v₀ + a₁ v₁` for some `a₀, a₁ ∈ 𝔟⁻¹`. -/
+theorem exists_mem_inv_mul_add_mul_eq_one [IsDomain A] {v : Fin 2 → K}
+    (hv : IsUnit (spanFinset A Finset.univ v)) :
     ∃ a : Fin 2 → K, (∀ i, a i ∈ (spanFinset A Finset.univ v)⁻¹) ∧
       a 0 * v 0 + a 1 * v 1 = 1 := by
   have h1 : (1 : K) ∈ (spanFinset A Finset.univ v)⁻¹ * spanFinset A Finset.univ v := by
-    rw [inv_mul_cancel₀ (spanFinset_univ_ne_zero hv)]
+    rw [mul_comm, (mul_inv_cancel_iff_isUnit K).2 hv]
     exact one_mem_one _
   have hspan : (spanFinset A Finset.univ v : Submodule A K) = .span A {v 0} ⊔ .span A {v 1} := by
     rw [coeToSubmodule_spanFinset, ← Submodule.span_insert]

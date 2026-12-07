@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Basic
-public import Mathlib.RingTheory.Localization.LocalizationLocalization
 public import Mathlib.RingTheory.Valuation.ValuationRing
-public import Mathlib.Tactic.TFAE
 import TauCeti.RingTheory.FractionalIdeal.Inverse
+import TauCeti.RingTheory.FractionalIdeal.SpanFinset
 import TauCeti.RingTheory.Localization.Defs
 import TauCeti.RingTheory.Localization.Ideal
 
@@ -29,7 +28,7 @@ and Dedekind domains are Prüfer domains.
 
 ## Main statements
 
-* `TauCeti.isPruferDomain_iff`: the definition for an arbitrary fraction field `K` of `R`.
+* `TauCeti.isPruferDomain_iff`: the definition for an arbitrary fraction ring `K` of `R`.
 * `TauCeti.IsPruferDomain.coeIdeal_mul_inv`: `I * I⁻¹ = 1` for a nonzero finitely generated
   ideal `I`.
 * `TauCeti.IsPruferDomain.of_isBezout`, `TauCeti.IsPruferDomain.of_isDedekindDomain`: Bézout
@@ -49,6 +48,12 @@ and Dedekind domains are Prüfer domains.
 * F. Gotti, *Ideal theory and Prüfer domains: Prüfer domains I*, lecture notes, MIT,
   [author's page](https://math.mit.edu/~fgotti/docs/Courses/B.%20Ideal%20Theory/14.%20Prufer%20Domains%20I/Prufer%20Domain%20I.pdf):
   Definition 1, Propositions 5 and 6.
+* The Dedekind case (`TauCeti.IsPruferDomain.of_isDedekindDomain` and
+  `TauCeti.isDedekindDomain_iff_isPruferDomain_and_isNoetherianRing`) rests on Mathlib's
+  characterization `isDedekindDomain_iff_mul_inv_cancel` of Dedekind domains by invertibility of
+  nonzero fractional ideals; the converse reduces a fractional ideal to an ideal by
+  `FractionalIdeal.exists_eq_spanSingleton_mul`, as in Mathlib's proof of
+  `isDedekindDomain_iff_isDedekindDomainInv`.
 -/
 
 public section
@@ -66,13 +71,9 @@ class IsPruferDomain (R : Type*) [CommRing R] [IsDomain R] : Prop where
 
 variable {R : Type*} [CommRing R] [IsDomain R]
 
-section FractionField
-
-variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-
-variable (R K) in
-/-- The definition of a Prüfer domain, for an arbitrary fraction field `K` of `R`. -/
-theorem isPruferDomain_iff :
+variable (R) in
+/-- The definition of a Prüfer domain, for an arbitrary fraction ring `K` of `R`. -/
+theorem isPruferDomain_iff (K : Type*) [CommRing K] [Algebra R K] [IsFractionRing R K] :
     IsPruferDomain R ↔ ∀ I : Ideal R, I.FG → I ≠ ⊥ → IsUnit (I : FractionalIdeal R⁰ K) := by
   have (I : Ideal R) : IsUnit (I : FractionalIdeal R⁰ K) ↔
       IsUnit (I : FractionalIdeal R⁰ (FractionRing R)) := by
@@ -80,6 +81,10 @@ theorem isPruferDomain_iff :
     exact (isUnit_map_iff (FractionalIdeal.canonicalEquiv R⁰ K (FractionRing R)) _).symm
   simp only [this]
   exact ⟨fun h => h.isUnit_coeIdeal, fun h => ⟨h⟩⟩
+
+section FractionField
+
+variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
 variable (K) in
 /-- In a Prüfer domain, a nonzero finitely generated ideal `I` satisfies `I * I⁻¹ = 1` as a
@@ -147,8 +152,10 @@ private theorem valuationRing_localization_of_isUnit_span_pair
     (map_ne_zero_iff _ (IsFractionRing.injective R _)).2 ha
   have hfb : algebraMap R (FractionRing R) b ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective R _)).2 hb0
-  obtain ⟨u, hu, v, hv, huv⟩ :=
-    FractionalIdeal.exists_mul_add_mul_eq_one_of_isUnit_span_pair (h a b hI)
+  have hspan := FractionalIdeal.spanFinset_univ_algebraMap_pair (K := FractionRing R) a b
+  obtain ⟨w, hw, huv⟩ := FractionalIdeal.exists_mem_inv_mul_add_mul_eq_one (hspan ▸ h a b hI)
+  rw [hspan] at hw
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at huv
   have hint {w : FractionRing R}
       (hw : w ∈ ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ (FractionRing R))⁻¹) {c : R}
       (hc : c ∈ Ideal.span {a, b}) : ∃ r : R, algebraMap R _ r = w * algebraMap R _ c :=
@@ -156,13 +163,12 @@ private theorem valuationRing_localization_of_isUnit_span_pair
       ((FractionalIdeal.mem_coeIdeal _).2 ⟨c, hc, rfl⟩)
   have hamem : a ∈ Ideal.span {a, b} := Ideal.subset_span (by simp)
   have hbmem : b ∈ Ideal.span {a, b} := Ideal.subset_span (by simp)
-  obtain ⟨α, hα⟩ := hint hu hamem
-  obtain ⟨β, hβ⟩ := hint hv hbmem
-  obtain ⟨γ, hγ⟩ := hint hv hamem
-  obtain ⟨δ, hδ⟩ := hint hu hbmem
+  obtain ⟨α, hα⟩ := hint (hw 0) hamem
+  obtain ⟨β, hβ⟩ := hint (hw 1) hbmem
+  obtain ⟨γ, hγ⟩ := hint (hw 1) hamem
+  obtain ⟨δ, hδ⟩ := hint (hw 0) hbmem
   have hαβ : α + β = 1 := IsFractionRing.injective R (FractionRing R) <| by
     rw [map_add, hα, hβ, map_one, ← huv]
-    ring
   by_cases hβP : β ∈ P
   · have hαP : α ∉ P := fun hαP =>
       ‹P.IsPrime›.ne_top ((Ideal.eq_top_iff_one P).2 (hαβ ▸ P.add_mem hαP hβP))
@@ -188,7 +194,8 @@ domain. -/
 private theorem isPruferDomain_of_valuationRing_localization
     (h : ∀ (P : Ideal R) [P.IsMaximal], ValuationRing (Localization P.primeCompl)) :
     IsPruferDomain R where
-  isUnit_coeIdeal I hI h0 := FractionalIdeal.isUnit_of_forall_isMaximal fun M hM => by
+  isUnit_coeIdeal I hI h0 :=
+    FractionalIdeal.isUnit_of_forall_isMaximal_exists_notMem_mem_mul_inv fun M hM => by
     -- `Localization.AtPrime M` is the reducible abbreviation of `Localization M.primeCompl`.
     have := h M
     -- `I R_M` is principal, generated by the image of some `a ∈ I`, and some `s ∉ M` multiplies
