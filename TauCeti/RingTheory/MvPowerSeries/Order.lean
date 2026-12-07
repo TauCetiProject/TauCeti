@@ -25,7 +25,8 @@ is the `n`-th power of its degree-`p` component, and similarly for finite produc
 lowest-degree coefficient computations for powers to homogeneous series, over arbitrary semirings.
 As an application, if series `G j` with zero constant coefficient have linear parts spanning
 `s x • X x`, a polynomial in the `G j` realizes the coefficient `constantCoeff F * ∏ s x ^ d x` of
-`F` times it at a multidegree `d` (`MvPowerSeries.exists_coeff_mul_aeval_eq_of_span_linearParts`,
+`F` times it at a multidegree `d`
+(`MvPowerSeries.exists_coeff_mul_aeval_eq_of_mem_span_homogeneousComponent_one`,
 adapted from TauCetiProject/TauCeti#49073 by sqrt-of-2, after
 `New.CMLattice.leastValLE_zero_of_span` in
 `grh/src/New/Derivatives/Sharpness/LeastValuation.lean` of
@@ -322,8 +323,8 @@ theorem homogeneousComponent_degree_prod_pow {ι : Type*} {a : ι → MvPowerSer
 `s x • X x` over `A` for each variable `x` occurring in `d`. Then some polynomial `P` over `A`,
 evaluated at the `G j`, makes `F * P(G)` have coefficient `constantCoeff F * ∏ x, s x ^ d x` at
 the multidegree `d`. -/
-theorem exists_coeff_mul_aeval_eq_of_span_linearParts {A ι : Type*} [CommSemiring A]
-    [Algebra A R] (F : MvPowerSeries σ R) {G : ι → MvPowerSeries σ R}
+theorem exists_coeff_mul_aeval_eq_of_mem_span_homogeneousComponent_one {A ι : Type*}
+    [CommSemiring A] [Algebra A R] (F : MvPowerSeries σ R) {G : ι → MvPowerSeries σ R}
     (hG : ∀ j, constantCoeff (G j) = 0) (d : σ →₀ ℕ) {s : σ → R}
     (hspan : ∀ x ∈ d.support,
       s x • X x ∈ Submodule.span A (Set.range fun j ↦ homogeneousComponent 1 (G j))) :
