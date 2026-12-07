@@ -9,7 +9,6 @@ public import Mathlib.RepresentationTheory.Character
 public import TauCeti.RepresentationTheory.Induction.Projection
 public import TauCeti.RepresentationTheory.Induction.Transitivity
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
-import Mathlib.Algebra.Module.ULift
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 import TauCeti.RepresentationTheory.OfMulAction.Trace
@@ -223,14 +222,16 @@ the identification of `k[C ⧸ ⊤]` with the trivial representation. -/
 noncomputable def indOfMulActionQuotientEquiv :
     ((Representation.ofMulAction k C (C ⧸ D.subgroupOf C)).ind C.subtype).Equiv
       (Representation.ofMulAction k G (G ⧸ D)) := by
-  let e (J : Type v) [Group J] : (Representation.trivial k J k).Equiv
-      (Representation.trivial k J (ULift.{v} k)) :=
-    .mk ULift.moduleEquiv.symm (fun g ↦ LinearMap.ext fun a ↦ rfl)
   exact (((indTrivialEquiv k (D.subgroupOf C)).symm.trans
-      ((e (D.subgroupOf C)).ind (D.subgroupOf C).subtype)).ind C.subtype).trans
+      ((Representation.Equiv.trivialCongr (D.subgroupOf C)
+        (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).ind
+          (D.subgroupOf C).subtype)).ind C.subtype).trans
     ((Representation.equivOfIso
-      ((Rep.indFunctorSubgroupOfIso h).app (Rep.trivial k (D.subgroupOf C) (ULift.{v} k)))).trans
-        (((e D).symm.ind D.subtype).trans (indTrivialEquiv k D)))
+      ((Rep.indFunctorSubgroupOfIso.{u, v, 0} h).app
+        (Rep.trivial k (D.subgroupOf C) (ULift.{v} k)))).trans
+        (((Representation.Equiv.trivialCongr D
+          (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).symm.ind D.subtype).trans
+            (indTrivialEquiv k D)))
 
 -- Pre-order simplification evaluates the map before `simp` unfolds `Representation.IndV.mk`.
 /-- The generator computation rule for `TauCeti.indOfMulActionQuotientEquiv`: it sends
@@ -241,34 +242,41 @@ theorem indOfMulActionQuotientEquiv_apply_mk (x : G) (c : C) (s : k) :
         (IndV.mk C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) x
           (MonoidAlgebra.single (QuotientGroup.mk c) s)) =
       MonoidAlgebra.single (QuotientGroup.mk (x⁻¹ * c) : G ⧸ D) s := by
-  let e (J : Type v) [Group J] : (Representation.trivial k J k).Equiv
-      (Representation.trivial k J (ULift.{v} k)) :=
-    .mk ULift.moduleEquiv.symm (fun g ↦ LinearMap.ext fun a ↦ rfl)
   have hi : ((indTrivialEquiv k (D.subgroupOf C)).symm.trans
-      ((e (D.subgroupOf C)).ind (D.subgroupOf C).subtype))
+      ((Representation.Equiv.trivialCongr (D.subgroupOf C)
+        (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).ind
+          (D.subgroupOf C).subtype))
         (MonoidAlgebra.single (QuotientGroup.mk c) s) =
       s • IndV.mk (D.subgroupOf C).subtype
         (Representation.trivial k (D.subgroupOf C) (ULift.{v} k)) c⁻¹ (ULift.up 1) := by
     rw [Representation.Equiv.trans_apply, indTrivialEquiv_symm_apply_single, map_smul,
       Representation.Equiv.ind_mk]
-    rfl
+    simp
   unfold indOfMulActionQuotientEquiv
   erw [Representation.Equiv.trans_apply, Representation.Equiv.ind_mk]
-  change (indTrivialEquiv k D) (((e D).symm.ind D.subtype)
-    (((Rep.indFunctorSubgroupOfIso h).hom.app
+  -- `equivOfIso` exposes the underlying component intertwiner only definitionally;
+  -- after this boundary the public subgroup-stage generator rule applies directly.
+  change (indTrivialEquiv k D) (((Representation.Equiv.trivialCongr D
+    (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).symm.ind D.subtype)
+    (((Rep.indFunctorSubgroupOfIso.{u, v, 0} h).hom.app
       (Rep.trivial k (D.subgroupOf C) (ULift.{v} k))).hom
         (IndV.mk C.subtype
           ((Representation.trivial k (D.subgroupOf C) (ULift.{v} k)).ind
             (D.subgroupOf C).subtype) x
             (((indTrivialEquiv k (D.subgroupOf C)).symm.trans
-              ((e (D.subgroupOf C)).ind (D.subgroupOf C).subtype))
+              ((Representation.Equiv.trivialCongr (D.subgroupOf C)
+                (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).ind
+                  (D.subgroupOf C).subtype))
                 (MonoidAlgebra.single (QuotientGroup.mk c) s))))) = _
   rw [hi, map_smul, map_smul, Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk]
-  change (indTrivialEquiv k D) (((e D).symm.ind D.subtype)
+  -- Restricting a trivial representation is definitionally the trivial representation;
+  -- this identifies the coefficient object expected by the final induced transport.
+  change (indTrivialEquiv k D) (((Representation.Equiv.trivialCongr D
+    (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).symm.ind D.subtype)
     (s • IndV.mk D.subtype (Representation.trivial k D (ULift.{v} k))
       (((c⁻¹ : C) : G) * x) (ULift.up 1))) = _
   rw [map_smul, map_smul, Representation.Equiv.ind_mk, indTrivialEquiv_apply_mk]
-  simp [mul_inv_rev, e]
+  simp [mul_inv_rev]
 
 /-- The generator computation rule for the inverse of `TauCeti.indOfMulActionQuotientEquiv`. -/
 @[simp]
@@ -277,6 +285,8 @@ theorem indOfMulActionQuotientEquiv_symm_apply_single (x : G) (r : k) :
       r • IndV.mk C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) x⁻¹
         (MonoidAlgebra.single (QuotientGroup.mk 1) 1) := by
   apply (indOfMulActionQuotientEquiv k h).injective
+  -- `Representation.Equiv` and its inherited linear-equivalence coercion have different
+  -- heads here; expose just the two applications so `apply_symm_apply` can rewrite.
   change indOfMulActionQuotientEquiv k h
     ((indOfMulActionQuotientEquiv k h).symm (MonoidAlgebra.single (QuotientGroup.mk x) r)) =
       indOfMulActionQuotientEquiv k h
