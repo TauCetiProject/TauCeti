@@ -16,7 +16,8 @@ Let `S` be a finite set, `q : S → S → ℝ` a proposal matrix, `U : S → ℝ
 inverse temperature. The Metropolis kernel `TauCeti.metropolis q U β` moves from `x` to `y ≠ x`
 with probability `q x y * exp (-(β * (U y - U x)⁺))`, and stays at `x` with the remaining
 probability: a proposed move to `y` is accepted with probability `exp (-(β * (U y - U x)⁺))`, so
-always when it does not raise the energy, and is otherwise rejected. Its transition matrix is
+always when it does not raise the energy, and is otherwise rejected. It is the accept–reject
+kernel `TauCeti.acceptRejectKernel` of `q` and this acceptance, and its transition matrix is
 `TauCeti.metropolisMatrix q U β`, which has rows summing to `1` for every `q`, `U` and `β`.
 
 For a nonnegative proposal whose rows sum to at most `1` and `β ≥ 0` every entry is nonnegative,
@@ -32,7 +33,8 @@ kernel is the Metropolis–Hastings kernel `TauCeti.metropolisHastingsKernel` of
 `exp (-β U x) * q x y * exp (-(β * (U y - U x)⁺))` equals `q x y * exp (-(β * max (U x) (U y)))`,
 which is symmetric in `x` and `y`. So the kernel satisfies detailed balance with respect to the
 Gibbs law `TauCeti.gibbs U β` for every `β` (`TauCeti.isReversible_metropolis`), and the Gibbs law
-is invariant whenever the kernel is Markov (`TauCeti.invariant_metropolis`). This is what makes
+is invariant whenever the kernel is Markov (`TauCeti.invariant_metropolis`), for instance for a
+nonnegative proposal whose rows sum to at most `1` and `β ≥ 0`. This is what makes
 the time-inhomogeneous chain of Metropolis kernels at increasing inverse temperatures, simulated
 annealing, follow the Gibbs laws that concentrate on the minimizers of `U`.
 
@@ -40,18 +42,21 @@ annealing, follow the Gibbs laws that concentrate on the minimizers of `U`.
 
 * `TauCeti.metropolisMatrix q U β`: the transition matrix of the Metropolis chain.
 * `TauCeti.metropolis q U β`: the Metropolis kernel, with that transition matrix (negative
-  entries, which do not occur for a proposal and `β ≥ 0`, are replaced by `0`).
+  entries, which do not occur for a nonnegative proposal with rows summing to at most `1` and
+  `β ≥ 0`, are replaced by `0`).
 
 ## Main statements
 
 * `TauCeti.metropolisMatrix_apply_self_of_sum_eq_one`: the probability of staying at a state is
   the self-proposal plus the rejected part of the proposal.
 * `TauCeti.metropolisMatrix_zero_right`: at `β = 0` the transition matrix is the proposal.
-* `TauCeti.isMarkovKernel_metropolis`: the Metropolis kernel is Markov.
+* `TauCeti.isMarkovKernel_metropolis`: for a nonnegative proposal with rows summing to at most
+  `1` and `β ≥ 0`, the Metropolis kernel is Markov.
 * `TauCeti.metropolis_eq_metropolisHastingsKernel`: for a symmetric proposal and `β ≥ 0`, it is
   the Metropolis–Hastings kernel of the weights `exp (-β U)`.
 * `TauCeti.isReversible_metropolis`, `TauCeti.invariant_metropolis`: for a symmetric proposal,
-  the Gibbs law is reversible, and invariant when the kernel is Markov.
+  the kernel is reversible with respect to `TauCeti.gibbs U β`, and the Gibbs law is invariant
+  when the kernel is Markov.
 
 ## References
 
@@ -74,37 +79,21 @@ namespace TauCeti
 
 variable {S : Type*} [Fintype S] [DecidableEq S]
 
-/-- The **Metropolis matrix** of a proposal `q`, an energy `U` and an inverse temperature `β`:
-off the diagonal, the proposal `q x y` times the acceptance `exp (-(β * (U y - U x)⁺))`; the
-diagonal also carries the probability `1 - ∑ z, q x z * exp (-(β * (U z - U x)⁺))` of a rejected
-proposal. -/
-def metropolisMatrix (q : S → S → ℝ) (U : S → ℝ) (β : ℝ) : Matrix S S ℝ :=
-  Matrix.of fun x y ↦ q x y * exp (-(β * max (U y - U x) 0)) +
-    if x = y then 1 - ∑ z, q x z * exp (-(β * max (U z - U x) 0)) else 0
-
-theorem metropolisMatrix_apply (q : S → S → ℝ) (U : S → ℝ) (β : ℝ) (x y : S) :
-    metropolisMatrix q U β x y = q x y * exp (-(β * max (U y - U x) 0)) +
-      if x = y then 1 - ∑ z, q x z * exp (-(β * max (U z - U x) 0)) else 0 := (rfl)
-
-/-- Off the diagonal, the Metropolis matrix is the proposal times the acceptance. -/
-@[simp]
-theorem metropolisMatrix_apply_of_ne (q : S → S → ℝ) (U : S → ℝ) (β : ℝ) {x y : S}
-    (h : x ≠ y) : metropolisMatrix q U β x y = q x y * exp (-(β * max (U y - U x) 0)) := by
-  simp [metropolisMatrix_apply, h]
+/-- The **Metropolis matrix** of a proposal `q`, an energy `U` and an inverse temperature `β`: the
+accept–reject matrix of `q` and the acceptance `exp (-(β * (U y - U x)⁺))`. Off the diagonal it is
+`q x y * exp (-(β * (U y - U x)⁺))`; the diagonal also carries the probability
+`1 - ∑ z, q x z * exp (-(β * (U z - U x)⁺))` of a rejected proposal. -/
+abbrev metropolisMatrix (q : S → S → ℝ) (U : S → ℝ) (β : ℝ) : Matrix S S ℝ :=
+  acceptRejectMatrix (.of q) fun x y ↦ exp (-(β * max (U y - U x) 0))
 
 /-- The diagonal entry of the Metropolis matrix: one minus the accepted moves to other states. -/
 theorem metropolisMatrix_apply_self (q : S → S → ℝ) (U : S → ℝ) (β : ℝ) (x : S) :
     metropolisMatrix q U β x x =
       1 - ∑ z ∈ univ.erase x, q x z * exp (-(β * max (U z - U x) 0)) := by
-  rw [metropolisMatrix_apply, ← add_sum_erase _ _ (mem_univ x)]
-  simp only [↓reduceIte, sub_self, max_self, mul_zero, neg_zero, exp_zero, mul_one]
+  simp only [acceptRejectMatrix_apply_self, Matrix.of_apply]
+  rw [← add_sum_erase _ _ (mem_univ x)]
+  simp only [sub_self, max_self, mul_zero, neg_zero, exp_zero, mul_one]
   ring
-
-/-- Every row of the Metropolis matrix sums to `1`. -/
-@[simp]
-theorem sum_metropolisMatrix (q : S → S → ℝ) (U : S → ℝ) (β : ℝ) (x : S) :
-    ∑ y, metropolisMatrix q U β x y = 1 := by
-  simp [metropolisMatrix_apply, sum_add_distrib]
 
 /-- For a row of the proposal summing to `1`, the probability of staying at `x` is the
 self-proposal `q x x` plus the rejected part `∑ w ≠ x, q x w * (1 - exp (-(β * (U w - U x)⁺)))`
@@ -123,6 +112,15 @@ private theorem exp_neg_mul_max_le_one {β : ℝ} (hβ : 0 ≤ β) (t : ℝ) :
     exp (-(β * max t 0)) ≤ 1 :=
   exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg hβ (le_max_right _ _)))
 
+/-- For `β ≥ 0` the acceptance `exp (-(β * (b - a)⁺))` is the Metropolis acceptance
+`min 1 (exp (-β b) / exp (-β a))` of the weights `exp (-β a)` and `exp (-β b)`. -/
+private theorem exp_neg_mul_max_sub_eq_min {β : ℝ} (hβ : 0 ≤ β) (a b : ℝ) :
+    exp (-(β * max (b - a) 0)) = min 1 (exp (-(β * b)) / exp (-(β * a))) := by
+  rw [← exp_sub, ← exp_zero, ← exp_monotone.map_min, mul_max_of_nonneg _ _ hβ, mul_zero,
+    ← min_neg_neg, neg_zero, min_comm]
+  congr 2
+  ring
+
 /-- For a nonnegative row of the proposal summing to at most `1` and `β ≥ 0`, the probability of
 staying at `x` is at least the self-proposal `q x x`. -/
 theorem le_metropolisMatrix_apply_self {q : S → S → ℝ} (U : S → ℝ) {β : ℝ} {x : S}
@@ -139,18 +137,16 @@ theorem le_metropolisMatrix_apply_self {q : S → S → ℝ} (U : S → ℝ) {β
 Metropolis matrix are nonnegative. -/
 theorem metropolisMatrix_nonneg {q : S → S → ℝ} (U : S → ℝ) {β : ℝ} {x : S}
     (hq₀ : ∀ y, 0 ≤ q x y) (hq₁ : ∑ y, q x y ≤ 1) (hβ : 0 ≤ β) (y : S) :
-    0 ≤ metropolisMatrix q U β x y := by
-  rcases eq_or_ne x y with rfl | h
-  · exact (hq₀ x).trans (le_metropolisMatrix_apply_self U hq₀ hq₁ hβ)
-  · rw [metropolisMatrix_apply_of_ne _ _ _ h]
-    exact mul_nonneg (hq₀ y) (exp_pos _).le
+    0 ≤ metropolisMatrix q U β x y :=
+  acceptRejectMatrix_nonneg hq₀ hq₁ (fun _ ↦ (exp_pos _).le)
+    (fun _ ↦ exp_neg_mul_max_le_one hβ _) y
 
 /-- At `β = 0` every proposal is accepted: for a proposal with rows summing to `1`, the
 Metropolis matrix is the proposal. -/
 theorem metropolisMatrix_zero_right {q : S → S → ℝ} (U : S → ℝ) (hq₁ : ∀ x, ∑ y, q x y = 1) :
     metropolisMatrix q U 0 = q := by
   ext x y
-  simp [metropolisMatrix_apply, hq₁]
+  simp [acceptRejectMatrix_apply, hq₁]
 
 /-- For a symmetric proposal and `β ≥ 0`, the Metropolis matrix is the Metropolis–Hastings matrix
 of the weights `exp (-β U)`: the acceptance `exp (-(β * (U y - U x)⁺))` is
@@ -162,15 +158,11 @@ theorem metropolisMatrix_eq_metropolisHastingsMatrix {q : S → S → ℝ} (U : 
       Matrix.of q x y * metropolisAcceptance (fun x ↦ exp (-(β * U x))) (.of q) x y := by
     rcases eq_or_ne (q x y) 0 with h | h
     · simp [h]
-    have hacc := metropolisAcceptance_of_eq («π» := fun x ↦ exp (-(β * U x))) (q := .of q)
-      (x := x) (y := y) (by simpa using hqs y x) (by simpa using h) (exp_pos _).ne'
-    simp only [hacc, Matrix.of_apply]
-    rw [← exp_sub, ← exp_zero,
-      ← exp_monotone.map_min, mul_max_of_nonneg _ _ hβ, mul_zero, ← min_neg_neg, neg_zero,
-      min_comm]
-    ring_nf
+    rw [metropolisAcceptance_of_eq («π» := fun x ↦ exp (-(β * U x))) (q := .of q) (x := x) (y := y)
+      (by simpa using hqs y x) (by simpa using h) (exp_pos _).ne', exp_neg_mul_max_sub_eq_min hβ,
+      Matrix.of_apply]
   ext x y
-  rw [metropolisMatrix_apply, metropolisHastingsMatrix_apply]
+  simp only [acceptRejectMatrix_apply, Matrix.of_apply] at h ⊢
   simp only [h]
 
 /-- The flux `exp (-β U x) * q x y * exp (-(β * (U y - U x)⁺))` of the Metropolis matrix from `x`
@@ -180,63 +172,42 @@ private theorem exp_neg_mul_mul_metropolisMatrix {q : S → S → ℝ} (U : S �
       q x y * exp (-(β * max (U x) (U y))) := by
   have hmax : max (U x) (U y) = U x + max (U y - U x) 0 := by
     rw [← max_add_add_left, add_sub_cancel, add_zero, max_comm]
-  rw [metropolisMatrix_apply_of_ne _ _ _ h, mul_left_comm, ← exp_add, hmax]
-  ring_nf
+  simp only [acceptRejectMatrix_apply_of_ne _ _ h, Matrix.of_apply]
+  rw [mul_left_comm, ← exp_add, hmax, mul_add, neg_add]
 
 variable [MeasurableSpace S] [MeasurableSingletonClass S]
 
-/-- The **Metropolis kernel** of a proposal `q`, an energy `U` and an inverse temperature `β`, with
-transition matrix `TauCeti.metropolisMatrix q U β` (negative entries, which do not occur for a
-nonnegative proposal with rows summing to at most `1` and `β ≥ 0`, are replaced by `0`). -/
-def metropolis (q : S → S → ℝ) (U : S → ℝ) (β : ℝ) : Kernel S S :=
-  Kernel.ofFunOfCountable fun x ↦
-    ∑ y, ENNReal.ofReal (metropolisMatrix q U β x y) • Measure.dirac y
-
-theorem metropolis_apply (q : S → S → ℝ) (U : S → ℝ) (β : ℝ) (x : S) :
-    metropolis q U β x = ∑ y, ENNReal.ofReal (metropolisMatrix q U β x y) • Measure.dirac y :=
-  (rfl)
-
-@[simp]
-theorem metropolis_apply_singleton (q : S → S → ℝ) (U : S → ℝ) (β : ℝ) (x y : S) :
-    metropolis q U β x {y} = ENNReal.ofReal (metropolisMatrix q U β x y) := by
-  rw [metropolis_apply, ← Measure.sum_fintype, Measure.sum_smul_dirac_singleton]
+/-- The **Metropolis kernel** of a proposal `q`, an energy `U` and an inverse temperature `β`: the
+accept–reject kernel with transition matrix `TauCeti.metropolisMatrix q U β` (negative entries,
+which do not occur for a nonnegative proposal with rows summing to at most `1` and `β ≥ 0`, are
+replaced by `0`). -/
+abbrev metropolis (q : S → S → ℝ) (U : S → ℝ) (β : ℝ) : Kernel S S :=
+  acceptRejectKernel (.of q) fun x y ↦ exp (-(β * max (U y - U x) 0))
 
 /-- For a nonnegative row of the proposal summing to at most `1` and `β ≥ 0`, the transition
 probability from `x` to `y` is the entry of the Metropolis matrix. -/
 theorem metropolis_real_singleton {q : S → S → ℝ} (U : S → ℝ) {β : ℝ} {x : S}
     (hq₀ : ∀ y, 0 ≤ q x y) (hq₁ : ∑ y, q x y ≤ 1) (hβ : 0 ≤ β) (y : S) :
-    (metropolis q U β x).real {y} = metropolisMatrix q U β x y := by
-  rw [measureReal_def, metropolis_apply_singleton,
-    ENNReal.toReal_ofReal (metropolisMatrix_nonneg U hq₀ hq₁ hβ y)]
-
-instance (q : S → S → ℝ) (U : S → ℝ) (β : ℝ) : IsFiniteKernel (metropolis q U β) := by
-  have (x : S) : IsFiniteMeasure (metropolis q U β x) := by
-    have (y : S) := (Measure.dirac y).smul_finite
-      (ENNReal.ofReal_ne_top (r := metropolisMatrix q U β x y))
-    rw [metropolis_apply]
-    infer_instance
-  exact ⟨⟨∑ x, metropolis q U β x Set.univ, ENNReal.sum_lt_top.2 fun _ _ ↦ measure_lt_top _ _,
-    fun x ↦ single_le_sum (f := fun x ↦ metropolis q U β x Set.univ) (fun _ _ ↦ bot_le)
-      (mem_univ x)⟩⟩
+    (metropolis q U β x).real {y} = metropolisMatrix q U β x y :=
+  acceptRejectKernel_real_singleton hq₀ hq₁ (fun _ ↦ (exp_pos _).le)
+    (fun _ ↦ exp_neg_mul_max_le_one hβ _) y
 
 /-- For a nonnegative proposal whose rows sum to at most `1` and `β ≥ 0`, the Metropolis kernel is
 Markov. -/
 theorem isMarkovKernel_metropolis {q : S → S → ℝ} (U : S → ℝ) {β : ℝ} (hq₀ : ∀ x y, 0 ≤ q x y)
-    (hq₁ : ∀ x, ∑ y, q x y ≤ 1) (hβ : 0 ≤ β) : IsMarkovKernel (metropolis q U β) := by
-  refine ⟨fun x ↦ ⟨?_⟩⟩
-  have h := ENNReal.ofReal_sum_of_nonneg (s := univ) (f := fun y ↦ metropolisMatrix q U β x y)
-    fun y _ ↦ metropolisMatrix_nonneg U (hq₀ x) (hq₁ x) hβ y
-  simp only [sum_metropolisMatrix, ENNReal.ofReal_one] at h
-  simp [metropolis_apply, ← Measure.sum_fintype, Measure.sum_apply _ MeasurableSet.univ, ← h]
+    (hq₁ : ∀ x, ∑ y, q x y ≤ 1) (hβ : 0 ≤ β) : IsMarkovKernel (metropolis q U β) :=
+  isMarkovKernel_acceptRejectKernel hq₀ hq₁ (fun _ _ ↦ (exp_pos _).le)
+    (fun _ _ ↦ exp_neg_mul_max_le_one hβ _)
 
 /-- For a symmetric proposal and `β ≥ 0`, the Metropolis kernel is the Metropolis–Hastings kernel
 of the weights `exp (-β U)`. -/
 theorem metropolis_eq_metropolisHastingsKernel {q : S → S → ℝ} (U : S → ℝ) {β : ℝ}
     (hqs : ∀ x y, q x y = q y x) (hβ : 0 ≤ β) :
     metropolis q U β = metropolisHastingsKernel (fun x ↦ exp (-(β * U x))) (.of q) := by
+  have h : acceptRejectMatrix (.of q) (fun x y ↦ exp (-(β * max (U y - U x) 0))) = _ :=
+    metropolisMatrix_eq_metropolisHastingsMatrix U hqs hβ
   ext1 x
-  rw [metropolis_apply, metropolisHastingsKernel_apply,
-    metropolisMatrix_eq_metropolisHastingsMatrix U hqs hβ]
+  rw [acceptRejectKernel_apply, acceptRejectKernel_apply, h]
 
 /-- **Detailed balance** for the Metropolis kernel: for a symmetric proposal, the Metropolis kernel
 is reversible with respect to the Gibbs law `π_β`, for every inverse temperature `β`. -/
@@ -255,17 +226,15 @@ theorem isReversible_metropolis {q : S → S → ℝ} (U : S → ℝ) (β : ℝ)
   have hflux (x y : S) (h : x ≠ y) : exp (-(β * U x)) / Z * metropolisMatrix q U β x y =
       Z⁻¹ * (q x y * exp (-(β * max (U x) (U y)))) := by
     rw [div_eq_inv_mul, mul_assoc, exp_neg_mul_mul_metropolisMatrix U β h]
-  simp only [Matrix.diagonal_mul, Kernel.toMatrix_apply, metropolis_apply_singleton,
-    gibbs_singleton, ENNReal.toNNReal_ofReal]
+  simp only [Matrix.diagonal_mul, toMatrix_acceptRejectKernel_apply, gibbs_singleton,
+    ENNReal.toNNReal_ofReal]
   rw [← Real.toNNReal_mul (hZ b), ← Real.toNNReal_mul (hZ a), hflux b a hab.symm, hflux a b hab,
     hqs, max_comm]
 
-/-- For a nonnegative symmetric proposal whose rows sum to at most `1` and `β ≥ 0`, the Gibbs law
-`π_β` is invariant under the Metropolis kernel. -/
-theorem invariant_metropolis {q : S → S → ℝ} (U : S → ℝ) {β : ℝ} (hq₀ : ∀ x y, 0 ≤ q x y)
-    (hq₁ : ∀ x, ∑ y, q x y ≤ 1) (hqs : ∀ x y, q x y = q y x) (hβ : 0 ≤ β) :
-    (metropolis q U β).Invariant (gibbs U β) :=
-  have := isMarkovKernel_metropolis U hq₀ hq₁ hβ
+/-- For a symmetric proposal, the Gibbs law `π_β` is invariant under the Metropolis kernel
+whenever that kernel is Markov, for instance by `TauCeti.isMarkovKernel_metropolis`. -/
+theorem invariant_metropolis {q : S → S → ℝ} (U : S → ℝ) (β : ℝ) (hqs : ∀ x y, q x y = q y x)
+    [IsMarkovKernel (metropolis q U β)] : (metropolis q U β).Invariant (gibbs U β) :=
   (isReversible_metropolis U β hqs).invariant
 
 end TauCeti

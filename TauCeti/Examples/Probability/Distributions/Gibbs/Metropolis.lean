@@ -34,7 +34,7 @@ theorem metropolisMatrix_eq (β : ℝ) :
     metropolisMatrix q U β = !![1 - exp (-β), exp (-β); 1, 0] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [metropolisMatrix_apply, Fin.sum_univ_two]
+    simp [acceptRejectMatrix_apply, Fin.sum_univ_two]
 
 /-- Detailed balance for the two-state Metropolis chain: the Gibbs flux `π_β{0} exp (-β)` uphill
 equals the flux `π_β{1} * 1` downhill. -/
