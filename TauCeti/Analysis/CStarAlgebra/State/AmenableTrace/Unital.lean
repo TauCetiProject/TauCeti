@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.State.AmenableTrace.Basic
-import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.NormUnitalization
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.TwoNormUnitalization
 
@@ -69,6 +68,18 @@ private theorem exists_add_mul_sqrt_lt (C : ℝ) {ε : ℝ} (hε : 0 < ε) :
     (((h1.and h2).filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Set.Ioi 0))).exists
   exact ⟨η, h3, h2.le, h1⟩
 
+/-- The elements of a finite set have a common bound on their norms. -/
+private theorem exists_norm_le_of_finset {E : Type*} [SeminormedAddCommGroup E] (F : Finset E) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ a ∈ F, ‖a‖ ≤ M :=
+  ⟨_, by positivity, fun a ha ↦ Finset.single_le_sum (fun b _ ↦ norm_nonneg b) ha⟩
+
+/-- A complex number within `η` of `1` has real part at least `1 - η`. -/
+private theorem one_sub_le_re_of_norm_sub_one_le {z : ℂ} {η : ℝ} (h : ‖z - 1‖ ≤ η) :
+    1 - η ≤ z.re := by
+  have := (Complex.abs_re_le_norm _).trans h
+  rw [Complex.sub_re, Complex.one_re, abs_le] at this
+  linarith
+
 /-- **Unital approximants of amenable traces.** If `τ(1) = 1`, then `τ` is amenable exactly when
 for every finite `F ⊆ A` and `ε > 0` some unital completely positive `φ : A → M_k` satisfies
 `‖φ(ab) - φ(a)φ(b)‖₂ < ε` and `|tr_k(φ(a)) - τ(a)| < ε` for all `a, b ∈ F`. -/
@@ -79,18 +90,14 @@ theorem isAmenableTrace_iff_exists_unital (hτ : τ 1 = 1) : τ.IsAmenableTrace 
   classical
   refine ⟨fun h F ε hε ↦ ?_, fun h ↦ isAmenableTrace_iff.2 fun F ε hε ↦ ?_⟩
   · have : Nontrivial A := nontrivial_of_ne 1 0 fun h ↦ by simp [h] at hτ
-    obtain ⟨M, hM, hFM⟩ : ∃ M : ℝ, 0 ≤ M ∧ ∀ a ∈ F, ‖a‖ ≤ M :=
-      ⟨_, by positivity, fun a ha ↦ Finset.single_le_sum (fun b _ ↦ norm_nonneg b) ha⟩
+    obtain ⟨M, hM, hFM⟩ := exists_norm_le_of_finset F
     obtain ⟨η, hη0, -, hηε⟩ := exists_add_mul_sqrt_lt (6 * M * M + 2 * M) hε
     obtain ⟨k, φ, hφ, hmul, htr⟩ := isAmenableTrace_iff.1 h (insert 1 F) η hη0
     have h1 : ‖normalizedTrace (φ 1) - 1‖ ≤ η := by
       simpa [hτ] using (htr 1 (Finset.mem_insert_self 1 F)).le
-    have hre : 1 - η ≤ (normalizedTrace (φ 1)).re := by
-      have := (Complex.abs_re_le_norm _).trans h1
-      rw [Complex.sub_re, Complex.one_re, abs_le] at this
-      linarith
     obtain ⟨ψ, hψ1, -, -, hψtr, hψmul⟩ :=
-      CompletelyPositiveMap.exists_unital_normalizedTwoNorm_sub_le φ hφ hre
+      CompletelyPositiveMap.exists_unital_normalizedTwoNorm_sub_le φ hφ
+        (one_sub_le_re_of_norm_sub_one_le h1)
     refine ⟨k, ψ, hψ1, fun a ha b hb ↦ ?_, fun a ha ↦ ?_⟩
     · have ha' := hFM a ha
       have hb' := hFM b hb
@@ -110,8 +117,7 @@ theorem isAmenableTrace_iff_exists_unital (hτ : τ 1 = 1) : τ.IsAmenableTrace 
           nlinarith [mul_nonneg (mul_nonneg hM hM) (Real.sqrt_nonneg η)]
         _ < ε := hηε
   · obtain ⟨k, φ, hφ1, hmul, htr⟩ := h F ε hε
-    exact ⟨k, φ, (CompletelyPositiveMapClass.norm_map_one_le_one_iff φ).1
-      (hφ1 ▸ CStarRing.norm_one_le), hmul, htr⟩
+    exact ⟨k, φ, CompletelyPositiveMapClass.norm_map_le_of_map_one_eq_one φ hφ1, hmul, htr⟩
 
 /-- **Unital approximants of uniform amenable traces.** If `τ(1) = 1`, then `τ` is uniform
 amenable exactly when for every finite `F ⊆ A` and `ε > 0` some unital completely positive
@@ -123,18 +129,14 @@ theorem isUniformAmenableTrace_iff_exists_unital (hτ : τ 1 = 1) : τ.IsUniform
       ∀ a, ‖normalizedTrace (φ a) - τ a‖ ≤ ε * ‖a‖ := by
   refine ⟨fun h F ε hε ↦ ?_, fun h ↦ isUniformAmenableTrace_iff.2 fun F ε hε ↦ ?_⟩
   · have : Nontrivial A := nontrivial_of_ne 1 0 fun h ↦ by simp [h] at hτ
-    obtain ⟨M, hM, hFM⟩ : ∃ M : ℝ, 0 ≤ M ∧ ∀ a ∈ F, ‖a‖ ≤ M :=
-      ⟨_, by positivity, fun a ha ↦ Finset.single_le_sum (fun b _ ↦ norm_nonneg b) ha⟩
+    obtain ⟨M, hM, hFM⟩ := exists_norm_le_of_finset F
     obtain ⟨η, hη0, -, hηε⟩ := exists_add_mul_sqrt_lt (6 * M * M + 2) hε
     obtain ⟨k, φ, hφ, hmul, htr⟩ := isUniformAmenableTrace_iff.1 h F η hη0
     have h1 : ‖normalizedTrace (φ 1) - 1‖ ≤ η := by
       simpa [hτ, CStarRing.norm_one] using htr 1
-    have hre : 1 - η ≤ (normalizedTrace (φ 1)).re := by
-      have := (Complex.abs_re_le_norm _).trans h1
-      rw [Complex.sub_re, Complex.one_re, abs_le] at this
-      linarith
     obtain ⟨ψ, hψ1, -, -, hψtr, hψmul⟩ :=
-      CompletelyPositiveMap.exists_unital_normalizedTwoNorm_sub_le φ hφ hre
+      CompletelyPositiveMap.exists_unital_normalizedTwoNorm_sub_le φ hφ
+        (one_sub_le_re_of_norm_sub_one_le h1)
     refine ⟨k, ψ, hψ1, fun a ha b hb ↦ ?_, fun a ↦ ?_⟩
     · have ha' := hFM a ha
       have hb' := hFM b hb
@@ -150,8 +152,7 @@ theorem isUniformAmenableTrace_iff_exists_unital (hτ : τ 1 = 1) : τ.IsUniform
           gcongr
           nlinarith [Real.sqrt_nonneg η, mul_nonneg (mul_nonneg hM hM) (Real.sqrt_nonneg η)]
   · obtain ⟨k, φ, hφ1, hmul, htr⟩ := h F ε hε
-    exact ⟨k, φ, (CompletelyPositiveMapClass.norm_map_one_le_one_iff φ).1
-      (hφ1 ▸ CStarRing.norm_one_le), hmul, htr⟩
+    exact ⟨k, φ, CompletelyPositiveMapClass.norm_map_le_of_map_one_eq_one φ hφ1, hmul, htr⟩
 
 /-- **Unital approximants of quasidiagonal traces.** If `τ(1) = 1`, then `τ` is quasidiagonal
 exactly when for every finite `F ⊆ A` and `ε > 0` some unital completely positive `φ : A → M_k`
@@ -162,8 +163,7 @@ theorem isQuasidiagonalTrace_iff_exists_unital (hτ : τ 1 = 1) : τ.IsQuasidiag
       ∀ a ∈ F, ‖normalizedTrace (φ a) - τ a‖ < ε := by
   classical
   refine ⟨fun h F ε hε ↦ ?_, fun h ↦ isQuasidiagonalTrace_iff.2 fun F ε hε ↦ ?_⟩
-  · obtain ⟨M, hM, hFM⟩ : ∃ M : ℝ, 0 ≤ M ∧ ∀ a ∈ F, ‖a‖ ≤ M :=
-      ⟨_, by positivity, fun a ha ↦ Finset.single_le_sum (fun b _ ↦ norm_nonneg b) ha⟩
+  · obtain ⟨M, hM, hFM⟩ := exists_norm_le_of_finset F
     obtain ⟨η, hη0, hη8, hηε⟩ := exists_add_mul_sqrt_lt (17 * M * M + 10 * M) hε
     obtain ⟨k, φ, hφ, hmul, htr⟩ := isQuasidiagonalTrace_iff.1 h (insert 1 F) η hη0
     have h1 : ‖normalizedTrace (φ 1) - 1‖ ≤ η := by
@@ -196,7 +196,6 @@ theorem isQuasidiagonalTrace_iff_exists_unital (hτ : τ 1 = 1) : τ.IsQuasidiag
           nlinarith [mul_nonneg hM hM, mul_nonneg hM (Real.sqrt_nonneg η)]
         _ < ε := hηε
   · obtain ⟨k, φ, hφ1, hmul, htr⟩ := h F ε hε
-    exact ⟨k, φ, (CompletelyPositiveMapClass.norm_map_one_le_one_iff φ).1
-      (hφ1 ▸ CStarRing.norm_one_le), hmul, htr⟩
+    exact ⟨k, φ, CompletelyPositiveMapClass.norm_map_le_of_map_one_eq_one φ hφ1, hmul, htr⟩
 
 end PositiveContinuousLinearMap

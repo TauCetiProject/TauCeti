@@ -309,13 +309,20 @@ private theorem norm_normalizedTrace_sub_le_of_corner {r : ℕ}
       exact (norm_nonneg _).trans hκ
     · rw [map_sub, normalizedTrace_one]
       exact (Complex.re_le_norm _).trans hκ
-  -- the corner embedding scales the trace by `tr_k Q`
+  -- the corner embedding scales the trace by `tr_k Q`, and `tr_k(QyQ) = tr_k(Qy)`
+  have hQyQ : normalizedTrace (Q * y * Q) = normalizedTrace (Q * y) := by
+    rw [normalizedTrace_mul_comm, ← mul_assoc, hQ.isIdempotentElem.eq]
+  have hcl_eq : normalizedTrace Q * normalizedTrace x - normalizedTrace (Q * y) =
+      normalizedTrace (ι x - Q * y * Q) := by
+    rw [map_sub, normalizedTrace_map_eq_mul ι x, hι1, hQyQ]
   have hcl : ‖normalizedTrace Q * normalizedTrace x - normalizedTrace (Q * y)‖ ≤ c := by
-    rw [← hι1, ← normalizedTrace_map_eq_mul, hι1, ← hQ.isIdempotentElem.eq, mul_assoc,
-      ← normalizedTrace_mul_comm (Q * y) Q, ← map_sub]
+    rw [hcl_eq]
     exact (norm_normalizedTrace_le_norm _).trans hx
+  have hrest_eq : normalizedTrace (Q * y) - normalizedTrace y =
+      -normalizedTrace ((1 - Q) * y) := by
+    simp [sub_mul]
   have hrest : ‖normalizedTrace (Q * y) - normalizedTrace y‖ ≤ √κ * ‖y‖ := by
-    rw [← map_sub, ← norm_neg, ← map_neg, neg_sub, ← one_sub_mul]
+    rw [hrest_eq, norm_neg]
     exact (norm_normalizedTrace_le_normalizedTwoNorm _).trans <|
       (normalizedTwoNorm_mul_le_normalizedTwoNorm_mul_norm _ _).trans <|
         mul_le_mul_of_nonneg_right h2 (norm_nonneg _)

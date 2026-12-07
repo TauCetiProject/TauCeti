@@ -568,10 +568,21 @@ theorem normalizedTrace_map_eq_mul [DecidableEq m] {F : Type*}
     (ofMatrixStarAlgEquiv (n := n) (A := ℂ)).symm.toAlgEquiv.toAlgHom.toNonUnitalAlgHom.comp
       ((f : CStarMatrix m m ℂ →ₙₐ[ℂ] CStarMatrix n n ℂ).comp
         (ofMatrixStarAlgEquiv (n := m) (A := ℂ)).toAlgEquiv.toAlgHom.toNonUnitalAlgHom)
-  -- `g (ofMatrix.symm y)` is `ofMatrix.symm (f y)` by definition, as `ofMatrix` is the identity
+  have hgf (y : CStarMatrix m m ℂ) : g (ofMatrix.symm y) = ofMatrix.symm (f y) := by
+    apply (ofMatrixStarAlgEquiv (n := n) (A := ℂ)).injective
+    -- unfold `g` and cancel `ofMatrixStarAlgEquiv` against `ofMatrix.symm`
+    simp only [g, AlgHom.toNonUnitalAlgHom_eq_coe, NonUnitalAlgHom.coe_comp,
+      AlgHom.coe_toNonUnitalAlgHom, AlgEquiv.coe_toAlgHom, AlgEquiv.coe_mk,
+      StarAlgEquiv.toStarRingEquiv_symm, StarRingEquiv.toRingEquiv_symm, RingEquiv.toEquiv_eq_coe,
+      RingEquiv.coe_toEquiv_symm, RingEquiv.coe_coe_toEquiv_symm, EquivLike.coe_coe,
+      StarRingEquiv.coe_toRingEquiv, StarAlgEquiv.coe_toStarRingEquiv,
+      ← ofMatrix_eq_ofMatrixStarAlgEquiv, Function.comp_apply, Equiv.apply_symm_apply,
+      RingEquiv.apply_symm_apply]
+    exact congrFun (NonUnitalAlgHom.coe_coe f) y
   have hg (y : CStarMatrix m m ℂ) : (ofMatrix.symm (f y)).trace =
-      Matrix.homMultiplicity g * (ofMatrix.symm y).trace :=
-    Matrix.trace_map_eq_homMultiplicity_mul g (ofMatrix.symm y)
+      Matrix.homMultiplicity g * (ofMatrix.symm y).trace := by
+    rw [← hgf]
+    exact Matrix.trace_map_eq_homMultiplicity_mul g (ofMatrix.symm y)
   cases isEmpty_or_nonempty m
   · rw [show x = 0 from CStarMatrix.ext fun i _ ↦ isEmptyElim i]
     simp
