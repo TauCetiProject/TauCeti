@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Sobolev
+public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariables
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.NormDet
@@ -60,6 +61,8 @@ space side.
   `compCLMOfContinuousLinearEquiv_apply_symm_apply`, its interaction
   `compCLMOfContinuousLinearEquiv_smulLeftCLM` with multiplication by a function, and the chain
   rule `lineDerivOp_compCLMOfContinuousLinearEquiv`: `∂_v (e^* T) = e^* (∂_{e v} T)`.
+* `TemperedDistribution.isVanishingOn_compCLMOfContinuousLinearEquiv`: if `T` vanishes on `s`, then
+  `e^* T` vanishes on `e⁻¹ s`.
 * `exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq`:
   on `Lᵖ`, the pullback is the precomposition `u ↦ u ∘ e`, of norm `|det e|^{-1/p} ‖u‖_p`, which
   is `|c|^{-n/p} ‖u‖_p` for a dilation `e = c • id` in dimension `n`
@@ -74,6 +77,9 @@ space side.
   `T_g (e^* T) = e^* (T_{g ∘ e†} T)`, and for a dilation `e = c • id`,
   `TemperedDistribution.fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq_of_eq_smul`:
   `T_g (e^* T) = e^* (T_{g (c ·)} T)`.
+* `TemperedDistribution.isVanishingOn_fourier_compCLMOfContinuousLinearEquiv_of_eq_smul`: for a
+  dilation `e = c • id`, `c > 0`, a spectrum in the closed ball of radius `ρ` becomes one in the
+  closed ball of radius `c ρ`.
 * `TemperedDistribution.compCLMOfContinuousLinearEquiv_linearIsometryEquiv_apply_apply`: for a
   linear isometry, `(A^* T) f = T (f ∘ A⁻¹)`.
 * `TemperedDistribution.fourier_compCLMOfContinuousLinearEquiv` and
@@ -202,6 +208,20 @@ theorem lineDerivOp_compCLMOfContinuousLinearEquiv (e : E ≃L[ℝ] E) (T : 𝓢
   rw [lineDerivOp_apply_apply, compCLMOfContinuousLinearEquiv_apply_apply,
     compCLMOfContinuousLinearEquiv_apply_apply, lineDerivOp_apply_apply, map_neg,
     SchwartzMap.lineDerivOp_compCLMOfContinuousLinearEquiv, e.symm_apply_apply]
+
+open Distribution in
+/-- **Vanishing sets under a linear change of variables.** If `T` vanishes on `s`, then its
+pullback `e^* T` vanishes on the preimage `e⁻¹ s`. -/
+theorem isVanishingOn_compCLMOfContinuousLinearEquiv (e : E ≃L[ℝ] E) {T : 𝓢'(E, F)}
+    {s : Set E} (hT : IsVanishingOn T s) :
+    IsVanishingOn (compCLMOfContinuousLinearEquiv F e T) (e ⁻¹' s) := fun f hf ↦ by
+  rw [compCLMOfContinuousLinearEquiv_apply_apply, hT, smul_zero]
+  -- `f ∘ e⁻¹` is supported in `e (tsupport f) ⊆ s`.
+  have h : tsupport (f ∘ e.symm) = e.symm ⁻¹' tsupport f :=
+    tsupport_comp_eq_preimage f e.symm.toHomeomorph
+  intro x hx
+  rw [SchwartzMap.compCLMOfContinuousLinearEquiv_apply, h] at hx
+  simpa using hf hx
 
 end Pullback
 
@@ -400,6 +420,33 @@ theorem fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq_of_eq_smul {e : E
     rw [ContinuousLinearEquiv.adjointEquiv_apply, ContinuousLinearMap.adjoint_inner_left,
       ContinuousLinearEquiv.coe_coe, he, inner_smul_right, real_inner_smul_left]
   rw [fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq, hadj]
+
+open Distribution in
+/-- **The spectrum of a dilate.** If `e` is the dilation `x ↦ c x` with `c > 0` and the Fourier
+transform of `T` vanishes outside the closed ball of radius `ρ`, then the Fourier transform of the
+dilate `e^* T` vanishes outside the closed ball of radius `c ρ`. -/
+theorem isVanishingOn_fourier_compCLMOfContinuousLinearEquiv_of_eq_smul {e : E ≃L[ℝ] E} {c : ℝ}
+    (he : ∀ x, e x = c • x) (hc : 0 < c) {T : 𝓢'(E, F)} {ρ : ℝ}
+    (hT : IsVanishingOn (𝓕 T : 𝓢'(E, F)) (Metric.closedBall 0 ρ)ᶜ) :
+    IsVanishingOn (𝓕 (compCLMOfContinuousLinearEquiv F e T) : 𝓢'(E, F))
+      (Metric.closedBall 0 (c * ρ))ᶜ := by
+  -- `𝓕 (e^* T)` is a multiple of the pullback of `𝓕 T` along `(e⁻¹)† = c⁻¹ • id`.
+  have hadj (ξ : E) : e.symm.adjointEquiv ξ = c⁻¹ • ξ := by
+    refine ext_inner_right ℝ fun x ↦ ?_
+    have hx : e.symm x = c⁻¹ • x := by
+      rw [ContinuousLinearEquiv.symm_apply_eq, he, smul_inv_smul₀ hc.ne']
+    rw [ContinuousLinearEquiv.adjointEquiv_apply, ContinuousLinearMap.adjoint_inner_left,
+      ContinuousLinearEquiv.coe_coe, hx, inner_smul_right, real_inner_smul_left]
+  have hsub : (Metric.closedBall (0 : E) (c * ρ))ᶜ ⊆
+      e.symm.adjointEquiv ⁻¹' (Metric.closedBall 0 ρ)ᶜ := fun ξ hξ ↦ by
+    rw [Set.mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le] at hξ
+    rw [Set.mem_preimage, hadj, Set.mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le,
+      norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hc.le), ← div_eq_inv_mul, lt_div_iff₀ hc,
+      mul_comm]
+    exact hξ
+  intro f hf
+  rw [fourier_compCLMOfContinuousLinearEquiv_eq_smul, smul_apply,
+    isVanishingOn_compCLMOfContinuousLinearEquiv _ hT f (hf.trans hsub), smul_zero]
 
 end Fourier
 

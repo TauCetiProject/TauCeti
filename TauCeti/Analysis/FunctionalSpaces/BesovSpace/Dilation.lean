@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+public import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
@@ -159,43 +160,11 @@ theorem littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_eq_ite {e : E ≃L[�
     (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) (Metric.closedBall 0 ρ)ᶜ) (hρ : 2 ^ m * ρ ≤ φ.rIn)
     (j : ℕ) :
     littlewoodPaleyBlock F φ j (compCLMOfContinuousLinearEquiv F e u) =
-      if j = 0 then compCLMOfContinuousLinearEquiv F e u else 0 := by
-  have h2m : (0 : ℝ) < 2 ^ m := zpow_pos two_pos m
-  -- In the frequency variable the symbols are read at `2^m ξ`, and `‖2^m ξ‖ = 2^m ‖ξ‖`.
-  have hnorm (ξ : E) : ‖(2 : ℝ) ^ m • ξ‖ = 2 ^ m * ‖ξ‖ := by
-    rw [norm_smul, Real.norm_of_nonneg h2m.le]
-  -- The Fourier transform of `u` vanishes off the open ball of radius `r = 2^{-m} φ.rIn`.
-  set r : ℝ := ((2 : ℝ) ^ m)⁻¹ * φ.rIn
-  have hr : 0 < r := mul_pos (inv_pos.2 h2m) φ.rIn_pos
-  have hρr : ρ ≤ r := (le_inv_mul_iff₀ h2m).2 hρ
-  have hu' : IsVanishingOn (𝓕 u : 𝓢'(E, F)) (Metric.ball 0 r)ᶜ :=
-    Distribution.TemperedDistribution.isVanishingOn_compl_ball_of_isVanishingOn_compl_closedBall hr
-      (hu.mono (Set.compl_subset_compl.2 (Metric.closedBall_subset_closedBall hρr)))
-  -- The dilation `ξ ↦ 2^m ξ` sends the open ball of radius `r` into that of radius `φ.rIn`.
-  have hball {ξ : E} (hξ : ξ ∈ Metric.ball (0 : E) r) : 2 ^ m * ‖ξ‖ < φ.rIn := by
-    rw [mem_ball_zero_iff] at hξ
-    calc 2 ^ m * ‖ξ‖ < 2 ^ m * r := mul_lt_mul_of_pos_left hξ h2m
-      _ = φ.rIn := mul_inv_cancel_left₀ h2m.ne' _
-  rw [littlewoodPaleyBlock_apply,
-    fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq_of_eq_smul he]
-  rcases j with _ | j
-  · -- The symbol `φ (2^m ·)` is `1` on the open ball of radius `r`.
-    rw [ite_eq_left rfl]
-    refine congrArg _ (fourierMultiplierCLM_eq_self_of_isVanishingOn hu' ?_ ?_)
-    · exact (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley 0).comp
-        (((2 : ℝ) ^ m • ContinuousLinearMap.id ℝ E).hasTemperateGrowth)
-    · refine closure_minimal (fun ξ hξ hmem ↦ hξ ?_) Metric.isOpen_ball.isClosed_compl
-      rw [Pi.sub_apply, Pi.one_apply, φ.inhomogeneousLittlewoodPaley_zero,
-        φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 ((hnorm ξ).trans_le (hball hmem).le)),
-        Complex.ofReal_one, sub_self]
-  · -- The symbol `ψ_{j+1} (2^m ·)` vanishes on the open ball of radius `r`.
-    rw [ite_eq_right j.succ_ne_zero,
-      fourierMultiplierCLM_eq_zero_of_isVanishingOn hu' ?_, map_zero]
-    refine closure_minimal (fun ξ hξ hmem ↦ hξ ?_) Metric.isOpen_ball.isClosed_compl
-    dsimp only
-    rw [φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le, Complex.ofReal_zero]
-    rw [hnorm]
-    exact (hball hmem).le.trans (le_mul_of_one_le_left φ.rIn_pos.le (one_le_pow₀ one_le_two))
+      if j = 0 then compCLMOfContinuousLinearEquiv F e u else 0 :=
+  -- The Fourier transform of `u ∘ e` vanishes outside the closed ball of radius `2^m ρ`.
+  littlewoodPaleyBlock_eq_ite_of_isVanishingOn φ
+    (isVanishingOn_fourier_compCLMOfContinuousLinearEquiv_of_eq_smul he (zpow_pos two_pos m) hu)
+    hρ j
 
 variable [CompleteSpace F] {φ} {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -217,6 +186,23 @@ theorem exists_littlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_eq {e : E ≃
     hnorm⟩
 
 end TemperedDistribution
+
+namespace SchwartzMap
+
+variable [CompleteSpace F] {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+  [Fact (1 ≤ q)]
+
+/-- On Schwartz functions, the pullback of distributions along a continuous linear automorphism `e`
+is composition with `e`: the element `f ∘ e` of `B^s_{p,q}` is the dilate of the element `f`. -/
+theorem toDistr_toBesovSpaceCLM_compCLMOfContinuousLinearEquiv (e : E ≃L[ℝ] E) (f : 𝓢(E, F)) :
+    (toBesovSpaceCLM F φ s p q (compCLMOfContinuousLinearEquiv ℂ e f)).toDistr =
+      TemperedDistribution.compCLMOfContinuousLinearEquiv F e
+        (toBesovSpaceCLM F φ s p q f).toDistr := by
+  rw [toDistr_toBesovSpaceCLM, toDistr_toBesovSpaceCLM]
+  exact (TemperedDistribution.compCLMOfContinuousLinearEquiv_toTemperedDistributionCLM volume e
+    f).symm
+
+end SchwartzMap
 
 namespace TauCeti.BesovSpace
 
@@ -293,11 +279,8 @@ theorem exists_ne_zero_and_toDistr_eq_compCLMOfContinuousLinearEquiv_and_norm_eq
   obtain ⟨k, hk⟩ := φ.exists_rOut_lt_two_pow_mul_rIn
   set σ := φ.inhomogeneousLittlewoodPaleySchwartz (k + 1)
   set f : 𝓢(E, ℂ) := 𝓕⁻ σ
-  have hv : (SchwartzMap.toBesovSpaceCLM ℂ φ s p q
-      (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e f)).toDistr =
-        compCLMOfContinuousLinearEquiv ℂ e (SchwartzMap.toBesovSpaceCLM ℂ φ s p q f).toDistr := by
-    rw [SchwartzMap.toDistr_toBesovSpaceCLM, SchwartzMap.toDistr_toBesovSpaceCLM]
-    exact (compCLMOfContinuousLinearEquiv_toTemperedDistributionCLM volume e f).symm
+  have hv := SchwartzMap.toDistr_toBesovSpaceCLM_compCLMOfContinuousLinearEquiv (φ := φ) (s := s)
+    (p := p) (q := q) e f
   refine ⟨SchwartzMap.toBesovSpaceCLM ℂ φ s p q f,
     SchwartzMap.toBesovSpaceCLM ℂ φ s p q (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e f),
     fun h ↦ ?_, hv, norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv he ?_ hk hv⟩
@@ -368,11 +351,8 @@ theorem exists_ne_zero_and_toDistr_eq_compCLMOfContinuousLinearEquiv_and_norm_eq
   let χ : ContDiffBump (0 : E) := ⟨ρ / 2, ρ, half_pos hρ0, half_lt_self hρ0⟩
   set σ := χ.inhomogeneousLittlewoodPaleySchwartz 0 with hσ_def
   set f : 𝓢(E, ℂ) := 𝓕⁻ σ
-  have hv : (SchwartzMap.toBesovSpaceCLM ℂ φ s p q
-      (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e f)).toDistr =
-        compCLMOfContinuousLinearEquiv ℂ e (SchwartzMap.toBesovSpaceCLM ℂ φ s p q f).toDistr := by
-    rw [SchwartzMap.toDistr_toBesovSpaceCLM, SchwartzMap.toDistr_toBesovSpaceCLM]
-    exact (compCLMOfContinuousLinearEquiv_toTemperedDistributionCLM volume e f).symm
+  have hv := SchwartzMap.toDistr_toBesovSpaceCLM_compCLMOfContinuousLinearEquiv (φ := φ) (s := s)
+    (p := p) (q := q) e f
   refine ⟨SchwartzMap.toBesovSpaceCLM ℂ φ s p q f,
     SchwartzMap.toBesovSpaceCLM ℂ φ s p q (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e f),
     fun h ↦ ?_, hv, norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv_of_isVanishingOn
