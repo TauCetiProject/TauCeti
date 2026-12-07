@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.Flat.Basic
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import TauCeti.LinearAlgebra.TensorProduct.Pi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Linear retractions of base-changed maps
