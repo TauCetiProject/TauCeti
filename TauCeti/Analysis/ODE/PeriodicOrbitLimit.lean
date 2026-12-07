@@ -75,7 +75,7 @@ windows `[σ k, σ k + ℓ]` tend to `0`, there are loops in the windows whose `
 (`TauCeti.exists_mem_Icc_tendsto_integral_norm_sq_sliceDefect`).
 
 The second statement extends periodically a statement on `[0, 1]` that needs no periodicity
-(`TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_Icc_of_tendsto_integral`), which is shared
+(`TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral`), which is shared
 with the chords at the ends of half-strips. It is an application of the Arzelà–Ascoli theorem on
 `[0, 1]` with a common modulus of continuity
 (`TauCeti.exists_tendstoUniformlyOn_Icc_subseq_of_modulus`): by the Cauchy–Schwarz
@@ -656,7 +656,7 @@ converges uniformly on `[0, 1]` to a solution `x` of `x' = X(t, x)` on `[0, 1]` 
 common step behind the periodic orbits at the ends of half-cylinders
 (`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_of_tendsto_integral`) and the chords at the
 ends of half-strips. -/
-theorem exists_hasDerivWithinAt_tendstoUniformlyOn_Icc_of_tendsto_integral {u : ℕ → ℝ × ℝ → V}
+theorem exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral {u : ℕ → ℝ × ℝ → V}
     {a : ℕ → ℝ} (hu : ∀ n, ContDiffOn ℝ 1 (u n) (Ioi (a n) ×ˢ univ))
     (hX : Continuous (uncurry X)) {φ : ℕ → ℝ} (hφa : ∀ n, a n < φ n) {K : Set V}
     (hK : IsCompact K) (huK : ∀ n, ∀ t ∈ Icc (0 : ℝ) 1, u n (φ n, t) ∈ K)
@@ -720,7 +720,7 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_of_tendsto_integral {u : ℕ
     ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ x : ℝ → V, Periodic x 1 ∧ (∀ t, HasDerivAt x (X t (x t)) t) ∧
       TendstoUniformly (fun n t ↦ u (ψ n) (φ (ψ n), t)) x atTop := by
   obtain ⟨ψ, hψ, x₀, -, hx₀, hux₀⟩ :=
-    exists_hasDerivWithinAt_tendstoUniformlyOn_Icc_of_tendsto_integral hu hX hφa hK
+    exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral hu hX hφa hK
       (fun n t _ ↦ huK n t) hφ
   -- The limit takes the same value at `0` and `1`, so it extends to a `1`-periodic loop `x`.
   have h₀₁ : x₀ 1 = x₀ 0 := tendsto_nhds_unique (hux₀.tendsto_at ⟨zero_le_one, le_rfl⟩)

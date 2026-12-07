@@ -18,19 +18,19 @@ in a compact set `K`. Measure how far the path at `s` is from solving `x' = X(t,
 defect `∂_t u(s, t) - X(t, u(s, t))` of `TauCeti.sliceDefect`. If the square of its norm has
 finite integral over the half-strip `(a, ∞) × [0, 1]`, then there are a chord `x` in `K` and times
 `s_n → ∞` along which the paths `t ↦ u(s_n, t)` converge to `x` uniformly on `[0, 1]`
-(`TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_ne_top`). Reflecting
+(`TauCeti.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_ne_top`). Reflecting
 `(s, t) ↦ (-s, t)` gives the same statement on a half-strip `s < a` as `s → -∞`
-(`TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_Iio_ne_top`).
+(`TauCeti.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_Iio_ne_top`).
 
 The main step holds for a sequence of maps `u n`, each `C¹` on its own half-plane `s > a n`, with
 paths at times `s_n` whose `L²` defects tend to `0`: a subsequence of these paths converges
 uniformly on `[0, 1]` to a chord
-(`TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral`). This is the form
+(`TauCeti.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral`). This is the form
 needed along the necks of a sequence of Floer strips.
 
 These are the chord counterparts of the results of `TauCeti.Analysis.ODE.PeriodicOrbitLimit` for
 periodic loops, and share their main step
-(`TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_Icc_of_tendsto_integral`). By the
+(`TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral`). By the
 Cauchy–Schwarz inequality the paths with squared defect integral at most `1` share the modulus of
 continuity `B h + √h`, where `B` bounds `X` on `[0, 1] × K`
 (`TauCeti.dist_le_mul_add_sqrt_of_integral_norm_sq_sliceDefect_le_one`), so the Arzelà–Ascoli
@@ -73,7 +73,7 @@ lie in a compact set `K`. If the `L²` norm of the defect `∂_t u n - X(t, u n)
 solution `x` of `x' = X(t, x)` on `[0, 1]` in `K`, with `x(0) ∈ L₀` and `x(1) ∈ L₁`. The maps may be
 one map `u`, as at the end of a single half-strip, or a sequence of maps, as along the necks of a
 sequence of Floer strips. -/
-theorem exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral {u : ℕ → ℝ × ℝ → V}
+theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral {u : ℕ → ℝ × ℝ → V}
     {a : ℕ → ℝ} (hu : ∀ n, ContDiffOn ℝ 1 (u n) (Ioi (a n) ×ˢ univ))
     (hX : Continuous (uncurry X)) {φ : ℕ → ℝ} (hφa : ∀ n, a n < φ n) (hK : IsCompact K)
     (huK : ∀ n, ∀ t ∈ Icc (0 : ℝ) 1, u n (φ n, t) ∈ K) (hL₀ : IsClosed L₀) (hL₁ : IsClosed L₁)
@@ -84,7 +84,7 @@ theorem exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral {u : ℕ 
       (∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt x (X t (x t)) (Icc 0 1) t) ∧
       TendstoUniformlyOn (fun n t ↦ u (ψ n) (φ (ψ n), t)) x atTop (Icc 0 1) := by
   obtain ⟨ψ, hψ, x, hxK, hx, hux⟩ :=
-    exists_hasDerivWithinAt_tendstoUniformlyOn_Icc_of_tendsto_integral hu hX hφa hK huK hφ
+    exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral hu hX hφa hK huK hφ
   -- The end points of the limit lie in the closed sets `L₀` and `L₁`.
   have hlim {S : Set V} (hS : IsClosed S) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1)
       (huS : ∀ n, u n (φ n, t) ∈ S) : x t ∈ S :=
@@ -99,7 +99,7 @@ defect `‖∂_t u - X(t, u)‖²` has finite integral over the half-strip `(a, 
 are a solution `x` of `x' = X(t, x)` on `[0, 1]` in `K` with `x(0) ∈ L₀` and `x(1) ∈ L₁`, and times
 `s_n → ∞`, `s_n > a`, along which the paths `t ↦ u(s_n, t)` converge to `x` uniformly on
 `[0, 1]`. -/
-theorem exists_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_ne_top
+theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_ne_top
     (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ)) (hX : Continuous (uncurry X)) (hK : IsCompact K)
     (huK : ∀ s, a < s → ∀ t ∈ Icc (0 : ℝ) 1, u (s, t) ∈ K) (hL₀ : IsClosed L₀)
     (hL₁ : IsClosed L₁) (hu₀ : ∀ s, a < s → u (s, 0) ∈ L₀) (hu₁ : ∀ s, a < s → u (s, 1) ∈ L₁)
@@ -110,7 +110,7 @@ theorem exists_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_ne_top
         TendstoUniformlyOn (fun n t ↦ u (φ n, t)) x atTop (Icc 0 1) := by
   obtain ⟨φ, hφa, hφ, hdef⟩ := exists_tendsto_integral_norm_sq_sliceDefect hu hX hfin
   obtain ⟨ψ, hψ, x, hx₀, hx₁, hxK, hx, hux⟩ :=
-    exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral (u := fun _ ↦ u)
+    exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral (u := fun _ ↦ u)
       (a := fun _ ↦ a) (fun _ ↦ hu) hX hφa hK (fun n ↦ huK (φ n) (hφa n)) hL₀ hL₁
       (fun n ↦ hu₀ (φ n) (hφa n)) (fun n ↦ hu₁ (φ n) (hφa n)) hdef
   exact ⟨x, hx₀, hx₁, hxK, hx, φ ∘ ψ, fun n ↦ hφa (ψ n), hφ.comp hψ.tendsto_atTop, hux⟩
@@ -122,7 +122,7 @@ compact set `K`. If the squared defect has finite integral over the half-strip
 `(-∞, a) × [0, 1]`, then there are a solution `x` of `x' = X(t, x)` on `[0, 1]` in `K` with
 `x(0) ∈ L₀` and `x(1) ∈ L₁`, and times `s_n → -∞`, `s_n < a`, along which the paths
 `t ↦ u(s_n, t)` converge to `x` uniformly on `[0, 1]`. -/
-theorem exists_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_Iio_ne_top
+theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_Iio_ne_top
     (hu : ContDiffOn ℝ 1 u (Iio a ×ˢ univ)) (hX : Continuous (uncurry X)) (hK : IsCompact K)
     (huK : ∀ s, s < a → ∀ t ∈ Icc (0 : ℝ) 1, u (s, t) ∈ K) (hL₀ : IsClosed L₀)
     (hL₁ : IsClosed L₁) (hu₀ : ∀ s, s < a → u (s, 0) ∈ L₀) (hu₁ : ∀ s, s < a → u (s, 1) ∈ L₁)
@@ -134,8 +134,8 @@ theorem exists_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_Iio_ne_top
   -- Apply the statement at the positive end to the reflected map `(s, t) ↦ u(-s, t)`.
   have hneg (s : ℝ) (hs : -a < s) : -s < a := by linarith
   obtain ⟨x, hx₀, hx₁, hxK, hx, φ, hφa, hφ, hux⟩ :=
-    exists_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_ne_top (u := fun w ↦ u (-w.1, w.2))
-      (a := -a) (by simpa using contDiffOn_comp_neg_fst hu) hX hK
+    exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_ne_top
+      (u := fun w ↦ u (-w.1, w.2)) (a := -a) (by simpa using contDiffOn_comp_neg_fst hu) hX hK
       (fun s hs ↦ huK (-s) (hneg s hs)) hL₀ hL₁ (fun s hs ↦ hu₀ (-s) (hneg s hs))
       (fun s hs ↦ hu₁ (-s) (hneg s hs)) (by rwa [setLIntegral_norm_sq_sliceDefect_comp_neg_fst])
   exact ⟨x, hx₀, hx₁, hxK, hx, fun n ↦ -φ n, fun n ↦ hneg (φ n) (hφa n),

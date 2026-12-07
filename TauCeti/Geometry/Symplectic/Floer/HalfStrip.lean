@@ -26,9 +26,9 @@ equation is bounded in `L²` by the energy
 So if the energy is finite, then there are a Hamiltonian chord `x` from `L₀` to `L₁` in `K`, that
 is a solution of `x' = X_{H_t}(x)` on `[0, 1]` with `x(0) ∈ L₀` and `x(1) ∈ L₁`, and times
 `s_n → ∞` along which the paths `t ↦ u(s_n, t)` converge to `x` uniformly on `[0, 1]`
-(`TauCeti.SymplecticForm.exists_hasDerivWithinAt_tendstoUniformlyOn_of_floer`). The same holds at
-the negative end of a solution on `(-∞, a) × [0, 1]`, with `s_n → -∞`
-(`TauCeti.SymplecticForm.exists_hasDerivWithinAt_tendstoUniformlyOn_of_floer_Iio`).
+(`TauCeti.SymplecticForm.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_floer`). The same
+holds at the negative end of a solution on `(-∞, a) × [0, 1]`, with `s_n → -∞`
+(`TauCeti.SymplecticForm.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_floer_Iio`).
 
 These are the chords at the ends of the strips counted by the Floer differential of a pair of
 Lagrangians, the generators of the Floer complex; they are the counterparts for strips of the
@@ -63,7 +63,7 @@ almost complex structures `J z`, with `u(s, 0) ∈ L₀`, `u(s, 1) ∈ L₁` and
 set `K` there. If the energy of `u` over `(a, ∞) × [0, 1]` is finite, then there are a Hamiltonian
 chord `x` from `L₀` to `L₁` in `K` and times `s_n → ∞`, with `s_n > a`, such that the paths
 `t ↦ u(s_n, t)` converge to `x` uniformly on `[0, 1]`. -/
-theorem exists_hasDerivWithinAt_tendstoUniformlyOn_of_floer (hH : ContDiff ℝ 1 (uncurry H))
+theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_floer (hH : ContDiff ℝ 1 (uncurry H))
     (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ)) (hK : IsCompact K)
     (huK : ∀ s, a < s → ∀ t ∈ Icc (0 : ℝ) 1, u (s, t) ∈ K) (hL₀ : IsClosed L₀)
     (hL₁ : IsClosed L₁) (hu₀ : ∀ s, a < s → u (s, 0) ∈ L₀) (hu₁ : ∀ s, a < s → u (s, 1) ∈ L₁)
@@ -78,7 +78,7 @@ theorem exists_hasDerivWithinAt_tendstoUniformlyOn_of_floer (hH : ContDiff ℝ 1
         HasDerivWithinAt x (ω.hamiltonianVectorField (H t) (x t)) (Icc 0 1) t) ∧
       ∃ φ : ℕ → ℝ, (∀ n, a < φ n) ∧ Tendsto φ atTop atTop ∧
         TendstoUniformlyOn (fun n t ↦ u (φ n, t)) x atTop (Icc 0 1) :=
-  TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_ne_top hu
+  TauCeti.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_ne_top hu
     (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hH)).continuous hK huK
     hL₀ hL₁ hu₀ hu₁
     (lintegral_norm_sq_sliceDefect_ne_top (measurableSet_Ioi.prod measurableSet_Icc) hc hJc hJM
@@ -91,8 +91,8 @@ tame almost complex structures `J z`, with `u(s, 0) ∈ L₀`, `u(s, 1) ∈ L₁
 compact set `K` there. If the energy of `u` over `(-∞, a) × [0, 1]` is finite, then there are a
 Hamiltonian chord `x` from `L₀` to `L₁` in `K` and times `s_n → -∞`, with `s_n < a`, such that the
 paths `t ↦ u(s_n, t)` converge to `x` uniformly on `[0, 1]`. -/
-theorem exists_hasDerivWithinAt_tendstoUniformlyOn_of_floer_Iio (hH : ContDiff ℝ 1 (uncurry H))
-    (hu : ContDiffOn ℝ 1 u (Iio a ×ˢ univ)) (hK : IsCompact K)
+theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_floer_Iio
+    (hH : ContDiff ℝ 1 (uncurry H)) (hu : ContDiffOn ℝ 1 u (Iio a ×ˢ univ)) (hK : IsCompact K)
     (huK : ∀ s, s < a → ∀ t ∈ Icc (0 : ℝ) 1, u (s, t) ∈ K) (hL₀ : IsClosed L₀)
     (hL₁ : IsClosed L₁) (hu₀ : ∀ s, s < a → u (s, 0) ∈ L₀) (hu₁ : ∀ s, s < a → u (s, 1) ∈ L₁)
     (hc : 0 < c) (hJc : ∀ z ∈ Iio a ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J z v))
@@ -106,7 +106,7 @@ theorem exists_hasDerivWithinAt_tendstoUniformlyOn_of_floer_Iio (hH : ContDiff �
         HasDerivWithinAt x (ω.hamiltonianVectorField (H t) (x t)) (Icc 0 1) t) ∧
       ∃ φ : ℕ → ℝ, (∀ n, φ n < a) ∧ Tendsto φ atTop atBot ∧
         TendstoUniformlyOn (fun n t ↦ u (φ n, t)) x atTop (Icc 0 1) :=
-  TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_Iio_ne_top hu
+  TauCeti.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_lintegral_Iio_ne_top hu
     (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hH)).continuous hK huK
     hL₀ hL₁ hu₀ hu₁
     (lintegral_norm_sq_sliceDefect_ne_top (measurableSet_Iio.prod measurableSet_Icc) hc hJc hJM
