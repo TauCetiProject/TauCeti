@@ -16,8 +16,8 @@ public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 For every self-adjoint `A`, `A.sqrtPosPart` has the full finite-first-moment domain of
 `max(t, 0)` against the vector's diagonal spectral measure and nonnegative diagonal forms.
 For positive self-adjoint `A`, its adjoint product equals `A`, and it is the unique positive
-self-adjoint operator with that adjoint product. For positive `A`, its squared norm on every original-domain vector equals the original
-real diagonal form. Domain membership, matrix elements and the spectral norm
+self-adjoint operator with that adjoint product. For positive `A`, its squared norm on every
+original-domain vector equals the original real diagonal form. Domain membership and the spectral norm
 formula are available independently of positivity of `A`.
 
 ## References
@@ -82,13 +82,15 @@ theorem _root_.IsSelfAdjoint.sqrtPosPart_eq_spectralIntegral {A : H →ₗ.[ℂ]
 
 private theorem sqrtPosPart_mem_spectralIntegral_domain {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (x : (A.sqrtPosPart hA).domain) :
-    (x : H) ∈ ((A.spectralPVM hA).spectralIntegral Real.sqrtSymbol Real.measurable_sqrtSymbol).domain := by
+    (x : H) ∈ ((A.spectralPVM hA).spectralIntegral
+      Real.sqrtSymbol Real.measurable_sqrtSymbol).domain := by
   rw [← hA.sqrtPosPart_eq_spectralIntegral]
   exact x.property
 
 private theorem sqrtPosPart_apply_eq_spectralIntegral_apply {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (x : (A.sqrtPosPart hA).domain) :
-    A.sqrtPosPart hA x = (A.spectralPVM hA).spectralIntegral Real.sqrtSymbol Real.measurable_sqrtSymbol
+    A.sqrtPosPart hA x = (A.spectralPVM hA).spectralIntegral
+      Real.sqrtSymbol Real.measurable_sqrtSymbol
       ⟨x, sqrtPosPart_mem_spectralIntegral_domain hA x⟩ :=
   LinearPMap.congr_fun hA.sqrtPosPart_eq_spectralIntegral x.property
     (sqrtPosPart_mem_spectralIntegral_domain hA x)
@@ -98,7 +100,9 @@ private theorem sqrtPosPart_eq_spectralIntegral_ofReal {A : H →ₗ.[ℂ] H}
     A.sqrtPosPart hA = (A.spectralPVM hA).spectralIntegral
       (fun t ↦ (Real.sqrt (max t 0) : ℂ))
       (Complex.continuous_ofReal.measurable.comp Real.measurable_sqrt_max) := by
-  rw [hA.sqrtPosPart_eq_spectralIntegral, Real.sqrtSymbol_eq]
+  rw [hA.sqrtPosPart_eq_spectralIntegral]
+  apply (A.spectralPVM hA).spectralIntegral_congr_ae _ _
+  exact Eventually.of_forall (congrFun Real.sqrtSymbol_eq)
 
 /-- The positive-part square root is self-adjoint for every self-adjoint operator. -/
 theorem _root_.IsSelfAdjoint.isSelfAdjoint_sqrtPosPart {A : H →ₗ.[ℂ] H}
@@ -228,7 +232,7 @@ theorem _root_.IsSelfAdjoint.sqrtPosPart_eq_of_adjointComp_eq {A Q : H →ₗ.[�
     (hposQ : ∀ x : Q.domain, 0 ≤ (inner ℂ (Q x) (x : H)).re)
     (hsq : Q.adjointComp = A) : A.sqrtPosPart hA = Q := by
   let P := Q.spectralPVM hQ
-have hF : P.map (fun t : ℝ ↦ t ^ 2) (measurable_id.pow_const 2) = A.spectralPVM hA := by
+  have hF : P.map (fun t : ℝ ↦ t ^ 2) (measurable_id.pow_const 2) = A.spectralPVM hA := by
     have he := hQ.spectralPVM_adjointComp_eq_map_sq
     rw [hsq] at he
     exact he.symm
