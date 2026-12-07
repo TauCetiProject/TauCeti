@@ -58,6 +58,9 @@ subspace under a suitable geometric hypothesis but not on all of `W^{1,p}(Ω)`.
 * `TauCeti.w1p0Submodule_subset_of_isClosed`: a closed set containing every test-function jet
   contains `W^{1,p}_0(Ω)`, which is how a property is extended from test functions to the whole
   space.
+* `TauCeti.W1p.w1p0Submodule_le_ker_of_ae_mem_frontier`: a bounded operator into `L^q` of a
+  measure carried by `frontier Ω` that sends every function continuous up to the boundary to its
+  restriction vanishes on `W^{1,p}_0(Ω)`; this is how every trace operator kills `W^{1,p}_0(Ω)`.
 * `TauCeti.mem_w1p0Submodule_iff_exists_seq_tendsto`: the elements of `W^{1,p}_0(Ω)` are exactly
   the graph-norm limits of sequences of test-function jets.
 * `TauCeti.W1p.ofExponentLE_mem_w1p0Submodule` and `TauCeti.W1p0.ofExponentLEL`: on a set of
@@ -127,6 +130,16 @@ theorem W1p.value_ofTestFunctionₗ_ae (phi : 𝓓(Omega, ℝ)) :
 theorem W1p.gradient_ofTestFunctionₗ (phi : 𝓓(Omega, ℝ)) :
     W1p.gradient (W1p.ofTestFunctionₗ mu Omega p phi) = gradientTestFunctionLp p phi :=
   W1p.gradient_mk _ _ _
+
+open scoped Gradient in
+/-- Pairing a field with the gradient of an embedded test function over `Ω` is pairing it with the
+classical gradient of the test function. -/
+theorem W1p.setIntegral_inner_gradient_ofTestFunctionₗ (g : E → E) (phi : 𝓓(Omega, ℝ)) :
+    ∫ x in Omega, ⟪g x, W1p.gradient (W1p.ofTestFunctionₗ mu Omega p phi) x⟫_ℝ ∂mu =
+      ∫ x in Omega, ⟪g x, ∇ (phi : E → ℝ) x⟫_ℝ ∂mu := by
+  refine integral_congr_ae ?_
+  filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) p phi] with x hx
+  rw [W1p.gradient_ofTestFunctionₗ, hx]
 
 /-- On the whole space, the value of an embedded test function agrees `μ`-almost everywhere with
 the test function itself. -/
@@ -224,6 +237,48 @@ theorem w1p0Submodule_subset_of_isClosed {s : Set (W1p mu Omega p)} (hs : IsClos
     (w1p0Submodule mu Omega p : Set (W1p mu Omega p)) ⊆ s := by
   rw [coe_w1p0Submodule]
   exact closure_minimal (by rintro _ ⟨phi, rfl⟩; exact h phi) hs
+
+section Frontier
+
+variable {q : ENNReal} [Fact (1 ≤ q)] {sigma : Measure E}
+
+omit [FiniteDimensional ℝ E] in
+/-- **A function continuous up to the boundary and vanishing on it has zero trace.** Let
+`T : W^{1,p}(Ω) → L^q(σ)`, for a measure `σ` carried by `frontier Ω`, send every function
+continuous up to the boundary to its restriction. If `u ∈ W^{1,p}(Ω)` agrees almost everywhere on
+`Ω` with a function `f` continuous on `closure Ω` that vanishes on `frontier Ω`, then `T u = 0`. -/
+theorem W1p.apply_eq_zero_of_ae_mem_frontier (hsigma : ∀ᵐ x ∂sigma, x ∈ frontier (Omega : Set E))
+    {T : W1p mu Omega p →L[ℝ] Lp ℝ q sigma}
+    (hT : ∀ (u : W1p mu Omega p) (f : E → ℝ), ContinuousOn f (closure (Omega : Set E)) →
+      W1p.value u =ᵐ[mu.restrict (Omega : Set E)] f → T u =ᵐ[sigma] f)
+    {u : W1p mu Omega p} {f : E → ℝ} (hf : ContinuousOn f (closure (Omega : Set E)))
+    (hu : W1p.value u =ᵐ[mu.restrict (Omega : Set E)] f)
+    (hf0 : ∀ x ∈ frontier (Omega : Set E), f x = 0) :
+    T u = 0 := by
+  refine Lp.ext ((hT u f hf hu).trans ?_)
+  filter_upwards [hsigma, (Lp.coeFn_zero ℝ q sigma).symm] with x hxF hx0
+  rw [← hx0]
+  exact hf0 x hxF
+
+/-- **Functions in `W^{1,p}_0(Ω)` have zero trace.** A bounded linear operator
+`T : W^{1,p}(Ω) → L^q(σ)`, for a measure `σ` carried by `frontier Ω`, that sends every function
+continuous up to the boundary to its restriction vanishes on the closure `W^{1,p}_0(Ω)` of the
+test functions. -/
+theorem W1p.w1p0Submodule_le_ker_of_ae_mem_frontier
+    (hsigma : ∀ᵐ x ∂sigma, x ∈ frontier (Omega : Set E)) {T : W1p mu Omega p →L[ℝ] Lp ℝ q sigma}
+    (hT : ∀ (u : W1p mu Omega p) (f : E → ℝ), ContinuousOn f (closure (Omega : Set E)) →
+      W1p.value u =ᵐ[mu.restrict (Omega : Set E)] f → T u =ᵐ[sigma] f) :
+    (w1p0Submodule mu Omega p : Submodule ℝ (W1p mu Omega p)) ≤ LinearMap.ker T.toLinearMap := by
+  -- The kernel is closed, so it suffices to treat test functions supported in `Ω`.
+  intro u hu
+  refine w1p0Submodule_subset_of_isClosed T.isClosed_ker (fun phi ↦ ?_) hu
+  rw [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+  -- A test function supported in the open set `Ω` vanishes on its frontier.
+  exact W1p.apply_eq_zero_of_ae_mem_frontier hsigma hT phi.continuous.continuousOn
+    (W1p.value_ofTestFunctionₗ_ae phi) fun x hxF ↦ image_eq_zero_of_notMem_tsupport fun hxs ↦
+      (Omega.isOpen.frontier_eq ▸ hxF).2 (phi.tsupport_subset hxs)
+
+end Frontier
 
 open Filter Topology in
 /-- **Sequential characterization of `W^{1,p}_0(Ω)`**: an element of `W^{1,p}(Ω)` lies in

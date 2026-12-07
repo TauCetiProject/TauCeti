@@ -30,6 +30,13 @@ on `B` changes the lift by the pullback of `a` to `R`, read in `𝔨` through `e
 and `e⁻¹ (·, 0)` (`TauCeti.PrincipalBundle.FiberProd.liftForm_add_mpullback_proj_left`). This
 uses only that `f` covers the identity of `B`.
 
+**Curvature.** If the two components of `e` carry the bracket of `𝔨` to those of `𝔤` and `𝔥`, as
+the differentials of homomorphisms do, the components of the curvature `F` of the lift under `e`
+are the pullbacks `f^* pr₁^* F_A` and `f^* pr₂^* F_A'` of the curvatures of `A` and `A'`
+(`TauCeti.PrincipalBundle.FiberProd.mapCoeff_fst_comp_gaugeCurvature_liftForm`,
+`TauCeti.PrincipalBundle.FiberProd.mapCoeff_snd_comp_gaugeCurvature_liftForm`): the curvature
+commutes with coefficient maps preserving brackets and with pullback.
+
 For `Spinᶜ(n)`, `SO(n) × U(1)` and `[s, z] ↦ (π(s), z²)` this is the `Spinᶜ` connection of an
 `SO(n)`-connection and a unitary connection on the determinant line, treated in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.SpinC`.
@@ -49,6 +56,9 @@ For `Spinᶜ(n)`, `SO(n) × U(1)` and `[s, z] ↦ (π(s), z²)` this is the `Spi
 * `TauCeti.PrincipalBundle.FiberProd.liftForm_add_mpullback_proj_left`,
   `TauCeti.PrincipalBundle.FiberProd.liftForm_add_mpullback_proj_right`: changing one connection
   by a form from the base changes the lift by its pullback.
+* `TauCeti.PrincipalBundle.FiberProd.mapCoeff_fst_comp_gaugeCurvature_liftForm`,
+  `TauCeti.PrincipalBundle.FiberProd.mapCoeff_snd_comp_gaugeCurvature_liftForm`: the components of
+  the curvature of the lift under `e` are the pullbacks of the curvatures of `A` and `A'`.
 
 ## References
 
@@ -182,6 +192,35 @@ theorem liftForm_add_mpullback_proj_right
       simp only [ManifoldTotalSpace.proj, ManifoldTotalSpace.homeomorph_symm_fiberwiseMap]) a
   rw [liftForm, liftForm, prodForm_add_right, map_add, map_add, SmoothForm.mpullback_mapCoeff, key,
     SmoothForm.mapCoeff_mapCoeff]
+
+/-- **The `𝔤`-component of the curvature of the lift.** If the first component `pr₁ ∘ e` of `e`
+carries the bracket `βK` of `EK` to the bracket `β` of `EG`, as the differential of a
+homomorphism `K → G` does, then the `𝔤`-component of the curvature of the lift is the pullback
+`f^* pr₁^* F_A` of the curvature of `A`. -/
+theorem mapCoeff_fst_comp_gaugeCurvature_liftForm {βK : EK →L[ℝ] EK →L[ℝ] EK}
+    {β : EG →L[ℝ] EG →L[ℝ] EG}
+    (hβ : ∀ a b, (e (βK a b)).1 = β (e a).1 (e b).1) :
+    SmoothForm.mapCoeff ((ContinuousLinearMap.fst ℝ EG EH).comp (e : EK →L[ℝ] EG × EH))
+        (gaugeCurvature βK (liftForm hf e A A')) =
+      SmoothForm.mpullback f hf
+        (SmoothForm.mpullback _ contMDiff_fiberwiseMap_fst (gaugeCurvature β A)) := by
+  rw [mapCoeff_gaugeCurvature βK β _ hβ, ← SmoothForm.mapCoeff_mapCoeff, mapCoeff_liftForm,
+    ← SmoothForm.mpullback_mapCoeff, mapCoeff_fst_prodForm, mpullback_gaugeCurvature,
+    mpullback_gaugeCurvature]
+
+/-- **The `𝔥`-component of the curvature of the lift.** If the second component `pr₂ ∘ e` of `e`
+carries the bracket `βK` of `EK` to the bracket `β'` of `EH`, then the `𝔥`-component of the
+curvature of the lift is the pullback `f^* pr₂^* F_A'` of the curvature of `A'`. -/
+theorem mapCoeff_snd_comp_gaugeCurvature_liftForm {βK : EK →L[ℝ] EK →L[ℝ] EK}
+    {β' : EH →L[ℝ] EH →L[ℝ] EH}
+    (hβ' : ∀ a b, (e (βK a b)).2 = β' (e a).2 (e b).2) :
+    SmoothForm.mapCoeff ((ContinuousLinearMap.snd ℝ EG EH).comp (e : EK →L[ℝ] EG × EH))
+        (gaugeCurvature βK (liftForm hf e A A')) =
+      SmoothForm.mpullback f hf
+        (SmoothForm.mpullback _ contMDiff_fiberwiseMap_snd (gaugeCurvature β' A')) := by
+  rw [mapCoeff_gaugeCurvature βK β' _ hβ', ← SmoothForm.mapCoeff_mapCoeff, mapCoeff_liftForm,
+    ← SmoothForm.mpullback_mapCoeff, mapCoeff_snd_prodForm, mpullback_gaugeCurvature,
+    mpullback_gaugeCurvature]
 
 end FiberProd
 

@@ -15,7 +15,9 @@ import Mathlib.Topology.Order.Compact
 
 The closed annulus `{z | a ≤ dist z c ∧ dist z c ≤ b}` about `c` is compact in a proper space
 (`Metric.isCompact_annulus`), and likewise when it is written with the norm. Shrinking the radii
-gives a smaller annulus (`TauCeti.setOf_le_norm_sub_le_subset`), an annulus of inner radius `a > 0`
+gives a smaller annulus (`TauCeti.setOf_le_norm_sub_le_subset`); in particular
+`a ≤ ‖z - c‖ ≤ b` lies in `a / 2 ≤ ‖z - c‖ ≤ 3b / 2` for radii of any sign
+(`TauCeti.setOf_le_norm_sub_le_subset_half_three_halves`). An annulus of inner radius `a > 0`
 and outer radius `b < R` about `c` lies in the punctured ball of radius `R`
 (`TauCeti.setOf_le_norm_sub_le_subset_ball_sdiff_singleton`), and a closed ball about `z` of
 radius `ρ` lies in the annulus about `c` with radii `‖z - c‖ ∓ ρ`
@@ -62,6 +64,13 @@ theorem setOf_le_norm_sub_le_subset {E : Type*} [SeminormedAddCommGroup E] {c : 
     {a b r₁ r₂ : ℝ} (h₁ : a ≤ r₁) (h₂ : r₂ ≤ b) :
     {z : E | r₁ ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ r₂} ⊆ {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} :=
   fun _ hz ↦ ⟨h₁.trans hz.1, hz.2.trans h₂⟩
+
+/-- The closed annulus `a ≤ ‖z - c‖ ≤ b` lies in the annulus `a / 2 ≤ ‖z - c‖ ≤ 3b / 2`, whatever
+the signs of `a` and `b`. -/
+theorem setOf_le_norm_sub_le_subset_half_three_halves {E : Type*} [SeminormedAddCommGroup E]
+    (c : E) (a b : ℝ) :
+    {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} ⊆ {z : E | a / 2 ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ 3 * b / 2} :=
+  fun z hz ↦ ⟨by linarith [hz.1, norm_nonneg (z - c)], by linarith [hz.2, norm_nonneg (z - c)]⟩
 
 /-- The closed annulus `a ≤ ‖z - c‖ ≤ b` with `0 < a` and `b < R` lies in the punctured ball
 `ball c R \ {c}`. -/

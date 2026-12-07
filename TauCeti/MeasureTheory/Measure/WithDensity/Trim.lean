@@ -15,12 +15,16 @@ Let `m ≤ m0` be a sub-σ-algebra. If `μ` is σ-finite on `m`, there is an eve
 `m`-measurable weight with arbitrarily small integral
 (`MeasureTheory.exists_pos_lintegral_lt_of_sigmaFinite_trim`), and weighting `μ` by a finite
 `m`-measurable density keeps it σ-finite on `m`
-(`MeasureTheory.Measure.sigmaFinite_trim_withDensity`).
+(`MeasureTheory.Measure.sigmaFinite_trim_withDensity`). A function with finite Lebesgue integral
+has arbitrarily small integral off some `m`-measurable set of finite measure
+(`MeasureTheory.exists_setLIntegral_compl_lt_of_sigmaFinite_trim`), the `m`-measurable form of
+Mathlib's `exists_setLIntegral_compl_lt`.
 -/
 
 public section
 
-open scoped ENNReal NNReal
+open Filter Set
+open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
 
@@ -42,5 +46,25 @@ theorem Measure.sigmaFinite_trim_withDensity {hm : m ≤ m0} {μ : Measure α}
     SigmaFinite ((μ.withDensity fun x ↦ ρ x).trim hm) := by
   rw [trim_withDensity hm hρm.coe_nnreal_ennreal]
   infer_instance
+
+/-- If `μ` is σ-finite on a sub-σ-algebra `m` and `F` has finite integral, then `F` has
+arbitrarily small integral off some `m`-measurable set of finite measure. -/
+theorem exists_setLIntegral_compl_lt_of_sigmaFinite_trim (hm : m ≤ m0) {μ : Measure α}
+    [SigmaFinite (μ.trim hm)] {F : α → ℝ≥0∞} (hF : ∫⁻ x, F x ∂μ ≠ ∞) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ s, MeasurableSet[m] s ∧ μ s < ∞ ∧ ∫⁻ x in sᶜ, F x ∂μ < ε := by
+  set S := spanningSets (μ.trim hm)
+  have hS (n : ℕ) : MeasurableSet[m] (S n) := measurableSet_spanningSets _ n
+  -- The finite measure `μ.withDensity F` of the complements of the spanning sets tends to zero.
+  have hlim : Tendsto (fun n ↦ μ.withDensity F (S n)ᶜ) atTop (𝓝 0) := by
+    have := tendsto_measure_iInter_atTop (μ := μ.withDensity F)
+      (fun n ↦ (hm _ (hS n)).compl.nullMeasurableSet)
+      (fun _ _ hij ↦ compl_subset_compl.2 (monotone_spanningSets _ hij))
+      ⟨0, by rw [withDensity_apply _ (hm _ (hS 0)).compl]
+             exact ne_top_of_le_ne_top hF (setLIntegral_le_lintegral _ _)⟩
+    rwa [← compl_iUnion, iUnion_spanningSets, compl_univ, measure_empty] at this
+  obtain ⟨n, hn⟩ := (hlim.eventually (gt_mem_nhds (pos_iff_ne_zero.2 hε))).exists
+  refine ⟨S n, hS n, ?_, by rwa [withDensity_apply _ (hm _ (hS n)).compl] at hn⟩
+  rw [← trim_measurableSet_eq hm (hS n)]
+  exact measure_spanningSets_lt_top _ n
 
 end MeasureTheory

@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Star.Basic
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.Group.Prod
-public import TauCeti.Algebra.Group.Hom.TwistedNorm
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 

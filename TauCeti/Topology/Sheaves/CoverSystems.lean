@@ -39,7 +39,8 @@ Finite covers retain repeated members and include the empty cover of the empty s
 Finite indexed covers by compact sets (`FiniteCompactCover X`) form the analogous refinement
 preorder for K-presheaves. Pairwise intersections give common refinements on a Hausdorff space,
 where compact sets are closed under finite intersections, and the single set `X` is a cover of a
-compact space.
+compact space. On a compact Hausdorff space every finite open cover shrinks to a finite compact
+cover with the same indices (`FiniteOpenCover.exists_compacts_subset`).
 
 The subtype `finiteRangePointCover X` consists of point-neighborhood covers with finitely many
 distinct opens. It is nonempty and directed on every space. On compact spaces,
@@ -515,6 +516,16 @@ theorem le_empty [IsEmpty X] (U : FiniteCompactCover X) : U ≤ empty :=
   ⟨⟨fun i ↦ Fin.elim0 i.down, fun i ↦ Fin.elim0 i.down⟩⟩
 
 end FiniteCompactCover
+
+/-- **Shrinking a finite open cover to a compact cover.** On a compact Hausdorff space, every finite
+open cover `W` has compact members `K i ⊆ W i` that still cover the space. -/
+theorem FiniteOpenCover.exists_compacts_subset {X : Type u} [TopologicalSpace X] [CompactSpace X]
+    [T2Space X] (W : FiniteOpenCover X) : ∃ K : ULift.{u} (Fin W.n) → Compacts X,
+      (∀ i, (K i : Set X) ⊆ W.opens i) ∧ ⋃ i, (K i : Set X) = Set.univ := by
+  obtain ⟨v, hv, -, hvW⟩ := exists_iUnion_eq_closure_subset (u := fun i ↦ (W.opens i : Set X))
+    (fun i ↦ (W.opens i).isOpen) (fun _ ↦ Set.toFinite _) W.isOpenCover.iSup_set_eq_univ
+  exact ⟨fun i ↦ ⟨closure (v i), isClosed_closure.isCompact⟩, hvW,
+    Set.univ_subset_iff.1 (hv ▸ Set.iUnion_mono fun i ↦ subset_closure)⟩
 
 /-- Point-neighborhood covers with finitely many distinct opens, ordered towards refinement. -/
 abbrev finiteRangePointCover (X : Type u) [TopologicalSpace X] :=

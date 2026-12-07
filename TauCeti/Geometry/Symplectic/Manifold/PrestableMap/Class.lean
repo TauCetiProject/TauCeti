@@ -147,9 +147,7 @@ homology vanishes. -/
 @[simp]
 theorem normalizationClass_const (x : X) :
     normalizationClass (ContinuousMap.const (Σ i, C i) x) = 0 := by
-  rw [normalizationClass_def, HomologicalOrientation.mapFundamentalClass_def,
-    singularHomologyFunctor_map_const_eq_zero _ x two_ne_zero]
-  exact LinearMap.zero_apply _
+  rw [normalizationClass_def, HomologicalOrientation.mapFundamentalClass_const _ _ two_ne_zero]
 
 /-- **Maps from curves with simply connected components have spherical classes.** If every
 component `C i` is simply connected, as a compact Riemann surface of genus zero is, then the class
