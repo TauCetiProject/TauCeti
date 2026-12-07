@@ -33,7 +33,8 @@ induced by a monoid homomorphism `F` restricts along `mapDomain φ` to `lift` of
 * `MonoidAlgebra.mapDomain_id`, `MonoidAlgebra.mapDomain_mapDomain`: the functor laws, with
   additive forms `AddMonoidAlgebra.mapDomain_id` and `AddMonoidAlgebra.mapDomain_mapDomain`.
 * `MonoidAlgebra.mapDomain_surjective`: the map induced by a surjection is surjective, with
-  additive form `AddMonoidAlgebra.mapDomain_surjective`.
+  additive form `AddMonoidAlgebra.mapDomain_surjective`; likewise for the bundled algebra map,
+  `MonoidAlgebra.mapDomainAlgHom_surjective` and `AddMonoidAlgebra.mapDomainAlgHom_surjective`.
 * `MonoidAlgebra.mem_range_mapDomain_iff`: the image of the map induced by any map consists of
   the elements supported on its range, with additive form
   `AddMonoidAlgebra.mem_range_mapDomain_iff`.
@@ -93,6 +94,17 @@ theorem mapDomain_surjective {f : M → N} (hf : Function.Surjective f) :
     Function.Surjective (mapDomain (R := R) f) := fun y ↦ by
   obtain ⟨x, hx⟩ := Finsupp.mapDomain_surjective hf y.coeff
   exact ⟨ofCoeff x, ext <| by rw [coeff_mapDomain, coeff_ofCoeff, hx]⟩
+
+/-- The algebra map of monoid algebras induced by a surjective monoid homomorphism is
+surjective. -/
+@[to_additive (dont_translate := k R)
+/-- The algebra map of additive monoid algebras induced by a surjective additive monoid
+homomorphism is surjective. -/]
+theorem mapDomainAlgHom_surjective {k : Type*} [CommSemiring k] [Algebra k R] [Monoid M]
+    [Monoid N] {f : M →* N} (hf : Function.Surjective f) :
+    Function.Surjective (mapDomainAlgHom k R f) := fun y ↦ by
+  obtain ⟨x, hx⟩ := mapDomain_surjective (R := R) hf y
+  exact ⟨x, by rw [mapDomainAlgHom_apply, hx]⟩
 
 /-- For any map `f`, an element lies in the image of `mapDomain f` exactly when its support lies
 in the range of `f`. -/
