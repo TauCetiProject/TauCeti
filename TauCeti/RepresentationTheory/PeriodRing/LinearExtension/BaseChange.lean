@@ -55,7 +55,7 @@ open scoped TensorProduct
 namespace Representation
 
 variable {F G R S V ι : Type*} (B E : Type*) [Field F] [CommRing B] [Algebra F B]
-  [CommRing R] [Algebra F R] [CommRing S] [Algebra F S] [Algebra R S] [IsScalarTower F R S]
+  [CommSemiring R] [Algebra F R] [Ring S] [Algebra F S] [Algebra R S] [IsScalarTower F R S]
   [AddCommGroup V] [Module F V] [Module R V] [IsScalarTower F R V]
   [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
