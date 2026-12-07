@@ -311,7 +311,8 @@ theorem p_nsmul_mk (x : 𝕎 p R) :
       QuotientAddGroup.mk (_root_.WittVector.verschiebung x) := by
   rw [← QuotientAddGroup.mk_nsmul, eq_comm, QuotientAddGroup.eq]
   refine AddSubgroup.mem_sup_left ⟨_root_.WittVector.verschiebung x, ?_⟩
-  rw [artinSchreierWitt_verschiebung, nsmul_eq_mul, mul_comm, neg_add_eq_sub]
+  rw [artinSchreierWitt_verschiebung, nsmul_eq_mul]
+  ring
 
 /-- Multiplication by `p ^ k` on `Q_n(R)` is induced by the `k`-th iterate of the
 Verschiebung. -/
