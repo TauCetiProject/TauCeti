@@ -77,11 +77,13 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
   have hlim : Tendsto f M (𝓝 ((x : E), A x)) := tendsto_comap
   let z : T.domain →ₗ[R] A.domain := Submodule.inclusion domRestrict_le.1
   let w : T.domain →ₗ[R] B.domain := Submodule.inclusion hBD
-  have hfst : Tendsto (fun s ↦ (z s : E)) M (𝓝 (x : E)) := hlim.fst_nhds
+  have hfst : Tendsto (fun s ↦ (s : E)) M (𝓝 (x : E)) := hlim.fst_nhds
   have hsnd : Tendsto (fun s ↦ A (z s)) M (𝓝 (A x)) :=
-    hlim.snd_nhds.congr fun s ↦ domRestrict_apply rfl
+    hlim.snd_nhds.congr fun s ↦ apply_comp_inclusion domRestrict_le s
+  have hnorm' (s : T.domain) : ‖B (w s)‖ = ‖A (z s)‖ := by
+    simpa only [z, w, Submodule.inclusion_apply] using hnorm s
   have hdist (s t : T.domain) : dist (B (w s)) (B (w t)) = dist (A (z s)) (A (z t)) := by
-    have h : ‖B (w (s - t))‖ = ‖A (z (s - t))‖ := hnorm (s - t)
+    have h : ‖B (w (s - t))‖ = ‖A (z (s - t))‖ := hnorm' (s - t)
     simpa only [dist_eq_norm, z.map_sub, w.map_sub, B.map_sub, A.map_sub] using h
   have hC : Cauchy (Filter.map (fun s ↦ B (w s)) M) := by
     apply cauchy_map_iff'.mpr
@@ -89,10 +91,12 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
     have h := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hsnd.cauchy_map)
     exact h.congr fun p ↦ (hdist p.1 p.2).symm
   obtain ⟨y, hy⟩ := cauchy_map_iff_exists_tendsto.mp hC
+  have hy' : Tendsto (fun s ↦ B ⟨s, hBD s.property⟩) M (𝓝 y) := by
+    simpa only [w, Submodule.inclusion_apply] using hy
   obtain ⟨hx, hvalue⟩ := B.mem_domain_of_isClosed_graph_of_tendsto hB
-    (fun s ↦ (w s).property) hfst hy
+    (fun s ↦ hBD s.property) hfst hy'
   have hnorm_lim : Tendsto (fun s ↦ ‖B (w s)‖) M (𝓝 ‖A x‖) :=
-    hsnd.norm.congr fun s ↦ (hnorm s).symm
+    hsnd.norm.congr fun s ↦ (hnorm' s).symm
   refine ⟨hx, ?_⟩
   rw [hvalue]
   exact tendsto_nhds_unique hy.norm hnorm_lim
@@ -139,14 +143,13 @@ theorem HasCore.exists_mem_domain_norm_eq {A : E →ₗ.[R] F} {B : E →ₗ.[R]
     (hnorm : ∀ (u : A.domain) (hu : (u : E) ∈ D),
       ‖B ⟨u, hBD hu⟩‖ = ‖A u‖) (x : A.domain) :
     ∃ hx : (x : E) ∈ B.domain, ‖B ⟨x, hx⟩‖ = ‖A x‖ := by
-  have hmem (u : (A.domRestrict D).domain) : (u : E) ∈ D := by
-    have hu : (u : E) ∈ D ∧ (u : E) ∈ A.domain := by
-      simpa only [domRestrict_domain, Submodule.mem_inf] using u.property
-    exact hu.1
+  have hmem : (A.domRestrict D).domain ≤ D := by
+    rw [domRestrict_domain]
+    exact inf_le_left
   exact A.exists_mem_domain_norm_eq_of_graph_subset_closure
-    (fun u hu ↦ hBD (hmem ⟨u, hu⟩))
+    (fun u hu ↦ hBD (hmem hu))
     (hD.graph_subset_of_isClosed isClosed_closure subset_closure) hB
-    (fun u ↦ hnorm ⟨u, domRestrict_le.1 u.property⟩ (hmem u)) x
+    (fun u ↦ hnorm ⟨u, domRestrict_le.1 u.property⟩ (hmem u.property)) x
 
 /-- A shared core with equal action norms identifies the original domains and norms of
 two closed maps with complete targets. The cores supply the two graph-density hypotheses. -/
@@ -160,13 +163,12 @@ theorem HasCore.domain_eq_and_norm_eq [CompleteSpace F] [ContinuousSMul R G]
   have hdomains : (A.domRestrict D).domain = (B.domRestrict D).domain := by
     simp only [domRestrict_domain, inf_eq_left.mpr hDA.le_domain,
       inf_eq_left.mpr hDB.le_domain]
-  have hmem (u : (A.domRestrict D).domain) : (u : E) ∈ D := by
-    have hu : (u : E) ∈ D ∧ (u : E) ∈ A.domain := by
-      simpa only [domRestrict_domain, Submodule.mem_inf] using u.property
-    exact hu.1
+  have hmem : (A.domRestrict D).domain ≤ D := by
+    rw [domRestrict_domain]
+    exact inf_le_left
   exact A.domain_eq_and_norm_eq_of_graph_subset_closure hdomains
     (hDA.graph_subset_of_isClosed isClosed_closure subset_closure)
     (hDB.graph_subset_of_isClosed isClosed_closure subset_closure) hA hB
-    (fun u ↦ hnorm ⟨u, hmem u⟩)
+    (fun u ↦ hnorm ⟨u, hmem u.property⟩)
 
 end LinearPMap

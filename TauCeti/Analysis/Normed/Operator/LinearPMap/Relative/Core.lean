@@ -123,20 +123,21 @@ theorem HasCore.transfer_of_isRelativelyBounded
   intro p hp
   obtain ⟨x, hx₁, hx₂⟩ := (T.domRestrict C).mem_graph_iff.1 hp
   obtain rfl : p = ((x : E), (T.domRestrict C) x) := Prod.ext hx₁.symm hx₂.symm
-  have hxC : (x : E) ∈ C ∧ (x : E) ∈ T.domain := by
-    simpa only [domRestrict_domain, Submodule.mem_inf] using x.property
-  let xA : A.domain := ⟨x, hCA hxC.1⟩
+  have hleC : (T.domRestrict C).domain ≤ C := by
+    rw [domRestrict_domain]
+    exact inf_le_left
+  let xA : A.domain := ⟨x, hCA (hleC x.property)⟩
   obtain ⟨z, hzD, hfst, hsnd⟩ := hD.exists_seq_tendsto xA
   have hTlim := hAT.tendsto_apply hfst hsnd
   have hxT : (T.domRestrict C) x = T ⟨xA, hAT.domain_le xA.property⟩ :=
-    domRestrict_apply rfl
+    domRestrict_le.2 rfl
   rw [hxT]
   refine mem_closure_of_tendsto (hfst.prodMk_nhds hTlim) (.of_forall fun n ↦ ?_)
   have hzT : (z n : E) ∈ (T.domRestrict D).domain := by
     rw [domRestrict_domain, Submodule.mem_inf]
     exact ⟨hzD n, hAT.domain_le (z n).property⟩
-  exact (T.domRestrict D).mem_graph_iff.2
-    ⟨⟨z n, hzT⟩, rfl, domRestrict_apply rfl⟩
+  exact ((T.domRestrict D).exists_apply_eq_iff_mem_graph).1
+    ⟨hzT, domRestrict_le.2 rfl⟩
 
 /-- **Cores survive relatively bounded perturbations.** If `V` is relatively bounded with respect
 to `A`, `S` is a core of `A` and `A + V` is closed, then `S` is a core of `A + V`. -/

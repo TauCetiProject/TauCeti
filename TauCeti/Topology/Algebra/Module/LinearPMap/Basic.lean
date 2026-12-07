@@ -50,7 +50,7 @@ theorem mem_domain_of_isClosed_graph_of_tendsto
     ∃ h : x ∈ A.domain, A ⟨x, h⟩ = y := by
   have h := hA.mem_of_tendsto (hlim.prodMk_nhds hAlim)
     (.of_forall fun i ↦ A.mem_graph ⟨u i, hu i⟩)
-  exact ⟨mem_domain_of_mem_graph h, ((image_iff _).2 h).symm⟩
+  exact (A.exists_apply_eq_iff_mem_graph).2 h
 
 end ClosedGraphLimits
 

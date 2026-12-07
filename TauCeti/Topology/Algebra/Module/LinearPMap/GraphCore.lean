@@ -92,7 +92,7 @@ theorem isClosed_iff_forall_tendsto [SequentialSpace (E × F)]
   choose u hu₁ hu₂ using fun n => A.mem_graph_iff.mp (hz n)
   obtain ⟨hp₁, hp₂⟩ := h u p.1 p.2 (by simpa only [hu₁] using hp.fst_nhds)
     (by simpa only [hu₂] using hp.snd_nhds)
-  exact A.mem_graph_iff.mpr ⟨⟨p.1, hp₁⟩, rfl, hp₂⟩
+  exact (A.exists_apply_eq_iff_mem_graph).1 ⟨hp₁, hp₂⟩
 
 variable [ContinuousAdd E] [ContinuousAdd F]
 variable [TopologicalSpace R] [ContinuousSMul R E] [ContinuousSMul R F]
@@ -124,10 +124,12 @@ theorem HasCore.exists_seq_tendsto [FrechetUrysohnSpace (E × F)]
       Tendsto (fun n ↦ A (z n)) atTop (𝓝 (A x)) := by
   obtain ⟨z, hfst, hsnd⟩ := A.exists_seq_tendsto_of_graph_subset_closure
     (hS.graph_subset_of_isClosed isClosed_closure subset_closure) x
-  have hmem (n : ℕ) : (z n : E) ∈ S ∧ (z n : E) ∈ A.domain := by
-    simpa only [domRestrict_domain, Submodule.mem_inf] using (z n).property
-  refine ⟨fun n ↦ ⟨z n, (hmem n).2⟩, fun n ↦ (hmem n).1, hfst, ?_⟩
-  exact hsnd.congr fun n ↦ domRestrict_apply rfl
+  have hmem : (A.domRestrict S).domain ≤ S := by
+    rw [domRestrict_domain]
+    exact inf_le_left
+  refine ⟨fun n ↦ ⟨z n, domRestrict_le.1 (z n).property⟩,
+    fun n ↦ hmem (z n).property, hfst, ?_⟩
+  exact hsnd.congr fun n ↦ domRestrict_le.2 rfl
 
 /-- A submodule `S` of the domain of a closed partial map `A` is a core for `A` if and only if the
 graph of `A` lies in the closure of the graph of the restriction of `A` to `S`. -/
