@@ -386,16 +386,6 @@ def IsContactForm.kerFlowEquiv (hα : α.IsContactForm) {t : ℝ} {p q : M}
   hα.isStableHamiltonian.kerFlowEquiv (characteristicVectorField_mextDerivₗ α ▸ ht)
     (characteristicVectorField_mextDerivₗ α ▸ hq)
 
-/-- The transport of `ξ` along the characteristic flow of the stable Hamiltonian structure
-`(α, dα)` of a contact form is the transport along its Reeb flow. -/
-theorem IsContactForm.isStableHamiltonian_kerFlowEquiv (hα : α.IsContactForm) {t : ℝ} {p q : M}
-    (ht : (t, p) ∈ flowDomain (α.characteristicVectorField (mextDerivₗ I 1 α)))
-    (hq : flowOf (α.characteristicVectorField (mextDerivₗ I 1 α)) t p = q) :
-    hα.isStableHamiltonian.kerFlowEquiv ht hq =
-      hα.kerFlowEquiv (characteristicVectorField_mextDerivₗ α ▸ ht)
-        (characteristicVectorField_mextDerivₗ α ▸ hq) := by
-  rw [IsContactForm.kerFlowEquiv]
-
 @[simp]
 theorem IsContactForm.toLinearMap_kerFlowEquiv (hα : α.IsContactForm) {t : ℝ} {p q : M}
     (ht : (t, p) ∈ flowDomain α.reebVectorField) (hq : flowOf α.reebVectorField t p = q) :
@@ -438,16 +428,6 @@ def IsContactForm.linearizedReebReturn (hα : α.IsContactForm) {T : ℝ} {p : M
     Module.End ℝ (α.kerDistribution p) :=
   hα.isStableHamiltonian.linearizedReturn (characteristicVectorField_mextDerivₗ α ▸ hT)
     (characteristicVectorField_mextDerivₗ α ▸ hp)
-
-/-- The linearized return map of the stable Hamiltonian structure `(α, dα)` of a contact form is
-its linearized Reeb return map. -/
-theorem IsContactForm.isStableHamiltonian_linearizedReturn (hα : α.IsContactForm) {T : ℝ} {p : M}
-    (hT : (T, p) ∈ flowDomain (α.characteristicVectorField (mextDerivₗ I 1 α)))
-    (hp : flowOf (α.characteristicVectorField (mextDerivₗ I 1 α)) T p = p) :
-    hα.isStableHamiltonian.linearizedReturn hT hp =
-      hα.linearizedReebReturn (characteristicVectorField_mextDerivₗ α ▸ hT)
-        (characteristicVectorField_mextDerivₗ α ▸ hp) := by
-  rw [IsContactForm.linearizedReebReturn]
 
 /-- The linearized Reeb return map packaged as a linear equivalence of `ξ_p`. -/
 def IsContactForm.linearizedReebReturnEquiv (hα : α.IsContactForm) {T : ℝ} {p : M}
