@@ -37,7 +37,7 @@ that of `R ⧸ J` is `𝔽₂ × 𝔽₂`.
 
 ## Main results
 
-* `TauCeti.TwistedPreTilt.bijective_map_quotientMk`: coordinatewise reduction modulo `J` is
+* `TauCeti.TwistedPreTilt.map_quotientMk_bijective`: coordinatewise reduction modulo `J` is
   bijective.
 * `TauCeti.TwistedPreTilt.coeff_quotientEquiv`: the isomorphism reduces every coordinate.
 
@@ -77,7 +77,7 @@ local notation "T'" =>
 /-- **Reduction invariance.** If `R` is complete for `I ⊔ J` and `R ⧸ J` is complete for the
 image of `I`, reducing every coordinate modulo `J` is a bijection from the twisted pretilt of `R`
 to that of `R ⧸ J`. -/
-theorem bijective_map_quotientMk [IsAdicComplete (I ⊔ J) R] :
+theorem map_quotientMk_bijective [IsAdicComplete (I ⊔ J) R] :
     Function.Bijective
       (map (P := Q.map (Ideal.Quotient.mk J)) (Ideal.Quotient.mk J) Ideal.le_comap_map :
         T → T') := by
@@ -109,7 +109,7 @@ variable (J) in
 for the image of `I`, coordinatewise reduction modulo `J` is a ring isomorphism from the twisted
 pretilt of `R` for `Q` to that of `R ⧸ J` for the image of `Q`. -/
 noncomputable def quotientEquiv [IsAdicComplete (I ⊔ J) R] : T ≃+* T' :=
-  RingEquiv.ofBijective _ bijective_map_quotientMk
+  RingEquiv.ofBijective _ map_quotientMk_bijective
 
 /-- The reduction isomorphism reduces every coordinate modulo `J`. -/
 @[simp]
