@@ -16,7 +16,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
-# Non-integrability of `cos t / t` at infinity
+# Non-integrability of `cos t / t` and `sin² t / t` at infinity
 
 The function `t ↦ cos t / t` has a convergent improper integral on `(a, ∞)` for `a > 0`, but it is
 not Lebesgue integrable there. Translating by `π / 2` exchanges `|cos|` and `|sin|` up to a bounded
@@ -25,11 +25,16 @@ factor, and `1 ≤ |cos t| + |sin t|`, so integrability would contradict that of
 that are not integrable at infinity: the derivative `cos t / t - sin t / t²` of `sinc` differs from
 `cos t / t` by an integrable function.
 
+The same translation exchanges `sin² t` and `cos² t`, whose sum is `1`, so `sin² t / t` is not
+integrable at infinity either. Since `sin² t / t = t sinc² t` for `t ≠ 0`, this is the divergence
+of `∫ |ξ| sinc² ξ dξ`, which keeps the indicator of an interval out of `H^{1/2}(ℝ)`.
+
 ## Main results
 
 * `TauCeti.not_integrableOn_Ioi_cos_div`: `cos t / t` is not integrable on `(a, ∞)`.
 * `TauCeti.not_integrableOn_Ioi_deriv_sinc`: the derivative of `sinc` is not integrable on
   `(a, ∞)`.
+* `TauCeti.not_integrableOn_Ioi_sin_sq_div`: `sin² t / t` is not integrable on `(a, ∞)`.
 -/
 
 public section
@@ -106,5 +111,44 @@ theorem not_integrableOn_Ioi_deriv_sinc {a : ℝ} (ha : 0 < a) :
   refine not_integrableOn_Ioi_cos_div ha ((hd.add hsq).congr_fun (fun t _ => ?_)
     measurableSet_Ioi)
   simp
+
+/-- `sin² t / t` is not integrable on `(a, ∞)` for `a > 0`. -/
+theorem not_integrableOn_Ioi_sin_sq_div {a : ℝ} (ha : 0 < a) :
+    ¬ IntegrableOn (fun t : ℝ => Real.sin t ^ 2 / t) (Ioi a) := by
+  intro hsin
+  have hpi := Real.pi_pos
+  -- The translate by `π / 2` is `cos² t / (t + π / 2)`.
+  have hshift : IntegrableOn (fun t : ℝ => Real.cos t ^ 2 / (t + π / 2)) (Ioi a) := by
+    have hind := ((integrable_indicator_iff measurableSet_Ioi).2 hsin).comp_add_right (π / 2)
+    refine hind.integrableOn.congr_fun (fun t ht => ?_) measurableSet_Ioi
+    have hmem : t + π / 2 ∈ Ioi a := by
+      simp only [Set.mem_Ioi] at ht ⊢
+      linarith
+    simp [Set.indicator_of_mem hmem, Real.sin_add_pi_div_two]
+  -- `t⁻¹ ≤ C (sin² t / t + cos² t / (t + π / 2))` with `C = 1 + π / (2 a)`, since
+  -- `sin² t + cos² t = 1` and `t + π / 2 ≤ C t`.
+  refine not_integrableOn_Ioi_inv (a := a) ?_
+  refine Integrable.mono' ((hsin.add hshift).const_mul (1 + π / (2 * a))) ?_ ?_
+  · refine ContinuousOn.aestronglyMeasurable (fun t ht => ?_) measurableSet_Ioi
+    exact (continuousAt_inv₀ (ha.trans ht).ne').continuousWithinAt
+  · refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun t ht => ?_)
+    have ht1 : a < t := ht
+    have ht0 : 0 < t := ha.trans ht1
+    have htp : 0 < t + π / 2 := by positivity
+    have hC : t + π / 2 ≤ (1 + π / (2 * a)) * t := by
+      have : π / 2 ≤ π / (2 * a) * t := by
+        rw [div_mul_eq_mul_div, div_le_div_iff₀ two_pos (by positivity)]
+        nlinarith
+      linarith
+    have hsc : Real.sin t ^ 2 / (t + π / 2) ≤ Real.sin t ^ 2 / t :=
+      div_le_div_of_nonneg_left (sq_nonneg _) ht0 (by linarith)
+    rw [Real.norm_eq_abs, abs_inv, abs_of_pos ht0, Pi.add_apply]
+    calc t⁻¹ ≤ (1 + π / (2 * a)) / (t + π / 2) := by
+          rw [inv_eq_one_div, div_le_div_iff₀ ht0 htp]
+          linarith
+      _ = (1 + π / (2 * a)) * (Real.sin t ^ 2 / (t + π / 2) + Real.cos t ^ 2 / (t + π / 2)) := by
+          rw [← add_div, Real.sin_sq_add_cos_sq, mul_one_div]
+      _ ≤ (1 + π / (2 * a)) * (Real.sin t ^ 2 / t + Real.cos t ^ 2 / (t + π / 2)) := by
+          gcongr
 
 end TauCeti
