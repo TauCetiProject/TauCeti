@@ -85,7 +85,8 @@ rank.
   with vanishing positive-degree homology has vanishing positive-degree homology.
 * `TopCat.free_singularHomology_tensor`, `TopCat.rank_singularHomology_tensor` and
   `TopCat.finrank_singularHomology_tensor`: the homology of a product of spaces with free homology,
-  over any commutative ring.
+  over any commutative ring; `TopCat.free_singularHomology_tensor_unit` is the freeness with
+  coefficients in the ring itself.
 
 ## References
 
@@ -435,5 +436,24 @@ theorem finrank_singularHomology_tensor [Nontrivial k] (n : ℕ) :
     (GradedObject.Monoidal.finrank_tensorObj _ _ n)
 
 end Free
+
+section FreeUnit
+
+variable {k : Type w} [CommRing k] (X Y : TopCat.{w})
+  [∀ p, Module.Free k (((singularHomologyFunctor (ModuleCat.{w} k) p).obj
+    (ModuleCat.of k k)).obj X)]
+  [∀ q, Module.Free k (((singularHomologyFunctor (ModuleCat.{w} k) q).obj
+    (ModuleCat.of k k)).obj Y)]
+
+/-- With coefficients in the ring itself, the singular homology of a product of spaces with free
+homology is free: this is `TopCat.free_singularHomology_tensor` read through the unitor
+`k ⊗ k ≅ k`. -/
+instance free_singularHomology_tensor_unit (n : ℕ) :
+    Module.Free k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).obj
+      (X ⊗ Y)) :=
+  .of_equiv (((singularHomologyFunctor (ModuleCat.{w} k) n).mapIso
+    (λ_ (ModuleCat.of k k))).app (X ⊗ Y)).toLinearEquiv
+
+end FreeUnit
 
 end TopCat

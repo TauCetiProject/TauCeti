@@ -42,6 +42,12 @@ which differ in `Hₙ(M × M; ℤ)`
 (`TauCeti.HomologicalOrientation.prodComm_notMem_homologicallyTrivialStabilizer`). The case
 `S² × S²` is in `TauCeti.Geometry.Diffeomorphism.Sphere.HomologyAction`.
 
+The kernel depends on the coefficients only up to isomorphism
+(`TauCeti.SmoothForm.homologicallyTrivialStabilizer_congr`). When `Hₘ(M; ℤ)` is torsion-free, or
+more generally flat, it is also the kernel of the action on real homology
+(`TauCeti.SmoothForm.homologicallyTrivialStabilizer_eq_of_flat`), which is how cohomological
+computations over `ℝ`, such as those with de Rham classes, determine `G₀`.
+
 ## Main definitions
 
 * `TauCeti.SmoothForm.homologicallyTrivialStabilizer σ R m`: the diffeomorphisms preserving `σ`
@@ -59,6 +65,10 @@ which differ in `Hₙ(M × M; ℤ)`
 * `TauCeti.SmoothForm.prodComm_notMem_homologicallyTrivialStabilizer`,
   `TauCeti.HomologicalOrientation.prodComm_notMem_homologicallyTrivialStabilizer`: the factor swap
   acts nontrivially on homology.
+* `TauCeti.SmoothForm.homologicallyTrivialStabilizer_congr`,
+  `TauCeti.SmoothForm.homologicallyTrivialStabilizer_eq_of_flat`: the homologically trivial
+  stabilizer is unchanged by an isomorphism of coefficients, and by a faithful flat change of rings
+  when the homology is flat.
 
 ## References
 
@@ -175,6 +185,34 @@ instance normal_homologicallyTrivialStabilizer_subgroupOf :
     ((σ.homologicallyTrivialStabilizer R m).subgroupOf (diffeomorphStabilizer σ)).Normal := by
   rw [homologicallyTrivialStabilizer, Subgroup.inf_subgroupOf_left]
   exact Subgroup.normal_subgroupOf
+
+/-- **The homologically trivial stabilizer depends on the coefficients only up to isomorphism.**
+For isomorphic coefficient modules `R ≅ R'`, the diffeomorphisms preserving `σ` and acting
+trivially on `Hₘ(M; R)` are those acting trivially on `Hₘ(M; R')`. -/
+theorem homologicallyTrivialStabilizer_congr {R' : ModuleCat.{u} k} (e : R ≅ R') :
+    σ.homologicallyTrivialStabilizer R m = σ.homologicallyTrivialStabilizer R' m := by
+  ext φ
+  simp only [mem_homologicallyTrivialStabilizer]
+  rw [← map_one (Homeomorph.singularHomologyAction R m),
+    ← map_one (Homeomorph.singularHomologyAction R' m),
+    Homeomorph.singularHomologyAction_eq_iff_of_iso e]
+
+/-- **Integral and real homologically trivial stabilizers agree without torsion.** Let `S` be a
+flat `R`-algebra with `R → S` injective, such as `ℝ` over `ℤ`. If `Hₘ(M; R)` is a flat
+`R`-module, for instance a free one, a diffeomorphism preserving `σ` acts trivially on `Hₘ(M; S)`
+exactly when it acts trivially on `Hₘ(M; R)`. -/
+theorem homologicallyTrivialStabilizer_eq_of_flat {R S : Type u} [CommRing R] [CommRing S]
+    [Algebra R S] [Module.Flat R S] [FaithfulSMul R S]
+    [Module.Flat R
+      (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
+        (ModuleCat.of R R)).obj (TopCat.of M))] :
+    σ.homologicallyTrivialStabilizer (ModuleCat.of S S) m =
+      σ.homologicallyTrivialStabilizer (ModuleCat.of R R) m := by
+  ext φ
+  simp only [mem_homologicallyTrivialStabilizer]
+  rw [← map_one (Homeomorph.singularHomologyAction (ModuleCat.of S S) m),
+    ← map_one (Homeomorph.singularHomologyAction (ModuleCat.of R R) m),
+    Homeomorph.singularHomologyAction_eq_iff_of_flat (R := R)]
 
 /-- **The factor swap acts nontrivially on homology.** If the manifold `M` is nonempty and has
 nontrivial homology `Hₘ(M; R)` in a positive degree `m`, then for every smooth form `σ` on

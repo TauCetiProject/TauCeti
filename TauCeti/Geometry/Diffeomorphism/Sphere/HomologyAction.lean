@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Instances.Sphere
+public import TauCeti.AlgebraicTopology.Singular.Kunneth.Basic
+public import TauCeti.AlgebraicTopology.Singular.Sphere
 public import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 public import TauCeti.Geometry.Diffeomorphism.HomologyAction
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
+public import TauCeti.Topology.Compactification.OnePoint.Sphere
 
 /-!
 # The factor swap of `S² × S²` on integral homology
@@ -22,8 +25,21 @@ stabilizer `TauCeti.SmoothForm.homologicallyTrivialStabilizer σ (ModuleCat.of �
 `S² ⊆ ℝ³` and for the product `OnePoint ℂ × OnePoint ℂ` of two Riemann spheres, oriented by their
 complex structures.
 
+The integral homology of `S² × S²` is free, by the Künneth theorem
+(`TauCeti.free_singularHomology_onePoint_prod`). So nothing is lost in passing to real
+coefficients: for every smooth form `σ` on `S² × S²`, a diffeomorphism preserving `σ` acts
+trivially on `Hₘ(S² × S²; ℤ)` exactly when it acts trivially on `Hₘ(S² × S²; ℝ)`, or on
+`Hₘ(S² × S²; S)` for any flat `ℤ`-algebra `S` into which `ℤ` embeds
+(`TauCeti.SmoothForm.homologicallyTrivialStabilizer_onePoint_prod_eq_of_flat`). This identifies
+`G₀` with the kernel of the action on real homology, where it can be computed with de Rham
+cohomology.
+
 ## Main results
 
+* `TauCeti.free_singularHomology_onePoint_prod`: the integral homology of the product of two
+  Riemann spheres is free.
+* `TauCeti.SmoothForm.homologicallyTrivialStabilizer_onePoint_prod_eq_of_flat`: on `S² × S²`, the
+  homologically trivial stabilizer for integral homology is the one for real homology.
 * `TauCeti.SmoothForm.prodComm_sphere_notMem_homologicallyTrivialStabilizer`: the factor swap of
   `S² × S²` acts nontrivially on `H₂(S² × S²; ℤ)`.
 * `TauCeti.SmoothForm.prodComm_onePoint_notMem_homologicallyTrivialStabilizer`: the same for the
@@ -39,6 +55,22 @@ public section
 
 open scoped Manifold ContDiff TauCeti.ComplexManifold
 
+namespace TauCeti
+
+open AlgebraicTopology CategoryTheory MonoidalCategory
+
+/-- **The integral homology of `S² × S²` is free**, in every degree. The product
+`OnePoint ℂ × OnePoint ℂ` of two Riemann spheres is homeomorphic, by stereographic projection, to
+the product of two standard `2`-spheres, whose homology is free by the Künneth theorem. -/
+instance free_singularHomology_onePoint_prod (m : ℕ) :
+    Module.Free ℤ (((singularHomologyFunctor (ModuleCat.{0} ℤ) m).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of (OnePoint ℂ × OnePoint ℂ))) :=
+  .of_equiv (((singularHomologyFunctor (ModuleCat.{0} ℤ) m).obj (ModuleCat.of ℤ ℤ)).mapIso
+    (TopCat.isoOfHomeo (X := TopCat.of (OnePoint ℂ × OnePoint ℂ))
+      (Y := TopCat.sphere.{0} 2 ⊗ TopCat.sphere.{0} 2)
+      (onePointHomeomorphTopCatSphere.prodCongr onePointHomeomorphTopCatSphere))).toLinearEquiv.symm
+
+end TauCeti
 
 namespace TauCeti.SmoothForm
 
@@ -70,5 +102,18 @@ theorem prodComm_onePoint_notMem_homologicallyTrivialStabilizer
       σ.homologicallyTrivialStabilizer (ModuleCat.of ℤ (ULift.{0} ℤ)) 2 :=
   (complexHomologicalOrientation (OnePoint ℂ)).prodComm_notMem_homologicallyTrivialStabilizer
     Complex.finrank_real_complex two_ne_zero σ
+
+/-- **On `S² × S²`, `G₀` is the kernel of the action on real homology.** For every smooth form `σ`
+on the product `OnePoint ℂ × OnePoint ℂ` of two Riemann spheres, such as an equal-area split
+symplectic form, and every degree `m`, the diffeomorphisms preserving `σ` and acting trivially on
+`Hₘ(S² × S²; ℤ)` are those acting trivially on `Hₘ(S² × S²; S)`, for every flat `ℤ`-algebra `S`
+into which `ℤ` embeds, such as `ℚ` or `ℝ`: the integral homology of `S² × S²` is free. -/
+theorem homologicallyTrivialStabilizer_onePoint_prod_eq_of_flat (S : Type) [CommRing S]
+    [Module.Flat ℤ S] [FaithfulSMul ℤ S]
+    (σ : SmoothForm (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) F j) (m : ℕ) :
+    σ.homologicallyTrivialStabilizer (ModuleCat.of ℤ (ULift.{0} ℤ)) m =
+      σ.homologicallyTrivialStabilizer (ModuleCat.of S S) m :=
+  (homologicallyTrivialStabilizer_congr ULift.moduleEquiv.toModuleIso).trans
+    (homologicallyTrivialStabilizer_eq_of_flat (R := ℤ) (S := S)).symm
 
 end TauCeti.SmoothForm

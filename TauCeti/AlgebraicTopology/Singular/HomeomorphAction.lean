@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
+public import TauCeti.AlgebraicTopology.Singular.Coefficients.BaseChange
 public import TauCeti.AlgebraicTopology.Singular.Contractible
 
 /-!
@@ -31,6 +32,13 @@ sends `A` to `a`, while it sends `B` to zero, since `pr₁ ∘ i₂` is constant
 point, whose homology vanishes in positive degrees. For `X = S²` and `m = 2`, `A` and `B` are the
 classes of the two rulings of `S² × S²`, which the swap exchanges.
 
+Whether two homeomorphisms act in the same way depends on the coefficients only up to
+isomorphism (`Homeomorph.singularHomologyAction_eq_iff_of_iso`). Across a change of rings it is
+also invariant when nothing is lost: for a flat `R`-algebra `S` with `R → S` injective, two
+homeomorphisms act in the same way on `Hₘ(X; S)` exactly when they do on `Hₘ(X; R)`, provided
+`Hₘ(X; R)` is flat (`Homeomorph.singularHomologyAction_eq_iff_of_flat`). So a homeomorphism acts
+trivially on integral homology without torsion exactly when it acts trivially on real homology.
+
 ## Main definitions
 
 * `Homeomorph.singularHomologyAction R m`: the action `φ ↦ φ_*` of `X ≃ₜ X` on `Hₘ(X; R)`.
@@ -42,6 +50,10 @@ classes of the two rulings of `S² × S²`, which the swap exchanges.
   act trivially.
 * `Homeomorph.singularHomologyAction_prodComm_ne_one`: the factor swap of `X × X` acts nontrivially
   in every positive degree in which `X` has nontrivial homology.
+* `Homeomorph.singularHomologyAction_eq_iff_of_iso`: the comparison of two actions is invariant
+  under an isomorphism of coefficients.
+* `Homeomorph.singularHomologyAction_eq_iff_of_flat`: it is invariant under a faithful flat change
+  of rings when the homology is flat.
 
 ## References
 
@@ -139,5 +151,53 @@ theorem singularHomologyAction_prodComm_ne_one [Nonempty X] (hm : m ≠ 0)
     ← CategoryTheory.Functor.map_comp, hp₁, hp₂, CategoryTheory.Functor.map_id,
     TauCeti.singularHomologyFunctor_map_const_eq_zero R x₀ hm] at this
   simpa using this
+
+variable {R m} in
+/-- Two homeomorphisms act in the same way on `Hₘ(X; R)` exactly when they induce the same map on
+`Hₘ(X; R)`. -/
+theorem singularHomologyAction_eq_singularHomologyAction_iff (φ ψ : X ≃ₜ X) :
+    singularHomologyAction R m φ = singularHomologyAction R m ψ ↔
+      ((singularHomologyFunctor (ModuleCat.{u} k) m).obj R).map (TopCat.ofHom φ.toContinuousMap) =
+        ((singularHomologyFunctor (ModuleCat.{u} k) m).obj R).map
+          (TopCat.ofHom ψ.toContinuousMap) :=
+  ⟨fun h ↦ ModuleCat.hom_ext (LinearMap.ext fun x ↦ by simpa using congr($h x)),
+    fun h ↦ LinearEquiv.ext fun x ↦ by simp [h]⟩
+
+variable {R m} in
+/-- **The action depends on the coefficients only up to isomorphism.** For isomorphic coefficient
+modules `R ≅ R'`, two homeomorphisms act in the same way on `Hₘ(X; R)` exactly when they act in the
+same way on `Hₘ(X; R')`. -/
+theorem singularHomologyAction_eq_iff_of_iso {R' : ModuleCat.{u} k} (e : R ≅ R') (φ ψ : X ≃ₜ X) :
+    singularHomologyAction R m φ = singularHomologyAction R m ψ ↔
+      singularHomologyAction R' m φ = singularHomologyAction R' m ψ := by
+  -- The maps induced on `Hₘ(-; R')` are those on `Hₘ(-; R)` conjugated by the isomorphism
+  -- `Hₘ(-; R) ≅ Hₘ(-; R')` induced by `e`.
+  rw [singularHomologyAction_eq_singularHomologyAction_iff,
+    singularHomologyAction_eq_singularHomologyAction_iff,
+    ← NatIso.naturality_1 ((singularHomologyFunctor (ModuleCat.{u} k) m).mapIso e),
+    ← NatIso.naturality_1 ((singularHomologyFunctor (ModuleCat.{u} k) m).mapIso e), cancel_epi,
+    cancel_mono]
+
+end Homeomorph
+
+namespace Homeomorph
+
+variable {X : Type u} [TopologicalSpace X] {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+  [Module.Flat R S] [FaithfulSMul R S] (m : ℕ)
+
+/-- **Torsion-free homology sees the action after a faithful flat change of rings.** Let `S` be a
+flat `R`-algebra with `R → S` injective, such as `ℝ` over `ℤ`, and suppose `Hₘ(X; R)` is a flat
+`R`-module, for instance a free one. Then two homeomorphisms act in the same way on `Hₘ(X; S)`
+exactly when they act in the same way on `Hₘ(X; R)`. -/
+theorem singularHomologyAction_eq_iff_of_flat
+    [Module.Flat R
+      (((singularHomologyFunctor (ModuleCat.{u} R) m).obj (ModuleCat.of R R)).obj (TopCat.of X))]
+    (φ ψ : X ≃ₜ X) :
+    singularHomologyAction (ModuleCat.of S S) m φ = singularHomologyAction (ModuleCat.of S S) m ψ ↔
+      singularHomologyAction (ModuleCat.of R R) m φ =
+        singularHomologyAction (ModuleCat.of R R) m ψ := by
+  rw [singularHomologyAction_eq_singularHomologyAction_iff,
+    singularHomologyAction_eq_singularHomologyAction_iff]
+  exact TopCat.singularHomologyMap_eq_iff_of_flat _ _ m
 
 end Homeomorph

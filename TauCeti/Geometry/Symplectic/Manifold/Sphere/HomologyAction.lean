@@ -7,12 +7,13 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Sphere.SelfProduct
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
-public import TauCeti.Geometry.Diffeomorphism.HomologyAction
+public import TauCeti.Geometry.Diffeomorphism.Sphere.HomologyAction
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.RiemannSphere
 public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Equiv
 public import TauCeti.Geometry.Symplectic.Manifold.Prod.Stabilizer
 public import TauCeti.Topology.Compactification.OnePoint.Sphere
+import Mathlib.RingTheory.Flat.TorsionFree
 
 /-!
 # Equal-area symplectomorphisms of `S² × S²` act on homology by the identity or the swap
@@ -43,9 +44,15 @@ The identity component of the symplectomorphism group acts trivially on homology
 since `H₂(S²; ℝ)` is nontrivial
 (`Diffeomorph.singularHomologyAction_toHomeomorphHom_prodComm_ne_one`).
 
-Everything here is stated with real coefficients. Gromov's group `G₀` is the kernel of the action
-on integral homology `H₂(S² × S²; ℤ)`; identifying it with the real kernel needs the comparison of
-the integral and real homology of `S² × S²`, which is not done here.
+Gromov's group `G₀` is the kernel of the action on integral homology `H₂(S² × S²; ℤ)`. Since the
+integral homology of `S² × S²` is free, two diffeomorphisms act in the same way on it exactly when
+they act in the same way on real homology
+(`TauCeti.SmoothForm.homologicallyTrivialStabilizer_onePoint_prod_eq_of_flat`). So the real
+computation gives the same conclusions on `H₂(S² × S²; ℤ)`: equal-area symplectomorphisms act on it
+as the identity or as the swap
+(`TauCeti.SmoothTwoForm.singularHomologyAction_int_eq_one_or_eq_prodComm_onePoint`), and `G₀` has
+index two in the symplectomorphism group
+(`TauCeti.SmoothTwoForm.relIndex_homologicallyTrivialStabilizer_int_prod_self_onePoint`).
 
 ## Main results
 
@@ -60,6 +67,11 @@ the integral and real homology of `S² × S²`, which is not done here.
 * `TauCeti.SmoothTwoForm.relIndex_homologicallyTrivialStabilizer_prod_self_onePoint`: the
   symplectomorphisms acting trivially on `H₂(S² × S²; ℝ)` have index two in the symplectomorphism
   group.
+* `TauCeti.SmoothTwoForm.singularHomologyAction_int_eq_one_or_eq_prodComm_onePoint`: a
+  symplectomorphism of `σ ⊕ σ` acts on `H₂(S² × S²; ℤ)` as the identity or as the swap.
+* `TauCeti.SmoothTwoForm.relIndex_homologicallyTrivialStabilizer_int_prod_self_onePoint`: Gromov's
+  group `G₀`, of the symplectomorphisms acting trivially on `H₂(S² × S²; ℤ)`, has index two in the
+  symplectomorphism group.
 
 ## References
 
@@ -376,6 +388,53 @@ theorem relIndex_homologicallyTrivialStabilizer_prod_self_onePoint
     simp [hτ]
   · rw [show A φ = A τ from h.trans hAτ.symm, hττ]
     simp [hτ]
+
+/-- **Equal-area symplectomorphisms of `S² × S²` act on `H₂(S² × S²; ℤ)` as the identity or the
+swap.** Let `σ` be a two-form of nonzero total area on the Riemann sphere `S²`, such as `a • ω_FS`
+for `a ≠ 0`. A diffeomorphism of `S² × S²` preserving the split form `σ ⊕ σ = pr₁^*σ + pr₂^*σ`
+acts on integral homology `H₂(S² × S²; ℤ)` either as the identity or as the factor swap
+`(x, y) ↦ (y, x)`. -/
+theorem singularHomologyAction_int_eq_one_or_eq_prodComm_onePoint
+    {σ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ)}
+    (hσ : integralTopForm ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+      (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))) σ.val ≠ 0)
+    {φ : (OnePoint ℂ × OnePoint ℂ) ≃ₘ⟮𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)⟯
+      (OnePoint ℂ × OnePoint ℂ)}
+    (hφ : φ ∈ SmoothForm.diffeomorphStabilizer (σ.prod σ)) :
+    Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2
+        (Diffeomorph.toHomeomorphHom φ) = 1 ∨
+      Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2
+          (Diffeomorph.toHomeomorphHom φ) =
+        Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2
+          (Diffeomorph.toHomeomorphHom
+            (Diffeomorph.prodComm 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint ℂ) (OnePoint ℂ) ∞)) := by
+  -- Comparing two actions on `H₂(S² × S²; ℤ)` is the same as comparing them on real homology,
+  -- since the integral homology is free.
+  have hcomp (ψ₁ ψ₂ : (OnePoint ℂ × OnePoint ℂ) ≃ₜ (OnePoint ℂ × OnePoint ℂ)) :
+      Homeomorph.singularHomologyAction (ModuleCat.of ℝ ℝ) 2 ψ₁ =
+          Homeomorph.singularHomologyAction (ModuleCat.of ℝ ℝ) 2 ψ₂ →
+        Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2 ψ₁ =
+          Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2 ψ₂ := fun h ↦
+    (Homeomorph.singularHomologyAction_eq_iff_of_iso ULift.moduleEquiv.toModuleIso ψ₁ ψ₂).2
+      ((Homeomorph.singularHomologyAction_eq_iff_of_flat (R := ℤ) 2 ψ₁ ψ₂).1 h)
+  rcases singularHomologyAction_eq_one_or_eq_prodComm_onePoint hσ hφ with h | h
+  · left
+    rw [← map_one (Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)]
+    exact hcomp _ _ (h.trans (map_one _).symm)
+  · exact .inr (hcomp _ _ h)
+
+/-- **Gromov's group `G₀` has index two.** Let `σ` be a two-form of nonzero total area on the
+Riemann sphere `S²`. Among the diffeomorphisms of `S² × S²` preserving the split form `σ ⊕ σ`,
+those acting trivially on `H₂(S² × S²; ℤ)` form a subgroup of index two, whose other coset contains
+the factor swap. -/
+theorem relIndex_homologicallyTrivialStabilizer_int_prod_self_onePoint
+    {σ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ)}
+    (hσ : integralTopForm ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+      (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))) σ.val ≠ 0) :
+    ((σ.prod σ).homologicallyTrivialStabilizer (ModuleCat.of ℤ (ULift.{0} ℤ)) 2).relIndex
+      (SmoothForm.diffeomorphStabilizer (σ.prod σ)) = 2 := by
+  rw [SmoothForm.homologicallyTrivialStabilizer_onePoint_prod_eq_of_flat ℝ]
+  exact relIndex_homologicallyTrivialStabilizer_prod_self_onePoint hσ
 
 end SmoothTwoForm
 
