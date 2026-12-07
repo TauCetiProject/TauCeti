@@ -64,6 +64,14 @@ lemma opOp_comp_affineSpaceFunctor_obj (ι : Type v) (A : CommAlgCat.{w} k) :
     (opOp (CommAlgCat.{w} k) ⋙ affineSpaceFunctor.{u, v, w} k ι).obj A = (ι → A) :=
   rfl
 
+/-- On morphisms, `opOp (CommAlgCat k) ⋙ affineSpaceFunctor k ι` acts by postcomposition with
+`φ.hom`. -/
+@[simp]
+lemma opOp_comp_affineSpaceFunctor_map_apply {ι : Type v} {A B : CommAlgCat.{w} k}
+    (φ : A ⟶ B) (g : ι → A) :
+    (opOp (CommAlgCat.{w} k) ⋙ affineSpaceFunctor.{u, v, w} k ι).map φ g = φ.hom ∘ g :=
+  rfl
+
 /-- The unimodular subfunctor of affine space: tuples whose entries generate the unit ideal. -/
 def unimodular (ι : Type v) :
     Subfunctor (opOp (CommAlgCat.{w} k) ⋙ affineSpaceFunctor.{u, v, w} k ι) where
