@@ -94,19 +94,6 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   (hPP : ∀ y a, P y (P y a) = P y a)
 include hP hPP
 
-omit [FiniteDimensional ℝ E] [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
-/-- For a field of projections and `a` in the image of `P`, `(∇_u P)(∇_v P) a` lies in the image
-of `P` again: `∇_v P` maps the image into the kernel, and `∇_u P` maps the kernel into the
-image. -/
-private theorem apply_hom_apply_hom_apply_of_apply_eq_self (x : M) (u v : TangentSpace I x)
-    {a : V x} (ha : P x a = a) :
-    P x (cov.hom cov P x u (cov.hom cov P x v a)) = cov.hom cov P x u (cov.hom cov P x v a) := by
-  have hPd := hP.mdifferentiable (by simp) x
-  refine cov.apply_hom_apply_eq_self_of_apply_eq_zero hPP hPd u ?_
-  have h := cov.hom_apply_apply_eq_sub hPP hPd v a
-  rw [ha] at h
-  rw [← sub_eq_self, ← h]
-
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- The Gauss equation for the curvature operator on smooth fields and a smooth section of the
 image of `P`. -/
@@ -117,13 +104,13 @@ private theorem curvatureOperator_projected_of_apply_eq_self {X Y : Π x : M, Ta
       P x (cov.curvatureOperator X Y σ x) +
         (cov.hom cov P x (X x) (cov.hom cov P x (Y x) (σ x)) -
           cov.hom cov P x (Y x) (cov.hom cov P x (X x) (σ x))) := by
+  have hPx := hP.mdifferentiable (by simp) x
   rw [curvatureOperator_apply, curvatureOperator_apply,
     cov.projected_apply_projected_apply_of_apply_eq_self hP hPP hσ hPσ hY,
     cov.projected_apply_projected_apply_of_apply_eq_self hP hPP hσ hPσ hX,
-    cov.projected_apply_of_apply_eq_self hPσ (hP.mdifferentiable (by simp) x)
-      (hσ.mdifferentiable (by simp) x),
-    map_add, map_add, apply_hom_apply_hom_apply_of_apply_eq_self cov hP hPP x _ _ (hPσ x),
-    apply_hom_apply_hom_apply_of_apply_eq_self cov hP hPP x _ _ (hPσ x)]
+    cov.projected_apply_of_apply_eq_self hPσ hPx (hσ.mdifferentiable (by simp) x),
+    map_add, map_add, cov.apply_hom_apply_hom_apply_of_apply_eq_self hPP hPx _ _ (hPσ x),
+    cov.apply_hom_apply_hom_apply_of_apply_eq_self hPP hPx _ _ (hPσ x)]
   simp only [map_sub]
   abel
 
