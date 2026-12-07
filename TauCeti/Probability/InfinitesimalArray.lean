@@ -27,7 +27,7 @@ tail bound `measureReal_abs_inner_gt_le_integral_charFun` and dominated converge
 empty, and then both maxima are `0`.
 
 The truncation `x 1{|x| ≤ 1}` used with infinitesimal arrays is `Real.truncOne`, in
-`TauCeti.Probability.InfinitelyDivisible.Truncation`.
+`TauCeti.Data.Real.Truncation`.
 
 ## Main definitions
 

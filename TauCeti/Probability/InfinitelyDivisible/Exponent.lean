@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
-public import TauCeti.Probability.InfinitelyDivisible.Truncation
+public import TauCeti.Data.Real.Truncation
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 
 /-!
@@ -77,6 +77,11 @@ theorem levyIntegrand_def (t x : ℝ) :
 /-- The Lévy–Khintchine integrand vanishes at frequency `0`. -/
 @[simp]
 theorem levyIntegrand_zero_left (x : ℝ) : levyIntegrand 0 x = 0 := by
+  simp [levyIntegrand_def]
+
+/-- The Lévy–Khintchine integrand vanishes at jump size `0`. -/
+@[simp]
+theorem levyIntegrand_zero_right (t : ℝ) : levyIntegrand t 0 = 0 := by
   simp [levyIntegrand_def]
 
 /-- Conjugating the Lévy–Khintchine integrand reverses the frequency. -/
