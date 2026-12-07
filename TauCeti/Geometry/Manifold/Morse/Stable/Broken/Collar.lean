@@ -329,11 +329,7 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary [Countable ι] (h : hX.IsM
   obtain ⟨Ψ, -, hΨB⟩ := h.exists_homeomorph_closure_morseTrajectoryPairs hf hc hind hgap'
   have hcol := h.isCollared_closure_diff_morseTrajectoryPairs hf hind hi₂.1
     (hi₂.2.trans (h₂₁.trans hi₁.1)) hi₁.2 hgap'
-  convert (hcol.comp_homeomorph (Ψ.subtype hΨB)).isOpenEmbedding_comp Ψ.symm.isOpenEmbedding
-    using 1
-  funext w
-  simp only [mem_ofPred_eq, comp_apply, Homeomorph.subtype_apply_coe,
-    Homeomorph.symm_apply_apply]
+  exact hcol.of_homeomorph Ψ hΨB
 
 end IsMorseSmale
 
