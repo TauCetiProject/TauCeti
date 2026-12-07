@@ -400,8 +400,8 @@ noncomputable def rotationSubgroup (n : ℕ) : Subgroup (lorentzGroup n) :=
 /-- Membership in the rotation subgroup: fixing the base point. -/
 theorem mem_rotationSubgroup_iff {n : ℕ} {g : lorentzGroup n} :
     g ∈ rotationSubgroup n ↔
-      (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ basePoint n = basePoint n :=
-  MulAction.mem_stabilizer_iff
+      (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ basePoint n = basePoint n := by
+  rw [rotationSubgroup, MulAction.mem_stabilizer_iff, lorentzGroup_smul_eq_mulVec]
 
 /-- `K` is the stabilizer of the base point for the action of `SO₀(n, 1)` on `ℍⁿ`. -/
 theorem rotationSubgroup_eq_stabilizer (n : ℕ) :
