@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.GroupTheory.GroupAction.SubMulAction
 
 /-!
@@ -66,20 +67,6 @@ embedding (`TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType`).
 public section
 
 open MulAction
-
-namespace MulAction
-
-variable {G X : Type*} [Group G] [MulAction G X]
-
-/-- **Translates of a point with stabilizer `K`.** If the stabilizer of `x` is `K`, then the
-stabilizer of `g • x` is `K` exactly when `g` normalizes `K`. -/
-theorem stabilizer_smul_eq_iff_mem_normalizer {K : Subgroup G} {x : X}
-    (hx : stabilizer G x = K) {g : G} :
-    stabilizer G (g • x) = K ↔ g ∈ Subgroup.normalizer (K : Set G) := by
-  rw [stabilizer_smul_eq_stabilizer_map_conj, hx, Subgroup.mem_normalizer_iff_map_conj_eq,
-    MulEquiv.toMonoidHom_eq_coe]
-
-end MulAction
 
 namespace SubMulAction
 

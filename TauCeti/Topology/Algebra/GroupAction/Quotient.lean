@@ -40,6 +40,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   exactly when the section upstairs is.
 * `MulActionHom.continuous_orbitRelQuotientMap` and `AddActionHom.continuous_orbitRelQuotientMap`:
   a continuous equivariant map descends to a continuous map of orbit spaces.
+* `SubMulAction.continuous_orbitRelQuotientMap` and `SubAddAction.continuous_orbitRelQuotientMap`:
+  the map `S / H → X / G` of orbit spaces induced by an `H`-invariant subset is continuous.
 * `MulActionHom.isEmbedding_orbitRelQuotientMap`: an equivariant embedding descends to an
   embedding of orbit spaces when the acting-group map is surjective and the target action is by
   homeomorphisms.
@@ -114,6 +116,16 @@ theorem _root_.MulActionHom.continuous_orbitRelQuotientMap
   isQuotientMap_quotient_mk'.continuous_iff.2 <|
     φ.orbitRelQuotientMap_comp_mk ▸ continuous_quot_mk.comp hφ
 
+/-- The map `S / H → X / G` of orbit spaces induced by an `H`-invariant subset `S` of `X` is
+continuous. -/
+@[to_additive /-- The map `S / H → X / G` of orbit spaces induced by an `H`-invariant subset `S` of
+`X` is continuous. -/]
+theorem _root_.SubMulAction.continuous_orbitRelQuotientMap {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace X] {H : Subgroup G} (S : SubMulAction H X) :
+    Continuous S.orbitRelQuotientMap :=
+  isQuotientMap_quotient_mk'.continuous_iff.2 <|
+    S.orbitRelQuotientMap_comp_mk ▸ continuous_quot_mk.comp continuous_subtypeVal
+
 section Slice
 
 open Set Topology
@@ -127,12 +139,8 @@ theorem _root_.SubMulAction.isOpenEmbedding_orbitRelQuotientMap {H : Subgroup G}
     (S : SubMulAction H X) (hS_open : IsOpen (S : Set X))
     (hS : ∀ (g : G) (y : X), y ∈ S → g • y ∈ S → g ∈ H) :
     IsOpenEmbedding S.orbitRelQuotientMap := by
-  -- Composed with the orbit projection of `S`, the map is the orbit projection of `X` on `S`.
-  have hcont : Continuous S.orbitRelQuotientMap := by
-    rw [isQuotientMap_quotient_mk'.continuous_iff]
-    exact S.orbitRelQuotientMap_comp_mk ▸ continuous_quot_mk.comp continuous_subtypeVal
-  refine .of_continuous_injective_isOpenMap hcont (S.orbitRelQuotientMap_injective hS)
-    fun U hU ↦ ?_
+  refine .of_continuous_injective_isOpenMap S.continuous_orbitRelQuotientMap
+    (S.orbitRelQuotientMap_injective hS) fun U hU ↦ ?_
   -- The image of `U` is the image in `X / G` of the open set of points of `S` lying over `U`.
   rw [← Quotient.mk_surjective.image_preimage U, ← image_comp, S.orbitRelQuotientMap_comp_mk,
     image_comp]
@@ -150,10 +158,7 @@ theorem _root_.SubMulAction.isEmbedding_orbitRelQuotientMap {H : Subgroup G}
     (hloc : ∀ s ∈ S, ∀ O ∈ 𝓝 s, ∀ᶠ y in 𝓝 s, (∃ g : G, g • y ∈ S) →
       ∃ g : G, g • y ∈ S ∧ g • y ∈ O) :
     IsEmbedding S.orbitRelQuotientMap := by
-  have hcont : Continuous S.orbitRelQuotientMap := by
-    rw [isQuotientMap_quotient_mk'.continuous_iff]
-    exact S.orbitRelQuotientMap_comp_mk ▸ continuous_quot_mk.comp continuous_subtypeVal
-  refine ⟨⟨le_antisymm (continuous_iff_le_induced.mp hcont)
+  refine ⟨⟨le_antisymm (continuous_iff_le_induced.mp S.continuous_orbitRelQuotientMap)
     (TopologicalSpace.le_def.mpr fun A hA ↦ ?_)⟩, S.orbitRelQuotientMap_injective hS⟩
   -- The points of `S` over `A` are the points of `S` in an open set `O` of `X`.
   obtain ⟨O, hO, hOA⟩ := isOpen_induced_iff.mp (hA.preimage continuous_quot_mk)
