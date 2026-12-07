@@ -32,6 +32,8 @@ When a group `G` acts on `M` by `C^n` maps (`ContMDiffConstSMul`), the converted
   `LeftToRightAction G M` inherits the charted-space and `C^n` manifold structures of `M`.
 * `TauCeti.LeftToRightAction.inverse_mfderiv_equiv`: the inverse of `mfderiv I' I' (equiv G M) x`
   is `mfderiv I' I' (equiv G M).symm (equiv G M x)`.
+* `TauCeti.LeftToRightAction.mfderiv_equiv_apply`,
+  `TauCeti.LeftToRightAction.mfderiv_equiv_symm_apply`: both differentials are the identity.
 * `TauCeti.LeftToRightAction.instContMDiffConstSMul`: converting a pointwise `C^n` left action
   yields a pointwise `C^n` right action on `LeftToRightAction G M`.
 * `TauCeti.LeftToRightAction.contMDiff_op_smul`, `TauCeti.LeftToRightAction.contMDiff_orbit`:
@@ -124,6 +126,21 @@ theorem inverse_mfderiv_equiv (x : M) :
     ((contMDiff_equiv_symm (n := 1)).mdifferentiableAt one_ne_zero),
     Equiv.symm_apply_apply] at h2
   exact ContinuousLinearMap.inverse_eq h2 h1
+
+/-- The differential of `equiv G M` is the identity, since `LeftToRightAction G M` carries the
+charts of `M`. -/
+@[simp]
+theorem mfderiv_equiv_apply (x : M) (v : TangentSpace I' x) :
+    mfderiv I' I' (equiv G M) x v = v :=
+  -- `equiv G M` is the identity map, and both sides carry the charts of `M`.
+  DFunLike.congr_fun (hasMFDerivAt_id (I := I') x).mfderiv v
+
+/-- The differential of `(equiv G M).symm` is the identity, since `LeftToRightAction G M` carries
+the charts of `M`. -/
+theorem mfderiv_equiv_symm_apply (y : LeftToRightAction G M) (v : TangentSpace I' y) :
+    mfderiv I' I' (equiv G M).symm y v = v :=
+  -- `(equiv G M).symm` is the identity map, and both sides carry the charts of `M`.
+  DFunLike.congr_fun (hasMFDerivAt_id (I := I') ((equiv G M).symm y)).mfderiv v
 
 variable [Group G]
 
