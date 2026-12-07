@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.SliceMoment
 public import TauCeti.Analysis.Complex.Wirtinger.MixedMoment
 public import TauCeti.Analysis.Polynomial.PrescribedPowerSums
 public import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Analysis.Normed.Module.Alternating.Basic
 
 /-!
 # The Newton combination of the moment defects of a closed two-form
@@ -92,7 +93,8 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- The complex structures `L w` of a normal Cauchy–Riemann operator depend Lipschitz
 continuously on the fibre coordinate `w`, with constant `2 (‖ν‖ + ‖μ‖)`. -/
-private theorem norm_sub_le_of_apply_eq {L : ℂ → V × ℂ →L[ℝ] V × ℂ} {ν μ : V →L⋆[ℂ] ℂ}
+private theorem norm_sub_le_of_apply_inl_eq_of_apply_inr_eq
+    {L : ℂ → V × ℂ →L[ℝ] V × ℂ} {ν μ : V →L⋆[ℂ] ℂ}
     (hL₁ : ∀ w v, L w (v, 0) = (I • v, 2 * I * (ν v * w + μ v * conj w)))
     (hL₂ : ∀ w n, L w (0, n) = (0, I * n)) (w w' : ℂ) :
     ‖L w - L w'‖ ≤ 2 * (‖ν‖ + ‖μ‖) * ‖w - w'‖ := by
@@ -121,22 +123,17 @@ private theorem norm_sub_le_of_apply_eq {L : ℂ → V × ℂ →L[ℝ] V × ℂ
         nlinarith [norm_nonneg ν, norm_nonneg μ, mul_le_mul_of_nonneg_left hv this,
           mul_nonneg (norm_nonneg ν) this, mul_nonneg (norm_nonneg μ) this]
 
-/-- Twice the anti-invariant part `w ↦ T(z, w) - L(w)^* T(z, w)` of a continuous form `T`, for the
-complex structures of a normal Cauchy–Riemann operator, is continuous along the fibre. -/
-private theorem continuous_sub_compContinuousLinearMap (hTc : Continuous T) (z : V)
+/-- The complex structures `L w` of a normal Cauchy–Riemann operator are Lipschitz in the fibre
+coordinate `w`, with constant `2 (‖ν‖ + ‖μ‖)`. -/
+theorem lipschitzWith_of_apply_inl_eq_of_apply_inr_eq
     {L : ℂ → V × ℂ →L[ℝ] V × ℂ} {ν μ : V →L⋆[ℂ] ℂ}
     (hL₁ : ∀ w v, L w (v, 0) = (I • v, 2 * I * (ν v * w + μ v * conj w)))
     (hL₂ : ∀ w n, L w (0, n) = (0, I * n)) :
-    Continuous fun w ↦ T (z, w) - (T (z, w)).compContinuousLinearMap (L w) := by
-  have hL : Continuous L :=
-    (LipschitzWith.of_dist_le_mul (K := (2 * (‖ν‖ + ‖μ‖)).toNNReal) fun w w' ↦ by
-      rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ (by positivity)]
-      exact norm_sub_le_of_apply_eq hL₁ hL₂ w w').continuous
-  have hTz : Continuous fun w ↦ T (z, w) := hTc.comp (Continuous.prodMk_right z)
-  refine hTz.sub ?_
-  have := (ContinuousAlternatingMap.continuous_compContinuousLinearMapCLM.comp hL).clm_apply hTz
-  simpa only [Function.comp_def, ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
-    using this
+    LipschitzWith (2 * (‖ν‖₊ + ‖μ‖₊)) L :=
+  .of_dist_le_mul fun w w' ↦ by
+    rw [dist_eq_norm, dist_eq_norm]
+    push_cast
+    exact norm_sub_le_of_apply_inl_eq_of_apply_inr_eq hL₁ hL₂ w w'
 
 /-- A coefficient of `θ - L^* θ` on a horizontal vector `(v, 0)` and a unit vertical vector is at
 most `‖θ - L^* θ‖ ‖v‖`. -/
@@ -147,7 +144,7 @@ private theorem abs_apply_sub_apply_le (θ : (V × ℂ) [⋀^Fin 2]→L[ℝ] ℝ
   have hm : ![L (v, 0), L (0, n)] = L ∘ ![(v, 0), (0, n)] := by
     ext i : 1
     fin_cases i <;> rfl
-  simp only [ContinuousAlternatingMap.sub_apply,
+  simp only [sub_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply, Fin.prod_univ_two] at h
   rw [Real.norm_eq_abs, ← hm] at h
   refine h.trans_eq ?_
@@ -175,8 +172,10 @@ theorem norm_conjWirtingerDeriv_sliceMoment_add_add_le (hK : IsCompact K) (hTc :
   have hD0 : ∀ w ∉ K, T (z, w) - (T (z, w)).compContinuousLinearMap (L w) = 0 := fun w hw ↦ by
     ext m
     simp [hT z w hw]
+  have hTz : Continuous fun w ↦ T (z, w) := hTc.continuous.comp (Continuous.prodMk_right z)
   have hDi : Integrable fun w ↦ ‖T (z, w) - (T (z, w)).compContinuousLinearMap (L w)‖ :=
-    (continuous_sub_compContinuousLinearMap hTc.continuous z hL₁ hL₂).norm
+    (hTz.sub (hTz.compContinuousLinearMap
+      (lipschitzWith_of_apply_inl_eq_of_apply_inr_eq hL₁ hL₂).continuous)).norm
       |>.integrable_of_hasCompactSupport (HasCompactSupport.intro hK fun w hw ↦ by simp [hD0 w hw])
   refine ContinuousLinearMap.opNorm_le_bound _ ?_ fun v ↦ ?_
   · rcases K.eq_empty_or_nonempty with rfl | ⟨w₀, hw₀⟩

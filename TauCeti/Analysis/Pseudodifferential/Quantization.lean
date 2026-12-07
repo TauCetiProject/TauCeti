@@ -79,6 +79,10 @@ frequency derivative of its Fourier transform.
   `x` is a superposition `∫ exp(2πi ⟪η, x⟫) N_η(ζ) dη` of suitably decaying multipliers, then
   `Op(a) u (x)` is the superposition `∫ exp(2πi ⟪η, x⟫) 𝓕⁻ (N_η 𝓕 u) (x) dη` of modulated Fourier
   multipliers.
+* `TauCeti.Symbol.hasTemperateGrowth_coefficient_frequency` and
+  `TauCeti.Symbol.hasTemperateGrowth_coefficient_two_pi_smul`: the frequency slice `ξ ↦ a(x, ξ)`
+  of a symbol, and the angular-frequency slice `ζ ↦ a(x, 2πζ)` in the formula above, have
+  temperate growth.
 * `TauCeti.Symbol.continuous_quantizeSchwartzValue_coefficient` and
   `TauCeti.Symbol.HasCompactSpatialSupport.memLp_quantizeSchwartzValue`: for a symbol
   `a : TauCeti.Symbol n V W m`, `Op(a) u` is continuous, and if `a` has compact spatial support
@@ -325,6 +329,12 @@ theorem quantizeSchwartzValue_smul_left (c : ℂ) (a : E × E → V →L[ℂ] W)
   simp only [quantizeSchwartzValue_def, Pi.smul_apply, smul_apply,
     smul_comm (𝐞 _) c]
   exact integral_smul c _
+
+/-- The quantization of the negated coefficient is the negated quantization. -/
+@[simp]
+theorem quantizeSchwartzValue_neg_left (a : E × E → V →L[ℂ] W) (u : 𝓢(E, V)) (x : E) :
+    quantizeSchwartzValue (-a) u x = -quantizeSchwartzValue a u x := by
+  rw [← neg_one_smul ℂ a, quantizeSchwartzValue_smul_left, neg_one_smul]
 
 /-- Multiplying the coefficient by a function `ψ` of the position multiplies the quantization at
 `x` by `ψ x`: `Op(ψ(x) a) u (x) = ψ(x) Op(a) u (x)`. -/
@@ -736,11 +746,29 @@ end Weight
 
 namespace Symbol
 
-/-! ### Smoothness of the quantization of a symbol -/
-
 open scoped ContDiff
 
 variable {n : ℕ} {m : ℝ}
+
+/-! ### Temperate growth of the frequency slices of a symbol -/
+
+/-- The frequency slice `ξ ↦ a(x, ξ)` of a symbol at a single position `x` has temperate growth:
+its `k`-th derivative is bounded by `C ⟨ξ⟩ ^ (m - k)`. -/
+theorem hasTemperateGrowth_coefficient_frequency (a : Symbol n V W m) (x : CoordinateSpace n) :
+    (fun ξ ↦ a.coefficient (x, ξ)).HasTemperateGrowth := by
+  refine .of_norm_iteratedFDeriv_le_one_add_norm_sq_rpow (m := m)
+    (a.contDiff_coefficient.comp (contDiff_prodMk_right x)) fun p ↦ ?_
+  obtain ⟨G, -, hG⟩ := a.exists_norm_iteratedFDeriv_coordinateDeriv_le isCompact_singleton [] p
+  exact ⟨G, fun ξ ↦ by simpa [coordinateDeriv_nil] using hG x rfl ξ⟩
+
+/-- The angular-frequency slice `ζ ↦ a(x, 2πζ)` of a symbol, at which `Op(a)` evaluates it, has
+temperate growth. -/
+theorem hasTemperateGrowth_coefficient_two_pi_smul (a : Symbol n V W m) (x : CoordinateSpace n) :
+    (fun ζ : CoordinateSpace n ↦ a.coefficient (x, (2 * π) • ζ)).HasTemperateGrowth :=
+  (a.hasTemperateGrowth_coefficient_frequency x).comp
+    ((2 * π) • ContinuousLinearMap.id ℝ (CoordinateSpace n)).hasTemperateGrowth
+
+/-! ### Smoothness of the quantization of a symbol -/
 
 private lemma contDiff_one_coefficient (a : Symbol n V W m) : ContDiff ℝ 1 a.coefficient :=
   a.contDiff_coefficient.of_le (by simp)
@@ -1243,8 +1271,7 @@ theorem quantizeSchwartzValue_smulLeftCLM_one_add_norm_sub_sq (a : Symbol n V W 
     (a.continuous_coefficient_slice x).aestronglyMeasurable hC,
     quantizeSchwartzValue_smulLeftCLM_norm_sub_sq, hsub,
     Symbol.quantizeSchwartzValue_coefficient_add a (-frequencyLaplacian a) u x, coefficient_neg,
-    ← neg_one_smul ℂ (frequencyLaplacian a).coefficient, quantizeSchwartzValue_smul_left,
-    neg_one_smul]
+    quantizeSchwartzValue_neg_left]
 
 /-- **Trading `(1 - Δ_ξ) ^ N` against `(1 + ‖x - y‖²) ^ (-N)`.** At `x`, `Op(a) u (x)` equals
 `Op((1 - Δ_ξ) ^ N a)` applied to `y ↦ (1 + ‖x - y‖²) ^ (-N) u(y)`. -/

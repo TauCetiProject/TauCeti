@@ -48,7 +48,8 @@ Composed with the unit `TauCeti.Stack.toStackification`, it is the strong transf
 by `J.toPlus P` (`TauCeti.Stack.toStackificationCompStackificationDiscreteHomIso`). So for a
 separated presheaf, under this condition on covering sieves, the stackification of its discrete
 pseudofunctor is the discrete stack of its sheafification, with the unit of the stackification
-corresponding to the unit of the sheafification.
+corresponding to the unit of the sheafification. For presheaves which need not be separated, see
+`TauCeti.CategoryTheory.Sites.Descent.Stackification.OfPseudofunctor.Discrete`.
 
 ## Main declarations
 

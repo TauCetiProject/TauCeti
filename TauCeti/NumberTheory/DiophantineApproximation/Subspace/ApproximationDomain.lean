@@ -55,7 +55,8 @@ With independent forms at every relevant place, a domain contains only
 finitely many points (`TauCeti.NumberField.finite_approxDomain`). More uniformly, the union over
 levels in an interval bounded away from zero is finite
 (`TauCeti.NumberField.finite_biUnion_approxDomain`): every such domain lies in one fixed domain
-with absolute-valued exponents (`TauCeti.NumberField.approxDomain_subset_abs`).
+with absolute-valued exponents (`TauCeti.NumberField.approxDomain_subset_abs`). At a level
+`Q ≥ 1` a domain grows with its exponents (`TauCeti.NumberField.approxDomain_mono`).
 
 ## Conventions
 
@@ -146,6 +147,19 @@ theorem mem_approxModule [NumberField K] {S₀ : Finset (FinitePlace K)}
     x ∈ approxModule S₀ L c Q ↔ (∀ v ∈ S₀, ∀ i : ι, v (L v.val i x) ≤ |Q| ^ c v.val i) ∧
       ∀ v : FinitePlace K, v ∉ S₀ → ∀ j : ι, v (x j) ≤ 1 :=
   Iff.rfl
+
+/-- **Approximation domains grow with their exponents** at a level `Q ≥ 1`: raising the exponents
+at the infinite places and at the places of `S₀` enlarges the domain. -/
+theorem approxDomain_mono [NumberField K] {S₀ : Finset (FinitePlace K)}
+    {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)} {c₁ c₂ : AbsoluteValue K ℝ → ι → ℝ} {Q : ℝ}
+    (hQ : 1 ≤ Q) (hInf : ∀ (v : InfinitePlace K) (i : ι), c₁ v.val i ≤ c₂ v.val i)
+    (hFin : ∀ v ∈ S₀, ∀ i : ι, c₁ v.val i ≤ c₂ v.val i) :
+    approxDomain S₀ L c₁ Q ⊆ approxDomain S₀ L c₂ Q := by
+  intro x hx
+  obtain ⟨hinf, hfin, hout⟩ := mem_approxDomain.1 hx
+  exact mem_approxDomain.2 ⟨fun v i ↦ (hinf v i).trans (Real.rpow_le_rpow_of_exponent_le hQ
+    (hInf v i)), fun v hv i ↦ (hfin v hv i).trans (Real.rpow_le_rpow_of_exponent_le hQ
+    (hFin v hv i)), hout⟩
 
 /-- **An approximation domain lies in its finite part**, at every real level `Q`: the bounds
 `Q ^ c v i` at the places of `S₀` are at most `|Q| ^ c v i`. -/

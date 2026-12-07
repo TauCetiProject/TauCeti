@@ -36,27 +36,59 @@ therefore (`TauCeti.coverTwistSign`)
 `s' φ = ∏ s χ`, over the sign characters `χ` of `Λ` with `χ|H = φ`,
 
 which is `+` when `φ` is not a restriction
-(`TauCeti.coverTwistSign_eq_one_of_forall_domRestrict_ne`). That the oriented determinant signs
-of the twisted normal operators of `C'` are these products is an analytic statement not proved
-here; at the level of kernels, the splitting is proved for double covers in
-`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`, and the change of the kernel
-by even dimensions only on covers of odd degree in
-`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.OddCover`.
+(`TauCeti.coverTwistSign_eq_one_of_forall_domRestrict_ne`). For the double cover defined by a
+nonzero `ι` and a restriction `φ = χ|ker ι`, the oriented determinant sign of the twisted normal
+operator of `C'` is this product `s χ * s (χ + ι)`
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`, matching
+`TauCeti.coverTwistSign_ker_domRestrict`); for the characters that are not restrictions, and for
+covers of higher degree, the identification is not proved here. At the level of kernels, the
+splitting is proved for double covers in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`
+(`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict`), and for covers of
+every finite degree its consequence modulo `2`, for spaces of twisted maps, that the dimension for
+a twist `φ` of the cover is the sum of those for the twists `χ` of `C` with `χ|H = φ`, in
+`TauCeti.finrank_signTwisted_domRestrict_inf_modEq_finsum`. For the normal operator of the cover
+twisted by any `φ`, in a phase frame, this is
+`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_modEq_finsum_of_eq_map`.
 
-**Covers of odd degree.** If `[Λ : H]` is odd, restriction is a bijection of sign characters
-(`AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime`), so `s' (χ|H) = s χ`
-(`TauCeti.coverTwistSign_domRestrict_of_odd_index`) and the cover has the label of `C`
-(`TauCeti.twistIndex_coverTwistSign_of_odd_index`).
+**The fibre of restriction.** The sign characters restricting to `H` like `χ` are the `χ + ψ`
+for the sign characters `ψ` vanishing on `H`, so `s' (χ|H) = ∏ s (χ + ψ)` over these `ψ`
+(`TauCeti.coverTwistSign_domRestrict`). The signs of a cover thus depend on `H` only through the
+group of sign characters vanishing on it (`TauCeti.coverTwistSign_domRestrict_congr`,
+`TauCeti.twistIndex_coverTwistSign_eq_of_le`); for a lattice this is the group of sign characters
+vanishing on `H + 2Λ`. The signs are nonzero when those of `C` are
+(`TauCeti.coverTwistSign_ne_zero`), and a cover of a cover receives the same signs from the first
+cover as from `C` (`TauCeti.coverTwistSign_coverTwistSign`). On a torus, `Λ` has rank two and the
+sign characters vanishing on `H` are `0` alone, `0` and one nonzero `ι`, or all four
+(`TauCeti.domRestrictHom_injective_or_exists_or_forall_eq_zero`), which gives the signs and the
+label of every finite cover in the three cases below.
 
-**Double covers.** For a nonzero sign character `ι` and `H = ker ι`, the characters restricting
-like `χ` are `χ` and `χ + ι`, so `s' (χ|H) = s χ * s (χ + ι)`
-(`TauCeti.coverTwistSign_ker_domRestrict`); in particular the untwisted sign of the double cover
-is `s 0 * s ι` (`TauCeti.coverTwistSign_ker_zero`). On a torus the only nonzero sign character of
-`ker ι` that is a restriction is `χ|H` for `χ ∉ {0, ι}`, so the double cover has twist index `1`
-or `0` according as `s χ * s (χ + ι)` is `-1` or not
-(`TauCeti.twistIndex_coverTwistSign_ker`). When no sign vanishes this is the parity of the twist
-index of `C` corrected by the sign of `ι`
+**Restriction injective.** If only `0` vanishes on `H`, for instance if `[Λ : H]` is odd
+(`AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime`), then `s' (χ|H) = s χ`
+(`TauCeti.coverTwistSign_domRestrict_of_injective`) and the cover has the label of `C`
+(`TauCeti.twistIndex_coverTwistSign_of_injective`,
+`TauCeti.twistIndex_coverTwistSign_of_odd_index`).
+
+**One nonzero sign character vanishing.** If the sign characters vanishing on `H` are `0` and a
+nonzero `ι`, as for `H = ker ι`, the characters restricting like `χ` are `χ` and `χ + ι`, so
+`s' (χ|H) = s χ * s (χ + ι)`
+(`TauCeti.coverTwistSign_domRestrict_of_forall_domRestrict_eq_zero_iff`,
+`TauCeti.coverTwistSign_ker_domRestrict`); in particular the untwisted sign of the double cover
+is `s 0 * s ι` (`TauCeti.coverTwistSign_ker_zero`), and changing the sign `s ι` changes only
+this untwisted sign of the double cover (`TauCeti.coverTwistSign_ker_update`). On a torus the
+only nonzero sign character of `ker ι` that is a restriction is `χ|H` for `χ ∉ {0, ι}`, so the
+double cover has twist index `1` or `0` according as `s χ * s (χ + ι)` is `-1` or not
+(`TauCeti.twistIndex_coverTwistSign_ker`), and so has every cover in this case
+(`TauCeti.twistIndex_coverTwistSign_of_forall_domRestrict_eq_zero_iff`). When no sign vanishes
+this is the parity of the twist index of `C` corrected by the sign of `ι`
 (`TauCeti.twistIndex_coverTwistSign_ker_of_ne_zero`).
+
+**Every sign character vanishing.** If every sign character vanishes on `H`, as for `H ≤ 2Λ`, the
+untwisted sign of the cover is the product of all the signs of `C`
+(`TauCeti.coverTwistSign_zero_of_forall_domRestrict_eq_zero`), the other signs are `+` and the
+twist index is `0` (`TauCeti.twistIndex_coverTwistSign_of_forall_domRestrict_eq_zero`). When the
+signs of `C` do not vanish, the cover has the label `(σ (-1) ^ i, 0)` for the label `(σ, i)` of
+`C` (`TauCeti.coverTwistSign_zero_eq_mul_neg_one_pow_twistIndex`).
 
 **Period doubling.** Along a generic path of almost complex structures a torus `C` undergoes
 period doubling when the sign `s ι` of one of its twisted operators changes, and a torus in
@@ -66,8 +98,17 @@ weights are unchanged because of the identities `TauCeti.torusWeightSeries_castS
 `f_(C) = f_(C after the flip) · f_(C')(t ^ 2)`, where `C'` is the double cover defined by `ι` with
 the signs `s'` of `C` before the flip (`TauCeti.torusWeightSeries_eq_mul_expand_coverTwistSign`).
 This identity of power series is consistent with the torus born in twice the class carrying the
-label of this double cover; that it does carry it would follow once the cover signs are
-identified with the determinant signs of the cover, which is not proved here.
+label of this double cover. That it does carry it needs the cover signs to be the determinant
+signs of the twisted normal operators of the new torus, which is not proved here. For the model
+operator on the double cover with coefficients pulled back from `C`, the signs of the restricted
+characters are the cover signs
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`); identifying
+the new torus's operators with that model operator, and the sign `+` of the other characters,
+remain open. Since changing `s ι` reverses the untwisted
+sign of the double cover (`TauCeti.coverTwistSign_ker_update`), the signs `s'` are those of the
+double cover of `C` after the flip with the untwisted sign reversed.
+The resulting invariance of the weighted count is
+`TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.TwistSign`.
 
 ## Main definitions
 
@@ -75,9 +116,19 @@ identified with the determinant signs of the cover, which is not proved here.
 
 ## Main results
 
-* `TauCeti.twistIndex_coverTwistSign_of_odd_index`: covers of odd degree keep the twist index.
-* `TauCeti.coverTwistSign_ker_domRestrict`, `TauCeti.twistIndex_coverTwistSign_ker`: the signs
-  and the twist index of a double cover.
+* `TauCeti.coverTwistSign_domRestrict`: the sign of a restriction as a product over the sign
+  characters vanishing on the cover.
+* `TauCeti.coverTwistSign_coverTwistSign`: covers of covers.
+* `TauCeti.coverTwistSign_domRestrict_of_injective`,
+  `TauCeti.twistIndex_coverTwistSign_of_injective`: covers on which restriction is injective,
+  such as covers of odd degree, keep the signs and the twist index.
+* `TauCeti.coverTwistSign_domRestrict_of_forall_domRestrict_eq_zero_iff`,
+  `TauCeti.twistIndex_coverTwistSign_of_forall_domRestrict_eq_zero_iff`: the signs and the twist
+  index of a cover on which exactly one nonzero sign character vanishes, such as a double cover.
+* `TauCeti.coverTwistSign_zero_eq_mul_neg_one_pow_twistIndex`,
+  `TauCeti.twistIndex_coverTwistSign_of_forall_domRestrict_eq_zero`: the label of a cover on
+  which every sign character vanishes.
+* `TauCeti.coverTwistSign_ker_update`: changing the sign of the character defining a double cover.
 * `TauCeti.torusWeightSeries_eq_mul_expand_coverTwistSign`: period doubling in terms of the signs.
 
 ## References
@@ -118,35 +169,168 @@ theorem coverTwistSign_eq_one_of_forall_domRestrict_ne {H : AddSubgroup Λ} {φ 
     Set.eq_empty_of_forall_notMem (s := {χ : Λ →+ ZMod 2 | χ.domRestrict H = φ}) hφ,
     finprod_mem_empty]
 
-/-! ### Covers of odd degree -/
+/-- **The fibre of restriction.** The sign characters of `C` restricting to `H` like `χ` are the
+`χ + ψ` for the sign characters `ψ` vanishing on `H`, so the restriction of `χ` has the sign
+`∏ s (χ + ψ)` over these `ψ`. -/
+theorem coverTwistSign_domRestrict (H : AddSubgroup Λ) (s : (Λ →+ ZMod 2) → SignType)
+    (χ : Λ →+ ZMod 2) :
+    coverTwistSign H s (χ.domRestrict H) =
+      ∏ᶠ ψ ∈ {ψ : Λ →+ ZMod 2 | ψ.domRestrict H = 0}, s (χ + ψ) := by
+  have hset : {χ' : Λ →+ ZMod 2 | χ'.domRestrict H = χ.domRestrict H} =
+      (χ + ·) '' {ψ : Λ →+ ZMod 2 | ψ.domRestrict H = 0} := by
+    ext χ'
+    refine ⟨fun (h : χ'.domRestrict H = χ.domRestrict H) ↦ ⟨χ' - χ, ?_, add_sub_cancel χ χ'⟩, ?_⟩
+    · simpa using (AddMonoidHom.domRestrictHom H (ZMod 2)).sub_mem_ker_iff.2 (by simpa using h)
+    · rintro ⟨ψ, hψ : ψ.domRestrict H = 0, rfl⟩
+      simpa [hψ] using map_add (AddMonoidHom.domRestrictHom H (ZMod 2)) χ ψ
+  rw [coverTwistSign_def, hset, finprod_mem_image (add_right_injective χ).injOn]
 
-section Odd
+/-- Two covers with the same sign characters of `C` vanishing on their groups `H` and `K` give
+the restriction of every sign character of `C` the same sign. -/
+theorem coverTwistSign_domRestrict_congr {H K : AddSubgroup Λ}
+    (h : ∀ ψ : Λ →+ ZMod 2, ψ.domRestrict H = 0 ↔ ψ.domRestrict K = 0)
+    (s : (Λ →+ ZMod 2) → SignType) (χ : Λ →+ ZMod 2) :
+    coverTwistSign H s (χ.domRestrict H) = coverTwistSign K s (χ.domRestrict K) := by
+  simp_rw [coverTwistSign_domRestrict, h]
+
+/-- If every sign character of `C` has a nonzero sign, so does every sign character of a cover:
+its sign is a product of signs of `C`. -/
+theorem coverTwistSign_ne_zero {s : (Λ →+ ZMod 2) → SignType} (hs : ∀ χ, s χ ≠ 0)
+    (H : AddSubgroup Λ) (φ : H →+ ZMod 2) : coverTwistSign H s φ ≠ 0 :=
+  finprod_mem_induction (· ≠ 0) one_ne_zero (fun _ _ ↦ mul_ne_zero) fun χ _ ↦ hs χ
+
+/-- A sign character of a cover with sign `-1` is the restriction of a sign character of `C`. -/
+theorem exists_domRestrict_eq_of_coverTwistSign_eq_neg_one {H : AddSubgroup Λ}
+    {s : (Λ →+ ZMod 2) → SignType} {φ : H →+ ZMod 2} (hφ : coverTwistSign H s φ = -1) :
+    ∃ χ : Λ →+ ZMod 2, χ.domRestrict H = φ := by
+  by_contra! hne
+  rw [coverTwistSign_eq_one_of_forall_domRestrict_ne hne] at hφ
+  exact absurd hφ (by decide)
+
+/-- **Covers with the same vanishing sign characters have the same twist index.** If `H ≤ K` and
+every sign character of `C` vanishing on `H` vanishes on `K`, the covers with groups `H` and `K`
+have the same twist index: restriction from `K` to `H` matches their sign characters of sign
+`-1`. -/
+theorem twistIndex_coverTwistSign_eq_of_le {H K : AddSubgroup Λ} (hHK : H ≤ K)
+    (h : ∀ ψ : Λ →+ ZMod 2, ψ.domRestrict H = 0 → ψ.domRestrict K = 0)
+    (s : (Λ →+ ZMod 2) → SignType) :
+    twistIndex (coverTwistSign H s) = twistIndex (coverTwistSign K s) := by
+  have hiff (ψ : Λ →+ ZMod 2) : ψ.domRestrict H = 0 ↔ ψ.domRestrict K = 0 :=
+    ⟨h ψ, fun hψ ↦ AddMonoidHom.domRestrict_eq_zero_iff.2 fun x hx ↦
+      AddMonoidHom.domRestrict_eq_zero_iff.1 hψ x (hHK hx)⟩
+  have hres (χ : Λ →+ ZMod 2) :
+      (χ.domRestrict K).comp (AddSubgroup.inclusion hHK) = χ.domRestrict H := by
+    ext
+    simp
+  -- Restriction from `K` to `H` matches the sign characters of sign `-1` of the two covers.
+  refine (twistIndex_eq_of_bijOn (f := fun φ ↦ φ.comp (AddSubgroup.inclusion hHK))
+    ⟨fun φ hφ ↦ ?_, fun φ hφ φ' hφ' hφφ' ↦ ?_, fun φ hφ ↦ ?_⟩).symm
+  · obtain ⟨χ, rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ.2
+    beta_reduce
+    rw [Set.mem_ofPred_eq, hres, Ne, hiff, coverTwistSign_domRestrict_congr hiff]
+    exact hφ
+  · obtain ⟨χ, rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ.2
+    obtain ⟨χ', rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ'.2
+    -- `χ - χ'` vanishes on `H` by `hφφ'`, hence on `K` by `hiff`.
+    have hH : (χ - χ').domRestrict H = 0 := by
+      simpa using (AddMonoidHom.domRestrictHom H (ZMod 2)).sub_mem_ker_iff.2
+        (by simpa [hres] using hφφ')
+    simpa using (AddMonoidHom.domRestrictHom K (ZMod 2)).sub_mem_ker_iff.1
+      (by simpa using (hiff _).1 hH)
+  · obtain ⟨χ, rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ.2
+    refine ⟨χ.domRestrict K, ?_, hres χ⟩
+    rw [Set.mem_ofPred_eq, Ne, ← hiff, ← coverTwistSign_domRestrict_congr hiff]
+    exact hφ
+
+/-- **Covers of covers.** Let `K` be the group of a cover of `C` and `H ≤ K` that of a further
+cover, which is `H.map K.subtype` as a subgroup of `Λ`. The signs that the further cover receives
+from the signs `TauCeti.coverTwistSign K s` of the first cover are the signs it receives directly
+from the signs `s` of `C`, its sign characters being identified along
+`H ≃ H.map K.subtype`. This needs finitely many sign characters of `C`, as for a lattice. -/
+theorem coverTwistSign_coverTwistSign [Finite (Λ →+ ZMod 2)] (K : AddSubgroup Λ)
+    (H : AddSubgroup K) (s : (Λ →+ ZMod 2) → SignType) (φ : H.map K.subtype →+ ZMod 2) :
+    coverTwistSign H (coverTwistSign K s)
+        (φ.comp (H.equivMapOfInjective K.subtype K.subtype_injective).toAddMonoidHom) =
+      coverTwistSign (H.map K.subtype) s φ := by
+  set e := H.equivMapOfInjective K.subtype K.subtype_injective
+  set I := {ψ : K →+ ZMod 2 | ψ.domRestrict H = φ.comp e.toAddMonoidHom}
+  set R := Set.range (AddMonoidHom.domRestrictHom K (ZMod 2))
+  -- A sign character `χ` of `C` restricts to `φ` exactly when its restriction to `K` lies in `I`.
+  have hiff (χ : Λ →+ ZMod 2) :
+      χ.domRestrict (H.map K.subtype) = φ ↔ χ.domRestrict K ∈ I := by
+    rw [Set.mem_ofPred_eq, AddMonoidHom.ext_iff, AddMonoidHom.ext_iff, e.surjective.forall]
+    simp [e, AddSubgroup.coe_equivMapOfInjective_apply]
+  -- The fibres of restriction to `K` over `I ∩ R` partition the sign characters restricting
+  -- to `φ`.
+  have hU : {χ : Λ →+ ZMod 2 | χ.domRestrict (H.map K.subtype) = φ} =
+      ⋃ ψ ∈ I ∩ R, {χ : Λ →+ ZMod 2 | χ.domRestrict K = ψ} := by
+    ext χ
+    simp only [Set.mem_iUnion, Set.mem_inter_iff, Set.mem_ofPred_eq, exists_prop, hiff]
+    exact ⟨fun hχ ↦ ⟨_, ⟨hχ, χ, rfl⟩, rfl⟩, fun ⟨_, ⟨hψI, _⟩, hχ⟩ ↦ hχ ▸ hψI⟩
+  have hdisj : (I ∩ R).PairwiseDisjoint fun ψ ↦ {χ : Λ →+ ZMod 2 | χ.domRestrict K = ψ} :=
+    fun ψ _ ψ' _ hne ↦ Set.disjoint_left.2 fun χ (h₁ : χ.domRestrict K = ψ)
+      (h₂ : χ.domRestrict K = ψ') ↦ hne (h₁.symm.trans h₂)
+  rw [coverTwistSign_def, coverTwistSign_def, hU, finprod_mem_biUnion hdisj
+    ((Set.finite_range _).subset Set.inter_subset_right) fun _ _ ↦ Set.toFinite _]
+  -- The sign characters of the first cover that are not restrictions have sign `1`, so only
+  -- those in `I ∩ R` contribute.
+  refine finprod_mem_inter_mulSupport_eq' _ I (I ∩ R) fun _ hψ ↦
+    ⟨fun hψI ↦ ⟨hψI, ?_⟩, fun h ↦ h.1⟩
+  by_contra hψR
+  exact hψ (coverTwistSign_eq_one_of_forall_domRestrict_ne (fun χ hχ ↦ hψR ⟨χ, hχ⟩) s)
+
+/-! ### Covers on which restriction is injective -/
+
+section Injective
 
 variable {H : AddSubgroup Λ}
+
+/-- If no nonzero sign character of `C` vanishes on `H`, that is if restriction to `H` is
+injective (for a lattice, `H + 2Λ = Λ`), the restriction of a sign character `χ` of `C` has the
+sign of `χ`: it is the restriction of no other sign character. -/
+theorem coverTwistSign_domRestrict_of_injective
+    (hH : Function.Injective (AddMonoidHom.domRestrictHom H (ZMod 2)))
+    (s : (Λ →+ ZMod 2) → SignType) (χ : Λ →+ ZMod 2) :
+    coverTwistSign H s (χ.domRestrict H) = s χ := by
+  have hset : {ψ : Λ →+ ZMod 2 | ψ.domRestrict H = 0} = {0} := by
+    ext ψ
+    rw [Set.mem_ofPred_eq, Set.mem_singleton_iff, ← AddMonoidHom.domRestrictHom_apply,
+      map_eq_zero_iff _ hH]
+  rw [coverTwistSign_domRestrict, hset, finprod_mem_singleton, add_zero]
+
+/-- If restriction of sign characters to `H` is injective, the cover has the twist index of `C`. -/
+theorem twistIndex_coverTwistSign_of_injective
+    (hH : Function.Injective (AddMonoidHom.domRestrictHom H (ZMod 2)))
+    (s : (Λ →+ ZMod 2) → SignType) : twistIndex (coverTwistSign H s) = twistIndex s := by
+  refine (twistIndex_eq_of_bijOn (f := fun χ ↦ χ.domRestrict H)
+    ⟨fun χ hχ ↦ ?_, fun χ _ χ' _ hχχ' ↦ hH hχχ', fun φ hφ ↦ ?_⟩).symm
+  · beta_reduce
+    rw [Set.mem_ofPred_eq, coverTwistSign_domRestrict_of_injective hH,
+      ← AddMonoidHom.domRestrictHom_apply, Ne, map_eq_zero_iff _ hH]
+    exact hχ
+  · obtain ⟨χ, rfl⟩ := exists_domRestrict_eq_of_coverTwistSign_eq_neg_one hφ.2
+    refine ⟨χ, ?_, rfl⟩
+    rw [Set.mem_ofPred_eq, ← coverTwistSign_domRestrict_of_injective hH s χ,
+      ← map_ne_zero_iff _ hH, AddMonoidHom.domRestrictHom_apply]
+    exact hφ
 
 /-- On a cover of odd degree, the restriction of a sign character `χ` of `C` has the sign of `χ`:
 it is the restriction of no other sign character. -/
 @[simp]
 theorem coverTwistSign_domRestrict_of_odd_index (hH : Odd H.index)
     (s : (Λ →+ ZMod 2) → SignType) (χ : Λ →+ ZMod 2) :
-    coverTwistSign H s (χ.domRestrict H) = s χ := by
-  have hinj := (AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime H
-    (Nat.coprime_two_right.2 hH)).1
-  rw [coverTwistSign_def, show {ψ : Λ →+ ZMod 2 | ψ.domRestrict H = χ.domRestrict H} = {χ} from
-    Set.ext fun ψ ↦ hinj.eq_iff, finprod_mem_singleton]
+    coverTwistSign H s (χ.domRestrict H) = s χ :=
+  coverTwistSign_domRestrict_of_injective (AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime H
+    (Nat.coprime_two_right.2 hH)).1 s χ
 
 /-- A cover of odd degree has the twist index of `C`. -/
 @[simp]
 theorem twistIndex_coverTwistSign_of_odd_index (hH : Odd H.index)
-    (s : (Λ →+ ZMod 2) → SignType) : twistIndex (coverTwistSign H s) = twistIndex s := by
-  have hbij := AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime H
-    (Nat.coprime_two_right.2 hH)
-  rw [twistIndex_def, twistIndex_def]
-  refine (Nat.card_congr ((Equiv.ofBijective _ hbij).subtypeEquiv fun χ ↦ ?_)).symm
-  rw [Equiv.ofBijective_apply, ne_eq, ne_eq, map_eq_zero_iff _ hbij.1,
-    AddMonoidHom.domRestrictHom_apply, coverTwistSign_domRestrict_of_odd_index hH]
+    (s : (Λ →+ ZMod 2) → SignType) : twistIndex (coverTwistSign H s) = twistIndex s :=
+  twistIndex_coverTwistSign_of_injective (AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime H
+    (Nat.coprime_two_right.2 hH)).1 s
 
-end Odd
+end Injective
 
 /-! ### Double covers -/
 
@@ -154,18 +338,26 @@ section Double
 
 variable {ι : Λ →+ ZMod 2}
 
+/-- **Covers on which one nonzero sign character vanishes.** If the sign characters of `C`
+vanishing on `H` are `0` and a nonzero `ι` (for a lattice, `H + 2Λ = ker ι`), the restriction of
+a sign character `χ` of `C` has the sign `s χ * s (χ + ι)`: the sign characters restricting like
+`χ` are `χ` and `χ + ι`. -/
+theorem coverTwistSign_domRestrict_of_forall_domRestrict_eq_zero_iff {H : AddSubgroup Λ}
+    (hι : ι ≠ 0) (hH : ∀ ψ : Λ →+ ZMod 2, ψ.domRestrict H = 0 ↔ ψ = 0 ∨ ψ = ι)
+    (s : (Λ →+ ZMod 2) → SignType) (χ : Λ →+ ZMod 2) :
+    coverTwistSign H s (χ.domRestrict H) = s χ * s (χ + ι) := by
+  have hset : {ψ : Λ →+ ZMod 2 | ψ.domRestrict H = 0} = {0, ι} := by
+    ext ψ
+    rw [Set.mem_ofPred_eq, hH, Set.mem_insert_iff, Set.mem_singleton_iff]
+  rw [coverTwistSign_domRestrict, hset, finprod_mem_pair hι.symm, add_zero]
+
 /-- On the double cover defined by a nonzero sign character `ι`, the restriction of a sign
 character `χ` of `C` has the sign `s χ * s (χ + ι)`: the sign characters restricting like `χ` are
 `χ` and `χ + ι`. -/
 theorem coverTwistSign_ker_domRestrict (hι : ι ≠ 0) (s : (Λ →+ ZMod 2) → SignType)
-    (χ : Λ →+ ZMod 2) : coverTwistSign ι.ker s (χ.domRestrict ι.ker) = s χ * s (χ + ι) := by
-  have hset : {ψ : Λ →+ ZMod 2 | ψ.domRestrict ι.ker = χ.domRestrict ι.ker} = {χ, χ + ι} := by
-    ext ψ
-    rw [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_ofPred_eq, ← sub_eq_zero,
-      ← AddMonoidHom.domRestrictHom_apply, ← AddMonoidHom.domRestrictHom_apply, ← map_sub,
-      AddMonoidHom.domRestrictHom_apply, AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι,
-      sub_eq_zero, sub_eq_iff_eq_add, add_comm ι]
-  rw [coverTwistSign_def, hset, finprod_mem_pair (by simpa using hι)]
+    (χ : Λ →+ ZMod 2) : coverTwistSign ι.ker s (χ.domRestrict ι.ker) = s χ * s (χ + ι) :=
+  coverTwistSign_domRestrict_of_forall_domRestrict_eq_zero_iff hι
+    (fun _ ↦ AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι) s χ
 
 /-- The untwisted sign of the double cover defined by a nonzero sign character `ι` is
 `s 0 * s ι`. -/
@@ -174,6 +366,26 @@ theorem coverTwistSign_ker_zero (hι : ι ≠ 0) (s : (Λ →+ ZMod 2) → SignT
     coverTwistSign ι.ker s 0 = s 0 * s ι := by
   simpa [show (0 : Λ →+ ZMod 2).domRestrict ι.ker = 0 by ext; simp] using
     coverTwistSign_ker_domRestrict hι s 0
+
+/-- **Changing the sign of the defining character.** Changing the sign of the nonzero sign
+character `ι` of `C` to `a` changes, on the double cover defined by `ι`, only the untwisted sign,
+to `s 0 * a`: `ι` restricts to the trivial sign character of the cover, and every other
+restriction class avoids `ι`. In particular reversing `s ι` reverses the untwisted sign of the
+double cover and keeps its twisted signs. -/
+theorem coverTwistSign_ker_update [DecidableEq (Λ →+ ZMod 2)] [DecidableEq (ι.ker →+ ZMod 2)]
+    (hι : ι ≠ 0)
+    (s : (Λ →+ ZMod 2) → SignType) (a : SignType) :
+    coverTwistSign ι.ker (Function.update s ι a) =
+      Function.update (coverTwistSign ι.ker s) 0 (s 0 * a) := by
+  ext φ
+  rcases eq_or_ne φ 0 with rfl | hφ
+  · rw [coverTwistSign_ker_zero hι, Function.update_self, Function.update_self,
+      Function.update_of_ne hι.symm]
+  · rw [Function.update_of_ne hφ, coverTwistSign_def, coverTwistSign_def]
+    refine finprod_mem_congr rfl fun χ (hχ : χ.domRestrict ι.ker = φ) ↦ Function.update_of_ne ?_ _ _
+    rintro rfl
+    exact hφ (hχ.symm.trans
+      ((AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι).2 (Or.inr rfl)))
 
 variable [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
 
@@ -226,7 +438,68 @@ theorem twistIndex_coverTwistSign_ker_of_ne_zero (h : finrank ℤ Λ = 2) (hι :
       (if c = -1 then 1 else 0) + if a = -1 then 1 else 0) % 2)
     _ _ _ (hs ι hι) (hs χ hχ₀) (hs (χ + ι) hχι')
 
+/-- **The twist index of a cover on which one nonzero sign character vanishes.** On a lattice of
+rank two, let `H` be a subgroup on which the sign characters vanishing are `0` and a nonzero `ι`,
+and let `χ` be a sign character other than `0` and `ι`. Then the cover with group `H` has the twist
+index of the double cover defined by `ι`: `1` if `s χ * s (χ + ι) = -1` and `0` otherwise. -/
+theorem twistIndex_coverTwistSign_of_forall_domRestrict_eq_zero_iff (h : finrank ℤ Λ = 2)
+    {H : AddSubgroup Λ} (hι : ι ≠ 0)
+    (hH : ∀ ψ : Λ →+ ZMod 2, ψ.domRestrict H = 0 ↔ ψ = 0 ∨ ψ = ι) {χ : Λ →+ ZMod 2}
+    (hχ₀ : χ ≠ 0) (hχι : χ ≠ ι) (s : (Λ →+ ZMod 2) → SignType) :
+    twistIndex (coverTwistSign H s) = if s χ * s (χ + ι) = -1 then 1 else 0 := by
+  have hHι : H ≤ ι.ker := fun x hx ↦
+    AddMonoidHom.domRestrict_eq_zero_iff.1 ((hH ι).2 (Or.inr rfl)) x hx
+  rw [twistIndex_coverTwistSign_eq_of_le hHι (fun ψ hψ ↦
+    (AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι).2 ((hH ψ).1 hψ)) s,
+    twistIndex_coverTwistSign_ker h hι hχ₀ hχι s]
+
 end Double
+
+/-! ### Covers trivializing every sign character -/
+
+section Trivializing
+
+variable {H : AddSubgroup Λ}
+
+/-- If every sign character of `C` vanishes on `H` (for a lattice, `H ≤ 2Λ`), the untwisted sign
+of the cover is the product of the signs of all the sign characters of `C`. -/
+theorem coverTwistSign_zero_of_forall_domRestrict_eq_zero
+    (hH : ∀ χ : Λ →+ ZMod 2, χ.domRestrict H = 0) (s : (Λ →+ ZMod 2) → SignType) :
+    coverTwistSign H s 0 = ∏ᶠ χ, s χ := by
+  have hset : {χ : Λ →+ ZMod 2 | χ.domRestrict H = 0} = Set.univ :=
+    Set.eq_univ_of_forall hH
+  rw [coverTwistSign_def, hset, finprod_mem_univ]
+
+/-- If every sign character of `C` vanishes on `H`, every nonzero sign character of the cover has
+sign `+`: it is not a restriction. -/
+theorem coverTwistSign_eq_one_of_forall_domRestrict_eq_zero
+    (hH : ∀ χ : Λ →+ ZMod 2, χ.domRestrict H = 0) {φ : H →+ ZMod 2} (hφ : φ ≠ 0)
+    (s : (Λ →+ ZMod 2) → SignType) : coverTwistSign H s φ = 1 :=
+  coverTwistSign_eq_one_of_forall_domRestrict_ne
+    (fun χ hχ ↦ hφ (hχ.symm.trans (hH χ))) s
+
+/-- If every sign character of `C` vanishes on `H`, the cover has twist index `0`. -/
+theorem twistIndex_coverTwistSign_of_forall_domRestrict_eq_zero
+    (hH : ∀ χ : Λ →+ ZMod 2, χ.domRestrict H = 0) (s : (Λ →+ ZMod 2) → SignType) :
+    twistIndex (coverTwistSign H s) = 0 := by
+  rw [twistIndex_def, Nat.card_eq_zero]
+  refine Or.inl ⟨fun φ ↦ ?_⟩
+  have hφ := φ.property.2
+  rw [coverTwistSign_eq_one_of_forall_domRestrict_eq_zero hH φ.property.1] at hφ
+  exact absurd hφ (by decide)
+
+/-- **The label of a cover trivializing every sign character.** If there are finitely many sign
+characters, the nonzero ones have nonzero signs and all of them vanish on `H`, the cover has the
+label `(σ (-1) ^ i, 0)`, where `(σ, i)` is the label of `C`: its untwisted sign is
+`s 0 * (-1) ^ twistIndex s`, and its twist index is `0`
+(`TauCeti.twistIndex_coverTwistSign_of_forall_domRestrict_eq_zero`). -/
+theorem coverTwistSign_zero_eq_mul_neg_one_pow_twistIndex [Finite (Λ →+ ZMod 2)]
+    (hH : ∀ χ : Λ →+ ZMod 2, χ.domRestrict H = 0) {s : (Λ →+ ZMod 2) → SignType}
+    (hs : ∀ χ ≠ 0, s χ ≠ 0) : coverTwistSign H s 0 = s 0 * (-1) ^ twistIndex s := by
+  rw [coverTwistSign_zero_of_forall_domRestrict_eq_zero hH,
+    finprod_eq_mul_neg_one_pow_twistIndex hs]
+
+end Trivializing
 
 /-! ### Period doubling -/
 

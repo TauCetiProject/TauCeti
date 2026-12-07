@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Topology.Algebra.Polynomial
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.MeasureTheory.Integral.Asymptotics
@@ -60,7 +61,10 @@ and the last three also nontrivial; `Polynomial.exists_tendsto_eventually_abs_no
 assumes characteristic zero as well.
 
 For complex polynomials, `Polynomial.exists_norm_eval_le_mul_three_add_abs_im_rpow` bounds `P` on
-a vertical strip `|Re s| ≤ B` by `K (3 + |Im s|) ^ (deg P)`.
+a vertical strip `|Re s| ≤ B` by `K (3 + |Im s|) ^ (deg P)`, and
+`Polynomial.exists_pos_le_norm_eval_of_le_abs_im` bounds a nonzero `P` below by a positive
+constant at every height `|Im s| ≥ T₀` above all its roots; such heights exist by
+`Polynomial.exists_abs_im_lt_of_mem_roots`.
 -/
 
 public section
@@ -432,5 +436,36 @@ theorem exists_norm_eval_le_mul_three_add_abs_im_rpow (P : Polynomial ℂ) (B : 
         · exact one_le_pow₀ ht
     _ = (K + 1) * (1 + (|B| + 1) ^ P.natDegree) * (3 + |s.im|) ^ P.natDegree := by
         rw [mul_pow]; ring
+
+/-- The roots of a complex polynomial have bounded imaginary parts: some height `T₀ ≥ 0` lies
+strictly above all of them. -/
+theorem exists_abs_im_lt_of_mem_roots (P : Polynomial ℂ) :
+    ∃ T₀ ≥ 0, ∀ r ∈ P.roots, |r.im| < T₀ := by
+  have hnonneg : ∀ x ∈ P.roots.map fun r ↦ |r.im|, 0 ≤ x := fun x hx ↦ by
+    obtain ⟨r, -, rfl⟩ := Multiset.mem_map.1 hx
+    exact abs_nonneg _
+  refine ⟨(P.roots.map fun r ↦ |r.im|).sum + 1, by linarith [Multiset.sum_nonneg hnonneg],
+    fun r hr ↦ ?_⟩
+  have := Multiset.single_le_sum hnonneg _ (Multiset.mem_map_of_mem (fun r : ℂ ↦ |r.im|) hr)
+  linarith
+
+/-- A nonzero complex polynomial is bounded below by a positive constant at every height
+`|Im s| ≥ T₀` above all its roots: `‖P(s)‖ = ‖lc P‖ ∏ ‖s - r‖` over the roots `r`, and each factor
+is at least `T₀ - |Im r| > 0`. -/
+theorem exists_pos_le_norm_eval_of_le_abs_im {P : Polynomial ℂ} (hP : P ≠ 0) {T₀ : ℝ}
+    (hT₀ : ∀ r ∈ P.roots, |r.im| < T₀) :
+    ∃ κ > 0, ∀ s : ℂ, T₀ ≤ |s.im| → κ ≤ ‖P.eval s‖ := by
+  refine ⟨‖P.leadingCoeff‖ * (P.roots.map fun r ↦ T₀ - |r.im|).prod,
+    mul_pos (norm_pos_iff.2 (leadingCoeff_ne_zero.2 hP)) (Multiset.prod_pos fun x hx ↦ ?_),
+    fun s hs ↦ ?_⟩
+  · obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.1 hx
+    linarith [hT₀ r hr]
+  · rw [(IsAlgClosed.splits P).eval_eq_prod_roots, norm_mul, Multiset.norm_prod, Multiset.map_map]
+    refine mul_le_mul_of_nonneg_left (Multiset.prod_map_le_prod_map₀ _ _
+      (fun r hr ↦ by linarith [hT₀ r hr]) fun r _ ↦ ?_) (norm_nonneg _)
+    calc T₀ - |r.im| ≤ |s.im| - |r.im| := by linarith
+      _ ≤ |s.im - r.im| := abs_sub_abs_le_abs_sub _ _
+      _ = |(s - r).im| := by rw [Complex.sub_im]
+      _ ≤ ‖s - r‖ := Complex.abs_im_le_norm _
 
 end Polynomial

@@ -32,6 +32,8 @@ if `f ⁿ + a_{n-1} f ^ (n-1) + ⋯ + a₀ = 0` with every `aᵢ` finite at `x`,
 * `TauCeti.RiemannSurface.MeromorphicFunction.holomorphicSubalgebra`: the meromorphic functions
   without poles in `s`, characterized by
   `TauCeti.RiemannSurface.MeromorphicFunction.mem_holomorphicSubalgebra`.
+* `TauCeti.RiemannSurface.MeromorphicFunction.evalFiniteOn`: evaluation at a point of `s` as a
+  complex algebra homomorphism.
 * `TauCeti.RiemannSurface.MeromorphicFunction.mem_holomorphicSubalgebra_of_isIntegral`: integral
   dependence over functions holomorphic on `s` preserves holomorphy on `s`.
 
@@ -73,6 +75,20 @@ def holomorphicSubalgebra : Subalgebra ℂ (MeromorphicFunction X) where
 /-- A meromorphic function is holomorphic on `s` exactly when it has no pole in `s`. -/
 theorem mem_holomorphicSubalgebra : f ∈ holomorphicSubalgebra s ↔ ∀ x ∈ s, f x ≠ ∞ :=
   Iff.rfl
+
+/-- Evaluation at a point of `s` as a complex algebra homomorphism on meromorphic functions
+holomorphic on `s`. -/
+def evalFiniteOn {x : X} (hx : x ∈ s) : holomorphicSubalgebra s →ₐ[ℂ] ℂ where
+  toFun f := (f : MeromorphicFunction X).finitePart x
+  map_zero' := by simp
+  map_one' := by simp
+  map_add' f g := finitePart_of_eq_coe (add_apply (f.property x hx) (g.property x hx))
+  map_mul' f g := finitePart_of_eq_coe (mul_apply (f.property x hx) (g.property x hx))
+  commutes' c := by simp
+
+@[simp]
+theorem evalFiniteOn_apply {x : X} (hx : x ∈ s) (f : holomorphicSubalgebra s) :
+    evalFiniteOn hx f = (f : MeromorphicFunction X).finitePart x := by simp [evalFiniteOn]
 
 /-- **Integral dependence preserves holomorphy.** A meromorphic function integral over a
 subalgebra of meromorphic functions holomorphic on `s` is holomorphic on `s`. -/

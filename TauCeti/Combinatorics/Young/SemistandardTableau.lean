@@ -34,6 +34,8 @@ these basic order facts about tableaux do not oblige a consumer to import that t
 * `TauCeti.finite_boundedSSYT`: the tableaux of a fixed shape written in a finite alphabet are
   finite.
 * `TauCeti.BoundedSSYT.isEmpty_of_lt_colLen`: a shape taller than its alphabet admits no tableau.
+* `TauCeti.BoundedSSYT.highestWeight`: the canonical highest-weight tableau of shape `μ` in `n`
+  letters.
 -/
 
 public section
@@ -129,6 +131,21 @@ instance (n : ℕ) : Unique (BoundedSSYT n (⊥ : YoungDiagram)) where
   uniq T := Subtype.ext <| _root_.SemistandardYoungTableau.ext fun _ _ => by
     rw [T.val.zeros (by simp), _root_.SemistandardYoungTableau.highestWeight_apply,
       ite_eq_right (by simp)]
+
+/-- The canonical highest-weight tableau of shape `μ` in the alphabet `{0, …, n - 1}`, placing
+letter `i` in every cell `(i, j) ∈ μ`. -/
+def highestWeight (μ : YoungDiagram) (hn : μ.colLen 0 ≤ n) : BoundedSSYT n μ :=
+  ⟨_root_.SemistandardYoungTableau.highestWeight μ, fun i j h ↦ by
+    simpa [_root_.SemistandardYoungTableau.highestWeight_apply, h] using
+      (YoungDiagram.mem_iff_lt_colLen.mp h).trans_le
+        ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hn)⟩
+
+/-- The underlying tableau of `BoundedSSYT.highestWeight` is
+`SemistandardYoungTableau.highestWeight`. -/
+@[simp]
+theorem val_highestWeight (μ : YoungDiagram) (hn : μ.colLen 0 ≤ n) :
+    (highestWeight (n := n) μ hn).val = _root_.SemistandardYoungTableau.highestWeight μ :=
+  (rfl)
 
 end BoundedSSYT
 

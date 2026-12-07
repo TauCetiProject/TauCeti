@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Dynamics.ForwardOrbit
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
 /-!
 # The directed matrix-tree theorem
@@ -31,6 +32,12 @@ identity behind the Markov chain tree theorem.
 * `TauCeti.det_submatrix_outLaplacian`: the directed matrix-tree theorem (Tutte), for the
   principal minors of the out-degree Laplacian.
 * `TauCeti.adjugate_outLaplacian`: the adjugate form, `adj L i j = arborescenceSum w j`.
+* `TauCeti.det_outLaplacian_add_const`: adding the constant `c` to every entry of the Laplacian
+  gives the determinant `c * card V * ∑ r, arborescenceSum w r`, a single determinant recording
+  the sum of the arborescence sums over all roots.
+* `TauCeti.det_submatrix_diagonal_sub_of`: the principal minors of the in-degree Laplacian
+  `diagonal (fun v ↦ ∑ u, w u v) - of w` are the arborescence sums of the transposed weights
+  `fun u v ↦ w v u`, which count the spanning arborescences in which the root reaches every vertex.
 * `TauCeti.arborescenceSum_vecMul_outLaplacian_eq_zero`: `τ L = 0` for the row vector `τ` of
   arborescence sums.
 * `TauCeti.arborescenceSum_vecMul_of_mem_rowStochastic`: `τ P = τ` for a row-stochastic matrix
@@ -127,32 +134,25 @@ private theorem det_of_not_isArborescence {r : V} {p : V → V} (hp : p r = r)
 determinant `1`: it is block triangular for the distance to the root, with identity blocks. -/
 private theorem det_of_isArborescence {r : V} {p : V → V} (h : IsArborescence r p) :
     (of fun v : {v // v ≠ r} ↦ coordVec R r v - coordVec R r (p v)).det = 1 := by
-  let d : V → ℕ := fun v ↦ Nat.find (h.exists_iterate_eq v)
-  have hd (v : {v // v ≠ r}) : d (p v) < d v := by
-    have hpos : 0 < d v := by
-      refine Nat.pos_of_ne_zero fun h0 ↦ v.property ?_
-      simpa [d, h0] using Nat.find_spec (h.exists_iterate_eq v)
-    refine lt_of_le_of_lt (Nat.find_min' _ ?_) (Nat.sub_one_lt_of_lt hpos)
-    rw [← iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hpos]
-    exact Nat.find_spec (h.exists_iterate_eq v)
+  obtain ⟨d, hd⟩ := Function.exists_height_of_forall_exists_iterate_eq h.exists_iterate_eq
   set M := of fun v : {v // v ≠ r} ↦ coordVec R r v - coordVec R r (p v)
   have hM : M.BlockTriangular fun v ↦ OrderDual.toDual (d v) := by
     intro i j hij
     have hij' : d i < d j := OrderDual.toDual_lt_toDual.mp hij
     have hji : (j : V) ≠ i := fun he ↦ hij'.ne (by rw [he])
-    have hjp : (j : V) ≠ p i := fun he ↦ (hij'.trans' (hd i)).ne (by rw [he])
+    have hjp : (j : V) ≠ p i := fun he ↦ (hij'.trans' (hd i i.property)).ne (by rw [he])
     simp [M, coordVec, hji, hjp]
   rw [hM.det]
   refine prod_eq_one fun a _ ↦ ?_
   have hblock : M.toSquareBlock (fun v ↦ OrderDual.toDual (d v)) a = 1 := by
     ext i j
     have hij : d i = d j := by simpa using i.property.trans j.property.symm
-    have hjp : ((j : {v // v ≠ r}) : V) ≠ p i := fun he ↦ (hd i).ne (by rw [hij, he])
+    have hjp : ((j : {v // v ≠ r}) : V) ≠ p i := fun he ↦ (hd i i.val.property).ne (by rw [hij, he])
     by_cases hji : i = j
     · subst hji
-      simp [M, coordVec, toSquareBlock_def, hjp]
+      simp [M, coordVec, hjp]
     · have hji' : ((j : {v // v ≠ r}) : V) ≠ i := fun he ↦ hji (by ext; exact he.symm)
-      simp [M, coordVec, toSquareBlock_def, hji, hji', hjp]
+      simp [M, coordVec, hji, hji', hjp]
   rw [hblock, det_one]
 
 omit [Fintype V] in
@@ -221,6 +221,31 @@ theorem adjugate_outLaplacian (w : V → V → R) (i j : V) :
     (outLaplacian w).adjugate i j = arborescenceSum w j := by
   rw [adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero _ (fun k _ ↦ sum_outLaplacian_apply w k),
     adjugate_apply_self_eq_det_submatrix, det_submatrix_outLaplacian]
+
+/-- Adding the constant `c` to every entry of the out-degree Laplacian on a nonempty vertex type
+gives a matrix whose determinant is `c` times the number of vertices times the sum of the
+arborescence sums over all roots. -/
+theorem det_outLaplacian_add_const [Nonempty V] (w : V → V → R) (c : R) :
+    (outLaplacian w + of fun _ _ ↦ c).det = c * Fintype.card V * ∑ r, arborescenceSum w r := by
+  -- The constant matrix has rank one, and every entry of column `j` of the adjugate is the
+  -- arborescence sum at `j`.
+  have hc : (of fun _ _ ↦ c : Matrix V V R) = vecMulVec (fun _ ↦ c) fun _ ↦ 1 := by
+    ext
+    simp [vecMulVec_apply]
+  rw [hc, det_add_vecMulVec, det_outLaplacian_eq_zero, zero_add]
+  simp [dotProduct, mulVec, adjugate_outLaplacian, ← sum_mul, card_univ]
+  ring
+
+/-- **The directed matrix-tree theorem for diverging arborescences.** Over a commutative ring,
+the determinant of the in-degree Laplacian `diagonal (fun v ↦ ∑ u, w u v) - of w` with the row
+and the column of `r` deleted is the arborescence sum of the transposed weights
+`fun u v ↦ w v u` at `r`: the weighted sum of the spanning arborescences in which `r` reaches
+every vertex, an arc from `p v` to `v` having the weight `w (p v) v`. -/
+theorem det_submatrix_diagonal_sub_of (w : V → V → R) (r : V) :
+    ((diagonal (fun v ↦ ∑ u, w u v) - of w).submatrix ((↑) : {v // v ≠ r} → V) (↑)).det =
+      arborescenceSum (fun u v ↦ w v u) r := by
+  rw [← transpose_outLaplacian_swap, ← transpose_submatrix, det_transpose,
+    det_submatrix_outLaplacian]
 
 /-- The row vector of arborescence sums is a left null vector of the out-degree Laplacian:
 `∑ u, τ u * L u v = 0` for every `v`, where `τ r = arborescenceSum w r`. -/

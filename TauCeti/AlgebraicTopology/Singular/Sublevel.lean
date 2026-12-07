@@ -44,6 +44,13 @@ weak inequalities hold modulo a Serre class `Q`: if every step lies in `Q`, so d
 `TauCeti.AlgebraicTopology.Singular.FilteredSpace.Finrank` for the sublevels, read through the
 identification above.
 
+The same subadditivity holds along a single triple of sublevels `{f ≤ a} ⊆ {f ≤ m} ⊆ {f ≤ b}`: if
+the relative homology of `({f ≤ m}, {f ≤ a})` and of `({f ≤ b}, {f ≤ m})` is finite-dimensional and
+satisfies the strong inequalities against counts `c₁` and `c₂`, then that of `({f ≤ b}, {f ≤ a})`
+is finite-dimensional and satisfies them against `c₁ + c₂`
+(`TauCeti.finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add`).
+This is the step along triples of levels of the induction over the critical values of a band.
+
 With coefficients in any abelian category, for instance over `ℤ`, the homology of `X` is
 controlled modulo a Serre class: if every step `Hₙ({f ≤ s (j + 1)}, {f ≤ s j})` lies in a Serre
 class, such as the torsion groups or the zero objects, so does `Hₙ(X)`
@@ -159,6 +166,41 @@ theorem singularHomologyIsoSublevelPairOfContractibleSpace_hom (hab : a ≤ b)
   rfl
 
 end Contractible
+
+/-! ### Triples of sublevels -/
+
+variable {k : Type*} [DivisionRing k] (V : ModuleCat.{u} k) in
+/-- **The strong inequalities along a triple of sublevels.** If the relative homology of
+`({f ≤ m}, {f ≤ a})` and of `({f ≤ b}, {f ≤ m})` with coefficients `V` is finite-dimensional in
+every degree and satisfies the strong inequalities against counts `c₁` and `c₂`, then that of
+`({f ≤ b}, {f ≤ a})` is finite-dimensional and satisfies them against `c₁ + c₂`: by the long exact
+sequence of the triple, the alternating sums of homology are subadditive. This is the step along
+triples of levels of the induction over the critical values of a band, for Morse and Morse–Bott
+functions alike. -/
+theorem finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add
+    {m : β} (ham : a ≤ m) (hmb : m ≤ b) {c₁ c₂ : ℕ → ℤ}
+    (h₁ : ∀ n, Module.Finite k ((sublevelPair f ham).singularHomology V n : ModuleCat k) ∧
+      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) *
+          finrank k ((sublevelPair f ham).singularHomology V i : ModuleCat k) ≤
+        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * c₁ i)
+    (h₂ : ∀ n, Module.Finite k ((sublevelPair f hmb).singularHomology V n : ModuleCat k) ∧
+      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) *
+          finrank k ((sublevelPair f hmb).singularHomology V i : ModuleCat k) ≤
+        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * c₂ i) (n : ℕ) :
+    Module.Finite k ((sublevelPair f (ham.trans hmb)).singularHomology V n : ModuleCat k) ∧
+      ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) *
+          finrank k ((sublevelPair f (ham.trans hmb)).singularHomology V i : ModuleCat k) ≤
+        ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - i) * (c₁ i + c₂ i) := by
+  let T := TopTriple.ofInclusions (X := TopCat.of X) (sublevel_mono f ham) (sublevel_mono f hmb)
+  have : ∀ n, Module.Finite k ((TopTriple.innerPair.obj T).singularHomology V n : ModuleCat k) :=
+    fun n ↦ (h₁ n).1
+  have : ∀ n, Module.Finite k ((TopTriple.outerPair.obj T).singularHomology V n : ModuleCat k) :=
+    fun n ↦ (h₂ n).1
+  refine ⟨T.finite_singularHomology_totalPair V n, ?_⟩
+  refine (T.sum_range_neg_one_pow_mul_finrank_singularHomology_totalPair_le V n
+    (fun i _ ↦ (h₁ i).1) (fun i _ ↦ (h₂ i).1)).trans ?_
+  simp only [mul_add, Finset.sum_add_distrib]
+  exact add_le_add (h₁ n).2 (h₂ n).2
 
 /-! ### The Morse inequalities of a sublevel filtration -/
 

@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.Length
 public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.RingTheory.MatlisDuality.PrincipalIdealRing
 
@@ -68,6 +68,8 @@ length*.
   module.
 * `TauCeti.smul_sub_mem_cocycleSelmerModule`: for multiplicative `ρ`, the coboundaries
   `g ↦ ρ g • v - v` are cocycles.
+* `TauCeti.isTorsion_cocycleSelmerModule`: on a compact space `G`, the Selmer module with values
+  in a torsion `O`-module is a torsion `O`-module.
 * `TauCeti.comp_mem_cocycleSelmerModule_iff`, `TauCeti.cocycleSelmerModule_eq_comap`: an injective
   map of coefficients preserves and reflects membership.
 * `TauCeti.range_cocycleSelmerModuleMap`: for `f` injective onto the `a`-torsion of `W`,
@@ -202,6 +204,28 @@ theorem smul_sub_mem_cocycleSelmerModule (hmul : ∀ g h, ρ (g * h) = ρ g * ρ
 
 end Coboundary
 
+section Torsion
+
+variable {G : Type*} [TopologicalSpace G] [CompactSpace G] [Mul G]
+  {O : Type*} [CommSemiring O] {A : Type*} [Semiring A] [Algebra O A]
+  {V : Type*} [AddCommMonoid V] [Module O V] [Module A V] [IsScalarTower O A V]
+
+/-- On a compact space `G`, every cocycle in `TauCeti.cocycleSelmerModule O V ρ X L` takes finitely
+many values, so the Selmer module is a torsion `O`-module whenever `V` is.
+
+Adapted from `New.Selmer.exists_smul_eq_zero_of_mem_selmerModule` in
+`src/New/Congruences/Selmer/Line.lean` of grh-lean (commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`). -/
+theorem isTorsion_cocycleSelmerModule (ρ : G → A) (X : Set G) (L : Set (G →₀ A))
+    (hV : Module.IsTorsion O V) :
+    Module.IsTorsion O (cocycleSelmerModule O V ρ X L) := by
+  rintro ⟨c, hc⟩
+  have := ((mem_cocycleSelmerModule_iff.1 hc).1.range_finite).to_subtype
+  obtain ⟨a, ha⟩ := Module.IsTorsion.pi (fun _ : Set.range c ↦ hV) (x := Subtype.val)
+  exact ⟨a, Subtype.ext <| funext fun g ↦ congr_fun ha ⟨c g, g, rfl⟩⟩
+
+end Torsion
+
 section Map
 
 variable {G : Type*} [Mul G] [TopologicalSpace G] (O : Type*) {A : Type*} [CommSemiring O]
@@ -330,7 +354,7 @@ theorem range_restrictScalars_mapMatrixModule {f : M →ₗ[O] N}
     LinearMap.range ((f.mapMatrixModule n).restrictScalars O) = torsionBy O (n → N) a := by
   ext w
   simp [LinearMap.restrictScalars_mapMatrixModule, LinearMap.range_compLeft, hrange,
-    Submodule.mem_pi, funext_iff]
+    Submodule.mem_pi]
 
 /-- **Torsion coefficients, for matrix representations.** If `f : M → N` is injective with image
 the `a`-torsion of `N`, for instance `f : O/a → B`, then composition with `f` applied in each

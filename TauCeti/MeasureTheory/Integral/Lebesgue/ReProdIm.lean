@@ -195,12 +195,11 @@ variable {f : ℂ → ℝ≥0∞}
 /-- The translated chart `w ↦ (w.re + c, w.im)` preserves Lebesgue measure. -/
 theorem measurePreserving_translateChart (c : ℝ) :
     MeasurePreserving (translateChart c) volume volume := by
-  have he : MeasurePreserving (equivRealProdCLM : ℂ → ℝ × ℝ) volume volume :=
-    coe_measurableEquivRealProd_eq_equivRealProdCLM ▸ volume_preserving_equiv_real_prod
   have hφ : (translateChart c : ℂ → ℝ × ℝ) = (· + ((c, 0) : ℝ × ℝ)) ∘ equivRealProdCLM :=
     funext fun w ↦ by simp
   rw [hφ]
-  exact (measurePreserving_add_right volume ((c, 0) : ℝ × ℝ)).comp he
+  exact (measurePreserving_add_right volume ((c, 0) : ℝ × ℝ)).comp
+    Complex.measurePreserving_equivRealProdCLM
 
 /-- **Reading `ℂ` as `ℝ × ℝ` after a horizontal translation by `c`.** The integral over
 `((· + c) ⁻¹' s) ×ℂ t` of `g (w.re + c, w.im)` is the integral of `g` over `s ×ˢ t`. -/

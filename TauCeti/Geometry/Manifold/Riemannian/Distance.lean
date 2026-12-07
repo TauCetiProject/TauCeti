@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+public import TauCeti.Topology.EMetricSpace.Truncated
 import TauCeti.Geometry.Manifold.Riemannian.PathELength
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
@@ -48,6 +49,11 @@ is the special case that matters downstream.
   `IsRiemannianManifold I M`, and `PseudoMetricSpace.ofRiemannianMetric_eq`,
   `MetricSpace.ofRiemannianMetric_eq`, and `MetricSpace.completeSpace_ofRiemannianMetric` compare
   them with an existing ambient `(Pseudo)MetricSpace` satisfying `IsRiemannianManifold I M`.
+* `TauCeti.MetricSpace.ofTruncatedRiemannianMetric`: on a manifold that need not be preconnected,
+  the metric space structure whose distance is the Riemannian distance truncated at `1`, which
+  still induces the topology of the manifold, with
+  `TauCeti.MetricSpace.ofTruncatedRiemannianMetric_dist` and
+  `TauCeti.Manifold.riemannianEDist_lt_ofReal_of_ofTruncatedRiemannianMetric_dist_lt`.
 * `TauCeti.IsRiemannianManifold.edist_le_pathELength` and
   `TauCeti.IsRiemannianManifold.dist_le_toReal_pathELength`: the ambient (extended) distance of a
   Riemannian manifold, read through `IsRiemannianManifold.out`, is bounded by the length of any
@@ -601,6 +607,44 @@ instance [T3Space M] [PreconnectedSpace M] :
   -- As above: `EMetricSpace.toMetricSpace` preserves the extended distance definitionally, and the
   -- extended distance of `EMetricSpace.ofRiemannianMetric` is `riemannianEDist I` by construction.
   exact ⟨fun _ _ ↦ rfl⟩
+
+variable (I M) in
+/-- The metric space structure whose distance is the Riemannian distance truncated at `1`,
+`(min (riemannianEDist I x y) 1).toReal`, obtained from `PseudoEMetricSpace.ofRiemannianMetric` by
+`TauCeti.PseudoEMetricSpace.truncatedPseudoMetricSpace`. As for the extended version, the topology
+is defeq to the original one. Unlike `TauCeti.MetricSpace.ofRiemannianMetric`, it does not need `M`
+to be preconnected, but its distance is not the Riemannian distance, so it does not satisfy
+`IsRiemannianManifold I M`.
+
+This should only be used when constructing data in specific situations, for instance to apply a
+result stated for metric spaces to a manifold, through a metric inducing its topology. -/
+-- The body is exposed for the same reason as that of `MetricSpace.ofRiemannianMetric`: a consumer
+-- must unfold it to see that the topology it induces is the manifold topology.
+@[expose, reducible] def MetricSpace.ofTruncatedRiemannianMetric [T3Space M] : MetricSpace M :=
+  letI : PseudoEMetricSpace M := .ofRiemannianMetric I M
+  letI := PseudoEMetricSpace.truncatedPseudoMetricSpace M
+  MetricSpace.ofT0PseudoMetricSpace M
+
+variable (I) in
+/-- The distance of `MetricSpace.ofTruncatedRiemannianMetric I M` is the Riemannian distance
+truncated at `1`. -/
+theorem MetricSpace.ofTruncatedRiemannianMetric_dist [T3Space M] (x y : M) :
+    @dist M (MetricSpace.ofTruncatedRiemannianMetric I M).toDist x y =
+      (min (Manifold.riemannianEDist I x y) 1).toReal := by
+  let _ : PseudoEMetricSpace M := .ofRiemannianMetric I M
+  rw [← IsRiemannianManifold.out (I := I) x y]
+  -- `MetricSpace.ofT0PseudoMetricSpace` keeps the distance of the pseudometric space it refines.
+  exact PseudoEMetricSpace.truncatedPseudoMetricSpace_dist x y
+
+/-- Points within distance `ε ≤ 1` for `MetricSpace.ofTruncatedRiemannianMetric I M` are within
+Riemannian distance `ε`. -/
+theorem Manifold.riemannianEDist_lt_ofReal_of_ofTruncatedRiemannianMetric_dist_lt [T3Space M]
+    {x y : M} {ε : ℝ} (hε : ε ≤ 1)
+    (h : @dist M (MetricSpace.ofTruncatedRiemannianMetric I M).toDist x y < ε) :
+    Manifold.riemannianEDist I x y < ENNReal.ofReal ε := by
+  let _ : PseudoEMetricSpace M := .ofRiemannianMetric I M
+  rw [← IsRiemannianManifold.out (I := I) x y]
+  exact PseudoEMetricSpace.edist_lt_ofReal_of_truncatedPseudoMetricSpace_dist_lt hε h
 
 end OfRiemannianMetric
 

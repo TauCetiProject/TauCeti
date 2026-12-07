@@ -102,13 +102,17 @@ private theorem discr_neg_eq (hsf : Squarefree n) (hn4 : n % 4 = 3) :
 with `n ≡ 7 (mod 8)`, `-n` is a quadratic nonresidue modulo `p`, and the class number of `ℚ(√(-n))`
 is less than `p`. -/
 private theorem exists_auxiliaryQuadraticField_of_squarefree (p : ℕ) [hp : Fact p.Prime]
-    (hp2 : p ≠ 2) (hsf : Squarefree n) (hn8 : n % 8 = 7) (hleg : legendreSym p (-n) = -1)
+    (hsf : Squarefree n) (hn8 : n % 8 = 7) (hleg : legendreSym p (-n) = -1)
     (hh : classNumber (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0) < p) :
     ∃ (K : Type) (_ : Field K) (_ : NumberField K),
         finrank ℚ K = 2 ∧ IsTotallyComplex K ∧
           ∃ P Q : Ideal (𝓞 K), P.IsPrime ∧ Q.IsPrime ∧ P ≠ Q ∧
             Ideal.span ({2} : Set (𝓞 K)) = P * Q ∧
             (Ideal.span {(p : 𝓞 K)}).IsPrime ∧ ¬ p ∣ classNumber K := by
+  have hp2 : p ≠ 2 := by
+    rintro rfl
+    rw [legendreSym.mod, show (-(n : ℤ)) % (2 : ℕ) = 1 by omega, legendreSym.at_one] at hleg
+    omega
   have hK : finrank ℚ (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0) = 2 :=
     QuadraticAlgebra.finrank_eq_two _ _
   have hD := discr_neg_eq n hsf (by omega)
@@ -120,7 +124,6 @@ private theorem exists_auxiliaryQuadraticField_of_squarefree (p : ℕ) [hp : Fac
       hp2).trans
       (by rwa [hD] : legendreSym p (discr (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0)) = -1)
     rwa [Int.cast_natCast] at h
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   obtain ⟨P, Q, hP, hQ, hPQ, hPQ2⟩ :=
     exists_span_natCast_eq_mul_of_fundamentalDiscriminantChar_discr_eq_one hK 2 h2
   refine ⟨_, inferInstance, inferInstance, hK,
@@ -203,29 +206,29 @@ private theorem exists_auxiliaryQuadraticField_of_lt (p : ℕ) [hp : Fact p.Prim
     interval_cases p <;> first | omega | (exfalso; norm_num at this)
   -- `ℚ(√(-7))` serves `p = 3, 5, 13, 17, 19, 31`, `ℚ(√(-15))` serves `p = 7, 11, 29`, and
   -- `ℚ(√(-31))` serves `p = 23`.
-  have h7 (q : ℕ) [Fact q.Prime] (hq2 : q ≠ 2) (hq : legendreSym q (-7) = -1)
-      (hq1 : 1 < q) := exists_auxiliaryQuadraticField_of_squarefree 7 q hq2
+  have h7 (q : ℕ) [Fact q.Prime] (hq : legendreSym q (-7) = -1)
+      (hq1 : 1 < q) := exists_auxiliaryQuadraticField_of_squarefree 7 q
     (by decide +kernel) (by decide) hq
     (by rwa [classNumber_neg_eq_one_of_mem_heegnerDiscriminants (by simp)])
-  have h15 (q : ℕ) [Fact q.Prime] (hq2 : q ≠ 2) (hq : legendreSym q (-15) = -1)
-      (hq1 : 2 < q) := exists_auxiliaryQuadraticField_of_squarefree 15 q hq2
+  have h15 (q : ℕ) [Fact q.Prime] (hq : legendreSym q (-15) = -1)
+      (hq1 : 2 < q) := exists_auxiliaryQuadraticField_of_squarefree 15 q
     (by decide +kernel) (by decide) hq
     (by rwa [BinaryQuadraticForm.classNumber_neg_fifteen_eq_two])
-  have h31 (q : ℕ) [Fact q.Prime] (hq2 : q ≠ 2) (hq : legendreSym q (-31) = -1)
-      (hq1 : 3 < q) := exists_auxiliaryQuadraticField_of_squarefree 31 q hq2
+  have h31 (q : ℕ) [Fact q.Prime] (hq : legendreSym q (-31) = -1)
+      (hq1 : 3 < q) := exists_auxiliaryQuadraticField_of_squarefree 31 q
     (by decide +kernel) (by decide) hq
     (by rwa [BinaryQuadraticForm.classNumber_neg_thirty_one_eq_three])
   rcases hsmall with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact h7 3 hp2 (by norm_num) (by norm_num)
-  · exact h7 5 hp2 (by norm_num) (by norm_num)
-  · exact h15 7 hp2 (by norm_num) (by norm_num)
-  · exact h15 11 hp2 (by norm_num) (by norm_num)
-  · exact h7 13 hp2 (by norm_num) (by norm_num)
-  · exact h7 17 hp2 (by norm_num) (by norm_num)
-  · exact h7 19 hp2 (by norm_num) (by norm_num)
-  · exact h31 23 hp2 (by norm_num) (by norm_num)
-  · exact h15 29 hp2 (by norm_num) (by norm_num)
-  · exact h7 31 hp2 (by norm_num) (by norm_num)
+  · exact h7 3 (by norm_num) (by norm_num)
+  · exact h7 5 (by norm_num) (by norm_num)
+  · exact h15 7 (by norm_num) (by norm_num)
+  · exact h15 11 (by norm_num) (by norm_num)
+  · exact h7 13 (by norm_num) (by norm_num)
+  · exact h7 17 (by norm_num) (by norm_num)
+  · exact h7 19 (by norm_num) (by norm_num)
+  · exact h31 23 (by norm_num) (by norm_num)
+  · exact h15 29 (by norm_num) (by norm_num)
+  · exact h7 31 (by norm_num) (by norm_num)
 
 /-- **An auxiliary imaginary quadratic field.** For every odd prime `p` there is an imaginary
 quadratic field `K` in which `2` splits into two distinct prime ideals, `p` is inert, and `p` does
@@ -241,7 +244,7 @@ theorem exists_auxiliaryQuadraticField (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) 
   · exact exists_auxiliaryQuadraticField_of_lt p hp2 hp37
   obtain ⟨n, hn0, hn8p, hsf, hn8, hsq⟩ := exists_squarefree_lt_not_isSquare_neg p hp2
   have : NeZero n := ⟨hn0.ne'⟩
-  exact exists_auxiliaryQuadraticField_of_squarefree n p hp2 hsf hn8
+  exact exists_auxiliaryQuadraticField_of_squarefree n p hsf hn8
     ((legendreSym.eq_neg_one_iff p).mpr (by push_cast; exact hsq))
     (classNumber_lt_of_lt_eight_mul n p hsf hn8 hn8p hp37)
 

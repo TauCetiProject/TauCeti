@@ -21,6 +21,10 @@ by a perturbation `1 + u x` with `u → 0` shifts the argument by an amount tend
 sum of arguments eventually stays in `(-π, π]` and the principal logarithm splits locally as
 `Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`.
 
+Where `log` is continuous within a set, it maps punctured neighbourhoods to punctured
+neighbourhoods. This supports identity theorems after lifting an accumulating set to logarithmic
+coordinates, including one-sided approaches to the branch cut.
+
 ## Main results
 
 * `Complex.log_div_eq_sub_log_iff`: `log (x / y) = log x - log y` exactly when
@@ -36,6 +40,8 @@ sum of arguments eventually stays in `(-π, π]` and the principal logarithm spl
   eventually `Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`.
 * `Complex.tendsto_log_ofReal_add_sub_log_ofReal`: for every `z : ℂ`,
   `Complex.log (t + z) - Complex.log t → 0` as the real variable `t → +∞`.
+* `Complex.tendsto_log_nhdsWithin_inter_compl`: continuity within a set gives convergence of
+  `log` from punctured neighbourhoods to punctured neighbourhoods.
 -/
 
 public section
@@ -118,6 +124,20 @@ theorem tendsto_log_ofReal_add_sub_log_ofReal (z : ℂ) :
     field_simp
   rw [hfac, log_ofReal_mul ht hne, ofReal_log ht.le]
   ring
+
+open Set in
+/-- Where `log` is continuous within `S` at `z₀`, it maps `S ∖ {z₀}` near `z₀` to points near
+`log z₀` other than `log z₀`, since `exp ∘ log` is the identity on nonzero numbers. -/
+theorem tendsto_log_nhdsWithin_inter_compl {z₀ : ℂ} {S : Set ℂ}
+    (hS : ContinuousWithinAt log S z₀) : Tendsto log (𝓝[S ∩ {z₀}ᶜ] z₀) (𝓝[≠] (log z₀)) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨(hS.mono inter_subset_left).tendsto, ?_⟩
+  -- near `z₀` and off it, `z` avoids every given point, in particular `0` and `exp (log z₀)`
+  have hne (w : ℂ) : ∀ᶠ z in 𝓝[S ∩ {z₀}ᶜ] z₀, z ≠ w := by
+    rcases eq_or_ne w z₀ with rfl | hw
+    · exact eventually_nhdsWithin_of_forall fun z hz => mem_compl_singleton_iff.1 hz.2
+    · exact eventually_nhdsWithin_of_eventually_nhds (eventually_ne_nhds hw.symm)
+  filter_upwards [hne 0, hne (exp (log z₀))] with z hz0 hz
+  exact mem_compl_singleton_iff.2 fun hlog => hz (by rw [← hlog, exp_log hz0])
 
 end Complex
 

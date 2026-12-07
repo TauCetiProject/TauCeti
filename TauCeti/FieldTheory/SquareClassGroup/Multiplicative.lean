@@ -233,7 +233,7 @@ theorem squareClassMap_apply (f : K →+* L) (u : Kˣ) :
     apply (elementaryTwoQuotientEquivSquareClassGroup (K := K)).injective
     rw [LinearEquiv.apply_symm_apply, elementaryTwoQuotientEquivSquareClassGroup_mk]
   rw [squareClassMap, LinearMap.comp_apply, LinearMap.comp_apply]
-  simp only [LinearEquiv.coe_coe, hu, elementaryTwoQuotientMap_mk,
+  simp only [LinearEquiv.coe_toLinearMap, hu, elementaryTwoQuotientMap_mk,
     elementaryTwoQuotientEquivSquareClassGroup_mk]
 
 /-- The canonical equivalence between the two square-class conventions commutes with pushforward
@@ -255,7 +255,7 @@ theorem squareClassMap_id : (RingHom.id K).squareClassMap = LinearMap.id := by
       (elementaryTwoQuotientEquivSquareClassGroup (K := K)).symm x :=
     elementaryTwoQuotientMap_id_apply _
   rw [squareClassMap]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, h, LinearMap.id_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h, LinearMap.id_apply,
     LinearEquiv.apply_symm_apply]
 
 /-- Pushforward on additive square classes preserves composition of field homomorphisms. -/
@@ -267,7 +267,7 @@ theorem squareClassMap_comp (g : L →+* F) (f : K →+* L) :
     Units.map_comp f.toMonoidHom g.toMonoidHom
   ext x
   rw [squareClassMap, squareClassMap, squareClassMap, hmap]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, elementaryTwoQuotientMap_comp_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, elementaryTwoQuotientMap_comp_apply,
     LinearEquiv.symm_apply_apply]
 
 end RingHom

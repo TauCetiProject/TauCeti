@@ -39,6 +39,9 @@ with no further relations. That is `TauCeti.GeneralLinear.charpolyCoeffAlgEquiv`
   coefficients of the characteristic polynomial are conjugation invariant.
 * `TauCeti.GeneralLinear.isUnit_charpolyCoeffInvariant_zero`: the constant coefficient is a unit
   of the invariants.
+* `TauCeti.GeneralLinear.det_genericMatrix_mem_classFunctions`,
+  `TauCeti.GeneralLinear.ringInverse_det_genericMatrix_mem_classFunctions`: the determinant and
+  its inverse are class functions.
 * `TauCeti.GeneralLinear.charpolyCoeffAlgHom`: the coordinate map of the characteristic
   polynomial on the conjugation quotient.
 * `TauCeti.GeneralLinear.coe_charpolyCoeffAlgHom_algebraMap`: on polynomials, `charpolyCoeffAlgHom`
@@ -126,6 +129,25 @@ theorem isUnit_charpolyCoeffInvariant_zero : IsUnit (charpolyCoeffInvariant R n 
     rw [Matrix.det_eq_sign_charpoly_coeff] at h
     exact isUnit_of_mul_isUnit_right h
   exact HopfAlgebra.isUnit_conjugationInvariants_iff.2 hu
+
+/-- The determinant of the generic matrix is a class function of `GLₙ`: up to sign, it is the
+constant coefficient of the characteristic polynomial. -/
+theorem det_genericMatrix_mem_classFunctions :
+    (genericMatrix R n).det ∈ HopfAlgebra.classFunctions R (coordinateHopfAlgebra R n) := by
+  rw [Matrix.det_eq_sign_charpoly_coeff, ← HopfAlgebra.conjugationInvariants_eq_classFunctions]
+  exact Subalgebra.mul_mem _
+    (Subalgebra.pow_mem _ (Subalgebra.neg_mem _ (Subalgebra.one_mem _)) _)
+    (charpoly_coeff_genericMatrix_mem_conjugationInvariants R n 0)
+
+/-- The inverse of the determinant of the generic matrix is a class function of `GLₙ`. -/
+theorem ringInverse_det_genericMatrix_mem_classFunctions :
+    Ring.inverse (genericMatrix R n).det ∈
+      HopfAlgebra.classFunctions R (coordinateHopfAlgebra R n) := by
+  have hdet := det_genericMatrix_mem_classFunctions R n
+  have hu := isUnit_det_genericMatrix R n
+  rw [HopfAlgebra.mem_classFunctions_iff] at hdet ⊢
+  rw [hu.map_ringInverse, hdet, ← Algebra.TensorProduct.includeRight_apply,
+    ← hu.map_ringInverse, Algebra.TensorProduct.includeRight_apply]
 
 /-- **Points with the same image in `Conj_{GLₙ}` have the same characteristic polynomial.** If two
 points of `GLₙ` agree on the conjugation invariants, their matrices have the same characteristic

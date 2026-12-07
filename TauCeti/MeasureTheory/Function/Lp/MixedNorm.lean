@@ -30,11 +30,13 @@ function `G` with `‖f b‖ ^ q ≤ re ⟪Φ b, G b⟫` and `‖G b‖_{r'} ≤
 `|∫ ⟪Φ b, G b⟫ dρ| ≤ M ‖G‖_{L^{q'} L^{r'}}` into `‖f‖_q ≤ M`. The converse bound itself, at all
 exponents, is proved in `TauCeti.MeasureTheory.Function.Lp.MixedNorm.Bounded`.
 
-The file also records four elementary properties of mixed norms of families of `Lᵖ` functions:
+The file also records six elementary properties of mixed norms of families of `Lᵖ` functions:
 Minkowski's inequality `‖Φ + Ψ‖_{L^q L^r} ≤ ‖Φ‖_{L^q L^r} + ‖Ψ‖_{L^q L^r}` for `1 ≤ q, r`
-(`MeasureTheory.eLpNorm_eLpNorm_add_le`), the bound `‖T ∘ Φ‖_{L^q L^s} ≤ K ‖Φ‖_{L^q L^r}` for a
-continuous map `T` of `Lᵖ` spaces with `‖T f‖_s ≤ K ‖f‖_r`
-(`MeasureTheory.eLpNorm_eLpNorm_apply_le`), the identity
+(`MeasureTheory.eLpNorm_eLpNorm_add_le`), vanishing for families that are zero almost everywhere
+(`MeasureTheory.eLpNorm_eLpNorm_eq_zero_of_ae_eq_zero`), homogeneity
+`‖a • Φ‖_{L^q L^r} = ‖a‖ ‖Φ‖_{L^q L^r}` for `q ≠ 0` (`MeasureTheory.eLpNorm_eLpNorm_const_smul`),
+the bound `‖T ∘ Φ‖_{L^q L^s} ≤ K ‖Φ‖_{L^q L^r}` for a continuous map `T` of `Lᵖ` spaces with
+`‖T f‖_s ≤ K ‖f‖_r` (`MeasureTheory.eLpNorm_eLpNorm_apply_le`), the identity
 `‖T ∘ (1_s Φ)‖_{L^q(ρ) L^r} = ‖T ∘ Φ‖_{L^q(ρ|_s) L^r}` for a map `T` with `T 0 = 0`
 (`MeasureTheory.eLpNorm_eLpNorm_apply_indicator`), and invariance under the reflection `b ↦ -b` of
 the parameter when `ρ` is invariant under negation (`ρ.IsNegInvariant`), as Lebesgue measure on the
@@ -119,6 +121,28 @@ theorem eLpNorm_eLpNorm_add_le {u v : β → Lp F p μ} (hu : AEStronglyMeasurab
             rw [eLpNorm_congr_ae (Lp.coeFn_add _ _)]
             exact eLpNorm_add_le hr
     _ ≤ _ := eLpNorm_add_le hq
+
+omit [Fact (1 ≤ p)] in
+/-- The mixed norm of a family of `Lᵖ` functions vanishing almost everywhere in the parameter is
+zero. -/
+theorem eLpNorm_eLpNorm_eq_zero_of_ae_eq_zero {u : β → Lp F p μ} (hu : ∀ᵐ b ∂ρ, u b = 0) :
+    eLpNorm (fun b ↦ eLpNorm (u b) r μ) q ρ = 0 := by
+  have h0 : (fun b ↦ eLpNorm (u b) r μ) =ᵐ[ρ] 0 := by
+    filter_upwards [hu] with b hb
+    rw [hb, eLpNorm_congr_ae (Lp.coeFn_zero F p μ), eLpNorm_zero, Pi.zero_apply]
+  rw [eLpNorm_congr_ae h0, eLpNorm_zero]
+
+omit [Fact (1 ≤ p)] in
+/-- A constant scalar `a` comes out of every mixed norm `L^q_b L^r_x` with `q ≠ 0`:
+`‖a • u‖_{L^q L^r} = ‖a‖ ‖u‖_{L^q L^r}`. -/
+theorem eLpNorm_eLpNorm_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 F]
+    [NormSMulClass 𝕜 F] (a : 𝕜) (u : β → Lp F p μ) (hq : q ≠ 0) :
+    eLpNorm (fun b ↦ eLpNorm (a • u b) r μ) q ρ =
+      ‖a‖ₑ * eLpNorm (fun b ↦ eLpNorm (u b) r μ) q ρ := by
+  have hsmul (b : β) : eLpNorm (a • u b) r μ = ‖a‖ₑ * eLpNorm (u b) r μ := by
+    rw [eLpNorm_congr_ae (Lp.coeFn_smul _ _), eLpNorm_const_smul]
+  simp_rw [hsmul]
+  exact eLpNorm_const_mul_ennreal_of_pos (pos_iff_ne_zero.2 hq)
 
 /-! ### Bounded operators -/
 

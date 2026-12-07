@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Configuration
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Disjoint
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.RadialContraction
 public import TauCeti.Geometry.Manifold.SmoothIsotopy.Orientation
+import TauCeti.Data.Set.Pairwise
 
 /-!
 # Moving finite ordered configurations of discs
@@ -118,11 +119,9 @@ theorem exists_diffeotopy_eqOn_of_pairwise_disjoint [T2Space M] [Finite ι]
   classical
   cases nonempty_fintype ι
   -- Step 1: match the centres, which are distinct because the images are disjoint.
-  have hcentre {h : ι → SmoothEmbedding 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ E M}
-      (hd : Pairwise (Disjoint on fun i ↦ range (h i))) : Injective fun i ↦ h i 0 :=
-    fun i j hij ↦ by_contra fun hne ↦ (hd hne).ne_of_mem (mem_range_self 0) (mem_range_self 0) hij
   obtain ⟨Φ₀, K₀, hK₀, hK₀U, hΦ₀K₀, hΦ₀⟩ := exists_diffeotopy_final_comp_eq_of_isPreconnected
-    (n := ∞) (m := ⊤) hdim le_top le_rfl hU hUc (hcentre hfd) (hcentre hgd)
+    (n := ∞) (m := ⊤) hdim le_top le_rfl hU hUc (hfd.injective_apply_of_disjoint_range fun _ ↦ 0)
+    (hgd.injective_apply_of_disjoint_range fun _ ↦ 0)
     (fun i ↦ hfU i (mem_range_self 0)) (fun i ↦ hgU i (mem_range_self 0))
   let f' (i : ι) := (f i).transDiffeomorph Φ₀.final
   have hf'0 (i : ι) : f' i 0 = g i 0 := by

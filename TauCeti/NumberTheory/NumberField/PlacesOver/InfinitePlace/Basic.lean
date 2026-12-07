@@ -153,9 +153,10 @@ theorem finite_setOf_liesOver_infinitePlace [Module.Finite K F] (v : InfinitePla
     fun w (hw : w.LiesOver v.val) ↦ ?_
   obtain ⟨u, ⟨_, rfl⟩, -⟩ := existsUnique_infinitePlace_of_liesOver v w
   rcases InfinitePlace.LiesOver.embedding_comp_eq_or_conjugate_embedding_comp_eq u v with h | h
-  · exact ⟨⟨u.embedding, fun x ↦ RingHom.congr_fun h x⟩,
+  · exact ⟨{ toRingHom := u.embedding, commutes' := fun x ↦ RingHom.congr_fun h x },
       congrArg Subtype.val (InfinitePlace.mk_embedding u)⟩
-  · exact ⟨⟨ComplexEmbedding.conjugate u.embedding, fun x ↦ RingHom.congr_fun h x⟩,
+  · exact ⟨{ toRingHom := ComplexEmbedding.conjugate u.embedding,
+                commutes' := fun x ↦ RingHom.congr_fun h x },
       congrArg Subtype.val ((InfinitePlace.mk_conjugate_eq u.embedding).trans
         (InfinitePlace.mk_embedding u))⟩
 

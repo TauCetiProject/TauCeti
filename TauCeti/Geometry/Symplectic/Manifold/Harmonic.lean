@@ -85,7 +85,7 @@ theorem mvfderiv_eq_zero_of_isClosed [T2Space C] [CompactSpace C] [BoundarylessM
       rfl
     have hβj : β.val c ![j c e] = -mvfderiv I τ c e := by
       rw [← hτβ, apply_apply, map_neg]
-    simp only [η, Pi.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    simp only [η, Pi.smul_apply, _root_.smul_apply, smul_eq_mul]
     rw [mextDeriv_fun_smul_apply (hτ.mdifferentiableAt one_ne_zero)
       ((β.isSmoothForm.contMDiff c).mdifferentiableAt (by simp)), hβ', hβj, ← hτβ]
     ring

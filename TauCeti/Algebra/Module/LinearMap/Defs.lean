@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Module.LinearMap.Defs
 
 /-!
@@ -24,7 +25,9 @@ A homotopy between maps of modules with square-zero differentials transfers the 
 commuting with the differentials from one map to the other
 (`LinearMap.comp_eq_comp_of_comp_add_comp_eq_add`).
 It also provides the identity and composition laws for integer linearization of additive
-homomorphisms (`AddMonoidHom.toIntLinearMap_id` and `AddMonoidHom.toIntLinearMap_comp`).
+homomorphisms (`AddMonoidHom.toIntLinearMap_id` and `AddMonoidHom.toIntLinearMap_comp`), and the
+factorization of the inclusion of a subgroup through a larger subgroup, as `ℤ`-linear maps of the
+additive groups (`Subgroup.toIntLinearMap_subtype_comp_inclusion`).
 -/
 
 public section
@@ -121,3 +124,16 @@ theorem toIntLinearMap_comp {M N P : Type*} [AddCommGroup M] [AddCommGroup N] [A
   LinearMap.ext fun _ ↦ by simp
 
 end AddMonoidHom
+
+namespace Subgroup
+
+/-- As `ℤ`-linear maps of additive groups, the inclusion of a subgroup `S` factors through the
+inclusion of a larger subgroup `T`. -/
+@[simp]
+theorem toIntLinearMap_subtype_comp_inclusion {G : Type*} [CommGroup G] (S T : Subgroup G)
+    (h : S ≤ T) :
+    T.subtype.toAdditive.toIntLinearMap ∘ₗ (Subgroup.inclusion h).toAdditive.toIntLinearMap =
+      S.subtype.toAdditive.toIntLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+end Subgroup

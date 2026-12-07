@@ -50,7 +50,7 @@ private theorem tensorComponent_actionCoact
     (φ : Module.Dual R C) (m : M) :
     LinearMap.tensorComponent φ (actionCoact ρ m) = ρ (toConv φ) m := by
   rw [← LinearMap.tensorComponentEquiv_apply]
-  simp only [actionCoact, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [actionCoact, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, LinearMap.flip_apply, AlgHom.toLinearMap_apply,
     WithConv.symm_linearEquiv_apply]
 
@@ -67,7 +67,7 @@ private theorem actionCoact_coassoc
   intro ψ
   apply TensorProduct.tensor_eq_of_forall_tensorComponent_eq
   intro φ
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
     LinearMap.tensorComponent_assoc_symm]
   -- The two contractions are the product of the two dual operators.
   rw [LinearMap.tensorComponent_rTensor, hδ, hδ]

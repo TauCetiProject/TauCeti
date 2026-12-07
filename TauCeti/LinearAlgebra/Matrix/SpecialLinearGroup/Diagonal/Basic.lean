@@ -16,7 +16,9 @@ commutative ring also defines a determinant-one diagonal matrix by placing the u
 inverse in two distinct diagonal positions. This generalizes Mathlib's field-valued
 `Matrix.SpecialLinearGroup.diag2n` construction. The coordinate-separation predicate records
 whether determinant-one diagonal matrices can distinguish every pair of coordinate lines;
-a unit whose square is not one supplies such separation.
+a unit whose square is not one supplies such separation. Conjugation `g ↦ diag(1, d) g diag(1, d)⁻¹`
+by the invertible, not necessarily determinant-one, diagonal matrix `diag(1, d)` is an
+endomorphism of `SL₂`.
 
 ## Main declarations
 
@@ -36,6 +38,9 @@ a unit whose square is not one supplies such separation.
   product of six transvections.
 * `Matrix.SpecialLinearGroup.diag2n_decompose`: a two-coordinate diagonal matrix over a field is
   a product of six transvections.
+* `Matrix.SpecialLinearGroup.conjDiagonal`: conjugation `g ↦ diag(1, d) g diag(1, d)⁻¹` of `SL₂`
+  by the element `TauCeti.diagGL ![1, d]` of `GL₂`, for a unit `d`, with its inverse
+  `conjDiagonal d⁻¹` and its naturality (`Matrix.SpecialLinearGroup.map_conjDiagonal`).
 
 ## References
 
@@ -315,5 +320,93 @@ theorem DiagonalTorusSeparatesCoordinates.nontrivial_of_not_subsingleton
   exact nontrivial_of_ne (t i) (t j) ht
 
 end
+
+end Matrix.SpecialLinearGroup
+
+namespace Matrix.SpecialLinearGroup
+
+open scoped MatrixGroups
+open TauCeti
+
+variable {R : Type*} [CommRing R]
+
+/-- The matrix of `TauCeti.diagGL ![1, d]` is `diag(1, d)`. -/
+private theorem coe_diagGL_one (d : Rˣ) :
+    (diagGL ![1, d] : Matrix (Fin 2) (Fin 2) R) = diagonal ![1, (d : R)] := by
+  rw [diagGL_coe]
+  congr 1
+  ext i
+  fin_cases i <;> rfl
+
+/-- The matrix of `(TauCeti.diagGL ![1, d])⁻¹` is `diag(1, d⁻¹)`. -/
+private theorem coe_diagGL_one_inv (d : Rˣ) :
+    (((diagGL ![1, d])⁻¹ : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) =
+      diagonal ![1, ((d⁻¹ : Rˣ) : R)] := by
+  rw [← map_inv, ← coe_diagGL_one]
+  congr 3
+  ext i
+  fin_cases i <;> simp
+
+/-- Conjugation `g ↦ diag(1, d) g diag(1, d)⁻¹` of `SL(2, R)` by the diagonal element
+`TauCeti.diagGL ![1, d]` of `GL(2, R)`, following the convention `x ↦ a x a⁻¹` of
+`MulAut.conj`. -/
+def conjDiagonal (d : Rˣ) : SL(2, R) →* SL(2, R) where
+  toFun g := .mk ((diagGL ![1, d] : Matrix (Fin 2) (Fin 2) R) * g *
+      ((diagGL ![1, d])⁻¹ : GL (Fin 2) R)) <| by
+    rw [det_mul, det_mul, mul_right_comm, ← det_mul, Units.mul_inv, det_one, one_mul, det_coe]
+  map_one' := by
+    ext : 1
+    rw [coe_mk, coe_one, Matrix.mul_one, Units.mul_inv]
+  map_mul' g h := by
+    ext : 1
+    simp only [coe_mk, coe_mul, Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc (((diagGL ![1, d])⁻¹ : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R),
+      Units.inv_mul, Matrix.one_mul]
+
+/-- The matrix of `conjDiagonal d g` is `diag(1, d) g diag(1, d)⁻¹`. -/
+@[simp]
+theorem coe_conjDiagonal (d : Rˣ) (g : SL(2, R)) :
+    (conjDiagonal d g : Matrix (Fin 2) (Fin 2) R) =
+      diagonal ![1, (d : R)] * g * diagonal ![1, ((d⁻¹ : Rˣ) : R)] := by
+  rw [conjDiagonal, MonoidHom.coe_mk, OneHom.coe_mk, coe_mk, coe_diagGL_one, coe_diagGL_one_inv]
+
+/-- In `GL(2, R)`, `conjDiagonal d g` is the conjugate of `g` by `TauCeti.diagGL ![1, d]`. -/
+theorem toGL_conjDiagonal (d : Rˣ) (g : SL(2, R)) :
+    toGL (conjDiagonal d g) = diagGL ![1, d] * toGL g * (diagGL ![1, d])⁻¹ :=
+  Units.ext (rfl)
+
+/-- Diagonal conjugation is natural in the ring: a ring homomorphism `f` sends the conjugate of
+`g` by `diag(1, d)` to the conjugate of `f g` by `diag(1, f d)`. -/
+@[simp]
+theorem map_conjDiagonal {S : Type*} [CommRing S] (f : R →+* S) (d : Rˣ) (g : SL(2, R)) :
+    map f (conjDiagonal d g) = conjDiagonal (Units.map (f : R →* S) d) (map f g) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+
+/-- Diagonal conjugation sends `g` to `g'` exactly when their matrices satisfy
+`g' diag(1, d) = diag(1, d) g`. -/
+theorem conjDiagonal_eq_iff (d : Rˣ) {g g' : SL(2, R)} :
+    conjDiagonal d g = g' ↔
+      (g' : Matrix (Fin 2) (Fin 2) R) * diagonal ![1, (d : R)] = diagonal ![1, (d : R)] * g := by
+  rw [← toGL_inj, toGL_conjDiagonal, mul_inv_eq_iff_eq_mul, eq_comm, Units.ext_iff,
+    Units.val_mul, Units.val_mul, coe_diagGL_one, coe_GL_coe_matrix, coe_GL_coe_matrix]
+
+/-- Conjugation by `diag(1, d)⁻¹` undoes conjugation by `diag(1, d)`. -/
+@[simp]
+theorem conjDiagonal_inv_conjDiagonal (d : Rˣ) (g : SL(2, R)) :
+    conjDiagonal d⁻¹ (conjDiagonal d g) = g := by
+  have h : diagGL ![1, d⁻¹] = (diagGL ![1, d] : GL (Fin 2) R)⁻¹ := by
+    rw [← map_inv]
+    congr 1
+    ext i : 1
+    fin_cases i <;> simp
+  rw [← toGL_inj, toGL_conjDiagonal, toGL_conjDiagonal, h, inv_inv]
+  group
+
+/-- Conjugation by `diag(1, d)` undoes conjugation by `diag(1, d)⁻¹`. -/
+@[simp]
+theorem conjDiagonal_conjDiagonal_inv (d : Rˣ) (g : SL(2, R)) :
+    conjDiagonal d (conjDiagonal d⁻¹ g) = g := by
+  simpa using conjDiagonal_inv_conjDiagonal d⁻¹ g
 
 end Matrix.SpecialLinearGroup

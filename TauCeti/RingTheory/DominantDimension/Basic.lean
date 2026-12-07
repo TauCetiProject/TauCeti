@@ -46,6 +46,9 @@ version is not defined here.
   coresolution with `n` terms by finitely generated projective-injective modules.
 * `TauCeti.two_le_dominantDimension_iff`: `dom.dim Γ ≥ 2` exactly when `Γ` has an injective
   copresentation by finitely generated projective-injective modules.
+* `TauCeti.two_le_dominantDimension_linearMap_of_projective_of_injective`: if `M` is projective
+  and injective over its endomorphism ring `Γ`, then `Hom_A(Y, M)` has dominant dimension at least
+  two over `Γ` for every finitely presented `Y`.
 * `TauCeti.two_le_dominantDimension_end_of_projective_of_injective`: **Müller's criterion,
   forward direction**: the endomorphism ring `Γ` of a finitely presented module that is projective
   and injective over `Γ` has dominant dimension at least two.
@@ -119,16 +122,18 @@ theorem two_le_dominantDimension_iff (Γ : Type u) [Ring Γ] :
             (Module.Finite Γ I₁ ∧ Projective I₁ ∧ Injective I₁) := by
   rw [← Nat.cast_ofNat, TauCeti.natCast_le_dominantDimension_iff, ObjectProperty.isSyzygy_two_iff]
 
-/-- **Müller's criterion, forward direction.** Let `M` be a finitely presented `A`-module that is
-projective and injective over its endomorphism ring `Γ`. Then `Γ` has dominant dimension at least
-two. -/
-theorem two_le_dominantDimension_end_of_projective_of_injective {A : Type u} [Ring A]
-    (M : Type v) [AddCommGroup M] [Module A M] [Module.FinitePresentation A M]
-    [Module.Projective (Module.End A M) M] [Module.Injective (Module.End A M) M] :
-    2 ≤ dominantDimension (Module.End A M) := by
-  obtain ⟨n, m, q, r, hq, hqr⟩ := Module.FinitePresentation.exists_fin' A M
-  -- `Hom_A(-, M)` gives the exact sequence `0 → Γ → Hom_A(Aⁿ, M) → Hom_A(Aᵐ, M)`; conjugated by
-  -- `Hom_A(Aᵏ, M) ≅ Mᵏ` it becomes `0 → Γ → Mⁿ → Mᵐ` in `ModuleCat Γ`.
+/-- **Linear maps into a projective-injective module over its endomorphism ring.** Let `M` be an
+`A`-module that is projective and injective over its endomorphism ring `Γ`, and let `Y` be a
+finitely presented `A`-module. Then the `Γ`-module `Hom_A(Y, M)` has dominant dimension at least
+two: a presentation `Aᵐ → Aⁿ → Y → 0` gives the copresentation `0 → Hom_A(Y, M) → Mⁿ → Mᵐ`. -/
+theorem two_le_dominantDimension_linearMap_of_projective_of_injective {A : Type u} [Ring A]
+    {M : Type v} [AddCommGroup M] [Module A M] [Module.Projective (Module.End A M) M]
+    [Module.Injective (Module.End A M) M] (Y : Type v) [AddCommGroup Y] [Module A Y]
+    [Module.FinitePresentation A Y] :
+    2 ≤ CategoryTheory.dominantDimension (ModuleCat.of (Module.End A M) (Y →ₗ[A] M)) := by
+  obtain ⟨n, m, q, r, hq, hqr⟩ := Module.FinitePresentation.exists_fin' A Y
+  -- `Hom_A(-, M)` gives the exact sequence `0 → Hom_A(Y, M) → Hom_A(Aⁿ, M) → Hom_A(Aᵐ, M)`;
+  -- conjugated by `Hom_A(Aᵏ, M) ≅ Mᵏ` it becomes `0 → Hom_A(Y, M) → Mⁿ → Mᵐ` in `ModuleCat Γ`.
   let e (k : ℕ) := LinearEquiv.piRing A M (Fin k) (Module.End A M)
   have hex := hqr.lcomp_of_surjective (T := Module.End A M) M hq
   let S := ModuleCat.shortComplexOfConj (LinearEquiv.refl _ _) (e n).symm (e m).symm _ _
@@ -138,11 +143,22 @@ theorem two_le_dominantDimension_end_of_projective_of_injective {A : Type u} [Ri
       Injective (ModuleCat.of (Module.End A M) (Fin k → M)) :=
     ⟨(IsProjective.iff_projective _).1 inferInstance,
       Module.injective_object_of_injective_module _ _⟩
-  rw [dominantDimension_eq_dominantDimension_of]
   -- The first map of `S` is injective since `q` is surjective.
   exact CategoryTheory.two_le_dominantDimension_iff.2 ⟨_, _, S.f, S.g, S.zero,
     ModuleCat.mono_shortComplexOfConj_f _ _ _ _ (LinearMap.lcomp_injective_of_surjective q hq),
     ModuleCat.shortComplexOfConj_exact _ _ _ _ _ hex, hM n, hM m⟩
+
+/-- **Müller's criterion, forward direction.** Let `M` be a finitely presented `A`-module that is
+projective and injective over its endomorphism ring `Γ`. Then `Γ` has dominant dimension at least
+two. This is the case `Y = M` of
+`TauCeti.two_le_dominantDimension_linearMap_of_projective_of_injective`, since `Hom_A(M, M)` is
+the regular `Γ`-module. -/
+theorem two_le_dominantDimension_end_of_projective_of_injective {A : Type u} [Ring A]
+    (M : Type v) [AddCommGroup M] [Module A M] [Module.FinitePresentation A M]
+    [Module.Projective (Module.End A M) M] [Module.Injective (Module.End A M) M] :
+    2 ≤ dominantDimension (Module.End A M) := by
+  rw [dominantDimension_eq_dominantDimension_of]
+  exact two_le_dominantDimension_linearMap_of_projective_of_injective M
 
 /-- **A left self-injective ring has dominant dimension `⊤`**, through the coresolution
 `0 → Γ → Γ → 0 → 0 → ⋯`. -/

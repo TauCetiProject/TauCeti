@@ -125,10 +125,7 @@ projection. -/
 theorem projHom_comp_realCliffordSpinUniversalCoverEquivZero
     (n : ℕ) [NeZero n] (hn : 3 ≤ n) :
     UniversalCover.projHom.comp
-      (realCliffordSpinUniversalCoverEquivZero n hn :
-        realCliffordSpinGroupZero n →ₜ*
-          UniversalCover
-            (1 : QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0))) =
+      (realCliffordSpinUniversalCoverEquivZero n hn).toContinuousMonoidHom =
       realCliffordSpinProjectionZero n := by
   let _ : SimplyConnectedSpace (realCliffordSpinGroupZero n) :=
     simplyConnectedSpace_realCliffordSpinGroupZero n hn
@@ -254,7 +251,8 @@ theorem specialOrthogonalGroupFundamentalGroupMulEquiv_symm_ofAdd_one (n : ℕ) 
         (by simp) (by simp))) := by
   rw [specialOrthogonalGroupFundamentalGroupMulEquiv, MulEquiv.symm_trans_apply,
     _root_.CliffordAlgebra.realSpecialOrthogonalFundamentalGroupMulEquiv_symm_ofAdd_one n hn γ,
-    FundamentalGroup.homeomorphMulEquivOfEq_symm_apply, FundamentalGroup.mapOfEq_apply]
+    FundamentalGroup.homeomorphMulEquivOfEq_symm_apply]
+  erw [FundamentalGroup.mapOfEq_apply]
   -- Both sides are the class of the loop `t ↦ g⁻¹ (π (γ t))`, for `g` the matrix comparison and
   -- `π` the Spin projection; the endpoint casts differ only in their proofs.
   rfl

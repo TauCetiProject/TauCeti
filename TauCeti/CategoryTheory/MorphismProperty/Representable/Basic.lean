@@ -47,6 +47,9 @@ when the target is replaced through an equivalence `e : D ≌ D'` and `F` by a f
 * `CategoryTheory.Functor.relativelyRepresentable_equivalence_map_iff` and
   `CategoryTheory.MorphismProperty.relative_equivalence_map_iff`: transport along an equivalence
   of target categories.
+* `CategoryTheory.Functor.relativelyRepresentable.yoneda_iff_isRepresentable`: when `C` has
+  pullbacks, a morphism of presheaves into `yoneda.obj A` is relatively representable iff its source
+  is representable; `isTerminal_from_iff_isRepresentable` is the case of a terminal target.
 -/
 
 public section
@@ -221,5 +224,38 @@ theorem MorphismProperty.relative_equivalence_map_iff (P : MorphismProperty C) {
     simpa using hb
 
 end Equivalence
+
+namespace Functor.relativelyRepresentable
+
+open Limits
+
+variable {C : Type u₁} [Category.{v₁} C] [HasPullbacks C]
+
+/-- A morphism of presheaves into a representable presheaf `yoneda.obj A` is relatively
+representable iff its source is representable. -/
+lemma yoneda_iff_isRepresentable {G : Cᵒᵖ ⥤ Type v₁} {A : C} (α : G ⟶ yoneda.obj A) :
+    yoneda.relativelyRepresentable α ↔ G.IsRepresentable := by
+  refine ⟨fun hα ↦ ?_, fun _ ↦ ?_⟩
+  · obtain ⟨B, snd, fst, h⟩ := hα (𝟙 (yoneda.obj A))
+    have := h.isIso_fst_of_isIso
+    exact .mk' (asIso fst)
+  · let e := G.reprW
+    have hα : α = e.inv ≫ yoneda.map (yoneda.preimage (e.hom ≫ α)) := by simp
+    rw [hα]
+    exact (yoneda.relativelyRepresentable).comp_mem _ _
+      (Functor.relativelyRepresentable.of_isIso yoneda e.inv)
+      (Functor.relativelyRepresentable.map yoneda _)
+
+/-- When `C` has a terminal object, the morphism from a presheaf `G` to a terminal presheaf is
+relatively representable iff `G` is representable. -/
+lemma isTerminal_from_iff_isRepresentable {t : C} (ht : IsTerminal t) {T : Cᵒᵖ ⥤ Type v₁}
+    (hT : IsTerminal T) (G : Cᵒᵖ ⥤ Type v₁) :
+    yoneda.relativelyRepresentable (hT.from G) ↔ G.IsRepresentable := by
+  let ht' := IsTerminal.isTerminalObj yoneda t ht
+  rw [← yoneda_iff_isRepresentable (ht'.from G),
+    ← ht'.hom_ext (hT.from G ≫ (hT.uniqueUpToIso ht').hom) (ht'.from G)]
+  exact ((yoneda.relativelyRepresentable).cancel_right_of_respectsIso (hT.from G) _).symm
+
+end Functor.relativelyRepresentable
 
 end CategoryTheory

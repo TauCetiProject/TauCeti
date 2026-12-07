@@ -8,8 +8,11 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Regularity
 public import TauCeti.Analysis.Complex.Wirtinger.Regularity.Holder
 public import TauCeti.Analysis.Sobolev.Local.Morrey
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Normed.Operator.Holder
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Continuous weak solutions of linear Cauchy–Riemann equations are classical
@@ -42,6 +45,10 @@ on `Ω` to classical ones, in two steps.
 The second statement is how continuous solutions obtained by gluing or by limits, which a priori
 solve a linear Cauchy–Riemann equation only distributionally, for instance across an isolated point
 (`TauCeti.HasWeakConjWirtingerDerivOn.of_diff_singleton`), are shown to be classical.
+
+Pulling such an equation back along a holomorphic map `f` multiplies its coefficients by
+`\overline{f'}`; the pulled-back coefficients `\overline{f'} c(f)` of a Hölder coefficient `c` are
+again Hölder on compact sets (`TauCeti.exists_holderOnWith_conj_deriv_mul_comp`).
 
 ## References
 
@@ -126,5 +133,30 @@ theorem HasWeakConjWirtingerDerivOn.contDiffOn_one_of_linear_of_holderOnWith {u 
     exact ⟨_, (hau.add hbc).neg.congr fun z _ ↦ by simp⟩
   obtain ⟨h1, h2, h3⟩ := h.contDiffOn_one_of_holderOnWith hγ hγ1 hu hgH
   exact ⟨h1, fun z hz ↦ by rw [h2 z hz]; ring, h3⟩
+
+/-- **Pulled-back coefficients are Hölder.** Let `f` be holomorphic on an open set `Ω` and `c` be
+`α`-Hölder on the compact subsets of a set `U`, for some `α > 0`. On every compact `K ⊆ Ω` that
+`f` maps into `U`, the coefficient `\overline{f'} c(f)` of the equation pulled back along `f` is
+`min α 1`-Hölder. -/
+theorem exists_holderOnWith_conj_deriv_mul_comp {f c : ℂ → ℂ} {Ω U K : Set ℂ} (hΩ : IsOpen Ω)
+    (hf : DifferentiableOn ℂ f Ω) {α : ℝ≥0} (hα : 0 < α)
+    (hc : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α c K) (hKΩ : K ⊆ Ω) (hK : IsCompact K)
+    (hKU : MapsTo f K U) :
+    ∃ C, HolderOnWith C (min α 1) (fun t ↦ conj (deriv f t) * c (f t)) K := by
+  -- `c ∘ f` is `α`-Hölder on `K`, since `f` is Lipschitz on `K`
+  obtain ⟨Cf, hCf⟩ := ((hf.contDiffOn hΩ (n := 1)).locallyLipschitzOn_of_isOpen
+    hΩ).exists_holderOnWith_of_isCompact le_rfl hK hKΩ
+  obtain ⟨Cc, hCc⟩ := hc (f '' K) hKU.image_subset
+    (hK.image_of_continuousOn (hf.continuousOn.mono hKΩ))
+  have hcf := hCc.comp hCf (mapsTo_image f K)
+  rw [mul_one] at hcf
+  obtain ⟨_, hcf'⟩ := HolderOnWith.exists_holderOnWith_of_le ⟨_, hcf⟩ (min_le_left α 1)
+    hK.isBounded
+  -- `\overline{f'}` is Lipschitz on `K`, since `f'` is holomorphic
+  obtain ⟨Cd, hCd⟩ := (((hf.deriv hΩ).contDiffOn hΩ (n := 1)).locallyLipschitzOn_of_isOpen
+    hΩ).exists_holderOnWith_of_isCompact (min_le_right α 1) hK hKΩ
+  obtain ⟨C, hC⟩ := (ContinuousLinearMap.mul ℂ ℂ).exists_holderOnWith_comp₂_of_isCompact hK
+    (lt_min hα one_pos) (Complex.conjLIE.lipschitzWith.comp_holderOnWith hCd) hcf'
+  exact ⟨C, hC.congr fun t _ ↦ by simp⟩
 
 end TauCeti

@@ -171,7 +171,7 @@ lift. -/
 theorem deckFundamentalGroupEquiv_symm_mk_apply_basepointLift (p : Path x₀ x₀) :
     ((deckFundamentalGroupEquiv x₀).symm (GeometricFundamentalGroup.mk p)).val
         (basepointLift x₀) =
-      (isCoveringMap x₀).liftPath p (basepointLift x₀)
+      (isCoveringMap x₀).liftPath p.toContinuousMap (basepointLift x₀)
         (p.source.trans (basepointLift x₀).property.symm) 1 := by
   have h := (isRegular_proj x₀).deckFundamentalGroupEquiv_unop_monodromy (isCoveringMap x₀)
     (basepointLift x₀) ((deckFundamentalGroupEquiv x₀).symm (GeometricFundamentalGroup.mk p))
@@ -184,7 +184,7 @@ theorem deckFundamentalGroupEquiv_symm_mk_apply_basepointLift (p : Path x₀ x�
 /-- **The homomorphism law by path lifting.** The lift of `p.trans q` from the base lift ends at
 the image of the base lift under the deck transformation of `q` followed by that of `p`. -/
 theorem liftPath_trans_apply_one (p q : Path x₀ x₀) :
-    (isCoveringMap x₀).liftPath (p.trans q) (basepointLift x₀)
+    (isCoveringMap x₀).liftPath (p.trans q).toContinuousMap (basepointLift x₀)
         ((p.trans q).source.trans (basepointLift x₀).property.symm) 1 =
       ((deckFundamentalGroupEquiv x₀).symm (GeometricFundamentalGroup.mk p)).val
         (((deckFundamentalGroupEquiv x₀).symm (GeometricFundamentalGroup.mk q)).val

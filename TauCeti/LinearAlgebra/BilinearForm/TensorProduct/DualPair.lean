@@ -67,7 +67,7 @@ theorem congr_mem_isometryGroup_tmul {g : V ≃ₗ[K] V} {h : W ≃ₗ[K] W}
   have : (b.tmul ω).compl₁₂ (TensorProduct.congr g h).toLinearMap
       (TensorProduct.congr g h).toLinearMap = b.tmul ω := by
     refine TensorProduct.ext' fun v w ↦ TensorProduct.ext' fun v' w' ↦ ?_
-    simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, congr_tmul, tmul_apply_tmul,
+    simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, congr_tmul, tmul_apply_tmul,
       LinearMap.mem_isometryGroup_iff.mp hg, LinearMap.mem_isometryGroup_iff.mp hh]
   exact LinearMap.mem_isometryGroup_iff.mpr fun x y ↦ congr($this x y)
 

@@ -309,7 +309,7 @@ theorem brokenMoorePath_segment_apply {n : ℕ} (v : Fin (n + 1) → ℝ) (ℓ :
         rw [MoorePath.rescale_apply, MoorePath.length_ofUnitPath, one_mul,
           MoorePath.ofUnitPath_apply, NNReal.coe_div, projIcc_of_mem _ ⟨by positivity, hle⟩]
         simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one]
-        simp only [ContinuousMap.coe_mk, Path.segment_apply, AffineMap.lineMap_apply_module,
+        simp only [Path.coe_toContinuousMap, Path.segment_apply, AffineMap.lineMap_apply_module,
           smul_eq_mul]
         field_simp
         rw [h1]

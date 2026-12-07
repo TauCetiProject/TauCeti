@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.FinitePlace.PadicEmbedding
+public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 /-!

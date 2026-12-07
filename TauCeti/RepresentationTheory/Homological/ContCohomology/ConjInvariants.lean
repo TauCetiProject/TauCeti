@@ -74,12 +74,10 @@ exactly when the cocycle is constant on the conjugacy classes of `G` in `N`. -/
 theorem mk_mem_H1ConjInvariants_iff_of_smul_eq_self {c : Z1 N M} :
     (c : H1 N M) ∈ H1ConjInvariants G M N ↔
       ∀ (g : G) (n : N), (c : N → M) (MulAut.conjNormal g n) = (c : N → M) n := by
-  have hconj (g : G) (n : N) :
-      Subgroup.inverseConjugationHom N g n = MulAut.conjNormal g⁻¹ n :=
-    Subtype.ext (by simp)
   simp only [mem_H1ConjInvariants_iff, explicitConj1_apply_eq_smul, smul_mk, H1pi_eq_iff,
     B1_eq_bot_of_smul_eq_self (fun (n : N) (m : M) ↦ htriv n m), AddSubgroup.mem_bot,
-    sub_eq_zero, funext_iff, cocyclesMap1_apply, DistribSMul.toAddMonoidHom_apply, htriv, hconj]
+    sub_eq_zero, funext_iff, cocyclesMap1_apply, DistribSMul.toAddMonoidHom_apply, htriv,
+    Subgroup.inverseConjugationHom_apply_eq_conjNormal_inv]
   refine ⟨fun h g n ↦ ?_, fun h g n ↦ h g⁻¹ n⟩
   simpa only [inv_inv] using h g⁻¹ n
 

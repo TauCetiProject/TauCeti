@@ -336,7 +336,7 @@ private theorem realizesWeyl_unique {k : Type v} [Field k] [Infinite k]
   apply Equiv.ext
   intro γ
   apply (t.simplyConnectedRootDatum ht).root.injective
-  simpa only [f, f', LinearEquiv.coe_coe, RootPairing.Equiv.weightEquiv_apply,
+  simpa only [f, f', LinearEquiv.coe_toLinearMap, RootPairing.Equiv.weightEquiv_apply,
     RootPairing.Hom.root_weightMap_apply, RootPairing.Equiv.indexHom_apply] using
     heq _ (D.root_mem_weightLattice γ)
 

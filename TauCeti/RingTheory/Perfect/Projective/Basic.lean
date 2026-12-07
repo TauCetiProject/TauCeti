@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Perfect
-public import TauCeti.RingTheory.FittingIdeal.Projective
+public import TauCeti.RingTheory.FittingIdeal.Projective.Basic
 public import TauCeti.RingTheory.FittingIdeal.Semilinear
 public import TauCeti.RingTheory.Ideal.Idempotent.FG
 

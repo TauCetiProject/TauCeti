@@ -128,8 +128,8 @@ theorem eq_euclideanInitialDataCLE_symm_iff_exp_mul (hα₀ : 0 < α) (hα₁ : 
           c (slabMk x t) * u x t) = exp (ℓ x) * f (slabMk x t)) ∧
         ∀ x, u x 0 = exp (ℓ x) * g x := by
   have hu₀ (x : EuclideanSpace ℝ ι) :
-      u x 0 = exp (ℓ x) * v.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ x := by
-    rw [spatialTrace_apply]
+      u x 0 = exp (ℓ x) * spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ v x := by
+    rw [spatialTraceL_apply]
     exact hu x ⟨0, left_mem_Icc.2 hT.le⟩
   rw [ContinuousLinearEquiv.eq_symm_apply, euclideanInitialDataCLE_apply, Prod.mk.injEq,
     euclideanParabolicOperatorL_weightedCoeff_eq_iff hα₁.le hℓ hdℓ hd2ℓ v hu]
@@ -202,7 +202,7 @@ theorem eq_euclideanTerminalDataCLE_symm_iff_exp_mul (hα₀ : 0 < α) (hα₁ :
         ∀ x, u x T = exp (ℓ x) * g x := by
   rw [ContinuousLinearEquiv.eq_symm_apply, euclideanTerminalDataCLE_apply,
     ← euclideanBackwardParabolicOperatorL_prod_spatialTraceL_weightedCoeff_eq_iff hα₁.le hℓ hdℓ
-      hd2ℓ v hu f g, ContinuousLinearMap.prod_apply, spatialTraceL_apply]
+      hd2ℓ v hu f g, ContinuousLinearMap.prod_apply]
 
 /-- **Unique solvability of the weighted terminal-value problem.** Let `w = exp ℓ` be a spatial
 weight as in `eq_euclideanInitialDataCLE_symm_iff_exp_mul`. For uniformly elliptic `a` and data

@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Submodule.Fin
+import TauCeti.RingTheory.Valuation.ValuationRing.Free
 
 /-!
 # Finitely presented modules over a valuation ring
@@ -107,7 +108,8 @@ private theorem exists_linearEquiv_pivot {n : ℕ} {N : Submodule V (Fin (n + 1)
     LinearEquiv.funCongrLeft V V (Equiv.swap j₀ 0)
   refine ⟨T.trans P, ⟨k₀, hk₀, ?_⟩, ?_⟩
   · ext j
-    simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, P, LinearEquiv.funCongrLeft_apply,
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, P,
+        LinearEquiv.funCongrLeft_apply,
       funLeft_apply, hT]
     rw [hu (Equiv.swap j₀ 0 j)]
     by_cases hj : j = 0
@@ -116,7 +118,8 @@ private theorem exists_linearEquiv_pivot {n : ℕ} {N : Submodule V (Fin (n + 1)
     · rw [Pi.single_eq_of_ne hj, Pi.single_eq_of_ne (by simpa [Equiv.swap_apply_eq_iff] using hj)]
       ring
   · rintro _ ⟨k, hk, rfl⟩
-    simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, P, LinearEquiv.funCongrLeft_apply,
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, P,
+        LinearEquiv.funCongrLeft_apply,
       funLeft_apply, hT]
     exact dvd_add (hdvd k hk _) (dvd_mul_of_dvd_left (hdvd k hk j₀) _)
 
@@ -174,11 +177,7 @@ theorem IsQuadraticallyPresented.of_isTorsion [Module.FinitePresentation V M]
   -- hence free over the local Bézout domain `V`, of rank `n` since `M` has rank zero.
   obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' V M
   have : Module.Finite V (ker π) := .of_fg (Module.FinitePresentation.fg_ker π hπ)
-  have : Module.Flat V (ker π) := by
-    rw [Module.Flat.flat_iff_torsion_eq_bot_of_isBezout,
-      ← Submodule.isTorsionFree_iff_torsion_eq_bot]
-    infer_instance
-  have : Module.Free V (ker π) := Module.free_of_flat_of_isLocalRing
+  have : Module.Free V (ker π) := Module.free_of_finite_of_isTorsionFree_of_valuationRing
   have hrank : finrank V (ker π) = n := by
     -- The quotient `V^n ⧸ ker π ≃ M` is torsion, so it has rank zero.
     have hQ : Module.IsTorsion V ((Fin n → V) ⧸ ker π) :=

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.KroneckerWeber
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 
 /-!
 # The finite conductor of a real dyadic cyclotomic field
@@ -38,12 +39,8 @@ theorem absNorm_abelianConductor_finitePart_realCyclotomicSubfield_two_pow
   let K := ℚ⟮IsCyclotomicExtension.zeta N ℚ L ^ (N / 2 ^ (n + 3))⟯
   have : IsCyclotomicExtension {2 ^ (n + 3)} ℚ K :=
     hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
-  -- `Subfield.toIntermediateField` keeps the carrier and the field operations, so the type of `R`
-  -- is definitionally that of `maximalRealSubfield K`; this transfers total reality to `R`, and
-  -- below compares degrees of `R` and `S` with those of the maximal real subfields.
   let R := (maximalRealSubfield K).toIntermediateField (K := ℚ)
     fun x ↦ SubfieldClass.ratCast_mem _ x
-  have : IsTotallyReal R := inferInstanceAs (IsTotallyReal (maximalRealSubfield K))
   rw [realCyclotomicSubfield_eq_map_maximalRealSubfield h K,
     ← abelianConductor_eq_of_algEquiv (R.equivMap (IsScalarTower.toAlgHom ℚ K L))]
   let f := Ideal.absNorm (abelianConductor ℚ R).finitePart
@@ -66,11 +63,10 @@ theorem absNorm_abelianConductor_finitePart_realCyclotomicSubfield_two_pow
       IsTotallyReal.ofRingEquiv g.equivFieldRange.toRingEquiv
     exact IsTotallyReal.le_maximalRealSubfield _
   let r := g.codRestrict S.toSubalgebra fun x ↦ hreal (AlgHom.mem_fieldRange.mpr ⟨x, rfl⟩)
-  -- The degrees of `R` and `S` are those of the maximal real subfields, as noted above.
-  have hdim : Module.finrank ℚ (maximalRealSubfield K) ≤
-      Module.finrank ℚ (maximalRealSubfield K') :=
+  have hdim : Module.finrank ℚ R ≤ Module.finrank ℚ S :=
     r.toLinearMap.finrank_le_finrank_of_injective r.injective
-  rw [finrank_rat_maximalRealSubfield_two_pow (n + 1) K,
+  rw [Subfield.finrank_rat_toIntermediateField, Subfield.finrank_rat_toIntermediateField,
+    finrank_rat_maximalRealSubfield_two_pow (n + 1) K,
     finrank_rat_maximalRealSubfield_two_pow n K'] at hdim
   exact (Nat.pow_lt_pow_right (by decide : 1 < 2) (Nat.lt_succ_self n)).not_ge hdim
 

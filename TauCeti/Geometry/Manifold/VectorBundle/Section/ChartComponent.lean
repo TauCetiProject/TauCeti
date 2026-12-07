@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Suppor
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -306,8 +307,7 @@ theorem isVanishingOn_chartComponent {T : BundleTest I F V →L_c[ℝ] ℝ} {U :
   rw [ContMDiffSection.tsupport_def] at h
   rw [coe_chartTestCLM, h]
   rintro _ ⟨z, hz, rfl⟩
-  rw [TestFunction.postcompCLM_apply] at hz
-  exact (hφ (tsupport_comp_subset (map_zero _) φ hz)).2
+  exact (hφ (TestFunction.tsupport_postcompCLM_subset _ φ hz)).2
 
 /-- Over the chart target, the support of a component of `T` lies in the image under the chart of
 the support of `T`. -/
@@ -448,9 +448,8 @@ theorem isVanishingOn_of_isVanishingOn_chartDistributionCLM
   rw [← hΦ', ← TestFunction.sum_postcompCLM_toSpanSingleton_coord (Module.finBasis ℝ F) Φ',
     map_sum, map_sum]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  rw [← chartDistributionCLM_apply_apply, hT _ (by
-    rw [TestFunction.postcompCLM_apply]
-    exact (tsupport_comp_subset (map_zero _) Φ').trans hΦ'B), zero_apply]
+  rw [← chartDistributionCLM_apply_apply,
+    hT _ ((TestFunction.tsupport_postcompCLM_subset _ Φ').trans hΦ'B), zero_apply]
 
 end Bundle.Trivialization
 

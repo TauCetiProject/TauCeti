@@ -201,7 +201,7 @@ private theorem tendsto_apply_poissonRegularization {F : Type*} [NormedAddCommGr
   let L : Compacts ℝ := ⟨tsupport φ + closedBall 0 b.rOut,
     φ.hasCompactSupport.isCompact.add (isCompact_closedBall _ _)⟩
   have hLφ : tsupport φ ⊆ L := fun t ht ↦ ⟨t, ht, 0, by simpa using b.rOut_pos.le, add_zero t⟩
-  obtain ⟨N, C, hC0, hC⟩ := exists_norm_apply_le T (K := L) (subset_univ _)
+  obtain ⟨N, C, -, hC0, hC⟩ := exists_norm_apply_le T (K := L) (subset_univ _)
   -- The derivatives of order at most `N` converge uniformly.
   have hderiv (i : Fin (N + 1)) : TendstoUniformly
       (fun (γ : ℝ≥0) (t : ℝ) ↦ ∫ s, (b s * cauchyPDFReal 0 γ s) • iteratedFDeriv ℝ i φ (t - s))
@@ -379,18 +379,15 @@ theorem cauchyTransform_mem_throughReal_iff_of_eqOn_one (u : 𝓓'(Ω, ℂ)) {χ
   rw [hC, cauchyTransform_mem_throughReal_iff v
     (hρ.filter_mono (nhdsSet_mono (hv.trans inter_subset_left)))]
   refine ⟨fun h ↦ ?_, fun h ↦ h.mono_right (hv.trans inter_subset_right)⟩
-  -- A test `φ` supported in `V`, where `χ = 1`, satisfies `u φ = v φ`.
+  -- `u` and `v` have the same restriction to `V`, where `χ = 1`.
   rw [← isVanishingOn_iff_disjoint_dsupport u V.isOpen]
   rw [← isVanishingOn_iff_disjoint_dsupport v V.isOpen] at h
   intro φ hφ
-  have hφ' : ⇑(monoCLM ℝ φ : 𝓓((⊤ : Opens ℝ), ℝ)) = φ := by
-    ext t
-    simp
-  have hχφ : TestFunction.cutoffCLM χ.contDiff hχΩ (monoCLM ℝ φ) = φ := by
-    ext t
-    by_cases ht : t ∈ tsupport φ
-    · simp [hφ', hχ (hφ ht)]
-    · simp [hφ', image_eq_zero_of_notMem_tsupport ht]
-  simpa [v, hχφ] using h (monoCLM ℝ φ) (by rwa [hφ'])
+  have hVΩ : V ≤ Ω := fun t ht ↦ χ.tsupport_subset (subset_tsupport χ (by simp [hχ ht]))
+  obtain ⟨ψ, rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset ℝ hVΩ hφ
+  have hvu := DFunLike.congr_fun (restrictCLM_cutoffCLM_of_eqOn_one χ.contDiff hχΩ hχ le_top u) ψ
+  rw [restrictCLM_apply, restrictCLM_apply] at hvu
+  rw [← hvu]
+  exact h _ (by rw [TestFunction.coe_monoCLM_of_le le_rfl le_top]; exact ψ.tsupport_subset)
 
 end Distribution

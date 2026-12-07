@@ -178,7 +178,7 @@ theorem isHomogeneous_tensorUnitEquiv_symm :
     LinearMap.IsHomogeneous (tensorUnitEquiv.{v} hA).symm.toLinearMap (tensorUnit.{v} hA).grading
       𝒜 0 :=
   LinearMap.isHomogeneous_def.2 fun q x hx ↦ by
-    simpa only [LinearEquiv.coe_coe, tensorUnitEquiv_symm_apply, add_zero] using
+    simpa only [LinearEquiv.coe_toLinearMap, tensorUnitEquiv_symm_apply, add_zero] using
       (mem_tensorUnit_grading_iff hA q x).1 hx
 
 /-- Lowering intertwines the regular differential with the algebra differential. -/
@@ -327,7 +327,7 @@ private theorem tensorLeftUnitorLinearEquiv_differential (z : tensorObj (tensorU
   have hl := LinearMap.congr_fun (lid_comp_differential hA M.isDGLeftModule)
     (BalancedTensorProduct.map (tensorUnitEquiv.{v} hA).symm.toLinearMap
       (LinearEquiv.refl R M).toLinearMap (tensorUnitEquiv_symm_op_smul hA) (refl_smul hA hB M) z)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc hl
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc hl
   rw [tensorLeftUnitorLinearEquiv_apply, tensorLeftUnitorLinearEquiv_apply, ← hc, hl]
 
 /-- Evaluate the regular left tensor factor by its action on the second factor. -/
@@ -541,7 +541,7 @@ private theorem tensorRightUnitorLinearEquiv_differential (z : tensorObj M (tens
     (BalancedTensorProduct.map (LinearEquiv.refl R M).toLinearMap
       (tensorUnitEquiv.{v} hB).symm.toLinearMap (refl_op_smul hA hB M)
       (tensorUnitEquiv_symm_smul hB) z)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc hr
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc hr
   rw [tensorRightUnitorLinearEquiv_apply, tensorRightUnitorLinearEquiv_apply, ← hc, hr]
 
 /-- Evaluate the regular right tensor factor by its action on the first factor. -/

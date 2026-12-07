@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import TauCeti.LowDimTopology.Heegaard.MinusDifferential
+import Mathlib.Algebra.Field.ZMod
 
 /-!
 # The full multi-pointed differential of a Heegaard diagram
@@ -46,11 +47,17 @@ For a knot or link the variables of the `w`'s are kept. Setting the variables of
 `1` gives the filtered differential, which counts the domains with any multiplicity at the `z`'s;
 setting them to `0` gives its associated graded differential, which counts only those with
 `n_z = 0`.
-Evaluation at an arbitrary family of values is `aeval_fullCoefficient` (or
+Evaluation at an arbitrary family of values `g` is `aeval_fullCoefficient` (or
 `aeval_fullCoefficient_of_finite` when finitely many domains are counted), and on chains
-`mapRange_fullDifferential_apply`. For the multi-pointed diagram of a grid diagram these two
-specializations are the filtered and the unblocked grid differentials
-(`TauCeti.LowDimTopology.Heegaard.Grid.MinusDifferential`).
+`mapRange_fullDifferential_apply`. For the multi-pointed diagram of a grid diagram the two
+specializations of the `z`'s are the filtered and the unblocked grid differentials
+(`TauCeti.LowDimTopology.Heegaard.Grid.Minus.Differential`).
+
+The specialized differential `H.aevalFullDifferential χ g` is the linear endomorphism of the free
+module on the generators over the algebra of values with these evaluated coefficients. Specializing
+the coefficients of chains intertwines it with the full differential
+(`mapRange_aeval_fullDifferential`); setting every variable to `U` or to `0` it is the minus or the
+hat differential (`aevalFullDifferential_X`, `aevalFullDifferential_zero`).
 
 As for the other differentials, these are counts of domains rather than of holomorphic disks, and
 they agree with the holomorphic counts only for diagrams in which each counted domain carries
@@ -64,6 +71,8 @@ count has the properties listed.
 * `TauCeti.HeegaardRegionSystem.fullCoefficient`: the sum of `∏_b X_b ^ n_b(D)` over the
   nonnegative domains of Maslov index one.
 * `TauCeti.HeegaardRegionSystem.fullDifferential`: the full multi-pointed differential.
+* `TauCeti.HeegaardRegionSystem.aevalFullDifferential`: the full differential with its variables
+  specialized in an algebra.
 
 ## Main results
 
@@ -76,6 +85,11 @@ count has the properties listed.
 * `TauCeti.HeegaardRegionSystem.mapRange_fullDifferential_apply`,
   `TauCeti.HeegaardRegionSystem.mapRange_aeval_X_fullDifferential` and
   `TauCeti.HeegaardRegionSystem.mapRange_constantCoeff_fullDifferential`: the same on chains.
+* `TauCeti.HeegaardRegionSystem.mapRange_aeval_fullDifferential`: specializing the variables of
+  chains intertwines the full differential with its specialization;
+  `TauCeti.HeegaardRegionSystem.aevalFullDifferential_X` and
+  `TauCeti.HeegaardRegionSystem.aevalFullDifferential_zero` recover the minus and hat
+  differentials.
 
 ## References
 
@@ -111,7 +125,10 @@ variable (H) in
 /-- The coefficient of the generator `y` in the full multi-pointed differential of the generator
 `x`: the sum of the monomials `∏_b X_b ^ n_b(D)` over the nonnegative domains `D` of Maslov index
 one from `x` to `y`. This is meaningful when the set `H.minusDomains χ x y` of these domains is
-finite; for an infinite set the coefficient is `0`. -/
+finite, for instance when the diagram is strongly admissible at `y` and its basepoints lie in
+distinct sphere-with-holes components of `Σ - α`
+(`StronglyAdmissible.finite_minusDomains_of_alphaComponent`); for an infinite set the coefficient
+is `0`. -/
 noncomputable def fullCoefficient (χ : Region → ℤ) (x y : H.Generator) :
     MvPolynomial Basepoint (ZMod 2) :=
   ∑ᶠ D ∈ H.minusDomains χ x y, ∏ b, X b ^ (D (H.basepoint b)).toNat
@@ -292,6 +309,85 @@ theorem mapRange_constantCoeff_fullDifferential (hfin : ∀ x y, (H.minusDomains
   simp only [constantCoeff_fullCoefficient (hfin _ y)]
 
 end Differential
+
+section Specialization
+
+variable [Fintype Basepoint] {S : Type*} [CommSemiring S] [Algebra (ZMod 2) S]
+
+variable (H) in
+/-- The full differential with its variables specialized: for values `g b` of the variables `X_b`
+in a commutative `ZMod 2`-algebra `S`, the `S`-linear endomorphism of the free `S`-module on the
+generators whose coefficient from `x` to `y` is the full coefficient evaluated at `g`. Keeping the
+variables of the `w`'s and setting those of the `z`'s to `0` or to `1` gives the associated graded
+and the filtered link Floer differentials; setting every variable to `U` or to `0` gives the minus
+and the hat differentials (`aevalFullDifferential_X`, `aevalFullDifferential_zero`). -/
+noncomputable def aevalFullDifferential (χ : Region → ℤ) (g : Basepoint → S) :
+    (H.Generator →₀ S) →ₗ[S] H.Generator →₀ S :=
+  Finsupp.linearCombination S fun x =>
+    Finsupp.equivFunOnFinite.symm fun y => aeval g (H.fullCoefficient χ x y)
+
+/-- The matrix coefficients of the specialized full differential are the evaluations of the full
+coefficients. -/
+@[simp]
+theorem aevalFullDifferential_single_apply (g : Basepoint → S) (x y : H.Generator) (a : S) :
+    H.aevalFullDifferential χ g (Finsupp.single x a) y = a * aeval g (H.fullCoefficient χ x y) :=
+  Finsupp.linearCombination_equivFunOnFinite_symm_single_apply _ x y a
+
+/-- The coefficient of `y` in the specialized full differential of a chain `c`. -/
+theorem aevalFullDifferential_apply (g : Basepoint → S) (c : H.Generator →₀ S) (y : H.Generator) :
+    H.aevalFullDifferential χ g c y = c.sum fun x a => a * aeval g (H.fullCoefficient χ x y) :=
+  Finsupp.linearCombination_equivFunOnFinite_symm_apply _ c y
+
+/-- **Specializing the variables of a chain intertwines the full differential with its
+specialization.** -/
+theorem mapRange_aeval_fullDifferential (g : Basepoint → S)
+    (c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)) :
+    Finsupp.mapRange (aeval g) (map_zero _) (H.fullDifferential χ c) =
+      H.aevalFullDifferential χ g (Finsupp.mapRange (aeval g) (map_zero _) c) := by
+  ext y
+  rw [mapRange_fullDifferential_apply, aevalFullDifferential_apply]
+
+/-- Setting every variable to `U` in the full differential gives the minus differential. -/
+@[simp]
+theorem aevalFullDifferential_X :
+    H.aevalFullDifferential χ (fun _ => (Polynomial.X : Polynomial (ZMod 2))) =
+      H.minusDifferential χ :=
+  Finsupp.lhom_ext fun x a => Finsupp.ext fun y => by simp
+
+/-- When the counts are finite, setting every variable to `0` in the full differential gives the
+hat differential. -/
+theorem aevalFullDifferential_zero (hfin : ∀ x y, (H.minusDomains χ x y).Finite) :
+    H.aevalFullDifferential χ (0 : Basepoint → ZMod 2) = H.hatDifferential χ :=
+  Finsupp.lhom_ext fun x a => Finsupp.ext fun y => by
+    simp [hatDifferential_single_apply, constantCoeff_fullCoefficient (hfin x y)]
+
+end Specialization
+
+section ForgetBasepoints
+
+variable {B₁ B₂ : Type*} [Fintype B₁] [Fintype B₂]
+
+/-- **Setting variables to `1` forgets their basepoints.** For a diagram whose basepoints are
+split as `B₁ ⊕ B₂`, keeping the variables of the basepoints in `B₁` and setting those in `B₂` to
+`1` in the full differential gives the full differential of the same diagram pointed at the
+basepoints in `B₁` alone: both count the same domains, recording only their multiplicities at the
+basepoints in `B₁`. For a grid diagram, with the `O`-markings in `B₁` and the `X`-markings in
+`B₂`, this is the filtered grid differential
+(`TauCeti.GridDiagram.fullDifferential_withBasepoints_comp_domLCongr`). -/
+theorem aevalFullDifferential_sumElim_X_one {χ : Region → ℤ}
+    (H : HeegaardRegionSystem n Point Region (B₁ ⊕ B₂)) :
+    H.aevalFullDifferential χ (Sum.elim X 1 : B₁ ⊕ B₂ → MvPolynomial B₁ (ZMod 2)) =
+      (H.withBasepoints fun b => H.basepoint (Sum.inl b)).fullDifferential χ := by
+  refine Finsupp.lhom_ext fun x a => Finsupp.ext fun y => ?_
+  rw [aevalFullDifferential_single_apply, fullDifferential_single_apply,
+    aeval_fullCoefficient _ fun m => Finset.prod_ne_zero_iff.2
+      fun b _ => pow_ne_zero _ (by cases b <;> simp [X_ne_zero]),
+    fullCoefficient_def]
+  congr 1
+  exact finsum_mem_congr (minusDomains_withBasepoints _).symm fun D _ => by
+    simp [Fintype.prod_sum_type]
+
+end ForgetBasepoints
 
 end HeegaardRegionSystem
 

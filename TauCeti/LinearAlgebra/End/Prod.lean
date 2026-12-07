@@ -24,6 +24,7 @@ bijective, it also identifies the two summands of the Fitting decomposition of a
 
 ## Main declarations
 
+* `Module.End.prodMap_pow`: a power of `f.prodMap g` is the product of the powers.
 * `IsNilpotent.prodMap`: a product of nilpotent endomorphisms is nilpotent.
 * `Module.End.IsSemisimple.prodMap`: a product of semisimple endomorphisms is semisimple.
 * `Module.End.eigenspace_prodMap`: the `μ`-eigenspace of `f.prodMap g` is the product of the
@@ -57,7 +58,7 @@ variable [Semiring K] [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K
 /-- A power of a componentwise product of endomorphisms is the componentwise product of the
 powers. -/
 @[simp]
-private theorem _root_.Module.End.prodMap_pow (f : Module.End K V) (g : Module.End K W) (n : ℕ) :
+theorem _root_.Module.End.prodMap_pow (f : Module.End K V) (g : Module.End K W) (n : ℕ) :
     (f.prodMap g) ^ n = (f ^ n).prodMap (g ^ n) := by
   induction n with
   | zero => exact LinearMap.prodMap_one.symm

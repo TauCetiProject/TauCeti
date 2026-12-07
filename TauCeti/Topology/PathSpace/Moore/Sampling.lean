@@ -250,11 +250,11 @@ theorem partialSum_mem_cyclicDistanceCutTimes {X : Type*} [PseudoMetricSpace X] 
     {δ : Fin (n + 1) → ℝ} {δ' : Fin (n + k + 1) → ℝ}
     (h : ∀ j : Fin (n + k + 1), δ ⟨j - k, by omega⟩ ≤ δ' j)
     {q : Fin (n + 1) → X} (hq : q ∈ cyclicDistanceCut δ) :
-    (fun j : Fin (n + k + 1) ↦ Fin.partialSum (fun i ↦ nndist (q i) (q (i + 1)))
+    (fun j : Fin (n + k + 1) ↦ Fin.partialSum (fun i ↦ nnDist (q i) (q (i + 1)))
         (Fin.castSucc ⟨j - k, by omega⟩)) ∈
-      cyclicDistanceCutTimes (Fin.partialSum (fun i ↦ nndist (q i) (q (i + 1))) (Fin.last (n + 1)))
+      cyclicDistanceCutTimes (Fin.partialSum (fun i ↦ nnDist (q i) (q (i + 1))) (Fin.last (n + 1)))
         δ' := by
-  have hP : Monotone (Fin.partialSum fun i ↦ nndist (q i) (q (i + 1))) :=
+  have hP : Monotone (Fin.partialSum fun i ↦ nnDist (q i) (q (i + 1))) :=
     Fin.monotone_partialSum fun _ ↦ zero_le
   have hfirst : (⟨((0 : Fin (n + k + 1)) : ℕ) - k, by omega⟩ : Fin (n + 1)) = 0 := Fin.ext (by simp)
   have hlast : (⟨(Fin.last (n + k) : ℕ) - k, by omega⟩ : Fin (n + 1)) = Fin.last n :=
@@ -270,7 +270,7 @@ theorem partialSum_mem_cyclicDistanceCutTimes {X : Type*} [PseudoMetricSpace X] 
     have h0 := h 0
     rw [hfirst] at h0
     simp only [NNReal.coe_add, NNReal.coe_zero, zero_add, add_sub_cancel_left, Fin.last_add_one,
-      coe_nndist]
+      coe_nnDist]
     exact hq0.trans h0
   · dsimp only
     by_cases hj : (j : ℕ) < k
@@ -291,7 +291,7 @@ theorem partialSum_mem_cyclicDistanceCutTimes {X : Type*} [PseudoMetricSpace X] 
       rw [hsucc] at hj'
       rw [hsucc, hcast, ← Fin.succ_castSucc, Fin.partialSum_succ, NNReal.coe_add,
         add_sub_cancel_left]
-      simp only [Fin.coeSucc_eq_succ, coe_nndist]
+      simp only [Fin.coeSucc_eq_succ, coe_nnDist]
       exact hi.trans hj'
 
 end CutTimes

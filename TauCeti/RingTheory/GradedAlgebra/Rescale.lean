@@ -134,7 +134,7 @@ private noncomputable def rescaleCharFun (s : ι → Rˣ) : AddChar (ι →₀ �
 
 private theorem rescaleCharFun_apply (s : ι → Rˣ) (c : ι →₀ ℤ) :
     rescaleCharFun s c = ∏ i ∈ c.support, ((s i ^ c i : Rˣ) : R) := by
-  simp only [rescaleCharFun, MonoidHom.compAddChar_apply, Function.comp_apply,
+  simp only [rescaleCharFun, MonoidHom.coe_compAddChar, Function.comp_apply,
     AddChar.toAddMonoidHomEquiv_symm_apply, LinearMap.toAddMonoidHom_coe,
     Finsupp.bilinearCombination_apply, Finsupp.linearCombination_apply, Finsupp.sum, toMul_sum,
     toMul_zsmul, toMul_ofMul, map_prod, Units.coeHom_apply]

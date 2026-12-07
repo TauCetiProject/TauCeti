@@ -107,10 +107,9 @@ private theorem weightUnipotentPolynomialGenericMatrix_toSquareBlock
     exact congrArg OrderDual.ofDual (i.property.trans j.property.symm)
   by_cases hij : i = j
   · subst j
-    simp [Matrix.toSquareBlock_def]
+    simp
   · have hij' : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
-    simp [Matrix.toSquareBlock_def,
-      weightUnipotentPolynomialGenericMatrix_apply_of_le R w hweight.le, hij, hij']
+    simp [weightUnipotentPolynomialGenericMatrix_apply_of_le R w hweight.le, hij, hij']
 
 /-- The determinant of the polynomial weight-unipotent matrix is one. -/
 @[simp]

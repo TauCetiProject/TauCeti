@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Mixing
+public import TauCeti.MeasureTheory.Measure.CorrelationApproximation
 
 /-!
 # Mixing of higher order for group actions
@@ -34,7 +35,10 @@ configuration filter of every positive order is `⊥`
 positive order (`TauCeti.isMixingOfOrderSMul_succ_of_compactSpace`). Mixing of every order
 passes to factors (`TauCeti.IsFactorMapSMul.isMixingOfOrderSMul`) and is invariant under equivariant
 measure-preserving measurable equivalences
-(`MeasureTheory.MeasurePreserving.isMixingOfOrderSMul_iff`).
+(`MeasureTheory.MeasurePreserving.isMixingOfOrderSMul_iff`). For an invariant finite
+measure it suffices to test sets from a ring of sets generating the σ-algebra
+(`TauCeti.IsMixingOfOrderSMul.of_isSetRing`), by the approximation lemma
+`TauCeti.tendsto_measureReal_iInter_preimage_of_isSetRing`.
 
 ## Main definitions
 
@@ -289,6 +293,33 @@ theorem IsFactorMapSMul.isMixingOfOrderSMul [MulAction G Y] [MeasurableSpace Y] 
     exact ((hπ.comp_smul_ae_eq (g i)⁻¹).preimage (B i)).symm
   simp only [hset, ← hmp.measureReal_preimage (hB _).nullMeasurableSet]
   exact h fun i ↦ (hB i).preimage hmp.measurable
+
+/-- **Testing mixing of order `k` on a generating ring of sets.** Let `μ` be an invariant finite
+measure, and let `C` be a ring of sets generating the σ-algebra and covering the space up to a
+null set by countably many members. If the defining limit of mixing of order `k` holds whenever
+all `A₀, …, A_k` lie in `C`, the action is mixing of order `k`. -/
+@[to_additive /-- **Testing mixing of order `k` on a generating ring of sets.** Let `μ` be an
+invariant finite measure for an additive action, and let `C` be a ring of sets generating the
+σ-algebra and covering the space up to a null set by countably many members. If the defining limit
+of mixing of order `k` holds whenever all `A₀, …, A_k` lie in `C`, the action is mixing of order
+`k`. -/]
+theorem IsMixingOfOrderSMul.of_isSetRing [SMulInvariantMeasure G X μ] [IsFiniteMeasure μ]
+    {C : Set (Set X)} (hC : IsSetRing C)
+    (hcover : ∃ D : Set (Set X), D.Countable ∧ D ⊆ C ∧ μ (⋃₀ D)ᶜ = 0)
+    (hgen : ‹MeasurableSpace X› = MeasurableSpace.generateFrom C)
+    (h : ∀ ⦃A : Fin (k + 1) → Set X⦄, (∀ i, A i ∈ C) →
+      Tendsto (fun g : Fin (k + 1) → G ↦ μ.real (⋂ i, g i • A i)) (mixingConfigurations G k)
+        (𝓝 (∏ i, μ.real (A i)))) :
+    IsMixingOfOrderSMul G X μ k := by
+  -- The translate `g • A` is the preimage of `A` under `g⁻¹ • ·`, which preserves `μ`.
+  have hset (g : Fin (k + 1) → G) (A : Fin (k + 1) → Set X) :
+      ⋂ i, (fun x ↦ (g i)⁻¹ • x) ⁻¹' A i = ⋂ i, g i • A i := by
+    simp only [preimage_smul_inv]
+  intro A hA
+  simpa only [hset] using tendsto_measureReal_iInter_preimage_of_isSetRing
+    (f := fun (g : Fin (k + 1) → G) i x ↦ (g i)⁻¹ • x)
+    (fun g i s _ ↦ measure_preimage_smul μ (g i)⁻¹ s) hC hcover hgen
+    (fun B hB ↦ by simpa only [hset] using h hB) hA
 
 end TauCeti
 

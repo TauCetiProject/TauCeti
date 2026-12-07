@@ -45,8 +45,9 @@ unit (`ContinuousLinearMap.IsInvertible.transitionUnit`). A map is invertible ex
 negation is (`ContinuousLinearMap.isInvertible_neg_iff`), so a difference `f - g` is invertible
 exactly when `g - f` is (`ContinuousLinearMap.isInvertible_sub_comm`).
 
-A map agreeing pointwise with an equality cast is invertible
-(`ContinuousLinearMap.isInvertible_of_eq_cast`), including zero modules.
+The identity map is invertible (`ContinuousLinearMap.isInvertible_id`), and so is a map agreeing
+pointwise with an equality cast (`ContinuousLinearMap.isInvertible_of_eq_cast`), including zero
+modules.
 
 The file also records that the product `f.prodMap g` of two continuous linear maps is invertible
 exactly when both factors are, which is how block-diagonal second derivatives on a product space
@@ -86,6 +87,14 @@ open Filter
 open scoped Topology
 
 namespace ContinuousLinearMap
+
+/-- The identity map is invertible: it is the coercion of the identity equivalence
+`ContinuousLinearEquiv.refl`. -/
+@[simp]
+theorem isInvertible_id {R M : Type*} [Semiring R] [TopologicalSpace M] [AddCommMonoid M]
+    [Module R M] : (ContinuousLinearMap.id R M).IsInvertible := by
+  rw [← ContinuousLinearEquiv.coe_refl]
+  exact isInvertible_equiv
 
 /-- A continuous linear map equal to the equality cast between its fibres is invertible. -/
 theorem isInvertible_of_eq_cast {R M : Type*} [Semiring R] {V : M → Type*}

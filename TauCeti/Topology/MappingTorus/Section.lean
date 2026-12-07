@@ -185,12 +185,11 @@ descended from `sectionCylinderMap φ s hs` is `s`, read on the mapping torus of
 theorem descend_sectionCylinderMap :
     descend (Homeomorph.refl K) φ (sectionCylinderMap φ s hs)
         (semiconj_sectionCylinderMap_deck φ s hs) =
-      s.comp (reflHomeomorph (F := K) :
-        C(MappingTorus (Homeomorph.refl K), K × UnitAddCircle)) := by
+      s.comp (reflHomeomorph (F := K)).toContinuousMap := by
   ext z
   obtain ⟨⟨k, t⟩, rfl⟩ := mk_surjective _ z
-  rw [descend_mk, sectionCylinderMap_apply, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass,
-    reflHomeomorph_mk]
+  rw [descend_mk, sectionCylinderMap_apply, ContinuousMap.comp_apply,
+    Homeomorph.coe_toContinuousMap, reflHomeomorph_mk]
   exact mk_fiberCoord φ (hs _ _)
 
 end SectionFamily

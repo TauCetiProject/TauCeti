@@ -109,7 +109,7 @@ cohomology. -/
 theorem coe_toCohomology (h : 𝒜.IsMinimal) (hℋ : ℋ.IsMinimal) (hm : ∀ n, 3 ≤ n → ℋ.m n = 0)
     (hG : 𝒜.grading = ℋ.grading) (h₂ : 𝒜.m 2 = ℋ.m 2) :
     ⇑(h.toCohomology hℋ hm hG h₂) = h.cohomologyEquiv := by
-  rw [toCohomology, AInfinityStrictHom.coe_ofMapMTwo, LinearEquiv.coe_coe]
+  rw [toCohomology, AInfinityStrictHom.coe_ofMapMTwo, LinearEquiv.coe_toLinearMap]
 
 /-- The strict morphism `toCohomology` is bijective. -/
 theorem bijective_toCohomology (h : 𝒜.IsMinimal) (hℋ : ℋ.IsMinimal)

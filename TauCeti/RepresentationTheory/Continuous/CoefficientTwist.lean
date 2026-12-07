@@ -328,7 +328,7 @@ def baseChangeIsoBaseChangeAlongAlgebraMap :
   .ofEquiv (.mk (TensorAlong.algebraMapEquiv A B M) fun g => LinearMap.ext fun x => by
     induction x using TensorProduct.inductionOn with
     | tmul b m =>
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toRepresentation,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toRepresentation,
         baseChange_apply, LinearMap.baseChange_tmul, TensorAlong.algebraMapEquiv_tmul,
         baseChangeAlong_apply_tmul]
     | add x y hx hy => rw [map_add, map_add, hx, hy])

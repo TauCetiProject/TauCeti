@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
-import TauCeti.RepresentationTheory.Inflation
+import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.WeightSpace
 
 /-!
 # The residue group action at principal level
@@ -25,9 +26,8 @@ For the action by integral lifts and its independence of the lift, see `New.leve
 `New.apply_liftResidue_eq` in `grh/src/Lib/Adelic/Unitary/CongruenceLevels.lean` and their
 application `New.Data.principalRep` in `grh/src/New/UpperBound/Objects/Rows.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead102f663d5c7a407964a13dc0cf9d977207`.
-Tau Ceti's `Rep.kerInvariants` transports Mathlib's `Representation.quotientToInvariants`,
-which descends `Representation.toInvariants`, along the isomorphism from the kernel quotient
-to the residue product.
+We specialize Tau Ceti's `Representation.quotientToKerInvariants` and transport the action
+from the trivial-character weight space to Mathlib's `Representation.invariants`.
 -/
 
 public section
@@ -47,16 +47,8 @@ The action of a residue tuple is that of any of its integral lifts. -/
 noncomputable def residueLevelRepresentation (hsurj : Function.Surjective (residuePi E ι w)) :
     Representation R (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))
       (invariants (ρ.comp (residueLevel E ι w ⊥).subtype)) :=
-  let φ := residuePi E ι w
-  let π : Representation R (integralAdelicUnitaryGroup E ι) V :=
-    ρ.comp (integralAdelicUnitaryGroup E ι).subtype
-  let e := LinearEquiv.ofEq (invariants (π.comp φ.ker.subtype))
-    (invariants (ρ.comp (residueLevel E ι w ⊥).subtype))
-    (by
-      dsimp only [π, φ]
-      rw [← MonoidHom.comap_bot, invariants_comp_comp_subtype,
-        ← residueLevel_eq_map_comap (H := ⊥)])
-  e.conjRingEquiv.toMonoidHom.comp (Rep.kerInvariants φ hsurj (Rep.of π)).ρ
+  (ρ.quotientToKerInvariants (residuePi E ι w) hsurj).transport (LinearEquiv.ofEq _ _ (by
+    rw [weightSpace_one, residueLevel_eq_map_comap (H := ⊥), MonoidHom.comap_bot]))
 
 variable (hsurj : Function.Surjective (residuePi E ι w))
 
@@ -65,15 +57,8 @@ variable (hsurj : Function.Surjective (residuePi E ι w))
 theorem coe_residueLevelRepresentation_apply_residuePi (g : integralAdelicUnitaryGroup E ι)
     (v : invariants (ρ.comp (residueLevel E ι w ⊥).subtype)) :
     (ρ.residueLevelRepresentation hsurj (residuePi E ι w g) v : V) = ρ g v := by
-  let A := Rep.of (ρ.comp (integralAdelicUnitaryGroup E ι).subtype)
-  let f := (Rep.kerInvariants (residuePi E ι w) hsurj A).ρ (residuePi E ι w g)
-  rw [residueLevelRepresentation, MonoidHom.comp_apply]
-  change ((LinearEquiv.conjRingEquiv
-    (_ : _ ≃ₗ[R] ↥(invariants (ρ.comp (residueLevel E ι w ⊥).subtype))) f v) : V) = _
-  rw [LinearEquiv.conjRingEquiv_apply_apply, LinearEquiv.coe_ofEq_apply]
-  refine (Rep.coe_kerInvariants_ρ_apply (residuePi E ι w) hsurj A g _).trans ?_
-  simp only [A, MonoidHom.comp_apply, Subgroup.coe_subtype, LinearEquiv.ofEq_symm,
-    LinearEquiv.coe_ofEq_apply]
+  simp only [residueLevelRepresentation, transport_apply, LinearEquiv.coe_ofEq_apply,
+    quotientToKerInvariants_apply_red, LinearEquiv.ofEq_symm]
 
 /-- A residue representation on principal-level invariants is determined by the action of
 all integral lifts on the underlying vectors. -/

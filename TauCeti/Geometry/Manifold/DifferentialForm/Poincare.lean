@@ -99,7 +99,7 @@ private theorem poincareHomotopy_inChartAt [IsManifold I ∞ M] {r : ℕ∞} (hr
     rw [extDerivWithin_congr_set hset, ← hφ₁.inChartAt_mextDeriv_eq x (hsub hz).1]
     ext v
     rw [RoughForm.inChartAt_apply, show mextDeriv φ ((extChartAt I x).symm z) = 0 from (hsub hz).2]
-    simp only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    simp only [FunLike.coe_zero, Pi.zero_apply]
   exact ⟨hconv.contDiffOn_poincareHomotopy hsu hxs hω, fun z hz ↦
     hconv.extDerivWithin_poincareHomotopy hsu hxs (hω.of_le (by exact_mod_cast hr)) hcl hz⟩
 

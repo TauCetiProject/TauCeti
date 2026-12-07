@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Holder.BundleDistribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Besov
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.BaseSetChart
@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov.OfSection
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.VectorBundle.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Atlas
+import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
 # The Hölder–Zygmund spaces of sections are the Hölder spaces
@@ -48,6 +49,15 @@ Continuity is what makes the converse a statement about `s` itself: the Zygmund 
 `ofSection s` sees `s` only almost everywhere, and a section in `C^{k,α}(V)` is continuous
 (`TauCeti.FiniteBundleAtlas.MemHolderSection.continuous`).
 
+The identification holds with equivalent norms. An element `w` of `C^{k,α}(V)` acts on tests as the
+distributional section of its section (`TauCeti.HolderSection.toBundleDistribution`), which
+determines `w` (`TauCeti.HolderSection.toBundleDistribution_injective`), and each evaluation
+`w ↦ toBundleDistribution w ψ` is continuous
+(`TauCeti.HolderSection.continuous_toBundleDistribution_apply`). For `0 < α < 1`, sending `w` to
+the element of `B^{k+α}_{∞,∞}` representing its distributional section is therefore an isomorphism
+of Banach spaces `C^{k,α}(V) ≃ B^{k+α}_{∞,∞}`
+(`TauCeti.FiniteBundleAtlas.holderSectionEquivBesovSpace`), by the closed graph theorem.
+
 ## The argument
 
 Both sides are local. Being `𝒞^{k+α}` with respect to `B` is being `𝒞^{k+α}` near every point
@@ -73,6 +83,14 @@ measures. Each of them pairs a test as the sum of the real parts of the `gᵢⱼ
 sections has distributional section `T`. Being continuous, it lies in
 `C^{k,α}(V)` by the first part.
 
+For the norms, the evaluation of the distributional section of `w` at a test `ψ` is bounded by a
+multiple of the supremum of the readings of `w` in the charts of `A`
+(`TauCeti.FiniteBundleAtlas.exists_abs_ofSection_apply_le`), which is at most `‖w‖`. The linear
+bijection `C^{k,α}(V) → B^{k+α}_{∞,∞}` thus has a closed graph, since both spaces map test by test
+continuously and injectively into the distributional sections
+(`LinearMap.continuous_of_injective_comp_eq`), and its inverse is continuous by the open mapping
+theorem.
+
 ## References
 
 * M. E. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI*, September 2008,
@@ -90,7 +108,7 @@ open scoped NNReal ENNReal Manifold ContDiff Topology
 
 universe u
 
-namespace TauCeti.FiniteBundleAtlas
+namespace TauCeti
 
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -104,6 +122,8 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   (B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
     (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
   (φ : ContDiffBump (0 : E)) {k : ℕ} {α : ℝ≥0} {s : ∀ x, V x}
+
+namespace FiniteBundleAtlas
 
 /-- **Hölder sections are Hölder–Zygmund.** For `α ≤ 1`, the distributional section of a section
 with `C^{k,α}` readings in the charts of `A` is `B^{k+α}_{∞,∞}`, that is in the Hölder–Zygmund
@@ -203,11 +223,7 @@ private theorem ofSection_sqrtNormalized_smul_chartSection_apply (i : Fin A.n)
   filter_upwards [ae_restrict_of_ae (ae_all_iff.2 fun j ↦ BoundedContinuousFunction.coeFn_toLpTop
     (μ := (volume : Measure E)) (𝕜 := ℂ) (g j)),
     ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hyi
-  have hyc : y ∈ ((𝒫).chartData i).chart.target := by
-    simpa using A.image_subset_dualDensityCenterChart_target i hyi
-  rw [A.coord_fun_smul i _ _ hyi, coord_chartSection _ hyi, (𝒫).chartCutoff_apply_of_mem hyc,
-    dualDensitySquareChartPartition_cutoff, dualDensitySquareChartPartition_chartData_chart,
-    A.dualDensityCenterChart_symm_apply i (by simpa using hyc), Complex.ofReal_re]
+  rw [A.coord_sqrtNormalized_smul_chartSection ρ hρ _ hyi]
   simp only [Basis.sumReSmulPredualVector_apply, hy]
 
 end Surjective
@@ -266,4 +282,102 @@ theorem memBesov_iff_exists_memHolderSection_ofSection_eq (hα0 : 0 < α) (hα1 
   ⟨exists_memHolderSection_ofSection_eq B φ hα0 hα1, fun ⟨_, hs, hsT⟩ ↦
     hsT ▸ hs.memBesov_ofSection B φ hα1.le⟩
 
-end TauCeti.FiniteBundleAtlas
+end FiniteBundleAtlas
+
+/-! ### The Banach space isomorphism `C^{k,α}(V) ≃ 𝒞^{k+α}` -/
+
+namespace HolderSection
+
+/-- **Hölder sections are Hölder–Zygmund.** For `α ≤ 1`, the distributional section of an element
+of `C^{k,α}(V)` is `B^{k+α}_{∞,∞}` with respect to every square chart partition `B` of the
+dual-density bundle. -/
+theorem memBesov_toBundleDistribution (hα : α ≤ 1) (w : HolderSection A k α) :
+    B.MemBesov φ (k + α) ∞ ∞ (toBundleDistribution A k α w) := by
+  rw [toBundleDistribution_apply]
+  exact (FiniteBundleAtlas.memHolderSection_toSection w).memBesov_ofSection B φ hα
+
+end HolderSection
+
+namespace FiniteBundleAtlas
+
+/-- The element of `B^{k+α}_{∞,∞}` representing the distributional section of an element of
+`C^{k,α}(V)`, as a linear map. -/
+private def holderSectionLinearMap (hα : α ≤ 1) :
+    HolderSection A k α →ₗ[ℝ] B.besovSpace φ (k + α) ∞ ∞ where
+  toFun w := B.ofMemBesov φ (HolderSection.memBesov_toBundleDistribution B φ hα w)
+  map_add' w w' := B.besovToDistribution_injective φ (by
+    simp only [map_add, SquareChartPartition.besovToDistribution_ofMemBesov])
+  map_smul' c w := B.besovToDistribution_injective φ (by
+    simp only [map_smul, SquareChartPartition.besovToDistribution_ofMemBesov, RingHom.id_apply])
+
+private theorem besovToDistribution_holderSectionLinearMap (hα : α ≤ 1) (w : HolderSection A k α) :
+    B.besovToDistribution φ (k + α) ∞ ∞ (holderSectionLinearMap B φ hα w) =
+      HolderSection.toBundleDistribution A k α w :=
+  B.besovToDistribution_ofMemBesov φ _
+
+/-- For `0 < α < 1` the linear map `C^{k,α}(V) → B^{k+α}_{∞,∞}` is bijective: it is injective since
+continuous sections are determined by their distributional sections, and surjective since every
+Hölder–Zygmund distributional section comes from a Hölder section. -/
+private theorem bijective_holderSectionLinearMap (hα0 : 0 < α) (hα1 : α < 1) :
+    Function.Bijective (holderSectionLinearMap (A := A) (k := k) B φ hα1.le) := by
+  refine ⟨fun w w' h ↦ HolderSection.toBundleDistribution_injective ?_, fun u ↦ ?_⟩
+  · rw [← besovToDistribution_holderSectionLinearMap B φ hα1.le w, h,
+      besovToDistribution_holderSectionLinearMap]
+  · obtain ⟨s, hs, hsu⟩ :=
+      exists_memHolderSection_ofSection_eq (A := A) B φ hα0 hα1
+        (B.memBesov_besovToDistribution φ u)
+    refine ⟨HolderSection.ofSection s hs, B.besovToDistribution_injective φ ?_⟩
+    rw [besovToDistribution_holderSectionLinearMap, HolderSection.toBundleDistribution_apply,
+      HolderSection.toSection_ofSection, hsu]
+
+/-- For `0 < α < 1`, the linear map `C^{k,α}(V) → B^{k+α}_{∞,∞}` as a linear equivalence. -/
+private def holderSectionLinearEquiv (hα0 : 0 < α) (hα1 : α < 1) :
+    HolderSection A k α ≃ₗ[ℝ] B.besovSpace φ (k + α) ∞ ∞ :=
+  LinearEquiv.ofBijective _ (bijective_holderSectionLinearMap B φ hα0 hα1)
+
+private theorem besovToDistribution_holderSectionLinearEquiv (hα0 : 0 < α) (hα1 : α < 1)
+    (w : HolderSection A k α) :
+    B.besovToDistribution φ (k + α) ∞ ∞ (holderSectionLinearEquiv B φ hα0 hα1 w) =
+      HolderSection.toBundleDistribution A k α w := by
+  rw [holderSectionLinearEquiv, LinearEquiv.ofBijective_apply,
+    besovToDistribution_holderSectionLinearMap]
+
+variable (A) in
+/-- **`C^{k,α}(V) = 𝒞^{k+α}` with equivalent norms.** For `0 < α < 1`, the Hölder space
+`C^{k,α}(V)` of a finite bundle atlas `A` and the Hölder–Zygmund space `B^{k+α}_{∞,∞}` of a square
+chart partition `B` of the dual-density bundle `V →L |Λ|` are isomorphic as Banach spaces, through
+the map sending an element of `C^{k,α}(V)` to the element of `B^{k+α}_{∞,∞}` representing its
+distributional section
+(`TauCeti.FiniteBundleAtlas.besovToDistribution_holderSectionEquivBesovSpace_apply`). So the
+`C^{k,α}(V)` norm of `w` and the `B^{k+α}_{∞,∞}` norm of its distributional section are
+equivalent. -/
+def holderSectionEquivBesovSpace (hα0 : 0 < α) (hα1 : α < 1) :
+    HolderSection A k α ≃L[ℝ] B.besovSpace φ (k + α) ∞ ∞ :=
+  (holderSectionLinearEquiv B φ hα0 hα1).toContinuousLinearEquivOfContinuous
+    ((holderSectionLinearEquiv B φ hα0 hα1).toLinearMap.continuous_of_injective_comp_eq
+      (continuous_pi HolderSection.continuous_toBundleDistribution_apply)
+      (continuous_pi (B.continuous_besovToDistribution_apply φ (k + α) ∞ ∞))
+      (DFunLike.coe_injective.comp (B.besovToDistribution_injective φ))
+      fun w ↦ congrArg DFunLike.coe (besovToDistribution_holderSectionLinearEquiv B φ hα0 hα1 w))
+
+/-- The isomorphism `C^{k,α}(V) ≃ B^{k+α}_{∞,∞}` keeps the distributional section. -/
+@[simp]
+theorem besovToDistribution_holderSectionEquivBesovSpace_apply (hα0 : 0 < α) (hα1 : α < 1)
+    (w : HolderSection A k α) :
+    B.besovToDistribution φ (k + α) ∞ ∞ (A.holderSectionEquivBesovSpace B φ hα0 hα1 w) =
+      HolderSection.toBundleDistribution A k α w := by
+  rw [holderSectionEquivBesovSpace, LinearEquiv.coeFn_toContinuousLinearEquivOfContinuous,
+    besovToDistribution_holderSectionLinearEquiv]
+
+/-- The inverse isomorphism `B^{k+α}_{∞,∞} ≃ C^{k,α}(V)` keeps the distributional section. -/
+@[simp]
+theorem toBundleDistribution_holderSectionEquivBesovSpace_symm_apply (hα0 : 0 < α) (hα1 : α < 1)
+    (u : B.besovSpace φ (k + α) ∞ ∞) :
+    HolderSection.toBundleDistribution A k α ((A.holderSectionEquivBesovSpace B φ hα0 hα1).symm u) =
+      B.besovToDistribution φ (k + α) ∞ ∞ u := by
+  rw [← besovToDistribution_holderSectionEquivBesovSpace_apply B φ hα0 hα1,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+end FiniteBundleAtlas
+
+end TauCeti

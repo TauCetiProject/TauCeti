@@ -187,7 +187,7 @@ theorem grassmannianCongr_mem_chart (e : M ≃ₗ[R] M') {x : Fin k → M} {N : 
   have h : (e.grassmannianCongr N).toSubmodule ⊔ Submodule.span R (Set.range (e ∘ x)) =
       (N.toSubmodule ⊔ Submodule.span R (Set.range x)).map (e : M →ₗ[R] M') := by
     rw [Submodule.map_sup, Submodule.map_span, ← Set.range_comp,
-      LinearEquiv.toSubmodule_grassmannianCongr_apply, LinearEquiv.coe_coe]
+      LinearEquiv.toSubmodule_grassmannianCongr_apply, LinearEquiv.coe_toLinearMap]
   rw [h, hN, Submodule.map_top, LinearEquiv.range]
 
 /-- **Transport of the linear form of a chart.** The linear map `M' → R^k` of the chart at `e ∘ x`
@@ -243,7 +243,7 @@ theorem liftBaseChange_compLeft_surjective (f : A →ₐ[R] B) (ψ : M →ₗ[R]
   have hf : IsScalarTower.toAlgHom R A B = f := AlgHom.ext fun a ↦ by
     simp [RingHom.algebraMap_toAlgebra]
   rw [← hf, ← piScalarRight_comp_baseChangeMkQ ψ hψ]
-  rw [LinearMap.coe_comp, LinearEquiv.coe_coe]
+  rw [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   exact (LinearEquiv.surjective _).comp (baseChangeMkQ_surjective _)
 
 /-- Base change along an algebra map `f : A → B` sends the kernel of the surjection

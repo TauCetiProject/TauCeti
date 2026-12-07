@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Free
 public import TauCeti.Algebra.OreExtension.Triangular
+public import TauCeti.Algebra.BigOperators.Fin
 
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.Star.Free
@@ -52,6 +53,8 @@ group.
 * `TauCeti.freeRemove_freeRemoveRight`: `Lᵢ Rⱼ = Rⱼ Lᵢ` when `χ i j = χ j i`.
 * `TauCeti.freeRemove_ι_pow_succ`: in rank one, `Lᵢ θᵢⁿ⁺¹ = (1 + χ i i + ⋯ + χ i iⁿ) θᵢⁿ`.
 * `TauCeti.freeRemove_ι_pow_of_ne`: `Lₖ θᵢⁿ = 0` for `k ≠ i`.
+* `TauCeti.freeRemove_prod_ofFn`: on a word,
+  `Lₖ θ_𝐣 = ∑_(p, j_p = k) (∏_(c < p) χ(k, j_c)) θ_(𝐣 ∖ p)`.
 
 ## Implementation notes
 
@@ -200,6 +203,28 @@ theorem freeRemove_ι_pow_of_ne {k i : I} (hki : k ≠ i) (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ', freeRemove_ι_mul, ih]; simp [hki]
+
+/-- The left skew derivative of a word removes one occurrence of its letter, weighted by `χ`
+against the letters before it: `Lₖ θ_𝐣 = ∑_(p, j_p = k) (∏_(c < p) χ(k, j_c)) θ_(𝐣 ∖ p)`. -/
+theorem freeRemove_prod_ofFn (k : I) {n : ℕ} (j : Fin (n + 1) → I) :
+    freeRemove χ k (List.ofFn fun a ↦ ι R (j a)).prod =
+      ∑ p, (if k = j p then ∏ c ∈ Finset.Iio p, χ k (j c) else 0) •
+        (List.ofFn fun a ↦ ι R (p.removeNth j a)).prod := by
+  induction n with
+  | zero =>
+    have h0 : Finset.Iio (0 : Fin 1) = ∅ := by ext c; simp
+    simp [h0]
+  | succ n ih =>
+    rw [List.ofFn_succ, List.prod_cons, freeRemove_ι_mul, ih, Finset.mul_sum, Finset.smul_sum]
+    conv_rhs => rw [Fin.sum_univ_succ]
+    congr 1
+    · have h0 : Finset.Iio (0 : Fin (n + 2)) = ∅ := by ext c; simp
+      simp only [h0, Finset.prod_empty, Fin.removeNth_zero]
+      split_ifs <;> simp [Fin.tail]
+    · refine Finset.sum_congr rfl fun p _ ↦ ?_
+      rw [Fin.prod_Iio_succ, List.ofFn_succ, List.prod_cons, mul_smul_comm, smul_smul]
+      simp only [Fin.removeNth_apply, Fin.succ_succAbove_zero, Fin.succ_succAbove_succ]
+      split_ifs <;> simp [mul_comm]
 
 /-! ### The right skew derivative -/
 

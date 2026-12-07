@@ -13,7 +13,7 @@ import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.CharTwo
 
 /-!
-# Surjectivity of `O(M(2)) → O(q_{M(2)})` for `M = U ⊕ E₈(-1)`
+# Surjectivity of `O(M(2)) → O(q_{M(2)})` for `M = U ⊕ E₈(-1)`, and for `U ⊕ M(2)`
 
 Let `M` be an even unimodular lattice and `M(2) = 2 • M` its rescaling by two. The discriminant
 form of `M(2)` is the quadratic space `M / 2M` over `𝔽₂` with the form `Q₂(x mod 2) = B(x, x) / 2
@@ -33,6 +33,12 @@ quotients are the Enriques surfaces. For such `S` the group `O(q_S)` is therefor
 `O(S)` by its discriminant kernel, the kernel of `O(S) → O(q_S)`
 (`TauCeti.IntegralLattice.Isometry.ker_discriminantOrthogonalHom`).
 
+Adding the unimodular hyperbolic plane `U` does not change the discriminant form, and surjectivity
+passes to the orthogonal sum
+(`TauCeti.IntegralLattice.IsUnimodular.discriminantOrthogonalHom_orthogonalSum_surjective`). So
+`O(T) → O(q_T)` is surjective as well for every even lattice `T` isometric to
+`U ⊕ U(2) ⊕ E₈(-2)`, the anti-invariant lattice of the same involution.
+
 ## Main results
 
 * `TauCeti.IntegralLattice.IsUnimodular.discriminantOrthogonalHom_smul_two_surjective`: for an
@@ -42,6 +48,9 @@ quotients are the Enriques surfaces. For such `S` the group `O(q_S)` is therefor
   same for `M = U ⊕ N` with `N` even unimodular of rank other than two.
 * `TauCeti.IntegralLattice.discriminantOrthogonalHom_surjective_of_isometry_scale_two`:
   `O(S) → O(q_S)` is surjective for every even nondegenerate `S` isometric to `U(2) ⊕ E₈(-2)`.
+* `discriminantOrthogonalHom_surjective_of_isometry_hyperbolicPlane_orthogonalSum_scale_two`:
+  `O(T) → O(q_T)` is surjective for every even nondegenerate `T` isometric to
+  `U ⊕ U(2) ⊕ E₈(-2)`.
 
 ## References
 
@@ -140,5 +149,25 @@ theorem discriminantOrthogonalHom_surjective_of_isometry_scale_two (S : Integral
   · exact (isUnimodular_neg_iff _).mpr isUnimodular_typeE₈RootLattice
   · rw [finrank_neg, finrank_carrier, finrank_fin_fun]
     decide
+
+/-- **Discriminant surjectivity for `U ⊕ U(2) ⊕ E₈(-2)`.** For every even nondegenerate lattice `T`
+isometric to the orthogonal sum of the hyperbolic plane `U` and the rescaling by two of
+`U ⊕ E₈(-1)`, every isometry of the discriminant quadratic form of `T` is induced by an integral
+isometry of `T`: the homomorphism `O(T) → O(q_T)` is surjective.
+Gritsenko–Hulek, *Moduli of polarized Enriques surfaces*, §2. -/
+theorem discriminantOrthogonalHom_surjective_of_isometry_hyperbolicPlane_orthogonalSum_scale_two
+    (T : IntegralLattice V) [T.IsNondegenerate] (hT : T.IsEven)
+    (e : T.Isometry (hyperbolicPlane.orthogonalSum
+      ((2 : ℤ) • hyperbolicPlane.orthogonalSum (-typeE₈RootLattice)))) :
+    Function.Surjective (Isometry.discriminantOrthogonalHom T hT) := by
+  have := e.isNondegenerate
+  have hUS := e.isEven_iff.mp hT
+  rw [Isometry.discriminantOrthogonalHom_surjective_iff hT hUS e]
+  -- `U` is even unimodular, so the case of `U(2) ⊕ E₈(-2)` transfers to `U ⊕ U(2) ⊕ E₈(-2)`.
+  have := ((isNondegenerate_orthogonalSum_iff _ _).mp this).2
+  have hS := ((isEven_orthogonalSum_iff _ _).mp hUS).2
+  exact isUnimodular_hyperbolicPlane.discriminantOrthogonalHom_orthogonalSum_surjective
+    isEven_hyperbolicPlane hS
+    (discriminantOrthogonalHom_surjective_of_isometry_scale_two _ hS (Isometry.refl _))
 
 end TauCeti.IntegralLattice

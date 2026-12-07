@@ -119,7 +119,7 @@ theorem exists_basis_isTOrthogonalFamily_one_of_sphericallyComplete [FiniteDimen
     Nat.le_findGreatest (hbound m f hf hf0) ⟨f, hf, hf0⟩
   have hspan : span K (range e) = ⊤ := by
     by_contra htop
-    obtain ⟨x, hx⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.2 htop)
+    obtain ⟨x, hx⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.2 htop)
     obtain ⟨y, hy, hbest⟩ := he.exists_forall_norm_sub_le hne x
     have hw0 : x - y ≠ 0 := sub_ne_zero.2 fun h ↦ hx.2 (h ▸ hy)
     have hw : ∀ z ∈ span K (range e), ‖x - y‖ ≤ ‖(x - y) - z‖ := by
@@ -210,9 +210,9 @@ theorem sphericallyCompleteSpace_of_finiteDimensional {K E : Type*} [NormedField
     [IsUltrametricDist K] [SphericallyCompleteSpace K] [SeminormedAddCommGroup E]
     [NormedSpace K E] [IsUltrametricDist E] [FiniteDimensional K E] :
     SphericallyCompleteSpace E :=
-  have : SphericallyCompleteSpace (SeparationQuotient E) :=
+  have hmk : Isometry (SeparationQuotient.mk : E → SeparationQuotient E) :=
+    Isometry.of_dist_eq SeparationQuotient.dist_mk
+  (hmk.sphericallyCompleteSpace_iff SeparationQuotient.surjective_mk).2 <|
     sphericallyCompleteSpace_of_finiteDimensional_normed (K := K) (E := SeparationQuotient E)
-  (Isometry.of_dist_eq (f := SeparationQuotient.mk)
-    SeparationQuotient.dist_mk).sphericallyCompleteSpace SeparationQuotient.surjective_mk
 
 end TauCeti

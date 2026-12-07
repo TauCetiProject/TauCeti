@@ -10,7 +10,7 @@ public import TauCeti.FieldTheory.Kummer.Cyclic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.AlgHom
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.RingTheory.Norm.Complex
 import TauCeti.RingTheory.Norm.Equiv
 
@@ -203,8 +203,10 @@ theorem kummerBrauerClass_eq_neg_relBrInfl_cyclicClass (a b : Kˣ) {s : L}
       kummerLog hζ x • (Additive.ofMul α : UnitsCoeff K))).comp hβc.1, fun σ τ ↦ ?_⟩
   -- the restrictions of `σ` and `τ` to `L` are `g ^ p` and `g ^ q` with `p, q < d`, so that
   -- `χ(σ) = m p`, `χ(τ) = m q` and `χ(σ τ) = (m p + m q) % n`
-  obtain ⟨p, hp, hpσ⟩ := exists_lt_finrank_eq_pow hg (ι.restrictNormalHom σ)
-  obtain ⟨q, hq, hqτ⟩ := exists_lt_finrank_eq_pow hg (ι.restrictNormalHom τ)
+  obtain ⟨p, hp, hpσ⟩ :=
+    AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow.1 (hg (ι.restrictNormalHom σ))
+  obtain ⟨q, hq, hqτ⟩ :=
+    AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow.1 (hg (ι.restrictNormalHom τ))
   have hχσ := kummerLog_kummerCocycle_eq hζ hgs ι hβs hβ hpσ
     (hmd ▸ Nat.mul_lt_mul_of_pos_left hp hm0)
   have hχτ := kummerLog_kummerCocycle_eq hζ hgs ι hβs hβ hqτ

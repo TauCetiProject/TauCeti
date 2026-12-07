@@ -31,8 +31,8 @@ computed as `(ℤ/5)ˣ`.
 `Polynomial.cyclotomic_thirty` expand `Φ₁₂`, `Φ₁₈` and `Φ₃₀` in the same way, which is what is
 needed to check that these polynomials annihilate an explicit matrix.
 
-Over a nonzero ring, `Polynomial.cyclotomic_ne_one` records that a cyclotomic polynomial of
-positive order is not `1`.
+Over a nonzero ring, `Polynomial.cyclotomic_eq_one_iff` records that `Φ_n = 1` exactly when
+`n = 0`.
 
 Over any ring, `Polynomial.monic_cyclotomic_comp_X_add_one` and
 `Polynomial.natDegree_cyclotomic_comp_X_add_one` record that the shifted cyclotomic polynomial
@@ -109,10 +109,11 @@ theorem natDegree_cyclotomic_comp_X_add_one [Nontrivial R] (n : ℕ) :
     natDegree_cyclotomic]
   simp
 
-/-- Over a nonzero ring, a cyclotomic polynomial of positive order is not `1`, as it has positive
-degree. -/
-theorem cyclotomic_ne_one [Nontrivial R] {n : ℕ} (hn : 0 < n) : cyclotomic n R ≠ 1 := fun h ↦ by
-  simpa [h] using degree_cyclotomic_pos n R hn
+/-- Over a nonzero ring, `Φ_n = 1` exactly when `n = 0`: `Φ₀ = 1`, and `Φ_n` has degree
+`φ(n) ≠ 0` for `n ≠ 0`. -/
+@[simp]
+theorem cyclotomic_eq_one_iff [Nontrivial R] {n : ℕ} : cyclotomic n R = 1 ↔ n = 0 :=
+  ⟨fun h ↦ by simpa [h] using (natDegree_cyclotomic n R).symm, fun h ↦ h ▸ cyclotomic_zero R⟩
 
 /-- An irreducible cyclotomic polynomial has nonzero order, since `Φ₀ = 1`. -/
 theorem ne_zero_of_irreducible_cyclotomic {n : ℕ} (h : Irreducible (cyclotomic n R)) : n ≠ 0 := by

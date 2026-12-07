@@ -69,6 +69,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `W^s_{X₁}(b)` under `Φ λ`, `λ ∈ [0, 1]`.
 * `IsParametrizedMorseSmalePair`: the Morse–Smale condition for the family.
 * `HasTransverseEdges`: the pairs on the edges `λ = 0` and `λ = 1` are transverse.
+* `hasTransverseEdges_of_span_mtangentConeAt_sup_eq_top`: a family of maps with onto derivatives
+  has transverse edges when the unstable manifolds of `X₀` meet the preimages of the stable
+  manifolds of `X₁` transversely at `λ = 0` and `λ = 1`.
 * `mem_parametrizedPairSlice_neg_iff` and `IsParametrizedMorseSmalePair.neg`: reversing both fields
   and inverting the family, `(λ, y) ↦ (λ, Φ λ y)` carries the parametrized intersections from `a`
   to `b` onto the reversed ones from `b` to `a`, and the reversed family is again Morse–Smale.
@@ -186,6 +189,50 @@ theorem HasTransverseEdges.map_sup_span_mtangentConeAt_eq_top
           (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤ :=
   h hz he
+
+/-- **Transverse pairs at the edges give transverse edges.** Suppose that `(λ, y) ↦ Φ λ y` is
+differentiable on the edges `λ = 0` and `λ = 1`, with surjective derivative in `y` there, as for a
+family of diffeomorphisms. If at `λ = 0` and `λ = 1` the unstable manifolds of `X₀` meet the
+preimages under `Φ λ` of the stable manifolds of `X₁` transversely, then the family has transverse
+edges: the derivative of `Φ λ` carries the tangent spaces of these preimages into those of the
+stable manifolds, and is onto. -/
+theorem hasTransverseEdges_of_span_mtangentConeAt_sup_eq_top
+    {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+    (hΦ : ∀ ⦃z : ℝ × M⦄, z.1 = 0 ∨ z.1 = 1 →
+      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z)
+    (hsurj : ∀ ⦃z : ℝ × M⦄, z.1 = 0 ∨ z.1 = 1 →
+      Surjective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ z.1) z.2))
+    (h : ∀ ⦃l : ℝ⦄, l = 0 ∨ l = 1 → ∀ ⦃a b y : M⦄,
+      y ∈ hX₀.flow.unstableSet a ∩ Φ l ⁻¹' hX₁.flow.stableSet b →
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y) ⊔
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Φ l ⁻¹' hX₁.flow.stableSet b) y) = ⊤) :
+    HasTransverseEdges hX₀ hX₁ Φ := by
+  rintro a b ⟨l, y⟩ ⟨-, hya, hyb⟩ (he : l = 0 ∨ l = 1)
+  have hd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ l) y :=
+    (hΦ (z := (l, y)) he).comp y (mdifferentiableAt_const.prodMk mdifferentiableAt_id)
+  -- The tangent spaces are the model space `E`, so the derivatives are linear maps of `E`.
+  let D : E →ₗ[ℝ] E := (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ l) y).toLinearMap
+  let F : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) (l, y)).toLinearMap
+  -- On vertical vectors `(0, v)` the derivative of the family is that of `Φ l`.
+  have hFD : F ∘ₗ LinearMap.inr ℝ ℝ E = D :=
+    LinearMap.ext fun v ↦ (hΦ (z := (l, y)) he).mfderiv_uncurry_apply_zero_mk v
+  -- The derivative of `Φ l` maps the tangent cone of the preimage into that of the stable set.
+  have hpre : (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Φ l ⁻¹' hX₁.flow.stableSet b) y)).map D ≤
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ l y)) := by
+    rw [Submodule.map_span]
+    refine Submodule.span_mono ((hd.hasMFDerivAt.hasMFDerivWithinAt.mapsTo_mtangentConeAt
+      (s := Φ l ⁻¹' hX₁.flow.stableSet b)).image_subset.trans ?_)
+    exact mtangentConeAt_mono (image_preimage_subset _ _) _
+  have hD : (⊤ : Submodule ℝ E).map D = ⊤ := by
+    rw [Submodule.map_top]
+    exact LinearMap.range_eq_top.2 (hsurj (z := (l, y)) he)
+  -- Read the derivative of the family in the goal as the linear map `F` of the model spaces, which
+  -- is how `HasTransverseEdges` states it up to the identification `T_{(l, y)} (ℝ × M) = ℝ × E`.
+  change ((⊥ : Submodule ℝ ℝ).prod
+    (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y))).map F ⊔ _ = ⊤
+  refine eq_top_iff.2 ?_
+  rw [← Submodule.map_inr, ← Submodule.map_comp, hFD, ← hD, ← h he ⟨hya, hyb⟩, Submodule.map_sup]
+  exact sup_le_sup_left hpre _
 
 /-- **Reversing a parametrized intersection.** Let `Ψ λ` be a right inverse of `Φ λ` for every
 `λ`. Reversing both fields, a pair `(λ, w)` lies in the parametrized intersection from `b` to `a`

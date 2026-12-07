@@ -29,6 +29,9 @@ values of countably many sentences.
 * `Function.Injective.exists_injOn_comp_eq_inl`: an injective map `g : α → β` has a left inverse
   `β → α ⊕ ℕ`, through `Sum.inl`, that is injective on the range of `g` together with a given
   countable set.
+* `TauCeti.exists_not_countable_inter_preimage_singleton_of_countable_image`: a map taking
+  countably many values on an uncountable set has an uncountable fiber in that set;
+  `TauCeti.exists_not_countable_inter_preimage_singleton` is the case of a countable codomain.
 * `TauCeti.exists_countable_forall_exists_mem`: for a relation between a countable type and an
   arbitrary type, countably many elements of the second type serve as witnesses for every element
   of the first that has a witness.
@@ -50,6 +53,9 @@ values of countably many sentences.
   `TauCeti.exists_countable_forall_exists_mem` is not from that source; it is the choice of
   witnesses in the proof of Lemma 2.9 of V. Guirardel and G. Levitt, *JSJ decompositions of
   groups*, Astérisque 395 (2017).
+  `TauCeti.exists_not_countable_inter_preimage_singleton_of_countable_image` and
+  `TauCeti.exists_not_countable_inter_preimage_singleton` are not from that source either; they
+  are the uncountable case of the infinite pigeonhole principle.
 -/
 
 public section
@@ -100,6 +106,21 @@ theorem Function.Injective.exists_injOn_comp_eq_inl {α β : Type*} {g : α → 
 namespace TauCeti
 
 open Set
+
+/-- **Uncountable pigeonhole principle, countable image.** A map taking countably many values on an
+uncountable set has an uncountable fiber in that set. -/
+theorem exists_not_countable_inter_preimage_singleton_of_countable_image {ι γ : Type*}
+    {s : Set ι} (hs : ¬s.Countable) {g : ι → γ} (hg : (g '' s).Countable) :
+    ∃ c, ¬(s ∩ g ⁻¹' {c}).Countable := by
+  by_contra! h
+  exact hs ((hg.biUnion fun c _ ↦ h c).mono fun i hi ↦
+    mem_biUnion (mem_image_of_mem g hi) (⟨hi, rfl⟩ : i ∈ s ∩ g ⁻¹' {g i}))
+
+/-- **Uncountable pigeonhole principle.** A map from an uncountable set to a countable type has an
+uncountable fiber in that set. -/
+theorem exists_not_countable_inter_preimage_singleton {ι γ : Type*} [Countable γ] {s : Set ι}
+    (hs : ¬s.Countable) (g : ι → γ) : ∃ c, ¬(s ∩ g ⁻¹' {c}).Countable :=
+  exists_not_countable_inter_preimage_singleton_of_countable_image hs (to_countable _)
 
 /-- **Countably many witnesses.** For a relation `P` between a countable type and an arbitrary
 type, some countable set of elements of the second type contains, for every `a` with `P a i` for
