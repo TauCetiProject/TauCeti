@@ -349,12 +349,8 @@ private theorem kksForm_toTangentModel (hD : IsRootPlaneDecomposition B t α E J
     (hB : B.lieInvariant L) (p : t) (u v : (i : {i // α i p ≠ 0}) → E i) :
     Module.Dual.kksForm (B p) (toTangentModel B α E p u) (toTangentModel B α E p v) =
       ∑ i : {i // α i p ≠ 0}, α i p * B (J i (u i)) (v i) := by
-  classical
-  rw [toTangentModel_apply, toTangentModel_apply, Module.Dual.kksForm_mk, sum_lie, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [(hD.isRootPlane i).apply_lie hB, map_sum,
-    Finset.sum_eq_single i (fun j _ hji ↦ hD.apply_eq_zero (Subtype.coe_ne_coe.mpr hji.symm)
-      (J i (u i)).property (v j).property) (by simp)]
+  rw [toTangentModel_apply, toTangentModel_apply, Module.Dual.kksForm_mk]
+  exact hD.apply_lie_sum_sum hB Subtype.val_injective p u v
 
 /-- The taming quantity in the planes: against the rotation `(sign(α_i(p)) J_i u_i)_i`, the KKS
 form is `∑ |α_i(p)| B(u_i, u_i)`. -/

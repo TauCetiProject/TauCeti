@@ -296,17 +296,20 @@ theorem exists_eq_add_sum [Fintype ι] (hD : IsRootPlaneDecomposition B t α E J
   obtain ⟨a, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E y).mp hy
   exact ⟨H, hH, a, rfl⟩
 
-/-- **The Kirillov form of a torus point on the root planes.** For an invariant form, `p ∈ t` and
-`u_i, v_i ∈ E_i`, `B p ⁅Σ u_i, Σ v_i⁆ = Σ α_i(p) B(J_i u_i, v_i)`: distinct planes do not
-interact, and on `E_i` the form is `α_i(p) B(J_i ·, ·)` (`TauCeti.IsRootPlane.apply_lie`). -/
-theorem apply_lie_sum_sum [Fintype ι] (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (p : t) (u v : ∀ i, E i) :
-    B p ⁅∑ i, (u i : L), ∑ i, (v i : L)⁆ = ∑ i, α i p * B (J i (u i)) (v i) := by
+/-- **The Kirillov form of a torus point on the root planes.** For an invariant form, `p ∈ t`, an
+injective reindexing `f : κ → ι` of (some of) the planes and `u_k, v_k ∈ E_{f k}`,
+`B p ⁅Σ u_k, Σ v_k⁆ = Σ α_{f k}(p) B(J_{f k} u_k, v_k)`: distinct planes do not interact, and on
+`E_i` the form is `α_i(p) B(J_i ·, ·)` (`TauCeti.IsRootPlane.apply_lie`). Take `f = id` for all
+the planes. -/
+theorem apply_lie_sum_sum {κ : Type*} [Fintype κ] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) {f : κ → ι} (hf : Function.Injective f) (p : t)
+    (u v : ∀ k, E (f k)) :
+    B p ⁅∑ k, (u k : L), ∑ k, (v k : L)⁆ = ∑ k, α (f k) p * B (J (f k) (u k)) (v k) := by
   classical
   rw [sum_lie, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [(hD.isRootPlane i).apply_lie hB, map_sum,
-    Finset.sum_eq_single i (fun j _ hji ↦ hD.apply_eq_zero hji.symm (J i (u i)).property
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [(hD.isRootPlane (f k)).apply_lie hB, map_sum,
+    Finset.sum_eq_single k (fun j _ hjk ↦ hD.apply_eq_zero (hf.ne hjk.symm) (J (f k) (u k)).property
       (v j).property) (by simp)]
 
 /-- **The torus pairs to zero with the root planes in the Kirillov form.** For an invariant form,
@@ -628,8 +631,8 @@ theorem eq_zero_of_forall_apply_lie_eq_zero [Finite ι] (hD : IsRootPlaneDecompo
   let v : ∀ i, E i := fun i ↦ α i p • J i (u i)
   have hval := h (∑ i, (v i : L))
     (Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i (v i).property)
-  rw [hD.apply_lie_sum_sum hB] at hval
-  simp only [v, SetLike.val_smul, map_smul, smul_eq_mul, (hD.isRootPlane _).apply_map_map,
+  rw [hD.apply_lie_sum_sum hB Function.injective_id] at hval
+  simp only [id_eq, v, SetLike.val_smul, map_smul, smul_eq_mul, (hD.isRootPlane _).apply_map_map,
     ← mul_assoc, ← pow_two] at hval
   rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
     mul_nonneg (sq_nonneg _) (hD.apply_self_nonneg (u i).property)] at hval
