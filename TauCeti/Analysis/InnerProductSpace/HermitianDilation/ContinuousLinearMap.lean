@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
+public import TauCeti.Analysis.InnerProductSpace.HermitianDilation.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HermitianDilation
 public import TauCeti.Analysis.Normed.Lp.ProdLp
 import Mathlib.Analysis.InnerProductSpace.LinearPMap
@@ -23,7 +24,9 @@ Hilbert direct sum `WithLp 2 (E × F)` with block matrix
 (`ContinuousLinearMap.isSelfAdjoint_hermitianDilation`) and squares to the block diagonal operator
 `A† A ⊕ A A†` (`ContinuousLinearMap.hermitianDilation_comp_self`). It is the everywhere defined
 case of the Hermitian dilation `LinearPMap.hermitianDilation` of a partially defined operator
-(`ContinuousLinearMap.toPMap_hermitianDilation`), defined in the same way as the direct sum
+(`ContinuousLinearMap.toPMap_hermitianDilation`), and in finite dimensions it is the Hermitian
+dilation `LinearMap.hermitianDilation` of the linear map `A`
+(`ContinuousLinearMap.coe_hermitianDilation`). It is defined in the same way as the direct sum
 `A ⊕ A†` followed by the swap of the two summands. With the grading
 `1 ⊕ -1` of `E ⊕ F`, which `D_A` anticommutes with, it is the odd operator whose even-to-odd part is
 `A`. Atiyah and Singer form the product of two elliptic operators from such dilations.
@@ -93,5 +96,14 @@ theorem toPMap_hermitianDilation (A : E →L[𝕜] F) :
     Prod.ext_iff, WithLp.ofLp_fst, WithLp.ofLp_snd, LinearMap.toPMap_apply, coe_coe,
     hermitianDilation_apply, Subtype.exists, Submodule.mem_top, exists_const, exists_eq_left]
   exact ⟨fun ⟨_, ⟨h₁, h₂⟩, h₃, h₄⟩ ↦ ⟨h₁ ▸ h₄, h₂ ▸ h₃⟩, fun ⟨h₁, h₂⟩ ↦ ⟨z.1, ⟨rfl, rfl⟩, h₂, h₁⟩⟩
+
+/-- In finite dimensions, the Hermitian dilation of a bounded operator `A` is the Hermitian
+dilation of the linear map `A`. -/
+theorem coe_hermitianDilation [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
+    (A : E →L[𝕜] F) :
+    (A.hermitianDilation : WithLp 2 (E × F) →ₗ[𝕜] WithLp 2 (E × F)) =
+      (A : E →ₗ[𝕜] F).hermitianDilation := by
+  ext x
+  simp [ContinuousLinearMap.adjoint_toLinearMap]
 
 end ContinuousLinearMap

@@ -46,7 +46,9 @@ product operator.
 ## Main declarations
 
 * `TensorProduct.evenOddIsometryCompletion`: the splitting into the even and odd parts.
-* `TensorProduct.evenOddIsometryCompletion_coe_tmul`: its values on pure tensors.
+* `TensorProduct.evenOddIsometryCompletion_coe_tmul`: its values on pure tensors, and
+  `TensorProduct.evenOddIsometryCompletion_symm_toLp_toLp_coe_tmul_zero` and its three siblings:
+  the values of its inverse on pure tensors in each of the four summands.
 * `TensorProduct.evenOddIsometryCompletion_mapLCompletion_withLpProdMap`: tensor products of block
   diagonal operators become block diagonal.
 * `TensorProduct.evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg`: the total grading
@@ -174,6 +176,54 @@ theorem evenOddIsometryCompletion_coe_tmul (x : WithLp 2 (V₀ × V₁)) (y : Wi
     _ = _ := by
         rw [evenOddLinearEquiv_tmul]
         simp [evenOddInclusion]
+
+/-- The inverse of the splitting sends `x ⊗ y` in `V₀ ⊗̂ W₀` to `(x, 0) ⊗ (y, 0)`. -/
+@[simp]
+theorem evenOddIsometryCompletion_symm_toLp_toLp_coe_tmul_zero_zero (x : V₀) (y : W₀) :
+    (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).symm
+        (WithLp.toLp 2 (WithLp.toLp 2
+          (((x ⊗ₜ[𝕜] y : V₀ ⊗[𝕜] W₀) : Completion (V₀ ⊗[𝕜] W₀)), 0), 0)) =
+      ((WithLp.toLp 2 (x, (0 : V₁)) ⊗ₜ[𝕜] WithLp.toLp 2 (y, (0 : W₁)) :
+        WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)) :
+          Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, evenOddIsometryCompletion_coe_tmul]
+  simp [WithLp.ext_iff, Prod.ext_iff]
+
+/-- The inverse of the splitting sends `x ⊗ y` in `V₁ ⊗̂ W₁` to `(0, x) ⊗ (0, y)`. -/
+@[simp]
+theorem evenOddIsometryCompletion_symm_toLp_toLp_zero_coe_tmul_zero (x : V₁) (y : W₁) :
+    (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).symm
+        (WithLp.toLp 2 (WithLp.toLp 2
+          (0, ((x ⊗ₜ[𝕜] y : V₁ ⊗[𝕜] W₁) : Completion (V₁ ⊗[𝕜] W₁))), 0)) =
+      ((WithLp.toLp 2 ((0 : V₀), x) ⊗ₜ[𝕜] WithLp.toLp 2 ((0 : W₀), y) :
+        WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)) :
+          Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, evenOddIsometryCompletion_coe_tmul]
+  simp [WithLp.ext_iff, Prod.ext_iff]
+
+/-- The inverse of the splitting sends `x ⊗ y` in `V₁ ⊗̂ W₀` to `(0, x) ⊗ (y, 0)`. -/
+@[simp]
+theorem evenOddIsometryCompletion_symm_toLp_zero_toLp_coe_tmul_zero (x : V₁) (y : W₀) :
+    (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).symm
+        (WithLp.toLp 2 (0, WithLp.toLp 2
+          (((x ⊗ₜ[𝕜] y : V₁ ⊗[𝕜] W₀) : Completion (V₁ ⊗[𝕜] W₀)), 0))) =
+      ((WithLp.toLp 2 ((0 : V₀), x) ⊗ₜ[𝕜] WithLp.toLp 2 (y, (0 : W₁)) :
+        WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)) :
+          Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, evenOddIsometryCompletion_coe_tmul]
+  simp [WithLp.ext_iff, Prod.ext_iff]
+
+/-- The inverse of the splitting sends `x ⊗ y` in `V₀ ⊗̂ W₁` to `(x, 0) ⊗ (0, y)`. -/
+@[simp]
+theorem evenOddIsometryCompletion_symm_toLp_zero_toLp_zero_coe_tmul (x : V₀) (y : W₁) :
+    (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).symm
+        (WithLp.toLp 2 (0, WithLp.toLp 2
+          (0, ((x ⊗ₜ[𝕜] y : V₀ ⊗[𝕜] W₁) : Completion (V₀ ⊗[𝕜] W₁))))) =
+      ((WithLp.toLp 2 (x, (0 : V₁)) ⊗ₜ[𝕜] WithLp.toLp 2 ((0 : W₀), y) :
+        WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)) :
+          Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, evenOddIsometryCompletion_coe_tmul]
+  simp [WithLp.ext_iff, Prod.ext_iff]
 
 /-- **Block diagonal operators.** The splitting carries the tensor product `(f₀ ⊕ f₁) ⊗ (g₀ ⊕ g₁)`
 of two block diagonal operators to the block diagonal operator
