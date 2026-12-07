@@ -71,6 +71,10 @@ lemma Fiber.lift_map (ψ : F ⟶ G) {U : C} {M N : F.obj (.mk (op U))}
     (Fiber.lift J ψ U).map z = (toPrestackification J F).liftHom J ψ z := (rfl)
 
 /-- On the images of morphisms of `F`, the functor `Fiber.lift J ψ U` is `ψ`. -/
+-- A pre-lemma (`simp↓`), so that it applies before `toFiber_map` rewrites the argument: the simp
+-- normal form of the argument, `Fiber.homMk (F.presheafHomObjHomEquiv y)`, has its implicit
+-- arguments and the type arguments of the coercion rewritten too, which no fixed left side matches.
+@[simp↓]
 lemma Fiber.lift_map_toFiber_map (ψ : F ⟶ G) {U : C} {M N : F.obj (.mk (op U))} (y : M ⟶ N) :
     (Fiber.lift J ψ U).map ((toFiber J F U).map y) = (ψ.app (.mk (op U))).toFunctor.map y :=
   liftHom_map (toPrestackification J F) J ψ y
