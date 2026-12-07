@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.MappingTorus
+public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Lift
 public import TauCeti.Topology.MappingTorus.Symm
 import TauCeti.Geometry.Diffeomorphism.Group
 
@@ -57,24 +57,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [Top
   {n : WithTop ℕ∞} (φ : M ≃ₘ^n⟮I, I⟯ M)
 
 /-- **The time reversal** `Y_φ → Y_{φ⁻¹}` of mapping tori, `[t, x] ↦ [1 - t, x]`. It is well
-defined because `[1 - (t + k), φ ^ (-k) x] = [1 - t, x]` in the mapping torus of `φ⁻¹`. -/
+defined because `[1 - (t + 1), x] = [1 - t, φ x]` in the mapping torus of `φ⁻¹`. -/
 def symmMap : SmoothMappingTorus φ → SmoothMappingTorus φ.symm :=
-  MulAction.orbitRelQuotientLift
-    (fun z ↦ mk φ.symm (1 - ((ofProd φ).symm z).1) ((ofProd φ).symm z).2) fun k z ↦ by
-      rw [ofProd_symm_smul, show 1 - ((ofProd φ).symm z).1 =
-          1 - (((ofProd φ).symm z).1 + k.toAdd) + k.toAdd by ring, mk_add_intCast,
-        ← Diffeomorph.inv_def, inv_zpow']
+  lift φ (fun t x ↦ mk φ.symm (1 - t) x) fun t x ↦ by
+    rw [show 1 - t = 1 - (t + 1) + 1 by ring, mk_add_one, Diffeomorph.symm_apply_apply]
 
 /-- The time reversal sends `[t, x]` to `[1 - t, x]`. -/
 @[simp]
-theorem symmMap_mk (t : ℝ) (x : M) : symmMap φ (mk φ t x) = mk φ.symm (1 - t) x := by
-  rw [symmMap, mk_def φ, MulAction.orbitRelQuotientLift_mk, Equiv.symm_apply_apply]
+theorem symmMap_mk (t : ℝ) (x : M) : symmMap φ (mk φ t x) = mk φ.symm (1 - t) x :=
+  lift_mk φ _ t x
 
 /-- On `ℝ × M`, the time reversal is `(t, x) ↦ (1 - t, x)` followed by the quotient map of
 `Y_{φ⁻¹}`. -/
 theorem symmMap_comp_uncurry_mk :
     symmMap φ ∘ uncurry (mk φ) = uncurry (mk φ.symm) ∘ Prod.map (fun t ↦ 1 - t) id :=
-  funext fun p ↦ symmMap_mk φ p.1 p.2
+  lift_comp_uncurry_mk φ _
 
 /-- The time reversal covers the reflection `θ ↦ -θ` of the circle. -/
 @[simp]
@@ -84,16 +81,23 @@ theorem proj_symmMap (z : SmoothMappingTorus φ) : proj φ.symm (symmMap φ z) =
     zero_sub]
 
 /-- The time reversal is continuous. -/
-theorem continuous_symmMap : Continuous (symmMap φ) :=
-  continuous_orbitRelQuotientLift_iff.2 <| (continuous_uncurry_mk φ.symm).comp
-    ((continuous_const.sub (continuous_ofProd_symm φ).fst).prodMk (continuous_ofProd_symm φ).snd)
+theorem continuous_symmMap : Continuous (symmMap φ) := by
+  -- Continuity is tested on the quotient map of the cover, through which `symmMap φ` is the
+  -- reflection `(t, x) ↦ (1 - t, x)` followed by the quotient map of `Y_{φ⁻¹}`.
+  have hq : Topology.IsQuotientMap
+      (Quotient.mk (MulAction.orbitRel (Multiplicative ℤ) (Cover φ))) := isQuotientMap_quot_mk
+  have h : symmMap φ ∘ Quotient.mk _ = (symmMap φ ∘ uncurry (mk φ)) ∘ (ofProd φ).symm := by
+    funext w
+    obtain ⟨⟨t, x⟩, rfl⟩ := (ofProd φ).surjective w
+    rw [comp_apply, comp_apply, comp_apply, Equiv.symm_apply_apply, uncurry_apply_pair, mk_def]
+  rw [hq.continuous_iff, h, symmMap_comp_uncurry_mk]
+  exact ((continuous_uncurry_mk φ.symm).comp
+    ((continuous_const.sub continuous_fst).prodMk continuous_snd)).comp (continuous_ofProd_symm φ)
 
 /-- The time reversal is smooth. -/
 theorem contMDiff_symmMap [T2Space M] [LocallyCompactSpace M] [IsManifold I n M] :
-    ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) n (symmMap φ) := by
-  rw [← (isLocalDiffeomorph_uncurry_mk φ).contMDiff_comp_iff (uncurry_mk_surjective φ) le_rfl,
-    symmMap_comp_uncurry_mk]
-  exact (contMDiff_uncurry_mk φ.symm).comp
+    ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) n (symmMap φ) :=
+  (contMDiff_lift_iff φ _ le_rfl).2 <| (contMDiff_uncurry_mk φ.symm).comp
     ((contDiff_const.sub contDiff_id).contMDiff.prodMap contMDiff_id)
 
 /-- **The time reversal is the reversal of the topological mapping torus.** Through the
