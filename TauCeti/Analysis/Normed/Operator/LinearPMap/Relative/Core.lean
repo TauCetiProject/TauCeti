@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
-public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.Core
 
 /-!
 # Relative bounds on graph-dense restrictions and cores
@@ -78,17 +78,34 @@ theorem isRelativelyBounded_of_graph_subset_closure (A : E →ₗ.[R] F)
     B.IsRelativelyBounded A a b := by
   have hadmit (x : A.domain) : ∃ hx : (x : E) ∈ B.domain,
       ‖B ⟨x, hx⟩‖ ≤ a * ‖(x : E)‖ + b * ‖A x‖ := by
-    obtain ⟨z, hfst, hsnd⟩ := A.exists_seq_tendsto_of_graph_subset_closure hD x
-    obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete
-      (hbound.cauchySeq_apply z hfst.cauchySeq hsnd.cauchySeq)
-    obtain ⟨hx, hvalue⟩ := B.mem_domain_of_isClosed_graph_of_tendsto hB
-      (fun n ↦ hbound.domain_le (z n).property) hfst hy
-    have hlim : Tendsto (fun n ↦ a * ‖(z n : E)‖ + b * ‖(A.domRestrict D) (z n)‖) atTop
+    let T := A.domRestrict D
+    let f : T.domain → E × F := fun s ↦ ((s : E), T s)
+    have hg : (T.graph : Set (E × F)) = Set.range f :=
+      Set.ext fun p ↦ T.mem_graph_iff'.trans Set.mem_range.symm
+    have hp : ((x : E), A x) ∈ _root_.closure (Set.range f) := by
+      rw [← hg]
+      exact hD (A.mem_graph x)
+    let M := Filter.comap f (𝓝 ((x : E), A x))
+    have : NeBot M := comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 hp)
+    have hlim : Tendsto f M (𝓝 ((x : E), A x)) := tendsto_comap
+    have hfst := hlim.fst_nhds
+    have hsnd := hlim.snd_nhds
+    have hE := tendsto_uniformity_iff_dist_tendsto_zero.mp
+      (cauchy_map_iff'.mp hfst.cauchy_map)
+    have hF := tendsto_uniformity_iff_dist_tendsto_zero.mp
+      (cauchy_map_iff'.mp hsnd.cauchy_map)
+    have hC : Cauchy (Filter.map (fun s : T.domain ↦ B ⟨s, hbound.domain_le s.property⟩) M) := by
+      apply cauchy_map_iff'.mpr
+      apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
+      exact squeeze_zero (fun _ ↦ dist_nonneg)
+        (fun p ↦ by simpa only [dist_eq_norm] using hbound.norm_sub_apply_le p.1 p.2)
+        (by simpa only [dist_eq_norm] using (hE.const_mul a).add (hF.const_mul b))
+    obtain ⟨hx, hy⟩ := A.exists_mem_domain_tendsto_of_graph_subset_closure
+      hbound.domain_le hD hB x hC
+    have hR : Tendsto (fun s : T.domain ↦ a * ‖(s : E)‖ + b * ‖T s‖) M
         (𝓝 (a * ‖(x : E)‖ + b * ‖A x‖)) :=
       (hfst.norm.const_mul a).add (hsnd.norm.const_mul b)
-    refine ⟨hx, ?_⟩
-    rw [hvalue]
-    exact le_of_tendsto_of_tendsto' hy.norm hlim (fun n ↦ hbound.norm_apply_le (z n))
+    exact ⟨hx, le_of_tendsto_of_tendsto' hy.norm hR hbound.norm_apply_le⟩
   refine ⟨fun x hx ↦ (hadmit ⟨x, hx⟩).fst, fun x ↦ ?_⟩
   exact (hadmit x).snd
 

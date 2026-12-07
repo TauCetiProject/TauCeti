@@ -45,6 +45,48 @@ namespace LinearPMap
 
 open Filter Topology
 
+section GraphLimit
+
+variable {R E F G : Type*} [Ring R]
+  [AddCommGroup E] [TopologicalSpace E] [Module R E]
+  [AddCommGroup F] [TopologicalSpace F] [Module R F]
+  [SeminormedAddCommGroup G] [Module R G] [CompleteSpace G]
+
+/-- Cauchy images of the actual graph-approximation filter converge to the second map's
+original-domain value when its graph is closed and its target complete. -/
+theorem exists_mem_domain_tendsto_of_graph_subset_closure
+    (A : E →ₗ.[R] F) {B : E →ₗ.[R] G} {D : Submodule R E}
+    (hBD : (A.domRestrict D).domain ≤ B.domain)
+    (hD : (A.graph : Set (E × F)) ⊆
+      _root_.closure ((A.domRestrict D).graph : Set (E × F)))
+    (hB : _root_.IsClosed (B.graph : Set (E × G))) (x : A.domain)
+    (hC : Cauchy (Filter.map
+      (fun s : (A.domRestrict D).domain ↦ B ⟨s, hBD s.property⟩)
+      (Filter.comap (fun s : (A.domRestrict D).domain ↦ ((s : E), (A.domRestrict D) s))
+        (𝓝 ((x : E), A x))))) :
+    ∃ hx : (x : E) ∈ B.domain,
+      Tendsto (fun s : (A.domRestrict D).domain ↦ B ⟨s, hBD s.property⟩)
+        (Filter.comap (fun s : (A.domRestrict D).domain ↦ ((s : E), (A.domRestrict D) s))
+          (𝓝 ((x : E), A x))) (𝓝 (B ⟨x, hx⟩)) := by
+  let T := A.domRestrict D
+  let f : T.domain → E × F := fun s ↦ ((s : E), T s)
+  have hg : (T.graph : Set (E × F)) = Set.range f :=
+    Set.ext fun p ↦ T.mem_graph_iff'.trans Set.mem_range.symm
+  have hp : ((x : E), A x) ∈ _root_.closure (Set.range f) := by
+    rw [← hg]
+    exact hD (A.mem_graph x)
+  let M := Filter.comap f (𝓝 ((x : E), A x))
+  have : NeBot M := comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 hp)
+  have hlim : Tendsto f M (𝓝 ((x : E), A x)) := tendsto_comap
+  obtain ⟨y, hy⟩ := cauchy_map_iff_exists_tendsto.mp hC
+  obtain ⟨hx, hvalue⟩ := B.mem_domain_of_isClosed_graph_of_tendsto hB
+    (fun s : T.domain ↦ hBD s.property) hlim.fst_nhds hy
+  refine ⟨hx, ?_⟩
+  rw [hvalue]
+  exact hy
+
+end GraphLimit
+
 section GraphDensity
 
 variable {R E F G : Type*} [Ring R]
@@ -89,16 +131,10 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
     apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
     have h := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hsnd.cauchy_map)
     exact h.congr fun p ↦ (hdist p.1 p.2).symm
-  obtain ⟨y, hy⟩ := cauchy_map_iff_exists_tendsto.mp hC
-  have hy' : Tendsto (fun (s : T.domain) ↦ B ⟨s, hBD s.property⟩) M (𝓝 y) := by
-    simpa only [w, Submodule.inclusion_apply] using hy
-  obtain ⟨hx, hvalue⟩ := B.mem_domain_of_isClosed_graph_of_tendsto hB
-    (fun (s : T.domain) ↦ hBD s.property) hfst hy'
+  obtain ⟨hx, hy⟩ := A.exists_mem_domain_tendsto_of_graph_subset_closure hBD hD hB x hC
   have hnorm_lim : Tendsto (fun s ↦ ‖B (w s)‖) M (𝓝 ‖A x‖) :=
     hsnd.norm.congr fun s ↦ (hnorm' s).symm
-  refine ⟨hx, ?_⟩
-  rw [hvalue]
-  exact tendsto_nhds_unique hy.norm hnorm_lim
+  exact ⟨hx, tendsto_nhds_unique hy.norm hnorm_lim⟩
 
 /-- Equal norms on a restriction graph-dense for both closed maps identify their entire
 original domains and action norms when both targets are complete. -/
