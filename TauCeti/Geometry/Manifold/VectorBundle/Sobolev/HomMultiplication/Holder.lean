@@ -16,15 +16,14 @@ finite bundle atlas `A` of a real vector bundle `V₁`, and let `V₂` be a seco
 such that the closures of the chart domains of `A` lie in the base sets of the preferred
 trivializations of `V₂`. At order zero the Sobolev space `W^{0,p}(V)` of
 `TauCeti.SobolevSection` is the space `Lᵖ(V)` of sections whose readings in the charts lie in
-`Lᵖ`. This file proves **Hölder's inequality** for the pointwise products of such sections:
+`Lᵖ` (`TauCeti.SobolevSection.exists_represents_iff_forall_memLp_repr_coord`). This file places
+pointwise products of such sections in `Lʳ`, for Hölder exponents:
 
-* a section `t` of a bundle represents an element of `Lᵖ(V)` exactly when the coordinates of its
-  readings in the charts lie in `Lᵖ` of the chart images
-  (`TauCeti.SobolevSection.exists_represents_iff_forall_memLp_repr_coord`);
 * for exponents with `1/p + 1/q = 1/r`, applying `Lᵖ` sections of the hom bundle
   `x ↦ V₁ x →L[ℝ] V₂ x` to `L^q` sections of `V₁` pointwise is a continuous bilinear map into the
-  `Lʳ` sections of `V₂` (`TauCeti.SobolevSection.homMulHolderL`; its counterpart for bordered
-  surfaces is `TauCeti.BorderedSobolevSection.boundedHomMulL`);
+  `Lʳ` sections of `V₂`, which is a Hölder-type bound with a chart-dependent constant
+  (`TauCeti.SobolevSection.homMulHolderL`; its counterpart for bordered surfaces is
+  `TauCeti.BorderedSobolevSection.boundedHomMulL`);
 * for a finite index type `ι`, a section `φ` of the bundle
   `x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` in `L^{p₀}` and sections `s l` of `V₁`
   in `L^{p l}`, with `1/p₀ + ∑ₗ 1/p l = 1/r`, the section `x ↦ φ x (fun l ↦ s l x)` lies in `Lʳ`
@@ -54,13 +53,11 @@ follows from the closed graph theorem (`TauCeti.SectionChartData.bilinOfAeEq`).
 
 ## Main results
 
-* `TauCeti.SobolevSection.exists_represents_iff_forall_memLp_repr_coord`: the sections representing
-  elements of `Lᵖ(V)`.
 * `TauCeti.SobolevSection.chartValueL_homMulHolderL_ae`,
   `TauCeti.SobolevSection.chartValueL_homMulHolderL_ae_coord`: in every chart the product is the
   pointwise application of the chart data, and of section representatives.
-* `TauCeti.SobolevSection.exists_represents_multilinear_apply_of_inv_add_sum_inv_eq_inv`: Hölder's
-  inequality for multilinear coefficient maps.
+* `TauCeti.SobolevSection.exists_represents_multilinear_apply_of_inv_add_sum_inv_eq_inv`:
+  multilinear Hölder products lie in `Lʳ`.
 * `TauCeti.SobolevSection.exists_represents_multilinear_apply_const_of_inv_add_card_mul_inv_eq_inv`:
   polynomial nonlinearities of `W^{1,p}` sections lie in a Lebesgue space.
 
@@ -88,39 +85,6 @@ open FiniteBundleAtlas
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-
-/-! ### Sections of order zero -/
-
-section OrderZero
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  {B : FiniteBundleAtlas E M F V} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- **`Lᵖ` sections.** A section `t` represents an element of `W^{0,p}(V) = Lᵖ(V)` exactly when, in
-every chart, the coordinates of its reading lie in `Lᵖ` of the chart image. -/
-theorem exists_represents_iff_forall_memLp_repr_coord {t : ∀ x, V x} :
-    (∃ w : SobolevSection B μ p 0, w.Represents t) ↔
-      ∀ (j : Fin B.n) (m : Fin (finrank ℝ F)),
-        MemLp (fun y ↦ (finBasis ℝ F).repr (B.coord j t y) m) p (μ.restrict (B.image j)) := by
-  refine ⟨fun ⟨w, hw⟩ j m ↦ (Lp.memLp _).ae_eq (SectionChartData.value_ae_eq_repr_coord
-    ((B.ae_eq_sectionChartData_coord_iff μ).2 (hw j)) m |>.trans
-      ((B.sectionChartData_coord_ae_eq μ j t).fun_comp fun v ↦ (finBasis ℝ F).repr v m)),
-    fun ht ↦ ?_⟩
-  -- The coordinates, as elements of `Lᵖ = W^{0,p}` of the chart images, are the chart components
-  -- of a Sobolev section with the readings of `t`.
-  let v : B.sectionChartData.SobolevData μ p 0 := fun j m ↦ (ht j m).toLp _
-  have hcoord (j : Fin B.n) : B.sectionChartData.chartValueL μ p 0 j v
-      =ᵐ[μ.restrict (B.image j)] B.sectionChartData.coord j t := by
-    refine B.sectionChartData.chartValueL_ae_eq_coord μ p 0 fun m ↦ ?_
-    filter_upwards [(ht j m).coeFn_toLp, B.sectionChartData_coord_ae_eq μ j t] with y hy hy'
-    rw [Wkp.value_zero, hy', Basis.coord_apply]
-    exact hy
-  exact ⟨⟨v, (B.sectionChartData.mem_sobolevSections_iff μ p 0).2 ⟨t, hcoord⟩⟩,
-    fun j ↦ (hcoord j).trans (B.sectionChartData_coord_ae_eq μ j t)⟩
-
-end OrderZero
 
 variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
   {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, AddCommGroup (V₁ x)]
@@ -200,8 +164,8 @@ section Multilinear
 
 variable {ι : Type*} [Fintype ι] {p₀ r : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ r)]
 
-/-- **Hölder's inequality for multilinear coefficients.** Let `ι` be a finite index type and let
-`1/p₀ + ∑ₗ 1/p l = 1/r`. If `φ` represents an `L^{p₀}` section of the bundle
+/-- **Hölder products with multilinear coefficients lie in `Lʳ`.** Let `ι` be a finite index type
+and let `1/p₀ + ∑ₗ 1/p l = 1/r`. If `φ` represents an `L^{p₀}` section of the bundle
 `x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` and each `s l` represents an `L^{p l}`
 section of `V₁`, then `x ↦ φ x (fun l ↦ s l x)` represents an `Lʳ` section of `V₂`. -/
 theorem exists_represents_multilinear_apply_of_inv_add_sum_inv_eq_inv {p : ι → ℝ≥0∞}
