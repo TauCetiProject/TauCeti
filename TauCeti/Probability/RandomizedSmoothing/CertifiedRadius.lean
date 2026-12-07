@@ -157,8 +157,8 @@ theorem classProb_eq_smooth (hC : Measurable C) (σ : ℝ) (c : ι) (x : E) :
     (hC.comp (by fun_prop)) (measurableSet_singleton c)
   rw [classProb_def, smooth_def, ← integral_indicator_one hs]
   -- The event is the preimage of the decision region under `z ↦ x + σ • z`.
-  exact integral_congr_ae (.of_forall fun _ =>
-    Set.indicator_comp_right (s := C ⁻¹' {c}) (g := 1) fun z => x + σ • z)
+  refine integral_congr_ae (.of_forall fun z => ?_)
+  by_cases h : C (x + σ • z) = c <;> simp [h]
 
 /-- Over finitely many classes, the class probabilities of a measurable classifier sum to one. -/
 theorem sum_classProb [Fintype ι] (hC : Measurable C) (σ : ℝ) (x : E) :

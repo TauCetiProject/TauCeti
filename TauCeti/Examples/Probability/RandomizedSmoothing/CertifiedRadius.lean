@@ -66,8 +66,7 @@ example {k : ℕ} {σ : ℝ} (hσ : 0 ≤ σ) {C : E → Fin k} (hC : Measurable
     SmoothCertified σ C x A (σ * (gaussianReal 0 1).quantile (9 / 10)) := by
   have h := smoothCertified_of_bounds hσ hC ⟨by norm_num, by norm_num⟩ ⟨by norm_num, by norm_num⟩
     hA hB
-  rwa [show (1 / 10 : ℝ) = 1 - 9 / 10 by norm_num,
-    quantile_gaussianReal_one_sub 0 1 ⟨by norm_num, by norm_num⟩,
-    show σ / 2 * ((gaussianReal 0 1).quantile (9 / 10) -
-        (2 * 0 - (gaussianReal 0 1).quantile (9 / 10))) =
-      σ * (gaussianReal 0 1).quantile (9 / 10) by ring] at h
+  rw [show (1 / 10 : ℝ) = 1 - 9 / 10 by norm_num,
+    quantile_gaussianReal_one_sub 0 1 ⟨by norm_num, by norm_num⟩] at h
+  convert h using 1
+  ring
