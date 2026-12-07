@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Group.Submonoid.Finsupp
 import Mathlib.Data.Set.Finite.Basic
+import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 
@@ -119,10 +120,8 @@ theorem cycloIndex_induction {motive : (f : R[X]) → f ∈ cycloIndex R S → P
 
 /-- Every cyclotomic index is monic. -/
 theorem monic_of_mem_cycloIndex (hf : f ∈ cycloIndex R S) : f.Monic := by
-  induction hf using cycloIndex_induction with
-  | one => exact monic_one
-  | gen n _ => exact cyclotomic.monic n R
-  | mul f g _ _ hf hg => exact hf.mul hg
+  rw [cycloIndex_def] at hf
+  exact Monic.of_mem_closure (by rintro _ ⟨n, -, rfl⟩; exact cyclotomic.monic n R) hf
 
 theorem cycloIndex_monotone : Monotone (cycloIndex R) :=
   fun _ _ hST ↦ Submonoid.closure_mono (Set.image_mono hST)
