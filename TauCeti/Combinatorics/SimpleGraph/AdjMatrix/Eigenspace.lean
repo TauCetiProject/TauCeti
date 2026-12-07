@@ -35,6 +35,28 @@ open Matrix
 
 namespace SimpleGraph
 
+section autFunRepresentation
+
+variable {V : Type*} (G : SimpleGraph V) (R : Type*) [CommRing R]
+
+/-- The representation of graph automorphisms on functions `V → R` by composition with the
+inverse: the action of `(G ≃g G)ᵈᵐᵃ` on functions, pulled back along inversion. -/
+private def autFunRepresentation : Representation R (G ≃g G) (V → R) :=
+  (Representation.ofDistribMulAction R (G ≃g G)ᵈᵐᵃ (V → R)).comp
+    (MonoidHom.mk' (fun φ ↦ DomMulAct.mk φ⁻¹) fun φ ψ ↦ by
+      rw [_root_.mul_inv_rev, DomMulAct.mk_mul])
+
+private theorem autFunRepresentation_apply (φ : G ≃g G) (f : V → R) :
+    autFunRepresentation G R φ f = f ∘ φ.symm := by
+  ext x
+  simp only [autFunRepresentation, MonoidHom.comp_apply, MonoidHom.mk'_apply,
+    Representation.ofDistribMulAction_apply_apply, DomMulAct.smul_apply,
+    Equiv.symm_apply_apply, RelIso.smul_def, Function.comp_apply]
+  -- `φ⁻¹` is `φ.symm` by definition of the group structure on `G ≃g G`.
+  rfl
+
+end autFunRepresentation
+
 variable {V W : Type*} [Fintype V] [Fintype W]
   {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
 
@@ -55,18 +77,9 @@ An automorphism acts by composition with its inverse. It is the subrepresentatio
 eigenspace, of the action of `(G ≃g G)ᵈᵐᵃ` on functions `V → R`, pulled back along inversion. -/
 def adjEigenspaceRepresentation (θ : R) :
     Representation R (G ≃g G) (Module.End.eigenspace (G.adjMatrix R).mulVecLin θ) :=
-  Representation.subrepresentation
-    ((Representation.ofDistribMulAction R (G ≃g G)ᵈᵐᵃ (V → R)).comp
-      (MonoidHom.mk' (fun φ ↦ DomMulAct.mk φ⁻¹) fun φ ψ ↦ by
-        rw [_root_.mul_inv_rev, DomMulAct.mk_mul]))
-    _ fun φ f hf ↦ by
-      rw [Submodule.mem_comap, MonoidHom.comp_apply, MonoidHom.mk'_apply,
-        Representation.ofDistribMulAction_apply_apply]
-      convert (φ.comp_symm_mem_adjEigenspace_iff θ f).mpr hf using 1
-      ext x
-      rw [DomMulAct.smul_apply, Equiv.symm_apply_apply, RelIso.smul_def]
-      -- `φ⁻¹` is `φ.symm` by definition of the group structure on `G ≃g G`.
-      rfl
+  Representation.subrepresentation (autFunRepresentation G R) _ fun φ f hf ↦ by
+    rw [Submodule.mem_comap, autFunRepresentation_apply]
+    exact (φ.comp_symm_mem_adjEigenspace_iff θ f).mpr hf
 
 /-- Evaluation of the automorphism representation on an adjacency eigenfunction. -/
 @[simp]
@@ -74,10 +87,6 @@ theorem adjEigenspaceRepresentation_apply (θ : R) (φ : G ≃g G)
     (f : Module.End.eigenspace (G.adjMatrix R).mulVecLin θ) (x : V) :
     (G.adjEigenspaceRepresentation R θ φ f : V → R) x = (f : V → R) (φ.symm x) := by
   rw [adjEigenspaceRepresentation, Representation.subrepresentation_apply,
-    LinearMap.coe_restrict_apply, MonoidHom.comp_apply, MonoidHom.mk'_apply,
-    Representation.ofDistribMulAction_apply_apply, DomMulAct.smul_apply,
-    Equiv.symm_apply_apply, RelIso.smul_def]
-  -- `φ⁻¹` is `φ.symm` by definition of the group structure on `G ≃g G`.
-  rfl
+    LinearMap.coe_restrict_apply, autFunRepresentation_apply, Function.comp_apply]
 
 end SimpleGraph
