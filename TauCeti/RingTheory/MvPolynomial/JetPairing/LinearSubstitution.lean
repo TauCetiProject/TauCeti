@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.RingTheory.MvPowerSeries.Derivative
@@ -18,7 +19,9 @@ import TauCeti.RingTheory.MvPowerSeries.Substitution
 `MvPolynomial.jetPairing_subst_toMvPolynomial` moves a linear substitution from a formal
 power series to its polynomial differential operator by transposing the coefficient matrix.
 It uses the chain rule `Matrix.pderiv_subst_toMvPolynomial` and the adjunction
-`MvPolynomial.jetPairing_mul_X`.
+`MvPolynomial.jetPairing_mul_X`. As a corollary, `MvPolynomial.jetPairing_mvPolynomialMulLeft`
+gives the corresponding adjointness for left multiplication on a generic matrix of variables
+(`Matrix.mvPolynomialMulLeft`).
 
 The identity corresponds to `New.jet_subst_linearSeries` as used in
 `New.norm_jet_columnDetProd_subst` in `grh/src/New/Derivatives/Divisibility/Count.lean` of
@@ -52,5 +55,25 @@ theorem jetPairing_subst_toMvPolynomial {σ τ R : Type*} [CommRing R] [Fintype 
       A.transpose.toMvPolynomial_eq_sum_smul_X, Finset.mul_sum]
     simp only [Matrix.transpose_apply, map_sum, map_smul, hp, mul_smul_comm, LinearMap.sum_apply,
       LinearMap.smul_apply, jetPairing_mul_X]
+
+/-- Left-multiplying a generic matrix of variables by `g` is adjoint in the jet pairing to
+left-multiplying by `gᵀ`. -/
+theorem jetPairing_mvPolynomialMulLeft {m m' n R : Type*} [CommRing R]
+    [Fintype m] [Fintype m'] [Finite n]
+    (g : Matrix m' m R) (p : MvPolynomial (m × n) R) (q : MvPolynomial (m' × n) R) :
+    jetPairing p ((Matrix.mvPolynomialMulLeft g q : MvPolynomial (m × n) R) :
+        MvPowerSeries (m × n) R) =
+      jetPairing (Matrix.mvPolynomialMulLeft g.transpose p) (q : MvPowerSeries (m' × n) R) := by
+  classical
+  have : Fintype n := Fintype.ofFinite n
+  let A : Matrix (m' × n) (m × n) R :=
+    Matrix.of fun i j ↦ if i.snd = j.snd then g i.fst j.fst else 0
+  have hA : aeval A.toMvPolynomial = Matrix.mvPolynomialMulLeft g := by
+    refine algHom_ext fun i ↦ ?_
+    simp [A, Matrix.toMvPolynomial_eq_sum_smul_X, Fintype.sum_prod_type, smul_eq_C_mul]
+  have hAT : aeval A.transpose.toMvPolynomial = Matrix.mvPolynomialMulLeft g.transpose := by
+    refine algHom_ext fun j ↦ ?_
+    simp [A, Matrix.toMvPolynomial_eq_sum_smul_X, Fintype.sum_prod_type, smul_eq_C_mul, eq_comm]
+  rw [← hA, ← MvPowerSeries.subst_coe_eq_coe_aeval, jetPairing_subst_toMvPolynomial, hAT]
 
 end MvPolynomial

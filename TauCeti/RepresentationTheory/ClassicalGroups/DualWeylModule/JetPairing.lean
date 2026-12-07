@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Order.Ring.Defs
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
 import Mathlib.Data.Nat.Factorial.BigOperators
 import TauCeti.Combinatorics.Young.Diagram
+import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
 
 /-!
 # Positivity and factorial upper bound for the jet (Fock) self-pairing of bideterminants
@@ -30,6 +32,13 @@ self-pairing of `bideterminant R μ hμ T` by `(μ.card ! : R) ^ 3`
 `((L : R) ^ L) ^ 3` whenever `μ.card ≤ L`
 (`TauCeti.DualWeylModule.jetPairing_bideterminant_self_le_pow_three`).
 
+## Main definitions
+
+* `TauCeti.DualWeylModule.jetPairingMatrix`: the matrix of jet pairings of the standard
+  bideterminant basis.
+* `TauCeti.DualWeylModule.hookNumber`: the hook number, the jet self-pairing of the highest-weight
+  standard bideterminant.
+
 ## Main results
 
 * `TauCeti.DualWeylModule.jetPairing_bideterminant_highestWeight_pos`: `0 < jetPairing v_μ v_μ`.
@@ -37,6 +46,12 @@ self-pairing of `bideterminant R μ hμ T` by `(μ.card ! : R) ^ 3`
   `≤ (μ.card ! : R) ^ 3`.
 * `TauCeti.DualWeylModule.jetPairing_bideterminant_self_le_pow_three`: self-pairing
   `≤ ((L : R) ^ L) ^ 3` for `μ.card ≤ L`.
+* `TauCeti.DualWeylModule.map_jetPairing_bideterminant`,
+  `TauCeti.DualWeylModule.jetPairingMatrix_map`, and `TauCeti.DualWeylModule.hookNumber_map`:
+  base change of bideterminant jet pairings, the jet-pairing matrix, and the hook number along any
+  ring homomorphism.
+* `TauCeti.DualWeylModule.jetPairingMatrix_mul_schurMatrix_transpose`: the jet-pairing matrix `F`
+  of the standard bideterminant basis satisfies `F * (schurMatrix μ g)ᵀ = schurMatrix μ gᵀ * F`.
 
 ## References
 
@@ -113,6 +128,84 @@ theorem jetPairing_bideterminant_self_le_pow_three [CommRing R] [PartialOrder R]
     exact Nat.mono_cast ((Nat.factorial_le hL).trans (Nat.factorial_le_pow L))
   exact (jetPairing_bideterminant_self_le_factorial_cube R μ hμ T).trans
     (pow_le_pow_left₀ (Nat.cast_nonneg _) hfac 3)
+
+/-- Base change of the jet pairing of two bideterminants along any ring homomorphism
+`f : R →+* S`. -/
+theorem map_jetPairing_bideterminant [CommRing R] {S : Type*} [CommRing S] (f : R →+* S)
+    {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n) (T U : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) :
+    f (jetPairing (bideterminant R μ hμ T)
+        (bideterminant R μ hμ U : MvPowerSeries (Fin N × Fin n) R)) =
+      jetPairing (bideterminant S μ hμ T)
+        (bideterminant S μ hμ U : MvPowerSeries (Fin N × Fin n) S) := by
+  rw [map_jetPairing f, map_bideterminant]
+  congr 1
+  ext d
+  rw [MvPowerSeries.coeff_map, MvPolynomial.coeff_coe, MvPolynomial.coeff_coe,
+    ← map_bideterminant R f, MvPolynomial.coeff_map]
+
+/-- The **jet-pairing (Fock) matrix** of the standard bideterminant basis: its `(T, U)` entry is
+`MvPolynomial.jetPairing b_T b_U`. -/
+noncomputable def jetPairingMatrix (R : Type*) [CommRing R] (N : ℕ) (μ : YoungDiagram)
+    (hμ : μ.colLen 0 ≤ n) : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R :=
+  Matrix.of fun T U ↦
+    jetPairing (bideterminant R μ hμ (ssytFilling T))
+      (bideterminant R μ hμ (ssytFilling U) : MvPowerSeries (Fin N × Fin n) R)
+
+/-- Entry formula for `jetPairingMatrix`. -/
+@[simp]
+theorem jetPairingMatrix_apply [CommRing R] {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
+    (T U : BoundedSSYT N μ) :
+    jetPairingMatrix R N μ hμ T U =
+      jetPairing (bideterminant R μ hμ (ssytFilling T))
+        (bideterminant R μ hμ (ssytFilling U) : MvPowerSeries (Fin N × Fin n) R) :=
+  (rfl)
+
+/-- Base change of `jetPairingMatrix` along any ring homomorphism `f : R →+* S`. -/
+theorem jetPairingMatrix_map [CommRing R] {S : Type*} [CommRing S] (f : R →+* S)
+    {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n) :
+    (jetPairingMatrix R N μ hμ).map f = jetPairingMatrix S N μ hμ :=
+  Matrix.ext fun T U ↦ map_jetPairing_bideterminant f hμ (ssytFilling T) (ssytFilling U)
+
+/-- The **hook number** `H(μ)` of a Young diagram `μ` with `μ.colLen 0 ≤ N` and `μ.colLen 0 ≤ n`:
+the jet self-pairing of the highest-weight standard bideterminant. -/
+noncomputable def hookNumber (R : Type*) [CommRing R] {N n : ℕ} (μ : YoungDiagram)
+    (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n) : R :=
+  jetPairing (bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN)))
+    (bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN)) :
+      MvPowerSeries (Fin N × Fin n) R)
+
+/-- Defining formula of `hookNumber`. -/
+theorem hookNumber_def [CommRing R] {μ : YoungDiagram} (hN : μ.colLen 0 ≤ N)
+    (hμ : μ.colLen 0 ≤ n) :
+    hookNumber R μ hN hμ =
+      jetPairing (bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN)))
+        (bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN)) :
+          MvPowerSeries (Fin N × Fin n) R) :=
+  (rfl)
+
+/-- Base change of `hookNumber` along any ring homomorphism `f : R →+* S`. -/
+theorem hookNumber_map [CommRing R] {S : Type*} [CommRing S] (f : R →+* S) {μ : YoungDiagram}
+    (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n) :
+    f (hookNumber R μ hN hμ) = hookNumber S μ hN hμ :=
+  map_jetPairing_bideterminant f hμ _ _
+
+/-- The jet-pairing matrix `jetPairingMatrix R N μ hμ` intertwines Schur matrices by transposition:
+`jetPairingMatrix R N μ hμ * (schurMatrix μ g)ᵀ = schurMatrix μ gᵀ * jetPairingMatrix R N μ hμ`. -/
+theorem jetPairingMatrix_mul_schurMatrix_transpose [CommRing R] {μ : YoungDiagram}
+    (hμ : μ.colLen 0 ≤ n) (g : Matrix (Fin N) (Fin N) R) :
+    jetPairingMatrix R N μ hμ * (schurMatrix μ g).transpose =
+      schurMatrix μ g.transpose * jetPairingMatrix R N μ hμ := by
+  ext T U
+  have h := jetPairing_mvPolynomialMulLeft g (bideterminant R μ hμ (ssytFilling T))
+    (bideterminant R μ hμ (ssytFilling U))
+  rw [mvPolynomialMulLeft_bideterminant μ hμ g U,
+    mvPolynomialMulLeft_bideterminant μ hμ g.transpose T] at h
+  rw [← MvPolynomial.coeToMvPowerSeries.ringHom_apply,
+    map_sum MvPolynomial.coeToMvPowerSeries.ringHom, map_sum (jetPairing _)] at h
+  simp only [MvPolynomial.coeToMvPowerSeries.ringHom_apply, MvPolynomial.coe_smul, map_smul,
+    map_sum, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul] at h
+  simpa only [Matrix.mul_apply, jetPairingMatrix_apply, Matrix.transpose_apply,
+    mul_comm (schurMatrix μ g U _)] using h
 
 end DualWeylModule
 
