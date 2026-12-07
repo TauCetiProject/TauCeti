@@ -566,10 +566,8 @@ theorem exists_norm_quantizeSobolev_ofSpatial_comp_le {N : ℕ} (r : ParameterSy
   obtain ⟨C, hC, hbound⟩ := exists_norm_quantizeSobolev_inclusion_toSymbol_le
     ((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W) (hψ.smul contDiff_const)).comp r)
     (m' := 0) (by simp) le_rfl ⟨tsupport ψ, hψc⟩
-    (fun x hx ξ z => by
-      by_cases hz : z ∈ Λ
-      · simp [hz, image_eq_zero_of_notMem_tsupport hx]
-      · exact coefficient_of_notMem _ _ hz) s
+    (fun _ hx ξ z => coefficient_ofSpatial_smul_id_comp_eq_zero_of_notMem_tsupport hψ r hx ξ z)
+    s
   refine ⟨C, hC, fun z hz hc => ?_⟩
   simpa using hbound z hz
 
