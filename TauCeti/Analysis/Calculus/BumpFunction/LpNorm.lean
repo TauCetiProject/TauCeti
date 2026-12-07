@@ -22,17 +22,18 @@ compact sets, and its `Lᵖ` norm is positive when the measure charges every non
 `p ≠ 0` (`ContDiffBump.lpNorm_pos`). Its normalization `f.normed μ` has `L¹` norm `1`
 (`ContDiffBump.eLpNorm_one_normed`). Normalized bumps with radii `1 / (n + 1)` give a sequence
 of elements of `Lᵖ` that shrinks to the centre
-(`ContDiffBump.exists_seq_tendsto_rOut_zero_ae_eq_normed`), the usual approximate identity.
+(`TauCeti.ContDiffBump.exists_seq_tendsto_rOut_zero_ae_eq_normed`), the usual approximate
+identity.
 -/
 
 public section
 
 open MeasureTheory Filter Topology
 
-namespace ContDiffBump
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [HasContDiffBump E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] {c : E}
+
+namespace ContDiffBump
 
 /-- A smooth bump has positive `Lᵖ` norm, for `p ≠ 0` and a measure that is finite on compact
 sets and positive on nonempty open sets. -/
@@ -54,6 +55,10 @@ theorem eLpNorm_one_normed [BorelSpace E] (f : ContDiffBump c) (μ : Measure E)
   · simp only [Real.norm_of_nonneg (f.nonneg_normed _), f.integral_normed, ENNReal.ofReal_one]
   · exact f.integrable_normed.aestronglyMeasurable
 
+end ContDiffBump
+
+namespace TauCeti.ContDiffBump
+
 omit [OpensMeasurableSpace E] in
 variable (c) in
 /-- Normalized smooth bumps centred at `c` with outer radii `1 / (n + 1) → 0`, as elements of
@@ -68,4 +73,4 @@ theorem exists_seq_tendsto_rOut_zero_ae_eq_normed [BorelSpace E] (p : ENNReal) (
     ((phi n).hasCompactSupport_normed (μ := μ))).toLp _,
     tendsto_one_div_add_atTop_nhds_zero_nat, fun n ↦ MemLp.coeFn_toLp _⟩
 
-end ContDiffBump
+end TauCeti.ContDiffBump

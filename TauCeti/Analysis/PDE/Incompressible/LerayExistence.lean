@@ -701,7 +701,7 @@ theorem exists_isLerayHopfSolution (hd : finrank ℝ E ∈ Icc 2 3) (hν : 0 < �
     ∃ v : ℝ → SolenoidalW1p E 2 volume,
       IsLerayHopfSolution ν f u₀ a b v ∧ SatisfiesStrongEnergyInequality ν f u₀ a b v := by
   obtain ⟨phi, ρ, hphi, hρ⟩ :=
-    ContDiffBump.exists_seq_tendsto_rOut_zero_ae_eq_normed (0 : E) 2 volume
+    TauCeti.ContDiffBump.exists_seq_tendsto_rOut_zero_ae_eq_normed (0 : E) 2 volume
   choose u w hu hw hae hw₀ using fun n ↦ exists_isLerayRegularizedSolution hν hab.le (ρ n) hf u₀
   obtain ⟨-, v, -, -, hv, hS, -⟩ :=
     exists_subseq_isLerayHopfSolution hd hν hab hf hphi hρ hu hw hae hw₀
@@ -718,7 +718,7 @@ theorem exists_forall_isLerayHopfSolution (hd : finrank ℝ E ∈ Icc 2 3) (hν 
     ∃ v : ℝ → SolenoidalW1p E 2 volume, ∀ b,
       IsLerayHopfSolution ν f u₀ a b v ∧ SatisfiesStrongEnergyInequality ν f u₀ a b v := by
   obtain ⟨phi, ρ, hphi, hρ⟩ :=
-    ContDiffBump.exists_seq_tendsto_rOut_zero_ae_eq_normed (0 : E) 2 volume
+    TauCeti.ContDiffBump.exists_seq_tendsto_rOut_zero_ae_eq_normed (0 : E) 2 volume
   choose u w hu hw hae hw₀ using fun n ↦
     exists_forall_isLerayRegularizedSolution (a := a) hν (ρ n) hf u₀
   have hak (k : ℕ) : a < a + k + 1 := by linarith [k.cast_nonneg (α := ℝ)]

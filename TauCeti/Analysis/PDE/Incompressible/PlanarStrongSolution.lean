@@ -142,7 +142,7 @@ theorem exists_isNavierStokesStrongSolution_of_finrank_eq_two (hE : finrank ℝ 
     ∃ v : ℝ → SolenoidalW1p E 2 volume,
       IsNavierStokesStrongSolution ν f (toLpL E 2 volume v₀) a b v := by
   obtain ⟨phi, ρ, hphi, hρ⟩ :=
-    ContDiffBump.exists_seq_tendsto_rOut_zero_ae_eq_normed (0 : E) 2 volume
+    TauCeti.ContDiffBump.exists_seq_tendsto_rOut_zero_ae_eq_normed (0 : E) 2 volume
   choose u w hu hw hae hw₀ using fun n ↦
     exists_isLerayRegularizedSolution hν hab.le (ρ n) hf (toLpL E 2 volume v₀)
   obtain ⟨φ, v, -, -, hv, -, -, -, hconv, -⟩ := exists_subseq_isLerayHopfSolution
