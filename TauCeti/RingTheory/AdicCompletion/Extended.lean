@@ -184,15 +184,7 @@ theorem mapₐ_ofId_injective [FaithfulSMul R S] [IsNoetherianRing R] [Module.Fi
     Function.Injective (mapₐ (Algebra.ofId R S) hle) := by
   let f := Algebra.linearMap R S
   have hf : Function.Injective f := FaithfulSMul.algebraMap_injective R S
-  obtain ⟨k, hk⟩ := Ideal.exists_pow_inf_eq_pow_smul I (LinearMap.range f)
-  have hmap : Function.Injective (map I f) :=
-    map_injective_of_comap_pow_smul_top_le (k := k) fun n r hr ↦ by
-      rw [← Submodule.comap_map_eq_of_injective hf (I ^ n • ⊤ : Submodule R R),
-        Submodule.map_smul'', Submodule.map_top]
-      refine (smul_mono_right _ inf_le_right : I ^ n • (I ^ k • ⊤ ⊓ LinearMap.range f) ≤ _) ?_
-      have hnk : I ^ (n + k) • ⊤ ⊓ LinearMap.range f = I ^ n • (I ^ k • ⊤ ⊓ LinearMap.range f) := by
-        simpa only [Nat.add_sub_cancel] using hk (n + k) (Nat.le_add_left k n)
-      exact hnk ▸ ⟨Submodule.mem_comap.mp hr, ⟨r, rfl⟩⟩
+  have hmap : Function.Injective (map I f) := map_injective_of_injective I hf
   have hcomp : ⇑(mapₐ (Algebra.ofId R S) hle) = ⇑(mapAlgebraMapLinearEquiv I S S) ∘ ⇑(map I f) :=
     funext fun x ↦ (mapAlgebraMapLinearEquiv_map_algebraLinearMap I x).symm
   exact hcomp ▸ (mapAlgebraMapLinearEquiv I S S).injective.comp hmap
