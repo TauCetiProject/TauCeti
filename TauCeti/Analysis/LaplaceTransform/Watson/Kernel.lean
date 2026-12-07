@@ -5,7 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import Mathlib.Analysis.MellinTransform
+public import TauCeti.Analysis.MellinTransform.Basic
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 import TauCeti.Analysis.LaplaceTransform.Remainder
 import TauCeti.Analysis.MellinTransform.Growth
@@ -37,7 +37,7 @@ estimates.
 
 ## Main results
 
-* `TauCeti.integrableOn_exp_neg_mul_rpow_mul_of_isBigO`: a function locally integrable on
+* `TauCeti.integrableOn_exp_neg_mul_rpow_smul_of_isBigO`: a function locally integrable on
   `(0, ∞)`, `O(t^{s-1})` at `0+` with `s > 0` and `O(e^{b t^κ})` at `+∞`, is integrable against
   `e^{-c t^κ}` for every `c > b`, when `κ > 0`.
 * `TauCeti.isBigO_integral_exp_neg_mul_rpow_smul`: Watson's remainder bound for stretched
@@ -97,7 +97,9 @@ theorem integrableOn_kernel_mul {f G : ℝ → ℂ} {A a κ c x : ℝ} (hx : 0 <
     hfm.comp_quasiMeasurePreserving <|
       (Measure.quasiMeasurePreserving_smul volume hx.ne').restrict fun t (ht : 0 < t) =>
         mul_pos hx ht
-  refine ((hint.exp_neg_mul_rpow_mul_of_le hcx).const_mul A).mono' (hdil.mul hGm) ?_
+  have hi := hint.exp_neg_mul_rpow_smul_of_le hcx
+  simp only [smul_eq_mul] at hi
+  refine (hi.const_mul A).mono' (hdil.mul hGm) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
   exact norm_kernel_mul_le hf hx ht
 
@@ -125,7 +127,8 @@ theorem isBigO_integral_kernel_mul {f G : ℝ → ℂ} {A a κ c s : ℝ} (ha : 
     hrate).trans hpow
   refine IsBigO.trans (IsBigO.of_bound A ?_) hL
   filter_upwards [hrate.eventually (eventually_ge_atTop c), eventually_gt_atTop 0] with x hcx hx
-  have hi := hint.exp_neg_mul_rpow_mul_of_le hcx
+  have hi := hint.exp_neg_mul_rpow_smul_of_le hcx
+  simp only [smul_eq_mul] at hi
   simp only [Function.comp_apply, smul_eq_mul]
   calc ‖∫ t in Ioi (0 : ℝ), f (x * t) * G t‖
       ≤ ∫ t in Ioi (0 : ℝ), A * (Real.exp (-(a * x ^ κ) * t ^ κ) * ‖G t‖) :=
@@ -136,36 +139,6 @@ theorem isBigO_integral_kernel_mul {f G : ℝ → ℂ} {A a κ c s : ℝ} (ha : 
         integral_const_mul _ _
     _ ≤ A * ‖∫ t in Ioi (0 : ℝ), Real.exp (-(a * x ^ κ) * t ^ κ) * ‖G t‖‖ :=
         mul_le_mul_of_nonneg_left (le_abs_self _) hA
-
-/-- **Mellin moments of a dilated kernel.** If the Mellin transform of `f` converges at `α s`
-for each `s < N` and `x > 0`, then the dilated kernel `f(xt)` is integrable on `(0, ∞)` against
-`∑_{s<N} c_s t^{α_s - 1}`, and the integral is `∑_{s<N} x^{-α_s} 𝓜f(α_s) c_s`.
-Mellin convergence includes a.e. strong measurability of each weighted kernel. -/
-theorem integrableOn_and_integral_kernel_mul_sum_cpow {f : ℝ → ℂ} {x : ℝ} {α c : ℕ → ℂ} {N : ℕ}
-    (hM : ∀ s < N, MellinConvergent f (α s))
-    (hx : 0 < x) :
-    IntegrableOn (fun t : ℝ => f (x * t) * ∑ s ∈ range N, c s * (t : ℂ) ^ (α s - 1)) (Ioi 0) ∧
-      ∫ t in Ioi (0 : ℝ), f (x * t) * ∑ s ∈ range N, c s * (t : ℂ) ^ (α s - 1) =
-        ∑ s ∈ range N, (x : ℂ) ^ (-α s) • (mellin f (α s) * c s) := by
-  have hterm (s : ℕ) (hs : s ∈ range N) :
-      IntegrableOn (fun t : ℝ => f (x * t) * (c s * (t : ℂ) ^ (α s - 1))) (Ioi 0) ∧
-        ∫ t in Ioi (0 : ℝ), f (x * t) * (c s * (t : ℂ) ^ (α s - 1)) =
-          (x : ℂ) ^ (-α s) • (mellin f (α s) * c s) := by
-    have hM : MellinConvergent (fun t => f (x * t)) (α s) := (MellinConvergent.comp_mul_left hx).2
-      (hM s (mem_range.1 hs))
-    have heq : (fun t : ℝ => f (x * t) * (c s * (t : ℂ) ^ (α s - 1))) =
-        fun t : ℝ => c s * ((t : ℂ) ^ (α s - 1) • f (x * t)) := by
-      ext t
-      rw [smul_eq_mul]
-      ring
-    rw [heq]
-    refine ⟨hM.const_mul (c s), ?_⟩
-    rw [integral_const_mul, ← mellin, mellin_comp_mul_left _ _ hx, smul_eq_mul, smul_eq_mul]
-    ring
-  simp_rw [mul_sum]
-  refine ⟨integrable_finsetSum _ fun s hs => (hterm s hs).1, ?_⟩
-  rw [integral_finsetSum _ fun s hs => (hterm s hs).1]
-  exact sum_congr rfl fun s hs => (hterm s hs).2
 
 end TauCeti
 
@@ -195,11 +168,10 @@ theorem hasAsymptoticExpansion_integral_kernel_mul {f q : ℝ → ℂ} {α c : �
     (aestronglyMeasurable_fun_smul_iff₀
       (by fun_prop : Measurable fun t : ℝ => Real.exp (-b * t ^ κ)).aestronglyMeasurable
       (.of_forall fun _ => Real.exp_ne_zero _)).1 hqi.aestronglyMeasurable
-  have hq0 : IntegrableOn (fun t => Real.exp (-(max b 1) * t ^ κ) * ‖q t‖) (Ioi 0) :=
-    (MeasureTheory.IntegrableOn.exp_neg_mul_rpow_mul_of_le
-      (by simpa only [IntegrableOn, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-        using hqi.norm)
-      (le_max_left b 1))
+  have hqI := hqi.exp_neg_mul_rpow_smul_of_le (le_max_left b 1)
+  have hq0 : IntegrableOn (fun t => Real.exp (-(max b 1) * t ^ κ) * ‖q t‖) (Ioi 0) := by
+    simpa only [IntegrableOn, Pi.smul_apply', norm_smul,
+      Real.norm_of_nonneg (Real.exp_pos _).le] using hqI.norm
   have hterm (s : ℕ) : IntegrableOn (fun t : ℝ => Real.exp (-(max b 1) * t ^ κ) •
       (c s * (t : ℂ) ^ (α s - 1))) (Ioi 0) := by
     have hM := mellinConvergent_of_norm_le_exp_neg_mul_rpow (f := fun t =>
@@ -214,11 +186,6 @@ theorem hasAsymptoticExpansion_integral_kernel_mul {f q : ℝ → ℂ} {α c : �
       ‖q t - ∑ s ∈ range N, c s * (t : ℂ) ^ (α s - 1)‖) (Ioi 0) := by
     have hP := integrable_finsetSum (range N) fun s _ => hterm s
     simp_rw [← Finset.smul_sum] at hP
-    have hqI : IntegrableOn (fun t => Real.exp (-(max b 1) * t ^ κ) • q t) (Ioi 0) :=
-      (integrable_norm_iff ((by fun_prop : Measurable fun t : ℝ =>
-        Real.exp (-(max b 1) * t ^ κ)).aestronglyMeasurable.smul hqm)).1
-        (by simpa only [IntegrableOn, Pi.smul_apply', norm_smul,
-          Real.norm_of_nonneg (Real.exp_pos _).le] using hq0)
     simpa only [IntegrableOn, Pi.sub_apply, ← smul_sub, norm_smul,
       Real.norm_of_nonneg (Real.exp_pos _).le] using
       (hqI.sub hP).norm
@@ -255,13 +222,7 @@ theorem hasAsymptoticExpansion_integral_kernel_mul_of_isBigO
       (fun s => mellin f (α s) * c s) fun x : ℝ => ∫ t in Ioi (0 : ℝ), f (x * t) * q t := by
   have hq0 : q =O[𝓝[>] 0] fun t => t ^ ((α 0).re - 1) := by
     simpa only [range_zero, sum_empty, sub_zero] using hq 0
-  have hint := integrableOn_exp_neg_mul_rpow_mul_of_isBigO hκ (lt_add_one b) (hα 0)
-    hqi.norm hq0.norm_left hqb.norm_left
-  have hm := (by fun_prop : Measurable fun t : ℝ => Real.exp (-(b + 1) * t ^ κ)
-    ).aestronglyMeasurable.smul hqi.aestronglyMeasurable
   exact hasAsymptoticExpansion_integral_kernel_mul hα ha hκ hfm hf
-    ((integrable_norm_iff hm).1 (by
-      simpa only [IntegrableOn, Pi.smul_apply', norm_smul,
-        Real.norm_of_nonneg (Real.exp_pos _).le] using hint)) hq
+    (integrableOn_exp_neg_mul_rpow_smul_of_isBigO hκ (lt_add_one b) (hα 0) hqi hq0 hqb) hq
 
 end Asymptotics
