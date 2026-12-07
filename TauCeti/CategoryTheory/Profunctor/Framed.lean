@@ -216,7 +216,7 @@ lemma leftUnitor_naturality_framed {A B C D : Type u}
       P.leftUnitor.hom ≫ α := by
   refine comp_hom_ext fun X Y a f p ↦ ?_
   -- `erw` identifies composite objects with the chosen coend before evaluating generators.
-  erw [comp_app_app_apply, comp_app_app_apply, whiskerLeft₂Map_app_app,
+  erw [NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply, whiskerLeft₂Map_app_app,
     framedHComp_app_app_ι, Functor.profunctorUnitMap_app_app_apply,
     leftUnitor_hom_app_app_ι, leftUnitor_hom_app_app_ι]
   exact (types_congr_hom (NatTrans.congr_app (α.naturality f) Y) p).symm
@@ -242,7 +242,7 @@ lemma rightUnitor_naturality_framed {A B C D : Type u}
       P.rightUnitor.hom ≫ α := by
   refine comp_hom_ext fun X Y b p g ↦ ?_
   -- `erw` identifies composite objects with the chosen coend before evaluating generators.
-  erw [comp_app_app_apply, comp_app_app_apply, whiskerLeft₂Map_app_app,
+  erw [NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply, whiskerLeft₂Map_app_app,
     framedHComp_app_app_ι, Functor.profunctorUnitMap_app_app_apply,
     rightUnitor_hom_app_app_ι, rightUnitor_hom_app_app_ι]
   exact (types_congr_hom ((α.app X).naturality g.op) p).symm
@@ -274,7 +274,7 @@ lemma associator_naturality_framed {A B C D A' B' C' D' : Type u}
       (P.associator P' P'').hom ≫ framedHComp α (framedHComp β γ) := by
   refine comp_comp_hom_ext fun X Y b c p q r ↦ ?_
   -- `erw` identifies nested composite objects with chosen coends before evaluating maps.
-  erw [comp_app_app_apply, comp_app_app_apply, whiskerLeft₂Map_app_app,
+  erw [NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply, whiskerLeft₂Map_app_app,
     framedHComp_app_app_ι.{max u w}, framedHComp_app_app_ι.{max u w},
     associator_hom_app_app_ι, associator_hom_app_app_ι,
     framedHComp_app_app_ι.{max u w}, framedHComp_app_app_ι.{max u w}]

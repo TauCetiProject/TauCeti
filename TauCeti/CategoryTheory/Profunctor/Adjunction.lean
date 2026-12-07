@@ -83,7 +83,7 @@ lemma toProfunctorAdjunctionCounit_app_app_ι {C D : Type u} [Category.{u} C] [C
       h ≫ g := by
   -- Restriction and identity-profunctor objects reduce to Yoneda only at default
   -- transparency, so evaluate the framed and unitor maps before reducing the identity maps.
-  erw [comp_app_app_apply, comp_app_app_apply, whiskerLeft₂Map_app_app,
+  erw [NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply, whiskerLeft₂Map_app_app,
     framedHComp_app_app_ι, whiskerLeft₂IdIso_hom_app_app_apply,
     leftUnitor_hom_app_app_ι]
   -- The remaining Yoneda map is postcomposition, and both cell maps are identities.
@@ -105,7 +105,7 @@ private lemma toProfunctorAdjunction_left_triangle {C D : Type u} [Category.{u} 
   refine comp_hom_ext fun X Y a f p ↦ ?_
   -- The ProfCat operations are the profunctor operations; evaluate only the three
   -- vertical composites, leaving the coend and coherence maps to their public API.
-  erw [comp_app_app_apply, comp_app_app_apply, comp_app_app_apply]
+  erw [NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply]
   erw [whiskerRight_app_app_ι F.toProfunctor F.toProfunctorAdjunctionUnit X Y a f p,
     toProfunctorAdjunctionUnit_app_app_apply F X (op a) f,
     associator_hom_app_app_ι F.toProfunctor F.toProfunctorRev F.toProfunctor,
@@ -130,7 +130,7 @@ private lemma toProfunctorAdjunction_right_triangle {C D : Type u} [Category.{u}
   refine comp_hom_ext fun X Y c p g ↦ ?_
   -- The ProfCat operations are the profunctor operations; evaluate only the three
   -- vertical composites, leaving the coend and coherence maps to their public API.
-  erw [comp_app_app_apply, comp_app_app_apply, comp_app_app_apply]
+  erw [NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply]
   erw [whiskerLeft_app_app_ι F.toProfunctorRev F.toProfunctorAdjunctionUnit X Y c p g,
     toProfunctorAdjunctionUnit_app_app_apply F c Y g,
     associator_inv_app_app_ι F.toProfunctorRev F.toProfunctor F.toProfunctorRev,
@@ -180,8 +180,8 @@ lemma toProfunctorAdjunction_unit_eq_framedHComp {C D : Type u}
   -- The coend domain is definitionally the composite profunctor component; `erw`
   -- uses default transparency to cross this boundary, while ordinary `simp` does not.
   conv_rhs =>
-    erw [comp_app_app_apply, comp_app_app_apply, whiskerLeft₂IdIso_hom_app_app_apply,
-      leftUnitor_inv_app_app_apply, framedHComp_app_app_ι,
+    erw [NatTrans.comp_app_app_apply, NatTrans.comp_app_app_apply,
+      whiskerLeft₂IdIso_hom_app_app_apply, leftUnitor_inv_app_app_apply, framedHComp_app_app_ι,
       profunctorUnitMap_app_app_apply, profunctorUnitMap_app_app_apply]
   erw [toProfunctorAdjunctionUnit_app_app_apply]
   rw [F.map_id]

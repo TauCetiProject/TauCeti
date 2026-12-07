@@ -59,8 +59,8 @@ lemma whiskerLeft₂Map_comp {P Q R : Profunctor.{w} C D} (α : P ⟶ Q) (β : Q
   exact (((Functor.whiskeringLeft₂ _).obj F).obj G.op).map_comp α β
 
 /-- Evaluate a composite of transformations of profunctors at an element. -/
-lemma comp_app_app_apply {P Q R : Profunctor.{w} A B} (α : P ⟶ Q) (β : Q ⟶ R)
-    (X : A) (Y : Bᵒᵖ) (p : (P.obj X).obj Y) :
+lemma _root_.CategoryTheory.NatTrans.comp_app_app_apply {P Q R : Profunctor.{w} A B}
+    (α : P ⟶ Q) (β : Q ⟶ R) (X : A) (Y : Bᵒᵖ) (p : (P.obj X).obj Y) :
     ((α ≫ β).app X).app Y p = (β.app X).app Y ((α.app X).app Y p) := rfl
 
 /-- Whiskering a profunctor with identity functors is naturally isomorphic to itself. -/
