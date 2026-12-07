@@ -60,7 +60,9 @@ private theorem measure_exists_le_le_sum_le_exp (hY : ∀ i, Measurable (Y i))
   have hM := martingale_exp_mul_sum_div_pow_mgf hY hind hident hint
   have hMnn : 0 ≤ fun n ω ↦ exp (R * ∑ i ∈ Finset.range n, Y i ω) / mgf (Y 0) P R ^ n :=
     fun n ω ↦ by positivity
-  obtain ⟨ε, hεu⟩ : ∃ ε : ℝ≥0, (ε : ℝ) = exp (R * u) := ⟨⟨_, (exp_pos _).le⟩, rfl⟩
+  obtain ⟨ε, hεu, hε⟩ : ∃ ε : ℝ≥0, (ε : ℝ) = exp (R * u) ∧
+      (ε : ℝ≥0∞) = ENNReal.ofReal (exp (R * u)) :=
+    ⟨_, Real.coe_toNNReal _ (exp_pos _).le, rfl⟩
   have hmax := hM.submartingale.mul_measure_exists_mem_le_le hMnn ε (F := Finset.range (n + 1))
     (T := n) fun t ht ↦ Nat.lt_succ_iff.1 (Finset.mem_range.1 ht)
   -- Reaching `u` by time `n` forces the martingale to reach `ε` by time `n`.
@@ -76,10 +78,11 @@ private theorem measure_exists_le_le_sum_le_exp (hY : ∀ i, Measurable (Y i))
   have hmean : ∫ ω, exp (R * ∑ i ∈ Finset.range n, Y i ω) / mgf (Y 0) P R ^ n ∂P = 1 := by
     rw [← setIntegral_univ, ← hM.setIntegral_eq (Nat.zero_le n) MeasurableSet.univ]
     simp
-  rw [exp_neg, ENNReal.ofReal_inv_of_pos (exp_pos _), ← hεu, ENNReal.ofReal_coe_nnreal,
-    ENNReal.le_inv_iff_mul_le, mul_comm]
-  refine (mul_le_mul_right (measure_mono hsub) _).trans (hmax.trans ?_)
-  simp [hmean]
+  -- Doob's inequality gives `ε P(reach u by n) ≤ 1`, that is, a bound by `ε⁻¹ = exp (-(R u))`.
+  have hinv : P {ω | ∃ k ≤ n, u ≤ ∑ i ∈ Finset.range k, Y i ω} ≤ (ε : ℝ≥0∞)⁻¹ :=
+    ENNReal.le_inv_iff_mul_le.2 <| (mul_comm _ _).trans_le <|
+      (mul_le_mul_right (measure_mono hsub) _).trans (hmax.trans (by simp [hmean]))
+  exact hinv.trans_eq <| by simp [hε, exp_neg, ENNReal.ofReal_inv_of_pos, exp_pos]
 
 /-- **Lundberg's inequality.** For measurable, independent, identically distributed increments
 and `R ≥ 0` with `exp (R Y 0)` integrable and `mgf (Y 0) P R ≤ 1`, the probability that the walk

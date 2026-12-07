@@ -22,6 +22,7 @@ increments are the main example: their products are the exponential martingales 
 
 ## Main results
 
+* `TauCeti.MeasureTheory.stronglyAdapted_prod_range`: the partial products are adapted.
 * `TauCeti.MeasureTheory.integrable_prod_range`: the partial products are integrable.
 * `TauCeti.MeasureTheory.martingale_prod_range`: the partial products form a martingale.
 
@@ -42,16 +43,20 @@ namespace MeasureTheory
 variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℕ m₀}
   {X : ℕ → Ω → ℝ}
 
+/-- If each factor is `ℱ (s + 1)`-measurable, the partial products are adapted to `ℱ`. -/
+theorem stronglyAdapted_prod_range (hX : ∀ s, StronglyMeasurable[ℱ (s + 1)] (X s)) :
+    StronglyAdapted ℱ fun t ω ↦ ∏ s ∈ range t, X s ω := fun _ ↦
+  Finset.stronglyMeasurable_fun_prod _ fun s hs ↦
+    (hX s).mono (ℱ.mono (Nat.succ_le_of_lt (mem_range.1 hs)))
+
 /-- If each factor is `ℱ (s + 1)`-measurable and independent of `ℱ s`, the next factor is
 independent of the product of the earlier ones. -/
 theorem indepFun_prod_range (hX : ∀ s, StronglyMeasurable[ℱ (s + 1)] (X s))
     (hind : ∀ s, Indep (.comap (X s) inferInstance) (ℱ s) μ) (t : ℕ) :
     IndepFun (fun ω ↦ ∏ s ∈ range t, X s ω) (X t) μ := by
-  have hmeas : StronglyMeasurable[ℱ t] fun ω ↦ ∏ s ∈ range t, X s ω :=
-    Finset.stronglyMeasurable_fun_prod _ fun s hs ↦
-      (hX s).mono (ℱ.mono (Nat.succ_le_of_lt (mem_range.1 hs)))
   rw [IndepFun_iff_Indep]
-  exact indep_of_indep_of_le_left (hind t).symm hmeas.measurable.comap_le
+  exact indep_of_indep_of_le_left (hind t).symm
+    (stronglyAdapted_prod_range hX t).measurable.comap_le
 
 /-- Partial products of integrable factors, each independent of the earlier ones through the
 filtration, are integrable. -/
@@ -70,9 +75,7 @@ theorem martingale_prod_range [IsFiniteMeasure μ] (hX : ∀ s, StronglyMeasurab
     (hind : ∀ s, Indep (.comap (X s) inferInstance) (ℱ s) μ) (hint : ∀ s, Integrable (X s) μ)
     (hmean : ∀ s, μ[X s] = 1) :
     Martingale (fun t ω ↦ ∏ s ∈ range t, X s ω) ℱ μ := by
-  have hadp : StronglyAdapted ℱ fun t ω ↦ ∏ s ∈ range t, X s ω := fun t ↦
-    Finset.stronglyMeasurable_fun_prod _ fun s hs ↦
-      (hX s).mono (ℱ.mono (Nat.succ_le_of_lt (mem_range.1 hs)))
+  have hadp := stronglyAdapted_prod_range hX
   refine martingale_nat hadp (integrable_prod_range hX hind hint) fun t ↦ ?_
   have hsucc : (fun ω ↦ ∏ s ∈ range (t + 1), X s ω) = (fun ω ↦ ∏ s ∈ range t, X s ω) * X t := by
     ext ω
