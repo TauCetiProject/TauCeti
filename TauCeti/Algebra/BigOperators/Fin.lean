@@ -22,6 +22,9 @@ import TauCeti.Data.Fin.Basic
 /-!
 # Sums and products over `Fin n`
 
+A finite power sum splits into its constant term and its tail multiplied by the variable
+(`Fin.sum_univ_mul_pow_succ`).
+
 Successive differences along a finite sequence sum to the difference of its endpoints,
 including the empty edge sequence. Reversing every difference reverses the endpoint difference.
 Around a cycle, where the successor of the last index is the first one, the increments
@@ -90,6 +93,13 @@ For a multi-index `α : Fin n → ℕ`, the blocks of lengths `αᵢ` give the w
 public section
 
 namespace Fin
+
+/-- Split a finite power sum into its constant term and its tail multiplied by `x`. -/
+theorem sum_univ_mul_pow_succ {R : Type*} [Semiring R] {n : ℕ}
+    (a : Fin (n + 1) → R) (x : R) :
+    ∑ i, a i * x ^ (i : ℕ) = a 0 + (∑ i : Fin n, a i.succ * x ^ (i : ℕ)) * x := by
+  rw [sum_univ_succ, Finset.sum_mul]
+  simp only [Fin.val_zero, pow_zero, mul_one, Fin.val_succ, pow_succ, mul_assoc]
 
 /-- In the product over unordered pairs of indices, every entry occurs `n - 1` times. -/
 theorem prod_prod_Ioi_mul {M : Type*} [CommMonoid M] {n : ℕ} (a : Fin n → M) :

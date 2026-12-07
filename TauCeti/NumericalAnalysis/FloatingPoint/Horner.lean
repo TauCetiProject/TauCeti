@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.Error
+import TauCeti.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Ring
 
 /-!
@@ -27,6 +28,8 @@ perturbed coefficients, and this gives the forward error bound.
 ## Main results
 
 * `TauCeti.horner_id`, `TauCeti.hornerFMA_id`: with exact arithmetic both rules return `p(x)`.
+* `TauCeti.HornerStable.mono`, `TauCeti.HornerFMAStable.mono`: the standard model persists
+  when the roundoff bound is enlarged.
 * `TauCeti.HornerStable.nonneg`, `TauCeti.HornerFMAStable.nonneg`: the standard model at a
   positive degree forces `0 ≤ u`.
 * `TauCeti.hornerStable_of_forall_hasRelativeError`,
@@ -85,32 +88,32 @@ def HornerFMAStable (rnd : ℝ → ℝ) (u x : ℝ) : (n : ℕ) → (Fin (n + 1)
       HasRelativeError u (x * q + a 0) (rnd (x * q + a 0))
 
 /-- Horner's rule for a constant polynomial returns its coefficient. -/
-@[simp]
+@[simp, grind =]
 theorem horner_zero (rnd : ℝ → ℝ) (x : ℝ) (a : Fin 1 → ℝ) : horner rnd x 0 a = a 0 := (rfl)
 
 /-- One step of Horner's rule. -/
-@[simp]
+@[simp, grind =]
 theorem horner_succ (rnd : ℝ → ℝ) (x : ℝ) (n : ℕ) (a : Fin (n + 2) → ℝ) :
     horner rnd x (n + 1) a = rnd (rnd (x * horner rnd x n (fun i ↦ a i.succ)) + a 0) := (rfl)
 
 /-- Horner's rule with a fused multiply-add for a constant polynomial returns its coefficient.
 -/
-@[simp]
+@[simp, grind =]
 theorem hornerFMA_zero (rnd : ℝ → ℝ) (x : ℝ) (a : Fin 1 → ℝ) : hornerFMA rnd x 0 a = a 0 :=
   (rfl)
 
 /-- One step of Horner's rule with a fused multiply-add. -/
-@[simp]
+@[simp, grind =]
 theorem hornerFMA_succ (rnd : ℝ → ℝ) (x : ℝ) (n : ℕ) (a : Fin (n + 2) → ℝ) :
     hornerFMA rnd x (n + 1) a = rnd (x * hornerFMA rnd x n (fun i ↦ a i.succ) + a 0) := (rfl)
 
 /-- A constant polynomial is evaluated without rounding. -/
-@[simp]
+@[simp, grind ←]
 theorem hornerStable_zero (rnd : ℝ → ℝ) (u x : ℝ) (a : Fin 1 → ℝ) : HornerStable rnd u x 0 a :=
   trivial
 
 /-- Unfolding `HornerStable` at a step. -/
-@[simp]
+@[simp, grind =]
 theorem hornerStable_succ_iff {rnd : ℝ → ℝ} {u x : ℝ} {n : ℕ} {a : Fin (n + 2) → ℝ} :
     HornerStable rnd u x (n + 1) a ↔ HornerStable rnd u x n (fun i ↦ a i.succ) ∧
       HasRelativeError u (x * horner rnd x n (fun i ↦ a i.succ))
@@ -120,13 +123,13 @@ theorem hornerStable_succ_iff {rnd : ℝ → ℝ} {u x : ℝ} {n : ℕ} {a : Fin
   Iff.rfl
 
 /-- A constant polynomial is evaluated without rounding, with a fused multiply-add. -/
-@[simp]
+@[simp, grind ←]
 theorem hornerFMAStable_zero (rnd : ℝ → ℝ) (u x : ℝ) (a : Fin 1 → ℝ) :
     HornerFMAStable rnd u x 0 a :=
   trivial
 
 /-- Unfolding `HornerFMAStable` at a step. -/
-@[simp]
+@[simp, grind =]
 theorem hornerFMAStable_succ_iff {rnd : ℝ → ℝ} {u x : ℝ} {n : ℕ} {a : Fin (n + 2) → ℝ} :
     HornerFMAStable rnd u x (n + 1) a ↔ HornerFMAStable rnd u x n (fun i ↦ a i.succ) ∧
       HasRelativeError u (x * hornerFMA rnd x n (fun i ↦ a i.succ) + a 0)
@@ -144,6 +147,24 @@ theorem HornerFMAStable.nonneg {rnd : ℝ → ℝ} {u x : ℝ} {n : ℕ} {a : Fi
     (h : HornerFMAStable rnd u x n a) (hn : n ≠ 0) : 0 ≤ u := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
   exact (hornerFMAStable_succ_iff.1 h).2.nonneg
+
+/-- The standard model for Horner's rule persists when the roundoff bound is enlarged. -/
+theorem HornerStable.mono {rnd : ℝ → ℝ} {u v x : ℝ} {n : ℕ} {a : Fin (n + 1) → ℝ}
+    (h : HornerStable rnd u x n a) (huv : u ≤ v) : HornerStable rnd v x n a := by
+  induction n with
+  | zero => exact hornerStable_zero rnd v x a
+  | succ n ih =>
+    obtain ⟨h, h₁, h₂⟩ := hornerStable_succ_iff.1 h
+    exact hornerStable_succ_iff.2 ⟨ih h, h₁.mono huv, h₂.mono huv⟩
+
+/-- The standard model for fused Horner's rule persists when the roundoff bound is enlarged. -/
+theorem HornerFMAStable.mono {rnd : ℝ → ℝ} {u v x : ℝ} {n : ℕ} {a : Fin (n + 1) → ℝ}
+    (h : HornerFMAStable rnd u x n a) (huv : u ≤ v) : HornerFMAStable rnd v x n a := by
+  induction n with
+  | zero => exact hornerFMAStable_zero rnd v x a
+  | succ n ih =>
+    obtain ⟨h, h₁⟩ := hornerFMAStable_succ_iff.1 h
+    exact hornerFMAStable_succ_iff.2 ⟨ih h, h₁.mono huv⟩
 
 /-- A rounding map that satisfies the standard model at every input satisfies it at every
 rounding of Horner's rule. -/
@@ -179,9 +200,10 @@ private theorem sum_cons_mul_pow {n : ℕ} (x d c : ℝ) (θ : Fin (n + 1) → �
     (a : Fin (n + 2) → ℝ) :
     ∑ i, (1 + (Fin.cons d (fun i ↦ (1 + θ i) * c - 1) : Fin (n + 2) → ℝ) i) * a i *
         x ^ (i : ℕ) = (1 + d) * a 0 + x * (∑ i, (1 + θ i) * a i.succ * x ^ (i : ℕ)) * c := by
-  rw [Fin.sum_univ_succ, mul_sum, sum_mul]
-  simp only [Fin.cons_zero, Fin.cons_succ, Fin.val_zero, pow_zero, mul_one, Fin.val_succ]
-  exact congrArg _ (sum_congr rfl fun i _ ↦ by ring)
+  rw [Fin.sum_univ_mul_pow_succ, mul_sum, sum_mul, sum_mul]
+  simp only [Fin.cons_zero, Fin.cons_succ]
+  congr 1
+  exact sum_congr rfl fun i _ ↦ by ring
 
 /-- The backward error of Horner's rule, by induction on the degree. -/
 private theorem exists_horner_eq_sum {rnd : ℝ → ℝ} {u x : ℝ} {n : ℕ} {a : Fin (n + 1) → ℝ}
@@ -284,8 +306,7 @@ theorem horner_id (x : ℝ) (n : ℕ) (a : Fin (n + 1) → ℝ) :
   -- Exact rounding has unit roundoff `0`, and `γ_{2n} = 0` at `u = 0`.
   have h := (horner_backward (rnd := id) (u := 0) (by simp)
     (hornerStable_of_forall_hasRelativeError (fun t ↦ hasRelativeError_self le_rfl) x n a)).2
-  simp only [roundingGamma_def, mul_zero, sub_zero, div_one, zero_mul, abs_nonpos_iff,
-    sub_eq_zero] at h
+  simp only [roundingGamma_zero_left, zero_mul, abs_nonpos_iff, sub_eq_zero] at h
   exact h.symm
 
 /-- With exact arithmetic, Horner's rule with a fused multiply-add evaluates the polynomial. -/
@@ -295,8 +316,7 @@ theorem hornerFMA_id (x : ℝ) (n : ℕ) (a : Fin (n + 1) → ℝ) :
   -- Exact rounding has unit roundoff `0`, and `γ_n = 0` at `u = 0`.
   have h := (hornerFMA_backward (rnd := id) (u := 0) (by simp)
     (hornerFMAStable_of_forall_hasRelativeError (fun t ↦ hasRelativeError_self le_rfl) x n a)).2
-  simp only [roundingGamma_def, mul_zero, sub_zero, div_one, zero_mul, abs_nonpos_iff,
-    sub_eq_zero] at h
+  simp only [roundingGamma_zero_left, zero_mul, abs_nonpos_iff, sub_eq_zero] at h
   exact h.symm
 
 end TauCeti

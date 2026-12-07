@@ -125,6 +125,11 @@ theorem roundingGamma_def (u : ℝ) (n : ℕ) : roundingGamma u n = n * u / (1 -
 theorem roundingGamma_zero (u : ℝ) : roundingGamma u 0 = 0 := by
   simp [roundingGamma_def]
 
+/-- With zero unit roundoff, the accumulated rounding constant is zero. -/
+@[simp]
+theorem roundingGamma_zero_left (n : ℕ) : roundingGamma 0 n = 0 := by
+  simp [roundingGamma_def]
+
 /-- `γ_n ≥ 0` for `0 ≤ u` and `n u < 1`. -/
 theorem roundingGamma_nonneg {u : ℝ} {n : ℕ} (hu : 0 ≤ u) (hn : (n : ℝ) * u < 1) :
     0 ≤ roundingGamma u n :=
