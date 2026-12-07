@@ -18,8 +18,8 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 This file defines `Matrix.kroneckerPi`, the Kronecker product of a finite family of matrices
 `A : ∀ s : S, Matrix (a s) (b s) R`, with entries `(β, α) ↦ ∏ s, A s (β s) (α s)`, and records
 its compatibility with matrix multiplication, action and pairings on pure coordinate tensors,
-the identity matrix, entrywise homomorphisms, transpose, conjugate transpose, and the binary
-Kronecker product `⊗ₖ`.
+the identity matrix, entrywise homomorphisms, transpose, conjugate transpose, single-factor
+coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
 
 ## Main definitions
 
@@ -44,6 +44,12 @@ Kronecker product `⊗ₖ`.
   products and Hermitian-form preservation factor coordinatewise through `kroneckerPi`.
 * `Matrix.reindex_kroneckerPi`: reindexing `kroneckerPi` along `Equiv.piCongrRight` pushes
   inside `kroneckerPi`.
+* `Matrix.mul_kroneckerPi_update_one_apply`, `Matrix.kroneckerPi_update_one_mul_apply`,
+  `Matrix.mul_kroneckerPi_update_one_eq_slice_mul_apply`,
+  `Matrix.kroneckerPi_update_one_mul_eq_mul_slice_apply`, and
+  `Matrix.mul_kroneckerPi_update_one_eq_iff_slice`: right/left multiplication and intertwining by
+  a single-factor `kroneckerPi` equal to `1` away from `s₀` act entrywise and slicewise along the
+  `s₀`-th coordinate.
 * `Matrix.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
   recovers the binary Kronecker product `A 0 ⊗ₖ A 1`.
 * `PiTensorProduct.toMatrix_map`: in the product bases, the matrix of a tensor product of linear
@@ -205,6 +211,106 @@ theorem reindex_kroneckerPi {R : Type*} [CommMonoid R] {a' b' : S → Type*}
       kroneckerPi fun s : S ↦ Matrix.reindex (eₐ s) (e_b s) (A s) := by
   ext β α
   simp [kroneckerPi_apply]
+
+/-- Right-multiplying `T` by a Kronecker product that is `1` away from a single factor `s₀` acts
+only along the `s₀`-th column coordinate. -/
+theorem mul_kroneckerPi_update_one_apply {S R : Type*} [Fintype S] [DecidableEq S] [CommSemiring R]
+    {a b : S → Type*} [∀ s, Fintype (b s)] [∀ s, DecidableEq (b s)]
+    (T : Matrix (∀ s, a s) (∀ s, b s) R) (s₀ : S) (M : Matrix (b s₀) (b s₀) R)
+    (i : ∀ s, a s) (j : ∀ s, b s) :
+    (T * kroneckerPi (Function.update (fun s ↦ (1 : Matrix (b s) (b s) R)) s₀ M)) i j =
+      ∑ k : b s₀, T i (Function.update j s₀ k) * M k (j s₀) := by
+  rw [Matrix.mul_apply, ← Finset.sum_subset (Finset.subset_univ
+      (Finset.univ.image (Function.update j s₀)))]
+  · rw [Finset.sum_image (fun k₁ _ k₂ _ h ↦ Function.update_injective j s₀ h)]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    simp only [kroneckerPi_apply]
+    rw [Finset.prod_eq_single s₀]
+    · simp
+    · intro s _ hs; simp [hs]
+    · intro h; exact absurd (Finset.mem_univ s₀) h
+  · intro x _ hx
+    have hne : ∃ s, s ≠ s₀ ∧ x s ≠ j s := by
+      by_contra hall
+      push Not at hall
+      refine hx (Finset.mem_image.mpr ⟨x s₀, Finset.mem_univ _, funext fun s ↦ ?_⟩)
+      by_cases hs : s = s₀
+      · subst hs; simp
+      · simp [hs, (hall s hs).symm]
+    obtain ⟨s, hs, hxs⟩ := hne
+    rw [kroneckerPi_apply, Finset.prod_eq_zero (Finset.mem_univ s) (by simp [hs, hxs]), mul_zero]
+
+/-- Left-multiplying `T` by a Kronecker product that is `1` away from a single factor `s₀` acts
+only along the `s₀`-th row coordinate. -/
+theorem kroneckerPi_update_one_mul_apply {S R : Type*} [Fintype S] [DecidableEq S] [CommSemiring R]
+    {a b : S → Type*} [∀ s, Fintype (a s)] [∀ s, DecidableEq (a s)]
+    (T : Matrix (∀ s, a s) (∀ s, b s) R) (s₀ : S) (L : Matrix (a s₀) (a s₀) R)
+    (i : ∀ s, a s) (j : ∀ s, b s) :
+    (kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ L) * T) i j =
+      ∑ k : a s₀, L (i s₀) k * T (Function.update i s₀ k) j := by
+  have h := mul_kroneckerPi_update_one_apply Tᵀ s₀ Lᵀ j i
+  have hkr : (kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ L))ᵀ =
+      kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ Lᵀ) := by
+    rw [transpose_kroneckerPi]
+    congr 1
+    funext s
+    simp only [Function.apply_update (fun s (M : Matrix (a s) (a s) R) ↦ Mᵀ), Matrix.transpose_one]
+  have hmul : (kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ L) * T) i j =
+      (Tᵀ * kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ Lᵀ)) j i := by
+    rw [← hkr, ← Matrix.transpose_mul, Matrix.transpose_apply]
+  rw [hmul, h]
+  simp [mul_comm]
+
+/-- Right-multiplying `T` by a Kronecker product equal to `1` away from `s₀` agrees at `(i, j)`
+with right-multiplying the `s₀`-slice of `T` through `(i, j)` by `M`, evaluated at
+`(i s₀, j s₀)`. -/
+theorem mul_kroneckerPi_update_one_eq_slice_mul_apply {S R : Type*} [Fintype S] [DecidableEq S]
+    [CommSemiring R] {a b : S → Type*} [∀ s, Fintype (b s)] [∀ s, DecidableEq (b s)]
+    (T : Matrix (∀ s, a s) (∀ s, b s) R) (s₀ : S) (M : Matrix (b s₀) (b s₀) R)
+    (i : ∀ s, a s) (j : ∀ s, b s) :
+    (T * kroneckerPi (Function.update (fun s ↦ (1 : Matrix (b s) (b s) R)) s₀ M)) i j =
+      ((Matrix.of fun r c ↦ T (Function.update i s₀ r) (Function.update j s₀ c)) * M)
+        (i s₀) (j s₀) := by
+  rw [mul_kroneckerPi_update_one_apply, Matrix.mul_apply]
+  simp
+
+/-- Left-multiplying `T` by a Kronecker product equal to `1` away from `s₀` agrees at `(i, j)`
+with left-multiplying the `s₀`-slice of `T` through `(i, j)` by `L`, evaluated at
+`(i s₀, j s₀)`. -/
+theorem kroneckerPi_update_one_mul_eq_mul_slice_apply {S R : Type*} [Fintype S] [DecidableEq S]
+    [CommSemiring R] {a b : S → Type*} [∀ s, Fintype (a s)] [∀ s, DecidableEq (a s)]
+    (T : Matrix (∀ s, a s) (∀ s, b s) R) (s₀ : S) (L : Matrix (a s₀) (a s₀) R)
+    (i : ∀ s, a s) (j : ∀ s, b s) :
+    (kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ L) * T) i j =
+      (L * (Matrix.of fun r c ↦ T (Function.update i s₀ r) (Function.update j s₀ c)))
+        (i s₀) (j s₀) := by
+  rw [kroneckerPi_update_one_mul_apply, Matrix.mul_apply]
+  simp
+
+/-- Intertwining single-factor Kronecker products (equal to `1` away from `s₀`) on the right by `M`
+and on the left by `L` is equivalent to every `s₀`-slice of `T` intertwining `M` and `L`. -/
+theorem mul_kroneckerPi_update_one_eq_iff_slice {S R : Type*} [Fintype S] [DecidableEq S]
+    [CommSemiring R] {a b : S → Type*} [∀ s, Fintype (a s)] [∀ s, DecidableEq (a s)]
+    [∀ s, Fintype (b s)] [∀ s, DecidableEq (b s)]
+    (T : Matrix (∀ s, a s) (∀ s, b s) R) (s₀ : S)
+    (M : Matrix (b s₀) (b s₀) R) (L : Matrix (a s₀) (a s₀) R) :
+    T * kroneckerPi (Function.update (fun s ↦ (1 : Matrix (b s) (b s) R)) s₀ M) =
+      kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ L) * T ↔
+    ∀ (i : ∀ s, a s) (j : ∀ s, b s),
+      (Matrix.of fun r c ↦ T (Function.update i s₀ r) (Function.update j s₀ c)) * M =
+        L * Matrix.of fun r c ↦ T (Function.update i s₀ r) (Function.update j s₀ c) := by
+  constructor
+  · intro h i j
+    ext r c
+    have hrc := congrFun (congrFun h (Function.update i s₀ r)) (Function.update j s₀ c)
+    rw [mul_kroneckerPi_update_one_eq_slice_mul_apply,
+      kroneckerPi_update_one_mul_eq_mul_slice_apply] at hrc
+    simpa [Function.update_idem, Function.update_self] using hrc
+  · intro h
+    ext i j
+    rw [mul_kroneckerPi_update_one_eq_slice_mul_apply,
+      kroneckerPi_update_one_mul_eq_mul_slice_apply]
+    exact congrFun (congrFun (h i j) (i s₀)) (j s₀)
 
 /-- Reindexing a two-factor `kroneckerPi` (indexed by `Fin 2`) along `piFinTwoEquiv` recovers the
 binary Kronecker product `A 0 ⊗ₖ A 1`. -/
