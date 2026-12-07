@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Exceptional
 public import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
@@ -94,15 +95,12 @@ and are cyclic. -/
 example : ¬ IsExceptional ℝ := by
   intro h
   obtain ⟨ν, hν⟩ := h.eventually_not_isCyclic.exists
-  refine hν (isCyclic_of_card_dvd_prime (p := 2) ?_)
   have := IsCyclotomicExtension.isGalois {2 ^ ν} ℝ (CyclotomicField (2 ^ ν) ℝ)
   have := IsCyclotomicExtension.finiteDimensional {2 ^ ν} ℝ (CyclotomicField (2 ^ ν) ℝ)
-  have hle : Nat.card Gal(CyclotomicField (2 ^ ν) ℝ/ℝ) ≤ 2 := by
-    rw [IsGalois.card_aut_eq_finrank]
-    exact (LinearMap.finrank_le_finrank_of_injective (f := (IsAlgClosed.lift :
-      CyclotomicField (2 ^ ν) ℝ →ₐ[ℝ] ℂ).toLinearMap) (RingHom.injective _)).trans
-      Complex.finrank_real_complex.le
-  have h0 : 0 < Nat.card Gal(CyclotomicField (2 ^ ν) ℝ/ℝ) := Nat.card_pos
-  interval_cases Nat.card Gal(CyclotomicField (2 ^ ν) ℝ/ℝ) <;> simp
+  refine hν (isCyclic_of_natCard_le_two ?_)
+  rw [IsGalois.card_aut_eq_finrank]
+  exact (LinearMap.finrank_le_finrank_of_injective (f := (IsAlgClosed.lift :
+    CyclotomicField (2 ^ ν) ℝ →ₐ[ℝ] ℂ).toLinearMap) (RingHom.injective _)).trans
+    Complex.finrank_real_complex.le
 
 end TauCeti.Examples.CyclotomicExceptional

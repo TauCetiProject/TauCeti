@@ -223,6 +223,7 @@ theorem _root_.IsPrimitiveRoot.autToPow_eq_one_iff {K M : Type*} [CommRing K] [C
 
 /-- **The cyclotomic character detects inverting `ζ`.** `autToPow` sends `x` to `-1` exactly when
 `x` inverts the chosen primitive root. -/
+@[simp]
 theorem _root_.IsPrimitiveRoot.autToPow_eq_neg_one_iff {K M : Type*} [CommRing K] [Field M]
     [Algebra K M] {m : ℕ} [NeZero m] {ζ : M} (hζ : IsPrimitiveRoot ζ m) (x : M ≃ₐ[K] M) :
     hζ.autToPow K x = -1 ↔ x ζ = ζ⁻¹ := by

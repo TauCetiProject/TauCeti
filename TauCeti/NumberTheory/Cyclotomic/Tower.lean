@@ -152,27 +152,23 @@ theorem algebraMap_coeff_minpoly_mem_cyclotomicTower {F : Type*} [Field F] [Alge
   have hint : IsIntegral F x :=
     ⟨X ^ orderOf x - 1, monic_X_pow_sub_C 1 hd.ne', by simp [pow_orderOf_eq_one]⟩
   set P := (minpoly F x).map (algebraMap F L)
-  have hmonic : P.Monic := (minpoly.monic hint).map _
   have hPdvd : P ∣ X ^ orderOf x - C 1 := by
     have h := map_dvd (algebraMap F L)
       (minpoly.dvd F x (p := X ^ orderOf x - C 1) (by simp [pow_orderOf_eq_one]))
     rwa [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C, map_one] at h
-  have hsplit : P.Splits :=
-    (X_pow_sub_one_splits (IsPrimitiveRoot.orderOf x)).of_dvd (X_pow_sub_C_ne_zero hd 1) hPdvd
-  have hroots (y : L) (hy : y ∈ P.roots) : y ∈ cyclotomicTower p K L := by
-    have hy' := eval_eq_zero_of_dvd_of_eval_eq_zero hPdvd ((mem_roots hmonic.ne_zero).1 hy)
+  -- So `P` is a monic split polynomial whose roots are roots of unity of order dividing `p ^ n`;
+  -- its coefficients therefore lie in `K(μ_{p^∞})`.
+  have hP : P ∈ lifts (cyclotomicTower p K L).val.toRingHom := by
+    refine ((X_pow_sub_one_splits (IsPrimitiveRoot.orderOf x)).of_dvd (X_pow_sub_C_ne_zero hd 1)
+      hPdvd).mem_lift_of_roots_mem_range ((minpoly.monic hint).map _) _ fun y hy ↦ ⟨⟨y, ?_⟩, rfl⟩
+    have hy' := eval_eq_zero_of_dvd_of_eval_eq_zero hPdvd
+      ((mem_roots ((minpoly.monic hint).map _).ne_zero).1 hy)
     rw [eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero] at hy'
     obtain ⟨k, hk⟩ := hdvd
     exact mem_cyclotomicTower_of_pow_eq_one (n := n) (by rw [hk, pow_mul, hy', one_pow])
-  rw [← coeff_map]
-  rcases le_or_gt i P.natDegree with hi | hi
-  · rw [coeff_eq_esymm_roots_of_splits hsplit hi, hmonic.leadingCoeff, one_mul, Multiset.esymm]
-    refine mul_mem (pow_mem (neg_mem (one_mem _)) _) (multiset_sum_mem _ fun y hy ↦ ?_)
-    obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.1 hy
-    exact multiset_prod_mem _ fun z hz ↦
-      hroots z (Multiset.mem_of_le (Multiset.mem_powersetCard.1 ht).1 hz)
-  · rw [coeff_eq_zero_of_natDegree_lt hi]
-    exact zero_mem _
+  obtain ⟨y, hy⟩ := (lifts_iff_coeff_lifts P).1 hP i
+  rw [← coeff_map, ← hy]
+  exact y.property
 
 /-- `K(μ_{p^∞})` contains a primitive `p ^ i`-th root of unity when `L` does. -/
 instance hasEnoughRootsOfUnity_cyclotomicTower (i : ℕ) [HasEnoughRootsOfUnity L (p ^ i)] :

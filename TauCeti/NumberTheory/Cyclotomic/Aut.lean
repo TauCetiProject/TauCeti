@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
 import Mathlib.Algebra.Algebra.ZMod
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.ZMod.UnitsTwoPow
@@ -49,6 +50,8 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
   extensions of the base.
 * `IsCyclotomicExtension.isCyclic_aut_of_charP`: in positive characteristic every cyclotomic Galois
   group is cyclic.
+* `IsCyclotomicExtension.exists_surjective_restrict_of_dvd`: for `n ∣ m`, restriction maps the
+  Galois group at level `m` onto that at level `n`.
 * `IsCyclotomicExtension.exists_apply_eq_inv_of_dvd`: an automorphism inverting the `m`-th roots
   of unity gives one inverting the `n`-th roots of unity for every `n ∣ m`.
 * `IsPrimitiveRoot.exists_apply_eq_inv_iff_aeval_inv`: some automorphism inverts the `n`-th roots of
@@ -190,6 +193,29 @@ namespace IsCyclotomicExtension
 
 variable (F : Type*) [Field F]
 
+/-- **Restriction between levels.** For `n ∣ m`, an `n`-th cyclotomic extension `L` of `F` embeds
+in an `m`-th one `L'`, and restriction along the embedding maps `Gal(L' / F)` onto `Gal(L / F)`. -/
+theorem exists_surjective_restrict_of_dvd {n m : ℕ} [NeZero m] (hnm : n ∣ m)
+    (L' : Type*) [Field L'] [Algebra F L'] [IsCyclotomicExtension {m} F L']
+    (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {n} F L] :
+    ∃ (ι : L →ₐ[F] L') (r : Gal(L'/F) →* Gal(L/F)), Function.Surjective r ∧
+      ∀ σ x, ι (r σ x) = σ (ι x) := by
+  obtain ⟨k, rfl⟩ := hnm
+  have : NeZero n := ⟨left_ne_zero_of_mul (NeZero.ne (n * k))⟩
+  -- The `n`-th roots of unity of `L'` generate a copy `M` of `L` inside `L'`, normal over `F`.
+  have hη : IsPrimitiveRoot (zeta (n * k) F L' ^ k) n :=
+    (zeta_spec (n * k) F L').pow (NeZero.pos _) (mul_comm n k)
+  let M := IntermediateField.adjoin F {zeta (n * k) F L' ^ k}
+  have : IsCyclotomicExtension {n} F M := hη.intermediateField_adjoin_isCyclotomicExtension F
+  have : IsGalois F M := isGalois {n} F M
+  have : IsGalois F L' := isGalois {n * k} F L'
+  let e := algEquiv {n} F M L
+  refine ⟨M.val.comp e.symm.toAlgHom, (AlgEquiv.autCongr e).toMonoidHom.comp
+    (AlgEquiv.restrictNormalHom M), (AlgEquiv.autCongr e).surjective.comp
+    (AlgEquiv.restrictNormalHom_surjective L'), fun σ x ↦ ?_⟩
+  -- `r σ` is the restriction of `σ` to `M`, carried to `L` by `e`.
+  simp [AlgEquiv.autCongr_apply, AlgEquiv.restrictNormalHom_apply]
+
 /-- **Inversion descends in level.** For `n ∣ m`, if an automorphism of an `m`-th cyclotomic
 extension of `F` inverts the `m`-th roots of unity, then some automorphism of any `n`-th cyclotomic
 extension of `F` inverts the `n`-th roots of unity. For `n = m` this transfers the property between
@@ -200,23 +226,12 @@ theorem exists_apply_eq_inv_of_dvd {n m : ℕ} [NeZero m] (hnm : n ∣ m)
     (h : ∃ σ : Gal(L'/F), ∀ x : L', x ^ m = 1 → σ x = x⁻¹) :
     ∃ σ : Gal(L/F), ∀ x : L, x ^ n = 1 → σ x = x⁻¹ := by
   obtain ⟨σ, hσ⟩ := h
+  obtain ⟨ι, r, -, hr⟩ := exists_surjective_restrict_of_dvd F hnm L' L
+  refine ⟨r σ, fun x hx ↦ ?_⟩
   obtain ⟨k, rfl⟩ := hnm
-  have : NeZero n := ⟨left_ne_zero_of_mul (NeZero.ne (n * k))⟩
-  -- The `n`-th roots of unity of `L'` generate a copy `M` of `L` inside `L'`.
-  have hη : IsPrimitiveRoot (zeta (n * k) F L' ^ k) n :=
-    (zeta_spec (n * k) F L').pow (NeZero.pos _) (mul_comm n k)
-  let M := IntermediateField.adjoin F {zeta (n * k) F L' ^ k}
-  have : IsCyclotomicExtension {n} F M := hη.intermediateField_adjoin_isCyclotomicExtension F
-  have : IsGalois F M := isGalois {n} F M
-  let e := algEquiv {n} F M L
-  refine ⟨AlgEquiv.autCongr e (AlgEquiv.restrictNormalHom M σ), fun y hy ↦ ?_⟩
-  have hy' : e.symm y ^ n = 1 := by rw [← map_pow, hy, map_one]
-  have h : AlgEquiv.restrictNormalHom M σ (e.symm y) = (e.symm y)⁻¹ := by
-    refine Subtype.ext ?_
-    rw [AlgEquiv.restrictNormalHom_apply, IntermediateField.coe_inv]
-    refine hσ _ ?_
-    rw [pow_mul, ← IntermediateField.coe_pow, hy', IntermediateField.coe_one, one_pow]
-  simp only [AlgEquiv.autCongr_apply, AlgEquiv.trans_apply, h, map_inv₀, AlgEquiv.apply_symm_apply]
+  have h := hr σ x
+  rw [hσ _ (by rw [pow_mul, ← map_pow, hx, map_one, one_pow]), ← map_inv₀] at h
+  exact ι.toRingHom.injective h
 
 /-- **Cyclicity descends in level.** For `n ∣ m`, the Galois group of an `n`-th cyclotomic
 extension of `F` is a quotient of that of an `m`-th one, so it is cyclic when the latter is. -/
@@ -224,17 +239,8 @@ theorem isCyclic_aut_of_dvd {n m : ℕ} [NeZero m] (hnm : n ∣ m)
     (L' : Type*) [Field L'] [Algebra F L'] [IsCyclotomicExtension {m} F L']
     (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {n} F L]
     [IsCyclic Gal(L'/F)] : IsCyclic Gal(L/F) := by
-  obtain ⟨k, rfl⟩ := hnm
-  have : NeZero n := ⟨left_ne_zero_of_mul (NeZero.ne (n * k))⟩
-  -- Restriction maps `Gal(L' / F)` onto the Galois group of the copy `M` of `L` inside `L'`.
-  have hη : IsPrimitiveRoot (zeta (n * k) F L' ^ k) n :=
-    (zeta_spec (n * k) F L').pow (NeZero.pos _) (mul_comm n k)
-  let M := IntermediateField.adjoin F {zeta (n * k) F L' ^ k}
-  have : IsCyclotomicExtension {n} F M := hη.intermediateField_adjoin_isCyclotomicExtension F
-  have : IsGalois F M := isGalois {n} F M
-  have : IsGalois F L' := isGalois {n * k} F L'
-  have := isCyclic_of_surjective _ (AlgEquiv.restrictNormalHom_surjective (F := F) (K₁ := M) L')
-  exact (AlgEquiv.autCongr (algEquiv {n} F M L)).isCyclic.1 this
+  obtain ⟨-, r, hr, -⟩ := exists_surjective_restrict_of_dvd F hnm L' L
+  exact isCyclic_of_surjective r hr
 
 /-- **Noncyclic Galois groups at two-power levels.** The Galois group of a `2 ^ ν`-th cyclotomic
 extension of `F` is noncyclic exactly when some automorphism inverts the `2 ^ ν`-th roots of unity
@@ -250,12 +256,9 @@ theorem not_isCyclic_aut_two_pow_iff {ν : ℕ} (L : Type*) [Field L] [Algebra F
       -1 ∈ (hζ.autToPow F).range := by
     simp only [hζ.forall_apply_eq_inv_iff, MonoidHom.mem_range, hζ.autToPow_eq_neg_one_iff]
   rw [key, e.isCyclic, Nat.card_congr e.toEquiv]
-  refine ⟨fun h ↦ ⟨by_contra fun h1 ↦ h (TauCeti.ZMod.isCyclic_of_neg_one_notMem h1),
-    by_contra fun h2 ↦ h ?_⟩,
-    fun ⟨h1, h2⟩ h ↦ (TauCeti.ZMod.natCard_le_two_of_neg_one_mem h1).not_gt h2⟩
-  have h0 : 0 < Nat.card (hζ.autToPow F).range := Nat.card_pos
-  refine isCyclic_of_card_dvd_prime (p := 2) ?_
-  interval_cases Nat.card (hζ.autToPow F).range <;> simp
+  exact ⟨fun h ↦ ⟨by_contra fun h1 ↦ h (TauCeti.ZMod.isCyclic_of_neg_one_notMem_units_two_pow h1),
+    by_contra fun h2 ↦ h (TauCeti.isCyclic_of_natCard_le_two (not_lt.1 h2))⟩,
+    fun ⟨h1, h2⟩ h ↦ (TauCeti.ZMod.natCard_le_two_of_neg_one_mem_units_two_pow h1).not_gt h2⟩
 
 /-- **Cyclicity passes to extensions of the base.** Let `E` be an extension of `F`. The Galois
 group of an `n`-th cyclotomic extension of `E` embeds in that of an `n`-th cyclotomic extension of

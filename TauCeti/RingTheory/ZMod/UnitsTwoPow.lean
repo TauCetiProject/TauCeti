@@ -32,10 +32,11 @@ two-power level from their values at `-1` and `5`.
 * `TauCeti.ZMod.unitsTwoPowEquiv`: the isomorphism with `ℤ/2 × ℤ/2^e`.
 * `TauCeti.ZMod.unitsTwoPowEquiv_symm_apply`, `TauCeti.ZMod.unitsTwoPowEquiv_symm_ofAdd_natCast`,
   `TauCeti.ZMod.unitsTwoPowEquiv_neg_one`, `TauCeti.ZMod.unitsTwoPowEquiv_five`: its values.
-* `TauCeti.ZMod.not_isSquare_neg_one`: `-1` is not a square modulo `2 ^ n` for `n ≥ 2`.
-* `TauCeti.ZMod.isCyclic_of_neg_one_notMem`, `TauCeti.ZMod.natCard_le_two_of_neg_one_mem`: a
-  subgroup not containing `-1` is cyclic, and a cyclic subgroup containing `-1` has at most two
-  elements.
+* `TauCeti.ZMod.not_isSquare_neg_one_units_two_pow`: `-1` is not a square modulo `2 ^ n` for
+  `n ≥ 2`.
+* `TauCeti.ZMod.isCyclic_of_neg_one_notMem_units_two_pow`,
+  `TauCeti.ZMod.natCard_le_two_of_neg_one_mem_units_two_pow`: a subgroup not containing `-1` is
+  cyclic, and a cyclic subgroup containing `-1` has at most two elements.
 
 ## Reference
 
@@ -167,7 +168,8 @@ theorem unitsTwoPowEquiv_five :
 /-! ### Subgroups containing `-1` -/
 
 /-- The unit `-1` modulo `2 ^ n` is not a square once `4` divides the modulus. -/
-theorem not_isSquare_neg_one {n : ℕ} (hn : 2 ≤ n) : ¬ IsSquare (-1 : (ZMod (2 ^ n))ˣ) := by
+theorem not_isSquare_neg_one_units_two_pow {n : ℕ} (hn : 2 ≤ n) :
+    ¬ IsSquare (-1 : (ZMod (2 ^ n))ˣ) := by
   -- Reduce modulo `4`, where `-1` is not a square.
   rintro ⟨r, hr⟩
   have h := congrArg (ZMod.unitsMap (pow_dvd_pow 2 hn)) hr
@@ -175,8 +177,8 @@ theorem not_isSquare_neg_one {n : ℕ} (hn : 2 ≤ n) : ¬ IsSquare (-1 : (ZMod 
   exact (by decide : ∀ s : (ZMod (2 ^ 2))ˣ, -1 ≠ s * s) _ h
 
 /-- A subgroup of `(ZMod (2 ^ n))ˣ` not containing `-1` is cyclic. -/
-theorem isCyclic_of_neg_one_notMem {n : ℕ} {H : Subgroup (ZMod (2 ^ n))ˣ} (h : -1 ∉ H) :
-    IsCyclic H := by
+theorem isCyclic_of_neg_one_notMem_units_two_pow {n : ℕ} {H : Subgroup (ZMod (2 ^ n))ˣ}
+    (h : -1 ∉ H) : IsCyclic H := by
   -- `H` meets `{±1}` trivially, so it embeds in the cyclic quotient of the units by `{±1}`.
   refine isCyclic_of_injective ((QuotientGroup.mk' (Subgroup.zpowers (-1))).comp H.subtype) ?_
   refine (injective_iff_map_eq_one _).2 fun x hx ↦ ?_
@@ -190,10 +192,10 @@ theorem isCyclic_of_neg_one_notMem {n : ℕ} {H : Subgroup (ZMod (2 ^ n))ˣ} (h 
     exact absurd hmem h
 
 /-- A cyclic subgroup of `(ZMod (2 ^ n))ˣ` containing `-1` has at most two elements. -/
-theorem natCard_le_two_of_neg_one_mem {n : ℕ} {H : Subgroup (ZMod (2 ^ n))ˣ} [IsCyclic H]
-    (h : -1 ∈ H) : Nat.card H ≤ 2 := by
+theorem natCard_le_two_of_neg_one_mem_units_two_pow {n : ℕ} {H : Subgroup (ZMod (2 ^ n))ˣ}
+    [IsCyclic H] (h : -1 ∈ H) : Nat.card H ≤ 2 := by
   -- The order of `H` is a power of `2`. If `4` divided it, `-1` would be a square in `H`, since
-  -- `(-1) ^ (#H / 2) = 1`, contradicting `not_isSquare_neg_one`.
+  -- `(-1) ^ (#H / 2) = 1`, contradicting `not_isSquare_neg_one_units_two_pow`.
   by_contra! hlt
   have hdvd : Nat.card H ∣ 2 ^ n := by
     refine (Subgroup.card_subgroup_dvd_card H).trans ?_
@@ -213,7 +215,8 @@ theorem natCard_le_two_of_neg_one_mem {n : ℕ} {H : Subgroup (ZMod (2 ^ n))ˣ} 
       Nat.mul_div_cancel _ two_pos]
     exact Subtype.ext (by simpa using Even.neg_one_pow (by simp [pow_succ] : Even (2 ^ (k + 1))))
   obtain ⟨r, hr⟩ := hsq
-  exact not_isSquare_neg_one (hj2.trans hj) ⟨r, by simpa [sq] using congrArg Subtype.val hr.symm⟩
+  exact not_isSquare_neg_one_units_two_pow (hj2.trans hj)
+    ⟨r, by simpa [sq] using congrArg Subtype.val hr.symm⟩
 
 /-! ### Examples -/
 
