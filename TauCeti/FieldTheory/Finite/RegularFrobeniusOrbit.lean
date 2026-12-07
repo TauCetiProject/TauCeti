@@ -182,9 +182,10 @@ private noncomputable def regularFrobeniusOrbitOfPoly {M : Type*} [Monoid M] (e 
     {O : Finset M // ∃ a : M, IsFrobeniusRegular k L a ∧
       O = frobeniusOrbit (Nat.card k) (Module.finrank k L) a} :=
   ⟨frobeniusOrbit (Nat.card k) (Module.finrank k L) (e.symm (chosenUnitRoot k L P)),
-    ⟨e.symm (chosenUnitRoot k L P),
-      IsFrobeniusRegular.of_irreducible_map k L (f := e.symm.toMonoidHom) e.symm.injective
-        P.property.right.left P.property.right.right.left (aeval_chosenUnitRoot k L P), rfl⟩⟩
+    ⟨e.symm (chosenUnitRoot k L P), by
+      simpa [MulEquiv.coe_toMonoidHom] using
+        IsFrobeniusRegular.of_irreducible_map k L (f := e.symm.toMonoidHom) e.symm.injective
+          P.property.right.left P.property.right.right.left (aeval_chosenUnitRoot k L P), rfl⟩⟩
 
 private theorem regularFrobeniusOrbitOfPoly_eq_of_aeval_eq_zero {M : Type*} [Monoid M]
     (e : M ≃* Lˣ)
@@ -194,7 +195,7 @@ private theorem regularFrobeniusOrbitOfPoly_eq_of_aeval_eq_zero {M : Type*} [Mon
       frobeniusOrbit (Nat.card k) (Module.finrank k L) (e.symm u) := by
   have h := e.symm.toMonoidHom.frobeniusOrbit_map_eq_of_aeval_eq_zero P.property.right.left
     (aeval_chosenUnitRoot k L P) hu
-  rwa [P.property.right.right.left] at h
+  simpa [regularFrobeniusOrbitOfPoly, MulEquiv.coe_toMonoidHom, P.property.right.right.left] using h
 
 private noncomputable def minpolyOfRegular {M : Type*} [Monoid M] (e : M ≃* Lˣ) {a : M}
     (hreg : IsFrobeniusRegular k L a) :
@@ -256,9 +257,11 @@ theorem mem_regularFrobeniusOrbitEquiv_iff {M : Type*} [Monoid M] (e : M ≃* L�
   classical
   obtain ⟨-, hPi, hPd, -⟩ := P.property
   obtain ⟨u, hu⟩ := exists_unit_root k L P
-  rw [regularFrobeniusOrbitEquiv_apply_of_aeval_eq_zero k L e P hu]
-  conv_lhs => rw [← hPd, ← MulEquiv.coe_toMonoidHom, ← e.symm.toMonoidHom.image_frobeniusOrbit]
-  rw [Finset.mem_image]
+  have horb : frobeniusOrbit (Nat.card k) (Module.finrank k L) (e.symm u) =
+      (frobeniusOrbit (Nat.card k) P.val.natDegree u).image e.symm := by
+    simpa [hPd, MulEquiv.coe_toMonoidHom] using
+      (e.symm.toMonoidHom.image_frobeniusOrbit (Nat.card k) P.val.natDegree u).symm
+  rw [regularFrobeniusOrbitEquiv_apply_of_aeval_eq_zero k L e P hu, horb, Finset.mem_image]
   constructor
   · rintro ⟨v, hv, rfl⟩
     have hv' : (v : L) ∈ (P.val.aroots L).toFinset := by
@@ -287,6 +290,6 @@ theorem regularFrobeniusOrbitEquiv_symm_apply {M : Type*} [Monoid M] (e : M ≃*
     simpa using regularFrobeniusOrbitEquiv_apply_of_aeval_eq_zero k L e
       (minpolyOfRegular k L e hreg) (minpoly.aeval k (e a : L))
   rw [← hP, Equiv.symm_apply_apply]
-  rfl
+  simp [minpolyOfRegular]
 
 end TauCeti

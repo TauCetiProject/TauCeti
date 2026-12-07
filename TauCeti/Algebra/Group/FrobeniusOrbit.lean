@@ -141,7 +141,8 @@ theorem frobeniusOrbit_eq_of_mem {q d : ℕ} {a b : M} (hd : 0 < d) (hfix : a ^ 
     have hshift : (a ^ q ^ i) ^ q ^ (d - i + j) = a ^ q ^ j := by
       have hexp : i + (d - i + j) = d + j := by omega
       rw [← pow_mul, ← Nat.pow_add, hexp, Nat.pow_add, pow_mul, hfix]
-    exact mem_frobeniusOrbit.mp (hshift ▸ pow_pow_mem_frobeniusOrbit hd hfix' (d - i + j))
+    rw [← hshift]
+    exact mem_frobeniusOrbit.mp (pow_pow_mem_frobeniusOrbit hd hfix' (d - i + j))
 
 end TauCeti
 
