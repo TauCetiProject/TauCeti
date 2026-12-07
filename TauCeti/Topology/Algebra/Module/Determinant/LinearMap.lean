@@ -38,4 +38,12 @@ theorem det_one_sub_comp_self {M : Type*} [TopologicalSpace M] [AddCommGroup M]
     toLinearMap_one]
   exact LinearMap.det_one_sub_comp_self (f : M →ₗ[R] M)
 
+/-- The determinant of `1 - f` divides that of `1 - f ^ n`, since `1 - f` divides `1 - f ^ n`
+(`one_sub_dvd_one_sub_pow`). In particular `1 - f` is nondegenerate when `1 - f ^ n` is. -/
+theorem det_one_sub_dvd_det_one_sub_pow {M : Type*} [TopologicalSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [Module R M] (f : M →L[R] M) (n : ℕ) :
+    (1 - f).det ∣ (1 - f ^ n).det := by
+  obtain ⟨g, hg⟩ := one_sub_dvd_one_sub_pow f n
+  exact ⟨g.det, by rw [hg, det, toLinearMap_mul, map_mul]⟩
+
 end ContinuousLinearMap
