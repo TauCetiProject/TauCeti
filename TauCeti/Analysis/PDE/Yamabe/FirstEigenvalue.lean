@@ -369,66 +369,6 @@ theorem isLeast_firstEigenvalue [Nonempty M] (hn : 2 < finrank ℝ E) :
   exact (le_div_iff₀ (pow_pos (SobolevH1.norm_toLp_pos_iff.2 hv) 2)).2
     (firstEigenvalue_mul_le_energyForm v)
 
-omit [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- The conformal Laplacian is `aₙ` times the Schrödinger operator `Δ⁺ + Scal_g / aₙ`. -/
-private theorem conformalLaplacian_eq_mul_neg_laplaceBeltrami_add (hn : 2 < finrank ℝ E)
-    (u : M → ℝ) (x : M) :
-    conformalLaplacian I u x = conformalCoefficient (finrank ℝ E) * (-laplaceBeltrami I u x +
-      (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x /
-        conformalCoefficient (finrank ℝ E) * u x) := by
-  have ha := (conformalCoefficient_pos hn).ne'
-  rw [conformalLaplacian_def]
-  field_simp
-
-omit [I.Boundaryless] in
-/-- Divided by `aₙ`, the weak equation `L_g w = c w` against a smooth `ψ` is the weak form of
-`Δ⁺ w + ((Scal_g - c) / aₙ) w = 0`. -/
-private theorem dirichletForm_add_integral_eq_of_energyForm_eq (hn : 2 < finrank ℝ E) {c : ℝ}
-    {w : SobolevH1 I M} {ψ : C^∞⟮I, M; ℝ⟯}
-    (hw : energyForm I w (SobolevH1.ofSmooth ψ) =
-      c * inner ℝ (SobolevH1.toLp w) (SobolevH1.toLp (SobolevH1.ofSmooth ψ))) :
-    SobolevH1.dirichletForm w (SobolevH1.ofSmooth ψ) +
-        ∫ x, ((CovariantDerivative.leviCivitaConnection I M).scalarCurvature x - c) /
-          conformalCoefficient (finrank ℝ E) * SobolevH1.toLp w x * ψ x ∂riemannianVolume I M =
-      ∫ x, (0 : ℝ) * ψ x ∂riemannianVolume I M := by
-  set a := conformalCoefficient (finrank ℝ E)
-  have ha : a ≠ 0 := (conformalCoefficient_pos hn).ne'
-  set S := (CovariantDerivative.leviCivitaConnection I M).scalarCurvature
-  have hint {f : M → ℝ} (hf : Continuous f) :
-      Integrable (fun x ↦ SobolevH1.toLp w x * f x) (riemannianVolume I M) :=
-    (Lp.memLp (SobolevH1.toLp w)).integrable_mul
-      (hf.memLp_of_hasCompactSupport (p := 2) (.of_compactSpace f))
-  rw [energyForm_apply, SobolevH1.inner_toLp_ofSmooth_right] at hw
-  have hpot : ∫ x, S x * SobolevH1.toLp w x * SobolevH1.toLp (SobolevH1.ofSmooth ψ) x
-      ∂riemannianVolume I M = ∫ x, SobolevH1.toLp w x * (S x * ψ x) ∂riemannianVolume I M :=
-    integral_congr_ae <| (SobolevH1.toLp_ofSmooth_ae_eq ψ).mono fun x hx ↦ by
-      dsimp only
-      rw [hx]
-      ring
-  have hsplit : ∫ x, (S x - c) / a * SobolevH1.toLp w x * ψ x ∂riemannianVolume I M =
-      a⁻¹ * ∫ x, SobolevH1.toLp w x * (S x * ψ x) ∂riemannianVolume I M -
-        a⁻¹ * c * ∫ x, SobolevH1.toLp w x * ψ x ∂riemannianVolume I M := by
-    have h₁ : Integrable (fun x ↦ a⁻¹ * (SobolevH1.toLp w x * (S x * ψ x)))
-        (riemannianVolume I M) :=
-      (hint ((CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature.mul
-        (map_continuous ψ))).const_mul _
-    have h₂ : Integrable (fun x ↦ a⁻¹ * c * (SobolevH1.toLp w x * ψ x))
-        (riemannianVolume I M) :=
-      (hint (map_continuous ψ)).const_mul _
-    rw [← integral_const_mul, ← integral_const_mul, ← integral_sub h₁ h₂]
-    exact integral_congr_ae (.of_forall fun x ↦ by
-      dsimp only
-      field_simp)
-  rw [hpot] at hw
-  rw [hsplit]
-  simp only [zero_mul, integral_zero]
-  generalize SobolevH1.dirichletForm w (SobolevH1.ofSmooth ψ) = D at hw ⊢
-  generalize ∫ x, SobolevH1.toLp w x * (S x * ψ x) ∂riemannianVolume I M = X at hw ⊢
-  generalize ∫ x, SobolevH1.toLp w x * ψ x ∂riemannianVolume I M = Y at hw ⊢
-  field_simp
-  linear_combination hw
-
 /-- **Elliptic regularity for eigenfunctions of the conformal Laplacian.** On a closed manifold of
 dimension `n > 2`, if `w ∈ H¹(M)` weakly solves `L_g w = c w` against smooth test functions, that
 is `E_g(w, ψ) = c ⟪w, ψ⟫_{L²}` for every smooth `ψ`, then `w` is a smooth function `u` with
@@ -438,13 +378,30 @@ theorem exists_eq_ofSmooth_and_conformalLaplacian_eq_mul (hn : 2 < finrank ℝ E
     (hw : ∀ ψ : C^∞⟮I, M; ℝ⟯, energyForm I w (SobolevH1.ofSmooth ψ) =
       c * inner ℝ (SobolevH1.toLp w) (SobolevH1.toLp (SobolevH1.ofSmooth ψ))) :
     ∃ u : C^∞⟮I, M; ℝ⟯, w = SobolevH1.ofSmooth u ∧ ∀ x, conformalLaplacian I u x = c * u x := by
-  have ha := (conformalCoefficient_pos hn).ne'
-  -- The weak equation is a linear one with smooth potential, to which elliptic regularity applies.
-  obtain ⟨u, rfl, hu⟩ :=
-    SobolevH1.exists_eq_ofSmooth_and_neg_laplaceBeltrami_add_mul_eq_of_dirichletForm_add_eq
-      (((CovariantDerivative.leviCivitaConnection I M).contMDiff_scalarCurvature.sub
-        contMDiff_const).div_const _) contMDiff_const
-      fun ψ ↦ dirichletForm_add_integral_eq_of_energyForm_eq hn (hw ψ)
+  set a := conformalCoefficient (finrank ℝ E)
+  have ha : a ≠ 0 := (conformalCoefficient_pos hn).ne'
+  set S := (CovariantDerivative.leviCivitaConnection I M).scalarCurvature
+  -- Divided by `aₙ`, the weak equation is that of the Schrödinger operator `Δ⁺ + Scal_g / aₙ`
+  -- with eigenvalue `c / aₙ`, to which elliptic regularity applies.
+  have hV : ContMDiff I 𝓘(ℝ) ∞ fun x ↦ S x / a :=
+    (CovariantDerivative.leviCivitaConnection I M).contMDiff_scalarCurvature.div_const a
+  have hmem := hV.continuous.memLp_top_of_hasCompactSupport (.of_compactSpace _)
+    (riemannianVolume I M)
+  obtain ⟨u, rfl, hu⟩ := exists_ofSmooth_of_weakSchrodingerEigenfunction hV _ hmem.coeFn_toLp
+    (lam := c / a) fun ψ ↦ by
+      have hP : SobolevH1.potentialForm (hmem.toLp _) w (SobolevH1.ofSmooth ψ) =
+          a⁻¹ * ∫ x, S x * SobolevH1.toLp w x * SobolevH1.toLp (SobolevH1.ofSmooth ψ) x
+            ∂riemannianVolume I M := by
+        rw [SobolevH1.potentialForm_apply, ← integral_const_mul]
+        exact integral_congr_ae (hmem.coeFn_toLp.mono fun x hx ↦ by
+          dsimp only at hx ⊢
+          rw [hx]
+          ring)
+      have h := hw ψ
+      rw [energyForm_apply] at h
+      rw [hP]
+      field_simp
+      linear_combination h
   refine ⟨u, rfl, fun x ↦ ?_⟩
   have h := hu x
   rw [conformalLaplacian_def]
@@ -468,7 +425,7 @@ theorem exists_pos_conformalLaplacian_eq_firstEigenvalue_mul [ConnectedSpace M]
           ∃ c : ℝ, w = c • SobolevH1.ofSmooth φ := by
   set a := conformalCoefficient (finrank ℝ E)
   have ha : 0 < a := conformalCoefficient_pos hn
-  have hL := conformalLaplacian_eq_mul_neg_laplaceBeltrami_add (I := I) (M := M) hn
+  have hL := conformalLaplacian_eq_mul_neg_laplaceBeltrami_add I (M := M) hn
   -- `L_g = aₙ (Δ⁺ + Scal_g / aₙ)`, so the principal eigenfunction of `Δ⁺ + Scal_g / aₙ`, with
   -- eigenvalue `μ`, is a positive eigenfunction of `L_g` with eigenvalue `aₙ μ = λ₁`.
   obtain ⟨μ, φ, hφs, hφpos, hφ, hsimple, -⟩ := exists_pos_eigenfunction_neg_laplaceBeltrami_add
@@ -498,21 +455,10 @@ theorem exists_pos_conformalLaplacian_eq_firstEigenvalue_mul [ConnectedSpace M]
       simp only [Φ, ContMDiffMap.coeFn_mk]
       rw [hlam, hLφ x]
       ring
-    rw [map_smul, smul_apply, energyForm_comm, energyForm_ofSmooth_right, hφv, map_smul,
-      inner_smul_left, real_inner_comm, SobolevH1.inner_toLp_ofSmooth_right, smul_eq_mul,
-      conj_trivial]
+    simp only [map_smul, smul_apply, smul_eq_mul, inner_smul_left, conj_trivial]
+    rw [energyForm_comm, energyForm_ofSmooth_right, hφv, real_inner_comm,
+      SobolevH1.inner_toLp_ofSmooth_right]
     ring
-
-omit [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- At a point where `L_g u ≥ 0`, the Laplace–Beltrami operator satisfies
-`Δ u ≤ (Scal_g / aₙ) u`. -/
-private theorem laplaceBeltrami_le_of_conformalLaplacian_nonneg (hn : 2 < finrank ℝ E)
-    {u : M → ℝ} {x : M} (h : 0 ≤ conformalLaplacian I u x) :
-    laplaceBeltrami I u x ≤ (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x /
-      conformalCoefficient (finrank ℝ E) * u x := by
-  rw [conformalLaplacian_eq_mul_neg_laplaceBeltrami_add hn] at h
-  linarith [nonneg_of_mul_nonneg_right h (conformalCoefficient_pos hn)]
 
 /-- **The maximum principle for the conformal Laplacian.** On a closed connected manifold of
 dimension `n > 2` whose first eigenvalue `λ₁` is positive, a `C²` function `u` with `L_g u ≥ 0`
