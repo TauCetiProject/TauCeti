@@ -47,6 +47,8 @@ of `E_m` descends simultaneously to `F` over `k` and to `F'` over `k'`.
 
 ## Main results
 
+* `TauCeti.HallAlgebra.orderOf_toPermHom_algEquiv`: the permutation action of `σ : k' ≃ₐ[k] k'` on
+  `k'` has the same order as `σ`.
 * `TauCeti.HallAlgebra.descendsTo_iff_forall`, `TauCeti.HallAlgebra.hasCommonLift_iff`,
   `TauCeti.HallAlgebra.liftsTo_iff_forall`: characterizing equivalences for `DescendsTo`,
   `HasCommonLift`, and `LiftsTo`.
@@ -118,6 +120,12 @@ theorem GalSemidirect.reindex_apply_right {k k' n m : Type*} [Field k] [Field k'
     (s : GalSemidirect k k' n) :
     (GalSemidirect.reindex e s).right = s.right := by
   rfl
+
+/-- The permutation of `k'` induced by `σ : k' ≃ₐ[k] k'` has the same order as `σ`. -/
+theorem orderOf_toPermHom_algEquiv {k k' : Type*} [Field k] [Field k'] [Algebra k k']
+    (σ : k' ≃ₐ[k] k') :
+    orderOf (MulAction.toPermHom (k' ≃ₐ[k] k') k' σ) = orderOf σ :=
+  orderOf_injective _ (fun _ _ h ↦ AlgEquiv.ext fun x ↦ Equiv.congr_fun h x) σ
 
 /-- A function `Φ` on `GL_n(k') ⋊ Gal(k'/k)` *descends* to `X ∈ HallAlgebra k₀` if for every
 `σ ∈ Gal(k'/k)` whose fixed field is `k₀` and every `s` over `σ` with `s^{ord σ} = γ ∈ GL_n(k₀)`,
@@ -318,9 +326,8 @@ theorem DescendsTo.indClassFun_parabolic [Finite k₀] {ι : Type*} [Fintype ι]
       (∏ a : ι, rankPart (Fintype.card {i // b i = a}) (Y a)) := by
   classical
   intro σ hσ s γ hs hγ
-  have hord : orderOf (MulAction.toPermHom (k' ≃ₐ[k] k') k' σ) = orderOf σ :=
-    orderOf_injective _ (fun _ _ h ↦ AlgEquiv.ext fun x ↦ by simpa using Equiv.congr_fun h x) σ
-  obtain ⟨ρ, hρ, hρ_adj⟩ := exists_isTwistedRoot_glMapMulAut (n := n) σ hord
+  obtain ⟨ρ, hρ, hρ_adj⟩ :=
+    exists_isTwistedRoot_glMapMulAut (n := n) σ (orderOf_toPermHom_algEquiv σ)
   have hσ' : Set.range (algebraMap k₀ k') = Function.fixedPoints (σ • ·) := by
     simpa only [AlgEquiv.smul_def] using hσ
   let e : GL n k₀ ≃* fixedSubgroup (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom :=
