@@ -69,7 +69,9 @@ and so it is for every gauge transformation with central values
 **Action on tensorial forms.** The pullback `Φ_u^* η` of a tensorial form of type `Ad` is
 tensorial (`TauCeti.PrincipalBundle.IsAdTensorialForm.mpullback_gaugeMap`): `Φ_u` covers the
 identity of `B`, so it maps vertical vectors to vertical vectors, and it commutes with the right
-action. This gives the linear map `TauCeti.PrincipalBundle.gaugePullback u`, again a right action.
+action. This gives the linear map `TauCeti.PrincipalBundle.gaugePullback u`, again a right action,
+and a linear automorphism `TauCeti.PrincipalBundle.gaugePullbackEquiv u` with inverse the pullback
+by `u⁻¹`.
 
 This is the pullback action, a right action. Applied to `u⁻¹`, these formulas describe the left
 action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matrix group is
@@ -114,6 +116,7 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
   fibrewise map.
 * `TauCeti.PrincipalBundle.gaugePullback u`: the pullback of tensorial forms of type `Ad` along
   `Φ_u`, a linear map.
+* `TauCeti.PrincipalBundle.gaugePullbackEquiv u`: the same pullback as a linear automorphism.
 
 ## Main results
 
@@ -757,6 +760,25 @@ theorem gaugePullback_mul (u v : gaugeGroup G P IB IG) :
 @[simp]
 theorem gaugePullback_one : gaugePullback (k := k) (1 : gaugeGroup G P IB IG) = LinearMap.id :=
   LinearMap.ext fun η ↦ Subtype.ext <| (coe_gaugePullback _ η).trans (mpullback_gaugeMap_one _)
+
+/-- The pullback by a gauge transformation `u` as a linear automorphism of the tensorial forms,
+with inverse the pullback by `u⁻¹`. -/
+def gaugePullbackEquiv (u : gaugeGroup G P IB IG) :
+    adTensorialForms G P IB IG k ≃ₗ[ℝ] adTensorialForms G P IB IG k :=
+  .ofLinearMap (gaugePullback u) (gaugePullback u⁻¹)
+    (by rw [← gaugePullback_mul, inv_mul_cancel, gaugePullback_one])
+    (by rw [← gaugePullback_mul, mul_inv_cancel, gaugePullback_one])
+
+@[simp]
+theorem gaugePullbackEquiv_apply (u : gaugeGroup G P IB IG) (η : adTensorialForms G P IB IG k) :
+    gaugePullbackEquiv u η = gaugePullback u η :=
+  (rfl)
+
+@[simp]
+theorem gaugePullbackEquiv_symm_apply (u : gaugeGroup G P IB IG)
+    (η : adTensorialForms G P IB IG k) :
+    (gaugePullbackEquiv u).symm η = gaugePullback u⁻¹ η :=
+  (rfl)
 
 end Connection
 
