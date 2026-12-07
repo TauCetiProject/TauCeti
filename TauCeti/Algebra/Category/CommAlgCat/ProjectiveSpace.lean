@@ -66,20 +66,13 @@ def projSpace (R : Type u) [CommRing R] (ι : Type v) : CommAlgCat.{w} R ⥤ Typ
     (by
       rintro v w ⟨u, h⟩
       refine ⟨Units.map f.hom.toMonoidHom u, funext fun i ↦ ?_⟩
-      -- `(opOp (CommAlgCat R) ⋙ affineSpaceFunctor R ι).obj` is definitionally `ι → _`.
-      let v' : ι → A := v.val
-      let w' : ι → A := w.val
-      let fw' : ι → B := ((unimodular.{u, v, w} R ι).toFunctor.map f w).val
-      have hi : (u : A) * w' i = v' i := congrFun h i
-      have hfw : fw' i = f.hom (w' i) := unimodular_toFunctor_map_apply R f w i
-      have hfv :
-          (((unimodular.{u, v, w} R ι).toFunctor.map f v).val : ι → B) i = f.hom (v' i) :=
-        unimodular_toFunctor_map_apply R f v i
-      calc _ = f.hom (u : A) * fw' i := rfl
-        _ = f.hom (u : A) * f.hom (w' i) := by rw [hfw]
-        _ = f.hom ((u : A) * w' i) := (map_mul f.hom _ _).symm
-        _ = f.hom (v' i) := by rw [hi]
-        _ = _ := hfv.symm)
+      have hsmul {C : Type w} [CommRing C] (c : Cˣ) (g : ι → C) : (c • g) i = (c : C) * g i := by
+        simp [Units.smul_def]
+      have hi := (hsmul u w.val).symm.trans (congrFun h i)
+      refine (hsmul _ _).trans ?_
+      dsimp only
+      rw [unimodular_toFunctor_map_apply, unimodular_toFunctor_map_apply]
+      simpa [← map_mul] using congrArg f.hom hi)
   map_id A := by ext x; induction x using Quotient.inductionOn with | _ v => rfl
   map_comp f g := by ext x; induction x using Quotient.inductionOn with | _ v => rfl
 
@@ -233,6 +226,7 @@ def lineProductMap (R : Type u) [CommRing R] (d : ℕ)
   app A := TypeCat.ofHom fun x ↦
     Quotient.liftOn₂ x.fst x.snd
       (fun v w ↦
+        -- Retype `v.val` and `w.val` along the `rfl` equality `opOp_comp_affineSpaceFunctor_obj`.
         let v' : Fin (d + 1) → A := v.val
         let w' : Fin 2 → A := w.val
         mk (Fin.cons (w' 0 * ∑ i : Fin (d + 1), v' i)
@@ -244,7 +238,8 @@ def lineProductMap (R : Type u) [CommRing R] (d : ℕ)
             ((mem_unimodular_iff R (v := w')).mp w.property)))
       (by
         rintro ⟨v, hv⟩ ⟨w, hw⟩ ⟨v', hv'⟩ ⟨w', hw'⟩ ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩
-        dsimp only [Functor.comp_obj, opOp_obj, FunctorOfPoints.affineSpaceFunctor] at v w v' w'
+        -- Retype `v, w, v', w'` via `opOp_comp_affineSpaceFunctor_obj` so `congrFun` applies.
+        simp only [opOp_comp_affineSpaceFunctor_obj] at v w v' w'
         have hc₁' (i : Fin (d + 1)) : v i = (c₁ : A) * v' i := (congrFun hc₁ i).symm
         have hc₂' (k : Fin 2) : w k = (c₂ : A) * w' k := (congrFun hc₂ k).symm
         refine (mk_eq_mk_iff_exists_units.mpr ⟨c₁ * c₂, funext fun j ↦ ?_⟩).symm
@@ -261,12 +256,32 @@ def lineProductMap (R : Type u) [CommRing R] (d : ℕ)
     ext ⟨x, y⟩
     induction x using inductionOn with | _ v hv =>
     induction y using inductionOn with | _ w hw =>
-    refine Quotient.sound ⟨1, (one_smul _ _).trans (funext fun j ↦ ?_)⟩
+    -- `⊗` on `CommAlgCat R ⥤ Type _` is pointwise `Prod`, with `⊗ₘ` acting componentwise.
+    have h1 : (((projSpace.{w} R (Fin (d + 1))).map f ⊗ₘ (projSpace.{w} R (Fin 2)).map f)
+        (mk v hv, mk w hw)).1 = (projSpace.{w} R (Fin (d + 1))).map f (mk v hv) := rfl
+    have h2 : (((projSpace.{w} R (Fin (d + 1))).map f ⊗ₘ (projSpace.{w} R (Fin 2)).map f)
+        (mk v hv, mk w hw)).2 = (projSpace.{w} R (Fin 2)).map f (mk w hw) := rfl
+    simp only [Functor.Monoidal.tensorObj_obj, Functor.Monoidal.tensorObj_map,
+      TypeCat.Fun.toFun_apply, ConcreteCategory.comp_apply, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
+      h1, h2, map_mk]
+    have hL : Ideal.span (Set.range (Fin.cons ((f.hom ∘ w) 0 * ∑ i : Fin (d + 1), (f.hom ∘ v) i)
+        fun i : Fin (d + 1) ↦ ((f.hom ∘ w) 1 - i * (f.hom ∘ w) 0) * (f.hom ∘ v) i)) = ⊤ :=
+      span_range_cons_mul_eq_top
+        (fun i j hij ↦ by
+          simpa only [map_sub, map_natCast] using (hunit i j hij).map (algebraMap R B))
+        (by rw [Set.range_comp, ← Ideal.map_span, hv, Ideal.map_top])
+        (by rw [Set.range_comp, ← Ideal.map_span, hw, Ideal.map_top])
+    have hR : Ideal.span (Set.range (f.hom ∘ Fin.cons (w 0 * ∑ i : Fin (d + 1), v i)
+        fun i : Fin (d + 1) ↦ (w 1 - i * w 0) * v i)) = ⊤ := by
+      rw [Set.range_comp, ← Ideal.map_span, span_range_cons_mul_eq_top
+        (fun i j hij ↦ by
+          simpa only [map_sub, map_natCast] using (hunit i j hij).map (algebraMap R A))
+        hv hw, Ideal.map_top]
+    refine (mk_eq_mk_iff_exists_units (hv := hL) (hw := hR)).mpr
+      ⟨1, (one_smul _ _).trans (funext fun j ↦ ?_)⟩
     cases j using Fin.cases with
-    | zero =>
-      simp only [unimodular_toFunctor_map_apply, Fin.cons_zero, map_mul, map_sum]
-    | succ i =>
-      simp only [unimodular_toFunctor_map_apply, Fin.cons_succ, map_mul, map_sub, map_natCast]
+    | zero => simp only [Function.comp_apply, Fin.cons_zero, map_mul, map_sum]
+    | succ i => simp only [Function.comp_apply, Fin.cons_succ, map_mul, map_sub, map_natCast]
 
 /-- Evaluation of `lineProductMap` on a pair of points `([v], [w])`. Not a simp lemma: `simp`
 rewrites the domain type `(F ⊗ G).obj A` hidden in the coercion of its left-hand side. -/

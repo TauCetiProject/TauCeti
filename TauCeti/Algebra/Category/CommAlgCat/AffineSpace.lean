@@ -143,6 +143,8 @@ lemma unimodular_preimage_fst_sup_unimodular_preimage_snd_le_preimage_snoc (d : 
       Ideal.span (Set.range (Fin.snoc v a)) = ⊤ := by
     rcases h with hv | ha <;> simp [Fin.range_snoc, Ideal.span_insert, *]
   rintro A ⟨v, x⟩ h
+  -- Retype `v` and `x` as functions via `opOp_comp_affineSpaceFunctor_obj` for `Fin.snoc` and
+  -- `mem_unimodular_iff`.
   simp only [opOp_comp_affineSpaceFunctor_obj] at v x
   simp only [Subfunctor.preimage_obj, Set.mem_preimage]
   refine (mem_unimodular_iff k (v := Fin.snoc v (x 0))).mpr (hsnoc v (x 0) (h.imp ?_ ?_))
