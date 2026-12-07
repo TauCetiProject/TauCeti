@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.KZeroRestrictScalars
-public import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 public import TauCeti.Algebra.MonoidAlgebra.Finite
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Finrank
 
@@ -163,9 +162,9 @@ noncomputable def resProjK0 :
       Module.Finite k[↥S] k[G]) :=
     MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype
   have hproj : (letI := (MonoidAlgebra.mapDomainRingHom k S.subtype).toModule;
-      Module.Projective k[↥S] k[G]) := by
-    let := (MonoidAlgebra.mapDomainRingHom k S.subtype).toModule
-    exact Module.Projective.of_basis (MonoidAlgebra.basisCosets k S.subtype S.subtype_injective)
+      Module.Projective k[↥S] k[G]) :=
+    MonoidAlgebra.mapDomainRingHom_moduleProjective_of_injective S.subtype
+      S.subtype_injective
   exact (ExactK0.fromSplitEquiv.{u} (E := finiteProjectiveModulesExactStructure k[↥S])
       (fun hT ↦ by simpa only [finiteProjectiveModulesExactStructure_eq_split,
         ExactStructure.split_conflation] using hT)).toAddMonoidHom.comp
@@ -176,6 +175,25 @@ noncomputable def resProjK0 :
           ExactStructure.split_conflation] using hT)).symm.toAddMonoidHom)
 
 /-- Restriction of projective modules on `K₀`, evaluated on a generator: it is the class
+of the restriction of scalars of the generator. -/
+@[simp]
+theorem resProjK0_of (P : (finiteProjectiveModules k[G]).FullSubcategory) :
+    resProjK0 k S (ExactK0.of P) =
+      (ExactK0.of
+        (((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesRestrictScalars
+          (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)
+          (MonoidAlgebra.mapDomainRingHom_moduleProjective_of_injective S.subtype
+            S.subtype_injective)).obj P) :
+        ExactK0.{u} (finiteProjectiveModulesExactStructure k[↥S])) := by
+  simp only [resProjK0, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom,
+    Function.comp_apply]
+  rw [ExactK0.fromSplitEquiv_symm_of (fun hT ↦ by
+      simpa only [finiteProjectiveModulesExactStructure_eq_split,
+        ExactStructure.split_conflation] using hT),
+    RingHom.finiteProjectiveModulesK0Restrict_of, ExactK0.fromSplitEquiv_apply,
+    ExactK0.fromSplit_of]
+
+/-- Restriction of projective modules on `K₀`, evaluated on a generator: it is the class
 of any finitely generated projective `k[S]`-module isomorphic to the restricted module. -/
 theorem resProjK0_of_linearEquiv (Ph : (finiteProjectiveModules k[G]).FullSubcategory)
     (Q : (finiteProjectiveModules k[↥S]).FullSubcategory)
@@ -183,13 +201,12 @@ theorem resProjK0_of_linearEquiv (Ph : (finiteProjectiveModules k[G]).FullSubcat
         Ph.obj ≃ₗ[k[↥S]] Q.obj) :
     resProjK0 k S (ExactK0.of Ph) =
       (ExactK0.of Q : ExactK0.{u} (finiteProjectiveModulesExactStructure k[↥S])) := by
-  simp only [resProjK0, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom,
-    Function.comp_apply]
-  rw [ExactK0.fromSplitEquiv_symm_of (fun hT ↦ by
-      simpa only [finiteProjectiveModulesExactStructure_eq_split,
-        ExactStructure.split_conflation] using hT),
-    RingHom.finiteProjectiveModulesK0Restrict_of_linearEquiv _ _ _ _ _ e,
-    ExactK0.fromSplitEquiv_apply, ExactK0.fromSplit_of]
+  rw [resProjK0_of]
+  exact ExactK0.of_congr (ObjectProperty.isoMk _
+    (((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesRestrictScalarsCompιIso
+      (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)
+      (MonoidAlgebra.mapDomainRingHom_moduleProjective_of_injective S.subtype
+        S.subtype_injective)).app Ph ≪≫ e.toModuleIso))
 
 end Projective
 

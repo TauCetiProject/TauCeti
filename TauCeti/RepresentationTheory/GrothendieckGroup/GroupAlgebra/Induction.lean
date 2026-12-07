@@ -121,6 +121,18 @@ noncomputable def projIndK0 :
 
 omit [Finite G] in
 /-- Induction of projective modules on `K₀`, evaluated on a generator: it is the class of
+the extension of scalars of the generator. -/
+@[simp]
+theorem projIndK0_of (P : (finiteProjectiveModules k[↥S]).FullSubcategory) :
+    projIndK0 k S (ExactK0.of P) =
+      (ExactK0.of
+        ((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesExtendScalars.obj
+          P) :
+        ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) :=
+  (MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesK0Extend_of P
+
+omit [Finite G] in
+/-- Induction of projective modules on `K₀`, evaluated on a generator: it is the class of
 any finitely generated projective `k[G]`-module isomorphic to the extension of scalars
 of the generator. -/
 theorem projIndK0_of_linearEquiv (Q : (finiteProjectiveModules k[↥S]).FullSubcategory)
@@ -129,8 +141,11 @@ theorem projIndK0_of_linearEquiv (Q : (finiteProjectiveModules k[↥S]).FullSubc
       ≃ₗ[k[G]] Q'.obj) :
     projIndK0 k S (ExactK0.of Q) =
       (ExactK0.of Q' : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) := by
-  rw [projIndK0]
-  exact RingHom.finiteProjectiveModulesK0Extend_of_linearEquiv _ _ _ θ
+  rw [projIndK0_of]
+  exact ExactK0.of_congr (ObjectProperty.isoMk _
+    (eqToIso
+      ((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesExtendScalars_obj_obj
+        Q) ≪≫ θ.toModuleIso))
 
 /-- **Induction of the class of a representation.** If `σ` is a representation of `G`
 equivalent to the representation induced from a representation `ρ` of `S`, then induction sends
