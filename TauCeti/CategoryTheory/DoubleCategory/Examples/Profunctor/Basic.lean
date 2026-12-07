@@ -142,11 +142,13 @@ theorem homMk_inj {C D : ProfDbl.{u}} {F G : C ⥤ D} : homMk F = homMk G ↔ F 
   ⟨congrArg toFunctor, fun h => congrArg homMk h⟩
 
 /-- The underlying-category functor `ProfDbl.{u} ⥤ Cat.{u, u}` on tight categories. -/
+-- Exposed so dependent map signatures compute their source and target categories.
 @[expose]
 def toCatFunctor : ProfDbl.{u} ⥤ Cat.{u, u} :=
   inducedFunctor ProfDbl.toCat
 
 /-- The inclusion functor `Cat.{u, u} ⥤ ProfDbl.{u}` on tight categories. -/
+-- Exposed so dependent map signatures compute their source and target categories.
 @[expose]
 def ofCatFunctor : Cat.{u, u} ⥤ ProfDbl.{u} where
   obj C := ofCat C
@@ -508,41 +510,38 @@ section ProfCatComparison
 
 open Profunctor
 
-/-- Underlying `PrelaxFunctor` of `toProfCat`. -/
-@[expose]
-def toProfCatPrelax : PrelaxFunctor (LooseBicat ProfDbl.{u}) ProfCat.{u, u} where
-  obj C := ProfCat.of C.obj
-  map {C D} P := (P : Profunctor.{u} C.obj D.obj)
-  map₂ {C D} {P Q} α :=
-    natTransOfGlobular (P := (P : Profunctor.{u} C.obj D.obj))
-      (Q := (Q : Profunctor.{u} C.obj D.obj)) α
-  map₂_id {a b} P := by
-    dsimp only [CategoryStruct.id, Bicategory.homCategory, LooseHom.category]
-    rw [Globular.id_def]
-    exact natTransOfGlobular_id P
-  map₂_comp {a b} {P Q R} α β := by
-    dsimp only [CategoryStruct.comp, Bicategory.homCategory, LooseHom.category]
-    rw [Globular.comp_def]
-    exact natTransOfGlobular_vcomp α β
-
 -- In both strict comparisons below, `mk'` inserts `eqToHom` for preservation of identities
 -- and composition. These equalities are reflexive after identifying `LooseBicat` homs with
 -- `LooseHom` and the underlying profunctors; `erw` makes those identifications at default
 -- transparency before removing the transports and applying the globular coherence API.
+-- Their bodies are exposed so dependent map and map₂ signatures compute their endpoints.
 /-- The strict pseudofunctor from `LooseBicat ProfDbl.{u}` to Mathlib's `ProfCat.{u, u}`,
 identifying objects via `ProfDbl.toCat` and globular cells with natural transformations of
 profunctors. -/
 @[expose]
 def toProfCat : StrictPseudofunctor (LooseBicat ProfDbl.{u}) ProfCat.{u, u} :=
   StrictPseudofunctor.mk'
-    { toPrelaxFunctor := toProfCatPrelax.{u}
+    { toPrelaxFunctor :=
+        { obj C := ProfCat.of C.obj
+          map {C D} P := (P : Profunctor.{u} C.obj D.obj)
+          map₂ {C D} {P Q} α :=
+            natTransOfGlobular (P := (P : Profunctor.{u} C.obj D.obj))
+              (Q := (Q : Profunctor.{u} C.obj D.obj)) α
+          map₂_id {a b} P := by
+            dsimp only [CategoryStruct.id, Bicategory.homCategory, LooseHom.category]
+            rw [Globular.id_def]
+            exact natTransOfGlobular_id P
+          map₂_comp {a b} {P Q R} α β := by
+            dsimp only [CategoryStruct.comp, Bicategory.homCategory, LooseHom.category]
+            rw [Globular.comp_def]
+            exact natTransOfGlobular_vcomp α β }
       map_id := fun _ => rfl
       map_comp := fun _ _ => rfl
       map₂_whisker_left := fun {a b c} P {Q Q'} α => by
         have h := natTransOfGlobular_hcomp_cellId_globularOfNatTrans
           (P : Profunctor.{u} _ _) (natTransOfGlobular α)
         rw [globularOfNatTrans_natTransOfGlobular] at h
-        dsimp only [toProfCatPrelax, ProfCat.bicategory_whiskerLeft]
+        dsimp only [ProfCat.bicategory_whiskerLeft]
         erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
         rw [LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def]
         exact h
@@ -550,69 +549,65 @@ def toProfCat : StrictPseudofunctor (LooseBicat ProfDbl.{u}) ProfCat.{u, u} :=
         have h := natTransOfGlobular_hcomp_globularOfNatTrans_cellId
           (natTransOfGlobular α) (R : Profunctor.{u} _ _)
         rw [globularOfNatTrans_natTransOfGlobular] at h
-        dsimp only [toProfCatPrelax, ProfCat.bicategory_whiskerRight]
+        dsimp only [ProfCat.bicategory_whiskerRight]
         erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
         rw [LooseBicat.whiskerRight_def, Globular.whiskerRight_def]
         exact h
       map₂_left_unitor := fun {a b} P => by
-        dsimp only [toProfCatPrelax, ProfCat.bicategory_leftUnitor]
+        dsimp only [ProfCat.bicategory_leftUnitor]
         erw [eqToHom_refl, Category.id_comp, LooseBicat.leftUnitor_hom]
         exact natTransOfGlobular_globularOfNatTrans
           (P : Profunctor.{u} a.obj b.obj).leftUnitor.hom
       map₂_right_unitor := fun {a b} P => by
-        dsimp only [toProfCatPrelax, ProfCat.bicategory_rightUnitor]
+        dsimp only [ProfCat.bicategory_rightUnitor]
         erw [eqToHom_refl, Category.id_comp, LooseBicat.rightUnitor_hom]
         exact natTransOfGlobular_globularOfNatTrans
           (P : Profunctor.{u} a.obj b.obj).rightUnitor.hom
       map₂_associator := fun {a b c d} P Q R => by
-        dsimp only [toProfCatPrelax, ProfCat.bicategory_associator]
+        dsimp only [ProfCat.bicategory_associator]
         erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id,
           LooseBicat.associator_hom]
         exact natTransOfGlobular_globularOfNatTrans
           ((P : Profunctor.{u} a.obj b.obj).associator Q R).hom }
 
-/-- Underlying `PrelaxFunctor` of `ofProfCat`. -/
-@[expose]
-def ofProfCatPrelax : PrelaxFunctor ProfCat.{u, u} (LooseBicat ProfDbl.{u}) where
-  obj C := ⟨of C⟩
-  map {C D} P := (P : Profunctor.{u} (of C) (of D))
-  map₂ {C D} {P Q} φ := @globularOfNatTrans (of C) (of D) P Q φ
-  map₂_id {a b} P := by
-    dsimp only [CategoryStruct.id, Bicategory.homCategory, LooseHom.category]
-    rw [Globular.id_def]
-    exact globularOfNatTrans_id (C := of a) (D := of b) P
-  map₂_comp {a b} {P Q R} φ ψ := by
-    dsimp only [CategoryStruct.comp, Bicategory.homCategory, LooseHom.category]
-    rw [Globular.comp_def]
-    exact (globularOfNatTrans_comp (C := of a) (D := of b) φ ψ).symm
-
 /-- The strict pseudofunctor from Mathlib's `ProfCat.{u, u}` to `LooseBicat ProfDbl.{u}`. -/
 @[expose]
 def ofProfCat : StrictPseudofunctor ProfCat.{u, u} (LooseBicat ProfDbl.{u}) :=
   StrictPseudofunctor.mk'
-    { toPrelaxFunctor := ofProfCatPrelax.{u}
+    { toPrelaxFunctor :=
+        { obj C := ⟨of C⟩
+          map {C D} P := (P : Profunctor.{u} (of C) (of D))
+          map₂ {C D} {P Q} φ := @globularOfNatTrans (of C) (of D) P Q φ
+          map₂_id {a b} P := by
+            dsimp only [CategoryStruct.id, Bicategory.homCategory, LooseHom.category]
+            rw [Globular.id_def]
+            exact globularOfNatTrans_id (C := of a) (D := of b) P
+          map₂_comp {a b} {P Q R} φ ψ := by
+            dsimp only [CategoryStruct.comp, Bicategory.homCategory, LooseHom.category]
+            rw [Globular.comp_def]
+            exact (globularOfNatTrans_comp (C := of a) (D := of b) φ ψ).symm }
       map_id := fun _ => rfl
       map_comp := fun _ _ => rfl
       map₂_whisker_left := fun {a b c} P {Q Q'} α => by
-        dsimp only [ofProfCatPrelax, ProfCat.bicategory_whiskerLeft]
+        dsimp only [ProfCat.bicategory_whiskerLeft]
         erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
         rw [LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def]
         exact (hcomp_cellId_globularOfNatTrans (C := of a) (D := of b) (E := of c) P α).symm
       map₂_whisker_right := fun {a b c} {P P'} α R => by
-        dsimp only [ofProfCatPrelax, ProfCat.bicategory_whiskerRight]
+        dsimp only [ProfCat.bicategory_whiskerRight]
         erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
         rw [LooseBicat.whiskerRight_def, Globular.whiskerRight_def]
         exact (hcomp_globularOfNatTrans_cellId (C := of a) (D := of b) (E := of c) α R).symm
       map₂_left_unitor := fun {a b} P => by
-        dsimp only [ofProfCatPrelax, ProfCat.bicategory_leftUnitor]
+        dsimp only [ProfCat.bicategory_leftUnitor]
         erw [eqToHom_refl, Category.id_comp, LooseBicat.leftUnitor_hom]
         rfl
       map₂_right_unitor := fun {a b} P => by
-        dsimp only [ofProfCatPrelax, ProfCat.bicategory_rightUnitor]
+        dsimp only [ProfCat.bicategory_rightUnitor]
         erw [eqToHom_refl, Category.id_comp, LooseBicat.rightUnitor_hom]
         rfl
       map₂_associator := fun {a b c d} P Q R => by
-        dsimp only [ofProfCatPrelax, ProfCat.bicategory_associator]
+        dsimp only [ProfCat.bicategory_associator]
         erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id,
           LooseBicat.associator_hom]
         rfl }
@@ -745,13 +740,7 @@ noncomputable def singleObjIdEndMulEquiv (M : Type u) [Monoid M] :
     End (C := LooseHom (of (ULift.{u} (SingleObj M))) (of (ULift.{u} (SingleObj M))))
         (looseId (of (ULift.{u} (SingleObj M)))) ≃* Submonoid.center M :=
   MulEquiv.trans
-    { toFun := fun α => ⟨natTransOfGlobular α.asHom⟩
-      invFun := fun φ => ⟨globularOfNatTrans φ.asHom⟩
-      left_inv := fun α => End.ext (globularOfNatTrans_natTransOfGlobular α.asHom)
-      right_inv := fun φ => End.ext (natTransOfGlobular_globularOfNatTrans φ.asHom)
-      map_mul' := fun α β => End.ext <| by
-        simp only [End.mul_asHom]
-        simp [LooseHom.comp_def] }
+    ((looseHomIsoCat _ _).toEquivalence.fullyFaithfulFunctor.mulEquivEnd (looseId _))
     ((TauCeti.CategoryTheory.Profunctor.idEndMulEquiv (ULift.{u} (SingleObj M))).trans
       ((CatCenter.uliftMulEquiv (SingleObj M)).trans (CatCenter.singleObjMulEquiv M)))
 
@@ -762,7 +751,11 @@ lemma singleObjIdEndMulEquiv_apply_coe {M : Type u} [Monoid M]
     (singleObjIdEndMulEquiv M α : M) =
       (α.asHom.app (ULift.up (SingleObj.star M))).app
         (Opposite.op (ULift.up (SingleObj.star M))) (𝟙 (ULift.up (SingleObj.star M))) := by
-  dsimp only [singleObjIdEndMulEquiv, MulEquiv.trans_apply]
+  -- The fully faithful functor maps globular cells to their natural transformations.
+  change (CatCenter.singleObjMulEquiv M
+    (CatCenter.uliftMulEquiv (SingleObj M)
+      (TauCeti.CategoryTheory.Profunctor.idEndMulEquiv (ULift.{u} (SingleObj M))
+        ⟨natTransOfGlobular α.asHom⟩)) : M) = _
   simp only [CatCenter.singleObjMulEquiv_apply_coe, CatCenter.uliftMulEquiv_apply_app]
   -- The endomorphism transport identifies the loose identity with the identity profunctor.
   erw [TauCeti.CategoryTheory.Profunctor.idEndMulEquiv_apply_app,
@@ -773,7 +766,24 @@ lemma singleObjIdEndMulEquiv_symm_apply_asHom_app_app_apply {M : Type u} [Monoid
     (z : Submonoid.center M) (X : ULift.{u} (SingleObj M))
     (Y : (ULift.{u} (SingleObj M))ᵒᵖ) (f : Y.unop ⟶ X) :
     ((((singleObjIdEndMulEquiv M).symm z).asHom.app X).app Y f) = (z : M) * f := by
-  dsimp only [singleObjIdEndMulEquiv, MulEquiv.symm_trans_apply]
+  let φ := (TauCeti.CategoryTheory.Profunctor.idEndMulEquiv (ULift.{u} (SingleObj M))).symm
+    ((CatCenter.uliftMulEquiv (SingleObj M)).symm ((CatCenter.singleObjMulEquiv M).symm z))
+  have h : (singleObjIdEndMulEquiv M).symm z = ⟨globularOfNatTrans φ.asHom⟩ := by
+    apply (singleObjIdEndMulEquiv M).injective
+    rw [MulEquiv.apply_symm_apply]
+    -- The forward transport is the globular-to-natural-transformation map.
+    change z = CatCenter.singleObjMulEquiv M
+      (CatCenter.uliftMulEquiv (SingleObj M)
+        (TauCeti.CategoryTheory.Profunctor.idEndMulEquiv (ULift.{u} (SingleObj M))
+          ⟨natTransOfGlobular (C := of (ULift.{u} (SingleObj M)))
+            (D := of (ULift.{u} (SingleObj M))) (globularOfNatTrans φ.asHom)⟩))
+    rw [natTransOfGlobular_globularOfNatTrans]
+    -- Eta reduction of the endomorphism wrapper identifies the reconstructed endomorphism.
+    change z = CatCenter.singleObjMulEquiv M
+      (CatCenter.uliftMulEquiv (SingleObj M)
+        (TauCeti.CategoryTheory.Profunctor.idEndMulEquiv (ULift.{u} (SingleObj M)) φ))
+    simp [φ]
+  rw [h]
   -- Evaluate after identifying the loose identity and its identity frames with Profunctor.id.
   erw [globularOfNatTrans_app_app_apply,
     TauCeti.CategoryTheory.Profunctor.idEndMulEquiv_symm_apply_asHom_app_app_apply,
