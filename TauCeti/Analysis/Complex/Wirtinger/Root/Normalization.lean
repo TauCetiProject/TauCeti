@@ -109,11 +109,6 @@ namespace TauCeti
 
 variable {m : ℕ} {b : ℕ → ℂ → ℂ} {x : ℂ} {r : ℝ} {R : ℂ → Multiset ℂ}
 
-/-- Distinct branch values stay distinct when labelled with their multiplicities. -/
-private theorem injective_labelled {d : ℕ} {u : Fin d → ℂ} (l : Fin d → ℕ)
-    (hu : Function.Injective u) : Function.Injective fun i ↦ (u i, l i) :=
-  fun _ _ h ↦ hu (congrArg Prod.fst h)
-
 /-- The coefficients of `∏_{w ∈ R(y)} (X - w)` are `±b_j(y)` or `±1`, hence continuous where the
 `b_j` are. -/
 private theorem continuousOn_coeff_prod_X_sub_C
@@ -406,7 +401,7 @@ private theorem exists_perm_root_branches (hr : 0 < r)
   have hc := Complex.isPrimitiveRoot_exp n hn
   obtain ⟨σ, hσ⟩ := exists_perm_pow_apply_eq_of_map_eq_pow (u := fun i ζ ↦ (u i ζ, l i)) hρ
     hc.pow_eq_one hn (fun i ↦ (huc i).prodMk continuousOn_const)
-    (fun ζ hζ hζ0 ↦ injective_labelled l (hinj ζ hζ hζ0)) hg
+    (fun ζ hζ hζ0 ↦ (hinj ζ hζ hζ0).of_comp (f := Prod.fst)) hg
   exact ⟨ρ, hρ, hρ1, min_le_right _ _, _, hc, u, l, σ, g, hl, huc, hroots, hinj, hg, hσ⟩
 
 open scoped Classical in
@@ -427,7 +422,7 @@ private theorem eq_sum_nsmul_map_nthRoots_descendPow [∀ i, NeZero (n / Functio
         (descendPow (n / Function.minimalPeriod σ q.out) (u q.out)) := by
   classical
   obtain ⟨-, -, hcov, -⟩ := eq_sum_map_nthRoots_descendPow (u := fun i ζ ↦ (u i ζ, l i)) hρ hρ1
-    hc hn hσ' (fun ζ hζ hζ0 ↦ injective_labelled l (hinj ζ hζ hζ0)) hg hδ hδρ
+    hc hn hσ' (fun ζ hζ hζ0 ↦ (hinj ζ hζ hζ0).of_comp (f := Prod.fst)) hg hδ hδρ
   have hdesc (q : Fin d) : descendPow (n / Function.minimalPeriod σ q) (fun ζ ↦ (u q ζ, l q)) =
       fun t ↦ (descendPow (n / Function.minimalPeriod σ q) (u q) t, l q) := by
     funext t
