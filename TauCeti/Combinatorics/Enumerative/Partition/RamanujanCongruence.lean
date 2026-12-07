@@ -103,7 +103,7 @@ theorem five_dvd_card_partition_five_mul_add_four (n : ℕ) :
 /-- **Ramanujan's congruence modulo `7`**: `p(7n + 5) ≡ 0 (mod 7)`. -/
 theorem seven_dvd_card_partition_seven_mul_add_five (n : ℕ) :
     7 ∣ Fintype.card (7 * n + 5).Partition := by
-  have : Fact (Nat.Prime 7) := ⟨by decide⟩
+  have : Fact (Nat.Prime 7) := ⟨Nat.prime_seven⟩
   refine dvd_card_partition_mul_add_of_cartier_eq_zero (by norm_num) ?_ n
   -- `E⁶ = J²`; every product of two terms of `J` at an exponent `7 n + 5` has coefficient zero in
   -- `ZMod 7`, because the weight `2 a + 1` of its first factor vanishes there.

@@ -137,9 +137,6 @@ private instance : DiscreteTopology ℤ[ε] := ⟨rfl⟩
 /-- Reduction modulo `ε`. -/
 private abbrev π : ℤ[ε] →+* ℤ := (TrivSqZeroExt.fstHom ℤ ℤ ℤ).toRingHom
 
-/-- Reduction modulo `ε` is the scalar part. -/
-private theorem π_apply (x : ℤ[ε]) : π x = x.fst := rfl
-
 /-- The unit `-1 + ε` of `ℤ[ε]`; the triple product is used at its inverse `-1 - ε`. -/
 private def unit : ℤ[ε]ˣ := -dualNumberUnit (-1 : ℤ)
 
@@ -172,11 +169,6 @@ private theorem val_unit_inv_pow_add_val_unit_pow (m : ℕ) :
   · simp [pow_succ, h₂]
     ring
 
-/-- `∏_{n ≥ 0} (1 + c X^{n+1})` is the q-Pochhammer tail at `-c`. -/
-private theorem hasProd_one_add_C_mul_X_pow_succ (c : ℤ[ε]) :
-    HasProd (fun n ↦ (1 + C c * X ^ (n + 1) : ℤ[ε]⟦X⟧)) (formalQPochhammerTail (-c)) := by
-  simpa [sub_eq_add_neg] using hasProd_formalQPochhammerTail (-c)
-
 /-- The product side of the triple product at `a = unit⁻¹` is `ε` times a product of three
 q-Pochhammer products. -/
 private theorem eq_of_hasProd {G : ℤ[ε]⟦X⟧}
@@ -186,14 +178,17 @@ private theorem eq_of_hasProd {G : ℤ[ε]⟦X⟧}
       formalQPochhammerTail (-(unit : ℤ[ε]))) := by
   rw [inv_inv] at hprod
   -- The last product includes its factor `n = 0`, which is `1 + unit = ε`.
-  have hlast : HasProd (fun n ↦ (1 + C (unit : ℤ[ε]) * X ^ n : ℤ[ε]⟦X⟧))
-      (C ε * formalQPochhammerTail (-(unit : ℤ[ε]))) := by
-    have h := hasProd_formalQPochhammer (-(unit : ℤ[ε]))
-    rw [formalQPochhammer_eq_one_sub_C_mul_formalQPochhammerTail, map_neg, sub_neg_eq_add,
-      ← map_one C, ← map_add, one_add_val_unit] at h
-    simpa [sub_eq_add_neg] using h
-  rw [hprod.unique (((WithPiTopology.hasProd_one_sub_X_pow ℤ[ε]).mul
-    (hasProd_one_add_C_mul_X_pow_succ _)).mul hlast)]
+  have hlast := hasProd_formalQPochhammer (-(unit : ℤ[ε]))
+  rw [formalQPochhammer_eq_one_sub_C_mul_formalQPochhammerTail, map_neg, sub_neg_eq_add,
+    ← map_one C, ← map_add, one_add_val_unit] at hlast
+  have h : HasProd (fun n ↦ (1 - X ^ (n + 1)) * (1 + C ((unit⁻¹ : ℤ[ε]ˣ) : ℤ[ε]) * X ^ (n + 1)) *
+      (1 + C (unit : ℤ[ε]) * X ^ n)) (pentagonalSeries ℤ[ε] *
+      formalQPochhammerTail (-((unit⁻¹ : ℤ[ε]ˣ) : ℤ[ε])) *
+      (C ε * formalQPochhammerTail (-(unit : ℤ[ε])))) := by
+    simpa only [map_one, map_neg, neg_mul, sub_neg_eq_add] using
+      ((WithPiTopology.hasProd_one_sub_X_pow ℤ[ε]).mul
+        (hasProd_formalQPochhammerTail (-((unit⁻¹ : ℤ[ε]ˣ) : ℤ[ε])))).mul hlast
+  rw [hprod.unique h]
   ring
 
 /-- The sum terms `k = m` and `k = -1 - m` of the triple product at `a = unit⁻¹` pair to `ε` times
@@ -228,7 +223,8 @@ private theorem eq_of_hasSum {G : ℤ[ε]⟦X⟧}
 /-- The `ε`-components of the coefficients of `ε Y` are the coefficients of `Y` modulo `ε`. -/
 private theorem snd_coeff_C_eps_mul (Y : ℤ[ε]⟦X⟧) (n : ℕ) :
     (coeff n (C ε * Y)).snd = coeff n (Y.map π) := by
-  rw [coeff_C_mul, DualNumber.snd_eps_mul, coeff_map, π_apply]
+  rw [coeff_C_mul, DualNumber.snd_eps_mul, coeff_map]
+  simp only [π, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, TrivSqZeroExt.fstHom_apply]
 
 /-- **Jacobi's identity** in `ℤ⟦X⟧`. -/
 private theorem pentagonalSeries_pow_three_int : pentagonalSeries ℤ ^ 3 = jacobiCubeSeries ℤ := by
