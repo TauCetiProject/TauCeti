@@ -12,10 +12,11 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Green
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Inverse
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.IntegralRepresentation
-public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Order
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
@@ -119,8 +120,9 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
   and preserves its domain.
 * `LinearPMap.Intertwines.comp_negPow` and `LinearPMap.Intertwines.posPow`: a bounded operator
   `X : H → K` intertwining two strictly positive operators, `X A ⊆ B X`, intertwines their powers,
-  `X A^{-s} = B^{-s} X` and `X A^s ⊆ B^s X`. For `0 < σ < 1` this follows from the resolvent
-  integrals, through which `X` passes, and the other exponents follow from the semigroup law.
+  `X A^{-s} = B^{-s} X` and `X A^s ⊆ B^s X`. The negative powers are the same continuous
+  function of the two Green operators, which `X` intertwines, so this follows from
+  `ContinuousLinearMap.comp_cfc_eq_cfc_comp`.
 
 ## References
 
@@ -941,8 +943,6 @@ end Commute
 
 section Intertwines
 
-open MeasureTheory Set
-
 variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
   {hA h} {B : K →ₗ.[ℂ] K} {hB : IsSelfAdjoint B} {h' : B.HasCompactResolvent} {X : H →L[ℂ] K}
 
@@ -962,33 +962,6 @@ variable (hposA : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) (hke
   (hposB : ∀ u : B.domain, 0 ≤ RCLike.re ⟪B u, (u : K)⟫_ℂ) (hkerB : B.ker = ⊥)
 include hposA hkerA hposB hkerB
 
-/-- An intertwiner of two strictly positive operators intertwines their powers of exponent
-`0 < σ < 1`, which are Balakrishnan integrals of the resolvents. -/
-private theorem Intertwines.comp_negPow_of_lt_one (hX : A.Intertwines B X) {σ : ℝ≥0}
-    (hσ : 0 < σ) (hσ1 : σ < 1) : X ∘L A.negPow hA h σ = B.negPow hB h' σ ∘L X := by
-  have hσ' : (0 : ℝ) < σ := NNReal.coe_pos.2 hσ
-  have hσ1' : (σ : ℝ) < 1 := NNReal.coe_lt_one.2 hσ1
-  -- Move `X` inside the two integrals.
-  have hXA : X ∘L (∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • -A.resolvent (-(t : ℂ))) =
-      ∫ t in Ioi (0 : ℝ), X ∘L (t ^ (-(σ : ℝ)) • -A.resolvent (-(t : ℂ))) :=
-    ((ContinuousLinearMap.compL ℂ H H K X).integral_comp_comm
-      (integrableOn_rpow_neg_smul_neg_resolvent hA h hposA hkerA hσ' hσ1')).symm
-  have hXB : (∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • -B.resolvent (-(t : ℂ))) ∘L X =
-      ∫ t in Ioi (0 : ℝ), (t ^ (-(σ : ℝ)) • -B.resolvent (-(t : ℂ))) ∘L X :=
-    (((ContinuousLinearMap.compL ℂ H K K).flip X).integral_comp_comm
-      (integrableOn_rpow_neg_smul_neg_resolvent hB h' hposB hkerB hσ' hσ1')).symm
-  rw [negPow_eq_integral_resolvent hposA hkerA hσ hσ1,
-    negPow_eq_integral_resolvent hposB hkerB hσ hσ1, ContinuousLinearMap.comp_smul,
-    ContinuousLinearMap.smul_comp, hXA, hXB]
-  congr 1
-  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-  -- `X` intertwines the resolvents `(A + t)⁻¹ = -LinearPMap.resolvent A (-t)`.
-  have hR := (intertwines_iff_comp_resolvent_eq
-    (neg_ofReal_mem_resolventSet hA h hposA hkerA ht.le)
-    (neg_ofReal_mem_resolventSet hB h' hposB hkerB ht.le)).1 hX
-  rw [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_neg,
-    ContinuousLinearMap.neg_comp, hR]
-
 /-- **Intertwiners of the spectral powers.** If a bounded operator `X : H → K` intertwines two
 strictly positive self-adjoint operators `A` and `B` with compact resolvent, `X A ⊆ B X`, then it
 intertwines their negative powers: `X A^{-s} = B^{-s} X` for every real `s ≥ 0`. For a unitary `X`
@@ -996,34 +969,16 @@ this says that unitarily equivalent operators have unitarily equivalent powers; 
 invertible, and `H` and `K` may differ. -/
 theorem Intertwines.comp_negPow (hX : A.Intertwines B X) (s : ℝ≥0) :
     X ∘L A.negPow hA h s = B.negPow hB h' s ∘L X := by
-  -- The exponents for which the identity holds are closed under addition, by the semigroup law.
-  have hadd {s t : ℝ≥0} (hs : X ∘L A.negPow hA h s = B.negPow hB h' s ∘L X)
-      (ht : X ∘L A.negPow hA h t = B.negPow hB h' t ∘L X) :
-      X ∘L A.negPow hA h (s + t) = B.negPow hB h' (s + t) ∘L X := by
-    rw [negPow_add hposA, negPow_add hposB, ContinuousLinearMap.mul_def,
-      ContinuousLinearMap.mul_def, ← ContinuousLinearMap.comp_assoc, hs,
-      ContinuousLinearMap.comp_assoc, ht, ContinuousLinearMap.comp_assoc]
-  -- They contain `0`, `1` (the Green operators) and every `0 < σ < 1`.
-  have h0 : X ∘L A.negPow hA h 0 = B.negPow hB h' 0 ∘L X := by
-    rw [negPow_zero hposA, negPow_zero hposB, ContinuousLinearMap.one_def,
-      ContinuousLinearMap.one_def, ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
-  have hnat (k : ℕ) : X ∘L A.negPow hA h k = B.negPow hB h' k ∘L X := by
-    induction k with
-    | zero => simpa using h0
-    | succ k ih =>
-      rw [Nat.cast_succ]
-      refine hadd ih ?_
-      rw [negPow_one hposA, negPow_one hposB]
-      exact hX.comp_greenOperator hkerA hkerB
-  -- Write `s = k + θ` with `k = ⌊s⌋` and `0 ≤ θ < 1`.
-  have hk : (⌊s⌋₊ : ℝ≥0) ≤ s := Nat.floor_le (by positivity)
-  have hθ1 : s - ⌊s⌋₊ < 1 := (tsub_lt_iff_left hk).2 (Nat.lt_floor_add_one s)
-  rw [← add_tsub_cancel_of_le hk]
-  refine hadd (hnat _) ?_
-  rcases eq_zero_or_pos (s - ⌊s⌋₊) with hθ | hθ
-  · rw [hθ]
-    exact h0
-  · exact hX.comp_negPow_of_lt_one hposA hkerA hposB hkerB hθ hθ1
+  -- `A^{-s}` and `B^{-s}` are the same continuous function of the self-adjoint Green operators,
+  -- which `X` intertwines.
+  have hGA := greenOperator_nonneg hA h hposA
+  have hGB := greenOperator_nonneg hB h' hposB
+  have hXG : X ∘L A.greenOperator hA h = B.greenOperator hB h' ∘L X :=
+    hX.comp_greenOperator hkerA hkerB
+  rw [negPow_def, negPow_def, CFC.rpow_eq_cfc_real hGA, CFC.rpow_eq_cfc_real hGB,
+    cfc_real_eq_complex _ hGA.isSelfAdjoint, cfc_real_eq_complex _ hGB.isSelfAdjoint]
+  exact X.comp_cfc_eq_cfc_comp hXG
+    (by rwa [hGA.isSelfAdjoint.star_eq, hGB.isSelfAdjoint.star_eq]) _
 
 /-- **Intertwiners of the positive powers.** If a bounded operator `X : H → K` intertwines two
 strictly positive self-adjoint operators `A` and `B` with compact resolvent, `X A ⊆ B X`, then it
