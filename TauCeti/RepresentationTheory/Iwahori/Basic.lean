@@ -24,6 +24,10 @@ Let `K` be a field with valuation subring `A`, `m` a finite linear order, and
   and a permutation `σ : Equiv.Perm m`, `ρ (permutationGL σ⁻¹) x` is fixed by any transvection
   `x_{ab}(r)` whose parameter satisfies `A.valuation r < 1`, or `A.valuation r ≤ 1` and
   `σ a < σ b`.
+* `Representation.transvectionUnit_apply_permutationGL_mul_swap_inv_eq`: if in addition
+  `permutationGL (swap (σ i) (σ j))` scales `x`, then `ρ (permutationGL (σ * swap i j)⁻¹) x` is
+  fixed by any transvection `x_{ab}(r)` with `A.valuation r < 1`, or with `A.valuation r ≤ 1` and
+  `σ a < σ b` or `(σ * swap i j) a < (σ * swap i j) b`.
 * `Representation.apply_diagGL_mulSingle_neg_inv_mul_mulSingle_eq_of_sub_lt_one`:
   `ρ (diag(-u⁻¹, u)) v` on `V^{I₁}` depends only on the residue class of `u ∈ Aˣ`.
 * `Representation.apply_permutationGL_addRight_inv_mul_diagGL_mem_invariants` and
@@ -34,9 +38,10 @@ Let `K` be a field with valuation subring `A`, `m` a finite linear order, and
 
 * W. Casselman, *Introduction to the theory of admissible representations of `p`-adic reductive
   groups* (unpublished notes, 1995).
-* Adapted from `src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` in grh-lean
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
-  `New.transvectionGL_apply_permGL_inv`.
+* Adapted from `src/Lib/LocalGL/Iwahori/QuadraticRelation.lean`
+  (`New.transvectionGL_apply_permGL_inv`) and `src/Lib/LocalGL/Iwahori/SortedExponents.lean`
+  (`New.transvectionGL_apply_permGL_swap_inv_eq`) in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
 
 public section
@@ -62,6 +67,27 @@ theorem transvectionUnit_apply_permutationGL_inv_eq (ρ : Representation R (GL m
   have hfix : ρ (TauCeti.transvectionUnit (σ.injective.ne hab) r) x = x := hx ⟨_, hmem⟩
   rw [← mul_apply_eq_comp, ← map_mul, TauCeti.transvectionUnit_mul_permutationGL_inv, map_mul,
     mul_apply_eq_comp, hfix]
+
+/-- If `x ∈ V^{I₁}` and `permutationGL (swap (σ i) (σ j))` scales `x` by `c`, then
+`ρ (permutationGL (σ * swap i j)⁻¹) x` is fixed by every transvection `x_{ab}(r)` (`r ∈ K`) with
+`A.valuation r < 1`, or with `A.valuation r ≤ 1` and `σ a < σ b` or
+`(σ * swap i j) a < (σ * swap i j) b`. -/
+theorem transvectionUnit_apply_permutationGL_mul_swap_inv_eq (ρ : Representation R (GL m K) V)
+    {A : ValuationSubring K} {x : V} (hx : x ∈ invariants (ρ.comp
+      ((TauCeti.iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))).subtype))
+    {i j a b : m} (hab : a ≠ b) {σ : Equiv.Perm m} {c : R}
+    (hc : ρ (TauCeti.permutationGL (Equiv.swap (σ i) (σ j))) x = c • x) {r : K}
+    (hr : A.valuation r < 1 ∨
+      (A.valuation r ≤ 1 ∧ (σ a < σ b ∨ (σ * Equiv.swap i j) a < (σ * Equiv.swap i j) b))) :
+    ρ (TauCeti.transvectionUnit hab r) (ρ (TauCeti.permutationGL (σ * Equiv.swap i j)⁻¹) x) =
+      ρ (TauCeti.permutationGL (σ * Equiv.swap i j)⁻¹) x := by
+  rcases hr with hlt | ⟨hle, h₁ | h₂⟩
+  · exact transvectionUnit_apply_permutationGL_inv_eq ρ hx hab (Or.inl hlt)
+  · have hperm : (σ * Equiv.swap i j)⁻¹ = σ⁻¹ * Equiv.swap (σ i) (σ j) := by
+      rw [Equiv.mul_swap_eq_swap_mul, _root_.mul_inv_rev, Equiv.swap_inv]
+    rw [hperm, map_mul, map_mul, mul_apply_eq_comp, hc, map_smul, map_smul,
+      transvectionUnit_apply_permutationGL_inv_eq ρ hx hab (Or.inr ⟨hle, h₁⟩)]
+  · exact transvectionUnit_apply_permutationGL_inv_eq ρ hx hab (Or.inr ⟨hle, h₂⟩)
 
 /-- The operator `ρ (diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u))` on `V^{I₁}` depends only
 on the residue class of `u ∈ Aˣ`. -/
