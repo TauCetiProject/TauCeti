@@ -18,7 +18,8 @@ a point of a limit is determined by its projections and every compatible family 
 from one. The topology of a limit is induced by its projections
 (`TopRep.continuous_iff_of_isLimit`). Hence a compatible family of continuous maps into the
 representations of the diagram lifts to a continuous map into the limit
-(`TopRep.continuousMapLiftOfIsLimit`), and a limit of representations with jointly continuous
+(`TopRep.continuousMapLiftOfIsLimit`), linearly in a parameter
+(`TopRep.linearMapLiftOfIsLimit`), and a limit of representations with jointly continuous
 action maps has a jointly continuous action map (`TopRep.continuous_ρ_of_isLimit`).
 
 For any topological group, `coind₁Functor` preserves limits of diagrams whose object type is
@@ -119,6 +120,28 @@ theorem π_continuousMapLiftOfIsLimit [UnivLE.{t₂, w}] (hc : IsLimit c) {Y : T
     (hf : ∀ ⦃i j⦄ (u : i ⟶ j) y, (F.map u).hom (f i y) = f j y) (j : J) (y : Y) :
     Hom.hom (A := c.pt) (c.π.app j) (continuousMapLiftOfIsLimit hc f hf y) = f j y :=
   π_liftOfIsLimit hc (fun j ↦ f j y) (fun _ _ u ↦ hf u y) j
+
+/-- **Linear families of continuous maps into a limit.** A linear map into continuous maps
+`Y → F j` for each `j`, compatible with the transition maps of `F`, lifts to a linear map into
+continuous maps `Y → c.pt`, through `TopRep.continuousMapLiftOfIsLimit`. Its composites with the
+projections are the given maps (`TopRep.π_linearMapLiftOfIsLimit`). -/
+def linearMapLiftOfIsLimit [UnivLE.{t₂, w}] (hc : IsLimit c) {Y : Type*}
+    [TopologicalSpace Y] {M : Type*} [AddCommGroup M] [Module R M]
+    (π : ∀ j, M →ₗ[R] C(Y, (F.obj j).V))
+    (hπ : ∀ m ⦃i j⦄ (u : i ⟶ j) y, (F.map u).hom (π i m y) = π j m y) :
+    M →ₗ[R] C(Y, c.pt.V) where
+  toFun m := continuousMapLiftOfIsLimit hc (fun j ↦ π j m) (hπ m)
+  map_add' m m' := ContinuousMap.ext fun y ↦ Concrete.isLimit_ext _ hc _ _ fun j ↦ by simp
+  map_smul' r m := ContinuousMap.ext fun y ↦ Concrete.isLimit_ext _ hc _ _ fun j ↦ by simp
+
+/-- The projections of `TopRep.linearMapLiftOfIsLimit` are the prescribed linear maps. -/
+@[simp]
+theorem π_linearMapLiftOfIsLimit [UnivLE.{t₂, w}] (hc : IsLimit c) {Y : Type*}
+    [TopologicalSpace Y] {M : Type*} [AddCommGroup M] [Module R M]
+    (π : ∀ j, M →ₗ[R] C(Y, (F.obj j).V))
+    (hπ : ∀ m ⦃i j⦄ (u : i ⟶ j) y, (F.map u).hom (π i m y) = π j m y) (j : J) (m : M) (y : Y) :
+    Hom.hom (A := c.pt) (c.π.app j) (linearMapLiftOfIsLimit hc π hπ m y) = π j m y :=
+  π_continuousMapLiftOfIsLimit hc _ _ j y
 
 /-- **The action on a limit is jointly continuous.** If every representation in a diagram has a
 jointly continuous action map, so does the point of any limit cone. -/

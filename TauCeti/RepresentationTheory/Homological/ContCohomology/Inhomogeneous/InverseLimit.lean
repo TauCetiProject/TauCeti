@@ -55,25 +55,6 @@ universe u v w t₁ t₂
 variable {k : Type u} {G : Type v} [Ring k] [TopologicalSpace k] [Group G]
   {J : Type t₂} [Category.{t₁} J] {F : J ⥤ TopRep.{max v w} k G} {c : Cone F}
 
-/-! ### Linear maps into continuous maps to a limit -/
-
-/-- The linear map into continuous maps to a limit with prescribed compatible projections. -/
-private def linearMapLiftOfIsLimit [UnivLE.{t₂, max v w}] (hc : IsLimit c) {Y : Type*}
-    [TopologicalSpace Y] {M : Type*} [AddCommGroup M] [Module k M]
-    (π : ∀ j, M →ₗ[k] C(Y, (F.obj j).V))
-    (hπ : ∀ m ⦃i j⦄ (u : i ⟶ j) y, (F.map u).hom (π i m y) = π j m y) :
-    M →ₗ[k] C(Y, c.pt.V) where
-  toFun m := continuousMapLiftOfIsLimit hc (fun j ↦ π j m) (hπ m)
-  map_add' m m' := ContinuousMap.ext fun y ↦ Concrete.isLimit_ext _ hc _ _ fun j ↦ by simp
-  map_smul' r m := ContinuousMap.ext fun y ↦ Concrete.isLimit_ext _ hc _ _ fun j ↦ by simp
-
-private theorem π_linearMapLiftOfIsLimit [UnivLE.{t₂, max v w}] (hc : IsLimit c) {Y : Type*}
-    [TopologicalSpace Y] {M : Type*} [AddCommGroup M] [Module k M]
-    (π : ∀ j, M →ₗ[k] C(Y, (F.obj j).V))
-    (hπ : ∀ m ⦃i j⦄ (u : i ⟶ j) y, (F.map u).hom (π i m y) = π j m y) (j : J) (m : M) (y : Y) :
-    (c.π.app j).hom (linearMapLiftOfIsLimit hc π hπ m y) = π j m y :=
-  π_continuousMapLiftOfIsLimit hc _ _ j y
-
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-! ### The diagram and the cone of cochain complexes -/
