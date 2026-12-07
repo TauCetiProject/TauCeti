@@ -529,18 +529,6 @@ variable {𝕜 G V W : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTo
   [NormedAddCommGroup V] [NormedSpace 𝕜 V]
   [NormedAddCommGroup W] [NormedSpace 𝕜 W] [CompleteSpace W]
 
-private noncomputable local instance (priority := low) instNormedSpaceRealDualOrthogonality :
-    NormedSpace ℝ W :=
-  NormedSpace.restrictScalars ℝ 𝕜 W
-
-private local instance (priority := low) instIsScalarTowerRealDualOrthogonality :
-    IsScalarTower ℝ 𝕜 W :=
-  RestrictScalars.isScalarTower ℝ 𝕜 W
-
-private local instance (priority := low) instSMulCommClassRealDualOrthogonality :
-    SMulCommClass ℝ 𝕜 W :=
-  IsScalarTower.to_smulCommClass
-
 /-- **Dual Schur orthogonality for representations with no nonzero intertwiners.** If every
 continuous intertwiner `π → ρ` is zero, then for any continuous linear forms `ℓ : V →L[𝕜] 𝕜`
 and `φ : W →L[𝕜] 𝕜` and any `b : W`, `c : V`,
@@ -555,6 +543,7 @@ theorem integral_mul_eq_zero_of_forall_intertwiner_eq_zero (π : ContRepresentat
     (hdistinct : ∀ f : ContIntertwiningMap π ρ, f.toContinuousLinearMap = 0)
     (ℓ : V →L[𝕜] 𝕜) (φ : W →L[𝕜] 𝕜) (b : W) (c : V) :
     ∫ g, ℓ (π g c) * φ (ρ g⁻¹ b) ∂haarProb G = 0 := by
+  let : NormedSpace ℝ W := NormedSpace.restrictScalars ℝ 𝕜 W
   have hzero : averageOperator π hπ ρ hρ (ℓ.smulRight b) = 0 := by
     simpa [toContinuousLinearMap_averageIntertwiner] using
       hdistinct (averageIntertwiner π hπ ρ hρ (ℓ.smulRight b))

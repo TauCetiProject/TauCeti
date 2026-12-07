@@ -97,16 +97,6 @@ variable {𝕜 G V : Type*} [RCLike 𝕜] [IsAlgClosed 𝕜] [Group G] [Topologi
   [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
 
-private noncomputable local instance (priority := low) instNormedSpaceRealDualSelf :
-    NormedSpace ℝ V :=
-  NormedSpace.restrictScalars ℝ 𝕜 V
-
-private local instance (priority := low) instIsScalarTowerRealDualSelf : IsScalarTower ℝ 𝕜 V :=
-  RestrictScalars.isScalarTower ℝ 𝕜 V
-
-private local instance (priority := low) instSMulCommClassRealDualSelf : SMulCommClass ℝ 𝕜 V :=
-  IsScalarTower.to_smulCommClass
-
 local instance instCompleteSpaceDualSelf : CompleteSpace V :=
   FiniteDimensional.completeSpace 𝕜 V
 
@@ -120,6 +110,7 @@ theorem integral_mul_eq_finrank_inv_mul (π : ContRepresentation 𝕜 G V)
     (ℓ φ : V →ₗ[𝕜] 𝕜) (b c : V) :
     ∫ g, ℓ (π g c) * φ (π g⁻¹ b) ∂haarProb G =
       (Module.finrank 𝕜 V : 𝕜)⁻¹ * φ c * ℓ b := by
+  let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
   have h := congrArg (fun T : V →L[𝕜] V ↦ φ.toContinuousLinearMap (T c))
     (π.averageOperator_eq_finrank_inv_mul_trace_smul_id hπ hirr
       (ℓ.toContinuousLinearMap.smulRight b))
