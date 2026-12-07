@@ -212,7 +212,9 @@ section NumComponents
 variable {V : Type*}
 
 /-- The number of connected components of the graph on all of `V` with edge set `A`. Isolated
-vertices count, so `numComponents ∅` is the number of vertices. -/
+vertices count, so `numComponents ∅` is the number of vertices. The argument is a set of
+`Sym2 V`, not a graph, because the subsets of `Sym2 V` are the edge sets of the cycle matroid;
+`fromEdgeSet` ignores the diagonal elements of `A`. -/
 noncomputable def numComponents (A : Set (Sym2 V)) : ℕ :=
   Nat.card (fromEdgeSet A).ConnectedComponent
 
