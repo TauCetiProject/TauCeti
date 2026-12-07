@@ -91,8 +91,9 @@ equation, this is Taubes's refined bound
 `w₊ = max (1 - |α|²) 0`
 (`TauCeti.SeibergWitten.norm_smul_sub_hodgeStar_le_of_add_hodgeStar_eq_sub`).
 
-The model is the leading order of Taubes's equations near a point at large `r`: the spinor has no
-component `β` off the canonical line, `J` is constant, and there is no background curvature.
+The model is the leading order of Taubes's equations near a point at large `r`: in the results
+above the spinor has no component `β` off the canonical line, `J` is constant, and there is no
+background curvature.
 
 **Off the canonical line.** The results above are the case `β = 0`, `∂bar_a α = 0` of a barrier
 identity that keeps both, and are derived from it. Let the curvature satisfy
@@ -114,7 +115,7 @@ derivatives of `|α|²` along `v` and `J v` through `∇_v α` and `θ`
 point, `R(v)` is the forcing term `(d δ η)(v, J v)`
 (`TauCeti.SeibergWitten.hermitianBarrierRemainder_eq_of_covariantDBar_eq_zero`). From `R(v) ≤ k`
 on unit vectors over a compact set `K` in a ball of radius `R₀`, the barrier argument above gives
-`B ≥ (min m 0 - k R₀² / 8) g` on `K`, the zeros of `α` included (the theorem
+`B(v, v) ≥ (min m 0 - k R₀² / 8) |v|²` on `K`, the zeros of `α` included (the theorem
 `min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_hermitianBarrierRemainder_le`), and with it
 `|F⁻| ≤ (r / (4 √2)) (w₊ + |β|²) + |η| / 2 + √2 (k R₀² / 8 - min m 0)`
 (`TauCeti.SeibergWitten.norm_smul_sub_hodgeStar_le_of_hermitianBarrierRemainder_le`).
