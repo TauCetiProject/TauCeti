@@ -40,6 +40,8 @@ homogeneous of degree one and multiplicative is exactly the polynomial law of an
   composite with the law of a surjective algebra map is.
 * `PolynomialLaw.not_isMultiplicative_zero`: the zero law to a nontrivial algebra is not
   multiplicative.
+* `AlgHom.toPolynomialLaw_toFun'`: after scalar extension to `S`, the polynomial law of an
+  algebra map `φ` is the algebra map `S ⊗ A → S ⊗ B` induced by `φ`.
 * `AlgHom.isMultiplicative_toPolynomialLaw`: the polynomial law of an algebra map is
   multiplicative.
 * `PolynomialLaw.IsHomogeneousOfDegree.toAlgHom`: the ground map of a multiplicative law
@@ -62,6 +64,15 @@ noncomputable section
 universe u
 
 open TensorProduct
+
+/-- After scalar extension to `S`, the polynomial law of an algebra map `φ` is the algebra map
+`Algebra.TensorProduct.map (AlgHom.id R S) φ`. -/
+theorem AlgHom.toPolynomialLaw_toFun' {R : Type u} [CommSemiring R] {A B : Type*} [Semiring A]
+    [Algebra R A] [Semiring B] [Algebra R B] (φ : A →ₐ[R] B) (S : Type u) [CommSemiring S]
+    [Algebra R S] (x : S ⊗[R] A) :
+    φ.toLinearMap.toPolynomialLaw.toFun' S x = Algebra.TensorProduct.map (AlgHom.id R S) φ x := by
+  rw [LinearMap.toPolynomialLaw_toFun', LinearMap.baseChange_eq_lTensor,
+    AlgHom.lTensor_toLinearMap_apply]
 
 namespace PolynomialLaw
 
@@ -147,23 +158,19 @@ theorem comp {g : B →ₚₗ[R] C} (hg : g.IsMultiplicative) (hf : f.IsMultipli
 `φ : A →ₐ[R] B` is. -/
 theorem of_comp_toPolynomialLaw {g : B →ₚₗ[R] C} {φ : A →ₐ[R] B} (hφ : Function.Surjective φ)
     (h : (g.comp φ.toLinearMap.toPolynomialLaw).IsMultiplicative) : g.IsMultiplicative := by
-  -- After scalar extension to `S`, the law of `φ` is the algebra map `S ⊗ A → S ⊗ B`, which is
-  -- surjective.
   have key {S : Type u} [CommSemiring S] [Algebra R S] (x : S ⊗[R] A) :
       g.toFun' S (Algebra.TensorProduct.map (AlgHom.id R S) φ x) =
         (g.comp φ.toLinearMap.toPolynomialLaw).toFun' S x := by
-    rw [comp_toFun', Function.comp_apply, LinearMap.toPolynomialLaw_toFun',
-      LinearMap.baseChange_eq_lTensor, AlgHom.lTensor_toLinearMap_apply]
-  have hsurj (S : Type u) [CommSemiring S] [Algebra R S] :
-      Function.Surjective (Algebra.TensorProduct.map (AlgHom.id R S) φ) := fun y ↦ by
-    obtain ⟨x, rfl⟩ := φ.toLinearMap.lTensor_surjective S hφ y
-    exact ⟨x, (AlgHom.lTensor_toLinearMap_apply S φ x).symm⟩
+    rw [comp_toFun', Function.comp_apply, AlgHom.toPolynomialLaw_toFun']
   refine
     { toFun'_one S _ _ := by rw [← map_one (Algebra.TensorProduct.map (AlgHom.id R S) φ), key,
         h.toFun'_one]
       toFun'_mul {S} _ _ x y := ?_ }
-  obtain ⟨x, rfl⟩ := hsurj S x
-  obtain ⟨y, rfl⟩ := hsurj S y
+  -- The algebra map `S ⊗ A → S ⊗ B` induced by `φ` is `φ.lTensor S`, which is surjective.
+  have hsurj : Function.Surjective (Algebra.TensorProduct.map (AlgHom.id R S) φ) :=
+    φ.toLinearMap.lTensor_surjective S hφ
+  obtain ⟨x, rfl⟩ := hsurj x
+  obtain ⟨y, rfl⟩ := hsurj y
   rw [← map_mul, key, key, key, h.toFun'_mul]
 
 end IsMultiplicative
@@ -185,14 +192,9 @@ end PolynomialLaw
 the algebra map `Algebra.TensorProduct.map (AlgHom.id R S) φ`. -/
 theorem AlgHom.isMultiplicative_toPolynomialLaw {R : Type u} [CommSemiring R] {A B : Type*}
     [Semiring A] [Algebra R A] [Semiring B] [Algebra R B] (φ : A →ₐ[R] B) :
-    φ.toLinearMap.toPolynomialLaw.IsMultiplicative := by
-  have h {S : Type u} [CommSemiring S] [Algebra R S] (x : S ⊗[R] A) :
-      φ.toLinearMap.toPolynomialLaw.toFun' S x = Algebra.TensorProduct.map (AlgHom.id R S) φ x := by
-    rw [LinearMap.toPolynomialLaw_toFun', LinearMap.baseChange_eq_lTensor,
-      AlgHom.lTensor_toLinearMap_apply]
-  exact
-    { toFun'_one S _ _ := by rw [h, map_one]
-      toFun'_mul x y := by rw [h, h, h, map_mul] }
+    φ.toLinearMap.toPolynomialLaw.IsMultiplicative where
+  toFun'_one S _ _ := by rw [φ.toPolynomialLaw_toFun', map_one]
+  toFun'_mul x y := by simp only [φ.toPolynomialLaw_toFun', map_mul]
 
 namespace PolynomialLaw
 

@@ -32,13 +32,14 @@ is passed to the algebra `R ⧸ Ker(D)`, or to a group algebra `A[G ⧸ H]` alon
   the preimage of `Ker(D)`; `TauCeti.Determinant.ker_le_ker_comap`: it contains `ker φ`.
 * `TauCeti.Determinant.comap_injective`: restriction along a surjective algebra map is injective.
 * `TauCeti.Determinant.liftOfSurjective`: the determinant induced on `R'` when `ker φ ≤ Ker(D)`,
-  with `comap_liftOfSurjective`, `liftOfSurjective_apply` and the characteristic polynomial
-  `charpoly_liftOfSurjective`.
+  with `comap_liftOfSurjective`, `liftOfSurjective_toFun`, `liftOfSurjective_apply` and the
+  characteristic polynomial `charpoly_liftOfSurjective`.
 * `TauCeti.Determinant.exists_comap_eq_iff_ker_le_ker`: `D` factors through `φ` if and only if
   `ker φ ≤ Ker(D)`.
 * `TauCeti.Determinant.ker_liftOfSurjective_eq_bot_iff`: the induced determinant is faithful if
   and only if `Ker(D) ≤ ker φ`.
-* `TauCeti.Determinant.liftQ`: the determinant induced on `R ⧸ K` for `K ≤ Ker(D)`, with
+* `TauCeti.Determinant.liftQ`: the determinant induced on `R ⧸ K` for `K ≤ Ker(D)`, with its
+  kernel `TauCeti.Determinant.comap_ker_liftQ`, `TauCeti.Determinant.ker_liftQ_eq_bot_iff`,
   `TauCeti.Determinant.exists_comap_mkₐ_eq_iff_le_ker` (the kernel is the largest such `K`) and
   `TauCeti.Determinant.ker_liftQ_ker` (the determinant induced on `R ⧸ Ker(D)` is faithful).
 
@@ -129,6 +130,12 @@ theorem liftOfSurjective_toFun (S : Type*) [CommSemiring S] [Algebra A S] (y : S
     (D.liftOfSurjective hφ h).toLaw.toFun S (Algebra.TensorProduct.map (AlgHom.id A S) φ y) =
       D.toLaw.toFun S y := by
   rw [← comap_toFun, comap_liftOfSurjective]
+
+/-- The `toFun'` form of `liftOfSurjective_toFun`, for `S` in the universe of `A`. -/
+theorem liftOfSurjective_toFun' (S : Type u) [CommSemiring S] [Algebra A S] (y : S ⊗[A] R) :
+    (D.liftOfSurjective hφ h).toLaw.toFun' S (Algebra.TensorProduct.map (AlgHom.id A S) φ y) =
+      D.toLaw.toFun' S y := by
+  rw [← comap_toFun', comap_liftOfSurjective]
 
 /-- The value of `D.liftOfSurjective hφ h` at `φ x` is `D x`. -/
 @[simp]
@@ -233,6 +240,16 @@ theorem charpoly_liftQ_mk (x : R) :
     (D.liftQ K hK).charpoly (TwoSidedIdeal.Quotient.mk K x) = D.charpoly x := by
   rw [← TwoSidedIdeal.Quotient.coe_mkₐ (R := A), ← charpoly_comap, comap_liftQ]
 
+/-- The preimage under the quotient map of the kernel of `D.liftQ K hK` is `Ker(D)`. -/
+@[simp]
+theorem comap_ker_liftQ :
+    TwoSidedIdeal.comap (TwoSidedIdeal.Quotient.mkₐ A K) (D.liftQ K hK).ker = D.ker :=
+  comap_ker_liftOfSurjective ..
+
+/-- The determinant induced on `R ⧸ K` is faithful exactly when `K = Ker(D)`. -/
+theorem ker_liftQ_eq_bot_iff : (D.liftQ K hK).ker = ⊥ ↔ D.ker ≤ K := by
+  rw [liftQ, ker_liftOfSurjective_eq_bot_iff, TwoSidedIdeal.Quotient.ker_mkₐ]
+
 variable (K) in
 /-- **The kernel of a determinant is the largest two-sided ideal through which it factors**
 ([Chenevier, Lemma 1.19(ii)](https://arxiv.org/abs/0809.0415)): `D` is the restriction of a
@@ -246,7 +263,7 @@ theorem exists_comap_mkₐ_eq_iff_le_ker :
 /-- **The determinant induced on `R ⧸ Ker(D)` is faithful.** -/
 @[simp]
 theorem ker_liftQ_ker : (D.liftQ D.ker le_rfl).ker = ⊥ :=
-  (ker_liftOfSurjective_eq_bot_iff _ _ _).mpr (TwoSidedIdeal.Quotient.ker_mkₐ (R := A) D.ker).ge
+  (D.ker_liftQ_eq_bot_iff le_rfl).mpr le_rfl
 
 end Quotient
 

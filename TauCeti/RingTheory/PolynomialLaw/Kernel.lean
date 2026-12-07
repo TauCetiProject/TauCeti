@@ -40,7 +40,10 @@ for algebras in any universe.
 * `PolynomialLaw.ker_comp_toPolynomialLaw_of_surjective`: along a surjective linear map `u`, the
   kernel of `f ∘ u` is the preimage of `Ker(f)`.
 * `PolynomialLaw.liftOfSurjective f u hu h`: the law on `M'` induced by `f` along a surjective
-  linear map `u : M → M'` with kernel in `Ker(f)`, with `PolynomialLaw.liftOfSurjective_comp`.
+  linear map `u : M → M'` with kernel in `Ker(f)`, with `PolynomialLaw.liftOfSurjective_comp`,
+  its values `PolynomialLaw.liftOfSurjective_toFun'_baseChange` and
+  `PolynomialLaw.ground_liftOfSurjective_apply`, and its kernel
+  `PolynomialLaw.comap_ker_liftOfSurjective`.
 
 ## References
 
@@ -248,11 +251,6 @@ theorem ext_mkQ ⦃g g' : (M ⧸ K) →ₚₗ[R] N⦄
     (h : g.comp K.mkQ.toPolynomialLaw = g'.comp K.mkQ.toPolynomialLaw) : g = g' :=
   comp_toPolynomialLaw_injective K.mkQ_surjective h
 
-/-- Composing with the law of the quotient map `M → M ⧸ K` is injective. -/
-theorem comp_mkQ_injective :
-    Function.Injective fun g : (M ⧸ K) →ₚₗ[R] N ↦ g.comp K.mkQ.toPolynomialLaw :=
-  ext_mkQ
-
 /-- **The kernel is the largest submodule through which a law factors**: `f` factors through the
 quotient map `M → M ⧸ K` exactly when `K ≤ Ker(f)`. -/
 theorem exists_eq_comp_mkQ_iff_le_ker :
@@ -293,6 +291,34 @@ theorem liftOfSurjective_comp {u : M →ₗ[R] M'} (hu : Function.Surjective u)
     ext x
     simp
   rw [liftOfSurjective, ← comp_assoc, ← LinearMap.toPolynomialLaw_comp, hmk, liftQ_comp_mkQ]
+
+/-- The component of `f.liftOfSurjective u hu h` at `S` evaluated at the image of `m ∈ S ⊗ M` is
+`f_S(m)`. -/
+theorem liftOfSurjective_toFun'_baseChange {u : M →ₗ[R] M'} (hu : Function.Surjective u)
+    (h : LinearMap.ker u ≤ f.ker) (S : Type u) [CommSemiring S] [Algebra R S] (m : S ⊗[R] M) :
+    (f.liftOfSurjective u hu h).toFun' S (u.baseChange S m) = f.toFun' S m := by
+  simpa only [comp_toFun', Function.comp_apply, LinearMap.toPolynomialLaw_toFun'] using
+    congrArg (fun F : M →ₚₗ[R] N ↦ F.toFun' S m) (liftOfSurjective_comp hu h)
+
+/-- The `toFun` form of `liftOfSurjective_toFun'_baseChange`, for algebras `S` in any universe. -/
+@[simp]
+theorem liftOfSurjective_toFun_baseChange {u : M →ₗ[R] M'} (hu : Function.Surjective u)
+    (h : LinearMap.ker u ≤ f.ker) (S : Type*) [CommSemiring S] [Algebra R S] (m : S ⊗[R] M) :
+    (f.liftOfSurjective u hu h).toFun S (u.baseChange S m) = f.toFun S m := by
+  rw [← LinearMap.toPolynomialLaw_toFun, ← toFun_comp_apply, liftOfSurjective_comp]
+
+/-- On `M'`, the law `f.liftOfSurjective u hu h` sends `u x` to `f(x)`. -/
+@[simp]
+theorem ground_liftOfSurjective_apply {u : M →ₗ[R] M'} (hu : Function.Surjective u)
+    (h : LinearMap.ker u ≤ f.ker) (x : M) :
+    (f.liftOfSurjective u hu h).ground (u x) = f.ground x := by
+  rw [← u.ground_toPolynomialLaw, ← ground_comp, liftOfSurjective_comp]
+
+/-- The preimage under `u` of the kernel of `f.liftOfSurjective u hu h` is `Ker(f)`. -/
+@[simp]
+theorem comap_ker_liftOfSurjective {u : M →ₗ[R] M'} (hu : Function.Surjective u)
+    (h : LinearMap.ker u ≤ f.ker) : (f.liftOfSurjective u hu h).ker.comap u = f.ker := by
+  rw [← ker_comp_toPolynomialLaw_of_surjective _ hu, liftOfSurjective_comp]
 
 end CommRing
 
