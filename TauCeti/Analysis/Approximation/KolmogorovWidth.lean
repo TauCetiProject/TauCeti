@@ -245,6 +245,17 @@ theorem antitone_greedyError {K : Set V} (hK : Bornology.IsBounded K) (g : ℕ �
   exact (infDist_le_infDist_of_subset (monotone_greedySpace g hmn)
     ⟨0, Submodule.zero_mem _⟩).trans (infDist_le_greedyError hK hv g m)
 
+/-- Every factor in a block of squared greedy errors is at least the last squared error. -/
+theorem greedyError_sq_pow_le_prod {K : Set V} (hK : Bornology.IsBounded K) (g : ℕ → V)
+    (N k : ℕ) :
+    (greedyError K g (N + k) ^ 2) ^ k ≤
+      ∏ i ∈ Finset.Icc 1 k, greedyError K g (N + i) ^ 2 := by
+  calc
+    _ = ∏ _i ∈ Finset.Icc 1 k, greedyError K g (N + k) ^ 2 := by simp
+    _ ≤ _ := Finset.prod_le_prod₀ (fun _ _ ↦ sq_nonneg _) fun i hi ↦
+      pow_le_pow_left₀ (greedyError_nonneg K g (N + k))
+        (antitone_greedyError hK g (Nat.add_le_add_left (Finset.mem_Icc.1 hi).2 N)) 2
+
 /-- The `0`-th greedy error is the `0`-width. -/
 @[simp]
 theorem greedyError_zero (K : Set V) (g : ℕ → V) : greedyError K g 0 = kolmogorovWidth K 0 := by

@@ -131,6 +131,33 @@ public section
 
 namespace Real
 
+/-- The weighted product of the ratios of a sum to its two nonnegative summands is bounded
+by `2 ^ (a + b)`. This bounds the two-block coefficient in greedy product inequalities. -/
+theorem add_div_rpow_mul_add_div_rpow_le_two_rpow {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    ((a + b) / a) ^ a * ((a + b) / b) ^ b ≤ (2 : ℝ) ^ (a + b) := by
+  rcases ha.eq_or_lt with rfl | ha
+  · simp only [zero_add, div_zero, rpow_zero, one_mul]
+    rcases hb.eq_or_lt with rfl | hb
+    · norm_num
+    · rw [div_self hb.ne', one_rpow]
+      exact one_le_rpow (by norm_num) hb.le
+  rcases hb.eq_or_lt with rfl | hb
+  · simp only [add_zero, div_zero, rpow_zero, mul_one, div_self ha.ne', one_rpow]
+    exact one_le_rpow (by norm_num) ha.le
+  have hab : 0 < a + b := add_pos ha hb
+  have hw : a / (a + b) + b / (a + b) = 1 := by rw [← add_div, div_self hab.ne']
+  have h := geom_mean_le_arith_mean2_weighted (div_nonneg ha.le hab.le)
+    (div_nonneg hb.le hab.le) (p₁ := (a + b) / a) (p₂ := (a + b) / b)
+    (by positivity) (by positivity) hw
+  have hmean : a / (a + b) * ((a + b) / a) + b / (a + b) * ((a + b) / b) = 2 := by
+    field_simp
+    ring
+  rw [hmean] at h
+  have hpow := rpow_le_rpow (mul_nonneg (rpow_nonneg (by positivity) _)
+    (rpow_nonneg (by positivity) _)) h hab.le
+  rwa [mul_rpow (by positivity) (by positivity), ← rpow_mul (by positivity),
+    ← rpow_mul (by positivity), div_mul_cancel₀ _ hab.ne', div_mul_cancel₀ _ hab.ne'] at hpow
+
 /-- **Superadditivity of the weighted geometric mean.** For nonnegative weights `w i` summing to
 `1` and nonnegative families `a` and `b`,
 `∏ i ∈ s, a i ^ w i + ∏ i ∈ s, b i ^ w i ≤ ∏ i ∈ s, (a i + b i) ^ w i`. -/
