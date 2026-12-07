@@ -17,6 +17,7 @@ import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.PrincipalIdealDomainOfPrime
+import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Jacobson.Int
 
 /-!
@@ -104,25 +105,11 @@ private theorem isPrincipal_of_disjoint (P : Ideal ℤ[X]) [P.IsPrime]
     rw [Polynomial.ringKrullDim_of_isNoetherianRing,
       IsPrincipalIdealRing.ringKrullDim_eq_one ℤ Int.not_isField]
     norm_num
-  have hheight : P.height ≤ 2 := by
-    have := P.height_le_ringKrullDim_of_ne_top Ideal.IsPrime.ne_top'
-    rw [hdim] at this
-    exact WithBot.coe_le_coe.mp (by simpa using this)
-  have hne : P.height ≠ 2 := by
-    intro he
-    have : FiniteRingKrullDim ℤ[X] := finiteRingKrullDim_iff_ne_bot_and_top.mpr (by
-      rw [hdim]
-      exact ⟨by decide, fun h => ENat.natCast_ne_top 2 (WithBot.coe_eq_top.mp h)⟩)
-    have : P.IsMaximal := P.isMaximal_of_height_eq_ringKrullDim (by simp [hdim, he])
+  have hmax : ¬ P.IsMaximal := by
+    intro h
     exact not_disjoint_of_isMaximal P hd
-  have hpos : P.height ≠ 0 := Ideal.height_eq_zero_iff_eq_bot.not.mpr hP
-  have hone : P.height = 1 := by
-    have hlt : P.height < (2 : ℕ∞) := lt_of_le_of_ne hheight hne
-    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_lt hlt)
-    rw [← hn] at hlt hpos ⊢
-    norm_cast at hlt hpos ⊢
-    omega
-  exact UniqueFactorizationMonoid.isPrincipal_of_height_eq_one hone
+  exact UniqueFactorizationMonoid.isPrincipal_of_height_eq_one
+    (P.height_eq_one_of_ne_bot_of_not_isMaximal hdim.le hP hmax)
 
 /-- The localized coefficient ring is a principal ideal ring. -/
 instance : IsPrincipalIdealRing SerreCoefficientRing :=
@@ -237,18 +224,12 @@ theorem isUnit_laurentEval_laurentQuantumFactorial {d : ℕ} (hd : 0 < d) (n : �
   | zero => simp
   | succ n ih =>
     rw [laurentQuantumFactorial_succ, map_mul]
-    have hmul : ((↑(parameter ^ d) : SerreCoefficientRing) - ↑((parameter ^ d)⁻¹)) *
-        laurentEval (parameter ^ d) (laurentQuantumInteger (n + 1)) =
-        (↑(parameter ^ (d * (n + 1))) : SerreCoefficientRing) -
-          ↑((parameter ^ (d * (n + 1)))⁻¹) := by
-      rw [← Nat.cast_one (R := ℤ), ← Nat.cast_add]
-      simpa only [map_mul, map_sub, laurentEval_T, zpow_one, zpow_neg, zpow_natCast, ← pow_mul]
-        using congrArg (laurentEval (R := ℤ) (parameter ^ d))
-          (T_sub_T_neg_mul_laurentQuantumInteger (↑(n + 1 : ℕ) : ℤ))
     refine ih.mul (isUnit_of_mul_isUnit_right
       (x := (↑(parameter ^ d) : SerreCoefficientRing) - ↑((parameter ^ d)⁻¹)) ?_)
-    rw [hmul]
-    exact isUnit_parameter_pow_sub_inv (Nat.mul_pos hd (Nat.succ_pos n))
+    rw [sub_inv_mul_laurentEval_laurentQuantumInteger (parameter ^ d),
+      ← Nat.cast_one (R := ℤ), ← Nat.cast_add]
+    simpa only [zpow_neg, zpow_natCast, pow_mul] using
+      isUnit_parameter_pow_sub_inv (Nat.mul_pos hd (Nat.succ_pos n))
 
 /-- Specialized Laurent quantum factorials give the field-valued quantum factorials. -/
 @[simp]
