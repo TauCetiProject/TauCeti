@@ -143,6 +143,17 @@ theorem quotientAdditiveEquiv_one :
       0 := by
   simp [quotientAdditiveEquiv]
 
+@[simp]
+theorem quotientAdditiveEquiv_symm_zero : (quotientAdditiveEquiv (M := M) N).symm 0 = 1 :=
+  (quotientAdditiveEquiv N).symm_apply_eq.mpr (quotientAdditiveEquiv_one N).symm
+
+/-- A class is the base point exactly when its additive reading is `0`. -/
+@[simp]
+theorem quotientAdditiveEquiv_eq_zero_iff
+    {c : NonabelianH1 (G ⧸ N) (FixedPoints.subgroup N (Multiplicative M))} :
+    quotientAdditiveEquiv N c = 0 ↔ c = 1 := by
+  rw [← quotientAdditiveEquiv_one N, (quotientAdditiveEquiv N).apply_eq_iff_eq]
+
 /-- **Inflation commutes with the additive reading**: nonabelian inflation from `G ⧸ N`, read
 additively, is the additive inflation `ContCohomology.explicitInfl1`. -/
 theorem additiveEquiv_infl [ContinuousSMul G M]
@@ -176,13 +187,7 @@ theorem quotientAdditiveEquiv_transition {U V : OpenNormalSubgroup G} (h : V ≤
   congr 1
   refine Subtype.ext (funext fun q ↦ ?_)
   induction q using QuotientGroup.induction_on with | H g =>
-  -- `fixedPointsInclusion` is stated on `FixedPoints.addSubmonoid`, so `rw` and `simp` cannot match
-  -- `cocyclesMap1_apply` and `coe_fixedPointsInclusion` against the `addSubgroup`-typed goal; they
-  -- are applied up to unification instead.
-  refine Subtype.ext (Eq.trans ?_ (congrArg Subtype.val
-    (ContCohomology.cocyclesMap1_apply _ _ _ _ _ _ _ _ _ _).symm))
-  refine Eq.trans ?_ (coe_fixedPointsInclusion h _).symm
-  simp [ContCohomology.continuousFiniteQuotientMap_mk]
+  exact Subtype.ext (by simp)
 
 variable (G M)
 
@@ -195,12 +200,23 @@ noncomputable def finiteQuotientDiagramAdditiveIso :
     ext a
     exact quotientAdditiveEquiv_transition (leOfHom f.unop) a
 
+-- The two component lemmas are not `@[simp]`: the simpNF linter rejects them, as `simp` rewrites
+-- the type `(explicitFiniteQuotientSystem1 G M ⋙ forget AddCommGrpCat).obj U` inside their
+-- left-hand sides by `Functor.comp_obj`.
 /-- The component of `finiteQuotientDiagramAdditiveIso` at a level `U` is
 `quotientAdditiveEquiv`. -/
 theorem finiteQuotientDiagramAdditiveIso_hom_app_apply (U : (OpenNormalSubgroup G)ᵒᵖ)
     (a : (finiteQuotientDiagram G (Multiplicative M)).obj U) :
     (finiteQuotientDiagramAdditiveIso G M).hom.app U a =
       quotientAdditiveEquiv U.unop.toSubgroup a :=
+  (rfl)
+
+/-- The inverse component of `finiteQuotientDiagramAdditiveIso` at a level `U` is the inverse
+of `quotientAdditiveEquiv`. -/
+theorem finiteQuotientDiagramAdditiveIso_inv_app_apply (U : (OpenNormalSubgroup G)ᵒᵖ)
+    (a : (ContCohomology.explicitFiniteQuotientSystem1 G M ⋙ forget AddCommGrpCat).obj U) :
+    (finiteQuotientDiagramAdditiveIso G M).inv.app U a =
+      (quotientAdditiveEquiv U.unop.toSubgroup).symm a :=
   (rfl)
 
 variable [ContinuousSMul G M]
@@ -213,10 +229,10 @@ noncomputable def finiteQuotientCoconeAdditiveIso :
       (Cocone.precompose (finiteQuotientDiagramAdditiveIso G M).hom).obj
         ((forget AddCommGrpCat).mapCocone (ContCohomology.explicitFiniteQuotientCocone1 G M)) :=
   Cocone.ext (additiveEquiv G M).toIso fun ⟨U⟩ ↦ by
-    rw [Cocone.precompose_obj_ι, NatTrans.comp_app, Functor.mapCocone_ι_app,
+    ext a
+    simp only [Cocone.precompose_obj_ι, NatTrans.comp_app, Functor.mapCocone_ι_app,
       ContCohomology.explicitFiniteQuotientCocone1_ι,
       ContCohomology.explicitFiniteQuotientComparison1_app]
-    ext a
     exact additiveEquiv_infl U.toSubgroup a
 
 /-- For compact `G` and discrete `M`, `H¹(G, M)` is the colimit **of sets** of the finite levels

@@ -472,6 +472,15 @@ theorem mapEquiv_one : mapEquiv e he 1 = 1 := by
   rw [one_def, mapEquiv_mk]
   exact congrArg mk (Cocycle.ext fun _ ↦ by simp)
 
+@[simp]
+theorem mapEquiv_symm_one : (mapEquiv e he).symm 1 = 1 :=
+  (mapEquiv e he).symm_apply_eq.mpr (mapEquiv_one e he).symm
+
+/-- A class is the base point exactly when its image under a coefficient isomorphism is. -/
+@[simp]
+theorem mapEquiv_eq_one_iff {c : NonabelianH1 G A} : mapEquiv e he c = 1 ↔ c = 1 := by
+  rw [← mapEquiv_one e he, (mapEquiv e he).apply_eq_iff_eq]
+
 end MapEquiv
 
 section Lift
