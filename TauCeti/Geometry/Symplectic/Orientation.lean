@@ -241,8 +241,11 @@ theorem orientation_stdSymplecticForm_real (hk : finrank ℝ (ℝ × ℝ) = 2) :
   congr 1
   -- The interleaved order lists `q = (1, 0)` before `p = (0, 1)`.
   refine Basis.eq_of_apply_eq fun i ↦ ?_
+  -- Evaluate `finProdFinEquiv.symm` on the literals `0` and `1` of `Fin (1 * 2)`.
+  have h₀ : finProdFinEquiv.symm (0 : Fin (1 * 2)) = ((0 : Fin 1), (0 : Fin 2)) := rfl
+  have h₁ : finProdFinEquiv.symm (1 : Fin (1 * 2)) = ((0 : Fin 1), (1 : Fin 2)) := rfl
   fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, finCongr_refl, Equiv.trans_refl,
-    Basis.coe_reindex, Function.comp_apply, Basis.finTwoProd_zero, Basis.finTwoProd_one]
+    Basis.coe_reindex, Function.comp_apply, Basis.finTwoProd_zero, Basis.finTwoProd_one, h₀, h₁]
   exacts [stdDarbouxBasisReal_zero 0, stdDarbouxBasisReal_one 0]
 
 /-- The symplectic orientation of `ds ∧ dt + ω` on `ℝ × (ℝ × V)`, the direct sum of the standard
