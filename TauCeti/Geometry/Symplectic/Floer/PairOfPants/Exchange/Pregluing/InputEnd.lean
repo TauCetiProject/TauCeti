@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Adjoint
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Cokernel
 
 /-!
@@ -33,7 +33,7 @@ along the input-exchange family: on each input end `p` the `W^{1,2}` energy beyo
 `η` read in the positive end chart `φ'_p` (`TauCeti.Floer.covectorPullback`), on the output end
 that of `η` read in the shifted recentred chart `ψ(ζ) = φ'_∞(ζ + 1) + (c, 0)`, and on the
 truncation `S_T` the `W^{1,2}` energy of `η`. These charts reach out along their ends
-(`TauCeti.SymplecticForm.contDiff_and_le_fst_positiveEndCoord_update`), and the chart of the
+(`TauCeti.Floer.contDiff_and_le_fst_positiveEndCoord_update`), and the chart of the
 glued end `q` is `φ'_q`, so the estimate and the vanishing of the cokernel along the pre-glued
 pair of pants apply with this energy
 (`eventually_sum_setIntegral_add_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_estimates`

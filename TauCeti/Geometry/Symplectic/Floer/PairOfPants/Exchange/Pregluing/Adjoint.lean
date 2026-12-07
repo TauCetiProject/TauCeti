@@ -211,24 +211,6 @@ private theorem fderiv_recenteredCutoff_add_one_eq_zero_of_notMem_image {a b : �
 
 /-! ### The energy of the far piece -/
 
-/-- The end charts in which the energy along the input-exchange family is measured: the positive
-end charts `φ'_p` on the input ends, and the shifted recentred chart `ψ(ζ) = φ'_∞(ζ + 1) + (c, 0)`
-on the output end, for `0 ≤ c ≤ 1`. Each is `C²` and reaches at least as far out on its end as the
-positive end chart. -/
-theorem contDiff_and_le_fst_positiveEndCoord_update (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    (q : Puncture) :
-    ContDiff ℝ 2
-        ((update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) q) ∧
-      ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ζ.1 ≤ (positiveEndCoord q
-        ((update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) q
-          ζ)).1 := by
-  rcases eq_or_ne q inf with rfl | hq
-  · simp only [update_self]
-    exact ⟨contDiff_positiveEndChart_inf_add_add c,
-      fun ζ hζ ↦ le_fst_positiveEndCoord_positiveEndChart_inf_add_add hc₀ hc₁ hζ⟩
-  · simp only [update_of_ne hq]
-    exact ⟨contDiff_positiveEndChart q 2, fun ζ _ ↦ (fst_positiveEndCoord_positiveEndChart q ζ).ge⟩
-
 omit [FiniteDimensional ℝ V] in
 /-- Read in the shifted recentred chart over `(-1, ∞) × [0, 1]`, a covector field has the energy it
 has in the recentred chart `φ_c(ζ) = φ'_∞(ζ) + (c, 0)` over `(0, ∞) × [0, 1]`: the two charts differ
