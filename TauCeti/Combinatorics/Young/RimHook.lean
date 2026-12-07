@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Combinatorics.Young.BetaNumbers
 public import TauCeti.Combinatorics.Young.Corner
 import TauCeti.Combinatorics.Young.OfRowLens
+import TauCeti.Combinatorics.Young.Partitions
 
 /-!
 # Rim hooks of a Young diagram
@@ -63,7 +65,9 @@ counts the beads the moving bead jumps over.  Both statements are proved here:
 
 * `YoungDiagram.IsCorner.isRimHook_erase` and
   `YoungDiagram.IsRimHook.exists_isCorner_of_card_succ`: the rim hooks with one cell are exactly
-  the erasures of corners.
+  the erasures of corners, of height `0` (`YoungDiagram.IsCorner.rimHookHeight_erase`), and
+  `YoungDiagram.sum_isRimHook_ofPartition_eq_sum_corners` turns a sum over them into a sum over
+  the corners.
 * `YoungDiagram.IsRimHook.mem_succ_succ_of_notMem`, `YoungDiagram.IsRimHook.mem_succ_rowLen` and
   `YoungDiagram.isRimHook_of_forall`: the geometric reading of the definition.
 * `YoungDiagram.IsRimHook.exists_rimHookRows_eq_Icc`: a rim hook meets a contiguous block of rows.
@@ -364,6 +368,35 @@ theorem IsRimHook.exists_isCorner_of_card_succ (h : IsRimHook μ ν) (hcard : ν
     have hai' : a ≠ i := hai
     exact rowLen_eq_of_notMem_rimHookRows h.le
       (by rw [hab]; simp only [Finset.mem_Icc, not_and, not_le]; omega)
+
+/-- A rim hook with one cell meets one row, so its height is `0`. -/
+@[simp]
+theorem IsCorner.rimHookHeight_erase (hc : IsCorner μ c) : μ.rimHookHeight (erase μ c) = 0 := by
+  have hlt := hc.isRimHook_erase.card_add_rimHookHeight_lt
+  have hcard := hc.card_erase
+  omega
+
+open scoped Classical in
+/-- **Summing over the rim hooks with one cell.**  For a diagram `μ` with `m + 1` cells, a sum over
+the partitions `τ` of `m` whose diagram leaves a rim hook in `μ` is a sum over the corners of `μ`,
+the diagram of `τ` being `μ` with that corner erased.  This is the form of the size-one case of the
+Murnaghan--Nakayama recursion. -/
+theorem sum_isRimHook_ofPartition_eq_sum_corners {M : Type*} [AddCommMonoid M] {m : ℕ}
+    (hμ : μ.card = m + 1) (g : YoungDiagram → M) :
+    ∑ τ : m.Partition with IsRimHook μ (ofPartition τ), g (ofPartition τ)
+      = ∑ c ∈ corners μ, g (erase μ c) := by
+  have hcard : ∀ c ∈ corners μ, (erase μ c).card = m := fun c hc => by
+    have := (mem_corners.mp hc).card_erase
+    omega
+  symm
+  refine Finset.sum_bij (fun c hc => (erase μ c).toPartition (hcard c hc)) (fun c hc => ?_)
+    (fun c hc c' hc' h => ?_) (fun τ hτ => ?_) fun c hc => by rw [ofPartition_toPartition]
+  · simpa [ofPartition_toPartition] using (mem_corners.mp hc).isRimHook_erase
+  · refine ((erase_inj (mem_corners.mp hc).mem).mp ?_)
+    simpa only [ofPartition_toPartition] using congrArg ofPartition h
+  · obtain ⟨c, hc, heq⟩ := (Finset.mem_filter.mp hτ).2.exists_isCorner_of_card_succ
+      (by rw [card_ofPartition, hμ])
+    exact ⟨c, mem_corners.mpr hc, ofPartition_injective (by rw [ofPartition_toPartition, heq])⟩
 
 /-! ### Removing a rim hook moves one beta-number -/
 
