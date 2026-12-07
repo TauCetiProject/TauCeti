@@ -12,6 +12,8 @@ import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Ring.Units
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Geometry.Manifold.Diffeomorph.Perturbation
 
@@ -78,17 +80,14 @@ private theorem exists_contDiffAt_cutoff_deviation {F : E × P → E} {O : Set (
   refine ⟨V, hVo, hpV rfl, tsupport χ, χ.hasCompactSupport.isCompact,
     fun q ↦ χ q.1 • (F q - q.1), fun q hq ↦ ?_, fun p x hx ↦ ?_, fun x ↦ ?_,
     fun p x hx ↦ by simp [hχK x hx]⟩
-  · by_cases hqU : q.1 ∈ U
-    · have hFq : ContDiffAt ℝ ∞ F q :=
-        hF.contDiffAt (mem_of_superset ((hUo.prod hVo).mem_nhds ⟨hqU, hq⟩)
-          fun q' hq' ↦ (hUV hq').1)
-      exact (χ.contDiff.contDiffAt.comp q contDiffAt_fst).smul (hFq.sub contDiffAt_fst)
-    · -- Off `U`, the deviation vanishes near `q`.
-      refine (contDiffAt_const (c := (0 : E))).congr_of_eventuallyEq ?_
-      filter_upwards [continuous_fst.continuousAt.preimage_mem_nhds
-        ((isClosed_tsupport χ).isOpen_compl.mem_nhds fun h ↦ hqU (χ.tsupport_subset h))]
-        with q' hq'
-      simp [hχK _ hq']
+  · -- `χ ∘ fst` is supported in `U × P`, and `F` is smooth on `U × V`.
+    refine (contDiffOn_smul_of_tsupport_subset (χ := fun q : E × P ↦ χ q.1) (t := univ ×ˢ V)
+      (χ.contDiff.comp contDiff_fst).contDiffOn
+      ((hF.mono fun q' (hq' : q' ∈ univ ×ˢ V ∩ U ×ˢ univ) ↦ (hUV ⟨hq'.2.1, hq'.1.2⟩).1).sub
+        contDiffOn_fst)
+      (hUo.prod isOpen_univ) ((tsupport_comp_subset_preimage _ continuous_fst).trans
+        fun q' hq' ↦ ⟨χ.tsupport_subset hq', mem_univ _⟩)).contDiffAt
+      ((isOpen_univ.prod hVo).mem_nhds ⟨mem_univ _, hq⟩)
   · simp [hχ1.self_of_nhdsSet x hx]
   · by_cases hx : x ∈ tsupport χ
     · have h : F (x, p₀) = x := hU₀ (hUV (mk_mem_prod (χ.tsupport_subset hx) (hpV rfl))).2.1
@@ -156,15 +155,13 @@ private theorem exists_contDiff_perturbation {F : E × P → E} {O : Set (E × P
     rw [abs_of_nonneg (hθI p).1]
     exact mul_le_of_le_one_left (norm_nonneg _) (hθI p).2
   refine ⟨{p | θ p = 1}, hθ1.filter_mono (by rw [nhdsSet_singleton]), fun q ↦ θ q.2 • G q,
-    contDiff_iff_contDiffAt.2 fun q ↦ ?_,
-    fun p hp x hx ↦ by simp [show θ p = 1 from hp, hGL p x hx], fun p x ↦ ?_, fun p x ↦ ?_⟩
-  · by_cases hq : q.2 ∈ V'
-    · exact (θ.contDiff.contDiffAt.comp q contDiffAt_snd).smul (hGV q (hV'sub hq).2)
-    · refine (contDiffAt_const (c := (0 : E))).congr_of_eventuallyEq ?_
-      filter_upwards [continuous_snd.continuousAt.preimage_mem_nhds
-        ((isClosed_tsupport θ).isOpen_compl.mem_nhds fun h' ↦ hq (θ.tsupport_subset h'))]
-        with q' hq'
-      simp [image_eq_zero_of_notMem_tsupport hq']
+    ?_, fun p hp x hx ↦ by simp [show θ p = 1 from hp, hGL p x hx], fun p x ↦ ?_, fun p x ↦ ?_⟩
+  · -- `θ ∘ snd` is supported in `E × V'`, and `G` is smooth on `E × V`.
+    exact ContDiffOn.contDiff_smul_of_tsupport_subset (ψ := fun q : E × P ↦ θ q.2) (s := univ ×ˢ V)
+      (fun q hq ↦ (hGV q hq.2).contDiffWithinAt) (isOpen_univ.prod hVo)
+      (θ.contDiff.comp contDiff_snd).contDiffOn
+      ((tsupport_comp_subset_preimage _ continuous_snd).trans
+        fun q hq ↦ ⟨mem_univ _, (hV'sub (θ.tsupport_subset hq)).2⟩)
   · by_cases hp : p ∈ V'
     · simpa only [norm_smul, Real.norm_eq_abs] using (hθG p x).trans ((hV'sub hp).1 x).1
     · simp [hθ0 p hp, hε.le]

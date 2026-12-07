@@ -32,7 +32,8 @@ its basic properties:
 * `TauCeti.integral_pushforwardOperator_apply_eq_integral`: on a compact manifold `M` with a finite
   measure `μ` preserved by the action of a compact space `G`, the Haar average of the integral
   operator with a continuous kernel `K` is the integral operator with the averaged kernel
-  `K_ν(x, y) = ∫ K((ρ g)⁻¹ x, (ρ g)⁻¹ y) dν(g)`.
+  `K_ν(x, y) = ∫ K((ρ g)⁻¹ x, (ρ g)⁻¹ y) dν(g)`; its integrand is integrable
+  (`TauCeti.integrable_pushforwardOperator_apply`).
 * `TauCeti.contMDiff_integral_symm_symm`: if `G` is a compact manifold whose inverse action
   `(g, x) ↦ (ρ g)⁻¹ x` is `C^m`, the averaged kernel of a `C^m` kernel is `C^m`.
 
@@ -109,6 +110,39 @@ theorem contMDiff_integral_symm_symm {m : ℕ∞} [IsManifold I m M] [ChartedSpa
 
 variable [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
 
+omit [MeasurableSpace G] [TopologicalSpace G] [CompactSpace G] [OpensMeasurableSpace G] in
+/-- Since `ρ g` preserves `μ`, the pushforward of the integral operator with kernel `K` is the
+integral operator with kernel `K((ρ g)⁻¹ x, (ρ g)⁻¹ y)`. -/
+private theorem pushforwardOperator_apply_eq_integral_symm_symm
+    (hμρ : ∀ g, MeasurePreserving (ρ g) μ μ) (hP : ∀ u x, P u x = ∫ y, K (x, y) * u y ∂μ)
+    (u : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) (g : G) :
+    (ρ g).pushforwardOperator P u x = ∫ y, K ((ρ g).symm x, (ρ g).symm y) * u y ∂μ := by
+  rw [pushforwardOperator_apply_apply, hP]
+  simpa using ((hμρ g).integral_comp (ρ g).toHomeomorph.measurableEmbedding
+    fun y ↦ K ((ρ g).symm x, (ρ g).symm y) * u y)
+
+/-- The integrand `(g, y) ↦ K((ρ g)⁻¹ x, (ρ g)⁻¹ y) u(y)` of the Haar average of an integral
+operator is continuous on the compact space `G × M`, hence integrable. -/
+private theorem integrable_kernel_symm_symm_mul [CompactSpace M] [SecondCountableTopology M]
+    [IsFiniteMeasure μ] (hK : Continuous K) (hρ : Continuous fun p : G × M ↦ (ρ p.1).symm p.2)
+    (u : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+    Integrable (fun q : G × M ↦ K ((ρ q.1).symm x, (ρ q.1).symm q.2) * u q.2) (ν.prod μ) :=
+  ((hK.comp ((hρ.comp (continuous_fst.prodMk continuous_const)).prodMk hρ)).mul
+    (u.contMDiff.continuous.comp continuous_snd)).integrable_of_hasCompactSupport
+      (.of_compactSpace _)
+
+/-- **The Haar average of an integral operator is well defined.** Under the hypotheses of
+`TauCeti.integral_pushforwardOperator_apply_eq_integral`, the integrand
+`g ↦ ((ρ g)_* P) u (x)` of the Haar average of the integral operator `P` with a continuous kernel
+is integrable for the finite measure `ν`. -/
+theorem integrable_pushforwardOperator_apply [CompactSpace M] [SecondCountableTopology M]
+    [IsFiniteMeasure μ] (hμρ : ∀ g, MeasurePreserving (ρ g) μ μ) (hK : Continuous K)
+    (hρ : Continuous fun p : G × M ↦ (ρ p.1).symm p.2)
+    (hP : ∀ u x, P u x = ∫ y, K (x, y) * u y ∂μ) (u : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+    Integrable (fun g ↦ (ρ g).pushforwardOperator P u x) ν :=
+  (integrable_kernel_symm_symm_mul ν hK hρ u x).integral_prod_left.congr
+    (.of_forall fun g ↦ (pushforwardOperator_apply_eq_integral_symm_symm hμρ hP u x g).symm)
+
 /-- **The kernel of the Haar average.** Let `P u (x) = ∫ K(x, y) u(y) dμ(y)` be an integral
 operator with a continuous kernel on a compact second-countable manifold `M` with a finite measure
 `μ`. Let a compact space `G` act on `M` by diffeomorphisms `ρ g` preserving `μ`, with continuous
@@ -123,18 +157,9 @@ theorem integral_pushforwardOperator_apply_eq_integral [CompactSpace M]
     (hP : ∀ u x, P u x = ∫ y, K (x, y) * u y ∂μ) (u : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
     ∫ g, (ρ g).pushforwardOperator P u x ∂ν =
       ∫ y, (∫ g, K ((ρ g).symm x, (ρ g).symm y) ∂ν) * u y ∂μ := by
-  -- Since `ρ g` preserves `μ`, the pushforward has the kernel `K((ρ g)⁻¹ x, (ρ g)⁻¹ y)`.
-  have hg (g : G) : (ρ g).pushforwardOperator P u x =
-      ∫ y, K ((ρ g).symm x, (ρ g).symm y) * u y ∂μ := by
-    rw [pushforwardOperator_apply_apply, hP]
-    simpa using ((hμρ g).integral_comp (ρ g).toHomeomorph.measurableEmbedding
-      fun y ↦ K ((ρ g).symm x, (ρ g).symm y) * u y)
-  simp_rw [hg, ← integral_mul_const]
-  -- The integrand is continuous on the compact space `G × M`, so Fubini's theorem applies.
-  refine integral_integral_swap (Continuous.integrable_of_hasCompactSupport ?_
-    (.of_compactSpace _))
-  exact (hK.comp ((hρ.comp (continuous_fst.prodMk continuous_const)).prodMk hρ)).mul
-    (u.contMDiff.continuous.comp continuous_snd)
+  simp_rw [pushforwardOperator_apply_eq_integral_symm_symm hμρ hP, ← integral_mul_const]
+  -- Fubini's theorem on the compact space `G × M`.
+  exact integral_integral_swap (integrable_kernel_symm_symm_mul ν hK hρ u x)
 
 end Kernel
 

@@ -210,10 +210,10 @@ private theorem isOpen_and_contDiffOn_transition [TopologicalSpace G] [I.Boundar
 
 /-- **The transition maps near `g₀` as homeomorphisms close to the identity.** For a compact set
 `L` in the target of a chart `e` and `δ > 0`, there are homeomorphisms `κ p` of `ℝⁿ`, smooth in
-`(y, p)` with inverses continuous in `(z, p)`, moving points by at most `δ` and with derivatives
-within `1 / 2` of the identity, such that for `g` near `g₀` the transition map
-`y ↦ e((ρ g)⁻¹ (ρ g₀ (e⁻¹ y)))` is defined on `L` and agrees there with `κ (c g)`, where `c` is the
-chart of `G` at `g₀`. -/
+`(y, p)` with inverses continuous in `(z, p)`, moving points by at most `δ` and with invertible
+derivatives and averaged derivatives (`hadamardFactor`), such that for `g` near `g₀` the
+transition map `y ↦ e((ρ g)⁻¹ (ρ g₀ (e⁻¹ y)))` is defined on `L` and agrees there with `κ (c g)`,
+where `c` is the chart of `G` at `g₀`. -/
 private theorem exists_homeomorph_family_transition [TopologicalSpace G]
     [FiniteDimensional ℝ E] [I.Boundaryless] [ChartedSpace H G]
     [IsManifold I ∞ G] (hρ : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
@@ -603,45 +603,14 @@ private theorem exists_mem_classical_integral_pushforwardOperator_mulLeft_comp_c
 
 variable [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
 
-omit [T2Space G] in
-/-- The integrand of the Haar average of an operator of order `-∞` is integrable: it is the
-integral over `M` of a continuous function on the compact space `G × M`. -/
-private theorem integrable_pushforwardOperator_apply_of_mem_smoothing [NeZero n]
-    [IsFiniteMeasureOnCompacts μ]
-    (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
-      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
-        ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧ (∀ y ∈ e.target, ρ y ≠ 0) ∧
-          ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
-            ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y))
-    (hμρ : ∀ g, MeasurePreserving (ρ g) μ μ) (hρ : Continuous fun p : G × M ↦ (ρ p.1).symm p.2)
-    {R : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hR : R ∈ smoothingPseudodifferentialOperators)
-    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
-    Integrable (fun g ↦ (ρ g).pushforwardOperator R u x) ν := by
-  have : SecondCountableTopology M :=
-    ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  obtain ⟨K, hK, hRK⟩ :=
-    exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators hμ hR
-  -- Since `ρ g` preserves `μ`, the pushforward has the kernel `K((ρ g)⁻¹ x, (ρ g)⁻¹ y)`.
-  have hg (g : G) : (ρ g).pushforwardOperator R u x =
-      ∫ y, K ((ρ g).symm x, (ρ g).symm y) * u y ∂μ := by
-    rw [pushforwardOperator_apply_apply, hRK]
-    simpa using ((hμρ g).integral_comp (ρ g).toHomeomorph.measurableEmbedding
-      fun y ↦ K ((ρ g).symm x, (ρ g).symm y) * u y)
-  have hc : Continuous fun q : G × M ↦ K ((ρ q.1).symm x, (ρ q.1).symm q.2) * u q.2 :=
-    (hK.continuous.comp ((hρ.comp (continuous_fst.prodMk continuous_const)).prodMk hρ)).mul
-      (u.contMDiff.continuous.comp continuous_snd)
-  exact ((hc.integrable_of_hasCompactSupport (.of_compactSpace _)).integral_prod_left).congr
-    (.of_forall fun g ↦ (hg g).symm)
-
 /-- **The Haar average of a classical pseudodifferential operator is classical.** Let `M` be a
 compact manifold of positive dimension with a measure `μ` that has smooth nonvanishing densities in
 the charts, and let a compact boundaryless manifold `G` act on `M` by diffeomorphisms `ρ g`
 preserving `μ`, with smooth inverse action `(g, x) ↦ (ρ g)⁻¹ x`; for instance a compact Lie group
 acting smoothly and preserving a Riemannian volume. For every finite measure `ν` on `G`, such as
 its normalized Haar measure, and every classical pseudodifferential operator `P` of order `m`, the
-Haar average `u ↦ ∫ ((ρ g)_* P) u dν(g)` is a classical pseudodifferential operator of order
-`m`. -/
+Haar average `u ↦ ∫ ((ρ g)_* P) u dν(g)`, whose integrand is integrable, is a classical
+pseudodifferential operator of order `m`. -/
 theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushforwardOperator
     [NeZero n] [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
@@ -654,7 +623,8 @@ theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushfo
       fun p : G × M ↦ (ρ p.1).symm p.2)
     {m : ℝ} (hP : P ∈ classicalPseudodifferentialOperators m) :
     ∃ Q ∈ classicalPseudodifferentialOperators m, ∀ u x,
-      Q u x = ∫ g, (ρ g).pushforwardOperator P u x ∂ν := by
+      Integrable (fun g ↦ (ρ g).pushforwardOperator P u x) ν ∧
+        Q u x = ∫ g, (ρ g).pushforwardOperator P u x ∂ν := by
   -- Cutoffs `rₓ` in the charts of `M` adding up to `1`, and `χₓ = 1` near their supports.
   have he (x : M) := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) x
   obtain ⟨s, r, hr⟩ := exists_sum_complexCutoffPullback_eq_one
@@ -679,8 +649,11 @@ theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushfo
   choose QR hQR hQReq using fun x ↦
     exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_pushforwardOperator ν hμ hμρ
       hρ (hR x)
-  have hRi (x : M) := integrable_pushforwardOperator_apply_of_mem_smoothing ν hμ hμρ hρ.continuous
-    (hR x)
+  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
+  choose K hK hRK using fun x ↦
+    exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators hμ (hR x)
+  have hRi (x : M) :=
+    integrable_pushforwardOperator_apply ν hμρ (hK x).continuous hρ.continuous (hRK x)
   refine ⟨∑ x ∈ s, (QT x + QR x), Submodule.sum_mem _ fun x _ ↦ add_mem (hQT x)
     (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m (hQR x)),
     fun u y ↦ ?_⟩
@@ -694,12 +667,14 @@ theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushfo
     conv_lhs => rw [hsum]
     simp only [map_sum, map_add, LinearMap.sum_apply, LinearMap.add_apply, ContMDiffMap.coe_sum,
       ContMDiffMap.coe_add, Finset.sum_apply, Pi.add_apply]
+  have hi (x : M) := (hQTeq x u y).1.add (hRi x u y)
+  refine ⟨(integrable_finsetSum s fun x _ ↦ hi x).congr (.of_forall fun g ↦ (hsplit g).symm), ?_⟩
   rw [integral_congr_ae (.of_forall hsplit), integral_finsetSum s fun x _ ↦ ?_,
     LinearMap.sum_apply, ContMDiffMap.coe_sum, Finset.sum_apply]
   · refine Finset.sum_congr rfl fun x _ ↦ ?_
     rw [integral_add (hQTeq x u y).1 (hRi x u y), ← (hQTeq x u y).2, ← hQReq x u y,
       LinearMap.add_apply, ContMDiffMap.coe_add, Pi.add_apply]
-  · exact (hQTeq x u y).1.add (hRi x u y)
+  · exact hi x
 
 end Classical
 
