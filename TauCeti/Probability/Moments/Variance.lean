@@ -406,7 +406,7 @@ theorem variance_le_mul_variance_of_measureReal_le {Ω : Type*} [Finite Ω] [Mea
         variance_le_expectation_sq Measurable.of_discrete.aestronglyMeasurable
     _ ≤ c * ∫ x, (X x - m) ^ 2 ∂ν :=
         μ.integral_le_mul_integral_of_measureReal_le ν Integrable.of_finite
-          Integrable.of_finite (Filter.Eventually.of_forall fun x => sq_nonneg (X x - m)) h
+          (Filter.Eventually.of_forall fun x => sq_nonneg (X x - m)) h
     _ = c * variance X ν := by
         rw [variance_fintype, ← hm, integral_fintype Integrable.of_finite]
         simp only [smul_eq_mul]

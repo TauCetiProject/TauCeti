@@ -53,7 +53,7 @@ theorem entropy_le_iSup_singleton_mass_ratio_mul_entropy (μ ν : Measure S)
     by_cases hx : ν {x} = 0
     · simp [measureReal_def, hx, hμν hx]
     · exact (div_le_iff₀ (ENNReal.toReal_pos hx (measure_ne_top _ _))).mp
-      (le_ciSup (f := fun z => μ.real {z} / ν.real {z}) (Set.finite_range _).bddAbove x)
+        (le_ciSup (f := fun z => μ.real {z} / ν.real {z}) (Set.finite_range _).bddAbove x)
   by_cases hm : m = 0
   · have hzero : g =ᵐ[ν] 0 :=
       (integral_eq_zero_iff_of_nonneg_ae hg Integrable.of_finite).mp hm
@@ -68,7 +68,7 @@ theorem entropy_le_iSup_singleton_mass_ratio_mul_entropy (μ ν : Measure S)
         (∫ x, g x * (Real.log (g x) - Real.log m) - (g x - m) ∂μ) ≤
           M * ∫ x, g x * (Real.log (g x) - Real.log m) - (g x - m) ∂ν := by
       exact μ.integral_le_mul_integral_of_measureReal_le ν Integrable.of_finite
-        Integrable.of_finite hgap hmass
+        hgap hmass
     have heq : (∫ x, g x * (Real.log (g x) - Real.log m) - (g x - m) ∂ν) =
         ν.entropy g := by
       rw [ν.integral_mul_log_sub_eq_entropy_add Integrable.of_finite Integrable.of_finite m]
