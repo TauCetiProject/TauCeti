@@ -142,7 +142,7 @@ theorem isPositiveDefiniteSub_iff_ae_spatialFourier
 /-- The spatial Gaussian Fourier integral with a Bernstein function in the temporal factor. -/
 private theorem isPositiveDefiniteSub_integral_gaussian {ψ : ℝ → ℝ}
     (hψ : IsBernsteinFunction ψ) (r : ℝ≥0)
-    (hψpos : ∀ t, 0 ≤ t → 0 < ψ t) :
+    (hψpos : 0 < ψ 0) :
     IsPositiveDefiniteSub fun z : EuclideanSpace ℝ (Fin d) × ℝ ↦
       ∫ ξ : EuclideanSpace ℝ (Fin d),
         exp (-((ψ (z.2 ^ 2) : ℝ) : ℂ) * ‖ξ‖ ^ 2 +
@@ -174,11 +174,12 @@ private theorem isPositiveDefiniteSub_integral_gaussian {ψ : ℝ → ℝ}
     rw [exp_add, mul_comm]
   · intro z
     exact GaussianFourier.integrable_cexp_neg_mul_sq_norm_add
-      (by simpa only [ofReal_re] using hψpos (z.2 ^ 2) (sq_nonneg z.2)) _ _
+      (by simpa only [ofReal_re] using
+        hψpos.trans_le (hψ.monotoneOn (by simp) (sq_nonneg z.2) (sq_nonneg z.2))) _ _
 
 /-- A Gaussian spatial profile with Bernstein temporal scaling gives a positive definite kernel. -/
 private theorem isPositiveDefiniteSub_gneiting_gaussian {ψ : ℝ → ℝ}
-    (hψ : IsBernsteinFunction ψ) (hψpos : ∀ t, 0 ≤ t → 0 < ψ t) (r : ℝ≥0) :
+    (hψ : IsBernsteinFunction ψ) (hψpos : 0 < ψ 0) (r : ℝ≥0) :
     IsPositiveDefiniteSub fun z : EuclideanSpace ℝ (Fin d) × ℝ ↦
       ((ψ (z.2 ^ 2) ^ (-(d : ℝ) / 2) * Real.exp (-(‖z.1‖ ^ 2 / ψ (z.2 ^ 2) * r)) : ℝ) : ℂ) := by
   have hp := (isPositiveDefiniteSub_integral_gaussian (d := d) hψ r hψpos).real_smul
@@ -186,7 +187,8 @@ private theorem isPositiveDefiniteSub_gneiting_gaussian {ψ : ℝ → ℝ}
   convert hp using 1
   funext z
   let b := ψ (z.2 ^ 2)
-  have hb : 0 < b := hψpos _ (sq_nonneg _)
+  have hb : 0 < b :=
+    hψpos.trans_le (hψ.monotoneOn (by simp) (sq_nonneg z.2) (sq_nonneg z.2))
   dsimp only [Pi.smul_apply, real_smul]
   -- Mathlib's Gaussian Fourier integral leaves a real Gaussian profile.
   rw [GaussianFourier.integral_cexp_neg_mul_sq_norm_add_of_euclideanSpace (b := (b : ℂ))
@@ -206,30 +208,37 @@ private theorem isPositiveDefiniteSub_gneiting_gaussian {ψ : ℝ → ℝ}
   field_simp
 
 /-- **Gneiting's construction**: for `φ` continuous completely monotone, `ψ` continuous and
-positive on `[0, ∞)` and differentiable on `(0, ∞)` with completely monotone derivative, and
+positive at zero and differentiable on `(0, ∞)` with completely monotone derivative, and
 `σ² ≥ 0`, `C(h, u) = σ² ψ(u²)^{−d/2} φ(‖h‖²/ψ(u²))` is positive definite on `ℝ^d × ℝ`. -/
 theorem isPositiveDefiniteSub_gneiting {φ ψ : ℝ → ℝ}
     (hφ : IsContinuousCompletelyMonotoneOnIoi φ) (hψc : ContinuousOn ψ (Ici 0))
-    (hψpos : ∀ t, 0 ≤ t → 0 < ψ t) (hψd : DifferentiableOn ℝ ψ (Ioi 0))
+    (hψpos : 0 < ψ 0) (hψd : DifferentiableOn ℝ ψ (Ioi 0))
     (hψ' : IsCompletelyMonotoneOnIoi (deriv ψ)) {σsq : ℝ} (hσ : 0 ≤ σsq) :
     IsPositiveDefiniteSub fun z : EuclideanSpace ℝ (Fin d) × ℝ ↦
       ((σsq / ψ (z.2 ^ 2) ^ ((d : ℝ) / 2) * φ (‖z.1‖ ^ 2 / ψ (z.2 ^ 2)) : ℝ) : ℂ) := by
+  have hψmono : MonotoneOn ψ (Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0) hψc
+    · simpa only [interior_Ici] using hψd
+    · intro t ht
+      exact hψ'.nonneg (by simpa only [interior_Ici, mem_Ioi] using ht)
+  have hψpos' (t : ℝ) (ht : 0 ≤ t) : 0 < ψ t :=
+    hψpos.trans_le (hψmono (by simp) ht ht)
   have hψ : IsBernsteinFunction ψ := isBernsteinFunction_iff.mpr
     ⟨hψc, (contDiffOn_infty_iff_deriv_of_isOpen isOpen_Ioi).mpr ⟨hψd, hψ'.contDiffOn⟩,
-      fun t ht ↦ (hψpos t ht).le, hψ'⟩
+      fun t ht ↦ (hψpos' t ht).le, hψ'⟩
   -- Decompose the spatial profile into Gaussian profiles using the Laplace representation.
   obtain ⟨μ, hμ⟩ := exists_representsLaplace_of_isContinuousCompletelyMonotoneOnIoi hφ
   let := hμ.isFiniteMeasure
   have hp := (isPositiveDefiniteSub_integral
     (μ := μ) (isPositiveDefiniteSub_gneiting_gaussian (d := d) hψ hψpos)
     (fun z ↦ ((integrable_exp_neg_mul μ (div_nonneg (sq_nonneg ‖z.1‖)
-      (hψpos _ (sq_nonneg z.2)).le)).const_mul _).ofReal)).real_smul hσ
+      (hψpos' _ (sq_nonneg z.2)).le)).const_mul _).ofReal)).real_smul hσ
   convert hp using 1
   funext z
-  rw [hμ.eq_laplaceTransform (div_nonneg (sq_nonneg ‖z.1‖) (hψpos _ (sq_nonneg _)).le),
+  rw [hμ.eq_laplaceTransform (div_nonneg (sq_nonneg ‖z.1‖) (hψpos' _ (sq_nonneg _)).le),
     laplaceTransform_apply]
   dsimp only [Pi.smul_apply, real_smul]
-  rw [neg_div, Real.rpow_neg (hψpos _ (sq_nonneg _)).le]
+  rw [neg_div, Real.rpow_neg (hψpos' _ (sq_nonneg _)).le]
   simp only [ofReal_mul, integral_const_mul, integral_complex_ofReal, div_eq_mul_inv,
     ofReal_inv, mul_assoc]
 
@@ -248,7 +257,7 @@ theorem isPositiveDefiniteSub_gneiting_family {a c α β γ σsq : ℝ} (ha : 0 
       (((isBernsteinFunction_rpow hα₀ hα₁).smul ha).const_add zero_le_one)).congr ?_
     intro t _
     simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul, add_comm]
-  have hψpos (t : ℝ) (ht : 0 ≤ t) : 0 < (a * t ^ α + 1) ^ β :=
+  have hψpos : 0 < (a * (0 : ℝ) ^ α + 1) ^ β :=
     Real.rpow_pos_of_pos (by positivity) _
   exact isPositiveDefiniteSub_gneiting hφ hψ.continuousOn hψpos hψ.differentiableOn
     hψ.deriv_isCompletelyMonotoneOnIoi hσ

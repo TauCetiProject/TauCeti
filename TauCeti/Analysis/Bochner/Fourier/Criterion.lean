@@ -17,6 +17,7 @@ import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.Analysis.Fourier.Prod
+import TauCeti.Analysis.Normed.Lp.ProdLp.Topology
 import TauCeti.Analysis.PositiveDefinite.FourierAtom
 import TauCeti.Analysis.PositiveDefinite.Integral
 import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
@@ -138,9 +139,7 @@ theorem ae_exists_fourier_fst_of_isPositiveDefiniteSub {C : V × W → ℂ} (hc 
   let e := WithLp.addEquiv 2 (V × W)
   let G : WithLp 2 (V × W) → ℂ := C ∘ e
   let P (ξ : V) (u : W) := 𝓕 (fun h ↦ C (h, u)) ξ
-  have hGc : Continuous G := by
-    simpa only [G, e, Function.comp_def, WithLp.addEquiv_apply] using
-      hc.comp (WithLp.prod_continuous_ofLp 2 V W)
+  have hGc : Continuous G := hc.comp WithLp.continuous_addEquiv_prod
   have hGi : Integrable G := hi.comp_withLp_addEquiv
   have hG (ξ : V) (τ : W) : 𝓕 G (e.symm (ξ, τ)) = 𝓕 (P ξ) τ :=
     Real.fourier_comp_addEquiv_symm_apply hi ξ τ
@@ -168,9 +167,7 @@ theorem isPositiveDefiniteSub_of_ae_exists_fourier_fst {C : V × W → ℂ} (hc 
     IsPositiveDefiniteSub C := by
   let e := WithLp.addEquiv 2 (V × W)
   let G : WithLp 2 (V × W) → ℂ := C ∘ e
-  have hGc : Continuous G := by
-    simpa only [G, e, Function.comp_def, WithLp.addEquiv_apply] using
-      hc.comp (WithLp.prod_continuous_ofLp 2 V W)
+  have hGc : Continuous G := hc.comp WithLp.continuous_addEquiv_prod
   have hGi : Integrable G := hi.comp_withLp_addEquiv
   have hneg (τ : W) : ∀ᵐ ξ : V, 0 ≤ 𝓕 G (e.symm (ξ, τ)) := by
     filter_upwards [h] with ξ hξ
@@ -179,10 +176,9 @@ theorem isPositiveDefiniteSub_of_ae_exists_fourier_fst {C : V × W → ℂ} (hc 
       ((Real.fourier_comp_addEquiv_symm_apply hi ξ τ).trans (Real.fourier_congr_ae heq τ)).symm
   -- a continuous function that is nonnegative almost everywhere is nonnegative
   have hpt (τ : W) (ξ : V) : 0 ≤ 𝓕 G (e.symm (ξ, τ)) := by
-    have hcont : Continuous (fun ξ : V ↦ 𝓕 G (e.symm (ξ, τ))) := by
-      simpa only [e, WithLp.addEquiv_symm_apply, Function.comp_def, id_eq] using
-        hGi.continuous_fourier.comp ((WithLp.prod_continuous_toLp 2 V W).comp
-          (continuous_id.prodMk continuous_const))
+    have hcont : Continuous (fun ξ : V ↦ 𝓕 G (e.symm (ξ, τ))) :=
+      hGi.continuous_fourier.comp (WithLp.continuous_addEquiv_prod_symm.comp
+        (continuous_id.prodMk continuous_const))
     exact (Continuous.ae_le_iff_le volume continuous_const hcont).mp (hneg τ) ξ
   have hGpd : IsPositiveDefiniteSub G := by
     apply isPositiveDefiniteSub_of_fourier_nonneg hGi hGc
