@@ -37,8 +37,8 @@ This file shows that, under the fold estimates, the term `σ Π_L' ξ` costs not
   `σ ‖∇_s (Π_L ξ)‖ ≤ σ ‖Π_L ∇_s ξ‖ + C σ^{1/2} ‖ξ‖` uniformly in `ξ`
   (`TauCeti.exists_eventually_forall_inv_norm_mul_norm_starProjectionSpanSingletonFDeriv_add_le`).
 
-The statements take `v` and `v'` as arbitrary functions with these growth rates; no
-differentiability is needed for the bounds themselves.
+The asymptotic statements above take `v` and `v'` as arbitrary functions with these growth rates;
+no differentiability is needed for the bounds themselves.
 
 For the weight `σ = TauCeti.tailWeight v c a` of the whole line, constant `c` near `-∞`, the bound
 `σ ‖Π_L'‖ ≤ K σ^{1/2}` holds everywhere for a `C¹` velocity that never vanishes, once also

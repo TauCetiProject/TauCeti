@@ -54,8 +54,11 @@ This file constructs that weight and proves its basic estimates. The **tail weig
   which is `O(s)` when moreover `γ' = O(s⁻³)` (`TauCeti.isBigO_inner_div_norm_pow_three`,
   `TauCeti.isBigO_deriv_tailWeight`). The derivative of `σ^{1/2}`
   (`TauCeti.eventually_hasDerivAt_sqrt_tailWeight`) is therefore bounded
-  (`TauCeti.isBigO_deriv_sqrt_tailWeight`). These bounds are only asymptotic, so they say
-  nothing about `σ` on a finite interval. On a far tail `(s₀, ∞)`, where `γ` is differentiable
+  (`TauCeti.isBigO_deriv_sqrt_tailWeight`). These `isBigO` bounds are only asymptotic, so they
+  say nothing about `σ` on a finite interval. For a `C¹` velocity that does not vanish on
+  `[a, ∞)`, they nevertheless give `|(σ^{1/2})'| ≤ K σ^{1/2}` on the whole line
+  (`TauCeti.exists_forall_abs_deriv_sqrt_tailWeight_le`), since `σ` is constant on `(-∞, a]`.
+  On a far tail `(s₀, ∞)`, where `γ` is differentiable
   and nonzero and the bounds hold with `s₀ ≥ 1`, the product rule
   `(σ^{1/2} ξ)' = σ^{1/2} ξ' + (σ^{1/2})' ξ` for a locally absolutely continuous `ξ`, together
   with `‖ξ‖ = O(‖σ^{1/2} ξ‖)` there, makes the `W^{1,q}(s₀, ∞)` norm of `σ^{1/2} ξ` comparable to
