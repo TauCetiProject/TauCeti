@@ -49,6 +49,8 @@ with `tr Gᶜ = ⟪c, Δu⟫`. Summing over an orthonormal basis of `F` gives th
   `∫ ∑ᵢ ∑ⱼ ‖V (bᵢ) (bⱼ)‖² dμ = ∫ ‖∑ᵢ V (bᵢ) (bᵢ)‖² dμ`.
 * `TauCeti.HasWeakFDerivOn.eLpNorm_le_eLpNorm_sum_apply_apply`: the bound
   `‖V‖_{L²(μ)} ≤ ‖Δu‖_{L²(μ)}` with the pointwise operator norm of `V`.
+* `MeasureTheory.MemLp.sum_apply_apply`: the Laplacian `∑ᵢ V (bᵢ) (bᵢ)` of a Hessian `V ∈ Lᵖ`
+  lies in `Lᵖ`.
 -/
 
 public section
@@ -58,7 +60,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory ContinuousLinearMap
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace
 
 variable {E F ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -124,6 +126,26 @@ theorem HasWeakFDerivOn.integral_sum_sum_norm_sq_eq_integral_norm_sum_sq
   rw [comp_apply, comp_apply, hΦ, real_inner_comm (Φ j _) h, hΦ]
   exact congrArg _ ((congrArg (fun T ↦ T h k) hx).symm.trans (flip_apply _ _ _))
 
+/-- The values `x ↦ V x a a'` of a field `V ∈ Lᵖ` of bilinear maps at fixed vectors `a, a'` lie
+in `Lᵖ`. -/
+theorem _root_.MeasureTheory.MemLp.apply_apply {α 𝕜 G H : Type*} [MeasurableSpace α]
+    {ν : Measure α} [NontriviallyNormedField 𝕜] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [NormedAddCommGroup H] [NormedSpace 𝕜 H] {p : ℝ≥0∞} {V : α → G →L[𝕜] G →L[𝕜] H}
+    (hV : MemLp V p ν) (a a' : G) : MemLp (fun x ↦ V x a a') p ν :=
+  hV.of_le_mul (g := V) (f := fun x ↦ V x a a') (c := ‖a‖ * ‖a'‖)
+    (((apply 𝕜 H a').continuous.comp (apply 𝕜 (G →L[𝕜] H) a).continuous).comp_aestronglyMeasurable
+      hV.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ ((V x).le_opNorm₂ a a').trans_eq (by ring))
+
+/-- The trace `x ↦ ∑ᵢ V x (bᵢ) (bᵢ)` of a field `V ∈ Lᵖ` of bilinear maps along a finite family of
+vectors `(bᵢ)` lies in `Lᵖ`. When `V` is the weak Hessian of a field `u` and `(bᵢ)` is an
+orthonormal basis, this is the Laplacian `Δu`. -/
+theorem _root_.MeasureTheory.MemLp.sum_apply_apply {α 𝕜 G H : Type*} [MeasurableSpace α]
+    {ν : Measure α} [NontriviallyNormedField 𝕜] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [NormedAddCommGroup H] [NormedSpace 𝕜 H] {p : ℝ≥0∞} {V : α → G →L[𝕜] G →L[𝕜] H}
+    (hV : MemLp V p ν) (b : ι → G) : MemLp (fun x ↦ ∑ i, V x (b i) (b i)) p ν :=
+  memLp_finsetSum _ fun i _ ↦ hV.apply_apply (b i) (b i)
+
 /-- **A weak Hessian is bounded in `L²` by the Laplacian.** Let `μ` be an additive Haar measure,
 and let `u : E → F` have a weak derivative `U ∈ L²` on `E` with a weak derivative `V ∈ L²`. For
 every orthonormal basis `(bᵢ)` of `E`, `‖V‖_{L²(μ)} ≤ ‖∑ᵢ V (bᵢ) (bᵢ)‖_{L²(μ)}`, with the pointwise
@@ -132,20 +154,13 @@ theorem HasWeakFDerivOn.eLpNorm_le_eLpNorm_sum_apply_apply (hu : HasWeakFDerivOn
     (hU : HasWeakFDerivOn μ ⊤ U V) (hU₂ : MemLp U 2 μ) (hV₂ : MemLp V 2 μ)
     (b : OrthonormalBasis ι ℝ E) :
     eLpNorm V 2 μ ≤ eLpNorm (fun x ↦ ∑ i, V x (b i) (b i)) 2 μ := by
-  have hL (a a' : E) : MemLp (fun x ↦ V x a a') 2 μ :=
-    hV₂.of_le_mul (g := V) (f := fun x ↦ V x a a') (c := ‖a‖ * ‖a'‖)
-      (((apply ℝ F a').continuous.comp (apply ℝ (E →L[ℝ] F) a).continuous).comp_aestronglyMeasurable
-        hV₂.aestronglyMeasurable)
-      (ae_of_all _ fun x ↦ ((V x).le_opNorm₂ a a').trans_eq (by ring))
-  have hΔ : MemLp (fun x ↦ ∑ i, V x (b i) (b i)) 2 μ :=
-    memLp_finsetSum _ fun i _ ↦ hL (b i) (b i)
+  have hΔ : MemLp (fun x ↦ ∑ i, V x (b i) (b i)) 2 μ := hV₂.sum_apply_apply b
   have hle (x : E) : ‖V x‖ ^ 2 ≤ ∑ i, ∑ j, ‖V x (b i) (b j)‖ ^ 2 :=
     ((V x).opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis b).trans
       (Finset.sum_le_sum fun i _ ↦ (V x (b i)).opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis b)
   have hint : Integrable (fun x ↦ ∑ i, ∑ j, ‖V x (b i) (b j)‖ ^ 2) μ :=
     integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
-      (hL (b i) (b j)).integrable_norm_pow
-        two_ne_zero
+      (hV₂.apply_apply (b i) (b j)).integrable_norm_pow two_ne_zero
   rw [MemLp.eLpNorm_eq_integral_rpow_norm (f := V) two_ne_zero ENNReal.ofNat_ne_top hV₂,
     hΔ.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top]
   simp only [ENNReal.toReal_ofNat, Real.rpow_two]

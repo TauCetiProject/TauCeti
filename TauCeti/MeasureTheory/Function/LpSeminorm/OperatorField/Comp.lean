@@ -25,9 +25,7 @@ if `A_j → A` in `L^∞` with `A ∈ L^∞` and `B_j → B` in `Lᵖ` with `B �
 This holds for every exponent `p`, including `p = ∞`.
 
 A finite sum `x ↦ ∑ j, Ψ j ∘ H j x` of compositions of fields `H j ∈ Lᵖ` with fixed operators
-`Ψ j` lies in `Lᵖ` (`TauCeti.memLp_sum_clm_comp`). For doubly nested operator spaces such as
-`E →L[𝕜] E →L[𝕜] F`, instance search does not reach `memLp_finsetSum`, so the norm is dominated by
-the real sum `∑ j, ‖Ψ j‖ ‖H j x‖` instead.
+`Ψ j` lies in `Lᵖ` (`TauCeti.memLp_sum_clm_comp`).
 -/
 
 public section
@@ -100,6 +98,8 @@ theorem memLp_sum_clm_comp {κ : Type*} [Fintype κ] {Ψ : κ → F →L[𝕜] G
     Finset.aestronglyMeasurable_fun_sum (f := fun j x ↦ (Ψ j).comp (H j x)) _ fun j _ ↦
       (continuous_const.clm_comp continuous_id).comp_aestronglyMeasurable
         (hH j).aestronglyMeasurable
+  -- `memLp_finsetSum` times out on doubly nested operator spaces such as `E →L[𝕜] E →L[𝕜] F`,
+  -- so the norm is dominated by the real sum `∑ j, ‖Ψ j‖ ‖H j x‖` instead.
   refine MemLp.of_le (f := fun x ↦ ∑ j, (Ψ j).comp (H j x))
     (g := fun x ↦ ∑ j, ‖Ψ j‖ * ‖H j x‖) (memLp_finsetSum _ fun j _ ↦ (hH j).norm.const_mul _)
     hmeas (ae_of_all _ fun x ↦ ?_)

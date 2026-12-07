@@ -23,9 +23,9 @@ import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 # The weak Hessian of a field whose Laplacian lies in `L²`
 
 Let `E` and `F` be finite-dimensional real inner product spaces, with Lebesgue measure on `E`. A
-field `u ∈ L²(E; F)` whose Laplacian in the sense of distributions lies in `L²` lies in `H²`: its
-weak gradient `U` has a weak derivative `V ∈ L²`, and `Δu = ∑ᵢ V (bᵢ) (bᵢ)` in every orthonormal
-basis `(bᵢ)` of `E`
+field `u` of `H¹(E; F)` whose Laplacian in the sense of distributions lies in `L²` lies in `H²`:
+its weak derivative `U` has a weak derivative `V ∈ L²`, and `Δu = ∑ᵢ V (bᵢ) (bᵢ)` in every
+orthonormal basis `(bᵢ)` of `E`
 (`TauCeti.HasWeakFDerivOn.exists_hasWeakFDerivOn_of_mem_graph_weakLaplacianLp`). Componentwise
 this is the identification of the domain of the heat generator with `W^{2,2}(E)`
 (`TauCeti.mem_domain_heatSemigroup_iff_exists_wkp`), which rests on the Calderón–Zygmund estimates.
