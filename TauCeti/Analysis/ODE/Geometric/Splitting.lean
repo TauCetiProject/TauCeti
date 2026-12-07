@@ -21,7 +21,7 @@ The local error of Lie–Trotter needs no smoothness: both sides are `y + t (f�
 by the first-order expansion `TauCeti.flowOfLipschitz_sub_sub_smul_isBigO` of each flow, and the
 error made by evaluating `φ^{[2]}_t - id` at `φ^{[1]}_t y` instead of at `y` is
 `(exp (K₂ |t|) - 1) ‖φ^{[1]}_t y - y‖ = O(t²)`, by
-`TauCeti.lipschitzWith_flowOfLipschitz_sub_id`.
+`TauCeti.norm_flowOfLipschitz_sub_sub_le`.
 
 ## Main declarations
 
@@ -94,10 +94,8 @@ theorem lieTrotter_sub_flow_isBigO (h₁ : LipschitzWith K₁ f₁) (h₂ : Lips
       (flowOfLipschitz f₂ h₂ t y - y)) =O[𝓝 0] fun t ↦ t ^ 2 := by
     refine (isBigO_of_le' (c := 1) (𝓝 0) fun t ↦ ?_).trans
       ((hexp.mul ha.norm_left).congr_right fun t ↦ (sq t).symm)
-    rw [one_mul, ← dist_eq_norm, norm_mul, Real.norm_of_nonneg
-      (sub_nonneg.2 (Real.one_le_exp (by positivity))), norm_norm, ← dist_eq_norm]
-    have h := (lipschitzWith_flowOfLipschitz_sub_id h₂ t).dist_le_mul (a t) y
-    rwa [Real.coe_toNNReal _ (sub_nonneg.2 (Real.one_le_exp (by positivity)))] at h
+    simpa only [one_mul, Real.norm_eq_abs] using
+      (norm_flowOfLipschitz_sub_sub_le h₂ t (a t) y).trans (le_abs_self _)
   have h := ((hmove.add (flowOfLipschitz_sub_sub_smul_isBigO h₂ y)).add
     (flowOfLipschitz_sub_sub_smul_isBigO h₁ y)).sub
       (flowOfLipschitz_sub_sub_smul_isBigO (h₁.add h₂) y)

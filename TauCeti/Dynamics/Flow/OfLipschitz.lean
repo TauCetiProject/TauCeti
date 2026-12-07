@@ -49,7 +49,8 @@ the initial condition, and the joint continuity required by `Flow` is
   segment from `x` to `x + t • c`, the time-`t` map translates `x` by `t • c`.
 * `TauCeti.lipschitzWith_flowOfLipschitz`, `TauCeti.norm_fderiv_flowOfLipschitz_le`: the time-`t`
   map is `exp (K |t|)`-Lipschitz, and its `fderiv` has norm at most `exp (K |t|)`.
-* `TauCeti.lipschitzWith_flowOfLipschitz_sub_id`, `TauCeti.norm_fderiv_flowOfLipschitz_sub_id_le`:
+* `TauCeti.norm_flowOfLipschitz_sub_sub_le`, `TauCeti.lipschitzWith_flowOfLipschitz_sub_id`,
+  `TauCeti.norm_fderiv_flowOfLipschitz_sub_id_le`:
   the displacement `x ↦ φₜ x - x` is `(exp (K |t|) - 1)`-Lipschitz, so the time-`t` map is within
   `exp (K |t|) - 1` of the identity in derivative. This is Grönwall's inequality for the difference
   of two orbits and their initial points.
@@ -254,14 +255,13 @@ theorem norm_fderiv_flowOfLipschitz_le (hv : LipschitzWith K v) (x : E) (t : ℝ
   simpa [Real.coe_toNNReal _ (Real.exp_pos _).le] using
     norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_flowOfLipschitz hv t) (x₀ := x)
 
-/-- **The time-`t` map of the flow is close to the identity.** For a `K`-Lipschitz vector field,
-the displacement `x ↦ φₜ x - x` of the time-`t` map is `(exp (K |t|) - 1)`-Lipschitz. In
-particular it tends to a constant map in the Lipschitz sense as `K |t| → 0`. -/
-theorem lipschitzWith_flowOfLipschitz_sub_id (hv : LipschitzWith K v) (t : ℝ) :
-    LipschitzWith (Real.exp (K * |t|) - 1).toNNReal (fun x ↦ flowOfLipschitz v hv t x - x) := by
-  refine LipschitzWith.of_dist_le_mul fun a b ↦ ?_
-  rw [Real.coe_toNNReal _ (sub_nonneg.2 (Real.one_le_exp (by positivity))), dist_eq_norm,
-    dist_eq_norm, mul_comm]
+/-- **The displacements of two orbits are close.** For a `K`-Lipschitz vector field, the
+displacements `φₜ a - a` and `φₜ b - b` of the time-`t` map differ by at most
+`(exp (K |t|) - 1) ‖a - b‖`. -/
+theorem norm_flowOfLipschitz_sub_sub_le (hv : LipschitzWith K v) (t : ℝ) (a b : E) :
+    ‖(flowOfLipschitz v hv t a - a) - (flowOfLipschitz v hv t b - b)‖ ≤
+      (Real.exp (K * |t|) - 1) * ‖a - b‖ := by
+  rw [mul_comm]
   -- The difference `f s` of the two displacements has derivative `v (φₛ a) - v (φₛ b)`, bounded by
   -- `K ‖f s‖ + K ‖a - b‖` since `φₛ a - φₛ b = f s + (a - b)`; then apply Grönwall from time `0`.
   set f : ℝ → E := fun s ↦ (flowOfLipschitz v hv s a - a) - (flowOfLipschitz v hv s b - b)
@@ -280,6 +280,16 @@ theorem lipschitzWith_flowOfLipschitz_sub_id (hv : LipschitzWith K v) (t : ℝ) 
   by_cases hK : (K : ℝ) = 0
   · simp [hK, gronwallBound_K0]
   · simp only [gronwallBound_of_K_ne_0 hK, zero_mul, zero_add, mul_div_cancel_left₀ _ hK]
+
+/-- **The time-`t` map of the flow is close to the identity.** For a `K`-Lipschitz vector field,
+the displacement `x ↦ φₜ x - x` of the time-`t` map is `(exp (K |t|) - 1)`-Lipschitz. In
+particular it tends to a constant map in the Lipschitz sense as `K |t| → 0`. -/
+theorem lipschitzWith_flowOfLipschitz_sub_id (hv : LipschitzWith K v) (t : ℝ) :
+    LipschitzWith (Real.exp (K * |t|) - 1).toNNReal (fun x ↦ flowOfLipschitz v hv t x - x) :=
+  LipschitzWith.of_dist_le_mul fun a b ↦ by
+    rw [Real.coe_toNNReal _ (sub_nonneg.2 (Real.one_le_exp (by positivity))), dist_eq_norm,
+      dist_eq_norm]
+    exact norm_flowOfLipschitz_sub_sub_le hv t a b
 
 /-- **The derivative of the time-`t` map is close to the identity.** For a `K`-Lipschitz vector
 field, wherever the time-`t` map of the flow is differentiable (everywhere for a `C¹` field), its
