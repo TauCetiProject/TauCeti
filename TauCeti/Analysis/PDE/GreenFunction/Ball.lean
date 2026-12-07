@@ -428,11 +428,9 @@ theorem ballGreenCorrector_one (x y : EuclideanSpace ℝ (Fin 1)) :
     rw [hxy, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
     simp only [Fin.sum_univ_one]
     ring
-  have hexp : (2 - (1 : ℝ)) / 2 = 1 / 2 := by norm_num
   rw [ballGreenCorrector_def,
-    volume_real_ball_of_finrank_eq_one finrank_euclideanSpace_fin 0 zero_le_one, hP, Nat.cast_one,
-    hexp, ← Real.sqrt_eq_rpow, Real.sqrt_sq_eq_abs]
-  ring
+    volume_real_ball_of_finrank_eq_one finrank_euclideanSpace_fin 0 zero_le_one, hP]
+  norm_num [← Real.sqrt_eq_rpow, Real.sqrt_sq_eq_abs, div_eq_inv_mul]
 
 /-- **The Green kernel of the unit interval.** In dimension one
 `G(x, y) = (|1 - ⟪x, y⟫| - ‖y - x‖) / 2`; for `x`, `y` in `(-1, 1)` this is the classical
