@@ -227,6 +227,24 @@ theorem singularHomologyReductionModTwo_naturality {Y : TopCat.{0}} (f : X ⟶ Y
   -- the unit coefficient module `𝟙_ (ModuleCat 𝔽₂)` is `𝔽₂`
   exact NatTrans.naturality_apply _ f _
 
+variable (X) in
+/-- The identification `Hₘ(X; ℤ) ≅ Hₘ(X; ULift ℤ)` of the coefficients `ℤ` with their lift to the
+lowest universe. -/
+private def intCoefficientHomologyIso (m : ℕ) :
+    ((singularHomologyFunctor (ModuleCat.{0} ℤ) m).obj (ModuleCat.of ℤ ℤ)).obj X ≅
+      ((singularHomologyFunctor (ModuleCat.{0} ℤ) m).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).obj X :=
+  ((singularHomologyFunctor (ModuleCat.{0} ℤ) m).mapIso
+    (ULift.moduleEquiv (R := ℤ) (M := ℤ)).symm.toModuleIso).app X
+
+/-- Multiplication by two on `Hₘ(X; ULift ℤ)` is multiplication by two on `Hₘ(X; ℤ)`, transported
+along `TopCat.intCoefficientHomologyIso`. -/
+private theorem lsmul_two_eq_conj_intCoefficientHomologyIso (m : ℕ) :
+    LinearMap.lsmul ℤ (((singularHomologyFunctor (ModuleCat.{0} ℤ) m).obj
+        (ModuleCat.of ℤ (ULift.{0} ℤ))).obj X) ((2 : ℕ) : ℤ) =
+      (X.intCoefficientHomologyIso m).toLinearEquiv.conj (LinearMap.lsmul ℤ _ 2) := by
+  ext y
+  simp [LinearEquiv.conj_apply]
+
 /-- The reduction modulo two is the reduction with values in integral `ℤ/2` homology between two
 isomorphisms, which identify the coefficients `ℤ` and `𝔽₂` with their lifts and read integral `ℤ/2`
 homology in homology over `𝔽₂`. -/
@@ -235,9 +253,7 @@ private theorem singularHomologyReductionModTwo_eq_comp :
       ⇑(X.singularHomologyModTwoIso n ≪≫ (ModuleCat.restrictScalars (algebraMap ℤ (ZMod 2))).mapIso
           (((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).mapIso
             (ULift.moduleEquiv (R := ZMod 2) (M := ZMod 2)).toModuleIso).app X)).toLinearEquiv ∘
-        X.singularHomologyReductionMod 2 n ∘
-        (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).mapIso
-          (ULift.moduleEquiv (R := ℤ) (M := ℤ)).symm.toModuleIso).app X).toLinearEquiv :=
+        X.singularHomologyReductionMod 2 n ∘ (X.intCoefficientHomologyIso n).toLinearEquiv :=
   (rfl)
 
 /-- **The kernel of the reduction modulo two**: an integral class reduces to zero in homology over
@@ -246,22 +262,15 @@ theorem ker_singularHomologyReductionModTwo :
     (X.singularHomologyReductionModTwo n).ker =
       (LinearMap.range (LinearMap.lsmul ℤ (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
         (ModuleCat.of ℤ ℤ)).obj X) 2)).toAddSubgroup := by
-  let e := ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).mapIso
-    (ULift.moduleEquiv (R := ℤ) (M := ℤ)).symm.toModuleIso).app X
   ext x
   have hx : X.singularHomologyReductionModTwo n x = 0 ↔
-      X.singularHomologyReductionMod 2 n (e.toLinearEquiv x) = 0 := by
+      X.singularHomologyReductionMod 2 n ((X.intCoefficientHomologyIso n).toLinearEquiv x) = 0 := by
     rw [singularHomologyReductionModTwo_eq_comp, Function.comp_apply, Function.comp_apply]
     exact EmbeddingLike.map_eq_zero_iff
   rw [AddMonoidHom.mem_ker, hx, ← LinearMap.mem_ker, ker_singularHomologyReductionMod,
-    Submodule.mem_toAddSubgroup, LinearMap.mem_range, LinearMap.mem_range]
-  -- transport along the identification `e : Hₙ(X; ℤ) ≅ Hₙ(X; ULift ℤ)`
-  constructor
-  · rintro ⟨y, hy⟩
-    refine ⟨e.toLinearEquiv.symm y, e.toLinearEquiv.injective ?_⟩
-    simpa using hy
-  · rintro ⟨y, rfl⟩
-    exact ⟨e.toLinearEquiv y, by simp⟩
+    lsmul_two_eq_conj_intCoefficientHomologyIso, LinearEquiv.conj_apply,
+    LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _), LinearMap.range_comp,
+    Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, Submodule.mem_toAddSubgroup]
 
 variable (X n) in
 /-- **The reduction modulo two is onto in degree `n + 1`** exactly when multiplication by two is
@@ -270,22 +279,16 @@ theorem surjective_singularHomologyReductionModTwo_succ_iff :
     Function.Surjective (X.singularHomologyReductionModTwo (n + 1)) ↔
       Function.Injective fun y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
         (ModuleCat.of ℤ ℤ)).obj X ↦ (2 : ℤ) • y := by
-  let e := fun m ↦ ((singularHomologyFunctor (ModuleCat.{0} ℤ) m).mapIso
-    (ULift.moduleEquiv (R := ℤ) (M := ℤ)).symm.toModuleIso).app X
   have hρ : Function.Surjective (X.singularHomologyReductionModTwo (n + 1)) ↔
       Function.Surjective (X.singularHomologyReductionMod 2 (n + 1)) := by
     rw [singularHomologyReductionModTwo_eq_comp]
     exact EquivLike.comp_surjective _ _ |>.trans (EquivLike.surjective_comp _ _)
-  -- transport the injectivity of `2 •` along `e : Hₙ(X; ℤ) ≅ Hₙ(X; ULift ℤ)`
-  have h2 : (fun y ↦ (2 : ℤ) • y) =
-      (e n).toLinearEquiv.symm ∘ LinearMap.lsmul ℤ _ ((2 : ℕ) : ℤ) ∘ (e n).toLinearEquiv := by
-    ext y
-    rw [Function.comp_apply, Function.comp_apply, LinearMap.lsmul_apply, LinearEquiv.map_smul,
-      LinearEquiv.symm_apply_apply, Nat.cast_ofNat]
-    -- the action of the integer module agrees with that of the abelian group
-    exact (int_smul_eq_zsmul _ 2 y).symm
-  rw [hρ, X.surjective_singularHomologyReductionMod_succ_iff, h2, EquivLike.comp_injective,
-    EquivLike.injective_comp]
+  rw [hρ, X.surjective_singularHomologyReductionMod_succ_iff,
+    lsmul_two_eq_conj_intCoefficientHomologyIso, LinearEquiv.conj_apply, LinearMap.coe_comp,
+    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+    EquivLike.injective_comp, EquivLike.comp_injective]
+  -- the action of the integer module agrees with that of the abelian group
+  exact Iff.of_eq (congrArg Function.Injective (funext (int_smul_eq_zsmul _ 2)))
 
 end ReductionModTwo
 
