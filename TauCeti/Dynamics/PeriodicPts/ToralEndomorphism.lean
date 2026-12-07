@@ -26,8 +26,10 @@ for every square integer matrix `A` and every `n`
 (`TauCeti.natCard_fixedPoints_iterate_toralEndomorphism`). The fixed points are finite exactly
 when `det (1 - A ^ n) ≠ 0` (`TauCeti.finite_fixedPoints_iterate_toralEndomorphism_iff`); otherwise
 there are infinitely many, and `Nat.card` takes its junk value `0`. For `A ∈ GL(ι, ℤ)` acting by
-`x ↦ A • x` these counts are `AddCircle.nat_card_fixedPoints_generalLinearGroup_smul` and
-`AddCircle.ptsOfPeriod_generalLinearGroup_smul_eq_ker`; here `A` need not be invertible.
+`x ↦ A • x`, the fixed-point count is `AddCircle.nat_card_fixedPoints_generalLinearGroup_smul`, and
+the points of period `n` are identified with a kernel by
+`AddCircle.ptsOfPeriod_generalLinearGroup_smul_eq_ker` (finiteness:
+`AddCircle.finite_ptsOfPeriod_generalLinearGroup_smul_iff`); here `A` need not be invertible.
 
 By Lagrange's theorem in the kernel, a point of period `n` has additive order dividing
 `|det (1 - A ^ n)|` (`TauCeti.addOrderOf_dvd_natAbs_det_of_isPeriodicPt_toralEndomorphism`). So
