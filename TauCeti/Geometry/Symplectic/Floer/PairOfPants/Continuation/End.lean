@@ -252,6 +252,108 @@ private theorem floerOperator_pairOfPantsContinuationPerturbation_positiveEndCha
           (Complex.equivRealProdCLM.symm z) x Complex.I) u (positiveEndChart q ζ) := by
   simp only [floerOperator_def, pairOfPantsContinuationPerturbation_positiveEndChart hζ]
 
+/-- At a point `φ'_q(ζ)` beyond the collar, the linearized operator of the datum with continuation
+necks is that of the pair-of-pants perturbation of the frozen Hamiltonians. -/
+private theorem floerLinearization_pairOfPantsContinuationPerturbation_positiveEndChart
+    (ω : SymplecticForm V) {q : Puncture} (J : ℝ × ℝ → V → V →L[ℝ] V) (u ξ : ℝ × ℝ → V)
+    {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
+    ω.floerLinearization J
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x
+          Complex.I) u ξ (positiveEndChart q ζ) =
+      ω.floerLinearization J
+        (fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
+          (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
+          (Complex.equivRealProdCLM.symm z) x Complex.I) u ξ (positiveEndChart q ζ) :=
+  ω.floerLinearization_congr_data u ξ rfl
+    (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ 1)
+    (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ Complex.I)
+
+/-- At a point `φ'_q(ζ)` beyond the collar, the zeroth-order part of the linearized operator of the
+datum with continuation necks is that of the pair-of-pants perturbation of the frozen
+Hamiltonians. -/
+private theorem floerLinearizationCoeff_pairOfPantsContinuationPerturbation_positiveEndChart
+    (ω : SymplecticForm V) {q : Puncture} (J : ℝ × ℝ → V → V →L[ℝ] V) (u : ℝ × ℝ → V)
+    {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
+    ω.floerLinearizationCoeff J
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x
+          Complex.I) u (positiveEndChart q ζ) =
+      ω.floerLinearizationCoeff J
+        (fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
+          (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
+          (Complex.equivRealProdCLM.symm z) x Complex.I) u (positiveEndChart q ζ) :=
+  ω.floerLinearizationCoeff_congr_data u rfl
+    (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ 1)
+    (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ Complex.I)
+
+/-- At a point `φ'_q(ζ)` beyond the collar, the coefficient field on conformal jets of the datum
+with continuation necks is that of the pair-of-pants perturbation of the frozen Hamiltonians. -/
+private theorem floerConformalJetCoeff_pairOfPantsContinuationPerturbation_positiveEndChart
+    (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ) {q : Puncture} (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (u : ℝ × ℝ → V) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
+    ω.floerConformalJetCoeff ρ J
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x
+          Complex.I) u (positiveEndChart q ζ) =
+      ω.floerConformalJetCoeff ρ J
+        (fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
+          (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
+          (Complex.equivRealProdCLM.symm z) x Complex.I) u (positiveEndChart q ζ) :=
+  ω.floerConformalJetCoeff_congr_data ρ u rfl
+    (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ 1)
+    (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ Complex.I)
+
+/-- At `ζ`, the linearized operator of the translated continuation datum `C'_q(s - L_q, t) dt` is
+that of the end Hamiltonian of the Hamiltonians frozen at `ζ.1`. -/
+private theorem floerLinearization_continuationEnd_eq_frozen (ω : SymplecticForm V) (q : Puncture)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (u ξ : ℝ × ℝ → V) (ζ : ℝ × ℝ) :
+    ω.floerLinearization J (fun _ _ ↦ 0)
+        (fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)
+          (ζ'.1 - L q, ζ'.2)) u ξ ζ =
+      ω.floerLinearization J (fun _ _ ↦ 0)
+        (fun ζ' ↦ positiveEndHamiltonian (frozenNeckHamiltonian G H L q ζ.1) q ζ'.2) u ξ ζ :=
+  ω.floerLinearization_congr_data u ξ rfl rfl
+    (positiveEndHamiltonian_frozenNeckHamiltonian q ζ.1 ζ.2).symm
+
+/-- At `ζ`, the zeroth-order part of the linearized operator of the translated continuation datum
+`C'_q(s - L_q, t) dt` is that of the end Hamiltonian of the Hamiltonians frozen at `ζ.1`. -/
+private theorem floerLinearizationCoeff_continuationEnd_eq_frozen (ω : SymplecticForm V)
+    (q : Puncture) (J : ℝ × ℝ → V → V →L[ℝ] V) (u : ℝ × ℝ → V) (ζ : ℝ × ℝ) :
+    ω.floerLinearizationCoeff J (fun _ _ ↦ 0)
+        (fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)
+          (ζ'.1 - L q, ζ'.2)) u ζ =
+      ω.floerLinearizationCoeff J (fun _ _ ↦ 0)
+        (fun ζ' ↦ positiveEndHamiltonian (frozenNeckHamiltonian G H L q ζ.1) q ζ'.2) u ζ :=
+  ω.floerLinearizationCoeff_congr_data u rfl rfl
+    (positiveEndHamiltonian_frozenNeckHamiltonian q ζ.1 ζ.2).symm
+
+/-- At `ζ`, the coefficient field on jets of the translated continuation datum
+`C'_q(s - L_q, t) dt` is that of the end Hamiltonian of the Hamiltonians frozen at `ζ.1`. -/
+private theorem floerJetCoeff_continuationEnd_eq_frozen (ω : SymplecticForm V) (q : Puncture)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (u : ℝ × ℝ → V) (ζ : ℝ × ℝ) :
+    ω.floerJetCoeff J (fun _ _ ↦ 0)
+        (fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)
+          (ζ'.1 - L q, ζ'.2)) u ζ =
+      ω.floerJetCoeff J (fun _ _ ↦ 0)
+        (fun ζ' ↦ positiveEndHamiltonian (frozenNeckHamiltonian G H L q ζ.1) q ζ'.2) u ζ :=
+  ω.floerJetCoeff_congr_data u rfl rfl
+    (positiveEndHamiltonian_frozenNeckHamiltonian q ζ.1 ζ.2).symm
+
+/-- At `ζ`, the Floer operator of the translated continuation datum `C'_q(s - L_q, t) dt` is that
+of the end Hamiltonian of the Hamiltonians frozen at `ζ.1`. -/
+private theorem floerOperator_continuationEnd_eq_frozen (ω : SymplecticForm V) (q : Puncture)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (u : ℝ × ℝ → V) (ζ : ℝ × ℝ) :
+    ω.floerOperator J (fun _ _ ↦ 0)
+        (fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)
+          (ζ'.1 - L q, ζ'.2)) u ζ =
+      ω.floerOperator J (fun _ _ ↦ 0)
+        (fun ζ' ↦ positiveEndHamiltonian (frozenNeckHamiltonian G H L q ζ.1) q ζ'.2) u ζ := by
+  simp only [floerOperator_def, positiveEndHamiltonian_frozenNeckHamiltonian]
+
 /-- **The linearized operator of a pair of pants with continuation necks on its ends.** Let `u`
 solve the Floer equation for the pair-of-pants perturbation with continuation necks at the
 positions `L_r`, from Hamiltonians `G_r` to `H_r`, at the point `φ'_q(ζ)` of the end `q`, with
@@ -293,18 +395,8 @@ theorem floerLinearization_pairOfPantsContinuationPerturbation_comp_positiveEndC
             (fun z x ↦ pairOfPantsContinuationPerturbation G H L
               (Complex.equivRealProdCLM.symm z) x Complex.I)
             u ξ (positiveEndChart q ζ)) := by
-  rw [ω.floerLinearization_congr_data _ _ rfl rfl
-      (z := ζ) (Kt := fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q)
-        (positiveEndHamiltonian H q) (ζ'.1 - L q, ζ'.2))
-      (Kt' := fun ζ' ↦ positiveEndHamiltonian (frozenNeckHamiltonian G H L q ζ.1) q ζ'.2)
-      (positiveEndHamiltonian_frozenNeckHamiltonian q ζ.1 ζ.2).symm,
-    ω.floerLinearization_congr_data u ξ (z := positiveEndChart q ζ)
-      (Ks' := fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (Kt' := fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
-        (Complex.equivRealProdCLM.symm z) x Complex.I) rfl
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ 1)
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ Complex.I)]
+  rw [floerLinearization_continuationEnd_eq_frozen,
+    floerLinearization_pairOfPantsContinuationPerturbation_positiveEndChart ω _ _ _ hζ]
   rw [perturbedFDeriv_pairOfPantsContinuationPerturbation_positiveEndChart ω hζ] at hfl
   exact ω.floerLinearization_comp_positiveEndChart (periodic_frozenNeckHamiltonian hG hH ζ.1)
     (contDiff_frozenNeckHamiltonian hGs hHs ζ.1) hζ hu hξ hfl
@@ -353,18 +445,8 @@ theorem floerLinearizationCoeff_pairOfPantsContinuationPerturbation_comp_positiv
               (fun z x ↦ pairOfPantsContinuationPerturbation G H L
                 (Complex.equivRealProdCLM.symm z) x Complex.I)
               u (positiveEndChart q ζ)) := by
-  rw [ω.floerLinearizationCoeff_congr_data _ rfl rfl
-      (z := ζ) (Kt := fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q)
-        (positiveEndHamiltonian H q) (ζ'.1 - L q, ζ'.2))
-      (Kt' := fun ζ' ↦ positiveEndHamiltonian (frozenNeckHamiltonian G H L q ζ.1) q ζ'.2)
-      (positiveEndHamiltonian_frozenNeckHamiltonian q ζ.1 ζ.2).symm,
-    ω.floerLinearizationCoeff_congr_data u (z := positiveEndChart q ζ)
-      (Ks' := fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (Kt' := fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
-        (Complex.equivRealProdCLM.symm z) x Complex.I) rfl
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ 1)
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ Complex.I),
+  rw [floerLinearizationCoeff_continuationEnd_eq_frozen,
+    floerLinearizationCoeff_pairOfPantsContinuationPerturbation_positiveEndChart ω _ _ hζ,
     floerOperator_pairOfPantsContinuationPerturbation_positiveEndChart ω _ hζ]
   exact ω.floerLinearizationCoeff_comp_positiveEndChart_eq_sub
     (periodic_frozenNeckHamiltonian hG hH ζ.1 q) (contDiff_frozenNeckHamiltonian hGs hHs ζ.1)
@@ -409,18 +491,8 @@ theorem floerLinearizationCoeff_pairOfPantsContinuationPerturbation_comp_positiv
             (fun z x ↦ pairOfPantsContinuationPerturbation G H L
               (Complex.equivRealProdCLM.symm z) x Complex.I)
             u (positiveEndChart q ζ) v) := by
-  rw [ω.floerLinearizationCoeff_congr_data _ rfl rfl
-      (z := ζ) (Kt := fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q)
-        (positiveEndHamiltonian H q) (ζ'.1 - L q, ζ'.2))
-      (Kt' := fun ζ' ↦ positiveEndHamiltonian (frozenNeckHamiltonian G H L q ζ.1) q ζ'.2)
-      (positiveEndHamiltonian_frozenNeckHamiltonian q ζ.1 ζ.2).symm,
-    ω.floerLinearizationCoeff_congr_data u (z := positiveEndChart q ζ)
-      (Ks' := fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (Kt' := fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
-        (Complex.equivRealProdCLM.symm z) x Complex.I) rfl
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ 1)
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ Complex.I)]
+  rw [floerLinearizationCoeff_continuationEnd_eq_frozen,
+    floerLinearizationCoeff_pairOfPantsContinuationPerturbation_positiveEndChart ω _ _ hζ]
   rw [perturbedFDeriv_pairOfPantsContinuationPerturbation_positiveEndChart ω hζ] at hfl
   exact ω.floerLinearizationCoeff_comp_positiveEndChart_apply
     (periodic_frozenNeckHamiltonian hG hH ζ.1) (contDiff_frozenNeckHamiltonian hGs hHs ζ.1) hζ hu
@@ -462,18 +534,8 @@ theorem floerConformalJetCoeff_pairOfPantsContinuationPerturbation_comp_transfer
           (fun _ _ ↦ 0)
           (fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)
             (ζ'.1 - L q, ζ'.2)) (u ∘ positiveEndChart q) ζ) := by
-  rw [ω.floerJetCoeff_congr_data _ rfl rfl
-      (z := ζ) (Kt := fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q)
-        (positiveEndHamiltonian H q) (ζ'.1 - L q, ζ'.2))
-      (Kt' := fun ζ' ↦ positiveEndHamiltonian (frozenNeckHamiltonian G H L q ζ.1) q ζ'.2)
-      (positiveEndHamiltonian_frozenNeckHamiltonian q ζ.1 ζ.2).symm,
-    ω.floerConformalJetCoeff_congr_data _ u (z := positiveEndChart q ζ)
-      (Ks' := fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (Kt' := fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
-        (Complex.equivRealProdCLM.symm z) x Complex.I) rfl
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ 1)
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ Complex.I)]
+  rw [floerJetCoeff_continuationEnd_eq_frozen,
+    floerConformalJetCoeff_pairOfPantsContinuationPerturbation_positiveEndChart ω _ _ _ hζ]
   rw [perturbedFDeriv_pairOfPantsContinuationPerturbation_positiveEndChart ω hζ] at hfl
   exact ω.floerConformalJetCoeff_positiveEndChart_comp_transferCoeff
     (periodic_frozenNeckHamiltonian hG hH ζ.1) (contDiff_frozenNeckHamiltonian hGs hHs ζ.1) hζ hu
@@ -522,28 +584,8 @@ theorem norm_floerConformalJetCoeff_pairOfPantsContinuationPerturbation_comp_tra
           (fun _ _ ↦ 0)
           (fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q)
             (positiveEndHamiltonian H q) (ζ'.1 - L q, ζ'.2)) (u ∘ positiveEndChart q) ζ‖ := by
-  have hF : ω.floerOperator
-      (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)
-        (ζ'.1 - L q, ζ'.2)) (u ∘ positiveEndChart q) ζ =
-      ω.floerOperator
-        (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0)
-        (fun ζ' ↦ positiveEndHamiltonian (frozenNeckHamiltonian G H L q ζ.1) q ζ'.2)
-        (u ∘ positiveEndChart q) ζ := by
-    simp only [floerOperator_def, positiveEndHamiltonian_frozenNeckHamiltonian]
-  rw [hF, ω.floerJetCoeff_congr_data _ rfl rfl
-      (z := ζ) (Kt := fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q)
-        (positiveEndHamiltonian H q) (ζ'.1 - L q, ζ'.2))
-      (Kt' := fun ζ' ↦ positiveEndHamiltonian (frozenNeckHamiltonian G H L q ζ.1) q ζ'.2)
-      (positiveEndHamiltonian_frozenNeckHamiltonian q ζ.1 ζ.2).symm,
-    ω.floerConformalJetCoeff_congr_data _ u (z := positiveEndChart q ζ)
-      (Ks' := fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
-        (Complex.equivRealProdCLM.symm z) x 1)
-      (Kt' := fun z x ↦ pairOfPantsPerturbation (frozenNeckHamiltonian G H L q ζ.1)
-        (Complex.equivRealProdCLM.symm z) x Complex.I) rfl
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ 1)
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart hζ Complex.I)]
+  rw [floerOperator_continuationEnd_eq_frozen, floerJetCoeff_continuationEnd_eq_frozen,
+    floerConformalJetCoeff_pairOfPantsContinuationPerturbation_positiveEndChart ω _ _ _ hζ]
   exact ω.norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le
     (periodic_frozenNeckHamiltonian hG hH ζ.1 q) (contDiff_frozenNeckHamiltonian hGs hHs ζ.1) hζ hu
     hβ hdβ
