@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Amplification
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.MapNorm
-import TauCeti.Analysis.InnerProductSpace.Amplification
 import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
@@ -15,8 +15,10 @@ import TauCeti.Analysis.InnerProductSpace.PiL2
 
 For a finite index type `ι` and a Hilbert space `E`, write `E^ι` for the Hilbert sum
 `PiLp 2 (fun _ : ι ↦ E)`. An operator `A : E^ι → F^ι` is an `ι × ι` block matrix with blocks
-`A_{ij} = proj_i ∘ A ∘ single_j : E → F` (`TauCeti.SchattenClass.block`), and it is determined by
-its blocks (`TauCeti.SchattenClass.ext_block`). The **amplification** of a linear map
+`A_{ij} = proj_i ∘ A ∘ single_j : E → F` (`TauCeti.SchattenClass.block`), the matrix entries
+`ContinuousLinearMap.piLpEntry` of its underlying operator
+(`TauCeti.SchattenClass.toContinuousLinearMap_block`), and it is determined by its blocks
+(`TauCeti.SchattenClass.ext_block`). The **amplification** of a linear map
 `T : S_p(E, F) → S_q(E', F')` is the map `T^{(ι)} : S_p(E^ι, F^ι) → S_q(E'^ι, F'^ι)` applying `T`
 block by block, `[A_{ij}] ↦ [T A_{ij}]` (`TauCeti.SchattenClass.amplify`,
 `TauCeti.SchattenClass.block_amplify`). Amplification is linear in `T` and functorial
@@ -94,36 +96,28 @@ def block (i j : ι) :
       SchattenClass 𝕜 p E F :=
   compCompₗ (PiLp.proj 2 (fun _ : ι ↦ F) i) (PiLp.singleCLM 2 𝕜 (fun _ : ι ↦ E) j)
 
+/-- The blocks of `A` are the matrix entries of its underlying operator. -/
 @[simp]
 theorem toContinuousLinearMap_block (i j : ι)
     (A : SchattenClass 𝕜 p (PiLp 2 fun _ : ι ↦ E) (PiLp 2 fun _ : ι ↦ F)) :
-    (block i j A).toContinuousLinearMap =
-      PiLp.proj 2 (fun _ : ι ↦ F) i ∘L A.toContinuousLinearMap ∘L
-        PiLp.singleCLM 2 𝕜 (fun _ : ι ↦ E) j :=
-  toContinuousLinearMap_compCompₗ _ _ _
-
-/-- An operator between Hilbert sums acts through its blocks. -/
-theorem toContinuousLinearMap_apply_eq_sum_block
-    (A : SchattenClass 𝕜 p (PiLp 2 fun _ : ι ↦ E) (PiLp 2 fun _ : ι ↦ F))
-    (x : PiLp 2 fun _ : ι ↦ E) (i : ι) :
-    A.toContinuousLinearMap x i = ∑ j, (block i j A).toContinuousLinearMap (x j) := by
-  have hx : x = ∑ j, WithLp.toLp 2 (Pi.single j (x j)) := by ext k; simp [Pi.single_apply]
-  conv_lhs => rw [hx]
-  simp [map_sum]
+    (block i j A).toContinuousLinearMap = A.toContinuousLinearMap.piLpEntry i j := by
+  ext x
+  simp [block]
 
 /-- Two operators between Hilbert sums with the same blocks are equal. -/
 theorem ext_block {A B : SchattenClass 𝕜 p (PiLp 2 fun _ : ι ↦ E) (PiLp 2 fun _ : ι ↦ F)}
     (h : ∀ i j, block i j A = block i j B) : A = B :=
-  OperatorGauge.Carrier.ext <| ContinuousLinearMap.ext fun x ↦ PiLp.ext fun i ↦ by
-    simp only [toContinuousLinearMap_apply_eq_sum_block, h]
+  OperatorGauge.Carrier.ext <| ContinuousLinearMap.ext_piLpEntry fun i j ↦ by
+    simpa using congrArg OperatorGauge.Carrier.toContinuousLinearMap (h i j)
 
 /-- The block `(k, l)` of the operator with the single block `X` at position `(i, j)`. -/
 theorem block_compCompₗ_singleCLM_proj (i j k l : ι) (X : SchattenClass 𝕜 p E F) :
     block k l (compCompₗ (PiLp.singleCLM 2 𝕜 (fun _ : ι ↦ F) i)
       (PiLp.proj 2 (fun _ : ι ↦ E) j) X) = if k = i ∧ l = j then X else 0 := by
-  refine OperatorGauge.Carrier.ext <| ContinuousLinearMap.ext fun x ↦ ?_
-  by_cases hki : k = i <;> by_cases hlj : l = j <;>
-    simp [hki, hlj, OperatorGauge.Carrier.toContinuousLinearMap_zero]
+  refine OperatorGauge.Carrier.ext ?_
+  rw [toContinuousLinearMap_block, toContinuousLinearMap_compCompₗ,
+    ← PiLp.singleEntryCLM_def, piLpEntry_singleEntryCLM]
+  split_ifs <;> simp [OperatorGauge.Carrier.toContinuousLinearMap_zero]
 
 variable (ι) in
 /-- The **amplification** `T^{(ι)} : S_p(E^ι, F^ι) → S_q(E'^ι, F'^ι)` of a linear map
@@ -179,7 +173,7 @@ theorem amplify_compCompₗ (V : F →L[𝕜] F') (W : E' →L[𝕜] E) :
       compCompₗ (PiLp.piMap 2 fun _ : ι ↦ V) (PiLp.piMap 2 fun _ : ι ↦ W) :=
   LinearMap.ext fun A ↦ ext_block fun i j ↦ OperatorGauge.Carrier.ext <| by
     simp only [block_amplify, toContinuousLinearMap_compCompₗ, toContinuousLinearMap_block,
-      ← comp_assoc, PiLp.proj_comp_piMap]
+      piLpEntry_def, ← comp_assoc, PiLp.proj_comp_piMap]
     simp only [comp_assoc, PiLp.piMap_comp_singleCLM]
 
 /-! ### Compressing an amplification to a corner -/
@@ -198,9 +192,9 @@ theorem block_compCompₗ_piLpExtendByZero (f : ι ↪ κ)
     by_cases hk : k = j
     · subst hk; simp
     · simp [hk]
-  simp only [toContinuousLinearMap_block, toContinuousLinearMap_compCompₗ, comp_apply,
-    PiLp.singleCLM_apply, PiLp.proj_apply, LinearIsometry.coe_toContinuousLinearMap, hx,
-    LinearIsometry.piLpExtendByZero_apply_apply]
+  simp only [toContinuousLinearMap_block, piLpEntry_def, toContinuousLinearMap_compCompₗ,
+    comp_apply, PiLp.singleCLM_apply, PiLp.proj_apply, LinearIsometry.coe_toContinuousLinearMap,
+    hx, LinearIsometry.piLpExtendByZero_apply_apply]
 
 /-- Compressing by the zero extension along an embedding `f : ι ↪ κ` reads off the blocks at the
 positions `(f i, f j)`. -/
