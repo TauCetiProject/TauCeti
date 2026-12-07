@@ -82,20 +82,6 @@ namespace PDE
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
   [mu.IsAddHaarMeasure]
 
-/-- The bookkeeping of the constant: with the global bound `M = C_b F P / λ` and the decay constant
-`N = C_d (M + Q F / λ)`, the constant `C R^(-α) (M + N + Q F / λ)` of the covering step is at most
-`C (1 + C_d) (1 + C_b) R^(-α) (P + Q) F / λ`. -/
-private theorem mul_rpow_mul_add_add_div_le {C Cb Cd R α P Q F lam : ℝ} (hC : 0 ≤ C)
-    (hCb : 0 ≤ Cb) (hCd : 0 ≤ Cd) (hR : 0 ≤ R) (hP : 0 ≤ P) (hQ : 0 ≤ Q) (hF : 0 ≤ F)
-    (hlam : 0 < lam) :
-    C * R ^ (-α) * (Cb * F / lam * P + Cd * (Cb * F / lam * P + Q * F / lam) + Q * F / lam) ≤
-      C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * F / lam := by
-  have hPQ : Cb * P + Q ≤ (1 + Cb) * (P + Q) := by nlinarith
-  calc C * R ^ (-α) * (Cb * F / lam * P + Cd * (Cb * F / lam * P + Q * F / lam) + Q * F / lam)
-      = C * R ^ (-α) * (1 + Cd) * ((Cb * P + Q) * (F / lam)) := by ring
-    _ ≤ C * R ^ (-α) * (1 + Cd) * ((1 + Cb) * (P + Q) * (F / lam)) := by gcongr
-    _ = C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * F / lam := by ring
-
 /-- For `0 < α < 1` some exponent `q > max 2 n` has Morrey gain `1 - n/q ≥ α`, namely
 `q = (n + 2) / (1 - α)`. -/
 private theorem exists_le_one_sub_div {n α : ℝ} (hn : 0 ≤ n) (hα : 0 < α) (hα1 : α < 1) :
@@ -198,8 +184,8 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   refine hglob'.mono (Real.toNNReal_le_toNNReal ?_)
   simp only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero, Real.coe_toNNReal _ hM0,
     Real.coe_toNNReal _ hN0]
-  exact mul_rpow_mul_add_add_div_le hC.le hCb.le hCd.le hR.le (by positivity) (by positivity)
-    ENNReal.toReal_nonneg hlam
+  exact mul_rpow_mul_add_add_div_le hC.le hCb.le (by linarith) hR.le (by positivity)
+    (by positivity) ENNReal.toReal_nonneg hlam.le
 
 end PDE
 

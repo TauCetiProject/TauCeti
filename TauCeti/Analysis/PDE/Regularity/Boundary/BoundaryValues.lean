@@ -92,20 +92,6 @@ namespace PDE
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
   [mu.IsAddHaarMeasure]
 
-/-- The bookkeeping of the constant: with the global bound `M = C_b N P / λ` and the decay constant
-`N' = C_d (M + Q N / λ)`, the constant `C R^(-α) (M + N' + Q N / λ)` of the covering step is at most
-`C (1 + C_d) (1 + C_b) R^(-α) (P + Q) N / λ`. -/
-private theorem mul_rpow_mul_add_add_div_le {C Cb Cd R α P Q N lam : ℝ} (hC : 0 ≤ C)
-    (hCb : 0 ≤ Cb) (hCd : 0 ≤ Cd) (hR : 0 ≤ R) (hP : 0 ≤ P) (hQ : 0 ≤ Q) (hN : 0 ≤ N)
-    (hlam : 0 < lam) :
-    C * R ^ (-α) * (Cb * N / lam * P + Cd * (Cb * N / lam * P + Q * N / lam) + Q * N / lam) ≤
-      C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * N / lam := by
-  have hPQ : Cb * P + Q ≤ (1 + Cb) * (P + Q) := by nlinarith
-  calc C * R ^ (-α) * (Cb * N / lam * P + Cd * (Cb * N / lam * P + Q * N / lam) + Q * N / lam)
-      = C * R ^ (-α) * (1 + Cd) * ((Cb * P + Q) * (N / lam)) := by ring
-    _ ≤ C * R ^ (-α) * (1 + Cd) * ((1 + Cb) * (P + Q) * (N / lam)) := by gcongr
-    _ = C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * N / lam := by ring
-
 /-- **The global Hölder estimate for the Dirichlet problem with a divergence datum, under an
 exterior density condition.** Let `n ≥ 1` be the dimension and fix a proportion `θ > 0`. There is
 an exponent `α₀ > 0`, depending only on `λ`, `Λ`, `θ`, `n` and the normalization of the additive
@@ -193,8 +179,8 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   refine hglob'.mono (Real.toNNReal_le_toNNReal ?_)
   simp only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, zero_add, Real.coe_toNNReal _ hM0,
     Real.coe_toNNReal _ hN0]
-  exact mul_rpow_mul_add_add_div_le hC.le hCb.le hCd.le hR.le (by positivity) (by positivity)
-    ENNReal.toReal_nonneg hlam
+  exact mul_rpow_mul_add_add_div_le hC.le hCb.le (by linarith) hR.le (by positivity)
+    (by positivity) ENNReal.toReal_nonneg hlam.le
 
 /-- The energy form against boundary values `g` whose value is `K₁`-Lipschitz on `Ω`: there is a
 field `D`, namely `a ∇g`, with `|D| ≤ Λ K₁` on `Ω` and `a(g, v) = ∫_Ω D · ∇v` for every

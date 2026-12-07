@@ -48,12 +48,12 @@ derivative.
 
 On the Fourier side a directional derivative is multiplication by `2πi ⟪ξ, v⟫`
 (`TemperedDistribution.fourier_lineDerivOp_eq`). For `L²` functions, whose Fourier transforms are
-again `L²` functions, this becomes an identity of functions almost everywhere. Its use is to turn a
-constant-coefficient differential equation satisfied by `L²` functions in the sense of
-distributions into an algebraic relation between their Fourier transforms.
+again `L²` functions, this becomes an identity of functions almost everywhere
+(`MeasureTheory.Lp.fourier_ae_eq_of_lineDerivOp_eq`, applied to
+`MeasureTheory.Lp.fourier_toTemperedDistribution_eq`). Its use is to turn a constant-coefficient
+differential equation satisfied by `L²` functions in the sense of distributions into an algebraic
+relation between their Fourier transforms.
 
-* `MeasureTheory.Lp.coeFn_fourier_of_lineDerivOp_eq`: if `∂_v f = g` for `f, g ∈ L²` as tempered
-  distributions, then `𝓕 g (ξ) = 2πi ⟪ξ, v⟫ 𝓕 f (ξ)` for almost every `ξ`.
 * `MeasureTheory.Lp.sum_smul_coeFn_fourier_of_sum_lineDerivOp_eq`: if
   `∑ⱼ ∂_{aⱼ} fⱼ = ∑ⱼ ∂_{bⱼ} gⱼ` for `fⱼ, gⱼ ∈ L²`, then
   `∑ⱼ ⟪ξ, aⱼ⟫ 𝓕 fⱼ (ξ) = ∑ⱼ ⟪ξ, bⱼ⟫ 𝓕 gⱼ (ξ)` for almost every `ξ`.
@@ -168,25 +168,6 @@ private theorem toTemperedDistribution_lineDerivOp_fourier (f : Lp F 2 (volume :
     fourier_toTemperedDistribution_eq, toTemperedDistribution_apply]
   refine integral_congr_ae (.of_forall fun ξ => ?_)
   simp only [smul_apply, smulLeftCLM_apply_apply ht, smul_smul, Complex.real_smul]
-  congr 1
-  ring
-
-/-- **The Fourier transform of a distributional derivative.** If the tempered distribution of
-`g ∈ L²` is the derivative in the direction `v` of that of `f ∈ L²`, then
-`𝓕 g (ξ) = 2πi ⟪ξ, v⟫ 𝓕 f (ξ)` for almost every `ξ`. -/
-theorem coeFn_fourier_of_lineDerivOp_eq {f g : Lp F 2 (volume : Measure E)} {v : E}
-    (h : ∂_{v} (f : 𝓢'(E, F)) = (g : 𝓢'(E, F))) :
-    (𝓕 g : Lp F 2 (volume : Measure E)) =ᵐ[volume]
-      fun ξ => (2 * Real.pi * Complex.I * ⟪ξ, v⟫_ℝ) • 𝓕 f ξ := by
-  refine ae_eq_of_toTemperedDistribution_apply_eq _
-    (((Lp.memLp (𝓕 f)).locallyIntegrable (by norm_num)).continuous_smul (by fun_prop))
-    fun φ => ?_
-  rw [← fourier_toTemperedDistribution_eq, TemperedDistribution.fourier_apply, ← h,
-    TemperedDistribution.lineDerivOp_apply_apply, map_neg,
-    toTemperedDistribution_lineDerivOp_fourier, ← integral_neg]
-  refine integral_congr_ae (.of_forall fun ξ => ?_)
-  dsimp only
-  rw [smul_smul, smul_smul, ← neg_smul]
   congr 1
   ring
 

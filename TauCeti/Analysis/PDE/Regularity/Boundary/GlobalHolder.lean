@@ -235,6 +235,22 @@ private theorem two_mul_rpow_add_div_le {α C R D : ℝ} {M N : ℝ≥0} (hα : 
   nlinarith [mul_le_mul_of_nonneg_right h5 hNM, mul_le_mul_of_nonneg_right h8 hM,
     mul_nonneg hC (add_nonneg hM hN), Real.rpow_nonneg (by norm_num : (0 : ℝ) ≤ 5) α]
 
+/-- The bookkeeping of the constant in the global Hölder estimates under an exterior density
+condition: with the global bound `M = C_b F P / λ` and the decay constant
+`N = C_d (M + Q F / λ)`, the constant `C R^(-α) (M + N + Q F / λ)` of the covering step is at most
+`C (1 + C_d) (1 + C_b) R^(-α) (P + Q) F / λ`. -/
+theorem mul_rpow_mul_add_add_div_le {C Cb Cd R α P Q F lam : ℝ} (hC : 0 ≤ C)
+    (hCb : 0 ≤ Cb) (hCd : -1 ≤ Cd) (hR : 0 ≤ R) (hP : 0 ≤ P) (hQ : 0 ≤ Q) (hF : 0 ≤ F)
+    (hlam : 0 ≤ lam) :
+    C * R ^ (-α) * (Cb * F / lam * P + Cd * (Cb * F / lam * P + Q * F / lam) + Q * F / lam) ≤
+      C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * F / lam := by
+  have hPQ : Cb * P + Q ≤ (1 + Cb) * (P + Q) := by nlinarith
+  calc C * R ^ (-α) * (Cb * F / lam * P + Cd * (Cb * F / lam * P + Q * F / lam) + Q * F / lam)
+      = C * R ^ (-α) * (1 + Cd) * ((Cb * P + Q) * (F / lam)) := by ring
+    _ ≤ C * R ^ (-α) * (1 + Cd) * ((1 + Cb) * (P + Q) * (F / lam)) :=
+      mul_le_mul_of_nonneg_left (by gcongr) (mul_nonneg (by positivity) (by linarith))
+    _ = C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * F / lam := by ring
+
 /-- **The global Hölder estimate from decay at the boundary.** Let `n ≥ 1` be the dimension. There
 is an exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the normalization of the
 additive Haar measure `mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2`

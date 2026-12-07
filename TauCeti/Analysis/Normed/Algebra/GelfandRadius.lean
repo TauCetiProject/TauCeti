@@ -33,8 +33,8 @@ idempotents obstruct the separating spaces of algebra homomorphisms.
 
 Finally, whenever `ENNReal.ofReal (gelfandRadius a) < p.radius`, the power series
 `∑ p.coeff k • a ^ k` is absolutely summable in norm, with no completeness assumption on the
-ring. Combined with Gelfand's formula in a complex Banach algebra, this gives absolute convergence
-of `∑ p.coeff k • (a - z₀ 1) ^ k` whenever `spectrum ℂ a ⊆ Metric.eball z₀ p.radius`.
+ring. In a complex Banach algebra, `∑ p.coeff k • (a - z₀ 1) ^ k` is absolutely summable in norm
+whenever `spectrum ℂ a ⊆ Metric.eball z₀ r` for some `r ≤ p.radius`.
 
 ## Main results
 
@@ -59,9 +59,6 @@ of `∑ p.coeff k • (a - z₀ 1) ^ k` whenever `spectrum ℂ a ⊆ Metric.ebal
   Banach algebra, through its ℓ¹ unitization.
 * `FormalMultilinearSeries.summable_norm_coeff_smul_pow_of_gelfandRadius_lt`: absolute convergence
   of `∑ p.coeff k • a ^ k` when `ENNReal.ofReal (gelfandRadius a) < p.radius`.
-* `FormalMultilinearSeries.summable_norm_coeff_smul_pow_of_spectrum_subset_eball`: absolute
-  convergence of `∑ p.coeff k • (a - z₀ 1) ^ k` in a complex Banach algebra when
-  `spectrum ℂ a ⊆ Metric.eball z₀ p.radius`.
 -/
 
 public section
@@ -155,26 +152,6 @@ theorem summable_norm_coeff_smul_pow_of_gelfandRadius_lt {𝕜 A : Type*} [Nontr
     _ = ‖p k‖ * ‖a ^ k‖ := by rw [p.norm_apply_eq_norm_coef]
     _ ≤ ‖p k‖ * (C * (ρ : ℝ) ^ k) := mul_le_mul_of_nonneg_left (hC k) (norm_nonneg _)
     _ = C * (‖p k‖ * (ρ : ℝ) ^ k) := by ring
-
-/-- **Absolute convergence of Banach-algebra power series under spectral containment.** If
-`spectrum ℂ a ⊆ Metric.eball z₀ p.radius` in a complex Banach algebra `A`, then
-`∑ p.coeff k • (a - z₀ 1) ^ k` is absolutely summable in norm (including in the zero algebra). -/
-theorem summable_norm_coeff_smul_pow_of_spectrum_subset_eball {A : Type*} [NormedRing A]
-    [NormedAlgebra ℂ A] [CompleteSpace A] (p : FormalMultilinearSeries ℂ ℂ ℂ) {a : A} {z₀ : ℂ}
-    (ha : spectrum ℂ a ⊆ Metric.eball z₀ p.radius) :
-    Summable fun k : ℕ ↦ ‖p.coeff k • (a - algebraMap ℂ A z₀) ^ k‖ := by
-  rcases subsingleton_or_nontrivial A with _ | _
-  · convert summable_zero with k
-    rw [Subsingleton.elim (p.coeff k • (a - algebraMap ℂ A z₀) ^ k) 0, norm_zero]
-  set b := a - algebraMap ℂ A z₀
-  obtain ⟨w, hw, hsr⟩ := spectrum.exists_eNorm_eq_spectralRadius b
-  have hw_mem : w + z₀ ∈ spectrum ℂ a := by
-    rwa [spectrum.add_mem_iff, neg_add_eq_sub]
-  have hlt : ENNReal.ofReal (gelfandRadius b) < p.radius := by
-    rw [← spectrum.spectralRadius_eq_gelfandRadius]
-    have hed : edist (w + z₀) z₀ < p.radius := Metric.mem_eball.mp (ha hw_mem)
-    simpa only [← hsr, eDist_eq_eNorm_sub, add_sub_cancel_right, eNorm_eq_nnNorm] using hed
-  exact p.summable_norm_coeff_smul_pow_of_gelfandRadius_lt hlt
 
 end FormalMultilinearSeries
 

@@ -146,24 +146,6 @@ private noncomputable abbrev conjPrecomp (F : Type*) [NormedAddCommGroup F] [Nor
 private theorem conjPrecomp_apply (L : ℂ →L[ℝ] F) (v : ℂ) : conjPrecomp F L v = L (conj v) := by
   simp [conjPrecomp]
 
-/-- A map with derivative `f'` within each closed half-plane containing `z` has derivative `f'`
-at `z`. -/
-private theorem hasFDerivAt_of_im_nonneg_of_im_nonpos {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : ℂ → E} {f' : ℂ →L[ℝ] E}
-    (h₁ : 0 ≤ z.im → HasFDerivWithinAt f f' {z | 0 ≤ z.im} z)
-    (h₂ : z.im ≤ 0 → HasFDerivWithinAt f f' {z | z.im ≤ 0} z) : HasFDerivAt f f' z :=
-  hasFDerivAt_of_isClosed_of_union_eq_univ (isClosed_le continuous_const continuous_im)
-    (isClosed_le continuous_im continuous_const)
-    (eq_univ_of_forall fun z ↦ le_total 0 z.im) h₁ h₂
-
-/-- A map continuous within each closed half-plane containing `z` is continuous at `z`. -/
-private theorem continuousAt_of_im_nonneg_of_im_nonpos {E : Type*} [TopologicalSpace E]
-    {f : ℂ → E} (h₁ : 0 ≤ z.im → ContinuousWithinAt f {z | 0 ≤ z.im} z)
-    (h₂ : z.im ≤ 0 → ContinuousWithinAt f {z | z.im ≤ 0} z) : ContinuousAt f z :=
-  continuousAt_of_isClosed_of_union_eq_univ (isClosed_le continuous_const continuous_im)
-    (isClosed_le continuous_im continuous_const)
-    (eq_univ_of_forall fun z ↦ le_total 0 z.im) h₁ h₂
-
 /-- On the closed lower half-plane, the function glued from `D` above the axis and `Φ (D (conj z))`
 below it agrees with its lower branch as soon as `Φ (D z) = D z` at points of the axis. -/
 private theorem ite_im_eq_of_im_nonpos {α : Type*} {D : ℂ → α} {Φ : α → α} (hz : z.im ≤ 0)
@@ -206,9 +188,11 @@ private theorem continuousOn_ite_conjPrecomp_comp {U : Set ℂ} (hU : IsOpen U)
     ContinuousOn (fun z ↦ if 0 ≤ z.im then D z
       else (conjPrecomp F).comp ((D (conj z)).comp (conjCLE : ℂ →L[ℝ] ℂ))) U := by
   intro z hz
-  refine (continuousAt_of_im_nonneg_of_im_nonpos (f := fun z ↦ if 0 ≤ z.im then D z
+  refine (continuousAt_of_isClosed_of_union_eq_univ (f := fun z ↦ if 0 ≤ z.im then D z
       else (conjPrecomp F).comp ((D (conj z)).comp (conjCLE : ℂ →L[ℝ] ℂ)))
-      (fun hz' ↦ ?_) fun hz' ↦ ?_).continuousWithinAt
+      (isClosed_le continuous_const continuous_im) (isClosed_le continuous_im continuous_const)
+      (eq_univ_of_forall fun z ↦ le_total 0 z.im) (fun (hz' : 0 ≤ z.im) ↦ ?_)
+      fun (hz' : z.im ≤ 0) ↦ ?_).continuousWithinAt
   · rw [← continuousWithinAt_inter (hU.mem_nhds hz)]
     exact (hD z ⟨hz', hz⟩).congr (fun y hy ↦ ite_eq_left hy.1) (ite_eq_left hz')
   · rw [← continuousWithinAt_inter (hU.mem_nhds hz)]
@@ -264,7 +248,9 @@ private theorem hasFDerivAt_evenReflection {U : Set ℂ} (hU : IsOpen U) (hUc : 
     (hedge₁ : ∀ x ∈ U, x.im = 0 → conjPrecomp F (D₁ x) = D₁ x) {z : ℂ} (hz : z ∈ U) :
     HasFDerivAt (evenReflection w)
       (if 0 ≤ z.im then D₁ z else conjPrecomp F (D₁ (conj z))) z := by
-  refine hasFDerivAt_of_im_nonneg_of_im_nonpos (fun hz' ↦ ?_) fun hz' ↦ ?_
+  refine hasFDerivAt_of_isClosed_of_union_eq_univ (isClosed_le continuous_const continuous_im)
+    (isClosed_le continuous_im continuous_const) (eq_univ_of_forall fun z ↦ le_total 0 z.im)
+    (fun (hz' : 0 ≤ z.im) ↦ ?_) fun (hz' : z.im ≤ 0) ↦ ?_
   · rw [ite_eq_left hz']
     exact (((hasFDerivWithinAt_inter (hU.mem_nhds hz)).1 (hwS z ⟨hz', hz⟩)).congr
       (fun y hy ↦ evenReflection_of_nonneg hy) (evenReflection_of_nonneg hz'))
@@ -291,7 +277,9 @@ private theorem hasFDerivAt_ite_conjPrecomp {U : Set ℂ} (hU : IsOpen U)
   have hG₁ : ∀ y ∈ U, y.im ≤ 0 →
       (if 0 ≤ y.im then D₁ y else conjPrecomp F (D₁ (conj y))) = conjPrecomp F (D₁ (conj y)) :=
     fun y hy hy' ↦ ite_im_eq_of_im_nonpos (D := D₁) (Φ := conjPrecomp F) hy' (hedge₁ y hy)
-  refine hasFDerivAt_of_im_nonneg_of_im_nonpos (fun hz' ↦ ?_) fun hz' ↦ ?_
+  refine hasFDerivAt_of_isClosed_of_union_eq_univ (isClosed_le continuous_const continuous_im)
+    (isClosed_le continuous_im continuous_const) (eq_univ_of_forall fun z ↦ le_total 0 z.im)
+    (fun (hz' : 0 ≤ z.im) ↦ ?_) fun (hz' : z.im ≤ 0) ↦ ?_
   · rw [ite_eq_left hz']
     exact ((hasFDerivWithinAt_inter (hU.mem_nhds hz)).1 (hD₁S z ⟨hz', hz⟩)).congr
       (fun y hy ↦ ite_eq_left hy) (ite_eq_left hz')
