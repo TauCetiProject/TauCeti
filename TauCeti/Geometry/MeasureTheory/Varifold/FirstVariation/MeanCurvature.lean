@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
@@ -197,16 +198,6 @@ theorem firstVariationMass_eq_setLIntegral_add (hV : HasLocallyBoundedFirstVaria
 
 /-! ### The Riesz decomposition -/
 
-/-- An integral against `μ.withDensity f + σ` splits into the `(f x).toReal`-weighted integral
-against `μ` and the integral against `σ`. -/
-private theorem integral_withDensity_add {α : Type*} [MeasurableSpace α] {μ σ : Measure α}
-    {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hf_lt : ∀ᵐ x ∂μ, f x < ∞) {g : α → ℝ}
-    (hg : Integrable g (μ.withDensity f + σ)) :
-    ∫ x, g x ∂(μ.withDensity f + σ) = ∫ x, (f x).toReal • g x ∂μ + ∫ x, g x ∂σ := by
-  rw [integral_add_measure (hg.mono_measure (Measure.le_add_right le_rfl))
-    (hg.mono_measure (Measure.le_add_left le_rfl)),
-    integral_withDensity_eq_integral_toReal_smul₀ hf hf_lt]
-
 /-- The integral of `⟪η, f⟫` against `‖δV‖` splits along the Lebesgue decomposition. -/
 private theorem integral_inner_firstVariationVector_eq {f : W → E}
     (hf : Integrable (fun x ↦ ⟪firstVariationVector V x, f x⟫) (firstVariationMeasure V)) :
@@ -218,8 +209,8 @@ private theorem integral_inner_firstVariationVector_eq {f : W → E}
   have hdec : ν = μ.withDensity (ν.rnDeriv μ) + generalizedBoundaryMeasure V :=
     (Measure.rnDeriv_add_singularPart _ _).symm
   rw [hdec] at hf
-  rw [hdec, integral_withDensity_add (Measure.measurable_rnDeriv _ _).aemeasurable
-    (Measure.rnDeriv_lt_top ν μ) hf, ← integral_neg]
+  rw [hdec, TauCeti.MeasureTheory.integral_withDensity_add
+    (Measure.measurable_rnDeriv _ _).aemeasurable (Measure.rnDeriv_lt_top ν μ) hf, ← integral_neg]
   congr 1
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp [ν, μ, generalizedMeanCurvature_apply, inner_smul_left]
@@ -383,7 +374,8 @@ private theorem firstVariationMeasure_eq_and_ae_eq_of_eq [IsFiniteMeasureOnCompa
   have hrep (X : 𝓓^{1}(W, E)) : firstVariation V X = ∫ x, ⟪ζ x, X x⟫ ∂ρ := by
     have hi : Integrable (fun x ↦ ⟪ζ x, X x⟫) ρ := by
       simpa only [real_inner_comm] using X.integrable_inner_subtype hζi
-    rw [h X, integral_withDensity_add hf (ae_of_all _ fun _ ↦ eNorm_lt_top) hi, ← integral_neg]
+    rw [h X, TauCeti.MeasureTheory.integral_withDensity_add hf
+      (ae_of_all _ fun _ ↦ eNorm_lt_top) hi, ← integral_neg]
     congr 1
     · refine integral_congr_ae ?_
       filter_upwards [hζμ] with x hx
