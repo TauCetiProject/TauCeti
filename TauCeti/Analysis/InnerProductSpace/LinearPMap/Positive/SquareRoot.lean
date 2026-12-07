@@ -203,7 +203,10 @@ theorem _root_.IsSelfAdjoint.norm_sq_sqrtPosPart_apply_eq_re_inner {A : H →ₗ
       (congrArg Complex.re hi).symm
     _ = (inner ℂ (A x) (x : H)).re := by rw [hv]
 
-/-- Every positive self-adjoint operator with the same full adjoint product equals the root. -/
+/-- Every positive self-adjoint operator with the same full adjoint product equals the root.
+Positivity of the competitor is necessary: on `H = ℂ`, the full-domain operator `Q = -1` is
+self-adjoint with `Q.adjointComp = 1`, but its quadratic form at `1` equals `-1`.
+Thus this operator cannot equal the positive root. -/
 theorem _root_.IsSelfAdjoint.sqrtPosPart_eq_of_adjointComp_eq {A Q : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (hQ : IsSelfAdjoint Q)
     (hposQ : ∀ x : Q.domain, 0 ≤ (inner ℂ (Q x) (x : H)).re)
