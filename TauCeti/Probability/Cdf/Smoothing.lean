@@ -48,24 +48,11 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Set Filter
-open scoped Topology
+open scoped Topology Pointwise
 
 namespace TauCeti.Probability
 
 variable {Δ : ℝ → ℝ} {m L c : ℝ}
-
-/-- The Pólya law has mean `0` on every symmetric interval `{y | |y| < δ}`. -/
-private theorem setIntegral_polyaMeasure_abs_lt (hL : 0 < L) (δ : ℝ) :
-    ∫ y in {y : ℝ | |y| < δ}, y ∂polyaMeasure L = 0 := by
-  have := isNegInvariant_polyaMeasure hL
-  have hS : MeasurableSet {y : ℝ | |y| < δ} :=
-    measurableSet_lt continuous_abs.measurable measurable_const
-  rw [← integral_indicator hS]
-  refine MeasureTheory.integral_eq_zero_of_odd (ae_of_all _ fun y ↦ ?_)
-  by_cases hy : |y| < δ
-  · rw [indicator_of_mem (by simpa using hy : -y ∈ {y : ℝ | |y| < δ}), indicator_of_mem hy]
-  · rw [indicator_of_notMem (by simpa using hy : -y ∉ {y : ℝ | |y| < δ}), indicator_of_notMem hy,
-      neg_zero]
 
 /-- The one-sided step of the smoothing lemma: if `Δ x₀ ≥ η' > 0`, the smoothed function at
 `x₀ + η' / (2 m)` is at least `η' / 2 - (η' / 2 + η) * 8 m / (π L η')`, where `η` bounds `|Δ|`. -/
@@ -82,6 +69,8 @@ private theorem le_integral_polyaMeasure_of_le (hm : 0 < m) (hL : 0 < L)
   set S : Set ℝ := {y | |y| < δ}
   have hS : MeasurableSet S := measurableSet_lt continuous_abs.measurable measurable_const
   have hSc : Sᶜ = {y | δ ≤ |y|} := by ext; simp [S]
+  have hSodd : ∫ y in S, y ∂P = 0 :=
+    setIntegral_eq_zero_of_odd hS (by ext; simp [S]) (ae_of_all _ fun _ ↦ rfl)
   have hidOn : IntegrableOn (fun y : ℝ ↦ y) S P :=
     (Continuous.integrableOn_Icc continuous_id (a := -δ) (b := δ)).mono_set
       fun y hy ↦ ⟨(abs_lt.1 hy).1.le, (abs_lt.1 hy).2.le⟩
@@ -97,12 +86,13 @@ private theorem le_integral_polyaMeasure_of_le (hm : 0 < m) (hL : 0 < L)
   have hin : η' / 2 * P.real S ≤ ∫ y in S, Δ (x₀ + δ - y) ∂P := by
     calc η' / 2 * P.real S = ∫ y in S, (η' / 2 + m * y) ∂P := by
           rw [integral_add (integrableOn_const ..) (hidOn.const_mul m), setIntegral_const,
-            integral_const_mul, setIntegral_polyaMeasure_abs_lt hL, smul_eq_mul]
+            integral_const_mul, hSodd, smul_eq_mul]
           ring
       _ ≤ ∫ y in S, Δ (x₀ + δ - y) ∂P :=
           setIntegral_mono_on ((integrableOn_const ..).add (hidOn.const_mul m))
             hΔ_int.integrableOn hS fun y hy ↦ by
-              have hyδ : y < δ := (abs_lt.1 (show |y| < δ from hy)).2
+              simp only [S, mem_ofPred_eq] at hy
+              have hyδ : y < δ := (abs_lt.1 hy).2
               have := hmono (show x₀ ≤ x₀ + δ - y by linarith)
               linarith
   -- Off `S`, `Δ ≥ -η`, and the tail bound controls the mass of `Sᶜ`.
@@ -127,7 +117,6 @@ private theorem le_of_lt_abs (hm : 0 < m) (hL : 0 < L) (hmono : Monotone fun x �
     {η : ℝ} (hη : ∀ x, |Δ x| ≤ η) (hc : ∀ t, |∫ y, Δ (t - y) ∂polyaMeasure L| ≤ c) {η' x₀ : ℝ}
     (hη' : 0 < η') (hx₀ : η' < |Δ x₀|) :
     η' / 2 - (η' / 2 + η) * (8 * m / (π * L * η')) ≤ c := by
-  have := isNegInvariant_polyaMeasure hL
   rcases le_or_gt η' (Δ x₀) with h | h
   · exact (le_integral_polyaMeasure_of_le hm hL hmono hη hη' h).trans
       ((le_abs_self _).trans (hc _))

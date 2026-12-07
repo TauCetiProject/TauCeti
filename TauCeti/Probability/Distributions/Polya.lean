@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.NegInvariant
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # The Pólya law
@@ -100,12 +100,9 @@ theorem charFun_polyaMeasure (hL : 0 < L) (t : ℝ) :
   simp only [Complex.real_smul]
   ring
 
-/-- The Pólya law of a parameter `L > 0` is invariant under `x ↦ -x`, since its characteristic
-function is real. -/
-theorem isNegInvariant_polyaMeasure (hL : 0 < L) : (polyaMeasure L).IsNegInvariant := by
-  have := isProbabilityMeasure_polyaMeasure hL
-  exact isNegInvariant_iff_forall_charFun_im_eq_zero.2 fun t ↦ by
-    rw [charFun_polyaMeasure hL, Complex.ofReal_im]
+/-- The Pólya law of every parameter `L` is invariant under `x ↦ -x`, since its density is even. -/
+instance isNegInvariant_polyaMeasure (L : ℝ) : (polyaMeasure L).IsNegInvariant :=
+  Measure.isNegInvariant_withDensity fun x ↦ by rw [squaredSinc_neg_right]
 
 /-- **Tail bound for the Pólya law.** For `L ≥ 0` and `a > 0`, the Pólya law gives the set
 `{x | a ≤ |x|}` mass at most `4 / (π L a)`. -/

@@ -48,6 +48,8 @@ functional has null kernel, yielding the half-space formula
   almost-everywhere even `g`.
 * `MeasureTheory.integral_eq_zero_of_odd` — `∫ x, g x ∂μ = 0` for almost-everywhere odd `g`
   and a measure `μ` invariant under negation.
+* `MeasureTheory.setIntegral_eq_zero_of_odd` — `∫ x in s, g x ∂μ = 0` for almost-everywhere odd
+  `g`, a measurable set `s` with `-s = s`, and a measure `μ` invariant under negation.
 * `MeasureTheory.setIntegral_setOf_nonneg_of_even` — `∫ y in {y | 0 ≤ g y}, φ y ∂μ =
   (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ` for almost-everywhere even `φ`, almost-everywhere measurable and
   almost-everywhere odd `g` with null zero set, and negation-invariant `μ`.
@@ -119,6 +121,21 @@ theorem integral_eq_zero_of_odd {G E : Type*} [MeasurableSpace G] [InvolutiveNeg
   rw [integral_congr_ae hodd, integral_neg] at h
   rw [neg_eq_iff_add_eq_zero, ← two_smul ℝ] at h
   exact (smul_eq_zero.1 h).resolve_left two_ne_zero
+
+open scoped Pointwise in
+/-- **An almost-everywhere odd integrand integrates to zero over a symmetric set** against a
+measure invariant under negation. The indicator of a set `s` with `-s = s` is odd along with the
+integrand, so this is `MeasureTheory.integral_eq_zero_of_odd` applied to that indicator. -/
+theorem setIntegral_eq_zero_of_odd {G E : Type*} [MeasurableSpace G] [InvolutiveNeg G]
+    [MeasurableNeg G] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure G} [μ.IsNegInvariant]
+    {s : Set G} (hs : MeasurableSet s) (hsymm : -s = s) {g : G → E}
+    (hodd : ∀ᵐ x ∂μ, g (-x) = -g x) : ∫ x in s, g x ∂μ = 0 := by
+  rw [← integral_indicator hs]
+  refine integral_eq_zero_of_odd (hodd.mono fun x hx ↦ ?_)
+  have hmem : -x ∈ s ↔ x ∈ s := by rw [← Set.mem_neg, hsymm]
+  by_cases h : x ∈ s
+  · rw [Set.indicator_of_mem (hmem.2 h), Set.indicator_of_mem h, hx]
+  · rw [Set.indicator_of_notMem (mt hmem.1 h), Set.indicator_of_notMem h, neg_zero]
 
 /-- Integrating an almost-everywhere even function against a negation-invariant measure over
 `{y | 0 ≤ g y}`, where `g : G → ℝ` is almost-everywhere measurable, almost-everywhere odd, and
