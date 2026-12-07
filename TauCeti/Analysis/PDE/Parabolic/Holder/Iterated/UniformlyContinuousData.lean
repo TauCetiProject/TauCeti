@@ -233,13 +233,13 @@ theorem euclideanCauchySolutionBUCRestrictL_toBUC
   euclideanCauchySolutionBUCRestrictL_cauchyDataToBUC hα₀ hα₁ ha hδ hδT (f, g)
 
 variable (a b c) in
-include hα₁ ha in
-/-- **The coefficients and the forcing read in `C_b^{α,α/2}`.** For `α < 1`, coefficients `aⁱʲ`,
+include ha in
+/-- **The coefficients and the forcing read in `C_b^{α,α/2}`.** For `α ≤ 1`, coefficients `aⁱʲ`,
 `bⁱ`, `c` and a forcing `f` in `C_{par,b}^{k+α}(ℝⁿ × [0, T])`, with `a` uniformly elliptic, have
 counterparts `a'`, `b'`, `c'`, `f'` in `C_b^{α,α/2}` with the same values, and `a'` is uniformly
 elliptic. These are the witnesses that `euclideanCauchySolutionBUCRestrictL_apply` and
 `euclideanTerminalSolutionBUCRestrictL_apply` take. -/
-theorem exists_holderSpace_coeff_coe_eq
+theorem exists_holderSpace_coeff_coe_eq (hα : α ≤ 1)
     (f : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) :
     ∃ (a' : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
       (b' : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
@@ -248,10 +248,10 @@ theorem exists_holderSpace_coeff_coe_eq
       (∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
         lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ) ∧
       (∀ i j, ⇑(a' i j) = ⇑(a i j)) ∧ (∀ i, ⇑(b' i) = ⇑(b i)) ∧ ⇑c' = ⇑c ∧ ⇑f' = ⇑f := by
-  choose a' haa' using fun i j ↦ exists_holderSpace_coe_eq hα₁.le (a i j)
-  choose b' hbb' using fun i ↦ exists_holderSpace_coe_eq hα₁.le (b i)
-  obtain ⟨c', hcc'⟩ := exists_holderSpace_coe_eq hα₁.le c
-  obtain ⟨f', hff'⟩ := exists_holderSpace_coe_eq hα₁.le f
+  choose a' haa' using fun i j ↦ exists_holderSpace_coe_eq hα (a i j)
+  choose b' hbb' using fun i ↦ exists_holderSpace_coe_eq hα (b i)
+  obtain ⟨c', hcc'⟩ := exists_holderSpace_coe_eq hα c
+  obtain ⟨f', hff'⟩ := exists_holderSpace_coe_eq hα f
   obtain ⟨lam, hlam, h⟩ := ha
   exact ⟨a', b', c', f', ⟨lam, hlam, fun p ξ ↦ by simpa only [haa'] using h p ξ⟩, haa', hbb', hcc',
     hff'⟩

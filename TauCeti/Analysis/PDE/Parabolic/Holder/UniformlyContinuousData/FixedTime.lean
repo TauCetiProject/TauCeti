@@ -389,7 +389,7 @@ theorem spatialTraceL_euclideanCauchySolutionBUCRestrictL {δ : ℝ} (hδ : 0 < 
         ⟨t, hδ.trans_le t.property.1, t.property.2⟩ d := by
   obtain ⟨f, w⟩ := d
   obtain ⟨a', b', c', f', ha', haa', hbb', hcc', hff'⟩ :=
-    exists_holderSpace_coeff_coe_eq hα₁ a b c ha f
+    exists_holderSpace_coeff_coe_eq a b c ha hα₁.le f
   ext x
   rw [spatialTraceL_apply, euclideanCauchySolutionBUCRestrictL_apply hα₀ hα₁ ha hδ hδT ha' haa'
     hbb' hcc' hff', inclusion_slabMk,
@@ -503,7 +503,7 @@ theorem spatialTraceL_euclideanTerminalSolutionBUCRestrictL {δ : ℝ} (hδ : 0 
         ⟨t, t.property.1, t.property.2.trans_lt (sub_lt_self _ hδ)⟩ d := by
   obtain ⟨f, w⟩ := d
   obtain ⟨a', b', c', f', ha', haa', hbb', hcc', hff'⟩ :=
-    exists_holderSpace_coeff_coe_eq hα₁ a b c ha f
+    exists_holderSpace_coeff_coe_eq a b c ha hα₁.le f
   ext x
   rw [spatialTraceL_apply, euclideanTerminalSolutionBUCRestrictL_apply hα₀ hα₁ ha hδ hδT ha' haa'
     hbb' hcc' hff', inclusion_slabMk,
