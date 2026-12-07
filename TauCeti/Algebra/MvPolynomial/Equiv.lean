@@ -10,6 +10,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Data.Finsupp.Fin
+public import TauCeti.Logic.Equiv.Sigma
 
 /-!
 # Singling out an arbitrary variable of a polynomial ring in `n + 1` variables
@@ -26,6 +27,9 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
 
 * `MvPolynomial.finSuccEquiv'`: the `R`-algebra isomorphism
   `R[X₀, …, Xₙ] ≃ R[X_{p.succAbove 0}, …, X_{p.succAbove (n-1)}][Xₚ]`.
+* `MvPolynomial.sigmaFinSuccAlgEquiv`: for a family `β : Fin (k + 1) → Type*`, the `R`-algebra
+  isomorphism splitting `MvPolynomial (Σ i : Fin (k + 1), β i) R` into polynomials in `β 0` over
+  `MvPolynomial (Σ i : Fin k, β i.succ) R`.
 
 ## Main results
 
@@ -378,5 +382,107 @@ theorem polynomial_eval_map_optionEquivLeft_rename_finSuccEquivLast (α : Fin n 
   cases i using Fin.lastCases <;> simp
 
 end Last
+
+section SigmaFinSucc
+
+/-- Extracting nested coefficients of `MvPolynomial.sumAlgEquiv` recovers the coefficient at the
+corresponding combined exponent `Finsupp.sumFinsuppAddEquivProdFinsupp.symm (m₁, m₂)`. -/
+theorem coeff_coeff_sumAlgEquiv {R S₁ S₂ : Type*} [CommSemiring R]
+    (f : MvPolynomial (S₁ ⊕ S₂) R) (m₁ : S₁ →₀ ℕ) (m₂ : S₂ →₀ ℕ) :
+    ((sumAlgEquiv R S₁ S₂ f).coeff m₁).coeff m₂ =
+      f.coeff (Finsupp.sumFinsuppAddEquivProdFinsupp.symm (m₁, m₂)) := by
+  simp only [sumAlgEquiv, AlgEquiv.trans_apply]
+  have hcurry : ∀ (g : AddMonoidAlgebra R ((S₁ →₀ ℕ) × (S₂ →₀ ℕ))),
+      ((AddMonoidAlgebra.curryAlgEquiv R g).coeff m₁).coeff m₂ = g.coeff (m₁, m₂) := fun g ↦ by
+    simp [AddMonoidAlgebra.curryAlgEquiv, AddMonoidAlgebra.curryRingEquiv,
+      AddMonoidAlgebra.curryAddEquiv]
+  rw [hcurry, AddMonoidAlgebra.coeff_domCongr]
+
+/-- Splitting `MvPolynomial (Σ i : Fin (k + 1), β i) R` into polynomials in the `0`-th fiber `β 0`
+over the polynomial ring in the remaining `k` fibers `Σ i : Fin k, β i.succ`. -/
+noncomputable def sigmaFinSuccAlgEquiv (R : Type*) [CommSemiring R] {k : ℕ}
+    (β : Fin (k + 1) → Type*) :
+    MvPolynomial (Σ i : Fin (k + 1), β i) R ≃ₐ[R]
+      MvPolynomial (β 0) (MvPolynomial (Σ i : Fin k, β i.succ) R) :=
+  (renameEquiv R (Equiv.sigmaFinSucc β)).trans (sumAlgEquiv R (β 0) (Σ i : Fin k, β i.succ))
+
+/-- Under `MvPolynomial.sigmaFinSuccAlgEquiv`, a variable in the `0`-th fiber maps to `X x`. -/
+@[simp]
+theorem sigmaFinSuccAlgEquiv_X_zero {R : Type*} [CommSemiring R] {k : ℕ}
+    (β : Fin (k + 1) → Type*) (x : β 0) :
+    sigmaFinSuccAlgEquiv R β (X ⟨0, x⟩) = X x := by
+  simp [sigmaFinSuccAlgEquiv]
+
+/-- Under `MvPolynomial.sigmaFinSuccAlgEquiv`, a variable in the `j.succ`-th fiber maps to
+`C (X ⟨j, x⟩)`. -/
+@[simp]
+theorem sigmaFinSuccAlgEquiv_X_succ {R : Type*} [CommSemiring R] {k : ℕ}
+    (β : Fin (k + 1) → Type*) (j : Fin k) (x : β j.succ) :
+    sigmaFinSuccAlgEquiv R β (X ⟨j.succ, x⟩) = C (X ⟨j, x⟩) := by
+  simp [sigmaFinSuccAlgEquiv]
+
+/-- Under `MvPolynomial.sigmaFinSuccAlgEquiv`, polynomials in the `0`-th fiber map via
+`MvPolynomial.map C`. -/
+@[simp]
+theorem sigmaFinSuccAlgEquiv_rename_zero {R : Type*} [CommSemiring R] {k : ℕ}
+    (β : Fin (k + 1) → Type*) (g : MvPolynomial (β 0) R) :
+    sigmaFinSuccAlgEquiv R β (rename (Sigma.mk 0) g) = MvPolynomial.map C g := by
+  simp only [sigmaFinSuccAlgEquiv, AlgEquiv.trans_apply, renameEquiv_apply, rename_rename]
+  have hcomp : Equiv.sigmaFinSucc β ∘ Sigma.mk 0 = Sum.inl :=
+    funext fun x ↦ Equiv.sigmaFinSucc_apply_zero β x
+  rw [hcomp]
+  exact AlgHom.congr_fun (sumAlgEquiv_comp_rename_inl R _ _) g
+
+/-- Under `MvPolynomial.sigmaFinSuccAlgEquiv`, polynomials in the remaining `k` fibers become
+constants via `C`. -/
+@[simp]
+theorem sigmaFinSuccAlgEquiv_rename_succ {R : Type*} [CommSemiring R] {k : ℕ}
+    (β : Fin (k + 1) → Type*) (g : MvPolynomial (Σ i : Fin k, β i.succ) R) :
+    sigmaFinSuccAlgEquiv R β
+        (rename (fun q : Σ i : Fin k, β i.succ ↦ (⟨q.fst.succ, q.snd⟩ : Σ i : Fin (k + 1), β i))
+          g) =
+      C g := by
+  simp only [sigmaFinSuccAlgEquiv, AlgEquiv.trans_apply, renameEquiv_apply, rename_rename]
+  have hcomp : Equiv.sigmaFinSucc β ∘
+      (fun q : Σ i : Fin k, β i.succ ↦ (⟨q.fst.succ, q.snd⟩ : Σ i : Fin (k + 1), β i)) =
+      Sum.inr := funext fun ⟨j, x⟩ ↦ Equiv.sigmaFinSucc_apply_succ β j x
+  rw [hcomp]
+  exact AlgHom.congr_fun (sumAlgEquiv_comp_rename_inr R _ _) g
+
+/-- Under `MvPolynomial.sigmaFinSuccAlgEquiv`, a product over `Fin (k + 1)` splits into the product
+of the `Fin k` tail (as a constant) times the `0`-th factor (mapped via `MvPolynomial.map C`). -/
+theorem sigmaFinSuccAlgEquiv_prod_rename {R : Type*} [CommSemiring R] {k : ℕ}
+    (β : Fin (k + 1) → Type*) (f : ∀ i : Fin (k + 1), MvPolynomial (β i) R) :
+    sigmaFinSuccAlgEquiv R β (∏ i : Fin (k + 1), rename (Sigma.mk i) (f i)) =
+      C (∏ i : Fin k, rename (Sigma.mk i) (f i.succ)) * MvPolynomial.map C (f 0) := by
+  rw [Fin.prod_univ_succ, map_mul, sigmaFinSuccAlgEquiv_rename_zero]
+  have htail : (∏ i : Fin k, rename (Sigma.mk i.succ) (f i.succ)) =
+      rename (fun q : Σ i : Fin k, β i.succ ↦ (⟨q.fst.succ, q.snd⟩ : Σ i : Fin (k + 1), β i))
+        (∏ i : Fin k, rename (Sigma.mk i) (f i.succ)) := by
+    rw [map_prod]
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [rename_rename]
+    rfl
+  rw [htail, sigmaFinSuccAlgEquiv_rename_succ, mul_comm]
+
+/-- Nested coefficients under `MvPolynomial.sigmaFinSuccAlgEquiv` match the coefficient at the
+combined exponent pulled back along `(Equiv.sigmaFinSucc β).symm`. -/
+theorem coeff_coeff_sigmaFinSuccAlgEquiv {R : Type*} [CommSemiring R] {k : ℕ}
+    (β : Fin (k + 1) → Type*) (f : MvPolynomial (Σ i : Fin (k + 1), β i) R)
+    (m₁ : β 0 →₀ ℕ) (m₂ : (Σ i : Fin k, β i.succ) →₀ ℕ) :
+    ((sigmaFinSuccAlgEquiv R β f).coeff m₁).coeff m₂ =
+      f.coeff (Finsupp.equivMapDomain (Equiv.sigmaFinSucc β).symm
+        (Finsupp.sumFinsuppAddEquivProdFinsupp.symm (m₁, m₂))) := by
+  rw [sigmaFinSuccAlgEquiv, AlgEquiv.trans_apply, renameEquiv_apply, coeff_coeff_sumAlgEquiv]
+  have hmap : Finsupp.mapDomain (Equiv.sigmaFinSucc β)
+      (Finsupp.equivMapDomain (Equiv.sigmaFinSucc β).symm
+        (Finsupp.sumFinsuppAddEquivProdFinsupp.symm (m₁, m₂))) =
+      Finsupp.sumFinsuppAddEquivProdFinsupp.symm (m₁, m₂) := by
+    rw [← Finsupp.equivMapDomain_eq_mapDomain]
+    ext x
+    simp [Finsupp.equivMapDomain_apply]
+  rw [← hmap, coeff_rename_mapDomain _ (Equiv.sigmaFinSucc β).injective, hmap]
+
+end SigmaFinSucc
 
 end MvPolynomial

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
+import TauCeti.Algebra.MvPolynomial.Equiv
 
 /-!
 # Multi-place dual Weyl modules and the product bideterminant basis
@@ -295,101 +296,11 @@ theorem rename_sigmaCongrLeft_mem_multiDualWeylModule_iff {Φ Ψ : Type*} [Decid
     · obtain ⟨τ₀, rfl⟩ := e.surjective ψ
       simpa [h2 τ₀ s t hst] using AlgHom.congr_fun (hcomm τ₀ s t) f
 
-/-- Equivalence splitting `Σ τ : Fin (k + 1), Fin (N τ) × Fin (n τ)` into place `0` and the
-remaining `k` places. -/
-private def sigmaFinSuccEquiv {k : ℕ} (N n : Fin (k + 1) → ℕ) :
-    (Σ τ : Fin (k + 1), Fin (N τ) × Fin (n τ)) ≃
-      (Fin (N 0) × Fin (n 0)) ⊕ (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) where
-  toFun p := Fin.cases (motive := fun τ ↦ Fin (N τ) × Fin (n τ) → _)
-    Sum.inl (fun τ' q ↦ Sum.inr ⟨τ', q⟩) p.fst p.snd
-  invFun := Sum.elim (fun q ↦ ⟨0, q⟩) (fun q ↦ ⟨q.fst.succ, q.snd⟩)
-  left_inv p := by rcases p with ⟨τ, q⟩; exact Fin.cases (fun _ ↦ rfl) (fun _ _ ↦ rfl) τ q
-  right_inv x := by rcases x with q | ⟨τ', q⟩ <;> rfl
-
-/-- Splitting algebra equivalence for `k + 1` places into place `0` over the polynomial ring in the
-remaining `k` places. -/
-private noncomputable def splitPlaceAlgEquiv {k : ℕ} (N n : Fin (k + 1) → ℕ) :
-    MvPolynomial (Σ τ : Fin (k + 1), Fin (N τ) × Fin (n τ)) R ≃ₐ[R]
-      MvPolynomial (Fin (N 0) × Fin (n 0))
-        (MvPolynomial (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) R) :=
-  (renameEquiv R (sigmaFinSuccEquiv N n)).trans (sumAlgEquiv R _ _)
-
-private theorem splitPlaceAlgEquiv_rename_zero {k : ℕ} (N n : Fin (k + 1) → ℕ)
-    (g : MvPolynomial (Fin (N 0) × Fin (n 0)) R) :
-    splitPlaceAlgEquiv (R := R) N n (rename (Sigma.mk 0) g) = MvPolynomial.map C g := by
-  simp only [splitPlaceAlgEquiv, AlgEquiv.trans_apply, renameEquiv_apply, rename_rename]
-  have hcomp : sigmaFinSuccEquiv N n ∘ Sigma.mk 0 = Sum.inl := funext fun _ ↦ rfl
-  rw [hcomp]
-  exact AlgHom.congr_fun (sumAlgEquiv_comp_rename_inl R _ _) g
-
-private theorem splitPlaceAlgEquiv_rename_succ {k : ℕ} (N n : Fin (k + 1) → ℕ)
-    (g : MvPolynomial (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) R) :
-    splitPlaceAlgEquiv (R := R) N n
-        (rename (fun q : Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ) ↦
-          (⟨q.fst.succ, q.snd⟩ : Σ τ : Fin (k + 1), Fin (N τ) × Fin (n τ))) g) =
-      C g := by
-  simp only [splitPlaceAlgEquiv, AlgEquiv.trans_apply, renameEquiv_apply, rename_rename]
-  have hcomp : sigmaFinSuccEquiv N n ∘ (fun q : Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ) ↦
-      (⟨q.fst.succ, q.snd⟩ : Σ τ : Fin (k + 1), Fin (N τ) × Fin (n τ))) = Sum.inr :=
-    funext fun _ ↦ rfl
-  rw [hcomp]
-  exact AlgHom.congr_fun (sumAlgEquiv_comp_rename_inr R _ _) g
-
-private theorem splitPlaceAlgEquiv_prod_rename {k : ℕ} (N n : Fin (k + 1) → ℕ)
-    (f : ∀ τ : Fin (k + 1), MvPolynomial (Fin (N τ) × Fin (n τ)) R) :
-    splitPlaceAlgEquiv (R := R) N n (∏ τ : Fin (k + 1), rename (Sigma.mk τ) (f τ)) =
-      C (∏ τ : Fin k, rename (Sigma.mk τ) (f τ.succ)) * MvPolynomial.map C (f 0) := by
-  rw [Fin.prod_univ_succ, map_mul, splitPlaceAlgEquiv_rename_zero]
-  have htail : (∏ τ : Fin k, rename (Sigma.mk τ.succ) (f τ.succ)) =
-      rename (fun q : Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ) ↦
-        (⟨q.fst.succ, q.snd⟩ : Σ τ : Fin (k + 1), Fin (N τ) × Fin (n τ)))
-        (∏ τ : Fin k, rename (Sigma.mk τ) (f τ.succ)) := by
-    rw [map_prod]
-    refine Finset.prod_congr rfl fun τ _ ↦ ?_
-    rw [MvPolynomial.rename_rename]; rfl
-  rw [htail, splitPlaceAlgEquiv_rename_succ, mul_comm]
-
-private theorem coeff_coeff_splitPlaceAlgEquiv {k : ℕ} (N n : Fin (k + 1) → ℕ)
-    (f : MvPolynomial (Σ τ : Fin (k + 1), Fin (N τ) × Fin (n τ)) R)
-    (m₁ : Fin (N 0) × Fin (n 0) →₀ ℕ)
-    (m₂ : (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) →₀ ℕ) :
-    ((splitPlaceAlgEquiv (R := R) N n f).coeff m₁).coeff m₂ =
-      f.coeff (Finsupp.equivMapDomain (sigmaFinSuccEquiv N n).symm
-        (Finsupp.sumFinsuppAddEquivProdFinsupp.symm (m₁, m₂))) := by
-  have h1 : ((splitPlaceAlgEquiv (R := R) N n f).coeff m₁).coeff m₂ =
-      (rename (sigmaFinSuccEquiv N n) f).coeff
-        (Finsupp.sumFinsuppAddEquivProdFinsupp.symm (m₁, m₂)) := by
-    simp only [splitPlaceAlgEquiv, AlgEquiv.trans_apply, renameEquiv_apply]
-    induction rename (sigmaFinSuccEquiv N n) f using MvPolynomial.induction_on' with
-    | monomial d r =>
-      have hiff : d = m₁.sumElim m₂ ↔
-          d.comapDomain Sum.inl Sum.inl_injective.injOn = m₁ ∧
-          d.comapDomain Sum.inr Sum.inr_injective.injOn = m₂ := by
-        simpa [Prod.ext_iff, eq_comm] using
-          (Finsupp.sumFinsuppAddEquivProdFinsupp.symm_apply_eq (x := (m₁, m₂)) (y := d))
-      simp only [sumAlgEquiv, MvPolynomial.monomial, AddMonoidAlgebra.domCongr,
-        AlgEquiv.trans_apply, Finsupp.sumFinsuppAddEquivProdFinsupp_symm_apply]
-      by_cases h1 : d.comapDomain Sum.inl Sum.inl_injective.injOn = m₁
-      · by_cases h2 : d.comapDomain Sum.inr Sum.inr_injective.injOn = m₂
-        · simp [AddMonoidAlgebra.curryAlgEquiv_single, Finsupp.single_apply, hiff, h1, h2]
-        · simp [AddMonoidAlgebra.curryAlgEquiv_single, hiff, h1, h2]
-      · simp [AddMonoidAlgebra.curryAlgEquiv_single, hiff, h1]
-    | add p q hp hq => simp [map_add, hp, hq]
-  rw [h1]
-  have hmap : Finsupp.mapDomain (sigmaFinSuccEquiv N n)
-      (Finsupp.equivMapDomain (sigmaFinSuccEquiv N n).symm
-        (Finsupp.sumFinsuppAddEquivProdFinsupp.symm (m₁, m₂))) =
-      Finsupp.sumFinsuppAddEquivProdFinsupp.symm (m₁, m₂) := by
-    rw [← Finsupp.equivMapDomain_eq_mapDomain]
-    ext x
-    simp [Finsupp.equivMapDomain_apply]
-  rw [← hmap, MvPolynomial.coeff_rename_mapDomain _ (sigmaFinSuccEquiv N n).injective, hmap]
-
 private theorem splitPlaceAlgEquiv_mem_dualWeylModule {k : ℕ} {N n : Fin (k + 1) → ℕ}
     {d : ∀ τ : Fin (k + 1), Fin (n τ) → ℕ}
     {f : MvPolynomial (Σ τ : Fin (k + 1), Fin (N τ) × Fin (n τ)) R}
     (hf : f ∈ multiDualWeylModule R N d) :
-    splitPlaceAlgEquiv (R := R) N n f ∈
+    sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ)) f ∈
       dualWeylModule (MvPolynomial (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) R)
         (N 0) (d 0) := by
   let S := MvPolynomial (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) R
@@ -399,21 +310,22 @@ private theorem splitPlaceAlgEquiv_mem_dualWeylModule {k : ℕ} {N n : Fin (k + 
   · intro m₁ hm₁ s
     rw [mem_support_iff] at hm₁
     obtain ⟨m₂, hm₂⟩ := MvPolynomial.support_nonempty.mpr hm₁
-    rw [mem_support_iff, coeff_coeff_splitPlaceAlgEquiv] at hm₂
+    rw [mem_support_iff, coeff_coeff_sigmaFinSuccAlgEquiv] at hm₂
     have hmem := hf.1 _ (mem_support_iff.mpr hm₂) 0 s
-    simpa [Finsupp.equivMapDomain_apply, sigmaFinSuccEquiv] using hmem
+    simpa [Finsupp.equivMapDomain_apply] using hmem
   · intro s t hst
-    have hcomm : (Polynomial.mapAlgHom (splitPlaceAlgEquiv (R := R) N n).toAlgHom).comp
+    have hcomm : (Polynomial.mapAlgHom
+          (sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ))).toAlgHom).comp
         (multiColumnOperation (N := N) R 0 s t) =
         ((columnOperation (N := N 0) S s t).restrictScalars R).comp
-          (splitPlaceAlgEquiv (R := R) N n).toAlgHom := by
+          (sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ))).toAlgHom := by
       apply MvPolynomial.algHom_ext
       intro ⟨τ, (a, u)⟩
       refine Fin.cases ?_ ?_ τ (a, u)
       · intro ⟨a, u⟩
-        by_cases hu : u = t <;> simp [splitPlaceAlgEquiv, sigmaFinSuccEquiv, hu]
+        by_cases hu : u = t <;> simp [hu]
       · intro τ' ⟨a, u⟩
-        simp [splitPlaceAlgEquiv, sigmaFinSuccEquiv]
+        simp
     have hEq := AlgHom.congr_fun hcomm f
     simpa [hf.2 0 s t hst] using hEq.symm
 
@@ -422,33 +334,36 @@ private theorem map_multiColumnOperation_splitPlaceAlgEquiv {k : ℕ} {N n : Fin
     {f : MvPolynomial (Σ τ : Fin (k + 1), Fin (N τ) × Fin (n τ)) R}
     (hf : f ∈ multiDualWeylModule R N d) (τ' : Fin k) {s t : Fin (n τ'.succ)} (hst : s < t) :
     MvPolynomial.map (multiColumnOperation (N := fun i : Fin k ↦ N i.succ) R τ' s t).toRingHom
-        (splitPlaceAlgEquiv (R := R) N n f) =
-      MvPolynomial.map Polynomial.C (splitPlaceAlgEquiv (R := R) N n f) := by
+        (sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ)) f) =
+      MvPolynomial.map Polynomial.C
+        (sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ)) f) := by
   let S := MvPolynomial (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) R
   let lift : Polynomial (MvPolynomial (Σ τ : Fin (k + 1), Fin (N τ) × Fin (n τ)) R) →ₐ[R]
       MvPolynomial (Fin (N 0) × Fin (n 0)) (Polynomial S) :=
     Polynomial.eval₂AlgHom ((MvPolynomial.mapAlgHom (IsScalarTower.toAlgHom R S _)).comp
-      (splitPlaceAlgEquiv (R := R) N n).toAlgHom) (C Polynomial.X) (fun _ ↦ Commute.all _ _)
+      (sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ))).toAlgHom)
+      (C Polynomial.X) (fun _ ↦ Commute.all _ _)
   have h1 : (MvPolynomial.mapAlgHom (multiColumnOperation (N := fun i : Fin k ↦ N i.succ)
-      R τ' s t)).comp (splitPlaceAlgEquiv (R := R) N n).toAlgHom =
+      R τ' s t)).comp (sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ))).toAlgHom =
       lift.comp (multiColumnOperation (N := N) R τ'.succ s t) := by
     apply MvPolynomial.algHom_ext
     intro ⟨τ, (a, u)⟩
     refine Fin.cases ?_ ?_ τ (a, u)
     · intro ⟨a, u⟩
-      simp [lift, splitPlaceAlgEquiv, sigmaFinSuccEquiv, Ne.symm (Fin.succ_ne_zero τ')]
+      simp [lift, Ne.symm (Fin.succ_ne_zero τ')]
     · intro τ'' ⟨a, u⟩
       by_cases hτ : τ'' = τ'
       · subst hτ
-        by_cases hu : u = t <;> simp [lift, splitPlaceAlgEquiv, sigmaFinSuccEquiv, hu]
-      · simp [lift, splitPlaceAlgEquiv, sigmaFinSuccEquiv, hτ]
+        by_cases hu : u = t <;> simp [lift, hu]
+      · simp [lift, hτ]
   have h2 : (MvPolynomial.mapAlgHom (Polynomial.CAlgHom (R := R) (A := S))).comp
-      (splitPlaceAlgEquiv (R := R) N n).toAlgHom = lift.comp (Polynomial.CAlgHom (R := R)) := by
+      (sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ))).toAlgHom =
+      lift.comp (Polynomial.CAlgHom (R := R)) := by
     apply MvPolynomial.algHom_ext
     intro ⟨τ, (a, u)⟩
     refine Fin.cases ?_ ?_ τ (a, u)
-    · intro ⟨a, u⟩; simp [lift, splitPlaceAlgEquiv, sigmaFinSuccEquiv]
-    · intro τ'' ⟨a, u⟩; simp [lift, splitPlaceAlgEquiv, sigmaFinSuccEquiv]
+    · intro ⟨a, u⟩; simp [lift]
+    · intro τ'' ⟨a, u⟩; simp [lift]
   have e1 := AlgHom.congr_fun h1 f
   rw [AlgHom.comp_apply, AlgHom.comp_apply, (mem_multiDualWeylModule.mp hf).2 τ'.succ s t hst] at e1
   exact e1.trans (AlgHom.congr_fun h2 f).symm
@@ -476,16 +391,17 @@ private theorem splitPlaceAlgEquiv_eq_sum_repr {k : ℕ} {N n : Fin (k + 1) → 
     {μ : Fin (k + 1) → YoungDiagram} (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
     {f : MvPolynomial (Σ τ : Fin (k + 1), Fin (N τ) × Fin (n τ)) R}
     (hf : f ∈ multiDualWeylModule R N (fun τ s ↦ (μ τ).rowLen s)) :
-    splitPlaceAlgEquiv (R := R) N n f =
+    sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ)) f =
       ∑ T₀ : BoundedSSYT (N 0) (μ 0),
         (standardBasis (MvPolynomial (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) R)
-            (N 0) (hμ 0)).repr ⟨splitPlaceAlgEquiv (R := R) N n f,
+            (N 0) (hμ 0)).repr ⟨sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ)) f,
               splitPlaceAlgEquiv_mem_dualWeylModule hf⟩ T₀ •
           bideterminant (MvPolynomial (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) R)
             (μ 0) (hμ 0) (ssytFilling T₀) := by
   simpa only [Submodule.coe_sum, Submodule.coe_smul, coe_standardBasis] using
     congrArg Subtype.val ((standardBasis _ (N 0) (hμ 0)).sum_repr
-      ⟨splitPlaceAlgEquiv (R := R) N n f, splitPlaceAlgEquiv_mem_dualWeylModule hf⟩).symm
+      ⟨sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ)) f,
+        splitPlaceAlgEquiv_mem_dualWeylModule hf⟩).symm
 
 private theorem linearIndependent_prod_rename_bideterminant_ssytFilling_fin :
     ∀ {k : ℕ} (N n : Fin k → ℕ) (μ : Fin k → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ),
@@ -516,7 +432,7 @@ private theorem linearIndependent_prod_rename_bideterminant_ssytFilling_fin :
           g (Fin.cons T₀ T') • ∏ τ : Fin k, rename (Sigma.mk τ)
             (bideterminant R (μ τ.succ) (hμ τ.succ) (ssytFilling (T' τ)))) •
           bideterminant S (μ 0) (hμ 0) (ssytFilling T₀) = 0 := by
-      have hmap := congrArg (splitPlaceAlgEquiv (R := R) N n) hg
+      have hmap := congrArg (sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ))) hg
       rw [map_zero, map_sum, ← Fintype.sum_equiv eT _ _ (fun _ ↦ rfl),
         Fintype.sum_prod_type] at hmap
       rw [← hmap]
@@ -524,7 +440,7 @@ private theorem linearIndependent_prod_rename_bideterminant_ssytFilling_fin :
         rw [Finset.sum_smul]
         refine Finset.sum_congr rfl fun T' _ ↦ ?_
         have heT : eT (T₀, T') = Fin.cons T₀ T' := rfl
-        rw [heT, map_smul, splitPlaceAlgEquiv_prod_rename, Fin.cons_zero, map_bideterminant,
+        rw [heT, map_smul, sigmaFinSuccAlgEquiv_prod_rename, Fin.cons_zero, map_bideterminant,
           smul_assoc, smul_eq_C_mul]
         simp_rw [Fin.cons_succ]
         rfl
@@ -564,11 +480,11 @@ private theorem standardBasis_repr_splitPlaceAlgEquiv_mem_multiDualWeylModule {k
     (hf : f ∈ multiDualWeylModule R N (fun τ s ↦ (μ τ).rowLen s))
     (T₀ : BoundedSSYT (N 0) (μ 0)) :
     (standardBasis (MvPolynomial (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) R)
-        (N 0) (hμ 0)).repr ⟨splitPlaceAlgEquiv (R := R) N n f,
+        (N 0) (hμ 0)).repr ⟨sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ)) f,
           splitPlaceAlgEquiv_mem_dualWeylModule hf⟩ T₀ ∈
       multiDualWeylModule R (fun τ : Fin k ↦ N τ.succ) (fun τ s ↦ (μ τ.succ).rowLen s) := by
   let S := MvPolynomial (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) R
-  let F := splitPlaceAlgEquiv (R := R) N n f
+  let F := sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ)) f
   let c : BoundedSSYT (N 0) (μ 0) → S := fun T ↦
     (standardBasis S (N 0) (hμ 0)).repr ⟨F, splitPlaceAlgEquiv_mem_dualWeylModule hf⟩ T
   have hF_eq : F = ∑ T : BoundedSSYT (N 0) (μ 0),
@@ -581,10 +497,10 @@ private theorem standardBasis_repr_splitPlaceAlgEquiv_mem_multiDualWeylModule {k
       ext m₁
       simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, coeff_sum]
       have hFm : (F.coeff m₁).coeff m₂ = 0 := by
-        rw [coeff_coeff_splitPlaceAlgEquiv]
+        rw [coeff_coeff_sigmaFinSuccAlgEquiv]
         by_contra hnz
         have := (mem_multiDualWeylModule.mp hf).1 _ (mem_support_iff.mpr hnz) τ'.succ s
-        exact hdeg (by simpa [Finsupp.equivMapDomain_apply, sigmaFinSuccEquiv] using this)
+        exact hdeg (by simpa [Finsupp.equivMapDomain_apply] using this)
       rw [← hFm, hF_eq, coeff_sum, coeff_sum]
       refine Finset.sum_congr rfl fun T _ ↦ ?_
       rw [← map_bideterminant (φ := (C : R →+* S))]
@@ -624,10 +540,11 @@ private theorem multiDualWeylModule_le_span_prod_rename_bideterminant_ssytFillin
       (fun τ : Fin k ↦ μ τ.succ) (fun τ : Fin k ↦ hμ τ.succ)
     intro f hf
     let S := MvPolynomial (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) R
-    have hspan_F : splitPlaceAlgEquiv (R := R) N n f ∈ Submodule.span R (Set.range fun T :
-        ∀ τ : Fin (k + 1), BoundedSSYT (N τ) (μ τ) ↦
-        splitPlaceAlgEquiv (R := R) N n (∏ τ : Fin (k + 1),
-          rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ))))) := by
+    have hspan_F : sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ)) f ∈
+        Submodule.span R (Set.range fun T :
+          ∀ τ : Fin (k + 1), BoundedSSYT (N τ) (μ τ) ↦
+          sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ)) (∏ τ : Fin (k + 1),
+            rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ))))) := by
       rw [splitPlaceAlgEquiv_eq_sum_repr hμ hf]
       refine Submodule.sum_mem _ fun T₀ _ ↦ Submodule.span_induction
         (p := fun g _ ↦ g • bideterminant S (μ 0) (hμ 0) (ssytFilling T₀) ∈ _)
@@ -637,10 +554,10 @@ private theorem multiDualWeylModule_le_span_prod_rename_bideterminant_ssytFillin
       rintro _ ⟨T', rfl⟩
       refine Submodule.subset_span ⟨Fin.cons T₀ T', ?_⟩
       dsimp only
-      rw [splitPlaceAlgEquiv_prod_rename, Fin.cons_zero, map_bideterminant, smul_eq_C_mul]
+      rw [sigmaFinSuccAlgEquiv_prod_rename, Fin.cons_zero, map_bideterminant, smul_eq_C_mul]
       simp_rw [Fin.cons_succ]; rfl
     have hpre := Submodule.apply_mem_span_image_of_mem_span
-      (splitPlaceAlgEquiv (R := R) N n).symm.toLinearMap hspan_F
+      (sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ))).symm.toLinearMap hspan_F
     rw [AlgEquiv.toLinearMap_apply, AlgEquiv.symm_apply_apply] at hpre
     refine Submodule.span_mono ?_ hpre
     rintro _ ⟨_, ⟨T, rfl⟩, rfl⟩; exact ⟨T, by simp⟩
