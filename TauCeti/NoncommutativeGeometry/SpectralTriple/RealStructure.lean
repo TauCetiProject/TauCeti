@@ -39,7 +39,8 @@ first-order conditions and the real products of spectral triples.
 ## Main definitions & results
 
 * `TauCeti.koSignSq`, `TauCeti.koSignOperator`, `TauCeti.koSignGrading`: the rows `ε`, `ε′`
-  and `ε′′` of the KO sign table, with `koSignOperator_of_even` and `koSignGrading_two_mul`.
+  and `ε′′` of the KO sign table, with their values (`koSignSq_two`, `koSignOperator_one`, …),
+  `koSignOperator_of_even` and `koSignGrading_two_mul`.
 * `TauCeti.SpectralTriple.RealStructure`: an antiunitary `J` preserving `Dom D` with `J² = ε(n)`
   and `JD = ε′(n) DJ`; for odd `n` this is a real structure of KO-dimension `n`.
 * `TauCeti.EvenSpectralTriple.RealStructure`: a real structure of even KO-dimension `n` on an
@@ -86,6 +87,26 @@ def koSignOperator (n : ZMod 8) : ℤˣ :=
 used. -/
 def koSignGrading (n : ZMod 8) : ℤˣ :=
   (-1) ^ (n.val / 2)
+
+/-! The values of `ε` and `ε′` at `n = 0, …, 7`, one row of the KO sign table each. -/
+
+@[simp] theorem koSignSq_zero : koSignSq 0 = 1 := by decide
+@[simp] theorem koSignSq_one : koSignSq 1 = 1 := by decide
+@[simp] theorem koSignSq_two : koSignSq 2 = -1 := by decide
+@[simp] theorem koSignSq_three : koSignSq 3 = -1 := by decide
+@[simp] theorem koSignSq_four : koSignSq 4 = -1 := by decide
+@[simp] theorem koSignSq_five : koSignSq 5 = -1 := by decide
+@[simp] theorem koSignSq_six : koSignSq 6 = 1 := by decide
+@[simp] theorem koSignSq_seven : koSignSq 7 = 1 := by decide
+
+@[simp] theorem koSignOperator_zero : koSignOperator 0 = 1 := by decide
+@[simp] theorem koSignOperator_one : koSignOperator 1 = -1 := by decide
+@[simp] theorem koSignOperator_two : koSignOperator 2 = 1 := by decide
+@[simp] theorem koSignOperator_three : koSignOperator 3 = 1 := by decide
+@[simp] theorem koSignOperator_four : koSignOperator 4 = 1 := by decide
+@[simp] theorem koSignOperator_five : koSignOperator 5 = -1 := by decide
+@[simp] theorem koSignOperator_six : koSignOperator 6 = 1 := by decide
+@[simp] theorem koSignOperator_seven : koSignOperator 7 = 1 := by decide
 
 /-- In even KO-dimension `J` commutes with `D`: `ε′(n) = +1` for even `n`. -/
 theorem koSignOperator_of_even {n : ZMod 8} (hn : Even n) : koSignOperator n = 1 := by
