@@ -43,11 +43,11 @@ degree `k + 1` with `0 < k + 1 < m`:
   `h` are unique since exact sections are orthogonal to those killed by `d*_ℂ`
   (`TauCeti.disjoint_range_complexifyLinearMap_mextDerivSection_ker`);
 * the cohomology `ker d_ℂ ⧸ range d_ℂ` of the complex of smooth sections
-  (`TauCeti.complexifiedDeRhamCohomology`) is isomorphic to the space of harmonic sections
-  (`TauCeti.complexifiedDeRhamCohomologyEquivHarmonic`, an instance of
+  (`TauCeti.complexifiedDeRhamCohomologySucc`) is isomorphic to the space of harmonic sections
+  (`TauCeti.complexifiedDeRhamCohomologySuccEquivHarmonic`, an instance of
   `TauCeti.IsSectionClassicalElliptic.kerQuotientRangeEquiv`), which sends a class
   to a harmonic representative, so it is finite-dimensional
-  (`TauCeti.finiteDimensional_complexifiedDeRhamCohomology`).
+  (`TauCeti.finiteDimensional_complexifiedDeRhamCohomologySucc`).
 
 **Comparison with the harmonic forms.** In every positive degree `k + 1 ≤ m`, a smooth section of
 `ℂ ⊗ Λᵏ⁺¹ T*M` is killed by `d*_ℂ` and `d_ℂ` exactly when its real and imaginary parts, read as
@@ -58,7 +58,7 @@ of these sections is the real dimension of the harmonic forms
 In the degrees `0 < k + 1 < m`, by the Hodge theorem for de Rham cohomology
 (`TauCeti.harmonicFormsEquivDeRhamCohomology`) the cohomology of the complexified complex of smooth
 sections has complex dimension the Betti number `dim H^{k+1}_{dR}(M)`
-(`TauCeti.finrank_complexifiedDeRhamCohomology_eq_finrank_deRhamCohomology`). The Hodge theory
+(`TauCeti.finrank_complexifiedDeRhamCohomologySucc_eq_finrank_deRhamCohomology`). The Hodge theory
 of elliptic complexes and the Hodge theory of the Hodge Laplacian on forms thus describe the same
 objects.
 
@@ -70,15 +70,15 @@ objects.
   smooth Hodge decomposition.
 * `TauCeti.ker_complexifyLinearMap_mextDerivSection_eq_range_sup_ker_inf_ker`: closed sections are
   exact up to harmonic ones.
-* `TauCeti.complexifiedDeRhamCohomologyEquivHarmonic`,
-  `TauCeti.sub_complexifiedDeRhamCohomologyEquivHarmonic_mk_mem_range`: the cohomology of the
+* `TauCeti.complexifiedDeRhamCohomologySuccEquivHarmonic`,
+  `TauCeti.sub_complexifiedDeRhamCohomologySuccEquivHarmonic_mk_mem_range`: the cohomology of the
   complexified de Rham complex of smooth sections is represented by the harmonic sections.
 * `TauCeti.mem_ker_complexifyLinearMap_codifferentialSection_inf_ker_iff`: harmonic sections are
   complexified harmonic forms.
 * `TauCeti.finrank_ker_complexifyLinearMap_codifferentialSection_inf_ker_eq_finrank_harmonicForms`,
-  `TauCeti.finrank_complexifiedDeRhamCohomology_eq_finrank_deRhamCohomology`: the harmonic sections
-  have the dimension of the harmonic forms, and the cohomology of the complexified complex that of
-  the de Rham cohomology.
+  `TauCeti.finrank_complexifiedDeRhamCohomologySucc_eq_finrank_deRhamCohomology`: the harmonic
+  sections have the dimension of the harmonic forms, and the cohomology of the complexified complex
+  that of the de Rham cohomology.
 
 ## References
 
@@ -269,10 +269,10 @@ compact oriented Riemannian manifold of dimension `m`, in a degree `k + 1` with 
 the cohomology `ker d_ℂ ⧸ range d_ℂ` at `ℂ ⊗ Λᵏ⁺¹ T*M` of the complex of smooth sections is
 isomorphic to the space of harmonic sections, killed by `d*_ℂ` and `d_ℂ`. The inverse sends a
 harmonic section to its class
-(`TauCeti.complexifiedDeRhamCohomologyEquivHarmonic_symm_apply`). This is
+(`TauCeti.complexifiedDeRhamCohomologySuccEquivHarmonic_symm_apply`). This is
 `TauCeti.IsSectionClassicalElliptic.kerQuotientRangeEquiv` for the complexified de Rham complex. -/
-noncomputable def complexifiedDeRhamCohomologyEquivHarmonic (hkl : k + 1 + (l + 1) = m) :
-    complexifiedDeRhamCohomology n M k ≃ₗ[ℂ]
+noncomputable def complexifiedDeRhamCohomologySuccEquivHarmonic (hkl : k + 1 + (l + 1) = m) :
+    complexifiedDeRhamCohomologySucc n M k ≃ₗ[ℂ]
       ↥(LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl)) ⊓
         LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))) := by
   have hkl' : k + 1 + 1 + l = m := by omega
@@ -286,13 +286,13 @@ noncomputable def complexifiedDeRhamCohomologyEquivHarmonic (hkl : k + 1 + (l + 
     (integral_inner_complexifyLinearMap_mextDerivSection o hkl')
     (complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection M k) one_pos
 
-/-- The isomorphism `TauCeti.complexifiedDeRhamCohomologyEquivHarmonic` sends the class of a
+/-- The isomorphism `TauCeti.complexifiedDeRhamCohomologySuccEquivHarmonic` sends the class of a
 harmonic section to itself. -/
 @[simp]
-theorem complexifiedDeRhamCohomologyEquivHarmonic_symm_apply (hkl : k + 1 + (l + 1) = m)
+theorem complexifiedDeRhamCohomologySuccEquivHarmonic_symm_apply (hkl : k + 1 + (l + 1) = m)
     (h : ↥(LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl)) ⊓
       LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1))))) :
-    (complexifiedDeRhamCohomologyEquivHarmonic o hkl).symm h =
+    (complexifiedDeRhamCohomologySuccEquivHarmonic o hkl).symm h =
       Submodule.Quotient.mk (⟨h, (Submodule.mem_inf.1 h.property).2⟩ :
         LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))) := by
   have hkl' : k + 1 + 1 + l = m := by omega
@@ -307,14 +307,14 @@ theorem complexifiedDeRhamCohomologyEquivHarmonic_symm_apply (hkl : k + 1 + (l +
     (complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection M k) one_pos h
 
 /-- **The harmonic representative of a complex de Rham class.** The isomorphism
-`TauCeti.complexifiedDeRhamCohomologyEquivHarmonic` sends the class of a smooth section `f` of
+`TauCeti.complexifiedDeRhamCohomologySuccEquivHarmonic` sends the class of a smooth section `f` of
 `ℂ ⊗ Λᵏ⁺¹ T*M` with `d_ℂ f = 0` to a harmonic section differing from `f` by an element of the range
 of `d_ℂ`. -/
-theorem sub_complexifiedDeRhamCohomologyEquivHarmonic_mk_mem_range (hkl : k + 1 + (l + 1) = m)
+theorem sub_complexifiedDeRhamCohomologySuccEquivHarmonic_mk_mem_range (hkl : k + 1 + (l + 1) = m)
     (f : LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))) :
     (f : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
         fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) -
-        (complexifiedDeRhamCohomologyEquivHarmonic o hkl (Submodule.Quotient.mk f) :
+        (complexifiedDeRhamCohomologySuccEquivHarmonic o hkl (Submodule.Quotient.mk f) :
           Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
             fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) ∈
       LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k)) := by
@@ -332,8 +332,8 @@ theorem sub_complexifiedDeRhamCohomologyEquivHarmonic_mk_mem_range (hkl : k + 1 
 include o in
 /-- **The cohomology of the complexified de Rham complex is finite-dimensional** in every degree
 `k + 1` with `0 < k + 1 < m`. -/
-theorem finiteDimensional_complexifiedDeRhamCohomology (hkl : k + 1 + (l + 1) = m) :
-    FiniteDimensional ℂ (complexifiedDeRhamCohomology n M k) := by
+theorem finiteDimensional_complexifiedDeRhamCohomologySucc (hkl : k + 1 + (l + 1) = m) :
+    FiniteDimensional ℂ (complexifiedDeRhamCohomologySucc n M k) := by
   have hkl' : k + 1 + 1 + l = m := by omega
   have hΔ := isSectionClassicalElliptic_complexifiedDeRhamLaplacian o hkl hkl'
   obtain ⟨hP, hP', hQ, hQ'⟩ :=
@@ -389,10 +389,11 @@ include o in
 cohomology.** On a compact oriented Riemannian manifold of dimension `m`, in a degree `k + 1` with
 `0 < k + 1 < m`, the cohomology `ker d_ℂ ⧸ range d_ℂ` at `ℂ ⊗ Λᵏ⁺¹ T*M` of the complex of smooth
 sections has complex dimension the Betti number `dim H^{k+1}_{dR}(M)`. -/
-theorem finrank_complexifiedDeRhamCohomology_eq_finrank_deRhamCohomology
+theorem finrank_complexifiedDeRhamCohomologySucc_eq_finrank_deRhamCohomology
     (hkl : k + 1 + (l + 1) = m) :
-    finrank ℂ (complexifiedDeRhamCohomology n M k) = finrank ℝ (deRhamCohomology I₀ M (k + 1)) := by
-  rw [(complexifiedDeRhamCohomologyEquivHarmonic o hkl).finrank_eq,
+    finrank ℂ (complexifiedDeRhamCohomologySucc n M k) =
+      finrank ℝ (deRhamCohomology I₀ M (k + 1)) := by
+  rw [(complexifiedDeRhamCohomologySuccEquivHarmonic o hkl).finrank_eq,
     finrank_ker_complexifyLinearMap_codifferentialSection_inf_ker_eq_finrank_harmonicForms,
     (harmonicFormsEquivDeRhamCohomology o hkl).finrank_eq]
 

@@ -32,7 +32,7 @@ elliptic complexes, their Laplacians and their Hodge decomposition is developed
   `d_ℂ ∘ d_ℂ = 0`
   (`TauCeti.complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection`,
   `TauCeti.complexifyLinearMap_mextDerivSection_complexifyLinearMap_mextDerivSection`).
-  Its cohomology in degree `k + 1` is `TauCeti.complexifiedDeRhamCohomology`.
+  Its cohomology in degree `k + 1` is `TauCeti.complexifiedDeRhamCohomologySucc`.
 * Its principal symbol at a covector `ξ ∈ T_x*M`, in the Fourier convention where `∂ⱼ` has symbol
   `i ξⱼ`, is `i ξ ∧ ·`: on `z ⊗ α` it is `i z ⊗ (ξ ∧ α)`
   (`TauCeti.sectionClassicalPrincipalSymbol_complexifyLinearMap_mextDerivSection_tmul`).
@@ -133,11 +133,12 @@ theorem complexifyLinearMap_mextDerivSection_complexifyLinearMap_mextDerivSectio
 
 omit [T2Space M] in
 variable (n M k) in
-/-- **The cohomology of the complexified de Rham complex** of smooth sections in degree `k + 1`:
-the quotient `ker d_ℂ ⧸ range d_ℂ` of the smooth sections of `ℂ ⊗ Λᵏ⁺¹ T*M` killed by
-`d_ℂ : Γ(ℂ ⊗ Λᵏ⁺¹ T*M) → Γ(ℂ ⊗ Λᵏ⁺² T*M)` by the range of `d_ℂ : Γ(ℂ ⊗ Λᵏ T*M) → Γ(ℂ ⊗ Λᵏ⁺¹ T*M)`.
--/
-abbrev complexifiedDeRhamCohomology : Type _ :=
+/-- **The cohomology of the complexified de Rham complex** of smooth sections in degree `k + 1`,
+one more than the explicit argument `k` (hence the suffix `Succ`; compare
+`TauCeti.deRhamCohomology I M k`, which is in degree `k`): the quotient `ker d_ℂ ⧸ range d_ℂ` of
+the smooth sections of `ℂ ⊗ Λᵏ⁺¹ T*M` killed by `d_ℂ : Γ(ℂ ⊗ Λᵏ⁺¹ T*M) → Γ(ℂ ⊗ Λᵏ⁺² T*M)` by the
+range of `d_ℂ : Γ(ℂ ⊗ Λᵏ T*M) → Γ(ℂ ⊗ Λᵏ⁺¹ T*M)`. -/
+abbrev complexifiedDeRhamCohomologySucc : Type _ :=
   LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1))) ⧸
     (LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k))).comap
       (LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))).subtype

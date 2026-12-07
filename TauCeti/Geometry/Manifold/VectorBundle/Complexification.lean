@@ -644,15 +644,11 @@ theorem finrank_eq_finrank_of_forall_mem_iff
     {S : Submodule ℝ Cₛ^n⟮IB; F, E⟯}
     (h : ∀ σ, σ ∈ K ↔ realPartLinearMap IB F n E σ ∈ S ∧ imaginaryPartLinearMap IB F n E σ ∈ S) :
     Module.finrank ℂ K = Module.finrank ℝ S := by
-  -- `σ ↦ (Re σ, Im σ)` identifies `K`, as a real vector space, with `S × S`.
+  -- `complexificationEquivProd` identifies `K`, as a real vector space, with `S × S`.
   let e : K.restrictScalars ℝ ≃ₗ[ℝ] S × S :=
-    { toFun σ := (⟨_, ((h σ).1 σ.property).1⟩, ⟨_, ((h σ).1 σ.property).2⟩)
-      invFun p := ⟨oneTmulLinearMap IB F n E p.1 + ITmulLinearMap IB F n E p.2,
-        (h _).2 ⟨by simp, by simp⟩⟩
-      map_add' σ τ := by ext <;> simp
-      map_smul' c σ := by ext <;> simp
-      left_inv σ := by ext1; simp
-      right_inv p := by ext <;> simp }
+    ((complexificationEquivProd IB F n E).ofSubmodules (K.restrictScalars ℝ) (S.prod S) (by
+      ext p
+      simp [Submodule.map_equiv_eq_comap_symm, h])).trans (S.prodEquiv S)
   have hK : Module.finrank ℝ (K.restrictScalars ℝ) = 2 * Module.finrank ℂ K := by
     rw [((K.restrictScalarsEquiv ℝ).restrictScalars ℝ).finrank_eq,
       ← Module.finrank_mul_finrank ℝ ℂ K, Complex.finrank_real_complex]
