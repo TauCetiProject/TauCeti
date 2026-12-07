@@ -71,22 +71,13 @@ theorem schurUnstep_eq_unitDiscMoebiusFormula (γ : ℂ) (g : ℂ → ℂ) :
   rw [schurUnstep_apply, sub_neg_eq_add, add_comm (z * g z), map_neg, neg_mul, sub_neg_eq_add,
     mul_assoc]
 
-/-- If `g` maps the open unit disc into the closed unit disc, then `z ↦ z * g z` maps the open
-unit disc into itself. -/
-private lemma mapsTo_ball_mul_self {g : ℂ → ℂ} (hg : MapsTo g (ball 0 1) (closedBall 0 1)) :
-    MapsTo (fun z ↦ z * g z) (ball 0 1) (ball 0 1) := by
-  intro z hz
-  have h₁ := mem_ball_zero_iff.mp hz
-  have h₂ := mem_closedBall_zero_iff.mp (hg hz)
-  rw [mem_ball_zero_iff, norm_mul]
-  exact (mul_le_of_le_one_right (norm_nonneg z) h₂).trans_lt h₁
-
 /-- For `‖γ‖ < 1`, the inverse Schur step of a Schur function is a Schur function. -/
 theorem IsSchurFunction.schurUnstep {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → ℂ}
     (hg : IsSchurFunction g) : IsSchurFunction (schurUnstep γ g) := by
   rw [schurUnstep_eq_unitDiscMoebiusFormula]
   exact isSchurFunction_unitDiscMoebiusFormula_comp (by rwa [norm_neg])
-    (differentiableOn_id.mul hg.differentiableOn) (mapsTo_ball_mul_self hg.mapsTo)
+    (differentiableOn_id.mul hg.differentiableOn)
+    (mapsTo_ball_id_mul_of_mapsTo_closedBall hg.mapsTo)
 
 /-- For `‖γ‖ < 1` and a function `g` that maps the open unit disc into the closed unit disc and
 is continuous at `0`, the Schur step of `schurUnstep γ g` equals `g` on the open unit disc. -/
@@ -96,7 +87,7 @@ theorem eqOn_schurStep_schurUnstep {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → 
   have hconj : EqOn (schwarzPickConjugate (schurUnstep γ g) 0) (fun z ↦ z * g z) (ball 0 1) := by
     intro z hz
     have hinv := leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -γ) (by rwa [norm_neg])
-      (mapsTo_ball_mul_self hg hz)
+      (mapsTo_ball_id_mul_of_mapsTo_closedBall hg hz)
     rw [schwarzPickConjugate_zero_apply, schurUnstep_apply_zero,
       schurUnstep_eq_unitDiscMoebiusFormula]
     simpa only [neg_neg] using hinv

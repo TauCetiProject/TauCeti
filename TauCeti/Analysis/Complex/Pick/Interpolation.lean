@@ -77,12 +77,6 @@ theorem isHermitian_pickMatrix (z w : ι → ℂ) : (pickMatrix z w).IsHermitian
     Complex.star_def, Complex.conj_conj]
   ring
 
-/-- For a complex number `a`, `1 - a * conj a` is the real number `1 - ‖a‖ ^ 2`. -/
-private lemma one_sub_mul_conj_eq_ofReal (a : ℂ) : 1 - a * conj a = ((1 - ‖a‖ ^ 2 : ℝ) : ℂ) := by
-  rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
-  push_cast
-  ring
-
 /-- The diagonal entries of a Pick matrix are the real numbers
 `(1 - ‖w i‖ ^ 2) / (1 - ‖z i‖ ^ 2)`. -/
 theorem pickMatrix_apply_self (z w : ι → ℂ) (i : ι) :
@@ -104,17 +98,18 @@ theorem norm_le_one_of_posSemidef_pickMatrix {z w : ι → ℂ} (hP : (pickMatri
 equal values. -/
 theorem eq_of_posSemidef_pickMatrix {z w : ι → ℂ} (hP : (pickMatrix z w).PosSemidef) {i j : ι}
     (hz : ‖z i‖ < 1) (hij : z i = z j) : w i = w j := by
-  have h := hP.normSq_le i j
   have hr := one_sub_sq_norm_pos_of_norm_lt_one hz
-  have hd : 1 - z i * conj (z j) = ((1 - ‖z i‖ ^ 2 : ℝ) : ℂ) := by
-    rw [← hij, one_sub_mul_conj_eq_ofReal]
-  rw [pickMatrix_apply_self, pickMatrix_apply_self, pickMatrix_apply, hd, ← hij,
-    RCLike.normSq_eq_def', RCLike.re_to_complex, RCLike.re_to_complex, Complex.ofReal_re,
-    Complex.ofReal_re, norm_div, Complex.norm_of_nonneg hr.le, mul_comm (w i)] at h
-  have hd2 : 0 < (1 - ‖z i‖ ^ 2) ^ 2 := by positivity
-  rw [div_pow, div_mul_div_comm, ← sq] at h
-  have h' : ‖1 - conj (w j) * w i‖ ^ 2 ≤ (1 - ‖w i‖ ^ 2) * (1 - ‖w j‖ ^ 2) :=
-    (div_le_div_iff_of_pos_right hd2).mp h
+  -- The `2 × 2` minor of the rows `i` and `j`, divided by `(1 - ‖z i‖ ^ 2) ^ 2`.
+  have h' : ‖1 - conj (w j) * w i‖ ^ 2 ≤ (1 - ‖w i‖ ^ 2) * (1 - ‖w j‖ ^ 2) := by
+    have h := hP.normSq_le i j
+    have hd : 1 - z i * conj (z j) = ((1 - ‖z i‖ ^ 2 : ℝ) : ℂ) := by
+      rw [← hij, one_sub_mul_conj_eq_ofReal]
+    rw [pickMatrix_apply_self, pickMatrix_apply_self, pickMatrix_apply, hd, ← hij] at h
+    simp only [RCLike.normSq_eq_def', RCLike.re_to_complex, Complex.ofReal_re, norm_div,
+      Complex.norm_of_nonneg hr.le] at h
+    have hd2 : 0 < (1 - ‖z i‖ ^ 2) ^ 2 := by positivity
+    rw [mul_comm (conj (w j)), ← div_le_div_iff_of_pos_right hd2]
+    rwa [div_pow, div_mul_div_comm, ← sq] at h
   have key := norm_sq_one_sub_conj_mul_sub_norm_sq_sub (w i) (w j)
   exact sub_eq_zero.mp (norm_eq_zero.mp
     ((pow_eq_zero_iff two_ne_zero).mp (le_antisymm (by linarith) (by positivity))))
@@ -226,6 +221,8 @@ private lemma posSemidef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
   have hzz (i j : ι) : 1 - z (some i) * conj (z (some j)) ≠ 0 := by
     rw [mul_comm]
     exact one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz₁ i).le (hz₁ j)
+  -- `.{0}` sets the universe parameter `v` of `Equiv.optionEquivSumPUnit` to `0`: the new
+  -- block is indexed by `PUnit.{1} : Type`, and the elaborator cannot infer `v` here.
   rw [← posSemidef_submatrix_equiv (Equiv.optionEquivSumPUnit.{0} ι).symm]
   have hblk : (pickMatrix z w).submatrix (Equiv.optionEquivSumPUnit.{0} ι).symm
       (Equiv.optionEquivSumPUnit.{0} ι).symm =
