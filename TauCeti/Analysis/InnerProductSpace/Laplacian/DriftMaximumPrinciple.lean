@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakMaximumPrinciple
+import TauCeti.Analysis.Complex.ReProdIm
+import TauCeti.Topology.Frontier.SuperlevelSet
 
 /-!
 # The maximum principle for `Δ + b·∇` (a first-order drift term)
@@ -343,28 +345,11 @@ theorem le_of_laplacian_add_fderiv_nonneg_of_lt_le_frontier {K : Set E} (hK : Is
     (hb : ∀ ⦃x⦄, x ∈ interior K → m < f x → ‖b x‖ ≤ β)
     (hlap : ∀ ⦃x⦄, x ∈ interior K → m < f x → 0 ≤ Δ f x + fderiv ℝ f x (b x))
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ m) :
-    ∀ ⦃x⦄, x ∈ K → f x ≤ m := by
-  -- Apply the weak maximum principle to the compact superlevel set `K' = {f ≥ m + ε}`, on whose
-  -- interior `f > m`, and on whose frontier `f ≤ m + ε`.
-  intro x hx
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  set K' := K ∩ f ⁻¹' Set.Ici (m + ε) with hK'
-  have hK'c : IsClosed K' := hcont.preimage_isClosed_of_isClosed hK.isClosed isClosed_Ici
-  by_cases hxK' : x ∈ K'
-  swap
-  · simp only [hK', Set.mem_inter_iff, hx, Set.mem_preimage, Set.mem_Ici, true_and,
-      not_le] at hxK'
-    exact hxK'.le
-  -- Interior points of `K'` are interior points of `K` where `f > m`.
-  have hint : ∀ ⦃y⦄, y ∈ interior K' → y ∈ interior K ∧ m < f y := fun y hy => by
-    have h : m + ε ≤ f y := (interior_subset hy).2
-    exact ⟨interior_mono Set.inter_subset_left hy, by linarith⟩
-  refine le_of_laplacian_add_fderiv_nonneg_le_frontier
-    (hK.of_isClosed_subset hK'c Set.inter_subset_left) (hcont.mono Set.inter_subset_left)
-    (fun y hy => hcd (hint hy).1 (hint hy).2) (fun y hy => hb (hint hy).1 (hint hy).2)
-    (fun y hy => hlap (hint hy).1 (hint hy).2)
-    (fun y hy => le_of_mem_frontier_inter_preimage_Ici hK.isClosed hcont (by linarith) hbdry hy)
-    hxK'
+    ∀ ⦃x⦄, x ∈ K → f x ≤ m :=
+  le_of_le_frontier_of_forall_inter_preimage_Ici hK.isClosed hcont hbdry fun _ _ hc hint hfr =>
+    le_of_laplacian_add_fderiv_nonneg_le_frontier (hK.of_isClosed_subset hc Set.inter_subset_left)
+      (hcont.mono Set.inter_subset_left) (fun _ hy => hcd (hint hy).1 (hint hy).2)
+      (fun _ hy => hb (hint hy).1 (hint hy).2) (fun _ hy => hlap (hint hy).1 (hint hy).2) hfr
 
 /-- **Comparison principle for `Δ + b·∇`.** Two functions acted on by the same bounded drift
 are ordered on a compact set if their operator values and frontier values are ordered. -/
@@ -440,10 +425,7 @@ open Complex in
 continuous function on the complex plane, periodic of period `I`, that is a function on the
 cylinder `ℝ × (ℝ ⧸ ℤ)`. Suppose that at the points where `f` exceeds `m` it is `C²` and
 `0 ≤ Δ f z + fderiv ℝ f z (b z)`, for a drift `b` which is bounded at these points on each band
-`|ℜ z| ≤ S`. If `f ≤ m` on the two ends `|ℜ z| ≥ T` of the cylinder, then `f ≤ m` everywhere.
-
-The proof adds the barrier `ε exp ((β + 1) ℜ w)`, which is constant along the circles of the
-cylinder and a strict subsolution of `Δ + b·∇` for every drift of norm at most `β`. -/
+`|ℜ z| ≤ S`. If `f ≤ m` on the two ends `|ℜ z| ≥ T` of the cylinder, then `f ≤ m` everywhere. -/
 theorem le_of_laplacian_add_fderiv_nonneg_of_lt_le_cylinder {f : ℂ → ℝ} {b : ℂ → ℂ} {m T : ℝ}
     (hcont : Continuous f) (hper : Function.Periodic f I)
     (hcd : ∀ ⦃z : ℂ⦄, m < f z → ContDiffAt ℝ 2 f z)
@@ -453,7 +435,9 @@ theorem le_of_laplacian_add_fderiv_nonneg_of_lt_le_cylinder {f : ℂ → ℝ} {b
   by_contra! hz
   set S := max T |z.re|
   obtain ⟨β, hβ⟩ := hb S
-  -- The barrier `w = exp ((β + 1) ⟪1, ·⟫) = exp ((β + 1) ℜ ·)` is at most `C` on `|ℜ w| ≤ S`.
+  -- Add `ε` times the barrier `w = exp ((β + 1) ⟪1, ·⟫) = exp ((β + 1) ℜ ·)`, constant along the
+  -- circles of the cylinder and a strict subsolution of `Δ + b·∇` for every drift of norm at most
+  -- `β`. It is at most `C` on `|ℜ w| ≤ S`.
   set w : ℂ → ℝ := fun y ↦ Real.exp ((β + 1) * ⟪(1 : ℂ), y⟫)
   have hw (y : ℂ) : w y = Real.exp ((β + 1) * y.re) := by simp [w, Complex.inner]
   set C := Real.exp (|β + 1| * S)
@@ -476,7 +460,7 @@ theorem le_of_laplacian_add_fderiv_nonneg_of_lt_le_cylinder {f : ℂ → ℝ} {b
     add_zero]
   -- On the circles `|ℜ y| = S`, `g ≤ m + ε C < f z ≤ g z`, so `g` has a local maximum `z₁` with
   -- `|ℜ z₁| < S` and `g z ≤ g z₁`.
-  obtain ⟨z₁, hgz, hz₁S, hloc⟩ := exists_isLocalMax_of_periodic hgc hgper
+  obtain ⟨z₁, hgz, hz₁S, hloc⟩ := hgper.exists_isLocalMax_of_continuous hgc
     (le_max_right T |z.re|) fun y hy ↦ by
       have hf₁ : f y ≤ m := hends y (hy ▸ le_max_left _ _)
       have h₁ : ε * w y ≤ ε * C := mul_le_mul_of_nonneg_left (hwC y hy.le) hε.le

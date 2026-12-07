@@ -13,6 +13,7 @@ public import TauCeti.Analysis.InnerProductSpace.Laplacian.MaximumPrinciple
 public import Mathlib.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.Analysis.InnerProductSpace.Laplacian.LocalExtr
+import TauCeti.Topology.Frontier.SuperlevelSet
 
 /-!
 # The weak maximum principle for subharmonic functions
@@ -37,12 +38,6 @@ actually uses is the **weak maximum principle**, which relaxes `0 < Δ f` to the
 * `TauCeti.le_of_laplacian_nonneg_of_lt_le_strip`: the bound above a level on the closed strip
   `ℝ × [0, 1]` of the complex plane, for a function bounded on the two boundary lines and on the
   two ends of the strip.
-* `TauCeti.le_of_mem_frontier_inter_preimage_Ici`: a function bounded by `m` on the frontier of a
-  closed set is bounded by every `c > m` on the frontier of its superlevel set `{f ≥ c}`, the
-  reduction behind the bounds above a level.
-* `TauCeti.exists_isLocalMax_of_periodic`: a continuous function on the cylinder which on two
-  circles `|ℜ w| = S` is smaller than at a point between them has a local maximum between them,
-  at least as large as that value. The barrier arguments on the cylinder end there.
 * `TauCeti.exists_mem_frontier_isMaxOn_of_laplacian_nonneg` /
   `TauCeti.exists_mem_frontier_isMinOn_of_laplacian_nonpos`: on a nonempty compact set in a
   nontrivial finite-dimensional real inner product space, a subharmonic (resp. superharmonic)
@@ -77,29 +72,6 @@ theorem laplacian_add_const_smul_norm_sq {f : E → ℝ} {x : E} (ε : ℝ) (hf 
   have hsmul : Δ (fun z : E => ε • ‖z‖ ^ 2) x = ε • Δ (fun z : E => ‖z‖ ^ 2) x :=
     laplacian_smul ε (contDiff_norm_sq ℝ).contDiffAt
   rw [hadd, hsmul, laplacian_norm_sq, smul_eq_mul]
-
-/-- Let `K` be closed and `f` continuous on `K` and bounded by `m` on `frontier K`. For `c > m`,
-`f` is at most `c` on the frontier of the superlevel set `K ∩ {f ≥ c}`. A bound above the level `m`
-reduces in this way to bounds on these superlevel sets, whose interior points are interior points
-of `K` at which `f > m`. -/
-theorem le_of_mem_frontier_inter_preimage_Ici {X : Type*} [TopologicalSpace X] {K : Set X}
-    (hK : IsClosed K) {f : X → ℝ} (hcont : ContinuousOn f K) {m c : ℝ} (hmc : m < c)
-    (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ m) {y : X}
-    (hy : y ∈ frontier (K ∩ f ⁻¹' Set.Ici c)) : f y ≤ c := by
-  have hK'c : IsClosed (K ∩ f ⁻¹' Set.Ici c) :=
-    hcont.preimage_isClosed_of_isClosed hK isClosed_Ici
-  have hyK' : y ∈ K ∩ f ⁻¹' Set.Ici c := hK'c.frontier_subset hy
-  by_contra hlt
-  rw [not_le] at hlt
-  by_cases hyK : y ∈ frontier K
-  · linarith [hbdry hyK]
-  -- Otherwise `y` is an interior point of `K` with `f y > c`, hence interior to the superlevel set.
-  have hyint : y ∈ interior K := by
-    by_contra hy'
-    exact hyK (hK.frontier_eq ▸ ⟨hyK'.1, hy'⟩)
-  have hKy : K ∈ 𝓝 y := mem_interior_iff_mem_nhds.mp hyint
-  exact hy.2 (mem_interior_iff_mem_nhds.mpr (Filter.inter_mem hKy
-    ((hcont.continuousAt hKy).preimage_mem_nhds (Ici_mem_nhds hlt))))
 
 section Nontrivial
 
@@ -145,27 +117,11 @@ theorem le_of_laplacian_nonneg_of_lt_le_frontier {K : Set E} (hK : IsCompact K) 
     (hcd : ∀ ⦃x⦄, x ∈ interior K → m < f x → ContDiffAt ℝ 2 f x)
     (hlap : ∀ ⦃x⦄, x ∈ interior K → m < f x → 0 ≤ Δ f x)
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ m) :
-    ∀ ⦃x⦄, x ∈ K → f x ≤ m := by
-  -- Apply the weak maximum principle to the compact superlevel set `K' = {f ≥ m + ε}`, on whose
-  -- interior `f > m`, and on whose frontier `f ≤ m + ε`.
-  intro x hx
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  set K' := K ∩ f ⁻¹' Set.Ici (m + ε) with hK'
-  have hK'c : IsClosed K' := hcont.preimage_isClosed_of_isClosed hK.isClosed isClosed_Ici
-  by_cases hxK' : x ∈ K'
-  swap
-  · simp only [hK', Set.mem_inter_iff, hx, Set.mem_preimage, Set.mem_Ici, true_and,
-      not_le] at hxK'
-    exact hxK'.le
-  -- Interior points of `K'` are interior points of `K` where `f > m`.
-  have hint : ∀ ⦃y⦄, y ∈ interior K' → y ∈ interior K ∧ m < f y := fun y hy => by
-    have h : m + ε ≤ f y := (interior_subset hy).2
-    exact ⟨interior_mono Set.inter_subset_left hy, by linarith⟩
-  refine le_of_laplacian_nonneg_le_frontier (hK.of_isClosed_subset hK'c Set.inter_subset_left)
-    (hcont.mono Set.inter_subset_left) (fun y hy => hcd (hint hy).1 (hint hy).2)
-    (fun y hy => hlap (hint hy).1 (hint hy).2)
-    (fun y hy => le_of_mem_frontier_inter_preimage_Ici hK.isClosed hcont (by linarith) hbdry hy)
-    hxK'
+    ∀ ⦃x⦄, x ∈ K → f x ≤ m :=
+  le_of_le_frontier_of_forall_inter_preimage_Ici hK.isClosed hcont hbdry fun _ _ hc hint hfr =>
+    le_of_laplacian_nonneg_le_frontier (hK.of_isClosed_subset hc Set.inter_subset_left)
+      (hcont.mono Set.inter_subset_left) (fun _ hy => hcd (hint hy).1 (hint hy).2)
+      (fun _ hy => hlap (hint hy).1 (hint hy).2) hfr
 
 /-- **Weak minimum principle for superharmonic functions.**
 
@@ -349,33 +305,6 @@ theorem le_of_laplacian_nonneg_of_lt_le_strip {f : ℂ → ℝ} {m T : ℝ}
     · exact h₁ w hw
     · refine hends w ?_ hw₀ hw₁
       rcases hw with hw | hw <;> rw [hw] <;> simp [S, abs_of_nonneg hS]
-
-open Complex Set in
-/-- A continuous function on the plane, periodic of period `I`, which on the two circles
-`|ℜ w| = S` is smaller than its value at a point `z` with `|ℜ z| ≤ S`, has a local maximum `z₁`
-with `|ℜ z₁| < S` and `g z ≤ g z₁`: it is maximized on the fundamental domain `[-S, S] × [0, 1]`,
-and by periodicity a maximizer off the two circles is a local maximum on the plane. -/
-theorem exists_isLocalMax_of_periodic {g : ℂ → ℝ} (hgc : Continuous g)
-    (hper : Function.Periodic g I) {S : ℝ} {z : ℂ} (hz : |z.re| ≤ S)
-    (hS : ∀ w : ℂ, |w.re| = S → g w < g z) : ∃ z₁, g z ≤ g z₁ ∧ |z₁.re| < S ∧ IsLocalMax g z₁ := by
-  -- Every value of `g` on `|ℜ w| ≤ S` is taken on the fundamental domain `K = [-S, S] × [0, 1]`.
-  set K := Icc (-S) S ×ℂ Icc (0 : ℝ) 1
-  have hred (w : ℂ) (hw : |w.re| ≤ S) : ∃ w' ∈ K, g w' = g w := by
-    obtain ⟨w', hre, him, hw'⟩ := hper.exists_re_eq_and_im_mem_Ico_and_apply_eq w
-    refine ⟨w', ⟨?_, Ico_subset_Icc_self him⟩, hw'⟩
-    rw [mem_preimage, hre]
-    exact abs_le.1 hw
-  obtain ⟨z', hz'K, hz'⟩ := hred z hz
-  obtain ⟨z₁, hz₁K, hmax⟩ :=
-    (isCompact_Icc.reProdIm isCompact_Icc).exists_isMaxOn ⟨z', hz'K⟩ hgc.continuousOn
-  have hgz : g z ≤ g z₁ := hz' ▸ hmax hz'K
-  have hz₁S : |z₁.re| < S :=
-    (abs_le.2 hz₁K.1).lt_of_ne fun h ↦ (hS z₁ h).not_ge hgz
-  refine ⟨z₁, hgz, hz₁S, ?_⟩
-  filter_upwards [(isOpen_lt (continuous_abs.comp continuous_re) continuous_const).mem_nhds
-    hz₁S] with w hw
-  obtain ⟨w', hw'K, hw'⟩ := hred w hw.le
-  exact hw' ▸ hmax hw'K
 
 end TauCeti
 

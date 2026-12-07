@@ -266,6 +266,12 @@ theorem laplacian_comp_nonneg_of_mfderiv_eq_add_smul
   simpa using laplacian_comp_sub_mul_fderiv_nonneg_of_mfderiv_eq_add_smul hu hF hc hρ hα hρJ hαX
     hdαX htame (k := 0) (by simpa using hcs) hρ₀
 
+/-- The drift `-k ρ`, read in `ℂ`, has norm at most `β F` when `|k| ≤ β` and `‖ρ‖ ≤ F`. -/
+private theorem norm_ofReal_neg_mul_le {k ρ β F : ℝ} (hk : |k| ≤ β) (hρ : ‖ρ‖ ≤ F) :
+    ‖((-(k * ρ) : ℝ) : ℂ)‖ ≤ β * F := by
+  rw [Complex.norm_real, norm_neg, norm_mul, Real.norm_eq_abs]
+  exact mul_le_mul hk hρ (norm_nonneg _) ((abs_nonneg _).trans hk)
+
 /-- `ρ ∘ u` is `C²` and a subsolution of `Δ + b·∇` for the drift `b = -k ρ(u)` along the real
 direction, at a point of an open set `U` at which it exceeds `R ≥ 0`, provided `u` is `C²` and
 solves the Floer equation at the points of `U` which it maps into `{ρ > R}`, with
@@ -335,10 +341,7 @@ theorem comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_frontier {R �
       hF hc hcs hρ hα hρJ hαX hdαX htame hRw
   exact le_of_laplacian_add_fderiv_nonneg_of_lt_le_frontier (β := β * F) hK hf
     (fun _ hw hRw ↦ (key hw hRw).1)
-    (fun w hw hRw ↦ by
-      rw [Complex.norm_real, norm_neg, norm_mul, Real.norm_eq_abs]
-      exact mul_le_mul (hk w hw hRw) (hFK w (interior_subset hw)) (norm_nonneg _)
-        ((abs_nonneg _).trans (hk w hw hRw)))
+    (fun w hw hRw ↦ norm_ofReal_neg_mul_le (hk w hw hRw) (hFK w (interior_subset hw)))
     (fun _ hw hRw ↦ (key hw hRw).2) (fun w hw ↦ hbdry w hw) hz
 
 /-- **The maximum principle for solutions of a Floer equation.** Let `R ≥ 0`. Suppose that on the
@@ -402,10 +405,8 @@ theorem comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_cylinder_ends
     (fun S ↦ ?_) (fun _ hRw ↦ (key hRw).2) hends z
   obtain ⟨β, hβ⟩ := hk S
   obtain ⟨F, hFS⟩ := hfper.exists_bound_of_continuousOn_reProdIm_univ isCompact_Icc hf.continuousOn
-  refine ⟨β * F, fun w hw hRw ↦ ?_⟩
-  rw [Complex.norm_real, norm_neg, norm_mul, Real.norm_eq_abs]
-  exact mul_le_mul (hβ w hw hRw) (hFS w ⟨abs_le.1 hw, mem_univ _⟩) (norm_nonneg _)
-    ((abs_nonneg _).trans (hβ w hw hRw))
+  exact ⟨β * F, fun w hw hRw ↦
+    norm_ofReal_neg_mul_le (hβ w hw hRw) (hFS w ⟨abs_le.1 hw, mem_univ _⟩)⟩
 
 /-- **No escape for cylinders solving a Floer equation.** Let `R ≥ 0`. Suppose that on the region
 `{ρ > R}` the function `ρ` is `C²`, the one-form `α` is `C¹`, `α(X) = -ρ`, `dα(v, X) = -dρ(v)`,

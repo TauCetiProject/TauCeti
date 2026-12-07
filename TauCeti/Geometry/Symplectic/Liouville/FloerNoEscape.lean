@@ -54,8 +54,8 @@ cylinder whose ends lie in `{r ≤ R}` lies in `{r ≤ R}`
 so does one whose ends converge to loops in `{r ≤ R}`
 (`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends_of_eq_comp`).
 Here the slope along the cylinder is `φ'(r ∘ u)`, whose variation `φ''(r ∘ u) ∂ₛ(r ∘ u)` has no
-sign, so `r ∘ u` is not subharmonic. It is a subsolution of `Δ + b·∇` for the drift
-`b = -φ''(r ∘ u) r(u)` in the direction of `s`, to which the weak maximum principle still applies
+sign, so `r ∘ u` is not subharmonic. It is a subsolution of `Δ + V·∇` for the drift
+`V = -φ''(r ∘ u) r(u)` in the direction of `s`, to which the weak maximum principle still applies
 (in the namespace `TauCeti.Pseudoholomorphic`,
 `comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_cylinder_ends`).
 With `R = 1` such cylinders lie in `W` itself, whatever `φ` does outside `W`.
@@ -70,6 +70,9 @@ With `R = 1` such cylinders lie in `W` itself, whatever `φ` does outside `W`.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_le_cylinder_ends_of_eq_comp`,
   `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends_of_eq_comp`:
   the same two statements for Hamiltonians `φ ∘ r + b(w)` with an arbitrary `C²` profile `φ`.
+* `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_hamiltonianVectorField_eq_smul`:
+  the common core, for any Hamiltonians whose vector fields on `{r > R}` along the cylinder are
+  multiples `c(w) X_r` with `k ∂ₛ(r ∘ u) ≤ ∂ₛc` for a `k` bounded on bands.
 
 ## References
 
@@ -92,11 +95,19 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M} {Z : (x : M) → TangentSpace I x}
   {J : ℂ → SmoothAlmostComplexStructure I M} {u : ℂ → M} {K : ℂ → M → ℝ} {a b : ℂ → ℝ}
 
-/-- The common core of the no-escape theorems: a Floer cylinder whose Hamiltonian vector fields at
-its points of `{r > R}` are multiples `c(w) X_r` of that of the radial coordinate, with a slope `c`
-whose variation in `s` is bounded below by `k ∂ₛ(r ∘ u)` for a `k` bounded on bands, stays in
-`{r ≤ R}` when its ends do. -/
-private theorem liouvilleRadialCoordinate_le_of_hamiltonianVectorField_eq_smul
+/-- **No escape for Floer cylinders whose Hamiltonian vector fields are radial.** Let `r` be the
+radial coordinate of a completion of the Liouville domain `W`, let `R ≥ 1`, and let `J_w` be a
+family of almost complex structures which on `{r > R}` are of contact type, `dr ∘ J_w = -α`, and
+tamed by `ω`. Let `u : ℂ → M` be periodic of period `I`, a cylinder, with `r ∘ u` continuous, and
+suppose that at the points `w` which it maps into `{r > R}`, `u` is `C²` and solves the Floer
+equation `∂ₜu = J_w(u) ∂ₛu + X_{K_w}(u)`, where `X_{K_w}(u w) = c(w) X_r(u w)` for a slope `c`
+differentiable at `w` whose variation in `s` is bounded below, `k(w) ∂ₛ(r ∘ u)(w) ≤ ∂ₛc(w)`, by a
+function `k` bounded on each band `|ℜ w| ≤ S`. If `u` maps the two ends `|ℜ z| ≥ T` of the
+cylinder into `{r ≤ R}`, then it maps the whole cylinder into `{r ≤ R}`.
+
+This covers Hamiltonians `K_w = φ_w ∘ r + b(w)` whose profile depends on `w`, with
+`c(w) = φ_w'(r(u w))`, such as those of continuation cylinders between radial Hamiltonians. -/
+theorem liouvilleRadialCoordinate_le_of_hamiltonianVectorField_eq_smul
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) {R T : ℝ}
     (hR : 1 ≤ R) {c k : ℂ → ℝ}
     (hJ : ∀ w x, R < liouvilleRadialCoordinate Z W x → ∀ v,
@@ -239,9 +250,10 @@ theorem liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends (h : IsLiouvilleCo
 /-- **No escape for Floer cylinders of radial Hamiltonians.** Let `r` be the radial coordinate of
 a completion of the Liouville domain `W`, let `R ≥ 1`, and let `K_w` be a family of Hamiltonians
 which on `{r > R}` are, up to a constant depending on the point `w` of the cylinder, one `C²`
-function of the radial coordinate: `K_w = φ ∘ r + b(w)`. The profile `φ` is arbitrary on `(R, ∞)`;
-it need not be linear, monotone, convex or concave. Let `J_w` be a family of almost complex
-structures which on `{r > R}` are of contact type, `dr ∘ J_w = -α`, and tamed by `ω`.
+function of the radial coordinate: `K_w = φ ∘ r + b(w)`. Here `φ : ℝ → ℝ` is any `C²` function
+(only its values on `(R, ∞)` enter `K`); it need not be linear, monotone, convex or concave.
+Let `J_w` be a family of almost complex structures which on `{r > R}` are of contact type,
+`dr ∘ J_w = -α`, and tamed by `ω`.
 
 Let `u : ℂ → M` be periodic of period `I`, a cylinder, with `r ∘ u` continuous. Suppose that at
 the points `w` which it maps into `{r > R}`, `u` is `C²` and solves the Floer equation
