@@ -80,10 +80,9 @@ theorem exists_Spec_finite_genericPoint {k E Ω : Type u} [Field k] [CommRing E]
     Spec.map (CommRingCat.ofHom h.toRingHom) ≫ hU.fromSpec, ?_, ?_, fun z ↦ ?_⟩
   · ext c
     exact (h.commutes c).trans (IsScalarTower.algebraMap_apply k Ω K c)
-  · rw [Category.assoc, ← IsAffineOpen.SpecMap_appLE_fromSpec f (isAffineOpen_top _) hU e,
-      IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp, ← Spec.map_comp]
-    -- Both sides are `Spec.map` of the composite `E ≅ Γ(Spec E, ⊤) → Γ(X, U) → K`.
-    simp only [ψ, CommRingCat.ofHom_comp, CommRingCat.ofHom_hom, Category.assoc]
+  · -- `hU.fromSpec ≫ f` is `Spec` of `E ≅ Γ(Spec E, ⊤) → Γ(X, U)`, so both sides are `Spec.map ι`.
+    simp [ψ, ← IsAffineOpen.SpecMap_appLE_fromSpec f (isAffineOpen_top _) hU e,
+      IsAffineOpen.fromSpec_top, ← Spec.map_comp]
   · -- The kernel of `Γ(X, U) → K` is zero, the generic point of `Spec Γ(X, U)`.
     have hz : Spec.map (CommRingCat.ofHom h.toRingHom) z = genericPoint (Spec Γ(X, U)) := by
       rw [genericPoint_eq_bot_of_affine, Spec.map_apply]

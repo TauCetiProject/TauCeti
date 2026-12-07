@@ -227,20 +227,15 @@ independent family over `R` indexed by `Fin n`. -/
 theorem TauCeti.exists_algebraicIndependent_fin {R A : Type*} [CommRing R] [CommRing A]
     [Algebra R A] [FaithfulSMul R A] {n : ℕ} (hn : (n : Cardinal) ≤ Algebra.trdeg R A) :
     ∃ x : Fin n → A, AlgebraicIndependent R x := by
-  by_contra! h
-  -- Every algebraically independent set has fewer than `n` elements.
-  have hlt (s : {s : Set A // AlgebraicIndepOn R id s}) : #s.val < n := by
-    by_contra! hle
-    obtain ⟨e⟩ : Nonempty (Fin n ↪ s.val) := by
-      rwa [← lift_mk_le', mk_fin, lift_natCast, lift_uzero]
-    exact h _ (s.property.comp e e.injective)
   cases n with
-  | zero =>
-    exact h Fin.elim0
-      (algebraicIndependent_empty_type_iff.2 (FaithfulSMul.algebraMap_injective R A))
+  | zero => exact ⟨Fin.elim0,
+      algebraicIndependent_empty_type_iff.2 (FaithfulSMul.algebraMap_injective R A)⟩
   | succ m =>
-    have hle : Algebra.trdeg R A ≤ m :=
-      ciSup_le' fun s ↦ lt_natCast_add_one_iff.1 (by exact_mod_cast hlt s)
-    have := hn.trans hle
-    norm_cast at this
-    omega
+    -- `m < trdeg R A`, so some algebraically independent set has more than `m` elements.
+    obtain ⟨s, hs⟩ := exists_lt_of_lt_ciSup'
+      (f := fun s : {s : Set A // AlgebraicIndepOn R id s} ↦ #s.val)
+      ((Nat.cast_lt.2 m.lt_succ_self).trans_le hn)
+    obtain ⟨e⟩ : Nonempty (Fin (m + 1) ↪ s.val) := by
+      rw [← lift_mk_le', mk_fin, lift_natCast, lift_uzero]
+      exact_mod_cast Order.succ_le_of_lt hs
+    exact ⟨_, s.property.comp e e.injective⟩
