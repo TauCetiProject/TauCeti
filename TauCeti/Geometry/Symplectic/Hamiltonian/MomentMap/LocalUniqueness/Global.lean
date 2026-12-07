@@ -42,7 +42,9 @@ file supplies the last step: such a map needs no further inverse construction.
   (`TauCeti.SmoothTwoForm.IsMomentMap.stabilizer_eq_of_map_smul`), and `g` fixes `x`
   (`TauCeti.SmoothTwoForm.HamiltonianTorusData.injective_of_isSymplecticMap`).
 
-Only `M₁` needs its fibres to be orbits; `M₂` enters only through its stabilizers.
+For injectivity, only `M₁` needs its fibres to be orbits; `M₂` enters only through its
+stabilizers. The other two steps use the bound `dim M₂ ≤ 2 dim G`, the connectedness of `M₂` and
+its Hausdorff property.
 
 ## Main results
 
