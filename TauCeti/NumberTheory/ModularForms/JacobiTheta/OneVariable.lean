@@ -113,6 +113,9 @@ theorem jacobiTheta_sub_natCast_div_two (N : ℕ) {τ : ℂ} :
       h0 (τ - N / 2) (by simpa [← ofReal_natCast, ← ofReal_ofNat, ← ofReal_div] using hτ)]
     ring
   rw [not_le] at hτ
+  -- Adding an integer multiple of `2πi` does not change `cexp`.
+  have hper (x : ℂ) (k : ℤ) : cexp (x + k * (2 * π * I)) = cexp x := by
+    rw [Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
   have hτ' : 0 < (τ - N / 2).im := by
     rw [sub_im, ← ofReal_natCast, ← ofReal_ofNat, ← ofReal_div, ofReal_im, sub_zero]
     exact hτ
@@ -123,14 +126,14 @@ theorem jacobiTheta_sub_natCast_div_two (N : ℕ) {τ : ℂ} :
     simp [mul_comm]
   -- Even terms see the shift by `-N/2` as a multiple of `2πi`, odd terms as `-πiN/2`.
   have heven (q : ℤ) : jacobiTheta₂_term (2 * q) 0 (τ - N / 2) = jacobiTheta₂_term q 0 (4 * τ) := by
-    rw [jacobiTheta₂_term, jacobiTheta₂_term, ← (Complex.exp_periodic.int_mul (q ^ 2 * N)) _]
+    rw [jacobiTheta₂_term, jacobiTheta₂_term, ← hper _ (q ^ 2 * N)]
     congr 1
     push_cast
     ring
   have hodd (q : ℤ) : jacobiTheta₂_term (2 * q + 1) 0 (τ - N / 2) =
       cexp (-π * I * N / 2) * jacobiTheta₂_term (2 * q + 1) 0 τ := by
     rw [jacobiTheta₂_term, jacobiTheta₂_term, ← Complex.exp_add,
-      ← (Complex.exp_periodic.int_mul ((q ^ 2 + q) * N)) _]
+      ← hper _ ((q ^ 2 + q) * N)]
     congr 1
     push_cast
     ring

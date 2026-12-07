@@ -75,8 +75,8 @@ after dividing by `‖z‖ ^ 2` (`Complex.abs_inv_re_le_div_norm_sq`), and `|Re 
 confines every zero to the vertical strip `|Re ρ| ≤ max B |Re a - B|`
 (`TauCeti.abs_re_le_max_of_re_le_of_sub_conj`).
 
-Rational-cusp inversion is described by `Complex.neg_inv_div_add_I_mul` and the scaled
-cusp displacement and its reciprocal by `Complex.sq_mul_sub_neg_inv_div_add_I_mul`.
+The scaled cusp displacement under inversion and its reciprocal are described by
+`Complex.sq_mul_sub_neg_inv_div_add_I_mul`.
 
 The map `y ↦ r² / y` (inversion in the circle of radius `r` followed by conjugation) satisfies
 `‖conj x - r² / y‖ ≤ 3 ‖x - y‖` for `‖x‖ ≤ r ≤ ‖y‖` (`Complex.norm_conj_sub_sq_div_le`).
@@ -1015,24 +1015,6 @@ end Complex
 theorem LinearIsometry.norm_map_I {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
     (ι : ℂ →ₗᵢ[ℝ] E) : ‖ι Complex.I‖ = 1 :=
   (ι.norm_map _).trans Complex.norm_I
-
-open Complex in
-/-- With `z = a/c + i t` and `w = -a/c + i a² / (c² t)`: `-1/z = -c/a - 1/w` and
-`t (-1/z) = (i a / c) (-1/w)`. Assume `a`, `c`, `t` and `z` are nonzero.
-Both follow from `t w = (i a / c) z`. -/
-theorem Complex.neg_inv_div_add_I_mul {a c t : ℂ} (ha : a ≠ 0) (hc : c ≠ 0) (ht : t ≠ 0)
-    (hq : a + I * c * t ≠ 0) :
-    -(a / c + I * t)⁻¹ = -c / a + -(-(a / c) + I * (a ^ 2 / (c ^ 2 * t)))⁻¹ ∧
-      t * -(a / c + I * t)⁻¹ = I * a / c * -(-(a / c) + I * (a ^ 2 / (c ^ 2 * t)))⁻¹ := by
-  have hz : a / c + I * t = (a + I * c * t) / c := by field_simp
-  have hw : -(a / c) + I * (a ^ 2 / (c ^ 2 * t)) = I * a / (c ^ 2 * t) * (a + I * c * t) := by
-    field_simp
-    linear_combination (-c * t) * I_sq
-  rw [hz, hw]
-  constructor
-  · field_simp
-    linear_combination (c * t) * I_sq
-  · field_simp
 
 open Complex in
 /-- The scaled displacement of the inverted cusp `a/c + it` from `-c/a`, and its reciprocal.

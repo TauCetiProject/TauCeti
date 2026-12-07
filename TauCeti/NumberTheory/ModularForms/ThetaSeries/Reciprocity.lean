@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Asymptotics
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 
 /-!
@@ -110,6 +109,23 @@ private theorem tendsto_S_smul_recipPoint (a c : ℕ) [NeZero a] [NeZero c] :
   field_simp
 
 omit hL in
+/-- With `z = a/c + i t` and `w = -a/c + i a² / (c² t)`: `-1/z = -c/a - 1/w` and
+`t (-1/z) = (i a / c) (-1/w)`. Both follow from `t w = (i a / c) z`. -/
+private theorem neg_inv_eq {a c t : ℂ} (ha : a ≠ 0) (hc : c ≠ 0) (ht : t ≠ 0)
+    (hq : a + I * c * t ≠ 0) :
+    -(a / c + I * t)⁻¹ = -c / a + -(-(a / c) + I * (a ^ 2 / (c ^ 2 * t)))⁻¹ ∧
+      t * -(a / c + I * t)⁻¹ = I * a / c * -(-(a / c) + I * (a ^ 2 / (c ^ 2 * t)))⁻¹ := by
+  have hz : a / c + I * t = (a + I * c * t) / c := by field_simp
+  have hw : -(a / c) + I * (a ^ 2 / (c ^ 2 * t)) = I * a / (c ^ 2 * t) * (a + I * c * t) := by
+    field_simp
+    linear_combination (-c * t) * I_sq
+  rw [hz, hw]
+  constructor
+  · field_simp
+    linear_combination (c * t) * I_sq
+  · field_simp
+
+omit hL in
 /-- The point `-1/(a/c + i t)` is `-c/a + ε` with `ε = S • w`, and
 `t (-1/(a/c + i t)) = (i a/c) ε`. -/
 private theorem S_smul_ofComplex_eq {a c : ℕ} [NeZero a] [NeZero c] {t : ℝ} (ht : 0 < t) :
@@ -123,7 +139,7 @@ private theorem S_smul_ofComplex_eq {a c : ℕ} [NeZero a] [NeZero c] {t : ℝ} 
   -- `a + i c t` has real part `a ≠ 0`.
   have hq : (a : ℂ) + I * c * t ≠ 0 := fun h ↦ ha <| by
     simpa using congrArg re h
-  obtain ⟨h₁, h₂⟩ := Complex.neg_inv_div_add_I_mul ha hc (ofReal_ne_zero.mpr ht.ne') hq
+  obtain ⟨h₁, h₂⟩ := neg_inv_eq ha hc (ofReal_ne_zero.mpr ht.ne') hq
   have hS (z : ℍ) : ((ModularGroup.S • z : ℍ) : ℂ) = -(z : ℂ)⁻¹ := by
     rw [modular_S_smul, UpperHalfPlane.coe_mk, inv_neg]
   refine ⟨?_, ?_⟩
