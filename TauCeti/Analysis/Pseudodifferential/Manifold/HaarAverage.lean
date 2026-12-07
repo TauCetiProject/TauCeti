@@ -333,8 +333,8 @@ private theorem pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_smul [T2S
     rw [e.left_inv hy] at hzs hκy
     rw [hφ' _ hyL, one_smul, hκy, ha, OpenPartialHomeomorph.complexChartCompression_apply,
       e.left_inv hzs, OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hzs,
-      complexCutoffPullback_ofContDiff_eq_mul_compRight he χ u hκL hκδ hδχ hv,
-      ContMDiffMap.coe_one, Pi.one_apply, smul_one_mul]
+      complexCutoffPullback_ofContDiff_eq_mul_compRight he χ u hκL hκδ hδχ hv]
+    simp
   · -- Both sides vanish, since `e y` is farther than `δ` from the support of `r`.
     have hr0 : e.complexCutoffPullback he r 1 ((ρ g).symm (ρ g₀ y)) = 0 := by
       by_contra h
@@ -431,8 +431,7 @@ private theorem integrable_and_pushforwardOperator_chartQuantization_eq_integral
         (hgood g hg).2 (hκδ g) hδr hδχ hφ' (fun z hz ↦ ?_) hys]
       rw [hv, Homeomorph.symm_apply_apply, hψ z hz, one_smul,
         OpenPartialHomeomorph.cutoffPushforwardSchwartz_apply, compRightComplexAlgEquiv_apply,
-        hψ' z (subset_tsupport _ (by rw [Function.mem_support, hψ z hz]; exact one_ne_zero)),
-        one_smul]
+        hψ' z (subset_tsupport _ (by simp [hψ z hz])), one_smul]
     · rw [image_eq_zero_of_notMem_tsupport hg, zero_smul, zero_smul]
   refine ⟨((integrable_withDensity_iff_integrable_smul hθm).1 (hint.smul (φ' (e y)))).congr
     (.of_forall fun g ↦ (hpt g).symm), ?_⟩
@@ -597,9 +596,8 @@ private theorem exists_mem_classical_integral_pushforwardOperator_mulLeft_comp_c
     funext (hsplit fun g ↦ (ρ g).pushforwardOperator T u x)
   rw [hs]
   refine ⟨integrable_finsetSum _ fun i _ ↦ (hQeq i u x).1, ?_⟩
-  rw [integral_finsetSum _ fun i _ ↦ (hQeq i u x).1, LinearMap.sum_apply, ContMDiffMap.coe_sum,
-    Finset.sum_apply]
-  exact Finset.sum_congr rfl fun i _ ↦ (hQeq i u x).2
+  rw [integral_finsetSum _ fun i _ ↦ (hQeq i u x).1]
+  simp [Finset.sum_apply, fun i ↦ (hQeq i u x).2]
 
 variable [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
 
@@ -669,10 +667,8 @@ theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushfo
     simp [map_sub, map_sum]
   refine ⟨(hi.add (hRi u y)).congr (.of_forall fun g ↦ (hsplit g).symm), ?_⟩
   rw [integral_congr_ae (.of_forall hsplit), integral_add hi (hRi u y),
-    integral_finsetSum s fun x _ ↦ (hQTeq x u y).1, ← hQReq u y, LinearMap.add_apply,
-    LinearMap.sum_apply, ContMDiffMap.coe_add, ContMDiffMap.coe_sum, Pi.add_apply,
-    Finset.sum_apply]
-  exact congrArg (· + _) (Finset.sum_congr rfl fun x _ ↦ (hQTeq x u y).2)
+    integral_finsetSum s fun x _ ↦ (hQTeq x u y).1, ← hQReq u y]
+  simp [Finset.sum_apply, fun x ↦ (hQTeq x u y).2]
 
 end Classical
 

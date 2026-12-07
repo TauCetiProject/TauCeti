@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Calculus.Hadamard.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Normed.Ring.Units
+import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
@@ -199,28 +199,27 @@ theorem exists_homeomorph_family_eq_of_eventually_eq_id {F : E × P → E} {O : 
       rw [← NNReal.coe_le_coe, coe_nnNorm]
       exact_mod_cast hhD p x
   have hK1 : (1 / 2 : ℝ≥0) < 1 := by norm_num
-  -- Endomorphisms within `1 / 2` of the identity are invertible.
-  have hunit (A : E →L[ℝ] E) (hA : ‖A - ContinuousLinearMap.id ℝ E‖ ≤ 1 / 2) : IsUnit A := by
-    have h1 : ‖(1 : E →L[ℝ] E) - A‖ < 1 := by
-      rw [← norm_neg, neg_sub]
-      exact hA.trans_lt (by norm_num)
-    simpa using (Units.oneSub ((1 : E →L[ℝ] E) - A) h1).isUnit
-  have hfd (p : P) (x : E) : fderiv ℝ ((hlip p).idAddHomeomorph ℝ hK1) x -
-      ContinuousLinearMap.id ℝ E = fderiv ℝ (fun y ↦ h (y, p)) x := by
-    have hd : fderiv ℝ (fun y ↦ y + h (y, p)) x =
-        ContinuousLinearMap.id ℝ E + fderiv ℝ (fun y ↦ h (y, p)) x :=
-      (fderiv_add differentiableAt_id ((hhp p).differentiable (by simp) x)).trans
-        (by rw [fderiv_id])
-    rw [LipschitzWith.coe_idAddHomeomorph, hd, add_sub_cancel_left]
+  -- The derivative of `x ↦ x + h (x, p)` is the continuous linear equivalence `1 + D h`.
+  have hfd (p : P) (x : E) : fderiv ℝ ((hlip p).idAddHomeomorph ℝ hK1) x =
+      ((hlip p).idAddFDerivEquiv ℝ hK1 x : E →L[ℝ] E) := by
+    rw [LipschitzWith.coe_idAddHomeomorph]
+    exact ((hlip p).hasFDerivAt_id_add hK1 ((hhp p).differentiable (by simp) x)).fderiv
   refine ⟨W, hW, fun p ↦ (hlip p).idAddHomeomorph ℝ hK1, by
       simp only [LipschitzWith.coe_idAddHomeomorph]; exact contDiff_fst.add hh,
     fun p ↦ (hlip p).contDiff_idAddHomeomorph_symm hK1 (hhp p) (by simp),
     (LipschitzWith.continuous_idAddHomeomorph_symm hlip hK1
       (hh.continuous.comp continuous_swap)).comp continuous_swap,
     fun p hp x hx ↦ by simp [hhF p hp x hx], fun p x ↦ by simpa using hhε p x,
-    fun p x ↦ hunit _ (by rw [hfd]; exact hhD p x), fun p x y ↦ ?_⟩
-  refine hunit _ (norm_hadamardFactor_sub_le ?_ fun z _ ↦ by rw [hfd]; exact hhD p z)
-  rw [LipschitzWith.coe_idAddHomeomorph]
-  exact ((contDiff_id.add (hhp p)).continuous_fderiv (by simp)).continuousOn
+    fun p x ↦ hfd p x ▸ ((hlip p).idAddFDerivEquiv ℝ hK1 x).toUnit.isUnit, fun p x y ↦ ?_⟩
+  -- The averaged derivative stays within `1 / 2` of the identity, so it is invertible.
+  have hA : ‖1 - hadamardFactor ((hlip p).idAddHomeomorph ℝ hK1) y x‖ < 1 := by
+    rw [← norm_neg, neg_sub]
+    refine (norm_hadamardFactor_sub_le ?_ fun z _ ↦ ?_).trans_lt (by norm_num : (1 / 2 : ℝ) < 1)
+    · rw [LipschitzWith.coe_idAddHomeomorph]
+      exact ((contDiff_id.add (hhp p)).continuous_fderiv (by simp)).continuousOn
+    · rw [hfd, LipschitzWith.coe_idAddFDerivEquiv, ContinuousLinearMap.one_def,
+        add_sub_cancel_left]
+      exact hhD p z
+  simpa using isUnit_one_sub_of_norm_lt_one hA
 
 end TauCeti
