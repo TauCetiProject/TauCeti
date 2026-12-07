@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Hodge
+public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Hodge.Basic
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.DegreeZero
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual
 
