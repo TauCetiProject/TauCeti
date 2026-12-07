@@ -9,9 +9,11 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Dirac
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ExteriorDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.CliffordCompatible
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.Complex
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.EndomorphismForm
@@ -94,6 +96,16 @@ flat chart with the connection `d + i b` the same bound is
 `TauCeti.SeibergWitten.norm_covariantDBar_le_of_flatDirac_eq_zero`; here the covariant derivatives
 are those of an arbitrary metric Clifford connection on a bundle over a manifold.
 
+**The canonical component.** When the reference connection `∇` is itself adapted to `u` at `x`
+and `D_∇ u = 0` there, the canonical component of a spinor `χ` is `P χ = α u` for the projection
+`P s = ⟪u, s⟫ u + ⟪J_V u, s⟫ J_V u` onto `ℂ u`. For `∇' = ∇ + θ ⊗ J_V` its derivative is
+`∇'(P χ) = (dα + i θ α) u + α ∇u`
+(`TauCeti.SeibergWitten.covariantDerivative_apply_eq_of_phaseForm_eq_zero`), whose squared
+Hilbert–Schmidt norm is at most `8 n |dα + i θ α|² + 8 n |∇P|² |χ|²` in dimension `n`
+(`TauCeti.SeibergWitten.innerCovariantDerivative_le_of_phaseForm_eq_zero`), and a solution of
+`D_{∇'} χ = 0` has `|∂bar_θ α|² ≤ ⟪∇'β, ∇'β⟫` for `β = χ - P χ`
+(`TauCeti.SeibergWitten.norm_sq_le_innerCovariantDerivative_of_diracOperator_eq_zero`).
+
 The construction of the spinor bundle, of `u₀` and of the spin connection of `A₀` of an actual
 `Spinᶜ` structure is not done here: the statements are for an abstract Clifford module bundle with
 a unit section on its canonical line, as in
@@ -110,6 +122,10 @@ a unit section on its canonical line, as in
   bound `‖∂bar_b α‖ ≤ |∇β|`.
 * The same bound at a point where `dω = 0`, from Taubes's identity, is
   `TauCeti.SeibergWitten.norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero_of_mextDeriv_eq_zero`
+* `TauCeti.SeibergWitten.norm_sq_le_innerCovariantDerivative_of_diracOperator_eq_zero`: the
+  same bound `|∂bar_θ α|² ≤ ⟪∇'β, ∇'β⟫` for the canonical decomposition `χ = P χ + β`.
+* `TauCeti.SeibergWitten.innerCovariantDerivative_le_of_phaseForm_eq_zero`: the bound on the
+  derivative of the canonical component `P χ`.
 
 ## References
 
@@ -322,7 +338,7 @@ omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x
 adapted to `u` and `J_V` parallel for `∇` at `x` and squaring to `-1` there, the covariant
 derivative of `α u + β`, `α = f + i g`, is `(dα + i b α) u + α ∇' u + ∇'' β` at `x`, where a
 complex number `z` acts by `z s = Re z • s + Im z • J_V s`. -/
-private theorem covariantDerivative_smul_add_smul_add_apply_eq
+theorem covariantDerivative_smul_add_smul_add_apply_eq
     (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)) x)
     (hJpar : cov.hom cov J x = 0) (hJJ : ∀ s, J x (J x s) = -s) {u : Π y : M, V y}
     (hu : MDiffAt (T% u) x) {cov' : _root_.CovariantDerivative I F V}
@@ -387,8 +403,7 @@ theorem two_mul_norm_eq_norm_diracOperator_of_diracOperator_add_eq_zero
     (hD : ∀ w, D w = (L w + Complex.I * L (JT x w)) / 2) :
     2 * ‖D‖ = ‖cov'.diracOperator c β x‖ := by
   set u₀ := κ (u x)
-  have hJJ (s : V x) : J x (J x s) = -s := κ.injective <| by
-    rw [hκJ, hκJ, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg]
+  have hJJ : ∀ s, J x (J x s) = -s := apply_apply_of_isometry κ hκJ
   -- A complex multiple `z • s = Re z • s + Im z • J_V s`, read through `κ`.
   have hκz (z : ℂ) (s : V x) : κ (z.re • s + z.im • J x s) = z • κ s := by
     rw [map_add, map_smul, map_smul, hκJ]
@@ -471,6 +486,175 @@ theorem norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero
   simp only [OrthonormalBasis.map_apply, κ.norm_map, ← hκc, ← map_sum,
     ← CovariantDerivative.diracOperator_eq_sum] at hy
   linarith
+
+/-! ### The canonical component of a spinor -/
+
+section CanonicalComponent
+
+open CovariantDerivative
+
+omit [FiniteDimensional ℂ W] [FiniteDimensional ℝ E]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- **The covariant derivative of the canonical component.** Let `∇` be a connection with `J`
+parallel at `x` and squaring to `-1` there, adapted at `x` to a section `u` (`∇u ⟂ J u`), let `P`
+be the projection
+onto `ℂ u`, and let `∇' = ∇ + θ ⊗ J`. For a section `χ` differentiable at `x`, write
+`P χ = f u + g J u` with `α = f + i g`, `f = ⟪u, χ⟫`, `g = ⟪J u, χ⟫`, and let `L = dα + i θ α`.
+Then `∇'_w (P χ) = L(w) u + α ∇_w u` at `x`, where a complex number `z` acts by
+`z s = Re z • s + Im z • J s`. -/
+theorem covariantDerivative_apply_eq_of_phaseForm_eq_zero
+    (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) y (J y)) x)
+    (hJpar : cov.hom cov J x = 0) (hJJ : ∀ s, J x (J x s) = -s) {u : Π x : M, V x}
+    (hu : MDiffAt (T% u) x) {P : Π x : M, V x →L[ℝ] V x}
+    (hPu : ∀ x s, P x s = ⟪u x, s⟫ • u x + ⟪J x (u x), s⟫ • J x (u x))
+    (hphase : cov.phaseForm J u x = 0) (θ : SmoothForm I M ℝ 1) {σ : Π x : M, V x}
+    (hσ : MDiffAt (T% σ) x) {L : TangentSpace I x →L[ℝ] ℂ}
+    (hL : ∀ w, L w = ⟨mvfderiv I (fun y ↦ ⟪u y, σ y⟫) x w - θ.val x ![w] * ⟪J x (u x), σ x⟫,
+      mvfderiv I (fun y ↦ ⟪J y (u y), σ y⟫) x w + θ.val x ![w] * ⟪u x, σ x⟫⟩)
+    (w : TangentSpace I x) :
+    cov.addOneForm (smulRightOneForm θ J) (fun y ↦ P y (σ y)) x w =
+      ((L w).re • u x + (L w).im • J x (u x)) +
+        (⟪u x, σ x⟫ • cov u x w + ⟪J x (u x), σ x⟫ • J x (cov u x w)) := by
+  set f : M → ℝ := fun y ↦ ⟪u y, σ y⟫
+  set g : M → ℝ := fun y ↦ ⟪J y (u y), σ y⟫
+  have hφ : (fun y ↦ P y (σ y)) = f • u + g • (fun y ↦ J y (u y)) + fun _ ↦ 0 := by
+    funext y
+    simp [hPu, f, g]
+  have hL' (w : TangentSpace I x) : L w =
+      ⟨mvfderiv I f x w - SmoothForm.degreeOneEquiv θ x w * g x,
+        mvfderiv I g x w + SmoothForm.degreeOneEquiv θ x w * f x⟩ := by
+    rw [hL, SmoothForm.degreeOneEquiv_apply_apply_vec]
+  -- `∇'` is `∇ + θ ⊗ J`, with `∇` its own adapted connection at `x`.
+  rw [hφ, covariantDerivative_smul_add_smul_add_apply_eq hJs hJpar hJJ hu
+    (addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_add_of_phaseForm_eq_zero cov J u θ
+      hphase) (MDifferentiableAt.inner_bundle hu hσ)
+    (MDifferentiableAt.inner_bundle (hJs.clm_bundle_apply hu) hσ)
+    (mdifferentiableAt_zeroSection ..) hL' w,
+    unitSectionConnection_apply_of_phaseForm_eq_zero _ J u hphase, ← Pi.zero_def,
+    (cov.addOneForm (smulRightOneForm θ J)).zero]
+  simp
+
+omit [FiniteDimensional ℂ W]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- **The covariant derivative of the canonical component, in norm.** Under the hypotheses of
+`TauCeti.SeibergWitten.covariantDerivative_apply_eq_of_phaseForm_eq_zero`, for a metric
+connection `∇`, a unit section `u` and a field `J` of skew-adjoint endomorphisms, in squared
+Hilbert–Schmidt norm,
+
+`|∇'(P χ)|² ≤ 8 n |L|² + 8 n |∇P|² |χ|²`
+
+at `x`, for `n` the dimension of `M`, with `|L|` and `|∇P|` operator norms, since `∇u = (∇P) u`
+(`CovariantDerivative.IsMetricCompatible.norm_le_norm_hom_of_phaseForm_eq_zero`). -/
+theorem innerCovariantDerivative_le_of_phaseForm_eq_zero
+    (hcov : cov.IsMetricCompatible)
+    (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) y (J y)) x)
+    (hJpar : cov.hom cov J x = 0) (hJ : ∀ y (a b : V y), ⟪J y a, b⟫ = -⟪a, J y b⟫)
+    (hJJ : ∀ s, J x (J x s) = -s) {u : Π x : M, V x} (hu : MDiffAt (T% u) x)
+    (hu₁ : ∀ x, ‖u x‖ = 1) {P : Π x : M, V x →L[ℝ] V x}
+    (hPu : ∀ x s, P x s = ⟪u x, s⟫ • u x + ⟪J x (u x), s⟫ • J x (u x))
+    (hP : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) y (P y)) x)
+    (hphase : cov.phaseForm J u x = 0) (θ : SmoothForm I M ℝ 1) {σ : Π x : M, V x}
+    (hσ : MDiffAt (T% σ) x) {L : TangentSpace I x →L[ℝ] ℂ}
+    (hL : ∀ w, L w = ⟨mvfderiv I (fun y ↦ ⟪u y, σ y⟫) x w - θ.val x ![w] * ⟪J x (u x), σ x⟫,
+      mvfderiv I (fun y ↦ ⟪J y (u y), σ y⟫) x w + θ.val x ![w] * ⟪u x, σ x⟫⟩) :
+    (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative (fun y ↦ P y (σ y))
+        (fun y ↦ P y (σ y)) x ≤
+      8 * finrank ℝ E * ‖L‖ ^ 2 + 8 * finrank ℝ E * ‖cov.hom cov P x‖ ^ 2 * ‖σ x‖ ^ 2 := by
+  set cov' := cov.addOneForm (smulRightOneForm θ J)
+  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  have hJn := norm_apply_of_skew_of_sq_neg_id (hJ x) hJJ
+  have hdu := hcov.norm_le_norm_hom_of_phaseForm_eq_zero J u hJ hu hu₁ hPu hP hphase
+  have hf : |⟪u x, σ x⟫| ≤ ‖σ x‖ := by simpa [hu₁ x] using abs_real_inner_le_norm (u x) (σ x)
+  have hg : |⟪J x (u x), σ x⟫| ≤ ‖σ x‖ := by
+    simpa [hJn, hu₁ x] using abs_real_inner_le_norm (J x (u x)) (σ x)
+  -- Each unit vector `w` has `|∇'_w (P χ)| ≤ 2 |L| + 2 |∇P| |χ|`.
+  have hw (k : Fin (finrank ℝ E)) : ‖cov' (fun y ↦ P y (σ y)) x (b k)‖ ≤
+      2 * ‖L‖ + 2 * (‖cov.hom cov P x‖ * ‖σ x‖) := by
+    have hbk : ‖b k‖ = 1 := b.orthonormal.1 k
+    have hLk : ‖L (b k)‖ ≤ ‖L‖ := by simpa [hbk] using L.le_opNorm (b k)
+    have huk : ‖cov u x (b k)‖ ≤ ‖cov.hom cov P x‖ :=
+      ((cov u x).le_opNorm (b k)).trans (by rw [hbk, mul_one]; exact hdu)
+    rw [covariantDerivative_apply_eq_of_phaseForm_eq_zero hJs hJpar hJJ hu hPu hphase θ hσ hL]
+    calc _ ≤ ‖(L (b k)).re • u x + (L (b k)).im • J x (u x)‖ +
+          ‖⟪u x, σ x⟫ • cov u x (b k) + ⟪J x (u x), σ x⟫ • J x (cov u x (b k))‖ :=
+          norm_add_le _ _
+      _ ≤ (|(L (b k)).re| + |(L (b k)).im|) +
+          (|⟪u x, σ x⟫| * ‖cov u x (b k)‖ + |⟪J x (u x), σ x⟫| * ‖cov u x (b k)‖) := by
+        gcongr
+        · refine (norm_add_le _ _).trans ?_
+          simp [norm_smul, hu₁ x, hJn]
+        · refine (norm_add_le _ _).trans ?_
+          simp [norm_smul, hJn]
+      _ ≤ (‖L (b k)‖ + ‖L (b k)‖) +
+          (‖σ x‖ * ‖cov.hom cov P x‖ + ‖σ x‖ * ‖cov.hom cov P x‖) := by
+        gcongr
+        exacts [Complex.abs_re_le_norm _, Complex.abs_im_le_norm _]
+      _ ≤ _ := by nlinarith
+  rw [cov'.innerCovariantDerivative_eq_sum _ _ x b]
+  calc ∑ k, ⟪cov' (fun y ↦ P y (σ y)) x (b k), cov' (fun y ↦ P y (σ y)) x (b k)⟫
+      = ∑ k, ‖cov' (fun y ↦ P y (σ y)) x (b k)‖ ^ 2 := by
+        simp only [real_inner_self_eq_norm_sq]
+    _ ≤ ∑ _k : Fin (finrank ℝ E), (2 * ‖L‖ + 2 * (‖cov.hom cov P x‖ * ‖σ x‖)) ^ 2 :=
+        Finset.sum_le_sum fun k _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hw k) 2
+    _ ≤ _ := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) (finrank ℝ E))
+          (sq_nonneg (‖L‖ - ‖cov.hom cov P x‖ * ‖σ x‖))]
+
+omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+include hQ h₀ h₂ in
+/-- **The projected Dirac equation for the canonical decomposition**: `|∂bar_a α| ≤ |∇'β|` at
+`x`. Under the hypotheses of
+`TauCeti.SeibergWitten.norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero`, let the reference
+connection `∇` be adapted to `u` at `x` with `D_∇ u = 0` there, let `P` be the projection onto
+`ℂ u`, and let `χ` solve the Dirac equation of `∇' = ∇ + θ ⊗ J` at `x`. Write
+`α = ⟪u, χ⟫ + i ⟪J u, χ⟫`, let `L = dα + i θ α` be its covariant derivative and `D` the
+complex-antilinear part of `L`. Then `|D|² ≤ ⟪∇'β, ∇'β⟫` at `x`, for the Hilbert–Schmidt norm of
+the derivative of `β = χ - P χ`. -/
+theorem norm_sq_le_innerCovariantDerivative_of_diracOperator_eq_zero
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)) x)
+    (hJpar : cov.hom cov J x = 0)
+    {u : Π y : M, V y} (hu : MDiffAt (T% u) x) (hu₁ : ‖u x‖ = 1)
+    (hcan : ∀ v, c x (JT x v) (u x) = J x (c x v (u x)))
+    (τ : TangentSpace I x ≃ₗᵢ[ℝ] U) (κ : V x ≃ₗᵢ[ℝ] W)
+    (hκc : ∀ v s, κ (c x v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J x s) = Complex.I • κ s)
+    (hτJ : ∀ a, τ (JT x a) = J₀ (τ a)) (hu₀ : κ (u x) ∈ positiveHalfSpinors o ρ)
+    (hphase : cov.phaseForm J u x = 0) (hD₀ : cov.diracOperator c u x = 0)
+    {P : Π y : M, V y →L[ℝ] V y}
+    (hPu : ∀ y s, P y s = ⟪u y, s⟫ • u y + ⟪J y (u y), s⟫ • J y (u y))
+    (hP : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (θ : SmoothForm I M ℝ 1) {σ : Π y : M, V y} (hσ : MDiffAt (T% σ) x)
+    (hD : (cov.addOneForm (smulRightOneForm θ J)).diracOperator c σ x = 0)
+    {L D : TangentSpace I x →L[ℝ] ℂ}
+    (hL : ∀ w, L w = ⟨mvfderiv I (fun y ↦ ⟪u y, σ y⟫) x w - θ.val x ![w] * ⟪J x (u x), σ x⟫,
+      mvfderiv I (fun y ↦ ⟪J y (u y), σ y⟫) x w + θ.val x ![w] * ⟪u x, σ x⟫⟩)
+    (hDL : ∀ w, D w = (L w + Complex.I * L (JT x w)) / 2) :
+    ‖D‖ ^ 2 ≤ (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
+      (fun y ↦ σ y - P y (σ y)) (fun y ↦ σ y - P y (σ y)) x := by
+  set cov' := cov.addOneForm (smulRightOneForm θ J)
+  have hβ : MDiffAt (T% (fun y ↦ σ y - P y (σ y))) x :=
+    mdifferentiableAt_sub_section hσ (hP.clm_bundle_apply hσ)
+  -- `∇` agrees with its adapted connection at `x`, so `D_∇ u = 0` is `D_{A₀} u₀ = 0` there.
+  have hD₀' : (cov.unitSectionConnection J u).diracOperator c u x = 0 := by
+    simp [diracOperator_unitSectionConnection, hphase, hD₀, LinearIsometryEquiv.map_zero]
+  have hsplit : (fun y ↦ ⟪u y, σ y⟫) • u + (fun y ↦ ⟪J y (u y), σ y⟫) • (fun y ↦ J y (u y)) +
+      (fun y ↦ σ y - P y (σ y)) = σ := by
+    funext y
+    simp [hPu]
+  have h := norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero hQ h₀ h₂ hρ hJs hJpar hu
+    hu₁ hcan τ κ hκc hκJ hτJ hu₀ hD₀'
+    (addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_add_of_phaseForm_eq_zero cov J u θ
+      hphase) (MDifferentiableAt.inner_bundle hu hσ)
+    (MDifferentiableAt.inner_bundle (hJs.clm_bundle_apply hu) hσ) hβ
+    (by rw [hsplit]; exact hD) (L := L)
+    (fun w ↦ by rw [hL, SmoothForm.degreeOneEquiv_apply_apply_vec]) hDL (e.map τ.symm)
+  rw [cov'.innerCovariantDerivative_eq_sum _ _ x (e.map τ.symm)]
+  simp only [real_inner_self_eq_norm_sq]
+  exact (Real.le_sqrt (norm_nonneg D) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)).1 h
+
+end CanonicalComponent
 
 end ProjectedDirac
 

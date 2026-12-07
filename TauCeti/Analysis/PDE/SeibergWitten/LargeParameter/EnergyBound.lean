@@ -293,15 +293,13 @@ include hQ hkl hρ h₂ hcov hJs hJp hcl hcd hJc hcomp hκc hκJ hG hσ hχ₀ h
 variable [CompactSpace M] [I.Boundaryless]
 
 omit [MeasurableSpace M] [BorelSpace M] hΩ hΩ₂ hδ hΩω in
-/-- The coarse bound `|φ|² + |β|² = |χ|² ≤ 1 + (C² + 8 C) / r ≤ 2` for `r ≥ C² + 8 C`, `r > 0`. -/
+/-- The coarse bound `|φ|² + |β|² = |χ|² ≤ 2` for `r ≥ C² + 8 C`, `r > 0`. -/
 private theorem norm_sq_add_norm_sq_le_two {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r) (hrK : C ^ 2 + 8 * C ≤ r)
     (x : M) : ‖P x (σ x)‖ ^ 2 + ‖σ x - P x (σ x)‖ ^ 2 ≤ 2 := by
   rw [norm_sq_add_norm_sq_sub_eq_norm_sq (hPadj x) (hPP x)]
-  have := norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
-    hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr x
-  have : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
-  linarith
+  exact norm_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ
+    hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hrK x
 
 /-- **The `L²` bound on the derivative of `φ` for solutions.** Under the hypotheses of
 `TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`, for

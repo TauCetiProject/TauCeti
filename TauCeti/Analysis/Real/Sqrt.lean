@@ -22,8 +22,9 @@ kernel `1 + x ^ 2 / a` into `1 + y ^ 2`. A square factor comes out of a square r
 absolute value: `√(x ^ 2 * y) = |x| * √y`, so a nonnegative factor `y` comes out against the
 quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`.
 Doubling the argument does not decrease the square root, with no sign hypothesis since `√x = 0`
-for `x ≤ 0`. Powers of `(√a)⁻¹` absorb integer
-powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the
+for `x ≤ 0`. Taking square roots in a bound `Z ≤ (K² / r) (T + T')` gives
+`√Z ≤ (K / √r) (√T + √T')`, with no sign condition on `T` or `T'`. Powers of `(√a)⁻¹` absorb
+integer powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the
 normalisation that leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem.
 
 The rational square-root map `k ↦ 2√k / (1 + k)` has complementary square
@@ -264,6 +265,20 @@ theorem sqrt_div_le_sqrt_div_add_sqrt_div {x a b p : ℝ} (h : √x ≤ √a + �
     √(x / p) ≤ √(a / p) + √(b / p) := by
   rw [sqrt_div' _ hp, sqrt_div' _ hp, sqrt_div' _ hp, ← add_div]
   exact div_le_div_of_nonneg_right h (sqrt_nonneg p)
+
+/-- Taking square roots in a bound with a small factor: if `Z ≤ (K² / r) (T + T')` with `0 < r`
+and `0 ≤ K`, then `√Z ≤ (K / √r) (√T + √T')`. No sign is needed on `T` or `T'`, since
+`(√T) ^ 2 = max T 0` (`Real.sq_sqrt'`). -/
+theorem sqrt_le_div_sqrt_mul_add_sqrt {Z T T' K r : ℝ} (hr : 0 < r) (hK : 0 ≤ K)
+    (hZ : Z ≤ K ^ 2 / r * (T + T')) :
+    √Z ≤ K / √r * (√T + √T') := by
+  refine sqrt_le_iff.2 ⟨by positivity, ?_⟩
+  rw [mul_pow, div_pow, sq_sqrt hr.le]
+  have hsum : T + T' ≤ (√T + √T') ^ 2 := by
+    nlinarith [sqrt_nonneg T, sqrt_nonneg T', (le_max_left T 0).trans_eq (sq_sqrt' (x := T)).symm,
+      (le_max_left T' 0).trans_eq (sq_sqrt' (x := T')).symm]
+  calc Z ≤ K ^ 2 / r * (T + T') := hZ
+    _ ≤ K ^ 2 / r * (√T + √T') ^ 2 := by gcongr
 
 /-- Powers of `(√a)⁻¹` absorb powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for
 `0 < a` and `2p ≤ n`. -/
