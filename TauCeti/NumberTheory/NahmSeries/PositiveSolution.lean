@@ -272,6 +272,7 @@ theorem nahmEq_nahmSolution_of_existsUnique (h : ∃! x, NahmEq A x) :
 
 /-- When the unsigned Nahm equations of `A` do not have exactly one solution,
 `TauCeti.nahmSolution A` is the junk value `0`. -/
+@[simp]
 theorem nahmSolution_of_not_existsUnique (h : ¬∃! x, NahmEq A x) : nahmSolution A = 0 := by
   rw [nahmSolution, dite_eq_right h]
 
@@ -286,6 +287,7 @@ theorem NahmEq.eq_nahmSolution (hA : A.PosSemidef) (h : NahmEq A x) : x = nahmSo
 
 /-- For a positive definite matrix, a point solves the unsigned Nahm equations exactly when it is
 the positive solution. -/
+@[simp]
 theorem nahmEq_iff_eq_nahmSolution (hA : A.PosDef) : NahmEq A x ↔ x = nahmSolution A :=
   ⟨NahmEq.eq_nahmSolution hA.posSemidef, fun h ↦ h ▸ nahmEq_nahmSolution hA⟩
 
