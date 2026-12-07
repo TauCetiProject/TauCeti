@@ -18,12 +18,13 @@ Let `k` be a field of characteristic `p`, let `E` be a group and let `Q` be a fi
 (`Representation.IsIrreducible.comp_eq_trivial_of_isPGroup`), so every simple `k[E]`-module
 descends to a simple module over the quotient group algebra `k[E ⧸ Q]`, on the same carrier:
 the descended representation is `Representation.ofQuotient` of the representation read off the
-module, and inflating it back along the quotient map recovers the original module.
+module, and inflating it back along the quotient map recovers the original module. The module
+form of the trivial-action input, `IsPGroup.isTrivial_ofModule'_comp_subtype`, lives in
+`TauCeti/RepresentationTheory/PGroupInvariants.lean`, beside the other module form of that
+theorem.
 
 ## Main results
 
-* `IsPGroup.isTrivial_ofModule'_comp_subtype`: a finite normal `p`-subgroup of `E` acts
-  trivially on a simple `k[E]`-module.
 * `TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule'`: the descent of a
   simple module to a quotient group is simple over the quotient group algebra.
 * `IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk'`: a simple
@@ -48,24 +49,6 @@ section Descent
 
 variable {k : Type u} [Field k] {E : Type v} [Group E] {p : ℕ} [Fact p.Prime] [CharP k p]
   {Q : Subgroup E}
-
-/-- **A finite normal `p`-subgroup acts trivially on a simple module.** Let `Q` be a finite
-normal `p`-subgroup of `E` and let `S` be a simple `k[E]`-module over a field `k` of
-characteristic `p`. Then the restriction of the representation read off `S` to `Q` is
-trivial. -/
-theorem IsPGroup.isTrivial_ofModule'_comp_subtype (hQ : IsPGroup p Q) [Q.Normal] [Finite Q]
-    (S : Type w) [AddCommGroup S] [Module k S] [Module k[E] S] [IsScalarTower k k[E] S]
-    [IsSimpleModule k[E] S] :
-    Representation.IsTrivial
-      ((Representation.ofModule' (k := k) (G := E) S).comp Q.subtype) := by
-  have hρ : (Representation.ofModule' (k := k) (G := E) S).IsIrreducible :=
-    (TauCeti.Representation.isIrreducible_ofModule'_iff S).mpr inferInstance
-  have htriv : (Representation.ofModule' (k := k) (G := E) S).comp Q.subtype =
-      Representation.trivial k Q S :=
-    hρ.comp_eq_trivial_of_isPGroup p Q hQ
-  exact ⟨fun q ↦ by
-    rw [htriv]
-    exact Representation.isTrivial_def _ q⟩
 
 /-- **The descent of a simple module is simple.** Let `Q` be a normal subgroup of `E` acting
 trivially on a simple `k[E]`-module `S`. Then the descent of `S` to the quotient group
@@ -93,7 +76,7 @@ theorem IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk
     [Module k[E] S] [IsScalarTower k k[E] S] [IsSimpleModule k[E] S] :
     ∃ σ : Representation k (E ⧸ Q) S, IsSimpleModule k[E ⧸ Q] σ.asModule ∧
       Nonempty (S ≃ₗ[k[E]] Representation.asModule (σ.comp (QuotientGroup.mk' Q))) := by
-  have := IsPGroup.isTrivial_ofModule'_comp_subtype (k := k) (E := E) (p := p) (Q := Q)
+  have := IsPGroup.isTrivial_ofModule'_comp_subtype (k := k) (G := E) (p := p) (Q := Q)
     hQ S
   refine ⟨(Representation.ofModule' (k := k) (G := E) S).ofQuotient Q,
     TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule' (k := k) (E := E)
