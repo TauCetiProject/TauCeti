@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.OneStep.Basic
-import Mathlib.Analysis.ODE.DiscreteGronwall
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
+import TauCeti.Analysis.ODE.Gronwall.Discrete
 
 /-!
 # Stiff error bounds for the implicit Euler method
@@ -118,43 +118,6 @@ theorem implicitEuler_error_succ_le (hy : IsIntegralCurveOn y f (Icc a b))
     rw [add_sub_right_comm]
     exact norm_add_le _ _
   linarith
-
-/-- **Discrete Grönwall inequality for the first `N` steps.** If `u (k + 1) ≤ c k * u k + b k`
-and `0 ≤ c k` for `k < N`, then for `n ≤ N`
-`u n ≤ u 0 * ∏ k < n, c k + ∑ k < n, b k * ∏ k < j < n, c j`. This is
-`discrete_gronwall_prod_general` applied to the recursion frozen after step `N`. -/
-private theorem discrete_gronwall_prod_of_le {R : Type*} [CommSemiring R] [PartialOrder R]
-    [IsOrderedRing R] {u b c : ℕ → R} {N n : ℕ} (hu : ∀ k < N, u (k + 1) ≤ c k * u k + b k)
-    (hc : ∀ k < N, 0 ≤ c k) (hn : n ≤ N) :
-    u n ≤ u 0 * ∏ k ∈ range n, c k + ∑ k ∈ range n, b k * ∏ j ∈ Ico (k + 1) n, c j := by
-  -- After step `N`, the frozen sequence is constant: `c' k = 1` and `b' k = 0`.
-  let c' : ℕ → R := fun k ↦ if k < N then c k else 1
-  let b' : ℕ → R := fun k ↦ if k < N then b k else 0
-  let u' : ℕ → R := fun k ↦ u (min k N)
-  have hrec : ∀ k ≥ 0, u' (k + 1) ≤ c' k * u' k + b' k := by
-    intro k _
-    by_cases hk : k < N
-    · simpa only [u', c', b', hk, ↓reduceIte, min_eq_left hk.le,
-        min_eq_left (Nat.succ_le_of_lt hk)] using hu k hk
-    · have hNk : N ≤ k := not_lt.1 hk
-      simp only [u', c', b', hk, ↓reduceIte, min_eq_right hNk, min_eq_right (hNk.trans k.le_succ),
-        one_mul, add_zero, le_refl]
-  have hc' : ∀ k ≥ 0, 0 ≤ c' k := by
-    intro k _
-    simp only [c']
-    split_ifs with hk
-    exacts [hc k hk, zero_le_one]
-  have hgron := discrete_gronwall_prod_general hrec hc' (Nat.zero_le n)
-  simp only [u', min_eq_left hn, Nat.zero_min, ← Finset.range_eq_Ico] at hgron
-  refine hgron.trans_eq ?_
-  -- Below step `n ≤ N` the frozen coefficients are the true ones.
-  have hcc : ∀ j < n, c' j = c j := fun j hj ↦ ite_eq_left (hj.trans_le hn)
-  congr 1
-  · rw [prod_congr rfl fun j hj ↦ hcc j (Finset.mem_range.1 hj)]
-  · refine sum_congr rfl fun k hk ↦ ?_
-    have hkn := Finset.mem_range.1 hk
-    rw [show b' k = b k from ite_eq_left (hkn.trans_le hn),
-      prod_congr rfl fun j hj ↦ hcc j (Finset.mem_Ico.1 hj).2]
 
 /-- **B-convergence of the implicit Euler method.** Let `y` solve `y' = f (t, y)` on `[a, b]`
 with `M`-Lipschitz velocity `r ↦ f r (y r)`, and let `f r` satisfy the one-sided Lipschitz

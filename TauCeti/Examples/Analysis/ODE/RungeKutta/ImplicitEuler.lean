@@ -50,8 +50,8 @@ theorem inner_protheroRobinson_sub_nonpos {κ : ℝ} (hκ : κ ≤ 0) (r u v : �
   have h : protheroRobinson κ r u - protheroRobinson κ r v = κ * (u - v) := by
     simp only [protheroRobinson]
     ring
-  rw [h, RCLike.inner_apply, conj_trivial, mul_comm, mul_assoc]
-  exact mul_nonpos_of_nonpos_of_nonneg hκ (mul_self_nonneg _)
+  rw [h, Real.inner_apply]
+  nlinarith [mul_self_nonneg (u - v)]
 
 /-- **The error is uniform in the stiffness.** For `κ ≤ 0`, steps in `[0, hmax]` and implicit
 Euler iterates from `Y 0 = 0` for the Prothero–Robinson equation, the error at the node `t_n` is
