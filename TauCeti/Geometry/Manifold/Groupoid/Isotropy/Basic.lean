@@ -42,10 +42,18 @@ so the isotropy group is a Lie group (`TauCeti.IsLieGroupoid.lieGroup_isotropy`)
 Hausdorffness of the total arrows is needed: the source fibres of a Lie groupoid are Hausdorff by
 definition.
 
+For the same reason conjugation `g ↦ f g f⁻¹` along an arrow `f : x ⟶ y`, the group isomorphism
+`TauCeti.Isotropy.conj f`, is smooth (`TauCeti.IsLieGroupoid.contMDiff_isotropyConj`), so it is an
+isomorphism of Lie groups from the isotropy group at `x` onto the isotropy group at `y`
+(`TauCeti.IsLieGroupoid.isotropyConjDiffeomorph`). Changing `f` changes it by an inner automorphism
+of the isotropy group at `y` (`TauCeti.Isotropy.conj_eq_trans_mulAutConj`).
+
 ## Main definitions
 
 * `TauCeti.IsLieGroupoid.isotropyChartedSpace I J x`: the constant-rank level atlas on the isotropy
   group at `x`.
+* `TauCeti.IsLieGroupoid.isotropyConjDiffeomorph I J f`: conjugation along an arrow `f : x ⟶ y`,
+  as a diffeomorphism between the isotropy groups at `x` and `y`.
 
 ## References
 
@@ -238,6 +246,61 @@ theorem lieGroup_isotropy (x : C) :
           fun p ↦ p.2.right_eq.trans p.1.left_eq.symm
       contMDiff_inv := (contMDiff_isotropy_iff I J x le_rfl).2 <|
         (contMDiff_inverse (I := I) (J := J) (C := C)).comp harrow }
+
+/-- Conjugation `g ↦ f g f⁻¹` along an arrow `f : x ⟶ y` is smooth from the isotropy group at `x`
+to the isotropy group at `y`. -/
+theorem contMDiff_isotropyConj {x y : C} (f : x ⟶ y) :
+    letI := isotropyChartedSpace I J x
+    letI := isotropyChartedSpace I J y
+    ContMDiff 𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) - anchorRank I J x) → ℝ)
+      𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) - anchorRank I J y) → ℝ) ∞
+      (Isotropy.conj f) := by
+  let := isotropyChartedSpace I J x
+  let := isotropyChartedSpace I J y
+  have harrow := contMDiff_isotropyArrow I J x
+  refine (contMDiff_isotropy_iff I J y le_rfl).2 ?_
+  simp only [Isotropy.arrow_conj_apply]
+  exact ContMDiff.totalComp I J C le_rfl
+    (ContMDiff.totalComp I J C le_rfl contMDiff_const harrow fun g ↦ g.left_eq.symm)
+    contMDiff_const fun g ↦ (Quiver.Total.comp_right _ _ _).trans g.right_eq
+
+/-- **Conjugation along an arrow is an isomorphism of isotropy Lie groups.** For an arrow
+`f : x ⟶ y`, conjugation `g ↦ f g f⁻¹` is a diffeomorphism from the isotropy group at `x` onto the
+isotropy group at `y`. Its underlying map is the group isomorphism `TauCeti.Isotropy.conj f`
+(`TauCeti.IsLieGroupoid.coe_isotropyConjDiffeomorph`). -/
+noncomputable def isotropyConjDiffeomorph {x y : C} (f : x ⟶ y) :
+    letI := isotropyChartedSpace I J x
+    letI := isotropyChartedSpace I J y
+    Diffeomorph
+      𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) - anchorRank I J x) → ℝ)
+      𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) - anchorRank I J y) → ℝ)
+      (Isotropy C x) (Isotropy C y) ∞ :=
+  letI := isotropyChartedSpace I J x
+  letI := isotropyChartedSpace I J y
+  { toEquiv := (Isotropy.conj f).toEquiv
+    contMDiff_toFun := contMDiff_isotropyConj I J f
+    contMDiff_invFun := by
+      have h := contMDiff_isotropyConj I J (inv f)
+      rwa [← Isotropy.symm_conj, ← MulEquiv.coe_toEquiv_symm] at h }
+
+/-- The underlying map of the isotropy conjugation diffeomorphism is the group isomorphism
+`TauCeti.Isotropy.conj f`. -/
+@[simp]
+theorem coe_isotropyConjDiffeomorph {x y : C} (f : x ⟶ y) :
+    letI := isotropyChartedSpace I J x
+    letI := isotropyChartedSpace I J y
+    ⇑(isotropyConjDiffeomorph I J f) = Isotropy.conj f :=
+  (rfl)
+
+/-- The inverse of conjugation along `f` is conjugation along `inv f`. -/
+@[simp]
+theorem isotropyConjDiffeomorph_symm {x y : C} (f : x ⟶ y) :
+    letI := isotropyChartedSpace I J x
+    letI := isotropyChartedSpace I J y
+    (isotropyConjDiffeomorph I J f).symm = isotropyConjDiffeomorph I J (inv f) :=
+  letI := isotropyChartedSpace I J x
+  letI := isotropyChartedSpace I J y
+  Diffeomorph.ext fun g ↦ congrArg (· g) (Isotropy.symm_conj f)
 
 /-- **The tangent space of the isotropy group.** Inside the tangent space of the arrows at an
 isotropy arrow `g`, the tangent space of the isotropy group is `ker ds_g ⊓ ker dt_g`. -/
