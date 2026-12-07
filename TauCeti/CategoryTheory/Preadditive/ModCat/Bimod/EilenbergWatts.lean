@@ -123,11 +123,10 @@ private theorem eilenbergWattsDesc_tmul (F : ModCat.{v} C) (d : Dᵒᵖ) (c : C)
       (E.map (yonedaHomEquiv.symm y)).hom.app d m :=
   tensorDesc_tmul (G := (eilenbergWatts E).sliceRight d.unop) (F := F) _ _ c m y
 
-/-- The component at `F` of the Eilenberg–Watts comparison `M ⊗_C F ⟶ E(F)`, for
-`M = eilenbergWatts E`, sending `m ⊗ y` to `E(φ_y)(m)`. -/
-private def tensorLeftEilenbergWattsApp (F : ModCat.{v} C) :
-    (tensorLeft (eilenbergWatts E)).obj F ⟶ E.obj F :=
-  ObjectProperty.homMk
+/-- The **Eilenberg–Watts comparison** `eilenbergWatts E ⊗_C - ⟶ E`, sending `m ⊗ y` to
+`E(φ_y)(m)`. -/
+def tensorLeftEilenbergWattsHom : tensorLeft (eilenbergWatts E) ⟶ E where
+  app F := ObjectProperty.homMk
     { app := eilenbergWattsDesc E F
       naturality d d' h := by
         refine tensorLeft_obj_comp_hom_ext fun c m y ↦ ?_
@@ -137,18 +136,6 @@ private def tensorLeftEilenbergWattsApp (F : ModCat.{v} C) :
         exact (congrArg _
           (ConcreteCategory.congr_hom (ofLeftSlices_sliceLeft_obj_map _ c h) m)).trans
             (ConcreteCategory.congr_hom ((E.map (yonedaHomEquiv.symm y)).hom.naturality h) m) }
-
-private theorem tensorLeftEilenbergWattsApp_hom_app_tmul (F : ModCat.{v} C) (d : Dᵒᵖ) (c : C)
-    (m : (eilenbergWatts E).eval d.unop c) (y : F.obj.obj (op c)) :
-    (tensorLeftEilenbergWattsApp E F).hom.app d
-        (ModCat.tmul (G := (eilenbergWatts E).sliceRight d.unop) c m y) =
-      (E.map (yonedaHomEquiv.symm y)).hom.app d m :=
-  eilenbergWattsDesc_tmul E F d c m y
-
-/-- The **Eilenberg–Watts comparison** `eilenbergWatts E ⊗_C - ⟶ E`, sending `m ⊗ y` to
-`E(φ_y)(m)`. -/
-def tensorLeftEilenbergWattsHom : tensorLeft (eilenbergWatts E) ⟶ E where
-  app := tensorLeftEilenbergWattsApp E
   naturality F F' φ := by
     apply ObjectProperty.hom_ext
     apply NatTrans.ext
@@ -157,8 +144,8 @@ def tensorLeftEilenbergWattsHom : tensorLeft (eilenbergWatts E) ⟶ E where
     -- The map classifying `φ(y)` is `φ_y ≫ φ`.
     have h : yonedaHomEquiv.symm (φ.hom.app (op c) y) = yonedaHomEquiv.symm y ≫ φ := by
       rw [AddEquiv.symm_apply_eq, yonedaHomEquiv_comp, AddEquiv.apply_symm_apply]
-    rw [tensorLeft_map_hom_app_tmul, tensorLeftEilenbergWattsApp_hom_app_tmul,
-      tensorLeftEilenbergWattsApp_hom_app_tmul, h, E.map_comp,
+    rw [tensorLeft_map_hom_app_tmul, ObjectProperty.homMk_hom, ObjectProperty.homMk_hom,
+      eilenbergWattsDesc_tmul, eilenbergWattsDesc_tmul, h, E.map_comp,
       ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app]
     exact ConcreteCategory.comp_apply _ _ m
 
@@ -169,7 +156,7 @@ theorem tensorLeftEilenbergWattsHom_app_hom_app_tmul (F : ModCat.{v} C) (d : D�
     ((tensorLeftEilenbergWattsHom E).app F).hom.app d
         (ModCat.tmul (G := (eilenbergWatts E).sliceRight d.unop) c m y) =
       (E.map (yonedaHomEquiv.symm y)).hom.app d m :=
-  tensorLeftEilenbergWattsApp_hom_app_tmul E F d c m y
+  eilenbergWattsDesc_tmul E F d c m y
 
 /-- At a representable module `Hom(-, c)`, the Eilenberg–Watts comparison is Yoneda
 cancellation `M ⊗_C Hom(-, c) ≅ M(-, c) = E(Hom(-, c))`. -/
@@ -187,8 +174,10 @@ theorem tensorLeftEilenbergWattsHom_app_yoneda (c : C) :
   -- An element of the representable module `Hom(-, c)` at `X` is a morphism `X ⟶ c`.
   have hg : yonedaHomEquiv.symm g = (ModCat.yoneda C).map (g : X ⟶ c) :=
     (AddEquiv.symm_apply_eq _).2 (yonedaHomEquiv_yoneda_map g).symm
-  refine (tensorLeftEilenbergWattsHom_app_hom_app_tmul E _ d X m g).trans
-    (Eq.trans ?_ (tensorLeftYonedaIso_hom_hom_app_tmul _ c d m (g : X ⟶ c)).symm)
+  refine (tensorLeftEilenbergWattsHom_app_hom_app_tmul E _ d X m g).trans (Eq.trans ?_
+    ((ConcreteCategory.congr_hom (tensorLeftYonedaIso_hom_hom_app (eilenbergWatts E) c d)
+      (ModCat.tmul (G := (eilenbergWatts E).sliceRight d.unop) X m g)).trans
+        (tensorObjYonedaIso_hom_tmul _ m (g : X ⟶ c))).symm)
   -- Both sides act on `m` through `g`, by the definition of `eilenbergWatts E`.
   rw [hg]
   exact (ConcreteCategory.congr_hom (ofLeftSlices_sliceRight_obj_map _ d.unop g.op.op) m).symm

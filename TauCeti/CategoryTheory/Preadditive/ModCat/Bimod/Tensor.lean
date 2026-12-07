@@ -548,15 +548,4 @@ theorem tensorLeftYonedaIso_inv_hom_app [EssentiallySmall.{v₂} C] (M : Bimod.{
   -- As above, the target is stated without an endpoint cast.
   congrArg Iso.inv (tensorYonedaIso_app c (M.sliceRight d.unop))
 
-/-- On a pure tensor `m ⊗ g` with `g : X ⟶ c`, tensoring with the representable at `c`
-moves `g` into `M`. -/
--- Not a simp lemma: the simp lemma `tensorLeftYonedaIso_hom_hom_app` already unfolds the
--- left-hand side.
-theorem tensorLeftYonedaIso_hom_hom_app_tmul [EssentiallySmall.{v₂} C] (M : Bimod.{v₂} D C)
-    (c : C) (d : Dᵒᵖ) {X : C} (m : M.eval d.unop X) (g : X ⟶ c) :
-    (tensorLeftYonedaIso M c).hom.hom.app d (ModCat.tmul (G := M.sliceRight d.unop) X m g) =
-      (M.sliceRight d.unop).obj.map g.op.op m :=
-  (ConcreteCategory.congr_hom (tensorLeftYonedaIso_hom_hom_app M c d) _).trans
-    (tensorObjYonedaIso_hom_tmul (M.sliceRight d.unop) m g)
-
 end TauCeti.ModCat.Bimod
