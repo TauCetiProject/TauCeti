@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.Normed.Field.Basic
 public import TauCeti.Analysis.Matrix.JacobiSOR
 import TauCeti.Analysis.Matrix.DiscreteLyapunov
+import TauCeti.Analysis.Matrix.HouseholderJohn
 
 /-!
 # The theorem of Ostrowski and Reich
@@ -22,7 +23,8 @@ iteration `ω = 1` and to Ostrowski in general.
 Write `A = D + L + U` with `D` the diagonal, `L` the strictly lower and `U` the strictly upper
 triangular part, `N = D + ω • L` and `B = N⁻¹ * A`, so that the SOR matrix is `G = 1 - ω • B`
 (`Matrix.sorMatrix_eq_one_sub_smul_nonsing_inv_mul`). For Hermitian `A` and self-adjoint `ω`,
-`U = Lᴴ` gives the identity
+the energy identity of a relaxed splitting
+(`Matrix.sub_conjTranspose_one_sub_smul_mul_mul_one_sub_smul`) and `U = Lᴴ` give the identity
 
   `A - Gᴴ * A * G = (ω * (2 - ω)) • (Bᴴ * D * B)`.
 
@@ -91,27 +93,12 @@ theorem sub_conjTranspose_sorMatrix_mul_mul_sorMatrix {A : Matrix ι ι R} (hA :
     module
   have hA' : A = diagonal A.diag + (strictLowerPart A + strictUpperPart A) := by
     rw [← add_assoc, diagonal_diag_add_strictLowerPart_add_strictUpperPart]
-  -- `Bᴴ * A = Bᴴ * N * B` and `A * B = Bᴴ * Nᴴ * B`, from `N * B = A` and `Aᴴ = A`.
-  have hBA : ω • (Bᴴ * A) = ω • (Bᴴ * N * B) := by rw [Matrix.mul_assoc, hNB]
-  have hAB : ω • (A * B) = ω • (Bᴴ * Nᴴ * B) := by
-    conv_lhs => rw [← hA.eq, ← hNB, conjTranspose_mul]
-  calc A - (1 - ω • B)ᴴ * A * (1 - ω • B)
-      = ω • (A * B) + ω • (Bᴴ * A) - (ω * ω) • (Bᴴ * A * B) := by
-        simp only [conjTranspose_sub, conjTranspose_one, conjTranspose_smul, hω.star_eq,
-          Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul,
-          Matrix.mul_smul, Matrix.mul_assoc]
-        module
-    _ = Bᴴ * (ω • (N + Nᴴ) - (ω * ω) • A) * B := by
-        rw [hAB, hBA]
-        simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul,
-          Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
-        module
-    _ = (ω * (2 - ω)) • (Bᴴ * diagonal A.diag * B) := by
-        rw [hND, show (ω * ω) • A = (ω * ω) • (diagonal A.diag +
-          (strictLowerPart A + strictUpperPart A)) from congrArg _ hA']
-        rw [← Matrix.smul_mul, ← Matrix.mul_smul]
-        congr 2
-        module
+  -- The energy identity of the relaxed splitting gives `Bᴴ * (ω • (N + Nᴴ) - (ω * ω) • A) * B`.
+  rw [sub_conjTranspose_one_sub_smul_mul_mul_one_sub_smul hA hNB hω, hND,
+    show (ω * ω) • A = (ω * ω) • (diagonal A.diag + (strictLowerPart A + strictUpperPart A)) from
+      congrArg _ hA', ← Matrix.smul_mul, ← Matrix.mul_smul]
+  congr 2
+  module
 
 end StarRing
 

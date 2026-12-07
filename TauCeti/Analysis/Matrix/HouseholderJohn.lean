@@ -7,13 +7,11 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
-public import TauCeti.Analysis.Matrix.JacobiSOR
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import TauCeti.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.DiscreteLyapunov
 import TauCeti.Analysis.Matrix.SpectralPower
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
-import TauCeti.Topology.Algebra.IsOpenUnits
-import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
-import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The Householder–John theorem
@@ -25,7 +23,13 @@ definite. For a complex matrix `G`, the powers tend to zero if and only if
 `spectralRadius ℂ G < 1`; for a real matrix, the spectral radius is that of its complexification,
 not `spectralRadius ℝ G`.
 
-With `Q = M⁻¹ * A`, so that `G = 1 - Q`, the splitting satisfies the identity
+For a Hermitian matrix `A`, a matrix `M` and a matrix `B` with `M * B = A`, and a self-adjoint
+scalar `ω`, the relaxed iteration matrix `1 - ω • B` satisfies
+
+  `A - (1 - ω • B)ᴴ * A * (1 - ω • B) = Bᴴ * (ω • (M + Mᴴ) - (ω * ω) • A) * B`.
+
+This identity also gives the energy identity of the successive over-relaxation iteration. With
+`ω = 1` and `Q = M⁻¹ * A`, so that `G = 1 - Q`, the splitting satisfies the identity
 
   `A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q`
 
@@ -36,30 +40,24 @@ of `G` tend to zero, then `Q = 1 - G` is invertible, `A - Gᴴ * A * G` is again
 and `A` is positive definite by
 `IsTopologicallyNilpotent.posDef_of_posDef_sub_conjTranspose_mul_mul`.
 
-For a positive definite matrix `A` with diagonal part `D`, the Jacobi splitting `M = D`,
-`N = D - A` has `Mᴴ + N = 2 • D - A`, and the splitting `2 • D - A = D - (A - D)` has
-`Mᴴ + N = A` and iteration matrix `-jacobiMatrix A`. Both directions of the Jacobi criterion
-follow: the powers of the Jacobi matrix tend to zero (for complex `A`: its spectral radius over
-`ℂ` is less than one) if and only if `2 • D - A` is positive definite.
+The Jacobi criterion for positive definite matrices, a consequence of this theorem, is in
+`TauCeti.Analysis.Matrix.JacobiSOR.PosDef`.
 
 ## Main results
 
+* `Matrix.sub_conjTranspose_one_sub_smul_mul_mul_one_sub_smul`: the identity
+  `A - (1 - ω • B)ᴴ * A * (1 - ω • B) = Bᴴ * (ω • (M + Mᴴ) - (ω * ω) • A) * B`.
 * `Matrix.sub_conjTranspose_inv_mul_mul_mul_inv_mul`: the identity
   `A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q`.
 * `Matrix.isTopologicallyNilpotent_inv_mul_iff_posDef`: the Householder–John theorem with its
   converse, for the powers of `M⁻¹ * N`.
 * `Matrix.spectralRadius_inv_mul_lt_one_iff_posDef`: the same for complex matrices, through the
   spectral radius.
-* `Matrix.isTopologicallyNilpotent_jacobiMatrix_iff_posDef`,
-  `Matrix.spectralRadius_jacobiMatrix_lt_one_iff_posDef`: for positive definite `A`, the powers
-  of the Jacobi matrix tend to zero if and only if `2 • D - A` is positive definite.
 
 ## References
 
 * H. Fawzi, *Numerical Analysis*, Mathematical Tripos Part II, Lecture 16, Michaelmas 2021:
-  Theorem 4.12 (the Householder–John theorem) and Corollary 4.13, p. 33, one direction each.
-* W. Auzinger and J. M. Melenk, *Iterative Solution of Large Linear Systems*, lecture notes,
-  TU Wien, 2023: Theorem 5.2, p. 32, for the Jacobi criterion of real symmetric matrices.
+  Theorem 4.12 (the Householder–John theorem), p. 33, one direction.
 -/
 
 public section
@@ -74,28 +72,43 @@ section StarRing
 
 variable {R : Type*} [CommRing R] [StarRing R]
 
+/-- The energy identity of a relaxed splitting: if `A` is Hermitian, `M * B = A` and `ω` is
+self-adjoint, then
+`A - (1 - ω • B)ᴴ * A * (1 - ω • B) = Bᴴ * (ω • (M + Mᴴ) - (ω * ω) • A) * B`. -/
+theorem sub_conjTranspose_one_sub_smul_mul_mul_one_sub_smul {A M B : Matrix ι ι R}
+    (hA : A.IsHermitian) (hMB : M * B = A) {ω : R} (hω : IsSelfAdjoint ω) :
+    A - (1 - ω • B)ᴴ * A * (1 - ω • B) = Bᴴ * (ω • (M + Mᴴ) - (ω * ω) • A) * B := by
+  -- `Bᴴ * A = Bᴴ * M * B` and `A * B = Bᴴ * Mᴴ * B`, from `M * B = A` and `Aᴴ = A`.
+  have hBA : ω • (Bᴴ * A) = ω • (Bᴴ * M * B) := by rw [Matrix.mul_assoc, hMB]
+  have hAB : ω • (A * B) = ω • (Bᴴ * Mᴴ * B) := by
+    conv_lhs => rw [← hA.eq, ← hMB, conjTranspose_mul]
+  calc A - (1 - ω • B)ᴴ * A * (1 - ω • B)
+      = ω • (A * B) + ω • (Bᴴ * A) - (ω * ω) • (Bᴴ * A * B) := by
+        simp only [conjTranspose_sub, conjTranspose_one, conjTranspose_smul, hω.star_eq,
+          Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul,
+          Matrix.mul_smul, Matrix.mul_assoc]
+        module
+    _ = Bᴴ * (ω • (M + Mᴴ) - (ω * ω) • A) * B := by
+        rw [hAB, hBA]
+        simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul,
+          Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
+        module
+
 /-- The energy identity of a splitting `A = M - N` of a Hermitian matrix with `M` invertible:
 with `G = M⁻¹ * N` and `Q = M⁻¹ * A`,
 `A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q`. -/
 theorem sub_conjTranspose_inv_mul_mul_mul_inv_mul {A M N : Matrix ι ι R} (hAMN : A = M - N)
     (hM : IsUnit M) (hA : A.IsHermitian) :
     A - (M⁻¹ * N)ᴴ * A * (M⁻¹ * N) = (M⁻¹ * A)ᴴ * (Mᴴ + N) * (M⁻¹ * A) := by
-  have hMd := (isUnit_iff_isUnit_det M).1 hM
-  have hN : N = M - A := by rw [hAMN, sub_sub_cancel]
+  have hMQ : M * (M⁻¹ * A) = A :=
+    mul_nonsing_inv_cancel_left _ _ ((isUnit_iff_isUnit_det M).1 hM)
   have hG : M⁻¹ * N = 1 - M⁻¹ * A := by rw [inv_mul_eq_one_sub_inv_mul hAMN hM, sub_sub_cancel]
-  set Q := M⁻¹ * A
-  have hMQ : M * Q = A := mul_nonsing_inv_cancel_left _ _ hMd
-  calc A - (M⁻¹ * N)ᴴ * A * (M⁻¹ * N) = Qᴴ * A + A * Q - Qᴴ * A * Q := by
-        rw [hG]
-        simp only [conjTranspose_sub, conjTranspose_one, Matrix.sub_mul, Matrix.mul_sub,
-          Matrix.one_mul, Matrix.mul_one]
-        abel
-    _ = Qᴴ * (M * Q) + (M * Q)ᴴ * Q - Qᴴ * A * Q := by rw [hMQ, hA.eq]
-    _ = Qᴴ * (Mᴴ + N) * Q := by
-        rw [hN, conjTranspose_mul M Q]
-        simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul,
-          Matrix.mul_assoc]
-        abel
+  have hMN : Mᴴ + N = M + Mᴴ - A := by
+    rw [hAMN]
+    abel
+  rw [hG, hMN]
+  simpa only [one_smul, one_mul] using
+    sub_conjTranspose_one_sub_smul_mul_mul_one_sub_smul hA hMQ (IsSelfAdjoint.one R)
 
 end StarRing
 
@@ -125,32 +138,6 @@ theorem isTopologicallyNilpotent_inv_mul_iff_posDef {A M N : Matrix ι ι 𝕜} 
   · exact isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul hA'.posSemidef
       (hP ((isUnit_nonsing_inv_iff.2 hM).mul hA'.isUnit))
 
-/-- **The Jacobi criterion** for a positive definite matrix `A` with diagonal part
-`D = diagonal A.diag`: the powers of the Jacobi matrix tend to zero if and only if `2 • D - A` is
-positive definite. -/
-theorem isTopologicallyNilpotent_jacobiMatrix_iff_posDef {A : Matrix ι ι 𝕜} (hA : A.PosDef) :
-    IsTopologicallyNilpotent (jacobiMatrix A) ↔ ((2 : 𝕜) • diagonal A.diag - A).PosDef := by
-  have hDJ := diagonal_diag_mul_jacobiMatrix fun i ↦ hA.diag_pos.ne'.isUnit
-  set D := diagonal A.diag
-  have hDd : IsUnit D.det := isUnit_det_diagonal_diag fun i ↦ hA.diag_pos.ne'.isUnit
-  have hD : IsUnit D := (isUnit_iff_isUnit_det D).2 hDd
-  have hDh : Dᴴ = D := by
-    rw [diagonal_conjTranspose]
-    exact congrArg diagonal (funext fun i ↦ hA.isHermitian.apply i i)
-  have hJ : jacobiMatrix A = D⁻¹ * (D - A) := by
-    rw [← hDJ, nonsing_inv_mul_cancel_left _ _ hDd]
-  refine ⟨fun hJ' ↦ ?_, fun h ↦ ?_⟩
-  · -- The splitting `2 • D - A = D - (A - D)` has `Dᴴ + (A - D) = A` and iteration matrix
-    -- `D⁻¹ * (A - D) = -jacobiMatrix A`.
-    refine (isTopologicallyNilpotent_inv_mul_iff_posDef (M := D) (N := A - D)
-      (by rw [two_smul]; abel) hD (by rwa [hDh, add_sub_cancel])).1 ?_
-    rw [← neg_sub D A, Matrix.mul_neg, ← hJ]
-    exact hJ'.neg
-  · -- The Jacobi splitting `A = D - (D - A)` has `Dᴴ + (D - A) = 2 • D - A`.
-    rw [hJ]
-    refine (isTopologicallyNilpotent_inv_mul_iff_posDef (sub_sub_cancel D A).symm hD ?_).2 hA
-    rwa [hDh, ← add_sub_assoc, ← two_smul 𝕜]
-
 end RCLike
 
 /-- **The Householder–John theorem** with its converse: let `A = M - N` be a splitting of a complex
@@ -161,13 +148,5 @@ theorem spectralRadius_inv_mul_lt_one_iff_posDef {A M N : Matrix ι ι ℂ} (hAM
     spectralRadius ℂ (M⁻¹ * N) < 1 ↔ A.PosDef := by
   rw [← isTopologicallyNilpotent_iff_spectralRadius_lt_one]
   exact isTopologicallyNilpotent_inv_mul_iff_posDef hAMN hM hMN
-
-/-- For a positive definite complex matrix `A` with diagonal part `D = diagonal A.diag`, the
-Jacobi matrix has spectral radius less than one if and only if `2 • D - A` is positive
-definite. -/
-theorem spectralRadius_jacobiMatrix_lt_one_iff_posDef {A : Matrix ι ι ℂ} (hA : A.PosDef) :
-    spectralRadius ℂ (jacobiMatrix A) < 1 ↔ ((2 : ℂ) • diagonal A.diag - A).PosDef := by
-  rw [← isTopologicallyNilpotent_iff_spectralRadius_lt_one]
-  exact isTopologicallyNilpotent_jacobiMatrix_iff_posDef hA
 
 end Matrix
