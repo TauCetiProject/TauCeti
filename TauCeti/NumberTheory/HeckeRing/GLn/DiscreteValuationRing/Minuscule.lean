@@ -37,7 +37,7 @@ The number of left cosets in `K η K` is the relative index `[K : K ∩ η K η�
 entries `γ_{ab}` with `a < j ≤ b` lie in the maximal ideal: conjugation divides exactly those
 entries by `π` (`HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff`). These are the elements whose
 reduction modulo `ϖ` stabilizes the subspace `S_j ⊆ kⁿ` of vectors vanishing in the first `j`
-coordinates (`Matrix.GeneralLinearGroup.zeroPrefixSubspace`). Reduction `GL_n(R) → GL_n(k)`
+coordinates (`TauCeti.zeroPrefixSubspace`). Reduction `GL_n(R) → GL_n(k)`
 is surjective, so the index is that of the stabilizer of `S_j` in `GL_n(k)`, which by the
 orbit-stabilizer theorem is the number of `(n - j)`-dimensional subspaces of `kⁿ`, namely
 `[n, n - j]_q = [n, j]_q`.
@@ -81,8 +81,7 @@ stabilizer.
 public section
 
 open Matrix Module IsLocalRing TauCeti
-open Matrix.GeneralLinearGroup (zeroPrefixSubspace mem_zeroPrefixSubspace
-  finrank_zeroPrefixSubspace smul_zeroPrefixSubspace_le_iff le_smul_zeroPrefixSubspace_iff
+open Matrix.GeneralLinearGroup (smul_zeroPrefixSubspace_le_iff le_smul_zeroPrefixSubspace_iff
   mem_stabilizer_zeroPrefixSubspace_iff)
 open scoped Pointwise
 

@@ -38,7 +38,7 @@ dimension of `W`, which over a finite field with `q` elements is the Gaussian bi
   dimension of `W`.
 * `Matrix.GeneralLinearGroup.index_stabilizer_submodule_eq_gaussianBinomial`: over a field with
   `q` elements the stabilizer of `W` has index `[n, dim W]_q`.
-* `Matrix.GeneralLinearGroup.zeroPrefixSubspace k n j`: the subspace `S_j` of `kⁿ` of vectors
+* `TauCeti.zeroPrefixSubspace k n j`: the subspace `S_j` of `kⁿ` of vectors
   whose first `j` coordinates vanish, of dimension `n - j`.
 * `Matrix.GeneralLinearGroup.mem_stabilizer_zeroPrefixSubspace_iff`: the stabilizer of `S_j` is
   the block upper triangular group with vanishing block in rows `< j` and columns `≥ j`.
@@ -99,9 +99,11 @@ theorem index_stabilizer_submodule_eq_gaussianBinomial [Fintype k] (W : Submodul
   rw [index_stabilizer_submodule_eq_natCard, TauCeti.card_submodule_finrank_eq_gaussianBinomial,
     finrank_fintype_fun_eq_card]
 
+end Matrix.GeneralLinearGroup
+
 /-! ### The zero-prefix subspaces -/
 
-section ZeroPrefix
+namespace TauCeti
 
 variable (k : Type*) [Field k] (n j : ℕ)
 
@@ -144,6 +146,14 @@ theorem finrank_zeroPrefixSubspace :
   have := min_le_right n j
   rcases le_total n j with h' | h' <;> simp only [min_eq_left, min_eq_right, h'] at h ⊢ <;> omega
 
+end TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+open TauCeti (zeroPrefixSubspace mem_zeroPrefixSubspace)
+
+variable {k : Type*} [Field k] {n j : ℕ}
+
 /-- `g • S_j ≤ S_i` exactly when the entries `g_{ab}` with `a < i` and `j ≤ b` vanish. -/
 theorem smul_zeroPrefixSubspace_le_iff {i : ℕ} (g : GL (Fin n) k) :
     g • zeroPrefixSubspace k n j ≤ zeroPrefixSubspace k n i ↔
@@ -182,7 +192,5 @@ theorem mem_stabilizer_zeroPrefixSubspace_iff (g : GL (Fin n) k) :
   rw [MulAction.mem_stabilizer_iff, ← smul_zeroPrefixSubspace_le_iff]
   exact ⟨le_of_eq, fun h ↦ Submodule.eq_of_le_of_finrank_eq h
     (finrank_smul_submodule g _)⟩
-
-end ZeroPrefix
 
 end Matrix.GeneralLinearGroup
