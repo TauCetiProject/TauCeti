@@ -528,11 +528,10 @@ theorem mul_weighted_choose_add_mul_choose (r c : R) (k : ℕ) :
         (k + 1) • _root_.Ring.choose r (k + 1) := by
   rw [add_mul]
   conv_lhs =>
-    arg 2
-    arg 1
-    rw [← _root_.Ring.choose_one_right r,
-      ← _root_.Ring.choose_smul_choose r (n := k + 1) (k := 1) (by omega)]
-    simp only [Nat.choose_one_right]
+    enter [2, 1, 1]
+    rw [← _root_.Ring.choose_one_right r]
+  rw [← _root_.Ring.choose_smul_choose r (n := k + 1) (k := 1) (by omega)]
+  simp only [Nat.choose_one_right]
   have hpascal : _root_.Ring.choose r (k + 1) =
       _root_.Ring.choose (r - 1) k + _root_.Ring.choose (r - 1) (k + 1) := by
     simpa only [sub_add_cancel] using _root_.Ring.choose_succ_succ (r - 1) k
