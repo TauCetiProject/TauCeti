@@ -38,6 +38,8 @@ with zero and divisibility rigidity in discrete archimedean ordered groups with 
   `(m, n)` and `(m', n')` are proportional.
 * `TauCeti.pow_le_max_one_pow`: `c ^ m ≤ max 1 c ^ n` for `0 ≤ c` and `m ≤ n`.
 * `TauCeti.pow_le_max_one_pow_pow`: `c ^ m ≤ (max 1 c ^ k) ^ n` for `0 ≤ c` and `m ≤ k * n`.
+* `TauCeti.pow_le_pow_of_le_pow_of_mul_le`: `u ^ a ≤ r₀ ^ b` for `1 ≤ r₀`, `0 ≤ u ≤ r₀ ^ e`, and
+  `e * a ≤ b`.
 * `TauCeti.mul_mul_pow_le_sq_mul_pow`: `a * (r * b) ^ n ≤ (r ^ 2 * b) ^ n` when `a ≤ r ^ n` and
   `0 ≤ r * b`.
 * `TauCeti.le_one_sup_of_pow_le_pow_mul`: if `n < m` and `x ^ m ≤ x ^ n * K`, then `x ≤ 1 ⊔ K`.
@@ -89,6 +91,14 @@ theorem pow_le_max_one_pow_pow {M₀ : Type*} [MonoidWithZero M₀] [LinearOrder
     c ^ m ≤ (max 1 c ^ k) ^ n := by
   rw [← pow_mul]
   exact pow_le_max_one_pow hc h
+
+/-- In a preordered monoid with zero, if `1 ≤ r₀`, `0 ≤ u ≤ r₀ ^ e`, and `e * a ≤ b`, then
+`u ^ a ≤ r₀ ^ b`. -/
+theorem pow_le_pow_of_le_pow_of_mul_le {M₀ : Type*} [MonoidWithZero M₀] [Preorder M₀]
+    [ZeroLEOneClass M₀] [PosMulMono M₀] [MulPosMono M₀] {r₀ u : M₀} (hr₀ : 1 ≤ r₀) (hu0 : 0 ≤ u)
+    {e a b : ℕ} (hu : u ≤ r₀ ^ e) (h : e * a ≤ b) : u ^ a ≤ r₀ ^ b :=
+  (pow_le_pow_left₀ hu0 hu a).trans <|
+    (pow_mul r₀ e a).symm.trans_le (pow_le_pow_right₀ hr₀ h)
 
 /-- In a preordered commutative monoid with zero, if `a ≤ r ^ n` and `0 ≤ r * b`, then
 `a * (r * b) ^ n ≤ (r ^ 2 * b) ^ n`. -/

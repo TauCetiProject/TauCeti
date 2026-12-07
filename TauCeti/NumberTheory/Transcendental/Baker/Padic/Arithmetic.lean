@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Transcendental.Baker.Padic.AuxiliarySeries
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.NumberTheory.NumberField.SiegelsLemma
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Arithmetic of Baker's p-adic auxiliary function
@@ -31,16 +32,40 @@ Only when the linear relation `ℓ none = β₀ + ∑ i, β i * ℓ (some i)` ho
 This file supplies the arithmetic of `A_m(l)` (Baker's Lemmas 2 and 3):
 
 * `TauCeti.Baker.auxiliaryValue`: the `K`-linear map sending `P` to `A_m(l)`.
-* `TauCeti.Baker.hasSum_coeff_diagonalAuxiliarySeries_of_ringHom` and
-  `TauCeti.Baker.ofScalarsSum_diagonalAuxiliarySeries_natCast`: identification of the diagonal
-  series evaluation at `l : ℕ` with `(∏ i, ℓ (some i) ^ m i) * ι₀ (A_m(l))`.
-* `TauCeti.Baker.isIntegral_pow_mul_auxiliaryValue` and
-  `TauCeti.Baker.house_pow_mul_auxiliaryValue_le` (Baker's Lemma 3): explicit denominator
-  exponent `m₀ + ∑ i, m i + (k + 1) * L * l`, integrality when `P` is integral, and a house
-  bound when `house (P t) ≤ H_P` and `1 ≤ l`.
+* `TauCeti.Baker.diagonalAuxiliarySeriesOfLinearForm`,
+  `TauCeti.Baker.diagonalAuxiliarySeriesOfLinearForm_eq`,
+  `TauCeti.Baker.diagonalAuxiliarySeriesOfLinearForm_zero`,
+  `TauCeti.Baker.diagonalAuxiliarySeriesOfLinearForm_add`,
+  `TauCeti.Baker.diagonalAuxiliarySeriesOfLinearForm_smul`,
+  `TauCeti.Baker.diagonalAuxiliarySeriesOfLinearForm_zero_orders`,
+  `TauCeti.Baker.diagonalAuxiliarySeriesOfLinearForm_zero_orders_eq_sum`, and
+  `TauCeti.Baker.exists_iterate_derivative_diagonalAuxiliarySeriesOfLinearForm_eq_sum`: the
+  specialized Baker diagonal auxiliary power series for a linear form `(ι₀, ℓ, β, β₀, m₀, m, P)`,
+  its unfolding equation, linearity in `P`, reduction and grouped frequency-sum expansion at zero
+  derivative orders, and iterated-derivative expansion under `ℓ none = β₀ + ∑ i, β i * ℓ (some i)`.
+* `TauCeti.Baker.hasSum_coeff_diagonalAuxiliarySeriesOfLinearForm_of_ringHom` and
+  `TauCeti.Baker.ofScalarsSum_diagonalAuxiliarySeriesOfLinearForm_natCast`: identification of the
+  diagonal series evaluation at `l : ℕ` with `(∏ i, ℓ (some i) ^ m i) * ι₀ (A_m(l))`.
+* `TauCeti.Baker.ofScalarsSum_iterate_derivative_diagonalAuxiliarySeriesOfLinearForm_eq_zero`:
+  assuming `∀ o, ‖ℓ o‖ < amiceRadius p 0`, `ℓ none = β₀ + ∑ i, β i * ℓ (some i)`, and vanishing of
+  `A_{m'}(l)` for all orders `(m₀', m')` with `m₀ ≤ m₀'`, `∀ i, m i ≤ m' i`, and
+  `m₀' + ∑ i, m' i = m₀ + ∑ i, m i + j`, the `FormalMultilinearSeries.ofScalarsSum` evaluation of
+  the `j`-th formal derivative of `diagonalAuxiliarySeriesOfLinearForm` at `(m₀, m)` vanishes at
+  `l : ℕ`.
+* `TauCeti.Baker.isIntegral_pow_mul_auxiliaryValue`,
+  `TauCeti.Baker.house_pow_mul_auxiliaryValue_le`, and
+  `TauCeti.Baker.house_pow_mul_auxiliaryValue_le_of_le` (Baker's Lemma 3): explicit denominator
+  exponent `m₀ + ∑ i, m i + (k + 1) * L * l`, integrality when `P` is integral, and house bounds
+  when `house (P t) ≤ H_P` and `1 ≤ l` (including the monotonic form for `1 ≤ L`,
+  `m₀ + ∑ i, m i ≤ S'`, and `l ∈ Finset.Icc 1 R'`).
 * `TauCeti.Baker.exists_auxiliaryCoefficients` (Baker's Lemma 2): Siegel's lemma over `𝓞 K`
   produces a nonzero integral coefficient family `P` of bounded house for which `A_m(l) = 0` on
   the initial grid `m o ≤ h ^ 2`, `1 ≤ l ≤ h`.
+* `TauCeti.Baker.siegelEntryBound_abs`: sign invariance of `siegelEntryBound`.
+* `TauCeti.Baker.IsExtrapolationParameters` and `TauCeti.Baker.IsExtrapolationParameters.one_le_L`:
+  shared parameter predicate bundling the counting, initial, halving, extrapolation, and final
+  inequalities between the parameter existence theorem and the core extrapolation contradiction,
+  together with the derived lower bound `1 ≤ L`.
 
 ## References
 
@@ -133,22 +158,139 @@ private theorem exp_sum_nsmul_mul_natCast {p : ℕ} [Fact p.Prime] {L₀ : Type*
   refine prod_congr rfl fun o _ ↦ ?_
   rw [map_pow, hα o, exp_nsmul_of_norm_lt _ (hℓ o)]
 
-/-- Evaluating `diagonalAuxiliarySeries` at a natural number `l` recovers
+/-- The specialized `diagonalAuxiliarySeries` associated to a linear form with ring homomorphism
+`ι₀ : K →+* L₀`, logarithms `ℓ`, linear-form coefficients `β`, `β₀`, derivative orders `(m₀, m)`,
+and polynomial coefficients `P`. -/
+noncomputable def diagonalAuxiliarySeriesOfLinearForm {L₀ K ι : Type*} [CommRing L₀]
+    [Algebra ℚ L₀] [Semiring K] [Fintype ι] (ι₀ : K →+* L₀) (ℓ : Option ι → L₀) (β : ι → L₀)
+    (β₀ : L₀) {L : ℕ} (m₀ : ℕ) (m : ι → ℕ)
+    (P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K) : PowerSeries L₀ := by
+  classical
+  exact diagonalAuxiliarySeries (fun t ↦ ∑ o : Option ι, (t.2 o : ℕ) • ℓ o)
+    (fun t ↦ (t.2 none : L₀) * β₀)
+    (fun t i ↦ ((t.2 (some i) : L₀) + (t.2 none : L₀) * β i) * ℓ (some i)) m₀ m
+    fun t ↦ C (ι₀ (P t)) * X ^ (t.1 : ℕ)
+
+/-- Unfolding equation for `diagonalAuxiliarySeriesOfLinearForm` for any `[DecidableEq ι]`
+instance. -/
+theorem diagonalAuxiliarySeriesOfLinearForm_eq {L₀ K ι : Type*} [CommRing L₀] [Algebra ℚ L₀]
+    [Semiring K] [Fintype ι] [DecidableEq ι] (ι₀ : K →+* L₀) (ℓ : Option ι → L₀) (β : ι → L₀)
+    (β₀ : L₀) {L : ℕ} (m₀ : ℕ) (m : ι → ℕ)
+    (P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K) :
+    diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ m₀ m P =
+      diagonalAuxiliarySeries (fun t ↦ ∑ o : Option ι, (t.2 o : ℕ) • ℓ o)
+        (fun t ↦ (t.2 none : L₀) * β₀)
+        (fun t i ↦ ((t.2 (some i) : L₀) + (t.2 none : L₀) * β i) * ℓ (some i)) m₀ m
+        fun t ↦ C (ι₀ (P t)) * X ^ (t.1 : ℕ) := by
+  rw [diagonalAuxiliarySeriesOfLinearForm]
+  congr
+  -- Reconcile the caller's `DecidableEq ι` with `Classical.decEq ι` from the definition.
+  exact Subsingleton.elim _ _
+
+/-- `diagonalAuxiliarySeriesOfLinearForm` vanishes on the zero coefficient family. -/
+@[simp]
+theorem diagonalAuxiliarySeriesOfLinearForm_zero {L₀ K ι : Type*} [CommRing L₀] [Algebra ℚ L₀]
+    [Semiring K] [Fintype ι] (ι₀ : K →+* L₀) (ℓ : Option ι → L₀) (β : ι → L₀) (β₀ : L₀)
+    {L : ℕ} (m₀ : ℕ) (m : ι → ℕ) :
+    diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ (L := L) m₀ m 0 = 0 := by
+  classical
+  have hzero : (fun t : Fin (L + 1) × (Option ι → Fin (L + 1)) ↦
+      C (ι₀ ((0 : Fin (L + 1) × (Option ι → Fin (L + 1)) → K) t)) *
+        (X : L₀[X]) ^ (t.1 : ℕ)) = 0 := funext fun _ ↦ by simp
+  rw [diagonalAuxiliarySeriesOfLinearForm_eq, hzero, map_zero]
+
+/-- `diagonalAuxiliarySeriesOfLinearForm` is additive in the coefficient family `P`. -/
+@[simp]
+theorem diagonalAuxiliarySeriesOfLinearForm_add {L₀ K ι : Type*} [CommRing L₀] [Algebra ℚ L₀]
+    [Semiring K] [Fintype ι] (ι₀ : K →+* L₀) (ℓ : Option ι → L₀) (β : ι → L₀) (β₀ : L₀)
+    {L : ℕ} (m₀ : ℕ) (m : ι → ℕ)
+    (P Q : Fin (L + 1) × (Option ι → Fin (L + 1)) → K) :
+    diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ m₀ m (P + Q) =
+      diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ m₀ m P +
+        diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ m₀ m Q := by
+  classical
+  simp only [diagonalAuxiliarySeriesOfLinearForm_eq, ← map_add]
+  congr 1
+  ext t
+  simp [add_mul]
+
+/-- `diagonalAuxiliarySeriesOfLinearForm` commutes with scalar multiplication of the coefficient
+family `P` by `c : K`. -/
+@[simp]
+theorem diagonalAuxiliarySeriesOfLinearForm_smul {L₀ K ι : Type*} [CommRing L₀] [Algebra ℚ L₀]
+    [Semiring K] [Fintype ι] (ι₀ : K →+* L₀) (ℓ : Option ι → L₀) (β : ι → L₀) (β₀ : L₀)
+    {L : ℕ} (m₀ : ℕ) (m : ι → ℕ) (c : K)
+    (P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K) :
+    diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ m₀ m (c • P) =
+      ι₀ c • diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ m₀ m P := by
+  classical
+  simp only [diagonalAuxiliarySeriesOfLinearForm_eq, ← map_smul]
+  congr 1
+  ext t
+  simp [smul_eq_C_mul, mul_assoc]
+
+/-- At zero derivative orders `(0, 0)`, `diagonalAuxiliarySeriesOfLinearForm` reduces to the
+zero-coefficient series `(β, β₀) = (0, 0)`. -/
+theorem diagonalAuxiliarySeriesOfLinearForm_zero_orders {L₀ K ι : Type*} [CommRing L₀]
+    [Algebra ℚ L₀] [Semiring K] [Fintype ι] (ι₀ : K →+* L₀) (ℓ : Option ι → L₀) (β : ι → L₀)
+    (β₀ : L₀) {L : ℕ} (P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K) :
+    diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ 0 0 P =
+      diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ 0 0 0 0 P := by
+  classical
+  simp only [diagonalAuxiliarySeriesOfLinearForm_eq, diagonalAuxiliarySeries_zero_orders]
+
+/-- At zero derivative orders `(0, 0)`, `diagonalAuxiliarySeriesOfLinearForm` groups by frequency
+tuple `e : Option ι → Fin (L + 1)` as a sum of polynomial factors times rescaled exponentials. -/
+theorem diagonalAuxiliarySeriesOfLinearForm_zero_orders_eq_sum {L₀ K ι : Type*} [CommRing L₀]
+    [Algebra ℚ L₀] [Semiring K] [Fintype ι] [DecidableEq ι] (ι₀ : K →+* L₀) (ℓ : Option ι → L₀)
+    (β : ι → L₀) (β₀ : L₀) {L : ℕ} (P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K) :
+    diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ 0 0 P =
+      ∑ e : Option ι → Fin (L + 1),
+        ((∑ d : Fin (L + 1), C (ι₀ (P (d, e))) * X ^ (d : ℕ) : L₀[X]) : PowerSeries L₀) *
+          PowerSeries.rescale (∑ o, (e o : ℕ) • ℓ o) (PowerSeries.exp L₀) := by
+  rw [diagonalAuxiliarySeriesOfLinearForm_eq, diagonalAuxiliarySeries_zero_orders,
+    Fintype.sum_prod_type_right]
+  refine Finset.sum_congr rfl fun e _ ↦ ?_
+  dsimp only
+  rw [← Finset.sum_mul, Polynomial.coe_sum]
+
+/-- Under the linear relation `ℓ none = β₀ + ∑ i, β i * ℓ (some i)`, the `j`-th formal derivative
+of `diagonalAuxiliarySeriesOfLinearForm` at orders `(m₀, m)` is a finite sum of
+`diagonalAuxiliarySeriesOfLinearForm` at monotonic orders `(m₀', m')` of total order
+`m₀ + ∑ i, m i + j`. -/
+theorem exists_iterate_derivative_diagonalAuxiliarySeriesOfLinearForm_eq_sum {L₀ K ι : Type*}
+    [CommRing L₀] [Algebra ℚ L₀] [Semiring K] [Fintype ι] (ι₀ : K →+* L₀) {ℓ : Option ι → L₀}
+    {β : ι → L₀} {β₀ : L₀} (hrel : ℓ none = β₀ + ∑ i, β i * ℓ (some i)) {L : ℕ} (m₀ : ℕ)
+    (m : ι → ℕ) (P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K) (j : ℕ) :
+    ∃ s : List (ℕ × (ι → ℕ)),
+      (∀ q ∈ s, m₀ ≤ q.1 ∧ (∀ i, m i ≤ q.2 i) ∧ q.1 + ∑ i, q.2 i = m₀ + ∑ i, m i + j) ∧
+      (PowerSeries.derivative (R := L₀))^[j]
+          (diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ m₀ m P) =
+        (s.map fun q ↦ diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ q.1 q.2 P).sum := by
+  classical
+  rw [diagonalAuxiliarySeriesOfLinearForm_eq]
+  obtain ⟨s, hsdeg, hssum⟩ := exists_iterate_derivative_diagonalAuxiliarySeries_eq_sum
+    (fun t : Fin (L + 1) × (Option ι → Fin (L + 1)) ↦
+      sum_nsmul_eq_mul_add_sum_mul hrel fun o ↦ (t.2 o : ℕ))
+    m₀ m (fun t ↦ C (ι₀ (P t)) * X ^ (t.1 : ℕ)) j
+  exact ⟨s, hsdeg, hssum.trans (congrArg List.sum (List.map_congr_left fun q _ ↦
+    (diagonalAuxiliarySeriesOfLinearForm_eq ι₀ ℓ β β₀ q.1 q.2 P).symm))⟩
+
+/-- Evaluating `diagonalAuxiliarySeriesOfLinearForm` at a natural number `l` recovers
 `(∏ i, ℓ (some i) ^ m i) * ι₀ (A_m(l))`. -/
-theorem hasSum_coeff_diagonalAuxiliarySeries_of_ringHom {p : ℕ} [Fact p.Prime] {L₀ : Type*}
-    [NormedField L₀] [Algebra ℚ L₀] [NormedAlgebra ℚ_[p] L₀] [CompleteSpace L₀] {K : Type*}
-    [CommSemiring K] {ι : Type*} [Fintype ι] [DecidableEq ι] (ι₀ : K →+* L₀)
+theorem hasSum_coeff_diagonalAuxiliarySeriesOfLinearForm_of_ringHom {p : ℕ} [Fact p.Prime]
+    {L₀ : Type*} [NormedField L₀] [Algebra ℚ L₀] [NormedAlgebra ℚ_[p] L₀] [CompleteSpace L₀]
+    {K : Type*} [CommSemiring K] {ι : Type*} [Fintype ι] (ι₀ : K →+* L₀)
     {ℓ : Option ι → L₀} (hℓ : ∀ o, ‖ℓ o‖ < amiceRadius p 0) {αK : Option ι → K}
     (hα : ∀ o, ι₀ (αK o) = NormedSpace.exp (ℓ o)) {βK : ι → K} {β : ι → L₀}
     (hβ : ∀ i, ι₀ (βK i) = β i) {βK₀ : K} {β₀ : L₀} (hβ₀ : ι₀ βK₀ = β₀) {L : ℕ}
     (P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K) (m₀ : ℕ) (m : ι → ℕ) (l : ℕ) :
     HasSum
-      (fun n ↦ PowerSeries.coeff n
-        (diagonalAuxiliarySeries (fun t ↦ ∑ o : Option ι, (t.2 o : ℕ) • ℓ o)
-          (fun t ↦ (t.2 none : L₀) * β₀)
-          (fun t i ↦ ((t.2 (some i) : L₀) + (t.2 none : L₀) * β i) * ℓ (some i)) m₀ m
-          (fun t ↦ C (ι₀ (P t)) * X ^ (t.1 : ℕ))) * (l : L₀) ^ n)
+      (fun n ↦
+        PowerSeries.coeff n (diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ m₀ m P) * (l : L₀) ^ n)
       ((∏ i : ι, ℓ (some i) ^ m i) * ι₀ (auxiliaryValue αK βK βK₀ L m₀ m l P)) := by
+  classical
+  rw [diagonalAuxiliarySeriesOfLinearForm_eq]
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L₀)
   have hx (t : Fin (L + 1) × (Option ι → Fin (L + 1))) :
       ‖(∑ o : Option ι, (t.2 o : ℕ) • ℓ o) * (l : L₀)‖ < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) := by
@@ -182,43 +324,71 @@ theorem hasSum_coeff_diagonalAuxiliarySeries_of_ringHom {p : ℕ} [Fact p.Prime]
   simp only [map_mul]
   ring
 
-/-- The `FormalMultilinearSeries.ofScalarsSum` evaluation of `diagonalAuxiliarySeries` at `l : ℕ`
-is `(∏ i, ℓ (some i) ^ m i) * ι₀ (A_m(l))`. -/
-theorem ofScalarsSum_diagonalAuxiliarySeries_natCast {p : ℕ} [Fact p.Prime] {L₀ : Type*}
+/-- The `FormalMultilinearSeries.ofScalarsSum` evaluation of `diagonalAuxiliarySeriesOfLinearForm`
+at `l : ℕ` is `(∏ i, ℓ (some i) ^ m i) * ι₀ (A_m(l))`. -/
+theorem ofScalarsSum_diagonalAuxiliarySeriesOfLinearForm_natCast {p : ℕ} [Fact p.Prime] {L₀ : Type*}
     [NormedField L₀] [Algebra ℚ L₀] [NormedAlgebra ℚ_[p] L₀] [CompleteSpace L₀] {K : Type*}
-    [CommSemiring K] {ι : Type*} [Fintype ι] [DecidableEq ι] (ι₀ : K →+* L₀)
+    [CommSemiring K] {ι : Type*} [Fintype ι] (ι₀ : K →+* L₀)
     {ℓ : Option ι → L₀} (hℓ : ∀ o, ‖ℓ o‖ < amiceRadius p 0) {αK : Option ι → K}
     (hα : ∀ o, ι₀ (αK o) = NormedSpace.exp (ℓ o)) {βK : ι → K} {β : ι → L₀}
     (hβ : ∀ i, ι₀ (βK i) = β i) {βK₀ : K} {β₀ : L₀} (hβ₀ : ι₀ βK₀ = β₀) {L : ℕ}
     (P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K) (m₀ : ℕ) (m : ι → ℕ) (l : ℕ) :
     FormalMultilinearSeries.ofScalarsSum (E := L₀)
-      (fun n ↦ PowerSeries.coeff n
-        (diagonalAuxiliarySeries (fun t ↦ ∑ o : Option ι, (t.2 o : ℕ) • ℓ o)
-          (fun t ↦ (t.2 none : L₀) * β₀)
-          (fun t i ↦ ((t.2 (some i) : L₀) + (t.2 none : L₀) * β i) * ℓ (some i)) m₀ m
-          (fun t ↦ C (ι₀ (P t)) * X ^ (t.1 : ℕ)))) (l : L₀) =
+      (fun n ↦ PowerSeries.coeff n (diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ m₀ m P))
+      (l : L₀) =
       (∏ i : ι, ℓ (some i) ^ m i) * ι₀ (auxiliaryValue αK βK βK₀ L m₀ m l P) := by
   rw [FormalMultilinearSeries.ofScalars_sum_eq]
   simpa only [smul_eq_mul] using
-    (hasSum_coeff_diagonalAuxiliarySeries_of_ringHom ι₀ hℓ hα hβ hβ₀ P m₀ m l).tsum_eq
+    (hasSum_coeff_diagonalAuxiliarySeriesOfLinearForm_of_ringHom
+      ι₀ hℓ hα hβ hβ₀ P m₀ m l).tsum_eq
 
-/-- Vanishing of `A_m(l)` forces `diagonalAuxiliarySeries` to vanish at `l : ℕ`. -/
-theorem ofScalarsSum_diagonalAuxiliarySeries_eq_zero_of_auxiliaryValue_eq_zero {p : ℕ}
+/-- Vanishing of `A_m(l)` forces `diagonalAuxiliarySeriesOfLinearForm` to vanish at `l : ℕ`. -/
+theorem ofScalarsSum_diagonalAuxiliarySeriesOfLinearForm_eq_zero_of_auxiliaryValue_eq_zero {p : ℕ}
     [Fact p.Prime] {L₀ : Type*} [NormedField L₀] [Algebra ℚ L₀] [NormedAlgebra ℚ_[p] L₀]
-    [CompleteSpace L₀] {K : Type*} [CommSemiring K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [CompleteSpace L₀] {K : Type*} [CommSemiring K] {ι : Type*} [Fintype ι]
     (ι₀ : K →+* L₀) {ℓ : Option ι → L₀} (hℓ : ∀ o, ‖ℓ o‖ < amiceRadius p 0)
     {αK : Option ι → K} (hα : ∀ o, ι₀ (αK o) = NormedSpace.exp (ℓ o)) {βK : ι → K}
     {β : ι → L₀} (hβ : ∀ i, ι₀ (βK i) = β i) {βK₀ : K} {β₀ : L₀} (hβ₀ : ι₀ βK₀ = β₀) {L : ℕ}
     {P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K} {m₀ : ℕ} {m : ι → ℕ} {l : ℕ}
     (hzero : auxiliaryValue αK βK βK₀ L m₀ m l P = 0) :
     FormalMultilinearSeries.ofScalarsSum (E := L₀)
-      (fun n ↦ PowerSeries.coeff n
-        (diagonalAuxiliarySeries (fun t ↦ ∑ o : Option ι, (t.2 o : ℕ) • ℓ o)
-          (fun t ↦ (t.2 none : L₀) * β₀)
-          (fun t i ↦ ((t.2 (some i) : L₀) + (t.2 none : L₀) * β i) * ℓ (some i)) m₀ m
-          (fun t ↦ C (ι₀ (P t)) * X ^ (t.1 : ℕ)))) (l : L₀) = 0 := by
-  rw [ofScalarsSum_diagonalAuxiliarySeries_natCast ι₀ hℓ hα hβ hβ₀ P m₀ m l, hzero, map_zero,
-    mul_zero]
+      (fun n ↦ PowerSeries.coeff n (diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ m₀ m P))
+      (l : L₀) = 0 := by
+  rw [ofScalarsSum_diagonalAuxiliarySeriesOfLinearForm_natCast ι₀ hℓ hα hβ hβ₀ P m₀ m l, hzero,
+    map_zero, mul_zero]
+
+/-- For `ℓ` satisfying `∀ o, ‖ℓ o‖ < amiceRadius p 0` and `ℓ none = β₀ + ∑ i, β i * ℓ (some i)`,
+if `A_{m'}(l) = 0` for all multi-index orders `(m₀', m')` with `m₀ ≤ m₀'`, `∀ i, m i ≤ m' i`, and
+`m₀' + ∑ i, m' i = m₀ + ∑ i, m i + j`, then the `FormalMultilinearSeries.ofScalarsSum` evaluation
+of the `j`-th formal derivative of `diagonalAuxiliarySeriesOfLinearForm` at orders `(m₀, m)`
+vanishes at `l : ℕ`. -/
+theorem ofScalarsSum_iterate_derivative_diagonalAuxiliarySeriesOfLinearForm_eq_zero
+    {p : ℕ} [Fact p.Prime] {L₀ : Type*} [NormedField L₀] [Algebra ℚ L₀] [NormedAlgebra ℚ_[p] L₀]
+    [CompleteSpace L₀] {K : Type*} [CommSemiring K] {ι : Type*} [Fintype ι]
+    (ι₀ : K →+* L₀) {ℓ : Option ι → L₀} (hℓ : ∀ o, ‖ℓ o‖ < amiceRadius p 0) {αK : Option ι → K}
+    (hα : ∀ o, ι₀ (αK o) = NormedSpace.exp (ℓ o)) {βK : ι → K} {β : ι → L₀}
+    (hβ : ∀ i, ι₀ (βK i) = β i) {βK₀ : K} {β₀ : L₀} (hβ₀ : ι₀ βK₀ = β₀)
+    (hrel : ℓ none = β₀ + ∑ i, β i * ℓ (some i)) {L : ℕ}
+    {P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K} {m₀ : ℕ} {m : ι → ℕ} {j l : ℕ}
+    (hvan : ∀ m₀' : ℕ, ∀ m' : ι → ℕ, m₀ ≤ m₀' → (∀ i, m i ≤ m' i) →
+      m₀' + ∑ i, m' i = m₀ + ∑ i, m i + j → auxiliaryValue αK βK βK₀ L m₀' m' l P = 0) :
+    FormalMultilinearSeries.ofScalarsSum (E := L₀)
+      (fun n ↦ PowerSeries.coeff n ((PowerSeries.derivative (R := L₀))^[j]
+        (diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ m₀ m P))) (l : L₀) = 0 := by
+  obtain ⟨s, hsdeg, hssum⟩ := exists_iterate_derivative_diagonalAuxiliarySeriesOfLinearForm_eq_sum
+    ι₀ hrel m₀ m P j
+  rw [hssum, ← Fin.sum_univ_fun_getElem, FormalMultilinearSeries.ofScalars_sum_eq]
+  have hterm : ∀ i : Fin s.length, i ∈ univ →
+      HasSum (fun n ↦ PowerSeries.coeff n
+        (diagonalAuxiliarySeriesOfLinearForm ι₀ ℓ β β₀ s[i.val].1 s[i.val].2 P) * (l : L₀) ^ n)
+        0 :=
+    fun i _ ↦ by
+      obtain ⟨hm₀', hm', hdeg'⟩ := hsdeg s[i.val] (List.getElem_mem i.isLt)
+      have hzero := hvan s[i.val].1 s[i.val].2 hm₀' hm' hdeg'
+      have hs := hasSum_coeff_diagonalAuxiliarySeriesOfLinearForm_of_ringHom ι₀ hℓ hα hβ hβ₀ P
+        s[i.val].1 s[i.val].2 l
+      rwa [hzero, map_zero, mul_zero] at hs
+  simpa [map_sum, Finset.sum_mul] using (hasSum_sum hterm).tsum_eq
 
 end Bridge
 
@@ -463,6 +633,33 @@ theorem house_pow_mul_auxiliaryValue_le {K : Type*} [Field K] [NumberField K] {�
     rw [hpowL]
     ring
 
+/-- Monotonicity form of `TauCeti.Baker.house_pow_mul_auxiliaryValue_le` for `1 ≤ L`, total
+derivative order `m₀ + ∑ i, m i ≤ S'`, and evaluation point `l ∈ Icc 1 R'`. -/
+theorem house_pow_mul_auxiliaryValue_le_of_le {K : Type*} [Field K] [NumberField K] {ι : Type*}
+    [Fintype ι] {αK : Option ι → K} {βK : ι → K} {βK₀ : K} {δ L : ℕ} {G H_P : ℝ}
+    (hL : 1 ≤ L) (hδG : (δ : ℝ) ≤ G) (hα : ∀ o, house ((δ : K) * αK o) ≤ G)
+    (hβ : ∀ i, house ((δ : K) * βK i) ≤ G) (hβ₀ : house ((δ : K) * βK₀) ≤ G)
+    {P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K} (hP : ∀ t, house (P t) ≤ H_P)
+    {m₀ : ℕ} {m : ι → ℕ} {S' l R' : ℕ} (hm : m₀ + ∑ i, m i ≤ S') (hl : l ∈ Icc 1 R') :
+    house ((δ : K) ^ (m₀ + ∑ i, m i + (Fintype.card ι + 1) * L * l) *
+        auxiliaryValue αK βK βK₀ L m₀ m l P) ≤
+      ((L : ℝ) + 1) ^ (Fintype.card ι + 2) * H_P * (R' : ℝ) ^ L * (2 * L * G) ^ S' *
+        G ^ ((Fintype.card ι + 1) * L * R') := by
+  obtain ⟨hl1, hlR'⟩ := mem_Icc.mp hl
+  have hH_P : 0 ≤ H_P := (house_nonneg _).trans (hP ⟨0, fun _ ↦ 0⟩)
+  rcases eq_or_ne δ 0 with rfl | hδ
+  · have hpos : 0 < m₀ + ∑ i, m i + (Fintype.card ι + 1) * L * l := by positivity
+    have h0 : (0 : K) = (0 : ℕ) := Nat.cast_zero.symm
+    rw [Nat.cast_zero, zero_pow hpos.ne', zero_mul, h0, house_natCast]
+    rw [Nat.cast_zero] at hδG ⊢
+    positivity
+  · have hG1 : 1 ≤ G := (Nat.one_le_cast_iff_ne_zero.mpr hδ).trans hδG
+    have h2LG : (1 : ℝ) ≤ 2 * (L : ℝ) * G :=
+      one_le_mul_of_one_le_of_one_le
+        (one_le_mul_of_one_le_of_one_le one_le_two (Nat.one_le_cast.mpr hL)) hG1
+    refine (house_pow_mul_auxiliaryValue_le hδG hα hβ hβ₀ hP m₀ m hl1).trans ?_
+    gcongr
+
 end Size
 
 section Siegel
@@ -491,16 +688,21 @@ private theorem one_le_two_mul_natCast_mul {L : ℕ} {G : ℝ} (hL : 1 ≤ L) (h
   have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
   nlinarith
 
+/-- Replacing `G` by `|G|` leaves `siegelEntryBound` unchanged. -/
+@[simp]
+theorem siegelEntryBound_abs (k : ℕ) (G : ℝ) (L h : ℕ) :
+    siegelEntryBound k |G| L h = siegelEntryBound k G L h := by
+  have hsq (x : ℝ) : x ^ ((k + 1) * h ^ 2 + (k + 1) * L * h) * (L + 1) * (h : ℝ) ^ L *
+      (2 * L * x) ^ ((k + 1) * h ^ 2) * x ^ ((k + 1) * L * h) =
+      ((L : ℝ) + 1) * (h : ℝ) ^ L * (2 * L) ^ ((k + 1) * h ^ 2) *
+        (x ^ 2) ^ ((k + 1) * h ^ 2 + (k + 1) * L * h) := by
+    rw [mul_pow, ← pow_mul, pow_add]; ring
+  simp only [siegelEntryBound_def, hsq, sq_abs]
+
 /-- `siegelEntryBound` is nonnegative. -/
 theorem siegelEntryBound_nonneg (k : ℕ) (G : ℝ) (L h : ℕ) :
     0 ≤ siegelEntryBound k G L h := by
-  have hsq : G ^ ((k + 1) * h ^ 2 + (k + 1) * L * h) * (L + 1) *
-      (h : ℝ) ^ L * (2 * L * G) ^ ((k + 1) * h ^ 2) * G ^ ((k + 1) * L * h) =
-      ((L : ℝ) + 1) * (h : ℝ) ^ L * (2 * L) ^ ((k + 1) * h ^ 2) *
-        (G ^ ((k + 1) * h ^ 2 + (k + 1) * L * h)) ^ 2 := by
-    rw [mul_pow, pow_add]
-    ring
-  rw [siegelEntryBound_def, hsq]
+  rw [← siegelEntryBound_abs, siegelEntryBound_def]
   positivity
 
 /-- For `G ≥ 1`, `L ≥ 1`, and `h ≥ 1`, `siegelEntryBound` is at least `1`. -/
@@ -683,5 +885,40 @@ theorem exists_auxiliaryCoefficients (K : Type*) [Field K] [NumberField K] :
     exact (mul_eq_zero.1 hzero).resolve_left (pow_ne_zero _ (Nat.cast_ne_zero.2 hδ))
 
 end Siegel
+
+/-- Extrapolation parameters for Baker's `p`-adic theorem: bundles the positivity of `h`, the
+Siegel counting inequality, the initial and halving bounds on the sequences `S` and `R`, the
+inductive extrapolation inequalities for `J < Kmax`, and the final Hermite-interpolation bound. -/
+structure IsExtrapolationParameters (k D p : ℕ) (r₀ B G C lmin : ℝ) (L h Kmax : ℕ)
+    (S R : ℕ → ℕ) : Prop where
+  /-- The initial evaluation bound `h` is at least `1`. -/
+  one_le_h : 1 ≤ h
+  /-- Siegel's lemma counting inequality ensuring more unknowns than equations. -/
+  counting : 2 * ((h ^ 2 + 1) ^ (k + 1) * h) ≤ (L + 1) ^ (k + 2)
+  /-- Initial derivative order bound `S 0 ≤ h ^ 2`. -/
+  initial_S : S 0 ≤ h ^ 2
+  /-- Initial evaluation point bound `R 0 ≤ h`. -/
+  initial_R : R 0 ≤ h
+  /-- Halving bound `2 * S (J + 1) ≤ S J` along the induction `J < Kmax`. -/
+  halving : ∀ J < Kmax, 2 * S (J + 1) ≤ S J
+  /-- Inductive extrapolation bound comparing the Schwarz upper bound with Liouville's lower bound
+  at each step `J < Kmax`. -/
+  extrap : ∀ J < Kmax,
+    B ^ S (J + 1) * r₀ ^ L * (((L : ℝ) + 1) ^ (k + 2) *
+      (C * ((L : ℝ) + 1) ^ (k + 2) * siegelEntryBound k G L h) *
+      (R (J + 1) : ℝ) ^ L * (2 * L * G) ^ S (J + 1) *
+      G ^ ((k + 1) * L * R (J + 1))) ^ D <
+    lmin ^ S (J + 1) * r₀ ^ (R J * S (J + 1))
+  /-- Final Hermite-interpolation bound at `J = Kmax`. -/
+  final :
+    (C * ((L : ℝ) + 1) ^ (k + 2) * siegelEntryBound k G L h) ^ D * (p : ℝ) ^ L *
+      (2 * G ^ ((k + 1) * L)) ^ (D * (L + 1) ^ (k + 2)) * r₀ ^ L <
+    r₀ ^ (R Kmax * S Kmax)
+
+/-- The degree bound `L` in `IsExtrapolationParameters` is at least `1`. -/
+theorem IsExtrapolationParameters.one_le_L {k D p : ℕ} {r₀ B G C lmin : ℝ} {L h Kmax : ℕ}
+    {S R : ℕ → ℕ} (hp : IsExtrapolationParameters k D p r₀ B G C lmin L h Kmax S R) :
+    1 ≤ L :=
+  one_le_of_two_mul_le hp.one_le_h hp.counting
 
 end TauCeti.Baker

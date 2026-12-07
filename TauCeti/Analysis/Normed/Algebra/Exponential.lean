@@ -44,6 +44,8 @@ Baker--Campbell--Hausdorff expansion.
 * `NormedSpace.tendsto_exp_nhds_zero_nhds_one`: the exponential tends to `1` at the origin.
 * `NormedSpace.expSeries_partialSum_three`: the third partial sum of the exponential series is
   `1 + x + 2⁻¹ • x ^ 2`.
+* `NormedSpace.map_exp_of_hasSum`: a continuous ring homomorphism into a Hausdorff topological
+  algebra commutes with `NormedSpace.exp` at any point where the exponential series converges.
 * `NormedSpace.isBigO_exp_comp_sub_sum_range`: if `f → 0` along a filter, then `exp (f x)` agrees
   with the `n`-th partial sum of the exponential series at `f x` up to `O(‖f x‖ ^ n)`.
 * `NormedSpace.isBigO_exp_sub_quadratic`: `exp x - (1 + x + 2⁻¹ • x ^ 2)` is `O(‖x‖ ^ 3)` at the
@@ -96,6 +98,19 @@ theorem expSeries_partialSum_three (x : A) :
     Nat.factorial]
 
 end Algebra
+
+/-- A continuous ring homomorphism into a Hausdorff topological `𝕂`-algebra commutes with
+`NormedSpace.exp` at any point where the exponential series converges to `exp x`. -/
+theorem map_exp_of_hasSum {𝕂 A B : Type*} [Field 𝕂] [CharZero 𝕂] [Ring A]
+    [Algebra 𝕂 A] [TopologicalSpace A] [IsTopologicalRing A] [Ring B] [Algebra 𝕂 B]
+    [TopologicalSpace B] [IsTopologicalRing B] [T2Space B] {F : Type*} [FunLike F A B]
+    [RingHomClass F A B] (f : F) (hf : Continuous f) {x : A}
+    (hx : HasSum (fun n : ℕ ↦ ((n ! : 𝕂)⁻¹ : 𝕂) • x ^ n) (exp x)) :
+    f (exp x) = exp (f x) := by
+  have hsum : HasSum (fun n : ℕ ↦ ((n ! : 𝕂)⁻¹ : 𝕂) • f x ^ n) (f (exp x)) := by
+    simpa only [Function.comp_def, map_inv_natCast_smul f 𝕂 𝕂, map_pow] using hx.map f hf
+  rw [exp_eq_tsum 𝕂 (𝔸 := B)]
+  exact hsum.tsum_eq.symm
 
 /-- Exponentiating a real scalar multiple of the unit gives the real exponential
 multiple of the unit in every real normed algebra. -/

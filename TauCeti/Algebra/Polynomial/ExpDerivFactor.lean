@@ -43,7 +43,8 @@ it is shown to preserve the degree and to have trivial kernel;
 * `Polynomial.expDerivFactor_add`: `(D + c) ^ (m + n) = (D + c) ^ m ∘ (D + c) ^ n`.
 * `Polynomial.expDerivFactor_eq_sum`: the binomial form
   `∑_{j ≤ m} (m choose j) c ^ (m - j) P⁽ʲ⁾`.
-* `Polynomial.eval_expDerivFactor_X_pow`: closed form for `(expDerivFactor c m (X ^ d)).eval x`.
+* `Polynomial.eval_expDerivFactor_X_pow`, `Polynomial.eval_zero_expDerivFactor_X_pow`:
+  closed forms for `(expDerivFactor c m (X ^ d)).eval x` and at `x = 0`.
 * `Polynomial.natDegree_expDerivFactor_le`: the degree does not grow.
 * `Polynomial.map_expDerivFactor` and `Polynomial.eval_expDerivFactor_map`: compatibility with
   ring homomorphisms of the coefficients.
@@ -166,6 +167,22 @@ theorem eval_expDerivFactor_X_pow (c x : R) (m d : ℕ) :
   rw [iterate_derivative_X_pow_eq_smul, smul_eq_C_mul]
   simp only [coe_evalRingHom, eval_mul, eval_C, eval_pow, eval_X]
   ring
+
+/-- Closed form for evaluating `(D + c) ^ m (X ^ d)` at `0`. -/
+@[simp]
+theorem eval_zero_expDerivFactor_X_pow (c : R) (m d : ℕ) :
+    (expDerivFactor c m (X ^ d)).eval 0 = (m.descFactorial d : R) * c ^ (m - d) := by
+  rw [eval_expDerivFactor_X_pow, sum_eq_single d]
+  · simp only [Nat.descFactorial_self, Nat.sub_self, pow_zero, mul_one,
+      Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
+    ring
+  · intro j _ hjd
+    rcases lt_or_gt_of_ne hjd with h | h
+    · simp [Nat.sub_ne_zero_of_lt h]
+    · simp [Nat.descFactorial_eq_zero_iff_lt.mpr h]
+  · intro hd
+    rw [mem_range, Nat.lt_succ_iff, not_le] at hd
+    simp [Nat.choose_eq_zero_of_lt hd]
 
 /-- **The degree does not grow** under `(D + c) ^ m`. -/
 theorem natDegree_expDerivFactor_le (c : R) (m : ℕ) (P : R[X]) :
