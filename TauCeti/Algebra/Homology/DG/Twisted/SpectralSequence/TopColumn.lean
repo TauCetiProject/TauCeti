@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Coefficients
+public import TauCeti.Algebra.Homology.DG.Twisted.Restrict
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.TopColumn
@@ -52,6 +53,18 @@ commutes with the restriction to the generators of top index
 of the image of a class is the image under `f` of its component at `x`, in `H(𝒩)`
 (`TauCeti.TwistingCocycle.coe_topComponentCohomology_homologyMap_twistedCochainComplexMap`).
 
+The component at `x` also survives the passage to a quotient complex. Let `T` be a set of
+generators which the twisted differential never enters from outside, so that the generators of
+`T` span the quotient complex `ℳ ⊗ ⟨T⟩` of the restriction of `m` to `T`
+(`TauCeti.TwistingCocycle.restrict`, `TauCeti.ContinuationCocycle.toRestrict`). If `x` lies in
+`T`, it is again a generator of top index of the restriction, and the projection onto the quotient
+complex followed by the component at `x` is the component at `x`
+(`TauCeti.TwistingCocycle.toRestrict_continuationHom_comp_topComponent`,
+`TauCeti.TwistingCocycle.topComponentCohomology_homologyMap_toRestrict`). For a Morse function and
+the generators at or above a level, the quotient complex models the superlevel set, a manifold
+with boundary containing the maximum, and this says that the component at the maximum of the
+whole manifold factors through the restriction to the superlevel set.
+
 For the twisted complex of a Morse function with a unique maximum `x_max` of index `n`, the
 evaluation is the projection onto the coefficient of `x_max`, which the reference uses to compute
 the shriek map of the inclusion of a point. The results here supply the algebraic input to its
@@ -87,6 +100,10 @@ and does not prove the identification of the restriction with the shriek map.
   `TauCeti.TwistingCocycle.coe_topComponentCohomology_homologyMap_twistedCochainComplexMap`: the
   restriction to the generators of top index and the component at one of them are natural in the
   coefficients.
+* `TauCeti.TwistingCocycle.toRestrict_continuationHom_comp_topComponent`,
+  `TauCeti.TwistingCocycle.topComponentCohomology_homologyMap_toRestrict`: the component at a
+  generator of top index factors through the projection onto the quotient complex of a set of
+  generators containing it.
 
 ## References
 
@@ -380,5 +397,45 @@ theorem coe_topComponentCohomology_homologyMap_twistedCochainComplexMap
   simp [DGRightModuleHom.cyclesMap_apply_coe]
 
 end Coefficients
+
+/-! ### Quotient complexes containing the generator -/
+
+section Restrict
+
+variable [DecidableEq P] (T : Set P) [DecidablePred (· ∈ T)]
+  (hT : ∀ x y, x ∉ T → y ∈ T → m.m x y = 0)
+
+/-- **The component at a generator of top index factors through a quotient complex containing
+it.** Let `T` be a set of generators which the twisted differential never enters from outside,
+and `x ∈ T` a generator of top index `q + 1`. Projecting the twisted complex `ℳ ⊗ ⟨P⟩` onto the
+quotient complex `ℳ ⊗ ⟨T⟩` of the restriction of `m` to `T`, then taking the component at `x`,
+is the component at `x`. -/
+@[reassoc (attr := simp)]
+theorem toRestrict_continuationHom_comp_topComponent (x : {x // ind x = q + 1}) (hx : x.val ∈ T) :
+    (ContinuationCocycle.toRestrict m h.map_one_eq_zero T hT).continuationHom hM ≫
+        (m.restrict T (m.mul_eq_zero_of_forall_eq_zero' hT)).topComponent dM hM
+          (fun y ↦ hq y) ⟨⟨x, hx⟩, x.property⟩ =
+      m.topComponent dM hM hq x := by
+  ext n g
+  apply (shiftedModuleComplexXEquiv hM (q + 1) n).injective
+  apply Subtype.ext
+  simp
+
+/-- **The component at a generator of top index factors through a quotient complex containing
+it**, in cohomology: the component at `x ∈ T` of the image of a class in the cohomology of the
+quotient complex `ℳ ⊗ ⟨T⟩` is the component at `x` of the class. -/
+@[simp]
+theorem topComponentCohomology_homologyMap_toRestrict (x : {x // ind x = q + 1}) (hx : x.val ∈ T)
+    {k : ℤ} (α : (m.twistedCochainComplex dM hM).homology k) :
+    (m.restrict T (m.mul_eq_zero_of_forall_eq_zero' hT)).topComponentCohomology dM hM
+        (fun y ↦ hq y) ⟨⟨x, hx⟩, x.property⟩ k
+        ((homologyMap ((ContinuationCocycle.toRestrict m h.map_one_eq_zero T hT).continuationHom
+          hM) k).hom α) =
+      m.topComponentCohomology dM hM hq x k α := by
+  rw [topComponentCohomology, topComponentCohomology,
+    ← toRestrict_continuationHom_comp_topComponent dM m hM hq T hT x hx, homologyMap_comp,
+    ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply]
+
+end Restrict
 
 end TauCeti.TwistingCocycle
