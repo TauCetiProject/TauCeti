@@ -41,6 +41,8 @@ sets see the values on their empty intersection.
 
 * `TopCat.KPresheaf.map_comp_compactCoverCechCohomologyδ_comp_map`: the connecting map is that of
   `0 ⟶ ker g ⟶ G ⟶ coim g ⟶ 0`, up to the isomorphisms induced by `coim g ⟶ H` and `F ⟶ ker g`.
+* `TopCat.KPresheaf.compactCoverCechCohomologyδ_naturality`: the connecting map is natural in
+  morphisms of stalkwise short exact sequences.
 * `TopCat.KPresheaf.mono_compactCoverCechCohomology_map_zero`: exactness at `H⁰(F)`, that is,
   `H⁰(F) ⟶ H⁰(G)` is a monomorphism (Pardon, Lemma A.4.20).
 * `TopCat.KPresheaf.compactCoverCechCohomology_exact₁`: exactness at `Hⁿ⁺¹(F)`, after the
@@ -179,6 +181,48 @@ theorem map_comp_compactCoverCechCohomologyδ_comp_map (n : ℕ) :
         (fun _ ↦ ShortComplex.ShortExact.map_of_exact
           { exact := ShortComplex.exact_cokernel (kernel.ι S.g) } _) n := by
   simp [compactCoverCechCohomologyδ]
+
+/-- **Naturality of the connecting map.** A morphism `φ : S ⟶ T` of stalkwise short exact
+sequences of K-presheaves satisfying the third K-sheaf axiom commutes with the connecting maps of
+`S` and `T`. -/
+@[reassoc]
+theorem compactCoverCechCohomologyδ_naturality
+    {T : ShortComplex (KPresheaf (ModuleCat.{u} R) X)}
+    (h₁' : ∀ K : Compacts X, Nonempty (IsColimit (T.X₁.coconeOfCompacts K)))
+    (h₂' : ∀ K : Compacts X, Nonempty (IsColimit (T.X₂.coconeOfCompacts K)))
+    (h₃' : ∀ K : Compacts X, Nonempty (IsColimit (T.X₃.coconeOfCompacts K)))
+    (hbot' : (T.map ((evaluation _ (ModuleCat.{u} R)).obj (op ⊥))).ShortExact)
+    (hstalk' : ∀ x : X, (T.map ((evaluation _ (ModuleCat.{u} R)).obj (op {x}))).ShortExact)
+    (φ : S ⟶ T) (n : ℕ) :
+    compactCoverCechCohomologyδ h₁ h₂ h₃ hbot hstalk n ≫
+        (compactCoverCechCohomology X (ModuleCat.{u} R) (n + 1)).map φ.τ₁ =
+      (compactCoverCechCohomology X (ModuleCat.{u} R) n).map φ.τ₃ ≫
+        compactCoverCechCohomologyδ h₁' h₂' h₃' hbot' hstalk' n := by
+  have := isIso_map_factorThruCoimage h₂ h₃ hbot hstalk n
+  have := isIso_map_kernelLift h₁' h₂' h₃' hbot' hstalk' (n + 1)
+  -- the morphism induced by `φ` on the sequences `0 ⟶ ker g ⟶ G ⟶ coim g ⟶ 0`
+  let ψ₁ := kernel.map S.g T.g φ.τ₂ φ.τ₃ φ.comm₂₃.symm
+  let ψ : kernelCoimage S ⟶ kernelCoimage T :=
+    { τ₁ := ψ₁
+      τ₂ := φ.τ₂
+      τ₃ := cokernel.map (kernel.ι S.g) (kernel.ι T.g) ψ₁ φ.τ₂ (by simp [ψ₁])
+      comm₁₂ := by simp [ψ₁]
+      comm₂₃ := by simp }
+  have hker : φ.τ₁ ≫ kernel.lift T.g T.f T.zero = kernel.lift S.g S.f S.zero ≫ ψ.τ₁ := by
+    rw [← cancel_mono (kernel.ι T.g)]
+    simp [ψ, ψ₁, φ.comm₁₂]
+  have hcoim : Abelian.factorThruCoimage S.g ≫ φ.τ₃ = ψ.τ₃ ≫ Abelian.factorThruCoimage T.g := by
+    rw [← cancel_epi (Abelian.coimage.π S.g)]
+    simp [ψ, φ.comm₂₃]
+  rw [← cancel_epi ((compactCoverCechCohomology X (ModuleCat.{u} R) n).map
+      (Abelian.factorThruCoimage S.g)), ← cancel_mono
+      ((compactCoverCechCohomology X (ModuleCat.{u} R) (n + 1)).map (kernel.lift T.g T.f T.zero)),
+    Category.assoc, Category.assoc, ← Functor.map_comp, hker, Functor.map_comp,
+    reassoc_of% map_comp_compactCoverCechCohomologyδ_comp_map, ← Functor.map_comp_assoc, hcoim,
+    Functor.map_comp_assoc, Category.assoc, Category.assoc,
+    map_comp_compactCoverCechCohomologyδ_comp_map]
+  exact cechCohomologyδ_naturality (S := kernelCoimage S) _ _ _
+    (fun _ ↦ (shortExact_kernelCoimage T).map_of_exact _) ψ n
 
 /-- The right map followed by the connecting map is zero. -/
 @[reassoc (attr := simp)]
