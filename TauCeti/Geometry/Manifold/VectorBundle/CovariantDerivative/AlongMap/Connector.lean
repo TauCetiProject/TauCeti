@@ -60,27 +60,16 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V]
 
-namespace TauCeti.Manifold
-
-/-- The coordinate reading of the tautological section `w ↦ w` of `V`, a section along the bundle
-projection, is differentiable: in the original total space it is the identity map. -/
-theorem mdifferentiableAt_sectionCoord_snd [ContMDiffVectorBundle 1 F V I]
-    (w : TotalSpace F V) :
-    MDifferentiableAt (I.prod 𝓘(ℝ, F)) 𝓘(ℝ, F)
-      (sectionCoord ℝ (F := F) (TotalSpace.proj : TotalSpace F V → M) (fun w ↦ w.snd) w.proj)
-      w :=
-  mdifferentiableAt_sectionCoord (V := V) TotalSpace.proj (fun w ↦ w.snd)
-    mdifferentiableAt_id (FiberBundle.mem_baseSet_trivializationAt F V w.proj)
-
-end TauCeti.Manifold
-
 namespace CovariantDerivative
 
 open TauCeti.Manifold
 
-variable [IsManifold I ∞ M] [FiniteDimensional ℝ F]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [ContMDiffVectorBundle ∞ F V I]
+variable [FiniteDimensional ℝ F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   (cov : CovariantDerivative I F V)
+
+section
+
+variable [IsManifold I 1 M] [ContMDiffVectorBundle 1 F V I]
 
 /-- **The connector is covariant differentiation of the tautological section.** Differentiating
 the tautological section `w ↦ w` of `V`, a section along the bundle projection `π : V → M`, gives
@@ -137,7 +126,10 @@ theorem alongMap_proj_snd_eq_connector (w : TotalSpace F V) :
     exact (trivializationAt F V x).symmL_continuousLinearMapAt (R := ℝ)
       (FiberBundle.mem_baseSet_trivializationAt F V x) b
 
-variable [FiniteDimensional ℝ E] [T2Space M] [ContMDiffCovariantDerivative cov ∞]
+end
+
+variable [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I] [FiniteDimensional ℝ E] [T2Space M]
+  [ContMDiffCovariantDerivative cov ∞]
 
 /-- **The connector of a smooth connection is smooth on smooth vector fields.** For a vector field
 `Y` on the total space of `V` smooth at `w₀`, the section `w ↦ K (Y w)` of `V` along the

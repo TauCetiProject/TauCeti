@@ -168,6 +168,7 @@ variable (hΩ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) ∞
 
 /-- The minimal coupling primitive at `w` over `x` is `ξ ↦ Ω_x(w, K ξ) / 2`, for the connector `K`
 of the connection. -/
+@[simp]
 theorem minimalCouplingPrimitive_apply (w : TotalSpace F V)
     (v : Fin 1 → TangentSpace (I.prod 𝓘(ℝ, F)) w) :
     (cov.minimalCouplingPrimitive Ω hΩ).val w v =
