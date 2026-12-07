@@ -1296,6 +1296,19 @@ theorem exists_norm_fderiv_sectionValue_gaugeTransform_sub_mulField_le_mul_exp (
   have hKDε : 0 ≤ max KD 0 * ε := mul_nonneg (le_max_right KD 0) hε
   linarith
 
+/-- A smooth vortex with `|α| → 1` at infinity and `|D α| ≤ B` has `|∇ |α|²| ≤ 2 B`, since
+`|α| ≤ 1`. -/
+theorem norm_fderiv_sq_norm_sectionValue_le {m : ℕ} {B : ℝ} (hy : ContDiff ℝ ∞ y)
+    (hysol : ∀ z, equation y z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+    (hB : ∀ z, ‖fderiv ℝ (sectionValue y) z‖ ≤ B) (z : ℂ) :
+    ‖fderiv ℝ (fun w ↦ ‖sectionValue y w‖ ^ 2) z‖ ≤ 2 * B := by
+  have h₁ := norm_sectionValue_le_one (hy.of_le (by simp)) hysol
+    (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) z
+  refine (norm_fderiv_norm_sq_le
+    (differentiableAt_sectionValue_of_differentiableAt (hy.differentiable (by simp) z))).trans ?_
+  nlinarith [norm_nonneg (sectionValue y z), norm_nonneg (fderiv ℝ (sectionValue y) z), hB z]
+
 /-- **Uniform pointwise bound on the derivative of the field difference.** For all degrees `m₁`
 and `m₂`, every rate `0 < c < 1 / 2` and every bound `B` there are constants `K` and `δ₀` with the
 following property. In the setting of
@@ -1306,7 +1319,8 @@ the whole fields, connections and sections together, satisfy
 
 at every point. The connection rows are bounded by
 `exists_norm_fderiv_connectionDifferenceCLM_gaugeTransform_mulField_le_mul_exp`, whose bound on
-`|∇ |α_{y_i}|²|` follows from `|D α_{y_i}| ≤ B` and `|α_{y_i}| ≤ 1`, and the section rows by
+`|∇ |α_{y_i}|²|` follows from `|D α_{y_i}| ≤ B` and `|α_{y_i}| ≤ 1`
+(`norm_fderiv_sq_norm_sectionValue_le`), and the section rows by
 `exists_norm_fderiv_sectionValue_gaugeTransform_sub_mulField_le_mul_exp`. With
 `exists_norm_gaugeTransform_sub_mulField_le_mul_exp`, the split vortex in the unitary gauge of its
 clusters is exponentially close in the separation to the product field in `C¹`. The constants
@@ -1335,19 +1349,9 @@ theorem exists_norm_fderiv_gaugeTransform_sub_mulField_le_mul_exp (m₁ m₂ : �
       hc₀ hc
   refine ⟨2 * KC + KS / 2, max δS δC, fun x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim
     hframe₁ hframe₂ hD₁ hD₂ hB₁ hB₂ hh hh₀ hα hu δ hδ₀δ hδ z ↦ ?_⟩
-  -- The bounds `|∇ |α_{y_i}|²| ≤ 2 B` of the connection estimate.
-  have hsq {y : ℂ → EuclideanSpace ℝ (Fin 4)} {m : ℕ} (hy : ContDiff ℝ ∞ y)
-      (hysol : ∀ z, equation y z = 0)
-      (hframe : Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
-      (hB : ∀ z, ‖fderiv ℝ (sectionValue y) z‖ ≤ B) (w : ℂ) :
-      ‖fderiv ℝ (fun w ↦ ‖sectionValue y w‖ ^ 2) w‖ ≤ 2 * B := by
-    have h₁ := norm_sectionValue_le_one (hy.of_le (by simp)) hysol
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) w
-    refine (norm_fderiv_norm_sq_le
-      (differentiableAt_sectionValue_of_differentiableAt (hy.differentiable (by simp) w))).trans ?_
-    nlinarith [norm_nonneg (sectionValue y w), norm_nonneg (fderiv ℝ (sectionValue y) w), hB w]
   have hC := hKC x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂
-    (hsq hy₁ hy₁sol hframe₁ hB₁) (hsq hy₂ hy₂sol hframe₂ hB₂) hh hh₀ hα hu δ
+    (norm_fderiv_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁)
+    (norm_fderiv_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂) hh hh₀ hα hu δ
     (le_of_max_le_right hδ₀δ) hδ z
   have hS := hKS x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂
     hB₁ hB₂ (hh.of_le (by norm_num)) hh₀ hα hu δ (le_of_max_le_left hδ₀δ) hδ z

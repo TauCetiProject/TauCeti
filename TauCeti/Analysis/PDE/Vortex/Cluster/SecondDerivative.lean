@@ -126,16 +126,6 @@ private theorem norm_iteratedFDeriv_sq_norm_sectionValue_le {y : ℂ → Euclide
   calc (2 : ℝ) ^ j ≤ 2 ^ 2 := pow_le_pow_right₀ one_le_two hj
     _ = 4 := by norm_num
 
-/-- In the setting of `norm_iteratedFDeriv_sectionValue_le`, `|∇ |α|²| ≤ 4 max B 1 ²`. -/
-private theorem norm_fderiv_sq_norm_sectionValue_le {y : ℂ → EuclideanSpace ℝ (Fin 4)} {m : ℕ}
-    {B : ℝ} (hy : ContDiff ℝ ∞ y) (hysol : ∀ z, equation y z = 0)
-    (hframe : Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
-    (hB₁ : ∀ z, ‖fderiv ℝ (sectionValue y) z‖ ≤ B)
-    (hB₂ : ∀ z, ‖iteratedFDeriv ℝ 2 (sectionValue y) z‖ ≤ B) (z : ℂ) :
-    ‖fderiv ℝ (fun w ↦ ‖sectionValue y w‖ ^ 2) z‖ ≤ 4 * (max B 1 * max B 1) := by
-  rw [← norm_iteratedFDeriv_one]
-  exact norm_iteratedFDeriv_sq_norm_sectionValue_le hy hysol hframe hB₁ hB₂ z (by norm_num)
-
 /-- Bounds `B` on the derivatives of order one and two of the section of a smooth vortex with
 `|α| → 1` at infinity give the bound `max 1 (4 max B 1 ²)` on the derivatives of order at most two
 of `1 - |α|²`. -/
@@ -314,12 +304,12 @@ theorem exists_norm_iteratedFDeriv_two_sectionValue_gaugeTransform_sub_mulField_
           K * Real.exp (-(c * δ)) := by
   set B' := max B 1
   obtain ⟨K, δ₀, -, hK⟩ :=
-    exists_forall_norm_iteratedFDeriv_norm_sub_one_le_mul_exp m₁ m₂ (4 * (B' * B')) hc₀ hc
+    exists_forall_norm_iteratedFDeriv_norm_sub_one_le_mul_exp m₁ m₂ (2 * B) hc₀ hc
   refine ⟨4 * (K * (4 * (B' * B'))), δ₀, fun x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol
     hxlim hframe₁ hframe₂ hD₁ hD₂ hB₁ hB₂ hB₁' hB₂' hh hh₀ hα hu δ hδ₀δ hδ z ↦ ?_⟩
   have hr := fun j hj ↦ (hK x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂
-    hD₁ hD₂ (norm_fderiv_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁ hB₁')
-    (norm_fderiv_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂ hB₂') hh hh₀ hα δ hδ₀δ hδ z j hj).2
+    hD₁ hD₂ (norm_fderiv_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁)
+    (norm_fderiv_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂) hh hh₀ hα δ hδ₀δ hδ z j hj).2
   -- The section difference is `(|h| - 1) α_{y₁} α_{y₂}`.
   set r : ℂ → ℝ := fun w ↦ ‖h w‖ - 1
   set P : ℂ → ℂ := fun w ↦ sectionValue y₁ w * sectionValue y₂ w
@@ -426,7 +416,7 @@ private theorem exists_norm_iteratedFDeriv_two_laplacian_log_norm_sq_le_mul_exp 
   set B' := max B 1
   set Bs := max 1 (4 * (B' * B'))
   obtain ⟨Kg, δ₀, -, hKg⟩ :=
-    exists_forall_norm_iteratedFDeriv_norm_sub_one_le_mul_exp m₁ m₂ (4 * (B' * B')) hc₀ hc
+    exists_forall_norm_iteratedFDeriv_norm_sub_one_le_mul_exp m₁ m₂ (2 * B) hc₀ hc
   have hov (i j : ℕ) :=
     exists_norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_mul_norm_iteratedFDeriv_le_mul_exp
       m₁ m₂ i j Bs hc₀.le hc
@@ -461,8 +451,8 @@ private theorem exists_norm_iteratedFDeriv_two_laplacian_log_norm_sq_le_mul_exp 
     z).trans (mul_le_mul_of_nonneg_right (le_max_left K₂ 0) hε)
   -- The pointwise Leibniz bound, with `|h|² - 1` and its derivatives at most `Kg ε`.
   have hg := hKg x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂
-    (norm_fderiv_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁ hB₁')
-    (norm_fderiv_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂ hB₂') hh hh₀ hα δ hδ₀δ hδ z
+    (norm_fderiv_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁)
+    (norm_fderiv_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂) hh hh₀ hα δ hδ₀δ hδ z
   have hKg₀ : 0 ≤ Kg * ε := (norm_nonneg _).trans (hg 0 (by norm_num)).1
   refine (norm_iteratedFDeriv_two_mul_mul_sub_sub_add_one_div_four_le (Cg := Kg * ε) (Cs := Bs)
     ((hh.norm_sq ℝ).of_le (by norm_num)) ((contDiff_two_sectionValue hy₁).norm_sq ℝ)
@@ -506,7 +496,7 @@ theorem exists_norm_iteratedFDeriv_three_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ
       ∀ δ, δ₀ ≤ δ → (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) → ∀ z,
         ‖iteratedFDeriv ℝ 3 (fun w ↦ Real.log (‖h w‖ ^ 2)) z‖ ≤ K * Real.exp (-(c * δ)) := by
   obtain ⟨K₂, δ₂, hK₂⟩ :=
-    exists_norm_iteratedFDeriv_two_log_norm_sq_le_mul_exp m₁ m₂ (4 * (max B 1 * max B 1)) hc₀ hc
+    exists_norm_iteratedFDeriv_two_log_norm_sq_le_mul_exp m₁ m₂ (2 * B) hc₀ hc
   obtain ⟨KL, δL, hKL⟩ :=
     exists_norm_iteratedFDeriv_two_laplacian_log_norm_sq_le_mul_exp m₁ m₂ B hc₀ hc
   refine ⟨8 * max K₂ 0 + 340 * max KL 0, max δ₂ δL, fun x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol
@@ -522,8 +512,8 @@ theorem exists_norm_iteratedFDeriv_three_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ
         norm_iteratedFDeriv_succ_le_of_norm_iteratedFDeriv_laplacian_le
           (fun y _ ↦ hw.contDiffAt.of_le (by norm_num)) one_pos
           (fun y _ ↦ (hK₂ x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁
-            hD₂ (norm_fderiv_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁ hB₁')
-            (norm_fderiv_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂ hB₂') hh₅ hh₀ hα δ
+            hD₂ (norm_fderiv_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁)
+            (norm_fderiv_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂) hh₅ hh₀ hα δ
             (le_of_max_le_left hδ₀δ) hδ y).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hε))
           (fun y _ ↦ (hKL x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁
             hD₂ hB₁ hB₂ hB₁' hB₂' hh₅ hh₀ hα δ (le_of_max_le_right hδ₀δ) hδ y).trans
