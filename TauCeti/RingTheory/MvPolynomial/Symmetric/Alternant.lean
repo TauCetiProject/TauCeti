@@ -67,6 +67,8 @@ sign appears: that is the dual Pieri rule.
   `(∏ i, X i) ^ c`.
 * `TauCeti.alternant_fin_val_eq_vandermonde`: for the exponents `0, 1, …, n - 1` the alternant
   is the Vandermonde product `∏_{i < j} (X_j - X_i)`.
+* `TauCeti.aeval_pow_alternant`: at the geometric progression `1, q, …, q ^ (n - 1)` the
+  alternant `a_α` is the Vandermonde product `∏_{i < j < n} (q ^ α_j - q ^ α_i)`.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
 * `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
@@ -278,6 +280,25 @@ theorem alternant_rev_fin_val_eq_vandermonde (n : ℕ) :
     exact ⟨(x.2.rev, x.1.rev), by simpa using hx, by simp⟩
   · intro x _
     rfl
+
+/-- **An alternant at a geometric progression.** Evaluating `a_α` at `1, q, …, q ^ (n - 1)`, in any
+`R`-algebra, gives the determinant `det ((q ^ α_j) ^ i)`, the transposed Vandermonde determinant of
+the powers `q ^ α_j`: `a_α(1, q, …, q ^ (n - 1)) = ∏_{i < j < n} (q ^ α_j - q ^ α_i)`. -/
+theorem aeval_pow_alternant {n : ℕ} {A : Type*} [CommRing A] [Algebra R A] (q : A)
+    (α : ℕ → ℕ) :
+    aeval (fun i : Fin n => q ^ (i : ℕ)) (alternant (Fin n) R fun j => α j) =
+      ∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n, (q ^ α j - q ^ α i) := by
+  rw [alternant_def, AlgHom.map_det, ← Matrix.det_transpose]
+  have hmat : Matrix.transpose ((aeval fun i : Fin n => q ^ (i : ℕ)).mapMatrix
+      (Matrix.of fun i j : Fin n => (X i : MvPolynomial (Fin n) R) ^ α j)) =
+        Matrix.vandermonde fun j : Fin n => q ^ α j := by
+    ext i j
+    simp [Matrix.vandermonde_apply, ← pow_mul, mul_comm]
+  rw [hmat, Matrix.det_vandermonde,
+    ← Fin.prod_univ_eq_prod_range (fun i => ∏ j ∈ Ico (i + 1) n, (q ^ α j - q ^ α i))]
+  refine prod_congr rfl fun i _ => ?_
+  rw [Ico_add_one_left_eq_Ioo, ← Fin.map_valEmbedding_Ioi, prod_map]
+  rfl
 
 /-- **The power-sum multiplication rule for alternants**: multiplying `a_α` by the power sum
 `p_r = ∑ᵢ X_i ^ r` gives the sum of the alternants obtained from `α` by raising a single exponent

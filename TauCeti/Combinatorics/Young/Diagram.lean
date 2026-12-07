@@ -209,6 +209,7 @@ theorem card_filter_cells (μ : YoungDiagram) (p : ℕ × ℕ → Prop) [Decidab
 their row index by `Prod.fst`, and the fibre of `i` is the row `YoungDiagram.row μ i`, which is
 `{i} ×ˢ Finset.range (μ.rowLen i)`.  The range of rows is any range containing all of them, as in
 `YoungDiagram.card_eq_sum_range_rowLen`; a row past the last one contributes an empty product. -/
+@[to_additive]
 theorem prod_cells_eq_prod_range {M : Type*} [CommMonoid M] (μ : YoungDiagram) {N : ℕ}
     (hN : μ.colLen 0 ≤ N) (f : ℕ × ℕ → M) :
     ∏ c ∈ μ.cells, f c = ∏ i ∈ Finset.range N, ∏ j ∈ Finset.range (μ.rowLen i), f (i, j) := by

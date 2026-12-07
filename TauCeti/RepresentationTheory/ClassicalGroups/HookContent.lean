@@ -75,16 +75,8 @@ variable {n i : ℕ} {μ : YoungDiagram}
 
 /-! ### The product of the contents -/
 
-/-- The cells of row `i` of `μ` have contents `n + j - i` running over the `μ.rowLen i` consecutive
-integers starting at `n - i`, so their product completes `(n - 1 - i)!` to `βᵢ !`. -/
-private theorem factorial_mul_prod_range_rowLen (μ : YoungDiagram) (h : i < n) :
-    (n - 1 - i)! * ∏ j ∈ range (μ.rowLen i), (n - i + j) = (μ.betaNumber n i)! := by
-  have hshift : n - i = (n - 1 - i) + 1 := by omega
-  rw [← Nat.ascFactorial_eq_prod_range, hshift, Nat.factorial_mul_ascFactorial,
-    YoungDiagram.betaNumber_def, Nat.add_comm]
-
-/-- The factorials left over by `TauCeti.factorial_mul_prod_range_rowLen` are `0!, 1!, …, (n-1)!`,
-whose product is the superfactorial. -/
+/-- The factorials `(n - 1 - i)!` left over by the content products of the rows are
+`0!, 1!, …, (n-1)!`, whose product is the superfactorial. -/
 private theorem prod_range_factorial_sub (n : ℕ) :
     ∏ i ∈ range n, (n - 1 - i)! = (n - 1).superFactorial := by
   rw [Finset.prod_range_reflect (fun i => i !) n]
@@ -98,14 +90,9 @@ its beta-numbers. -/
 private theorem prod_cells_mul_superFactorial (hμ : μ.colLen 0 ≤ n) :
     (∏ c ∈ μ.cells, (n + c.2 - c.1)) * (n - 1).superFactorial
       = ∏ i ∈ range n, (μ.betaNumber n i)! := by
-  rw [YoungDiagram.prod_cells_eq_prod_range μ hμ, ← prod_range_factorial_sub n,
-    ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i hi => ?_
-  have hi' : i < n := Finset.mem_range.mp hi
-  have hcontent : ∏ j ∈ range (μ.rowLen i), (n + j - i) = ∏ j ∈ range (μ.rowLen i), (n - i + j) :=
-    Finset.prod_congr rfl fun j _ => by omega
-  rw [hcontent, mul_comm]
-  exact factorial_mul_prod_range_rowLen μ hi'
+  have := YoungDiagram.prod_cells_apply_add_sub_mul_prod_range_eq_prod_range_betaNumber μ hμ id
+  simp only [id, prod_range_add_one_eq_factorial] at this
+  rwa [← prod_range_factorial_sub]
 
 /-! ### The numerator of the Weyl dimension formula -/
 
