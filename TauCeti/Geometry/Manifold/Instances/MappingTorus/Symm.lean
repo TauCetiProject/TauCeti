@@ -81,18 +81,9 @@ theorem proj_symmMap (z : SmoothMappingTorus φ) : proj φ.symm (symmMap φ z) =
     zero_sub]
 
 /-- The time reversal is continuous. -/
-theorem continuous_symmMap : Continuous (symmMap φ) := by
-  -- Continuity is tested on the quotient map of the cover, through which `symmMap φ` is the
-  -- reflection `(t, x) ↦ (1 - t, x)` followed by the quotient map of `Y_{φ⁻¹}`.
-  have hq : Topology.IsQuotientMap
-      (Quotient.mk (MulAction.orbitRel (Multiplicative ℤ) (Cover φ))) := isQuotientMap_quot_mk
-  have h : symmMap φ ∘ Quotient.mk _ = (symmMap φ ∘ uncurry (mk φ)) ∘ (ofProd φ).symm := by
-    funext w
-    obtain ⟨⟨t, x⟩, rfl⟩ := (ofProd φ).surjective w
-    rw [comp_apply, comp_apply, comp_apply, Equiv.symm_apply_apply, uncurry_apply_pair, mk_def]
-  rw [hq.continuous_iff, h, symmMap_comp_uncurry_mk]
-  exact ((continuous_uncurry_mk φ.symm).comp
-    ((continuous_const.sub continuous_fst).prodMk continuous_snd)).comp (continuous_ofProd_symm φ)
+theorem continuous_symmMap : Continuous (symmMap φ) :=
+  (continuous_lift_iff φ _).2 <| (continuous_uncurry_mk φ.symm).comp
+    ((continuous_const.sub continuous_fst).prodMk continuous_snd)
 
 /-- The time reversal is smooth. -/
 theorem contMDiff_symmMap [T2Space M] [LocallyCompactSpace M] [IsManifold I n M] :
