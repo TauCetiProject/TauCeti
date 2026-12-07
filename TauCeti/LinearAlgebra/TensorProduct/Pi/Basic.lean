@@ -170,7 +170,7 @@ theorem piRight_comp_lTensor_pi (S : Type*) [CommSemiring S] [Algebra R S] [Modu
 
 /-- For a finite family `f : ∀ i, N' →ₗ[R] M i`, `LinearMap.pi fun i ↦ (f i).lTensor N` is
 injective if and only if `(LinearMap.pi f).lTensor N` is injective. -/
-theorem injective_pi_lTensor_iff [Finite ι] (f : ∀ i, N' →ₗ[R] M i) :
+theorem pi_lTensor_injective_iff [Finite ι] (f : ∀ i, N' →ₗ[R] M i) :
     Function.Injective (LinearMap.pi fun i ↦ (f i).lTensor N) ↔
       Function.Injective ((LinearMap.pi f).lTensor N) := by
   classical

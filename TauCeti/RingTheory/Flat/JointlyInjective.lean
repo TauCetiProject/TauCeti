@@ -56,7 +56,7 @@ for any finite family of `R₀`-linear maps `f i : T →ₗ[R₀] S i`. -/
 theorem TauCeti.pi_lTensor_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
     (hf : Function.Injective (LinearMap.pi f)) :
     Function.Injective (LinearMap.pi fun i ↦ (f i).lTensor M) :=
-  (TensorProduct.injective_pi_lTensor_iff f).mpr
+  (TensorProduct.pi_lTensor_injective_iff f).mpr
     (Module.Flat.lTensor_preserves_injective_linearMap _ hf)
 
 end FlatLTensor
