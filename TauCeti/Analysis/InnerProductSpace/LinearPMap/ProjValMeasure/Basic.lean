@@ -557,9 +557,17 @@ all original-domain diagonal forms. -/
 theorem _root_.IsSelfAdjoint.spectralPVM_ae_le_iff (hA : IsSelfAdjoint A) (c : ℝ) :
     (∀ᶠ t in (A.spectralPVM hA).ae, c ≤ t) ↔
       ∀ x : A.domain, c * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, x⟫_ℂ := by
-  rw [← hA.spectralPVM_proj_Iio_eq_zero_iff c,
-    (A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _ measurableSet_Iio]
-  simp only [Set.mem_compl_iff, Set.mem_Iio, not_lt]
+  constructor
+  · intro h
+    apply (hA.spectralPVM_proj_Iio_eq_zero_iff c).1
+    apply ((A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _ measurableSet_Iio).2
+    filter_upwards [h] with t ht
+    exact not_lt.2 ht
+  · intro h
+    have hz := (hA.spectralPVM_proj_Iio_eq_zero_iff c).2 h
+    filter_upwards [((A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _
+      measurableSet_Iio).1 hz] with t ht
+    exact not_lt.1 ht
 
 /-- **Spectral support below `c` and the upper form bound.** The spectral measure of a
 self-adjoint partial linear map `A` vanishes on `(c, ∞)` exactly when `re ⟪A x, x⟫ ≤ c ‖x‖²` for
