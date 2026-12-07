@@ -10,16 +10,20 @@ public import Mathlib.Algebra.Order.Interval.Finset.Basic
 public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Set.Card
+public import Mathlib.Order.Lattice.Nat
 import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Data.Finset.Max
+import Mathlib.Tactic.Positivity
 
 /-!
 # Integer intervals: translation boundaries and absolute-value balls
 
 The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), and
 every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
-For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`).
+For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`). For `0 < d`, the
+indices `k : ℕ` of the terms `x - k d` of a descending progression that lie in a set bounded below
+have a greatest element whenever there is one (`Int.isGreatest_sSup_sub_mul_mem`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
@@ -97,6 +101,19 @@ theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
 `[0, n)` of canonical representatives. -/
 theorem mapsTo_emod_Ico {n : ℤ} (hn : 0 < n) (s : Set ℤ) : Set.MapsTo (· % n) s (Set.Ico 0 n) :=
   fun b _ => ⟨emod_nonneg b hn.ne', emod_lt_of_pos b hn⟩
+
+/-- For `0 < d` and a set `A` of integers bounded below, if some term `x - k d` with `k : ℕ` lies
+in `A`, then the supremum of these `k` is the greatest of them. -/
+theorem isGreatest_sSup_sub_mul_mem {A : Set ℤ} {d x : ℤ} (hd : 0 < d) (hbdd : BddBelow A)
+    (hne : {k : ℕ | x - k * d ∈ A}.Nonempty) :
+    IsGreatest {k : ℕ | x - k * d ∈ A} (sSup {k : ℕ | x - k * d ∈ A}) := by
+  obtain ⟨L, hL⟩ := hbdd
+  have hbdd' : BddAbove {k : ℕ | x - k * d ∈ A} := by
+    refine ⟨(x - L).toNat, fun k hk => ?_⟩
+    have h1 := hL hk
+    have h2 : (k : ℤ) ≤ k * d := le_mul_of_one_le_right (by positivity) hd
+    omega
+  exact ⟨Nat.sSup_mem hne hbdd', fun _ hk => le_csSup hbdd' hk⟩
 
 end Int
 
