@@ -62,11 +62,6 @@ variable {k : Type u} {G : Type v} [Field k] [Group G] {S : Subgroup G}
 
 private abbrev RightCosets (S : Subgroup G) := Quotient (QuotientGroup.rightRel S)
 
-/-- A character is a class function, so `Function.indTerm` applies to it. -/
-private theorem character_mem_classFunction {V : Type u} [AddCommGroup V] [Module k V]
-    (ρ : Representation k S V) : ρ.character ∈ ClassFunction k S :=
-  ClassFunction.mem_iff.mpr ρ.char_conj
-
 open scoped Classical in
 /-- The trace of the induced action, computed on the right-coset model. -/
 private theorem trace_ind_eq_sum_rightCosets [S.FiniteIndex] [Fintype (RightCosets S)]
@@ -158,7 +153,7 @@ theorem character_indFDRep_sum_quotient {k : Type u} {G : Type v} [Field k] [Gro
         LinearMap.trace k (Rep.ind S.subtype A') ((Rep.ind S.subtype A').ρ g) := by
     rw [hindCharacter, Representation.character]
   rw [hcharacter, Rep.trace_ind_eq_sum_terms A' g,
-    S.sum_rightCosets_indTerm_eq_indClassFun (Rep.character_mem_classFunction A'.ρ) g,
+    S.sum_rightCosets_indTerm_eq_indClassFun (ClassFunction.mem_iff.mpr A'.ρ.char_conj) g,
     Subgroup.indClassFun_apply]
   apply Finset.sum_congr rfl
   intro t _
