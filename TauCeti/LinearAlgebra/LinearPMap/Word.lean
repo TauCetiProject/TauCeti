@@ -121,7 +121,7 @@ def wordDomain (S : I → E →ₗ.[R] E) (w : List I) : Submodule R E where
     rintro c x ⟨u, hu⟩
     exact ⟨c • u, by simpa using applyWord_smul_add_smul hu (applyWord_zero S w) c 0⟩
 
-/-- A vector belongs to the word domain exactly when evaluation returns a value. -/
+/-- Explicit domain unfolding. Structural word membership is the simp normal form. -/
 theorem mem_wordDomain {S : I → E →ₗ.[R] E} {w : List I} {x : E} :
     x ∈ wordDomain S w ↔ ∃ y, applyWord S w x = some y := by
   rfl
@@ -141,6 +141,7 @@ theorem wordDomain_singleton (S : I → E →ₗ.[R] E) (i : I) :
   by_cases hx : x ∈ (S i).domain <;> simp [mem_wordDomain, applyWord_singleton, hx]
 
 /-- Domain membership for a nonempty word is suffix admission followed by head admission. -/
+@[simp]
 theorem mem_wordDomain_cons {S : I → E →ₗ.[R] E} {i : I} {w : List I} {x : E} :
     x ∈ wordDomain S (i :: w) ↔
       ∃ y, applyWord S w x = some y ∧ y ∈ (S i).domain := by
@@ -187,6 +188,7 @@ theorem wordDomain_replicate (S : I → E →ₗ.[R] E) (i : I) (n : ℕ) :
         simp [hstep, hx]
 
 /-- A concatenated word admits exactly the suffix vectors whose value admits the prefix. -/
+@[simp]
 theorem mem_wordDomain_append {S : I → E →ₗ.[R] E} {u v : List I} {x : E} :
     x ∈ wordDomain S (u ++ v) ↔
       ∃ y, applyWord S v x = some y ∧ y ∈ wordDomain S u := by
