@@ -27,7 +27,7 @@ Invertibility of a fractional ideal `I` can be checked locally: it suffices that
 maximal ideal `M` of `R`, the product `I * I⁻¹` contains an element of `R` outside `M`
 (`FractionalIdeal.isUnit_of_forall_isMaximal`).
 If the ideal `(a, b)` is invertible, then `1 = a u + b v` with `u` and `v` in its inverse
-(`FractionalIdeal.exists_mul_add_mul_eq_one_of_isUnit`).
+(`FractionalIdeal.exists_mul_add_mul_eq_one_of_isUnit_span_pair`).
 -/
 
 public section
@@ -89,7 +89,7 @@ theorem isUnit_of_forall_isMaximal {I : FractionalIdeal R⁰ K}
 
 /-- If the ideal `(a, b)` is invertible, then `1 = a u + b v` for some `u` and `v` in its
 inverse. -/
-theorem exists_mul_add_mul_eq_one_of_isUnit {a b : R}
+theorem exists_mul_add_mul_eq_one_of_isUnit_span_pair {a b : R}
     (h : IsUnit ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ K)) :
     ∃ u ∈ ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ K)⁻¹,
       ∃ v ∈ ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ K)⁻¹,

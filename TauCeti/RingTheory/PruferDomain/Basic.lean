@@ -147,7 +147,8 @@ private theorem valuationRing_localization_of_isUnit_span_pair
     (map_ne_zero_iff _ (IsFractionRing.injective R _)).2 ha
   have hfb : algebraMap R (FractionRing R) b ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective R _)).2 hb0
-  obtain ⟨u, hu, v, hv, huv⟩ := FractionalIdeal.exists_mul_add_mul_eq_one_of_isUnit (h a b hI)
+  obtain ⟨u, hu, v, hv, huv⟩ :=
+    FractionalIdeal.exists_mul_add_mul_eq_one_of_isUnit_span_pair (h a b hI)
   have hint {w : FractionRing R}
       (hw : w ∈ ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ (FractionRing R))⁻¹) {c : R}
       (hc : c ∈ Ideal.span {a, b}) : ∃ r : R, algebraMap R _ r = w * algebraMap R _ c :=
