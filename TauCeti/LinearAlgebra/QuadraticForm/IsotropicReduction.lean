@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.QuadraticForm.MaxIsotropic
+public import TauCeti.LinearAlgebra.QuadraticForm.MaxIsotropic.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Orthogonal.Quotient
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
