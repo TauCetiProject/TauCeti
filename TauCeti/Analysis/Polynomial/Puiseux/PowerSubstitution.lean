@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Polynomial.SimpleRoots.Covering
 public import TauCeti.Topology.Covering.PowerSubstitution
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Topology.Connected.TotallyDisconnected
+import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Limit
@@ -175,8 +176,6 @@ private theorem roots_eq_sum_nsmul_singleton_of_continuousOn {F : ℂ → ℂ[X]
   -- a monic polynomial over `ℂ` is the product of `X - w` over its roots
   have hsplit (P : ℂ[X]) (hP : P.Monic) : (P.roots.map fun w => X - C w).prod = P :=
     prod_multiset_X_sub_C_of_monic_of_roots_card_eq hP IsAlgClosed.card_roots_eq_natDegree
-  have hPmonic (ζ : ℂ) : (∏ i, (X - C (u i ζ)) ^ l i).Monic :=
-    monic_prod_of_monic _ _ fun i _ => (monic_X_sub_C _).pow _
   have hProots (ζ : ℂ) : (∏ i, (X - C (u i ζ)) ^ l i).roots = ∑ i, l i • {u i ζ} :=
     roots_prod_X_sub_C_pow _ _ l
   have hsum : ∑ i, l i = d := by
@@ -190,7 +189,7 @@ private theorem roots_eq_sum_nsmul_singleton_of_continuousOn {F : ℂ → ℂ[X]
     (fun i => (huc i).continuousAt (ball_mem_nhds 0 hR')) (by
       filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (ball_mem_nhds 0 hR')] with ζ hζ0 hζ
       rw [← hsplit _ (hmonic _ (hpow ζ hζ)), hroots ζ ⟨hζ, hζ0⟩, ← hProots,
-        hsplit _ (hPmonic ζ)])
+        hsplit _ (monic_prod_X_sub_C_pow _ _ l)])
   rw [← hProots]
   exact congrArg roots h0
 
