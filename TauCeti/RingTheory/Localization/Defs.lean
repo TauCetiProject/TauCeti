@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Defs
-public import Mathlib.RingTheory.Localization.Integer
 public import TauCeti.GroupTheory.MonoidLocalization.Basic
 import Mathlib.Algebra.Algebra.Tower
 
@@ -19,8 +18,6 @@ Complementing Mathlib's `IsLocalization.lift_injective_iff` and `IsLocalization.
 records that `IsLocalization.lift hg` is injective whenever `g` is injective
 (`IsLocalization.lift_injective_of_injective`), and that its image consists of the `v ∈ P`
 with `g m * v` in the image of `g` for some `m ∈ M` (`IsLocalization.mem_range_lift_iff`).
-An element `x` of an `S`-algebra with `x * β` in the image of `R` for some `β ∈ M` lies in the
-image of `S` (`IsLocalization.isInteger_of_mul_algebraMap_eq`).
 Likewise, an injective ring homomorphism of commutative rings that carries `M` into a submonoid
 of non-zero-divisors induces an injective map of localizations
 (`IsLocalization.map_injective_of_injective_of_le_nonZeroDivisors`), with no domain hypothesis;
@@ -84,21 +81,6 @@ theorem mem_range_lift_iff (hg : ∀ y : M, IsUnit (g y)) {v : P} :
     exact ⟨mk' S a m, (lift_mk'_spec _ _ _ _).2 ha⟩
 
 end Lift
-
-/-- Let `S` be a localization of `R` at `M` and `K` an `S`-algebra. If `x * β` is the image of
-some `γ ∈ R` in `K` for some `β ∈ M`, then `x` lies in the image of `S`: it is the image of
-`γ / β`. -/
-theorem isInteger_of_mul_algebraMap_eq {R : Type*} [CommSemiring R] (M : Submonoid R)
-    (S : Type*) [CommSemiring S] [Algebra R S] [IsLocalization M S] {K : Type*} [CommSemiring K]
-    [Algebra R K] [Algebra S K] [IsScalarTower R S K] {x : K} {β γ : R} (hβ : β ∈ M)
-    (h : x * algebraMap R K β = algebraMap R K γ) : IsInteger S x := by
-  refine ⟨mk' S γ ⟨β, hβ⟩, ?_⟩
-  have hu : IsUnit (algebraMap R K β) := by
-    rw [IsScalarTower.algebraMap_apply R S K]
-    exact (map_units S ⟨β, hβ⟩).map _
-  apply hu.mul_right_cancel
-  rw [h, IsScalarTower.algebraMap_apply R S K β, ← map_mul, mk'_spec,
-    ← IsScalarTower.algebraMap_apply]
 
 open scoped nonZeroDivisors
 

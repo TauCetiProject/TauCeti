@@ -24,7 +24,7 @@ domains.
 
 * Both statements rest on Mathlib's characterization `isDedekindDomain_iff_mul_inv_cancel` of
   Dedekind domains by invertibility of nonzero fractional ideals. The converse uses
-  `TauCeti.IsPruferDomain.isUnit_of_fg` and `FractionalIdeal.isNoetherian`.
+  `TauCeti.IsPruferDomain.isUnit_of_fg` and `FractionalIdeal.fg_of_isNoetherianRing`.
 -/
 
 public section
@@ -48,8 +48,6 @@ theorem isDedekindDomain_iff_isPruferDomain_and_isNoetherianRing :
   refine ⟨fun _ => ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ => ?_⟩
   refine (isDedekindDomain_iff_mul_inv_cancel (K := FractionRing R)).2 fun I hI => ?_
   rw [FractionalIdeal.mul_inv_cancel_iff_isUnit]
-  -- Over a Noetherian ring every fractional ideal is finitely generated.
-  have := FractionalIdeal.isNoetherian I
-  exact IsPruferDomain.isUnit_of_fg ((Submodule.fg_top _).1 (IsNoetherian.noetherian ⊤)) hI
+  exact IsPruferDomain.isUnit_of_fg (FractionalIdeal.fg_of_isNoetherianRing le_rfl I) hI
 
 end TauCeti

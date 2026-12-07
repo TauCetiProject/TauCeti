@@ -15,6 +15,7 @@ import TauCeti.GroupTheory.DoubleCoset.Fiber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.RingTheory.ClassGroup.Basic
+import TauCeti.RingTheory.FractionalIdeal.Inverse
 
 /-!
 # Ideal classes of points of the projective line
@@ -81,28 +82,24 @@ theorem exists_map_toGL_smul_eq_of_spanFinset_eq {v w : Fin 2 → K} (hv : v ≠
   -- the analogous matrix for `w` composed with its inverse is the matrix `M` below, whose entries
   -- lie in `I I⁻¹ = A`.
   set I := spanFinset A Finset.univ v
-  have hw : w ≠ 0 := by
-    rintro rfl
-    exact spanFinset_univ_ne_zero (A := A) hv (h.trans (spanFinset_eq_zero.2 fun _ _ ↦ rfl))
   have hvI : ∀ i, v i ∈ I := fun i ↦ mem_spanFinset_of_mem v (Finset.mem_univ i)
   have hwI : ∀ i, w i ∈ I := fun i ↦ h ▸ mem_spanFinset_of_mem w (Finset.mem_univ i)
-  obtain ⟨a, haI, ha⟩ := exists_mem_inv_mul_add_mul_eq_one (A := A)
-    ((mul_inv_cancel_iff_isUnit K).1 (mul_inv_cancel₀ (spanFinset_univ_ne_zero hv)))
-  obtain ⟨b, hbI, hb⟩ := exists_mem_inv_mul_add_mul_eq_one (A := A)
-    ((mul_inv_cancel_iff_isUnit K).1 (mul_inv_cancel₀ (spanFinset_univ_ne_zero hw)))
+  have hI : IsUnit I := (spanFinset_univ_ne_zero hv).isUnit
+  obtain ⟨a, haI, ha⟩ := exists_mem_inv_sum_mul_eq_one (A := A) hI
+  obtain ⟨b, hbI, hb⟩ := exists_mem_inv_sum_mul_eq_one (A := A) (v := w) (h ▸ hI)
   rw [← h] at hbI
+  rw [Fin.sum_univ_two] at ha hb
   -- Every entry below is a sum of products of an element of `I` and an element of `I⁻¹`.
-  have hII : I * I⁻¹ = 1 := mul_inv_cancel₀ (spanFinset_univ_ne_zero hv)
   have hprod {x y : K} (hx : x ∈ I) (hy : y ∈ I⁻¹) : x * y ∈ (1 : FractionalIdeal A⁰ K) :=
-    hII ▸ mul_mem_mul hx hy
+    mul_comm y x ▸ mul_mem_one_of_mem_inv hy hx
   have hadd {x y z u : K} (hx : x ∈ I) (hy : y ∈ I⁻¹) (hz : z ∈ I) (hu : u ∈ I⁻¹) :
       x * y + u * z ∈ (1 : FractionalIdeal A⁰ K) := by
     rw [← mem_coeToSubmodule]
-    exact Submodule.add_mem _ (hprod hx hy) (mul_comm z u ▸ hprod hz hu)
+    exact Submodule.add_mem _ (hprod hx hy) (mul_mem_one_of_mem_inv hu hz)
   have hsub {x y z u : K} (hx : x ∈ I) (hy : y ∈ I⁻¹) (hz : z ∈ I) (hu : u ∈ I⁻¹) :
       x * y - u * z ∈ (1 : FractionalIdeal A⁰ K) := by
     rw [← mem_coeToSubmodule]
-    exact Submodule.sub_mem _ (hprod hx hy) (mul_comm z u ▸ hprod hz hu)
+    exact Submodule.sub_mem _ (hprod hx hy) (mul_mem_one_of_mem_inv hu hz)
   let M : SL(2, K) := ⟨!![w 0 * a 0 + b 1 * v 1, w 0 * a 1 - b 1 * v 0;
       w 1 * a 0 - b 0 * v 1, w 1 * a 1 + b 0 * v 0], by
     rw [det_fin_two_of]

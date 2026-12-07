@@ -77,13 +77,15 @@ theorem mul_mem_one_of_mem_inv {I : FractionalIdeal R⁰ K} {x y : K} (hx : x �
 ideal `M` of `R`, the product `I * I⁻¹` contains the image of some `s ∉ M`. -/
 theorem isUnit_of_forall_isMaximal_exists_notMem_mem_mul_inv {I : FractionalIdeal R⁰ K}
     (h : ∀ M : Ideal R, M.IsMaximal → ∃ s ∉ M, algebraMap R K s ∈ I * I⁻¹) : IsUnit I := by
-  rw [← mul_inv_cancel_iff_isUnit K]
-  obtain ⟨J, hJ⟩ := le_one_iff_exists_coeIdeal.1 (mul_one_div_le_one (I := I))
-  rw [inv_eq, ← hJ, coeIdeal_eq_one, Ideal.one_eq_top]
+  have hle : I * I⁻¹ ≤ 1 := by
+    rw [inv_eq]
+    exact mul_one_div_le_one
+  obtain ⟨J, hJ⟩ := le_one_iff_exists_coeIdeal.1 hle
+  rw [← mul_inv_cancel_iff_isUnit K, ← hJ, coeIdeal_eq_one, Ideal.one_eq_top]
   by_contra hne
   obtain ⟨M, hM, hJM⟩ := Ideal.exists_le_maximal J hne
   obtain ⟨s, hs, hsJ⟩ := h M hM
-  rw [inv_eq, ← hJ, mem_coeIdeal] at hsJ
+  rw [← hJ, mem_coeIdeal] at hsJ
   obtain ⟨t, ht, hts⟩ := hsJ
   exact hs (hJM (IsFractionRing.injective R K hts ▸ ht))
 

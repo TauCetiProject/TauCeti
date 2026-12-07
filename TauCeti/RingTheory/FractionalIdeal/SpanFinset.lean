@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.RingTheory.DedekindDomain.Ideal.Basic
+public import Mathlib.RingTheory.FractionalIdeal.Inverse
+import Mathlib.LinearAlgebra.DFinsupp
 
 /-!
 # Fractional ideals spanned by the coordinates of a vector
@@ -14,8 +15,8 @@ public import Mathlib.RingTheory.DedekindDomain.Ideal.Basic
 Let `A` be a domain with fraction field `K`. A vector `v ∈ K^ι` spans the fractional ideal
 `spanFinset A univ v = ∑ᵢ A vᵢ`. Rescaling `v` by `t ∈ K` multiplies this ideal by the principal
 ideal `(t)`, a matrix with entries in `A` can only shrink it, and so an element of `GL(ι, A)` does
-not change it. When the ideal `𝔟` spanned by `v ∈ K²` is invertible, for instance when `A` is a
-Dedekind domain and `v ≠ 0`, there is a Bézout identity `1 = a₀ v₀ + a₁ v₁` with coefficients in
+not change it. When the ideal `𝔟` spanned by `v ∈ K^ι` is invertible, for instance when `A` is
+a Dedekind domain and `v ≠ 0`, there is a Bézout identity `1 = ∑ᵢ aᵢ vᵢ` with coefficients in
 `𝔟⁻¹`.
 
 ## Main results
@@ -24,8 +25,8 @@ Dedekind domain and `v ≠ 0`, there is a Bézout identity `1 = a₀ v₀ + a₁
   ideal they span.
 * `FractionalIdeal.spanFinset_univ_map_smul`: an element of `GL(ι, A)` does not change the
   fractional ideal spanned by the coordinates of a vector.
-* `FractionalIdeal.exists_mem_inv_mul_add_mul_eq_one`: the Bézout identity over an invertible
-  fractional ideal spanned by a vector of `K²`.
+* `FractionalIdeal.exists_mem_inv_sum_mul_eq_one`: the Bézout identity over an invertible
+  fractional ideal spanned by a vector of `K^ι`.
 -/
 
 public section
@@ -87,25 +88,21 @@ theorem spanFinset_univ_map_smul {ι : Type*} [Fintype ι] [DecidableEq ι] (g :
     _ ≤ _ := key _ _
 
 /-- **Bézout over a fractional ideal.** If the fractional ideal `𝔟` spanned by the coordinates of
-`v ∈ K²` is invertible, then `1 = a₀ v₀ + a₁ v₁` for some `a₀, a₁ ∈ 𝔟⁻¹`. -/
-theorem exists_mem_inv_mul_add_mul_eq_one [IsDomain A] {v : Fin 2 → K}
+`v ∈ K^ι` is invertible, then `1 = ∑ᵢ aᵢ vᵢ` for some `aᵢ ∈ 𝔟⁻¹`. -/
+theorem exists_mem_inv_sum_mul_eq_one [IsDomain A] {ι : Type*} [Fintype ι] {v : ι → K}
     (hv : IsUnit (spanFinset A Finset.univ v)) :
-    ∃ a : Fin 2 → K, (∀ i, a i ∈ (spanFinset A Finset.univ v)⁻¹) ∧
-      a 0 * v 0 + a 1 * v 1 = 1 := by
+    ∃ a : ι → K, (∀ i, a i ∈ (spanFinset A Finset.univ v)⁻¹) ∧ ∑ i, a i * v i = 1 := by
   have h1 : (1 : K) ∈ (spanFinset A Finset.univ v)⁻¹ * spanFinset A Finset.univ v := by
     rw [mul_comm, (mul_inv_cancel_iff_isUnit K).2 hv]
     exact one_mem_one _
-  have hspan : (spanFinset A Finset.univ v : Submodule A K) = .span A {v 0} ⊔ .span A {v 1} := by
-    rw [coeToSubmodule_spanFinset, ← Submodule.span_insert]
-    congr 1
-    ext
-    simp [Fin.exists_fin_two, eq_comm]
-  rw [← mem_coeToSubmodule, coeToSubmodule_mul, hspan, Submodule.mul_sup, Submodule.mem_sup] at h1
-  obtain ⟨_, h0, _, h1, hsum⟩ := h1
-  obtain ⟨a₀, ha₀, rfl⟩ := Submodule.mem_mul_span_singleton.1 h0
-  obtain ⟨a₁, ha₁, rfl⟩ := Submodule.mem_mul_span_singleton.1 h1
-  refine ⟨![a₀, a₁], fun i ↦ ?_, by simpa using hsum⟩
-  fin_cases i
-  exacts [ha₀, ha₁]
+  -- `𝔟⁻¹ 𝔟` is the sum of the submodules `𝔟⁻¹ vᵢ`, so `1` is a sum of elements `aᵢ vᵢ`.
+  rw [← mem_coeToSubmodule, coeToSubmodule_mul, coeToSubmodule_spanFinset, Finset.coe_univ,
+    Set.image_univ, Submodule.span_range_eq_iSup, Submodule.mul_iSup,
+    Submodule.mem_iSup_iff_exists_finsupp] at h1
+  obtain ⟨f, hf, hsum⟩ := h1
+  choose a ha hav using fun i ↦ Submodule.mem_mul_span_singleton.1 (hf i)
+  refine ⟨a, ha, ?_⟩
+  rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl] at hsum
+  simpa only [hav] using hsum
 
 end FractionalIdeal
