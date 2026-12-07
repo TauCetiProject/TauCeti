@@ -180,17 +180,13 @@ theorem mass_mkOfBound_le (t : TestForm I M k →ₗ[ℝ] ℝ) (C : ℝ≥0)
 on test forms bounded by `C` on the unit-comass tests. -/
 private theorem image_coe_mass_le_eq (C : ℝ≥0) :
     (fun T : Current I M k ↦ (T : TestForm I M k → ℝ)) '' {T | mass T ≤ C} =
-      {t : TestForm I M k → ℝ | (∀ s s' : TestForm I M k, t (s + s') = t s + t s') ∧
-        (∀ (a : ℝ) (s : TestForm I M k), t (a • s) = a * t s) ∧
-        ∀ s : TestForm I M k, (∀ x, ‖TestForm.formEquiv s x‖ ≤ 1) → |t s| ≤ C} := by
+      range ((↑) : (TestForm I M k →ₗ[ℝ] ℝ) → TestForm I M k → ℝ) ∩
+        {t | ∀ s : TestForm I M k, (∀ x, ‖TestForm.formEquiv s x‖ ≤ 1) → |t s| ≤ C} := by
   ext t
   constructor
   · rintro ⟨T, hT, rfl⟩
-    exact ⟨fun s s' ↦ map_add T s s', fun a s ↦ (map_smul T a s).trans (smul_eq_mul a (T s)),
-      mass_le_coe_iff.1 hT⟩
-  · rintro ⟨hadd, hsmul, hb⟩
-    let L : TestForm I M k →ₗ[ℝ] ℝ :=
-      { toFun := t, map_add' := hadd, map_smul' := hsmul }
+    exact ⟨⟨(T : TestForm I M k →ₗ[ℝ] ℝ), rfl⟩, mass_le_coe_iff.1 hT⟩
+  · rintro ⟨⟨L, rfl⟩, hb⟩
     exact ⟨mkOfBound L C hb, mass_mkOfBound_le L C hb, rfl⟩
 
 /-- **Weak compactness of mass-bounded currents.** The evaluation functions of the `k`-currents of
@@ -203,18 +199,13 @@ theorem isCompact_image_coe_mass_le (C : ℝ≥0) :
   choose b hb using TestForm.exists_bound_norm_formEquiv (I := I) (M := M) (k := k)
   -- The linear functions bounded by `C` on unit tests lie in a product of compact intervals.
   refine (isCompact_univ_pi fun s ↦ isCompact_Icc (a := -(C * b s : ℝ))
-    (b := C * b s)).of_isClosed_subset ?_ fun t ⟨hadd, hsmul, hbd⟩ s _ ↦ ?_
-  · simp only [ofPred_and, ofPred_forall]
-    refine ((isClosed_iInter fun s ↦ isClosed_iInter fun s' ↦
-      isClosed_eq (continuous_apply (s + s'))
-        ((continuous_apply s).add (continuous_apply s')))).inter
-      ((isClosed_iInter fun a ↦ isClosed_iInter fun s ↦ isClosed_eq (continuous_apply (a • s))
-        (continuous_const.mul (continuous_apply s))).inter
-      (isClosed_iInter fun s ↦ isClosed_iInter fun _ ↦
-        isClosed_le (continuous_apply s).abs continuous_const))
-  · let L : TestForm I M k →ₗ[ℝ] ℝ :=
-      { toFun := t, map_add' := hadd, map_smul' := hsmul }
-    exact abs_le.1 (TestForm.abs_apply_le_mul_of_forall_norm_formEquiv_le (t := L) hbd (hb s))
+    (b := C * b s)).of_isClosed_subset ((LinearMap.isClosed_range_coe _ _ _).inter ?_)
+    fun _ ⟨⟨L, hL⟩, hbd⟩ s _ ↦ ?_
+  · simp only [ofPred_forall]
+    exact isClosed_iInter fun s ↦ isClosed_iInter fun _ ↦
+      isClosed_le (continuous_apply s).abs continuous_const
+  · subst hL
+    exact abs_le.1 (TestForm.abs_apply_le_mul_of_forall_norm_formEquiv_le hbd (hb s))
 
 /-- **Weak limits of mass-bounded currents.** A family of `k`-currents of mass at most `C` along a
 nontrivial filter has a weak cluster point, for convergence on each test form, which is a current
