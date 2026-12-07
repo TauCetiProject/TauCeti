@@ -93,7 +93,8 @@ variable {L ι : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L]
 /-- The sign of a nonzero real number squares to `1`. -/
 private theorem sign_mul_sign_of_ne_zero {a : ℝ} (ha : a ≠ 0) :
     (SignType.sign a : ℝ) * SignType.sign a = 1 := by
-  rcases ha.lt_or_gt with h | h <;> simp [h]
+  rw [← SignType.coe_mul, SignType.mul_self_eq_one_iff.mpr (sign_ne_zero.mpr ha),
+    SignType.coe_one]
 
 /-- The rotation `sign(α_i(p)) J_i` of a plane `E_i` with `α_i(p) ≠ 0`. -/
 private noncomputable def chamberPlaneRotation (hD : IsRootPlaneDecomposition B t α E J) (p : t)
