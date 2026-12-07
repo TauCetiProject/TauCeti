@@ -101,8 +101,8 @@ theorem coe_fixingSubgroupEquivProd_apply (e : V ≃ₗ[k] H × W) (he : ∀ h :
     (p : (Module.End k W)ˣ × (W →ₗ[k] H)) :
     ((e.fixingSubgroupEquivProd he p).val : Module.End k V) =
       e.symm.conj (Module.End.blockTriangular (1 : Module.End k H) p.fst.val p.snd) := by
-  simp [fixingSubgroupEquivProd]
-  rfl
+  ext v
+  simp [fixingSubgroupEquivProd, LinearEquiv.conjAlgEquiv_apply, LinearEquiv.conj_apply]
 
 /-- The `W`-block of `(e.fixingSubgroupEquivProd he).symm u`. -/
 @[simp]

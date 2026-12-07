@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunc
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwist.Basic
 
 import Mathlib.NumberTheory.MulChar.Lemmas
+import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # Hyperplane-fixer averages in the Hall algebra of `GL_n(k)`
@@ -65,8 +66,13 @@ theorem expect_ofEnd_mul_inv_det_fixingSubgroup
   have : Finite (k →ₗ[k] LinearMap.ker φ) := Module.finite_of_finite k
   let : Fintype (Module.End k k)ˣ := Fintype.ofFinite _
   let : Fintype (k →ₗ[k] LinearMap.ker φ) := Fintype.ofFinite _
-  let e := φ.equivKerProd hφ
-  let param := e.fixingSubgroupEquivProd (φ.equivKerProd_apply_ker hφ)
+  obtain ⟨v₀, hv₀⟩ : ∃ v : V, φ v ≠ 0 := by
+    by_contra! h
+    exact hφ (LinearMap.ext h)
+  have hv : φ ((φ v₀)⁻¹ • v₀) = 1 := by simp [hv₀]
+  let e := (LinearMap.kerProdEquivOfApplyEqOne hv).symm
+  let param := e.fixingSubgroupEquivProd fun h ↦
+    (LinearMap.kerProdEquivOfApplyEqOne hv).symm_apply_eq.mpr (by simp)
   have hcls (g : (Module.End k k)ˣ) (x : k →ₗ[k] LinearMap.ker φ) :
       ofEnd ((param (g, x)).val : Module.End k V) =
         ofEnd (Module.End.blockTriangular (1 : Module.End k (LinearMap.ker φ))
