@@ -52,9 +52,11 @@ completions are (`TauCeti.EtaleDeformation.completionCongr`).
   `AlgEquiv.reduceMap` for the two markings.
 * `TauCeti.EtaleDeformation.reduceMap_map` and `TauCeti.EtaleDeformation.map_unique`: `map g` is
   the unique map of lifts reducing to `g`, and `TauCeti.EtaleDeformation.map_id` and
-  `TauCeti.EtaleDeformation.map_comp` make it functorial.
+  `TauCeti.EtaleDeformation.map_comp` make it functorial. Conversely `map` recovers every map of
+  lifts from its reduction (`TauCeti.EtaleDeformation.map_reduceMap`).
 * `TauCeti.EtaleDeformation.congr_unique`: `congr e` is the only isomorphism of lifts reducing to
-  `e`.
+  `e`; it recovers every isomorphism of lifts from its reduction
+  (`TauCeti.EtaleDeformation.congr_reduceEquiv`).
 
 ## References
 
@@ -156,6 +158,12 @@ theorem map_unique (g : D →ₐ[B ⧸ I] D') (f : L.carrier →ₐ[B] M.carrier
     (hf : L.marking.reduceMap M.marking f = g) : f = L.map M hI g := by
   rw [map, Equiv.eq_symm_apply, reduceMapEquiv_apply, hf]
 
+/-- Lifting the reduction of a map of lifts recovers the map. -/
+@[simp]
+theorem map_reduceMap (f : L.carrier →ₐ[B] M.carrier) :
+    L.map M hI (L.marking.reduceMap M.marking f) = f :=
+  (L.map_unique M hI _ f rfl).symm
+
 /-- The identity of `D` lifts to the identity of the lift. -/
 @[simp]
 theorem map_id : L.map L hI (AlgHom.id (B ⧸ I) D) = AlgHom.id B L.carrier :=
@@ -206,6 +214,12 @@ theorem congr_apply (e : D ≃ₐ[B ⧸ I] D') (x : L.carrier) : L.congr M hI e 
 theorem congr_unique (e : D ≃ₐ[B ⧸ I] D') (φ : L.carrier ≃ₐ[B] M.carrier)
     (hφ : L.marking.reduceMap M.marking φ = e) : φ = L.congr M hI e :=
   AlgEquiv.coe_toAlgHom_injective (L.map_unique M hI _ _ hφ)
+
+/-- Lifting the reduction of an isomorphism of lifts recovers the isomorphism. -/
+@[simp]
+theorem congr_reduceEquiv (φ : L.carrier ≃ₐ[B] M.carrier) :
+    L.congr M hI (L.marking.reduceEquiv M.marking φ) = φ :=
+  (L.congr_unique M hI _ φ (AlgEquiv.toAlgHom_reduceEquiv _ _ _).symm).symm
 
 /-- The identity of `D` lifts to the identity of the lift. -/
 @[simp]

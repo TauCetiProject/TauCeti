@@ -20,7 +20,8 @@ without changing the lift. The special fibre of such a lift is étale, and conve
 
 `AlgEquiv.reduceMap` sends maps of lifts to maps of the marked fibres. It preserves
 identities and composition (`AlgEquiv.reduceMap_id` and `AlgEquiv.reduceMap_comp`) and
-transports maps along changes of markings. This makes it possible to impose compatibility
+transports maps along changes of markings; `AlgEquiv.reduceEquiv` is its version for
+isomorphisms of lifts. This makes it possible to impose compatibility
 with prescribed fibre maps in a system of étale lifts. Maps from a lift to the reduction `C ⧸ I C`
 of a `B`-algebra `C` are the maps from the marked fibre to `(B ⧸ I) ⊗[B] C`
 (`TauCeti.EtaleDeformation.quotientHomEquiv`); on reductions of maps it is `AlgEquiv.reduceMap`.
@@ -146,6 +147,58 @@ theorem reduceMap_trans_right {D₂' : Type*} [Semiring D₂'] [Algebra A D₂']
     e₁.reduceMap (e₂.trans e) f = e.toAlgHom.comp (e₁.reduceMap e₂ f) := by
   ext x
   simp only [reduceMap_apply, AlgHom.comp_apply, coe_toAlgHom, trans_apply]
+
+section ReduceEquiv
+
+variable {E₃ D₃ : Type*} [Semiring E₃] [Algebra B E₃] [Semiring D₃] [Algebra A D₃]
+
+/-- Base change a `B`-algebra isomorphism `f` to `A` and transport it along the source and
+target markings `e₁` and `e₂`: the isomorphism whose underlying map is `e₁.reduceMap e₂ f`
+(`AlgEquiv.toAlgHom_reduceEquiv`). -/
+def reduceEquiv (e₁ : A ⊗[B] E₁ ≃ₐ[A] D₁) (e₂ : A ⊗[B] E₂ ≃ₐ[A] D₂) (f : E₁ ≃ₐ[B] E₂) :
+    D₁ ≃ₐ[A] D₂ :=
+  e₁.symm.trans ((Algebra.TensorProduct.congr AlgEquiv.refl f).trans e₂)
+
+/-- On an element `x`, use the inverse source marking, the base-changed isomorphism `f`,
+and then the target marking. -/
+@[simp]
+theorem reduceEquiv_apply (e₁ : A ⊗[B] E₁ ≃ₐ[A] D₁) (e₂ : A ⊗[B] E₂ ≃ₐ[A] D₂)
+    (f : E₁ ≃ₐ[B] E₂) (x : D₁) :
+    e₁.reduceEquiv e₂ f x = e₂ (Algebra.TensorProduct.lTensor (S := A) A f (e₁.symm x)) := by
+  simp [reduceEquiv, Algebra.TensorProduct.congr_apply]
+
+/-- The underlying map of `reduceEquiv` is `reduceMap`. -/
+@[simp]
+theorem toAlgHom_reduceEquiv (e₁ : A ⊗[B] E₁ ≃ₐ[A] D₁) (e₂ : A ⊗[B] E₂ ≃ₐ[A] D₂)
+    (f : E₁ ≃ₐ[B] E₂) : (e₁.reduceEquiv e₂ f : D₁ →ₐ[A] D₂) = e₁.reduceMap e₂ f := by
+  ext x
+  rw [coe_toAlgHom, reduceEquiv_apply, reduceMap_apply]
+
+/-- With the same marking on both sides, the identity isomorphism reduces to the identity. -/
+@[simp]
+theorem reduceEquiv_refl (e : A ⊗[B] E₁ ≃ₐ[A] D₁) :
+    e.reduceEquiv e AlgEquiv.refl = AlgEquiv.refl := by
+  ext x
+  simp
+
+/-- The inverse of a reduced isomorphism is the reduction of the inverse. -/
+@[simp]
+theorem reduceEquiv_symm (e₁ : A ⊗[B] E₁ ≃ₐ[A] D₁) (e₂ : A ⊗[B] E₂ ≃ₐ[A] D₂)
+    (f : E₁ ≃ₐ[B] E₂) : (e₁.reduceEquiv e₂ f).symm = e₂.reduceEquiv e₁ f.symm := by
+  ext x
+  simp [reduceEquiv]
+
+/-- Reduction commutes with composition of isomorphisms when the intermediate marking agrees. -/
+theorem reduceEquiv_trans (e₁ : A ⊗[B] E₁ ≃ₐ[A] D₁) (e₂ : A ⊗[B] E₂ ≃ₐ[A] D₂)
+    (e₃ : A ⊗[B] E₃ ≃ₐ[A] D₃) (f : E₁ ≃ₐ[B] E₂) (g : E₂ ≃ₐ[B] E₃) :
+    e₁.reduceEquiv e₃ (f.trans g) = (e₁.reduceEquiv e₂ f).trans (e₂.reduceEquiv e₃ g) := by
+  ext x
+  obtain ⟨t, rfl⟩ := e₁.surjective x
+  induction t using TensorProduct.inductionOn with
+  | tmul a y => simp
+  | add t t' ht ht' => simp only [map_add, ht, ht']
+
+end ReduceEquiv
 
 end AlgEquiv
 
