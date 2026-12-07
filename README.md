@@ -288,13 +288,13 @@ transitive axiom and declaration-ownership audits remain in staging CI. Use `--i
 explicitly: it rejects informational output as PR/staging builds do.
 
 Both fetches matter, and they come from different places. `lake exe cache get` is Mathlib's own
-cache and covers only Mathlib. Tau Ceti's oleans live in a separate public, anonymous cache that
-`scripts/lake-cache-get.sh` reads with no credentials; the helper runs `TauCetiTools` `@main`
-through `uvx`, so it needs [uv](https://docs.astral.sh/uv/). Without this fetch, `lake build`
-compiles the whole library from source, which takes hours. The three `LAKE_*` exports select this
-checkout's `.lake/cache` and tell Lake to restore cached outputs into `.lake/build`. A miss or
-exhausted retry is never fatal: the script discards `.lake/cache`, and `lake build` compiles
-whatever is missing from source.
+cache and covers Mathlib and its cached dependencies, not Tau Ceti. Tau Ceti's oleans live in a
+separate public, anonymous cache that `scripts/lake-cache-get.sh` reads with no credentials; the
+helper runs `TauCetiTools` `@main` through `uvx`, so it needs [uv](https://docs.astral.sh/uv/).
+Without this fetch, `lake build` compiles missing or stale Tau Ceti outputs from source, which can
+take hours on a clean checkout. The three `LAKE_*` exports select this checkout's `.lake/cache` and
+tell Lake to restore cached outputs into `.lake/build`. A miss or exhausted retry is never fatal:
+the script discards `.lake/cache`, and `lake build` compiles whatever is missing from source.
 
 The cache stores each revision's outputs under the toolchain that built them, and the script looks
 back through ancestors of your checkout to find the nearest published one. So expect a full rebuild
