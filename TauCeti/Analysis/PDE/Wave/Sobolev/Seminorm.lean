@@ -33,9 +33,7 @@ For `2 ≤ q < ∞` these are
 and for the pairs `(∞, r)`, `2 ≤ r < ∞`, where `γ = n / 2 - n / r`, they are the `top` versions,
 such as `TauCeti.exists_eLpNorm_top_eLpNorm_halfWavePropagator_le_eHomogeneousSobolevNorm`. At
 `q = 2` admissibility forces `n ≥ 4`, and the pairs `(2, r)` include the Keel–Tao endpoint
-`r = 2 (n - 1) / (n - 3)`; in dimension `4` this is the pair `(2, 6)` with `γ = 5 / 6`
-(`TauCeti.exists_eLpNorm_eLpNorm_halfWavePropagator_le_eHomogeneousSobolevNorm_of_finrank_eq_four`).
-At the energy pair `(∞, 2)` the regularity is `γ = 0`, and
+`r = 2 (n - 1) / (n - 3)`. At the energy pair `(∞, 2)` the regularity is `γ = 0`, and
 `|f|_{\dot H^0} = ‖f‖₂`. These are the estimates of Tao, Theorem 2.6, for finite `r`. No
 constant depends on `f` or `g`; the seminorms may be infinite, in which case the bounds are void.
 At `r = ∞` the Besov estimates of `TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz` remain the
@@ -280,29 +278,5 @@ theorem exists_eLpNorm_top_eLpNorm_le_eHomogeneousSobolevNorm_of_isWaveSolutionO
     exists_eLpNorm_top_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_eHomogeneousSobolevNorm
       (E := E) hr2 hr
   exact ⟨C, fun s _ h0 u u' u'' hu ↦ (hu.eLpNorm_eLpNorm_restrict_le h0).trans (hC _ _)⟩
-
-/-! ### The endpoint pair in dimension four -/
-
-/-- **The wave Strichartz estimate at the endpoint pair `(2, 6)` in dimension four.** For `n = 4`
-the pair `(q, r) = (2, 6)` lies on the boundary of the wave-admissible region,
-`2 / 2 + (4 - 1) / 6 = 3 / 2 = (4 - 1) / 2`, and `6 = 2 (n - 1) / (n - 3)` is the Keel–Tao endpoint
-exponent; its scaling-critical regularity is `γ = 4 / 2 - 4 / 6 - 1 / 2 = 5 / 6`. So there is `C`
-such that for every `f ∈ L²(E)`,
-
-`‖W₊(t) f‖_{L²_t L⁶_x} ≤ C |f|_{\dot H^{5/6}}`.
-
-This is the instance `n = 4`, `(q, r) = (2, 6)` of
-`TauCeti.exists_eLpNorm_eLpNorm_halfWavePropagator_le_eHomogeneousSobolevNorm`. -/
-theorem exists_eLpNorm_eLpNorm_halfWavePropagator_le_eHomogeneousSobolevNorm_of_finrank_eq_four
-    (hE : Module.finrank ℝ E = 4) :
-    ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
-      eLpNorm (fun t ↦ eLpNorm (halfWavePropagator ℂ t f) 6 volume) 2 volume ≤
-        C * Lp.eHomogeneousSobolevNorm f (5 / 6) := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ hE
-  have h6 : ((6 : ℝ≥0∞)⁻¹).toReal = 6⁻¹ := by simp
-  have h := exists_eLpNorm_eLpNorm_halfWavePropagator_le_eHomogeneousSobolevNorm (E := E)
-    (q := 2) (r := 6) le_rfl (by rw [hE, h6]; norm_num) (by simp)
-  rwa [hE, h6, show ((4 : ℕ) : ℝ) / 2 - (4 : ℕ) * 6⁻¹ - ((2 : ℝ≥0) : ℝ)⁻¹ = 5 / 6 by norm_num,
-    ENNReal.coe_ofNat] at h
 
 end TauCeti
