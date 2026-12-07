@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.PlaneModelComparison
+public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Plane.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.ScaledJCompactified
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.CompactifiedFunctionFieldDegree
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Compactified
+import TauCeti.FieldTheory.IntermediateField.FieldRange
 import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.GeneratedFieldDegree
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma0Degree
 
@@ -44,10 +45,9 @@ local notation "resH" => Subgroup.compactifiedQuotientUpperHalfPlaneComap Γ₀
 /-- The full meromorphic function field of X₀(n) restricts to ℂ(j(τ), j(nτ)). -/
 theorem fieldRange_compactifiedQuotientUpperHalfPlaneComap_Gamma0 :
     (resH).fieldRange = adjoin ℂ {J, JN} := by
-  have hJ : ∀ τ : ℍ, J τ = (j τ : ℂ) := by simp
-  let T := upperHalfPlaneModularFunctionField (Gamma0 n) J hJ
+  let T := upperHalfPlaneModularFunctionField (Gamma0 n)
   have hmem : JN ∈ T := by
-    apply (mem_upperHalfPlaneModularFunctionField_iff _ _ _ _).mpr
+    apply (mem_upperHalfPlaneModularFunctionField_iff _ _).mpr
     refine ⟨scaledJMeromorphicFunction n, MeromorphicFunction.ext fun τ ↦ ?_⟩
     simp
   have hdegree : Module.finrank ℂ⟮J⟯ T ≤ (FixedDetMatrices.primitiveReps (n : ℤ)).card := by
@@ -57,11 +57,11 @@ theorem fieldRange_compactifiedQuotientUpperHalfPlaneComap_Gamma0 :
   calc
     (resH).fieldRange = T.restrictScalars ℂ := by
       ext f
-      exact (mem_upperHalfPlaneModularFunctionField_iff (Gamma0 n) J hJ f).symm
+      exact (mem_upperHalfPlaneModularFunctionField_iff (Gamma0 n) f).symm
     _ = _ := restrictScalars_eq_adjoin_jPair_of_finrank_le n T hmem hdegree
 
-/-- The actual generic stalk of the plane equation equals the meromorphic function field of
-the compactified Gamma-zero quotient as a complex algebra. -/
+/-- The function field of the plane curve is isomorphic over ℂ to the meromorphic function field
+of X₀(n), with coordinates given by the two modular invariants. -/
 def modularPolynomialPlaneCompactifiedEquiv :
     (modularPolynomialPlane n).functionField ≃ₐ[ℂ] MeromorphicFunction (Γ₀).CompactifiedQuotient :=
   (modularPolynomialPlaneFunctionFieldEquiv n).trans
@@ -73,45 +73,39 @@ private theorem comap_modularPolynomialPlaneCompactifiedEquiv
     (F : (modularPolynomialPlane n).functionField) :
     resH (modularPolynomialPlaneCompactifiedEquiv n F) =
       (modularPolynomialPlaneFunctionFieldEquiv n F : MeromorphicFunction ℍ) := by
-  unfold modularPolynomialPlaneCompactifiedEquiv
-  simp only [AlgEquiv.trans_apply]
-  change ((resH).equivFieldRange ((resH).equivFieldRange.symm _) : MeromorphicFunction ℍ) = _
-  rw [AlgEquiv.apply_symm_apply]
-  rfl
+  simp only [modularPolynomialPlaneCompactifiedEquiv, AlgEquiv.trans_apply,
+    AlgHom.apply_equivFieldRange_symm_apply, IntermediateField.equivOfEq_apply]
+
+open scoped algebraMap
 
 /-- In upper-half-plane coordinates the germ of any polynomial is evaluated at the j-pair. -/
+@[simp]
 theorem comap_modularPolynomialPlaneCompactifiedEquiv_mk (p : ℂ[X][Y]) :
     resH (modularPolynomialPlaneCompactifiedEquiv n
-      (@algebraMap (ModularPolynomialCoordinateRing n) (modularPolynomialPlane n).functionField
-        _ _ (modularPolynomialCoordinateRingAlgebra n)
-        (Ideal.Quotient.mk (modularPolynomialPlaneIdeal n) p))) = aevalAeval J JN p :=
+      (Ideal.Quotient.mk (modularPolynomialPlaneIdeal n) p)) = aevalAeval J JN p :=
   (comap_modularPolynomialPlaneCompactifiedEquiv n _).trans
-    (modularPolynomialPlaneFunctionFieldEquiv_coordinates n p)
+    (modularPolynomialPlaneFunctionFieldEquiv_algebraMap_mk n p)
 
 /-- The first coordinate is the pullback of the modular invariant from the level-one curve. -/
+@[simp]
 theorem modularPolynomialPlaneCompactifiedEquiv_X :
     modularPolynomialPlaneCompactifiedEquiv n
-      (@algebraMap (ModularPolynomialCoordinateRing n) (modularPolynomialPlane n).functionField
-        _ _ (modularPolynomialCoordinateRingAlgebra n)
-        (Ideal.Quotient.mk (modularPolynomialPlaneIdeal n) (C X))) =
+      (Ideal.Quotient.mk (modularPolynomialPlaneIdeal n) (C X)) =
       Subgroup.compactifiedQuotientComap (Gamma0 n).map_sl2zToPSL2R_le_range_psl2zToPSL2R
         jMeromorphicFunction := by
-  apply (resH).injective
-  change resH _ = resH _
+  apply (show Function.Injective resH from (resH).injective)
   rw [comap_modularPolynomialPlaneCompactifiedEquiv_mk n (C X), aevalAeval_X]
   apply MeromorphicFunction.ext
   intro τ
   simp
 
 /-- The second coordinate is the modular function extending `τ ↦ j(nτ)` to X₀(n). -/
+@[simp]
 theorem modularPolynomialPlaneCompactifiedEquiv_Y :
     modularPolynomialPlaneCompactifiedEquiv n
-      (@algebraMap (ModularPolynomialCoordinateRing n) (modularPolynomialPlane n).functionField
-        _ _ (modularPolynomialCoordinateRingAlgebra n)
-        (Ideal.Quotient.mk (modularPolynomialPlaneIdeal n) Y)) =
+      (Ideal.Quotient.mk (modularPolynomialPlaneIdeal n) Y) =
       scaledJMeromorphicFunction n := by
-  apply (resH).injective
-  change resH _ = resH _
+  apply (show Function.Injective resH from (resH).injective)
   rw [comap_modularPolynomialPlaneCompactifiedEquiv_mk n Y, aevalAeval_Y]
   apply MeromorphicFunction.ext
   intro τ

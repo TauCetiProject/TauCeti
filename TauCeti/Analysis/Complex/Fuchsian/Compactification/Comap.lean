@@ -71,27 +71,56 @@ namespace Subgroup
 
 variable {Δ Γ Θ : Subgroup PSL(2, ℝ)}
 
+/-- The orbit of a point under a countable subgroup misses a point of the upper half-plane. -/
+theorem exists_notMem_orbit (Γ : Subgroup PSL(2, ℝ)) [Countable Γ] (w : ℍ) :
+    ∃ z : ℍ, z ∉ orbit Γ w := by
+  by_contra! hall
+  have hcount : (Set.univ : Set ℍ).Countable :=
+    (Set.countable_range fun g : Γ ↦ g • w).mono fun z _ ↦ hall z
+  -- the horizontal line `t ↦ t + I` embeds the uncountable `ℝ` into the upper half-plane
+  have hinj : Function.Injective fun t : ℝ ↦ (⟨t + Complex.I, by simp⟩ : ℍ) := fun s t hst ↦ by
+    simpa using congrArg (fun z : ℍ ↦ (z : ℂ).re) hst
+  have : Countable ℍ := Set.countable_univ_iff.mp hcount
+  exact not_countable (α := ℝ) hinj.countable
+
 /-- **The map of compactified quotients is not constant.** For an inclusion `Δ ≤ Γ` with `Γ`
 discrete, the orbit of `I` under the countable group `Γ` is countable, so it misses a point of the
 uncountable upper half-plane, and the orbits of these two points have different images. -/
 theorem exists_compactifiedQuotientMap_ne [DiscreteTopology Γ] (h : Δ ≤ Γ) :
     ∃ x₁ x₂ : Δ.CompactifiedQuotient,
       compactifiedQuotientMap h x₁ ≠ compactifiedQuotientMap h x₂ := by
-  obtain ⟨z, hz⟩ : ∃ z : ℍ, z ∉ orbit Γ UpperHalfPlane.I := by
-    by_contra! hall
-    have hcount : (Set.univ : Set ℍ).Countable :=
-      (Set.countable_range fun g : Γ ↦ g • UpperHalfPlane.I).mono fun z _ ↦ hall z
-    -- the horizontal line `t ↦ t + I` embeds the uncountable `ℝ` into the upper half-plane
-    have hinj : Function.Injective fun t : ℝ ↦ (⟨t + Complex.I, by simp⟩ : ℍ) := fun s t hst ↦ by
-      simpa using congrArg (fun z : ℍ ↦ (z : ℂ).re) hst
-    have : Countable ℍ := Set.countable_univ_iff.mp hcount
-    exact not_countable (α := ℝ) hinj.countable
+  obtain ⟨z, hz⟩ := exists_notMem_orbit Γ UpperHalfPlane.I
   refine ⟨.ofQuotient (Quotient.mk _ UpperHalfPlane.I), .ofQuotient (Quotient.mk _ z),
     fun he ↦ hz ?_⟩
   rw [compactifiedQuotientMap_ofQuotient, compactifiedQuotientMap_ofQuotient] at he
   have he' := CompactifiedQuotient.ofQuotient_injective he
   rw [TauCeti.Setoid.map_of_le_mk, TauCeti.Setoid.map_of_le_mk] at he'
   exact orbitRel_apply.mp (Quotient.exact he'.symm)
+
+open CompactifiedQuotient in
+/-- The orbit projection from the upper half-plane to the compactified quotient is nonconstant. -/
+theorem exists_ne_orbit_projection (Γ : Subgroup PSL(2, ℝ)) [Countable Γ] :
+    ∃ x y : ℍ, ofQuotient (Γ := Γ) (Quotient.mk _ x) ≠ ofQuotient (Quotient.mk _ y) := by
+  obtain ⟨z, hz⟩ := exists_notMem_orbit Γ UpperHalfPlane.I
+  exact ⟨z, UpperHalfPlane.I, fun h ↦ hz <|
+    orbitRel_apply.mp (Quotient.exact (ofQuotient_injective h))⟩
+
+open CompactifiedQuotient in
+/-- Pullback of meromorphic functions along the orbit projection from the upper half-plane
+to its compactified quotient. -/
+def compactifiedQuotientUpperHalfPlaneComap (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ] :
+    MeromorphicFunction Γ.CompactifiedQuotient →ₐ[ℂ] MeromorphicFunction ℍ :=
+  MeromorphicFunction.comap (ofQuotient ∘ Quotient.mk _)
+    (mdifferentiable_ofQuotient.comp (mdifferentiable_quotientMk Γ))
+    (exists_ne_orbit_projection Γ)
+
+open CompactifiedQuotient in
+/-- The pullback evaluates at the compactified image of the upper-half-plane point. -/
+@[simp]
+theorem compactifiedQuotientUpperHalfPlaneComap_apply (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ]
+    (F : MeromorphicFunction Γ.CompactifiedQuotient) (τ : ℍ) :
+    compactifiedQuotientUpperHalfPlaneComap Γ F τ = F (ofQuotient (Quotient.mk _ τ)) :=
+  MeromorphicFunction.comap_apply ..
 
 /-- **Meromorphic functions are determined on the coarse quotient.** Two meromorphic functions on
 the compactified quotient that agree at the orbit of every point of the upper half-plane are equal,

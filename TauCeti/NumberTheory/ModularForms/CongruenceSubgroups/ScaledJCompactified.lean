@@ -56,7 +56,7 @@ private theorem scaledGamma_le : scaledGamma n ≤ psl2zToPSL2R.range := by
   obtain ⟨c, hc⟩ := mem_Gamma0_iff_dvd.mp hγ
   rw [← range_sl2zToPSL2R_eq_range_psl2zToPSL2R]
   refine ⟨conjScale n γ c hc, ?_⟩
-  change sl2zToPSL2R _ = projectiveScale n * sl2zToPSL2R γ * (projectiveScale n)⁻¹
+  rw [ConjAct.smul_def, ConjAct.ofConjAct_toConjAct]
   rw [eq_mul_inv_iff_mul_eq]
   apply eq_of_smul_eq_smul (α := ℍ)
   intro τ

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Degree
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.FiniteHolomorphicMap
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
 public import TauCeti.LinearAlgebra.Matrix.PrimitiveRepsCard
-import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Cofinite
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
@@ -48,10 +47,6 @@ theorem relIndex_map_Gamma0_eq_card_primitiveReps (n : ℕ) [NeZero n] :
   rw [Subgroup.relIndex_map_sl2zToPSL2R,
     le_antisymm (withCenter_le_Gamma0 le_rfl) (Gamma0 n).le_withCenter,
     Gamma0_index_eq_card_primitiveReps]
-
-local instance (n : ℕ) [NeZero n] :
-    CompactSpace ((Gamma0 n).map sl2zToPSL2R).CompactifiedQuotient :=
-  (Subgroup.isCofinite_map_sl2zToPSL2R (Gamma0 n)).compactSpace_compactifiedQuotient
 
 /-- On X₀(N) the degree of the map to the j-line is the number of primitive
 determinant-N representatives. The central sign is already in Γ₀(N). -/
