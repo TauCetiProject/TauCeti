@@ -227,6 +227,33 @@ theorem wordSpan_zero_eq_span_one {Γ : Type*} [AddMonoid Γ] [PartialOrder Γ]
   · exact (Submodule.span_singleton_le_iff_mem _ _).mpr
       (SetLike.one_mem_graded (wordSpan R e deg))
 
+/-- If generators of degree zero vanish in a natural-number grading, the degree-one word span is
+spanned by the generators of degree one. -/
+theorem wordSpan_one_eq_span (e : S → A) (deg : S → ℕ) (hzero : ∀ s, deg s = 0 → e s = 0) :
+    wordSpan R e deg 1 = Submodule.span R (e '' {s | deg s = 1}) := by
+  apply le_antisymm
+  · rw [wordSpan_le_iff]
+    intro l hl
+    cases l with
+    | nil => simp only [List.map_nil, List.sum_nil, zero_ne_one] at hl
+    | cons s l =>
+      rw [List.map_cons, List.sum_cons] at hl
+      rw [List.map_cons, List.prod_cons]
+      by_cases hs : deg s = 0
+      · rw [hzero s hs, zero_mul]
+        exact Submodule.zero_mem _
+      -- The remaining letters have total degree zero, so their product is a scalar.
+      have ht : (l.map e).prod ∈ R ∙ (1 : A) := by
+        rw [← wordSpan_zero_eq_span_one R e deg hzero]
+        exact prod_mem_wordSpan_of_eq (by omega)
+      obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp ht
+      have hs1 : deg s = 1 := by omega
+      rw [← hr, mul_smul_comm, mul_one]
+      exact Submodule.smul_mem _ r (Submodule.subset_span ⟨s, hs1, rfl⟩)
+  · rw [Submodule.span_le]
+    rintro _ ⟨s, hs, rfl⟩
+    exact hs ▸ mem_wordSpan_self e deg s
+
 end OrderedDegree
 
 section Multidegree
