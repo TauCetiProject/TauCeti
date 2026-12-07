@@ -80,24 +80,22 @@ variable (I : X.IdealSheafData)
 vectors with coordinates in `I` to Witt vectors with coordinates in `I`. -/
 noncomputable def truncatedWittIdealSheafIterateVerschiebung (n k : ℕ) :
     I.truncatedWittIdealSheaf p n ⟶ I.truncatedWittIdealSheaf p (n + k) :=
-  (KernelFork.IsLimit.lift' (I.isLimitTruncatedWittIdealSheafKernelFork p (n + k))
-    (I.truncatedWittIdealSheafι p n ≫ X.truncatedWittVectorSheafIterateVerschiebung p n k) <|
-    (I.comp_truncatedWittVectorSheafRestrict_eq_zero_iff p (n + k) _).2 fun U _ ⟨x, hx⟩ ↦ by
-      subst hx
+  I.truncatedWittIdealSheafLift p (n + k)
+    (I.truncatedWittIdealSheafι p n ≫ X.truncatedWittVectorSheafIterateVerschiebung p n k)
+    fun U x ↦
       -- the Verschiebung of sheaves does not unfold, so its value on sections is rewritten by its
       -- `_hom_app_apply` lemma before the ring-level statement applies
-      refine (I.mem_range_truncatedWittIdealSheafι_app_iff p (n + k) U _).2 <|
-        (congrArg (· ∈ TruncatedWittVector.ideal p (n + k) (RingHom.ker (I.subschemeι.app U).hom))
-          (X.truncatedWittVectorSheafIterateVerschiebung_hom_app_apply p n k U
-            ((I.truncatedWittIdealSheafι p n).hom.app (op U) x))).mpr ?_
-      exact (TruncatedWittVector.iterateVerschiebung_mem_ideal_iff k).2 <|
-        (I.mem_range_truncatedWittIdealSheafι_app_iff p n U _).1 ⟨x, rfl⟩).val
+      (congrArg (· ∈ TruncatedWittVector.ideal p (n + k) (RingHom.ker (I.subschemeι.app U).hom))
+        (X.truncatedWittVectorSheafIterateVerschiebung_hom_app_apply p n k U
+          ((I.truncatedWittIdealSheafι p n).hom.app (op U) x))).mpr <|
+      (TruncatedWittVector.iterateVerschiebung_mem_ideal_iff k).2 <|
+        (I.mem_range_truncatedWittIdealSheafι_app_iff p n U _).1 ⟨x, rfl⟩
 
 @[reassoc (attr := simp)]
 theorem truncatedWittIdealSheafIterateVerschiebung_truncatedWittIdealSheafι (n k : ℕ) :
     I.truncatedWittIdealSheafIterateVerschiebung p n k ≫ I.truncatedWittIdealSheafι p (n + k) =
       I.truncatedWittIdealSheafι p n ≫ X.truncatedWittVectorSheafIterateVerschiebung p n k :=
-  (KernelFork.IsLimit.lift' _ _ _).property
+  truncatedWittIdealSheafLift_truncatedWittIdealSheafι ..
 
 /-- Over every open, `V^k : WₙI → W_{n+k}I` is the iterated Verschiebung of the underlying Witt
 vectors. -/
@@ -115,24 +113,21 @@ theorem truncatedWittIdealSheafι_app_truncatedWittIdealSheafIterateVerschiebung
 with coordinates in `I` to Witt vectors with coordinates in `I`. -/
 noncomputable def wittIdealSheafIterateVerschiebung (k : ℕ) :
     I.wittIdealSheaf p ⟶ I.wittIdealSheaf p :=
-  (KernelFork.IsLimit.lift' (I.isLimitWittIdealSheafKernelFork p)
-    (I.wittIdealSheafι p ≫ X.wittVectorSheafIterateVerschiebung p k) <|
-    (I.comp_wittVectorSheafRestrict_eq_zero_iff p _).2 fun U _ ⟨x, hx⟩ ↦ by
-      subst hx
+  I.wittIdealSheafLift p (I.wittIdealSheafι p ≫ X.wittVectorSheafIterateVerschiebung p k)
+    fun U x ↦
       -- the Verschiebung of sheaves does not unfold, so its value on sections is rewritten by its
       -- `_hom_app_apply` lemma before the ring-level statement applies
-      refine (I.mem_range_wittIdealSheafι_app_iff p U _).2 <|
-        (congrArg (· ∈ WittVector.ideal p (RingHom.ker (I.subschemeι.app U).hom))
-          (X.wittVectorSheafIterateVerschiebung_hom_app_apply p k U
-            ((I.wittIdealSheafι p).hom.app (op U) x))).mpr ?_
-      exact (WittVector.iterate_verschiebung_mem_ideal_iff k).2 <|
-        (I.mem_range_wittIdealSheafι_app_iff p U _).1 ⟨x, rfl⟩).val
+      (congrArg (· ∈ WittVector.ideal p (RingHom.ker (I.subschemeι.app U).hom))
+        (X.wittVectorSheafIterateVerschiebung_hom_app_apply p k U
+          ((I.wittIdealSheafι p).hom.app (op U) x))).mpr <|
+      (WittVector.iterate_verschiebung_mem_ideal_iff k).2 <|
+        (I.mem_range_wittIdealSheafι_app_iff p U _).1 ⟨x, rfl⟩
 
 @[reassoc (attr := simp)]
 theorem wittIdealSheafIterateVerschiebung_wittIdealSheafι (k : ℕ) :
     I.wittIdealSheafIterateVerschiebung p k ≫ I.wittIdealSheafι p =
       I.wittIdealSheafι p ≫ X.wittVectorSheafIterateVerschiebung p k :=
-  (KernelFork.IsLimit.lift' _ _ _).property
+  wittIdealSheafLift_wittIdealSheafι ..
 
 /-- Over every open, `V^k : WI → WI` is the iterated Verschiebung of the underlying Witt
 vectors. -/

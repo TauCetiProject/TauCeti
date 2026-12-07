@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Scheme.WittVector.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
-import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!

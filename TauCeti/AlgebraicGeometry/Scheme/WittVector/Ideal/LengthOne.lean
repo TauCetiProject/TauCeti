@@ -73,31 +73,23 @@ private theorem sheafToTruncatedWittVectorOne_hom_app_apply (U : X.Opens) (s : �
       (TruncatedWittVector.oneEquiv p Γ(X, U)).symm (Scheme.Modules.Hom.app I.sheafι U s) :=
   (rfl)
 
-private theorem sheafToTruncatedWittVectorOne_hom_app_mem (U : X.Opens) (s : Γ(I.sheaf, U)) :
-    (I.sheafToTruncatedWittVectorOne p).hom.app (op U) s ∈
-      ((I.truncatedWittIdealSheafι p 1).hom.app (op U)).hom.range := by
-  refine (I.mem_range_truncatedWittIdealSheafι_app_iff p 1 U _).2 <|
-    (congrArg (· ∈ TruncatedWittVector.ideal p 1 (RingHom.ker (I.subschemeι.app U).hom))
-      (I.sheafToTruncatedWittVectorOne_hom_app_apply p U s)).mpr <|
-    TruncatedWittVector.mem_ideal_iff.2 fun j ↦ ?_
-  obtain rfl := Subsingleton.elim j 0
-  exact (congrArg (· ∈ RingHom.ker (I.subschemeι.app U).hom)
-    (TruncatedWittVector.oneEquiv_symm_apply_coeff (p := p) (A := Γ(X, U)) _)).mpr
-    (RingHom.mem_ker.2 (I.mem_sections_iff.1 (I.sheafι_app_mem U s)))
-
 /-- The map `I → W₁I` sending a section of the ideal sheaf to the Witt vector of length one with
 this zeroth Witt coordinate. -/
 private noncomputable def sheafToTruncatedWittIdealSheafOne :
     (SheafOfModules.toSheaf X.ringCatSheaf).obj I.sheaf ⟶ I.truncatedWittIdealSheaf p 1 :=
-  (KernelFork.IsLimit.lift' (I.isLimitTruncatedWittIdealSheafKernelFork p 1)
-    (I.sheafToTruncatedWittVectorOne p) <|
-    (I.comp_truncatedWittVectorSheafRestrict_eq_zero_iff p 1 _).2 fun U _ ⟨s, hs⟩ ↦
-      hs ▸ I.sheafToTruncatedWittVectorOne_hom_app_mem p U s).val
+  I.truncatedWittIdealSheafLift p 1 (I.sheafToTruncatedWittVectorOne p) fun U s ↦
+    (congrArg (· ∈ TruncatedWittVector.ideal p 1 (RingHom.ker (I.subschemeι.app U).hom))
+      (I.sheafToTruncatedWittVectorOne_hom_app_apply p U s)).mpr <|
+    TruncatedWittVector.mem_ideal_iff.2 fun j ↦ by
+      obtain rfl := Subsingleton.elim j 0
+      exact (congrArg (· ∈ RingHom.ker (I.subschemeι.app U).hom)
+        (TruncatedWittVector.oneEquiv_symm_apply_coeff (p := p) (A := Γ(X, U)) _)).mpr
+        (RingHom.mem_ker.2 (I.mem_sections_iff.1 (I.sheafι_app_mem U s)))
 
 private theorem sheafToTruncatedWittIdealSheafOne_truncatedWittIdealSheafι :
     I.sheafToTruncatedWittIdealSheafOne p ≫ I.truncatedWittIdealSheafι p 1 =
       I.sheafToTruncatedWittVectorOne p :=
-  (KernelFork.IsLimit.lift' _ _ _).property
+  truncatedWittIdealSheafLift_truncatedWittIdealSheafι ..
 
 private theorem truncatedWittIdealSheafι_app_sheafToTruncatedWittIdealSheafOne_app (U : X.Opens)
     (s : Γ(I.sheaf, U)) :
