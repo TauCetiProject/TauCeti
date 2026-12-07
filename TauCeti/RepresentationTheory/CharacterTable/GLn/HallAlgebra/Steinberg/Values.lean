@@ -39,6 +39,8 @@ and transfers the vanishing and torus-value formulas for `moebius` directly to `
 
 ## Main results
 
+* `TauCeti.HallAlgebra.steinbergClassFunction_def`: defining parabolic-sum formula for
+  `steinbergClassFunction n`.
 * `TauCeti.HallAlgebra.toClassFunction_moebius_eq_neg_one_pow_smul_steinbergClassFunction`:
   `moebius.toClassFunction (Fin (n + 1)) = (-1) ^ (n + 1) • steinbergClassFunction n`.
 * `TauCeti.HallAlgebra.steinbergClassFunction_eq_neg_one_pow_smul_toClassFunction_moebius`:
@@ -77,25 +79,28 @@ noncomputable def steinbergClassFunction (n : ℕ) : ClassFunction ℂ (GL (Fin 
       (fun i : Fin (n + 1) ↦ (s.filter (·.castSucc < i)).card)).indClassFunction
         ⟨1, ClassFunction.mem_iff.mpr fun _ _ ↦ rfl⟩
 
+/-- Defining parabolic-sum formula for `steinbergClassFunction`. -/
+theorem steinbergClassFunction_def (n : ℕ) :
+    steinbergClassFunction (k := k) n =
+      ∑ s : Finset (Fin n), (-1 : ℂ) ^ (n - s.card) •
+        (blockTriangularGroup k
+          (fun i : Fin (n + 1) ↦ (s.filter (·.castSucc < i)).card)).indClassFunction
+            ⟨1, ClassFunction.mem_iff.mpr fun _ _ ↦ rfl⟩ :=
+  (rfl)
+
 /-- The restriction of `moebius` to `GL (Fin (n + 1)) k` is `(-1) ^ (n + 1)` times the Steinberg
 class function. -/
 theorem toClassFunction_moebius_eq_neg_one_pow_smul_steinbergClassFunction (n : ℕ) :
     moebius.toClassFunction (Fin (n + 1)) =
       (-1 : ℂ) ^ (n + 1) • steinbergClassFunction (k := k) n := by
-  rw [toClassFunction_moebius_eq_sum_indClassFunction, steinbergClassFunction, Finset.smul_sum]
+  rw [toClassFunction_moebius_eq_sum_indClassFunction, steinbergClassFunction_def, Finset.smul_sum]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [smul_smul, ← pow_add]
   have hle : s.card ≤ n := (Finset.card_le_univ s).trans (by simp)
-  have hpow : (-1 : ℂ) ^ (n + 1 + (n - s.card)) = (-1 : ℂ) ^ (s.card + 1) := by
-    have hsplit : n + 1 + (n - s.card) + s.card = 2 * n + 1 := by omega
-    calc (-1 : ℂ) ^ (n + 1 + (n - s.card))
-        = (-1 : ℂ) ^ (n + 1 + (n - s.card)) * ((-1 : ℂ) ^ s.card * (-1 : ℂ) ^ s.card) := by
-          rw [← pow_add, ← two_mul, pow_mul]; norm_num
-      _ = (-1 : ℂ) ^ (2 * n + 1) * (-1 : ℂ) ^ s.card := by
-          rw [← mul_assoc, ← pow_add, hsplit]
-      _ = (-1 : ℂ) ^ (s.card + 1) := by
-          rw [pow_succ, pow_mul]; norm_num; ring
-  rw [hpow]
+  congr 1
+  rw [neg_one_pow_eq_pow_mod_two (s.card + 1), neg_one_pow_eq_pow_mod_two (n + 1 + (n - s.card))]
+  congr 1
+  omega
 
 /-- The Steinberg class function on `GL (Fin (n + 1)) k` equals `(-1) ^ (n + 1)` times the
 restriction of `moebius`. -/
