@@ -20,7 +20,8 @@ identifies the two ideals of maps through projectives
 projective stable categories (`TauCeti.ExactStructure.abelianProjectiveStableEquivalence`).
 Consequently stable morphisms between `X` and `Y` correspond to stable morphisms between
 `e.functor.obj X` and `e.functor.obj Y` (`TauCeti.ExactStructure.abelianStableHomAddEquiv`),
-compatibly with composition by morphisms of `C`.
+compatibly with postcomposition by morphisms of `C`, that is, naturally in the target
+(`TauCeti.ExactStructure.abelianStableHomAddEquiv_naturality`).
 
 This is used to move stable `Hom` groups between modules over a ring and modules over the
 corresponding one-object preadditive category.
@@ -87,9 +88,9 @@ def abelianStableHomAddEquiv (X Y : C) :
       ((abelian D).projectiveStableFunctor.obj (e.functor.obj X) ⟶
         (abelian D).projectiveStableFunctor.obj (e.functor.obj Y)) :=
   let α := projectiveStableFunctorCompAbelianProjectiveStableEquivalenceIso e
-  AddEquiv.mk' (((abelianProjectiveStableEquivalence e).fullyFaithfulFunctor.homEquiv).trans
-      ((α.app X).homCongr (α.app Y))) fun φ ψ ↦ by
-    simp [Iso.homCongr_apply, Preadditive.add_comp, Preadditive.comp_add]
+  (AddEquiv.mk' (abelianProjectiveStableEquivalence e).fullyFaithfulFunctor.homEquiv
+      fun _ _ ↦ (abelianProjectiveStableEquivalence e).functor.map_add).trans
+    (Linear.homCongr ℤ (α.app X) (α.app Y)).toAddEquiv
 
 /-- The identification of stable morphisms conjugates by the compatibility isomorphism. -/
 theorem abelianStableHomAddEquiv_apply {X Y : C}
@@ -97,8 +98,14 @@ theorem abelianStableHomAddEquiv_apply {X Y : C}
     abelianStableHomAddEquiv e X Y φ =
       (projectiveStableFunctorCompAbelianProjectiveStableEquivalenceIso e).inv.app X ≫
         (abelianProjectiveStableEquivalence e).functor.map φ ≫
-          (projectiveStableFunctorCompAbelianProjectiveStableEquivalenceIso e).hom.app Y :=
-  (rfl)
+          (projectiveStableFunctorCompAbelianProjectiveStableEquivalenceIso e).hom.app Y := by
+  rw [abelianStableHomAddEquiv, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv]
+  -- The first step sends `φ` to its image under the stable equivalence, by
+  -- `Functor.FullyFaithful.homEquiv_apply`.
+  exact (Linear.homCongr_apply ℤ
+    ((projectiveStableFunctorCompAbelianProjectiveStableEquivalenceIso e).app X)
+    ((projectiveStableFunctorCompAbelianProjectiveStableEquivalenceIso e).app Y) _).trans
+      (Category.assoc _ _ _)
 
 /-- The identification of stable morphisms is natural in the target. -/
 theorem abelianStableHomAddEquiv_naturality {X Y Y' : C}

@@ -230,8 +230,8 @@ the `R`-linear structure of `ModuleCat A` given by the `R`-algebra structure of 
 instance (M : ModuleCat.{v} Aᵐᵒᵖ) : ((functor R A).obj M).Linear R where
   map_smul {N N'} g r := by
     refine tensorObj_hom_ext R fun m n ↦ ?_
-    -- Both sides are `r • (m ⊗ g n)`: the `R`-actions on `N'` and on morphisms of `ModuleCat A`
-    -- and `ModuleCat R` are all the action through `algebraMap R A`.
+    -- Both sides are `r • (m ⊗ g n)`: under `ModuleCat.Algebra`, `r • g` sends `n` to `r • g n`,
+    -- and `tmul_smul` moves `r` out of the balanced tensor product.
     exact ((tensorHom_tmul R (𝟙 M) (r • g) m n).trans (tmul_smul R A r (𝟙 M m) (g n))).trans
       (congrArg (r • ·) (tensorHom_tmul R (𝟙 M) g m n).symm)
 
