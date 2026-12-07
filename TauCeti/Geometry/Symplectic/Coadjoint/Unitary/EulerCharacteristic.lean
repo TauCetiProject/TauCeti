@@ -52,7 +52,9 @@ the two sides.
   fixes `ξ_s`, the one-parameter subgroup of `ξ_s` commutes with `T`, and it lies in `T` because
   `T` is its own centralizer (`TauCeti.centralizer_unitaryTorus`)
   (`symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus`,
-  in the namespace `TauCeti`).
+  in the namespace `TauCeti`). Since the stabilizer of `ξ_s` for `s` with distinct entries is `T`,
+  the Lie algebra of `T` has dimension `n`, so it consists exactly of the `ξ_s`
+  (`TauCeti.map_lieSubalgebraOfSubgroup_unitaryTorus`).
 * **The Weyl stabilizer is the stabilizer of `s` in `Sₙ`.** A normalizer element is a monomial
   matrix `diag(z) P`, whose row `k` has its single nonzero entry in the column `σ⁻¹ k`, where
   `σ` is its coordinate permutation. So it fixes `ξ_s` exactly when `s ∘ σ = s`
@@ -63,6 +65,8 @@ The number of permutations with `s ∘ σ = s` is `∏_a m_a!` (`DomMulAct.stabi
 
 ## Main results
 
+* `TauCeti.map_lieSubalgebraOfSubgroup_unitaryTorus`: the Lie algebra of the diagonal torus is
+  `𝔱 = {i diag(θ)}`.
 * `TauCeti.natCard_stabilizer_weylAdjointRepresentation_unitaryTorus`: the Weyl stabilizer of
   `i diag(s)` has `∏_a m_a!` elements.
 * `TauCeti.stabilizer_weylAdjointRepresentation_unitaryTorus_eq_bot`: it is trivial when the
@@ -129,6 +133,34 @@ theorem symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus
     simp [coe_unitaryTorusHom, diagonal_apply_ne _ (ne_of_apply_ne s ‹s j ≠ s k›)]
   rw [Lie.stabilizer_adjointRepresentation_eq_centralizer, Subgroup.mem_centralizer_iff] at hgξ
   exact (hgξ _ ⟨t, rfl⟩).symm
+
+/-- **The Lie algebra of the diagonal torus of `U(n)` is `𝔱 = {i diag(θ)}`.** Read in the tangent
+Lie algebra of `U(n)`, the Lie algebra of the diagonal torus is the image of the diagonal
+skew-Hermitian matrices `i diag(θ)` under `TauCeti.unitaryLieAlgebraEquiv`. -/
+theorem map_lieSubalgebraOfSubgroup_unitaryTorus :
+    (Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix ι ι ℂ))
+        (unitaryTorus ι)).toSubmodule.map
+        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := Unitary.model (Matrix ι ι ℂ))
+          (G := unitary (Matrix ι ι ℂ))
+          BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap =
+      (LinearMap.range (unitaryTorusLieMap ι)).map
+        (unitaryLieAlgebraEquiv ι).symm.toLinearEquiv.toLinearMap := by
+  refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
+  · rintro _ ⟨_, ⟨θ, rfl⟩, rfl⟩
+    exact ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus θ, by simp⟩
+  · -- The torus is the stabilizer of `i diag(s)` for `s` with distinct entries, whose Lie algebra
+    -- has dimension the number of pairs `(j, j)`.
+    let s : ι → ℝ := fun j ↦ (Fintype.equivFin ι j : ℝ)
+    have hs : Function.Injective s :=
+      Nat.cast_injective.comp (Fin.val_injective.comp (Fintype.equivFin ι).injective)
+    have h := finrank_lieSubalgebraOfSubgroup_stabilizer_unitaryTorusDualInclusion_comp_eq_card s
+    rw [stabilizer_coadjointRepresentation_unitaryTorusDualInclusion_comp_eq,
+      stabilizer_adjointRepresentation_symm_unitaryTorusLieMap_eq_unitaryTorus hs] at h
+    rw [LinearEquiv.finrank_map_eq, LinearEquiv.finrank_map_eq,
+      LinearMap.finrank_range_of_inj unitaryTorusLieMap_injective,
+      Module.finrank_fintype_fun_eq_card]
+    exact (h.trans (Fintype.card_congr ⟨fun p ↦ p.val.1, fun j ↦ ⟨(j, j), rfl⟩,
+      fun p ↦ Subtype.ext (Prod.ext rfl (hs p.property)), fun j ↦ rfl⟩)).symm
 
 end Torus
 

@@ -142,6 +142,30 @@ theorem lie_unitaryTorusLieMap_unitaryTorusLieMap (θ φ : ι → ℝ) :
     ⁅unitaryTorusLieMap ι θ, unitaryTorusLieMap ι φ⁆ = 0 :=
   Subtype.ext (by simp [Ring.lie_def, diagonal_mul_diagonal, mul_comm, mul_left_comm])
 
+/-- The angular coordinates `θ` of `i diag(θ)` are determined by the matrix. -/
+theorem unitaryTorusLieMap_injective : Function.Injective (unitaryTorusLieMap ι) :=
+  fun θ φ h ↦ funext fun k ↦ by
+    simpa [coe_unitaryTorusLieMap_apply] using
+      congrArg (fun X : unitaryLieAlgebra ι ↦ ((X : Matrix ι ι ℂ) k k).im) h
+
+/-- **Permutation matrices permute the diagonal of the torus Lie algebra**: for the matrix
+`permutationUnitary σ` of `σ⁻¹`, conjugation sends `i diag(s)` to `i diag(s ∘ σ⁻¹)`. -/
+theorem unitaryAdjointRepresentation_permutationUnitary_unitaryTorusLieMap (σ : Equiv.Perm ι)
+    (s : ι → ℝ) :
+    unitaryAdjointRepresentation ι (permutationUnitary σ) (unitaryTorusLieMap ι s) =
+      unitaryTorusLieMap ι (s ∘ ⇑σ⁻¹) := by
+  -- Row `k` of the permutation matrix has its single entry `1` in column `σ⁻¹ k`.
+  have hP : (permutationUnitary σ : unitaryGroup ι ℂ) =
+      unitaryTorusHom ι 1 * permutationUnitary σ := by rw [map_one, one_mul]
+  refine Subtype.ext ?_
+  ext k l
+  rw [coe_unitaryAdjointRepresentation_apply, hP]
+  simp only [Matrix.mul_apply, Matrix.star_apply, coe_unitaryTorusHom_mul_permutationUnitary_apply,
+    coe_unitaryTorusLieMap_apply, Matrix.diagonal_apply]
+  by_cases hkl : k = l
+  · simp [hkl, apply_ite star]
+  · simp [hkl, Ne.symm hkl, apply_ite star]
+
 /-! ### Restriction of covectors to the torus -/
 
 variable (ι) in
