@@ -13,15 +13,20 @@ import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 
 In a real seminormed space, the rescaling `w ↦ c + ε • w` with `ε > 0` maps the ball of radius
 `r` about `0` into the ball of radius `ε r` about `c` (`TauCeti.add_smul_mem_ball`), and likewise
-for closed balls with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`), so it maps the closed ball of
-radius `r` about `0` into a ball about `z₀` once `c` is close to `z₀`
-(`TauCeti.add_smul_mem_ball_of_mem_ball`, `TauCeti.add_smul_mem_closedBall_of_mem_closedBall`).
+for closed balls with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`); it maps the ball of radius
+`‖w₀‖ - 1` about `w₀` into the annulus of radii `ε` and `2 ε ‖w₀‖` about `c`
+(`TauCeti.mapsTo_add_smul_ball_norm_sub_one`). It maps the closed ball of radius `r` about `0`
+into a ball about `z₀` once `c` is close to `z₀` (`TauCeti.add_smul_mem_ball_of_mem_ball`,
+`TauCeti.add_smul_mem_closedBall_of_mem_closedBall`).
 It maps the ball of radius `r` about `z` onto the ball of radius `ε r` about `c + ε • z`
 (`TauCeti.image_add_smul_ball`), and along scales `ε → 0` and centres `c → z₀` these balls
 eventually lie in any given ball about `z₀` (`TauCeti.eventually_ball_add_smul_subset_ball`). Along
 scales `ε` that merely converge and centres `x → z₀` in any pseudometric space, the balls of
 radius `ε r` about `x` eventually do for some small `r`
-(`TauCeti.exists_mem_Ioc_eventually_ball_mul_subset_ball`).
+(`TauCeti.exists_mem_Ioc_eventually_ball_mul_subset_ball`). Rescaling again at a point `w₀` of the
+rescaled plane, by centres `w → w₀` and scales `ε' → 0⁺`, gives composed centres `c + ε • w` and
+scales `ε ε'` with the same limits (`TauCeti.tendsto_add_smul_of_tendsto_add_smul`,
+`TauCeti.tendsto_mul_nhdsGT_zero`).
 
 The ball of radius `‖z - z₀‖ / 2` about a point `z ≠ z₀` stays away from `z₀` and within
 `2 ‖z - z₀‖` of it (`TauCeti.ball_half_norm_sub_subset`), and the ball of radius `‖z‖ / 2` about
@@ -45,6 +50,21 @@ radius `ε r` about `c`. -/
 theorem add_smul_mem_ball (hε : 0 < ε) (hw : w ∈ ball 0 r) : c + ε • w ∈ ball c (ε * r) := by
   rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hε.le]
   exact mul_lt_mul_of_pos_left (mem_ball_zero_iff.1 hw) hε
+
+/-- The rescaling `w ↦ c + ε • w`, `ε > 0`, maps the ball of radius `‖w₀‖ - 1` about `w₀` into
+the annulus of radii `ε` and `2 ε ‖w₀‖` about `c`: the points of that ball have norm between `1`
+and `2 ‖w₀‖`. -/
+theorem mapsTo_add_smul_ball_norm_sub_one (hε : 0 < ε) (w₀ : E) :
+    MapsTo (fun w ↦ c + ε • w) (ball w₀ (‖w₀‖ - 1)) (ball c (ε * (2 * ‖w₀‖)) \ ball c ε) := by
+  intro y hy
+  have hy' : ‖y - w₀‖ < ‖w₀‖ - 1 := mem_ball_iff_norm.1 hy
+  have hd : ‖c + ε • y - c‖ = ε * ‖y‖ := by
+    rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hε.le]
+  refine ⟨mem_ball_iff_norm.2 (hd ▸ mul_lt_mul_of_pos_left
+    (by linarith [norm_le_insert' y w₀]) hε), fun hb ↦ ?_⟩
+  rw [mem_ball_iff_norm, hd] at hb
+  nlinarith [mul_lt_mul_of_pos_left
+    (show 1 < ‖y‖ by linarith [norm_sub_norm_le w₀ y, norm_sub_rev w₀ y]) hε]
 
 /-- The rescaling `w ↦ c + ε • w`, `ε ≥ 0`, maps the closed ball of radius `r` about `0` into the
 closed ball of radius `ε r` about `c`. -/
@@ -115,6 +135,27 @@ theorem exists_mem_Ioc_eventually_ball_mul_subset_ball {X ι : Type*} [PseudoMet
     (tendsto_iff_dist_tendsto_zero.1 hx).add (hε.mul_const r)
   filter_upwards [hlim.eventually (gt_mem_nhds hlt)] with n hn
   exact ball_subset_ball' (by linarith)
+
+/-- **Composed centres.** Along scales `ε → ε₀`, centres `c` with `c + ε • w₀ → z₀` and points
+`w → w₀`, the composed centres `c + ε • w` tend to `z₀`. These are the centres of a rescaling at the
+point `w₀` of a plane already rescaled by `v ↦ c + ε • v`. -/
+theorem tendsto_add_smul_of_tendsto_add_smul {ι : Type*} {l : Filter ι} {ε : ι → ℝ}
+    {c w : ι → E} {z₀ w₀ : E} {ε₀ : ℝ} (hε : Tendsto ε l (𝓝 ε₀))
+    (hc : Tendsto (fun n ↦ c n + ε n • w₀) l (𝓝 z₀)) (hw : Tendsto w l (𝓝 w₀)) :
+    Tendsto (fun n ↦ c n + ε n • w n) l (𝓝 z₀) := by
+  have h := hc.add (hε.smul (hw.sub_const w₀))
+  rw [sub_self, smul_zero, add_zero] at h
+  exact h.congr fun n ↦ by rw [smul_sub, add_add_sub_cancel]
+
+/-- **Composed scales.** Along eventually positive scales `ε → ε₀` and scales `ε' → 0⁺`, the
+composed scales `ε ε'` tend to `0⁺`. -/
+theorem tendsto_mul_nhdsGT_zero {ι : Type*} {l : Filter ι} {ε ε' : ι → ℝ} {ε₀ : ℝ}
+    (hε : ∀ᶠ n in l, 0 < ε n) (hε₀ : Tendsto ε l (𝓝 ε₀)) (hε' : Tendsto ε' l (𝓝[>] 0)) :
+    Tendsto (fun n ↦ ε n * ε' n) l (𝓝[>] 0) := by
+  refine tendsto_nhdsWithin_iff.2
+    ⟨by simpa using hε₀.mul (tendsto_nhds_of_tendsto_nhdsWithin hε'), ?_⟩
+  filter_upwards [hε, hε'.eventually self_mem_nhdsWithin] with n h₁ h₂
+  exact mul_pos h₁ h₂
 
 end Seminormed
 
