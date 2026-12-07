@@ -51,21 +51,17 @@ private lemma exists_isCompl_equiv (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h
       ∀ (h : H) (w : W), (H.prodEquivOfIsCompl Z hHZ) (h, eW w) = e.symm (h, w) := by
   let j : W →ₗ[k] V := e.symm.toLinearMap.comp (LinearMap.inr k H W)
   have hj : Function.Injective j := e.symm.injective.comp fun _ _ h ↦ by simpa using h
-  let Z : Submodule k V := LinearMap.range j
-  have hHZ : IsCompl H Z := by
-    refine ⟨Submodule.disjoint_def.mpr fun v hvH hvZ ↦ ?_, ?_⟩
-    · rcases hvZ with ⟨w, rfl⟩
-      have h0 : e (j w) = (⟨j w, hvH⟩, 0) := he ⟨j w, hvH⟩
-      have h1 : e (j w) = (0, w) := by simp [j]
-      have hw : w = 0 := congrArg Prod.snd (h1.symm.trans h0)
-      simp [j, hw]
-    · rw [codisjoint_iff, eq_top_iff]
-      intro v _
-      have hv : v = ((e v).1 : V) + j (e v).2 := e.injective (by simp [he, j])
-      rw [hv]
-      exact Submodule.add_mem_sup (e v).1.property ⟨(e v).2, rfl⟩
-  refine ⟨Z, hHZ, LinearEquiv.ofInjective j hj, fun h w ↦ e.injective ?_⟩
-  have hjw : ((LinearEquiv.ofInjective j hj w : Z) : V) = j w := rfl
+  have hH : (LinearMap.range (LinearMap.inl k H W)).map e.symm.toLinearMap = H := by
+    ext v
+    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap]
+    exact ⟨fun ⟨_, ⟨h, rfl⟩, hv⟩ ↦ by simp [← hv, e.symm_apply_eq.mpr (he h).symm],
+      fun hv ↦ ⟨(⟨v, hv⟩, 0), ⟨⟨v, hv⟩, rfl⟩, e.symm_apply_eq.mpr (he ⟨v, hv⟩).symm⟩⟩
+  have hHZ : IsCompl H (LinearMap.range j) := by
+    have hc := (Submodule.orderIsoMapComap e.symm).isCompl (LinearMap.isCompl_range_inl_inr (R := k)
+      (M := H) (M₂ := W))
+    simpa [Submodule.orderIsoMapComap_apply, hH, ← LinearMap.range_comp, j] using hc
+  refine ⟨LinearMap.range j, hHZ, LinearEquiv.ofInjective j hj, fun h w ↦ e.injective ?_⟩
+  have hjw : ((LinearEquiv.ofInjective j hj w : LinearMap.range j) : V) = j w := rfl
   rw [Submodule.coe_prodEquivOfIsCompl', map_add, he, hjw]
   simp [j]
 
