@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney
 
+import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.Topology.VectorBundle.OrthonormalFrame.Associated
 import TauCeti.Topology.VectorBundle.Thom.FiberwiseEquiv
 
@@ -219,17 +220,9 @@ variable {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F] [Norm
 /-- The tautological line of `y` is that of `modelChange V y`: the identity of `E y.proj` restricts
 to an isomorphism of the two tautological lines. -/
 private def tautologicalModelChangeEquiv (y : TotalSpace (ℙ ℝ V') (ProjectiveBundle ℝ F E V')) :
-    TautologicalBundle ℝ F E V' y ≃L[ℝ] TautologicalBundle ℝ F E V (modelChange V y) where
-  toFun v := ⟨v.val, mem_pullbackTautologicalLine_iff.2 <|
-    (tautologicalLine_modelChange (V' := V) y).symm ▸ mem_pullbackTautologicalLine_iff.1 v.property⟩
-  invFun w := ⟨w.val, mem_pullbackTautologicalLine_iff.2 <|
-    tautologicalLine_modelChange (V' := V) y ▸ mem_pullbackTautologicalLine_iff.1 w.property⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := continuous_subtypeVal.subtype_mk _
-  continuous_invFun := continuous_subtypeVal.subtype_mk _
+    TautologicalBundle ℝ F E V' y ≃L[ℝ] TautologicalBundle ℝ F E V (modelChange V y) :=
+  ContinuousLinearEquiv.ofEq _ _ <| Submodule.ext fun _ ↦ mem_pullbackTautologicalLine_iff.trans <|
+    (tautologicalLine_modelChange (V' := V) y).symm ▸ mem_pullbackTautologicalLine_iff.symm
 
 /-- The isomorphism of tautological lines is continuous on total spaces: the total spaces of the
 tautological line bundles are subspaces of `P(E) × E`. -/
