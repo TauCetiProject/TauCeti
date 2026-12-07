@@ -24,6 +24,8 @@ integral kernels, be read as estimates in `lp`.
 ## Main results
 
 * `MeasureTheory.eLpNorm_count_eq_tsum`, `MeasureTheory.eLpNorm_count_top`: the two formulas.
+* `MeasureTheory.eLpNorm_comp_equiv_count`, `MeasureTheory.eLpNorm_comp_neg_count`: reindexing by
+  an equivalence, such as the reflection `i ↦ -i`, preserves these seminorms.
 * `MeasureTheory.memℓp_iff_eLpNorm_count_lt_top`: `Memℓp f p ↔ eLpNorm f p count < ∞`.
 * `lp.eLpNorm_count`: `eLpNorm f p count = ‖f‖ₑ` for `f ∈ lp`.
 -/
@@ -47,6 +49,23 @@ theorem eLpNorm_count_eq_tsum (hp0 : p ≠ 0) (hp : p ≠ ∞) (f : α → ε) :
 /-- The `L^∞` seminorm for the counting measure is the supremum `⨆ i, ‖f i‖`. -/
 theorem eLpNorm_count_top (f : α → ε) : eLpNorm f ∞ count = ⨆ i, ‖f i‖ₑ := by
   rw [eLpNorm_exponent_top .of_discrete, eLpNormEssSup_count]
+
+/-- Reindexing by an equivalence preserves the `L^p` seminorm for the counting measure. -/
+theorem eLpNorm_comp_equiv_count {β : Type*} [MeasurableSpace β] [MeasurableSingletonClass β]
+    [Countable β] (e : β ≃ α) (f : α → ε) :
+    eLpNorm (fun i ↦ f (e i)) p count = eLpNorm f p count := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · rw [eLpNorm_exponent_zero .of_discrete, eLpNorm_exponent_zero .of_discrete]
+  rcases eq_or_ne p ∞ with rfl | hp
+  · rw [eLpNorm_count_top, eLpNorm_count_top]
+    exact e.iSup_comp (g := fun i ↦ ‖f i‖ₑ)
+  · rw [eLpNorm_count_eq_tsum hp0 hp, eLpNorm_count_eq_tsum hp0 hp,
+      e.tsum_eq fun i ↦ ‖f i‖ₑ ^ p.toReal]
+
+/-- Reflection `i ↦ -i` preserves the `L^p` seminorm for the counting measure. -/
+theorem eLpNorm_comp_neg_count [InvolutiveNeg α] (f : α → ε) :
+    eLpNorm (fun i ↦ f (-i)) p count = eLpNorm f p count :=
+  eLpNorm_comp_equiv_count (Equiv.neg α) f
 
 /-- A function lies in `ℓ^p` exactly when its `L^p` seminorm for the counting measure is
 finite. -/
