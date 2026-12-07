@@ -352,15 +352,6 @@ private theorem floer_and_setIntegral_le_endChart_inf_cappedExchange (hω : ω.I
         (fun z ↦ u (endChart inf (-z) + (c, 0)))) (Ici (max T₀ 2 + 1) ×ˢ Ico 0 1) ∧
       ∫ z in Ici (max T₀ 2 + 1) ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w x ↦ -H inf (-w.2) x) (fun z ↦ u (endChart inf (-z) + (c, 0))) z ≤ E₀ := by
-  -- The recentred chart `w ↦ c + 1 w` is the translation by `(c, 0)`, and the positive end chart
-  -- of `∞` is `ζ ↦ φ_∞(-ζ)`.
-  have hA (z : ℝ × ℝ) : realChart (fun w ↦ (c : ℂ) + 1 * w) z = z + (c, 0) :=
-    TauCeti.Complex.realChart_ofReal_add_one_mul c z
-  have hpos (z : ℝ × ℝ) : positiveEndChart inf z = endChart inf (-z) := by
-    simp only [positiveEndChart_apply, endSign_inf, neg_one_smul]
-  have hcomp : ((u ∘ realChart fun w ↦ (c : ℂ) + 1 * w) ∘ positiveEndChart inf) =
-      fun z ↦ u (endChart inf (-z) + (c, 0)) :=
-    funext fun z ↦ by simp only [comp_apply, hA, hpos]
   have hend := hω.contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart
     (K := cappedExchangePerturbation H L c) (q := inf) (c := c) (a := 1) one_ne_zero
     (T := max T₀ 2)
@@ -368,15 +359,16 @@ private theorem floer_and_setIntegral_le_endChart_inf_cappedExchange (hω : ω.I
       w x ((le_max_right T₀ 2).trans hw))
     hH hHs (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
     (fun ζ hζ ↦ by
-      rw [hA]
+      rw [TauCeti.Complex.realChart_ofReal_add_one_mul]
       exact equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one hc₀ hc₁
         (lt_of_lt_of_le two_pos ((le_max_right T₀ 2).trans hζ.le)))
     hn hu (Jq := fun t ↦ Jq (-t))
     (fun s t x hs ↦ by
-      rw [hA, hpos, Prod.neg_mk]
+      rw [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk]
       exact hJe s (-t) x ((le_max_left T₀ 2).trans hs)) (fun t x ↦ hJt (-t) x) hfl hE0 hE
     (b := max T₀ 2 + 1) (lt_add_one _)
-  rwa [hcomp, positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at hend
+  rwa [comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf,
+    positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at hend
 
 /-- **The translated recentred output ends of solutions of the left capping family in a closed
 manifold converge in `C¹` to a Floer cylinder of finite energy.** Let `ω` be a nondegenerate
