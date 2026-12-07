@@ -167,6 +167,68 @@ theorem abs_snd_fderiv_chart_le (ζ : ℝ × ℝ) : |(fderiv ℝ Φ.chart ζ (1,
   abs_le_of_sq_le_sq ((le_add_of_nonneg_left (sq_nonneg _)).trans_eq (Φ.sq_scale ζ).symm)
     (Φ.scale_pos ζ).le
 
+/-- The derivative of the chart sends `(1, 0)` to a vector of norm at most the conformal scale. -/
+theorem norm_fderiv_chart_apply_one_zero_le (ζ : ℝ × ℝ) :
+    ‖fderiv ℝ Φ.chart ζ (1, 0)‖ ≤ Φ.scale ζ := by
+  rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs]
+  exact max_le (Φ.abs_fst_fderiv_chart_le ζ) (Φ.abs_snd_fderiv_chart_le ζ)
+
+/-- The derivative of the chart sends `(0, 1)` to a vector of norm at most the conformal scale. -/
+theorem norm_fderiv_chart_apply_zero_one_le (ζ : ℝ × ℝ) :
+    ‖fderiv ℝ Φ.chart ζ (0, 1)‖ ≤ Φ.scale ζ := by
+  rw [Φ.fderiv_chart_zero_one, Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, abs_neg]
+  exact max_le (Φ.abs_snd_fderiv_chart_le ζ) (Φ.abs_fst_fderiv_chart_le ζ)
+
+/-- **The derivative of the chart has norm at most twice its conformal scale.** -/
+theorem norm_fderiv_chart_le (ζ : ℝ × ℝ) : ‖fderiv ℝ Φ.chart ζ‖ ≤ 2 * Φ.scale ζ := by
+  have hr := (Φ.scale_pos ζ).le
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
+  have hy : fderiv ℝ Φ.chart ζ y =
+      y.1 • fderiv ℝ Φ.chart ζ (1, 0) + y.2 • fderiv ℝ Φ.chart ζ (0, 1) := by
+    rw [← map_smul, ← map_smul, ← map_add]
+    congr 1
+    ext <;> simp
+  have h10 := Φ.norm_fderiv_chart_apply_one_zero_le ζ
+  have h01 := Φ.norm_fderiv_chart_apply_zero_one_le ζ
+  have hy1 : ‖y.1‖ ≤ ‖y‖ := norm_fst_le y
+  have hy2 : ‖y.2‖ ≤ ‖y‖ := norm_snd_le y
+  rw [hy]
+  calc ‖y.1 • fderiv ℝ Φ.chart ζ (1, 0) + y.2 • fderiv ℝ Φ.chart ζ (0, 1)‖ ≤
+        ‖y.1‖ * Φ.scale ζ + ‖y.2‖ * Φ.scale ζ := by
+        refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul] <;> gcongr
+    _ ≤ 2 * Φ.scale ζ * ‖y‖ := by nlinarith
+
+/-- **The derivative of the chart is onto, with a bounded inverse along `(0, 1)`.** It is
+multiplication by `a + i b`, of modulus the conformal scale `r`: it sends the vector
+`(b, a) / r²`, of norm at most `1 / r`, to `(0, 1)`. -/
+theorem exists_fderiv_chart_eq_zero_one (ζ : ℝ × ℝ) :
+    ∃ y : ℝ × ℝ, fderiv ℝ Φ.chart ζ y = (0, 1) ∧ ‖y‖ ≤ (Φ.scale ζ)⁻¹ := by
+  set a := (fderiv ℝ Φ.chart ζ (1, 0)).1
+  set b := (fderiv ℝ Φ.chart ζ (1, 0)).2
+  set r := Φ.scale ζ
+  have hr : 0 < r := Φ.scale_pos ζ
+  have hab : a ^ 2 + b ^ 2 = r ^ 2 := (Φ.sq_scale ζ).symm
+  refine ⟨(r ^ 2)⁻¹ • (b, a), ?_, ?_⟩
+  · have hsplit : ((r ^ 2)⁻¹ • (b, a) : ℝ × ℝ) =
+        ((r ^ 2)⁻¹ * b) • ((1 : ℝ), (0 : ℝ)) + ((r ^ 2)⁻¹ * a) • ((0 : ℝ), (1 : ℝ)) := by
+      ext <;> simp
+    rw [hsplit, map_add, map_smul, map_smul, Φ.fderiv_chart_zero_one]
+    ext
+    · simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul]
+      ring
+    · simp only [Prod.snd_add, Prod.smul_snd, smul_eq_mul]
+      field_simp
+      linarith
+  · -- `(b, a)` has the norm of the image `(-b, a)` of `(0, 1)`.
+    have hmax : ‖((b, a) : ℝ × ℝ)‖ ≤ r := by
+      have h := Φ.norm_fderiv_chart_apply_zero_one_le ζ
+      rw [Φ.fderiv_chart_zero_one, Prod.norm_def, norm_neg] at h
+      rw [Prod.norm_def]
+      exact h
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+    calc (r ^ 2)⁻¹ * ‖((b, a) : ℝ × ℝ)‖ ≤ (r ^ 2)⁻¹ * r := by gcongr
+      _ = r⁻¹ := by field_simp
+
 /-- A map of period one in the angular coordinate, read in the band coordinates and then in the
 chart, is the map itself. -/
 theorem apply_bandCoord_chart {α : Type*} {ξ : ℝ × ℝ → α} (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t))
