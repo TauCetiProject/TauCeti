@@ -51,7 +51,7 @@ noncomputable def singletonConjugateSquare {a b : B} (F F' : Adj.Hom a b) (τ : 
     (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F')).symm τ
 
 @[simp]
-theorem singletonConjugateSquare_eval {a b : B} (F F' : Adj.Hom a b) (τ : F'.l ⟶ F.l) :
+theorem verticalCellEquiv_singletonConjugateSquare {a b : B} (F F' : Adj.Hom a b) (τ : F'.l ⟶ F.l) :
     leftAdjointDoubleCategory.verticalCellEquiv
       (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F)
       (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F')
@@ -62,15 +62,27 @@ theorem singletonConjugateSquare_eval {a b : B} (F F' : Adj.Hom a b) (τ : F'.l 
 the conjugate of the reversed left component, flanked by the explicit right-adjoint unitors. -/
 theorem representedMates_singletonConjugateSquare {a b : B} (F F' : Adj.Hom a b) (τ : F'.l ⟶ F.l) :
     (representedMatesDoubleIso B).hom.map (singletonConjugateSquare F F' τ) =
-      (ρ_ F.r).hom ≫ conjugateEquiv F.adj F'.adj τ ≫ (λ_ F'.r).inv :=
-  rightAdjointDoubleCategory.mates_map_verticalCellEquiv_symm_singletons F F' τ
+      (ρ_ F.r).hom ≫ conjugateEquiv F.adj F'.adj τ ≫ (λ_ F'.r).inv := by
+  apply (rightAdjointDoubleCategory.verticalCellEquiv
+    (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F)
+    (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F')).injective
+  erw [rightAdjointDoubleCategory.verticalCellEquiv_mates_map,
+    verticalCellEquiv_singletonConjugateSquare, rightAdjointDoubleCategory.verticalCellEquiv_apply]
+  -- Singleton evaluation preserves the full specified adjunction, including its unit and counit.
+  change conjugateEquiv F.adj F'.adj τ =
+    (ρ_ F.r).inv ≫ ((ρ_ F.r).hom ≫ conjugateEquiv F.adj F'.adj τ ≫
+      (λ_ F'.r).inv) ≫ (λ_ F'.r).hom
+  simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- On identical singleton adjunctions and empty horizontal boundaries, `representedMatesDoubleIso`
 sends the identity left component to the composite of right-adjoint unitors. -/
 theorem representedMates_singletonConjugateSquare_id {a b : B} (F : Adj.Hom a b) :
     (representedMatesDoubleIso B).hom.map (singletonConjugateSquare F F (𝟙 F.l)) =
-      (ρ_ F.r).hom ≫ (λ_ F.r).inv :=
-  rightAdjointDoubleCategory.mates_map_verticalCellEquiv_symm_singletons_id F
+      (ρ_ F.r).hom ≫ (λ_ F.r).inv := by
+  rw [representedMates_singletonConjugateSquare]
+  simp only [CategoryTheory.Bicategory.conjugateEquiv_id, Category.id_comp]
+  -- The identity conjugate has the original singleton adjunction endpoints.
+  rfl
 
 end GeneralBicategory
 
@@ -193,11 +205,29 @@ theorem freeLoop_tripleHComp_mates
         ((representedMatesDoubleIso FreeLoop).hom.map α)
         ((rightAdjointDoubleCategory FreeLoop).hComp
           ((representedMatesDoubleIso FreeLoop).hom.map β)
-          ((representedMatesDoubleIso FreeLoop).hom.map γ)) :=
-    (by
-      erw [rightAdjointDoubleCategory.mates_map_hComp_hComp_cast,
-        (matesDoubleIso FreeLoop).hom.map_hComp, (matesDoubleIso FreeLoop).hom.map_hComp]
-      rfl : _)
+          ((representedMatesDoubleIso FreeLoop).hom.map γ)) := by
+  have ha := (leftAdjointDoubleCategory FreeLoop).hComp_assoc α β γ
+  have hc :
+      (((leftAdjointDoubleCategory FreeLoop).hComp
+        ((leftAdjointDoubleCategory FreeLoop).hComp α β) γ).cast
+        (Quiver.Path.comp_assoc _ _ _) (Quiver.Path.comp_assoc _ _ _) rfl rfl) =
+      (leftAdjointDoubleCategory FreeLoop).hComp α
+        ((leftAdjointDoubleCategory FreeLoop).hComp β γ) :=
+    eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
+      ((heq_of_eq ha).trans (DoubleCategoryStruct.Cell.cast_heq ..)))
+  -- representedMatesDoubleIso_toStrictDoubleIso identifies these maps. Rewriting that
+  -- equality has a dependent-boundary motive, so identify the maps together with change.
+  change (matesDoubleIso FreeLoop).hom.map _ =
+    (rightAdjointDoubleCategory FreeLoop).hComp
+      ((matesDoubleIso FreeLoop).hom.map α)
+      ((rightAdjointDoubleCategory FreeLoop).hComp
+        ((matesDoubleIso FreeLoop).hom.map β)
+        ((matesDoubleIso FreeLoop).hom.map γ))
+  rw [hc]
+  -- Semireducible matching identifies the fixed path boundaries in the functor laws.
+  erw [(matesDoubleIso FreeLoop).hom.map_hComp, (matesDoubleIso FreeLoop).hom.map_hComp]
+  -- Mates fixes all path boundaries, so the functor-law casts are reflexive.
+  rfl
 
 /-- A `2 × 2` middle-four interchange grid of squares on `loop` and `idAdj` commutes with taking
 mates in the non-strict bicategory `FreeLoop`. -/
@@ -216,13 +246,23 @@ theorem freeLoop_grid_mates
           ((representedMatesDoubleIso FreeLoop).hom.map γ))
         ((rightAdjointDoubleCategory FreeLoop).vComp
           ((representedMatesDoubleIso FreeLoop).hom.map β)
-          ((representedMatesDoubleIso FreeLoop).hom.map δ)) :=
-    (by
-      erw [rightAdjointDoubleCategory.mates_map_interchange,
-        (matesDoubleIso FreeLoop).hom.map_hComp,
-        (matesDoubleIso FreeLoop).hom.map_vComp,
-        (matesDoubleIso FreeLoop).hom.map_vComp]
-      rfl : _)
+          ((representedMatesDoubleIso FreeLoop).hom.map δ)) := by
+  -- representedMatesDoubleIso_toStrictDoubleIso identifies these maps. Rewriting that
+  -- equality has a dependent-boundary motive, so identify the maps together with change.
+  change (matesDoubleIso FreeLoop).hom.map _ =
+    (rightAdjointDoubleCategory FreeLoop).hComp
+      ((rightAdjointDoubleCategory FreeLoop).vComp
+        ((matesDoubleIso FreeLoop).hom.map α)
+        ((matesDoubleIso FreeLoop).hom.map γ))
+      ((rightAdjointDoubleCategory FreeLoop).vComp
+        ((matesDoubleIso FreeLoop).hom.map β)
+        ((matesDoubleIso FreeLoop).hom.map δ))
+  rw [(leftAdjointDoubleCategory FreeLoop).interchange]
+  -- Semireducible matching identifies the fixed path boundaries in the functor laws.
+  erw [(matesDoubleIso FreeLoop).hom.map_hComp,
+    (matesDoubleIso FreeLoop).hom.map_vComp, (matesDoubleIso FreeLoop).hom.map_vComp]
+  -- Mates fixes all path boundaries, so the functor-law casts are reflexive.
+  rfl
 
 end FreeLoopChecks
 

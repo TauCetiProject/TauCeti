@@ -89,9 +89,8 @@ theorem generatorBicategory_whiskerRight {f f' : a ⟶ b} (η : f ⟶ f') (g : b
   erw [compFunctor_map_hom]
   rfl
 
-/-- For a length-three path, the recursive representation comparison whiskered by the
-first two generators' binary comparison on the right, followed by the outer binary
-comparison. -/
+/-- For a length-three path, the recursive representation comparison is the right whiskering
+of the first two generators' binary comparison, followed by the outer binary comparison. -/
 theorem repIso_triple {a b c d : O} (f : @Quiver.Hom O H a b)
     (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
     R.repIso (((@Quiver.Hom.toPath O H _ _ f).cons g).cons h) =
@@ -144,28 +143,16 @@ theorem singletonFunctor_mapIso_associator {a b c d : O} (f : @Quiver.Hom O H a 
   rw [Bicategory.Strict.associator_eqToIso, eqToIso.hom]
   -- Unfold path composition so the associator equality becomes reflexive.
   erw [eqToHom_refl, Category.id_comp]
-  apply HorizontalGlobular.hom_ext
-  dsimp only [Iso.symm, Iso.trans, Functor.mapIso, rightReductionIso,
-    inductionData_map, inductionData_mul, inductionData_mapMul,
-    HorizontalGlobular.comp_cell, HorizontalBicategory.whiskerRight_cell,
-    HorizontalBicategory.whiskerLeft_cell, hWhiskerRight_map_cell, hWhiskerLeft_map_cell]
-  -- Unfold the HorizontalGlobular composition wrappers across the associativity chain.
-  erw [HorizontalGlobular.comp_cell, HorizontalGlobular.comp_cell,
-    HorizontalGlobular.comp_cell, HorizontalGlobular.comp_cell,
-    HorizontalGlobular.comp_cell, HorizontalGlobular.comp_cell]
-  dsimp only [BicategoryInductionData.comp_eq]
-  simp only [DoubleCategoryStruct.vComp_cast_bottom, DoubleCategoryStruct.Cell.cast_cast]
-  erw [DoubleCategoryStruct.vComp_cast_cast]
-  simp only [DoubleCategoryStruct.Cell.cast_cast]
-  apply eq_of_heq
-  have ha := D.vComp_assoc
-    (R.inductionData.mapMul (R.inductionData.mul f g) h).hom.cell
-    ((R.inductionData.mapMul f g).hom ▷ R.inductionData.map h).cell
-    (D.vComp (R.inductionData.map f ◁ (R.inductionData.mapMul g h).inv).cell
-      (R.inductionData.mapMul f (R.inductionData.mul g h)).inv.cell)
-  refine (DoubleCategoryStruct.Cell.cast_heq ..).trans ?_
-  refine HEq.trans ?_ (DoubleCategoryStruct.Cell.cast_heq ..).symm
-  exact (DoubleCategoryStruct.Cell.cast_heq ..).symm.trans ha.symm.heq
+  -- The induced whiskering has the same globular morphism as the path whiskering functor;
+  -- exposing these endpoints keeps the remaining proof in the hom-category.
+  change (R.mulIso (R.mul f g) h).inv ≫
+      (D.hWhiskerRight (@Quiver.Hom.toPath O H _ _ h)).map (R.mulIso f g).inv ≫
+        (D.hWhiskerLeft (@Quiver.Hom.toPath O H _ _ f)).map (R.mulIso g h).hom ≫
+          (R.mulIso f (R.mul g h)).hom = _
+  erw [Iso.trans_hom, Iso.symm_hom, Iso.trans_inv, Functor.mapIso_inv, rightReductionIso_hom,
+    Category.assoc]
+  -- The remaining singleton endpoints differ only by the exposed toPath constructor.
+  rfl
 
 /-- Composing the recursive left reduction of a length-three path with the singleton
 image of the induced associator gives the right-associated reduction. -/
