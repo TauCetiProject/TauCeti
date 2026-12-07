@@ -144,13 +144,12 @@ theorem cauchySeq_apply (h : V.IsRelativelyBounded A a b) (z : ℕ → A.domain)
   have hzero : (⟨(0 : A.domain), h.domain_le (0 : A.domain).property⟩ : V.domain) = 0 := by
     apply Subtype.ext
     simp only [Submodule.coe_zero]
-  have hdiff : (fun p : ℕ × ℕ ↦ V ⟨z p.1 - z p.2, h.domain_le (z p.1 - z p.2).property⟩) =
+  have hdiff : (fun p : ℕ × ℕ ↦ V
+      ⟨((z p.1 - z p.2 : A.domain) : E), h.domain_le (z p.1 - z p.2).property⟩) =
       (fun p : ℕ × ℕ ↦ V (⟨z p.1, h.domain_le (z p.1).property⟩ -
         ⟨z p.2, h.domain_le (z p.2).property⟩)) := by
     funext p
-    congr 1
-    apply Subtype.ext
-    simp only [Submodule.coe_sub]
+    exact congrArg V (Subtype.ext (by simp only [Submodule.coe_sub]))
   rw [hdiff, hzero, map_zero] at hV
   simpa only [dist_eq_norm, ← map_sub, norm_zero] using hV.norm
 
