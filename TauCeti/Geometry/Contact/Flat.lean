@@ -105,11 +105,18 @@ def contactFlat (α : SmoothForm I M ℝ 1) (x : M) :
     TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
   α.characteristicFlat (mextDerivₗ I 1 α) x
 
+/-- The characteristic flat map of a one-form `α` and its exterior derivative is the contact flat
+map of `α`. -/
+@[simp]
+theorem characteristicFlat_mextDerivₗ (α : SmoothForm I M ℝ 1) :
+    α.characteristicFlat (mextDerivₗ I 1 α) = α.contactFlat :=
+  (rfl)
+
 /-- The contact flat map evaluates as `(v, w) ↦ dα(v, w) + α(v) α(w)`. -/
 @[simp]
 theorem contactFlat_apply (α : SmoothForm I M ℝ 1) (x : M) (v w : TangentSpace I x) :
     α.contactFlat x v w = mextDeriv α.val x ![v, w] + α.val x ![v] * α.val x ![w] := by
-  simp [contactFlat]
+  rw [← characteristicFlat_mextDerivₗ, characteristicFlat_apply, mextDerivₗ_apply]
 
 /-- The contact flat map evaluates as the bilinear form `dα + α ⊗ α` of linear algebra, the form
 whose left separation characterizes contact covectors in odd finite dimension
@@ -118,8 +125,9 @@ theorem contactFlat_apply_eq_bilinFormAt_add_smulRight (α : SmoothForm I M ℝ 
     (v w : TangentSpace I x) :
     α.contactFlat x v w = ((mextDerivₗ I 1 α).bilinFormAt x +
       (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ).smulRight
-        (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ)) v w :=
-  characteristicFlat_apply_eq_bilinFormAt_add_smulRight α _ x v w
+        (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ)) v w := by
+  rw [← characteristicFlat_mextDerivₗ]
+  exact characteristicFlat_apply_eq_bilinFormAt_add_smulRight α _ x v w
 
 /-- **Contact flat maps of a smooth family of one-forms.** Let `α m` be one-forms on `M` depending
 on a parameter `m ∈ N`, and let `b : N → M`. If the values `(α m)_(b m)` and the exterior
@@ -159,7 +167,8 @@ contact condition at `x`, its contact flat map at `x` is invertible, on a finite
 manifold. -/
 theorem isInvertible_contactFlat_of_isContactFormAt [FiniteDimensional ℝ E] {x : M}
     (h : IsContactFormAt α.val x) : (α.contactFlat x).IsInvertible :=
-  isInvertible_characteristicFlat (isContactFormAt_iff_isContact.1 h)
+  characteristicFlat_mextDerivₗ α ▸ isInvertible_characteristicFlat
+    (isContactFormAt_iff_isContact.1 h)
 
 /-- **In odd dimension, an invertible contact flat map detects a contact point.** On a manifold
 modelled on a space of odd finite dimension, if the contact flat map of `α` at `x` is invertible,
@@ -190,7 +199,7 @@ theorem contactFlat_apply_eq_iff_of_isContactFormAt {x : M} (h : IsContactFormAt
     {v : TangentSpace I x} :
     α.contactFlat x v = degreeOneEquiv α x ↔
       α.val x ![v] = 1 ∧ ∀ w, mextDeriv α.val x ![v, w] = 0 := by
-  unfold contactFlat
+  rw [← characteristicFlat_mextDerivₗ]
   simpa only [mextDerivₗ_apply] using characteristicFlat_apply_eq_iff (v := v)
     (isContactFormAt_iff_isContact.1 h)
 
@@ -199,7 +208,7 @@ contact flat map. -/
 theorem reebVectorField_eq_inverse_contactFlat_of_isContactFormAt [FiniteDimensional ℝ E]
     {x : M} (h : IsContactFormAt α.val x) :
     α.reebVectorField x = (α.contactFlat x).inverse (degreeOneEquiv α x) := by
-  rw [← characteristicVectorField_mextDerivₗ]
+  rw [← characteristicVectorField_mextDerivₗ, ← characteristicFlat_mextDerivₗ]
   exact characteristicVectorField_eq_inverse_characteristicFlat (isContactFormAt_iff_isContact.1 h)
 
 /-- At a point where `α` is a contact form, the contact flat map of `v` takes the value `α(v)` on
