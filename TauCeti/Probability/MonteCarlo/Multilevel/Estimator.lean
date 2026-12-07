@@ -94,32 +94,32 @@ theorem multilevelEstimator_mean_and_meanSquareError (P : Measure Ω) [IsProbabi
   -- the estimator as one sum over the pairs `(l, n)` with `l ≤ L` and `n < N l`
   set S := (range (L + 1)).sigma fun l ↦ range (N l)
   set X : (Σ _ : ℕ, ℕ) → Ω → ℝ := fun x ω ↦ (N x.1 : ℝ)⁻¹ * D x.1 x.2 ω
-  have hY : multilevelEstimator D N L = ∑ x ∈ S, X x := by
+  have hY : multilevelEstimator D N L = fun ω ↦ ∑ x ∈ S, X x ω := by
     ext ω
-    simp only [multilevelEstimator_def, Finset.sum_apply, S, X, sum_sigma, mul_sum]
+    simp only [multilevelEstimator_def, S, X, sum_sigma, mul_sum]
   have hX (x : Σ _ : ℕ, ℕ) : MemLp (X x) 2 P := (hD x.1 x.2).const_mul _
   have hN' (l : ℕ) (hl : l ∈ range (L + 1)) : (N l : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.2 (hN l (Nat.lt_succ_iff.1 (mem_range.1 hl))).ne'
   have hmeanY : P[multilevelEstimator D N L] = m L := by
     -- level `l` contributes its mean `m l - m (l - 1)`, and these differences telescope
-    rw [hY, eq_sum_range_sub' m L]
-    simp only [Finset.sum_apply]
-    rw [integral_finsetSum S fun x _ ↦ (hX x).integrable one_le_two, sum_sigma]
+    rw [hY, eq_sum_range_sub' m L,
+      integral_finsetSum S fun x _ ↦ (hX x).integrable one_le_two, sum_sigma]
     refine sum_congr rfl fun l hl ↦ ?_
     simp only [X, integral_const_mul, hmean, sum_const, card_range, nsmul_eq_mul,
       mul_inv_cancel_left₀ (hN' l hl)]
     split_ifs with hl0 <;> simp [hl0]
-  have hvarY : Var[multilevelEstimator D N L; P] = ∑ l ∈ range (L + 1), V l / N l := by
-    rw [hY, IndepFun.variance_sum (fun x _ ↦ hX x) fun x _ y _ hxy ↦ ?_, sum_sigma]
-    · simp only [X, variance_const_mul, hvar, sum_const, card_range, nsmul_eq_mul]
-      refine sum_congr rfl fun l hl ↦ ?_
-      field_simp [hN' l hl]
-    -- distinct pairs `(l, n)` index pairwise independent samples
-    have hne : (x.1, x.2) ≠ (y.1, y.2) := fun h ↦
+  -- distinct pairs `(l, n)` index pairwise independent samples
+  have hpair : (S : Set (Σ _ : ℕ, ℕ)).Pairwise fun x y ↦ D x.1 x.2 ⟂ᵢ[P] D y.1 y.2 :=
+    fun x _ y _ hxy ↦ @hind (x.1, x.2) (y.1, y.2) fun h ↦
       hxy (Sigma.ext (congrArg Prod.fst h) (heq_of_eq (congrArg Prod.snd h)))
-    exact (hind hne).comp (measurable_const_mul _) (measurable_const_mul _)
+  have hvarY : Var[multilevelEstimator D N L; P] = ∑ l ∈ range (L + 1), V l / N l := by
+    rw [hY, Probability.variance_weighted_coordinate_sum (fun x ↦ (N x.1 : ℝ)⁻¹)
+      (fun x _ ↦ hD x.1 x.2) hpair, sum_sigma]
+    simp only [hvar, sum_const, card_range, nsmul_eq_mul]
+    refine sum_congr rfl fun l hl ↦ ?_
+    field_simp [hN' l hl]
   refine ⟨hmeanY, ?_⟩
-  rw [integral_sub_sq_eq_variance_add (hY ▸ memLp_finsetSum' S fun x _ ↦ hX x), hvarY, hmeanY,
+  rw [integral_sub_sq_eq_variance_add (hY ▸ memLp_finsetSum S fun x _ ↦ hX x), hvarY, hmeanY,
     add_comm]
 
 /-- **The multilevel complexity theorem for the estimator** (Giles, Theorem 2.1). Under the
