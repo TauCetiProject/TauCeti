@@ -94,6 +94,14 @@ def fiberNeg : CotangentBundle I M ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), I
     (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun _ ↦ (-1 : ℝ)) (contMDiff_const (n := ∞))
     fun _ ↦ neg_ne_zero.2 one_ne_zero
 
+variable (I M) in
+/-- The fibre negation is the fibre rescaling by the constant `-1`. -/
+theorem fiberNeg_def :
+    fiberNeg I M = vectorBundleScalarDiffeomorph (I := I) (F := E →L[ℝ] ℝ)
+      (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun _ ↦ (-1 : ℝ)) (contMDiff_const (n := ∞))
+      fun _ ↦ neg_ne_zero.2 one_ne_zero :=
+  (rfl)
+
 @[simp]
 theorem fiberNeg_apply (p : CotangentBundle I M) : fiberNeg I M p = ⟨p.proj, -p.snd⟩ := by
   simp [fiberNeg]
