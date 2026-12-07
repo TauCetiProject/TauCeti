@@ -229,19 +229,16 @@ theorem _root_.HasFPowerSeriesAt.eventually_comp_mul_mul_eq_mul_iff
     ⟨r, hcomp ▸ rightMul.comp_hasFPowerSeriesOnBall hr⟩
   obtain ⟨rhs, hR⟩ := hF.analyticAt.mul hH.analyticAt
   have hLcoeff (n : ℕ) : lhs.coeff n = q ^ n • (u.coeff n * F 0) := by
-    rw [ContinuousLinearMap.coeff_compFormalMultilinearSeries]
-    simp only [FormalMultilinearSeries.coeff, FormalMultilinearSeries.compContinuousLinearMap_apply,
-      Function.comp_def, Pi.one_apply, dilate, smul_apply,
-      ContinuousLinearMap.id_apply, smul_eq_mul, mul_one]
-    rw [FormalMultilinearSeries.apply_eq_pow_smul_coeff, map_smul]
-    simp [rightMul, ContinuousLinearMap.mul_apply']
+    simp only [lhs, ContinuousLinearMap.coeff_compFormalMultilinearSeries, dilate,
+      FormalMultilinearSeries.coeff_compContinuousLinearMap_smul_id, map_smul,
+      rightMul, ContinuousLinearMap.flip_apply, ContinuousLinearMap.mul_apply']
   have hcoeff (n : ℕ) :
       PowerSeries.coeff n (taylorSeries (fun z ↦ H (q * z) * F 0) 0) =
         PowerSeries.coeff n (taylorSeries (F * H) 0) ↔
       q ^ n • (u.coeff n * F 0) = ∑ ij ∈ antidiagonal n, p.coeff ij.1 * u.coeff ij.2 := by
     rw [hL.coeff_taylorSeries, hR.coeff_taylorSeries, hLcoeff, hF.coeff_mul hH hR]
-  have hF₀ : p.coeff 0 = F 0 := hF.coeff_zero 1
-  have hH₀ : u.coeff 0 = H 0 := hH.coeff_zero 1
+  have hF₀ : p.coeff 0 = F 0 := by rw [FormalMultilinearSeries.coeff, hF.coeff_zero]
+  have hH₀ : u.coeff 0 = H 0 := by rw [FormalMultilinearSeries.coeff, hH.coeff_zero]
   have hzero :
       (q ^ (0 : ℕ) • (u.coeff 0 * F 0) =
         ∑ ij ∈ antidiagonal 0, p.coeff ij.1 * u.coeff ij.2) ↔ Commute (H 0) (F 0) := by
@@ -281,7 +278,7 @@ theorem _root_.AnalyticAt.eventuallyEq_of_comp_mul_mul_eq_mul
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     rcases n with _ | n
-    · exact (hu.coeff_zero 1).trans (h₀.trans (hv.coeff_zero 1).symm)
+    · simpa only [FormalMultilinearSeries.coeff, hu.coeff_zero, hv.coeff_zero] using h₀
     apply hres (n + 1) (Nat.succ_pos n)
     dsimp only
     rw [hHu n, hGv n]
@@ -311,7 +308,8 @@ theorem _root_.AnalyticAt.exists_comp_mul_mul_eq_mul [CompleteSpace A]
   have hu := (u.hasFPowerSeriesOnBall hrad).hasFPowerSeriesAt
   have hc₀ : u.coeff 0 = 1 :=
     (coeff_mkPiRingSeries c 0).trans (constantReductionCoeff_zero B p.coeff)
-  have hH₀ : u.sum 0 = 1 := (hu.coeff_zero 1 : u.coeff 0 = u.sum 0).symm.trans hc₀
+  have hu₀ : u.coeff 0 = u.sum 0 := by rw [FormalMultilinearSeries.coeff, hu.coeff_zero]
+  have hH₀ : u.sum 0 = 1 := hu₀.symm.trans hc₀
   refine ⟨u.sum, hu.analyticAt, hH₀, (hp.eventually_comp_mul_mul_eq_mul_iff hu q).mpr
     ⟨hH₀ ▸ Commute.one_left _, ?_⟩,
     hu.analyticAt.continuousAt.eventually (Units.isOpen.mem_nhds (hH₀ ▸ isUnit_one)), ?_⟩
