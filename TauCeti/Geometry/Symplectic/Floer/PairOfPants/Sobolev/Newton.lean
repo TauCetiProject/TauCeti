@@ -13,11 +13,11 @@ import TauCeti.Analysis.Calculus.FDeriv.Puncture
 # The Newton iteration on the pair of pants
 
 The Newton iteration for the Floer equation in a conformal metric
-(`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add`) bounds `ρ^(-1/2) ∂t w`
-at every point of the plane. For the cylindrical metric `ρ (ds² + dt²)` of the pair of pants
-`S = ℂ ∖ {0, 1}` (`ρ = TauCeti.Floer.cylindricalWeight`) this includes the two punctures `0` and
-`1`, where an approximate solution need not be differentiable, nor its derivative bounded. This
-file removes that requirement, so that the iteration needs the bound on `S` only.
+(`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add`) requires a bound on
+`ρ^(-1/2) ∂t w` at every point of the plane. For the cylindrical metric `ρ (ds² + dt²)` of the
+pair of pants `S = ℂ ∖ {0, 1}` (`ρ = TauCeti.Floer.cylindricalWeight`) this includes the two
+punctures `0` and `1`, where an approximate solution need not be differentiable, nor its derivative
+bounded. This file removes that requirement, so that the iteration needs the bound on `S` only.
 
 The iteration is applied to a map equal to `w` on `S` whose derivative vanishes at the punctures
 (`TauCeti.Floer.exists_eqOn_thricePuncturedSphereReal_and_fderiv_eq_zero`), obtained by changing

@@ -54,13 +54,14 @@ point with angular coordinate in `[0, 1)`: there it is the pre-glued map
 `TauCeti.Floer.preglue x (u ∘ φ'_q) v R` translated by `R`, whose derivative differs from the
 derivative `(σ, τ) ↦ τ x'(t)` of the stationary cylinder by the corresponding differences for
 `u ∘ φ'_q` and `v`, and by the derivative of the cutoff times `‖u ∘ φ'_q - x‖` and `‖v - x‖` on
-the neck (`TauCeti.Floer.norm_fderiv_preglue_sub_le`). These are bounded independently of `R` by
-the convergence of `u ∘ φ'_q` and `v` to `x`, which also bounds `x'` on `[0, 1]`.
+the neck (`TauCeti.Floer.norm_fderiv_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_le`).
+These are bounded independently of `R` by the convergence of `u ∘ φ'_q` and `v` to `x`, which also
+bounds `x'` on `[0, 1]`.
 
-**The punctures.** The Newton iteration bounds `ρ^(-1/2) ∂t w` at every point of the plane,
-including the two punctures `0` and `1`, where `w_R` is not a solution and its derivative, if any,
-need not be bounded in `R`. On the pair of pants the iteration therefore needs the bound on `S`
-only (in the namespace `TauCeti.SymplecticForm`,
+**The punctures.** The Newton iteration requires a bound on `ρ^(-1/2) ∂t w` at every point of the
+plane, including the two punctures `0` and `1`, where `w_R` is not a solution and its derivative,
+if any, need not be bounded in `R`. On the pair of pants the iteration therefore needs the bound on
+`S` only (in the namespace `TauCeti.SymplecticForm`,
 `exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal`, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton`): it is applied to a map equal to
 `w` on `S` whose derivative vanishes at the punctures.
@@ -113,29 +114,6 @@ private theorem differentiableAt_and_norm_fderiv_comp_positiveEndChart_le {q : P
   exact ⟨hdu.comp ζ (hasFDerivAt_positiveEndChart q ζ).differentiableAt,
     norm_fderiv_comp_positiveEndChart_le q hζ.le hdu (huB _ hS)⟩
 
-/-- A bound on the derivative of the pre-glued map at `z` from bounds at `z ± (R, 0)`: by
-`TauCeti.Floer.norm_fderiv_preglue_sub_le`, if the derivative `(σ, τ) ↦ τ x'` of the stationary
-cylinder is at most `D`, the derivatives of `u` and `v` at `z + (R, 0)` and `z - (R, 0)` are at
-most `Bu` and `Bv`, and the cutoff terms are at most `E₁` and `E₂`, then the derivative of the
-pre-glued map at `z` is at most `D + (E₁ + (Bu + D)) + (E₂ + (Bv + D))`. -/
-private theorem norm_fderiv_preglue_le {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ} {z : ℝ × ℝ}
-    {x' : V} (hx : HasDerivAt x x' z.2) (hu : DifferentiableAt ℝ u (z + (R, 0)))
-    (hv : DifferentiableAt ℝ v (z - (R, 0))) {D Bu Bv E₁ E₂ : ℝ}
-    (hD : ‖(snd ℝ ℝ ℝ).smulRight x'‖ ≤ D) (hBu : ‖fderiv ℝ u (z + (R, 0))‖ ≤ Bu)
-    (hBv : ‖fderiv ℝ v (z - (R, 0))‖ ≤ Bv)
-    (hE₁ : |deriv pregluingCutoff z.1| * ‖u (z + (R, 0)) - x z.2‖ ≤ E₁)
-    (hE₂ : |deriv pregluingCutoff (-z.1)| * ‖v (z - (R, 0)) - x z.2‖ ≤ E₂) :
-    ‖fderiv ℝ (preglue x u v R) z‖ ≤ D + (E₁ + (Bu + D)) + (E₂ + (Bv + D)) := by
-  have h := norm_fderiv_preglue_sub_le hx hu hv
-  calc ‖fderiv ℝ (preglue x u v R) z‖ ≤ ‖(snd ℝ ℝ ℝ).smulRight x'‖ +
-        ‖fderiv ℝ (preglue x u v R) z - (snd ℝ ℝ ℝ).smulRight x'‖ :=
-        norm_le_norm_add_norm_sub' _ _
-    _ ≤ D + (E₁ + (Bu + D) + (E₂ + (Bv + D))) := by
-        gcongr
-        exact h.trans (add_le_add (add_le_add hE₁ ((norm_sub_le _ _).trans (add_le_add hBu hD)))
-          (add_le_add hE₂ ((norm_sub_le _ _).trans (add_le_add hBv hD))))
-    _ = D + (E₁ + (Bu + D)) + (E₂ + (Bv + D)) := by ring
-
 /-- **The derivative of the pre-glued map in the end chart, beyond the height `R - 1`.** Under the
 hypotheses of `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le`, for every
 large `R` the derivative of the pre-glued map `preglue x (u ∘ φ'_q) v R` at `ζ - (R, 0)` is bounded
@@ -175,7 +153,7 @@ private theorem exists_eventually_forall_norm_fderiv_preglue_comp_positiveEndCha
     calc ‖(snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ ‖fderiv ℝ (u ∘ positiveEndChart q) (s₁, t)‖ +
           ‖fderiv ℝ (u ∘ positiveEndChart q) (s₁, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ :=
           norm_le_norm_add_norm_sub _ _
-      _ ≤ D := add_le_add (huφ (ζ := (s₁, t)) (by simp; linarith)).2
+      _ ≤ D := add_le_add (huφ (ζ := (s₁, t)) (show 0 < s₁ by linarith)).2
           ((hd t ht).trans (hCe (by nlinarith)))
   have hs₁1 : 1 ≤ s₁ := (hs₁ s₁ le_rfl).2.2
   set Bc' := max Bc 0
@@ -220,7 +198,9 @@ let `x` be a loop of period one with derivative `X`. Suppose that `u ∘ φ'_q` 
 `t ∈ [0, 1]`. Then the `t`-derivative of the pre-glued pair of pants
 `w_R = preglueEnd q x u v R`, measured in the cylindrical metric, is bounded on `S` by a constant
 independent of every large gluing parameter `R`. This is the bound on `ρ^(-1/2) ∂t w` that the
-Newton iteration of `TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton` takes. -/
+Newton iteration on the pair of pants
+(`TauCeti.SymplecticForm.exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal`)
+takes. -/
 theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {q : Puncture}
     {x X : ℝ → V} (hx : ∀ t, HasDerivAt x (X t) t) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
     (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (hv : Differentiable ℝ v)

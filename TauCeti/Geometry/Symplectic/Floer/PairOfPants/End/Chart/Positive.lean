@@ -58,10 +58,12 @@ apply to all three ends.
   at `ζ` is a rotation followed by multiplication by the conformal scale `2π |φ'_q(ζ) - c_q|`,
   whose square is the Jacobian; in particular it vanishes nowhere
   (`TauCeti.Floer.fderiv_positiveEndChart_ne_zero`).
-* `TauCeti.Floer.exists_fderiv_positiveEndChart_eq_zero_one`,
-  `TauCeti.Floer.norm_fderiv_positiveEndChart_le`: the derivative of the positive end chart sends a
-  vector of norm at most `1 / r` to `(0, 1)`, and has norm at most `2 r`, for the conformal scale
-  `r`.
+* `TauCeti.Floer.norm_fderiv_positiveEndChart_apply_one_zero_le`,
+  `TauCeti.Floer.norm_fderiv_positiveEndChart_apply_zero_one_le`,
+  `TauCeti.Floer.exists_fderiv_positiveEndChart_eq_zero_one`,
+  `TauCeti.Floer.norm_fderiv_positiveEndChart_le`: the derivative of the positive end chart sends
+  `(1, 0)` and `(0, 1)` to vectors of norm at most `r`, sends a vector of norm at most `1 / r` to
+  `(0, 1)`, and has norm at most `2 r`, for the conformal scale `r`.
 * `TauCeti.Floer.norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter`,
   `TauCeti.Floer.norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter_of_ne_inf`: the distance
   `|φ'_q(s, t) - c_q| = |b_q| exp (∓2πs)` to the center of the end, which on a finite end is the
@@ -353,6 +355,21 @@ theorem abs_snd_fderiv_positiveEndChart_le (q : Puncture) (ζ : ℝ × ℝ) :
   abs_le_of_sq_le_sq ((le_add_of_nonneg_left (sq_nonneg _)).trans_eq
     (sq_positiveEndChartScale_eq_sq_add_sq q ζ).symm) (positiveEndChartScale_pos q ζ).le
 
+/-- The derivative of the positive end chart sends `(1, 0)` to a vector of norm at most the
+conformal scale. -/
+theorem norm_fderiv_positiveEndChart_apply_one_zero_le (q : Puncture) (ζ : ℝ × ℝ) :
+    ‖fderiv ℝ (positiveEndChart q) ζ (1, 0)‖ ≤ positiveEndChartScale q ζ := by
+  rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs]
+  exact max_le (abs_fst_fderiv_positiveEndChart_le q ζ) (abs_snd_fderiv_positiveEndChart_le q ζ)
+
+/-- The derivative of the positive end chart sends `(0, 1)` to a vector of norm at most the
+conformal scale. -/
+theorem norm_fderiv_positiveEndChart_apply_zero_one_le (q : Puncture) (ζ : ℝ × ℝ) :
+    ‖fderiv ℝ (positiveEndChart q) ζ (0, 1)‖ ≤ positiveEndChartScale q ζ := by
+  rw [fderiv_positiveEndChart_apply_zero_one, Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs,
+    abs_neg]
+  exact max_le (abs_snd_fderiv_positiveEndChart_le q ζ) (abs_fst_fderiv_positiveEndChart_le q ζ)
+
 /-- The derivative of the positive end chart is multiplication by `a + i b`, of modulus the
 conformal scale `r`: it sends the vector `(b, a) / r²`, of norm at most `1 / r`, to `(0, 1)`. -/
 theorem exists_fderiv_positiveEndChart_eq_zero_one (q : Puncture) (ζ : ℝ × ℝ) :
@@ -374,9 +391,12 @@ theorem exists_fderiv_positiveEndChart_eq_zero_one (q : Puncture) (ζ : ℝ × �
     · simp only [Prod.snd_add, Prod.smul_snd, smul_eq_mul]
       field_simp
       linarith
-  · have hmax : ‖((b, a) : ℝ × ℝ)‖ ≤ r := by
-      rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs]
-      exact max_le (abs_snd_fderiv_positiveEndChart_le q ζ) (abs_fst_fderiv_positiveEndChart_le q ζ)
+  · -- `(b, a)` has the norm of the image `(-b, a)` of `(0, 1)`.
+    have hmax : ‖((b, a) : ℝ × ℝ)‖ ≤ r := by
+      have h := norm_fderiv_positiveEndChart_apply_zero_one_le q ζ
+      rw [fderiv_positiveEndChart_apply_zero_one, Prod.norm_def, norm_neg] at h
+      rw [Prod.norm_def]
+      exact h
     rw [norm_smul, Real.norm_of_nonneg (by positivity)]
     calc (r ^ 2)⁻¹ * ‖((b, a) : ℝ × ℝ)‖ ≤ (r ^ 2)⁻¹ * r := by gcongr
       _ = r⁻¹ := by field_simp
@@ -387,24 +407,20 @@ theorem norm_fderiv_positiveEndChart_le (q : Puncture) (ζ : ℝ × ℝ) :
   set r := positiveEndChartScale q ζ
   have hr : 0 < r := positiveEndChartScale_pos q ζ
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
-  have hsplit : y = y.1 • ((1 : ℝ), (0 : ℝ)) + y.2 • ((0 : ℝ), (1 : ℝ)) := by
+  have hy : fderiv ℝ (positiveEndChart q) ζ y = y.1 • fderiv ℝ (positiveEndChart q) ζ (1, 0) +
+      y.2 • fderiv ℝ (positiveEndChart q) ζ (0, 1) := by
+    rw [← map_smul, ← map_smul, ← map_add]
+    congr 1
     ext <;> simp
-  have h10 : ‖fderiv ℝ (positiveEndChart q) ζ (1, 0)‖ ≤ r := by
-    rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs]
-    exact max_le (abs_fst_fderiv_positiveEndChart_le q ζ) (abs_snd_fderiv_positiveEndChart_le q ζ)
-  have h01 : ‖fderiv ℝ (positiveEndChart q) ζ (0, 1)‖ ≤ r := by
-    rw [fderiv_positiveEndChart_apply_zero_one, Prod.norm_def, Real.norm_eq_abs,
-      Real.norm_eq_abs, abs_neg]
-    exact max_le (abs_snd_fderiv_positiveEndChart_le q ζ) (abs_fst_fderiv_positiveEndChart_le q ζ)
+  have h10 := norm_fderiv_positiveEndChart_apply_one_zero_le q ζ
+  have h01 := norm_fderiv_positiveEndChart_apply_zero_one_le q ζ
   have hy1 : ‖y.1‖ ≤ ‖y‖ := norm_fst_le y
   have hy2 : ‖y.2‖ ≤ ‖y‖ := norm_snd_le y
-  rw [hsplit, map_add, map_smul, map_smul]
+  rw [hy]
   calc ‖y.1 • fderiv ℝ (positiveEndChart q) ζ (1, 0) +
         y.2 • fderiv ℝ (positiveEndChart q) ζ (0, 1)‖ ≤ ‖y.1‖ * r + ‖y.2‖ * r := by
         refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul] <;> gcongr
-    _ ≤ 2 * r * ‖y.1 • ((1 : ℝ), (0 : ℝ)) + y.2 • ((0 : ℝ), (1 : ℝ))‖ := by
-        rw [← hsplit]
-        nlinarith
+    _ ≤ 2 * r * ‖y‖ := by nlinarith
 
 /-- The point `±(ζ + (L, 0))` of `ℂ` is the point `±ζ` translated by `±L`. -/
 private theorem equivRealProdCLM_symm_endSign_smul_add_fst (q : Puncture) (ζ : ℝ × ℝ) (L : ℝ) :
