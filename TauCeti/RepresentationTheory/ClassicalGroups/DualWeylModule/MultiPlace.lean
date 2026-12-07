@@ -398,10 +398,7 @@ private theorem splitPlaceAlgEquiv_eq_sum_repr {k : ℕ} {N n : Fin (k + 1) → 
               splitPlaceAlgEquiv_mem_dualWeylModule hf⟩ T₀ •
           bideterminant (MvPolynomial (Σ τ : Fin k, Fin (N τ.succ) × Fin (n τ.succ)) R)
             (μ 0) (hμ 0) (ssytFilling T₀) := by
-  simpa only [Submodule.coe_sum, Submodule.coe_smul, coe_standardBasis] using
-    congrArg Subtype.val ((standardBasis _ (N 0) (hμ 0)).sum_repr
-      ⟨sigmaFinSuccAlgEquiv R (fun τ ↦ Fin (N τ) × Fin (n τ)) f,
-        splitPlaceAlgEquiv_mem_dualWeylModule hf⟩).symm
+  exact (sum_standardBasis_repr_smul (hμ 0) (splitPlaceAlgEquiv_mem_dualWeylModule hf)).symm
 
 private theorem linearIndependent_prod_rename_bideterminant_ssytFilling_fin :
     ∀ {k : ℕ} (N n : Fin k → ℕ) (μ : Fin k → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ),
