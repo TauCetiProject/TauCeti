@@ -20,7 +20,8 @@ This file constructs the strict category duality between `TauCeti.SimplexCategor
 * `TauCeti.SimplexCategory.topPreservingOpToBotPreserving`: `Δ_⊤ᵒᵖ ⥤ Δ_⊥`.
 * `TauCeti.SimplexCategory.botPreservingToTopPreservingOp`: `Δ_⊥ ⥤ Δ_⊤ᵒᵖ`.
 * `TauCeti.SimplexCategory.topBotIsoCat`: `IsoCat TopPreservingᵒᵖ BotPreserving` (whose underlying
-  equivalence is `topBotIsoCat.toEquivalence`).
+  equivalence is `topBotIsoCat.toEquivalence`). Both duality functors are therefore
+  `Functor.IsIso`, hence full and faithful.
 
 ## References
 
@@ -145,6 +146,18 @@ theorem botPreservingToTopPreservingOp_map_σ {n : ℕ} (i : Fin (n + 1)) :
     rw [BotPreserving.σ_hom]
     exact Fin.galoisConnection_predAbove_castSucc_succAbove i
 
+/-- Applying `topPreservingOpToBotPreserving` and then `botPreservingToTopPreservingOp`
+recovers a top-preserving morphism. -/
+@[simp]
+theorem botPreservingToTopPreservingOp_map_topPreservingOpToBotPreserving_map_unop
+    {x y : TopPreserving} (f : x ⟶ y) :
+    (botPreservingToTopPreservingOp.map (topPreservingOpToBotPreserving.map f.op)).unop = f :=
+  TopPreserving.hom_ext' <| by
+    simp only [botPreservingToTopPreservingOp_map_toOrderHom,
+      topPreservingOpToBotPreserving_map_toOrderHom, Quiver.Hom.unop_op]
+    exact OrderHom.rightAdjoint_leftAdjoint f.hom.toOrderHom
+      (TopPreserving.hom_toOrderHom_last f)
+
 /-- `topPreservingOpToBotPreserving` and `botPreservingToTopPreservingOp` are strict
 left/right inverses on `Δ_⊤ᵒᵖ`. -/
 @[simp]
@@ -152,12 +165,8 @@ theorem topPreservingOpToBotPreserving_comp_botPreservingToTopPreservingOp :
     topPreservingOpToBotPreserving ⋙ botPreservingToTopPreservingOp =
       𝟭 TopPreservingᵒᵖ :=
   CategoryTheory.Functor.hext (fun _ ↦ rfl) fun _ _ f ↦ heq_of_eq <|
-    Quiver.Hom.unop_inj <| TopPreserving.hom_ext' <| by
-      simp only [Functor.comp_map, Functor.id_map,
-        botPreservingToTopPreservingOp_map_toOrderHom,
-        topPreservingOpToBotPreserving_map_toOrderHom]
-      exact OrderHom.rightAdjoint_leftAdjoint f.unop.hom.toOrderHom
-        (TopPreserving.hom_toOrderHom_last f.unop)
+    Quiver.Hom.unop_inj <|
+      botPreservingToTopPreservingOp_map_topPreservingOpToBotPreserving_map_unop f.unop
 
 /-- `botPreservingToTopPreservingOp` and `topPreservingOpToBotPreserving` are strict
 left/right inverses on `Δ_⊥`. -/
@@ -181,6 +190,14 @@ def topBotIsoCat : IsoCat TopPreservingᵒᵖ BotPreserving where
   unit_eq := topPreservingOpToBotPreserving_comp_botPreservingToTopPreservingOp.symm
   counit_eq := botPreservingToTopPreservingOp_comp_topPreservingOpToBotPreserving
 
+/-- Taking left adjoints detects equality of top-preserving ordinal maps. -/
+instance : topPreservingOpToBotPreserving.Faithful :=
+  topBotIsoCat.toEquivalence.faithful_functor
+
+/-- Taking right adjoints detects equality of bottom-preserving ordinal maps. -/
+instance : botPreservingToTopPreservingOp.Faithful :=
+  topBotIsoCat.toEquivalence.faithful_inverse
+
 /-- Forward functor of `topBotIsoCat`. -/
 @[simp]
 theorem topBotIsoCat_functor :
@@ -190,5 +207,15 @@ theorem topBotIsoCat_functor :
 @[simp]
 theorem topBotIsoCat_inverse :
     topBotIsoCat.inverse = botPreservingToTopPreservingOp := (rfl)
+
+/-- `topPreservingOpToBotPreserving` is an isomorphism of categories, so in particular it is
+full and faithful. -/
+instance : topPreservingOpToBotPreserving.IsIso :=
+  inferInstanceAs topBotIsoCat.functor.IsIso
+
+/-- `botPreservingToTopPreservingOp` is an isomorphism of categories, so in particular it is
+full and faithful. -/
+instance : botPreservingToTopPreservingOp.IsIso :=
+  inferInstanceAs topBotIsoCat.inverse.IsIso
 
 end TauCeti.SimplexCategory

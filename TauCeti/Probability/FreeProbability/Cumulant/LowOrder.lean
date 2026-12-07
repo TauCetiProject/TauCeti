@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.FreeProbability.Cumulant.Series
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Combinatorics.Enumerative.Catalan
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.NoncrossingPartition.Catalan
 
 /-!

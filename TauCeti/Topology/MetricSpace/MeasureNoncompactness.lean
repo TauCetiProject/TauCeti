@@ -184,6 +184,12 @@ theorem _root_.LipschitzWith.ballMeasureNoncompactness_image_le {K : ℝ≥0} {f
     exact (ballMeasureNoncompactness_le_of_isCover (finite_singleton x) hc).trans_lt
       ENNReal.coe_lt_top
 
+/-- A closed ball has measure of noncompactness at most its radius. -/
+theorem ballMeasureNoncompactness_closedBall_le {X : Type*} [PseudoMetricSpace X] (x : X)
+    (r : ℝ≥0) : (closedBall x r).ballMeasureNoncompactness ≤ r :=
+  ballMeasureNoncompactness_le_of_isCover (finite_singleton x)
+    (isCover_iff_subset_iUnion_closedBall.mpr (by simp))
+
 variable {E : Type*} [SeminormedAddCommGroup E] {s t : Set E}
 
 /-- The ball-cover measure is subadditive under Minkowski addition. -/

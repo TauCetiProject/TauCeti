@@ -37,6 +37,7 @@ When `w : M →+ ι` takes values in a linearly ordered additive monoid or commu
 * `AddMonoidAlgebra.gradeBy_eq_supported`: the piece of grade `i` consists of the elements
   supported on `f ⁻¹' {i}`.
 * `AddMonoidAlgebra.gradeBy_eq_bot`: the piece of a grade that no element of `M` has vanishes.
+* `AddMonoidAlgebra.disjoint_gradeBy`: graded pieces of distinct degrees meet only in `0`.
 * `AddMonoidAlgebra.basisGradeBy`: the basis of the piece of grade `i` given by the elements
   `single m 1` with `f m = i`.
 * `AddMonoidAlgebra.finrank_gradeBy`: the rank of the piece of grade `i` is the number of
@@ -50,6 +51,8 @@ When `w : M →+ ι` takes values in a linearly ordered additive monoid or commu
   degree width of `gradeBy R w` in terms of `x.coeff.support`, `supDegree`, and `infDegree`.
 * `AddMonoidAlgebra.single_coeff_eq_of_mem_grade`: a homogeneous element of `grade R m` equals
   `single m (a.coeff m)`.
+* `AddMonoidAlgebra.gradeLinearEquiv`: the piece `grade R m` is identified with `R` by the
+  coefficient at `m`.
 * `AddMonoidAlgebra.coeff_mul_of_mem_grade`: the `(m₁ + m₂)`-th coefficient of a product of
   homogeneous elements in `grade R m₁` and `grade R m₂` is the product of their coefficients.
 * `AddMonoidAlgebra.decompose_grade_curryAlgEquiv_symm_single`: homogeneous component of an
@@ -80,6 +83,14 @@ theorem gradeBy_eq_bot {f : M → ι} {i : ι} (h : ∀ m, f m ≠ i) : gradeBy 
   (Submodule.eq_bot_iff _).2 fun a ha ↦ by
     rw [← coeff_inj, coeff_zero, ← Finsupp.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
     exact fun m hm ↦ h m (ha m hm)
+
+/-- Graded pieces of distinct degrees meet only in `0`. -/
+theorem disjoint_gradeBy (f : M → ι) {i j : ι} (h : i ≠ j) :
+    Disjoint (gradeBy R f i) (gradeBy R f j) := by
+  refine Submodule.disjoint_def.mpr fun x hi hj => ?_
+  rw [mem_gradeBy_iff] at hi hj
+  refine coeff_injective (Finsupp.support_eq_empty.mp (Finset.coe_eq_empty.mp ?_))
+  exact Set.eq_empty_of_forall_notMem fun m hm => h ((hi hm).symm.trans (hj hm))
 
 /-- The piece of grade `i` of `R[M]` for the grading by `f` has a basis indexed by the fibre
 `f ⁻¹' {i}`, consisting of the elements `single m 1` with `f m = i`. -/
@@ -239,6 +250,26 @@ theorem single_coeff_eq_of_mem_grade {R : Type*} [CommSemiring R] {m : M} {a : R
     (ha : a ∈ grade R m) : single m (a.coeff m) = a := by
   obtain ⟨r, rfl⟩ := (mem_grade_iff' R m a).mp ha
   simp
+
+/-- The piece `grade R m` of `R[M]` is free of rank one: reading off the coefficient at `m`
+identifies it with `R`, with inverse `r ↦ single m r`. -/
+noncomputable def gradeLinearEquiv (R : Type*) [CommSemiring R] (m : M) : grade R m ≃ₗ[R] R where
+  toFun a := (a : R[M]).coeff m
+  invFun r := ⟨single m r, single_mem_grade m r⟩
+  map_add' _ _ := by simp
+  map_smul' _ _ := by simp
+  left_inv a := Subtype.ext (single_coeff_eq_of_mem_grade a.property)
+  right_inv r := by simp
+
+@[simp]
+theorem gradeLinearEquiv_apply {R : Type*} [CommSemiring R] {m : M} (a : grade R m) :
+    gradeLinearEquiv R m a = (a : R[M]).coeff m :=
+  (rfl)
+
+@[simp]
+theorem coe_gradeLinearEquiv_symm_apply {R : Type*} [CommSemiring R] (m : M) (r : R) :
+    ((gradeLinearEquiv R m).symm r : R[M]) = single m r :=
+  (rfl)
 
 /-- In an additive monoid algebra, the `(m₁ + m₂)`-th coefficient of a product of homogeneous
 elements of degrees `m₁` and `m₂` is the product of their respective coefficients. -/

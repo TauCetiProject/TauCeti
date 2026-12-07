@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Basic
 public import TauCeti.Combinatorics.Young.Addable
+public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import Mathlib.Topology.Algebra.Field
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Tactic.LinearCombination
@@ -79,6 +80,15 @@ theorem additiveContent_one_right (Q : R) : additiveContent Q 1 = 1 := by
 theorem additiveContent_one (c : ℤ) : additiveContent (1 : R) c = c := by
   cases c <;> simp [additiveContent, Int.cast_negSucc]
 
+/-- At `Q = 1` the split-semisimplicity criterion `[d]_Q ≠ 0`, `0 < d ≤ n`, is implied by
+`n!` being nonzero. -/
+theorem additiveContent_ne_zero_of_factorial_ne_zero {Q : R} (hQ : Q = 1) {n : ℕ}
+    (hn : (n.factorial : R) ≠ 0) : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0 := by
+  intro d hd hdn h
+  rw [hQ, additiveContent_one, Int.cast_natCast] at h
+  obtain ⟨c, hc⟩ := Nat.dvd_factorial hd hdn
+  exact hn (by rw [hc, Nat.cast_mul, h, zero_mul])
+
 /-- Consecutive additive contents differ by `Q ^ c`. This identity also holds
 at `Q = 1`, unlike a computation using division by `Q - 1`. -/
 theorem additiveContent_add_one (Q : R) (c : ℤ) :
@@ -113,6 +123,16 @@ theorem sub_one_mul_additiveContent {Q : R} (hQ : Q ≠ 0) (c : ℤ) :
     rw [sub_add_cancel] at hrec
     rw [hrec, mul_add, hpow] at ih
     linear_combination ih
+
+/-- Positive additive contents do not vanish at a generic quantum parameter. In particular,
+this supplies the separation hypothesis for the seminormal construction at every rank. -/
+theorem additiveContent_ne_zero_of_isGenericQuantumParameter {Q : R}
+    (hQ : IsGenericQuantumParameter Q) {d : ℕ} (hd : 0 < d) :
+    additiveContent Q d ≠ 0 := by
+  intro hz
+  have h := sub_one_mul_additiveContent hQ.ne_zero (d : ℤ)
+  rw [hz, mul_zero, zpow_natCast] at h
+  exact hQ.pow_ne_one hd (sub_eq_zero.mp h.symm)
 
 /-- The cocycle identity `[a + b]_Q = [a]_Q + Q ^ a * [b]_Q` of additive contents. Like
 `additiveContent_add_one`, it holds also at `Q = 1`. -/

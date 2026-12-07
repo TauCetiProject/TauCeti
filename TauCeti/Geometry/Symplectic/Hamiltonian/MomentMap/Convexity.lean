@@ -91,6 +91,14 @@ Through the Hessian formula `Hess_x(μ^ξ)(v, w) = σ_x(A_ξ v, w)`, the values 
 the quadratic moment map `v ↦ (ξ ↦ ½ σ_x(A_ξ v, v))` of the linearized isotropy action `A` of `𝔤_x`
 on `T_x M` (`TauCeti.SmoothTwoForm.IsMomentMap.map_nhds_eq_nhdsWithin_vadd_isotropyLinearization`).
 
+The convexity charts of `TauCeti.SmoothTwoForm.IsMomentMap.exists_isConvexChart` need no
+compactness of `M`. So the image of `μ` is still convex, and its fibres connected, on a
+preconnected noncompact `M` whenever `μ` takes its values in a convex open set `W ⊆ 𝔤*` and is
+proper as a map to `W`
+(`TauCeti.SmoothTwoForm.IsMomentMap.convex_range_toContinuousLinearMap_of_codRestrict`), by the
+local-to-global principle for maps proper into a convex open set
+(`IsProperMap.convex_range_of_codRestrict_of_isConvexChart`).
+
 ## Main results
 
 All declarations except `TauCeti.localCone` and its membership lemmas are in the namespace
@@ -114,6 +122,10 @@ All declarations except `TauCeti.localCone` and its membership lemmas are in the
   preconnected manifold is convex and its fibres are connected;
   `convex_range_toContinuousLinearMap` and `isPreconnected_preimage_singleton_toContinuousLinearMap`
   are the same facts read in the continuous dual.
+* `convex_range_toContinuousLinearMap_of_codRestrict`,
+  `isPreconnected_preimage_singleton_toContinuousLinearMap_of_codRestrict`: on a preconnected, not
+  necessarily compact, manifold, a moment map that is proper into a convex open subset of `𝔤*` has
+  convex image and connected fibres.
 * `isConnected_preimage`: the preimage of a connected subset of the image is connected.
 * `isMinOn_of_isLocalMin_of_commGroup`: a local minimum of a component `μ^ξ` of the moment map is
   a global minimum.
@@ -262,6 +274,26 @@ theorem coord_mfderiv_fundamentalVectorField_eq_zero
   exact ⟨congrArg Prod.fst hL.symm, congrArg Prod.snd hL.symm⟩
 
 omit [I'.Boundaryless] [I.Boundaryless] in
+/-- The derivative at a point `z` of the target of a chart of the moment map read through the
+inverse of the chart, `μ ∘ chart⁻¹`, is `dμ_y ∘ d(chart⁻¹)_z` for `y = chart⁻¹ z`. -/
+theorem fderiv_comp_symm_apply_apply_of_mem_target
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    {z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)} (hz : z ∈ chart.target) {y : M}
+    (hzy : chart.symm z = y) (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+    (ξ : GroupLieAlgebra I G) :
+    fderiv ℝ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) z
+        w ξ =
+      h.differential y (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) I'
+        chart.symm z w) ξ := by
+  subst hzy
+  have hchain := (mvfderiv_eq_fderiv_apply ((fun y ↦
+    (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) z w).symm.trans
+    ((mvfderiv_apply_eq_mfderiv_apply _ z w).trans (mfderiv_comp_apply_of_eq z
+      (h.contMDiff_toContinuousLinearMap.mdifferentiableAt (by simp))
+      (chart.symm.mdifferentiableAt (by simp) hz) rfl w))
+  exact congr($(hchain.trans (h.mfderiv_toContinuousLinearMap_apply _ _)) ξ)
+
+omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative at `0` of the moment map read through the inverse of a chart, `μ ∘ chart⁻¹`,
 is `dμ_x ∘ d(chart⁻¹)_0`. -/
 theorem fderiv_comp_symm_apply_apply
@@ -271,15 +303,9 @@ theorem fderiv_comp_symm_apply_apply
     fderiv ℝ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0
         w ξ =
       h.differential x (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) I'
-        chart.symm 0 w) ξ := by
-  have hs := chart_symm_zero hx hcx
-  have h0 := zero_mem_chart_target hx hcx
-  have hchain := (mvfderiv_eq_fderiv_apply ((fun y ↦
-    (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0 w).symm.trans
-    ((mvfderiv_apply_eq_mfderiv_apply _ 0 w).trans (mfderiv_comp_apply_of_eq 0
-      (h.contMDiff_toContinuousLinearMap.mdifferentiableAt (by simp))
-      (chart.symm.mdifferentiableAt (by simp) h0) hs w))
-  exact congr($(hchain.trans (h.mfderiv_toContinuousLinearMap_apply x _)) ξ)
+        chart.symm 0 w) ξ :=
+  fderiv_comp_symm_apply_apply_of_mem_target h (zero_mem_chart_target hx hcx)
+    (chart_symm_zero hx hcx) w ξ
 
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- In a symplectic chart at `x` with `chart x = 0`, the derivative at `0` of the moment map read
@@ -832,6 +858,48 @@ theorem range_eq_convexHull_image_fixedPoints [PreconnectedSpace G]
     (convexHull_min (image_subset_range μ _) (h.convex_range hσ hG))
 
 end Global
+
+/-! ### Moment maps proper into a convex open set -/
+
+section ProperGlobal
+
+variable [CompactSpace G] [T2Space M] [PreconnectedSpace M] {W : Set (StrongDual ℝ E)}
+
+/-- **Convexity of torus moment maps proper into a convex open set.** Let a compact commutative Lie
+group `G` act smoothly on a preconnected symplectic manifold `(M, σ)` without boundary, not
+necessarily compact, preserving `σ`, with moment map `μ`. If `μ`, read in the continuous dual `𝔤*`,
+takes values in a convex open set `W` and is proper as a map to `W`, then its image is convex. -/
+theorem convex_range_toContinuousLinearMap_of_codRestrict
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hW : IsOpen W) (hWc : Convex ℝ W)
+    {hμW : ∀ y, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈ W}
+    (hμ : IsProperMap (W.codRestrict
+      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) hμW)) :
+    Convex ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) :=
+  hμ.convex_range_of_codRestrict_of_isConvexChart hW hWc (h.exists_isConvexChart hσ hG)
+
+/-- **Connectedness of the fibres of torus moment maps proper into a convex open set.** Let a
+compact commutative Lie group `G` act smoothly on a preconnected symplectic manifold `(M, σ)`
+without boundary, not necessarily compact, preserving `σ`, with moment map `μ`. If `μ`, read in the
+continuous dual `𝔤*`, takes values in a convex open set `W` and is proper as a map to `W`, then
+every fibre of `μ` is preconnected, so connected when nonempty. -/
+theorem isPreconnected_preimage_singleton_toContinuousLinearMap_of_codRestrict
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hW : IsOpen W) (hWc : Convex ℝ W)
+    {hμW : ∀ y, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈ W}
+    (hμ : IsProperMap (W.codRestrict
+      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) hμW))
+    (ν : StrongDual ℝ E) :
+    IsPreconnected
+      ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' {ν}) :=
+  hμ.isPreconnected_preimage_singleton_of_codRestrict_of_isConvexChart hW hWc
+    (h.exists_isConvexChart hσ hG) ν
+
+end ProperGlobal
 
 /-! ### Restriction to a compact commutative subgroup -/
 

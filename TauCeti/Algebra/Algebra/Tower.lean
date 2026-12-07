@@ -47,6 +47,8 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   `R` preserves its `A`-annihilator.
 * `Module.IsTorsionBySet.span`: if `s ⊆ A` annihilates `N`, it also annihilates the `R`-span of
   `N`.
+* `SMulCommClass.of_isScalarTower_of_isScalarTower`: consecutive scalar towers `R → S → N` and
+  `S → K → N` with `K` a commutative monoid induce `SMulCommClass R K N`.
 -/
 
 public section
@@ -144,3 +146,13 @@ theorem Module.IsTorsionBySet.span {A R M : Type*} [CommSemiring A] [Semiring R]
   rw [SetLike.mem_coe, Module.mem_annihilator]
   rintro ⟨x, hx⟩
   exact Subtype.ext (Submodule.mem_annihilator.mp ha' x hx)
+
+/-- Consecutive scalar towers `R → S → N` and `S → K → N` with `S` a monoid and `K` a
+commutative monoid induce `SMulCommClass R K N`. -/
+theorem SMulCommClass.of_isScalarTower_of_isScalarTower {R : Type*} (S : Type*) {K N : Type*}
+    [SMul R S] [SMul S K] [Monoid S] [CommMonoid K] [SMul R N] [MulAction S N] [MulAction K N]
+    [IsScalarTower R S N] [IsScalarTower S K N] :
+    SMulCommClass R K N where
+  smul_comm r k n := by
+    rw [← one_smul S (k • n), ← smul_assoc, ← one_smul K (k • n), ← smul_assoc, smul_comm,
+      smul_assoc, one_smul, smul_assoc, one_smul]

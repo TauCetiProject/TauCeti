@@ -45,6 +45,8 @@ flipping is componentwise. For a single form `B` on `M` it gives the orthogonal-
 * `LinearMap.BilinForm.nondegenerate_prod_iff`: the product form is nondegenerate exactly when
   both factors are.
 * `LinearMap.BilinForm.instIsPerfPairProd`: a product of perfect pairings is a perfect pairing.
+* `LinearMap.compl₁₂_fst_add_compl₁₂_snd_compl₂_prodMap`: the form `P x (j y)` of an orthogonal
+  sum of pairings, with `j = j₁ × j₂`, is the product of the two forms `Pᵢ xᵢ (jᵢ yᵢ)`.
 * `LinearMap.BilinForm.eq_prodMap_of_transpose`: the transpose of a left-separating product form
   is the product of the transposes of the factors.
 * `LinearMap.BilinForm.pi`: the orthogonal sum of a finite family of forms on a product module.
@@ -312,3 +314,19 @@ theorem nondegenerate_pi_iff {B : ∀ i, LinearMap.BilinForm R (Mᵢ i)} :
 end Pi
 
 end LinearMap.BilinForm
+
+namespace LinearMap
+
+variable {R A₁ A₂ B₁ B₂ : Type*} [CommSemiring R] [AddCommMonoid A₁] [Module R A₁]
+  [AddCommMonoid A₂] [Module R A₂] [AddCommMonoid B₁] [Module R B₁] [AddCommMonoid B₂]
+  [Module R B₂]
+
+/-- The form `P x (j y)` of the orthogonal sum `P₁ x₁ y₁ + P₂ x₂ y₂` of two pairings, with
+`j = j₁ × j₂`, is the product of the forms `P₁ x₁ (j₁ y₁)` and `P₂ x₂ (j₂ y₂)`. -/
+theorem compl₁₂_fst_add_compl₁₂_snd_compl₂_prodMap (P₁ : A₁ →ₗ[R] B₁ →ₗ[R] R)
+    (P₂ : A₂ →ₗ[R] B₂ →ₗ[R] R) (j₁ : A₁ →ₗ[R] B₁) (j₂ : A₂ →ₗ[R] B₂) :
+    (P₁.compl₁₂ (fst R A₁ A₂) (fst R B₁ B₂) + P₂.compl₁₂ (snd R A₁ A₂) (snd R B₁ B₂)).compl₂
+      (j₁.prodMap j₂) = BilinForm.prod (P₁.compl₂ j₁) (P₂.compl₂ j₂) := by
+  ext x y <;> simp
+
+end LinearMap

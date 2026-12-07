@@ -7,19 +7,23 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.ReturnDerivative
 public import Mathlib.MeasureTheory.Group.Measure
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
+import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Geometry.Manifold.Flow.Monodromy
 import TauCeti.Geometry.Manifold.Flow.Parametric
 import TauCeti.Geometry.Manifold.Flow.ShiftPerturbation
 
 /-!
-# Generic perturbations of a closed orbit are nondegenerate
+# Generic perturbations make closed orbits nondegenerate
 
 Let `v` be a smooth vector field on a smooth manifold `M` with finite-dimensional boundaryless
 model `E`, and let `p` lie on a closed orbit of `v` of least period `T₀ > 0`. This file shows that
 the flow-box translations of `TauCeti.Geometry.Manifold.Flow.ShiftPerturbation` make the closed
 orbits near this one nondegenerate for almost every value of the parameter: this is the density
-step of the Kupka–Smale theorem for one closed orbit.
+step of the Kupka–Smale theorem for one closed orbit. It then extends this to a compact family `S`
+of closed orbits of least period: a single finite sum of flow-box translation families makes, for
+almost every (and so for a dense set of) parameters, every closed orbit near `S` nondegenerate.
 
 **The family.** For every neighbourhood `N` of `p`,
 `TauCeti.exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top` supplies a linear family `W` of
@@ -51,9 +55,27 @@ particular for the flow-box family
 (`TauCeti.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add`). The good parameters of the
 flow-box family are dense (`TauCeti.exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add`).
 
-The statement concerns the closed orbits with period near `T₀`; covers of the orbit, with periods
-near multiples of `T₀`, and the passage from one orbit to all closed orbits of bounded period in a
-compact window are not treated here. Openness of nondegeneracy is
+**Compact families of closed orbits.** Closed orbits need not be isolated: a field may have a
+whole continuum of degenerate closed orbits, such as the rotation of a sphere. Let `S` be a compact
+set of pairs `(T, x)`, each a closed orbit of `v` through `x` of least period `T > 0`. The closed
+orbits near all of `S` are made nondegenerate by a single finite-dimensional family
+(`TauCeti.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact`), the sum
+`v + ∑ᵢ Wᵢ · wᵢ` of flow-box translation families at finitely many closed orbits `(Tᵢ, pᵢ)` of `S`.
+The point is that the derivative of the closed-orbit equation of the family at `pᵢ`, read in the
+chart at `pᵢ`, stays onto at every point `((T, φ x), 0)` near `((Tᵢ, φ pᵢ), 0)`, since surjective
+linear maps form an open set (`TauCeti.isOpen_setOf_surjective`); so each `(Tᵢ, pᵢ)` controls a
+neighbourhood of itself in `S`, and finitely many of them cover `S`. Adding further parameters
+keeps the derivative onto, so the summed family has an onto derivative at every closed orbit of
+`S`, and the local theorem at the finitely many points of a cover of `{0} × S` gives a
+neighbourhood of `{0} × S` on which, for almost every parameter, every closed orbit is
+nondegenerate. The good parameters are dense
+(`TauCeti.exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact`). Since there
+are almost no bad parameters for every additive Haar measure, the statement does not depend on a
+choice of measure on the parameter space, whose dimension depends on the cover.
+
+The statements concern the closed orbits with period near the least periods of `S`; covers of
+these orbits, with periods near multiples of the least periods, and the passage to all closed
+orbits of bounded period in a compact window are not treated here. Openness of nondegeneracy is
 `TauCeti.isOpen_setOf_forall_not_hasEigenvalue_returnDerivative`.
 
 ## Main results
@@ -67,6 +89,11 @@ compact window are not treated here. Openness of nondegeneracy is
   nondegenerate.
 * `TauCeti.exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add`: the parameters with this
   property are dense.
+* `TauCeti.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact`: for a compact
+  set `S` of closed orbits of least period, a finite-dimensional linear family `W` such that for
+  almost every small `w`, every closed orbit of `v + W · w` near `S` is nondegenerate.
+* `TauCeti.exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact`: the
+  parameters with this property are dense.
 
 ## References
 
@@ -289,6 +316,88 @@ private theorem surjective_fderiv_chartOrbitEquation {T₀ : ℝ}
   -- `TangentSpace` to the model space `E`.
   rfl
 
+/-- **Parametric transversality at a submersive point of the closed-orbit equation.** Let `x` lie
+in the chart at `p` on a closed orbit of `V 0` of period `T`. If the derivative of the closed-orbit
+equation, read in the chart at `p`, is onto at `((T, φ x), 0)`, there is a neighbourhood `U` of
+`(0, T, x)` such that for almost every `w`, every closed orbit of `V w` through a point `y` with
+period `t` and `(w, t, y) ∈ U` is nondegenerate. -/
+private theorem exists_ae_not_hasEigenvalue_returnDerivative_of_surjective_fderiv
+    [MeasurableSpace Λ] [BorelSpace Λ] (μ : Measure Λ) [μ.IsAddHaarMeasure] {T : ℝ} {x : M}
+    (hx : x ∈ (extChartAt I p).source) (hdom : (T, x) ∈ flowDomain (V 0))
+    (hfx : flowOf (V 0) T x = x)
+    (hsurj : Surjective (fderiv ℝ (chartOrbitEquation V p) ((T, extChartAt I p x), 0))) :
+    ∃ U ∈ 𝓝 ((0 : Λ), T, x), ∀ᵐ w ∂μ, ∀ t y, (w, t, y) ∈ U →
+      (t, y) ∈ flowDomain (V w) → flowOf (V w) t y = y →
+      ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g y → mvfderiv I g y (V w y) ≠ 0 →
+        ¬(returnDerivative (V w) g t y).HasEigenvalue 1 := by
+  set φ := extChartAt I p
+  have hf0 : chartOrbitEquation V p ((T, φ x), 0) = 0 := by
+    simp only [chartOrbitEquation, φ.left_inv hx, hfx, sub_self, φ]
+  -- Local parametric transversality for the closed-orbit equation read in the chart at `p`.
+  obtain ⟨Q, hQ, hnull⟩ :=
+    exists_mem_nhds_addHaar_setOf_exists_not_surjective_fderiv_comp_inl_eq_zero μ
+      (contDiffAt_chartOrbitEquation hV hx hdom (by rwa [hfx])) hsurj hf0 (by simp)
+  -- The solutions `(w, t, y)` near `(0, T, x)`, read in the chart, lie in `Q`.
+  have hcQ : ContinuousAt (fun z : Λ × ℝ × M ↦ ((z.2.1, φ z.2.2), z.1)) (0, T, x) :=
+    (continuousAt_snd.fst.prodMk ((continuousAt_extChartAt' (I := I) hx).comp
+      (x := ((0 : Λ), T, x)) continuousAt_snd.snd)).prodMk continuousAt_fst
+  refine ⟨{z | z.2.2 ∈ φ.source ∧ ((z.2.1, φ z.2.2), z.1) ∈ Q},
+    inter_mem (continuous_snd.snd.continuousAt.preimage_mem_nhds
+      ((isOpen_extChartAt_source p).mem_nhds hx)) (hcQ.preimage_mem_nhds hQ), ?_⟩
+  rw [ae_iff]
+  refine measure_mono_null (fun w hw ↦ ?_) hnull
+  simp only [mem_ofPred_eq, not_forall] at hw
+  obtain ⟨t, y, ⟨hy, hyQ⟩, hdom', hfy, g, hg, hgv, h1⟩ := hw
+  exact ⟨(t, φ y), hyQ,
+    by
+      simp only [chartOrbitEquation, sub_eq_zero]
+      rw [show (extChartAt I p).symm (φ y) = y from φ.left_inv hy]
+      exact congrArg φ hfy,
+    fun hsurj ↦ h1 (not_hasEigenvalue_returnDerivative_of_surjective_fderiv_chartOrbitEquation
+      hV hy hdom' hfy hg hgv hsurj)⟩
+
+/-- **The closed-orbit equation stays submersive nearby.** If the derivative of the closed-orbit
+equation, read in the chart at `p`, is onto at `((T, φ x), 0)`, it is onto at `((t, φ y), 0)` for
+all `(t, y)` near `(T, x)`, since surjective linear maps onto the finite-dimensional model form an
+open set. -/
+private theorem eventually_surjective_fderiv_chartOrbitEquation {T : ℝ} {x : M}
+    (hx : x ∈ (extChartAt I p).source) (hdom : (T, x) ∈ flowDomain (V 0))
+    (hfx : flowOf (V 0) T x ∈ (extChartAt I p).source)
+    (hsurj : Surjective (fderiv ℝ (chartOrbitEquation V p) ((T, extChartAt I p x), 0))) :
+    ∀ᶠ z in 𝓝 (T, x), z.2 ∈ (extChartAt I p).source ∧
+      Surjective (fderiv ℝ (chartOrbitEquation V p) ((z.1, extChartAt I p z.2), 0)) := by
+  have hcont : ContinuousAt (fderiv ℝ (chartOrbitEquation V p)) ((T, extChartAt I p x), 0) :=
+    ((contDiffAt_chartOrbitEquation hV hx hdom hfx).fderiv_right (m := 0) (by simp)).continuousAt
+  have hc : ContinuousAt (fun z : ℝ × M ↦ ((z.1, extChartAt I p z.2), (0 : Λ))) (T, x) :=
+    (continuousAt_fst.prodMk ((continuousAt_extChartAt' (I := I) hx).comp
+      (x := (T, x)) continuousAt_snd)).prodMk continuousAt_const
+  filter_upwards [continuousAt_snd.preimage_mem_nhds ((isOpen_extChartAt_source p).mem_nhds hx),
+    (hcont.comp (x := (T, x)) hc).preimage_mem_nhds (isOpen_setOf_surjective.mem_nhds hsurj)]
+    with z hz hz'
+  exact ⟨hz, hz'⟩
+
+/-- **More parameters keep the closed-orbit equation submersive.** If the family `u ↦ V (L u)`,
+for a continuous linear map `L`, has an onto derivative of its closed-orbit equation at
+`((t, φ x), 0)`, so does the family `V`: the closed-orbit equation of `u ↦ V (L u)` is that of `V`
+composed with `L` in the parameter. -/
+private theorem surjective_fderiv_chartOrbitEquation_of_comp {Λ' : Type*}
+    [NormedAddCommGroup Λ'] [NormedSpace ℝ Λ'] (L : Λ' →L[ℝ] Λ) {t : ℝ} {x : M}
+    (hx : x ∈ (extChartAt I p).source) (hdom : (t, x) ∈ flowDomain (V 0))
+    (hfx : flowOf (V 0) t x ∈ (extChartAt I p).source)
+    (hsurj : Surjective (fderiv ℝ (chartOrbitEquation (fun u ↦ V (L u)) p)
+      ((t, extChartAt I p x), 0))) :
+    Surjective (fderiv ℝ (chartOrbitEquation V p) ((t, extChartAt I p x), 0)) := by
+  set G : (ℝ × E) × Λ' →L[ℝ] (ℝ × E) × Λ := (ContinuousLinearMap.id ℝ (ℝ × E)).prodMap L
+  have hG : chartOrbitEquation (fun u ↦ V (L u)) p = chartOrbitEquation V p ∘ G := by
+    funext z
+    simp [chartOrbitEquation, G]
+  have hG0 : G ((t, extChartAt I p x), 0) = ((t, extChartAt I p x), 0) := by simp [G]
+  have hd : DifferentiableAt ℝ (chartOrbitEquation V p) (G ((t, extChartAt I p x), 0)) := by
+    rw [hG0]
+    exact (contDiffAt_chartOrbitEquation hV hx hdom hfx).differentiableAt (by simp)
+  rw [hG, fderiv_comp _ hd G.differentiableAt, G.fderiv, hG0] at hsurj
+  exact Function.Surjective.of_comp (g := G) hsurj
+
 /-- **Generic parameters make a closed orbit nondegenerate.** Let `V` be a smooth family of
 vector fields indexed by a finite-dimensional space `Λ`, and let `p` lie on a closed orbit of
 `V 0` of period `T₀`. If the derivative `D` at `w = 0` of `w ↦ Φ^{V w}_{T₀}(p)` and the field
@@ -306,34 +415,9 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq
     ∃ U ∈ 𝓝 ((0 : Λ), T₀, p), ∀ᵐ w ∂μ, ∀ t x, (w, t, x) ∈ U →
       (t, x) ∈ flowDomain (V w) → flowOf (V w) t x = x →
       ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (V w x) ≠ 0 →
-        ¬(returnDerivative (V w) g t x).HasEigenvalue 1 := by
-  set φ := extChartAt I p
-  have hpφ : p ∈ φ.source := mem_extChartAt_source p
-  have hf0 : chartOrbitEquation V p ((T₀, φ p), 0) = 0 := by
-    simp only [chartOrbitEquation, φ.left_inv hpφ, hp, sub_self, φ]
-  -- Local parametric transversality for the closed-orbit equation read in the chart at `p`.
-  obtain ⟨Q, hQ, hnull⟩ :=
-    exists_mem_nhds_addHaar_setOf_exists_not_surjective_fderiv_comp_inl_eq_zero μ
-      (contDiffAt_chartOrbitEquation hV hpφ hP (by rwa [hp]))
-      (surjective_fderiv_chartOrbitEquation hV hP hp hD hDrange) hf0 (by simp)
-  -- The solutions `(w, t, x)` near `(0, T₀, p)`, read in the chart, lie in `Q`.
-  have hcQ : ContinuousAt (fun y : Λ × ℝ × M ↦ ((y.2.1, φ y.2.2), y.1)) (0, T₀, p) :=
-    (continuousAt_snd.fst.prodMk ((continuousAt_extChartAt (I := I) p).comp
-      (x := ((0 : Λ), T₀, p)) continuousAt_snd.snd)).prodMk continuousAt_fst
-  refine ⟨{y | y.2.2 ∈ φ.source ∧ ((y.2.1, φ y.2.2), y.1) ∈ Q},
-    inter_mem (continuous_snd.snd.continuousAt.preimage_mem_nhds
-      ((isOpen_extChartAt_source p).mem_nhds hpφ)) (hcQ.preimage_mem_nhds hQ), ?_⟩
-  rw [ae_iff]
-  refine measure_mono_null (fun w hw ↦ ?_) hnull
-  simp only [mem_ofPred_eq, not_forall] at hw
-  obtain ⟨t, x, ⟨hx, hxQ⟩, hdom, hfx, g, hg, hgv, h1⟩ := hw
-  exact ⟨(t, φ x), hxQ,
-    by
-      simp only [chartOrbitEquation, sub_eq_zero]
-      rw [show (extChartAt I p).symm (φ x) = x from φ.left_inv hx]
-      exact congrArg φ hfx,
-    fun hsurj ↦ h1 (not_hasEigenvalue_returnDerivative_of_surjective_fderiv_chartOrbitEquation
-      hV hx hdom hfx hg hgv hsurj)⟩
+        ¬(returnDerivative (V w) g t x).HasEigenvalue 1 :=
+  exists_ae_not_hasEigenvalue_returnDerivative_of_surjective_fderiv hV μ
+    (mem_extChartAt_source p) hP hp (surjective_fderiv_chartOrbitEquation hV hP hp hD hDrange)
 
 end ChartOrbitEquation
 
@@ -391,5 +475,178 @@ theorem exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add {v : (x : M) 
   obtain ⟨W, hW, hK, U, hU, hae⟩ :=
     exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add Measure.addHaar hv hT₀ hP hp hmin hN
   exact ⟨W, hW, hK, U, hU, Measure.dense_of_ae hae⟩
+
+/-- At a closed orbit through `p` of least period `T₀`, the flow-box translation family of
+`TauCeti.exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top` has an onto derivative of its
+closed-orbit equation, read in the chart at `p`, at every point `((t, φ x), 0)` with `(t, x)` near
+`(T₀, p)`. -/
+private theorem exists_eventually_surjective_fderiv_chartOrbitEquation_add
+    {v : (x : M) → TangentSpace I x} {T₀ : ℝ}
+    (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    (hT₀ : 0 < T₀) (hP : (T₀, p) ∈ flowDomain v) (hp : flowOf v T₀ p = p)
+    (hmin : ∀ t ∈ Ioo 0 T₀, flowOf v t p ≠ p) {N : Set M} (hN : N ∈ 𝓝 p) :
+    ∃ W : (x : M) → E →L[ℝ] TangentSpace I x,
+      (∀ w : E, ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M))) ∧
+      (∃ K ⊆ N, IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧
+      ∀ᶠ z in 𝓝 (T₀, p), z.2 ∈ (extChartAt I p).source ∧
+        Surjective (fderiv ℝ (chartOrbitEquation (fun (w : E) y ↦ v y + W y w) p)
+          ((z.1, extChartAt I p z.2), 0)) := by
+  obtain ⟨W, hW, hK, -, D, hD, hDrange⟩ :=
+    exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top hv hT₀ hP hmin hN
+  refine ⟨W, hW, hK, ?_⟩
+  set V : E → (x : M) → TangentSpace I x := fun w y ↦ v y + W y w
+  have hVs : ContMDiff (𝓘(ℝ, E).prod I) I.tangent ∞
+      (fun z : E × M ↦ (⟨z.2, V z.1 z.2⟩ : TangentBundle I M)) :=
+    hv.add_clm_apply_param hW
+  have hV0 : V 0 = v := by
+    funext y
+    simp [V]
+  have hpφ : p ∈ (extChartAt I p).source := mem_extChartAt_source p
+  exact eventually_surjective_fderiv_chartOrbitEquation hVs hpφ (by rwa [hV0])
+    (by rwa [hV0, hp])
+    (surjective_fderiv_chartOrbitEquation hVs (by rwa [hV0]) (by rwa [hV0]) hD (by rwa [hV0]))
+
+/-- **A summed family transverse along a compact family of closed orbits.** For a compact set `S`
+of closed orbits of least period, there is a linear family `W` of smooth vector fields indexed by
+some `Fin n → E`, vanishing outside a compact subset of `N`, such that at every closed orbit
+`(T, x)` of `S` the closed-orbit equation of `v + W · w`, read in the chart at some point `p`, has
+an onto derivative at `((T, φ x), 0)`. It is the sum of the flow-box translation families at
+finitely many closed orbits of `S`. -/
+private theorem exists_forall_surjective_fderiv_chartOrbitEquation_add
+    {v : (x : M) → TangentSpace I x}
+    (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    {S : Set (ℝ × M)} (hS : IsCompact S)
+    (hSv : ∀ z ∈ S, 0 < z.1 ∧ z ∈ flowDomain v ∧ flowOf v z.1 z.2 = z.2 ∧
+      ∀ t ∈ Ioo 0 z.1, flowOf v t z.2 ≠ z.2)
+    {N : Set M} (hN : N ∈ 𝓝ˢ (Prod.snd '' S)) :
+    ∃ (n : ℕ) (W : (x : M) → (Fin n → E) →L[ℝ] TangentSpace I x),
+      (∀ w, ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M))) ∧
+      (∃ K ⊆ N, IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧
+      ∀ z ∈ S, ∃ p : M, z.2 ∈ (extChartAt I p).source ∧
+        Surjective (fderiv ℝ (chartOrbitEquation (fun (w : Fin n → E) y ↦ v y + W y w) p)
+          ((z.1, extChartAt I p z.2), 0)) := by
+  -- A flow-box translation family at each closed orbit of `S`, with an onto derivative of its
+  -- closed-orbit equation near that orbit.
+  choose! W₀ hW₀ hK₀ hO₀ using fun z (hz : z ∈ S) ↦
+    exists_eventually_surjective_fderiv_chartOrbitEquation_add hv (hSv z hz).1 (hSv z hz).2.1
+      (hSv z hz).2.2.1 (hSv z hz).2.2.2
+      (mem_nhdsSet_iff_forall.1 hN _ (mem_image_of_mem Prod.snd hz))
+  -- Finitely many of these neighbourhoods cover `S`; enumerate their centres as `σ i`.
+  obtain ⟨t, htS, hcover⟩ := hS.elim_nhds_subcover _ hO₀
+  set n := t.card
+  set σ : Fin n → ℝ × M := fun i ↦ t.equivFin.symm i
+  have hσS (i : Fin n) : σ i ∈ S := htS _ (t.equivFin.symm i).property
+  -- The sum of these families, indexed by `Fin n → E`.
+  set W : (x : M) → (Fin n → E) →L[ℝ] TangentSpace I x :=
+    fun x ↦ ∑ i, (W₀ (σ i) x).comp (ContinuousLinearMap.proj i)
+  have hWapply (x : M) (w : Fin n → E) : W x w = ∑ i, W₀ (σ i) x (w i) := by
+    simp [W]
+  have hW (w : Fin n → E) : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M)) := by
+    simp_rw [hWapply]
+    exact ContMDiff.sum_section fun i _ ↦ hW₀ _ (hσS i) (w i)
+  refine ⟨n, W, hW, ?_, fun z hz ↦ ?_⟩
+  · choose K hKN hKc hK using fun i ↦ hK₀ _ (hσS i)
+    refine ⟨⋃ i, K i, iUnion_subset hKN, isCompact_iUnion hKc, fun x hx ↦ ?_⟩
+    simp only [mem_iUnion, not_exists] at hx
+    simp [W, hK _ x (hx _)]
+  set V : (Fin n → E) → (x : M) → TangentSpace I x := fun w y ↦ v y + W y w
+  have hV0 : V 0 = v := by
+    funext y
+    simp [V]
+  obtain ⟨-, hzP, hzp, -⟩ := hSv z hz
+  obtain ⟨z', hz't, hzz'⟩ := mem_iUnion₂.1 (hcover hz)
+  set i := t.equivFin ⟨z', hz't⟩
+  obtain ⟨hzi, hsurj⟩ : z.2 ∈ (extChartAt I (σ i).2).source ∧
+      Surjective (fderiv ℝ (chartOrbitEquation (fun (w : E) y ↦ v y + W₀ (σ i) y w) (σ i).2)
+        ((z.1, extChartAt I (σ i).2 z.2), 0)) := by
+    simpa [σ, i] using hzz'
+  -- Restricted to the `i`-th block of parameters, the sum is the `i`-th family.
+  have hVi : (fun u : E ↦ V (ContinuousLinearMap.single ℝ (fun _ : Fin n ↦ E) i u)) =
+      fun (u : E) y ↦ v y + W₀ (σ i) y u := by
+    funext u y
+    simp only [V, hWapply]
+    rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
+    simp
+  rw [← hVi] at hsurj
+  exact ⟨(σ i).2, hzi, surjective_fderiv_chartOrbitEquation_of_comp
+    (hv.add_clm_apply_param hW) _ hzi (by rwa [hV0]) (by rwa [hV0, hzp]) hsurj⟩
+
+/-- **Generic flow-box perturbations make a compact family of closed orbits nondegenerate.** Let
+`v` be a smooth vector field on a smooth manifold with finite-dimensional boundaryless model `E`,
+and let `S` be a compact set of pairs `(T, x)`, each a closed orbit of `v` through `x` of least
+period `T > 0`. For every neighbourhood `N` of the points `x` of `S` there is a linear family `W`
+of smooth vector fields indexed by some `Fin n → E`, vanishing outside a compact subset of `N`,
+and a neighbourhood `U` of `{0} × S` in `(Fin n → E) × ℝ × M`, such that for almost every `w`, for
+every additive Haar measure, every closed orbit of `v + W · w` through a point `x` with period `t`
+and `(w, t, x) ∈ U` is nondegenerate: `1` is not an eigenvalue of the linearized return map of any
+section through `x` transverse to the field. -/
+theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact
+    [MeasurableSpace E] [BorelSpace E] {v : (x : M) → TangentSpace I x}
+    (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    {S : Set (ℝ × M)} (hS : IsCompact S)
+    (hSv : ∀ z ∈ S, 0 < z.1 ∧ z ∈ flowDomain v ∧ flowOf v z.1 z.2 = z.2 ∧
+      ∀ t ∈ Ioo 0 z.1, flowOf v t z.2 ≠ z.2)
+    {N : Set M} (hN : N ∈ 𝓝ˢ (Prod.snd '' S)) :
+    ∃ (n : ℕ) (W : (x : M) → (Fin n → E) →L[ℝ] TangentSpace I x),
+      (∀ w, ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M))) ∧
+      (∃ K ⊆ N, IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧
+      ∃ U ∈ 𝓝ˢ ({(0 : Fin n → E)} ×ˢ S), ∀ (μ : Measure (Fin n → E)) [μ.IsAddHaarMeasure],
+        ∀ᵐ w ∂μ, ∀ t x, (w, t, x) ∈ U →
+          (t, x) ∈ flowDomain (fun y ↦ v y + W y w) → flowOf (fun y ↦ v y + W y w) t x = x →
+          ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (v x + W x w) ≠ 0 →
+            ¬(returnDerivative (fun y ↦ v y + W y w) g t x).HasEigenvalue 1 := by
+  obtain ⟨n, W, hW, hWK, hsurj⟩ :=
+    exists_forall_surjective_fderiv_chartOrbitEquation_add hv hS hSv hN
+  set V : (Fin n → E) → (x : M) → TangentSpace I x := fun w y ↦ v y + W y w
+  have hV0 : V 0 = v := by
+    funext y
+    simp [V]
+  -- The local theorem at each closed orbit of `S`, for a reference Haar measure `μ₀`.
+  set μ₀ : Measure (Fin n → E) := Measure.addHaar
+  have hU (z : ℝ × M) (hz : z ∈ S) : ∃ U ∈ 𝓝 ((0 : Fin n → E), z), ∀ᵐ w ∂μ₀, ∀ t x,
+      (w, t, x) ∈ U → (t, x) ∈ flowDomain (V w) → flowOf (V w) t x = x →
+      ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (V w x) ≠ 0 →
+        ¬(returnDerivative (V w) g t x).HasEigenvalue 1 := by
+    obtain ⟨-, hzP, hzp, -⟩ := hSv z hz
+    obtain ⟨p, hzp', hz⟩ := hsurj z hz
+    exact exists_ae_not_hasEigenvalue_returnDerivative_of_surjective_fderiv
+      (hv.add_clm_apply_param hW) μ₀ hzp' (V := V) (by rwa [hV0]) (by rwa [hV0]) hz
+  choose! U hUn hUae using hU
+  -- Finitely many of these neighbourhoods cover `{0} × S`.
+  obtain ⟨t, htS, htU⟩ := (isCompact_singleton.prod hS).elim_nhds_subcover_nhdsSet
+    (U := fun a ↦ U a.2) fun a ha ↦ by
+      obtain ⟨h0, hz⟩ := mem_prod.1 ha
+      rw [show a = (0, a.2) from Prod.ext h0 rfl]
+      exact hUn _ hz
+  refine ⟨n, W, hW, hWK, ⋃ a ∈ t, U a.2, htU, fun μ _ ↦ ?_⟩
+  have hae₀ := (eventually_all_finset t).2 fun a ha ↦ hUae _ (htS a ha).2
+  -- Every additive Haar measure has the null sets of `μ₀`.
+  filter_upwards [(Measure.absolutelyContinuous_isAddHaarMeasure μ μ₀).ae_le hae₀]
+    with w hw t x hU' hdom hfx g hg hgv
+  obtain ⟨a, ha, hwa⟩ := mem_iUnion₂.1 hU'
+  exact hw a ha t x hwa hdom hfx g hg hgv
+
+/-- **Nondegenerating parameters for a compact family are dense.** In the situation of
+`TauCeti.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact`, the parameters `w`
+for which every closed orbit of `v + W · w` through a point `x` with period `t` and
+`(w, t, x) ∈ U` is nondegenerate form a dense subset of `Fin n → E`. -/
+theorem exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact
+    {v : (x : M) → TangentSpace I x}
+    (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    {S : Set (ℝ × M)} (hS : IsCompact S)
+    (hSv : ∀ z ∈ S, 0 < z.1 ∧ z ∈ flowDomain v ∧ flowOf v z.1 z.2 = z.2 ∧
+      ∀ t ∈ Ioo 0 z.1, flowOf v t z.2 ≠ z.2)
+    {N : Set M} (hN : N ∈ 𝓝ˢ (Prod.snd '' S)) :
+    ∃ (n : ℕ) (W : (x : M) → (Fin n → E) →L[ℝ] TangentSpace I x),
+      (∀ w, ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M))) ∧
+      (∃ K ⊆ N, IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧
+      ∃ U ∈ 𝓝ˢ ({(0 : Fin n → E)} ×ˢ S), Dense {w : Fin n → E | ∀ t x, (w, t, x) ∈ U →
+        (t, x) ∈ flowDomain (fun y ↦ v y + W y w) → flowOf (fun y ↦ v y + W y w) t x = x →
+        ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (v x + W x w) ≠ 0 →
+          ¬(returnDerivative (fun y ↦ v y + W y w) g t x).HasEigenvalue 1} := by
+  borelize E
+  obtain ⟨n, W, hW, hK, U, hU, hae⟩ :=
+    exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact hv hS hSv hN
+  exact ⟨n, W, hW, hK, U, hU, Measure.dense_of_ae (hae Measure.addHaar)⟩
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!

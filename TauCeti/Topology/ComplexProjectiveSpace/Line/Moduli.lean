@@ -11,6 +11,7 @@ public import TauCeti.Topology.ComplexProjectiveSpace.Line.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Projectivization
 public import TauCeti.Topology.Grassmannian.Plucker
 import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # The moduli space of lines of `CP²` is the dual projective plane
@@ -149,11 +150,8 @@ private theorem mem_span_range_iff_orthogonal (g : finiteOrthonormalFrame ℂ 2 
     {v : Fin 3 → ℂ} (hv : v ≠ 0) :
     v ∈ Submodule.span ℂ (range g.val) ↔
       (Projectivization.mk ℂ v hv).orthogonal (dualPoint g) := by
-  have hg : range g.val = {g.val 0, g.val 1} := by
-    ext v
-    simp [Fin.exists_fin_two, eq_comm]
   rw [dualPoint_def, orthogonal_mk,
-    triple_product_eq_zero_iff_mem_span_pair g.linearIndependent_val_pair, hg]
+    triple_product_eq_zero_iff_mem_span_pair g.linearIndependent_val_pair, Fin.range_fin_two]
 
 /-- A point `[y]` of `CP²` lies on the two-sphere `σ_f` exactly when `y` lies in the plane spanned
 by `f₀` and `f₁`. -/

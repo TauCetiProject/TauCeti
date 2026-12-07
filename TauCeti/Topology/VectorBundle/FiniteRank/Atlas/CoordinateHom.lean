@@ -9,6 +9,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Preadditive
 public import TauCeti.Topology.VectorBundle.FiniteRank.Pullback
 public import Mathlib.CategoryTheory.EssentialImage
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
+import TauCeti.CategoryTheory.EqToHom
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
@@ -267,7 +268,9 @@ def coordinateHomAddEquiv (A D : FiniteRankAtlas 𝕜 X) :
 
 /-! ### Invertibility of atlas morphisms -/
 
-private theorem continuous_inv_of_bijective {A D : FiniteRankAtlas 𝕜 X}
+/-- If an atlas morphism is bijective on every fibre, then the inverses of its fibre maps form a
+continuous map of total spaces. -/
+theorem continuous_inv_of_bijective {A D : FiniteRankAtlas 𝕜 X}
     (f : A ⟶ D) (hf : ∀ x, Function.Bijective (f.fiberMap x)) :
     Continuous fun p : TotalSpace Unit D.Fiber ↦
       (⟨p.proj, (LinearEquiv.ofBijective (f.fiberMap p.proj) (hf p.proj)).symm p.snd⟩ :
@@ -421,12 +424,9 @@ instance : (ofCoreFunctor 𝕜 X).Additive where
 /-- `ofCoreFunctor` is faithful since morphisms are determined by their fibre maps. -/
 instance : (ofCoreFunctor 𝕜 X).Faithful where
   map_injective {C₁ C₂} f₁ f₂ h := by
-    rw [ofCoreFunctor_map, ofCoreFunctor_map] at h
-    have h' : ofCoreMap f₁ = ofCoreMap f₂ :=
-      (cancel_mono (eqToHom (ofCoreFunctor_obj C₂).symm)).1 <|
-        (cancel_epi (eqToHom (ofCoreFunctor_obj C₁))).1 h
+    rw [ofCoreFunctor_map, ofCoreFunctor_map, eqToHom_conjugate_inj] at h
     exact FiniteRankBundleCore.hom_ext fun x ↦ by
-      have hx := congrArg (fun k : ofCore C₁ ⟶ ofCore C₂ ↦ k.fiberMap x) h'
+      have hx := congrArg (fun k : ofCore C₁ ⟶ ofCore C₂ ↦ k.fiberMap x) h
       rw [fiberMap_ofCoreMap, fiberMap_ofCoreMap] at hx
       exact ContinuousLinearMap.coe_inj.mp hx
 

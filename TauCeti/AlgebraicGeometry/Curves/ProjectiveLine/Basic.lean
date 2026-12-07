@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AlgHom
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Classification
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.FiniteMap
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 
 /-!
 # The projective line as a regular proper curve

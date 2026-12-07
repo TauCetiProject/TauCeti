@@ -21,11 +21,12 @@ of any two elements `a` and `b` of a group `G` that freely generate a free subgr
 
 ## Main results
 
-* `FreeGroup.injective_lift_conj_zpow`: for a family of letters `f : ι → α` avoiding `c` and a
-  family of exponents `k : ι → ℤ` with the pairs `(f i, k i)` pairwise distinct, the
-  homomorphism `FreeGroup ι →* FreeGroup α` sending `i` to `cᵏ⁽ⁱ⁾ f(i) c⁻ᵏ⁽ⁱ⁾` is injective.
-* `FreeGroup.injective_lift_conj_zpow_of_ne`: for a letter `x ≠ c` and distinct exponents `k`,
-  the conjugates `cᵏ x c⁻ᵏ` freely generate a free subgroup of `FreeGroup α`.
+* `FreeGroup.injective_lift_conj_zpow_iff`: for a family of letters `f : ι → α` avoiding `c` and
+  a family of exponents `k : ι → ℤ`, the homomorphism `FreeGroup ι →* FreeGroup α` sending `i` to
+  `cᵏ⁽ⁱ⁾ f(i) c⁻ᵏ⁽ⁱ⁾` is injective exactly when the pairs `(f i, k i)` are pairwise distinct.
+* `FreeGroup.injective_lift_conj_zpow_iff_of_ne`: for a letter `x ≠ c`, the family of conjugates
+  `cᵏ⁽ⁱ⁾ x c⁻ᵏ⁽ⁱ⁾` freely generates a free subgroup of `FreeGroup α` exactly when the exponents
+  `k i` are pairwise distinct.
 * `TauCeti.injective_freeGroup_lift_conj_zpow_iff`: if `a` and `b` freely generate a free
   subgroup of a group `G`, then the family of conjugates `bᵏ⁽ⁱ⁾ a b⁻ᵏ⁽ⁱ⁾` freely generates a free
   subgroup exactly when the exponents `k i` are pairwise distinct. With the ping-pong lemma this
@@ -78,8 +79,8 @@ private theorem toShiftSemidirect_conj_zpow [DecidableEq α] {c x : α} (hx : x 
   rw [← zero_add n, ← shiftAction_ofAdd_of, SemidirectProduct.inl_aut, _root_.map_inv, ← hc]
   simp [toShiftSemidirect, hx]
 
-/- Composed with `toShiftSemidirect c`, the homomorphism of `injective_lift_conj_zpow` is the one
-induced by the map of letters `i ↦ (f i, k i)`. -/
+/- Composed with `toShiftSemidirect c`, the homomorphism of `injective_lift_conj_zpow_iff` is the
+one induced by the map of letters `i ↦ (f i, k i)`. -/
 private theorem toShiftSemidirect_comp_lift_conj_zpow [DecidableEq α] {c : α} {f : ι → α}
     (hc : ∀ i, f i ≠ c) (k : ι → ℤ) :
     (toShiftSemidirect c).comp (lift fun i => of c ^ k i * of (f i) * (of c ^ k i)⁻¹) =
@@ -87,25 +88,30 @@ private theorem toShiftSemidirect_comp_lift_conj_zpow [DecidableEq α] {c : α} 
   ext_hom _ _ fun i => by simp [toShiftSemidirect_conj_zpow (hc i)]
 
 /-- Let `c` be a letter of `α`, `f : ι → α` a family of letters different from `c`, and
-`k : ι → ℤ` a family of exponents such that the pairs `(f i, k i)` are pairwise distinct. Then
-the homomorphism `FreeGroup ι →* FreeGroup α` sending `i` to the conjugate `cᵏ⁽ⁱ⁾ f(i) c⁻ᵏ⁽ⁱ⁾`
-is injective: these conjugates freely generate a free subgroup of `FreeGroup α`. -/
-theorem injective_lift_conj_zpow {c : α} {f : ι → α} {k : ι → ℤ} (hc : ∀ i, f i ≠ c)
-    (hfk : Function.Injective fun i => (f i, k i)) :
-    Function.Injective (lift fun i => of c ^ k i * of (f i) * (of c ^ k i)⁻¹) := by
+`k : ι → ℤ` a family of exponents. The homomorphism `FreeGroup ι →* FreeGroup α` sending `i` to
+the conjugate `cᵏ⁽ⁱ⁾ f(i) c⁻ᵏ⁽ⁱ⁾` is injective, that is, these conjugates freely generate a free
+subgroup of `FreeGroup α`, if and only if the pairs `(f i, k i)` are pairwise distinct. -/
+theorem injective_lift_conj_zpow_iff {c : α} {f : ι → α} {k : ι → ℤ} (hc : ∀ i, f i ≠ c) :
+    Function.Injective (lift fun i => of c ^ k i * of (f i) * (of c ^ k i)⁻¹) ↔
+      Function.Injective fun i => (f i, k i) := by
   classical
+  -- Equal pairs give equal generators, so injectivity of the lift forces distinct pairs.
+  refine ⟨fun h i j hij => of_injective (h ?_), fun hfk => ?_⟩
+  · simp only [Prod.mk.injEq] at hij
+    simp [hij]
   refine Function.Injective.of_comp (f := toShiftSemidirect c) ?_
   rw [← MonoidHom.coe_comp, toShiftSemidirect_comp_lift_conj_zpow hc, MonoidHom.coe_comp]
   exact SemidirectProduct.inl_injective.comp (map_injective hfk)
 
-/-- Let `x ≠ c` be two letters of `α`. For distinct integers `k i`, the conjugates
-`cᵏ⁽ⁱ⁾ x c⁻ᵏ⁽ⁱ⁾` freely generate a free subgroup of `FreeGroup α`. For `α = {a, b}`, `c = b` and
-`x = a`, this embeds `FreeGroup (Fin n)` in `FreeGroup (Fin 2)` by sending the `i`-th generator
-to `bⁱ a b⁻ⁱ`. -/
-theorem injective_lift_conj_zpow_of_ne {c x : α} (hx : x ≠ c) {k : ι → ℤ}
-    (hk : Function.Injective k) :
-    Function.Injective (lift fun i => of c ^ k i * of x * (of c ^ k i)⁻¹) :=
-  injective_lift_conj_zpow (f := fun _ => x) (fun _ => hx) fun _ _ h => hk (Prod.ext_iff.1 h).2
+/-- Let `x ≠ c` be two letters of `α`. The family of conjugates `cᵏ⁽ⁱ⁾ x c⁻ᵏ⁽ⁱ⁾` freely generates
+a free subgroup of `FreeGroup α`, that is, its `lift` is injective, if and only if the exponents
+`k i` are pairwise distinct. For `α = {a, b}`, `c = b` and `x = a`, this embeds `FreeGroup (Fin n)`
+in `FreeGroup (Fin 2)` by sending the `i`-th generator to `bⁱ a b⁻ⁱ`. -/
+theorem injective_lift_conj_zpow_iff_of_ne {c x : α} (hx : x ≠ c) {k : ι → ℤ} :
+    Function.Injective (lift fun i => of c ^ k i * of x * (of c ^ k i)⁻¹) ↔
+      Function.Injective k :=
+  (injective_lift_conj_zpow_iff (f := fun _ => x) fun _ => hx).trans
+    ⟨fun h _ _ hij => h (congrArg (Prod.mk x) hij), fun hk _ _ h => hk (Prod.ext_iff.1 h).2⟩
 
 end FreeGroup
 
@@ -133,6 +139,6 @@ theorem injective_freeGroup_lift_conj_zpow_iff {a b : G}
     ext i
     simp
   rw [hcomp, MonoidHom.coe_comp]
-  exact h.comp (FreeGroup.injective_lift_conj_zpow_of_ne Fin.zero_ne_one hk)
+  exact h.comp ((FreeGroup.injective_lift_conj_zpow_iff_of_ne Fin.zero_ne_one).2 hk)
 
 end TauCeti

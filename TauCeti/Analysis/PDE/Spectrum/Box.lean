@@ -548,7 +548,7 @@ theorem isDirichletEigenvalue_laplacian_boxDomain_iff {a b : ι → ℝ} (hab : 
   rcases s.eq_empty_or_nonempty with rfl | ⟨k, hk⟩
   · -- With no admissible mode, the eigenfunction would vanish.
     refine absurd (Subtype.ext (W1p.ext_value (Lp.ext ?_))) hu0
-    rw [ZeroMemClass.coe_zero, W1p.value_zero]
+    rw [ZeroMemClass.coe_zero, map_zero]
     filter_upwards [hsum, Lp.coeFn_zero ℝ 2
       (mu.restrict (boxDomain a b : Set (EuclideanSpace ℝ ι)))] with x h1 h2
     rw [h1, h2]

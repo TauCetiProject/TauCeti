@@ -33,7 +33,7 @@ has the same evaluation formula for every separating function.
 
 The normalized duality theorem is separate from this construction; for line bundles it is
 `InvertibleSheaf.bijective_residueTraceDualityHom` in
-`TauCeti/AlgebraicGeometry/Modules/Differentials/SerreDuality.lean`.
+`TauCeti/AlgebraicGeometry/Modules/Differentials/SerreDuality/Basic.lean`.
 
 ## Main declarations
 

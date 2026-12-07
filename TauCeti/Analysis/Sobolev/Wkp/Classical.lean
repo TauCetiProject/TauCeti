@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -173,6 +174,18 @@ theorem Wkp.memLp_iteratedFDeriv_of_contDiffOn (k : ℕ) (u : Wkp mu Omega p k)
           ((ContinuousOn.continuousOn_iteratedFDeriv hf Omega.isOpen
             (by simp)).aestronglyMeasurable Omega.isOpen.measurableSet) ?_
         exact .of_forall fun x => norm_iteratedGradientChain f k x
+
+/-- The full Sobolev norm controls the `Lᵖ` seminorm of each classical derivative through order `k`
+of a representative that is `C^k` on the domain: the extended-real form of
+`TauCeti.Wkp.lpNorm_iteratedFDeriv_le_of_contDiffOn`. -/
+theorem Wkp.eLpNorm_iteratedFDeriv_le_of_contDiffOn (k : ℕ) (u : Wkp mu Omega p k)
+    {f : E → ℝ} (hf : ContDiffOn ℝ k f Omega)
+    (hu : (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f) :
+    ∀ i ≤ k, eLpNorm (iteratedFDeriv ℝ i f) p (mu.restrict Omega) ≤ ‖u‖ₑ := fun i hi ↦ by
+  rw [← ofReal_norm]
+  exact (ENNReal.le_ofReal_iff_toReal_le
+    (memLp_iteratedFDeriv_of_contDiffOn k u hf hu i hi).eLpNorm_ne_top (norm_nonneg u)).2
+      (lpNorm_iteratedFDeriv_le_of_contDiffOn k u hf hu i hi)
 
 /-- The `Lᵖ` norm of the value of a Sobolev function agrees with the order-zero classical
 derivative seminorm for any almost-everywhere representative on the domain. -/

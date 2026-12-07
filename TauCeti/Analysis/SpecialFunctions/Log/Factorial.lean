@@ -41,6 +41,8 @@ every real `x ≥ 0`.
   for `1 ≤ x`.
 * `Real.abs_log_floor_factorial_sub_le`: `|log ⌊x⌋₊! - (x log x - x)| ≤ (1 / 2) log x + 1`
   for `1 ≤ x`.
+* `TauCeti.eventually_factorial_succ_mul_pow_le`: for `0 < d < e`, eventually
+  `(n + 1)! d ^ (n + 1) ≤ (n + 1) ^ (n + 1)`.
 * `Real.sum_log_div_le`: `∑_{1 ≤ k ≤ x} log (x / k) ≤ x` for `0 ≤ x`.
 -/
 
@@ -171,3 +173,31 @@ theorem sum_log_div_le (hx : 0 ≤ x) : ∑ k ∈ Finset.Icc 1 ⌊x⌋₊, log (
   exact (log_le_iff_le_exp (by positivity)).mpr (pow_div_factorial_le_exp x hx _)
 
 end Real
+
+namespace TauCeti
+
+open Filter
+
+/-- For `0 < d < e`, eventually `(n + 1)! d ^ (n + 1) ≤ (n + 1) ^ (n + 1)`. -/
+theorem eventually_factorial_succ_mul_pow_le {d : ℝ} (hd : 0 < d) (hde : d < Real.exp 1) :
+    ∀ᶠ n : ℕ in atTop, ((n + 1)! : ℝ) * d ^ (n + 1) ≤ ((n : ℝ) + 1) ^ (n + 1) := by
+  have hlogd : Real.log d < 1 := (Real.log_lt_iff_lt_exp hd).2 hde
+  have hlim : Tendsto (fun x : ℝ ↦ Real.log x / 2 / x + 1 / x) atTop (nhds 0) := by
+    simpa [div_right_comm] using
+      ((Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero).div_const 2).add
+        ((tendsto_const_nhds (x := (1 : ℝ))).div_atTop tendsto_id)
+  have hnat : Tendsto (fun n : ℕ ↦ (n : ℝ) + 1) atTop atTop :=
+    tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop
+  filter_upwards [((hlim.comp hnat).eventually (gt_mem_nhds (sub_pos.2 hlogd)))] with n hn
+  have hnpos : 0 < (n : ℝ) + 1 := by positivity
+  have herr : Real.log ((n : ℝ) + 1) / 2 + 1 < ((n : ℝ) + 1) * (1 - Real.log d) := by
+    simp only [Function.comp_apply] at hn
+    rw [← add_div, div_lt_iff₀ hnpos] at hn
+    linarith only [hn]
+  apply (Real.log_le_log_iff (by positivity) (by positivity)).mp
+  rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow]
+  have hfac := Real.log_factorial_le (n + 1)
+  push_cast at hfac ⊢
+  linarith only [hfac, herr]
+
+end TauCeti

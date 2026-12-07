@@ -9,7 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.Pullback
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
+import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.RCLike.Lemmas
+import Mathlib.Topology.Algebra.Support
 
 /-!
 # Continuous Hermitian metrics on vector bundles
@@ -45,6 +47,9 @@ vector bundle.
 * `Bundle.Trivialization.exists_norm_symm_le_and_norm_le_of_isCompact`: with a finite-dimensional
   model fibre, the fibre norms are uniformly comparable to the norm of the model fibre over each
   compact subset of the base set of a linear trivialization.
+* `Bundle.Trivialization.exists_norm_mul_norm_continuousLinearMapAt_le`: over a linear
+  trivialization, a continuous linear map of the coordinates, cut off by a continuous compactly
+  supported function, is bounded by a constant times the fibre norm.
 * `Bundle.Trivialization.exists_eventually_norm_le_mul_norm_symm`: the local version of the lower
   bound, near each point of the base set, with no compactness assumption.
 * `TauCeti.continuous_bundleToDual`: for a finite-dimensional model fibre and a continuous fibre
@@ -185,6 +190,30 @@ theorem exists_norm_symm_le_and_norm_le_of_isCompact (e : Trivialization F (π F
       _ ≤ m⁻¹ * ‖Φ v‖ := by rw [hnorm]; gcongr; exact hlow u hu
   exact ⟨h₁.trans (by gcongr; exact C.le_coe_toNNReal),
     h₂.trans (by gcongr; exact m⁻¹.le_coe_toNNReal)⟩
+
+/-- **Cut-off coordinates are bounded by the fibre norm.** Let `ρ` be a continuous compactly
+supported function whose support lies in the base set of a linear trivialization `e` over any
+`RCLike` field, and `ℓ` a continuous linear map on the model fibre. Then `|ρ x| ‖ℓ(eₓ v)‖` is
+bounded by a constant times the fibre norm of `v`, uniformly in `x` and `v`. -/
+theorem exists_norm_mul_norm_continuousLinearMapAt_le (e : Trivialization F (π F E))
+    [e.IsLinear 𝕜] {ρ : B → ℝ} (hρ : Continuous ρ) (hρc : HasCompactSupport ρ)
+    (hρe : tsupport ρ ⊆ e.baseSet) {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    (ℓ : F →L[𝕜] G) :
+    ∃ D : NNReal, ∀ (x : B) (v : E x), ‖ρ x‖ * ‖ℓ (e.continuousLinearMapAt 𝕜 x v)‖ ≤ D * ‖v‖ := by
+  obtain ⟨_, C', hC'⟩ := e.exists_norm_symm_le_and_norm_le_of_isCompact 𝕜 hρc hρe
+  obtain ⟨A, hA⟩ := hρ.bounded_above_of_compact_support hρc
+  refine ⟨A.toNNReal * ‖ℓ‖₊ * C', fun x v ↦ ?_⟩
+  by_cases hx : x ∈ tsupport ρ
+  · have h1 := (hC' x hx (e.continuousLinearMapAt 𝕜 x v)).2
+    rw [← e.symmL_apply (R := 𝕜) (hρe hx), e.symmL_continuousLinearMapAt (hρe hx)] at h1
+    calc ‖ρ x‖ * ‖ℓ (e.continuousLinearMapAt 𝕜 x v)‖
+        ≤ A.toNNReal * (‖ℓ‖ * ‖e.continuousLinearMapAt 𝕜 x v‖) :=
+          mul_le_mul ((hA x).trans A.le_coe_toNNReal) (ℓ.le_opNorm _) (norm_nonneg _)
+            (NNReal.coe_nonneg _)
+      _ ≤ A.toNNReal * (‖ℓ‖ * (C' * ‖v‖)) := by gcongr
+      _ = _ := by push_cast; ring
+  · rw [image_eq_zero_of_notMem_tsupport hx, norm_zero, zero_mul]
+    positivity
 
 variable (𝕜) in
 /-- **Local lower bound of the fibre norms.** For a linear trivialization `e` of a vector bundle

@@ -15,7 +15,10 @@ public import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 Continuous bilinear maps send convergent pairs of `Lp` classes at Hölder exponents to convergent
 products. On finite-measure subsets, this gives convergence in the `L¹` distance of arbitrary
-almost-everywhere representatives.
+almost-everywhere representatives. For functions, if `fᵢ → f` in `Lᵖ` and `gᵢ → g` in `L^q`, then
+`B (fᵢ x) (gᵢ x) → B (f x) (g x)` in `L^r` for `1/r = 1/p + 1/q`
+(`ContinuousLinearMap.tendsto_eLpNorm_bilin_sub`), for every exponent and with no measurability
+assumption on `fᵢ` and `gᵢ`.
 
 Hölder multiplication also preserves compactness. If `V : X → L^q` is a compact operator and
 `ι : X → L^s` is a bounded operator with the same values, then for `a ∈ L^p` with `p < ∞` and
@@ -55,6 +58,51 @@ theorem holderL_ae_eq_of_measure_le {E F G H : Type*} [MeasurableSpace E]
     B.holderL μ p q r a c =ᵐ[ν] fun x => B (f x) (g x) := by
   filter_upwards [(B.coeFn_holder (r := r) a c).filter_mono (ae_mono hν), ha, hc] with x h₁ h₂ h₃
   exact h₁.trans (congrArg₂ (fun u v => B u v) h₂ h₃)
+
+/-- **Hölder products of convergent functions converge.** Let `B` be a continuous bilinear map and
+let `1/r = 1/p + 1/q`. If `fᵢ → f` in `Lᵖ` and `gᵢ → g` in `L^q`, with `f ∈ Lᵖ` and `g ∈ L^q`, then
+`B (fᵢ x) (gᵢ x) → B (f x) (g x)` in `L^r`. -/
+theorem tendsto_eLpNorm_bilin_sub {α ι 𝕜 E F G : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] {p q r : ℝ≥0∞}
+    [ENNReal.HolderTriple p q r] (B : E →L[𝕜] F →L[𝕜] G) {l : Filter ι} {f : ι → α → E}
+    {f₀ : α → E} {g : ι → α → F} {g₀ : α → F} (hf₀ : MemLp f₀ p μ) (hg₀ : MemLp g₀ q μ)
+    (hf : Tendsto (fun i ↦ eLpNorm (f i - f₀) p μ) l (𝓝 0))
+    (hg : Tendsto (fun i ↦ eLpNorm (g i - g₀) q μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (fun x ↦ B (f i x) (g i x) - B (f₀ x) (g₀ x)) r μ) l (𝓝 0) := by
+  -- Expand `B fᵢ gᵢ - B f g = B (fᵢ - f) (gᵢ - g) + (B (fᵢ - f) g + B f (gᵢ - g))` and bound each
+  -- term by Hölder's inequality; the errors are measurable once their norms are finite.
+  set C := ENNReal.LpAddConst r
+  have hlim : Tendsto (fun i ↦ C * (‖B‖ₑ * eLpNorm (f i - f₀) p μ * eLpNorm (g i - g₀) q μ +
+      C * (‖B‖ₑ * eLpNorm (f i - f₀) p μ * eLpNorm g₀ q μ +
+        ‖B‖ₑ * eLpNorm f₀ p μ * eLpNorm (g i - g₀) q μ))) l (𝓝 0) := by
+    have hB : ‖B‖ₑ ≠ ∞ := eNorm_ne_top
+    have hC : C ≠ ∞ := (ENNReal.LpAddConst_lt_top r).ne
+    have h₁ := ENNReal.Tendsto.mul (ENNReal.Tendsto.const_mul hf (.inr hB))
+      (.inr ENNReal.zero_ne_top) hg (.inr (by simp))
+    have h₂ := ENNReal.Tendsto.mul_const (ENNReal.Tendsto.const_mul hf (.inr hB))
+      (.inr hg₀.eLpNorm_ne_top)
+    have h₃ := ENNReal.Tendsto.const_mul hg (.inr (ENNReal.mul_ne_top hB hf₀.eLpNorm_ne_top))
+    simpa using ENNReal.Tendsto.const_mul (h₁.add (ENNReal.Tendsto.const_mul (h₂.add h₃)
+      (.inr hC))) (.inr hC)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+    (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hf.eventually (gt_mem_nhds ENNReal.zero_lt_top),
+    hg.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hfi hgi
+  replace hfi := aestronglyMeasurable_of_eLpNorm_ne_top hfi.ne
+  replace hgi := aestronglyMeasurable_of_eLpNorm_ne_top hgi.ne
+  have heq : (fun x ↦ B (f i x) (g i x) - B (f₀ x) (g₀ x)) =
+      (fun x ↦ B ((f i - f₀) x) ((g i - g₀) x)) +
+        ((fun x ↦ B ((f i - f₀) x) (g₀ x)) + fun x ↦ B (f₀ x) ((g i - g₀) x)) := by
+    ext x
+    simp only [Pi.add_apply, Pi.sub_apply, map_sub, sub_apply]
+    abel
+  rw [heq]
+  refine (eLpNorm_add_le' r).trans (mul_le_mul_right (add_le_add
+    (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B hfi hgi)
+    ((eLpNorm_add_le' r).trans (mul_le_mul_right (add_le_add
+      (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B hfi hg₀.aestronglyMeasurable)
+      (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B hf₀.aestronglyMeasurable hgi)) _))) _)
 
 /-- **Hölder multiplication preserves compactness.** Let `V : X → L^q` be a compact operator and
 `ι : X → L^s` a bounded operator with the same values. For `a ∈ L^p` with `p < ∞` and

@@ -28,10 +28,11 @@ some point must return to itself under a product `e * p ≠ 1`, which freeness f
 
 ## Transport
 
-Freeness pulls back along an injective map of the acting types that intertwines the two actions.
-In particular it pulls back along an injective monoid homomorphism into the acting monoid, descends
-from a subobject of the acting monoid to any smaller one, and passes from a subgroup `V` to its
-preimage `V.subgroupOf U` in a subgroup `U`.
+Freeness pulls back along an injective map of the acting types that intertwines the two actions,
+and along an equivariant map over an injective map of acting types. In particular it pulls back
+along an injective monoid homomorphism into the acting monoid, descends from a subobject of the
+acting monoid to any smaller one, and passes from a subgroup `V` to its preimage `V.subgroupOf U`
+in a subgroup `U`.
 
 ## Counting
 
@@ -59,6 +60,8 @@ at it and `G ⧸ H` acts freely at its `H`-orbit.
 * `MulAction.eq_empty_of_forall_exists_smul_mem`: the descent principle.
 * `MulAction.isCancelSMul_of_subsingleton`: a monoid with at most one element acts freely.
 * `IsCancelSMul.of_smul_eq`: freeness pulls back along an injective map intertwining two actions.
+* `MulActionHom.isCancelSMul`: freeness pulls back along a map equivariant along an injective map
+  of acting types.
 * `MulAction.isCancelSMul_compHom`, `IsCancelSMul.of_le`, `Subgroup.isCancelSMul_subgroupOf`:
   freeness pulls back along an injective homomorphism, descends to smaller subobjects of the
   acting monoid, and passes from a subgroup `V` to its preimage `V.subgroupOf U`.
@@ -156,6 +159,21 @@ instance _root_.Subgroup.isCancelSMul_subgroupOf {G X : Type*} [Group G] [SMul G
   -- Both subgroups act through the action of `G` on the underlying element.
   .of_smul_eq (U.subtype.subgroupComap V)
     (U.subtype.subgroupComap_injective V U.subtype_injective) (rfl)
+
+/-- **Freeness pulls back along equivariant maps over injective maps of acting types.** If
+`φ : H → K` is injective, `f (h • x) = φ h • f x`, and `K` acts freely on `Y`, then `H` acts
+freely on `X` as soon as it acts by injective maps, which holds for every group action. -/
+@[to_additive
+/-- **Freeness pulls back along equivariant maps over injective maps of acting types.** If
+`φ : H → K` is injective, `f (h +ᵥ x) = φ h +ᵥ f x`, and `K` acts freely on `Y`, then `H` acts
+freely on `X` as soon as it acts by injective maps, which holds for every additive group
+action. -/]
+theorem _root_.MulActionHom.isCancelSMul {H K X Y : Type*} [SMul H X] [IsLeftCancelSMul H X]
+    [SMul K Y] [IsCancelSMul K Y] {φ : H → K} (hφ : Function.Injective φ) (f : X →ₑ[φ] Y) :
+    IsCancelSMul H X where
+  left_cancel' := IsLeftCancelSMul.left_cancel
+  right_cancel' h h' x e := hφ <| IsCancelSMul.right_cancel _ _ (f x) <| by
+    rw [← map_smulₛₗ f, ← map_smulₛₗ f, e]
 
 variable {G X : Type*} [Group G] [MulAction G X]
 

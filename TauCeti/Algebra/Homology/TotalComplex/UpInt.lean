@@ -106,8 +106,9 @@ lemma isIso_totalCoaugmentationUpInt_single [HasZeroObject C] (E : CochainComple
   let S : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ) :=
     (HomologicalComplex.single _ (ComplexShape.up ℤ) 0).obj E
   have (n : ℤ) : IsIso (S.ιTotal (ComplexShape.up ℤ) 0 n n (by simp)) :=
-    isIso_ιTotal_of_isZero S 0 (fun p hp ↦
-      HomologicalComplex.isZero_single_obj_X _ _ _ _ hp) (by simp)
+    S.isIso_ιTotal_of_isZero (ComplexShape.up ℤ) 0 (fun p hp ↦
+      HomologicalComplex.isZero_single_obj_X _ _ _ _ hp)
+      (fun _ _ h ↦ by simpa only [ComplexShape.π_def, add_right_inj] using h) (by simp)
   have (n : ℤ) : IsIso ((totalCoaugmentationUpInt S
       (HomologicalComplex.singleObjXSelf _ 0 E).inv (by
         rw [HomologicalComplex.single_obj_d, comp_zero])).f n) := by

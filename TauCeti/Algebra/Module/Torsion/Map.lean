@@ -43,6 +43,8 @@ annihilated by `I`. For a maximal ideal this gives maps on socles over the resid
 * `TauCeti.surjective_torsionByMap_of_surjective_smul`: along an exact sequence
   `M₁ → M₂ → M₃ → 0`, the map `M₂[r] → M₃[r]` is surjective when multiplication by `r` is
   surjective on `M₁`.
+* `Submodule.torsionBySet_eq_top_of_subset_annihilator`: the `s`-torsion of `M` is all of `M`
+  when `s` annihilates `M`.
 * `TauCeti.bijective_torsionByMap_of_bijective_ker_smul`,
   `TauCeti.existsUnique_torsion_lift_of_bijective_ker_smul`: a surjection with uniquely
   `r`-divisible kernel induces a bijection on `r`-torsion and lifts `r`-torsion uniquely.
@@ -194,6 +196,13 @@ theorem torsionByLinearMap_zero : torsionByLinearMap r (0 : M₁ →ₗ[R] M₂)
   LinearMap.ext fun _ ↦ rfl
 
 end TauCeti
+
+/-- If every scalar of `s` annihilates `M`, then the `s`-torsion of `M` is all of `M`. -/
+theorem Submodule.torsionBySet_eq_top_of_subset_annihilator {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] {s : Set R} (hs : s ⊆ Module.annihilator R M) :
+    torsionBySet R M s = ⊤ :=
+  (Module.isTorsionBySet_iff_torsionBySet_eq_top s).1
+    ((Module.isTorsionBySet_iff_subset_annihilator R M).2 hs)
 
 namespace LinearMap
 

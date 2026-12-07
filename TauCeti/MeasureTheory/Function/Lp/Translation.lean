@@ -12,6 +12,7 @@ public import TauCeti.Topology.Instances.ENNReal
 public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.ContinuousPreimage
 import Mathlib.MeasureTheory.Measure.Prod
@@ -46,10 +47,15 @@ for a `C¹` function, and needs no integrability of the function itself.
   isometric equivalence of `Lᵖ`.
 * `MeasureTheory.Measure.coeFn_translateLp`, `MeasureTheory.MemLp.coeFn_translateLp_toLp`:
   translation is almost everywhere precomposition by addition.
+* `MeasureTheory.MemLp.restrict_Ici_indicator_comp_sub`: the translate
+  `u ↦ f(u - t₀) 1_{u ≥ t₀}`, for `t₀ ≥ 0`, of a function in `Lᵖ` on `[0, ∞)` is again in `Lᵖ` on
+  `[0, ∞)`.
 * `ContinuousLinearMap.compLpL_translateLp`: translation commutes with postcomposition by a
   continuous linear map.
 * `MeasureTheory.Measure.translateLp_zero`, `MeasureTheory.Measure.translateLp_symm`,
   `MeasureTheory.Measure.translateLp_add`: translation is an action of the additive group.
+* `MeasureTheory.Measure.integral_translateLp`: change of variables in a pairing with a translated
+  `Lᵖ` class.
 * `MeasureTheory.Measure.continuous_translateLp`: strong continuity of `translateLp` for `p < ∞`.
 * `TauCeti.integrable_smul_translateLp`: for `p < ∞`, the translates of an `Lᵖ` function weighted
   by an integrable kernel form a Bochner-integrable `Lᵖ`-valued function.
@@ -71,6 +77,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   function escaping to infinity have no `Lᵖ` limit, for `0 < p < ∞`.
 * `MeasureTheory.eLpNorm_comp_add_right`, `MeasureTheory.eLpNorm_comp_sub_right`: translation
   invariance of the `Lᵖ` seminorm.
+* `MeasureTheory.Measure.eLpNorm_translateLp`: translation of an `Lᵖ` class preserves its
+  `Lᵠ` seminorm for every exponent `q`.
 * `MeasureTheory.eLpNorm_comp_add_sub_le_two_mul`: a translation increment is at most twice the
   function.
 * `TauCeti.eLpNorm_sum_comp_add_le`: a sum of translates `∑_{i ∈ s} g(· + v i)` has `Lᵖ` seminorm
@@ -219,6 +227,19 @@ theorem enorm_translateLp_sub (h : E) (f : Lp F p mu) :
     rfl
   rw [Lp.eNorm_def, eLpNorm_congr_ae hae]
 
+/-- **Change of variables for a translated `Lᵖ` class**: pairing the translate of `f` by `h` with
+a weight `g` is pairing `f` with the weight translated by `-h`,
+`∫ g x (f (x + h)) = ∫ g (x - h) (f x)`. -/
+theorem integral_translateLp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (g : E → F → G) (h : E) (f : Lp F p mu) :
+    ∫ x, g x (translateLp mu p h f x) ∂mu = ∫ x, g (x - h) (f x) ∂mu := by
+  calc ∫ x, g x (translateLp mu p h f x) ∂mu = ∫ x, (fun y ↦ g (y - h) (f y)) (x + h) ∂mu := by
+        refine integral_congr_ae ?_
+        filter_upwards [coeFn_translateLp (mu := mu) h f] with x hx
+        simp [hx]
+    _ = ∫ x, g (x - h) (f x) ∂mu :=
+        integral_add_right_eq_self (μ := mu) (fun y ↦ g (y - h) (f y)) h
+
 end LpTranslation
 
 end Measure
@@ -260,6 +281,23 @@ theorem _root_.Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo {Omega V : 
       (measurableEmbedding_addRight h) Omega).quasiMeasurePreserving.ae_eq_comp hfg)
 
 end
+
+/-- If `f` is in `Lᵖ` on `[0, ∞)` and `t₀ ≥ 0`, then so is its translate
+`u ↦ f(u - t₀) 1_{u ≥ t₀}`. -/
+theorem restrict_Ici_indicator_comp_sub {F : Type*} [NormedAddCommGroup F] {p : ℝ≥0∞}
+    {f : ℝ → F} (hf : MemLp f p (volume.restrict (Ici 0))) {t₀ : ℝ} (ht₀ : 0 ≤ t₀) :
+    MemLp ((Ici t₀).indicator fun u ↦ f (u - t₀)) p (volume.restrict (Ici 0)) := by
+  have hmp : MeasurePreserving (fun u : ℝ ↦ u - t₀) (volume.restrict (Ici t₀))
+      (volume.restrict (Ici 0)) := by
+    have h := (measurePreserving_sub_right (volume : Measure ℝ) t₀).restrict_preimage
+      (measurableSet_Ici (a := (0 : ℝ)))
+    have hpre : (fun u : ℝ ↦ u - t₀) ⁻¹' Ici 0 = Ici t₀ := by
+      ext u
+      simp
+    rwa [hpre] at h
+  rw [memLp_indicator_iff_restrict measurableSet_Ici.nullMeasurableSet,
+    Measure.restrict_restrict measurableSet_Ici, Ici_inter_Ici, max_eq_left ht₀]
+  exact hf.comp_measurePreserving hmp
 
 variable {E F : Type*} [AddZeroClass E] [MeasurableSpace E] {mu : Measure E}
   [mu.IsAddRightInvariant] {p : ℝ≥0∞}
@@ -429,6 +467,15 @@ theorem eLpNorm_comp_sub_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [
     {p : ℝ≥0∞} (f : E → ε) (h : E) :
     eLpNorm (fun x ↦ f (x - h)) p mu = eLpNorm f p mu := by
   simpa only [sub_eq_add_neg] using eLpNorm_comp_add_right f (-h)
+
+/-- Translation of an `Lᵖ` class preserves its `Lᵠ` seminorm for every exponent `q`:
+`‖f (· + h)‖_q = ‖f‖_q`. -/
+@[simp]
+theorem Measure.eLpNorm_translateLp {E F : Type*} [AddGroup E] [MeasurableSpace E]
+    [MeasurableAdd E] [NormedAddCommGroup F] [NormedSpace ℝ F] {mu : Measure E}
+    [mu.IsAddRightInvariant] {p : ℝ≥0∞} [Fact (1 ≤ p)] (h : E) (f : Lp F p mu) (q : ℝ≥0∞) :
+    eLpNorm (mu.translateLp p h f) q mu = eLpNorm f q mu := by
+  rw [eLpNorm_congr_ae (coeFn_translateLp h f), Function.comp_def, eLpNorm_comp_add_right]
 
 /-- A translation increment is at most twice the function: `‖u(· + h) - u‖_p ≤ 2 ‖u‖_p` for
 `1 ≤ p` and a right-invariant measure. -/

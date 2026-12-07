@@ -43,6 +43,34 @@ open Polynomial
 
 namespace Module.End
 
+section Semiring
+
+/-- If a semilinear map `ψ : M →ₛₗ[σ] M'` intertwines endomorphisms `α` and `β` and intertwines
+coefficient ring homomorphisms `c` and `c'` along `φ : R →+* R'`, then `ψ` intertwines
+`Polynomial.eval₂ c α Q` and `Polynomial.eval₂ c' β (Q.map φ)`. -/
+theorem _root_.LinearMap.comp_eval₂_eq_eval₂_map_comp {A A' M M' R R' : Type*}
+    [Semiring A] [Semiring A'] [AddCommMonoid M] [Module A M] [AddCommMonoid M'] [Module A' M']
+    [Semiring R] [Semiring R'] {σ : A →+* A'} (ψ : M →ₛₗ[σ] M')
+    {α : End A M} {β : End A' M'} (h : ψ.comp α = β.comp ψ) {φ : R →+* R'}
+    {c : R →+* End A M} {c' : R' →+* End A' M'} (hc : ∀ r : R, ψ.comp (c r) = (c' (φ r)).comp ψ)
+    (Q : R[X]) :
+    ψ.comp (Polynomial.eval₂ c α Q) = (Polynomial.eval₂ c' β (Q.map φ)).comp ψ := by
+  induction Q using Polynomial.induction_on' with
+  | add p q hp hq =>
+    simp [hp, hq, LinearMap.comp_add, LinearMap.add_comp]
+  | monomial n r =>
+    calc
+      ψ.comp (Polynomial.eval₂ c α (Polynomial.monomial n r))
+        = (ψ.comp (c r)).comp (α ^ n) := by
+            simp [Polynomial.eval₂_monomial, Module.End.mul_eq_comp, LinearMap.comp_assoc]
+      _ = (c' (φ r)).comp (ψ.comp (α ^ n)) := by rw [hc r, LinearMap.comp_assoc]
+      _ = (c' (φ r)).comp ((β ^ n).comp ψ) := by
+            rw [(commute_pow_left_of_commute h.symm n).symm]
+      _ = (Polynomial.eval₂ c' β ((Polynomial.monomial n r).map φ)).comp ψ := by
+            simp [Polynomial.eval₂_monomial, Module.End.mul_eq_comp, LinearMap.comp_assoc]
+
+end Semiring
+
 section CommSemiring
 
 variable {R M M₂ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid M₂]
@@ -52,13 +80,10 @@ coefficients transported along the ring homomorphism. -/
 theorem aeval_map_comp_of_comp_eq {R₂ : Type*} [CommSemiring R₂] [Module R₂ M₂] {σ : R →+* R₂}
     {f : M →ₛₗ[σ] M₂} {g : End R M} {g₂ : End R₂ M₂} (h : g₂.comp f = f.comp g) (p : R[X]) :
     (aeval g₂ (p.map σ)).comp f = f.comp (aeval g p) := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp [Polynomial.map_add, LinearMap.add_comp, LinearMap.comp_add, hp, hq]
-  | monomial n a =>
-    ext x
-    have hn := LinearMap.congr_fun (commute_pow_left_of_commute h n) x
-    simp only [LinearMap.comp_apply] at hn
-    simp [aeval_monomial, Algebra.algebraMap_eq_smul_one, hn]
+  simpa only [Polynomial.aeval_def] using
+    (LinearMap.comp_eval₂_eq_eval₂_map_comp f h.symm (φ := σ)
+      (c := algebraMap R (End R M)) (c' := algebraMap R₂ (End R₂ M₂))
+      (fun r ↦ by ext x; simp [Algebra.algebraMap_eq_smul_one]) p).symm
 
 /-- A linear map intertwining two endomorphisms intertwines every polynomial in them. -/
 theorem aeval_comp_of_comp_eq [Module R M₂] {f : M →ₗ[R] M₂} {g : End R M} {g₂ : End R M₂}

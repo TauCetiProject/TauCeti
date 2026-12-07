@@ -60,11 +60,6 @@ variable {G H : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
-/-- A group acts continuously on its trivial coefficients `𝔽₂`, which are smooth discrete. -/
-local instance continuousSMul_trivialF2_naturality (K : Type u) [Group K] [TopologicalSpace K]
-    [IsTopologicalGroup K] : ContinuousSMul K (trivialF2 K).V :=
-  (isSmoothDiscrete_trivialF2 K).continuousSMul
-
 /-- **Naturality of the graph class.** For a continuous homomorphism `φ : H → G`, an open
 subgroup `U` of index two in `G` whose preimage `φ⁻¹(U)` also has index two, and a continuous
 homomorphism `α : U → 𝔽₂`, pulling the graph class of `α` back along `φ` gives the graph class of

@@ -1,0 +1,171 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.GroupWithZero.Associated
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Algebra.Ring.Hom.Defs
+-- `SubmonoidClass`, for `MonoidHom.twistedNorm_mem`.
+public import Mathlib.Algebra.Group.Submonoid.Defs
+public import Mathlib.RingTheory.Coprime.Basic
+import Mathlib.Algebra.BigOperators.Associated
+import Mathlib.Algebra.Group.Hom.Defs
+import Mathlib.Data.Finset.Range
+
+/-!
+# Twisted norms
+
+For an endomorphism `τ : M →* M` of a (possibly noncommutative) monoid `M`, the `p`-th **twisted
+norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
+`δ * τ δ * τ² δ * ... * τ^(p - 1) δ`.
+
+## Main definitions and results
+
+* `MonoidHom.twistedNorm`: the `p`-th twisted norm of `δ` under `τ : M →* M`.
+* `MonoidHom.twistedNorm_zero` and `MonoidHom.twistedNorm_succ`: defining recurrence.
+* `MonoidHom.twistedNorm_mem`: twisted norms of elements of a `τ`-stable submonoid lie in it.
+* `MonoidHom.iterate_mul_map_eq_twistedNorm_mul`: the iterates of `x ↦ c * τ x` are
+  `v ↦ twistedNorm τ i c * τ^[i] v`.
+* `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
+  `twistedNorm τ` to `twistedNorm τ'`.
+* `MonoidHom.twistedNorm_eq_list_prod_iterate`: the ordered product of iterates.
+* `MonoidHom.twistedNorm_mul_mul_inv_apply`: covariance under twisted conjugation.
+* `MonoidHom.twistedNorm_inv_mul_apply`: the twisted norm telescopes on a Lang defect.
+* `MonoidHom.twistedNorm_eq_prod_iterate`: in a commutative monoid, `twistedNorm τ p δ` equals
+  `∏ i ∈ Finset.range p, τ^[i] δ`.
+* `MonoidHom.twistedNorm_ringHom_eq_prod_pow`: for a ring endomorphism `σ : R →+* R` of a
+  commutative semiring, `twistedNorm (σ : R →* R) p x` equals `∏ i ∈ Finset.range p, (σ ^ i) x`.
+* `MonoidHom.isCoprime_of_isCoprime_twistedNorm`: coprimality with a twisted norm of positive
+  length descends to the initial factor.
+* `MonoidHom.associated_iterate_mul_prod`: iterated multiplicative telescoping for `Associated`
+  under an endomorphism of a commutative monoid.
+-/
+
+public section
+
+open Finset
+
+namespace MonoidHom
+
+variable {M N : Type*} [Monoid M] [Monoid N]
+
+/-- The **twisted norm** `δ * τ δ * τ² δ * ... * τ^(p - 1) δ` of an element `δ` of a monoid `M`
+under an endomorphism `τ : M →* M`. -/
+def twistedNorm (τ : M →* M) : ℕ → M → M
+  | 0, _ => 1
+  | p + 1, δ => δ * τ (twistedNorm τ p δ)
+
+/-- The `0`-th twisted norm is `1`. -/
+@[simp]
+theorem twistedNorm_zero (τ : M →* M) (δ : M) : twistedNorm τ 0 δ = 1 :=
+  (rfl)
+
+/-- The `(p + 1)`-st twisted norm satisfies `N_{p+1}(δ) = δ * τ (N_p(δ))`. -/
+@[simp]
+theorem twistedNorm_succ (τ : M →* M) (p : ℕ) (δ : M) :
+    twistedNorm τ (p + 1) δ = δ * τ (twistedNorm τ p δ) :=
+  (rfl)
+
+/-- If a submonoid `H` is stable under the endomorphism `τ`, then every twisted norm
+`twistedNorm τ p δ` of an element `δ ∈ H` lies in `H`. -/
+theorem twistedNorm_mem (τ : M →* M) {S : Type*} [SetLike S M] [SubmonoidClass S M] {H : S}
+    (hτ : ∀ x ∈ H, τ x ∈ H) {δ : M} (hδ : δ ∈ H) (p : ℕ) : twistedNorm τ p δ ∈ H := by
+  induction p with
+  | zero => rw [twistedNorm_zero]; exact one_mem H
+  | succ p ih => rw [twistedNorm_succ]; exact mul_mem hδ (hτ _ ih)
+
+/-- The iterates of the twisted multiplication `x ↦ c * τ x` are given by the twisted norms of
+`c`: `(x ↦ c * τ x)^[i] v = twistedNorm τ i c * τ^[i] v`. -/
+theorem iterate_mul_map_eq_twistedNorm_mul (τ : M →* M) (c : M) (i : ℕ) (v : M) :
+    (fun x ↦ c * τ x)^[i] v = twistedNorm τ i c * τ^[i] v := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    simp [Function.iterate_succ_apply', ih, twistedNorm_succ, mul_assoc]
+
+/-- A monoid homomorphism `f : M →* N` intertwining `τ : M →* M` and `τ' : N →* N` carries
+`twistedNorm τ` to `twistedNorm τ'`. -/
+theorem map_twistedNorm (f : M →* N) {τ : M →* M} {τ' : N →* N}
+    (h : ∀ x : M, f (τ x) = τ' (f x)) (p : ℕ) (δ : M) :
+    f (twistedNorm τ p δ) = twistedNorm τ' p (f δ) := by
+  induction p with
+  | zero => simp
+  | succ p ih => rw [twistedNorm_succ, twistedNorm_succ, map_mul, h, ih]
+
+/-- The twisted norm is the ordered product of the first `n` iterates. -/
+theorem twistedNorm_eq_list_prod_iterate (τ : M →* M) (n : ℕ) (δ : M) :
+    τ.twistedNorm n δ = ((List.range n).map fun k ↦ (⇑τ)^[k] δ).prod := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [twistedNorm_succ, ih, map_list_prod, List.prod_range_succ', List.map_map]
+    simp only [Function.iterate_zero_apply, Function.iterate_succ_apply']
+    rfl
+
+/-- The norm carries a twist by `y` for `τ` to a twist by `y` for the `n`-th iterate of `τ`. -/
+theorem twistedNorm_mul_mul_inv_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (y δ : G) :
+    τ.twistedNorm n (y * δ * (τ y)⁻¹) = y * τ.twistedNorm n δ * ((⇑τ)^[n] y)⁻¹ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [twistedNorm_succ, ih, Function.iterate_succ_apply', map_mul, map_inv]
+    simp [mul_assoc]
+
+/-- The twisted norm of the left Lang defect `x⁻¹ * τ x` telescopes to the defect for `τ^[n]`. -/
+@[simp] theorem twistedNorm_inv_mul_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (x : G) :
+    τ.twistedNorm n (x⁻¹ * τ x) = x⁻¹ * (⇑τ)^[n] x := by
+  rw [twistedNorm_eq_list_prod_iterate]
+  simpa only [div_eq_mul_inv, inv_inv, Function.iterate_zero_apply, Function.iterate_succ_apply,
+    iterate_map_mul, iterate_map_inv] using List.prod_range_div' n (fun k ↦ ((⇑τ)^[k] x)⁻¹)
+
+/-- In a commutative monoid, the twisted norm equals `∏ i ∈ range p, τ^[i] δ`. -/
+theorem twistedNorm_eq_prod_iterate {C : Type*} [CommMonoid C] (τ : C →* C) (p : ℕ) (δ : C) :
+    twistedNorm τ p δ = ∏ i ∈ range p, τ^[i] δ := by
+  induction p with
+  | zero => simp
+  | succ p ih =>
+    rw [twistedNorm_succ]
+    simp [ih, map_prod, prod_range_succ', mul_comm, Function.iterate_succ_apply']
+
+/-- For a ring endomorphism `σ` of a commutative semiring, the twisted norm equals
+`∏ i ∈ range p, (σ ^ i) x`. -/
+theorem twistedNorm_ringHom_eq_prod_pow {R : Type*} [CommSemiring R] (σ : R →+* R) (p : ℕ)
+    (x : R) :
+    twistedNorm (σ : R →* R) p x = ∏ i ∈ range p, (σ ^ i) x := by
+  rw [twistedNorm_eq_prod_iterate]
+  refine prod_congr rfl fun i _ ↦ ?_
+  simp [RingHom.coe_pow]
+
+/-- Coprimality of `a` with a twisted norm of positive length descends to `z`. -/
+theorem isCoprime_of_isCoprime_twistedNorm {R : Type*} [CommSemiring R] {τ : R →* R} {p : ℕ}
+    (hp : 0 < p) {a z : R} (h : IsCoprime a (τ.twistedNorm p z)) : IsCoprime a z := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp.ne'
+  rw [twistedNorm_succ] at h
+  exact h.of_mul_right_left
+
+/-- Iterated multiplicative telescoping: if an endomorphism `φ` of a commutative monoid sends
+`τ` to `μ` and `μ` is associated to `τ * e`, then `φ^[a] μ` is associated to
+`τ * ∏ b ∈ Finset.range (a + 1), φ^[b] e` for every `a : ℕ`. -/
+theorem associated_iterate_mul_prod {R : Type*} [CommMonoid R] (φ : R →* R) {μ τ e : R}
+    (hφτ : φ τ = μ) (hassoc : Associated μ (τ * e)) (a : ℕ) :
+    Associated (φ^[a] μ) (τ * ∏ b ∈ Finset.range (a + 1), φ^[b] e) := by
+  let ψ : Associates R →* Associates R := Associates.map φ
+  have hmk : ∀ k (r : R), ψ^[k] (Associates.mk r) = Associates.mk (φ^[k] r) := fun k r ↦
+    (Function.Semiconj.iterate_right (fun x ↦ Associates.map_mk φ x) k r).symm
+  have hτ : ψ (Associates.mk τ) = Associates.mk τ * Associates.mk e := by
+    rw [Associates.map_mk, hφτ, Associates.mk_mul_mk]
+    exact Associates.mk_eq_mk_iff_associated.mpr hassoc
+  have hsc : Function.Semiconj (Associates.mk τ * ·) (fun y ↦ Associates.mk e * ψ y) ψ :=
+    fun y ↦ by simp only [map_mul, hτ]; ac_rfl
+  have hiter := hsc.iterate_right (a + 1) 1
+  rw [mul_one, ψ.iterate_mul_map_eq_twistedNorm_mul, ψ.twistedNorm_eq_prod_iterate,
+    iterate_map_one, mul_one, hmk, Function.iterate_succ_apply, hφτ] at hiter
+  simp_rw [hmk, Associates.finsetProd_mk] at hiter
+  rw [Associates.mk_mul_mk] at hiter
+  exact Associates.mk_eq_mk_iff_associated.mp hiter.symm
+
+end MonoidHom

@@ -50,6 +50,8 @@ the pointwise Hilbert–Schmidt norm of a weak derivative of `u`. A weak derivat
 * `TauCeti.stokesSemigroup E hp ν`: the Stokes semigroup on `Lᵖ_σ(E)`, as a
   `ContractionSemigroup`, and `TauCeti.coe_stokesSemigroup_apply`: `S_ν(t) u = e^{νtΔ} u`. For
   `ν = 0` it is the identity (`TauCeti.stokesSemigroup_zero`).
+* `TauCeti.coe_realOperator_stokesSemigroup_apply_eq_heatSemigroup`: in real time,
+  `S_ν(t) u = e^{ν t⁺ Δ} u` with `t⁺ = max t 0`.
 * `TauCeti.mem_graph_generator_stokesSemigroup_iff`,
   `TauCeti.mem_domain_stokesSemigroup_iff` and `TauCeti.coe_generator_stokesSemigroup_apply`: the
   generator is `νΔ`.
@@ -122,6 +124,16 @@ theorem coe_realOperator_stokesSemigroup_apply (hp : p ≠ ∞) (ν : ℝ≥0) (
     StronglyContinuousSemigroup.coe_realOperator_restrict_apply,
     ContractionSemigroup.toStronglyContinuousSemigroup_rescale,
     StronglyContinuousSemigroup.realOperator_rescale]
+
+/-- In real time the Stokes semigroup is the heat semigroup at the nonnegative time `ν t⁺`:
+`S_ν(t) u = e^{ν t⁺ Δ} u`, where `t⁺ = max t 0`. -/
+theorem coe_realOperator_stokesSemigroup_apply_eq_heatSemigroup (hp : p ≠ ∞) (ν : ℝ≥0) (t : ℝ)
+    (u : (solenoidalLp E p (volume : Measure E)).toSubmodule) :
+    ((stokesSemigroup E hp ν).realOperator t u : Lp E p (volume : Measure E)) =
+      heatSemigroup hp (ν * t.toNNReal) u := by
+  rw [coe_realOperator_stokesSemigroup_apply, StronglyContinuousSemigroup.realOperator_def,
+    ContractionSemigroup.toStronglyContinuousSemigroup_apply, Real.toNNReal_mul ν.coe_nonneg,
+    Real.toNNReal_coe]
 
 /-- **Without viscosity the Stokes semigroup is the identity:** `S_0(t) = 1`. Its generator is
 therefore `0`, on all of `Lᵖ_σ(E)`. -/

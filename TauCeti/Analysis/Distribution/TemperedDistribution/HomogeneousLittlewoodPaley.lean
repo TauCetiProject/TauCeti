@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
@@ -79,9 +79,9 @@ fails: a nonzero constant function lies in `L^∞` but has no homogeneous blocks
 
 Like the inhomogeneous blocks, the homogeneous blocks are bounded on every `Lᵖ`, `1 ≤ p ≤ ∞`,
 uniformly in `j ∈ ℤ`: the kernel `𝓕⁻ ψⱼ` is the `L¹`-normalised dilate of `𝓕⁻ ψ₀`. They are
-almost orthogonal, `Pⱼ Pₖ = 0` once `|j - k|` exceeds a constant depending only on `φ`, and the
-Fourier transform of `Pⱼ u` vanishes off the annulus carrying `ψⱼ`, the form in which Bernstein's
-inequalities on annuli apply.
+almost orthogonal, `Pⱼ Pₖ = 0` once `|j - k| ≥ L` for a constant `L` depending only on `φ`, and
+one can take `L = 2` when `φ.rOut ≤ 2 φ.rIn`. The Fourier transform of `Pⱼ u` vanishes off the
+annulus carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
 
 ## Main declarations
 
@@ -98,6 +98,18 @@ inequalities on annuli apply.
   with translations.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_comm`: the blocks of two bump functions
   commute.
+* `homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero`,
+  in the `TemperedDistribution` namespace: blocks whose cutoffs have disjoint supports compose to
+  zero.
+* `homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_le_two_mul`,
+  in the `TemperedDistribution` namespace: almost orthogonality with width two between the
+  blocks of `φ` and `φ'` when `φ.rOut ≤ 2 φ'.rIn`, and, when `φ.rOut ≤ 2 φ.rIn`,
+  `homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_two_le_abs`
+  and `sum_Icc_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock`, in the
+  same namespace: `Pⱼ Pₖ = 0` for `|j - k| ≥ 2`, and the three neighbouring blocks reproducing
+  `Pⱼ`, a case of
+  `sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock` for overlap
+  width `L`.
 * `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_compL_eq_zero`: almost
   orthogonality, also between the blocks of two bump functions, and
   `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico`: the blocks of a second
@@ -291,20 +303,85 @@ theorem homogeneousLittlewoodPaleyBlock_comm (φ' : ContDiffBump (0 : E)) (j k :
     simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock, mul_comm]
   exact congr($h u)
 
+/-- **Disjoint cutoffs give orthogonal homogeneous blocks.** If the cutoff `ψⱼ` of `φ` and the
+cutoff `ψ'ₖ` of `φ'` have disjoint supports, then `Pⱼ P'ₖ = P'ₖ Pⱼ = 0`, where `P` and `P'` are the
+homogeneous blocks built from `φ` and `φ'`. -/
+theorem homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero
+    (φ' : ContDiffBump (0 : E)) {j k : ℤ}
+    (h : ∀ ξ, φ.littlewoodPaley j ξ * φ'.littlewoodPaley k ξ = 0) :
+    homogeneousLittlewoodPaleyBlock F φ j ∘L homogeneousLittlewoodPaleyBlock F φ' k = 0 ∧
+      homogeneousLittlewoodPaleyBlock F φ' k ∘L homogeneousLittlewoodPaleyBlock F φ j = 0 := by
+  refine ⟨?_, ?_⟩
+  · simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock, h,
+      Complex.ofReal_zero, fourierMultiplierCLM_const, zero_smul]
+  · simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock,
+      mul_comm _ (φ.littlewoodPaley j _), h, Complex.ofReal_zero,
+      fourierMultiplierCLM_const, zero_smul]
+
 /-- **Almost orthogonality of the homogeneous blocks.** For two bump functions `φ` and `φ'`,
 there is `L` such that `Pⱼ P'ₖ = P'ₖ Pⱼ = 0` whenever `j + L ≤ k`, where `P` and `P'` are the
 homogeneous blocks built from `φ` and `φ'`. -/
 theorem exists_homogeneousLittlewoodPaleyBlock_compL_eq_zero (φ' : ContDiffBump (0 : E)) :
     ∃ L : ℕ, ∀ j k : ℤ, j + L ≤ k →
       homogeneousLittlewoodPaleyBlock F φ j ∘L homogeneousLittlewoodPaleyBlock F φ' k = 0 ∧
-        homogeneousLittlewoodPaleyBlock F φ' k ∘L homogeneousLittlewoodPaleyBlock F φ j = 0 := by
-  obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ'
-  refine ⟨L, fun j k hjk ↦ ⟨?_, ?_⟩⟩
-  · simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock, hL j k hjk,
-      Complex.ofReal_zero, fourierMultiplierCLM_const, zero_smul]
-  · simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock,
-      mul_comm _ (φ.littlewoodPaley j _), hL j k hjk, Complex.ofReal_zero,
-      fourierMultiplierCLM_const, zero_smul]
+        homogeneousLittlewoodPaleyBlock F φ' k ∘L homogeneousLittlewoodPaleyBlock F φ j = 0 :=
+  let ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ'
+  ⟨L, fun j k hjk ↦
+    homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero
+      φ φ' (hL j k hjk)⟩
+
+/-- **Almost orthogonality of the homogeneous blocks with width two.** If `φ.rOut ≤ 2 φ'.rIn`, then
+`Pⱼ P'ₖ = P'ₖ Pⱼ = 0` whenever `j + 2 ≤ k`, where `P` and `P'` are the homogeneous blocks built
+from `φ` and `φ'`. -/
+theorem homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_le_two_mul
+    (φ' : ContDiffBump (0 : E)) (h : φ.rOut ≤ 2 * φ'.rIn) {j k : ℤ} (hjk : j + 2 ≤ k) :
+    homogeneousLittlewoodPaleyBlock F φ j ∘L homogeneousLittlewoodPaleyBlock F φ' k = 0 ∧
+      homogeneousLittlewoodPaleyBlock F φ' k ∘L homogeneousLittlewoodPaleyBlock F φ j = 0 :=
+  homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ'
+    (φ.littlewoodPaley_mul_eq_zero_of_le_two_mul φ' h hjk)
+
+/-- **Almost orthogonality of a single family of homogeneous blocks with width two.** If
+`φ.rOut ≤ 2 φ.rIn`, as for a bump function equal to `1` on the ball of radius `1` and supported in
+the ball of radius `2`, then `Pⱼ Pₖ = 0` whenever `|j - k| ≥ 2`. -/
+theorem homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_two_le_abs
+    (hφ : φ.rOut ≤ 2 * φ.rIn) {j k : ℤ} (hjk : 2 ≤ |j - k|) :
+    homogeneousLittlewoodPaleyBlock F φ j ∘L homogeneousLittlewoodPaleyBlock F φ k = 0 :=
+  (homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ
+    (φ.littlewoodPaley_mul_eq_zero_of_two_le_abs hφ hjk)).1
+
+/-- **The nearby homogeneous blocks reproduce `Pⱼ`.** If the cutoffs `ψⱼ` and `ψₖ` have disjoint
+supports whenever `j + L ≤ k`, then `∑_{|k - j| < L} Pₖ Pⱼ = Pⱼ`. -/
+theorem sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock {L : ℕ}
+    (hL : ∀ j k : ℤ, j + L ≤ k → ∀ ξ : E, φ.littlewoodPaley j ξ * φ.littlewoodPaley k ξ = 0)
+    (j : ℤ) :
+    ∑ k ∈ Finset.Ioo (j - L) (j + L),
+        homogeneousLittlewoodPaleyBlock F φ k ∘L homogeneousLittlewoodPaleyBlock F φ j =
+      homogeneousLittlewoodPaleyBlock F φ j := by
+  simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock,
+    Complex.ofReal_mul]
+  rw [← fourierMultiplierCLM_sum F
+      (g := fun k ξ ↦ (φ.littlewoodPaley k ξ : ℂ) * φ.littlewoodPaley j ξ)
+      fun k _ ↦ (φ.hasTemperateGrowth_ofReal_littlewoodPaley k).mul
+        (φ.hasTemperateGrowth_ofReal_littlewoodPaley j),
+    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM]
+  congr 1
+  funext ξ
+  exact_mod_cast φ.sum_littlewoodPaley_mul_littlewoodPaley hL j ξ
+
+/-- **The neighbouring homogeneous blocks reproduce `Pⱼ`.** If `φ.rOut ≤ 2 φ.rIn`, then
+`(P_{j-1} + Pⱼ + P_{j+1}) Pⱼ = Pⱼ`. -/
+theorem sum_Icc_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock
+    (hφ : φ.rOut ≤ 2 * φ.rIn) (j : ℤ) :
+    ∑ k ∈ Finset.Icc (j - 1) (j + 1),
+        homogeneousLittlewoodPaleyBlock F φ k ∘L homogeneousLittlewoodPaleyBlock F φ j =
+      homogeneousLittlewoodPaleyBlock F φ j := by
+  have hW : Finset.Icc (j - 1) (j + 1) = Finset.Ioo (j - (2 : ℕ)) (j + (2 : ℕ)) := by
+    ext k
+    simp only [Finset.mem_Icc, Finset.mem_Ioo]
+    omega
+  rw [hW]
+  exact sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock φ
+    (fun _ _ h ↦ φ.littlewoodPaley_mul_eq_zero_of_le_two_mul φ hφ (by exact_mod_cast h)) j
 
 /-- **The low-frequency blocks see only the low frequencies.** If the cutoff `ψⱼ` is carried by
 the ball where `φ (2^{-N} ·) = 1`, which is guaranteed by `2^j φ.rOut ≤ 2^N φ.rIn`, then `Pⱼ` does

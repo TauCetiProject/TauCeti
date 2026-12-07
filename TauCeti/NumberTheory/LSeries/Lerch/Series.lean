@@ -18,7 +18,7 @@ import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.Complex.UniformLimit
-import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.Complex.Periodic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecificLimits.Normed
@@ -305,7 +305,8 @@ theorem lerchZeta_add_one_middle (s a c : ℂ) : lerchZeta s (a + 1) c = lerchZe
 theorem summable_lerchZeta_term (s : ℂ) {a : ℂ} (ha : 0 < a.im) (c : ℂ) :
     Summable (fun n : ℕ =>
       Complex.exp (2 * Real.pi * I * n * a) * Complex.exp (-s * Complex.log (n + c))) :=
-  (summable_lerchSeries_term (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.mpr ha) s c).congr
+  (summable_lerchSeries_term
+    (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mpr ha) s c).congr
     fun n => by rw [Complex.exp_two_pi_mul_I_mul_pow]
 
 /-- `HasSum` form of `lerchZeta` on the upper half-plane `0 < a.im`. -/
@@ -314,14 +315,14 @@ theorem hasSum_lerchZeta (s : ℂ) {a : ℂ} (ha : 0 < a.im) (c : ℂ) :
       Complex.exp (2 * Real.pi * I * n * a) * Complex.exp (-s * Complex.log (n + c)))
       (lerchZeta s a c) := by
   simpa only [lerchZeta_def, Complex.exp_two_pi_mul_I_mul_pow] using
-    hasSum_lerchSeries (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.mpr ha) s c
+    hasSum_lerchSeries (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mpr ha) s c
 
 /-- At `s = 0` on the upper half-plane `0 < a.im`, `L(0, a, c) = (1 - exp (2πia))⁻¹`. -/
 @[simp]
 theorem lerchZeta_zero_left {a : ℂ} (ha : 0 < a.im) (c : ℂ) :
     lerchZeta 0 a c = (1 - Complex.exp (2 * Real.pi * I * a))⁻¹ := by
   rw [lerchZeta_def]
-  exact lerchSeries_zero_middle (UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.mpr ha) c
+  exact lerchSeries_zero_middle (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mpr ha) c
 
 /-- One-step shift identity in `c` for `lerchZeta`:
 `L(s, a, c) = exp (-s * log c) + exp (2πia) * L(s, a, c + 1)` whenever the series is summable. -/
@@ -581,7 +582,7 @@ theorem analyticOnNhd_lerchZeta :
     analyticAt_fst.prod (((analyticAt_const.mul (analyticAt_fst.comp analyticAt_snd)).cexp).prod
       (analyticAt_snd.comp analyticAt_snd))
   have hmem : φ p ∈ lerchSeriesDomain :=
-    mem_lerchSeriesDomain.mpr ⟨UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.mpr hp.1, hp.2⟩
+    mem_lerchSeriesDomain.mpr ⟨TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mpr hp.1, hp.2⟩
   exact ((analyticOnNhd_lerchSeries (φ p) hmem).comp hφ).congr
     (Eventually.of_forall fun q => (lerchZeta_def q.1 q.2.1 q.2.2).symm)
 
@@ -787,7 +788,7 @@ theorem summable_lerchZeta_term_of_im_nonneg {s a : ℂ} (hs : 1 < s.re) (ha : 0
     Summable (fun n : ℕ =>
       Complex.exp (2 * Real.pi * I * n * a) * Complex.exp (-s * Complex.log (n + c))) :=
   (summable_lerchSeries_term_of_norm_le_one
-    ((UpperHalfPlane.norm_exp_two_pi_I_mul_le_iff.mpr ha).trans_eq (by simp)) hs c).congr
+    ((TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_le_iff.mpr ha).trans_eq (by simp)) hs c).congr
     fun n => by rw [Complex.exp_two_pi_mul_I_mul_pow]
 
 /-- `HasSum` form of `lerchZeta` on `0 ≤ a.im` (including real `a`) when `1 < s.re`. -/
@@ -797,6 +798,6 @@ theorem hasSum_lerchZeta_of_im_nonneg {s a : ℂ} (hs : 1 < s.re) (ha : 0 ≤ a.
       (lerchZeta s a c) := by
   simpa only [lerchZeta_def, Complex.exp_two_pi_mul_I_mul_pow] using
     hasSum_lerchSeries_of_norm_le_one
-      ((UpperHalfPlane.norm_exp_two_pi_I_mul_le_iff.mpr ha).trans_eq (by simp)) hs c
+      ((TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_le_iff.mpr ha).trans_eq (by simp)) hs c
 
 end TauCeti

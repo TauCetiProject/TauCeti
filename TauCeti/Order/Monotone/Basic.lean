@@ -61,6 +61,7 @@ strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAnti
   antitone surjection of `[a, b]` onto itself sends `b` to `a` and `a` to `b`.
 * `StrictMono.forall_lt_iff_mem_upperBounds_range`: for `f` strictly monotone on an index order
   without a maximum, `f i < a` for all `i` exactly when `a` is an upper bound of `range f`.
+* `IsCofinal.forall_of_antitone`: an antitone predicate true on a cofinal set is true everywhere.
 * `Monotone.inf_ne_bot_of_exists_le_le`: a monotone map into nonzero elements sends two points
   with a common lower bound to elements whose infimum is nonzero.
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
@@ -72,6 +73,12 @@ strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAnti
 public section
 
 open Function Set
+
+/-- An antitone predicate on a preorder holds everywhere if it holds on a cofinal set. -/
+theorem IsCofinal.forall_of_antitone {α : Type*} [Preorder α] {s : Set α} {p : α → Prop}
+    (hs : IsCofinal s) (hp : Antitone p) (h : ∀ a ∈ s, p a) (a : α) : p a := by
+  obtain ⟨b, hb, hab⟩ := hs a
+  exact hp hab (h b hb)
 
 /-- A function is not both strictly monotone and strictly antitone on a set with two points. -/
 theorem Set.Nontrivial.not_strictMonoOn_and_strictAntiOn {α β : Type*} [LinearOrder α]

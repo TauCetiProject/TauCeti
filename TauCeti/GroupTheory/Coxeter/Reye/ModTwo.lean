@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import TauCeti.GroupTheory.Coxeter.Geometric.Integral
 public import TauCeti.GroupTheory.Presentation.Coxeter
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 
 /-!
 # The T246 reflection group modulo two
@@ -54,7 +54,8 @@ of the Coxeter system through `CoxeterMatrix.isLiftable_preReflection_map`.
   radical.
 * `TauCeti.reyeRadicalFixingSubgroup`: the isometries of `q` fixing the polar radical pointwise.
 * `TauCeti.reyeReductionAction`: the action of the T246 Coxeter group on `F₂¹⁰` by isometries of
-  `q`.
+  `q`, and `TauCeti.reyeRadicalFixingAction`: the same action as a homomorphism to
+  `TauCeti.reyeRadicalFixingSubgroup`.
 
 ## Main results
 
@@ -409,5 +410,22 @@ theorem range_reyeReductionAction_le_reyeRadicalFixingSubgroup :
     reyeReductionAction.range ≤ reyeRadicalFixingSubgroup := by
   rintro _ ⟨w, rfl⟩
   exact mem_reyeRadicalFixingSubgroup_iff.mpr fun x hx ↦ reyeReductionAction_apply_of_mem_ker w hx
+
+/-- **The action of the T246 Coxeter group on `F₂¹⁰`** (`TauCeti.reyeReductionAction`), as a
+homomorphism to the group of isometries of `reyeQuadratic` fixing the polar radical pointwise. -/
+noncomputable def reyeRadicalFixingAction : reyeDiagram.Group →* reyeRadicalFixingSubgroup :=
+  reyeReductionAction.codRestrict _ fun w ↦
+    range_reyeReductionAction_le_reyeRadicalFixingSubgroup ⟨w, rfl⟩
+
+/-- `reyeRadicalFixingAction w` is `reyeReductionAction w`. -/
+@[simp]
+theorem coe_reyeRadicalFixingAction (w : reyeDiagram.Group) :
+    (reyeRadicalFixingAction w : orthogonalGroup reyeQuadratic) = reyeReductionAction w :=
+  (rfl)
+
+/-- The kernel of `reyeRadicalFixingAction` is the kernel `W(2)` of the action on `F₂¹⁰`. -/
+@[simp]
+theorem ker_reyeRadicalFixingAction : reyeRadicalFixingAction.ker = reyeReductionAction.ker :=
+  MonoidHom.ker_codRestrict _ _ _
 
 end TauCeti

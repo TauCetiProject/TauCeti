@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Monomial
 public import TauCeti.Algebra.Homology.SpectralObject.Finrank
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
+public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Homological
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.SerreClass
 public import TauCeti.AlgebraicTopology.Singular.Triple.Finrank
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
@@ -90,6 +91,10 @@ up: if `Hₙ(Y; V)` is finite-dimensional, then on every page `r ≥ 2` with `r 
 dimension is the sum of the dimensions of the objects of total degree `-n`
 (`Monotone.finrank_singularHomology_eq_sum_finrank_filteredSpaceSpectralSequence_page_X`). These
 objects are the graded pieces of the filtration of `Hₙ(Y; V)` by the images of the `Hₙ(X q; V)`.
+In the homological indexing (`TauCeti.filteredSpaceHomologicalSpectralSequence`), on every page
+`r ≥ 1` with `r ≥ b - a` the dimension of `Hₙ(Y; V)` is the sum of the dimensions of the objects
+`E^r_{p, n - p}` over the steps `a < p ≤ b`, by
+`Monotone.finrank_singularHomology_eq_sum_finrank_filteredSpaceHomologicalSpectralSequence_page_X`.
 
 ## References
 
@@ -339,6 +344,42 @@ theorem finrank_singularHomology_eq_sum_finrank_filteredSpaceSpectralSequence_pa
   obtain ⟨hq₁, hq₂⟩ := Finset.mem_Ico.1 hq
   rw [(filteredSpaceSpectralSequencePageXIsoGradedOfFinite V hX ha hb r hr (-n - q, q) (by lia)
     (by lia)).toLinearEquiv.finrank_eq, sub_add_cancel]
+
+/-- **The dimension of the homology of a finitely filtered space, in the homological indexing.**
+Let `X : ℤ → Set Y` be an increasing family of subsets of `Y` with `X a = ∅` and `X b = Y`, and
+let `Hₙ(Y; V)` be finite-dimensional. On every page `r ≥ 1` with `b - a ≤ r` of the homological
+spectral sequence of the filtration (`TauCeti.filteredSpaceHomologicalSpectralSequence`), the
+dimension of `Hₙ(Y; V)` is the sum, over `a < p ≤ b`, of the dimensions of the objects
+`E^r_{p, n - p}` of total degree `n`. These pages are the limit page, so this is the numerical form
+of the strong convergence `TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite`.
+If `b < a`, then `Y = X b ⊆ X a` is empty, and both sides vanish. -/
+theorem finrank_singularHomology_eq_sum_finrank_filteredSpaceHomologicalSpectralSequence_page_X
+    {a b : ℤ} (ha : X a = ∅) (hb : X b = Set.univ) (n : ℕ)
+    [Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) n).obj V).obj
+      Y)]
+    {r : ℤ} (hr : 1 ≤ r) (hrab : b - a ≤ r) :
+    finrank k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) n).obj V).obj Y) =
+      ∑ p ∈ Finset.Ioc a b,
+        finrank k (((filteredSpaceHomologicalSpectralSequence V hX).page r).X (p, n - p) :
+          ModuleCat k) := by
+  by_cases hab : a ≤ b
+  · rw [hX.finrank_singularHomology_eq_sum_finrank_filteredSpaceSpectralSequence_page_X V hab ha hb
+      n (r := r + 1) (by lia) (by lia)]
+    -- The step `q` sits at `(-n - q, q)` on page `r + 1` of the cohomological indexing, and at
+    -- `(q + 1, n - (q + 1))` on page `r` of the homological one.
+    refine Finset.sum_nbij' (· + 1) (· - 1) (fun q hq ↦ ?_) (fun p hp ↦ ?_) (fun _ _ ↦ by simp)
+      (fun _ _ ↦ by simp) fun q _ ↦ ?_
+    · simp only [Finset.mem_Ico, Finset.mem_Ioc] at hq ⊢
+      lia
+    · simp only [Finset.mem_Ico, Finset.mem_Ioc] at hp ⊢
+      lia
+    · exact (CochainComplex.homologicalFiltrationSpectralSequencePageXIso _ _ r (r + 1) hr rfl
+        (q + 1) (n - (q + 1)) (-n - q) q (by lia) (by lia)).toLinearEquiv.finrank_eq.symm
+  · -- Otherwise `X a` contains `X b = Y`, so it is all of `Y` as well as empty.
+    have ha' : X a = Set.univ := Set.eq_univ_of_univ_subset (hb ▸ hX (not_le.1 hab).le)
+    rw [Finset.Ioc_eq_empty_of_le (not_le.1 hab).le, Finset.sum_empty,
+      hX.finrank_singularHomology_eq_sum_finrank_filteredSpaceSpectralSequence_page_X V le_rfl ha
+        ha' n le_rfl (by lia), Finset.Ico_self, Finset.sum_empty]
 
 end Monotone
 

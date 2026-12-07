@@ -17,7 +17,11 @@ import TauCeti.Algebra.Group.ZMultiples
 
 Reading an additive-circle point in the chart `[a, a + T)` sends circle volume to
 restricted Lebesgue measure. For a law with density relative to normalized Haar measure,
-the real chart density is the lifted density divided by the period `T`.
+the real chart density is the lifted density divided by the period `T`. Composing the covering
+map with the chart `[b, b + T)` shows that reduction modulo `T` into `[b, b + T)` sends Lebesgue
+measure on any interval `(a, a + T]` to Lebesgue measure on `[b, b + T)`
+(`TauCeti.measurePreserving_toIcoMod_restrict_Ioc`); for `T = 1` and `b = 0` this is the
+fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`).
 
 These identities allow cdfs and quantiles of circular laws to be computed in a fixed
 angle chart, with an explicit choice at the seam. Covering `ℝ` by translates of one chart also
@@ -100,6 +104,31 @@ theorem map_coe_equivIco_volume (a : ℝ) :
   apply Measure.map_congr
   filter_upwards [ae_restrict_mem measurableSet_Ico] with x hx
   exact equivIco_coe_of_mem hx
+
+/-- **Reduction modulo `T` is measure preserving** from any half-open interval `(a, a + T]` of
+length `T`, with Lebesgue measure, onto `[b, b + T)`: it factors through the covering map
+`ℝ → AddCircle T`, which sends `(a, a + T]` to circle volume, followed by the chart
+`[b, b + T)`. -/
+theorem _root_.TauCeti.measurePreserving_toIcoMod_restrict_Ioc (a b : ℝ) :
+    MeasurePreserving (toIcoMod hT.out b) (volume.restrict (Ioc a (a + T)))
+      (volume.restrict (Ico b (b + T))) := by
+  have hg : Measurable fun θ : AddCircle T ↦ (equivIco T b θ : ℝ) :=
+    measurable_subtypeVal.comp (measurableEquivIco T b).measurable
+  have hmod : toIcoMod hT.out b =
+      (fun θ : AddCircle T ↦ (equivIco T b θ : ℝ)) ∘ ((↑) : ℝ → AddCircle T) :=
+    rfl
+  refine ⟨hmod ▸ hg.comp AddCircle.measurable_mk', ?_⟩
+  rw [hmod, ← Measure.map_map hg AddCircle.measurable_mk',
+    (AddCircle.measurePreserving_mk T a).map_eq, map_coe_equivIco_volume]
+
+/-- **The fractional part is measure preserving** from any half-open interval `(a, a + 1]` of
+length one, with Lebesgue measure, onto `[0, 1)`: the case `T = 1`, `b = 0` of
+`TauCeti.measurePreserving_toIcoMod_restrict_Ioc`. -/
+theorem _root_.TauCeti.measurePreserving_fract_restrict_Ioc (a : ℝ) :
+    MeasurePreserving Int.fract (volume.restrict (Ioc a (a + 1))) (volume.restrict (Ico 0 1)) := by
+  have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
+  have h := TauCeti.measurePreserving_toIcoMod_restrict_Ioc (T := 1) a 0
+  rwa [zero_add, funext (toIcoMod_zero_one (α := ℝ))] at h
 
 /-- A set of the additive circle is null exactly when its preimage in `ℝ` is null. -/
 theorem volume_preimage_coe_eq_zero_iff {s : Set (AddCircle T)} :

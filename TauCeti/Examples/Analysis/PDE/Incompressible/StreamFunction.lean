@@ -21,7 +21,8 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.GelfandTriple
 Let `E` be an oriented plane, `J` its rotation by a right angle and `ψ` a compactly supported `C²`
 function. The field `u = ∇^⊥ψ = J ∇ψ` with stream function `ψ` belongs to `W^{1,p}_σ(E)` for every
 `1 ≤ p ≤ ∞`, and its weak derivative is `J ∘ D²ψ`
-(`exists_solenoidalW1p_rightAngleRotation_gradient`). Since `J` is an isometry,
+(`exists_solenoidalW1p_rightAngleRotation_gradient`). Its scalar vorticity is `Δψ`
+(`Orientation.scalarVorticity_rightAngleRotation_gradient`), and since `J` is an isometry,
 `‖∇u‖₂ = ‖D²ψ‖₂ = ‖Δψ‖₂`, with pointwise Hilbert–Schmidt norms
 (`integral_sq_hilbertSchmidtNorm_rightAngleRotation_comp_hessianOperator_eq_integral_laplacian_sq`).
 In particular `H¹_σ(E)` is not the zero space (`nontrivial_solenoidalW1p_two`).

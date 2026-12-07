@@ -22,7 +22,7 @@ preceding space and field-selection map, so it also applies to higher weak-deriv
 `TauCeti.WeakDerivStep.restrictBaseL` restricts the selected field, and
 `TauCeti.WeakDerivStep.isCompactOperator_restrictBaseL` proves its compactness. The proof
 projects to scalar coordinates using `toW1pL`, applies
-`TauCeti.W1p.isCompactOperator_valueL_restrictL`, and reconstructs the field in a finite basis
+`TauCeti.W1p.isCompactOperator_value_restrictL`, and reconstructs the field in a finite basis
 through `TauCeti.isCompactOperator_of_forall_isCompactOperator_compLpL_comp`.
 Finite dimensionality of the target is essential: constant fields valued in an infinite
 orthonormal sequence already obstruct local norm compactness.
@@ -72,13 +72,13 @@ theorem isCompactOperator_restrictBaseL [FiniteDimensional ℝ F]
   let hV : V ≤ Omega := SetLike.coe_subset_coe.mp (subset_closure.trans hVO)
   refine isCompactOperator_of_forall_isCompactOperator_compLpL_comp ℝ fun ℓ ↦ ?_
   have heq : (ℓ.compLpL p (mu.restrict V)).comp (restrictBaseL base hV) =
-      ((W1p.valueL (mu := mu) (Omega := V) (p := p)).comp (W1p.restrictL hV)).comp
+      ((W1p.value (mu := mu) (Omega := V) (p := p)).comp (W1p.restrictL hV)).comp
         (toW1pL base ℓ) := by
     apply ContinuousLinearMap.ext
     intro u
     apply Lp.ext
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, W1p.valueL_apply]
+      ContinuousLinearMap.comp_apply]
     refine ((ℓ.coeFn_compLpL (restrictBaseL base hV u)).trans
       ((restrictBaseL_apply_ae base hV u).fun_comp ℓ)).trans ?_
     refine Filter.EventuallyEq.trans ?_ (W1p.value_restrictL_ae hV _).symm
@@ -86,7 +86,7 @@ theorem isCompactOperator_restrictBaseL [FiniteDimensional ℝ F]
     exact (ℓ.coeFn_compLpL (base (prev base u))).symm.filter_mono
       (ae_mono (Measure.restrict_mono_set mu (SetLike.coe_subset_coe.mpr hV)))
   rw [← ContinuousLinearMap.coe_comp, heq]
-  exact (W1p.isCompactOperator_valueL_restrictL hVc hVO).comp_clm (toW1pL base ℓ)
+  exact (W1p.isCompactOperator_value_restrictL hVc hVO).comp_clm (toW1pL base ℓ)
 
 /-- **Compactness of localization by a multiplier.** For finite-dimensional `F` and `1 ≤ p ≤ ∞`,
 let `a ∈ L∞(Ω)` vanish almost everywhere off a compact subset `K` of `Ω`. For any base

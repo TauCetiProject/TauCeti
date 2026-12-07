@@ -71,6 +71,8 @@ span. This gives independence of integral toral constructions from a choice of l
 * `TauCeti.Ring.choose_intCast`: generalized binomial coefficients commute with integer casts.
 * `TauCeti.Ring.choose_add_intCast_mem`: additive subgroups containing the coefficients of `r`
   up to degree `n` contain the degree-`n` coefficient of every integer translate of `r`.
+* `TauCeti.Ring.choose_add_intCast_sub_choose_mem`: such a translation changes the degree-`n`
+  coefficient only by an integral combination of the coefficients of `r` of lower degree.
 * `TauCeti.ringChoose_add_intCast_mem_ringChooseSpan` and
   `TauCeti.ringChoose_sub_intCast_mem_ringChooseSpan`: integer translates of a coefficient lie in
   the integral span of the original coefficients.
@@ -380,6 +382,22 @@ theorem choose_add_intCast_mem {G : Type*} [SetLike G R] [AddSubgroupClass G R]
       zsmul_mem (hr ij.1 (HasAntidiagonal.antidiagonal.fst_le hij))
         (_root_.Ring.choose (R := ℤ) z ij.2)
 
+/-- An additive subgroup-like set containing the generalized binomial coefficients of `r` below
+degree `n` contains the change of the degree-`n` coefficient when `r` is translated by an
+integer: translation does not change the leading coefficient. -/
+theorem choose_add_intCast_sub_choose_mem {G : Type*} [SetLike G R] [AddSubgroupClass G R]
+    {A : G} {r : R} {n : ℕ} (hr : ∀ k < n, _root_.Ring.choose r k ∈ A) (z : ℤ) :
+    _root_.Ring.choose (r + (z : R)) n - _root_.Ring.choose r n ∈ A := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [_root_.Ring.add_choose_eq _ (Int.cast_commute z r).symm, Nat.sum_antidiagonal_succ',
+      _root_.Ring.choose_zero_right, mul_one, add_sub_cancel_left]
+    refine sum_mem fun ij hij => ?_
+    rw [choose_intCast]
+    simpa only [zsmul_eq_mul'] using
+      zsmul_mem (hr ij.1 (Nat.lt_succ_of_le (HasAntidiagonal.antidiagonal.fst_le hij))) _
+
 end Ring
 
 /-- Translating the argument of a generalized binomial coefficient by an integer keeps it in the
@@ -473,6 +491,8 @@ The identity combines them without division, which is the integral step needed i
   characteristic-zero field.
 * `TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow`: the upper-negation form
   `n! (x choose n) (-1)ⁿ = (ascPochhammer R n).eval (-x)` in a binomial ring.
+* `TauCeti.Ring.eval_choose_of_eval_eq_intCast`: evaluating a polynomial at a point where it takes
+  an integer value `w` carries its binomial coefficients to those of `w`.
 
 ## References
 
@@ -612,6 +632,14 @@ theorem factorial_mul_choose_mul_neg_one_pow {R : Type*} [CommRing R] [BinomialR
   rw [nsmul_eq_mul, ← Polynomial.aeval_eq_smeval, Polynomial.aeval_def, ← Polynomial.eval_map,
     descPochhammer_map] at h
   rw [ascPochhammer_eval_neg_eq_descPochhammer, ← h, mul_comm]
+
+/-- Evaluating a polynomial at a point where it takes an integer value `w` commutes with binomial
+coefficients: `(P choose k)(x) = (w choose k)`. -/
+theorem eval_choose_of_eval_eq_intCast {R : Type*} [CommRing R] [BinomialRing R]
+    [BinomialRing (Polynomial R)] {P : Polynomial R} {x : R} {w : ℤ} (h : P.eval x = w) (k : ℕ) :
+    (_root_.Ring.choose P k).eval x = (_root_.Ring.choose w k : ℤ) := by
+  rw [← Polynomial.coe_evalRingHom, _root_.Ring.map_choose, Polynomial.coe_evalRingHom, h,
+    ← eq_intCast (Int.castRingHom R) (_root_.Ring.choose w k), _root_.Ring.map_choose, eq_intCast]
 
 /-- The multiset coefficients of one half are the normalized central binomial coefficients:
 `(1/2 multichoose n) = (2n choose n) / 4 ^ n`, because

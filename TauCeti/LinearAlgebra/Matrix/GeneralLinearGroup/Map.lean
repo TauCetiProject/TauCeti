@@ -24,6 +24,9 @@ all of which a construction transporting a group of matrices along a change of s
 
 * `Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval`: a component of a matrix over a product
   is its image under evaluation.
+* `Matrix.GeneralLinearGroup.piEquiv_mapEquiv_apply_eq_map` and
+  `Matrix.GeneralLinearGroup.det_piEquiv_mapEquiv`: after a coefficient ring isomorphism to a
+  product, the component and its determinant are obtained by the composite evaluation map.
 * `Matrix.GeneralLinearGroup.map_injective`: entrywise application of an injective ring hom is
   injective on general linear groups.
 * `Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective`: along an injective ring hom `f`, an
@@ -33,11 +36,16 @@ all of which a construction transporting a group of matrices along a change of s
   the case of the inclusion of a subring, and
   `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares the subrings on the two sides
   of a ring hom.
+* `Matrix.GeneralLinearGroup.mul_inv_entry_mem`: an entry of `(x * y)⁻¹` lies in an additive
+  submonoid whenever every summand of `y⁻¹ * x⁻¹` at that entry does.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
+* `Matrix.GeneralLinearGroup.map_iterate`: iterating `map σ` equals `map (σ ^ l)`.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
+* `Matrix.GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff`: a scalar matrix lies in this kernel
+  exactly when its scalar is congruent to `1`, for nonempty `n`.
 * `Matrix.GeneralLinearGroup.ker_map_quotientMk_mono`: that kernel decreases with the ideal.
 * `Matrix.GeneralLinearGroup.map_det_ker_map_quotientMk`: the determinants of that kernel are the
   units congruent to `1` modulo `I`.
@@ -66,6 +74,24 @@ theorem piEquiv_apply_eq_map_eval {ι : Type*} (A : ι → Type*) [∀ i, CommRi
     (g : GL n (∀ i, A i)) (i : ι) : piEquiv A g i = map (Pi.evalRingHom A i) g := by
   ext j k
   simp
+
+/-- Evaluation after transporting along a ring isomorphism to a product is the matrix
+map for the composite coefficient homomorphism. -/
+theorem piEquiv_mapEquiv_apply_eq_map {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A i)]
+    (e : R ≃+* (∀ i, A i)) (g : GL n R) (i : ι) :
+    piEquiv A (mapEquiv n e g) i = map ((Pi.evalRingHom A i).comp e.toRingHom) g := by
+  rw [piEquiv_apply_eq_map_eval]
+  ext j k
+  simp
+
+/-- The determinant in a product factor is the image of the determinant under the corresponding
+coefficient homomorphism. -/
+theorem det_piEquiv_mapEquiv {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A i)]
+    (e : R ≃+* (∀ i, A i)) (g : GL n R) (i : ι) :
+    det (piEquiv A (mapEquiv n e g) i) =
+      Units.map ((Pi.evalRingHom A i).comp e.toRingHom).toMonoidHom (det g) := by
+  rw [piEquiv_mapEquiv_apply_eq_map]
+  exact Matrix.GeneralLinearGroup.map_det _ _
 
 /-- **Entrywise application of an injective ring hom is injective on `GL n`.** A matrix over `R`
 is determined by its image over `S`, and a unit by its underlying matrix. -/
@@ -132,6 +158,15 @@ theorem map_mem_range_map_subtype_iff {f : R →+* S} {r : Subring R} {s : Subri
       g ∈ (Matrix.GeneralLinearGroup.map (n := n) r.subtype).range := by
   simp only [mem_range_map_subtype_iff, ← map_inv, Matrix.GeneralLinearGroup.map_apply, h]
 
+/-- An entry of `(x * y)⁻¹` lies in an additive submonoid `s` whenever every summand of the
+matrix product `y⁻¹ * x⁻¹` at that entry does. -/
+theorem mul_inv_entry_mem {M : Type*} [SetLike M S] [AddSubmonoidClass M S] {s : M}
+    {x y : GL n S} {a b : n}
+    (h : ∀ c : n, (↑y⁻¹ : Matrix n n S) a c * (↑x⁻¹ : Matrix n n S) c b ∈ s) :
+    (↑(x * y)⁻¹ : Matrix n n S) a b ∈ s := by
+  rw [_root_.mul_inv_rev, Units.val_mul, Matrix.mul_apply]
+  exact sum_mem fun c _ ↦ h c
+
 /-- Change of scalars commutes with negation. Together with Mathlib's `map_one`, `map_mul` and
 `map_inv`, this lets subgroup constructions involving `-1`, such as `Subgroup.adjoinNegOne`, be
 transported along `Matrix.GeneralLinearGroup.map f`. -/
@@ -163,6 +198,18 @@ theorem mem_ker_map_quotientMk_iff (I : Ideal R) {g : GL n R} :
     g ∈ (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker ↔
       ∀ i j, (g : Matrix n n R) i j - (1 : Matrix n n R) i j ∈ I := by
   simp only [mem_ker_map_iff, Ideal.mk_ker, Matrix.sub_apply]
+
+variable (n) in
+/-- For a nonempty index type, a scalar matrix reduces to the identity modulo an ideal exactly
+when its scalar is congruent to `1` modulo that ideal. -/
+theorem scalar_mem_ker_map_quotientMk_iff [Nonempty n] (I : Ideal R) (a : Rˣ) :
+    scalar n a ∈ (map (Ideal.Quotient.mk I)).ker ↔ (a : R) - 1 ∈ I := by
+  rw [MonoidHom.mem_ker, map_scalar, Units.ext_iff, coe_scalar, Units.val_one,
+    ← (Matrix.scalar n).map_one, Matrix.scalar_inj]
+  rw [Units.coe_map]
+  -- The underlying monoid hom of the quotient ring hom has the same function.
+  change Ideal.Quotient.mk I (a : R) = 1 ↔ _
+  rw [← map_one (Ideal.Quotient.mk I), Ideal.Quotient.eq]
 
 /-- **Principal congruence levels decrease with the ideal**: `I ≤ J` gives
 `ker(GL n R → GL n (R ⧸ I)) ≤ ker(GL n R → GL n (R ⧸ J))`. -/
@@ -221,6 +268,20 @@ theorem map_mem_glpos_iff {f : R →+* S} (hf : Monotone f) {g : GL n R} :
 
 end StrictOrdered
 
+/-- Iterating `Matrix.GeneralLinearGroup.map σ` `l` times equals `map (σ ^ l)`. -/
+theorem map_iterate (σ : R →+* R) (l : ℕ) (g : GL n R) :
+    (map σ)^[l] g = map (σ ^ l) g := by
+  induction l with
+  | zero => simp [RingHom.one_def]
+  | succ l ih =>
+    rw [Function.iterate_succ_apply', ih, ← MonoidHom.comp_apply, ← map_comp, ← RingHom.mul_def,
+      ← pow_succ']
+
+/-- Coercion to `S` of the determinant of `Matrix.GeneralLinearGroup.map f x` is `f (x.det : R)`. -/
+theorem val_det_map {S : Type*} [CommRing S] (f : R →+* S) (x : GL n R) :
+    ((map f x).det : S) = f (x.det : R) := by
+  simpa [Units.coe_map] using congrArg Units.val (Matrix.GeneralLinearGroup.map_det f x)
+
 end Matrix.GeneralLinearGroup
 
 namespace TauCeti
@@ -269,6 +330,14 @@ theorem toMonoidHom_glMapMulAut (g : G) :
     (glMapMulAut n R G g : GL n R →* GL n R) =
       GeneralLinearGroup.map (MulSemiringAction.toRingHom G R g) :=
   (rfl)
+
+/-- Coercion to `R` of the determinant of `glMapMulAut n R G g x` is `g • (x.det : R)`. -/
+theorem val_det_glMapMulAut (g : G) (x : GL n R) :
+    ((glMapMulAut n R G g x).det : R) = g • (x.det : R) := by
+  have h : glMapMulAut n R G g x =
+      GeneralLinearGroup.map (MulSemiringAction.toRingHom G R g) x :=
+    DFunLike.congr_fun (toMonoidHom_glMapMulAut (n := n) (R := R) (G := G) g) x
+  rw [h, Matrix.GeneralLinearGroup.val_det_map, MulSemiringAction.toRingHom_apply]
 
 end MulSemiringAction
 

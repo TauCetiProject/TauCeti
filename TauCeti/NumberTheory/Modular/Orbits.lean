@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Modular
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
@@ -45,6 +46,8 @@ right of `i` — exactly once.
 * `TauCeti.ModularGroup.exists_smul_mem_fd_left`: every orbit meets that part of `𝒟`.
 * `ModularGroup.im_smul_eq_or_le_inv`: the imaginary part of an `SL(2, ℤ)`-translate of `z` is
   either `Im z` or at most `(Im z)⁻¹`.
+* `TauCeti.ModularGroup.im_smul_vadd_I_le_one`: every `PSL(2, ℤ)`-translate of a point `x + i`
+  has height at most `1`.
 
 ## References
 
@@ -293,5 +296,18 @@ theorem im_smul_eq_or_le_inv (g : SL(2, ℤ)) (z : ℍ) :
     nlinarith
 
 end ModularGroup
+
+namespace TauCeti.ModularGroup
+
+/-- Every translate of a point `x + i` by `PSL(2, ℤ)` has height at most `1`. -/
+theorem im_smul_vadd_I_le_one (g : PSL(2, ℤ)) (x : ℝ) : (g • (x +ᵥ UpperHalfPlane.I)).im ≤ 1 := by
+  obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective g
+  rw [pslMk_smul]
+  rcases _root_.ModularGroup.im_smul_eq_or_le_inv γ (x +ᵥ UpperHalfPlane.I) with h | h
+  · rw [h]
+    simp
+  · simpa using h
+
+end TauCeti.ModularGroup
 
 end

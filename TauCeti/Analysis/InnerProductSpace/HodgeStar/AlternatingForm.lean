@@ -39,6 +39,8 @@ metric this expresses the star through the inverse metric and the volume of the 
 ## Main definitions
 
 * `Orientation.formHodgeStar`: the Hodge star of alternating forms.
+* `Orientation.volumeFormContractionLinearIsometryEquiv`: contraction `v ↦ ι_v vol` as a
+  linear isometric equivalence from vectors to codimension-one forms with the comass norm.
 
 ## Main results
 
@@ -459,5 +461,34 @@ theorem alternatingFormInner_wedge_curryLeft_add_formHodgeStar (hkk : 2 + 2 = fi
   simp only [alternatingFormInner_alternatingFormEquiv,
     o.inner_ιMulti_twoVectorContraction_add_hodgeStar hkk hT x, inner_ιMulti_ιMulti]
   simp [real_inner_comm (o.hodgeStar hkk x), inner_hodgeStar_apply]
+
+section VolumeFormContraction
+
+open ContinuousAlternatingMap
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {k : ℕ} [Fact (finrank ℝ E = k + 1)] (o : Orientation ℝ E (Fin (k + 1)))
+
+/-- Contraction with the oriented volume form identifies vectors isometrically with
+continuous alternating forms of codimension one, equipped with the comass norm. -/
+def volumeFormContractionLinearIsometryEquiv : E ≃ₗᵢ[ℝ] E [⋀^Fin k]→L[ℝ] ℝ := by
+  letI : FiniteDimensional ℝ E := FiniteDimensional.of_fact_finrank_eq_succ k
+  let P : E →ₗᵢ[ℝ] E [⋀^Fin k]→L[ℝ] ℝ :=
+    ⟨o.volumeFormL.curryLeft.toLinearMap, o.norm_volumeFormL_curryLeft⟩
+  have hdim : finrank ℝ E = finrank ℝ (E [⋀^Fin k]→L[ℝ] ℝ) := by
+    let e := (InnerProductSpace.toDual ℝ E).toLinearEquiv.trans
+      ((ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := ℝ) (0 : Fin 1)).toLinearEquiv.trans
+        (o.formHodgeStar (k := 1) (l := k) (by simpa [add_comm] using
+          (Fact.out : finrank ℝ E = k + 1).symm)))
+    exact e.finrank_eq
+  exact LinearIsometryEquiv.ofSurjective P
+    ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp P.injective)
+
+/-- The volume-form isometry sends a vector to contraction by that vector. -/
+@[simp]
+theorem volumeFormContractionLinearIsometryEquiv_apply (v : E) :
+    o.volumeFormContractionLinearIsometryEquiv v = o.volumeFormL.curryLeft v := (rfl)
+
+end VolumeFormContraction
 
 end Orientation

@@ -51,11 +51,17 @@ Both identifications are natural in the module `N` and, contravariantly, in the 
 * `Rep.groupCohomologyIhomIso`: `Hⁿ(G, Homₖ(A, N)) ≅ Hⁿ(Hom((A ⊗ P)_G, N))` for a projective
   resolution `P` of `k`.
 
+* `Rep.inhomogeneousCochainsIhomIso`: the inhomogeneous cochains with coefficients in
+  `Homₖ(A, N)` identify with the `N`-valued dual of the tensor coinvariants of the bar complex.
+
 ## Main results
 
 * `HomologicalComplex.coinvariantsTensorObjLinearYonedaObjIso_hom_naturality_right`,
   `HomologicalComplex.coinvariantsTensorObjLinearYonedaObjIso_hom_naturality_left`: the
   isomorphism of cochain complexes is natural in the module and in the representation.
+* `Rep.inhomogeneousCochainsIhomIso_hom_f_apply` evaluates the cochain comparison on
+  inhomogeneous chains, and `Rep.inhomogeneousCochainsIhomIso_homologyMap_hom` identifies its
+  induced map on cohomology.
 * `Rep.groupCohomologyIhomIso_inv_naturality_right`,
   `Rep.groupCohomologyIhomIso_inv_naturality_left`: so is the identification of group cohomology.
 * `MonoidHom.coinvariantsTensorObjLinearYonedaObjIso_hom_naturality`: change of group commutes
@@ -183,6 +189,61 @@ theorem groupCohomologyIhomIso_inv (n : ℕ) (P : ProjectiveResolution (Rep.triv
       HomologicalComplex.homologyMap (P.complex.coinvariantsTensorObjLinearYonedaObjIso A N).hom n ≫
         (groupCohomologyIso _ n P).inv :=
   (rfl)
+
+/-- Identify inhomogeneous cochains with coefficients in `Homₖ(A, N)` with the linear dual
+of the bar complex tensored with `A` and taken modulo coinvariants, with values in `N`. -/
+def inhomogeneousCochainsIhomIso :
+    groupCohomology.inhomogeneousCochains ((Rep.ihom A).obj (Rep.trivial k G N)) ≅
+      ((barComplex k G).coinvariantsTensorObj A).linearYonedaObj k (ModuleCat.of k N) :=
+  groupCohomology.inhomogeneousCochainsIso _ ≪≫
+    ((barComplex k G).coinvariantsTensorObjLinearYonedaObjIso A N).symm
+
+/-- The cochain comparison evaluated on an inhomogeneous chain sums the values of the
+cochain at the tuples of the chain, applied to their coefficients. -/
+theorem inhomogeneousCochainsIhomIso_hom_f_apply (n : ℕ)
+    (κ : (Fin n → G) → (Rep.ihom A).obj (Rep.trivial k G N)) (c : (Fin n → G) →₀ A) :
+    ConcreteCategory.hom (X := ((barComplex k G).coinvariantsTensorObj A).X n)
+        (Y := ModuleCat.of k N) ((A.inhomogeneousCochainsIhomIso N).hom.f n κ)
+        ((groupHomology.inhomogeneousChainsIso A).hom.f n c) =
+      c.sum (fun g a ↦ DFunLike.coe (F := A →ₗ[k] N) (κ g) a) := by
+  let ℓ : (Fin n → G) → A →ₗ[k] N := κ
+  let f : ((barComplex k G).coinvariantsTensorObj A).X n ⟶ ModuleCat.of k N :=
+    (A.inhomogeneousCochainsIhomIso N).hom.f n κ
+  have he : f.hom.comp ((groupHomology.inhomogeneousChainsIso A).hom.f n).hom =
+      Finsupp.lsum k ℓ := by
+    refine Finsupp.lhom_ext fun g a ↦ ?_
+    let basisElt : (barComplex k G).X n := Finsupp.single g (MonoidAlgebra.single 1 1)
+    have hchain : (groupHomology.inhomogeneousChainsIso A).hom.f n (Finsupp.single g a) =
+        coinvariantsTensorMk A ((barComplex k G).X n) a basisElt :=
+      finsuppToCoinvariantsTensorFree_single g a
+    have hcochain :
+        ((groupCohomology.inhomogeneousCochainsIso
+          ((Rep.ihom A).obj (Rep.trivial k G N))).hom.f n κ).hom basisElt = κ g := by
+      -- The bar cochain comparison extends a function from the free generators equivariantly.
+      exact (Representation.freeLift_single_single _ g (1 : G) (1 : k) κ).trans
+        (by rw [one_smul, map_one, one_apply_eq_self])
+    simp only [LinearMap.comp_apply, Finsupp.lsum_single]
+    rw [hchain]
+    -- The component of the composite is the inverse tensor-coinvariants adjunction.
+    have hf : f = (Rep.coinvariantsTensorHomLinearEquiv A N ((barComplex k G).X n)).symm
+        ((groupCohomology.inhomogeneousCochainsIso
+          ((Rep.ihom A).obj (Rep.trivial k G N))).hom.f n κ) := by
+      simp only [f, inhomogeneousCochainsIhomIso, Iso.trans_hom, Iso.symm_hom,
+        HomologicalComplex.comp_f, ConcreteCategory.comp_apply]
+      exact HomologicalComplex.coinvariantsTensorObjLinearYonedaObjIso_inv_f_apply
+        A (barComplex k G) N n _
+    rw [hf, Rep.coinvariantsTensorHomLinearEquiv_symm_apply_coinvariantsTensorMk, hcochain]
+  exact LinearMap.congr_fun he c
+
+/-- On cohomology the inhomogeneous cochain comparison gives the internal-hom comparison
+for the bar resolution. -/
+theorem inhomogeneousCochainsIhomIso_homologyMap_hom (n : ℕ) :
+    HomologicalComplex.homologyMap (A.inhomogeneousCochainsIhomIso N).hom n =
+      (groupCohomologyIhomIso A N n (barResolution k G)).hom := by
+  apply (Iso.inv_eq_inv (HomologicalComplex.homologyMapIso
+    (A.inhomogeneousCochainsIhomIso N) n) _).1
+  rw [groupCohomologyIhomIso_inv, groupCohomologyIso_barResolution_inv]
+  exact HomologicalComplex.homologyMap_comp _ _ _
 
 /-- **Group cohomology with coefficients in an internal hom is natural in the module**: for a
 linear map `g : N →ₗ[k] N'`, the inverses of the identifications `Rep.groupCohomologyIhomIso`

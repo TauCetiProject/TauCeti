@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.GradedIntegral
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import TauCeti.Algebra.Homology.ModuleCat.Finrank
 
@@ -25,20 +26,16 @@ Its homology is the Morse homology of `(f, X)` with coefficients in `R`.
 The vanishing of `∂ ∘ ∂` is a hypothesis of the construction. By
 `IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_iff` (in the namespace
 `TauCeti.IsAdaptedPseudoGradient`) it holds exactly when the signed counts of broken index-two
-trajectories vanish. It holds trivially when the boundary vanishes, as for the standard Morse
-function on the torus. This file proves it under the Morse–Smale condition on a manifold of
-dimension at most two with a unique minimum
-(`IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_two`): there the
-differential into degree `0` vanishes, and no critical point has index `3` or more. This covers the
-moment function on `ℝℙ²` and the sphere `S²` with two maxima. In dimension at most one it holds
-for every pseudo-gradient and every choice of orientations, since there are no critical points of
-index `2` (`signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one`). Once it holds
-over `ℤ`, it holds with coefficients in every ring
+trajectories vanish, which is the case under the Morse–Smale condition
+(`TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential`). It holds trivially when the
+boundary vanishes, as for the standard Morse function on the torus. In dimension at most one it
+holds for every pseudo-gradient and every choice of orientations, since there are no critical points
+of index `2` (`signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one`). Once it
+holds over `ℤ`, it holds with coefficients in every ring
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_int`).
 
-With coefficients in `ZMod 2` and under the Morse–Smale condition, the integral boundary squares to
-zero and the complex is the mod-two Morse complex
-`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseComplex`, whatever the orientations
+With coefficients in `ZMod 2` and under the Morse–Smale condition, the complex is the mod-two Morse
+complex `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseComplex`, whatever the orientations
 (`IsMorseSmale.signedMorseComplex_zmod_two`). The complex and its homology vanish above the
 dimension of `M`. When the boundary vanishes, the homology in degree `n` is free of rank the number
 of critical points of index `n`
@@ -56,10 +53,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `signedMorseComplex_X`, `signedMorseComplex_d_apply`: its terms and differentials.
 * `signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_int`: `∂² = 0` over `ℤ` gives `∂² = 0`
   with coefficients in every ring.
-* `IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary_zmod_two`,
-  `IsMorseSmale.signedMorseComplex_zmod_two`: modulo two it is the mod-two Morse complex.
-* `IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_two`: `∂² = 0`
-  in dimension at most two when the minimum is unique.
+* `IsMorseSmale.signedMorseComplex_zmod_two`: modulo two it is the mod-two Morse complex.
 * `signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one`: `∂² = 0` in dimension
   at most one.
 * `free_signedMorseComplex_X`: its terms are free modules.
@@ -275,15 +269,6 @@ namespace IsMorseSmale
 variable (h : hX.IsMorseSmale)
 include h
 
-/-- **The integral Morse boundary squares to zero modulo two.** Under the Morse–Smale condition,
-the integral Morse boundary with coefficients in `ZMod 2` is the mod-two Morse boundary, whatever
-the orientations, so it squares to zero. -/
-theorem signedMorseBoundary_comp_signedMorseBoundary_zmod_two :
-    hX.signedMorseBoundary 𝔬 hf (ZMod 2) ∘ₗ hX.signedMorseBoundary 𝔬 hf (ZMod 2) = 0 :=
-  (signedMorseBoundaryAt_comp_signedMorseBoundaryAt_eq_zero_iff hf).1 fun n ↦ by
-    rw [h.signedMorseBoundaryAt_eq_morseBoundaryAt, h.signedMorseBoundaryAt_eq_morseBoundaryAt,
-      h.morseBoundaryAt_comp_morseBoundaryAt]
-
 /-- **The integral Morse complex modulo two is the mod-two Morse complex.** Under the Morse–Smale
 condition, the integral Morse chain complex with coefficients in `ZMod 2` is the mod-two Morse
 chain complex, whatever the orientations of the unstable manifolds. -/
@@ -294,29 +279,6 @@ theorem signedMorseComplex_zmod_two
   congr 1
   funext n
   rw [h.signedMorseBoundaryAt_eq_morseBoundaryAt]
-
-/-- **`∂² = 0` on surfaces with a unique minimum.** Under the Morse–Smale condition, on a manifold
-of dimension at most two on which `f` has at most one critical point of index `0`, the integral
-Morse boundary squares to zero, with coefficients in any ring and whatever the orientations: the
-differential from degree `1` to degree `0` vanishes, and no critical point has index `3` or
-more. -/
-theorem signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_two
-    (hdim : finrank ℝ E ≤ 2)
-    (hmin : {x : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 ∧
-      manifoldMorseIndex 𝓘(ℝ, E) f x = 0}.Subsingleton) :
-    hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0 := by
-  refine (signedMorseBoundaryAt_comp_signedMorseBoundaryAt_eq_zero_iff hf).1 fun n ↦ ?_
-  cases n with
-  | zero => rw [h.signedMorseBoundaryAt_zero_eq_zero_of_unique_index_zero hf hmin,
-      LinearMap.zero_comp]
-  | succ n =>
-    -- There are no chains of index `n + 3`, which exceeds the dimension.
-    have : IsEmpty
-        {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n + 1 + 1 + 1} :=
-      ⟨fun p ↦ by
-        have := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := p.val)
-        omega⟩
-    exact LinearMap.ext fun c ↦ by simp [Subsingleton.elim c 0]
 
 end IsMorseSmale
 

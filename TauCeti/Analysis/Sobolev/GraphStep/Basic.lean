@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # The closed-graph step for weak Sobolev spaces
@@ -55,6 +56,8 @@ whose exponent is two whatever `p` is.  That is what makes the squared-norm iden
   differentiable on the open set, with value and derivative in `Lᵖ`, gives a graph element whose
   weak derivative is its classical derivative, and graph elements converge when representatives
   of their fields and weak derivatives converge in `Lᵖ`.
+* `TauCeti.WeakDerivStep.toLpOfInterpolationL`: over the identity of `Lᵖ(E, F)`, the embedding into
+  `L^q(E, F)` given by an interpolation inequality `‖u‖_q ≤ C ‖u‖_p ^ (1 - θ) ‖Du‖_p ^ θ`.
 * `TauCeti.WeakDerivStep.restrictBaseL`: restriction of the selected field to an open subdomain,
   with its exact and almost-everywhere characteristic equations.
 * `TauCeti.WeakDerivStep.toIdL`: pushforward along `base` to the weak-derivative graph over the
@@ -79,7 +82,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Set TopologicalSpace
-open scoped ContDiff Distributions ENNReal
+open scoped ContDiff Distributions ENNReal NNReal
 
 variable {E F X : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -530,6 +533,104 @@ theorem tendsto_of_tendsto_eLpNorm {I : Type*} {l : Filter I}
   refine tendsto_iff_prev_weakFDeriv.2 ⟨?_, ?_⟩ <;> rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
   · exact hconv.congr fun i => eLpNorm_congr_ae ((hw i).sub hu).symm
   · exact hdconv.congr fun i => eLpNorm_congr_ae ((hdw i).sub hD).symm
+
+section ToLpOfInterpolation
+
+variable {q : ℝ≥0∞} {θ : ℝ} {C : ℝ≥0}
+  {h : ∀ u : WeakDerivStep mu ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict (⊤ : Opens E)))),
+    eLpNorm (⇑(prev _ u)) q mu ≤ C * ‖prev _ u‖ₑ ^ (1 - θ) * ‖weakFDeriv _ u‖ₑ ^ θ}
+
+include h in
+/-- An interpolation inequality `‖u‖_q ≤ C ‖u‖_p ^ (1 - θ) ‖Du‖_p ^ θ` with `0 ≤ θ ≤ 1` puts the
+fields of the graph over `Lᵖ(E, F)` in `L^q`. -/
+private theorem memLp_prev_of_interpolation (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (u : WeakDerivStep mu ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict (⊤ : Opens E))))) :
+    MemLp (⇑(prev _ u)) q mu :=
+  memLp_iff.2 ((h u).trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top
+    (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) eNorm_ne_top))
+    (ENNReal.rpow_lt_top_of_nonneg hθ.1 eNorm_ne_top)))
+
+include h in
+/-- The interpolation inequality `‖u‖_q ≤ C ‖u‖_p ^ (1 - θ) ‖Du‖_p ^ θ` for the class in `L^q` of
+a field of the graph over `Lᵖ(E, F)`. -/
+private theorem norm_toLp_prev_le_of_interpolation (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (u : WeakDerivStep mu ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict (⊤ : Opens E))))) :
+    ‖(memLp_prev_of_interpolation (h := h) hθ u).toLp _‖ ≤
+      C * ‖prev _ u‖ ^ (1 - θ) * ‖weakFDeriv _ u‖ ^ θ := by
+  have h' := ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
+    (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hθ.2) eNorm_ne_top))
+    (ENNReal.rpow_ne_top_of_nonneg hθ.1 eNorm_ne_top)) (h u)
+  rw [Lp.norm_toLp]
+  simpa only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.coe_toReal,
+    toReal_eNorm] using h'
+
+variable [Fact (1 ≤ q)]
+
+/-- **The embedding of the graph over `Lᵖ(E, F)` into `L^q(E, F)`** given by an interpolation
+inequality `‖u‖_q ≤ C ‖u‖_p ^ (1 - θ) ‖Du‖_p ^ θ` with `0 ≤ θ ≤ 1`. It does not change the field
+(`TauCeti.WeakDerivStep.coeFn_toLpOfInterpolationL`) and satisfies the inequality
+(`TauCeti.WeakDerivStep.norm_toLpOfInterpolationL_apply_le`). -/
+def toLpOfInterpolationL (hθ : θ ∈ Icc (0 : ℝ) 1) (C : ℝ≥0)
+    (h : ∀ u : WeakDerivStep mu ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict (⊤ : Opens E)))),
+      eLpNorm (⇑(prev _ u)) q mu ≤ C * ‖prev _ u‖ₑ ^ (1 - θ) * ‖weakFDeriv _ u‖ₑ ^ θ) :
+    WeakDerivStep mu ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict (⊤ : Opens E)))) →L[ℝ]
+      Lp F q mu :=
+  LinearMap.mkContinuous
+    { toFun u := (memLp_prev_of_interpolation (h := h) hθ u).toLp _
+      map_add' u v := by
+        rw [← MemLp.toLp_add]
+        refine MemLp.toLp_congr _ _ (Measure.ae_le_ae_restrict_coe_opens_top ?_)
+        rw [prev_add]
+        exact Lp.coeFn_add _ _
+      map_smul' c u := by
+        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
+        refine MemLp.toLp_congr _ _ (Measure.ae_le_ae_restrict_coe_opens_top ?_)
+        rw [prev_smul]
+        exact Lp.coeFn_smul _ _ }
+    C fun u ↦ by
+      have hθ₁ : 0 ≤ 1 - θ := sub_nonneg.2 hθ.2
+      refine (norm_toLp_prev_le_of_interpolation (h := h) hθ u).trans ?_
+      rw [mul_assoc]
+      gcongr
+      calc ‖prev _ u‖ ^ (1 - θ) * ‖weakFDeriv _ u‖ ^ θ ≤ ‖u‖ ^ (1 - θ) * ‖u‖ ^ θ :=
+            mul_le_mul (Real.rpow_le_rpow (norm_nonneg _) (norm_prev_le _ u) hθ₁)
+              (Real.rpow_le_rpow (norm_nonneg _) (norm_weakFDeriv_le _ u) hθ.1) (by positivity)
+              (by positivity)
+        _ = ‖u‖ := by
+            rw [← Real.rpow_add_of_nonneg (norm_nonneg u) hθ₁ hθ.1, sub_add_cancel,
+              Real.rpow_one]
+
+/-- The embedding given by an interpolation inequality sends a field to its class. -/
+private theorem toLpOfInterpolationL_apply (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (u : WeakDerivStep mu ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict (⊤ : Opens E))))) :
+    toLpOfInterpolationL hθ C h u = (memLp_prev_of_interpolation (h := h) hθ u).toLp _ :=
+  (rfl)
+
+/-- The embedding given by an interpolation inequality does not change the field. -/
+theorem coeFn_toLpOfInterpolationL (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (u : WeakDerivStep mu ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict (⊤ : Opens E))))) :
+    ⇑(toLpOfInterpolationL hθ C h u) =ᵐ[mu] ⇑(prev _ u) := by
+  rw [toLpOfInterpolationL_apply]
+  exact MemLp.coeFn_toLp _
+
+/-- The interpolation inequality `‖u‖_q ≤ C ‖u‖_p ^ (1 - θ) ‖Du‖_p ^ θ` for the embedding it
+gives, in `ℝ≥0∞`. -/
+theorem eNorm_toLpOfInterpolationL_apply_le (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (u : WeakDerivStep mu ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict (⊤ : Opens E))))) :
+    ‖toLpOfInterpolationL hθ C h u‖ₑ ≤ C * ‖prev _ u‖ₑ ^ (1 - θ) * ‖weakFDeriv _ u‖ₑ ^ θ := by
+  rw [toLpOfInterpolationL_apply, Lp.eNorm_toLp]
+  exact h u
+
+/-- The interpolation inequality `‖u‖_q ≤ C ‖u‖_p ^ (1 - θ) ‖Du‖_p ^ θ` for the embedding it
+gives. -/
+theorem norm_toLpOfInterpolationL_apply_le (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (u : WeakDerivStep mu ⊤ p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict (⊤ : Opens E))))) :
+    ‖toLpOfInterpolationL hθ C h u‖ ≤ C * ‖prev _ u‖ ^ (1 - θ) * ‖weakFDeriv _ u‖ ^ θ := by
+  rw [toLpOfInterpolationL_apply]
+  exact norm_toLp_prev_le_of_interpolation (h := h) hθ u
+
+end ToLpOfInterpolation
 
 end IdentityBase
 

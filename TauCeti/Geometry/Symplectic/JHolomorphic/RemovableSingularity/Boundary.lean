@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RemovableSingularity
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
+import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap.Boundary
 import TauCeti.Analysis.Complex.EvenReflection
 import TauCeti.Analysis.Complex.ReImTopology
@@ -67,6 +68,8 @@ In the namespace `TauCeti.SymplecticForm`:
   the Cauchy–Riemann equation on the half-disc, with an exponent `p > 2`.
 * `exists_contDiffOn_update_inter_of_finite_energy`: the filling is a `C^ℓ` solution of the
   Cauchy–Riemann equation on the half-disc, up to the boundary and at the puncture.
+* `contDiffOn_setOf_im_nonneg_inter`: a `C³` solution on `{0 ≤ im z} ∩ U`, `U` open, is `C^ℓ`
+  there, up to the real axis.
 
 ## References
 
@@ -306,5 +309,66 @@ theorem exists_contDiffOn_update_inter_of_finite_energy {ℓ : ℕ∞} (hℓ : 2
     exact hCR z ⟨hz.1.1, hz.1.2, hz.2⟩
   · simpa only [inter_comm H] using
       subset_closure_inter_setOf_im_nonneg_diff_singleton isOpen_ball x₀
+
+/-- **Regularity up to the real axis.** Let `U` be open and let `u` be a `C³` solution of
+`∂ₜu = J(u) ∂ₛu` on `{0 ≤ im z} ∩ U`, with derivatives taken within the closed upper half-plane,
+under the boundary conditions of
+`TauCeti.SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy`. Then `u` is of class
+`C^ℓ` on `{0 ≤ im z} ∩ U`, up to the real axis. At an interior point this is elliptic regularity,
+`TauCeti.contDiffOn_of_fderiv_apply_I_eq`; at a point of the axis it is the boundary removal
+theorem at that point, which is not a singularity. No energy bound is assumed: the energy on a
+half-disc whose closure lies in `U` is finite, since `du` is continuous there. -/
+theorem contDiffOn_setOf_im_nonneg_inter {U : Set ℂ} {ℓ : ℕ∞} (hℓ : 2 ≤ ℓ)
+    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) (hc : 0 < c) (hU : IsOpen U)
+    (hW : IsOpen W) (hJ : ContDiffOn ℝ ℓ J W) (hK : IsCompact K) (hKW : K ⊆ W)
+    (hJsq : ∀ x ∈ K, ∀ v, J x (J x v) = -v)
+    (hJL : ∀ p ∈ (L : Set V) ∩ W, ∀ v ∈ L, ∀ w ∈ L, ⟪v, J p w⟫ = 0)
+    (hJLperp : ∀ p ∈ (L : Set V) ∩ W, ∀ v ∈ Lᗮ, ∀ w ∈ Lᗮ, ⟪v, J p w⟫ = 0)
+    (hLω : ∀ v ∈ L, ∀ w ∈ L, ω v w = 0)
+    (hu : ContDiffOn ℝ 3 u ({z | 0 ≤ z.im} ∩ U))
+    (hCR : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ U,
+      fderivWithin ℝ u {z | 0 ≤ z.im} z I = J (u z) (fderivWithin ℝ u {z | 0 ≤ z.im} z 1))
+    (huL : ∀ z ∈ U, z.im = 0 → u z ∈ L) (huK : MapsTo u ({z | 0 ≤ z.im} ∩ U) K)
+    (htame : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ U, ∀ v : V, c * ‖v‖ ^ 2 ≤ ω v (J (u z) v)) :
+    ContDiffOn ℝ ℓ u ({z | 0 ≤ z.im} ∩ U) := by
+  set H : Set ℂ := {z | 0 ≤ z.im}
+  refine contDiffOn_of_locally_contDiffOn fun x hx ↦ ?_
+  have hx1 : 0 ≤ x.im := hx.1
+  rcases hx1.eq_or_lt with hx0 | hx0
+  · -- At a point of the axis, the boundary removal theorem on a half-disc with closure in `U`.
+    obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU x hx.2
+    have hr : 0 < ε / 2 := half_pos hε
+    have hsub : closedBall x (ε / 2) ⊆ U := (closedBall_subset_ball (half_lt_self hε)).trans hεU
+    have hbU₀ : ball x (ε / 2) ⊆ U := ball_subset_closedBall.trans hsub
+    have hbU : H ∩ (ball x (ε / 2) \ {x}) ⊆ H ∩ U :=
+      inter_subset_inter_right _ (sdiff_subset.trans hbU₀)
+    -- The energy on the half-disc is finite, since `du` is continuous on its compact closure.
+    have henergy : IntegrableOn (fun z ↦ ‖fderivWithin ℝ u H z 1‖ ^ 2) (H ∩ ball x (ε / 2)) :=
+      ((((continuousOn_fderivWithin_setOfPred_le_im_inter hU hu (by norm_num)).clm_apply
+        continuousOn_const).norm.pow 2).mono (inter_subset_inter_right _ hsub)).integrableOn_compact
+        ((isCompact_closedBall x _).inter_left (isClosed_le continuous_const continuous_im))
+        |>.mono_set (inter_subset_inter_right _ ball_subset_closedBall)
+    obtain ⟨q, -, hlim, -, hf, -⟩ := ω.exists_contDiffOn_update_inter_of_finite_energy hℓ hg hc
+      hr hW hJ hK hKW hJsq hJL hJLperp hLω hx0.symm (hu.mono hbU) (fun z hz ↦ hCR z (hbU hz))
+      (fun z hz ↦ huL z (hbU₀ hz.1)) (huK.mono_left hbU) (fun z hz ↦ htame z (hbU hz)) henergy
+    -- The limit at the point of the axis is the value of `u` there, since `u` is continuous.
+    have : (𝓝[H \ {x}] x).NeBot := mem_closure_iff_nhdsWithin_neBot.1 <| by
+      simpa using subset_closure_inter_setOf_im_nonneg_diff_singleton isOpen_univ x
+        ⟨mem_univ _, hx.1⟩
+    have hq : q = u x := tendsto_nhds_unique hlim
+      (((continuousWithinAt_inter (hU.mem_nhds hx.2)).1
+        (hu.continuousOn.continuousWithinAt hx)).mono sdiff_subset).tendsto
+    rw [hq, Function.update_eq_self] at hf
+    exact ⟨ball x (ε / 2), isOpen_ball, mem_ball_self hr, hf.mono fun z hz ↦ ⟨hz.1.1, hz.2⟩⟩
+  · -- At an interior point, elliptic regularity on the open set `U ∩ {0 < im z}`.
+    have hΩ : IsOpen (U ∩ {z : ℂ | 0 < z.im}) := hU.inter (isOpen_lt continuous_const continuous_im)
+    have hΩH : U ∩ {z : ℂ | 0 < z.im} ⊆ H ∩ U := fun z hz ↦ ⟨hz.2.out.le, hz.1⟩
+    have hderiv (z : ℂ) (hz : z ∈ U ∩ {z : ℂ | 0 < z.im}) : fderivWithin ℝ u H z = fderiv ℝ u z :=
+      fderivWithin_of_mem_nhds <| mem_of_superset
+        ((isOpen_lt continuous_const continuous_im).mem_nhds hz.2) fun w (hw : 0 < w.im) ↦ hw.le
+    refine ⟨_, hΩ, ⟨hx.2, hx0⟩, (contDiffOn_of_fderiv_apply_I_eq hΩ hW hJ
+      ((hu.mono hΩH).of_le (by norm_num)) ((huK.mono_left hΩH).mono_right hKW)
+      (fun z hz ↦ hJsq _ (huK (hΩH hz))) fun z hz ↦ ?_).mono inter_subset_right⟩
+    simpa [hderiv z hz] using hCR z (hΩH hz)
 
 end TauCeti.SymplecticForm

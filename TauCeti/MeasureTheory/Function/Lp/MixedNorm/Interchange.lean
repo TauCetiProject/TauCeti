@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -66,6 +67,7 @@ sets of finite measure, where the mixed-norm inequality applies.
 * `TauCeti.eLpNorm_eLpNorm_swap_le`: Minkowski's inequality for mixed norms.
 * `TauCeti.minkowskiContraction`: the interchange `Lᵖ(μ; L^q(ν; X)) → L^q(ν; Lᵖ(μ; X))`.
 * `TauCeti.minkowskiContraction_indicatorConstLp`: its value on rectangle tensors.
+* `TauCeti.minkowskiContraction_toSpanSingleton_compLp`: its value on scalar elementary tensors.
 * `TauCeti.norm_minkowskiContraction_le`: it is a contraction.
 * `TauCeti.setIntegral_setIntegral_minkowskiContraction`: it preserves rectangle integrals.
 * `TauCeti.minkowskiContraction_injective`: it is injective.
@@ -125,8 +127,6 @@ private theorem eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable [ContinuousENorm �
   -- Minkowski's integral inequality for `‖F‖ ^ a` with exponent `b / a ≥ 1`.
   have key := lintegral_Lp_lintegral_le (μ := ν) (ν := μ) (f := fun y x ↦ ‖F (x, y)‖ₑ ^ a)
     (hF.prod_swap.aestronglyMeasurable.eNorm.pow_const a) ((one_le_div ha).2 hab)
-  have e₁ (z : ℝ≥0∞) : (z ^ a) ^ (b / a) = z ^ b := by
-    rw [← ENNReal.rpow_mul, mul_div_cancel₀ _ ha.ne']
   have e₂ (z : ℝ≥0∞) : (z ^ (1 / a)) ^ b = z ^ (b / a) := by
     rw [← ENNReal.rpow_mul, one_div_mul_eq_div]
   have e₃ (z : ℝ≥0∞) : (z ^ (1 / b)) ^ a = z ^ (1 / (b / a)) := by
@@ -135,7 +135,7 @@ private theorem eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable [ContinuousENorm �
     rw [← ENNReal.rpow_mul]
     congr 1
     field_simp
-  simp only [e₁] at key
+  simp only [ENNReal.rpow_rpow_div_cancel _ b ha.ne'] at key
   simp only [e₂, e₃]
   rw [e₄]
   exact ENNReal.rpow_le_rpow key (by positivity)
@@ -475,6 +475,38 @@ theorem minkowskiContraction_comp_minkowskiContraction (hp : p ≠ ∞) :
   refine continuousLinearMap_ext_indicatorConstLp_indicatorConstLp hp hp
     fun A B hA hB hμA hνB x ↦ ?_
   simp [minkowskiContraction_indicatorConstLp le_rfl hp]
+
+/-- Minkowski's contraction interchanges the factors of a scalar elementary tensor: it sends the
+class of `s ↦ φ(s) x` in `Lᵖ(μ; L^q(ν))` to the class of `t ↦ x(t) φ` in `L^q(ν; Lᵖ(μ))`. -/
+@[simp]
+theorem minkowskiContraction_toSpanSingleton_compLp [CompleteSpace 𝕜] (hpq : p ≤ q)
+    (hq : q ≠ ∞) (φ : Lp 𝕜 p μ) (x : Lp 𝕜 q ν) :
+    minkowskiContraction 𝕜 𝕜 μ ν p q ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ) =
+      (ContinuousLinearMap.toSpanSingleton 𝕜 φ).compLp x := by
+  have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
+  -- Both sides are continuous and bilinear in `(φ, x)`, so it suffices to compare them on
+  -- indicator classes, where the rectangle formula applies.
+  set Bμ := ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip :
+    Lp 𝕜 q ν →L[𝕜] 𝕜 →L[𝕜] Lp 𝕜 q ν).compLpL₂ p μ
+  set Bν := ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip :
+    Lp 𝕜 p μ →L[𝕜] 𝕜 →L[𝕜] Lp 𝕜 p μ).compLpL₂ q ν
+  have hBμ (x : Lp 𝕜 q ν) (φ : Lp 𝕜 p μ) :
+      Bμ x φ = (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ := by
+    simp [Bμ, ContinuousLinearMap.lsmul_flip_apply]
+  have hBν (φ : Lp 𝕜 p μ) (x : Lp 𝕜 q ν) :
+      Bν φ x = (ContinuousLinearMap.toSpanSingleton 𝕜 φ).compLp x := by
+    simp [Bν, ContinuousLinearMap.lsmul_flip_apply]
+  suffices h : ∀ x : Lp 𝕜 q ν, (minkowskiContraction 𝕜 𝕜 μ ν p q).comp (Bμ x) = Bν.flip x by
+    simpa [hBμ, hBν] using congr($(h x) φ)
+  intro x
+  refine ContinuousLinearMap.ext_indicatorConstLp hp fun A hA hμA c ↦ ?_
+  suffices h : (minkowskiContraction 𝕜 𝕜 μ ν p q).comp (Bμ.flip (indicatorConstLp p hA hμA c)) =
+      Bν (indicatorConstLp p hA hμA c) by
+    simpa using congr($h x)
+  refine ContinuousLinearMap.ext_indicatorConstLp hq fun B hB hνB d ↦ ?_
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply, hBμ, hBν,
+    ContinuousLinearMap.compLp_indicatorConstLp, ContinuousLinearMap.toSpanSingleton_apply,
+    ← indicatorConstLp_smul, minkowskiContraction_indicatorConstLp hpq hq, smul_eq_mul, mul_comm]
 
 section RectangleIntegrals
 
