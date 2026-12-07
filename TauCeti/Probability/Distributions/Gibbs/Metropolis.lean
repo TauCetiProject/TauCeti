@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gibbs.Basic
+public import TauCeti.Probability.Kernel.Matrix.AcceptReject
 public import TauCeti.Statistics.Bayes.MetropolisHastings
 import TauCeti.Basic.ENNReal.Real
 
