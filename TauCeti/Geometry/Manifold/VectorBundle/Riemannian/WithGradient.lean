@@ -25,8 +25,8 @@ there, without changing it outside `K`
 
 (`ContinuousLinearMap.withGradient`), the projection onto `ker α` along `v`. It is symmetric and
 positive definite, it satisfies `g' (v, ·) = α` over `U`
-(`Bundle.ContMDiffRiemannianMetric.withGradientOn_inner_apply_left`), and it is `g` itself wherever
-`g (v, ·) = α` already held, so it equals `g` outside `K`
+(`Bundle.ContMDiffRiemannianMetric.withGradientOn_inner_apply_left_self`), and it is `g` itself
+wherever `g (v, ·) = α` already held, so it equals `g` outside `K`
 (`Bundle.ContMDiffRiemannianMetric.withGradientOn_inner_of_notMem`). It is a combination of `g`
 and of products of the covectors `α` and `g v` with coefficients depending on `α v` and
 `g (v, v)`, so it is `C^n` over `U`, and it is `g` near every point outside `K`; hence it is a
@@ -53,7 +53,7 @@ The global smooth statement, every adapted pseudo-gradient is a negative gradien
 * `Bundle.ContMDiffRiemannianMetric.withGradientOn_inner_of_mem`: over `U` it is
   `(g b).withGradient (α b) (v b)`.
 * `Bundle.ContMDiffRiemannianMetric.withGradientOn_inner_of_notMem`: outside `K` it is `g`.
-* `Bundle.ContMDiffRiemannianMetric.withGradientOn_inner_apply_left`: `g' (v, ·) = α` over `U`.
+* `Bundle.ContMDiffRiemannianMetric.withGradientOn_inner_apply_left_self`: `g' (v, ·) = α` over `U`.
 * `Bundle.ContMDiffRiemannianMetric.exists_inner_apply_eq_neg_mvfderiv_and_inner_eq_of_notMem`: a
   vector field along which `f` decreases on `U`, and which is the negative gradient of `f` outside
   `K`, is the negative gradient of `f` on `U` for a `C^n` metric equal to `g` outside `K`.
@@ -140,6 +140,7 @@ variable {g : ContMDiffRiemannianMetric IB n F V} {hU : IsOpen U} {hK : IsClosed
   {hαv : ∀ b ∈ U, 0 < α b (v b)} {hgv : ∀ b ∈ U \ K, ∀ w, g.inner b (v b) w = α b w}
 
 /-- Over `U`, the metric `g.withGradientOn α v ...` is `(g b).withGradient (α b) (v b)`. -/
+@[simp]
 theorem withGradientOn_inner_of_mem {b : B} (hb : b ∈ U) :
     (g.withGradientOn α v hU hK hKU hα hv hαv hgv).inner b =
       (g.inner b).withGradient (α b) (v b) := by
@@ -147,6 +148,7 @@ theorem withGradientOn_inner_of_mem {b : B} (hb : b ∈ U) :
   simp [withGradientOn, hb]
 
 /-- Outside `K`, the metric `g.withGradientOn α v ...` is `g`. -/
+@[simp]
 theorem withGradientOn_inner_of_notMem {b : B} (hb : b ∉ K) :
     (g.withGradientOn α v hU hK hKU hα hv hαv hgv).inner b = g.inner b := by
   by_cases hbU : b ∈ U
@@ -157,7 +159,7 @@ theorem withGradientOn_inner_of_notMem {b : B} (hb : b ∉ K) :
 
 /-- **The section `v` is the gradient of `α` over `U`** for the metric `g.withGradientOn α v ...`:
 `g' (v, w) = α w`. -/
-theorem withGradientOn_inner_apply_left {b : B} (hb : b ∈ U) (w : V b) :
+theorem withGradientOn_inner_apply_left_self {b : B} (hb : b ∈ U) (w : V b) :
     (g.withGradientOn α v hU hK hKU hα hv hαv hgv).inner b (v b) w = α b w := by
   rw [withGradientOn_inner_of_mem hb,
     ContinuousLinearMap.withGradient_apply_left_self (hαv b hb).ne']
@@ -198,7 +200,7 @@ theorem exists_inner_apply_eq_neg_mvfderiv_and_inner_eq_of_notMem
   let g' := g.withGradientOn (fun y ↦ -mvfderiv I f y) X hU hK hKU hα hX hαX
     fun y hy w ↦ by rw [hgX y hy w, neg_apply]
   exact ⟨g', fun y hy w ↦ by
-    rw [withGradientOn_inner_apply_left hy, neg_apply],
+    rw [withGradientOn_inner_apply_left_self hy, neg_apply],
     fun y hy ↦ withGradientOn_inner_of_notMem hy⟩
 
 end Gradient
