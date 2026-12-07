@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.Ideal
-import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # Polynomial evaluation into ideal powers
@@ -37,20 +36,6 @@ public section
 
 namespace MvPolynomial
 
-/-- If `φ u ∈ I` for every variable `u`, then `aeval φ (monomial γ 1)` lies in `I ^ d` for every
-`d ≤ γ.degree`. -/
-theorem aeval_monomial_mem_pow {R A σ : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
-    {I : Ideal A} {φ : σ → A} (hφ : ∀ u, φ u ∈ I) {d : ℕ} {γ : σ →₀ ℕ} (hγ : d ≤ γ.degree) :
-    aeval φ (monomial γ (1 : R)) ∈ I ^ d := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · simp [Subsingleton.elim (1 : R) 0]
-  have h_vars : idealOfVars σ R ≤ I.comap (aeval φ) := by
-    rw [← Ideal.map_le_iff_le_comap, map_aeval_idealOfVars, Ideal.span_le]
-    rintro _ ⟨u, rfl⟩
-    exact hφ u
-  exact Ideal.le_comap_pow (aeval φ) d
-    (Ideal.pow_right_mono h_vars d ((monomial_mem_pow_idealOfVars_iff d γ one_ne_zero).2 hγ))
-
 /-- If `x i ∈ I ^ w i`, then every monomial evaluates into the power of `I` indexed by its
 weighted degree for `w`. -/
 theorem aeval_monomial_mem_pow_weight {σ R A : Type*} [CommSemiring R] [CommSemiring A]
@@ -61,6 +46,15 @@ theorem aeval_monomial_mem_pow_weight {σ R A : Type*} [CommSemiring R] [CommSem
   refine Ideal.mul_mem_left _ _ (Ideal.prod_mem_prod fun i _ ↦ ?_)
   rw [Nat.nsmul_eq_mul, mul_comm (d i), pow_mul]
   exact Ideal.pow_mem_pow (hx i) (d i)
+
+/-- If `φ u ∈ I` for every variable `u`, then `aeval φ (monomial γ 1)` lies in `I ^ d` for every
+`d ≤ γ.degree`. -/
+theorem aeval_monomial_mem_pow {R A σ : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    {I : Ideal A} {φ : σ → A} (hφ : ∀ u, φ u ∈ I) {d : ℕ} {γ : σ →₀ ℕ} (hγ : d ≤ γ.degree) :
+    aeval φ (monomial γ (1 : R)) ∈ I ^ d := by
+  refine Ideal.pow_le_pow_right hγ ?_
+  rw [Finsupp.degree_eq_weight_one]
+  exact aeval_monomial_mem_pow_weight (w := 1) (by simpa using hφ) (1 : R) γ
 
 /-- Evaluate a polynomial into `I ^ d` if every monomial in its support has weighted degree
 at least `d`, with each variable `i` evaluated in `I ^ w i`. -/

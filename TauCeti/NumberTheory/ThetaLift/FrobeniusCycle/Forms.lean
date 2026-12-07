@@ -106,6 +106,18 @@ theorem twistedAction_apply [NeZero N] (g : GL (Fin k) W) :
     T.twistedAction g = polynomialAction (blockDiagonal fun s ↦ T.letterMatrix s g) :=
   (rfl)
 
+/-- Acting by `g` after acting by `g⁻¹` gives back the original polynomial. -/
+@[simp]
+theorem twistedAction_apply_inv_apply (g : GL (Fin k) W) (p : MvPolynomial (Fin k × ZMod N) R) :
+    T.twistedAction g (T.twistedAction g⁻¹ p) = p := by
+  rw [← AlgHom.mul_apply, ← map_mul, mul_inv_cancel, map_one, AlgHom.one_apply]
+
+/-- Acting by `g⁻¹` after acting by `g` gives back the original polynomial. -/
+@[simp]
+theorem twistedAction_inv_apply_apply (g : GL (Fin k) W) (p : MvPolynomial (Fin k × ZMod N) R) :
+    T.twistedAction g⁻¹ (T.twistedAction g p) = p := by
+  simpa only [inv_inv] using T.twistedAction_apply_inv_apply g⁻¹ p
+
 /-- The twisted action on a variable. -/
 @[simp]
 theorem twistedAction_X (g : GL (Fin k) W) (c : Fin k) (s : ZMod N) :

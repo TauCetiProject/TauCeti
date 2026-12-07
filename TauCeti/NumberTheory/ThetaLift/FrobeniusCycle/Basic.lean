@@ -366,6 +366,11 @@ instance (r : ℕ) : DecidablePred (T.IsDeep (k := k) r) := fun x ↦
 noncomputable def depth (r : ℕ) : (Fin k × ZMod N →₀ ℕ) →+ ℕ :=
   Finsupp.weight fun x ↦ if T.IsDeep r x then 1 else 0
 
+/-- Depth is the weighted degree that assigns weight one to deep variables and zero to the rest. -/
+theorem depth_eq_weight (r : ℕ) :
+    T.depth (k := k) r = Finsupp.weight (fun x ↦ if T.IsDeep r x then 1 else 0) :=
+  (rfl)
+
 /-- Unfolding `depth`. -/
 theorem depth_apply (r : ℕ) (β : Fin k × ZMod N →₀ ℕ) :
     T.depth r β = β.sum fun x m ↦ if T.IsDeep r x then m else 0 := by

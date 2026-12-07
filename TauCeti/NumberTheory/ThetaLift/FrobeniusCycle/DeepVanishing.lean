@@ -47,13 +47,7 @@ theorem aeval_twistedAction_mem_pow_of_mem_deepForms {A : Type*} [CommSemiring A
   refine aeval_mem_pow_of_le_weight hw fun β hβ ↦ ?_
   have hc := mem_support_iff.mp hβ
   by_cases hdeg : ∀ s, ∑ b, β (b, s) = n
-  · have hweight : Finsupp.weight w β = T.depth r β := by
-      rw [T.depth_apply, Finsupp.weight_apply]
-      refine Finsupp.sum_congr fun i _ ↦ ?_
-      by_cases hi : T.IsDeep r i
-      · simp only [w, ite_eq_left hi, nsmul_one, Nat.cast_id]
-      · simp only [w, ite_eq_right hi, nsmul_zero]
-    rw [hweight]
+  · simp only [w, ← T.depth_eq_weight]
     exact le_of_not_gt fun h ↦ hc <| (coeff_formToMvPolynomial _ ⟨β, hdeg⟩).trans
       (T.mem_deepForms_iff.mp hF g ⟨β, hdeg⟩ h)
   · exact (hc (coeff_formToMvPolynomial_eq_zero _ hdeg)).elim
@@ -68,18 +62,16 @@ theorem aeval_formToMvPolynomial_mem_pow_vanishingIdeal_of_mem_deepForms {A τ :
     {u : Fin k × ZMod N → A} (hu : ∀ i, T.IsDeep r i → u i = 0)
     (hz : ((aeval z).restrictScalars R).comp (aeval x) = (aeval u).comp (T.twistedAction g)) :
     aeval x (formToMvPolynomial F) ∈ vanishingIdeal A {z} ^ d := by
-  have hinv (p : MvPolynomial (Fin k × ZMod N) R) :
-      T.twistedAction g (T.twistedAction g⁻¹ p) = p := by
-    rw [← AlgHom.mul_apply, ← map_mul, mul_inv_cancel, map_one, AlgHom.one_apply]
   let y (i : Fin k × ZMod N) := aeval x (T.twistedAction g⁻¹ (X i))
   have hy : (aeval y : _ →ₐ[R] _) = (aeval x).comp (T.twistedAction g⁻¹) :=
     MvPolynomial.algHom_ext fun i ↦ by simp [y]
   have hI (i) (hi : T.IsDeep r i) : y i ∈ vanishingIdeal A {z} := by
     rw [mem_vanishingIdeal_singleton_iff]
     have he := DFunLike.congr_fun hz (T.twistedAction g⁻¹ (X i))
-    simpa only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, hinv, aeval_X, hu i hi, y] using he
+    simpa only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, twistedAction_apply_inv_apply,
+      aeval_X, hu i hi, y] using he
   have h := aeval_twistedAction_mem_pow_of_mem_deepForms hF g (x := y) hI
   rw [hy, AlgHom.comp_apply] at h
-  simpa only [← AlgHom.mul_apply, ← map_mul, inv_mul_cancel, map_one, AlgHom.one_apply] using h
+  simpa only [twistedAction_inv_apply_apply] using h
 
 end TauCeti.FrobeniusCycle
