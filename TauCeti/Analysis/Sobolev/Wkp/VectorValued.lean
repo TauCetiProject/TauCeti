@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Sobolev.GraphStep.Map
+import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 
 /-!
 # Sobolev spaces with values in a normed space
@@ -231,6 +234,18 @@ def value (k : ℕ) (u : VectorWkp mu Omega p V k) : Lp V p (mu.restrict Omega) 
 theorem valueL_apply (k : ℕ) (u : VectorWkp mu Omega p V k) : valueL k u = value k u :=
   (rfl)
 
+/-- The value component preserves addition. -/
+@[simp]
+theorem value_add (k : ℕ) (u v : VectorWkp mu Omega p V k) :
+    value k (u + v) = value k u + value k v :=
+  map_add (valueL k) u v
+
+/-- The value component preserves finite sums. -/
+@[simp]
+theorem value_sum (k : ℕ) {ι : Type*} (s : Finset ι) (u : ι → VectorWkp mu Omega p V k) :
+    value k (∑ i ∈ s, u i) = ∑ i ∈ s, value k (u i) :=
+  map_sum (valueL k) u s
+
 /-- At order zero, the value component of a Sobolev function is the function itself. -/
 @[simp]
 theorem value_zero (u : VectorWkp mu Omega p V 0) : value 0 u = u :=
@@ -274,34 +289,6 @@ theorem iteratedFDeriv_succ (k : ℕ) (u : VectorWkp mu Omega p V (k + 2)) :
             u) :=
   (ContinuousLinearMap.compLpL_apply _ _).trans (congrArg _ (WeakDerivStep.weakFDerivL_apply _ u))
 
-/-- Undoing a linear isometric equivalence applied to an `Lᵖ` class recovers it almost
-everywhere. -/
-private theorem apply_compLp_symm_ae {α G G' : Type*} [MeasurableSpace α] {ν : Measure α}
-    {q : ENNReal} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup G']
-    [NormedSpace ℝ G'] (e : G ≃ₗᵢ[ℝ] G') (f : Lp G' q ν) :
-    (fun x => e ((e.symm : G' →L[ℝ] G).compLp f x)) =ᵐ[ν] f := by
-  filter_upwards [(e.symm : G' →L[ℝ] G).coeFn_compLp f] with x hx
-  simp only [hx, ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    LinearIsometryEquiv.apply_symm_apply]
-
-/-- Applying a linear isometric equivalence pointwise to an `Lᵖ` class gives its image. -/
-private theorem apply_ae_eq_compLp {α G G' : Type*} [MeasurableSpace α] {ν : Measure α}
-    {q : ENNReal} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup G']
-    [NormedSpace ℝ G'] (e : G ≃ₗᵢ[ℝ] G') (D : Lp G q ν) :
-    (fun x => e (D x)) =ᵐ[ν] (e : G →L[ℝ] G').compLp D := by
-  filter_upwards [(e : G →L[ℝ] G').coeFn_compLp D] with x hx
-  simp only [hx, ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-
-/-- Undoing a linear isometric equivalence after applying it to an `Lᵖ` class is the identity. -/
-private theorem symm_compLp_compLp {α G G' : Type*} [MeasurableSpace α] {ν : Measure α}
-    {q : ENNReal} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup G']
-    [NormedSpace ℝ G'] (e : G ≃ₗᵢ[ℝ] G') (D : Lp G q ν) :
-    (e.symm : G' →L[ℝ] G).compLp ((e : G →L[ℝ] G').compLp D) = D := by
-  rw [ContinuousLinearMap.compLp_compLp]
-  convert ContinuousLinearMap.id_compLp (𝕜 := ℝ) D
-  ext1 y
-  simp
-
 section FiniteDimensional
 
 variable [FiniteDimensional ℝ E]
@@ -314,8 +301,10 @@ theorem hasWeakFDerivOn_value (u : VectorWkp mu Omega p V 1) :
   have h := WeakDerivStep.hasWeakFDerivOn_base_prev
     (ContinuousLinearMap.id ℝ (Lp V p (mu.restrict Omega))) u
   rw [ContinuousLinearMap.id_apply] at h
-  rw [value_succ, lowerOrder_zero, value_zero, iteratedFDeriv_zero]
-  exact h.congr_ae_deriv (apply_compLp_symm_ae _ _).symm
+  rw [value_succ, lowerOrder_zero, value_zero, iteratedFDeriv_zero,
+    LinearIsometryEquiv.toContinuousLinearEquiv_symm,
+    ← LinearIsometryEquiv.coe_toContinuousLinearEquiv (continuousMultilinearCurryFin1 ℝ E V)]
+  exact h.congr_ae_deriv (ContinuousLinearEquiv.apply_symm_compLp_ae_eq _).symm
 
 /-- The highest derivative of an order-`k + 2` Sobolev function, curried in its first variable, is
 the weak Fréchet derivative of the highest derivative of its order-`k + 1` projection. -/
@@ -323,9 +312,12 @@ theorem hasWeakFDerivOn_iteratedFDeriv (k : ℕ) (u : VectorWkp mu Omega p V (k 
     HasWeakFDerivOn mu Omega (iteratedFDeriv k (lowerOrder (k + 1) u))
       (fun x => continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 2) => E) V
         (iteratedFDeriv (k + 1) u x)) := by
-  rw [lowerOrder_succ, iteratedFDeriv_eq_vectorSobolevStage_iteratedFDerivL, iteratedFDeriv_succ]
+  rw [lowerOrder_succ, iteratedFDeriv_eq_vectorSobolevStage_iteratedFDerivL, iteratedFDeriv_succ,
+    LinearIsometryEquiv.toContinuousLinearEquiv_symm,
+    ← LinearIsometryEquiv.coe_toContinuousLinearEquiv
+      (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 2) => E) V)]
   exact (WeakDerivStep.hasWeakFDerivOn_base_prev _ u).congr_ae_deriv
-    (apply_compLp_symm_ae _ _).symm
+    (ContinuousLinearEquiv.apply_symm_compLp_ae_eq _).symm
 
 end FiniteDimensional
 
@@ -338,7 +330,15 @@ def mkOne (f : Lp V p (mu.restrict Omega)) (D : Lp (E [×1]→L[ℝ] V) p (mu.re
     ((continuousMultilinearCurryFin1 ℝ E V : (E [×1]→L[ℝ] V) →L[ℝ] E →L[ℝ] V).compLp D)
     (by
       rw [ContinuousLinearMap.id_apply]
-      exact h.congr_ae_deriv (apply_ae_eq_compLp _ D))
+      exact h.congr_ae_deriv (Filter.EventuallyEq.symm (ContinuousLinearMap.coeFn_compLp _ D)))
+
+/-- Forgetting the derivative of `mkOne f D h` recovers `f`. -/
+@[simp]
+theorem lowerOrder_mkOne (f : Lp V p (mu.restrict Omega))
+    (D : Lp (E [×1]→L[ℝ] V) p (mu.restrict Omega))
+    (h : HasWeakFDerivOn mu Omega f fun x => continuousMultilinearCurryFin1 ℝ E V (D x)) :
+    lowerOrder 0 (mkOne f D h) = f := by
+  rw [lowerOrder_zero, mkOne, WeakDerivStep.prev_mk]
 
 /-- The value of `mkOne f D h` is `f`. -/
 @[simp]
@@ -354,7 +354,8 @@ theorem iteratedFDeriv_mkOne (f : Lp V p (mu.restrict Omega))
     (D : Lp (E [×1]→L[ℝ] V) p (mu.restrict Omega))
     (h : HasWeakFDerivOn mu Omega f fun x => continuousMultilinearCurryFin1 ℝ E V (D x)) :
     iteratedFDeriv 0 (mkOne f D h) = D := by
-  rw [iteratedFDeriv_zero, mkOne, WeakDerivStep.weakFDeriv_mk, symm_compLp_compLp]
+  rw [iteratedFDeriv_zero, mkOne, WeakDerivStep.weakFDeriv_mk,
+    LinearIsometryEquiv.toContinuousLinearEquiv_symm, ContinuousLinearEquiv.symm_compLp_compLp]
 
 /-- Construct an order-`k + 2` Sobolev function from an order-`k + 1` function `u` and an `Lᵖ`
 field `D` of continuous `(k + 2)`-linear maps whose curried form is the weak derivative of the
@@ -370,7 +371,7 @@ def mk (k : ℕ) (u : VectorWkp mu Omega p V (k + 1))
       (E [×(k + 2)]→L[ℝ] V) →L[ℝ] E →L[ℝ] E [×(k + 1)]→L[ℝ] V).compLp D)
     (by
       rw [← iteratedFDeriv_eq_vectorSobolevStage_iteratedFDerivL]
-      exact h.congr_ae_deriv (apply_ae_eq_compLp _ D))
+      exact h.congr_ae_deriv (Filter.EventuallyEq.symm (ContinuousLinearMap.coeFn_compLp _ D)))
 
 /-- Forgetting the adjoined derivative of `mk k u D h` recovers `u`. -/
 @[simp]
@@ -381,6 +382,15 @@ theorem lowerOrder_mk (k : ℕ) (u : VectorWkp mu Omega p V (k + 1))
     lowerOrder (k + 1) (mk k u D h) = u := by
   rw [lowerOrder_succ, mk, WeakDerivStep.prev_mk]
 
+/-- The value component of `mk k u D h` is the value component of `u`. -/
+@[simp]
+theorem value_mk (k : ℕ) (u : VectorWkp mu Omega p V (k + 1))
+    (D : Lp (E [×(k + 2)]→L[ℝ] V) p (mu.restrict Omega))
+    (h : HasWeakFDerivOn mu Omega (iteratedFDeriv k u)
+      fun x => continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 2) => E) V (D x)) :
+    value (k + 2) (mk k u D h) = value (k + 1) u := by
+  rw [value_succ, lowerOrder_mk]
+
 /-- The highest weak derivative of `mk k u D h` is `D`. -/
 @[simp]
 theorem iteratedFDeriv_mk (k : ℕ) (u : VectorWkp mu Omega p V (k + 1))
@@ -388,7 +398,8 @@ theorem iteratedFDeriv_mk (k : ℕ) (u : VectorWkp mu Omega p V (k + 1))
     (h : HasWeakFDerivOn mu Omega (iteratedFDeriv k u)
       fun x => continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 2) => E) V (D x)) :
     iteratedFDeriv (k + 1) (mk k u D h) = D := by
-  rw [iteratedFDeriv_succ, mk, WeakDerivStep.weakFDeriv_mk, symm_compLp_compLp]
+  rw [iteratedFDeriv_succ, mk, WeakDerivStep.weakFDeriv_mk,
+    LinearIsometryEquiv.toContinuousLinearEquiv_symm, ContinuousLinearEquiv.symm_compLp_compLp]
 
 section FiniteDimensional
 
@@ -417,6 +428,21 @@ theorem ext : ∀ (k : ℕ) {u v : VectorWkp mu Omega p V k}, value k u = value 
 theorem valueL_injective (k : ℕ) :
     Function.Injective (valueL (mu := mu) (Omega := Omega) (p := p) (V := V) k) :=
   fun _ _ h ↦ ext k (by simpa only [valueL_apply] using h)
+
+/-- An element of `W^{1,p}(Ω; V)` is rebuilt by `mkOne` from its value and its highest
+derivative. -/
+@[simp]
+theorem mkOne_value_iteratedFDeriv (u : VectorWkp mu Omega p V 1) :
+    mkOne (value 1 u) (iteratedFDeriv 0 u) (hasWeakFDerivOn_value u) = u :=
+  ext_lowerOrder 0 (lowerOrder_mkOne _ _ _)
+
+/-- An order-`k + 2` Sobolev function is rebuilt by `mk` from its lower-order projection and its
+highest derivative. -/
+@[simp]
+theorem mk_lowerOrder_iteratedFDeriv (k : ℕ) (u : VectorWkp mu Omega p V (k + 2)) :
+    mk k (lowerOrder (k + 1) u) (iteratedFDeriv (k + 1) u) (hasWeakFDerivOn_iteratedFDeriv k u) =
+      u :=
+  ext_lowerOrder (k + 1) (lowerOrder_mk _ _ _ _)
 
 end FiniteDimensional
 
@@ -455,54 +481,7 @@ end VectorWkp
 
 section Postcomposition
 
-omit [MeasurableSpace E] [BorelSpace E] [CompleteSpace V] [CompleteSpace W] in
-/-- Uncurrying in the first variable after postcomposition with `M` is postcomposition with `M`
-after uncurrying. -/
-private theorem curryLeftEquiv_symm_comp_compL (M : V →L[ℝ] W) (n : ℕ) :
-    ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) W).symm :
-        (E →L[ℝ] E [×n]→L[ℝ] W) →L[ℝ] E [×(n + 1)]→L[ℝ] W).comp
-      (ContinuousLinearMap.compL ℝ E _ _
-        (ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin n => E) V W M)) =
-    (ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin (n + 1) => E) V W M).comp
-      ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) V).symm :
-        (E →L[ℝ] E [×n]→L[ℝ] V) →L[ℝ] E [×(n + 1)]→L[ℝ] V) := by
-  ext D m
-  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-  simp
-
-omit [MeasurableSpace E] [BorelSpace E] [CompleteSpace V] [CompleteSpace W] in
-/-- Reading a continuous linear map as a `1`-linear map commutes with postcomposition. -/
-private theorem curryFin1_symm_comp_compL (M : V →L[ℝ] W) :
-    ((continuousMultilinearCurryFin1 ℝ E W).symm : (E →L[ℝ] W) →L[ℝ] E [×1]→L[ℝ] W).comp
-      (ContinuousLinearMap.compL ℝ E V W M) =
-    (ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin 1 => E) V W M).comp
-      ((continuousMultilinearCurryFin1 ℝ E V).symm : (E →L[ℝ] V) →L[ℝ] E [×1]→L[ℝ] V) := by
-  ext D m
-  simp
-
 variable [FiniteDimensional ℝ E]
-
-/-- If `A' ∘ (M ∘ ·) = N ∘ A`, then reading the weak derivative through `A'` after the map of graph
-spaces induced by `M` is reading it through `A` and then applying `N`. -/
-private theorem compLpL_comp_weakFDerivL_comp_mapL {X X' F F' G G' : Type*}
-    [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
-    [AddCommGroup X'] [Module ℝ X'] [TopologicalSpace X']
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    [NormedAddCommGroup F'] [NormedSpace ℝ F'] [CompleteSpace F']
-    [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup G'] [NormedSpace ℝ G']
-    (base : X →L[ℝ] Lp F p (mu.restrict Omega)) (base' : X' →L[ℝ] Lp F' p (mu.restrict Omega))
-    (L : X →L[ℝ] X') (M : F →L[ℝ] F')
-    (h : base'.comp L = (M.compLpL p (mu.restrict Omega)).comp base)
-    (A : (E →L[ℝ] F) →L[ℝ] G) (A' : (E →L[ℝ] F') →L[ℝ] G') (N : G →L[ℝ] G')
-    (hA : A'.comp (ContinuousLinearMap.compL ℝ E F F' M) = N.comp A) :
-    ((A'.compLpL p (mu.restrict Omega)).comp (WeakDerivStep.weakFDerivL base')).comp
-        (WeakDerivStep.mapL base base' L M h) =
-      (N.compLpL p (mu.restrict Omega)).comp
-        ((A.compLpL p (mu.restrict Omega)).comp (WeakDerivStep.weakFDerivL base)) := by
-  ext1 u
-  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, WeakDerivStep.weakFDerivL_apply,
-    WeakDerivStep.weakFDeriv_mapL, ContinuousLinearMap.compLpL_compLpL, hA]
 
 /-- The stagewise postcomposition maps, bundled with their compatibility with the highest
 derivative projections. -/
@@ -515,12 +494,14 @@ private def stageCompL (M : V →L[ℝ] W) : (j : ℕ) →
           (vectorSobolevStage (mu := mu) (Omega := Omega) (p := p) (V := V) j).iteratedFDerivL }
   | 0 =>
     ⟨WeakDerivStep.mapL _ _ (M.compLpL p (mu.restrict Omega)) M (by simp),
-      compLpL_comp_weakFDerivL_comp_mapL _ _ _ _ _ _ _ _ (curryFin1_symm_comp_compL M)⟩
+      WeakDerivStep.compLpL_comp_weakFDerivL_comp_mapL _ _ _ _ _ _ _ _
+        (M.continuousMultilinearCurryFin1_symm_comp_compL)⟩
   | j + 1 =>
     ⟨WeakDerivStep.mapL _ _ (stageCompL M j).val
         (ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin (j + 1) => E) V W M)
         (stageCompL M j).property,
-      compLpL_comp_weakFDerivL_comp_mapL _ _ _ _ _ _ _ _ (curryLeftEquiv_symm_comp_compL M (j + 1))⟩
+      WeakDerivStep.compLpL_comp_weakFDerivL_comp_mapL _ _ _ _ _ _ _ _
+        (M.continuousMultilinearCurryLeftEquiv_symm_comp_compL)⟩
 
 /-- At first order, the stagewise postcomposition map postcomposes the value. -/
 private theorem prev_stageCompL_zero (M : V →L[ℝ] W) (u : VectorWkp mu Omega p V 1) :
@@ -628,8 +609,8 @@ theorem add_compVectorWkpL (L' : V →L[ℝ] W) (k : ℕ) :
       L.compVectorWkpL mu Omega p k + L'.compVectorWkpL mu Omega p k := by
   ext1 u
   refine VectorWkp.ext k ?_
-  simp only [add_apply, ← VectorWkp.valueL_apply, map_add]
-  simp only [VectorWkp.valueL_apply, value_compVectorWkpL, add_compLp]
+  rw [add_apply, VectorWkp.value_add, value_compVectorWkpL, value_compVectorWkpL,
+    value_compVectorWkpL, add_compLp]
 
 end ContinuousLinearMap
 
@@ -642,63 +623,34 @@ open MeasureTheory TopologicalSpace TauCeti
 variable {E : Type u} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {Omega : Opens E} {p : ENNReal} [Fact (1 ≤ p)]
-  {V : Type v} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {V : Type v} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ι : Type*} [Fintype ι]
 
-/-- The `i`th coordinate functional of a finite basis, as a continuous linear map. -/
-private def coordL (b : Module.Basis ι ℝ V) (i : ι) : V →L[ℝ] ℝ :=
-  (ContinuousLinearMap.proj i).comp (b.equivFunL : V →L[ℝ] ι → ℝ)
-
-/-- A vector is the sum of its coordinates times the basis vectors. -/
-private theorem sum_toSpanSingleton_comp_coordL (b : Module.Basis ι ℝ V) :
-    ∑ i, (ContinuousLinearMap.toSpanSingleton ℝ (b i)).comp (b.coordL i) =
-      ContinuousLinearMap.id ℝ V := by
-  ext v
-  simp [coordL]
-
-/-- The `j`th coordinate of the `i`th basis vector is `1` if `i = j` and `0` otherwise. -/
-private theorem coordL_comp_toSpanSingleton [DecidableEq ι] (b : Module.Basis ι ℝ V) (i j : ι) :
-    (b.coordL j).comp (ContinuousLinearMap.toSpanSingleton ℝ (b i)) =
-      if i = j then ContinuousLinearMap.id ℝ ℝ else 0 := by
-  ext
-  split_ifs with h <;> simp [coordL, h]
-
-variable [CompleteSpace V]
-
 /-- The `j`th coordinate of `∑ᵢ uᵢ • bᵢ` is `uⱼ`. -/
-private theorem coordL_compVectorWkpL_sum (b : Module.Basis ι ℝ V) (k : ℕ)
+private theorem coord_compVectorWkpL_sum (b : Module.Basis ι ℝ V) (k : ℕ)
     (w : ι → VectorWkp mu Omega p ℝ k) (j : ι) :
-    (b.coordL j).compVectorWkpL mu Omega p k
+    (b.coord j).toContinuousLinearMap.compVectorWkpL mu Omega p k
         (∑ i, (ContinuousLinearMap.toSpanSingleton ℝ (b i)).compVectorWkpL mu Omega p k (w i)) =
       w j := by
   classical
   refine VectorWkp.ext k ?_
-  simp only [← VectorWkp.valueL_apply, map_sum]
-  simp only [VectorWkp.valueL_apply, ContinuousLinearMap.value_compVectorWkpL,
-    ← ContinuousLinearMap.compLpL_apply]
-  simp only [ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_compLp,
-    coordL_comp_toSpanSingleton]
-  rw [Finset.sum_eq_single j]
-  · simp
-  · intro i _ hij
-    simp [hij, ContinuousLinearMap.zero_compLp]
-  · simp
+  simp only [ContinuousLinearMap.value_compVectorWkpL, VectorWkp.value_sum,
+    ← ContinuousLinearMap.compLpL_apply, map_sum]
+  simp only [ContinuousLinearMap.compLpL_compLpL, ContinuousLinearMap.comp_toSpanSingleton,
+    LinearMap.coe_toContinuousLinearMap', coord_apply, repr_self, Finsupp.single_apply]
+  rw [Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij]) (by simp)]
+  simp only [↓reduceIte,
+    show ContinuousLinearMap.toSpanSingleton ℝ (1 : ℝ) = ContinuousLinearMap.id ℝ ℝ by ext; simp,
+    ContinuousLinearMap.id_compLpL, ContinuousLinearMap.id_apply]
 
 /-- A Sobolev function is the sum of its coordinates times the basis vectors. -/
-private theorem sum_toSpanSingleton_compVectorWkpL_coordL (b : Module.Basis ι ℝ V) (k : ℕ)
+private theorem sum_toSpanSingleton_compVectorWkpL_coord (b : Module.Basis ι ℝ V) (k : ℕ)
     (u : VectorWkp mu Omega p V k) :
     ∑ i, (ContinuousLinearMap.toSpanSingleton ℝ (b i)).compVectorWkpL mu Omega p k
-        ((b.coordL i).compVectorWkpL mu Omega p k u) = u := by
+        ((b.coord i).toContinuousLinearMap.compVectorWkpL mu Omega p k u) = u := by
   refine VectorWkp.ext k ?_
-  simp only [← VectorWkp.valueL_apply, map_sum]
-  simp only [VectorWkp.valueL_apply, ContinuousLinearMap.value_compVectorWkpL,
-    ContinuousLinearMap.compLp_compLp]
-  have hsum := map_sum (AddMonoidHom.mk' (fun L : V →L[ℝ] V => L.compLp (VectorWkp.value k u))
-    fun L L' => ContinuousLinearMap.add_compLp L L' _)
-    (fun i => (ContinuousLinearMap.toSpanSingleton ℝ (b i)).comp (b.coordL i)) Finset.univ
-  simp only [AddMonoidHom.mk'_apply, sum_toSpanSingleton_comp_coordL,
-    ContinuousLinearMap.id_compLp] at hsum
-  exact hsum.symm
+  simp only [VectorWkp.value_sum, ContinuousLinearMap.value_compVectorWkpL]
+  exact (eq_sum_basis_compLpL b (VectorWkp.value k u)).symm
 
 /-- **Coordinates of vector-valued Sobolev functions.** A basis `b` of `V` identifies
 `W^{k,p}(Ω; V)` with the product of copies of the real-valued space `VectorWkp mu Omega p ℝ k`: a
@@ -707,28 +659,28 @@ function is sent to its coordinates in `b`, and a family of real-valued function
 def vectorWkpCoordinatesEquiv (b : Module.Basis ι ℝ V) (k : ℕ) :
     VectorWkp mu Omega p V k ≃L[ℝ] (ι → VectorWkp mu Omega p ℝ k) :=
   ContinuousLinearEquiv.ofContinuousLinearMap
-    (ContinuousLinearMap.pi fun i ↦ (b.coordL i).compVectorWkpL mu Omega p k)
+    (ContinuousLinearMap.pi fun i ↦ (b.coord i).toContinuousLinearMap.compVectorWkpL mu Omega p k)
     (∑ i, ((ContinuousLinearMap.toSpanSingleton ℝ (b i)).compVectorWkpL mu Omega p k).comp
       (ContinuousLinearMap.proj i))
     (ContinuousLinearMap.ext fun w ↦ funext fun j ↦ by
       simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply, sum_apply,
         ContinuousLinearMap.proj_apply, ContinuousLinearMap.id_apply] using
-        coordL_compVectorWkpL_sum b k w j)
+        coord_compVectorWkpL_sum b k w j)
     (ContinuousLinearMap.ext fun u ↦ by
       simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply, sum_apply,
         ContinuousLinearMap.proj_apply, ContinuousLinearMap.id_apply] using
-        sum_toSpanSingleton_compVectorWkpL_coordL b k u)
+        sum_toSpanSingleton_compVectorWkpL_coord b k u)
 
 /-- The coordinates of a Sobolev function are its postcompositions with the coordinate
 functionals. -/
 theorem vectorWkpCoordinatesEquiv_apply (b : Module.Basis ι ℝ V) (k : ℕ)
     (u : VectorWkp mu Omega p V k) (i : ι) :
     b.vectorWkpCoordinatesEquiv k u i =
-      ((ContinuousLinearMap.proj i).comp (b.equivFunL : V →L[ℝ] ι → ℝ)).compVectorWkpL mu Omega p
-        k u :=
+      (b.coord i).toContinuousLinearMap.compVectorWkpL mu Omega p k u :=
   (rfl)
 
 /-- The inverse of the coordinate equivalence sends scalar functions `uᵢ` to `∑ᵢ uᵢ • bᵢ`. -/
+@[simp]
 theorem vectorWkpCoordinatesEquiv_symm_apply (b : Module.Basis ι ℝ V) (k : ℕ)
     (u : ι → VectorWkp mu Omega p ℝ k) :
     (b.vectorWkpCoordinatesEquiv k).symm u =
@@ -740,8 +692,7 @@ theorem vectorWkpCoordinatesEquiv_symm_apply (b : Module.Basis ι ℝ V) (k : �
 theorem value_vectorWkpCoordinatesEquiv_apply (b : Module.Basis ι ℝ V) (k : ℕ)
     (u : VectorWkp mu Omega p V k) (i : ι) :
     VectorWkp.value k (b.vectorWkpCoordinatesEquiv k u i) =
-      ((ContinuousLinearMap.proj i).comp (b.equivFunL : V →L[ℝ] ι → ℝ)).compLp
-        (VectorWkp.value k u) := by
+      (b.coord i).toContinuousLinearMap.compLp (VectorWkp.value k u) := by
   rw [vectorWkpCoordinatesEquiv_apply, ContinuousLinearMap.value_compVectorWkpL]
 
 end Module.Basis
