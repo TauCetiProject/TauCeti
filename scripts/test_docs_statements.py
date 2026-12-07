@@ -200,6 +200,8 @@ class StatementTextTests(unittest.TestCase):
                          'f x = "a  b" ∧ c = \'"\' ∧ d = "\\" e"')
         self.assertNotEqual(statements._layout('s = "a  b"'), statements._layout('s = "a b"'))
         self.assertNotEqual(statements._layout("f x"), statements._layout("fx"))
+        self.assertNotEqual(statements._layout("«a  b»"), statements._layout("«a b»"))
+        self.assertEqual(statements._layout("«a  b»  =\n «c»"), "«a  b» = «c»")
 
 
 class ExportTests(unittest.TestCase):

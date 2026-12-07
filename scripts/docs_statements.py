@@ -34,8 +34,9 @@ SCHEMA = "tauceti-statements/v1"
 STATEMENTS_NAME = "statements.json.gz"
 
 _LINE_BREAK = re.compile(r"\r?\n[ \t]*")
-# A string literal, or the character literal of a double quote, which opens no string.
-_LITERAL_OR_SPACE = re.compile(r"""('\\?"'|"(?:\\.|[^"\\])*")|\s+""", re.S)
+# A string literal, the character literal of a double quote (which opens no string), or an
+# escaped identifier: a space inside any of them is content.
+_LITERAL_OR_SPACE = re.compile(r"""('\\?"'|"(?:\\.|[^"\\])*"|«[^»]*»)|\s+""", re.S)
 _TAG = re.compile(r"<[^>]*>")
 _HEADER_RE = re.compile(r'<div class="decl_header">(.*?)<div class="decl_type">(.*?)</div>', re.S)
 _EXTENDS = '<span class="decl_extends">'
@@ -181,7 +182,7 @@ def _db_signatures(db_path, wanted):
 
 
 def _layout(text: str) -> str:
-    """`text` with each whitespace run outside a string literal as one space, so that two texts
+    """`text` with each whitespace run outside a literal or `«…»` as one space, so that two texts
     agree exactly when they differ in layout alone: no token is joined to its neighbour."""
     return _LITERAL_OR_SPACE.sub(lambda m: m.group(1) or " ", text).strip()
 
