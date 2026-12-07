@@ -9,11 +9,11 @@ public import Mathlib.Analysis.Meromorphic.LogDeriv
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Theta.Basic
 public import TauCeti.Analysis.SpecialFunctions.JacobiTripleProduct
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
+import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Meromorphic.LogDeriv
 import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Data.Int.MulPred
-import TauCeti.Topology.Algebra.InfiniteSum.UniformOn
 
 /-!
 # The multiplicative theta function, q-characters, and q-logarithm
@@ -39,6 +39,7 @@ simple poles for `ℓ_q` at `-q^ℤ` and `q`-invariant tensor ratios `e_c e_d / 
 
 * `TauCeti.multTheta`: the multiplicative theta series `Θ_q(z)`.
 * `TauCeti.qChar`: the `q`-character `e_c(z) = Θ_q(z) / Θ_q(c z)`.
+* `TauCeti.qCharEllipticFactor`: the elliptic factor `e_c(z) e_d(z) / e_{c d}(z)`.
 * `TauCeti.qLog`: the `q`-logarithm `ℓ_q(z) = -z Θ'_q(z) / Θ_q(z)`.
 
 ## Main results
@@ -47,7 +48,7 @@ simple poles for `ℓ_q` at `-q^ℤ` and `q`-invariant tensor ratios `e_c e_d / 
   convergence on `𝕜ˣ` and holomorphy of `Θ_q` on `ℂˣ`.
 * `TauCeti.multTheta_mul_left`, `TauCeti.multTheta_eq_zero_iff`,
   `TauCeti.meromorphicOrderAt_multTheta`: the `q`-difference equation and simple zeros `-q^ℤ`.
-* `TauCeti.qChar_mul_left`, `TauCeti.qChar_mul_param_left`, `TauCeti.qChar_tensorFactor_mul_left`:
+* `TauCeti.qChar_mul_left`, `TauCeti.qChar_mul_param_left`, `TauCeti.qCharEllipticFactor_mul_left`:
   the shift, parameter-shift, and `q`-invariance tensor-factor laws for `e_c`.
 * `TauCeti.qLog_mul_left`, `TauCeti.qLog_zpow_mul`,
   `TauCeti.meromorphicOrderAt_qLog_of_multTheta_eq_zero`:
@@ -193,38 +194,52 @@ theorem multTheta_ne_zero [CompleteSpace 𝕜] {q z : 𝕜} (hq : ‖q‖ < 1) (
     (h : ∀ k : ℤ, z ≠ -(q ^ k)) : multTheta q z ≠ 0 :=
   fun h0 ↦ absurd ((multTheta_eq_zero_iff hq hq₀ hz).mp h0) (not_exists.mpr h)
 
-/-- The multiplicative theta series converges uniformly on every compact subset of `𝕜ˣ`. -/
+/-- The multiplicative theta series converges uniformly on any set on which norms lie between
+two positive real radii. -/
 theorem hasSumUniformlyOn_multTheta [CompleteSpace 𝕜] {q : 𝕜} (hq : ‖q‖ < 1) {K : Set 𝕜}
-    (hK : IsCompact K) (hK0 : K ⊆ {0}ᶜ) :
+    {r R : ℝ} (hr : 0 < r) (hR : 0 < R) (hK : ∀ z ∈ K, r ≤ ‖z‖ ∧ ‖z‖ ≤ R) :
     HasSumUniformlyOn (fun (m : ℤ) (z : 𝕜) ↦ q ^ (m * (m - 1) / 2) * z ^ m)
       (multTheta q) K := by
-  rcases K.eq_empty_or_nonempty with rfl | hne
-  · exact TauCeti.hasSumUniformlyOn_empty _ _
-  obtain ⟨z₀, hz₀K, hmin⟩ := hK.exists_isMinOn hne continuous_norm.continuousOn
-  obtain ⟨z₁, hz₁K, hmax⟩ := hK.exists_isMaxOn hne continuous_norm.continuousOn
-  let u : ℤ → ℝ :=
-    fun m ↦ ‖q ^ (m * (m - 1) / 2) * z₀ ^ m‖ + ‖q ^ (m * (m - 1) / 2) * z₁ ^ m‖
-  have hu : Summable u :=
-    (summable_norm_multTheta hq (hK0 hz₀K)).add (summable_norm_multTheta hq (hK0 hz₁K))
-  refine HasSumUniformlyOn.of_norm_le_summable hu fun m z hz ↦ ?_
-  have hle : ‖z ^ m‖ ≤ ‖z₀ ^ m‖ + ‖z₁ ^ m‖ :=
-    (norm_zpow_le_max_of_norm_le (hK0 hz₀K) (hmin hz) (hmax hz) m).trans
-      (max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _))
-  calc ‖q ^ (m * (m - 1) / 2) * z ^ m‖
-      = ‖q ^ (m * (m - 1) / 2)‖ * ‖z ^ m‖ := norm_mul _ _
-    _ ≤ ‖q ^ (m * (m - 1) / 2)‖ * (‖z₀ ^ m‖ + ‖z₁ ^ m‖) :=
-        mul_le_mul_of_nonneg_left hle (norm_nonneg _)
-    _ = u m := by simp only [u, mul_add, norm_mul]
+  -- The real series at the two radii give a majorant even if neither radius is a norm in 𝕜.
+  have hq' : ‖(‖q‖ : ℝ)‖ < 1 := by rwa [Real.norm_of_nonneg (norm_nonneg q)]
+  refine HasSumUniformlyOn.of_norm_le_summable
+    ((summable_norm_multTheta hq' hr.ne').add (summable_norm_multTheta hq' hR.ne')) ?_
+  intro m z hz
+  obtain ⟨hlower, hupper⟩ := hK z hz
+  have hpow := norm_zpow_le_max_of_norm_le (z := ‖z‖) (z₁ := R) hr.ne'
+    (by simpa only [Real.norm_of_nonneg hr.le, Real.norm_of_nonneg (norm_nonneg z)] using hlower)
+    (by simpa only [Real.norm_of_nonneg hR.le, Real.norm_of_nonneg (norm_nonneg z)] using hupper) m
+  simp only [norm_mul, norm_zpow, Real.norm_of_nonneg hr.le, Real.norm_of_nonneg hR.le,
+    Real.norm_of_nonneg (norm_nonneg q), Real.norm_of_nonneg (norm_nonneg z)] at hpow ⊢
+  rw [← mul_add]
+  exact mul_le_mul_of_nonneg_left
+    (hpow.trans (max_le_add_of_nonneg (zpow_nonneg hr.le _) (zpow_nonneg hR.le _)))
+    (zpow_nonneg (norm_nonneg q) _)
 
 /-- The multiplicative theta series converges locally uniformly on `𝕜ˣ`. -/
-theorem hasSumLocallyUniformlyOn_multTheta [CompleteSpace 𝕜] [LocallyCompactSpace 𝕜] {q : 𝕜}
+theorem hasSumLocallyUniformlyOn_multTheta [CompleteSpace 𝕜] {q : 𝕜}
     (hq : ‖q‖ < 1) :
     HasSumLocallyUniformlyOn (fun (m : ℤ) (z : 𝕜) ↦ q ^ (m * (m - 1) / 2) * z ^ m)
-      (multTheta q) {0}ᶜ :=
-  hasSumLocallyUniformlyOn_of_forall_compact isOpen_compl_singleton
-    fun _ hK0 hK ↦ hasSumUniformlyOn_multTheta hq hK hK0
+      (multTheta q) {0}ᶜ := by
+  refine hasSumLocallyUniformlyOn_of_of_forall_exists_nhds fun z hz ↦ ?_
+  have hz' : 0 < ‖z‖ := norm_pos_iff.mpr (mem_compl_singleton_iff.mp hz)
+  refine ⟨norm ⁻¹' Ioo (‖z‖ / 2) (‖z‖ + 1), nhdsWithin_le_nhds ?_,
+    hasSumUniformlyOn_multTheta hq (by positivity) (by positivity) (fun w hw ↦ ⟨hw.1.le, hw.2.le⟩)⟩
+  exact (isOpen_Ioo.preimage continuous_norm).mem_nhds
+    ⟨half_lt_self hz', lt_add_of_pos_right _ zero_lt_one⟩
 
 end NormedField
+
+/-- The derivative of the transformation law for `Θ_q` under `z ↦ q^k z`. -/
+theorem deriv_multTheta_zpow_mul {𝕜 : Type*} [NontriviallyNormedField 𝕜] {q z : 𝕜}
+    (hq₀ : q ≠ 0) (hz : z ≠ 0) (k : ℤ) :
+    q ^ k * deriv (multTheta q) (q ^ k * z) =
+      deriv (fun w ↦ q ^ (-(k * (k - 1) / 2)) * w ^ (-k) * multTheta q w) z := by
+  have heq : (fun w ↦ multTheta q (q ^ k * w)) =ᶠ[𝓝 z]
+      fun w ↦ q ^ (-(k * (k - 1) / 2)) * w ^ (-k) * multTheta q w := by
+    filter_upwards [isOpen_compl_singleton.mem_nhds (mem_compl_singleton_iff.mpr hz)] with w hw
+    exact multTheta_zpow_mul hq₀ hw k
+  simpa only [deriv_comp_mul_left, smul_eq_mul] using heq.deriv_eq
 
 /-! ### Holomorphy and simple zeros over `ℂ` -/
 
@@ -261,20 +276,15 @@ theorem hasDerivAt_multTheta_neg_one {q : ℂ} (hq : ‖q‖ < 1) :
 theorem deriv_multTheta_ne_zero_of_eq_zero {q z : ℂ} (hq : ‖q‖ < 1) (hq₀ : q ≠ 0) (hz : z ≠ 0)
     (hzero : multTheta q z = 0) : deriv (multTheta q) z ≠ 0 := by
   obtain ⟨k, rfl⟩ := (multTheta_eq_zero_iff hq hq₀ hz).mp hzero
-  have hneg : (-1 : ℂ) ∈ ({0}ᶜ : Set ℂ) := mem_compl_singleton_iff.mpr (by norm_num)
   let c : ℂ := q ^ (-(k * (k - 1) / 2))
   have hrhs : HasDerivAt (fun w : ℂ ↦ c * w ^ (-k) * multTheta q w)
       (c * (-1 : ℂ) ^ (-k) * (∏' n : ℕ, (1 - q ^ (n + 1))) ^ 3) (-1) := by
     have hpow : DifferentiableAt ℂ (fun w : ℂ ↦ c * w ^ (-k)) (-1) := by
       fun_prop (disch := norm_num)
     simpa [multTheta_neg_one] using hpow.hasDerivAt.fun_mul (hasDerivAt_multTheta_neg_one hq)
-  have heq : (fun w : ℂ ↦ multTheta q (q ^ k * w)) =ᶠ[𝓝 (-1)]
-      fun w : ℂ ↦ c * w ^ (-k) * multTheta q w := by
-    filter_upwards [isOpen_compl_singleton.mem_nhds hneg] with w hw
-    exact multTheta_zpow_mul hq₀ hw k
   have hderiv : q ^ k * deriv (multTheta q) (-(q ^ k)) =
       c * (-1 : ℂ) ^ (-k) * (∏' n : ℕ, (1 - q ^ (n + 1))) ^ 3 := by
-    simpa [deriv_comp_mul_left] using heq.deriv_eq.trans hrhs.deriv
+    simpa only [mul_neg_one] using (deriv_multTheta_zpow_mul hq₀ (by norm_num) k).trans hrhs.deriv
   have hprod : q ^ k * deriv (multTheta q) (-(q ^ k)) ≠ 0 := by
     rw [hderiv]
     exact mul_ne_zero (mul_ne_zero (zpow_ne_zero _ hq₀) (zpow_ne_zero _ (by norm_num)))
@@ -355,23 +365,32 @@ theorem qChar_ne_zero [CompleteSpace 𝕜] {q c z : 𝕜} (hq : ‖q‖ < 1) (hq
     qChar q c z ≠ 0 :=
   div_ne_zero (multTheta_ne_zero hq hq₀ hz h₁) (multTheta_ne_zero hq hq₀ (mul_ne_zero hc hz) h₂)
 
-/-- The elliptic ratio `e_c(z) e_d(z) / e_{c d}(z)` is invariant under `z ↦ q^k z`. -/
-theorem qChar_tensorFactor_zpow_mul {q c d z : 𝕜} (hq₀ : q ≠ 0) (hc : c ≠ 0) (hd : d ≠ 0)
+/-- The elliptic factor `e_c(z) e_d(z) / e_{c d}(z)` comparing the tensor product of two
+`q`-characters with the `q`-character of the product parameter. -/
+def qCharEllipticFactor (q c d z : 𝕜) : 𝕜 :=
+  qChar q c z * qChar q d z / qChar q (c * d) z
+
+/-- The defining formula for the elliptic factor of two `q`-characters. -/
+theorem qCharEllipticFactor_def (q c d z : 𝕜) :
+    qCharEllipticFactor q c d z = qChar q c z * qChar q d z / qChar q (c * d) z :=
+  (rfl)
+
+/-- The elliptic factor `e_c(z) e_d(z) / e_{c d}(z)` is invariant under `z ↦ q^k z`. -/
+theorem qCharEllipticFactor_zpow_mul {q c d z : 𝕜} (hq₀ : q ≠ 0) (hc : c ≠ 0) (hd : d ≠ 0)
     (hz : z ≠ 0) (k : ℤ) :
-    qChar q c (q ^ k * z) * qChar q d (q ^ k * z) / qChar q (c * d) (q ^ k * z) =
-      qChar q c z * qChar q d z / qChar q (c * d) z := by
-  rw [qChar_zpow_mul hq₀ hc hz k, qChar_zpow_mul hq₀ hd hz k,
+    qCharEllipticFactor q c d (q ^ k * z) = qCharEllipticFactor q c d z := by
+  rw [qCharEllipticFactor_def, qCharEllipticFactor_def,
+    qChar_zpow_mul hq₀ hc hz k, qChar_zpow_mul hq₀ hd hz k,
     qChar_zpow_mul hq₀ (mul_ne_zero hc hd) hz k, mul_zpow]
   by_cases hcd : qChar q (c * d) z = 0
   · simp [hcd]
   · field_simp
 
-/-- The elliptic ratio `e_c(z) e_d(z) / e_{c d}(z)` is invariant under `z ↦ q z`. -/
-theorem qChar_tensorFactor_mul_left {q c d z : 𝕜} (hq₀ : q ≠ 0) (hc : c ≠ 0) (hd : d ≠ 0)
+/-- The elliptic factor `e_c(z) e_d(z) / e_{c d}(z)` is invariant under `z ↦ q z`. -/
+theorem qCharEllipticFactor_mul_left {q c d z : 𝕜} (hq₀ : q ≠ 0) (hc : c ≠ 0) (hd : d ≠ 0)
     (hz : z ≠ 0) :
-    qChar q c (q * z) * qChar q d (q * z) / qChar q (c * d) (q * z) =
-      qChar q c z * qChar q d z / qChar q (c * d) z := by
-  simpa using qChar_tensorFactor_zpow_mul hq₀ hc hd hz 1
+    qCharEllipticFactor q c d (q * z) = qCharEllipticFactor q c d z := by
+  simpa using qCharEllipticFactor_zpow_mul hq₀ hc hd hz 1
 
 end NormedField
 
@@ -410,16 +429,18 @@ theorem meromorphicOrderAt_qChar {q c z : ℂ} (hq : ‖q‖ < 1) (hq₀ : q ≠
       meromorphicOrderAt (multTheta q) (c * z) :=
     meromorphicOrderAt_comp_of_deriv_ne_zero (f := multTheta q) (g := (c * ·))
       (by fun_prop) (by simpa [deriv_comp_mul_left] using hc)
-  have hdef : qChar q c = multTheta q / fun w : ℂ ↦ multTheta q (c * w) := rfl
+  have hdef : qChar q c = multTheta q / fun w : ℂ ↦ multTheta q (c * w) :=
+    funext fun w ↦ by rw [qChar_def, Pi.div_apply]
   rw [hdef, meromorphicOrderAt_div h1 h2, hord2, meromorphicOrderAt_multTheta hq hq₀ hz,
     meromorphicOrderAt_multTheta hq hq₀ (mul_ne_zero hc hz)]
   split_ifs <;> simp
 
-/-- For `‖q‖ < 1` and nonzero `c, d`, the tensor ratio `e_c e_d / e_{c d}` is meromorphic on
+/-- For `‖q‖ < 1` and nonzero `c, d`, the elliptic factor `e_c e_d / e_{c d}` is meromorphic on
 `ℂˣ`. -/
-theorem meromorphicOn_qChar_tensorFactor {q c d : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0) (hd : d ≠ 0) :
-    MeromorphicOn (fun z : ℂ ↦ qChar q c z * qChar q d z / qChar q (c * d) z) {0}ᶜ :=
-  ((meromorphicOn_qChar hq hc).mul (meromorphicOn_qChar hq hd)).div
+theorem meromorphicOn_qCharEllipticFactor {q c d : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0) (hd : d ≠ 0) :
+    MeromorphicOn (qCharEllipticFactor q c d) {0}ᶜ := by
+  rw [funext (qCharEllipticFactor_def q c d)]
+  exact ((meromorphicOn_qChar hq hc).mul (meromorphicOn_qChar hq hd)).div
     (meromorphicOn_qChar hq (mul_ne_zero hc hd))
 
 end ComplexChar
@@ -465,12 +486,11 @@ theorem qLog_mul_left {q z : ℂ} (hq : ‖q‖ < 1) (hq₀ : q ≠ 0) (hz : z �
   have hrhs : HasDerivAt (fun w : ℂ ↦ w⁻¹ * multTheta q w)
       (-(z ^ 2)⁻¹ * multTheta q z + z⁻¹ * deriv (multTheta q) z) z :=
     (hasDerivAt_inv hz).fun_mul (analyticOnNhd_multTheta hq z hz).differentiableAt.hasDerivAt
-  have heq : (fun w : ℂ ↦ multTheta q (q * w)) =ᶠ[𝓝 z] fun w : ℂ ↦ w⁻¹ * multTheta q w := by
-    filter_upwards [isOpen_compl_singleton.mem_nhds hz] with w hw
-    exact multTheta_mul_left hq₀ hw
   have hderiv : q * deriv (multTheta q) (q * z) =
       -(z ^ 2)⁻¹ * multTheta q z + z⁻¹ * deriv (multTheta q) z := by
-    simpa [deriv_comp_mul_left] using heq.deriv_eq.trans hrhs.deriv
+    have h := deriv_multTheta_zpow_mul hq₀ hz 1
+    norm_num at h
+    exact h.trans hrhs.deriv
   rw [qLog_def, qLog_def, multTheta_mul_left hq₀ hz]
   have hmul : -(q * z) * deriv (multTheta q) (q * z) =
       -z * (q * deriv (multTheta q) (q * z)) := by ring
@@ -504,7 +524,7 @@ theorem qLog_zpow_mul {q z : ℂ} (hq : ‖q‖ < 1) (hq₀ : q ≠ 0) (hz : z �
     have hpred : q ^ (-(k : ℤ) - 1) * z = q⁻¹ * (q ^ (-(k : ℤ)) * z) := by
       rw [sub_eq_add_neg, zpow_add₀ hq₀, zpow_neg_one, ← mul_assoc, mul_comm (q ^ (-(k : ℤ))) q⁻¹]
     rw [hpred, qLog_div_q_left hq hq₀ (mul_ne_zero (zpow_ne_zero _ hq₀) hz)
-      (hpred ▸ hθ_zpow (-(k : ℤ) - 1)), ih]
+      (by rw [← hpred]; exact hθ_zpow (-(k : ℤ) - 1)), ih]
     push_cast
     ring
 
@@ -531,16 +551,14 @@ theorem exists_analyticAt_qLog_add_div {q z₀ : ℂ} (hq : ‖q‖ < 1) (hq₀ 
 theorem tendsto_sub_mul_qLog {q z₀ : ℂ} (hq : ‖q‖ < 1) (hq₀ : q ≠ 0) (hz₀ : z₀ ≠ 0)
     (hzero : multTheta q z₀ = 0) :
     Tendsto (fun z ↦ (z - z₀) * qLog q z) (𝓝[≠] z₀) (𝓝 (-z₀)) := by
-  obtain ⟨g, hg, heq⟩ := exists_analyticAt_qLog_add_div hq hq₀ hz₀ hzero
-  have hlim : Tendsto (fun z ↦ (z - z₀) * g z - z₀) (𝓝[≠] z₀) (𝓝 (-z₀)) := by
-    have hcont : ContinuousAt (fun z ↦ (z - z₀) * g z - z₀) z₀ :=
-      ((continuousAt_id.sub continuousAt_const).mul hg.continuousAt).sub continuousAt_const
-    simpa using hcont.tendsto.mono_left nhdsWithin_le_nhds
-  refine hlim.congr' ?_
-  filter_upwards [heq, self_mem_nhdsWithin] with z hgz hzne
-  have hsub : z - z₀ ≠ 0 := sub_ne_zero.mpr hzne
-  rw [← hgz, mul_add, mul_div_cancel₀ _ hsub]
-  ring
+  have hm := (analyticOnNhd_multTheta hq z₀ hz₀).meromorphicAt
+  have h := Contour.tendsto_sub_mul_nhds_residue hm.logDeriv
+    (Contour.neg_one_le_meromorphicOrderAt_logDeriv hm)
+  rw [Contour.residue_logDeriv_eq_meromorphicOrderAt hm
+    (meromorphicOrderAt_multTheta_of_eq_zero hq hq₀ hz₀ hzero), Int.cast_one] at h
+  have hneg : Tendsto (fun z : ℂ ↦ -z) (𝓝[≠] z₀) (𝓝 (-z₀)) :=
+    (continuous_neg.tendsto z₀).mono_left nhdsWithin_le_nhds
+  simpa only [qLog_eq_neg_mul_logDeriv, mul_left_comm, mul_one] using hneg.mul h
 
 /-- At every zero `z₀ ∈ ℂˣ` of `Θ_q`, `ℓ_q` has meromorphic order `-1` (a simple pole). -/
 theorem meromorphicOrderAt_qLog_of_multTheta_eq_zero {q z₀ : ℂ} (hq : ‖q‖ < 1) (hq₀ : q ≠ 0)
