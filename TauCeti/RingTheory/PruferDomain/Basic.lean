@@ -8,9 +8,9 @@ module
 public import Mathlib.RingTheory.FractionalIdeal.Inverse
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+import Mathlib.RingTheory.DedekindDomain.PID
+import Mathlib.RingTheory.FractionalIdeal.Extended
 import TauCeti.RingTheory.FractionalIdeal.Inverse
-import TauCeti.RingTheory.FractionalIdeal.SpanFinset
-import TauCeti.RingTheory.Localization.Defs
 import TauCeti.RingTheory.Localization.Ideal
 
 /-!
@@ -131,52 +131,28 @@ private theorem valuationRing_localization_of_isUnit_span_pair
     (h : ∀ a b : R, Ideal.span {a, b} ≠ ⊥ →
       IsUnit ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ (FractionRing R)))
     (P : Ideal R) [P.IsPrime] : ValuationRing (Localization.AtPrime P) := by
-  rw [ValuationRing.iff_isInteger_or_isInteger (Localization.AtPrime P) (FractionRing R)]
-  intro x
-  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := R) x
-  by_cases ha : a = 0
-  · subst ha
-    left
-    simpa using IsLocalization.isInteger_zero
-  have hb0 : b ≠ 0 := nonZeroDivisors.ne_zero hb
-  have hI : Ideal.span {a, b} ≠ ⊥ := by
-    rw [Ne, Ideal.span_eq_bot]
-    push Not
-    exact ⟨b, by simp, hb0⟩
-  have hfa : algebraMap R (FractionRing R) a ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective R _)).2 ha
-  have hfb : algebraMap R (FractionRing R) b ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective R _)).2 hb0
-  have hspan := FractionalIdeal.spanFinset_univ_algebraMap_pair (K := FractionRing R) a b
-  obtain ⟨w, hw, huv⟩ := FractionalIdeal.exists_mem_inv_mul_add_mul_eq_one (hspan ▸ h a b hI)
-  rw [hspan] at hw
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at huv
-  have hint {w : FractionRing R}
-      (hw : w ∈ ((Ideal.span {a, b} : Ideal R) : FractionalIdeal R⁰ (FractionRing R))⁻¹) {c : R}
-      (hc : c ∈ Ideal.span {a, b}) : ∃ r : R, algebraMap R _ r = w * algebraMap R _ c :=
-    (FractionalIdeal.mem_one_iff R⁰).1 <| FractionalIdeal.mul_mem_one_of_mem_inv hw
-      ((FractionalIdeal.mem_coeIdeal _).2 ⟨c, hc, rfl⟩)
-  have hamem : a ∈ Ideal.span {a, b} := Ideal.subset_span (by simp)
-  have hbmem : b ∈ Ideal.span {a, b} := Ideal.subset_span (by simp)
-  obtain ⟨α, hα⟩ := hint (hw 0) hamem
-  obtain ⟨β, hβ⟩ := hint (hw 1) hbmem
-  obtain ⟨γ, hγ⟩ := hint (hw 1) hamem
-  obtain ⟨δ, hδ⟩ := hint (hw 0) hbmem
-  have hαβ : α + β = 1 := IsFractionRing.injective R (FractionRing R) <| by
-    rw [map_add, hα, hβ, map_one, ← huv]
-  by_cases hβP : β ∈ P
-  · have hαP : α ∉ P := fun hαP =>
-      ‹P.IsPrime›.ne_top ((Ideal.eq_top_iff_one P).2 (hαβ ▸ P.add_mem hαP hβP))
-    right
-    refine IsLocalization.isInteger_of_mul_algebraMap_eq P.primeCompl _
-      (P.mem_primeCompl_iff.2 hαP) (γ := δ) ?_
-    rw [hα, hδ]
-    field_simp
-  · left
-    refine IsLocalization.isInteger_of_mul_algebraMap_eq P.primeCompl _
-      (P.mem_primeCompl_iff.2 hβP) (γ := γ) ?_
-    rw [hβ, hγ]
-    field_simp
+  rw [ValuationRing.iff_local_bezout_domain, IsBezout.iff_span_pair_isPrincipal]
+  refine ⟨inferInstance, fun x y => ?_⟩
+  obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective P.primeCompl x
+  obtain ⟨⟨b, t⟩, rfl⟩ := IsLocalization.mk'_surjective P.primeCompl y
+  -- The denominators are units, so `(a / s, b / t)` is the extension of `(a, b)` to `R_P`.
+  have hu (s : P.primeCompl) : IsUnit (IsLocalization.mk' (Localization.AtPrime P) (1 : R) s) :=
+    .of_mul_eq_one (algebraMap R _ s) (by rw [mul_comm, IsLocalization.mk'_spec', map_one])
+  have hspan : Ideal.span {IsLocalization.mk' (Localization.AtPrime P) a s,
+      IsLocalization.mk' _ b t} = (Ideal.span {a, b}).map (algebraMap R _) := by
+    rw [Ideal.map_span, Set.image_pair, Ideal.span_insert, Ideal.span_insert,
+      IsLocalization.mk'_eq_mul_mk'_one, IsLocalization.mk'_eq_mul_mk'_one (x := b),
+      Ideal.span_singleton_mul_right_unit (hu s), Ideal.span_singleton_mul_right_unit (hu t)]
+  rw [hspan]
+  by_cases h0 : Ideal.span {a, b} = ⊥
+  · rw [h0, Ideal.map_bot]
+    exact bot_isPrincipal
+  -- An invertible ideal of the local domain `R_P` is principal.
+  refine Ideal.IsPrincipal.of_finite_maximals_of_isUnit
+    (Set.Subsingleton.finite fun I hI J hJ =>
+      (IsLocalRing.eq_maximalIdeal hI).trans (IsLocalRing.eq_maximalIdeal hJ).symm) ?_
+  rw [← FractionalIdeal.extendedHom_coeIdeal_eq_map (K := FractionRing R)]
+  exact (h a b h0).map _
 
 /-- In a Prüfer domain, the localization at every prime ideal is a valuation ring. -/
 instance _root_.Ideal.valuationRing_localizationAtPrime [IsPruferDomain R] (P : Ideal R)

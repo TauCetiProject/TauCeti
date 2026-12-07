@@ -24,8 +24,6 @@ Dedekind domain and `v ≠ 0`, there is a Bézout identity `1 = a₀ v₀ + a₁
   ideal they span.
 * `FractionalIdeal.spanFinset_univ_map_smul`: an element of `GL(ι, A)` does not change the
   fractional ideal spanned by the coordinates of a vector.
-* `FractionalIdeal.spanFinset_univ_algebraMap_pair`: the vector `(a, b)` of elements of `A` spans
-  the image of the ideal `(a, b)`.
 * `FractionalIdeal.exists_mem_inv_mul_add_mul_eq_one`: the Bézout identity over an invertible
   fractional ideal spanned by a vector of `K²`.
 -/
@@ -87,16 +85,6 @@ theorem spanFinset_univ_map_smul {ι : Type*} [Fintype ι] [DecidableEq ι] (g :
           GeneralLinearGroup.map (algebraMap A K) g • v) := by
         rw [smul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]
     _ ≤ _ := key _ _
-
-/-- The vector `(a, b)` of images of elements of `A` spans the image of the ideal `(a, b)`. -/
-theorem spanFinset_univ_algebraMap_pair (a b : A) :
-    spanFinset A Finset.univ ![algebraMap A K a, algebraMap A K b] =
-      ((Ideal.span {a, b} : Ideal A) : FractionalIdeal A⁰ K) := by
-  rw [← coeToSubmodule_inj, coeToSubmodule_spanFinset, coeToSubmodule_coeIdeal,
-    IsLocalization.coeSubmodule_span]
-  congr 1
-  ext
-  simp [or_comm]
 
 /-- **Bézout over a fractional ideal.** If the fractional ideal `𝔟` spanned by the coordinates of
 `v ∈ K²` is invertible, then `1 = a₀ v₀ + a₁ v₁` for some `a₀, a₁ ∈ 𝔟⁻¹`. -/
