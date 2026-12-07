@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import TauCeti.Geometry.Contact.StableHamiltonian.Distribution
 public import TauCeti.Geometry.Contact.StableHamiltonian.Flat
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
+public import TauCeti.Geometry.Manifold.TwoForm.Characteristic
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 
@@ -124,9 +125,8 @@ vector field through `x` is defined at time `t`, its time-`t` map pulls `ω` bac
 theorem mpullback_flowOf_characteristicVectorField_apply_twoForm {t : ℝ} {x : M}
     (hx : (t, x) ∈ flowDomain (α.characteristicVectorField ω)) :
     TauCeti.mpullback I I (flowOf (α.characteristicVectorField ω) t) ω.val x = ω.val x :=
-  mpullback_flowOf_apply_of_mextDeriv_interior_eq_zero
-    (contMDiff_one_characteristicVectorField h) h.isClosed
-    (by rw [interior_characteristicVectorField h.isContact, mextDeriv_zero]) hx
+  mpullback_flowOf_apply_of_mem_ker h.isClosed (contMDiff_one_characteristicVectorField h)
+    (fun y ↦ mem_ker_bilinFormAt_iff.2 (apply_characteristicVectorField_left (h.isContact y))) hx
 
 /-- Wherever the local characteristic flow is defined, its differential preserves `α`
 pointwise. -/
@@ -146,9 +146,11 @@ theorem apply_mfderiv_flowOf_characteristicVectorField_twoForm {t : ℝ} {x : M}
     (hx : (t, x) ∈ flowDomain (α.characteristicVectorField ω)) (v w : TangentSpace I x) :
     ω.val (flowOf (α.characteristicVectorField ω) t x)
         ![mfderiv I I (flowOf (α.characteristicVectorField ω) t) x v,
-          mfderiv I I (flowOf (α.characteristicVectorField ω) t) x w] = ω.val x ![v, w] :=
-  (TauCeti.mpullback_apply_pair _ _ _ _ _).symm.trans
-    (congrArg (· ![v, w]) (h.mpullback_flowOf_characteristicVectorField_apply_twoForm hx))
+          mfderiv I I (flowOf (α.characteristicVectorField ω) t) x w] = ω.val x ![v, w] := by
+  simpa only [bilinFormAt_apply, SmoothBundleForm.eval₂_apply] using
+    bilinFormAt_mfderiv_flowOf h.isClosed (contMDiff_one_characteristicVectorField h)
+      (fun y ↦ mem_ker_bilinFormAt_iff.2 (apply_characteristicVectorField_left (h.isContact y)))
+      hx v w
 
 /-- The differential of the local characteristic flow preserves and reflects membership in
 `ker α`. -/
