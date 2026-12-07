@@ -386,6 +386,7 @@ omit [Fact (finrank ℝ V = finrank ℝ F')] in
 /-- **Stiefel–Whitney classes of a pullback.** For a continuous map `g : B' → B` of compact spaces,
 `wᵢ(g^* E) = g^* wᵢ(E)` for every `i`: the fibres of `g^* E` are those of `E`, and the canonical
 map `g^* E → E` is continuous on total spaces. -/
+@[simp]
 theorem stiefelWhitneyClass_pullback (g : C(B', B)) (i : ℕ) :
     stiefelWhitneyClass F ((g : B' → B) *ᵖ E) V i =
       TopCat.singularCohomologyMap (TopCat.ofHom g) i (stiefelWhitneyClass F E V i) :=

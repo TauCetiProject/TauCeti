@@ -338,6 +338,15 @@ theorem baseMap_ofFrame (g : B → B') (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E' (g b)
     baseMap (F := F) (F' := F') g Φ (ofFrame φ) = ofFrame (φ.trans (Φ b)) :=
   (rfl)
 
+/-- Over the identity of `B`, postcomposition over a map of bases is
+`TauCeti.OrthonormalFrameBundle.Fiber.map`. -/
+@[simp]
+theorem baseMap_id {E'' : B → Type*} [∀ b, NormedAddCommGroup (E'' b)]
+    [∀ b, InnerProductSpace 𝕜 (E'' b)] (Φ : ∀ b, E b ≃ₗᵢ[𝕜] E'' b) {b : B}
+    (φ : Fiber 𝕜 F E V b) :
+    baseMap (F' := F') id Φ φ = map Φ φ :=
+  (rfl)
+
 /-- Postcomposing frames with fibre isometries over a map of bases commutes with the right action
 of the unitary group. -/
 @[simp]

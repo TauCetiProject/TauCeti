@@ -100,7 +100,7 @@ theorem proj_map (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F' E' V)) :
   (rfl)
 
 /-- The map of projectivizations is the map of associated bundles induced by the frame map. -/
-private theorem map_eq_totalSpaceBaseMap :
+theorem map_eq_totalSpaceBaseMap :
     map F F' V g Φ = AssociatedBundle.totalSpaceBaseMap g
       (fun _ ↦ OrthonormalFrameBundle.Fiber.baseMap (F := F') (F' := F) (V := V) g Φ)
       (fun _ p u ↦ OrthonormalFrameBundle.Fiber.baseMap_smul g Φ (op u) p) :=
@@ -117,6 +117,7 @@ theorem map_mk {b : B'} (ψ : OrthonormalFrameBundle.Fiber 𝕜 F' E' V b) (ℓ 
 
 /-- **The map of projectivizations sends a line to its image.** The image of a point representing
 the line `L` of `E' b` represents the line `Φ b L` of `E (g b)`. -/
+@[simp]
 theorem fiberHomeomorph_map (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F' E' V)) :
     fiberHomeomorph (g y.proj) (map F F' V g Φ y).snd =
       (Φ y.proj).toLinearEquiv.mapProjectivization (fiberHomeomorph y.proj y.snd) := by
@@ -128,6 +129,7 @@ theorem fiberHomeomorph_map (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 
 
 /-- **The map of projectivizations on tautological lines.** The tautological line of the image of
 `y` is the image under `Φ` of the tautological line of `y`. -/
+@[simp]
 theorem tautologicalLine_map (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F' E' V)) :
     tautologicalLine (map F F' V g Φ y) =
       (tautologicalLine y).map ((Φ y.proj).toLinearEquiv : E' y.proj →ₗ[𝕜] E (g y.proj)) := by
@@ -136,7 +138,6 @@ theorem tautologicalLine_map (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜
 
 /-- A vector lies on the tautological line of `y` exactly when its image under `Φ` lies on the
 tautological line of the image of `y`. -/
-@[simp]
 theorem apply_mem_tautologicalLine_map_iff (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F' E' V))
     {v : E' y.proj} :
     Φ y.proj v ∈ tautologicalLine (map F F' V g Φ y) ↔ v ∈ tautologicalLine y := by
