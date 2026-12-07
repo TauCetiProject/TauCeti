@@ -177,12 +177,9 @@ theorem isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast {ι₁ �
     (fun i γ D ↦ by dsimp only; rw [vadd_eq_add, map_add]; ring)
     (fun k γ D ↦ by dsimp only; rw [vadd_eq_add, map_add]; ring)
     fun i k A hA ↦ by dsimp only; rw [map_zero, sub_zero, sub_zero]; exact hX i k A hA
-  refine ⟨h.apply_vadd_vadd, h.finite_support, fun p p' hp ↦ ?_⟩
-  -- Read the integer degree equation modulo `n`, where every degree `2 c₁(γ)` vanishes.
-  have h' := congrArg (Int.cast : ℤ → ZMod n) (h.degree_eq p p' hp)
-  simp only [Int.cast_sub, Int.cast_add, (ZMod.intCast_zmod_eq_zero_iff_dvd _ n).2 (hn _),
-    sub_zero] at h'
-  rw [h', hε]
+  -- Read the integer degrees modulo `n`, where every degree `2 c₁(γ)` vanishes.
+  simpa only [sub_eq_add_neg, ← AddMonoidHom.neg_apply,
+    intCast_add_eq_of_dvd (c := -degree ω c) fun g ↦ (hn g).neg_right] using h.intCast hε
 
 /-- A homotopy identity `X Y - 1 = Z W + W Z` of matrices over the Floer Novikov ring gives the
 corresponding identity of their kernels on the trivially capped generators. -/
