@@ -11,7 +11,8 @@ public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RingTheory.Semisimple.Multiplicity
 public import TauCeti.RingTheory.Semisimple.Trace.Basic
--- Non-public: used only inside the proofs about the image of `k[G]`.
+-- Non-public: used only inside proofs.
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.SimpleModule.Subalgebra
 
@@ -131,13 +132,11 @@ theorem isSemisimpleRepresentation_prod_iff (ρ : Representation k G V)
     (σ : Representation k G W) :
     (ρ.prod σ).IsSemisimpleRepresentation ↔
       ρ.IsSemisimpleRepresentation ∧ σ.IsSemisimpleRepresentation := by
-  refine ⟨fun h ↦ ?_, fun ⟨_, _⟩ ↦ inferInstance⟩
-  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule _).mp h
-  simp only [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
-  exact ⟨.of_surjective (IntertwiningMap.equivLinearMapAsModule _ _
-      (IntertwiningMap.fst k ρ σ)) (IntertwiningMap.fst_surjective ρ σ),
-    .of_surjective (IntertwiningMap.equivLinearMapAsModule _ _
-      (IntertwiningMap.snd k ρ σ)) (IntertwiningMap.snd_surjective ρ σ)⟩
+  refine ⟨fun _ ↦ ⟨?_, ?_⟩, fun ⟨_, _⟩ ↦ inferInstance⟩
+  · exact (IntertwiningMap.fst k ρ σ).isSemisimpleRepresentation_of_surjective
+      (IntertwiningMap.fst_surjective ρ σ)
+  · exact (IntertwiningMap.snd k ρ σ).isSemisimpleRepresentation_of_surjective
+      (IntertwiningMap.snd_surjective ρ σ)
 
 /-- **A representation whose image algebra is a semisimple ring is semisimple.** No finiteness is
 needed: `V` is a module over the image `A` of `k[G]` in `End_k(V)`, semisimple because `A` is, and

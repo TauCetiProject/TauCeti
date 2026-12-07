@@ -22,10 +22,10 @@ this is the composite `v ∘ ρ` of `ρ` with the standard representation `v` of
 faithful image of `ρ` (`TauCeti.Octonion.imaginaryRep_apply_eq_one_iff`).
 
 When `2` is invertible, `𝕆` is the direct sum of the line `R • 1` and the imaginary octonions:
-`x = (⅟2 * trace x) • 1 + (x - (⅟2 * trace x) • 1)`. Automorphisms fix `1` and preserve the trace,
-so this splitting is an equivalence of representations from `octonionRep ρ` to the product of the
-trivial representation on `R` with `imaginaryRep ρ`
-(`TauCeti.Octonion.octonionRepEquivTrivialProd`).
+`x = (⅟2 * trace x) • 1 + (x - (⅟2 * trace x) • 1)` (`TauCeti.Octonion.scalarImaginaryEquiv`).
+Automorphisms fix `1` and preserve the trace, so this splitting is an equivalence of
+representations from `octonionRep ρ` to the product of the trivial representation on `R` with
+`imaginaryRep ρ` (`TauCeti.Octonion.octonionRepEquivTrivialProd`).
 
 Over a field in which `2` is invertible, it follows that `octonionRep ρ` is semisimple exactly
 when `imaginaryRep ρ` is, and that `octonionRep ρ` and `octonionRep ρ'` are equivalent exactly
@@ -97,57 +97,6 @@ section Splitting
 
 variable [Invertible (2 : R)]
 
-/-- Removing half the trace times the unit leaves an imaginary octonion. -/
-private theorem sub_invOf_two_mul_trace_smul_one_mem_imaginary (x : Octonion R) :
-    x - (⅟2 * trace x) • 1 ∈ imaginary R := by
-  rw [mem_imaginary, map_sub, _root_.map_smul, trace_one, smul_eq_mul]
-  linear_combination (-trace x) * invOf_mul_self (2 : R)
-
-/-- Half the trace of `c • 1 + y`, for `y` imaginary, is `c`. -/
-private theorem invOf_two_mul_trace_smul_one_add (c : R) {y : Octonion R}
-    (hy : y ∈ imaginary R) : ⅟2 * trace (c • 1 + y) = c := by
-  rw [map_add, _root_.map_smul, trace_one, mem_imaginary.mp hy, add_zero, smul_eq_mul]
-  linear_combination c * invOf_mul_self (2 : R)
-
-variable (R) in
-/-- The splitting `x ↦ (⅟2 * trace x, x - (⅟2 * trace x) • 1)` of `𝕆` into a scalar and an
-imaginary octonion, with inverse `(c, y) ↦ c • 1 + y`. -/
-private def scalarImaginaryEquiv : Octonion R ≃ₗ[R] R × imaginary R where
-  toFun x := (⅟2 * trace x, ⟨_, sub_invOf_two_mul_trace_smul_one_mem_imaginary x⟩)
-  map_add' x y := by
-    refine Prod.ext ?_ (Subtype.ext ?_)
-    · simp only [Prod.fst_add]
-      rw [map_add, mul_add]
-    · simp only [Prod.snd_add, Submodule.coe_add]
-      rw [map_add, mul_add, add_smul]
-      abel
-  map_smul' c x := by
-    refine Prod.ext ?_ (Subtype.ext ?_)
-    · simp only [Prod.smul_fst, RingHom.id_apply, smul_eq_mul]
-      rw [_root_.map_smul, smul_eq_mul, mul_left_comm]
-    · simp only [Prod.smul_snd, RingHom.id_apply, Submodule.coe_smul]
-      rw [_root_.map_smul, smul_eq_mul, smul_sub, smul_smul, mul_left_comm]
-  invFun p := p.1 • 1 + p.2
-  left_inv x := add_sub_cancel _ x
-  right_inv p := by
-    have h := invOf_two_mul_trace_smul_one_add p.1 p.2.property
-    refine Prod.ext h (Subtype.ext ?_)
-    dsimp only
-    rw [h]
-    exact add_sub_cancel_left _ _
-
-private theorem scalarImaginaryEquiv_apply_fst (x : Octonion R) :
-    (scalarImaginaryEquiv R x).1 = ⅟2 * trace x := by
-  simp [scalarImaginaryEquiv]
-
-private theorem coe_scalarImaginaryEquiv_apply_snd (x : Octonion R) :
-    ((scalarImaginaryEquiv R x).2 : Octonion R) = x - (⅟2 * trace x) • 1 := by
-  simp [scalarImaginaryEquiv]
-
-private theorem scalarImaginaryEquiv_symm_apply (p : R × imaginary R) :
-    (scalarImaginaryEquiv R).symm p = p.1 • 1 + p.2 := by
-  simp [scalarImaginaryEquiv]
-
 /-- **The octonion representation splits off the trivial line.** When `2` is invertible,
 `x ↦ (⅟2 * trace x, x - (⅟2 * trace x) • 1)` is an equivalence from `octonionRep ρ` to the product
 of the trivial representation on `R`, spanned by the unit, with the seven-dimensional
@@ -156,8 +105,8 @@ noncomputable def octonionRepEquivTrivialProd (ρ : Γ →* automorphismGroup R 
     (octonionRep ρ).Equiv ((Representation.trivial R Γ R).prod (imaginaryRep ρ)) :=
   .mk (scalarImaginaryEquiv R) fun γ ↦ LinearMap.ext fun x ↦ by
     refine Prod.ext ?_ (Subtype.ext ?_)
-    · simp [scalarImaginaryEquiv_apply_fst, trace_map_of_mem_automorphismGroup (ρ γ).property]
-    · simp [coe_scalarImaginaryEquiv_apply_snd, trace_map_of_mem_automorphismGroup (ρ γ).property,
+    · simp [trace_map_of_mem_automorphismGroup (ρ γ).property]
+    · simp [trace_map_of_mem_automorphismGroup (ρ γ).property,
         map_one_of_mem_automorphismGroup (ρ γ).property]
 
 /-- The scalar component of `octonionRepEquivTrivialProd ρ x` is half the trace of `x`. -/

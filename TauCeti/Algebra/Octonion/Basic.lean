@@ -55,6 +55,8 @@ nothing more.
 * `TauCeti.Octonion.trialityTrilinearForm`: the trace of a triple octonion product as a bundled
   trilinear form.
 * `TauCeti.Octonion.imaginary`: the imaginary octonions, the kernel of the trace.
+* `TauCeti.Octonion.scalarImaginaryEquiv`: when `2` is invertible, `𝕆` is the product of the
+  scalars and the imaginary octonions.
 
 ## Main results
 
@@ -898,6 +900,69 @@ theorem finrank_imaginary (R : Type*) [CommRing R] [StrongRankCondition R] :
     Module.finrank R (imaginary R) = 7 := by
   rw [(imaginaryLinearEquivProd R).finrank_eq]
   simp
+
+section Splitting
+
+variable [Invertible (2 : R)]
+
+/-- Removing half the trace times the unit leaves an imaginary octonion. -/
+theorem sub_invOf_two_mul_trace_smul_one_mem_imaginary (x : Octonion R) :
+    x - (⅟2 * trace x) • 1 ∈ imaginary R := by
+  rw [mem_imaginary, map_sub, _root_.map_smul, trace_one, smul_eq_mul]
+  linear_combination (-trace x) * invOf_mul_self (2 : R)
+
+/-- Half the trace of `c • 1 + y`, for `y` imaginary, is `c`. -/
+theorem invOf_two_mul_trace_smul_one_add (c : R) {y : Octonion R}
+    (hy : y ∈ imaginary R) : ⅟2 * trace (c • 1 + y) = c := by
+  rw [map_add, _root_.map_smul, trace_one, mem_imaginary.mp hy, add_zero, smul_eq_mul]
+  linear_combination c * invOf_mul_self (2 : R)
+
+variable (R) in
+/-- **The splitting of `𝕆` into the scalars and the imaginary octonions**, when `2` is invertible:
+`x ↦ (⅟2 * trace x, x - (⅟2 * trace x) • 1)`, with inverse `(c, y) ↦ c • 1 + y`. -/
+def scalarImaginaryEquiv : Octonion R ≃ₗ[R] R × imaginary R where
+  toFun x := (⅟2 * trace x, ⟨_, sub_invOf_two_mul_trace_smul_one_mem_imaginary x⟩)
+  map_add' x y := by
+    refine Prod.ext ?_ (Subtype.ext ?_)
+    · simp only [Prod.fst_add]
+      rw [map_add, mul_add]
+    · simp only [Prod.snd_add, Submodule.coe_add]
+      rw [map_add, mul_add, add_smul]
+      abel
+  map_smul' c x := by
+    refine Prod.ext ?_ (Subtype.ext ?_)
+    · simp only [Prod.smul_fst, RingHom.id_apply, smul_eq_mul]
+      rw [_root_.map_smul, smul_eq_mul, mul_left_comm]
+    · simp only [Prod.smul_snd, RingHom.id_apply, Submodule.coe_smul]
+      rw [_root_.map_smul, smul_eq_mul, smul_sub, smul_smul, mul_left_comm]
+  invFun p := p.1 • 1 + p.2
+  left_inv x := add_sub_cancel _ x
+  right_inv p := by
+    have h := invOf_two_mul_trace_smul_one_add p.1 p.2.property
+    refine Prod.ext h (Subtype.ext ?_)
+    dsimp only
+    rw [h]
+    exact add_sub_cancel_left _ _
+
+/-- The scalar component of `scalarImaginaryEquiv R x` is half the trace of `x`. -/
+@[simp]
+theorem scalarImaginaryEquiv_apply_fst (x : Octonion R) :
+    (scalarImaginaryEquiv R x).1 = ⅟2 * trace x := by
+  simp [scalarImaginaryEquiv]
+
+/-- The imaginary component of `scalarImaginaryEquiv R x` is `x` minus its scalar part. -/
+@[simp]
+theorem coe_scalarImaginaryEquiv_apply_snd (x : Octonion R) :
+    ((scalarImaginaryEquiv R x).2 : Octonion R) = x - (⅟2 * trace x) • 1 := by
+  simp [scalarImaginaryEquiv]
+
+/-- The inverse of `scalarImaginaryEquiv R` reassembles a scalar and an imaginary octonion. -/
+@[simp]
+theorem scalarImaginaryEquiv_symm_apply (p : R × imaginary R) :
+    (scalarImaginaryEquiv R).symm p = p.1 • 1 + p.2 := by
+  simp [scalarImaginaryEquiv]
+
+end Splitting
 
 /-! ### Nondegeneracy of the norm form and the nucleus -/
 
