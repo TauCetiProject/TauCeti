@@ -50,8 +50,9 @@ vanishes on it, and `Re (e^(-iθ) Ω)` is positive on it. For an oriented immers
 `Re (e^(-iθ) Ω)` exactly when `f^* ω = 0` for the Kähler form `ω(u, w) = g(J u, w)`,
 `f^* Im (e^(-iθ) Ω) = 0`, and `f^* Re (e^(-iθ) Ω)` is positive for the orientation. Combined
 with the fundamental theorem of calibrations (`TauCeti.immersionVolume_le_of_isCalibratedImmersion`)
-and `TauCeti.isCalibration_specialLagrangianForm`, this shows that an immersion satisfying these
-equations has volume at most that of every compact oriented competitor with the same periods.
+and `TauCeti.isCalibration_specialLagrangianForm`, this shows that an immersion of a compact
+oriented manifold satisfying these equations has Riemannian volume at most that of every compact
+oriented competitor with the same periods.
 
 ## Main definitions
 
