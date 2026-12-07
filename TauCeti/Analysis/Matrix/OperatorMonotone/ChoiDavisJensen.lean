@@ -9,8 +9,9 @@ public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import TauCeti.Analysis.Matrix.OperatorMonotone.Basic
 
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.CStarAlgebra.Matrix
+import TauCeti.Analysis.CStarAlgebra.PositiveLinearMap
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.OperatorJensen
 import TauCeti.Analysis.Matrix.OperatorMonotone.Inverse
 import TauCeti.Analysis.Matrix.OperatorMonotone.Rpow
@@ -75,19 +76,10 @@ theorem IsOperatorConvexOn.cfc_map_le_map_cfc (hf : IsOperatorConvexOn f I)
     (Φ : Matrix n n ℂ →ₚ[ℂ] Matrix m m ℂ) (hΦ : Φ 1 = 1) {A : Matrix n n ℂ}
     (hA : A.IsHermitian) (hAI : spectrum ℝ A ⊆ I) :
     cfc f (Φ A) ≤ Φ (cfc f A) := by
-  -- the rank-one eigenprojections `P i` of `A`, and the functional calculus as their combination
+  -- the rank-one eigenprojections `P i` of `A`
   let U : Matrix n n ℂ := hA.eigenvectorUnitary
   let P : n → Matrix n n ℂ := fun i ↦ U * single i i 1 * star U
-  have hcfc (g : ℝ → ℝ) : cfc g A = ∑ i, g (hA.eigenvalues i) • P i := by
-    rw [hA.cfc_eq, IsHermitian.cfc, Unitary.conjStarAlgAut_apply, ← sum_single_eq_diagonal,
-      Finset.mul_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← Matrix.smul_mul, ← Matrix.mul_smul, smul_single, RCLike.real_smul_eq_coe_smul (K := ℂ),
-      smul_eq_mul, mul_one, Function.comp_apply, Function.comp_apply]
-  have hP (i : n) : 0 ≤ P i := by
-    refine star_right_conjugate_nonneg ?_ _
-    rw [← diagonal_single]
-    exact (PosSemidef.diagonal (Pi.single_nonneg.2 zero_le_one)).nonneg
+  have hP (i : n) : 0 ≤ P i := (posSemidef_mul_single_one_mul_conjTranspose U i).nonneg
   -- the Kraus family `K i`, the square roots of the images `Φ (P i)`
   let K : n → Matrix m m ℂ := fun i ↦ CFC.sqrt (Φ (P i))
   have hKK (i : n) : (K i)ᴴ * K i = Φ (P i) := by
@@ -95,7 +87,7 @@ theorem IsOperatorConvexOn.cfc_map_le_map_cfc (hf : IsOperatorConvexOn f I)
     exact CFC.sqrt_mul_sqrt_self _ (Φ.map_nonneg (hP i))
   have hsum (g : ℝ → ℝ) :
       ∑ i, (K i)ᴴ * algebraMap ℝ (Matrix m m ℂ) (g (hA.eigenvalues i)) * K i = Φ (cfc g A) := by
-    rw [hcfc, map_sum]
+    rw [hA.cfc_eq_sum_smul_mul_single_mul_star, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hKK,
       Φ.map_smul_of_tower]
@@ -138,18 +130,8 @@ matrix `A`, `(Φ A)⁻¹ ≤ Φ A⁻¹`. -/
 theorem inv_map_le_map_inv (Φ : Matrix n n ℂ →ₚ[ℂ] Matrix m m ℂ) (hΦ : Φ 1 = 1)
     {A : Matrix n n ℂ} (hA : A.PosDef) :
     (Φ A)⁻¹ ≤ Φ A⁻¹ := by
-  -- `Φ A` is positive definite, since `c • 1 ≤ A` for some `c > 0` and `Φ` is unital
-  have hΦA : IsStrictlyPositive (Φ A) := by
-    rcases subsingleton_or_nontrivial (Matrix n n ℂ) with hn | hn
-    · rw [Subsingleton.elim A 1, hΦ]
-      exact isStrictlyPositive_one
-    obtain ⟨c, hc, hcA⟩ := (CFC.exists_pos_algebraMap_le_iff A).2 fun _ hx ↦
-      hA.isStrictlyPositive.spectrum_pos hx
-    have hcΦ := OrderHomClass.mono Φ hcA
-    rw [Algebra.algebraMap_eq_smul_one, Φ.map_smul_of_tower, hΦ,
-      ← Algebra.algebraMap_eq_smul_one] at hcΦ
-    open scoped Matrix.Norms.L2Operator in
-    exact (isStrictlyPositive_algebraMap hc).of_le hcΦ
+  have hΦA : IsStrictlyPositive (Φ A) :=
+    open scoped Matrix.Norms.L2Operator in Φ.isStrictlyPositive_map hΦ hA.isStrictlyPositive
   have H := TauCeti.isOperatorConvexOn_inv_Ioi.cfc_map_le_map_cfc Φ hΦ hA.isHermitian
     fun _ hx ↦ hA.isStrictlyPositive.spectrum_pos hx
   -- on positive definite matrices the functional calculus of `t ↦ t⁻¹` is the inverse

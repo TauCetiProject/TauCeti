@@ -85,6 +85,9 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
   eigenvector of `A` with eigenvalue `μ`;
 * `Matrix.IsHermitian.toEuclideanLin_cfc` — the Euclidean operator of `cfc f A` is the symmetric
   functional calculus `LinearMap.IsSymmetric.cfc f` of `A.toEuclideanLin`;
+* `Matrix.IsHermitian.cfc_eq_sum_smul_mul_single_mul_star` — the expansion
+  `cfc f A = ∑ i, f (λ i) • (U * single i i 1 * star U)` over the rank-one eigenprojections, which
+  are positive semidefinite by `Matrix.posSemidef_mul_single_one_mul_conjTranspose`;
 * `Matrix.IsHermitian.sum_smul_cfc_indicator`: the spectral decomposition
   `A = ∑ c, c • cfc ({c}.indicator 1) A` over the eigenvalues `c` of `A`;
 * `Matrix.IsHermitian.toEuclideanLin_cfc_indicator` — the Euclidean operator of
@@ -350,6 +353,30 @@ theorem IsHermitian.cfc_apply (hA : A.IsHermitian) (f : ℝ → ℝ) (i j : n) :
         star ((hA.eigenvectorUnitary : Matrix n n 𝕜) j k) := by
   rw [hA.cfc_eq, IsHermitian.cfc, Unitary.conjStarAlgAut_apply, Matrix.mul_apply]
   simp [mul_diagonal]
+
+/-- **The spectral expansion of the functional calculus** of a Hermitian matrix: with
+`U = hA.eigenvectorUnitary` and `λ = hA.eigenvalues`,
+`cfc f A = ∑ i, f (λ i) • (U * single i i 1 * star U)`, a combination of the rank-one projections
+onto the eigenvectors of `A` (positive semidefinite by
+`Matrix.posSemidef_mul_single_one_mul_conjTranspose`). -/
+theorem IsHermitian.cfc_eq_sum_smul_mul_single_mul_star (hA : A.IsHermitian) (f : ℝ → ℝ) :
+    cfc f A = ∑ i, f (hA.eigenvalues i) • ((hA.eigenvectorUnitary : Matrix n n 𝕜) *
+      single i i 1 * star (hA.eigenvectorUnitary : Matrix n n 𝕜)) := by
+  rw [hA.cfc_eq, IsHermitian.cfc, Unitary.conjStarAlgAut_apply, ← sum_single_eq_diagonal,
+    Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Matrix.smul_mul, ← Matrix.mul_smul, smul_single, RCLike.real_smul_eq_coe_smul (K := 𝕜),
+    smul_eq_mul, mul_one, Function.comp_apply, Function.comp_apply]
+
+omit [Fintype n] [DecidableEq n] in
+open scoped ComplexOrder in
+/-- For every rectangular matrix `U`, the matrix `U * single i i 1 * Uᴴ` is positive
+semidefinite. For the eigenvector unitary of a Hermitian matrix these are its rank-one
+eigenprojections. -/
+theorem posSemidef_mul_single_one_mul_conjTranspose {m : Type*} [Fintype m] [DecidableEq m]
+    (U : Matrix n m 𝕜) (i : m) : (U * single i i (1 : 𝕜) * Uᴴ).PosSemidef := by
+  rw [← diagonal_single]
+  exact (PosSemidef.diagonal (Pi.single_nonneg.2 zero_le_one)).mul_mul_conjTranspose_same U
 
 /-- The entries of `U⋆ V`, for the eigenvector unitaries `U` of `A` and `V` of `B`, are the inner
 products of the eigenvectors of `A` with those of `B`. -/
