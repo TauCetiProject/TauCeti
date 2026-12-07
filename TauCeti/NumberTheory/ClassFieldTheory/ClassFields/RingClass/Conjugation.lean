@@ -33,12 +33,13 @@ equivariance of the Artin isomorphism of the Hilbert class field
 For a quadratic field `K` and the nontrivial `σ ∈ Gal(K/ℚ)`, which preserves every order, `σ`
 inverts Picard classes (`NumberFieldOrder.picClass_smul_eq_inv`). So every lift `τ` of `σ`
 conjugates each `g ∈ Gal(H/K)` to its inverse (`algAutCongr_ringClassField_eq_inv`):
-`τ g τ⁻¹ = g⁻¹`. Since `H/ℚ` is Galois (`isGalois_ringClassField_of_finrank_eq_two`), this makes
-`Gal(H/ℚ)` a generalized dihedral group: in `Gal(H/ℚ)`, every `τ` not fixing `K` pointwise
-satisfies `τ g τ⁻¹ = g⁻¹` for all `g ∈ Gal(H/K)` (`mul_restrictScalars_mul_inv_eq`). For `K`
-imaginary quadratic, this applies to complex conjugation with respect to any complex embedding of
-`H` (`mul_restrictScalars_mul_inv_eq_of_isConj`). No ring class field is asserted to be a CM
-field.
+`τ g τ⁻¹ = g⁻¹`. Since `H/ℚ` is Galois (`isGalois_ringClassField_of_finrank_eq_two`), `Gal(H/ℚ)`
+acts on `Gal(H/K)` through `Gal(K/ℚ)` by inversion: in `Gal(H/ℚ)`, every `τ` not fixing `K`
+pointwise satisfies `τ g τ⁻¹ = g⁻¹` for all `g ∈ Gal(H/K)`
+(`mul_restrictScalars_mul_inv_eq_of_ringClassField`). For `K` imaginary quadratic, this applies to
+complex conjugation with respect to any complex embedding of `H`
+(`mul_restrictScalars_mul_inv_eq_of_ringClassField_of_isConj`). No ring class field is asserted to
+be a CM field.
 
 The dihedral relation is the input that makes Kolyvagin's derivative classes for Heegner points
 eigenvectors for complex conjugation.
@@ -49,10 +50,10 @@ eigenvectors for complex conjugation.
   equivariant for automorphisms of `K` preserving `O`.
 * `TauCeti.ClassFieldTheory.algAutCongr_ringClassField_eq_inv`: in a quadratic field, any lift of
   the nontrivial automorphism of `K` conjugates `g ∈ Gal(H/K)` to `g⁻¹`.
-* `TauCeti.ClassFieldTheory.mul_restrictScalars_mul_inv_eq`: the same relation in `Gal(H/ℚ)`, for
-  every element not fixing `K`.
-* `TauCeti.ClassFieldTheory.mul_restrictScalars_mul_inv_eq_of_isConj`: the relation for complex
-  conjugation when `K` is imaginary quadratic.
+* `TauCeti.ClassFieldTheory.mul_restrictScalars_mul_inv_eq_of_ringClassField`: the same relation
+  in `Gal(H/ℚ)`, for every element not fixing `K`.
+* `TauCeti.ClassFieldTheory.mul_restrictScalars_mul_inv_eq_of_ringClassField_of_isConj`: the
+  relation for complex conjugation when `K` is imaginary quadratic.
 
 ## References
 
@@ -167,10 +168,10 @@ theorem algAutCongr_ringClassField_eq_inv (hK : Module.finrank ℚ K = 2) (hσ :
   rw [← ringClassArtinEquiv_picClass_smul (O.apply_mem_iff_of_finrank_eq_two hK σ) hτ J,
     picClass_smul_eq_inv O hK hσ J, map_inv]
 
-/-- **The ring class field is generalized dihedral over `ℚ`.** Let `O` be an order of a quadratic
-number field `K` with ring class field `H`. If `τ ∈ Gal(H/ℚ)` does not fix `K` pointwise, then
-`τ g τ⁻¹ = g⁻¹` in `Gal(H/ℚ)` for every `g ∈ Gal(H/K)`. -/
-theorem mul_restrictScalars_mul_inv_eq (hK : Module.finrank ℚ K = 2)
+/-- **Elements of `Gal(H/ℚ)` outside `Gal(H/K)` act on `Gal(H/K)` by inversion.** Let `O` be an
+order of a quadratic number field `K` with ring class field `H`. If `τ ∈ Gal(H/ℚ)` does not fix `K`
+pointwise, then `τ g τ⁻¹ = g⁻¹` in `Gal(H/ℚ)` for every `g ∈ Gal(H/K)`. -/
+theorem mul_restrictScalars_mul_inv_eq_of_ringClassField (hK : Module.finrank ℚ K = 2)
     {τ : Gal(ringClassField O/ℚ)}
     (hτ : ∃ x : K, τ (algebraMap K (ringClassField O) x) ≠ algebraMap K (ringClassField O) x)
     (g : Gal(ringClassField O/K)) :
@@ -193,12 +194,13 @@ theorem mul_restrictScalars_mul_inv_eq (hK : Module.finrank ℚ K = 2)
 imaginary quadratic field `K` with ring class field `H`, and let `τ ∈ Gal(H/ℚ)` induce complex
 conjugation under a complex embedding `φ` of `H`. Then `τ g τ⁻¹ = g⁻¹` in `Gal(H/ℚ)` for every
 `g ∈ Gal(H/K)`. -/
-theorem mul_restrictScalars_mul_inv_eq_of_isConj (hK : Module.finrank ℚ K = 2)
-    [IsTotallyComplex K] {φ : ringClassField O →+* ℂ} {τ : Gal(ringClassField O/ℚ)}
+theorem mul_restrictScalars_mul_inv_eq_of_ringClassField_of_isConj
+    (hK : Module.finrank ℚ K = 2) [IsTotallyComplex K] {φ : ringClassField O →+* ℂ}
+    {τ : Gal(ringClassField O/ℚ)}
     (hφ : ComplexEmbedding.IsConj φ τ) (g : Gal(ringClassField O/K)) :
     τ * g.restrictScalars ℚ * τ⁻¹ = (g⁻¹).restrictScalars ℚ := by
   -- If `τ` fixed `K`, the embedding `φ` would be real on `K`.
-  refine mul_restrictScalars_mul_inv_eq hK ?_ g
+  refine mul_restrictScalars_mul_inv_eq_of_ringClassField hK ?_ g
   by_contra! h
   apply IsTotallyComplex.complexEmbedding_not_isReal (φ.comp (algebraMap K _))
   rw [ComplexEmbedding.isReal_iff]
