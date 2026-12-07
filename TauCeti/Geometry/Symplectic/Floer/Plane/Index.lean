@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Invariance
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ModelKernel
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Quadratic
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -95,16 +96,6 @@ attribute [local instance] InnerProductSpace.complexToReal
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- No `c` with `0 < c < 2π` is an integer multiple of `2π`. -/
-private theorem ne_two_mul_pi_mul_intCast {c : ℝ} (hc₀ : 0 < c) (hc : c < 2 * π) (k : ℤ) :
-    c ≠ 2 * π * k := by
-  rintro rfl
-  have h₀ : (0 : ℝ) < k := pos_of_mul_pos_right hc₀ (by positivity)
-  have h₁ : (k : ℝ) < 1 := by nlinarith [pi_pos]
-  have : 0 < k := by exact_mod_cast h₀
-  have : k < 1 := by exact_mod_cast h₁
-  omega
-
 /-- **The quadratic model plane is bijective.** Let `F` be a finite-dimensional complex inner
 product space with the symplectic form `Im ⟪·, ·⟫` and the complex structure `i`, and let
 `0 < c < 2π`. Along the constant map `0`, the realization `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the
@@ -119,7 +110,9 @@ theorem bijective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c 
       (fun _ ↦ 0)) :=
   ⟨injective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq hc₀.le,
     surjective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq hc
-      (ne_two_mul_pi_mul_intCast hc₀ hc)⟩
+      fun k hk ↦ ne_intCast_of_mem_Ioo_zero_one (δ := c / (2 * π))
+        ⟨by positivity, (div_lt_one (by positivity)).2 hc⟩ k
+        (by rw [div_eq_iff (by positivity), hk]; ring)⟩
 
 /-- **The quadratic model plane has index zero.** For `0 < c < 2π`, the realization
 `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized operator of the positive PSS plane of
@@ -136,16 +129,6 @@ theorem index_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c : �
       (fun _ ↦ 0)).index = 0 :=
   ContinuousLinearMap.index_eq_zero_of_bijective _
     (bijective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq hc₀ hc)
-
-omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- A map of the plane that vanishes on the end `‖w‖ > r` vanishes near every point of the end,
-which is open. -/
-private theorem eventuallyEq_zero_of_end {u : ℝ × ℝ → F} {r : ℝ}
-    (hur : ∀ z, r < ‖equivRealProdCLM.symm z‖ → u z = 0) {z : ℝ × ℝ}
-    (hz : r < ‖equivRealProdCLM.symm z‖) : u =ᶠ[𝓝 z] fun _ ↦ 0 := by
-  have hEo : IsOpen {z : ℝ × ℝ | r < ‖equivRealProdCLM.symm z‖} :=
-    isOpen_lt continuous_const (by fun_prop)
-  exact Filter.eventuallyEq_of_mem (hEo.mem_nhds hz) hur
 
 /-- A map of the plane that vanishes near a point solves there the Floer equation of the positive
 PSS plane of `(c / 2) ‖y‖²` for the standard complex structure, as the constant map `0` does. -/
@@ -173,7 +156,7 @@ private theorem setLIntegral_floerEnergyDensity_eq_zero_of_end (c : ℝ) {u : �
   have hEo : IsOpen {z : ℝ × ℝ | r < ‖equivRealProdCLM.symm z‖} :=
     isOpen_lt continuous_const (by fun_prop)
   rw [setLIntegral_congr_fun hEo.measurableSet (g := fun _ ↦ 0) fun z hz ↦ ?_, lintegral_zero]
-  rw [floerEnergyDensity_congr_of_eventuallyEq _ _ _ (eventuallyEq_zero_of_end hur hz),
+  rw [floerEnergyDensity_congr_of_eventuallyEq _ _ _ (eventuallyEq_of_mem (hEo.mem_nhds hz) hur),
     floerEnergyDensity_def, perturbedFDeriv_positive_div_two_mul_norm_sq]
   simp
 
@@ -216,12 +199,19 @@ private theorem isFredholm_and_index_eq_zero_of_end_positive_div_two_mul_norm_sq
       (hx : ∀ t, x t ∈ ({0} : Set F)) :
       IsNondegenerateFixedPt 𝓘(ℝ, F)
         ((imInnerSymplecticForm F).timeDependentHamiltonianFlow _ hL 0 1) (x 0) := by
-    rw [show x 0 = 0 from hx 0]
+    rw [Set.mem_singleton_iff.mp (hx 0)]
     exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (c / 2) _
-      fun k hk ↦ ne_two_mul_pi_mul_intCast hc₀ hc k (by linarith)
-  have huK (z : ℝ × ℝ) (hz : r < ‖equivRealProdCLM.symm z‖) : u z ∈ ({0} : Set F) := hur z hz
+      fun k hk ↦ ne_intCast_of_mem_Ioo_zero_one (δ := c / (2 * π))
+        ⟨by positivity, (div_lt_one (by positivity)).2 hc⟩ k
+        (by rw [div_eq_iff (by positivity)]; linarith)
+  have huK (z : ℝ × ℝ) (hz : r < ‖equivRealProdCLM.symm z‖) : u z ∈ ({0} : Set F) :=
+    Set.mem_singleton_iff.mpr (hur z hz)
+  -- The end `‖w‖ > r` is open, so `u` vanishes near each of its points.
+  have hEo : IsOpen {z : ℝ × ℝ | r < ‖equivRealProdCLM.symm z‖} :=
+    isOpen_lt continuous_const (by fun_prop)
   have hF (z : ℝ × ℝ) (hz : r < ‖equivRealProdCLM.symm z‖) :=
-    isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_zero c (eventuallyEq_zero_of_end hur hz)
+    isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_zero c
+      (eventuallyEq_of_mem (hEo.mem_nhds hz) hur)
   -- `u` has zero, hence finite, energy on the end, as `0` does.
   have hE := (setLIntegral_floerEnergyDensity_eq_zero_of_end c hur).trans_ne ENNReal.zero_ne_top
   -- The map, from `0` to `u`, for the standard structure.
