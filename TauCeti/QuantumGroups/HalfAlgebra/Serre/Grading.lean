@@ -92,6 +92,11 @@ theorem halfSerreGradedPiece_zero : halfSerreGradedPiece D q 0 = K ∙ 1 :=
 theorem finrank_halfSerreGradedPiece_zero : Module.finrank K (halfSerreGradedPiece D q 0) = 1 := by
   rw [halfSerreGradedPiece_zero, finrank_span_singleton one_ne_zero]
 
+/-- The piece of simple-root degree `i` is the line spanned by the Serre generator at `i`. -/
+theorem halfSerreGradedPiece_single (i : I) :
+    halfSerreGradedPiece D q (Finsupp.single i 1) = K ∙ halfSerreGenerator D q i :=
+  GradedAlgebra.wordSpan_single_one K _ i
+
 /-- Diagonal scaling acts on the piece of degree `ν` by the monomial with exponents `ν`. -/
 theorem halfSerreScale_of_mem_gradedPiece (c : I → K) {ν : I →₀ ℕ} {x : HalfSerre D q}
     (hx : x ∈ halfSerreGradedPiece D q ν) :
