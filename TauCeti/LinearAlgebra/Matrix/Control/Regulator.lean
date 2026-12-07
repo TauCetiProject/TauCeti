@@ -100,11 +100,8 @@ theorem mul_lqrGain (hM : IsUnit (R + Bᵀ * P * B)) :
 problem followed by `A`: `lqrGain A B R P = -(kalmanGain Bᵀ R P)ᵀ A`. -/
 theorem lqrGain_eq_neg_transpose_kalmanGain_mul (hP : P.IsSymm) (hR : R.IsSymm) :
     lqrGain A B R P = -((kalmanGain Bᵀ R P)ᵀ * A) := by
-  have hM : (Bᵀ * P * B + R)ᵀ = R + Bᵀ * P * B := by
-    rw [transpose_add, transpose_mul, transpose_mul, transpose_transpose, hP.eq, hR.eq, add_comm,
-      Matrix.mul_assoc]
-  rw [lqrGain_def, kalmanGain_def, innovationCov_def, transpose_transpose, transpose_mul,
-    transpose_mul, transpose_nonsing_inv, hM, hP.eq, Matrix.mul_assoc _ Bᵀ P]
+  rw [lqrGain_def, kalmanGain_def, innovationCov_def]
+  simp [transpose_nonsing_inv, hP.eq, hR.eq, add_comm, Matrix.mul_assoc]
 
 /-- The control Riccati map in terms of the regulator gain:
 `riccatiMap Aᵀ Bᵀ Q R P = Aᵀ P A + Aᵀ P B (lqrGain A B R P) + Q`. -/
@@ -130,14 +127,14 @@ theorem dotProduct_mulVec_add_eq_riccatiMap_add (hP : P.IsSymm) (hR : R.IsSymm)
   -- Every term is a value of the bilinear form `(a, b) ↦ aᵀ P b` at `A x`, `B v` and `B K x`.
   have h1 : x ⬝ᵥ riccatiMap Aᵀ Bᵀ Q R P *ᵥ x = (A *ᵥ x) ⬝ᵥ P *ᵥ (A *ᵥ x) +
       (A *ᵥ x) ⬝ᵥ P *ᵥ (B *ᵥ (K *ᵥ x)) + x ⬝ᵥ Q *ᵥ x := by
-    rw [riccatiMap_transpose_eq, add_mulVec, add_mulVec, dotProduct_add, dotProduct_add,
-      dotProduct_transpose_mul_mul_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec,
-      dotProduct_mulVec x Aᵀ, vecMul_transpose]
+    rw [riccatiMap_transpose_eq]
+    simp only [add_mulVec, dotProduct_add, ← mulVec_mulVec, dotProduct_mulVec x Aᵀ,
+      vecMul_transpose, K]
   have h2 : v ⬝ᵥ M *ᵥ v = v ⬝ᵥ R *ᵥ v + (B *ᵥ v) ⬝ᵥ P *ᵥ (B *ᵥ v) := by
     rw [hMdef, add_mulVec, dotProduct_add, dotProduct_transpose_mul_mul_mulVec]
   have hBPA : ∀ w : m → ℝ, w ⬝ᵥ M *ᵥ (K *ᵥ x) = -((B *ᵥ w) ⬝ᵥ P *ᵥ (A *ᵥ x)) := fun w => by
-    rw [mulVec_mulVec, mul_lqrGain hM, neg_mulVec, dotProduct_neg, ← mulVec_mulVec,
-      ← mulVec_mulVec, dotProduct_mulVec w, vecMul_transpose]
+    rw [mulVec_mulVec, mul_lqrGain hM]
+    simp only [neg_mulVec, dotProduct_neg, ← mulVec_mulVec, dotProduct_mulVec w, vecMul_transpose]
   rw [hP.add_dotProduct_mulVec_add, hMs.sub_dotProduct_mulVec_sub, h1, h2, hBPA, hBPA,
     hP.dotProduct_mulVec_comm (x := B *ᵥ v) (y := A *ᵥ x),
     hP.dotProduct_mulVec_comm (x := B *ᵥ (K *ᵥ x)) (y := A *ᵥ x)]
