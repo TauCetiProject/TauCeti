@@ -112,6 +112,8 @@ theorem pGroupFinrankK0Equiv_apply (hG : IsPGroup p G)
     pGroupFinrankK0Equiv p hG x = finrankK0 k k[G] x := by
   let : IsArtinianRing k[G] := IsArtinianRing.of_finite k k[G]
   unfold pGroupFinrankK0Equiv
+  -- `AddEquiv.toRingEquiv` coerces definitionally to the original additive equivalence;
+  -- Mathlib has no separate apply lemma, so use that equivalence's evaluation theorem.
   exact finrankK0Equiv_apply _ _ _ _ _ _
 
 /-- For a finite `p`-group in characteristic `p`, induction of the trivial class from `S`
