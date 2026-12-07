@@ -411,8 +411,10 @@ theorem exists_norm_fderiv_normSq_le_mul_exp_of_forall_le_norm_sub (m : ℕ) {c 
   have hs₁ := normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hx.of_le (by simp))
     hsol hframe z
   -- Where `0 < |α|² ≤ 1`, `|∇ |α|²| ≤ |∇ log |α|²|`.
-  exact (norm_fderiv_le_norm_fderiv_log (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z
-    (by linarith) hs₁).trans (hK x D hx hsol hframe hD z ρ ((le_max_left R L).trans hR) hρ)
+  have hpos₀ : 0 < 4 * (x z 2 ^ 2 + x z 3 ^ 2) := by linarith
+  exact (norm_fderiv_le_norm_fderiv_log (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z hpos₀.ne'
+    (by rwa [abs_of_pos hpos₀])).trans
+    (hK x D hx hsol hframe hD z ρ ((le_max_left R L).trans hR) hρ)
 
 /-- **Uniform exponential decay of the covariant derivative of plane vortices away from the
 zeros.** For every degree `m` and rate `0 ≤ c < 1 / 2` there are constants `K ≥ 0` and `R` such that

@@ -28,7 +28,7 @@ wherever `c ≠ 0` and `r ≠ 0`, and the higher derivatives `iteratedDeriv k Re
 * `TauCeti.differentiableAt_comp_log_iff`: differentiability of `v ∘ log` at `x ≠ 0` is
   differentiability of `v` at `log x`.
 * `TauCeti.mul_deriv_comp_log`: under `x = e^y` the operator `x d/dx` is `d/dy`.
-* `TauCeti.norm_fderiv_le_norm_fderiv_log`: where `0 < f z ≤ 1`, `‖∇ f‖ ≤ ‖∇ log f‖`.
+* `TauCeti.norm_fderiv_le_norm_fderiv_log`: where `f z ≠ 0` and `|f z| ≤ 1`, `‖∇ f‖ ≤ ‖∇ log f‖`.
 * `TauCeti.fderiv_log_comp_eq_zero_of_continuousAt`: where `f` is continuous with `f z = 0`,
   `∇ log f (z) = 0`.
 * `TauCeti.fderiv_eq_half_smul_fderiv_log_sq`: where `g` is differentiable and nonzero,
@@ -91,13 +91,13 @@ theorem mul_deriv_comp_log (hx : x ≠ 0) :
 
 end
 
-/-- Where `0 < f z ≤ 1`, the gradient of `f` is at most the gradient of `log f`, since
+/-- Where `f z ≠ 0` and `|f z| ≤ 1`, the gradient of `f` is at most the gradient of `log f`, since
 `∇ f = f ∇ log f`. If `f` is not differentiable at `z`, then `fderiv ℝ f z = 0`. -/
-theorem norm_fderiv_le_norm_fderiv_log (f : E → ℝ) (z : E) (h₀ : 0 < f z) (h₁ : f z ≤ 1) :
+theorem norm_fderiv_le_norm_fderiv_log (f : E → ℝ) (z : E) (h₀ : f z ≠ 0) (h₁ : |f z| ≤ 1) :
     ‖fderiv ℝ f z‖ ≤ ‖fderiv ℝ (fun w ↦ log (f w)) z‖ := by
   by_cases hf : DifferentiableAt ℝ f z
-  · rw [(hf.hasFDerivAt.log h₀.ne').fderiv, norm_smul, norm_inv, Real.norm_of_nonneg h₀.le,
-      le_inv_mul_iff₀ h₀]
+  · rw [(hf.hasFDerivAt.log h₀).fderiv, norm_smul, norm_inv, Real.norm_eq_abs,
+      le_inv_mul_iff₀ (abs_pos.2 h₀)]
     exact mul_le_of_le_one_left (norm_nonneg _) h₁
   · rw [fderiv_zero_of_not_differentiableAt hf, norm_zero]
     exact norm_nonneg _
