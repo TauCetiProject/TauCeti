@@ -108,7 +108,7 @@ omit [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrp
 /-- The sectionwise pushforward comparisons are compatible with the multiplications, through the
 tensor map of the pushforward of underlying presheaves of modules. This is
 `TauCeti.PresheafOfModules.pushforwardSymmetricPowerComparison_mul`, whose tensor map is that of
-the pushforward along `commRingCatHom φ`; the two tensor maps agree on pure tensors. -/
+the pushforward along `commRingCatHom φ`; the two tensor maps agree (`presheafPushforward_μ`). -/
 private theorem presheafPushforwardSymmetricPowerComparison_mul
     (M : SheafOfModules.{u} (ringCatSheaf R)) (i j : ℕ) :
     ((TauCeti.PresheafOfModules.pushforwardSymmetricPowerComparison (commRingCatHom φ) i).app
@@ -122,31 +122,9 @@ private theorem presheafPushforwardSymmetricPowerComparison_mul
     PresheafOfModulesOfCommRing.symmetricPowerMul ((pushforward φ).obj M).val i j ≫
       (TauCeti.PresheafOfModules.pushforwardSymmetricPowerComparison (commRingCatHom φ)
         (i + j)).app M.val := by
-  ext1 U
-  refine ModuleCat.MonoidalCategory.tensor_ext fun x y ↦ ?_
-  have h := congrArg (fun f ↦ (PresheafOfModules.Hom.app f U).hom (x ⊗ₜ y))
-    (TauCeti.PresheafOfModules.pushforwardSymmetricPowerComparison_mul (commRingCatHom φ)
-      M.val i j)
-  refine Eq.trans ?_ h
-  -- Composites evaluate sectionwise by definition; on both sides it remains to apply a tensor
-  -- map of a pushforward to the same pure tensor.
-  change (PresheafOfModulesOfCommRing.symmetricPowerMul M.val i j).app
-      (F.op.obj U) ((Functor.LaxMonoidal.μ (presheafPushforward φ) _ _).app' U
-        (((TauCeti.PresheafOfModules.pushforwardSymmetricPowerComparison (commRingCatHom φ)
-          i).app M.val).app' U x ⊗ₜ
-        ((TauCeti.PresheafOfModules.pushforwardSymmetricPowerComparison (commRingCatHom φ)
-          j).app M.val).app' U y)) =
-    (PresheafOfModulesOfCommRing.symmetricPowerMul M.val i j).app
-      (F.op.obj U) ((Functor.LaxMonoidal.μ
-        (PresheafOfModulesOfCommRing.pushforward (commRingCatHom φ)) _ _).app' U
-        (((TauCeti.PresheafOfModules.pushforwardSymmetricPowerComparison (commRingCatHom φ)
-          i).app M.val).app' U x ⊗ₜ
-        ((TauCeti.PresheafOfModules.pushforwardSymmetricPowerComparison (commRingCatHom φ)
-          j).app M.val).app' U y))
-  -- The two pushforwards are written over different presentations of the coefficient rings, so
-  -- their section formulas only match the goal up to unfolding.
-  erw [presheafPushforward_μ_app_tmul, TauCeti.PresheafOfModules.pushforward_μ_app_tmul]
-  rfl
+  rw [presheafPushforward_μ]
+  exact TauCeti.PresheafOfModules.pushforwardSymmetricPowerComparison_mul (commRingCatHom φ)
+    M.val i j
 
 /-- The sectionwise maps of the pushforward comparisons are compatible with the multiplications. -/
 private theorem pushforwardSymmetricPowerPresheafMap_mul

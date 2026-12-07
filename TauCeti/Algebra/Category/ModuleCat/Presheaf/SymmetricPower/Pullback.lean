@@ -195,11 +195,14 @@ theorem pushforwardSymmetricPowerComparison_mul (M : PresheafOfModulesOfCommRing
       (ModuleCat.symmetricPower.mul _ i j (x ⊗ₜ y)))
   rw [h, PresheafOfModulesOfCommRing.symmetricPowerMul_app]
   refine Eq.trans ?_ (coe_pushforwardSymmetricPowerComparison_app_app_apply α (i + j) M U _).symm
-  -- The products live in symmetric algebras over different coefficient rings, whose modules
-  -- agree with those of the pushforward only after unfolding restriction of scalars.
-  erw [ModuleCat.symmetricPower.coe_mul_tmul, ModuleCat.symmetricPower.coe_mul_tmul, map_mul,
-    coe_pushforwardSymmetricPowerComparison_app_app_apply,
-    coe_pushforwardSymmetricPowerComparison_app_app_apply]
+  -- Both products are computed in symmetric algebras, whose modules agree with those of the
+  -- pushforward only after unfolding restriction of scalars, so the product formulas are
+  -- instantiated explicitly rather than rewritten.
+  refine ((ModuleCat.symmetricPower.coe_mul_tmul _ _ _).trans ?_).trans
+    (congrArg (SymmetricAlgebra.mapₛₗ _) (ModuleCat.symmetricPower.coe_mul_tmul _ x y)).symm
+  rw [map_mul]
+  exact congr_arg₂ (· * ·) (coe_pushforwardSymmetricPowerComparison_app_app_apply α i M U x)
+    (coe_pushforwardSymmetricPowerComparison_app_app_apply α j M U y)
 
 /-- Pushforward along an isomorphism of coefficient presheaves preserves symmetric powers
 sectionwise. -/
