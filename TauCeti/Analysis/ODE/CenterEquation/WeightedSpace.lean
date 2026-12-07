@@ -48,7 +48,7 @@ vary slowly: if `|(σ^{1/2})'| ≤ K σ^{1/2}` and `σ ‖P'‖ ≤ K σ^{1/2}`,
 (`TauCeti.DegenerateEndWeight.norm_weightedLpEmbedding_lineDerivOp_le`).
 Indeed `σ^{1/2} ξ' = (σ^{1/2} ξ)' - (σ^{1/2})' ξ` and `σ P ξ' = σ (P ξ)' - σ P' ξ`, and both
 correction terms are bounded pointwise by `K σ^{1/2} ‖ξ‖`. The derivative therefore extends to a
-continuous operator `∂_s : W_u → L_u` (`TauCeti.DegenerateEndWeight.derivL`), of norm at most
+continuous operator `∂_s : W_u → L_u` (`TauCeti.DegenerateEndWeight.derivCLM`), of norm at most
 `1 + 2 K`.
 
 For a trajectory whose velocity `v = u_s` is smooth and never vanishes, the tail weight
@@ -57,7 +57,8 @@ weight data (`TauCeti.DegenerateEndWeight.ofVelocity`). Under the fold estimates
 `v' = O(s⁻³)` at `+∞`, and `v' = O(v)` at the nondegenerate end `-∞`, they vary slowly on the whole
 line (`TauCeti.exists_forall_abs_deriv_sqrt_tailWeight_le`,
 `TauCeti.exists_forall_tailWeight_mul_norm_deriv_starProjection_le`), so `∂_s : W_u → L_u` is
-bounded (`TauCeti.DegenerateEndWeight.exists_opNorm_derivL_le_ofVelocity`).
+bounded (`TauCeti.DegenerateEndWeight.exists_opNorm_derivCLM_le_ofVelocity`) and is the derivative
+on test functions (`TauCeti.DegenerateEndWeight.derivCLM_toWeightedSobolev_ofVelocity`).
 
 The weight and the operator family are taken smooth, rather than `C¹`, so that the three
 components of the embeddings are test functions, and the embeddings are composites of the
@@ -79,7 +80,7 @@ loops, so `W^{1,q}` measures the derivative in `s` only.
   completions `W_u` and `L_u`, with the test functions
   `TauCeti.DegenerateEndWeight.toWeightedSobolev` and `TauCeti.DegenerateEndWeight.toWeightedLp`
   dense in them.
-* `TauCeti.DegenerateEndWeight.derivL`: the derivative `∂_s : W_u → L_u`.
+* `TauCeti.DegenerateEndWeight.derivCLM`: the derivative `∂_s : W_u → L_u`.
 * `TauCeti.DegenerateEndWeight.ofVelocity`: the tail weight and the longitudinal projections of a
   trajectory.
 
@@ -91,10 +92,11 @@ loops, so `W^{1,q}` measures the derivative in `s` only.
 * `TauCeti.DegenerateEndWeight.weightedSobolevEmbedding_injective`,
   `TauCeti.DegenerateEndWeight.weightedLpEmbedding_injective`: these norms are norms.
 * `TauCeti.DegenerateEndWeight.norm_weightedLpEmbedding_lineDerivOp_le`: the derivative is bounded
-  from `W_u` to `L_u`; `TauCeti.DegenerateEndWeight.derivL_toWeightedSobolev` and
-  `TauCeti.DegenerateEndWeight.opNorm_derivL_le` for its extension.
+  from `W_u` to `L_u`; `TauCeti.DegenerateEndWeight.derivCLM_toWeightedSobolev` and
+  `TauCeti.DegenerateEndWeight.opNorm_derivCLM_le` for its extension.
 * `TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity`,
-  `TauCeti.DegenerateEndWeight.exists_opNorm_derivL_le_ofVelocity`: the same for the tail weight
+  `TauCeti.DegenerateEndWeight.exists_opNorm_derivCLM_le_ofVelocity`,
+  `TauCeti.DegenerateEndWeight.derivCLM_toWeightedSobolev_ofVelocity`: the same for the tail weight
   and the longitudinal projections under the fold estimates.
 
 ## References
@@ -460,24 +462,24 @@ variable [CompleteSpace E]
 
 /-- **The derivative `∂_s : W_u → L_u`**, the continuous extension to `W_u` of the derivative of
 test functions. When the weight and the operator family vary slowly, it is characterized by its
-values on test functions (`TauCeti.DegenerateEndWeight.derivL_toWeightedSobolev`) and bounded
-(`TauCeti.DegenerateEndWeight.opNorm_derivL_le`). -/
-def derivL : w.weightedSobolev q →L[ℝ] w.weightedLp q :=
+values on test functions (`TauCeti.DegenerateEndWeight.derivCLM_toWeightedSobolev`) and bounded
+(`TauCeti.DegenerateEndWeight.opNorm_derivCLM_le`). -/
+def derivCLM : w.weightedSobolev q →L[ℝ] w.weightedLp q :=
   (w.toWeightedLp q ∘ₗ (∂ₛ : 𝓓ℝ →L[ℝ] 𝓓ℝ).toLinearMap).extendOfNorm (w.toWeightedSobolev q)
 
 /-- On a test function, the derivative `∂_s : W_u → L_u` is the derivative. -/
-theorem derivL_toWeightedSobolev {K : ℝ}
+theorem derivCLM_toWeightedSobolev {K : ℝ}
     (hρ : ∀ s, |deriv (fun s ↦ √(w.weight s)) s| ≤ K * √(w.weight s))
     (hP : ∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K * √(w.weight s)) (ξ : 𝓓ℝ) :
-    w.derivL q (w.toWeightedSobolev q ξ) = w.toWeightedLp q (∂ₛ ξ) :=
+    w.derivCLM q (w.toWeightedSobolev q ξ) = w.toWeightedLp q (∂ₛ ξ) :=
   LinearMap.extendOfNorm_eq (w.denseRange_toWeightedSobolev q)
     ⟨1 + 2 * K, w.norm_weightedLpEmbedding_lineDerivOp_le q hρ hP⟩ ξ
 
 /-- The derivative `∂_s : W_u → L_u` has operator norm at most `1 + 2 K`. -/
-theorem opNorm_derivL_le {K : ℝ}
+theorem opNorm_derivCLM_le {K : ℝ}
     (hρ : ∀ s, |deriv (fun s ↦ √(w.weight s)) s| ≤ K * √(w.weight s))
     (hP : ∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K * √(w.weight s)) :
-    ‖w.derivL q‖ ≤ 1 + 2 * K :=
+    ‖w.derivCLM q‖ ≤ 1 + 2 * K :=
   LinearMap.opNorm_extendOfNorm_le (w.denseRange_toWeightedSobolev q)
     (by linarith [w.nonneg_of_abs_deriv_sqrt_weight_le hρ])
     (w.norm_weightedLpEmbedding_lineDerivOp_le q hρ hP)
@@ -546,20 +548,29 @@ theorem exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity (hv : ContDiff
   obtain ⟨K, hρ, hP⟩ := exists_bound_ofVelocity (a := a) hv hne hc hfold hfold' hbot
   exact ⟨1 + 2 * K, (ofVelocity v c a hv hne hc).norm_weightedLpEmbedding_lineDerivOp_le q hρ hP⟩
 
-/-- **The derivative `∂_s : W_u → L_u` along a degenerate tail.** Under the hypotheses of
-`TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity`, the
-continuous extension `TauCeti.DegenerateEndWeight.derivL` of the derivative of test functions is
-bounded and is the derivative on test functions. -/
-theorem exists_opNorm_derivL_le_ofVelocity [CompleteSpace E] (hv : ContDiff ℝ ∞ v)
+/-- **The derivative `∂_s : W_u → L_u` is bounded along a degenerate tail.** Under the hypotheses
+of `TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity`, the
+continuous extension `TauCeti.DegenerateEndWeight.derivCLM` of the derivative of test functions is
+bounded. -/
+theorem exists_opNorm_derivCLM_le_ofVelocity [CompleteSpace E] (hv : ContDiff ℝ ∞ v)
     (hne : ∀ s, v s ≠ 0) (hc : 0 < c) (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
     (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) (hbot : deriv v =O[atBot] v) :
-    ∃ C, ‖(ofVelocity v c a hv hne hc).derivL q‖ ≤ C ∧
-      ∀ ξ, (ofVelocity v c a hv hne hc).derivL q
-          ((ofVelocity v c a hv hne hc).toWeightedSobolev q ξ) =
-        (ofVelocity v c a hv hne hc).toWeightedLp q (∂_{(1 : ℝ)} ξ) := by
+    ∃ C, ‖(ofVelocity v c a hv hne hc).derivCLM q‖ ≤ C := by
   obtain ⟨K, hρ, hP⟩ := exists_bound_ofVelocity (a := a) hv hne hc hfold hfold' hbot
-  exact ⟨1 + 2 * K, (ofVelocity v c a hv hne hc).opNorm_derivL_le q hρ hP,
-    (ofVelocity v c a hv hne hc).derivL_toWeightedSobolev q hρ hP⟩
+  exact ⟨1 + 2 * K, (ofVelocity v c a hv hne hc).opNorm_derivCLM_le q hρ hP⟩
+
+/-- **The derivative `∂_s : W_u → L_u` on test functions along a degenerate tail.** Under the
+hypotheses of
+`TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity`, the
+continuous extension `TauCeti.DegenerateEndWeight.derivCLM` is the derivative on test functions. -/
+theorem derivCLM_toWeightedSobolev_ofVelocity [CompleteSpace E] (hv : ContDiff ℝ ∞ v)
+    (hne : ∀ s, v s ≠ 0) (hc : 0 < c) (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) (hbot : deriv v =O[atBot] v)
+    (ξ : 𝓓((⊤ : Opens ℝ), E)) :
+    (ofVelocity v c a hv hne hc).derivCLM q ((ofVelocity v c a hv hne hc).toWeightedSobolev q ξ) =
+      (ofVelocity v c a hv hne hc).toWeightedLp q (∂_{(1 : ℝ)} ξ) := by
+  obtain ⟨K, hρ, hP⟩ := exists_bound_ofVelocity (a := a) hv hne hc hfold hfold' hbot
+  exact (ofVelocity v c a hv hne hc).derivCLM_toWeightedSobolev q hρ hP ξ
 
 end DegenerateEndWeight
 
