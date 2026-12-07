@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Data.Fintype.Prod
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Algebra.Ring.Involution
 
@@ -34,6 +35,12 @@ the involution is the identity every element is self-adjoint, and otherwise, for
 `star`, an element `x` is determined by the self-adjoint elements `x + star x` and
 `z * x + star (z * x)`.
 
+For self-adjoint `A` and `ω`, elements `M` and `B` with `M * B = A` satisfy the energy identity
+`A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B` of a
+relaxed splitting. For square matrices, `star` is the conjugate transpose, and this identity gives
+the energy identities of the Householder–John theorem and of the successive over-relaxation
+iteration.
+
 Preservation of self-adjoint squares by an additive homomorphism also implies preservation
 of anticommutators on the self-adjoint part when the codomain has cancellative addition.
 Finally, in a star module over a star division ring `L` with nontrivial involution, any element `w`
@@ -51,6 +58,9 @@ satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scalin
   `star u * q = 0`.
 * `IsSelfAdjoint.two_mul_sub_one`: `2 p - 1` is self-adjoint for a self-adjoint `p`.
 * `IsSelfAdjoint.of_mul_eq_one`: a right inverse of a self-adjoint element is self-adjoint.
+* `IsSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul`: the identity
+  `A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B` for
+  self-adjoint `A` and `ω` and `M * B = A`.
 * `IsSelfAdjoint.mul_sub_mul_of_mem_skewAdjoint`: the commutator `ξ H - H ξ` of a skew-adjoint
   `ξ` with a self-adjoint `H` is self-adjoint.
 * `IsSelfAdjoint.eq_zero_of_mem_skewAdjoint`: if `2` is invertible in the scalars, an element
@@ -128,6 +138,28 @@ theorem IsSelfAdjoint.of_mul_eq_one {A : Type*} [Monoid A] [StarMul A] {R Rinv :
   have hstar : star Rinv * R = 1 := by
     simpa only [star_mul, hR.star_eq, star_one] using congrArg star hRRinv
   exact left_inv_eq_right_inv hstar hRRinv
+
+/-- The energy identity of a relaxed splitting: if `A` and `ω` are self-adjoint and `M * B = A`,
+then `A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B`. -/
+theorem IsSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul {S T : Type*} [CommRing S]
+    [StarRing S] [Ring T] [StarRing T] [Module S T] [StarModule S T] [IsScalarTower S T T]
+    [SMulCommClass S T T] {A M B : T} (hA : IsSelfAdjoint A) (hMB : M * B = A) {ω : S}
+    (hω : IsSelfAdjoint ω) :
+    A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B := by
+  -- `star B * A = star B * M * B` and `A * B = star B * star M * B`, from `M * B = A` and
+  -- `star A = A`.
+  have hBA : ω • (star B * A) = ω • (star B * M * B) := by rw [mul_assoc, hMB]
+  have hAB : ω • (A * B) = ω • (star B * star M * B) := by
+    conv_lhs => rw [← hA.star_eq, ← hMB, star_mul]
+  calc A - star (1 - ω • B) * A * (1 - ω • B)
+      = ω • (A * B) + ω • (star B * A) - (ω * ω) • (star B * A * B) := by
+        simp only [star_sub, star_one, star_smul, hω.star_eq, sub_mul, mul_sub, one_mul, mul_one,
+          smul_mul_assoc, mul_smul_comm, mul_assoc]
+        module
+    _ = star B * (ω • (M + star M) - (ω * ω) • A) * B := by
+        rw [hAB, hBA]
+        simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, add_mul, mul_add, mul_assoc]
+        module
 
 /-- The commutator `ξ H - H ξ` of a skew-adjoint `ξ` with a self-adjoint `H` is self-adjoint. -/
 theorem IsSelfAdjoint.mul_sub_mul_of_mem_skewAdjoint {R : Type*} [NonUnitalRing R] [StarRing R]

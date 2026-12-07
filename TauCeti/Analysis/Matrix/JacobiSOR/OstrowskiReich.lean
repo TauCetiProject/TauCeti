@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.Normed.Field.Basic
 public import TauCeti.Analysis.Matrix.JacobiSOR
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.Matrix.DiscreteLyapunov
-import TauCeti.Analysis.Matrix.IterativeMethods.HouseholderJohn
 
 /-!
 # The theorem of Ostrowski and Reich
@@ -24,7 +24,7 @@ Write `A = D + L + U` with `D` the diagonal, `L` the strictly lower and `U` the 
 triangular part, `N = D + ω • L` and `B = N⁻¹ * A`, so that the SOR matrix is `G = 1 - ω • B`
 (`Matrix.sorMatrix_eq_one_sub_smul_nonsing_inv_mul`). For Hermitian `A` and self-adjoint `ω`,
 the energy identity of a relaxed splitting
-(`Matrix.sub_conjTranspose_one_sub_smul_mul_mul_one_sub_smul`) and `U = Lᴴ` give the identity
+(`IsSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul`) and `U = Lᴴ` give the identity
 
   `A - Gᴴ * A * G = (ω * (2 - ω)) • (Bᴴ * D * B)`.
 
@@ -93,7 +93,10 @@ theorem sub_conjTranspose_sorMatrix_mul_mul_sorMatrix {A : Matrix ι ι R} (hA :
   have hA' : A = diagonal A.diag + (strictLowerPart A + strictUpperPart A) := by
     rw [← add_assoc, diagonal_diag_add_strictLowerPart_add_strictUpperPart]
   -- The energy identity of the relaxed splitting gives `Bᴴ * (ω • (N + Nᴴ) - (ω * ω) • A) * B`.
-  rw [sub_conjTranspose_one_sub_smul_mul_mul_one_sub_smul hA hNB hω, hND,
+  have hE := hA.isSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul hNB hω
+  -- `star X` is `Xᴴ` for a matrix `X`, by `Matrix.star_eq_conjTranspose`.
+  simp only [star_eq_conjTranspose] at hE
+  rw [hE, hND,
     congrArg (fun X : Matrix ι ι R ↦ (ω * ω) • X) hA', ← Matrix.smul_mul, ← Matrix.mul_smul]
   congr 2
   module

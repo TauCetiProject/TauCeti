@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
@@ -41,6 +44,13 @@ Scaling a square matrix by a semifield scalar scales its nonsingular inverse by 
 
 When `det A` is a unit, multiplying a vector by `A` and by `A⁻¹`, in either order, returns it
 (`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`).
+
+For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`
+(`Matrix.inv_mul_eq_one_sub_inv_mul`). If `A` is also Hermitian, then with `G = M⁻¹ * N` and
+`Q = M⁻¹ * A` the splitting satisfies the energy identity `A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q`
+(`Matrix.sub_conjTranspose_inv_mul_mul_mul_inv_mul`), the case `ω = 1` of
+`IsSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul`. This identity proves the
+Householder–John theorem.
 
 `LinearMap.toMatrix_ringInverse` identifies the matrix of an endomorphism's ring inverse.
 
@@ -206,6 +216,23 @@ theorem nonsing_inv_mulVec_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n �
 theorem inv_mul_eq_one_sub_inv_mul {A M N : Matrix n n R} (hAMN : A = M - N) (hM : IsUnit M) :
     M⁻¹ * A = 1 - M⁻¹ * N := by
   rw [hAMN, Matrix.mul_sub, nonsing_inv_mul _ ((isUnit_iff_isUnit_det M).1 hM)]
+
+/-- The energy identity of a splitting `A = M - N` of a Hermitian matrix with `M` invertible:
+with `G = M⁻¹ * N` and `Q = M⁻¹ * A`,
+`A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q`. -/
+theorem sub_conjTranspose_inv_mul_mul_mul_inv_mul [StarRing R] {A M N : Matrix n n R}
+    (hAMN : A = M - N) (hM : IsUnit M) (hA : A.IsHermitian) :
+    A - (M⁻¹ * N)ᴴ * A * (M⁻¹ * N) = (M⁻¹ * A)ᴴ * (Mᴴ + N) * (M⁻¹ * A) := by
+  have hMQ : M * (M⁻¹ * A) = A :=
+    mul_nonsing_inv_cancel_left _ _ ((isUnit_iff_isUnit_det M).1 hM)
+  have hG : M⁻¹ * N = 1 - M⁻¹ * A := by rw [inv_mul_eq_one_sub_inv_mul hAMN hM, sub_sub_cancel]
+  have hMN : Mᴴ + N = M + Mᴴ - A := by
+    rw [hAMN]
+    abel
+  rw [hG, hMN]
+  -- `star X` is `Xᴴ` for a matrix `X`, by `Matrix.star_eq_conjTranspose`.
+  simpa only [one_smul, one_mul, star_eq_conjTranspose] using
+    hA.isSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul hMQ (IsSelfAdjoint.one R)
 
 end Matrix
 

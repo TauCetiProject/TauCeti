@@ -21,18 +21,13 @@ definite. For a complex matrix `G`, the powers tend to zero if and only if
 `spectralRadius ℂ G < 1`; for a real matrix, the spectral radius is that of its complexification,
 not `spectralRadius ℝ G`.
 
-For a Hermitian matrix `A`, a matrix `M` and a matrix `B` with `M * B = A`, and a self-adjoint
-scalar `ω`, the relaxed iteration matrix `1 - ω • B` satisfies
-
-  `A - (1 - ω • B)ᴴ * A * (1 - ω • B) = Bᴴ * (ω • (M + Mᴴ) - (ω * ω) • A) * B`.
-
-This identity also gives the energy identity of the successive over-relaxation iteration. With
-`ω = 1` and `Q = M⁻¹ * A`, so that `G = 1 - Q`, the splitting satisfies the identity
+With `Q = M⁻¹ * A`, so that `G = 1 - Q`, the splitting satisfies the energy identity
 
   `A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q`
 
-for Hermitian `A`, and `A` is Hermitian since `Mᴴ + N` is. If `A` is positive definite, then `Q`
-is invertible, so `A - Gᴴ * A * G` is positive definite, and the powers of `G` tend to zero by
+for Hermitian `A` (`Matrix.sub_conjTranspose_inv_mul_mul_mul_inv_mul`), and `A` is Hermitian
+since `Mᴴ + N` is. If `A` is positive definite, then `Q` is invertible, so `A - Gᴴ * A * G` is
+positive definite, and the powers of `G` tend to zero by
 `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`. Conversely, if the powers
 of `G` tend to zero, then `Q = 1 - G` is invertible, `A - Gᴴ * A * G` is again positive definite,
 and `A` is positive definite by
@@ -43,10 +38,6 @@ The Jacobi criterion for positive definite matrices, a consequence of this theor
 
 ## Main results
 
-* `Matrix.sub_conjTranspose_one_sub_smul_mul_mul_one_sub_smul`: the identity
-  `A - (1 - ω • B)ᴴ * A * (1 - ω • B) = Bᴴ * (ω • (M + Mᴴ) - (ω * ω) • A) * B`.
-* `Matrix.sub_conjTranspose_inv_mul_mul_mul_inv_mul`: the identity
-  `A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q`.
 * `Matrix.isTopologicallyNilpotent_inv_mul_iff_posDef`: the Householder–John theorem with its
   converse, for the powers of `M⁻¹ * N`.
 * `Matrix.spectralRadius_inv_mul_lt_one_iff_posDef`: the same for complex matrices, through the
@@ -65,50 +56,6 @@ open scoped ComplexOrder
 namespace Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-section StarRing
-
-variable {R : Type*} [CommRing R] [StarRing R]
-
-/-- The energy identity of a relaxed splitting: if `A` is Hermitian, `M * B = A` and `ω` is
-self-adjoint, then
-`A - (1 - ω • B)ᴴ * A * (1 - ω • B) = Bᴴ * (ω • (M + Mᴴ) - (ω * ω) • A) * B`. -/
-theorem sub_conjTranspose_one_sub_smul_mul_mul_one_sub_smul {A M B : Matrix ι ι R}
-    (hA : A.IsHermitian) (hMB : M * B = A) {ω : R} (hω : IsSelfAdjoint ω) :
-    A - (1 - ω • B)ᴴ * A * (1 - ω • B) = Bᴴ * (ω • (M + Mᴴ) - (ω * ω) • A) * B := by
-  -- `Bᴴ * A = Bᴴ * M * B` and `A * B = Bᴴ * Mᴴ * B`, from `M * B = A` and `Aᴴ = A`.
-  have hBA : ω • (Bᴴ * A) = ω • (Bᴴ * M * B) := by rw [Matrix.mul_assoc, hMB]
-  have hAB : ω • (A * B) = ω • (Bᴴ * Mᴴ * B) := by
-    conv_lhs => rw [← hA.eq, ← hMB, conjTranspose_mul]
-  calc A - (1 - ω • B)ᴴ * A * (1 - ω • B)
-      = ω • (A * B) + ω • (Bᴴ * A) - (ω * ω) • (Bᴴ * A * B) := by
-        simp only [conjTranspose_sub, conjTranspose_one, conjTranspose_smul, hω.star_eq,
-          Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul,
-          Matrix.mul_smul, Matrix.mul_assoc]
-        module
-    _ = Bᴴ * (ω • (M + Mᴴ) - (ω * ω) • A) * B := by
-        rw [hAB, hBA]
-        simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul,
-          Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
-        module
-
-/-- The energy identity of a splitting `A = M - N` of a Hermitian matrix with `M` invertible:
-with `G = M⁻¹ * N` and `Q = M⁻¹ * A`,
-`A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q`. -/
-theorem sub_conjTranspose_inv_mul_mul_mul_inv_mul {A M N : Matrix ι ι R} (hAMN : A = M - N)
-    (hM : IsUnit M) (hA : A.IsHermitian) :
-    A - (M⁻¹ * N)ᴴ * A * (M⁻¹ * N) = (M⁻¹ * A)ᴴ * (Mᴴ + N) * (M⁻¹ * A) := by
-  have hMQ : M * (M⁻¹ * A) = A :=
-    mul_nonsing_inv_cancel_left _ _ ((isUnit_iff_isUnit_det M).1 hM)
-  have hG : M⁻¹ * N = 1 - M⁻¹ * A := by rw [inv_mul_eq_one_sub_inv_mul hAMN hM, sub_sub_cancel]
-  have hMN : Mᴴ + N = M + Mᴴ - A := by
-    rw [hAMN]
-    abel
-  rw [hG, hMN]
-  simpa only [one_smul, one_mul] using
-    sub_conjTranspose_one_sub_smul_mul_mul_one_sub_smul hA hMQ (IsSelfAdjoint.one R)
-
-end StarRing
 
 section RCLike
 
