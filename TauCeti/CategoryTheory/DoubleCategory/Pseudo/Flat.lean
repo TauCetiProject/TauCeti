@@ -177,9 +177,9 @@ theorem nonempty_globularIso_iff_le_and_le [IsFlat D] {a b : D} {m n : LooseHom 
     Nonempty (GlobularIso m n) ↔ m ≤ n ∧ n ≤ m :=
   ⟨fun ⟨e⟩ => ⟨⟨e.hom⟩, ⟨e.inv⟩⟩, fun ⟨⟨α⟩, ⟨β⟩⟩ => ⟨CellIso.ofFlat α β⟩⟩
 
-/-- A globular cell in a flat pseudo double category is an isomorphism in `LooseHom a b` iff a
-reverse globular cell exists. -/
-theorem isIso_iff_nonempty_inv [IsFlat D] {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
+/-- A globular cell `α : m ⟶ n` in a flat pseudo double category is an isomorphism in
+`LooseHom a b` iff `n ≤ m` (i.e., a reverse globular cell exists). -/
+theorem isIso_iff_le [IsFlat D] {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
     IsIso α ↔ n ≤ m :=
   ⟨fun _ => ⟨inv α⟩, fun ⟨β⟩ => ⟨⟨β, Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩⟩
 

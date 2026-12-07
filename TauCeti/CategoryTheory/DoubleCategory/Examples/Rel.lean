@@ -34,8 +34,8 @@ Main constructions and results:
   formulas, and characterizations of inclusions (`Function.Injective`) and covers
   (`Function.Surjective`).
 * Restriction (`Function.bicompl S f g`) and extension (`Relation.Map R f g`) in `RelDbl`:
-  their equipment formulas (`graphRel_comp_looseComp_converseGraphRel`,
-  `converseGraphRel_comp_looseComp_graphRel`), universal properties (`restrictRelEquiv`,
+  their equipment formulas (`graphRel_looseComp_looseComp_converseGraphRel`,
+  `converseGraphRel_looseComp_looseComp_graphRel`), universal properties (`restrictRelEquiv`,
   `extendRelEquiv`), and the adjunction `extendRelFunctor f g ⊣ restrictRelFunctor f g`.
 * Characterization of cells between unit or graph relations (`nonempty_cell_looseId_iff`,
   `nonempty_globular_graphRel_iff`) and transposition of cells by `Function.swap`
@@ -57,6 +57,7 @@ universe u
 namespace TauCeti
 
 open _root_.CategoryTheory PseudoDoubleCategoryStruct
+open TauCeti.CategoryTheory.Bicategory (Truncation)
 open scoped PseudoDoubleCategoryStruct
 
 /-- Wrapper around `Type u` carrying the pseudo double category structure of functions and binary
@@ -147,19 +148,8 @@ theorem equivType_functor : equivType.{u}.functor = objFunctor.{u} := (rfl)
 theorem equivType_inverse : equivType.{u}.inverse = ofFunctor.{u} := (rfl)
 
 /-- Isomorphisms in `RelDbl.{u}` correspond to equivalences between the underlying types. -/
-def isoEquiv {X Y : RelDbl.{u}} : (X ≅ Y) ≃ (X.obj ≃ Y.obj) where
-  toFun e :=
-    { toFun := e.hom
-      invFun := e.inv
-      left_inv := congr_fun e.hom_inv_id
-      right_inv := congr_fun e.inv_hom_id }
-  invFun e :=
-    { hom := fun x => e x
-      inv := fun y => e.symm y
-      hom_inv_id := funext e.left_inv
-      inv_hom_id := funext e.right_inv }
-  left_inv e := by ext; rfl
-  right_inv e := by ext; rfl
+def isoEquiv {X Y : RelDbl.{u}} : (X ≅ Y) ≃ (X.obj ≃ Y.obj) :=
+  equivType.fullyFaithfulFunctor.isoEquiv.trans equivEquivIso.symm
 
 @[simp]
 theorem isoEquiv_apply {X Y : RelDbl.{u}} (e : X ≅ Y) (x : X.obj) :
@@ -275,12 +265,12 @@ theorem nonempty_globularIso_iff_eq {X Y : RelDbl.{u}} {R S : Loose X Y} :
 
 /-- Left unit law for loose composition in `RelDbl` on the nose. -/
 @[simp]
-theorem looseId_comp {X Y : RelDbl.{u}} (R : Loose X Y) : looseId X ⊙ R = R :=
+theorem looseId_looseComp {X Y : RelDbl.{u}} (R : Loose X Y) : looseId X ⊙ R = R :=
   Relation.eq_comp
 
 /-- Right unit law for loose composition in `RelDbl` on the nose. -/
 @[simp]
-theorem comp_looseId {X Y : RelDbl.{u}} (R : Loose X Y) : R ⊙ looseId Y = R :=
+theorem looseComp_looseId {X Y : RelDbl.{u}} (R : Loose X Y) : R ⊙ looseId Y = R :=
   Relation.comp_eq
 
 /-- Strict associativity of loose composition in `RelDbl`. -/
@@ -290,8 +280,8 @@ theorem looseComp_assoc {X Y Z W : RelDbl.{u}} (R : Loose X Y) (S : Loose Y Z) (
   Relation.comp_assoc
 
 instance : Bicategory.Strict (LooseBicat RelDbl.{u}) where
-  id_comp := looseId_comp
-  comp_id := comp_looseId
+  id_comp := looseId_looseComp
+  comp_id := looseComp_looseId
   assoc := looseComp_assoc
   leftUnitor_eqToIso _ := Iso.ext (Subsingleton.elim _ _)
   rightUnitor_eqToIso _ := Iso.ext (Subsingleton.elim _ _)
@@ -299,12 +289,25 @@ instance : Bicategory.Strict (LooseBicat RelDbl.{u}) where
 
 /-- Nontriviality witness for `LooseHom` in `RelDbl`: the empty relation and the universal
 relation on `PUnit` are distinct. -/
-theorem looseHom_nontrivial : Nontrivial (LooseHom (of PUnit.{u + 1}) (of PUnit.{u + 1})) :=
-  ⟨⟨fun _ _ => False, fun _ _ => True, fun h => by
-    have := congrFun (congrFun h PUnit.unit) PUnit.unit
-    exact false_ne_true (eq_true trivial ▸ this)⟩⟩
+theorem nontrivial_looseHom_punit : Nontrivial (LooseHom (of PUnit.{u + 1}) (of PUnit.{u + 1})) :=
+  ⟨⟨fun _ _ => False, fun _ _ => True, fun h => by simpa using congrFun₂ h ⟨⟩ ⟨⟩⟩⟩
 
 /-! ### Comparison with `RelCat` -/
+
+section
+
+open TauCeti.CategoryTheory.Bicategory.Truncation
+
+private theorem homMk_looseId {X : RelDbl.{u}} :
+    homMk (B := LooseBicat RelDbl.{u}) (a := ⟨X⟩) (b := ⟨X⟩) (looseId X) =
+      𝟙 (⟨⟨X⟩⟩ : Truncation (LooseBicat RelDbl.{u})) :=
+  homMk_id (⟨X⟩ : LooseBicat RelDbl.{u})
+
+private theorem homMk_looseComp {X Y Z : RelDbl.{u}} (R : Loose X Y) (S : Loose Y Z) :
+    homMk (B := LooseBicat RelDbl.{u}) (a := ⟨X⟩) (b := ⟨Z⟩) (R ⊙ S) =
+      homMk (B := LooseBicat RelDbl.{u}) (a := ⟨X⟩) (b := ⟨Y⟩) R ≫
+        homMk (B := LooseBicat RelDbl.{u}) (a := ⟨Y⟩) (b := ⟨Z⟩) S :=
+  homMk_comp (B := LooseBicat RelDbl.{u}) (a := ⟨X⟩) (b := ⟨Y⟩) (c := ⟨Z⟩) R S
 
 /-- The canonical functor from the 1-truncation of `LooseBicat RelDbl.{u}` to
 `CategoryTheory.RelCat.{u}`. -/
@@ -312,77 +315,54 @@ theorem looseHom_nontrivial : Nontrivial (LooseHom (of PUnit.{u + 1}) (of PUnit.
 -- typecheck.
 @[expose]
 def truncationToRelCat :
-    TauCeti.CategoryTheory.Bicategory.Truncation (LooseBicat RelDbl.{u}) ⥤ RelCat.{u} where
+    Truncation (LooseBicat RelDbl.{u}) ⥤ RelCat.{u} where
   obj X := X.as.obj.obj
-  map {X Y} := TauCeti.CategoryTheory.Bicategory.Truncation.homLift
+  map {X Y} := homLift
     (fun R => RelCat.Hom.ofRel {p | R p.1 p.2})
     (fun _ _ e => by rw [eq_of_iso e])
   map_id X := by
-    rw [← TauCeti.CategoryTheory.Bicategory.Truncation.homMk_id,
-      TauCeti.CategoryTheory.Bicategory.Truncation.homLift_homMk]
+    rw [← homMk_id, homLift_homMk]
     ext ⟨a, b⟩
     exact (RelCat.Hom.rel_id_apply₂ a b).symm
   map_comp {X Y Z} φ ψ := by
-    induction φ using TauCeti.CategoryTheory.Bicategory.Truncation.hom_induction with
+    induction φ using hom_induction with
     | h R =>
-      induction ψ using TauCeti.CategoryTheory.Bicategory.Truncation.hom_induction with
+      induction ψ using hom_induction with
       | h S =>
-        rw [← TauCeti.CategoryTheory.Bicategory.Truncation.homMk_comp,
-          TauCeti.CategoryTheory.Bicategory.Truncation.homLift_homMk,
-          TauCeti.CategoryTheory.Bicategory.Truncation.homLift_homMk,
-          TauCeti.CategoryTheory.Bicategory.Truncation.homLift_homMk]
+        simp only [← homMk_comp, homLift_homMk]
         ext ⟨a, c⟩
         exact (RelCat.Hom.rel_comp_apply₂
           (RelCat.Hom.ofRel {p | R p.1 p.2}) (RelCat.Hom.ofRel {p | S p.1 p.2}) a c).symm
 
 @[simp]
-theorem truncationToRelCat_obj
-    (X : TauCeti.CategoryTheory.Bicategory.Truncation (LooseBicat RelDbl.{u})) :
+theorem truncationToRelCat_obj (X : Truncation (LooseBicat RelDbl.{u})) :
     truncationToRelCat.obj X = X.as.obj.obj := (rfl)
 
 @[simp]
 theorem truncationToRelCat_map_homMk {X Y : LooseBicat RelDbl.{u}} (R : X ⟶ Y) :
-    truncationToRelCat.map (TauCeti.CategoryTheory.Bicategory.Truncation.homMk R) =
-      RelCat.Hom.ofRel {p | R p.1 p.2} :=
-  TauCeti.CategoryTheory.Bicategory.Truncation.homLift_homMk _ _ R
+    truncationToRelCat.map (homMk R) = RelCat.Hom.ofRel {p | R p.1 p.2} :=
+  homLift_homMk _ _ R
 
 /-- The canonical functor from `CategoryTheory.RelCat.{u}` to the 1-truncation of
 `LooseBicat RelDbl.{u}`. -/
 -- Exposed so functor composition equalities with `truncationToRelCat` typecheck.
 @[expose]
 def relCatToTruncation :
-    RelCat.{u} ⥤ TauCeti.CategoryTheory.Bicategory.Truncation (LooseBicat RelDbl.{u}) where
+    RelCat.{u} ⥤ Truncation (LooseBicat RelDbl.{u}) where
   obj X := ⟨⟨of X⟩⟩
-  map {X Y} r := TauCeti.CategoryTheory.Bicategory.Truncation.homMk (fun x y => (x, y) ∈ r.rel)
+  map {X Y} r := homMk (fun x y => (x, y) ∈ r.rel)
   map_id X := by
-    have h : (fun x y => (x, y) ∈ (𝟙 X : X ⟶ X).rel) =
-        (𝟙 (⟨of X⟩ : LooseBicat RelDbl.{u}) : Loose (of X) (of X)) :=
-      loose_ext (X := of X) (Y := of X) fun x y => by
-        rw [LooseBicat.id_def]
-        exact RelCat.Hom.rel_id_apply₂ x y
-    exact (congrArg (TauCeti.CategoryTheory.Bicategory.Truncation.homMk
-      (B := LooseBicat RelDbl.{u}) (a := ⟨of X⟩) (b := ⟨of X⟩)) h).trans
-      (TauCeti.CategoryTheory.Bicategory.Truncation.homMk_id (⟨of X⟩ : LooseBicat RelDbl.{u}))
+    have h : (fun x y => (x, y) ∈ (𝟙 X : X ⟶ X).rel) = looseId (of X) := by
+      ext x y
+      exact RelCat.Hom.rel_id_apply₂ x y
+    rw [h, homMk_looseId]
   map_comp {X Y Z} r s := by
-    have h1 : (fun x z => (x, z) ∈ (r ≫ s).rel) =
-        looseComp (a := of X) (b := of Y) (c := of Z)
-          (fun x y => (x, y) ∈ r.rel) (fun y z => (y, z) ∈ s.rel) := by
-      apply loose_ext (X := of X) (Y := of Z)
-      intro x z
-      exact (RelCat.Hom.rel_comp_apply₂ r s x z).trans
-        (looseComp_apply (X := of X) (Y := of Y) (Z := of Z)
-          (fun x y => (x, y) ∈ r.rel) (fun y z => (y, z) ∈ s.rel) x z).symm
-    have h : @Eq ((⟨of X⟩ : LooseBicat RelDbl.{u}) ⟶ ⟨of Z⟩)
-        (fun x z => (x, z) ∈ (r ≫ s).rel)
-        ((fun x y => (x, y) ∈ r.rel : (⟨of X⟩ : LooseBicat RelDbl.{u}) ⟶ ⟨of Y⟩) ≫
-          (fun y z => (y, z) ∈ s.rel)) :=
-      h1.trans (LooseBicat.comp_def (a := ⟨of X⟩) (b := ⟨of Y⟩) (c := ⟨of Z⟩)
-        (fun x y => (x, y) ∈ r.rel) (fun y z => (y, z) ∈ s.rel)).symm
-    exact (congrArg (TauCeti.CategoryTheory.Bicategory.Truncation.homMk
-      (B := LooseBicat RelDbl.{u}) (a := ⟨of X⟩) (b := ⟨of Z⟩)) h).trans
-      (TauCeti.CategoryTheory.Bicategory.Truncation.homMk_comp
-        (B := LooseBicat RelDbl.{u}) (a := ⟨of X⟩) (b := ⟨of Y⟩) (c := ⟨of Z⟩)
-        (fun x y => (x, y) ∈ r.rel) (fun y z => (y, z) ∈ s.rel))
+    let R : Loose (of X) (of Y) := fun x y => (x, y) ∈ r.rel
+    let S : Loose (of Y) (of Z) := fun y z => (y, z) ∈ s.rel
+    have h : (fun x z => (x, z) ∈ (r ≫ s).rel) = R ⊙ S := by
+      ext x z
+      exact RelCat.Hom.rel_comp_apply₂ r s x z
+    rw [h, homMk_looseComp]
 
 @[simp]
 theorem relCatToTruncation_obj (X : RelCat.{u}) :
@@ -390,15 +370,14 @@ theorem relCatToTruncation_obj (X : RelCat.{u}) :
 
 @[simp]
 theorem relCatToTruncation_map {X Y : RelCat.{u}} (r : X ⟶ Y) :
-    relCatToTruncation.map r =
-      TauCeti.CategoryTheory.Bicategory.Truncation.homMk (fun x y => (x, y) ∈ r.rel) :=
+    relCatToTruncation.map r = homMk (fun x y => (x, y) ∈ r.rel) :=
   (rfl)
 
 /-- `truncationToRelCat` followed by `relCatToTruncation` is the identity functor. -/
 theorem truncationToRelCat_comp_relCatToTruncation :
     truncationToRelCat.{u} ⋙ relCatToTruncation.{u} = 𝟭 _ := by
   refine CategoryTheory.Functor.hext (fun _ => rfl) (fun _ _ φ => ?_)
-  induction φ using TauCeti.CategoryTheory.Bicategory.Truncation.hom_induction with
+  induction φ using hom_induction with
   | h R =>
     exact heq_of_eq ((congrArg relCatToTruncation.map (truncationToRelCat_map_homMk R)).trans
       (relCatToTruncation_map (RelCat.Hom.ofRel {p | R p.1 p.2})))
@@ -414,7 +393,7 @@ theorem relCatToTruncation_comp_truncationToRelCat :
 /-- Strict isomorphism of categories between the 1-truncation of `LooseBicat RelDbl.{u}` and
 `CategoryTheory.RelCat.{u}`. -/
 def truncationIsoRelCat :
-    IsoCat (TauCeti.CategoryTheory.Bicategory.Truncation (LooseBicat RelDbl.{u})) RelCat.{u} where
+    IsoCat (Truncation (LooseBicat RelDbl.{u})) RelCat.{u} where
   functor := truncationToRelCat
   inverse := relCatToTruncation
   unit_eq := truncationToRelCat_comp_relCatToTruncation.symm
@@ -430,7 +409,7 @@ theorem truncationIsoRelCat_inverse :
 
 /-- The 1-truncation of `LooseBicat RelDbl.{u}` is equivalent to `CategoryTheory.RelCat.{u}`. -/
 def truncationEquivRelCat :
-    TauCeti.CategoryTheory.Bicategory.Truncation (LooseBicat RelDbl.{u}) ≌ RelCat.{u} :=
+    Truncation (LooseBicat RelDbl.{u}) ≌ RelCat.{u} :=
   truncationIsoRelCat.toEquivalence
 
 @[simp]
@@ -479,22 +458,26 @@ def converseGraphRelCounit {X Y : RelDbl.{u}} (f : X ⟶ Y) :
     Cell (converseGraphRel f) (looseId Y) (𝟙 Y) f :=
   cellMk fun _ _ h => h.symm
 
+/-- The graph of the identity tight arrow is the unit relation (`(𝟙 X)_! = U_X`). -/
 @[simp]
 theorem graphRel_id (X : RelDbl.{u}) : graphRel (𝟙 X) = looseId X := by
   ext x y
   simp
 
+/-- The graph of a composite is the loose composite of the graphs (`(f ≫ g)_! = f_! ⊙ g_!`). -/
 @[simp]
 theorem graphRel_comp {X Y Z : RelDbl.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
     graphRel (f ≫ g) = graphRel f ⊙ graphRel g := by
   ext x z
   simp
 
+/-- The converse graph of the identity tight arrow is the unit relation (`(𝟙 X)^* = U_X`). -/
 @[simp]
 theorem converseGraphRel_id (X : RelDbl.{u}) : converseGraphRel (𝟙 X) = looseId X := by
   ext x y
   exact eq_comm
 
+/-- Converse graphs compose contravariantly: `(f ≫ g)^* = g^* ⊙ f^*`. -/
 @[simp]
 theorem converseGraphRel_comp {X Y Z : RelDbl.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
     converseGraphRel (f ≫ g) = converseGraphRel g ⊙ converseGraphRel f := by
@@ -506,30 +489,11 @@ isomorphism class of its graph relation. -/
 -- Exposed so `graphTruncationFunctor ⋙ truncationToRelCat = RelCat.graphFunctor` typechecks.
 @[expose]
 def graphTruncationFunctor :
-    Type u ⥤ TauCeti.CategoryTheory.Bicategory.Truncation (LooseBicat RelDbl.{u}) where
-  obj X := ⟨⟨of X⟩⟩
-  map f := TauCeti.CategoryTheory.Bicategory.Truncation.homMk (graphRel (fun x => f x))
-  map_id X :=
-    (congrArg (TauCeti.CategoryTheory.Bicategory.Truncation.homMk
-      (B := LooseBicat RelDbl.{u}) (a := ⟨of X⟩) (b := ⟨of X⟩)) (graphRel_id (of X))).trans
-      (TauCeti.CategoryTheory.Bicategory.Truncation.homMk_id (⟨of X⟩ : LooseBicat RelDbl.{u}))
-  map_comp {X Y Z} f g := by
-    have h1 : graphRel (X := of X) (Y := of Z) (fun x => (f ≫ g) x) =
-        graphRel (X := of X) (Y := of Y) (fun x => f x) ⊙
-          graphRel (X := of Y) (Y := of Z) (fun y => g y) :=
-      graphRel_comp (X := of X) (Y := of Y) (Z := of Z) (fun x => f x) (fun y => g y)
-    have h : @Eq ((⟨of X⟩ : LooseBicat RelDbl.{u}) ⟶ ⟨of Z⟩)
-        (graphRel (X := of X) (Y := of Z) (fun x => (f ≫ g) x))
-        ((graphRel (X := of X) (Y := of Y) (fun x => f x) :
-          (⟨of X⟩ : LooseBicat RelDbl.{u}) ⟶ ⟨of Y⟩) ≫
-          graphRel (X := of Y) (Y := of Z) (fun y => g y)) :=
-      h1.trans (LooseBicat.comp_def (a := ⟨of X⟩) (b := ⟨of Y⟩) (c := ⟨of Z⟩)
-        (graphRel (fun x => f x)) (graphRel (fun y => g y))).symm
-    exact (congrArg (TauCeti.CategoryTheory.Bicategory.Truncation.homMk
-      (B := LooseBicat RelDbl.{u}) (a := ⟨of X⟩) (b := ⟨of Z⟩)) h).trans
-      (TauCeti.CategoryTheory.Bicategory.Truncation.homMk_comp
-        (B := LooseBicat RelDbl.{u}) (a := ⟨of X⟩) (b := ⟨of Y⟩) (c := ⟨of Z⟩)
-        (graphRel (fun x => f x)) (graphRel (fun y => g y)))
+    Type u ⥤ Truncation (LooseBicat RelDbl.{u}) where
+  obj X := ⟨⟨ofFunctor.obj X⟩⟩
+  map f := homMk (graphRel (ofFunctor.map f))
+  map_id X := by rw [ofFunctor.map_id, graphRel_id, homMk_looseId]
+  map_comp _ _ := by rw [ofFunctor.map_comp, graphRel_comp, homMk_looseComp]
 
 @[simp]
 theorem graphTruncationFunctor_obj (X : Type u) :
@@ -538,8 +502,7 @@ theorem graphTruncationFunctor_obj (X : Type u) :
 @[simp]
 theorem graphTruncationFunctor_map {X Y : Type u} (f : X ⟶ Y) :
     graphTruncationFunctor.{u}.map f =
-      TauCeti.CategoryTheory.Bicategory.Truncation.homMk
-        (B := LooseBicat RelDbl.{u}) (a := ⟨of X⟩) (b := ⟨of Y⟩) (graphRel (fun x => f x)) :=
+      homMk (B := LooseBicat RelDbl.{u}) (a := ⟨of X⟩) (b := ⟨of Y⟩) (graphRel (fun x => f x)) :=
   (rfl)
 
 /-- Under the equivalence between `Truncation (LooseBicat RelDbl.{u})` and `RelCat.{u}`,
@@ -552,6 +515,8 @@ theorem graphTruncationFunctor_comp_truncationToRelCat :
       (graphRel (fun x => f x))).trans
       (by ext ⟨a, b⟩; exact (graphRel_apply _ a b).trans (Function.mem_graph).symm)))
 
+end
+
 /-- In `LooseBicat RelDbl.{u}`, the graph relation `f_!` is left adjoint to the converse graph
 relation `f^*`. -/
 def graphRelAdjunction {X Y : RelDbl.{u}} (f : X ⟶ Y) :
@@ -563,13 +528,13 @@ def graphRelAdjunction {X Y : RelDbl.{u}} (f : X ⟶ Y) :
   right_triangle := Subsingleton.elim _ _
 
 /-- The kernel relation `f_! ⊙ f^*` is kernel-pair equality `f x = f x'`. -/
-theorem graphRel_comp_converseGraphRel {X Y : RelDbl.{u}} (f : X ⟶ Y) :
+theorem graphRel_looseComp_converseGraphRel {X Y : RelDbl.{u}} (f : X ⟶ Y) :
     graphRel f ⊙ converseGraphRel f = fun x x' => f x = f x' := by
   ext x x'
   exact ⟨fun ⟨_, h1, h2⟩ => h1.trans h2.symm, fun h => ⟨f x, rfl, h.symm⟩⟩
 
 /-- The cokernel relation `f^* ⊙ f_!` is equality restricted to `Set.range f`. -/
-theorem converseGraphRel_comp_graphRel {X Y : RelDbl.{u}} (f : X ⟶ Y) :
+theorem converseGraphRel_looseComp_graphRel {X Y : RelDbl.{u}} (f : X ⟶ Y) :
     converseGraphRel f ⊙ graphRel f = fun y y' => y = y' ∧ y ∈ Set.range f := by
   ext y y'
   exact ⟨fun ⟨x, h1, h2⟩ => ⟨h1.symm.trans h2, x, h1⟩, fun ⟨hy, x, hx⟩ => ⟨x, hx, hx.trans hy⟩⟩
@@ -578,25 +543,25 @@ theorem converseGraphRel_comp_graphRel {X Y : RelDbl.{u}} (f : X ⟶ Y) :
 is injective. -/
 theorem isIso_graphRelAdjunction_unit_iff {X Y : RelDbl.{u}} (f : X ⟶ Y) :
     IsIso (graphRelAdjunction f).unit ↔ Function.Injective f := by
-  rw [IsFlat.isIso_iff_nonempty_inv, IsFlat.le_iff_nonempty_globular, nonempty_globular_iff]
+  rw [IsFlat.isIso_iff_le, IsFlat.le_iff_nonempty_globular, nonempty_globular_iff]
   simp only [LooseBicat.id_def, LooseBicat.comp_def,
-    graphRel_comp_converseGraphRel, looseId_apply]
+    graphRel_looseComp_converseGraphRel, looseId_apply]
   exact ⟨fun h _ _ hxy => h _ _ hxy, fun h _ _ hxy => h hxy⟩
 
 /-- A tight arrow in `RelDbl` is a cover (the counit `f^* ⊙ f_! ⇒ U_Y` is invertible) iff it is
 surjective. -/
 theorem isIso_graphRelAdjunction_counit_iff {X Y : RelDbl.{u}} (f : X ⟶ Y) :
     IsIso (graphRelAdjunction f).counit ↔ Function.Surjective f := by
-  rw [IsFlat.isIso_iff_nonempty_inv, IsFlat.le_iff_nonempty_globular, nonempty_globular_iff]
+  rw [IsFlat.isIso_iff_le, IsFlat.le_iff_nonempty_globular, nonempty_globular_iff]
   simp only [LooseBicat.id_def, LooseBicat.comp_def,
-    converseGraphRel_comp_graphRel, looseId_apply]
+    converseGraphRel_looseComp_graphRel, looseId_apply]
   exact ⟨fun h y => (h y y rfl).2, fun h _ _ hy => ⟨hy, by subst hy; exact h _⟩⟩
 
 /-! ### Restriction and extension -/
 
 /-- The equipment formula `(f_! ⊙ S) ⊙ g^* = (f, g)^* S` in `RelDbl`, where restriction is
 `Function.bicompl S f g`. -/
-theorem graphRel_comp_looseComp_converseGraphRel {X Y Z W : RelDbl.{u}}
+theorem graphRel_looseComp_looseComp_converseGraphRel {X Y Z W : RelDbl.{u}}
     (f : X ⟶ Z) (S : Loose Z W) (g : Y ⟶ W) :
     (graphRel f ⊙ S) ⊙ converseGraphRel g = Function.bicompl S f g := by
   ext x y
@@ -632,7 +597,7 @@ theorem restrictRelEquiv_apply {X' Y' X Y Z W : RelDbl.{u}}
 
 /-- The equipment formula `(f^* ⊙ R) ⊙ g_! = ∐_{f,g} R` in `RelDbl`, where extension is
 `Relation.Map R f g`. -/
-theorem converseGraphRel_comp_looseComp_graphRel {X Y Z W : RelDbl.{u}}
+theorem converseGraphRel_looseComp_looseComp_graphRel {X Y Z W : RelDbl.{u}}
     (f : X ⟶ Z) (R : Loose X Y) (g : Y ⟶ W) :
     (converseGraphRel f ⊙ R) ⊙ graphRel g = Relation.Map R f g := by
   ext z w
@@ -729,31 +694,35 @@ theorem nonempty_globular_graphRel_iff {X Y : RelDbl.{u}} {f g : X ⟶ Y} :
   · rintro rfl x y h
     exact h
 
+/-- The unit relation is symmetric under `Function.swap`. -/
 @[simp]
 theorem swap_looseId (X : RelDbl.{u}) :
     (Function.swap (looseId X) : Loose X X) = looseId X :=
   Std.Symm.swap_eq (r := @Eq X.obj)
 
+/-- Transposing relations by `Function.swap` reverses loose composition. -/
 @[simp]
 theorem swap_looseComp {X Y Z : RelDbl.{u}} (R : Loose X Y) (S : Loose Y Z) :
     (Function.swap (R ⊙ S) : Loose Z X) =
       looseComp (a := Z) (b := Y) (c := X) (Function.swap S) (Function.swap R) :=
   Relation.flip_comp
 
+/-- The transpose of a graph relation is the converse graph relation. -/
 @[simp]
 theorem swap_graphRel {X Y : RelDbl.{u}} (f : X ⟶ Y) :
     (Function.swap (graphRel f) : Loose Y X) = converseGraphRel f := by
   ext y x
   simp
 
+/-- The transpose of a converse graph relation is the graph relation. -/
 @[simp]
 theorem swap_converseGraphRel {X Y : RelDbl.{u}} (f : X ⟶ Y) :
     (Function.swap (converseGraphRel f) : Loose X Y) = graphRel f := by
   ext x y
   simp
 
-/-- Argument-swapping gives a canonical equivalence on cells of `RelDbl`, corresponding to the
-self-duality `RelDblˡᵒᵖ ≅ RelDbl`. -/
+/-- Transposing relations by `Function.swap` gives an equivalence between cells
+`Cell R S f g` and cells `Cell (Function.swap R) (Function.swap S) g f`. -/
 def swapCellEquiv {X Y Z W : RelDbl.{u}} {R : Loose X Y} {S : Loose Z W}
     {f : X ⟶ Z} {g : Y ⟶ W} :
     Cell R S f g ≃ Cell (Function.swap R : Loose Y X) (Function.swap S : Loose W Z) g f where
