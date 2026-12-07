@@ -102,10 +102,11 @@ reference cylinder need `D = dφ⁻¹`.
   the index on the universal cover does not depend on the reference cylinder used to define it.
 * `IsSmoothReferenceCylinder.exists_int_universalCoverConleyZehnderIndex_eq`: it is an integer at a
   nondegenerate seamed orbit.
-* `TauCeti.Floer.seamedChernTransgression_seamedSphereLoop`: the Chern transgression of the loop
-  traced by a sphere is its first Chern number.
-* `IsSmoothReferenceCylinder.universalCoverConleyZehnderIndex_seamedSphereLoop_smul`: recapping by a
-  sphere raises the index by twice its first Chern number.
+* `TauCeti.Floer.seamedChernTransgression_seamedSphereLoop`: for the identity of `M`, the Chern
+  transgression of the loop traced by a sphere is its first Chern number.
+* `IsSmoothReferenceCylinder.universalCoverConleyZehnderIndex_seamedSphereLoop_smul`: for the
+  identity of `M` with the constant reference loop, recapping by a sphere raises the index by twice
+  its first Chern number.
 
 ## References
 
@@ -550,8 +551,9 @@ variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyComp
   (h : σ.IsNondegenerate) (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G]
   [FiniteDimensional ℂ G] [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)]
 
-/-- **The Chern transgression of the loop traced by a sphere** is the first Chern number of `σ` on
-the sphere. -/
+/-- **The Chern transgression of the loop traced by a sphere.** For the identity of `M`, the Chern
+transgression of the loop of free loops traced by a sphere `p` is the first Chern number `c₁[p]` of
+`σ` on the sphere. -/
 theorem seamedChernTransgression_seamedSphereLoop (x : M) (p : Ω^ (Fin 2) M x) :
     seamedChernTransgression hσ h G _ (Additive.ofMul (seamedSphereLoop (Diffeomorph.refl I M ∞)
       (SmoothMappingTorus.isFixedPt_refl_symm x) p)) =
