@@ -314,6 +314,22 @@ theorem character_eq_of_isDomainBetween (s : H.CoherentSigns) (hD : H.IsDomainBe
   rw [mul_comm] at h
   simpa only [character_apply] using mul_left_cancel h
 
+/-- The sign at `x` of a combination `∑ᵢ cᵢ Pᵢ` of periodic domains is `∏ᵢ s(x, x, Pᵢ)^{cᵢ}`,
+since the sign at `x` of a periodic domain is the value of the character at `x`. -/
+theorem sign_sum_zsmul (s : H.CoherentSigns) (x : H.Generator) {ι : Type*} (t : Finset ι)
+    (c : ι → ℤ) {P : ι → Region → ℤ} (hP : ∀ i, P i ∈ H.periodicDomains) :
+    s.sign x x (∑ i ∈ t, c i • P i) = ∏ i ∈ t, s.sign x x (P i) ^ c i := by
+  classical
+  -- The same statement for the character at `x`, an additive character of the periodic domains.
+  have h : character x s (∑ i ∈ t, c i • ⟨P i, hP i⟩) =
+      ∏ i ∈ t, character x s ⟨P i, hP i⟩ ^ c i := by
+    induction t using Finset.induction_on with
+    | empty => simp
+    | insert i t hi ih =>
+      simp only [Finset.sum_insert hi, Finset.prod_insert hi, AddChar.map_add_eq_mul,
+        AddChar.map_zsmul_eq_zpow, ih]
+  simpa using h
+
 /-- A coherent sign system with trivial characters at every generator is a gauge transformation:
 for reference domains `D_x` from the reference generator `x₀` of each class to `x`, it is the
 gauge transformation of `x ↦ s(x₀, x, D_x)`. -/

@@ -35,6 +35,17 @@ image of the monomial basis is the **forgotten basis** `f_μ = ω(m_μ)`. Finall
 Schur basis, which is orthonormal for the Hall inner product, so `ω` is an isometry of the Hall
 inner product.
 
+The `h_μ` and the `e_μ` expand in the Schur functions with Kostka numbers as coefficients:
+`h_μ = ∑_λ K_{λμ} s_λ`, read off in every finite alphabet from
+`TauCeti.hsymmPart_eq_sum_kostkaNumber_smul_schurPoly`, and `e_μ = ∑_λ K_{λᵗμ} s_λ`, its image
+under `ω`. Both hold over every commutative semiring; over a commutative ring they say that the
+Schur coordinates of `h_μ` and `e_μ` are these Kostka numbers.
+
+For partitions of the same `n`, the `h_μ` and the monomial symmetric functions `m_ν` are dual for
+the Hall inner product, `⟨h_μ, m_ν⟩ = δ_(μν)`: projection to `n` variables is an isometry, and
+there this is `TauCeti.hallInner_hsymmPart_msymm`. Applying the isometry `ω` gives
+`⟨e_μ, f_ν⟩ = δ_(μν)`.
+
 The `ℚ`-algebra hypothesis for the `p_μ` is needed: over `ℤ`, `p₁² - p₂ = 2 e₂`, while `e₂` is not
 an integral combination of the `p_μ`.
 
@@ -69,12 +80,23 @@ an integral combination of the `p_μ`.
   basis `(h_μ)`.
 * `TauCeti.SymmetricFunction.hallInner_omega_omega`, `TauCeti.stableHallInner_stableOmega`: `ω` is
   an isometry of the Hall inner product.
+* `TauCeti.stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur`,
+  `TauCeti.stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur`: `h_μ = ∑_λ K_{λμ} s_λ`
+  and `e_μ = ∑_λ K_{λᵗμ} s_λ`; `TauCeti.stableSchurBasis_repr_stableHsymmPart`,
+  `TauCeti.stableSchurBasis_repr_stableEsymmPart`: the same as Schur coordinates.
+* `TauCeti.stableSymmetricMap_stableEsymmPart`, `TauCeti.stableSymmetricMap_stableHsymmPart`:
+  changing the coefficients fixes `e_μ` and `h_μ`.
+* `TauCeti.stableHallInner_stableHsymmPart_stableMsymm`,
+  `TauCeti.stableHallInner_stableEsymmPart_stableForgotten`: `⟨h_μ, m_ν⟩ = δ_(μν)` and
+  `⟨e_μ, f_ν⟩ = δ_(μν)`.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 2: the bases `(e_λ)`, `(h_λ)` and, over `ℚ`, `(p_λ)`, the action of `ω` on them and the
-  forgotten symmetric functions; Section 4: `ω` is an isometry of the Hall inner product.
+  forgotten symmetric functions; Section 4: the duality (4.5) of the `h_λ` and the `m_λ`, and `ω`
+  is an isometry of the Hall inner product; Section 6: `h_μ = ∑_λ K_{λμ} s_λ` and
+  `e_μ = ∑_λ K_{λᵗμ} s_λ`.
 -/
 
 public section
@@ -134,6 +156,20 @@ symmetric function `h_n`. -/
 theorem stableHsymmPart_indiscrete (n : ℕ) :
     stableHsymmPart R (Nat.Partition.indiscrete n) = stableHsymm R n :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
+
+/-- **Changing the coefficients fixes the elementary product symmetric functions.** -/
+@[simp]
+theorem stableSymmetricMap_stableEsymmPart {S : Type*} [CommSemiring S] (f : R →+* S)
+    (μ : n.Partition) : stableSymmetricMap f n (stableEsymmPart R μ) = stableEsymmPart S μ :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    simp [esymmPart, map_multiset_prod, Multiset.map_map, map_esymm]
+
+/-- **Changing the coefficients fixes the complete homogeneous product symmetric functions.** -/
+@[simp]
+theorem stableSymmetricMap_stableHsymmPart {S : Type*} [CommSemiring S] (f : R →+* S)
+    (μ : n.Partition) : stableSymmetricMap f n (stableHsymmPart R μ) = stableHsymmPart S μ :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    simp [hsymmPart, map_multiset_prod, Multiset.map_map, map_hsymm]
 
 /-- **Evaluating the monomial of a multiplicity vector**: sending each variable `X_r` to
 `g (r + 1)`, the monomial `∏ X_r ^ (s r)` of the multiplicity vector `s` of a partition `μ`
@@ -322,6 +358,29 @@ theorem stableForgottenBasis_apply (μ : n.Partition) :
     stableForgottenBasis R n μ = stableForgotten R μ := by
   rw [stableForgottenBasis, Module.Basis.map_apply, stableMsymmBasis_apply, stableForgotten]
 
+/-- **The complete homogeneous products and the monomial symmetric functions are dual for the Hall
+inner product**: `⟨h_μ, m_ν⟩ = δ_(μν)` for partitions `μ` and `ν` of `n`. -/
+@[simp]
+theorem stableHallInner_stableHsymmPart_stableMsymm (μ ν : n.Partition) :
+    stableHallInner R n (stableHsymmPart R μ) (stableMsymm R ν) = if μ = ν then 1 else 0 := by
+  have hh : stableSymmetricProj R n n (stableHsymmPart R μ) =
+      ⟨hsymmPart (Fin n) R μ, hsymmPart_mem_symmetricHomogeneousSubmodule μ⟩ :=
+    Subtype.ext (coe_stableSymmetricProj_stableHsymmPart R μ n)
+  have hm : stableSymmetricProj R n n (stableMsymm R ν) =
+      ⟨msymm (Fin n) R ν, msymm_mem_symmetricHomogeneousSubmodule ν⟩ :=
+    Subtype.ext (coe_stableSymmetricProj_stableMsymm n ν)
+  rw [← hallInner_stableSymmetricProj le_rfl, hh, hm]
+  exact hallInner_hsymmPart_msymm μ ν (by simpa using μ.card_parts_le)
+
+/-- **The elementary products and the forgotten symmetric functions are dual for the Hall inner
+product**: `⟨e_μ, f_ν⟩ = δ_(μν)` for partitions `μ` and `ν` of `n`, the image under the isometry
+`ω` of `⟨h_μ, m_ν⟩ = δ_(μν)`. -/
+@[simp]
+theorem stableHallInner_stableEsymmPart_stableForgotten (μ ν : n.Partition) :
+    stableHallInner R n (stableEsymmPart R μ) (stableForgotten R ν) = if μ = ν then 1 else 0 := by
+  rw [← stableOmega_stableHsymmPart, ← stableOmega_stableMsymm, stableHallInner_stableOmega,
+    stableHallInner_stableHsymmPart_stableMsymm]
+
 namespace SymmetricFunction
 
 /-- **The forgotten basis of the ring of symmetric functions**: the forgotten symmetric functions
@@ -354,6 +413,63 @@ theorem forgottenBasis_apply (μ : Σ n : ℕ, n.Partition) :
 end SymmetricFunction
 
 end CommRing
+
+/-! ### The Schur expansions of `h_μ` and `e_μ` -/
+
+section Kostka
+
+variable (R : Type*) [CommSemiring R] {n : ℕ}
+
+/-- **`h_μ = ∑_λ K_{λμ} s_λ`**: the complete homogeneous product symmetric function of a partition
+`μ` of `n` expands in the Schur functions of degree `n`, with the Kostka numbers `K_{λμ}` as
+coefficients. -/
+theorem stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur (μ : n.Partition) :
+    stableHsymmPart R μ = ∑ ν : n.Partition, (kostkaNumber ν μ : R) • stableSchur R ν :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    simp [hsymmPart_eq_sum_kostkaNumber_smul_schurPoly]
+
+/-- **`e_μ = ∑_λ K_{λᵗμ} s_λ`**: the elementary product symmetric function of a partition `μ` of
+`n` expands in the Schur functions of degree `n`, the coefficient of `s_λ` being the Kostka number
+`K_{λᵗμ}` of the conjugate partition `λᵗ`. -/
+theorem stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur (μ : n.Partition) :
+    stableEsymmPart R μ =
+      ∑ ν : n.Partition, (kostkaNumber ν.conjugate μ : R) • stableSchur R ν := by
+  -- Over `ℤ`, apply `ω` to `h_μ = ∑_λ K_{λμ} s_λ` and reindex the sum by conjugation.
+  have hℤ : stableEsymmPart ℤ μ =
+      ∑ ν : n.Partition, (kostkaNumber ν.conjugate μ : ℤ) • stableSchur ℤ ν := by
+    rw [← stableOmega_stableHsymmPart, stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur,
+      map_sum]
+    exact Fintype.sum_bijective _ (Function.Involutive.bijective
+      _root_.Nat.Partition.conjugate_conjugate) _ _ fun ν => by
+        simp [_root_.Nat.Partition.conjugate_conjugate]
+  -- The coefficients are natural numbers, so the identity descends to `ℕ`, where it is
+  -- transported to `R` by the change of coefficients.
+  have hℕ : stableEsymmPart ℕ μ =
+      ∑ ν : n.Partition, kostkaNumber ν.conjugate μ • stableSchur ℕ ν :=
+    stableSymmetricMap_injective (Nat.castRingHom ℤ) Nat.cast_injective (by simpa using hℤ)
+  simpa using congrArg (stableSymmetricMap (Nat.castRingHom R) n) hℕ
+
+end Kostka
+
+section KostkaCommRing
+
+variable (R : Type*) [CommRing R] {n : ℕ}
+
+/-- **The Schur coordinates of `h_μ` are the Kostka numbers**: the coordinate of `h_μ` at `s_λ` is
+`K_{λμ}`. -/
+@[simp]
+theorem stableSchurBasis_repr_stableHsymmPart (μ ν : n.Partition) :
+    (stableSchurBasis R n).repr (stableHsymmPart R μ) ν = kostkaNumber ν μ := by
+  simp [stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur, Finsupp.single_apply]
+
+/-- **The Schur coordinates of `e_μ` are Kostka numbers**: the coordinate of `e_μ` at `s_λ` is
+`K_{λᵗμ}`. -/
+@[simp]
+theorem stableSchurBasis_repr_stableEsymmPart (μ ν : n.Partition) :
+    (stableSchurBasis R n).repr (stableEsymmPart R μ) ν = kostkaNumber ν.conjugate μ := by
+  simp [stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur, Finsupp.single_apply]
+
+end KostkaCommRing
 
 section Rat
 

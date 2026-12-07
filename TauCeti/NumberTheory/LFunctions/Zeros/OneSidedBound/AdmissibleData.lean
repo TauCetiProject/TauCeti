@@ -135,6 +135,11 @@ theorem AdmissibleData.x_le_x₁_and_x₁_le_b {P : Parameters} {vacuumBound : �
   ⟨(Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁,
     (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b⟩
 
+/-- The second cutoff divides the full order of the long rows. -/
+theorem AdmissibleData.x₁_dvd_mul_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : D.x₁ ∣ x * D.b :=
+  ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).mul_left x
+
 /-- The integral norm of the auxiliary generator is the product of the two auxiliary primes. -/
 theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) : Algebra.norm ℤ D.πM = (D.p₀ : ℤ) * D.p₁ := by

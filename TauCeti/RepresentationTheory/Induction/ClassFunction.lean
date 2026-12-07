@@ -238,6 +238,17 @@ theorem indClassFun_apply (S : Subgroup G) [S.FiniteIndex] (f : S → k) (g : G)
         else 0 :=
   (rfl)
 
+/-- Evaluating an induced class function at `1` multiplies `f 1` by the subgroup index
+`[G : S]`. -/
+@[simp]
+theorem indClassFun_apply_one (S : Subgroup G) [S.FiniteIndex] (f : S → k) :
+    indClassFun S f 1 = S.index • f 1 := by
+  classical
+  -- Match the `Fintype.ofFinite (G ⧸ S)` instance used inside `indClassFun_apply`.
+  let _ := Fintype.ofFinite (G ⧸ S)
+  have h1 : (⟨1, S.one_mem⟩ : S) = 1 := rfl
+  simp [indClassFun_apply, h1, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
+
 /-- **The induced class function is a sum over the cosets that `g` fixes.**  The summand attached
 to any other coset vanishes (`Function.indTerm_eq_zero_of_smul_mk_ne`), so summing over a finite
 set `T` of cosets that contains every fixed one already gives the whole sum.  In practice `T` is

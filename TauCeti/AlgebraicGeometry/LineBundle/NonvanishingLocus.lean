@@ -95,12 +95,16 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 * `AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSections` and
   `AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_restrictAppIso_inv`: the nonvanishing locus
   of a pulled-back or restricted section is the preimage;
+* `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_isDominant`: on a reduced scheme,
+  pullback of sections along a dominant morphism is injective;
 * `AlgebraicGeometry.Scheme.Hom.preimage_nonvanishingLocus_eq_of_iso`: two morphisms along which
   the pullbacks of `M` are identified, compatibly with the pullbacks of a global section `s`, have
   the same preimage of `X_s`;
 * `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_tmulRight` and
   `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_tensorPowSection`: `X_{s ⊗ t} = X_s ∩ X_t`,
   and `X_{sᵏ} = X_s` for `k > 0`;
+* `AlgebraicGeometry.Scheme.Modules.tmulRight_ne_zero`: on a reduced irreducible scheme, the tensor
+  product of nonzero sections is nonzero;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_nonvanishingLocus_eq_of_mk_eq_pow`: every
   representative of the class `(mk L₀)ᵏ`, with `k > 0`, has a section with the same
   nonvanishing locus as `s₀`;
@@ -609,6 +613,22 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSectionsLE
   rw [Scheme.Hom.pullbackSectionsLE_apply, nonvanishingLocus_map,
     Scheme.Hom.nonvanishingLocus_pullbackSections]
 
+/-- **Pullback of sections along a dominant morphism is injective** on a reduced scheme: a
+nonzero section `s` of an invertible sheaf has a nonempty nonvanishing locus, which meets the dense
+image of `g`, so the pullback of `s` vanishes nowhere on a nonempty open. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_isDominant [IsReduced X]
+    {Y : Scheme.{u}} (g : Y ⟶ X) [IsDominant g] (U : X.Opens) :
+    Function.Injective (g.pullbackSections M U) := by
+  refine (injective_iff_map_eq_zero _).mpr fun s hs ↦ ?_
+  rw [← nonvanishingLocus_eq_bot_iff]
+  by_contra h
+  obtain ⟨x, hx⟩ := Opens.ne_bot_iff_nonempty _ |>.mp h
+  obtain ⟨y, hy⟩ := g.denseRange.exists_mem_open (Opens.isOpen _) ⟨x, hx⟩
+  have hy' : y ∈ ((pullback g).obj M).nonvanishingLocus (g.pullbackSections M U s) := by
+    rwa [Scheme.Hom.nonvanishingLocus_pullbackSections]
+  rw [hs, nonvanishingLocus_zero] at hy'
+  exact hy'
+
 /-- **Identified pullbacks of a section have the same nonvanishing preimages.** Let `f g : Y ⟶ X`
 and let `φ : f^* M ≅ g^* M` carry the pullback of a global section `s` along `f` to its pullback
 along `g`. Then `f⁻¹ X_s = g⁻¹ X_s`. For the action and the second projection of a descent datum,
@@ -679,6 +699,19 @@ theorem nonvanishingLocus_tmulRight
     ← eM.symm.span_singleton_tmul_eq_top_iff eN.symm, ← tensorStalkEquiv_germ_tmulRight M s t hx]
   let e := TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf M N x
   exact e.span_singleton_apply_eq_top_iff.symm
+
+/-- **Sections of invertible sheaves on a reduced irreducible scheme have no zero divisors**: the
+tensor product of nonzero sections is nonzero, because their nonvanishing loci are nonempty opens
+of an irreducible space. -/
+theorem tmulRight_ne_zero [IsReduced X] [IrreducibleSpace X]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U : X.Opens} {s : Γ(M, U)} {t : Γ(N, U)} (hs : s ≠ 0) (ht : t ≠ 0) :
+    tmulRight M t s ≠ 0 := by
+  rw [Ne, ← nonvanishingLocus_eq_bot_iff, nonvanishingLocus_tmulRight, ← Ne,
+    Opens.ne_bot_iff_nonempty]
+  rw [Ne, ← nonvanishingLocus_eq_bot_iff, ← Ne, Opens.ne_bot_iff_nonempty] at hs ht
+  exact nonempty_preirreducible_inter (Opens.isOpen _) (Opens.isOpen _) hs ht
 
 /-- Tensoring with a global section of an invertible sheaf is bijective on the sections
 over every open contained in its nonvanishing locus. -/

@@ -15,12 +15,16 @@ image in the order dual be an ideal. This file unfolds that predicate into the t
 of a filter in the original order: it is nonempty, downward directed and upward closed
 (`Order.isPFilter_iff`). The converse direction is Mathlib's `Order.IsPFilter.of_def`. It also
 characterizes the filter `Order.IsPFilter.toPFilter` built from such a set: its members are the
-members of the set (`Order.IsPFilter.mem_toPFilter`).
+members of the set (`Order.IsPFilter.mem_toPFilter`). Finally, it records that in a Heyting
+algebra a filter not containing `⊥` omits the complement of each of its members
+(`Order.PFilter.compl_notMem`).
 -/
 
 public section
 
 namespace Order
+
+section Preorder
 
 variable {P : Type*} [Preorder P] {F : Set P}
 
@@ -40,5 +44,13 @@ set. -/
 theorem isPFilter_iff : IsPFilter F ↔ F.Nonempty ∧ DirectedOn (· ≥ ·) F ∧ IsUpperSet F :=
   ⟨fun h ↦ ⟨h.Nonempty, h.Directed, fun _ _ hab ha ↦ h.IsLowerSet hab ha⟩,
     fun ⟨hne, hdir, hup⟩ ↦ .of_def hne hdir fun hab ha ↦ hup hab ha⟩
+
+end Preorder
+
+/-- In a Heyting algebra, a filter not containing `⊥` does not contain the complement of one of
+its members. -/
+theorem PFilter.compl_notMem {P : Type*} [HeytingAlgebra P] {F : PFilter P} (hF : ⊥ ∉ F) {x : P}
+    (hx : x ∈ F) : xᶜ ∉ F :=
+  fun hc ↦ hF (inf_compl_self x ▸ F.inf_mem hx hc)
 
 end Order
