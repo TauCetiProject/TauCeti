@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Basic
 public import TauCeti.RingTheory.Etale.Torsor.Tower.Basic
 
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Compactness.InverseSystem
 
 /-!
@@ -52,6 +53,10 @@ the action is moreover faithful, since each `G i` acts faithfully on the torsor 
 * `TauCeti.FiniteEtaleTorsorTower.isEmbedding_pi_toLevelGroup` and
   `TauCeti.FiniteEtaleTorsorTower.range_pi_toLevelGroup`: the projections embed `G` onto the
   compatible families in `∏_i G i`.
+* `TauCeti.FiniteEtaleTorsorTower.hasBasis_nhds_one`: the kernels of the projections form a basis
+  of neighbourhoods of `1`.
+* `TauCeti.FiniteEtaleTorsorTower.exists_eq_comp_toLevelGroup`: every locally constant function
+  on `G` factors through some projection `G → G i`.
 * `TauCeti.FiniteEtaleTorsorTower.smul_toColim`: `A_i → A_∞` is equivariant along `G → G i`.
 * `TauCeti.FiniteEtaleTorsorTower.isOpen_stabilizer`: every element of `A_∞` has an open
   stabiliser.
@@ -178,6 +183,42 @@ theorem isOpen_ker_toLevelGroup (i : T.ι) :
     IsOpen ((T.toLevelGroup i).toMonoidHom.ker : Set T.group) := by
   rw [MonoidHom.coe_ker]
   exact (isOpen_discrete ({1} : Set (T.G i))).preimage (T.toLevelGroup i).continuous
+
+/-- The kernels of the projections `G → G i` form a basis of neighbourhoods of `1` in the limit
+group. -/
+theorem hasBasis_nhds_one :
+    (𝓝 (1 : T.group)).HasBasis (fun _ : T.ι ↦ True)
+      fun i ↦ ((T.toLevelGroup i).toMonoidHom.ker : Set T.group) := by
+  refine ⟨fun s ↦ ⟨fun hs ↦ ?_, fun ⟨i, _, hi⟩ ↦
+    Filter.mem_of_superset ((T.isOpen_ker_toLevelGroup i).mem_nhds (one_mem _)) hi⟩⟩
+  -- A neighbourhood of `1` contains the compatible families agreeing with `1` on a finite set
+  -- `I` of indices, hence the kernel of the projection to any upper bound of `I`.
+  rw [T.isEmbedding_pi_toLevelGroup.isInducing.nhds_eq_comap, Filter.mem_comap] at hs
+  obtain ⟨t, ht, hts⟩ := hs
+  rw [nhds_pi, Filter.mem_pi] at ht
+  obtain ⟨I, hI, u, hu, hut⟩ := ht
+  obtain ⟨j, hj⟩ := hI.bddAbove
+  refine ⟨j, trivial, fun g hg ↦ hts (hut fun i hi ↦ ?_)⟩
+  have hg : T.toLevelGroup j g = 1 := MonoidHom.mem_ker.mp hg
+  have h1 := mem_of_mem_nhds (hu i)
+  rw [map_one] at h1
+  dsimp only
+  rwa [← T.π_toLevelGroup (hj hi), hg, map_one]
+
+/-- **Locally constant functions on the limit group come from a level.** A locally constant
+function on the limit group `G = lim_i G i` factors through the projection to some `G i`. -/
+theorem exists_eq_comp_toLevelGroup {X : Type*} {f : T.group → X} (hf : IsLocallyConstant f) :
+    ∃ i, ∃ F : T.G i → X, f = F ∘ T.toLevelGroup i := by
+  -- The function factors through the finite quotient by an open normal subgroup `U`, which
+  -- contains the kernel of some projection.
+  obtain ⟨U, F, rfl⟩ := hf.exists_comp_quotientMk_eq
+  obtain ⟨i, -, hi⟩ := T.hasBasis_nhds_one.mem_iff.mp (U.isOpen.mem_nhds U.one_mem)
+  refine ⟨i, F ∘ (↑) ∘ Function.surjInv (T.toLevelGroup_surjective i), funext fun g ↦ ?_⟩
+  simp only [Function.comp_apply]
+  congr 1
+  refine QuotientGroup.eq.mpr (hi ?_)
+  rw [SetLike.mem_coe, MonoidHom.mem_ker, map_mul, map_inv]
+  simp [Function.surjInv_eq]
 
 end Group
 
