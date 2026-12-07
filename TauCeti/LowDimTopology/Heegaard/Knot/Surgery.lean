@@ -205,9 +205,24 @@ theorem knotInfinitySurgerySubmodule_le_comap_knotInfinityDifferential
   fun _ hc => by
     have hS : IsLowerSet {p : ℤ × ℤ | p.1 ≤ 0 ∧ p.2 ≤ s} :=
       fun _ _ hpq hq => ⟨hpq.1.trans hq.1, hpq.2.trans hq.2⟩
+    -- `A_s` is the preimage of a filtration level under the inclusion of `CFK^∞`, and the
+    -- restricted differential acts on the underlying chains.
+    rw [knotInfinitySurgerySubmodule, Submodule.mem_comap, Submodule.coe_subtype] at hc
+    rw [Submodule.mem_comap, LinearMap.restrict_apply, knotInfinitySurgerySubmodule,
+      Submodule.mem_comap, Submodule.coe_subtype]
     exact knotInfinityFiltration_le_comap_knotInfinityDifferential hS hc
 
 end Submodule
+
+/-- A linear equivalence out of `q`, after the inclusion of a submodule `p ≤ q`, is onto exactly
+when `p = q`. Both surjectivity criteria below are instances. -/
+private theorem surjective_comp_inclusion_iff {R M N : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N] [Module R N] {p q : Submodule R M} (h : p ≤ q)
+    (e : q ≃ₗ[R] N) :
+    Function.Surjective (e.toLinearMap ∘ₗ Submodule.inclusion h) ↔ p = q := by
+  rw [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_surjective,
+    ← LinearMap.range_eq_top, Submodule.range_inclusion, Submodule.comap_subtype_eq_top]
+  exact (le_antisymm_iff.trans (and_iff_right h)).symm
 
 section Vertical
 
@@ -259,12 +274,8 @@ theorem range_knotSurgeryVerticalMap :
 grading of every generator. -/
 theorem knotSurgeryVerticalMap_surjective_iff :
     Function.Surjective (H.knotSurgeryVerticalMap A s) ↔ ∀ x, A x ≤ s := by
-  rw [knotSurgeryVerticalMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    EquivLike.comp_surjective, ← LinearMap.range_eq_top, Submodule.range_inclusion,
-    Submodule.comap_subtype_eq_top,
-    ← knotInfinitySurgerySubmodule_eq_knotInfinityMinusSubmodule_iff]
-  exact (le_antisymm_iff.trans
-    (and_iff_right knotInfinitySurgerySubmodule_le_knotInfinityMinusSubmodule)).symm
+  rw [knotSurgeryVerticalMap, surjective_comp_inclusion_iff,
+    knotInfinitySurgerySubmodule_eq_knotInfinityMinusSubmodule_iff]
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
 
@@ -379,12 +390,8 @@ theorem knotSurgeryHorizontalMap_injective :
 grading of every generator. -/
 theorem knotSurgeryHorizontalMap_surjective_iff :
     Function.Surjective (H.knotSurgeryHorizontalMap A s) ↔ ∀ x, s ≤ A x := by
-  rw [knotSurgeryHorizontalMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    EquivLike.comp_surjective, ← LinearMap.range_eq_top, Submodule.range_inclusion,
-    Submodule.comap_subtype_eq_top,
-    ← knotInfinitySurgerySubmodule_eq_comap_knotInfinityFiltration_iff]
-  exact (le_antisymm_iff.trans
-    (and_iff_right knotInfinitySurgerySubmodule_le_comap_knotInfinityFiltration)).symm
+  rw [knotSurgeryHorizontalMap, surjective_comp_inclusion_iff,
+    knotInfinitySurgerySubmodule_eq_comap_knotInfinityFiltration_iff]
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
 

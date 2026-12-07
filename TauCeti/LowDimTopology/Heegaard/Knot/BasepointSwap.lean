@@ -171,12 +171,12 @@ theorem knotInfinityDifferential_knotInfinityIndexSwap (c : H.Generator × ℤ �
   | add c d hc hd => rw [map_add, map_add, hc, hd, map_add, map_add]
   | single g a =>
     obtain ⟨x, i, j⟩ := g
-    rw [knotInfinityIndexSwap_single, knotInfinityDifferential_single,
-      knotInfinityDifferential_single, map_smul, knotInfinityIndexSwap_knotInfinityLift]
+    simp only [knotInfinityIndexSwap_single, knotInfinityDifferential_single, map_smul,
+      knotInfinityIndexSwap_knotInfinityLift]
     congr 2
     ext y
-    rw [Finsupp.mapRange_apply, knotDifferential_single_apply, knotDifferential_single_apply,
-      one_mul, one_mul, ← rename_swap_knotCoefficient]
+    simp only [Finsupp.mapRange_apply, knotDifferential_single_apply, one_mul,
+      rename_swap_knotCoefficient]
 
 end Swap
 
