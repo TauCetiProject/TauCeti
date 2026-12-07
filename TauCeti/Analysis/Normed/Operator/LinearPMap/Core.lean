@@ -51,18 +51,14 @@ variable {R E F : Type*} [Ring R]
   [AddCommGroup E] [TopologicalSpace E] [Module R E]
   [AddCommGroup F] [TopologicalSpace F] [Module R F]
 
-/-- Graph density gives a nontrivial graph-approximation filter and its graph limit. -/
-theorem graph_comap_neBot_and_tendsto_of_graph_subset_closure
+/-- Graph density makes the graph-approximation filter nontrivial. -/
+theorem graph_comap_neBot_of_graph_subset_closure
     (A : E →ₗ.[R] F) {D : Submodule R E}
     (hD : (A.graph : Set (E × F)) ⊆
       _root_.closure ((A.domRestrict D).graph : Set (E × F))) (x : A.domain) :
     NeBot (Filter.comap
       (fun s : (A.domRestrict D).domain ↦ ((s : E), (A.domRestrict D) s))
-      (𝓝 ((x : E), A x))) ∧
-    Tendsto (fun s : (A.domRestrict D).domain ↦ ((s : E), (A.domRestrict D) s))
-      (Filter.comap
-        (fun s : (A.domRestrict D).domain ↦ ((s : E), (A.domRestrict D) s))
-        (𝓝 ((x : E), A x))) (𝓝 ((x : E), A x)) := by
+      (𝓝 ((x : E), A x))) := by
   let T := A.domRestrict D
   let f : T.domain → E × F := fun s ↦ ((s : E), T s)
   have hg : (T.graph : Set (E × F)) = Set.range f :=
@@ -70,7 +66,15 @@ theorem graph_comap_neBot_and_tendsto_of_graph_subset_closure
   have hp : ((x : E), A x) ∈ _root_.closure (Set.range f) := by
     rw [← hg]
     exact hD (A.mem_graph x)
-  exact ⟨comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 hp), tendsto_comap⟩
+  exact comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 hp)
+
+/-- The graph-coordinate map converges along its pullback neighbourhood filter. -/
+theorem graph_comap_tendsto (A : E →ₗ.[R] F) (D : Submodule R E) (x : A.domain) :
+    Tendsto (fun s : (A.domRestrict D).domain ↦ ((s : E), (A.domRestrict D) s))
+      (Filter.comap
+        (fun s : (A.domRestrict D).domain ↦ ((s : E), (A.domRestrict D) s))
+        (𝓝 ((x : E), A x))) (𝓝 ((x : E), A x)) :=
+  tendsto_comap
 
 end GraphApproximation
 
@@ -97,15 +101,11 @@ theorem exists_mem_domain_tendsto_of_graph_subset_closure
       Tendsto (fun s : (A.domRestrict D).domain ↦ B ⟨s, hBD s.property⟩)
         (Filter.comap (fun s : (A.domRestrict D).domain ↦ ((s : E), (A.domRestrict D) s))
           (𝓝 ((x : E), A x))) (𝓝 (B ⟨x, hx⟩)) := by
-  let T := A.domRestrict D
-  let f : T.domain → E × F := fun s ↦ ((s : E), T s)
-  let M := Filter.comap f (𝓝 ((x : E), A x))
-  have happrox := A.graph_comap_neBot_and_tendsto_of_graph_subset_closure hD x
-  have : NeBot M := happrox.1
-  have hlim : Tendsto f M (𝓝 ((x : E), A x)) := happrox.2
+  haveI := A.graph_comap_neBot_of_graph_subset_closure hD x
+  have hlim := A.graph_comap_tendsto D x
   obtain ⟨y, hy⟩ := cauchy_map_iff_exists_tendsto.mp hC
   obtain ⟨hx, hvalue⟩ := B.mem_domain_of_isClosed_graph_of_tendsto hB
-    (fun s : T.domain ↦ hBD s.property) hlim.fst_nhds hy
+    (fun s : (A.domRestrict D).domain ↦ hBD s.property) hlim.fst_nhds hy
   refine ⟨hx, ?_⟩
   rw [hvalue]
   exact hy
@@ -132,27 +132,28 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
     (x : A.domain) : ∃ hx : (x : E) ∈ B.domain, ‖B ⟨x, hx⟩‖ = ‖A x‖ := by
   classical
   let T := A.domRestrict D
-  let f : T.domain → E × F := fun u ↦ ((u : E), T u)
-  let M := Filter.comap f (𝓝 ((x : E), A x))
-  have happrox := A.graph_comap_neBot_and_tendsto_of_graph_subset_closure hD x
-  have : NeBot M := happrox.1
-  have hlim : Tendsto f M (𝓝 ((x : E), A x)) := happrox.2
+  let M := Filter.comap (fun s : T.domain ↦ ((s : E), T s)) (𝓝 ((x : E), A x))
+  haveI := A.graph_comap_neBot_of_graph_subset_closure hD x
+  have hlim := A.graph_comap_tendsto D x
   let z : T.domain →ₗ[R] A.domain := Submodule.inclusion domRestrict_le.1
-  let w : T.domain →ₗ[R] B.domain := Submodule.inclusion hBD
   have hsnd : Tendsto (fun s ↦ A (z s)) M (𝓝 (A x)) :=
     hlim.snd_nhds.congr fun s ↦ apply_comp_inclusion domRestrict_le s
-  have hnorm' (s : T.domain) : ‖B (w s)‖ = ‖A (z s)‖ := by
-    simpa only [z, w, Submodule.inclusion_apply] using hnorm s
-  have hdist (s t : T.domain) : dist (B (w s)) (B (w t)) = dist (A (z s)) (A (z t)) := by
-    have h : ‖B (w (s - t))‖ = ‖A (z (s - t))‖ := hnorm' (s - t)
-    simpa only [dist_eq_norm, z.map_sub, w.map_sub, B.map_sub, A.map_sub] using h
-  have hC : Cauchy (Filter.map (fun s ↦ B (w s)) M) := by
+  have hnorm' (s : T.domain) : ‖B ⟨s, hBD s.property⟩‖ = ‖A (z s)‖ := by
+    simpa only [z, Submodule.inclusion_apply] using hnorm s
+  have hdist (s t : T.domain) :
+      dist (B ⟨s, hBD s.property⟩) (B ⟨t, hBD t.property⟩) =
+        dist (A (z s)) (A (z t)) := by
+    have h := hnorm' (s - t)
+    rw [← Submodule.inclusion_apply hBD (s - t), map_sub, B.map_sub,
+      z.map_sub, A.map_sub] at h
+    simpa only [dist_eq_norm, Submodule.inclusion_apply] using h
+  have hC : Cauchy (Filter.map (fun s ↦ B ⟨s, hBD s.property⟩) M) := by
     apply cauchy_map_iff'.mpr
     apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
     have h := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hsnd.cauchy_map)
     exact h.congr fun p ↦ (hdist p.1 p.2).symm
   obtain ⟨hx, hy⟩ := A.exists_mem_domain_tendsto_of_graph_subset_closure hBD hD hB x hC
-  have hnorm_lim : Tendsto (fun s ↦ ‖B (w s)‖) M (𝓝 ‖A x‖) :=
+  have hnorm_lim : Tendsto (fun s ↦ ‖B ⟨s, hBD s.property⟩‖) M (𝓝 ‖A x‖) :=
     hsnd.norm.congr fun s ↦ (hnorm' s).symm
   exact ⟨hx, tendsto_nhds_unique hy.norm hnorm_lim⟩
 
