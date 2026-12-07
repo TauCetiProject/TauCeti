@@ -349,6 +349,14 @@ theorem norm_sq_eq {E : Type*} [NormedAddCommGroup E] {m : Measure Ξ} {h w : Ξ
   rw [Lp.norm_def, ← ENNReal.toReal_pow,
     eLpNorm_fourierRestrictionMeasure_sq hh hw b (Lp.aestronglyMeasurable F)]
 
+/-- An element of `X^{w,b}_h` is a.e.-strongly measurable for the unweighted measure
+`volume.prod m`, not only for the Fourier restriction measure: its representative is strongly
+measurable. -/
+theorem aestronglyMeasurable_volume_prod {E : Type*} [NormedAddCommGroup E] {m : Measure Ξ}
+    {h w : Ξ → ℝ} {b : ℝ} (F : FourierRestrictionSpace E m h w b) :
+    AEStronglyMeasurable F (volume.prod m) :=
+  (Lp.stronglyMeasurable F).aestronglyMeasurable
+
 variable (𝕜 : Type*) {E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E]
   [IsBoundedSMul 𝕜 E] {m : Measure Ξ} [SFinite m] {h₁ h₂ w : Ξ → ℝ} {b : ℝ}
 

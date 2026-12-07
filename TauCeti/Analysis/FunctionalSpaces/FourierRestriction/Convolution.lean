@@ -213,13 +213,6 @@ namespace FourierRestrictionSpace
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedSpace 𝕜 E] {m : Measure Ξ} [SFinite m] {h w : Ξ → ℝ} {b : ℝ} {g : ℝ → 𝕜}
 
-omit [NormedSpace ℝ E] [SFinite m] in
-/-- An element of `X^{w,b}_h` is a.e.-strongly measurable for `volume.prod m`, not only for the
-Fourier restriction measure. -/
-private theorem aestronglyMeasurable_volume_prod (F : FourierRestrictionSpace E m h w b) :
-    AEStronglyMeasurable F (volume.prod m) :=
-  (Lp.stronglyMeasurable F).aestronglyMeasurable
-
 /-- The convolution in the first variable of an element of `X^{w,b}_h`, as an element of
 `X^{w,b}_h`. -/
 private def convolutionFstLp (hh : Measurable h) (hw : Measurable w) (hg : AEStronglyMeasurable g)
