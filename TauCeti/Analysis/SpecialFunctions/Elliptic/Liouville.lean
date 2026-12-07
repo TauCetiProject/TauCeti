@@ -9,8 +9,8 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Function
 public import Mathlib.Analysis.Meromorphic.Divisor
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Meromorphic.IsolatedZeros
-import Mathlib.Analysis.Meromorphic.NormalForm
 import Mathlib.Analysis.Meromorphic.RCLike
+import TauCeti.Analysis.Meromorphic.NormalForm
 
 /-!
 # Liouville's first theorem for elliptic functions
@@ -44,7 +44,7 @@ is, off a closed discrete set, since raw values at poles are junk.
 
 public section
 
-open Filter Set Topology
+open Filter Set
 
 namespace PeriodPair.IsEllipticFunction
 
@@ -63,23 +63,12 @@ theorem exists_eventuallyEq_const (hf : L.IsEllipticFunction f)
     refine (hnf.meromorphicOrderAt_nonneg_iff_analyticAt.1 ?_).differentiableAt
     rw [meromorphicOrderAt_toMeromorphicNFOn hmo (mem_univ z)]
     exact hpole z
-  have hFc : Continuous F := hF.continuous
-  have hFf (z : ℂ) : F =ᶠ[𝓝[≠] z] f := hmo.toMeromorphicNFOn_eq_self_on_nhdsNE (mem_univ z)
-  -- `F` is periodic: `F (z + l)` and `F z` are limits of the same values of `f`
+  -- `F` is periodic, since taking the normal form commutes with translation
   have hper (z l : ℂ) (hl : l ∈ L.lattice) : F (z + l) = F z := by
-    have hc : Continuous fun w : ℂ ↦ w + l := by fun_prop
-    have ht : Tendsto (· + l) (𝓝[≠] z) (𝓝[≠] (z + l)) :=
-      tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-        ((hc.tendsto z).mono_left nhdsWithin_le_nhds)
-        (eventually_nhdsWithin_of_forall fun w hw ↦ by simpa)
-    have heq : (fun w ↦ F (w + l)) =ᶠ[𝓝[≠] z] F := by
-      filter_upwards [ht.eventually (hFf (z + l)), hFf z] with w h1 h2
-      rw [h1, h2, hf.periodic l hl w]
-    exact tendsto_nhds_unique
-      ((((by fun_prop : Continuous fun w ↦ F (w + l)).tendsto z).mono_left
-        nhdsWithin_le_nhds).congr' heq) ((hFc.tendsto z).mono_left nhdsWithin_le_nhds)
+    simpa [show f ∘ (· + l) = f from funext (hf.periodic l hl)] using
+      (TauCeti.toMeromorphicNFOn_comp_add_const_apply f univ l z).symm
   -- an entire periodic function has compact range, so it is constant
-  have hbdd := IsZLattice.isCompact_range_of_periodic L.lattice F hFc hper
+  have hbdd := IsZLattice.isCompact_range_of_periodic L.lattice F hF.continuous hper
   refine ⟨F 0, ?_⟩
   filter_upwards [(toMeromorphicNFOn_eqOn_codiscrete hmo : f =ᶠ[codiscreteWithin univ] F)]
     with z hz
@@ -92,14 +81,10 @@ theorem exists_eventuallyEq_const_of_meromorphicOrderAt_nonpos (hf : L.IsEllipti
     (hzero : ∀ z, meromorphicOrderAt f z ≤ 0) :
     ∃ c : ℂ, f =ᶠ[codiscrete ℂ] fun _ ↦ c := by
   obtain ⟨c, hc⟩ := hf.inv.exists_eventuallyEq_const fun z ↦ by
-    have hz := hzero z
     rw [meromorphicOrderAt_inv]
-    cases h : meromorphicOrderAt f z with
-    | top => simp
-    | coe m =>
-      rw [h] at hz
-      rw [← WithTop.LinearOrderedAddCommGroup.coe_neg]
-      exact WithTop.coe_le_coe.2 (neg_nonneg.2 (WithTop.coe_le_coe.1 hz))
+    rcases (hzero z).lt_or_eq with h | h
+    · exact (LinearOrderedAddCommGroupWithTop.neg_pos.2 (.inl h)).le
+    · simp [h]
   refine ⟨c⁻¹, ?_⟩
   filter_upwards [hc] with z hz
   rw [← hz, Pi.inv_apply, inv_inv]
@@ -124,23 +109,22 @@ theorem exists_eventuallyEq_const_mul_of_divisor_eq
   have htop {h : ℂ → ℂ} (hh : L.IsEllipticFunction h) (hh0 : ¬ h =ᶠ[codiscrete ℂ] 0) (z : ℂ) :
       meromorphicOrderAt h z ≠ ⊤ := fun h' ↦
     hh0 (hh.meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero.1 ⟨z, h'⟩)
-  -- `f / g` has order `0` everywhere
-  have hord (z : ℂ) : 0 ≤ meromorphicOrderAt (f * g⁻¹) z := by
-    obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 (htop hf hf0 z)
-    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 (htop hg hg0 z)
-    have hmn : m = n := by
+  -- `f / g` has order `0` everywhere, since `f` and `g` have the same finite orders
+  have hord (z : ℂ) : 0 ≤ meromorphicOrderAt (f / g) z := by
+    have hfg : meromorphicOrderAt f z = meromorphicOrderAt g z := by
       have := congrArg (· z) hd
-      simpa only [MeromorphicOn.divisor_apply (meromorphicOn_univ.2 hf.meromorphic) (mem_univ z),
-        MeromorphicOn.divisor_apply (meromorphicOn_univ.2 hg.meromorphic) (mem_univ z), ← hm,
-        ← hn, WithTop.untop₀_coe] using this
-    rw [meromorphicOrderAt_mul (hf.meromorphic z) (hg.meromorphic z).inv, meromorphicOrderAt_inv,
-      ← hm, ← hn, hmn, ← WithTop.LinearOrderedAddCommGroup.coe_neg, ← WithTop.coe_add,
-      add_neg_cancel, WithTop.coe_zero]
-  obtain ⟨c, hc⟩ := (hf.mul hg.inv).exists_eventuallyEq_const hord
+      simp only [MeromorphicOn.divisor_apply (meromorphicOn_univ.2 hf.meromorphic) (mem_univ z),
+        MeromorphicOn.divisor_apply (meromorphicOn_univ.2 hg.meromorphic) (mem_univ z)] at this
+      rw [← WithTop.coe_untop₀_of_ne_top (htop hf hf0 z), this,
+        WithTop.coe_untop₀_of_ne_top (htop hg hg0 z)]
+    rw [div_eq_mul_inv, meromorphicOrderAt_mul (hf.meromorphic z) (hg.meromorphic z).inv,
+      meromorphicOrderAt_inv, hfg,
+      LinearOrderedAddCommGroupWithTop.add_neg_cancel_iff_ne_top.2 (htop hg hg0 z)]
+  obtain ⟨c, hc⟩ := (hf.div hg).exists_eventuallyEq_const hord
   have hfg : f =ᶠ[codiscrete ℂ] fun z ↦ c * g z := by
     filter_upwards [hc, MeromorphicOn.codiscreteWithin_setOfPred_ne_zero
       (meromorphicOn_univ.2 hg.meromorphic) fun z _ ↦ htop hg hg0 z] with z hz hgz
-    rw [← hz, Pi.mul_apply, Pi.inv_apply, inv_mul_cancel_right₀ hgz]
+    rw [← hz, Pi.div_apply, div_mul_cancel₀ _ hgz]
   refine ⟨c, fun h0 ↦ hf0 ?_, hfg⟩
   filter_upwards [hfg] with z hz
   rw [hz, h0, zero_mul, Pi.zero_apply]

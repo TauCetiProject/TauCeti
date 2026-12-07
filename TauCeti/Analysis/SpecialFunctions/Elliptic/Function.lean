@@ -18,8 +18,9 @@ ellipticity, using `Meromorphic.deriv` and `Function.Periodic.deriv`.
 The elliptic functions for `L` form the `ℂ`-subalgebra `PeriodPair.ellipticSubalgebra L` of the
 functions `ℂ → ℂ`, with constants, sums and products taken pointwise (Lang, *Elliptic Functions*,
 Chapter 1, §2, p. 8). They are also closed under negation, subtraction, inversion
-(`PeriodPair.IsEllipticFunction.inv`), translation (`PeriodPair.IsEllipticFunction.comp_add_const`)
-and reflection (`PeriodPair.IsEllipticFunction.comp_neg`).
+(`PeriodPair.IsEllipticFunction.inv`), division (`PeriodPair.IsEllipticFunction.div`),
+translation (`PeriodPair.IsEllipticFunction.comp_add_const`) and reflection
+(`PeriodPair.IsEllipticFunction.comp_neg`).
 -/
 
 public section
@@ -74,10 +75,16 @@ protected theorem sub (hf : L.IsEllipticFunction f) (hg : L.IsEllipticFunction g
   ⟨hf.meromorphic.sub hg.meromorphic, fun l hl ↦ (hf.periodic l hl).sub (hg.periodic l hl)⟩
 
 /-- The pointwise inverse of an elliptic function for `L` is elliptic. Together with the
-subalgebra structure, the elliptic functions not vanishing off a discrete set form a field once
-functions equal off a discrete set are identified (Lang, *Elliptic Functions*, Chapter 1, §2). -/
+subalgebra structure, this is the closure underlying the classical fact, not formalized here,
+that all elliptic functions for `L` form a field once functions equal off a discrete set are
+identified (Lang, *Elliptic Functions*, Chapter 1, §2). -/
 protected theorem inv (hf : L.IsEllipticFunction f) : L.IsEllipticFunction f⁻¹ :=
   ⟨hf.meromorphic.inv, fun l hl z ↦ by simp only [Pi.inv_apply, hf.periodic l hl z]⟩
+
+/-- The pointwise quotient of two elliptic functions for `L` is elliptic. -/
+protected theorem div (hf : L.IsEllipticFunction f) (hg : L.IsEllipticFunction g) :
+    L.IsEllipticFunction (f / g) :=
+  ⟨hf.meromorphic.div hg.meromorphic, fun l hl ↦ (hf.periodic l hl).div (hg.periodic l hl)⟩
 
 /-- A translate `z ↦ f (z + a)` of an elliptic function for `L` is elliptic. -/
 protected theorem comp_add_const (hf : L.IsEllipticFunction f) (a : ℂ) :
