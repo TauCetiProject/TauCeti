@@ -50,6 +50,8 @@ finite-measure sets.
   finite-measure set.
 * `TauCeti.setIntegral_norm_le_toReal_eLpNorm_restrict`: on a set of measure at most one, the
   integral of the norm is at most the `Lᵖ` norm.
+* `TauCeti.eNorm_setIntegral_le_rpow_mul_eLpNorm`: Hölder's inequality on a set `s`,
+  `‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}` for `1 ≤ p`.
 * `MeasureTheory.MemLp.coeFn_toLp_indicator_restrict`: recover a function from its zero extension
   on a measurable subset.
 * `MeasureTheory.Lp.toReal_eLpNorm_restrict_mono`: the `Lᵖ` seminorm of an element of `Lᵖ(Ω)` on
@@ -302,6 +304,19 @@ theorem setIntegral_norm_le_toReal_eLpNorm_restrict (hp : 1 ≤ p) {s : Set α} 
     (ENNReal.rpow_le_one ?_
       (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg one_ne_zero hp))
   rwa [Measure.restrict_apply_univ]
+
+/-- Hölder's inequality on a set `s` against the integral: for `1 ≤ p`,
+`‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}`, with the `Lᵖ` norm taken on `s`. -/
+theorem eNorm_setIntegral_le_rpow_mul_eLpNorm [NormedSpace ℝ F] (hp : 1 ≤ p) {s : Set α}
+    {g : α → F} (hg : AEStronglyMeasurable g (μ.restrict s)) :
+    ‖∫ x in s, g x ∂μ‖ₑ ≤ μ s ^ (1 - 1 / p.toReal) * eLpNorm g p (μ.restrict s) := by
+  calc ‖∫ x in s, g x ∂μ‖ₑ ≤ eLpNorm g 1 (μ.restrict s) := by
+        rw [eLpNorm_one_eq_lintegral_eNorm hg]
+        exact eNorm_integral_le_lintegral_eNorm _
+    _ ≤ eLpNorm g p (μ.restrict s) * μ.restrict s univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) :=
+        eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hg
+    _ = _ := by
+        rw [Measure.restrict_apply_univ, ENNReal.toReal_one, div_one, mul_comm]
 
 end TauCeti
 

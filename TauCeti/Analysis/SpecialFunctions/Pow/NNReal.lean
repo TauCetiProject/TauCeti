@@ -100,7 +100,9 @@ Marcinkiewicz interpolation at the height `t / 2` produces the constant
 `2 * p * 2 ^ (p - 1) / (p - 1)` times that constant.
 
 For a base in `ℝ≥0` greater than one, power comparisons also express rational bounds and
-closed intervals for a reciprocal radius parameter `α / r`.
+closed intervals for a reciprocal radius parameter `α / r`. For two distinct real exponents
+`x₀ ≠ x₁`, the two-parameter family `K * a ^ x` with `0 < a` takes any two prescribed nonzero
+values at `x₀` and `x₁`; this fits rank-one operators to two endpoint constants.
 
 For a nonzero real `y` and every real exponent `s`, the extended norm of `|y| ^ s` is
 `‖y‖ₑ ^ s`. This complements Mathlib's `Real.eNorm_rpow_of_nonneg`, which needs a nonnegative
@@ -833,6 +835,20 @@ lemma max_two_mul_le_toNNReal {α C M ρ : ℝ≥0} {C₀ D N R : ℝ} (hα1 : (
         rw [show (2 : ℝ) * 2 * D = 4 * D by ring]
         gcongr
         exact le_max_right _ _
+
+/-- For distinct exponents `x₀ ≠ x₁`, the family `K * a ^ x` with `0 < a` takes any two nonzero
+values `M₀` and `M₁` at `x₀` and `x₁`. -/
+theorem exists_mul_rpow_eq {x₀ x₁ : ℝ} (hx : x₀ ≠ x₁) {M₀ M₁ : ℝ≥0} (h₀ : M₀ ≠ 0)
+    (h₁ : M₁ ≠ 0) : ∃ a K : ℝ≥0, 0 < a ∧ K * a ^ x₀ = M₀ ∧ K * a ^ x₁ = M₁ := by
+  set a := (M₀ / M₁) ^ (x₀ - x₁)⁻¹
+  have ha : 0 < a := by positivity
+  refine ⟨a, M₀ * a ^ (-x₀), ha, ?_, ?_⟩
+  · rw [mul_assoc, ← rpow_add ha.ne', neg_add_cancel, rpow_zero, mul_one]
+  · have hx' : (x₀ - x₁)⁻¹ * (-x₀ + x₁) = -1 := by
+      field_simp [sub_ne_zero.2 hx]
+      ring
+    rw [mul_assoc, ← rpow_add ha.ne', ← rpow_mul, hx', rpow_neg_one, inv_div,
+      mul_div_cancel₀ _ h₀]
 
 end NNReal
 
