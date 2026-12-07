@@ -39,7 +39,8 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
 * `TauCeti.Bialgebra.cotangentSpaceMap` maps cotangent spaces covariantly under bialgebra
   morphisms (`TauCeti.Bialgebra.cotangentSpaceMap_id`, `TauCeti.Bialgebra.cotangentSpaceMap_comp`).
 * `BialgEquiv.cotangentSpaceEquiv`: the linear equivalence of cotangent spaces induced by an
-  isomorphism of bialgebras.
+  isomorphism of bialgebras (`BialgEquiv.cotangentSpaceEquiv_refl`,
+  `BialgEquiv.cotangentSpaceEquiv_trans`).
 * `Derivation.dualCotangentMap` is the differential of `Spec A' → Spec A` for
   `φ : A →ₐc[R] A'`. It agrees with precomposition of derivations
   (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
@@ -229,6 +230,24 @@ lemma _root_.BialgEquiv.coe_cotangentSpaceEquiv (e : A ≃ₐc[R] A') :
 lemma _root_.BialgEquiv.cotangentSpaceEquiv_symm (e : A ≃ₐc[R] A') :
     e.cotangentSpaceEquiv.symm = e.symm.cotangentSpaceEquiv :=
   (rfl)
+
+/-- The identity bialgebra isomorphism induces the identity on the cotangent space. -/
+@[simp]
+lemma _root_.BialgEquiv.cotangentSpaceEquiv_refl :
+    (BialgEquiv.refl R A).cotangentSpaceEquiv = LinearEquiv.refl R (CotangentSpace R A) :=
+  LinearEquiv.toLinearMap_injective <| by
+    rw [BialgEquiv.coe_cotangentSpaceEquiv, BialgEquiv.refl_toBialgHom, cotangentSpaceMap_id,
+      LinearEquiv.refl_toLinearMap]
+
+/-- `cotangentSpaceEquiv` sends a composite `e.trans e'` of bialgebra isomorphisms to the
+composite of the induced cotangent equivalences. -/
+lemma _root_.BialgEquiv.cotangentSpaceEquiv_trans {A'' : Type*} [CommRing A''] [Bialgebra R A'']
+    (e : A ≃ₐc[R] A') (e' : A' ≃ₐc[R] A'') :
+    (e.trans e').cotangentSpaceEquiv = e.cotangentSpaceEquiv.trans e'.cotangentSpaceEquiv :=
+  LinearEquiv.toLinearMap_injective <| by
+    rw [BialgEquiv.coe_cotangentSpaceEquiv, BialgEquiv.trans_toBialgHom, cotangentSpaceMap_comp,
+      LinearEquiv.coe_trans, BialgEquiv.coe_cotangentSpaceEquiv,
+      BialgEquiv.coe_cotangentSpaceEquiv]
 
 /-- `e.cotangentSpaceEquiv` sends the displacement of `a` from the identity to that of `e a`. -/
 @[simp]
