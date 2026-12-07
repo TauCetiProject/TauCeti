@@ -89,7 +89,7 @@ noncomputable section
 
 open Filter Set Topology CategoryTheory AlgebraicTopology
   TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
-open TauCeti.Complex (contDiffAt_realChart_of_real equivRealProdCLM_symm_realChart)
+open TauCeti.Complex (equivRealProdCLM_symm_realChart realChart realChart_apply)
 open scoped Real unitInterval Topology.Homotopy
 
 namespace TauCeti.Floer
@@ -147,8 +147,12 @@ theorem continuous_plumbedInsertedMap (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r
   have hclamp := continuous_radialClamp q.endCenter (q.endRadius_pos (L / 2 + 1)) hab
   have hψ : Continuous (q.plumbingMap L) :=
     ((q.contDiff_plumbingMap L (n := 0)).restrict_scalars ℝ).continuous
-  refine (hu.comp_continuous (continuous_iff_continuousAt.2 fun w ↦ (contDiffAt_realChart_of_real
-    (contDiff_zero.2 (hclamp.comp hψ)).contDiffAt).continuousAt) fun z ↦ ?_).congr
+  -- the real chart of the clamped plumbing map is a composition of continuous maps
+  have hchart : Continuous (realChart (radialClamp q.endCenter (q.endRadius (L / 2))
+      (q.endRadius (L / 2 + 1)) ∘ q.plumbingMap L)) :=
+    (Complex.equivRealProdCLM.continuous.comp ((hclamp.comp hψ).comp
+      Complex.equivRealProdCLM.symm.continuous)).congr fun z ↦ (realChart_apply _ z).symm
+  refine (hu.comp_continuous hchart fun z ↦ ?_).congr
     fun z ↦ (plumbedInsertedMap_apply q L u z).symm
   -- the clamp lands within the radius `1/2` of the middle circle about `c_q`, away from `c_r`
   rw [Set.mem_ofPred_eq, equivRealProdCLM_symm_realChart, Function.comp_apply]
