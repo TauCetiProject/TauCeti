@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Metric
-public import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.CompactFamily
-import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 
 /-!
 # The `L²` connection of the vortex kernel bundle and its Cauchy–Riemann operator
@@ -84,8 +82,6 @@ In Taubes's rescaled coordinates `∂σ = O(h)`, so it is a perturbation of orde
 
 ## Main results
 
-* `TauCeti.Vortex.orthogonalLeftInverse_normalizedVortexKernelFrame_compLpL_apply`: the kernel
-  coordinates carry the complex structure of variations to multiplication by `i`.
 * `TauCeti.Vortex.fderiv_normalizedVortexKernelMetric_apply`: the connection is metric.
 * `TauCeti.Vortex.normalizedVortexKernelConnectionForm_apply_I_smul`: the connection is complex
   linear.
@@ -121,77 +117,6 @@ local notation "Jℝ⁴" =>
   (variationComplexStructure : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
 
 variable {m : ℕ} (hm : 0 < m)
-
-/-! ### The complex structure of variations on the kernel fields -/
-
-section ComplexStructure
-
-/-- Postcomposition by an operator `T` of `ℝ⁴` sends the `L²` class of a kernel element `y` to that
-of a kernel element `y'` with `T ∘ y = y'`. -/
-private theorem compLpL_gaugeFixedKernelToLp {x x' : ℂ → EuclideanSpace ℝ (Fin 4)}
-    (T : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (y : gaugeFixedKernel x)
-    (y' : gaugeFixedKernel x')
-    (h : ∀ z, T ((y : ℂ → EuclideanSpace ℝ (Fin 4)) z) = (y' : ℂ → EuclideanSpace ℝ (Fin 4)) z) :
-    T.compLpL 2 (volume : Measure ℂ) (gaugeFixedKernelToLp x y) = gaugeFixedKernelToLp x' y' := by
-  refine Lp.ext ?_
-  filter_upwards [T.coeFn_compLpL (gaugeFixedKernelToLp x y), coeFn_gaugeFixedKernelToLp y,
-    coeFn_gaugeFixedKernelToLp y'] with z h₁ h₂ h₃
-  rw [h₁, h₃, h₂, h]
-
-/-- **The complex structure of variations is multiplication by `i` on the kernel frame.** The
-complex structure `J` of variations, acting pointwise on `L²` fields, sends the kernel field
-`F_c v` at the normalized vortex `y_c` to the kernel field `F_c (i v)`. -/
-theorem compLpL_normalizedVortexKernelFrame_apply (c v : Fin m → ℂ) :
-    (Jℝ⁴).compLpL 2 volume (normalizedVortexKernelFrame hm c v) =
-      normalizedVortexKernelFrame hm c (I • v) := by
-  simp only [normalizedVortexKernelFrame_apply]
-  refine compLpL_gaugeFixedKernelToLp _ _ _ fun z ↦ ?_
-  rw [normalizedVortexKernelEquiv_symm_I_smul, coe_gaugeFixedKernelAlmostComplexStructure_apply,
-    LinearIsometryEquiv.coe_coe'']
-
-/-- The inverse of the complex structure of variations sends the kernel field `F_c v` to
-`F_c (-(i v))`. -/
-private theorem compLpL_symm_normalizedVortexKernelFrame_apply (c v : Fin m → ℂ) :
-    ((variationComplexStructure.symm : EuclideanSpace ℝ (Fin 4) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 4)) :
-        EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)).compLpL 2 volume
-        (normalizedVortexKernelFrame hm c v) =
-      normalizedVortexKernelFrame hm c (-(I • v)) := by
-  simp only [normalizedVortexKernelFrame_apply]
-  refine compLpL_gaugeFixedKernelToLp _ _ _ fun z ↦ ?_
-  rw [map_neg, Submodule.coe_neg, Pi.neg_apply, normalizedVortexKernelEquiv_symm_I_smul,
-    coe_gaugeFixedKernelAlmostComplexStructure_apply]
-  exact variationComplexStructure_symm_apply _
-
-include hm in
-/-- The weak kernel at `y_c` reduces the complex structure of variations acting on `L²` fields: it
-is preserved by `J` and by its adjoint `J⁻¹ = -J`. -/
-private theorem isReducing_weakGaugeFixedKernel_compLpL (c : Fin m → ℂ) :
-    (weakGaugeFixedKernel (normalizedVortex c)).IsReducing
-      ((Jℝ⁴).compLpL 2 volume : L²ℝ⁴ →L[ℝ] L²ℝ⁴) := by
-  rw [ContinuousLinearMap.isReducing_iff_mem_invtSubmodule_adjoint,
-    ContinuousLinearMap.adjoint_compLpL, LinearIsometryEquiv.adjoint_eq_symm,
-    ← range_normalizedVortexKernelFrame hm c]
-  refine ⟨fun u hu ↦ ?_, fun u hu ↦ ?_⟩ <;> obtain ⟨v, rfl⟩ := hu
-  · exact ⟨I • v, (compLpL_normalizedVortexKernelFrame_apply hm c v).symm⟩
-  · exact ⟨-(I • v), (compLpL_symm_normalizedVortexKernelFrame_apply hm c v).symm⟩
-
-/-- **The kernel coordinates carry the complex structure of variations to multiplication by `i`.**
-For the orthogonal left inverse `κ_c` of the kernel frame at `y_c`, `κ_c (J u) = i κ_c u` for
-every `L²` field `u`: the projection onto the weak kernel commutes with `J`, which acts on the
-kernel as `i` does on divisor coordinates. -/
-theorem orthogonalLeftInverse_normalizedVortexKernelFrame_compLpL_apply (c : Fin m → ℂ)
-    (u : L²ℝ⁴) :
-    (normalizedVortexKernelFrame hm c).orthogonalLeftInverse ((Jℝ⁴).compLpL 2 volume u) =
-      I • (normalizedVortexKernelFrame hm c).orthogonalLeftInverse u := by
-  refine normalizedVortexKernelFrame_injective hm c ?_
-  have hcomm := (Submodule.isReducing_coe_iff_commute_starProjection.1
-    (isReducing_weakGaugeFixedKernel_compLpL hm c)).eq
-  rw [normalizedVortexKernelFrame_orthogonalLeftInverse_apply,
-    ← compLpL_normalizedVortexKernelFrame_apply,
-    normalizedVortexKernelFrame_orthogonalLeftInverse_apply]
-  exact congr($hcomm u)
-
-end ComplexStructure
 
 /-! ### The connection form -/
 
