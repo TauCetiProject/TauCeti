@@ -227,23 +227,14 @@ theorem isPresburgerGroup_iff_exists_isLeast {Γ : Type*} [CommGroup Γ] [Linear
 dominant, is a `ℤ`-group which is not archimedean, hence not isomorphic to `ℤ` as an ordered
 group. -/
 
-/-- In `Multiplicative (α ×ₗ ℤ)`, the least element greater than `1` is `(0, 1)`: this is
-`TauCeti.Order.isLeast_toLex_zero_succ_zero` for `β = ℤ`, read multiplicatively. -/
-private theorem isLeast_ofAdd_toLex_zero_one {α : Type*} [AddCommGroup α] [LinearOrder α] :
-    IsLeast {γ : Multiplicative (α ×ₗ ℤ) | 1 < γ} (.ofAdd (toLex (0, 1))) := by
-  have h := TauCeti.Order.isLeast_toLex_zero_succ_zero (α := α) (β := ℤ)
-  rw [Order.succ_eq_add_one, zero_add] at h
-  refine ⟨?_, fun γ hγ ↦ Multiplicative.toAdd_le.1 (h.2 ?_)⟩
-  · simpa using Multiplicative.ofAdd_lt.2 h.1
-  · simpa using Multiplicative.toAdd_lt.2 (Set.mem_ofPred.1 hγ)
-
 /-- The lexicographic square `ℤ ×ₗ ℤ` is not a `ℤ`-group: `(1, 0)` is not of the form
 `(0, k) + 2 • δ`. -/
 theorem not_isPresburgerGroup_multiplicative_int_lex_int :
     ¬ IsPresburgerGroup (Multiplicative (ℤ ×ₗ ℤ)) := by
   intro h
-  obtain ⟨k, -, δ, hδ⟩ := (isPresburgerGroup_iff_of_isLeast isLeast_ofAdd_toLex_zero_one).1 h 2
-    two_pos (.ofAdd (toLex (1, 0)))
+  obtain ⟨k, -, δ, hδ⟩ :=
+    (isPresburgerGroup_iff_of_isLeast Order.isLeast_ofAdd_toLex_zero_one).1 h 2 two_pos
+      (.ofAdd (toLex (1, 0)))
   have := congrArg (fun x : Multiplicative (ℤ ×ₗ ℤ) ↦ (ofLex (Multiplicative.toAdd x)).1) hδ
   simp at this
   omega
@@ -252,7 +243,7 @@ theorem not_isPresburgerGroup_multiplicative_int_lex_int :
 `(0, 1)` greater than `1`. -/
 theorem isPresburgerGroup_multiplicative_rat_lex_int :
     IsPresburgerGroup (Multiplicative (ℚ ×ₗ ℤ)) := by
-  refine (isPresburgerGroup_iff_of_isLeast isLeast_ofAdd_toLex_zero_one).2 fun n hn γ ↦ ?_
+  refine (isPresburgerGroup_iff_of_isLeast Order.isLeast_ofAdd_toLex_zero_one).2 fun n hn γ ↦ ?_
   obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective γ
   obtain ⟨⟨a, b⟩, rfl⟩ := toLex.surjective m
   obtain ⟨k, hk, q, rfl⟩ := Int.exists_lt_eq_add_mul hn b
@@ -269,7 +260,7 @@ theorem isEmpty_orderMonoidIso_multiplicative_rat_lex_int :
   refine ⟨fun e ↦ ?_⟩
   have := MulArchimedean.comap e.toMulEquiv.toMonoidHom e.strictMono
   obtain ⟨n, hn⟩ := MulArchimedean.arch (Multiplicative.ofAdd (toLex ((1 : ℚ), (0 : ℤ))))
-    isLeast_ofAdd_toLex_zero_one.1
+    Order.isLeast_ofAdd_toLex_zero_one.1
   rw [← ofAdd_nsmul, Multiplicative.ofAdd_le] at hn
   have := Prod.Lex.monotone_fst _ _ hn
   norm_num at this
