@@ -27,9 +27,8 @@ both modules (`ModuleCat.tensorObjCategoryAlgebraIso_naturality`).
 
 When `C` is linear over a commutative ring `R`, the category algebra is an `R`-algebra, and the
 underlying abelian group of the `R`-module `M ⊗_Λ N` is identified in the same way with the coend
-tensor product (`TauCeti.CategoryAlgebra.tensorObjForgetIso`), naturally in both modules
-(`TauCeti.CategoryAlgebra.functorForgetIso`). Deriving this comparison in the left module compares
-`Tor` over `C` with `Tor` over `Λ`.
+tensor product, naturally in both modules (`TauCeti.CategoryAlgebra.functorForgetIso`). Deriving
+this comparison in the left module compares `Tor` over `C` with `Tor` over `Λ`.
 
 For the one-object category `SingleObj Aᵐᵒᵖ` of a ring `A`, the analogous comparison with the
 balanced tensor product over `A` is `ModuleCat.tensorObjSingleObjIso`.
@@ -271,33 +270,6 @@ namespace TauCeti.CategoryAlgebra
 variable (R : Type*) [CommRing R] {C : Type u} [Category.{v} C] [Preadditive C] [Finite C]
   [Linear R C] [EssentiallySmall.{w} C]
 
-/-- The underlying abelian group of the balanced tensor product `M ⊗_Λ N` over the category algebra,
-formed over `R`, is the coend tensor product over `C` of the right `C`-module `x ↦ M e_x` and the
-left `C`-module `x ↦ e_x N`. -/
-def tensorObjForgetIso (M : ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ)
-    (N : ModuleCat.{w} (CategoryAlgebra C)) :
-    (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}).obj (BalancedTensorProduct.tensorObj R M N) ≅
-      (ModCat.tensor.obj ((moduleCatMulOppositeEquivModCatOp C).functor.obj M)).obj
-        ((moduleCatEquivModCat C).functor.obj N) :=
-  BalancedTensorProduct.tensorObjForgetIntIso R M N ≪≫
-    (ModuleCat.tensorObjCategoryAlgebraIso M N).symm
-
-/-- The comparison `tensorObjForgetIso` is natural in both modules. -/
-@[reassoc]
-theorem tensorObjForgetIso_hom_naturality {M M' : ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ}
-    {N N' : ModuleCat.{w} (CategoryAlgebra C)} (f : M ⟶ M') (g : N ⟶ N') :
-    (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}).map (BalancedTensorProduct.tensorHom R f g) ≫
-        (tensorObjForgetIso R M' N').hom =
-      (tensorObjForgetIso R M N).hom ≫
-        (ModCat.tensor.map ((moduleCatMulOppositeEquivModCatOp C).functor.map f)).app
-          ((moduleCatEquivModCat C).functor.obj N) ≫
-        (ModCat.tensor.obj ((moduleCatMulOppositeEquivModCatOp C).functor.obj M')).map
-          ((moduleCatEquivModCat C).functor.map g) := by
-  rw [← cancel_mono (ModuleCat.tensorObjCategoryAlgebraIso M' N').hom]
-  simp only [tensorObjForgetIso, Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id,
-    Category.comp_id, ModuleCat.tensorObjCategoryAlgebraIso_naturality, Iso.inv_hom_id_assoc]
-  exact BalancedTensorProduct.tensorObjForgetIntIso_hom_naturality R f g
-
 variable (C) in
 /-- **The balanced tensor product over the category algebra is the coend tensor product.** The
 balanced tensor product bifunctor over `CategoryAlgebra C`, formed over `R` and valued in abelian
@@ -308,28 +280,23 @@ def functorForgetIso :
         (Functor.whiskeringRight _ _ _).obj (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}) ≅
       (moduleCatMulOppositeEquivModCatOp.{w} C).functor ⋙ ModCat.tensor ⋙
         (Functor.whiskeringLeft _ _ _).obj (moduleCatEquivModCat.{w} C).functor :=
-  NatIso.ofComponents
-    (fun M ↦ NatIso.ofComponents (fun N ↦ tensorObjForgetIso R M N) fun {N N'} g ↦ by
-      have h := tensorObjForgetIso_hom_naturality R (𝟙 M) g
-      rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, NatTrans.id_app,
-        Category.id_comp] at h
-      exact h)
-    fun {M M'} f ↦ by
-      ext N : 2
-      have h := tensorObjForgetIso_hom_naturality R f (𝟙 N)
-      rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, Category.comp_id] at h
-      exact h
+  BalancedTensorProduct.functorForgetIsoOfIntIso R _ (ModuleCat.tensorObjCategoryAlgebraIso · ·)
+    fun f g ↦ ModuleCat.tensorObjCategoryAlgebraIso_naturality f g
 
 @[simp]
 theorem functorForgetIso_hom_app_app (M : ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ)
     (N : ModuleCat.{w} (CategoryAlgebra C)) :
-    ((functorForgetIso R C).hom.app M).app N = (tensorObjForgetIso R M N).hom :=
-  (rfl)
+    ((functorForgetIso R C).hom.app M).app N =
+      (BalancedTensorProduct.tensorObjForgetIntIso R M N).hom ≫
+        (ModuleCat.tensorObjCategoryAlgebraIso M N).inv :=
+  BalancedTensorProduct.functorForgetIsoOfIntIso_hom_app_app R _ _ _ M N
 
 @[simp]
 theorem functorForgetIso_inv_app_app (M : ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ)
     (N : ModuleCat.{w} (CategoryAlgebra C)) :
-    ((functorForgetIso R C).inv.app M).app N = (tensorObjForgetIso R M N).inv :=
-  (rfl)
+    ((functorForgetIso R C).inv.app M).app N =
+      (ModuleCat.tensorObjCategoryAlgebraIso M N).hom ≫
+        (BalancedTensorProduct.tensorObjForgetIntIso R M N).inv :=
+  BalancedTensorProduct.functorForgetIsoOfIntIso_inv_app_app R _ _ _ M N
 
 end TauCeti.CategoryAlgebra

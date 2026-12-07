@@ -237,22 +237,6 @@ theorem tensorObjForgetIso_inv_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCa
   exact (congrArg (tensorObjForgetIso R M N).inv (tensorObjForgetIso_hom_tmul R M N m n)).symm.trans
     ((tensorObjForgetIso R M N).hom_inv_id_apply _)
 
-/-- The comparison `tensorObjForgetIso` is natural in both modules. -/
-@[reassoc]
-theorem tensorObjForgetIso_hom_naturality {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A}
-    (f : M ⟶ M') (g : N ⟶ N') :
-    (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R f g) ≫
-        (tensorObjForgetIso R M' N').hom =
-      (tensorObjForgetIso R M N).hom ≫
-        (ModCat.tensor.map ((moduleCatMulOppositeEquivModCatOp A).functor.map f)).app
-          ((moduleCatEquivModCat A).functor.obj N) ≫
-        (ModCat.tensor.obj ((moduleCatMulOppositeEquivModCatOp A).functor.obj M')).map
-          ((moduleCatEquivModCat A).functor.map g) := by
-  rw [← cancel_mono (ModuleCat.tensorObjSingleObjIso M' N').hom]
-  simp only [tensorObjForgetIso, Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id,
-    Category.comp_id, ModuleCat.tensorObjSingleObjIso_naturality, Iso.inv_hom_id_assoc]
-  exact tensorObjForgetIntIso_hom_naturality R f g
-
 variable (A) in
 /-- The underlying abelian-group-valued balanced tensor product bifunctor, formed over `R`, is the
 coend tensor product bifunctor over `SingleObj Aᵐᵒᵖ`, naturally in both modules. -/
@@ -261,27 +245,18 @@ noncomputable def functorForgetIso :
         (Functor.whiskeringRight _ _ _).obj (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) ≅
       (moduleCatMulOppositeEquivModCatOp.{v} A).functor ⋙ ModCat.tensor ⋙
         (Functor.whiskeringLeft _ _ _).obj (moduleCatEquivModCat.{v} A).functor :=
-  NatIso.ofComponents
-    (fun M ↦ NatIso.ofComponents (fun N ↦ tensorObjForgetIso R M N) fun {N N'} g ↦ by
-      have h := tensorObjForgetIso_hom_naturality R (𝟙 M) g
-      rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, NatTrans.id_app,
-        Category.id_comp] at h
-      exact h)
-    fun {M M'} f ↦ by
-      ext N : 2
-      have h := tensorObjForgetIso_hom_naturality R f (𝟙 N)
-      rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, Category.comp_id] at h
-      exact h
+  functorForgetIsoOfIntIso R _ ModuleCat.tensorObjSingleObjIso
+    fun f g ↦ ModuleCat.tensorObjSingleObjIso_naturality _ f g
 
 @[simp]
 theorem functorForgetIso_hom_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
     ((functorForgetIso R A).hom.app M).app N = (tensorObjForgetIso R M N).hom :=
-  (rfl)
+  functorForgetIsoOfIntIso_hom_app_app R _ _ _ M N
 
 @[simp]
 theorem functorForgetIso_inv_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
     ((functorForgetIso R A).inv.app M).app N = (tensorObjForgetIso R M N).inv :=
-  (rfl)
+  functorForgetIsoOfIntIso_inv_app_app R _ _ _ M N
 
 /-- The balanced tensor product `M ⊗_A -` is right exact: on underlying abelian groups it is the
 coend tensor product with a module over `SingleObj Aᵐᵒᵖ`, which is a left adjoint. -/

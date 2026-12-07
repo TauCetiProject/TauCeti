@@ -23,7 +23,10 @@ A module in `ModuleCat A` carries no `R`-module structure of its own. The factor
 `algebraMap R Aᵐᵒᵖ` (`TauCeti.BalancedTensorProduct.moduleRight`), so that the `R`-action on
 `M ⊗_A N` is the action of `R` through `A` on either factor. Forgetting this `R`-action, the
 underlying abelian group of `M ⊗_A N` is the balanced tensor product formed over `ℤ`
-(`TauCeti.BalancedTensorProduct.tensorObjForgetIntIso`).
+(`TauCeti.BalancedTensorProduct.tensorObjForgetIntIso`). Consequently, any bifunctor to abelian
+groups whose values are identified with these `ℤ`-forms, naturally in both modules, is the
+abelian-group-valued balanced tensor product bifunctor
+(`TauCeti.BalancedTensorProduct.functorForgetIsoOfIntIso`).
 
 Deriving this bifunctor in the left-module variable gives `Tor` over `A`
 (C. A. Weibel, *An Introduction to Homological Algebra*, Theorem 2.7.2, p. 58).
@@ -206,6 +209,19 @@ theorem tensorObjForgetIntIso_hom_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : Modul
   have := isScalarTower_moduleLeft R N
   simp [tensorObjForgetIntIso]
 
+/-- The inverse comparison `tensorObjForgetIntIso` preserves pure tensors. -/
+@[simp↓]
+theorem tensorObjForgetIntIso_inv_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) (m : M)
+    (n : N) :
+    letI := moduleRight R M
+    letI := moduleLeft R N
+    (tensorObjForgetIntIso R M N).inv (tmul ℤ A m n) = tmul R A m n := by
+  let := moduleRight R M
+  let := moduleLeft R N
+  exact (congrArg (tensorObjForgetIntIso R M N).inv
+    (tensorObjForgetIntIso_hom_tmul R M N m n)).symm.trans
+      ((tensorObjForgetIntIso R M N).hom_inv_id_apply _)
+
 /-- The comparison `tensorObjForgetIntIso` is natural in both modules: it carries `f ⊗_A g` formed
 over `R` to `f ⊗_A g` formed over `ℤ`. -/
 @[reassoc]
@@ -274,5 +290,58 @@ instance : (functor.{v} R A).Additive where
 /-- The balanced tensor product with a fixed left module is additive in the right module. -/
 instance (N : ModuleCat.{v} A) : ((functor R A).flip.obj N).Additive where
   map_add {M M' f₁ f₂} := tensorHom_add_left (M := M) (M' := M') R f₁ f₂ (𝟙 N)
+
+section OfIntIso
+
+variable {R} (G : ModuleCat.{v} Aᵐᵒᵖ ⥤ ModuleCat.{v} A ⥤ AddCommGrpCat.{v})
+  (φ : ∀ M N, (G.obj M).obj N ≅ AddCommGrpCat.of (BalancedTensorProduct ℤ A M N))
+  (hφ : ∀ {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A} (f : M ⟶ M') (g : N ⟶ N'),
+    (G.map f).app N ≫ (G.obj M').map g ≫ (φ M' N').hom = (φ M N).hom ≫ AddCommGrpCat.ofHom
+      (map (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
+        (fun a m ↦ f.hom.map_smul (op a) m) (fun a n ↦ g.hom.map_smul a n)).toAddMonoidHom)
+
+include hφ
+
+/-- The comparisons `tensorObjForgetIntIso R M N ≪≫ (φ M N).symm` are natural in both modules. -/
+private theorem forgetIntIso_trans_symm_hom_naturality {M M' : ModuleCat.{v} Aᵐᵒᵖ}
+    {N N' : ModuleCat.{v} A} (f : M ⟶ M') (g : N ⟶ N') :
+    (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R f g) ≫
+        (tensorObjForgetIntIso R M' N' ≪≫ (φ M' N').symm).hom =
+      (tensorObjForgetIntIso R M N ≪≫ (φ M N).symm).hom ≫ (G.map f).app N ≫ (G.obj M').map g := by
+  rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.symm_hom,
+    tensorObjForgetIntIso_hom_naturality_assoc, Category.assoc, cancel_epi, Iso.comp_inv_eq]
+  simp only [Category.assoc, hφ, Iso.inv_hom_id_assoc]
+
+variable (R)
+
+/-- A bifunctor `G` to abelian groups whose values are identified with the balanced tensor
+products formed over `ℤ`, naturally in both modules, is the abelian-group-valued balanced tensor
+product bifunctor formed over `R`: its components are
+`tensorObjForgetIntIso R M N ≪≫ (φ M N).symm`. -/
+noncomputable def functorForgetIsoOfIntIso :
+    functor.{v} R A ⋙
+        (Functor.whiskeringRight _ _ _).obj (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) ≅ G :=
+  NatIso.ofComponents
+    (fun M ↦ NatIso.ofComponents (fun N ↦ tensorObjForgetIntIso R M N ≪≫ (φ M N).symm)
+      fun g ↦ (forgetIntIso_trans_symm_hom_naturality G φ hφ (𝟙 M) g).trans
+        (by rw [G.map_id, NatTrans.id_app, Category.id_comp]; rfl))
+    fun f ↦ by
+      ext N : 2
+      exact (forgetIntIso_trans_symm_hom_naturality G φ hφ f (𝟙 N)).trans
+        (by rw [(G.obj _).map_id, Category.comp_id]; rfl)
+
+@[simp]
+theorem functorForgetIsoOfIntIso_hom_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
+    ((functorForgetIsoOfIntIso R G φ hφ).hom.app M).app N =
+      (tensorObjForgetIntIso R M N).hom ≫ (φ M N).inv :=
+  (rfl)
+
+@[simp]
+theorem functorForgetIsoOfIntIso_inv_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
+    ((functorForgetIsoOfIntIso R G φ hφ).inv.app M).app N =
+      (φ M N).hom ≫ (tensorObjForgetIntIso R M N).inv :=
+  (rfl)
+
+end OfIntIso
 
 end TauCeti.BalancedTensorProduct
