@@ -66,6 +66,11 @@ section Line
 def coordLineEmbedding : (Fin 2 → 𝕜) →ₗ[𝕜] Fin (m + 2) → 𝕜 :=
   Function.ExtendByZero.linearMap 𝕜 𝕜 (Fin.castLE (Nat.le_add_left 2 m))
 
+theorem coordLineEmbedding_def :
+    coordLineEmbedding (𝕜 := 𝕜) m =
+      Function.ExtendByZero.linearMap 𝕜 𝕜 (Fin.castLE (Nat.le_add_left 2 m)) :=
+  (rfl)
+
 variable {m}
 
 /-- The coordinate `a ∈ {0, 1}` of `coordLineEmbedding v` is that of `v`. -/
@@ -93,6 +98,11 @@ variable (m) in
 `ℙᵐ⁺¹`. -/
 def coordLine : ℙ 𝕜 (Fin 2 → 𝕜) → ℙ 𝕜 (Fin (m + 2) → 𝕜) :=
   map (coordLineEmbedding m) (coordLineEmbedding_injective m)
+
+variable (m) in
+theorem coordLine_def :
+    coordLine (𝕜 := 𝕜) m = map (coordLineEmbedding m) (coordLineEmbedding_injective m) :=
+  (rfl)
 
 variable (m) in
 /-- The coordinate line is analytic, and so `C^r` for every `r`. -/

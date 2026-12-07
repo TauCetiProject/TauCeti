@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Fin.Tuple
+public import TauCeti.Geometry.Manifold.Projectivization.CoordLine
 public import TauCeti.Geometry.Symplectic.BottSamelson.Restriction
-import TauCeti.Geometry.Manifold.Projectivization.Map
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.Projectivization.CoordinateHyperplane
@@ -42,7 +43,8 @@ the smooth map
 
 `[u₀ : u₁] ↦ ([u₀ : u₁ : 0], P₀, L)` (`TauCeti.BottSamelson.exceptionalFiber`)
 
-from `ℂP¹`, with injective derivative
+from `ℂP¹`, whose image is exactly that fibre
+(`TauCeti.BottSamelson.range_exceptionalFiber`), with injective derivative
 (`TauCeti.BottSamelson.injective_mfderiv_exceptionalFiber`), along which `π` is constant
 (`TauCeti.BottSamelson.flagPoint_exceptionalFiber`). So `ω_(0,b,c)` vanishes on every exceptional
 fibre (`TauCeti.BottSamelson.mpullback_exceptionalFiber_varietyForm_zero_left_eq_zero`), and its
@@ -166,40 +168,40 @@ theorem mpullback_varietyForm_zero_left_eq_zero {E' H' N : Type*} [NormedAddComm
 
 /-! ### The exceptional fibres -/
 
-private theorem extendByZero_castSucc_injective :
-    Injective (Function.ExtendByZero.linearMap ℂ ℂ (Fin.castSucc : Fin 2 → Fin 3)) :=
-  extend_injective (Fin.castSucc_injective 2) 0
-
-/-- The inclusion `(u₀, u₁) ↦ (u₀, u₁, 0)` of `ℂ²` onto the plane `P₀ = ker e₂`, extension by
-zero along `Fin.castSucc`. -/
-private theorem extendByZero_castSucc_apply (u : Fin 2 → ℂ) :
-    Function.ExtendByZero.linearMap ℂ ℂ (Fin.castSucc : Fin 2 → Fin 3) u = ![u 0, u 1, 0] := by
-  rw [Function.ExtendByZero.linearMap_castSucc_apply]
-  ext i
-  fin_cases i <;> rfl
-
-/-- The vector `(u₀, u₁, 0)` is nonzero when `(u₀, u₁)` is, by injectivity of the inclusion. -/
-private theorem vecCons_zero_ne_zero {u : Fin 2 → ℂ} (hu : u ≠ 0) : ![u 0, u 1, 0] ≠ 0 := by
-  rw [← extendByZero_castSucc_apply]
-  exact (map_ne_zero_iff _ extendByZero_castSucc_injective).2 hu
-
 /-- The covector `e₂`, whose kernel is the plane `P₀`, is nonzero. -/
 private theorem single_two_ne_zero : (Pi.single 2 1 : Fin 3 → ℂ) ≠ 0 := by
   simp
 
-/-- The inclusion `[u₀ : u₁] ↦ [u₀ : u₁ : 0]` of `ℂP¹` in `ℂP²` is a smooth embedding for the
+/-- The coordinate line `[u₀ : u₁] ↦ [u₀ : u₁ : 0]` of `ℂP²` is induced by extension by zero
+along `Fin.castSucc`, the inclusion of the first two coordinates. -/
+private theorem coordLine_one_eq_map :
+    coordLine (𝕜 := ℂ) 1 =
+      map (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc)
+        (Function.ExtendByZero.linearMap_injective ℂ (Fin.castSucc_injective 2)) := by
+  rw [coordLine_def]
+  congr 1
+  -- `Fin.castLE` along `2 ≤ 1 + 2` is `Fin.castSucc` by definition.
+  rw [coordLineEmbedding_def]
+  rfl
+
+/-- The coordinate line `[u₀ : u₁] ↦ [u₀ : u₁ : 0]` of `ℂP²` is a smooth embedding for the
 underlying real manifolds. -/
-private theorem isSmoothEmbedding_map_extendByZero_castSucc :
-    Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin 1 → ℂ) 𝓘(ℝ, Fin 2 → ℂ) ∞
-      (map (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc) extendByZero_castSucc_injective) :=
-  isSmoothEmbedding_map (𝕜' := ℝ) _ _ (by simp)
+private theorem isSmoothEmbedding_coordLine_one :
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin 1 → ℂ) 𝓘(ℝ, Fin 2 → ℂ) ∞ (coordLine (𝕜 := ℂ) 1) :=
+  coordLine_one_eq_map ▸ isSmoothEmbedding_map (𝕜' := ℝ) _ _ (by simp)
+
+/-- The coordinate line of `ℂP²` consists of the lines of the plane `P₀ = ker e₂`. Extension by
+zero along the first two coordinates is extension by zero along `Fin.castSucc`. -/
+private theorem range_coordLine_one :
+    Set.range (coordLine (𝕜 := ℂ) 1) =
+      {x | x.orthogonal (mk ℂ (Pi.single 2 1) single_two_ne_zero)} :=
+  coordLine_one_eq_map ▸ range_map_extendByZero_castSucc
 
 /-- A point of the exceptional fibre over `(L, P₀)` lies in the variety. -/
 private theorem mem_variety_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
     (hL : (mk ℂ (Pi.single 2 1) single_two_ne_zero).orthogonal L) (y : ℙ ℂ (Fin 2 → ℂ)) :
-    (map (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc) extendByZero_castSucc_injective y,
-      mk ℂ (Pi.single 2 1) single_two_ne_zero, L) ∈ variety := by
-  have h := range_map_extendByZero_castSucc extendByZero_castSucc_injective ▸ Set.mem_range_self y
+    (coordLine 1 y, mk ℂ (Pi.single 2 1) single_two_ne_zero, L) ∈ variety := by
+  have h := range_coordLine_one ▸ Set.mem_range_self y
   exact (mem_variety_iff _).2 ⟨h, orthogonal_comm.1 h, hL⟩
 
 /-- The **exceptional fibre** over a flag `(L, P₀)`, for a line `L` of `P₀ = ker e₂`: the map
@@ -210,15 +212,12 @@ def exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
     (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) (y : ℙ ℂ (Fin 2 → ℂ)) : variety :=
   ⟨_, mem_variety_exceptionalFiber hL y⟩
 
-/-- The exceptional fibre over `(L, P₀)` sends a point `y` of `ℂP¹` to the triple `(ι y, P₀, L)`,
-where `ι` is the inclusion `[u₀ : u₁] ↦ [u₀ : u₁ : 0]` of `ℂP¹` in `ℂP²` induced by extension by
-zero along `Fin.castSucc`. -/
+/-- The exceptional fibre over `(L, P₀)` sends a point `y` of `ℂP¹` to the triple `(ℓ y, P₀, L)`,
+where `ℓ` is the coordinate line `[u₀ : u₁] ↦ [u₀ : u₁ : 0]` of `ℂP²`. -/
 theorem coe_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
     (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) (y : ℙ ℂ (Fin 2 → ℂ)) :
     (exceptionalFiber hL y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)) =
-      (map (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc)
-          (by exact extendByZero_castSucc_injective) y,
-        mk ℂ (Pi.single 2 1) (by simp), L) :=
+      (coordLine 1 y, mk ℂ (Pi.single 2 1) (by simp), L) :=
   (rfl)
 
 /-- The exceptional fibre over `(L, P₀)` sends `[u₀ : u₁]` to the triple
@@ -227,11 +226,32 @@ theorem coe_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
 theorem coe_exceptionalFiber_mk {L : ℙ ℂ (Fin 3 → ℂ)}
     (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) (u : Fin 2 → ℂ) (hu : u ≠ 0) :
     (exceptionalFiber hL (mk ℂ u hu) : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)) =
-      (mk ℂ ![u 0, u 1, 0] (by exact vecCons_zero_ne_zero hu), mk ℂ (Pi.single 2 1) (by simp),
+      (mk ℂ (Fin.snoc u 0) (Fin.snoc_ne_zero_iff.2 (.inl hu)), mk ℂ (Pi.single 2 1) (by simp),
         L) := by
-  rw [coe_exceptionalFiber, map_mk]
-  refine Prod.ext ((mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨1, ?_⟩) rfl
-  rw [one_smul, extendByZero_castSucc_apply]
+  rw [coe_exceptionalFiber, coordLine_mk]
+  -- Extension by zero along the first two coordinates is extension by zero along `Fin.castSucc`.
+  congr 2
+  rw [coordLineEmbedding_def]
+  exact Function.ExtendByZero.linearMap_castSucc_apply ℂ u
+
+/-- **The exceptional fibre parametrizes the fibre of the projection to the flags.** The image of
+the exceptional fibre over `(L, P₀)` consists of the points `(L₁, P, L')` of the Bott–Samelson
+variety with `P = P₀` and `L' = L`. -/
+theorem range_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
+    (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) :
+    Set.range (exceptionalFiber hL) =
+      {x : variety | (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)).2.1 =
+          mk ℂ (Pi.single 2 1) (by simp) ∧
+        (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)).2.2 = L} := by
+  ext x
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact ⟨rfl, rfl⟩
+  · rintro ⟨hP, hxL⟩
+    -- The first line of `x` lies in `P₀`, so on the coordinate line.
+    obtain ⟨y, hy⟩ : x.val.1 ∈ Set.range (coordLine 1) :=
+      range_coordLine_one ▸ ((mem_variety_iff _).1 x.property).1
+    exact ⟨y, Subtype.ext (by rw [coe_exceptionalFiber, hy, ← hP, ← hxL])⟩
 
 /-- The projection to the flags sends every point of the exceptional fibre over `(L, P₀)` to the
 flag `(L, P₀)`, read in the ambient model as the point `(P₀^⊥, L)` of `CP² × CP²`. -/
@@ -248,7 +268,7 @@ theorem contMDiff_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
     ContMDiff 𝓘(ℝ, Fin 1 → ℂ) 𝓘(ℝ, Fin 3 → ℂ) ∞ (exceptionalFiber hL) := by
   rw [(isSmoothEmbedding_subtypeVal_variety_real ∞).contMDiff_iff_comp]
   -- In the ambient product the fibre is `y ↦ ([u₀ : u₁ : 0], P₀, L)`.
-  exact isSmoothEmbedding_map_extendByZero_castSucc.contMDiff.prodMk
+  exact isSmoothEmbedding_coordLine_one.contMDiff.prodMk
     (contMDiff_const.prodMk contMDiff_const)
 
 /-- **The exceptional fibre is an immersion**: its derivative is injective at every point, since
@@ -262,9 +282,9 @@ theorem injective_mfderiv_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
   -- The first component of the exceptional fibre is the embedding `[u₀ : u₁] ↦ [u₀ : u₁ : 0]`.
   have hcomp : (fun x : variety ↦
       (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)).1) ∘ exceptionalFiber hL =
-      map (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc) extendByZero_castSucc_injective :=
+      coordLine 1 :=
     funext fun y ↦ by rw [comp_apply, coe_exceptionalFiber]
-  have hinj := isSmoothEmbedding_map_extendByZero_castSucc.isImmersion.mfderiv_injective (by simp) y
+  have hinj := isSmoothEmbedding_coordLine_one.isImmersion.mfderiv_injective (by simp) y
   rw [← hcomp, mfderiv_comp y (hval.mdifferentiableAt (by simp))
     ((contMDiff_exceptionalFiber hL).mdifferentiableAt (by simp)),
     ContinuousLinearMap.coe_comp] at hinj
@@ -304,14 +324,13 @@ theorem exists_ne_zero_forall_eval₂_varietyForm_zero_left_eq_zero {x : variety
     (hx : (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)).2.1 =
       mk ℂ (Pi.single 2 1) (by simp)) :
     ∃ v : TangentSpace 𝓘(ℝ, Fin 3 → ℂ) x, v ≠ 0 ∧ ∀ w, (varietyForm 0 b c).eval₂ x v w = 0 := by
-  have hxX := (mem_variety_iff _).1 x.property
   have hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal
       (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)).2.2 :=
-    hx ▸ hxX.2.2
-  obtain ⟨y, hy⟩ : x.val.1 ∈ Set.range (map _ extendByZero_castSucc_injective) :=
-    range_map_extendByZero_castSucc extendByZero_castSucc_injective ▸ hxX.1
-  -- The point is the image of `y` under the exceptional fibre over `(L, P₀)`.
-  have hxF : exceptionalFiber hL y = x := Subtype.ext (by rw [coe_exceptionalFiber, hy, ← hx])
+    hx ▸ ((mem_variety_iff _).1 x.property).2.2
+  -- The point is the image of some `y` under the exceptional fibre over `(L, P₀)`.
+  obtain ⟨y, hxF⟩ : x ∈ Set.range (exceptionalFiber hL) := by
+    rw [range_exceptionalFiber]
+    exact ⟨hx, rfl⟩
   rw [← hxF]
   -- `T_y ℂP¹` is the nonzero space `ℂ¹`.
   have : Nontrivial (TangentSpace 𝓘(ℝ, Fin 1 → ℂ) y) := inferInstanceAs (Nontrivial (Fin 1 → ℂ))

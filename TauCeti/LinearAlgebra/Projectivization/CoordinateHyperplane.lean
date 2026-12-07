@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Projectivization.Constructions
 public import Mathlib.LinearAlgebra.Pi
-import TauCeti.LinearAlgebra.ExtendByZero
+public import TauCeti.LinearAlgebra.ExtendByZero
 
 /-!
 # The coordinate hyperplane of a projective space
@@ -30,10 +30,10 @@ variable {K : Type*} [Field K] {n : ℕ}
 /-- The image of `ℙ(K^(n + 1))` in `ℙ(K^(n + 2))` under `[v] ↦ [v₀ : … : vₙ : 0]`, the map induced
 by extension by zero along `Fin.castSucc`, consists of the points orthogonal to the last basis
 vector `[e_(n+1)]`. -/
-theorem range_map_extendByZero_castSucc
-    (hf : Function.Injective
-      (Function.ExtendByZero.linearMap K K (Fin.castSucc : Fin (n + 1) → Fin (n + 2)))) :
-    Set.range (map _ hf) =
+theorem range_map_extendByZero_castSucc :
+    Set.range
+        (map (Function.ExtendByZero.linearMap K K (Fin.castSucc : Fin (n + 1) → Fin (n + 2)))
+          (Function.ExtendByZero.linearMap_injective K (Fin.castSucc_injective _))) =
       {x | x.orthogonal (mk K (Pi.single (Fin.last (n + 1)) 1) (by simp))} := by
   ext x
   induction x with | h v hv => ?_
