@@ -345,9 +345,10 @@ theorem map_smul_one {n R S : Type*} [DecidableEq n]
   rw [Matrix.map_smul' _ _ _ (map_mul f), Matrix.map_one _ (map_zero f) (map_one f)]
 
 /-- Mapping both factors of `M * J = a • 1` along a ring homomorphism `f : R →+* S` gives
-`M.map f * J.map f = f a • 1`. -/
-theorem map_mul_eq_smul_one {n R S : Type*} [Fintype n] [DecidableEq n]
-    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) {M J : Matrix n n R} {a : R}
+`M.map f * J.map f = f a • 1`, including for rectangular factors. -/
+theorem map_mul_eq_smul_one {m n R S : Type*} [Fintype m] [DecidableEq n]
+    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) {M : Matrix n m R} {J : Matrix m n R}
+    {a : R}
     (h : M * J = a • 1) : M.map f * J.map f = f a • 1 := by
   rw [← Matrix.map_mul, h, Matrix.map_smul_one]
 
