@@ -20,7 +20,7 @@ and exponent `j` acts by the `j`-th power of the operator followed by scaling by
 Conversely, restriction to the coefficients recovers the underlying module and the
 action of the shift unit recovers the semilinear equivalence.
 
-The comparison uses `TauCeti.EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra`
+The comparison uses `TauCeti.EquivariantModuleCat.adjunctionModuleSkewMonoidAlgebra`
 for the action of the infinite cyclic group.
 
 ## References
@@ -189,9 +189,25 @@ private def equivariantEquivalence : Diff ≌ EquivariantModuleCat.{u} R (Multip
       exact (equivariantCounit_hom_apply Y (f.hom x)).trans
         (congrArg f.hom (equivariantCounit_hom_apply X x)).symm)
   functor_unitIso_comp M := EquivariantModuleCat.hom_ext (LinearMap.ext fun x ↦ by
-    simp only [NatIso.ofComponents, EquivariantModuleCat.comp_hom, toEquivariant,
-      equivariantUnit, isoMkOfFrobenius_hom_hom_f, EquivariantModuleCat.id_hom]
-    exact equivariantCounit_hom_apply (equivariantObj M) x)
+    simp only [NatIso.ofComponents_hom_app, EquivariantModuleCat.comp_hom, toEquivariant,
+      EquivariantModuleCat.id_hom, LinearMap.id_apply]
+    -- The forward functor maps the unit by the same underlying linear map.
+    exact (congrArg (equivariantCounit (equivariantObj M)).hom.hom
+      (equivariantUnit_hom_apply M x)).trans (equivariantCounit_hom_apply (equivariantObj M) x))
+
+private def equivariantAdjunction : toEquivariant ⊣ (ofEquivariant (R := R)) :=
+  equivariantEquivalence.toAdjunction
+
+private theorem equivariantAdjunction_unit_app (M : Diff) :
+    equivariantAdjunction.unit.app M = (equivariantUnit M).hom := rfl
+
+private theorem equivariantAdjunction_counit_app
+    (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) :
+    equivariantAdjunction.counit.app X = (equivariantCounit X).hom := rfl
+
+private abbrev skewLaurentAdjunction :=
+  (equivariantAdjunction (R := R)).comp
+    (EquivariantModuleCat.adjunctionModuleSkewMonoidAlgebra R (Multiplicative ℤ))
 
 variable (R) in
 /-- Difference modules for the automorphism acting by the generator of `Multiplicative ℤ`
@@ -200,12 +216,33 @@ are equivalent to left modules over the corresponding skew Laurent operator ring
 For a specified automorphism `σ`, equip the coefficient ring with the action
 `MulSemiringAction.compHom R (zpowersHom (RingAut R) σ)`. -/
 def skewLaurentEquivalence : Diff ≌ ModuleCat.{u} Operators :=
-  equivariantEquivalence.trans
-    (EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra R (Multiplicative ℤ))
+  -- The adjunction carries the forward and inverse functors in its type.
+  have (M : Diff) : IsIso ((skewLaurentAdjunction (R := R)).unit.app M) := by
+    rw [Adjunction.comp_unit_app, equivariantAdjunction_unit_app,
+      EquivariantModuleCat.adjunctionModuleSkewMonoidAlgebra_unit_app]
+    exact (equivariantUnit M ≪≫ ofEquivariant.mapIso
+      (EquivariantModuleCat.unitIso (equivariantObj M))).isIso_hom
+  have (M : ModuleCat.{u} Operators) : IsIso ((skewLaurentAdjunction (R := R)).counit.app M) := by
+    rw [Adjunction.comp_counit_app, equivariantAdjunction_counit_app,
+      EquivariantModuleCat.adjunctionModuleSkewMonoidAlgebra_counit_app]
+    exact (((EquivariantModuleCat.toModuleSkewMonoidAlgebra R (Multiplicative ℤ)).mapIso
+      (equivariantCounit (EquivariantModuleCat.ofModule R (Multiplicative ℤ) M))) ≪≫
+      EquivariantModuleCat.counitIso M).isIso_hom
+  skewLaurentAdjunction.toEquivalence
 
 private theorem skewLaurentEquivalence_functor :
     (skewLaurentEquivalence R).functor =
       toEquivariant ⋙ EquivariantModuleCat.toModuleSkewMonoidAlgebra R (Multiplicative ℤ) := rfl
+
+private theorem skewLaurentEquivalence_inverse :
+    (skewLaurentEquivalence R).inverse =
+      EquivariantModuleCat.ofModuleSkewMonoidAlgebra R (Multiplicative ℤ) ⋙ ofEquivariant := rfl
+
+private theorem skewLaurentEquivalence_unitIso_hom :
+    (skewLaurentEquivalence R).unitIso.hom = (skewLaurentAdjunction (R := R)).unit := rfl
+
+private theorem skewLaurentEquivalence_counitIso_hom :
+    (skewLaurentEquivalence R).counitIso.hom = (skewLaurentAdjunction (R := R)).counit := rfl
 
 /-- The forward equivalence keeps the underlying additive group. -/
 def skewLaurentObjAddEquiv (M : Diff) :
@@ -272,8 +309,7 @@ def skewLaurentInverseForgetIso :
         (A := R) (Γ := Multiplicative ℤ) (M := M) a x).toModuleIso)
     fun f ↦ by
       ext x
-      simp only [ModuleCat.hom_comp, skewLaurentEquivalence,
-        Equivalence.trans_inverse, equivariantEquivalence, Functor.comp_map, forget_map,
+      simp only [ModuleCat.hom_comp, skewLaurentEquivalence_inverse, Functor.comp_map, forget_map,
         ofEquivariant, homMkOfFrobenius_hom_f]
       -- The linear isomorphism on carriers evaluates as ofModuleAddEquiv.
       change EquivariantModuleCat.ofModuleAddEquiv
@@ -292,13 +328,11 @@ private theorem skewLaurentInverseForgetIso_hom_app_apply (M : ModuleCat.{u} Ope
       (((skewLaurentEquivalence R).unitIso.hom.app M).hom.f x) =
         M.skewLaurentObjAddEquiv x := by
   rw [skewLaurentInverseForgetIso_hom_app_apply, skewLaurentObjAddEquiv_apply]
-  simp only [skewLaurentEquivalence, Equivalence.trans_unitIso, Iso.trans_hom,
-    NatTrans.comp_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
-    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Functor.rightUnitor_inv_app,
-    Iso.symm_hom, Functor.associator_inv_app, Functor.associator_hom_app, Category.id_comp,
-    Category.comp_id, Functor.comp_obj, equivariantEquivalence, NatIso.ofComponents_hom_app,
-    EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_unitIso_hom_app, comp_hom_f,
-    ofEquivariant, homMkOfFrobenius_hom_f]
+  rw [skewLaurentEquivalence_unitIso_hom, Adjunction.comp_unit_app, equivariantAdjunction_unit_app,
+    EquivariantModuleCat.adjunctionModuleSkewMonoidAlgebra_unit_app, comp_hom_f]
+  -- The carrier of the composite is expressed through the named functors.
+  erw [ModuleCat.comp_apply]
+  simp only [ofEquivariant, homMkOfFrobenius_hom_f]
   -- Evaluate the composite of module morphisms so each unit acts on an element.
   change EquivariantModuleCat.ofModuleAddEquiv
     ((EquivariantModuleCat.unitIso (equivariantObj M)).hom.hom
@@ -314,12 +348,9 @@ of scalars after undoing the forward additive identification. -/
       (skewLaurentInverseForgetIso R).hom.app M
         (((skewLaurentEquivalence R).inverse.obj M).skewLaurentObjAddEquiv.symm x) := by
   rw [skewLaurentInverseForgetIso_hom_app_apply, skewLaurentObjAddEquiv_symm_apply]
-  simp only [skewLaurentEquivalence, Equivalence.trans_counitIso, Iso.trans_hom,
-    NatTrans.comp_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
-    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Functor.rightUnitor_hom_app,
-    Iso.symm_hom, Functor.associator_inv_app, Functor.associator_hom_app, Category.id_comp,
-    Functor.comp_obj, equivariantEquivalence, NatIso.ofComponents_hom_app,
-    EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra_counitIso_hom_app]
+  rw [skewLaurentEquivalence_counitIso_hom, Adjunction.comp_counit_app,
+    equivariantAdjunction_counit_app,
+    EquivariantModuleCat.adjunctionModuleSkewMonoidAlgebra_counit_app]
   let X := EquivariantModuleCat.ofModule R (Multiplicative ℤ) M
   let y : equivariantObj (ofEquivariantObj X) := x
   -- Evaluating the composite at y gives the equivariant counit before the skew algebra counit.
