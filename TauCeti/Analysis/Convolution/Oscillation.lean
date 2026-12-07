@@ -12,6 +12,7 @@ public import TauCeti.Topology.MetricSpace.LogLipschitz
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Convolution.Derivative
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
@@ -37,16 +38,19 @@ kernel `k` and a bilinear map `L`,
 
 (`HasCompactSupport.convolution_sub_eq_integral`), so this error is at most
 `C ∫ ‖k t‖ ‖f (x - t) - f x‖ dt` when `‖L a b‖ ≤ C ‖a‖ ‖b‖`
-(`HasCompactSupport.eNorm_convolution_sub_le_lintegral`). The bound on `D(ρ ⋆ f)(x)` above is the
-case `k = Dρ` of this estimate. Minkowski's integral inequality turns the
-pointwise bound into the `Lᵖ` bound
+(`HasCompactSupport.eNorm_convolution_sub_le_lintegral`). Here and below the norms are extended
+norms and the integrals are lower Lebesgue integrals in `ℝ≥0∞`; local integrability of `f` alone
+does not make these bounds finite. The bound on `D(ρ ⋆ f)(x)` above is the case `k = Dρ` of this
+estimate. Minkowski's integral inequality turns the pointwise bound into the `Lᵖ` bound
 
 `‖k ⋆ f - L (∫ k) f‖ₚ ≤ C ∫ ‖k t‖ ‖f (· + t) - f‖ₚ dt`
 
-for `1 ≤ p < ∞` (`HasCompactSupport.eLpNorm_convolution_sub_le_lintegral`). For a normalized
-mollifier, `∫ k = 1`, this controls the mollification error by the `Lᵖ` modulus of continuity of
-`f`. For the derivative of a mollifier, `∫ k = 0`, it controls the derivative of the mollification
-by the same modulus (`HasCompactSupport.eLpNorm_fderiv_convolution_left_le_lintegral`).
+for `1 ≤ p < ∞` (`HasCompactSupport.eLpNorm_convolution_sub_le_lintegral`), an inequality between
+the `eLpNorm` extended seminorm and a lower Lebesgue integral, either of which may be infinite.
+For a normalized mollifier, `∫ k = 1`, this controls the mollification error by the `Lᵖ` modulus
+of continuity of `f`. For the derivative of a mollifier, `∫ k = 0`, it controls the derivative of
+the mollification by the same modulus
+(`HasCompactSupport.eLpNorm_fderiv_convolution_left_le_lintegral`).
 
 ## Implementation notes
 
@@ -78,11 +82,11 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace
 a convolution, satisfies `‖a v • b‖ ≤ ‖a‖ ‖b‖ ‖v‖`. -/
 private theorem norm_precompL_lsmul_apply_le (a : E →L[ℝ] ℝ) (b : F) :
     ‖(lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).precompL E a b‖ ≤ (1 : ℝ≥0) * ‖a‖ * ‖b‖ := by
-  refine opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  simp only [precompL_apply, lsmul_apply, norm_smul, NNReal.coe_one, one_mul]
-  rw [mul_right_comm]
-  gcongr
-  exact le_opNorm a v
+  have h : (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).precompL E a b = a.smulRight b := by
+    ext v
+    simp only [precompL_apply, lsmul_apply, smulRight_apply]
+  rw [h, NNReal.coe_one, one_mul]
+  exact (norm_smulRight_apply a b).le
 
 section Translation
 
@@ -115,16 +119,18 @@ theorem HasCompactSupport.eNorm_convolution_sub_le_lintegral (hkc : HasCompactSu
       C * ∫⁻ t, ‖k t‖ₑ * ‖f (x - t) - f x‖ₑ ∂μ := by
   rw [hkc.convolution_sub_eq_integral hk L hf x, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
   refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun t ↦ ?_)
-  rw [← mul_assoc, ← ofReal_norm, ← ofReal_norm, ← ofReal_norm,
-    ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg,
-    ← ENNReal.ofReal_mul (by positivity)]
-  exact ENNReal.ofReal_le_ofReal (hL _ _)
+  have h := ENNReal.ofReal_le_ofReal (hL (k t) (f (x - t) - f x))
+  rwa [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul C.coe_nonneg,
+    ENNReal.ofReal_coe_nnreal, ofReal_norm, ofReal_norm, ofReal_norm, mul_assoc] at h
 
 omit [CompleteSpace F] in
 /-- **The `Lᵖ` error of a convolution is bounded by the `Lᵖ` modulus of continuity.** For a
 continuous compactly supported kernel `k`, a continuous bilinear map `L` with
 `‖L a b‖ ≤ C ‖a‖ ‖b‖`, a locally integrable `f` and `1 ≤ p < ∞`,
-`‖k ⋆ f - L (∫ k) f‖ₚ ≤ C ∫ ‖k t‖ ‖f (· + t) - f‖ₚ dt`. -/
+`‖k ⋆ f - L (∫ k) f‖ₚ ≤ C ∫ ‖k t‖ ‖f (· + t) - f‖ₚ dt`. The left side is the `eLpNorm` extended
+seminorm and the right side a lower Lebesgue integral; both may be infinite, since local
+integrability of `f` alone does not make the translation increments `f (· + t) - f` lie in
+`Lᵖ`. -/
 theorem HasCompactSupport.eLpNorm_convolution_sub_le_lintegral (hkc : HasCompactSupport k)
     (hk : Continuous k) {L : G →L[ℝ] F →L[ℝ] H} {C : ℝ≥0} (hL : ∀ a b, ‖L a b‖ ≤ C * ‖a‖ * ‖b‖)
     (hf : LocallyIntegrable f μ) {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
@@ -150,20 +156,15 @@ theorem HasCompactSupport.eLpNorm_convolution_sub_le_lintegral (hkc : HasCompact
   have htr : eLpNorm (fun x ↦ f (x - t) - f x) p μ = eLpNorm (fun x ↦ f (x + t) - f x) p μ := by
     rw [← eLpNorm_comp_add_right (fun x ↦ f (x - t) - f x) t, ← eLpNorm_neg]
     simp only [add_sub_cancel_right, Pi.neg_def, neg_sub]
-  calc eLpNorm (fun x ↦ L (k t) (f (x - t) - f x)) p μ
-      ≤ eLpNorm (fun x ↦ ((C : ℝ) * ‖k t‖) • (f (x - t) - f x)) p μ :=
-        eLpNorm_mono_ae (((L (k t)).continuous.comp_aestronglyMeasurable hm))
-          (.of_forall fun x ↦ (hL _ _).trans_eq (by
-            rw [norm_smul, Real.norm_of_nonneg (by positivity)]))
-    _ = C * (‖k t‖ₑ * eLpNorm (fun x ↦ f (x + t) - f x) p μ) := by
-        rw [show (fun x ↦ ((C : ℝ) * ‖k t‖) • (f (x - t) - f x)) =
-            ((C : ℝ) * ‖k t‖) • fun x ↦ f (x - t) - f x from rfl, eLpNorm_const_smul, htr,
-          ← mul_assoc, ← ofReal_norm, ← ofReal_norm, Real.norm_of_nonneg (by positivity),
-          ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+  refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+    ((L (k t)).continuous.comp_aestronglyMeasurable hm) (.of_forall fun x ↦ hL _ _) p).trans_eq ?_
+  rw [htr, ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal, ofReal_norm, mul_assoc]
 
 /-- **The derivative of a mollification is bounded by the `Lᵖ` modulus of continuity.** For a
 compactly supported `C¹` kernel `ρ`, a locally integrable `f` and `1 ≤ p < ∞`,
-`‖D(ρ ⋆ f)‖ₚ ≤ ∫ ‖Dρ(t)‖ ‖f (· + t) - f‖ₚ dt`. -/
+`‖D(ρ ⋆ f)‖ₚ ≤ ∫ ‖Dρ(t)‖ ‖f (· + t) - f‖ₚ dt`. As in
+`HasCompactSupport.eLpNorm_convolution_sub_le_lintegral`, this is an inequality between an
+`eLpNorm` extended seminorm and a lower Lebesgue integral, and both sides may be infinite. -/
 theorem HasCompactSupport.eLpNorm_fderiv_convolution_left_le_lintegral (hρc : HasCompactSupport ρ)
     (hρ : ContDiff ℝ 1 ρ) (hf : LocallyIntegrable f μ) {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
     eLpNorm (fderiv ℝ (ρ ⋆[lsmul ℝ ℝ, μ] f)) p μ ≤
@@ -174,7 +175,7 @@ theorem HasCompactSupport.eLpNorm_fderiv_convolution_left_le_lintegral (hρc : H
       fun x ↦ (fderiv ℝ ρ ⋆[L, μ] f) x - L (∫ t, fderiv ℝ ρ t ∂μ) (f x) := by
     simp only [TauCeti.integral_fderiv_eq_zero_of_hasCompactSupport hρ hρc, map_zero, zero_apply,
       sub_zero]
-    exact funext fun x ↦ (hρc.hasFDerivAt_convolution_left _ hρ hf x).fderiv
+    exact hρc.fderiv_convolution_left _ hρ hf
   rw [hD]
   simpa only [ENNReal.coe_one, one_mul] using (hρc.fderiv ℝ).eLpNorm_convolution_sub_le_lintegral
     (L := L) (C := 1) (hρ.continuous_fderiv one_ne_zero)
@@ -201,7 +202,7 @@ theorem HasCompactSupport.norm_fderiv_convolution_left_le_of_dist_le
     (L := (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).precompL E) hDc
     (fun a b ↦ norm_precompL_lsmul_apply_le a b) hf x
   rw [TauCeti.integral_fderiv_eq_zero_of_hasCompactSupport hρ hρc, map_zero, zero_apply, sub_zero,
-    ← (hρc.hasFDerivAt_convolution_left _ hρ hf x).fderiv, ENNReal.coe_one, one_mul] at h
+    ← hρc.fderiv_convolution_left _ hρ hf, ENNReal.coe_one, one_mul] at h
   rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ofReal_norm]
   refine h.trans ?_
   rw [ENNReal.ofReal_mul hM0, ofReal_integral_norm_eq_lintegral_eNorm hD,

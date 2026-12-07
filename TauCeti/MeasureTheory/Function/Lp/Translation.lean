@@ -66,8 +66,9 @@ for a `C¹` function, and needs no integrability of the function itself.
 * `MeasureTheory.Measure.setLIntegral_eNorm_translateLp_sub_ne_top`,
   `MeasureTheory.Measure.lintegral_eNorm_mul_eLpNorm_sub_le`,
   `MeasureTheory.Measure.toReal_setLIntegral_eNorm_translateLp_sub`: integrals of the translation
-  increments over a set: they are finite, they bound the increments integrated against a bounded
-  kernel supported in the set, and over a ball they are a multiple of the average increment.
+  increments over a set: they are finite over a set of finite measure, they bound the increments
+  integrated against a bounded kernel supported in the set, and over a ball they are a multiple of
+  the average increment.
 * `MeasureTheory.MemLp.comp_add_right_restrict_of_mapsTo`: translation preserves `Lᵖ` on a smaller
   domain whose translate stays in the original domain.
 * `Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo`: the same for almost everywhere
@@ -236,12 +237,9 @@ theorem enorm_translateLp_sub (h : E) (f : Lp F p mu) :
 measure is finite. -/
 theorem setLIntegral_eNorm_translateLp_sub_ne_top {s : Set E} (hs : mu s ≠ ∞) (f : Lp F p mu) :
     ∫⁻ h in s, ‖translateLp mu p h f - f‖ₑ ∂mu ≠ ∞ := by
-  refine ne_top_of_le_ne_top (b := ∫⁻ _ in s, 2 * ‖f‖ₑ ∂mu) ?_
-    (setLIntegral_mono measurable_const fun h _ ↦ ?_)
-  · rw [setLIntegral_const]
-    exact ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top eNorm_ne_top) hs
-  · refine eNorm_sub_le.trans_eq ?_
-    rw [LinearIsometryEquiv.eNorm_map, two_mul]
+  refine (setLIntegral_lt_top_of_le_nnreal hs ⟨2 * ‖f‖₊, fun h _ ↦ ?_⟩).ne
+  refine eNorm_sub_le.trans_eq ?_
+  rw [LinearIsometryEquiv.eNorm_map, ENNReal.coe_mul, ENNReal.coe_ofNat, two_mul, eNorm_eq_nnNorm]
 
 /-- A kernel `k` supported in a measurable set `s` and bounded by `c` integrates the translation
 increments of `f ∈ Lᵖ` to at most `c ∫_s ‖f(· + h) - f‖ₚ dh`. -/
@@ -290,10 +288,8 @@ theorem toReal_setLIntegral_eNorm_translateLp_sub {E F : Type*} [NormedAddCommGr
       t ^ Module.finrank ℝ E * mu.real (Metric.ball (0 : E) 1) := by
     rw [measureReal_def, addHaar_ball_of_pos mu 0 ht, ENNReal.toReal_mul,
       ENNReal.toReal_ofReal (by positivity), measureReal_def]
-  have hpos : mu.real (Metric.ball (0 : E) t) ≠ 0 :=
-    (ENNReal.toReal_pos (Metric.measure_ball_pos mu 0 ht).ne' measure_ball_lt_top.ne).ne'
-  rw [setAverage_eq, smul_eq_mul, integral_norm_eq_lintegral_eNorm hτ.aestronglyMeasurable,
-    ← hball, ← mul_assoc, mul_inv_cancel₀ hpos, one_mul]
+  rw [← hball, ← smul_eq_mul, measure_smul_setAverage _ measure_ball_lt_top.ne,
+    integral_norm_eq_lintegral_eNorm hτ.aestronglyMeasurable]
 
 end Measure
 

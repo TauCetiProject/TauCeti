@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Measure.Restrict
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import TauCeti.Analysis.Convolution.Derivative
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Injective
 
@@ -185,9 +186,7 @@ theorem exists_topBaseL_eq_convolutionLp (hp : p ≠ ∞) {ρ : E → ℝ} (hρc
     (hρ.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport (hρc.fderiv ℝ)
   -- The derivative of `ρ ⋆ f` is `Dρ ⋆ f`, which is in `Lᵖ` by Young's inequality.
   have hd (x : E) := hρc.hasFDerivAt_convolution_left (lsmul ℝ ℝ) hρ hf x
-  have hDg : fderiv ℝ (ρ ⋆[lsmul ℝ ℝ, μ] f) =
-      fderiv ℝ ρ ⋆[(lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).precompL E, μ] (f : E → F) :=
-    funext fun x ↦ (hd x).fderiv
+  have hDg := hρc.fderiv_convolution_left (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F) hρ hf
   obtain ⟨w, hw, hwD⟩ := exists_prev_ae_eq_and_weakFDeriv_ae_eq_of_differentiableOn
     (mu := μ) (Omega := ⊤) (p := p) (g := ρ ⋆[lsmul ℝ ℝ, μ] f)
     (fun x _ ↦ (hd x).differentiableAt)

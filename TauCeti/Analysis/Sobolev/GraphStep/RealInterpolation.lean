@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.GraphStep.WholeSpace
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
+import TauCeti.Analysis.Convolution.Derivative
 import TauCeti.Analysis.Convolution.Oscillation
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.Contraction
@@ -56,8 +57,11 @@ for all `t > 0` (`TauCeti.CompatibleCouple.exists_kFunctional_lpWeakDerivStep_le
 decomposition is given by mollification at scale `t`: both the mollification error and `t` times
 the derivative of the mollification are bounded by the average translation modulus
 (`HasCompactSupport.eLpNorm_convolution_sub_le_lintegral`,
-`HasCompactSupport.eLpNorm_fderiv_convolution_left_le_lintegral`). This is the estimate that
-identifies the real interpolation space with the fractional Sobolev space in the other direction.
+`HasCompactSupport.eLpNorm_fderiv_convolution_left_le_lintegral`). This pointwise-in-`t` estimate
+does not by itself give the reverse inclusion of the fractional Sobolev space in the real
+interpolation space; it is the small-scale input to it. Integrated against the weight of the
+`K`-method it is compared with the fractional energy, while at large scales one uses
+`K(t, f) ≤ ‖f‖ₚ`.
 
 ## References
 
@@ -204,7 +208,6 @@ private theorem exists_weakDerivStep_mollification (hp : p ≠ ∞) (φ : ContDi
     rw [φ.tsupport_normed_eq]
     exact closedBall_subset_ball ht
   set g := ρ ⋆[lsmul ℝ ℝ, μ] (f : E → F)
-  have hd (x : E) := hρc.hasFDerivAt_convolution_left (lsmul ℝ ℝ) hρ hf x
   -- The mollification error and the derivative of the mollification are bounded by `A`.
   have hval : eLpNorm (fun x ↦ g x - f x) p μ ≤ ENNReal.ofReal c₀ * A := by
     have h := hρc.eLpNorm_convolution_sub_le_lintegral φ.continuous_normed (C := 1)
@@ -218,8 +221,7 @@ private theorem exists_weakDerivStep_mollification (hp : p ≠ ∞) (φ : ContDi
         ((support_fderiv_subset ℝ).trans htsupp) hc₁ f)
   -- The mollification is the field of an element `w` of `W^{1,p}`.
   have hρi : Integrable ρ μ := hρ.continuous.integrable_of_hasCompactSupport hρc
-  have hDg : fderiv ℝ g = fderiv ℝ ρ ⋆[(lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).precompL E, μ] f :=
-    funext fun x ↦ (hd x).fderiv
+  have hDg := hρc.fderiv_convolution_left (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F) hρ hf
   obtain ⟨w, hw, hwD⟩ := WeakDerivStep.exists_topBaseL_eq_convolutionLp hp hρc hρ f
   have hA' (c : ℝ) : ENNReal.ofReal c * A ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top hA
   refine ⟨w, ?_, ?_, ?_⟩
@@ -250,8 +252,8 @@ private theorem kFunctional_lpWeakDerivStep_le_of_norm_prev_le {t a b : ℝ} (ht
     (hDw : t * ‖WeakDerivStep.weakFDeriv _ w‖ ≤ b) :
     (lpWeakDerivStep F μ p).kFunctional t ((lpWeakDerivStep F μ p).fstToSum f) ≤
       a + t * ‖f‖ + b := by
-  rw [kFunctional_lpWeakDerivStep_fstToSum ht]
-  refine (ciInf_le ⟨0, by rintro _ ⟨v, rfl⟩; positivity⟩ w).trans ?_
+  refine ((lpWeakDerivStep F μ p).kFunctional_le ht (x₀ := f - WeakDerivStep.topBaseL _ w) (x₁ := w)
+    (by rw [← fstToSum_topBaseL_lpWeakDerivStep, ← map_add, sub_add_cancel])).trans ?_
   have := mul_le_mul_of_nonneg_left (WeakDerivStep.norm_le_norm_prev_add_norm_weakFDeriv _ w) ht
   nlinarith [mul_le_mul_of_nonneg_left hw ht]
 
@@ -274,9 +276,8 @@ theorem exists_kFunctional_lpWeakDerivStep_le_setAverage (hp : p ≠ ∞) :
   obtain ⟨M₁, hM₁⟩ := ((ψ.contDiff_normed (μ := μ) (n := 1)).continuous_fderiv
     one_ne_zero).bounded_above_of_compact_support (ψ.hasCompactSupport_normed.fderiv ℝ)
   have hM₁0 : 0 ≤ M₁ := (norm_nonneg _).trans (hM₁ 0)
+  obtain ⟨M₀, hM₀0, hM₀⟩ := exists_norm_normed_ballBump_le (E := E) μ
   set V₁ := μ.real (ball (0 : E) 1) with hV₁_def
-  set M₀ := 4 ^ Module.finrank ℝ E / V₁
-  have hM₀0 : 0 ≤ M₀ := by positivity
   refine ⟨(1 + (M₀ + M₁) * V₁).toNNReal, fun f t ht ↦ ?_⟩
   let φ : ContDiffBump (0 : E) := ballBump 0 ht
   have hratio : φ.rOut / φ.rIn = ψ.rOut / ψ.rIn := by
@@ -286,17 +287,15 @@ theorem exists_kFunctional_lpWeakDerivStep_le_setAverage (hp : p ≠ ∞) :
     simp only [φ, ψ, ballBump_rIn]
     field_simp
   obtain ⟨w, hval, hprev, hder⟩ := exists_weakDerivStep_mollification hp φ
-    (by simp only [φ, ballBump_rOut]; linarith : φ.rOut < t) (norm_normed_ballBump_le μ 0 ht)
+    (by simp only [φ, ballBump_rOut]; linarith : φ.rOut < t) (hM₀ 0 ht)
     (fun y ↦ hc ▸ φ.norm_fderiv_normed_le_of_rOut_div_rIn_eq ψ hratio hM₁ y) f
   set Avg := ⨍ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ ∂μ with hAvg_def
-  have hAvg0 : 0 ≤ Avg := by
-    rw [hAvg_def, setAverage_eq]
-    exact smul_nonneg (inv_nonneg.2 measureReal_nonneg) (integral_nonneg fun _ ↦ norm_nonneg _)
+  have hAvg0 : 0 ≤ Avg := average_nonneg fun _ ↦ norm_nonneg _
   rw [μ.toReal_setLIntegral_eNorm_translateLp_sub hp f ht, ← hAvg_def, ← hV₁_def] at hval hder
   have ht0 : t ≠ 0 := ht.ne'
   have hfw : ‖f - WeakDerivStep.topBaseL _ w‖ ≤ M₀ * V₁ * Avg :=
     hval.trans_eq (by
-      rw [show 4 ^ Module.finrank ℝ E / V₁ = M₀ from rfl, Real.rpow_neg ht.le, Real.rpow_natCast]
+      rw [Real.rpow_neg ht.le, Real.rpow_natCast]
       field_simp)
   have hDw : t * ‖WeakDerivStep.weakFDeriv _ w‖ ≤ M₁ * V₁ * Avg :=
     (mul_le_mul_of_nonneg_left hder ht.le).trans_eq (by
