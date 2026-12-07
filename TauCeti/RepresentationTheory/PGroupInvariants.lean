@@ -258,7 +258,7 @@ theorem isTrivial_ofModule'_comp_subtype {Q : Subgroup G} (hQ : IsPGroup p Q) [Q
       ((Representation.ofModule' (k := k) (G := G) S).comp Q.subtype) := by
   refine ⟨fun q ↦ ?_⟩
   ext x
-  change (Representation.ofModule' (k := k) (G := G) S) (q : G) x = x
+  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, LinearMap.id_coe, id_eq]
   rw [TauCeti.Representation.ofModule'_apply]
   exact hQ.of_smul_eq_self_of_isSimpleModule S q.property x
 
