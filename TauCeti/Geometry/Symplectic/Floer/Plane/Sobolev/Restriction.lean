@@ -50,9 +50,11 @@ the cylinder either the cutoff vanishes or the end lift misses a given compact s
 This is the cutting operation of linear gluing at the end of a PSS plane. An element of the kernel
 of an operator glued from a plane operator and a cylinder operator along a long neck is cut into a
 piece on the plane and the piece on the cylinder read along the end lift and cut off by the slowly
-varying cutoff `TauCeti.slowCutoff R`, which vanishes below `R / 2`; for the pair of pants this is
-`TauCeti.Floer.endRestrictL`, used in
-`TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`.
+varying cutoff `TauCeti.slowCutoff R`, which vanishes below `R / 2`. The cut is carried out for
+every band chart in
+`TauCeti.ConformalBandChart.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`, and
+for the end lift of the plane in
+`TauCeti.Floer.PSSPlane.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`.
 
 ## Main definitions
 
