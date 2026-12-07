@@ -143,7 +143,7 @@ theorem metropolisMatrix_nonneg {q : S → S → ℝ} (U : S → ℝ) {β : ℝ}
 /-- At `β = 0` every proposal is accepted: for a proposal with rows summing to `1`, the
 Metropolis matrix is the proposal. -/
 theorem metropolisMatrix_zero_right {q : S → S → ℝ} (U : S → ℝ) (hq₁ : ∀ x, ∑ y, q x y = 1) :
-    metropolisMatrix q U 0 = q := by
+    metropolisMatrix q U 0 = .of q := by
   ext x y
   simp [acceptRejectMatrix_apply, hq₁]
 
