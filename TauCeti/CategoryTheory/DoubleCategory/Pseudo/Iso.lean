@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EqToHom
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Basic
 public import Mathlib.CategoryTheory.Bicategory.Basic
 
@@ -661,6 +662,49 @@ theorem GlobularIso.toIso_hom {a b : D} {m n : Loose a b} (α : GlobularIso m n)
 theorem GlobularIso.toIso_inv {a b : D} {m n : Loose a b} (α : GlobularIso m n) :
     α.toIso.inv = α.inv := (rfl)
 
+/-- Tight composition of globular isomorphisms agrees with composition in the hom-category. -/
+@[simp]
+theorem GlobularIso.trans_toIso {a b : D} {m n p : Loose a b}
+    (α : GlobularIso m n) (β : GlobularIso n p) :
+    GlobularIso.toIso (α.trans β (Iso.refl_trans _) (Iso.refl_trans _)) = α.toIso ≪≫ β.toIso := by
+  ext
+  simp [LooseHom.comp_def]
+
+/-- A globular isomorphism induced by an equality of loose arrows. -/
+def GlobularIso.eqToIso {a b : D} {m n : Loose a b} (h : m = n) : GlobularIso m n := by
+  subst h
+  exact CellIso.refl m
+
+@[simp]
+theorem GlobularIso.eqToIso_rfl {a b : D} (m : Loose a b) :
+    GlobularIso.eqToIso (rfl : m = m) = CellIso.refl m := (rfl)
+
+@[simp]
+theorem GlobularIso.eqToIso_hom {a b : D} {m n : LooseHom a b} (h : m = n) :
+    (GlobularIso.eqToIso h).hom = CategoryTheory.eqToHom h := by
+  subst h
+  simp [GlobularIso.eqToIso, LooseHom.id_def]
+
+@[simp]
+theorem GlobularIso.eqToIso_inv {a b : D} {m n : LooseHom a b} (h : m = n) :
+    (GlobularIso.eqToIso h).inv = CategoryTheory.eqToHom h.symm := by
+  subst h
+  simp [GlobularIso.eqToIso, LooseHom.id_def]
+
+@[simp]
+theorem GlobularIso.eqToIso_symm {a b : D} {m n : Loose a b} (h : m = n) :
+    (GlobularIso.eqToIso h).symm = GlobularIso.eqToIso h.symm := by
+  subst h
+  rfl
+
+@[simp]
+theorem GlobularIso.eqToIso_trans {a b : D} {m n p : Loose a b} (h₁ : m = n) (h₂ : n = p) :
+    (GlobularIso.eqToIso h₁).trans (GlobularIso.eqToIso h₂)
+        (Iso.refl_trans _) (Iso.refl_trans _) =
+      GlobularIso.eqToIso (h₁.trans h₂) := by
+  subst h₁ h₂
+  exact CellIso.ext_hom (by simp)
+
 instance Globular.isIso {a b : D} {m n : LooseHom a b} (α : m ⟶ n) [IsIsoCell α] :
     IsIso α :=
   (IsIsoCell.toGlobularIso α).toIso.isIso_hom
@@ -772,6 +816,13 @@ theorem comp_def {a b c : LooseBicat D} (m : a ⟶ b) (n : b ⟶ c) :
     m ≫ n = m ⊙ n := (rfl)
 
 @[simp]
+theorem id₂_def {a b : LooseBicat D} (m : a ⟶ b) : (𝟙 m : m ⟶ m) = Globular.id m := (rfl)
+
+@[simp]
+theorem comp₂_def {a b : LooseBicat D} {m n p : a ⟶ b} (α : m ⟶ n) (β : n ⟶ p) :
+    α ≫ β = Globular.comp α β := (rfl)
+
+@[simp]
 theorem leftUnitor_hom {a b : LooseBicat D} (m : a ⟶ b) :
     (Bicategory.leftUnitor m).hom = leftUnitor m := (rfl)
 
@@ -804,6 +855,14 @@ theorem whiskerRight_def {a b c : LooseBicat D} {m m' : a ⟶ b} (α : m ⟶ m')
     Bicategory.whiskerRight α n = Globular.whiskerRight α n := (rfl)
 
 end LooseBicat
+
+@[simp]
+theorem GlobularIso.eqToIso_toIso {D : Type u₁} [Category.{v₁} D]
+    [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D] {a b : LooseBicat D} {m n : a ⟶ b} (h : m = n) :
+    GlobularIso.toIso (GlobularIso.eqToIso h) = CategoryTheory.eqToIso h := by
+  subst h
+  ext
+  simp
 
 namespace PseudoDoubleCategory
 
