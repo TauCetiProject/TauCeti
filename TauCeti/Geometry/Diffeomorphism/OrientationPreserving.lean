@@ -33,7 +33,8 @@ reverses it everywhere
 homomorphism `Diffeomorph.degreeHom hn o : Diff(M) →* ℤˣ` sends the diffeomorphisms of the first
 kind to `1` and the others to `-1`. Its kernel is `Diff⁺(M)` (`Diffeomorph.ker_degreeHom`), which
 therefore has index at most two (`Diffeomorph.index_orientationPreservingSubgroup_le_two`). It is
-the degree: the signed count `TauCeti.degreeAtRegularValue o o Φ y` of the fibre over any point `y`
+the orientation sign at any point (`Diffeomorph.degreeHom_eq_orientationSign`), and it is the
+degree: the signed count `TauCeti.degreeAtRegularValue o o Φ y` of the fibre over any point `y`
 (`Diffeomorph.degreeAtRegularValue_eq_degreeHom`), and so the mapping degree
 (`Diffeomorph.degree_eq_degreeHom`). For compact `M` it is continuous
 (`Diffeomorph.continuous_degreeHom`), so `Diff⁺(M)` is a union of components of `Diff(M)`.
@@ -55,6 +56,8 @@ circle and `-1` over the second, and preserves no orientation.
   `Diffeomorph.isClopen_orientationPreservingSubgroup`: `Diff⁺(M)` is open and closed.
 * `Diffeomorph.ker_degreeHom`: the kernel of the degree homomorphism is `Diff⁺(M)`.
 * `Diffeomorph.index_orientationPreservingSubgroup_le_two`: `Diff⁺(M)` has index at most two.
+* `Diffeomorph.degreeHom_eq_orientationSign`: the degree homomorphism is the orientation sign at
+  any point.
 * `Diffeomorph.degreeAtRegularValue_eq_degreeHom`, `Diffeomorph.degree_eq_degreeHom`: the degree
   homomorphism computes the signed count of every fibre and the mapping degree.
 * `Diffeomorph.continuous_degreeHom`: the degree homomorphism is continuous.
@@ -96,11 +99,8 @@ theorem isClopen_setOf_isOrientationPreservingAt (hn : 1 ≤ n)
     IsClopen {Φ : M ≃ₘ^n⟮I, J⟯ N | IsOrientationPreservingAt o o' Φ x} := by
   have hn₀ : n ≠ 0 := ENat.one_le_iff_ne_zero_withTop.mp hn
   have hcompl : {Φ : M ≃ₘ^n⟮I, J⟯ N | IsOrientationPreservingAt o o' Φ x}ᶜ =
-      {Φ : M ≃ₘ^n⟮I, J⟯ N | IsOrientationReversingAt o o' Φ x} := by
-    ext Φ
-    refine ⟨fun h ↦ ((Φ.isLocalDiffeomorph x).isOrientationPreservingAt_or_isOrientationReversingAt
-      hn₀ o o').resolve_left h, fun h h' ↦ ?_⟩
-    exact not_isOrientationPreservingAt_and_isOrientationReversingAt o o' Φ x ⟨h', h⟩
+      {Φ : M ≃ₘ^n⟮I, J⟯ N | IsOrientationReversingAt o o' Φ x} :=
+    Set.ext fun Φ ↦ (Φ.isLocalDiffeomorph x).not_isOrientationPreservingAt_iff hn₀ o o'
   refine ⟨isOpen_compl_iff.1 ?_, ?_⟩
   · rw [hcompl]
     exact (ContMDiffMap.isOpen_setOf_isOrientationReversingAt hn o o' x).preimage
@@ -126,9 +126,8 @@ theorem isClopen_setOf_forall_isOrientationPreservingAt (hn : 1 ≤ n)
     simp only [mem_ofPred_eq, mem_iInter]
     refine ⟨fun h x _ ↦ h x, fun h z ↦ ?_⟩
     obtain ⟨x, hx, hz⟩ := mem_iUnion₂.1 (ht (mem_univ z))
-    exact (isPreconnected_connectedComponent.isOrientationPreservingAt_iff
-      (fun w _ ↦ (Φ.contMDiff.of_le hn).contMDiffAt) (fun w _ ↦ Φ.isInvertible_mfderiv hn₀) o o'
-      mem_connectedComponent hz).1 (h x hx)
+    exact (Φ.isOrientationPreservingAt_iff_of_isPreconnected hn₀ isPreconnected_connectedComponent
+      o o' mem_connectedComponent hz).1 (h x hx)
   refine ⟨?_, ?_⟩
   · rw [ofPred_forall]
     exact isClosed_iInter fun x ↦ (isClopen_setOf_isOrientationPreservingAt hn o o' x).isClosed
@@ -202,7 +201,29 @@ theorem degreeHom_eq_neg_one_iff :
   rw [degreeHom_of_mem h'] at h
   exact absurd h (by decide)
 
+/-- A diffeomorphism preserving the orientation at one point has degree `1`. -/
+theorem degreeHom_of_isOrientationPreservingAt {x : M} (h : IsOrientationPreservingAt o o Φ x) :
+    degreeHom hn o Φ = 1 :=
+  degreeHom_of_mem <| mem_orientationPreservingSubgroup_iff.2 fun y ↦
+    (Φ.isOrientationPreservingAt_iff_of_isPreconnected hn isPreconnected_univ o o (mem_univ x)
+      (mem_univ y)).1 h
+
+/-- A diffeomorphism reversing the orientation at one point has degree `-1`. -/
+theorem degreeHom_of_isOrientationReversingAt {x : M} (h : IsOrientationReversingAt o o Φ x) :
+    degreeHom hn o Φ = -1 :=
+  degreeHom_of_notMem fun hΦ ↦ not_isOrientationPreservingAt_and_isOrientationReversingAt o o Φ x
+    ⟨mem_orientationPreservingSubgroup_iff.1 hΦ x, h⟩
+
 variable (hn o)
+
+/-- The degree of a diffeomorphism is its orientation sign at any point. -/
+theorem degreeHom_eq_orientationSign (Φ : TauCeti.Diff I M n) (x : M) :
+    (degreeHom hn o Φ : ℤ) = orientationSign o o Φ x := by
+  rcases Φ.forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt hn o o with h | h
+  · rw [degreeHom_of_isOrientationPreservingAt (h x), orientationSign_of_isOrientationPreservingAt
+      (h x), Units.val_one]
+  · rw [degreeHom_of_isOrientationReversingAt (h x), orientationSign_of_isOrientationReversingAt
+      (h x), Units.val_neg, Units.val_one]
 
 /-- **`Diff⁺(M)` is the kernel of the degree.** -/
 @[simp]
