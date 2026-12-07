@@ -367,14 +367,20 @@ theorem card_filter_eq_add_hammingDist {β : ι → Type*} [Fintype ι] [∀ i, 
   rw [hammingDist, ← card_univ]
   exact card_filter_add_card_filter_not _
 
+open Finset in
+/-- The zero coordinates of a word, together with its weight, number `n`. -/
+theorem card_filter_eq_zero_add_hammingNorm {β : ι → Type*} [Fintype ι] [∀ i, Zero (β i)]
+    [∀ i, DecidableEq (β i)] (x : ∀ i, β i) :
+    #{i | x i = 0} + hammingNorm x = Fintype.card ι := by
+  simpa using card_filter_eq_add_hammingDist x 0
+
 /-- A product over the coordinates which takes the value `a` at the zero coordinates of a word
 and `b` elsewhere is `a ^ (n - wt x) * b ^ (wt x)`, where `n` is the length and `wt` is the
 Hamming weight. -/
 @[simp] theorem prod_ite_eq_zero_eq_pow_mul_pow_hammingNorm {M : Type*} {β : ι → Type*} [Fintype ι]
     [∀ i, Zero (β i)] [∀ i, DecidableEq (β i)] [CommMonoid M] (x : ∀ i, β i) (a b : M) :
     ∏ i, (if x i = 0 then a else b) = a ^ (Fintype.card ι - hammingNorm x) * b ^ hammingNorm x := by
-  have h := card_filter_eq_add_hammingDist x 0
-  simp only [Pi.zero_apply, hammingDist_zero_right] at h
+  have h := card_filter_eq_zero_add_hammingNorm x
   rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const, ← h, Nat.add_sub_cancel, hammingNorm]
 
 /-! ### Binary words and greedy codes -/

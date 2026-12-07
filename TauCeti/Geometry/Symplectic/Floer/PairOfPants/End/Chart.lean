@@ -274,6 +274,17 @@ theorem contDiffAt_fst_positiveEndCoord_of_mem (q : Puncture) {n : WithTop ℕ�
     (hz : z ∈ thricePuncturedSphereReal) : ContDiffAt ℝ n (fun w ↦ (positiveEndCoord q w).1) z :=
   contDiffAt_fst_positiveEndCoord q (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
 
+/-- If a function vanishes on `S` beyond the height `R₀` of an end `q`, it vanishes near every
+point of `S` strictly beyond the height `R₀` of `q`. -/
+theorem eventuallyEq_zero_of_lt_fst_positiveEndCoord {M : Type*} [Zero M] {d : ℝ × ℝ → M}
+    {R₀ : ℝ} {q : Puncture}
+    (hd₀ : ∀ z ∈ thricePuncturedSphereReal, R₀ ≤ (positiveEndCoord q z).1 → d z = 0)
+    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
+    (hR : R₀ < (positiveEndCoord q z).1) : d =ᶠ[nhds z] 0 := by
+  filter_upwards [isOpen_thricePuncturedSphereReal.mem_nhds hz,
+    (contDiffAt_fst_positiveEndCoord_of_mem q (n := 0) hz).continuousAt.eventually
+      (lt_mem_nhds hR)] with w hw hwR using hd₀ w hw hwR.le
+
 /-- If a map vanishes on `S` beyond the height `R₀` of an end `q`, it vanishes with its derivative
 at every point of `S` strictly beyond the height `R₀` of `q`. -/
 theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord {d : ℝ × ℝ → V} {R₀ : ℝ}
@@ -281,10 +292,7 @@ theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord {d : ℝ × ℝ �
     (hd₀ : ∀ z ∈ thricePuncturedSphereReal, R₀ ≤ (positiveEndCoord q z).1 → d z = 0)
     {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
     (hR : R₀ < (positiveEndCoord q z).1) : d z = 0 ∧ fderiv ℝ d z = 0 := by
-  have hev : d =ᶠ[nhds z] 0 := by
-    filter_upwards [isOpen_thricePuncturedSphereReal.mem_nhds hz,
-      (contDiffAt_fst_positiveEndCoord_of_mem q (n := 0) hz).continuousAt.eventually
-        (lt_mem_nhds hR)] with w hw hwR using hd₀ w hw hwR.le
+  have hev := eventuallyEq_zero_of_lt_fst_positiveEndCoord hd₀ hz hR
   exact ⟨hev.eq_of_nhds, by rw [hev.fderiv_eq]; simp⟩
 
 /-- In real coordinates, a point lies in the truncation `S_T` exactly when it lies in `S` and its

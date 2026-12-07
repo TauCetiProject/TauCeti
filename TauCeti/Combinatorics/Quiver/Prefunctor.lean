@@ -74,11 +74,35 @@ theorem length_cast {V : Type u} [Quiver.{v} V] {s t s' t' : V} (hs : s = s') (h
 
 end Quiver.Path
 
+/-- Singleton paths reflect heterogeneous equality of arrows with equal endpoints. -/
+theorem Quiver.Hom.heq_of_toPath_heq {V : Type u} [Quiver.{v} V] {a b a' b' : V}
+    (ha : a = a') (hb : b = b') {f : a ⟶ b} {g : a' ⟶ b'}
+    (h : f.toPath ≍ g.toPath) : f ≍ g := by
+  subst ha hb
+  cases eq_of_heq h
+  rfl
+
+
 namespace Prefunctor
 
 universe u u' u'' v v' v''
 
 variable {Q : Type u} {R : Type u'} {S : Type u''} [Quiver.{v} Q] [Quiver.{v'} R] [Quiver.{v''} S]
+
+/-- A prefunctor fixing objects and arrows fixes every path up to heterogeneous equality. -/
+theorem mapPath_heq_self {Q : Type*} [Quiver Q] (φ : Q ⥤q Q)
+    (hobj : ∀ a, φ.obj a = a) (hmap : ∀ {a b : Q} (f : a ⟶ b), φ.map f ≍ f)
+    {a b : Q} (p : Quiver.Path a b) : φ.mapPath p ≍ p := by
+  have hφ : φ = Prefunctor.id Q := by
+    rcases φ with ⟨obj, map⟩
+    have ho : obj = _root_.id := funext hobj
+    subst ho
+    congr
+    funext a b f
+    exact eq_of_heq (hmap f)
+  cases hφ
+  rw [Prefunctor.mapPath_id]
+  rfl
 
 /-- **Pushing a path along a prefunctor preserves its length**: the image path traverses the image
 of each arrow of the original, in order. -/

@@ -8,11 +8,15 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+public import Mathlib.Topology.Separation.CompletelyRegular
 public import TauCeti.Probability.LargeDeviations.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import Mathlib.Topology.MetricSpace.ThickenedIndicator
+import Mathlib.Topology.UniformSpace.Uniformizable
 import TauCeti.MeasureTheory.Integral.Lebesgue.Slabs
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
+import TauCeti.Probability.LargeDeviations.RateFunction
 import TauCeti.Data.EReal.Operations
 import TauCeti.Topology.Instances.EReal
 
@@ -42,6 +46,17 @@ Again no goodness of the rate function is needed. The *moment condition* is a cr
 tail condition: if the exponential moments of `γ * φ` have finite limsup rate for some `γ > 1`,
 the tail condition holds, so Varadhan's lemma applies to `φ`.
 
+Conversely, on a pseudo-extended-metric space and at an inverse speed tending to `0`, the Laplace
+principle with a good rate function implies the large deviation principle, so the two principles
+are equivalent. The lower bound holds on every completely regular space and needs neither
+goodness nor total mass `1`: for `x` in an open set `G` and a level `z < -I x`, a continuous
+`g : X → [0, 1]` with `g x = 0` and `g = 1` off `G` gives the test function `z * g`, whose
+exponential moment splits into the measure of `G` and an error of rate at most `z`, which the
+principle of the largest term absorbs. For the upper bound on a closed set `F`, the test function
+`c * (1 - thickenedIndicator δ F)` with a level `c ≤ 0` vanishes on `F` and equals `c` off the
+`δ`-thickening of `F`, so it bounds the measure of `F` by its exponential moment; goodness lets
+the thickening shrink to `F`.
+
 ## Main definitions
 
 * `TauCeti.Probability.LaplacePrinciple l ε μ I`: the Laplace principle.
@@ -51,12 +66,21 @@ the tail condition holds, so Varadhan's lemma applies to `φ`.
 * `TauCeti.Probability.LaplacePrinciple.eventually_pos`,
   `TauCeti.Probability.LaplacePrinciple.congr`: under the Laplace principle the inverse speed is
   eventually positive, and the principle only depends on the measures eventually along `l`.
+* `TauCeti.Probability.LaplacePrinciple.tendsto_log_measure_univ`: under the Laplace principle the
+  total masses have rate `-inf I`.
 * `TauCeti.Probability.HasLDP.le_liminf_coe_mul_log_lintegral_exp`: the lower bound of
   Varadhan's lemma, for every lower semicontinuous function.
 * `TauCeti.Probability.HasLDP.limsup_coe_mul_log_lintegral_exp_le`: the upper bound of
   Varadhan's lemma, for upper semicontinuous functions bounded above.
 * `TauCeti.Probability.HasLDP.laplacePrinciple`: Varadhan's lemma for bounded continuous
   functions.
+* `TauCeti.Probability.LaplacePrinciple.le_liminf_coe_mul_log_measure`,
+  `TauCeti.Probability.LaplacePrinciple.limsup_coe_mul_log_measure_le`: the lower bound of the
+  large deviation principle on open sets, and for a good rate function the upper bound on closed
+  sets, from the Laplace principle.
+* `TauCeti.Probability.LaplacePrinciple.hasLDP`, `TauCeti.Probability.laplacePrinciple_iff_hasLDP`:
+  for a good rate function the Laplace principle implies the large deviation principle, and the
+  two are equivalent.
 * `TauCeti.Probability.tendsto_limsup_log_setLIntegral_exp_of_moment`: the moment condition
   implies the tail condition.
 * `TauCeti.Probability.HasLDP.limsup_coe_mul_log_lintegral_exp_le_of_tail`: the upper bound of
@@ -82,7 +106,7 @@ to lower integrals at a general inverse speed.
 * A. Dembo, O. Zeitouni, *Large Deviations Techniques and Applications*, 2nd ed., Springer
   (1998), Theorem 4.3.1, (4.3.2) and (4.3.3), Lemmas 4.3.6 and 4.3.8.
 * P. Dupuis, R. S. Ellis, *A Weak Convergence Approach to the Theory of Large Deviations*,
-  Wiley (1997), Definition 1.2.2 and Theorem 1.2.1.
+  Wiley (1997), Definition 1.2.2 and Theorems 1.2.1 and 1.2.3.
 -/
 
 public section
@@ -146,6 +170,18 @@ theorem LaplacePrinciple.eventually_pos (h : LaplacePrinciple l ε μ I) : ∀�
 theorem LaplacePrinciple.congr {ν : ι → Measure X} (h : LaplacePrinciple l ε μ I)
     (hμν : μ =ᶠ[l] ν) : LaplacePrinciple l ε ν I := fun f =>
   (h f).congr' (hμν.mono fun i hi => by rw [hi])
+
+/-- Under the Laplace principle the total masses have rate `-inf I`: this is the principle for the
+function `0`. -/
+theorem LaplacePrinciple.tendsto_log_measure_univ (h : LaplacePrinciple l ε μ I) :
+    Tendsto (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i Set.univ)) l
+      (𝓝 (-((⨅ x, I x : ℝ≥0∞) : EReal))) := by
+  have h0 := h 0
+  simp only [FunLike.coe_zero, Pi.zero_apply, zero_div, Real.exp_zero, ENNReal.ofReal_one,
+    lintegral_one, EReal.coe_zero, zero_sub] at h0
+  convert h0 using 2
+  rw [EReal.coe_ennreal_iInf]
+  simpa using EReal.sub_iInf 0 (fun x => (I x : EReal))
 
 /-- **Lower bound of Varadhan's lemma.** Under a large deviation principle, every lower
 semicontinuous `f` satisfies `sup_x (f x - I x) ≤ liminf ε i * log ∫⁻ exp (f / ε i) dμ i`. -/
@@ -250,6 +286,137 @@ theorem HasLDP.laplacePrinciple [OpensMeasurableSpace X] (h : HasLDP l ε μ I)
     (h.limsup_coe_mul_log_lintegral_exp_le hε f.continuous.upperSemicontinuous f.apply_le_norm)
 
 end Laplace
+
+section Converse
+
+open Metric
+
+variable {ι X : Type*} {l : Filter ι} {ε : ι → ℝ≥0} {I : X → ℝ≥0∞}
+
+/-- **Lower bound from the Laplace principle.** On a completely regular space, at an inverse speed
+tending to `0`, the Laplace principle implies the lower bound of the large deviation principle on
+every open set `G`: `-(⨅ x ∈ G, I x) ≤ liminf ε i * log (μ i G)`. Neither total mass `1` nor a
+good rate function is needed, and the rate function need not be lower semicontinuous. -/
+theorem LaplacePrinciple.le_liminf_coe_mul_log_measure [TopologicalSpace X]
+    [CompletelyRegularSpace X] [MeasurableSpace X] {μ : ι → Measure X}
+    (h : LaplacePrinciple l ε μ I) (hε : Tendsto ε l (𝓝 0)) {G : Set X} (hG : IsOpen G) :
+    -((⨅ x ∈ G, I x : ℝ≥0∞) : EReal) ≤
+      liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i G)) l := by
+  rcases l.eq_or_neBot with rfl | hl
+  · simp
+  refine TauCeti.EReal.neg_coe_ennreal_biInf_le_iff.2 fun x hx => ?_
+  refine EReal.ge_of_forall_gt_iff_ge.1 fun z hz => ?_
+  have hz0 : z ≤ 0 :=
+    EReal.coe_nonpos.1 (hz.le.trans (EReal.neg_le_zero.2 (EReal.coe_ennreal_nonneg _)))
+  -- For `x ∈ G` and a level `z < -I x`, a continuous `g : X → [0, 1]` with `g x = 0` and `g = 1`
+  -- off `G` gives the test function `z * g`, which vanishes at `x`, is nonpositive, and equals
+  -- `z` off `G`. Its exponential moment is at most `μ i G` plus an error of rate at most `z`, and
+  -- the principle of the largest term bounds the rate of `μ i G` below by `z`.
+  obtain ⟨g, hg, hgx, hgG⟩ := CompletelyRegularSpace.completely_regular_isOpen x G hG hx
+  obtain ⟨f, hf⟩ : ∃ f : X →ᵇ ℝ, ∀ y, f y = z * g y :=
+    ⟨z • (BoundedContinuousFunction.mkOfCompact ⟨((↑) : unitInterval → ℝ),
+      continuous_subtypeVal⟩).compContinuous ⟨g, hg⟩, fun _ => rfl⟩
+  -- The exponential moment of `f` is at most `μ i G + exp (z / ε i) * μ i univ`.
+  have hint (i : ι) : ∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε i)) ∂μ i ≤
+      μ i G + ENNReal.ofReal (Real.exp (z / ε i)) * μ i Set.univ := by
+    calc ∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε i)) ∂μ i
+        ≤ ∫⁻ y, (G.indicator 1 y + ENNReal.ofReal (Real.exp (z / ε i))) ∂μ i :=
+          lintegral_mono fun y => ?_
+      _ = ∫⁻ y, G.indicator 1 y ∂μ i + ENNReal.ofReal (Real.exp (z / ε i)) * μ i Set.univ := by
+          rw [lintegral_add_right _ measurable_const, lintegral_const]
+      _ ≤ _ := by gcongr; exact lintegral_indicator_one_le G
+    by_cases hy : y ∈ G
+    · refine le_add_right ?_
+      rw [Set.indicator_of_mem hy, Pi.one_apply, ← ENNReal.ofReal_one]
+      exact ENNReal.ofReal_le_ofReal (Real.exp_le_one_iff.2 (div_nonpos_of_nonpos_of_nonneg
+        (hf y ▸ mul_nonpos_of_nonpos_of_nonneg hz0 (unitInterval.nonneg (g y))) (ε i).coe_nonneg))
+    · rw [hf y, hgG hy, Pi.one_apply, Set.Icc.coe_one, mul_one]
+      exact le_add_self
+  -- The error term has limsup rate at most `z`, since the total masses have rate at most `0`.
+  have herr : limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (ENNReal.ofReal (Real.exp (z / ε i)) * μ i Set.univ)) l ≤ z := by
+    rw [limsup_congr (h.eventually_pos.mono fun i hi =>
+      ENNReal.coe_mul_log_ofReal_exp_div_mul hi z (μ i Set.univ)), EReal.limsup_coe_add]
+    simpa using add_le_add (le_refl (z : EReal)) (h.tendsto_log_measure_univ.limsup_eq.trans_le
+      (EReal.neg_le_zero.2 (EReal.coe_ennreal_nonneg _)))
+  have hlt :=
+    calc (z : EReal) < (f x : EReal) - I x := by
+          rwa [hf x, hgx, Set.Icc.coe_zero, mul_zero, EReal.coe_zero, zero_sub]
+      _ ≤ ⨆ y, ((f y : EReal) - I y) := le_iSup (fun y => (f y : EReal) - I y) x
+      _ = liminf (fun i => ((ε i : ℝ) : EReal) *
+          ENNReal.log (∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε i)) ∂μ i)) l :=
+          (h f).liminf_eq.symm
+      _ ≤ liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log
+          (μ i G + ENNReal.ofReal (Real.exp (z / ε i)) * μ i Set.univ)) l :=
+          ENNReal.liminf_coe_mul_log_mono (.of_forall hint)
+      _ ≤ _ := ENNReal.liminf_coe_mul_log_add_le _ _ hε
+  exact ((lt_max_iff.1 hlt).resolve_right herr.not_gt).le
+
+variable [PseudoEMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : ι → Measure X}
+
+/-- **Upper bound from the Laplace principle.** On a pseudo-extended-metric space, for a good rate
+function, the Laplace principle implies the upper bound of the large deviation principle on every
+closed set `F`: `limsup ε i * log (μ i F) ≤ -(⨅ x ∈ F, I x)`. No condition on the inverse speed
+and no total mass `1` is needed. -/
+theorem LaplacePrinciple.limsup_coe_mul_log_measure_le (h : LaplacePrinciple l ε μ I)
+    (hI : IsGoodRateFunction I) {F : Set X} (hF : IsClosed F) :
+    limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i F)) l ≤
+      -((⨅ x ∈ F, I x : ℝ≥0∞) : EReal) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · simp
+  refine EReal.le_of_forall_lt_iff_le.1 fun z hz => ?_
+  -- Goodness gives a `δ`-thickening of `F` over which the negated infimum of `I` is below `z`.
+  obtain ⟨δ, hδ, hδz⟩ := hI.exists_neg_coe_biInf_cthickening_lt hF hz
+  -- At the level `c = min z 0`, the test function `c * (1 - thickenedIndicator δ F)` vanishes on
+  -- `F` and equals `c` off the thickening, so it bounds the measure of `F` by its exponential
+  -- moment, whose rate is at most the larger of `c` and the negated infimum of `I` over the
+  -- thickening.
+  set c := min z 0
+  have hg (y : X) : (0 : ℝ) ≤ 1 - thickenedIndicator hδ F y :=
+    sub_nonneg.2 (NNReal.coe_le_one.2 (thickenedIndicator_le_one hδ F y))
+  obtain ⟨f, hf⟩ : ∃ f : X →ᵇ ℝ, ∀ y, f y = c * (1 - thickenedIndicator hδ F y) :=
+    ⟨c • (1 - (thickenedIndicator hδ F).comp _ NNReal.isometry_coe.lipschitzWith), fun _ => rfl⟩
+  calc limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i F)) l
+      ≤ limsup (fun i => ((ε i : ℝ) : EReal) *
+          ENNReal.log (∫⁻ y, ENNReal.ofReal (Real.exp (f y / ε i)) ∂μ i)) l := by
+        refine ENNReal.limsup_coe_mul_log_mono (.of_forall fun i => ?_)
+        rw [← lintegral_indicator_one hF.measurableSet]
+        exact lintegral_mono (Set.indicator_le fun y hy => by
+          simp [hf y, thickenedIndicator_one hδ F hy])
+    _ = ⨆ y, ((f y : EReal) - I y) := (h f).limsup_eq
+    _ ≤ z := iSup_le fun y => ?_
+  by_cases hy : y ∈ thickening δ F
+  -- On the thickening, `f y - I y ≤ -I y`, at most the negated infimum over the thickening.
+  · have hfy : f y ≤ 0 :=
+      (hf y).le.trans (mul_nonpos_of_nonpos_of_nonneg (min_le_right z 0) (hg y))
+    calc (f y : EReal) - I y ≤ ((0 : ℝ) : EReal) - I y :=
+          EReal.sub_le_sub (EReal.coe_le_coe_iff.2 hfy) le_rfl
+      _ = -(I y : EReal) := by rw [EReal.coe_zero, zero_sub]
+      _ ≤ -((⨅ x ∈ cthickening δ F, I x : ℝ≥0∞) : EReal) :=
+          EReal.neg_le_neg_iff.2 (EReal.coe_ennreal_le_coe_ennreal_iff.2
+            (biInf_le I (thickening_subset_cthickening δ F hy)))
+      _ ≤ z := hδz.le
+  -- Off the thickening, `f y - I y ≤ min z 0 ≤ z`.
+  · rw [hf y, thickenedIndicator_zero hδ F hy, NNReal.coe_zero, sub_zero, mul_one]
+    exact TauCeti.EReal.coe_sub_coe_ennreal_le_of_coe_sub_toReal_le fun _ =>
+      EReal.coe_le_coe_iff.2 ((sub_le_self _ ENNReal.toReal_nonneg).trans (min_le_left z 0))
+
+/-- **Converse of Varadhan's lemma.** On a pseudo-extended-metric space, at an inverse speed
+tending to `0`, the Laplace principle with a good rate function implies the large deviation
+principle with the same rate (Dupuis–Ellis, Theorem 1.2.3). -/
+theorem LaplacePrinciple.hasLDP (h : LaplacePrinciple l ε μ I) (hε : Tendsto ε l (𝓝 0))
+    (hI : IsGoodRateFunction I) : HasLDP l ε μ I :=
+  ⟨hI.lowerSemicontinuous, fun _ hG => h.le_liminf_coe_mul_log_measure hε hG,
+    fun _ hF => h.limsup_coe_mul_log_measure_le hI hF⟩
+
+/-- **The Laplace principle is equivalent to the large deviation principle** for a good rate
+function, on a pseudo-extended-metric space and at an inverse speed tending to `0`
+(Dupuis–Ellis, Theorems 1.2.1 and 1.2.3). -/
+theorem laplacePrinciple_iff_hasLDP (hε : Tendsto ε l (𝓝 0)) (hI : IsGoodRateFunction I) :
+    LaplacePrinciple l ε μ I ↔ HasLDP l ε μ I :=
+  ⟨fun h => h.hasLDP hε hI, fun h => h.laplacePrinciple hε⟩
+
+end Converse
 
 section Moment
 

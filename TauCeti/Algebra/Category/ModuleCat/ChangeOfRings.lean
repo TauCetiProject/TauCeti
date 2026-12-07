@@ -510,6 +510,14 @@ theorem ExtendScalars.oneTmul_apply (M : ModuleCat.{w} R) (m : M) :
     ExtendScalars.oneTmul f M m = (1 : S) ⊗ₜ[R,f] m := by
   rfl
 
+/-- Extension of scalars of a morphism `g` sends `1 ⊗ m` to `1 ⊗ g m`. -/
+@[simp]
+theorem ExtendScalars.map_oneTmul {M M' : ModuleCat.{w} R} (g : M ⟶ M') (m : M) :
+    ((extendScalars f).map g).hom (ExtendScalars.oneTmul f M m) =
+      ExtendScalars.oneTmul f M' (g.hom m) := by
+  rw [ExtendScalars.oneTmul_apply, ExtendScalars.oneTmul_apply]
+  exact ExtendScalars.map_tmul f g 1 m
+
 /-- The elements `1 ⊗ m` span the extension of scalars. -/
 theorem ExtendScalars.span_range_oneTmul (M : ModuleCat.{w} R) :
     Submodule.span S (Set.range (ExtendScalars.oneTmul f M)) = ⊤ := by
