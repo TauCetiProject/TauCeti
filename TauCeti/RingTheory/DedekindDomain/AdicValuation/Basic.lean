@@ -467,22 +467,12 @@ variable {A B : Type*} [CommRing A] [IsDedekindDomain A] [CommRing B] [IsDedekin
   [IsScalarTower A B L] (v : HeightOneSpectrum A) (w : HeightOneSpectrum B)
   [w.asIdeal.LiesOver v.asIdeal]
 
-variable (A B K L) in
-omit [IsFractionRing B L] in
-include K L in
-/-- `B` is torsion free over `A`: the map `A → L` factors through the injective `A → K → L`. -/
-private theorem isTorsionFree_of_isScalarTower : Module.IsTorsionFree A B := by
-  have h : Function.Injective (algebraMap A L) := by
-    rw [IsScalarTower.algebraMap_eq A K L, RingHom.coe_comp]
-    exact (algebraMap K L).injective.comp (IsFractionRing.injective A K)
-  rw [IsScalarTower.algebraMap_eq A B L, RingHom.coe_comp] at h
-  exact Module.isTorsionFree_iff_algebraMap_injective.mpr h.of_comp
-
 /-- An element of `K` has valuation at most `1` at a prime `w` of `B` above the prime `v` of `A`
 exactly when it has valuation at most `1` at `v`. -/
 theorem valuation_algebraMap_le_one_iff_of_liesOver (x : K) :
     w.valuation L (algebraMap K L x) ≤ 1 ↔ v.valuation K x ≤ 1 := by
-  have := isTorsionFree_of_isScalarTower A B K L
+  have := Module.isTorsionFree_iff_algebraMap_injective.mpr
+    (algebraMap_injective_of_field_isFractionRing A B K L)
   rw [← valuation_liesOver L v w,
     pow_le_one_iff_of_nonneg zero_le
       (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne']
@@ -491,7 +481,8 @@ theorem valuation_algebraMap_le_one_iff_of_liesOver (x : K) :
 exactly when it has valuation `1` at `v`. -/
 theorem valuation_algebraMap_eq_one_iff_of_liesOver (x : K) :
     w.valuation L (algebraMap K L x) = 1 ↔ v.valuation K x = 1 := by
-  have := isTorsionFree_of_isScalarTower A B K L
+  have := Module.isTorsionFree_iff_algebraMap_injective.mpr
+    (algebraMap_injective_of_field_isFractionRing A B K L)
   rw [← valuation_liesOver L v w,
     pow_eq_one_iff_of_nonneg zero_le
       (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne']
@@ -500,7 +491,8 @@ theorem valuation_algebraMap_eq_one_iff_of_liesOver (x : K) :
 `A` exactly when it has valuation less than `1` at `v`. -/
 theorem valuation_algebraMap_lt_one_iff_of_liesOver (x : K) :
     w.valuation L (algebraMap K L x) < 1 ↔ v.valuation K x < 1 := by
-  have := isTorsionFree_of_isScalarTower A B K L
+  have := Module.isTorsionFree_iff_algebraMap_injective.mpr
+    (algebraMap_injective_of_field_isFractionRing A B K L)
   rw [← valuation_liesOver L v w,
     pow_lt_one_iff_of_nonneg zero_le
       (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne']
