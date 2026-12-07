@@ -1134,6 +1134,24 @@ theorem mem_interior_truncation {R : ℝ} {w : ℂ} (hw : w ≠ 0 ∧ w ≠ 1)
         q.endSign).eventually (gt_mem_nhds (h q))] with w' h₀ h₁ hq
   exact ⟨h₀, h₁, fun q => (hq q).le⟩
 
+/-- **For `R ≥ 0` the truncation `S_R` has nonempty interior.** It contains the open set of points
+at distance more than `1/2` from `0` and from `1` and less than `2` from `0`, among them `3i/2`. -/
+theorem nonempty_interior_truncation {R : ℝ} (hR : 0 ≤ R) : (interior (truncation R)).Nonempty := by
+  refine ⟨(3 / 2 : ℝ) * Complex.I, mem_interior.2 ⟨{w | 1 / 2 < ‖w‖} ∩ {w | 1 / 2 < ‖w - 1‖} ∩
+    {w | ‖w‖ < 2}, fun w hw => truncation_mono hR
+      (mem_truncation_zero_iff.2 ⟨hw.1.1.le, hw.1.2.le, hw.2.le⟩),
+    ((isOpen_lt continuous_const continuous_norm).inter
+      (isOpen_lt continuous_const (continuous_id.sub continuous_const).norm)).inter
+      (isOpen_lt continuous_norm continuous_const), ?_⟩⟩
+  -- The point `3i/2` has norm `3/2` and imaginary part `3/2`.
+  have h₁ : ‖((3 / 2 : ℝ) : ℂ) * Complex.I‖ = 3 / 2 := by
+    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_of_nonneg (by norm_num)]
+  have h₂ := Complex.abs_im_le_norm (((3 / 2 : ℝ) : ℂ) * Complex.I - 1)
+  have him : (((3 / 2 : ℝ) : ℂ) * Complex.I - 1).im = 3 / 2 := by simp
+  rw [him, abs_of_pos (by norm_num)] at h₂
+  simp only [mem_inter_iff, Set.mem_ofPred_eq]
+  exact ⟨⟨by linarith, by linarith⟩, by linarith⟩
+
 /-- A truncation `S_{R'}` at a smaller height `R' < R` lies in the interior of the truncation
 `S_R`. -/
 theorem truncation_subset_interior_truncation {R' R : ℝ} (h : R' < R) :
