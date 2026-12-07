@@ -26,6 +26,8 @@ unitarity along a possibly rectangular matrix whose conjugate transpose is a two
 `Matrix.conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg` gives the conjugate-transpose identity
 `Bᴴ * (1 + a • B) = -B` for a rescaled difference `B = v • (γ - 1)` when `γᴴ * γ = 1`,
 `a * v * v = v`, and `star v = v`.
+`Matrix.star_dvd_sub_one_apply_of_mem_unitary` turns a congruence of one row of a unitary
+matrix with the row of `1` modulo `p` into the same congruence of the column modulo `star p`.
 `Matrix.map_mem_unitary` says that a star-preserving ring homomorphism applied entrywise preserves
 unitary matrices.
 
@@ -82,6 +84,22 @@ theorem mem_unitary_iff_conjTranspose {R n : Type*} [Semiring R] [StarRing R]
     [Fintype n] [DecidableEq n] {U : Matrix n n R} :
     U ∈ unitary (Matrix n n R) ↔ Uᴴ * U = 1 ∧ U * Uᴴ = 1 := by
   rw [Unitary.mem_iff, star_eq_conjTranspose]
+
+/-- If the row `k` of a unitary matrix `H` is congruent to the row of `1` modulo `p`, then its
+column `k` is congruent to the column of `1` modulo `star p`: `H - 1 = H * (1 - Hᴴ)`, and the
+column `k` of `1 - Hᴴ` is the conjugate of the row `k` of `1 - H`. -/
+theorem star_dvd_sub_one_apply_of_mem_unitary {R n : Type*} [CommRing R] [StarRing R]
+    [Fintype n] [DecidableEq n] {H : Matrix n n R} (hH : H ∈ unitary (Matrix n n R)) {p : R}
+    {k : n} (hrow : ∀ j, p ∣ (H - 1) k j) (i : n) : star p ∣ (H - 1) i k := by
+  have hcol (j : n) : star p ∣ (1 - Hᴴ) j k := by
+    obtain ⟨c, hc⟩ := hrow j
+    rw [← conjTranspose_one, ← conjTranspose_sub, conjTranspose_apply, ← neg_sub,
+      Matrix.neg_apply, hc, ← mul_neg, star_mul, mul_comm]
+    exact dvd_mul_right _ _
+  have he : H * (1 - Hᴴ) = H - 1 := by
+    rw [mul_sub, mul_one, ← star_eq_conjTranspose, mem_unitaryGroup_iff.mp hH]
+  rw [← he, Matrix.mul_apply]
+  exact Finset.dvd_sum fun j _ ↦ dvd_mul_of_dvd_right (hcol j) _
 
 /-- Conjugation by a possibly rectangular matrix with conjugate-transpose inverse preserves
 unitarity over a possibly noncommutative star semiring. -/
