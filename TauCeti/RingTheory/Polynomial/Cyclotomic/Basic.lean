@@ -32,7 +32,10 @@ computed as `(ℤ/5)ˣ`.
 needed to check that these polynomials annihilate an explicit matrix.
 
 Over a nonzero ring, `Polynomial.cyclotomic_eq_one_iff` records that `Φ_n = 1` exactly when
-`n = 0`.
+`n = 0`, and `Polynomial.isUnit_cyclotomic_iff` that `Φ_n` with `n ≠ 0` is a unit only over the
+zero ring. In characteristic `p`, `Polynomial.cyclotomic_mul_prime_pow_eq_pow_of_dvd` gives
+`Φ_{n p ^ e} = Φ_n ^ (p ^ e)` when `p ∣ n`, complementing Mathlib's
+`Polynomial.cyclotomic_mul_prime_pow_eq` for `p ∤ n`.
 
 Over any ring, `Polynomial.monic_cyclotomic_comp_X_add_one` and
 `Polynomial.natDegree_cyclotomic_comp_X_add_one` record that the shifted cyclotomic polynomial
@@ -115,10 +118,27 @@ theorem natDegree_cyclotomic_comp_X_add_one [Nontrivial R] (n : ℕ) :
 theorem cyclotomic_eq_one_iff [Nontrivial R] {n : ℕ} : cyclotomic n R = 1 ↔ n = 0 :=
   ⟨fun h ↦ by simpa [h] using (natDegree_cyclotomic n R).symm, fun h ↦ h ▸ cyclotomic_zero R⟩
 
+/-- For `n ≠ 0`, `Φ_n` is a unit only over the zero ring, since it is monic and not `1`. -/
+theorem isUnit_cyclotomic_iff {n : ℕ} (hn : n ≠ 0) :
+    IsUnit (cyclotomic n R) ↔ Subsingleton R := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ isUnit_of_subsingleton _⟩
+  by_contra hR
+  rw [not_subsingleton_iff_nontrivial] at hR
+  exact hn (cyclotomic_eq_one_iff.1 ((cyclotomic.monic n R).isUnit_iff.1 h))
+
 /-- An irreducible cyclotomic polynomial has nonzero order, since `Φ₀ = 1`. -/
 theorem ne_zero_of_irreducible_cyclotomic {n : ℕ} (h : Irreducible (cyclotomic n R)) : n ≠ 0 := by
   rintro rfl
   exact h.not_isUnit (cyclotomic_zero R ▸ isUnit_one)
+
+/-- In characteristic `p`, if `p ∣ n` then `Φ_{n p ^ e} = Φ_n ^ (p ^ e)`. This iterates
+`Polynomial.cyclotomic_mul_prime_dvd_eq_pow`. -/
+theorem cyclotomic_mul_prime_pow_eq_pow_of_dvd (R : Type*) [Ring R] {n p : ℕ} [Fact p.Prime]
+    [CharP R p] (hpn : p ∣ n) (e : ℕ) : cyclotomic (n * p ^ e) R = cyclotomic n R ^ p ^ e := by
+  induction e with
+  | zero => simp
+  | succ e ih =>
+    rw [pow_succ, ← mul_assoc, cyclotomic_mul_prime_dvd_eq_pow R (hpn.mul_right _), ih, ← pow_mul]
 
 /-- `Φ_n(X + 1)` is monic. -/
 theorem monic_cyclotomic_comp_X_add_one (n : ℕ) : ((cyclotomic n R).comp (X + 1)).Monic := by
