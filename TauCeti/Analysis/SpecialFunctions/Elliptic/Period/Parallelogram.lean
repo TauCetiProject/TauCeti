@@ -147,7 +147,7 @@ theorem add_fract_sub_sub_mem_lattice (a z : ℂ) :
   ring
 
 /-- Every point of `ℂ` has exactly one lattice translate in the period parallelogram with corner
-`a`: Mathlib's `ZSpan.exist_unique_vadd_mem_fundamentalDomain`, applied to `z - a`. -/
+`a` (Stein–Shakarchi, Proposition 9.1.1 (ii), p. 264). -/
 theorem existsUnique_add_mem_periodParallelogram (a z : ℂ) :
     ∃! l : L.lattice, z + l ∈ L.periodParallelogram a := by
   rw [lattice_eq_span_range_basis]
@@ -189,8 +189,8 @@ theorem finite_support_divisor_inter_periodParallelogram {E : Type*} [NormedAddC
 end
 
 /-- A sum over the period parallelogram of a quantity with every lattice vector as period does
-not depend on the corner. The two sums are matched term by term through reduction modulo the
-lattice, so they agree even when the support is infinite and both are `0` by convention. -/
+not depend on the corner. No finiteness is assumed: if the support in one parallelogram is
+infinite, so is the support in the other, and both sums are `0`. -/
 theorem finsum_mem_periodParallelogram_eq {M : Type*} [AddCommMonoid M] {g : ℂ → M}
     (hg : ∀ l ∈ L.lattice, Function.Periodic g l) (a b : ℂ) :
     ∑ᶠ z ∈ L.periodParallelogram a, g z = ∑ᶠ z ∈ L.periodParallelogram b, g z :=
