@@ -151,7 +151,7 @@ omit [T2Space Y] in
 /-- A cycle in a stage `s < n` of the index filtration is a cycle of `C_*(F'_{y₀})` placed at the
 minimum, where the twisted differential is the differential. -/
 private theorem eq_single_and_coefficientDifferential_single (hq₀ : ind q = 0)
-    (hind : ∀ x, x ≠ q → ind x = n) (hind₀ : ∀ x, 0 ≤ ind x) {s : ℤ} (hsn : s < n)
+    (hind : ∀ x, x ≠ q → ind x = n) {s : ℤ} (hsn : s < n)
     {u : criticalPoints 𝓘(ℝ, E) f →₀ cubicalChainModule (Fiber p y₀) (MooreLoopSpace Y y₀) R}
     (hu : u ∈ rowFiniteIndexFiltration (R := R) ind s)
     (hdu : (hX.morseBrownModel h hf hc hdense hθ K Γ hε).cocycle.coefficientDifferential
@@ -170,7 +170,10 @@ private theorem eq_single_and_coefficientDifferential_single (hq₀ : ind q = 0)
     rw [TwistingCocycle.toRowFinite_m]
     refine (hX.barraudCorneaCocycle hf hdense hθ hc S).m_eq_zero_of_le ?_
     rw [hq₀]
-    exact hind₀ z
+    rcases eq_or_ne z q with rfl | hz
+    · exact hq₀.ge
+    · rw [hind z hz]
+      exact Int.natCast_nonneg n
   have hD (α : cubicalChainModule (Fiber p y₀) (MooreLoopSpace Y y₀) R) :=
     (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite
       |>.coefficientDifferential_single_of_forall_m_eq_zero
@@ -195,10 +198,10 @@ private theorem fibrationComparison_single_of_forall_le (hq : ∀ y, f q ≤ f y
     MoorePathFrom.ext (by
       rw [MoorePathFrom.toMoorePath_refl, MoorePathBetween.toMoorePath_toMoorePathFrom, hτ₀])
   rw [fibrationComparison_morseBrownModel, morseFibrationComparison_single,
-    hX.evaluatedChain_morseCellEvaluation_of_forall_le h hf hc hdense hθ K Γ hq hq₀,
-    coefficientPairing_single, pathChainPoint_def, cubicalChainModuleLinearMap_lof,
-    NormalizedCubicalChain.map_ofCube, SingularCube.comp_point, hτ, map_smul, map_smul,
-    LinearMap.smul_apply]
+    hX.evaluatedChain_morseCellEvaluation_of_forall_le h hf hc hdense hθ K Γ hq hq₀]
+  -- Evaluate the pairing on the point chain of the constant path.
+  simp [coefficientPairing_single, pathChainPoint_def, cubicalChainModuleLinearMap_lof,
+    NormalizedCubicalChain.map_ofCube, SingularCube.comp_point, hτ]
 
 /-- **The stages between `0` and `n - 1`**: the stage of the index filtration consists of the
 coefficients at the minimum `q`, the chains over the preimage of the stage of the skeletal
@@ -206,7 +209,7 @@ filtration are the chains over the preimage of `y₀`, and the comparison is the
 chain of the Latour cell of `q` times appending the constant path, a quasi-isomorphism when the
 augmentation is a unit. -/
 private theorem isStageBoundary_of_lt (hq : ∀ y, f q ≤ f y) (hq₀ : ind q = 0)
-    (hind : ∀ x, x ≠ q → ind x = n) (hind₀ : ∀ x, 0 ≤ ind x)
+    (hind : ∀ x, x ≠ q → ind x = n)
     (hskel : ∀ k : ℕ, 1 ≤ k → k ≤ n → (skeletonLT W (k : ℕ∞) : Set Y) = {y₀})
     (hΓ : IsUnit (NormalizedCubicalChain.augment _ R (Γ.chain q 0))) {s : ℤ} (hs₀ : 0 ≤ s)
     (hsn : s < n) : (hX.morseBrownModel h hf hc hdense hθ K Γ hε).IsStageBoundary W p s := by
@@ -214,8 +217,7 @@ private theorem isStageBoundary_of_lt (hq : ∀ y, f q ≤ f y) (hq₀ : ind q =
   classical
   -- `u` is carried by the minimum, where the twisted differential is the differential.
   obtain ⟨hus, hD, hdα⟩ :=
-    hX.eq_single_and_coefficientDifferential_single h hf hc hdense hθ K Γ hε p hq₀ hind hind₀ hsn hu
-      hdu
+    hX.eq_single_and_coefficientDifferential_single h hf hc hdense hθ K Γ hε p hq₀ hind hsn hu hdu
   -- The stage of the skeletal filtration is the preimage of the zero-skeleton, the point `y₀`.
   have h1 : (skeletonLT W ((1 : ℕ) : ℕ∞) : Set Y) = {y₀} := hskel 1 le_rfl (by omega)
   have hpre : preimageSkeleton W (endpoint p) s = preimageSkeleton W (endpoint p) 0 := by
@@ -318,8 +320,7 @@ theorem isIso_serreSpectralSequenceMap_morseBrownModel (hq : ∀ y, f q ≤ f y)
     rcases lt_or_ge s 0 with hs | hs₀
     · exact hX.isStageBoundary_of_neg h hf hc hdense hθ K Γ hε p (fun x ↦ (hbound x).1) hs
     rcases lt_or_ge s n with hsn | hns
-    · exact hX.isStageBoundary_of_lt h hf hc hdense hθ K Γ hε p hq hq₀ hind (fun x ↦ (hbound x).1)
-        hskel hΓ hs₀ hsn
+    · exact hX.isStageBoundary_of_lt h hf hc hdense hθ K Γ hε p hq hq₀ hind hskel hΓ hs₀ hsn
     · exact hX.isStageBoundary_of_le h hf hc hdense hθ K Γ hε p τ (fun x ↦ (hbound x).2) hWn hns
 
 end IsAdaptedPseudoGradient
