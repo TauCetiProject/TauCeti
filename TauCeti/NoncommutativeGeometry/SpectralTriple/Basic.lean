@@ -370,7 +370,8 @@ theorem ofFiniteDimensional_operator [FiniteDimensional ℂ H] (π : A →⋆ₐ
     (D : H →L[ℂ] H) (hD : IsSelfAdjoint D) :
     (ofFiniteDimensional π D hD).operator = (D : H →ₗ[ℂ] H).toPMap ⊤ := by rfl
 
-private theorem ofFiniteDimensional_operator_apply [FiniteDimensional ℂ H]
+/-- The Dirac operator of a finite-dimensional spectral triple acts as the bounded operator `D`. -/
+theorem ofFiniteDimensional_operator_apply [FiniteDimensional ℂ H]
     (π : A →⋆ₐ[ℂ] H →L[ℂ] H) (D : H →L[ℂ] H) (hD : IsSelfAdjoint D)
     (x : (ofFiniteDimensional π D hD).operator.domain) :
     (ofFiniteDimensional π D hD).operator x = D x :=
@@ -396,6 +397,25 @@ variable (S : EvenSpectralTriple A H)
 @[simp]
 theorem star_grading : star S.grading = S.grading :=
   S.isSelfAdjoint_grading.star_eq
+
+/-- The grading of an even spectral triple is an involution: `γ (γ x) = x`. -/
+@[simp]
+theorem grading_grading (x : H) : S.grading (S.grading x) = x := by
+  simpa [ContinuousLinearMap.mul_def] using DFunLike.congr_fun S.grading_mul_grading x
+
+/-- The grading `γ` of an even spectral triple as a unitary `H ≃ₗᵢ[ℂ] H`. -/
+def gradingUnitary : H ≃ₗᵢ[ℂ] H :=
+  Unitary.linearIsometryEquiv ⟨S.grading, Unitary.mem_iff.2
+    ⟨by rw [star_grading, grading_mul_grading], by rw [star_grading, grading_mul_grading]⟩⟩
+
+@[simp]
+theorem gradingUnitary_apply (x : H) : S.gradingUnitary x = S.grading x := by
+  rfl
+
+/-- The grading unitary is its own inverse. -/
+@[simp]
+theorem symm_gradingUnitary : S.gradingUnitary.symm = S.gradingUnitary :=
+  LinearIsometryEquiv.ext fun x ↦ S.gradingUnitary.injective (by simp)
 
 /-- The grading of an even spectral triple anticommutes with every commutator `[D, π(a)]`. -/
 theorem grading_mul_commutator (a : A) :
