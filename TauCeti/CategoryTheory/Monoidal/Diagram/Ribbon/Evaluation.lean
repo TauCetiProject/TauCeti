@@ -414,7 +414,6 @@ theorem ribbonEvaluation_map_wordAppendIso_cons_cons_hom
     rw [S.wordAppendIso_cons_cons]
     simp only [Iso.trans_hom, Iso.symm_hom, whiskerLeftIso_hom]
     rfl
-
   -- First map the complete source composite; the strong-monoidal laws supply the comparisons.
   rw [hs]
   simp only [Functor.map_comp, eqToHom_map]
@@ -456,7 +455,6 @@ theorem ribbonEvaluation_map_wordAppendIso_cons_cons_inv
     rw [S.wordAppendIso_cons_cons]
     simp only [Iso.trans_inv, Iso.symm_inv, whiskerLeftIso_inv]
     rfl
-
   rw [hs]
   simp only [Functor.map_comp, eqToHom_map]
   rw [Functor.Monoidal.map_associator, Functor.Monoidal.map_whiskerLeft]
