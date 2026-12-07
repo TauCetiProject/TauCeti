@@ -347,6 +347,16 @@ theorem ratCharacterCoaction_comp_of (i : ℕ) :
         (of A f i)).comp (rootChartCoaction A f (i + 1)!) :=
   AdjoinRoot.algHom_ext <| by simp
 
+/-- On the `i`th finite chart, the rational-character coaction is the root-chart coaction
+followed by the finite character map and the insertion, elementwise:
+`η_f(ιᵢ y) = (F_{(i + 1)!} ⊗ ιᵢ)(δ y)`. -/
+@[simp]
+theorem ratCharacterCoaction_of (i : ℕ) (y : rootChart A f (i + 1)!) :
+    ratCharacterCoaction A f (of A f i y) =
+      Algebra.TensorProduct.map (RootsOfUnityGroup.rootChartRatCharacter A (i + 1)!) (of A f i)
+        (rootChartCoaction A f (i + 1)! y) := by
+  rw [← AlgHom.comp_apply, ratCharacterCoaction_comp_of, AlgHom.comp_apply]
+
 /-- **Counitality.** The counit of the group algebra `A[ℚ/ℤ]` is a counit for the
 rational-character coaction: the composite `C_A(f) → A[ℚ/ℤ] ⊗[A] C_A(f) → A ⊗[A] C_A(f) ≃ C_A(f)`
 of `η_f`, `ε ⊗ id` and the left unitor is the identity. -/
