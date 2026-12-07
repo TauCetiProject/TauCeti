@@ -150,6 +150,7 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.inv_mul_rpow_mul_inv_mul_rpow`:
   `(F⁻¹ * a) ^ p * (G⁻¹ * b) ^ q = (F ^ p * G ^ q)⁻¹ * (a ^ p * b ^ q)` for finite `F`, `G`.
 * `ENNReal.sq_rpow_one_half`: `(x ^ 2) ^ (1 / 2) = x`, with no hypothesis on `x`.
+* `ENNReal.coe_mul_rpow_inv_two`: `(c x) ^ (1 / 2) = √c x ^ (1 / 2)` for `c : ℝ≥0`.
 * `ENNReal.ofReal_sum_range_div_rpow`: the `p`-th power of an average of nonnegative reals,
   computed in `ℝ≥0∞`.
 * `ENNReal.ofReal_mul_rpow`: `ofReal (a * r) ^ d = ofReal a ^ d * ofReal r ^ d` for `0 ≤ a`.
@@ -429,6 +430,12 @@ theorem inv_mul_rpow_mul_inv_mul_rpow {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
 theorem sq_rpow_one_half (x : ℝ≥0∞) : (x ^ 2) ^ (1 / 2 : ℝ) = x := by
   rw [← rpow_two, ← rpow_mul]
   norm_num
+
+/-- The square root of `c x`, for `c : ℝ≥0`, is `√c` times the square root of `x`. -/
+theorem coe_mul_rpow_inv_two (c : ℝ≥0) (x : ℝ≥0∞) :
+    ((c : ℝ≥0∞) * x) ^ (2⁻¹ : ℝ) = NNReal.sqrt c * x ^ (2⁻¹ : ℝ) := by
+  rw [mul_rpow_of_nonneg _ _ (by norm_num), ← coe_rpow_of_nonneg _ (by norm_num),
+    ← one_div, ← NNReal.sqrt_eq_rpow]
 
 /-- In `ℝ≥0∞`, `a ^ 2 ≤ b * c` if and only if `a ≤ b ^ (2 : ℝ)⁻¹ * c ^ (2 : ℝ)⁻¹`. -/
 theorem sq_le_mul_iff {a b c : ℝ≥0∞} :
