@@ -115,14 +115,14 @@ theorem tseitin_def (φ : PropForm V) :
     φ.tseitin = insert {(φ, true)} (φ.defClauses true ∪ φ.defClauses false) := (rfl)
 
 /-- The two polarities of negation enforce the root equation and both child polarities. -/
-theorem models_defClauses_neg_iff (σ : PropForm V → Bool) (φ : PropForm V) :
+private theorem models_defClauses_both_neg_iff (σ : PropForm V → Bool) (φ : PropForm V) :
     Models σ ((neg φ).defClauses true ∪ (neg φ).defClauses false) ↔
       σ (neg φ) = !σ φ ∧ Models σ (φ.defClauses true ∪ φ.defClauses false) := by
   cases hroot : σ (neg φ) <;> cases hφ : σ φ <;>
     simp [defClauses, hroot, hφ, and_comm]
 
 /-- The two polarities of conjunction enforce its equation and both child definitions. -/
-theorem models_defClauses_and_iff (σ : PropForm V → Bool) (φ ψ : PropForm V) :
+private theorem models_defClauses_both_and_iff (σ : PropForm V → Bool) (φ ψ : PropForm V) :
     Models σ ((and φ ψ).defClauses true ∪ (and φ ψ).defClauses false) ↔
       σ (and φ ψ) = (σ φ && σ ψ) ∧
         Models σ (φ.defClauses true ∪ φ.defClauses false) ∧
@@ -131,7 +131,7 @@ theorem models_defClauses_and_iff (σ : PropForm V → Bool) (φ ψ : PropForm V
     simp [defClauses, hroot, hφ, hψ, and_assoc, and_left_comm, and_comm]
 
 /-- The two polarities of disjunction enforce its equation and both child definitions. -/
-theorem models_defClauses_or_iff (σ : PropForm V → Bool) (φ ψ : PropForm V) :
+private theorem models_defClauses_both_or_iff (σ : PropForm V → Bool) (φ ψ : PropForm V) :
     Models σ ((or φ ψ).defClauses true ∪ (or φ ψ).defClauses false) ↔
       σ (or φ ψ) = (σ φ || σ ψ) ∧
         Models σ (φ.defClauses true ∪ φ.defClauses false) ∧
@@ -148,19 +148,19 @@ theorem models_defClauses_both_iff (σ : PropForm V → Bool) (φ : PropForm V) 
   | tru => simp [defClauses]
   | fls => simp [defClauses]
   | neg φ ih =>
-    rw [models_defClauses_neg_iff, ih]
+    rw [models_defClauses_both_neg_iff, ih]
     simp only [subformulas_neg, Finset.forall_mem_insert, eval_neg]
     apply and_congr_left
     intro h
     rw [h φ (mem_subformulas_self φ)]
   | and φ ψ ihφ ihψ =>
-    rw [models_defClauses_and_iff, ihφ, ihψ]
+    rw [models_defClauses_both_and_iff, ihφ, ihψ]
     simp only [subformulas_and, Finset.forall_mem_insert, Finset.forall_mem_union, eval_and]
     apply and_congr_left
     rintro ⟨hφ, hψ⟩
     rw [hφ φ (mem_subformulas_self φ), hψ ψ (mem_subformulas_self ψ)]
   | or φ ψ ihφ ihψ =>
-    rw [models_defClauses_or_iff, ihφ, ihψ]
+    rw [models_defClauses_both_or_iff, ihφ, ihψ]
     simp only [subformulas_or, Finset.forall_mem_insert, Finset.forall_mem_union, eval_or]
     apply and_congr_left
     rintro ⟨hφ, hψ⟩
