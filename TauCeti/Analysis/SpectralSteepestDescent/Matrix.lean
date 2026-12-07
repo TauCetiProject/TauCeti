@@ -52,8 +52,8 @@ theorem newtonSchulz_eq_add_half_defect (A : Matrix m n K) :
   rw [newtonSchulz_def]
   have h2 : (2 : Matrix n n K) = (2 : K) • (1 : Matrix n n K) := by
     simp [ofNat_smul_eq_nsmul K]
-  rw [← two_add_one_eq_three, add_sub_assoc, Matrix.mul_add, smul_add, h2,
-    Matrix.mul_smul, Matrix.mul_one, invOf_smul_smul]
+  rw [← two_add_one_eq_three, add_sub_assoc]
+  simp [Matrix.mul_add, smul_add, h2, Matrix.mul_smul]
 
 /-- A matrix whose transpose Gram matrix is the identity is fixed by the Newton–Schulz step. -/
 @[simp]
