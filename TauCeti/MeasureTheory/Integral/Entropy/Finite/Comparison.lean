@@ -57,8 +57,9 @@ theorem entropy_le_iSup_singleton_mass_ratio_mul_entropy (μ ν : Measure S)
   by_cases hm : m = 0
   · have hzero : g =ᵐ[ν] 0 :=
       (integral_eq_zero_iff_of_nonneg_ae hg Integrable.of_finite).mp hm
-    rw [entropy_congr_ae μ (hμν.ae_eq hzero), entropy_congr_ae ν hzero,
-      entropy_zero, entropy_zero, mul_zero]
+    rw [entropy_congr_ae μ (hμν.ae_eq hzero), entropy_congr_ae ν hzero]
+    change μ.entropy (fun _ => 0) ≤ M * ν.entropy (fun _ => 0)
+    rw [entropy_zero, entropy_zero, mul_zero]
   · have hmpos : 0 < m := (integral_nonneg_of_ae hg).lt_of_ne' hm
     have hgap : ∀ᵐ x ∂ν, 0 ≤ g x * (Real.log (g x) - Real.log m) - (g x - m) := by
       filter_upwards [hg] with x hx
