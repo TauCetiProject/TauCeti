@@ -20,6 +20,8 @@ and assumes the quantum-integer criterion at the larger level; in particular it 
 The combinatorial equivalence `TauCeti.StandardYoungTableau.addLastEquiv` converts the joint
 additive-content test into these explicit Young-graph branches. No spectral denominator is
 extended to a singular fibre. This is the addable-box indexing for induction of path ideals.
+Through their endpoint shapes, the one-box extensions of a path correspond to the partitions whose
+Young diagrams contain its shape (`TauCeti.TypeAHeckeAlgebra.successorShapeEquiv`).
 
 ## References
 
@@ -59,5 +61,55 @@ theorem strandIncl_seminormalPathIdempotent_eq_sum_addables
       exact Finset.sum_subtype _ (by simp [hasSameAdditiveContentPrefix_iff]) _
     _ = _ := (Fintype.sum_equiv e _ _ fun c =>
       congrArg (seminormalPathIdempotent hn) (addLastEquiv_apply _ _ t c).symm).symm
+
+/-- Extending a path at an addable box keeps the additive contents of its old labels. -/
+theorem hasSameAdditiveContentPrefix_addLast
+    (t : Σ p : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition p))
+    (c : {c : ℕ × ℕ // YoungDiagram.IsAddable (YoungDiagram.ofPartition t.1) c}) :
+    HasSameAdditiveContentPrefix q t (addLast t c) :=
+  (hasSameAdditiveContentPrefix_iff _ _).mpr fun i ↦ by rw [labelContent_addLast_castSucc]
+
+/-- Under the quantum-integer criterion, the paths extending a path `t` by one label correspond,
+through their endpoint shapes, to the partitions whose Young diagrams contain the shape of `t`.
+These index the summands of one-box induction. -/
+noncomputable def successorShapeEquiv
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ p : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition p)) :
+    {u // HasSameAdditiveContentPrefix q t u} ≃
+      {ν : (n + 1).Partition // YoungDiagram.ofPartition t.1 ≤ YoungDiagram.ofPartition ν} :=
+  Equiv.ofBijective
+    (fun u ↦ ⟨u.val.1, by
+      obtain ⟨c, -, hc⟩ := u.property.exists_isAddable_addCell_eq hn
+      exact hc ▸ YoungDiagram.le_addCell _ c⟩)
+    ⟨fun _ _ h ↦ hasSameAdditiveContentPrefix_shape_injective hn t (congrArg Subtype.val h),
+      fun ν ↦ by
+        obtain ⟨c, hc, hce⟩ := YoungDiagram.exists_isCorner_erase_eq_of_le ν.property
+          (by simp only [YoungDiagram.card_ofPartition])
+        have hca : YoungDiagram.IsAddable (YoungDiagram.ofPartition t.1) c :=
+          hce ▸ hc.isAddable_erase
+        refine ⟨⟨addLast t ⟨c, hca⟩, hasSameAdditiveContentPrefix_addLast t ⟨c, hca⟩⟩,
+          Subtype.ext (YoungDiagram.ofPartition_injective ?_)⟩
+        rw [ofPartition_addLast]
+        -- The added box is `c`, which restores the corner erased from the diagram of `ν`.
+        exact (congrArg (·.addCell c) hce.symm).trans hc.addCell_erase⟩
+
+/-- The partition attached to a successor path by `successorShapeEquiv` is its endpoint shape. -/
+@[simp]
+theorem coe_successorShapeEquiv_apply
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ p : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition p))
+    (u : {u // HasSameAdditiveContentPrefix q t u}) :
+    (successorShapeEquiv hn t u : (n + 1).Partition) = u.val.1 :=
+  (rfl)
+
+/-- The successor path attached to a partition by the inverse of `successorShapeEquiv` ends at
+that partition. -/
+@[simp]
+theorem fst_successorShapeEquiv_symm_apply
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ p : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition p))
+    (ν : {ν : (n + 1).Partition // YoungDiagram.ofPartition t.1 ≤ YoungDiagram.ofPartition ν}) :
+    ((successorShapeEquiv hn t).symm ν).val.1 = ν.val := by
+  rw [← coe_successorShapeEquiv_apply hn t, Equiv.apply_symm_apply]
 
 end TauCeti.TypeAHeckeAlgebra
