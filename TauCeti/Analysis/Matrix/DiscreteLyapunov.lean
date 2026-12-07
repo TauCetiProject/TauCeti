@@ -91,7 +91,7 @@ definite, then `A` is positive definite. No separate Hermitian or positive semid
 on `A` is needed: that `A` is Hermitian is part of the conclusion. -/
 theorem _root_.IsTopologicallyNilpotent.posDef_of_posDef_sub_conjTranspose_mul_mul {R : Type*}
     [Ring R] [StarRing R] [PartialOrder R] [AddLeftMono R] [TopologicalSpace R]
-    [IsTopologicalRing R] [ContinuousStar R] [T2Space R] [OrderClosedTopology R] [DecidableEq ι]
+    [IsTopologicalSemiring R] [ContinuousStar R] [OrderClosedTopology R] [DecidableEq ι]
     {A G : Matrix ι ι R} (hG : IsTopologicallyNilpotent G) (hP : (A - Gᴴ * A * G).PosDef) :
     A.PosDef := by
   -- The skew part `Aᴴ - A` satisfies `Gᴴ * (Aᴴ - A) * G = Aᴴ - A`, so it is zero.
