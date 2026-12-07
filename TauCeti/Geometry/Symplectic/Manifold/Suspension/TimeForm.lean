@@ -25,7 +25,9 @@ Let `φ` be a diffeomorphism of a locally compact Hausdorff smooth manifold `M`,
 In the coordinates `(s, t, x)` they send `a ∂_s + b ∂_t + v` to `a` and to `b`
 (`TauCeti.SmoothMappingTorus.mpullback_fst_timeForm_apply_symm_tangentSpaceProdEquiv`,
 `TauCeti.SmoothMappingTorus.mpullback_snd_timeForm_apply_symm_tangentSpaceProdEquiv`), so they
-are linearly independent as soon as `M` is nonempty.
+are linearly independent as soon as `M` is nonempty
+(`TauCeti.SmoothMappingTorus.linearIndependent_mpullback_fst_timeForm_mpullback_snd_timeForm`).
+These facts do not involve an almost complex structure and live with the suspension form.
 
 Let `J` be a block almost complex structure on `X_φ`
 (`TauCeti.SmoothMappingTorus.suspensionAlmostComplexStructure`), which in these coordinates acts
@@ -46,8 +48,6 @@ of the canonical homology orientation of `S¹ × Y_φ` with its product orientat
 
 ## Main results
 
-* `TauCeti.SmoothMappingTorus.linearIndependent_mpullback_fst_timeForm_mpullback_snd_timeForm`:
-  for `M` nonempty, `ds` and `dt` are linearly independent.
 * `TauCeti.SmoothMappingTorus.`
   `covectorComplexStructure_suspensionAlmostComplexStructure_mpullback_fst_timeForm`:
   `J₁ ds = dt`.
@@ -77,73 +77,6 @@ namespace TauCeti.SmoothMappingTorus
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] (φ : M ≃ₘ⟮I, I⟯ M)
-
-/-! ### The two forms in the coordinates `(s, t, x)` -/
-
-/-- The circle form `ds` of `(ℝ / ℤ) × Y_φ` sends `a ∂_s + b ∂_t + v` at `(θ, [t, x])`, in the
-coordinates `(s, t, x)`, to `a`. -/
-theorem mpullback_fst_timeForm_apply_symm_tangentSpaceProdEquiv (θ : UnitAddCircle) (t : ℝ)
-    (x : M) (a b : ℝ) (v : TangentSpace I x) :
-    (SmoothForm.mpullback (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) Prod.fst contMDiff_fst
-        (AddCircle.timeForm 1)).val (θ, mk φ t x)
-        ![(Manifold.tangentSpaceProdEquiv _).symm
-          (a, mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
-            ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b, v)))] = a := by
-  simp only [SmoothForm.mpullback_fst_apply, AddCircle.timeForm_apply, Matrix.cons_val_zero,
-    ContinuousLinearEquiv.apply_symm_apply]
-
-/-- The time form `dt` of `(ℝ / ℤ) × Y_φ` sends `a ∂_s + b ∂_t + v` at `(θ, [t, x])`, in the
-coordinates `(s, t, x)`, to `b`. -/
-theorem mpullback_snd_timeForm_apply_symm_tangentSpaceProdEquiv (θ : UnitAddCircle) (t : ℝ)
-    (x : M) (a b : ℝ) (v : TangentSpace I x) :
-    (SmoothForm.mpullback (I := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) Prod.snd contMDiff_snd (timeForm φ)).val
-        (θ, mk φ t x)
-        ![(Manifold.tangentSpaceProdEquiv _).symm
-          (a, mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
-            ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b, v)))] = b := by
-  have h := timeForm_apply_mfderiv_uncurry_mk φ t x
-    ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b, v))
-  simp only [ContinuousLinearEquiv.apply_symm_apply, timeForm_apply] at h
-  simp only [SmoothForm.mpullback_snd_apply, timeForm_apply, Matrix.cons_val_zero,
-    ContinuousLinearEquiv.apply_symm_apply]
-  -- `h` is the goal, with the one-element family `![w]` evaluated at `0`.
-  exact h
-
-/-- **The circle and time forms are linearly independent.** When `M` is nonempty, the circle
-form `ds` and the time form `dt` of `(ℝ / ℤ) × Y_φ` are linearly independent one-forms. -/
-theorem linearIndependent_mpullback_fst_timeForm_mpullback_snd_timeForm [Nonempty M] :
-    LinearIndependent ℝ ![SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1),
-      SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ)] := by
-  obtain ⟨x⟩ := ‹Nonempty M›
-  -- Evaluate at the vectors `∂_s` and `∂_t` of the point `([0], [0, x])`.
-  let e : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((0 : UnitAddCircle), mk φ 0 x) →
-      (SmoothForm (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ) ℝ 1 →ₗ[ℝ]
-        ℝ) := fun V ↦
-    { toFun := fun a ↦ a.val _ ![V]
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  set D := mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (0, x)
-  set V₁ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((0 : UnitAddCircle), mk φ 0 x) :=
-    (Manifold.tangentSpaceProdEquiv _).symm
-      ((1 : ℝ), D ((Manifold.tangentSpaceProdEquiv (0, x)).symm ((0 : ℝ), 0)))
-  set V₂ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((0 : UnitAddCircle), mk φ 0 x) :=
-    (Manifold.tangentSpaceProdEquiv _).symm
-      ((0 : ℝ), D ((Manifold.tangentSpaceProdEquiv (0, x)).symm ((1 : ℝ), 0)))
-  have h₁s : e V₁ (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1)) = 1 :=
-    mpullback_fst_timeForm_apply_symm_tangentSpaceProdEquiv φ 0 0 x 1 0 0
-  have h₁t : e V₁ (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ)) = 0 :=
-    mpullback_snd_timeForm_apply_symm_tangentSpaceProdEquiv φ 0 0 x 1 0 0
-  have h₂s : e V₂ (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1)) = 0 :=
-    mpullback_fst_timeForm_apply_symm_tangentSpaceProdEquiv φ 0 0 x 0 1 0
-  have h₂t : e V₂ (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ)) = 1 :=
-    mpullback_snd_timeForm_apply_symm_tangentSpaceProdEquiv φ 0 0 x 0 1 0
-  refine LinearIndependent.pair_iff.2 fun c d hcd ↦ ⟨?_, ?_⟩
-  · have h := congrArg (e V₁) hcd
-    rw [map_add, map_smul, map_smul, h₁s, h₁t, map_zero, smul_eq_mul, smul_eq_mul] at h
-    linarith
-  · have h := congrArg (e V₂) hcd
-    rw [map_add, map_smul, map_smul, h₂s, h₂t, map_zero, smul_eq_mul, smul_eq_mul] at h
-    linarith
 
 /-! ### `J₁ ds = dt` -/
 
