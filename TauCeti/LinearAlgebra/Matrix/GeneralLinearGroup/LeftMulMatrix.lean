@@ -177,25 +177,12 @@ theorem mem_range_unitsLeftMulMatrix_iff [Ring S] [Algebra R S] (b : Module.Basi
   · rintro ⟨u, rfl⟩
     exact ⟨u.val, coe_unitsLeftMulMatrix b u⟩
   · rintro ⟨a, ha⟩
-    have ha_eq : Algebra.leftMulMatrix b a = (g : Matrix ι ι R) := ha
-    have hmul_fun (x : S) : b.equivFun (a * x) = (g : Matrix ι ι R) *ᵥ b.equivFun x := by
-      ext i
-      simpa [Module.Basis.equivFun_apply, ha_eq] using
-        (congrFun (Algebra.leftMulMatrix_mulVec_repr b a x) i).symm
-    let a' : S := b.equivFun.symm (((g⁻¹ : GL ι R) : Matrix ι ι R) *ᵥ b.equivFun 1)
-    have hright : a * a' = 1 := b.equivFun.injective <| by
-      rw [hmul_fun, LinearEquiv.apply_symm_apply]
-      simp [Matrix.mulVec_mulVec]
-    have ha'_mat : Algebra.leftMulMatrix b a' = (g⁻¹ : GL ι R) := by
-      have hmul : Algebra.leftMulMatrix b a * Algebra.leftMulMatrix b a' = 1 := by
-        rw [← map_mul, hright, map_one]
-      calc Algebra.leftMulMatrix b a'
-          = (g⁻¹ : GL ι R) * ((g : Matrix ι ι R) * Algebra.leftMulMatrix b a') := by
-            simp [← Matrix.mul_assoc]
-        _ = (g⁻¹ : GL ι R) := by simp [← ha_eq, hmul]
-    have hleft : a' * a = 1 := Algebra.leftMulMatrix_injective b <| by
-      simp [ha'_mat, ha_eq]
-    exact ⟨⟨a, a', hright, hleft⟩, Units.ext (by simpa [coe_unitsLeftMulMatrix] using ha_eq)⟩
+    have ha_unit : IsUnit a := by
+      have hg : IsUnit (Algebra.leftMulMatrix b a) := ha.symm ▸ g.isUnit
+      rw [Algebra.leftMulMatrix_apply, LinearMap.isUnit_toMatrix_iff] at hg
+      exact (Algebra.lmul_isUnit_iff (R := R)).mp hg
+    obtain ⟨u, rfl⟩ := ha_unit
+    exact ⟨u, Units.ext (by simpa [coe_unitsLeftMulMatrix] using ha)⟩
 
 /-- Applying `τ : R' ≃ₐ[R] R'` to the first tensor factor of `R' ⊗[R] S` corresponds under
 `unitsLeftMulMatrix (b.baseChange R')` to applying `τ` entrywise to the matrix. -/
