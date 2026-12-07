@@ -82,12 +82,10 @@ theorem minusOrdinal_map_unit_whiskered (a b : ℕ) :
   refine Quiver.Hom.op_heq ?_ ?_ ?_
   · rw [minusOrdinal_obj, Opposite.unop_op]
     refine plusOrdinal_obj_swapPath_of_length ?_
-    simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_f, length_g]
-    omega
+    dsimp only [CategoryStruct.comp, CategoryStruct.id]; simp; omega
   · rw [minusOrdinal_obj, Opposite.unop_op]
     refine plusOrdinal_obj_swapPath_of_length ?_
-    simp only [length_comp, length_id, length_gf_loopPow, length_fg_loopPow, length_f, length_g]
-    omega
+    dsimp only [CategoryStruct.comp, CategoryStruct.id]; simp; omega
   · refine (Functor.map_heq plusOrdinal ?_ ?_ ?_).trans
       (plusOrdinal_map_counit_whiskered a b)
     · rw [swapPath_comp, swapPath_comp, swapPath_loopPow_g_f_comp_g,
@@ -113,12 +111,10 @@ theorem minusOrdinal_map_counit_whiskered {a b k : ℕ} (h : a + b = k + 1) :
   refine Quiver.Hom.op_heq ?_ ?_ ?_
   · rw [minusOrdinal_obj, Opposite.unop_op]
     refine plusOrdinal_obj_swapPath_of_length ?_
-    simp only [length_comp, length_gf_loopPow, length_id]
-    omega
+    dsimp only [CategoryStruct.comp, CategoryStruct.id]; simp; omega
   · rw [minusOrdinal_obj, Opposite.unop_op]
     refine plusOrdinal_obj_swapPath_of_length ?_
-    simp only [length_comp, length_gf_loopPow, length_g, length_f]
-    omega
+    dsimp only [CategoryStruct.comp, CategoryStruct.id]; simp; omega
   · refine (Functor.map_heq plusOrdinal ?_ ?_ ?_).trans
       (plusOrdinal_map_unit_whiskered h)
     · rw [swapPath_comp, swapPath_comp, swapPath_loopPow_g_f, swapPath_id]

@@ -100,14 +100,19 @@ lemma mono_iff_injective {X Y : AugmentedSimplexCategory} (f : X ⟶ Y) :
     Mono f ↔ Function.Injective (toOrderHom f) := by
   constructor
   · intro hf
-    match X, Y, f with
-    | .star, _, _ => intro a; exact a.elim0
-    | .of x, .star, f => exact (f : PEmpty).elim
-    | .of x, .of y, f =>
-      have : Mono (WithInitial.down f) := ⟨fun {z} g h hgh ↦
-        inclusion.map_injective (hf.right_cancellation (inclusion.map g) (inclusion.map h)
-          (congrArg inclusion.map hgh))⟩
-      exact _root_.SimplexCategory.mono_iff_injective.mp this
+    cases X with
+    | star => intro a; exact a.elim0
+    | of x =>
+      cases Y with
+      | star => exact (f : PEmpty).elim
+      | of y =>
+        obtain ⟨f', hf'⟩ := inclusion.map_surjective (X := x) (Y := y) f
+        have hmono : Mono (inclusion.map f') := hf'.symm ▸ hf
+        have : Mono f' := inclusion.mono_of_mono_map hmono
+        have hto : toOrderHom f = f'.toOrderHom :=
+          (congrArg toOrderHom hf'.symm).trans (toOrderHom_inclusion_map f')
+        rw [hto]
+        exact _root_.SimplexCategory.mono_iff_injective.mp this
   · intro hf
     refine ⟨fun {Z} g h hgh ↦ hom_ext (OrderHom.ext _ _ (funext fun i ↦ hf ?_))⟩
     simpa [toOrderHom_comp] using congrArg (fun k ↦ toOrderHom k i) hgh
@@ -176,9 +181,12 @@ lemma epi_iff_surjective {X Y : AugmentedSimplexCategory} (f : X ⟶ Y) :
       cases Y with
       | star => exact (f : PEmpty).elim
       | of y =>
-        have : Epi (WithInitial.down f) := ⟨fun {z} g h hgh ↦
-          inclusion.map_injective (hf.left_cancellation (inclusion.map g) (inclusion.map h)
-            (congrArg inclusion.map hgh))⟩
+        obtain ⟨f', hf'⟩ := inclusion.map_surjective (X := x) (Y := y) f
+        have hepi : Epi (inclusion.map f') := hf'.symm ▸ hf
+        have : Epi f' := inclusion.epi_of_epi_map hepi
+        have hto : toOrderHom f = f'.toOrderHom :=
+          (congrArg toOrderHom hf'.symm).trans (toOrderHom_inclusion_map f')
+        rw [hto]
         exact _root_.SimplexCategory.epi_iff_surjective.mp this
   · intro hf
     refine ⟨fun {Z} g h hgh ↦ hom_ext (OrderHom.ext _ _ (funext fun i ↦ ?_))⟩
@@ -221,29 +229,33 @@ lemma eq_id_of_isIso {X : AugmentedSimplexCategory} (f : X ⟶ X) [IsIso f] : f 
   cases X with
   | star => exact WithInitial.starInitial.hom_ext _ _
   | of x =>
-    have : IsIso (WithInitial.down f) :=
-      ⟨⟨WithInitial.down (inv f),
-        inclusion.map_injective (IsIso.hom_inv_id f),
-        inclusion.map_injective (IsIso.inv_hom_id f)⟩⟩
-    exact inclusion.map_injective (_root_.SimplexCategory.eq_id_of_isIso (WithInitial.down f))
+    obtain ⟨f', hf'⟩ := inclusion.map_surjective (X := x) (Y := x) f
+    have : IsIso (inclusion.map f') := hf'.symm ▸ ‹_›
+    have : IsIso f' := isIso_of_fully_faithful inclusion f'
+    exact hf'.symm.trans ((congrArg inclusion.map (_root_.SimplexCategory.eq_id_of_isIso f')).trans
+      (inclusion.map_id x))
 
 /-- Every monic endomorphism in `AugmentedSimplexCategory` is the identity. -/
 lemma eq_id_of_mono {X : AugmentedSimplexCategory} (f : X ⟶ X) [Mono f] : f = 𝟙 X := by
   cases X with
   | star => exact WithInitial.starInitial.hom_ext _ _
   | of x =>
-    have : Mono (WithInitial.down f) :=
-      (TauCeti.AugmentedSimplexCategory.mono_inclusion_map_iff (WithInitial.down f)).mp ‹_›
-    exact inclusion.map_injective (_root_.SimplexCategory.eq_id_of_mono (WithInitial.down f))
+    obtain ⟨f', hf'⟩ := inclusion.map_surjective (X := x) (Y := x) f
+    have : Mono (inclusion.map f') := hf'.symm ▸ ‹_›
+    have : Mono f' := inclusion.mono_of_mono_map this
+    exact hf'.symm.trans ((congrArg inclusion.map (_root_.SimplexCategory.eq_id_of_mono f')).trans
+      (inclusion.map_id x))
 
 /-- Every epic endomorphism in `AugmentedSimplexCategory` is the identity. -/
 lemma eq_id_of_epi {X : AugmentedSimplexCategory} (f : X ⟶ X) [Epi f] : f = 𝟙 X := by
   cases X with
   | star => exact WithInitial.starInitial.hom_ext _ _
   | of x =>
-    have : Epi (WithInitial.down f) :=
-      (TauCeti.AugmentedSimplexCategory.epi_inclusion_map_iff (WithInitial.down f)).mp ‹_›
-    exact inclusion.map_injective (_root_.SimplexCategory.eq_id_of_epi (WithInitial.down f))
+    obtain ⟨f', hf'⟩ := inclusion.map_surjective (X := x) (Y := x) f
+    have : Epi (inclusion.map f') := hf'.symm ▸ ‹_›
+    have : Epi f' := inclusion.epi_of_epi_map this
+    exact hf'.symm.trans ((congrArg inclusion.map (_root_.SimplexCategory.eq_id_of_epi f')).trans
+      (inclusion.map_id x))
 
 end AugmentedSimplexCategory
 
@@ -264,11 +276,14 @@ noncomputable instance : SplitEpiCategory AugmentedSimplexCategory where
       cases Y with
       | star => exact (f : PEmpty).elim
       | of y =>
-        have : Epi (WithInitial.down f) := (epi_inclusion_map_iff (WithInitial.down f)).mp hf
-        have := SplitEpiCategory.isSplitEpi_of_epi (WithInitial.down f)
-        exact ⟨⟨inclusion.map (section_ (WithInitial.down f)),
-          (inclusion.map_comp _ _).symm.trans
-            (congrArg inclusion.map (IsSplitEpi.id (WithInitial.down f)))⟩⟩
+        obtain ⟨f', hf'⟩ := inclusion.map_surjective (X := x) (Y := y) f
+        have hepi : Epi (inclusion.map f') := hf'.symm ▸ hf
+        have : Epi f' := inclusion.epi_of_epi_map hepi
+        have := SplitEpiCategory.isSplitEpi_of_epi f'
+        exact ⟨⟨inclusion.map (section_ f'),
+          (congrArg (inclusion.map (section_ f') ≫ ·) hf'.symm).trans
+            ((inclusion.map_comp _ _).symm.trans
+              ((congrArg inclusion.map (IsSplitEpi.id f')).trans (inclusion.map_id y)))⟩⟩
 
 instance : StrongEpiCategory AugmentedSimplexCategory :=
   ⟨fun f _ ↦ by have := isSplitEpi_of_epi f; infer_instance⟩
@@ -291,7 +306,8 @@ instance : Limits.HasStrongEpiMonoFactorisations AugmentedSimplexCategory :=
       cases Y with
       | star => exact (f : PEmpty).elim
       | of y =>
-        let F := (Limits.HasStrongEpiMonoFactorisations.has_fac (WithInitial.down f)).some
+        let f' : x ⟶ y := inclusion.preimage f
+        let F := (Limits.HasStrongEpiMonoFactorisations.has_fac f').some
         exact
           { toMonoFactorisation :=
               { I := WithInitial.of F.I
@@ -299,7 +315,7 @@ instance : Limits.HasStrongEpiMonoFactorisations AugmentedSimplexCategory :=
                 m_mono := (mono_inclusion_map_iff F.m).mpr F.m_mono
                 e := inclusion.map F.e
                 fac := (inclusion.map_comp F.e F.m).symm.trans
-                  (congrArg inclusion.map F.fac) }
+                  ((congrArg inclusion.map F.fac).trans (inclusion.map_preimage f)) }
             e_strong_epi := strongEpi_of_epi (inclusion.map F.e) }
 
 /-- Transport an included simplex map across specified equalities of its boundaries. -/
@@ -408,13 +424,13 @@ theorem epi_induction {motive : MorphismProperty AugmentedSimplexCategory}
     cases Y with
     | star => exact (f : PEmpty).elim
     | of y =>
-      have : Epi (WithInitial.down f) := (epi_inclusion_map_iff (WithInitial.down f)).mp hf
+      obtain ⟨f', rfl⟩ := inclusion.map_surjective (X := x) (Y := y) f
+      have : Epi f' := inclusion.epi_of_epi_map hf
       let W : MorphismProperty SimplexCategory := fun _ _ g ↦ motive (inclusion.map g)
-      refine _root_.SimplexCategory.epi_induction (motive := W) (fun z ↦ ?_) (fun g i ih ↦ ?_)
-        (WithInitial.down f)
+      refine _root_.SimplexCategory.epi_induction (motive := W) (fun z ↦ ?_) (fun g i ih ↦ ?_) f'
       · dsimp only [W]
         rw [inclusion.map_id]
-        exact id (WithInitial.of z)
+        exact id (inclusion.obj z)
       · dsimp only [W]
         rw [inclusion.map_comp]
         exact σ_comp (inclusion.map g) i ih
@@ -448,13 +464,13 @@ theorem mono_induction {motive : MorphismProperty AugmentedSimplexCategory}
     cases Y with
     | star => exact (f : PEmpty).elim
     | of y =>
-      have : Mono (WithInitial.down f) := (mono_inclusion_map_iff (WithInitial.down f)).mp hf
+      obtain ⟨f', rfl⟩ := inclusion.map_surjective (X := x) (Y := y) f
+      have : Mono f' := inclusion.mono_of_mono_map hf
       let W : MorphismProperty SimplexCategory := fun _ _ g ↦ motive (inclusion.map g)
-      refine _root_.SimplexCategory.mono_induction (motive := W) (fun z ↦ ?_) (fun g i ih ↦ ?_)
-        (WithInitial.down f)
+      refine _root_.SimplexCategory.mono_induction (motive := W) (fun z ↦ ?_) (fun g i ih ↦ ?_) f'
       · dsimp only [W]
         rw [inclusion.map_id]
-        exact id (WithInitial.of z)
+        exact id (inclusion.obj z)
       · dsimp only [W]
         rw [inclusion.map_comp]
         exact comp_δ (inclusion.map g) i ih

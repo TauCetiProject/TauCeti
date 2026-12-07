@@ -187,7 +187,7 @@ theorem epi_induction {motive : MorphismProperty BotPreserving}
     (σ_comp : ∀ {n : ℕ} {Y : BotPreserving} (g : mk n ⟶ Y) (i : Fin (n + 1)),
       motive g → motive (σ i ≫ g))
     {X Y : BotPreserving} (f : X ⟶ Y) [hf : Epi f] : motive f := by
-  refine MorphismProperty.wideSubcategory_epi_induction motive preservesBot_σ id
+  refine MorphismProperty.simplex_wideSubcategory_epi_induction motive preservesBot_σ id
     (fun {n Y} g i hg ↦ ?_) f ((epi_iff_epi_hom f).mp hf)
   have hσ : (⟨SimplexCategory.σ i, preservesBot_σ i⟩ : mk (n + 1) ⟶ mk n) = σ i :=
     WideSubcategory.hom_ext _ (σ_hom i).symm
@@ -201,7 +201,7 @@ theorem mono_induction {motive : MorphismProperty BotPreserving}
     (comp_δ : ∀ {X : BotPreserving} {n : ℕ} (g : X ⟶ mk n) (i : Fin (n + 1)),
       motive g → motive (g ≫ δ i))
     {X Y : BotPreserving} (f : X ⟶ Y) [hf : Mono f] : motive f := by
-  refine MorphismProperty.wideSubcategory_mono_induction motive id ?_ f
+  refine MorphismProperty.simplex_wideSubcategory_mono_induction motive id ?_ f
     ((mono_iff_mono_hom f).mp hf)
   intro X n g i hi hg
   obtain ⟨j, rfl⟩ := Fin.eq_succ_of_ne_zero ((preservesBot_δ_iff i).mp hi)
@@ -292,7 +292,7 @@ theorem epi_induction {motive : MorphismProperty TopPreserving}
     (σ_comp : ∀ {n : ℕ} {Y : TopPreserving} (g : mk n ⟶ Y) (i : Fin (n + 1)),
       motive g → motive (σ i ≫ g))
     {X Y : TopPreserving} (f : X ⟶ Y) [hf : Epi f] : motive f := by
-  refine MorphismProperty.wideSubcategory_epi_induction motive preservesTop_σ id
+  refine MorphismProperty.simplex_wideSubcategory_epi_induction motive preservesTop_σ id
     (fun {n Y} g i hg ↦ ?_) f ((epi_iff_epi_hom f).mp hf)
   have hσ : (⟨SimplexCategory.σ i, preservesTop_σ i⟩ : mk (n + 1) ⟶ mk n) = σ i :=
     WideSubcategory.hom_ext _ (σ_hom i).symm
@@ -306,7 +306,7 @@ theorem mono_induction {motive : MorphismProperty TopPreserving}
     (comp_δ : ∀ {X : TopPreserving} {n : ℕ} (g : X ⟶ mk n) (i : Fin (n + 1)),
       motive g → motive (g ≫ δ i))
     {X Y : TopPreserving} (f : X ⟶ Y) [hf : Mono f] : motive f := by
-  refine MorphismProperty.wideSubcategory_mono_induction motive id ?_ f
+  refine MorphismProperty.simplex_wideSubcategory_mono_induction motive id ?_ f
     ((mono_iff_mono_hom f).mp hf)
   intro X n g i hi hg
   obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last ((preservesTop_δ_iff i).mp hi)
@@ -405,7 +405,7 @@ theorem epi_induction {motive : MorphismProperty EndpointPreserving}
     (σ_comp : ∀ {n : ℕ} {Y : EndpointPreserving} (g : mk n ⟶ Y) (i : Fin (n + 1)),
       motive g → motive (σ i ≫ g))
     {X Y : EndpointPreserving} (f : X ⟶ Y) [hf : Epi f] : motive f := by
-  refine MorphismProperty.wideSubcategory_epi_induction motive preservesEndpoints_σ id
+  refine MorphismProperty.simplex_wideSubcategory_epi_induction motive preservesEndpoints_σ id
     (fun {n Y} g i hg ↦ ?_) f ((epi_iff_epi_hom f).mp hf)
   have hσ : (⟨SimplexCategory.σ i, preservesEndpoints_σ i⟩ : mk (n + 1) ⟶ mk n) = σ i :=
     WideSubcategory.hom_ext _ (σ_hom i).symm
@@ -419,7 +419,7 @@ theorem mono_induction {motive : MorphismProperty EndpointPreserving}
     (comp_δ : ∀ {X : EndpointPreserving} {n : ℕ} (g : X ⟶ mk (n + 1)) (i : Fin (n + 1)),
       motive g → motive (g ≫ δ i))
     {X Y : EndpointPreserving} (f : X ⟶ Y) [hf : Mono f] : motive f := by
-  refine MorphismProperty.wideSubcategory_mono_induction motive id ?_ f
+  refine MorphismProperty.simplex_wideSubcategory_mono_induction motive id ?_ f
     ((mono_iff_mono_hom f).mp hf)
   intro X n g i hi hg
   obtain ⟨h₀, h₁⟩ := (preservesEndpoints_δ_iff i).mp hi

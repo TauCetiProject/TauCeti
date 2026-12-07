@@ -66,7 +66,8 @@ variable {P : MorphismProperty SimplexCategory} [P.IsMultiplicative]
 /-- In a wide subcategory of `SimplexCategory` closed under epimorphic precomposition cancellation,
 a property holding on identities and stable under precomposition with degeneracies holds on
 every morphism whose underlying simplex map is epi. -/
-theorem wideSubcategory_epi_induction [P.HasOfPrecompProperty (epimorphisms SimplexCategory)]
+theorem simplex_wideSubcategory_epi_induction
+    [P.HasOfPrecompProperty (epimorphisms SimplexCategory)]
     (W : MorphismProperty (WideSubcategory P))
     (hPσ : ∀ {n : ℕ} (i : Fin (n + 1)), P (SimplexCategory.σ i))
     (hid : ∀ X, W (𝟙 X))
@@ -118,7 +119,8 @@ variable {P : MorphismProperty SimplexCategory} [P.IsMultiplicative]
 precomposition and postcomposition cancellation, a property holding on identities and stable under
 postcomposition with restricted faces holds on every morphism whose underlying simplex map
 is mono. -/
-theorem wideSubcategory_mono_induction [P.HasOfPrecompProperty (monomorphisms SimplexCategory)]
+theorem simplex_wideSubcategory_mono_induction
+    [P.HasOfPrecompProperty (monomorphisms SimplexCategory)]
     (W : MorphismProperty (WideSubcategory P))
     (hid : ∀ X, W (𝟙 X))
     (hcomp_δ : ∀ {X : WideSubcategory P} {n : ℕ} (g : X ⟶ (⟨⦋n⦌⟩ : WideSubcategory P))
@@ -157,10 +159,10 @@ theorem eq_top_of_simplex_generators [P.HasOfPrecompProperty ⊤]
   have he := P.of_postcomp (W' := monomorphisms SimplexCategory) F.e F.m
     (by infer_instance) (by rw [F.fac]; exact f.property)
   have he_mem : W (⟨F.e, he⟩ : x ⟶ ⟨F.I⟩) :=
-    wideSubcategory_epi_induction W hPσ W.id_mem (fun g i hg ↦ W.comp_mem _ _ (hσ i) hg)
+    simplex_wideSubcategory_epi_induction W hPσ W.id_mem (fun g i hg ↦ W.comp_mem _ _ (hσ i) hg)
       (⟨F.e, he⟩ : x ⟶ ⟨F.I⟩) F.e_strong_epi.epi
   have hm_mem : W (⟨F.m, hm⟩ : ⟨F.I⟩ ⟶ y) :=
-    wideSubcategory_mono_induction W W.id_mem (fun g i hi hg ↦ W.comp_mem _ _ hg (hδ i hi))
+    simplex_wideSubcategory_mono_induction W W.id_mem (fun g i hi hg ↦ W.comp_mem _ _ hg (hδ i hi))
       (⟨F.m, hm⟩ : ⟨F.I⟩ ⟶ y) F.m_mono
   have hf : (⟨F.e, he⟩ : x ⟶ ⟨F.I⟩) ≫ (⟨F.m, hm⟩ : ⟨F.I⟩ ⟶ y) = f :=
     WideSubcategory.hom_ext _ F.fac
