@@ -385,9 +385,7 @@ noncomputable def Rep.indFunctorSubgroupOfIso {S T : Subgroup G} (h : S ≤ T) :
         Rep.indFunctor.{max u v z} k T.subtype ≅
       Rep.resFunctor.{max u v z} (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom ⋙
         Rep.indFunctor.{max u v z} k S.subtype :=
-  have hφ : T.subtype.comp (S.subgroupOf T).subtype =
-      S.subtype.comp (Subgroup.subgroupOfEquivOfLe h).toMonoidHom := rfl
-  Rep.indFunctorCompIso.{u, v, v, v, z} _ _ ≪≫ eqToIso (by rw [hφ]) ≪≫
+  Rep.indFunctorCompIso.{u, v, v, v, z} _ _ ≪≫
     (Rep.indFunctorCompIso.{u, v, v, v, z} _ _).symm ≪≫
     Functor.isoWhiskerRight (Rep.indFunctorMulEquivIso.{u, v, v, z} _) _
 
@@ -402,9 +400,9 @@ lemma Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk {S T : Subgroup G} (h 
       Representation.IndV.mk S.subtype
         (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom A).ρ ((t : G) * g) a := by
   simp only [Rep.indFunctorSubgroupOfIso, Iso.trans_hom, NatTrans.comp_app,
-    Rep.hom_comp, Representation.IntertwiningMap.comp_apply, eqToIso_refl,
-    Iso.refl_hom, NatTrans.id_app, Rep.id_apply, Functor.isoWhiskerRight,
-    Functor.comp_obj, Rep.indFunctor_obj]
+    Rep.hom_comp, Representation.IntertwiningMap.comp_apply, Iso.symm_hom,
+    Functor.isoWhiskerRight, Functor.mapIso_hom,
+    Functor.whiskeringRight_obj_map_app, Rep.indFunctor_map]
   rw [Rep.indFunctorCompIso_hom_app_hom_apply_mk_mk]
   rw [Rep.indFunctorCompIso_inv_app_hom_apply_mk]
   simp only [Rep.indFunctor_obj]
