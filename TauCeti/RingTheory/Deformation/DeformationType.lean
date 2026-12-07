@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Deformation.LocalLift
-public import TauCeti.RingTheory.Deformation.Problem
+public import TauCeti.RingTheory.Deformation.FramedProblem
 
 /-!
 # Global deformation types and `T`-framed deformations of a fixed type
@@ -19,41 +18,25 @@ problem `D_v` for each restriction `ρbar ∘ ι v` and a determinant `χ : G �
 determinant of `ρbar`. A lift `ρ` of `ρbar` is *of type `𝒮`* when `det ρ = χ` and `ρ ∘ ι v ∈ D_v`
 for every `v ∈ S`; these lifts form a deformation problem `𝒮.problem` for `ρbar`.
 
-For a deformation problem `D` for `ρbar` and an index type `T`, in practice a subset of `S`, the
-`T`-framed deformations satisfying `D` are those whose underlying strict class satisfies `D`. They
-form a subfunctor of the functor of `T`-framed deformations. For `D = 𝒮.problem` this is the
-functor of `T`-framed deformations of type `𝒮`, whose representing ring is the global `T`-framed
-deformation ring of type `𝒮`; with `T` empty it is the deformation functor of type `𝒮`.
+For an index type `T`, in practice a subset of `S`, the `T`-framed deformations of type `𝒮` are the
+`T`-framed deformations satisfying `𝒮.problem`
+(`TauCeti.Deformation.DeformationProblem.framedStrictClassSubfunctor`); with `T` empty they are the
+deformations of type `𝒮`. Their pro-representability, by the global `T`-framed deformation ring of
+type `𝒮` (Khare–Wintenberger §4.1), is not proved here.
 
-The frames make the local restrictions of a framed deformation into lifts: the local lift at
-`t ∈ T` along `ι v` is `(α t)⁻¹ (ρ ∘ ι v) (α t)`, which does not depend on the representative
-`(ρ, α)` (`TauCeti.Deformation.FramedStrictClass.localLift`). For a framed deformation of type `𝒮`
-this local lift satisfies the local problem `D_v`
-(`TauCeti.Deformation.DeformationType.localLift_mem_localProblem`). These local lifts are what will
-classify the map from the completed tensor product of the local framed rings to the global framed
-ring.
+The local lift of a framed deformation along `ι v` at a frame `t ∈ T`
+(`TauCeti.Deformation.FramedStrictClass.localLift`) is a lift of `ρbar ∘ ι v`. For a framed
+deformation of type `𝒮` it satisfies the local problem `D_v`
+(`TauCeti.Deformation.DeformationType.localLift_mem_localProblem`).
 
 ## Main definitions
 
-* `TauCeti.Deformation.DeformationProblem.framedStrictClassSubfunctor D T`: the `T`-framed
-  deformations whose underlying strict class satisfies `D`.
-* `TauCeti.Deformation.DeformationProblem.forgetFraming D T`: forgetting the frames, from the
-  `T`-framed deformations satisfying `D` to the strict classes satisfying `D`.
 * `TauCeti.Deformation.DeformationType Λ ρbar ι`: a global deformation type, a family of local
   deformation problems along the maps `ι v` together with a determinant.
 * `TauCeti.Deformation.DeformationType.problem 𝒮`: the deformation problem of lifts of type `𝒮`.
 
 ## Main results
 
-* `TauCeti.Deformation.DeformationProblem.localLift_mem_iff`: the local lift of a framed
-  deformation along `ι` satisfies a problem `D'` for `ρbar ∘ ι` exactly when the framed deformation
-  satisfies the pullback of `D'`.
-* `TauCeti.Deformation.DeformationProblem.forgetFraming` is an epimorphism, and an isomorphism when
-  `T` is empty: with no frames, the framed deformations satisfying `D` are the strict classes
-  satisfying `D`.
-* `TauCeti.Deformation.DeformationProblem.nonempty_framedStrictClassSubfunctor_residue_iff` and the
-  `Subsingleton` instance: over the residue field there is exactly one framed deformation satisfying
-  `D` when `ρbar` is continuous for the discrete topology on `k`.
 * `TauCeti.Deformation.DeformationType.mem_problem_obj_iff`: a lift is of type `𝒮` exactly when it
   has determinant `χ` and each of its restrictions satisfies the corresponding local problem.
 * `TauCeti.Deformation.DeformationType.localLift_mem_localProblem`: the local lifts of a framed
@@ -81,112 +64,6 @@ open ArtinLocalAlg
 variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
   {n : Type x} [Fintype n] [DecidableEq n] {G : Type w} [Monoid G] [TopologicalSpace G]
   {ρbar : G →* GL n k} {A : ArtinLocalAlg Λ k}
-
-namespace DeformationProblem
-
-variable (D : DeformationProblem Λ ρbar)
-
-/-! ### Framed deformations satisfying a deformation problem -/
-
-/-- The `T`-framed deformations satisfying the deformation problem `D`: those whose underlying
-strict class satisfies `D`, as a subfunctor of the functor of `T`-framed deformations of `ρbar`. -/
-def framedStrictClassSubfunctor (T : Type y) : Subfunctor (framedStrictClassFunctor Λ ρbar T) where
-  obj A := {c | c.forgetFraming ∈ D.strictClassSubfunctor.obj A}
-  map f c hc := (congrArg (· ∈ D.strictClassSubfunctor.obj _)
-    (FramedStrictClass.forgetFraming_map f c)).mpr (D.strictClassSubfunctor.map f hc)
-
-/-- A framed deformation satisfies `D` exactly when its underlying strict class does. -/
-@[simp]
-theorem mem_framedStrictClassSubfunctor_obj_iff {T : Type y} {c : FramedStrictClass ρbar T A} :
-    c ∈ (D.framedStrictClassSubfunctor T).obj A ↔
-      c.forgetFraming ∈ D.strictClassSubfunctor.obj A :=
-  Iff.rfl
-
-/-- The class of a framed lift satisfies `D` exactly when its underlying lift does. -/
-theorem mk_mem_framedStrictClassSubfunctor_obj_iff {T : Type y} {x : FramedLift ρbar T A} :
-    FramedStrictClass.mk x ∈ (D.framedStrictClassSubfunctor T).obj A ↔ x.toLift ∈ D.obj A := by
-  simp
-
-/-- Every framed deformation satisfies the unrestricted problem. -/
-@[simp]
-theorem framedStrictClassSubfunctor_top (T : Type y) :
-    (⊤ : DeformationProblem Λ ρbar).framedStrictClassSubfunctor T = ⊤ :=
-  Subfunctor.ext (funext fun _ ↦ Set.eq_univ_of_forall fun c ↦
-    (mem_framedStrictClassSubfunctor_obj_iff (c := c) _).mpr
-      (by rw [strictClassSubfunctor_top]; exact Set.mem_univ _))
-
-/-- Reindexing the frames along `e : T' → T` does not change whether a framed deformation
-satisfies `D`. -/
-theorem comapFrame_mem_framedStrictClassSubfunctor_obj_iff {T T' : Type y} (e : T' → T)
-    {c : FramedStrictClass ρbar T A} :
-    c.comapFrame e ∈ (D.framedStrictClassSubfunctor T').obj A ↔
-      c ∈ (D.framedStrictClassSubfunctor T).obj A := by
-  simp
-
-/-- The local lift along `ι : H →ₜ* G` at any frame of a framed deformation satisfies a problem
-`D'` for `ρbar ∘ ι` exactly when the framed deformation satisfies the pullback of `D'` along `ι`. -/
-theorem localLift_mem_iff {H : Type*} [Monoid H] [TopologicalSpace H] (ι : H →ₜ* G)
-    (D' : DeformationProblem Λ (ρbar.comp (ι : H →* G))) {T : Type y} (t : T)
-    {c : FramedStrictClass ρbar T A} :
-    c.localLift ι t ∈ D'.obj A ↔ c ∈ ((D'.comap ι).framedStrictClassSubfunctor T).obj A := by
-  rw [← mk_mem_strictClassSubfunctor_obj_iff, FramedStrictClass.mk_localLift,
-    mem_framedStrictClassSubfunctor_obj_iff, mem_comap_strictClassSubfunctor_obj_iff]
-
-/- The framed deformation functor takes values in `Type (max w v x y)` and the deformation functor
-in `Type (max w v x)`, so forgetting the frames takes the index type `T` in the universe of `G`. -/
-/-- Forgetting the frames, as a natural transformation from the `T`-framed deformations satisfying
-`D` to the strict classes satisfying `D`. -/
-def forgetFraming (T : Type w) :
-    (D.framedStrictClassSubfunctor T).toFunctor ⟶ D.strictClassSubfunctor.toFunctor where
-  app A := TypeCat.ofHom fun c ↦ ⟨c.val.forgetFraming, c.property⟩
-  naturality A B f := by
-    ext c : 3
-    exact Subtype.ext (FramedStrictClass.forgetFraming_map f c.val)
-
-theorem coe_forgetFraming_app_apply (T : Type w) (A : ArtinLocalAlg Λ k)
-    (c : (D.framedStrictClassSubfunctor T).toFunctor.obj A) :
-    ((D.forgetFraming T).app A c).val = FramedStrictClass.forgetFraming c.val :=
-  (rfl)
-
-/-- Every strict class satisfying `D` carries a framing. -/
-theorem forgetFraming_app_surjective (T : Type w) (A : ArtinLocalAlg Λ k) :
-    Function.Surjective ((D.forgetFraming T).app A) := fun c ↦ by
-  obtain ⟨c', hc'⟩ := FramedStrictClass.forgetFraming_surjective (T := T) c.val
-  exact ⟨⟨c', (mem_framedStrictClassSubfunctor_obj_iff D).mpr (hc' ▸ c.property)⟩,
-    Subtype.ext ((coe_forgetFraming_app_apply D T A _).trans hc')⟩
-
-/-- Forgetting the frames is an epimorphism: every strict class satisfying `D` carries a
-framing. -/
-instance (T : Type w) : Epi (D.forgetFraming T) :=
-  (NatTrans.epi_iff_epi_app _).mpr fun A ↦
-    (epi_iff_surjective _).mpr (D.forgetFraming_app_surjective T A)
-
-/-- With no frames, forgetting the frames is an isomorphism: the framed deformations satisfying `D`
-are the strict classes satisfying `D`. -/
-instance (T : Type w) [IsEmpty T] : IsIso (D.forgetFraming T) :=
-  (NatTrans.isIso_iff_isIso_app _).mpr fun A ↦ (isIso_iff_bijective _).mpr
-    ⟨fun _ _ h ↦ Subtype.ext (FramedStrictClass.forgetFramingEquivOfIsEmpty.injective
-      ((FramedStrictClass.forgetFramingEquivOfIsEmpty_apply _).trans ((congrArg Subtype.val h).trans
-        (FramedStrictClass.forgetFramingEquivOfIsEmpty_apply _).symm))),
-     D.forgetFraming_app_surjective T A⟩
-
-/-- Over the residue field there is at most one framed deformation satisfying `D`. -/
-instance (T : Type y) :
-    Subsingleton ((D.framedStrictClassSubfunctor T).toFunctor.obj (residue Λ k)) :=
-  @Set.subsingleton_coe_of_subsingleton (FramedStrictClass ρbar T (residue Λ k)) _ _
-
-/-- There is a framed deformation over the residue field satisfying `D` exactly when `ρbar` is
-continuous for the discrete topology on `k`. -/
-theorem nonempty_framedStrictClassSubfunctor_residue_iff (T : Type y) :
-    Nonempty ((D.framedStrictClassSubfunctor T).toFunctor.obj (residue Λ k)) ↔
-      IsLocallyConstant ρbar := by
-  refine ⟨fun ⟨c⟩ ↦ (FramedStrictClass.nonempty_residue_iff (Λ := Λ) (T := T)).mp ⟨c.val⟩,
-    fun h ↦ ?_⟩
-  obtain ⟨x⟩ := (FramedLift.nonempty_residue_iff (Λ := Λ) (T := T)).mpr h
-  exact ⟨⟨FramedStrictClass.mk x,
-    (D.mk_mem_framedStrictClassSubfunctor_obj_iff).mpr (D.residue_mem x.toLift)⟩⟩
-
-end DeformationProblem
 
 /-! ### Global deformation types -/
 
