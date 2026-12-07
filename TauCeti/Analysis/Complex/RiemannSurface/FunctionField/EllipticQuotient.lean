@@ -76,9 +76,8 @@ private def descendQuotientZPowers (f : MeromorphicFunction ℂˣ) (hf : rescale
 private theorem descendQuotientZPowers_mk (f : MeromorphicFunction ℂˣ)
     (hf : rescale q f = f) (x : ℂˣ) :
     descendQuotientZPowers q f hf (πq x) = f x := by
-  change (descendQuotientZPowers q f hf).toFun (πq x) = f x
-  dsimp only [descendQuotientZPowers, QuotientGroup.mk]
-  rw [Quotient.lift_mk]
+  unfold descendQuotientZPowers
+  exact (congrFun (coe_mk _ _ _) _).trans (Quotient.lift_mk _ _ _)
 
 private theorem comapQuotientZPowers_descend (f : MeromorphicFunction ℂˣ)
     (hf : rescale q f = f) :

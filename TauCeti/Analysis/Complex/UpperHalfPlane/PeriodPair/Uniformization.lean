@@ -18,10 +18,12 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Periodic.Manifold
 /-!
 # Holomorphic uniformization of the multiplicative elliptic quotient
 
-For a complex unit `q` of norm less than one, the powers of `q` form a discrete subgroup of
-the punctured plane. The coset projection is a holomorphic covering. The exponential upgrades
-`UpperHalfPlane.latticeQuotientEquivZPowers` to a biholomorphism and gives compactness of the
-multiplicative quotient. The normalized period lattice is independent of the logarithm choice by
+For a complex unit `q` of norm less than one, `UpperHalfPlane.latticeQuotientDiffeomorphZPowers`
+identifies the torus of periods `1, τ` with the multiplicative quotient by exponentiation,
+giving the quotient its compactness instance. The construction uses the discreteness of the
+powers of `q` from `TauCeti.instDiscreteTopologyZPowersOfNormLtOne` and the local biholomorphism
+property of the coset projection from `Subgroup.isLocalDiffeomorph_quotientMk`. The normalized
+period lattice is independent of the logarithm choice by
 `UpperHalfPlane.lattice_periodPair_eq_of_exp_two_pi_I_eq`.
 
 ## References

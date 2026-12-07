@@ -236,12 +236,10 @@ theorem infinite_range_sq_quotient_zpowers {K : Type*} [NormedField K] [IsUltram
   · exact Or.inl (Units.ext h')
   · exact Or.inr (Units.ext h')
 
-end TauCeti
-
 /-- The integer powers of a unit of norm different from one form a discrete subgroup. -/
-theorem Subgroup.discreteTopology_zpowers_of_norm_ne_one {K : Type*} [NormedDivisionRing K]
+theorem discreteTopology_zpowers_of_norm_ne_one {K : Type*} [NormedDivisionRing K]
     {q : Kˣ} (hq : ‖(q : K)‖ ≠ 1) : DiscreteTopology (Subgroup.zpowers q) := by
-  obtain ⟨d, hd, heq⟩ := TauCeti.exists_one_lt_norm_zpowers_eq hq
+  obtain ⟨d, hd, heq⟩ := exists_one_lt_norm_zpowers_eq hq
   rw [← heq]
   let r := ‖(d : K)‖
   have hmono : StrictMono fun n : ℤ ↦ r ^ n := zpow_right_strictMono₀ hd
@@ -262,13 +260,15 @@ theorem Subgroup.discreteTopology_zpowers_of_norm_ne_one {K : Type*} [NormedDivi
   constructor
   · rintro rfl
     by_contra hn0
-    exact TauCeti.norm_zpow_ne_one hd.ne' hn0 (by
+    exact norm_zpow_ne_one hd.ne' hn0 (by
       rw [← Units.val_zpow_eq_zpow_val, hn]
       exact norm_one)
   · rintro rfl
     exact Subtype.ext (by simpa using hn.symm)
 
 /-- The integer powers of a contracting unit form a discrete subgroup of the units. -/
-instance Subgroup.instDiscreteTopologyZPowersOfNormLtOne {K : Type*} [NormedDivisionRing K]
+instance instDiscreteTopologyZPowersOfNormLtOne {K : Type*} [NormedDivisionRing K]
     (q : Kˣ) [hq : Fact (‖(q : K)‖ < 1)] : DiscreteTopology (Subgroup.zpowers q) :=
-  Subgroup.discreteTopology_zpowers_of_norm_ne_one hq.out.ne
+  discreteTopology_zpowers_of_norm_ne_one hq.out.ne
+
+end TauCeti
