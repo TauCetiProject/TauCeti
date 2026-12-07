@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.MinusSimplex.Ordinal
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Horizontal.Negative
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Monoidal
+import TauCeti.CategoryTheory.Bicategory.Basic
 import TauCeti.CategoryTheory.EqToHom
 
 /-!
@@ -419,5 +420,62 @@ theorem tensorLeft_comp_intervalSimplex (R : EndpointPreserving) :
   refine CategoryTheory.Functor.ext (fun X ↦ intervalSimplex_obj_tensor R X) ?_
   intro X Y α
   exact intervalSimplex_map_whiskerLeft R α
+
+/-- Every negative endopath maps under `intervalOrdinal` to `[p.length / 2]`. -/
+theorem intervalOrdinal_obj_eq (p : minus ⟶ minus) :
+    intervalOrdinal.obj p = EndpointPreserving.mk (p.length / 2) := by
+  rw [intervalOrdinal_obj, cut_obj, card_minusOrdinal_obj]
+
+/-- Any doubly whiskered generating unit into `minus ⟶ minus` acts under `intervalOrdinal` as
+the corresponding endpoint-preserving inner coface map. -/
+theorem intervalOrdinal_map_unit_whiskered (a b : ℕ) :
+    intervalOrdinal.map ((((g ≫ f).loopPow a ≫ g) ◁ unit) ▷ (f ≫ (g ≫ f).loopPow b)) ≍
+      EndpointPreserving.δ (n := a + b) ⟨b, by omega⟩ := by
+  refine (Functor.hcongr_hom intervalOrdinal_def _).trans ?_
+  refine (cut.map_heq ?_ ?_ (minusOrdinal_map_unit_whiskered a b)).trans
+    (heq_of_eq (cut_map_σ_op ⟨b, by omega⟩))
+  · rw [Strict.comp_id, Strict.assoc, ← Strict.assoc g f _, ← Strict.assoc,
+      loopPow_comp_self, loopPow_comp_loopPow, minusOrdinal_obj_loopPow]
+    exact congrArg op ((congrArg ofCard (by omega)).trans (ofCard_succ (a + b)))
+  · rw [gf_loopPow_comp_g_comp_fg, Strict.assoc, ← Strict.assoc g f _, ← Strict.assoc,
+      loopPow_comp_self, loopPow_comp_loopPow, minusOrdinal_obj_loopPow]
+    exact congrArg op ((congrArg ofCard (by omega)).trans (ofCard_succ (a + b + 1)))
+
+/-- Any doubly whiskered generating counit into `minus ⟶ minus` acts under `intervalOrdinal` as
+the corresponding endpoint-preserving codegeneracy map. -/
+theorem intervalOrdinal_map_counit_whiskered (a b : ℕ) :
+    intervalOrdinal.map (((g ≫ f).loopPow a ◁ counit) ▷ (g ≫ f).loopPow b) ≍
+      EndpointPreserving.σ (n := a + b) ⟨b, by omega⟩ := by
+  by_cases h0 : a + b = 0
+  · obtain ⟨rfl, rfl⟩ := Nat.add_eq_zero_iff.mp h0
+    have hz : (g ≫ f).loopPow 0 = 𝟙 minus := Quiver.Path.loopPow_zero _
+    have hcell : ((g ≫ f).loopPow 0 ◁ counit) ▷ (g ≫ f).loopPow 0 ≍
+        ((𝟙 minus) ◁ counit) ▷ 𝟙 minus :=
+      Bicategory.whiskerLeft_whiskerRight_heq hz rfl rfl HEq.rfl hz
+    have himap := intervalOrdinal.map_heq (by rw [hz]) (by rw [hz]) hcell
+    refine himap.trans ((Functor.hcongr_hom intervalOrdinal_def _).trans ?_)
+    refine (cut.map_heq ?_ ?_ minusOrdinal_map_counit_whiskered_zero).trans ?_
+    · rw [Strict.id_comp, Strict.comp_id, ← Quiver.Path.loopPow_one (g ≫ f),
+        minusOrdinal_obj_loopPow, ofCard_succ]
+    · rw [Strict.comp_id, Strict.comp_id, minusOrdinal_obj_id]
+    · refine (heq_of_eq (_root_.AugmentedSimplexCategory.cut_map_to_op (.of ⦋0⦌))).trans ?_
+      exact heq_of_eq (EndpointPreserving.hom_ext' (by
+        ext i : 2
+        exact Subsingleton.elim (α := Fin 1) _ _))
+  · obtain ⟨k, h⟩ := Nat.exists_eq_succ_of_ne_zero h0
+    refine (Functor.hcongr_hom intervalOrdinal_def _).trans ?_
+    refine (cut.map_heq ?_ ?_ (minusOrdinal_map_counit_whiskered h)).trans ?_
+    · rw [loopPow_comp_self, loopPow_comp_loopPow, minusOrdinal_obj_loopPow]
+      exact congrArg op
+        ((congrArg ofCard (by omega : a + 1 + b = k + 1 + 1)).trans (ofCard_succ (k + 1)))
+    · rw [Strict.comp_id, loopPow_comp_loopPow, minusOrdinal_obj_loopPow]
+      exact congrArg op ((congrArg ofCard h).trans (ofCard_succ k))
+    · refine (heq_of_eq (cut_map_δ_op (n := k) ⟨b, by omega⟩)).trans ?_
+      have hb : (⟨b, by omega⟩ : Fin (k + 1 + 1)) ≍ (⟨b, by omega⟩ : Fin (a + b + 1)) :=
+        (Fin.heq_ext_iff (by omega)).mpr rfl
+      have hσ : ∀ {n m : ℕ}, n = m → ∀ (i : Fin (n + 1)) (j : Fin (m + 1)),
+          i ≍ j → EndpointPreserving.σ i ≍ EndpointPreserving.σ j := by
+        rintro n _ rfl i _ rfl; rfl
+      exact hσ h.symm _ _ hb
 
 end TauCeti.WalkingAdjunction
