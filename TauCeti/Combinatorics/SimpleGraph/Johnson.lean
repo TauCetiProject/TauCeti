@@ -238,19 +238,20 @@ variable {α β γ : Type*} [DecidableEq α] [DecidableEq β] [DecidableEq γ]
 /-- A bijection `e : α ≃ β` induces an isomorphism of `J(|α|, k)` with `J(|β|, k)`, given by
 `s ↦ s.map e`. -/
 def johnsonGraphIso (e : α ≃ β) (k : ℕ) : johnsonGraph α k ≃g johnsonGraph β k where
-  toEquiv := e.finsetCongr.subtypeEquiv fun s => by simp
+  toEquiv := e.finsetCardCongr k
   map_rel_iff' {s t} := by simp [Subtype.ext_iff, ← map_inter]
 
-/-- The isomorphism `e.johnsonGraphIso k` sends `s` to `s.map e`. -/
+/-- On vertices, `e.johnsonGraphIso k` is the bijection `e.finsetCardCongr k`, sending `s` to
+`s.map e`. -/
 @[simp]
-theorem val_johnsonGraphIso_apply (e : α ≃ β) (k : ℕ) (s : {s : Finset α | s.card = k}) :
-    (e.johnsonGraphIso k s : Finset β) = (s : Finset α).map e.toEmbedding :=
+theorem johnsonGraphIso_apply (e : α ≃ β) (k : ℕ) (s : {s : Finset α | s.card = k}) :
+    e.johnsonGraphIso k s = e.finsetCardCongr k s :=
   (rfl)
 
 /-- The identity of `α` induces the identity of `J(|α|, k)`. -/
 @[simp]
 theorem johnsonGraphIso_refl (k : ℕ) : (Equiv.refl α).johnsonGraphIso k = SimpleGraph.Iso.refl := by
-  ext s : 2
+  ext s : 1
   simp
 
 /-- The isomorphism induced by a composite of bijections is the composite of the induced
@@ -258,17 +259,15 @@ isomorphisms. -/
 @[simp]
 theorem johnsonGraphIso_trans (e : α ≃ β) (f : β ≃ γ) (k : ℕ) :
     (e.trans f).johnsonGraphIso k = (e.johnsonGraphIso k).trans (f.johnsonGraphIso k) := by
-  ext s : 2
-  simp [Finset.map_map]
+  ext s : 1
+  simp
 
 /-- The inverse of the isomorphism induced by `e` is induced by `e.symm`. -/
 @[simp]
 theorem johnsonGraphIso_symm (e : α ≃ β) (k : ℕ) :
     (e.johnsonGraphIso k).symm = e.symm.johnsonGraphIso k := by
   ext s : 1
-  rw [RelIso.symm_apply_eq]
-  ext : 1
-  simp [Finset.map_map]
+  simp [RelIso.symm_apply_eq, Subtype.ext_iff, Finset.map_map]
 
 end Equiv
 
@@ -282,8 +281,7 @@ automorphisms of `J(|α|, k)` induced by the permutations of `α` act transitive
 vertices. -/
 theorem isVertexTransitive_johnsonGraph : (johnsonGraph α k).IsVertexTransitive :=
   SimpleGraph.isVertexTransitive_iff.2 fun s t =>
-    let ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq (s : Finset α) t
-      (s.property.trans t.property.symm)
-    ⟨σ.johnsonGraphIso k, Subtype.ext hσ⟩
+    let ⟨σ, hσ⟩ := exists_finsetCardCongr_apply_eq s t
+    ⟨σ.johnsonGraphIso k, hσ⟩
 
 end TauCeti

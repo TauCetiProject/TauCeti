@@ -110,17 +110,21 @@ theorem intersection_hammingGraph [Fintype Q] [Nontrivial Q] :
   exact ⟨hB.symm, hC.symm⟩
 
 variable (d Q) in
-/-- **Hamming graphs are vertex-transitive**, for every alphabet: for a nonempty alphabet by
-distance-transitivity, and for the empty alphabet because `H(d, 0)` has at most one vertex. -/
+/-- **Hamming graphs are vertex-transitive**: `H(d, q)` is vertex-transitive for every alphabet
+`Q`, including the empty one. -/
 theorem hammingGraph_isVertexTransitive : (hammingGraph d Q).IsVertexTransitive := by
+  -- A nonempty alphabet follows from distance-transitivity; for the empty one, `H(d, 0)` has at
+  -- most one vertex.
   cases isEmpty_or_nonempty Q
   · exact isVertexTransitive_iff.2 fun x y => ⟨Iso.refl, Subsingleton.elim x y⟩
   · exact hammingGraph_isDistanceTransitive_of_nonempty.isVertexTransitive
 
 variable (d Q) in
-/-- **Hamming graphs are arc-transitive**, for every alphabet: for a nonempty alphabet by
-distance-transitivity, and for the empty alphabet because `H(d, 0)` has no edge. -/
+/-- **Hamming graphs are arc-transitive**: `H(d, q)` is arc-transitive for every alphabet `Q`,
+including the empty one. -/
 theorem hammingGraph_isArcTransitive : (hammingGraph d Q).IsArcTransitive := by
+  -- A nonempty alphabet follows from distance-transitivity; for the empty one, `H(d, 0)` has no
+  -- edge.
   cases isEmpty_or_nonempty Q
   · exact isArcTransitive_iff.2 fun x y _ _ h => (h.ne (Subsingleton.elim x y)).elim
   · exact hammingGraph_isDistanceTransitive_of_nonempty.isArcTransitive

@@ -39,6 +39,8 @@ among them) are vertex- and arc-transitive.
   of `𝓕` into `𝓖` induces an embedding of `kneserGraphOf 𝓕` into `kneserGraphOf 𝓖`.
 * `Function.Embedding.kneserGraphEmbedding`: an injection `f : α ↪ β` induces an embedding of
   `KG(α, k)` into `KG(β, k)`.
+* `Equiv.finsetCardCongr`: a bijection `e : α ≃ β` induces a bijection of the `k`-element subsets
+  of `α` with those of `β`, the vertex map of the isomorphisms below.
 * `Equiv.kneserGraphIso`: a bijection `e : α ≃ β` induces an isomorphism of `KG(α, k)` with
   `KG(β, k)`; it sends the identity and composites of bijections to the identity and composites
   of isomorphisms (`Equiv.kneserGraphIso_refl`, `Equiv.kneserGraphIso_trans`).
@@ -297,16 +299,49 @@ open TauCeti
 
 variable {α β γ : Type*}
 
+/-- A bijection `e : α ≃ β` induces a bijection of the `k`-element subsets of `α` with those of
+`β`, given by `s ↦ s.map e`. -/
+def finsetCardCongr (e : α ≃ β) (k : ℕ) :
+    {s : Finset α | s.card = k} ≃ {s : Finset β | s.card = k} :=
+  e.finsetCongr.subtypeEquiv fun s => by simp
+
+/-- The bijection `e.finsetCardCongr k` sends `s` to `s.map e`. -/
+@[simp]
+theorem val_finsetCardCongr_apply (e : α ≃ β) (k : ℕ) (s : {s : Finset α | s.card = k}) :
+    (e.finsetCardCongr k s : Finset β) = (s : Finset α).map e.toEmbedding :=
+  (rfl)
+
+/-- The identity of `α` induces the identity of its `k`-element subsets. -/
+@[simp]
+theorem finsetCardCongr_refl (k : ℕ) : (Equiv.refl α).finsetCardCongr k = Equiv.refl _ := by
+  ext s : 2
+  simp
+
+/-- The bijection induced by a composite of bijections is the composite of the induced
+bijections. -/
+@[simp]
+theorem finsetCardCongr_trans (e : α ≃ β) (f : β ≃ γ) (k : ℕ) :
+    (e.trans f).finsetCardCongr k = (e.finsetCardCongr k).trans (f.finsetCardCongr k) := by
+  ext s : 2
+  simp [Finset.map_map]
+
+/-- The inverse of the bijection induced by `e` is induced by `e.symm`. -/
+@[simp]
+theorem finsetCardCongr_symm (e : α ≃ β) (k : ℕ) :
+    (e.finsetCardCongr k).symm = e.symm.finsetCardCongr k :=
+  (rfl)
+
 /-- A bijection `e : α ≃ β` induces an isomorphism of `KG(α, k)` with `KG(β, k)`, given by
 `A ↦ A.map e`. -/
 def kneserGraphIso (e : α ≃ β) (k : ℕ) : kneserGraph α k ≃g kneserGraph β k where
-  toEquiv := e.finsetCongr.subtypeEquiv fun A => by simp
+  toEquiv := e.finsetCardCongr k
   map_rel_iff' {A B} := by simp [Subtype.ext_iff, disjoint_map]
 
-/-- The isomorphism `e.kneserGraphIso k` sends `A` to `A.map e`. -/
+/-- On vertices, `e.kneserGraphIso k` is the bijection `e.finsetCardCongr k`, sending `A` to
+`A.map e`. -/
 @[simp]
-theorem val_kneserGraphIso_apply (e : α ≃ β) (k : ℕ) (A : {s : Finset α | s.card = k}) :
-    (e.kneserGraphIso k A : Finset β) = (A : Finset α).map e.toEmbedding :=
+theorem kneserGraphIso_apply (e : α ≃ β) (k : ℕ) (A : {s : Finset α | s.card = k}) :
+    e.kneserGraphIso k A = e.finsetCardCongr k A :=
   (rfl)
 
 /-- As a map of vertices, `e.kneserGraphIso k` is the embedding induced by `e`. -/
@@ -319,7 +354,7 @@ theorem toEmbedding_kneserGraphIso (e : α ≃ β) (k : ℕ) :
 /-- The identity of `α` induces the identity of `KG(α, k)`. -/
 @[simp]
 theorem kneserGraphIso_refl (k : ℕ) : (Equiv.refl α).kneserGraphIso k = Iso.refl := by
-  ext A : 2
+  ext A : 1
   simp
 
 /-- The isomorphism induced by a composite of bijections is the composite of the induced
@@ -327,17 +362,14 @@ isomorphisms. -/
 @[simp]
 theorem kneserGraphIso_trans (e : α ≃ β) (f : β ≃ γ) (k : ℕ) :
     (e.trans f).kneserGraphIso k = (e.kneserGraphIso k).trans (f.kneserGraphIso k) := by
-  ext A : 2
-  simp [Finset.map_map]
+  ext A : 1
+  simp
 
 /-- The inverse of the isomorphism induced by `e` is induced by `e.symm`. -/
 @[simp]
 theorem kneserGraphIso_symm (e : α ≃ β) (k : ℕ) :
-    (e.kneserGraphIso k).symm = e.symm.kneserGraphIso k := by
-  ext A : 1
-  rw [RelIso.symm_apply_eq]
-  ext : 1
-  simp [Finset.map_map]
+    (e.kneserGraphIso k).symm = e.symm.kneserGraphIso k :=
+  (rfl)
 
 end Equiv
 
@@ -345,12 +377,18 @@ namespace TauCeti
 
 variable {α : Type*} {k : ℕ}
 
+/-- Any `k`-subset of `α` is carried to any other by the bijection induced by a permutation of
+`α`. -/
+theorem exists_finsetCardCongr_apply_eq (A B : {s : Finset α | s.card = k}) :
+    ∃ σ : Equiv.Perm α, σ.finsetCardCongr k A = B :=
+  let ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq (A : Finset α) B (A.property.trans B.property.symm)
+  ⟨σ, Subtype.ext hσ⟩
+
 /-- Any `k`-subset of `α` is carried to any other by the automorphism of `KG(α, k)` induced by a
 permutation of `α`. -/
 theorem exists_kneserGraphIso_apply_eq (A B : {s : Finset α | s.card = k}) :
     ∃ σ : Equiv.Perm α, σ.kneserGraphIso k A = B :=
-  let ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq (A : Finset α) B (A.property.trans B.property.symm)
-  ⟨σ, Subtype.ext hσ⟩
+  exists_finsetCardCongr_apply_eq A B
 
 /-- Any pair of disjoint `k`-subsets of `α` is carried to any other such pair by the automorphism
 of `KG(α, k)` induced by a permutation of `α`. -/
