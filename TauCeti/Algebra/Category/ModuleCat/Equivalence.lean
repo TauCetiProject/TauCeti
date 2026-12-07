@@ -113,7 +113,7 @@ theorem subobjectOrderIsoSubmodule_apply (F : D) (S : Subobject F) :
   rw [subobjectOrderIsoSubmodule, OrderIso.trans_apply, subobjectOrderIso_mk,
     ModuleCat.subobjectModule_apply, ← Subobject.underlyingIso_hom_comp_eq_mk, ModuleCat.hom_comp,
     LinearMap.range_comp_of_range_eq_top _ (ModuleCat.range_eq_top_of_epi _)]
-  rfl
+  simp only [Equivalence.symm_functor]
 
 end Subobject
 
