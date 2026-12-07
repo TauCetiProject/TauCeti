@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFu
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.GroupCohomologyIso.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.Dwyer
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
@@ -103,12 +104,6 @@ private theorem additiveMultiplicative_symm_quotientCenter_smul
   simp
 
 variable [TopologicalSpace R] [DiscreteTopology R]
-
-/-- For a discrete ring `R`, the quotient `Uₙ₊₁(R) / Z` is discrete. -/
-private local instance discreteTopology_quotientCenter :
-    DiscreteTopology (upperUnitriangularGroup (Fin (n + 1)) R ⧸
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) :=
-  QuotientGroup.discreteTopology (isOpen_discrete _)
 
 /-- The corner factor set `TauCeti.UpperUnitriangularGroup.cornerFactorSet`, read additively, is a
 continuous `2`-cocycle of the discrete group `Uₙ₊₁(R) / Z`. -/
