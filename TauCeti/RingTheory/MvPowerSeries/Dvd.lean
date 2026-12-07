@@ -11,6 +11,9 @@ public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Basic
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.RingTheory.MvPowerSeries.Ideal
+import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 
 /-!
 # Divisibility of multivariate power series by constants
@@ -24,11 +27,16 @@ It turns a congruence of power series that holds coefficientwise modulo `r`, for
 proved after reducing the coefficients modulo `r`, into divisibility in the power series ring,
 where it can be raised to powers.
 
+Reducing modulo `r` identifies `MvPowerSeries σ R ⧸ (C r)` with `MvPowerSeries σ (R ⧸ (r))`,
+so `C r` is a prime element exactly when `r` is, as in one variable (`PowerSeries.prime_C_iff`).
+
 ## Main results
 
 * `MvPowerSeries.C_dvd_iff_dvd_coeff`: `C r ∣ f ↔ ∀ d, r ∣ coeff d f`.
 * `MvPowerSeries.C_dvd_of_map_mk_eq_zero_of_prime`: when `π ∣ p` for a prime `p`, prove
   `C π ∣ f` by showing that `f` vanishes modulo `π` in characteristic `p`.
+* `MvPowerSeries.prime_C_iff`: `C r` is prime in `MvPowerSeries σ R` if and only if `r` is prime
+  in `R`.
 -/
 
 public section
@@ -71,5 +79,18 @@ theorem C_dvd_of_map_mk_eq_zero_of_prime {A : Type*} [CommRing A] {p : ℕ} (hp 
     exact hπ)
   refine (C_dvd_iff_dvd_coeff π f).mpr fun d ↦ (hzero _).mp ?_
   rw [← coeff_map, h, map_zero]
+
+/-- A constant power series `C r` is a prime element of `MvPowerSeries σ R` if and only if `r` is a
+prime element of `R`. -/
+theorem prime_C_iff {R : Type*} [CommRing R] {r : R} :
+    Prime (C r : MvPowerSeries σ R) ↔ Prime r := by
+  refine ⟨comap_prime C constantCoeff constantCoeff_C, fun hr ↦ ?_⟩
+  have : (Ideal.span {r}).IsPrime := (Ideal.span_singleton_prime hr.ne_zero).2 hr
+  have hker : RingHom.ker (map (σ := σ) (Ideal.Quotient.mk (Ideal.span {r}))) =
+      Ideal.span {C r} := by
+    rw [ker_map_of_fg _ (by rw [Ideal.mk_ker]; exact ⟨{r}, by simp⟩), Ideal.mk_ker,
+      Ideal.map_span, Set.image_singleton]
+  refine (Ideal.span_singleton_prime ((map_ne_zero_iff C C_injective).2 hr.ne_zero)).1 ?_
+  exact hker ▸ RingHom.ker_isPrime _
 
 end MvPowerSeries

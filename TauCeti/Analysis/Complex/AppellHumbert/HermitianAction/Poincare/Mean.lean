@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.Quotient
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Integrable
+import TauCeti.LinearAlgebra.FiniteBilinearModule.GaussSum.QuadraticExp
 import TauCeti.MeasureTheory.Measure.Haar.Quotient
 
 /-!
@@ -23,7 +24,10 @@ finite-dimensional complex normed space `V` with full lattice `L` (`[IsZLattice 
 (`TauCeti.IsHermitianAction.hasSum_poincareKernel_map`) over the compact torus `V ⧸ L` against a
 probability additive Haar measure `ν` via Weil's formula separates a finite quadratic Gauss sum
 over `κ⁻¹ L ⧸ L` from a strictly accretive complex Gaussian integral on `V`
-(`TauCeti.IsHermitianAction.integral_poincareKernel_map_eq`).
+(`TauCeti.IsHermitianAction.integral_poincareKernel_map_eq`). Since the fourth power of both the
+Gauss sum and the Gram-matrix determinant is real, the fourth power of
+`(∫ q, Φ q ∂ν) · conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V))` is real
+(`TauCeti.IsHermitianAction.isSelfAdjoint_integral_poincareKernel_mul_conj_det_pow_four`).
 
 ## Provenance
 
@@ -122,5 +126,88 @@ theorem integral_poincareKernel_map_eq {ι : Type*} [Fintype ι] [DecidableEq ι
       rw [integral_const_mul]; congr 1; exact integral_add_right_eq_self (g c) (z.out : V)
   rw [hweil, hint_f, hg_int, finsum_eq_sum_of_fintype,
     ZLattice.covolume_eq_measure_fundamentalDomain L μ (ZLattice.isAddFundamentalDomain bL μ)]
+
+private theorem sum_conj_gaussFactor_pow_four (c κ : R) (hκ : κ = c - star c)
+    (M : Submodule ℤ V) (hM : M = ZLattice.comap ℂ L (F κ : V →ₗ[ℂ] V))
+    [Fintype (M ⧸ L.submoduleOf M)] :
+    (∑ z : M ⧸ L.submoduleOf M,
+      conj (exp (B z.out (F (κ * (star β * κ - c)) z.out)))) ^ 4 =
+    (∑ z : M ⧸ L.submoduleOf M,
+      exp (B z.out (F (κ * (star β * κ - c)) z.out))) ^ 4 := by
+  subst hκ hM
+  let Badd : V →+ V →+ ℂ :=
+    AddMonoidHom.mk' (fun u ↦ (B u).toAddMonoidHom) fun u₁ u₂ ↦ by ext v; simp
+  have hq := finsum_pow_four_eq_finsum_conj_pow_four_of_eq_exp_form
+    (L := L) (M := ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V)) (B := Badd)
+    (T := (F ((c - star c) * (star β * (c - star c) - c)) : V →ₗ[ℂ] V).toAddMonoidHom)
+    (q := fun z : ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V)) ↦
+      exp (B z.out (F ((c - star c) * (star β * (c - star c) - c)) z.out)))
+    fun x ↦ by
+      set y := Quotient.out (Submodule.Quotient.mk x :
+        ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V) ⧸
+          L.submoduleOf (ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V)))
+      have hy : F (c - star c) (y : V) ∈ L := (ZLattice.mem_comap ℂ L _).mp y.property
+      have hyx : (y : V) - x ∈ L := by
+        have := (Submodule.Quotient.eq
+          (L.submoduleOf (ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V)))).mp
+          (Submodule.Quotient.mk_out (Submodule.Quotient.mk x))
+        simpa [y, Submodule.submoduleOf] using this
+      rw [h.exp_apply_map_eq_of_sub_mem c hy hyx]
+      simp only [Badd, AddMonoidHom.mk'_apply, LinearMap.toAddMonoidHom_coe,
+        ContinuousLinearMap.coe_coe]
+  rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype] at hq
+  exact hq.symm
+
+/-- **Reality of the fourth power of the Poincaré-kernel mean**: for a commutative Hermitian action
+on a finite-dimensional complex torus `V ⧸ L`, an element `c ∈ R` with `F (c - star c)` injective,
+any additive Haar measure `ν` on `V ⧸ L`, and the descent `Φ : V ⧸ L → ℂ` of
+`x ↦ K (F (star c) x, F c x)`, the fourth power of
+`(∫ q, Φ q ∂ν) * conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V))` is real (`IsSelfAdjoint`). -/
+theorem isSelfAdjoint_integral_poincareKernel_mul_conj_det_pow_four [FiniteDimensional ℂ V]
+    [DiscreteTopology L] [IsZLattice ℝ L] [MeasurableSpace V] [BorelSpace V] (c : R)
+    (hκ : Function.Injective (F (c - star c)))
+    (ν : Measure (V ⧸ L.toAddSubgroup)) [ν.IsAddHaarMeasure]
+    {Φ : V ⧸ L.toAddSubgroup → ℂ}
+    (hΦ : ∀ x : V, Φ x = h.poincareKernel (F (star c) x) (F c x)) :
+    IsSelfAdjoint
+      (((∫ q, Φ q ∂ν) * conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V))) ^ 4) := by
+  set κ := c - star c
+  set M := ZLattice.comap ℂ L (F κ : V →ₗ[ℂ] V)
+  set Q := M ⧸ L.submoduleOf M
+  have _ : Finite Q := h.finite_quotient hκ
+  let _ : Fintype Q := Fintype.ofFinite Q
+  let d := Module.finrank ℂ V
+  let b : Basis (Fin d) ℂ V := Module.finBasis ℂ V
+  let μ : Measure V := Measure.map b.equivFun.symm.toContinuousLinearEquiv volume
+  have hν_fin : ν Set.univ ≠ ⊤ := measure_ne_top ν Set.univ
+  have hν_pos : ν Set.univ ≠ 0 := Measure.measure_univ_ne_zero.mpr (NeZero.ne ν)
+  let ν₀ : Measure (V ⧸ L.toAddSubgroup) := (ν Set.univ)⁻¹ • ν
+  have _ : ν₀.IsAddHaarMeasure :=
+    Measure.IsAddHaarMeasure.smul ν (ENNReal.inv_ne_zero.mpr hν_fin) (ENNReal.inv_ne_top.mpr hν_pos)
+  have _ : IsProbabilityMeasure ν₀ := isProbabilityMeasureSMul
+  have hν_eq : ν = ν Set.univ • ν₀ := by
+    simp [ν₀, smul_smul, ENNReal.mul_inv_cancel hν_pos hν_fin]
+  have hAdet := h.det_neg_gramMatrix_mul b κ c
+  rw [Fintype.card_fin] at hAdet
+  have hdet_c_ne : conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V)) ≠ 0 := fun h0 ↦
+    (h.isStrictlyAccretive_neg_gramMatrix_sub_star_mul b c (Commute.all _ _) hκ).det_ne_zero
+      (by rw [hAdet, h0, mul_zero])
+  -- The mean times `conj det` is a real scalar times the Gauss sum and `(det G)⁻¹`.
+  have key : (∫ q, Φ q ∂ν) * conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V)) =
+      (((ν Set.univ).toReal * (ZLattice.covolume L μ)⁻¹ * π ^ d : ℝ) : ℂ) * ((-1) ^ d)⁻¹ *
+        ((∑ z : Q, exp (B z.out (F (κ * (star β * κ - c)) z.out))) *
+          (gramMatrix F B b κ).det⁻¹) := by
+    conv_lhs => rw [hν_eq]
+    rw [integral_smul_measure, h.integral_poincareKernel_map_eq b c hκ ν₀ hΦ,
+      finsum_eq_sum_of_fintype, Fintype.card_fin, hAdet, Complex.real_smul, Complex.real_smul]
+    push_cast
+    field_simp
+    ring
+  rw [key, isSelfAdjoint_iff, RCLike.star_def, map_pow]
+  simp only [map_mul (starRingEnd ℂ), map_inv₀, map_pow, conj_ofReal, map_neg, map_one, map_sum,
+    mul_pow, inv_pow]
+  rw [h.sum_conj_gaussFactor_pow_four c κ rfl M rfl,
+    h.conj_det_gramMatrix_pow_of_star_eq_neg b (by simp [κ]) ⟨2, rfl⟩]
 
 end TauCeti.IsHermitianAction

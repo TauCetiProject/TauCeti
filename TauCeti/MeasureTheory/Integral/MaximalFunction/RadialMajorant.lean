@@ -8,7 +8,9 @@ module
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.MeasureTheory.Integral.Layercake
+-- Proof-only: the layer-cake formulas `MeasureTheory.lintegral_eq_lintegral_measure_ofReal_le`
+-- and `TauCeti.lintegral_mul_eq_lintegral_setLIntegral_ofReal_le`.
+import TauCeti.MeasureTheory.Integral.LayerCake
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Function.Monotone
@@ -131,24 +133,17 @@ theorem lintegral_mul_eNorm_sub_le_mul_uncenteredMaximalFunction {ρ : ℝ → �
   -- `ρ` is monotone into the order dual of `ℝ≥0∞`, which carries the same measurable space.
   have hρm : Measurable fun y : E => ρ ‖y‖ :=
     hρ.dual_right.measurable_comp (α := ℝ≥0∞ᵒᵈ) continuous_norm.measurable fun y => norm_nonneg y
-  -- The superlevel sets of the weight are closed under passing to vectors of smaller norm.
-  have hlevel (t : ℝ) : ∀ y ∈ {y : E | ENNReal.ofReal t ≤ ρ ‖y‖}, ∀ z, ‖z‖ ≤ ‖y‖ →
-      z ∈ {y : E | ENNReal.ofReal t ≤ ρ ‖y‖} := fun y hy z hzy =>
-    le_trans hy (hρ (mem_Ici.2 (norm_nonneg z)) (mem_Ici.2 (norm_nonneg y)) hzy)
   have hdist : Measurable fun t : ℝ => μ {y : E | ENNReal.ofReal t ≤ ρ ‖y‖} :=
     Antitone.measurable fun _ _ hst =>
       measure_mono fun _ hy => le_trans (ENNReal.ofReal_le_ofReal hst) hy
-  -- Apply the layer cake formula to the weight, against `g μ` and against `μ`.
+  -- Apply the layer cake formula to the weight, against the weight `g` and against `μ`. The
+  -- superlevel sets of the weight are closed under passing to vectors of smaller norm.
   calc ∫⁻ y, ρ ‖y‖ * g y ∂μ
-      = ∫⁻ y, ρ ‖y‖ ∂(μ.withDensity g) := by
-        rw [lintegral_withDensity_eq_lintegral_mul₀ hg hρm.aemeasurable]
-        simp only [Pi.mul_apply, mul_comm]
-    _ = ∫⁻ t in Ioi 0, μ.withDensity g {y | ENNReal.ofReal t ≤ ρ ‖y‖} :=
-        lintegral_eq_lintegral_measure_ofReal_le _ hρm.aemeasurable
-    _ ≤ ∫⁻ t in Ioi 0, μ {y | ENNReal.ofReal t ≤ ρ ‖y‖} * uncenteredMaximalFunction μ f x := by
-        refine lintegral_mono fun t => ?_
-        rw [withDensity_apply' g]
-        exact setLIntegral_eNorm_sub_le_measure_mul_uncenteredMaximalFunction (hlevel t) f x
+      = ∫⁻ t in Ioi 0, ∫⁻ y in {y | ENNReal.ofReal t ≤ ρ ‖y‖}, g y ∂μ :=
+        lintegral_mul_eq_lintegral_setLIntegral_ofReal_le μ hρm.aemeasurable hg
+    _ ≤ ∫⁻ t in Ioi 0, μ {y | ENNReal.ofReal t ≤ ρ ‖y‖} * uncenteredMaximalFunction μ f x :=
+        lintegral_mono fun t => setLIntegral_eNorm_sub_le_measure_mul_uncenteredMaximalFunction
+          (mem_superlevel_of_norm_le hρ t) f x
     _ = (∫⁻ y, ρ ‖y‖ ∂μ) * uncenteredMaximalFunction μ f x := by
         rw [lintegral_mul_const _ hdist, lintegral_eq_lintegral_measure_ofReal_le μ
           hρm.aemeasurable]

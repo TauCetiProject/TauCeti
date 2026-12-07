@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Level
 public import TauCeti.RingTheory.WittVector.RegularSequence
 
 import Mathlib.RingTheory.WittVector.Identities
+import TauCeti.RingTheory.Regular.PrimePair
+import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 /-!
 # Regularity of the cyclotomic periods
@@ -34,6 +36,8 @@ it is not a unit.
   nonzerodivisors.
 * `TauCeti.Perfectoid.mk_natCast_mem_nonZeroDivisors_quotient_span_xi`: `p` is a nonzerodivisor
   on `W(S) ⧸ (ξ)`.
+* `TauCeti.Perfectoid.isWeaklyRegular_natCast_xi`: over any perfect ring `S` of characteristic `p`,
+  if `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`.
 * `PreTilt.isRegular_natCast_mu`, `PreTilt.isRegular_natCast_xi`,
   `PreTilt.isRegular_natCast_xiTilde`, `PreTilt.isRegular_natCast_xiLevel`,
   `PreTilt.isRegular_natCast_xiTildeLevel`: the regular pairs.
@@ -95,6 +99,19 @@ theorem mk_natCast_mem_nonZeroDivisors_quotient_span_xi (hε : ε ≠ 1) :
   mk_natCast_mem_nonZeroDivisors _ (mem_nonZeroDivisors_of_ne_zero (coeff_zero_xi_ne_zero p hε))
 
 end Domain
+
+/-- If `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`. -/
+theorem isWeaklyRegular_natCast_xi (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p]
+    [PerfectRing S p] (ε : S)
+    (hξ : IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)}) (xi p ε)) :
+    IsWeaklyRegular (WittVector p S) [(p : WittVector p S), xi p ε] :=
+  isWeaklyRegular_pair_of_dvd_mul_left
+    WittVector.isRegular_natCast.left.isSMulRegular fun x h ↦
+      Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp (hξ (by
+        dsimp only
+        rw [smul_zero, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul,
+          Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+        exact h)))
 
 end TauCeti.Perfectoid
 

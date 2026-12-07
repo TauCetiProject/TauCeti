@@ -26,6 +26,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `Scheme.baseRingToFunctionField`: the canonical map from the base ring to the function field.
 * `Scheme.globalRationalFunctionsEquivFunctionField`: global rational functions as a module
   over the base ring.
+* `Scheme.germToFunctionField_baseRingToStructurePresheaf_app`: a scalar, seen as a section over a
+  nonempty open, has germ the scalar in the function field.
 * `Scheme.baseRingToStalk`: the canonical map from the base ring to a stalk.
 * `Scheme.fromSpecStalk_comp_over`: the spectrum of a stalk maps to `X` over the affine base.
 * `Scheme.fromSpecResidueField_comp_over`: the spectrum of a residue field maps to `X` over the
@@ -165,6 +167,19 @@ instance residueFieldStalkAlgebra (x : X) :
 lemma algebraMap_functionField_eq_baseRingToFunctionField
     [IsIntegral X] : algebraMap k X.functionField = Scheme.baseRingToFunctionField k X :=
   rfl
+
+variable {k X} in
+/-- A scalar `r` of the base ring, seen as a section of the structure sheaf of an integral scheme
+over a nonempty open, has germ `r` in the function field. Not a simp lemma: simp already proves
+it by unfolding `Scheme.baseRingToStructurePresheaf_app` and `Scheme.baseRingToFunctionField_apply`.
+-/
+theorem germToFunctionField_baseRingToStructurePresheaf_app [IsIntegral X] (U : X.Opens)
+    [Nonempty U] (r : k) :
+    X.germToFunctionField U ((X.baseRingToStructurePresheaf k).app (Opposite.op U) r) =
+      algebraMap k X.functionField r := by
+  rw [algebraMap_functionField_eq_baseRingToFunctionField,
+    baseRingToFunctionField_eq_comp_appLE k X U, baseRingToStructurePresheaf_app_eq_appLE]
+  simp
 
 /-- The algebra map to a stalk is the canonical composite from the base ring. -/
 @[simp]

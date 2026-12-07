@@ -615,6 +615,12 @@ theorem toSphere_singleton [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
   rintro _ ⟨r, -, rfl⟩
   exact Submodule.smul_mem _ r (Submodule.mem_span_singleton_self _)
 
+/-- In a nontrivial space, the unit sphere has positive surface measure. -/
+theorem toSphere_real_univ_pos [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] [Nontrivial E] :
+    0 < μ.toSphere.real univ := by
+  have : NeZero μ.toSphere := ⟨μ.toSphere_ne_zero⟩
+  exact measureReal_univ_pos
+
 end MeasureTheory.Measure
 
 namespace MeasureTheory.Measure

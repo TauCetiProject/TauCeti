@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!
 # Capping the input at `0` along the input-exchange family
@@ -335,21 +336,6 @@ theorem equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one (hc₀ : 0 ≤ c) 
   rw [sub_self, norm_zero] at h₂
   linarith
 
-/-- The coordinate `-s` of the output end recentred at `c` is bounded above on every compact
-set. -/
-theorem exists_forall_fst_positiveEndCoord_inf_sub_le {K : Set (ℝ × ℝ)} (hK : IsCompact K) :
-    ∃ N, ∀ z ∈ K, (positiveEndCoord inf (z - (c, 0))).1 ≤ N := by
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
-    (f := fun z ↦ Complex.equivRealProdCLM.symm z - c)
-    (Complex.equivRealProdCLM.symm.continuous.sub continuous_const).continuousOn
-  refine ⟨|M|, fun z hz ↦ ?_⟩
-  rw [fst_positiveEndCoord, endSign_inf, neg_one_mul,
-    TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero]
-  refine neg_re_endCoord_inf_le (abs_nonneg M) ((hM z hz).trans ?_)
-  -- `M ≤ |M| ≤ 2 exp (2π|M|)`, from `exp x ≥ 1 + x`.
-  have h₁ := add_one_le_exp (2 * π * |M|)
-  nlinarith [le_abs_self M, abs_nonneg M, two_le_pi]
-
 /-- **A compact subset of the capped surface stays below some height of its ends.** For a compact
 set `K` of the capped surface `ℂ ∖ {1}` and any `c`, there is a positive height `R` such that no
 point of the pair of pants beyond `R` on the input end at `1` lies in `K`, and every point beyond
@@ -590,6 +576,19 @@ theorem cappedExchangePerturbation_add_eq_smul_endAngularForm (hL : 2 ≤ L) (hc
     linarith [Real.add_one_le_exp (2 * π * 1), Real.pi_pos]
   rw [cappedExchangePerturbation_add hL hc₀ hc₁ hnorm,
     pairOfPantsPerturbation_eq_smul_endAngularForm (r := inf) (by simpa using hw)]
+
+/-- Far out on the output end recentred at `c`, the capped input-exchange datum, read through
+`w ↦ c + 1 w`, is `H_∞(t) dt`: the form of
+`TauCeti.Floer.cappedExchangePerturbation_add_eq_smul_endAngularForm` taken by the results at a
+moved end, for `L ≥ 2` and `0 ≤ c ≤ 1`. -/
+theorem cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm (hL : 2 ≤ L)
+    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (w : ℂ) (x : M) (hw : 2 ≤ inf.endSign * (inf.endCoord w).re) :
+    (cappedExchangePerturbation H L c (c + 1 * w) x).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
+      H inf (inf.endCoord w).im x • inf.endAngularForm w := by
+  rw [endSign_inf, neg_one_mul] at hw
+  rw [one_mul, add_comm, ← cappedExchangePerturbation_add_eq_smul_endAngularForm hL hc₀ hc₁ hw x]
+  ext v
+  simp
 
 /-- The inserted Hamiltonian of the capped part is the value at `0` of its receiving Hamiltonians
 `update H inf 0`, the form used by the capping-family API. -/

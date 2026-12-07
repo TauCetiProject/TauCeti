@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import TauCeti.GroupTheory.GroupAction.Simple.Basic
+public import Mathlib.GroupTheory.SpecificGroups.Alternating
 
 /-!
 # The permutation model of `M₁₁`: its order, simplicity, and the surjection from its presented group
@@ -65,6 +66,7 @@ generates the model as a normal subgroup: `a` is the product of two explicit con
 ## Main declarations
 
 * `TauCeti.Sporadic.M11`: the permutation model of `M₁₁` on `11` points.
+* `TauCeti.Sporadic.M11.le_alternatingGroup`: the model consists of even permutations.
 * `TauCeti.Sporadic.M11.presentationImage`: the images of the presentation generators.
 * `TauCeti.Sporadic.M11.lift_presentationImage_toFreeGroup_eq_one`: every transcribed relator of
   the presentation of `M₁₁` evaluates to `1` at these images.
@@ -119,6 +121,12 @@ theorem M11_def : M11 = Subgroup.closure {a, b} := (rfl)
 theorem a_mem : a ∈ M11 := Subgroup.subset_closure (by simp)
 
 theorem b_mem : b ∈ M11 := Subgroup.subset_closure (by simp)
+
+/-- Both ATLAS generators of the model of `M₁₁` are even permutations, so every element of
+the model lies in the alternating group of degree `11`. -/
+theorem le_alternatingGroup : M11 ≤ alternatingGroup (Fin 11) := by
+  rw [M11_def, Subgroup.closure_le, Set.pair_subset_iff]
+  constructor <;> apply Equiv.Perm.mem_alternatingGroup.mpr <;> decide +kernel
 
 /-! ### Generator orders -/
 

@@ -84,6 +84,9 @@ the first stage of the proof of `CKSD.isDifferentiallyPrivate_compProd` in lean-
 
 ## Main statements
 
+* `TauCeti.lintegral_mul_eq_lintegral_setLIntegral_ofReal_le` — the integral of a function
+  against a weight, as the integral over the levels of its integrals over the superlevel sets of
+  the weight;
 * `TauCeti.lintegral_mul_eq_lintegral_lintegral_measure_inter` — the integral of a product of
   nonnegative functions, as a double integral of intersections of superlevel sets;
 * `TauCeti.lintegral_enorm_sub_eq_lintegral_measure_symmDiff` — the `L¹` distance of two real
@@ -146,6 +149,25 @@ open scoped ENNReal NNReal symmDiff
 namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α]
+
+/-- **Weighted layer cake.** The integral of `h` against a weight `Φ` is the integral, over the
+levels `t > 0`, of the integrals of `h` over the superlevel sets of `Φ`:
+
+`∫⁻ x, Φ x * h x ∂m = ∫⁻ t > 0, ∫⁻ x in {x | ofReal t ≤ Φ x}, h x ∂m`.
+
+This is the layer-cake formula for `Φ` against the measure with density `h`. -/
+theorem lintegral_mul_eq_lintegral_setLIntegral_ofReal_le (m : Measure α)
+    {Φ h : α → ℝ≥0∞} (hΦ : AEMeasurable Φ m) (hh : AEMeasurable h m) :
+    ∫⁻ x, Φ x * h x ∂m = ∫⁻ t in Ioi 0, ∫⁻ x in {x | ENNReal.ofReal t ≤ Φ x}, h x ∂m := by
+  calc ∫⁻ x, Φ x * h x ∂m = ∫⁻ x, Φ x ∂m.withDensity h := by
+        rw [lintegral_withDensity_eq_lintegral_mul₀ hh hΦ]
+        simp only [Pi.mul_apply, mul_comm]
+    _ = ∫⁻ t in Ioi 0, m.withDensity h {x | ENNReal.ofReal t ≤ Φ x} :=
+        lintegral_eq_lintegral_measure_ofReal_le _
+          (hΦ.mono_ac (withDensity_absolutelyContinuous m h))
+    _ = ∫⁻ t in Ioi 0, ∫⁻ x in {x | ENNReal.ofReal t ≤ Φ x}, h x ∂m :=
+        setLIntegral_congr_fun measurableSet_Ioi fun t _ =>
+          withDensity_apply₀ h (nullMeasurableSet_le aemeasurable_const hΦ)
 
 /-- **Two-function layer cake.** The integral of the product of two nonnegative functions is the
 double integral of the measures of the intersections of their strict superlevel sets:

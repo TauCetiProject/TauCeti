@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
+import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Analysis.Sobolev.Wkp.BilinOfAeMul
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.W1p.Convex
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Multiplication in `W^{k,∞}(Ω)`
@@ -39,12 +43,25 @@ bounded, so Hölder's inequality with the exponents `p` and `∞` keeps every pr
 interpolation inequality is needed. Boundedness of the bilinear map comes from the
 closed graph theorem, through the shared construction `TauCeti.Wkp.bilinOfAeMul`.
 
+The closed graph theorem gives no control of the constant. The same induction does: in dimension
+`n`, the Sobolev seminorms of the product satisfy the **Leibniz estimate**
+
+`|u w|_{j,p} ≤ n ^ j ∑_{i ≤ j} (j choose i) |w|_{i,∞} |u|_{j-i,p}`
+
+(`TauCeti.Wkp.seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul`), with a constant independent
+of `Ω` and every term of total order `j`. This is the form in which a coefficient with bounded
+derivatives multiplies a Sobolev function in estimates that must be invariant under dilations, such
+as interior regularity estimates on balls whose constants depend only on dimensionless combinations
+of the coefficient bounds and the radius.
+
 ## Main declarations
 
 * `TauCeti.Wkp.hasWeakLineDerivOn_value_mul_top`: the weak Leibniz rule for the product of a
   positive-order element of `W^{k,p}(Ω)` and one of `W^{k,∞}(Ω)`, possibly of different orders.
 * `TauCeti.Wkp.exists_value_ae_eq_mul_top`: the product of an element of `W^{k,p}(Ω)` and one of
   `W^{k,∞}(Ω)` lies in `W^{k,p}(Ω)`; for `p = ∞`, `W^{k,∞}(Ω)` is closed under multiplication.
+* `TauCeti.Wkp.seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul`: the Leibniz estimate for
+  the seminorms of such a product.
 * `TauCeti.Wkp.mulTopL`: multiplication on `W^{k,∞}(Ω)` as a bounded bilinear map, characterized
   by `TauCeti.Wkp.value_mulTopL_ae` and `TauCeti.Wkp.eq_mulTopL_iff`.
 * `TauCeti.Wkp.mulTopL_comm`, `TauCeti.Wkp.mulTopL_assoc`: the product is commutative and
@@ -103,6 +120,20 @@ theorem hasWeakLineDerivOn_value_mul_top {i m : ℕ} (u : Wkp mu Omega p (i + 1)
     rw [smul_eq_mul, smul_eq_mul, ← hx, hdx, ← innerSL_apply_apply ℝ, hgx]
     ring
 
+/-- The weak Leibniz rule with the two products on the right represented by elements `z₁` and
+`z₂` of `W^{k,p}(Ω)`. -/
+private theorem hasWeakLineDerivOn_value_mul_top_of_value_ae_eq {k : ℕ}
+    (u : Wkp mu Omega p (k + 1)) (w : Wkp mu Omega ∞ (k + 1)) (v : E) {z₁ z₂ : Wkp mu Omega p k}
+    (hz₁ : (value k z₁ : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => value k (lineDerivL v k u) x * value k (lowerOrder k w) x)
+    (hz₂ : (value k z₂ : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => value k (lowerOrder k u) x * value k (lineDerivL v k w) x) :
+    HasWeakLineDerivOn mu Omega (fun x => value (k + 1) u x * value (k + 1) w x)
+      (value k (z₁ + z₂)) v := by
+  refine (hasWeakLineDerivOn_value_mul_top u w v).congr_ae_deriv ?_
+  filter_upwards [hz₁, hz₂, value_add_ae k z₁ z₂] with x h₁ h₂ h₃
+  rw [h₃, Pi.add_apply, h₁, h₂, ← value_succ, ← value_succ]
+
 /-! ### Products of every order -/
 
 /-- The pointwise product of an `Lᵖ` value and an `L^∞` value is in `Lᵖ`. -/
@@ -127,11 +158,111 @@ theorem exists_value_ae_eq_mul_top : ∀ (k : ℕ) (u : Wkp mu Omega p k) (w : W
       intro v
       obtain ⟨z₁, hz₁⟩ := exists_value_ae_eq_mul_top k (lineDerivL v k u) (lowerOrder k w)
       obtain ⟨z₂, hz₂⟩ := exists_value_ae_eq_mul_top k (lowerOrder k u) (lineDerivL v k w)
-      refine ⟨z₁ + z₂, (hasWeakLineDerivOn_value_mul_top u w v).congr_ae_deriv ?_⟩
-      filter_upwards [hz₁, hz₂, value_add_ae k z₁ z₂] with x h₁ h₂ h₃
-      rw [h₃, Pi.add_apply, h₁, h₂, ← value_succ, ← value_succ]
+      exact ⟨z₁ + z₂, hasWeakLineDerivOn_value_mul_top_of_value_ae_eq u w v hz₁ hz₂⟩
     choose d hd using hd
     exact exists_value_ae_eq_of_forall_hasWeakLineDerivOn k (memLp_value_mul_top u w) d hd
+
+/-! ### The Leibniz estimate -/
+
+/-- Hölder's inequality with the exponents `∞` and `p` for the values of a product. -/
+private theorem norm_value_le_of_value_ae_eq_mul {i m l : ℕ} {u : Wkp mu Omega p i}
+    {w : Wkp mu Omega ∞ m} {z : Wkp mu Omega p l}
+    (hz : (value l z : E → ℝ) =ᵐ[mu.restrict Omega] fun x => value i u x * value m w x) :
+    ‖value l z‖ ≤ ‖value m w‖ * ‖value i u‖ :=
+  Lp.norm_le_mul_norm_of_ae_eq_smul (Lp.ae_norm_le_norm_top (value m w))
+    (hz.trans (.of_forall fun _ => mul_comm _ _))
+
+/-- The directional derivative of a product splits into two products, by the weak Leibniz rule. -/
+private theorem lineDerivL_eq_add_of_value_ae_eq_mul {k : ℕ} {u : Wkp mu Omega p (k + 1)}
+    {w : Wkp mu Omega ∞ (k + 1)} {z : Wkp mu Omega p (k + 1)}
+    (hz : (value (k + 1) z : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => value (k + 1) u x * value (k + 1) w x) (v : E) {z₁ z₂ : Wkp mu Omega p k}
+    (hz₁ : (value k z₁ : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => value k (lineDerivL v k u) x * value k (lowerOrder k w) x)
+    (hz₂ : (value k z₂ : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => value k (lowerOrder k u) x * value k (lineDerivL v k w) x) :
+    lineDerivL v k z = z₁ + z₂ :=
+  lineDerivL_eq_of_hasWeakLineDerivOn
+    ((hasWeakLineDerivOn_value_mul_top_of_value_ae_eq u w v hz₁ hz₂).congr_ae hz.symm)
+
+/-- The Leibniz estimate for the top seminorm, by induction on the order. -/
+private theorem seminorm_self_le_of_value_ae_eq_mul : ∀ (k : ℕ) {u : Wkp mu Omega p k}
+    {w : Wkp mu Omega ∞ k} {z : Wkp mu Omega p k} {A B : ℕ → ℝ},
+    (value k z : E → ℝ) =ᵐ[mu.restrict Omega] (fun x => value k u x * value k w x) →
+    (∀ i (hi : i ≤ k), seminorm k i hi w ≤ A i) → (∀ j (hj : j ≤ k), seminorm k j hj u ≤ B j) →
+    seminorm k k le_rfl z ≤ (Module.finrank ℝ E : ℝ) ^ k *
+      ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * A i * B (k - i)
+  | 0, u, w, z, A, B, hz, hA, hB => by
+      have hA0 : ‖value 0 w‖ ≤ A 0 := (seminorm_zero_apply 0 le_rfl w).symm.trans_le (hA 0 le_rfl)
+      have hB0 : ‖value 0 u‖ ≤ B 0 := (seminorm_zero_apply 0 le_rfl u).symm.trans_le (hB 0 le_rfl)
+      rw [seminorm_zero_apply]
+      refine ((norm_value_le_of_value_ae_eq_mul hz).trans
+        (mul_le_mul hA0 hB0 (norm_nonneg _) ((norm_nonneg _).trans hA0))).trans_eq ?_
+      simp
+  | k + 1, u, w, z, A, B, hz, hA, hB => by
+      set b := stdOrthonormalBasis ℝ E
+      set n : ℝ := (Module.finrank ℝ E : ℝ)
+      -- Each `∂_{bₗ}(u w)` is `(∂_{bₗ}u) w + u (∂_{bₗ}w)`, and the induction hypothesis bounds the
+      -- two products with the bounds shifted by one order on one factor.
+      have hl : ∀ l, seminorm k k le_rfl (lineDerivL (b l) k z) ≤
+          n ^ k * ((∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * A i * B (k - i + 1)) +
+            ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * A (i + 1) * B (k - i)) := by
+        intro l
+        obtain ⟨z₁, hz₁⟩ := exists_value_ae_eq_mul_top k (lineDerivL (b l) k u) (lowerOrder k w)
+        obtain ⟨z₂, hz₂⟩ := exists_value_ae_eq_mul_top k (lowerOrder k u) (lineDerivL (b l) k w)
+        rw [lineDerivL_eq_add_of_value_ae_eq_mul hz (b l) hz₁ hz₂, mul_add]
+        refine (map_add_le_add _ _ _).trans (add_le_add ?_ ?_)
+        · exact seminorm_self_le_of_value_ae_eq_mul k (A := A) (B := fun j => B (j + 1)) hz₁
+            (fun i hi => (seminorm_lowerOrder hi w).trans_le (hA i _)) fun j hj =>
+              ((seminorm_lineDerivL_le (b l) hj u).trans_eq (by rw [b.norm_eq_one, one_mul])).trans
+                (hB _ _)
+        · exact seminorm_self_le_of_value_ae_eq_mul k (A := fun i => A (i + 1)) (B := B) hz₂
+            (fun i hi =>
+              ((seminorm_lineDerivL_le (b l) hi w).trans_eq (by rw [b.norm_eq_one, one_mul])).trans
+                (hA _ _))
+            fun j hj => (seminorm_lowerOrder hj u).trans_le (hB j _)
+      -- Sum over the basis, then recombine the two sums by Pascal's rule.
+      have hpascal := Finset.sum_choose_succ_mul (fun i j => A i * B j) k
+      have hshift : ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * A i * B (k - i + 1) =
+          ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * (A i * B (k + 1 - i)) :=
+        Finset.sum_congr rfl fun i hi => by
+          rw [Finset.mem_range] at hi
+          rw [mul_assoc, Nat.sub_add_comm (Nat.lt_succ_iff.mp hi)]
+      refine (seminorm_succ_self_le_sum_seminorm_lineDerivL b k z).trans
+        ((Finset.sum_le_sum fun l _ => hl l).trans_eq ?_)
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hshift]
+      simp only [mul_assoc] at hpascal ⊢
+      rw [hpascal, pow_succ]
+      ring
+
+/-- **The Leibniz estimate with a factor in `W^{k,∞}(Ω)`.** Let `u ∈ W^{k,p}(Ω)`,
+`w ∈ W^{k,∞}(Ω)`, and let `z ∈ W^{k,p}(Ω)` be their product, that is, have value `u w` almost
+everywhere on `Ω` (`TauCeti.Wkp.exists_value_ae_eq_mul_top`). For `j ≤ k`, if the Sobolev
+seminorms of `w` and `u` of every order `i ≤ j` are bounded by `A i` and `B i`, then in dimension
+`n`,
+
+`|u w|_{j,p} ≤ n ^ j ∑_{i ≤ j} (j choose i) A i B (j - i)`.
+
+Taking for `A i` and `B i` the seminorms themselves gives
+`|u w|_{j,p} ≤ n ^ j ∑_{i ≤ j} (j choose i) |w|_{i,∞} |u|_{j-i,p}`. The constant depends only on `n`
+and `j`, not on `Ω`, and each term of the sum has total order `j`, so the estimate is invariant
+under dilations of `Ω`. The factor `n ^ j` comes from assembling a derivative from its directional
+derivatives along an orthonormal basis, one order at a time. -/
+theorem seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul {k j : ℕ} (hj : j ≤ k)
+    {u : Wkp mu Omega p k} {w : Wkp mu Omega ∞ k} {z : Wkp mu Omega p k} {A B : ℕ → ℝ}
+    (hz : (value k z : E → ℝ) =ᵐ[mu.restrict Omega] fun x => value k u x * value k w x)
+    (hA : ∀ i (hi : i ≤ j), seminorm k i (hi.trans hj) w ≤ A i)
+    (hB : ∀ i (hi : i ≤ j), seminorm k i (hi.trans hj) u ≤ B i) :
+    seminorm k j hj z ≤ (Module.finrank ℝ E : ℝ) ^ j *
+      ∑ i ∈ Finset.range (j + 1), (j.choose i : ℝ) * A i * B (j - i) := by
+  rw [← seminorm_toOrderL le_rfl hj]
+  refine seminorm_self_le_of_value_ae_eq_mul j (u := toOrderL hj u) (w := toOrderL hj w) ?_
+    (fun i hi => ?_) fun i hi => ?_
+  · simpa only [value_toOrderL] using hz
+  · rw [seminorm_toOrderL]
+    exact hA i hi
+  · rw [seminorm_toOrderL]
+    exact hB i hi
 
 /-! ### Multiplication as a bounded bilinear map -/
 

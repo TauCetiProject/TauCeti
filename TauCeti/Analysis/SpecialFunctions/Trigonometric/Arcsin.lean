@@ -18,6 +18,9 @@ For every real `s`, the double-angle sine `sin (2 * arcsin s)` equals
 `2 * s * √(1 - s²)`. Outside `[-1, 1]` both sides vanish. For `-1 ≤ s ≤ 1`,
 squaring gives the polynomial `4 * s² * (1 - s²)`.
 
+The arcsine also converts a bound on an angle into a bound on its sine: `|s| < arcsin c` gives
+`|sin s| < c`.
+
 Inverting the sine also shows that for `0 < φ ≤ π / 2` the map `θ ↦ sin² φ / sin² θ - 1`
 sends `(0, φ)` bijectively onto `(0, ∞)`; this substitution turns Legendre's elliptic integrals into
 Carlson's symmetric integrals.
@@ -49,6 +52,15 @@ theorem sin_two_mul_arcsin_sq {s : ℝ} (h₀ : -1 ≤ s) (h₁ : s ≤ 1) :
   have hnn : (0 : ℝ) ≤ 1 - s ^ 2 := by nlinarith
   rw [sin_two_mul_arcsin, mul_pow, mul_pow, sq_sqrt hnn]
   ring
+
+/-- An angle with `|s| < arcsin c` has `|sin s| < c`. -/
+theorem abs_sin_lt_of_abs_lt_arcsin {c s : ℝ} (hs : |s| < arcsin c) : |sin s| < c := by
+  have hπ : arcsin c ≤ π / 2 := arcsin_le_pi_div_two c
+  rw [abs_lt] at hs ⊢
+  refine ⟨(arcsin_lt_iff_lt_sin' ⟨by linarith, by linarith⟩).1 ?_,
+    (lt_arcsin_iff_sin_lt' ⟨by linarith, by linarith⟩).1 hs.2⟩
+  rw [arcsin_neg]
+  exact hs.1
 
 end Real
 

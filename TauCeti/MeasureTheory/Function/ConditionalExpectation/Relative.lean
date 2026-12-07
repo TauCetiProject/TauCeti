@@ -8,12 +8,21 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
+import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import TauCeti.Analysis.Normed.Group.NullSequence
 import TauCeti.Analysis.Normed.Module.Dual.Norming
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
+import TauCeti.Order.ConditionallyCompleteLattice.Indexed
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
@@ -31,7 +40,9 @@ full σ-algebra this holds for every almost everywhere finitely strongly measura
 (`MeasureTheory.AEFinStronglyMeasurable.sigmaIntegrable`), in particular for every function in
 `Lᵖ(μ)` with `1 ≤ p < ∞`. More generally it holds with respect to `m` for every function that is
 almost everywhere finitely strongly measurable for `μ.trim hm`
-(`TauCeti.sigmaIntegrable_of_aefinStronglyMeasurable_trim`).
+(`TauCeti.sigmaIntegrable_of_aefinStronglyMeasurable_trim`). Conversely, a strongly `m`-measurable
+function that is σ-integrable with respect to `m` is finitely strongly measurable for `μ.trim hm`
+(`TauCeti.SigmaIntegrable.finStronglyMeasurable_trim`).
 
 A function `g` is a *relative conditional expectation* of `f` with respect to `m`
 (`TauCeti.IsRelativeCondExp hm μ f g`) if `g` is `μ`-almost everywhere equal to a function that
@@ -91,10 +102,30 @@ nonnegative as soon as its integrals over the `m`-measurable subsets of the piec
 * conditional monotone convergence
   (`TauCeti.IsRelativeCondExp.ae_monotone_and_tendsto_of_monotone`).
 
+If `μ.trim hm` is σ-finite, the tail infima of a nonnegative sequence and the tail suprema
+`⨆ j, ‖f (n + j) - F‖` of a dominated sequence have relative conditional expectations, and
+monotone convergence applied to them gives the conditional Fatou lemma
+(`TauCeti.IsRelativeCondExp.ae_ofReal_le_liminf`) and conditional dominated convergence
+(`TauCeti.IsRelativeCondExp.ae_tendsto_of_dominated_convergence`). The dominating function need
+only be σ-integrable with respect to `m` (`TauCeti.SigmaIntegrable.mono'`).
+
 When `μ.trim hm` is σ-finite, conditional Jensen holds for convex lower semicontinuous functions
 (`TauCeti.IsRelativeCondExp.ae_comp_le_of_convexOn`): on each piece of a common cover, `g` and
 `k` agree with Mathlib's conditional expectations of `f` and `φ ∘ f` for the restricted measure,
 and Mathlib's conditional Jensen inequality compares `φ ∘ g` with `k`.
+
+Bilinear identities need no σ-finiteness either. For a continuous bilinear map `B` and an almost
+everywhere strongly `m`-measurable factor `a`, which need be neither integrable nor bounded,
+`x ↦ B (a x) (g x)` is a relative conditional expectation of `x ↦ B (a x) (f x)`
+(`TauCeti.IsRelativeCondExp.bilin_of_aestronglyMeasurable_left`). On each piece of a cover on
+which `f` is integrable and `a` is bounded, the identity of set integrals holds for simple
+`m`-measurable factors by linearity and passes to `a` by dominated convergence. Consequently, on
+an `m`-measurable set on which both mixed pairings `B f v` and `B u k` of two σ-integrable functions
+and their relative conditional expectations are integrable, the twice-conditioned pairing `B u v`
+is integrable and all three pairings have the same integral
+(`TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`). For nested σ-algebras `m₁ ≤ m` and `f`
+σ-integrable with respect to `m₁`, conditioning on `m` and then on `m₁` is conditioning on `m₁`
+(`TauCeti.IsRelativeCondExp.isRelativeCondExp_of_le`).
 
 ## Main definitions
 
@@ -122,12 +153,26 @@ and Mathlib's conditional Jensen inequality compares `φ ∘ g` with `k`.
   and the norm inequality.
 * `TauCeti.IsRelativeCondExp.ae_monotone_and_tendsto_of_monotone`: conditional monotone
   convergence.
+* `TauCeti.IsRelativeCondExp.ae_ofReal_le_liminf`: conditional Fatou lemma.
+* `TauCeti.IsRelativeCondExp.ae_tendsto_of_dominated_convergence`: conditional dominated
+  convergence.
 * `TauCeti.IsRelativeCondExp.ae_comp_le_of_convexOn`: conditional Jensen inequality.
+* `TauCeti.IsRelativeCondExp.bilin_of_aestronglyMeasurable_left`,
+  `TauCeti.IsRelativeCondExp.bilin_of_aestronglyMeasurable_right`: pulling an `m`-measurable
+  factor out of a bilinear map.
+* `TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`: the two mixed pairings and the twice-conditioned
+  pairing have equal integrals.
+* `TauCeti.IsRelativeCondExp.isRelativeCondExp_of_le`: the tower property.
 
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
   Springer, 2016, §2.6 (σ-integrability and conditional expectations on general measure spaces).
+* The pull-out argument (simple factors by `MeasureTheory.SimpleFunc.induction`, then bounded
+  factors by `MeasureTheory.StronglyMeasurable.approxBounded` and dominated convergence) follows
+  Mathlib's `MeasureTheory.condExp_stronglyMeasurable_bilin_of_bound` in
+  `Mathlib/MeasureTheory/Function/ConditionalExpectation/PullOut.lean`, carried out on set
+  integrals instead of conditional expectations.
 -/
 
 public section
@@ -236,6 +281,13 @@ theorem SigmaIntegrable.aestronglyMeasurable (hf : SigmaIntegrable m f μ) :
   rw [← Measure.restrict_univ (μ := μ), ← hAU]
   exact aestronglyMeasurable_iUnion_iff.2 fun n ↦ (hfA n).aestronglyMeasurable
 
+/-- An almost everywhere strongly measurable function whose norm is almost everywhere bounded by a
+real function σ-integrable with respect to `m` is σ-integrable with respect to `m`. -/
+theorem SigmaIntegrable.mono' {b : α → ℝ} (hb : SigmaIntegrable m b μ)
+    (hf : AEStronglyMeasurable f μ) (hfb : ∀ᵐ x ∂μ, ‖f x‖ ≤ b x) : SigmaIntegrable m f μ := by
+  obtain ⟨A, hA, hAU, hbA⟩ := hb
+  exact ⟨A, hA, hAU, fun n ↦ (hbA n).mono' hf.restrict (ae_restrict_of_ae hfb)⟩
+
 /-- A function that is almost everywhere finitely strongly measurable for the trimmed measure
 `μ.trim hm`, that is, equal outside an `m`-measurable `μ`-null set (i.e. `μ.trim hm`-a.e.) to a
 strongly `m`-measurable function supported on a countable union of `m`-measurable sets of finite
@@ -254,6 +306,30 @@ theorem sigmaIntegrable_of_aefinStronglyMeasurable_trim (hm : m ≤ m0)
   · rw [restrict_trim hm μ hDc] at hf0
     exact integrableOn_zero.congr_fun_ae (ae_eq_of_ae_eq_trim hf0).symm
 
+/-- A strongly `m`-measurable function that is σ-integrable with respect to `m` is finitely
+strongly measurable for the trimmed measure `μ.trim hm`. This is the converse of
+`TauCeti.sigmaIntegrable_of_aefinStronglyMeasurable_trim`. -/
+theorem SigmaIntegrable.finStronglyMeasurable_trim (hm : m ≤ m0) (hf : SigmaIntegrable m f μ)
+    (hfm : StronglyMeasurable[m] f) : FinStronglyMeasurable f (μ.trim hm) := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  -- On each piece the restriction of `f` is integrable, also for the trimmed measure, so `f`
+  -- vanishes outside a countable union of sets with σ-finite trimmed measure.
+  have hfin (n : ℕ) : FinStronglyMeasurable ((A n).indicator f) (μ.trim hm) :=
+    (memLp_one_iff_integrable.2 (((hfA n).integrable_indicator (hm _ (hA n))).trim hm
+      (hfm.indicator (hA n)))).finStronglyMeasurable_of_stronglyMeasurable
+        (hfm.indicator (hA n)) one_ne_zero ENNReal.one_ne_top
+  choose t ht htf hσ using fun n ↦ (hfin n).exists_set_sigmaFinite
+  refine hfm.finStronglyMeasurable_of_set_sigmaFinite (t := ⋃ n, t n ∩ A n)
+    (.iUnion fun n ↦ (ht n).inter (hA n)) (fun x hx ↦ ?_) ?_
+  · -- A point outside every `t n ∩ A n` lies in some `A n` but not in `t n`.
+    obtain ⟨n, hn⟩ := mem_iUnion.1 (hAU.symm ▸ mem_univ x : x ∈ ⋃ n, A n)
+    have hxt : x ∉ t n := fun h ↦ (mem_compl_iff _ _).1 hx (mem_iUnion.2 ⟨n, h, hn⟩)
+    simpa [indicator_of_mem hn] using htf n x hxt
+  · -- `letI := m` makes instance synthesis use the σ-algebra of the trimmed measure.
+    let := m
+    have := hσ
+    infer_instance
+
 /-- An almost everywhere finitely strongly measurable function, such as a function in `Lᵖ` for
 `1 ≤ p < ∞`, is σ-integrable with respect to the full σ-algebra. The measure is arbitrary. -/
 theorem _root_.MeasureTheory.AEFinStronglyMeasurable.sigmaIntegrable
@@ -271,6 +347,50 @@ theorem _root_.MeasureTheory.MemLp.sigmaIntegrable (hm : m ≤ m0) [SigmaFinite 
     rw [isFiniteMeasure_restrict, ← trim_measurableSet_eq hm (measurableSet_spanningSets _ n)]
     exact (measure_spanningSets_lt_top _ n).ne
   exact (hf.restrict _).integrable hp
+
+/-- If `f` is σ-integrable with respect to `m` and `a` is strongly `m`-measurable, then the space
+is covered by countably many `m`-measurable sets `A n` on each of which `f` is integrable and
+`‖a‖ ≤ n`. -/
+theorem SigmaIntegrable.exists_integrableOn_and_norm_le (hf : SigmaIntegrable m f μ)
+    {a : α → F} (ha : StronglyMeasurable[m] a) :
+    ∃ A : ℕ → Set α, (∀ n, MeasurableSet[m] (A n)) ∧ ⋃ n, A n = univ ∧
+      ∀ n, IntegrableOn f (A n) μ ∧ ∀ x ∈ A n, ‖a x‖ ≤ n := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  -- Intersect the cover with the sublevel sets of `‖a‖`, enumerated through `Nat.unpair`.
+  refine ⟨fun n ↦ A n.unpair.1 ∩ {x | ‖a x‖ ≤ n.unpair.2},
+    fun n ↦ (hA _).inter (ha.norm.measurable measurableSet_Iic), eq_univ_of_forall fun x ↦ ?_,
+    fun n ↦ ⟨(hfA _).mono_set inter_subset_left,
+      fun x hx ↦ hx.2.trans (by exact_mod_cast Nat.unpair_right_le n)⟩⟩
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hAU ▸ mem_univ x)
+  exact mem_iUnion.2 ⟨Nat.pair i ⌈‖a x‖⌉₊, by simp [hi, Nat.le_ceil]⟩
+
+section Bilinear
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℝ E]
+  [NormedSpace ℝ F] {a : α → F}
+
+/-- If `f` is σ-integrable with respect to `m` and `a` is almost everywhere strongly
+`m`-measurable, then `x ↦ B (a x) (f x)` is σ-integrable with respect to `m` for every continuous
+bilinear map `B`. -/
+theorem SigmaIntegrable.bilin_of_aestronglyMeasurable_left (hm : m ≤ m0)
+    (B : F →L[ℝ] E →L[ℝ] G) (hf : SigmaIntegrable m f μ) (ha : AEStronglyMeasurable[m] a μ) :
+    SigmaIntegrable m (fun x ↦ B (a x) (f x)) μ := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf.exists_integrableOn_and_norm_le ha.stronglyMeasurable_mk
+  refine ⟨A, hA, hAU, fun n ↦ B.integrable_of_bilin_of_bdd_left n (ha.mono hm).restrict ?_
+    (hfA n).1⟩
+  filter_upwards [ae_restrict_mem (hm _ (hA n)), ae_restrict_of_ae ha.ae_eq_mk] with x hx hax
+  exact hax ▸ (hfA n).2 x hx
+
+/-- If `f` is σ-integrable with respect to `m` and `a` is almost everywhere strongly
+`m`-measurable, then `x ↦ B (f x) (a x)` is σ-integrable with respect to `m` for every continuous
+bilinear map `B`. -/
+theorem SigmaIntegrable.bilin_of_aestronglyMeasurable_right (hm : m ≤ m0)
+    (B : E →L[ℝ] F →L[ℝ] G) (hf : SigmaIntegrable m f μ) (ha : AEStronglyMeasurable[m] a μ) :
+    SigmaIntegrable m (fun x ↦ B (f x) (a x)) μ := by
+  simpa only [ContinuousLinearMap.flip_apply] using
+    hf.bilin_of_aestronglyMeasurable_left hm B.flip ha
+
+end Bilinear
 
 end SigmaIntegrable
 
@@ -301,6 +421,13 @@ theorem _root_.MeasureTheory.AEFinStronglyMeasurable.isRelativeCondExp_self
     (hf : AEFinStronglyMeasurable f (μ.trim hm)) :
     IsRelativeCondExp hm μ f f :=
   ⟨⟨hf.mk f, hf.finStronglyMeasurable_mk, ae_eq_of_ae_eq_trim hf.ae_eq_mk⟩, fun _ _ _ _ ↦ rfl⟩
+
+/-- A σ-integrable function that is almost everywhere equal to a strongly `m`-measurable function
+is its own relative conditional expectation. The trimmed measure need not be σ-finite. -/
+theorem SigmaIntegrable.isRelativeCondExp_self (hf : SigmaIntegrable m f μ)
+    (hfm : AEStronglyMeasurable[m] f μ) : IsRelativeCondExp hm μ f f := by
+  obtain ⟨f₀, hf₀, hff₀⟩ := hfm
+  exact ⟨⟨f₀, (hf.congr hff₀).finStronglyMeasurable_trim hm hf₀, hff₀⟩, fun _ _ _ _ ↦ rfl⟩
 
 /-- For an integrable function and a σ-algebra on which the trimmed measure is σ-finite, Mathlib's
 conditional expectation is a relative conditional expectation. -/
@@ -426,11 +553,7 @@ private theorem toL1_indicator_eq_condExpL1Proj (h : IsRelativeCondExp hm μ f g
     (hs : MeasurableSet[m] s) (hfs : IntegrableOn f s μ) (hgs : IntegrableOn g s μ) :
     (hgs.integrable_indicator (hm s hs)).toL1 _ =
       condExpL1Proj E hm μ ((hfs.integrable_indicator (hm s hs)).toL1 _) := by
-  -- The restriction of an a.e. `m`-measurable function to an `m`-measurable set.
-  have hgm : AEStronglyMeasurable[m] (s.indicator g) μ :=
-    ⟨s.indicator (h.aestronglyMeasurable.mk g),
-      h.aestronglyMeasurable.stronglyMeasurable_mk.indicator hs,
-      h.aestronglyMeasurable.ae_eq_mk.mono fun x hx ↦ by simp only [Set.indicator, hx]⟩
+  have hgm : AEStronglyMeasurable[m] (s.indicator g) μ := h.aestronglyMeasurable.indicator' hs
   refine (condExpL1Proj_eq_iff.2 ⟨hgm.congr (Integrable.coeFn_toL1 _).symm,
     fun t ht _ ↦ ?_⟩).symm
   rw [integral_congr_ae (ae_restrict_of_ae (Integrable.coeFn_toL1 _)),
@@ -844,8 +967,303 @@ theorem ae_comp_le_of_convexOn [SigmaFinite (μ.trim hm)] {f g : α → E} {k : 
     with x h₁ h₂ h₃
   simpa only [Function.comp_apply, h₁, h₂] using h₃
 
+/-- **Conditional Fatou lemma.** Let `μ.trim hm` be σ-finite and let `f n` be almost everywhere
+nonnegative real functions, σ-integrable with respect to `m`, with relative conditional
+expectations `g n`. If `F` is σ-integrable with respect to `m` with relative conditional expectation
+`G`, and `F ≤ liminf f n` almost everywhere in `ℝ≥0∞`, then `G ≤ liminf g n` almost everywhere in
+`ℝ≥0∞`. -/
+theorem ae_ofReal_le_liminf [SigmaFinite (μ.trim hm)] {f g : ℕ → α → ℝ} {F G : α → ℝ}
+    (hG : IsRelativeCondExp hm μ F G) (hg : ∀ n, IsRelativeCondExp hm μ (f n) (g n))
+    (hf : ∀ n, SigmaIntegrable m (f n) μ) (hF : SigmaIntegrable m F μ) (hf0 : ∀ n, 0 ≤ᵐ[μ] f n)
+    (hFf : ∀ᵐ x ∂μ, ENNReal.ofReal (F x) ≤ liminf (fun n ↦ ENNReal.ofReal (f n x)) atTop) :
+    ∀ᵐ x ∂μ, ENNReal.ofReal (G x) ≤ liminf (fun n ↦ ENNReal.ofReal (g n x)) atTop := by
+  -- The tail infima `h n` of `f`, capped by the positive part `F'` of `F`, increase to `F'`.
+  set F' : α → ℝ := fun x ↦ max (F x) 0
+  set h : ℕ → α → ℝ := fun n x ↦ min (F' x) (⨅ k, f (n + k) x)
+  have hf0' : ∀ᵐ x ∂μ, ∀ n, 0 ≤ f n x := ae_all_iff.2 hf0
+  have hbdd {x : α} (hx : ∀ n, 0 ≤ f n x) : BddBelow (range fun n ↦ f n x) :=
+    ⟨0, forall_mem_range.2 hx⟩
+  have hF'σ : SigmaIntegrable m F' μ := hF.norm.mono'
+    (hF.aestronglyMeasurable.aemeasurable.max aemeasurable_const).aestronglyMeasurable
+    (ae_of_all _ fun x ↦ (Real.norm_of_nonneg (le_max_right _ _)).trans_le
+      (max_le (Real.le_norm_self _) (norm_nonneg _)))
+  have hh0 : ∀ᵐ x ∂μ, ∀ n, 0 ≤ h n x := hf0'.mono fun x hx n ↦
+    le_min (le_max_right _ _) (Real.iInf_nonneg fun k ↦ hx (n + k))
+  have hhσ (n : ℕ) : SigmaIntegrable m (h n) μ := hF'σ.mono'
+    (hF'σ.aestronglyMeasurable.aemeasurable.min (AEMeasurable.iInf fun k ↦
+      (hf (n + k)).aestronglyMeasurable.aemeasurable)).aestronglyMeasurable
+    (hh0.mono fun x hx ↦ (Real.norm_of_nonneg (hx n)).trans_le (min_le_left _ _))
+  have hhf : ∀ᵐ x ∂μ, ∀ n k, h n x ≤ f (n + k) x := hf0'.mono fun x hx n k ↦
+    (min_le_right _ _).trans (ciInf_le ((hbdd hx).mono (range_comp_subset_range _ _)) k)
+  have hmono : ∀ᵐ x ∂μ, Monotone fun n ↦ h n x := hf0'.mono fun x hx _ _ hmn ↦
+    min_le_min le_rfl ((hbdd hx).monotone_ciInf_add hmn)
+  have hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ h n x) atTop (𝓝 (F' x)) := by
+    filter_upwards [hFf, hh0] with x hxF hx0
+    -- In `ℝ≥0∞`, the tail infima increase to `liminf f n ≥ F'`.
+    have hmono' := (OrderBot.bddBelow (range fun n ↦ ENNReal.ofReal (f n x))).monotone_ciInf_add
+    have hF'le : ENNReal.ofReal (F' x) ≤ ⨆ n, ⨅ k, ENNReal.ofReal (f (n + k) x) := by
+      rw [liminf_eq_iSup_iInf_of_nat' (u := fun n ↦ ENNReal.ofReal (f n x))] at hxF
+      simpa [F', ENNReal.ofReal_max, add_comm] using hxF
+    have hten : Tendsto (fun n ↦ ENNReal.ofReal (h n x)) atTop (𝓝 (ENNReal.ofReal (F' x))) := by
+      have := (tendsto_const_nhds (x := ENNReal.ofReal (F' x))).min (tendsto_atTop_iSup hmono')
+      rw [min_eq_left hF'le] at this
+      exact this.congr fun n ↦ by rw [ENNReal.ofReal_min, ENNReal.ofReal_iInf]
+    have := (ENNReal.tendsto_toReal ENNReal.ofReal_ne_top).comp hten
+    rw [ENNReal.toReal_ofReal (le_max_right _ _)] at this
+    exact this.congr fun n ↦ ENNReal.toReal_ofReal (hx0 n)
+  -- By conditional monotone convergence, the expectations `H n` of `h n` increase to an
+  -- expectation `G'` of `F'`, and `H n ≤ g (k + n)` by order preservation.
+  obtain ⟨G', hG'⟩ := hF'σ.exists_isRelativeCondExp hm
+  choose H hH using fun n ↦ (hhσ n).exists_isRelativeCondExp hm
+  have hHG' := ae_monotone_and_tendsto_of_monotone hG' hH (fun n ↦ (hhσ n).aestronglyMeasurable)
+    (hhσ 0) hF'σ hmono hlim
+  have hHg : ∀ᵐ x ∂μ, ∀ n k, H n x ≤ g (n + k) x := ae_all_iff.2 fun n ↦ ae_all_iff.2 fun k ↦
+    (hH n).ae_le (hg (n + k)) (hhσ n) (hf (n + k)) (hhf.mono fun x hx ↦ hx n k)
+  have hGG' : G ≤ᵐ[μ] G' := hG.ae_le hG' hF hF'σ (ae_of_all _ fun x ↦ le_max_left _ _)
+  filter_upwards [hHG', hHg, hGG'] with x hx hxg hxG
+  rw [liminf_eq_iSup_iInf_of_nat' (u := fun n ↦ ENNReal.ofReal (g n x))]
+  exact (ENNReal.ofReal_le_ofReal hxG).trans <| le_of_tendsto'
+    ((ENNReal.continuous_ofReal.tendsto _).comp hx.2) fun n ↦
+      le_iSup_of_le n <| le_iInf fun k ↦
+        ENNReal.ofReal_le_ofReal ((hxg n k).trans_eq (by rw [add_comm]))
+
+/-- **Conditional dominated convergence.** Let `μ.trim hm` be σ-finite and let `f n` be almost
+everywhere strongly measurable functions converging almost everywhere to `F`, with
+`‖f n‖ ≤ bound` almost everywhere for a real function `bound` that is σ-integrable with respect to
+`m`. If `g n` is a relative conditional expectation of `f n` and `G` one of `F`, then `g n`
+converges almost everywhere to `G`. -/
+theorem ae_tendsto_of_dominated_convergence [SigmaFinite (μ.trim hm)] {f g : ℕ → α → E}
+    {F G : α → E} {bound : α → ℝ} (hG : IsRelativeCondExp hm μ F G)
+    (hg : ∀ n, IsRelativeCondExp hm μ (f n) (g n)) (hfm : ∀ n, AEStronglyMeasurable (f n) μ)
+    (hbound : SigmaIntegrable m bound μ) (hfb : ∀ n, ∀ᵐ x ∂μ, ‖f n x‖ ≤ bound x)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (F x))) :
+    ∀ᵐ x ∂μ, Tendsto (fun n ↦ g n x) atTop (𝓝 (G x)) := by
+  -- the good set, where the domination and the convergence hold
+  set P : α → Prop := fun x ↦ (∀ n, ‖f n x‖ ≤ bound x) ∧ Tendsto (fun n ↦ f n x) atTop (𝓝 (F x))
+  have hP : ∀ᵐ x ∂μ, P x := (ae_all_iff.2 hfb).and hlim
+  have hFb {x : α} (hx : P x) : ‖F x‖ ≤ bound x := le_of_tendsto' hx.2.norm hx.1
+  have hFm : AEStronglyMeasurable F μ := aestronglyMeasurable_of_tendsto_ae _ hfm hlim
+  have hfF {x : α} (hx : P x) (n : ℕ) : ‖f n x - F x‖ ≤ 2 * bound x := by
+    linarith [norm_sub_le (f n x) (F x), hx.1 n, hFb hx]
+  have h2b : SigmaIntegrable m (fun x ↦ 2 * bound x) μ := hbound.smul (2 : ℝ)
+  -- The tail suprema `D N` of `‖f n - F‖` decrease to `0` and are dominated by `2 * bound`.
+  set D : ℕ → α → ℝ := fun N x ↦ ⨆ j, ‖f (N + j) x - F x‖
+  have hD0 (N : ℕ) (x : α) : 0 ≤ D N x := Real.iSup_nonneg fun _ ↦ norm_nonneg _
+  have hbdd {x : α} (hx : P x) : BddAbove (range fun n ↦ ‖f n x - F x‖) :=
+    ⟨2 * bound x, forall_mem_range.2 (hfF hx)⟩
+  have hDσ (N : ℕ) : SigmaIntegrable m (-D N) μ := h2b.mono'
+    (AEMeasurable.iSup fun j ↦ ((hfm (N + j)).sub hFm).norm.aemeasurable).aestronglyMeasurable.neg
+    (hP.mono fun x hx ↦ by
+      rw [Pi.neg_apply, norm_neg, Real.norm_of_nonneg (hD0 N x)]
+      exact ciSup_le fun j ↦ hfF hx (N + j))
+  have hmono : ∀ᵐ x ∂μ, Monotone fun N ↦ (-D N) x := hP.mono fun x hx _ _ hmn ↦
+    neg_le_neg ((hbdd hx).antitone_ciSup_add hmn)
+  have hDlim : ∀ᵐ x ∂μ, Tendsto (fun N ↦ (-D N) x) atTop (𝓝 ((0 : α → ℝ) x)) :=
+    hP.mono fun x hx ↦ by simpa using hx.2.tendsto_iSup_norm_add_sub.neg
+  -- By conditional monotone convergence, the expectations `-K N` of `D N` decrease to `0`.
+  choose K hK using fun N ↦ (hDσ N).exists_isRelativeCondExp hm
+  have hKlim := ae_monotone_and_tendsto_of_monotone isRelativeCondExp_zero hK
+    (fun N ↦ (hDσ N).aestronglyMeasurable) (hDσ 0) (integrable_zero α ℝ μ).sigmaIntegrable
+    hmono hDlim
+  -- The norm inequality and order preservation give `‖g N - G‖ ≤ -K N`.
+  have hgG (N : ℕ) : ∀ᵐ x ∂μ, ‖g N x - G x‖ ≤ -K N x := by
+    have hσ : SigmaIntegrable m (f N - F) μ :=
+      h2b.mono' ((hfm N).sub hFm) (hP.mono fun x hx ↦ hfF hx N)
+    obtain ⟨L, hL⟩ := hσ.norm.exists_isRelativeCondExp hm
+    have hfσ (n : ℕ) : SigmaIntegrable m (f n) μ := hbound.mono' (hfm n) (hfb n)
+    have hFσ : SigmaIntegrable m F μ := hbound.mono' hFm (hP.mono fun x hx ↦ hFb hx)
+    have hfD : (fun x ↦ ‖(f N - F) x‖) ≤ᵐ[μ] -(-D N) := hP.mono fun x hx ↦ by
+      simpa [D] using le_ciSup (f := fun j ↦ ‖f (N + j) x - F x‖)
+        ((hbdd hx).mono (range_comp_subset_range (N + ·) fun n ↦ ‖f n x - F x‖)) 0
+    filter_upwards [((hg N).sub hG (hfσ N) hFσ).ae_norm_le hL hσ,
+      hL.ae_le (hK N).neg hσ.norm (hDσ N).neg hfD] with x h₁ h₂
+    exact h₁.trans h₂
+  filter_upwards [hKlim, ae_all_iff.2 hgG] with x hx hxg
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  exact squeeze_zero (fun N ↦ norm_nonneg _) hxg (by simpa using hx.2.neg)
+
 end IsRelativeCondExp
 
 end Order
+
+section Bilinear
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {m m0 : MeasurableSpace α}
+  {μ : Measure α} [NormedSpace ℝ E] [NormedSpace ℝ F] {f : α → E} {a : α → F}
+
+namespace IsRelativeCondExp
+
+variable [CompleteSpace E] {hm : m ≤ m0} {g : α → E}
+
+/-- On an `m`-measurable set `s` on which `f` and a relative conditional expectation `g` of `f` are
+integrable, a simple `m`-measurable left factor of a bilinear map passes through the set
+integral. -/
+private theorem setIntegral_bilin_simpleFunc_eq (h : IsRelativeCondExp hm μ f g)
+    (B : F →L[ℝ] E →L[ℝ] G) {s : Set α} (hs : MeasurableSet[m] s) (hfs : IntegrableOn f s μ)
+    (hgs : IntegrableOn g s μ) (φ : @SimpleFunc α m F) :
+    ∫ x in s, B (φ x) (g x) ∂μ = ∫ x in s, B (φ x) (f x) ∂μ := by
+  -- Integrals with values in an incomplete space vanish.
+  by_cases hG : CompleteSpace G
+  swap
+  · simp only [integral_of_not_completeSpace hG]
+  have hint (ψ : @SimpleFunc α m F) {u : α → E} (hu : IntegrableOn u s μ) :
+      IntegrableOn (fun x ↦ B (ψ x) (u x)) s μ := by
+    obtain ⟨C, hC⟩ := @SimpleFunc.exists_forall_norm_le _ _ m _ ψ
+    exact B.integrable_of_bilin_of_bdd_left C (ψ.stronglyMeasurable.mono hm).aestronglyMeasurable
+      (ae_of_all _ hC) hu
+  induction φ using @SimpleFunc.induction _ _ m with
+  | @const c t ht =>
+    -- For the factor `t.indicator c` the claim is the defining identity on `s ∩ t`.
+    have hind (u : α → E) : (fun x ↦ B (t.indicator (Function.const α c) x) (u x)) =
+        t.indicator fun x ↦ B c (u x) := by
+      ext x
+      by_cases hx : x ∈ t <;> simp [hx]
+    have hfst := hfs.mono_set (inter_subset_left (t := t))
+    have hgst := hgs.mono_set (inter_subset_left (t := t))
+    simp only [SimpleFunc.const_zero, SimpleFunc.coe_piecewise, SimpleFunc.coe_const,
+      FunLike.coe_zero, piecewise_eq_indicator]
+    rw [hind, hind, setIntegral_indicator (hm _ ht), setIntegral_indicator (hm _ ht),
+      (B c).integral_comp_comm hgst, (B c).integral_comp_comm hfst,
+      h.setIntegral_eq (hs.inter ht) hfst hgst]
+  | @add φ ψ _ hφ hψ =>
+    simp only [map_add, add_apply]
+    rw [integral_add (hint φ hgs) (hint ψ hgs), integral_add (hint φ hfs) (hint ψ hfs), hφ, hψ]
+
+/-- On an `m`-measurable set `s` on which `f` and a relative conditional expectation `g` of `f` are
+integrable, a strongly `m`-measurable left factor of a bilinear map that is bounded on `s` passes
+through the set integral. -/
+private theorem setIntegral_bilin_eq_of_norm_le (h : IsRelativeCondExp hm μ f g)
+    (B : F →L[ℝ] E →L[ℝ] G) {s : Set α} (hs : MeasurableSet[m] s) (hfs : IntegrableOn f s μ)
+    (hgs : IntegrableOn g s μ) (ha : StronglyMeasurable[m] a) {C : ℝ} (hC : 0 ≤ C)
+    (haC : ∀ x ∈ s, ‖a x‖ ≤ C) :
+    ∫ x in s, B (a x) (g x) ∂μ = ∫ x in s, B (a x) (f x) ∂μ := by
+  -- Approximate `a` by simple `m`-measurable functions bounded by `C`, and pass to the limit on
+  -- both sides by dominated convergence.
+  have hlim {u : α → E} (hu : IntegrableOn u s μ) :
+      Tendsto (fun n ↦ ∫ x in s, B (ha.approxBounded C n x) (u x) ∂μ) atTop
+        (𝓝 (∫ x in s, B (a x) (u x) ∂μ)) := by
+    refine tendsto_integral_of_dominated_convergence (fun x ↦ ‖B‖ * C * ‖u x‖) (fun n ↦ ?_)
+      (hu.norm.const_mul _) (fun n ↦ ae_of_all _ fun x ↦ ?_) ?_
+    · exact (B.integrable_of_bilin_of_bdd_left C
+        ((ha.approxBounded C n).stronglyMeasurable.mono hm).aestronglyMeasurable
+        (ae_of_all _ (ha.norm_approxBounded_le hC n)) hu).aestronglyMeasurable
+    · calc ‖B (ha.approxBounded C n x) (u x)‖
+          ≤ ‖B‖ * ‖ha.approxBounded C n x‖ * ‖u x‖ := B.le_opNorm₂ _ _
+        _ ≤ ‖B‖ * C * ‖u x‖ := by gcongr; exact ha.norm_approxBounded_le hC n x
+    · filter_upwards [ae_restrict_mem (hm _ hs)] with x hx
+      exact ((by fun_prop : Continuous fun y ↦ B y (u x)).tendsto _).comp
+        (ha.tendsto_approxBounded_of_norm_le (haC x hx))
+  exact tendsto_nhds_unique
+    ((hlim hgs).congr fun n ↦ h.setIntegral_bilin_simpleFunc_eq B hs hfs hgs _) (hlim hfs)
+
+/-- **Pull-out property.** Let `f` be σ-integrable with respect to `m` and let `g` be a relative
+conditional expectation of `f`. For a continuous bilinear map `B` and an almost everywhere strongly
+`m`-measurable `a`, the function `x ↦ B (a x) (g x)` is a relative conditional expectation of
+`x ↦ B (a x) (f x)`. Neither `a` nor `f` needs to be integrable or bounded, and `μ.trim hm` need
+not be σ-finite. -/
+theorem bilin_of_aestronglyMeasurable_left (h : IsRelativeCondExp hm μ f g)
+    (B : F →L[ℝ] E →L[ℝ] G) (ha : AEStronglyMeasurable[m] a μ) (hf : SigmaIntegrable m f μ) :
+    IsRelativeCondExp hm μ (fun x ↦ B (a x) (f x)) (fun x ↦ B (a x) (g x)) := by
+  -- It suffices to treat the strongly `m`-measurable representative `a₀` of `a`.
+  set a₀ := ha.mk a
+  have ha₀ : StronglyMeasurable[m] a₀ := ha.stronglyMeasurable_mk
+  have hB (u : α → E) : (fun x ↦ B (a₀ x) (u x)) =ᵐ[μ] fun x ↦ B (a x) (u x) := by
+    filter_upwards [ha.ae_eq_mk] with x hx
+    rw [hx]
+  refine (IsRelativeCondExp.congr_left ?_ (hB f)).congr_right (hB g)
+  obtain ⟨g₀, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  -- Test on a cover by `m`-measurable sets on which `f` is integrable and `a₀` is bounded.
+  obtain ⟨A, hA, hAU, hfA⟩ := hf.exists_integrableOn_and_norm_le ha₀
+  have hgA (n : ℕ) := h.integrableOn (hA n) (hfA n).1
+  have hint (n : ℕ) {u : α → E} (hu : IntegrableOn u (A n) μ) :
+      IntegrableOn (fun x ↦ B (a₀ x) (u x)) (A n) μ :=
+    B.integrable_of_bilin_of_bdd_left n (ha₀.mono hm).aestronglyMeasurable
+      (ae_restrict_of_forall_mem (hm _ (hA n)) (hfA n).2) hu
+  have hBg₀ : FinStronglyMeasurable (fun x ↦ B (a₀ x) (g₀ x)) (μ.trim hm) := by
+    -- The trimmed measure lives on `m`, so instance search must use `m` rather than `m0`.
+    let := m
+    exact hg₀.clm_apply_of_forall fun y ↦
+      Continuous.comp_stronglyMeasurable (g := fun z ↦ B z y) (by fun_prop) ha₀
+  refine (isRelativeCondExp_iff_forall_subset_setIntegral_eq
+    ⟨_, hBg₀, hgg₀.mono fun x hx ↦ by simp only [hx]⟩ hA hAU (fun n ↦ hint n (hfA n).1)
+    fun n ↦ hint n (hgA n)).2 fun n s hs hsA ↦ ?_
+  exact h.setIntegral_bilin_eq_of_norm_le B hs ((hfA n).1.mono_set hsA) ((hgA n).mono_set hsA)
+    ha₀ n.cast_nonneg fun x hx ↦ (hfA n).2 x (hsA hx)
+
+/-- **Pull-out property.** Let `f` be σ-integrable with respect to `m` and let `g` be a relative
+conditional expectation of `f`. For a continuous bilinear map `B` and an almost everywhere strongly
+`m`-measurable `a`, the function `x ↦ B (g x) (a x)` is a relative conditional expectation of
+`x ↦ B (f x) (a x)`. -/
+theorem bilin_of_aestronglyMeasurable_right (h : IsRelativeCondExp hm μ f g)
+    (B : E →L[ℝ] F →L[ℝ] G) (ha : AEStronglyMeasurable[m] a μ) (hf : SigmaIntegrable m f μ) :
+    IsRelativeCondExp hm μ (fun x ↦ B (f x) (a x)) (fun x ↦ B (g x) (a x)) := by
+  simpa only [ContinuousLinearMap.flip_apply] using
+    h.bilin_of_aestronglyMeasurable_left B.flip ha hf
+
+/-- **Conditioning either factor of a pairing.** Let `u` and `v` be relative conditional
+expectations of `f` and `k`, both σ-integrable with respect to `m`, and let `B` be a continuous
+bilinear map. On an `m`-measurable set `s` on which both mixed pairings `B f v` and `B u k` are
+integrable, the twice-conditioned pairing `B u v` is integrable, and the integrals of both mixed
+pairings are equal to its integral. -/
+theorem setIntegral_bilin_eq [CompleteSpace F] (B : E →L[ℝ] F →L[ℝ] G)
+    {u : α → E} {k v : α → F} (hu : IsRelativeCondExp hm μ f u) (hv : IsRelativeCondExp hm μ k v)
+    (hf : SigmaIntegrable m f μ) (hk : SigmaIntegrable m k μ) {s : Set α}
+    (hs : MeasurableSet[m] s) (hfv : IntegrableOn (fun x ↦ B (f x) (v x)) s μ)
+    (huk : IntegrableOn (fun x ↦ B (u x) (k x)) s μ) :
+    IntegrableOn (fun x ↦ B (u x) (v x)) s μ ∧
+      ∫ x in s, B (f x) (v x) ∂μ = ∫ x in s, B (u x) (v x) ∂μ ∧
+      ∫ x in s, B (u x) (k x) ∂μ = ∫ x in s, B (u x) (v x) ∂μ := by
+  have hfuv := hu.bilin_of_aestronglyMeasurable_right B hv.aestronglyMeasurable hf
+  by_cases hG : CompleteSpace G
+  · exact ⟨hfuv.integrableOn hs hfv, (hfuv.setIntegral_eq_of_integrableOn hs hfv).symm,
+      ((hv.bilin_of_aestronglyMeasurable_left B hu.aestronglyMeasurable hk
+        ).setIntegral_eq_of_integrableOn hs huk).symm⟩
+  -- Integrals with values in an incomplete space vanish. Integrability is tested after the
+  -- isometric embedding `ι` of `G` into its completion.
+  refine ⟨?_, by simp only [integral_of_not_completeSpace hG],
+    by simp only [integral_of_not_completeSpace hG]⟩
+  let ι : G →ₗᵢ[ℝ] UniformSpace.Completion G := UniformSpace.Completion.toComplₗᵢ
+  have hι {w : α → G} : Integrable (ι ∘ w) (μ.restrict s) ↔ IntegrableOn w s μ :=
+    ι.lipschitzWith.integrable_comp_iff_of_antilipschitz ι.antilipschitzWith ι.map_zero
+  exact hι.1 ((hu.bilin_of_aestronglyMeasurable_right
+    ((ContinuousLinearMap.compL ℝ F G _ ι.toContinuousLinearMap).comp B) hv.aestronglyMeasurable
+    hf).integrableOn hs (hι.2 hfv))
+
+end IsRelativeCondExp
+
+end Bilinear
+
+section Tower
+
+variable {m m₁ m0 : MeasurableSpace α} {μ : Measure α} [NormedSpace ℝ E] [CompleteSpace E]
+  {hm : m ≤ m0} {f g : α → E}
+
+namespace IsRelativeCondExp
+
+/-- A relative conditional expectation of `f` with respect to `m` is σ-integrable with respect to
+every `m₁ ≤ m` with respect to which `f` is σ-integrable. -/
+theorem sigmaIntegrable_of_le (h : IsRelativeCondExp hm μ f g) (hm₁ : m₁ ≤ m)
+    (hf : SigmaIntegrable m₁ f μ) : SigmaIntegrable m₁ g μ := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  exact ⟨A, hA, hAU, fun n ↦ h.integrableOn (hm₁ _ (hA n)) (hfA n)⟩
+
+/-- **Tower property.** Let `m₁ ≤ m` and let `f` be σ-integrable with respect to `m₁`. If `g` is a
+relative conditional expectation of `f` with respect to `m` and `k` is one with respect to `m₁`,
+then `k` is a relative conditional expectation of `g` with respect to `m₁`. Neither trimmed
+measure needs to be σ-finite. -/
+theorem isRelativeCondExp_of_le {hm₁₀ : m₁ ≤ m0} {k : α → E}
+    (h : IsRelativeCondExp hm μ f g) (hk : IsRelativeCondExp hm₁₀ μ f k) (hm₁ : m₁ ≤ m)
+    (hf : SigmaIntegrable m₁ f μ) : IsRelativeCondExp hm₁₀ μ g k := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  refine (isRelativeCondExp_iff_forall_subset_setIntegral_eq
+    hk.exists_finStronglyMeasurable_trim_ae_eq hA hAU
+    (fun n ↦ h.integrableOn (hm₁ _ (hA n)) (hfA n)) fun n ↦ hk.integrableOn (hA n) (hfA n)).2
+    fun n s hs hsA ↦ ?_
+  rw [hk.setIntegral_eq_of_integrableOn hs ((hfA n).mono_set hsA),
+    h.setIntegral_eq_of_integrableOn (hm₁ _ hs) ((hfA n).mono_set hsA)]
+
+end IsRelativeCondExp
+
+end Tower
 
 end TauCeti

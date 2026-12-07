@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.Morse.IntervalBase
+public import TauCeti.Analysis.Calculus.Morse.IntervalBase.Basic
 public import TauCeti.Analysis.Calculus.Morse.Pi
 public import TauCeti.Data.SignType.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -19,7 +19,7 @@ whose linearization is `1` at `0` and `-2` at `±1`, so trajectories leave `0` a
 approach `±1` at rate `2`. Its flow `TauCeti.intervalBaseFlow 1`, trajectory
 `TauCeti.intervalBaseOrbit 1` from `0` to `1` and time coordinate
 `TauCeti.intervalBaseTimeCoordinate` on `(0, 1)` are developed in
-`TauCeti.Analysis.Calculus.Morse.IntervalBase`, for the base of a continuation, together with
+`TauCeti.Analysis.Calculus.Morse.IntervalBase.Basic`, for the base of a continuation, together with
 the facts about the whole interval `[-1, 1]` used here. For
 every `C`, the flow keeps `(-1, 1)` invariant and its lines are the only negative gradient
 trajectories staying in `[-1, 1]` (`TauCeti.eq_intervalBaseFlow_of_isIntegralCurve`), since the

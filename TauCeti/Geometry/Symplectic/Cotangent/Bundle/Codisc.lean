@@ -412,6 +412,36 @@ instance [CompactSpace M] : CompactSpace (codiscBundle I M) :=
 instance [CompactSpace M] : CompactSpace (cosphereBundle I M) :=
   isCompact_iff_compactSpace.1 isCompact_cosphereBundle
 
+/-- **Room for a codisc bundle around a one-form without zeros.** On a compact manifold, a
+continuous one-form `σ` without zeros has a positive multiple `r • σ` and a radius `c > 0` with
+`‖r • σ‖ + c ≤ 1` and `c < ‖r • σ‖` everywhere. So the codisc bundle of radius `c` centred at
+`r • σ` (`TauCeti.CotangentBundle.centeredCodiscMap`) lies in `D*M` and misses the zero section
+(`TauCeti.CotangentBundle.snd_centeredCodiscMap_ne_zero`). -/
+theorem exists_pos_forall_norm_smul_add_le_one_and_lt [CompactSpace M]
+    {σ : ∀ x : M, TangentSpace I x →L[ℝ] ℝ}
+    (hσ : Continuous fun x ↦ (TotalSpace.mk' (E →L[ℝ] ℝ) x (σ x) : CotangentBundle I M))
+    (hσ0 : ∀ x, σ x ≠ 0) :
+    ∃ r c : ℝ, 0 < r ∧ 0 < c ∧ ∀ x, ‖r • σ x‖ + c ≤ 1 ∧ c < ‖r • σ x‖ := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · exact ⟨1, 1, one_pos, one_pos, isEmptyElim⟩
+  -- Scale by `1 / (2 max ‖σ‖)` and take the radius `min ‖σ‖ / (4 max ‖σ‖)`.
+  have hf : Continuous fun x ↦ ‖σ x‖ := continuous_norm_snd.comp hσ
+  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty hf.continuousOn
+  obtain ⟨x₁, -, hx₁⟩ := isCompact_univ.exists_isMaxOn univ_nonempty hf.continuousOn
+  have hm : 0 < ‖σ x₀‖ := (norm_nonneg _).lt_of_ne fun h ↦
+    hσ0 x₀ ((ContinuousLinearMap.opNorm_zero_iff _).1 h.symm)
+  have hmA : ‖σ x₀‖ ≤ ‖σ x₁‖ := hx₁ (mem_univ x₀)
+  have hA : 0 < ‖σ x₁‖ := hm.trans_le hmA
+  refine ⟨1 / (2 * ‖σ x₁‖), ‖σ x₀‖ / (4 * ‖σ x₁‖), by positivity, by positivity, fun x ↦ ?_⟩
+  have hlo : ‖σ x₀‖ ≤ ‖σ x‖ := hx₀ (mem_univ x)
+  have hhi : ‖σ x‖ ≤ ‖σ x₁‖ := hx₁ (mem_univ x)
+  rw [norm_smul_snd _ (TotalSpace.mk' (E →L[ℝ] ℝ) x (σ x)), Real.norm_of_nonneg (by positivity)]
+  constructor
+  · field_simp
+    nlinarith
+  · field_simp
+    nlinarith
+
 end Topology
 
 /-! ### The interior of a centred codisc bundle -/

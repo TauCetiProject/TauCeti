@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Countable.Small
 public import Mathlib.Data.Finset.Order
 public import Mathlib.Order.PFilter
+public import Mathlib.Order.UpperLower.Closure
 public import TauCeti.Data.Set.Countable
 public import TauCeti.Order.Cofinal
 
@@ -42,14 +44,23 @@ finitely many conditions has a strengthening genuinely below all of them.
 
 * `Set.IsLinked`, `Set.IsCentered`: linked and centered sets of conditions.
 * `Order.PFilter.isCentered`: a filter of conditions is centered.
+* `Set.IsLinked.image`, `Set.IsCentered.upperClosure`, `Set.IsCentered.preimage` and their
+  analogues: linked and centered sets under monotone maps, upward closures and preimages along
+  compatibility-reflecting maps; `OrderIso.isCentered_image` and its analogues.
 * `TauCeti.Forcing.IsSigmaCentered`, `TauCeti.Forcing.IsSigmaLinked`, `TauCeti.Forcing.IsKnaster`,
   `TauCeti.Forcing.IsCCC`: the width properties of a preorder.
 * `TauCeti.Forcing.IsSigmaCentered.isSigmaLinked`, `TauCeti.Forcing.IsSigmaLinked.isKnaster`,
   `TauCeti.Forcing.IsKnaster.isCCC`: the implication diagram.
 * `TauCeti.Forcing.isSigmaCentered_of_countable`: a countable preorder is σ-centered.
+* `TauCeti.Forcing.isSigmaCentered_of_iUnion_eq_univ`,
+  `TauCeti.Forcing.isSigmaLinked_of_iUnion_eq_univ`: σ-centeredness and σ-linkedness from a cover
+  indexed by any countable type.
 * `TauCeti.Forcing.IsKnaster.exists_not_countable_subset`,
   `TauCeti.Forcing.IsCCC.countable_of_pairwise`: the Knaster property and the countable chain
   condition for indexed families of conditions.
+* `TauCeti.Forcing.IsCCC.forall_isAntichain_small`, `TauCeti.Forcing.forall_isAntichain_small`:
+  antichains are small in every universe under the countable chain condition, and in the universe
+  `w` when `P` is `w`-small.
 * `TauCeti.Forcing.isCCC_iff_of_isCoinitial_range` and its analogues: invariance under dense
   compatibility-reflecting monotone maps, and `OrderIso.isCCC_iff` and its analogues.
 
@@ -65,7 +76,7 @@ public section
 
 open Set
 
-universe u v
+universe u v w
 
 variable {P : Type u} {Q : Type v}
 
@@ -128,6 +139,72 @@ theorem Subsingleton.isCentered [Preorder P] {A : Set P} (h : A.Subsingleton) :
     A.IsCentered := by
   rintro s ⟨p, hp⟩ hsA
   exact ⟨p, fun q hq ↦ (h (hsA hq) (hsA hp)).ge⟩
+
+section Preorder
+
+variable [Preorder P] [Preorder Q] {A : Set P} {p : P}
+
+/-- A set of conditions with a common strengthening is centered. -/
+theorem isCentered_of_forall_le (h : ∀ q ∈ A, p ≤ q) : A.IsCentered :=
+  fun _ _ hsA ↦ ⟨p, fun _ hq ↦ h _ (hsA hq)⟩
+
+@[simp]
+theorem isCentered_singleton (p : P) : ({p} : Set P).IsCentered :=
+  subsingleton_singleton.isCentered
+
+@[simp]
+theorem isLinked_singleton (p : P) : ({p} : Set P).IsLinked :=
+  (isCentered_singleton p).isLinked
+
+/-- The image of a linked set under a monotone map is linked. -/
+theorem IsLinked.image {f : P → Q} (hf : Monotone f) (h : A.IsLinked) : (f '' A).IsLinked := by
+  rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
+  obtain ⟨r, hrp, hrq⟩ := h p hp q hq
+  exact ⟨f r, hf hrp, hf hrq⟩
+
+/-- The image of a centered set under a monotone map is centered. -/
+theorem IsCentered.image {f : P → Q} (hf : Monotone f) (h : A.IsCentered) :
+    (f '' A).IsCentered := by
+  classical
+  intro s hs hsA
+  obtain ⟨u, huA, rfl⟩ := Finset.subset_set_image_iff.1 hsA
+  obtain ⟨r, hr⟩ := h u (Finset.image_nonempty.1 hs) huA
+  exact ⟨f r, by simpa using fun q hq ↦ hf (hr q hq)⟩
+
+/-- The upward closure of a linked set is linked. -/
+theorem IsLinked.upperClosure (h : A.IsLinked) : (upperClosure A : Set P).IsLinked := by
+  intro p hp q hq
+  obtain ⟨p', hp', hpp'⟩ := mem_upperClosure.1 hp
+  obtain ⟨q', hq', hqq'⟩ := mem_upperClosure.1 hq
+  obtain ⟨r, hrp, hrq⟩ := h p' hp' q' hq'
+  exact ⟨r, hrp.trans hpp', hrq.trans hqq'⟩
+
+/-- The upward closure of a centered set is centered. -/
+theorem IsCentered.upperClosure (h : A.IsCentered) : (upperClosure A : Set P).IsCentered := by
+  classical
+  intro s hs hsA
+  have : Nonempty P := ⟨hs.choose⟩
+  -- Choose a member of `A` below each member of `s`.
+  choose! g hgA hgs using fun q (hq : q ∈ s) ↦ mem_upperClosure.1 (hsA hq)
+  obtain ⟨r, hr⟩ := h (s.image g) (hs.image g)
+    (by rw [Finset.coe_image]; exact image_subset_iff.2 fun q hq ↦ hgA q hq)
+  exact ⟨r, fun q hq ↦ (hr _ (Finset.mem_image_of_mem g hq)).trans (hgs q hq)⟩
+
+@[simp]
+theorem isLinked_upperClosure : (upperClosure A : Set P).IsLinked ↔ A.IsLinked :=
+  ⟨fun h ↦ h.mono subset_upperClosure, IsLinked.upperClosure⟩
+
+@[simp]
+theorem isCentered_upperClosure : (upperClosure A : Set P).IsCentered ↔ A.IsCentered :=
+  ⟨fun h ↦ h.mono subset_upperClosure, IsCentered.upperClosure⟩
+
+/-- The preimage of a linked set under a map reflecting compatibility is linked. -/
+theorem IsLinked.preimage {f : P → Q}
+    (hc : ∀ p p', (∃ r, r ≤ f p ∧ r ≤ f p') → ∃ r, r ≤ p ∧ r ≤ p') {B : Set Q} (h : B.IsLinked) :
+    (f ⁻¹' B).IsLinked :=
+  fun p hp q hq ↦ hc p q (h _ hp _ hq)
+
+end Preorder
 
 end Set
 
@@ -202,11 +279,13 @@ theorem isCCC_iff :
 /-! ### The implication diagram -/
 
 /-- A σ-centered preorder is σ-linked. -/
+@[grind →]
 theorem IsSigmaCentered.isSigmaLinked (h : IsSigmaCentered P) : IsSigmaLinked P :=
   let ⟨A, hA, hcov⟩ := h
   ⟨A, fun n ↦ (hA n).isLinked, hcov⟩
 
 /-- A σ-linked preorder has the Knaster property. -/
+@[grind →]
 theorem IsSigmaLinked.isKnaster (h : IsSigmaLinked P) : IsKnaster P := by
   obtain ⟨A, hA, hcov⟩ := h
   choose n hn using hcov
@@ -216,6 +295,7 @@ theorem IsSigmaLinked.isKnaster (h : IsSigmaLinked P) : IsKnaster P := by
   exact ⟨_, inter_subset_left, hk, (hA k).mono fun p hp ↦ mem_singleton_iff.1 hp.2 ▸ hn p⟩
 
 /-- A preorder with the Knaster property has the countable chain condition. -/
+@[grind →]
 theorem IsKnaster.isCCC (h : IsKnaster P) : IsCCC P := by
   intro A hA
   by_contra hc
@@ -240,6 +320,29 @@ theorem exists_le_forall_le_of_forall_le_exists_le (s : Finset P) {p : P}
     obtain ⟨t, htp, hta⟩ := h a (by simp) p le_rfl
     obtain ⟨u, hut, hu⟩ := ih fun b hb r hr ↦ h b (by simp [hb]) r (hr.trans htp)
     exact ⟨u, hut.trans htp, by simpa [hut.trans hta] using hu⟩
+
+/-- A preorder of conditions covered by countably many linked sets is σ-linked. -/
+theorem isSigmaLinked_of_iUnion_eq_univ {ι : Sort*} [Countable ι] (A : ι → Set P)
+    (hA : ∀ i, (A i).IsLinked) (hU : ⋃ i, A i = univ) : IsSigmaLinked P := by
+  obtain ⟨B, hB, hBU⟩ := (exists_seq_cover_iff_countable ⟨∅, isLinked_empty⟩).2
+    ⟨range A, countable_range A, forall_mem_range.2 hA, by rwa [sUnion_range]⟩
+  exact ⟨B, hB, fun p ↦ mem_iUnion.1 (hBU ▸ mem_univ p)⟩
+
+/-- A preorder of conditions covered by countably many centered sets is σ-centered. -/
+theorem isSigmaCentered_of_iUnion_eq_univ {ι : Sort*} [Countable ι] (A : ι → Set P)
+    (hA : ∀ i, (A i).IsCentered) (hU : ⋃ i, A i = univ) : IsSigmaCentered P := by
+  obtain ⟨B, hB, hBU⟩ := (exists_seq_cover_iff_countable ⟨∅, isCentered_empty⟩).2
+    ⟨range A, countable_range A, forall_mem_range.2 hA, by rwa [sUnion_range]⟩
+  exact ⟨B, hB, fun p ↦ mem_iUnion.1 (hBU ▸ mem_univ p)⟩
+
+/-- If `f : P → Q` is monotone and `g : Q → P` satisfies `f (g q) ≤ q` for every `q : Q`, then
+`g` reflects compatibility: whenever `g q` and `g q'` are compatible in `P`, so are `q` and `q'`.
+For a monotone `f` with dense range, choosing for every `q : Q` some `g q` with `f (g q) ≤ q` gives
+such a map. -/
+theorem reflect_compatible_of_map_le {f : P → Q} (hf : Monotone f) {g : Q → P}
+    (hg : ∀ q, f (g q) ≤ q) (q q' : Q) (h : ∃ r, r ≤ g q ∧ r ≤ g q') : ∃ r, r ≤ q ∧ r ≤ q' :=
+  let ⟨r, hr, hr'⟩ := h
+  ⟨f r, (hf hr).trans (hg q), (hf hr').trans (hg q')⟩
 
 /-- A countable preorder of conditions is σ-centered: it is the union of countably many
 singletons. -/
@@ -280,6 +383,17 @@ theorem IsCCC.countable_of_pairwise (h : IsCCC P) {ι : Type*} {s : Set ι} (g :
   refine countable_of_injective_of_countable_image hinj (h _ ?_)
   rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩ hne
   exact hs hi hj fun hij ↦ hne (congrArg g hij)
+
+/-- Under the countable chain condition, every antichain of conditions is small in every universe.
+-/
+theorem IsCCC.forall_isAntichain_small (h : IsCCC P) :
+    ∀ A : Set P, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A → Small.{w} A :=
+  fun A hA ↦ have := (h A hA).to_subtype; Countable.toSmall A
+
+/-- When the type of conditions is `w`-small, so is every antichain of conditions. -/
+theorem forall_isAntichain_small [Small.{w} P] :
+    ∀ A : Set P, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A → Small.{w} A :=
+  fun _ _ ↦ inferInstance
 
 /-! ### Transfer along dense maps
 
@@ -414,6 +528,29 @@ end Transfer
 
 end TauCeti.Forcing
 
+namespace Set
+
+variable [Preorder P] [Preorder Q]
+
+/-- The preimage of a centered set under a monotone map which reflects compatibility and has
+dense range is centered. -/
+theorem IsCentered.preimage {f : P → Q} (hf : Monotone f)
+    (hc : ∀ p p', (∃ r, r ≤ f p ∧ r ≤ f p') → ∃ r, r ≤ p ∧ r ≤ p') (hd : IsCoinitial (range f))
+    {B : Set Q} (h : B.IsCentered) : (f ⁻¹' B).IsCentered := by
+  classical
+  intro s hs hsB
+  -- The images of the members of `s` have a common strengthening `q`, which lies above some
+  -- `f p`; every strengthening of `p` is then compatible with each member of `s`.
+  obtain ⟨q, hq⟩ := h (s.image f) (hs.image f) (by
+    rw [Finset.coe_image]; exact image_subset_iff.2 hsB)
+  obtain ⟨p, hp⟩ := exists_range_iff.1 (hd q)
+  obtain ⟨u, -, hu⟩ := TauCeti.Forcing.exists_le_forall_le_of_forall_le_exists_le s (p := p)
+    fun a ha r hr ↦ hc r a
+      ⟨f r, le_rfl, ((hf hr).trans hp).trans (hq _ (Finset.mem_image_of_mem f ha))⟩
+  exact ⟨u, hu⟩
+
+end Set
+
 /-! ### Invariance under order isomorphisms -/
 
 namespace OrderIso
@@ -426,6 +563,24 @@ private theorem reflect_compatible (e : P ≃o Q) (p q : P) (h : ∃ r, r ≤ e 
     ∃ r, r ≤ p ∧ r ≤ q :=
   let ⟨r, hrp, hrq⟩ := h
   ⟨e.symm r, e.symm_apply_le.2 hrp, e.symm_apply_le.2 hrq⟩
+
+@[simp]
+theorem isLinked_image (e : P ≃o Q) {A : Set P} : (e '' A).IsLinked ↔ A.IsLinked :=
+  ⟨fun h ↦ e.preimage_image A ▸ h.preimage e.reflect_compatible, (·.image e.monotone)⟩
+
+@[simp]
+theorem isLinked_preimage (e : P ≃o Q) {B : Set Q} : (e ⁻¹' B).IsLinked ↔ B.IsLinked :=
+  ⟨fun h ↦ e.image_preimage B ▸ h.image e.monotone, (·.preimage e.reflect_compatible)⟩
+
+@[simp]
+theorem isCentered_image (e : P ≃o Q) {A : Set P} : (e '' A).IsCentered ↔ A.IsCentered :=
+  ⟨fun h ↦ e.preimage_image A ▸ h.preimage e.monotone e.reflect_compatible (e.range_eq ▸ .univ),
+    (·.image e.monotone)⟩
+
+@[simp]
+theorem isCentered_preimage (e : P ≃o Q) {B : Set Q} : (e ⁻¹' B).IsCentered ↔ B.IsCentered :=
+  ⟨fun h ↦ e.image_preimage B ▸ h.image e.monotone,
+    (·.preimage e.monotone e.reflect_compatible (e.range_eq ▸ .univ))⟩
 
 /-- The countable chain condition is invariant under order isomorphisms. -/
 theorem isCCC_iff (e : P ≃o Q) : IsCCC P ↔ IsCCC Q :=

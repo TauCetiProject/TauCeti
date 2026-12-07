@@ -290,8 +290,7 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_contDiff_g
         -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω q) x⟫_ℝ) →
       eLpNorm (W1p.gradient (u : W1p volume Ω p)) p (volume.restrict Ω) ≤
         C * eLpNorm F p (volume.restrict Ω) := by
-  have hq : 2 ≤ q :=
-    not_lt.1 fun h => (ENNReal.HolderConjugate.two_lt (p := q) (q := p) h).not_ge hp2
+  have hq : 2 ≤ q := ENNReal.HolderConjugate.two_le hp2
   have hq_top : q ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
   obtain ⟨C, hC⟩ := exists_eLpNorm_gradient_le_of_continuousWithinAt_of_contDiff_graph_of_le_two
     (q := q) hp hp2 hΩ hbdry ha hcont hell

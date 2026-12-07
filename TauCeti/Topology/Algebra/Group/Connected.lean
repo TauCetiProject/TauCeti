@@ -74,6 +74,8 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
   identity component consists of the elements joined to `1` by a path.
 * `Subgroup.map_connectedComponentOfOne_le`: a continuous homomorphism maps the identity
   component into the identity component.
+* `ContinuousMonoidHom.mem_connectedComponentOfOne`: a continuous homomorphism from a
+  preconnected monoid takes values in the identity component.
 * `MonoidHom.range_eq_connectedComponentOfOne` and
   `AddMonoidHom.range_eq_connectedComponentOfZero`: a continuous homomorphism with open range,
   whose kernel and the identity component of its source generate the source, is onto the identity
@@ -387,6 +389,15 @@ theorem _root_.Subgroup.map_connectedComponentOfOne_le {G' : Type*} [Group G']
   rintro _ ⟨g, hg, rfl⟩
   have h := hf.mapsTo_connectedComponent 1 hg
   rwa [map_one] at h
+
+/-- A continuous monoid homomorphism from a preconnected monoid to a topological group takes
+values in the identity component `Subgroup.connectedComponentOfOne`. -/
+theorem _root_.ContinuousMonoidHom.mem_connectedComponentOfOne {M : Type*} [Monoid M]
+    [TopologicalSpace M] [PreconnectedSpace M] (f : M →ₜ* G) (x : M) :
+    f x ∈ Subgroup.connectedComponentOfOne G := by
+  rw [Subgroup.mem_connectedComponentOfOne_iff]
+  have hone : (1 : G) ∈ Set.range f := ⟨1, map_one f⟩
+  exact (isPreconnected_range f.continuous).subset_connectedComponent hone ⟨x, rfl⟩
 
 /-- A continuous homomorphism with open range is onto the identity component of its target,
 provided its kernel and the identity component of its source generate the source. The latter

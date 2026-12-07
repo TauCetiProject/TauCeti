@@ -66,6 +66,13 @@ product well defined. No basis enters the definition, so the product does not de
   `Ω_A(a, u, c) = 0` for `A ≠ 0`, then the constant series `u` is a right unit
   (`TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_right`), and likewise on the left
   (`TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_left`).
+* **Naturality in the exponents.** Pushing the product forward along a period-rescaling
+  homomorphism `φ` of exponents gives the product of the pushforwards for the pushforward of `Ω`
+  (`TauCeti.NovikovSeries.map_trilinearProduct`). So the coefficient comparison `q^A ↦ e^(-q A)`
+  carries the quantum product to a product over the Floer Novikov ring. If the nonzero forms of
+  `Ω` lie in the range of an injective `φ`, as the three-point forms of a symplectic manifold lie
+  in the spherical classes, the product of series pushed forward along `φ` is computed by the
+  restriction of `Ω` (`TauCeti.NovikovSeries.trilinearProduct_map_map_of_support_subset`).
 * **Associativity.** Over a commutative exponent monoid both bracketings of three series are triple
   convolutions with series of trilinear maps, so the product is associative as soon as it is
   associative on constant series (`TauCeti.NovikovSeries.trilinearProduct_assoc_of_single`). The
@@ -103,6 +110,10 @@ product well defined. No basis enters the definition, so the product does not de
   degree axiom.
 * `TauCeti.NovikovSeries.trilinearProduct_smul_left`,
   `TauCeti.NovikovSeries.trilinearProduct_smul_right`: bilinearity over the Novikov ring.
+* `TauCeti.NovikovSeries.map_trilinearProduct`: the product is natural in the exponents.
+* `TauCeti.NovikovSeries.trilinearProduct_map_map_of_support_subset`: if the support of `Ω` lies
+  in the range of an injective `φ`, the product of the pushforwards of two series along `φ` is the
+  pushforward of their product for the restriction `comap φ Ω`.
 * `TauCeti.NovikovSeries.trilinearProduct_apply_eq_neg_one_pow_smul`: graded commutativity.
 * `TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_right`,
   `TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_left`: the unit.
@@ -223,6 +234,46 @@ theorem coeff_trilinearProduct_single_zero_single_zero_eq_sum {ι : Type*} [Deci
   rw [coeff_trilinearProduct_single_zero_single_zero, p.trilinearProduct_apply_eq_sum e]
 
 end AddZeroClass
+
+section Map
+
+variable {H' : Type*} [AddZeroClass H'] {N' : H' →+ ℝ} (p : M →ₗ[R] P →ₗ[R] R) [p.IsPerfPair]
+
+/-- **The product is natural in the exponents.** Pushing the product `a ⋆ b` forward along a
+period-rescaling homomorphism `φ` of exponents gives the product of the pushforwards of `a` and
+`b` for the pushforward of `Ω`. For the coefficient comparison `q^A ↦ e^(-q A)` from the classes
+of `H₂(X; ℤ)` to the period group of capped Floer theory, this carries the small quantum product
+over `Λ_ω` to the product over the Floer Novikov ring of the compared series of three-point
+forms. -/
+theorem map_trilinearProduct [AddZeroClass H] {N : H →+ ℝ}
+    (Ω : NovikovSeries (V →ₗ[R] W →ₗ[R] P →ₗ[R] R) H N) (φ : H →+ H')
+    (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h) (a : NovikovSeries V H N) (b : NovikovSeries W H N) :
+    map (AddMonoidHom.id M) φ hφ (Ω.trilinearProduct p a b) =
+      (map (AddMonoidHom.id _) φ hφ Ω).trilinearProduct p (map (AddMonoidHom.id V) φ hφ a)
+        (map (AddMonoidHom.id W) φ hφ b) := by
+  rw [trilinearProduct_apply, trilinearProduct_apply,
+    map_convolutionₗ φ hφ (β' := LinearMap.id) (ρ := AddMonoidHom.id _) (σ := AddMonoidHom.id _)
+      (fun _ _ => by simp),
+    map_convolutionₗ φ hφ (β' := LinearMap.id) (ρ := AddMonoidHom.id _) (σ := AddMonoidHom.id _)
+      (fun _ _ => by simp),
+    map_mapLinearEquiv]
+
+/-- **The product of series supported on a subgroup of classes.** If the exponents of nonzero
+coefficient of `Ω` lie in the range of an injective homomorphism `φ`, then the product of the
+pushforwards of two series along `φ` is the pushforward of their product for the restriction of
+`Ω`. For the inclusion of the spherical classes into `H₂(X; ℤ)`, whose three-point forms vanish
+outside the spherical classes, this computes the quantum product of series of spherical classes
+by the spherical three-point forms alone. -/
+theorem trilinearProduct_map_map_of_support_subset [AddGroup H] {N : H →+ ℝ}
+    {Ω : NovikovSeries (V →ₗ[R] W →ₗ[R] P →ₗ[R] R) H' N'} {φ : H →+ H'}
+    (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h) (hker : (φ.ker : Set H).Finite)
+    (hinj : Function.Injective φ) (hΩ : Ω.support ⊆ Set.range φ) (a : NovikovSeries V H N)
+    (b : NovikovSeries W H N) :
+    Ω.trilinearProduct p (map (AddMonoidHom.id V) φ hφ a) (map (AddMonoidHom.id W) φ hφ b) =
+      map (AddMonoidHom.id M) φ hφ ((comap φ hφ hker Ω).trilinearProduct p a b) := by
+  rw [map_trilinearProduct, map_comap_of_support_subset φ hφ hker hinj hΩ]
+
+end Map
 
 section AddMonoid
 
