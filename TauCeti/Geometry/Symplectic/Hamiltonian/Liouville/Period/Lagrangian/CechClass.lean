@@ -27,10 +27,13 @@ either. This image is Duistermaat's **Lagrangian class** of `π`
   sections `s i` is the torsor cocycle of the restricted sections
   (`IsLagrangianTorusFibration.cocyclesMap₁_torsorCocycle`). Two open covers carrying local
   Lagrangian sections have the common refinement by their pairwise intersections, on which the
-  two restricted torsor cocycles have the same class. So every open cover with local Lagrangian
-  sections, and every choice of these sections, computes the Lagrangian class
-  (`IsLagrangianTorusFibration.toCechCohomology_toHomology_torsorCocycle`). Such covers exist,
-  since local Lagrangian sections exist near every point of `B`
+  two restricted torsor cocycles have the same class. Both facts hold for torsor cocycles with
+  values in any sheaf `P/Λ` of one-forms modulo `Λ`
+  (`IsLagrangianTorusFibration.cocyclesMap₁_torsorCocycleOfMem`,
+  `IsLagrangianTorusFibration.toCechCohomology_toHomology_torsorCocycleOfMem_eq`). So every open
+  cover with local Lagrangian sections, and every choice of these sections, computes the
+  Lagrangian class (`IsLagrangianTorusFibration.toCechCohomology_toHomology_torsorCocycle`). Such
+  covers exist, since local Lagrangian sections exist near every point of `B`
   (`IsLagrangianTorusFibration.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero`).
 * **Vanishing.** Since `Z¹/Λ` is a sheaf (`TauCeti.formModPresheaf.isSheaf`), the map from
   the Čech cohomology of a cover to `H¹(B; Z¹/Λ)` is injective, so the Lagrangian class vanishes
@@ -125,6 +128,28 @@ variable {E H M H' : Type*} {F : Type v} {B : Type u}
 
 section Refinement
 
+omit [BoundarylessManifold J B] in
+/-- **The torsor cocycle with values in `P/Λ` is natural under refinement**: restricted along a
+refinement `φ`, the torsor cocycle of sections `s i` over the `U i` is the torsor cocycle of the
+sections `s (φ k)` over the members `V k` of the refinement. -/
+theorem cocyclesMap₁_torsorCocycleOfMem (P : (b : B) → AddSubgroup (SmoothForm J B ℝ 1))
+    {ι κ : Type w} {U : ι → Opens (TopCat.of B)} {V : κ → Opens (TopCat.of B)} {s : ι → B → M}
+    (hs : ∀ i, ∀ b ∈ U i, π (s i b) = b)
+    (hd : ∀ i j, (fun y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B) ↦
+      h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩) ∈
+        formModSections J P (h.periodLatticeFamily hσc) (U i ⊓ U j : Opens (TopCat.of B)))
+    (φ : Limits.FormalCoproduct.mk κ V ⟶ Limits.FormalCoproduct.mk ι U)
+    (hd' : ∀ k l, (fun y : ((V k ⊓ V l : Opens (TopCat.of B)) : Set B) ↦
+      h.fiberVSub hσc y ⟨s (φ.f l) y, hs (φ.f l) y (leOfHom (φ.φ l) y.property.2)⟩
+        ⟨s (φ.f k) y, hs (φ.f k) y (leOfHom (φ.φ k) y.property.1)⟩) ∈
+        formModSections J P (h.periodLatticeFamily hσc) (V k ⊓ V l : Opens (TopCat.of B))) :
+    Topology.CechOne.cocyclesMap₁ φ (h.torsorCocycleOfMem hσc P hs hd) =
+      h.torsorCocycleOfMem hσc P (fun k b hb ↦ hs (φ.f k) b (leOfHom (φ.φ k) hb)) hd' :=
+  Subtype.ext <| funext fun _ ↦ funext fun _ ↦ formModPresheaf.ext fun _ ↦ by
+    rw [Topology.CechOne.cocyclesMap₁_apply_coe, Topology.CechOne.cochainsMap₁_apply,
+      formModPresheaf_map_apply, coe_torsorCocycleOfMem, coe_torsorCocycleOfMem,
+      torsorCochainOfMem_apply, torsorCochainOfMem_apply]
+
 variable {ι κ : Type w} {U : ι → Opens (TopCat.of B)} {V : κ → Opens (TopCat.of B)}
   {s : ι → B → M} (hsm : ∀ i, ContMDiffOn J I ∞ (s i) (U i)) (hs : ∀ i, ∀ b ∈ U i, π (s i b) = b)
   (hL : ∀ i, ∀ b ∈ U i, ∀ v w : TangentSpace J b,
@@ -140,16 +165,56 @@ theorem cocyclesMap₁_torsorCocycle :
       h.torsorCocycle hσc (fun k ↦ (hsm (φ.f k)).mono (leOfHom (φ.φ k)))
         (fun k b hb ↦ hs (φ.f k) b (leOfHom (φ.φ k) hb))
         (fun k b hb ↦ hL (φ.f k) b (leOfHom (φ.φ k) hb)) :=
-  Subtype.ext <| funext fun _ ↦ funext fun _ ↦ formModPresheaf.ext fun _ ↦ by
-    rw [Topology.CechOne.cocyclesMap₁_apply_coe, Topology.CechOne.cochainsMap₁_apply,
-      formModPresheaf_map_apply, coe_torsorCocycle, coe_torsorCocycle, torsorCochain_apply,
-      torsorCochain_apply]
+  h.cocyclesMap₁_torsorCocycleOfMem hσc (closedAtForms J 1) hs _ φ _
 
 end Refinement
 
 /-! ### The Lagrangian class -/
 
 section Class
+
+omit [BoundarylessManifold J B] in
+/-- **Two open covers give the same class.** For sections `s i` over the members of an open cover
+`(U i)` and `s' k` over those of an open cover `(V k)`, all of whose differences are sections of
+`P/Λ`, the torsor cocycles have the same image in the Čech cohomology `H¹(B; P/Λ)` of `B`: on the
+cover by the pairwise intersections `U i ∩ V k`, the restricted torsor cocycles differ by the
+coboundary of the differences `s i -ᵥ s' k`. -/
+theorem toCechCohomology_toHomology_torsorCocycleOfMem_eq
+    (P : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)) {ι κ : Type u}
+    {U : ι → Opens (TopCat.of B)} {V : κ → Opens (TopCat.of B)} (hU : IsOpenCover U)
+    (hV : IsOpenCover V) {s : ι → B → M} {s' : κ → B → M} (hs : ∀ i, ∀ b ∈ U i, π (s i b) = b)
+    (hd : ∀ i j, (fun y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B) ↦
+      h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩) ∈
+        formModSections J P (h.periodLatticeFamily hσc) (U i ⊓ U j : Opens (TopCat.of B)))
+    (hs' : ∀ k, ∀ b ∈ V k, π (s' k b) = b)
+    (hd' : ∀ k l, (fun y : ((V k ⊓ V l : Opens (TopCat.of B)) : Set B) ↦
+      h.fiberVSub hσc y ⟨s' l y, hs' l y y.property.2⟩ ⟨s' k y, hs' k y y.property.1⟩) ∈
+        formModSections J P (h.periodLatticeFamily hσc) (V k ⊓ V l : Opens (TopCat.of B)))
+    (hβ : ∀ p : ι × κ, (fun y : ((U p.1 ⊓ V p.2 : Opens (TopCat.of B)) : Set B) ↦
+      h.fiberVSub hσc y ⟨s p.1 y, hs p.1 y y.property.1⟩ ⟨s' p.2 y, hs' p.2 y y.property.2⟩) ∈
+        formModSections J P (h.periodLatticeFamily hσc) (U p.1 ⊓ V p.2 : Opens (TopCat.of B))) :
+    (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 U hU).app
+        (formModPresheaf J P (h.periodLatticeFamily hσc))
+        (Topology.CechOne.toHomology _ U (h.torsorCocycleOfMem hσc P hs hd)) =
+      (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 V hV).app
+        (formModPresheaf J P (h.periodLatticeFamily hσc))
+        (Topology.CechOne.toHomology _ V (h.torsorCocycleOfMem hσc P hs' hd')) :=
+  Topology.CechOne.toCechCohomology_toHomology_eq_of_toHomology_inf_eq hU hV <| by
+    rw [Topology.CechOne.toHomology_eq_iff]
+    refine ⟨fun p ↦ formModPresheaf.mk _ (hβ p),
+      funext fun p ↦ funext fun q ↦ formModPresheaf.ext fun y ↦ ?_⟩
+    simp only [formModPresheaf_d₀₁_apply, formModPresheaf.val_mk, Pi.sub_apply,
+      formModPresheaf_sub_apply, Topology.CechOne.cocyclesMap₁_apply_coe,
+      Topology.CechOne.cochainsMap₁_apply, formModPresheaf_map_apply, coe_torsorCocycleOfMem,
+      torsorCochainOfMem_apply]
+    -- Read every difference from the base point `s' p.2 y`.
+    let _ := h.fiberAddTorsor hσc (y : B)
+    simp only [← fiberAddTorsor_vsub]
+    rw [← vsub_sub_vsub_cancel_right (⟨s q.1 y, hs q.1 y y.property.2.1⟩ : π ⁻¹' {(y : B)})
+        ⟨s' q.2 y, hs' q.2 y y.property.2.2⟩ ⟨s' p.2 y, hs' p.2 y y.property.1.2⟩,
+      ← vsub_sub_vsub_cancel_right (⟨s q.1 y, hs q.1 y y.property.2.1⟩ : π ⁻¹' {(y : B)})
+        ⟨s p.1 y, hs p.1 y y.property.1.1⟩ ⟨s' p.2 y, hs' p.2 y y.property.1.2⟩]
+    abel
 
 variable {ι : Type u} {U : ι → Opens (TopCat.of B)} {s : ι → B → M}
   (hsm : ∀ i, ContMDiffOn J I ∞ (s i) (U i)) (hs : ∀ i, ∀ b ∈ U i, π (s i b) = b)
@@ -183,8 +248,10 @@ private theorem toCechCohomology_toHomology_torsorCocycle_eq {κ : Type u}
       (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 V hV).app
         (closedFormModPresheaf J (h.periodLatticeFamily hσc))
         (Topology.CechOne.toHomology _ V (h.torsorCocycle hσc hs'm hs' hL')) :=
-  Topology.CechOne.toCechCohomology_toHomology_eq_of_toHomology_inf_eq hU hV <| by
-    rw [cocyclesMap₁_torsorCocycle, cocyclesMap₁_torsorCocycle, h.toHomology_torsorCocycle_eq hσc]
+  h.toCechCohomology_toHomology_torsorCocycleOfMem_eq hσc (closedAtForms J 1) hU hV hs _ hs' _
+    fun p ↦ h.fiberVSub_mem_closedFormModSections hσc (V := U p.1 ⊓ V p.2)
+      ((hs'm p.2).mono inf_le_right) (fun b hb ↦ hs' p.2 b hb.2) (fun b hb ↦ hL' p.2 b hb.2)
+      ((hsm p.1).mono inf_le_left) (fun b hb ↦ hs p.1 b hb.1) (fun b hb ↦ hL p.1 b hb.1)
 
 /-- **The Lagrangian class** of a regular Lagrangian torus fibration `π` in the Čech cohomology
 `H¹(B; Z¹/Λ)` of `B` with values in the sheaf of closed one-forms modulo the period lattice: the
