@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.FiberBundle.Associated.BaseMap
+public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Associated
 public import TauCeti.Topology.VectorBundle.Projectivization.LineClass
 public import TauCeti.Topology.VectorBundle.Thom.FiberwiseEquiv
 
@@ -17,8 +18,9 @@ Let `E → B` and `E' → B'` be vector bundles over `𝕜 = ℝ` or `ℂ` with 
 of the fibres, continuous as a map of total spaces: a bundle isometry covering `g`. The pullback
 `g^* E → E` and an isometric isomorphism of bundles over `B` are the two basic examples.
 
-Composing frames with `Φ` is a map of orthonormal frame bundles over `g`, equivariant for the
-unitary group of the model space `V`, so it induces a map of projectivizations
+Composing frames with `Φ` is a map of orthonormal frame bundles over `g`
+(`TauCeti.OrthonormalFrameBundle.Fiber.baseMap`), equivariant for the unitary group of the model
+space `V`, so it induces a map of projectivizations
 `P(Φ) : P(E') → P(E)` over `g` (`TauCeti.ProjectiveBundle.map`), sending the line `L` of `E' b` to
 the line `Φ b L` of `E (g b)` (`TauCeti.ProjectiveBundle.fiberHomeomorph_map`). It is continuous
 (`TauCeti.ProjectiveBundle.continuous_map`), and it carries the tautological line of a point to the
@@ -64,40 +66,6 @@ open scoped LinearAlgebra.Projectivization
 
 namespace TauCeti.ProjectiveBundle
 
-section FrameMap
-
-variable {𝕜 : Type*} [RCLike 𝕜] {B : Type*} {F : Type*} {E : B → Type*}
-  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace 𝕜 (E x)]
-  [TopologicalSpace (TotalSpace F E)]
-  {B' : Type*} {F' : Type*} {E' : B' → Type*} [∀ x, NormedAddCommGroup (E' x)]
-  [∀ x, InnerProductSpace 𝕜 (E' x)] [TopologicalSpace (TotalSpace F' E')]
-  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
-  (g : B' → B) (Φ : ∀ b, E' b ≃ₗᵢ[𝕜] E (g b))
-
-/-- The map of orthonormal frames over `g` induced by `Φ`: a frame `ψ` of `E' b` goes to the frame
-`Φ b ∘ ψ` of `E (g b)`. -/
-private def frameMap (b : B') (ψ : OrthonormalFrameBundle.Fiber 𝕜 F' E' V b) :
-    OrthonormalFrameBundle.Fiber 𝕜 F E V (g b) :=
-  .ofFrame (ψ.frame.trans (Φ b))
-
-/-- The frame map is continuous on total spaces when `Φ` is: the frame bundles carry the topology
-of pointwise convergence of frames. -/
-private theorem continuous_frameMap
-    (hΦ : Continuous fun x : TotalSpace F' E' ↦ TotalSpace.mk' F (g x.proj) (Φ x.proj x.snd)) :
-    Continuous fun x : TotalSpace (unitary (V →L[𝕜] V)) (OrthonormalFrameBundle.Fiber 𝕜 F' E' V) ↦
-      TotalSpace.mk' (unitary (V →L[𝕜] V)) (g x.proj) (frameMap (F := F) g Φ x.proj x.snd) := by
-  refine continuous_induced_rng.2 (OrthonormalFrameBundle.continuous_iff.2 fun v ↦ ?_)
-  refine (hΦ.comp ((OrthonormalFrameBundle.continuous_totalSpaceMk_frame (𝕜 := 𝕜) (F := F')
-    (E := E') (V := V) v).comp
-      (OrthonormalFrameBundle.totalSpaceHomeomorph (F := F') (E := E') (V := V)).continuous)).congr
-    fun x ↦ ?_
-  rw [Function.comp_apply, Function.comp_apply, Function.comp_apply,
-    OrthonormalFrameBundle.coe_totalSpaceHomeomorph, OrthonormalFrameBundle.totalSpaceEquiv_apply,
-    OrthonormalFrameBundle.totalSpaceEquiv_apply]
-  rfl
-
-end FrameMap
-
 section Map
 
 variable {𝕜 : Type*} [RCLike 𝕜] {B : Type*} [TopologicalSpace B] {F : Type*}
@@ -115,14 +83,15 @@ variable {𝕜 : Type*} [RCLike 𝕜] {B : Type*} [TopologicalSpace B] {F : Type
 variable (F F' V) in
 /-- **The map of projectivizations induced by fibrewise isometries.** Linear isometric equivalences
 `Φ b : E' b ≃ₗᵢ E (g b)` over `g : B' → B` induce the map `P(E') → P(E)` over `g` sending the class
-`[ψ, ℓ]` of a frame and a line of `V` to `[Φ ∘ ψ, ℓ]`: the line `L` of `E' b` goes to the line
-`Φ b L` of `E (g b)` (`TauCeti.ProjectiveBundle.fiberHomeomorph_map`). Its body is exposed so that
-the base point of an image is reducibly `g` of the base point. -/
+`[ψ, ℓ]` of a frame and a line of `V` to `[Φ ∘ ψ, ℓ]`
+(`TauCeti.OrthonormalFrameBundle.Fiber.baseMap`): the line `L` of `E' b` goes to the line `Φ b L`
+of `E (g b)` (`TauCeti.ProjectiveBundle.fiberHomeomorph_map`). It is
+`TauCeti.AssociatedBundle.totalSpaceBaseMap` written out, so that, with its body exposed, the base
+point of an image is reducibly `g` of the base point. -/
 @[reducible, expose] def map (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F' E' V)) :
     TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) :=
-  ⟨g y.proj, AssociatedBundle.baseMapEquiv g (fun b ψ ↦ .ofFrame (ψ.frame.trans (Φ b)))
-    (fun _ _ _ ↦ congrArg OrthonormalFrameBundle.Fiber.ofFrame
-      (LinearIsometryEquiv.trans_assoc _ _ _)) y.proj y.snd⟩
+  ⟨g y.proj, AssociatedBundle.baseMapEquiv g (fun _ ↦ OrthonormalFrameBundle.Fiber.baseMap g Φ)
+    (fun _ p u ↦ OrthonormalFrameBundle.Fiber.baseMap_smul g Φ (op u) p) y.proj y.snd⟩
 
 /-- The map of projectivizations lies over `g`. -/
 @[simp]
@@ -132,16 +101,17 @@ theorem proj_map (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F' E' V)) :
 
 /-- The map of projectivizations is the map of associated bundles induced by the frame map. -/
 private theorem map_eq_totalSpaceBaseMap :
-    map F F' V g Φ = AssociatedBundle.totalSpaceBaseMap g (frameMap (F := F) g Φ)
-      (fun _ _ _ ↦ congrArg OrthonormalFrameBundle.Fiber.ofFrame
-        (LinearIsometryEquiv.trans_assoc _ _ _)) :=
+    map F F' V g Φ = AssociatedBundle.totalSpaceBaseMap g
+      (fun _ ↦ OrthonormalFrameBundle.Fiber.baseMap (F := F') (F' := F) (V := V) g Φ)
+      (fun _ p u ↦ OrthonormalFrameBundle.Fiber.baseMap_smul g Φ (op u) p) :=
   funext fun _ ↦ (AssociatedBundle.totalSpaceBaseMap_def _ _ _ _).symm
 
 /-- The map of projectivizations sends `[ψ, ℓ]` over `b` to `[Φ b ∘ ψ, ℓ]` over `g b`. -/
 @[simp]
 theorem map_mk {b : B'} (ψ : OrthonormalFrameBundle.Fiber 𝕜 F' E' V b) (ℓ : ℙ 𝕜 V) :
     map F F' V g Φ ⟨b, AssociatedBundle.mk (unitary (V →L[𝕜] V)) ψ ℓ⟩ =
-      ⟨g b, AssociatedBundle.mk (unitary (V →L[𝕜] V)) (.ofFrame (ψ.frame.trans (Φ b))) ℓ⟩ := by
+      ⟨g b, AssociatedBundle.mk (unitary (V →L[𝕜] V))
+        (OrthonormalFrameBundle.Fiber.baseMap (F' := F) g Φ ψ) ℓ⟩ := by
   rw [map_eq_totalSpaceBaseMap]
   exact AssociatedBundle.totalSpaceBaseMap_mk _ _ _ ψ ℓ
 
@@ -153,8 +123,8 @@ theorem fiberHomeomorph_map (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 
   obtain ⟨b, w⟩ := y
   obtain ⟨ψ, ℓ, rfl⟩ := AssociatedBundle.exists_mk w
   rw [map_mk, fiberHomeomorph_mk, fiberHomeomorph_mk,
-    LinearEquiv.mapProjectivization_mapProjectivization]
-  rfl
+    LinearEquiv.mapProjectivization_mapProjectivization,
+    OrthonormalFrameBundle.Fiber.frame_baseMap, LinearIsometryEquiv.toLinearEquiv_trans]
 
 /-- **The map of projectivizations on tautological lines.** The tautological line of the image of
 `y` is the image under `Φ` of the tautological line of `y`. -/
@@ -187,7 +157,8 @@ theorem continuous_map
     (hΦ : Continuous fun x : TotalSpace F' E' ↦ TotalSpace.mk' F (g x.proj) (Φ x.proj x.snd)) :
     Continuous (map F F' V g Φ) := by
   rw [map_eq_totalSpaceBaseMap]
-  exact AssociatedBundle.continuous_totalSpaceBaseMap _ (continuous_frameMap g Φ hΦ)
+  exact AssociatedBundle.continuous_totalSpaceBaseMap _
+    (OrthonormalFrameBundle.continuous_totalSpaceMk_baseMap (V := V) hΦ)
 
 end Map
 
@@ -255,6 +226,10 @@ theorem singularCohomologyMap_map_modTwoLineClass
       (ConcreteCategory.comp_apply _ _ _))
   rw [singularCohomologyMap_modTwoLineClass _ hu,
     modTwoLineClass_eq (hu.thomPairMapOfFiberwise (g := ⟨_, continuous_map g Φ hΦ⟩) hψ), key]
+  -- Both sides are now the same `finrank_fin_fun ▸` cast of the same class. They differ only in
+  -- implicit arguments of the cast, elaborated separately in
+  -- `singularCohomologyMap_modTwoLineClass` and in `modTwoLineClass_eq`, which agree by unfolding
+  -- but not reducibly.
   rfl
 
 end LineClass
