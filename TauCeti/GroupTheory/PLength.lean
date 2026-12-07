@@ -232,9 +232,8 @@ theorem HasPLengthAtMostOne.of_surjective_of_isPiGroup_ker {H : Type*} [Group H]
   have hq := pPrimeCoreQuotientMap_surjective p f hf
   have hpre : (piCore {p}ᶜ H).comap f = piCore {p}ᶜ G := by
     rw [← map_piCore_of_isPiGroup_ker f hf hker, comap_map_eq_self (le_piCore hker)]
-  have hqi : Function.Injective q := by
-    apply (MonoidHom.ker_eq_bot_iff q).mp
-    simp only [q, pPrimeCoreQuotientMap, QuotientGroup.ker_map, hpre, QuotientGroup.map_mk'_self]
+  have hqi : Function.Injective q :=
+    (QuotientGroup.map_injective_iff _ _ _ _).2 hpre.le
   obtain ⟨P, hP⟩ := h
   have hrange : (P : Subgroup (H ⧸ piCore {p}ᶜ H)) ≤ q.range := by
     rw [q.range_eq_top_of_surjective hq]
