@@ -375,6 +375,7 @@ theorem labelledCopyCount_eq_natCard_iso {G H : SimpleGraph V}
 
 omit [Fintype W] in
 /-- The labelled copies of a graph on a finite vertex type in itself are its automorphisms. -/
+@[simp]
 theorem labelledCopyCount_self (G : SimpleGraph V) : G.labelledCopyCount G = Nat.card (G ≃g G) :=
   labelledCopyCount_eq_natCard_iso le_rfl
 

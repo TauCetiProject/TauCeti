@@ -48,6 +48,8 @@ These criteria are the route to the theorems of Lovász and Müller on graphs wi
 
 ## Main results
 
+* `SimpleGraph.arrowCount_eq_zero_iff` and `SimpleGraph.arrowCount_pos_iff`: `arrowCount G H F`
+  vanishes exactly when no permutation `σ` has `G ⊓ H.comap σ = F`.
 * `SimpleGraph.sum_arrowCount_eq_labelledCopyCount`: for `F ≤ G`, the arrow counts
   `arrowCount G H X` over `F ≤ X ≤ G` sum to `H.labelledCopyCount F`.
 * `SimpleGraph.arrowCount_eq_sum_labelledCopyCount`: the inverse expansion of `arrowCount G H F` as
@@ -93,6 +95,20 @@ theorem arrowCount_eq_zero_of_not_le {G H F : SimpleGraph V} (h : ¬F ≤ G) :
     arrowCount G H F = 0 := by
   rw [arrowCount_def, Nat.card_eq_zero]
   exact Or.inl ⟨fun σ => h (σ.property ▸ inf_le_left)⟩
+
+/-- On a finite vertex type, the arrow count `arrowCount G H F` vanishes exactly when no
+permutation `σ` of the vertices has `G ⊓ H.comap σ = F`. -/
+theorem arrowCount_eq_zero_iff [Finite V] {G H F : SimpleGraph V} :
+    arrowCount G H F = 0 ↔ ∀ σ : Equiv.Perm V, G ⊓ H.comap σ ≠ F := by
+  rw [arrowCount_def, Nat.card_eq_zero, or_iff_left (not_infinite_iff_finite.2 inferInstance),
+    isEmpty_subtype]
+
+/-- On a finite vertex type, the arrow count `arrowCount G H F` is positive exactly when some
+permutation `σ` of the vertices has `G ⊓ H.comap σ = F`. -/
+theorem arrowCount_pos_iff [Finite V] {G H F : SimpleGraph V} :
+    0 < arrowCount G H F ↔ ∃ σ : Equiv.Perm V, G ⊓ H.comap σ = F := by
+  rw [arrowCount_def, Nat.card_pos_iff, and_iff_left (Finite.of_injective _ Subtype.val_injective),
+    nonempty_subtype]
 
 variable [Fintype V]
 
