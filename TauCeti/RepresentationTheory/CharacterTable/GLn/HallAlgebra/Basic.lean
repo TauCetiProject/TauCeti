@@ -62,9 +62,10 @@ subgroups is not proved here.
   the classes of `g` on the `g`-invariant subspaces.
 * `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_eq_add`,
   `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_prodMap`,
+  `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_congr_of_isUnit`,
   `TauCeti.HallAlgebra.toClassFunction_eigenvalueSum_congr`: `β_η` is additive along an invariant
-  subspace and its quotient, additive on block diagonal maps, and on `GL n k` depends only on the
-  values of `η` on nonzero elements of `K`.
+  subspace and its quotient, additive on block diagonal maps, and on invertible endomorphisms (and
+  `GL n k`) depends only on the values of `η` on nonzero elements of `K`.
 * `TauCeti.HallAlgebra.eigenvalueSum_comp_algHom`, `TauCeti.HallAlgebra.greenCuspidal_comp_algHom`,
   `TauCeti.HallAlgebra.eigenvalueSum_comp_pow_card_pow`,
   `TauCeti.HallAlgebra.greenCuspidal_comp_pow_card_pow`: precomposing `η` with any `k`-algebra
@@ -909,6 +910,15 @@ theorem eigenvalueSum_ofEnd_congr {V : Type*} [AddCommGroup V] [Module k V] [Mod
   rw [eigenvalueSum_ofEnd, eigenvalueSum_ofEnd]
   exact congrArg Multiset.sum (Multiset.map_congr rfl h)
 
+/-- On an invertible endomorphism `g`, the eigenvalue sum `eigenvalueSum K η (ofEnd g)` depends
+only on the values of `η` on nonzero elements of `K`. -/
+theorem eigenvalueSum_ofEnd_congr_of_isUnit {V : Type*} [AddCommGroup V] [Module k V]
+    [Module.Finite k V] {g : Module.End k V} (hg : IsUnit g) {η₁ η₂ : K → ℂ}
+    (hη : ∀ x : K, x ≠ 0 → η₁ x = η₂ x) :
+    (eigenvalueSum K η₁ : HallAlgebra k) (ofEnd g) = eigenvalueSum K η₂ (ofEnd g) := by
+  have h0 := LinearMap.zero_notMem_aroots_charpoly hg K
+  exact eigenvalueSum_ofEnd_congr K fun α hα ↦ hη α fun h ↦ h0 (h ▸ hα)
+
 /-- On invertible matrices `GL n k`, the eigenvalue sum `eigenvalueSum K η` depends only on the
 values of `η` on nonzero elements of `K`. -/
 theorem toClassFunction_eigenvalueSum_congr {η₁ η₂ : K → ℂ} (hη : ∀ x : K, x ≠ 0 → η₁ x = η₂ x)
@@ -917,11 +927,9 @@ theorem toClassFunction_eigenvalueSum_congr {η₁ η₂ : K → ℂ} (hη : ∀
       (eigenvalueSum (k := k) K η₂).toClassFunction n := by
   refine Subtype.ext (funext fun g ↦ ?_)
   rw [toClassFunction_apply, toClassFunction_apply]
-  have hunit : IsUnit (Matrix.toLin' (g : Matrix n n k)) := by
+  exact eigenvalueSum_ofEnd_congr_of_isUnit K (by
     rw [Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin]
-    exact (Matrix.GeneralLinearGroup.toLin g).isUnit
-  have h0 := LinearMap.zero_notMem_aroots_charpoly hunit K
-  exact eigenvalueSum_ofEnd_congr K fun α hα ↦ hη α fun h ↦ h0 (h ▸ hα)
+    exact (Matrix.GeneralLinearGroup.toLin g).isUnit) hη
 
 variable {V V' W : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V] [AddCommGroup V']
   [Module k V'] [Module.Finite k V'] [AddCommGroup W] [Module k W] [Module.Finite k W]

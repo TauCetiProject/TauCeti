@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.HarishChandra
-import TauCeti.LinearAlgebra.Charpoly.Inverse
 
 /-!
 # Harish-Chandra recursion for Green's cuspidal functions
@@ -25,9 +24,7 @@ expresses `β_η|_{GL_n(k)}` as the negative of the Harish-Chandra sum
 `GLClassFunctionSeq k`, uniquely characterizing `-C_η|_{GL_n(k)}` among all sequences of class
 functions on `GL_n(k)` (`n ≥ 1`) satisfying the same Harish-Chandra recursion. This uniqueness
 statement is the tool for identifying `C_η|_{GL_n(k)}` with minus a Deligne–Lusztig character of a
-Coxeter torus once that character is shown to satisfy the same recursion. Likewise, specializing
-`greenCuspidal_ofEnd_eq_mul` to invertible matrices shows that `C_η|_{GL n k}` depends only on the
-values of `η` on nonzero elements of `K`.
+Coxeter torus once that character is shown to satisfy the same recursion.
 
 ## Main results
 
@@ -36,8 +33,6 @@ values of `η` on nonzero elements of `K`.
 * `TauCeti.HallAlgebra.toClassFunction_greenCuspidal_eq_neg_of_sum_harishChandraIndFin`: any
   sequence of class functions `R` on `GL_{m+1}(k)` whose Harish-Chandra sums against `1` equal
   `β_η|_{GL_n(k)}` satisfies `C_η|_{GL_{m+1}(k)} = -R m` for every `m`.
-* `TauCeti.HallAlgebra.toClassFunction_greenCuspidal_congr`: on `GL n k` for any finite index type
-  `n`, `greenCuspidal K η` depends only on the values of `η` on nonzero elements of `K`.
 
 ## References
 
@@ -114,30 +109,5 @@ theorem toClassFunction_greenCuspidal_eq_neg_of_sum_harishChandraIndFin [Fintype
   have hcomp := congrArg (fun x : GLClassFunctionSeq k ↦ x.toFun (m + 1)) heq
   rw [GLClassFunctionSeq.toFun_neg, toClassFunctionRingHom_apply] at hcomp
   exact neg_eq_iff_eq_neg.mp hcomp
-
-/-- On `GL n k` for any finite index type `n`, Green's cuspidal function `greenCuspidal K η`
-depends only on the values of `η` on nonzero elements of `K`. -/
-theorem toClassFunction_greenCuspidal_congr [Finite k] {η₁ η₂ : K → ℂ}
-    (hη : ∀ x : K, x ≠ 0 → η₁ x = η₂ x) (n : Type*) [Fintype n] [DecidableEq n] :
-    (greenCuspidal (k := k) K η₁).toClassFunction n =
-      (greenCuspidal (k := k) K η₂).toClassFunction n := by
-  by_cases hn : IsEmpty n
-  · rw [toClassFunction_greenCuspidal_of_isEmpty, toClassFunction_greenCuspidal_of_isEmpty]
-  have : Nonempty n := not_isEmpty_iff.mp hn
-  have : Fintype k := Fintype.ofFinite k
-  refine Subtype.ext (funext fun g ↦ ?_)
-  rw [toClassFunction_apply, toClassFunction_apply]
-  refine (greenCuspidal_ofEnd_eq_mul (k := k) (K := K) (a := 1) fun z hz _ ↦ ?_).trans (one_mul _)
-  have hunit : IsUnit (Matrix.toLin' (g : Matrix n n k)) := by
-    rw [Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin]
-    exact (Matrix.GeneralLinearGroup.toLin g).isUnit
-  have h0 := LinearMap.zero_notMem_aroots_charpoly hunit K
-  have hmem : z ∈ (Matrix.toLin' (g : Matrix n n k)).charpoly.aroots K := by
-    rw [hz]
-    refine Multiset.mem_map.mpr ⟨0, Multiset.mem_range.mpr ?_, by simp⟩
-    rw [Module.finrank_fintype_fun_eq_card]
-    exact Fintype.card_pos
-  rw [one_mul]
-  exact hη z fun h ↦ h0 (h ▸ hmem)
 
 end TauCeti.HallAlgebra
