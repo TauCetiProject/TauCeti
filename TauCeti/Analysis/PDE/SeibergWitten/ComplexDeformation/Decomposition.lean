@@ -35,10 +35,9 @@ carrying the Gram metrics, `δ_t*` is a formal adjoint of `δ_t` for the Riemann
 which the path is realized on Sobolev spaces.
 
 At `t = 1` this is the decomposition for `δ_ω`: `ker δ_ω*` complements the range of `δ_ω`, and it
-is stable under the complex structure `J′` of `Ω⁰ × Ω⁺`
-(`deformationTargetComplexStructure_mem_ker_complexDeformationFormalAdjoint`, in
-`TauCeti.SeibergWitten`). When the Kähler form `ω` is closed, `ker δ_ω*` contains `(g, 0)` for every
-closed function `g`, such as `g = 1`
+is stable under the complex structure `J′` of `Ω⁰ × Ω⁺`, since `δ_ω*` is complex-linear
+(`TauCeti.SeibergWitten.isComplexLinearMap_complexDeformationFormalAdjoint`). When the Kähler
+form `ω` is closed, `ker δ_ω*` contains `(g, 0)` for every closed function `g`, such as `g = 1`
 (`TauCeti.SeibergWitten.mk_zero_mem_ker_complexDeformationFormalAdjoint`): `δ₀*(g, 0) = -dg = 0`,
 and `J′(g, 0) = (0, (√2 / 2) g ω)` is a closed self-dual form. These are the hypotheses `hC`, `hCJ`
 and `hg` on the complement `C` of the Kähler calibration of the complex orientation of `δ_ω`
@@ -219,12 +218,14 @@ theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsComp
     {φ : Dual ℝ (detLine ℝ (ker (complexDeformationFormalAdjoint o J hJo)))}
     (hφ : 0 < φ (ιMulti ℝ _ ((Fin.cons ⟨(g, 0), mk_zero_mem_ker_complexDeformationFormalAdjoint
         o J hJo hω hg⟩ (Fin.cons ⟨(0, η), zero_mk_mem_of_mk_zero_mem o J hJo
-          (fun _ ↦
-            deformationTargetComplexStructure_mem_ker_complexDeformationFormalAdjoint o J hJo)
+          (fun _ hp ↦
+            (isComplexLinearMap_complexDeformationFormalAdjoint o J
+              hJo).apply_apply_eq_zero_of_apply_eq_zero hp)
           (mk_zero_mem_ker_complexDeformationFormalAdjoint o J hJo hω hg) hη⟩
         (((deformationTargetComplexStructure o J hJo).restrict _
-          (fun _ ↦ deformationTargetComplexStructure_mem_ker_complexDeformationFormalAdjoint
-            o J hJo)).complexRealFrame u)) :
+          (fun _ hp ↦
+            (isComplexLinearMap_complexDeformationFormalAdjoint o J
+              hJo).apply_apply_eq_zero_of_apply_eq_zero hp)).complexRealFrame u)) :
           Fin (2 * c + 1 + 1) → ker (complexDeformationFormalAdjoint o J hJo)) ∘
             Fin.cast hCc))) :
     (isComplexLinearMap_complexDeformationOperator o J hJo).IsComplexPositiveDetLine
@@ -237,7 +238,8 @@ theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsComp
               φ)) :=
   isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul o J hJo
     (isCompl_range_complexDeformationOperator_ker_complexDeformationFormalAdjoint o J hJo)
-    (fun _ ↦ deformationTargetComplexStructure_mem_ker_complexDeformationFormalAdjoint o J hJo)
+    (fun _ hp ↦ (isComplexLinearMap_complexDeformationFormalAdjoint o J hJo
+      ).apply_apply_eq_zero_of_apply_eq_zero hp)
     hK hCc ha (mk_zero_mem_ker_complexDeformationFormalAdjoint o J hJo hω hg) hη hφ
 
 end TauCeti.SeibergWitten
