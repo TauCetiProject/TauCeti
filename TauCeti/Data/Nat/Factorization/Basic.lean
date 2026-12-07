@@ -23,7 +23,8 @@ prime-power blocks. For a divisor `n ∣ m`, the `p`-free parts are related by
 a divisor of `p * k` with the same `p`-free part as `k` either divides `k` or is `p * k`, and a
 divisor of `n` that does not divide `n / p` is divisible by the full `p`-part `p ^ v_p(n)` of `n`.
 For a divisor `m` of `M ≠ 0`, `p` divides `M / m` exactly when `m` is not divisible by
-`p ^ v_p(M)` (`Nat.Prime.dvd_div_iff_not_ordProj_dvd`).
+`p ^ v_p(M)` (`Nat.Prime.dvd_div_iff_not_ordProj_dvd`). If also `p ∣ M`, the same condition says
+that `m` divides `M / p` (`Nat.Prime.dvd_div_prime_iff_not_ordProj_dvd`).
 The product of any set of prime factors of `n` divides `n`, and for `n ≠ 0` a number is coprime to
 the product of all the prime factors of `n` exactly when it is coprime to `n`. Monomial products of
 an injective family of primes (or fixed positive powers of their casts in characteristic zero) are
@@ -144,6 +145,18 @@ theorem Prime.dvd_div_iff_not_ordProj_dvd {p M m : ℕ} (hp : p.Prime) (hM : M �
     refine h (Nat.Coprime.dvd_of_dvd_mul_right ((hp.coprime_iff_not_dvd.2 hpc).pow_left _) ?_)
     rw [← hc]
     exact Nat.ordProj_dvd M p
+
+/-- For a prime `p` dividing `M ≠ 0` and a divisor `m` of `M`, `m` divides `M / p` exactly when
+`m` does not contain the full power of `p` in `M`. -/
+theorem Prime.dvd_div_prime_iff_not_ordProj_dvd {p M m : ℕ} (hp : p.Prime) (hM : M ≠ 0)
+    (hpM : p ∣ M) (hm : m ∣ M) : m ∣ M / p ↔ ¬p ^ M.factorization p ∣ m := by
+  refine ⟨fun hd h => Nat.pow_succ_factorization_not_dvd hM hp ?_, fun h => ?_⟩
+  · rw [pow_succ', ← Nat.dvd_div_iff_mul_dvd hpM]
+    exact h.trans hd
+  · by_contra hd
+    refine h ?_
+    rw [← Nat.multiplicity_eq_factorization hp]
+    exact hp.pow_multiplicity_dvd_of_dvd_of_not_dvd_div hm hd
 
 /-- No prime factor of `n` divides `p` when `n` and `p` are coprime. -/
 theorem Coprime.not_dvd_of_mem_primeFactors {n p q : ℕ} (hcop : n.Coprime p)

@@ -67,11 +67,8 @@ private theorem lcm_ne_of_forall_not_ordProj_dvd {p : ℕ} (hp : p.Prime)
     (hM : univ.lcm m ≠ 0) (hpM : p ∣ univ.lcm m) {s : Finset ι}
     (hs : ∀ j ∈ s, ¬p ^ (univ.lcm m).factorization p ∣ m j) : s.lcm m ≠ univ.lcm m := by
   intro h
-  have hdvd : s.lcm m ∣ univ.lcm m / p := Finset.lcm_dvd fun j hj => by
-    by_contra hd
-    refine hs j hj ?_
-    rw [← Nat.multiplicity_eq_factorization hp]
-    exact hp.pow_multiplicity_dvd_of_dvd_of_not_dvd_div (dvd_lcm (mem_univ j)) hd
+  have hdvd : s.lcm m ∣ univ.lcm m / p := Finset.lcm_dvd fun j hj =>
+    (hp.dvd_div_prime_iff_not_ordProj_dvd hM hpM (dvd_lcm (mem_univ j))).2 (hs j hj)
   rw [h] at hdvd
   have hpos : 0 < univ.lcm m / p := Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hM) hpM) hp.pos
   exact absurd (Nat.le_of_dvd hpos hdvd) (not_le.2 (Nat.div_lt_self (Nat.pos_of_ne_zero hM)
@@ -216,13 +213,7 @@ private theorem even_card_of_sum_eq_zero [NeZero n] {x : ι → ZMod n}
   have hy : ∀ j, (M / 2) • x j = 0 ↔ j ∉ T := fun j => by
     rw [← addOrderOf_dvd_iff_nsmul_eq_zero, hx j]
     simp only [T, mem_filter, mem_univ, true_and]
-    refine ⟨fun hd hj => Nat.pow_succ_factorization_not_dvd hM Nat.prime_two ?_, fun hj => ?_⟩
-    · rw [pow_succ', ← Nat.dvd_div_iff_mul_dvd h2]
-      exact hj.trans hd
-    · by_contra hd
-      refine hj ?_
-      rw [← Nat.multiplicity_eq_factorization Nat.prime_two]
-      exact Nat.prime_two.pow_multiplicity_dvd_of_dvd_of_not_dvd_div (dvd_lcm (mem_univ j)) hd
+    exact Nat.prime_two.dvd_div_prime_iff_not_ordProj_dvd hM h2 (dvd_lcm (mem_univ j))
   have h2y : ∀ j, 2 • (M / 2) • x j = 0 := fun j => by
     rw [smul_smul, Nat.mul_div_cancel' h2, ← addOrderOf_dvd_iff_nsmul_eq_zero, hx j]
     exact dvd_lcm (mem_univ j)
