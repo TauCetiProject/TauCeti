@@ -33,7 +33,7 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 * `wedge_alternatingFormEquiv_kahlerForm_apply`: `ω ∧ β = ⟪ω, β⟫ vol`.
 * `wedge_wedge_ofSubsingleton_innerSL_apply`:
   `(J x)^♭ ∧ x^♭ ∧ β = (β(x, J x) - ‖x‖² ⟪ω, β⟫) vol`.
-* `hodgeStar_ιMulti_one`: `⋆x = ω ∧ J x` for a vector `x`.
+* `hodgeStar_ιMulti_one_eq_wedge_kahlerForm`: `⋆x = ω ∧ J x` for a vector `x`.
 * `formHodgeStar_ofSubsingleton_innerSL`: `⋆x^♭ = ω ∧ (J x)^♭` for the covector `x^♭ = ⟪x, ·⟫`.
 * `formHodgeStar_wedge_alternatingFormEquiv_kahlerForm_apply_zero`: `⋆(ω ∧ β) = ⟪ω, β⟫` for a
   two-form `β`.
@@ -97,8 +97,8 @@ variable {o : Orientation ℝ V (Fin 4)}
 include h₀ h₂ in
 /-- **The Hodge star of a vector is `ω ∧ J x`**: for the complex orientation, `⋆x = ω ∧ J x` in
 `⋀³ V`. In a unitary frame, `⋆e₀ = e₁ ∧ e₂ ∧ e₃ = ω ∧ e₁`. -/
-theorem hodgeStar_ιMulti_one (he : e.toBasis.orientation = o) (hkl : 1 + 3 = finrank ℝ V)
-    (x : V) :
+theorem hodgeStar_ιMulti_one_eq_wedge_kahlerForm (he : e.toBasis.orientation = o)
+    (hkl : 1 + 3 = finrank ℝ V) (x : V) :
     o.hodgeStar hkl (ιMulti ℝ 1 ![x]) =
       exteriorPower.wedge ℝ V 2 1 J.kahlerForm (ιMulti ℝ 1 ![J x]) := by
   have happ (a b c : V) : Fin.append ![a, b] ![c] = ![a, b, c] := by
@@ -134,11 +134,9 @@ theorem formHodgeStar_ofSubsingleton_innerSL (he : e.toBasis.orientation = o)
     o.formHodgeStar hkl (ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ x)) =
       wedge (alternatingFormEquiv V 2 J.kahlerForm)
         (ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ (J x))) := by
-  have hx (v : V) : ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ v) =
-      alternatingFormEquiv V 1 (ιMulti ℝ 1 ![v]) := by
-    ext w
-    simp [inner_ιMulti_ιMulti]
-  rw [hx, hx, o.formHodgeStar_alternatingFormEquiv, hodgeStar_ιMulti_one h₀ h₂ he]
+  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti,
+    ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti, o.formHodgeStar_alternatingFormEquiv,
+    hodgeStar_ιMulti_one_eq_wedge_kahlerForm h₀ h₂ he]
   exact alternatingFormEquiv_wedge (k := 2) (l := 1) _ _
 
 include h₀ h₂ in

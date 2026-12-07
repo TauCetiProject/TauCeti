@@ -64,9 +64,12 @@ elliptic principal symbol as `δ₀`
 * `TauCeti.SeibergWitten.deformationHomotopy_commutator_eq` and
   `TauCeti.SeibergWitten.deformationHomotopy_commutator_eq_deformationSymbol`: `[δ_t, · ∧ f] =
   [δ₀, · ∧ f]` evaluates fibrewise to `deformationSymbol` for all `t : ℝ`.
-* `TauCeti.SeibergWitten.asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero` and
-  `TauCeti.SeibergWitten.complexDeformationOperator_eq_zero_of_mextDeriv_eq_zero`: when the Kähler
-  form is closed, a closed one-form `a` with `J₁ a` closed lies in the kernels of `δ₀` and `δ_ω`.
+* `TauCeti.SeibergWitten.`
+  `asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure` and
+  `TauCeti.SeibergWitten.`
+  `complexDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure`:
+  when the Kähler form is closed, a closed one-form `a` with `J₁ a` closed lies in the kernels of
+  `δ₀` and `δ_ω`.
 
 ## References
 
@@ -613,16 +616,17 @@ theorem deformationHomotopy_commutator_eq_deformationSymbol
 four-manifold with a compatible almost complex structure `J` whose Kähler form is closed, a closed
 smooth one-form `a` with `J₁ a` closed is also coclosed
 (`TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
-`codifferential_eq_zero_of_mextDeriv_eq_zero`), so `δ₀ a = 0`. -/
-theorem asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero
+`codifferential_eq_zero_of_mextDeriv_covectorComplexStructure_eq_zero`), so `δ₀ a = 0`. -/
+theorem asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure
     {o : Manifold.Orientation I M (Fin (2 + 2))} {J : SmoothAlmostComplexStructure I M}
     (hJo : J.IsCompatibleOrientation o)
     (hω : mextDerivₗ I 2 (J.kahlerTwoForm hJo.inner_apply_apply) = 0) {a : SmoothForm I M ℝ 1}
     (ha : mextDerivₗ I 1 a = 0) (hJa : mextDerivₗ I 1 (J.covectorComplexStructure a) = 0) :
     asdDeformationOperator o a = 0 := by
   refine Prod.ext ?_ (Subtype.ext ?_)
-  · rw [asdDeformationOperator_apply_fst, hJo.codifferential_eq_zero_of_mextDeriv_eq_zero hω hJa,
-      neg_zero, Prod.fst_zero]
+  · rw [asdDeformationOperator_apply_fst,
+      hJo.codifferential_eq_zero_of_mextDeriv_covectorComplexStructure_eq_zero hω hJa, neg_zero,
+      Prod.fst_zero]
   · rw [coe_asdDeformationOperator_apply_snd, ha, _root_.map_zero, smul_zero, Prod.snd_zero,
       ZeroMemClass.coe_zero]
 
@@ -631,7 +635,8 @@ four-manifold with a compatible almost complex structure `J` whose Kähler form 
 smooth one-form `a` with `J₁ a` closed satisfies `δ_ω a = 0`, since both `a` and `J₁ a` lie in
 `ker δ₀`. So `a` and `J₁ a` span a complex line in the kernel of Taubes's complex-linear
 operator. -/
-theorem complexDeformationOperator_eq_zero_of_mextDeriv_eq_zero
+theorem
+    complexDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure
     {o : Manifold.Orientation I M (Fin (2 + 2))} {J : SmoothAlmostComplexStructure I M}
     (hJo : J.IsCompatibleOrientation o)
     (hω : mextDerivₗ I 2 (J.kahlerTwoForm hJo.inner_apply_apply) = 0) {a : SmoothForm I M ℝ 1}
@@ -640,9 +645,11 @@ theorem complexDeformationOperator_eq_zero_of_mextDeriv_eq_zero
   have hJJa : mextDerivₗ I 1 (J.covectorComplexStructure (J.covectorComplexStructure a)) = 0 := by
     rw [AlmostComplexStructure.apply_apply, map_neg, ha, neg_zero]
   rw [complexDeformationOperator_apply,
-    asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero hJo hω ha hJa,
-    asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero hJo hω hJa hJJa, _root_.map_zero, sub_zero,
-    smul_zero]
+    asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure
+      hJo hω ha hJa,
+    asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure
+      hJo hω hJa hJJa,
+    _root_.map_zero, sub_zero, smul_zero]
 
 end ComplexOperator
 

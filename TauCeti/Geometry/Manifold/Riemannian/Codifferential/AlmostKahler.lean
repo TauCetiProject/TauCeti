@@ -48,7 +48,8 @@ pair `(a, J₁ a)` spans a complex line of closed and coclosed one-forms.
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
   `codifferential_eq_neg_innerZeroForm`: `d*a = -⟨ω, d(J₁ a)⟩` when `dω = 0`.
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
-  `codifferential_eq_zero_of_mextDeriv_eq_zero`: `d*a = 0` when `dω = 0` and `d(J₁ a) = 0`.
+  `codifferential_eq_zero_of_mextDeriv_covectorComplexStructure_eq_zero`: `d*a = 0` when
+  `dω = 0` and `d(J₁ a) = 0`.
 
 ## References
 
@@ -127,9 +128,9 @@ theorem codifferential_eq_neg_innerZeroForm (hJo : J.IsCompatibleOrientation o)
       rw [← mextDerivₗ_apply, hω, ZeroMemClass.coe_zero]
     ext v
     rw [hodgeStar_eq_wedge_kahlerTwoForm hJo, mextDerivₗ_apply, SmoothForm.coe_wedge, ← hΩ,
-      SmoothForm.mextDeriv_wedge_apply, h0]
-    simp [RoughForm.wedge_def, RoughForm.wedgeWith_apply', mextDerivₗ_apply,
-      ContinuousAlternatingMap.wedge_def]
+      SmoothForm.mextDeriv_wedge_apply, h0, RoughForm.wedge_zero_left, ← mextDerivₗ_apply,
+      ← SmoothForm.coe_wedge, SmoothForm.coe_wedge_apply]
+    simp
   -- `⋆(ω ∧ β) = ⟨ω, β⟩`, read in the degree `3 + 1` in which the codifferential produces it.
   have hstar : (o.orientationAt x).formHodgeStar (k := 3 + 1) (l := 0)
       (o.fact_finrank_tangentSpace x).out.symm
@@ -149,7 +150,8 @@ theorem codifferential_eq_neg_innerZeroForm (hJo : J.IsCompatibleOrientation o)
 /-- **A one-form with closed `J`-rotation is coclosed**: on an oriented Riemannian four-manifold
 with a compatible almost complex structure `J` whose Kähler form is closed, `d*a = 0` for every
 smooth one-form `a` with `d(J₁ a) = 0`. -/
-theorem codifferential_eq_zero_of_mextDeriv_eq_zero (hJo : J.IsCompatibleOrientation o)
+theorem codifferential_eq_zero_of_mextDeriv_covectorComplexStructure_eq_zero
+    (hJo : J.IsCompatibleOrientation o)
     (hω : mextDerivₗ I 2 (J.kahlerTwoForm hJo.inner_apply_apply) = 0) {a : SmoothForm I M ℝ 1}
     (ha : mextDerivₗ I 1 (J.covectorComplexStructure a) = 0) :
     SmoothForm.codifferential o (show 0 + 1 + 3 = 2 + 2 from rfl) a = 0 := by
