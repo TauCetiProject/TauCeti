@@ -74,8 +74,7 @@ theorem exists_transported_majorant
     exact hbound
   refine ⟨v, hv, hnorm', fun i ↦ ?_⟩
   filter_upwards [hmod.trans hF, hv] with x hx hx₀
-  apply (ENNReal.ofReal_le_ofReal_iff hx₀).1
-  rw [ofReal_norm, ← Real.eNorm_of_nonneg hx₀, hx]
+  rw [← Real.norm_of_nonneg hx₀, ← eNorm_le_iff_norm_le, hx]
   exact le_iSup (fun i ↦ ‖f i (T i x)‖ₑ) i
 
 end TauCeti.FunctionNorm

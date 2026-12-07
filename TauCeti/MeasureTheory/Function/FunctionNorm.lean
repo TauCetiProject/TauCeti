@@ -305,8 +305,7 @@ theorem exists_mem_space_of_map_lt_top (hf : ρ f < ∞) :
   have hv : ⇑v =ᵐ[μ] fun x ↦ (f x).toReal := AEEqFun.coeFn_mk _ _
   have hnorm : (fun x ↦ ‖v x‖ₑ) =ᵐ[μ] f := by
     filter_upwards [hv, ae_lt_top hf.ne] with x hx hfin
-    simp only [hx, Real.eNorm_eq_ofReal_abs, abs_of_nonneg ENNReal.toReal_nonneg,
-      ENNReal.ofReal_toReal hfin.ne]
+    simp only [hx, Real.eNorm_toReal hfin.ne]
   have he : ρ.eNormOf v = ρ f := by
     rw [eNormOf_def, AEEqFun.ext ((coeFn_comp_eNorm v).trans hnorm)]
   exact ⟨⟨v, mem_space_iff.2 (he.symm ▸ hf)⟩,
