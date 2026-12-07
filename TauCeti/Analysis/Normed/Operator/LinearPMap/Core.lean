@@ -143,9 +143,7 @@ theorem HasCore.exists_mem_domain_norm_eq {A : E →ₗ.[R] F} {B : E →ₗ.[R]
     (hnorm : ∀ (u : A.domain) (hu : (u : E) ∈ D),
       ‖B ⟨u, hBD hu⟩‖ = ‖A u‖) (x : A.domain) :
     ∃ hx : (x : E) ∈ B.domain, ‖B ⟨x, hx⟩‖ = ‖A x‖ := by
-  have hmem : (A.domRestrict D).domain ≤ D := by
-    rw [domRestrict_domain]
-    exact inf_le_left
+  have hmem : (A.domRestrict D).domain ≤ D := domRestrict_domain_le A D
   exact A.exists_mem_domain_norm_eq_of_graph_subset_closure
     (fun u hu ↦ hBD (hmem hu))
     (hD.graph_subset_of_isClosed isClosed_closure subset_closure) hB
@@ -163,9 +161,7 @@ theorem HasCore.domain_eq_and_norm_eq [CompleteSpace F] [ContinuousSMul R G]
   have hdomains : (A.domRestrict D).domain = (B.domRestrict D).domain := by
     simp only [domRestrict_domain, inf_eq_left.mpr hDA.le_domain,
       inf_eq_left.mpr hDB.le_domain]
-  have hmem : (A.domRestrict D).domain ≤ D := by
-    rw [domRestrict_domain]
-    exact inf_le_left
+  have hmem : (A.domRestrict D).domain ≤ D := domRestrict_domain_le A D
   exact A.domain_eq_and_norm_eq_of_graph_subset_closure hdomains
     (hDA.graph_subset_of_isClosed isClosed_closure subset_closure)
     (hDB.graph_subset_of_isClosed isClosed_closure subset_closure) hA hB

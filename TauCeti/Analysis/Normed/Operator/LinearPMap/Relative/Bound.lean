@@ -114,19 +114,6 @@ theorem norm_sub_apply_le (h : V.IsRelativelyBounded A a b) (x y : A.domain) :
   exact h.norm_apply_le (x - y)
 
 open Filter Topology in
-/-- An `A`-bounded partial map sends a sequence whose vectors and `A`-images are Cauchy
-to a Cauchy sequence. No core, graph density or completeness is required. -/
-theorem cauchySeq_apply (h : V.IsRelativelyBounded A a b) (z : ℕ → A.domain)
-    (hz : CauchySeq (fun n ↦ (z n : E))) (hAz : CauchySeq (fun n ↦ A (z n))) :
-    CauchySeq (fun n ↦ V ⟨z n, h.domain_le (z n).property⟩) := by
-  rw [cauchySeq_iff_tendsto_dist_atTop_0] at hz hAz ⊢
-  refine squeeze_zero
-    (g := fun p ↦ a * dist (z p.1 : E) (z p.2 : E) + b * dist (A (z p.1)) (A (z p.2)))
-    (fun _ ↦ dist_nonneg) (fun p ↦ ?_) ?_
-  · simpa only [dist_eq_norm] using h.norm_sub_apply_le (z p.1) (z p.2)
-  · simpa using (hz.const_mul a).add (hAz.const_mul b)
-
-open Filter Topology in
 /-- An `A`-bounded partial linear map is continuous for the graph norm of `A`: if `u n → x` and
 `A (u n) → A x` along a filter, then `V (u n) → V x`. -/
 theorem tendsto_apply (h : V.IsRelativelyBounded A a b) {ι : Type*} {l : Filter ι}
@@ -137,6 +124,24 @@ theorem tendsto_apply (h : V.IsRelativelyBounded A a b) {ι : Type*} {l : Filter
   rw [tendsto_iff_norm_sub_tendsto_zero] at hu hAu ⊢
   refine squeeze_zero (fun i ↦ norm_nonneg _) (fun i ↦ h.norm_sub_apply_le (u i) x) ?_
   simpa using (hu.const_mul a).add (hAu.const_mul b)
+
+open Filter Topology in
+/-- An `A`-bounded partial map sends a sequence whose vectors and `A`-images are Cauchy
+to a Cauchy sequence. No core, graph density or completeness is required. -/
+theorem cauchySeq_apply (h : V.IsRelativelyBounded A a b) (z : ℕ → A.domain)
+    (hz : CauchySeq (fun n ↦ (z n : E))) (hAz : CauchySeq (fun n ↦ A (z n))) :
+    CauchySeq (fun n ↦ V ⟨z n, h.domain_le (z n).property⟩) := by
+  rw [cauchySeq_iff_tendsto_dist_atTop_0] at hz hAz ⊢
+  have hu : Tendsto (fun p : ℕ × ℕ ↦ ((z p.1 - z p.2 : A.domain) : E))
+      atTop (𝓝 (0 : E)) := by
+    apply tendsto_zero_iff_norm_tendsto_zero.mpr
+    simpa only [Submodule.coe_sub, dist_eq_norm] using hz
+  have hAu : Tendsto (fun p : ℕ × ℕ ↦ A (z p.1 - z p.2)) atTop (𝓝 (A 0)) := by
+    rw [map_zero]
+    apply tendsto_zero_iff_norm_tendsto_zero.mpr
+    simpa only [map_sub, dist_eq_norm] using hAz
+  have hV := h.tendsto_apply (x := 0) hu hAu
+  simpa only [dist_eq_norm, ← map_sub, map_zero, norm_zero] using hV.norm
 
 /-- Relative bounds add under the sum of two partial linear maps. -/
 theorem add (hV : V.IsRelativelyBounded A a b) (hW : W.IsRelativelyBounded A a' b') :

@@ -124,12 +124,10 @@ theorem HasCore.exists_seq_tendsto [FrechetUrysohnSpace (E × F)]
       Tendsto (fun n ↦ A (z n)) atTop (𝓝 (A x)) := by
   obtain ⟨z, hfst, hsnd⟩ := A.exists_seq_tendsto_of_graph_subset_closure
     (hS.graph_subset_of_isClosed isClosed_closure subset_closure) x
-  have hmem : (A.domRestrict S).domain ≤ S := by
-    rw [domRestrict_domain]
-    exact inf_le_left
+  have hmem : (A.domRestrict S).domain ≤ S := domRestrict_domain_le A S
   refine ⟨fun n ↦ ⟨z n, domRestrict_le.1 (z n).property⟩,
     fun n ↦ hmem (z n).property, hfst, ?_⟩
-  exact hsnd.congr fun n ↦ domRestrict_le.2 rfl
+  exact hsnd.congr fun n ↦ domRestrict_apply rfl
 
 /-- A submodule `S` of the domain of a closed partial map `A` is a core for `A` if and only if the
 graph of `A` lies in the closure of the graph of the restriction of `A` to `S`. -/
