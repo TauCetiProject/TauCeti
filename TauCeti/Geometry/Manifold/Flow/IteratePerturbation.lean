@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Flow.DilationPerturbation
 public import TauCeti.Geometry.Manifold.Flow.Locality
 public import TauCeti.Geometry.Manifold.Flow.NondegenerateOrbit
-import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.Flow.LeastPeriod
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 
@@ -55,14 +54,14 @@ the countable union of those of the `W i`. The returns of a point `q` of the orb
 returns of `p j`, with conjugate linearized return maps
 (`TauCeti.hasEigenvalue_returnDerivative_iff`), so the closed orbits of period at most `B` near
 every point of every orbit become nondegenerate
-(`TauCeti.exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_add_smul`).
+(`TauCeti.exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_add_smul`). The
+single-orbit statement is the case of one orbit.
 
 **A compact window.** Let `K` be a compact set such that every return of a point of `K` to itself
 at a time in `(0, A]` is nondegenerate. The field has no zero on `K`, so these return times are at
 least some `ε > 0`, and the closed orbits through `K` of period at most `A` are those of the
-compact window `[ε, A] × K`. There they are finitely many
-(`TauCeti.exists_finset_forall_fst_eq_and_exists_flowOf_eq_snd`), each with a least period, and
-the previous step applies to them
+compact window `[ε, A] × K`. There they are finitely many, each with a least period
+(`TauCeti.exists_finset_forall_flowOf_eq_of_isCompact`), and the previous step applies to them
 (`TauCeti.exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul_of_isCompact`).
 The perturbed field keeps these orbits, and makes all their covers up to any period `B`
 nondegenerate, which the hypothesis does not give beyond the period `A`. In the induction of the
@@ -105,57 +104,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 section Perturbation
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] {T₀ : ℝ}
-
-/-- **The closed orbits of bounded period near a closed orbit become nondegenerate under a generic
-flow-box dilation.** Let `v` be a smooth vector field on a smooth manifold with finite-dimensional
-boundaryless model, with a closed orbit through `p` of least period `T₀ > 0`. For every
-neighbourhood `N` of `p` there are a smooth vector field `W`, vanishing outside a compact subset of
-`N` and along the orbit, and a countable set `C` of reals, such that for every `a ∉ C` and every
-bound `B`: for `z` near `p`, every return of `z` to itself under `v + a • W` at a time
-`t ∈ (0, B]` is nondegenerate, for every section transverse to `v + a • W` at `z`. This includes
-the covers of the orbit through `p`, of period `k * T₀ ≤ B`. -/
-theorem exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul
-    {v : (x : M) → TangentSpace I x} {p : M}
-    (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
-    (hT₀ : 0 < T₀) (hP : (T₀, p) ∈ flowDomain v) (hp : flowOf v T₀ p = p)
-    (hmin : ∀ t ∈ Ioo 0 T₀, flowOf v t p ≠ p) {N : Set M} (hN : N ∈ 𝓝 p) :
-    ∃ W : (x : M) → TangentSpace I x,
-      ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x⟩ : TangentBundle I M)) ∧
-      (∃ K ⊆ N, IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧ (∀ t ∈ Icc 0 T₀, W (flowOf v t p) = 0) ∧
-      ∃ C : Set ℝ, C.Countable ∧ ∀ a ∉ C, ∀ B : ℝ, ∀ᶠ z in 𝓝 p, ∀ t ∈ Ioc 0 B,
-        (t, z) ∈ flowDomain (v + a • W) → flowOf (v + a • W) t z = z →
-        ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z → mvfderiv I g z ((v + a • W) z) ≠ 0 →
-          ¬(returnDerivative (v + a • W) g t z).HasEigenvalue 1 := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hv1 : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) := hv.of_le (by simp)
-  obtain ⟨W, hW, hWK, hWorb, hWa, hcount⟩ :=
-    exists_contMDiff_countable_setOf_hasEigenvalue_one_pow hv hT₀ hP hp hmin hN
-  have hvp : v p ≠ 0 := apply_ne_zero_of_forall_flowOf_ne hv1 hT₀ hmin
-  obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hvp 1
-  refine ⟨W, hW, hWK, hWorb, _, hcount g hg hgv, fun a ha B ↦ ?_⟩
-  have hV : CMDiff 1 (fun x ↦ (⟨x, (v + a • W) x⟩ : TangentBundle I M)) :=
-    (hv.add_section hW.const_smul_section).of_le (by simp)
-  obtain ⟨hPV, hpV⟩ := hWa a
-  -- Since `W` vanishes along the orbit, `p` has the same trajectory, of least period `T₀`.
-  have hVorb : ∀ s ∈ Icc 0 T₀, (v + a • W) (flowOf v s p) = v (flowOf v s p) := fun s hs ↦ by
-    simp only [Pi.add_apply, Pi.smul_apply, hWorb s hs, smul_zero, add_zero]
-  have hWp : W p = 0 := by
-    have h := hWorb 0 ⟨le_rfl, hT₀.le⟩
-    rwa [flowOf_zero] at h
-  have hVp : (v + a • W) p = v p := by
-    simp only [Pi.add_apply, Pi.smul_apply, hWp, smul_zero, add_zero]
-  have hminV : ∀ t ∈ Ioo 0 T₀, flowOf (v + a • W) t p ≠ p := fun t ht ↦ by
-    rw [(flowOf_eq_of_forall_mem_Icc_eq hv1 hV hT₀ hP hp hVorb t).2]
-    exact hmin t ht
-  have hgV : mvfderiv I g p ((v + a • W) p) ≠ 0 := by rwa [hVp]
-  -- Every return of `p` is at a time `k * T₀`, where the linearized return map is the `k`-th power
-  -- of the one at time `T₀`, which has no eigenvalue `1` since `a ∉ C`.
-  refine eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative hV
-    (fun t _ ↦ mem_flowDomain_of_flowOf_eq_of_ne_zero hV hPV hpV hT₀.ne' t)
-    fun t ht htp ↦ ⟨g, hg, hgV, ?_⟩
-  obtain ⟨k, hk, rfl⟩ := exists_natCast_mul_eq_of_flowOf_eq hV hT₀ hPV hpV hminV ht.1 htp
-  rw [returnDerivative_natCast_mul hV hPV hpV hg hgV hk]
-  exact fun h ↦ ha ⟨k, hk, h⟩
 
 omit [IsManifold I ∞ M] in
 /-- **Nondegeneracy near an orbit from a field agreeing with the given one near it.** Let `p` lie
@@ -203,15 +151,12 @@ private theorem inter_mem_nhds_forall_ne_flowOf [IsManifold I 1 M] {ι : Type*} 
   by_cases hji : j = i
   · exact Eventually.of_forall fun _ h ↦ absurd hji h
   -- The orbit of `p j` is the compact image of a period, and does not contain `p i`.
-  have hdom := mem_flowDomain_of_flowOf_eq_of_ne_zero hv (hP j) (hp j) (hT j).ne'
   have hO : IsClosed ((fun t ↦ flowOf v t (p j)) '' Icc 0 (T j)) :=
-    (isCompact_Icc.image <| continuous_iff_continuousAt.2 fun t ↦
-      (mdifferentiableAt_flowOf_prod hv (hdom t)).continuousAt.comp
-        (f := fun s : ℝ ↦ (s, p j)) (continuous_id.prodMk continuous_const).continuousAt).isClosed
+    (isCompact_Icc.image (continuous_flowOf_of_flowOf_eq hv (hP j) (hp j) (hT j).ne')).isClosed
   refine mem_of_superset (hO.isOpen_compl.mem_nhds fun ⟨t, _, ht⟩ ↦ hdisj hji t ht)
     fun x hx _ s hs ↦ hx ?_
-  obtain ⟨r, hr, hrs⟩ := exists_mem_Icc_flowOf_eq hv (hT j) (hP j) (hp j) s
-  exact ⟨r, hr, hrs.trans hs⟩
+  obtain ⟨r, hr, hsr⟩ := (periodic_flowOf_of_flowOf_eq hv (hP j) (hp j)).exists_mem_Ico₀ (hT j) s
+  exact ⟨r, Ico_subset_Icc_self hr, hsr.symm.trans hs⟩
 
 /-- **The closed orbits of bounded period near finitely many closed orbits become nondegenerate
 under one generic flow-box dilation.** Let `v` be a smooth vector field on a smooth manifold with
@@ -253,8 +198,9 @@ theorem exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_ad
   -- support avoids them.
   have hWorb' i j s : W i (flowOf v s (p j)) = 0 := by
     rcases eq_or_ne i j with rfl | hij
-    · obtain ⟨r, hr, hrs⟩ := exists_mem_Icc_flowOf_eq hv1 (hT i) (hP i) (hp i) s
-      exact hrs ▸ hWorb i r hr
+    · obtain ⟨r, hr, hsr⟩ :=
+        (periodic_flowOf_of_flowOf_eq hv1 (hP i) (hp i)).exists_mem_Ico₀ (hT i) s
+      exact hsr ▸ hWorb i r (Ico_subset_Icc_self hr)
     · exact hWK i _ fun h ↦ (hKN i h).2 j hij.symm s rfl
   have hW' : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, ∑ i, W i x⟩ : TangentBundle I M)) :=
     ContMDiff.sum_section fun i _ ↦ hW i
@@ -288,64 +234,32 @@ theorem exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_ad
   obtain ⟨i, hij, hi⟩ := mem_iUnion₂.1 h
   exact (hKN i hi).2 j (mem_compl_singleton_iff.1 hij).symm t (htraj t).2.symm
 
-omit [IsManifold I ∞ M] in
-/-- **Finitely many closed orbits of bounded period through a compact set.** If every return of a
-point of the compact set `K` to itself at a time in `(0, A]`, with `A > 0`, is nondegenerate,
-there are finitely many points `p` of `K` with least periods `T ∈ (0, A]`, on pairwise distinct
-orbits, such that every point of `K` returning to itself at a time in `(0, A]` lies on one of
-their orbits. -/
-private theorem exists_finset_forall_flowOf_eq_of_isCompact [IsManifold I 1 M]
-    {v : (x : M) → TangentSpace I x} (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    {K : Set M} (hK : IsCompact K) {A : ℝ} (hA : 0 < A)
-    (hdom : ∀ x ∈ K, ∀ t ∈ Icc 0 A, (t, x) ∈ flowDomain v)
-    (hnd : ∀ x ∈ K, ∀ t ∈ Ioc 0 A, flowOf v t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
-      mvfderiv I g x (v x) ≠ 0 ∧ ¬(returnDerivative v g t x).HasEigenvalue 1) :
-    ∃ F : Finset (ℝ × M), (∀ y ∈ F, y.1 ∈ Ioc 0 A ∧ y.2 ∈ K ∧ flowOf v y.1 y.2 = y.2 ∧
-      ∀ t ∈ Ioo 0 y.1, flowOf v t y.2 ≠ y.2) ∧
-      (∀ y ∈ F, ∀ y' ∈ F, y ≠ y' → ∀ s, flowOf v s y.2 ≠ y'.2) ∧
-      ∀ x ∈ K, ∀ t ∈ Ioc 0 A, flowOf v t x = x → ∃ y ∈ F, ∃ r, flowOf v r y.2 = x := by
-  classical
-  -- A zero of `v` returns to itself at every time, with no transverse section.
-  have hK0 : ∀ x ∈ K, v x ≠ 0 := fun x hx h0 ↦ by
-    obtain ⟨g, -, hgv, -⟩ := hnd x hx A ⟨hA, le_rfl⟩ (flowOf_eq_self_of_eq_zero hv h0 A)
-    exact hgv (by rw [h0, map_zero])
-  -- The return times through `K` are at least some `ε > 0`, so the closed orbits through `K` of
-  -- period at most `A` are those of the compact window `[ε, A] × K`, where they are finitely many.
-  obtain ⟨ε, hε, hεK⟩ := exists_pos_eventually_period_le_of_isCompact_of_locally hK
-    (P := fun x T ↦ (T, x) ∈ flowDomain v ∧ flowOf v T x = x) fun x hx ↦ by
-      obtain ⟨ε, hε, U, hU, h⟩ := exists_pos_period_le_nhds_flowOf hv (hK0 x hx)
-      exact ⟨ε, hε, U, hU, fun y hy T hT hyT ↦ h y hy T hT hyT.1 hyT.2⟩
-  replace hεK x hx T hT hd hp := hεK.self_of_nhdsSet x hx T hT ⟨hd, hp⟩
-  have hSD : Icc ε A ×ˢ K ⊆ flowDomain v := fun z hz ↦
-    hdom z.2 hz.2 z.1 ⟨hε.le.trans hz.1.1, hz.1.2⟩
-  obtain ⟨F, hFS, hF⟩ := exists_finset_forall_fst_eq_and_exists_flowOf_eq_snd hv
-    (isCompact_Icc.prod hK) hSD fun z hz hzz ↦ hnd z.2 hz.2 z.1 ⟨hε.trans_le hz.1.1, hz.1.2⟩ hzz
-  -- Choose one representative, with its least period, for each orbit image.
-  have hrep (y : ℝ × M) (hy : y ∈ F) : ∃ T ∈ Ioc 0 A, flowOf v T y.2 = y.2 ∧
-      ∀ t ∈ Ioo 0 T, flowOf v t y.2 ≠ y.2 := by
-    obtain ⟨T, hT, hTy, hmin⟩ := exists_mem_Ioc_forall_mem_Ioo_flowOf_ne hv
-      (hε.trans_le (hFS y hy).1.1.1) (hSD (hFS y hy).1) (hFS y hy).2 (hK0 _ (hFS y hy).1.2)
-    exact ⟨T, ⟨hT.1, hT.2.trans (hFS y hy).1.1.2⟩, hTy, hmin⟩
-  let ι := ↥(F.image fun y : ℝ × M ↦ range fun r ↦ flowOf v r y.2)
-  choose y hyF hyo using fun o : ι ↦ Finset.mem_image.1 o.property
-  choose T hT hTp hTmin using fun o ↦ hrep (y o) (hyF o)
-  refine ⟨Finset.univ.image fun o ↦ (T o, (y o).2), ?_, ?_, fun x hx t ht hxx ↦ ?_⟩
-  · simp only [Finset.mem_image, Finset.mem_univ, true_and, forall_exists_index]
-    rintro _ o rfl
-    exact ⟨hT o, (hFS _ (hyF o)).1.2, hTp o, hTmin o⟩
-  · simp only [Finset.mem_image, Finset.mem_univ, true_and, forall_exists_index]
-    rintro _ o rfl _ o' rfl hoo' s hs
-    refine hoo' (congrArg (fun o : ι ↦ (T o, (y o).2)) (Subtype.ext ?_))
-    exact (hyo o).symm.trans ((range_flowOf_eq_of_flowOf_eq hv (hSD (hFS _ (hyF o)).1)
-      (hFS _ (hyF o)).2 (hε.trans_le (hFS _ (hyF o)).1.1.1).ne' hs).symm.trans (hyo o'))
-  · obtain ⟨y', hy'F, -, s, -, hsx⟩ := hF (t, x)
-      ⟨⟨hεK x hx t ht.1 (hdom x hx t (Ioc_subset_Icc_self ht)) hxx, ht.2⟩, hx⟩ hxx
-    let o : ι := ⟨_, Finset.mem_image_of_mem _ hy'F⟩
-    have hxo : x ∈ range fun r ↦ flowOf v r (y o).2 := by
-      rw [hyo o]
-      exact ⟨s, hsx⟩
-    obtain ⟨r, hr⟩ := hxo
-    exact ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ o), r, hr⟩
+/-- **The closed orbits of bounded period near a closed orbit become nondegenerate under a generic
+flow-box dilation.** Let `v` be a smooth vector field on a smooth manifold with finite-dimensional
+boundaryless model, with a closed orbit through `p` of least period `T₀ > 0`. For every
+neighbourhood `N` of `p` there are a smooth vector field `W`, vanishing outside a compact subset of
+`N` and along the orbit, and a countable set `C` of reals, such that for every `a ∉ C` and every
+bound `B`: for `z` near `p`, every return of `z` to itself under `v + a • W` at a time
+`t ∈ (0, B]` is nondegenerate, for every section transverse to `v + a • W` at `z`. This includes
+the covers of the orbit through `p`, of period `k * T₀ ≤ B`. -/
+theorem exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul
+    {v : (x : M) → TangentSpace I x} {p : M}
+    (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    (hT₀ : 0 < T₀) (hP : (T₀, p) ∈ flowDomain v) (hp : flowOf v T₀ p = p)
+    (hmin : ∀ t ∈ Ioo 0 T₀, flowOf v t p ≠ p) {N : Set M} (hN : N ∈ 𝓝 p) :
+    ∃ W : (x : M) → TangentSpace I x,
+      ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x⟩ : TangentBundle I M)) ∧
+      (∃ K ⊆ N, IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧ (∀ t ∈ Icc 0 T₀, W (flowOf v t p) = 0) ∧
+      ∃ C : Set ℝ, C.Countable ∧ ∀ a ∉ C, ∀ B : ℝ, ∀ᶠ z in 𝓝 p, ∀ t ∈ Ioc 0 B,
+        (t, z) ∈ flowDomain (v + a • W) → flowOf (v + a • W) t z = z →
+        ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z → mvfderiv I g z ((v + a • W) z) ≠ 0 →
+          ¬(returnDerivative (v + a • W) g t z).HasEigenvalue 1 := by
+  obtain ⟨W, hW, hWK, hWorb, C, hC, hgood⟩ :=
+    exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_add_smul (ι := Unit)
+      (p := fun _ ↦ p) (T := fun _ ↦ T₀) hv (fun _ ↦ hT₀) (fun _ ↦ hP) (fun _ ↦ hp)
+      (fun _ ↦ hmin) (fun _ _ h ↦ (h rfl).elim) fun _ ↦ hN
+  refine ⟨W, hW, hWK, fun t _ ↦ hWorb () t, C, hC, fun a ha B ↦ ?_⟩
+  simpa only [flowOf_zero] using hgood a ha B () 0
 
 /-- **The covers of the short closed orbits through a compact set become nondegenerate under one
 generic flow-box dilation.** Let `v` be a smooth vector field on a smooth manifold with
@@ -358,8 +272,8 @@ set `C` of reals, such that for every `a ∉ C` and every bound `B`: for each po
 returning to itself at a time in `(0, A]` and for `z` near `x`, every return of `z` to itself under
 `v + a • W` at a time `t ∈ (0, B]` is nondegenerate, for every section transverse to `v + a • W` at
 `z`. So the closed orbits through `K` of period at most `A` stay closed orbits of `v + a • W`, now
-with all their covers up to period `B` nondegenerate, and no other closed orbit of period at most
-`B` passes near them. -/
+with all their covers up to period `B` nondegenerate, and every closed orbit of period at most `B`
+passing near them is nondegenerate. -/
 theorem exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul_of_isCompact
     {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
@@ -399,8 +313,8 @@ theorem exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul_
       fun y ↦ hN _ (hF _ y.property).2.1 _ (hF _ y.property).1 (hF _ y.property).2.2.1
   refine ⟨W, hW, hWK, fun x hx t ht hxx s ↦ ?_, C, hC, fun a ha B x hx t ht hxx ↦ ?_⟩
   · obtain ⟨y, hy, r, rfl⟩ := hrep x hx t ht hxx
-    rw [(flowOf_add hv1 (hdomy ⟨y, hy⟩ r) ((mem_flowDomain_flowOf_iff hv1 (hdomy ⟨y, hy⟩ r)).2
-      (hdomy ⟨y, hy⟩ _))).2]
+    rw [flowOf_flowOf_eq_flowOf_add_of_flowOf_eq hv1 (hdomy ⟨y, hy⟩ _) (hF _ hy).2.2.1
+      (hF _ hy).1.1.ne']
     exact hWorb ⟨y, hy⟩ _
   · obtain ⟨y, hy, r, rfl⟩ := hrep x hx t ht hxx
     exact hgood a ha B ⟨y, hy⟩ r
