@@ -40,16 +40,18 @@ def tensorProductHomLeft : A.Hom (A.tensorProduct B) where
   toLinearMap := (TensorProduct.mk R V W).flip B.vacuum
   map_vacuum' := (A.tensorProduct_vacuum B).symm
   map_ncoeff_field_apply' a b n := by
-    simp only [LinearMap.flip_apply, TensorProduct.mk_apply]
-    rw [tensorProduct_field_left, VertexOperator.ncoeff_rTensor, LinearMap.rTensor_tmul]
+    simpa only [VertexOperator.ncoeff_rTensor, LinearMap.rTensor_tmul] using
+      congrArg (fun f => (f[[n]]) (b ⊗ₜ[R] B.vacuum))
+        (A.tensorProduct_field_left B a).symm
 
 /-- Tensoring with the left vacuum is a morphism into the tensor-product vertex algebra. -/
 def tensorProductHomRight : B.Hom (A.tensorProduct B) where
   toLinearMap := TensorProduct.mk R V W A.vacuum
   map_vacuum' := (A.tensorProduct_vacuum B).symm
   map_ncoeff_field_apply' a b n := by
-    simp only [TensorProduct.mk_apply]
-    rw [tensorProduct_field_right, VertexOperator.ncoeff_lTensor, LinearMap.lTensor_tmul]
+    simpa only [VertexOperator.ncoeff_lTensor, LinearMap.lTensor_tmul] using
+      congrArg (fun f => (f[[n]]) (A.vacuum ⊗ₜ[R] b))
+        (A.tensorProduct_field_right B a).symm
 
 /-- The first factor morphism tensors its argument with the right vacuum. -/
 @[simp]
