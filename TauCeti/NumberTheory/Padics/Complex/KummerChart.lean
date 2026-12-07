@@ -184,10 +184,21 @@ theorem fixesConstAndThetaZ_iff_forall_apply_eq
     let S_ring : Subring 𝒪[K] := RingHom.eqLocus (g.toRingHom.comp ι_int) ι_int
     let S_int : Subalgebra 𝒪[K₀] 𝒪[K] :=
       { S_ring with
-        algebraMap_mem' := fun y ↦
-          TauCeti.fixes_unramifiedExtension_of_fixes_roots (K := ℚ_[p]) c.f_ne_zero
-            (fun ζ hζ' ↦ hζ ζ (by simpa only [Padic.natCard_residueField] using hζ'))
-            (hK₀_eq ▸ ⟨⟨(y : K₀), y.val.property⟩, rfl⟩) }
+        algebraMap_mem' := fun y ↦ by
+          have hy_coe : ((algebraMap 𝒪[K₀] 𝒪[K] y : 𝒪[K]) : K) = algebraMap K₀ K (y : K₀) := by
+            simp
+          have hy_eq : ι_int (algebraMap 𝒪[K₀] 𝒪[K] y) = (ιK.comp K₀.val) (y : K₀) := by
+            simp only [ι_int, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+              AlgHom.comp_apply, IntermediateField.coe_val]
+            exact congrArg ιK hy_coe
+          have hmem :
+              ι_int (algebraMap 𝒪[K₀] 𝒪[K] y) ∈ unramifiedExtension ℚ_[p] (PadicAlgCl p) f :=
+            hK₀_eq ▸ ⟨(y : K₀), hy_eq.symm⟩
+          refine Subring.mem_carrier.mpr <| RingHom.mem_eqLocus.mpr ?_
+          simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+            AlgEquiv.coe_toRingEquiv] using
+            TauCeti.fixes_unramifiedExtension_of_fixes_roots (K := ℚ_[p]) c.f_ne_zero
+              (fun ζ hζ' ↦ hζ ζ (by simpa only [Padic.natCard_residueField] using hζ')) hmem }
     have hS_int : ∀ y : 𝒪[K], g (ιK y) = ιK y := fun y ↦
       (Algebra.adjoin_le_iff (S := S_int).mpr (by rintro _ rfl; exact hπg))
         (htr.adjoin_eq_top_of_irreducible hπ ▸ Algebra.mem_top)

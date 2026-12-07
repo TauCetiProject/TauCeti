@@ -45,6 +45,9 @@ Specializing the general local-field unramified-extension results in
 * For any `k : ℕ` and any `ζ : PadicAlgCl p` with `ζ ^ (p ^ k - 1) = 1`, the degree of `ζ` over
   `ℚ_p` divides `k` (`natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one`), and `ζ` is integral
   over `ℤ_[p]` (for `k ≠ 0`) with `(minpoly ℤ_[p] ζ).natDegree ∣ k`.
+* For `f ≠ 0`, every `x : PadicAlgCl p` with `‖x‖ = 1` lies within distance `< 1` of a
+  `((p ^ f) ^ m - 1)`-th root of unity `ζ` with `‖ζ‖ = 1`
+  (`exists_rootOfUnity_norm_sub_lt_one`).
 
 ## Main definitions and results
 
@@ -65,6 +68,8 @@ Specializing the general local-field unramified-extension results in
 * `PadicAlgCl.exists_monic_natDegree_le_forall_aeval_eq_zero_of_pow_prime_pow_sub_one_eq_one`:
   any finite set `S` of elements of `PadicAlgCl p` each satisfying `y ^ (p ^ a - 1) = 1` for some
   `1 ≤ a ≤ r` is annihilated by a monic polynomial over `ℤ_[p]` of degree at most `S.card * r`.
+* `TauCeti.PadicAlgCl.exists_rootOfUnity_norm_sub_lt_one`: for `f ≠ 0`, every `x` with `‖x‖ = 1`
+  lies within distance `< 1` of a `((p ^ f) ^ m - 1)`-th root of unity `ζ` with `‖ζ‖ = 1`.
 
 ## Provenance
 

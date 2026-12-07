@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Perfectoid.FontaineTheta
 public import TauCeti.RingTheory.Perfectoid.IsAlgClosed
 public import TauCeti.RingTheory.WittVector.PadicInt
 
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 import TauCeti.RingTheory.Perfectoid.UniformTilt.IsAlgClosed
 
@@ -131,20 +132,11 @@ instance _root_.PadicComplexInt.instIsAbsolutelyIntegrallyClosedPreTilt :
 @[simp]
 theorem _root_.PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap (x : ℤ_[p]) :
     WittVector.fontaineTheta 𝓞_ℂ_[p] p (TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p) x) =
-      PadicComplex.integralCoefficientMap p x := by
-  refine sub_eq_zero.mp <|
-    IsHausdorff.haus' (I := Ideal.span {(p : 𝓞_ℂ_[p])}) (M := 𝓞_ℂ_[p]) _ fun n ↦ ?_
-  rw [SModEq.zero, smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton]
-  obtain ⟨y, hy⟩ : ((p : ℤ_[p]) ^ n) ∣ (x - (PadicInt.appr x n : ℤ_[p])) :=
-    Ideal.mem_span_singleton.mp (PadicInt.appr_spec n x)
-  refine ⟨WittVector.fontaineTheta 𝓞_ℂ_[p] p
-      (TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p) y) -
-      PadicComplex.integralCoefficientMap p y, ?_⟩
-  have hsub : x = (PadicInt.appr x n : ℤ_[p]) + (p : ℤ_[p]) ^ n * y := by
-    linear_combination hy
-  conv_lhs => rw [hsub]
-  simp only [map_add, map_natCast, map_mul, map_pow]
-  ring
+      PadicComplex.integralCoefficientMap p x :=
+  DFunLike.congr_fun
+    (PadicInt.ringHom_eq_of_isHausdorff
+      ((WittVector.fontaineTheta 𝓞_ℂ_[p] p).comp
+        (TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p)))
+      (PadicComplex.integralCoefficientMap p)) x
 
 end TauCeti.Perfectoid
