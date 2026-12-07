@@ -32,6 +32,8 @@ part of the pinned type-`A` graph automorphism.
   `Matrix.GeneralLinearGroup.inverseTranspose_symm`: inverse transpose is involutive.
 * `Matrix.GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv`: transpose is
   inverse transpose of the inverse.
+* `Matrix.GeneralLinearGroup.inverseTranspose_inv_eq_iff_isSymm`: an invertible matrix is
+  symmetric exactly when it equals the inverse transpose of its inverse.
 * `Matrix.GeneralLinearGroup.map_inverseTranspose`: naturality under ring homomorphisms.
 * `Matrix.GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff`: inverse transpose
   preserves the invertible matrices that come from a subring.
@@ -90,6 +92,14 @@ inverse. -/
 theorem unop_transposeMulEquiv_eq_inverseTranspose_inv {R : Type*} [CommRing R] (g : GL n R) :
     (transposeMulEquiv n g).unop = inverseTranspose g⁻¹ :=
   Units.ext <| by rw [coe_unop_transposeMulEquiv, coe_inverseTranspose, inv_inv]
+
+/-- An invertible matrix is symmetric exactly when the inverse transpose of its inverse, which is
+its transpose, is the matrix itself. -/
+theorem inverseTranspose_inv_eq_iff_isSymm {g : GL n A} :
+    inverseTranspose g⁻¹ = g ↔ (g : Matrix n n A).IsSymm := by
+  rw [Units.ext_iff, coe_inverseTranspose, inv_inv]
+  -- `Matrix.IsSymm g` is by definition `gᵀ = g`
+  rfl
 
 variable {B : Type*} [CommSemiring B]
 
