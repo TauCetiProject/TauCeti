@@ -9,6 +9,7 @@ public import Mathlib.Logic.Relation
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.Polynomial.FamilyLimit
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
@@ -247,16 +248,11 @@ private theorem proj_eq_zero_of_mem_closure_insert {s u : Set R[X]} (hs : ∀ f 
     {f g : R[X]} (hf : f ∈ u) (hfg : RadicalRel f g) (F : Submonoid.closure s)
     (hF : (F : R[X]) ∈ Submonoid.closure (insert g u)) : proj F x = 0 := by
   obtain ⟨I, hI, hfg⟩ := hfg
-  have hmon (F : R[X]) (hF : F ∈ Submonoid.closure s) : F.Monic := by
-    induction hF using Submonoid.closure_induction with
-    | mem f hf => exact hs f hf
-    | one => exact monic_one
-    | mul f g _ _ hf hg => exact hf.mul hg
   rw [Set.insert_eq, Submonoid.closure_union, Submonoid.mem_sup] at hF
   obtain ⟨y, hy, z, hz, hyz⟩ := hF
   obtain ⟨j, rfl⟩ := Submonoid.mem_closure_singleton.mp hy
   refine proj_eq_zero_of_mem_radical (fun F G ↦ ⟨F * G, dvd_mul_right _ _, dvd_mul_left _ _⟩) hfg
-    (G := z) (fun m ↦ ?_) (j := j) (by rw [← hyz, mul_comm]) (hmon _ F.property)
+    (G := z) (fun m ↦ ?_) (j := j) (by rw [← hyz, mul_comm]) (.of_mem_closure hs F.property)
   have hzm : z * f ^ m ∈ Submonoid.closure u :=
     mul_mem hz (pow_mem (Submonoid.subset_closure hf) m)
   have hzs : z * f ^ m ∈ Submonoid.closure s := Submonoid.closure_mono hus hzm

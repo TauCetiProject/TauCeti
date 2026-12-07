@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.Algebra.Polynomial.Map.ZMod
 
 /-!
 # Cyclotomic expansion and derivative size
@@ -23,13 +24,18 @@ of a root of `Φ_m` is a root of `Φ_(m / gcd(m, a))`
 
 Modulo a prime `p`, the cyclotomic polynomial of order `p ^ a * m` with `p ∤ m` is congruent to
 the `φ(p ^ a)`-th power of that of order `m`, over every ring
-(`TauCeti.C_dvd_cyclotomic_prime_pow_mul_sub_pow`). Hence the cyclotomic polynomials of two orders
-with the same `p'`-part lie in each other's radical modulo `p`
+(`TauCeti.C_dvd_cyclotomic_prime_pow_mul_sub_pow`; Habiro, Lemma 4.1). Hence the cyclotomic
+polynomials of two orders with the same `p'`-part lie in each other's radical modulo `p`
 (`TauCeti.cyclotomic_prime_pow_mul_mem_radical`).
 
 The derivative estimate is the cyclotomic part of the different estimate
 `New.Parameters.exists_abs_log_le_and_apply_deltaE_eq` in
 `grh/src/New/Derivatives/Field/ChosenPlaces.lean` of <https://github.com/lsernau/grh-lean> (`72fead1`).
+
+## References
+
+* K. Habiro, *Cyclotomic completions of polynomial rings*, Publ. Res. Inst. Math. Sci. **40**
+  (2004), 1127–1146, Lemma 4.1 and its congruence (4.1), p. 1134.
 -/
 
 public section
@@ -122,8 +128,9 @@ open scoped Nat
 variable {R : Type*} [CommRing R]
 
 variable (R) in
-/-- **Habiro's congruence.** Modulo `p`, the cyclotomic polynomial of order `p ^ a * m` with
-`p ∤ m` is the `φ (p ^ a)`-th power of the cyclotomic polynomial of order `m`, over every ring. -/
+/-- **Habiro's congruence** (Habiro, *Cyclotomic completions of polynomial rings*, 2004,
+Lemma 4.1). Modulo `p`, the cyclotomic polynomial of order `p ^ a * m` with `p ∤ m` is the
+`φ (p ^ a)`-th power of the cyclotomic polynomial of order `m`, over every ring. -/
 theorem C_dvd_cyclotomic_prime_pow_mul_sub_pow {p m : ℕ} [hp : Fact p.Prime] (hm : ¬p ∣ m)
     (a : ℕ) : C (p : R) ∣ cyclotomic (p ^ a * m) R - cyclotomic m R ^ φ (p ^ a) := by
   -- Over `ℤ`, the difference vanishes modulo `p` by the identity in characteristic `p`.
@@ -137,11 +144,8 @@ theorem C_dvd_cyclotomic_prime_pow_mul_sub_pow {p m : ℕ} [hp : Fact p.Prime] (
       · obtain ⟨b, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero ha.ne'
         rw [cyclotomic_mul_prime_pow_eq (ZMod p) hm ha, Nat.totient_prime_pow_succ hp.out,
           Nat.add_sub_cancel, Nat.mul_sub_one, pow_succ p b]
-    refine (C_dvd_iff_dvd_coeff _ _).mpr fun k ↦ ?_
-    have hk : ((cyclotomic (p ^ a * m) ℤ - cyclotomic m ℤ ^ φ (p ^ a)).map
-        (Int.castRingHom (ZMod p))).coeff k = 0 := by
-      rw [h0, coeff_zero]
-    rwa [coeff_map, eq_intCast, ZMod.intCast_zmod_eq_zero_iff_dvd] at hk
+    rw [C_eq_natCast]
+    exact (map_intCastRingHom_zmod_eq_zero_iff _).1 h0
   simpa [Polynomial.map_sub, Polynomial.map_pow, map_cyclotomic_int] using
     Polynomial.map_dvd (Int.castRingHom R) hZ
 

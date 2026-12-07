@@ -455,9 +455,7 @@ theorem cyclotomic_mem_radical_span_sup (m n : ℕ) :
         cyclotomic_prime_pow_mul_mem_radical (R := R) (p := p) n a 0
     · simpa only [pow_zero, one_mul, mul_comm (p ^ a)] using
         cyclotomic_prime_pow_mul_mem_radical (R := R) (p := p) m 0 a
-  · rw [hc, Nat.cast_one, Ideal.span_singleton_one, Ideal.map_top, sup_top_eq,
-      Ideal.radical_top]
-    exact Submodule.mem_top
+  · simp [hc, Ideal.map_top, Ideal.radical_top]
 
 end Cyclotomic
 
