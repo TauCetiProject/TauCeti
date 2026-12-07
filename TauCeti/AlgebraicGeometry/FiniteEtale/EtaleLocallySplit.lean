@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Basic
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Limits
+public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 public import TauCeti.RingTheory.Etale.LocallySplit
 
@@ -20,6 +23,23 @@ The empty cover is allowed, and no Noetherian hypothesis is needed.
 
 The proof uses the affine comparison for finite étale schemes and the affine neighbourhood
 splitting theorem `TauCeti.Algebra.Etale.exists_isFiniteSplit_etaleNeighborhood`.
+
+Over an affine scheme `Spec A`, the spectrum of the product `ι → A` of finitely many copies of
+`A` is the coproduct of `ι` copies of `Spec A` among finite étale `Spec A`-schemes
+(`TauCeti.FiniteEtaleScheme.isColimitSpecPiCofan`), so it is the trivial cover with fibre `ι`
+(`TauCeti.FiniteEtaleScheme.ofHomSpecAlgebraMapPiIso`). In these terms the splitting says that
+every finite étale `S`-scheme becomes a trivial cover after base change to an affine étale
+neighbourhood of any point (`TauCeti.FiniteEtaleScheme.exists_pullback_iso_trivialCover`).
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Hom.exists_split_etaleLocally`: a finite étale morphism is, over an
+  affine étale neighbourhood of any point, the spectrum of a finite product of copies of the
+  neighbourhood's coordinate ring.
+* `TauCeti.FiniteEtaleScheme.ofHomSpecAlgebraMapPiIso`: `Spec (ι → A)` is the trivial cover of
+  `Spec A` with fibre `ι`.
+* `TauCeti.FiniteEtaleScheme.exists_pullback_iso_trivialCover`: every finite étale `S`-scheme is
+  étale locally a trivial cover.
 
 ## References
 
@@ -75,3 +95,85 @@ theorem exists_split_etaleLocally {X S : Scheme.{u}} (f : X ⟶ S) [IsFinite f] 
       ((Over.pullback t).mapIso e₀).symm ≪≫ e₁⟩
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.FiniteEtaleScheme
+
+section SpecPi
+
+variable (A : Type u) [CommRing A] (ι : Type u) [Finite ι]
+
+/-- The inclusion of the `i`-th copy of `Spec A` into `Spec (ι → A)`, as a morphism of finite
+étale `Spec A`-schemes: the spectrum of the `i`-th projection `(ι → A) → A`. -/
+noncomputable def specPiι (i : ι) :
+    ofHom (𝟙 (Spec (.of A))) ⟶ ofHom (Spec.algebraMap A (ι → A)) :=
+  -- `ofHom f` has underlying object `Over.mk f` only up to unfolding, so the morphism is built
+  -- in `Over (Spec A)` with that source and target.
+  ObjectProperty.homMk (show Over.mk (𝟙 (Spec (.of A))) ⟶ Over.mk (Spec.algebraMap A (ι → A)) from
+    Over.homMk (Spec.map (CommRingCat.ofHom (Pi.evalRingHom (fun _ ↦ A) i))) (by
+      have h : Spec.map (CommRingCat.ofHom (Pi.evalRingHom (fun _ ↦ A) i)) ≫
+          Spec.algebraMap A (ι → A) = 𝟙 (Spec (.of A)) := by
+        rw [← Spec.map_comp, ← Spec.map_id]
+        rfl
+      exact h))
+
+/-- The underlying morphism of schemes of `specPiι A ι i` is the spectrum of the `i`-th
+projection. -/
+@[simp]
+theorem specPiι_hom_left (i : ι) :
+    (specPiι A ι i).hom.left = Spec.map (CommRingCat.ofHom (Pi.evalRingHom (fun _ ↦ A) i)) :=
+  (rfl)
+
+/-- `Spec (ι → A)` is the coproduct of `ι` copies of `Spec A` among finite étale
+`Spec A`-schemes, with the inclusions `specPiι`. -/
+noncomputable def isColimitSpecPiCofan :
+    IsColimit (Cofan.mk (ofHom (Spec.algebraMap A (ι → A))) (specPiι A ι)) := by
+  let F := (finiteEtaleSchemeProperty (Spec (.of A))).ι ⋙ Over.forget (Spec (.of A))
+  -- The map out of the coproduct of schemes is Mathlib's `sigmaSpec`, an isomorphism since `ι`
+  -- is finite.
+  have hσ : IsIso (Sigma.desc fun i ↦ F.map (specPiι A ι i)) :=
+    inferInstanceAs (IsIso (sigmaSpec fun _ : ι ↦ CommRingCat.of A))
+  have hc : IsColimit (Cofan.mk (F.obj (ofHom (Spec.algebraMap A (ι → A))))
+      fun i ↦ F.map (specPiι A ι i)) :=
+    Cofan.isColimitOfIsIsoSigmaDesc (f := fun _ : ι ↦ Spec (.of A)) _ (hc := hσ)
+  exact isColimitOfReflects F ((isColimitMapCoconeCofanMkEquiv F _ _).symm hc)
+
+/-- Over an affine scheme `Spec A`, the spectrum of the product `ι → A` of `ι` copies of `A` is
+the trivial cover of `Spec A` with fibre `ι`. -/
+noncomputable def ofHomSpecAlgebraMapPiIso :
+    ofHom (Spec.algebraMap A (ι → A)) ≅ trivialCover (Spec (.of A)) ι :=
+  (isColimitSpecPiCofan A ι).coconePointUniqueUpToIso (trivialCover.isColimit _ ι)
+
+/-- `ofHomSpecAlgebraMapPiIso` sends the `i`-th factor of `Spec (ι → A)` to the `i`-th sheet of
+the trivial cover. -/
+@[reassoc (attr := simp)]
+theorem specPiι_comp_ofHomSpecAlgebraMapPiIso_hom (i : ι) :
+    specPiι A ι i ≫ (ofHomSpecAlgebraMapPiIso A ι).hom = trivialCover.ι _ ι i :=
+  (isColimitSpecPiCofan A ι).comp_coconePointUniqueUpToIso_hom _ ⟨i⟩
+
+end SpecPi
+
+/-- Reindexing the factors of `Fin n → A` along `ULift` does not change its spectrum over
+`Spec A`. -/
+private noncomputable def overSpecPiULiftIso (A : Type u) [CommRing A] (n : ℕ) :
+    Over.mk (Spec.algebraMap A (Fin n → A)) ≅ Over.mk (Spec.algebraMap A (ULift.{u} (Fin n) → A)) :=
+  Over.isoMk (Scheme.Spec.mapIso
+      (AlgEquiv.piCongrLeft A (fun _ ↦ A) Equiv.ulift).toRingEquiv.toCommRingCatIso.op) (by
+    simp only [Over.mk_hom, Functor.mapIso_hom, Iso.op_hom, Scheme.Spec_map, Spec.algebraMap,
+      ← Spec.map_comp]
+    -- The two ring maps agree since `AlgEquiv.piCongrLeft` is an `A`-algebra map.
+    congr 1)
+
+/-- **Finite étale schemes are étale locally trivial.** Every finite étale `S`-scheme becomes a
+trivial cover after base change to an affine étale neighbourhood of any given point of `S`. -/
+@[stacks 04HN]
+theorem exists_pullback_iso_trivialCover {S : Scheme.{u}} (X : FiniteEtaleScheme S) (s : S) :
+    ∃ (A : CommRingCat.{u}) (g : Spec A ⟶ S), Etale g ∧ ∃ a : Spec A, g a = s ∧
+      ∃ (M : Type u) (_ : Finite M), Nonempty ((pullback g).obj X ≅ trivialCover (Spec A) M) := by
+  obtain ⟨A, g, hg, a, ha, n, ⟨e⟩⟩ := X.obj.hom.exists_split_etaleLocally s
+  exact ⟨A, g, hg, a, ha, ULift.{u} (Fin n), inferInstance,
+    ⟨(finiteEtaleSchemeProperty _).fullyFaithfulι.preimageIso
+        (Y := ofHom (Spec.algebraMap A (ULift.{u} (Fin n) → A)))
+        (e ≪≫ overSpecPiULiftIso A n) ≪≫
+      ofHomSpecAlgebraMapPiIso A (ULift.{u} (Fin n))⟩⟩
+
+end TauCeti.FiniteEtaleScheme
