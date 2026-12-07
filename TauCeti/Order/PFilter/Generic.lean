@@ -176,15 +176,18 @@ theorem exists_mem_isGeneric_range {ι : Type*} [Countable ι] (D : ι → Set P
         by_cases h : ∃ r ≤ ofDual q, r ≤ p
         · obtain ⟨r, hrq, hrp⟩ := h
           obtain ⟨d, hd, hdr⟩ := hD i hrp
+          -- Membership in the set-builder carrier is the defining predicate, given as a function.
           exact ⟨toDual d, fun s hs _ ↦ mem_lowerClosure.2 ⟨d, hd, hs⟩, hdr.trans hrq⟩
         · simp only [not_exists, not_and] at h
           exact ⟨q, fun r hrq hrp ↦ absurd hrp (h r hrq), le_rfl⟩ }
+  have mem_E {i : ι} {q : Pᵒᵈ} :
+      q ∈ E i ↔ ∀ r ≤ ofDual q, r ≤ p → r ∈ lowerClosure (D i) := Iff.rfl
   let G : PFilter P := ⟨idealOfCofinals (toDual p) E⟩
   have hpG : p ∈ G := (mem_mk _ _).2 (mem_idealOfCofinals (toDual p) E)
   refine ⟨G, hpG, isGeneric_range.2 fun i ↦ ?_⟩
   obtain ⟨q, hqE, hq⟩ := cofinal_meets_idealOfCofinals (toDual p) E i
   obtain ⟨r, hr, hrp, hrq⟩ := G.directed p hpG (ofDual q) ((mem_mk _ _).2 hq)
-  exact exists_mem_lowerClosure_iff.1 ⟨r, hr, hqE r hrq hrp⟩
+  exact exists_mem_lowerClosure_iff.1 ⟨r, hr, mem_E.1 hqE r hrq hrp⟩
 
 /-- **The Rasiowa–Sikorski lemma**: for a countable set `𝒟` of tests, each dense below the
 condition `p`, some filter containing `p` is generic for `𝒟`. -/
