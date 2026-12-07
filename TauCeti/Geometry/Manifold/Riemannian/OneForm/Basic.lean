@@ -71,6 +71,17 @@ theorem eq_metricDual_iff {w : TangentSpace I x} :
   exact ⟨fun h v ↦ h ▸ inner_metricDual v, fun h ↦
     ext_inner_right ℝ fun v ↦ (h v).trans (inner_metricDual v).symm⟩
 
+/-- A one-form is the covector `⟪α♯, ·⟫` of its metric dual `α♯`. -/
+theorem apply_eq_ofSubsingleton_innerSL_metricDual :
+    α x = ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
+      (innerSL ℝ (α.metricDual x)) := by
+  ext v
+  rw [ContinuousAlternatingMap.ofSubsingleton_apply_apply, innerSL_apply_apply, inner_metricDual]
+  congr 1
+  funext i
+  fin_cases i
+  rfl
+
 /-- The metric dual vanishes precisely at the zeros of the form. -/
 @[simp]
 theorem metricDual_eq_zero_iff : α.metricDual x = 0 ↔ α x = 0 := by
