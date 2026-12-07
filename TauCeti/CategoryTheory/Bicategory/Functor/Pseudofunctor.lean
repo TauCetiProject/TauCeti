@@ -17,7 +17,7 @@ including when the comparisons reduce to identities for a strict 2-functor.
 
 public section
 
-universe w₁ w₂ v₁ v₂ u₁ u₂
+universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
 
 namespace CategoryTheory.Pseudofunctor
 
@@ -42,6 +42,31 @@ theorem hext {F G : B ⥤ᵖ C}
   have hcomp' : @Fcomp = @Gcomp := by funext a b c f g; exact eq_of_heq (hcomp f g)
   subst hcomp'
   rfl
+
+/-- A pseudofunctor is determined by its underlying lax functor. -/
+theorem ext_toLax {F G : B ⥤ᵖ C} (h : F.toLax = G.toLax) : F = G := by
+  have hid : ∀ a : B, HEq (F.mapId a).inv (G.mapId a).inv := fun a ↦
+    congr_arg_heq (fun K : B ⥤ᴸ C ↦ K.mapId a) h
+  have hcomp : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c),
+      HEq (F.mapComp f g).inv (G.mapComp f g).inv := fun f g ↦
+    congr_arg_heq (fun K : B ⥤ᴸ C ↦ K.mapComp f g) h
+  cases F with | mk Fpre Fid Fcomp =>
+  cases G with | mk Gpre Gid Gcomp =>
+  have hpre : Fpre = Gpre := congrArg LaxFunctor.toPrelaxFunctor h
+  subst hpre
+  have hi : Fid = Gid := by funext a; exact Iso.ext_inv (eq_of_heq (hid a))
+  subst hi
+  have hc : @Fcomp = @Gcomp := by funext a b c f g; exact Iso.ext_inv (eq_of_heq (hcomp f g))
+  subst hc
+  rfl
+
+@[simp]
+theorem id_toLax : (id B).toLax = LaxFunctor.id B := (rfl)
+
+/-- Passing to the underlying lax functor commutes with composition. -/
+@[simp]
+theorem comp_toLax {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) :
+    (F.comp G).toLax = F.toLax.comp G.toLax := (rfl)
 
 variable (F : B ⥤ᵖ C) (hF : ∀ a b, (F.mapFunctor a b).FullyFaithful)
 

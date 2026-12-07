@@ -118,29 +118,32 @@ theorem hext {F G : LaxDoubleFunctor D E}
   subst hc
   rfl
 
+/-- Naturality of the composition comparison against two globular cells. -/
+theorem mapComp_naturality_globular (F : LaxDoubleFunctor D E) {a b c : D}
+    {m m' : Loose a b} {n n' : Loose b c} (α : Globular m m') (β : Globular n n') :
+    Globular.comp (hcomp (F.mapGlobular α) (F.mapGlobular β)) (F.mapComp m' n') =
+      Globular.comp (F.mapComp m n) (F.mapGlobular (hcomp α β)) := by
+  have h := congrArg (Cell.cast · (F.map_id a) (F.map_id c)) (F.mapComp_naturality α β)
+  simpa only [PseudoDoubleCategory.cast_vcomp, F.mapCell_globular α,
+    F.mapCell_globular β, PseudoDoubleCategory.hcomp_cast,
+    PseudoDoubleCategory.vcomp_cast_left, F.mapCell_globular (hcomp α β),
+    PseudoDoubleCategory.vcomp_cast_right, ← Globular.comp_def] using h
+
 /-- Naturality of `mapComp` in its left argument, against right whiskering of globular cells. -/
 theorem mapComp_naturality_globular_left (F : LaxDoubleFunctor D E) {a b c : D}
     {m m' : Loose a b} (α : Globular m m') (n : Loose b c) :
     Globular.comp (Globular.whiskerRight (F.mapGlobular α) (F.mapLoose n)) (F.mapComp m' n) =
       Globular.comp (F.mapComp m n) (F.mapGlobular (Globular.whiskerRight α n)) := by
-  have h := congrArg (Cell.cast · (F.map_id a) (F.map_id c)) (F.mapComp_naturality α (cellId n))
-  simp only [PseudoDoubleCategory.cast_vcomp] at h
-  rw [F.mapCell_globular α, F.mapCell_id n, PseudoDoubleCategory.hcomp_cast,
-    PseudoDoubleCategory.vcomp_cast_left, ← Globular.whiskerRight_def α n,
-    F.mapCell_globular (Globular.whiskerRight α n), PseudoDoubleCategory.vcomp_cast_right] at h
-  simpa [Globular.comp_def, Globular.whiskerRight_def] using h
+  simpa only [Globular.whiskerRight_def, PrelaxDoubleFunctor.mapGlobular_cellId] using
+    F.mapComp_naturality_globular α (cellId n)
 
 /-- Naturality of `mapComp` in its right argument, against left whiskering of globular cells. -/
 theorem mapComp_naturality_globular_right (F : LaxDoubleFunctor D E) {a b c : D}
     (m : Loose a b) {n n' : Loose b c} (β : Globular n n') :
     Globular.comp (Globular.whiskerLeft (F.mapLoose m) (F.mapGlobular β)) (F.mapComp m n') =
       Globular.comp (F.mapComp m n) (F.mapGlobular (Globular.whiskerLeft m β)) := by
-  have h := congrArg (Cell.cast · (F.map_id a) (F.map_id c)) (F.mapComp_naturality (cellId m) β)
-  simp only [PseudoDoubleCategory.cast_vcomp] at h
-  rw [F.mapCell_id m, F.mapCell_globular β, PseudoDoubleCategory.hcomp_cast,
-    PseudoDoubleCategory.vcomp_cast_left, ← Globular.whiskerLeft_def m β,
-    F.mapCell_globular (Globular.whiskerLeft m β), PseudoDoubleCategory.vcomp_cast_right] at h
-  simpa [Globular.comp_def, Globular.whiskerLeft_def] using h
+  simpa only [Globular.whiskerLeft_def, PrelaxDoubleFunctor.mapGlobular_cellId] using
+    F.mapComp_naturality_globular (cellId m) β
 
 private theorem toLaxFunctor_map₂_leftUnitor (F : LaxDoubleFunctor D E) {a b : D}
     (m : Loose a b) :
@@ -183,8 +186,8 @@ private theorem toLaxFunctor_map₂_rightUnitor (F : LaxDoubleFunctor D E) {a b 
   mapComp_naturality_right {a b c} m {n n'} β :=
     F.mapComp_naturality_globular_right m β |>.symm
   map₂_associator {a b c d} m n p := by
-    -- After rewriting the 2-cell operations, reflexivity identifies loose composition
-    -- with composition of 1-morphisms in the LooseBicat wrapper.
+    -- The final rfl computes the designated LooseBicat composition in the dependent
+    -- comparison-cell types; rewriting comp_def there has an ill-typed motive.
     convert F.mapComp_assoc m n p using 1 <;>
       (simp [LooseBicat.associator_hom, LooseBicat.whiskerLeft_def,
         LooseBicat.whiskerRight_def]; rfl)
@@ -264,14 +267,16 @@ theorem id_toLaxFunctor : (id D).toLaxFunctor = LaxFunctor.id (LooseBicat D) := 
       ((LaxFunctor.id (LooseBicat D)).mapId a) := fun a => heq_of_eq (by
     dsimp only [toLaxFunctor, id, PrelaxDoubleFunctor.id, Functor.id, LaxFunctor.id]
     simp [LooseBicat.id₂_def, ← Globular.id_def]
-    -- LooseBicat identities and composites reduce to looseId and loose composition.
+    -- Compute the designated LooseBicat operation in the dependent identity-cell type;
+    -- id_def/comp_def cannot rewrite that type with a well-typed motive.
     rfl)
   have hcomp : ∀ {a b c : LooseBicat D} (m : a ⟶ b) (n : b ⟶ c),
       HEq ((id D).toLaxFunctor.mapComp m n)
         ((LaxFunctor.id (LooseBicat D)).mapComp m n) := fun m n => heq_of_eq (by
     dsimp only [toLaxFunctor, id, PrelaxDoubleFunctor.id, LaxFunctor.id]
     simp [LooseBicat.id₂_def, ← Globular.id_def]
-    -- LooseBicat identities and composites reduce to looseId and loose composition.
+    -- Compute the designated LooseBicat operation in the dependent identity-cell type;
+    -- id_def/comp_def cannot rewrite that type with a well-typed motive.
     rfl)
   exact LaxFunctor.hext hpre hid hcomp
 
@@ -391,13 +396,11 @@ theorem comp_toLaxFunctor (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K) 
 theorem id_comp (F : LaxDoubleFunctor D E) : (id D).comp F = F := by
   refine hext (PrelaxDoubleFunctor.id_comp _) (fun a => heq_of_eq ?_) (fun m n => heq_of_eq ?_)
   · dsimp only [id, PrelaxDoubleFunctor.id, Functor.id]
+    dsimp only [comp, PrelaxDoubleFunctor.comp, Functor.comp]
     simp [← Globular.id_def]
-    -- The remaining projections are those of the identity prelax double functor.
-    rfl
   · dsimp only [id, PrelaxDoubleFunctor.id]
+    dsimp only [comp, PrelaxDoubleFunctor.comp, Functor.comp]
     simp [← Globular.id_def]
-    -- The remaining projections are those of the identity prelax double functor.
-    rfl
 
 @[simp]
 theorem comp_id (F : LaxDoubleFunctor D E) : F.comp (id E) = F := by
