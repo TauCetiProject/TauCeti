@@ -12,11 +12,11 @@ import Mathlib.SetTheory.Cardinal.NatCard
 /-!
 # Two-connectivity of Hamiltonian graphs
 
-A Hamiltonian graph on at least three vertices is two-vertex-connected: deleting fewer than
+A Hamiltonian graph on a nontrivial vertex type is two-vertex-connected: deleting fewer than
 two vertices leaves a preconnected graph. This necessary condition rules out Hamiltonian cycles
 in graphs with a cut vertex.
 
-The vertex bound is essential because a graph on one vertex is Hamiltonian by convention,
+Nontriviality is essential because a graph on one vertex is Hamiltonian by convention,
 but is not two-vertex-connected.
 
 ## References
@@ -31,11 +31,15 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
 
-/-- A Hamiltonian graph on at least three vertices is two-vertex-connected
+/-- A Hamiltonian graph on a nontrivial vertex type is two-vertex-connected
 (Bondy–Murty, Exercise 4.2.1 (a)). -/
-theorem IsHamiltonian.isVertexConnected_two (hG : G.IsHamiltonian)
-    (hcard : 3 ≤ Fintype.card V) : G.IsVertexConnected 2 := by
+theorem IsHamiltonian.isVertexConnected_two [Nontrivial V] (hG : G.IsHamiltonian) :
+    G.IsVertexConnected 2 := by
   classical
+  have hcard : 3 ≤ Fintype.card V := by
+    have := Fintype.one_lt_card (α := V)
+    by_contra! hlt
+    exact not_isHamiltonian_of_card_eq_two (by omega) hG
   rw [isVertexConnected_iff]
   refine ⟨?_, fun {s} hs ↦ ?_⟩
   · rw [ENat.card_eq_coe_fintype_card]
