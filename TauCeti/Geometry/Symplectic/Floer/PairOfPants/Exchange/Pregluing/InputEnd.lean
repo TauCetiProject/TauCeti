@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Adjoint
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Adjoint
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Cokernel
-import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
-import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Cokernel
 
 /-!
 # The input-exchange family pre-glued at an input end
@@ -37,10 +34,11 @@ along the input-exchange family: on each input end `p` the `W^{1,2}` energy beyo
 that of `η` read in the shifted recentred chart `ψ(ζ) = φ'_∞(ζ + 1) + (c, 0)`, and on the
 truncation `S_T` the `W^{1,2}` energy of `η`. These charts reach out along their ends
 (`TauCeti.SymplecticForm.contDiff_and_le_fst_positiveEndCoord_update`), and the chart of the
-glued end `q` is `φ'_q`, so the estimate along the pre-glued pair of pants applies with this
-energy
+glued end `q` is `φ'_q`, so the estimate and the vanishing of the cokernel along the pre-glued
+pair of pants apply with this energy
 (`eventually_sum_setIntegral_add_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_estimates`
-in the namespace `TauCeti.SymplecticForm`).
+and `eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot` in the namespace
+`TauCeti.SymplecticForm`).
 
 * **The adjoint estimate.** If `u` and `v` are regular in the sense of injectivity estimates for
   their formal adjoints, with constants `C₀` and `Cv`, then for every large gluing parameter `R`
@@ -82,6 +80,33 @@ variable {c : ℝ} {q : Puncture}
 section Adjoint
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- Beyond the height `max R₁ 1` of an input end `q`, where the input-exchange datum is the
+pair-of-pants datum, a solution of the Floer equation of the input-exchange datum beyond `R₁` solves
+that of the pair-of-pants datum. -/
+private theorem isComplexLinearMap_perturbedFDeriv_pairOfPantsPerturbation (ω : SymplecticForm V)
+    {H : Puncture → ℝ → V → ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (hq : q ≠ inf)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {R₁ : ℝ} {u : ℝ × ℝ → V}
+    (hF : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
+      (ω.perturbedFDeriv (fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y Complex.I) u
+        (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (ζ : ℝ × ℝ) (hζ : max R₁ 1 ≤ ζ.1) : IsComplexLinearMap
+      (AlmostComplexStructure.product ℝ) (J (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
+      (ω.perturbedFDeriv
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+        (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V) := by
+  obtain ⟨hKs, hKt⟩ := exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord (H := H)
+    hc₀ hc₁ hq (z := positiveEndChart q ζ) (by
+      rw [fst_positiveEndCoord_positiveEndChart]
+      exact zero_lt_one.trans_le ((le_max_right _ _).trans hζ))
+  rw [← ω.perturbedFDeriv_congr
+    (Ks := fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y 1)
+    (Kt := fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y Complex.I)
+    u hKs hKt]
+  exact hF ζ ((le_max_left _ _).trans hζ)
 
 /-- **The estimate of the formal adjoint along the input-exchange family pre-glued at an input
 end.** For `0 ≤ c ≤ 1`, an input end `q ≠ ∞` and one-periodic jointly `C²` Hamiltonians `H`, let
@@ -176,19 +201,6 @@ theorem eventually_sum_setIntegral_le_floerLinearizationAdjoint_exchangePerturba
   have hK (z : ℝ × ℝ) (hz : max R₁ 1 ≤ (positiveEndCoord q z).1) :=
     exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord (H := H) hc₀ hc₁ hq
       (zero_lt_one.trans_le ((le_max_right _ _).trans hz))
-  have hF' (ζ : ℝ × ℝ) (hζ : max R₁ 1 ≤ ζ.1) : IsComplexLinearMap
-      (AlmostComplexStructure.product ℝ) (J (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
-      (ω.perturbedFDeriv
-        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
-        (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V) := by
-    obtain ⟨hKs, hKt⟩ := hK (positiveEndChart q ζ)
-      (by rwa [fst_positiveEndCoord_positiveEndChart])
-    rw [← ω.perturbedFDeriv_congr
-      (Ks := fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y 1)
-      (Kt := fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y Complex.I)
-      u hKs hKt]
-    exact hF ζ (hR₁ ζ hζ)
   -- The energy is read in the positive end chart of the glued end `q`.
   exact
     eventually_sum_setIntegral_add_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_estimates
@@ -197,8 +209,9 @@ theorem eventually_sum_setIntegral_le_floerLinearizationAdjoint_exchangePerturba
       (R₁ := max R₁ 1) hJ hJe (fun ζ hζ ↦ hJeq ζ (hR₁ ζ hζ))
       (fun z hz y ↦ contDiffAt_uncurry_exchangePerturbation hH hHs c hz y 1)
       (fun z hz y ↦ contDiffAt_uncurry_exchangePerturbation hH hHs c hz y Complex.I)
-      (fun z _ hz ↦ hK z hz) hx hxp hu (fun ζ hζ ↦ hu₂ ζ (hR₁ ζ hζ)) hF' hv hvp hvF hκ hux hdux
-      hvx hdvx hT hC₀ hCv hest hestv
+      (fun z _ hz ↦ hK z hz) hx hxp hu (fun ζ hζ ↦ hu₂ ζ (hR₁ ζ hζ))
+      (isComplexLinearMap_perturbedFDeriv_pairOfPantsPerturbation ω hc₀ hc₁ hq hF) hv hvp hvF hκ
+      hux hdux hvx hdvx hT hC₀ hCv hest hestv
 
 end Adjoint
 
@@ -281,38 +294,20 @@ theorem
         (fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y 1)
         (fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y Complex.I)
         (preglueEnd q x u v R)).rangeᗮ = ⊥ := by
-  -- The orbit `x` is `C³`, as an integral curve of a `C³` time-dependent Hamiltonian.
-  have hx₃ : ContDiff ℝ 3 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 2)
-    ((contDiff_uncurry_positiveEndHamiltonian (hHs q)).of_le (by norm_num)) hx
-  -- Beyond the height `max R₁ 1` the end chart stays in `S`, where `u` is `C³`.
+  -- Beyond the height `max R₁ 1` of the end `q`, the family is the pair-of-pants datum, and the
+  -- energy is read in the positive end chart of the glued end `q`.
   have hR₁ (ζ : ℝ × ℝ) (hζ : max R₁ 1 ≤ ζ.1) : R₁ ≤ ζ.1 := (le_max_left _ _).trans hζ
-  have hu₂ (ζ : ℝ × ℝ) (hζ : max R₁ 1 ≤ ζ.1) : ContDiffAt ℝ 2 u (positiveEndChart q ζ) :=
-    (contDiffAt_positiveEndChart_of_contDiffOn hu
-      (zero_lt_one.trans_le ((le_max_right _ _).trans hζ))).of_le (by norm_num)
-  -- The uniform injectivity estimate of the formal adjoint along `w_R`.
-  have hunif :=
-    eventually_sum_setIntegral_le_floerLinearizationAdjoint_exchangePerturbation_preglueEnd ω hH
-      (fun p ↦ (hHs p).of_le (by norm_num)) hc₀ hc₁ hq (R₁ := max R₁ 1)
-      (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) hJe (fun ζ hζ ↦ hJeq ζ (hR₁ ζ hζ)) hx hxp
-      (hu.of_le (by norm_num)) hu₂ (fun ζ hζ ↦ hF ζ (hR₁ ζ hζ)) (hv.of_le (by norm_num)) hvp hvF
-      hκ hux hdux hvx hdvx hT hC₀ hCv hest hestv
-  filter_upwards [hunif, eventually_ge_atTop 1] with R hR hR1 hM
-  -- The pre-glued map is `C³` on `S`.
-  have hw := contDiffOn_preglueEnd (n := 3) (q := q) hx₃ hxp hu hv hvp hR1
-  -- Only the energy on the truncation `S_T` enters, as a bound of the `L²` norm there.
-  refine
-    ω.orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot_of_setIntegral_norm_sq_le
-      (C := 8 * (C₀ + 320 * Real.pi ^ 2 * Cv)) (fun z hz ↦ hJ z hz _)
-      (fun z hz ↦ contDiffAt_uncurry_exchangePerturbation hH hHs c hz _ 1)
-      (fun z hz ↦ contDiffAt_uncurry_exchangePerturbation hH hHs c hz _ Complex.I)
-      (fun z hz ↦ hw.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)) hM hT
-      fun _ hη hηc hηS ↦ ?_
-  exact ((setIntegral_norm_sq_le_adjointEnergy
-    (update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) _
-    (preglueEnd q x u v R) T
-    ((continuous_sobolevDensity (hη.of_le one_le_two)).continuousOn.integrableOn_compact
-      (isCompact_preimage_truncation T))).trans_eq (adjointEnergy_def _ _ _ _ _ _)).trans
-    (hR hη hηc hηS)
+  exact eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot ω hH
+    (fun p ↦ (hHs p).of_le (by norm_num)) q
+    (fun p ↦ (contDiff_and_le_fst_positiveEndCoord_update hc₀ hc₁ p).1)
+    (fun p ↦ (contDiff_and_le_fst_positiveEndCoord_update hc₀ hc₁ p).2) (update_of_ne hq _ _)
+    (R₁ := max R₁ 1) hJ hJe (fun ζ hζ ↦ hJeq ζ (hR₁ ζ hζ))
+    (fun z hz y ↦ contDiffAt_uncurry_exchangePerturbation hH hHs c hz y 1)
+    (fun z hz y ↦ contDiffAt_uncurry_exchangePerturbation hH hHs c hz y Complex.I)
+    (fun _ _ hz ↦ exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord hc₀ hc₁ hq
+      (zero_lt_one.trans_le ((le_max_right _ _).trans hz))) hx hxp hu
+    (isComplexLinearMap_perturbedFDeriv_pairOfPantsPerturbation ω hc₀ hc₁ hq hF) hv hvp hvF hκ hux
+    hdux hvx hdvx hT hC₀ hCv hest hestv
 
 end Cokernel
 

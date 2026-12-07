@@ -29,12 +29,16 @@ estimate for the formal adjoint `D^*_{w_R}` (`TauCeti.SymplecticForm.floerLinear
 with a constant independent of `R`, as for broken Floer cylinders in
 `TauCeti.Geometry.Symplectic.Floer.Pregluing.Adjoint`.
 
-The energy of a covector field `η` is measured as in the semi-Fredholm estimate of the adjoint on
-the pair of pants (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm`): on each end `p`
-the `W^{1,2}` energy beyond a height `T` of the `(0, 1)`-form `η'_p = η (φ'_p ·) ∘ (a' + b' J)`,
-`η` read in the positive end chart `φ'_p` (`TauCeti.Floer.covectorPullback`), and on the
-truncation `S_T` the `W^{1,2}` energy of `η`; the adjoint is measured by `∫ ρ⁻¹ ‖D^* η‖²` for the
-cylindrical weight `ρ` (`TauCeti.Floer.cylindricalWeight`). This file patches the injectivity
+The energy of a covector field `η` is read in a family `φ` of `C²` end charts: on each end `p` the
+`W^{1,2}` energy beyond a height `T` of the `(0, 1)`-form `η'_p = η (φ p ·) ∘ (a' + b' J)`, `η`
+read in the chart `φ p` (`TauCeti.Floer.covectorPullback`), and on the truncation `S_T` the
+`W^{1,2}` energy of `η`. The chart of the glued end `q` is the positive end chart `φ'_q`, and every
+chart reaches out along its own end. Examples are the positive end charts `φ'_p` themselves, as in
+the semi-Fredholm estimate of the adjoint on the pair of pants
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm`), and, for the input-exchange
+family, the positive end charts of the input ends with the recentred chart of the output end. The
+adjoint is measured by `∫ ρ⁻¹ ‖D^* η‖²` for the cylindrical weight `ρ`
+(`TauCeti.Floer.cylindricalWeight`). This file patches the injectivity
 estimate along `w_R` together from two pieces:
 
 * **the near part**, where `w_R = u`, from the injectivity estimate for `D^*_u` on all of `S`,
