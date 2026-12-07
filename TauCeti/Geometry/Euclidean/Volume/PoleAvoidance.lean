@@ -70,13 +70,10 @@ theorem exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_hausdorffMeas
 
 end MeasureZero
 
-/-- In a finite-dimensional real inner-product space, a set of Hausdorff dimension strictly below
-that of the ambient sphere misses a point on every sphere of positive radius. -/
-theorem exists_mem_sphere_notMem_of_dimH_lt
-    (s : Set E) (c : E) {r : ℝ} (hr : 0 < r)
+private lemma finrank_pos_and_hausdorffMeasure_eq_zero_of_dimH_lt
+    [MeasurableSpace E] [BorelSpace E] (s : Set E)
     (hdim : dimH s < ((finrank ℝ E - 1 : ℕ) : ℝ≥0∞)) :
-    ∃ p ∈ sphere c r, p ∉ s := by
-  borelize E
+    0 < finrank ℝ E ∧ μH[(finrank ℝ E - 1 : ℕ)] s = 0 := by
   have hE : 0 < finrank ℝ E := by
     by_contra h
     have hzero := Nat.eq_zero_of_not_pos h
@@ -84,6 +81,16 @@ theorem exists_mem_sphere_notMem_of_dimH_lt
   have h := hausdorffMeasure_of_dimH_lt (s := s) (d := ((finrank ℝ E - 1 : ℕ) : ℝ≥0))
     (by simpa using hdim)
   rw [NNReal.coe_natCast] at h
+  exact ⟨hE, h⟩
+
+/-- In a finite-dimensional real inner-product space, a set of Hausdorff dimension strictly below
+that of the ambient sphere misses a point on every sphere of positive radius. -/
+theorem exists_mem_sphere_notMem_of_dimH_lt
+    (s : Set E) (c : E) {r : ℝ} (hr : 0 < r)
+    (hdim : dimH s < ((finrank ℝ E - 1 : ℕ) : ℝ≥0∞)) :
+    ∃ p ∈ sphere c r, p ∉ s := by
+  borelize E
+  obtain ⟨hE, h⟩ := s.finrank_pos_and_hausdorffMeasure_eq_zero_of_dimH_lt hdim
   exact s.exists_mem_sphere_notMem_of_hausdorffMeasure_eq_zero hE le_rfl c hr h
 
 /-- In a finite-dimensional real inner-product space, a closed set of Hausdorff dimension strictly
@@ -94,13 +101,7 @@ theorem exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_dimH_lt
     (hdim : dimH s < ((finrank ℝ E - 1 : ℕ) : ℝ≥0∞)) :
     ∃ p ∈ sphere c r, ∃ ε > 0, ∀ y ∈ s, ε ≤ dist p y := by
   borelize E
-  have hE : 0 < finrank ℝ E := by
-    by_contra h
-    have hzero := Nat.eq_zero_of_not_pos h
-    simp [hzero] at hdim
-  have h := hausdorffMeasure_of_dimH_lt (s := s) (d := ((finrank ℝ E - 1 : ℕ) : ℝ≥0))
-    (by simpa using hdim)
-  rw [NNReal.coe_natCast] at h
+  obtain ⟨hE, h⟩ := s.finrank_pos_and_hausdorffMeasure_eq_zero_of_dimH_lt hdim
   exact s.exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_hausdorffMeasure_eq_zero
     hs hE le_rfl c hr h
 
