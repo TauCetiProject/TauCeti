@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 
@@ -37,6 +38,9 @@ any commutative semiring, and the Schur polynomials over a commutative ring.
 * `MvPolynomial.IsHomogeneous.multiset_prod`, `MvPolynomial.IsHomogeneous.multiset_esymm`: the
   product and the `n`th elementary symmetric function of a multiset of polynomials homogeneous of
   degree `k` are homogeneous of degrees `card * k` and `n * k`.
+* `MvPolynomial.IsHomogeneous.expand`, `TauCeti.expand_mem_symmetricHomogeneousSubmodule`: the
+  substitution `x_i ↦ x_iⁿ` of `MvPolynomial.expand n` multiplies the degree of a homogeneous
+  polynomial by `n`, and keeps symmetric polynomials symmetric.
 -/
 
 public section
@@ -123,9 +127,25 @@ theorem IsHomogeneous.multiset_esymm {k : ℕ} (u : Multiset (MvPolynomial σ R)
   rw [mem_homogeneousSubmodule, ← hcard]
   exact IsHomogeneous.multiset_prod v fun x hx => hu x (Multiset.mem_of_le hvu hx)
 
+/-- The substitution `x_i ↦ x_iⁿ` of `MvPolynomial.expand n` sends a polynomial homogeneous of
+degree `k` to one homogeneous of degree `n * k`. -/
+theorem IsHomogeneous.expand {k : ℕ} {p : MvPolynomial σ R} (hp : p.IsHomogeneous k) (n : ℕ) :
+    (expand n p).IsHomogeneous (n * k) := by
+  rw [coe_expand]
+  exact hp.eval₂ C _ (fun _ => isHomogeneous_C _ _) fun i => isHomogeneous_X_pow i n
+
 end MvPolynomial
 
 namespace TauCeti
+
+/-- The substitution `x_i ↦ x_iⁿ` of `MvPolynomial.expand n` sends a symmetric polynomial of degree
+`k` to a symmetric polynomial of degree `n * k`. -/
+theorem expand_mem_symmetricHomogeneousSubmodule {σ R : Type*} [CommSemiring R] (n : ℕ) {k : ℕ}
+    {p : MvPolynomial σ R} (hp : p ∈ symmetricHomogeneousSubmodule σ R k) :
+    MvPolynomial.expand n p ∈ symmetricHomogeneousSubmodule σ R (n * k) := by
+  obtain ⟨hs, hh⟩ := mem_symmetricHomogeneousSubmodule.mp hp
+  exact mem_symmetricHomogeneousSubmodule.mpr
+    ⟨fun e => by rw [MvPolynomial.rename_expand, hs e], hh.expand n⟩
 
 /-- **A product of elementary symmetric polynomials is symmetric and homogeneous**: for a
 partition `μ` of `n`, `e_μ = ∏ᵢ e_{μᵢ}` lies in `TauCeti.symmetricHomogeneousSubmodule σ R n`. -/
