@@ -791,8 +791,7 @@ private theorem natCast_add_mem_crossingTimes (hs : poly.IsSimple ℝ) {i j : Fi
       TauCeti.exists_eq_natCast_add_of_mem_Ico (crossingTimes_subset_Ico ht)
     rw [edgeIndexAt_natCast_add _ hu] at hti
     subst hti
-    have hDP := (mem_crossingTimes.1 ht).2
-    rw [boundaryParam_natCast_add _ _ (Ico_subset_Icc_self hu)] at hDP
+    have hDP := (mem_crossingTimes_natCast_add_iff k hu).1 ht
     rw [lineMap_injective ℝ (hs.hasNondegenerateEdges k)
       (hDPi _ ⟨u, Ico_subset_Icc_self hu, rfl⟩ hDP)]
   · -- The parameter `t - j` lies between `s₀` and `s₁`.
