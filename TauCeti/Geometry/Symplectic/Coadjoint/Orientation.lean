@@ -139,9 +139,10 @@ theorem chamberComplexStructure_mk (hD : IsRootPlaneDecomposition B t α E J)
       Submodule.Quotient.mk ((SignType.sign (α i p) : ℝ) • (J i v : L)) := by
   classical
   rw [← hD.tangentModelEquiv_single hB hsep p ⟨i, hi⟩ v,
-    chamberComplexStructure_tangentModelEquiv, tangentModelEquiv_apply,
-    Finset.sum_eq_single ⟨i, hi⟩ (fun j _ hji ↦ by simp [hji]) (by simp)]
-  simp
+    chamberComplexStructure_tangentModelEquiv,
+    funext (Pi.apply_single (fun (j : {i // α i p ≠ 0}) w ↦ (SignType.sign (α j p) : ℝ) • J j w)
+      (by simp) ⟨i, hi⟩ v),
+    tangentModelEquiv_single, Submodule.coe_smul]
 
 /-- On a plane `E_i` with `α_i(p) > 0`, the chamber complex structure is the rotation `J_i`:
 `J_p [v] = [J_i v]`. -/

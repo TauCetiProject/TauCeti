@@ -318,18 +318,28 @@ variable {K L ι : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Lie
   {B : LinearMap.BilinForm K L} {t : Submodule K L} {α : ι → Dual K t} {E : ι → Submodule K L}
   {J : (i : ι) → Module.End K (E i)}
 
+open scoped Classical in
 /-- The map `u ↦ [∑ u_i]` from the product of the planes `E_i` with `α_i(p) ≠ 0` to the tangent
 model `L ⧸ L_ν`, `ν = B p`. -/
-private def toTangentModel (B : LinearMap.BilinForm K L) (α : ι → Dual K t)
+private noncomputable def toTangentModel (B : LinearMap.BilinForm K L) (α : ι → Dual K t)
     (E : ι → Submodule K L) (p : t) :
     ((i : {i // α i p ≠ 0}) → E i) →ₗ[K] L ⧸ (lieAnnihilator K L (B p)).toSubmodule :=
   (lieAnnihilator K L (B p)).toSubmodule.mkQ ∘ₗ
-    ∑ i : {i // α i p ≠ 0}, (E i).subtype ∘ₗ LinearMap.proj (φ := fun i : {i // α i p ≠ 0} ↦ E i) i
+    LinearMap.lsum K (fun i : {i // α i p ≠ 0} ↦ E i) K fun i ↦ (E i).subtype
 
 omit [IsStrictOrderedRing K] in
 private theorem toTangentModel_apply (p : t) (u : (i : {i // α i p ≠ 0}) → E i) :
     toTangentModel B α E p u = Submodule.Quotient.mk (∑ i, (u i : L)) := by
   simp [toTangentModel, ← Submodule.mkQ_apply, map_sum]
+
+omit [IsStrictOrderedRing K] in
+private theorem toTangentModel_single [DecidableEq ι] (p : t) (i : {i // α i p ≠ 0}) (v : E i) :
+    toTangentModel B α E p (Pi.single i v) = Submodule.Quotient.mk (v : L) := by
+  rw [toTangentModel, LinearMap.comp_apply, Submodule.mkQ_apply]
+  -- `toTangentModel` builds `LinearMap.lsum` with the classical `DecidableEq`, but the linear map
+  -- `LinearMap.lsum` gives does not depend on that instance.
+  exact congrArg Submodule.Quotient.mk
+    (LinearMap.lsum_piSingle K (fun i : {i // α i p ≠ 0} ↦ E i) K (fun i ↦ (E i).subtype) i v)
 
 omit [IsStrictOrderedRing K] in
 /-- The KKS form in the planes: `ω_ν([∑ u_i], [∑ v_i]) = ∑ α_i(p) B(J_i u_i, v_i)`. Distinct planes
@@ -408,9 +418,8 @@ and zero elsewhere. -/
 theorem tangentModelEquiv_single [DecidableEq ι] (hD : IsRootPlaneDecomposition B t α E J)
     (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t) (i : {i // α i p ≠ 0})
     (v : E i) :
-    hD.tangentModelEquiv hB hsep p (Pi.single i v) = Submodule.Quotient.mk (v : L) := by
-  rw [tangentModelEquiv_apply, Finset.sum_eq_single i (fun j _ hji ↦ by simp [hji]) (by simp),
-    Pi.single_eq_same]
+    hD.tangentModelEquiv hB hsep p (Pi.single i v) = Submodule.Quotient.mk (v : L) :=
+  toTangentModel_single p i v
 
 /-- **The KKS form in the root planes.** For a separating invariant form and `p ∈ t`, the KKS form
 of `ν = B p`, read through the identification of the tangent model with the planes moved by `p`,
