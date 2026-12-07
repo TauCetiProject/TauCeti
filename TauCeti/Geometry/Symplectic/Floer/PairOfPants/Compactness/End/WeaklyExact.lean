@@ -18,7 +18,7 @@ symplectically aspherical manifold. Let `uₖ` be smooth Floer solutions on the 
 cylindrical data `H_q(t) dt` and `J_q(t)` beyond a common height `T₀` of an end `q`. Read in the
 positive end chart `φ'_q` (`TauCeti.Floer.positiveEndChart`), in which `s → ∞` along the end, the
 ends `uₖ ∘ φ'_q` are Floer half-cylinders of the end Hamiltonian `H'_q`
-(`TauCeti.Floer.positiveEndHamiltonian`) beyond the height `max T₀ 2`.
+(`TauCeti.Floer.positiveEndHamiltonian`) beyond the height `max T₀ 2 + 1`.
 
 In general, read at heights `Rₖ → ∞`, the translated ends `uₖ(φ'_q(· + (Rₖ, 0)))` converge off
 finitely many bubbling points to a Floer cylinder of the end data
@@ -41,8 +41,10 @@ consequences for the ends of the pair of pants, in the namespace
 Together with the compactness of the pairs of pants themselves on a weakly exact target
 (`exists_tendstoLocallyUniformlyOn_comp_subseq_of_cylindrical_of_isWeaklyExact`) and the matching
 conditions at the ends (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching`),
-these are the levels of the broken limit along the ends, free of sphere bubbles, as in Floer's
-compactness theorem for symplectically aspherical targets.
+these bubble-free limits at given heights `Rₖ` are candidate levels of a broken limit along the
+ends, as in Floer's compactness theorem for symplectically aspherical targets. Choosing heights
+that capture all the energy along an end, and assembling the levels into a broken configuration,
+is not done here.
 
 ## References
 

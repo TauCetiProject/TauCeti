@@ -46,7 +46,9 @@ draws the consequences, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`
   When the one-periodic orbits of `H` are nondegenerate, the limit runs from an orbit `x₋` at
   `s → -∞` to an orbit `x₊` at `s → ∞`.
 
-This is the level of the broken limit along the end at the heights `Rₖ`, without sphere bubbles.
+This is the bubble-free limit at the given heights `Rₖ`, a candidate level of a broken limit
+along the end. Choosing heights that capture all the energy along the end, and assembling the
+levels into a broken configuration, is not done here.
 The same statement for Floer cylinders defined on the whole cylinder is, in the same namespace,
 `exists_tendstoLocallyUniformly_comp_add_subseq_of_isWeaklyExact`.
 
