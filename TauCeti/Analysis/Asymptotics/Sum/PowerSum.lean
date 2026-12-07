@@ -337,7 +337,9 @@ private theorem choose_add_one_mul_div {α : ℂ} (hα : α ≠ -1) {s : ℕ} (h
     Ring.choose (α + 1) s * b / (α + 1) = Ring.choose α (s - 1) * b / s := by
   obtain ⟨t, rfl⟩ : ∃ t, s = t + 1 := ⟨s - 1, by omega⟩
   -- The absorption identity `(t + 1) C(α + 1, t + 1) = (α + 1) C(α, t)`.
-  have h := Ring.add_one_nsmul_choose_add_one_add_one α t
+  have h := _root_.Ring.choose_smul_choose (α + 1) (n := t + 1) (k := 1) (by omega)
+  simp only [Nat.choose_one_right, _root_.Ring.choose_one_right, Nat.cast_one,
+    add_sub_cancel_right, Nat.add_sub_cancel] at h
   rw [nsmul_eq_mul] at h
   push_cast at h
   have hα' : α + 1 ≠ 0 := fun h => hα (by linear_combination h)
