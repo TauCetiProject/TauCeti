@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.FunctionalSpaces.FourierRestriction.Basic
-import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import TauCeti.Analysis.Convolution.Basic
+import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
@@ -66,17 +67,6 @@ namespace TauCeti
 
 variable {Ξ : Type*} [MeasurableSpace Ξ]
 
-/-- The translate `((τ, ξ), ρ) ↦ F(τ - ρ, ξ)` of an a.e.-strongly measurable function is
-a.e.-strongly measurable on the product with the variable of translation. -/
-private theorem aestronglyMeasurable_comp_sub_fst {E : Type*} [TopologicalSpace E]
-    {m : Measure Ξ} [SFinite m] {F : ℝ × Ξ → E} (hF : AEStronglyMeasurable F (volume.prod m)) :
-    AEStronglyMeasurable (fun q : (ℝ × Ξ) × ℝ => F (q.1.1 - q.2, q.1.2))
-      ((volume.prod m).prod volume) := by
-  refine hF.comp_quasiMeasurePreserving
-    (QuasiMeasurePreserving.prod_of_left (by fun_prop) (.of_forall fun ρ => ?_))
-  simpa [sub_eq_add_neg] using (measurePreserving_add_comp_prod volume m
-    (g := fun _ : Ξ => -ρ) measurable_const).quasiMeasurePreserving
-
 /-- **Convolution in the time frequency, nonnegative form.** For a nonnegative kernel `g`, the
 norm in `X^{w,b}_h` of `(τ, ξ) ↦ ∫ g(ρ) ‖F(τ - ρ, ξ)‖ dρ` is at most
 `(∫ g(ρ) 2^{|b|/2} ⟨ρ⟩^{|b|} dρ) ‖F‖_{X^{w,b}_h}`. -/
@@ -91,8 +81,7 @@ theorem eLpNorm_fourierRestrictionMeasure_lintegral_mul_comp_sub_le {E : Type*}
   have hac := fourierRestrictionMeasure_absolutelyContinuous m h w b
   have hG : AEMeasurable (Function.uncurry fun p (ρ : ℝ) => g ρ * ‖F (p.1 - ρ, p.2)‖ₑ)
       (μ.prod volume) :=
-    ((hg.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd).mul
-      (aestronglyMeasurable_comp_sub_fst hF).eNorm).mono_ac (hac.prod .rfl)
+    (hg.comp_snd.mul hF.comp_sub_fst_prod.eNorm).mono_ac (hac.prod .rfl)
   have hGi : AEStronglyMeasurable (fun p => ∫⁻ ρ, g ρ * ‖F (p.1 - ρ, p.2)‖ₑ) μ :=
     hG.lintegral_prod_right'.aestronglyMeasurable
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hGi]
@@ -102,11 +91,7 @@ theorem eLpNorm_fourierRestrictionMeasure_lintegral_mul_comp_sub_le {E : Type*}
         lintegral_Lp_lintegral_le hG one_le_two
     _ = ∫⁻ ρ, g ρ * eLpNorm (fun p => F (p.1 - ρ, p.2)) 2 μ := by
         refine lintegral_congr fun ρ => ?_
-        have hFρ : AEStronglyMeasurable (fun p : ℝ × Ξ => F (p.1 - ρ, p.2)) μ := by
-          have hS := measurePreserving_add_comp_prod volume m (g := fun _ : Ξ => -ρ)
-            measurable_const
-          exact (by simpa [Function.comp_def, sub_eq_add_neg] using
-            hF.comp_measurePreserving hS : AEStronglyMeasurable _ (volume.prod m)).mono_ac hac
+        have hFρ := (hF.comp_sub_fst ρ).mono_ac hac
         rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hFρ]
         simp only [ENNReal.toReal_ofNat, ENNReal.mul_rpow_of_nonneg _ _ zero_le_two]
         rw [lintegral_const_mul'' _ (hFρ.eNorm.pow_const _),
@@ -125,17 +110,17 @@ section Convolution
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedSpace 𝕜 E] {m : Measure Ξ} [SFinite m] {g : ℝ → 𝕜} {F : ℝ × Ξ → E}
 
-/-- The convolution in the first variable of an a.e.-strongly measurable function with an
-a.e.-strongly measurable kernel is a.e.-strongly measurable. -/
-private theorem aestronglyMeasurable_convolution_fst (hg : AEStronglyMeasurable g)
-    (hF : AEStronglyMeasurable F (volume.prod m)) :
-    AEStronglyMeasurable (fun p => (g ⋆[lsmul 𝕜 𝕜] fun τ => F (τ, p.2)) p.1)
-      (volume.prod m) := by
-  simp only [convolution_lsmul]
-  exact ((hg.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd).smul
-    (aestronglyMeasurable_comp_sub_fst hF)).integral_prod_right'
-
 variable {h w : Ξ → ℝ} {b : ℝ}
+
+omit [NormedSpace ℝ E] in
+/-- The integrand `((τ, ξ), ρ) ↦ g(ρ) • F(τ - ρ, ξ)` of the convolution in the first variable is
+a.e.-strongly measurable for the product of the Fourier restriction measure with `volume`. -/
+private theorem aestronglyMeasurable_smul_comp_sub_prod (hg : AEStronglyMeasurable g)
+    (hF : AEStronglyMeasurable F (volume.prod m)) :
+    AEStronglyMeasurable (fun q : (ℝ × Ξ) × ℝ => g q.2 • F (q.1.1 - q.2, q.1.2))
+      ((fourierRestrictionMeasure m h w b).prod volume) :=
+  (hg.comp_snd.smul hF.comp_sub_fst_prod).mono_ac
+    ((fourierRestrictionMeasure_absolutelyContinuous m h w b).prod .rfl)
 
 /-- **Convolution in the time frequency.** For every real `b`, the convolution
 `(τ, ξ) ↦ (g ⋆ F(·, ξ))(τ) = ∫ g(ρ) F(τ - ρ, ξ) dρ` in the first variable has norm in
@@ -146,7 +131,7 @@ theorem eLpNorm_fourierRestrictionMeasure_convolution_le (hh : Measurable h) (hw
         (fourierRestrictionMeasure m h w b) ≤
       (∫⁻ ρ, ‖g ρ‖ₑ * ENNReal.ofReal (2 ^ (|b| / 2) * (1 + ρ ^ 2) ^ (|b| / 2))) *
         eLpNorm F 2 (fourierRestrictionMeasure m h w b) := by
-  refine (eLpNorm_mono_eNorm ((aestronglyMeasurable_convolution_fst hg hF).mono_ac
+  refine (eLpNorm_mono_eNorm ((hg.convolution_fst (lsmul 𝕜 𝕜) hF).mono_ac
     (fourierRestrictionMeasure_absolutelyContinuous m h w b)) fun p => ?_).trans
       (eLpNorm_fourierRestrictionMeasure_lintegral_mul_comp_sub_le hh hw b hg.eNorm hF)
   rw [eNorm_eq_self, convolution_lsmul]
@@ -160,13 +145,8 @@ private theorem convolution_fst_ae_eq (hh : Measurable h) (hw : Measurable w)
     (hFF' : F =ᵐ[fourierRestrictionMeasure m h w b] F') :
     (fun p => (g ⋆[lsmul 𝕜 𝕜] fun τ => F (τ, p.2)) p.1) =ᵐ[fourierRestrictionMeasure m h w b]
       fun p => (g ⋆[lsmul 𝕜 𝕜] fun τ => F' (τ, p.2)) p.1 := by
-  set μ := fourierRestrictionMeasure m h w b
-  have hac := fourierRestrictionMeasure_absolutelyContinuous m h w b
   have hD := hF.sub hF'
-  have hG : AEStronglyMeasurable (fun q : (ℝ × Ξ) × ℝ => g q.2 • (F - F') (q.1.1 - q.2, q.1.2))
-      (μ.prod volume) :=
-    ((hg.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd).smul
-      (aestronglyMeasurable_comp_sub_fst hD)).mono_ac (hac.prod .rfl)
+  have hG := aestronglyMeasurable_smul_comp_sub_prod (h := h) (w := w) (b := b) hg hD
   have h0 := eLpNorm_fourierRestrictionMeasure_lintegral_mul_comp_sub_le hh hw b hg.eNorm hD
   rw [(eLpNorm_eq_zero_iff two_ne_zero).2 hFF'.sub_eq, mul_zero,
     nonpos_iff_eq_zero, eLpNorm_eq_zero_iff two_ne_zero] at h0
@@ -212,15 +192,10 @@ private theorem ae_integrable_smul_comp_sub (hh : Measurable h) (hw : Measurable
     (hF : AEStronglyMeasurable F (volume.prod m))
     (hFμ : MemLp F 2 (fourierRestrictionMeasure m h w b)) :
     ∀ᵐ p ∂(fourierRestrictionMeasure m h w b), Integrable fun ρ => g ρ • F (p.1 - ρ, p.2) := by
-  set μ := fourierRestrictionMeasure m h w b
-  have hac := fourierRestrictionMeasure_absolutelyContinuous m h w b
-  have hG : AEStronglyMeasurable (fun q : (ℝ × Ξ) × ℝ => g q.2 • F (q.1.1 - q.2, q.1.2))
-      (μ.prod volume) :=
-    ((hg.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd).smul
-      (aestronglyMeasurable_comp_sub_fst hF)).mono_ac (hac.prod .rfl)
-  have hN : AEMeasurable (fun p => ∫⁻ ρ, ‖g ρ‖ₑ * ‖F (p.1 - ρ, p.2)‖ₑ) μ :=
-    (((hg.eNorm.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd).mul
-      (aestronglyMeasurable_comp_sub_fst hF).eNorm).mono_ac (hac.prod .rfl)).lintegral_prod_right'
+  have hG := aestronglyMeasurable_smul_comp_sub_prod (h := h) (w := w) (b := b) hg hF
+  have hN : AEMeasurable (fun p => ∫⁻ ρ, ‖g ρ‖ₑ * ‖F (p.1 - ρ, p.2)‖ₑ)
+      (fourierRestrictionMeasure m h w b) := by
+    simpa only [eNorm_smul] using hG.eNorm.lintegral_prod_right'
   have hlt := (eLpNorm_fourierRestrictionMeasure_lintegral_mul_comp_sub_le hh hw b hg.eNorm
     hF).trans_lt (ENNReal.mul_lt_top ((lintegral_eNorm_mul_ofReal_eq hgi).trans_lt
       ENNReal.ofReal_lt_top) hFμ)
@@ -238,13 +213,19 @@ namespace FourierRestrictionSpace
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedSpace 𝕜 E] {m : Measure Ξ} [SFinite m] {h w : Ξ → ℝ} {b : ℝ} {g : ℝ → 𝕜}
 
+omit [NormedSpace ℝ E] [SFinite m] in
+/-- An element of `X^{w,b}_h` is a.e.-strongly measurable for `volume.prod m`, not only for the
+Fourier restriction measure. -/
+private theorem aestronglyMeasurable_volume_prod (F : FourierRestrictionSpace E m h w b) :
+    AEStronglyMeasurable F (volume.prod m) :=
+  (Lp.stronglyMeasurable F).aestronglyMeasurable
+
 /-- The convolution in the first variable of an element of `X^{w,b}_h`, as an element of
 `X^{w,b}_h`. -/
 private def convolutionFstLp (hh : Measurable h) (hw : Measurable w) (hg : AEStronglyMeasurable g)
     (hgi : Integrable fun ρ : ℝ => (1 + ‖ρ‖ ^ 2) ^ (|b| / 2) * ‖g ρ‖)
     (F : FourierRestrictionSpace E m h w b) : FourierRestrictionSpace E m h w b :=
-  (memLp_convolution_fst hh hw hg hgi (Lp.stronglyMeasurable F).aestronglyMeasurable
-    (Lp.memLp F)).toLp _
+  (memLp_convolution_fst hh hw hg hgi (aestronglyMeasurable_volume_prod F) (Lp.memLp F)).toLp _
 
 private theorem coeFn_convolutionFstLp (hh : Measurable h) (hw : Measurable w)
     (hg : AEStronglyMeasurable g)
@@ -260,16 +241,15 @@ private theorem convolutionFstLp_add (hh : Measurable h) (hw : Measurable w)
     (F₁ F₂ : FourierRestrictionSpace E m h w b) :
     convolutionFstLp hh hw hg hgi (F₁ + F₂) =
       convolutionFstLp hh hw hg hgi F₁ + convolutionFstLp hh hw hg hgi F₂ := by
-  have hm (F : FourierRestrictionSpace E m h w b) :
-      AEStronglyMeasurable F (volume.prod m) :=
-    (Lp.stronglyMeasurable F).aestronglyMeasurable
   refine Lp.ext ?_
   filter_upwards [coeFn_convolutionFstLp hh hw hg hgi (F₁ + F₂),
     coeFn_convolutionFstLp hh hw hg hgi F₁, coeFn_convolutionFstLp hh hw hg hgi F₂,
     Lp.coeFn_add (convolutionFstLp hh hw hg hgi F₁) (convolutionFstLp hh hw hg hgi F₂),
-    convolution_fst_ae_eq hh hw hg (hm (F₁ + F₂)) ((hm F₁).add (hm F₂)) (Lp.coeFn_add F₁ F₂),
-    ae_integrable_smul_comp_sub hh hw hg hgi (hm F₁) (Lp.memLp F₁),
-    ae_integrable_smul_comp_sub hh hw hg hgi (hm F₂) (Lp.memLp F₂)]
+    convolution_fst_ae_eq hh hw hg (aestronglyMeasurable_volume_prod (F₁ + F₂))
+      ((aestronglyMeasurable_volume_prod F₁).add (aestronglyMeasurable_volume_prod F₂))
+      (Lp.coeFn_add F₁ F₂),
+    ae_integrable_smul_comp_sub hh hw hg hgi (aestronglyMeasurable_volume_prod F₁) (Lp.memLp F₁),
+    ae_integrable_smul_comp_sub hh hw hg hgi (aestronglyMeasurable_volume_prod F₂) (Lp.memLp F₂)]
     with p h₁₂ h₁ h₂ hadd hcongr hi₁ hi₂
   rw [hadd, Pi.add_apply, h₁₂, h₁, h₂, hcongr]
   simp only [convolution_lsmul, Pi.add_apply, smul_add]
@@ -281,8 +261,8 @@ private theorem norm_convolutionFstLp_le (hh : Measurable h) (hw : Measurable w)
     (F : FourierRestrictionSpace E m h w b) :
     ‖convolutionFstLp hh hw hg hgi F‖ ≤
       (2 ^ (|b| / 2) * ∫ ρ, (1 + ‖ρ‖ ^ 2) ^ (|b| / 2) * ‖g ρ‖) * ‖F‖ := by
-  have hb := eLpNorm_fourierRestrictionMeasure_convolution_le (m := m) hh hw b hg
-    (Lp.stronglyMeasurable F).aestronglyMeasurable
+  have hb := eLpNorm_fourierRestrictionMeasure_convolution_le hh hw b hg
+    (aestronglyMeasurable_volume_prod F)
   rw [lintegral_eNorm_mul_ofReal_eq hgi] at hb
   rw [convolutionFstLp, Lp.norm_toLp, Lp.norm_def,
     ← ENNReal.toReal_ofReal (mul_nonneg (by positivity) (integral_nonneg fun ρ => by positivity)),
@@ -296,13 +276,11 @@ private theorem convolutionFstLp_smul (hh : Measurable h) (hw : Measurable w)
     (hgi : Integrable fun ρ : ℝ => (1 + ‖ρ‖ ^ 2) ^ (|b| / 2) * ‖g ρ‖)
     (c : 𝕜) (F : FourierRestrictionSpace E m h w b) :
     convolutionFstLp hh hw hg hgi (c • F) = c • convolutionFstLp hh hw hg hgi F := by
-  have hm (F : FourierRestrictionSpace E m h w b) :
-      AEStronglyMeasurable F (volume.prod m) :=
-    (Lp.stronglyMeasurable F).aestronglyMeasurable
   refine Lp.ext ?_
   filter_upwards [coeFn_convolutionFstLp hh hw hg hgi (c • F),
     coeFn_convolutionFstLp hh hw hg hgi F, Lp.coeFn_smul c (convolutionFstLp hh hw hg hgi F),
-    convolution_fst_ae_eq hh hw hg (hm (c • F)) ((hm F).const_smul c) (Lp.coeFn_smul c F)]
+    convolution_fst_ae_eq hh hw hg (aestronglyMeasurable_volume_prod (c • F))
+      ((aestronglyMeasurable_volume_prod F).const_smul c) (Lp.coeFn_smul c F)]
     with p hc h hs hcongr
   rw [hs, Pi.smul_apply, hc, h, hcongr]
   simp only [convolution_lsmul, Pi.smul_apply, smul_comm (g _) c]

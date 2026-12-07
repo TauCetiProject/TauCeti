@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -496,9 +497,7 @@ theorem eLpNorm_fourierRestrictionMeasure_comp_sub_le {E : Type*} [NormedAddComm
   have hTe : MeasurableEmbedding fun p : ℝ × Ξ => (p.1 + τ₀, p.2) :=
     (MeasurableEquiv.prodCongr (MeasurableEquiv.addRight τ₀) (MeasurableEquiv.refl Ξ))
       |>.measurableEmbedding
-  have hFτ : AEStronglyMeasurable (fun p : ℝ × Ξ => F (p.1 - τ₀, p.2)) (volume.prod m) := by
-    have hS := measurePreserving_add_comp_prod volume m (g := fun _ : Ξ => -τ₀) measurable_const
-    simpa [Function.comp_def, sub_eq_add_neg] using hF.comp_measurePreserving hS
+  have hFτ := hF.comp_sub_fst τ₀
   have hac := fourierRestrictionMeasure_absolutelyContinuous m h w b
   rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, ofReal_two_rpow_mul_rpow_sq,
     eLpNorm_fourierRestrictionMeasure_sq hh hw b (hFτ.mono_ac hac),
