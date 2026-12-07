@@ -26,7 +26,11 @@ normal p'-subgroup, and gives the factorizations `O_{p',p}(G) = O_{p'}(G) ⊔ S`
 ## References
 
 * H. Bender and G. Glauberman, *Local Analysis for the Odd Order Theorem*, Chapter I, §1
-  (the upper p-series and Lemma 1.21) and §6, Lemma 6.6.
+  (the upper p-series, the definition before Lemma 1.1, and Lemma 1.21), §6, Lemma 6.6,
+  and §10, p. 75 (the criteria before Theorem 10.6).
+* G. Gonthier et al., *A Machine-Checked Proof of the Odd Order Theorem*, ITP 2013:
+  the Mathematical Components odd-order development, `BGsection1`, notably
+  `plength1_pseries2_quo` and the Lemma 1.21 results on quotients and normal p'-subgroups.
 -/
 
 public section
@@ -115,6 +119,18 @@ def HasPLengthAtMostOne : Prop :=
 theorem hasPLengthAtMostOne_iff_exists_normal_sylow : HasPLengthAtMostOne p G ↔
     ∃ P : Sylow p (G ⧸ piCore {p}ᶜ G), P.Normal := Iff.rfl
 
+private def pPrimeCoreQuotientMap {H : Type*} [Group H] (p : ℕ)
+    (f : G →* H) (hf : Function.Surjective f) :
+    G ⧸ piCore {p}ᶜ G →* H ⧸ piCore {p}ᶜ H :=
+  QuotientGroup.map (piCore {p}ᶜ G) (piCore {p}ᶜ H) f
+    (map_le_iff_le_comap.mp (map_piCore_le f hf))
+
+private theorem pPrimeCoreQuotientMap_surjective {H : Type*} [Group H] (p : ℕ)
+    (f : G →* H) (hf : Function.Surjective f) :
+    Function.Surjective (pPrimeCoreQuotientMap p f hf) :=
+  QuotientGroup.map_surjective_of_surjective _ _ f
+    ((QuotientGroup.mk'_surjective _).comp hf) _
+
 section Finite
 
 variable [Finite G] [Fact p.Prime]
@@ -129,7 +145,9 @@ theorem hasPLengthAtMostOne_iff_not_dvd_index : HasPLengthAtMostOne p G ↔
     exact P.not_dvd_index
   · let P := ((isPiGroup_singleton_iff Fact.out).mp
       (isPiGroup_piCore {p} (G ⧸ piCore {p}ᶜ G))).toSylow h
-    exact ⟨P, inferInstanceAs (piCore {p} (G ⧸ piCore {p}ᶜ G)).Normal⟩
+    refine ⟨P, ?_⟩
+    simp only [P, IsPGroup.toSylow_coe]
+    infer_instance
 
 /-- The upper p-series reaches the whole group at its third term exactly when the group
 has p-length at most one. -/
@@ -168,8 +186,8 @@ theorem hasPLengthAtMostOne_iff_exists_sylow_le : HasPLengthAtMostOne p G ↔
   exact hasPLengthAtMostOne_iff_not_dvd_index.mpr
     (fun hd => S.not_dvd_index (hd.trans (index_dvd_of_le hS)))
 
-/-- **Bender–Glauberman, Lemma 6.6(a).** The p'-core and the normalizer of any Sylow
-p-subgroup generate a group of p-length at most one. -/
+/-- **Bender–Glauberman, Lemma 6.6(a).** In a group of p-length at most one, the p'-core
+and the normalizer of any Sylow p-subgroup generate the whole group. -/
 theorem HasPLengthAtMostOne.sup_normalizer_eq_top (h : HasPLengthAtMostOne p G)
     (S : Sylow p G) : piCore {p}ᶜ G ⊔ normalizer (S : Set G) = ⊤ := by
   have hFrattini := S.normalizer_sup_eq_top' (h.sylow_le_upperPCore S)
@@ -198,32 +216,32 @@ theorem _root_.IsPGroup.hasPLengthAtMostOne (h : IsPGroup p G) : HasPLengthAtMos
 theorem HasPLengthAtMostOne.of_surjective {H : Type*} [Group H]
     (h : HasPLengthAtMostOne p G) (f : G →* H) (hf : Function.Surjective f) :
     HasPLengthAtMostOne p H := by
-  let q := QuotientGroup.map (piCore {p}ᶜ G) (piCore {p}ᶜ H) f
-    (map_le_iff_le_comap.mp (map_piCore_le f hf))
-  have hq : Function.Surjective q := QuotientGroup.map_surjective_of_surjective _ _ f
-    ((QuotientGroup.mk'_surjective _).comp hf) _
+  let q := pPrimeCoreQuotientMap p f hf
+  have hq := pPrimeCoreQuotientMap_surjective p f hf
   obtain ⟨P, hP⟩ := h
-  exact ⟨P.mapSurjective hq, hP.map q hq⟩
+  refine ⟨P.mapSurjective hq, ?_⟩
+  rw [Sylow.coe_mapSurjective]
+  exact hP.map q hq
 
 omit [Finite G] [Fact p.Prime] in
 /-- A surjection with p'-kernel reflects p-length at most one. -/
 theorem HasPLengthAtMostOne.of_surjective_of_isPiGroup_ker {H : Type*} [Group H]
     (h : HasPLengthAtMostOne p H) (f : G →* H) (hf : Function.Surjective f)
     (hker : IsPiGroup {p}ᶜ f.ker) : HasPLengthAtMostOne p G := by
-  let q := QuotientGroup.map (piCore {p}ᶜ G) (piCore {p}ᶜ H) f
-    (map_le_iff_le_comap.mp (map_piCore_le f hf))
-  have hq : Function.Surjective q := QuotientGroup.map_surjective_of_surjective _ _ f
-    ((QuotientGroup.mk'_surjective _).comp hf) _
+  let q := pPrimeCoreQuotientMap p f hf
+  have hq := pPrimeCoreQuotientMap_surjective p f hf
   have hpre : (piCore {p}ᶜ H).comap f = piCore {p}ᶜ G := by
     rw [← map_piCore_of_isPiGroup_ker f hf hker, comap_map_eq_self (le_piCore hker)]
   have hqi : Function.Injective q := by
     apply (MonoidHom.ker_eq_bot_iff q).mp
-    simp only [q, QuotientGroup.ker_map, hpre, QuotientGroup.map_mk'_self]
+    simp only [q, pPrimeCoreQuotientMap, QuotientGroup.ker_map, hpre, QuotientGroup.map_mk'_self]
   obtain ⟨P, hP⟩ := h
   have hrange : (P : Subgroup (H ⧸ piCore {p}ᶜ H)) ≤ q.range := by
     rw [q.range_eq_top_of_surjective hq]
     exact le_top
-  exact ⟨P.comapOfInjective q hqi hrange, inferInstanceAs (P.comap q).Normal⟩
+  refine ⟨P.comapOfInjective q hqi hrange, ?_⟩
+  rw [Sylow.coe_comapOfInjective]
+  infer_instance
 
 /-- **Bender–Glauberman, Lemma 1.21(b).** Factoring out a normal p'-subgroup does not
 change whether a finite group has p-length at most one. -/
