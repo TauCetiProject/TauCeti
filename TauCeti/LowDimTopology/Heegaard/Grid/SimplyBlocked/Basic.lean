@@ -61,6 +61,10 @@ analytic and is not formalized here.
 * `TauCeti.GridDiagram.aevalFullDifferentialHomologyEquivOneVariableSpecializationHomology`: the
   homology of the specialized full differential is the homology of the one-variable
   specialization of `GC⁻`, as a module over `𝔽₂[V_c | c ≠ i]`.
+* `TauCeti.GridDiagram.simplyBlockedValuesHomologyEquiv`: the same identification over `𝔽₂`, with
+  the coefficient action of `ModuleCat.restrictScalars` on the target. Its compatibility with the
+  `(O-Maslov, Alexander)` bigradings is in
+  `TauCeti.LowDimTopology.Heegaard.Grid.SimplyBlocked.Grading`.
 
 ## Main results
 
@@ -351,6 +355,57 @@ theorem aevalFullDifferentialHomologyEquivOneVariableSpecializationHomology_mk
     aevalFullDifferentialHomologyEquivOneVariableSpecializationHomology_symm_homologyClass]
   simp only [LinearEquiv.apply_symm_apply]
 
+/-- The identification of the homology at the simply blocked values with the homology of the
+one-variable specialization of `GC⁻`
+(`TauCeti.GridDiagram.aevalFullDifferentialHomologyEquivOneVariableSpecializationHomology`),
+viewed over `𝔽₂`: the target carries the coefficient action of `ModuleCat.restrictScalars` along
+the constant polynomials, the one on which the `(O-Maslov, Alexander)` bigrading of `G-hat`
+(`TauCeti.OddComponentGridDiagram.bigradedHatHomologyGrading`) lives. -/
+noncomputable def simplyBlockedValuesHomologyEquiv :
+    (G.heegaardRegionSystem.aevalFullDifferential 1 (simplyBlockedValues i)).homology
+        (G.aevalFullDifferential_simplyBlockedValues_comp_self_eq_zero i) ≃ₗ[ZMod 2]
+      (ModuleCat.restrictScalars (C : ZMod 2 →+* A)).obj
+        ((G.simplyBlockedComplex (ZMod 2) i).homology ()) where
+  __ := (G.aevalFullDifferentialHomologyEquivOneVariableSpecializationHomology i).toAddEquiv
+  -- The action of `a` on the target is that of the constant polynomial `C a`
+  -- (`ModuleCat.restrictScalars.smul_def`), so linearity over `𝔽₂[V_c | c ≠ i]` applies.
+  map_smul' a y := (congrArg _ (algebraMap_smul A a y).symm).trans
+    ((G.aevalFullDifferentialHomologyEquivOneVariableSpecializationHomology i).map_smul _ y)
+
+/-- `TauCeti.GridDiagram.simplyBlockedValuesHomologyEquiv` is the identification over
+`𝔽₂[V_c | c ≠ i]` on underlying classes. -/
+theorem simplyBlockedValuesHomologyEquiv_apply
+    (y : (G.heegaardRegionSystem.aevalFullDifferential 1 (simplyBlockedValues i)).homology
+      (G.aevalFullDifferential_simplyBlockedValues_comp_self_eq_zero i)) :
+    G.simplyBlockedValuesHomologyEquiv i y =
+      G.aevalFullDifferentialHomologyEquivOneVariableSpecializationHomology i y :=
+  (rfl)
+
+/-- The identification over `𝔽₂` sends the class of a cycle `z` to the class of its chain of grid
+states. -/
+@[simp]
+theorem simplyBlockedValuesHomologyEquiv_mk
+    (z : LinearMap.ker
+      (G.heegaardRegionSystem.aevalFullDifferential 1 (simplyBlockedValues i))) :
+    G.simplyBlockedValuesHomologyEquiv i (Submodule.Quotient.mk z) =
+      G.oneVariableSpecializationHomologyClass (ZMod 2) i
+        ⟨_, G.simplyBlockedChainEquiv_symm_domLCongr_symm_mem_ker i z.property⟩ := by
+  rw [simplyBlockedValuesHomologyEquiv_apply,
+    aevalFullDifferentialHomologyEquivOneVariableSpecializationHomology_mk]
+
+/-- The inverse identification over `𝔽₂` sends the class in `G-hat` of a cycle `z` of grid states
+to the class of the chain of generators of `z`. -/
+@[simp]
+theorem simplyBlockedValuesHomologyEquiv_symm_homologyClass
+    (z : LinearMap.ker ((G.simplyBlockedComplex (ZMod 2) i).d () ()).hom) :
+    (G.simplyBlockedValuesHomologyEquiv i).symm
+        (G.oneVariableSpecializationHomologyClass (ZMod 2) i z) =
+      Submodule.Quotient.mk ⟨ι (G.simplyBlockedChainEquiv (ZMod 2) i z),
+        LinearMap.map_mem_ker_of_comp_eq _
+          (G.aevalFullDifferential_simplyBlockedValues_comp_domLCongr i).symm
+          ((G.mem_ker_simplyBlockedComplex_d_iff (ZMod 2) i z).1 z.property)⟩ :=
+  G.aevalFullDifferentialHomologyEquivOneVariableSpecializationHomology_symm_homologyClass i z
+
 /-- **The homology at the simply blocked values has the dimension of the one-variable
 specialization of `GC⁻`.** Over `𝔽₂`, the homology of the full differential of the Heegaard
 diagram of a grid diagram at the simply blocked values has the dimension of the homology of the
@@ -360,12 +415,8 @@ theorem finrank_homology_aevalFullDifferential_simplyBlockedValues :
         ((G.heegaardRegionSystem.aevalFullDifferential 1 (simplyBlockedValues i)).homology
           (G.aevalFullDifferential_simplyBlockedValues_comp_self_eq_zero i)) =
       finrank (ZMod 2) ((ModuleCat.restrictScalars (C : ZMod 2 →+* A)).obj
-        ((G.simplyBlockedComplex (ZMod 2) i).homology ())) := by
-  rw [(G.oneVariableSpecializationHomologyEquivLinearMapHomology (ZMod 2) i).finrank_eq,
-    ((G.simplyBlockedDifferential (ZMod 2) i).homologyRestrictScalarsEquiv (ZMod 2)
-      (G.simplyBlockedDifferential_comp_self_eq_zero (ZMod 2) i)).finrank_eq]
-  exact ((G.aevalFullDifferentialHomologyEquivSimplyBlockedDifferentialHomology i).restrictScalars
-    (ZMod 2)).finrank_eq
+        ((G.simplyBlockedComplex (ZMod 2) i).homology ())) :=
+  (G.simplyBlockedValuesHomologyEquiv i).finrank_eq
 
 /-- **The hat homology of a knot grid is `2 ^ (n - 1)` copies of the homology at the simply
 blocked values.** For a knot grid diagram of size `n` and any blocked column `i`, the hat homology

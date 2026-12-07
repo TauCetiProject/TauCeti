@@ -22,7 +22,9 @@ letters is an isometry (`TauCeti.hallInner_stableSymmetricProj`).
 
 Over a `ℚ`-algebra the families `z_μ⁻¹ p_μ` and `p_μ` are therefore dual for the Hall inner
 product, and the dual-basis criterion (`TauCeti.sum_tmul_eq_stableCauchy_iff_stableHallInner`)
-expands the Cauchy element in the power sums: `Cₙ = ∑_μ z_μ⁻¹ p_μ ⊗ p_μ`.
+expands the Cauchy element in the power sums: `Cₙ = ∑_μ z_μ⁻¹ p_μ ⊗ p_μ`. Applying `id ⊗ ω`, with
+`ω(p_μ) = ε_μ p_μ` for `ε_μ = (-1)^(n - ℓ(μ))`, expands the dual Cauchy element:
+`C′ₙ = ∑_μ ε_μ z_μ⁻¹ p_μ ⊗ p_μ`.
 
 For single power sums the orthogonality reads `⟨p_m, p_n⟩ = n δ_(mn)`. The power sums are
 primitive, so the commutator of the skewing operator `p_m^⊥` (`TauCeti.SymmetricFunction.skew`)
@@ -34,6 +36,8 @@ with multiplication by `p_n` is multiplication by `n δ_(mn)`, over every commut
   `⟨p_μ, p_ν⟩ = z_μ δ_(μν)`.
 * `TauCeti.stableCauchy_eq_sum_smul_stablePsumPart_tmul`: over a `ℚ`-algebra, **the power-sum
   form of the Cauchy element** `Cₙ = ∑_μ z_μ⁻¹ p_μ ⊗ p_μ`.
+* `TauCeti.stableDualCauchy_eq_sum_smul_stablePsumPart_tmul`: over a `ℚ`-algebra, **the power-sum
+  form of the dual Cauchy element** `C′ₙ = ∑_μ ε_μ z_μ⁻¹ p_μ ⊗ p_μ`.
 * `TauCeti.SymmetricFunction.hallInner_of_stablePsum_of_stablePsum`: `⟨p_m, p_n⟩ = n δ_(mn)`.
 * `TauCeti.SymmetricFunction.skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew`: the commutator
   `p_m^⊥ ∘ p_n - p_n ∘ p_m^⊥` of the skewing operator `p_m^⊥` with multiplication by `p_n` is
@@ -42,8 +46,8 @@ with multiplication by `p_n` is multiplication by `n δ_(mn)`, over every commut
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  Section 4: the orthogonality (4.7) of the power sums, and the power-sum form (4.1) of the
-  Cauchy kernel; Section 5, Example 3: the adjoints `p_n^⊥`.
+  Section 4: the orthogonality (4.7) of the power sums, and the power-sum forms (4.1) and (4.1′)
+  of the Cauchy kernel and the dual Cauchy kernel; Section 5, Example 3: the adjoints `p_n^⊥`.
 -/
 
 public section
@@ -78,6 +82,16 @@ theorem stableCauchy_eq_sum_smul_stablePsumPart_tmul [Algebra ℚ R] :
   rw [LinearMap.map_smul₂, stableHallInner_stablePsumPart]
   split_ifs <;>
     simp [← Algebra.smul_def, inv_smul_eq_iff₀, Nat.cast_smul_eq_nsmul, (zPart_pos μ).ne']
+
+/-- **The power-sum form of the dual Cauchy element**: over a `ℚ`-algebra,
+`C′ₙ = ∑_{μ ⊢ n} ε_μ z_μ⁻¹ p_μ ⊗ p_μ` with the sign `ε_μ = (-1)^(n - ℓ(μ))`, the image of
+`Cₙ = ∑_μ z_μ⁻¹ p_μ ⊗ p_μ` under `id ⊗ ω`, since `ω(p_μ) = ε_μ p_μ`. -/
+theorem stableDualCauchy_eq_sum_smul_stablePsumPart_tmul [Algebra ℚ R] :
+    stableDualCauchy R n = ∑ μ : n.Partition,
+      ((-1 : R) ^ (n - μ.parts.card) * algebraMap ℚ R (zPart μ : ℚ)⁻¹) •
+        (stablePsumPart R μ ⊗ₜ[R] stablePsumPart R μ) := by
+  rw [← lTensor_stableOmega_stableCauchy, stableCauchy_eq_sum_smul_stablePsumPart_tmul]
+  simp [tmul_smul, mul_smul, smul_comm ((-1 : R) ^ _)]
 
 namespace SymmetricFunction
 
