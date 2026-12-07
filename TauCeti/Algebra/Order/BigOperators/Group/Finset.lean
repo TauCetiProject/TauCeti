@@ -30,6 +30,8 @@ row per component has sum at most `b`.
 * `Finset.abs_sum_le_card_nsmul`: `|∑ i ∈ s, f i| ≤ #s • B` when `|f i| ≤ B` for every `i ∈ s`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
   weights bounds the cardinality of a subset times the threshold reached at each of its points.
+* `Finset.le_sum_mul_of_pos`: a term `k a` of positive weight `N a` is at most the weighted sum
+  `∑ b ∈ s, N b * k b` of natural numbers.
 * `Finset.sum_range_card_le_sum`: the sum of a finset of naturals is at least the sum of the
   initial segment with the same cardinality.
 * `Finset.prod_univ_sup'`, `Finset.sum_univ_sup'`: `∏ i, (t i).sup' (f i)` is the maximum of
@@ -70,6 +72,13 @@ theorem card_nsmul_le_sum_sum_of_exists_le {α ι R : Type*} [AddCommMonoid R] [
     _ ≤ ∑ x ∈ t, ∑ i ∈ I, w i x :=
       sum_le_sum_of_subset_of_nonneg hst fun x hx _ ↦ sum_nonneg fun i hi ↦ hw i hi x hx
     _ = _ := sum_comm
+
+/-- A term `k a` of positive weight `N a` is at most the weighted sum `∑ b ∈ s, N b * k b` of
+natural numbers. -/
+theorem le_sum_mul_of_pos {ι : Type*} {s : Finset ι} {N k : ι → ℕ} {a : ι} (ha : a ∈ s)
+    (hN : 0 < N a) : k a ≤ ∑ b ∈ s, N b * k b :=
+  (Nat.le_mul_of_pos_left (k a) hN).trans
+    (single_le_sum_of_canonicallyOrdered (f := fun b ↦ N b * k b) ha)
 
 /-- Among finsets of natural numbers with a given cardinality, the initial segment has
 the least sum. -/
