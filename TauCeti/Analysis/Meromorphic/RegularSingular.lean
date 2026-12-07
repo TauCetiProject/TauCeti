@@ -47,13 +47,13 @@ variable {q : ℂˣ} {M N : FrobeniusModuleCat (meromorphicGerms.rescale q).toRi
 /-- The direct sum of two regular singular q-difference modules is regular singular. -/
 theorem IsRegularSingular.biprod (hM : M.IsRegularSingular) (hN : N.IsRegularSingular) :
     (M ⊞ N).IsRegularSingular :=
-  HasInvariantLattice.biprod (ρ := holomorphicStructureSheaf.rescale q)
+  HasInvariantLattice.biprod (ρ := (holomorphicStructureSheaf.rescale q).toRingEquiv)
     (toMeromorphicGerms_rescale q) hM hN
 
 /-- The tensor product of two regular singular q-difference modules is regular singular. -/
 theorem IsRegularSingular.tensor (hM : M.IsRegularSingular) (hN : N.IsRegularSingular) :
     (M ⊗ N).IsRegularSingular :=
-  HasInvariantLattice.tensor (ρ := holomorphicStructureSheaf.rescale q)
+  HasInvariantLattice.tensor (ρ := (holomorphicStructureSheaf.rescale q).toRingEquiv)
     (toMeromorphicGerms_rescale q) hM hN
 
 /-- The dual of a regular singular q-difference module is regular singular. -/
@@ -61,7 +61,7 @@ theorem IsRegularSingular.dual (hM : M.IsRegularSingular) :
     letI := HasInvariantLattice.finiteDimensional hM
     M.dual.IsRegularSingular :=
   HasInvariantLattice.dual (τ := (meromorphicGerms.rescale q).toRingEquiv)
-    (ρ := holomorphicStructureSheaf.rescale q)
+    (ρ := (holomorphicStructureSheaf.rescale q).toRingEquiv)
     (toMeromorphicGerms_rescale q) hM
 
 /-- A difference submodule of a regular singular q-difference module is regular singular. -/
@@ -91,7 +91,7 @@ theorem isRegularSingular_toFrobeniusModule_iff
         (∀ i j, (A.gauge G).matrix.val i j ∈ (toMeromorphicGerms 0).range) ∧
         ∀ i j, ((A.gauge G).matrix⁻¹).val i j ∈ (toMeromorphicGerms 0).range :=
   (A.hasInvariantLattice_toFrobeniusModule_iff (τ := (meromorphicGerms.rescale q).toRingEquiv)
-    (ρ := holomorphicStructureSheaf.rescale q)
+    (ρ := (holomorphicStructureSheaf.rescale q).toRingEquiv)
     (toMeromorphicGerms_rescale q)).trans
       (exists_congr fun G ↦ (exists_congr fun _ ↦ eq_comm).trans
         (GeneralLinearGroup.mem_range_map_iff_of_injective (g := (A.gauge G).matrix)
