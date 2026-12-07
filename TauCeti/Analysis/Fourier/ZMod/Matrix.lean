@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.RingTheory.RootsOfUnity.Chebotarev
 
 /-!
 # The discrete Fourier matrix and circulant matrices
@@ -41,6 +43,9 @@ These identities are what turn a factorization of `F` into a factorization of it
 * `TauCeti.dftMatrix_mul_shift`: the Fourier matrix intertwines the cyclic shift by `s` with
   the diagonal matrix whose entry at frequency `k` is `ZMod.stdAddChar (-(s * k))`.
 * `TauCeti.dft_mul_eq_addRingConvolution`: `N • dft (a * b) = dft a ⋆ᵣ₊ dft b`.
+* `TauCeti.det_submatrix_dftMatrix_ne_zero`: for a prime `p`, every square submatrix
+  `(dftMatrix p).submatrix a b` with injective `a, b : ι → ZMod p` has nonzero determinant
+  (Chebotarëv's theorem).
 
 ## References
 
@@ -48,6 +53,10 @@ These identities are what turn a factorization of `F` into a factorization of it
   §3.6.3, equations (3.181a) and (3.181b), p. 259 of version 1.1.
 * G. Plonka, D. Potts, G. Steidl and M. Tasche, *Numerical Fourier Analysis*, Birkhäuser, 2018,
   §3.2, (3.28), pp. 119–120, and Theorem 3.16, p. 124.
+* N. G. Chebotarëv (1926), as presented in P. Stevenhagen and H. W. Lenstra, Jr., *Chebotarëv and
+  his density theorem*, Math. Intelligencer 18 (1996), no. 2, pp. 26–37.
+* T. Tao, *An uncertainty principle for cyclic groups of prime order*, Math. Res. Lett. 12 (2005),
+  121–127 (arXiv:math/0308286), Lemma 1.3.
 -/
 
 public section
@@ -203,5 +212,33 @@ theorem dftMatrix_unitary :
       ((Real.sqrt N : ℂ)⁻¹ • dftMatrix N) ∈ Matrix.unitaryGroup (ZMod N) ℂ :=
   ⟨transpose_dftMatrix, conjTranspose_dftMatrix_mul_dftMatrix,
     dftMatrix_mul_conjTranspose_dftMatrix, inv_dftMatrix, inv_sqrt_smul_dftMatrix_mem_unitaryGroup⟩
+
+end TauCeti
+
+namespace TauCeti
+
+/-- **Chebotarëv's theorem for square minors of the prime-modulus discrete Fourier matrix**
+(Chebotarëv 1926; Stevenhagen–Lenstra 1996; Tao 2005, Lemma 1.3), specializing
+`Polynomial.IsRoot.det_pow_mul_ne_zero_of_cyclotomic`. For a prime `p`, a finite index type `ι`,
+and injective maps `a, b : ι → ZMod p`, the square submatrix `(dftMatrix p).submatrix a b` has
+nonzero determinant. -/
+theorem det_submatrix_dftMatrix_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ℕ}
+    [Fact p.Prime] {a b : ι → ZMod p} (ha : Function.Injective a) (hb : Function.Injective b) :
+    ((dftMatrix p).submatrix a b).det ≠ 0 := by
+  have hp : p.Prime := Fact.out
+  have hζ : (Polynomial.cyclotomic (p ^ (0 + 1)) ℂ).IsRoot (ZMod.stdAddChar (1 : ZMod p)) := by
+    simpa only [zero_add, pow_one] using
+      (ZMod.isPrimitiveRoot_stdAddChar_one p).isRoot_cyclotomic hp.pos
+  have hmat : (dftMatrix p).submatrix a b =
+      Matrix.of fun i j ↦ (ZMod.stdAddChar (1 : ZMod p)) ^ ((-a i).val * (b j).val) := by
+    ext i j
+    simp only [Matrix.submatrix_apply, dftMatrix_apply, Matrix.of_apply,
+      ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one, Nat.cast_mul, ZMod.natCast_zmod_val,
+      neg_mul]
+    rw [mul_comm]
+  rw [hmat]
+  exact hζ.det_pow_mul_ne_zero_of_cyclotomic hp
+    (by simpa only [ZMod.natCast_zmod_val, Function.comp_def] using neg_injective.comp ha)
+    (by simpa only [ZMod.natCast_zmod_val] using hb)
 
 end TauCeti

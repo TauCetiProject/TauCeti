@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 public import Mathlib.RingTheory.Ideal.GoingUp
 public import Mathlib.RingTheory.Ideal.Int
@@ -44,6 +45,8 @@ modulo `Q` once the residue of `x` generates `C ⧸ Q` over `A ⧸ p`, and `Q` i
 * `Ideal.algebraMap_mem_iff_dvd_of_liesOver`: `algebraMap R S m ∈ Q ↔ a ∣ m`.
 * `Ideal.natCast_mem_iff_dvd_of_liesOver`: natural-number membership in an ideal over `(p)` in `ℤ`
   is divisibility by `p` in `ℕ`.
+* `Ideal.charP_quotient_of_liesOver`: the residue ring has the same characteristic as the
+  quotient by its contraction.
 * `Ideal.finite_quotient_of_liesOver`: if `B ⧸ P` is finite for `P` over `p`, so is `R ⧸ p`.
 * `Ideal.ne_bot_of_finite_quotient_of_liesOver`: if `B ⧸ P` is finite for `P` over `p` and `R` is
   infinite, then `p ≠ ⊥`.
@@ -90,6 +93,19 @@ by `p`. -/
 theorem natCast_mem_iff_dvd_of_liesOver {S : Type*} [Ring S] {p m : ℕ}
     (Q : Ideal S) [Q.LiesOver (span {(p : ℤ)})] : (m : S) ∈ Q ↔ p ∣ m := by
   rw [← Int.natCast_dvd_natCast, ← algebraMap_mem_iff_dvd_of_liesOver Q, map_natCast]
+
+/-- The characteristic of the quotient by an ideal transfers to any quotient lying over it. -/
+theorem charP_quotient_of_liesOver {A R : Type*} [CommRing A] [Ring R] [Algebra A R]
+    (P : Ideal R) (q : Ideal A) [P.IsTwoSided] [P.LiesOver q] (p : ℕ) [CharP (A ⧸ q) p] :
+    CharP (R ⧸ P) p :=
+  charP_of_injective_ringHom (quotientMap_injective' (H := (LiesOver.over (p := q) (P := P)).le)
+    (LiesOver.over (p := q) (P := P)).ge) p
+
+/-- A quotient by a two-sided ideal lying over `(p)` in `ℤ` has characteristic `p`. -/
+theorem charP_quotient_of_liesOver_span_int {R : Type*} [Ring R] (P : Ideal R) [P.IsTwoSided]
+    (p : ℕ) [P.LiesOver (span {(p : ℤ)})] : CharP (R ⧸ P) p := by
+  have : CharP (ℤ ⧸ span {(p : ℤ)}) p := ringChar.of_eq (Int.ringChar_idealQuot p)
+  exact P.charP_quotient_of_liesOver (span {(p : ℤ)}) p
 
 /-- If an ideal `P` of `B` lies over `p` and `B ⧸ P` is finite, then `R ⧸ p` is finite: the induced
 map `R ⧸ p → B ⧸ P` is injective. -/

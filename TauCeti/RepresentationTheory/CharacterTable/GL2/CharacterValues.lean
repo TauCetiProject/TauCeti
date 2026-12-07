@@ -35,7 +35,7 @@ themselves, as they must be for a permutation character.
 
 That these four values determine the Steinberg character outright is a statement about the
 conjugacy classes, not about the representation: every element of `GL₂(𝔽_q)` is conjugate to one of
-the four representatives (`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/ConjugacyClasses.lean`
+the four representatives (`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Conjugacy/Classes.lean`
 classifies the classes by trace and determinant, and the elliptic normal form is the one that needs
 the quadratic extension), and a character is a class function. That exhaustion is
 `TauCeti.exists_isConj_normalForm` of

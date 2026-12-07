@@ -40,6 +40,8 @@ and `q` that are not both zero, which holds because the product is the nonzero i
   that are not both zero, `1 ≤ |q * φ - p| * |q * ψ - p|`.
 * `TauCeti.one_le_abs_mul_goldenRatio_sub_mul_add`: for integers `p` and `q` that are not both
   zero, `1 ≤ |q * φ - p| * (|q * φ - p| + |q| * √5)`.
+* `TauCeti.le_goldenRatio_mul_of_sq_sub_sqrt_five_mul_add_sq_nonpos`: for `0 ≤ x`, the
+  inequality `y ^ 2 - √5 * x * y + x ^ 2 ≤ 0` gives `y ≤ φ * x`.
 -/
 
 public section
@@ -131,5 +133,18 @@ theorem one_le_abs_mul_goldenRatio_sub_mul_add {p q : ℤ} (h : p ≠ 0 ∨ q �
       _ = |q * φ - p| + |(q : ℝ)| * √5 := by rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg 5)]
   exact (one_le_abs_mul_goldenRatio_sub_mul_abs_mul_goldenConj_sub h).trans
     (mul_le_mul_of_nonneg_left hle (abs_nonneg _))
+
+/-- For `0 ≤ x`, the inequality `y ^ 2 - √5 * x * y + x ^ 2 ≤ 0` gives `y ≤ φ * x`: the roots of
+`t ^ 2 - √5 * t + 1` are `φ` and `φ - 1`. -/
+theorem le_goldenRatio_mul_of_sq_sub_sqrt_five_mul_add_sq_nonpos {x y : ℝ} (hx : 0 ≤ x)
+    (h : y ^ 2 - √5 * x * y + x ^ 2 ≤ 0) : y ≤ φ * x := by
+  have hs2 : √5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+  have hfac : (y - φ * x) * (y - (φ - 1) * x) = y ^ 2 - √5 * x * y + x ^ 2 := by
+    rw [Real.goldenRatio]
+    linear_combination (x ^ 2 / 4) * hs2
+  by_contra hc
+  have h₁ : 0 < y - φ * x := sub_pos.2 (not_le.1 hc)
+  have h₂ : 0 < y - (φ - 1) * x := by nlinarith
+  nlinarith [mul_pos h₁ h₂]
 
 end TauCeti
