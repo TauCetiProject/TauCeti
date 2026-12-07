@@ -24,7 +24,7 @@ the inverse monomial.
 
 ## Main results
 
-* `TauCeti.indAsModuleEquivBalancedExtension`: the balanced extension of a `k[H]`-module
+* `Subgroup.indAsModuleEquivBalancedExtension`: the balanced extension of a `k[H]`-module
   along the inclusion `k[H] →+* k[G]` is the module of the induced representation.
 -/
 
@@ -298,7 +298,7 @@ private theorem indInvK0_apply (x : (Representation.ind φ
 `φ` of `G` and a `k[H]`-module `M`, the balanced extension of `M` along the inclusion
 `k[H] →+* k[G]` is isomorphic, as a `k[G]`-module, to the module of the representation of
 `G` induced from the representation of `φ` on `M`. -/
-noncomputable def indAsModuleEquivBalancedExtension :
+noncomputable def _root_.Subgroup.indAsModuleEquivBalancedExtension :
     (Representation.ind φ (Representation.ofModule' (k := k) (G := H) M)).asModule
       ≃ₗ[k[G]] BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M :=
   LinearEquiv.ofLinearMap (indInvK0 φ) (indFwd φ)
@@ -349,11 +349,18 @@ noncomputable def indAsModuleEquivBalancedExtension :
       exact LinearMap.congr_fun key' x)
 
 /-- The identification of the balanced extension with the induced representation, on a
-generator of the induced representation: `IndV.mk φ _ h m` maps to the balanced
-tensor of the inverse monomial `single h⁻¹ 1` with `m`. -/
-theorem indAsModuleEquivBalancedExtension_mk (h : G) (m : M) :
-    indAsModuleEquivBalancedExtension φ
-        (Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) h m) =
+generator of the induced representation: the generator `IndV.mk φ _ h m`, which is by
+definition the coinvariant class of the pure tensor `single h 1 ⊗ₜ[k] m`, maps to the
+balanced tensor of the inverse monomial `single h⁻¹ 1` with `m`. The statement is in the
+simp normal form the `simpNF` linter requires: the left-hand side is the coinvariant-class
+form of the generator, not the `IndV.mk` abbreviation. -/
+@[simp]
+theorem _root_.Subgroup.indAsModuleEquivBalancedExtension_mk (h : G) (m : M) :
+    Subgroup.indAsModuleEquivBalancedExtension φ
+        (Representation.Coinvariants.mk
+          (Representation.tprod ((Representation.leftRegular k G).comp φ)
+            (Representation.ofModule' (k := k) (G := H) M))
+          ((MonoidAlgebra.single h (1 : k) : k[G]) ⊗ₜ[k] m)) =
       BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k φ)
         (MonoidAlgebra.single h⁻¹ 1) m :=
   indInv_mk φ h m
@@ -362,8 +369,8 @@ theorem indAsModuleEquivBalancedExtension_mk (h : G) (m : M) :
 representation, on a pure balanced tensor: `s ⊗ m` maps to the action of `s` on the
 generator `IndV.mk φ _ 1 m` of the induced representation. -/
 @[simp]
-theorem indAsModuleEquivBalancedExtension_symm_tmul (s : k[G]) (m : M) :
-    (indAsModuleEquivBalancedExtension φ).symm
+theorem _root_.Subgroup.indAsModuleEquivBalancedExtension_symm_tmul (s : k[G]) (m : M) :
+    (Subgroup.indAsModuleEquivBalancedExtension φ).symm
         (BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k φ) s m) =
       (Representation.ind φ (Representation.ofModule' (k := k) (G := H) M)).asAlgebraHom
         s (Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M)
@@ -374,16 +381,16 @@ theorem indAsModuleEquivBalancedExtension_symm_tmul (s : k[G]) (m : M) :
 For a `k[H]`-module `M` with a compatible `k`-module structure, the representation of `G`
 induced along `φ` from the representation of `H` on `M` is equivalent to the representation
 of `G` on the balanced extension of `M` along `MonoidAlgebra.mapDomainRingHom k φ`: the
-underlying `k`-linear equivalence is `TauCeti.indAsModuleEquivBalancedExtension`, and the
-content is that it intertwines the two `G`-actions. This is the representation-level
-companion of `TauCeti.indAsModuleEquivBalancedExtension`, obtained from it by the standard
+underlying `k`-linear equivalence is `Subgroup.indAsModuleEquivBalancedExtension`,
+and the content is that it intertwines the two `G`-actions. This is the representation-level
+companion of `Subgroup.indAsModuleEquivBalancedExtension`, obtained from it by the standard
 module-to-representation conversion `Representation.equivOfAsModuleLinearEquiv`. -/
-noncomputable def indEquivBalancedExtension :
+noncomputable def _root_.Subgroup.indEquivBalancedExtension :
     ((Representation.ofModule' (k := k) (G := H) M).ind φ).Equiv
       (Representation.ofModule' (k := k) (G := G)
         (BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M)) :=
   Representation.equivOfAsModuleLinearEquiv
-    ((indAsModuleEquivBalancedExtension φ).trans
+    ((Subgroup.indAsModuleEquivBalancedExtension φ).trans
       (Representation.ofModule'AsModuleEquiv
         (BalancedExtension (MonoidAlgebra.mapDomainRingHom k φ) M)).symm)
 
