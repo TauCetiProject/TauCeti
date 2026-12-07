@@ -107,15 +107,19 @@ theorem singletonFunctor_mapIso_associator {a b c d : O} (f : @Quiver.Hom O H a 
   rw [Bicategory.Strict.associator_eqToIso, eqToIso.hom]
   -- Unfold path composition so the associator equality becomes reflexive.
   erw [eqToHom_refl, Category.id_comp]
-  -- The induced whiskering has the same globular morphism as the path whiskering functor;
-  -- exposing these endpoints keeps the remaining proof in the hom-category.
+  -- The preceding associator_hom_hom is the general induced-associator formula.
+  -- Its whiskerings live in HorizontalBicategory, whereas hWhiskerLeft/Right map
+  -- globular homs directly. Their dependent hom-category instances prevent rewriting
+  -- just the 1-cell endpoints; compute both whiskerings in the same hom-category.
   change (R.mulIso (R.mul f g) h).inv ≫
       (D.hWhiskerRight (@Quiver.Hom.toPath O H _ _ h)).map (R.mulIso f g).inv ≫
         (D.hWhiskerLeft (@Quiver.Hom.toPath O H _ _ f)).map (R.mulIso g h).hom ≫
           (R.mulIso f (R.mul g h)).hom = _
   erw [Iso.trans_hom, Iso.symm_hom, Iso.trans_inv, Functor.mapIso_inv, rightReductionIso_hom,
     Category.assoc]
-  -- The remaining singleton endpoints differ only by the exposed toPath constructor.
+  -- hWhiskerLeft/Right are the fixed-argument hCompFunctor maps, the same maps
+  -- used by HorizontalBicategory whiskering. After associativity, both sides are
+  -- literally this composite; no coherence or equality of distinct paths is used.
   rfl
 
 end HorizontalRepresentation

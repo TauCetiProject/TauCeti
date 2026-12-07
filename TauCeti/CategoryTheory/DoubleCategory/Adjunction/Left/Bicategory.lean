@@ -255,8 +255,7 @@ private theorem preimage_rightUnitor {a b : B} (f : a ⟶ b) :
   erw [CategoryTheory.Bicategory.whiskerLeft_id, Category.id_comp, Category.id_comp] at hp
   exact hp
 
-/-- The ambient associator lifts to the horizontal generator associator. -/
-theorem preimage_associator {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+private theorem preimage_associator {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨d⟩).preimage
       (X := (f ≫ g) ≫ h) (Y := f ≫ g ≫ h) (α_ f g h).hom =
         (@CategoryTheory.Bicategory.associator (horizontalRepresentation B).GeneratorBicategory

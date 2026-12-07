@@ -294,7 +294,9 @@ theorem evalAdjunctionComp_toPath_cons_toPath {a b c d : B}
     (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₃)
   erw [Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath,
     Path.evalAdjunctionComp_cons_toPath, Iso.refl_hom, eqToHom_refl] at ha
-  -- Reduce singleton evaluation and path concatenation to expose the identity whiskerings.
+  -- Rewriting evalAdjunction_toPath at ha has an ill-typed motive: evalAdjunctionComp
+  -- still has the original singleton as a dependent endpoint. simp only also leaves
+  -- those evaluations unchanged. Compute the endpoints and concatenations together.
   change 𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
       (Path.evalAdjunctionComp (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁)
         (@Path.cons B (adjunctionQuiver B) _ _ _

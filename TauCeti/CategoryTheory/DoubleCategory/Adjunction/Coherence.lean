@@ -70,7 +70,9 @@ theorem horizontalEvaluation_repIso_triple {a b c d : B} (f : a ⟶ b) (g : b �
     horizontalRepresentation_mulIso_hom, horizontalRepresentation_mulIso_hom,
     Path.whiskerRightEval_def, he, he']
   simp only [Iso.refl_hom, Iso.refl_inv]
-  -- Reduce singleton evaluation in the mapped identities to their ambient endpoints.
+  -- Rewriting eval_toPath separately gives an ill-typed motive: the comparison cells
+  -- still depend on the evaluated endpoints. Normalize those endpoints together; simp
+  -- cannot see through the non-exposed projection functors at its transparency level.
   change (𝟙 ((f ≫ g) ≫ h) ≫ 𝟙 (f ≫ g) ▷ h ≫ 𝟙 ((f ≫ g) ≫ h)) ≫ 𝟙 ((f ≫ g) ≫ h) =
     𝟙 ((f ≫ g) ≫ h)
   simp only [id_whiskerRight, Category.id_comp]
@@ -93,7 +95,8 @@ theorem horizontalEvaluation_rightReductionIso {a b c d : B}
   erw [Functor.map_comp, horizontalEvaluation_hWhiskerLeft, horizontalRepresentation_mulIso_hom,
     horizontalRepresentation_mulIso_hom, Path.whiskerLeftEval_def, he, he']
   simp only [Iso.refl_inv]
-  -- Reduce singleton evaluation in the mapped identity to its ambient endpoint.
+  -- The comparison cells depend on these singleton endpoints, so rewriting eval_toPath
+  -- separately has an ill-typed motive. Normalize the endpoints together before simp.
   change ((α_ f g h).hom ≫ f ◁ 𝟙 (g ≫ h) ≫ 𝟙 (f ≫ g ≫ h)) ≫ 𝟙 (f ≫ g ≫ h) = (α_ f g h).hom
   simp only [whiskerLeft_id, Category.comp_id]
 
@@ -365,7 +368,9 @@ theorem verticalEvaluation_repIso_triple {a b c d : B}
     verticalEvaluation_hWhiskerRight, verticalRepresentation_mulIso_hom,
     verticalRepresentation_mulIso_hom, he, he']
   simp only [Iso.refl_hom, Iso.refl_inv]
-  -- Reduce singleton evaluation in the mapped identities before applying unop_id.
+  -- Singleton evaluation occurs in both the opposite hom and its dependent endpoints.
+  -- Rewriting evalAdjunction_toPath separately cannot transport the intervening cells;
+  -- compute all endpoints together before using the opposite-category identity laws.
   change (𝟙 (Opposite.op ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩))).unop ≫
       𝟙 ((F₁ ≫ F₂) ≫ F₃ : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
         (𝟙 (Opposite.op (F₁ ≫ F₂ : (⟨a⟩ : Adj B) ⟶ ⟨c⟩))).unop ▷ F₃ ≫
@@ -394,7 +399,9 @@ theorem verticalEvaluation_rightReductionIso {a b c d : B}
     verticalRepresentation_mulIso_hom, verticalRepresentation_mulIso_hom,
     he, Path.evalAdjunctionComp_toPath_cons_toPath]
   simp only [Iso.refl_hom]
-  -- Reduce singleton evaluation in the mapped identities before applying unop_id.
+  -- Singleton evaluation occurs in both the opposite hom and its dependent endpoints.
+  -- Rewriting evalAdjunction_toPath separately cannot transport the intervening cells;
+  -- compute all endpoints together before using the opposite-category identity laws.
   change (𝟙 (Opposite.op (F₁ ≫ (F₂ ≫ F₃) : (⟨a⟩ : Adj B) ⟶ ⟨d⟩))).unop ≫
       𝟙 (F₁ ≫ (F₂ ≫ F₃) : (⟨a⟩ : Adj B) ⟶ ⟨d⟩) ≫
         F₁ ◁ (𝟙 (Opposite.op (F₂ ≫ F₃ : (⟨b⟩ : Adj B) ⟶ ⟨d⟩))).unop ≫

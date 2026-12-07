@@ -63,12 +63,14 @@ the conjugate of the reversed left component, flanked by the explicit right-adjo
 theorem representedMates_singletonConjugateSquare {a b : B} (F F' : Adj.Hom a b) (τ : F'.l ⟶ F.l) :
     (representedMatesDoubleIso B).hom.map (singletonConjugateSquare F F' τ) =
       (ρ_ F.r).hom ≫ conjugateEquiv F.adj F'.adj τ ≫ (λ_ F'.r).inv := by
+  rw [representedMatesDoubleIso_hom_map]
   apply (rightAdjointDoubleCategory.verticalCellEquiv
     (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F)
     (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F')).injective
   erw [rightAdjointDoubleCategory.verticalCellEquiv_mates_map,
     verticalCellEquiv_singletonConjugateSquare, rightAdjointDoubleCategory.verticalCellEquiv_apply]
-  -- Singleton evaluation preserves the full specified adjunction, including its unit and counit.
+  -- Rewriting evalAdjunction_toPath would abstract the adjunction while the square
+  -- still depends on its left/right adjoints; compute these dependent endpoints together.
   change conjugateEquiv F.adj F'.adj τ =
     (ρ_ F.r).inv ≫ ((ρ_ F.r).hom ≫ conjugateEquiv F.adj F'.adj τ ≫
       (λ_ F'.r).inv) ≫ (λ_ F'.r).hom
@@ -215,14 +217,7 @@ theorem freeLoop_tripleHComp_mates
         ((leftAdjointDoubleCategory FreeLoop).hComp β γ) :=
     eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
       ((heq_of_eq ha).trans (DoubleCategoryStruct.Cell.cast_heq ..)))
-  -- representedMatesDoubleIso_toStrictDoubleIso identifies these maps. Rewriting that
-  -- equality has a dependent-boundary motive, so identify the maps together with change.
-  change (matesDoubleIso FreeLoop).hom.map _ =
-    (rightAdjointDoubleCategory FreeLoop).hComp
-      ((matesDoubleIso FreeLoop).hom.map α)
-      ((rightAdjointDoubleCategory FreeLoop).hComp
-        ((matesDoubleIso FreeLoop).hom.map β)
-        ((matesDoubleIso FreeLoop).hom.map γ))
+  simp only [representedMatesDoubleIso_hom_map]
   rw [hc]
   -- Semireducible matching identifies the fixed path boundaries in the functor laws.
   erw [(matesDoubleIso FreeLoop).hom.map_hComp, (matesDoubleIso FreeLoop).hom.map_hComp]
@@ -247,16 +242,7 @@ theorem freeLoop_grid_mates
         ((rightAdjointDoubleCategory FreeLoop).vComp
           ((representedMatesDoubleIso FreeLoop).hom.map β)
           ((representedMatesDoubleIso FreeLoop).hom.map δ)) := by
-  -- representedMatesDoubleIso_toStrictDoubleIso identifies these maps. Rewriting that
-  -- equality has a dependent-boundary motive, so identify the maps together with change.
-  change (matesDoubleIso FreeLoop).hom.map _ =
-    (rightAdjointDoubleCategory FreeLoop).hComp
-      ((rightAdjointDoubleCategory FreeLoop).vComp
-        ((matesDoubleIso FreeLoop).hom.map α)
-        ((matesDoubleIso FreeLoop).hom.map γ))
-      ((rightAdjointDoubleCategory FreeLoop).vComp
-        ((matesDoubleIso FreeLoop).hom.map β)
-        ((matesDoubleIso FreeLoop).hom.map δ))
+  simp only [representedMatesDoubleIso_hom_map]
   rw [(leftAdjointDoubleCategory FreeLoop).interchange]
   -- Semireducible matching identifies the fixed path boundaries in the functor laws.
   erw [(matesDoubleIso FreeLoop).hom.map_hComp,
