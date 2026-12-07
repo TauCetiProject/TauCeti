@@ -262,11 +262,11 @@ private theorem eLpNorm_apply_four_sq_le (hE : finrank ℝ E = 2) {V : E → E �
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun A ↦ by simpa [L] using hle A
   have hLW (x : E) : ‖L.comp (W x)‖ ≤ ‖W x‖ :=
     (L.opNorm_comp_le (W x)).trans (mul_le_of_le_one_left (norm_nonneg _) hL)
-  have h2 : MemLp (fun x ↦ L (V x)) 2 volume :=
-    hV2.of_le_mul (c := 1) (L.continuous.comp_aestronglyMeasurable hV2.aestronglyMeasurable)
-      (ae_of_all _ fun x ↦ by simpa [L] using hle (V x))
+  have h2 : MemLp (fun x ↦ L (V x)) 2 volume := L.comp_memLp' hV2
   have hWm : AEStronglyMeasurable (fun x ↦ L.comp (W x)) volume :=
     (continuous_const.clm_comp continuous_id).comp_aestronglyMeasurable hW2.aestronglyMeasurable
+  -- `ContinuousLinearMap.comp_memLp'` does not apply on the doubly nested operator space: its two
+  -- topologies do not unify because `nhds` is not exposed, so the bound is proved by hand.
   have hW' : MemLp (fun x ↦ L.comp (W x)) 2 volume :=
     hW2.of_le_mul (g := W) (f := fun x ↦ L.comp (W x)) (c := 1) hWm
       (ae_of_all _ fun x ↦ (hLW x).trans_eq (one_mul _).symm)

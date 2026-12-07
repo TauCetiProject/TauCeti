@@ -114,6 +114,8 @@ theorem memLp_sum_clm_comp {κ : Type*} [Fintype κ] {Ψ : κ → F →L[𝕜] G
 in `Lᵖ`. -/
 theorem _root_.MeasureTheory.MemLp.apply_apply {V : X → E →L[𝕜] F →L[𝕜] G} (hV : MemLp V p ν)
     (a : E) (a' : F) : MemLp (fun x ↦ V x a a') p ν :=
+  -- `ContinuousLinearMap.comp_memLp'` does not apply on the doubly nested operator space: its two
+  -- topologies do not unify because `nhds` is not exposed, so the bound is proved by hand.
   hV.of_le_mul (g := V) (f := fun x ↦ V x a a') (c := ‖a‖ * ‖a'‖)
     (((ContinuousLinearMap.apply 𝕜 G a').continuous.comp
       (ContinuousLinearMap.apply 𝕜 (F →L[𝕜] G) a).continuous).comp_aestronglyMeasurable
