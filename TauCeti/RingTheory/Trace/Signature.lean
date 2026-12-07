@@ -134,11 +134,18 @@ private theorem sigPos_add_sigNeg_traceForm_le [Fintype (MaximalSpectrum A)] :
   have := Submodule.finrank_mono hker
   omega
 
+omit [Algebra ℝ A] [Module.Finite ℝ A] in
+private theorem pi_single_one_ne_zero [DecidableEq (MaximalSpectrum A)] (𝔪 : MaximalSpectrum A) :
+    (Pi.single 𝔪 1 : ∀ 𝔫 : MaximalSpectrum A, A ⧸ 𝔫.asIdeal) ≠ 0 := by
+  have : Nontrivial (A ⧸ 𝔪.asIdeal) := Ideal.Quotient.nontrivial_iff.mpr 𝔪.isMaximal.ne_top
+  simp
+
 /-- The idempotents `Pi.single 𝔪 1` of the product of the residue fields lift to orthogonal
-idempotents of `A`, since the kernel of the map to the product consists of nilpotent elements. -/
+idempotents of `A`, since the kernel of the map to the product consists of nilpotent elements.
+Being nonzero idempotents, the lifts have positive trace. -/
 private theorem exists_idempotents [DecidableEq (MaximalSpectrum A)] :
     ∃ e : MaximalSpectrum A → A, OrthogonalIdempotents e ∧
-      ∀ 𝔪, residueMap A (e 𝔪) = Pi.single 𝔪 1 := by
+      (∀ 𝔪, residueMap A (e 𝔪) = Pi.single 𝔪 1) ∧ ∀ 𝔪, 0 < Algebra.trace ℝ A (e 𝔪) := by
   have : Finite (MaximalSpectrum A) := by
     have : IsArtinianRing A := IsArtinianRing.of_finite ℝ A
     infer_instance
@@ -148,25 +155,20 @@ private theorem exists_idempotents [DecidableEq (MaximalSpectrum A)] :
     (fun _ hx ↦ isNilpotent_of_residueMap_eq_zero hx)
     (CompleteOrthogonalIdempotents.single _).toOrthogonalIdempotents
     (fun _ ↦ residueMap_surjective _)
-  exact ⟨e, he, fun 𝔪 ↦ congr_fun hf 𝔪⟩
-
-omit [Algebra ℝ A] [Module.Finite ℝ A] in
-private theorem pi_single_one_ne_zero [DecidableEq (MaximalSpectrum A)] (𝔪 : MaximalSpectrum A) :
-    (Pi.single 𝔪 1 : ∀ 𝔫 : MaximalSpectrum A, A ⧸ 𝔫.asIdeal) ≠ 0 := by
-  have : Nontrivial (A ⧸ 𝔪.asIdeal) := Ideal.Quotient.nontrivial_iff.mpr 𝔪.isMaximal.ne_top
-  simp
+  have hres (𝔪) : residueMap A (e 𝔪) = Pi.single 𝔪 1 := congr_fun hf 𝔪
+  refine ⟨e, he, hres, fun 𝔪 ↦ (he.idem 𝔪).trace_pos fun h0 ↦ pi_single_one_ne_zero 𝔪 ?_⟩
+  rw [← hres, h0, map_zero]
 
 /-- There are at least as many positive squares in the trace form as maximal ideals. -/
 private theorem card_le_sigPos_traceForm [Fintype (MaximalSpectrum A)] :
     Fintype.card (MaximalSpectrum A) ≤ sigPos (Algebra.traceForm ℝ A).toQuadraticMap := by
   classical
-  obtain ⟨e, he, hres⟩ := exists_idempotents (A := A)
+  obtain ⟨e, he, -, htr⟩ := exists_idempotents (A := A)
   refine QuadraticForm.card_le_sigPos_of_isOrthoᵢ (v := e) (fun 𝔪 𝔫 h ↦ ?_) fun 𝔪 ↦ ?_
   · rw [Function.onFun_apply, polarBilin_apply_apply]
     exact polar_traceForm_eq_zero (by simp [he.ortho h])
   · rw [LinearMap.BilinMap.toQuadraticMap_apply, Algebra.traceForm_apply, (he.idem 𝔪).eq]
-    refine (he.idem 𝔪).trace_pos fun h0 ↦ pi_single_one_ne_zero 𝔪 ?_
-    rw [← hres, h0, map_zero]
+    exact htr 𝔪
 
 /-- There are at least as many negative squares in the trace form as maximal ideals with residue
 field of dimension `2`. -/
@@ -174,7 +176,7 @@ private theorem card_le_sigNeg_traceForm [Fintype (MaximalSpectrum A)] :
     Fintype.card {𝔪 : MaximalSpectrum A // finrank ℝ (A ⧸ 𝔪.asIdeal) = 2} ≤
       sigNeg (Algebra.traceForm ℝ A).toQuadraticMap := by
   classical
-  obtain ⟨e, he, hres⟩ := exists_idempotents (A := A)
+  obtain ⟨e, -, hres, htr⟩ := exists_idempotents (A := A)
   -- In a residue field of dimension `2`, choose `u` with `u² = -1`, and lift it to `A`.
   have hu (𝔪 : {𝔪 : MaximalSpectrum A // finrank ℝ (A ⧸ 𝔪.asIdeal) = 2}) :
       ∃ u : A ⧸ 𝔪.val.asIdeal, u * u = -1 := by
@@ -186,18 +188,15 @@ private theorem card_le_sigNeg_traceForm [Fintype (MaximalSpectrum A)] :
   refine QuadraticForm.card_le_sigNeg_of_isOrthoᵢ (v := w) (fun 𝔪 𝔫 h ↦ ?_) fun 𝔪 ↦ ?_
   · rw [Function.onFun_apply, polarBilin_apply_apply]
     refine polar_traceForm_eq_zero ?_
-    rw [map_mul, hw, hw, ← Pi.single_mul_left, Pi.single_eq_of_ne (Subtype.coe_ne_coe.mpr h),
-      mul_zero, Pi.single_zero]
+    simp [hw, ← Pi.single_mul_left, Pi.single_eq_of_ne (Subtype.coe_ne_coe.mpr h)]
   · -- `w² + e` vanishes in every residue field, so the trace of `w²` is minus that of `e`.
     have hsq : residueMap A (w 𝔪 * w 𝔪 + e 𝔪) = 0 := by
-      rw [map_add, map_mul, hw, hres, ← Pi.single_mul, hu, ← Pi.single_add, neg_add_cancel,
-        Pi.single_zero]
-    have htr := trace_eq_zero_of_residueMap_eq_zero hsq
-    rw [map_add] at htr
+      simp [hw, hres, ← Pi.single_mul, hu, ← Pi.single_add]
+    have h0 := trace_eq_zero_of_residueMap_eq_zero hsq
+    rw [map_add] at h0
     rw [LinearMap.BilinMap.toQuadraticMap_apply, Algebra.traceForm_apply, eq_neg_of_add_eq_zero_left
-      htr, neg_neg_iff_pos]
-    refine (he.idem 𝔪).trace_pos fun h0 ↦ pi_single_one_ne_zero 𝔪.val ?_
-    rw [← hres, h0, map_zero]
+      h0, neg_neg_iff_pos]
+    exact htr 𝔪
 
 variable (A)
 
