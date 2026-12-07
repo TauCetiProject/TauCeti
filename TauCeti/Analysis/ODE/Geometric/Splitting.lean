@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.OfLipschitz
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # Splitting methods for the flow of a sum of Lipschitz vector fields
@@ -84,9 +84,8 @@ theorem lieTrotter_sub_flow_isBigO (h₁ : LipschitzWith K₁ f₁) (h₂ : Lips
     have hc : Tendsto (fun t : ℝ ↦ (K₂ : ℝ) * |t|) (𝓝 0) (𝓝 0) := by
       have h : Continuous fun t : ℝ ↦ (K₂ : ℝ) * |t| := by fun_prop
       simpa using h.tendsto 0
-    have h := ((Real.hasDerivAt_exp 0).isBigO_sub.comp_tendsto hc).trans
+    exact Real.isBigO_exp_comp_sub_one hc
       (isBigO_of_le' (c := K₂) (g := fun t ↦ t) (𝓝 0) fun t ↦ by simp)
-    exact h.congr_left fun t ↦ by simp
   have ha : (fun t ↦ a t - y) =O[𝓝 0] fun t ↦ t := by
     simpa [a] using (hasDerivAt_flowOfLipschitz h₁ y 0).isBigO_sub
   -- The error of evaluating `φ^{[2]}_t - id` at `a t` instead of `y`.
