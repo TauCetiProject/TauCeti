@@ -484,6 +484,7 @@ region `R`, and reaches the `α`-arc starting at `c`, on another `α`-curve `α�
 right. The piece of `R` beyond `δ`, in the direction of the two curves, is bounded by the rest of
 these two arcs and by the `β`-arc from `alphaNext a` to `alphaNext c`, which crosses both curves
 positively. -/
+@[mk_iff]
 structure IsHandleSlideArc : Prop where
   /-- The arc joins two different `α`-curves. -/
   alpha_ne : H.alpha a ≠ H.alpha c

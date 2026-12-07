@@ -160,33 +160,47 @@ theorem isHandleSlideArc_reverseAlpha_iff {a c : Point} :
             H.reverseBeta.IsPositiveCrossing (H.alphaNext.symm c) := by
   have hc : H.alpha c ∈ ({H.alpha c} : Finset (Fin n)) := Finset.mem_singleton_self _
   have hc' : H.alpha (H.alphaNext.symm c) ∈ ({H.alpha c} : Finset (Fin n)) := by simp
-  constructor
-  · intro h
-    have ha : H.alpha a ∉ ({H.alpha c} : Finset (Fin n)) := by simpa using h.alpha_ne
-    have ha' : H.alpha (H.alphaNext a) ∉ ({H.alpha c} : Finset (Fin n)) := by simpa using ha
-    refine ⟨by simpa using h.alpha_ne, ?_, ?_, ?_, ?_⟩
-    · simpa [reverseAlpha_alphaRight_of_mem hc, reverseAlpha_alphaLeft_of_notMem ha] using
-        h.alphaRight_eq_alphaLeft
-    · simpa [reverseAlpha_alphaNext_of_notMem ha, isPositiveCrossing_reverseAlpha_of_notMem ha']
-        using h.isPositiveCrossing_start
-    · simpa [reverseAlpha_alphaNext_of_notMem ha, reverseAlpha_alphaNext_of_mem hc] using
-        h.betaNext_alphaNext
-    · simpa [reverseAlpha_alphaNext_of_mem hc, isPositiveCrossing_reverseAlpha_of_mem hc'] using
-        h.isPositiveCrossing_end
-  · rintro ⟨hne, hR, hstart, hβ, hend⟩
-    have ha : H.alpha a ∉ ({H.alpha c} : Finset (Fin n)) := by simpa using hne
-    have ha' : H.alpha (H.alphaNext a) ∉ ({H.alpha c} : Finset (Fin n)) := by simpa using ha
-    refine ⟨by simpa using hne, ?_, ?_, ?_, ?_⟩
-    · simpa [reverseAlpha_alphaRight_of_mem hc, reverseAlpha_alphaLeft_of_notMem ha] using hR
-    · simpa [reverseAlpha_alphaNext_of_notMem ha, isPositiveCrossing_reverseAlpha_of_notMem ha']
-        using hstart
-    · simpa [reverseAlpha_alphaNext_of_notMem ha, reverseAlpha_alphaNext_of_mem hc] using hβ
-    · simpa [reverseAlpha_alphaNext_of_mem hc, isPositiveCrossing_reverseAlpha_of_mem hc'] using
-        hend
+  rw [isHandleSlideArc_iff, reverseAlpha_alpha]
+  refine and_congr_right fun hne => ?_
+  have ha : H.alpha a ∉ ({H.alpha c} : Finset (Fin n)) := Finset.notMem_singleton.2 hne
+  have ha' : H.alpha (H.alphaNext a) ∉ ({H.alpha c} : Finset (Fin n)) := by simpa using ha
+  simp only [reverseAlpha_alphaRight_of_mem hc, reverseAlpha_alphaLeft_of_notMem ha,
+    reverseAlpha_alphaNext_of_notMem ha, reverseAlpha_alphaNext_of_mem hc, reverseAlpha_betaNext,
+    isPositiveCrossing_reverseAlpha_of_notMem ha', isPositiveCrossing_reverseAlpha_of_mem hc']
+
+/-- The curve `α₁` through `a` of a handle slide arc of the diagram with `α₂` reversed is not the
+reversed curve `α₂`. -/
+theorem IsHandleSlideArc.alpha_notMem_singleton {a c : Point}
+    (h : (H.reverseAlpha {H.alpha c}).IsHandleSlideArc a c) :
+    H.alpha a ∉ ({H.alpha c} : Finset (Fin n)) := by
+  simpa using h.alpha_ne
 
 end Crossing
 
 variable [DecidableEq Point] {a c : Point} (h : (H.reverseAlpha {H.alpha c}).IsHandleSlideArc a c)
+
+/-! ### The slid curve is not the reversed curve -/
+
+namespace IsHandleSlideArc
+
+variable {H}
+
+/-- The point `a` of `α₁'`, in the handle slide of the reversed diagram, is not on `α₂`. -/
+theorem handleSlide_alpha_inl_notMem_singleton :
+    ((H.reverseAlpha {H.alpha c}).handleSlide h).alpha (Sum.inl a) ∉
+      ({H.alpha c} : Finset (Fin n)) := by
+  rw [handleSlide_alpha, Sum.elim_inl, reverseAlpha_alpha]
+  exact h.alpha_notMem_singleton
+
+/-- The copies of the points of `α₂` lie on `α₁'`, not on `α₂`. -/
+theorem handleSlide_alpha_inr_notMem_singleton
+    (q : {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c}) :
+    ((H.reverseAlpha {H.alpha c}).handleSlide h).alpha (Sum.inr q) ∉
+      ({H.alpha c} : Finset (Fin n)) := by
+  rw [handleSlide_alpha, Sum.elim_inr, reverseAlpha_alpha]
+  exact h.alpha_notMem_singleton
+
+end IsHandleSlideArc
 
 /-! ### The new diagram -/
 
@@ -259,10 +273,9 @@ theorem oppositeHandleSlide_basepoint :
 @[simp]
 theorem oppositeHandleSlide_alphaNext_inl_self :
     (H.oppositeHandleSlide h).alphaNext (Sum.inl a) = Sum.inr ⟨c, rfl⟩ := by
-  have ha : ((H.reverseAlpha {H.alpha c}).handleSlide h).alpha (Sum.inl a) ∉
-      ({H.alpha c} : Finset (Fin n)) := by simpa using h.alpha_ne
-  rw [oppositeHandleSlide_def, reverseAlpha_alphaNext_of_notMem ha, handleSlide_alphaNext,
-    handleSlideAlphaNext_inl_self]
+  rw [oppositeHandleSlide_def,
+    reverseAlpha_alphaNext_of_notMem h.handleSlide_alpha_inl_notMem_singleton,
+    handleSlide_alphaNext, handleSlideAlphaNext_inl_self]
 
 /-- The successor of the copy of `alphaNext⁻¹ c` along `α₁'` is `alphaNext a`. -/
 @[simp]
@@ -270,17 +283,15 @@ theorem oppositeHandleSlide_alphaNext_inr_alphaNext_symm :
     (H.oppositeHandleSlide h).alphaNext (Sum.inr ⟨H.alphaNext.symm c, by simp⟩) =
       Sum.inl (H.alphaNext a) := by
   have hc : H.alpha c ∈ ({H.alpha c} : Finset (Fin n)) := Finset.mem_singleton_self _
-  have hca : H.alpha a ∉ ({H.alpha c} : Finset (Fin n)) := by simpa using h.alpha_ne
   -- In the reversed diagram, `alphaNext⁻¹ c` is the successor of `c`.
   have hcopy : (⟨H.alphaNext.symm c, by simp⟩ :
       {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c}) =
         ⟨(H.reverseAlpha {H.alpha c}).alphaNext c, by simp⟩ :=
     Subtype.ext (reverseAlpha_alphaNext_of_mem hc).symm
-  have ha : ((H.reverseAlpha {H.alpha c}).handleSlide h).alpha
-      (Sum.inr ⟨H.alphaNext.symm c, by simp⟩) ∉ ({H.alpha c} : Finset (Fin n)) := by
-    simpa using h.alpha_ne
-  rw [oppositeHandleSlide_def, reverseAlpha_alphaNext_of_notMem ha, handleSlide_alphaNext, hcopy,
-    handleSlideAlphaNext_inr_alphaNext, reverseAlpha_alphaNext_of_notMem hca]
+  rw [oppositeHandleSlide_def,
+    reverseAlpha_alphaNext_of_notMem (h.handleSlide_alpha_inr_notMem_singleton _),
+    handleSlide_alphaNext, hcopy, handleSlideAlphaNext_inr_alphaNext,
+    reverseAlpha_alphaNext_of_notMem h.alpha_notMem_singleton]
 
 /-- Along `α₁'` the copies of the points of `α₂` follow each other in the direction of `α₂`, away
 from the copy of `alphaNext⁻¹ c`. -/
@@ -290,11 +301,11 @@ theorem oppositeHandleSlide_alphaNext_inr_of_ne
     (hq : q.val ≠ H.alphaNext.symm c) :
     (H.oppositeHandleSlide h).alphaNext (Sum.inr q) =
       Sum.inr ⟨H.alphaNext q, by simpa using q.property⟩ := by
-  have ha : ((H.reverseAlpha {H.alpha c}).handleSlide h).alpha (Sum.inr q) ∉
-      ({H.alpha c} : Finset (Fin n)) := by simpa using h.alpha_ne
   have hq' : H.alpha q.val ∈ ({H.alpha c} : Finset (Fin n)) := by simpa using q.property
   have hc : H.alpha c ∈ ({H.alpha c} : Finset (Fin n)) := Finset.mem_singleton_self _
-  rw [oppositeHandleSlide_def, reverseAlpha_alphaNext_of_notMem ha, handleSlide_alphaNext,
+  rw [oppositeHandleSlide_def,
+    reverseAlpha_alphaNext_of_notMem (h.handleSlide_alpha_inr_notMem_singleton q),
+    handleSlide_alphaNext,
     handleSlideAlphaNext_inr_of_ne _ (by simpa [reverseAlpha_alphaNext_of_mem hc] using hq)]
   simp [reverseAlpha_alphaNext_symm_of_mem hq']
 
@@ -318,6 +329,75 @@ theorem oppositeHandleSlide_alphaNext_inl_of_ne {p : Point} (hp : p ≠ a) :
     rw [oppositeHandleSlide_def, reverseAlpha_alphaNext_of_notMem hpc'',
       handleSlide_alphaNext, handleSlideAlphaNext_inl_of_ne _ hp,
       reverseAlpha_alphaNext_of_notMem hpc']
+
+/-! ### The regions along the `α`-curves -/
+
+/-- An old `α`-arc off `α₂` keeps the region on its left. -/
+@[simp]
+theorem oppositeHandleSlide_alphaLeft_inl_of_alpha_ne {p : Point} (hp : H.alpha p ≠ H.alpha c) :
+    (H.oppositeHandleSlide h).alphaLeft (Sum.inl p) = Sum.inl (H.alphaLeft p) := by
+  have hp' : H.alpha p ∉ ({H.alpha c} : Finset (Fin n)) := Finset.notMem_singleton.2 hp
+  have hp'' : ((H.reverseAlpha {H.alpha c}).handleSlide h).alpha (Sum.inl p) ∉
+      ({H.alpha c} : Finset (Fin n)) := by simpa using hp
+  rw [oppositeHandleSlide_def, reverseAlpha_alphaLeft_of_notMem hp'', handleSlide_alphaLeft,
+    handleSlideAlphaLeft_inl, reverseAlpha_alphaLeft_of_notMem hp']
+
+/-- The `α₂`-arc starting at `p` has on its left the region which the handle slide of the reversed
+diagram puts to the right of the reversed arc starting at `alphaNext p`: the strip along it, or the
+region joined to `D` for the arc ending at `c`. -/
+@[simp]
+theorem oppositeHandleSlide_alphaLeft_inl_of_alpha_eq {p : Point} (hp : H.alpha p = H.alpha c) :
+    (H.oppositeHandleSlide h).alphaLeft (Sum.inl p) =
+      (H.reverseAlpha {H.alpha c}).handleSlideRightRegion a c (H.alphaNext p) := by
+  have hp' : H.alpha p ∈ ({H.alpha c} : Finset (Fin n)) := Finset.mem_singleton.2 hp
+  have hp'' : ((H.reverseAlpha {H.alpha c}).handleSlide h).alpha (Sum.inl p) ∈
+      ({H.alpha c} : Finset (Fin n)) := by simpa using hp
+  rw [oppositeHandleSlide_def, reverseAlpha_alphaLeft_of_mem hp'', handleSlide_alphaNext,
+    handleSlideAlphaNext_symm_inl_of_ne _ (h.ne_alphaNext (by simpa using hp)),
+    reverseAlpha_alphaNext_symm_of_mem hp', handleSlide_alphaRight, handleSlideAlphaRight_inl]
+
+/-- The arcs of `α₁'` from the copies of the points of `α₂` have on their left the regions of the
+handle slide of the reversed diagram. -/
+@[simp]
+theorem oppositeHandleSlide_alphaLeft_inr
+    (q : {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c}) :
+    (H.oppositeHandleSlide h).alphaLeft (Sum.inr q) =
+      (H.reverseAlpha {H.alpha c}).handleSlideAlphaLeft c (Sum.inr q) := by
+  rw [oppositeHandleSlide_def,
+    reverseAlpha_alphaLeft_of_notMem (h.handleSlide_alpha_inr_notMem_singleton q),
+    handleSlide_alphaLeft]
+
+/-- Every old `α`-arc keeps the region on its right. -/
+@[simp]
+theorem oppositeHandleSlide_alphaRight_inl (p : Point) :
+    (H.oppositeHandleSlide h).alphaRight (Sum.inl p) = Sum.inl (H.alphaRight p) := by
+  by_cases hpc : H.alpha p = H.alpha c
+  · have hp' : H.alpha p ∈ ({H.alpha c} : Finset (Fin n)) := Finset.mem_singleton.2 hpc
+    have hn : H.alpha (H.alphaNext p) ∈ ({H.alpha c} : Finset (Fin n)) := by simpa using hp'
+    have hp'' : ((H.reverseAlpha {H.alpha c}).handleSlide h).alpha (Sum.inl p) ∈
+        ({H.alpha c} : Finset (Fin n)) := by simpa using hpc
+    rw [oppositeHandleSlide_def, reverseAlpha_alphaRight_of_mem hp'', handleSlide_alphaNext,
+      handleSlideAlphaNext_symm_inl_of_ne _ (h.ne_alphaNext (by simpa using hpc)),
+      reverseAlpha_alphaNext_symm_of_mem hp', handleSlide_alphaLeft, handleSlideAlphaLeft_inl,
+      reverseAlpha_alphaLeft_of_mem hn, Equiv.symm_apply_apply]
+  · have hp'' : ((H.reverseAlpha {H.alpha c}).handleSlide h).alpha (Sum.inl p) ∉
+        ({H.alpha c} : Finset (Fin n)) := by simpa using hpc
+    rw [oppositeHandleSlide_def, reverseAlpha_alphaRight_of_notMem hp'', handleSlide_alphaRight,
+      handleSlideAlphaRight_inl, handleSlideRightRegion_of_alpha_ne _ (by simpa using hpc),
+      reverseAlpha_alphaRight_of_notMem (Finset.notMem_singleton.2 hpc)]
+
+/-- The arc of `α₁'` from the copy of `q` has on its right the region which the handle slide of
+the reversed diagram puts to the right of the reversed arc starting at `alphaNext q`, as on the
+`α₂`-arc starting at `q`. -/
+@[simp]
+theorem oppositeHandleSlide_alphaRight_inr
+    (q : {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c}) :
+    (H.oppositeHandleSlide h).alphaRight (Sum.inr q) =
+      (H.reverseAlpha {H.alpha c}).handleSlideRightRegion a c (H.alphaNext q) := by
+  have hq : H.alpha q.val ∈ ({H.alpha c} : Finset (Fin n)) := by simpa using q.property
+  rw [oppositeHandleSlide_def,
+    reverseAlpha_alphaRight_of_notMem (h.handleSlide_alpha_inr_notMem_singleton q),
+    handleSlide_alphaRight, handleSlideAlphaRight_inr, reverseAlpha_alphaNext_symm_of_mem hq]
 
 /-! ### Generators -/
 
@@ -477,10 +557,9 @@ labels `Sum.inl r` keep `χ r`. -/
 theorem IsNice.oppositeHandleSlide {χ : Region → ℤ} (hH : H.IsNice χ)
     (hD : ∃ z, H.basepoint z = H.alphaRight a) :
     (H.oppositeHandleSlide h).IsNice (Sum.elim χ 1) := by
-  have ha : H.alpha a ∉ ({H.alpha c} : Finset (Fin n)) := by simpa using h.alpha_ne
   rw [oppositeHandleSlide_def, isNice_reverseAlpha]
   exact IsNice.handleSlide h ((isNice_reverseAlpha _ _).2 hH)
-    (by simpa [reverseAlpha_alphaRight_of_notMem ha] using hD)
+    (by simpa [reverseAlpha_alphaRight_of_notMem h.alpha_notMem_singleton] using hD)
 
 variable [Fintype Region]
 
