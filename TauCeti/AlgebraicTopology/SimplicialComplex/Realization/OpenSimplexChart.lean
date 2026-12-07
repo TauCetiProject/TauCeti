@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
 public import TauCeti.Analysis.Convex.CoordinateSimplex
+import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Ball
 
 /-!
 # The affine chart of an open simplex of a polyhedron
@@ -39,8 +40,8 @@ coordinate at `p 0` is `1` minus their sum
 
 ## Main results
 
-* `AbstractSimplicialComplex.mem_openSimplexChart_source_iff`: the source of the chart is the open
-  simplex, the points of the skeleton with support `σ`.
+* `AbstractSimplicialComplex.mem_openSimplexChart_source_iff_support_eq`: the source of the chart
+  is the open simplex, the points of the skeleton with support `σ`.
 * `AbstractSimplicialComplex.openSimplexChart_symm_apply_zero`,
   `AbstractSimplicialComplex.openSimplexChart_symm_apply_succ`: the coordinates of the inverse
   chart.
@@ -109,103 +110,70 @@ theorem Realization.support_eq_map_of_forall_pos {x : Realization K}
     exact Finsupp.mem_support_iff.mpr (hpos j).ne'
   exact (Finset.eq_of_subset_of_card_le hsub (by simpa using hx)).symm
 
-/-- The barycentric coordinates `1 - ∑ i, z i, z 0, …, z (q - 1)` of the point of the closed
-simplex of `p` with chart coordinates `z`. -/
-private def simplexWeights (z : Fin q → ℝ) : Fin (q + 1) → ℝ :=
-  Fin.cons (1 - ∑ i, z i) z
+/-- The ordered simplex `p`, rotated so that `p 0` is its last vertex, as a simplicial map from the
+full simplex on `Fin (q + 1)` to `K`. -/
+private def rotatedSimplexMap (hσ : Finset.univ.map p ∈ K) :
+    PreAbstractSimplicialComplex.SimplicialMap
+      (⊤ : AbstractSimplicialComplex (Fin (q + 1))).toPreAbstractSimplicialComplex
+      K.toPreAbstractSimplicialComplex where
+  toFun j := p (finRotate (q + 1) j)
+  map_face' s hs := (K.isRelLowerSet_faces hσ).2
+    (fun v hv ↦ by
+      obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hv
+      exact Finset.mem_map_of_mem _ (Finset.mem_univ _))
+    (Finset.image_nonempty.2 hs)
 
-/-- The point of `ι →₀ ℝ` with coordinate `z i` at `p i.succ` and `1 - ∑ i, z i` at `p 0`. -/
-private def simplexPoint (p : Fin (q + 1) ↪ ι) (z : Fin q → ℝ) : ι →₀ ℝ :=
-  ∑ j, Finsupp.single (p j) (simplexWeights z j)
-
-private theorem simplexPoint_apply_map (z : Fin q → ℝ) (j : Fin (q + 1)) :
-    simplexPoint p z (p j) = simplexWeights z j := by
-  simp [simplexPoint, Finsupp.finsetSum_apply, Finsupp.single_apply]
-
-private theorem simplexPoint_apply_of_notMem {z : Fin q → ℝ} {v : ι}
-    (hv : v ∉ Finset.univ.map p) : simplexPoint p z v = 0 := by
-  refine (Finsupp.finsetSum_apply _ _ _).trans (Finset.sum_eq_zero fun j _ ↦ ?_)
-  rw [Finsupp.single_apply, ite_eq_right_iff]
-  exact fun h ↦ absurd (Finset.mem_map.mpr ⟨j, Finset.mem_univ _, h⟩) hv
-
-private theorem support_simplexPoint_subset (z : Fin q → ℝ) :
-    (simplexPoint p z).support ⊆ Finset.univ.map p := fun v hv ↦ by
-  by_contra h
-  exact Finsupp.mem_support_iff.mp hv (simplexPoint_apply_of_notMem h)
-
-private theorem continuous_simplexPoint_apply (v : ι) :
-    Continuous fun z : Fin q → ℝ ↦ simplexPoint p z v := by
-  simp only [simplexPoint, Finsupp.finsetSum_apply]
-  refine continuous_finsetSum _ fun j _ ↦ ?_
-  simp only [Finsupp.single_apply]
-  split_ifs
-  · induction j using Fin.cases with
-    | zero => exact continuous_const.sub (continuous_finsetSum _ fun i _ ↦ continuous_apply i)
-    | succ i => exact continuous_apply i
-  · exact continuous_const
-
-/-- The point with chart coordinates `z` in the coordinate simplex lies in the closed simplex of
-`p`. -/
-private theorem simplexPoint_mem_standardSimplex {z : Fin q → ℝ}
-    (hz : z ∈ TauCeti.coordinateSimplex (Fin q)) :
-    simplexPoint p z ∈ convexHull ℝ
-      (((Finset.univ.map p).image fun v ↦ Finsupp.single v (1 : ℝ)) : Set (ι →₀ ℝ)) := by
-  rw [Finset.coe_image]
-  refine mem_standardSimplex_iff.2 ⟨fun v ↦ ?_, ?_, support_simplexPoint_subset z⟩
-  · by_cases hv : v ∈ Finset.univ.map p
-    · obtain ⟨j, -, rfl⟩ := Finset.mem_map.mp hv
-      rw [simplexPoint_apply_map]
-      induction j using Fin.cases with
-      | zero => simpa [simplexWeights] using ((TauCeti.mem_coordinateSimplex _ z).mp hz).2
-      | succ i => simpa [simplexWeights] using ((TauCeti.mem_coordinateSimplex _ z).mp hz).1 i
-    · rw [simplexPoint_apply_of_notMem hv]
-  · rw [Finsupp.sum_of_support_subset _ (support_simplexPoint_subset z) _ fun _ _ ↦ rfl,
-      Finset.sum_map]
-    simp [simplexPoint_apply_map, Fin.sum_univ_succ, simplexWeights]
+private theorem rotatedSimplexMap_castSucc (hσ : Finset.univ.map p ∈ K) (i : Fin q) :
+    rotatedSimplexMap hσ i.castSucc = p i.succ := by
+  simp [rotatedSimplexMap]
 
 open scoped Classical in
-/-- The point of `|K|` with chart coordinates `z`, or the vertex `p 0` when `z` lies outside the
-coordinate simplex. -/
+/-- The point of `|K|` with chart coordinates `z`: the image of the point of the coordinate
+simplex `z` under the realization of `rotatedSimplexMap`, or the vertex `p 0` when `z` lies
+outside the coordinate simplex. -/
 private def simplexRealizationPoint (hσ : Finset.univ.map p ∈ K) (z : Fin q → ℝ) :
     Realization K :=
   if h : z ∈ TauCeti.coordinateSimplex (Fin q) then
-    ⟨simplexPoint p z, mem_realization_iff.2 ⟨_, hσ, simplexPoint_mem_standardSimplex h⟩⟩
+    (rotatedSimplexMap hσ).realizationMap
+      ((realizationTopHomeomorphCoordinateSimplex q).symm ⟨z, h⟩)
   else vertex K (p 0)
-
-private theorem simplexRealizationPoint_val (hσ : Finset.univ.map p ∈ K) {z : Fin q → ℝ}
-    (hz : z ∈ TauCeti.coordinateSimplex (Fin q)) :
-    (simplexRealizationPoint hσ z).val = simplexPoint p z := by
-  rw [simplexRealizationPoint, dite_eq_left hz]
 
 private theorem support_simplexRealizationPoint_subset (hσ : Finset.univ.map p ∈ K)
     (z : Fin q → ℝ) : (simplexRealizationPoint hσ z).val.support ⊆ Finset.univ.map p := by
   unfold simplexRealizationPoint
   split_ifs
-  · exact support_simplexPoint_subset z
+  · rw [PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val]
+    refine Finsupp.mapDomain_support.trans fun v hv ↦ ?_
+    obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hv
+    exact Finset.mem_map_of_mem _ (Finset.mem_univ _)
   · simp
 
-/-- The inverse chart is continuous on the coordinate simplex: there it is the face inclusion of
-the closed simplex of `p`, composed with an affine map. -/
+private theorem simplexRealizationPoint_apply_succ (hσ : Finset.univ.map p ∈ K) {z : Fin q → ℝ}
+    (hz : z ∈ TauCeti.coordinateSimplex (Fin q)) (i : Fin q) :
+    (simplexRealizationPoint hσ z).val (p i.succ) = z i := by
+  have hinj : Function.Injective (rotatedSimplexMap hσ) :=
+    p.injective.comp (finRotate (q + 1)).injective
+  rw [simplexRealizationPoint, dite_eq_left hz,
+    PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val, ← rotatedSimplexMap_castSucc hσ,
+    Finsupp.mapDomain_apply_of_injective hinj,
+    realizationTopHomeomorphCoordinateSimplex_symm_castSucc]
+
+/-- The inverse chart is continuous on the coordinate simplex: there it is the realization of
+`rotatedSimplexMap` composed with the inverse of `realizationTopHomeomorphCoordinateSimplex`. -/
 private theorem continuousOn_simplexRealizationPoint (hσ : Finset.univ.map p ∈ K) :
     ContinuousOn (simplexRealizationPoint hσ) (TauCeti.coordinateSimplex (Fin q)) := by
   rw [continuousOn_iff_continuous_domRestrict]
-  -- On the coordinate simplex, the map factors through the closed simplex of `p`.
-  let F : TauCeti.coordinateSimplex (Fin q) → StandardSimplex (Finset.univ.map p) :=
-    fun z ↦ ⟨simplexPoint p z, simplexPoint_mem_standardSimplex z.property⟩
-  have hF : Continuous F :=
-    continuous_induced_rng.2 (continuous_pi fun v ↦
-      (continuous_simplexPoint_apply v).comp continuous_subtypeVal)
-  refine ((continuous_faceInclusion K ⟨_, hσ⟩).comp hF).congr fun z ↦ ?_
-  exact Subtype.ext ((faceInclusion_val K _ _).trans
-    (simplexRealizationPoint_val hσ z.property).symm)
+  refine ((rotatedSimplexMap hσ).realizationMap.continuous.comp
+    (realizationTopHomeomorphCoordinateSimplex q).symm.continuous).congr fun z ↦ ?_
+  simp [simplexRealizationPoint]
 
 /-- The **affine chart of the open simplex of an ordered simplex** `p : Fin (q + 1) ↪ ι` of `K`,
 on the `q`-skeleton of `|K|`, the points with at most `q + 1` nonzero coordinates. Its source is
 the open simplex of `p`, the points whose coordinates at every vertex `p j` are positive, which
 are those with support `{p 0, …, p q}`
-(`AbstractSimplicialComplex.mem_openSimplexChart_source_iff`). It sends a point `x` to its
-coordinates `(x (p 1), …, x (p q))` (`AbstractSimplicialComplex.openSimplexChart_apply`), and its
-target is the interior of the coordinate simplex, `{z | (∀ i, 0 < z i) ∧ ∑ i, z i < 1}`. -/
+(`AbstractSimplicialComplex.mem_openSimplexChart_source_iff_support_eq`). It sends a point `x` to
+its coordinates `(x (p 1), …, x (p q))` (`AbstractSimplicialComplex.openSimplexChart_apply`), and
+its target is the interior of the coordinate simplex, `{z | (∀ i, 0 < z i) ∧ ∑ i, z i < 1}`. -/
 def openSimplexChart (hσ : Finset.univ.map p ∈ K) :
     OpenPartialHomeomorph {x : Realization K | x.val.support.card ≤ q + 1} (Fin q → ℝ) where
   toFun x i := (x : Realization K).val (p i.succ)
@@ -221,12 +189,14 @@ def openSimplexChart (hσ : Finset.univ.map p ∈ K) :
     linarith [hx 0]
   map_target' z hz j := by
     rw [TauCeti.interior_coordinateSimplex] at hz
-    rw [simplexRealizationPoint_val hσ
-      ((TauCeti.mem_coordinateSimplex _ z).mpr ⟨fun i ↦ (hz.1 i).le, hz.2.le⟩),
-      simplexPoint_apply_map]
+    have hz' := (TauCeti.mem_coordinateSimplex _ z).mpr ⟨fun i ↦ (hz.1 i).le, hz.2.le⟩
+    change 0 < (simplexRealizationPoint hσ z).val (p j)
     induction j using Fin.cases with
-    | zero => simpa [simplexWeights] using hz.2
-    | succ i => simpa [simplexWeights] using hz.1 i
+    | zero =>
+      rw [Realization.apply_zero_eq_one_sub_sum (support_simplexRealizationPoint_subset hσ z),
+        Finset.sum_congr rfl fun i _ ↦ simplexRealizationPoint_apply_succ hσ hz' i]
+      linarith [hz.2]
+    | succ i => exact simplexRealizationPoint_apply_succ hσ hz' i ▸ hz.1 i
   left_inv' x hx := by
     have hsupp := Realization.support_eq_map_of_forall_pos x.property hx
     have h₀ := Realization.apply_zero_eq_one_sub_sum hsupp.subset
@@ -234,15 +204,13 @@ def openSimplexChart (hσ : Finset.univ.map p ∈ K) :
     have hz₁ : ∑ i : Fin q, (x : Realization K).val (p i.succ) ≤ 1 := by linarith [hx 0]
     refine Subtype.ext (Realization.eq_of_forall_apply_succ_eq
       (support_simplexRealizationPoint_subset hσ _) hsupp.subset fun i ↦ ?_)
-    rw [simplexRealizationPoint_val hσ ((TauCeti.mem_coordinateSimplex _ _).mpr ⟨hz₀, hz₁⟩),
-      simplexPoint_apply_map]
-    simp [simplexWeights]
+    exact simplexRealizationPoint_apply_succ hσ
+      ((TauCeti.mem_coordinateSimplex _ _).mpr ⟨hz₀, hz₁⟩) i
   right_inv' z hz := by
     funext i
     -- The chart reads the coordinates of the underlying point of `|K|`.
     change (simplexRealizationPoint hσ z).val (p i.succ) = z i
-    rw [simplexRealizationPoint_val hσ (interior_subset hz), simplexPoint_apply_map]
-    simp [simplexWeights]
+    exact simplexRealizationPoint_apply_succ hσ (interior_subset hz) i
   open_source := by
     simp only [ofPred_forall]
     exact isOpen_iInter_of_finite fun j ↦ isOpen_lt continuous_const
@@ -274,13 +242,16 @@ theorem openSimplexChart_target :
 
 /-- A point lies in the target of the chart of an open simplex exactly when its coordinates are
 positive with sum less than one. -/
+@[simp]
 theorem mem_openSimplexChart_target {z : Fin q → ℝ} :
     z ∈ (openSimplexChart hσ).target ↔ (∀ i, 0 < z i) ∧ ∑ i, z i < 1 := by
   rw [openSimplexChart_target, TauCeti.interior_coordinateSimplex, mem_ofPred_eq]
 
 /-- **The source of the chart is the open simplex**: a point of the `q`-skeleton lies in the source
 of the chart of the ordered `q`-simplex `p` exactly when its support is `{p 0, …, p q}`. -/
-theorem mem_openSimplexChart_source_iff {x : {x : Realization K | x.val.support.card ≤ q + 1}} :
+@[simp]
+theorem mem_openSimplexChart_source_iff_support_eq
+    {x : {x : Realization K | x.val.support.card ≤ q + 1}} :
     x ∈ (openSimplexChart hσ).source ↔ (x : Realization K).val.support = Finset.univ.map p := by
   rw [mem_openSimplexChart_source]
   refine ⟨Realization.support_eq_map_of_forall_pos x.property, fun h j ↦ ?_⟩
@@ -289,14 +260,16 @@ theorem mem_openSimplexChart_source_iff {x : {x : Realization K | x.val.support.
 /-- The inverse chart sends the open standard simplex into the open simplex of `p`. -/
 theorem support_openSimplexChart_symm {z : Fin q → ℝ} (hz : z ∈ (openSimplexChart hσ).target) :
     ((openSimplexChart hσ).symm z : Realization K).val.support = Finset.univ.map p :=
-  (mem_openSimplexChart_source_iff hσ).mp ((openSimplexChart hσ).map_target hz)
+  (mem_openSimplexChart_source_iff_support_eq hσ).mp ((openSimplexChart hσ).map_target hz)
 
 /-- The coordinates of the inverse chart at the vertices `p 1, …, p q`. -/
+@[simp]
 theorem openSimplexChart_symm_apply_succ {z : Fin q → ℝ} (hz : z ∈ (openSimplexChart hσ).target)
     (i : Fin q) : ((openSimplexChart hσ).symm z : Realization K).val (p i.succ) = z i :=
   congrFun ((openSimplexChart hσ).right_inv hz) i
 
 /-- The coordinate of the inverse chart at the vertex `p 0`. -/
+@[simp]
 theorem openSimplexChart_symm_apply_zero {z : Fin q → ℝ} (hz : z ∈ (openSimplexChart hσ).target) :
     ((openSimplexChart hσ).symm z : Realization K).val (p 0) = 1 - ∑ i, z i := by
   rw [Realization.apply_zero_eq_one_sub_sum (support_openSimplexChart_symm hσ hz).subset]

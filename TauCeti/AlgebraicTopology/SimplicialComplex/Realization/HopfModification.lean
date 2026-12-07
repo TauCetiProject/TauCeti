@@ -666,13 +666,13 @@ private theorem hopfSimplexIndex_eq_fixedPointIndex_openSimplexChart :
       (W := W₁) rfl fun _ ↦ rfl
   have h₂ : h.retractFixedPointIndex = g₁.retractFixedPointIndex := by
     refine retractFixedPointIndex_eq_of_openPartialHomeomorph (f := g₁) (F := F) (fun _ ↦ rfl)
-      (e := e) (fun a ha ↦ (mem_openSimplexChart_source_iff hσ).mpr
+      (e := e) (fun a ha ↦ (mem_openSimplexChart_source_iff_support_eq hσ).mpr
         ((mem_hopfSimplexNeighborhood_iff_support_eq hε₀ hε hg (congrArg Subtype.val ha) _).mp
           a.property)) ?_ fun z ↦ ?_
     · rw [hV]
       ext z
-      simp only [mem_inter_iff, mem_preimage, mem_ofPred_eq, e, mem_openSimplexChart_source]
-      rfl
+      simp only [mem_inter_iff, mem_preimage, mem_ofPred_eq, e, mem_openSimplexChart_source, W₁, F,
+        Opens.coe_mk, SetLike.mem_coe]
     · rw [hh]
       ext i
       rw [openSimplexChart_apply]
@@ -721,7 +721,7 @@ private theorem exists_mem_openSimplexChart_symm_eq {x : Realization K}
     Finset.eq_of_subset_of_card_le hsub (hgx ▸ hg x)
   have hxS : x.val.support.card ≤ q + 1 := hxσ ▸ hcard.le
   have hxs : (⟨x, hxS⟩ : {x : Realization K | x.val.support.card ≤ q + 1}) ∈ e.source :=
-    (mem_openSimplexChart_source_iff hσ).mpr hxσ
+    (mem_openSimplexChart_source_iff_support_eq hσ).mpr hxσ
   -- `ψ x` lies on the segment from the barycentre to `x`, so it is in the open simplex.
   have hψ := Realization.apply_eq_of_forall_apply_succ_eq hxσ.subset
     ((support_hopfModification_subset hε₀ hε g x).trans hgx.subset) heq
@@ -814,9 +814,9 @@ private theorem mem_of_openSimplexChart_symm_apply_eq {z : Fin q → ℝ}
   rw [← SetLike.mem_coe, hV]
   refine ⟨hz, mem_hopfSimplexNeighborhood_of_support_eq hε₀ hε hg
     (support_openSimplexChart_symm hσ hz), fun j ↦ ?_⟩
-  rw [hopfModification_apply, hopfCompression_apply_pos_iff, hgj j, sub_zero, one_mul, zero_mul,
-    add_zero, ← one_div, lt_div_iff₀ (by positivity)]
-  exact hεq
+  rw [hopfModification_apply, hopfCompression_apply_pos_iff, hgj j]
+  field_simp
+  linarith
 
 omit [Finite ι] in
 /-- The local degree at the barycentre of the chart reading `h` of the Hopf modification is that of
@@ -851,10 +851,9 @@ private theorem localDegree_openSimplexChart_hopfModification
   let A : C(Fin q → ℝ, Fin q → ℝ) := ⟨fun y ↦ s⁻¹ • (y - fun _ ↦ ε), by fun_prop⟩
   have hAc : A c = c := by
     funext i
-    have hq : ((q : ℝ) + 1) ≠ 0 := by positivity
-    simp only [A, c, ContinuousMap.coe_mk, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
-    rw [inv_mul_eq_iff_eq_mul₀ hs.ne', sub_mul, one_mul, mul_assoc, mul_comm ε, ← mul_assoc,
-      mul_inv_cancel₀ hq, one_mul]
+    have hs' : 1 - ((q : ℝ) + 1) * ε ≠ 0 := hs.ne'
+    simp only [A, c, s, ContinuousMap.coe_mk, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+    field_simp
   have hA : A ⁻¹' {A c} = {c} := by
     ext y
     simp only [mem_preimage, mem_singleton_iff]
