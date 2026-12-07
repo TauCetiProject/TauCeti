@@ -15,7 +15,7 @@ This file develops companion spans `ofHom f` (`a ← a → b`), conjoint spans `
 (`b ← a → a`), their framed unit/counit identities, the bicategorical adjunction
 `ofHom f ⊣ ofHomRev f` in `SpanBicat C Wₗ Wᵣ`, and the complete classification of all adjunctions
 in `SpanBicat C Wₗ Wᵣ`: every adjunction `L ⊣ R` is isomorphic to `ofHom f ⊣ ofHomRev f` for a
-unique morphism `f` (under `RespectsIso`). It also proves that the Beck–Chevalley comparison cell
+morphism `f` (under `RespectsIso`). It also proves that the Beck–Chevalley comparison cell
 for a commutative square is an isomorphism iff the square is a pullback.
 
 ## Main declarations
