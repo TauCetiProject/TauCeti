@@ -75,6 +75,5 @@ theorem HasCompactSupport.memLp_iteratedFDeriv_convolution_left {N : ℕ∞} {g 
     (hf.continuous_iteratedFDeriv (by exact_mod_cast hn)).integrable_of_hasCompactSupport
       (hfc.iteratedFDeriv n)
   -- The derivatives fall on `f`, so this is Young's inequality for the kernel `Dⁿ f`.
-  rw [← convolution_flip, hfc.iteratedFDeriv_convolution_right _ (hg.locallyIntegrable hp) hf hn,
-    ← convolution_flip]
+  rw [hfc.iteratedFDeriv_convolution_left L hf (hg.locallyIntegrable hp) hn]
   exact hint.memLp_convolution _ hg hp

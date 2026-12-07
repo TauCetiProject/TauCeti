@@ -108,7 +108,8 @@ namespace MeasureTheory.MemLp
 mollifiers `ρₖ` of shrinking support, then `A (u k) → g` in `Lᵖ` for every constant-coefficient
 operator `A` with `A f = g ∈ Lᵖ` in the sense of distributions. -/
 private theorem tendsto_eLpNorm_sum_iteratedFDeriv_sub [CompleteSpace Y] {p : ℝ≥0∞}
-    (hp1 : 1 ≤ p) (hp : p ≠ ⊤) {f : E → X} (hf : MemLp f p μ) {φ : ℕ → ContDiffBump (0 : E)}
+    (hp1 : 1 ≤ p) (hp : p ≠ ⊤) {f : E → X} (hf : LocallyIntegrable f μ)
+    {φ : ℕ → ContDiffBump (0 : E)}
     (hφ : Tendsto (fun k ↦ (φ k).rOut) atTop (𝓝 0)) {u : ℕ → E → X}
     (hu : ∀ k, ContDiff ℝ ∞ (u k))
     (herr : ∀ i, Tendsto (fun k ↦ eLpNorm (iteratedFDeriv ℝ i (u k) -
@@ -123,8 +124,7 @@ private theorem tendsto_eLpNorm_sum_iteratedFDeriv_sub [CompleteSpace Y] {p : �
   have : Fact (1 ≤ p) := ⟨hp1⟩
   set F : ℕ → E → X := fun k ↦ (φ k).normed μ ⋆[lsmul ℝ ℝ, μ] f
   have hF (k : ℕ) : ContDiff ℝ ∞ (F k) :=
-    (φ k).hasCompactSupport_normed.contDiff_convolution_left (lsmul ℝ ℝ) (φ k).contDiff_normed
-      (hf.locallyIntegrable hp1)
+    (φ k).hasCompactSupport_normed.contDiff_convolution_left (lsmul ℝ ℝ) (φ k).contDiff_normed hf
   -- `L j` evaluates a multilinear map at `v j` and then applies `c j`.
   let L : (j : Fin N) → ContinuousMultilinearMap ℝ (fun _ : Fin (n j) => E) X →L[ℝ] Y :=
     fun j ↦ (c j).comp (ContinuousMultilinearMap.apply ℝ _ X (v j))
@@ -134,7 +134,7 @@ private theorem tendsto_eLpNorm_sum_iteratedFDeriv_sub [CompleteSpace Y] {p : �
         ((φ k).normed μ ⋆[lsmul ℝ ℝ, μ] g - g) := by
     funext x
     simp only [Pi.add_apply, Pi.sub_apply, Finset.sum_apply]
-    rw [← (hf.locallyIntegrable hp1).sum_iteratedFDeriv_convolution_eq_convolution hw
+    rw [← hf.sum_iteratedFDeriv_convolution_eq_convolution hw
       (φ k).contDiff_normed (φ k).hasCompactSupport_normed x]
     simp only [L, coe_comp, Function.comp_apply, ContinuousMultilinearMap.apply_apply,
       map_sub, Finset.sum_sub_distrib]
@@ -180,17 +180,18 @@ theorem exists_seq_contDiff_hasCompactSupport_tendsto_graph [CompleteSpace X] [C
   let φ : ℕ → ContDiffBump (0 : E) := fun k ↦
     ⟨1 / ((k : ℝ) + 1) / 2, 1 / ((k : ℝ) + 1), by positivity, half_lt_self (by positivity)⟩
   have hφ : Tendsto (fun k ↦ (φ k).rOut) atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  have hfl : LocallyIntegrable f μ := hf.locallyIntegrable hp1
   obtain ⟨u, hu, herr⟩ :=
     TauCeti.exists_seq_contDiff_hasCompactSupport_tendsto_eLpNorm_iteratedFDeriv_sub hp
     (f := fun k ↦ (φ k).normed μ ⋆[lsmul ℝ ℝ, μ] f)
     (fun k ↦ (φ k).hasCompactSupport_normed.contDiff_convolution_left (lsmul ℝ ℝ)
-      (φ k).contDiff_normed (hf.locallyIntegrable hp1))
+      (φ k).contDiff_normed hfl)
     (fun k i ↦ (φ k).hasCompactSupport_normed.memLp_iteratedFDeriv_convolution_left _
       (φ k).contDiff_normed (by exact_mod_cast le_top) hp1 hf)
   refine ⟨u, hu, ?_, fun n v c g hg hw ↦
-    tendsto_eLpNorm_sum_iteratedFDeriv_sub hp1 hp hf hφ (fun k ↦ (hu k).1) herr n v c hg hw⟩
+    tendsto_eLpNorm_sum_iteratedFDeriv_sub hp1 hp hfl hφ (fun k ↦ (hu k).1) herr n v c hg hw⟩
   -- Convergence in `Lᵖ` is the case of the identity operator.
-  simpa using tendsto_eLpNorm_sum_iteratedFDeriv_sub hp1 hp hf hφ (fun k ↦ (hu k).1) herr
+  simpa using tendsto_eLpNorm_sum_iteratedFDeriv_sub hp1 hp hfl hφ (fun k ↦ (hu k).1) herr
     (N := 1) (fun _ ↦ 0) (fun _ ↦ isEmptyElim) (fun _ ↦ ContinuousLinearMap.id ℝ X) hf
     (fun ψ _ _ ↦ by simp)
 
