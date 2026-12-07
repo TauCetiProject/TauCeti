@@ -530,8 +530,7 @@ theorem _root_.LipschitzWith.eLpNorm_inv_smul_comp_add_smul_sub_le {E F : Type*}
     {t : ℝ} (ht : t ≠ 0) :
     eLpNorm (fun x => t⁻¹ • (f (x + t • v) - f x)) p mu ≤
       (2 * mu (tsupport f)) ^ p.toReal⁻¹ * ENNReal.ofReal (K * ‖v‖) := by
-  rw [show (fun x => t⁻¹ • (f (x + t • v) - f x)) = t⁻¹ • fun x => f (x + t • v) - f x from rfl,
-    eLpNorm_const_smul]
+  rw [← Pi.smul_def, eLpNorm_const_smul]
   calc ‖t⁻¹‖ₑ * eLpNorm (fun x => f (x + t • v) - f x) p mu
       ≤ ‖t⁻¹‖ₑ * ((2 * mu (tsupport f)) ^ p.toReal⁻¹ * ENNReal.ofReal (K * ‖t • v‖)) := by
         gcongr
