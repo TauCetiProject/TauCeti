@@ -32,9 +32,8 @@ from a common substructure `A` yields a witness to the same formula in every oth
 into which `A` embeds. This is the usual route to quantifier elimination for concrete theories,
 and the test by extending embeddings into `ℵ₀`-saturated models reduces to it.
 
-The names and statements follow the Mathlib quantifier elimination series
-leanprover-community/mathlib4#41112–#41116, and the proof follows the one in
-leanprover-community/mathlib4#41114 (Yagiz Kaan Aydogdu, Yusuf Demir, Salih Erdem Kocak).
+The proof follows the one in leanprover-community/mathlib4#41114 (Yagiz Kaan Aydogdu, Yusuf Demir,
+Salih Erdem Kocak).
 -/
 
 public section
@@ -47,31 +46,47 @@ open Structure
 
 variable {L : Language.{u, v}} {T : L.Theory}
 
+/-- If `φ` does not imply `ψ` over `T`, then some tuple in a model of `T` satisfies `φ` but not
+`ψ`. -/
+private theorem exists_realize_and_not_realize_of_not_imp {α : Type w} {φ ψ : L.Formula α}
+    (h : ¬φ ⟹[T] ψ) :
+    ∃ (M : ModelType.{u, v, max u v w} T) (x : α → M), φ.Realize x ∧ ¬ψ.Realize x := by
+  simpa [Theory.Imp, models_formula_iff, Formula.realize_imp] using h
+
+/-- Compactness for `insert χ Γ`: if `χ` is realized in a model of `T` together with the
+conjunction of each finite subset of `Γ`, then `χ` and all of `Γ` are realized at one tuple in one
+model of `T`. -/
+private theorem exists_modelType_forall_realize_insert {α : Type w} (χ : L.Formula α)
+    (Γ : Set (L.Formula α))
+    (h : ∀ s : Finset (L.Formula α), ↑s ⊆ Γ → ∃ (M : ModelType.{u, v, max u v w} T) (x : α → M),
+      χ.Realize x ∧ (Formula.iInf fun ψ : s => (ψ : L.Formula α)).Realize x) :
+    ∃ (M : ModelType.{u, v, max u v w} T) (x : α → M), ∀ ψ ∈ insert χ Γ, ψ.Realize x := by
+  classical
+  refine exists_modelType_forall_realize_of_finset (insert χ Γ) fun s hs => ?_
+  obtain ⟨M, x, hχ, hΓ⟩ := h (s.filter (· ∈ Γ)) fun ψ hψ => (Finset.mem_filter.1 hψ).2
+  refine ⟨M, x, fun ψ hψ => ?_⟩
+  rcases hs hψ with rfl | hψΓ
+  · exact hχ
+  · exact Formula.realize_iInf.1 hΓ ⟨ψ, Finset.mem_filter.2 ⟨hψ, hψΓ⟩⟩
+
 /-- If `φ` is not equivalent over `T` to a quantifier-free formula, then in some model of `T` there
 is a tuple at which `φ` fails although every quantifier-free consequence of `φ` holds. -/
 private theorem exists_not_realize_forall_realize_of_not_isQFEquivalent {α : Type w}
     {φ : L.Formula α} (hφ : ¬T.IsQFEquivalent φ) :
     ∃ (M : ModelType.{u, v, max u v w} T) (x : α → M), ¬φ.Realize x ∧
       ∀ ψ : L.Formula α, ψ.IsQF → (φ ⟹[T] ψ) → ψ.Realize x := by
-  classical
-  let Γ : Set (L.Formula α) := {ψ | ψ.IsQF ∧ φ ⟹[T] ψ}
-  obtain ⟨M, x, hx⟩ := exists_modelType_forall_realize_of_finset (T := T) (insert φ.not Γ)
-    fun s hs => by
-      -- The conjunction `θ` of the members of `s` from `Γ` is a quantifier-free consequence of
-      -- `φ`, so it does not imply `φ`: a model of `θ` and `¬φ` realizes `s`.
-      let θ : L.Formula α := BoundedFormula.iInf fun ψ : s.filter (· ∈ Γ) => (ψ : L.Formula α)
-      have hθ : θ.IsQF := BoundedFormula.IsQF.iInf fun ψ => (Finset.mem_filter.1 ψ.property).2.1
-      have hφθ : φ ⟹[T] θ := fun M x xs hφ =>
-        BoundedFormula.realize_iInf.2 fun ψ => (Finset.mem_filter.1 ψ.property).2.2 M x xs hφ
-      have hθφ : ¬θ ⟹[T] φ := fun hθφ => hφ (.of_isQF hθ (imp_antisymm hφθ hθφ))
-      obtain ⟨M, x, xs, hx⟩ : ∃ (M : ModelType.{u, v, max u v w} T) (x : α → M) (xs : Fin 0 → M),
-          ¬BoundedFormula.Realize (θ.imp φ) x xs := by
-        simpa only [Theory.Imp, ModelsBoundedFormula, not_forall] using hθφ
-      rw [BoundedFormula.realize_imp, not_imp, Subsingleton.elim xs default] at hx
-      refine ⟨M, x, fun ψ hψ => ?_⟩
-      rcases hs hψ with rfl | hψΓ
-      · exact Formula.realize_not.2 hx.2
-      · exact BoundedFormula.realize_iInf.1 hx.1 ⟨ψ, Finset.mem_filter.2 ⟨hψ, hψΓ⟩⟩
+  obtain ⟨M, x, hx⟩ := exists_modelType_forall_realize_insert (T := T) φ.not
+    {ψ | ψ.IsQF ∧ φ ⟹[T] ψ} fun s hs => by
+      -- The conjunction `θ` of `s` is a quantifier-free consequence of `φ`, so it does not
+      -- imply `φ`.
+      let θ : L.Formula α := Formula.iInf fun ψ : s => (ψ : L.Formula α)
+      have hθ : θ.IsQF := BoundedFormula.IsQF.iInf fun ψ => (hs ψ.property).1
+      have hφθ : φ ⟹[T] θ := models_formula_iff.2 fun M x => Formula.realize_imp.2 fun hφ =>
+        Formula.realize_iInf.2 fun ψ =>
+          Formula.realize_imp.1 (models_formula_iff.1 (hs ψ.property).2 M x) hφ
+      obtain ⟨M, x, hθx, hφx⟩ := exists_realize_and_not_realize_of_not_imp fun hθφ =>
+        hφ (.of_isQF hθ (imp_antisymm hφθ hθφ))
+      exact ⟨M, x, Formula.realize_not.2 hφx, hθx⟩
   exact ⟨M, x, Formula.realize_not.1 (hx _ (Set.mem_insert _ _)),
     fun ψ hψ hφψ => hx ψ (Set.mem_insert_of_mem _ ⟨hψ, hφψ⟩)⟩
 
@@ -83,26 +98,15 @@ private theorem exists_realize_forall_isQF_realize_iff {α : Type w} {φ : L.For
     (hx : ∀ ψ : L.Formula α, ψ.IsQF → (φ ⟹[T] ψ) → ψ.Realize x) :
     ∃ (N : ModelType.{u, v, max u v w} T) (y : α → N), φ.Realize y ∧
       ∀ ψ : L.Formula α, ψ.IsQF → (ψ.Realize x ↔ ψ.Realize y) := by
-  classical
-  let Δ : Set (L.Formula α) := {ψ | ψ.IsQF ∧ ψ.Realize x}
-  obtain ⟨N, y, hy⟩ := exists_modelType_forall_realize_of_finset (T := T) (insert φ Δ)
-    fun s hs => by
-      -- The conjunction `θ` of the members of `s` from `Δ` holds at `x`, so its negation is not a
-      -- consequence of `φ`: a model of `φ` and `θ` realizes `s`.
-      let θ : L.Formula α := BoundedFormula.iInf fun ψ : s.filter (· ∈ Δ) => (ψ : L.Formula α)
-      have hθ : θ.IsQF := BoundedFormula.IsQF.iInf fun ψ => (Finset.mem_filter.1 ψ.property).2.1
-      have hθx : θ.Realize x :=
-        BoundedFormula.realize_iInf.2 fun ψ => (Finset.mem_filter.1 ψ.property).2.2
-      have hφθ : ¬φ ⟹[T] θ.not := fun hφθ => hx _ hθ.not hφθ hθx
-      obtain ⟨N, y, ys, hy⟩ : ∃ (N : ModelType.{u, v, max u v w} T) (y : α → N) (ys : Fin 0 → N),
-          ¬BoundedFormula.Realize (φ.imp θ.not) y ys := by
-        simpa only [Theory.Imp, ModelsBoundedFormula, not_forall] using hφθ
-      rw [BoundedFormula.realize_imp, not_imp, BoundedFormula.realize_not, not_not,
-        Subsingleton.elim ys default] at hy
-      refine ⟨N, y, fun ψ hψ => ?_⟩
-      rcases hs hψ with rfl | hψΔ
-      · exact hy.1
-      · exact BoundedFormula.realize_iInf.1 hy.2 ⟨ψ, Finset.mem_filter.2 ⟨hψ, hψΔ⟩⟩
+  obtain ⟨N, y, hy⟩ := exists_modelType_forall_realize_insert (T := T) φ
+    {ψ | ψ.IsQF ∧ ψ.Realize x} fun s hs => by
+      -- The conjunction `θ` of `s` holds at `x`, so its negation is not a consequence of `φ`.
+      let θ : L.Formula α := Formula.iInf fun ψ : s => (ψ : L.Formula α)
+      have hθ : θ.IsQF := BoundedFormula.IsQF.iInf fun ψ => (hs ψ.property).1
+      have hθx : θ.Realize x := Formula.realize_iInf.2 fun ψ => (hs ψ.property).2
+      obtain ⟨N, y, hφy, hθy⟩ := exists_realize_and_not_realize_of_not_imp fun hφθ =>
+        hx _ hθ.not hφθ hθx
+      exact ⟨N, y, hφy, not_not.1 (Formula.realize_not.not.1 hθy)⟩
   refine ⟨N, y, hy _ (Set.mem_insert _ _), fun ψ hψ => ⟨fun h => ?_, fun h => ?_⟩⟩
   · exact hy ψ (Set.mem_insert_of_mem _ ⟨hψ, h⟩)
   · by_contra hψx
@@ -134,8 +138,7 @@ Introduction*, Theorem 3.1.6; Tent–Ziegler, *A Course in Model Theory*, Theore
 structure `A` and one further variable, a witness to `φ` in one model of `T` into which `A` embeds
 yields a witness in every other such model.
 
-The formula `φ` lives over `α ⊕ Fin 1`, the last variable being the one to be witnessed, as in the
-Mathlib quantifier elimination series. -/
+The formula `φ` lives over `α ⊕ Fin 1`, the last variable being the one to be witnessed. -/
 theorem hasQuantifierElimination_of_exists_realize_of_embeddings
     (h : ∀ {α : Type} [Finite α] (φ : L.Formula (α ⊕ Fin 1)), φ.IsQF →
       ∀ {M N A : Type (max u v)} [L.Structure M] [L.Structure N] [L.Structure A]
