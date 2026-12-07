@@ -30,7 +30,9 @@ induced on `End(V)`. When `P` is a field of projections, `P² = P`, it splits `V
 * on a section `σ` of the image, `P σ = σ`, it is `∇ᴾ σ = P (∇ σ)`
   (`CovariantDerivative.projected_apply_of_apply_eq_self`), and on a section of the kernel,
   `P σ = 0`, it is `∇ᴾ σ = ∇ σ - P (∇ σ)`
-  (`CovariantDerivative.projected_apply_of_apply_eq_zero`); so `∇ᴾ` preserves both summands.
+  (`CovariantDerivative.projected_apply_of_apply_eq_zero`); so `∇ᴾ` preserves both summands
+  (`CovariantDerivative.apply_projected_apply_of_apply_eq_self`,
+  `CovariantDerivative.apply_projected_apply_of_apply_eq_zero`).
   These two identities hold for every differentiable `P`. The complementary field `1 - P` has
   the same projected connection (`CovariantDerivative.projected_one_sub`), so each statement on
   the kernel of `P` is the corresponding statement on the image of `1 - P`.
@@ -69,6 +71,9 @@ Ginzburg–Landau type.
   `CovariantDerivative.projected_apply_of_apply_eq_zero`: `∇ᴾ` is `P ∇` on the image of `P` and
   `(1 - P) ∇` on its kernel.
 * `CovariantDerivative.projected_one_sub`: `P` and `1 - P` have the same projected connection.
+* `CovariantDerivative.projected_apply_add_hom_apply_of_apply_eq_self`,
+  `CovariantDerivative.projected_apply_sub_hom_apply_of_apply_eq_zero`: the second fundamental
+  forms, `∇σ = ∇ᴾσ + (∇P) σ` on the image of `P` and `∇σ = ∇ᴾσ - (∇P) σ` on its kernel.
 * `CovariantDerivative.ContMDiffCovariantDerivative.projected`,
   `CovariantDerivative.IsMetricCompatible.projected`: `∇ᴾ` is smooth for smooth `P`, and metric
   for a metric `∇` and a field of orthogonal projections `P`.
@@ -194,6 +199,49 @@ theorem projected_apply_of_apply_eq_zero {σ : Π x : M, V x} (hPσ : ∀ y, P y
   rw [← projected_one_sub, cov.projected_apply_of_apply_eq_self (P := 1 - P) (by simp [hPσ])
     (mdifferentiableAt_sub_section h1 hP) hσ]
   simp
+
+/-- For a field of projections, `∇_v P` maps the kernel of `P` into its image. -/
+theorem apply_hom_apply_eq_self_of_apply_eq_zero (hPP : ∀ y a, P y (P y a) = P y a) {x : M}
+    (hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (v : TangentSpace I x) {a : V x} (ha : P x a = 0) :
+    P x (cov.hom cov P x v a) = cov.hom cov P x v a := by
+  have h := cov.hom_apply_apply_eq_sub hPP hP v a
+  rw [ha, map_zero] at h
+  exact (sub_eq_zero.1 h.symm).symm
+
+/-- **The second fundamental form of the image of `P`.** If `P σ = σ` at `x`, then
+`∇ σ = ∇ᴾ σ + (∇P) σ` at `x`. -/
+theorem projected_apply_add_hom_apply_of_apply_eq_self {σ : Π x : M, V x} {x : M}
+    (hPσ : P x (σ x) = σ x) (v : TangentSpace I x) :
+    cov.projected P σ x v + cov.hom cov P x v (σ x) = cov σ x v := by
+  rw [projected_apply, hPσ]
+  module
+
+/-- **The second fundamental form of the kernel of `P`.** If `P σ = 0` at `x`, then
+`∇ σ = ∇ᴾ σ - (∇P) σ` at `x`. -/
+theorem projected_apply_sub_hom_apply_of_apply_eq_zero {σ : Π x : M, V x} {x : M}
+    (hPσ : P x (σ x) = 0) (v : TangentSpace I x) :
+    cov.projected P σ x v - cov.hom cov P x v (σ x) = cov σ x v := by
+  rw [projected_apply, hPσ, map_zero, smul_zero, sub_zero, add_sub_cancel_right]
+
+/-- **The projected connection preserves the image of a field of projections.** -/
+theorem apply_projected_apply_of_apply_eq_self (hPP : ∀ y a, P y (P y a) = P y a)
+    {σ : Π x : M, V x} (hPσ : ∀ y, P y (σ y) = σ y) {x : M}
+    (hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (hσ : MDiffAt (T% σ) x) (v : TangentSpace I x) :
+    P x (cov.projected P σ x v) = cov.projected P σ x v := by
+  rw [cov.projected_apply_of_apply_eq_self hPσ hP hσ, hPP]
+
+/-- **The projected connection preserves the kernel of a field of projections.** -/
+theorem apply_projected_apply_of_apply_eq_zero (hPP : ∀ y a, P y (P y a) = P y a)
+    {σ : Π x : M, V x} (hPσ : ∀ y, P y (σ y) = 0) {x : M}
+    (hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (hσ : MDiffAt (T% σ) x) (v : TangentSpace I x) :
+    P x (cov.projected P σ x v) = 0 := by
+  rw [cov.projected_apply_of_apply_eq_zero hPσ hP hσ, map_sub, hPP, sub_self]
 
 end FirstOrder
 
