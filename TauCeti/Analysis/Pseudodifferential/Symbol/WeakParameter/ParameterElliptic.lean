@@ -37,6 +37,15 @@ order.
   symbols `w(x, ξ) • id`, `TauCeti.Symbol.isParameterElliptic_of_coefficient_eq_smul`, to
   Hermitian matrices, such as the principal symbols of positive elliptic operators between
   bundles read in orthonormal frames.
+* **Symbols positive for a varying Hermitian form**
+  (`TauCeti.Symbol.isParameterElliptic_of_isSelfAdjoint_mul`). More generally it suffices that
+  the values be self-adjoint and positive for inner products `⟪G(x) v, w⟫` depending on the
+  position, with `G(x)` bounded and uniformly positive on compact sets: `G(x) p(x, ξ)` is
+  self-adjoint with `c ⟨ξ⟩ ^ d ‖v‖² ≤ re ⟪G(x) p(x, ξ) v, v⟫`. The normalized resolvent of
+  `p(x, ξ)` is then bounded for the norm of `⟪G(x) ·, ·⟫`, hence for the norm of `V` up to the
+  bounds on `G(x)` (`IsSelfAdjoint.mul_norm_inverse_one_sub_smul_le_norm`). Read in an arbitrary
+  frame of a Hermitian bundle, the principal symbol of a positive elliptic operator is of this
+  form, with `G(x)` the Gram operator of the fibre metric in that frame.
 * **Changes of frame** (`TauCeti.Symbol.IsParameterElliptic.of_coefficient_eq_conj`). If
   `p'(x, ξ) = e(x) p(x, ξ) e(x)⁻¹` for a continuous family of isomorphisms `e(x) : V ≃ W`, then
   `p'` is parameter-elliptic on the same set: `1 - r p' = e (1 - r p) e⁻¹`, and `e(x)`, `e(x)⁻¹`
@@ -88,41 +97,68 @@ section Positive
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
 
+/-- **Symbols positive for a position-dependent Hermitian form are parameter-elliptic on
+sectors.** Let `G(x)` be self-adjoint operators on a complex Hilbert space `V`, bounded and
+uniformly positive on each compact set of positions: `‖G(x)‖ ≤ B` and `γ ‖v‖² ≤ re ⟪G(x) v, v⟫`
+with `γ > 0`, so that `⟪G(x) v, w⟫` are inner products on `V` equivalent to `⟪v, w⟫`. A symbol `p`
+of order `d` whose values are self-adjoint for these inner products, that is `G(x) p(x, ξ)`
+self-adjoint, and positive of size `⟨ξ⟩ ^ d` for them,
+`c ⟨ξ⟩ ^ d ‖v‖² ≤ re ⟪G(x) p(x, ξ) v, v⟫` with `c > 0` depending on a compact set containing the
+position, is parameter-elliptic on every set of reciprocal parameters in a sector
+`Re r ≤ c' ‖r‖` with `c' < 1`. -/
+theorem isParameterElliptic_of_isSelfAdjoint_mul {p : Symbol n V V d}
+    {G : CoordinateSpace n → V →L[ℂ] V} (hG : ∀ x, IsSelfAdjoint (G x))
+    (hGK : ∀ K : Set (CoordinateSpace n), IsCompact K → ∃ γ B, 0 < γ ∧ ∀ x ∈ K, ‖G x‖ ≤ B ∧
+      ∀ v, γ * ‖v‖ ^ 2 ≤ RCLike.re ⟪G x v, v⟫_ℂ)
+    (hsa : ∀ x ξ, IsSelfAdjoint (G x * p.coefficient (x, ξ)))
+    (hpos : ∀ K : Set (CoordinateSpace n), IsCompact K → ∃ c, 0 < c ∧ ∀ x ∈ K, ∀ ξ v,
+      c * (1 + ‖ξ‖ ^ 2) ^ (d / 2) * ‖v‖ ^ 2 ≤ RCLike.re ⟪G x (p.coefficient (x, ξ) v), v⟫_ℂ)
+    {c' : ℝ} (hc' : c' < 1) (hR : ∀ r ∈ R, r.re ≤ c' * ‖r‖) :
+    p.IsParameterElliptic R := by
+  refine isParameterElliptic_iff.2 fun K hK ↦ ?_
+  obtain ⟨c, hc, hcK⟩ := hpos K hK
+  obtain ⟨γ, B, hγ, hGB⟩ := hGK K hK
+  have hκ : 0 < (1 - max c' (-1)) / 2 := by linarith [max_lt hc' (show (-1 : ℝ) < 1 by norm_num)]
+  set κ := (1 - max c' (-1)) / 2
+  have : 0 < min γ c := lt_min hγ hc
+  refine ⟨(κ * min γ c)⁻¹ * B, fun x hx ξ r hr ↦ ?_⟩
+  obtain ⟨hGxB, hGγ⟩ := hGB x hx
+  set W := (1 + ‖ξ‖ ^ 2) ^ (d / 2)
+  have hw : 0 ≤ c * W := by positivity
+  have hPw : ∀ v, c * W * ‖v‖ ^ 2 ≤ RCLike.re ⟪G x (p.coefficient (x, ξ) v), v⟫_ℂ := hcK x hx ξ
+  refine ⟨(hsa x ξ).isInvertible_one_sub_smul_of_mul (hG x) hγ hGγ hw hPw hc' (hR r hr), ?_⟩
+  have h := (hsa x ξ).mul_norm_inverse_one_sub_smul_le_norm (hG x) hγ hGγ hw hPw (hR r hr)
+  -- `min γ c * (1 + ‖r‖ W) ≤ γ + ‖r‖ (c W)`, so the bound of `h` gives the claim.
+  have hmin : min γ c * (1 + ‖r‖ * W) ≤ γ + ‖r‖ * (c * W) := by
+    have h1 := min_le_left γ c
+    have h2 := min_le_right γ c
+    have hW : 0 ≤ ‖r‖ * W := by positivity
+    nlinarith
+  calc (1 + ‖r‖ * W) * ‖(1 - r • p.coefficient (x, ξ)).inverse‖
+      = (κ * min γ c)⁻¹ *
+          (κ * (min γ c * (1 + ‖r‖ * W)) * ‖(1 - r • p.coefficient (x, ξ)).inverse‖) := by
+        field_simp
+    _ ≤ (κ * min γ c)⁻¹ *
+          (κ * (γ + ‖r‖ * (c * W)) * ‖(1 - r • p.coefficient (x, ξ)).inverse‖) := by gcongr
+    _ ≤ (κ * min γ c)⁻¹ * ‖G x‖ := by gcongr
+    _ ≤ (κ * min γ c)⁻¹ * B := by gcongr
+
 /-- **Hermitian positive symbols are parameter-elliptic on sectors.** On a complex Hilbert space,
 a symbol `p` of order `d` whose values are self-adjoint and positive of size `⟨ξ⟩ ^ d`, that is
 `c ⟨ξ⟩ ^ d ‖v‖² ≤ re ⟪p(x, ξ) v, v⟫` with `c > 0` depending on a compact set containing the
 position, is parameter-elliptic on every set of reciprocal parameters in a sector
-`Re r ≤ c' ‖r‖` with `c' < 1`. -/
+`Re r ≤ c' ‖r‖` with `c' < 1`. This is the case `G = 1` of
+`TauCeti.Symbol.isParameterElliptic_of_isSelfAdjoint_mul`. -/
 theorem isParameterElliptic_of_isSelfAdjoint {p : Symbol n V V d}
     (hsa : ∀ q, IsSelfAdjoint (p.coefficient q))
     (hpos : ∀ K : Set (CoordinateSpace n), IsCompact K → ∃ c, 0 < c ∧ ∀ x ∈ K, ∀ ξ v,
       c * (1 + ‖ξ‖ ^ 2) ^ (d / 2) * ‖v‖ ^ 2 ≤ RCLike.re ⟪p.coefficient (x, ξ) v, v⟫_ℂ)
     {c' : ℝ} (hc' : c' < 1) (hR : ∀ r ∈ R, r.re ≤ c' * ‖r‖) :
-    p.IsParameterElliptic R := by
-  refine isParameterElliptic_iff.2 fun K hK ↦ ?_
-  obtain ⟨c, hc, hcK⟩ := hpos K hK
-  have hκ : 0 < (1 - max c' (-1)) / 2 := by linarith [max_lt hc' (show (-1 : ℝ) < 1 by norm_num)]
-  set κ := (1 - max c' (-1)) / 2
-  refine ⟨(κ * min c 1)⁻¹, fun x hx ξ r hr ↦ ?_⟩
-  set W := (1 + ‖ξ‖ ^ 2) ^ (d / 2)
-  have hw : 0 ≤ c * W := by positivity
-  have hPw : ∀ v, c * W * ‖v‖ ^ 2 ≤ RCLike.re ⟪p.coefficient (x, ξ) v, v⟫_ℂ := hcK x hx ξ
-  refine ⟨(hsa (x, ξ)).isInvertible_one_sub_smul hw hPw hc' (hR r hr), ?_⟩
-  have h := (hsa (x, ξ)).mul_norm_inverse_one_sub_smul_le hw hPw (hR r hr)
-  -- `min c 1 * (1 + ‖r‖ W) ≤ 1 + ‖r‖ (c W)`, so the bound of `h` gives the claim.
-  have hmin : min c 1 * (1 + ‖r‖ * W) ≤ 1 + ‖r‖ * (c * W) := by
-    have h1 := min_le_left c 1
-    have h2 := min_le_right c 1
-    have hW : 0 ≤ ‖r‖ * W := by positivity
-    nlinarith
-  calc (1 + ‖r‖ * W) * ‖(1 - r • p.coefficient (x, ξ)).inverse‖
-      = (κ * min c 1)⁻¹ *
-          (κ * (min c 1 * (1 + ‖r‖ * W)) * ‖(1 - r • p.coefficient (x, ξ)).inverse‖) := by
-        field_simp
-    _ ≤ (κ * min c 1)⁻¹ *
-          (κ * (1 + ‖r‖ * (c * W)) * ‖(1 - r • p.coefficient (x, ξ)).inverse‖) := by gcongr
-    _ ≤ (κ * min c 1)⁻¹ * 1 := by gcongr
-    _ = (κ * min c 1)⁻¹ := mul_one _
+    p.IsParameterElliptic R :=
+  isParameterElliptic_of_isSelfAdjoint_mul (G := fun _ ↦ 1) (fun _ ↦ .one _)
+    (fun _ _ ↦ ⟨1, 1, one_pos, fun _ _ ↦ ⟨ContinuousLinearMap.norm_id_le,
+      fun v ↦ by simp [← inner_self_eq_norm_sq (𝕜 := ℂ)]⟩⟩)
+    (fun x ξ ↦ by simpa using hsa (x, ξ)) (by simpa using hpos) hc' hR
 
 end Positive
 
