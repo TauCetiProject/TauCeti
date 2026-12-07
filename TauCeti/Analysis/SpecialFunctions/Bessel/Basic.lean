@@ -301,6 +301,7 @@ theorem hasDerivAt_deriv_besselJ_left (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane
 /-- At `z = 0` the derivative in the order of `J_ν(0)` vanishes, for every `ν`: `J_ν(0)` is `1`
 at `ν = 0` and `0` at every other order, so it is locally constant away from `0` and not
 differentiable at `0`. -/
+@[simp]
 theorem deriv_besselJ_left_zero (ν : ℂ) : deriv (fun μ => besselJ μ 0) ν = 0 := by
   rcases eq_or_ne ν 0 with rfl | hν
   · refine deriv_zero_of_not_differentiableAt fun hd => one_ne_zero (tendsto_nhds_unique

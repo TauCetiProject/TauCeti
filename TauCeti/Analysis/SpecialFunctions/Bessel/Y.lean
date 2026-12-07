@@ -120,7 +120,7 @@ theorem besselY_zero_left (z : ℂ) :
 theorem besselY_zero_right (ν : ℂ) : besselY ν 0 = 0 := by
   by_cases h : ∃ n : ℤ, (n : ℂ) = ν
   · obtain ⟨n, rfl⟩ := h
-    simp [besselY_intCast, deriv_besselJ_left_zero]
+    simp [besselY_intCast]
   · have hν : ν ≠ 0 := fun h0 => h ⟨0, by rw [h0, Int.cast_zero]⟩
     simp [besselY, h, besselJ_zero, hν]
 
