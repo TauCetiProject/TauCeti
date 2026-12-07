@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.Single
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import Mathlib.RingTheory.Finiteness.Finsupp
 public import TauCeti.Algebra.BigOperators.AlternatingSum
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Cell
 
@@ -31,6 +33,10 @@ coefficients in these ordered coordinates.  The support of each simplicial cell 
 identified explicitly with its codimension-one faces; in particular the boundary of a multiple of
 a positive-dimensional cell vanishes only when the coefficient does
 (`TauCeti.OrderedSimplicialChain.boundary_single_eq_zero_iff`).
+
+On a finite vertex type the chain modules are finitely generated. Over a ring with the strong
+rank condition, the rank of the `n`-chains is the number of faces with `n + 1` vertices
+(`TauCeti.finrank_orderedSimplicialChainComplex_X`).
 
 ## Main definitions
 
@@ -261,6 +267,20 @@ theorem isZero_orderedSimplicialChainComplex_X {n : ℕ} (h : ∀ σ ∈ K, σ.c
     ⟨fun c ↦ by have := h _ c.val.property; have := c.property; omega⟩
   rw [orderedSimplicialChainComplex_X, ModuleCat.isZero_iff_subsingleton]
   infer_instance
+
+/-- The ordered `n`-chains of a complex on a finite vertex type form a finitely generated
+module. -/
+instance [Finite ι] (n : ℕ) : Module.Finite R ((orderedSimplicialChainComplex K R).X n) := by
+  rw [orderedSimplicialChainComplex_X]
+  exact inferInstanceAs (Module.Finite R (OrderedSimplicialChain K R n))
+
+/-- The ordered `n`-chains of a complex are a free module whose rank is the number of faces with
+`n + 1` vertices. When there are infinitely many such faces, both sides are the junk value `0`. -/
+theorem finrank_orderedSimplicialChainComplex_X [StrongRankCondition R] (n : ℕ) :
+    Module.finrank R ((orderedSimplicialChainComplex K R).X n) =
+      {σ | σ ∈ K ∧ σ.card = n + 1}.ncard := by
+  rw [orderedSimplicialChainComplex_X, ← _root_.AbstractSimplicialComplex.card_realizationCell]
+  exact Module.finrank_eq_nat_card_basis Finsupp.basisSingleOne
 
 /-- A short complex of modules whose first map is the differential `X (n + 1) ⟶ X n` of the
 ordered chain complex is exact exactly when every `n`-chain killed by its second map is a
