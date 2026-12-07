@@ -14,6 +14,7 @@ import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.Cylinder
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ModelData
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Instances.AddCircle.Coe
 
@@ -189,10 +190,8 @@ private theorem index_continuationHomotopy_eq_familyDomainTrajectoryOperator
     rw [floerJetCoeff_const_eq, firstOrderJetCoeff_apply, hS₀ z]
     simp [AlmostComplexStructure.ofComplexModule_apply, sub_eq_add_neg, add_assoc]
   have hMb := memLp_of_ae_apply_eq hS₀c ⟨B, fun s t ↦ ((S₀ s).norm_coe_le_norm t).trans (hB s)⟩ hM
-  have hA₀c := Floer.continuous_I_smul_loopOperator hS₀c
-  obtain ⟨B₀, hB₀⟩ := exists_forall_norm_le_of_tendsto hA₀c
-    (Floer.tendsto_I_smul_loopOperator hbot₀) (Floer.tendsto_I_smul_loopOperator htop₀)
-  have hm₀ := memLp_top_of_bound (μ := μ₀) hA₀c.aestronglyMeasurable B₀ (ae_of_all _ hB₀)
+  have hm₀ := (Floer.continuous_I_smul_loopOperator hS₀c).memLp_top_of_tendsto
+    (Floer.tendsto_I_smul_loopOperator hbot₀) (Floer.tendsto_I_smul_loopOperator htop₀) μ₀
   rw [floerSobolevOperator_def,
     index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator hMb hM hm₀.coeFn_toLp]
   -- The index of the trajectory operator depends only on the limits `i (d/dt - S±)`.
@@ -334,15 +333,11 @@ theorem index_floerSobolevOperator_eq_conleyZehnderIndex_sub (ω : SymplecticFor
   -- Read the index along the path of loops `S(s) = S₋ + ψ(s) (S₊ - S₋)`, with `ψ` the smooth
   -- transition, which runs from `S₋` to `S₊`.
   set S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F) := smoothSegmentPath Sm Sp
-  have hSc : Continuous S := (contDiff_smoothSegmentPath (n := 0) Sm Sp).continuous
-  have hbot : Tendsto S atBot (𝓝 Sm) :=
-    tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atBot Sm Sp).symm
-  have htop : Tendsto S atTop (𝓝 Sp) :=
-    tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atTop Sm Sp).symm
-  have hAc := Floer.continuous_I_smul_loopOperator hSc
-  obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto hAc (Floer.tendsto_I_smul_loopOperator hbot)
-    (Floer.tendsto_I_smul_loopOperator htop)
-  have hm := memLp_top_of_bound (μ := μ₀) hAc.aestronglyMeasurable M (ae_of_all _ hM)
+  have hSc : Continuous S := continuous_smoothSegmentPath Sm Sp
+  have hbot : Tendsto S atBot (𝓝 Sm) := tendsto_smoothSegmentPath_atBot Sm Sp
+  have htop : Tendsto S atTop (𝓝 Sp) := tendsto_smoothSegmentPath_atTop Sm Sp
+  have hm := (Floer.continuous_I_smul_loopOperator hSc).memLp_top_of_tendsto
+    (Floer.tendsto_I_smul_loopOperator hbot) (Floer.tendsto_I_smul_loopOperator htop) μ₀
   rw [index_floerSobolevOperator_eq_familyDomainTrajectoryOperator ω hω hcyl hJ hKs hKt hJc hu hXm
     hHm hHmper hxm hxmper hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hSc hSm hSp hbot
     htop hm.coeFn_toLp]

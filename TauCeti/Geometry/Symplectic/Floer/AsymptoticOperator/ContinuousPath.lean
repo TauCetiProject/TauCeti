@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.IndexLocalization
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.SelfAdjoint
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -410,9 +411,8 @@ private def segmentFamily (S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)) (�
 
 private theorem continuous_segmentFamily (hSc : Continuous S) (μ₁ c₁ μ₂ c₂ : ℝ) :
     Continuous (segmentFamily S μ₁ c₁ μ₂ c₂) :=
-  (continuous_I_smul_loopOperator
-    (hSc.comp (contDiff_smoothSegmentPath (n := 0) μ₁ μ₂).continuous)).sub
-    ((contDiff_smoothSegmentPath (n := 0) c₁ c₂).continuous.smul continuous_const)
+  (continuous_I_smul_loopOperator (hSc.comp (continuous_smoothSegmentPath μ₁ μ₂))).sub
+    ((continuous_smoothSegmentPath c₁ c₂).smul continuous_const)
 
 private theorem tendsto_segmentFamily_atBot (μ₁ c₁ μ₂ c₂ : ℝ) :
     Tendsto (segmentFamily S μ₁ c₁ μ₂ c₂) atBot
@@ -429,11 +429,9 @@ private theorem tendsto_segmentFamily_atTop (μ₁ c₁ μ₂ c₂ : ℝ) :
       rw [segmentFamily, hs.1, hs.2]
 
 private theorem memLp_segmentFamily (hSc : Continuous S) (μ₁ c₁ μ₂ c₂ : ℝ) :
-    MemLp (segmentFamily S μ₁ c₁ μ₂ c₂) ∞ μ₀ := by
-  obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto (continuous_segmentFamily hSc μ₁ c₁ μ₂ c₂)
-    (tendsto_segmentFamily_atBot μ₁ c₁ μ₂ c₂) (tendsto_segmentFamily_atTop μ₁ c₁ μ₂ c₂)
-  exact memLp_top_of_bound (continuous_segmentFamily hSc μ₁ c₁ μ₂ c₂).aestronglyMeasurable M
-    (ae_of_all _ hM)
+    MemLp (segmentFamily S μ₁ c₁ μ₂ c₂) ∞ μ₀ :=
+  (continuous_segmentFamily hSc μ₁ c₁ μ₂ c₂).memLp_top_of_tendsto
+    (tendsto_segmentFamily_atBot μ₁ c₁ μ₂ c₂) (tendsto_segmentFamily_atTop μ₁ c₁ μ₂ c₂) μ₀
 
 /-- Along the segment family, the difference from its limit at `∞` is bounded through `ι`,
 uniformly in `s`. -/
@@ -443,9 +441,9 @@ private theorem exists_forall_norm_segmentFamily_sub_apply_le (hSc : Continuous 
         C * ‖ι x‖ := by
   obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto (F := C(AddCircle (1 : ℝ), F →L[ℝ] F))
     (Aminus := S μ₁) (Aplus := S μ₂)
-    (hSc.comp (contDiff_smoothSegmentPath (n := 0) μ₁ μ₂).continuous)
-    (tendsto_const_nhds.congr' ((eventuallyEq_smoothSegmentPath_atBot μ₁ μ₂).fun_comp S).symm)
-    (tendsto_const_nhds.congr' ((eventuallyEq_smoothSegmentPath_atTop μ₁ μ₂).fun_comp S).symm)
+    (hSc.comp (continuous_smoothSegmentPath μ₁ μ₂))
+    ((hSc.tendsto μ₁).comp (tendsto_smoothSegmentPath_atBot μ₁ μ₂))
+    ((hSc.tendsto μ₂).comp (tendsto_smoothSegmentPath_atTop μ₁ μ₂))
   refine ⟨M + ‖S μ₂‖ + |c₁ - c₂|, fun s x ↦ (norm_sub_apply_le _ _ _ _ x).trans ?_⟩
   have hβ₀ := Real.smoothTransition.nonneg s
   have hβ₁ := Real.smoothTransition.le_one s
@@ -518,9 +516,8 @@ private theorem segmentIndex_eq_shiftConleyZehnderIndex_sub (hSc : Continuous S)
       shiftConleyZehnderIndex (S μ) (hS μ) c₂ - shiftConleyZehnderIndex (S μ) (hS μ) c₁ := by
   unfold segmentIndex shiftConleyZehnderIndex
   exact index_familyDomainTrajectoryOperator_sub_smul_eq_conleyZehnderIndex_sub (hS μ)
-    (contDiff_smoothSegmentPath (n := 0) c₁ c₂).continuous
-    (tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atBot c₁ c₂).symm)
-    (tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atTop c₁ c₂).symm) h₁ h₂ _
+    (continuous_smoothSegmentPath c₁ c₂) (tendsto_smoothSegmentPath_atBot c₁ c₂)
+    (tendsto_smoothSegmentPath_atTop c₁ c₂) h₁ h₂ _
     ((memLp_segmentFamily hSc μ c₁ μ c₂).coeFn_toLp.mono fun s hs ↦ by
       rw [hs, segmentFamily, smoothSegmentPath_self])
     (shiftPropagator (S μ) c₁) (shiftPropagator (S μ) c₂) (shiftPropagator_apply_apply (hS μ) c₁)

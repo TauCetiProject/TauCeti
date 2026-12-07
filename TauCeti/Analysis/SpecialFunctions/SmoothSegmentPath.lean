@@ -21,13 +21,16 @@ with prescribed limits at `±∞`.
 ## Main declarations
 
 * `TauCeti.smoothSegmentPath`: the path `s ↦ x + ψ(s) (y - x)`.
-* `TauCeti.contDiff_smoothSegmentPath`: it is smooth.
+* `TauCeti.contDiff_smoothSegmentPath` and `TauCeti.continuous_smoothSegmentPath`: it is smooth,
+  hence continuous.
 * `TauCeti.smoothSegmentPath_mem_segment`: it stays on the segment from `x` to `y`.
 * `TauCeti.smoothSegmentPath_of_nonpos` and `TauCeti.smoothSegmentPath_of_one_le`: it equals `x`
   for `s ≤ 0` and `y` for `s ≥ 1`.
 * `TauCeti.smoothSegmentPath_self`: it is constant when `x = y`.
 * `TauCeti.eventuallyEq_smoothSegmentPath_atBot` and
-  `TauCeti.eventuallyEq_smoothSegmentPath_atTop`: it is eventually constant at `±∞`.
+  `TauCeti.eventuallyEq_smoothSegmentPath_atTop`: it is eventually constant at `±∞`, so it tends
+  to `x` at `-∞` and to `y` at `+∞` (`TauCeti.tendsto_smoothSegmentPath_atBot` and
+  `TauCeti.tendsto_smoothSegmentPath_atTop`).
 * `TauCeti.loopInterpolation x x'`: the cylinder `x(t) + ψ(s) (x'(t) - x(t))` from the loop `x` to
   the loop `x'`, which is `Cⁿ` when the loops are (`TauCeti.contDiff_loopInterpolation`), of the
   same period as the loops (`TauCeti.periodic_loopInterpolation`), equal to `x` for `s ≤ 0` and to
@@ -84,6 +87,18 @@ theorem eventuallyEq_smoothSegmentPath_atBot : smoothSegmentPath x y =ᶠ[atBot]
 /-- The smooth path along a segment is eventually its end point at `+∞`. -/
 theorem eventuallyEq_smoothSegmentPath_atTop : smoothSegmentPath x y =ᶠ[atTop] fun _ ↦ y :=
   eventually_ge_atTop 1 |>.mono fun _ hs ↦ smoothSegmentPath_of_one_le x y hs
+
+/-- The smooth path along a segment is continuous. -/
+theorem continuous_smoothSegmentPath : Continuous (smoothSegmentPath x y) :=
+  (contDiff_smoothSegmentPath (n := 0) x y).continuous
+
+/-- The smooth path along a segment tends to its starting point at `-∞`. -/
+theorem tendsto_smoothSegmentPath_atBot : Tendsto (smoothSegmentPath x y) atBot (𝓝 x) :=
+  tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atBot x y).symm
+
+/-- The smooth path along a segment tends to its end point at `+∞`. -/
+theorem tendsto_smoothSegmentPath_atTop : Tendsto (smoothSegmentPath x y) atTop (𝓝 y) :=
+  tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atTop x y).symm
 
 /-- The cylinder `x(t) + ψ(s) (x'(t) - x(t))` from the loop `x` to the loop `x'`, the smooth path
 `TauCeti.smoothSegmentPath` from `x(t)` to `x'(t)` in each loop. -/
