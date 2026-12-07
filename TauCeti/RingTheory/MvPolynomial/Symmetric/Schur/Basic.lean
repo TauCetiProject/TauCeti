@@ -430,6 +430,16 @@ theorem partWeight_apply (ν : n.Partition) (x : σ) :
   conv_lhs => rw [partWeight, ← (Fintype.equivFin σ).symm_apply_apply x]
   rw [Finsupp.mapDomain_apply_of_injective (Fintype.equivFin σ).symm.injective, rowLenWeight_apply]
 
+/-- **The letters naming no part of `ν` have weight `0` in `TauCeti.partWeight σ ν`**: when `ν` has
+at most as many parts as `σ` has letters, the parts of `ν` are recorded on the first letters of `σ`
+in the ordering `Fintype.equivFin σ`, and each later letter lies beyond the last row of `ν`. -/
+theorem partWeight_eq_zero_of_notMem_range {ν : n.Partition}
+    (hν : ν.parts.card ≤ Fintype.card σ) {x : σ}
+    (hx : x ∉ Set.range ((Fintype.equivFin σ).symm ∘ Fin.castLE hν)) : partWeight σ ν x = 0 := by
+  rw [partWeight_apply, YoungDiagram.rowLen_eq_zero_iff, YoungDiagram.colLen_zero_ofPartition]
+  by_contra h
+  exact hx ⟨⟨Fintype.equivFin σ x, not_le.mp h⟩, by simp⟩
+
 variable (μ ν : n.Partition)
 
 /-- **The coefficients of a Schur polynomial in a finite alphabet are the Kostka numbers**: at the

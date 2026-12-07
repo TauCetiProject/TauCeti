@@ -110,8 +110,6 @@ theorem hsymmPart_eq_sum_natMatrixCount_smul_msymm (μ : n.Partition) :
 `x^e` of degree `n` is `N_{μν}` for the partition `ν` of the exponents of `e`. -/
 theorem coeff_hsymmPart_eq_natMatrixCount (μ : n.Partition) {e : σ →₀ ℕ} (he : e.degree = n) :
     (hsymmPart σ R μ).coeff e = μ.natMatrixCount (weightPartition e he) := by
-  simp_rw [hsymmPart_eq_sum_natMatrixCount_smul_msymm σ R μ, coeff_sum,
-    AddMonoidAlgebra.coeff_smul_apply, coeff_msymm R _ he, smul_eq_mul, mul_ite, mul_one,
-    mul_zero, sum_ite_eq, mem_univ, ite_true]
+  rw [hsymmPart_eq_sum_natMatrixCount_smul_msymm σ R μ, coeff_sum_smul_msymm R _ he]
 
 end TauCeti
