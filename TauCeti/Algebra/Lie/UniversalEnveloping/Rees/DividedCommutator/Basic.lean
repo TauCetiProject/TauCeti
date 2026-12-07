@@ -248,7 +248,7 @@ theorem reesDividedCommutator_mul_left (a b c : reesAlgebra R L) :
 theorem reesDividedCommutator_reesParameter_mul_left (a b : reesAlgebra R L) :
     reesDividedCommutator R L (reesParameter R L * a) b =
       reesParameter R L * reesDividedCommutator R L a b :=
-  TauCeti.Algebra.dividedCommutator_mul_left_of_commute R[X] (reesAlgebra R L) (reesParameter R L)
+  TauCeti.Algebra.dividedCommutator_param_mul_left R[X] (reesAlgebra R L) (reesParameter R L)
     (reesParameter_mul_injective R L) (exists_reesParameter_mul_eq_commutator R L)
     a b (commute_reesParameter R L b)
 
@@ -256,7 +256,7 @@ theorem reesDividedCommutator_reesParameter_mul_left (a b : reesAlgebra R L) :
 theorem reesDividedCommutator_reesParameter_mul_right (a b : reesAlgebra R L) :
     reesDividedCommutator R L a (reesParameter R L * b) =
       reesParameter R L * reesDividedCommutator R L a b :=
-  TauCeti.Algebra.dividedCommutator_mul_right_of_commute R[X] (reesAlgebra R L) (reesParameter R L)
+  TauCeti.Algebra.dividedCommutator_param_mul_right R[X] (reesAlgebra R L) (reesParameter R L)
     (reesParameter_mul_injective R L) (exists_reesParameter_mul_eq_commutator R L)
     a b (commute_reesParameter R L a)
 

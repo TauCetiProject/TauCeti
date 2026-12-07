@@ -164,14 +164,14 @@ theorem dividedCommutator_mul_left (x y z : A) (hx : Commute h x) :
   noncomm_ring
 
 /-- A parameter factor in the left argument pulls out when it commutes with the right one. -/
-theorem dividedCommutator_mul_left_of_commute (x y : A) (hy : Commute h y) :
+theorem dividedCommutator_param_mul_left (x y : A) (hy : Commute h y) :
     dividedCommutator R A h hregular hdiv (h * x) y =
       h * dividedCommutator R A h hregular hdiv x y := by
   rw [dividedCommutator_mul_left R A h hregular hdiv h x y (Commute.refl h),
     dividedCommutator_eq_zero_of_commute R A h hregular hdiv hy, zero_mul, add_zero]
 
 /-- A parameter factor in the right argument pulls out when it commutes with the left one. -/
-theorem dividedCommutator_mul_right_of_commute (x y : A) (hx : Commute h x) :
+theorem dividedCommutator_param_mul_right (x y : A) (hx : Commute h x) :
     dividedCommutator R A h hregular hdiv x (h * y) =
       h * dividedCommutator R A h hregular hdiv x y := by
   rw [dividedCommutator_mul_right R A h hregular hdiv x h y (Commute.refl h),
