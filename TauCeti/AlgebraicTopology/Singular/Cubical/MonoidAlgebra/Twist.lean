@@ -56,17 +56,6 @@ namespace TauCeti
 
 variable {G : Type*} [TopologicalSpace G] {R : Type*} [CommRing R]
 
-namespace SingularCube
-
-omit [CommRing R] in
-/-- A function constant along paths takes the same value at every point of a singular cube. -/
-theorem apply_eq_apply_zero_of_joined {Y : Type*} (w : G → Y)
-    (hw : ∀ ⦃x y : G⦄, Joined x y → w x = w y) {n : ℕ} (c : SingularCube G n)
-    (x : Fin n → I) : w (c x) = w (c 0) :=
-  hw (Joined.map (⟨Path.pi fun j ↦ pathTowardZero (x j)⟩ : Joined x 0) c.continuous)
-
-end SingularCube
-
 namespace CubicalChain
 
 variable (w : G → R)

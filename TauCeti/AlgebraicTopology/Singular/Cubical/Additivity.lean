@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import TauCeti.AlgebraicTopology.Singular.Cubical.ChainComplex
 public import TauCeti.Topology.ContinuousMap.CodRestrict
-public import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Additivity of normalized cubical chains along path components
@@ -51,12 +50,6 @@ namespace TauCeti
 
 variable {X : Type u} [TopologicalSpace X] {ι : Type*} {κ : X → ι}
 
-/-- A function constant along paths is constant on a singular cube: every value of the cube is
-joined to its value at the corner `0`. -/
-theorem SingularCube.apply_eq_apply_zero_of_joined (hκ : ∀ ⦃x y : X⦄, Joined x y → κ x = κ y)
-    {n : ℕ} (c : SingularCube X n) (t : Fin n → unitInterval) : κ (c t) = κ (c 0) :=
-  hκ ((PathConnectedSpace.joined t 0).map c.continuous)
-
 namespace NormalizedCubicalChain
 
 variable (R : Type u) [Ring R]
@@ -79,11 +72,11 @@ private def piecesDesc {n : ℕ}
     (s : Cofan fun i ↦ ModuleCat.of R (NormalizedCubicalChain (κ ⁻¹' {i} : Set X) R n)) :
     NormalizedCubicalChain X R n →ₗ[R] s.pt :=
   desc (fun c ↦ s.inj (κ (c 0)) (ofCube _ R (c.codRestrict _
-      fun t ↦ Set.mem_singleton_iff.2 (SingularCube.apply_eq_apply_zero_of_joined hκ c t))))
+      fun t ↦ Set.mem_singleton_iff.2 (SingularCube.apply_eq_apply_zero_of_joined κ hκ c t))))
     fun c hc ↦ by
       have hc' := (SingularCube.isDegenerate_comp_iff_of_injective (ContinuousMap.subtypeVal _)
         Subtype.val_injective (c.codRestrict (κ ⁻¹' {κ (c 0)})
-          fun t ↦ Set.mem_singleton_iff.2 (SingularCube.apply_eq_apply_zero_of_joined hκ c t))).1
+          fun t ↦ Set.mem_singleton_iff.2 (SingularCube.apply_eq_apply_zero_of_joined κ hκ c t))).1
       rw [ofCube_eq_zero R (hc' (by rwa [ContinuousMap.subtypeVal_comp_codRestrict])), map_zero]
 
 /-- `piecesDesc` sends a cube with values in `κ ⁻¹' {i}` along the leg of `i`. -/
@@ -113,7 +106,7 @@ def isColimitCofanNormalizedCubicalChain (R : Type u) [Ring R]
       exact ContinuousMap.ext fun t ↦ Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ t)))
     fun s m hm ↦ ModuleCat.hom_ext (linearMap_ext fun c ↦ by
       have hc (t : Fin n → unitInterval) : c t ∈ κ ⁻¹' {κ (c 0)} :=
-        Set.mem_singleton_iff.2 (SingularCube.apply_eq_apply_zero_of_joined hκ c t)
+        Set.mem_singleton_iff.2 (SingularCube.apply_eq_apply_zero_of_joined κ hκ c t)
       rw [ModuleCat.hom_ofHom, piecesDesc_ofCube R hκ s c hc, ← hm]
       simp)
 
