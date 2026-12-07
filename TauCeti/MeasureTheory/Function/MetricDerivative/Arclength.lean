@@ -109,24 +109,19 @@ theorem ae_deriv_eq_norm_smul_deriv_naturalParameterization
           deriv (naturalParameterization γ (Icc a b) a) (variationOnFromTo γ (Icc a b) a t) := by
   rcases lt_or_ge b a with hba | hab
   · exact Eventually.of_forall fun t ht ↦ absurd (ht.1.trans ht.2) (not_le.2 hba)
+  obtain ⟨hs0, hsL, hs, hmono, hfac⟩ := hγ.arclength_factorization hab
   set s := variationOnFromTo γ (Icc a b) a
   set c := naturalParameterization γ (Icc a b) a
   set L := (eVariationOn γ (Icc a b)).toReal
   have hBV := hγ.boundedVariationOn
   have hcont := hγ.continuousOn
-  rw [uIcc_of_le hab] at hBV hcont
-  have hs : AbsolutelyContinuousOnInterval s a b :=
-    hγ.absolutelyContinuousOnInterval_variationOnFromTo_Icc
+  rw [uIcc_of_le hab] at hBV hcont hmono hfac
   have hc : AbsolutelyContinuousOnInterval c 0 L :=
     hBV.absolutelyContinuousOnInterval_naturalParameterization hcont hab
-  have hmono : MonotoneOn s (Icc a b) :=
-    variationOnFromTo.monotoneOn hBV.locallyBoundedVariationOn (left_mem_Icc.2 hab)
   have himage : s '' Icc a b = Icc 0 L := hBV.image_variationOnFromTo_Icc hcont hab
   have hmap : MapsTo s (Icc a b) (uIcc 0 L) := by
     rw [uIcc_of_le ENNReal.toReal_nonneg, ← himage]
     exact mapsTo_image _ _
-  have hfac (t : ℝ) (ht : t ∈ Icc a b) : c (s t) = γ t :=
-    hBV.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo (left_mem_Icc.2 hab) ht
   -- The bad set of `c`: points where `c` is not differentiable with a unit derivative.
   set N := {u | ¬(DifferentiableAt ℝ c u ∧ ‖deriv c u‖ = 1)}
   have hN : volume.restrict (Icc (s a) (s b)) N = 0 := by
@@ -134,8 +129,7 @@ theorem ae_deriv_eq_norm_smul_deriv_naturalParameterization
     rw [← uIcc_of_le ENNReal.toReal_nonneg] at hu0
     have hu := HasConstantSpeedOnWith.ae_norm_deriv_eq hu0
     rw [uIcc_of_le ENNReal.toReal_nonneg] at hu
-    rw [show s a = 0 from variationOnFromTo.self _ _ _,
-      show s b = L from variationOnFromTo.eq_toReal_eVariationOn_Icc _ _ _]
+    rw [hs0, hsL]
     refine measure_eq_zero_iff_ae_notMem.2 (hu.mono fun u hu hN ↦ hN ?_)
     exact ⟨hu.1, by exact_mod_cast hu.2⟩
   have hchain := hc.ae_hasDerivAt_comp_of_monotoneOn hs hab hmono hmap
@@ -147,7 +141,7 @@ theorem ae_deriv_eq_norm_smul_deriv_naturalParameterization
   have hderiv : deriv γ t = deriv s t • deriv c (s t) := by
     refine ((hct (by rwa [uIcc_of_le hab])).congr_of_eventuallyEq ?_).deriv
     filter_upwards [Icc_mem_nhds hIoo.1 hIoo.2] with u hu
-    exact (hfac u hu).symm
+    exact hfac hu
   have hgood : s t ∉ N := hgt hmem (by rw [hst hmem]; exact norm_ne_zero_iff.2 hγt)
   simp only [N, mem_ofPred_eq, not_not] at hgood
   exact ⟨hgood.1, hgood.2, hderiv.trans (by rw [hst hmem])⟩
