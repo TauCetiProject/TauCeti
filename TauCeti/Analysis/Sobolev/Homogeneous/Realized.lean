@@ -38,9 +38,9 @@ have the same blocks, and only the first vanishes at low frequencies.
 So `u ↦ |D|^s u` is an injective linear map into `Lᵖ`, the space is a complex normed space for the
 induced norm, and `TauCeti.HomogeneousSobolevSpace.rieszDerivₗᵢ` is a linear isometry into `Lᵖ`.
 At order `0` the Riesz derivative is the distribution itself
-(`TauCeti.HomogeneousSobolevSpace.toTemperedDistribution_rieszDeriv_zero`), and for `p < ∞` on a
-nontrivial space, where every `Lᵖ` function vanishes at low frequencies, `\dot W^{0,p}` is `Lᵖ`
-(`TauCeti.HomogeneousSobolevSpace.orderZeroEquivLp`).
+(`TauCeti.HomogeneousSobolevSpace.toTemperedDistribution_rieszDeriv_eq_toDistr_of_orderZero`),
+and for `p < ∞` on a nontrivial space, where every `Lᵖ` function vanishes at low frequencies,
+`\dot W^{0,p}` is `Lᵖ` (`TauCeti.HomogeneousSobolevSpace.orderZeroEquivLp`).
 
 On a single dyadic block the norm is explicit up to constants. Since `|D|^s Pⱼ` is bounded on
 `Lᵖ` with norm `O(2^{js})` (`TemperedDistribution.exists_rieszDerivBlock_eq_and_norm_le`), an
@@ -358,8 +358,8 @@ theorem exists_toTemperedDistribution_eq_toDistr_and_norm_le (s : ℝ) :
 
 /-- At order `0` the Riesz derivative of `u` is `u` itself: `\dot W^{0,p}` consists of the `Lᵖ`
 functions vanishing at low frequencies. -/
-theorem toTemperedDistribution_rieszDeriv_zero (u : HomogeneousSobolevSpace F φ 0 p) :
-    (u.rieszDeriv : 𝓢'(E, F)) = u.toDistr :=
+theorem toTemperedDistribution_rieszDeriv_eq_toDistr_of_orderZero
+    (u : HomogeneousSobolevSpace F φ 0 p) : (u.rieszDeriv : 𝓢'(E, F)) = u.toDistr :=
   eq_of_forall_homogeneousLittlewoodPaleyBlock_eq φ u.mem_vanishingAtLowFrequencies_rieszDeriv
     u.mem_vanishingAtLowFrequencies_toDistr fun j ↦ by
       rw [u.homogeneousLittlewoodPaleyBlock_rieszDeriv, rieszDerivBlock_zero_left]
@@ -400,7 +400,7 @@ theorem orderZeroEquivLp_apply [Nontrivial E] (hp : p ≠ ∞)
 theorem toDistr_orderZeroEquivLp_symm [Nontrivial E] (hp : p ≠ ∞)
     (g : Lp F p (volume : Measure E)) :
     ((orderZeroEquivLp F φ p hp).symm g).toDistr = g := by
-  rw [← toTemperedDistribution_rieszDeriv_zero, ← orderZeroEquivLp_apply hp,
+  rw [← toTemperedDistribution_rieszDeriv_eq_toDistr_of_orderZero, ← orderZeroEquivLp_apply hp,
     LinearIsometryEquiv.apply_symm_apply]
 
 end HomogeneousSobolevSpace

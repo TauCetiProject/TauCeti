@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.ContDiff.Homogeneous
 public import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowFrequencies
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
@@ -67,22 +68,6 @@ public section
 
 open FourierTransform Distribution
 open scoped SchwartzMap ENNReal
-
-namespace TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The **Riesz symbol** `ξ ↦ (2π‖ξ‖)^s` of order `s ∈ ℝ`, as a complex-valued function, is smooth
-away from the origin. -/
-theorem contDiffOn_ofReal_two_pi_mul_norm_rpow {n : WithTop ℕ∞} (s : ℝ) :
-    ContDiffOn ℝ n (fun ξ : E ↦ (((2 * Real.pi * ‖ξ‖) ^ s : ℝ) : ℂ)) {0}ᶜ := fun ξ hξ ↦ by
-  have hpos : 0 < 2 * Real.pi * ‖ξ‖ := by
-    have := norm_pos_iff.2 hξ
-    positivity
-  exact (Complex.ofRealCLM.contDiff.contDiffAt.comp ξ
-    ((contDiffAt_const.mul (contDiffAt_norm ℝ hξ)).rpow_const_of_ne hpos.ne')).contDiffWithinAt
-
-end TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
@@ -211,13 +196,16 @@ theorem exists_rieszDerivBlock_eq_and_norm_le (s : ℝ) :
   have hsymb : (fun ξ ↦ φ.littlewoodPaley j ξ • (((2 * Real.pi * ‖ξ‖) ^ s : ℝ) : ℂ)) =
       ((((2 : ℝ) ^ j) ^ s : ℝ) : ℂ) • fun ξ ↦ m (((2 : ℝ) ^ j)⁻¹ • ξ) := by
     funext ξ
-    simp only [m, Pi.smul_apply, smul_eq_mul, Complex.real_smul, ← Complex.ofReal_mul, mul_comm _
-      ((2 * Real.pi * ‖ξ‖) ^ s), φ.rpow_mul_littlewoodPaley_eq_rpow_mul_littlewoodPaley_zero s j ξ]
+    have h := congrArg ((↑) : ℝ → ℂ)
+      (φ.rpow_mul_littlewoodPaley_eq_rpow_mul_littlewoodPaley_zero s j ξ)
+    simp only [m, Pi.smul_apply, smul_eq_mul, Complex.real_smul]
+    push_cast at h ⊢
+    linear_combination h
   rw [hsymb, Real.fourierInv_const_smul]
   simp only [Pi.smul_apply, norm_smul, integral_const_mul]
-  rw [TauCeti.integral_norm_fourierInv_comp_smul m (inv_ne_zero h2.ne'), Complex.norm_real,
-    Real.norm_of_nonneg (Real.rpow_nonneg h2.le s), ← Real.rpow_intCast,
-    ← Real.rpow_mul zero_le_two, mul_comm (j : ℝ) s]
+  rw [TauCeti.integral_norm_fourierInv_comp_smul m (inv_ne_zero h2.ne'),
+    ← Real.rpow_intCast_mul zero_le_two, mul_comm (j : ℝ) s, Complex.norm_real,
+    Real.norm_of_nonneg (Real.rpow_nonneg zero_le_two _)]
   ring
 
 end Lp

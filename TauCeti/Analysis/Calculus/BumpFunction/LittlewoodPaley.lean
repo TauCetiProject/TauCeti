@@ -248,9 +248,10 @@ theorem rpow_mul_littlewoodPaley_eq_rpow_mul_littlewoodPaley_zero (s : ℝ) (j :
   have h2 : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
   rw [← φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply, norm_smul,
     Real.norm_of_nonneg (inv_nonneg.2 h2.le),
-    show 2 * Real.pi * (((2 : ℝ) ^ j)⁻¹ * ‖ξ‖) = ((2 : ℝ) ^ j)⁻¹ * (2 * Real.pi * ‖ξ‖) by ring,
-    Real.mul_rpow (inv_nonneg.2 h2.le) (by positivity), Real.inv_rpow h2.le, ← mul_assoc,
-    ← mul_assoc, mul_inv_cancel₀ (Real.rpow_pos_of_pos h2 s).ne', one_mul]
+    Real.mul_rpow (x := 2 * Real.pi) (y := ((2 : ℝ) ^ j)⁻¹ * ‖ξ‖) (by positivity) (by positivity),
+    Real.mul_rpow (inv_nonneg.2 h2.le) (norm_nonneg ξ),
+    Real.mul_rpow (x := 2 * Real.pi) (by positivity) (norm_nonneg ξ), Real.inv_rpow h2.le]
+  field_simp
 
 /-- **Products of Riesz-weighted cutoffs.** The weights multiply, including at the origin, where
 the cutoffs vanish: `(2π‖ξ‖)^t ψᵢ ξ · (2π‖ξ‖)^s ψⱼ ξ = (2π‖ξ‖)^{s + t} ψᵢ ξ ψⱼ ξ`. -/
