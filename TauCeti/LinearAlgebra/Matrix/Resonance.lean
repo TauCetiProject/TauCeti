@@ -35,14 +35,14 @@ variable {K m n : Type*} [Field K] [Fintype m] [Fintype n] [DecidableEq m] [Deci
 solution exactly when a source eigenvalue scaled by `c` is a target eigenvalue. -/
 theorem exists_ne_zero_smul_mul_eq_mul_iff [IsAlgClosed K] (c : Kˣ)
     (A : Matrix n n K) (B : Matrix m m K) :
-    (∃ X : Matrix m n K, X ≠ 0 ∧ c • (X * A) = B * X) ↔
-      ∃ a ∈ spectrum K A, c • a ∈ spectrum K B := by
-  have hdisjoint : (∃ a ∈ spectrum K A, c • a ∈ spectrum K B) ↔
+    (∃ X : Matrix m n K, X ≠ 0 ∧ (c : K) • (X * A) = B * X) ↔
+      ∃ a ∈ spectrum K A, (c : K) * a ∈ spectrum K B := by
+  have hdisjoint : (∃ a ∈ spectrum K A, (c : K) * a ∈ spectrum K B) ↔
       ¬ Disjoint (spectrum K B) (spectrum K (c • A)) := by
     rw [Set.not_disjoint_iff, spectrum.unit_smul_eq_smul]
     constructor
     · rintro ⟨a, ha, hb⟩
-      exact ⟨c • a, hb, Set.smul_mem_smul_set ha⟩
+      exact ⟨(c : K) * a, hb, Set.smul_mem_smul_set (a := c) ha⟩
     · rintro ⟨b, hb, ha⟩
       obtain ⟨a, haA, rfl⟩ := Set.mem_smul_set.mp ha
       exact ⟨a, haA, hb⟩
@@ -51,8 +51,8 @@ theorem exists_ne_zero_smul_mul_eq_mul_iff [IsAlgClosed K] (c : Kˣ)
     ⟨fun h ↦ ⟨h, LinearMap.surjective_of_injective h⟩,
       Function.Bijective.injective⟩
   have hkernel (X : Matrix m n K) :
-      sylvesterMap B (c • A) X = 0 ↔ c • (X * A) = B * X := by
-    rw [sylvesterMap_apply, Matrix.mul_smul, sub_eq_zero, eq_comm]
+      sylvesterMap B (c • A) X = 0 ↔ (c : K) • (X * A) = B * X := by
+    rw [sylvesterMap_apply, Matrix.mul_smul, sub_eq_zero, eq_comm, Units.smul_def]
   rw [hdisjoint, ← bijective_sylvesterMap_iff, ← hinj, ← LinearMap.ker_eq_bot,
     LinearMap.ker_eq_bot']
   push Not
