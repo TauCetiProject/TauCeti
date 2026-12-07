@@ -96,30 +96,6 @@ theorem layerVertex_apply_mem_Icc (v : ι → ℕ) (k : ℕ) (S : Finset {b // b
   rw [this]
   split_ifs <;> simp
 
-theorem layerVertex_injective (v : ι → ℕ) (k : ℕ) : Injective (layerVertex a v k) := by
-  intro S T h
-  ext b
-  have := congr_fun h b
-  simp only [layerVertex_apply_coe] at this
-  split_ifs at this with hS hT hT <;> simp_all
-
-/-- Every lattice point with `a`-th coordinate `k` that lies in the unit cube above `v` outside the
-direction `a` is a vertex of the `k`-th layer. -/
-theorem exists_layerVertex_eq [Finite ι] {v u : ι → ℕ} {k : ℕ} (hu : u a = k)
-    (hvu : ∀ j, j ≠ a → v j ≤ u j) (huv : ∀ j, j ≠ a → u j ≤ v j + 1) :
-    ∃ S, layerVertex a v k S = u := by
-  have := Fintype.ofFinite ι
-  refine ⟨univ.filter fun b : {b // b ≠ a} ↦ u b ≠ v b, funext fun j ↦ ?_⟩
-  by_cases hj : j = a
-  · subst hj
-    simp [hu]
-  · have h₁ := hvu j hj
-    have h₂ := huv j hj
-    have := layerVertex_apply_coe a v k (univ.filter fun b : {b // b ≠ a} ↦ u b ≠ v b) ⟨j, hj⟩
-    simp only [mem_filter, mem_univ, true_and] at this
-    rw [this]
-    split_ifs <;> omega
-
 /-- The vertices of the `0`-face in the direction `a` of the unit cube above `update v a k` are the
 vertices of the `k`-th layer. -/
 theorem cubeVertex_update_map_subtype (v : ι → ℕ) (k : ℕ) (S : Finset {b // b ≠ a}) :
@@ -129,6 +105,24 @@ theorem cubeVertex_update_map_subtype (v : ι → ℕ) (k : ℕ) (S : Finset {b 
   · subst hj
     simp
   · simp [layerVertex, cubeVertex_apply, update_of_ne hj]
+
+theorem layerVertex_injective (v : ι → ℕ) (k : ℕ) : Injective (layerVertex a v k) := by
+  rw [show layerVertex a v k = fun S ↦ cubeVertex (update v a k) (S.map (Embedding.subtype _)) from
+    funext fun S ↦ (cubeVertex_update_map_subtype a v k S).symm]
+  exact (cubeVertex_injective _).comp (map_injective _)
+
+/-- Every lattice point with `a`-th coordinate `k` that lies in the unit cube above `v` outside the
+direction `a` is a vertex of the `k`-th layer. -/
+theorem exists_layerVertex_eq [Finite ι] {v u : ι → ℕ} {k : ℕ} (hu : u a = k)
+    (hvu : ∀ j, j ≠ a → v j ≤ u j) (huv : ∀ j, j ≠ a → u j ≤ v j + 1) :
+    ∃ S, layerVertex a v k S = u := by
+  obtain ⟨S, rfl⟩ := exists_cubeVertex_eq (v := update v a k) (u := u)
+    (fun j ↦ by rcases eq_or_ne j a with rfl | hj <;> simp [*])
+    (fun j ↦ by rcases eq_or_ne j a with rfl | hj <;> simp [*])
+  have haS : a ∉ S := fun haS ↦ by simp [haS] at hu
+  refine ⟨S.subtype (· ≠ a), ?_⟩
+  rw [← cubeVertex_update_map_subtype,
+    subtype_map_of_mem fun j hj ↦ show j ≠ a from fun h ↦ haS (h ▸ hj)]
 
 /-- The vertices of the `1`-face in the direction `a` of the unit cube above `update v a k` are the
 vertices of the `(k + 1)`-st layer. -/
@@ -140,6 +134,20 @@ theorem cubeVertex_update_insert_map_subtype (v : ι → ℕ) (k : ℕ) (S : Fin
   · subst hj
     simp
   · simp [layerVertex, cubeVertex_apply, hj]
+
+/-- A function equal to `layerVertex a v k` is the function giving the vertices of the `0`-face in
+the direction `a` of the unit cube above `update v a k`. -/
+theorem eq_cubeVertex_update_map_subtype {v : ι → ℕ} {k : ℕ} {φ : Finset {b // b ≠ a} → ι → ℕ}
+    (hφ : ∀ S, φ S = layerVertex a v k S) :
+    φ = fun S ↦ cubeVertex (update v a k) (S.map (Embedding.subtype _)) :=
+  funext fun S ↦ (hφ S).trans (cubeVertex_update_map_subtype a v k S).symm
+
+/-- A function equal to `layerVertex a v (k + 1)` is the function giving the vertices of the
+`1`-face in the direction `a` of the unit cube above `update v a k`. -/
+theorem eq_cubeVertex_update_insert_map_subtype {v : ι → ℕ} {k : ℕ}
+    {ψ : Finset {b // b ≠ a} → ι → ℕ} (hψ : ∀ S, ψ S = layerVertex a v (k + 1) S) :
+    ψ = fun S ↦ cubeVertex (update v a k) (insert a (S.map (Embedding.subtype _))) :=
+  funext fun S ↦ (hψ S).trans (cubeVertex_update_insert_map_subtype a v k S).symm
 
 /-- The vertices of the `0`-face in the direction `a` of the unit cube above `v` of the compression
 along `a`, read in the hyperbox, are the vertices of the layer `0`, if `v a = 0`. -/
@@ -183,12 +191,10 @@ def layer {v : ι → ℕ} {k : ℕ} (φ : Finset {b // b ≠ a} → ι → ℕ)
     (hφ : ∀ S, φ S = layerVertex a v k S) : ChainHypercube R fun S ↦ C (φ S) where
   arrow S T := H.arrow (φ S) (φ T)
   arrow_eq_zero S T h := by
-    obtain rfl : φ = fun S ↦ cubeVertex (update v a k) (S.map (Embedding.subtype _)) :=
-      funext fun S ↦ (hφ S).trans (cubeVertex_update_map_subtype a v k S).symm
+    obtain rfl := eq_cubeVertex_update_map_subtype a hφ
     simpa using ((H.cube (update v a k)).faceZero a).arrow_eq_zero h
   sum_arrow_comp_arrow_of_subset S T h := by
-    obtain rfl : φ = fun S ↦ cubeVertex (update v a k) (S.map (Embedding.subtype _)) :=
-      funext fun S ↦ (hφ S).trans (cubeVertex_update_map_subtype a v k S).symm
+    obtain rfl := eq_cubeVertex_update_map_subtype a hφ
     simpa using ((H.cube (update v a k)).faceZero a).sum_arrow_comp_arrow_of_subset h
 
 @[simp]
@@ -215,52 +221,7 @@ theorem faceOne_cube_update (v : ι → ℕ) (k : ℕ) :
   ext S T : 3
   simp
 
-end AddCommMonoid
-
-section AddCommGroup
-
-variable [∀ v, AddCommGroup (C v)] [∀ v, Module R (C v)] {d : ι → ℕ} (H : ChainHyperbox R C d)
-
-/-- **The map from the `k`-th layer of a hyperbox to the `(k + 1)`-st** in the direction `a`,
-above `v`: the arrows `D_{φ S, ψ T}` of `H`, as a map of hypercubes from the negative of the `k`-th
-layer to the `(k + 1)`-st. It is the face map (`TauCeti.ChainHypercube.faceMap`) in the direction
-`a` of the unit cube above `update v a k`; the sign makes the hyperbox relation the chain map
-relation. -/
-def layerMap {v : ι → ℕ} {k : ℕ} (φ ψ : Finset {b // b ≠ a} → ι → ℕ)
-    (hφ : ∀ S, φ S = layerVertex a v k S) (hψ : ∀ S, ψ S = layerVertex a v (k + 1) S) :
-    ChainHypercube.Hom (-H.layer a φ hφ) (H.layer a ψ hψ) where
-  arrow S T := H.arrow (φ S) (ψ T)
-  arrow_eq_zero S T h := by
-    obtain rfl : φ = fun S ↦ cubeVertex (update v a k) (S.map (Embedding.subtype _)) :=
-      funext fun S ↦ (hφ S).trans (cubeVertex_update_map_subtype a v k S).symm
-    obtain rfl : ψ = fun S ↦ cubeVertex (update v a k) (insert a (S.map (Embedding.subtype _))) :=
-      funext fun S ↦ (hψ S).trans (cubeVertex_update_insert_map_subtype a v k S).symm
-    simpa using ((H.cube (update v a k)).faceMap a).arrow_eq_zero h
-  sum_comp_arrow_eq_sum_arrow_comp_of_subset S T h := by
-    obtain rfl : φ = fun S ↦ cubeVertex (update v a k) (S.map (Embedding.subtype _)) :=
-      funext fun S ↦ (hφ S).trans (cubeVertex_update_map_subtype a v k S).symm
-    obtain rfl : ψ = fun S ↦ cubeVertex (update v a k) (insert a (S.map (Embedding.subtype _))) :=
-      funext fun S ↦ (hψ S).trans (cubeVertex_update_insert_map_subtype a v k S).symm
-    simpa using ((H.cube (update v a k)).faceMap a).sum_comp_arrow_eq_sum_arrow_comp_of_subset h
-
-@[simp]
-theorem arrow_layerMap {v : ι → ℕ} {k : ℕ} (φ ψ : Finset {b // b ≠ a} → ι → ℕ)
-    (hφ : ∀ S, φ S = layerVertex a v k S) (hψ : ∀ S, ψ S = layerVertex a v (k + 1) S)
-    (S T : Finset {b // b ≠ a}) :
-    (H.layerMap a φ ψ hφ hψ).arrow S T = H.arrow (φ S) (ψ T) :=
-  (rfl)
-
-/-- The map from the `k`-th layer to the `(k + 1)`-st in the direction `a` above `v` has the
-components of the face map in the direction `a` of the unit cube above `update v a k`. -/
-theorem arrow_faceMap_cube_update (v : ι → ℕ) (k : ℕ) (S T : Finset {b // b ≠ a}) :
-    ((H.cube (update v a k)).faceMap a).arrow S T =
-      (H.layerMap a (fun S ↦ cubeVertex (update v a k) (S.map (Embedding.subtype _)))
-        (fun S ↦ cubeVertex (update v a k) (insert a (S.map (Embedding.subtype _))))
-        (cubeVertex_update_map_subtype a v k) (cubeVertex_update_insert_map_subtype a v k)).arrow
-        S T := by
-  simp
-
-/-! ### Compression as composition -/
+/-! ### Composites across two layers -/
 
 /-- **The composites across two layers are the components of the composite of the layer maps**:
 from the vertex `p` of the `k`-th layer at `S` to the vertex `q` of the `(k + 2)`-nd layer at `T`,
@@ -296,6 +257,49 @@ theorem compositeArrow_one_eq_sum {v p q : ι → ℕ} {k : ℕ} {S T : Finset {
       (fun j hj ↦ (h₂ j).trans (layerVertex_apply_mem_Icc a v (k + 2) T hj).2)
     exact mem_image_of_mem _ (mem_univ U)
 
+end AddCommMonoid
+
+section AddCommGroup
+
+variable [∀ v, AddCommGroup (C v)] [∀ v, Module R (C v)] {d : ι → ℕ} (H : ChainHyperbox R C d)
+
+/-- **The map from the `k`-th layer of a hyperbox to the `(k + 1)`-st** in the direction `a`,
+above `v`: the arrows `D_{φ S, ψ T}` of `H`, as a map of hypercubes from the negative of the `k`-th
+layer to the `(k + 1)`-st. It is the face map (`TauCeti.ChainHypercube.faceMap`) in the direction
+`a` of the unit cube above `update v a k`; the sign makes the hyperbox relation the chain map
+relation. -/
+def layerMap {v : ι → ℕ} {k : ℕ} (φ ψ : Finset {b // b ≠ a} → ι → ℕ)
+    (hφ : ∀ S, φ S = layerVertex a v k S) (hψ : ∀ S, ψ S = layerVertex a v (k + 1) S) :
+    ChainHypercube.Hom (-H.layer a φ hφ) (H.layer a ψ hψ) where
+  arrow S T := H.arrow (φ S) (ψ T)
+  arrow_eq_zero S T h := by
+    obtain rfl := eq_cubeVertex_update_map_subtype a hφ
+    obtain rfl := eq_cubeVertex_update_insert_map_subtype a hψ
+    simpa using ((H.cube (update v a k)).faceMap a).arrow_eq_zero h
+  sum_comp_arrow_eq_sum_arrow_comp_of_subset S T h := by
+    obtain rfl := eq_cubeVertex_update_map_subtype a hφ
+    obtain rfl := eq_cubeVertex_update_insert_map_subtype a hψ
+    simpa using ((H.cube (update v a k)).faceMap a).sum_comp_arrow_eq_sum_arrow_comp_of_subset h
+
+@[simp]
+theorem arrow_layerMap {v : ι → ℕ} {k : ℕ} (φ ψ : Finset {b // b ≠ a} → ι → ℕ)
+    (hφ : ∀ S, φ S = layerVertex a v k S) (hψ : ∀ S, ψ S = layerVertex a v (k + 1) S)
+    (S T : Finset {b // b ≠ a}) :
+    (H.layerMap a φ ψ hφ hψ).arrow S T = H.arrow (φ S) (ψ T) :=
+  (rfl)
+
+/-- The map from the `k`-th layer to the `(k + 1)`-st in the direction `a` above `v` has the
+components of the face map in the direction `a` of the unit cube above `update v a k`. -/
+theorem arrow_faceMap_cube_update (v : ι → ℕ) (k : ℕ) (S T : Finset {b // b ≠ a}) :
+    ((H.cube (update v a k)).faceMap a).arrow S T =
+      (H.layerMap a (fun S ↦ cubeVertex (update v a k) (S.map (Embedding.subtype _)))
+        (fun S ↦ cubeVertex (update v a k) (insert a (S.map (Embedding.subtype _))))
+        (cubeVertex_update_map_subtype a v k) (cubeVertex_update_insert_map_subtype a v k)).arrow
+        S T := by
+  simp
+
+/-! ### Compression as composition -/
+
 variable {a}
 
 /-- **Compressing a hyperbox of length two composes its layer maps.** Let `H` be a hyperbox with
@@ -304,13 +308,14 @@ along `a` is the hypercube (`TauCeti.ChainHypercube.ofFaceMap`) of the composite
 layer `0` to the layer `1` with the map from the layer `1` to the layer `2`, whose sign is moved to
 its target by `TauCeti.ChainHypercube.Hom.negSwap`. The layers `0` and `2` are given on the vertices
 of the faces of the compression, so that both sides are hypercubes on the same modules. -/
-theorem cube_compress_eq_ofFaceMap (hi : 0 < d a) (hd : d a = 2) {v : ι → ℕ} (hv : v a = 0) :
-    (H.compress a hi).cube v =
+theorem cube_compress_eq_ofFaceMap (hd : d a = 2) {v : ι → ℕ} (hv : v a = 0) :
+    (H.compress a (by omega)).cube v =
       ChainHypercube.ofFaceMap
         ((ChainHypercube.Hom.negSwap (H.layerMap a (layerVertex a v 1) _ (fun _ ↦ rfl)
             (update_cubeVertex_insert_map_subtype_mul a hv hd))).comp
           (H.layerMap a _ (layerVertex a v 1) (update_cubeVertex_map_subtype_mul a hv (d a))
             fun _ ↦ rfl)) := by
+  have hi : 0 < d a := by omega
   have hS (S : Finset {b // b ≠ a}) : cubeVertex v (S.map (Embedding.subtype _)) a = 0 := by
     simp [hv]
   have hS' (S : Finset {b // b ≠ a}) :
