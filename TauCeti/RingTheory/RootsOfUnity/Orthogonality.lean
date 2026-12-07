@@ -182,8 +182,9 @@ theorem natCast_mul_sum_range_mul_add {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot 
   congr 1
   refine Finset.sum_congr rfl fun n _ ↦ ?_
   have hres (j : ℕ) (hj : j ∈ Finset.range m) : m * n + j ≡ r [MOD m] ↔ j = r := by
-    rw [Nat.modulus_mul_add_modEq_iff, Nat.ModEq, Nat.mod_eq_of_lt (Finset.mem_range.1 hj),
-      Nat.mod_eq_of_lt hr]
+    rw [Nat.modulus_mul_add_modEq_iff]
+    exact ⟨fun h ↦ h.eq_of_lt_of_lt (Finset.mem_range.1 hj) hr,
+      fun h ↦ h ▸ Nat.ModEq.refl j⟩
   rw [Finset.sum_congr rfl fun j hj ↦ if_congr (hres j hj) rfl rfl]
   exact (Finset.sum_ite_eq_of_mem' (Finset.range m) r (fun j ↦ f (m * n + j))
     (Finset.mem_range.2 hr)).symm

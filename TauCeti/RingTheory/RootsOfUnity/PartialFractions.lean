@@ -59,18 +59,8 @@ theorem sum_inv_pow_mul_sub_one (hζ : IsPrimitiveRoot ζ n) (hy : y ^ n ≠ 1) 
     field_simp [hden]
   simp_rw [hgeom, ← sum_div]
   congr 1
-  have hfilt := hζ.natCast_mul_sum_filter_modEq (fun j ↦ y ^ j) (range n) 0
-  have hzero : (Finset.range n).filter (fun j ↦ j ≡ 0 [MOD n]) = {0} := by
-    apply Finset.ext
-    intro j
-    rw [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
-    simp only [Nat.ModEq, Nat.zero_mod]
-    constructor
-    · rintro ⟨hj, hmod⟩
-      rwa [Nat.mod_eq_of_lt hj] at hmod
-    · rintro rfl
-      exact ⟨hn, Nat.zero_mod n⟩
-  simpa only [hzero, sum_singleton, pow_zero, mul_one, Nat.zero_mod, Nat.sub_zero,
+  have hfilt := hζ.natCast_mul_sum_range_mul_add (fun j ↦ y ^ j) (r := 0) hn 1
+  simpa only [sum_range_one, mul_zero, zero_add, pow_zero, mul_one, Nat.sub_zero,
     pow_mul, hζ.pow_eq_one, one_pow, one_mul, mul_pow, pow_right_comm ζ] using hfilt.symm
 
 /-- Summing the rational kernel `w / (1 - w)` at all translates `w = ζ ^ i * y` by powers of a
