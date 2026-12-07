@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Stabilizer
+public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Representation
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Twist
 public import TauCeti.RepresentationTheory.FriedbergJacquet.SymmetricRepresentation
 
@@ -36,12 +36,10 @@ centralizers in `U(W₁)`. All statements are about points over `K`.
   inverse `t ↦ (t, X⁻¹ t X)`
   (`TauCeti.FriedbergJacquet.stabilizerEquivStabilizerLeftContraction`). The centralizer is the
   stabilizer of `r₁(X)` for the conjugation representation of `U(W₁)` on `End(W₁)`
-  (`TauCeti.FriedbergJacquet.conjRepresentation`).
+  (`TauCeti.SignedHermitianSpace.conjRepresentation`).
 
 ## Main definitions
 
-* `TauCeti.FriedbergJacquet.conjRepresentation`: the conjugation representation
-  `g • a = g a g⁻¹` of `U(W)` on `End(W)`.
 * `TauCeti.FriedbergJacquet.leftContractionFiberEquiv`: the bijection `u ↦ X u` from `U(W₂)` onto
   the invertible maps with the same contraction as `X`.
 * `TauCeti.FriedbergJacquet.stabilizerEquivStabilizerLeftContraction`: the isomorphism
@@ -60,46 +58,8 @@ open Module
 
 namespace TauCeti.FriedbergJacquet
 
-variable {K V V₁ V₂ : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup V₁]
-  [Module K V₁] [AddCommGroup V₂] [Module K V₂] {σ : K →+* K} {ε : ℤˣ}
-
-/-! ### The conjugation representation -/
-
-section Conj
-
-variable (H : SignedHermitianSpace K V σ ε)
-
-/-- The **conjugation representation** of the unitary group `U(W)` of a signed hermitian space on
-`End(W)`: `g • a = g a g⁻¹`. It is Mathlib's representation `Representation.linHom` on linear maps,
-for the tautological action of `U(W)` on both sides. -/
-noncomputable def conjRepresentation : Representation K H.form.isometryGroup (Module.End K V) :=
-  Representation.linHom
-    (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp H.form.isometryGroup.subtype)
-    (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp H.form.isometryGroup.subtype)
-
-/-- The conjugation representation acts by `g • a = g a g⁻¹`. -/
-@[simp]
-theorem conjRepresentation_apply (g : H.form.isometryGroup) (a : Module.End K V) :
-    conjRepresentation H g a = (g : V ≃ₗ[K] V).conj a :=
-  LinearMap.ext fun _ ↦ by
-    simp [conjRepresentation, Representation.linHom_apply, LinearEquiv.conj_apply]
-
-variable {H} in
-/-- An element of `U(W)` stabilizes `a` under conjugation exactly when it commutes with `a`: the
-stabilizer of `a` is the centralizer of `a` in `U(W)`. -/
-theorem mem_stabilizer_conjRepresentation_iff {g : H.form.isometryGroup} {a : Module.End K V} :
-    g ∈ (conjRepresentation H).stabilizer a ↔ Commute ((g : V ≃ₗ[K] V) : Module.End K V) a := by
-  rw [Representation.mem_stabilizer, conjRepresentation_apply, commute_iff_eq,
-    LinearEquiv.conj_apply]
-  constructor
-  · intro h
-    refine LinearMap.ext fun v ↦ ?_
-    simpa using LinearMap.congr_fun h ((g : V ≃ₗ[K] V) v)
-  · intro h
-    refine LinearMap.ext fun v ↦ ?_
-    simpa using LinearMap.congr_fun h ((g : V ≃ₗ[K] V).symm v)
-
-end Conj
+variable {K V₁ V₂ : Type*} [Field K] [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂]
+  [Module K V₂] {σ : K →+* K} {ε : ℤˣ}
 
 variable (H₁ : SignedHermitianSpace K V₁ σ ε) (H₂ : SignedHermitianSpace K V₂ σ ε)
   [FiniteDimensional K V₂]
@@ -212,12 +172,12 @@ theorem exists_leftContraction_eq_neg_symm_iff_equivalent [FiniteDimensional K V
 /-- An element `t ∈ U(W₁)` stabilizes `r₁(X)` under conjugation exactly when `r₁(t X) = r₁(X)`. -/
 private theorem leftContraction_trans_eq_iff (X : V₂ ≃ₗ[K] V₁) (t : H₁.form.isometryGroup) :
     leftContraction H₁ H₂ (X.trans (t : V₁ ≃ₗ[K] V₁)) = leftContraction H₁ H₂ X ↔
-      t ∈ (conjRepresentation H₁).stabilizer (leftContraction H₁ H₂ X) := by
+      t ∈ H₁.conjRepresentation.stabilizer (leftContraction H₁ H₂ X) := by
   have hX : ((X.trans (t : V₁ ≃ₗ[K] V₁) : V₂ ≃ₗ[K] V₁) : V₂ →ₗ[K] V₁) =
       homRepresentation H₁ H₂ (t, 1) X :=
     LinearMap.ext fun v ↦ by simp [homRepresentation_apply, LinearEquiv.one_eq_refl]
   rw [hX, leftContraction_homRepresentation, Representation.mem_stabilizer,
-    conjRepresentation_apply]
+    SignedHermitianSpace.conjRepresentation_apply]
 
 /-- **Stabilizers and centralizers.** For an invertible map `X : W₂ ≃ W₁`, the projection
 `(g₁, g₂) ↦ g₁` is an isomorphism from the stabilizer `H_X` of `X` in `U(W₁) × U(W₂)` onto the
@@ -225,9 +185,9 @@ centralizer of `r₁(X)` in `U(W₁)`, the stabilizer of `r₁(X)` under conjuga
 `t ↦ (t, X⁻¹ t X)`. -/
 noncomputable def stabilizerEquivStabilizerLeftContraction (X : V₂ ≃ₗ[K] V₁) :
     (homRepresentation H₁ H₂).stabilizer (X : V₂ →ₗ[K] V₁) ≃*
-      (conjRepresentation H₁).stabilizer (leftContraction H₁ H₂ X) where
+      H₁.conjRepresentation.stabilizer (leftContraction H₁ H₂ X) where
   toFun g := ⟨g.val.fst, by
-    rw [Representation.mem_stabilizer, conjRepresentation_apply,
+    rw [Representation.mem_stabilizer, SignedHermitianSpace.conjRepresentation_apply,
       ← leftContraction_homRepresentation, Representation.mem_stabilizer.1 g.property]⟩
   invFun t := ⟨(t, ⟨(X.trans (t : V₁ ≃ₗ[K] V₁)).trans X.symm,
       (leftContraction_eq_leftContraction_iff H₁ H₂ X _).1
@@ -252,14 +212,14 @@ theorem coe_stabilizerEquivStabilizerLeftContraction_apply (X : V₂ ≃ₗ[K] V
 
 @[simp]
 theorem fst_stabilizerEquivStabilizerLeftContraction_symm_apply (X : V₂ ≃ₗ[K] V₁)
-    (t : (conjRepresentation H₁).stabilizer (leftContraction H₁ H₂ X)) :
+    (t : H₁.conjRepresentation.stabilizer (leftContraction H₁ H₂ X)) :
     ((stabilizerEquivStabilizerLeftContraction H₁ H₂ X).symm t).val.fst = t :=
   (rfl)
 
 /-- The second component of the inverse of `H_X ≃ T_{r₁(X)}` is `X⁻¹ t X`. -/
 @[simp]
 theorem coe_snd_stabilizerEquivStabilizerLeftContraction_symm_apply (X : V₂ ≃ₗ[K] V₁)
-    (t : (conjRepresentation H₁).stabilizer (leftContraction H₁ H₂ X)) :
+    (t : H₁.conjRepresentation.stabilizer (leftContraction H₁ H₂ X)) :
     (((stabilizerEquivStabilizerLeftContraction H₁ H₂ X).symm t).val.snd : V₂ ≃ₗ[K] V₂) =
       (X.trans ((t : H₁.form.isometryGroup) : V₁ ≃ₗ[K] V₁)).trans X.symm :=
   (rfl)
