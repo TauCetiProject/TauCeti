@@ -120,8 +120,9 @@ theorem map_mul_mul_inv_le {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedComm
 theorem map_eq_one_of_pow_eq_one {z : R} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n = 1) : v z = 1 :=
   (pow_eq_one_iff_of_nonneg zero_le hn).mp (by rw [← map_pow, hz, map_one])
 
-/-- A `p ^ n`-th root of unity `ζ`, for a prime `p`, is congruent to `1` modulo `p` in the
-valuation ring: `v (ζ - 1) ^ p ^ n ≤ v p`. -/
+/-- A `p ^ n`-th root of unity `ζ`, for a prime `p`, satisfies `v (ζ - 1) ^ p ^ n ≤ v p`. In
+particular, if `v p < 1` then `v (ζ - 1) < 1`, so `ζ` is congruent to `1` modulo the maximal
+ideal of the valuation ring. -/
 theorem map_sub_one_pow_le_of_pow_eq_one {p n : ℕ} (hp : p.Prime) {ζ : R} (hζ : ζ ^ p ^ n = 1) :
     v (ζ - 1) ^ p ^ n ≤ v p := by
   have hζ1 : v (ζ - 1) ≤ 1 := (v.map_sub ζ 1).trans
