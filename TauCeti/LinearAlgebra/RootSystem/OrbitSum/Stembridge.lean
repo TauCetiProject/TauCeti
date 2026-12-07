@@ -10,9 +10,8 @@ public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Base.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Realization
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Restrict
-import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Chamber
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Hom
-import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Chamber
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Balanced
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Dominance
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Positive
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Chamber
@@ -54,8 +53,9 @@ an orbit sum is a sum of roots, the step keeps the central component of `λ`, an
 any additive subgroup that contains `λ` and the roots (`RootPairing.orbitSum_mem`).
 
 The step also holds in an abelian group `A`, possibly with torsion, given lifts of the roots to `A`
-and an additive realization `A → M` injective on the subgroup the lifts generate
-(`RootPairing.OrbitSumRealization.torsion_invariant_step`). Fixedness and the natural-sum
+and an additive realization `A → M` injective on the subgroup the lifts generate, again over a
+linearly ordered field and given an orbit-sum realization of the restriction of `P` to its root
+span (`RootPairing.OrbitSumRealization.torsion_invariant_step`). Fixedness and the natural-sum
 condition are then required and obtained in `A` itself, so the step keeps the torsion of the
 endpoints; this is the form needed for coinvariant cocharacter lattices. Applied to the flipped
 root pairing and the flipped base, these results give steps by orbit sums of positive coroots
@@ -71,7 +71,7 @@ between fixed dominant coweights.
 * `RootPairing.OrbitSumRealization.ambient_invariant_step`: the step for weights with central
   components, given an orbit-sum realization of the restriction of `P` to its root span.
 * `RootPairing.OrbitSumRealization.torsion_invariant_step`: the step in an abelian group of lifts,
-  keeping torsion.
+  keeping torsion, given an orbit-sum realization of the restriction of `P` to its root span.
 
 ## References
 
@@ -176,6 +176,16 @@ variable {L : Type*} [Field L] [LinearOrder L] [IsStrictOrderedRing L] [Module L
   {P : RootPairing ι L M N} [Finite ι] [P.IsCrystallographic] [P.IsBalanced] {b : P.Base}
   {σ : P.Aut}
 
+omit [LinearOrder L] [IsStrictOrderedRing L] [P.IsCrystallographic] in
+/-- Projecting `x + β` to the root span, for the orbit sum `β` of a root, adds the corresponding
+orbit sum of the restriction of `P` to its root span to the projection of `x`. -/
+private theorem rootSpanProj_add_orbitSum (x : M) (i : ι) :
+    P.rootSpanProj (x + P.orbitSum σ i) =
+      P.rootSpanProj x + (P.restrictScalars' L).orbitSum (σ.restrictScalars' L) i := by
+  rw [map_add, P.rootSpanProj_apply_of_mem
+    (orbitSum_mem fun j ↦ Submodule.subset_span (Set.mem_range_self j))]
+  exact congrArg _ (Subtype.ext (coe_orbitSum_restrictScalars' P L σ i).symm)
+
 namespace OrbitSumRealization
 
 /-- **The invariant Stembridge step for weights with central components.** Let `P` be a finite
@@ -208,32 +218,30 @@ theorem ambient_invariant_step
   have hσ' : ∀ j ∈ (b.restrictScalars' L).support,
       (σ.restrictScalars' L).indexEquiv j ∈ (b.restrictScalars' L).support := by
     simpa only [Base.support_restrictScalars', Equiv.indexEquiv_restrictScalars'] using hσ
-  have hdom {z : M} (hz : z ∈ dominantChamber P b) :
-      P.rootSpanProj z ∈ dominantChamber (P.restrictScalars' L) (b.restrictScalars' L) :=
-    (P.mem_dominantChamber_restrictScalars'_self_iff b _).mpr
-      ((P.coe_rootSpanProj_mem_dominantChamber_iff b z).mpr hz)
   have hne' : P.rootSpanProj lam ≠ P.rootSpanProj mu :=
     (P.rootSpanProj_inj_of_sub_mem hsub).not.mpr hne
   have hle' : P.rootSpanProj mu - P.rootSpanProj lam ∈
       posRootCone (P.restrictScalars' L) (b.restrictScalars' L) := by
     rwa [mem_posRootCone_restrictScalars'_iff, P.coe_sub_rootSpanProj_eq_sub_of_sub_mem hsub]
   obtain ⟨i, hi, hidom, hicone⟩ :=
-    F.invariant_step hσ' (hfix hlamσ) (hfix hmuσ) (hdom hlam) (hdom hmu) hne' hle'
-  have hβ : P.orbitSum σ i ∈ P.rootSpan L :=
-    orbitSum_mem fun j ↦ Submodule.subset_span (Set.mem_range_self j)
-  refine ⟨i, (b.isPos_restrictScalars'_iff L i).mp hi, ?_, ?_⟩
-  · -- `lam + β` and its projection `proj lam + β` have the same simple-coroot values.
-    rw [← P.coe_rootSpanProj_mem_dominantChamber_iff, map_add, Submodule.coe_add,
-      P.coe_rootSpanProj_of_mem hβ, ← coe_orbitSum_restrictScalars' P L σ i, ← Submodule.coe_add]
-    exact (P.mem_dominantChamber_restrictScalars'_self_iff b _).mp hidom
-  · rw [mem_posRootCone_restrictScalars'_iff, Submodule.coe_sub, Submodule.coe_add,
-      coe_orbitSum_restrictScalars', sub_add_eq_sub_sub, ← Submodule.coe_sub,
-      P.coe_sub_rootSpanProj_eq_sub_of_sub_mem hsub] at hicone
-    rwa [← sub_sub]
+    F.invariant_step hσ' (hfix hlamσ) (hfix hmuσ)
+      ((P.rootSpanProj_mem_dominantChamber_iff b).mpr hlam)
+      ((P.rootSpanProj_mem_dominantChamber_iff b).mpr hmu) hne' hle'
+  -- Projecting `lam + β` to the root span gives the projection of `lam` plus the folded orbit sum.
+  rw [← rootSpanProj_add_orbitSum] at hidom hicone
+  have hsub' : mu - (lam + P.orbitSum σ i) ∈ P.rootSpan L := by
+    rw [← sub_sub]
+    exact sub_mem hsub (orbitSum_mem fun j ↦ Submodule.subset_span (Set.mem_range_self j))
+  refine ⟨i, (b.isPos_restrictScalars'_iff L i).mp hi,
+    (P.rootSpanProj_mem_dominantChamber_iff b).mp hidom, ?_⟩
+  rwa [mem_posRootCone_restrictScalars'_iff, P.coe_sub_rootSpanProj_eq_sub_of_sub_mem hsub']
+    at hicone
 
-/-- **The invariant Stembridge step in an abelian group with torsion.** Let `A` be an abelian
-group, possibly with torsion, with lifts `r i ∈ A` of the roots under an additive realization
-`f : A →+ M` that is injective on the subgroup generated by the lifts, and an additive
+/-- **The invariant Stembridge step in an abelian group with torsion.** Let `P` be a finite
+crystallographic root pairing over a linearly ordered field, whose roots need not span, and let `F`
+be an orbit-sum realization of the restriction of a based automorphism `σ` to the root span. Let `A`
+be an abelian group, possibly with torsion, with lifts `r i ∈ A` of the roots under an additive
+realization `f : A →+ M` that is injective on the subgroup generated by the lifts, and an additive
 endomorphism `τ` of `A`, for instance an automorphism, compatible with `σ` on `f` and on the
 lifts. Let `lam ≠ mu` be `τ`-fixed elements of `A`
 with dominant images such that `mu - lam` is a natural combination of the lifts of the simple roots.
