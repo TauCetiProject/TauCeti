@@ -273,6 +273,16 @@ theorem _root_.ContinuousMonoidHom.zpow_apply {A E : Type*} [Monoid A] [Topologi
     (⟨⟨fun g : A →ₜ* E ↦ g a, by simp [ContinuousMonoidHom.one_toFun]⟩,
       fun g h ↦ ContinuousMonoidHom.mul_apply g h a⟩ : (A →ₜ* E) →* E) f n
 
+/-- Finite products of continuous homomorphisms into a commutative topological monoid are computed
+pointwise. -/
+@[to_additive (attr := simp) /-- Finite sums of continuous additive homomorphisms into a
+commutative additive topological monoid are computed pointwise. -/]
+theorem _root_.ContinuousMonoidHom.finset_prod_apply {A E κ : Type*} [Monoid A]
+    [TopologicalSpace A] [CommMonoid E] [TopologicalSpace E] [ContinuousMul E] (s : Finset κ)
+    (f : κ → A →ₜ* E) (a : A) : (∏ k ∈ s, f k) a = ∏ k ∈ s, f k a :=
+  map_prod (⟨⟨fun g : A →ₜ* E ↦ g a, rfl⟩, fun g h ↦ ContinuousMonoidHom.mul_apply g h a⟩ :
+    (A →ₜ* E) →* E) f s
+
 -- The three definitions below are exposed: downstream, `TopRep.res` objects taken along them have
 -- to be definitionally the ones taken along the bare `Subgroup.subtype`, `Subgroup.inclusion` and
 -- `QuotientGroup.mk'`. For `subgroupInclusion h` with `h : H ≤ S` this is what lets the identity

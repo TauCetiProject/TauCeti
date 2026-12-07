@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient
+public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.CoordinateCharacter
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Manifold
 public import TauCeti.Topology.FiberBundle.Associated.Section
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
 import TauCeti.Algebra.AddCircle
 import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.MulAction.LeftToRight
 
 /-!
@@ -20,9 +22,9 @@ Let `i : N →+ V` be an integral lattice and `(u, c)` the facet presentation of
 `Δ`, with level `Z ⊆ ℂ^ι` and Delzant quotient `M_Δ = Z / N_Δ`
 (`TauCeti.Toric.DelzantQuotient i u c`). The torus `(ℝ / 2πℤ)^ι` acts on `ℂ^ι` by the rotations
 `z_j ↦ exp(-i θ_j) z_j` (`TauCeti.torusRotation`), so it acts on the coordinate
-`z_j = q_j + i p_j` (`TauCeti.Toric.complexCoordinate`) through the coordinate character
-`θ ↦ exp(-i θ_j)` (`TauCeti.Toric.torusCoordinateCharacter`,
-`TauCeti.Toric.complexCoordinate_torusRotation`). Restricted to the kernel torus `N_Δ`, these are
+`z_j = q_j + i p_j` (`TauCeti.complexCoordinate`) through the coordinate character
+`θ ↦ exp(-i θ_j)` (`TauCeti.torusCoordinateCharacter`,
+`TauCeti.complexCoordinate_torusRotation`). Restricted to the kernel torus `N_Δ`, these are
 the **facet characters** `χ_j` (`TauCeti.Toric.facetCharacter`).
 
 The kernel torus acts freely and properly on `Z`, so `Z → Z / N_Δ` is a principal `N_Δ`-bundle
@@ -86,76 +88,9 @@ local instance : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ}
 
-/-! ### The coordinate characters of the rotation torus -/
-
-/-- The complex coordinate `z_j = q_j + i p_j` of a point of `ℂ^ι`, written in the real
-coordinates `(q, p)`. -/
-def complexCoordinate (j : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : ℂ :=
-  ⟨x.1 j, x.2 j⟩
-
-@[simp]
-theorem re_complexCoordinate (j : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    (complexCoordinate j x).re = x.1 j :=
-  (rfl)
-
-@[simp]
-theorem im_complexCoordinate (j : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    (complexCoordinate j x).im = x.2 j :=
-  (rfl)
-
-theorem complexCoordinate_eq_zero_iff {j : ι} {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} :
-    complexCoordinate j x = 0 ↔ x.1 j = 0 ∧ x.2 j = 0 := by
-  simp [Complex.ext_iff]
-
-theorem continuous_complexCoordinate (j : ι) :
-    Continuous (complexCoordinate (ι := ι) j) :=
-  Complex.equivRealProdCLM.symm.continuous.comp
-    (((EuclideanSpace.proj j).continuous.comp continuous_fst).prodMk
-      ((EuclideanSpace.proj j).continuous.comp continuous_snd))
-
-/-- The **coordinate character** `θ ↦ exp(-i θ_j)` of the torus `(ℝ / 2πℤ)^ι`, in its
-multiplicative copy: the character through which the rotation `z ↦ exp(-i θ) z` acts on the
-coordinate `z_j` (`TauCeti.Toric.complexCoordinate_torusRotation`). -/
-def torusCoordinateCharacter (j : ι) : Multiplicative (ι → AddCircle (2 * π)) →ₜ* Circle where
-  toFun θ := (AddCircle.toCircle (θ.toAdd j))⁻¹
-  map_one' := by simp
-  map_mul' θ θ' := by simp [AddCircle.toCircle_add, mul_comm]
-  continuous_toFun :=
-    (AddCircle.continuous_toCircle.comp ((continuous_apply j).comp continuous_toAdd)).inv
-
-theorem torusCoordinateCharacter_apply (j : ι) (θ : Multiplicative (ι → AddCircle (2 * π))) :
-    torusCoordinateCharacter j θ = (AddCircle.toCircle (θ.toAdd j))⁻¹ :=
-  (rfl)
-
-/-- On representatives `t` of the angles, the coordinate character is `exp(-i t_j)`. -/
-@[simp]
-theorem torusCoordinateCharacter_ofAdd_coe (j : ι) (t : ι → ℝ) :
-    torusCoordinateCharacter j (Multiplicative.ofAdd fun k ↦ (t k : AddCircle (2 * π))) =
-      Circle.exp (-t j) := by
-  rw [torusCoordinateCharacter_apply, toAdd_ofAdd, AddCircle.toCircle_apply_mk,
-    div_self two_pi_pos.ne', one_mul, Circle.exp_neg]
-
 /-! ### The facet characters of the kernel torus -/
 
 variable [Fintype ι]
-
-/-- **The rotation torus acts on `z_j` through the `j`-th coordinate character**:
-`(exp(-i θ) z)_j = exp(-i θ_j) z_j`. -/
-theorem complexCoordinate_torusRotation (j : ι) (θ : ι → AddCircle (2 * π))
-    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    complexCoordinate j (torusRotation θ x) =
-      torusCoordinateCharacter j (Multiplicative.ofAdd θ) * complexCoordinate j x := by
-  obtain ⟨t, rfl⟩ := AddCircle.exists_pi_coe_eq θ
-  rw [torusCoordinateCharacter_ofAdd_coe, Circle.coe_exp]
-  apply Complex.ext
-  · simp only [re_complexCoordinate, torusRotation_apply_fst, Function.Periodic.lift_coe,
-      Complex.mul_re, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im,
-      im_complexCoordinate, cos_neg, sin_neg]
-    ring
-  · simp only [im_complexCoordinate, torusRotation_apply_snd, Function.Periodic.lift_coe,
-      Complex.mul_im, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im,
-      re_complexCoordinate, cos_neg, sin_neg]
-    ring
 
 variable (i u) in
 /-- The **facet character** `χ_j` of the kernel torus `N_Δ`: the restriction of the `j`-th
@@ -199,21 +134,14 @@ theorem prod_facetCharacter_zpow_eq_one (hi : IsIntegralLattice i) (m : N →+ �
     exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
   have hθ' : θ.val = Multiplicative.ofAdd fun k ↦ (t k : AddCircle (2 * π)) := by
     rw [ht, ofAdd_toAdd]
-  -- Evaluation at `θ` is a homomorphism of character groups.
-  let ev : (kernelTorus i u →ₜ* Circle) →* Circle :=
-    { toFun := fun χ ↦ χ θ, map_one' := rfl, map_mul' := fun χ ψ ↦ χ.mul_apply ψ θ }
-  have hev (χ : kernelTorus i u →ₜ* Circle) : ev χ = χ θ := rfl
-  have hprod : ∀ s : Finset ι, ∏ j ∈ s, Circle.exp ((m (u j) : ℝ) * -t j) =
-      Circle.exp (∑ j ∈ s, (m (u j) : ℝ) * -t j) := fun s ↦ by
-    induction s using Finset.cons_induction with
-    | empty => simp
-    | cons a s ha ih => rw [Finset.prod_cons, Finset.sum_cons, Circle.exp_add, ih]
-  change ev (∏ j, facetCharacter i u j ^ m (u j)) = 1
-  rw [map_prod]
-  simp_rw [map_zpow ev]
-  simp only [hev, facetCharacter_apply, hθ',
-    torusCoordinateCharacter_ofAdd_coe, ← Circle.exp_intCast_mul]
-  rw [hprod, hsum, Circle.exp_int_mul_two_pi]
+  -- `Circle.exp` takes sums to products.
+  have hprod := congrArg Additive.toMul
+    (map_sum Circle.expHom (fun j ↦ (m (u j) : ℝ) * -t j) Finset.univ)
+  simp only [Circle.expHom_apply, Function.comp_apply, toMul_sum, toMul_ofMul] at hprod
+  simp only [ContinuousMonoidHom.finset_prod_apply, ContinuousMonoidHom.zpow_apply,
+    ContinuousMonoidHom.one_toFun, facetCharacter_apply, hθ', torusCoordinateCharacter_ofAdd_coe,
+    ← Circle.exp_intCast_mul]
+  rw [← hprod, hsum, Circle.exp_int_mul_two_pi]
 
 /-! ### The principal bundle of the level over the Delzant quotient -/
 
@@ -222,34 +150,35 @@ namespace IsDelzant
 variable [FiniteDimensional ℝ V] (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
 include hΔ hi
 
+/-- The fibre bundle of orbits of the kernel torus on the level together with its principal
+bundle property, both read off the free proper smooth action in one instance context. -/
+private def kernelTorusOrbitBundle :
+    Σ' _ : FiberBundle (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)),
+      PrincipalBundle (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) := by
+  let _ := hΔ.delzantLevelChartedSpace hi
+  let _ := (kernelTorusData i u hi).chartedSpace
+  have := (kernelTorusData i u hi).lieGroup
+  have := hΔ.isManifold_delzantLevel hi ∞
+  have := hΔ.contMDiffSMul_kernelTorus hi
+  have := properSMul_kernelTorus (u := u) (c := c) hi
+  have := hΔ.isCancelSMul_kernelTorus hi
+  exact ⟨ProperSMul.orbitRelFiberBundle 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)
+    𝓘(ℝ, Fin (Fintype.card ι + Module.finrank ℝ V) → ℝ) (delzantLevel i u c),
+    ProperSMul.principalBundle_orbitRelFiber⟩
+
 /-- **The level is a principal bundle over the orbit space.** The kernel torus `N_Δ` acts freely
 and properly on the level `Z`, so the orbits form a principal `N_Δ`-bundle over
 `Z / N_Δ` (`TauCeti.ProperSMul.orbitRelFiberBundle`), for the right action `x · θ = θ⁻¹ • x`. -/
 @[instance_reducible]
 def kernelTorusFiberBundle :
-    FiberBundle (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) := by
-  let _ := hΔ.delzantLevelChartedSpace hi
-  let _ := (kernelTorusData i u hi).chartedSpace
-  have := (kernelTorusData i u hi).lieGroup
-  have := hΔ.isManifold_delzantLevel hi ∞
-  have := hΔ.contMDiffSMul_kernelTorus hi
-  have := properSMul_kernelTorus (u := u) (c := c) hi
-  have := hΔ.isCancelSMul_kernelTorus hi
-  exact ProperSMul.orbitRelFiberBundle 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)
-    𝓘(ℝ, Fin (Fintype.card ι + Module.finrank ℝ V) → ℝ) (delzantLevel i u c)
+    FiberBundle (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) :=
+  (hΔ.kernelTorusOrbitBundle hi).1
 
 /-- The bundle of orbits of the kernel torus on the level is a principal `N_Δ`-bundle. -/
 theorem principalBundle_kernelTorus :
     letI := hΔ.kernelTorusFiberBundle hi
-    PrincipalBundle (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) := by
-  let _ := hΔ.delzantLevelChartedSpace hi
-  let _ := (kernelTorusData i u hi).chartedSpace
-  have := (kernelTorusData i u hi).lieGroup
-  have := hΔ.isManifold_delzantLevel hi ∞
-  have := hΔ.contMDiffSMul_kernelTorus hi
-  have := properSMul_kernelTorus (u := u) (c := c) hi
-  have := hΔ.isCancelSMul_kernelTorus hi
-  exact ProperSMul.principalBundle_orbitRelFiber
+    PrincipalBundle (kernelTorus i u) (orbitRelFiber (kernelTorus i u) (delzantLevel i u c)) :=
+  (hΔ.kernelTorusOrbitBundle hi).2
 
 /-! ### The facet classes -/
 
@@ -337,6 +266,7 @@ def facetSection (j : ι) :
     ⟨facetCoordinate c j, fun q p θ ↦ facetCoordinate_op_smul j q p θ⟩).val
 
 /-- At the class of a point `x` of the level, the coordinate section is `[x, z_j(x)]`. -/
+@[simp]
 theorem facetSection_mk (j : ι) (x : delzantLevel i u c) :
     letI := hΔ.kernelTorusFiberBundle hi
     haveI := hΔ.principalBundle_kernelTorus hi
