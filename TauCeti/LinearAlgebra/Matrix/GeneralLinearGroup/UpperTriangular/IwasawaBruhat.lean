@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Basic
-public import Mathlib.Topology.Algebra.Valued.ValuationTopology
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Localization
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
@@ -71,6 +70,10 @@ relation.
   `g = u * t * σ * k`.
 * `TauCeti.exists_eq_mul_diagGL_mul_permutationGL_mul_and_isLowerTriangular`: the same
   decomposition, with `u ∈ I₁` and `u⁻¹ * g` lower triangular when `g ∈ I₁`.
+* `TauCeti.exists_contracting_decomposition_iwahoriOne`: when `[MulArchimedean 𝒪.ValueGroupˣ]` and
+  `s` is strictly dominant, every `g ∈ GL_m(K)` factors as `g = u * t * w * k` with
+  `w ∈ Set.range permutationGL`, `k ∈ I₁`, eventually `diagGL s ^ n * u * (diagGL s ^ n)⁻¹ ∈ I₁`,
+  and eventually `diagGL s ^ n * t ∈ T⁺`.
 
 ## References
 
@@ -377,36 +380,27 @@ theorem exists_eq_mul_diagGL_mul_permutationGL_mul_and_isLowerTriangular (g : GL
   · obtain ⟨u, hu, t, σ, k, hk, h⟩ := exists_eq_mul_diagGL_mul_permutationGL_mul A g
     exact ⟨u, hu, t, σ, k, hk, h, fun h' ↦ absurd h' hg⟩
 
-/-- For a strictly dominant diagonal `s : m → Kˣ` over a valued field `K` with
-`[MulArchimedean 𝒪.ValueGroupˣ]`, every `g : GL m K` admits a contracting Iwasawa-Bruhat
+/-- For a valuation subring `A` of `K` with `[MulArchimedean A.ValueGroupˣ]` and a strictly
+dominant diagonal `s : m → Kˣ`, every `g : GL m K` admits a contracting Iwasawa–Bruhat
 decomposition `g = u * t * w * k` with `w ∈ Set.range permutationGL`, `k ∈ I₁`, eventually
 `diagGL s ^ n * u * (diagGL s ^ n)⁻¹ ∈ I₁`, and eventually `diagGL s ^ n * t ∈ T⁺`. -/
-theorem exists_contracting_decomposition_iwahoriOne
-    {K Γ₀ m : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
-    [Fintype m] [LinearOrder m]
-    [MulArchimedean ((Valued.v (R := K)).valuationSubring.ValueGroupˣ)]
-    {s : m → Kˣ}
-    (hs : StrictMono fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (s i : K))
-    (g : GL m K) :
+theorem exists_contracting_decomposition_iwahoriOne [MulArchimedean A.ValueGroupˣ]
+    {s : m → Kˣ} (hs : StrictMono fun i ↦ A.valuation (s i : K)) (g : GL m K) :
     ∃ u t : GL m K, ∃ w ∈ Set.range (fun σ : Equiv.Perm m ↦ (permutationGL σ : GL m K)),
-      ∃ k ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-          (GeneralLinearGroup.map (algebraMap _ K)),
+      ∃ k ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
         g = u * t * w * k ∧
         (∀ᶠ n : ℕ in Filter.atTop, diagGL s ^ n * u * (diagGL s ^ n)⁻¹ ∈
-          (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-            (GeneralLinearGroup.map (algebraMap _ K))) ∧
-        (∀ᶠ n : ℕ in Filter.atTop, diagGL s ^ n * t ∈
-          (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m) := by
-  let 𝒪 := (Valued.v (R := K)).valuationSubring
-  obtain ⟨u, hu, t, σ, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_permutationGL_mul 𝒪 g
+          (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) ∧
+        (∀ᶠ n : ℕ in Filter.atTop, diagGL s ^ n * t ∈ A.valuation.dominantDiagSubmonoid m) := by
+  obtain ⟨u, hu, t, σ, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_permutationGL_mul A g
   obtain ⟨hu_tri, hu_one⟩ := (Matrix.isUpperUnitriangular_iff _).mp
     (UpperUnitriangularGroup.mem_iff.mp hu)
   refine ⟨u, diagGL t, permutationGL σ, ⟨σ, rfl⟩, k, hk, rfl, ?_, ?_⟩
-  · filter_upwards [𝒪.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne hs hu_tri
+  · filter_upwards [A.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne hs hu_tri
       (fun i ↦ by rw [hu_one i, sub_self, map_zero]; exact zero_lt_one)] with n hn
     simpa only [map_pow] using hn
-  · filter_upwards [𝒪.valuation.eventually_pow_mul_mem_dominantTorus hs t] with n hdom
+  · filter_upwards [A.valuation.eventually_pow_mul_mem_dominantTorus hs t] with n hdom
     rw [← map_pow, ← map_mul, Valuation.diagGL_mem_dominantDiagSubmonoid_iff]
-    exact (mem_dominantTorus_iff m 𝒪.valuation).mp hdom
+    exact (mem_dominantTorus_iff m A.valuation).mp hdom
 
 end TauCeti
