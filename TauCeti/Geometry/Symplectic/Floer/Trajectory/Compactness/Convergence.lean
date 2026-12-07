@@ -9,10 +9,13 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.EnergyCou
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Geometry.Symplectic.Floer.Breaking.Levels
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.WeaklyExact
+import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.EndAction
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
 import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.FirstVariation
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Order.Interval.Finite
+import TauCeti.Topology.Sequences.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -72,8 +75,14 @@ in a symplectic vector space (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Conv
 * **Levels.** Keeping one limit out of each run of translates gives the levels
   (`TauCeti.Floer.exists_levels_of_translate_or_neck`).
 
-The identification of the junction loops `y_j` with one-periodic orbits of `M` and the energy of
-each level are not treated here.
+For nonstationary cylinders between two fixed loops no end actions need be prescribed: along a
+subsequence they are common critical values `a₀ > a₁`, since there are finitely many. The end loops
+of each level are then one-periodic orbits of `M`
+(`exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates`), so the junction
+loops are `e ∘ y_j` for one-periodic orbits `x₀ = y_0, …, y_(ℓ+1) = x₁`, and the levels converge to
+them uniformly in `t`
+(`exists_subseq_forall_tendstoLocallyUniformly_comp_add_mem_periodicSolutions_of_isWeaklyExact`).
+The energy of each level is not treated here.
 
 ## Main results
 
@@ -82,6 +91,10 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `IsNondegenerate.exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact`: a
   sequence of Floer cylinders between fixed end loops in a closed weakly exact manifold has a
   subsequence converging to a broken trajectory.
+* `exists_subseq_forall_tendstoLocallyUniformly_comp_add_mem_periodicSolutions_of_isWeaklyExact`:
+  (also in `IsNondegenerate`) a sequence of nonstationary Floer cylinders between two fixed orbits
+  has a subsequence converging to a broken trajectory whose levels are joined at one-periodic
+  orbits.
 
 ## References
 
@@ -283,22 +296,11 @@ private theorem exists_subseq_forall_translate_or_tendsto_atTop [CompactSpace M]
     fun i _ ψ ψ' hψ' ⟨g, hg, h⟩ ↦ ⟨g, hg, hLim i ψ ψ' hψ' g h⟩
   choose g hgood hg using fun i ↦ hconv i (Finset.mem_univ i)
   -- Along a further subsequence each difference of consecutive shifts converges or diverges.
-  obtain ⟨ψ, hψ, hgap⟩ := extraction_forall_mem_finset (s := Finset.univ)
-    (P := fun (i : Fin m) ψ ↦
-      (∃ δ, Tendsto (fun n ↦ σ i.succ (φ₀ (ψ n)) - σ i.castSucc (φ₀ (ψ n))) atTop (𝓝 δ)) ∨
-        Tendsto (fun n ↦ σ i.succ (φ₀ (ψ n)) - σ i.castSucc (φ₀ (ψ n))) atTop atTop)
-    (fun i _ ψ _ ↦ by
-      by_cases h : Tendsto (fun n ↦ σ i.succ (φ₀ (ψ n)) - σ i.castSucc (φ₀ (ψ n))) atTop atTop
-      · exact ⟨id, strictMono_id, Or.inr h⟩
-      · simp only [tendsto_atTop, not_forall, not_eventually, not_le] at h
-        obtain ⟨N, hN⟩ := h
-        obtain ⟨δ, -, φ, hφ, hδ⟩ := (isCompact_Icc (a := 0) (b := N)).tendsto_subseq'
-          (hN.mono fun n hn ↦ ⟨sub_nonneg.2 (hσσ' i _), hn.le⟩)
-        exact ⟨φ, hφ, Or.inl ⟨δ, hδ⟩⟩)
-    fun i _ ψ ψ' hψ' h ↦ h.imp (fun ⟨δ, hδ⟩ ↦ ⟨δ, hδ.comp hψ'.tendsto_atTop⟩)
-      fun h ↦ h.comp hψ'.tendsto_atTop
+  obtain ⟨ψ, hψ, hgap⟩ := exists_subseq_forall_tendsto_or_tendsto_atTop
+    (x := fun (i : Fin m) n ↦ σ i.succ (φ₀ n) - σ i.castSucc (φ₀ n))
+    fun i ↦ ⟨0, forall_mem_range.2 fun n ↦ sub_nonneg.2 (hσσ' i _)⟩
   refine ⟨φ₀ ∘ ψ, hφ₀.comp hψ, g, hgood, fun i ↦ hLim i φ₀ ψ hψ (g i) (hg i), fun i ↦
-    (hgap i (Finset.mem_univ i)).imp_left fun ⟨δ, hδ⟩ ↦ ⟨δ, hδ, fun z ↦ he_inj ?_⟩⟩
+    (hgap i).imp_left fun ⟨δ, hδ⟩ ↦ ⟨δ, hδ, fun z ↦ he_inj ?_⟩⟩
   -- Converging shifts: the later limit is the translate of the earlier one by `δ`.
   exact TendstoLocallyUniformly.apply_eq_apply_add_of_tendsto_sub
     (u := fun n w ↦ e (u (φ₀ (ψ n)) w)) (σ := fun n ↦ (σ i.castSucc (φ₀ (ψ n)), 0))
@@ -428,5 +430,232 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact
     fun j ↦ ⟨hlimU (r j), hlimPt (r j), hlimD (r j)⟩, hdiv,
     fun j ↦ ⟨hgC (r j), hgper (r j), hgfl (r j), hgint (r j), hgns (r j)⟩,
     hends⟩
+
+/-- **The end actions of a sequence of Floer cylinders.** Along a subsequence, the actions of the
+loops of nonstationary Floer cylinders `u_k` of finite energy all tend to the same critical value
+`a₀` at `s → -∞` and to the same critical value `a₁ < a₀` at `s → ∞`, when the critical values form
+a finite set. -/
+private theorem exists_subseq_tendsto_contractibleLoopAction [CompactSpace M]
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
+    (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
+    (hfin : (contractibleLoopAction ω.val H ''
+      {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x}).Finite)
+    {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k))
+    (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
+    (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap)
+    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k))
+      (univ ×ˢ Ico 0 1))
+    (hcap : ∀ k, ∃ s w, IsCap I w fun t ↦ u k (s, t))
+    (hns : ∀ k, ∃ s t, u k (s, t) ≠ u k (0, t)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ a₀ ∈ contractibleLoopAction ω.val H ''
+        {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x},
+      ∃ a₁ ∈ contractibleLoopAction ω.val H ''
+        {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x},
+      a₁ < a₀ ∧ ∀ n,
+        Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (φ n) (s, t)) atBot (𝓝 a₀) ∧
+        Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (φ n) (s, t)) atTop (𝓝 a₁) := by
+  set C := contractibleLoopAction ω.val H ''
+    {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x}
+  have hH₃ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H) := hH.of_le (by norm_num)
+  have hJ₂ (α : M) := (hJ α).of_le (m := 2) (by norm_num)
+  -- Each cylinder runs from a critical value at `s = -∞` to a critical value at `s = ∞`.
+  choose x₀ hx₀ hx₀c h₀ using fun k ↦
+    exists_mem_periodicSolutions_tendsto_contractibleLoopAction_atBot_of_isWeaklyExact hω hωe hH₃
+      hHper hJ₂ hJper hJt hJ₀ (hu k) (hper k) (hfl k) (hint k) (hcap k)
+  choose x₁ hx₁ hx₁c h₁ using fun k ↦
+    exists_mem_periodicSolutions_tendsto_contractibleLoopAction_atTop_of_isWeaklyExact hω hωe hH₃
+      hHper hJ₂ hJper hJt hJ₀ (hu k) (hper k) (hfl k) (hint k) (hcap k)
+  -- The pairs of end actions range over a finite set, so one pair occurs infinitely often.
+  have := (hfin.prod hfin).to_subtype
+  obtain ⟨⟨⟨a₀, a₁⟩, ha₀, ha₁⟩, hp⟩ := Finite.exists_infinite_fiber fun k ↦
+    (⟨(contractibleLoopAction ω.val H (x₀ k), contractibleLoopAction ω.val H (x₁ k)),
+      ⟨x₀ k, ⟨hx₀ k, hx₀c k⟩, rfl⟩, ⟨x₁ k, ⟨hx₁ k, hx₁c k⟩, rfl⟩⟩ : ↥(C ×ˢ C))
+  obtain ⟨φ, hφ, hφp⟩ := extraction_of_frequently_atTop
+    (Nat.frequently_atTop_iff_infinite.2 (Set.infinite_coe_iff.1 hp))
+  have hends (n : ℕ) : contractibleLoopAction ω.val H (x₀ (φ n)) = a₀ ∧
+      contractibleLoopAction ω.val H (x₁ (φ n)) = a₁ :=
+    Prod.ext_iff.1 (congrArg Subtype.val (Set.mem_singleton_iff.1 (hφp n)))
+  have hlim (n : ℕ) :
+      Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (φ n) (s, t)) atBot (𝓝 a₀) ∧
+      Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (φ n) (s, t)) atTop (𝓝 a₁) := by
+    rw [← (hends n).1, ← (hends n).2]
+    exact ⟨h₀ (φ n), h₁ (φ n)⟩
+  refine ⟨φ, hφ, a₀, ha₀, a₁, ha₁, ?_, hlim⟩
+  -- The actions along `u_k` lie between `a₁` and `a₀`; if these agreed, `u_k` would be stationary.
+  have hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H) := hH.of_le (by norm_num)
+  have hu₂ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 (u (φ 0)) := (hu _).of_le (by simp)
+  have hanti := hω.antitone_contractibleLoopAction hωe hH₁ hJt hu₂ (hper _) (hfl _) (hcap _)
+  have hlo (r : ℝ) := hanti.le_of_tendsto (hlim 0).2 r
+  have hhi (r : ℝ) := hanti.ge_of_tendsto (hlim 0).1 r
+  by_contra! hle
+  obtain ⟨s, t, hst⟩ := hns (φ 0)
+  exact hst (hω.forall_apply_eq_of_forall_contractibleLoopAction_eq hωe hH₁ hu₂ (hper _)
+    (fun z ↦ J z.2 (u (φ 0) z)) (fun _ _ ↦ hJt _ _)
+    (fun z _ ↦ isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hfl _ z)) (hcap _)
+    (fun r ↦ le_antisymm ((hhi r).trans (hle.trans (hlo 0))) ((hhi 0).trans (hle.trans (hlo r))))
+    s t)
+
+omit [T2Space M] in
+/-- The loops to which a finite-energy Floer cylinder `v` converges at its two ends, uniformly after
+the injective `e`, are one-periodic orbits, when all one-periodic orbits are nondegenerate. -/
+private theorem mem_periodicSolutions_of_tendstoUniformly [CompactSpace M] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {e : M → F}
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H))
+    (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
+    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
+        (x 0))
+    {v : ℝ × ℝ → M} (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) (hvper : ∀ s t, v (s, t + 1) = v (s, t))
+    (hvfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (v z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) v z).toLinearMap)
+    (hvint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v)
+      (univ ×ˢ Ico 0 1)) {x₀ x₁ : ℝ → M}
+    (hx₀ : TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x₀) atBot)
+    (hx₁ : TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x₁) atTop) :
+    x₀ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ∧
+      x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
+  have hcyl (α : M) :=
+    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 3)
+      (hH.of_le (by norm_num)) (fun α ↦ (hJ α).of_le (by norm_num)) α
+  obtain ⟨y₀, hy₀, hy₀v, -⟩ :=
+    hω.exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates
+      (hH.of_le (by norm_num)) hHper (fun α ↦ (hcyl α).1) he he_inj hde hc hJc hnd (Z := ∅)
+      hv.contMDiffOn hvper (fun y _ ↦ hvfl y) hvint
+  obtain ⟨y₁, hy₁, hy₁v, -⟩ :=
+    hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates
+      (hH.of_le (by norm_num)) hHper (fun α ↦ (hcyl α).1) he he_inj hde hc hJc hnd (Z := ∅)
+      hv.contMDiffOn hvper (fun y _ ↦ hvfl y) hvint
+  -- Uniform limits are pointwise limits, which are unique, and `e` is injective.
+  rw [show x₀ = y₀ from funext fun t ↦
+      he_inj (tendsto_nhds_unique (hx₀.tendsto_at t) (hy₀v.tendsto_at t)),
+    show x₁ = y₁ from funext fun t ↦
+      he_inj (tendsto_nhds_unique (hx₁.tendsto_at t) (hy₁v.tendsto_at t))]
+  exact ⟨hy₀, hy₁⟩
+
+/-- **Floer compactness up to breaking between two orbits of a closed weakly exact manifold.** Let
+`ω`, `H`, `J_t` and `e` be as in
+`exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact`. Let `u_k` be smooth
+Floer cylinders of period one in `t`, with integrable energy density over the strip, one loop of
+each having a cap, not stationary, whose loops converge uniformly after `e` to the loop `x₀` as
+`s → -∞` and to the loop `x₁` as `s → ∞`. No end actions are prescribed: along a subsequence they
+are common critical values.
+
+Then there are a subsequence `u (φ n)`, a number `ℓ + 1` of levels `g j`, shifts `τ j n` and
+one-periodic orbits `x₀ = y 0, y 1, …, y (ℓ + 1) = x₁` of `H`, such that:
+
+* the translates `(s, t) ↦ u (φ n) (s + τ j n, t)` converge to `g j`, locally uniformly after `e`,
+  pointwise in `M` and in `C¹` in every extended chart, and `τ (j + 1) n - τ j n → ∞`;
+* each `g j` is a nonstationary `C²` Floer cylinder: a solution of the Floer equation of period one
+  in `t`, with integrable energy density over the strip;
+* the loops of `g j` converge uniformly after `e` to `y j` as `s → -∞` and to `y (j + 1)` as
+  `s → ∞`. -/
+theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_mem_periodicSolutions_of_isWeaklyExact
+    [CompactSpace M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {e : M → F} (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
+    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1) (x 0))
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
+    (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
+    {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k))
+    (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
+    (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap)
+    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k))
+      (univ ×ˢ Ico 0 1))
+    (hcap : ∀ k, ∃ s w, IsCap I w fun t ↦ u k (s, t))
+    (hns : ∀ k, ∃ s t, u k (s, t) ≠ u k (0, t)) {x₀ x₁ : ℝ → M}
+    (hx₀ : ∀ k, TendstoUniformly (fun s t ↦ e (u k (s, t))) (e ∘ x₀) atBot)
+    (hx₁ : ∀ k, TendstoUniformly (fun s t ↦ e (u k (s, t))) (e ∘ x₁) atTop) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ ℓ : ℕ, ∃ τ : Fin (ℓ + 1) → ℕ → ℝ,
+      ∃ g : Fin (ℓ + 1) → ℝ × ℝ → M, ∃ y : Fin (ℓ + 2) → ℝ → M,
+      y 0 = x₀ ∧ y (Fin.last (ℓ + 1)) = x₁ ∧
+      (∀ i, y i ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) ∧
+      (∀ j, TendstoLocallyUniformly (fun n ↦ e ∘ fun z ↦ u (φ n) (z + (τ j n, 0))) (e ∘ g j)
+          atTop ∧
+        (∀ z, Tendsto (fun n ↦ u (φ n) (z + (τ j n, 0))) atTop (𝓝 (g j z))) ∧
+        ∀ α, TendstoLocallyUniformlyOn
+          (fun n ↦ fderiv ℝ (extChartAt I α ∘ fun z ↦ u (φ n) (z + (τ j n, 0))))
+          (fderiv ℝ (extChartAt I α ∘ g j)) atTop (g j ⁻¹' (extChartAt I α).source)) ∧
+      (∀ j : Fin ℓ, Tendsto (fun n ↦ τ j.succ n - τ j.castSucc n) atTop atTop) ∧
+      (∀ j, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 (g j) ∧ (∀ s t, g j (s, t + 1) = g j (s, t)) ∧
+        (∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (g j z))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (g j) z).toLinearMap) ∧
+        IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (g j))
+          (univ ×ˢ Ico 0 1) ∧
+        ∃ s t, g j (s, t) ≠ g j (0, t)) ∧
+      ∀ j, TendstoUniformly (fun s t ↦ e (g j (s, t))) (e ∘ y j.castSucc) atBot ∧
+        TendstoUniformly (fun s t ↦ e (g j (s, t))) (e ∘ y j.succ) atTop := by
+  have hH₂ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry H) := hH.of_le (by norm_num)
+  -- Nondegenerate orbits are finitely many, and two of them agreeing at `t = 0` are equal.
+  have hfin : (contractibleLoopAction ω.val H '' {x ∈ periodicSolutions
+      (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x}).Finite :=
+    ((hω.finite_periodicSolutions_hamiltonianVectorField hH₂ hnd).subset (sep_subset _ _)).image _
+  have huniq {x x' : ℝ → M} (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+      (hx' : x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+      (h : e (x' 0) = e (x 0)) : x' = x :=
+    (hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH₂ hx (hnd x hx)
+      ).self_of_nhds x' hx' (he_inj h)
+  -- The end loops `x₀` and `x₁` of the cylinders are one-periodic orbits.
+  obtain ⟨hx₀P, hx₁P⟩ := mem_periodicSolutions_of_tendstoUniformly hω hH hHper hJ he he_inj hde hc
+    hJc hnd ((hu 0).of_le (by simp)) (hper 0) (hfl 0) (hint 0) (hx₀ 0) (hx₁ 0)
+  -- Along a subsequence the cylinders run between the same critical values `a₀ > a₁`.
+  obtain ⟨ψ, hψ, a₀, -, a₁, -, ha, hends⟩ := exists_subseq_tendsto_contractibleLoopAction hω hωe
+    hH hHper hJ hJper hJt hJ₀ hfin hu hper hfl hint hcap hns
+  obtain ⟨φ, hφ, ℓ, τ, g, y, hy0, hyl, hconv, hdiv, hg, hgy⟩ :=
+    exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact hω hωe hH hHper hnd hJ
+      hJper hJt hJ₀ he he_inj hde hc hJc (u := fun k ↦ u (ψ k)) (fun _ ↦ hu _) (fun _ ↦ hper _)
+      (fun _ ↦ hfl _) (fun _ ↦ hint _) (fun _ ↦ hcap _) ha (fun n ↦ (hends n).1)
+      (fun n ↦ (hends n).2) (fun _ ↦ (hx₀ _).tendstoUniformlyOn)
+      (fun _ ↦ (hx₁ _).tendstoUniformlyOn)
+  -- Each level starts and ends at one-periodic orbits.
+  have hcyl (α : M) :=
+    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 3)
+      (hH.of_le (by norm_num)) (fun α ↦ (hJ α).of_le (by norm_num)) α
+  choose xs hxsP hxs using fun j ↦
+    hω.exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates
+      (hH.of_le (by norm_num)) hHper (fun α ↦ (hcyl α).1) he he_inj hde hc hJc hnd (Z := ∅)
+      ((hg j).1.of_le one_le_two).contMDiffOn (hg j).2.1 (fun z _ ↦ (hg j).2.2.1 z) (hg j).2.2.2.1
+  choose xe hxeP hxe using fun j ↦
+    hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates
+      (hH.of_le (by norm_num)) hHper (fun α ↦ (hcyl α).1) he he_inj hde hc hJc hnd (Z := ∅)
+      ((hg j).1.of_le one_le_two).contMDiffOn (hg j).2.1 (fun z _ ↦ (hg j).2.2.1 z) (hg j).2.2.2.1
+  have hmem : (0 : ℝ) ∈ Icc 0 1 := ⟨le_rfl, zero_le_one⟩
+  have hstart (j : Fin (ℓ + 1)) : y j.castSucc 0 = e (xs j 0) :=
+    tendsto_nhds_unique (((hgy j).1.tendsto_at hmem)) ((hxs j).1.tendsto_at 0)
+  have hend (j : Fin (ℓ + 1)) : y j.succ 0 = e (xe j 0) :=
+    tendsto_nhds_unique (((hgy j).2.tendsto_at hmem)) ((hxe j).1.tendsto_at 0)
+  -- The orbits at the junctions: the start orbits of the levels, and `x₁`.
+  set y' : Fin (ℓ + 2) → ℝ → M := Fin.lastCases x₁ xs with hy'_def
+  have hy'P (i : Fin (ℓ + 2)) :
+      y' i ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
+    induction i using Fin.lastCases with
+    | last => simpa [hy'_def] using hx₁P
+    | cast j => simpa [hy'_def] using hxsP j
+  have hy' (i : Fin (ℓ + 2)) : y i 0 = e (y' i 0) := by
+    induction i using Fin.lastCases with
+    | last => simp [hy'_def, hyl]
+    | cast j => simpa [hy'_def] using hstart j
+  refine ⟨ψ ∘ φ, hψ.comp hφ, ℓ, τ, g, y', huniq hx₀P (hy'P 0) ((hy' 0).symm.trans (by simp [hy0])),
+    by simp [hy'_def], hy'P, hconv, hdiv, hg, fun j ↦ ⟨by simpa [hy'_def] using (hxs j).1, ?_⟩⟩
+  -- The end orbit of each level is the next junction orbit.
+  rw [← huniq (hy'P j.succ) (hxeP j) ((hend j).symm.trans (hy' j.succ))]
+  exact (hxe j).1
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
