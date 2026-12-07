@@ -66,6 +66,15 @@ noncomputable def monomialQuasisymmetric (α : Composition n) : MvPolynomial σ 
   ∑ φ ∈ (Finset.univ : Finset (Fin α.length → σ)).filter StrictMono,
     monomial (∑ i, single (φ i) (α.blocksFun i)) 1
 
+open Classical in
+/-- `M_α` is the sum of the monomials `x_(φ 0)^(a_0) ⋯ x_(φ (k-1))^(a_(k-1))` over the strictly
+increasing maps `φ : Fin k → σ`. -/
+theorem monomialQuasisymmetric_def (α : Composition n) :
+    monomialQuasisymmetric σ R α =
+      ∑ φ ∈ (Finset.univ : Finset (Fin α.length → σ)).filter StrictMono,
+        monomial (∑ i, single (φ i) (α.blocksFun i)) 1 :=
+  (rfl)
+
 variable {σ R}
 
 omit [Fintype σ] [LinearOrder σ] in
