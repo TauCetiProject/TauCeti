@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Floor.Defs
 public import Mathlib.Order.Partition.Equipartition
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Floor.Semiring
+import Mathlib.Combinatorics.SimpleGraph.Regularity.Equitabilise
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.Ring
 
@@ -32,6 +33,8 @@ finite equipartition `P : Finpartition s` (`Finpartition.IsEquipartition`):
 * `Finpartition.IsEquipartition.le_mul_card_part_of_sup_mul_le`: if `#s` is at least `k` times the
   supremum of `⌈a / g j⌉₊` over `j ≤ k`, then `a ≤ g t * #C` for every cell `C ∈ P.parts` and every
   `t ≤ k` with `0 < g t`.
+* `Finpartition.exists_card_parts_le_card_le`: every finite set has a partition into at most `k`
+  parts of size at most `#s / k + 1` (for `k ≠ 0`).
 -/
 
 public section
@@ -99,5 +102,16 @@ theorem IsEquipartition.le_mul_card_part_of_sup_mul_le {R : Type*} [Semifield R]
   have hcard : ⌈a / g t⌉₊ ≤ #C := hceil_le.trans (hP.le_card_part_of_mul_le hk hks hC)
   have hdiv : a / g t ≤ #C := (Nat.le_ceil _).trans (by exact_mod_cast hcard)
   exact (div_le_iff₀' hg).1 hdiv
+
+/-- A finite set has a partition into at most `k` parts, each with at most `#s / k + 1` elements:
+an equipartition into `k` parts when `k ≤ #s`, and the partition into singletons otherwise. -/
+theorem exists_card_parts_le_card_le (s : Finset α) {k : ℕ} (hk : k ≠ 0) :
+    ∃ E : Finpartition s, #E.parts ≤ k ∧ ∀ A ∈ E.parts, #A ≤ #s / k + 1 := by
+  obtain hks | hsk := le_or_gt k #s
+  · obtain ⟨E, hE, hcard⟩ := exists_equipartition_card_eq s hk hks
+    exact ⟨E, hcard.le, fun A hA ↦ hcard ▸ hE.card_part_le_average_add_one hA⟩
+  · refine ⟨⊥, ((card_bot s).trans_lt hsk).le, fun A hA ↦ ?_⟩
+    obtain ⟨a, -, rfl⟩ := mem_bot_iff.1 hA
+    simp
 
 end Finpartition

@@ -65,8 +65,8 @@ only a meet, not a join, so the join in `NC(s)` is characterised by its universa
 * `TauCeti.NoncrossingPartition.instLattice` — the noncrossing partitions of `s` form a lattice,
   with meets computed in `Finpartition s`; it is bounded, and locally finite so that its
   incidence algebra is available.
-* `TauCeti.NoncrossingPartition.univ_eq_bot_top_of_pair` — a set with at most two elements has
-  only the partitions into singletons and into one part, which differ by
+* `TauCeti.NoncrossingPartition.univ_eq_bot_top_of_card_le_two` — a set with at most two elements
+  has only the finest and coarsest partitions, which differ by
   `TauCeti.NoncrossingPartition.bot_ne_top_of_one_lt_card` once it has two elements; a
   one-element set has a unique noncrossing partition, and
   `TauCeti.NoncrossingPartition.bot_eq_top_iff_card_le_one` says that these two partitions
@@ -580,18 +580,18 @@ theorem bot_eq_top_iff_card_le_one : (⊥ : NoncrossingPartition s) = ⊤ ↔ #s
   · obtain ⟨i, rfl⟩ := card_eq_one.1 h
     exact Subsingleton.elim _ _
 
-/-- A noncrossing partition of a set with at most two elements is either the partition into
-singletons or the partition into one part. -/
-theorem eq_bot_or_eq_top_of_pair {i j : α} (P : NoncrossingPartition ({i, j} : Finset α)) :
+/-- A noncrossing partition of a set with at most two elements is either the finest partition `⊥`
+(into singletons) or the coarsest partition `⊤` (which has a single part when `s` is nonempty). -/
+theorem eq_bot_or_eq_top_of_card_le_two (P : NoncrossingPartition s) (hs : #s ≤ 2) :
     P = ⊥ ∨ P = ⊤ :=
-  (Finpartition.eq_bot_or_eq_top_of_card_le_two P.val card_le_two).imp Subtype.ext Subtype.ext
+  (Finpartition.eq_bot_or_eq_top_of_card_le_two P.val hs).imp Subtype.ext Subtype.ext
 
-/-- The noncrossing partitions of a set with at most two elements are the partition into
-singletons and the partition into one part. -/
-theorem univ_eq_bot_top_of_pair {i j : α} :
-    (univ : Finset (NoncrossingPartition ({i, j} : Finset α))) = {⊥, ⊤} := by
+/-- The noncrossing partitions of a set with at most two elements are the finest partition `⊥` and
+the coarsest partition `⊤` (which has a single part when `s` is nonempty). -/
+theorem univ_eq_bot_top_of_card_le_two (hs : #s ≤ 2) :
+    (univ : Finset (NoncrossingPartition s)) = {⊥, ⊤} := by
   ext P
-  simpa using eq_bot_or_eq_top_of_pair P
+  simpa using eq_bot_or_eq_top_of_card_le_two P hs
 
 open Finpartition in
 /-- If the parts of a noncrossing partition `x` through two positions `i` and `j` of `s` cover
@@ -630,7 +630,7 @@ theorem sup_pairPartition_eq_top_iff {i j : α} (hij : {i, j} ⊆ s) (hle : i �
     obtain ⟨Q, hQ, hxQ, hQi⟩ := x.property.exists_part_eq_union hi hle hadj
     have hsup : x ⊔ ⟨pairPartition s i j hij, isNoncrossing_pairPartition hij⟩ ≤ ⟨Q, hQ⟩ :=
       sup_le (Subtype.coe_le_coe.1 hxQ)
-        (pairPartition_le (hij := hij) (hQi ▸ mem_union_right _ (x.val.mem_part_self.2 hj)))
+        (pairPartition_le_iff.2 (hQi ▸ mem_union_right _ (x.val.mem_part_self.2 hj)))
     rw [hx, top_le_iff] at hsup
     exact hQi.symm.trans ((congrArg (fun P : NoncrossingPartition s => P.val.part i) hsup).trans
       (Finpartition.part_top hi))

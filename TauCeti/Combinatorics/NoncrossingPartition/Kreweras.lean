@@ -864,8 +864,8 @@ theorem sup_eq_top_iff_eq_kreweras {π σ : NoncrossingPartition (univ : Finset 
   conv_lhs => rw [← kreweras_inj, kreweras_sup, kreweras_kreweras, kreweras_top]
   refine ⟨fun h => by_contra fun hne => ?_, by rintro rfl; exact kreweras_inf_rotate_symm_eq_bot _⟩
   obtain ⟨x, y, hxy, hK, hR⟩ := exists_ne_mem_part_kreweras_mem_part_rotate_symm hσ (Ne.symm hne)
-  have hle := le_inf (Finpartition.pairPartition_le (hij := subset_univ _) hK)
-    (Finpartition.pairPartition_le (hij := subset_univ _) hR)
+  have hle := le_inf ((Finpartition.pairPartition_le_iff (hij := subset_univ _)).2 hK)
+    ((Finpartition.pairPartition_le_iff (hij := subset_univ _)).2 hR)
   rw [← coe_kreweras, ← coe_inf, h, coe_bot, le_bot_iff] at hle
   exact hxy (Finpartition.pairPartition_eq_bot_iff.1 hle)
 

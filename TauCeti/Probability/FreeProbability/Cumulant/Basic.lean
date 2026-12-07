@@ -263,7 +263,7 @@ for positions `i < j`. -/
 theorem freeCumulant_pair {i j : α} (hij : i < j) :
     freeCumulant φ a {i, j} = φ (a i * a j) - φ (a i) * φ (a j) := by
   have := apply_prod_eq_sum_partitionCumulant φ a (insert_nonempty i {j})
-  rw [NoncrossingPartition.univ_eq_bot_top_of_pair, sum_pair
+  rw [NoncrossingPartition.univ_eq_bot_top_of_card_le_two card_le_two, sum_pair
       (NoncrossingPartition.bot_ne_top_of_one_lt_card (by rw [card_pair hij.ne]; omega)),
     partitionCumulant_bot, prod_pair hij.ne, sort_pair _ hij.le hij.ne] at this
   simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one] at this

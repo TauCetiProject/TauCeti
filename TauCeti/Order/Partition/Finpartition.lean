@@ -15,7 +15,6 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Combinatorics.SimpleGraph.Regularity.Equitabilise
 import Mathlib.Data.Set.Card
 import Mathlib.Data.Set.Finite.Range
 
@@ -48,13 +47,13 @@ the order hierarchy:
   (`Finpartition.inter_part_eq_self_or_eq_empty_of_le`, `Finpartition.eq_sUnion_of_le`).
 * **Finset partitions:** sums over parts and points, `Finpartition.part` lemmas (monotonicity,
   extensionality, interaction with `⊤`, `⊥`, `⊓`, `restrict`, and `bind`), cardinality bounds
-  (`Finpartition.sum_sq_card_parts_le`, `Finpartition.exists_card_parts_le_card_le`), the fact that
-  a set with at most two elements has only `⊥` and `⊤`
-  (`Finpartition.eq_bot_or_eq_top_of_card_le_two`), injective maps into complements
-  (`Finpartition.exists_injOn_mem_notMem`), and exact half-traces for even-sized parts
-  (`Finpartition.exists_two_mul_card_inter_eq`).
-* **Partial and linear orders:** describing a part via restriction below its maximal element and
-  counting parts by their least or greatest elements.
+  (`Finpartition.sum_sq_card_parts_le`), the fact that a set with at most two elements has only
+  the finest and coarsest partitions (`Finpartition.eq_bot_or_eq_top_of_card_le_two`), injective
+  maps into complements (`Finpartition.exists_injOn_mem_notMem`), and exact half-traces for
+  even-sized parts (`Finpartition.exists_two_mul_card_inter_eq`).
+* **Partial and linear orders:** describing a part via restriction below its greatest element
+  (using its least element as the base point in the insertion formula) and counting parts by their
+  least or greatest elements.
 * **Special finset partitions:** `Finpartition.pairPartition`, `Finpartition.splitPartition`,
   `Finpartition.atomise` refinements, pullback `Finpartition.comap` and pushforward
   `Finpartition.pushforward`, and the partition of `α × β` into fibres of `Prod.fst`
@@ -135,7 +134,7 @@ theorem refinementParent_eq_iff (h : Q ≤ P) {B : Q.parts} {A : P.parts} :
       (le_refinementParent h B) hBA
 
 /-- A double sum over the fine parts can be grouped by the coarse parents of both parts. -/
-theorem sum_sum_eq_sum_sum_fiber [DecidableEq α] {M : Type*} [AddCommMonoid M] (h : Q ≤ P)
+theorem sum_sum_eq_sum_sum_fiber [DecidableEq P.parts] {M : Type*} [AddCommMonoid M] (h : Q ≤ P)
     (F : Q.parts → Q.parts → M) :
     ∑ B : Q.parts, ∑ D : Q.parts, F B D = ∑ A : P.parts, ∑ C : P.parts,
       ∑ B with refinementParent h B = A, ∑ D with refinementParent h D = C, F B D := by
@@ -152,7 +151,8 @@ section IsModularLattice
 variable {α : Type*} [Lattice α] [OrderBot α] [IsModularLattice α] {a : α}
 
 /-- If `Q` refines `P` in a modular lattice, then each part of `P` is the supremum of the parts of
-`Q` below it. -/
+`Q` below it. Extends the erased-parts disjointness argument of Mathlib's
+`Finpartition.exists_le_of_le`, where modularity upgrades disjointness to a supremum equality. -/
 theorem sup_filter_le_eq_of_le {P Q : Finpartition a} {b : α} [DecidablePred (· ≤ b)]
     (h : Q ≤ P) (hb : b ∈ P.parts) : {c ∈ Q.parts | c ≤ b}.sup id = b := by
   classical
@@ -176,18 +176,14 @@ theorem sup_filter_le_eq_of_le {P Q : Finpartition a} {b : α} [DecidablePred (�
 
 /-- In a modular lattice, a coarse part is the supremum of the fine parts whose coarse parent it
 is. -/
-theorem sup_filter_refinementParent_eq [DecidableEq α] {P Q : Finpartition a} (h : Q ≤ P)
+theorem sup_filter_refinementParent_eq {P Q : Finpartition a} [DecidableEq P.parts] (h : Q ≤ P)
     (A : P.parts) :
     ({B | refinementParent h B = A} : Finset Q.parts).sup Subtype.val = A.val := by
   classical
-  calc ({B | refinementParent h B = A} : Finset Q.parts).sup Subtype.val
-      = ({B | refinementParent h B = A} : Finset Q.parts).sup (id ∘ Subtype.val) := rfl
-    _ = {B ∈ Q.parts | B ≤ A.val}.sup id := by
-        rw [← Finset.sup_image]
-        congr 1
-        ext c
-        simp [Subtype.exists, and_comm]
-    _ = A.val := sup_filter_le_eq_of_le h A.property
+  rw [← Function.id_comp Subtype.val, ← Finset.sup_image]
+  simp_rw [refinementParent_eq_iff, Finset.univ_eq_attach]
+  rw [← Finset.filter_image (p := (· ≤ A.val)), Finset.attach_image_val]
+  exact sup_filter_le_eq_of_le h A.property
 
 /-- A refinement `Q ≤ P` in a modular lattice with at most as many parts as `P` is `P` itself. -/
 theorem eq_of_le_of_card_parts_le {P Q : Finpartition a} (h : Q ≤ P)
@@ -274,14 +270,16 @@ theorem card_parts_inf_le_mul (P Q : Finpartition a) :
 part. -/
 @[simp]
 theorem restrict_of_mem_parts {P : Finpartition a} {b : α} (hb : b ∈ P.parts) :
-    P.restrict (P.le hb) = ⊤ :=
-  eq_top_of_mem_parts (mem_erase.2 ⟨P.ne_bot hb, mem_image.2 ⟨b, hb, inf_idem b⟩⟩)
+    P.restrict (P.le hb) = ⊤ := by
+  refine eq_top_of_mem_parts ?_
+  rw [parts_restrict]
+  exact mem_erase.2 ⟨P.ne_bot hb, mem_image.2 ⟨b, hb, inf_idem b⟩⟩
 
 /-- Restricting `P.extend`, the partition `P` of `a` with the extra part `b`, back to `a` recovers
 `P`. -/
 @[simp]
 theorem restrict_extend {b c : α} (P : Finpartition a) (hb : b ≠ ⊥) (hab : Disjoint a b)
-    (hc : a ⊔ b = c) (hac : a ≤ c) : (P.extend hb hab hc).restrict hac = P := by
+    (hc : a ⊔ b = c) : (P.extend hb hab hc).restrict (hc ▸ le_sup_left) = P := by
   ext x
   rw [parts_restrict, extend_parts, Finset.image_insert, inf_comm, hab.eq_bot,
     Finset.image_congr (f := (· ⊓ a)) (g := id) fun y hy => inf_eq_left.2 (P.le hy),
@@ -318,13 +316,10 @@ theorem bind_restrict {P Q : Finpartition a} (h : Q ≤ P) :
 
 /-- Restricting a finite partition with part `b` to a complement `c` of `b` in `a` deletes `b`. -/
 theorem parts_restrict_of_disjoint_sup {P : Finpartition a} {b c : α} (hb : b ∈ P.parts)
-    (hbc : Disjoint b c) (hsup : b ⊔ c = a) (hca : c ≤ a) :
-    (P.restrict hca).parts = P.parts.erase b := by
-  have hd {d : α} (hd : d ∈ P.parts) (hdb : d ≠ b) : d ⊓ c = d := by
-    have hdisj : Disjoint d b := P.disjoint hd hb hdb
-    calc d ⊓ c = (d ⊓ b) ⊔ (d ⊓ c) := by rw [hdisj.eq_bot, bot_sup_eq]
-      _ = d ⊓ (b ⊔ c) := (inf_sup_left d b c).symm
-      _ = d := by rw [hsup, inf_eq_left.2 (P.le hd)]
+    (hbc : Disjoint b c) (hsup : b ⊔ c = a) :
+    (P.restrict (hsup ▸ le_sup_right)).parts = P.parts.erase b := by
+  have hd {d : α} (hd : d ∈ P.parts) (hdb : d ≠ b) : d ⊓ c = d :=
+    inf_eq_left.2 ((P.disjoint hd hb hdb).left_le_of_le_sup_left (hsup.symm ▸ P.le hd))
   ext x
   simp only [parts_restrict, mem_erase, mem_image]
   constructor
@@ -351,17 +346,13 @@ theorem exists_forall_le_or_disjoint {ι : Type*} (a : α) (s : Finset ι) (K : 
     ∃ P : Finpartition a, ∀ i ∈ s, ∀ p ∈ P.parts, p ≤ K i ∨ Disjoint p (K i) := by
   classical
   -- Cut `a` along each `K i`, then take the common refinement of all these cuts.
-  let Q : ι → Finpartition a := fun i =>
-    ofErase {K i ⊓ a, a \ K i}
-      (Set.PairwiseDisjoint.supIndep (by
-        simp [Set.pairwiseDisjoint_insert, disjoint_sdiff_self_right.mono_left inf_le_left]))
-      (by simp [inf_comm (K i), sup_inf_sdiff])
+  let Q : ι → Finpartition a := fun i => (⊤ : Finpartition (K i ⊓ a)).extendOfLE inf_le_right
   refine ⟨s.inf Q, fun i hi p hp => ?_⟩
   obtain ⟨q, hq, hpq⟩ := le_def.1 (Finset.inf_le (f := Q) hi) p hp
-  simp only [Q, ofErase_parts, Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton] at hq
-  rcases hq.2 with rfl | rfl
-  · exact .inl (hpq.trans inf_le_left)
-  · exact .inr (disjoint_sdiff_self_left.mono_left hpq)
+  rcases mem_parts_or_eq_sdiff_of_mem_extendOfLE _ inf_le_right hq with hq' | rfl
+  · exact .inl (hpq.trans ((Finset.mem_singleton.1 (parts_top_subset _ hq')).le.trans inf_le_left))
+  · rw [sdiff_inf_self_right] at hpq
+    exact .inr (disjoint_sdiff_self_left.mono_left hpq)
 
 end GeneralizedBooleanAlgebra
 
@@ -376,8 +367,8 @@ def bipartition (s : α) : Finpartition (⊤ : α) :=
     simp [Set.pairwiseDisjoint_insert, disjoint_compl_right])) (by simp)
 
 @[simp]
-theorem parts_bipartition (s : α) : (bipartition s).parts = ({s, sᶜ} : Finset α).erase ⊥ :=
-  (rfl)
+theorem parts_bipartition (s : α) : (bipartition s).parts = ({s, sᶜ} : Finset α).erase ⊥ := by
+  simp only [bipartition, ofErase_parts]
 
 /-- A bipartition has at most two parts. -/
 theorem card_parts_bipartition_le (s : α) : (bipartition s).parts.card ≤ 2 := by
@@ -513,17 +504,6 @@ theorem sum_sq_card_parts_le (P : Finpartition s) {m : ℕ} (hm : ∀ A ∈ P.pa
   rw [← P.sum_card_parts, Finset.mul_sum]
   exact Finset.sum_le_sum fun A hA ↦ by rw [sq]; exact Nat.mul_le_mul_right _ (hm A hA)
 
-/-- A finite set has a partition into at most `k` parts, each with at most `#s / k + 1` elements:
-an equipartition into `k` parts when `k ≤ #s`, and the partition into singletons otherwise. -/
-theorem exists_card_parts_le_card_le (s : Finset α) {k : ℕ} (hk : k ≠ 0) :
-    ∃ E : Finpartition s, #E.parts ≤ k ∧ ∀ A ∈ E.parts, #A ≤ #s / k + 1 := by
-  obtain hks | hsk := le_or_gt k #s
-  · obtain ⟨E, hE, hcard⟩ := exists_equipartition_card_eq s hk hks
-    exact ⟨E, hcard.le, fun A hA ↦ hcard ▸ hE.card_part_le_average_add_one hA⟩
-  · refine ⟨⊥, ((card_bot s).trans_lt hsk).le, fun A hA ↦ ?_⟩
-    obtain ⟨a, -, rfl⟩ := mem_bot_iff.1 hA
-    simp
-
 /-- The sizes of the parts of a finite partition add up to the size of its support. -/
 theorem sum_card_subtype {R : Type*} [AddCommMonoidWithOne R] (P : Finpartition s) :
     ∑ A : P.parts, (#A.val : R) = #s := by
@@ -627,7 +607,7 @@ theorem part_eq_sdiff_part {a b : α} (hab : P.part a ∪ P.part b = s)
   have hdisj : Disjoint (P.part a) (P.part b) := disjoint_left.2 fun w hwa hwb =>
     hne <| (P.part_eq_of_mem (P.part_mem.2 (P.part_nonempty.1 ⟨w, hwa⟩)) hwa).symm.trans
       (P.part_eq_of_mem (P.part_mem.2 (P.part_nonempty.1 ⟨w, hwb⟩)) hwb)
-  simpa [union_sdiff_right, hdisj.sdiff_eq_left] using congrArg (· \ P.part b) hab
+  exact (hdisj.symm.sdiff_eq_of_sup_eq ((union_comm _ _).trans hab)).symm
 
 /-- A finite partition of a finset is determined by the part containing each point. -/
 theorem part_injective : Function.Injective (part : Finpartition s → α → Finset α) := by
@@ -759,8 +739,8 @@ theorem sum_apply_part_part (h : Q ≤ P) {M : Type*} [AddCommMonoid M]
   exact Finset.sum_congr rfl fun a ha => by
     rw [Q.part_eq_of_mem B.property ha, part_eq_refinementParent h B ha]
 
-/-- A finite partition of a set with at most two elements is either the partition into singletons
-or the partition into one part. -/
+/-- A finite partition of a set with at most two elements is either the finest partition `⊥` (into
+singletons) or the coarsest partition `⊤` (which has a single part when `s` is nonempty). -/
 theorem eq_bot_or_eq_top_of_card_le_two (P : Finpartition s) (hs : #s ≤ 2) : P = ⊥ ∨ P = ⊤ := by
   rcases eq_or_ne s ∅ with rfl | hne
   · exact Or.inl (Finpartition.ext (by simp))
@@ -789,7 +769,6 @@ theorem parts_restrict_erase_of_singleton_mem {i : α} (hi : {i} ∈ P.parts) :
     (P.restrict (s.erase_subset i)).parts = P.parts.erase {i} :=
   parts_restrict_of_disjoint_sup hi (disjoint_singleton_left.2 (notMem_erase i s))
     (by rw [singleton_union, insert_erase (P.le hi (mem_singleton_self i))])
-    (s.erase_subset i)
 
 /-- If every part of `P` meets `X ⊆ s` in at most half of its elements, some map sends `X`
 injectively into its complement and keeps every element of `X` in its part. -/
@@ -954,11 +933,14 @@ theorem eq_pair_of_mem_parts_pairPartition {hij : {i, j} ⊆ s} {B : Finset α}
 theorem part_pairPartition (hij : {i, j} ⊆ s) : (pairPartition s i j hij).part i = {i, j} :=
   part_eq_of_mem _ (mem_parts_pairPartition.2 (Or.inl rfl)) (mem_insert_self i _)
 
-/-- A partition in which `i` and `j` share a part is coarser than `pairPartition s i j`. -/
-theorem pairPartition_le {hij : {i, j} ⊆ s} {R : Finpartition s} (hR : j ∈ R.part i) :
-    pairPartition s i j hij ≤ R := by
+/-- A partition is coarser than `pairPartition s i j` if and only if `i` and `j` share a part. -/
+@[simp]
+theorem pairPartition_le_iff {hij : {i, j} ⊆ s} {R : Finpartition s} :
+    pairPartition s i j hij ≤ R ↔ j ∈ R.part i := by
   have hi : i ∈ s := hij (mem_insert_self i _)
-  refine fun B hB => ?_
+  refine ⟨fun h => part_mono h i
+    (by rw [part_pairPartition]; exact mem_insert_of_mem (mem_singleton_self j)),
+    fun hR B hB => ?_⟩
   obtain rfl | ⟨k, hk, rfl⟩ := mem_parts_pairPartition.1 hB
   · refine ⟨R.part i, R.part_mem.2 hi, fun z hz => ?_⟩
     rcases mem_insert.1 hz with rfl | hz
@@ -970,24 +952,30 @@ theorem pairPartition_le {hij : {i, j} ⊆ s} {R : Finpartition s} (hR : j ∈ R
 @[simp]
 theorem pairPartition_eq_bot_iff {hij : {i, j} ⊆ s} : pairPartition s i j hij = ⊥ ↔ i = j := by
   refine ⟨fun h => ?_, ?_⟩
-  · have h' : {i, j} ∈ (⊥ : Finpartition s).parts := h ▸ mem_parts_pairPartition.2 (Or.inl rfl)
-    obtain ⟨k, -, hk⟩ := mem_bot_iff.1 h'
-    exact (mem_singleton.1 (hk ▸ mem_insert_self i _)).trans
-      (mem_singleton.1 (hk ▸ mem_insert_of_mem (mem_singleton_self j))).symm
+  · have hj : j ∈ (⊥ : Finpartition s).part i := by
+      rw [← h, part_pairPartition]
+      exact mem_insert_of_mem (mem_singleton_self j)
+    exact (mem_singleton.1 (part_bot (hij (mem_insert_self i _)) ▸ hj)).symm
   · rintro rfl
-    refine eq_bot_iff_forall_card_eq_one.2 fun B hB => ?_
-    obtain rfl | ⟨k, -, rfl⟩ := mem_parts_pairPartition.1 hB <;> simp
+    exact le_bot_iff.1
+      (pairPartition_le_iff.2 ((⊥ : Finpartition s).mem_part_self.2 (hij (mem_insert_self i _))))
 
-/-- The partition of `s` into a nonempty part `C ⊆ s` and the rest `s \ C`. -/
+/-- The partition of `s` into a nonempty part `C ⊆ s` and, when nonempty, the complement
+`s \ C`. -/
 def splitPartition (s C : Finset α) (hC : C.Nonempty) (hCs : C ⊆ s) : Finpartition s :=
   (⊤ : Finpartition (s \ C)).extend hC.ne_empty sdiff_disjoint (sdiff_union_of_subset hCs)
 
 variable {hC : C.Nonempty} {hCs : C ⊆ s}
 
-/-- When `s \ C` is nonempty, the parts of `splitPartition s C` are `C` and `s \ C`. -/
-theorem parts_splitPartition (hsC : (s \ C).Nonempty) :
-    (splitPartition s C hC hCs).parts = {C, s \ C} := by
-  rw [splitPartition, extend_parts, parts_top hsC.ne_empty]
+/-- The parts of `splitPartition s C` are `C` and, when nonempty, `s \ C`. -/
+@[simp]
+theorem parts_splitPartition :
+    (splitPartition s C hC hCs).parts = ({C, s \ C} : Finset (Finset α)).erase ∅ := by
+  rcases (s \ C).eq_empty_or_nonempty with h | h
+  · rw [splitPartition, extend_parts, h, parts_eq_empty_iff.2 bot_eq_empty.symm, insert_empty_eq,
+      pair_comm, erase_insert (by simp [hC.ne_empty.symm])]
+  · rw [splitPartition, extend_parts, parts_top h.ne_empty, erase_eq_of_notMem]
+    simp [hC.ne_empty.symm, h.ne_empty.symm]
 
 /-- The part of `splitPartition s C` through a point of `C` is `C`. -/
 @[simp]
@@ -1000,8 +988,7 @@ theorem part_splitPartition_of_mem {z : α} (hz : z ∈ C) :
 theorem part_splitPartition_of_notMem {z : α} (hz : z ∈ s) (hzC : z ∉ C) :
     (splitPartition s C hC hCs).part z = s \ C := by
   have hzsC : z ∈ s \ C := mem_sdiff.2 ⟨hz, hzC⟩
-  exact part_eq_of_mem _
-    (by rw [parts_splitPartition ⟨z, hzsC⟩]; exact mem_insert_of_mem (mem_singleton_self _)) hzsC
+  exact part_eq_of_mem _ (by simp [ne_empty_of_mem hzsC]) hzsC
 
 end PairSplit
 
@@ -1166,7 +1153,8 @@ theorem comap_inj : P.comap f = Q.comap f ↔ P = Q :=
 @[simp]
 theorem comap_top : (⊤ : Finpartition (s.image f)).comap f = ⊤ := by
   rcases eq_or_ne s ∅ with rfl | hs
-  · exact Finpartition.ext <| (parts_eq_empty_iff.2 rfl).trans (parts_eq_empty_iff.2 rfl).symm
+  · exact Finpartition.ext <|
+      (parts_eq_empty_iff.2 bot_eq_empty.symm).trans (parts_eq_empty_iff.2 bot_eq_empty.symm).symm
   · exact (card_parts_eq_one_iff hs).1 <| by
       rw [card_parts_comap, parts_top (image_nonempty.2 (nonempty_of_ne_empty hs)).ne_empty,
         card_singleton]
@@ -1182,15 +1170,12 @@ theorem part_comap_bot {x : α} (hx : x ∈ s) :
 `f` is injective on `s`. -/
 @[simp]
 theorem comap_bot_eq_bot_iff : (⊥ : Finpartition (s.image f)).comap f = ⊥ ↔ Set.InjOn f s := by
-  refine ⟨fun h x hx y hy hxy => ?_, fun hf => ext_of_part fun x hx => ?_⟩
-  · have hmem : y ∈ (⊥ : Finpartition s).part x := by
-      rw [← h, part_comap_bot hx]
-      exact mem_filter.2 ⟨hy, hxy.symm⟩
-    exact (mem_singleton.1 (part_bot hx ▸ hmem)).symm
-  · rw [part_comap_bot hx, part_bot hx]
-    ext y
-    simp only [mem_filter, mem_singleton]
-    exact ⟨fun ⟨hy, hxy⟩ => hf hy hx hxy, by rintro rfl; exact ⟨hx, rfl⟩⟩
+  refine ⟨fun h => ?_, fun hf => ?_⟩
+  · have hcard := congrArg (fun P : Finpartition s => #P.parts) h
+    rw [card_parts_comap, card_bot, card_bot] at hcard
+    exact card_image_iff.1 hcard
+  · exact (eq_of_le_of_card_parts_le bot_le <| by
+      rw [card_parts_comap, card_bot, card_bot, card_image_iff.2 hf]).symm
 
 /-- If a finite partition `Q` of `s` is coarser than the partition into the fibres of `f`, then a
 point of `s` with the same image as a point of a part `B` of `Q` lies in `B`. -/
@@ -1273,8 +1258,8 @@ section Setoid
 variable {α β : Type*} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
   [DecidableRel (Setoid.ker (Prod.fst : α × β → α))]
 
-/-- The partition of `α × β` into the fibers of the first coordinate has the cells
-`{A} ×ˢ univ`, one for each `A : α`. -/
+/-- When `β` is nonempty, the partition of `α × β` into the fibers of the first coordinate has
+the cells `{A} ×ˢ univ`, one for each `A : α`. -/
 theorem ofSetoid_ker_fst_parts [Nonempty β] :
     (ofSetoid (Setoid.ker (Prod.fst : α × β → α))).parts =
       univ.image (fun A : α ↦ {A} ×ˢ (univ : Finset β)) := by
@@ -1298,7 +1283,8 @@ theorem card_of_mem_ofSetoid_ker_fst_parts {B : Finset (α × β)}
   · obtain ⟨A, -, rfl⟩ := mem_image.1 (ofSetoid_ker_fst_parts (α := α) (β := β) ▸ hB)
     simp
 
-/-- The partition of `α × β` into the fibers of the first coordinate has `Fintype.card α` cells. -/
+/-- When `β` is nonempty, the partition of `α × β` into the fibers of the first coordinate has
+`Fintype.card α` cells. -/
 @[simp]
 theorem card_ofSetoid_ker_fst_parts [Nonempty β] :
     #(ofSetoid (Setoid.ker (Prod.fst : α × β → α))).parts = Fintype.card α := by
