@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.RungeKutta.Embedded
-public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
 public import TauCeti.Analysis.ODE.RungeKutta.Lipschitz
 import Mathlib.LinearAlgebra.Matrix.Notation
 
@@ -16,8 +14,10 @@ import Mathlib.LinearAlgebra.Matrix.Notation
 These examples evaluate `TauCeti.ButcherTableau.explicitLipschitzConst` on named tableaux.
 
 * A tableau with no stages has constant `0`, as its increment is `0`.
-* The explicit Euler tableau has constant `L`, the Lipschitz constant of the field itself.
-* Heun's tableau `A = (0, 0; 1, 0)`, `b = (1/2, 1/2)` has constant `L (1 + h L / 2)`. Its absolute
+* The explicit Euler tableau has constant `L`, the Lipschitz constant of the field itself
+  (`TauCeti.ButcherTableau.explicitLipschitzConst_explicitEuler`).
+* Heun's tableau `A = (0, 0; 1, 0)`, `b = (1/2, 1/2)` has constant `L (1 + h L / 2)`
+  (`TauCeti.ButcherTableau.explicitLipschitzConst_heun`). Its absolute
   row sums are at most `1`, and the coarser bound of
   `TauCeti.ButcherTableau.explicitLipschitzConst_le_of_sum_abs_le` with `α = 1` is `L (1 + h L)`.
 -/
@@ -33,21 +33,14 @@ theorem explicitLipschitzConst_of_zero (T : ButcherTableau 0) (L h : ℝ) :
     T.explicitLipschitzConst L h = 0 := by
   simp [explicitLipschitzConst_def]
 
-/-- The explicit Euler method has Lipschitz constant `L`. -/
-theorem explicitLipschitzConst_explicitEuler (L h : ℝ) :
-    explicitEuler.explicitLipschitzConst L h = L := by
-  simp [explicitLipschitzConst_eq_sum]
+/-- The explicit Euler method has Lipschitz constant `L`, by the simp lemma
+`TauCeti.ButcherTableau.explicitLipschitzConst_explicitEuler`. -/
+example (L h : ℝ) : explicitEuler.explicitLipschitzConst L h = L := by simp
 
-/-- Heun's method has Lipschitz constant `L (1 + h L / 2)`. -/
-theorem explicitLipschitzConst_heun (L h : ℝ) :
-    heun.explicitLipschitzConst L h = L * (1 + h * L / 2) := by
-  rw [explicitLipschitzConst_eq_sum]
-  congr 1
-  simp only [sum_range_succ, sum_range_zero, Fin.sum_univ_two, heun_A, heun_b, Matrix.mulVec,
-    dotProduct, pow_zero, pow_one, Matrix.one_apply, Matrix.map_apply, Matrix.of_apply,
-    Pi.one_apply]
+/-- Heun's method with `L = 2` and `h = 1/2` has Lipschitz constant `2 (1 + 1/2) = 3`. -/
+example : heun.explicitLipschitzConst 2 (1 / 2) = 3 := by
+  rw [explicitLipschitzConst_heun]
   norm_num
-  ring
 
 /-- For Heun's method the row-sum bound with `α = 1` gives the coarser constant `L (1 + h L)`. -/
 example (L h : ℝ) (hL : 0 ≤ L) (hh : 0 ≤ h) :

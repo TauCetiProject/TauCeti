@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.Analysis.ODE.OneStep.Convergence
-public import TauCeti.Analysis.ODE.RungeKutta.Basic
+public import TauCeti.Analysis.ODE.RungeKutta.Embedded
+public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -44,6 +45,9 @@ so the vector `w = (∑ m < s, (|h| L |A|)^m) 𝟙 · L ‖y - y'‖` satisfies
 * `TauCeti.ButcherTableau.norm_sub_oneStepSeq_increment_le_of_isExplicit`: the convergence
   theorem for an explicit Runge–Kutta method, with Lipschitz constant
   `T.explicitLipschitzConst L hmax`.
+* `TauCeti.ButcherTableau.explicitLipschitzConst_explicitEuler` and
+  `TauCeti.ButcherTableau.explicitLipschitzConst_heun`: the constant is `L` for the explicit Euler
+  method and `L (1 + h L / 2)` for Heun's method.
 
 ## References
 
@@ -116,6 +120,23 @@ theorem explicitLipschitzConst_le_of_sum_abs_le {L h α : ℝ} (hL : 0 ≤ L) (h
   exact mul_le_mul_of_nonneg_left (Matrix.map_abs_pow_mulVec_one_apply_le hα m i)
     (pow_nonneg (mul_nonneg hh hL) m)
 
+/-- The explicit Euler method has Lipschitz constant `L`. -/
+@[simp]
+theorem explicitLipschitzConst_explicitEuler (L h : ℝ) :
+    explicitEuler.explicitLipschitzConst L h = L := by
+  simp [explicitLipschitzConst_eq_sum]
+
+/-- Heun's method has Lipschitz constant `L (1 + h L / 2)`. -/
+theorem explicitLipschitzConst_heun (L h : ℝ) :
+    heun.explicitLipschitzConst L h = L * (1 + h * L / 2) := by
+  rw [explicitLipschitzConst_eq_sum]
+  congr 1
+  simp only [sum_range_succ, sum_range_zero, Fin.sum_univ_two, heun_A, heun_b, Matrix.mulVec,
+    dotProduct, pow_zero, pow_one, Matrix.one_apply, Matrix.map_apply, Matrix.of_apply,
+    Pi.one_apply]
+  norm_num
+  ring
+
 /-! ### The Lipschitz bound -/
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E → E} {L : ℝ≥0}
@@ -138,8 +159,9 @@ theorem norm_stages_sub_le_of_isExplicit (hT : T.IsExplicit) (hf : ∀ t, Lipsch
   -- The row sums `u` of `∑ m < s, N^m` solve `u = 𝟙 + N u`.
   obtain ⟨u, hu⟩ : ∃ u : Fin s → ℝ, (∑ m ∈ range s, N ^ m) *ᵥ 1 = u := ⟨_, rfl⟩
   have hu_eq (i : Fin s) : u i = 1 + ∑ j, N i j * u j := by
-    have := congrArg (· *ᵥ (1 : Fin s → ℝ)) <| Fintype.card_fin s ▸
-      Matrix.geom_sum_card_eq_one_add_mul_of_apply_eq_zero_of_le (b := OrderDual.toDual) hNA
+    have hNs : N ^ s = 0 := by
+      simpa using Matrix.pow_card_eq_zero_of_apply_eq_zero_of_le (b := OrderDual.toDual) hNA
+    have := congrArg (· *ᵥ (1 : Fin s → ℝ)) (geom_sum_eq_one_add_mul_of_pow_eq_zero hNs)
     simp only [Matrix.add_mulVec, Matrix.one_mulVec, ← Matrix.mulVec_mulVec, hu] at this
     simpa [Matrix.mulVec, dotProduct] using congrFun this i
   rw [hu]

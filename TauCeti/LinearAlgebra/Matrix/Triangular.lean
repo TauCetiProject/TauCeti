@@ -11,7 +11,6 @@ public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Minor
-import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import Mathlib.Order.Extension.Linear
 import TauCeti.Algebra.BigOperators.Finset.Filter
@@ -116,8 +115,6 @@ Lie-algebra theory.
   from the diagonal and one off-diagonal position `(i, j)` is `1 + t Eᵢⱼ`.
 * `Matrix.isNilpotent_of_apply_eq_zero_of_le` — a matrix that is strictly block triangular for a
   ranking of its indices, not necessarily injective, is nilpotent.
-* `Matrix.geom_sum_card_eq_one_add_mul_of_apply_eq_zero_of_le` — the geometric series
-  `S = ∑ k < card m, M ^ k` of such a matrix satisfies `S = 1 + M * S`.
 * `Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero` — strict upper triangularity implies
   nilpotence.
 * `Matrix.blockDiagonalPart` — the entries of a matrix between indices of equal rank for a
@@ -469,17 +466,6 @@ theorem isNilpotent_of_apply_eq_zero_of_le [Fintype m] [DecidableEq m] {α : Typ
     [LinearOrder α] {b : m → α} {M : Matrix m m S} (hM : ∀ i j, b j ≤ b i → M i j = 0) :
     _root_.IsNilpotent M :=
   ⟨Fintype.card m, pow_card_eq_zero_of_apply_eq_zero_of_le hM⟩
-
-/-- The geometric series `S = ∑ k < card m, M ^ k` of a strictly block-triangular matrix,
-`M i j = 0` unless `b i < b j` for a ranking `b` of its indices, satisfies `S = 1 + M * S`. -/
-theorem geom_sum_card_eq_one_add_mul_of_apply_eq_zero_of_le [Fintype m] [DecidableEq m]
-    {α : Type*} [LinearOrder α] {b : m → α} {M : Matrix m m S}
-    (hM : ∀ i j, b j ≤ b i → M i j = 0) :
-    ∑ k ∈ Finset.range (Fintype.card m), M ^ k =
-      1 + M * ∑ k ∈ Finset.range (Fintype.card m), M ^ k := by
-  have h := geom_sum_succ' (x := M) (n := Fintype.card m)
-  rw [pow_card_eq_zero_of_apply_eq_zero_of_le hM, zero_add, geom_sum_succ, add_comm] at h
-  exact h.symm
 
 /-- A strictly upper-triangular matrix has power equal to zero at the cardinality of its index
 type. -/
