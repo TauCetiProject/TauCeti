@@ -228,7 +228,9 @@ theorem eq_of_fullConditional_eq_of_satisfiesPositivity [Finite S]
   have hsupp (x : ∀ i, E i) (hx : π' x ≠ 0) : π x ≠ 0 := by
     rcases isEmpty_or_nonempty S with hS | ⟨⟨i⟩⟩
     · exact Subsingleton.elim y x ▸ hy
-    exact ne_zero_of_fullConditional_eq (siteNormalizer_count_ne_top hfin') (h i x).symm hx
+    simpa only [Function.update_eq_self] using
+      apply_update_ne_zero_of_fullConditional_eq (siteNormalizer_count_ne_top hfin')
+        (h i x).symm (y := x i) (by simpa only [Function.update_eq_self] using hx)
   have hprop (x : ∀ i, E i) : π' x * π y = π x * π' y := by
     by_cases hx : π x = 0
     · have : π' x = 0 := by

@@ -76,6 +76,8 @@ Splitting off these summands one at a time shows that `M` is free.
   value `1` on a finite projective module is free of rank one less.
 * `Module.free_of_projective_of_isLocalRing`: a finitely generated projective module over a
   possibly noncommutative local ring is free, for any `AddCommMonoid` module.
+* `Submodule.exists_mem_notMem_maximalIdeal_smul_span`: a set spanning a nonzero finitely
+  generated submodule `N` over a local ring has an element outside `𝔪 • N`.
 
 ## References
 
@@ -432,3 +434,13 @@ theorem isUnimodular_iff_notMem_maximalIdeal_smul_top [Module.Projective R M] {m
 end Commutative
 
 end Module
+
+/-- **Nakayama's lemma for generators.** If a set `s` spans a finitely generated, nonzero
+submodule `N` over a local ring, then some element of `s` lies outside `𝔪 N`. -/
+theorem Submodule.exists_mem_notMem_maximalIdeal_smul_span {R M : Type*} [CommRing R]
+    [IsLocalRing R] [AddCommGroup M] [Module R M] {s : Set M} (hfg : (Submodule.span R s).FG)
+    (hne : Submodule.span R s ≠ ⊥) :
+    ∃ x ∈ s, x ∉ IsLocalRing.maximalIdeal R • Submodule.span R s := by
+  by_contra! hall
+  exact hne (Submodule.eq_bot_of_le_smul_of_le_jacobson _ _ hfg (Submodule.span_le.mpr hall)
+    (Ideal.jacobson_bot (R := R) ▸ IsLocalRing.maximalIdeal_le_jacobson ⊥))

@@ -98,7 +98,8 @@ statement `tsupport_laplacian_subset` that `Δ f` vanishes wherever `f` vanishes
   `TauCeti.norm_laplacian_le_norm_iteratedFDeriv_two` states the first bound with the second
   iterated derivative.
 * `ContDiffOn.continuousOn_laplacian`: the Laplacian of a `C²` function on an open set is
-  continuous there, and `ContDiff.continuous_laplacian` its global form.
+  continuous there, `ContDiffAt.continuousAt_laplacian` its pointwise form and
+  `ContDiff.continuous_laplacian` its global form.
 * `TauCeti.laplacian_eq_sum_fderiv_fderiv_apply`: the Laplacian as the sum of the second
   directional derivatives along an orthonormal basis.
 * `TauCeti.laplacian_eq_fderiv_fderiv_apply_one_add_fderiv_fderiv_apply_I`: its planar form in
@@ -109,6 +110,7 @@ statement `tsupport_laplacian_subset` that `Δ f` vanishes wherever `f` vanishes
   `Δ (Dⁿ f) = Dⁿ (Δ f)`.
 * `TauCeti.laplacian_norm_sq`: `Δ (fun x => ‖x‖ ^ 2) x = 2 * dim E`, the Laplacian of the
   squared norm.
+* `TauCeti.laplacian_norm_sub_sq`: its translate, `Δ (fun x => ‖x - c‖ ^ 2) x = 2 * dim E`.
 * `ContDiffAt.laplacian_comp_norm_sq`: the Laplacian of a radial function `x ↦ ρ (‖x‖ ^ 2)` is
   `4 ‖x‖² ρ'' (‖x‖²) + 2 (dim E) ρ' (‖x‖²)`.
 * `ContDiffAt.laplacian_mul_comp_norm_sq`: the Laplacian of a product `h(x) ρ (‖x‖²)` of a scalar
@@ -206,6 +208,13 @@ theorem _root_.ContDiffOn.continuousOn_laplacian {f : E → F} {s : Set E} (hf :
   ((ContinuousLinearMap.continuous _).comp_continuousOn
     ((hf.fderiv_of_isOpen hs (by norm_num)).continuousOn_fderiv_of_isOpen hs le_rfl)).congr
     fun x _ => laplacian_eq_traceL f x
+
+/-- The Laplacian of a function of class `C²` at a point is continuous at that point. -/
+theorem _root_.ContDiffAt.continuousAt_laplacian {f : E → F} {x : E} (hf : ContDiffAt ℝ 2 f x) :
+    ContinuousAt (Δ f) x := by
+  obtain ⟨u, hu, hfu⟩ := hf.contDiffOn le_rfl (by simp)
+  obtain ⟨t, hts, ht, hxt⟩ := mem_nhds_iff.1 hu
+  exact ((hfu.mono hts).continuousOn_laplacian ht).continuousAt (ht.mem_nhds hxt)
 
 /-- The Laplacian of a function of class `C²` is continuous. -/
 theorem _root_.ContDiff.continuous_laplacian {f : E → F} (hf : ContDiff ℝ 2 f) :
@@ -517,6 +526,14 @@ theorem laplacian_norm_sq (x : E) :
     Δ (fun y : E => ‖y‖ ^ 2) x = 2 * (Module.finrank ℝ E : ℝ) := by
   rw [laplacian_eq_traceL, fderiv_fderiv_norm_sq, map_nsmul, traceL_innerSL, nsmul_eq_mul,
     Nat.cast_ofNat]
+
+/-- The Laplacian of the squared distance to a point `c` is twice the dimension, by translation
+invariance of `TauCeti.laplacian_norm_sq`. -/
+@[simp]
+theorem laplacian_norm_sub_sq (c x : E) :
+    Δ (fun y : E => ‖y - c‖ ^ 2) x = 2 * (Module.finrank ℝ E : ℝ) := by
+  simp only [sub_eq_add_neg]
+  rw [congrFun (laplacian_comp_add_right (fun y : E => ‖y‖ ^ 2) (-c)) x, laplacian_norm_sq]
 
 open Gradient in
 /-- **The Leibniz rule for the Laplacian.** For scalar functions twice differentiable at `x`,

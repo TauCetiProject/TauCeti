@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors, Xiangmiao Yin. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+
+/-!
+# Polynomial relations between Laurent expansions at the cusp
+
+Laurent expansion from the algebra of functions meromorphic at the cusp preserves their
+complex polynomial relations.
+
+## Provenance
+
+Xiangmiao Yin proved the univariate evaluation identity in
+[laurentqExpansion_polynomial_eval](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/LaurentQExpansion/Algebra.lean#L282-L296).
+Here Laurent expansion is an algebra homomorphism on cusp-meromorphic functions.
+-/
+
+public noncomputable section
+
+open UpperHalfPlane Polynomial
+open scoped Polynomial.Bivariate
+
+namespace TauCeti.UpperHalfPlane
+
+/-- Functions on the upper half-plane whose cusp function is meromorphic at zero. -/
+def cuspMeromorphicSubalgebra (h : ℝ) : Subalgebra ℂ (ℍ → ℂ) where
+  carrier := {f | MeromorphicAt (cuspFunction h f) 0}
+  algebraMap_mem' := meromorphicAt_cuspFunction_const
+  add_mem' := meromorphicAt_cuspFunction_add
+  mul_mem' := meromorphicAt_cuspFunction_mul
+
+/-- Membership in the cusp-meromorphic subalgebra is meromorphicity of the cusp function at zero. -/
+@[simp] theorem mem_cuspMeromorphicSubalgebra {h : ℝ} {f : ℍ → ℂ} :
+    f ∈ cuspMeromorphicSubalgebra h ↔ MeromorphicAt (cuspFunction h f) 0 := Iff.rfl
+
+/-- Laurent expansion at the cusp as a complex algebra homomorphism. -/
+def laurentQExpansionAlgHom (h : ℝ) :
+    cuspMeromorphicSubalgebra h →ₐ[ℂ] LaurentSeries ℂ where
+  toFun f := laurentQExpansion h f.val
+  map_zero' := laurentQExpansion_zero h
+  map_one' := laurentQExpansion_one h
+  map_add' f g := laurentQExpansion_add f.property g.property
+  map_mul' f g := laurentQExpansion_mul f.property g.property
+  commutes' c := by
+    -- The algebra map into the function algebra is the constant function.
+    change laurentQExpansion h (fun _ ↦ c) = algebraMap ℂ (LaurentSeries ℂ) c
+    rw [laurentQExpansion_const, LaurentSeries.algebraMap_eq_C_comp, RingHom.comp_apply,
+      Algebra.algebraMap_self_apply]
+
+@[simp] theorem laurentQExpansionAlgHom_apply (h : ℝ) (f : cuspMeromorphicSubalgebra h) :
+    laurentQExpansionAlgHom h f = laurentQExpansion h f.val := (rfl)
+
+/-- A pointwise bivariate polynomial relation between cusp-meromorphic functions persists
+after Laurent expansion. -/
+theorem aevalAeval_laurentQExpansion_eq_zero_of_forall {h : ℝ} {f g : ℍ → ℂ}
+    (hf : MeromorphicAt (cuspFunction h f) 0) (hg : MeromorphicAt (cuspFunction h g) 0)
+    (P : ℂ[X][Y]) (he : ∀ τ, aevalAeval (f τ) (g τ) P = 0) :
+    aevalAeval (laurentQExpansion h f) (laurentQExpansion h g) P = 0 := by
+  let a : cuspMeromorphicSubalgebra h := ⟨f, hf⟩
+  let b : cuspMeromorphicSubalgebra h := ⟨g, hg⟩
+  have hab : aevalAeval a b P = 0 := by
+    apply Subtype.ext
+    funext τ
+    let ev := (Pi.evalAlgHom ℂ (fun _ : ℍ ↦ ℂ) τ).comp (cuspMeromorphicSubalgebra h).val
+    -- This is evaluation at τ after forgetting the subalgebra membership proof.
+    change ev (aevalAeval a b P) = 0
+    exact (Polynomial.map_aevalAeval ev a b P).trans (he τ)
+  exact (Polynomial.map_aevalAeval (laurentQExpansionAlgHom h) a b P).symm.trans
+    (by rw [hab, map_zero])
+
+end TauCeti.UpperHalfPlane

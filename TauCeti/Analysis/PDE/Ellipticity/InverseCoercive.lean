@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Restrict
 
 import TauCeti.Analysis.InnerProductSpace.PiL2

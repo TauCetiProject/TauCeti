@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Polynomial.MapZMod
+import TauCeti.Algebra.Polynomial.Map.ZMod
 import TauCeti.Data.ZMod.AddMulEquiv
 import TauCeti.RingTheory.Polynomial.Monic.Coprime
 import TauCeti.RingTheory.Polynomial.Monic.Squarefree
@@ -270,13 +270,14 @@ variable {p : ℕ}
 coefficients `(a i).val` plus `p` times the polynomial of degree `< n` with coefficients
 `(b i).val`. -/
 private theorem monicOfCoeff_val_zmodAddMulEquiv [NeZero p] {n : ℕ} (a b : Fin n → ZMod p) :
-    Polynomial.monicOfCoeff (fun i ↦ ((zmodAddMulEquiv p (a i, b i)).val : ℤ)) =
+    Polynomial.monicOfCoeff
+        (fun i ↦ ((ZMod.ringEquivCongr (sq p).symm (zmodAddMulEquiv p p (a i, b i))).val : ℤ)) =
       Polynomial.monicOfCoeff (fun i ↦ ((a i).val : ℤ)) +
         C (p : ℤ) * ((degreeLTEquiv ℤ n).symm fun i ↦ ((b i).val : ℤ) : ℤ[X]) := by
-  have hc : (fun i ↦ ((zmodAddMulEquiv p (a i, b i)).val : ℤ)) =
+  have hc : (fun i ↦ ((ZMod.ringEquivCongr (sq p).symm (zmodAddMulEquiv p p (a i, b i))).val : ℤ)) =
       (fun i ↦ ((a i).val : ℤ)) + (p : ℤ) • fun i ↦ ((b i).val : ℤ) := by
     ext i
-    simp
+    simp [ZMod.ringEquivCongr_val]
   rw [hc, Polynomial.monicOfCoeff_eq_X_pow_add, Polynomial.monicOfCoeff_eq_X_pow_add, map_add,
     map_smul, Submodule.coe_add, Submodule.coe_smul, smul_eq_C_mul]
   ring
@@ -344,7 +345,8 @@ private theorem natCard_isPMaximal (n : ℕ) :
         (monicSquarefreePolysOfDegree (ZMod p) (n - 2 * j)).ncard := by
   -- The residues modulo `p ^ 2` are the pairs of residues modulo `p`.
   let Ψ : (Fin n → ZMod p) × (Fin n → ZMod p) ≃ (Fin n → ZMod (p ^ 2)) :=
-    (Equiv.arrowProdEquivProdArrow _ _ _).symm.trans (Equiv.piCongrRight fun _ => zmodAddMulEquiv p)
+    (Equiv.arrowProdEquivProdArrow _ _ _).symm.trans (Equiv.piCongrRight fun _ =>
+      (zmodAddMulEquiv p p).trans (ZMod.ringEquivCongr (sq p).symm).toEquiv)
   -- The fibre over a residue polynomial `e ^ 2 * d` modulo `p`.
   have hfib (x : Σ j : Fin (n / 2 + 1), {e : (ZMod p)[X] // e.Monic ∧ e.natDegree = j} ×
       monicSquarefreePolysOfDegree (ZMod p) (n - 2 * j)) :=
@@ -366,7 +368,7 @@ private theorem natCard_isPMaximal (n : ℕ) :
       (Polynomial.monicOfCoeff fun i ↦ ((Ψ (a, b) i).val : ℤ))).trans <|
     (Equiv.sigmaCongrRight fun a => Equiv.subtypeEquivRight fun b => by
       simp only [Ψ, Equiv.trans_apply, Equiv.piCongrRight_apply, Pi.map_apply,
-        Equiv.arrowProdEquivProdArrow_symm_apply]
+        Equiv.arrowProdEquivProdArrow_symm_apply, RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe]
       rw [monicOfCoeff_val_zmodAddMulEquiv]).trans <|
     (Equiv.sigmaCongrLeft
       ((monicEquivDegreeLT n).trans (degreeLTEquiv (ZMod p) n).toEquiv)).symm.trans <|

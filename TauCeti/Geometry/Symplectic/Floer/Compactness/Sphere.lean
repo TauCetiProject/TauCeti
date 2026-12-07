@@ -10,8 +10,10 @@ public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.OnePoint
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
+public import TauCeti.Geometry.Symplectic.Manifold.Energy.Sphere
 
 /-!
 # Finite-energy planes in a closed manifold are pseudoholomorphic spheres
@@ -46,6 +48,23 @@ of the compactness theorems in a closed manifold, such as those of
 almost complex structure tamed by `ω` and uniformly tame with respect to `e`, extends to a smooth
 pseudoholomorphic sphere of `M`.
 
+The area of a sphere `v` that is a plane `w` in the affine chart is the planar integral of the
+area density of `w`, so when `ω` is closed and `M` Hausdorff the symplectic area `ω(B)` of the
+class `B = v_*[S²] ∈ π₂(M, v ∞)` is the area `∫ ω(∂ₛw, ∂ₜw)` of the plane
+(`sphereIntegral_eq_integral_eval₂_of_forall_eq`, in
+`TauCeti.Geometry.Symplectic.Manifold.Energy.Sphere`). Hence the sphere extending a bubble has a
+class whose area is the area of the bubble
+(`IsNondegenerate.exists_ofReal_sphereIntegral_eq_lintegral_eval₂`): a bubble of area between a
+quantum `κ` and the mass `m` lost at its bubbling point is a pseudoholomorphic sphere whose class
+has area between `κ` and `m`
+(`IsNondegenerate.exists_isPseudoholomorphic_onePoint_sphereIntegral_mem_Icc`, where the uniform
+tameness of `J₀` comes from the compactness of `M`). The same holds for a bubble holomorphic for a
+frozen structure that agrees with a smooth one, and maps converging locally uniformly to the bubble
+through `e` converge to the sphere on the plane
+(`IsNondegenerate.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq`). This is the
+form in which the bubbles enter the energy and class accounting of a Gromov–Floer limit and the
+Chern numbers of its sphere components.
+
 ## Main results
 
 In the namespace `TauCeti.SmoothTwoForm`:
@@ -56,6 +75,19 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `IsNondegenerate.exists_contMDiff_isPseudoholomorphic_onePoint_of_lintegral_ne_top`: the same
   for a plane whose area has finite lower Lebesgue integral, the form in which the bubbles of
   Gromov–Floer compactness come.
+* `IsNondegenerate.exists_ofReal_sphereIntegral_eq_lintegral_eval₂`: a pseudoholomorphic plane of
+  finite area extends to a pseudoholomorphic sphere whose class has the area of the plane.
+* `IsNondegenerate.exists_isPseudoholomorphic_onePoint_sphereIntegral_mem_Icc`: a bubble whose area
+  lies between a quantum `κ > 0` and a mass `m` is a pseudoholomorphic sphere whose class has area
+  in `[κ, m]`.
+* `IsNondegenerate.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq`: the same
+  for a bubble holomorphic for a frozen structure agreeing with a smooth one, together with the
+  convergence through `e` of the rescaled maps to the sphere, the form used by the Gromov–Floer
+  compactness theorems.
+* `IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le`:
+  the bubble at a bubbling point, packaged with its subsequence, centres and scales as the bubble
+  theorems state it, is a pseudoholomorphic sphere for the frozen structure with class area in
+  `[κ, m]`.
 
 ## References
 
@@ -141,6 +173,44 @@ theorem IsNondegenerate.exists_contMDiff_isPseudoholomorphic_onePoint
     isPseudoholomorphic_onePoint_iff.2 ⟨isPseudoholomorphic_iff.2 fun z ↦ (hwh _).comp (hRe z),
       hg ▸ hgh₀.comp (hRe 0)⟩⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- The area density `ω(∂ₛw, ∂ₜw)` of a plane solving `∂ₜw = J₀(w) ∂ₛw` is nonnegative when `ω`
+tames `J₀`. -/
+private theorem IsNondegenerate.eval₂_mfderiv_nonneg (hω : ω.IsNondegenerate)
+    {J₀ : SmoothAlmostComplexStructure I M}
+    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {w : ℝ × ℝ → M}
+    (hCR : ∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
+      J₀ (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)) (y : ℝ × ℝ) :
+    0 ≤ (SmoothBundleForm.eval₂ ω (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag) : ℝ) := by
+  have h := IsComplexLinearMap.symplecticForm_apply_stdComplexLineReal_stdComplexLineImag_nonneg
+    (isComplexLinearMap_mfderiv_of_stdComplexLineImag_eq (hCR y)) (hJ₀ (w y))
+  simp only [IsNondegenerate.symplecticFormAt_apply] at h
+  exact h
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- A nonnegative area density `ω(∂ₛw, ∂ₜw)` of a `C¹` plane whose lower Lebesgue integral is
+finite is integrable: it is continuous, as the energy density of the zero perturbation. -/
+private theorem integrable_eval₂_mfderiv_of_lintegral_ne_top {w : ℝ × ℝ → M}
+    (hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w)
+    (hnonneg : ∀ y, 0 ≤ (SmoothBundleForm.eval₂ ω (w y)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag) : ℝ))
+    (hfin : ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≠ ⊤) :
+    Integrable fun y ↦ (SmoothBundleForm.eval₂ ω (w y)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag) : ℝ) := by
+  have hX : ContinuousOn (fun p : (ℝ × ℝ) × M ↦
+      (⟨p.2, ω.hamiltonianVectorField (fun _ ↦ 0) p.2⟩ : TangentBundle I M)) (univ ×ˢ univ) := by
+    simp only [hamiltonianVectorField_const, Pi.zero_apply]
+    exact ((Bundle.Trivialization.continuous_zeroSection ℝ).comp continuous_snd).continuousOn
+  have hcont := (continuousOn_univ.1 (ω.continuousOn_floerEnergyDensity (Ks := fun _ _ ↦ 0)
+    (Kt := fun _ _ ↦ 0) isOpen_univ hw.contMDiffOn hX hX)).congr (ω.floerEnergyDensity_zero w)
+  exact (lintegral_ofReal_ne_top_iff_integrable hcont.aestronglyMeasurable
+    (ae_of_all _ hnonneg)).1 hfin
+
 /-- **Bubbles in a closed manifold are pseudoholomorphic spheres.** Let `ω` be a nondegenerate
 two-form on a closed manifold `M` taming a smooth almost complex structure `J₀`, uniformly tame with
 respect to an injective differentiable map `e : M → F`, and let `w : ℝ × ℝ → M` be a `C¹` map
@@ -164,23 +234,172 @@ theorem IsNondegenerate.exists_contMDiff_isPseudoholomorphic_onePoint_of_lintegr
     ∃ v : OnePoint ℂ → M, (∀ z : ℂ, v z = w (equivRealProdCLM z)) ∧
       Tendsto w (cocompact (ℝ × ℝ)) (𝓝 (v ∞)) ∧ ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v ∧
       IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ v := by
-  -- The area density is nonnegative, since `ω` tames `J₀`, and continuous, as the energy density
-  -- of the zero perturbation.
-  have hnonneg (y : ℝ × ℝ) : 0 ≤ (SmoothBundleForm.eval₂ ω (w y)
+  exact hω.exists_contMDiff_isPseudoholomorphic_onePoint J₀ hJ₀ he he_inj hc hJc hw hCR
+    (integrable_eval₂_mfderiv_of_lintegral_ne_top hw (hω.eval₂_mfderiv_nonneg hJ₀ hCR) hfin)
+
+/-- **The bubbles of Gromov–Floer compactness are pseudoholomorphic spheres, with the area of their
+class.** Let `ω` be a closed nondegenerate two-form on a closed Hausdorff manifold `M`, such as the
+symplectic form of a closed symplectic manifold, taming a smooth almost complex structure `J₀`,
+uniformly tame with respect to an injective differentiable map `e : M → F`. Let `w : ℝ × ℝ → M`
+be a `C¹` map solving the Cauchy–Riemann equation `∂ₜw = J₀(w) ∂ₛw` whose area `∫⁻ ω(∂ₛw, ∂ₜw)` is
+finite. Then `w` extends to a smooth pseudoholomorphic map `v` of the Riemann sphere, as in
+`IsNondegenerate.exists_contMDiff_isPseudoholomorphic_onePoint_of_lintegral_ne_top`, and the
+symplectic area of the class `v_*[S²] ∈ π₂(M, v ∞)` is nonnegative and equal to the area of `w`.
+So for a bubble whose area lies between a quantum `κ` and the mass `m` lost at its bubbling point,
+the class of the sphere has area between `κ` and `m`. -/
+theorem IsNondegenerate.exists_ofReal_sphereIntegral_eq_lintegral_eval₂ [T2Space M]
+    (hω : ω.IsNondegenerate) (hωc : ω.IsClosed) (J₀ : SmoothAlmostComplexStructure I M)
+    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
+    {w : ℝ × ℝ → M} (hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w)
+    (hCR : ∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
+      J₀ (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal))
+    (hfin : ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag) : ℝ) := by
-    have h := IsComplexLinearMap.symplecticForm_apply_stdComplexLineReal_stdComplexLineImag_nonneg
-      (isComplexLinearMap_mfderiv_of_stdComplexLineImag_eq (hCR y)) (hJ₀ (w y))
-    simp only [IsNondegenerate.symplecticFormAt_apply] at h
-    exact h
-  have hX : ContinuousOn (fun p : (ℝ × ℝ) × M ↦
-      (⟨p.2, ω.hamiltonianVectorField (fun _ ↦ 0) p.2⟩ : TangentBundle I M)) (univ ×ˢ univ) := by
-    simp only [hamiltonianVectorField_const, Pi.zero_apply]
-    exact ((Bundle.Trivialization.continuous_zeroSection ℝ).comp continuous_snd).continuousOn
-  have hcont := (continuousOn_univ.1 (ω.continuousOn_floerEnergyDensity (Ks := fun _ _ ↦ 0)
-    (Kt := fun _ _ ↦ 0) isOpen_univ hw.contMDiffOn hX hX)).congr (ω.floerEnergyDensity_zero w)
-  exact hω.exists_contMDiff_isPseudoholomorphic_onePoint J₀ hJ₀ he he_inj hc hJc hw hCR <|
-    (lintegral_ofReal_ne_top_iff_integrable hcont.aestronglyMeasurable
-      (ae_of_all _ hnonneg)).1 hfin
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≠ ⊤) :
+    ∃ v : OnePoint ℂ → M, (∀ z : ℂ, v z = w (equivRealProdCLM z)) ∧
+      Tendsto w (cocompact (ℝ × ℝ)) (𝓝 (v ∞)) ∧ ∃ hv : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v,
+      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ v ∧
+      0 ≤ sphereIntegral ω.val (v ∞)
+        (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∧
+      ENNReal.ofReal (sphereIntegral ω.val (v ∞)
+        (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧)) =
+        ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) := by
+  obtain ⟨v, hvw, hlim, hv, hhol⟩ :=
+    hω.exists_contMDiff_isPseudoholomorphic_onePoint_of_lintegral_ne_top J₀ hJ₀ he he_inj hc hJc
+      hw hCR hfin
+  have hnonneg := hω.eval₂_mfderiv_nonneg hJ₀ hCR
+  have harea := sphereIntegral_eq_integral_eval₂_of_forall_eq hωc hv hvw
+  refine ⟨v, hvw, hlim, hv, hhol, harea ▸ integral_nonneg hnonneg, ?_⟩
+  rw [harea, ofReal_integral_eq_lintegral_ofReal
+    (integrable_eval₂_mfderiv_of_lintegral_ne_top hw hnonneg hfin) (ae_of_all _ hnonneg)]
+
+/-- **A bubble is a pseudoholomorphic sphere whose class has area between the quantum and the
+mass.** Let `ω` be a closed nondegenerate two-form on a closed Hausdorff manifold `M` taming a
+smooth almost complex structure `J₀`, and let `e : M → F` be an injective `C¹` map into a normed
+space, such as the Whitney embedding. Let `w : ℝ × ℝ → M` be a `C¹` map solving the Cauchy–Riemann
+equation `∂ₜw = J₀(w) ∂ₛw` whose area `∫⁻ ω(∂ₛw, ∂ₜw)` lies between `κ > 0` and `m`, as for the
+bubbles of Gromov–Floer compactness, whose area lies between a quantum and the mass lost at the
+bubbling point. Then `w` is, on the plane read in the real coordinates `Complex.equivRealProdCLM`,
+a smooth pseudoholomorphic map `v` of the Riemann sphere, and the symplectic area of its class
+`v_*[S²] ∈ π₂(M, v ∞)` lies in `[κ, m]`, so it is positive. -/
+theorem IsNondegenerate.exists_isPseudoholomorphic_onePoint_sphereIntegral_mem_Icc [T2Space M]
+    (hω : ω.IsNondegenerate) (hωc : ω.IsClosed) (J₀ : SmoothAlmostComplexStructure I M)
+    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) {w : ℝ × ℝ → M}
+    (hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w)
+    (hCR : ∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
+      J₀ (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)) {κ m : ℝ} (hκ : 0 < κ)
+    (hκw : ENNReal.ofReal κ ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)))
+    (hwm : ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal m) :
+    ∃ v : OnePoint ℂ → M, (∀ z : ℂ, v z = w (equivRealProdCLM z)) ∧
+      ∃ hv : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v,
+      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ v ∧
+      sphereIntegral ω.val (v ∞)
+        (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈ Icc κ m := by
+  -- The structure `J₀` is uniformly tame on the compact manifold `M`.
+  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt J₀
+    isCompact_univ (fun x _ ↦ hJ₀ x) he
+  obtain ⟨v, hvw, -, hv, hhol, hS0, hS⟩ := hω.exists_ofReal_sphereIntegral_eq_lintegral_eval₂ hωc
+    J₀ hJ₀ (fun x ↦ (he x).mdifferentiableAt one_ne_zero) he_inj hc (fun x v ↦ hJc x trivial v) hw
+    hCR (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hwm)
+  have hκS := (ENNReal.ofReal_le_ofReal_iff hS0).1 (hS ▸ hκw)
+  exact ⟨v, hvw, hv, hhol, hκS, ((ENNReal.ofReal_le_ofReal_iff').1 (hS ▸ hwm)).resolve_right
+    (hκ.trans_le hκS).not_ge⟩
+
+/-- **A bubble for a frozen structure is a pseudoholomorphic sphere whose class has area between the
+quantum and the mass.** Let `ω` be a closed nondegenerate two-form on a closed Hausdorff manifold
+`M`, and let `J'` be almost complex structures on the tangent spaces of `M`, tamed by `ω`, that
+agree with a smooth almost complex structure `J₀`, such as a frozen structure of a Floer equation.
+Let `e : M → F` be an injective `C¹` map into a normed space, and let `w : ℝ × ℝ → M` be a `C¹` map
+solving `∂ₜw = J'(w) ∂ₛw` whose area lies between `κ > 0` and `m`, the locally uniform limit
+through `e` of maps `f i`. Then there is a smooth map `b` of the Riemann sphere, pseudoholomorphic
+for `J₀`, to which the `f i` converge locally uniformly on the plane read in the real coordinates
+`Complex.equivRealProdCLM`, and the symplectic area of its class `b_*[S²] ∈ π₂(M, b ∞)` lies in
+`[κ, m]`. -/
+theorem IsNondegenerate.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq
+    [T2Space M] (hω : ω.IsNondegenerate) (hωc : ω.IsClosed)
+    {J' : (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ' : ∀ x, (hω.symplecticFormAt x).Tames (J' x)) {J₀ : SmoothAlmostComplexStructure I M}
+    (hJ'J₀ : ∀ x v, J' x v = J₀ x v) {e : M → F} (he : ContMDiff I 𝓘(ℝ, F) 1 e)
+    (he_inj : Injective e) {w : ℝ × ℝ → M} (hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w)
+    (hCR : ∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
+      J' (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)) {κ m : ℝ} (hκ : 0 < κ)
+    (hκw : ENNReal.ofReal κ ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)))
+    (hwm : ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal m)
+    {ι : Type*} {l : Filter ι} {f : ι → ℝ × ℝ → F} (hf : TendstoLocallyUniformly f (e ∘ w) l) :
+    ∃ b : OnePoint ℂ → M,
+      TendstoLocallyUniformly f (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) l ∧
+      ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
+      sphereIntegral ω.val (b ∞)
+        (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈ Icc κ m := by
+  have hJeq (x : M) : J₀.almostComplexStructureAt x = J' x := by
+    ext v
+    rw [SmoothAlmostComplexStructure.almostComplexStructureAt_apply, hJ'J₀]
+  obtain ⟨b, hbw, hb, hbhol, hbS⟩ := hω.exists_isPseudoholomorphic_onePoint_sphereIntegral_mem_Icc
+    hωc J₀ (fun x ↦ (hJeq x).symm ▸ hJ' x) he he_inj hw (fun y ↦ (hCR y).trans (hJ'J₀ _ _)) hκ
+    hκw hwm
+  have hwb : e ∘ w = fun y ↦ e (b (equivRealProdCLM.symm y : ℂ)) := funext fun y ↦ by
+    rw [comp_apply, hbw, ContinuousLinearEquiv.apply_symm_apply]
+  exact ⟨b, hwb ▸ hf, hb, hbhol, hbS⟩
+
+/-- **A rescaled bubble for a frozen structure is a pseudoholomorphic sphere whose class has area
+between the quantum and the mass.** Let `ω` be a closed nondegenerate two-form on a closed
+Hausdorff manifold `M`, and let `J'` be almost complex structures on the tangent spaces of `M`,
+tamed by `ω`, that agree with some smooth almost complex structure, such as the frozen structure of
+a Floer equation at a bubbling point `z`. Suppose that maps `uₙ : ℝ × ℝ → M` rescaled at points
+`c'ₙ → z` by factors `εₙ → 0`, along a subsequence `ψ`, converge locally uniformly through an
+injective `C¹` map `e : M → F` to a plane `w` of class `Cᵏ` for some `k ≠ 0`, solving
+`∂ₜw = J'(w) ∂ₛw`, whose area lies between `κ > 0` and `m`, as the bubble theorems of Gromov–Floer
+compactness provide (with `k = ∞`). Then the same rescaled maps converge to a smooth map `b` of
+the Riemann sphere, pseudoholomorphic for a smooth structure `J₀` agreeing with `J'`, and the
+symplectic area of the class `b_*[S²] ∈ π₂(M, b ∞)` lies in `[κ, m]`. -/
+theorem IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le
+    [T2Space M] (hω : ω.IsNondegenerate) (hωc : ω.IsClosed)
+    {J' : (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ' : ∀ x, (hω.symplecticFormAt x).Tames (J' x))
+    (hJ₀ : ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J' x v = J₀ x v) {e : M → F}
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) {κ m : ℝ} (hκ : 0 < κ)
+    {u : ℕ → ℝ × ℝ → M} {z : ℝ × ℝ} {k : WithTop ℕ∞} (hk : k ≠ 0)
+    (h : ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (w : ℝ × ℝ → M), StrictMono ψ ∧
+      (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
+      TendstoLocallyUniformly (fun n y ↦ e (u (ψ n) (c' n + ε n • y))) (e ∘ w) atTop ∧
+      ContMDiff 𝓘(ℝ, ℝ × ℝ) I k w ∧
+      (∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
+        J' (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)) ∧
+      ENNReal.ofReal κ ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ∧
+      ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal m) :
+    ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
+      (J₀ : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+      (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
+      TendstoLocallyUniformly (fun n y ↦ e (u (ψ n) (c' n + ε n • y)))
+        (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
+      (∀ x v, J' x v = J₀ x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
+      sphereIntegral ω.val (b ∞)
+        (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈ Icc κ m := by
+  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwm⟩ := h
+  obtain ⟨J₀, hJ'J₀⟩ := hJ₀
+  obtain ⟨b, hbconv, hb, hbhol, hbS⟩ :=
+    hω.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq hωc hJ' hJ'J₀ he he_inj
+      (hw.of_le (ENat.one_le_iff_ne_zero_withTop.mpr hk)) hhol hκ hκw hwm hwconv
+  exact ⟨ψ, c', ε, b, J₀, hψ, hε, hc', hε0, hbconv, hJ'J₀, hb, hbhol, hbS⟩
 
 end TauCeti.SmoothTwoForm

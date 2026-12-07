@@ -28,13 +28,17 @@ stable maps. Over an arbitrary field it need not be: when `k' = H⁰(X^ν, 𝒪)
 `k`-dimension counts `[k' : k]` times the `k'`-dimension, and over an imperfect field the genus can
 drop after base change to an algebraic closure and renormalization.
 
-Over an algebraically closed field the comparison of genera detects regularity: the genus strictly
-drops under normalization exactly at a curve that is not regular. In particular a curve of
+When the global functions on the normalization are constants, for instance over an algebraically
+closed field, the comparison of genera detects regularity: the genus strictly drops under
+normalization exactly at a curve that is not regular. In particular a curve of
 arithmetic genus zero over an algebraically closed field is regular.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.normalizationGenus`: the genus of the normalization of a curve.
+* `AlgebraicGeometry.Scheme.normalizationGenus_lt_genus_of_not_isRegular_of_surjective`: when
+  the global functions on the normalization are constants, the normalization genus of a curve that
+  is not regular is strictly smaller than its arithmetic genus.
 * `AlgebraicGeometry.Scheme.normalizationGenus_lt_genus_of_not_isRegular`: over an algebraically
   closed field, the normalization genus of a curve that is not regular is strictly smaller than its
   arithmetic genus.
@@ -74,10 +78,13 @@ theorem normalizationGenus_def :
     X.normalizationGenus k = (X.fromSpecStalk (genericPoint X)).normalization.genus k :=
   normalizationGenus.eq_def k X
 
-/-- **Normalization lowers the genus of a singular curve.** Over an algebraically closed field `k`,
-the normalization genus of a curve `X` that is not regular is strictly smaller than its arithmetic
+/-- **Normalization lowers the genus of a singular curve with constant normalization functions.**
+If every global function on the normalization of a curve `X` over `k` is a constant in `k`, and
+`X` is not regular, then the normalization genus of `X` is strictly smaller than its arithmetic
 genus `dim_k H¹(X, 𝒪_X)`. -/
-theorem normalizationGenus_lt_genus_of_not_isRegular [IsAlgClosed k] (hX : ¬ IsRegular X) :
+theorem normalizationGenus_lt_genus_of_not_isRegular_of_surjective
+    (hconst : Function.Surjective (Modules.baseRingToGlobalSections k
+      (X.fromSpecStalk (genericPoint X)).normalization)) (hX : ¬ IsRegular X) :
     X.normalizationGenus k < X.genus k := by
   let ν := (X.fromSpecStalk (genericPoint X)).fromNormalization
   have : IsFinite ν :=
@@ -85,15 +92,20 @@ theorem normalizationGenus_lt_genus_of_not_isRegular [IsAlgClosed k] (hX : ¬ Is
       (X ↘ Spec (.of k))
   have : (X.fromSpecStalk (genericPoint X)).normalization.IsCurveOver k :=
     IsCurveOver.isCurveOver_normalization k
-  -- Over an algebraically closed field, the global functions on the normalization are constant.
-  have hconst : Function.Surjective (Modules.baseRingToGlobalSections k
-      (X.fromSpecStalk (genericPoint X)).normalization) := by
-    rw [funext (Modules.baseRingToGlobalSections_apply k _)]
-    exact (appTop_bijective_of_isAlgClosed_of_isReduced_of_connectedSpace _ k).surjective.comp
-      (ΓSpecIso (.of k)).symm.commRingCatIsoToRingEquiv.surjective
   rw [normalizationGenus_def]
   exact lt_of_le_of_ne (genus_le_of_isModification k ν)
     (fun h ↦ hX ((IsCurveOver.isRegular_iff_genus_eq_genus_normalization k hconst).mpr h.symm))
+
+/-- **Normalization lowers the genus of a singular curve.** Over an algebraically closed field `k`,
+the normalization genus of a curve `X` that is not regular is strictly smaller than its arithmetic
+genus `dim_k H¹(X, 𝒪_X)`. -/
+theorem normalizationGenus_lt_genus_of_not_isRegular [IsAlgClosed k] (hX : ¬ IsRegular X) :
+    X.normalizationGenus k < X.genus k := by
+  have : (X.fromSpecStalk (genericPoint X)).normalization.IsCurveOver k :=
+    IsCurveOver.isCurveOver_normalization k
+  exact X.normalizationGenus_lt_genus_of_not_isRegular_of_surjective k
+    (bijective_baseRingToGlobalSections_of_isAlgClosed_of_isReduced_of_connectedSpace
+      _ k).surjective hX
 
 variable {k} in
 /-- **Curves of genus zero over an algebraically closed field are regular.** A curve `X` over an

@@ -17,7 +17,9 @@ for derivatives within `interior D` at each interior point
 (`HasDerivWithinAt f (f' x) (interior D) x`). When the function has a derivative (`HasDerivAt`)
 at every point of `D`, both hypotheses follow, and `TauCeti.monotoneOn_of_hasDerivAt_nonneg`
 packages this common special case; as in Mathlib, the derivative need only be nonnegative on
-`interior D`.
+`interior D`. `TauCeti.strictMonoOn_of_hasDerivAt_pos` is the strict analogue, and
+`TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos` its variant for a closed interval `[a, b]`, which
+asks for a derivative only on the open interval `(a, b)` and for continuity on `[a, b]`.
 
 `TauCeti.exists_derivWithin_Icc_eq_slope` is the mean value theorem for a function differentiable
 on a closed interval `[l, r]`, with the derivative taken within `[l, r]` and the two points of
@@ -26,6 +28,9 @@ on a closed interval `[l, r]`, with the derivative taken within `[l, r]` and the
 ## Main results
 
 * `TauCeti.monotoneOn_of_hasDerivAt_nonneg`: monotonicity from a nonnegative derivative.
+* `TauCeti.strictMonoOn_of_hasDerivAt_pos`: strict monotonicity from a positive derivative.
+* `TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos`: strict monotonicity on `[a, b]` from a positive
+  derivative on `(a, b)`.
 * `TauCeti.mem_Icc_of_derivWithin_ne_zero`: a nonzero derivative within `[l, r]` lies in `[l, r]`.
 * `TauCeti.derivWithin_ne_zero_of_abs_div_le`: a curvature bound prevents the derivative from
   vanishing on `[l, r]`.
@@ -57,6 +62,24 @@ theorem monotoneOn_of_hasDerivAt_nonneg {D : Set ℝ} (hD : Convex ℝ D) {f f' 
   monotoneOn_of_hasDerivWithinAt_nonneg hD
     (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
     (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt) hf'
+
+/-- A function with a derivative at every point of a convex set `D ⊆ ℝ`, positive on the
+interior of `D`, is strictly monotone on `D`. -/
+theorem strictMonoOn_of_hasDerivAt_pos {D : Set ℝ} (hD : Convex ℝ D) {f f' : ℝ → ℝ}
+    (hf : ∀ x ∈ D, HasDerivAt f (f' x) x) (hf' : ∀ x ∈ interior D, 0 < f' x) :
+    StrictMonoOn f D :=
+  strictMonoOn_of_hasDerivWithinAt_pos hD
+    (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt) hf'
+
+/-- A function continuous on `[a, b]` with positive derivative on `(a, b)` is strictly
+increasing on `[a, b]`. -/
+theorem strictMonoOn_Icc_of_hasDerivAt_pos {f f' : ℝ → ℝ} {a b : ℝ}
+    (hfc : ContinuousOn f (Icc a b)) (hf : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x)
+    (hf' : ∀ x ∈ Ioo a b, 0 < f' x) : StrictMonoOn f (Icc a b) :=
+  strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc a b) hfc
+    (fun x hx => (hf x (by rwa [interior_Icc] at hx)).hasDerivWithinAt)
+    (fun x hx => hf' x (by rwa [interior_Icc] at hx))
 
 /-- A point with a nonzero derivative within a closed interval belongs to that interval. -/
 theorem mem_Icc_of_derivWithin_ne_zero {f : ℝ → ℝ} {l r c : ℝ}

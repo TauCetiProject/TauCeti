@@ -71,6 +71,8 @@ is used in the affine Dynkin classification.
   matrix is nonnegative.
 * `TauCeti.posSemidef_schur_finset_prod` and `Matrix.PosSemidef.hadamard_pow`: finite Schur
   products and Schur powers.
+* `Matrix.PosSemidef.sum_sum_mul_nonneg`: the entrywise pairing `∑ i, ∑ j, A i j * B i j` of two
+  positive-semidefinite matrices is nonnegative.
 * `TauCeti.posSemidef_prod_union`: the matrix `(i, j) ↦ ∏_{a ∈ L i ∪ L j} w a` for weights in
   `[0, 1]`.
 * `TauCeti.posSemidef_prod_symmDiff`: the matrix `(i, j) ↦ ∏_{a ∈ L i ∆ L j} w a` for weights in
@@ -286,6 +288,15 @@ theorem Matrix.PosSemidef.hadamard_pow {α 𝕜 : Type*} [RCLike 𝕜] {K : α �
         ext
         rw [Matrix.hadamard_apply, Matrix.of_apply, Matrix.of_apply, pow_succ]
       exact heq ▸ ih.hadamard hK
+
+/-- The entrywise pairing `∑ i, ∑ j, A i j * B i j` of two positive-semidefinite matrices is
+nonnegative. It is the sum of the entries of the Schur product `A ⊙ B`, which is positive
+semidefinite; for real symmetric matrices it is the trace of `A * B`. -/
+theorem Matrix.PosSemidef.sum_sum_mul_nonneg {n 𝕜 : Type*} [Fintype n] [RCLike 𝕜]
+    {A B : Matrix n n 𝕜} (hA : A.PosSemidef) (hB : B.PosSemidef) :
+    0 ≤ ∑ i, ∑ j, A i j * B i j := by
+  simpa [dotProduct, mulVec, Finset.mul_sum] using
+    (hA.hadamard hB).dotProduct_mulVec_nonneg fun _ => 1
 
 namespace Matrix.PosSemidef
 

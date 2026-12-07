@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
 import Mathlib.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Normed.Module.Prod
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
+import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Chart
 
@@ -29,7 +30,8 @@ are endpoints.
   `W^u_{X₀}(a)` and carried by the derivative of `(λ, y) ↦ Φ λ y` into the tangent space of
   `W^s_{X₁}(b)` (`TauCeti.IsAdaptedPseudoGradient.parametrizedPairTangent`) form a space of
   dimension `ind a - ind b + 1` wherever the family is transverse
-  (`finrank_parametrizedPairTangent_add_manifoldMorseIndex`).
+  (`finrank_parametrizedPairTangent_add_manifoldMorseIndex`), spanned there by the tangent cone of
+  the parametrized set (`span_mtangentConeAt_univ_prod_unstableSet_inter_preimage_stableSet`).
 * **Slice charts.** Near each point `z` of the parametrized intersection at which the family is
   transverse, the set of pairs `(λ, y)` with `y ∈ W^u_{X₀}(a)` and `Φ λ y ∈ W^s_{X₁}(b)`, with `λ`
   unrestricted, is flattened onto this tangent space by a chart of the maximal atlas of `ℝ × M`
@@ -71,6 +73,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `finrank_parametrizedPairTangent_add_manifoldMorseIndex`: its dimension at transverse points.
 * `exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet`: slice charts of the
   unrestricted parametrized set at transverse points.
+* `span_mtangentConeAt_univ_prod_unstableSet_inter_preimage_stableSet`: the tangent cone of the
+  unrestricted parametrized set spans `parametrizedPairTangent` at transverse points.
 * `IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_fst_mem_Ioo_isManifold`: the points
   of the parametrized intersection with `0 < λ < 1` form a manifold.
 * `exists_homeomorph_Ico_of_edge`: transverse edge points of a one-dimensional parametrized
@@ -280,9 +284,8 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
   obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz
   -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting lemma
   -- `exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top` needs.
-  let _ : ChartedSpace (ℝ × E) (ℝ × M) := prodChartedSpace ℝ ℝ E M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := by
-    rw [modelWithCornersSelf_prod]; exact (inferInstance : IsManifold (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M))
+  let _ := chartedSpaceProd ℝ E ℝ M
+  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
   obtain ⟨L₁, q₁, hzq₁, hq₁, hs₁⟩ := exists_isSliceChart_univ_prod_unstableSet hX₀ hf₀ hzu
   rw [← modelWithCornersSelf_prod] at hq₁
   -- Near `Φ z`, `W^s(b)` is the zero set of the normal coordinates `P ∘ ψ` of a slice chart `ψ`.
@@ -335,6 +338,51 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
   rw [← Submodule.ker_projectionOnto hC.symm, SetLike.mem_coe, LinearMap.mem_ker, mem_preimage,
     mem_singleton_iff]
   simp only [g, P, LinearMap.coe_toContinuousLinearMap']
+
+/-- **The tangent space of the unrestricted parametrized set.** For `(λ, y) ↦ Φ λ y` of class
+`C¹`, at a point `z` of the parametrized intersection from `a` to `b` at which the family is
+transverse, the tangent cone of the set of pairs `(λ, y)` with `y ∈ W^u_{X₀}(a)` and
+`Φ λ y ∈ W^s_{X₁}(b)` spans the tangent space `hX₀.parametrizedPairTangent hX₁ Φ a b z`. -/
+theorem span_mtangentConeAt_univ_prod_unstableSet_inter_preimage_stableSet
+    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
+    (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b)
+    (htr : (((⊤ : Submodule ℝ ℝ).prod
+        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤) :
+    Submodule.span ℝ (mtangentConeAt (𝓘(ℝ).prod 𝓘(ℝ, E))
+        (univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b) z) =
+      hX₀.parametrizedPairTangent hX₁ Φ a b z := by
+  set A := univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b
+  obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz
+  have hzA : z ∈ A := ⟨⟨mem_univ _, hzu⟩, hzs⟩
+  -- The projection to `M` and the family carry tangent vectors of `A` into the tangent spaces of
+  -- `W^u_{X₀}(a)` and of `W^s_{X₁}(b)`.
+  have hle : Submodule.span ℝ (mtangentConeAt (𝓘(ℝ).prod 𝓘(ℝ, E)) A z) ≤
+      hX₀.parametrizedPairTangent hX₁ Φ a b z := by
+    refine Submodule.span_le.2 fun v hv ↦ mem_parametrizedPairTangent.2 ⟨?_, ?_⟩
+    · refine Submodule.subset_span (mtangentConeAt_mono ?_ _
+        ((hasMFDerivAt_snd z).hasMFDerivWithinAt.mapsTo_mtangentConeAt hv))
+      rintro _ ⟨w, hw, rfl⟩
+      exact hw.1.2
+    · have hd := ((hΦ z).mdifferentiableAt one_ne_zero).hasMFDerivAt.hasMFDerivWithinAt (s := A)
+      refine Submodule.subset_span (mtangentConeAt_mono ?_ _ (hd.mapsTo_mtangentConeAt hv))
+      rintro _ ⟨w, hw, rfl⟩
+      exact hw.2
+  -- A slice chart flattens `A` onto the tangent space, so both have the same dimension.
+  obtain ⟨q, hzq, hq, hs⟩ :=
+    exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet hX₀ hf₀ hΦ hz htr
+  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as
+  -- `IsSliceChart.finrank_span_mtangentConeAt` needs.
+  let _ := chartedSpaceProd ℝ E ℝ M
+  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
+  rw [← modelWithCornersSelf_prod] at hq
+  have hdim := hs.finrank_span_mtangentConeAt one_ne_zero hq
+    (Submodule.isClosed_of_finiteDimensional _) hzq hzA
+  rw [modelWithCornersSelf_prod] at hdim
+  exact Submodule.eq_of_le_of_finrank_eq hle hdim
 
 namespace IsParametrizedMorseSmalePair
 
@@ -430,7 +478,7 @@ private theorem contMDiffAt_and_injective_mfderiv_symm {q : OpenPartialHomeomorp
   refine ⟨h₁, ?_⟩
   -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, where
   -- `isInvertible_mfderiv_chart_symm` applies.
-  let _ : ChartedSpace (ℝ × E) (ℝ × M) := prodChartedSpace ℝ ℝ E M
+  let _ := chartedSpaceProd ℝ E ℝ M
   rw [← modelWithCornersSelf_prod] at hq ⊢
   exact (isInvertible_mfderiv_chart_symm hq hx).injective
 

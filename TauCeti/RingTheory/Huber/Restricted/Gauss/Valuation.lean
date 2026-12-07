@@ -22,8 +22,8 @@ trivial-weight restricted power-series ring `K⟨T₁, …, Tₙ⟩` carries the
 This file defines `TauCeti.Huber.unitGaussValuation`, identifies its real value with the Gauss norm
 `MvPowerSeries.gaussNorm` transported across `TauCeti.Huber.restrictedMvPowerSeriesGaussEquiv`, and
 characterizes the elements of `unitGaussValuation` at most `1` as the integral subring
-`weightedSubring` (in particular, every power-bounded element of `K⟨T₁, …, Tₙ⟩` has unit Gauss
-valuation at most `1` via `TauCeti.Huber.weightedSubring_powerBoundedSubring_eq`).
+`weightedSubring` (equivalently, by `TauCeti.Huber.weightedSubring_powerBoundedSubring_eq`, as
+the power-bounded elements of `K⟨T₁, …, Tₙ⟩`).
 
 ## Main definitions
 
@@ -44,8 +44,8 @@ valuation at most `1` via `TauCeti.Huber.weightedSubring_powerBoundedSubring_eq`
   `TauCeti.Huber.exists_units_unitGaussValuation_mul_weightedC_eq_one`: identification with the
   Gauss norm and scalar normalization.
 * `TauCeti.Huber.unitGaussValuation_le_one_iff_mem_weightedSubring` and
-  `TauCeti.Huber.unitGaussValuation_le_one_of_mem_powerBoundedSubring`: elements of unit Gauss
-  valuation at most `1` and power-bounded elements.
+  `TauCeti.Huber.unitGaussValuation_le_one_iff_mem_powerBoundedSubring`: the elements of unit
+  Gauss valuation at most `1` are those of `K°⟨T₁, …, Tₙ⟩`, that is, the power-bounded ones.
 * `TauCeti.Huber.isTopologicallyNilpotent_iff_unitGaussValuation_lt_one`: over a nontrivially
   normed field, the topologically nilpotent elements are those of unit Gauss valuation less than
   `1`.
@@ -225,14 +225,12 @@ theorem unitGaussValuation_le_one_iff_mem_weightedSubring
     isPowerBounded_iff_norm_le_one, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]
 
 variable {n K} in
-/-- **The unit Gauss valuation is at most `1` on power-bounded series.** -/
-theorem unitGaussValuation_le_one_of_mem_powerBoundedSubring
-    {f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight}
-    (hf : f ∈ powerBoundedSubring
-      (weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight)) :
-    unitGaussValuation n K f ≤ 1 :=
-  (unitGaussValuation_le_one_iff_mem_weightedSubring n K).mpr
-    (weightedSubring_powerBoundedSubring_eq (K := K) n ▸ hf)
+/-- **A series has unit Gauss valuation at most `1` if and only if it is power-bounded.** -/
+theorem unitGaussValuation_le_one_iff_mem_powerBoundedSubring
+    {f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight} :
+    unitGaussValuation n K f ≤ 1 ↔ f ∈ powerBoundedSubring
+      (weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) := by
+  rw [unitGaussValuation_le_one_iff_mem_weightedSubring, weightedSubring_powerBoundedSubring_eq]
 
 end UnitGaussValuation
 

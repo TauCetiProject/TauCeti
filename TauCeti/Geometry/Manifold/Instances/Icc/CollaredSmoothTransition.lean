@@ -75,6 +75,14 @@ theorem contDiff_collaredSmoothTransition (hn : n ≤ ∞) :
   ((Real.smoothTransition.contDiff (n := ⊤)).of_le hn).comp
     ((contDiff_const.mul contDiff_id).sub contDiff_const)
 
+/-- Reparametrizing the first coordinate of a product by a `C^n` map `g` followed by the collared
+smooth transition, `(s, w) ↦ (collaredSmoothTransition (g s), w)`, is `C^n` for every `n ≤ ∞`.
+Precomposing with it makes a map rest near the ends of its first parameter interval. -/
+theorem contDiff_prodMap_collaredSmoothTransition_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g : ℝ → ℝ} (hg : ContDiff ℝ n g) (hn : n ≤ ∞) :
+    ContDiff ℝ n (Prod.map (collaredSmoothTransition ∘ g) (id : F → F)) :=
+  ((contDiff_collaredSmoothTransition hn).comp hg).prodMap contDiff_id
+
 /-- The collared smooth transition is continuous. -/
 @[continuity, fun_prop]
 theorem continuous_collaredSmoothTransition : Continuous collaredSmoothTransition :=

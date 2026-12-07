@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 import TauCeti.Analysis.Calculus.DifferentialForm.Const
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
+import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 
 /-!
 # The codifferential of differential forms on an oriented inner product space
@@ -52,6 +53,8 @@ Riemannian manifold, `TauCeti.SmoothForm.codifferential`; it acts on the same ma
 * `Orientation.codifferential_add`, `Orientation.codifferential_const_smul`: linearity;
   `Orientation.codifferential_const_add`: constant forms have no codifferential.
 * `Filter.EventuallyEq.codifferential_eq`: `δω` at `x` depends only on `ω` near `x`.
+* `Orientation.contDiffAt_codifferential`: `δω` is `C^r` at `x` when `ω` is `C^p` there, for
+  `r + 1 ≤ p`.
 * `Orientation.codifferential_formHodgeStar`, `Orientation.codifferential_formHodgeStar_eq_zero`:
   `δ⋆ω = ±⋆dω`, so the Hodge dual of a closed form is coclosed.
 * `Orientation.codifferential_codifferential_apply`, `Orientation.codifferential_codifferential`:
@@ -135,6 +138,19 @@ theorem codifferential_add (hkl : k + 1 + l = finrank ℝ V) {ω₁ ω₂ : V �
   simp only [codifferential_apply _ hkl hlk, Pi.add_apply, map_add]
   rw [extDeriv_fun_add (o.differentiableAt_formHodgeStar_comp hkl hω₁)
     (o.differentiableAt_formHodgeStar_comp hkl hω₂), map_add, smul_add]
+
+/-- **Regularity of the codifferential**: the codifferential of a form of class `C^p` at `x` is of
+class `C^r` at `x`, provided `r + 1 ≤ p`. -/
+theorem contDiffAt_codifferential (hkl : k + 1 + l = finrank ℝ V)
+    {ω : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ} {x : V} {p r : WithTop ℕ∞} (hω : ContDiffAt ℝ p ω x)
+    (hrp : r + 1 ≤ p) : ContDiffAt ℝ r (o.codifferential hkl ω) x := by
+  have hlk : l + 1 + k = finrank ℝ V := by omega
+  have h : o.codifferential hkl ω = fun y ↦ (-1 : ℝ) ^ (n * (k + 2) + 1) •
+      o.formHodgeStar hlk (extDeriv (fun z ↦ o.formHodgeStar hkl (ω z)) y) :=
+    funext (o.codifferential_apply hkl hlk ω)
+  rw [h]
+  exact (o.contDiffAt_formHodgeStar_comp hlk
+    (contDiffAt_extDeriv (o.contDiffAt_formHodgeStar_comp hkl hω) hrp)).const_smul _
 
 /-- The codifferential commutes with multiplication by a constant. -/
 theorem codifferential_const_smul (hkl : k + 1 + l = finrank ℝ V) (c : ℝ)

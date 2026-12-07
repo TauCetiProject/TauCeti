@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 public import TauCeti.Algebra.Lie.Unitary.Special
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
@@ -46,12 +47,15 @@ The same holds on the real forms. `L` commutes with `M ↦ Mᴴ` and kills scala
 restricts to a real-linear map `𝔰𝔲(r)^{2g} → 𝔰𝔲(r)`
 (`TauCeti.commutatorProductLinearizationSpecialUnitary`), the linearized relation on the tangent
 space of `SU(r)^{2g}` at `x`, and this restriction is onto
-(`TauCeti.commutatorProductLinearizationSpecialUnitary_surjective`). Its kernel, the space of
-first-order deformations of `x` inside the relation set, therefore has real dimension
-`(2g - 1)(r² - 1)`
-(`TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary`). This is the dimension of
-the space of first-order deformations (the Zariski tangent space) of the framed representation
-variety at a point with trivial trace-free infinitesimal stabilizer.
+(`TauCeti.commutatorProductLinearizationSpecialUnitary_surjective`).
+
+At an arbitrary tuple the annihilator statement holds on the real forms too: an element `Y` of
+`𝔰𝔲(r)` is orthogonal, for the invariant inner product `⟪X, Y⟫ = Re tr(X Yᴴ)`, to every value of
+the restricted map exactly when it commutes with every `Aⱼ` and `Bⱼ`
+(`TauCeti.forall_reTraceForm_commutatorProductLinearizationSpecialUnitary_eq_zero_iff`). The
+resulting dimension of the kernel, `(2g - 1)(r² - 1)` at a point with trivial trace-free
+infinitesimal stabilizer, is computed in
+`TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.Deformation`.
 
 ## Main definitions
 
@@ -66,9 +70,11 @@ variety at a point with trivial trace-free infinitesimal stabilizer.
   the image of `L_x` is the commutant of the entries of `x`.
 * `TauCeti.range_commutatorProductLinearization`: when the trace-free centralizer of `x` vanishes,
   the image of `L_x` is the space of trace-free matrices.
-* `TauCeti.commutatorProductLinearizationSpecialUnitary_surjective`,
-  `TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary`: there, the linearized
-  relation on `𝔰𝔲(r)^{2g}` is onto `𝔰𝔲(r)`, with kernel of dimension `(2g - 1)(r² - 1)`.
+* `TauCeti.commutatorProductLinearizationSpecialUnitary_surjective`: there, the linearized
+  relation on `𝔰𝔲(r)^{2g}` is onto `𝔰𝔲(r)`.
+* `TauCeti.forall_reTraceForm_commutatorProductLinearizationSpecialUnitary_eq_zero_iff`: the
+  orthogonal complement in `𝔰𝔲(r)` of the image of the linearized relation on `𝔰𝔲(r)^{2g}` is the
+  trace-free commutant of the entries of `x`.
 
 ## References
 
@@ -528,25 +534,72 @@ theorem commutatorProductLinearizationSpecialUnitary_surjective
   rw [commutatorProductLinearization_suPart, hv]
   exact skewAdjoint.coe_skewAdjointPart_apply ℝ (star_coe_specialUnitaryLieAlgebra Z)
 
-/-- **Dimension of the linearized relation set.** At a tuple `x` whose trace-free centralizer
-vanishes, for instance a point of the coprime twisted relation set
-(`TauCeti.eq_zero_of_commute_relationSet_of_trace_eq_zero`), the kernel of the linearized relation
-on `𝔰𝔲(r)^{2g}` has real dimension `(2g - 1)(r² - 1)`. -/
-theorem finrank_ker_commutatorProductLinearizationSpecialUnitary
-    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
-    (hcent : ∀ Y : Matrix (Fin r) (Fin r) ℂ, (∀ j, Commute Y ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
-      Commute Y ((x j).2 : Matrix (Fin r) (Fin r) ℂ)) → Y.trace = 0 → Y = 0) :
-    finrank ℝ (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x)) =
-      (2 * g - 1) * (r * r - 1) := by
-  have h := LinearMap.finrank_range_add_finrank_ker (commutatorProductLinearizationSpecialUnitary x)
-  rw [LinearMap.range_eq_top.mpr (commutatorProductLinearizationSpecialUnitary_surjective hcent)]
-    at h
-  simp only [finrank_top, Module.finrank_pi_fintype, Module.finrank_prod,
-    finrank_specialUnitaryLieAlgebra, Fintype.card_fin, Finset.sum_const, Finset.card_univ,
-    smul_eq_mul] at h
-  have h2 : g * (r * r - 1 + (r * r - 1)) = 2 * (g * (r * r - 1)) := by ring
-  rw [h2] at h
-  rw [Nat.sub_mul, one_mul, mul_assoc]
-  omega
+/-- **The annihilator of the linearized relation on `𝔰𝔲(r)`.** An element `Y` of `𝔰𝔲(r)` is
+orthogonal, for the invariant inner product `⟪X, Y⟫ = Re tr(X Yᴴ)`, to every value of the
+linearized relation on `𝔰𝔲(r)^{2g}` exactly when it commutes with every entry of `x`. This is the
+real form of `TauCeti.forall_trace_mul_commutatorProductLinearization_eq_zero_iff`. -/
+theorem forall_reTraceForm_commutatorProductLinearizationSpecialUnitary_eq_zero_iff
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    (Y : specialUnitaryLieAlgebra (Fin r)) :
+    (∀ w, (specialUnitaryLieAlgebra (Fin r)).reTraceForm
+        (commutatorProductLinearizationSpecialUnitary x w) Y = 0) ↔
+      ∀ j, Commute (Y : Matrix (Fin r) (Fin r) ℂ) ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
+        Commute (Y : Matrix (Fin r) (Fin r) ℂ) ((x j).2 : Matrix (Fin r) (Fin r) ℂ) := by
+  rw [← forall_trace_mul_commutatorProductLinearization_eq_zero_iff]
+  -- On the value `L (su v)` the inner product with `Y` is `-Re tr (Y L v)`.
+  have hsu (v : Fin g → Matrix (Fin r) (Fin r) ℂ × Matrix (Fin r) (Fin r) ℂ) :
+      (specialUnitaryLieAlgebra (Fin r)).reTraceForm (commutatorProductLinearizationSpecialUnitary x
+        fun j ↦ (specialUnitaryPart (Fin r) (v j).1, specialUnitaryPart (Fin r) (v j).2)) Y =
+        -((Y : Matrix (Fin r) (Fin r) ℂ) * commutatorProductLinearization x v).trace.re := by
+    rw [LieSubalgebra.reTraceForm_apply, coe_commutatorProductLinearizationSpecialUnitary_apply,
+      commutatorProductLinearization_suPart, reTraceForm_skewAdjointPart_of_conjTranspose_eq_neg
+        (conjTranspose_coe_specialUnitaryLieAlgebra Y), RCLike.re_to_complex]
+  refine ⟨fun h v ↦ ?_, fun h w ↦ ?_⟩
+  · -- Testing against `su v` and `su (i v)` kills the real and imaginary parts of `tr (Y L v)`.
+    have hre := hsu v
+    have him := hsu (Complex.I • v)
+    rw [h, eq_comm, neg_eq_zero] at hre him
+    exact Complex.ext hre (by simpa using him)
+  · simp [conjTranspose_coe_specialUnitaryLieAlgebra,
+      trace_mul_comm _ (Y : Matrix (Fin r) (Fin r) ℂ), h]
+
+/-- Appending holonomies does not change a prefix contained in the original tuple. -/
+theorem commutatorPrefix_snoc
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    (a : specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    {i : ℕ} (hi : i ≤ g) :
+    commutatorPrefix (Fin.snoc x a) i = commutatorPrefix x i := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    have hi' : i < g := by omega
+    calc
+      _ = commutatorPrefix (Fin.snoc x a) i * ⁅(x ⟨i, hi'⟩).1, (x ⟨i, hi'⟩).2⁆ := by
+        simpa only [Fin.val_castSucc, Fin.snoc_castSucc] using
+          commutatorPrefix_succ (Fin.snoc x a) (Fin.castSucc ⟨i, hi'⟩)
+      _ = _ := by
+        rw [ih (by omega)]
+        exact (commutatorPrefix_succ x ⟨i, hi'⟩).symm
+
+/-- A variation extending across a one-handle has the same linearized relation as its incoming
+restriction: the new pair `(C, 1)` is varied only in its first entry. -/
+@[simp]
+theorem commutatorProductLinearizationSpecialUnitary_snoc_one
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    (C : specialUnitaryGroup (Fin r) ℂ)
+    (w : Fin g → specialUnitaryLieAlgebra (Fin r) × specialUnitaryLieAlgebra (Fin r))
+    (v : specialUnitaryLieAlgebra (Fin r)) :
+    commutatorProductLinearizationSpecialUnitary (Fin.snoc x (C, 1)) (Fin.snoc w (v, 0)) =
+      commutatorProductLinearizationSpecialUnitary x w := by
+  apply Subtype.ext
+  simp only [coe_commutatorProductLinearizationSpecialUnitary_apply,
+    commutatorProductLinearization_apply]
+  rw [Fin.sum_univ_castSucc]
+  simp only [Fin.snoc_last, ZeroMemClass.coe_zero, mul_one,
+    Matrix.mul_zero, Matrix.zero_mul, sub_self, add_zero]
+  apply Finset.sum_congr rfl
+  intro j _
+  simp [commutatorPrefix_snoc x (C, 1) (Nat.le_of_lt j.isLt),
+    commutatorPrefix_snoc x (C, 1) (Nat.succ_le_of_lt j.isLt)]
 
 end TauCeti

@@ -7,14 +7,20 @@ module
 
 public import Mathlib.CategoryTheory.Comma.Arrow
 public import Mathlib.CategoryTheory.FiberedCategory.HomLift
+public import Mathlib.CategoryTheory.Opposites
 
 /-!
-# Lifts with fixed endpoints
+# Lifts with fixed endpoints and opposite duality
 
 When a morphism `f` of the base already has the source `p.obj a` and target `p.obj b`, a morphism
 `φ : a ⟶ b` lifts `f` through `p` exactly when `p.map φ = f`. For arbitrary endpoints, `φ` lifts
 `f` exactly when `p.map φ` and `f` are the same arrow of the base, and a morphism into the target
 of a lift `φ` of `f` lifts a composite `g ≫ f` exactly when its image is `g ≫ p.map φ`.
+
+For opposite functors, `φ` lifts `f` through `p` iff `φ.op` lifts `f.op` through `p.op`
+(`IsHomLift.op`, `IsHomLift.of_op`, `IsHomLift.op_iff`), and dually `φ.unop` lifts `f.unop`
+through `p` iff `φ` lifts `f` through `p.op` (`IsHomLift.unop`, `IsHomLift.of_unop`,
+`IsHomLift.unop_iff`).
 -/
 
 public section
@@ -46,3 +52,52 @@ lemma isHomLift_comp_iff_map_eq {a b c : 𝒳} {S : 𝒮} {f : p.obj b ⟶ S} {�
   exact isHomLift_iff_map_eq
 
 end CategoryTheory.Functor
+
+open Opposite
+
+namespace CategoryTheory
+
+variable {𝒮 : Type*} {𝒳 : Type*} [Category* 𝒮] [Category* 𝒳] {p : 𝒳 ⥤ 𝒮}
+
+namespace IsHomLift
+
+/-- If `φ` lifts `f` through `p`, then `φ.op` lifts `f.op` through `p.op`. -/
+instance op {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b) [p.IsHomLift f φ] :
+    p.op.IsHomLift f.op φ.op := by
+  subst_hom_lift p f φ
+  exact IsHomLift.map (p := p.op) φ.op
+
+/-- If `φ.op` lifts `f.op` through `p.op`, then `φ` lifts `f` through `p`. -/
+lemma of_op {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b) [p.op.IsHomLift f.op φ.op] :
+    p.IsHomLift f φ := by
+  refine of_fac p f φ (congrArg unop (codomain_eq p.op f.op φ.op))
+    (congrArg unop (domain_eq p.op f.op φ.op)) ?_
+  have h := congrArg Quiver.Hom.unop (fac p.op f.op φ.op)
+  simpa [Functor.op_map] using h
+
+/-- A morphism `φ.op` lifts `f.op` through `p.op` iff `φ` lifts `f` through `p`. -/
+@[simp]
+lemma op_iff {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b) :
+    p.op.IsHomLift f.op φ.op ↔ p.IsHomLift f φ :=
+  ⟨fun _ => of_op f φ, fun _ => inferInstance⟩
+
+/-- If `φ` lifts `f` through `p.op`, then `φ.unop` lifts `f.unop` through `p`. -/
+instance unop {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b) [p.op.IsHomLift f φ] :
+    p.IsHomLift f.unop φ.unop := by
+  have : p.op.IsHomLift f.unop.op φ.unop.op := ‹p.op.IsHomLift f φ›
+  exact of_op f.unop φ.unop
+
+/-- If `φ.unop` lifts `f.unop` through `p`, then `φ` lifts `f` through `p.op`. -/
+lemma of_unop {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b) [p.IsHomLift f.unop φ.unop] :
+    p.op.IsHomLift f φ :=
+  IsHomLift.op f.unop φ.unop
+
+/-- A morphism `φ.unop` lifts `f.unop` through `p` iff `φ` lifts `f` through `p.op`. -/
+@[simp]
+lemma unop_iff {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b) :
+    p.IsHomLift f.unop φ.unop ↔ p.op.IsHomLift f φ :=
+  ⟨fun _ => of_unop f φ, fun _ => inferInstance⟩
+
+end IsHomLift
+
+end CategoryTheory

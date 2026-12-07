@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
+import Mathlib.Topology.ContinuousMap.Basic
 
 /-!
 # Surgery on a framed sphere
@@ -45,6 +46,9 @@ space obtained by gluing.
 * `TauCeti.SphereSurgery hφ Y`: a surgery along the framed sphere `φ`, recorded inside `Y`.
 * `TauCeti.SphereSurgery.desc`: the continuous map on the result of a surgery glued from
   compatible continuous maps on the two pieces.
+* `TauCeti.SphereSurgery.homeomorph`: two surgeries along the same framed sphere give a
+  homeomorphism of their results, sending `S.exteriorEmbedding x` to `S'.exteriorEmbedding x`
+  and `S.ballSphereEmbedding p` to `S'.ballSphereEmbedding p`.
 * `TauCeti.SphereSurgery.transHomeomorph`: transport of a surgery along a homeomorphism.
 
 ## Main results
@@ -58,6 +62,14 @@ space obtained by gluing.
   `D^(k+1) × S^(q-1)`.
 * `TauCeti.SphereSurgery.hom_ext` and `TauCeti.SphereSurgery.desc_unique`: a continuous map on the
   result of a surgery is determined by its restrictions to the two pieces.
+* `TauCeti.SphereSurgery.homeomorph_exteriorEmbedding` and
+  `TauCeti.SphereSurgery.homeomorph_ballSphereEmbedding`: the comparison preserves every exterior
+  point and every point of the replacement piece.
+* `TauCeti.SphereSurgery.homeomorph_symm`: the inverse comparison reverses the two surgeries.
+* `TauCeti.SphereSurgery.eq_homeomorph`: the whole-piece formulas determine the comparison.
+* `TauCeti.SphereSurgery.homeomorph_self`, `TauCeti.SphereSurgery.homeomorph_trans`, and
+  `TauCeti.SphereSurgery.homeomorph_transHomeomorph`: identity, composition and recovery of the
+  homeomorphism transporting a surgery.
 
 ## References
 
@@ -314,6 +326,80 @@ theorem desc_unique (S : SphereSurgery hφ Y) {a : C(sphereExterior φ, Z)}
 
 end desc
 
+section comparison
+
+variable {Y' : Type*} [TopologicalSpace Y']
+
+private def comparisonMap (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') : C(Y, Y') :=
+  S.desc ⟨S'.exteriorEmbedding, S'.isClosedEmbedding_exteriorEmbedding.continuous⟩
+    ⟨S'.ballSphereEmbedding, S'.isClosedEmbedding_ballSphereEmbedding.continuous⟩
+    S'.exteriorEmbedding_sphereExteriorBoundaryInclusion
+
+private theorem comparisonMap_left_inv (S : SphereSurgery hφ Y)
+    (S' : SphereSurgery hφ Y') (y : Y) :
+    comparisonMap S' S (comparisonMap S S' y) = y := by
+  have h : (comparisonMap S' S).comp (comparisonMap S S') = ContinuousMap.id Y :=
+    S.hom_ext (by simp [comparisonMap]) (by simp [comparisonMap])
+  simpa only [ContinuousMap.comp_apply, ContinuousMap.id_apply] using DFunLike.congr_fun h y
+
+/-- Two surgeries along the same framed sphere are homeomorphic by the identity on the original
+exterior and replacement piece. -/
+def homeomorph (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') : Y ≃ₜ Y' where
+  toFun := comparisonMap S S'
+  invFun := comparisonMap S' S
+  left_inv := comparisonMap_left_inv S S'
+  right_inv := comparisonMap_left_inv S' S
+  continuous_toFun := (comparisonMap S S').continuous
+  continuous_invFun := (comparisonMap S' S).continuous
+
+/-- The comparison retains the exterior point, with its original parametrization. -/
+@[simp]
+theorem homeomorph_exteriorEmbedding (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y')
+    (x : sphereExterior φ) : homeomorph S S' (S.exteriorEmbedding x) = S'.exteriorEmbedding x := by
+  simp [homeomorph, comparisonMap]
+
+/-- The comparison sends each replacement point to its counterpart in the other surgery. -/
+@[simp]
+theorem homeomorph_ballSphereEmbedding (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y')
+    (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
+    homeomorph S S' (S.ballSphereEmbedding p) = S'.ballSphereEmbedding p := by
+  simp [homeomorph, comparisonMap]
+
+/-- A homeomorphism agreeing with both whole-piece parametrizations is the comparison. -/
+theorem eq_homeomorph (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') {e : Y ≃ₜ Y'}
+    (hE : ∀ x, e (S.exteriorEmbedding x) = S'.exteriorEmbedding x)
+    (hB : ∀ p, e (S.ballSphereEmbedding p) = S'.ballSphereEmbedding p) :
+    e = homeomorph S S' := by
+  ext y
+  have h := S.hom_ext (f := e.toContinuousMap) (g := (homeomorph S S').toContinuousMap)
+    (fun x ↦ by simpa using hE x) (fun p ↦ by simpa using hB p)
+  simpa only [Homeomorph.coe_toContinuousMap] using DFunLike.congr_fun h y
+
+/-- Reversing the two surgeries gives the inverse comparison. -/
+@[simp]
+theorem homeomorph_symm (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') :
+    (homeomorph S S').symm = homeomorph S' S := by
+  apply eq_homeomorph S' S
+  all_goals
+    intro p
+    apply (homeomorph S S').injective
+    simp
+
+/-- Comparing a surgery with itself is the identity on the entire result. -/
+@[simp]
+theorem homeomorph_self (S : SphereSurgery hφ Y) : homeomorph S S = Homeomorph.refl Y := by
+  symm
+  apply eq_homeomorph <;> simp
+
+/-- Comparisons compose without changing either piece parametrization. -/
+@[simp]
+theorem homeomorph_trans {Y'' : Type*} [TopologicalSpace Y'']
+    (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') (S'' : SphereSurgery hφ Y'') :
+    (homeomorph S S').trans (homeomorph S' S'') = homeomorph S S'' := by
+  apply eq_homeomorph <;> simp
+
+end comparison
+
 /-- A surgery is carried along a homeomorphism of its result. -/
 def transHomeomorph (S : SphereSurgery hφ Y) {Y' : Type*} [TopologicalSpace Y'] (e : Y ≃ₜ Y') :
     SphereSurgery hφ Y' where
@@ -345,6 +431,13 @@ theorem transHomeomorph_ballSphereEmbedding (S : SphereSurgery hφ Y) {Y' : Type
     [TopologicalSpace Y'] (e : Y ≃ₜ Y') :
     (S.transHomeomorph e).ballSphereEmbedding = e ∘ S.ballSphereEmbedding :=
   (rfl)
+
+/-- Comparing with a transported surgery recovers the transporting homeomorphism. -/
+@[simp]
+theorem homeomorph_transHomeomorph (S : SphereSurgery hφ Y) {Y' : Type*}
+    [TopologicalSpace Y'] (e : Y ≃ₜ Y') : homeomorph S (S.transHomeomorph e) = e := by
+  symm
+  apply eq_homeomorph <;> simp
 
 end SphereSurgery
 

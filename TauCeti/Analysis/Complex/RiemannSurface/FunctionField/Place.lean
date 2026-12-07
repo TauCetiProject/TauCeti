@@ -14,6 +14,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.FieldTheory.FunctionField.Place.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 
 /-!

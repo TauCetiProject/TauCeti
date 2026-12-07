@@ -203,33 +203,10 @@ theorem eventually_mul_lt_iff_and_of_mvfderiv_pos (h : IsMorseSmalePair hX₀ hX
       (κ z < κ w ↔ G z < G w) ∧ (κ w < κ z ↔ G w < G z)) :
     ∀ᶠ w in 𝓝[hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r] z,
       ((ε : ℝ) * κ z < ε * κ w ↔ g' z < g' w) ∧ ((ε : ℝ) * κ w < ε * κ z ↔ g' w < g' z) := by
-  -- Derivatives of negated functions along negated vectors.
-  have hneg (k : M → ℝ) (u : {i // φp.weight i < 0} → ℝ) :
-      mvfderiv 𝓘(ℝ, E) (-k) z (hX₀.unstableFrame φp z u) =
-        -mvfderiv 𝓘(ℝ, E) k z (hX₀.unstableFrame φp z u) := by
-    rw [mvfderiv_neg, neg_apply]
-  have hnegv (k : M → ℝ) :
-      mvfderiv 𝓘(ℝ, E) k z (hX₀.unstableFrame φp z (-v)) =
-        -mvfderiv 𝓘(ℝ, E) k z (hX₀.unstableFrame φp z v) := by
-    rw [map_neg, map_neg]
-  rcases hε with rfl | rfl
-  · simp only [Int.cast_one, one_mul] at hGv ⊢
-    have E₁ := eventually_lt_iff_lt_of_mvfderiv_pos hφp hφr h hf₀ hk hz hG hg' hv hGv hg'v
-    have E₂ := eventually_lt_iff_lt_of_mvfderiv_pos hφp hφr h hf₀ hk hz hG.neg hg'.neg
-      (neg_mem hv) (by rw [hneg, hnegv, neg_neg]; exact hGv)
-      (by rw [hneg, hnegv, neg_neg]; exact hg'v)
-    filter_upwards [E₁, E₂, hκ] with w h₁ h₂ h₃
-    refine ⟨h₃.1.trans h₁, h₃.2.trans ?_⟩
-    simpa only [Pi.neg_apply, neg_lt_neg_iff] using h₂
-  · simp only [Int.reduceNeg, Int.cast_neg, Int.cast_one, neg_one_mul, neg_lt_neg_iff] at hGv ⊢
-    have E₁ := eventually_lt_iff_lt_of_mvfderiv_pos hφp hφr h hf₀ hk hz hG.neg hg' hv
-      (by rw [hneg]; exact hGv) hg'v
-    have E₂ := eventually_lt_iff_lt_of_mvfderiv_pos hφp hφr h hf₀ hk hz hG hg'.neg
-      (neg_mem hv) (by rw [hnegv]; exact hGv) (by rw [hneg, hnegv, neg_neg]; exact hg'v)
-    filter_upwards [E₁, E₂, hκ] with w h₁ h₂ h₃
-    refine ⟨h₃.2.trans ?_, h₃.1.trans ?_⟩
-    · simpa only [Pi.neg_apply, neg_lt_neg_iff] using h₁
-    · simpa only [Pi.neg_apply, neg_lt_neg_iff] using h₂
+  obtain ⟨q, hzq, hq, hs⟩ := h.exists_isSliceChart_unstableSet_inter_stableSet hf₀ hz
+  exact hs.eventually_mul_lt_iff_and_of_mvfderiv_pos (by simp) hq
+    (finrank_span_mtangentConeAt_inf_eq_one h hf₀ hk hz) hzq hz hG hg'
+    ((mem_ker_pairComparison_iff hφp hφr h hf₀ hz v).1 hv) hε hGv hg'v hκ
 
 /-- At each point `x` of a one-dimensional intersection there are a chart `q` of the maximal
 atlas, a linear form `ℓ` and an open neighbourhood `V` of `x` in the source of `q`, such that

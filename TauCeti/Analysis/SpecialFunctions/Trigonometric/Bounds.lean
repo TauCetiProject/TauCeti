@@ -17,7 +17,8 @@ The sine of `x * π / l` is positive for real `0 < x < l` (in particular `sin (�
 `x > 1`), the sine of `π * x` is positive for `0 < x < 1`, and the cosine of `π / x` is positive for
 real `x > 2`.
 The sine of `π * x` is nonzero for nonzero `x ∈ (-1, 1)`, a criterion used to detect nonflat
-Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`. The sine is nonpositive
+Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`, and the cosine is at least
+`1/2` on `[-π/3, π/3]` (`TauCeti.two_inv_le_cos_of_abs_le`). The sine is nonpositive
 on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a sin² θ` is
 positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
 `1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
@@ -48,7 +49,8 @@ which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤
 (`Complex.abs_sin_re_mul_cosh_im_le_norm_sin`) and the reciprocal exponential decay bound
 `‖(Complex.sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|)` (`Complex.norm_inv_sin_le`).
 This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.sin z.re|`
-(`Complex.norm_cot_le_two_div_abs_sin_re`). The squared norm of the complex cosine is
+(`Complex.norm_cot_le_two_div_abs_sin_re`). For `n : ℕ`, `‖sin (n z)‖ ≤ e^{n |Im z|}`
+(`Complex.norm_sin_natCast_mul_le`). The squared norm of the complex cosine is
 `Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_cos`), so
 `|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`), and
 `‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
@@ -224,6 +226,11 @@ theorem two_inv_lt_sin_of_mem_Ioo {θ : ℝ} (hθ : θ ∈ Set.Ioo (π / 6) (5 *
   rw [sin_pi_div_six] at this
   nlinarith [mul_pos hs hc]
 
+/-- On `[-π/3, π/3]`, `cos x ≥ 1/2`. -/
+theorem two_inv_le_cos_of_abs_le {x : ℝ} (hx : |x| ≤ π / 3) : 2⁻¹ ≤ cos x := by
+  rw [← cos_abs x, ← one_div, ← cos_pi_div_three]
+  exact cos_le_cos_of_nonneg_of_le_pi (abs_nonneg x) (by linarith [pi_pos]) hx
+
 /-- For a real denominator greater than one, the sine of `π / x` is positive. -/
 theorem sin_pi_div_pos {x : ℝ} (hx : 1 < x) : 0 < sin (π / x) := by
   simpa only [one_mul] using sin_mul_pi_div_pos one_pos hx
@@ -337,6 +344,12 @@ theorem norm_sin_le_exp_abs_im (z : ℂ) : ‖sin z‖ ≤ Real.exp |z.im| := by
 /-- The norm of the complex cosine is bounded by the exponential of the absolute imaginary part. -/
 theorem norm_cos_le_exp_abs_im (z : ℂ) : ‖cos z‖ ≤ Real.exp |z.im| := by
   simpa [sin_pi_div_two_sub] using norm_sin_le_exp_abs_im ((Real.pi : ℂ) / 2 - z)
+
+/-- The norm of `sin (n z)` is bounded by the `n`-th power of the exponential of `|Im z|`. -/
+theorem norm_sin_natCast_mul_le (n : ℕ) (z : ℂ) : ‖sin (n * z)‖ ≤ Real.exp |z.im| ^ n := by
+  refine (norm_sin_le_exp_abs_im _).trans_eq ?_
+  rw [← Real.exp_natCast_mul]
+  simp [abs_mul]
 
 /-- The squared norm of the complex cosine is `Real.cos z.re ^ 2 + Real.sinh z.im ^ 2`. -/
 theorem sq_norm_cos (z : ℂ) : ‖cos z‖ ^ 2 = Real.cos z.re ^ 2 + Real.sinh z.im ^ 2 := by

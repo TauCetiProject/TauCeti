@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homothety
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.ScalarMap
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -21,8 +22,8 @@ by analytic endomorphisms of the complex uniformization.
 Writing `α ω₁ = a ω₁ + b ω₂` and `α ω₂ = e ω₁ + f ω₂` with integers `a, b, e, f`, the
 determinant `a f - b e` of the integer matrix `[[a, e], [b, f]]` of `α` is its norm `|α|²`
 (`PeriodPair.intCast_mul_sub_mul_eq_normSq`, with the rest of the lattice arithmetic of
-multipliers in `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair`: every multiplier is an
-algebraic integer of degree at most two, and the real multipliers are exactly the integers). So
+multipliers in `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homothety`: every multiplier is
+an algebraic integer of degree at most two, and the real multipliers are exactly the integers). So
 the degree `[Λ : α Λ]` of the endomorphism of `α ≠ 0`, that is the cardinality of its kernel, is
 `|α|²`.
 

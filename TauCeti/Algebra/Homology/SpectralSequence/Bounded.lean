@@ -27,7 +27,10 @@ also makes a position of total degree `n` stabilise
 
 For a first-quadrant `E₂` cohomological spectral sequence (the page `2` vanishes unless `p ≥ 0`
 and `q ≥ 0`), the position `(p, q)` stabilises from every page `r > max p (q + 1)`
-(`CategoryTheory.SpectralSequence.stabilisesAt_of_firstQuadrant`).
+(`CategoryTheory.SpectralSequence.stabilisesAt_of_firstQuadrant`). No differential of a page
+`r ≥ 2` leaves the bottom row `q = 0` or enters the left column `p = 0`
+(`CategoryTheory.SpectralSequence.page_dFrom_eq_zero_of_firstQuadrant`,
+`CategoryTheory.SpectralSequence.page_dTo_eq_zero_of_firstQuadrant`).
 
 ## References
 
@@ -109,6 +112,33 @@ lemma stabilisesAt_of_firstQuadrant
     (fun pq h ↦ hE pq (Or.inl (by simp at h; lia)))
     (fun pq h ↦ hE pq (Or.inr (by simp at h; lia))) pq r hr
     (by simp; lia) (by simp; lia)
+
+/-- In a first-quadrant spectral sequence, no differential of a page `r ≥ 2` leaves the bottom row
+`q = 0`: it lands in the row `1 - r < 0`. -/
+lemma page_dFrom_eq_zero_of_firstQuadrant
+    (hE : ∀ pq : ℤ × ℤ, pq.1 < 0 ∨ pq.2 < 0 → IsZero ((E.page 2).X pq)) (p r : ℤ) (hr : 2 ≤ r) :
+    (E.page r hr).dFrom (p, 0) = 0 :=
+  E.page_dFrom_eq_zero_of_boundedBelow (BidegreeAssignment.cohomological 2) (fun n ↦ n + 1)
+    (fun pq h ↦ hE pq (Or.inr (by
+      simp only [BidegreeAssignment.cohomological_deg, BidegreeAssignment.cohomological_fil] at h
+      lia)))
+    (p, 0) r hr (by
+      simp only [BidegreeAssignment.cohomological_deg, BidegreeAssignment.cohomological_fil,
+        BidegreeAssignment.cohomological_e]
+      lia)
+
+/-- In a first-quadrant spectral sequence, no differential of a page `r ≥ 2` enters the left
+column `p = 0`: it starts in the column `-r < 0`. -/
+lemma page_dTo_eq_zero_of_firstQuadrant
+    (hE : ∀ pq : ℤ × ℤ, pq.1 < 0 ∨ pq.2 < 0 → IsZero ((E.page 2).X pq)) (q r : ℤ) (hr : 2 ≤ r) :
+    (E.page r hr).dTo (0, q) = 0 :=
+  E.page_dTo_eq_zero_of_boundedAbove (BidegreeAssignment.cohomological 2) (fun _ ↦ -1)
+    (fun pq h ↦ hE pq (Or.inl (by
+      simp only [BidegreeAssignment.cohomological_fil] at h
+      lia)))
+    (0, q) r hr (by
+      simp only [BidegreeAssignment.cohomological_fil, BidegreeAssignment.cohomological_e]
+      lia)
 
 end FirstQuadrant
 

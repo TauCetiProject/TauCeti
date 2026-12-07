@@ -80,6 +80,8 @@ empty unless `y` has smaller index than `x`
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectorySpace_eq_empty_of_le`: under
   the Morse–Smale condition, the trajectory space from `x` to `y` is empty when the index of `x` is
   at most that of `y`.
+* `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpace_eq_empty_of_value_le`: the trajectory
+  space from `x` to `y` is empty when `f x ≤ f y`.
 
 ## References
 
@@ -161,6 +163,12 @@ theorem morseBrokenTrajectorySpace_subset (x y : M) :
 theorem value_lt_of_mem_morseBrokenTrajectorySpace {x y : M} {w : c ⁻¹' Ioo (f y) (f x) → M}
     (hw : w ∈ hX.morseBrokenTrajectorySpace c x y) : f y < f x :=
   hX.value_lt_of_mem_morseBrokenTrajectoryRecords hw.1 hw.2
+
+/-- The trajectory space from `x` to `y` is empty when `f x ≤ f y`, since `f` decreases strictly
+along it. -/
+theorem morseBrokenTrajectorySpace_eq_empty_of_value_le {x y : M} (hxy : f x ≤ f y) :
+    hX.morseBrokenTrajectorySpace c x y = ∅ :=
+  eq_empty_of_forall_notMem fun _ hw ↦ (hX.value_lt_of_mem_morseBrokenTrajectorySpace hw).not_ge hxy
 
 /-- **The index drops along a trajectory space.** Under the Morse–Smale condition, the trajectory
 space from `x` to `y` is empty when the Morse index of `x` is at most that of `y`: a broken

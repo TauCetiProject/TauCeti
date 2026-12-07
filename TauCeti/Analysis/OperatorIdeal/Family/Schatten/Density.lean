@@ -205,7 +205,7 @@ theorem SchattenClass.dense_setOf_rank_le :
     simpa only [schattenOperatorGauge_apply] using schattenGauge_lt_top_of_rank_le p hYk
   refine ⟨⟨Y, OperatorGauge.mem_finiteSubmodule.2 hYfin⟩, ?_, k, hYk⟩
   rw [Metric.mem_ball', dist_eq_norm, ← ENNReal.ofReal_lt_ofReal_iff hε, ofReal_norm,
-    OperatorGauge.Carrier.enorm_eq_gauge]
+    SchattenClass.enorm_eq_schattenGauge]
   simpa using hY
 
 end TauCeti

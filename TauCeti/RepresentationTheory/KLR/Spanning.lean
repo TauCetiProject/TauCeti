@@ -302,10 +302,12 @@ private theorem e_mem_stabilizer (j : Fin n → I) : e (P := P) j ∈ stabilizer
   refine mul_mem_of_forall_word (fun ω hω b i => ?_) hz
   set j' := j ∘ ⇑(ω.map fun r : Fin (n - 1) =>
     Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod
+  have hcomm : Commute (e (P := P) j') (orderedProdEval y (monomial b (1 : k))) :=
+    commute_e_orderedProdEval j' id _
   have h : e (P := P) j * ((ω.map psi).prod * orderedProdEval y (monomial b (1 : k)) * e i) =
       (ω.map psi).prod * orderedProdEval y (monomial b (1 : k)) * (e j' * e i) := by
     rw [← mul_assoc, ← mul_assoc, e_mul_psi_prod, mul_assoc _ (e j'),
-      (commute_e_orderedProdEval_y j' _).eq]
+      hcomm.eq]
     simp only [mul_assoc]
   rw [h, e_mul_e]
   split_ifs with hji

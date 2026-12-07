@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 
 import Mathlib.RingTheory.Ideal.Prime
 import TauCeti.Algebra.GroupWithZero.Divisibility.Iterate

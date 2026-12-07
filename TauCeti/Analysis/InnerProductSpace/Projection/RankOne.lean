@@ -11,6 +11,9 @@ import TauCeti.Analysis.InnerProductSpace.Frame.Basic
 /-!
 # Line projections and orthonormal bases
 
+A symmetric projection has one-dimensional range exactly when it is the rank-one operator of
+a unit vector. In a complete space this also characterizes star projections of rank one.
+
 The line projections of a finitely indexed orthonormal basis sum to the identity
 (`OrthonormalBasis.sum_rankOne_eq_id`). Conversely, a finite family of line projections summing
 to the identity comes from an orthonormal basis (`
@@ -30,6 +33,46 @@ basis-sum condition in terms of projections. For this frame-function condition, 
 -/
 
 public section
+
+namespace ContinuousLinearMap
+
+open InnerProductSpace
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- A continuous linear operator is a symmetric projection with one-dimensional range exactly
+when it is the rank-one operator of a unit vector. -/
+theorem isSymmetricProjection_and_finrank_range_eq_one_iff {p : E →L[𝕜] E} :
+    p.IsSymmetricProjection ∧ Module.finrank 𝕜 p.range = 1 ↔
+      ∃ v : E, ‖v‖ = 1 ∧ p = rankOne 𝕜 v v := by
+  constructor
+  · rintro ⟨hp, hrank⟩
+    let : Nontrivial p.range := Module.nontrivial_of_finrank_eq_succ hrank
+    let : NormedSpace ℝ p.range := NormedSpace.restrictScalars ℝ 𝕜 p.range
+    obtain ⟨v, hv⟩ := exists_norm_eq p.range zero_le_one
+    have hv_unit : ‖(v : E)‖ = 1 := (Submodule.norm_coe v).trans hv
+    have hv_ne : (v : E) ≠ 0 := norm_ne_zero_iff.mp (hv_unit.trans_ne one_ne_zero)
+    have hspan := eq_span_singleton_of_mem_of_finrank_eq_one hrank v.property hv_ne
+    have hproj := LinearMap.isSymmetricProjection_iff_eq_coe_starProjection_range.mp hp
+    rw [hspan] at hproj
+    obtain ⟨_, hproj⟩ := hproj
+    refine ⟨v, hv_unit, coe_inj.mp hproj |>.trans ?_⟩
+    rw [Submodule.starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne, hv_unit]
+    simp
+  · rintro ⟨v, hv, rfl⟩
+    have hv_ne : v ≠ 0 := norm_ne_zero_iff.mp (hv.trans_ne one_ne_zero)
+    exact ⟨isSymmetricProjection_rankOne_self hv,
+      Module.rank_eq_one_iff_finrank_eq_one.mp (rank_rankOne hv_ne hv_ne)⟩
+
+/-- A continuous linear operator is a star projection with one-dimensional range exactly when
+it is the rank-one operator of a unit vector. -/
+theorem isStarProjection_and_finrank_range_eq_one_iff [CompleteSpace E] {p : E →L[𝕜] E} :
+    IsStarProjection p ∧ Module.finrank 𝕜 p.range = 1 ↔
+      ∃ v : E, ‖v‖ = 1 ∧ p = rankOne 𝕜 v v := by
+  rw [isStarProjection_iff_isSymmetricProjection,
+    isSymmetricProjection_and_finrank_range_eq_one_iff]
+
+end ContinuousLinearMap
 
 namespace TauCeti
 

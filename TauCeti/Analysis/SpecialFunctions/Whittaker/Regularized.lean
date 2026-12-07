@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.M
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.LowerParameterPole
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
@@ -133,39 +133,14 @@ theorem differentiableAt_regularizedWhittakerM (κ μ : ℂ) {z : ℂ} (hz : z �
 theorem regularizedWhittakerM_ode (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     deriv (deriv (regularizedWhittakerM κ μ)) z +
       (-1 / 4 + κ / z + (1 / 4 - μ ^ 2) / z ^ 2) * regularizedWhittakerM κ μ z = 0 := by
-  have hz0 := slitPlane_ne_zero hz
-  set F := regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ} with hFdef
-  have hF : Differentiable ℂ F := differentiable_regularizedHGFun_of_card_le (by simp)
-  have hF' : Differentiable ℂ (deriv F) := by
-    rw [hFdef, deriv_regularizedHGFun_singleton]
-    exact (differentiable_regularizedHGFun_of_card_le (by simp)).const_mul _
-  -- `𝐌_{κ,μ} = e^{-w/2} w^{1/2 + μ} H₀` and `𝐌_{κ,μ}' = e^{-w/2} w^{1/2 + μ} H₁`.
-  have hD : deriv (regularizedWhittakerM κ μ) =ᶠ[𝓝 z] fun w =>
-      exp (-(w / 2)) * w ^ (1 / 2 + μ) * (((1 / 2 + μ) / w - 1 / 2) * F w + deriv F w) := by
-    filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
-    rw [(hasDerivAt_regularizedWhittakerM κ μ hw).deriv]
-    simp only [hFdef, deriv_regularizedHGFun_singleton, regularizedWhittakerM_def, neg_div]
-    ring
-  have hH : HasDerivAt (fun w => ((1 / 2 + μ) / w - 1 / 2) * F w + deriv F w)
-      (-((1 / 2 + μ) / z ^ 2) * F z + ((1 / 2 + μ) / z - 1 / 2) * deriv F z +
-        deriv (deriv F) z) z := by
-    have hinv : HasDerivAt (fun w : ℂ => (1 / 2 + μ) / w - 1 / 2) (-((1 / 2 + μ) / z ^ 2)) z := by
-      simpa [div_eq_mul_inv] using ((hasDerivAt_inv hz0).const_mul (1 / 2 + μ)).sub_const (1 / 2)
-    exact (hinv.mul (hF z).hasDerivAt).add (hF' z).hasDerivAt
-  have h2 : deriv (deriv (regularizedWhittakerM κ μ)) z =
-      exp (-(z / 2)) * z ^ (1 / 2 + μ) *
-        (((1 / 2 + μ) / z - 1 / 2) * (((1 / 2 + μ) / z - 1 / 2) * F z + deriv F z) +
-          (-((1 / 2 + μ) / z ^ 2) * F z + ((1 / 2 + μ) / z - 1 / 2) * deriv F z +
-            deriv (deriv F) z)) := by
-    rw [hD.deriv_eq]
-    exact (hasDerivAt_exp_mul_cpow_mul hH hz).deriv
-  -- Whittaker's equation for `𝐌_{κ,μ}` is `e^{-z/2} z^{1/2 + μ} / z` times Kummer's equation.
-  have hK := regularizedHGFun_singleton_ode (1 / 2 + μ - κ) (1 + 2 * μ) z
-  rw [Function.iterate_succ_apply', Function.iterate_one, ← hFdef] at hK
-  rw [h2]
-  simp only [regularizedWhittakerM_def, neg_div, ← hFdef]
-  linear_combination (exp (-(z / 2)) * z ^ (1 / 2 + μ) * z⁻¹) * hK +
-    exp (-(z / 2)) * z ^ (1 / 2 + μ) * (deriv F z - deriv (deriv F) z) * mul_inv_cancel₀ hz0
+  have h : regularizedWhittakerM κ μ = fun w =>
+      exp (-(w / 2)) * w ^ (1 / 2 + μ) * regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ} w :=
+    funext fun w => by rw [regularizedWhittakerM_def, neg_div]
+  rw [h]
+  simpa only [Function.iterate_succ_apply', Function.iterate_zero_apply] using
+    exp_mul_cpow_mul_whittaker_ode hz
+      ((differentiable_regularizedHGFun_of_card_le (by simp)).analyticAt z)
+      (regularizedHGFun_singleton_ode (1 / 2 + μ - κ) (1 + 2 * μ) z)
 
 /-- **Whittaker's equation** (DLMF 13.14.1): on the slit plane, `w = M_{κ,μ}` satisfies
 `w'' + (-1/4 + κ / z + (1/4 - μ²) / z²) w = 0`, for all complex `κ` and `μ`. -/

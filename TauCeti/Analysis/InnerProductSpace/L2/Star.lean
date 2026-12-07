@@ -21,6 +21,7 @@ Consequently the pointwise conjugate of a Hilbert basis of `L²(ν)` is again a 
 
 * `MeasureTheory.Lp.inner_star_star`: `⟪star f, star g⟫ = ⟪g, f⟫`.
 * `MeasureTheory.Lp.inner_star_comm`: `⟪star f, g⟫ = ⟪star g, f⟫`.
+* `MeasureTheory.Lp.inner_star_eq_integral_mul`: `⟪star f, g⟫ = ∫ f g`.
 * `HilbertBasis.star`: the complex conjugate of a Hilbert basis of `L²`, with
   `HilbertBasis.star_apply`, `HilbertBasis.star_star` and `HilbertBasis.repr_star_star_apply`.
 -/
@@ -48,6 +49,13 @@ theorem inner_star_star (f g : Lp 𝕜 2 ν) : ⟪star f, star g⟫_𝕜 = ⟪g,
 `∫ f g`, which is symmetric. -/
 theorem inner_star_comm (f g : Lp 𝕜 2 ν) : ⟪star f, g⟫_𝕜 = ⟪star g, f⟫_𝕜 := by
   simpa only [star_star] using inner_star_star f (star g)
+
+/-- `⟪star f, g⟫ = ∫ f g`: the inner product against a conjugate is the bilinear pairing. -/
+theorem inner_star_eq_integral_mul (f g : Lp 𝕜 2 ν) : ⟪star f, g⟫_𝕜 = ∫ x, f x * g x ∂ν := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_star f] with x hx
+  rw [hx, Pi.star_apply, RCLike.inner_apply, RCLike.star_def, RCLike.conj_conj, mul_comm]
 
 end MeasureTheory.Lp
 

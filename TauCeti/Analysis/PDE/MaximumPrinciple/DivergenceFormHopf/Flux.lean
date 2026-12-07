@@ -571,7 +571,7 @@ theorem exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg
       (Omega := U) (p := 2) s₀] with x h1 h2
     rw [h1, Pi.sub_apply, h2]
   have hwg : W1p.gradient w = W1p.gradient uU := by
-    rw [W1p.gradient_sub, W1p.gradient_const, sub_zero]
+    rw [map_sub, W1p.gradient_const, sub_zero]
   obtain ⟨v, hvv, hvg⟩ := W1p.exists_value_gradient_ae_eq_mul_of_lipschitzOnWith
     ((hHlip.rexp_of_le fun x hx => (le_abs_self _).trans (hMH x hx)).mono ball_subset_closedBall)
     (M := Real.exp MH) (fun x hx => by

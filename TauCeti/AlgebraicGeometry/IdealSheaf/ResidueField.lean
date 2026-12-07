@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.ResidueField
 
@@ -18,7 +19,9 @@ import TauCeti.AlgebraicGeometry.ResidueField
 
 The scheme-theoretic image of a residue-field point is its reduced closure. For a closed point
 this gives the ideal of a reduced point, and its pullback along a closed subscheme containing
-the point is the corresponding residue-field ideal on that subscheme.
+the point is the corresponding residue-field ideal on that subscheme. For a closed point,
+containment in a power of its ideal can be checked at its stalk
+(`IdealSheafData.le_vanishingIdeal_closure_singleton_pow_iff`).
 
 Adapted from [QPainleve, IdealSheaf/ResidueField](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/ResidueField.lean)
 (Apache-2.0).
@@ -71,5 +74,46 @@ theorem stalkIdeal_ker_fromSpecResidueField (p : X) :
   rw [ker_fromSpecResidueField_eq_vanishingIdeal, IdealSheafData.stalkIdeal_eq_map _ ⟨U, hU⟩ p hp,
     IdealSheafData.map_ideal_vanishingIdeal_closure_singleton_of_specializes hp specializes_rfl,
     TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id]
+
+namespace IdealSheafData
+
+/-- An ideal sheaf cosupported at a single point contains a power of the maximal ideal at that
+point whenever its local ring is Noetherian. The unit ideal is included. -/
+theorem exists_maximalIdeal_pow_le_stalkIdeal_of_support_subset_singleton
+    (I : X.IdealSheafData) {p : X} [IsNoetherianRing (X.presheaf.stalk p)]
+    (hI : (I.support : Set X) ⊆ {p}) :
+    ∃ n : ℕ, IsLocalRing.maximalIdeal (X.presheaf.stalk p) ^ n ≤ I.stalkIdeal p := by
+  have hrad : IdealSheafData.vanishingIdeal ⟨closure {p}, isClosed_closure⟩ ≤ I.radical := by
+    rw [← IdealSheafData.vanishingIdeal_support]
+    exact IdealSheafData.vanishingIdeal_antimono fun x hx ↦ subset_closure (hI hx)
+  have h := IdealSheafData.stalkIdeal_mono hrad p
+  rw [← ker_fromSpecResidueField_eq_vanishingIdeal, stalkIdeal_ker_fromSpecResidueField]
+    at h
+  obtain ⟨U, hU, hpU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top p)
+  rw [I.radical.stalkIdeal_eq_map ⟨U, hU⟩ p hpU, IdealSheafData.radical_ideal,
+    I.map_radical_ideal_germ ⟨U, hU⟩ p hpU, ← I.stalkIdeal_eq_map ⟨U, hU⟩ p hpU] at h
+  exact Ideal.exists_pow_le_of_le_radical_of_fg h (IsNoetherian.noetherian _)
+
+/-- For a closed point `x`, an ideal sheaf lies in the `r`th power of the ideal sheaf of `x`
+exactly when its stalk ideal at `x` lies in the `r`th power of the maximal ideal of `𝒪_{X,x}`. -/
+theorem le_vanishingIdeal_closure_singleton_pow_iff {x : X} (hx : IsClosed ({x} : Set X))
+    {I : X.IdealSheafData} {r : ℕ} :
+    I ≤ vanishingIdeal ⟨closure {x}, isClosed_closure⟩ ^ r ↔
+      I.stalkIdeal x ≤ IsLocalRing.maximalIdeal (X.presheaf.stalk x) ^ r := by
+  rw [le_iff_forall_stalkIdeal_le]
+  refine ⟨fun h ↦ ?_, fun h y ↦ ?_⟩
+  · simpa only [stalkIdeal_pow, ← ker_fromSpecResidueField_eq_vanishingIdeal,
+      stalkIdeal_ker_fromSpecResidueField] using h x
+  rw [stalkIdeal_pow]
+  by_cases hy : y = x
+  · subst hy
+    rwa [← ker_fromSpecResidueField_eq_vanishingIdeal, stalkIdeal_ker_fromSpecResidueField]
+  -- Away from the closed point `x`, the ideal sheaf of `x` is the unit ideal.
+  have hy' : y ∉ (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).support := by
+    rwa [← SetLike.mem_coe, coe_support_vanishingIdeal, Closeds.coe_mk, hx.closure_eq]
+  rw [stalkIdeal_eq_top_of_notMem_support _ hy', Ideal.top_pow]
+  exact le_top
+
+end IdealSheafData
 
 end AlgebraicGeometry.Scheme
