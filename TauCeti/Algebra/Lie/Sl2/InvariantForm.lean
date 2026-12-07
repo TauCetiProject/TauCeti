@@ -89,7 +89,7 @@ theorem descFactorial_mul_apply_basis_rev_of_lieInvariant (i : Fin (n + 1)) :
   have h := hadj.pow (i : ℕ) (basis K n 0) (basis K n i.rev)
   rw [hleft, ← neg_one_smul K (lower K n), smul_pow] at h
   simpa only [LinearMap.smul_apply, hright,
-    map_smul, smul_apply, smul_eq_mul, mul_assoc] using h
+    map_smul, smul_eq_mul, mul_assoc] using h
 
 /-- This computes `n!` times each antidiagonal entry of any invariant form.
 The identity remains valid when the factorial vanishes or is a zero divisor. -/
