@@ -7,6 +7,10 @@ module
 
 public import Mathlib.Order.Hom.PowersetCard
 public import TauCeti.Combinatorics.Young.SemistandardTableau
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Combinatorics.Young.Diagram
+import TauCeti.Data.Finset.Sort
 
 /-!
 # Column-strict fillings of a Young diagram
@@ -41,6 +45,9 @@ basis tensors of the tensor product over the columns `j` of the exterior powers
 * `TauCeti.ColumnStrictFilling.leadingWedge_injective` and
   `TauCeti.ColumnStrictFilling.mem_range_leadingWedge_iff`: injectivity and image characterization
   of `leadingWedge`.
+* `TauCeti.ColumnStrictFilling.prod_le_prod_pow_rowLen`: for a non-negative antitone tuple `ρ`,
+  the product of `ρ` over all entries of a column-strict filling `S` is at most
+  `∏ i : Fin N, ρ i ^ μ.rowLen i`.
 
 The leading-row lift `leadingWedge` and its properties are adapted from `New.leadingWedge` in
 `src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean` (https://github.com/lsernau/grh-lean,
@@ -255,6 +262,39 @@ theorem mem_range_leadingWedge_iff {q M : ℕ} {S : ColumnStrictFilling (q + M) 
   refine ⟨?_, fun hall ↦ ⟨dropLeading q S, leadingWedge_dropLeading hall⟩⟩
   rintro ⟨T₀, rfl⟩ i j hij hi
   simp [filling_leadingWedge_of_lt T₀ hij hi]
+
+/-- For a non-negative antitone tuple `ρ : Fin N → R` and any column-strict filling `S` of `μ`,
+the product of `ρ` over all entries of `S` is at most `∏ i : Fin N, ρ i ^ μ.rowLen i`. -/
+theorem prod_le_prod_pow_rowLen {R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
+    {ρ : Fin N → R} (hρ_nn : ∀ i, 0 ≤ ρ i) (hρ_anti : Antitone ρ) (S : ColumnStrictFilling N μ) :
+    ∏ j : Fin (μ.rowLen 0), ∏ i ∈ (S j : Finset (Fin N)), ρ i ≤
+      ∏ i : Fin N, ρ i ^ μ.rowLen i := by
+  have hcol (j : Fin (μ.rowLen 0)) :
+      ∏ i ∈ (S j : Finset (Fin N)), ρ i ≤
+        ∏ i : Fin N, if (i : ℕ) < μ.colLen j then ρ i else 1 := by
+    have hcard : (S j : Finset (Fin N)).card = μ.colLen j := (S j).property
+    have hle : μ.colLen j ≤ N :=
+      hcard ▸ (S j : Finset (Fin N)).card_le_univ.trans_eq (Fintype.card_fin N)
+    let e := (S j : Finset (Fin N)).orderEmbOfFin hcard
+    calc ∏ i ∈ (S j : Finset (Fin N)), ρ i
+        = ∏ k : Fin (μ.colLen j), ρ (e k) := by
+          conv_lhs => rw [← Finset.map_orderEmbOfFin_univ (S j : Finset (Fin N)) hcard]
+          simp only [Finset.prod_map, RelEmbedding.coe_toEmbedding, e]
+      _ ≤ ∏ k : Fin (μ.colLen j), ρ (Fin.castLE hle k) :=
+          Finset.prod_le_prod₀ (fun k _ ↦ hρ_nn _) fun k _ ↦
+            hρ_anti (Fin.le_def.mpr ((S j : Finset (Fin N)).val_le_val_orderEmbOfFin hcard k))
+      _ = ∏ i : Fin N, if (i : ℕ) < μ.colLen j then ρ i else 1 :=
+          (Fin.prod_ite_lt_eq_prod_castLE hle ρ).symm
+  calc ∏ j : Fin (μ.rowLen 0), ∏ i ∈ (S j : Finset (Fin N)), ρ i
+      ≤ ∏ j : Fin (μ.rowLen 0), ∏ i : Fin N, if (i : ℕ) < μ.colLen j then ρ i else 1 :=
+        Finset.prod_le_prod₀ (fun j _ ↦ Finset.prod_nonneg fun i _ ↦ hρ_nn i) fun j _ ↦ hcol j
+    _ = ∏ i : Fin N, ∏ j : Fin (μ.rowLen 0), if (i : ℕ) < μ.colLen j then ρ i else 1 :=
+        Finset.prod_comm
+    _ = ∏ i : Fin N, ρ i ^ μ.rowLen i := by
+        refine Finset.prod_congr rfl fun i _ ↦ ?_
+        rw [Fin.prod_univ_eq_prod_range (fun j ↦ if (i : ℕ) < μ.colLen j then ρ i else 1),
+          ← Finset.prod_filter, μ.filter_range_lt_colLen le_rfl i,
+          Finset.prod_const, Finset.card_range]
 
 end ColumnStrictFilling
 
