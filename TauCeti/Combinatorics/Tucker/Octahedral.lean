@@ -457,6 +457,21 @@ private lemma card_extensions_of_supp_eq {d : ℕ} (hd : d + 1 < n) {ρ : Finset
     -- the decidability instances of the two filters differ, hence `convert`
     convert card_completions hU h𝒮 hU𝒮 hsub hchain
 
+/-- If the largest element `Y` of a chain `ρ` of nonzero sign vectors is supported in at most
+`#ρ` coordinates, then `Y` specializes every nonzero sign vector outside `ρ` comparable with all
+of `ρ`: otherwise adding it to `ρ` would give a chain of `#ρ + 1` nonzero sign vectors supported
+in `supp Y`. -/
+private lemma signSpecializes_of_card_supp_le {ρ : Finset (Fin n → SignType)}
+    (hρ : IsChain SignSpecializes (ρ : Set (Fin n → SignType))) (hρ0 : ∀ X ∈ ρ, X ≠ 0)
+    {Y : Fin n → SignType} (hY : Y ∈ ρ) (htop : ∀ X ∈ ρ, SignSpecializes X Y)
+    (hcard : #(supp Y) ≤ #ρ) {Z : Fin n → SignType} (hZρ : Z ∉ ρ) (hZ : Z ≠ 0)
+    (hcomp : ∀ X ∈ ρ, SignSpecializes X Z ∨ SignSpecializes Z X) : SignSpecializes Y Z :=
+  (hcomp Y hY).elim id fun h => absurd
+    (card_le_of_isChain (isChain_insert hρ hcomp) (T := supp Y) fun X hX => by
+      rcases mem_insert.1 hX with rfl | hX
+      exacts [⟨hZ, h.supp_subset⟩, ⟨hρ0 X hX, (htop X hX).supp_subset⟩])
+    (by rw [card_insert_of_notMem hZρ]; omega)
+
 /-- If the largest element `Y` of a chain `ρ` of `d + 1` elements of the `(d + 1)`-th hemisphere
 misses exactly the coordinate `i` among the coordinates `j ≤ d + 1`, then the sign vectors that
 can be added to `ρ` are the extensions of `Y` by a nonzero sign at `i`, positive if `i = d + 1`. -/
@@ -477,13 +492,9 @@ private lemma card_extensions_of_supp_eq_erase {d : ℕ} (hd : d + 1 < n)
     simp only [mem_filter, mem_univ, true_and, mem_image]
     constructor
     · rintro ⟨hZρ, hZ, hcomp⟩
-      -- `Z` lies above `Y`: otherwise `insert Z ρ` would be a chain of `d + 2` nonzero sign
-      -- vectors supported in the `d + 1` coordinates of `supp Y`
-      have hYZ : SignSpecializes Y Z := (hcomp Y hY).elim id fun h => absurd
-        (card_le_of_isChain (isChain_insert hρ.1 hcomp) (T := supp Y) fun X hX => by
-          rcases mem_insert.1 hX with rfl | hX
-          exacts [⟨hZ.1, h.supp_subset⟩, ⟨(hρ.2 X hX).1, (htop X hX).supp_subset⟩])
-        (by rw [card_insert_of_notMem hZρ, hsupp, card_erase_of_mem hi]; simp [hcard])
+      have hYZ : SignSpecializes Y Z := signSpecializes_of_card_supp_le hρ.1
+        (fun X hX => (hρ.2 X hX).1) hY htop
+        (by rw [hsupp, card_erase_of_mem hi]; simp [hcard]) hZρ hZ.1 hcomp
       have hZi : Z i ≠ 0 := fun hZi => hZρ <| (hYZ.eq_of_supp_subset fun j hj => (hmemY j).2
         ⟨mem_Iic_mk.1 (hZ.supp_subset hd hj), fun h => mem_supp.1 hj (h ▸ hZi)⟩) ▸ hY
       refine ⟨Z i, ⟨hZi, fun h => ?_⟩, funext fun j => ?_⟩
