@@ -87,7 +87,6 @@ theorem fiberCancels_iff_sum_fiber_eq_zero [DecidableEq V] {m : I → ℤ} {v : 
   refine ⟨fun h x ↦ by
     simpa [Finset.sum_filter] using h.sum_zsmul_eq_zero (fun y : V ↦ if y = x then (1 : ℤ) else 0),
     fun hx ↦ ?_⟩
-  classical
   rw [fiberCancels_def, ← Finset.sum_fiberwise_of_maps_to (s := Finset.univ)
     (t := Finset.univ.image v) (g := v)
     (fun i _ ↦ Finset.mem_image_of_mem v (Finset.mem_univ i))]

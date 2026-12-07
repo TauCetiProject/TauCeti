@@ -64,7 +64,10 @@ namespace TauCeti.AlgebraicGeometry
 variable {I : Type*} [Fintype I] {R : CommRingCat.{u}} {W Y : Over (Spec R)}
 
 /-- A Frobenius congruence relation modulo `𝔴 ⊆ R` between morphisms `u : I → (W ⟶ Y)` over
-`Spec R`, with integer weights `m : I → ℤ` and Frobenius exponents `a : I → ℕ`. -/
+`Spec R`, with integer weights `m : I → ℤ` and Frobenius exponents `a : I → ℕ`: for every field
+`k : Type u` of characteristic `p` and every point `x : Spec k ⟶ W.left` whose image in `Spec R`
+annihilates `𝔴`, the Frobenius-twisted points `Spec (Frob_k^{a i}) ≫ x ≫ (u i).left` satisfy
+`FiberCancels m` (i.e. `∑ i, m i • [Spec (Frob_k^{a i}) ≫ x ≫ (u i).left] = 0`). -/
 def FrobeniusCongruence (m : I → ℤ) (𝔴 : Set R) (p : ℕ) [Fact p.Prime] (a : I → ℕ)
     (u : I → (W ⟶ Y)) : Prop :=
   ∀ (k : Type u) [Field k] [CharP k p] (x : Spec (CommRingCat.of k) ⟶ W.left),
@@ -182,7 +185,7 @@ theorem fiberCancels_of_spec_map_comp_eq {p : ℕ} [Fact p.Prime] {m : I → ℤ
           Spec.map (CommRingCat.ofHom (ρ.comp β.hom)) := by
       rw [← Spec.map_comp, ← Spec.map_comp]
       exact congrArg Spec.map (CommRingCat.hom_ext (by simp [RingHom.comp_assoc]))
-    rw [← hβ, ← Category.assoc, ← Category.assoc, h_split, ← h_comm, Category.assoc, Category.assoc]
+    simp only [← hβ, reassoc_of% h_split, reassoc_of% h_comm, Category.assoc]
   simp_rw [h_point]
   exact (h.fiberCancels_quotient t 𝔮 h𝔴).comp (Spec.map (CommRingCat.ofHom lift) ≫ ·)
 

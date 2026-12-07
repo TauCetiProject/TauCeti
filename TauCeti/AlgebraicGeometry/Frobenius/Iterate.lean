@@ -246,9 +246,6 @@ theorem Spec_map_comp_iterateFrobenius_comp {A B C : CommRingCat.{u}} (p : ℕ)
         Spec.map (CommRingCat.ofHom ((_root_.iterateFrobenius A p n).comp φ)) =
       Spec.map (CommRingCat.ofHom (_root_.iterateFrobenius B p n)) ≫
         Spec.map (CommRingCat.ofHom (f.comp φ)) := by
-  rw [← Spec.map_comp, ← Spec.map_comp]
-  exact congrArg Spec.map (CommRingCat.hom_ext <| by
-    simpa only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_assoc] using
-      congrArg (·.comp φ) (f.iterateFrobenius_comm p n))
+  simp only [CommRingCat.ofHom_comp, Spec.map_comp, Spec_map_comp_iterateFrobenius_assoc]
 
 end AlgebraicGeometry.Scheme
