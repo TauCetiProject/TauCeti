@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.EulerNumber
 public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Circle.Loop
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.Complex.NondegenerateZeroDegree
 import TauCeti.Analysis.InnerProductSpace.TwoDim
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization.Inner
 import TauCeti.LinearAlgebra.Orientation.Basic
@@ -51,8 +50,9 @@ its derivative there is `A ∘ D ∘ dg`, where `D : T_p M ≃ V_p` is the linea
 determinant of `A ∘ D ∘ dg` is positive exactly when `D` carries the orientation of `T_p M` to
 `o p`, that is (`TauCeti.VectorBundleOrientation.sectionIndex_toHomologicalOrientation_eq_one`)
 exactly when the local index of `σ` at `p` is `1`. The planar theorem
-`HasFDerivAt.eventually_degree_toBasedLoop_eq_sign_det` then computes the degree of the direction
-loops of `c ∘ g`.
+`HasFDerivAt.eventually_degree_toBasedLoop_eq_sign_det`, in its form for sections
+(`MDifferentiableAt.eventually_degree_toBasedLoop_eq_sign_det_of_eq_zero`), then computes the
+degree of the direction loops of `c ∘ g`.
 
 ## Main results
 
@@ -198,26 +198,14 @@ theorem eventually_degree_toBasedLoop_eq_sectionIndex [FiniteDimensional ℝ X] 
       (D : TangentSpace 𝓘(ℝ, X) (g 0) →L[ℝ] V (g 0)) =
         sectionLinearization (F := F) 𝓘(ℝ, X) id σ (g 0) :=
     exists_continuousLinearEquiv_eq_sectionLinearization_of_surjective (hX.trans hF.symm) hreg
-  -- `g ∘ e` has derivative `dg ∘ e` at `0`.
-  have hge : HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, X) (fun w ↦ g (e w)) 0
-      ((mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) 𝓘(ℝ, X) g 0).comp
-        (e.toContinuousLinearEquiv : ℂ →L[ℝ] EuclideanSpace ℝ (Fin 2))) := by
-    have h : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) 𝓘(ℝ, X) g (e 0) := by
-      rw [map_zero]
-      exact mdifferentiableAt_of_isInvertible_mfderiv hg.isInvertible_mfderiv
-    have h' := h.hasMFDerivAt.comp 0 e.toContinuousLinearEquiv.hasFDerivAt.hasMFDerivAt
-    rwa [map_zero] at h'
-  -- The frame coordinates of `σ` along `g ∘ e` vanish at `0`, with derivative `L` there.
+  -- The frame coordinates of `σ` along `g ∘ e` have derivative `L = A ∘ D ∘ dg ∘ e` at `0`.
   set A := (innerSL ℝ (t 0 (g 0))).smulRight (1 : ℂ) + (innerSL ℝ (t 1 (g 0))).smulRight Complex.I
   set L : ℂ →L[ℝ] ℂ := A.comp ((sectionLinearization (F := F) 𝓘(ℝ, X) id σ (g 0)).comp
-    (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, X) (fun w ↦ g (e w)) 0))
-  have hc : HasFDerivAt (fun w ↦ (⟪t 0 (g (e w)), σ (g (e w))⟫ : ℂ) +
-      ⟪t 1 (g (e w)), σ (g (e w))⟫ * Complex.I) L 0 :=
-    hσd.hasFDerivAt_inner_add_inner_mul_I_comp_of_eq_zero hσp ht hge.mdifferentiableAt
-      (by rw [map_zero])
-  have hc₀ : (⟪t 0 (g (e 0)), σ (g (e 0))⟫ : ℂ) + ⟪t 1 (g (e 0)), σ (g (e 0))⟫ * Complex.I = 0 := by
-    rw [map_zero, hσp]
-    simp
+    ((mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) 𝓘(ℝ, X) g 0).comp
+      (e.toContinuousLinearEquiv : ℂ →L[ℝ] EuclideanSpace ℝ (Fin 2))))
+  have hL (w : ℂ) : L w = A (sectionLinearization (F := F) 𝓘(ℝ, X) id σ (g 0)
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) 𝓘(ℝ, X) g 0 (e w))) :=
+    rfl
   -- At `p`, the frame coordinate `A` is the complex coordinate of the orthonormal basis `b`, so
   -- `det L` has the sign of the local index.
   have hA (v : V (g 0)) : A v = (Complex.isometryOfOrthonormal b).symm v := by
@@ -225,18 +213,11 @@ theorem eventually_degree_toBasedLoop_eq_sectionIndex [FiniteDimensional ℝ X] 
       OrthonormalBasis.repr_apply_apply]
   obtain ⟨hL₀, hsign⟩ := sign_det_eq_sectionIndex hX o hF oM hσ hσp hσd D hD b hbo rfl hg
     (L := L) fun w ↦ by
-    -- `L w` is `A (D (dg (e w)))`; the composition lemmas do not fire through the tangent-space
-    -- instances, so the composite is unfolded by `change`.
-    change A (sectionLinearization (F := F) 𝓘(ℝ, X) id σ (g 0)
-      (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, X) (fun w ↦ g (e w)) 0 w)) = _
-    rw [hge.mfderiv, ← hD, hA]
+    rw [hL, ← hD, hA]
     rfl
-  -- By the planar theorem, small direction loops of the frame coordinates have degree
-  -- `sign (det L)`; the loop `d` is such a direction loop.
-  filter_upwards [hc.eventually_degree_toBasedLoop_eq_sign_det hc₀ hL₀] with r hr d hd
-  rw [hr d fun ζ ↦ by
-      rw [zero_add]
-      exact eq_inner_add_inner_mul_I_div_norm_of_norm_eq_one (Circle.norm_coe (d ζ)) (hd ζ),
-    hsign]
+  -- Small direction loops of `σ` in the frame have degree `sign (det L)`.
+  filter_upwards [hσd.eventually_degree_toBasedLoop_eq_sign_det_of_eq_zero hσp ht
+    (mdifferentiableAt_of_isInvertible_mfderiv hg.isInvertible_mfderiv) rfl hL hL₀] with r hr d hd
+  rw [hr d hd, hsign]
 
 end TauCeti.VectorBundleOrientation
