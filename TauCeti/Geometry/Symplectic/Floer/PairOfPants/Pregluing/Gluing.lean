@@ -350,9 +350,13 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add (ω : 
   refine ⟨2 * C₁ * CF, ?_⟩
   filter_upwards [hB', hCF, hQ, hsmall, eventually_ge_atTop 1] with R hBR ⟨hFm, hFn⟩
     ⟨Q, hQR, hQn⟩ hsm hR1
-  have hw : ContinuousOn (preglueEnd q x u v R) thricePuncturedSphereReal :=
-    (contDiffOn_preglueEnd (n := 0) (contDiff_zero.2 hxc) hxp (hu.of_le (by norm_num))
-      (hv.of_le (by norm_num)) hvp hR1).continuousOn
+  -- The pre-glued map is continuous on `S`, hence measurable for the area measure on `S`.
+  have hw : AEStronglyMeasurable (preglueEnd q x u v R)
+      (areaMeasure thricePuncturedSphereReal cylindricalWeight) :=
+    ((contDiffOn_preglueEnd (n := 0) (contDiff_zero.2 hxc) hxp (hu.of_le (by norm_num))
+      (hv.of_le (by norm_num)) hvp hR1).continuousOn.aestronglyMeasurable
+        isOpen_thricePuncturedSphereReal.measurableSet).mono_ac
+      (by rw [areaMeasure_def]; exact withDensity_absolutelyContinuous _ _)
   have hQ0 : 0 ≤ ‖Q‖ := opNorm_nonneg Q
   have hC₁ : 0 ≤ C₁ := hQ0.trans hQn
   obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal hp hpt

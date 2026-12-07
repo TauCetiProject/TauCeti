@@ -30,8 +30,7 @@ is carried by `S`.
 * `TauCeti.Floer.exists_eqOn_thricePuncturedSphereReal_and_fderiv_eq_zero`: every map of the
   plane agrees on `S` with a map whose derivative vanishes at the punctures.
 * `TauCeti.SymplecticForm.exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal`: the
-  Newton iteration on the pair of pants, for a map continuous on `S` with the bound on
-  `ρ^(-1/2) ∂t w` on `S`.
+  Newton iteration on the pair of pants, for a map with the bound on `ρ^(-1/2) ∂t w` on `S`.
 
 ## References
 
@@ -94,20 +93,22 @@ variable [FiniteDimensional ℝ V] {p : ℝ≥0∞} [Fact (1 ≤ p)] {ω : Sympl
 /-- **Floer solutions near an approximate solution on the pair of pants.** This is the Newton
 iteration `TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add` for the
 cylindrical metric `ρ (ds² + dt²)` of `S = ℂ ∖ {0, 1}`, with the bound `B` on `ρ^(-1/2) ∂t w`
-required only on `S`, for a map `w` continuous on `S`, and the differentiability of the Hamiltonian
-vector fields at every target point. Let `Q` be a right inverse of the realization `D_w` of the
-linearized Floer operator on `W^{1,p}_0(S)`, `2 < p < ∞`, and let the defect `ρ^(-1/2) F(w)` lie
-in `Lᵖ(S, ρ ds dt)` with `2 ‖Q‖² Λ ‖ρ^(-1/2) F(w)‖ < 1`, where `Λ = ‖e‖ (2 K + M B + N)` with `e`
-the Sobolev embedding. Then some `ξ`, of norm at most `2 ‖Q‖ ‖ρ^(-1/2) F(w)‖`, makes `w + ξ` a
-solution of the Floer equation in jet form, read in the orthonormal frame, almost everywhere on
-`S`. The values of `w` at the punctures do not matter. -/
+required only on `S`, for an almost everywhere strongly measurable map `w`, and the
+differentiability of the Hamiltonian vector fields at every target point. Let `Q` be a right
+inverse of the realization `D_w` of the linearized Floer operator on `W^{1,p}_0(S)`,
+`2 < p < ∞`, and let the defect `ρ^(-1/2) F(w)` lie in `Lᵖ(S, ρ ds dt)` with
+`2 ‖Q‖² Λ ‖ρ^(-1/2) F(w)‖ < 1`, where `Λ = ‖e‖ (2 K + M B + N)` with `e` the Sobolev embedding.
+Then some `ξ`, of norm at most `2 ‖Q‖ ‖ρ^(-1/2) F(w)‖`, makes `w + ξ` a solution of the Floer
+equation in jet form, read in the orthonormal frame, almost everywhere on `S`. The values of `w`
+at the punctures do not matter. -/
 theorem exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal (hp : 2 < p)
     (hpt : p ≠ ∞) (hJc : ContinuousOn (uncurry J) (thricePuncturedSphereReal ×ˢ univ))
     (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight J Ks Kt))
       (thricePuncturedSphereReal ×ˢ univ))
     (hJ'c : ContinuousOn (uncurry J') (thricePuncturedSphereReal ×ˢ univ))
     (hG'c : ContinuousOn (uncurry G') (thricePuncturedSphereReal ×ˢ univ))
-    (hw : ContinuousOn w thricePuncturedSphereReal) {B C : ℝ} {K L M N : ℝ≥0}
+    (hw : AEStronglyMeasurable w (areaMeasure thricePuncturedSphereReal cylindricalWeight))
+    {B C : ℝ} {K L M N : ℝ≥0}
     (hwB : ∀ z ∈ thricePuncturedSphereReal,
       ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
     (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
@@ -158,8 +159,9 @@ theorem exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal (hp : 
     · rw [hw'0 z hz, zero_apply, smul_zero, norm_zero]
       exact le_max_right _ _
   have hw'm : AEStronglyMeasurable w' (areaMeasure thricePuncturedSphereReal cylindricalWeight) :=
-    ((hw.congr hw'S).aestronglyMeasurable hSm).mono_ac
-      (by rw [areaMeasure_def]; exact withDensity_absolutelyContinuous _ _)
+    hw.congr <| by
+      filter_upwards [ae_areaMeasure_mem hSm] with z hz
+      exact (hw'S hz).symm
   have hD : ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p J Ks Kt w' =
       ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p J Ks Kt w := by
     rw [floerConformalW1pOperator_def, floerConformalW1pOperator_def, jetOperator_congr_ae]
