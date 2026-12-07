@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.DFinsupp
 public import Mathlib.LinearAlgebra.Pi
+import TauCeti.Data.DFinsupp.Sigma
 
 /-!
 # Finite powers of direct sums
@@ -47,12 +48,14 @@ theorem piDirectSum_apply {A M ι s : Type*} [Semiring A] [AddCommMonoid M]
     {F : s → Type*} [∀ i, AddCommMonoid (F i)] [∀ i, Module A (F i)]
     (d : M ≃ₗ[A] ⨁ i : s, F i) (f : ι → M) (p : Σ _ : ι, s) :
     d.piDirectSum (ι := ι) f p = d (f p.fst) p.snd := by
+  classical
   rcases p with ⟨i, j⟩
-  simp only [piDirectSum, LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply,
-    DFinsupp.sigmaCurryLEquiv, DFinsupp.sigmaCurryEquiv, LinearEquiv.coe_symm_mk,
-    DFinsupp.sigmaUncurry_apply, DirectSum.linearEquivFunOnFintype,
-    DFinsupp.linearEquivFunOnFintype, DFinsupp.equivFunOnFintype]
-  -- `DFinsupp.mk.toFun` evaluates at `i` by definition.
-  rfl
+  rw [piDirectSum, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    DFinsupp.sigmaCurryLEquiv_symm_apply, DFinsupp.sigmaCurryEquiv_symm_apply,
+    DFinsupp.sigmaUncurry_apply]
+  have h := congr_fun
+    ((DirectSum.linearEquivFunOnFintype A ι fun _ : ι ↦ ⨁ i : s, F i).apply_symm_apply
+      (LinearEquiv.piCongrRight (fun _ : ι ↦ d) f)) i
+  simpa [DirectSum.linearEquivFunOnFintype_apply] using congrArg (fun g ↦ g j) h
 
 end LinearEquiv

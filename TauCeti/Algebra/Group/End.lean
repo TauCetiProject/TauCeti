@@ -48,6 +48,8 @@ of the family.
 ## Main results
 
 * `MulAut.toPerm_apply`: the permutation underlying an automorphism applies as the automorphism.
+* `MulAut.pow_apply_eq_iterate`: the `n`-th power of a multiplicative automorphism applies by
+  `n`-fold iteration.
 * `MulAut.mul_conj_mul_inv`: `φ * conj g * φ⁻¹ = conj (φ g)`.
 * `MulAut.congr_conj`: transport along an isomorphism `e` sends `conj g` to `conj (e g)`.
 * `MulAut.congr_refl`, `MulAut.congr_symm`, `MulAut.congr_trans`: functoriality of `MulAut.congr`.
@@ -90,6 +92,14 @@ namespace MulAut
 /-- The permutation underlying an automorphism acts as the automorphism does. -/
 @[simp]
 theorem toPerm_apply {M : Type*} [Mul M] (f : MulAut M) (x : M) : toPerm M f x = f x := rfl
+
+/-- The `n`-th power of a multiplicative automorphism applies by `n`-fold iteration. -/
+@[to_additive /-- The `n`-th power of an additive automorphism applies by `n`-fold iteration. -/]
+theorem pow_apply_eq_iterate {M : Type*} [Mul M] (f : MulAut M) (n : ℕ) (x : M) :
+    (f ^ n) x = f^[n] x := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ', mul_apply, ih, Function.iterate_succ_apply']
 
 section Group
 

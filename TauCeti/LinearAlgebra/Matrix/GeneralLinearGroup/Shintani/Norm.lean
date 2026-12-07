@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.Algebra.Group.End
 import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
 
 /-!
@@ -67,12 +68,8 @@ theorem shintaniNorm_twisted_conj (σ : k' ≃ₐ[k] k') (g δ : GL n k') :
       g * σ.shintaniNorm δ * g⁻¹ := by
   let a := glMapMulAut n k' (k' ≃ₐ[k] k') σ
   have hpow : (a.toMonoidHom^[orderOf σ]) g = g := by
-    have hit : (a.toMonoidHom^[orderOf σ]) g = (a ^ orderOf σ) g := by
-      have hperm := congrFun (Equiv.Perm.iterate_eq_pow (MulAut.toPerm (GL n k') a) (orderOf σ)) g
-      -- `MulAut.toPerm` wraps `MulEquiv.toEquiv`, which agrees with `toMonoidHom` by definition.
-      have hfn : ⇑(MulAut.toPerm (GL n k') a) = ⇑a.toMonoidHom := funext fun _ ↦ rfl
-      simpa [hfn, ← map_pow] using hperm
-    rw [hit, ← map_pow, pow_orderOf_eq_one, map_one, MulAut.one_apply]
+    rw [MulEquiv.coe_toMonoidHom, ← MulAut.pow_apply_eq_iterate, ← map_pow, pow_orderOf_eq_one,
+      map_one, MulAut.one_apply]
   rw [shintaniNorm_def, shintaniNorm_def]
   exact (MonoidHom.twistedNorm_mul_mul_inv_apply a.toMonoidHom (orderOf σ) g δ).trans (by rw [hpow])
 
