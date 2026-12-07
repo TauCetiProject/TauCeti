@@ -129,6 +129,40 @@ theorem chartAlgebra_le_iff (s : Seed c row u B)
       · exact hm k
       · exact hf j hj
 
+/-- Multiplying the coordinates by scalar units preserves the chart algebra with any
+chosen frozen inverses. -/
+theorem chartAlgebra_eq_of_coordinate_eq_unit_mul
+    {s t : Seed c row u B} (S : Set {i : I // i ∉ Set.range row})
+    (h : ∀ i : I, ∃ e : Rˣ,
+      s.chart.monomial (Finsupp.single i 1) =
+        Units.map (algebraMap R B).toMonoidHom e * t.chart.monomial (Finsupp.single i 1)) :
+    s.chartAlgebra S = t.chartAlgebra S := by
+  let f := (algebraMap R B).toMonoidHom
+  have hmem (A : Subalgebra R B) (e : Rˣ) (z : Bˣ) :
+      (↑(Units.map f e * z) : B) ∈ A ↔ (z : B) ∈ A := by
+    simp only [f, Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      ← Algebra.smul_def]
+    exact A.toSubmodule.smul_mem_iff_of_isUnit e.isUnit
+  have hc (A : Subalgebra R B) (i : I) :
+      (s.chart.monomial (Finsupp.single i 1) : B) ∈ A ↔
+        (t.chart.monomial (Finsupp.single i 1) : B) ∈ A := by
+    obtain ⟨e, he⟩ := h i
+    exact he ▸ hmem A e _
+  have hi (A : Subalgebra R B) (i : I) :
+      (↑((s.chart.monomial (Finsupp.single i 1))⁻¹) : B) ∈ A ↔
+        (↑((t.chart.monomial (Finsupp.single i 1))⁻¹) : B) ∈ A := by
+    obtain ⟨e, he⟩ := h i
+    let z := (t.chart.monomial (Finsupp.single i 1))⁻¹
+    have hcomm : z * Units.map f e⁻¹ = Units.map f e⁻¹ * z := by
+      apply Units.ext
+      simpa only [f, Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+        MonoidHom.coe_ofClass] using (Algebra.commutes (↑e⁻¹ : R) (z : B)).symm
+    rw [he, mul_inv_rev, ← map_inv]
+    exact hcomm ▸ hmem A e⁻¹ z
+  have hle (A : Subalgebra R B) : s.chartAlgebra S ≤ A ↔ t.chartAlgebra S ≤ A := by
+    simp only [chartAlgebra_le_iff, hc A, hi A]
+  exact le_antisymm ((hle _).mpr le_rfl) ((hle _).mp le_rfl)
+
 /-- An element belongs to the chart algebra exactly when it lies in every subalgebra
 containing all the coordinates, mutable inverses, and selected frozen inverses. -/
 theorem mem_chartAlgebra_iff (s : Seed c row u B)
