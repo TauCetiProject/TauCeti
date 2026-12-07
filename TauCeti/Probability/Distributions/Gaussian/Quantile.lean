@@ -40,6 +40,7 @@ to `⊥` at level zero and to `⊤` at level one, while the zero-variance law ha
 * `TauCeti.Probability.quantile_gaussianReal` — the quantile of `gaussianReal m v`;
 * `TauCeti.Probability.quantile_gaussianReal_zero_one` — the standard Gaussian quantile;
 * `TauCeti.Probability.quantile_gaussianReal_eq_add_mul` — the affine form `m + √v * z(u)`;
+* `TauCeti.Probability.quantile_gaussianReal_one_sub` — the reflection `q(1 - u) = 2 m - q(u)`;
 * `TauCeti.Probability.cdf_quantile_gaussianReal`,
   `TauCeti.Probability.quantile_cdf_gaussianReal` — the two inverse laws;
 * `TauCeti.Probability.hasDerivAt_quantile_gaussianReal`,
@@ -88,6 +89,15 @@ quantile `z(u)`, including at the Dirac boundary `v = 0`. -/
 theorem quantile_gaussianReal_eq_add_mul (m : ℝ) (v : ℝ≥0) (hu : u ∈ Ioo 0 1) :
     (gaussianReal m v).quantile u = m + √(v : ℝ) * (gaussianReal 0 1).quantile u := by
   rw [quantile_gaussianReal m v hu, quantile_gaussianReal_zero_one hu, Real.sqrt_mul zero_le_two]
+  ring
+
+/-- Gaussian quantiles at complementary levels are reflections of each other through the mean,
+including at the Dirac boundary `v = 0`. -/
+theorem quantile_gaussianReal_one_sub (m : ℝ) (v : ℝ≥0) (hu : u ∈ Ioo 0 1) :
+    (gaussianReal m v).quantile (1 - u) = 2 * m - (gaussianReal m v).quantile u := by
+  rw [quantile_gaussianReal m v hu,
+    quantile_gaussianReal m v ⟨by linarith [hu.2], by linarith [hu.1]⟩,
+    show 2 * (1 - u) - 1 = -(2 * u - 1) by ring, Real.erfInv_neg]
   ring
 
 /-- The lower endpoint limit of a Gaussian quantile is minus infinity at positive variance and
