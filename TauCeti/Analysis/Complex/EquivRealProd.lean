@@ -32,10 +32,9 @@ point compare in the same way (`TauCeti.norm_equivRealProdCLM_sub_le`,
 `TauCeti.norm_sub_equivRealProdCLM_symm_le_two_mul`), so discs and punctured discs map into the
 corresponding sup-norm balls (`TauCeti.mapsTo_equivRealProdCLM_ball`,
 `TauCeti.mapsTo_equivRealProdCLM_ball_diff_singleton`). Punctured neighbourhoods correspond
-(`TauCeti.map_equivRealProdCLM_nhdsNE`). For `w` in the annulus `a / 2 ≤ |w - w₀| ≤ 3b / 2`, the
-sup-norm ball of radius `|w - w₀| / 8` about the real coordinates of `w` lies in the annulus
-`a / 4 ≤ |w - w₀| ≤ 2b`, read in the real coordinates
-(`TauCeti.closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le`).
+(`TauCeti.map_equivRealProdCLM_nhdsNE`). The closed sup-norm ball of radius `r` about the real
+coordinates of `w` lies in the annulus `|w - w₀| - 2r ≤ |z - w₀| ≤ |w - w₀| + 2r`, read in the real
+coordinates (`TauCeti.closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le`).
 
 For a real normed space `E`, `TauCeti.imReProdEquiv E` reads `ℂ × E` in the real coordinates
 `(im z, (re z, y))`, with the imaginary part first, as used for half-space and graph-chart
@@ -163,20 +162,17 @@ theorem map_equivRealProdCLM_nhdsNE (p : ℝ × ℝ) :
   simpa using
     Complex.equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq (Complex.equivRealProdCLM.symm p)
 
-/-- For `w` in the annulus `a / 2 ≤ |w - w₀| ≤ 3b / 2`, the closed sup-norm ball of radius
-`|w - w₀| / 8` about the real coordinates of `w` lies in the annulus `a / 4 ≤ |w - w₀| ≤ 2b`, read
-in the real coordinates. -/
-theorem closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le {w₀ w : ℂ} {a b : ℝ}
-    (hw : a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ 3 * b / 2) :
-    Metric.closedBall (Complex.equivRealProdCLM w) (‖w - w₀‖ / 8) ⊆
-      Complex.equivRealProdCLM.symm ⁻¹' {z : ℂ | a / 4 ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ 2 * b} := by
+/-- The closed sup-norm ball of radius `r` about the real coordinates of `w` lies in the annulus
+`|w - w₀| - 2r ≤ |z - w₀| ≤ |w - w₀| + 2r`, read in the real coordinates. -/
+theorem closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le (w₀ w : ℂ) (r : ℝ) :
+    Metric.closedBall (Complex.equivRealProdCLM w) r ⊆ Complex.equivRealProdCLM.symm ⁻¹'
+      {z : ℂ | ‖w - w₀‖ - 2 * r ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ‖w - w₀‖ + 2 * r} := by
   intro z hz
   rw [Metric.mem_closedBall, dist_eq_norm, norm_sub_rev] at hz
-  have hz' : Complex.equivRealProdCLM.symm z ∈ Metric.closedBall w (‖w - w₀‖ / 4) := by
+  have hz' : Complex.equivRealProdCLM.symm z ∈ Metric.closedBall w (2 * r) := by
     rw [Metric.mem_closedBall, dist_eq_norm, norm_sub_rev]
     linarith [norm_sub_equivRealProdCLM_symm_le_two_mul w z]
-  obtain ⟨h₁, h₂⟩ := closedBall_subset_setOf_le_norm_sub_le w₀ w _ hz'
-  exact ⟨by linarith [hw.1, norm_nonneg (w - w₀)], by linarith [hw.2, norm_nonneg (w - w₀)]⟩
+  exact closedBall_subset_setOf_le_norm_sub_le w₀ w _ hz'
 
 section ImReProd
 

@@ -375,12 +375,17 @@ private theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_a
   have hAU' : L'.symm ⁻¹' A ⊆ U := fun z hz ↦ by
     simpa only [L'.apply_symm_apply] using hAU _ hz
   -- The closed disc of radius `t / 8` about `w`, in the sup norm, lies in the annulus `A`.
-  have hcU : closedBall (L' w) (t / 8) ⊆ U :=
-    (closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le hw).trans hAU'
+  have ha : a / 4 ≤ t - 2 * (t / 8) := by linarith [hw.1]
+  have hb : t + 2 * (t / 8) ≤ 2 * b := by linarith [hw.2]
+  have hcU : closedBall (L' w) (t / 8) ⊆ U := fun z hz ↦ hAU' <| by
+    obtain ⟨h₁, h₂⟩ := closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le w₀ w _ hz
+    exact ⟨ha.trans h₁, h₂.trans hb⟩
   have hρc := continuousOn_floerEnergyDensity_zero (ω := ω) hU hu
   -- The energy of the disc is at most that of the annulus.
   have hE' : ∫ z in ball (L' w) (t / 8), ρ z < δ :=
-    (setIntegral_ball_le_setIntegral_setOf_le_norm_sub_le hw (hρc.mono hAU') fun z hz ↦
+    (setIntegral_ball_le_setIntegral_setOf_le_norm_sub_le ha hb
+      ((hρc.mono hAU').integrableOn_compact (equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
+        (isCompact_setOf_le_norm_sub_le w₀ _ _))) fun z hz ↦
       floerEnergyDensity_nonneg hω (hJ₀ _) (hhol z (hAU' hz))).trans_lt hE
   have h := hsmall (by positivity : 0 < t / 8)
     ((contMDiffOn_three_of_isComplexLinearMap J₀ hU hu hhol).mono

@@ -676,9 +676,9 @@ pushforwards `d e (X_{K_{s,p}})`, `d e (X_{K_{t,p}})` at most `B`.
 
 For every `η > 0` there is `δ > 0` with the following property. Let `u` be a `C³` solution of the
 Floer equation `(du - X_{K_p})^{0,1} = 0` for `J_p(z, u)` on an open set `Ω ⊆ D`, for a parameter
-`p ∈ C`, and let `Ω` contain the closed disc `closedBall z₀ s`, `s ≥ 0`, on whose interior the Floer
-energy density `ρ = ω(∂ₛu - X_{K_{s,p}}, ∂ₜu - X_{K_{t,p}})` is integrable. If
-`s² + ∫_{B_s(z₀)} ρ < δ`, then `s² ρ(z₀) < η`.
+`p ∈ C`, and let `Ω` contain the closed disc `closedBall z₀ s`, `s ≥ 0`. If
+`s² + ∫_{B_s(z₀)} ρ < δ` for the Floer energy density `ρ = ω(∂ₛu - X_{K_{s,p}}, ∂ₜu - X_{K_{t,p}})`,
+then `s² ρ(z₀) < η`.
 
 No condition is put on the image of the disc, unlike the mean-value inequality
 `IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_dist_lt`. Discs are balls for
@@ -709,7 +709,6 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add
       (∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p y (u y))
         (ω.perturbedMFDeriv (Ks p) (Kt p) u y).toLinearMap) →
       0 ≤ s → closedBall z₀ s ⊆ Ω →
-      IntegrableOn (ω.floerEnergyDensity (Ks p) (Kt p) u) (ball z₀ s) →
       s ^ 2 + ∫ y in ball z₀ s, ω.floerEnergyDensity (Ks p) (Kt p) u y < δ →
       s ^ 2 * ω.floerEnergyDensity (Ks p) (Kt p) u z₀ < η := by
   obtain ⟨σ, hσ, δ₀, hδ₀, hhalf⟩ :=
@@ -725,10 +724,14 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add
   set lam := σ₀ / (4 * σ₁) with hlamdef
   have hlam : 0 < lam := by positivity
   refine ⟨min (min δ₀ δ₂) (min ((σ₁ / (|B| + 1)) ^ 2) (η * lam ^ 2 / (C' + 1))), by positivity,
-    fun p u Ω z₀ s hp hΩ hΩD hu hfl hs hsΩ hint hE ↦ ?_⟩
+    fun p u Ω z₀ s hp hΩ hΩD hu hfl hs hsΩ hE ↦ ?_⟩
   rcases hs.eq_or_lt with rfl | hs0
   · simpa using hη
   set ρ := ω.floerEnergyDensity (Ks p) (Kt p) u
+  have hint : IntegrableOn ρ (ball z₀ s) :=
+    (((continuousOn_floerEnergyDensity_of_parametric hXs hXt hΩ
+      (fun y hy ↦ hCDW ⟨hp, hΩD hy⟩) hu).mono hsΩ).integrableOn_compact
+        (isCompact_closedBall _ _)).mono_set ball_subset_closedBall
   have hint0 : 0 ≤ᵐ[volume.restrict (ball z₀ s)] ρ :=
     ae_restrict_of_forall_mem measurableSet_ball fun y hy ↦
       floerEnergyDensity_nonneg hω (hJt p hp y (hΩD (hsΩ (ball_subset_closedBall hy))) _)
@@ -738,15 +741,11 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add
   have hEδ' := hE.trans_le (min_le_right _ _)
   set N := 4 * σ₁ / s with hNdef
   have hN0 : 0 < N := by positivity
+  have hlam1 : lam ≤ 1 / 4 := (div_le_iff₀ (by positivity)).2 (by linarith [le_max_right σ σ₀])
   have hrl : σ₀ / N = lam * s := by
     rw [hNdef, hlamdef]
     field_simp
-  have hrs : σ₀ / N ≤ s / 2 := by
-    have hlam1 : lam ≤ 1 / 4 := by
-      rw [div_le_iff₀ (by positivity)]
-      linarith [le_max_right σ σ₀]
-    rw [hrl]
-    nlinarith
+  have hrs : σ₀ / N ≤ s / 2 := by nlinarith
   have hBN : 2 * B ≤ N := two_mul_le_four_mul_div_of_sq_lt hs0 hσ₁ (by
     linarith [min_le_left ((σ₁ / (|B| + 1)) ^ 2) (η * lam ^ 2 / (C' + 1))])
   have hbr : ball z₀ (σ₀ / N) ⊆ ball z₀ s := ball_subset_ball (hrs.trans (by linarith))

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Annuli of small energy for Floer solutions in a closed manifold
@@ -123,19 +124,22 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_annulus
   have hAΩ : L'.symm ⁻¹' A ⊆ Ω := fun z hz ↦ by
     simpa only [L'.apply_symm_apply] using hAU _ hz
   -- The closed disc of radius `t / 8` about `w`, in the sup norm, lies in the annulus `A`.
-  have hcU : closedBall (L' w) (t / 8) ⊆ Ω :=
-    (closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le hw).trans hAΩ
+  have ha : a / 4 ≤ t - 2 * (t / 8) := by linarith [hw.1]
+  have hb' : t + 2 * (t / 8) ≤ 2 * b := by linarith [hw.2]
+  have hcU : closedBall (L' w) (t / 8) ⊆ Ω := fun z hz ↦ hAΩ <| by
+    obtain ⟨h₁, h₂⟩ := closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le w₀ w _ hz
+    exact ⟨ha.trans h₁, h₂.trans hb'⟩
   have hρc : ContinuousOn ρ Ω :=
     continuousOn_floerEnergyDensity_of_parametric hXs hXt hΩ (fun y hy ↦ hCDW ⟨hp, hΩD hy⟩) hu
   -- The energy of the disc is at most that of the annulus.
   have hE' : ∫ z in ball (L' w) (t / 8), ρ z < δ / 2 :=
-    (setIntegral_ball_le_setIntegral_setOf_le_norm_sub_le hw (hρc.mono hAΩ) fun z hz ↦
+    (setIntegral_ball_le_setIntegral_setOf_le_norm_sub_le ha hb'
+      ((hρc.mono hAΩ).integrableOn_compact (equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
+        (isCompact_setOf_le_norm_sub_le w₀ _ _))) fun z hz ↦
       floerEnergyDensity_nonneg hω (hJt p hp _ (hΩD (hAΩ hz)) _) (hfl z (hAΩ hz))).trans_lt hE
   have ht8 : (t / 8) ^ 2 < δ / 2 := by
     nlinarith [mul_self_le_mul_self ht.le hw.2]
-  have h := hsmall hp hΩ hΩD hu hfl (by positivity) hcU
-    (((hρc.mono hcU).integrableOn_compact (isCompact_closedBall _ _)).mono_set
-      ball_subset_closedBall) (by linarith)
+  have h := hsmall hp hΩ hΩD hu hfl (by positivity) hcU (by linarith)
   calc t ^ 2 * ρ (L' w) = 64 * ((t / 8) ^ 2 * ρ (L' w)) := by ring
     _ < 64 * (η / 64) := by gcongr
     _ = η := by ring
