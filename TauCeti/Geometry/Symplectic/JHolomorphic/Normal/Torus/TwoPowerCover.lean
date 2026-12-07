@@ -33,9 +33,9 @@ of `C'` twisted by `φ` is nondegenerate, then its determinant sign is the presc
 
 The proof climbs a tower of double covers. A subgroup `Λ'` of index `2 ^ (k + 1)` lies in the
 kernel `Λ₁` of a nonzero sign character `ι` of `Λ`
-(`AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`), and `Λ'` has index `2 ^ k` in `Λ₁`.
-On the double cover `ℂ ⧸ Λ₁` defined by `ι`, every twisted sign at nondegenerate data is the
-prescribed one: the twist by the restriction of `χ` has sign `s χ * s (χ + ι)`
+(`AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ`), and `Λ'` has index
+`2 ^ k` in `Λ₁`. On the double cover `ℂ ⧸ Λ₁` defined by `ι`, every twisted sign at nondegenerate
+data is the prescribed one: the twist by the restriction of `χ` has sign `s χ * s (χ + ι)`
 (`TauCeti.torusTwistSign_comp_inclusion_map_ker`), and a twist by a sign character that is not a
 restriction has sign `1` or `0`
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`), hence `1`, the
@@ -47,8 +47,10 @@ For the restricted characters of a double cover and for the untwisted operator o
 `2Λ` of degree four, the comparison holds without nondegeneracy
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`,
 `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`). The nondegeneracy enters
-at the sign characters that are not restrictions: they are prescribed the sign `+`, and their
-determinant sign is known only to be `1` or `0`. With the theorem, the label
+at the characters of the intermediate double covers that are not restrictions: they are prescribed
+the sign `+`, and their determinant sign is known only to be `1` or `0`. Nondegeneracy at `φ`
+forces every twisted sign of the tower that enters the product to be nonzero, whether or not `φ`
+itself is a restriction. With the theorem, the label
 `(s' 0, TauCeti.twistIndex s')` of a cover of degree a power of two on which every twist is
 nondegenerate is computed by the cover lemmas of
 `TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter.Cover`.
@@ -73,34 +75,6 @@ open Bundle Complex
 open scoped Manifold ContDiff ENNReal Real
 
 namespace TauCeti
-
-/-- **Restriction along a tower of subgroups.** For `H ≤ K ≤ L`, the sign characters of `L`
-restricting to a sign character `φ` of `H` are partitioned according to their restrictions to
-`K`, so a product over them is a product, over the sign characters `ψ` of `K` restricting to `φ`,
-of the products over the sign characters of `L` restricting to `ψ`. This is
-`TauCeti.coverTwistSign_coverTwistSign` for nested subgroups of one ambient group, such as the
-lattices of a torus and of its covers, with restriction written as composition with inclusions. -/
-private theorem finprod_mem_comp_inclusion_comp_inclusion {G β : Type*} [AddCommGroup G]
-    [CommMonoid β] {H K L : AddSubgroup G} (hHK : H ≤ K) (hKL : K ≤ L) [Finite (K →+ ZMod 2)]
-    [Finite (L →+ ZMod 2)] (s : (L →+ ZMod 2) → β) (φ : H →+ ZMod 2) :
-    ∏ᶠ ψ ∈ {ψ : K →+ ZMod 2 | ψ.comp (AddSubgroup.inclusion hHK) = φ},
-        ∏ᶠ χ ∈ {χ : L →+ ZMod 2 | χ.comp (AddSubgroup.inclusion hKL) = ψ}, s χ =
-      ∏ᶠ χ ∈ {χ : L →+ ZMod 2 | χ.comp (AddSubgroup.inclusion (hHK.trans hKL)) = φ}, s χ := by
-  have hcomp : (AddSubgroup.inclusion hKL).comp (AddSubgroup.inclusion hHK) =
-      AddSubgroup.inclusion (hHK.trans hKL) := by
-    ext
-    rfl
-  have hU : {χ : L →+ ZMod 2 | χ.comp (AddSubgroup.inclusion (hHK.trans hKL)) = φ} =
-      ⋃ ψ ∈ {ψ : K →+ ZMod 2 | ψ.comp (AddSubgroup.inclusion hHK) = φ},
-        {χ : L →+ ZMod 2 | χ.comp (AddSubgroup.inclusion hKL) = ψ} := by
-    ext χ
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, exists_prop]
-    refine ⟨fun h ↦ ⟨_, ?_, rfl⟩, fun ⟨ψ, hψ, hχ⟩ ↦ ?_⟩
-    · rw [AddMonoidHom.comp_assoc, hcomp]
-      exact h
-    · rw [← hcomp, ← AddMonoidHom.comp_assoc, hχ, hψ]
-  rw [hU, finprod_mem_biUnion (fun ψ _ ψ' _ hne ↦ Set.disjoint_left.2 fun _ h₁ h₂ ↦
-    hne ((Eq.symm h₁).trans h₂)) (Set.toFinite _) fun _ _ ↦ Set.toFinite _]
 
 section DeterminantSign
 
@@ -139,22 +113,20 @@ private theorem torusTwistSign_map_ker_eq_finprod [IsZLattice ℝ Λ.toIntSubmod
     rw [AddMonoidHom.ext_iff, AddMonoidHom.ext_iff, e.surjective.forall]
     -- Both sides evaluate `χ` at `g` itself: `inclusion hΛ₁ (e g)` and `g` have the same value.
     exact forall_congr' fun g ↦ Iff.rfl
+  -- The product is the sign that the double cover `ker ι` prescribes, read through `e`.
+  have hcover : ∏ᶠ χ ∈ {χ : Λ →+ ZMod 2 | χ.comp (AddSubgroup.inclusion hΛ₁) = ψ},
+      torusTwistSign A hν hμ hp hp_top χ =
+        coverTwistSign ι.ker (torusTwistSign A hν hμ hp hp_top) (ψ.comp e.toAddMonoidHom) := by
+    rw [coverTwistSign_def]
+    exact finprod_mem_congr (Set.ext fun χ ↦ hcomp χ ψ) fun _ _ ↦ rfl
+  rw [hcover]
   by_cases h : ∃ χ₀ : Λ →+ ZMod 2, χ₀.comp (AddSubgroup.inclusion hΛ₁) = ψ
-  · -- `ψ` is the restriction of `χ₀`, and the characters restricting to it are `χ₀` and `χ₀ + ι`.
+  · -- `ψ` is the restriction of `χ₀`, whose prescribed sign is `s χ₀ * s (χ₀ + ι)`.
     obtain ⟨χ₀, rfl⟩ := h
-    have hset : {χ : Λ →+ ZMod 2 | χ.comp (AddSubgroup.inclusion hΛ₁) =
-        χ₀.comp (AddSubgroup.inclusion hΛ₁)} = {χ₀, χ₀ + ι} := by
-      ext χ
-      rw [Set.mem_ofPred_eq, hcomp, Set.mem_insert_iff, Set.mem_singleton_iff, ← sub_eq_zero,
-        ← sub_eq_zero (a := χ), ← sub_eq_iff_eq_add',
-        ← AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι]
-      -- Restriction to `ker ι` is evaluation, so it commutes with subtraction.
-      exact iff_of_eq (congrArg (· = 0) (by ext; rfl))
-    rw [hset, finprod_mem_pair (by simpa using hι)]
+    rw [← (hcomp χ₀ _).1 rfl, coverTwistSign_ker_domRestrict hι]
     exact torusTwistSign_comp_inclusion_map_ker A hν hμ hι A₁ hν₁ hμ₁ χ₀ hp hp_top
-  · -- `ψ` is not a restriction: no character restricts to it, and its sign is not `-1`.
-    rw [Set.eq_empty_of_forall_notMem (s := {χ : Λ →+ ZMod 2 |
-      χ.comp (AddSubgroup.inclusion hΛ₁) = ψ}) fun χ hχ ↦ h ⟨χ, hχ⟩, finprod_mem_empty]
+  · -- `ψ` is not a restriction: it is prescribed the sign `+`, and its sign is not `-1`.
+    rw [coverTwistSign_eq_one_of_forall_domRestrict_ne fun χ hχ ↦ h ⟨χ, (hcomp χ ψ).2 hχ⟩]
     have hne : torusTwistSign A₁ hν₁ hμ₁ hp hp_top ψ ≠ -1 := by
       rw [torusTwistSign_def]
       exact detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker A₁ hν _ _ rfl
@@ -217,7 +189,7 @@ private theorem torusTwistSign_eq_finprod_of_relIndex_eq_two_pow
     intro Λ _ _ hΛ hk ν μ A hν hμ hν'_eq hμ'_eq
     -- `Λ'` lies with index `2 ^ k` in the kernel `Λ₁` of a nonzero sign character `ι` of `Λ`.
     obtain ⟨ι, hι, hΛ'₁, hindex, hk₁⟩ :=
-      AddMonoidHom.exists_ne_zero_le_map_ker_zmod_two_of_relIndex_eq_two_pow_succ hΛ hk
+      AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ (p := 2) hΛ hk
     have hΛ₁ : ι.ker.map Λ.subtype ≤ Λ := AddSubgroup.map_subtype_le _
     have : DiscreteTopology (ι.ker.map Λ.subtype) := .of_subset ‹DiscreteTopology Λ› hΛ₁
     have hindex₀ : (ι.ker.map Λ.subtype).relIndex Λ ≠ 0 := by
@@ -265,8 +237,11 @@ twisted signs of `∂bar + ν + μ conj`:
 
 `s'(φ) = ∏ s χ`, over the sign characters `χ` of `Λ` restricting to `φ`.
 
-The nondegeneracy is used at the sign characters of `Λ'` that are not restrictions, which are
-prescribed the sign `+` and whose determinant sign is `0` when they are degenerate. -/
+The proof climbs a tower of double covers from `ℂ ⧸ Λ` to `ℂ ⧸ Λ'`. Nondegeneracy at `φ` forces
+every twisted sign of this tower that enters the product to be nonzero, whether or not `φ` is a
+restriction; it is needed at the characters of the intermediate double covers that are not
+restrictions, which are prescribed the sign `+` and whose determinant sign is known only to be `1`
+or `0`. -/
 theorem torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow [IsZLattice ℝ Λ.toIntSubmodule]
     [IsZLattice ℝ Λ'.toIntSubmodule] (hΛ : Λ' ≤ Λ) {k : ℕ} (hk : Λ'.relIndex Λ = 2 ^ k)
     (hν'_eq : ∀ z : ℂ, ν' z = ν z) (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤)

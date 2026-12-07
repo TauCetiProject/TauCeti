@@ -68,8 +68,9 @@ factors through a double cover.
   pullback along a homomorphism with image of finite index.
 * `AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`: a subgroup of finite index divisible by
   a prime `p` lies in the kernel of a nonzero homomorphism to `ℤ/p`.
-* `AddMonoidHom.exists_ne_zero_le_map_ker_zmod_two_of_relIndex_eq_two_pow_succ`: a subgroup of
-  index `2 ^ (k + 1)` lies with index `2 ^ k` in the kernel of a nonzero homomorphism to `ℤ/2`.
+* `AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ`: for a prime `p`, a
+  subgroup of index `p ^ (k + 1)` lies with index `p ^ k` in the kernel of a nonzero homomorphism
+  to `ℤ/p`.
 * `AddMonoidHom.domRestrict_ker_add_self`: adding `ι` does not change restrictions to `ker ι`.
 * `AddMonoidHom.index_ker_zmod`: a nonzero homomorphism to `ℤ/p` has kernel of index `p`.
 * `AddMonoidHom.domRestrict_eq_zero_iff_of_index_eq`: for `H` of index `p`, a homomorphism to
@@ -299,24 +300,26 @@ theorem domRestrict_ker_eq_zero_iff_zmod_two {ι χ : G →+ ZMod 2} (hι : ι �
   rw [domRestrict_eq_zero_iff_of_index_eq (index_ker_zmod hι)]
   exact or_congr_right ⟨eq_of_ker_eq_zmod_two, fun h ↦ h ▸ rfl⟩
 
-/-- **A cover of degree `2 ^ (k + 1)` factors through a double cover.** If the subgroup `H` has
-index `2 ^ (k + 1)` in `K`, then it lies in the kernel of a nonzero homomorphism `ι : K →+ ℤ/2`,
-whose image in the ambient group has index two in `K` and contains `H` with index `2 ^ k`. -/
-theorem exists_ne_zero_le_map_ker_zmod_two_of_relIndex_eq_two_pow_succ {A : Type*}
-    [AddCommGroup A] {H K : AddSubgroup A} (hHK : H ≤ K) {k : ℕ}
-    (hk : H.relIndex K = 2 ^ (k + 1)) :
-    ∃ ι : K →+ ZMod 2, ι ≠ 0 ∧ H ≤ ι.ker.map K.subtype ∧ (ι.ker.map K.subtype).relIndex K = 2 ∧
-      H.relIndex (ι.ker.map K.subtype) = 2 ^ k := by
+/-- **A cover of degree `p ^ (k + 1)` factors through a cover of degree `p`.** For a prime `p`,
+if the subgroup `H` has index `p ^ (k + 1)` in `K`, then it lies in the kernel of a nonzero
+homomorphism `ι : K →+ ℤ/p`, whose image in the ambient group has index `p` in `K` and contains `H`
+with index `p ^ k`. -/
+theorem exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ {A : Type*} [AddCommGroup A]
+    {p : ℕ} [Fact p.Prime] {H K : AddSubgroup A} (hHK : H ≤ K) {k : ℕ}
+    (hk : H.relIndex K = p ^ (k + 1)) :
+    ∃ ι : K →+ ZMod p, ι ≠ 0 ∧ H ≤ ι.ker.map K.subtype ∧ (ι.ker.map K.subtype).relIndex K = p ∧
+      H.relIndex (ι.ker.map K.subtype) = p ^ k := by
+  have hp : p.Prime := Fact.out
   have : (H.addSubgroupOf K).FiniteIndex := ⟨by
     rw [← AddSubgroup.relIndex, hk]
-    positivity⟩
-  obtain ⟨ι, hι, hle⟩ := exists_ne_zero_le_ker_zmod_of_dvd_index (p := 2) (H := H.addSubgroupOf K)
+    exact pow_ne_zero _ hp.ne_zero⟩
+  obtain ⟨ι, hι, hle⟩ := exists_ne_zero_le_ker_zmod_of_dvd_index (p := p) (H := H.addSubgroupOf K)
     (by
       rw [← AddSubgroup.relIndex, hk]
-      exact dvd_pow_self 2 k.succ_ne_zero)
+      exact dvd_pow_self p k.succ_ne_zero)
   have hHι : H ≤ ι.ker.map K.subtype := fun z hz ↦
     AddSubgroup.mem_map.2 ⟨⟨z, hHK hz⟩, hle (AddSubgroup.mem_addSubgroupOf.2 hz), rfl⟩
-  have hindex : (ι.ker.map K.subtype).relIndex K = 2 := by
+  have hindex : (ι.ker.map K.subtype).relIndex K = p := by
     have := AddSubgroup.relIndex_map_map_of_injective ι.ker ⊤ K.subtype_injective
     rw [← AddMonoidHom.range_eq_map, AddSubgroup.range_subtype,
       AddSubgroup.relIndex_top_right] at this
@@ -324,7 +327,7 @@ theorem exists_ne_zero_le_map_ker_zmod_two_of_relIndex_eq_two_pow_succ {A : Type
   refine ⟨ι, hι, hHι, hindex, ?_⟩
   have := AddSubgroup.relIndex_mul_relIndex _ _ _ hHι (AddSubgroup.map_subtype_le ι.ker)
   rw [hindex, hk, pow_succ] at this
-  exact Nat.eq_of_mul_eq_mul_right two_pos this
+  exact Nat.eq_of_mul_eq_mul_right hp.pos this
 
 end AddMonoidHom
 
