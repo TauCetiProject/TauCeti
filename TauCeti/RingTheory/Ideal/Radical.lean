@@ -25,7 +25,9 @@ ideals, for instance the vanishing of `Tor` of radical quotients of perfect ring
 For a principal ideal `I` containing a squarefree element `s`, its principal generator is
 squarefree (`Ideal.squarefree_generator`), and in a decomposition monoid `I` is radical
 (`Ideal.isRadical_of_mem_squarefree`), yielding kernel radicality and power-vanishing for any ring
-homomorphism with principal kernel.
+homomorphism with principal kernel. In a domain, the ideal of a product `p * q` of two
+non-associated primes is radical (`Ideal.isRadical_span_singleton_mul`), with no decomposition
+hypothesis.
 
 ## Main results
 
@@ -38,6 +40,8 @@ homomorphism with principal kernel.
 * `Ideal.squarefree_generator` and `Ideal.isRadical_of_mem_squarefree`: a principal ideal
   containing a squarefree element has squarefree generator and (in a decomposition monoid) is
   radical.
+* `Ideal.isRadical_span_singleton_mul`: in a domain, the ideal of a product of two non-associated
+  primes is radical.
 * `RingHom.squarefree_generator_ker`, `RingHom.isRadical_ker_of_map_squarefree_eq_zero`, and
   `RingHom.map_eq_zero_of_map_pow_eq_zero_of_squarefree`: kernel radicality and power-vanishing
   for ring homomorphisms with principal kernel.
@@ -89,6 +93,16 @@ theorem isRadical_of_mem_squarefree [DecompositionMonoid R] (I : Ideal R) [I.IsP
     {s : R} (hs : Squarefree s) (hsI : s ∈ I) : I.IsRadical := by
   simpa only [span_singleton_generator] using
     isRadical_iff_span_singleton.mp (I.squarefree_generator hs hsI).isRadical
+
+/-- In a domain, the ideal of a product `p * q` of two non-associated prime elements is
+radical. -/
+theorem isRadical_span_singleton_mul [IsDomain R] {p q : R} (hp : Prime p) (hq : Prime q)
+    (hpq : ¬Associated p q) : (span {p * q}).IsRadical := by
+  rintro x ⟨n, hn⟩
+  rw [mem_span_singleton] at hn ⊢
+  obtain ⟨y, rfl⟩ := hp.dvd_of_dvd_pow ((dvd_mul_right p q).trans hn)
+  refine mul_dvd_mul_left p <| (hq.dvd_or_dvd (hq.dvd_of_dvd_pow
+    ((dvd_mul_left q p).trans hn))).resolve_left fun h ↦ hpq (hq.associated_of_dvd hp h).symm
 
 end Ideal
 
