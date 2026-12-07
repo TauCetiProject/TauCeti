@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.NumberTheory.Real.GoldenRatio
+public import TauCeti.Analysis.SpecialFunctions.Pow.PositiveRootLift
 import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
@@ -51,6 +52,9 @@ solution of the unsigned equations of a positive definite integral matrix is non
 * `TauCeti.nahmEq_reindex_iff`, `TauCeti.signedNahmEq_reindex_iff`,
   `TauCeti.nahmDiscriminant_reindex`: covariance under permutations of the coordinates.
 * `TauCeti.nahmEq_iff_log_one_sub_eq`: the unsigned equations in logarithmic form.
+* `TauCeti.NahmEq.one_sub_positiveRootLift_pow_eq`: if `M = d A` is integral with `d ≠ 0`, the
+  positive root lift `y` of a solution solves the coherent equations
+  `1 - y i ^ d = ∏ j, y j ^ M i j`, with integer powers.
 * `TauCeti.SignedNahmEq.map`, `TauCeti.nahmDiscriminant_map`: naturality in ring homomorphisms.
 * `TauCeti.SignedNahmEq.isUnit_one_sub`: each `1 - z i` of a signed solution is a unit.
 * `TauCeti.nahmEq_map_intCast_iff`: for an integral matrix the unsigned equations are the signed
@@ -139,6 +143,18 @@ theorem nahmEq_iff_log_one_sub_eq {A : Matrix ι ι ℝ} {x : ι → ℝ} :
   rw [← Real.log_injOn_pos.eq_iff (sub_pos.2 (hx i).2) (Finset.prod_pos fun j _ ↦ hpow j),
     Real.log_prod fun j _ ↦ (hpow j).ne']
   simp only [Real.log_rpow (hx _).1, mulVec, dotProduct]
+
+/-- **The positive root lift of a solution solves the coherent equations.** If `x` solves the
+unsigned Nahm equations of `A` and `M = d A` is integral for some `d ≠ 0`, then
+`y = positiveRootLift d x` solves `1 - y i ^ d = ∏ j, y j ^ M i j`, with integer powers. -/
+theorem NahmEq.one_sub_positiveRootLift_pow_eq {A : Matrix ι ι ℝ} {x : ι → ℝ} (h : NahmEq A x)
+    {d : ℕ} (hd : d ≠ 0) {M : Matrix ι ι ℤ} (hM : M.map ((↑) : ℤ → ℝ) = (d : ℝ) • A) (i : ι) :
+    1 - positiveRootLift d x i ^ d = ∏ j, positiveRootLift d x j ^ M i j := by
+  rw [positiveRootLift_pow hd (h.pos i).le, h.one_sub_eq i]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  have hij : (M i j : ℝ) = d * A i j := by simpa using congrFun (congrFun hM i) j
+  rw [← Real.rpow_intCast, hij, Real.rpow_natCast_mul (positiveRootLift_nonneg (h.pos j).le),
+    positiveRootLift_pow hd (h.pos j).le]
 
 /-! ### The signed equations -/
 
@@ -331,8 +347,9 @@ theorem posDef_nahmHessian {A : Matrix ι ι ℝ} (hA : A.PosDef) {x : ι → �
 
 omit [Fintype ι] in
 /-- On the open unit cube `H = A + diag (x / (1 - x))` is positive definite when `A` is positive
-semidefinite. -/
-theorem posDef_nahmHessian_of_posSemidef {A : Matrix ι ι ℝ} (hA : A.PosSemidef) {x : ι → ℝ}
+semidefinite, over any ordered field with a compatible star structure. -/
+theorem posDef_nahmHessian_of_posSemidef [LinearOrder K] [IsOrderedRing K] [StarRing K]
+    [StarOrderedRing K] {A : Matrix ι ι K} (hA : A.PosSemidef) {x : ι → K}
     (hx : ∀ i, 0 < x i ∧ x i < 1) : (nahmHessian A x).PosDef :=
   PosDef.posSemidef_add hA <| PosDef.diagonal fun i ↦ div_pos (hx i).1 (sub_pos.2 (hx i).2)
 

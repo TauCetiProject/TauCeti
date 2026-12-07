@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
+import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
 # The positive solution of the Nahm equations
@@ -44,8 +45,9 @@ coordinates carry the Bloch class and the dilogarithm value attached to `A`.
   coordinates.
 * `TauCeti.nahmSolution_one`, `TauCeti.nahmSolution_two`: for the scalar matrices `1` and `2` the
   positive solution is constant, equal to `1 / 2` and to the inverse `φ⁻¹` of the golden ratio.
-* `TauCeti.nahmSolution_half`: for the `1 × 1` matrix `1 / 2` the positive solution is
-  `1 - φ⁻¹ = φ⁻²`.
+* `TauCeti.nahmSolution_half`, `TauCeti.nahmSolution_map_half`: for the `1 × 1` matrix `1 / 2`,
+  real or rational, the positive solution is `1 - φ⁻¹ = φ⁻²`, and
+  `TauCeti.positiveRootLift_two_nahmSolution_map_half`: its nonnegative square root is `φ⁻¹`.
 
 ## Implementation notes
 
@@ -365,5 +367,28 @@ the square of the inverse of the golden ratio. -/
 theorem nahmSolution_half : nahmSolution !![(1 / 2 : ℝ)] = fun _ ↦ 1 - φ⁻¹ :=
   (nahmEq_half_one_sub_goldenRatio_inv.eq_nahmSolution
     ((Matrix.posDef_fin_one_iff _).2 (by norm_num)).posSemidef).symm
+
+open scoped goldenRatio in
+/-- The rational `1 × 1` matrix `A = 1 / 2` has the positive solution `1 - φ⁻¹ = φ⁻²`
+(`TauCeti.nahmSolution_half`). -/
+theorem nahmSolution_map_half :
+    nahmSolution (!![(1 / 2 : ℚ)].map ((↑) : ℚ → ℝ)) = fun _ ↦ 1 - φ⁻¹ := by
+  rw [← nahmSolution_half]
+  congr 1
+  ext i j
+  fin_cases i
+  fin_cases j
+  simp
+
+open scoped goldenRatio in
+/-- For `A = 1 / 2` and `d = 2` the positive root lift of the positive solution `1 - φ⁻¹ = φ⁻²` is
+its nonnegative square root `φ⁻¹`, not `-φ⁻¹`. -/
+theorem positiveRootLift_two_nahmSolution_map_half :
+    positiveRootLift 2 (nahmSolution (!![(1 / 2 : ℚ)].map ((↑) : ℚ → ℝ))) = fun _ ↦ φ⁻¹ := by
+  rw [nahmSolution_map_half]
+  ext i
+  exact ((eq_positiveRootLift_iff (x := fun _ ↦ 1 - φ⁻¹) (i := i) two_ne_zero
+    (sub_nonneg.2 (inv_le_one_of_one_le₀ Real.one_lt_goldenRatio.le))
+    (inv_pos.2 Real.goldenRatio_pos).le).2 inv_goldenRatio_sq).symm
 
 end TauCeti
