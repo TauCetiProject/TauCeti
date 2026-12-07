@@ -29,7 +29,7 @@ In the theory of higher semiadditive categories, the cardinality of a `π`-finit
 element of the endomorphism ring `R` of the unit; the bootstrap criterion for higher
 semiadditivity asks that certain such cardinalities become nonzero rational elements of the
 torsion-free quotient `R ⧸ TauCeti.scalarTorsionIdeal ℤ R` (Carmeli, Schlank and Yanovski,
-*Ambidexterity in chromatic homotopy theory*, Definition 4.1.8 and Theorem 4.3.10).
+*Ambidexterity in chromatic homotopy theory*, Definitions 4.1.8 and 4.1.14 and Theorem 4.3.10).
 
 ## Main declarations
 
@@ -92,22 +92,26 @@ theorem unitDenSubring_le_of_ringHom {A : Type*} [Semiring A] (f : R →+* A) :
     unitDenSubring R ≤ unitDenSubring A := fun _ hq ↦ by
   simpa using (mem_unitDenSubring_iff.mp hq).map f
 
+/-- The denominator of `q ∈ ℤ[S⁻¹]` is a unit of `ℤ[S⁻¹]`, with inverse `1 / q.den`. -/
+private theorem isUnit_den_unitDenSubring (q : unitDenSubring R) :
+    IsUnit ((q : ℚ).den : unitDenSubring R) := by
+  have hinv : ((q : ℚ).den : ℚ)⁻¹ ∈ unitDenSubring R :=
+    mem_unitDenSubring_iff.mpr
+      (by simpa [Rat.inv_natCast_den] using mem_unitDenSubring_iff.mp q.property)
+  exact IsUnit.of_mul_eq_one ⟨_, hinv⟩ (Subtype.ext (by simp))
+
 /-- There is at most one ring homomorphism from `ℤ[S⁻¹]` to any ring: every denominator is
 invertible in `ℤ[S⁻¹]`. In particular `TauCeti.unitDenSubringHom R` is the only ring homomorphism
 `ℤ[S⁻¹] →+* R`. -/
 instance {A : Type*} [Ring A] : Subsingleton (unitDenSubring R →+* A) where
   allEq f g := by
     ext q
-    -- `q.den` is a unit of `ℤ[S⁻¹]`, with inverse `1 / q.den`.
-    have hinv : ((q : ℚ).den : ℚ)⁻¹ ∈ unitDenSubring R :=
-      mem_unitDenSubring_iff.mpr
-        (by simpa [Rat.inv_natCast_den] using mem_unitDenSubring_iff.mp q.property)
-    have hd : IsUnit ((q : ℚ).den : unitDenSubring R) :=
-      IsUnit.of_mul_eq_one ⟨_, hinv⟩ (Subtype.ext (by simp))
+    -- `f` and `g` agree on `q.den * q = q.num`, and `q.den` is a unit, so they agree on `q`.
     have hnum : ((q : ℚ).den : unitDenSubring R) * q = (q : ℚ).num :=
       Subtype.ext (by simp [mul_comm, Rat.mul_den_eq_num])
-    refine (hd.map f).mul_left_cancel ?_
-    rw [← map_mul, hnum, map_intCast, ← map_intCast g, ← hnum, map_mul, map_natCast, map_natCast]
+    have hfg : f ((q : ℚ).den * q) = g ((q : ℚ).den * q) := by rw [hnum]; simp
+    refine ((isUnit_den_unitDenSubring q).map f).mul_left_cancel ?_
+    simpa using hfg
 
 end Semiring
 
@@ -168,7 +172,8 @@ noncomputable def unitDenSubringHom : unitDenSubring R →+* R where
     linear_combination ((r : ℚ).den : R) * den_mul_unitDenSubringHomAux q
       + ((q : ℚ).den : R) * den_mul_unitDenSubringHomAux r
 
-/-- The image of `q ∈ ℤ[S⁻¹]` is the unique element `x` of `R` with `q.den * x = q.num`. -/
+/-- The image `x` of `q ∈ ℤ[S⁻¹]` in `R` satisfies `q.den * x = q.num`; it is the only such
+element, by `TauCeti.unitDenSubringHom_eq`. -/
 theorem den_mul_unitDenSubringHom (q : unitDenSubring R) :
     ((q : ℚ).den : R) * unitDenSubringHom R q = (q : ℚ).num :=
   den_mul_unitDenSubringHomAux q
@@ -274,10 +279,9 @@ theorem rationalSubring_eq_range_ratCastHom (K : Type*) [Field K] [CharZero K] :
   rw [mem_rationalSubring_iff, RingHom.mem_range]
   constructor
   · rintro ⟨n, hn, m, hx⟩
-    have hn0 : (n : K) ≠ 0 := hn.ne_zero
-    exact ⟨m / n, by rw [map_div₀, map_intCast, map_natCast, ← hx, mul_div_cancel_left₀ _ hn0]⟩
+    exact ⟨m / n, by simp [← hx, hn.ne_zero]⟩
   · rintro ⟨q, rfl⟩
-    refine ⟨q.den, (Nat.cast_ne_zero.mpr q.den_ne_zero).isUnit, q.num, ?_⟩
-    rw [Rat.coe_castHom, Rat.cast_def, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr q.den_ne_zero)]
+    have hd : (q.den : K) ≠ 0 := Nat.cast_ne_zero.mpr q.den_ne_zero
+    exact ⟨q.den, hd.isUnit, q.num, by simp [Rat.cast_def, mul_div_cancel₀ _ hd]⟩
 
 end TauCeti

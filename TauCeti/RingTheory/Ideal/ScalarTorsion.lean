@@ -83,9 +83,10 @@ instance hasUniqueDiv_quotient_scalarTorsionIdeal_int :
 /-- The torsion-free quotient `A ⧸ scalarTorsionIdeal ℤ A` is the zero ring exactly when `A` has
 positive characteristic. -/
 theorem scalarTorsionIdeal_int_eq_top_iff : scalarTorsionIdeal ℤ A = ⊤ ↔ ringChar A ≠ 0 := by
-  have := CharP.addOrderOf_one A
-  rw [Ideal.eq_top_iff_one, mem_scalarTorsionIdeal_int_iff, ← addOrderOf_pos_iff,
-    Nat.pos_iff_ne_zero, ringChar.eq A (addOrderOf (1 : A))]
+  -- `A` has characteristic `addOrderOf 1`, and `1` has finite order iff `addOrderOf 1 ≠ 0`.
+  rw [ringChar.eq_iff.mpr (CharP.addOrderOf_one A), Ideal.eq_top_iff_one,
+    mem_scalarTorsionIdeal_int_iff]
+  simp
 
 end Int
 

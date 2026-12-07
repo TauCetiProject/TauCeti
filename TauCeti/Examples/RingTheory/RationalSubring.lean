@@ -35,8 +35,7 @@ theorem natCast_mem_rationalSubring_zmod_sq :
     (p : ZMod (p ^ 2)) ∈ rationalSubring (ZMod (p ^ 2)) ∧ (p : ZMod (p ^ 2)) ≠ 0 := by
   refine ⟨natCast_mem _ p, ?_⟩
   rw [Ne, ZMod.natCast_eq_zero_iff]
-  exact fun h ↦ absurd (Nat.le_of_dvd hp.out.pos h)
-    (not_le.mpr (by simpa using Nat.pow_lt_pow_right hp.out.one_lt one_lt_two))
+  exact fun h ↦ (Nat.le_of_dvd hp.out.pos h).not_gt (by nlinarith [hp.out.two_le])
 
 /-- The torsion-free quotient of `ℤ/p²` is the zero ring. -/
 theorem subsingleton_quotient_scalarTorsionIdeal_zmod_sq :
