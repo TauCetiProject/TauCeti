@@ -14,12 +14,13 @@ public import TauCeti.LinearAlgebra.FreeAlgebra
 /-!
 # Noncommutative symmetric functions
 
-The ring `NSym` of noncommutative symmetric functions over a commutative semiring `R` is the free
-`R`-algebra on generators `H₁, H₂, …`, graded with `H_n` in degree `n`. Setting `H₀ = 1`, the
-product `H_α = H_(a₁) ⋯ H_(a_k)` over the parts of a composition `α = (a₁, …, a_k)`, in order,
-gives an `R`-basis indexed by all compositions. The comultiplication
-`Δ(H_n) = ∑_{i + j = n} H_i ⊗ H_j` and the counit `ε(H_n) = 0` for `n ≥ 1` make `NSym` a
-cocommutative bialgebra, which is not commutative: `H₁ H₂ ≠ H₂ H₁`.
+The semiring `NSym` of noncommutative symmetric functions over a commutative semiring `R` (a ring
+when `R` is a commutative ring) is the free `R`-algebra on generators `H₁, H₂, …`, graded with
+`H_n` in degree `n`. Setting `H₀ = 1`, the product `H_α = H_(a₁) ⋯ H_(a_k)` over the parts of a
+composition `α = (a₁, …, a_k)`, in order, gives an `R`-basis indexed by all compositions. The
+comultiplication `Δ(H_n) = ∑_{i + j = n} H_i ⊗ H_j` and the counit `ε(H_n) = 0` for `n ≥ 1` make
+`NSym` a cocommutative bialgebra, which is not commutative when `R` is nontrivial:
+`H₁ H₂ ≠ H₂ H₁`.
 
 Under the pairing of `NSym` with the quasisymmetric functions the basis `H_α` is dual to the
 monomial quasisymmetric functions `M_α`, and `H_n ↦ h_n` extends to a surjective homomorphism from
@@ -27,7 +28,7 @@ monomial quasisymmetric functions `M_α`, and `H_n ↦ h_n` extends to a surject
 
 ## Main definitions
 
-* `TauCeti.NoncommSymmetricFunction R`: the ring `NSym` over `R`, the free algebra on `ℕ`, the
+* `TauCeti.NoncommSymmetricFunction R`: the semiring `NSym` over `R`, the free algebra on `ℕ`, the
   generator `r` standing for `H_(r + 1)`.
 * `TauCeti.NoncommSymmetricFunction.hsymm R n`: the complete homogeneous generator `H_n`, with
   `H₀ = 1`.
@@ -46,7 +47,7 @@ monomial quasisymmetric functions `M_α`, and `H_n ↦ h_n` extends to a surject
 * `TauCeti.NoncommSymmetricFunction.comul_hsymm`: `Δ(H_n) = ∑_{i + j = n} H_i ⊗ H_j`.
 * `TauCeti.NoncommSymmetricFunction.counit_hsymm`: `ε(H_n)` is `1` for `n = 0` and `0` otherwise.
 * `TauCeti.NoncommSymmetricFunction.instIsCocomm`: the comultiplication is cocommutative.
-* `TauCeti.NoncommSymmetricFunction.not_commute_hsymm_one_hsymm_two`: over a nontrivial ring,
+* `TauCeti.NoncommSymmetricFunction.not_commute_hsymm_one_hsymm_two`: over a nontrivial semiring,
   `H₁ H₂ ≠ H₂ H₁`.
 
 ## References
@@ -68,7 +69,7 @@ namespace TauCeti
 
 variable (R : Type*) [CommSemiring R]
 
-/-- The ring `NSym` of **noncommutative symmetric functions** over `R`: the free `R`-algebra on
+/-- The semiring `NSym` of **noncommutative symmetric functions** over `R`: the free `R`-algebra on
 `ℕ`, the generator `r` standing for the complete homogeneous function `H_(r + 1)`
 (`TauCeti.NoncommSymmetricFunction.hsymm`). -/
 @[expose] def NoncommSymmetricFunction : Type _ := FreeAlgebra R ℕ
@@ -167,7 +168,7 @@ theorem basisHsymm_apply (α : Σ n, Composition n) : basisHsymm R α = hsymmCom
   -- `hsymm R (r + 1)` is the generator `FreeAlgebra.ι R r` by definition
   rfl
 
-/-- **`NSym` is not commutative**: over a nontrivial ring, `H₁ H₂ ≠ H₂ H₁`. -/
+/-- **`NSym` is not commutative**: over a nontrivial semiring, `H₁ H₂ ≠ H₂ H₁`. -/
 theorem not_commute_hsymm_one_hsymm_two [Nontrivial R] : ¬Commute (hsymm R 1) (hsymm R 2) := by
   have h12 : hsymm R 1 * hsymm R 2 = basisHsymm R ⟨3, ⟨[1, 2], by simp, rfl⟩⟩ := by
     simp [hsymmComposition_def]
