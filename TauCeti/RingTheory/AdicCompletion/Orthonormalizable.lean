@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import TauCeti.RingTheory.AdicCompletion.Bijective
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -71,22 +72,22 @@ separated and every reduction `V ⧸ Iⁿ V` is free over `R ⧸ Iⁿ`. -/
 @[mk_iff]
 class IsOrthonormalizable (I : Ideal R) (V : Type v) [AddCommGroup V] [Module R V] : Prop where
   isAdicComplete : IsAdicComplete I V
-  free_quotient (n : ℕ) : Module.Free (R ⧸ I ^ n) (V ⧸ (I ^ n • ⊤ : Submodule R V))
+  free_quotientSMulTop (n : ℕ) : Module.Free (R ⧸ I ^ n) (V ⧸ (I ^ n • ⊤ : Submodule R V))
 
 namespace IsOrthonormalizable
 
-attribute [instance] isAdicComplete free_quotient
+attribute [instance] isAdicComplete free_quotientSMulTop
 
 /-- The reduction modulo `I` of an orthonormalizable module is free over `R ⧸ I`. -/
-instance free_quotient_one [h : IsOrthonormalizable I V] :
+instance free_quotientSMulTop_one [h : IsOrthonormalizable I V] :
     Module.Free (R ⧸ I) (V ⧸ (I • ⊤ : Submodule R V)) := by
   rw [← pow_one I]
-  exact h.free_quotient 1
+  exact h.free_quotientSMulTop 1
 
 /-- An `I`-adically complete free module is orthonormalizable. -/
 theorem of_free [Module.Free R V] [IsAdicComplete I V] : IsOrthonormalizable I V where
   isAdicComplete := ‹_›
-  free_quotient _ := inferInstance
+  free_quotientSMulTop _ := inferInstance
 
 /-- The zero module is orthonormalizable. -/
 instance of_subsingleton [Subsingleton V] : IsOrthonormalizable I V :=
@@ -101,16 +102,8 @@ instance of_finite_free [IsAdicComplete I R] [Module.Free R V] [Module.Finite R 
 
 /-- Orthonormalizability is invariant under linear equivalence. -/
 theorem of_linearEquiv [IsOrthonormalizable I V] (e : V ≃ₗ[R] W) : IsOrthonormalizable I W where
-  isAdicComplete := by
-    rw [← AdicCompletion.of_bijective_iff]
-    have h : ⇑(AdicCompletion.of I W) =
-        AdicCompletion.congr I e ∘ AdicCompletion.of I V ∘ e.symm := by
-      ext w
-      simp [AdicCompletion.congr_apply, AdicCompletion.map_of]
-    rw [h]
-    exact (AdicCompletion.congr I e).bijective.comp
-      ((AdicCompletion.of_bijective_iff.mpr inferInstance).comp e.symm.bijective)
-  free_quotient n := .of_equiv <|
+  isAdicComplete := .of_linearEquiv e
+  free_quotientSMulTop n := .of_equiv <|
     (Submodule.Quotient.equiv _ _ e (by
       rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])).extendScalarsOfSurjective
       Ideal.Quotient.mk_surjective
@@ -122,7 +115,7 @@ theorem adicCompletion (hI : I.FG) {M : Type*} [AddCommGroup M] [Module R M]
     [∀ n, Module.Free (R ⧸ I ^ n) (M ⧸ (I ^ n • ⊤ : Submodule R M))] :
     IsOrthonormalizable I (AdicCompletion I M) where
   isAdicComplete := AdicCompletion.isAdicComplete hI
-  free_quotient n := .of_equiv <| (((Submodule.quotEquivOfEq _ _
+  free_quotientSMulTop n := .of_equiv <| (((Submodule.quotEquivOfEq _ _
       (AdicCompletion.pow_smul_top_eq_ker_eval hI)).trans
       ((AdicCompletion.eval I M n).quotKerEquivOfSurjective
         (AdicCompletion.eval_surjective I M n))).extendScalarsOfSurjective

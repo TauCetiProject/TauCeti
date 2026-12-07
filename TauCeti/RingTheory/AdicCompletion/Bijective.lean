@@ -224,14 +224,14 @@ theorem comap_pow_smul_top_le_of_projective (n : ℕ)
   have hπg (x : M ⧸ (I ^ n • ⊤ : Submodule R M)) : g (π x) = 0 := by
     simp [π, ← LinearMap.comp_apply g s, hs]
   let K := (LinearMap.ker g).restrictScalars R
+  have hK (y : M) : Submodule.Quotient.mk y ∈ K ↔ f y ∈ (I ^ n • ⊤ : Submodule R N) := by
+    simp [K, g, Submodule.Quotient.mk_eq_zero]
   -- Injectivity modulo `I` puts `K` inside `I • ⊤`, and applying `π` gives `K ≤ I • K`.
   have hKI : K ≤ I • K := by
     intro x hx
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    have hy : f y ∈ (I • ⊤ : Submodule R N) := by
-      have : f y ∈ (I ^ n • ⊤ : Submodule R N) := by
-        simpa [K, g, Submodule.Quotient.mk_eq_zero] using hx
-      exact Submodule.smul_mono_left (Ideal.pow_le_self hn.ne') this
+    have hy : f y ∈ (I • ⊤ : Submodule R N) :=
+      Submodule.smul_mono_left (Ideal.pow_le_self hn.ne') ((hK y).mp hx)
     have hmem : Submodule.Quotient.mk y ∈
         (I • ⊤ : Submodule R (M ⧸ (I ^ n • ⊤ : Submodule R M))) := by
       rw [← Submodule.range_mkQ, ← Submodule.map_top, ← Submodule.map_smul'']
@@ -256,9 +256,7 @@ theorem comap_pow_smul_top_le_of_projective (n : ℕ)
     rw [← Submodule.Quotient.mk_smul, Submodule.mem_bot, Submodule.Quotient.mk_eq_zero]
     exact Submodule.smul_mem_smul hr Submodule.mem_top
   intro x hx
-  have hxK : (Submodule.Quotient.mk x : M ⧸ (I ^ n • ⊤ : Submodule R M)) ∈ K := by
-    simpa [K, g, Submodule.Quotient.mk_eq_zero] using hx
-  have := (hKpow n).trans (smul_mono_right _ le_top) hxK
+  have := (hKpow n).trans (smul_mono_right _ le_top) ((hK x).mpr hx)
   rwa [h0, Submodule.mem_bot, Submodule.Quotient.mk_eq_zero] at this
 
 /-- **Bijectivity on completions from bijectivity modulo `I`.** If every reduction `N ⧸ Iⁿ N` is

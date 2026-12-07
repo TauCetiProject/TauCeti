@@ -35,9 +35,9 @@ into `TauCeti.AdicallyAdmissibleRep A G I`; it gives the reduction functors by c
 
 ## Main statements
 
-* `Representation.isOrthonormalizableAdmissible_iff_isAdicallyAdmissible`: an action is
-  orthonormalizable admissible exactly when it is `I`-adically admissible on an orthonormalizable
-  module.
+* `Representation.isOrthonormalizableAdmissible_iff_isAdicallyAdmissible_and_isOrthonormalizable`:
+  an action is orthonormalizable admissible exactly when it is `I`-adically admissible on an
+  orthonormalizable module.
 * `Representation.IsOrthonormalizableAdmissible.of_finite_free`: a smooth action on a finite free
   module over a complete noetherian ring is orthonormalizable admissible.
 
@@ -82,7 +82,7 @@ instance IsOrthonormalizableAdmissible.of_subsingleton [Subsingleton V] :
 
 /-- An action is orthonormalizable admissible exactly when it is `I`-adically admissible on an
 orthonormalizable module. -/
-theorem isOrthonormalizableAdmissible_iff_isAdicallyAdmissible :
+theorem isOrthonormalizableAdmissible_iff_isAdicallyAdmissible_and_isOrthonormalizable :
     ρ.IsOrthonormalizableAdmissible I ↔ ρ.IsAdicallyAdmissible I ∧ IsOrthonormalizable I V :=
   ⟨fun h ↦ ⟨inferInstance, h.isOrthonormalizable⟩,
     fun ⟨h, h'⟩ ↦ ⟨h', h.isAdmissible_quotientSMulTop⟩⟩
@@ -92,7 +92,8 @@ such as a trivial representation on the ring itself, is orthonormalizable admiss
 instance IsOrthonormalizableAdmissible.of_finite_free [SeparatelyContinuousMul G]
     [IsNoetherianRing A] [IsAdicComplete I A] [Module.Free A V] [Module.Finite A V] [IsSmooth ρ] :
     ρ.IsOrthonormalizableAdmissible I :=
-  (isOrthonormalizableAdmissible_iff_isAdicallyAdmissible ρ I).2 ⟨inferInstance, inferInstance⟩
+  (isOrthonormalizableAdmissible_iff_isAdicallyAdmissible_and_isOrthonormalizable ρ I).2
+    ⟨inferInstance, inferInstance⟩
 
 end Representation
 
