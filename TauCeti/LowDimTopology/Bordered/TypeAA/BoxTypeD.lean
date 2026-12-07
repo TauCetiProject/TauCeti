@@ -168,8 +168,9 @@ theorem typeAABoxAct_apply_eq_sum_of_iteratedCoeff_eq_zero (N : TypeDStructure d
 
 /-- Under either boundedness hypothesis, the operations of the matrix bimodule vanish for all large
 numbers of right inputs, on the tuples of copies of the coefficient matrix of `N` and of its
-derivative. -/
-private theorem exists_matrixAct_eq_zero (N : TypeDStructure dA ι X)
+derivative. This is the finiteness hypothesis of
+`TauCeti.UngradedAInfinityBimodule.twistedLeftModule` for the box tensor product `M ⊠ N`. -/
+theorem exists_matrixAct_eq_zero (N : TypeDStructure dA ι X)
     (Mm : UngradedAInfinityBimodule dB dA M)
     (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (i : ℕ) :
     ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (F : Fin n → Matrix X X A),
@@ -215,20 +216,8 @@ two sides are the same sum, finite or not. -/
 @[simp]
 theorem typeAABoxAct_zero (N : TypeDStructure dA ι X) (Mm : UngradedAInfinityBimodule dB dA M)
     (b : Fin 0 → B) : N.typeAABoxAct Mm 0 b = N.typeABoxDifferential Mm.toRightModule := by
-  set e := MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R) (fun _ : Fin 0 => B)
-    ((X → M) →ₗ[R] X → M)
-  have h (n : ℕ) : ungradedBimoduleLeftFamily (Mm.matrix X).act n (fun _ => N.coeff) 0 =
-      e ((Mm.toRightModule.matrix X).act n fun _ => N.coeff) :=
-    MultilinearMap.ext fun b' => by
-      simp only [e, ungradedBimoduleLeftFamily_apply, UngradedAInfinityBimodule.matrix_act,
-        UngradedAInfinityBimodule.matrixAct_zero_left, UngradedAInfinityRightModule.matrix_act,
-        MultilinearMap.constLinearEquivOfIsEmpty_apply, MultilinearMap.constOfIsEmpty_apply,
-        Function.const_apply]
-  rw [typeAABoxAct_def, UngradedAInfinityBimodule.twistedLeftAct_def, finsum_congr h,
-    ← AddEquivClass.map_finsum e, typeABoxDifferential_def,
-    UngradedAInfinityRightModule.twistedDifferential_def]
-  simp only [e, MultilinearMap.constLinearEquivOfIsEmpty_apply,
-    MultilinearMap.constOfIsEmpty_apply, Function.const_apply]
+  rw [typeAABoxAct_def, UngradedAInfinityBimodule.twistedLeftAct_zero,
+    UngradedAInfinityBimodule.toRightModule_matrix, typeABoxDifferential_def]
 
 /-- The operation `m₁` of `M ⊠ N` over `Bᵐᵒᵖ` is the box tensor differential of the underlying
 right module of `M` with `N`. -/
