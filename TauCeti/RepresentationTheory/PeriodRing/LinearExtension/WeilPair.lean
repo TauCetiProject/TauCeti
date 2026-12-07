@@ -14,9 +14,9 @@ import TauCeti.Algebra.Group.Hom.EqOn
 Let `W` be a group equipped with an arithmetic degree homomorphism `deg : W →* Multiplicative ℤ`
 (modeling the Weil group `W_K` with the exponent of arithmetic Frobenius). A *Weil pair* is a
 pair `(s, m)` with `s : W`, `m : ℕ`, and `Multiplicative.toAdd (deg s) = -(m : ℤ)`, which is
-equivalent to `Multiplicative.toAdd (deg s) ≤ 0`. By `MonoidHom.eq_of_eqOn_toAdd_nonpos`, two
-monoid homomorphisms out of `W` that agree on all elements of nonpositive degree are equal on all
-of `W`.
+equivalent to `Multiplicative.toAdd (deg s) ≤ 0` (i.e., `deg s ≤ 1`). By
+`MonoidHom.eq_of_eqOn_le_one`, two monoid homomorphisms out of `W` that agree on all elements of
+nonpositive degree are equal on all of `W`.
 
 Consequently, for any `E`-submodule `D : Submodule E M` (such as `D_pst(V) = D_pcris(V)` or
 `D_B(V)` inside `M = B ⊗[F] V`), a representation `r : Representation E W D` is uniquely
@@ -60,7 +60,7 @@ theorem eq_of_ext_eq_on_weilPairs (deg : W →* Multiplicative ℤ)
     (hβ₂ : ∀ s : W, Multiplicative.toAdd (deg s) ≤ 0 → ∀ x : D, β₂ s x = r₂ s x)
     (heq : ∀ s : W, Multiplicative.toAdd (deg s) ≤ 0 → β₁ s = β₂ s) :
     r₁ = r₂ :=
-  MonoidHom.eq_of_eqOn_toAdd_nonpos deg fun s hs ↦
+  MonoidHom.eq_of_eqOn_le_one deg fun s hs ↦
     LinearMap.ext fun x ↦ Subtype.ext <| by
       rw [← hβ₁ s hs x, ← hβ₂ s hs x, heq s hs]
 
@@ -82,7 +82,7 @@ theorem eq_of_periodLinearExt_eq_on_weilPairs (ρ : Representation F G V)
     (heq : ∀ s : W, Multiplicative.toAdd (deg s) ≤ 0 →
       ρ.periodLinearExt B E hbij (r₁ s) = ρ.periodLinearExt B E hbij (r₂ s)) :
     r₁ = r₂ :=
-  MonoidHom.eq_of_eqOn_toAdd_nonpos deg fun s hs ↦
+  MonoidHom.eq_of_eqOn_le_one deg fun s hs ↦
     ρ.periodLinearExt_injective hbij (heq s hs)
 
 end PeriodLinearExt
