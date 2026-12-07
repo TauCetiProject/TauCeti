@@ -80,6 +80,7 @@ theorem coe_friedrichsClosedFormDomainEquiv (u : FriedrichsSpace S γ hS) :
 
 /-- Under `LinearPMap.friedrichsClosedFormDomainEquiv`, the closed form is the completed form
 `LinearPMap.friedrichsForm`. -/
+@[simp]
 theorem friedrichsClosedForm_form_friedrichsClosedFormDomainEquiv (u v : FriedrichsSpace S γ hS) :
     (friedrichsClosedForm hS).form (friedrichsClosedFormDomainEquiv hS u)
         (friedrichsClosedFormDomainEquiv hS v) =
@@ -100,6 +101,7 @@ theorem coe_mem_domain_friedrichsClosedForm (x : S.domain) :
 
 /-- `LinearPMap.friedrichsClosedFormDomainEquiv` sends the image of a vector `x` of the domain of
 `S` in the form completion to `x`. -/
+@[simp]
 theorem friedrichsClosedFormDomainEquiv_toFriedrichsSpace (x : S.domain) :
     friedrichsClosedFormDomainEquiv hS (toFriedrichsSpace hS x) =
       ⟨x, coe_mem_domain_friedrichsClosedForm hS x⟩ :=
