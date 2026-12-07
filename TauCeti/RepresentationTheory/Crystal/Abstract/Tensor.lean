@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.MinMax
+public import TauCeti.RepresentationTheory.Crystal.Abstract.Examples
 public import TauCeti.RepresentationTheory.Crystal.Abstract.Hom
 
 /-!
-# Tensor products, weight-shift crystals, and elementary crystals
+# Tensor products of abstract crystals
 
 For abstract crystals `B₁` and `B₂` over `(α, h)`, Kashiwara's tensor product `B₁ ⊗ B₂` (Banff
 §7.3) is the abstract crystal on `B₁ × B₂` with weight `wt (x₁, x₂) = wt x₁ + wt x₂`, string
@@ -25,16 +26,11 @@ and root operators acting by Kashiwara's tie convention:
 
 This file proves the crystal axioms for `tensor`, preserves seminormality, derives Banff Lemma 4.1
 (`tensor_e_eq_none_iff`, `tensor_f_eq_none_iff`), constructs functoriality on morphisms and
-isomorphisms, the associator `(B₁ ⊗ B₂) ⊗ B₃ ≅ B₁ ⊗ (B₂ ⊗ B₃)` (Banff Lemma 7.1), and the
-reversal isomorphism `(B₁ ⊗ B₂)^∨ ≅ B₂^∨ ⊗ B₁^∨` (Banff §7.4).
-
-It also constructs the standard non-seminormal examples:
-* `TauCeti.AbstractCrystal.weightShift`: Kashiwara's one-element crystal `T_λ` (Banff Example 7.3),
-  with `T_λ ⊗ T_μ ≅ T_(λ+μ)` and `T₀` neutral on both sides;
-* `TauCeti.AbstractCrystal.elementary`: Kashiwara's elementary crystal `Bᵢ = {bᵢ(n) : n ∈ ℤ}`
-  (Banff Example 7.4);
-* `TauCeti.AbstractCrystal.rankOneString`: the rank-one seminormal string `B(n)`, together with
-  explicit checks of Kashiwara's tie rule on `B(1) ⊗ B(1)`.
+isomorphisms, the associator `(B₁ ⊗ B₂) ⊗ B₃ ≅ B₁ ⊗ (B₂ ⊗ B₃)` (Banff Lemma 7.1), the reversal
+isomorphism `(B₁ ⊗ B₂)^∨ ≅ B₂^∨ ⊗ B₁^∨` (Banff §7.4), tensor product isomorphisms for the
+weight-shift crystals `T_λ` (defined in `TauCeti.RepresentationTheory.Crystal.Abstract.Examples`)
+including `T_λ ⊗ T_μ ≅ T_(λ+μ)` and `T₀` neutrality on both sides, and an explicit verification
+`TauCeti.AbstractCrystal.rankOneString_one_tensor_tie` of Kashiwara's tie rule on `B(1) ⊗ B(1)`.
 
 ## References
 
@@ -56,15 +52,63 @@ variable {ι : Type u} {X : Type v} [AddCommGroup X] {α : ι → X} {h : ι →
 
 section Tensor
 
+private theorem withBot_le_of_lt_add_one {a b : WithBot ℤ} (h : a < b + 1) : a ≤ b := by
+  cases a with
+  | bot => exact bot_le
+  | coe x =>
+    cases b with
+    | bot => simp at h
+    | coe y =>
+      simp only [← WithBot.coe_one, ← WithBot.coe_add, WithBot.coe_lt_coe] at h
+      exact WithBot.coe_le_coe.mpr (by omega)
+
+private theorem withBot_lt_add_one_of_le {a b : WithBot ℤ} (hle : a ≤ b) (hb : b ≠ ⊥) :
+    a < b + 1 := by
+  cases a with
+  | bot =>
+    cases b with
+    | bot => exact absurd rfl hb
+    | coe y => simp [← WithBot.coe_one, ← WithBot.coe_add]
+  | coe x =>
+    cases b with
+    | bot => exact absurd rfl hb
+    | coe y =>
+      simp only [WithBot.coe_le_coe] at hle
+      simp only [← WithBot.coe_one, ← WithBot.coe_add, WithBot.coe_lt_coe]
+      omega
+
+private theorem withBot_add_neg_le_iff {a b : WithBot ℤ} {k : ℤ} :
+    a + ((-k : ℤ) : WithBot ℤ) ≤ b ↔ a ≤ b + (k : WithBot ℤ) := by
+  cases a with
+  | bot => simp
+  | coe x =>
+    cases b with
+    | bot => simp [← WithBot.coe_add]
+    | coe y =>
+      simp only [← WithBot.coe_add, WithBot.coe_le_coe]
+      omega
+
+private theorem withBot_le_add_neg_iff {a b : WithBot ℤ} {k : ℤ} :
+    a ≤ b + ((-k : ℤ) : WithBot ℤ) ↔ a + (k : WithBot ℤ) ≤ b := by
+  simpa [neg_neg] using (withBot_add_neg_le_iff (a := a) (b := b) (k := -k)).symm
+
+private theorem withBot_lt_add_neg_iff {a b : WithBot ℤ} {k : ℤ} :
+    a < b + ((-k : ℤ) : WithBot ℤ) ↔ a + (k : WithBot ℤ) < b := by
+  rw [← not_le, ← not_le, withBot_add_neg_le_iff]
+
+private theorem withBot_le_add_one (a : WithBot ℤ) : a ≤ a + 1 := by
+  cases a with
+  | bot => simp
+  | coe x => simp [← WithBot.coe_one, ← WithBot.coe_add]
+
 variable (c : AbstractCrystal α h B₁) (d : AbstractCrystal α h B₂)
 
 private theorem tensor_φ_eq (i : ι) (x : B₁ × B₂) :
     max (c.φ i x.1 + (h i (d.wt x.2) : ℤ)) (d.φ i x.2) =
       max (c.ε i x.1) (d.ε i x.2 + (-h i (c.wt x.1) : ℤ)) +
         (h i (c.wt x.1 + d.wt x.2) : ℤ) := by
-  rw [← max_add_add_right, c.φ_eq, d.φ_eq, map_add, WithBot.coe_add, add_assoc (c.ε i x.1),
-    add_assoc (d.ε i x.2), ← WithBot.coe_add (h i (c.wt x.1)),
-    ← WithBot.coe_add (-h i (c.wt x.1)), neg_add_cancel_left, WithBot.coe_add]
+  rw [← max_add_add_right, c.φ_eq, d.φ_eq, map_add]
+  simp only [add_assoc, ← WithBot.coe_add, neg_add_cancel_left]
 
 private theorem tensor_f_eq_some_iff {i : ι} {x y : B₁ × B₂} :
     (if d.ε i x.2 < c.φ i x.1 then (c.f i x.1).map (·, x.2) else (d.f i x.2).map (x.1, ·)) =
@@ -79,35 +123,27 @@ private theorem tensor_f_eq_some_iff {i : ι} {x y : B₁ × B₂} :
     split_ifs at hxy with hlt
     · obtain ⟨z, hz, hzy⟩ := Option.map_eq_some_iff.1 hxy
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj hzy
-      have hφ := c.φ_of_f_eq_some hz
-      have hle : d.ε i x₂ ≤ c.φ i z := by
-        (cases h1 : c.φ i z <;> cases h2 : c.φ i x₁ <;> cases h3 : d.ε i x₂ <;>
-          simp_all [← WithBot.coe_one, ← WithBot.coe_add]); omega
+      have hle : d.ε i x₂ ≤ c.φ i z :=
+        withBot_le_of_lt_add_one (c.φ_of_f_eq_some hz ▸ hlt)
       rw [ite_eq_left hle, c.e_eq_some_iff.2 hz, Option.map_some]
     · obtain ⟨z, hz, hzy⟩ := Option.map_eq_some_iff.1 hxy
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj hzy
-      have hε := d.ε_of_f_eq_some hz
-      have hne := d.ε_ne_bot_of_f_eq_some hz
       have hgt : c.φ i x₁ < d.ε i z := by
-        (cases h1 : d.ε i x₂ <;> cases h2 : c.φ i x₁ <;>
-          simp_all [← WithBot.coe_one, ← WithBot.coe_add]); omega
+        rw [d.ε_of_f_eq_some hz]
+        exact withBot_lt_add_one_of_le (not_lt.mp hlt) (d.ε_ne_bot_of_f_eq_some hz)
       rw [ite_eq_right (not_le.mpr hgt), d.e_eq_some_iff.2 hz, Option.map_some]
   · intro hyx
     split_ifs at hyx with hle
     · obtain ⟨z, hz, hzx⟩ := Option.map_eq_some_iff.1 hyx
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj hzx
-      have hφ := c.φ_of_e_eq_some hz
-      have hne := c.φ_ne_bot_of_e_eq_some hz
       have hlt : d.ε i y₂ < c.φ i z := by
-        (cases h1 : c.φ i y₁ <;> cases h2 : d.ε i y₂ <;>
-          simp_all [← WithBot.coe_one, ← WithBot.coe_add]); omega
+        rw [c.φ_of_e_eq_some hz]
+        exact withBot_lt_add_one_of_le hle (c.φ_ne_bot_of_e_eq_some hz)
       rw [ite_eq_left hlt, c.f_eq_some_iff.2 hz, Option.map_some]
     · obtain ⟨z, hz, hzx⟩ := Option.map_eq_some_iff.1 hyx
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj hzx
-      have hε := d.ε_of_e_eq_some hz
-      have hle' : c.φ i y₁ ≤ d.ε i z := by
-        (cases h1 : d.ε i z <;> cases h2 : d.ε i y₂ <;> cases h3 : c.φ i y₁ <;>
-          simp_all [← WithBot.coe_one, ← WithBot.coe_add]); omega
+      have hle' : c.φ i y₁ ≤ d.ε i z :=
+        withBot_le_of_lt_add_one (d.ε_of_e_eq_some hz ▸ not_le.mp hle)
       rw [ite_eq_right (not_lt.mpr hle'), d.f_eq_some_iff.2 hz, Option.map_some]
 
 private theorem tensor_ε_of_e_eq_some {i : ι} {x y : B₁ × B₂}
@@ -121,27 +157,23 @@ private theorem tensor_ε_of_e_eq_some {i : ι} {x y : B₁ × B₂}
   · obtain ⟨z, hz, rfl⟩ := Option.map_eq_some_iff.1 he
     dsimp only
     have hεz := c.ε_of_e_eq_some hz
-    have hφz := c.φ_of_e_eq_some hz
-    rw [c.φ_eq] at hle
-    rw [c.φ_eq, c.φ_eq] at hφz
-    have h1 : d.ε i x₂ + (-h i (c.wt x₁) : ℤ) ≤ c.ε i x₁ := by
-      (cases hε : c.ε i x₁ <;> cases hdε : d.ε i x₂ <;>
-        simp_all [← WithBot.coe_add]); omega
+    have h1 : d.ε i x₂ + (-h i (c.wt x₁) : ℤ) ≤ c.ε i x₁ :=
+      withBot_add_neg_le_iff.mpr (c.φ_eq i x₁ ▸ hle)
     have h2 : d.ε i x₂ + (-h i (c.wt z) : ℤ) + 1 ≤ c.ε i x₁ := by
-      (cases hcz : c.ε i z <;> cases hcx : c.ε i x₁ <;> cases hdε : d.ε i x₂ <;>
-        simp_all [← WithBot.coe_one, ← WithBot.coe_add]); omega
+      have hle1 : d.ε i x₂ + 1 ≤ c.ε i z + (h i (c.wt z) : ℤ) := by
+        rw [← c.φ_eq, c.φ_of_e_eq_some hz]
+        gcongr
+      rw [← hεz, add_right_comm]
+      exact le_trans (withBot_add_neg_le_iff.mpr hle1) (withBot_le_add_one _)
     rw [max_eq_left h1, ← max_add_add_right, max_eq_left (by rw [hεz]; exact h2), hεz]
   · obtain ⟨z, hz, rfl⟩ := Option.map_eq_some_iff.1 he
     dsimp only
     have hlt := not_le.mp hle
-    rw [c.φ_eq] at hlt
     have hεz := d.ε_of_e_eq_some hz
-    have h1 : c.ε i x₁ ≤ d.ε i x₂ + (-h i (c.wt x₁) : ℤ) := by
-      (cases hε : c.ε i x₁ <;> cases hdε : d.ε i x₂ <;>
-        simp_all [← WithBot.coe_add]); omega
-    have h2 : c.ε i x₁ ≤ d.ε i z + (-h i (c.wt x₁) : ℤ) := by
-      (cases hdz : d.ε i z <;> cases hdx : d.ε i x₂ <;> cases hcx : c.ε i x₁ <;>
-        simp_all [← WithBot.coe_one, ← WithBot.coe_add]); omega
+    have h1 : c.ε i x₁ ≤ d.ε i x₂ + (-h i (c.wt x₁) : ℤ) :=
+      (withBot_lt_add_neg_iff.mpr (c.φ_eq i x₁ ▸ hlt)).le
+    have h2 : c.ε i x₁ ≤ d.ε i z + (-h i (c.wt x₁) : ℤ) :=
+      withBot_le_add_neg_iff.mpr (withBot_le_of_lt_add_one (by rw [← c.φ_eq, hεz]; exact hlt))
     rw [max_eq_right h1, max_eq_right h2, add_right_comm, hεz]
 
 private theorem tensor_φ_of_e_eq_some {i : ι} {x y : B₁ × B₂}
@@ -159,22 +191,18 @@ private theorem tensor_φ_of_e_eq_some {i : ι} {x y : B₁ × B₂}
       gcongr
     have h2 : d.φ i x₂ ≤ c.φ i z + (h i (d.wt x₂) : ℤ) := by
       rw [c.φ_of_e_eq_some hz]
-      (cases hcφ : c.φ i x₁ <;> cases hdφ : d.φ i x₂ <;>
-        simp_all [← WithBot.coe_one, ← WithBot.coe_add]); omega
+      exact le_trans h1 (by gcongr; exact withBot_le_add_one _)
     rw [max_eq_left h1, max_eq_left h2, c.φ_of_e_eq_some hz, add_right_comm]
   · obtain ⟨z, hz, rfl⟩ := Option.map_eq_some_iff.1 he
     dsimp only
-    have _hlt := not_le.mp hle
+    have hlt := not_le.mp hle
     have h1 : c.φ i x₁ + (h i (d.wt x₂) : ℤ) ≤ d.φ i x₂ := by
       rw [d.φ_eq]
-      (cases hcφ : c.φ i x₁ <;> cases hdε : d.ε i x₂ <;>
-        simp_all [← WithBot.coe_add]); omega
+      gcongr
     have h2 : c.φ i x₁ + (h i (d.wt z) : ℤ) ≤ d.φ i z := by
       rw [d.φ_eq]
-      have hεz := d.ε_of_e_eq_some hz
-      have hle' : c.φ i x₁ ≤ d.ε i z := by
-        (cases hdz : d.ε i z <;> cases hdx : d.ε i x₂ <;> cases hcx : c.φ i x₁ <;>
-          simp_all [← WithBot.coe_one, ← WithBot.coe_add]); omega
+      have hle' : c.φ i x₁ ≤ d.ε i z :=
+        withBot_le_of_lt_add_one (d.ε_of_e_eq_some hz ▸ hlt)
       gcongr
     rw [max_eq_right h1, max_eq_right h2, d.φ_of_e_eq_some hz]
 
@@ -254,6 +282,38 @@ theorem tensor_f_of_le {i : ι} {x₁ : B₁} {x₂ : B₂} (hle : c.φ i x₁ �
     (c.tensor d).f i (x₁, x₂) = (d.f i x₂).map (x₁, ·) :=
   ite_eq_right hle.not_gt
 
+section DualTensor
+
+variable (c : AbstractCrystal α h B₁) (d : AbstractCrystal α h B₂)
+
+/-- The **reversal isomorphism** `(B₁ ⊗ B₂)^∨ ≅ B₂^∨ ⊗ B₁^∨` (Banff §7.4). -/
+def dualTensor : Iso (c.tensor d).dual (d.dual.tensor c.dual) where
+  toEquiv := Equiv.prodComm B₁ B₂
+  wt_toFun x := by simp [add_comm]
+  ε_toFun i x := by
+    obtain ⟨x₁, x₂⟩ := x
+    dsimp only [Equiv.prodComm, Prod.swap_prod_mk]
+    simp only [dual_ε, tensor_φ, tensor_ε, dual_wt, map_neg, neg_neg, max_comm]
+  e_toFun i x := by
+    obtain ⟨x₁, x₂⟩ := x
+    dsimp only [Equiv.prodComm, Prod.swap_prod_mk]
+    simp only [dual_e]
+    by_cases hle : c.φ i x₁ ≤ d.ε i x₂
+    · rw [tensor_e_of_le (c := d.dual) (d := c.dual) (by simpa using hle), tensor_f_of_le hle]
+      simp [Option.map_map, Function.comp_def]
+    · have hlt := lt_of_not_ge hle
+      rw [tensor_e_of_lt (c := d.dual) (d := c.dual) (by simpa using hlt), tensor_f_of_lt hlt]
+      simp [Option.map_map, Function.comp_def]
+
+@[simp]
+theorem dualTensor_apply (x : B₁ × B₂) : c.dualTensor d x = x.swap := (rfl)
+
+@[simp]
+theorem dualTensor_symm_apply (x : B₂ × B₁) : (c.dualTensor d).symm x = x.swap := by
+  simp [Iso.symm_apply, dualTensor, Equiv.prodComm_symm]
+
+end DualTensor
+
 private theorem IsSeminormal.tensor_ε_eq_zero_iff {c : AbstractCrystal α h B₁}
     {d : AbstractCrystal α h B₂} (hc : c.IsSeminormal) (hd : d.IsSeminormal)
     (i : ι) (x : B₁ × B₂) :
@@ -261,57 +321,21 @@ private theorem IsSeminormal.tensor_ε_eq_zero_iff {c : AbstractCrystal α h B�
   obtain ⟨x₁, x₂⟩ := x
   have hε1 := hc.ε_nonneg i x₁
   have hφ1 := hc.φ_nonneg i x₁
-  have hε2 := hd.ε_nonneg i x₂
   simp only [tensor_ε, tensor_e]
   split_ifs with hle
-  · have hsub : d.ε i x₂ + (-h i (c.wt x₁) : ℤ) ≤ c.ε i x₁ := by
-      rw [c.φ_eq] at hle
-      (cases hcε : c.ε i x₁ <;> cases hdε : d.ε i x₂ <;>
-        simp_all [← WithBot.coe_add]); omega
+  · have hsub : d.ε i x₂ + (-h i (c.wt x₁) : ℤ) ≤ c.ε i x₁ :=
+      withBot_add_neg_le_iff.mpr (c.φ_eq i x₁ ▸ hle)
     rw [max_eq_left hsub, Option.map_eq_none_iff, ← hc.ε_eq_zero_iff]
   · have hlt := not_le.mp hle
     constructor
     · intro hmax
-      have hlt0 : (0 : WithBot ℤ) < max (c.ε i x₁) (d.ε i x₂ + (-h i (c.wt x₁) : ℤ)) := by
-        refine lt_max_of_lt_right ?_
-        rw [c.φ_eq] at hlt
-        (cases hcε : c.ε i x₁ <;> cases hdε : d.ε i x₂ <;>
-          simp_all [← WithBot.coe_zero, ← WithBot.coe_add]); omega
+      have hlt0 : (0 : WithBot ℤ) < max (c.ε i x₁) (d.ε i x₂ + (-h i (c.wt x₁) : ℤ)) :=
+        lt_max_of_lt_right (lt_of_le_of_lt hε1 (withBot_lt_add_neg_iff.mpr (c.φ_eq i x₁ ▸ hlt)))
       exact absurd hmax hlt0.ne'
     · intro hnone
       rw [Option.map_eq_none_iff, ← hd.ε_eq_zero_iff] at hnone
       rw [hnone] at hlt
       exact absurd hlt hφ1.not_gt
-
-private theorem IsSeminormal.tensor_φ_eq_zero_iff {c : AbstractCrystal α h B₁}
-    {d : AbstractCrystal α h B₂} (hc : c.IsSeminormal) (hd : d.IsSeminormal)
-    (i : ι) (x : B₁ × B₂) :
-    (c.tensor d).φ i x = 0 ↔ (c.tensor d).f i x = none := by
-  obtain ⟨x₁, x₂⟩ := x
-  have hφ1 := hc.φ_nonneg i x₁
-  have hε2 := hd.ε_nonneg i x₂
-  have hφ2 := hd.φ_nonneg i x₂
-  simp only [tensor_φ, tensor_f]
-  split_ifs with hlt
-  · constructor
-    · intro hmax
-      have hlt0 : (0 : WithBot ℤ) < max (c.φ i x₁ + (h i (d.wt x₂) : ℤ)) (d.φ i x₂) := by
-        refine lt_max_of_lt_left ?_
-        have hadd : d.ε i x₂ + (h i (d.wt x₂) : ℤ) < c.φ i x₁ + (h i (d.wt x₂) : ℤ) := by
-          cases hcφ : c.φ i x₁ <;> cases hdε : d.ε i x₂ <;>
-            simp_all [← WithBot.coe_add]
-        rw [← d.φ_eq] at hadd
-        exact lt_of_le_of_lt hφ2 hadd
-      exact absurd hmax hlt0.ne'
-    · intro hnone
-      rw [Option.map_eq_none_iff, ← hc.φ_eq_zero_iff] at hnone
-      rw [hnone] at hlt
-      exact absurd hlt hε2.not_gt
-  · have hle := not_lt.mp hlt
-    have hsub : c.φ i x₁ + (h i (d.wt x₂) : ℤ) ≤ d.φ i x₂ := by
-      rw [d.φ_eq]
-      gcongr
-    rw [max_eq_right hsub, Option.map_eq_none_iff, ← hd.φ_eq_zero_iff]
 
 /-- The tensor product of two seminormal crystals is seminormal. -/
 theorem IsSeminormal.tensor {c : AbstractCrystal α h B₁} {d : AbstractCrystal α h B₂}
@@ -319,57 +343,30 @@ theorem IsSeminormal.tensor {c : AbstractCrystal α h B₁} {d : AbstractCrystal
   ε_nonneg i x := le_max_of_le_left (hc.ε_nonneg i x.1)
   φ_nonneg i x := le_max_of_le_right (hd.φ_nonneg i x.2)
   ε_eq_zero_iff := IsSeminormal.tensor_ε_eq_zero_iff hc hd
-  φ_eq_zero_iff := IsSeminormal.tensor_φ_eq_zero_iff hc hd
+  φ_eq_zero_iff i x := by
+    rw [← dual_ε, ← (c.dualTensor d).ε_apply i x,
+      hd.dual.tensor_ε_eq_zero_iff hc.dual i (c.dualTensor d x),
+      (c.dualTensor d).e_apply i x, Option.map_eq_none_iff, dual_e]
 
 /-- **Banff Lemma 4.1 (raising)**: for seminormal crystals `B₁, B₂`, `e i (b₁ ⊗ b₂) = 0` iff
 `e i b₁ = 0` and `εᵢ(b₂) ≤ φᵢ(b₁)`. -/
 theorem IsSeminormal.tensor_e_eq_none_iff {c : AbstractCrystal α h B₁} {d : AbstractCrystal α h B₂}
     (hc : c.IsSeminormal) (hd : d.IsSeminormal) (i : ι) (x₁ : B₁) (x₂ : B₂) :
     (c.tensor d).e i (x₁, x₂) = none ↔ c.e i x₁ = none ∧ d.ε i x₂ ≤ c.φ i x₁ := by
-  rw [← (hc.tensor hd).ε_eq_zero_iff, tensor_ε, ← hc.ε_eq_zero_iff]
-  dsimp only
-  have hε1 := hc.ε_nonneg i x₁
-  have hε2 := hd.ε_nonneg i x₂
-  have hφ1 := hc.φ_nonneg i x₁
-  rw [c.φ_eq] at hφ1 ⊢
-  cases hcε : c.ε i x₁ with
-  | bot => exact absurd hcε (hc.ε_ne_bot i x₁)
-  | coe a =>
-    cases hdε : d.ε i x₂ with
-    | bot => exact absurd hdε (hd.ε_ne_bot i x₂)
-    | coe b =>
-      rw [hcε] at hε1 hφ1
-      rw [hdε] at hε2
-      rw [← WithBot.coe_add, ← WithBot.coe_max, ← WithBot.coe_add, ← WithBot.coe_zero,
-        WithBot.coe_inj, WithBot.coe_inj, WithBot.coe_le_coe]
-      rw [← WithBot.coe_zero, WithBot.coe_le_coe] at hε1 hε2
-      rw [← WithBot.coe_add, ← WithBot.coe_zero, WithBot.coe_le_coe] at hφ1
-      omega
+  by_cases hle : d.ε i x₂ ≤ c.φ i x₁
+  · simp [tensor_e_of_le hle, hle]
+  · have hlt : c.φ i x₁ < d.ε i x₂ := not_le.mp hle
+    have hne : d.e i x₂ ≠ none :=
+      mt (hd.ε_eq_zero_iff i x₂).mpr (lt_of_le_of_lt (hc.φ_nonneg i x₁) hlt).ne'
+    simp [tensor_e_of_lt hlt, hne, hle]
 
 /-- **Banff Lemma 4.1 (lowering)**: for seminormal crystals `B₁, B₂`, `f i (b₁ ⊗ b₂) = 0` iff
 `f i b₂ = 0` and `φᵢ(b₁) ≤ εᵢ(b₂)`. -/
 theorem IsSeminormal.tensor_f_eq_none_iff {c : AbstractCrystal α h B₁} {d : AbstractCrystal α h B₂}
     (hc : c.IsSeminormal) (hd : d.IsSeminormal) (i : ι) (x₁ : B₁) (x₂ : B₂) :
     (c.tensor d).f i (x₁, x₂) = none ↔ d.f i x₂ = none ∧ c.φ i x₁ ≤ d.ε i x₂ := by
-  rw [← (hc.tensor hd).φ_eq_zero_iff, tensor_φ, ← hd.φ_eq_zero_iff]
-  dsimp only
-  have hφ1 := hc.φ_nonneg i x₁
-  have hε2 := hd.ε_nonneg i x₂
-  have hφ2 := hd.φ_nonneg i x₂
-  rw [d.φ_eq] at hφ2 ⊢
-  cases hcφ : c.φ i x₁ with
-  | bot => exact absurd hcφ (hc.φ_ne_bot i x₁)
-  | coe a =>
-    cases hdε : d.ε i x₂ with
-    | bot => exact absurd hdε (hd.ε_ne_bot i x₂)
-    | coe b =>
-      rw [hcφ] at hφ1
-      rw [hdε] at hε2 hφ2
-      rw [← WithBot.coe_add, ← WithBot.coe_add, ← WithBot.coe_max, ← WithBot.coe_zero,
-        WithBot.coe_inj, WithBot.coe_inj, WithBot.coe_le_coe]
-      rw [← WithBot.coe_zero, WithBot.coe_le_coe] at hφ1 hε2
-      rw [← WithBot.coe_add, ← WithBot.coe_zero, WithBot.coe_le_coe] at hφ2
-      omega
+  rw [← Option.map_eq_none_iff (f := c.dualTensor d), ← dual_e, ← (c.dualTensor d).e_apply]
+  simpa [dualTensor_apply] using hd.dual.tensor_e_eq_none_iff hc.dual i x₂ x₁
 
 end Tensor
 
@@ -478,53 +475,40 @@ private theorem Hom.IsStrict.tensor_e {ψ : Hom c c'} {χ : Hom d d'}
         | none => simp
         | some z => cases hχz : χ z <;> simp [hχz, h1]
 
+private theorem Hom.tensor_map_swap (ψ : Hom c c') (χ : Hom d d') (x : B₁ × B₄) :
+    (ψ.tensor χ x).map Prod.swap = (χ.dual.tensor ψ.dual) x.swap := by
+  cases h1 : ψ x.1 <;> cases h2 : χ x.2 <;> simp [Hom.tensor_apply, h1, h2]
+
+private theorem tensor_f_map_swap (c : AbstractCrystal α h B₁) (d : AbstractCrystal α h B₂)
+    (i : ι) (y : B₁ × B₂) :
+    ((c.tensor d).f i y).map Prod.swap = (d.dual.tensor c.dual).e i y.swap := by
+  rw [show (Prod.swap : B₁ × B₂ → B₂ × B₁) = c.dualTensor d from
+    funext fun z => (c.dualTensor_apply d z).symm]
+  simpa [dualTensor_apply] using ((c.dualTensor d).e_apply i y).symm
+
 private theorem Hom.IsStrict.tensor_f {ψ : Hom c c'} {χ : Hom d d'}
     (hψ : ψ.IsStrict) (hχ : χ.IsStrict) (i : ι) (x : B₁ × B₄) :
     (ψ.tensor χ x).bind ((c'.tensor d').f i) = ((c.tensor d).f i x).bind (ψ.tensor χ) := by
-  obtain ⟨x₁, x₂⟩ := x
-  have h1f := hψ.f_bind i x₁
-  have h2f := hχ.f_bind i x₂
-  rw [AbstractCrystal.tensor_f]
-  cases h1 : ψ x₁ with
-  | none =>
-    simp only [tensor_apply, h1]
-    split_ifs
-    · cases hf : c.f i x₁ with
-      | none => simp
-      | some z =>
-        have hz : ψ z = none := by simpa [h1, hf] using h1f.symm
-        simp [hz]
-    · cases hf : d.f i x₂ <;> simp [h1]
-  | some y₁ =>
-    cases h2 : χ x₂ with
-    | none =>
-      simp only [tensor_apply, h2]
-      split_ifs
-      · cases hf : c.f i x₁ <;> simp [h2]
-      · cases hf : d.f i x₂ with
-        | none => simp
-        | some z =>
-          have hz : χ z = none := by simpa [h2, hf] using h2f.symm
-          simp [hz]
-    | some y₂ =>
-      simp only [tensor_apply, h1, h2, Option.bind_some, Option.map_some, AbstractCrystal.tensor_f,
-        χ.ε_of_eq_some i h2, ψ.φ_of_eq_some i h1]
-      split_ifs
-      · simp only [h1, Option.bind_some] at h1f
-        rw [h1f]
-        cases hf : c.f i x₁ with
-        | none => simp
-        | some z => cases hψz : ψ z <;> simp [hψz, h2]
-      · simp only [h2, Option.bind_some] at h2f
-        rw [h2f]
-        cases hf : d.f i x₂ with
-        | none => simp
-        | some z => cases hχz : χ z <;> simp [hχz, h1]
+  apply Option.map_injective Prod.swap_injective
+  rw [Option.map_bind, Option.map_bind]
+  dsimp only [Function.comp_def]
+  have hL : ((ψ.tensor χ x).bind fun y => ((c'.tensor d').f i y).map Prod.swap) =
+      ((χ.dual.tensor ψ.dual) x.swap).bind ((d'.dual.tensor c'.dual).e i) := by
+    simp_rw [tensor_f_map_swap, ← Hom.tensor_map_swap]
+    cases ψ.tensor χ x <;> simp
+  have hR : (((c.tensor d).f i x).bind fun y => (ψ.tensor χ y).map Prod.swap) =
+      ((d.dual.tensor c.dual).e i x.swap).bind (χ.dual.tensor ψ.dual) := by
+    simp_rw [Hom.tensor_map_swap, ← tensor_f_map_swap]
+    cases (c.tensor d).f i x <;> simp
+  rw [hL, hR]
+  exact Hom.IsStrict.tensor_e hχ.dual hψ.dual i x.swap
 
+/-- The tensor product of two strict crystal morphisms is strict. -/
 theorem Hom.IsStrict.tensor {ψ : Hom c c'} {χ : Hom d d'}
     (hψ : ψ.IsStrict) (hχ : χ.IsStrict) : (ψ.tensor χ).IsStrict :=
   ⟨Hom.IsStrict.tensor_e hψ hχ, Hom.IsStrict.tensor_f hψ hχ⟩
 
+/-- The tensor product of two crystal embeddings is an embedding. -/
 theorem Hom.IsEmbedding.tensor {ψ : Hom c c'} {χ : Hom d d'}
     (hψ : ψ.IsEmbedding) (hχ : χ.IsEmbedding) : (ψ.tensor χ).IsEmbedding := by
   rw [Hom.isEmbedding_iff] at hψ hχ ⊢
@@ -560,9 +544,9 @@ theorem Iso.tensor_apply (ψ : Iso c c') (χ : Iso d d') (x : B₁ × B₄) :
 
 end Functoriality
 
-/-! ### Associativity and reversal of tensor products -/
+/-! ### Associativity of tensor products -/
 
-section AssocAndDual
+section Assoc
 
 variable (c : AbstractCrystal α h B₁) (d : AbstractCrystal α h B₂) (g : AbstractCrystal α h B₃)
 
@@ -573,9 +557,7 @@ private theorem tensorAssoc_e_aux (i : ι) (x₁ : B₁) (x₂ : B₂) (x₃ : B
   · by_cases h2 : g.ε i x₃ ≤ c.φ i x₁ + (h i (d.wt x₂) : ℤ)
     · have hleft : (d.tensor g).ε i (x₂, x₃) ≤ c.φ i x₁ := by
         rw [tensor_ε, max_le_iff]
-        refine ⟨h1, ?_⟩
-        (cases hg : g.ε i x₃ <;> cases hc : c.φ i x₁ <;>
-          simp_all [← WithBot.coe_add]); omega
+        exact ⟨h1, withBot_add_neg_le_iff.mpr h2⟩
       have hright : g.ε i x₃ ≤ (c.tensor d).φ i (x₁, x₂) := by
         rw [tensor_φ]
         exact le_max_of_le_left h2
@@ -590,9 +572,7 @@ private theorem tensorAssoc_e_aux (i : ι) (x₁ : B₁) (x₂ : B₂) (x₃ : B
         exact max_lt hgt hd_lt
       have hleft : c.φ i x₁ < (d.tensor g).ε i (x₂, x₃) := by
         rw [tensor_ε]
-        refine lt_max_of_lt_right ?_
-        (cases hg : g.ε i x₃ <;> cases hc : c.φ i x₁ <;>
-          simp_all [← WithBot.coe_add]); omega
+        exact lt_max_of_lt_right (withBot_lt_add_neg_iff.mpr hgt)
       rw [tensor_e_of_lt hleft, tensor_e_of_lt hd_lt, tensor_e_of_lt houter]
       simp [Option.map_map, Function.comp_def]
   · have hgt : c.φ i x₁ < d.ε i x₂ := not_le.mp h1
@@ -637,97 +617,29 @@ theorem tensorAssoc_apply (x : (B₁ × B₂) × B₃) :
 @[simp]
 theorem tensorAssoc_symm_apply (x : B₁ × B₂ × B₃) :
     (c.tensorAssoc d g).symm x = ((x.1, x.2.1), x.2.2) := by
-  rw [Iso.symm_apply]
-  rfl
+  simp [Iso.symm_apply, tensorAssoc, Equiv.prodAssoc_symm_apply]
 
-/-- The **reversal isomorphism** `(B₁ ⊗ B₂)^∨ ≅ B₂^∨ ⊗ B₁^∨` (Banff §7.4). -/
-def dualTensor : Iso (c.tensor d).dual (d.dual.tensor c.dual) where
-  toEquiv := Equiv.prodComm B₁ B₂
-  wt_toFun x := by simp [add_comm]
-  ε_toFun i x := by
-    obtain ⟨x₁, x₂⟩ := x
-    dsimp only [Equiv.prodComm, Prod.swap_prod_mk]
-    simp only [dual_ε, tensor_φ, tensor_ε, dual_wt, map_neg, neg_neg, max_comm]
-  e_toFun i x := by
-    obtain ⟨x₁, x₂⟩ := x
-    dsimp only [Equiv.prodComm, Prod.swap_prod_mk]
-    simp only [dual_e]
-    by_cases hle : c.φ i x₁ ≤ d.ε i x₂
-    · rw [tensor_e_of_le (c := d.dual) (d := c.dual) (by simpa using hle), tensor_f_of_le hle]
-      simp [Option.map_map, Function.comp_def]
-    · have hlt := lt_of_not_ge hle
-      rw [tensor_e_of_lt (c := d.dual) (d := c.dual) (by simpa using hlt), tensor_f_of_lt hlt]
-      simp [Option.map_map, Function.comp_def]
+end Assoc
 
-@[simp]
-theorem dualTensor_apply (x : B₁ × B₂) : c.dualTensor d x = x.swap := (rfl)
+/-! ### Tensor products with weight-shift crystals and `B(1) ⊗ B(1)` -/
 
-@[simp]
-theorem dualTensor_symm_apply (x : B₂ × B₁) : (c.dualTensor d).symm x = x.swap := by
-  rw [Iso.symm_apply]
-  rfl
-
-end AssocAndDual
-
-/-! ### Weight-shift crystals `T_λ` -/
-
-section WeightShift
+section WeightShiftTensor
 
 variable (α h)
-
-/-- Kashiwara's **weight-shift crystal** `T_λ` (Banff Example 7.3): a one-element crystal of weight
-`λ` on which `eᵢ = fᵢ = 0` and `εᵢ = φᵢ = -∞`. -/
-def weightShift (lam : X) : AbstractCrystal α h PUnit where
-  wt _ := lam
-  e _ _ := none
-  f _ _ := none
-  ε _ _ := ⊥
-  φ _ _ := ⊥
-  φ_eq _ _ := (WithBot.bot_add _).symm
-  f_eq_some_iff := by simp
-  wt_of_e_eq_some he := by simp at he
-  ε_of_e_eq_some he := by simp at he
-  φ_of_e_eq_some he := by simp at he
-  e_eq_none_of_φ_eq_bot _ := rfl
-  f_eq_none_of_φ_eq_bot _ := rfl
-
-@[simp]
-theorem weightShift_wt (lam : X) (u : PUnit) : (weightShift α h lam).wt u = lam := (rfl)
-
-@[simp]
-theorem weightShift_e (lam : X) (i : ι) (u : PUnit) :
-    (weightShift α h lam).e i u = none := (rfl)
-
-@[simp]
-theorem weightShift_f (lam : X) (i : ι) (u : PUnit) :
-    (weightShift α h lam).f i u = none := (rfl)
-
-@[simp]
-theorem weightShift_ε (lam : X) (i : ι) (u : PUnit) :
-    (weightShift α h lam).ε i u = ⊥ := (rfl)
-
-@[simp]
-theorem weightShift_φ (lam : X) (i : ι) (u : PUnit) :
-    (weightShift α h lam).φ i u = ⊥ := (rfl)
-
-theorem not_isSeminormal_weightShift [Nonempty ι] (lam : X) :
-    ¬ (weightShift α h lam).IsSeminormal := by
-  intro hs
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  exact hs.ε_ne_bot i PUnit.unit rfl
 
 /-- Tensoring `T_λ` with `T_μ` is isomorphic to `T_(λ+μ)`. -/
 def weightShiftTensor (lam mu : X) :
     Iso ((weightShift α h lam).tensor (weightShift α h mu)) (weightShift α h (lam + mu)) where
   toEquiv := Equiv.prodPUnit PUnit
-  wt_toFun _ := rfl
+  wt_toFun _ := by simp
   ε_toFun _ _ := by simp
   e_toFun _ _ := by rw [tensor_e]; simp
 
 variable {α h} (c : AbstractCrystal α h B₁)
 
 theorem tensor_weightShift_wt (lam : X) (x : B₁ × PUnit) :
-    (c.tensor (weightShift α h lam)).wt x = c.wt x.1 + lam := (rfl)
+    (c.tensor (weightShift α h lam)).wt x = c.wt x.1 + lam := by
+  simp
 
 theorem tensor_weightShift_ε (lam : X) (i : ι) (x : B₁ × PUnit) :
     (c.tensor (weightShift α h lam)).ε i x = c.ε i x.1 := by
@@ -780,183 +692,10 @@ def weightShiftZeroTensor : Iso ((weightShift α h 0).tensor c) c where
 theorem weightShiftZeroTensor_apply (x : PUnit × B₁) :
     c.weightShiftZeroTensor x = x.2 := (rfl)
 
-end WeightShift
-
-/-! ### Elementary crystals `Bᵢ` and rank-one strings -/
-
-section Elementary
-
-/-- Kashiwara's **elementary crystal** `Bᵢ = {bᵢ(n) : n ∈ ℤ}` (Banff Example 7.4): `wt(n) = nαᵢ`,
-`e i n = n + 1`, `f i n = n - 1`, `εᵢ(n) = -n`, `φᵢ(n) = n`, and `e j = f j = 0`, `εⱼ = φⱼ = -∞` for
-`j ≠ i`. -/
-def elementary [DecidableEq ι] (α : ι → X) (h : ι → X →ₗ[ℤ] ℤ) (i : ι)
-    (hi : h i (α i) = 2) : AbstractCrystal α h ℤ where
-  wt n := n • α i
-  e j n := if j = i then some (n + 1) else none
-  f j n := if j = i then some (n - 1) else none
-  ε j n := if j = i then ((-n : ℤ) : WithBot ℤ) else ⊥
-  φ j n := if j = i then ((n : ℤ) : WithBot ℤ) else ⊥
-  φ_eq j n := by
-    split_ifs with hj
-    · subst hj
-      simp only [map_zsmul, hi, smul_eq_mul, ← WithBot.coe_add, WithBot.coe_inj]
-      omega
-    · simp
-  f_eq_some_iff {j x y} := by
-    split_ifs with hj
-    · simp only [Option.some.injEq]
-      omega
-    · simp
-  wt_of_e_eq_some {j x y} he := by
-    split_ifs at he with hj
-    subst hj
-    cases he
-    rw [add_zsmul, one_zsmul]
-  ε_of_e_eq_some {j x y} he := by
-    split_ifs at he with hj
-    subst hj
-    cases he
-    simp [← WithBot.coe_one, ← WithBot.coe_add]
-  φ_of_e_eq_some {j x y} he := by
-    split_ifs at he with hj
-    subst hj
-    cases he
-    simp [← WithBot.coe_one, ← WithBot.coe_add]
-  e_eq_none_of_φ_eq_bot {j n} hbot := by
-    split_ifs at hbot with hj
-    · exact absurd hbot WithBot.coe_ne_bot
-    · exact ite_eq_right hj
-  f_eq_none_of_φ_eq_bot {j n} hbot := by
-    split_ifs at hbot with hj
-    · exact absurd hbot WithBot.coe_ne_bot
-    · exact ite_eq_right hj
-
-@[simp]
-theorem elementary_wt [DecidableEq ι] (i : ι) (hi : h i (α i) = 2) (n : ℤ) :
-    (elementary α h i hi).wt n = n • α i := (rfl)
-
-@[simp]
-theorem elementary_e_self [DecidableEq ι] (i : ι) (hi : h i (α i) = 2) (n : ℤ) :
-    (elementary α h i hi).e i n = some (n + 1) :=
-  ite_eq_left rfl
-
-@[simp]
-theorem elementary_f_self [DecidableEq ι] (i : ι) (hi : h i (α i) = 2) (n : ℤ) :
-    (elementary α h i hi).f i n = some (n - 1) :=
-  ite_eq_left rfl
-
-@[simp]
-theorem elementary_ε_self [DecidableEq ι] (i : ι) (hi : h i (α i) = 2) (n : ℤ) :
-    (elementary α h i hi).ε i n = ((-n : ℤ) : WithBot ℤ) :=
-  ite_eq_left rfl
-
-@[simp]
-theorem elementary_φ_self [DecidableEq ι] (i : ι) (hi : h i (α i) = 2) (n : ℤ) :
-    (elementary α h i hi).φ i n = ((n : ℤ) : WithBot ℤ) :=
-  ite_eq_left rfl
-
-theorem not_isSeminormal_elementary [DecidableEq ι] (i : ι) (hi : h i (α i) = 2) :
-    ¬ (elementary α h i hi).IsSeminormal := by
-  intro hs
-  have h1 := hs.ε_nonneg i 1
-  simp [← WithBot.coe_zero, WithBot.coe_le_coe] at h1
-
-/-- The rank-one seminormal crystal string `B(n)` of length `n` starting at a weight `λ` with
-`⟨h, λ⟩ = n`. -/
-def rankOneString (α : Unit → X) (h : Unit → X →ₗ[ℤ] ℤ) (hα : h () (α ()) = 2) (n : ℕ)
-    (lam : X) (hlam : h () lam = n) : AbstractCrystal α h (Fin (n + 1)) where
-  wt k := lam - (k : ℕ) • α ()
-  e _ k := if hk : 0 < (k : ℕ) then some ⟨k - 1, by omega⟩ else none
-  f _ k := if hk : (k : ℕ) < n then some ⟨k + 1, by omega⟩ else none
-  ε _ k := ((k : ℤ) : WithBot ℤ)
-  φ _ k := (((n - k : ℕ) : ℤ) : WithBot ℤ)
-  φ_eq _ k := by
-    simp only [map_sub, map_nsmul, hlam, hα, nsmul_eq_mul, ← WithBot.coe_add, WithBot.coe_inj]
-    omega
-  f_eq_some_iff {_ x y} := by
-    split_ifs with h1 h2
-    · simp only [Option.some.injEq, Fin.ext_iff]
-      omega
-    · simp only [Option.some.injEq, iff_false]
-      intro hxy
-      have := congrArg Fin.val hxy
-      dsimp at this
-      omega
-    · simp only [Option.some.injEq, false_iff]
-      intro hxy
-      have := congrArg Fin.val hxy
-      dsimp at this
-      omega
-    · simp
-  wt_of_e_eq_some {_ x y} he := by
-    split_ifs at he with hk
-    cases he
-    have hk1 : (x : ℕ) = (x : ℕ) - 1 + 1 := by omega
-    conv_rhs => rw [hk1, add_nsmul, one_nsmul, sub_add_eq_sub_sub, sub_add_cancel]
-  ε_of_e_eq_some {_ x y} he := by
-    split_ifs at he with hk
-    cases he
-    simp only [← WithBot.coe_one, ← WithBot.coe_add, WithBot.coe_inj]
-    omega
-  φ_of_e_eq_some {_ x y} he := by
-    split_ifs at he with hk
-    cases he
-    have := x.isLt
-    simp only [← WithBot.coe_one, ← WithBot.coe_add, WithBot.coe_inj]
-    omega
-  e_eq_none_of_φ_eq_bot {_ x} hbot := absurd hbot WithBot.coe_ne_bot
-  f_eq_none_of_φ_eq_bot {_ x} hbot := absurd hbot WithBot.coe_ne_bot
-
-@[simp]
-theorem rankOneString_wt (α : Unit → X) (h : Unit → X →ₗ[ℤ] ℤ) (hα : h () (α ()) = 2) (n : ℕ)
-    (lam : X) (hlam : h () lam = n) (k : Fin (n + 1)) :
-    (rankOneString α h hα n lam hlam).wt k = lam - (k : ℕ) • α () := (rfl)
-
-@[simp]
-theorem rankOneString_e (α : Unit → X) (h : Unit → X →ₗ[ℤ] ℤ) (hα : h () (α ()) = 2) (n : ℕ)
-    (lam : X) (hlam : h () lam = n) (i : Unit) (k : Fin (n + 1)) :
-    (rankOneString α h hα n lam hlam).e i k =
-      if hk : 0 < (k : ℕ) then some ⟨k - 1, by omega⟩ else none := (rfl)
-
-@[simp]
-theorem rankOneString_f (α : Unit → X) (h : Unit → X →ₗ[ℤ] ℤ) (hα : h () (α ()) = 2) (n : ℕ)
-    (lam : X) (hlam : h () lam = n) (i : Unit) (k : Fin (n + 1)) :
-    (rankOneString α h hα n lam hlam).f i k =
-      if hk : (k : ℕ) < n then some ⟨k + 1, by omega⟩ else none := (rfl)
-
-@[simp]
-theorem rankOneString_ε (α : Unit → X) (h : Unit → X →ₗ[ℤ] ℤ) (hα : h () (α ()) = 2) (n : ℕ)
-    (lam : X) (hlam : h () lam = n) (i : Unit) (k : Fin (n + 1)) :
-    (rankOneString α h hα n lam hlam).ε i k = ((k : ℤ) : WithBot ℤ) := (rfl)
-
-@[simp]
-theorem rankOneString_φ (α : Unit → X) (h : Unit → X →ₗ[ℤ] ℤ) (hα : h () (α ()) = 2) (n : ℕ)
-    (lam : X) (hlam : h () lam = n) (i : Unit) (k : Fin (n + 1)) :
-    (rankOneString α h hα n lam hlam).φ i k = (((n - k : ℕ) : ℤ) : WithBot ℤ) := (rfl)
-
-theorem isSeminormal_rankOneString (α : Unit → X) (h : Unit → X →ₗ[ℤ] ℤ) (hα : h () (α ()) = 2)
-    (n : ℕ) (lam : X) (hlam : h () lam = n) :
-    (rankOneString α h hα n lam hlam).IsSeminormal := by
-  refine ⟨fun _ k => by simp [← WithBot.coe_zero, WithBot.coe_le_coe],
-    fun _ k => by simp [← WithBot.coe_zero, WithBot.coe_le_coe], fun _ k => ?_, fun _ k => ?_⟩
-  · simp only [rankOneString_ε, rankOneString_e]
-    split_ifs with hk
-    · simp only [iff_false]
-      rw [← WithBot.coe_zero, WithBot.coe_inj]
-      omega
-    · simp only [iff_true]
-      have hk0 : (k : ℕ) = 0 := by omega
-      simp [hk0]
-  · simp only [rankOneString_φ, rankOneString_f]
-    split_ifs with hk
-    · simp only [iff_false]
-      rw [← WithBot.coe_zero, WithBot.coe_inj]
-      omega
-    · simp only [iff_true]
-      have hkn : n - (k : ℕ) = 0 := by omega
-      simp [hkn]
-
-private theorem rankOneString_one_tensor_check (α : Unit → X) (h : Unit → X →ₗ[ℤ] ℤ)
+/-- Explicit verification of Kashiwara's tie convention on `B(1) ⊗ B(1)`: `f () (0, 0) = (1, 0)`,
+`f () (1, 0) = (1, 1)` (the tie `φ () 1 = 0 = ε () 0` lowers on the right), and `e () (0, 1) = 0`
+(the tie `φ () 0 = 1 = ε () 1` raises on the left). -/
+theorem rankOneString_one_tensor_tie (α : Unit → X) (h : Unit → X →ₗ[ℤ] ℤ)
     (hα : h () (α ()) = 2) (lam : X) (hlam : h () lam = 1) :
     ((rankOneString α h hα 1 lam hlam).tensor (rankOneString α h hα 1 lam hlam)).f () (0, 0) =
         some (1, 0) ∧
@@ -978,7 +717,7 @@ private theorem rankOneString_one_tensor_check (α : Unit → X) (h : Unit → X
       simp
     simp [tensor_e_of_le hle]
 
-end Elementary
+end WeightShiftTensor
 
 end AbstractCrystal
 

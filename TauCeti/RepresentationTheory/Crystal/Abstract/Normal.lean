@@ -187,10 +187,7 @@ theorem toAbstractCrystal_toNormalCrystal
     (c : AbstractCrystal (fun i : b.support => P.root i)
       (fun i : b.support => P.toLinearMap.flip (P.coroot i)) B)
     (hc : c.IsSeminormal) : (c.toNormalCrystal hc).toAbstractCrystal = c := by
-  ext
-  · rfl
-  · rfl
-  · simp
+  ext <;> simp
 
 end AbstractCrystal
 
@@ -200,7 +197,7 @@ namespace NormalCrystal
 @[simp]
 theorem toNormalCrystal_toAbstractCrystal (c : NormalCrystal P b B) :
     c.toAbstractCrystal.toNormalCrystal c.isSeminormal_toAbstractCrystal = c := by
-  ext <;> rfl
+  ext <;> simp [AbstractCrystal.toNormalCrystal]
 
 /-- `NormalCrystal P b B` is in bijection with seminormal `AbstractCrystal`s on `B` over the
 simple roots and coroots of `(P, b)`. -/
@@ -212,6 +209,16 @@ def equivSeminormalAbstractCrystal :
   invFun c := c.val.toNormalCrystal c.property
   left_inv c := c.toNormalCrystal_toAbstractCrystal
   right_inv c := Subtype.ext (AbstractCrystal.toAbstractCrystal_toNormalCrystal c.val c.property)
+
+@[simp]
+theorem equivSeminormalAbstractCrystal_apply (c : NormalCrystal P b B) :
+    (equivSeminormalAbstractCrystal c).val = c.toAbstractCrystal := (rfl)
+
+@[simp]
+theorem equivSeminormalAbstractCrystal_symm_apply
+    (c : {c : AbstractCrystal (fun i : b.support => P.root i)
+      (fun i : b.support => P.toLinearMap.flip (P.coroot i)) B // c.IsSeminormal}) :
+    equivSeminormalAbstractCrystal.symm c = c.val.toNormalCrystal c.property := (rfl)
 
 /-! ### Compatibility with tensor products and duality -/
 
@@ -235,6 +242,8 @@ end NormalCrystal
 
 namespace AbstractCrystal
 
+/-- Converting a tensor product of seminormal abstract crystals to a `NormalCrystal` gives the
+tensor product of the conversions. -/
 theorem toNormalCrystal_tensor
     {c : AbstractCrystal (fun i : b.support => P.root i)
       (fun i : b.support => P.toLinearMap.flip (P.coroot i)) B}
@@ -245,8 +254,10 @@ theorem toNormalCrystal_tensor
       (c.toNormalCrystal hc).tensor (d.toNormalCrystal hd) := by
   apply NormalCrystal.equivSeminormalAbstractCrystal.injective
   apply Subtype.ext
-  simp [NormalCrystal.equivSeminormalAbstractCrystal, NormalCrystal.toAbstractCrystal_tensor]
+  simp [NormalCrystal.toAbstractCrystal_tensor]
 
+/-- Converting the dual of a seminormal abstract crystal to a `NormalCrystal` gives the dual of
+the conversion. -/
 theorem toNormalCrystal_dual
     {c : AbstractCrystal (fun i : b.support => P.root i)
       (fun i : b.support => P.toLinearMap.flip (P.coroot i)) B}
@@ -254,7 +265,7 @@ theorem toNormalCrystal_dual
     c.dual.toNormalCrystal hc.dual = (c.toNormalCrystal hc).dual := by
   apply NormalCrystal.equivSeminormalAbstractCrystal.injective
   apply Subtype.ext
-  simp [NormalCrystal.equivSeminormalAbstractCrystal, NormalCrystal.toAbstractCrystal_dual]
+  simp [NormalCrystal.toAbstractCrystal_dual]
 
 end AbstractCrystal
 
@@ -312,6 +323,18 @@ def strictHomEquivAbstractCrystalHom (c : NormalCrystal P b B) (d : NormalCrysta
   left_inv _ := StrictHom.ext fun _ => rfl
   right_inv _ := Subtype.ext (AbstractCrystal.Hom.ext fun _ => Option.some_get _)
 
+@[simp]
+theorem strictHomEquivAbstractCrystalHom_apply (c : NormalCrystal P b B)
+    (d : NormalCrystal P b B') (ψ : NormalCrystal.StrictHom c d) :
+    (strictHomEquivAbstractCrystalHom c d ψ).val = ψ.toAbstractCrystalHom := (rfl)
+
+@[simp]
+theorem strictHomEquivAbstractCrystalHom_symm_apply (c : NormalCrystal P b B)
+    (d : NormalCrystal P b B')
+    (ψ : {ψ : AbstractCrystal.Hom c.toAbstractCrystal d.toAbstractCrystal //
+      ψ.IsStrict ∧ ∀ x, (ψ x).isSome}) (x : B) :
+    (strictHomEquivAbstractCrystalHom c d).symm ψ x = (ψ.val x).get (ψ.property.2 x) := (rfl)
+
 namespace StrictIso
 
 variable {c : NormalCrystal P b B} {d : NormalCrystal P b B'}
@@ -342,6 +365,17 @@ def strictIsoEquivAbstractCrystalIso (c : NormalCrystal P b B) (d : NormalCrysta
       e_toFun := ψ.e_apply }
   left_inv _ := StrictIso.ext fun _ => rfl
   right_inv _ := AbstractCrystal.Iso.ext fun _ => rfl
+
+@[simp]
+theorem strictIsoEquivAbstractCrystalIso_apply (c : NormalCrystal P b B)
+    (d : NormalCrystal P b B') (ψ : NormalCrystal.StrictIso c d) :
+    strictIsoEquivAbstractCrystalIso c d ψ = ψ.toAbstractCrystalIso := (rfl)
+
+@[simp]
+theorem strictIsoEquivAbstractCrystalIso_symm_apply (c : NormalCrystal P b B)
+    (d : NormalCrystal P b B')
+    (ψ : AbstractCrystal.Iso c.toAbstractCrystal d.toAbstractCrystal) (x : B) :
+    (strictIsoEquivAbstractCrystalIso c d).symm ψ x = ψ x := (rfl)
 
 end NormalCrystal
 

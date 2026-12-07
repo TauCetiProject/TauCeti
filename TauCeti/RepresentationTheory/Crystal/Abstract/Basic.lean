@@ -37,7 +37,8 @@ nonnegative integers measuring the exact lengths of the `e i`- and `f i`-strings
   and negating weights.
 * `TauCeti.AbstractCrystal.eIter`, `TauCeti.AbstractCrystal.fIter`: iterated root operators.
 * `TauCeti.AbstractCrystal.IsSeminormal`: seminormality of an abstract crystal.
-* `TauCeti.AbstractCrystal.ofIsEmpty`: the canonical crystal over an empty index set.
+* `TauCeti.AbstractCrystal.ofIsEmpty`: the abstract crystal over an empty index set with a
+  prescribed weight map.
 
 ## Main results
 
@@ -86,7 +87,7 @@ structure AbstractCrystal (B : Type x₁) where
   ε_of_e_eq_some {i : ι} {x y : B} : e i x = some y → ε i y + 1 = ε i x
   /-- Raising increases `φ i` by `1`. -/
   φ_of_e_eq_some {i : ι} {x y : B} : e i x = some y → φ i y = φ i x + 1
-  /-- Both operators vanish where `φ i = -∞`. -/
+  /-- Raising vanishes where `φ i = -∞`. -/
   e_eq_none_of_φ_eq_bot {i : ι} {x : B} : φ i x = ⊥ → e i x = none
   /-- Lowering vanishes where `φ i = -∞`. -/
   f_eq_none_of_φ_eq_bot {i : ι} {x : B} : φ i x = ⊥ → f i x = none
@@ -306,20 +307,13 @@ theorem ε_of_eIter_eq_some (he : c.eIter i n x = some y) :
   | succ n ih =>
     rw [eIter_succ, Option.bind_eq_some_iff] at he
     obtain ⟨z, hz, hzx⟩ := he
-    have h1 := c.ε_of_e_eq_some hz
-    have h2 := ih hzx
-    rw [Nat.cast_add, Nat.cast_one, WithBot.coe_add, ← add_assoc, h2, WithBot.coe_one, h1]
+    rw [← c.ε_of_e_eq_some hz, ← ih hzx]
+    simp [add_assoc, ← WithBot.coe_one, ← WithBot.coe_add]
 
 /-- Raising `n` times increases `φ i` by `n`. -/
 theorem φ_of_eIter_eq_some (he : c.eIter i n x = some y) :
     c.φ i y = c.φ i x + ((n : ℤ) : WithBot ℤ) := by
-  induction n generalizing x with
-  | zero => simp_all
-  | succ n ih =>
-    rw [eIter_succ, Option.bind_eq_some_iff] at he
-    obtain ⟨z, hz, hzx⟩ := he
-    rw [ih hzx, c.φ_of_e_eq_some hz, Nat.cast_add, Nat.cast_one, WithBot.coe_add, WithBot.coe_one,
-      add_assoc (c.φ i x) 1 _, add_comm (1 : WithBot ℤ), ← add_assoc]
+  simpa using (c.dual.ε_of_eIter_eq_some (by simpa using c.fIter_eq_some_iff.mpr he)).symm
 
 /-- Lowering `n` times increases `ε i` by `n`. -/
 theorem ε_of_fIter_eq_some (hf : c.fIter i n x = some y) :
@@ -353,6 +347,14 @@ namespace IsSeminormal
 variable {c : AbstractCrystal α h B} (hc : c.IsSeminormal)
 
 include hc in
+/-- The dual of a seminormal crystal is seminormal. -/
+theorem dual : c.dual.IsSeminormal where
+  ε_nonneg := hc.φ_nonneg
+  φ_nonneg := hc.ε_nonneg
+  ε_eq_zero_iff := hc.φ_eq_zero_iff
+  φ_eq_zero_iff := hc.ε_eq_zero_iff
+
+include hc in
 theorem ε_ne_bot (i : ι) (x : B) : c.ε i x ≠ ⊥ :=
   ne_bot_of_le_ne_bot (by simp) (hc.ε_nonneg i x)
 
@@ -374,13 +376,7 @@ theorem exists_nat_ε (i : ι) (x : B) : ∃ n : ℕ, c.ε i x = (n : ℤ) := by
 include hc in
 /-- In a seminormal crystal, `φ i x` is a natural number. -/
 theorem exists_nat_φ (i : ι) (x : B) : ∃ n : ℕ, c.φ i x = (n : ℤ) := by
-  have hne := hc.φ_ne_bot i x
-  have hle := hc.φ_nonneg i x
-  cases hφ : c.φ i x with
-  | bot => exact (hne hφ).elim
-  | coe a =>
-    rw [hφ] at hle
-    exact ⟨a.toNat, by rw [Int.ofNat_toNat, max_eq_left (WithBot.coe_le_coe.mp hle)]⟩
+  simpa using hc.dual.exists_nat_ε i x
 
 include hc in
 /-- In a seminormal crystal, `e i ^ n x` is defined exactly when `n ≤ ε i x`. -/
@@ -406,17 +402,10 @@ theorem isSome_eIter_iff (i : ι) (n : ℕ) (x : B) :
       omega
 
 include hc in
+/-- In a seminormal crystal, `e i ^ n x = none` if and only if `ε i x < n`. -/
 theorem eIter_eq_none_iff (i : ι) (n : ℕ) (x : B) :
     c.eIter i n x = none ↔ c.ε i x < ((n : ℤ) : WithBot ℤ) := by
   rw [← Option.not_isSome_iff_eq_none, hc.isSome_eIter_iff, not_le]
-
-include hc in
-/-- The dual of a seminormal crystal is seminormal. -/
-theorem dual : c.dual.IsSeminormal where
-  ε_nonneg := hc.φ_nonneg
-  φ_nonneg := hc.ε_nonneg
-  ε_eq_zero_iff := hc.φ_eq_zero_iff
-  φ_eq_zero_iff := hc.ε_eq_zero_iff
 
 include hc in
 /-- In a seminormal crystal, `f i ^ n x` is defined exactly when `n ≤ φ i x`. -/
@@ -425,6 +414,7 @@ theorem isSome_fIter_iff (i : ι) (n : ℕ) (x : B) :
   simpa using hc.dual.isSome_eIter_iff i n x
 
 include hc in
+/-- In a seminormal crystal, `f i ^ n x = none` if and only if `φ i x < n`. -/
 theorem fIter_eq_none_iff (i : ι) (n : ℕ) (x : B) :
     c.fIter i n x = none ↔ c.φ i x < ((n : ℤ) : WithBot ℤ) := by
   rw [← Option.not_isSome_iff_eq_none, hc.isSome_fIter_iff, not_le]
@@ -487,6 +477,11 @@ def ofIsEmpty [IsEmpty ι] (wt : B → X) : AbstractCrystal α h B where
   e_eq_none_of_φ_eq_bot {i} := isEmptyElim i
   f_eq_none_of_φ_eq_bot {i} := isEmptyElim i
 
+@[simp]
+theorem ofIsEmpty_wt [IsEmpty ι] (wt : B → X) :
+    (ofIsEmpty (α := α) (h := h) wt).wt = wt := (rfl)
+
+/-- Over an empty index set, an abstract crystal is determined by its weight map. -/
 theorem ext_of_isEmpty [IsEmpty ι] {c d : AbstractCrystal α h B} (hwt : c.wt = d.wt) :
     c = d :=
   ext hwt (funext fun i => isEmptyElim i) (funext fun i => isEmptyElim i)
