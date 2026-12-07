@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.ODE.ExponentialDichotomy
 public import TauCeti.Analysis.ODE.LyapunovPerron.VectorField
 import Mathlib.Analysis.Calculus.ContDiff.Basic
-import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.Normed.Operator.Exponential
 
