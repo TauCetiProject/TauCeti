@@ -88,7 +88,12 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
   (`LinearPMap.posPow_one`) and `A^s u = λ^s u` on eigenvectors
   (`LinearPMap.posPow_apply_of_apply_eq_smul`). Its domains decrease in `s`
   (`LinearPMap.posPow_domain_antitone`), and `A^s A^t = A^{s + t}` on the domain of `A^{s + t}`
-  (`LinearPMap.posPow_posPow`).
+  (`LinearPMap.posPow_posPow`). Conversely `A^{s + t} u = A^t A^s u` whenever `A^s u` lies in the
+  domain of `A^t` (`LinearPMap.posPow_add_apply_eq_posPow_apply_posPow`), and in particular
+  `A^{s + 1} u = A A^s u` whenever `A^s u` lies in the domain of `A`
+  (`LinearPMap.posPow_add_one_apply_eq_apply_posPow`).
+* `LinearPMap.re_inner_apply_eq_norm_posPow_half_sq`: the domain of `A` lies in that of `A^{1/2}`,
+  and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²` there.
 * `LinearPMap.norm_sq_le_of_smul_negPow_le`: if `(1 - ε) A^{-θ} ≤ N ≤ (1 + ε) A^{-θ}` and
   `A^{-θ/2} z = (N - A^{-θ}) f`, then `‖z‖² ≤ ε ‖A^{-θ/2} f‖²`.
 * `LinearPMap.re_inner_apply_eq_norm_posPow_half_sq`: the domain of `A` lies in that of `A^{1/2}`,
@@ -98,6 +103,8 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
 * `LinearPMap.neg_ofReal_mem_resolventSet`: for `t ≥ 0`, `-t` is a resolvent point, and
   `LinearPMap.resolvent_neg_eq_neg_cfc`: the resolvent at `-t` is
   `-(A + t)⁻¹ = -G (1 + t G)⁻¹`.
+* `LinearPMap.posPow_apply_eq_apply_negPow`: for `σ ≤ 1`, `A^σ f = A A^{-(1 - σ)} f` whenever
+  `A^{-(1 - σ)} f` lies in the domain of `A`, which puts `f` in the domain of `A^σ`.
 * `LinearPMap.negPow_eq_integral_resolvent`: the resolvent integral of `A^{-σ}` for `0 < σ < 1`,
   and `LinearPMap.posPow_apply_eq_integral_resolvent`: on the domain of `A`,
   `A^σ u = (sin (π σ) / π) ∫₀^∞ t ^ (σ - 1) A (A + t)⁻¹ u dt`.
@@ -522,6 +529,18 @@ theorem posPow_posPow (s t : ℝ≥0) (u : (A.posPow hA h (s + t)).domain) :
   simp_rw [htu]
   exact ⟨negPow_mem_posPow_domain s _, posPow_negPow hpos hker s _⟩
 
+/-- **Composing positive powers.** If `u` lies in the domain of `A^s` and `A^s u` in that of `A^t`,
+then `u` lies in the domain of `A^{s + t}` and `A^{s + t} u = A^t A^s u`. This is the converse of
+`LinearPMap.posPow_posPow`. -/
+theorem posPow_add_apply_eq_posPow_apply_posPow (s t : ℝ≥0) (u : (A.posPow hA h s).domain)
+    (hu : (A.posPow hA h s u : H) ∈ (A.posPow hA h t).domain) :
+    ∃ hu' : (u : H) ∈ (A.posPow hA h (s + t)).domain,
+      A.posPow hA h (s + t) ⟨u, hu'⟩ = A.posPow hA h t ⟨_, hu⟩ := by
+  refine posPow_apply_of_negPow_apply_eq hpos hker ?_
+  -- `A^{-(s + t)} A^t A^s u = A^{-s} A^{-t} A^t A^s u = A^{-s} A^s u = u`.
+  rw [negPow_add hpos, mul_apply_eq_comp, negPow_posPow hpos hker t]
+  exact negPow_posPow hpos hker s u
+
 /-- The positive powers are self-adjoint. -/
 theorem isSelfAdjoint_posPow (s : ℝ≥0) : IsSelfAdjoint (A.posPow hA h s) :=
   ContinuousLinearMap.isSelfAdjoint_inverse_toPMap_top _ (isSelfAdjoint_negPow s)
@@ -534,6 +553,16 @@ theorem posPow_one : A.posPow hA h 1 = A := by
   refine LinearPMap.ext hdom fun x hx₁ hx₂ ↦ ?_
   rw [posPow_apply_eq_iff hpos hker, negPow_one hpos,
     A.greenOperator_apply_apply_of_ker_eq_bot hA h hker]
+
+/-- **Raising a positive power by one.** If `u` lies in the domain of `A^s` and `A^s u` in that of
+`A`, then `u` lies in the domain of `A^{s + 1}` and `A^{s + 1} u = A A^s u`. -/
+theorem posPow_add_one_apply_eq_apply_posPow (s : ℝ≥0) (u : (A.posPow hA h s).domain)
+    (hu : (A.posPow hA h s u : H) ∈ A.domain) :
+    ∃ hu' : (u : H) ∈ (A.posPow hA h (s + 1)).domain,
+      A.posPow hA h (s + 1) ⟨u, hu'⟩ = A ⟨A.posPow hA h s u, hu⟩ := by
+  have hA1 := LinearPMap.ext_iff.1 (posPow_one hpos hker (hA := hA) (h := h))
+  obtain ⟨hu', hpow⟩ := posPow_add_apply_eq_posPow_apply_posPow hpos hker s 1 u (hA1.1 ▸ hu)
+  exact ⟨hu', hpow.trans (hA1.2 (hg := hu))⟩
 
 /-- On an eigenvector of `A` for the eigenvalue `λ > 0`, the positive power `A^s` acts as
 multiplication by `λ ^ s`. -/
@@ -676,6 +705,18 @@ theorem posPow_apply_eq_negPow_apply {σ : ℝ≥0} (hσ1 : σ ≤ 1) (u : A.dom
       A.posPow hA h σ ⟨u, hu⟩ = A.negPow hA h (1 - σ) (A u) := by
   refine posPow_apply_of_negPow_apply_eq hpos hker ?_
   rw [← mul_apply_eq_comp, ← negPow_add hpos, add_tsub_cancel_of_le hσ1, negPow_one hpos,
+    A.greenOperator_apply_apply_of_ker_eq_bot hA h hker]
+
+/-- **The positive powers as `A A^{-(1 - σ)}`.** For `σ ≤ 1`, if `A^{-(1 - σ)} f` lies in the
+domain of `A`, then `f` lies in the domain of `A^σ` and `A^σ f = A A^{-(1 - σ)} f`. -/
+theorem posPow_apply_eq_apply_negPow {σ : ℝ≥0} (hσ1 : σ ≤ 1) {f : H}
+    (hf : A.negPow hA h (1 - σ) f ∈ A.domain) :
+    ∃ hf' : f ∈ (A.posPow hA h σ).domain,
+      A.posPow hA h σ ⟨f, hf'⟩ = A ⟨A.negPow hA h (1 - σ) f, hf⟩ := by
+  refine posPow_apply_of_negPow_apply_eq hpos hker
+    (negPow_injective (hA := hA) (h := h) hpos hker (1 - σ) ?_)
+  -- `A^{-(1 - σ)} A^{-σ} = A^{-1}` is the Green operator, a left inverse of `A`.
+  rw [← mul_apply_eq_comp, ← negPow_add hpos, tsub_add_cancel_of_le hσ1, negPow_one hpos,
     A.greenOperator_apply_apply_of_ker_eq_bot hA h hker]
 
 /-- **The resolvent integral of the positive powers.** For a strictly positive operator `A` with

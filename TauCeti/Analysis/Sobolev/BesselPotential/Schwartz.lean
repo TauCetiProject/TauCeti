@@ -9,6 +9,7 @@ public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
@@ -112,6 +113,13 @@ in `Lᵖ` (`BesselPotentialSpace.inclusionLp`). -/
 theorem TauCeti.nonneg_of_finrank_lt_two_mul {s : ℝ} (hs : Module.finrank ℝ E < 2 * s) :
     0 ≤ s := by
   linarith [(Module.finrank ℝ E).cast_nonneg (α := ℝ)]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- An order `s` with `s p > n`, for an exponent `p ≥ 0`, is positive, so that `H^{s,p}(E, F)`
+embeds in `Lᵖ` (`BesselPotentialSpace.inclusionLp`). -/
+theorem TauCeti.pos_of_finrank_lt_mul {s p : ℝ} (hp : 0 ≤ p)
+    (hsp : (Module.finrank ℝ E : ℝ) < s * p) : 0 < s :=
+  pos_of_mul_pos_left ((Nat.cast_nonneg _).trans_lt hsp) hp
 
 namespace SchwartzMap
 
@@ -358,7 +366,7 @@ theorem norm_toBesselPotentialSpaceCLM_compSubConstCLM (s : ℝ) (u : 𝓢(E, F)
     ‖toBesselPotentialSpaceCLM s p (u.compSubConstCLM ℂ a)‖ =
       ‖toBesselPotentialSpaceCLM s p u‖ := by
   have hg : (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.hasTemperateGrowth_ofReal.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow E _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   set v := fourierMultiplierCLM F (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) u
   have hv : fourierMultiplierCLM F (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ))
       (u.compSubConstCLM ℂ a) = v.compSubConstCLM ℂ a :=
@@ -555,8 +563,7 @@ theorem fourier_toLp_ae_eq_of_toDistr_eq {t : ℝ} {u : H^{s}(E, F)} {v : H^{t}(
     (𝓕 v.toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume] fun ξ ↦
       (((1 + ‖ξ‖ ^ 2) ^ ((t - s) / 2) : ℝ) : ℂ) • (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ := by
   have hw (r : ℝ) : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (r / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.ofRealCLM.hasTemperateGrowth.comp
-      (Function.hasTemperateGrowth_one_add_norm_sq_rpow E _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   refine Lp.ae_eq_of_toTemperedDistribution_apply_eq _
     ((Lp.memLp _).locallyIntegrable one_le_two |>.continuous_smul (hw (t - s)).1.continuous)
     fun φ ↦ ?_

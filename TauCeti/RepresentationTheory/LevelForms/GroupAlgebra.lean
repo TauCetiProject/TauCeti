@@ -75,14 +75,15 @@ theorem lift_card_nsmul_asAlgebraHom_apply_mem {H G V M : Type*} [Group H] [Fint
 
 /-- The order-scaled central projector costs at most `|H|⁴` in a squared norm bound.
 The weighted class sum costs at most one copy of this bound per double coset. The
-observations can transport the scalar coefficients through any automorphism of `ℂ`. -/
+observations can transport the scalar coefficients through any automorphism of `ℂ`;
+the orbit bound is only needed at the chosen double-coset representatives. -/
 theorem doubleCosetClassSum_norm_sq_card_nsmul_asAlgebraHom_apply_le
     {H G V E : Type*} [Group H] [Fintype H] [Group G] [AddCommMonoid V] [Module ℂ V]
-    [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    [SeminormedAddCommGroup E] [Module ℂ E] [IsBoundedSMul ℂ E]
     (ρ : Representation ℂ H V) (Γ J : Subgroup G) [Finite (DoubleCoset.Quotient (Γ : Set G) J)]
     {e : MonoidAlgebra ℂ H} (he : IsIdempotentElem e) (hc : e ∈ Subring.center (MonoidAlgebra ℂ H))
     (σ : ℂ ≃+* ℂ) (F : G → V →ₛₗ[σ.toRingHom] E) (s : H) (v : V) {B : ℝ}
-    (hB : ∀ g t, ‖F g (ρ t v)‖ ^ 2 ≤ B) :
+    (hB : ∀ (q : DoubleCoset.Quotient (Γ : Set G) J) t, ‖F q.out (ρ t v)‖ ^ 2 ≤ B) :
     doubleCosetClassSum Γ J (fun g ↦ ‖F g (Fintype.card H • ρ.asAlgebraHom e (ρ s v))‖ ^ 2) ≤
       (Fintype.card H : ℝ) ^ 4 * (Nat.card (DoubleCoset.Quotient (Γ : Set G) J) * B) := by
   classical
@@ -92,7 +93,7 @@ theorem doubleCosetClassSum_norm_sq_card_nsmul_asAlgebraHom_apply_le
     simpa only [Finset.sum_singleton, one_mul, Real.norm_of_nonneg (sq_nonneg _)] using
       ρ.sum_norm_sq_card_smul_asAlgebraHom_apply_le e v s {q} (fun q ↦ F q.out)
         (w := fun _ ↦ 1) (fun _ _ ↦ zero_le_one) (he.norm_map_coeff_le_one hc σ)
-        (fun q _ t ↦ hB q.out t)
+        (fun q _ t ↦ hB q t)
   refine (Real.le_norm_self _).trans ((norm_doubleCosetClassSum_le_natCard_mul hbound).trans_eq ?_)
   ring
 
