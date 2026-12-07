@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Affine.AddTorsor
+public import TauCeti.Analysis.Normed.Affine.HausdorffDimension
 public import Mathlib.Geometry.Polygon.Basic
-public import Mathlib.Topology.MetricSpace.HausdorffDimension
 
 /-!
-# Hausdorff dimension of affine segments and polygon boundaries
+# Hausdorff dimension of polygon boundaries
 
-An affine segment in a real seminormed affine space is the image of an interval under a
-Lipschitz affine map, so its Hausdorff dimension is at most one, including repeated endpoints.
-Consequently a polygon boundary, a finite union of affine segments, has dimension at most one.
+Every polygon edge has Hausdorff dimension at most one by the general affine-segment bound.
+The finite polygon boundary has the same bound by the countable-union dimension theorem.
 No finite-dimensionality or nondegeneracy assumption is needed.
 -/
 
@@ -22,22 +20,15 @@ public section
 
 open Set MeasureTheory
 
-variable {V P : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
-  [MetricSpace P] [NormedAddTorsor V P]
-
-/-- An affine segment in a real seminormed affine space has Hausdorff dimension at most one. -/
-theorem dimH_affineSegment_le_one (x y : P) : dimH (affineSegment ℝ x y) ≤ 1 := by
-  exact ((lipschitzWith_lineMap (𝕜 := ℝ) x y).dimH_image_le
-    _).trans ((dimH_mono (subset_univ _)).trans_eq Real.dimH_univ)
-
 namespace Polygon
 
-variable {n : ℕ}
+variable {V P : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+  [MetricSpace P] [NormedAddTorsor V P] {n : ℕ}
 
 /-- An edge of a polygon in a real seminormed affine space has Hausdorff dimension at most one. -/
 theorem dimH_edgeSet_le_one (poly : Polygon P n) (i : Fin n) :
     dimH (poly.edgeSet ℝ i) ≤ 1 :=
-  dimH_affineSegment_le_one _ _
+  TauCeti.dimH_affineSegment_le_one _ _
 
 /-- The boundary of a polygon in a real seminormed affine space has Hausdorff dimension at most
 one. -/
