@@ -152,9 +152,6 @@ theorem IsMutation.exchangeElement_eq_of_matrix_row_eq_zero (h : s.IsMutation k 
     h.monomial_eq_of_apply_eq_zero]
   simp [s.state.exchangeExponent_apply_of_ne j l hrow, hβ]
 
-private noncomputable def dividedVector (s : Seed c row u B) (k : K) : I →₀ ℤ :=
-  Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k)
-
 private noncomputable def negativeVector (s : Seed c row u B) (k : K) : I →₀ ℤ :=
   Finsupp.equivFunOnFinite.symm (fun i ↦ (s.state.dividedColumn k i)⁻)
 
@@ -174,45 +171,54 @@ omit [DecidableEq K] in
 private theorem numerator_vector (s : Seed c row u B) (k : K) {l : ℕ}
     (hl : l ≤ (s.state.polynomial k).degree) :
     s.state.exchangeExponent k l + Finsupp.single (row k) 1 =
-      (l : ℤ) • dividedVector s k +
+      (l : ℤ) • s.state.dividedColumnVector k +
         ((s.state.polynomial k).degree : ℤ) • negativeVector s k := by
-  ext i
-  simp only [dividedVector, negativeVector, Finsupp.add_apply, Finsupp.smul_apply,
-    Finsupp.coe_equivFunOnFinite_symm, smul_eq_mul]
-  by_cases hi : i = row k
-  · subst i
-    simp
-  · rw [s.state.exchangeExponent_apply_of_ne k l hi, Finsupp.single_eq_of_ne hi,
-      Nat.cast_sub hl]
-    have hp := posPart_sub_negPart (s.state.dividedColumn k i)
-    linear_combination (l : ℤ) * hp
+  have hzero : s.state.exchangeExponent k 0 + Finsupp.single (row k) 1 =
+      ((s.state.polynomial k).degree : ℤ) • negativeVector s k := by
+    ext i
+    by_cases hi : i = row k
+    · subst i
+      simp [negativeVector]
+    · simp [negativeVector, hi, s.state.exchangeExponent_apply_of_ne k 0 hi]
+  rw [s.state.exchangeExponent_eq_add_smul_dividedColumnVector k hl,
+    add_right_comm, hzero, add_comm]
 
 omit [DecidableEq K] in
-private theorem dividedVector_pair (s : Seed c row u B) (k : K) {a : I →₀ ℤ}
-    (ha : a (row k) = 0) : s.form (dividedVector s k) a = 0 := by
-  have hb (i : I) (hi : i ≠ row k) :
-      s.form (dividedVector s k) (Finsupp.single i 1) = 0 := by
-    have hsum : s.form (dividedVector s k) (Finsupp.single i 1) =
-        ∑ j, dividedVector s k j * s.form (Finsupp.single j 1) (Finsupp.single i 1) := by
-      conv_lhs => rw [← Finsupp.univ_sum_single (dividedVector s k)]
+/-- The exchange degree times the pairing against the divided column is the compatibility weight
+times the mutable coordinate of the argument. -/
+theorem degree_mul_form_dividedColumnVector (s : Seed c row u B) (k : K) (a : I →₀ ℤ) :
+    (s.state.polynomial k).degree * s.form (s.state.dividedColumnVector k) a =
+      s.weights k * a (row k) := by
+  have hb (i : I) :
+      (s.state.polynomial k).degree * s.form (s.state.dividedColumnVector k)
+        (Finsupp.single i 1) = if i = row k then s.weights k else 0 := by
+    have hsum : s.form (s.state.dividedColumnVector k) (Finsupp.single i 1) =
+        ∑ j, s.state.dividedColumn k j * s.form (Finsupp.single j 1) (Finsupp.single i 1) := by
+      conv_lhs => rw [← Finsupp.univ_sum_single (s.state.dividedColumnVector k)]
       simp only [map_sum, LinearMap.sum_apply]
       apply Finset.sum_congr rfl
       intro j _
-      rw [← Finsupp.smul_single_one j (dividedVector s k j), map_smul, LinearMap.smul_apply,
-        smul_eq_mul]
-    apply (mul_left_cancel₀ (s.state.degree_ne_zero_int k))
-    rw [mul_zero, hsum, Finset.mul_sum]
-    simp only [dividedVector, Finsupp.coe_equivFunOnFinite_symm, ← mul_assoc,
-      s.state.mul_dividedColumn, ← s.formMatrix_apply]
+      rw [← Finsupp.smul_single_one, map_smul, LinearMap.smul_apply, smul_eq_mul,
+        ExchangeData.dividedColumnVector_apply]
+    rw [hsum, Finset.mul_sum]
+    simp only [← mul_assoc, s.state.mul_dividedColumn, ← s.formMatrix_apply]
     have hc := Matrix.isColumnCompatible_iff.mp s.compatibility k i
-    simpa only [ite_eq_right (Ne.symm hi), ← s.formMatrix_def] using hc
-  rw [← Finsupp.univ_sum_single a, map_sum]
-  apply Finset.sum_eq_zero
-  intro i _
-  by_cases hi : i = row k
-  · subst i
-    simp [ha]
-  · rw [← Finsupp.smul_single_one i (a i), map_smul, hb i hi, smul_zero]
+    simpa only [← s.formMatrix_def, eq_comm (a := row k)] using hc
+  conv_lhs => rw [← Finsupp.univ_sum_single a]
+  rw [map_sum, Finset.mul_sum]
+  calc
+    _ = ∑ i, a i * (if i = row k then s.weights k else 0) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [← Finsupp.smul_single_one, map_smul, smul_eq_mul, mul_left_comm, hb]
+    _ = _ := by simp [mul_ite, mul_comm]
+
+omit [DecidableEq K] in
+/-- The divided column pairs to zero with every exponent supported away from the mutated row. -/
+theorem form_dividedColumnVector_eq_zero (s : Seed c row u B) (k : K) {a : I →₀ ℤ}
+    (ha : a (row k) = 0) : s.form (s.state.dividedColumnVector k) a = 0 := by
+  apply mul_left_cancel₀ (s.state.degree_ne_zero_int k)
+  simp [s.degree_mul_form_dividedColumnVector, ha]
 
 omit [DecidableEq K] in
 private theorem numerator_pair (s : Seed c row u B) (k : K) {l : ℕ}
@@ -221,7 +227,7 @@ private theorem numerator_pair (s : Seed c row u B) (k : K) {l : ℕ}
       (negativeVector s k) = 0 := by
   rw [numerator_vector s k hl, map_add, LinearMap.add_apply, map_smul,
     LinearMap.smul_apply, map_smul, LinearMap.smul_apply,
-    s.isAlt.self_eq_zero, dividedVector_pair s k, smul_zero, smul_zero, add_zero]
+    s.isAlt.self_eq_zero, s.form_dividedColumnVector_eq_zero k, smul_zero, smul_zero, add_zero]
   simp [negativeVector]
 
 private theorem mutation_numerator_pair (h : s.IsMutation k t) {l : ℕ}
@@ -316,13 +322,9 @@ depend on the summand. -/
 private theorem form_exchangeExponent_of_apply_eq_zero (s : Seed c row u B) (k : K) {l : ℕ}
     (hl : l ≤ (s.state.polynomial k).degree) {a : I →₀ ℤ} (ha : a (row k) = 0) :
     s.form (s.state.exchangeExponent k l) a = s.form (s.state.exchangeExponent k 0) a := by
-  have hl' := numerator_vector s k hl
-  have h0 := numerator_vector s k (Nat.zero_le _)
-  have hsub : s.state.exchangeExponent k l =
-      s.state.exchangeExponent k 0 + (l : ℤ) • dividedVector s k := by
-    linear_combination (norm := module) hl' - h0
-  rw [hsub, map_add, LinearMap.add_apply, map_smul, LinearMap.smul_apply,
-    dividedVector_pair s k ha, smul_zero, add_zero]
+  rw [s.state.exchangeExponent_eq_add_smul_dividedColumnVector k hl,
+    map_add, LinearMap.add_apply, map_smul, LinearMap.smul_apply,
+    s.form_dividedColumnVector_eq_zero k ha, smul_zero, add_zero]
 
 omit [DecidableEq K] in
 /-- The exchange element quasi-commutes with every monomial in the coordinates other
