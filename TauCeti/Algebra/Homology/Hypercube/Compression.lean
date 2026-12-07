@@ -52,6 +52,8 @@ so that each can be stated on the very family of vertices on which the compressi
   on the vertices of a unit cube of the box are its two faces in the direction `a`.
 * `TauCeti.ChainHyperbox.faceZero_cube_compress`, `TauCeti.ChainHyperbox.faceOne_cube_compress`:
   the faces of a unit cube of the compression along `a`.
+* `TauCeti.ChainHyperbox.compositeArrow_one_eq_sum`: a composite across two layers in the
+  direction `a` is the sum over the middle slice of the composites of the arrows through it.
 * `TauCeti.ChainHyperbox.cube_compress_eq_ofFaceMap`: compressing a hyperbox of length two in the
   direction `a` gives the hypercube of the composite of its two slice maps.
 
@@ -188,7 +190,7 @@ theorem update_cubeVertex_insert_map_subtype_of_eq_two (hd : d a = 2) {v : ι �
 directions. The composites of the arrows of `H` from `x` to `y` across the two layers are the sum,
 over the vertices `w + 1_U` of the unit cube above `w` spanned by the other directions, of
 `D_{w + 1_U, y} ∘ D_{x, w + 1_U}`. -/
-private theorem compositeArrow_one_eq_sum {x w y : ι → ℕ} (hx : x a + 1 = w a)
+theorem compositeArrow_one_eq_sum {x w y : ι → ℕ} (hx : x a + 1 = w a)
     (hy : w a + 1 = y a) (hxw : ∀ j, j ≠ a → w j ≤ x j) (hyw : ∀ j, j ≠ a → y j ≤ w j + 1) :
     H.compositeArrow a 1 x y = ∑ U : Finset {b // b ≠ a},
       H.arrow (cubeVertex w (U.map (Embedding.subtype _))) y ∘ₗ
