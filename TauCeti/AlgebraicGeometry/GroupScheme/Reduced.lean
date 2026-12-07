@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Geometrically.Reduced
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 
 /-!
 # The reduced subgroup scheme over a perfect field
@@ -104,10 +105,7 @@ the thickening `G_red ⟶ G`, since their sources `Spec k`, `G_red ×_k G_red` a
 reduced. -/
 noncomputable instance : GrpObj (reducedOver G) :=
   grpObjOfClosedImmersion (reducedOverι G)
-    (have : IsReduced (𝟙_ (Over (Spec (.of k)))).left := by
-      rw [Over.tensorUnit_left]; infer_instance
-    IsThickening.ker_le_ker _ _)
-    (IsThickening.ker_le_ker _ _) (IsThickening.ker_le_ker _ _)
+    (IsThickening.ker_le_ker _ _) (IsThickening.ker_le_ker _ _) (IsThickening.ker_le_ker _ _)
 
 instance : IsMonHom (reducedOverι G) :=
   isMonHom_grpObjOfClosedImmersion _ _ _ _

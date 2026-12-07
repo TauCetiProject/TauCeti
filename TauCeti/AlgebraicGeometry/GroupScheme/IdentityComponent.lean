@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
 
 /-!
@@ -79,8 +80,6 @@ private theorem liftIdentityOver_ι {X : Over (Spec (.of k))} (f : X ⟶ G.X)
 
 private def identityOne : 𝟙_ (Over (Spec (.of k))) ⟶ identityOver G :=
   liftIdentityOver G η[G.X] (by
-    have : Subsingleton (𝟙_ (Over (Spec (.of k)))).left :=
-      inferInstanceAs (Subsingleton (Spec (.of k)))
     rintro _ ⟨s, rfl⟩
     rw [Subsingleton.elim s (IsLocalRing.closedPoint k)]
     exact mem_connectedComponent)
@@ -162,6 +161,38 @@ theorem range_identityComponentι :
       connectedComponent (η[G.X].left (IsLocalRing.closedPoint k)) := by
   rw [← coe_identityOpen, ← Scheme.Opens.range_ι]
   rfl
+
+/-- A morphism over the field whose image lies in the connected component of the identity point
+factors through the identity component. Uniqueness follows by cancelling the monomorphism
+`identityComponentι`. -/
+def identityComponentLiftOfRange {X : Over (Spec (.of k))} (f : X ⟶ G.X)
+    (hf : Set.range f.left ⊆ connectedComponent (η[G.X].left (IsLocalRing.closedPoint k))) :
+    X ⟶ G.identityComponent.X :=
+  liftIdentityOver G f hf
+
+/-- Composing the lift with the identity-component inclusion recovers the original morphism. -/
+@[reassoc (attr := simp)]
+theorem identityComponentLiftOfRange_identityComponentι {X : Over (Spec (.of k))} (f : X ⟶ G.X)
+    (hf : Set.range f.left ⊆ connectedComponent (η[G.X].left (IsLocalRing.closedPoint k))) :
+    G.identityComponentLiftOfRange f hf ≫ G.identityComponentι.hom.hom = f :=
+  liftIdentityOver_ι G f hf
+
+/-- A rational point factors through the identity component if and only if its underlying point
+lies in the connected component of the identity point. -/
+theorem exists_comp_identityComponentι_iff {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X} :
+    (∃ q, q ≫ G.identityComponentι.hom.hom = p) ↔
+      p.left (IsLocalRing.closedPoint k) ∈
+        connectedComponent (η[G.X].left (IsLocalRing.closedPoint k)) := by
+  constructor
+  · rintro ⟨q, rfl⟩
+    rw [← range_identityComponentι]
+    exact ⟨q.left (IsLocalRing.closedPoint k), rfl⟩
+  · intro hp
+    have hf : Set.range p.left ⊆ connectedComponent (η[G.X].left (IsLocalRing.closedPoint k)) := by
+      rintro _ ⟨s, rfl⟩
+      rwa [Subsingleton.elim s (IsLocalRing.closedPoint k)]
+    exact ⟨G.identityComponentLiftOfRange p hf,
+      G.identityComponentLiftOfRange_identityComponentι p hf⟩
 
 /-- A homomorphism from a connected group scheme factors uniquely through the identity component.
 Uniqueness follows by cancelling the monomorphism `identityComponentι`. -/

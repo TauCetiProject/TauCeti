@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
@@ -14,7 +15,8 @@ import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 
 Over a field, the product of two dense sets of rational points is dense in the scheme fibre
 product. This allows a closed condition on a scheme product to be tested on pairs from the
-two dense sets.
+two dense sets. The file also records that the tensor unit of schemes over a base inherits
+reducedness and having at most one point from the base, as is the case for `Spec K`.
 
 ## References
 
@@ -28,6 +30,16 @@ open AlgebraicGeometry CategoryTheory MonoidalCategory CartesianMonoidalCategory
 namespace CategoryTheory.Over
 
 universe u
+
+/-- The tensor unit of schemes over a reduced base is reduced. -/
+instance isReduced_tensorUnit_left {S : Scheme.{u}} [IsReduced S] :
+    IsReduced (𝟙_ (Over S)).left :=
+  inferInstanceAs (IsReduced S)
+
+/-- The tensor unit of schemes over a base with at most one point has at most one point. -/
+instance subsingleton_tensorUnit_left {S : Scheme.{u}} [Subsingleton S] :
+    Subsingleton (𝟙_ (Over S)).left :=
+  inferInstanceAs (Subsingleton S)
 
 variable {K : Type u} [Field K]
 

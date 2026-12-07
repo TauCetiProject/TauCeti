@@ -41,12 +41,6 @@ universe u
 
 variable {K : Type u} [Field K] {G : Grp (Over (Spec (.of K)))}
 
-private instance : IsReduced (𝟙_ (Over (Spec (.of K)))).left :=
-  inferInstanceAs (IsReduced (Spec (.of K)))
-
-private instance : Subsingleton (𝟙_ (Over (Spec (.of K)))).left :=
-  inferInstanceAs (Subsingleton (Spec (.of K)))
-
 private abbrev pointValue {X : Over (Spec (.of K))} (p : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
     X.left :=
   p.left (IsLocalRing.closedPoint K)
