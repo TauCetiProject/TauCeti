@@ -15,7 +15,6 @@ public import TauCeti.Algebra.GroupWithZero.Indicator
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import Mathlib.Data.Finset.Max
 import Mathlib.Data.Nat.Choose.Sum
 
 /-!

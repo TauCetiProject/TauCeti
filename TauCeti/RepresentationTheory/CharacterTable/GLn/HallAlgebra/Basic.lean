@@ -83,7 +83,8 @@ subgroups is not proved here.
   `Algebra ℂ` instances, `New.Hall.one_sub_constOne_pow_apply_eq_zero` and
   `New.Hall.isUnit_constOne`. The inverse of `𝟙` is built here from truncated geometric series
   rather than from a topology.
-* `sum_moebius_invtRestrict_eq_one_apply` and `moebius_eq_one_of_dim_eq_zero` are adapted from
+* `Module.End.sum_moebius_invtRestrict_eq_one_apply` and `moebius_eq_one_of_dim_eq_zero` are
+  adapted from
   `src/Lib/LocalGL/Green/CuspidalFunctions.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
   `New.Hall.sum_moebius_simClassOf_endOnSub` and `New.Hall.moebius_eq_one_of_dim_eq_zero`.
@@ -849,18 +850,19 @@ theorem _root_.Module.End.sum_moebius_ofEnd_invtRestrict (g : Module.End k V)
 
 /-- At the class of `g`, the sum of `μ` at the classes of `g` on the `g`-invariant subspaces is the
 value of the unit `1`. -/
-theorem sum_moebius_invtRestrict_eq_one_apply {V : Type*} [AddCommGroup V] [Module k V]
-    [Module.Finite k V] (g : Module.End k V) [Fintype g.invtSubmodule] :
+theorem _root_.Module.End.sum_moebius_invtRestrict_eq_one_apply {V : Type*} [AddCommGroup V]
+    [Module k V] [Module.Finite k V] (g : Module.End k V) [Fintype g.invtSubmodule] :
     ∑ U : g.invtSubmodule, moebius (ofEnd (g.invtRestrict U.prop)) =
       (1 : HallAlgebra k) (ofEnd g) := by
   rw [← moebius_mul_constOne, mul_ofEnd_eq_sum]
   simp
 
 /-- `μ` is `1` on the class of size `0`. -/
+@[simp]
 theorem moebius_eq_one_of_dim_eq_zero {o : SimilarityClass k} (h : o.dim = 0) : moebius o = 1 := by
   have := Fintype.ofFinite o.rep.invtSubmodule
   have : Subsingleton (Fin o.dim → k) := by rw [h]; infer_instance
-  have key := sum_moebius_invtRestrict_eq_one_apply o.rep
+  have key := o.rep.sum_moebius_invtRestrict_eq_one_apply
   simp only [ofEnd_rep, one_apply, h, ↓reduceIte] at key
   -- The only invariant subspace of the zero space is `⊥`, and its class is `o`.
   rwa [Fintype.sum_subsingleton _ ⊥,

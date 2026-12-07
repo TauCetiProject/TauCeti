@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Basic
-public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.Card
+
+import Mathlib.Order.Interval.Finset.Fin
 
 /-!
 # Cut-set block cardinalities on `Fin (n + 1)`
@@ -84,10 +84,16 @@ theorem card_filter_castSucc_lt_insert_max_of_le {n : ℕ} (j : Fin n) (t : Fins
         (t.filter (·.castSucc < i)).card := by
     rw [← Finset.card_map (Fin.castLEEmb j.isLt.le)]; congr 1; ext x
     simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_map, Fin.castLEEmb_apply, s]
-    exact ⟨fun ⟨hx, hxi⟩ ↦ hx.elim
-      (fun h ↦ absurd (h ▸ hxi) (not_lt_of_ge (Nat.le_of_lt_succ i.isLt)))
-      (fun ⟨y, hyt, hyx⟩ ↦ ⟨y, ⟨hyt, by subst hyx; exact hxi⟩, hyx⟩),
-      fun ⟨y, ⟨hyt, hyi⟩, hyx⟩ ↦ ⟨Or.inr ⟨y, hyt, hyx⟩, by subst hyx; exact hyi⟩⟩
+    have hlt_iff (y : Fin j.val) :
+        (Fin.castLE j.isLt.le y).castSucc < Fin.castLE (Nat.succ_le_succ j.isLt.le) i ↔
+          y.castSucc < i := by
+      simp only [Fin.lt_def, Fin.val_castSucc, Fin.val_castLE]
+    refine ⟨fun ⟨hx, hxi⟩ ↦ hx.elim (fun h ↦ ?_) (fun ⟨y, hyt, hyx⟩ ↦
+        ⟨y, ⟨hyt, (hlt_iff y).mp (hyx ▸ hxi)⟩, hyx⟩),
+      fun ⟨y, ⟨hyt, hyi⟩, hyx⟩ ↦ ⟨Or.inr ⟨y, hyt, hyx⟩, hyx ▸ (hlt_iff y).mpr hyi⟩⟩
+    have hlt : j.val < i.val := by
+      simpa only [Fin.lt_def, Fin.val_castSucc, Fin.val_castLE] using h ▸ hxi
+    exact absurd hlt (not_lt_of_ge (Nat.le_of_lt_succ i.isLt))
   -- For `i > j`, `card_filter_castSucc_lt_insert_max_eq_succ_iff` gives `t.card + 1`,
   -- contradicting `ha`.
   have hlt_of_le (i : Fin (n + 1)) (hi : (s.filter (·.castSucc < i)).card = a) :
@@ -118,17 +124,17 @@ theorem card_filter_castSucc_lt_insert_max_last {n : ℕ} (j : Fin n) (t : Finse
         ((insert j (t.map (Fin.castLEEmb j.isLt.le))).filter (·.castSucc < i)).card =
           t.card + 1} =
       n - j.val := by
-  symm
-  refine (Fintype.card_fin (n - j.val)).symm.trans <| Fintype.card_congr
-    { toFun := fun r ↦ ⟨⟨r.val + j.val + 1, by omega⟩,
-        (j.card_filter_castSucc_lt_insert_max_eq_succ_iff t _).mpr
-          (Fin.lt_def.mpr (by dsimp; omega))⟩
-      invFun := fun ⟨i, hi⟩ ↦ ⟨i.val - (j.val + 1), by
-        have : j.val < i.val := (j.card_filter_castSucc_lt_insert_max_eq_succ_iff t i).mp hi
-        omega⟩
-      left_inv := fun r ↦ Fin.ext (by dsimp; omega)
-      right_inv := fun ⟨i, hi⟩ ↦ Subtype.ext (Fin.ext (by
-        have : j.val < i.val := (j.card_filter_castSucc_lt_insert_max_eq_succ_iff t i).mp hi
-        dsimp; omega)) }
+  calc Fintype.card {i : Fin (n + 1) //
+          ((insert j (t.map (Fin.castLEEmb j.isLt.le))).filter (·.castSucc < i)).card =
+            t.card + 1}
+      = Fintype.card {i : Fin (n + 1) // j.castSucc < i} :=
+        Fintype.card_congr (Equiv.subtypeEquivRight
+          (j.card_filter_castSucc_lt_insert_max_eq_succ_iff t))
+    _ = (Finset.Ioi j.castSucc).card := by
+        rw [Fintype.card_subtype]
+        congr 1; ext i; simp
+    _ = n - j.val := by
+        rw [Fin.card_Ioi]
+        simp
 
 end Fin

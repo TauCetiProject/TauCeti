@@ -667,13 +667,17 @@ theorem prod_univ_finset_eq_mul_prod_insert_max {M : Type*} [CommMonoid M] {n : 
     (fun t _ ↦ Finset.mem_powerset.mpr fun x hx ↦ ?_)
     (fun _ _ _ _ heq ↦ Finset.map_injective _ heq) (fun s hs ↦ ?_) (fun _ _ ↦ rfl)
   · obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.isLt⟩
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+      Fin.lt_def.mpr (by rw [Fin.castLEEmb_apply, Fin.val_castLE]; exact y.isLt)⟩
   · refine ⟨Finset.univ.filter fun x : Fin j.val ↦ Fin.castLE j.isLt.le x ∈ s,
       Finset.mem_univ _, ?_⟩
     ext x
     simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Fin.castLEEmb_apply]
-    exact ⟨fun ⟨_, hy, hx⟩ ↦ hx ▸ hy, fun hxs ↦
-      ⟨⟨x.val, (Finset.mem_filter.mp (Finset.mem_powerset.mp hs hxs)).2⟩, hxs, rfl⟩⟩
+    refine ⟨fun ⟨_, hy, hx⟩ ↦ hx ▸ hy, fun hxs ↦ ?_⟩
+    have hlt : x.val < j.val :=
+      Fin.lt_def.mp (Finset.mem_filter.mp (Finset.mem_powerset.mp hs hxs)).2
+    have hcast : Fin.castLE j.isLt.le ⟨x.val, hlt⟩ = x := Fin.ext (Fin.val_castLE _ _)
+    exact ⟨⟨x.val, hlt⟩, hcast.symm ▸ hxs, hcast⟩
 
 /-- With `s := insert j (t.map (Fin.castLEEmb j.isLt.le))`, the product of `f` evaluated on the
 cut-set block sizes of `s` in `Fin (n + 1)` equals the product of `f` on the cut-set block sizes

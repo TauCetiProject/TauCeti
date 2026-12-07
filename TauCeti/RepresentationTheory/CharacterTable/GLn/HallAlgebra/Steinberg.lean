@@ -13,20 +13,26 @@ import TauCeti.Data.Fin.CutBlocks
 /-!
 # The Möbius inverse of the constant function and the Steinberg alternating sum
 
-In Green's Hall algebra `TauCeti.HallAlgebra k` over a finite field `k`, strong induction from
-`μ * 𝟙 = 1` and the graded convolution formula (`TauCeti.HallAlgebra.rankPart_mul`) expands
-`rankPart (n + 1) μ` over cut sets `s : Finset (Fin n)` of `Fin (n + 1)`. Parabolic induction
-then identifies `moebius.toClassFunction (Fin (n + 1))` with the alternating sum of parabolic
-permutation characters `∑ s : Finset (Fin n), (-1) ^ (s.card + 1) * P_s.indClassFun 1`, i.e.
-`(-1) ^ (n + 1)` times the Steinberg character of `GL (Fin (n + 1)) k`.
+In Green's Hall algebra `TauCeti.HallAlgebra k` over a finite field `k`, the restriction
+`moebius.toClassFunction (Fin (n + 1))` of the Möbius inverse `μ = constOne⁻¹` to
+`GL (Fin (n + 1)) k` equals the alternating sum
+`∑ s : Finset (Fin n), (-1) ^ (s.card + 1) • P_s.indClassFunction 1`, where
+`P_s := blockTriangularGroup k (fun i ↦ (s.filter (·.castSucc < i)).card)` is the standard
+parabolic (block-triangular) subgroup determined by the cut set `s`. Classically, this alternating
+sum of parabolic permutation characters is `(-1) ^ (n + 1)` times the Steinberg character of
+`GL (Fin (n + 1)) k`.
+
+The proof proceeds by strong induction from `μ * 𝟙 = 1` and the graded convolution formula
+(`TauCeti.HallAlgebra.rankPart_mul`), expanding `rankPart (n + 1) μ` over cut sets
+`s : Finset (Fin n)` and translating each term via parabolic induction.
 
 ## Main results
 
 * `TauCeti.HallAlgebra.rankPart_moebius_succ_eq_neg_sub_sum`: graded recurrence for
   `rankPart (n + 1) μ` from `μ * 𝟙 = 1`.
 * `TauCeti.HallAlgebra.rankPart_moebius_succ`: alternating-sum expansion of `rankPart (n + 1) μ`.
-* `TauCeti.HallAlgebra.toClassFunction_moebius_eq_sum_indClassFun`: Steinberg alternating sum for
-  `moebius.toClassFunction (Fin (n + 1))`.
+* `TauCeti.HallAlgebra.toClassFunction_moebius_eq_sum_indClassFunction`: bundled alternating-sum
+  identity for `moebius.toClassFunction (Fin (n + 1))` in `ClassFunction ℂ (GL (Fin (n + 1)) k)`.
 
 ## References
 
@@ -88,20 +94,25 @@ theorem rankPart_moebius_succ (n : ℕ) :
     congr 1
     ring
 
-/-- **Steinberg alternating sum for `moebius` on `GL (Fin (n + 1)) k`.** The restriction of
-`μ = constOne⁻¹` to `GL (Fin (n + 1)) k` is the alternating sum over all cut sets
-`s : Finset (Fin n)` of `(-1) ^ (s.card + 1)` times the parabolic permutation character induced
-from `blockTriangularGroup k (fun i ↦ (s.filter (·.castSucc < i)).card)`. -/
-theorem toClassFunction_moebius_eq_sum_indClassFun (n : ℕ) (g : GL (Fin (n + 1)) k) :
-    (moebius.toClassFunction (Fin (n + 1))).val g =
-      ∑ s : Finset (Fin n), (-1 : ℂ) ^ (s.card + 1) *
+/-- **Steinberg alternating sum for `moebius` on `GL (Fin (n + 1)) k`.** As an element of
+`ClassFunction ℂ (GL (Fin (n + 1)) k)`, the restriction of `μ = constOne⁻¹` to
+`GL (Fin (n + 1)) k` is the alternating sum over all cut sets `s : Finset (Fin n)` of
+`(-1) ^ (s.card + 1)` times the parabolic permutation character induced from
+`blockTriangularGroup k (fun i ↦ (s.filter (·.castSucc < i)).card)`. -/
+theorem toClassFunction_moebius_eq_sum_indClassFunction (n : ℕ) :
+    moebius.toClassFunction (Fin (n + 1)) =
+      ∑ s : Finset (Fin n), (-1 : ℂ) ^ (s.card + 1) •
         (blockTriangularGroup k
-          (fun i : Fin (n + 1) ↦ (s.filter (·.castSucc < i)).card)).indClassFun 1 g := by
+          (fun i : Fin (n + 1) ↦ (s.filter (·.castSucc < i)).card)).indClassFunction
+            ⟨1, ClassFunction.mem_iff.mpr fun _ _ ↦ rfl⟩ := by
   let _ := Fintype.ofFinite k
+  ext g
   rw [← toClassFunction_rankPart]; simp only [Fintype.card_fin]
-  rw [rankPart_moebius_succ, toClassFunction_apply, finset_sum_apply]
+  rw [rankPart_moebius_succ, toClassFunction_apply, finset_sum_apply, Submodule.coe_sum,
+    Finset.sum_apply]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [smul_apply, ← toClassFunction_apply (∏ a ∈ Finset.range (s.card + 1), _)]
+  rw [smul_apply, Submodule.coe_smul_of_tower, Pi.smul_apply, Subgroup.indClassFunction_apply,
+    ← toClassFunction_apply (∏ a ∈ Finset.range (s.card + 1), _)]
   have hmem : ∀ i : Fin (n + 1), (s.filter (·.castSucc < i)).card ∈ Finset.range (s.card + 1) :=
     fun i ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.card_filter_le _ _))
   rw [toClassFunction_prod_rankPart_eq_indClassFun
