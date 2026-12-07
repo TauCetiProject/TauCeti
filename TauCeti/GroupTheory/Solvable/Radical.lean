@@ -63,7 +63,7 @@ theorem mem_solvableRadical_iff {x : G} :
     ⟨⊥, inferInstance, inferInstance⟩
   rw [solvableRadical_def,
     mem_sSup_of_directedOn hnonempty normal_solvable_supClosed.directedOn]
-  simp only [Set.mem_ofPred_eq, exists_prop, and_assoc]
+  simp only [Set.mem_ofPred_eq, and_assoc]
 
 /-- Every normal solvable subgroup lies in the solvable radical. -/
 theorem le_solvableRadical (N : Subgroup G) [N.Normal] [Group.IsSolvable N] :
