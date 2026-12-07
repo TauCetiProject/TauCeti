@@ -38,9 +38,13 @@ namespace LinearPMap
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
+private theorem measurable_sqrt_max_zero :
+    Measurable (fun t : ℝ ↦ Real.sqrt (max t 0)) :=
+  (measurable_id.max measurable_const).sqrt
+
 private theorem measurable_sqrtPosPart_multiplier :
     Measurable (fun t : ℝ ↦ (Real.sqrt (max t 0) : ℂ)) :=
-  Complex.continuous_ofReal.measurable.comp (measurable_id.max measurable_const).sqrt
+  Complex.continuous_ofReal.measurable.comp measurable_sqrt_max_zero
 
 private theorem norm_sqrtPosPart_multiplier_sq (t : ℝ) :
     ‖(Real.sqrt (max t 0) : ℂ)‖ ^ 2 = max t 0 := by
@@ -54,15 +58,14 @@ private theorem enorm_sqrtPosPart_multiplier_sq (t : ℝ) :
 /-- The full spectral square root of the positive part of a self-adjoint operator. -/
 def sqrtPosPart (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) : H →ₗ.[ℂ] H :=
   (A.spectralPVM hA).spectralIntegral (fun t : ℝ ↦ (Real.sqrt (max t 0) : ℂ))
-    (Complex.continuous_ofReal.measurable.comp (measurable_id.max measurable_const).sqrt)
+    measurable_sqrtPosPart_multiplier
 
 /-- The full root is the spectral integral of the real square-root multiplier. -/
 theorem _root_.IsSelfAdjoint.sqrtPosPart_eq_spectralIntegral_ofReal {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) :
     A.sqrtPosPart hA = (A.spectralPVM hA).spectralIntegral
       (fun t ↦ (Real.sqrt (max t 0) : ℂ))
-      (Complex.continuous_ofReal.measurable.comp
-        (measurable_id.max measurable_const).sqrt) := (rfl)
+      measurable_sqrtPosPart_multiplier := (rfl)
 
 private theorem sqrtPosPart_mem_spectralIntegral_domain {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (x : (A.sqrtPosPart hA).domain) :
@@ -86,7 +89,7 @@ theorem _root_.IsSelfAdjoint.isSelfAdjoint_sqrtPosPart {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) : IsSelfAdjoint (A.sqrtPosPart hA) := by
   rw [hA.sqrtPosPart_eq_spectralIntegral_ofReal]
   exact (A.spectralPVM hA).isSelfAdjoint_spectralIntegral_ofReal
-    (measurable_id.max measurable_const).sqrt
+    measurable_sqrt_max_zero
 
 /-- Matrix elements are the explicit real square-root multiplier's polarized spectral integral. -/
 theorem _root_.IsSelfAdjoint.inner_sqrtPosPart_apply {A : H →ₗ.[ℂ] H}
@@ -105,7 +108,7 @@ theorem _root_.IsSelfAdjoint.re_inner_sqrtPosPart_apply_nonneg {A : H →ₗ.[�
   rw [hA.isSelfAdjoint_sqrtPosPart.isFormalAdjoint x x,
     sqrtPosPart_apply_eq_spectralIntegral_apply hA x]
   exact (A.spectralPVM hA).re_inner_spectralIntegral_ofReal_nonneg
-    (measurable_id.max measurable_const).sqrt
+    measurable_sqrt_max_zero
     ⟨x, sqrtPosPart_mem_spectralIntegral_domain hA x⟩
     (Eventually.of_forall fun t ↦ Real.sqrt_nonneg _)
 
@@ -118,7 +121,7 @@ theorem _root_.IsSelfAdjoint.adjointComp_sqrtPosPart_eq_spectralIntegral_max
       (Complex.continuous_ofReal.measurable.comp (measurable_id.max measurable_const)) := by
   rw [hA.sqrtPosPart_eq_spectralIntegral_ofReal]
   refine ((A.spectralPVM hA).adjointComp_spectralIntegral_ofReal
-    (measurable_id.max measurable_const).sqrt).trans ?_
+    measurable_sqrt_max_zero).trans ?_
   apply (A.spectralPVM hA).spectralIntegral_congr_ae _ _
   exact Eventually.of_forall fun t ↦ congrArg Complex.ofReal (Real.sq_sqrt (le_max_right t 0))
 
@@ -131,8 +134,7 @@ theorem _root_.IsSelfAdjoint.adjointComp_sqrtPosPart {A : H →ₗ.[ℂ] H}
   rw [hA.adjointComp_sqrtPosPart_eq_spectralIntegral_max]
   refine ((A.spectralPVM hA).spectralIntegral_congr_ae _ _ ?_).trans
     hA.spectralIntegral_ofReal_spectralPVM
-  filter_upwards [(hA.spectralPVM_ae_ge_iff 0).2
-    (by simpa only [zero_mul] using hpos)] with t ht
+  filter_upwards [hA.spectralPVM_ae_nonneg hpos] with t ht
   rw [max_eq_left ht]
 
 /-- Domain membership is finiteness of the first moment of the positive part `max(t, 0)`
@@ -213,7 +215,7 @@ theorem _root_.IsSelfAdjoint.sqrtPosPart_eq_of_adjointComp_eq {A Q : H →ₗ.[�
   have hae : (fun t : ℝ ↦ (Real.sqrt (max t 0) : ℂ)) ∘
       (fun t : ℝ ↦ t ^ 2) =ᶠ[P.ae]
       (fun t : ℝ ↦ (t : ℂ)) := by
-    filter_upwards [(hQ.spectralPVM_ae_ge_iff 0).2 (by simpa only [zero_mul] using hposQ)] with t ht
+    filter_upwards [hQ.spectralPVM_ae_nonneg hposQ] with t ht
     simp only [Function.comp_apply]
     rw [max_eq_left (sq_nonneg t), Real.sqrt_sq_eq_abs, abs_of_nonneg ht]
   rw [hA.sqrtPosPart_eq_spectralIntegral_ofReal, ← hF]

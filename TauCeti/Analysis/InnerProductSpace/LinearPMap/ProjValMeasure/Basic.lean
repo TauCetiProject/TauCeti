@@ -569,6 +569,17 @@ theorem _root_.IsSelfAdjoint.spectralPVM_ae_ge_iff (hA : IsSelfAdjoint A) (c : �
       measurableSet_Iio).1 hz] with t ht
     exact not_lt.1 ht
 
+/-- Nonnegative original-domain diagonal forms give nonnegative spectral support. -/
+theorem _root_.IsSelfAdjoint.spectralPVM_ae_nonneg (hA : IsSelfAdjoint A)
+    (hpos : ∀ x : A.domain, 0 ≤ (inner ℂ (A x) (x : H)).re) :
+    ∀ᶠ t in (A.spectralPVM hA).ae, 0 ≤ t := by
+  apply (hA.spectralPVM_ae_ge_iff 0).2
+  intro x
+  rw [zero_mul,
+    show RCLike.re (inner ℂ (A x) (x : H)) =
+      (inner ℂ (A x) (x : H)).re from rfl]
+  exact hpos x
+
 /-- **Spectral support below `c` and the upper form bound.** The spectral measure of a
 self-adjoint partial linear map `A` vanishes on `(c, ∞)` exactly when `re ⟪A x, x⟫ ≤ c ‖x‖²` for
 every `x ∈ dom A`. -/
