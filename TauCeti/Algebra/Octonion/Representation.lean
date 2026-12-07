@@ -119,22 +119,25 @@ theorem toLinearEquiv_octonionRepEquivTrivialProd (ρ : Γ →* automorphismGrou
 /-- The scalar component of `octonionRepEquivTrivialProd ρ x` is half the trace of `x`. -/
 @[simp]
 theorem octonionRepEquivTrivialProd_apply_fst (ρ : Γ →* automorphismGroup R (Octonion R))
-    (x : Octonion R) : (octonionRepEquivTrivialProd ρ x).1 = ⅟2 * trace x :=
-  scalarImaginaryEquiv_apply_fst x
+    (x : Octonion R) : (octonionRepEquivTrivialProd ρ x).1 = ⅟2 * trace x := by
+  rw [← Representation.Equiv.coe_toIntertwiningMap, ← Representation.Equiv.toLinearEquiv_apply,
+    toLinearEquiv_octonionRepEquivTrivialProd, scalarImaginaryEquiv_apply_fst]
 
 /-- The imaginary component of `octonionRepEquivTrivialProd ρ x` is `x` minus its scalar part. -/
 @[simp]
 theorem coe_octonionRepEquivTrivialProd_apply_snd (ρ : Γ →* automorphismGroup R (Octonion R))
     (x : Octonion R) :
-    ((octonionRepEquivTrivialProd ρ x).2 : Octonion R) = x - (⅟2 * trace x) • 1 :=
-  coe_scalarImaginaryEquiv_apply_snd x
+    ((octonionRepEquivTrivialProd ρ x).2 : Octonion R) = x - (⅟2 * trace x) • 1 := by
+  rw [← Representation.Equiv.coe_toIntertwiningMap, ← Representation.Equiv.toLinearEquiv_apply,
+    toLinearEquiv_octonionRepEquivTrivialProd, coe_scalarImaginaryEquiv_apply_snd]
 
 /-- The inverse of `octonionRepEquivTrivialProd ρ` reassembles a scalar and an imaginary
 octonion. -/
 @[simp]
 theorem octonionRepEquivTrivialProd_symm_apply (ρ : Γ →* automorphismGroup R (Octonion R))
-    (p : R × imaginary R) : (octonionRepEquivTrivialProd ρ).symm p = p.1 • 1 + p.2 :=
-  scalarImaginaryEquiv_symm_apply p
+    (p : R × imaginary R) : (octonionRepEquivTrivialProd ρ).symm p = p.1 • 1 + p.2 := by
+  rw [← Representation.Equiv.coe_symm, toLinearEquiv_octonionRepEquivTrivialProd,
+    scalarImaginaryEquiv_symm_apply]
 
 end Splitting
 
