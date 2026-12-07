@@ -375,16 +375,6 @@ def adjunctionModuleSkewMonoidAlgebra :
     (adjunctionModuleSkewMonoidAlgebra A Γ).counit.app M = (counitIso M).hom :=
   (rfl)
 
-instance (X : EquivariantModuleCat.{v} A Γ) :
-    IsIso ((adjunctionModuleSkewMonoidAlgebra A Γ).unit.app X) := by
-  rw [adjunctionModuleSkewMonoidAlgebra_unit_app]
-  exact (unitIso X).isIso_hom
-
-instance (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
-    IsIso ((adjunctionModuleSkewMonoidAlgebra A Γ).counit.app M) := by
-  rw [adjunctionModuleSkewMonoidAlgebra_counit_app]
-  exact (counitIso M).isIso_hom
-
 instance : (toModuleSkewMonoidAlgebra.{v} A Γ).IsEquivalence :=
   (equivalenceModuleSkewMonoidAlgebra A Γ).isEquivalence_functor
 

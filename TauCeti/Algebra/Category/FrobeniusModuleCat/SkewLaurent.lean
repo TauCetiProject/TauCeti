@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.Algebra.GroupWithZero.Action.Prod
+import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
 # Difference modules as modules over skew Laurent operators
@@ -217,17 +218,8 @@ For a specified automorphism `σ`, equip the coefficient ring with the action
 `MulSemiringAction.compHom R (zpowersHom (RingAut R) σ)`. -/
 def skewLaurentEquivalence : Diff ≌ ModuleCat.{u} Operators :=
   -- The adjunction carries the forward and inverse functors in its type.
-  have (M : Diff) : IsIso ((skewLaurentAdjunction (R := R)).unit.app M) := by
-    rw [Adjunction.comp_unit_app, equivariantAdjunction_unit_app,
-      EquivariantModuleCat.adjunctionModuleSkewMonoidAlgebra_unit_app]
-    exact (equivariantUnit M ≪≫ ofEquivariant.mapIso
-      (EquivariantModuleCat.unitIso (equivariantObj M))).isIso_hom
-  have (M : ModuleCat.{u} Operators) : IsIso ((skewLaurentAdjunction (R := R)).counit.app M) := by
-    rw [Adjunction.comp_counit_app, equivariantAdjunction_counit_app,
-      EquivariantModuleCat.adjunctionModuleSkewMonoidAlgebra_counit_app]
-    exact (((EquivariantModuleCat.toModuleSkewMonoidAlgebra R (Multiplicative ℤ)).mapIso
-      (equivariantCounit (EquivariantModuleCat.ofModule R (Multiplicative ℤ) M))) ≪≫
-      EquivariantModuleCat.counitIso M).isIso_hom
+  have : (toEquivariant (R := R)).IsEquivalence := equivariantEquivalence.isEquivalence_functor
+  have : (ofEquivariant (R := R)).IsEquivalence := equivariantEquivalence.isEquivalence_inverse
   skewLaurentAdjunction.toEquivalence
 
 private theorem skewLaurentEquivalence_functor :
