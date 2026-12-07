@@ -395,6 +395,15 @@ theorem integral_empiricalMeasureOfFintype [NormedAddCommGroup E] [NormedSpace �
   rw [← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     toFiniteMeasure_empiricalMeasureOfFintype, integral_empiricalFiniteMeasure hf]
 
+/-- When singletons are measurable, integrating any function against a finite empirical population
+is averaging over its values; no measurability of the integrand is needed. -/
+theorem integral_empiricalMeasureOfFintype_of_measurableSingletonClass [MeasurableSingletonClass α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {x : κ → α} (f : α → E) :
+    ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α) =
+      ((Fintype.card κ : ℕ) : ℝ)⁻¹ • ∑ i, f (x i) := by
+  rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
+    integral_empiricalFiniteMeasure_of_measurableSingletonClass]
+
 /-- The Lebesgue integral against a finite empirical population is the average of the values. -/
 theorem lintegral_empiricalMeasureOfFintype {x : κ → α} {f : α → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ y, f y ∂(empiricalMeasureOfFintype x : Measure α) =

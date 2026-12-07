@@ -77,6 +77,15 @@ def implicitDoubleCategory :
   letI := @unwrappedStrict.{w, v, u} B bicB
   exact GlobularDouble.doubleCategory B
 
+/-- On a nonempty bicategory, the empty-vertical globular path double presentation admits
+no two-directional `Representation`, because it has no vertical generators at all. -/
+theorem isEmpty_representation [Nonempty B] :
+    IsEmpty (implicitDoubleCategory B).Representation := by
+  obtain ⟨a⟩ := ‹Nonempty B›
+  let _inst : IsEmpty (@Quiver.Hom B (GlobularDouble.emptyQuiver B) a a) := ⟨fun h ↦ by cases h⟩
+  exact (implicitDoubleCategory B).isEmpty_representation_of_isEmpty_vertical_hom
+    (@Quiver.Path.nil B (GlobularDouble.emptyQuiver B) a)
+
 variable {B} {a b c : B}
 
 /-- A globular path cell is exactly a 2-cell between the evaluated paths in `B`. -/
@@ -205,6 +214,73 @@ theorem pathEvaluation_map {x y : (implicitDoubleCategory B).HorizontalBicategor
 theorem pathEvaluation_map₂ {x y : (implicitDoubleCategory B).HorizontalBicategory}
     {p q : x ⟶ y} (α : p ⟶ q) :
     (pathEvaluation B).map₂ α = pathCellEquiv p.edge q.edge α.cell := (rfl)
+
+/-- Conjugating a horizontal globular path cell by equality morphisms conjugates its evaluated
+2-cell by the induced equality morphisms. -/
+theorem pathCellEquiv_eqToHom_comp_eqToHom
+    {a b : (implicitDoubleCategory B).HorizontalBicategory}
+    {p₁ p₂ q₁ q₂ : a ⟶ b} (hp : p₂ = p₁) (hq : q₁ = q₂) (α : p₁ ⟶ q₁) :
+    pathCellEquiv p₂.edge q₂.edge (eqToHom hp ≫ α ≫ eqToHom hq).cell =
+      (eqToHom (congrArg (fun p : a ⟶ b ↦ p.edge.eval) hp) :
+          p₂.edge.eval ⟶ p₁.edge.eval) ≫
+        pathCellEquiv p₁.edge q₁.edge α.cell ≫
+          (eqToHom (congrArg (fun q : a ⟶ b ↦ q.edge.eval) hq) :
+            q₁.edge.eval ⟶ q₂.edge.eval) := by
+  subst hp hq
+  simp
+
+variable (B) in
+/-- Heterogeneously equal evaluated path cells determine heterogeneously equal horizontal
+globular morphisms when their path boundaries agree. -/
+theorem hom_heq_of_pathCellEquiv_heq
+    {a b : (implicitDoubleCategory B).HorizontalBicategory}
+    {p₁ p₂ q₁ q₂ : a ⟶ b} (hp : p₁ = p₂) (hq : q₁ = q₂)
+    {α : p₁ ⟶ q₁} {β : p₂ ⟶ q₂}
+    (h : HEq (pathCellEquiv p₁.edge q₁.edge α.cell)
+      (pathCellEquiv p₂.edge q₂.edge β.cell)) :
+    HEq α β := by
+  subst hp hq
+  exact heq_of_eq (HorizontalGlobular.hom_ext ((pathCellEquiv _ _).injective (eq_of_heq h)))
+
+variable (B) in
+/-- Evaluation preserves heterogeneous equality of path cells with equal path boundaries. -/
+theorem pathCellEquiv_heq {a b : B}
+    {p₁ p₂ q₁ q₂ : Quiver.Path a b} (hp : p₁ = p₂) (hq : q₁ = q₂)
+    {α : (implicitDoubleCategory B).Cell p₁ q₁
+      (@Quiver.Path.nil B (GlobularDouble.emptyQuiver B) a)
+      (@Quiver.Path.nil B (GlobularDouble.emptyQuiver B) b)}
+    {β : (implicitDoubleCategory B).Cell p₂ q₂
+      (@Quiver.Path.nil B (GlobularDouble.emptyQuiver B) a)
+      (@Quiver.Path.nil B (GlobularDouble.emptyQuiver B) b)}
+    (h : HEq α β) :
+    HEq (pathCellEquiv p₁ q₁ α) (pathCellEquiv p₂ q₂ β) := by
+  subst hp hq
+  cases h
+  rfl
+
+/-- Left whiskering in the globular path 2-category evaluates to `Quiver.Path.whiskerLeftEval`. -/
+theorem pathCellEquiv_whiskerLeft
+    {a b c : (implicitDoubleCategory B).HorizontalBicategory}
+    (p : a ⟶ b) {q q' : b ⟶ c} (α : q ⟶ q') :
+    pathCellEquiv (p ≫ q).edge (p ≫ q').edge (p ◁ α).cell =
+      Quiver.Path.whiskerLeftEval p.edge (pathCellEquiv q.edge q'.edge α.cell) := by
+  have h := (pathEvaluation B).map₂_whisker_left p α
+  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at h
+  have h' := (conj_eqToHom_iff_heq' ..).mp h
+  dsimp only [pathEvaluation_map₂, pathEvaluation_map, Paths.whiskerLeft_def] at h'
+  exact eq_of_heq h'
+
+/-- Right whiskering in the globular path 2-category evaluates to `Quiver.Path.whiskerRightEval`. -/
+theorem pathCellEquiv_whiskerRight
+    {a b c : (implicitDoubleCategory B).HorizontalBicategory}
+    {p p' : a ⟶ b} (α : p ⟶ p') (q : b ⟶ c) :
+    pathCellEquiv (p ≫ q).edge (p' ≫ q).edge (α ▷ q).cell =
+      Quiver.Path.whiskerRightEval (pathCellEquiv p.edge p'.edge α.cell) q.edge := by
+  have h := (pathEvaluation B).map₂_whisker_right α q
+  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at h
+  have h' := (conj_eqToHom_iff_heq' ..).mp h
+  dsimp only [pathEvaluation_map₂, pathEvaluation_map, Paths.whiskerRight_def] at h'
+  exact eq_of_heq h'
 
 variable (B) in
 /-- Original identities and composition represent horizontal paths. The comparison cells
