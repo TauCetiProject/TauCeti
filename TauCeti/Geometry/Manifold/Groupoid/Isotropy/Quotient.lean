@@ -38,14 +38,14 @@ structure (`TauCeti.IsLieGroupoid.isotropyChartedSpace`, `TauCeti.IsLieGroupoid.
   (`TauCeti.IsLieGroupoidAction.continuousSMul_isotropy`,
   `TauCeti.IsLieGroupoidAction.secondCountableTopology_isotropyQuotient`), modelled on a space of
   dimension `dim X - dim M - dim Γ_ξ`
-  (`TauCeti.IsLieGroupoidAction.finrank_isotropyQuotientModelSpace`), where
+  (`TauCeti.IsLieGroupoidAction.finrank_quotientModelSpace_isotropy`), where
   `dim Γ_ξ = dim Γ - dim M - r_ξ` for the anchor rank `r_ξ` of the groupoid at `ξ`
   (`TauCeti.IsLieGroupoid.anchorRank`).
 * **The projection.** The orbit projection `q : Z_ξ → Z_ξ / Γ_ξ` is a surjective smooth
-  submersion (`TauCeti.IsLieGroupoidAction.isSubmersion_isotropyQuotientMk`), whose vertical
+  submersion (`TauCeti.IsLieGroupoidAction.isSubmersion_quotientMk_isotropy`), whose vertical
   tangent space at `z` is the tangent space of the orbit of `z`,
   `ker dq_z = range d(h ↦ h · z)_1`
-  (`TauCeti.IsLieGroupoidAction.ker_mfderiv_isotropyQuotientMk`).
+  (`TauCeti.IsLieGroupoidAction.ker_mfderiv_quotientMk_isotropy`).
 * **Descent.** A function on `Z_ξ` invariant under the arrows `ξ ⟶ ξ` descends to `Z_ξ / Γ_ξ`
   (`TauCeti.GroupoidAction.isotropyQuotientLift`), and the descent is `C^m` exactly when the
   function is (`TauCeti.IsLieGroupoidAction.contMDiff_isotropyQuotientLift_iff`).
@@ -75,8 +75,8 @@ this file.
   regular fibre.
 * `TauCeti.IsLieGroupoidAction.isManifold_isotropyQuotient`: the isotropy quotient of a regular
   fibre with free proper isotropy action is a smooth manifold.
-* `TauCeti.IsLieGroupoidAction.isSubmersion_isotropyQuotientMk`,
-  `TauCeti.IsLieGroupoidAction.ker_mfderiv_isotropyQuotientMk`: the orbit projection is a
+* `TauCeti.IsLieGroupoidAction.isSubmersion_quotientMk_isotropy`,
+  `TauCeti.IsLieGroupoidAction.ker_mfderiv_quotientMk_isotropy`: the orbit projection is a
   submersion whose kernel is the orbit tangent space.
 * `TauCeti.IsLieGroupoidAction.contMDiff_isotropyQuotientLift_iff`: smooth descent of invariant
   functions.
@@ -232,7 +232,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ E'] [J.Bo
 /-- **The dimension of the isotropy quotient.** The model space of `Z_ξ / Γ_ξ` has dimension
 `dim X - dim M - dim Γ_ξ`, where the isotropy group has dimension `dim Γ - dim M - r_ξ` for the
 anchor rank `r_ξ` at `ξ`. -/
-theorem finrank_isotropyQuotientModelSpace :
+theorem finrank_quotientModelSpace_isotropy :
     finrank ℝ (ProperSMul.QuotientModelSpace
         (Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
           IsLieGroupoid.anchorRank I J ξ) → ℝ)
@@ -257,7 +257,7 @@ theorem secondCountableTopology_isotropyQuotient [SecondCountableTopology X] :
 /-- **The orbit projection onto the isotropy quotient is a smooth submersion.** In particular a
 map out of `Z_ξ / Γ_ξ` is smooth exactly when its composite with the projection is
 (`Manifold.IsSubmersion.contMDiff_comp_iff`). -/
-theorem isSubmersion_isotropyQuotientMk :
+theorem isSubmersion_quotientMk_isotropy :
     letI := fiberChartedSpace I J hξ
     letI := isotropyQuotientChartedSpace I J hξ
     IsSubmersion 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ)
@@ -275,7 +275,7 @@ theorem isSubmersion_isotropyQuotientMk :
 the differential at `z` of the projection `Z_ξ → Z_ξ / Γ_ξ` is the tangent space of the orbit of
 `z`, the range of the differential at the unit of the orbit map `h ↦ h · z` of the isotropy
 group. -/
-theorem ker_mfderiv_isotropyQuotientMk (z : {x : X // p x = ξ}) :
+theorem ker_mfderiv_quotientMk_isotropy (z : {x : X // p x = ξ}) :
     letI := IsLieGroupoid.isotropyChartedSpace I J ξ
     letI := fiberChartedSpace I J hξ
     letI := isotropyQuotientChartedSpace I J hξ
@@ -360,14 +360,14 @@ private theorem contMDiff_isotropyQuotientEquiv (f : ξ ⟶ η) :
   let := fiberChartedSpace I J hη
   let := isotropyQuotientChartedSpace I J hξ
   let := isotropyQuotientChartedSpace I J hη
-  rw [← (isSubmersion_isotropyQuotientMk I J hξ).contMDiff_comp_iff Quotient.mk_surjective le_rfl]
+  rw [← (isSubmersion_quotientMk_isotropy I J hξ).contMDiff_comp_iff Quotient.mk_surjective le_rfl]
   -- On representatives the map is the transport `x ↦ f · x` between the two fibres.
   have h : (GroupoidAction.isotropyQuotientEquiv (p := p) f ∘ Quotient.mk'') =
       (Quotient.mk'' : {x : X // p x = η} → GroupoidAction.IsotropyQuotient C p η) ∘
         GroupoidAction.fiberMap f :=
     funext fun x ↦ GroupoidAction.isotropyQuotientEquiv_mk f x
   rw [h]
-  exact (isSubmersion_isotropyQuotientMk I J hη).contMDiff.comp (contMDiff_fiberMap I J f hξ hη)
+  exact (isSubmersion_quotientMk_isotropy I J hη).contMDiff.comp (contMDiff_fiberMap I J f hξ hη)
 
 /-- **Arrows act by diffeomorphisms between isotropy quotients.** For an arrow `f : ξ ⟶ η`
 between two regular values of the anchor at which the isotropy groups act freely and properly,
