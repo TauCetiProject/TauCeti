@@ -429,12 +429,9 @@ theorem
                 ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _) -
               chartSobolevToLp μ he φ hμ hφ (by positivity) ∘L S := by
   -- Write `σ = τ + 1` with `0 < τ < 1`.
-  set τ : ℝ≥0 := σ - 1
-  have hστ : σ = τ + 1 := (tsub_add_cancel_of_le hσ.le).symm
-  have hτ : (τ : ℝ) = σ - 1 := by rw [NNReal.coe_sub hσ.le, NNReal.coe_one]
-  have hτ0 : 0 < τ := tsub_pos_of_lt hσ
-  have hτ1 : τ < 1 := by
-    rw [← NNReal.coe_lt_coe, hτ, NNReal.coe_one]; linarith [show (σ : ℝ) < 2 by exact_mod_cast hσ2]
+  obtain ⟨τ, rfl⟩ : ∃ τ : ℝ≥0, σ = τ + 1 := ⟨σ - 1, (tsub_add_cancel_of_le hσ.le).symm⟩
+  have hτ0 : 0 < τ := (lt_add_iff_pos_left 1).1 hσ
+  have hτ1 : τ < 1 := lt_of_add_lt_add_right (hσ2.trans_eq one_add_one_eq_two.symm)
   have hsuppψχ (i : ι) : tsupport (ψ i) ⊆ tsupport (χ i) := fun x hx ↦
     subset_tsupport _ (by simp [hψχ i x hx])
   -- The symbols of `D` near the supports of the `χᵢ`.
@@ -449,13 +446,9 @@ theorem
       hD hφψ (fun i x hx ↦ hθχ i x (hsuppψχ i hx)) hA h hpos hker hτ0 hτ1
   have hq0 (i : ι) (x ξ : CoordinateSpace n) (hξ : ξ ≠ 0) : 0 < q i (x, ξ) :=
     (mul_pos hμ' (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hq i x ξ)
-  have hPe : IsClassicalElliptic 2 (ContMDiffMap.complexifyLinearMap D.val) := by
-    have h2 := fun x ↦
-      (isClassicalEllipticAt_complexifyLinearMap_iff D.property x).2 fun ξ hξ ↦ (hD x ξ hξ).ne
-    rw [Nat.cast_ofNat] at h2
-    exact isClassicalElliptic_iff.2 h2
   obtain ⟨c', hc', hc'χ, hprin', hS'⟩ :=
-    exists_negPow_add_one_chartSobolevRealization_eq_chartSobolevQuantization_sub hμ he hφ hPe hθχ
+    exists_negPow_add_one_chartSobolevRealization_eq_chartSobolevQuantization_sub hμ he hφ
+      ((isClassicalElliptic_complexifyLinearMap_iff D.property).2 fun x ξ hξ ↦ (hD x ξ hξ).ne) hθχ
       hA h hpos hker hb' hk' heq
       (fun i ↦ ClassicalSymbol.isElliptic_def.1
         (ClassicalSymbol.isElliptic_ofDifferentialSymbol_of_eq_smul_id (hb' i) (hk' i)
@@ -463,27 +456,25 @@ theorem
             Complex.ofReal_ne_zero.2 (hq0 i x ξ hξ).ne'))
       (fun i ↦ isClosed_tsupport (ψ i)) hψχ
       (by linarith [τ.coe_nonneg]) hc₀ hc₀ψ hS₀
-  have hord : -2 - 2 * τ + 2 - 2 = -2 - 2 * σ + 2 - ((0 : ℕ) : ℝ) := by rw [hτ]; push_cast; ring
+  have hord : (-2 - 2 * τ + 2 - 2 : ℝ) = -2 - 2 * ↑(τ + 1) + 2 - ↑(0 : ℕ) := by push_cast; ring
   refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq,
     fun i ↦ ClassicalSymbol.inclusion 0 hord (c' i),
     fun i ↦ by simpa only [ClassicalSymbol.toSymbol_inclusion] using (hc' i).inclusion _,
-    fun i x hx ξ ↦ by simpa [Symbol.coefficient_inclusion] using hc'χ i x hx ξ,
+    fun i x hx ξ ↦ by
+      simpa only [ClassicalSymbol.toSymbol_inclusion, Symbol.coefficient_inclusion] using
+        hc'χ i x hx ξ,
     fun i x ξ hξ ↦ ?_, fun s ↦ ?_⟩
   · -- Near the support of `ψᵢ` the two descriptions of the symbol of `D` agree.
     simp only [ClassicalSymbol.coefficient_principal, ClassicalSymbol.term_inclusion_zero,
       HomogeneousSymbol.coefficient_castDegree]
-    rw [← ClassicalSymbol.coefficient_principal, hprin', hprin₀ i x ξ hξ, hστ, NNReal.coe_add,
+    rw [← ClassicalSymbol.coefficient_principal, hprin', hprin₀ i x ξ hξ, NNReal.coe_add,
       NNReal.coe_one, coefficient_principal_inverse_comp_smul_id (hb₀ i) (hk₀ i) (hb' i) (hk' i)
         (hpq₀ i) (hpq i) (hq0 i) (fun x hx η ↦ ((heq₀ i).self_of_nhdsSet x hx η).trans
           ((heq i).self_of_nhdsSet x (hsuppψχ i hx) η).symm) _
         (norm_pos_iff.1 (two_pos.trans hξ))]
-  obtain ⟨S, hS⟩ := hS' s
-  refine ⟨S, ?_⟩
-  have h0 : -2 - 2 * (σ : ℝ) + 2 ≤ 0 := by linarith [σ.coe_nonneg]
-  rw [show (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
-      (zero_le_two : (0 : ℝ) ≤ 2)).negPow hA h σ = (chartSobolevRealization hμ he φ hφ
-        (ContMDiffMap.complexifyLinearMap D.val) (zero_le_two : (0 : ℝ) ≤ 2)).negPow hA h (τ + 1)
-      from congrArg _ hστ, hS]
+  refine (hS' s).imp fun S hS ↦ ?_
+  have h0 : -2 - 2 * ((τ + 1 : ℝ≥0) : ℝ) + 2 ≤ 0 := by linarith [(τ + 1).coe_nonneg]
+  rw [hS]
   beta_reduce
   rw [chartSobolevToLp_comp_chartSobolevQuantization_inclusion hμ he hφ h0]
 
