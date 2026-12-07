@@ -52,7 +52,8 @@ theorem domainPow_spectralIntegral (P : ProjValMeasure X H) {f : X → ℂ}
   induction n with
   | zero =>
       simp only [LinearPMap.domainPow_zero, pow_zero]
-      simpa using (congrArg LinearPMap.domain P.spectralIntegral_one).symm
+      change ⊤ = (P.spectralIntegral 1 measurable_const).domain
+      exact (congrArg LinearPMap.domain P.spectralIntegral_one).symm
   | succ n ih =>
       ext x
       rw [LinearPMap.mem_domainPow_succ, ih]
@@ -93,15 +94,16 @@ theorem spectralIntegral_polynomial_eval_apply (P : ProjValMeasure X H)
           ⟨(x : H), by
             rw [← P.domainPow_spectralIntegral hf (j : ℕ)]
             exact (P.spectralIntegral f hf).domainPow_antitone
-              (Polynomial.le_natDegree_of_mem_supp j.property) x.property⟩ := by
+              (Polynomial.le_natDegree_of_mem_supp (j : ℕ) j.property) x.property⟩ := by
   classical
   let hxj (j : p.support) : (x : H) ∈
       (P.spectralIntegral (fun t ↦ f t ^ (j : ℕ)) (hf.pow_const (j : ℕ))).domain := by
     rw [← P.domainPow_spectralIntegral hf (j : ℕ)]
     exact (P.spectralIntegral f hf).domainPow_antitone
-      (Polynomial.le_natDegree_of_mem_supp j.property) x.property
+      (Polynomial.le_natDegree_of_mem_supp (j : ℕ) j.property) x.property
   have heval (t : X) : p.eval (f t) = ∑ j : p.support, p.coeff j * f t ^ (j : ℕ) := by
-    simp [Polynomial.eval_eq_sum, Polynomial.sum_def]
+    simp only [Polynomial.eval_eq_sum, Polynomial.sum_def, Finset.sum_coe_sort]
+    rw [Finset.sum_attach]
   apply ext_inner_left ℂ
   intro y
   rw [P.inner_spectralIntegral_apply]
