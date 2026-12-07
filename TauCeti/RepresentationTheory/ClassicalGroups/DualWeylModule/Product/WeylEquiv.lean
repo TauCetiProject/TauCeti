@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ProductRep
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylEquiv
 public import TauCeti.RepresentationTheory.Tensor.Pi.External
 
@@ -32,19 +32,20 @@ Over `ℂ`, combining this identification with the one-place equivalence
 the external tensor product of the rational Weyl modules
 `rationalWeylRep ℂ (N τ) ((weightOfShape (N τ) (μ τ)).shift (e τ))`
 (`TauCeti.DualWeylModule.nonempty_equiv_ofGL_prodSchurRep_piExternalTensor_rationalWeylRep`),
-and that both `Representation.ofGL (prodSchurRep μ e)` and its restriction to the product of
-unitary groups `∀ τ, Matrix.unitaryGroup (Fin (N τ)) ℂ` are irreducible.
+and that `Representation.ofGL (prodSchurRep μ e)` is irreducible.
 
 ## Main definitions
 
-* `TauCeti.DualWeylModule.prodSchurRepEquivPiExternalTensor`: explicit equivalence over
-  any commutative ring `R` between `Representation.ofGL (prodSchurRep μ e)` and
+* `TauCeti.DualWeylModule.prodSchurRepEquivPiExternalTensor`: explicit equivalence over any
+  commutative ring `R` between `Representation.ofGL (prodSchurRep μ e)` and
   `Representation.piExternalTensor fun τ ↦ Representation.ofGL (schurRep (μ τ) (e τ))`.
 
 ## Main results
 
-* `TauCeti.DualWeylModule.prodSchurRepEquivPiExternalTensor_symm_tprod`: evaluates the
-  inverse equivalence on pure tensors `⨂ₜ[R] τ, v τ` as `fun p ↦ ∏ τ, v τ (p τ)`.
+* `TauCeti.DualWeylModule.prodSchurRepEquivPiExternalTensor_single`: evaluates the forward map
+  on a standard basis vector `Pi.single q 1` as `⨂ₜ[R] τ, Pi.single (q τ) 1`.
+* `TauCeti.DualWeylModule.prodSchurRepEquivPiExternalTensor_symm_tprod`: evaluates the inverse
+  equivalence on pure tensors `⨂ₜ[R] τ, v τ` as `fun p ↦ ∏ τ, v τ (p τ)`.
 * `TauCeti.DualWeylModule.nonempty_equiv_ofGL_prodSchurRep_piExternalTensor_rationalWeylRep`:
   over `ℂ`, equivalence with the external tensor product of rational Weyl modules when every
   `μ τ` has at most `N τ` rows.
@@ -53,8 +54,6 @@ unitary groups `∀ τ, Matrix.unitaryGroup (Fin (N τ)) ℂ` are irreducible.
   (with no row-count restriction).
 * `TauCeti.DualWeylModule.isIrreducible_ofGL_prodSchurRep`: irreducibility of
   `Representation.ofGL (prodSchurRep μ e)` over `ℂ`.
-* `TauCeti.DualWeylModule.isIrreducible_ofGL_prodSchurRep_comp_piUnitary`: irreducibility of
-  its restriction to `∀ τ, Matrix.unitaryGroup (Fin (N τ)) ℂ`.
 
 ## Provenance
 
@@ -91,27 +90,21 @@ noncomputable def prodSchurRepEquivPiExternalTensor :
   let b : ∀ τ, Module.Basis (BoundedSSYT (N τ) (μ τ)) R (BoundedSSYT (N τ) (μ τ) → R) :=
     fun τ ↦ Pi.basisFun R (BoundedSSYT (N τ) (μ τ))
   let B := Basis.piTensorProduct b
-  refine Representation.Equiv.mk B.equivFun.symm fun g ↦ ?_
-  apply (Pi.basisFun R (∀ τ, BoundedSSYT (N τ) (μ τ))).ext
-  intro q
-  apply B.equivFun.injective
-  ext p
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-    Representation.ofGL_apply]
-  have hL : B.equivFun (Representation.piExternalTensor
-      (fun τ ↦ Representation.ofGL (schurRep (R := R) (N := N τ) (μ τ) (e τ))) g
-      (B.equivFun.symm (Pi.basisFun R (∀ τ, BoundedSSYT (N τ) (μ τ)) q))) p =
-      LinearMap.toMatrix B B (Representation.piExternalTensor
-        (fun τ ↦ Representation.ofGL (schurRep (R := R) (N := N τ) (μ τ) (e τ))) g) p q := by
-    rw [LinearMap.toMatrix_apply, Module.Basis.equivFun_apply, Module.Basis.equivFun_symm_apply,
-      Pi.basisFun_apply]
-    simp only [Pi.single_apply, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq',
-      Finset.mem_univ, ↓reduceIte]
-  rw [hL, Representation.toMatrix_piExternalTensor]
-  simp only [b, Representation.ofGL_apply, LinearMap.toMatrix_eq_toMatrix',
-    coe_prodSchurRep_eq_kroneckerPi, Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin,
-    Pi.basisFun_apply, Matrix.mulVecLin_apply, Matrix.mulVec_single_one, Matrix.col_apply,
-    Matrix.kroneckerPi_apply]
+  refine (Representation.Equiv.mk B.equivFun fun g ↦ LinearMap.ext fun x ↦ ?_).symm
+  have hmat : LinearMap.toMatrix B B (Representation.piExternalTensor
+      (fun τ ↦ Representation.ofGL (schurRep (R := R) (N := N τ) (μ τ) (e τ))) g) =
+      (prodSchurRep μ e g : Matrix _ _ R) := by
+    ext p q
+    rw [Representation.toMatrix_piExternalTensor, coe_prodSchurRep_eq_kroneckerPi,
+      Matrix.kroneckerPi_apply]
+    refine Finset.prod_congr rfl fun τ _ ↦ ?_
+    simp [b, LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply']
+  have hrep := (LinearMap.toMatrix_mulVec_repr B B
+    (Representation.piExternalTensor
+      (fun τ ↦ Representation.ofGL (schurRep (R := R) (N := N τ) (μ τ) (e τ))) g) x).symm
+  rw [hmat] at hrep
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Representation.ofGL_apply,
+    Matrix.toLin'_apply', Matrix.mulVecLin_apply, Module.Basis.equivFun_apply] using hrep
 
 /-- The inverse of `prodSchurRepEquivPiExternalTensor` sends a pure tensor `⨂ₜ[R] τ, v τ`
 to the coordinatewise product `fun p ↦ ∏ τ, v τ (p τ)`. -/
@@ -122,6 +115,16 @@ theorem prodSchurRepEquivPiExternalTensor_symm_tprod
       (PiTensorProduct.tprod R v) p = ∏ τ, v τ (p τ) :=
   (Basis.piTensorProduct_repr_tprod_apply
     (fun τ ↦ Pi.basisFun R (BoundedSSYT (N τ) (μ τ))) v p).trans (by simp)
+
+/-- `prodSchurRepEquivPiExternalTensor` sends the standard basis vector `Pi.single q 1` to the
+pure tensor `⨂ₜ[R] τ, Pi.single (q τ) 1`. -/
+@[simp]
+theorem prodSchurRepEquivPiExternalTensor_single (q : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
+    prodSchurRepEquivPiExternalTensor (R := R) (N := N) μ e (Pi.single q 1) =
+      PiTensorProduct.tprod R fun τ ↦ Pi.single (q τ) 1 := by
+  apply (prodSchurRepEquivPiExternalTensor (R := R) (N := N) μ e).symm.injective
+  ext p
+  simp [Pi.single_apply, Finset.prod_boole, funext_iff, eq_comm]
 
 end CommRing
 
@@ -164,41 +167,6 @@ theorem isIrreducible_ofGL_prodSchurRep (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ
   exact (prodSchurRepEquivPiExternalTensor (R := ℂ) (N := N) μ e).symm.isIrreducible
     (Representation.isIrreducible_piExternalTensor (k := ℂ)
       (fun τ ↦ Representation.ofGL (schurRep (R := ℂ) (N := N τ) (μ τ) (e τ))) hirr)
-
-/-- Over `ℂ`, the restriction of `Representation.ofGL (prodSchurRep μ e)` to the product of
-unitary groups `∀ τ, Matrix.unitaryGroup (Fin (N τ)) ℂ` is irreducible whenever
-`(μ τ).colLen 0 ≤ N τ` for every `τ`. -/
-theorem isIrreducible_ofGL_prodSchurRep_comp_piUnitary (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) :
-    Representation.IsIrreducible
-      ((Representation.ofGL (prodSchurRep (R := ℂ) (N := N) μ e)).comp
-        (MonoidHom.pi fun τ ↦
-          (Unitary.toUnits (R := Matrix (Fin (N τ)) (Fin (N τ)) ℂ)).comp
-            (Pi.evalMonoidHom (fun τ ↦ Matrix.unitaryGroup (Fin (N τ)) ℂ) τ))) := by
-  have hirr : ∀ τ, Representation.IsIrreducible
-      ((Representation.ofGL (schurRep (R := ℂ) (N := N τ) (μ τ) (e τ))).comp
-        Unitary.toUnits) :=
-    fun τ ↦ isIrreducible_ofGL_schurRep_comp_toUnits (N τ) (μ τ) (hμ τ) (e τ)
-  have hcomp :
-      Representation.Equiv
-        ((Representation.ofGL (prodSchurRep (R := ℂ) (N := N) μ e)).comp
-          (MonoidHom.pi fun τ ↦
-            (Unitary.toUnits (R := Matrix (Fin (N τ)) (Fin (N τ)) ℂ)).comp
-              (Pi.evalMonoidHom (fun τ ↦ Matrix.unitaryGroup (Fin (N τ)) ℂ) τ)))
-        (Representation.piExternalTensor fun τ ↦
-          (Representation.ofGL (schurRep (R := ℂ) (N := N τ) (μ τ) (e τ))).comp
-            Unitary.toUnits) :=
-    .mk (prodSchurRepEquivPiExternalTensor (R := ℂ) (N := N) μ e).toLinearEquiv
-      fun u ↦ by
-        simpa only [MonoidHom.comp_apply, MonoidHom.pi_apply, Pi.evalMonoidHom_apply,
-          Representation.piExternalTensor_apply] using
-          (prodSchurRepEquivPiExternalTensor (R := ℂ) (N := N) μ e).isIntertwining'
-            ((MonoidHom.pi fun τ ↦
-              (Unitary.toUnits (R := Matrix (Fin (N τ)) (Fin (N τ)) ℂ)).comp
-                (Pi.evalMonoidHom (fun τ ↦ Matrix.unitaryGroup (Fin (N τ)) ℂ) τ)) u)
-  exact hcomp.symm.isIrreducible
-    (Representation.isIrreducible_piExternalTensor (k := ℂ)
-      (fun τ ↦ (Representation.ofGL (schurRep (R := ℂ) (N := N τ) (μ τ) (e τ))).comp
-        Unitary.toUnits) hirr)
 
 end Complex
 
