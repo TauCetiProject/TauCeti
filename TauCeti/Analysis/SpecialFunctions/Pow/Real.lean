@@ -231,6 +231,10 @@ with the corresponding integral of `q`-th powers.
   `t ↦ t ^ q * g (c * t ^ p + φ)` for any continuous `g : ℝ → ℝ`.
 * `TauCeti.abs_min_norm_rpow_one_le_one`: the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
   by `1`.
+* `TauCeti.isGLB_mul_rpow_of_ne_zero`: a single nonzero power `P c ^ a` with `P ≥ 0` has
+  infimum `0` on `(0, ∞)`.
+* `TauCeti.isGLB_mul_rpow_of_mul_le`: for `u < 0`, the infimum of `a c ^ u` over the scales
+  `c > 0` with `B c ≤ e` is `a (B / e) ^ (-u)`, also when `B = 0`.
 -/
 
 public section
@@ -963,5 +967,37 @@ theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddCommGroup E] (a :
     |min (‖x‖ ^ a) 1| ≤ 1 := by
   rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
   exact min_le_right _ _
+
+/-- A single power `P c ^ a`, `a ≠ 0`, with `P ≥ 0`, has infimum `0` on `(0, ∞)`: the power
+`c ↦ c ^ a` maps `(0, ∞)` onto itself. -/
+theorem isGLB_mul_rpow_of_ne_zero {P a : ℝ} (ha : a ≠ 0) (hP : 0 ≤ P) :
+    IsGLB ((fun c ↦ P * c ^ a) '' Set.Ioi 0) 0 := by
+  have himg : (fun c : ℝ ↦ c ^ a) '' Set.Ioi 0 = Set.Ioi 0 := by
+    refine Set.Subset.antisymm ?_ fun y (hy : 0 < y) ↦ ⟨y ^ a⁻¹, Real.rpow_pos_of_pos hy _, ?_⟩
+    · rintro _ ⟨c, hc, rfl⟩
+      exact Real.rpow_pos_of_pos hc a
+    · exact Real.rpow_inv_rpow hy.le ha
+  have h := (isGLB_Ioi (a := (0 : ℝ))).mul_left hP
+  rwa [← himg, Set.image_image, mul_zero] at h
+
+/-- For `u < 0`, `a ≥ 0`, `B ≥ 0` and `e > 0`, the infimum of `a c ^ u` over the scales `c > 0`
+with `B c ≤ e` is `a (B / e) ^ (-u)`. For `B > 0` it is attained at the largest admissible scale
+`c = e / B`; for `B = 0` every scale is admissible and the infimum `0` is approached as `c → ∞`. -/
+theorem isGLB_mul_rpow_of_mul_le {a u B e : ℝ} (ha : 0 ≤ a) (hu : u < 0) (hB : 0 ≤ B)
+    (he : 0 < e) :
+    IsGLB ((fun c ↦ a * c ^ u) '' {c | 0 < c ∧ B * c ≤ e}) (a * (B / e) ^ (-u)) := by
+  rcases hB.eq_or_lt with rfl | hB
+  · have hS : {c : ℝ | 0 < c ∧ 0 * c ≤ e} = Set.Ioi 0 := by
+      ext c
+      simp [he.le]
+    rw [hS, zero_div, Real.zero_rpow (neg_pos.2 hu).ne', mul_zero]
+    exact isGLB_mul_rpow_of_ne_zero hu.ne ha
+  · have hpow : (B / e) ^ (-u) = (e / B) ^ u := by
+      rw [Real.rpow_neg (div_pos hB he).le, ← Real.inv_rpow (div_pos hB he).le, inv_div]
+    rw [hpow]
+    refine IsLeast.isGLB ⟨⟨e / B, ⟨div_pos he hB, (mul_div_cancel₀ e hB.ne').le⟩, rfl⟩, ?_⟩
+    rintro _ ⟨c, ⟨hc, hBc⟩, rfl⟩
+    exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hc
+      ((le_div_iff₀ hB).2 (by rwa [mul_comm])) hu.le) ha
 
 end TauCeti
