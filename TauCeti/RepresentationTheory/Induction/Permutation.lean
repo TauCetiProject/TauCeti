@@ -258,24 +258,13 @@ theorem indOfMulActionQuotientEquiv_apply_mk (x : G) (c : C) (s : k) :
           (MonoidAlgebra.single (QuotientGroup.mk c) s)) =
       MonoidAlgebra.single (QuotientGroup.mk (x⁻¹ * c) : G ⧸ D) s := by
   unfold indOfMulActionQuotientEquiv
-  rw [Representation.Equiv.trans_apply, Representation.Equiv.ind_mk]
-  -- The categorical restriction of the trivial representation is definitionally trivial;
-  -- `erw` unfolds that coefficient-object boundary when evaluating the second composition.
-  erw [Representation.Equiv.trans_apply, Representation.equivOfIso_toFun]
-  rw [quotientIndTrivialEquiv_apply_single, map_smul, map_smul]
-  -- The concrete morphism function and its component intertwiner have different heads;
-  -- retain the input inferred from the preceding generator rule when exposing the latter.
-  change (indTrivialEquiv k D) (((Representation.Equiv.trivialCongr D
-    (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).symm.ind D.subtype)
-    (s • ((Rep.indFunctorSubgroupOfIso.{u, v, 0} h).hom.app
-      (Rep.trivial k (D.subgroupOf C) (ULift.{v} k))).hom _)) = _
-  rw [Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk]
-  -- Restricting a trivial representation is definitionally the trivial representation;
-  -- this identifies the coefficient object expected by the final induced transport.
-  change (indTrivialEquiv k D) (((Representation.Equiv.trivialCongr D
-    (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).symm.ind D.subtype)
-    (s • IndV.mk D.subtype (Representation.trivial k D (ULift.{v} k))
-      (((c⁻¹ : C) : G) * x) (ULift.up 1))) = _
+  simp only [Functor.comp_obj, Rep.indFunctor_obj, Rep.res_obj_ρ, Rep.of_ρ,
+    Representation.trivial, MonoidHom.one_comp]
+  rw [Representation.Equiv.trans_apply, Representation.Equiv.ind_mk,
+    Representation.Equiv.trans_apply, Representation.equivOfIso_toFun]
+  dsimp only [ConcreteCategory.hom]
+  rw [quotientIndTrivialEquiv_apply_single, map_smul, map_smul,
+    Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk]
   rw [map_smul, map_smul, Representation.Equiv.ind_mk, indTrivialEquiv_apply_mk]
   simp [mul_inv_rev]
 
@@ -285,15 +274,9 @@ theorem indOfMulActionQuotientEquiv_symm_apply_single (x : G) (r : k) :
     (indOfMulActionQuotientEquiv k h).symm (MonoidAlgebra.single (QuotientGroup.mk x : G ⧸ D) r) =
       r • IndV.mk C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) x⁻¹
         (MonoidAlgebra.single (QuotientGroup.mk 1) 1) := by
-  apply (indOfMulActionQuotientEquiv k h).injective
-  -- `Representation.Equiv` and its inherited linear-equivalence coercion have different
-  -- heads here; expose just the two applications so `apply_symm_apply` can rewrite.
-  change indOfMulActionQuotientEquiv k h
-    ((indOfMulActionQuotientEquiv k h).symm (MonoidAlgebra.single (QuotientGroup.mk x) r)) =
-      indOfMulActionQuotientEquiv k h
-        (r • IndV.mk C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) x⁻¹
-          (MonoidAlgebra.single (QuotientGroup.mk 1) 1))
-  rw [Representation.Equiv.apply_symm_apply, map_smul,
+  apply (indOfMulActionQuotientEquiv k h).toLinearEquiv.symm_apply_eq.mpr
+  rw [Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap,
+    map_smul,
     indOfMulActionQuotientEquiv_apply_mk]
   simp
 

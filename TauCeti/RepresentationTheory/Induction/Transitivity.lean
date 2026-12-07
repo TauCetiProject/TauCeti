@@ -402,21 +402,13 @@ lemma Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk {S T : Subgroup G} (h 
       Representation.IndV.mk S.subtype
         (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom A).ρ ((t : G) * g) a := by
   simp only [Rep.indFunctorSubgroupOfIso, Iso.trans_hom, NatTrans.comp_app,
-    Rep.hom_comp, Representation.IntertwiningMap.comp_apply]
+    Rep.hom_comp, Representation.IntertwiningMap.comp_apply, eqToIso_refl,
+    Iso.refl_hom, NatTrans.id_app, Rep.id_apply, Functor.isoWhiskerRight,
+    Functor.comp_obj, Rep.indFunctor_obj]
   rw [Rep.indFunctorCompIso_hom_app_hom_apply_mk_mk]
-  -- The equality transport uses the reflexive proof of `hφ`; removing it leaves the
-  -- whiskered map, whose underlying intertwiner is `Rep.indMap`.
-  change (Rep.indMap S.subtype
-      ((Rep.indFunctorMulEquivIso.{u, v, v, z} (Subgroup.subgroupOfEquivOfLe h)).hom.app A)).hom
-      (((Rep.indFunctorCompIso.{u, v, v, v, z} (Subgroup.subgroupOfEquivOfLe h).toMonoidHom
-        S.subtype).inv.app A).hom
-        (Representation.IndV.mk
-          (S.subtype.comp (Subgroup.subgroupOfEquivOfLe h).toMonoidHom) A.ρ
-          ((t : G) * g) a)) = _
   rw [Rep.indFunctorCompIso_inv_app_hom_apply_mk]
-  -- The component's domain is written as `indFunctor.obj`, whereas the generator above uses
-  -- `Rep.ind`. `erw` crosses this definitional object boundary when applying the native rule.
-  erw [Rep.indMap_hom_mk S.subtype
+  simp only [Rep.indFunctor_obj]
+  rw [Rep.indMap_hom_mk S.subtype
     ((Rep.indFunctorMulEquivIso.{u, v, v, z} (Subgroup.subgroupOfEquivOfLe h)).hom.app A),
     Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one]
 
