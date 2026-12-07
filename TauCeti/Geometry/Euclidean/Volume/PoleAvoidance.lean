@@ -7,15 +7,15 @@ module
 
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
 public import TauCeti.Geometry.Euclidean.Volume.Measure
-public import TauCeti.Topology.MetricSpace.HausdorffDimension
+public import Mathlib.Topology.MetricSpace.HausdorffDimension
 
 /-!
 # Sphere points outside Hausdorff-null sets
 
-If `n` is strictly less than the ambient real dimension, a set of zero `n`-dimensional
-Hausdorff measure misses a point
-of every sphere of positive radius. A Hausdorff dimension strictly less than `n` supplies the
-same nullity. Closedness gives a uniformly positive distance from the whole set.
+In a positive finite-dimensional real inner-product space, Hausdorff nullity at any real index
+at most the sphere dimension gives a point outside the set on every sphere of positive radius.
+A Hausdorff dimension strictly below the sphere dimension supplies that nullity directly.
+Closedness gives a uniformly positive distance from the whole set.
 -/
 
 public section
@@ -32,23 +32,20 @@ section MeasureZero
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- If `n` is strictly less than the ambient dimension, a set of zero `n`-dimensional Hausdorff
-measure misses a point of every sphere of positive radius. Closedness is not required. -/
-theorem exists_mem_sphere_notMem_of_hausdorffMeasure_eq_zero {n : ℕ}
-    (s : Set E) (hE : n < finrank ℝ E) (c : E) {r : ℝ} (hr : 0 < r)
-    (hs0 : μH[n] s = 0) :
+/-- In a positive finite-dimensional real inner-product space, a set of zero Hausdorff measure
+at a real index at most the sphere dimension misses a point on every sphere of positive radius.
+Closedness is not required. -/
+theorem exists_mem_sphere_notMem_of_hausdorffMeasure_eq_zero {d : ℝ}
+    (s : Set E) (hE : 0 < finrank ℝ E) (hd : d ≤ ((finrank ℝ E - 1 : ℕ) : ℝ))
+    (c : E) {r : ℝ} (hr : 0 < r) (hs0 : μH[d] s = 0) :
     ∃ p ∈ sphere c r, p ∉ s := by
-  let : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
+  let : FiniteDimensional ℝ E := Module.finite_of_finrank_pos hE
   let m := finrank ℝ E - 1
   have hm : finrank ℝ E = m + 1 := by
     dsimp [m]
     omega
-  have hnm : n ≤ m := by
-    dsimp [m]
-    omega
-  have hnmR : (n : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr hnm
   have hs0m : μH[m] s = 0 :=
-    bot_unique ((hausdorffMeasure_mono hnmR s).trans_eq hs0)
+    bot_unique ((hausdorffMeasure_mono hd s).trans_eq hs0)
   apply not_subset.mp
   intro hsub
   have hnull : μH[m] (sphere c r) = 0 := measure_mono_null hsub hs0m
@@ -57,14 +54,15 @@ theorem exists_mem_sphere_notMem_of_hausdorffMeasure_eq_zero {n : ℕ}
     exact euclideanHausdorffMeasure_eq_zero_iff.mpr hnull
   exact (ENNReal.ofReal_pos.mpr (mul_pos (pow_pos hr m) (roundSphereVolume_pos m))).ne' hbad
 
-/-- If `n` is strictly less than the ambient dimension, a closed set of zero `n`-dimensional
-Hausdorff measure admits a point on every sphere of positive radius at uniformly positive distance
-from the whole set. -/
+/-- In a positive finite-dimensional real inner-product space, a closed set of zero Hausdorff
+measure at a real index at most the sphere dimension admits a point on every sphere of positive
+radius at uniformly positive distance from the whole set. -/
 theorem exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_hausdorffMeasure_eq_zero
-    {n : ℕ} (s : Set E) (hs : IsClosed s) (hE : n < finrank ℝ E)
-    (c : E) {r : ℝ} (hr : 0 < r) (hs0 : μH[n] s = 0) :
+    {d : ℝ} (s : Set E) (hs : IsClosed s) (hE : 0 < finrank ℝ E)
+    (hd : d ≤ ((finrank ℝ E - 1 : ℕ) : ℝ)) (c : E) {r : ℝ} (hr : 0 < r)
+    (hs0 : μH[d] s = 0) :
     ∃ p ∈ sphere c r, ∃ ε > 0, ∀ y ∈ s, ε ≤ dist p y := by
-  obtain ⟨p, hp, hps⟩ := s.exists_mem_sphere_notMem_of_hausdorffMeasure_eq_zero hE c hr hs0
+  obtain ⟨p, hp, hps⟩ := s.exists_mem_sphere_notMem_of_hausdorffMeasure_eq_zero hE hd c hr hs0
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hs.isOpen_compl p hps
   refine ⟨p, hp, ε, hε, fun y hy => ?_⟩
   exact not_lt.mp fun h => hball
@@ -72,25 +70,38 @@ theorem exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_hausdorffMeas
 
 end MeasureZero
 
-/-- A set of Hausdorff dimension less than `n`, with `n` less than the ambient dimension, misses
-a point of every sphere of positive radius. -/
-theorem exists_mem_sphere_notMem_of_dimH_lt {n : ℕ}
-    (s : Set E) (hE : n < finrank ℝ E) (c : E) {r : ℝ} (hr : 0 < r)
-    (hdim : dimH s < n) :
+/-- In a finite-dimensional real inner-product space, a set of Hausdorff dimension strictly below
+that of the ambient sphere misses a point on every sphere of positive radius. -/
+theorem exists_mem_sphere_notMem_of_dimH_lt
+    (s : Set E) (c : E) {r : ℝ} (hr : 0 < r)
+    (hdim : dimH s < ((finrank ℝ E - 1 : ℕ) : ℝ≥0∞)) :
     ∃ p ∈ sphere c r, p ∉ s := by
   borelize E
-  exact s.exists_mem_sphere_notMem_of_hausdorffMeasure_eq_zero hE c hr
-    (s.hausdorffMeasure_eq_zero_of_dimH_lt hdim)
+  have hE : 0 < finrank ℝ E := by
+    by_contra h
+    have hzero := Nat.eq_zero_of_not_pos h
+    simp [hzero] at hdim
+  have h := hausdorffMeasure_of_dimH_lt (s := s) (d := ((finrank ℝ E - 1 : ℕ) : ℝ≥0))
+    (by simpa using hdim)
+  rw [NNReal.coe_natCast] at h
+  exact s.exists_mem_sphere_notMem_of_hausdorffMeasure_eq_zero hE le_rfl c hr h
 
-/-- A closed set of Hausdorff dimension less than `n`, with `n` less than the ambient dimension,
-admits a point on every sphere of positive radius at uniformly positive distance from the whole
-set. -/
-theorem exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_dimH_lt {n : ℕ}
-    (s : Set E) (hs : IsClosed s) (hE : n < finrank ℝ E)
-    (c : E) {r : ℝ} (hr : 0 < r) (hdim : dimH s < n) :
+/-- In a finite-dimensional real inner-product space, a closed set of Hausdorff dimension strictly
+below that of the ambient sphere admits a point on every sphere of positive radius at uniformly
+positive distance from the whole set. -/
+theorem exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_dimH_lt
+    (s : Set E) (hs : IsClosed s) (c : E) {r : ℝ} (hr : 0 < r)
+    (hdim : dimH s < ((finrank ℝ E - 1 : ℕ) : ℝ≥0∞)) :
     ∃ p ∈ sphere c r, ∃ ε > 0, ∀ y ∈ s, ε ≤ dist p y := by
   borelize E
+  have hE : 0 < finrank ℝ E := by
+    by_contra h
+    have hzero := Nat.eq_zero_of_not_pos h
+    simp [hzero] at hdim
+  have h := hausdorffMeasure_of_dimH_lt (s := s) (d := ((finrank ℝ E - 1 : ℕ) : ℝ≥0))
+    (by simpa using hdim)
+  rw [NNReal.coe_natCast] at h
   exact s.exists_mem_sphere_exists_pos_forall_le_dist_of_isClosed_of_hausdorffMeasure_eq_zero
-    hs hE c hr (s.hausdorffMeasure_eq_zero_of_dimH_lt hdim)
+    hs hE le_rfl c hr h
 
 end Set
