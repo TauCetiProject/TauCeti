@@ -323,11 +323,18 @@ theorem contMDiff_isotropyQuotientLift_iff {EN HN N : Type*} [NormedAddCommGroup
         (Fin (finrank ℝ EX - finrank ℝ E) → ℝ)) IN m
       (GroupoidAction.isotropyQuotientLift F hF) ↔
       ContMDiff 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) IN m F := by
+  let := IsLieGroupoid.isotropyChartedSpace I J ξ
   let := fiberChartedSpace I J hξ
-  let := isotropyQuotientChartedSpace I J hξ
-  have := isManifold_fiber I J hξ
-  rw [← (isSubmersion_isotropyQuotientMk I J hξ).contMDiff_comp_iff Quotient.mk_surjective hm]
-  exact iff_of_eq (congrArg _ (funext fun x ↦ GroupoidAction.isotropyQuotientLift_mk F hF x))
+  obtain ⟨_, _, _⟩ := quotient_hypotheses I J hξ
+  -- The descent along the arrows `ξ ⟶ ξ` is the descent along the isotropy group.
+  have hinv : ∀ (g : Isotropy C ξ) x, F (g • x) = F x := fun g x ↦ by
+    induction g using Isotropy.induction_on with
+    | hom f => rw [← GroupoidAction.fiberMap_eq_smul, hF]
+  rw [← GroupoidAction.eq_isotropyQuotientLift F hF (MulAction.orbitRelQuotientLift F hinv)
+    fun x ↦ MulAction.orbitRelQuotientLift_mk x]
+  exact ProperSMul.contMDiff_orbitRelQuotientLift_iff
+    (I := 𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+      IsLieGroupoid.anchorRank I J ξ) → ℝ)) hm
 
 /-! ### Arrows act by diffeomorphisms -/
 
@@ -396,7 +403,6 @@ theorem coe_isotropyQuotientDiffeomorph (f : ξ ⟶ η) :
   (rfl)
 
 /-- The inverse of the diffeomorphism induced by `f` is induced by `f⁻¹`. -/
-@[simp]
 theorem coe_isotropyQuotientDiffeomorph_symm (f : ξ ⟶ η) :
     letI := isotropyQuotientChartedSpace I J hξ
     letI := isotropyQuotientChartedSpace I J hη
@@ -407,6 +413,18 @@ theorem coe_isotropyQuotientDiffeomorph_symm (f : ξ ⟶ η) :
   exact congrArg
     (fun e : GroupoidAction.IsotropyQuotient C p η ≃ GroupoidAction.IsotropyQuotient C p ξ ↦ ⇑e)
     (GroupoidAction.isotropyQuotientEquiv_symm (p := p) f)
+
+/-- The inverse of the diffeomorphism induced by `f` is the diffeomorphism induced by `f⁻¹`. -/
+@[simp]
+theorem isotropyQuotientDiffeomorph_symm (f : ξ ⟶ η) :
+    letI := isotropyQuotientChartedSpace I J hξ
+    letI := isotropyQuotientChartedSpace I J hη
+    (isotropyQuotientDiffeomorph I J hξ hη f).symm =
+      isotropyQuotientDiffeomorph I J hη hξ (inv f) := by
+  let := isotropyQuotientChartedSpace I J hξ
+  let := isotropyQuotientChartedSpace I J hη
+  ext q
+  simp [coe_isotropyQuotientDiffeomorph_symm]
 
 /-- The diffeomorphism induced by an arrow `ξ ⟶ η` does not depend on the arrow. -/
 theorem isotropyQuotientDiffeomorph_eq (f f' : ξ ⟶ η) :
@@ -419,6 +437,7 @@ theorem isotropyQuotientDiffeomorph_eq (f f' : ξ ⟶ η) :
   simp [GroupoidAction.isotropyQuotientEquiv_eq f f']
 
 /-- The identity arrow induces the identity diffeomorphism. -/
+@[simp]
 theorem isotropyQuotientDiffeomorph_id :
     letI := isotropyQuotientChartedSpace I J hξ
     isotropyQuotientDiffeomorph I J hξ hξ (𝟙 ξ) = Diffeomorph.refl _ _ _ := by
