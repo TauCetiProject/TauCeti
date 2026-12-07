@@ -62,10 +62,10 @@ inverse of `D_{w_R}` or on the stabilizers used to build it, in the namespace
   from the glued ends and making the stabilized operators onto, and a right inverse `Q` of `D_{w_R}`
   stabilized by the glued stabilizer with a bijective gluing map, the gluing isomorphism at the end
   `q` after `det D_v ≃ det N` on the second factor is an isomorphism
-  `det D_u ⊗ det D_v ≃ det D_{w_R}`. For every bound `C` and every large `R`, the gluing map along
-  every such `Q` of norm at most `C` is bijective
+  `det D_u ⊗ det D_v ≃ det D_{w_R}`. For every bound `C₁` and every large `R`, the gluing map along
+  every such `Q` of norm at most `C₁` is bijective
   (`TauCeti.SymplecticForm.eventually_forall_endGluingKerMap_bijective_preglueEnd`), and for two
-  choices of stabilizers and right inverses of norm at most `C` the two isomorphisms differ by a
+  choices of stabilizers and right inverses of norm at most `C₁` the two isomorphisms differ by a
   positive factor
   (`eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_preglueEnd_apply_eq_smul`): the
   glued orientation depends neither on the stabilizers nor on the right inverses.
@@ -292,9 +292,9 @@ theorem floerCylinderEndGluingDetLineEquiv_apply (ω : SymplecticForm V) (q : Pu
 hypotheses of `exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued`, let
 `ι₁` and `ι₂` be finite-dimensional stabilizers of `D_u` and of the reading `N = G ∘ D_v` of `D_v`
 in the end chart, supported away from the glued ends, such that the stabilized operators have
-bounded right inverses. Then for every bound `C` and every large gluing parameter `R`, the gluing
+bounded right inverses. Then for every bound `C₁` and every large gluing parameter `R`, the gluing
 map `E₁ × E₂ → E'` (`TauCeti.ConformalBandChart.endGluingKerMap`) of the stabilized kernels along
-every right inverse `Q` of norm at most `C` of `D_{w_R}` stabilized by the glued stabilizer is a
+every right inverse `Q` of norm at most `C₁` of `D_{w_R}` stabilized by the glued stabilizer is a
 bijection, so that `TauCeti.SymplecticForm.floerCylinderEndGluingDetLineEquiv` is defined along
 `Q`. -/
 theorem eventually_forall_endGluingKerMap_bijective_preglueEnd
@@ -396,8 +396,8 @@ theorem eventually_forall_endGluingKerMap_bijective_preglueEnd
 the choices.** Under the hypotheses of `eventually_forall_endGluingKerMap_bijective_preglueEnd`,
 let `(ι₁, ι₂)` and `(ι₁', ι₂')` be two choices of finite-dimensional stabilizers of `D_u` and of
 the reading `N` of `D_v` in the end chart, supported away from the glued ends and making the
-stabilized operators onto with bounded right inverses. Then for every bound `C` and every large
-gluing parameter `R`, and any right inverses `Q` and `Q'` of norm at most `C` of `D_{w_R}`
+stabilized operators onto with bounded right inverses. Then for every bound `C₁` and every large
+gluing parameter `R`, and any right inverses `Q` and `Q'` of norm at most `C₁` of `D_{w_R}`
 stabilized by the glued stabilizers of the first and of the second choice, the gluing maps along
 `Q` and `Q'` are bijective, and the isomorphisms `det D_u ⊗ det D_v ≃ det D_{w_R}` that they
 induce (`TauCeti.SymplecticForm.floerCylinderEndGluingDetLineEquiv`) differ by a positive factor.
