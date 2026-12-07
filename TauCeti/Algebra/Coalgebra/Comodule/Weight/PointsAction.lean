@@ -25,10 +25,10 @@ multiplication by the value `f(χ)` of `χ` at `f`, that is, by the image of `χ
 
 Two consequences relate eigenvalues of points to character values.
 
-* If `K` is a field and `K ⊗[k] H` is spanned by its group-like elements, as for the coordinate
-  algebra of a group of multiplicative type and `K` an algebraically closed field, every
-  eigenvalue of `f` on `K ⊗[k] M` is the value of a character at `f`: the weight spaces span
-  `K ⊗[k] M`, and eigenspaces for distinct eigenvalues are independent.
+* If `k` and `K` are fields and `K ⊗[k] H` is spanned by its group-like elements, as for the
+  coordinate algebra of a group of multiplicative type and `K` an algebraically closed field,
+  every eigenvalue of `f` on `K ⊗[k] M` is the value of a character at `f`: the weight spaces
+  span `K ⊗[k] M`, and eigenspaces for distinct eigenvalues are independent.
 * Conversely, if `k` is a field and `K` is nontrivial, the value of any character at `f` is an
   eigenvalue of `f` on some finite-dimensional comodule, namely on a finite-dimensional
   subcomodule of the regular comodule `H` whose scalar extension contains `χ`; there `χ` is an

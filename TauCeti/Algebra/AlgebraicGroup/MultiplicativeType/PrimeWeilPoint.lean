@@ -45,8 +45,8 @@ On a torus over `ℚ` this is the criterion through which `l`-Weil points are co
   same criterion for a finite-type group of multiplicative type, in particular for a torus.
 * `TauCeti.HopfAlgebra.IsPrimeWeilPoint.mul_of_groupLikeSetSpan`,
   `TauCeti.HopfAlgebra.primeWeilPointSubgroup`: on such a group the `l`-Weil points are closed
-  under products, so they form a subgroup of the rational points. This fails on noncommutative
-  groups: in `GL₂(ℚ)` the unipotent matrices `[[1, 1], [0, 1]]` and `[[1, 0], [1, 1]]` are
+  under products, so they form a subgroup of the rational points. Without the spanning hypothesis
+  this can fail: in `GL₂(ℚ)` the unipotent matrices `[[1, 1], [0, 1]]` and `[[1, 0], [1, 1]]` are
   `l`-Weil points, while their product has the eigenvalues `(3 ± √5) / 2`.
 
 ## References
