@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Analysis.Distribution.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.TestFunction.Lp
@@ -489,7 +490,7 @@ theorem exists_pos_forall_ae_eq_zero_of_integral_mul_neg_laplacian_add_mul_eq_ze
       (sq_nonneg _)
     exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hsq)
   have h0 : (W1p.value w : E → ℝ) =ᵐ[volume] 0 := by
-    rw [hw_zero, ← W1p.valueL_apply, map_zero]
+    rw [hw_zero, map_zero]
     simpa only [Opens.coe_top, Measure.restrict_univ] using
       Lp.coeFn_zero ℝ 2 ((volume : Measure E).restrict (⊤ : Opens E))
   exact hw.symm.trans h0

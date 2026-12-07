@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Transpose
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Distribution
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
+public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.IntegralInner
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.IntegralPairing
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
@@ -71,6 +73,11 @@ smooth section `f` of `E`, `T φ = ∫ βE f φ dμ`, then `T ∘ Q` is integrat
 (`TauCeti.BundleTest.sectionPseudodifferentialDualCLM_apply_eq_integral`). Since every
 classical pseudodifferential operator has such a transpose, every one extends in this way from
 smooth sections of `E` to the continuous real-linear functionals on the tests of `E'`.
+For bundles whose fibres carry real inner products forming smooth Riemannian metrics, a smooth
+section `v` of `F` is the functional `φ ↦ ∫ ⟪v, φ⟫ dμ` on the tests of `F`
+(`TauCeti.BundleTest.integralInnerL`). If `Q : Γ(F) → Γ(E)` is a formal adjoint of `P` for `μ`
+and these metrics (`LinearMap.IsFormalAdjoint`), the transpose of `P` sends this functional to that
+of `Q v` (`TauCeti.BundleTest.sectionPseudodifferentialDualCLM_integralInnerL`).
 
 ## The argument
 
@@ -596,5 +603,50 @@ theorem BundleTest.sectionPseudodifferentialDualCLM_apply_eq_integral [SigmaComp
     ((ofCompactlySupported _ W' F').symm ψ).property)).symm
 
 end Transpose
+
+end TauCeti
+
+namespace TauCeti
+
+/-! ### Formal adjoints and the `L²` pairing -/
+
+open scoped RealInnerProductSpace
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [SigmaCompactSpace M]
+  [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsLocallyFiniteMeasure μ]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
+  [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F]
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m : ℝ}
+
+/-- **The transpose of an operator extends its formal adjoint.** If `Q` is a formal adjoint of `P`
+for `μ` and the fibre metrics, the transpose by `P` of the `L²` pairing with a smooth section `v`
+of `F` is the `L²` pairing with `Q v`. -/
+theorem BundleTest.sectionPseudodifferentialDualCLM_integralInnerL
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ)
+    (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    BundleTest.sectionPseudodifferentialDualCLM P hP (BundleTest.integralInnerL μ v) =
+      BundleTest.integralInnerL μ (Q v) := by
+  ext ψ
+  rw [BundleTest.sectionPseudodifferentialDualCLM_apply, BundleTest.integralInnerL_apply,
+    BundleTest.integralInnerL_apply]
+  simp_rw [BundleTest.sectionPseudodifferentialCLM_apply]
+  -- The section underlying the test `ψ` has compact support.
+  refine (integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)).trans
+    ((hPQ.integral_inner_eq (t := v) (.inl (ContMDiffSection.mem_compactlySupported.1
+      ((BundleTest.ofCompactlySupported _ V E).symm ψ).property))).trans
+    (integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)))
 
 end TauCeti

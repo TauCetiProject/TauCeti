@@ -61,7 +61,10 @@ Proposition 2.12); neither the shriek map nor Proposition 2.12 itself is formali
   ball, as a map of pairs `(Dⁿ, Sⁿ⁻¹) ⟶ (Xⁿ, Xⁿ⁻¹)`.
 * `TauCeti.TopCat.isColimitCofanSingularHomologyPreimageSkeletonPair`: the maps it induces on
   relative homology exhibit `Hₖ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` as the coproduct of the `Hₖ(Pⱼ, ∂Pⱼ)`.
-* `TauCeti.TopCat.cellDiskPullbackPairSingularHomologyIso`: `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)`.
+* `TauCeti.TopCat.cellDiskPullbackPairSingularHomologyIso`: `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)`, also
+  written as `Hₖ(Pⱼ, ∂Pⱼ) ≅ Hₖ₋ₙ(Fⱼ)` for `k ≥ n`
+  (`TauCeti.TopCat.cellDiskPullbackPairSingularHomologyIsoSub`).
+* `TauCeti.TopCat.isZero_singularHomology_cellDiskPullbackPair`: `Hₖ(Pⱼ, ∂Pⱼ) = 0` for `k < n`.
 * `TauCeti.TopCat.cellDiskPullbackPairHom`: the map `(Pⱼ, ∂Pⱼ) ⟶ (P'ⱼ, ∂P'ⱼ)` induced by a map over
   `B`, which commutes with the projections
   (`TauCeti.TopCat.cellDiskPullbackPairMap_comp_preimagePairMap`) and with the identifications
@@ -368,6 +371,22 @@ def cellDiskPullbackPairSingularHomologyIso (n q : ℕ) (j : cell C n) :
       (ModuleCat.of R R)).mapIso
       (_root_.TopCat.isoOfHomeo (cellDiskPullbackFiberHomeomorph p C n j))
 
+/-- The relative homology of the pullback over an `m`-cell in degree `k ≥ m` is the homology of
+the fibre over the centre of the cell in degree `k - m`. -/
+def cellDiskPullbackPairSingularHomologyIsoSub {m k : ℕ} (j : cell C m) (hmk : m ≤ k) :
+    (cellDiskPullbackPair p C m j).singularHomology (ModuleCat.of R R) k ≅
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (k - m)).obj
+        (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {map m j 0} : Set E)) :=
+  eqToIso (congrArg ((cellDiskPullbackPair p C m j).singularHomology (ModuleCat.of R R))
+      (Nat.sub_add_cancel hmk).symm) ≪≫
+    cellDiskPullbackPairSingularHomologyIso hp R m (k - m) j
+
+/-- **The pullback over an `m`-cell has no relative homology below degree `m`.** -/
+theorem isZero_singularHomology_cellDiskPullbackPair (M : ModuleCat.{u} R) {m k : ℕ}
+    (j : cell C m) (hk : k < m) : IsZero ((cellDiskPullbackPair p C m j).singularHomology M k) :=
+  isZero_singularHomology_preimage_sphere M
+    (mem_serreFibrations_pullbackFst hp (cellULiftMap C m j)) (by simpa using hk)
+
 variable {E' : _root_.TopCat.{u}} {p' : E' ⟶ B} {f : E ⟶ E'} in
 /-- The identifications `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)` are natural in maps `f` over `B`: through them,
 the map induced by `f` on `Hq+n(Pⱼ, ∂Pⱼ)` is the map induced on `Hq` by any map `g` of the fibres
@@ -429,6 +448,25 @@ lemma cellULiftMap_mem_skeletonLT {n : ℕ} (j : cell C n)
   rw [cellULiftMap_apply]
   exact map_mem_skeletonLT_of_norm_eq_one j
     (by rw [ULift.norm_down]; exact mem_sphere_zero_iff_norm.1 hx)
+
+omit [T2Space B] in
+/-- The characteristic map of an `m`-cell on the lifted closed ball sends the boundary sphere into
+the frontier of the cell. -/
+lemma cellULiftMap_mem_cellFrontier {m : ℕ} (j : cell C m)
+    {x : closedBall (0 : ULift.{u} (Fin m → ℝ)) 1}
+    (hx : (x : ULift.{u} (Fin m → ℝ)) ∈ sphere (0 : ULift.{u} (Fin m → ℝ)) 1) :
+    cellULiftMap C m j x ∈ cellFrontier m j := by
+  rw [cellULiftMap_apply]
+  refine mem_image_of_mem _ ?_
+  rw [mem_sphere_zero_iff_norm, ULift.norm_down]
+  exact mem_sphere_zero_iff_norm.1 hx
+
+/-- A point of the pullback over an `m`-cell lies over `Xⁿ⁻¹` for every `n > m`. -/
+lemma cellDiskPullback_mem_preimage_skeletonLT {m n : ℕ} (hmn : m < n) (j : cell C m)
+    (x : (cellDiskPullbackPair p C m j).fst) :
+    x.val.snd ∈ p ⁻¹' (skeletonLT C (n : ℕ∞) : Set B) := by
+  rw [mem_preimage, ← x.property]
+  exact skeletonLT_mono (by exact_mod_cast hmn) (cellULiftMap_mem_skeletonLT_succ j x.val.fst)
 
 variable (C) in
 /-- The characteristic map of the `n`-cell `j` on the lifted closed ball, as a map of pairs

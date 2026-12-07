@@ -13,6 +13,7 @@ import TauCeti.Data.Finsupp.Single
 import TauCeti.Data.Int.Cast.Divisibility
 import TauCeti.Data.Nat.GCD
 import TauCeti.LinearAlgebra.Matrix.Divisibility
+import TauCeti.LinearAlgebra.Matrix.RationalVector
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -85,15 +86,6 @@ variable {N : ℕ} {ι : Type*} {s : Finset ι} {a : ι → Fin 2 → ℤ} {m : 
 
 /-! ### The product on the upper half-plane -/
 
-/-- The parameter `a / N` multiplied on the right by `γ` is `(a γ) / N`. -/
-private theorem vecMul_map_div (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
-    (fun j ↦ (a j : ℝ) / N) ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ) =
-      fun j ↦ ((a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j : ℝ) / N := by
-  ext j
-  simp only [vecMul, dotProduct, Fin.sum_univ_two, map_apply, eq_intCast]
-  push_cast
-  ring
-
 /-- Right multiplication by `γ ∈ SL(2, ℤ)` keeps a numerator outside `N ℤ²`. -/
 private theorem not_forall_dvd_vecMul {a : Fin 2 → ℤ} (ha : ¬ ∀ j, (N : ℤ) ∣ a j)
     (γ : SL(2, ℤ)) : ¬ ∀ j, (N : ℤ) ∣ (a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j :=
@@ -139,7 +131,7 @@ private theorem exists_prod_siegelFunction_div_zpow_smul (γ : SL(2, ℤ)) :
   have hε₀ : ε ≠ 0 := by rintro rfl; norm_num at hε12
   refine ⟨ε ^ ∑ i ∈ s, m i, by rw [← zpow_natCast, ← _root_.zpow_mul, mul_comm,
     _root_.zpow_mul, zpow_natCast, hε12, _root_.one_zpow], fun τ ↦ ?_⟩
-  simp_rw [hε, vecMul_map_div, mul_zpow, Finset.prod_mul_distrib]
+  simp_rw [hε, vecMul_div_eq_intCast_vecMul_div, mul_zpow, Finset.prod_mul_distrib]
   rw [Finset.prod_zpow_eq_zpow_sum_of_isUnit s (IsUnit.mk0 ε hε₀)]
 
 /-! ### The Kubert–Lang conditions under `SL(2, ℤ)` -/

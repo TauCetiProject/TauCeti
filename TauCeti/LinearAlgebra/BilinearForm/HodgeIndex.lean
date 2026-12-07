@@ -34,7 +34,10 @@ theorem:
 * the Hodge inequality `B h h * B d d ≤ B h d ^ 2` for `B h h ≥ 0`, a reversed Cauchy–Schwarz
   inequality (`LinearMap.BilinForm.apply_mul_apply_le_sq`), and its converse: for `B a a > 0`,
   negativity on `a^⊥` is equivalent to the Hodge inequality for all pairs
-  (`LinearMap.BilinForm.forall_apply_self_nonpos_iff`).
+  (`LinearMap.BilinForm.forall_apply_self_nonpos_iff`);
+* when `B h h > 0`, two vectors of nonnegative square that pair nonnegatively with `h` pair
+  nonnegatively with each other (`LinearMap.BilinForm.apply_nonneg_of_apply_self_nonneg`): the
+  closure of the component of the positive cone containing `h` pairs nonnegatively with itself.
 
 Nothing here assumes that `B` is nondegenerate or that `M` is finite free: the intersection form on
 a Picard group is degenerate in general and the Picard group may have torsion. For a nondegenerate
@@ -45,6 +48,10 @@ is Lorentzian (`LinearMap.BilinForm.IsLorentzian`).
 
 * R. Hartshorne, *Algebraic Geometry*, Springer, 1977, Chapter V, Theorem 1.9, Remark 1.9.1 and
   Exercise 1.9.
+* The nonnegative pairing on the closed positive cone is the hyperplane form, over an ordered ring
+  and without nondegeneracy, of `polar_nonneg_of_mem_closure_connectedComponentIn_pos` in
+  [QPainleve's positive cone file](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/Topology/Algebra/QuadraticForm/PositiveCone.lean)
+  (Apache-2.0), stated there for nondegenerate real quadratic forms of positive index one.
 -/
 
 public section
@@ -139,5 +146,48 @@ theorem forall_apply_self_nonpos_iff (hB : B.IsSymm) {a : M} (ha : 0 < B a a) :
   · have h := hineq d a ha.le
     rw [hB.eq a d, hd, sq, zero_mul] at h
     exact nonpos_of_mul_nonpos_right h ha
+
+/-- **The closed positive cone pairs nonnegatively.** Let `B` be symmetric and negative
+semidefinite on `h^⊥ = {d | B d h = 0}`, where `B h h > 0`. If `x` and `y` both have nonnegative
+square and pair nonnegatively with `h`, then `B x y ≥ 0`.
+
+For the intersection form of a surface and an ample class `h`, the vectors in question form the
+closure of the component of the positive cone containing `h`. It contains the classes of the curves
+of nonnegative square, since such a curve meets `h` positively. -/
+theorem apply_nonneg_of_apply_self_nonneg (hB : B.IsSymm) {h : M} (hh : 0 < B h h)
+    (hneg : ∀ d, B d h = 0 → B d d ≤ 0) {x y : M} (hx : 0 ≤ B x x) (hy : 0 ≤ B y y)
+    (hxh : 0 ≤ B x h) (hyh : 0 ≤ B y h) : 0 ≤ B x y := by
+  -- Project `x` and `y` to `h^⊥` and apply Cauchy–Schwarz there. The squares of the projections
+  -- are bounded below by `-B h h * B x h ^ 2` and `-B h h * B y h ^ 2`, which bounds their pairing
+  -- `B h h * (B h h * B x y - B x h * B y h)` below by `-B h h * B x h * B y h`.
+  have hperp (z : M) : B (B h z • h - B h h • z) h = 0 := by
+    simp [hB.eq h z, mul_comm]
+  have hcs := apply_sq_le_of_apply_eq_zero hB hneg (hperp x) (hperp y)
+  have hxy : B (B h x • h - B h h • x) (B h y • h - B h h • y) =
+      B h h * (B h h * B x y - B x h * B y h) := calc
+    _ = -(B h h * B (B h x • h - B h h • x) y) := by
+      simp only [map_sub (B _), map_smul (B _), smul_eq_mul, hperp x, mul_zero, zero_sub]
+    _ = _ := by
+      simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
+        hB.eq h x, hB.eq h y]
+      ring
+  have hnx := hneg _ (hperp x)
+  have hny := hneg _ (hperp y)
+  rw [hxy] at hcs
+  rw [B.apply_smul_sub_smul_sub_eq h x, hB.eq h x, ← sq] at hcs hnx
+  rw [B.apply_smul_sub_smul_sub_eq h y, hB.eq h y, ← sq] at hcs hny
+  -- Cancel the positive factor `B h h ^ 2` and bound the product of the two nonpositive factors.
+  have ha : B h h * B x x - B x h ^ 2 ≤ 0 := nonpos_of_mul_nonpos_right hnx hh
+  have hb : B h h * B y y - B y h ^ 2 ≤ 0 := nonpos_of_mul_nonpos_right hny hh
+  have hsq : (B h h * B x y - B x h * B y h) ^ 2 ≤ (B x h * B y h) ^ 2 := by
+    have hcs' : (B h h * B x y - B x h * B y h) ^ 2 ≤
+        (B h h * B x x - B x h ^ 2) * (B h h * B y y - B y h ^ 2) := by
+      have h2 : 0 < B h h ^ 2 := by positivity
+      nlinarith
+    nlinarith [mul_nonneg (mul_nonneg hh.le hx) (mul_nonneg hh.le hy),
+      mul_nonneg (neg_nonneg.mpr ha) (mul_nonneg hh.le hy),
+      mul_nonneg (neg_nonneg.mpr hb) (mul_nonneg hh.le hx)]
+  have hlow := (abs_le_of_sq_le_sq' hsq (mul_nonneg hxh hyh)).1
+  exact nonneg_of_mul_nonneg_right (by linarith) hh
 
 end LinearMap.BilinForm

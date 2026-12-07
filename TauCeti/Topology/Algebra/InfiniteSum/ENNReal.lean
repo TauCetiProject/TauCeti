@@ -60,6 +60,7 @@ bound in the Caffarelli–Peral approach to `W^{1,p}` estimates.
 * `ENNReal.le_one_add_tsum_pow_indicator`: `y ≤ 1 + ∑ₖ 2^k 1{2^k < y}`.
 * `ENNReal.rpow_le_one_add_mul_tsum_indicator`: `tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}`.
 * `ENNReal.tsum_indicator_le_mul_rpow`: `∑ₖ N^{kp} 1{Nᵏ < t} ≤ (1 - N⁻ᵖ)⁻¹ tᵖ`.
+* `ENNReal.sum_range_pow_sub_le_inv_one_sub`: `∑_{j ≤ m} a ^ (m - j) ≤ (1 - a)⁻¹`.
 * `ENNReal.prod_tsum`: `∏ i, ∑' y, f i y = ∑' x : ∀ i, κ i, ∏ i, f i (x i)`.
 * `ENNReal.tsum_encard_sep_eq_mul`: regrouping a `tsum` over `A` by fiber `encard`.
 * `ENNReal.tsum_le_tsum_mul_encard`: if `v i ≤ w (f i)` for every `i`, then
@@ -243,6 +244,16 @@ theorem ENNReal.tsum_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp : 0 < 
           exact ENNReal.rpow_le_rpow hj.le hp.le
         · exact (sum_le_tsum _).trans (ENNReal.tsum_geometric _).le
     _ = (1 - M⁻¹)⁻¹ * t ^ p := mul_comm _ _
+
+/-- A reflected finite geometric sum is at most the full geometric series:
+`∑_{j ≤ m} a ^ (m - j) ≤ (1 - a)⁻¹`. -/
+theorem ENNReal.sum_range_pow_sub_le_inv_one_sub (a : ℝ≥0∞) (m : ℕ) :
+    ∑ j ∈ Finset.range (m + 1), a ^ (m - j) ≤ (1 - a)⁻¹ := by
+  rw [← ENNReal.tsum_geometric]
+  have hreflect := Finset.sum_range_reflect (fun j ↦ a ^ j) (m + 1)
+  simp only [add_tsub_cancel_right] at hreflect
+  rw [hreflect]
+  exact sum_le_tsum _
 
 private theorem ENNReal.prod_tsum_fin :
     ∀ {m : ℕ} {κ : Fin m → Type*} (f : ∀ i, κ i → ℝ≥0∞),

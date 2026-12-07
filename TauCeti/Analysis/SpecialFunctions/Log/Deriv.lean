@@ -17,7 +17,8 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 For `x ≠ 0`, a function `v ∘ log` is differentiable at `x` exactly when `v` is differentiable at
 `log x`, by evenness of `v ∘ log` for `x < 0`.
 Where `0 < f ≤ 1`, the gradient of `f = exp (log f)` is at most that of `log f`, and at a zero of
-a continuous `f` the derivative of `log f` is `0`.
+a continuous `f` the derivative of `log f` is `0`. Where `g` is differentiable and nonzero,
+the chain rule for `log (g ^ 2)` gives `dg = (g / 2) d log (g ^ 2)`.
 The derivative of `x / log x ^ n` is also computed wherever `log x ≠ 0`, together with its
 real-exponent analogue `x / log x ^ k` wherever `log x > 0`, that of `r ↦ log (c / r)`
 wherever `c ≠ 0` and `r ≠ 0`, and the higher derivatives `iteratedDeriv k Real.log` for `k ≥ 1`.
@@ -30,6 +31,8 @@ wherever `c ≠ 0` and `r ≠ 0`, and the higher derivatives `iteratedDeriv k Re
 * `TauCeti.norm_fderiv_le_norm_fderiv_log`: where `0 < f z ≤ 1`, `‖∇ f‖ ≤ ‖∇ log f‖`.
 * `TauCeti.fderiv_log_comp_eq_zero_of_continuousAt`: where `f` is continuous with `f z = 0`,
   `∇ log f (z) = 0`.
+* `TauCeti.fderiv_eq_half_smul_fderiv_log_sq`: where `g` is differentiable and nonzero,
+  `dg = (g / 2) d log (g ^ 2)`.
 * `TauCeti.Real.hasDerivAt_div_log_pow`: the derivative of `x / log x ^ n` for every natural
   exponent, assuming `log x ≠ 0`.
 * `TauCeti.Real.hasDerivAt_div_log_rpow`: the derivative of `x / log x ^ k` for every real
@@ -119,6 +122,16 @@ theorem fderiv_log_comp_eq_zero_of_continuousAt {f : E → ℝ} {z : E} (hf : Co
     rw [log_abs] at this
     exact lt_irrefl _ (this.trans hy.1)
   exact h0.fderiv_eq.trans (fderiv_const_apply 0)
+
+/-- `dg = (g / 2) d log (g ^ 2)` where `g` is differentiable and nonzero, by the chain rule for
+`log (g ^ 2)`. -/
+theorem fderiv_eq_half_smul_fderiv_log_sq {g : E → ℝ} {w : E} (hd : DifferentiableAt ℝ g w)
+    (hw : g w ≠ 0) : fderiv ℝ g w = (g w / 2) • fderiv ℝ (fun w ↦ log (g w ^ 2)) w := by
+  rw [((hd.hasFDerivAt.pow 2).log (pow_ne_zero 2 hw)).fderiv]
+  ext v
+  simp only [smul_apply, smul_eq_mul, nsmul_eq_mul]
+  field_simp
+  ring
 
 end TauCeti
 

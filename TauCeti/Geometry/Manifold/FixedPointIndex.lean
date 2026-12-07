@@ -64,7 +64,9 @@ on the manifold intrinsic, and no smooth structure is used:
   at a fixed point `x` is the index of the restriction of `f` to any open neighbourhood of `x`
   containing no other fixed point (`TauCeti.retractFixedPointIndex_eq_localFixedPointIndex`). The
   global index brings the commutativity and homotopy invariance of Dold's index to the local
-  indices.
+  indices. When all the fixed points of `f` are nondegenerate, the index of `f` on all of `M`
+  (`ContinuousMap.globalFixedPointIndex`) is therefore the count of its fixed points with their
+  signs `sgn det (1 - df_x)` (`TauCeti.globalFixedPointIndex_eq_sum_fixedPointSign`).
 
 These local indices are the terms of the Lefschetz fixed-point formula
 `∑ₓ i(f, x) = ∑ₖ (-1) ^ k tr (f_* | Hₖ(M; ℚ))` for a self-map of a compact manifold with isolated
@@ -95,6 +97,10 @@ indices.
 * `TauCeti.retractFixedPointIndex_eq_sum_localFixedPointIndex`: on a Euclidean neighbourhood
   retract, the fixed-point index of a map with finitely many fixed points is the sum of their
   local indices.
+* `TauCeti.globalFixedPointIndex_eq_sum_fixedPointSign`: the fixed-point index of a self-map whose
+  fixed points are finitely many and nondegenerate is their signed count.
+* `TauCeti.globalFixedPointIndex_eq_finsum_sign_det`: on a compact manifold, the fixed-point index
+  of a self-map whose fixed points are nondegenerate is their signed count.
 
 ## References
 
@@ -513,6 +519,42 @@ theorem retractFixedPointIndex_eq_sum_localFixedPointIndex {U : Opens M} {f : C(
       · exact .inr (hW.superset ⟨y.property, fun h' ↦ ha (mem_singleton_iff.1 h' ▸ h)⟩)
     · intro hyW
       exact (hV.subset hyV).2 ((Finset.mem_insert.1 (hmem y hy)).resolve_left (hW.subset hyW).2)
+
+variable (I) in
+/-- **The fixed-point index of a self-map with nondegenerate fixed points** is the signed count of
+its fixed points. Let `M` be a Euclidean neighbourhood retract, such as a compact smooth manifold
+(`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), and let `f` be a continuous self-map of
+`M` whose fixed points are the points of a finite set `s`, all of them nondegenerate. Then the
+fixed-point index `ContinuousMap.globalFixedPointIndex` of `f` is `∑_{x ∈ s} sgn det (1 - df_x)`. -/
+theorem globalFixedPointIndex_eq_sum_fixedPointSign {f : C(M, M)} {s : Finset M}
+    (hs : ∀ x, x ∈ s ↔ f x = x) (h : ∀ x ∈ s, IsNondegenerateFixedPt I f x) :
+    f.globalFixedPointIndex = ∑ x ∈ s, fixedPointSign I f x := by
+  rw [ContinuousMap.globalFixedPointIndex_def,
+    retractFixedPointIndex_eq_sum_localFixedPointIndex I (U := ⊤) (F := f) (s := s) (fun _ ↦ rfl)
+      fun x ↦ by simp [hs]]
+  exact Finset.sum_congr rfl fun x hx ↦ (h x hx).localFixedPointIndex_eq_fixedPointSign
+
+variable (I) in
+/-- **The fixed-point index of a self-map of a compact manifold with nondegenerate fixed points.**
+Let `M` be a compact Euclidean neighbourhood retract, such as a compact smooth manifold
+(`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), and let `f` be a continuous self-map of
+`M` all of whose fixed points are nondegenerate. They are then finitely many, and the fixed-point
+index `ContinuousMap.globalFixedPointIndex` of `f` is the count of its fixed points `x` with their
+signs `sgn det (1 - df_x)`, for the differential read as an endomorphism of `T_x M`. -/
+theorem globalFixedPointIndex_eq_finsum_sign_det [CompactSpace M] {f : C(M, M)}
+    (h : ∀ x, f x = x → IsNondegenerateFixedPt I f x) :
+    f.globalFixedPointIndex = ∑ᶠ x : {x : M // f x = x},
+      (SignType.sign (LinearMap.det (LinearMap.id - fixedPointDerivative I f x)) : ℤ) := by
+  have hfin : (fixedPoints f).Finite :=
+    finite_fixedPoints_of_isNondegenerateFixedPt f.continuous fun x hx ↦ h x hx
+  have hmem (x : M) : x ∈ hfin.toFinset ↔ f x = x := by simp [IsFixedPt]
+  have : Finite {x : M // f x = x} := hfin.to_subtype
+  have := Fintype.ofFinite {x : M // f x = x}
+  rw [globalFixedPointIndex_eq_sum_fixedPointSign I hmem fun x hx ↦ h x ((hmem x).1 hx),
+    finsum_eq_sum_of_fintype, Finset.sum_subtype _ hmem]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [(h x x.property).fixedPointSign_eq_sign,
+    fixedPointDet_eq_det_id_sub_fixedPointDerivative x.property]
 
 end Retract
 

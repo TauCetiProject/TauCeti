@@ -38,7 +38,8 @@ the form used for parity conditions, `χ (-1)` is `(-1) ^ k` or `-(-1) ^ k` for 
 A character of order dividing two is `1` at the square of every unit
 (`MulChar.apply_sq_eq_one_of_sq_eq_one`). An integer-valued character pushed into a ring along
 `Int.castRingHom` takes the casts of its integer values
-(`MulChar.ringHomComp_intCast_apply_of_apply_eq`).
+(`MulChar.ringHomComp_intCast_apply_of_apply_eq`). Extending a unit homomorphism by zero commutes
+with pushing its values along a ring homomorphism (`MulChar.ofUnitHom_comp_unitsMap`).
 
 The trivial character is quadratic (`MulChar.isQuadratic_one`), and `MulChar.equivToUnitHom` and
 its inverse carry the trivial character `1` and the trivial unit homomorphism `1` to each other

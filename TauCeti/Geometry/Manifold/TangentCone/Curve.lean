@@ -33,9 +33,11 @@ exactly for `t > 0`.
 This is the coherence condition of orientations of one-dimensional spaces by local coordinates
 (`TauCeti.IsOrientingCoordinates`): coordinates whose derivatives are positive along the
 positive tangent vectors of an oriented curve orient it
-(`TauCeti.isOrientingCoordinates_of_mvfderiv_pos`). Such coordinates exist at each point: a linear
-form taking the value `1` on the image `u` of a nonzero tangent vector, read in the slice chart, is
-injective along the curve and increases along the tangent vector
+(`TauCeti.isOrientingCoordinates_of_mvfderiv_pos`), and so do they orient a part `s` of a curve `t`,
+such as the part `0 ≤ λ ≤ 1` of a curve transverse to the levels of `λ`, when the charts flatten `t`
+(`TauCeti.isOrientingCoordinates_of_mvfderiv_pos_of_subset`). Such coordinates exist at each point:
+a linear form taking the value `1` on the image `u` of a nonzero tangent vector, read in the slice
+chart, is injective along the curve and increases along the tangent vector
 (`TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos`). This applies to the one-dimensional
 intersections of stable and unstable manifolds in Morse theory, whose tangent lines are oriented
 pointwise.
@@ -51,6 +53,7 @@ pointwise.
   coordinate of the curve with positive derivative along a given nonzero tangent vector.
 * `TauCeti.isOrientingCoordinates_of_mvfderiv_pos`: functions with positive derivatives along a
   common tangent vector at each point of a curve orient it.
+* `TauCeti.isOrientingCoordinates_of_mvfderiv_pos_of_subset`: the same for a part of a curve.
 -/
 
 public section
@@ -196,6 +199,35 @@ theorem IsSliceChart.exists_injOn_comp_mvfderiv_pos [IsManifold 𝓘(ℝ, E) n M
     mvfderiv_apply_eq_mfderiv_apply, hu, hℓ]
   exact one_pos
 
+/-- **Functions increasing along a common tangent vector orient a part of a curve.** Let `s` be a
+subset of a set `t` which is flattened onto a line near each point of `s` by a chart of the maximal
+atlas, as the part `0 ≤ λ ≤ 1` of a curve transverse to the levels of `λ`. For each `x ∈ s` let
+`g x` be a function differentiable on an open neighbourhood `V x` of `x` and injective along `s`
+there. If at each point `z` of `s` some tangent vector `τ` of `t` at `z` has positive derivative
+under every `g x` defined at `z`, then the functions `g x` orient `s` by local coordinates
+(`TauCeti.IsOrientingCoordinates`). -/
+theorem isOrientingCoordinates_of_mvfderiv_pos_of_subset [IsManifold 𝓘(ℝ, E) n M] (hn : n ≠ 0)
+    {s t : Set M} (hst : s ⊆ t)
+    (ht : ∀ z ∈ s, ∃ q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M, z ∈ q.source ∧
+      ∃ L : Submodule ℝ E, IsSliceChart q (L : Set E) t ∧ Module.finrank ℝ L = 1)
+    {V : s → Set M} {g : s → M → ℝ} (hV : ∀ x, IsOpen (V x)) (hxV : ∀ x : s, (x : M) ∈ V x)
+    (hg : ∀ x, ∀ z ∈ V x, MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (g x) z)
+    (hinj : ∀ x, InjOn (g x) (V x ∩ s))
+    (hτ : ∀ z ∈ s, ∃ τ ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) t z),
+      ∀ x, z ∈ V x → 0 < mvfderiv 𝓘(ℝ, E) (g x) z τ) :
+    IsOrientingCoordinates (fun x ↦ Subtype.val ⁻¹' V x) (fun x z ↦ g x z) := by
+  refine ⟨fun x ↦ (hV x).preimage continuous_subtypeVal, hxV, fun x ↦ ?_, fun x ↦ ?_,
+    fun x y z hz ↦ ?_⟩
+  · exact continuousOn_of_forall_continuousAt fun z hz ↦
+      (hg x z hz).continuousAt.comp continuous_subtypeVal.continuousAt
+  · exact fun z hz z' hz' hzz' ↦ Subtype.ext (hinj x ⟨hz, z.property⟩ ⟨hz', z'.property⟩ hzz')
+  · obtain ⟨q, hq, hzq, L, htL, hL⟩ := ht z z.property
+    obtain ⟨τ, hτt, hpos⟩ := hτ z z.property
+    -- The two coordinates order `t` alike near `z`, hence also its part `s`.
+    exact (eventually_nhds_subtype_iff s z (fun w ↦ g x z < g x w ↔ g y z < g y w)).2
+      (nhdsWithin_mono _ hst (htL.eventually_lt_iff_lt_of_mvfderiv_pos hn hq hL hzq
+        (hst z.property) (hg x z hz.1) (hg y z hz.2) hτt (hpos x hz.1) (hpos y hz.2)))
+
 /-- **Functions increasing along a common tangent vector orient a curve.** Let `s` be flattened
 onto a line near each of its points by a chart of the maximal atlas, and for each `x ∈ s` let
 `g x` be a function differentiable on an open neighbourhood `V x` of `x` and injective along `s`
@@ -210,16 +242,7 @@ theorem isOrientingCoordinates_of_mvfderiv_pos [IsManifold 𝓘(ℝ, E) n M] (hn
     (hinj : ∀ x, InjOn (g x) (V x ∩ s))
     (hτ : ∀ z ∈ s, ∃ τ ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) s z),
       ∀ x, z ∈ V x → 0 < mvfderiv 𝓘(ℝ, E) (g x) z τ) :
-    IsOrientingCoordinates (fun x ↦ Subtype.val ⁻¹' V x) (fun x z ↦ g x z) := by
-  refine ⟨fun x ↦ (hV x).preimage continuous_subtypeVal, hxV, fun x ↦ ?_, fun x ↦ ?_,
-    fun x y z hz ↦ ?_⟩
-  · exact continuousOn_of_forall_continuousAt fun z hz ↦
-      (hg x z hz).continuousAt.comp continuous_subtypeVal.continuousAt
-  · exact fun z hz z' hz' hzz' ↦ Subtype.ext (hinj x ⟨hz, z.property⟩ ⟨hz', z'.property⟩ hzz')
-  · obtain ⟨q, hq, hzq, L, hsL, hL⟩ := hs z z.property
-    obtain ⟨τ, hτs, hpos⟩ := hτ z z.property
-    exact (eventually_nhds_subtype_iff s z (fun w ↦ g x z < g x w ↔ g y z < g y w)).2
-      (hsL.eventually_lt_iff_lt_of_mvfderiv_pos hn hq hL hzq z.property (hg x z hz.1)
-        (hg y z hz.2) hτs (hpos x hz.1) (hpos y hz.2))
+    IsOrientingCoordinates (fun x ↦ Subtype.val ⁻¹' V x) (fun x z ↦ g x z) :=
+  isOrientingCoordinates_of_mvfderiv_pos_of_subset hn subset_rfl hs hV hxV hg hinj hτ
 
 end TauCeti

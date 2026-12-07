@@ -167,7 +167,7 @@ blowup model to `M`. -/
 def blowupHom : M.blowup I hC ⟶ M where
   hom := I.blowupToBase
   overBase := (rfl)
-  genericFiber := baseChangeHom_genericFiberIso_hom_left _ _ (genericι_blowupToBase M I hC)
+  genericFiber := genericFiberMapOfHom_genericFiberIso_hom_left _ _ (genericι_blowupToBase M I hC)
 
 /-- The blowup morphism of models has the blowup morphism as underlying morphism. -/
 @[simp]
@@ -190,7 +190,7 @@ def blowupLift (f : N ⟶ M) (hf : (I.comap f.hom).IsEffectiveCartier) :
   overBase := by
     rw [blowup_toBase, I.blowupLift_blowupToBase_assoc, f.overBase]
   genericFiber := by
-    refine baseChangeHom_genericFiberIso_hom_left _ _ ?_
+    refine genericFiberMapOfHom_genericFiberIso_hom_left _ _ ?_
     -- Two morphisms to the blowup agree once they agree over `X` and pull the centre back to an
     -- effective Cartier divisor; the generic fibre of `N` is open in `N`, hence flat over it.
     have := N.isOpenImmersion_genericι

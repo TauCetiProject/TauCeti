@@ -16,15 +16,24 @@ Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianT
 over a compact base, with period lattice `Λ_b ⊆ T*_b B`, and let `[t] ∈ H¹(B; Z¹/Λ)` be its
 Lagrangian class (`IsLagrangianTorusFibration.lagrangianClass`), the class of the torsor cocycle
 `s_j = s_i + t_ij` of local Lagrangian sections. The short exact sequence of sheaves
-`0 → Λ → Z¹ → Z¹/Λ → 0` (`TauCeti.closedFormModSequence_shortExact`) has a connecting map
+`0 → Λ → Z¹ → Z¹/Λ → 0` (`TauCeti.formModSequence_shortExact`) has a connecting map
 `δ : H¹(B; Z¹/Λ) → H²(B; Λ)`, and `δ[t]` is the class with coefficients in the period lattice
 attached to `π` through this sequence.
 
-If `π` has a smooth section `s₀`, then `δ[t] = 0`
-(`IsLagrangianTorusFibration.cechCohomologyδ_lagrangianClass_eq_zero_of_section`): the Lagrangian
-class is then the class `[s₀^* σ]_Λ` of a closed two-form
-(`IsLagrangianTorusFibration.lagrangianClass_eq_primitiveCechClass`), and the connecting map kills
-the classes of closed two-forms (`TauCeti.cechCohomologyδ_primitiveCechClass`).
+The class `δ[t]` is exactly the obstruction to a smooth section of `π`
+(`IsLagrangianTorusFibration.exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero`).
+
+* If `π` has a smooth section `s₀`, then `δ[t] = 0`
+  (`IsLagrangianTorusFibration.cechCohomologyδ_lagrangianClass_eq_zero_of_section`): the
+  Lagrangian class is then the class `[s₀^* σ]_Λ` of a closed two-form
+  (`IsLagrangianTorusFibration.lagrangianClass_eq_primitiveCechClass`), and the connecting map
+  kills the classes of closed two-forms (`TauCeti.cechCohomologyδ_primitiveCechClass`).
+* Conversely, if `δ[t] = 0`, exactness of the long exact sequence makes `[t]` the image of a class
+  of `H¹(B; Z¹)`, which is the class of a closed two-form `η` by the Čech–de Rham isomorphism
+  `H²_dR(B) ≅ H¹(B; Z¹)` (`TauCeti.deRhamCohomologyTwoEquivCech`). Then `[t] = [η]_Λ`, and the
+  torsor cocycle of local Lagrangian sections differs from the primitive cocycle of `η` by a
+  coboundary, which glues local sections into a smooth section `s₀` with `s₀^* σ = η`
+  (`IsLagrangianTorusFibration.exists_mpullback_eq_iff_lagrangianClass_eq_primitiveCechClass`).
 
 The comparison of `δ[t]` with the topological Chern class of `π` in `H²(B; Λ)`, defined through the
 classification of affine torus bundles, is not treated here.
@@ -36,6 +45,8 @@ universe of the space, so for these sheaves of `ℤ`-modules `B` and its model s
 
 * `IsLagrangianTorusFibration.cechCohomologyδ_lagrangianClass_eq_zero_of_section`: `δ[t] = 0` when
   `π` has a smooth section.
+* `IsLagrangianTorusFibration.exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero`: `π` has
+  a smooth section exactly when `δ[t] = 0`.
 
 ## References
 
@@ -71,9 +82,27 @@ Lagrangian class under the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` vanish
 is the class of the closed two-form `s₀^* σ`. -/
 theorem cechCohomologyδ_lagrangianClass_eq_zero_of_section {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b)
     (hs₀m : ContMDiff J I ∞ s₀) :
-    (closedFormModSequence_shortExact J (h.periodLatticeFamily hσc)).cechCohomologyδ 1
+    (formModSequence_shortExact J (closedAtForms J 1) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
       (h.lagrangianClass hσc) = 0 :=
   (h.lagrangianClass_eq_primitiveCechClass hσc hs₀ hs₀m).symm ▸
     cechCohomologyδ_primitiveCechClass J _ (hσc.mpullback s₀ hs₀m)
+
+/-- **The connecting map detects sections.** A regular Lagrangian torus fibration `π` over a
+compact base has a smooth section exactly when the image of its Lagrangian class under the
+connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` vanishes. By exactness of the long exact sequence of
+`0 → Λ → Z¹ → Z¹/Λ → 0`, this happens exactly when the Lagrangian class comes from
+`H¹(B; Z¹) ≅ H²_dR(B)`, that is, when it is the class of a closed two-form `η`, and then `π` has a
+smooth section pulling `σ` back to `η`. -/
+theorem exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero :
+    (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔
+      (formModSequence_shortExact J (closedAtForms J 1)
+        (h.periodLatticeFamily hσc)).cechCohomologyδ 1 (h.lagrangianClass hσc) = 0 := by
+  have hex := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    ((formModSequence_shortExact J (closedAtForms J 1)
+      (h.periodLatticeFamily hσc)).cechCohomology_exact₃ 1)
+    (h.lagrangianClass hσc)
+  simp only [ShortComplex.kernelSequence_g, formModSheafMap_hom] at hex
+  rw [h.exists_section_iff_exists_cechCohomology_map_eq_lagrangianClass hσc, hex]
+  exact Set.mem_range.symm
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

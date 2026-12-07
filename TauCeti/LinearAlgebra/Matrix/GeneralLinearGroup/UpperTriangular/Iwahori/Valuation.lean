@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Integers
 
@@ -97,19 +98,18 @@ theorem mem_map_iwahoriOne_iff {g : GL m K} :
       exact A.valuation_le_one _
     · rw [GeneralLinearGroup.map_apply, ValuationSubring.algebraMap_apply]
       exact (A.valuation_lt_one_iff _).mp (hklow hji)
-    · rw [GeneralLinearGroup.map_apply, ← map_one (algebraMap A K), ← map_sub,
-        ValuationSubring.algebraMap_apply]
-      exact (A.valuation_lt_one_iff _).mp (hkdiag i)
+    · simpa [GeneralLinearGroup.map_apply] using
+        (A.matrix_sub_one_apply_mem_maximalIdeal_iff (k : Matrix m m A) i i).mp (by
+          simpa using hkdiag i)
   · rintro ⟨h1, hlow, hdiag⟩
-    let M : Matrix m m A := of fun i j ↦ ⟨g i j, (A.valuation_le_one_iff _).mp (h1 i j)⟩
-    have hM (i j : m) : ((M i j : A) : K) = g i j := rfl
+    obtain ⟨M, hM_map⟩ := A.exists_map_matrix_eq_of_valuation_le_one h1
+    have hM (i j : m) : ((M i j : A) : K) = g i j := by
+      simpa using congr_fun₂ hM_map i j
     have hlowM : ∀ ⦃i j⦄, j < i → M i j ∈ IsLocalRing.maximalIdeal A := fun i j hji ↦
       (A.valuation_lt_one_iff _).mpr (by rw [hM]; exact hlow hji)
-    have hdiagM : ∀ i, M i i - 1 ∈ IsLocalRing.maximalIdeal A := fun i ↦
-      (A.valuation_lt_one_iff _).mpr (by
-        rw [← ValuationSubring.algebraMap_apply, map_sub, map_one,
-          ValuationSubring.algebraMap_apply, hM]
-        exact hdiag i)
+    have hdiagM : ∀ i, M i i - 1 ∈ IsLocalRing.maximalIdeal A := fun i ↦ by
+      simpa using (A.matrix_sub_one_apply_mem_maximalIdeal_iff M i i).mpr (by
+        simpa [hM] using hdiag i)
     obtain ⟨k, hk, hkM⟩ := exists_mem_upperUnitriangularCongruenceSubgroup_coe_eq
       (IsLocalRing.ringJacobson_eq_maximalIdeal A).ge hlowM hdiagM
     refine ⟨k, hk, ?_⟩
@@ -421,5 +421,6 @@ theorem _root_.ValuationSubring.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahor
     exact zero_lt_one
   · rw [diagGL_mul_mul_inv_apply_self]
     exact hu_diag i
+
 
 end TauCeti

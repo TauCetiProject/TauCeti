@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 public import TauCeti.NumberTheory.ModularForms.Norm.Cusps
 public import TauCeti.NumberTheory.Modular.ConjugateTranslation
 import Mathlib.Algebra.GCDMonoid.Nat
+import TauCeti.Data.Nat.GCD
 
 /-!
 # Cusp widths of `Γ₀(N)`
@@ -32,6 +33,8 @@ generator modulo `N` depend only on the `Γ₀(N)`-orbit of the cusp (see also
 ## Main declarations
 
 * `TauCeti.cuspWidthGamma0`: the width `N / gcd(N,c²)` of the cusp `γ ∞`.
+* `TauCeti.cuspWidthGamma0_eq_div_mul_gcd`: the width is `N / (g · gcd(g, N/g))` for
+  `g = gcd(c, N)`, the divisor in the label of the cusp.
 * `TauCeti.conj_T_zpow_mem_Gamma0_iff_cuspWidthGamma0_dvd`: the translations in `Γ₀(N)` fixing
   `γ ∞` are the powers of `T` with exponent divisible by the width.
 * `TauCeti.cuspGeneratorGamma0`: the element `γ T^w γ⁻¹` of `Γ₀(N)`.
@@ -69,6 +72,14 @@ def cuspWidthGamma0 (N : ℕ) (γ : SL(2, ℤ)) : ℕ :=
 
 theorem cuspWidthGamma0_def (N : ℕ) (γ : SL(2, ℤ)) :
     cuspWidthGamma0 N γ = N / Nat.gcd N ((γ 1 0).natAbs ^ 2) := (rfl)
+
+/-- The width of the cusp `γ ∞ = a / c` of `Γ₀(N)` is `N / (g · gcd(g, N/g))` for `g = gcd(c, N)`,
+since `gcd(N, c²) = g · gcd(g, N/g)`. It depends on the cusp only through `g`. -/
+theorem cuspWidthGamma0_eq_div_mul_gcd (N : ℕ) (γ : SL(2, ℤ)) :
+    cuspWidthGamma0 N γ =
+      N / (Int.gcd (γ 1 0) N * Nat.gcd (Int.gcd (γ 1 0) N) (N / Int.gcd (γ 1 0) N)) := by
+  rw [cuspWidthGamma0_def, Nat.gcd_sq_eq_gcd_mul_gcd_div, Int.gcd_eq_natAbs_gcd_natAbs,
+    Int.natAbs_natCast]
 
 /-- The width of a cusp divides the level. -/
 theorem cuspWidthGamma0_dvd (N : ℕ) (γ : SL(2, ℤ)) : cuspWidthGamma0 N γ ∣ N :=

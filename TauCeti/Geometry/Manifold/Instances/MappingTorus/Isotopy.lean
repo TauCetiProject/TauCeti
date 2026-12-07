@@ -81,6 +81,12 @@ def diffeotopyFamily (φ ψ : M ≃ₘ^n⟮I, I⟯ M) (Φ : Diffeotopy I n M) (t
 
 variable {φ ψ : M ≃ₘ^n⟮I, I⟯ M} {Φ : Diffeotopy I n M}
 
+/-- The family built from a diffeotopy at time `t` is `ψ ^ (-⌊t⌋) ∘ Φ_(c (t - ⌊t⌋)) ∘ φ ^ ⌊t⌋`. -/
+theorem diffeotopyFamily_def (t : ℝ) :
+    diffeotopyFamily φ ψ Φ t =
+      ψ ^ (-⌊t⌋) * Φ.timeSlice (collaredSmoothTransitionUnit (Int.fract t)) * φ ^ ⌊t⌋ :=
+  (rfl)
+
 /-- The family built from a diffeotopy at time `t`, evaluated at `x`. -/
 theorem diffeotopyFamily_apply (t : ℝ) (x : M) :
     diffeotopyFamily φ ψ Φ t x =
