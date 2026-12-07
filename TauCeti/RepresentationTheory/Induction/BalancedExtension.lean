@@ -369,7 +369,6 @@ omit [Finite G] in
 /-- The identification of the balanced extension with the induced representation, on a
 generator of the induced representation: `IndV.mk S.subtype _ h m` maps to the balanced
 tensor of the inverse monomial `single h⁻¹ 1` with `m`. -/
-@[simp]
 theorem indAsModuleEquivBalancedExtension_mk (h : G) (m : M) :
     indAsModuleEquivBalancedExtension S
         (Representation.IndV.mk S.subtype (Representation.ofModule' (k := k) (G := S) M) h m) =
