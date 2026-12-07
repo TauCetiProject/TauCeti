@@ -353,7 +353,7 @@ theorem defect_pow (q : ℕ) (h : ℝ) :
 /-- A method has order at least `p` when, for every smooth `y : ℝ → ℝ` and every interval
 `[a, b]`, there is `C` with `|∑ j, α j y (t + j h) - h ∑ j, β j y' (t + j h)| ≤ C h^(p+1)` whenever
 `a ≤ t`, `0 ≤ h` and `t + k h ≤ b`. The expression is the defect of `y` for the field `y'`, of
-which `y` is a solution. -/
+which `y` is a solution (`LinearMultistepMethod.hasOrder_iff_norm_defect_le`). -/
 def HasOrder (p : ℕ) : Prop :=
   ∀ y : ℝ → ℝ, ContDiff ℝ ∞ y → ∀ a b : ℝ, ∃ C : ℝ, ∀ t h : ℝ, a ≤ t → 0 ≤ h →
     t + k * h ≤ b →
@@ -368,12 +368,20 @@ theorem hasOrder_iff {p : ℕ} :
             h * ∑ j : Fin (k + 1), m.β j * deriv y (t + (j : ℕ) * h)| ≤ C * h ^ (p + 1) :=
   Iff.rfl
 
+/-- A method has order at least `p` exactly when, for every smooth `y : ℝ → ℝ` and every interval
+`[a, b]`, the defect of `y` for the field `y'` is at most `C h^(p+1)` whenever `a ≤ t`, `0 ≤ h`
+and `t + k h ≤ b`. -/
+theorem hasOrder_iff_norm_defect_le {p : ℕ} :
+    m.HasOrder p ↔ ∀ y : ℝ → ℝ, ContDiff ℝ ∞ y → ∀ a b : ℝ, ∃ C : ℝ, ∀ t h : ℝ, a ≤ t → 0 ≤ h →
+      t + k * h ≤ b → ‖m.defect (fun s _ ↦ deriv y s) y t h‖ ≤ C * h ^ (p + 1) := by
+  simp only [hasOrder_iff, defect_def, smul_eq_mul, Real.norm_eq_abs]
+
 variable {m}
 
 /-- A method of order at least `p` satisfies the order conditions up to `p`. -/
 theorem HasOrder.orderConditions {p : ℕ} (h : m.HasOrder p) : m.OrderConditions p := by
   intro q hq
-  obtain ⟨C, hC⟩ := h (· ^ q) (contDiff_id.pow q) 0 1
+  obtain ⟨C, hC⟩ := (m.hasOrder_iff_norm_defect_le.1 h) (· ^ q) (contDiff_id.pow q) 0 1
   set c := ∑ j : Fin (k + 1), m.α j * ((j : ℕ) : ℝ) ^ q -
     q * ∑ j : Fin (k + 1), m.β j * ((j : ℕ) : ℝ) ^ (q - 1)
   -- the defect of `s ↦ s^q` at `0` is `h^q c`, so `h^q c = O(h^(p+1)) = o(h^q)` as `h → 0⁺`
@@ -382,8 +390,8 @@ theorem HasOrder.orderConditions {p : ℕ} (h : m.HasOrder p) : m.OrderCondition
     have hk : (0 : ℝ) + k * h ≤ 1 := by
       rw [lt_div_iff₀ (by positivity)] at hh
       nlinarith
-    rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity), ← m.defect_pow q h]
-    simpa [defect_def, deriv_pow_field] using hC 0 h le_rfl hpos.le hk
+    rw [Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ h ^ (p + 1)), ← m.defect_pow q h]
+    simpa [deriv_pow_field] using hC 0 h le_rfl hpos.le hk
   have ho : (fun h : ℝ ↦ h ^ q * c) =o[𝓝[>] 0] fun h ↦ h ^ q :=
     (IsBigO.of_bound C hbound).trans_isLittleO
       ((isLittleO_pow_pow (by omega)).mono nhdsWithin_le_nhds)
@@ -396,6 +404,7 @@ theorem HasOrder.orderConditions {p : ℕ} (h : m.HasOrder p) : m.OrderCondition
 
 /-- A method satisfying the order conditions up to `p` has order at least `p`. -/
 theorem OrderConditions.hasOrder {p : ℕ} (hord : m.OrderConditions p) : m.HasOrder p := by
+  rw [hasOrder_iff_norm_defect_le]
   intro y hy a b
   have hα : ∑ j : Fin (k + 1), m.α j = 0 := by simpa using hord.rho_eval_one
   rcases Nat.eq_zero_or_pos k with rfl | hk
@@ -407,10 +416,10 @@ theorem OrderConditions.hasOrder {p : ℕ} (hord : m.OrderConditions p) : m.HasO
     have hyM : |deriv y t| ≤ M := by simpa using hM t ⟨hat, by simpa using htb⟩
     rcases p with _ | p
     · have := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hyM (abs_nonneg (m.β 0))) hh
-      simp [hα0, abs_mul, abs_of_nonneg hh]
+      simp [defect_def, hα0, abs_of_nonneg hh]
       linarith
     · have hβ0 : m.β 0 = 0 := by simpa using (hord 1 (by omega)).symm
-      simp [hα0, hβ0]
+      simp [defect_def, hα0, hβ0]
   -- a method with `0 < k`: the defect bound on `[t, t + k h] ⊆ [a, b]`
   have hyp : ContDiff ℝ (p + 1 : ℕ) y := contDiff_infty.1 hy (p + 1)
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
@@ -418,7 +427,7 @@ theorem OrderConditions.hasOrder {p : ℕ} (hord : m.OrderConditions p) : m.HasO
   refine ⟨M * ∑ j : Fin (k + 1), (|m.α j| * ((j : ℕ) : ℝ) ^ (p + 1) / (p + 1)! +
     |m.β j| * ((j : ℕ) : ℝ) ^ p / p !), fun t h hat hh htb ↦ ?_⟩
   rcases hh.eq_or_lt with rfl | hpos
-  · simp [← Finset.sum_mul, hα]
+  · simp [defect_def, ← Finset.sum_mul, hα]
   have hI : Icc t (t + k * h) ⊆ Icc a b := Icc_subset_Icc hat htb
   have hlt : t < t + k * h := lt_add_of_pos_right t (mul_pos (Nat.cast_pos.2 hk) hpos)
   have hdef := m.norm_defect_le (f := fun s _ ↦ deriv y s) hk hpos.le hord
@@ -426,8 +435,6 @@ theorem OrderConditions.hasOrder {p : ℕ} (hord : m.OrderConditions p) : m.HasO
     (by exact_mod_cast hyp.contDiffOn) (M := M) fun s hs ↦ by
       rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hlt) hyp.contDiffAt hs]
       exact hM s (hI hs)
-  rw [defect_def, Real.norm_eq_abs] at hdef
-  simp only [smul_eq_mul] at hdef
   exact hdef.trans_eq (by ring)
 
 variable (m)
