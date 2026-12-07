@@ -145,19 +145,32 @@ theorem normalizedTorusChar_comp_swap_stepTorus {m G A : Type*} [Fintype m] [Lin
       exact ⟨fun h ↦ (hcov.ge_of_gt h).eq_or_lt.imp Eq.symm id,
         fun h ↦ h.elim (· ▸ hcov.lt) (hcov.lt.trans ·)⟩
     rw [hf, Finset.card_insert_of_notMem (by simp)]
-  have h2 : normalizedTorusChar δ θ (stepTorus ϖ j ∘ Equiv.swap i j) * (θ i ϖ * δ ϖ) =
-      normalizedTorusChar δ θ (stepTorus ϖ j) * θ j ϖ := by
-    have hcancel (a b c d e : A) :
-        a * (b * c) * (d⁻¹ * (c⁻¹ * e⁻¹)) * (d * e) = a * b := by
-      calc a * (b * c) * (d⁻¹ * (c⁻¹ * e⁻¹)) * (d * e)
-          = (a * b) * (c * c⁻¹) * (d⁻¹ * d) * (e⁻¹ * e) := by ac_rfl
-        _ = a * b := by simp
-    rw [hw_swap, map_mul, map_mul, normalizedTorusChar_mulSingle, normalizedTorusChar_mulSingle,
-      map_inv, map_inv, hcard, pow_succ, inv_pow]
-    exact hcancel _ _ _ _ _
   rw [normalizedTorusChar_comp_swap δ θ hcov, stepTorus_of_lt _ hcov.lt,
-    stepTorus_of_not_lt _ (lt_irrefl j), map_one, div_one, mul_right_comm, ← h2]
-  simp [mul_assoc, mul_comm]
+    stepTorus_of_not_lt _ (lt_irrefl j), map_one, div_one, hw_swap, map_mul, map_mul,
+    normalizedTorusChar_mulSingle, normalizedTorusChar_mulSingle, map_inv, map_inv, hcard,
+    pow_succ, inv_pow]
+  calc normalizedTorusChar δ θ (stepTorus ϖ j) * (θ j ϖ * δ ϖ ^ #(Finset.univ.filter (j < ·))) *
+        ((θ i ϖ)⁻¹ * ((δ ϖ ^ #(Finset.univ.filter (j < ·)))⁻¹ * (δ ϖ)⁻¹)) * δ ϖ * θ i ϖ
+      = normalizedTorusChar δ θ (stepTorus ϖ j) * θ j ϖ *
+          (δ ϖ ^ #(Finset.univ.filter (j < ·)) * (δ ϖ ^ #(Finset.univ.filter (j < ·)))⁻¹) *
+          ((δ ϖ)⁻¹ * δ ϖ) * ((θ i ϖ)⁻¹ * θ i ϖ) := by ac_rfl
+    _ = normalizedTorusChar δ θ (stepTorus ϖ j) * θ j ϖ := by
+      simp only [mul_inv_cancel, inv_mul_cancel, mul_one]
+
+private theorem normalizedTorusChar_comp_swap_stepTorus_ne_mul {m G R : Type*} [Fintype m]
+    [LinearOrder m] [CommGroup G] [CommRing R] (δ : G →* Rˣ) (θ : m → G →* Rˣ) {i j : m}
+    (hcov : i ⋖ j) (ϖ : G) {c : R} (hne : (θ i ϖ : R) * c ≠ θ j ϖ) :
+    (normalizedTorusChar δ (θ ∘ Equiv.swap i j) (stepTorus ϖ j) : R) ≠
+      (normalizedTorusChar δ θ (stepTorus ϖ j) : R) * c := by
+  intro heq
+  have hmul : (normalizedTorusChar δ (θ ∘ Equiv.swap i j) (stepTorus ϖ j) : R) * (θ i ϖ : R) =
+      (normalizedTorusChar δ θ (stepTorus ϖ j) : R) * (θ j ϖ : R) := by
+    exact_mod_cast congrArg Units.val (normalizedTorusChar_comp_swap_stepTorus δ θ hcov ϖ)
+  rw [heq] at hmul
+  have h0 : (normalizedTorusChar δ θ (stepTorus ϖ j) : R) * ((θ i ϖ : R) * c - θ j ϖ) = 0 := by
+    linear_combination hmul
+  exact hne (sub_eq_zero.mp
+    ((normalizedTorusChar δ θ (stepTorus ϖ j)).isUnit.mul_right_eq_zero.mp h0))
 
 /-- If `(θ i ϖ : R) ≠ θ j ϖ` for a covering pair `i ⋖ j`, then the swapped normalized torus
 character differs from the original one at `stepTorus ϖ j`. -/
@@ -166,15 +179,8 @@ theorem normalizedTorusChar_comp_swap_stepTorus_ne {m G R : Type*} [Fintype m] [
     (hne : (θ i ϖ : R) ≠ θ j ϖ) :
     (normalizedTorusChar δ (θ ∘ Equiv.swap i j) (stepTorus ϖ j) : R) ≠
       normalizedTorusChar δ θ (stepTorus ϖ j) := by
-  intro heq
-  have hmul : (normalizedTorusChar δ (θ ∘ Equiv.swap i j) (stepTorus ϖ j) : R) * (θ i ϖ : R) =
-      (normalizedTorusChar δ θ (stepTorus ϖ j) : R) * (θ j ϖ : R) := by
-    exact_mod_cast congrArg Units.val (normalizedTorusChar_comp_swap_stepTorus δ θ hcov ϖ)
-  rw [heq] at hmul
-  have h0 : (normalizedTorusChar δ θ (stepTorus ϖ j) : R) * ((θ i ϖ : R) - θ j ϖ) = 0 := by
-    linear_combination hmul
-  exact hne (sub_eq_zero.mp
-    ((normalizedTorusChar δ θ (stepTorus ϖ j)).isUnit.mul_right_eq_zero.mp h0))
+  simpa only [mul_one] using
+    normalizedTorusChar_comp_swap_stepTorus_ne_mul δ θ hcov ϖ (c := 1) (by simpa only [mul_one])
 
 /-- If `q * (δ ϖ : R) = 1` and `(θ i ϖ : R) ≠ q * θ j ϖ` for a covering pair `i ⋖ j`, then
 `normalizedTorusChar δ θ` takes distinct values at `stepTorus ϖ j ∘ swap i j` and
@@ -190,15 +196,8 @@ theorem normalizedTorusChar_stepTorus_comp_swap_ne {m G R : Type*} [Fintype m] [
     have h := congrArg Units.val (normalizedTorusChar_comp_swap δ θ hcov (stepTorus ϖ j))
     simpa only [stepTorus_of_lt _ hcov.lt, stepTorus_of_not_lt _ (lt_irrefl j), map_one, div_one,
       Units.val_mul, heq] using h
-  have hmul : (normalizedTorusChar δ (θ ∘ Equiv.swap i j) (stepTorus ϖ j) : R) * (θ i ϖ : R) =
-      (normalizedTorusChar δ θ (stepTorus ϖ j) : R) * (θ j ϖ : R) := by
-    exact_mod_cast congrArg Units.val (normalizedTorusChar_comp_swap_stepTorus δ θ hcov ϖ)
-  have h2 : (normalizedTorusChar δ θ (stepTorus ϖ j) : R) * ((θ i ϖ : R) - q * θ j ϖ) = 0 := by
-    have h3 := congrArg (q * ·) hmul
-    rw [h1] at h3
-    linear_combination h3 - (normalizedTorusChar δ θ (stepTorus ϖ j) : R) * (θ i ϖ : R) * hδ
-  exact hne (sub_eq_zero.mp
-    ((normalizedTorusChar δ θ (stepTorus ϖ j)).isUnit.mul_right_eq_zero.mp h2))
+  refine normalizedTorusChar_comp_swap_stepTorus_ne_mul δ θ hcov ϖ (c := (δ ϖ : R)) (fun h2 ↦ ?_) h1
+  exact hne (by linear_combination congrArg (q * ·) h2 - (θ i ϖ : R) * hδ)
 
 /-- On `Fin N`, the modulus exponent `#(Finset.univ.filter (i < ·))` at index `i` is `i.rev.val`. -/
 theorem normalizedTorusChar_mulSingle_fin {N : ℕ} (δ : G →* A) (θ : Fin N → G →* A)

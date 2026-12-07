@@ -166,19 +166,6 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_valuation_eq
 
 end EqualValuation
 
-/-- For a uniformizer `ϖ` of a `ℤᵐ⁰`-valued field `K`, the valuation-subring valuation of
-`TauCeti.stepTorus ϖ b` is monotone. -/
-theorem _root_.TauCeti.monotone_valuationSubring_valuation_stepTorus
-    {K m : Type*} [Field K] [Valued K (WithZero (Multiplicative ℤ))] [Preorder m]
-    {ϖ : Kˣ} (hϖ : Valued.v (ϖ : K) = exp (-1)) (b : m) :
-    Monotone fun i ↦
-      (Valued.v (R := K)).valuationSubring.valuation ((TauCeti.stepTorus ϖ b i : Kˣ) : K) :=
-  (Valuation.monotone_iff_valuationSubring (Valued.v (R := K))
-    (fun i ↦ ((TauCeti.stepTorus ϖ b i : Kˣ) : K))).mp
-    ((TauCeti.mem_dominantTorus_iff m (Valued.v (R := K))).mp
-      ((Valued.v (R := K)).stepTorus_mem_dominantTorus
-        (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b))
-
 section DiscreteValuation
 
 variable {R K V W m : Type*} [CommRing R] [Field K]
@@ -266,7 +253,8 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero
   have hl_Uw : ℓ (ρ (TauCeti.diagGL (TauCeti.stepTorus ϖ b)) z) = 0 := by
     have hw_mem : TauCeti.diagGL (TauCeti.stepTorus ϖ b) ∈ 𝒪.valuation.dominantDiagSubmonoid m :=
       (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr
-        (TauCeti.monotone_valuationSubring_valuation_stepTorus hϖ b)
+        ((Valued.v (R := K)).monotone_valuationSubring_valuation_stepTorus
+          (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b)
     have h := hℓ.apply ⟨TauCeti.diagGL (TauCeti.stepTorus ϖ b), hw_mem⟩ z
     rwa [smoothAverage_apply_of_mem_invariants _ hI hz_inv, hz, smul_zero] at h
   have hquad := hℓ.card_residueField_nsmul_apply_permutationGL_swap_uOperator_step
@@ -315,7 +303,8 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_map_eq_zero
       (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b
   have hhw : Monotone fun i ↦
       (Valued.v (R := K)).valuationSubring.valuation ((TauCeti.stepTorus ϖ b i : Kˣ) : K) :=
-    TauCeti.monotone_valuationSubring_valuation_stepTorus hϖ b
+    (Valued.v (R := K)).monotone_valuationSubring_valuation_stepTorus
+      (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b
   obtain ⟨t', k, ht', rfl, hval_eq⟩ :=
     (Valued.v (R := K)).exists_eq_mul_stepTorus_pow_of_covBy hab hϖ
       ((TauCeti.mem_dominantTorus_iff m (Valued.v (R := K))).mpr ht)

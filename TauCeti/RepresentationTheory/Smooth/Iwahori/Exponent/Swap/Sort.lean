@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.To
 public import TauCeti.RepresentationTheory.Smooth.Exponent
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
+import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.RepresentationTheory.Iwahori.Basic
 import TauCeti.RepresentationTheory.Smooth.Exponent.SwapSort
@@ -56,10 +58,6 @@ public section
 open Matrix WithZero
 
 namespace Representation
-
-private lemma lt_or_mul_swap_lt {m : Type*} [LinearOrder m] (σ : Equiv.Perm m) {i j : m}
-    (h : i ≠ j) : σ i < σ j ∨ (σ * Equiv.swap i j) i < (σ * Equiv.swap i j) j :=
-  (σ.injective.ne h).lt_or_gt.imp id fun hlt ↦ by simpa using hlt
 
 section SwapSort
 
@@ -181,7 +179,8 @@ private theorem IsExponent.map_apply_diagGL_mulSingle_neg_inv_mul_mulSingle_diag
   intro eI y
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-  have hw_mono := TauCeti.monotone_valuationSubring_valuation_stepTorus hϖ j
+  have hw_mono := (Valued.v (R := K)).monotone_valuationSubring_valuation_stepTorus
+    (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le j
   let w_dom : 𝒪.valuation.dominantDiagSubmonoid m :=
     ⟨TauCeti.diagGL (TauCeti.stepTorus ϖ j),
       (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr hw_mono⟩
@@ -200,17 +199,41 @@ private theorem IsExponent.map_apply_diagGL_mulSingle_neg_inv_mul_mulSingle_diag
           y := by
       rw [map_mul, mul_apply_eq_comp,
         transvectionUnit_apply_permutationGL_mul_swap_inv_eq ρ hx hc hcov.ne ⟨(u : K), hu_mem⟩
-          (lt_or_mul_swap_lt σ hcov.ne)]
+          (σ.lt_or_mul_swap_lt hcov.ne)]
     rw [h1, TauCeti.permutationGL_swap_mul_transvectionUnit (A := K) hcov.ne u]
     simp only [map_mul, mul_apply_eq_comp]
     rw [transvectionUnit_apply_permutationGL_mul_swap_inv_eq ρ hx hc hcov.ne'
-        ⟨((u⁻¹ : Kˣ) : K), hu_inv_mem⟩ (Equiv.swap_comm j i ▸ lt_or_mul_swap_lt σ hcov.ne'),
+        ⟨((u⁻¹ : Kˣ) : K), hu_inv_mem⟩ (Equiv.swap_comm j i ▸ σ.lt_or_mul_swap_lt hcov.ne'),
       hℓ.map_apply_of_mem (TauCeti.transvectionUnit_mem_map_iwahoriOne (A := 𝒪) hcov.ne
         (.inr ⟨𝒪.valuation_le_one ⟨_, hu_inv_mem⟩, hcov.lt⟩))]
   rw [hℓ.map_apply_diagGL_of_valuation_eq (fun a b ↦ (hunit a).trans (hunit b).symm),
     hℓ.apply w_dom y, smul_comm,
     ← hℓ.map_apply_diagGL_of_valuation_eq (fun a b ↦ (hunit a).trans (hunit b).symm),
     hℓd, hξ _ hw_mono]
+
+/-- When `permutationGL (swap (σ i) (σ j))` scales `x`, the `I₁`-average drops out of the swapped
+functional `S` at `y = ρ (permutationGL (σ * swap i j)⁻¹) x`. -/
+private theorem IsExponent.map_apply_permutationGL_swap_smoothAverage_of_smul
+    {ξ : (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m →* R}
+    {ℓ : V →ₗ[R] W}
+    (hℓ : IsExponent ρ ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K))) hI
+      ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m) ξ ℓ)
+    {x : V} (hx : x ∈ invariants (ρ.comp
+      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))).subtype))
+    {σ : Equiv.Perm m} {i j : m} (hcov : i ⋖ j)
+    {c : R} (hc : ρ (TauCeti.permutationGL (Equiv.swap (σ i) (σ j))) x = c • x) :
+    ((ℓ ∘ₗ ρ (TauCeti.permutationGL (Equiv.swap i j))) ∘ₗ
+        smoothAverage (ρ.comp ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+          (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI)
+        (ρ (TauCeti.permutationGL (σ * Equiv.swap i j)⁻¹) x) =
+      ℓ (ρ (TauCeti.permutationGL (Equiv.swap i j))
+        (ρ (TauCeti.permutationGL (σ * Equiv.swap i j)⁻¹) x)) :=
+  map_apply_permutationGL_swap_smoothAverage_of_forall_transvectionUnit ρ hI hcov ℓ
+    (fun _ hg v ↦ hℓ.map_apply_of_mem hg v)
+    (fun r ↦ transvectionUnit_apply_permutationGL_mul_swap_inv_eq ρ hx hc hcov.ne r
+      (σ.lt_or_mul_swap_lt hcov.ne))
 
 /-- Quadratic-relation identity at `y = ρ (permutationGL (σ * swap i j)⁻¹) x` when
 `permutationGL (swap (σ i) (σ j))` scales `x`. -/
@@ -244,11 +267,7 @@ private theorem IsExponent.card_residueField_nsmul_apply_permutationGL_swap_step
   intro eI y S
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   let I₁ := (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
-  have hSy_eq : S y = ℓ (ρ (TauCeti.permutationGL (Equiv.swap i j)) y) :=
-    map_apply_permutationGL_swap_smoothAverage_of_forall_transvectionUnit ρ hI hcov ℓ
-      (fun g hg v ↦ hℓ.map_apply_of_mem hg v)
-      (fun r ↦ transvectionUnit_apply_permutationGL_mul_swap_inv_eq ρ hx hc hcov.ne r
-        (lt_or_mul_swap_lt σ hcov.ne))
+  have hSy_eq := hℓ.map_apply_permutationGL_swap_smoothAverage_of_smul hx hcov hc
   have hquad := hℓ.card_residueField_nsmul_apply_permutationGL_swap_uOperator_step hξ hϖ hcov
     (smoothAverage_apply_mem_invariants (ρ.comp I₁.subtype) hI y)
     (ξ' (TauCeti.stepTorus ϖ j) • S y)
@@ -311,7 +330,8 @@ theorem IsExponent.exists_antitone_normalizedTorusChar
   refine exists_antitone_isExponent_ne_zero f ξ (fun σ ↦ ρ (TauCeti.permutationGL σ⁻¹) x)
     ⟨1, ℓ, hℓ, by simpa using hℓx⟩ fun σ i j hcov hlt ℓ hℓ hℓσ ↦ ?_
   let w : m → Kˣ := TauCeti.stepTorus ϖ j
-  have hw' := TauCeti.monotone_valuationSubring_valuation_stepTorus hϖ j
+  have hw' := (Valued.v (R := K)).monotone_valuationSubring_valuation_stepTorus
+    (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le j
   have hsy : ℓ (ρ (TauCeti.permutationGL (Equiv.swap i j))
       (ρ (TauCeti.permutationGL (σ * Equiv.swap i j)⁻¹) x)) ≠ 0 := by
     rwa [← mul_apply_eq_comp, ← map_mul, ← map_mul, _root_.mul_inv_rev, Equiv.swap_inv,
@@ -324,10 +344,7 @@ theorem IsExponent.exists_antitone_normalizedTorusChar
       (fun s hs ↦ hξ (σ * Equiv.swap i j) s hs) t hz, ?_⟩
   rcases em (∃ c : R, ρ (TauCeti.permutationGL (Equiv.swap (σ i) (σ j))) x = c • x) with
     ⟨c, hc⟩ | hP_case
-  · have hSy_eq := map_apply_permutationGL_swap_smoothAverage_of_forall_transvectionUnit ρ hI hcov ℓ
-      (fun g hg v ↦ hℓ.map_apply_of_mem hg v)
-      (fun r ↦ transvectionUnit_apply_permutationGL_mul_swap_inv_eq ρ hx hc hcov.ne r
-        (lt_or_mul_swap_lt σ hcov.ne))
+  · have hSy_eq := hℓ.map_apply_permutationGL_swap_smoothAverage_of_smul hx hcov hc
     have hquad := hℓ.card_residueField_nsmul_apply_permutationGL_swap_stepTorus_of_smul
       (ξ' := (Units.coeHom R).comp (TauCeti.normalizedTorusChar δ (θ ∘ σ)))
       (hξ σ) hϖ hx hcov hc
