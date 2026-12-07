@@ -90,6 +90,18 @@ theorem frontier_rectangle (z w : ℂ) :
     · rw [uIcc_of_ge h, frontier_Icc h, pair_comm]
   rw [Rectangle, frontier_reProdIm, closure_uIcc, closure_uIcc, hfr, hfr]
 
+/-- A point on either horizontal edge belongs to the frontier of the rectangle. -/
+theorem mem_frontier_rectangle_of_im_eq {s : ℂ} (hre : s.re ∈ [[z.re, w.re]])
+    (him : s.im = z.im ∨ s.im = w.im) : s ∈ frontier (Rectangle z w) := by
+  rw [frontier_rectangle, mem_union, mem_reProdIm]
+  exact Or.inl ⟨hre, by simpa only [mem_insert_iff, mem_singleton_iff] using him⟩
+
+/-- A point on either vertical edge belongs to the frontier of the rectangle. -/
+theorem mem_frontier_rectangle_of_re_eq {s : ℂ} (hre : s.re = z.re ∨ s.re = w.re)
+    (him : s.im ∈ [[z.im, w.im]]) : s ∈ frontier (Rectangle z w) := by
+  rw [frontier_rectangle, mem_union, mem_reProdIm, mem_reProdIm]
+  exact Or.inr ⟨by simpa only [mem_insert_iff, mem_singleton_iff] using hre, him⟩
+
 /-- When `z` is the lower left corner, the interior of the rectangle with opposite corners `z` and
 `w` is the open rectangle `Ioo z.re w.re ×ℂ Ioo z.im w.im`. -/
 theorem interior_rectangle (hre : z.re ≤ w.re) (him : z.im ≤ w.im) :

@@ -259,12 +259,12 @@ theorem exists_forall_ge_forall_endGluingKerMap_bijective (q : Puncture)
     (hr.trans (finrank_prod.trans hrank.symm)))⟩
 
 omit [CompleteSpace W] in
-/-- With the zero stabilizers on `Unit`, if the gluing map of the stabilized kernels at an end is a
-bijection, then so is the pregluing followed by the projection `p ↦ p - Q (D' p)`, from
-`ker D × ker D_N` onto `ker D'`: an element `(ξ, ())` lies in a stabilized kernel exactly when `ξ`
-lies in the kernel, and the gluing map reads the projection on the first component. -/
-private theorem bijective_projKerOfRightInverse_endPreglue_of_bijective (q : Puncture) (R : ℝ)
-    {M N M' : ℝ × ℝ → V × V × V →L[ℝ] W}
+/-- With the zero stabilizers on `Unit`, the gluing map of the stabilized kernels at an end is a
+bijection exactly when the pregluing followed by the projection `p ↦ p - Q (D' p)`, from
+`ker D × ker D_N` to `ker D'`, is one: an element `(ξ, ())` lies in a stabilized kernel exactly when
+`ξ` lies in the kernel, and the gluing map reads the projection on the first component. -/
+theorem bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue (q : Puncture)
+    (R : ℝ) {M N M' : ℝ × ℝ → V × V × V →L[ℝ] W}
     {Q : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
       ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight}
     (hQ : Function.RightInverse Q
@@ -275,17 +275,18 @@ private theorem bijective_projKerOfRightInverse_endPreglue_of_bijective (q : Pun
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
           ((positiveEndBandChart q).endGluedStabilizer
             (0 : Unit →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal))
-            (0 : Unit →L[ℝ] Lp W 2 stripMeasure) R)))
-    (hG : Function.Bijective
-      ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ')) :
-    Function.Bijective fun k : ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
-        (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).ker ×
-        ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker ↦
-      ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
-        (ConformalSobolev.H1 V thricePuncturedSphereReal
-          cylindricalWeight).subtypeL).projKerOfRightInverse Q hQ
-          (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) (farEndTransfer q) R
-            (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
+            (0 : Unit →L[ℝ] Lp W 2 stripMeasure) R))) :
+    Function.Bijective
+        ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ') ↔
+      Function.Bijective fun k :
+          ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
+            (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).ker ×
+          ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker ↦
+        ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
+          (ConformalSobolev.H1 V thricePuncturedSphereReal
+            cylindricalWeight).subtypeL).projKerOfRightInverse Q hQ
+            (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) (farEndTransfer q) R
+              (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
   -- On the first component, the stabilized gluing map is the map of the statement.
   have hcoe : ∀ (k₁ : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight)
       (k₂ : CylinderSobolev.H1 V) h₁ h₂,
@@ -303,7 +304,8 @@ private theorem bijective_projKerOfRightInverse_endPreglue_of_bijective (q : Pun
     simp
   -- An element `(ξ, ())` lies in a stabilized kernel exactly when `ξ` lies in the kernel, so the
   -- stabilized gluing map is a bijection exactly when the map of the statement is.
-  refine ⟨fun k k' hkk' ↦ ?_, fun ⟨η, hη⟩ ↦ ?_⟩
+  refine ⟨fun hG ↦ ⟨fun k k' hkk' ↦ ?_, fun ⟨η, hη⟩ ↦ ?_⟩,
+    fun h ↦ ⟨fun a b hab ↦ ?_, fun ⟨⟨η, σ⟩, hη⟩ ↦ ?_⟩⟩
   · have h := @hG.1 (⟨((k.1 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.1.property⟩,
         ⟨((k.2 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.2.property⟩)
       (⟨((k'.1 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k'.1.property⟩,
@@ -318,6 +320,23 @@ private theorem bijective_projKerOfRightInverse_endPreglue_of_bijective (q : Pun
     exact ⟨(⟨a₁, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₁⟩,
         ⟨a₂, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₂⟩),
       Subtype.ext ((hcoe _ _ ha₁ ha₂).symm.trans (congrArg (fun w ↦ w.val.1) ha))⟩
+  · obtain ⟨⟨⟨a₁, ⟨⟩⟩, ha₁⟩, ⟨⟨a₂, ⟨⟩⟩, ha₂⟩⟩ := a
+    obtain ⟨⟨⟨b₁, ⟨⟩⟩, hb₁⟩, ⟨⟨b₂, ⟨⟩⟩, hb₂⟩⟩ := b
+    have hk := @h.1 (⟨a₁, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₁⟩,
+        ⟨a₂, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₂⟩)
+      (⟨b₁, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 hb₁⟩,
+        ⟨b₂, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 hb₂⟩)
+      (Subtype.ext ((hcoe _ _ ha₁ ha₂).symm.trans ((congrArg (Prod.fst ∘ Subtype.val)
+          hab).trans (hcoe _ _ hb₁ hb₂))))
+    simp only [Prod.mk.injEq, Subtype.mk.injEq] at hk
+    obtain ⟨rfl, rfl⟩ := hk
+    rfl
+  · rw [ConformalBandChart.endGluedStabilizer_zero] at hη
+    obtain ⟨k, hk⟩ := h.2 ⟨η, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 hη⟩
+    exact ⟨(⟨((k.1 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.1.property⟩,
+      ⟨((k.2 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.2.property⟩),
+        Subtype.ext (Prod.ext ((hcoe _ _ _ _).trans (congrArg Subtype.val hk))
+          (Subsingleton.elim _ _))⟩
 
 /-- **The gluing isomorphism of the kernels at an end, without stabilizers.** Let `D` and `D_N` be
 as in `TauCeti.Floer.exists_forall_ge_forall_endGluingKerMap_bijective`, onto with right inverses
@@ -395,7 +414,7 @@ theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective (q : 
             (0 : Unit →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal))
             (0 : Unit →L[ℝ] Lp W 2 stripMeasure) R)) := fun y ↦ by
     simpa using hQ y
-  exact bijective_projKerOfRightInverse_endPreglue_of_bijective q R hQ hQ'
+  exact (bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue q R hQ hQ').1
     (hbij R hR M' hM' hMB hcore hend _ hQ' (by rwa [ContinuousLinearMap.opNorm_prod_zero]))
 
 variable [CompleteSpace V]
