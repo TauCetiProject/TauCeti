@@ -59,12 +59,6 @@ private theorem mul_eq_zero_of_eq_mul_add {n : ℕ} {m x y : ℤ} (h : y = m * n
     (h₁ : x - n < y) (h₂ : y < x + n) : m * n = 0 :=
   Int.eq_zero_of_abs_lt_dvd (dvd_mul_left _ m) (abs_lt.2 ⟨by linarith, by linarith⟩)
 
-/-- A window containing every edge of every face meeting `F` contains `F`. -/
-private theorem subset_of_faces_subset {F E : Finset TriEdge}
-    (hE : ∀ e ∈ F, ∀ (f : TriFace) (e' : TriEdge), e ∈ f.edges → e' ∈ f.edges → e' ∈ E) :
-    ∀ f ∈ F, f ∈ E := fun f hf =>
-  hE f hf f.whiteFace f f.mem_whiteFace_edges f.mem_whiteFace_edges
-
 section Reglue
 
 variable [NeZero n₁] [NeZero n₂]
@@ -264,7 +258,7 @@ private theorem reglue_mem [NeZero n₁] [NeZero n₂] {a b : ℕ} {F E : Finset
     reglue n₁ n₂ F ω' ζ ∈ torusConfigurations n₁ n₂ a b ∩ {η | ∀ e ∈ E, η e = ω' e} := by
   obtain ⟨hζc, hζE⟩ := hζ
   obtain ⟨hζt, hζh⟩ := mem_torusConfigurations.1 hζc
-  have hsub := subset_of_faces_subset hE
+  have hsub := subset_of_forall_mem_edges_imp_mem hE
   have hinj : InjOn (edgeClass n₁ n₂) E := fun e he e' he' hee' => by
     obtain ⟨m₁, m₂, rfl⟩ := exists_eq_vadd_of_edgeClass_eq hee'
     obtain ⟨h₁, h₂, h₃, h₄⟩ := hbox _ he
@@ -276,7 +270,7 @@ private theorem reglue_mem [NeZero n₁] [NeZero n₂] {a b : ℕ} {F E : Finset
   have h : ReglueData (n₁ := n₁) (n₂ := n₂) F E ω ω' ζ := ⟨hinj, hsub, hζt, hζE, hF⟩
   have ht := h.isTorusTiling hω' hE
   refine ⟨mem_torusConfigurations.2 ⟨ht, ?_⟩, fun e he => h.reglue_eq_of_mem he⟩
-  rw [heightChange_reglue hζt ht fun e he => hbox e (hsub e he), hζh]
+  rw [heightChange_reglue hζt ht fun e he => hbox e (hsub he), hζh]
 
 /-- **Regluing is a bijection**: if the plane tilings `ω`, `ω'` agree off `F`, the window `E`
 contains every edge of every face containing an edge of `F`, and `E` lies in a box
@@ -296,16 +290,16 @@ theorem ncard_torusConfigurations_inter_cylinder_eq {a b : ℕ} {F E : Finset Tr
   have : NeZero n₁ := ⟨by omega⟩
   have : NeZero n₂ := ⟨by omega⟩
   have hF' : ∀ e ∉ F, ω' e = ω e := fun e he => (hF e he).symm
-  have hsub := subset_of_faces_subset hE
+  have hsub := subset_of_forall_mem_edges_imp_mem hE
   refine ncard_congr (fun ζ _ => reglue n₁ n₂ F ω' ζ)
     (fun ζ hζ => reglue_mem hω' hF hE hbox hζ) (fun ζ ζ' hζ hζ' hζζ' => ?_)
     (fun ζ hζ => ⟨reglue n₁ n₂ F ω ζ, reglue_mem hω hF' hE hbox hζ, ?_⟩)
   · -- Regluing back with `ω` recovers the torus tiling.
-    rw [← reglue_eq_self (mem_torusConfigurations.1 hζ.1).1 fun f hf => hζ.2 f (hsub f hf),
-      ← reglue_eq_self (mem_torusConfigurations.1 hζ'.1).1 fun f hf => hζ'.2 f (hsub f hf),
+    rw [← reglue_eq_self (mem_torusConfigurations.1 hζ.1).1 fun f hf => hζ.2 f (hsub hf),
+      ← reglue_eq_self (mem_torusConfigurations.1 hζ'.1).1 fun f hf => hζ'.2 f (hsub hf),
       ← reglue_reglue F ω ω' ζ, hζζ', reglue_reglue]
   · rw [reglue_reglue,
-      reglue_eq_self (mem_torusConfigurations.1 hζ.1).1 fun f hf => hζ.2 f (hsub f hf)]
+      reglue_eq_self (mem_torusConfigurations.1 hζ.1).1 fun f hf => hζ.2 f (hsub hf)]
 
 /-- **The cylinder identities of the torus measures.** If the plane tilings `ω`, `ω'` agree off
 `F`, the window `E` contains every edge of every face containing an edge of `F`, and `E` lies in a
