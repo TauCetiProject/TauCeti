@@ -25,11 +25,8 @@ sufficient statistic gives an exponential family.
 
 ## Main statements
 
-* `ProbabilityTheory.Kernel.isSFiniteKernel_withDensity_ofReal`: an s-finite kernel with a real
-  density is s-finite.
-* `ProbabilityTheory.Kernel.measurable_integral_exp` and
-  `ProbabilityTheory.Kernel.measurable_uncurry_ofReal_exp_sub_log_integral`: the normalizer and
-  the density of the fibrewise normalized tilt of a kernel are measurable.
+* `ProbabilityTheory.Kernel.measurable_uncurry_ofReal_exp_sub_log_integral`: the density of the
+  fibrewise normalized tilt of a kernel is jointly measurable.
 * `ProbabilityTheory.Kernel.withDensity_exp_sub_log_integral_apply`: on a fibre with an
   integrable weight, the fibrewise normalized tilt is Mathlib's `(κ s).tilted a`;
   `ProbabilityTheory.Kernel.withDensity_exp_sub_log_integral_apply_univ`: it has mass one on
@@ -52,18 +49,6 @@ variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
 
 namespace ProbabilityTheory.Kernel
 
-/-- A kernel with a real density, read through `ENNReal.ofReal`, inherits s-finiteness. -/
-instance isSFiniteKernel_withDensity_ofReal (κ : Kernel α β) [IsSFiniteKernel κ]
-    (f : α → β → ℝ) :
-    IsSFiniteKernel (κ.withDensity fun s t ↦ ENNReal.ofReal (f s t)) :=
-  Kernel.IsSFiniteKernel.withDensity κ fun _ _ ↦ ENNReal.ofReal_ne_top
-
-/-- The normalizer `s ↦ ∫ exp (a t) ∂κ s` of the fibrewise tilt of a kernel by a measurable
-potential `a` is measurable. -/
-theorem measurable_integral_exp (κ : Kernel α β) {a : β → ℝ} (ha : Measurable a) :
-    Measurable fun s ↦ ∫ t, exp (a t) ∂κ s :=
-  (ha.exp.stronglyMeasurable.integral_kernel (κ := κ)).measurable
-
 /-- The density `(s, t) ↦ exp (a t - log ∫ exp a ∂κ s)` of the fibrewise normalized tilt of a
 kernel by a measurable potential `a` is jointly measurable. -/
 theorem measurable_uncurry_ofReal_exp_sub_log_integral (κ : Kernel α β) {a : β → ℝ}
@@ -71,7 +56,8 @@ theorem measurable_uncurry_ofReal_exp_sub_log_integral (κ : Kernel α β) {a : 
     Measurable (Function.uncurry fun s t ↦
       ENNReal.ofReal (exp (a t - log (∫ t', exp (a t') ∂κ s)))) :=
   ((ha.comp measurable_snd).sub
-    ((κ.measurable_integral_exp ha).comp measurable_fst).log).exp.ennreal_ofReal
+    ((ha.exp.stronglyMeasurable.integral_kernel (κ := κ)).measurable.comp
+      measurable_fst).log).exp.ennreal_ofReal
 
 /-- On a fibre where `exp ∘ a` is integrable, the fibrewise normalized tilt of a kernel by `a` is
 Mathlib's normalized tilt `(κ s).tilted a`. -/
@@ -111,7 +97,7 @@ private theorem ae_compProd_ofReal_exp_div_eq_mul (μ : Measure α) (κ : Kernel
       ENNReal.ofReal (exp (a p.2 - log (∫ t, exp (a t) ∂κ p.1))) *
         ENNReal.ofReal (exp (b p.1) * (∫ t, exp (a t) ∂κ p.1) /
           ∫ q, exp (a q.2 + b q.1) ∂μ ⊗ₘ κ) := by
-  have hZm := κ.measurable_integral_exp ha
+  have hZm := (ha.exp.stronglyMeasurable.integral_kernel (κ := κ)).measurable
   by_cases hμ : SFinite μ
   swap
   · simp [compProd_of_not_sfinite _ _ hμ]
@@ -156,14 +142,18 @@ theorem tilted_compProd_eq_fst_compProd (μ : Measure α) (κ : Kernel α β)
   set I := ∫ q, exp (a q.2 + b q.1) ∂μ ⊗ₘ κ
   set m : α → ℝ≥0∞ := fun s ↦ ENNReal.ofReal (exp (b s) * (∫ t, exp (a t) ∂κ s) / I) with hm
   have hmm : Measurable m :=
-    ((hb.exp.mul (κ.measurable_integral_exp ha)).div_const I).ennreal_ofReal
-  have hdm := κ.measurable_uncurry_ofReal_exp_sub_log_integral ha
+    ((hb.exp.mul (ha.exp.stronglyMeasurable.integral_kernel (κ := κ)).measurable).div_const
+      I).ennreal_ofReal
+  have : IsSFiniteKernel
+      (κ.withDensity fun s t ↦ ENNReal.ofReal (exp (a t - log (∫ t', exp (a t') ∂κ s)))) :=
+    Kernel.IsSFiniteKernel.withDensity κ fun _ _ ↦ ENNReal.ofReal_ne_top
   -- the tilted measure is the composition-product of `μ.withDensity m` with the fibre tilt
   have hP : (μ ⊗ₘ κ).tilted (fun p ↦ a p.2 + b p.1) = μ.withDensity m ⊗ₘ
       κ.withDensity fun s t ↦ ENNReal.ofReal (exp (a t - log (∫ t', exp (a t') ∂κ s))) := by
-    rw [withDensity_compProd hmm, compProd_withDensity hdm, Measure.tilted]
-    exact (withDensity_congr_ae (ae_compProd_ofReal_exp_div_eq_mul μ κ ha hb)).trans
-      (withDensity_mul _ hdm (hmm.comp measurable_fst))
+    rw [withDensity_compProd_withDensity hmm
+      (κ.measurable_uncurry_ofReal_exp_sub_log_integral ha), Measure.tilted]
+    exact withDensity_congr_ae <| (ae_compProd_ofReal_exp_div_eq_mul μ κ ha hb).mono
+      fun p hp ↦ hp.trans (mul_comm _ _)
   rw [hP, fst_compProd_of_ae_apply_univ]
   rw [ae_withDensity_iff hmm]
   refine .of_forall fun s hs ↦ κ.withDensity_exp_sub_log_integral_apply_univ ha fun hZ ↦ hs ?_

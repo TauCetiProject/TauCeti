@@ -102,15 +102,6 @@ theorem quasiMeasurePreserving_fst_compProd (μ : Measure W) (κ : Kernel W Z) :
   exact (lintegral_eq_zero_iff (Kernel.measurable_kernel_prodMk_left (measurable_fst hs))).2
     ((measure_eq_zero_iff_ae_notMem.1 hμs).mono fun a ha ↦ by simp [Set.preimage, ha])
 
-/-- The first marginal of `μ ⊗ₘ κ` is `μ` when `κ s` has mass one for `μ`-almost every `s`. -/
-theorem fst_compProd_of_ae_apply_univ (μ : Measure W) [SFinite μ] (κ : Kernel W Z)
-    [IsSFiniteKernel κ] (hκ : ∀ᵐ s ∂μ, κ s Set.univ = 1) :
-    (μ ⊗ₘ κ).fst = μ := by
-  ext B hB
-  rw [fst_apply hB, ← Set.prod_univ, compProd_apply_prod hB MeasurableSet.univ,
-    lintegral_congr_ae (ae_restrict_of_ae hκ), lintegral_one, restrict_apply MeasurableSet.univ,
-    Set.univ_inter]
-
 /-- If a kernel factors through a measurable map `f : W → Y`, then pushing the base of the
 composition-product forward along `f` gives back the composition-product over the pushed-forward
 base: `(μ ⊗ₘ κ.comap f hf).map (Prod.map f id) = μ.map f ⊗ₘ κ`.
@@ -191,6 +182,16 @@ theorem map_fst_restrict_compProd_eq_withDensity (μ : Measure W) [SFinite μ]
     withDensity_apply _ hs, ← lintegral_indicator hs]
   refine lintegral_congr fun x ↦ ?_
   by_cases hx : x ∈ s <;> simp [Set.preimage_preimage, hx]
+
+/-- The first marginal of `μ ⊗ₘ κ` is `μ` when `κ s` has mass one for `μ`-almost every `s`. -/
+theorem fst_compProd_of_ae_apply_univ (μ : Measure W) [SFinite μ] (κ : Kernel W Z)
+    [IsSFiniteKernel κ] (hκ : ∀ᵐ s ∂μ, κ s Set.univ = 1) :
+    (μ ⊗ₘ κ).fst = μ := by
+  have h := map_fst_restrict_compProd_eq_withDensity μ κ MeasurableSet.univ
+  rw [restrict_univ] at h
+  simp_rw [Set.preimage_univ] at h
+  rw [fst, h]
+  exact (withDensity_congr_ae hκ).trans withDensity_one
 
 /-- The composition-product `μ ⊗ₘ κ` gives the pair `(x, y)` the mass `μ {x} κ x {y}`. -/
 theorem measureReal_compProd_singleton [MeasurableSingletonClass W] [MeasurableSingletonClass Z]

@@ -93,7 +93,7 @@ theorem conditionalExponentialKernel_def (κ : Kernel F E) [IsSFiniteKernel κ] 
 /-- The conditional exponential kernel of an s-finite kernel is s-finite. -/
 instance (κ : Kernel F E) [IsSFiniteKernel κ] (η : E) :
     IsSFiniteKernel (conditionalExponentialKernel κ η) :=
-  Kernel.isSFiniteKernel_withDensity_ofReal κ _
+  Kernel.IsSFiniteKernel.withDensity κ fun _ _ ↦ ENNReal.ofReal_ne_top
 
 variable [OpensMeasurableSpace E]
 
@@ -142,23 +142,20 @@ theorem conditionalExponentialKernel_zero (κ : Kernel F E) [IsMarkovKernel κ] 
 exponential kernel by `η₀`. -/
 theorem conditionalExponentialKernel_withDensity_exp (κ : Kernel F E) [IsSFiniteKernel κ]
     (η₀ η : E) :
-    conditionalExponentialKernel (κ.withDensity fun _ t ↦ ENNReal.ofReal (exp ⟪η₀, t⟫_ℝ)) η =
+    conditionalExponentialKernel (κ.withDensity fun _ t ↦ (exp ⟪η₀, t⟫_ℝ).toNNReal) η =
       conditionalExponentialKernel κ (η₀ + η) := by
   have ha (ξ : E) : Measurable fun t : E ↦ ⟪ξ, t⟫_ℝ :=
     (continuous_const.inner continuous_id).measurable
-  ext1 s
-  have hZ : ∫ t, exp ⟪η, t⟫_ℝ ∂(κ s).withDensity (fun t ↦ ENNReal.ofReal (exp ⟪η₀, t⟫_ℝ)) =
-      ∫ t, exp ⟪η₀ + η, t⟫_ℝ ∂κ s := by
-    rw [integral_withDensity_eq_integral_toReal_smul (ha η₀).exp.ennreal_ofReal
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-    simp_rw [ENNReal.toReal_ofReal (exp_pos _).le, smul_eq_mul, ← exp_add, inner_add_left]
-  rw [conditionalExponentialKernel_apply, conditionalExponentialKernel_apply,
-    Kernel.withDensity_apply _ ((ha η₀).comp measurable_snd).exp.ennreal_ofReal, hZ,
-    ← withDensity_mul _ (ha η₀).exp.ennreal_ofReal (g := fun t ↦
-      ENNReal.ofReal (exp (⟪η, t⟫_ℝ - log (∫ t, exp ⟪η₀ + η, t⟫_ℝ ∂κ s))))
-      ((ha η).sub_const _).exp.ennreal_ofReal]
-  congr 1 with t
-  rw [Pi.mul_apply, ← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add, inner_add_left,
+  have hf : Measurable (Function.uncurry fun (_ : F) (t : E) ↦ (exp ⟪η₀, t⟫_ℝ).toNNReal) :=
+    ((ha η₀).comp measurable_snd).exp.real_toNNReal
+  rw [conditionalExponentialKernel_def, conditionalExponentialKernel_def,
+    ← Kernel.withDensity_mul hf (Kernel.measurable_uncurry_ofReal_exp_sub_log_integral _ (ha η))]
+  congr 2 with s t
+  rw [Kernel.integral_withDensity hf]
+  simp_rw [NNReal.smul_def, smul_eq_mul, Real.coe_toNNReal _ (exp_pos _).le, ← exp_add,
+    ← inner_add_left]
+  -- `ENNReal.ofReal x` is by definition the coercion of `x.toNNReal`
+  rw [← ENNReal.ofReal.eq_1, ← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add, inner_add_left,
     add_sub_assoc]
 
 end Kernel
@@ -205,7 +202,7 @@ theorem exists_kernel_conditional_exponential_family [StandardBorelSpace E] (ν 
   · exact ⟨0, inferInstance, fun p hp ↦ by simp [hemp] at hp⟩
   set Q := (exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p₁).map
     (fun x ↦ (S x, T x))
-  refine ⟨Q.condKernel.withDensity fun _ t ↦ ENNReal.ofReal (exp ⟪-(WithLp.ofLp p₁).1, t⟫_ℝ),
+  refine ⟨Q.condKernel.withDensity fun _ t ↦ (exp ⟪-(WithLp.ofLp p₁).1, t⟫_ℝ).toNNReal,
     inferInstance, fun p _ ↦ ?_⟩
   have ha : Measurable fun t : E ↦ ⟪(WithLp.ofLp (p - p₁)).1, t⟫_ℝ :=
     (continuous_const.inner continuous_id).measurable
