@@ -47,8 +47,11 @@ the powers of `σ`, is an involution commuting with everything that commutes wit
 * **Symmetries of odd order.** With `τ = 2 e(σ) - 1` and `K = f(σ)` this gives the statement for
   `σ ^ n = 1`, `n` odd
   (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_of_pow_eq_one`).
-  Polynomials in intertwined operators are intertwined (`Function.Semiconj.aeval`,
-  `ContinuousLinearMap.comp_aeval_eq_aeval_comp`), so `τ` and `K` commute with `A`, `B` and the
+  The cyclic reflection is an involution (`TauCeti.involutive_aeval_cyclicReflectionPoly`), and
+  `K` squares to `-1` on its `-1`-eigenspace
+  (`TauCeti.aeval_cyclicComplexStructurePoly_apply_apply`). Polynomials in intertwined operators
+  are intertwined (`Function.Semiconj.aeval`, `ContinuousLinearMap.comp_aeval_eq_aeval_comp`,
+  `TauCeti.AlmostComplexStructure.aeval_apply_comm`), so `τ` and `K` commute with `A`, `B` and the
   almost complex structures.
 
 The hypothesis that `A` is bijective on the complement of the fixed vectors concerns only the
@@ -59,9 +62,8 @@ cokernel consist of constants, which the deck transformation fixes.
 
 ## Main results
 
-* `TauCeti.involutive_aeval_cyclicReflectionPoly`,
-  `TauCeti.aeval_cyclicComplexStructurePoly_apply_apply`: `τ` is an involution, and `K` squares
-  to `-1` on its `-1`-eigenspace.
+* `TauCeti.AlmostComplexStructure.aeval_apply_comm`: polynomials in a symmetry commuting with an
+  almost complex structure commute with it.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_restrictEigenspace_one`:
   the general statement, for an involution and a complex structure on its `-1`-eigenspace.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_of_pow_eq_one`: for a
@@ -85,32 +87,14 @@ open Module Module.End Polynomial ContinuousLinearMap Set
 
 namespace TauCeti
 
-/-! ### The cyclic reflection and the complex structure of a symmetry of odd order -/
-
-section Cyclic
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {σ : E →L[ℝ] E} {n : ℕ}
-
-/-- The cyclic reflection `τ = 2 e - 1` (`TauCeti.cyclicReflectionPoly`) of `σ` with
-`σ ^ n = 1` is an involution. -/
-theorem involutive_aeval_cyclicReflectionPoly (hσ : σ ^ n = 1) :
-    Function.Involutive (aeval σ (cyclicReflectionPoly n)) := fun x ↦ by
-  rw [← mul_apply_eq_comp, aeval_cyclicReflectionPoly_mul_self hσ, one_apply_eq_self]
-
-/-- On the vectors negated by the cyclic reflection of `σ`, with `σ ^ n = 1` for an odd `n`, the
-complex structure polynomial `K = f(σ)` (`TauCeti.cyclicComplexStructurePoly`) squares to `-1`. -/
-theorem aeval_cyclicComplexStructurePoly_apply_apply (hn : Odd n) (hσ : σ ^ n = 1) {x : E}
-    (hx : aeval σ (cyclicReflectionPoly n) x = -x) :
-    aeval σ (cyclicComplexStructurePoly n) (aeval σ (cyclicComplexStructurePoly n) x) = -x := by
-  -- `τ x = -x` says `e(σ) x = 0`.
-  have he : aeval σ (cyclicAveragePoly n) x = 0 := by
-    rw [← coe_coe, toLinearMap_aeval] at hx ⊢
-    exact aeval_cyclicReflectionPoly_apply_eq_neg_iff.1 hx
-  rw [← mul_apply_eq_comp, ← sq, aeval_cyclicComplexStructurePoly_sq hn hσ, sub_apply, he,
-    one_apply_eq_self, zero_sub]
-
-end Cyclic
-
+/-- **Polynomials in a symmetry commute with an almost complex structure** that commutes with the
+symmetry: if `σ (J x) = J (σ x)` for all `x`, then `P(σ) (J x) = J (P(σ) x)` for every real
+polynomial `P` (`Function.Semiconj.aeval`). -/
+theorem AlmostComplexStructure.aeval_apply_comm {V : Type*} [TopologicalSpace V] [AddCommGroup V]
+    [Module ℝ V] [IsTopologicalAddGroup V] [ContinuousConstSMul ℝ V]
+    (J : AlmostComplexStructure V) {σ : V →L[ℝ] V} (hJ : ∀ x, σ (J x) = J (σ x)) (P : ℝ[X])
+    (x : V) : aeval σ P (J x) = J (aeval σ P x) :=
+  (Function.Semiconj.aeval (f := J.toLinearMap) (fun y ↦ (hJ y).symm) P x).symm
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
@@ -227,11 +211,8 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_of_pow_eq_
     (hBc : Function.Bijective
       (B.restrictEigenspace (comp_aeval_eq_aeval_comp hBσ (cyclicReflectionPoly n)) (-1))) :
     (hA.canonicalDetLineOrientation hAF hK).detLineSign =
-      ((hA.restrictEigenspace
-          (fun x ↦ ((Function.Semiconj.aeval (f := J.toLinearMap) (fun y ↦ (hJE y).symm)
-            (cyclicReflectionPoly n)) x).symm)
-          (fun y ↦ ((Function.Semiconj.aeval (f := J'.toLinearMap) (fun z ↦ (hJF z).symm)
-            (cyclicReflectionPoly n)) y).symm)
+      ((hA.restrictEigenspace (J.aeval_apply_comm hJE (cyclicReflectionPoly n))
+          (J'.aeval_apply_comm hJF (cyclicReflectionPoly n))
           (comp_aeval_eq_aeval_comp hAσ (cyclicReflectionPoly n)) 1).canonicalDetLineOrientation
         (hAF.restrictEigenspace_one (involutive_aeval_cyclicReflectionPoly hσE)
           (involutive_aeval_cyclicReflectionPoly hσF)

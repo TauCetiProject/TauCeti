@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.CyclicRoots
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
@@ -15,6 +16,8 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.RingTheory.Idempotents.RootOfOne
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
 
 /-!
 # A complex structure from an element of odd order in a real algebra
@@ -46,9 +49,9 @@ used for double covers. The hypothesis that `n` is odd is needed: for even `n` t
 
 **The proof.** Both identities are identities of real polynomials modulo `X ^ n - 1`. A real
 polynomial vanishing at every complex `n`-th root of unity is divisible by `X ^ n - 1`
-(`TauCeti.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero`), so it suffices to evaluate at the roots
-`ζ ^ r`, `r < n`, of `ζ = exp (2π i / n)`. By the orthogonality of the characters of `ℤ ⧸ n`
-(`IsPrimitiveRoot.sum_pow_pow_eq`), `e(ζ ^ r)` is `1` for `r = 0` and `0` otherwise
+(`IsPrimitiveRoot.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero`), so it suffices to evaluate at
+the roots `ζ ^ r`, `r < n`, of `ζ = exp (2π i / n)`. By the orthogonality of the characters of
+`ℤ ⧸ n` (`IsPrimitiveRoot.sum_pow_pow_eq`), `e(ζ ^ r)` is `1` for `r = 0` and `0` otherwise
 (`TauCeti.aeval_pow_cyclicAveragePoly`). Writing `2 sin θ = i (e^{-iθ} - e^{iθ})`, `f` is the
 discrete Fourier transform of the function equal to `i` at the roots `ζ ^ r` with
 `1 ≤ r ≤ (n - 1) / 2`, to `-i` at their conjugates and to `0` at `1`, and orthogonality gives
@@ -70,10 +73,6 @@ The properties of `e(σ)` alone need no roots of unity: `e(σ) = (1 / n) ∑_{k 
 
 ## Main results
 
-* `TauCeti.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero`: a polynomial vanishing at all the
-  powers of a primitive `n`-th root of unity is divisible by `X ^ n - 1`;
-  `TauCeti.aeval_eq_zero_of_forall_aeval_pow_eq_zero`: it then vanishes at every `σ` with
-  `σ ^ n = 1`.
 * `TauCeti.aeval_cyclicComplexStructurePoly_sq`: `f(σ) ^ 2 = e(σ) - 1` when `σ ^ n = 1`, `n` odd.
 * `TauCeti.aeval_cyclicAveragePoly_mul_aeval_cyclicComplexStructurePoly`: `e(σ) f(σ) = 0`.
 * `TauCeti.isIdempotentElem_aeval_cyclicAveragePoly`, `TauCeti.mul_aeval_cyclicAveragePoly`,
@@ -85,6 +84,10 @@ The properties of `e(σ)` alone need no roots of unity: `e(σ) = (1 / n) ∑_{k 
   `TauCeti.aeval_cyclicReflectionPoly_apply_eq_neg_iff`,
   `TauCeti.eigenspace_aeval_cyclicReflectionPoly_neg_one`: its `1`-eigenvectors are the vectors
   fixed by `σ`, and its `-1`-eigenvectors are those killed by `e(σ)`.
+* `TauCeti.involutive_aeval_cyclicReflectionPoly`,
+  `TauCeti.aeval_cyclicComplexStructurePoly_apply_apply`: for a continuous linear endomorphism
+  `σ`, the cyclic reflection is an involution, and `f(σ)` squares to `-1` on its
+  `-1`-eigenspace.
 
 ## References
 
@@ -100,31 +103,6 @@ open Polynomial Complex Module.End
 open scoped Real
 
 namespace TauCeti
-
-/-- **Divisibility by `X ^ n - 1` from the roots of unity.** If `ζ` is a primitive `n`-th root of
-unity in an extension field `L` of `K` and a polynomial `p` over `K` vanishes at every power
-`ζ ^ r`, `r < n`, then `X ^ n - 1` divides `p`. -/
-theorem X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero {K L : Type*} [Field K] [Field L]
-    [Algebra K L] {ζ : L} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) {p : K[X]}
-    (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : X ^ n - 1 ∣ p := by
-  have : NeZero n := ⟨hn.ne'⟩
-  have hmon : (X ^ n - 1 : K[X]).Monic := by simpa using monic_X_pow_sub_C (1 : K) hn.ne'
-  rw [← map_dvd_map (algebraMap K L) (algebraMap K L).injective hmon, Polynomial.map_sub,
-    Polynomial.map_pow, map_X, Polynomial.map_one, X_pow_sub_one_eq_prod hn hζ]
-  refine Finset.prod_dvd_of_coprime
-    (fun a _ b _ h ↦ pairwise_coprime_X_sub_C (s := id) Function.injective_id h) fun μ hμ ↦ ?_
-  obtain ⟨r, hr, rfl⟩ := hζ.eq_pow_of_pow_eq_one ((mem_nthRootsFinset hn 1).1 hμ)
-  rw [dvd_iff_isRoot, IsRoot.def, eval_map, ← aeval_def]
-  exact hp r hr
-
-/-- **Vanishing at an element of finite order from the roots of unity.** If `ζ` is a primitive
-`n`-th root of unity in an extension field `L` of `K` and a polynomial `p` over `K` vanishes at
-every power `ζ ^ r`, `r < n`, then `p` vanishes at every `σ` with `σ ^ n = 1` in a `K`-algebra. -/
-theorem aeval_eq_zero_of_forall_aeval_pow_eq_zero {K L A : Type*} [Field K] [Field L]
-    [Algebra K L] [Ring A] [Algebra K A] {ζ : L} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n)
-    {σ : A} (hσ : σ ^ n = 1) {p : K[X]} (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : aeval σ p = 0 := by
-  obtain ⟨q, rfl⟩ := X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero hζ hn hp
-  simp [hσ]
 
 /-- The **cyclic average** `(1 / n) (1 + X + ⋯ + X ^ (n - 1))`. At an element `σ` with
 `σ ^ n = 1` it is an idempotent (`TauCeti.isIdempotentElem_aeval_cyclicAveragePoly`), projecting a
@@ -345,7 +323,7 @@ theorem aeval_cyclicReflectionPoly_mul_self (hσ : σ ^ n = 1) :
 average: on the complement of the fixed vectors of `σ`, where `e(σ)` vanishes, `K ^ 2 = -1`. -/
 theorem aeval_cyclicComplexStructurePoly_sq (hn : Odd n) (hσ : σ ^ n = 1) :
     aeval σ (cyclicComplexStructurePoly n) ^ 2 = aeval σ (cyclicAveragePoly n) - 1 := by
-  have h := aeval_eq_zero_of_forall_aeval_pow_eq_zero (isPrimitiveRoot_exp n hn.pos.ne') hn.pos hσ
+  have h := (isPrimitiveRoot_exp n hn.pos.ne').aeval_eq_zero_of_forall_aeval_pow_eq_zero hn.pos hσ
     (p := cyclicComplexStructurePoly n ^ 2 - (cyclicAveragePoly n - 1)) fun r hr ↦ by
       rw [map_sub, map_sub, map_pow, map_one, aeval_pow_cyclicComplexStructurePoly hn hr,
         aeval_pow_cyclicAveragePoly hr]
@@ -356,7 +334,7 @@ theorem aeval_cyclicComplexStructurePoly_sq (hn : Odd n) (hσ : σ ^ n = 1) :
 `e(σ) f(σ) = 0`, for the cyclic average `e` and the complex structure polynomial `f`. -/
 theorem aeval_cyclicAveragePoly_mul_aeval_cyclicComplexStructurePoly (hn : Odd n) (hσ : σ ^ n = 1) :
     aeval σ (cyclicAveragePoly n) * aeval σ (cyclicComplexStructurePoly n) = 0 := by
-  have h := aeval_eq_zero_of_forall_aeval_pow_eq_zero (isPrimitiveRoot_exp n hn.pos.ne') hn.pos hσ
+  have h := (isPrimitiveRoot_exp n hn.pos.ne').aeval_eq_zero_of_forall_aeval_pow_eq_zero hn.pos hσ
     (p := cyclicAveragePoly n * cyclicComplexStructurePoly n) fun r hr ↦ by
       rw [map_mul, aeval_pow_cyclicComplexStructurePoly hn hr, aeval_pow_cyclicAveragePoly hr]
       split_ifs <;> simp
@@ -423,5 +401,34 @@ theorem eigenspace_aeval_cyclicReflectionPoly_one (hn : n ≠ 0) (hσ : σ ^ n =
     LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
 
 end Module
+
+/-! ### Continuous endomorphisms of finite order -/
+
+section ContinuousLinearMap
+
+variable {V : Type*} [TopologicalSpace V] [AddCommGroup V] [Module ℝ V] [IsTopologicalAddGroup V]
+  [ContinuousConstSMul ℝ V] {σ : V →L[ℝ] V} {n : ℕ}
+
+/-- The cyclic reflection `τ = 2 e - 1` (`TauCeti.cyclicReflectionPoly`) of a continuous linear
+endomorphism `σ` with `σ ^ n = 1` is an involution. -/
+theorem involutive_aeval_cyclicReflectionPoly (hσ : σ ^ n = 1) :
+    Function.Involutive (aeval σ (cyclicReflectionPoly n)) := fun x ↦ by
+  rw [← mul_apply_eq_comp, aeval_cyclicReflectionPoly_mul_self hσ,
+    one_apply_eq_self]
+
+/-- On the vectors negated by the cyclic reflection of a continuous linear endomorphism `σ`, with
+`σ ^ n = 1` for an odd `n`, the complex structure polynomial `K = f(σ)`
+(`TauCeti.cyclicComplexStructurePoly`) squares to `-1`. -/
+theorem aeval_cyclicComplexStructurePoly_apply_apply (hn : Odd n) (hσ : σ ^ n = 1) {x : V}
+    (hx : aeval σ (cyclicReflectionPoly n) x = -x) :
+    aeval σ (cyclicComplexStructurePoly n) (aeval σ (cyclicComplexStructurePoly n) x) = -x := by
+  -- `τ x = -x` says `e(σ) x = 0`.
+  have he : aeval σ (cyclicAveragePoly n) x = 0 := by
+    rw [← ContinuousLinearMap.coe_coe, ContinuousLinearMap.toLinearMap_aeval] at hx ⊢
+    exact aeval_cyclicReflectionPoly_apply_eq_neg_iff.1 hx
+  rw [← mul_apply_eq_comp, ← sq, aeval_cyclicComplexStructurePoly_sq hn hσ,
+    sub_apply, he, one_apply_eq_self, zero_sub]
+
+end ContinuousLinearMap
 
 end TauCeti
