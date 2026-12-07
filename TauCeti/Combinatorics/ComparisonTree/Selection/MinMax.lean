@@ -104,32 +104,24 @@ private theorem Bounded.lose_win {clock : ℤ} {m : Mark} (h : m.Bounded clock) 
 private def key (clock : ℤ) (m : Mark) (i : Fin n) : ℤ ×ₗ Fin n :=
   toLex (m.value clock, i)
 
-private theorem key_lt_key {clock : ℤ} {a b : Mark} {i j : Fin n} :
-    a.key clock i < b.key clock j ↔
-      a.value clock < b.value clock ∨ a.value clock = b.value clock ∧ i < j := by
-  simp only [key, Prod.Lex.toLex_lt_toLex]
-
 private theorem weight_lose_add_weight_win {clock : ℤ} {a b : Mark} {i j : Fin n}
     (hclock : 0 ≤ clock) (h : a.key clock i < b.key clock j) :
     (a.lose (clock + 1)).weight + (b.win (clock + 1)).weight ≤ a.weight + b.weight + 2 := by
-  rw [key_lt_key] at h
+  simp only [key, Prod.Lex.toLex_lt_toLex] at h
   -- Only a high item that loses or a low item that wins can gain two units of weight.
   -- In either case the order rules out a simultaneous increase for the other item.
   cases a <;> cases b <;> simp_all [value, lose, win, weight] <;> omega
 
-private theorem key_le_of_value_le {clock clock' : ℤ} {m m' : Mark} {i : Fin n}
-    (h : m.value clock ≤ m'.value clock') : m.key clock i ≤ m'.key clock' i := by
-  unfold key
-  exact Prod.Lex.toLex_le_toLex'.2 ⟨h, fun _ => le_rfl⟩
-
 private theorem key_lose_le {clock : ℤ} (hclock : 0 ≤ clock) (m : Mark) (i : Fin n) :
     (m.lose (clock + 1)).key (clock + 1) i ≤ m.key clock i := by
-  apply key_le_of_value_le
+  unfold key
+  refine Prod.Lex.toLex_le_toLex'.2 ⟨?_, fun _ => le_rfl⟩
   cases m <;> simp only [lose, value] <;> omega
 
 private theorem key_le_win (clock : ℤ) (m : Mark) (i : Fin n) :
     m.key clock i ≤ (m.win (clock + 1)).key (clock + 1) i := by
-  apply key_le_of_value_le
+  unfold key
+  refine Prod.Lex.toLex_le_toLex'.2 ⟨?_, fun _ => le_rfl⟩
   cases m <;> simp only [win, value] <;> omega
 
 private def UpdatesTo (m : Mark) (clock : ℤ) (m' : Mark) : Prop :=
@@ -162,7 +154,7 @@ private theorem key_lt_key_of_update {clock : ℤ} {a b a' b' : Mark} {i j : Fin
   have hclock := ha.nonneg
   have hleft := lost_update_value ha hla ha'
   have hright := won_update_value hb hwb hb'
-  rw [key_lt_key] at h ⊢
+  simp only [key, Prod.Lex.toLex_lt_toLex] at h ⊢
   omega
 
 end Mark
@@ -173,16 +165,10 @@ private def totalWeight (mark : Fin n → Mark) : ℕ :=
 private theorem totalWeight_update (mark : Fin n → Mark) (i : Fin n) (m : Mark) :
     totalWeight (Function.update mark i m) + (mark i).weight = totalWeight mark + m.weight := by
   -- Splitting both totals at `i` leaves the same sum over the other indices.
-  have hrest : (∑ j ∈ Finset.univ.erase i, (Function.update mark i m j).weight) =
-      ∑ j ∈ Finset.univ.erase i, (mark j).weight := by
-    simp only [Function.apply_update (fun _ => Mark.weight)]
-    exact Finset.sum_update_of_notMem (Finset.notMem_erase i _) _ _
-  have hbefore := Finset.sum_erase_add Finset.univ (fun j => (mark j).weight)
-    (Finset.mem_univ i)
-  have hafter := Finset.sum_erase_add Finset.univ (fun j => (Function.update mark i m j).weight)
-    (Finset.mem_univ i)
-  simp only [Function.update_self, hrest] at hafter
-  unfold totalWeight
+  have hbefore := Finset.sum_eq_add_sum_sdiff_singleton_of_mem (Finset.mem_univ i)
+    (fun j => (mark j).weight)
+  have hafter := Finset.sum_update_of_mem (Finset.mem_univ i) (fun j => (mark j).weight) m.weight
+  simp only [totalWeight, Function.apply_update (fun _ => Mark.weight)]
   omega
 
 private structure Play (n : ℕ) where
@@ -434,12 +420,10 @@ private theorem terminalWeight (s : Play n) (a b : Fin n)
   have hi (i : Fin n) :
       3 ≤ (s.mark i).weight + (if i = a then 2 else 0) + (if i = b then 2 else 0) :=
     (s.mark i).weight_add_exceptions _ _ (hmin i) (hmax i)
-  have hexception (j : Fin n) : (∑ i : Fin n, if i = j then (2 : ℕ) else 0) = 2 := by
-    simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  have hconstant : (∑ _ : Fin n, (3 : ℕ)) = n * 3 := by
-    simp
   have hsum := Finset.sum_le_sum (fun i (_ : i ∈ (Finset.univ : Finset (Fin n))) => hi i)
-  simp only [Finset.sum_add_distrib, hconstant, hexception] at hsum
+  -- Each of the two indicators contributes 2, even when both output indices coincide.
+  simp only [Finset.sum_add_distrib, Fintype.sum_ite_eq', Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, Nat.nsmul_eq_mul] at hsum
   unfold totalWeight
   omega
 
