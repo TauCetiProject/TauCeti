@@ -74,7 +74,7 @@ theorem exists_final_eq_of_isPreconnected
     exact eqOn_id_trans (fun t _ hx ↦ hΦK t _ hx) (fun t _ hx ↦ hΨL t _ hx) t hx
   · rintro a b - - ⟨Φ, K, hK, hKW, hab, hΦK⟩
     exact ⟨Φ.symm, K, hK, hKW, by rw [← hab, symm_final_final],
-      fun t x hx ↦ Φ.symm_apply_eq_self_iff.2 (hΦK t x hx)⟩
+      fun t x hx ↦ eqOn_id_symm (fun t _ hx ↦ hΦK t _ hx) t hx⟩
 
 /-- **Homogeneity lemma.** For two points `p` and `q` of a connected finite-dimensional Hausdorff
 topological manifold, some ambient isotopy fixing every point outside a compact set at all times

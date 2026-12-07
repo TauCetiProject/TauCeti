@@ -167,10 +167,11 @@ theorem exists_diffeotopy_eqOn_of_pairwise_disjoint [T2Space M] [Finite ι]
     ((hKf.union hK₀).union hKL).union hKg,
     union_subset (union_subset (union_subset (hKfU.trans (iUnion_subset hfU)) hK₀U) hKLU')
       (hKgU.trans (iUnion_subset hgU)), fun t y hy ↦ ?_, fun i x hx ↦ ?_⟩
-  · simp only [mem_union, not_or] at hy
-    rw [Diffeotopy.trans_apply, hSfK t y hy.1.1.1, Diffeotopy.trans_apply,
-      hΦ₀K₀ t hy.1.1.2, id_eq, Diffeotopy.trans_apply, hLK t y hy.1.2,
-      Diffeotopy.symm_apply_eq_self_iff, hSgK t y hy.2]
+  · have hfix := Diffeotopy.eqOn_id_trans (fun t _ h ↦ hSfK t _ h)
+      (fun t ↦ Diffeotopy.eqOn_id_trans hΦ₀K₀
+        (fun t ↦ Diffeotopy.eqOn_id_trans (fun t _ h ↦ hLK t _ h)
+          (Diffeotopy.eqOn_id_symm (fun t _ h ↦ hSgK t _ h)) t) t) t
+    exact hfix (by simpa only [union_assoc, mem_compl_iff] using hy)
   · have hSfi := hSf i hx
     have hLi := hL i (Finset.mem_univ i) hx
     have hSgi := hSg i hx

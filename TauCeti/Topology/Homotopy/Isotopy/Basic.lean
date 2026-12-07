@@ -73,6 +73,8 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   isotopy and of its inverse undo each other on both sides.
 * `TauCeti.AmbientIsotopy.symm_apply_eq_self_iff`: the inverse ambient isotopy fixes exactly
   the points the original fixes at the same time.
+* `TauCeti.AmbientIsotopy.eqOn_id_trans` / `TauCeti.AmbientIsotopy.eqOn_id_symm`: support bounds
+  are preserved by composition and inversion.
 * `TauCeti.AmbientIsotopy.mapsTo_final_of_forall_notMem`: an ambient isotopy fixing everything
   outside `K ⊆ W` at all times maps `W` into itself at the final time.
 * `TauCeti.Isotopy.isHomeomorph_totalMap_of_compactSpace`: the level-preserving total map of an
@@ -335,11 +337,10 @@ theorem eqOn_id_trans {Φ Ψ : AmbientIsotopy Y} {K L : Set Y}
     (hΦ : ∀ t, Set.EqOn (fun x ↦ Φ.toContinuousMap (t, x)) id Kᶜ)
     (hΨ : ∀ t, Set.EqOn (fun x ↦ Ψ.toContinuousMap (t, x)) id Lᶜ) (t : I) :
     Set.EqOn (fun x ↦ (Φ.trans Ψ).toContinuousMap (t, x)) id (K ∪ L)ᶜ := by
-  rw [Set.compl_union]
-  simpa only [trans_apply, Function.comp_def] using
-    ((Set.EqOn.mono Set.inter_subset_left (hΦ t)).comp_left
-    (g := fun x ↦ Ψ.toContinuousMap (t, x))).trans
-    (Set.EqOn.mono Set.inter_subset_right (hΨ t))
+  intro x hx
+  rw [Set.compl_union] at hx
+  simp only [trans_apply, hΦ t hx.1, id_eq]
+  exact hΨ t hx.2
 
 /-- The final map of the composite ambient isotopy `Φ.trans Ψ` is the composition of the final
 maps of `Φ` and `Ψ`: at the endpoint it is `Ψ.final ∘ Φ.final`. -/
@@ -400,6 +401,12 @@ theorem symm_apply_eq_self_iff {t : I} {y : Y} :
   · intro h
     conv_lhs => rw [← h]
     exact Φ.symm_apply_apply_slice t y
+
+/-- If an ambient isotopy is the identity outside `K` at every time, so is its inverse. -/
+theorem eqOn_id_symm {Φ : AmbientIsotopy Y} {K : Set Y}
+    (hΦ : ∀ t, Set.EqOn (fun x ↦ Φ.toContinuousMap (t, x)) id Kᶜ) (t : I) :
+    Set.EqOn (fun x ↦ Φ.symm.toContinuousMap (t, x)) id Kᶜ :=
+  fun _ hx ↦ Φ.symm_apply_eq_self_iff.2 (hΦ t hx)
 
 /-- The inverse ambient isotopy undoes the original: its final map is a left inverse of the
 original final map. -/
