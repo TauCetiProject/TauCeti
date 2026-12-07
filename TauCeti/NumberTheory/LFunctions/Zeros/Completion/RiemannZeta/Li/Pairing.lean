@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Li.DiscLimit
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # The pairing of Li's test functions over the zeros
@@ -40,34 +41,10 @@ so do the sums of the pairing itself.
 
 public section
 
-open Asymptotics Bornology Complex Filter Set Topology
+open Complex Filter Set Topology
 open scoped ComplexConjugate
 
 namespace TauCeti.LFunctions
-
-/-- Li's test function `Gₙ` decays like `1 / ‖s‖` at infinity. -/
-private theorem isBigO_liTestFunction (n : ℕ) :
-    liTestFunction n =O[cobounded ℂ] fun s ↦ s⁻¹ := by
-  have hφ : DifferentiableAt ℂ (fun z : ℂ ↦ 1 - (1 - z) ^ n) 0 := by fun_prop
-  refine (hφ.isBigO_sub.comp_tendsto tendsto_inv₀_cobounded).congr (fun s ↦ ?_) fun s ↦ ?_ <;>
-    simp [liTestFunction_def]
-
-/-- The reflected test function `conj (Gₖ(1 - conj s))` decays like `1 / ‖s‖` at infinity. -/
-private theorem isBigO_conj_liTestFunction_one_sub_conj (k : ℕ) :
-    (fun s ↦ conj (liTestFunction k (1 - conj s))) =O[cobounded ℂ] fun s ↦ s⁻¹ := by
-  -- Away from `0` and `1` the function is `ψ (s⁻¹)` with `ψ z = 1 - ((1 - z)⁻¹) ^ k`.
-  have hψ : DifferentiableAt ℂ (fun z : ℂ ↦ 1 - ((1 - z)⁻¹) ^ k) 0 :=
-    (((differentiableAt_const _).sub differentiableAt_id).inv (by simp)).pow k
-      |>.const_sub 1
-  have h : (fun s : ℂ ↦ 1 - ((1 - s⁻¹)⁻¹) ^ k) =O[cobounded ℂ] fun s ↦ s⁻¹ := by
-    simpa [Function.comp_def] using hψ.isBigO_sub.comp_tendsto tendsto_inv₀_cobounded
-  refine h.congr' ?_ EventuallyEq.rfl
-  filter_upwards [eventually_cobounded_le_norm (E := ℂ) 2] with s hs
-  have h0 : s ≠ 0 := by rintro rfl; norm_num at hs
-  have h1 : s ≠ 1 := by rintro rfl; norm_num at hs
-  rw [conj_liTestFunction_one_sub_conj k h1]
-  congr 2
-  field_simp
 
 /-- The pairing `∑_ρ m_ρ Gₙ(ρ) conj (Gₖ(1 - conj ρ))` of two Li test functions over the zeros of
 the completed Riemann zeta function converges absolutely. -/
@@ -77,11 +54,6 @@ theorem summable_zetaZeroMult_mul_liTestFunction_mul_conj (n k : ℕ) :
   simpa only [nsmul_eq_mul] using summable_zetaZeroMult_smul_of_isBigO
     (((isBigO_liTestFunction n).mul (isBigO_conj_liTestFunction_one_sub_conj k)).congr_right
       fun s ↦ (sq s⁻¹).symm)
-
-/-- Away from the poles `0` and `1`, `1 - 1 / ρ` and `ρ / (ρ - 1)` are mutually inverse. -/
-private theorem one_sub_one_div_mul_div_sub_one {ρ : ℂ} (h0 : ρ ≠ 0) (h1 : ρ ≠ 1) :
-    (1 - 1 / ρ) * (ρ / (ρ - 1)) = 1 := by
-  field_simp [sub_ne_zero.2 h1]
 
 /-- A pointwise relation `a + c = b + d` at the zeros gives the relation
 `Sₜ(a) = Sₜ(b) + Sₜ(d) - Sₜ(c)` between the multiplicity-weighted sums over each disc
@@ -102,6 +74,22 @@ private theorem finsum_norm_le_zetaZeroMult_mul_eq_add_sub {a b c d : ℂ → �
   · simp [hm]
   · rw [← mul_add, ← mul_add, h ρ hm]
 
+/-- At a zero `ρ`, write `u = 1 - 1 / ρ`, so that `ρ / (ρ - 1) = u⁻¹`. Then the term
+`Gₗ₊ᵢ(ρ) conj (Gₗ₊ⱼ(1 - conj ρ)) = (1 - uˡ⁺ⁱ) (1 - u⁻⁽ˡ⁺ʲ⁾)` of the pairing satisfies
+`Gₗ₊ᵢ(ρ) conj (Gₗ₊ⱼ(1 - conj ρ)) + (1 - uⁱ u⁻ʲ) = (1 - uˡ⁺ⁱ) + (1 - u⁻⁽ˡ⁺ʲ⁾)`. -/
+private theorem liTestFunction_add_mul_conj_add_one_sub {ρ : ℂ} (hm : zetaZeroMult ρ ≠ 0)
+    (i l j : ℕ) :
+    liTestFunction (l + i) ρ * conj (liTestFunction (l + j) (1 - conj ρ)) +
+        (1 - (1 - 1 / ρ) ^ i * (ρ / (ρ - 1)) ^ j) =
+      (1 - (1 - 1 / ρ) ^ (l + i)) + (1 - (ρ / (ρ - 1)) ^ (l + j)) := by
+  have h1 : ρ ≠ 1 := by rintro rfl; exact hm zetaZeroMult_one
+  have hpow : (1 - 1 / ρ) ^ (l + i) * (ρ / (ρ - 1)) ^ (l + j) =
+      (1 - 1 / ρ) ^ i * (ρ / (ρ - 1)) ^ j := by
+    rw [pow_add, pow_add, mul_mul_mul_comm, ← mul_pow, one_sub_one_div_mul_div_sub_one
+      (by rintro rfl; exact hm zetaZeroMult_zero) h1, one_pow, one_mul]
+  rw [conj_liTestFunction_one_sub_conj _ h1, liTestFunction_def]
+  linear_combination hpow
+
 /-- **The pairing of Li's test functions.** The pairing
 `∑_ρ m_ρ Gₙ(ρ) conj (Gₖ(1 - conj ρ))` of two Li test functions over the zeros of the completed
 Riemann zeta function is `λₙ + λₖ - λ_|n - k|`, where `λₙ = liCoeff n`. -/
@@ -120,24 +108,16 @@ theorem tsum_zetaZeroMult_mul_liTestFunction_mul_conj (n k : ℕ) :
     refine (((tendsto_liCoeff (k + j)).add (tendsto_liCoeff_div_sub_one k)).sub
       (tendsto_liCoeff j)).congr fun T ↦
         (finsum_norm_le_zetaZeroMult_mul_eq_add_sub (fun ρ hm ↦ ?_) T).symm
-    have h1 : ρ ≠ 1 := by rintro rfl; exact hm zetaZeroMult_one
-    have hpow : (1 - 1 / ρ) ^ (k + j) * (ρ / (ρ - 1)) ^ k = (1 - 1 / ρ) ^ j := by
-      rw [pow_add, mul_right_comm, ← mul_pow, one_sub_one_div_mul_div_sub_one
-        (by rintro rfl; exact hm zetaZeroMult_zero) h1, one_pow, one_mul]
-    rw [conj_liTestFunction_one_sub_conj k h1, liTestFunction_def]
-    linear_combination hpow
+    simpa only [add_zero, pow_zero, mul_one] using
+      liTestFunction_add_mul_conj_add_one_sub hm j k 0
   · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hnk
     simp only [le_add_iff_nonneg_right, zero_le, max_eq_right, min_eq_left,
       Nat.add_sub_cancel_left]
     refine (((tendsto_liCoeff n).add (tendsto_liCoeff_div_sub_one (n + j))).sub
       (tendsto_liCoeff_div_sub_one j)).congr fun T ↦
         (finsum_norm_le_zetaZeroMult_mul_eq_add_sub (fun ρ hm ↦ ?_) T).symm
-    have h1 : ρ ≠ 1 := by rintro rfl; exact hm zetaZeroMult_one
-    have hpow : (1 - 1 / ρ) ^ n * (ρ / (ρ - 1)) ^ (n + j) = (ρ / (ρ - 1)) ^ j := by
-      rw [pow_add, ← mul_assoc, ← mul_pow, one_sub_one_div_mul_div_sub_one
-        (by rintro rfl; exact hm zetaZeroMult_zero) h1, one_pow, one_mul]
-    rw [conj_liTestFunction_one_sub_conj (n + j) h1, liTestFunction_def]
-    linear_combination hpow
+    simpa only [add_zero, pow_zero, one_mul] using
+      liTestFunction_add_mul_conj_add_one_sub hm 0 n j
 
 /-- On the diagonal, the pairing `∑_ρ m_ρ Gₙ(ρ) conj (Gₙ(1 - conj ρ))` of a Li test function with
 itself is `2 λₙ`. -/
