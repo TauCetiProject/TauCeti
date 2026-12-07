@@ -196,6 +196,21 @@ variable {Z S : Type*} [AddCommGroup Z] [Module K Z] [AddCommGroup S] [Module K 
 
 open _root_.LinearMap
 
+/-- The inclusion of the left-bracketed iterated fibre product `(X ×_T Y) ×_S Z` in
+`X × (Y × Z)`, through `(X × Y) × Z ≃ X × (Y × Z)`. -/
+private abbrev assocInclLeft (α : X →ₗ[K] T) (β : Y →ₗ[K] T) (γ : Y →ₗ[K] S) (δ : Z →ₗ[K] S) :
+    ker ((γ ∘ₗ snd K X Y ∘ₗ (ker (α.coprod (-β))).subtype).coprod (-δ)) →ₗ[K] X × (Y × Z) :=
+  (LinearEquiv.prodAssoc K X Y Z).toLinearMap ∘ₗ
+    (ker (α.coprod (-β))).subtype.prodMap (LinearMap.id : Z →ₗ[K] Z) ∘ₗ
+    (ker ((γ ∘ₗ snd K X Y ∘ₗ (ker (α.coprod (-β))).subtype).coprod (-δ))).subtype
+
+/-- The inclusion of the right-bracketed iterated fibre product `X ×_T (Y ×_S Z)` in
+`X × (Y × Z)`. -/
+private abbrev assocIncl (α : X →ₗ[K] T) (β : Y →ₗ[K] T) (γ : Y →ₗ[K] S) (δ : Z →ₗ[K] S) :
+    ker (α.coprod (-(β ∘ₗ fst K Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype))) →ₗ[K] X × (Y × Z) :=
+  (LinearMap.id : X →ₗ[K] X).prodMap (ker (γ.coprod (-δ))).subtype ∘ₗ
+    (ker (α.coprod (-(β ∘ₗ fst K Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype)))).subtype
+
 /-- The left bracketing of `TauCeti.detLineFiberProductEquiv_assoc`, read in the exterior algebra
 of `X × (Y × Z)` through `(X × Y) × Z ≃ X × (Y × Z)`: if `x ⊗ y` goes to `q₁ ⊗ t` and `q₁ ⊗ z` to
 `r₁ ⊗ s`, then `r₁ ∧ σ₁₂ s ∧ σ₁ t` is
@@ -213,10 +228,7 @@ private theorem assoc_left (h₁ : Function.Surjective (α.coprod (-β)))
     {s : detLine K S}
     (e₁ : detLineFiberProductEquiv h₁ (x ⊗ₜ y) = q₁ ⊗ₜ t)
     (e₁₂ : detLineFiberProductEquiv h₁₂ (q₁ ⊗ₜ z) = r₁ ⊗ₜ s) :
-    ExteriorAlgebra.map ((LinearEquiv.prodAssoc K X Y Z).toLinearMap ∘ₗ
-          (ker (α.coprod (-β))).subtype.prodMap (LinearMap.id : Z →ₗ[K] Z) ∘ₗ
-          (ker ((γ ∘ₗ snd K X Y ∘ₗ (ker (α.coprod (-β))).subtype).coprod (-δ))).subtype)
-          r₁.val *
+    ExteriorAlgebra.map (assocInclLeft α β γ δ) r₁.val *
         ExteriorAlgebra.map ((LinearEquiv.prodAssoc K X Y Z).toLinearMap ∘ₗ
           (ker (α.coprod (-β))).subtype.prodMap (LinearMap.id : Z →ₗ[K] Z) ∘ₗ σ₁₂)
           (s : ExteriorAlgebra K S) *
@@ -270,9 +282,7 @@ private theorem assoc_right
     {t' : detLine K T}
     (e₂ : detLineFiberProductEquiv h₂ (y ⊗ₜ z) = q₂ ⊗ₜ s')
     (e₂₂ : detLineFiberProductEquiv h₂₂ (x ⊗ₜ q₂) = r₂ ⊗ₜ t') :
-    ExteriorAlgebra.map ((LinearMap.id : X →ₗ[K] X).prodMap (ker (γ.coprod (-δ))).subtype ∘ₗ
-          (ker (α.coprod (-(β ∘ₗ fst K Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype)))).subtype)
-          r₂.val *
+    ExteriorAlgebra.map (assocIncl α β γ δ) r₂.val *
         ExteriorAlgebra.map (inr K X (Y × Z) ∘ₗ σ₂) (s' : ExteriorAlgebra K S) *
         ExteriorAlgebra.map ((LinearMap.id : X →ₗ[K] X).prodMap (ker (γ.coprod (-δ))).subtype ∘ₗ
           σ₂₂) (t' : ExteriorAlgebra K T) =
@@ -314,10 +324,8 @@ omit [FiniteDimensional K X] [FiniteDimensional K Y] [FiniteDimensional K T]
   [FiniteDimensional K Z] [FiniteDimensional K S] in
 /-- The iterated fibre product `X ×_T (Y ×_S Z)`, included in `X × (Y × Z)`, is the kernel of
 `(ξ, (η, ζ)) ↦ (γ η - δ ζ, α ξ - β η)`. -/
-private theorem exact_assocCut : Function.Exact
-    ((LinearMap.id : X →ₗ[K] X).prodMap (ker (γ.coprod (-δ))).subtype ∘ₗ
-      (ker (α.coprod (-(β ∘ₗ fst K Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype)))).subtype)
-    (assocCut α β γ δ) := by
+private theorem exact_assocCut :
+    Function.Exact (assocIncl α β γ δ) (assocCut α β γ δ) := by
   rintro ⟨ξ, η, ζ⟩
   simp [assocCut, and_comm]
 
@@ -365,9 +373,7 @@ omit [FiniteDimensional K X] [FiniteDimensional K Y] [FiniteDimensional K T]
   [FiniteDimensional K Z] [FiniteDimensional K S] in
 /-- The inclusion of the iterated fibre product `X ×_T (Y ×_S Z)` in `X × (Y × Z)` is
 injective. -/
-private theorem injective_assocIncl : Function.Injective
-    ((LinearMap.id : X →ₗ[K] X).prodMap (ker (γ.coprod (-δ))).subtype ∘ₗ
-      (ker (α.coprod (-(β ∘ₗ fst K Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype)))).subtype) :=
+private theorem injective_assocIncl : Function.Injective (assocIncl α β γ δ) :=
   (injective_prodMap (f := (LinearMap.id : X →ₗ[K] X)) Function.injective_id
     (Submodule.injective_subtype _)).comp (Submodule.injective_subtype _)
 
@@ -376,12 +382,7 @@ omit [FiniteDimensional K X] [FiniteDimensional K Y] [FiniteDimensional K T]
 /-- Through the reassociation `(X ×_T Y) ×_S Z ≃ X ×_T (Y ×_S Z)`, the inclusions of the two
 iterated fibre products in `X × (Y × Z)` agree. -/
 private theorem assocIncl_comp_fiberProductAssoc :
-    (LinearMap.id : X →ₗ[K] X).prodMap (ker (γ.coprod (-δ))).subtype ∘ₗ
-      (ker (α.coprod (-(β ∘ₗ fst K Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype)))).subtype ∘ₗ
-        (fiberProductAssoc α β γ δ).toLinearMap =
-      (LinearEquiv.prodAssoc K X Y Z).toLinearMap ∘ₗ
-        (ker (α.coprod (-β))).subtype.prodMap (LinearMap.id : Z →ₗ[K] Z) ∘ₗ
-        (ker ((γ ∘ₗ snd K X Y ∘ₗ (ker (α.coprod (-β))).subtype).coprod (-δ))).subtype :=
+    assocIncl α β γ δ ∘ₗ (fiberProductAssoc α β γ δ).toLinearMap = assocInclLeft α β γ δ :=
   LinearMap.ext fun r ↦ prodMap_subtype_fiberProductAssoc_apply r
 
 /-- **Associativity of fibre products on determinant lines.** For `α : X → T`, `β : Y → T`,
@@ -436,10 +437,10 @@ theorem detLineFiberProductEquiv_assoc (h₁ : Function.Surjective (α.coprod (-
   simp only [LinearEquiv.det_refl, mul_one, Units.val_one, one_smul] at R
   have HL := assoc_left h₁ h₁₂ hσ₁ hσ₁₂ e₁ e₁₂
   have HR := assoc_right h₂ h₂₂ hσ₂ hσ₂₂ e₂ e₂₂
-  simp only [coe_detLineProdEquiv_tmul_eq_mul, map_mul, LinearEquiv.coe_detLineCongr,
-    ← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map, coprod_inl, coprod_inr,
-    LinearMap.comp_assoc] at L R
-  rw [assocIncl_comp_fiberProductAssoc] at L
+  rw [LinearEquiv.coe_detLineCongr, ← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map,
+    assocIncl_comp_fiberProductAssoc] at L
+  simp only [coe_detLineProdEquiv_tmul_eq_mul, map_mul, ← AlgHom.comp_apply,
+    ExteriorAlgebra.map_comp_map, coprod_inl, coprod_inr] at L R
   -- The two signs agree since `dim Q₂ + dim S = dim Y + dim Z`.
   have hQ₂ := finrank_ker_coprod_neg_add h₂
   have hexp : finrank K S * finrank K T + finrank K (ker (γ.coprod (-δ))) * finrank K T +
