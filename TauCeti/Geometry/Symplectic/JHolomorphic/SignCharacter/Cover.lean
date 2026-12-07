@@ -40,8 +40,10 @@ which is `+` when `φ` is not a restriction
 nonzero `ι` and a restriction `φ = χ|ker ι`, the oriented determinant sign of the twisted normal
 operator of `C'` is this product `s χ * s (χ + ι)`
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`, matching
-`TauCeti.coverTwistSign_ker_domRestrict`); for the characters that are not restrictions, and for
-covers of higher degree, the identification is not proved here. At the level of kernels, the
+`TauCeti.coverTwistSign_ker_domRestrict`). For the characters of a double cover that are not
+restrictions it is not `-1`, so it is the prescribed `+` at nondegenerate data
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`); for covers of
+higher degree the identification is not proved here. At the level of kernels, the
 splitting is proved for double covers in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`
 (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict`), and for covers of
