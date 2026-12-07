@@ -433,6 +433,11 @@ polynomials. -/
 private theorem coe_esymmPairSumEquiv (p : MvPolynomial (Fin g) ℤ[T;T⁻¹]) :
     (esymmPairSumEquiv g p : Laurent g) =
       pairSumHom g (MvPolynomial.esymmAlgHom (Fin g) ℤ[T;T⁻¹] g p) :=
+  -- Intended definitional equality: `esymmPairSumEquiv` is built from `RingEquiv.ofBijective`
+  -- and Mathlib's `esymmAlgEquiv` (an `AlgEquiv.ofBijective` of `esymmAlgHom`, with no `_apply`
+  -- lemma), whose underlying functions are these maps by definition. The `ofBijective_apply`
+  -- lemmas do not fire by `simp`/`rw` here, since both bijectivity proofs are anonymous
+  -- `⟨injective, surjective⟩` terms.
   (rfl)
 
 /-- `esymmPairSumEquiv` sends the variable `Yₖ` (`k = i + 1`) to `eₖ(x₁, …, x_g)`. -/
