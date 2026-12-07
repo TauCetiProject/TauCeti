@@ -115,6 +115,8 @@ blocks `Δⱼ u`.
   `TemperedDistribution.littlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_lt_or_lt_norm`: for a
   spectrum in the closed annulus `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+n} φ.rIn`, every block outside the
   explicit window `Δ_{j+1}, …, Δ_{j+n}` vanishes;
+  `TemperedDistribution.littlewoodPaleyBlock_eq_ite_of_isVanishingOn`: a spectrum in the closed
+  ball of radius `φ.rIn` gives `Δ₀ u = u` and no other block;
   `TemperedDistribution.sum_littlewoodPaleyBlock_eq_self`: a distribution with finitely many
   nonzero blocks is their sum.
 * `TemperedDistribution.littlewoodPaleyBlock_eq_sum_Ico_of_hasSum`: the block `Δₖ` of a series
@@ -489,6 +491,32 @@ theorem littlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_lt_or_lt_norm {u : �
     rw [Set.mem_compl_iff, mem_ball_zero_iff, not_lt]
     refine le_trans ?_ hξ.1
     exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (by omega)) φ.rIn_pos.le
+
+open Distribution in
+/-- **The blocks of a distribution with only low frequencies.** If the Fourier transform of `u`
+vanishes outside the closed ball of radius `ρ ≤ φ.rIn`, then `u` is its own low-frequency block,
+`Δ₀ u = u`, and all its other blocks vanish. -/
+theorem littlewoodPaleyBlock_eq_ite_of_isVanishingOn {u : 𝓢'(E, F)} {ρ : ℝ}
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) (Metric.closedBall 0 ρ)ᶜ) (hρ : ρ ≤ φ.rIn) (j : ℕ) :
+    littlewoodPaleyBlock F φ j u = if j = 0 then u else 0 := by
+  -- The Fourier transform of `u` vanishes off the open ball of radius `φ.rIn`.
+  have hu' : IsVanishingOn (𝓕 u : 𝓢'(E, F)) (Metric.ball 0 φ.rIn)ᶜ :=
+    TemperedDistribution.isVanishingOn_compl_ball_of_isVanishingOn_compl_closedBall φ.rIn_pos
+      (hu.mono (Set.compl_subset_compl.2 (Metric.closedBall_subset_closedBall hρ)))
+  rcases j with _ | j
+  · -- The piece `ψ₀ = φ` is `1` on the open ball of radius `φ.rIn`.
+    rw [ite_eq_left rfl, littlewoodPaleyBlock_apply]
+    refine fourierMultiplierCLM_eq_self_of_isVanishingOn hu'
+      (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley 0) <|
+        closure_minimal (fun ξ hξ hmem ↦ hξ ?_) Metric.isOpen_ball.isClosed_compl
+    rw [Pi.sub_apply, Pi.one_apply, φ.inhomogeneousLittlewoodPaley_zero,
+      φ.one_of_mem_closedBall (Metric.ball_subset_closedBall hmem), Complex.ofReal_one, sub_self]
+  · -- The piece `ψ_{j+1}` lives where `φ.rIn ≤ 2^j φ.rIn ≤ ‖ξ‖`.
+    rw [ite_eq_right j.succ_ne_zero]
+    refine littlewoodPaleyBlock_eq_zero_of_isVanishingOn φ hu' <|
+      (φ.tsupport_inhomogeneousLittlewoodPaley_succ_subset j).trans fun ξ hξ ↦ ?_
+    rw [Set.mem_compl_iff, mem_ball_zero_iff, not_lt]
+    exact (le_mul_of_one_le_left φ.rIn_pos.le (one_le_pow₀ one_le_two)).trans hξ.1
 
 /-- The composition of the Littlewood–Paley blocks of two bump functions is the Fourier
 multiplier by the product of the two pieces. -/
