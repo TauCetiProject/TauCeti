@@ -140,9 +140,9 @@ private lemma eval_divByMonic_eq_zero {n : ℕ} {P : ℂ[X]} (ζ : Circle)
     (Filter.Eventually.of_forall fun t ↦ by simpa [hf0] using (Complex.nonneg_iff.1 (hnn' t)).1)
     (by simpa only [Function.comp_def, Complex.reCLM_apply] using
       Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 hf)
-  have him : HasDerivAt (fun t ↦ (f t).im) 0 0 := by
-    simpa only [fun t ↦ (Complex.nonneg_iff.1 (hnn' t)).2.symm] using
-      hasDerivAt_const (0 : ℝ) (0 : ℝ)
+  have him : HasDerivAt (fun t ↦ (f t).im) 0 0 :=
+    (hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun t ↦ (Complex.nonneg_iff.1 (hnn' t)).2.symm)
   have him' : HasDerivAt (fun t ↦ (f t).im) f'.im 0 := by
     simpa only [Function.comp_def, Complex.imCLM_apply] using
       Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 hf
@@ -195,9 +195,8 @@ private lemma hasOuterFactor_of_coeff_zero {n : ℕ}
     HasOuterFactor (n + 1) P := by
   have htop : P.coeff (2 * (n + 1)) = 0 := by rw [coeff_two_mul_eq hP hnn, h0, map_zero]
   have hdeg : P.natDegree ≤ 2 * n + 1 := by
-    by_contra hlt
-    have : P.natDegree = 2 * (n + 1) := by omega
-    exact hP0 (leadingCoeff_eq_zero.1 (by rw [leadingCoeff, this, htop]))
+    have := natDegree_le_pred hP htop
+    omega
   obtain ⟨P₁, rfl⟩ := X_dvd_iff.2 h0
   have hP₁ : P₁ ≠ 0 := right_ne_zero_of_mul hP0
   rw [natDegree_mul X_ne_zero hP₁, natDegree_X] at hdeg
@@ -218,9 +217,8 @@ private lemma exists_eq_mul_root_pair {n : ℕ} {P : ℂ[X]} (hP : P.natDegree �
   have htop : P.coeff (2 * (n + 1)) ≠ 0 := by
     rw [coeff_two_mul_eq hP hnn]; exact (_root_.map_ne_zero _).2 h0
   have hdeg : P.degree ≠ 0 := by
-    intro h
-    have h0 : P.natDegree = 0 := natDegree_eq_of_degree_eq_some h
-    exact htop (coeff_eq_zero_of_natDegree_lt (by omega))
+    have h := natDegree_eq_of_le_of_coeff_ne_zero hP htop
+    exact (natDegree_pos_iff_degree_pos.1 (by omega)).ne'
   obtain ⟨ζ, hζ⟩ := IsAlgClosed.exists_root P hdeg
   have hζ0 : ζ ≠ 0 := by rintro rfl; exact h0 (by rw [coeff_zero_eq_eval_zero]; exact hζ)
   -- a root of norm at least `1`
