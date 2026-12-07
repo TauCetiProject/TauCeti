@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol
 import Mathlib.Analysis.InnerProductSpace.Continuous
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Bounds
 import TauCeti.Topology.Order.Compact
 
 /-!
@@ -91,13 +92,11 @@ private theorem re_inner_coefficient_smul_smul (a : HomogeneousSymbol X E V V m)
     RCLike.re ⟪G (a.coefficient (x, s • ξ) (r • v)), r • v⟫_ℂ =
       s ^ m * r ^ 2 * RCLike.re ⟪G (a.coefficient (x, ξ) v), v⟫_ℂ := by
   -- The factor `s ^ m` comes out of the left argument; `r` rescales the quadratic form
-  -- `re ⟪(G ∘ a (x, ξ)) v, v⟫` by `|r| ^ 2` (`ContinuousLinearMap.reApplyInnerSelf_smul`).
+  -- `re ⟪(G ∘ a (x, ξ)) v, v⟫` by `r ^ 2` (`ContinuousLinearMap.re_inner_apply_real_smul`).
   rw [a.homogeneous x ξ s hs, smul_apply, ContinuousLinearMap.map_smul_of_tower,
     RCLike.real_smul_eq_coe_smul (K := ℂ) (s ^ m), inner_smul_left, RCLike.conj_ofReal,
-    RCLike.re_ofReal_mul, RCLike.real_smul_eq_coe_smul (K := ℂ) r, mul_assoc,
-    ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.reApplyInnerSelf_apply,
-    ContinuousLinearMap.reApplyInnerSelf_smul, RCLike.norm_ofReal, sq_abs,
-    ContinuousLinearMap.reApplyInnerSelf_apply, ContinuousLinearMap.comp_apply]
+    RCLike.re_ofReal_mul, mul_assoc, ← ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.re_inner_apply_real_smul, ContinuousLinearMap.comp_apply]
 
 omit [ProperSpace E] in
 /-- The weighted quadratic form `(x, ξ, v) ↦ re ⟪G x (a (x, ξ) v), v⟫` is continuous where `G` is

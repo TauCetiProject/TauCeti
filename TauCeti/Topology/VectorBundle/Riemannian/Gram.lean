@@ -12,6 +12,7 @@ public import Mathlib.Analysis.RCLike.Extend
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.Topology.VectorBundle.Riemannian
 import TauCeti.Analysis.InnerProductSpace.Complex
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Bounds
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -153,15 +154,8 @@ theorem exists_pos_mul_le_re_inner_of_inner_apply_eq {G : B → V →L[ℂ] V}
     rw [t.re_inner_apply_eq_of_inner_apply_eq (hG _ (hKt hp.1))]
     exact real_inner_self_pos.2 ((t.symm_apply_ne_zero_iff ℂ (hKt hp.1)).2
       (ne_zero_of_mem_unit_sphere ⟨_, hp.2⟩))
-  refine ⟨γ, hγ, fun x hx v ↦ ?_⟩
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  -- Both sides are quadratic in `v`; rescale `v` to the unit sphere.
-  have hv0 : 0 < ‖v‖ := norm_pos_iff.2 hv
-  have h := hγK (x, ‖v‖⁻¹ • v) ⟨hx, by simp [norm_smul, hv0.ne']⟩
-  rw [RCLike.real_smul_eq_coe_smul (K := ℂ), ← ContinuousLinearMap.reApplyInnerSelf_apply,
-    ContinuousLinearMap.reApplyInnerSelf_smul, RCLike.norm_ofReal, sq_abs, inv_pow,
-    ContinuousLinearMap.reApplyInnerSelf_apply, le_inv_mul_iff₀ (by positivity), mul_comm] at h
-  exact h
+  -- Both sides are quadratic in `v`, so the bound on the unit sphere extends to every `v`.
+  exact ⟨γ, hγ, fun x hx ↦ (G x).mul_norm_sq_le_re_inner_of_forall_mem_sphere
+    fun v hv ↦ hγK (x, v) ⟨hx, hv⟩⟩
 
 end Bundle.Trivialization
