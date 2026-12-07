@@ -12,6 +12,7 @@ public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
+public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Order.Interval.Finset.Nat
 
@@ -43,7 +44,8 @@ row lengths of its Young diagram.
 
 Reading the rows also describes containment: one diagram is contained in another exactly when
 each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which a diagram
-has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`).  Columns are monotone in
+has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`), so that Young diagrams form a
+locally finite order.  Columns are monotone in
 containment as well (`YoungDiagram.colLen_le_of_le`).  Every column of a diagram has
 positive height (`YoungDiagram.card_filter_colLen_eq_zero`), and its columns of height `m + 1`
 are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
@@ -376,6 +378,12 @@ theorem finite_Iic (μ : YoungDiagram) : (Set.Iic μ).Finite := by
   refine Set.Finite.subset (μ.cells.powerset : Finset (Finset (ℕ × ℕ))).finite_toSet ?_
   rintro s ⟨ξ, hξ, rfl⟩
   exact Finset.mem_coe.mpr (Finset.mem_powerset.mpr fun c hc => Set.mem_Iic.mp hξ hc)
+
+/-- Young diagrams form a locally finite order: the diagrams between two diagrams form a finite
+set, since all of them are sub-diagrams of the larger one. This makes `Finset.Icc ν μ` available
+to index sums over the intermediate diagrams of a skew shape `μ / ν`. -/
+noncomputable instance instLocallyFiniteOrder : LocallyFiniteOrder YoungDiagram :=
+  LocallyFiniteOrder.ofFiniteIcc fun _ μ => (finite_Iic μ).subset Set.Icc_subset_Iic_self
 
 section FullColumns
 
