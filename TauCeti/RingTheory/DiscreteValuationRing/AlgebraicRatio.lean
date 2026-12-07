@@ -42,8 +42,9 @@ denominator from a ratio relation, used for Fontaine's fixed-ratio theorem over 
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/PadicHodge/Crystalline/FixedRatios.lean` (`Lift.Chart.IsChartOf.dvd_extendToBPlus`,
-`Lift.Chart.IsChartOf.extendedCoord_eq_mul_of_eq_mul`, and
-`Period.exists_pow_mul_eq_wittFq_mul_of_mul_eq`), generalized to arbitrary semirings, rings,
+`Lift.Chart.IsChartOf.extendedCoord_eq_mul_of_eq_mul`,
+`Period.exists_pow_mul_eq_wittFq_mul_of_mul_eq`, and
+`New.Period.exists_pow_mul_eq_wittFq_mul_of_isChartOf`), generalized to arbitrary semirings, rings,
 and discrete valuation rings.
 -/
 
@@ -167,8 +168,8 @@ theorem exists_pow_smul_eq_smul_of_localization_ratio {F W A B L ι : Type*}
   obtain ⟨i, hi⟩ : ∃ i, coord i B₁ ≠ 0 :=
     by_contra fun h ↦ hB₁_ne (hcoord_sep B₁ (by simpa using h))
   obtain ⟨n, γ₀, γ₁, hγ₀, hγ₁, h_not_dvd⟩ :=
-    exists_eq_pow_mul_pair_of_not_forall_pow_dvd (z := z) (x := coord i B₀) (y := coord i B₁)
-      fun h ↦ hi (hz_sep _ fun k ↦ (h k).right)
+    TauCeti.exists_eq_pow_mul_and_eq_pow_mul_and_not_and_dvd (z := z) (x := coord i B₀)
+      (y := coord i B₁) fun h ↦ hi (hz_sep _ fun k ↦ (h k).right)
   have hzn : z ^ n ≠ 0 := left_ne_zero_of_mul (hγ₁.symm.trans_ne hi)
   have hγ : algebraMap A L γ₀ = α * algebraMap A L γ₁ := by
     have hc := hcoord_ratio i hB01

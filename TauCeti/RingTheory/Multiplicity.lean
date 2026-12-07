@@ -8,17 +8,19 @@ module
 public import Mathlib.RingTheory.Multiplicity
 
 /-!
-# Divisibility of a power by a power of a prime
+# Multiplicity and common power-divisibility factorization
 
 The multiplicity of a prime `p` in `x ^ n` is `n` times its multiplicity in `x`
-(`emultiplicity_pow`). This file records the resulting divisibility statement: a bound on the
-power of `p` dividing `x ^ n` gives a bound on the power of `p` dividing `x`.
+(`emultiplicity_pow`), giving a divisibility bound on `x` from a bound on `x ^ n`. In addition,
+in any monoid, if not every power `z ^ n` divides both `x` and `y`, one can extract the maximal
+common power `z ^ n` dividing `(x, y)` so that the remaining factors are not both divisible by `z`
+(used for coprime-to-`z` reduction).
 
 ## Main results
 
 * `Prime.pow_succ_dvd_of_pow_mul_add_one_dvd_pow`: for a prime `p`, if `p ^ (n * k + 1)` divides
   `x ^ n` then `p ^ (k + 1)` divides `x`.
-* `exists_eq_pow_mul_pair_of_not_forall_pow_dvd`: in any commutative monoid, if not every power
+* `TauCeti.exists_eq_pow_mul_and_eq_pow_mul_and_not_and_dvd`: in any monoid, if not every power
   `z ^ n` divides both `x` and `y`, then `(x, y)` factors as `(z ^ n * γ₀, z ^ n * γ₁)` with
   `γ₀` and `γ₁` not both divisible by `z`.
 -/
@@ -40,10 +42,10 @@ theorem Prime.pow_succ_dvd_of_pow_mul_add_one_dvd_pow {p x : α} (hp : Prime p) 
 
 end Prime
 
-/-- If not every power `z ^ n` divides both `x` and `y`, then `(x, y)` factors as
-`(z ^ n * γ₀, z ^ n * γ₁)` with `γ₀` and `γ₁` not both divisible by `z`. -/
-theorem exists_eq_pow_mul_pair_of_not_forall_pow_dvd {M : Type*} [CommMonoid M] {z x y : M}
-    (h : ¬ ∀ n : ℕ, z ^ n ∣ x ∧ z ^ n ∣ y) :
+/-- If not every power `z ^ n` divides both `x` and `y` in a monoid `M`, then `(x, y)` factors
+as `(z ^ n * γ₀, z ^ n * γ₁)` with `γ₀` and `γ₁` not both divisible by `z`. -/
+theorem TauCeti.exists_eq_pow_mul_and_eq_pow_mul_and_not_and_dvd {M : Type*} [Monoid M]
+    {z x y : M} (h : ¬ ∀ n : ℕ, z ^ n ∣ x ∧ z ^ n ∣ y) :
     ∃ (n : ℕ) (γ₀ γ₁ : M), x = z ^ n * γ₀ ∧ y = z ^ n * γ₁ ∧ ¬ (z ∣ γ₀ ∧ z ∣ γ₁) := by
   classical
   have hex : ∃ n : ℕ, ¬ (z ^ n ∣ x ∧ z ^ n ∣ y) := not_forall.mp h

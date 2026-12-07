@@ -38,8 +38,8 @@ uniformizer `t` with `g • t = ι (χ(j g)) * t` (as in `B_dR⁺ ⊂ B_dR`), an
 * `TauCeti.PadicComplex.forall_smul_eq_iff_exists_eq_algebraMap`: `x ∈ K` is `Γ`-invariant iff it
   lies in the image of `K_Γ`.
 * `TauCeti.PadicComplex.exists_finiteDimensional_eq_algebraMap_mul_of_eventually_mul_smul_eq`:
-  a ratio `a / b` (`b ≠ 0`) fixed near `1` in `Gal(PadicAlgCl p / ℚ_p)` lies in a finite extension
-  `E / ℚ_p`.
+  a ratio `a / b` (`b ≠ 0`) fixed near `1` in `Gal(PadicAlgCl p / ℚ_p)` is the image
+  `algebraMap R K (ι α)` of some `α` in a finite extension `E / ℚ_p`.
 
 ## Provenance
 
@@ -53,9 +53,8 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 ## References
 
 * J. Tate, *p-divisible groups*, Local Fields (Driebergen, 1966), Springer, 1967, §3.
-* J.-M. Fontaine, *Le corps des périodes p-adiques*, Astérisque 223 (1994), 59–111.
+* J.-M. Fontaine, *Le corps des périodes p-adiques*, Astérisque 223 (1994), 59–111, §1.5.
 * O. Brinon and B. Conrad, *CMI Summer School notes on p-adic Hodge theory* (2009).
-* J.-M. Fontaine, *Le corps des périodes p-adiques*, Astérisque **223** (1994), §1.5.
 -/
 
 public section
