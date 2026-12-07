@@ -696,12 +696,16 @@ private theorem agmonBound_one_of_agmonBound {C r₀ μ A G : ℝ} (hr₀ : 0 < 
   set s := |(LinearMap.det (e : ℝ →ₗ[ℝ] ℝ))⁻¹| ^ (1 / p).toReal
   have hs : 0 < s := Real.rpow_pos_of_pos (abs_pos.2 (inv_ne_zero
     (LinearEquiv.isUnit_det' e.toLinearEquiv).ne_zero)) _
-  have hscale (u : ℝ → ℝ) : lpNorm (fun t => u (c * t)) p volume = s * lpNorm u p volume :=
-    Measure.lpNorm_comp_continuousLinearEquiv volume u e p
+  have hscale (u : ℝ → ℝ) : lpNorm (fun t => u (c * t)) p volume = s * lpNorm u p volume := by
+    have hu : (fun t => u (c * t)) = u ∘ e := by
+      ext t
+      simp [e]
+    rw [hu]
+    exact Measure.lpNorm_comp_continuousLinearEquiv volume u e p
   have h2 : lpNorm (iteratedDeriv 2 fun t => ξ (c * t)) p volume =
       c ^ 2 * (s * lpNorm (iteratedDeriv 2 ξ) p volume) := by
-    rw [iteratedDeriv_comp_mul_left, ← hscale, ← lpNorm_const_smul_of_nonneg (sq_nonneg c)]
-    rfl
+    rw [iteratedDeriv_comp_mul_left, ← hscale, ← lpNorm_const_smul_of_nonneg (sq_nonneg c),
+      Pi.smul_def]
   have hρ : lpNorm (fun t => iteratedDeriv 2 (fun t => ξ (c * t)) t + μ * ξ (c * t)) p volume =
       c ^ 2 * (s * lpNorm (fun t => iteratedDeriv 2 ξ t + r₀ ^ 2 * μ * ξ t) p volume) := by
     rw [← hscale, ← lpNorm_const_smul_of_nonneg (sq_nonneg c)]
@@ -859,6 +863,14 @@ end Tensor
 
 variable {n : ℕ}
 
+/-- **The threshold of the shifted estimate.** If `r₀ > 0` and `μ ≥ max K 1 · r₀⁻²`, then
+`μ ≥ K r₀⁻²`, `μ ≥ r₀⁻²` and `μ > 0`. -/
+private theorem mul_inv_sq_le_of_max_one_mul_inv_sq_le {K r₀ μ : ℝ} (hr₀ : 0 < r₀)
+    (hμ : max K 1 * (r₀ ^ 2)⁻¹ ≤ μ) : K * (r₀ ^ 2)⁻¹ ≤ μ ∧ (r₀ ^ 2)⁻¹ ≤ μ ∧ 0 < μ := by
+  have hρ : 0 < (r₀ ^ 2)⁻¹ := by positivity
+  have hμ1 : (r₀ ^ 2)⁻¹ ≤ μ := (le_mul_of_one_le_left hρ.le (le_max_right _ _)).trans hμ
+  exact ⟨(mul_le_mul_of_nonneg_right (le_max_left _ _) hρ.le).trans hμ, hμ1, hρ.trans_le hμ1⟩
+
 /-- **The arithmetic of the shifted estimate.** Suppose the zero-order bound
 `μ ‖v‖ ≤ 4 C₁ ‖f‖`, the Hessian bound `D ≤ C₂ (‖f + μ v‖ + ρ ‖v‖)` given by the estimate without
 shift with `ρ ≤ μ`, and the interpolation inequality `G ≤ ε D + (K / ε) ‖v‖` with the step
@@ -972,12 +984,7 @@ theorem
   refine ⟨4 * C₁ + 2 * C₂ * (1 + 8 * C₁) + 4 * ((n + 1 : ℕ) : ℝ≥0) ^ 2 * C₁, max K 1,
     min δ₁ δ₂, lt_max_of_lt_right one_pos, lt_min hδ₁ hδ₂,
     fun {a r₀} hloc hell hr₀ hη μ hμ u f heq => ?_⟩
-  have hρ : 0 < (r₀ ^ 2)⁻¹ := by positivity
-  have hμK : K * (r₀ ^ 2)⁻¹ ≤ μ :=
-    (mul_le_mul_of_nonneg_right (le_max_left _ _) hρ.le).trans hμ
-  have hμ1 : (r₀ ^ 2)⁻¹ ≤ μ :=
-    (le_mul_of_one_le_left hρ.le (le_max_right _ _)).trans hμ
-  have hμ0 : 0 < μ := hρ.trans_le hμ1
+  obtain ⟨hμK, hμ1, hμ0⟩ := mul_inv_sq_le_of_max_one_mul_inv_sq_le hr₀ hμ
   have heq' : ∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x
       (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ = (f + μ • Wkp.value 2 u) x := by
     filter_upwards [heq, (Lp.coeFn_add f (μ • Wkp.value 2 u)).filter_mono
@@ -1268,12 +1275,7 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_vmoModulus_le_of_inner_
   refine ⟨4 * C₁ + 2 * C₂ * (1 + 8 * C₁) + 16 * ((n + 1 : ℕ) : ℝ≥0) ^ 2 * C₁, max K 1,
     min δ₁ δ₂, lt_max_of_lt_right one_pos, lt_min hδ₁ hδ₂,
     fun {a r₀} hloc hell hr₀ hη μ hμ H ν c₀ hν hH u hu f heq => ?_⟩
-  have hρ : 0 < (r₀ ^ 2)⁻¹ := by positivity
-  have hμK : K * (r₀ ^ 2)⁻¹ ≤ μ :=
-    (mul_le_mul_of_nonneg_right (le_max_left _ _) hρ.le).trans hμ
-  have hμ1 : (r₀ ^ 2)⁻¹ ≤ μ :=
-    (le_mul_of_one_le_left hρ.le (le_max_right _ _)).trans hμ
-  have hμ0 : 0 < μ := hρ.trans_le hμ1
+  obtain ⟨hμK, hμ1, hμ0⟩ := mul_inv_sq_le_of_max_one_mul_inv_sq_le hr₀ hμ
   have heq' : ∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
       ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
         EuclideanSpace.single j 1⟫_ℝ = (f + μ • Wkp.value 2 u) x := by
