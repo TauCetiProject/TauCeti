@@ -142,7 +142,7 @@ private theorem expansionRight_order_le' (N : ℕ) (j : Fin (N + 1)) (l : Fin (N
   linarith
 
 /-- The composition terms of total degree `N + 1` of the expansion `(p, a₀, a₁, …)`, of orders
-`d - l` for `p = a₋₁` and `aₗ`, with symbols `qⱼ` of frequency orders `-j`, `j ≤ N`:
+`d - (l + 1)` for `p = a₋₁` and `aₗ`, with symbols `qⱼ` of frequency orders `-j`, `j ≤ N`:
 
 `∑_{j ≤ N} (sharpTerm p qⱼ (N + 1 - j) + ∑_{l ≤ N - j} sharpTerm aₗ qⱼ (N - j - l))`,
 
@@ -322,7 +322,7 @@ private theorem expansionLeft_order_le' (N : ℕ) (j : Fin (N + 1)) (l : Fin (N 
   linarith
 
 /-- The composition terms of total degree `N + 1` of symbols `qⱼ` of frequency orders `-j`,
-`j ≤ N`, with the expansion `(p, a₀, a₁, …)`, of orders `d - l` for `p = a₋₁` and `aₗ`:
+`j ≤ N`, with the expansion `(p, a₀, a₁, …)`, of orders `d - (l + 1)` for `p = a₋₁` and `aₗ`:
 
 `∑_{j ≤ N} (sharpTerm qⱼ p (N + 1 - j) + ∑_{l ≤ N - j} sharpTerm qⱼ aₗ (N - j - l))`,
 
