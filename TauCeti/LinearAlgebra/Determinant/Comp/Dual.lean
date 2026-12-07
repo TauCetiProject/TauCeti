@@ -57,27 +57,6 @@ namespace LinearMap
 variable {K : Type*} [Field K] {M N P : Type*} [AddCommGroup M] [Module K M] [AddCommGroup N]
   [Module K N] [AddCommGroup P] [Module K P] (f : M →ₗ[K] N) (g : N →ₗ[K] P)
 
-/-- `ker (g ∘ f)^* ≃ (coker (g ∘ f))^*`, written on `ker (f^* ∘ g^*)`, the second term of the
-kernel–cokernel sequence of `f^* ∘ g^*`. The body typechecks because `(g ∘ f)^*` and `f^* ∘ g^*`
-are definitionally equal (`LinearMap.dualMap_comp_dualMap` is proved by `rfl`). -/
-private noncomputable def kerDualMapCompEquiv :
-    ker (f.dualMap ∘ₗ g.dualMap) ≃ₗ[K] Dual K (P ⧸ range (g ∘ₗ f)) :=
-  (g ∘ₗ f).kerDualMapEquiv
-
-/-- `coker (g ∘ f)^* ≃ (ker (g ∘ f))^*`, written on `coker (f^* ∘ g^*)`, again through the
-definitional equality `(g ∘ f)^* = f^* ∘ g^*` (`LinearMap.dualMap_comp_dualMap`). -/
-private noncomputable def cokerDualMapCompEquiv :
-    (Dual K M ⧸ range (f.dualMap ∘ₗ g.dualMap)) ≃ₗ[K] Dual K (ker (g ∘ₗ f)) :=
-  (g ∘ₗ f).cokerDualMapEquiv
-
-private theorem kerDualMapCompEquiv_apply_mk (φ : ker (f.dualMap ∘ₗ g.dualMap)) (p : P) :
-    kerDualMapCompEquiv f g φ (Submodule.Quotient.mk p) = (φ : Dual K P) p :=
-  kerDualMapEquiv_apply_mk (g ∘ₗ f) φ p
-
-private theorem cokerDualMapCompEquiv_mk_apply (θ : Dual K M) (u : ker (g ∘ₗ f)) :
-    cokerDualMapCompEquiv f g (Submodule.Quotient.mk θ) u = θ u :=
-  cokerDualMapEquiv_mk_apply (g ∘ₗ f) θ u
-
 variable [FiniteDimensional K (ker f)] [FiniteDimensional K (ker g)]
   [FiniteDimensional K (N ⧸ range f)] [FiniteDimensional K (P ⧸ range g)]
 
@@ -101,28 +80,40 @@ theorem detLineCompEquiv_detLineDualMapEquiv [FiniteDimensional K (ker (g ∘ₗ
           (g.dualMap.detLineCompEquiv f.dualMap z)) := by
   have : FiniteDimensional K (Dual K M ⧸ range (f.dualMap ∘ₗ g.dualMap)) :=
     Module.Finite.quotient_range_comp g.dualMap f.dualMap
+  -- `ker (g ∘ f)^* ≃ (coker (g ∘ f))^*` and `coker (g ∘ f)^* ≃ (ker (g ∘ f))^*`, retyped on the
+  -- kernel and cokernel of `f^* ∘ g^*` (definitionally `(g ∘ f)^*` by `dualMap_comp_dualMap`) so
+  -- that `simp` can match them against the kernel–cokernel maps of `f^* ∘ g^*` in the squares.
+  let e₂ : ker (f.dualMap ∘ₗ g.dualMap) ≃ₗ[K] Dual K (P ⧸ range (g ∘ₗ f)) :=
+    (g ∘ₗ f).kerDualMapEquiv
+  let e₅ : (Dual K M ⧸ range (f.dualMap ∘ₗ g.dualMap)) ≃ₗ[K] Dual K (ker (g ∘ₗ f)) :=
+    (g ∘ₗ f).cokerDualMapEquiv
+  have he₂ (φ : ker (f.dualMap ∘ₗ g.dualMap)) (p : P) :
+      e₂ φ (Submodule.Quotient.mk p) = (φ : Dual K P) p :=
+    kerDualMapEquiv_apply_mk (g ∘ₗ f) φ p
+  have he₅ (θ : Dual K M) (u : ker (g ∘ₗ f)) : e₅ (Submodule.Quotient.mk θ) u = θ u :=
+    cokerDualMapEquiv_mk_apply (g ∘ₗ f) θ u
   have c₁ : (Submodule.factor (range_comp_le_range f g)).dualMap ∘ₗ
-      g.kerDualMapEquiv.toLinearMap = (kerDualMapCompEquiv f g).toLinearMap ∘ₗ
+      g.kerDualMapEquiv.toLinearMap = e₂.toLinearMap ∘ₗ
         Submodule.inclusion (ker_le_ker_comp g.dualMap f.dualMap) := by
     ext φ p
-    simp [kerDualMapCompEquiv_apply_mk]
-  have c₂ : (f.cokerToCokerComp g).dualMap ∘ₗ (kerDualMapCompEquiv f g).toLinearMap =
+    simp [he₂]
+  have c₂ : (f.cokerToCokerComp g).dualMap ∘ₗ e₂.toLinearMap =
       f.kerDualMapEquiv.toLinearMap ∘ₗ g.dualMap.kerCompToKer f.dualMap := by
     ext φ n
-    simp [kerDualMapCompEquiv_apply_mk]
+    simp [he₂]
   have c₃ : (f.kerToCoker g).dualMap ∘ₗ f.kerDualMapEquiv.toLinearMap =
       g.cokerDualMapEquiv.toLinearMap ∘ₗ g.dualMap.kerToCoker f.dualMap := by
     ext φ u
     simp
   have c₄ : (f.kerCompToKer g).dualMap ∘ₗ g.cokerDualMapEquiv.toLinearMap =
-      (cokerDualMapCompEquiv f g).toLinearMap ∘ₗ g.dualMap.cokerToCokerComp f.dualMap := by
+      e₅.toLinearMap ∘ₗ g.dualMap.cokerToCokerComp f.dualMap := by
     ext θ u
-    simp [cokerDualMapCompEquiv_mk_apply]
-  have c₅ : (Submodule.inclusion (ker_le_ker_comp f g)).dualMap ∘ₗ
-      (cokerDualMapCompEquiv f g).toLinearMap = f.cokerDualMapEquiv.toLinearMap ∘ₗ
+    simp [he₅]
+  have c₅ : (Submodule.inclusion (ker_le_ker_comp f g)).dualMap ∘ₗ e₅.toLinearMap =
+      f.cokerDualMapEquiv.toLinearMap ∘ₗ
         Submodule.factor (range_comp_le_range g.dualMap f.dualMap) := by
     ext θ u
-    simp [cokerDualMapCompEquiv_mk_apply]
+    simp [he₅]
   have key := detLineSixTermEquiv_detLineDualTMulDualEquiv_congr
     (hf₁ := Submodule.inclusion_injective (ker_le_ker_comp f g))
     (h₁₂ := f.exact_inclusion_kerCompToKer g) (h₂₃ := f.exact_kerCompToKer_kerToCoker g)
@@ -136,8 +127,8 @@ theorem detLineCompEquiv_detLineDualMapEquiv [FiniteDimensional K (ker (g ∘ₗ
     (k₃₄ := g.dualMap.exact_kerToCoker_cokerToCokerComp f.dualMap)
     (k₄₅ := g.dualMap.exact_cokerToCokerComp_factor f.dualMap)
     (hg₅ := Submodule.factor_surjective (range_comp_le_range g.dualMap f.dualMap))
-    (e₁ := g.kerDualMapEquiv) (e₂ := kerDualMapCompEquiv f g) (e₃ := f.kerDualMapEquiv)
-    (e₄ := g.cokerDualMapEquiv) (e₅ := cokerDualMapCompEquiv f g) (e₆ := f.cokerDualMapEquiv)
+    (e₁ := g.kerDualMapEquiv) (e₂ := e₂) (e₃ := f.kerDualMapEquiv)
+    (e₄ := g.cokerDualMapEquiv) (e₅ := e₅) (e₆ := f.cokerDualMapEquiv)
     c₁ c₂ c₃ c₄ c₅ z
   rw [detLineCompEquiv_def, detLineCompEquiv_def g.dualMap f.dualMap, detLineDualMapEquiv_def,
     detLineDualMapEquiv_def g, detLineDualMapEquiv_def f]
