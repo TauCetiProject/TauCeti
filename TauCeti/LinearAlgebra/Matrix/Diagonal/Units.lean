@@ -33,6 +33,9 @@ coordinate action preserving `H` with the corresponding entrywise action
   `algebraMap R K ∘ (W *ᵥ f)`.
 * `Matrix.exists_comp_eq_mul_diagonal_mulVec_iff`: a vector `b : ι → K` has `H *ᵥ b` in the image
   of `ι → R` if and only if each coordinate `b i` lies in `(d i)⁻¹ · R`.
+* `Matrix.inv_mulVec_mulVec_comp`: for any invertible matrix `U : (Matrix ι ι K)ˣ` satisfying
+  `M * U.val.map φ = U.val`, left multiplication by `U⁻¹` intertwines `y ↦ M *ᵥ (φ ∘ y)` with
+  `y ↦ φ ∘ y`.
 * `Matrix.mapMulDiagonalEquiv_mulVec_comp`: if `M * H.map φ = H`, then `mapMulDiagonalEquiv W d`
   intertwines `y ↦ M *ᵥ (φ ∘ y)` with `y ↦ φ ∘ y`.
 * `Matrix.exists_mapMulDiagonalEquiv_comp_iff`: `mapMulDiagonalEquiv W d` maps the image of `ι → R`
@@ -50,6 +53,21 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 public section
 
 namespace Matrix
+
+/-- If `U : (Matrix ι ι K)ˣ` satisfies `M * U.val.map φ = U.val`, then left multiplication by `U⁻¹`
+intertwines `y ↦ M *ᵥ (φ ∘ y)` with `y ↦ φ ∘ y`. -/
+theorem inv_mulVec_mulVec_comp {ι K : Type*} [Fintype ι] [DecidableEq ι] [Semiring K]
+    (U : (Matrix ι ι K)ˣ) {M : Matrix ι ι K} {φ : K →+* K}
+    (hinv : M * U.val.map φ = U.val) (y : ι → K) :
+    (↑U⁻¹ : Matrix ι ι K) *ᵥ (M *ᵥ (φ ∘ y)) = φ ∘ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y) := by
+  have hy : y = U.val *ᵥ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y) := by
+    rw [Matrix.mulVec_mulVec, Units.mul_inv, Matrix.one_mulVec]
+  conv_lhs => rw [hy]
+  have hmap : φ ∘ (U.val *ᵥ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y)) =
+      U.val.map φ *ᵥ (φ ∘ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y)) :=
+    funext (φ.map_mulVec U.val _)
+  rw [hmap, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hinv, Units.inv_mul,
+    Matrix.one_mulVec]
 
 variable {ι R K : Type*} [Fintype ι] [DecidableEq ι]
   [CommSemiring R] [CommSemiring K] [Algebra R K]
@@ -135,12 +153,9 @@ theorem mapMulDiagonalEquiv_mulVec_comp (W : (Matrix ι ι R)ˣ) (d : ι → Kˣ
       W.val.map (algebraMap R K) * Matrix.diagonal fun i ↦ (d i : K))
     (y : ι → K) :
     mapMulDiagonalEquiv W d (M *ᵥ (φ ∘ y)) = φ ∘ mapMulDiagonalEquiv W d y := by
-  obtain ⟨b, rfl⟩ := (mapMulDiagonalEquiv W d).symm.surjective y
-  rw [(mapMulDiagonalEquiv W d).apply_symm_apply, ← (mapMulDiagonalEquiv W d).eq_symm_apply,
-    mapMulDiagonalEquiv_symm_apply, mapMulDiagonalEquiv_symm_apply]
-  set H : Matrix ι ι K := W.val.map (algebraMap R K) * Matrix.diagonal fun i ↦ (d i : K)
-  have hmap : φ ∘ (H *ᵥ b) = H.map φ *ᵥ (φ ∘ b) := funext (φ.map_mulVec H b)
-  rw [hmap, Matrix.mulVec_mulVec, hinv]
+  simpa only [mapMulDiagonalEquiv_apply] using
+    inv_mulVec_mulVec_comp (mapMulDiagonalUnit W d)
+      (by simpa only [mapMulDiagonalUnit_val] using hinv) y
 
 /-- `mapMulDiagonalEquiv W d` maps the image of `ι → R` onto `∏ i, (d i)⁻¹ · R`. -/
 theorem exists_mapMulDiagonalEquiv_comp_iff (W : (Matrix ι ι R)ˣ) (d : ι → Kˣ) (b : ι → K) :
