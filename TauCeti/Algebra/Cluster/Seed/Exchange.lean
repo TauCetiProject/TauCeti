@@ -221,6 +221,30 @@ theorem form_dividedColumnVector_eq_zero (s : Seed c row u B) (k : K) {a : I →
   simp [s.degree_mul_form_dividedColumnVector, ha]
 
 omit [DecidableEq K] in
+/-- The pairing of the divided column with the mutable basis vector. This is the compatibility
+weight divided by the exchange degree and controls the shift of the exchange polynomial. -/
+noncomputable def dividedColumnWeight (s : Seed c row u B) (k : K) : ℤ :=
+  s.form (s.state.dividedColumnVector k) (Finsupp.single (row k) 1)
+
+omit [DecidableEq K] in
+/-- The shift weight is the value of the form on the divided column and the mutable basis vector. -/
+theorem dividedColumnWeight_def (s : Seed c row u B) (k : K) :
+    s.dividedColumnWeight k = s.form (s.state.dividedColumnVector k) (Finsupp.single (row k) 1) :=
+  (rfl)
+
+omit [DecidableEq K] in
+/-- The compatibility weight is the exchange degree times the shift weight. -/
+theorem degree_mul_dividedColumnWeight (s : Seed c row u B) (k : K) :
+    (s.state.polynomial k).degree * s.dividedColumnWeight k = s.weights k := by
+  simp [dividedColumnWeight_def, degree_mul_form_dividedColumnVector]
+
+omit [DecidableEq K] in
+/-- Every exchange degree divides its compatibility weight, even for zero weights. -/
+theorem degree_dvd_weights (s : Seed c row u B) (k : K) :
+    ((s.state.polynomial k).degree : ℤ) ∣ s.weights k :=
+  ⟨s.dividedColumnWeight k, (s.degree_mul_dividedColumnWeight k).symm⟩
+
+omit [DecidableEq K] in
 private theorem numerator_pair (s : Seed c row u B) (k : K) {l : ℕ}
     (hl : l ≤ (s.state.polynomial k).degree) :
     s.form (s.state.exchangeExponent k l + Finsupp.single (row k) 1)

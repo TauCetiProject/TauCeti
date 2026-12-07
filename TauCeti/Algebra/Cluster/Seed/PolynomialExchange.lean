@@ -28,8 +28,6 @@ is central in any exponent subalgebra containing β and supported off the mutate
   195 (2005), §5, for the binary quantum exchange power formula.
 * L. Bai, X. Chen, M. Ding and F. Xu, *Generalized quantum cluster algebras: the Laurent
   phenomenon and upper bounds*, §4, for polynomial exchange factors.
-* Tau Ceti's `SemiconjBy.smeval_right`, for moving polynomial evaluations past the
-  constant-term monomial.
 -/
 
 public section
@@ -48,23 +46,9 @@ local notation "β" => s.state.dividedColumnVector k
 local notation "α" => s.state.exchangeExponent k 0
 local notation "H" => ExchangePolynomial.map (s.state.polynomial k) c.toScalar
 
-/-- The pairing of the divided column with the mutable basis vector. This is the compatibility
-weight divided by the exchange degree and controls the shift of the exchange polynomial. -/
-noncomputable def dividedColumnWeight : ℤ :=
-  s.form β (Finsupp.single (row k) 1)
-
-/-- The shift weight is the value of the form on the divided column and the mutable basis vector. -/
-theorem dividedColumnWeight_def :
-    s.dividedColumnWeight k = s.form β (Finsupp.single (row k) 1) := (rfl)
-
-/-- The compatibility weight is the exchange degree times the shift weight. -/
-theorem degree_mul_dividedColumnWeight :
-    (s.state.polynomial k).degree * s.dividedColumnWeight k = s.weights k := by
-  simp [dividedColumnWeight_def, degree_mul_form_dividedColumnVector]
-
-/-- Every exchange degree divides its compatibility weight, even for zero weights. -/
-theorem degree_dvd_weight : ((s.state.polynomial k).degree : ℤ) ∣ s.weights k :=
-  ⟨s.dividedColumnWeight k, (s.degree_mul_dividedColumnWeight k).symm⟩
+private theorem val_zpow_smul_zpow_smul (a b : ℤ) (x : B) :
+    (↑(u ^ a) : R) • (↑(u ^ b) : R) • x = (↑(u ^ (a + b)) : R) • x := by
+  rw [smul_smul, ← Units.val_mul, ← zpow_add]
 
 private theorem form_dividedColumnVector_exchangeExponent_zero :
     s.form β α = -s.dividedColumnWeight k := by
@@ -86,24 +70,23 @@ theorem exchangeElement_eq_aeval_mul_monomial :
     s.exchangeElement k =
       aeval ((↑(u ^ s.dividedColumnWeight k) : R) • (s.chart.monomial β : B)) (H).toPolynomial *
         (s.chart.monomial α : B) := by
-  rw [s.exchangeElement_def, aeval_def, ExchangePolynomial.eval₂_toPolynomial,
-    Fin.sum_univ_eq_sum_range (fun l : ℕ ↦ algebraMap R B ((H).coeff l) *
-      ((↑(u ^ s.dividedColumnWeight k) : R) • (s.chart.monomial β : B)) ^ l),
+  rw [s.exchangeElement_def,
+    Polynomial.aeval_eq_sum_range' (Nat.lt_succ_of_le (H).natDegree_toPolynomial_le),
     ExchangePolynomial.degree_map, Finset.sum_mul]
   refine Finset.sum_congr rfl fun l hl ↦ ?_
   have hform : s.form ((l : ℤ) • β) α = -(s.dividedColumnWeight k * (l : ℤ)) := by
     rw [map_smul, LinearMap.smul_apply, smul_eq_mul, form_dividedColumnVector_exchangeExponent_zero]
     ring
-  have hscalar : ((↑(u ^ s.dividedColumnWeight k) : R) ^ l) *
-      (↑(u ^ (-(s.dividedColumnWeight k * (l : ℤ)))) : R) = 1 := by
-    rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast,
-      ← zpow_mul, ← zpow_add, add_neg_cancel, zpow_zero, Units.val_one]
-  simp only [ExchangePolynomial.coeff_map, ← Algebra.smul_def, _root_.smul_pow, smul_mul_assoc,
-    s.chart.val_monomial_pow s.isAlt β l, ← natCast_zsmul]
-  -- The scalar from multiplying the monomials cancels the shift in the evaluated term.
-  rw [s.chart.val_monomial_mul, hform, smul_smul ((↑(u ^ s.dividedColumnWeight k) : R) ^ l),
-    hscalar, one_smul, s.state.exchangeExponent_eq_add_smul_dividedColumnVector k
+  have hpow : (↑(u ^ s.dividedColumnWeight k) : R) ^ l =
+      (↑(u ^ (s.dividedColumnWeight k * l)) : R) := by
+    rw [← Units.val_pow_eq_pow_val, ← zpow_natCast, ← zpow_mul]
+  simp only [ExchangePolynomial.coeff_toPolynomial, ExchangePolynomial.coeff_map, _root_.smul_pow,
+    smul_mul_assoc, s.chart.val_monomial_pow s.isAlt β l, ← natCast_zsmul,
+    s.chart.val_monomial_mul, hform, hpow]
+  rw [val_zpow_smul_zpow_smul,
+    s.state.exchangeExponent_eq_add_smul_dividedColumnVector k
       (Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)), add_comm]
+  simp
 
 /-- The polynomial product for the nth power of the exchanged coordinate. The jth factor
 substitutes the variable multiplied by the scalar unit with exponent (2j+1)ν. -/
@@ -116,7 +99,20 @@ theorem exchangePowerPolynomial_def (n : ℕ) :
     s.exchangePowerPolynomial k n = ∏ j ∈ Finset.range n,
       ((H).dilate (u ^ ((2 * (j : ℤ) + 1) * s.dividedColumnWeight k))).toPolynomial := (rfl)
 
-/-- The central polynomial factor of the nth exchange power evaluated in the chart. -/
+@[simp]
+theorem exchangePowerPolynomial_zero : s.exchangePowerPolynomial k 0 = 1 := by
+  simp [exchangePowerPolynomial_def]
+
+/-- The next exchange power polynomial multiplies by the exchange polynomial dilated by the
+next odd scalar shift. -/
+theorem exchangePowerPolynomial_succ (n : ℕ) :
+    s.exchangePowerPolynomial k (n + 1) = s.exchangePowerPolynomial k n *
+      ((H).dilate (u ^ ((2 * (n : ℤ) + 1) * s.dividedColumnWeight k))).toPolynomial := by
+  rw [exchangePowerPolynomial_def, Finset.prod_range_succ, ← exchangePowerPolynomial_def]
+
+/-- The polynomial factor of the nth exchange power evaluated in the chart; it is central in
+coefficient subalgebras supported off the mutated row
+(see `exchangePowerFactor_mem_centralizer`). -/
 noncomputable def exchangePowerFactor (n : ℕ) : B :=
   aeval (s.chart.monomial β : B) (s.exchangePowerPolynomial k n)
 
@@ -127,15 +123,15 @@ theorem exchangePowerFactor_def (n : ℕ) :
 
 @[simp]
 theorem exchangePowerFactor_zero : s.exchangePowerFactor k 0 = 1 := by
-  simp [exchangePowerFactor_def, exchangePowerPolynomial_def]
+  simp [exchangePowerFactor_def]
 
 /-- The next factor evaluates the exchange polynomial at the next odd scalar shift. -/
 theorem exchangePowerFactor_succ (n : ℕ) :
     s.exchangePowerFactor k (n + 1) = s.exchangePowerFactor k n *
       aeval ((↑(u ^ ((2 * (n : ℤ) + 1) * s.dividedColumnWeight k)) : R) •
         (s.chart.monomial β : B)) (H).toPolynomial := by
-  rw [exchangePowerFactor_def, exchangePowerPolynomial_def, Finset.prod_range_succ, map_mul,
-    exchangePowerFactor_def, exchangePowerPolynomial_def, ExchangePolynomial.toPolynomial_dilate,
+  rw [exchangePowerFactor_def, exchangePowerPolynomial_succ, map_mul,
+    ← exchangePowerFactor_def, ExchangePolynomial.toPolynomial_dilate,
     Polynomial.aeval_comp, map_mul, aeval_C, aeval_X, ← Algebra.smul_def]
 
 /-- The exchange power factor is the product of the evaluations at the successive odd shifts. -/
@@ -161,7 +157,7 @@ private theorem semiconjBy_monomial_exchangeExponent_zero_pow (n : ℕ) :
       simpa only [SemiconjBy, smul_mul_assoc] using
         s.val_monomial_exchangeExponent_zero_mul_dividedColumnVector k
     have hh := h.smul_right (↑(u ^ ((2 * (n : ℤ) + 1) * s.dividedColumnWeight k)) : R)
-    rw [smul_smul, ← Units.val_mul, ← zpow_add] at hh
+    rw [val_zpow_smul_zpow_smul] at hh
     have hexp : (2 * (n : ℤ) + 1) * s.dividedColumnWeight k + 2 * s.dividedColumnWeight k =
         (2 * ((n + 1 : ℕ) : ℤ) + 1) * s.dividedColumnWeight k := by
       push_cast
@@ -170,9 +166,8 @@ private theorem semiconjBy_monomial_exchangeExponent_zero_pow (n : ℕ) :
     rw [pow_succ']
     exact hh.mul_left ih
 
-/-- Every exchange power is the central polynomial factor times a power of the
-constant-term monomial. -/
-theorem exchangeElement_pow_eq (n : ℕ) :
+/-- Every exchange power is the polynomial factor times a power of the constant-term monomial. -/
+theorem exchangeElement_pow_eq_exchangePowerFactor_mul (n : ℕ) :
     s.exchangeElement k ^ n =
       s.exchangePowerFactor k n * (s.chart.monomial α : B) ^ n := by
   induction n with
@@ -180,27 +175,44 @@ theorem exchangeElement_pow_eq (n : ℕ) :
   | succ n ih =>
     have h := (s.semiconjBy_monomial_exchangeExponent_zero_pow k n).smeval_right (H).toPolynomial
     rw [← aeval_eq_smeval, ← aeval_eq_smeval] at h
-    rw [pow_succ, ih, s.exchangeElement_eq_aeval_mul_monomial k, exchangePowerFactor_succ,
-      pow_succ, mul_assoc, ← mul_assoc ((s.chart.monomial α : B) ^ n), h.eq]
-    simp only [mul_assoc]
+    calc
+      s.exchangeElement k ^ (n + 1)
+        = s.exchangePowerFactor k n *
+            ((s.chart.monomial α : B) ^ n *
+              aeval ((↑(u ^ s.dividedColumnWeight k) : R) • (s.chart.monomial β : B))
+                (H).toPolynomial) * (s.chart.monomial α : B) := by
+          rw [pow_succ, ih, s.exchangeElement_eq_aeval_mul_monomial k]
+          simp only [mul_assoc]
+      _ = s.exchangePowerFactor k n *
+            (aeval ((↑(u ^ ((2 * (n : ℤ) + 1) * s.dividedColumnWeight k)) : R) •
+              (s.chart.monomial β : B)) (H).toPolynomial * (s.chart.monomial α : B) ^ n) *
+            (s.chart.monomial α : B) := by
+          rw [h.eq]
+      _ = s.exchangePowerFactor k (n + 1) * (s.chart.monomial α : B) ^ (n + 1) := by
+          rw [exchangePowerFactor_succ, pow_succ]
+          simp only [mul_assoc]
 
-/-- If the divided column lies in the coefficient exponent monoid, the exchange power
-factor lies in the associated chart subalgebra. -/
-theorem exchangePowerFactor_mem_subalgebra (n : ℕ) (N : AddSubmonoid (I →₀ ℤ))
-    (hβ : β ∈ N) : s.exchangePowerFactor k n ∈ s.chart.subalgebra N := by
+/-- The exchange power factor lies in the subalgebra generated by the divided-column monomial. -/
+theorem exchangePowerFactor_mem_adjoin (n : ℕ) :
+    s.exchangePowerFactor k n ∈ Algebra.adjoin R {(s.chart.monomial β : B)} := by
   rw [exchangePowerFactor_def]
-  exact Algebra.adjoin_le (Set.singleton_subset_iff.mpr (s.chart.monomial_mem_subalgebra hβ))
-    (Polynomial.aeval_mem_adjoin_singleton R _)
+  exact Polynomial.aeval_mem_adjoin_singleton R _
 
-/-- The polynomial factor commutes with the entire coefficient subalgebra whenever its
-exponents avoid the mutated row. -/
-theorem exchangePowerFactor_mem_centralizer (n : ℕ) (N : AddSubmonoid (I →₀ ℤ))
+/-- If the divided column lies in `N`, the exchange power factor lies in the associated chart
+subalgebra. -/
+theorem exchangePowerFactor_mem_subalgebra {S : Type*} [SetLike S (I →₀ ℤ)] (n : ℕ) (N : S)
+    (hβ : β ∈ N) : s.exchangePowerFactor k n ∈ s.chart.subalgebra N :=
+  Algebra.adjoin_le (Set.singleton_subset_iff.mpr (s.chart.monomial_mem_subalgebra hβ))
+    (s.exchangePowerFactor_mem_adjoin k n)
+
+/-- The polynomial factor commutes with the coefficient subalgebra of `N` whenever every
+exponent in `N` vanishes at the mutated row. -/
+theorem exchangePowerFactor_mem_centralizer {S : Type*} [SetLike S (I →₀ ℤ)] (n : ℕ) (N : S)
     (hN : ∀ a ∈ N, a (row k) = 0) :
     s.exchangePowerFactor k n ∈
       Subalgebra.centralizer R (s.chart.subalgebra N : Set B) := by
-  rw [exchangePowerFactor_def]
   refine Algebra.adjoin_le (Set.singleton_subset_iff.mpr ?_)
-    (Polynomial.aeval_mem_adjoin_singleton R _)
+    (s.exchangePowerFactor_mem_adjoin k n)
   rw [SetLike.mem_coe, Subalgebra.mem_centralizer_iff]
   intro b hb
   rw [SetLike.mem_coe, s.chart.subalgebra_eq_adjoin] at hb
@@ -212,26 +224,49 @@ theorem exchangePowerFactor_mem_centralizer (n : ℕ) (N : AddSubmonoid (I →�
   rw [s.chart.val_monomial_mul_monomial_eq_smul_mul s.isAlt, ← s.isAlt.neg_eq β a, hp]
   simp
 
-/-- The ordered numerator product splits into the polynomial factor and the residual
-monomial unit. The exchange product uses the right numerator, the new coordinate times
-the old one. -/
-theorem exchangeProduct_eq_exchangePowerFactor_mul {h : IsUnit (s.exchangeElement k)} (n : ℕ) :
+/-- The residual monomial unit accompanying the exchange power factor in the ordered exchange
+product. -/
+noncomputable def exchangePowerMonomial (n : ℕ) : Bˣ :=
+  s.chart.monomial α ^ n * s.chart.monomial (Finsupp.single (row k) 1) ^ n
+
+/-- The exchange power monomial is the product of the nth powers of the constant-term monomial
+and the mutated coordinate. -/
+theorem exchangePowerMonomial_def (n : ℕ) :
+    s.exchangePowerMonomial k n =
+      s.chart.monomial α ^ n * s.chart.monomial (Finsupp.single (row k) 1) ^ n := (rfl)
+
+@[simp]
+theorem exchangePowerMonomial_zero : s.exchangePowerMonomial k 0 = 1 := by
+  simp [exchangePowerMonomial_def]
+
+/-- The exchange power monomial is a unit-power scalar multiple of the chart monomial at
+`n • (α + e_k)`. -/
+theorem exchangePowerMonomial_eq_mul_monomial (n : ℕ) :
+    s.exchangePowerMonomial k n =
+      Units.map (algebraMap R B)
+          (u ^ s.form (n • α) (n • Finsupp.single (row k) 1)) *
+        s.chart.monomial (n • (α + Finsupp.single (row k) 1)) := by
+  rw [exchangePowerMonomial_def, s.chart.monomial_pow s.isAlt, s.chart.monomial_pow s.isAlt,
+    s.chart.monomial_mul, ← nsmul_add]
+
+/-- The ordered numerator product splits into the polynomial factor and the exchange power
+monomial. The exchange product uses the right numerator, the new coordinate times the old
+one. -/
+theorem exchangeProduct_eq_exchangePowerFactor_mul (h : IsUnit (s.exchangeElement k)) (n : ℕ) :
     (↑(exchangeProduct (s.chart.monomial (Finsupp.single (row k) 1))
       (h.unit * s.chart.monomial (Finsupp.single (row k) 1)) n) : B) =
-      s.exchangePowerFactor k n *
-        (↑(s.chart.monomial α ^ n * s.chart.monomial (Finsupp.single (row k) 1) ^ n) : B) := by
-  simp only [exchangeProduct_def, Units.val_mul, Units.val_pow_eq_pow_val, IsUnit.unit_spec,
-    mul_assoc, Units.mul_inv, mul_one, s.exchangeElement_pow_eq k n]
+      s.exchangePowerFactor k n * (s.exchangePowerMonomial k n : B) := by
+  simp only [exchangeProduct_def, exchangePowerMonomial_def, Units.val_mul,
+    Units.val_pow_eq_pow_val, IsUnit.unit_spec, mul_assoc, Units.mul_inv, mul_one,
+    s.exchangeElement_pow_eq_exchangePowerFactor_mul k n]
 
-/-- The monomial remaining in the ordered numerator product is a unit of the coefficient
-subalgebra whenever the lattice contains the constant-term exponent with the mutated row
-removed. -/
-theorem exchangePowerMonomial_mem_units (n : ℕ) (N : AddSubgroup (I →₀ ℤ))
+/-- The exchange power monomial is a unit of the coefficient subalgebra of `N` whenever `N`
+contains the constant-term exponent with the mutated row removed. -/
+theorem exchangePowerMonomial_mem_units {S : Type*} [SetLike S (I →₀ ℤ)]
+    [AddSubgroupClass S (I →₀ ℤ)] (n : ℕ) (N : S)
     (hα : α + Finsupp.single (row k) 1 ∈ N) :
-    s.chart.monomial α ^ n * s.chart.monomial (Finsupp.single (row k) 1) ^ n ∈
-      (s.chart.subalgebra N).toSubmonoid.units := by
-  rw [s.chart.monomial_pow s.isAlt, s.chart.monomial_pow s.isAlt, s.chart.monomial_mul,
-    ← nsmul_add]
+    s.exchangePowerMonomial k n ∈ (s.chart.subalgebra N).toSubmonoid.units := by
+  rw [exchangePowerMonomial_eq_mul_monomial]
   apply mul_mem
   · rw [Submonoid.mem_units_iff, ← map_inv, Units.coe_map, Units.coe_map]
     exact ⟨(s.chart.subalgebra N).algebraMap_mem _, (s.chart.subalgebra N).algebraMap_mem _⟩
@@ -239,8 +274,7 @@ theorem exchangePowerMonomial_mem_units (n : ℕ) (N : AddSubgroup (I →₀ ℤ
     exact ⟨s.chart.monomial_mem_subalgebra (nsmul_mem hα n),
       s.chart.monomial_mem_subalgebra (neg_mem (nsmul_mem hα n))⟩
 
-/-- The polynomial factor has a unit constant coefficient, since dilation fixes every
-constant coefficient. -/
+/-- The exchange power polynomial has a unit constant coefficient. -/
 theorem isUnit_exchangePowerPolynomial_coeff_zero (n : ℕ) :
     IsUnit ((s.exchangePowerPolynomial k n).coeff 0) := by
   rw [exchangePowerPolynomial_def, Polynomial.coeff_zero_prod]
@@ -248,7 +282,7 @@ theorem isUnit_exchangePowerPolynomial_coeff_zero (n : ℕ) :
     rw [ExchangePolynomial.coeff_toPolynomial]
     exact ExchangePolynomial.isUnit_coeff_zero _
 
-/-- The polynomial factor has a unit leading coefficient. This also holds over
+/-- The exchange power polynomial has a unit leading coefficient. This also holds over
 coefficient rings with zero divisors. -/
 theorem isUnit_exchangePowerPolynomial_leadingCoeff (n : ℕ) :
     IsUnit ((s.exchangePowerPolynomial k n).leadingCoeff) := by
