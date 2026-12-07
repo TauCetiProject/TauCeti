@@ -19,6 +19,7 @@ import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.MeasureTheory.Function.LpSeminorm.FDeriv
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Analysis.MeanInequalities
@@ -513,23 +514,17 @@ theorem _root_.LipschitzWith.eLpNorm_comp_add_sub_le {E F : Type*} [NormedAddCom
     (hf : LipschitzWith K f) (h : E) (p : ℝ≥0∞) :
     eLpNorm (fun x => f (x + h) - f x) p mu ≤
       (2 * mu (tsupport f)) ^ p.toReal⁻¹ * ENNReal.ofReal (K * ‖h‖) := by
-  set S := tsupport f ∪ (· + h) ⁻¹' tsupport f
-  have hS : MeasurableSet S := (isClosed_tsupport f).measurableSet.union
-    ((isClosed_tsupport f).preimage (continuous_id.add continuous_const)).measurableSet
-  have heq : S.indicator (fun x => f (x + h) - f x) = fun x => f (x + h) - f x := by
-    refine indicator_eq_self.2 fun x hx => ?_
-    by_contra hxS
-    simp only [S, mem_union, mem_preimage, not_or] at hxS
-    simp [image_eq_zero_of_notMem_tsupport hxS.1, image_eq_zero_of_notMem_tsupport hxS.2] at hx
-  rw [← heq, eLpNorm_indicator_eq_eLpNorm_restrict hS.nullMeasurableSet]
-  refine (eLpNorm_le_of_ae_bound (C := K * ‖h‖)
+  refine (eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (s := tsupport f ∪ (· + h) ⁻¹' tsupport f)
+    (f := fun x => f (x + h) - f x) (C := K * ‖h‖)
     ((hf.continuous.comp (continuous_id.add continuous_const)).sub
       hf.continuous).aestronglyMeasurable
-    (Filter.Eventually.of_forall fun x => ?_)).trans ?_
+    (Filter.Eventually.of_forall fun x hx => ?_) (Filter.Eventually.of_forall fun x => ?_)).trans ?_
+  · simp only [mem_union, mem_preimage, not_or] at hx
+    simp [image_eq_zero_of_notMem_tsupport hx.1, image_eq_zero_of_notMem_tsupport hx.2]
   · simpa [dist_eq_norm] using hf.dist_le_mul (x + h) x
-  · rw [Measure.restrict_apply_univ]
-    gcongr
-    calc mu S ≤ mu (tsupport f) + mu ((· + h) ⁻¹' tsupport f) := measure_union_le _ _
+  · gcongr
+    calc mu (tsupport f ∪ (· + h) ⁻¹' tsupport f)
+        ≤ mu (tsupport f) + mu ((· + h) ⁻¹' tsupport f) := measure_union_le _ _
       _ = 2 * mu (tsupport f) := by rw [measure_preimage_add_right, two_mul]
 
 /-- The difference quotients of a `K`-Lipschitz function in a direction `v` are bounded in every

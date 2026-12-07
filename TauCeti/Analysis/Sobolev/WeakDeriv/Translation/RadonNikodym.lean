@@ -317,16 +317,18 @@ theorem HasRNP.exists_hasWeakFDerivOn_of_frequently_eLpNorm_inv_smul_sub_le {ι 
   choose C hC using hC
   choose g hg _ hfg using fun i =>
     hX.exists_hasWeakLineDerivOn_of_frequently_eLpNorm_inv_smul_sub_le hp hf (b i) (C i) (hC i)
-  -- The coordinate functionals of `b`, and the candidate `Df x = ∑ i, b.coord i ⊗ g i x`.
+  -- The candidate `Df x` is the linear map sending `b i` to `g i x`.
+  refine ⟨fun x => b.constrL fun i => g i x, ?_,
+    b.hasWeakFDerivOn_of_forall (hf.locallyIntegrableOn _) fun i =>
+      (hfg i).congr_ae_deriv (Eventually.of_forall fun x => by simp)⟩
+  -- In `Lᵖ`, since `b.constrL (g · x) = ∑ i, b.coord i ⊗ g i x`.
   set c : ι → E →L[ℝ] ℝ := fun i => LinearMap.toContinuousLinearMap (b.coord i)
-  have hc (i j : ι) : c j (b i) = if i = j then 1 else 0 := by
-    simp [c, Finsupp.single_apply]
-  refine ⟨fun x => ∑ i, (c i).smulRight (g i x), ?_,
-    b.hasWeakFDerivOn_of_forall (hf.locallyIntegrableOn _) fun i => ?_⟩
-  · refine memLp_finsetSum (f := fun i x => (c i).smulRight (g i x)) Finset.univ fun i _ => ?_
-    exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E X (c i)).comp_memLp' (hg i)
-  · refine (hfg i).congr_ae_deriv (Eventually.of_forall fun x => ?_)
-    simp [hc]
+  have hD : (fun x => b.constrL fun i => g i x) = fun x => ∑ i, (c i).smulRight (g i x) := by
+    ext x e
+    simp [c, Module.Basis.constrL_apply]
+  rw [hD]
+  refine memLp_finsetSum (f := fun i x => (c i).smulRight (g i x)) Finset.univ fun i _ => ?_
+  exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E X (c i)).comp_memLp' (hg i)
 
 open scoped ContDiff in
 /-- If every compactly supported Lipschitz function `E → X` is weakly differentiable, then for
@@ -341,8 +343,9 @@ private theorem exists_hasWeakLineDerivOn_smul [Nontrivial E]
   -- A surjective functional `A` and the coordinates `L : E ≃ ℝ × ker A`.
   obtain ⟨v₀, hv₀⟩ := exists_ne (0 : E)
   obtain ⟨A, -, hAv₀⟩ := exists_dual_vector ℝ v₀ (norm_ne_zero_iff.2 hv₀)
-  have hA : Function.Surjective A := fun s =>
-    ⟨(s / ‖v₀‖) • v₀, by simp [hAv₀, norm_ne_zero_iff.2 hv₀]⟩
+  have hA : Function.Surjective A :=
+    surjective_of_ne_zero_of_finrank_eq_one (Module.finrank_self ℝ) (f := (A : E →ₗ[ℝ] ℝ))
+      fun h0 => norm_ne_zero_iff.2 hv₀ (by simpa [hAv₀] using LinearMap.congr_fun h0 v₀)
   set K := (A : E →ₗ[ℝ] ℝ).ker
   set L := A.linearCoord hA
   -- Bumps on `ker A`: `β = 1` on the support of the normalized bump `χ`.
@@ -384,24 +387,6 @@ private theorem exists_hasWeakLineDerivOn_smul [Nontrivial E]
     smul_smul, ← mul_assoc, hχβ]
   rw [integral_smul_const, integral_mul_const, χb.integral_normed, one_mul]
 
-/-- On each interval `(-n, n)`, almost every point is a point of differentiability of `γ`. -/
-private theorem ae_differentiableAt_of_forall_lipschitzWith [Nontrivial E]
-    (H : ∀ (K : ℝ≥0) (f : E → X), LipschitzWith K f → HasCompactSupport f →
-      ∃ Df : E → E →L[ℝ] X, HasWeakFDerivOn μ ⊤ f Df)
-    {γ : ℝ → X} (hγ : LipschitzWith 1 γ) (n : ℕ) :
-    ∀ᵐ t, t ∈ uIoc (-(n : ℝ)) n → DifferentiableAt ℝ γ t := by
-  let η : ContDiffBump (0 : ℝ) := ⟨n + 1, n + 2, by positivity, by linarith⟩
-  obtain ⟨h, hh⟩ := exists_hasWeakLineDerivOn_smul (μ := μ) H hγ η.contDiff η.hasCompactSupport
-  have hae : (fun t => η t • γ t) =ᵐ[volume.restrict (Ioo (-(n : ℝ)) n)] γ := by
-    refine ae_restrict_of_forall_mem measurableSet_Ioo fun t ht => ?_
-    dsimp only
-    rw [η.one_of_mem_closedBall, one_smul]
-    rw [mem_closedBall, dist_zero_right, Real.norm_eq_abs, abs_le]
-    exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  filter_upwards [(hh.mono (Ω' := ⟨Ioo (-(n : ℝ)) n, isOpen_Ioo⟩) le_top).ae_hasDerivAt
-    hγ.continuous.continuousOn hae (neg_le_self n.cast_nonneg)] with t ht hmem
-  exact (ht hmem).differentiableAt
-
 /-- **Weak differentiability of Lipschitz functions and the Radon–Nikodým property.** Let `E` be
 a nontrivial finite-dimensional real normed space with an additive Haar measure `μ`. If every
 compactly supported Lipschitz function `E → X` has a weak Fréchet derivative on `E`, then `X` has
@@ -414,12 +399,26 @@ theorem hasRNP_of_forall_lipschitzWith_hasCompactSupport_exists_hasWeakFDerivOn 
   obtain ⟨Df, hDf⟩ := H 0 0 (LipschitzWith.const 0) HasCompactSupport.zero
   have := hDf.completeSpace
   refine hasRNP_of_forall_lipschitzWith_ae_differentiableAt fun γ hγ => ?_
-  filter_upwards [ae_all_iff.2 (ae_differentiableAt_of_forall_lipschitzWith (μ := μ) H hγ)]
-    with t ht
-  obtain ⟨n, hn⟩ := exists_nat_gt |t|
-  refine ht n ?_
-  rw [uIoc_of_le (neg_le_self n.cast_nonneg)]
-  exact ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
+  -- On `(-n, n)`, `γ` agrees with `η • γ` for a bump `η` equal to `1` on `[-n-1, n+1]`.
+  have hn (n : ℕ) : ∃ h : ℝ → X,
+      HasWeakLineDerivOn volume ⟨Ioo (-(n : ℝ)) n, isOpen_Ioo⟩ γ h 1 := by
+    let η : ContDiffBump (0 : ℝ) := ⟨n + 1, n + 2, by positivity, by linarith⟩
+    obtain ⟨h, hh⟩ := exists_hasWeakLineDerivOn_smul (μ := μ) H hγ η.contDiff η.hasCompactSupport
+    refine ⟨h, (hh.mono le_top).congr_ae
+      (ae_restrict_of_forall_mem measurableSet_Ioo fun t ht => ?_)⟩
+    dsimp only
+    rw [η.one_of_mem_closedBall, one_smul]
+    rw [mem_closedBall, dist_zero_right, Real.norm_eq_abs, abs_le]
+    exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  -- Glue the local weak derivatives into one on the whole line.
+  choose h hh using hn
+  obtain ⟨h', hh', -⟩ := exists_hasWeakLineDerivOn_iSup _ h hh
+  have htop : (⨆ n : ℕ, (⟨Ioo (-(n : ℝ)) n, isOpen_Ioo⟩ : Opens ℝ)) = ⊤ :=
+    eq_top_iff.2 fun t _ => by
+      obtain ⟨n, hn⟩ := exists_nat_gt |t|
+      exact Opens.mem_iSup.2 ⟨n, neg_lt_of_abs_lt hn, (le_abs_self t).trans_lt hn⟩
+  filter_upwards [(htop ▸ hh').ae_hasDerivAt_top hγ.continuous (ae_eq_refl γ)] with t ht
+  exact ht.differentiableAt
 
 /-- **The difference-quotient characterization of the Radon–Nikodým property.** Let `E` be a
 nontrivial finite-dimensional real normed space with an additive Haar measure `μ` and a basis `b`,

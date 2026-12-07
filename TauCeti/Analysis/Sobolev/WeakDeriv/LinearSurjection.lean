@@ -54,7 +54,7 @@ weak derivatives are transported along linear equivalences
 public section
 
 open MeasureTheory Set TopologicalSpace Filter
-open scoped Topology Distributions ContDiff
+open scoped Topology Distributions ContDiff LineDeriv
 
 namespace TauCeti
 
@@ -155,23 +155,23 @@ theorem HasWeakLineDerivOn.integral_smul_prod_left [SFinite μ₂] {V : Opens E�
   have hχ' : (χ' : E₂ → ℝ) = χ := rfl
   have hV : (V : Set E₁) ×ˢ ((⊤ : Opens E₂) : Set E₂) ⊆
       Opens.comap (ContinuousMap.fst : C(E₁ × E₂, E₁)) V := fun z hz => hz.1
-  refine hasWeakLineDerivOn_iff_testFunction.2 ⟨h.completeSpace,
-    Distribution.locallyIntegrableOn_integral_smul hV h.locallyIntegrableOn χ',
-    Distribution.locallyIntegrableOn_integral_smul hV h.locallyIntegrableOn_deriv χ', fun φ => ?_⟩
-  -- Test the weak derivative of `w` against the tensor product `(x, y) ↦ χ y * φ x`, whose
-  -- derivative in the direction `(v, 0)` only differentiates `φ`.
-  set Ψ := TestFunction.prodSMulCLM χ' hV φ
-  have hline (z : E₁ × E₂) : lineDeriv ℝ (Ψ : E₁ × E₂ → ℝ) z (v, 0) =
-      χ z.2 * lineDeriv ℝ (φ : E₁ → ℝ) z.1 v := by
-    rw [← TestFunction.lineDerivOp_apply, TestFunction.lineDerivOp_prodSMulCLM,
-      LineDeriv.lineDerivOp_left_zero]
-    simp [hχ', TestFunction.lineDerivOp_apply]
-  have key := h.integral_lineDeriv_smul_eq_neg_integral_smul Ψ
-  rw [integral_prod _ (integrable_lineDeriv_smul_of_locallyIntegrableOn h.locallyIntegrableOn Ψ
-    (v, 0)), integral_prod _ (Ψ.integrable_smul h.locallyIntegrableOn_deriv)] at key
-  simp only [hline, Ψ, TestFunction.prodSMulCLM_apply, hχ', smul_eq_mul, mul_comm (χ _), mul_smul,
-    integral_smul] at key
-  exact key
+  have hwχ := Distribution.locallyIntegrableOn_integral_smul hV h.locallyIntegrableOn χ'
+  have hgχ := Distribution.locallyIntegrableOn_integral_smul hV h.locallyIntegrableOn_deriv χ'
+  refine hasWeakLineDerivOn_iff_testFunction.2 ⟨h.completeSpace, hwχ, hgχ, fun φ => ?_⟩
+  -- Pair both averages through their kernels. Testing the average of `w` against `∂_v φ` tests
+  -- `w` against `χ ⊗ ∂_v φ = ∂_{(v, 0)} (χ ⊗ φ)`, since `χ` is constant in the direction `(v, 0)`.
+  have hΨ : TestFunction.prodSMulCLM χ' hV (∂_{v} φ) =
+      ∂_{((v, 0) : E₁ × E₂)} (TestFunction.prodSMulCLM χ' hV φ) := by
+    ext z
+    simp [TestFunction.lineDerivOp_prodSMulCLM]
+  have hw := congr($(Distribution.kernelOperator_ofFun hV h.locallyIntegrableOn χ') (∂_{v} φ))
+  have hg := congr($(Distribution.kernelOperator_ofFun hV h.locallyIntegrableOn_deriv χ') φ)
+  rw [Distribution.kernelOperator_apply, Distribution.ofFun_apply h.locallyIntegrableOn,
+    Distribution.ofFun_apply hwχ, hΨ] at hw
+  rw [Distribution.kernelOperator_apply, Distribution.ofFun_apply h.locallyIntegrableOn_deriv,
+    Distribution.ofFun_apply hgχ] at hg
+  simp only [hχ', TestFunction.lineDerivOp_apply] at hw hg
+  rw [← hw, ← hg, h.integral_lineDeriv_smul_eq_neg_integral_smul]
 
 end Prod
 
