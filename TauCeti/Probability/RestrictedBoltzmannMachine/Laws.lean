@@ -202,6 +202,13 @@ theorem jointLaw_eq_compProd (θ : Params ι κ) : jointLaw θ = visibleLaw θ �
   Measure.ext_of_measureReal_singleton fun ⟨v, h⟩ ↦ by
     rw [Measure.measureReal_compProd_singleton, jointLaw_real_singleton_eq_mul_hiddenKernel]
 
+/-- The image of the joint law under the swap of coordinates gives the pair `(h, v)` the mass
+that the joint law gives to `(v, h)`. -/
+theorem map_swap_jointLaw_singleton (θ : Params ι κ) (v : ι → Bool) (h : κ → Bool) :
+    (jointLaw θ).map Prod.swap {(h, v)} = jointLaw θ {(v, h)} := by
+  rw [Measure.map_apply measurable_swap (measurableSet_singleton _),
+    ← Set.singleton_prod_singleton, Set.preimage_swap_prod, Set.singleton_prod_singleton]
+
 /-- **Conditional independence of the visible units.** The image of the joint law under the swap
 of coordinates is the composition-product of the hidden law with the visible kernel: given the
 hidden configuration `h`, the visible units are independent, unit `j` being on with probability
@@ -209,10 +216,8 @@ hidden configuration `h`, the visible units are independent, unit `j` being on w
 theorem map_swap_jointLaw_eq_compProd (θ : Params ι κ) :
     (jointLaw θ).map Prod.swap = hiddenLaw θ ⊗ₘ visibleKernel θ :=
   Measure.ext_of_measureReal_singleton fun ⟨h, v⟩ ↦ by
-    rw [Measure.measureReal_compProd_singleton,
-      map_measureReal_apply measurable_swap (measurableSet_singleton _),
-      ← Set.singleton_prod_singleton, Set.preimage_swap_prod, Set.singleton_prod_singleton,
-      jointLaw_real_singleton_eq_mul_visibleKernel]
+    rw [Measure.measureReal_compProd_singleton, measureReal_def, map_swap_jointLaw_singleton,
+      ← measureReal_def, jointLaw_real_singleton_eq_mul_visibleKernel]
 
 /-- The mass of a pair under the joint law is `p(v) p(h | v)`, as an extended real. -/
 theorem jointLaw_singleton_eq_mul_hiddenKernel (θ : Params ι κ) (v : ι → Bool) (h : κ → Bool) :
@@ -224,11 +229,7 @@ theorem jointLaw_singleton_eq_mul_hiddenKernel (θ : Params ι κ) (v : ι → B
 /-- The mass of a pair under the joint law is `p(h) p(v | h)`, as an extended real. -/
 theorem jointLaw_singleton_eq_mul_visibleKernel (θ : Params ι κ) (v : ι → Bool) (h : κ → Bool) :
     jointLaw θ {(v, h)} = hiddenLaw θ {h} * visibleKernel θ h {v} := by
-  have hswap : jointLaw θ {(v, h)} = (jointLaw θ).map Prod.swap ({h} ×ˢ {v}) := by
-    rw [Measure.map_apply measurable_swap
-      ((measurableSet_singleton h).prod (measurableSet_singleton v)), Set.preimage_swap_prod,
-      Set.singleton_prod_singleton]
-  rw [hswap, map_swap_jointLaw_eq_compProd,
+  rw [← map_swap_jointLaw_singleton, map_swap_jointLaw_eq_compProd, ← Set.singleton_prod_singleton,
     Measure.compProd_apply_prod (measurableSet_singleton h) (measurableSet_singleton v),
     lintegral_singleton, mul_comm]
 

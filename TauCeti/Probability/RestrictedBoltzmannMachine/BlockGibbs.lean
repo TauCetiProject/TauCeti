@@ -162,6 +162,15 @@ theorem invariant_visibleUpdate_comp_hiddenUpdate (θ : Params ι κ) :
     (visibleUpdate θ ∘ₖ hiddenUpdate θ).Invariant (jointLaw θ) :=
   (isReversible_visibleUpdate θ).invariant.comp (isReversible_hiddenUpdate θ).invariant
 
+/-- A kernel run after the hidden update from `(v, h)` averages its value at `(v, h')` over `h'`
+drawn from `hiddenKernel θ v`. -/
+theorem comp_hiddenUpdate_apply {γ : Type*} [MeasurableSpace γ]
+    (η : Kernel ((ι → Bool) × (κ → Bool)) γ) (θ : Params ι κ) (v : ι → Bool) (h : κ → Bool)
+    {s : Set γ} (hs : MeasurableSet s) :
+    (η ∘ₖ hiddenUpdate θ) (v, h) s = ∫⁻ h', η (v, h') s ∂hiddenKernel θ v := by
+  rw [Kernel.comp_apply' _ _ _ hs, hiddenUpdate_apply, Measure.dirac_prod,
+    lintegral_map (Kernel.measurable_coe _ hs) measurable_prodMk_left]
+
 /-- The alternating update moves `(v, h)` to `(v', h')` with probability `p(h' | v) p(v' | h')`:
 it first draws `h'` given `v`, then `v'` given `h'`. -/
 theorem visibleUpdate_comp_hiddenUpdate_singleton (θ : Params ι κ) (v v' : ι → Bool)
@@ -169,9 +178,7 @@ theorem visibleUpdate_comp_hiddenUpdate_singleton (θ : Params ι κ) (v v' : ι
     (visibleUpdate θ ∘ₖ hiddenUpdate θ) (v, h) {(v', h')} =
       hiddenKernel θ v {h'} * visibleKernel θ h' {v'} := by
   classical
-  rw [Kernel.comp_apply' _ _ _ (measurableSet_singleton _), hiddenUpdate_apply,
-    Measure.dirac_prod, lintegral_map (Kernel.measurable_coe _ (measurableSet_singleton _))
-      measurable_prodMk_left, lintegral_fintype]
+  rw [comp_hiddenUpdate_apply _ _ _ _ (measurableSet_singleton _), lintegral_fintype]
   simp [visibleUpdate_singleton, mul_comm]
 
 /-- **The alternating update is not reversible as soon as some weight is nonzero.** Detailed
@@ -243,9 +250,8 @@ theorem fst_visibleUpdate_comp_hiddenUpdate (θ : Params ι κ) :
   have hfst : (visibleUpdate θ).fst = Kernel.prodMkLeft (ι → Bool) (visibleKernel θ) := by
     rw [visibleUpdate_def, Kernel.fst_prod]
   -- Both sides average `visibleKernel θ h' s` over `h'` drawn from `hiddenKernel θ v`.
-  ext p s hs
-  rw [Kernel.fst_comp, hfst, Kernel.comp_apply' _ _ _ hs, hiddenUpdate_apply, Measure.dirac_prod,
-    lintegral_map (Kernel.measurable_coe _ hs) measurable_prodMk_left, Kernel.prodMkRight_apply,
+  ext ⟨v, h⟩ s hs
+  rw [Kernel.fst_comp, comp_hiddenUpdate_apply _ _ _ _ hs, hfst, Kernel.prodMkRight_apply,
     visibleChain_def, Kernel.comp_apply' _ _ _ hs]
   simp only [Kernel.prodMkLeft_apply]
 
