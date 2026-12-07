@@ -166,17 +166,24 @@ theorem _root_.Nat.Partition.mem_restricted_le_iff_rowLen_zero_ofPartition_le {n
 theorem ofPartition_injective {n : ℕ} : Function.Injective (ofPartition (n := n)) :=
   fun _ _ h => equivPartition.symm.injective (Subtype.ext h)
 
+/-- **The rows of the Young diagram of the partition `(1ⁿ)`**: each of the first `n` rows is a
+single cell, and the other rows are empty. -/
+theorem rowLen_ofPartition_ones (n i : ℕ) :
+    (ofPartition (TauCeti.Nat.Partition.ones n)).rowLen i = if i < n then 1 else 0 := by
+  have hsort : (Multiset.replicate n 1).sort (· ≥ ·) = List.replicate n 1 :=
+    List.eq_replicate_iff.mpr ⟨by simp, fun b hb =>
+      Multiset.eq_of_mem_replicate ((Multiset.mem_sort (· ≥ ·)).mp hb)⟩
+  rw [rowLen_ofPartition, TauCeti.Nat.Partition.ones_parts, hsort]
+  split_ifs with hi
+  · exact List.getD_replicate (x := 1) hi
+  · exact List.getD_eq_default _ _ (by simpa using hi)
+
 /-- **The Young diagram of the partition `(1ⁿ)` is a single column**: every part is `1`, so every
 row has at most one cell. -/
 theorem rowLen_ofPartition_ones_le_one (n i : ℕ) :
     (ofPartition (TauCeti.Nat.Partition.ones n)).rowLen i ≤ 1 := by
-  rw [rowLen_ofPartition, TauCeti.Nat.Partition.ones_parts]
-  rcases lt_or_ge i ((Multiset.replicate n 1).sort (· ≥ ·)).length with hi | hi
-  · rw [List.getD_eq_getElem _ _ hi]
-    exact le_of_eq (Multiset.eq_of_mem_replicate
-      ((Multiset.mem_sort (· ≥ ·)).mp (List.getElem_mem hi)))
-  · rw [List.getD_eq_default _ _ hi]
-    exact Nat.zero_le 1
+  rw [rowLen_ofPartition_ones]
+  split_ifs <;> omega
 
 /-- **The Young diagram of the partition `(n)` has at most one row**: for `n > 0` its only part is
 `n`, so there is nothing below the first row, and for `n = 0` the diagram is empty. -/
