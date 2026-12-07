@@ -440,6 +440,15 @@ theorem diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne
   rw [A.valuation_mulSingle_neg_inv_mul_mulSingle_eq_one a b hu p,
     A.valuation_mulSingle_neg_inv_mul_mulSingle_eq_one a b hu q]
 
+/-- Every integral unit diagonal matrix `A.unitDiag d` normalises the pro-`p` Iwahori subgroup
+`I₁ ⊆ GL_m(K)`. -/
+theorem _root_.ValuationSubring.unitDiag_mem_normalizer_map_iwahoriOne (d : m → Aˣ) :
+    (A.unitDiag d : GL m K) ∈ Subgroup.normalizer
+      ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) : Set (GL m K)) := by
+  rw [ValuationSubring.unitDiag_coe, diagGL_mem_normalizer_map_iwahoriOne_iff]
+  intro i j
+  simp
+
 /-- Iwahori factorization of an element `c ∈ I₁` into upper-unitriangular, diagonal, and
 lower-unitriangular factors all lying in `I₁`. -/
 theorem exists_iwahoriOne_factor_upper_diag_lower {A : ValuationSubring K} {c : GL m K}
