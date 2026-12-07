@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
-import TauCeti.Geometry.Symplectic.Floer.Tameness
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -77,50 +75,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {q : Puncture}
 
-/-! ### The end data -/
-
-omit [FiniteDimensional ℝ F] in
-/-- The cylindrical data `H'_q(t) dt` and `J_q(t)` of the end `q` satisfy the hypotheses of the
-matching conditions for Floer cylinders: the end Hamiltonian is `C²` and of period one, the data
-read on the cylinder are `C²` in the charts of `M`, the structures are uniformly tame through `e`,
-and the one-periodic orbits of the end Hamiltonian are isolated. -/
-private theorem endData (hω : ω.IsNondegenerate) (hH : Periodic (H q) 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
-    (hJq : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target))
-    (hJqt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) (hJqp : Periodic Jq 1)
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    (hnd : ∀ x ∈ periodicSolutions
-        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf
-        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (x 0)) :
-    ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry (positiveEndHamiltonian H q)) ∧
-      Periodic (positiveEndHamiltonian H q) 1 ∧
-      (∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
-        (univ ×ˢ (extChartAt I α).target)) ∧
-      (∀ α, ContDiffOn ℝ 2
-        (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ positiveEndHamiltonian H q z.2)
-        (univ ×ˢ (extChartAt I α).target)) ∧
-      (∃ c > 0, ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (Jq t x v)) ∧
-      ∀ x ∈ periodicSolutions
-          (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
-        ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
-          (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
-          x' 0 = y → x' = x := by
-  have hH' := contMDiff_uncurry_positiveEndHamiltonian hHs
-  have hcyl (α : M) :=
-    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 2)
-      hH' hJq α
-  -- The structures `J_q(t)` are uniformly tame, by periodicity in `t`.
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic one_pos hJqp
-    isCompact_univ (fun α _ ↦ (hJq α).continuousOn.mono fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-    (fun t _ x _ ↦ hJqt t x) he
-  -- Nondegenerate orbits are isolated.
-  have : T2Space M := .of_injective_continuous he_inj he.continuous
-  exact ⟨hH'.of_le (by norm_num), periodic_positiveEndHamiltonian hH, fun α ↦ (hcyl α).1,
-    fun α ↦ (hcyl α).2, ⟨c, hc, fun t x v ↦ hJc t x (mem_univ x) v⟩, fun x hx ↦
-      hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq (hH'.of_le (by norm_num))
-        hx (hnd x hx)⟩
-
 /-! ### The first level of the end -/
 
 /-- **The first level along an end of the pair of pants starts at the end orbit of the limit.** Let
@@ -170,8 +124,12 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart (hω : �
     {x : ℝ → M} (hvx : TendstoUniformlyOn (fun s t ↦ e (v (positiveEndChart q (s, t))))
       (fun t ↦ e (x t)) atTop (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    endData hω hH hHs hJq hJqt hJqp he he_inj hnd
+  have hH₃ := contMDiff_uncurry_positiveEndHamiltonian hHs
+  have hH₂ := hH₃.of_le (m := 2) (by norm_num)
+  have hHper := periodic_positiveEndHamiltonian hH
+  obtain ⟨hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
+    hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃ hJq hJqt hJqp he
+      he_inj hnd
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)
     hH (hHs.of_le (by norm_num)) (hJe k) (by norm_num) (hu k) (hfl k)
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer cylinders of the end data, and the
@@ -228,8 +186,12 @@ theorem tendstoUniformlyOn_positiveEndChart_of_tendstoUniformlyOn_atBot (hω : �
     (hgx : TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (v (positiveEndChart q (s, t)))) (fun t ↦ e (x t)) atTop
       (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    endData hω hH hHs hJq hJqt hJqp he he_inj hnd
+  have hH₃ := contMDiff_uncurry_positiveEndHamiltonian hHs
+  have hH₂ := hH₃.of_le (m := 2) (by norm_num)
+  have hHper := periodic_positiveEndHamiltonian hH
+  obtain ⟨hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
+    hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃ hJq hJqt hJqp he
+      he_inj hnd
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)
     hH (hHs.of_le (by norm_num)) (hJe k) (by norm_num) (hu k) (hfl k)
   set T₁ := max T₀ 2
@@ -291,8 +253,12 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart
     (hg : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
       Tendsto (fun k ↦ e (u k (positiveEndChart q (s + R k, t)))) atTop (𝓝 (e (g (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    endData hω hH hHs hJq hJqt hJqp he he_inj hnd
+  have hH₃ := contMDiff_uncurry_positiveEndHamiltonian hHs
+  have hH₂ := hH₃.of_le (m := 2) (by norm_num)
+  have hHper := periodic_positiveEndHamiltonian hH
+  obtain ⟨hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
+    hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃ hJq hJqt hJqp he
+      he_inj hnd
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)
     hH (hHs.of_le (by norm_num)) (hJe k) (by norm_num) (hu k) (hfl k)
   set T₁ := max T₀ 2
@@ -350,8 +316,12 @@ theorem tendstoUniformlyOn_positiveEndChart_of_forall_tendstoUniformlyOn_positiv
         (𝓝 (e (v (positiveEndChart q (s, t)))))) :
     TendstoUniformlyOn (fun s t ↦ e (v (positiveEndChart q (s, t)))) (fun t ↦ e (x t)) atTop
       (Icc 0 1) := by
-  obtain ⟨hH₂, hHper, hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
-    endData hω hH hHs hJq hJqt hJqp he he_inj hnd
+  have hH₃ := contMDiff_uncurry_positiveEndHamiltonian hHs
+  have hH₂ := hH₃.of_le (m := 2) (by norm_num)
+  have hHper := periodic_positiveEndHamiltonian hH
+  obtain ⟨hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
+    hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃ hJq hJqt hJqp he
+      he_inj hnd
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)
     hH (hHs.of_le (by norm_num)) (hJe k) (by norm_num) (hu k) (hfl k)
   set T₁ := max T₀ 2
