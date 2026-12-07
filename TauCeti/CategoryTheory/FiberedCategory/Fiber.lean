@@ -8,9 +8,10 @@ module
 public import Mathlib.CategoryTheory.FiberedCategory.Cartesian
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
+public import TauCeti.CategoryTheory.FiberedCategory.HomLift
 
 /-!
-# Isomorphisms in fibers
+# Isomorphisms and opposites of fibers
 
 The inclusion of a fiber reflects isomorphisms: an inverse to a vertical isomorphism
 is again vertical. This lets invertibility be checked in the ambient category while
@@ -21,9 +22,15 @@ ambient category (`Fiber.homOfLift`), shows that morphisms of a fiber into the d
 cartesian morphism are determined by their composites with it (`Fiber.hom_ext_of_isCartesian`),
 and gives the isomorphism in a fiber between the domains of two cartesian morphisms over the same
 base morphism with the same codomain (`Fiber.isoOfIsCartesian`), lifting Mathlib's
-`IsCartesian.domainUniqueUpToIso` to the fiber. That section is not part of the adaptation below.
+`IsCartesian.domainUniqueUpToIso` to the fiber.
 
-The reflection of isomorphisms is adapted from `Mei/CategoryTheory/FiberedCategory/Fiber.lean` in
+The section on opposite categories defines the mutually inverse functors `Fiber.opFunctor` and
+`Fiber.unopFunctor` and packages them into the canonical equivalence
+`Fiber.opEquivalence : (Fiber p S)ᵒᵖ ≌ Fiber p.op (op S)` between the opposite of a fiber of `p`
+and the corresponding fiber of `p.op`, together with its compatibility with `fiberInclusion`.
+
+The cartesian and opposite sections are not part of the adaptation below. The reflection of
+isomorphisms is adapted from `Mei/CategoryTheory/FiberedCategory/Fiber.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `68536122a97fed8e87bc6870b9427151971b9ab2` (Apache 2.0).
 -/
@@ -119,5 +126,107 @@ lemma fiberInclusion_map_isoOfIsCartesian_id_hom (φ' : fiberInclusion.obj a ⟶
 end isoOfIsCartesian
 
 end Cartesian
+
+section Opposite
+
+open Opposite
+
+variable {𝒮 : Type*} {𝒳 : Type*} [Category* 𝒮] [Category* 𝒳]
+
+/-- The canonical functor `(Fiber p S)ᵒᵖ ⥤ Fiber p.op (op S)`. -/
+-- Exposed: the statements of `fiberInclusion_map_opFunctor_map`, `opEquivalence_unitIso`, and
+-- `opEquivalence_counitIso` only typecheck when `opFunctor` unfolds.
+@[expose]
+def opFunctor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) : (Fiber p S)ᵒᵖ ⥤ Fiber p.op (op S) where
+  obj x := mk (congrArg op x.unop.property)
+  map φ :=
+    have : p.IsHomLift (𝟙 S) φ.unop.val := φ.unop.property
+    ⟨φ.unop.val.op, IsHomLift.op (𝟙 S) φ.unop.val⟩
+
+/-- The canonical functor `Fiber p.op (op S) ⥤ (Fiber p S)ᵒᵖ`. -/
+-- Exposed: the statements of `fiberInclusion_map_unopFunctor_map`, `opEquivalence_unitIso`, and
+-- `opEquivalence_counitIso` only typecheck when `unopFunctor` unfolds.
+@[expose]
+def unopFunctor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) : Fiber p.op (op S) ⥤ (Fiber p S)ᵒᵖ where
+  obj x := op (mk (congrArg unop x.property))
+  map φ :=
+    have : p.op.IsHomLift (𝟙 (op S)) φ.val := φ.property
+    op ⟨φ.val.unop, IsHomLift.unop (𝟙 (op S)) φ.val⟩
+
+@[simp]
+lemma fiberInclusion_obj_opFunctor_obj (p : 𝒳 ⥤ 𝒮) (S : 𝒮) (x : (Fiber p S)ᵒᵖ) :
+    fiberInclusion.obj ((opFunctor p S).obj x) = op (fiberInclusion.obj x.unop) :=
+  rfl
+
+@[simp]
+lemma fiberInclusion_map_opFunctor_map (p : 𝒳 ⥤ 𝒮) (S : 𝒮) {x y : (Fiber p S)ᵒᵖ} (φ : x ⟶ y) :
+    fiberInclusion.map ((opFunctor p S).map φ) = (fiberInclusion.map φ.unop).op :=
+  rfl
+
+@[simp]
+lemma fiberInclusion_obj_unopFunctor_obj (p : 𝒳 ⥤ 𝒮) (S : 𝒮) (x : Fiber p.op (op S)) :
+    fiberInclusion.obj ((unopFunctor p S).obj x).unop = (fiberInclusion.obj x).unop :=
+  rfl
+
+@[simp]
+lemma fiberInclusion_map_unopFunctor_map (p : 𝒳 ⥤ 𝒮) (S : 𝒮) {x y : Fiber p.op (op S)}
+    (φ : x ⟶ y) :
+    fiberInclusion.map ((unopFunctor p S).map φ).unop = (fiberInclusion.map φ).unop :=
+  rfl
+
+@[simp]
+lemma opFunctor_comp_unopFunctor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
+    opFunctor p S ⋙ unopFunctor p S = 𝟭 (Fiber p S)ᵒᵖ :=
+  rfl
+
+@[simp]
+lemma unopFunctor_comp_opFunctor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
+    unopFunctor p S ⋙ opFunctor p S = 𝟭 (Fiber p.op (op S)) :=
+  rfl
+
+lemma opFunctor_comp_fiberInclusion (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
+    opFunctor p S ⋙ fiberInclusion = (fiberInclusion (p := p) (S := S)).op :=
+  rfl
+
+lemma unopFunctor_comp_fiberInclusion (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
+    unopFunctor p S ⋙ (fiberInclusion (p := p) (S := S)).op = fiberInclusion :=
+  rfl
+
+/-- The canonical equivalence `(Fiber p S)ᵒᵖ ≌ Fiber p.op (op S)`. -/
+-- Exposed: the statements of `opEquivalence_unitIso` and `opEquivalence_counitIso` only
+-- typecheck when `opEquivalence` unfolds.
+@[expose]
+def opEquivalence (p : 𝒳 ⥤ 𝒮) (S : 𝒮) : (Fiber p S)ᵒᵖ ≌ Fiber p.op (op S) where
+  functor := opFunctor p S
+  inverse := unopFunctor p S
+  unitIso := Iso.refl _
+  counitIso := Iso.refl _
+  functor_unitIso_comp X := by
+    -- `opFunctor p S ⋙ unopFunctor p S` and `unopFunctor p S ⋙ opFunctor p S` are
+    -- definitionally `𝟭`, so the `Iso.refl _` unit and counit components are `𝟙`.
+    change (opFunctor p S).map (𝟙 X) ≫ 𝟙 ((opFunctor p S).obj X) = 𝟙 ((opFunctor p S).obj X)
+    rw [Functor.map_id, Category.comp_id]
+
+@[simp]
+lemma opEquivalence_functor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
+    (opEquivalence p S).functor = opFunctor p S :=
+  (rfl)
+
+@[simp]
+lemma opEquivalence_inverse (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
+    (opEquivalence p S).inverse = unopFunctor p S :=
+  (rfl)
+
+@[simp]
+lemma opEquivalence_unitIso (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
+    (opEquivalence p S).unitIso = Iso.refl _ :=
+  (rfl)
+
+@[simp]
+lemma opEquivalence_counitIso (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
+    (opEquivalence p S).counitIso = Iso.refl _ :=
+  (rfl)
+
+end Opposite
 
 end CategoryTheory.Functor.Fiber
