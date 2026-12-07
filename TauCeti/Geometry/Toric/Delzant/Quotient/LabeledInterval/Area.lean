@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Delzant.Quotient.LabeledInterval
+public import TauCeti.Geometry.Toric.Delzant.Quotient.LabeledInterval.Basic
 public import TauCeti.Geometry.Toric.WeightedCircle.Area
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSqRadius
