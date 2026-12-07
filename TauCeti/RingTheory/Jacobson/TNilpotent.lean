@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Submodule.Superfluous
 
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.Algebra.Module.BassModule
 
 /-!
 # Left T-nilpotence and Nakayama's lemma for all modules
@@ -181,28 +180,15 @@ section Ring
 
 variable {A : Type u} [Ring A]
 
-/-- The shift `eᵢ ↦ a i • eᵢ₊₁` on `ℕ →₀ A`, whose `id - bassShift a` has as range the submodule
-spanned by the relations `eᵢ - a i • eᵢ₊₁` of Bass's module. -/
-private noncomputable def bassShift (a : ℕ → A) : (ℕ →₀ A) →ₗ[A] ℕ →₀ A :=
-  Finsupp.linearCombination A fun i ↦ Finsupp.single (i + 1) (a i)
-
-private theorem bassShift_apply_zero (a : ℕ → A) (f : ℕ →₀ A) : bassShift a f 0 = 0 := by
-  simp [bassShift, Finsupp.linearCombination_apply, Finsupp.sum_apply]
-
-private theorem bassShift_apply_succ (a : ℕ → A) (f : ℕ →₀ A) (n : ℕ) :
-    bassShift a f (n + 1) = f n * a n := by
-  simp +contextual [bassShift, Finsupp.linearCombination_apply, Finsupp.sum_apply,
-    Finsupp.single_apply]
-
 /-- The range of the shift lies in `J • ⊤` when the sequence lies in `J`. -/
 private theorem bassShift_mem_smul_top {J : Ideal A} {a : ℕ → A} (ha : ∀ i, a i ∈ J)
     (f : ℕ →₀ A) : bassShift a f ∈ J • (⊤ : Submodule A (ℕ →₀ A)) := by
-  have hle : LinearMap.range (bassShift a) ≤ J • (⊤ : Submodule A (ℕ →₀ A)) := by
-    rw [bassShift, Finsupp.range_linearCombination, Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    simpa using Submodule.smul_mem_smul (ha i)
-      (Submodule.mem_top (x := Finsupp.single (i + 1) (1 : A)))
-  exact hle (LinearMap.mem_range_self _ f)
+  induction f using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => simpa only [map_add] using Submodule.add_mem _ hf hg
+  | single i x =>
+    rw [bassShift_single, ← mul_one (x * a i), ← smul_eq_mul, ← Finsupp.smul_single]
+    exact Submodule.smul_mem_smul (J.mul_mem_left x (ha i)) Submodule.mem_top
 
 /-- If `J • (ℕ →₀ A)` is superfluous in the free module `ℕ →₀ A`, then the left ideal `J` is left
 T-nilpotent. Together with `TauCeti.IsLeftTNilpotent.isSuperfluous_smul_top`, a single countably
