@@ -63,6 +63,9 @@ charts whose source does not contain `x`
   identified with bundle tests.
 * `Bundle.Trivialization.chartTestCLM`: extension of native test functions on a chart target to
   bundle tests, as a continuous linear map.
+* `Bundle.Trivialization.chartTestCLE`: for a chart defined on all of `M`, the same extension as an
+  isomorphism of topological vector spaces, whose inverse reads a bundle test in the chart and the
+  frame (`Bundle.Trivialization.chartTestCLE_symm_apply`).
 * `Bundle.Trivialization.chartLocalizationCLM`: the chart localization of bundle tests, as a
   continuous linear map into the test functions supported in a compact subset of the chart target.
   Bundle tests supported near a compact set in the chart are the chart extensions of their chart
@@ -600,6 +603,76 @@ theorem exists_chartTestCLM_chartLocalizationCLM_eq (hc : ContMDiffOn I 𝓘(ℝ
   by_cases hz : z ∈ closure {x | s x ≠ 0}
   · rw [hψ', ContMDiffMap.coeFn_mk, hN1 (hs hz), one_smul]
   · rw [Bundle.apply_eq_zero_of_notMem_closure hz, smul_zero]
+
+section GlobalChart
+
+/-- **Bundle tests supported in a chart are chart extensions.** A bundle test whose closed support
+lies in the source of a smooth chart `c` with smooth inverse is the extension, through `c` and the
+frame `t`, of a test function on the chart target. -/
+theorem exists_chartTestCLM_eq_of_tsupport_subset (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source)
+    (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target) (hct : c.source ⊆ t.baseSet)
+    {s : BundleTest I F V} (hs : closure {x | s x ≠ 0} ⊆ c.source) :
+    ∃ φ : 𝓓(⟨c.target, c.open_target⟩, F), t.chartTestCLM c hc hct φ = s := by
+  obtain ⟨N, -, hKN, L, hL, -, Ψ, hΨ⟩ := t.exists_chartTestCLM_chartLocalizationCLM_eq hc hcs hct
+    isOpen_univ s.isCompact_tsupport (by simpa using hs)
+  exact ⟨_, hΨ s hKN⟩
+
+variable (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source)
+  (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target) (hct : c.source ⊆ t.baseSet)
+  (hsrc : c.source = univ)
+
+include hcs hsrc in
+/-- When the source of a smooth chart `c` with smooth inverse is all of `M`, every bundle test is
+the extension of a test function on the chart target. -/
+theorem chartTestCLM_surjective : Function.Surjective (t.chartTestCLM c hc hct) := fun s ↦
+  t.exists_chartTestCLM_eq_of_tsupport_subset hc hcs hct (s := s) (hsrc ▸ subset_univ _)
+
+/-- **Bundle tests over a global chart are test functions on its target.** When the source of a
+smooth chart `c` with smooth inverse is all of `M`, and `t` is a bundle frame over it, extension of
+test functions on the chart target through the chart and the frame
+(`Bundle.Trivialization.chartTestCLM`) is an isomorphism of topological vector spaces onto the
+bundle tests. Its inverse reads a bundle test `s` in the chart and the frame: the test function
+`y ↦ t (s (c⁻¹ y))` (`Bundle.Trivialization.chartTestCLE_symm_apply`). -/
+def chartTestCLE : 𝓓(⟨c.target, c.open_target⟩, F) ≃L[ℝ] BundleTest I F V where
+  toLinearEquiv := LinearEquiv.ofBijective (t.chartTestCLM c hc hct).toLinearMap
+    ⟨t.chartTestCLM_injective c hc hct, t.chartTestCLM_surjective hc hcs hct hsrc⟩
+  continuous_toFun := (t.chartTestCLM c hc hct).continuous
+  continuous_invFun := by
+    let g := (LinearEquiv.ofBijective (t.chartTestCLM c hc hct).toLinearMap
+      ⟨t.chartTestCLM_injective c hc hct, t.chartTestCLM_surjective hc hcs hct hsrc⟩).symm
+    let := frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x)
+      (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
+    refine (BundleTest.continuous_iff_continuous_comp g.toLinearMap).2 fun K ↦ ?_
+    -- On the tests supported in `K`, the inverse is the chart localization along a cutoff equal
+    -- to `1` near `K`, which is continuous.
+    obtain ⟨N, -, hKN, L, hL, -, Ψ, hΨ⟩ := t.exists_chartTestCLM_chartLocalizationCLM_eq hc hcs
+      hct isOpen_univ K.isCompact (by simp [hsrc])
+    have heq : g.toLinearMap ∘ BundleTest.ofCompactlySupported I F V ∘ ofSupportedIn K =
+        TestFunction.ofSupportedIn hL ∘ Ψ ∘ BundleTest.ofCompactlySupported I F V ∘
+          ofSupportedIn K := by
+      funext s
+      refine g.symm_apply_eq.1 ?_ |>.symm
+      exact hΨ _ (by simpa [tsupport_def] using (mem_supportedIn.1 s.property).trans hKN)
+    rw [heq]
+    exact (TestFunction.continuous_ofSupportedIn hL).comp
+      (Ψ.continuous.comp (BundleTest.continuous_ofSupportedIn K))
+
+@[simp]
+theorem coe_chartTestCLE :
+    ⇑(t.chartTestCLE hc hcs hct hsrc) = t.chartTestCLM c hc hct :=
+  (rfl)
+
+/-- The inverse of `Bundle.Trivialization.chartTestCLE` reads a bundle test in the chart and the
+frame. -/
+theorem chartTestCLE_symm_apply (s : BundleTest I F V) {y : E} (hy : y ∈ c.target) :
+    (t.chartTestCLE hc hcs hct hsrc).symm s y =
+      t.continuousLinearMapAt ℝ (c.symm y) (s (c.symm y)) := by
+  conv_rhs => rw [← (t.chartTestCLE hc hcs hct hsrc).apply_symm_apply s]
+  have hy' : c.symm y ∈ c.source := c.map_target hy
+  rw [coe_chartTestCLE, t.chartTestCLM_apply_of_mem c hc hct _ hy', c.right_inv hy,
+    t.continuousLinearMapAt_symmL (hct hy')]
+
+end GlobalChart
 
 end Bundle.Trivialization
 
