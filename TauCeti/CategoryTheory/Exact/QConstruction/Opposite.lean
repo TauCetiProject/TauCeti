@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.IsoCat
 public import TauCeti.CategoryTheory.Exact.QConstruction.Functor
 
 /-!
@@ -29,7 +30,9 @@ relations of the universal property.
 
 * `TauCeti.ExactStructure.QConstruction.opFunctor`: the functor `Q(E) ⥤ Q(E.op)`.
 * `TauCeti.ExactStructure.QConstruction.unopFunctor`: the functor `Q(E.op) ⥤ Q(E)`.
-* `TauCeti.ExactStructure.QConstruction.opEquiv`: the equivalence `Q(E) ≌ Q(E.op)` they form.
+* `TauCeti.ExactStructure.QConstruction.opIsoCat`: the isomorphism of categories `Q(E) ≅ Q(E.op)`
+  they form.
+* `TauCeti.ExactStructure.QConstruction.opEquiv`: the underlying equivalence `Q(E) ≌ Q(E.op)`.
 
 ## Main results
 
@@ -201,25 +204,20 @@ theorem unopFunctor_comp_opFunctor : unopFunctor E ⋙ opFunctor E = 𝟭 E.op.Q
   Functor.ext_of_iso (mkNatIso (fun X => Iso.refl (mk E.op X)) (by simp) (by simp))
     (fun _ => rfl) fun _ => rfl
 
-/-- **The Q-construction of the opposite exact category.** The equivalence `Q(E) ≌ Q(E.op)`
-formed by `opFunctor E` and `unopFunctor E`. Its functors are mutually inverse on the nose, by
-`opFunctor_comp_unopFunctor` and `unopFunctor_comp_opFunctor`. -/
-noncomputable def opEquiv : E.QConstruction ≌ E.op.QConstruction where
+/-- **The Q-construction of the opposite exact category.** The isomorphism of categories
+`Q(E) ≅ Q(E.op)` formed by `opFunctor E` and `unopFunctor E`, which are mutually inverse on the
+nose by `opFunctor_comp_unopFunctor` and `unopFunctor_comp_opFunctor`. -/
+@[expose, simps]
+noncomputable def opIsoCat : IsoCat E.QConstruction E.op.QConstruction where
   functor := opFunctor E
   inverse := unopFunctor E
-  unitIso := eqToIso (opFunctor_comp_unopFunctor E).symm
-  counitIso := eqToIso (unopFunctor_comp_opFunctor E)
-  functor_unitIso_comp X := by simp [eqToHom_map]
+  unit_eq := (opFunctor_comp_unopFunctor E).symm
+  counit_eq := unopFunctor_comp_opFunctor E
 
-/-- The functor of `opEquiv E` is `opFunctor E`. -/
-@[simp]
-theorem opEquiv_functor : (opEquiv E).functor = opFunctor E :=
-  (rfl)
-
-/-- The inverse of `opEquiv E` is `unopFunctor E`. -/
-@[simp]
-theorem opEquiv_inverse : (opEquiv E).inverse = unopFunctor E :=
-  (rfl)
+/-- The equivalence `Q(E) ≌ Q(E.op)` underlying the isomorphism of categories `opIsoCat E`. -/
+@[expose, simps! functor inverse]
+noncomputable def opEquiv : E.QConstruction ≌ E.op.QConstruction :=
+  (opIsoCat E).toEquivalence
 
 section Map
 
