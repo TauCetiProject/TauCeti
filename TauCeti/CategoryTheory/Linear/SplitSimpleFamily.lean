@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import TauCeti.CategoryTheory.Linear.Biproduct
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
@@ -71,6 +72,9 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
   `TauCeti.IsSplitSimpleFamily.exists_homDual` gives the dual basis of any basis;
 * `TauCeti.IsSplitSimpleFamily.exists_finset_hom_eq_zero` and
   `TauCeti.IsSplitSimpleFamily.sum_sum_comp_eq_id`: the completeness relation;
+* `TauCeti.IsSplitSimpleFamily.finrank_hom_self`, `TauCeti.IsSplitSimpleFamily.finrank_hom_of_ne`
+  and `TauCeti.IsSplitSimpleFamily.moduleFinite_hom`: the members have one-dimensional
+  endomorphisms and no morphisms between each other, and every Hom module is finite;
 * `TauCeti.IsSplitSimpleFamily.directSumTensorEquiv`: morphisms into the image of an object under
   a linear functor, with inverse `TauCeti.IsSplitSimpleFamily.directSumTensorEquiv_symm_apply`.
 
@@ -391,6 +395,32 @@ theorem sum_sum_comp_eq_id (X : C) (s : Finset ι) (hs : ∀ j ∉ s, ∀ g : S 
       refine Finset.sum_eq_zero fun k _ ↦ ?_
       rw [← Category.assoc, hS.homOrthogonal.eq_zero (Ne.symm hji) (f ≫ c j k), zero_comp]
   · rw [hs i hi f, zero_comp, zero_comp]
+
+/-- Over a nontrivial semiring, the members of a split simple family are nonzero. -/
+theorem id_ne_zero [Nontrivial R] (i : ι) : 𝟙 (S i) ≠ 0 := by
+  intro h
+  refine one_ne_zero ((hS.bijective_algebraMap i).injective (End.ext ?_) : (1 : R) = 0)
+  rw [End.algebraMap_asHom, End.algebraMap_asHom, one_smul, zero_smul, h]
+
+/-- The endomorphisms of a member of a split simple family form a free module of rank one. -/
+theorem finrank_hom_self [StrongRankCondition R] (i : ι) :
+    Module.finrank R (S i ⟶ S i) = 1 := by
+  rw [← (End.linearEquiv (R := R)).finrank_eq,
+    ← (LinearEquiv.ofBijective (Algebra.linearMap R (End (S i)))
+      (hS.bijective_algebraMap i)).finrank_eq, Module.finrank_self]
+
+/-- Over a nontrivial semiring, morphisms between distinct members of a split simple family form
+the zero module. -/
+theorem finrank_hom_of_ne [Nontrivial R] {i j : ι} (hij : i ≠ j) :
+    Module.finrank R (S i ⟶ S j) = 0 :=
+  have : Subsingleton (S i ⟶ S j) := hS.homOrthogonal hij
+  Module.finrank_zero_of_subsingleton
+
+/-- **The Hom modules are finite.** -/
+theorem moduleFinite_hom (X Y : C) : Module.Finite R (X ⟶ Y) := by
+  obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
+  have (a : κ) := (hS.free_finite_hom (f a) Y).2
+  exact .equiv (Linear.homCongr R e (Iso.refl Y)).symm
 
 section DirectSum
 
