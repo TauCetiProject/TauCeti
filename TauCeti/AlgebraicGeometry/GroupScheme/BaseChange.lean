@@ -11,8 +11,8 @@ public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.GrpLimits
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Points of the base change of a group scheme

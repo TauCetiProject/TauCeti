@@ -85,6 +85,7 @@ lemma pullback_one_point_eq (c : LineBundleClass G.left) (T : Over S) :
   rw [Hom.one_def, Over.comp_left, Over.toUnit_left, pullback_comp]
 
 /-- A class trivial along the unit section pulls back to the trivial class at the unit point. -/
+@[simp]
 lemma pullback_one_point {c : LineBundleClass G.left} (hunit : pullback η[G].left c = 1) :
     pullback (1 : T ⟶ G).left c = 1 := by
   rw [pullback_one_point_eq, hunit, pullback_one]

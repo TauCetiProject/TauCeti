@@ -211,6 +211,8 @@ lemma cubeClass_pullback_fst (c : LineBundleClass G.left) :
   simpa only [pairing_pullback_fst] using hbase
 
 /-- A trivial cube class remains trivial after any base change of the monoid scheme. -/
+-- Rewrite before simp unfolds the underlying schemes of the base change.
+@[simp↓]
 lemma cubeClass_pullback_fst_eq_one {c : LineBundleClass G.left} (hc : cubeClass c = 1) :
     cubeClass (G := (Over.pullback s).obj G) (pullback (Limits.pullback.fst G.hom s) c) = 1 := by
   rw [cubeClass_pullback_fst s c]
