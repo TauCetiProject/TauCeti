@@ -114,6 +114,7 @@ theorem coeff_monomialQuasisymmetric (α : Composition n) (t : σ →₀ ℕ) :
 
 /-- The coefficient of `M_α` at the exponent vector of `∏ᵢ x_(φ i)^(aᵢ)`, for a strictly increasing
 map `φ`, is `1`. -/
+@[simp]
 theorem coeff_sum_single_monomialQuasisymmetric (α : Composition n) {φ : Fin α.length → σ}
     (hφ : StrictMono φ) :
     (monomialQuasisymmetric σ R α).coeff (∑ i, single (φ i) (α.blocksFun i)) = 1 := by
@@ -160,6 +161,7 @@ theorem isQuasisymmetric_monomialQuasisymmetric (α : Composition n) :
 
 /-- **Setting the last variable to zero preserves `M_α`**: evaluating `M_α` in `d + 1` variables at
 `x_0, …, x_(d-1), 0` gives `M_α` in `d` variables. -/
+@[simp]
 theorem aeval_snoc_zero_monomialQuasisymmetric (d : ℕ) (α : Composition n) :
     aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0)
         (monomialQuasisymmetric (Fin (d + 1)) R α) =
@@ -175,6 +177,7 @@ theorem isHomogeneous_monomialQuasisymmetric (α : Composition n) :
     simp only [coe_equivFunOnFinite_symm, α.sum_blocksFun]
 
 /-- Changing the coefficients along a ring homomorphism fixes `M_α`. -/
+@[simp]
 theorem map_monomialQuasisymmetric {S : Type*} [CommSemiring S] (f : R →+* S)
     (α : Composition n) :
     map f (monomialQuasisymmetric σ R α) = monomialQuasisymmetric σ S α := by

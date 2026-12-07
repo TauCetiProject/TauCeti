@@ -44,6 +44,8 @@ components of a quasisymmetric polynomial are quasisymmetric as well.
   are allowed to vanish.
 * `MvPolynomial.isQuasisymmetric_iff_killCompl`: the form through `MvPolynomial.killCompl`.
 * `MvPolynomial.IsSymmetric.isQuasisymmetric`: symmetric polynomials are quasisymmetric.
+* `TauCeti.symmetricSubalgebra_le_quasisymmetricSubalgebra`: the symmetric polynomials form a
+  subalgebra of the quasisymmetric polynomials.
 * `MvPolynomial.IsQuasisymmetric.killCompl`: discarding the letters outside the range of a strictly
   increasing map preserves quasisymmetry.
 * `MvPolynomial.IsQuasisymmetric.aeval_snoc_zero`: setting the last variable to zero preserves
@@ -122,12 +124,15 @@ theorem killCompl_eq (hp : p.IsQuasisymmetric) {k : ℕ} (φ ψ : Fin k ↪o σ)
     killCompl φ.injective p = killCompl ψ.injective p :=
   isQuasisymmetric_iff_killCompl.mp hp k φ ψ
 
+@[simp]
 theorem C (r : R) : IsQuasisymmetric (C r : MvPolynomial σ R) :=
   isQuasisymmetric_iff_killCompl.mpr fun _ _ _ => by rw [killCompl_C, killCompl_C]
 
+@[simp]
 theorem zero : IsQuasisymmetric (0 : MvPolynomial σ R) := by
   simpa only [map_zero] using C (σ := σ) (0 : R)
 
+@[simp]
 theorem one : IsQuasisymmetric (1 : MvPolynomial σ R) := by
   simpa only [map_one] using C (σ := σ) (1 : R)
 
@@ -143,6 +148,7 @@ theorem smul (r : R) (hp : p.IsQuasisymmetric) : (r • p).IsQuasisymmetric := b
   simpa only [smul_eq_C_mul] using (C r).mul hp
 
 /-- Changing the coefficients along a ring homomorphism preserves quasisymmetry. -/
+@[simp]
 theorem map (hp : p.IsQuasisymmetric) (f : R →+* S) : (map f p).IsQuasisymmetric :=
   isQuasisymmetric_iff_killCompl.mpr fun k φ ψ => by
     rw [killCompl_map, killCompl_map, hp.killCompl_eq φ ψ]
@@ -224,5 +230,10 @@ variable {σ R}
 theorem mem_quasisymmetricSubalgebra (p : MvPolynomial σ R) :
     p ∈ quasisymmetricSubalgebra σ R ↔ p.IsQuasisymmetric :=
   Iff.rfl
+
+/-- The symmetric polynomials form a subalgebra of the quasisymmetric polynomials. -/
+theorem symmetricSubalgebra_le_quasisymmetricSubalgebra :
+    symmetricSubalgebra σ R ≤ quasisymmetricSubalgebra σ R :=
+  fun _ => IsSymmetric.isQuasisymmetric
 
 end TauCeti
