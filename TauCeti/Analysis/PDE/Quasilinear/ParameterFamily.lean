@@ -53,9 +53,9 @@ hemicontinuity of `η ↦ {u_η}` is continuity of `η ↦ u_η`
 
 ## The argument
 
-Upper hemicontinuity is checked along sequences of parameters: if some open `U ⊇ S(η₀)` missed
-infinitely many `S(η)`, a sequence of parameters `ηₖ → η₀` in `s` would have `S(ηₖ) ⊄ U` for every
-`k`, against the stability theorem for sequences of problems
+Upper hemicontinuity is checked along sequences of parameters
+(`UpperHemicontinuousWithinAt.of_seq_forall_isOpen`): for parameters `ηₖ → η₀` in `s`, every open
+`U ⊇ S(η₀)` eventually contains `S(ηₖ)` by the stability theorem for sequences of problems
 (`TauCeti.PDE.eventually_setOf_forall_energyFormH1_quasilinear_eq_subset`, and
 `TauCeti.PDE.eventually_setOf_exists_forall_energyFormH1_quasilinear_eq_subset` in
 `C(closure Ω)`). The parameter space need not be metrizable: it suffices that the neighbourhood
@@ -122,18 +122,13 @@ theorem upperHemicontinuousWithinAt_setOf_forall_energyFormH1_quasilinear_eq
       u - g η ∈ w1p0Submodule volume Omega 2 ∧
         ∀ φ : W1p0 volume Omega 2,
           energyFormH1 (fun x => A η x (W1p.value u x)) 0 0 u φ = ℓ η φ}) s η₀ := by
-  refine upperHemicontinuousWithinAt_iff_forall_isOpen.2 fun U hU hSU => ?_
-  by_contra h
-  -- Otherwise parameters `ηₖ ∈ s` tending to `η₀` have solutions outside `U`.
-  obtain ⟨η, hη, hηU⟩ :=
-    exists_seq_forall_of_frequently ((not_eventually.1 h).and_eventually self_mem_nhdsWithin)
-  -- The stability theorem for the sequence of problems puts them in `U` eventually.
-  obtain ⟨k, hk⟩ := (eventually_setOf_forall_energyFormH1_quasilinear_eq_subset
-    (An := fun k => A (η k)) (gn := fun k => g (η k)) (ℓn := fun k => ℓ (η k)) hA₀
-    (fun k => hA _ (hηU k).2) (fun k => hAm _ (hηU k).2) (fun k => hAc _ (hηU k).2)
-    (hAlim.mono fun _ hx => hx.comp_tendsto hη) hΩ (hg.tendsto.comp hη) (hℓ.tendsto.comp hη) hU
-    hSU).exists
-  exact (hηU k).1 hk
+  -- Along parameters `ηₖ ∈ s` tending to `η₀`, this is the stability theorem for sequences.
+  refine .of_seq_forall_isOpen fun η hη hηs U hU hSU =>
+    eventually_setOf_forall_energyFormH1_quasilinear_eq_subset
+      (An := fun k => A (η k)) (gn := fun k => g (η k)) (ℓn := fun k => ℓ (η k)) hA₀
+      (fun k => hA _ (hηs k)) (fun k => hAm _ (hηs k)) (fun k => hAc _ (hηs k))
+      (hAlim.mono fun _ hx => hx.comp_tendsto hη) hΩ (hg.tendsto.comp hη) (hℓ.tendsto.comp hη) hU
+      hSU
 
 /-- **Compactness of the solutions over a compact set of parameters.** Let `Ω ⊆ ℝⁿ⁺¹` be a
 bounded open set, let `K` be a compact subset of a first-countable space of parameters, and let
@@ -222,21 +217,16 @@ theorem upperHemicontinuousWithinAt_setOf_exists_forall_energyFormH1_quasilinear
         ∀ᵐ x ∂volume.restrict Omega,
           ∀ hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
             v ⟨x, hx⟩ = W1p.value u x}) s η₀ := by
-  refine upperHemicontinuousWithinAt_iff_forall_isOpen.2 fun U hU hSU => ?_
-  by_contra h
-  -- Otherwise parameters `ηₖ ∈ s` tending to `η₀` have continuous solutions outside `U`.
-  obtain ⟨η, hη, hηU⟩ :=
-    exists_seq_forall_of_frequently ((not_eventually.1 h).and_eventually self_mem_nhdsWithin)
-  -- The stability theorem for the sequence of problems puts them in `U` eventually.
-  obtain ⟨k, hk⟩ := (eventually_setOf_exists_forall_energyFormH1_quasilinear_eq_subset
-    (An := fun k => A (η k)) (fn := fun k => f (η k)) (Fn := fun k => F (η k))
-    (gn := fun k => g (η k)) (Gn := fun k => G (η k)) (ℓn := fun k => ℓ (η k)) hΩ hb hr hrn hq
-    hqn hA₀ (fun k => hA _ (hηU k).2) (fun k => hAm _ (hηU k).2) (fun k => hAc _ (hηU k).2)
-    (hAlim.mono fun _ hx => hx.comp_tendsto hη) (fun k => hf _ (hηU k).2)
-    (fun k => hF _ (hηU k).2) (fun k => hfM _ (hηU k).2) (fun k => hFM _ (hηU k).2)
-    (fun k => hℓf _ (hηU k).2) (hℓ.tendsto.comp hη) (fun k => hgG _ (hηU k).2)
-    (fun k => hG _ (hηU k).2) (fun k => hG0 _ (hηU k).2) (hg.tendsto.comp hη) hU hSU).exists
-  exact (hηU k).1 hk
+  -- Along parameters `ηₖ ∈ s` tending to `η₀`, this is the stability theorem for sequences.
+  refine .of_seq_forall_isOpen fun η hη hηs U hU hSU =>
+    eventually_setOf_exists_forall_energyFormH1_quasilinear_eq_subset
+      (An := fun k => A (η k)) (fn := fun k => f (η k)) (Fn := fun k => F (η k))
+      (gn := fun k => g (η k)) (Gn := fun k => G (η k)) (ℓn := fun k => ℓ (η k)) hΩ hb hr hrn hq
+      hqn hA₀ (fun k => hA _ (hηs k)) (fun k => hAm _ (hηs k)) (fun k => hAc _ (hηs k))
+      (hAlim.mono fun _ hx => hx.comp_tendsto hη) (fun k => hf _ (hηs k)) (fun k => hF _ (hηs k))
+      (fun k => hfM _ (hηs k)) (fun k => hFM _ (hηs k)) (fun k => hℓf _ (hηs k))
+      (hℓ.tendsto.comp hη) (fun k => hgG _ (hηs k)) (fun k => hG _ (hηs k))
+      (fun k => hG0 _ (hηs k)) (hg.tendsto.comp hη) hU hSU
 
 /-- **Compactness in `C(closure Ω)` of the continuous solutions over a compact set of
 parameters.** Let `Ω ⊆ ℝⁿ⁺¹` be a bounded Lipschitz domain, let `r > 1` with `r > (n + 1)/2`, let

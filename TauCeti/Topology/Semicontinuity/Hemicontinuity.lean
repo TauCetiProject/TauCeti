@@ -20,6 +20,11 @@ It is how parameter families of problems without uniqueness are handled: if the 
 each problem is compact and depends upper hemicontinuously on the parameter, then the solutions of
 all the problems with parameters in a compact set form a compact set.
 
+Upper hemicontinuity within `s` at a point whose neighbourhood filter within `s` is countably
+generated can be checked along sequences in `s`
+(`UpperHemicontinuousWithinAt.of_seq_forall_isOpen`): it suffices that for every sequence
+`xₖ → x₀` in `s`, every open set containing `f x₀` eventually contains `f xₖ`.
+
 ## References
 
 * C. D. Aliprantis, K. C. Border, *Infinite Dimensional Analysis*, 3rd ed., Springer, 2006,
@@ -31,6 +36,23 @@ public section
 open Set Filter Topology
 
 variable {α β : Type*} [TopologicalSpace α] [TopologicalSpace β]
+
+/-- **Sequential criterion for upper hemicontinuity.** If the neighbourhood filter of `x₀` within
+`s` is countably generated, then `f` is upper hemicontinuous at `x₀` within `s` as soon as, for
+every sequence `xₖ` in `s` tending to `x₀` and every open set `U` containing `f x₀`, eventually
+`f xₖ ⊆ U`. -/
+theorem UpperHemicontinuousWithinAt.of_seq_forall_isOpen {f : α → Set β} {s : Set α} {x₀ : α}
+    [(𝓝[s] x₀).IsCountablyGenerated]
+    (h : ∀ x : ℕ → α, Tendsto x atTop (𝓝[s] x₀) → (∀ k, x k ∈ s) →
+      ∀ U, IsOpen U → f x₀ ⊆ U → ∀ᶠ k in atTop, f (x k) ⊆ U) :
+    UpperHemicontinuousWithinAt f s x₀ := by
+  refine .of_forall_isOpen fun U hU hfU => ?_
+  by_contra hc
+  -- Otherwise a sequence `xₖ → x₀` in `s` has `f xₖ ⊄ U` for every `k`.
+  obtain ⟨x, hx, hxU⟩ :=
+    exists_seq_forall_of_frequently ((not_eventually.1 hc).and_eventually self_mem_nhdsWithin)
+  obtain ⟨k, hk⟩ := (h x hx (fun k => (hxU k).2) U hU hfU).exists
+  exact (hxU k).1 hk
 
 /-- **The image of a compact set under an upper hemicontinuous correspondence with compact values
 is compact.** If `f` is upper hemicontinuous on the compact set `K` and every `f x`, `x ∈ K`, is
