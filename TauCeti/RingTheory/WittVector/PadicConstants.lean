@@ -38,7 +38,7 @@ polynomial of `F^a` has coefficients in `ℤ_p`.
 
 * `TauCeti.WittVector.padicConstants p k`: the homomorphism `ι_k : ℤ_[p] →+* W(k)`, with
   `TauCeti.WittVector.padicConstants_injective`, uniqueness
-  (`TauCeti.WittVector.ringHom_eq_padicConstants`,
+  (`RingHom.ringHom_eq_padicConstants`,
   `TauCeti.WittVector.algebraMap_eq_padicConstants`), naturality
   `TauCeti.WittVector.map_padicConstants` and the identification
   `TauCeti.WittVector.padicConstants_zmod` of `ι_{𝔽_p}` with `W(𝔽_p) ≅ ℤ_[p]`.
@@ -129,7 +129,7 @@ theorem frobenius_padicConstants (z : ℤ_[p]) :
 
 /-- Any ring homomorphism `ℤ_[p] →+* W(k)` equals `padicConstants p k`, because both agree modulo
 `p ^ (n + 1)` for every `n` and `W(k)` is `p`-adically separated in characteristic `p`. -/
-theorem ringHom_eq_padicConstants (f : ℤ_[p] →+* 𝕎 k) : f = padicConstants p k := by
+theorem _root_.RingHom.ringHom_eq_padicConstants (f : ℤ_[p] →+* 𝕎 k) : f = padicConstants p k := by
   ext z : 1
   refine sub_eq_zero.mp (ext fun n ↦ ?_)
   set m : ℕ := (PadicInt.toZModPow (n + 1) z).val
@@ -150,7 +150,7 @@ theorem ringHom_eq_padicConstants (f : ℤ_[p] →+* 𝕎 k) : f = padicConstant
 @[simp]
 theorem algebraMap_eq_padicConstants [Algebra ℤ_[p] (𝕎 k)] :
     algebraMap ℤ_[p] (𝕎 k) = padicConstants p k :=
-  ringHom_eq_padicConstants (algebraMap ℤ_[p] (𝕎 k))
+  RingHom.ringHom_eq_padicConstants (algebraMap ℤ_[p] (𝕎 k))
 
 /-- The Witt Frobenius as a `ℤ_[p]`-algebra endomorphism of `W(k)`. -/
 def frobeniusAlgHom [Algebra ℤ_[p] (𝕎 k)] :
@@ -159,7 +159,7 @@ def frobeniusAlgHom [Algebra ℤ_[p] (𝕎 k)] :
   commutes' z := by simp
 
 @[simp]
-theorem _root_.WittVector.frobeniusAlgHom_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
+theorem frobeniusAlgHom_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
     frobeniusAlgHom w = _root_.WittVector.frobenius w := by rfl
 
 /-- The `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`. -/
@@ -168,7 +168,7 @@ def frobeniusSubId [Algebra ℤ_[p] (𝕎 k)] :
   (frobeniusAlgHom (p := p) (k := k)).toLinearMap - LinearMap.id
 
 @[simp]
-theorem _root_.WittVector.frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
+theorem frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
     frobeniusSubId w = _root_.WittVector.frobenius w - w := by
   rfl
 
