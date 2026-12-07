@@ -12,7 +12,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.BesselPotential.Algebra
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
-import TauCeti.Analysis.Sobolev.BesselPotential.InterpolatedMultiplication
+import TauCeti.Analysis.Sobolev.BesselPotential.FractionalMultiplication
 import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
 
 /-!
@@ -28,13 +28,12 @@ Let `a : E → A` and `b : E → B` be locally integrable functions with values 
 real spaces, read through their real components `ℓ ∘ a`, and let `g : E → A →L[ℝ] B →L[ℝ] ℝ` be a
 family of bilinear forms smooth on `Ω`. If the components of `a` are `L^p` near `x` and those of
 `b` are `L^q` near `x`, then `y ↦ g y (a y) (b y)` is `L^r` near `x` for `1 / r = 1 / p + 1 / q`
-(`Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero`, Hölder's inequality). If `s ≥ 1` is a
-real order with `s p > n` and the components of `a` and `b` are `H^{s,p}` near `x`, then so is
-`y ↦ g y (a y) (b y)` (`Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_one_le`): these spaces
-are algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin_of_one_le`). This covers
-every integer order `k` with `k p > n`, and when `p ≤ n` every order `s > n / p`. On the `L²`
-scale every real order `s > n / 2` is allowed: if `n < 2 s` and the components of `a` and `b` are
-`H^s` near `x`, then so is `y ↦ g y (a y) (b y)`
+(`Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero`, Hölder's inequality). If `1 < p < ∞`,
+`s` is a real order with `s p > n` and the components of `a` and `b` are `H^{s,p}` near `x`, then
+so is `y ↦ g y (a y) (b y)` (`Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_mul`):
+these spaces are algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_complexBilin`). The
+same holds on the `L²` scale: if `n < 2 s` and the components of `a` and `b` are `H^s` near `x`,
+then so is `y ↦ g y (a y) (b y)`
 (`Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_two_mul`), since `H^s(E)` is an
 algebra for `s > n / 2` (`TemperedDistribution.MemSobolev.mul`).
 
@@ -179,12 +178,11 @@ theorem isLocallyMemSobolevAt_ofFun_bilin_zero {p q r : ℝ≥0∞} [Fact (1 ≤
   exact ⟨h.toLp _, h.coeFn_toLp, TemperedDistribution.memSobolev_zero_iff.2 ⟨_, rfl⟩⟩
 
 /-- **Products of locally `H^{s,p}` functions of real order above the critical exponent.** Let
-`1 < p < ∞` and let `s ≥ 1` be a real order with `s p > n`, where `n` is the dimension of `E`. If
+`1 < p < ∞` and let `s` be a real order with `s p > n`, where `n` is the dimension of `E`. If
 the real components of `a` and of `b` are `H^{s,p}` near `x`, then for a family `g` of bilinear
-forms smooth on `Ω` the function `y ↦ g y (a y) (b y)` is `H^{s,p}` near `x`. When `p ≤ n` every
-order `s > n / p` satisfies `s ≥ 1`. -/
-theorem isLocallyMemSobolevAt_ofFun_bilin_of_one_le {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
-    (hp : 1 < p) (hs : 1 ≤ s) (hsp : (finrank ℝ E : ℝ) < s * p) {a : E → A} {b : E → B}
+forms smooth on `Ω` the function `y ↦ g y (a y) (b y)` is `H^{s,p}` near `x`. -/
+theorem isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_mul {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
+    (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p) {a : E → A} {b : E → B}
     {g : E → A →L[ℝ] B →L[ℝ] ℝ}
     (ha : LocallyIntegrableOn a Ω) (hb : LocallyIntegrableOn b Ω) (hg : ContDiffOn ℝ ∞ g Ω)
     (ha' : ∀ ℓ : A →L[ℝ] ℝ,
@@ -192,9 +190,9 @@ theorem isLocallyMemSobolevAt_ofFun_bilin_of_one_le {p : ℝ≥0} [Fact (1 ≤ (
     (hb' : ∀ ℓ : B →L[ℝ] ℝ,
       (ofFun Ω (fun y ↦ (ℓ (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s p x) :
     (ofFun Ω (fun y ↦ (g y (a y) (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s p x :=
-  isLocallyMemSobolevAt_ofFun_bilin_of (zero_le_one.trans hs)
+  isLocallyMemSobolevAt_ofFun_bilin_of (TauCeti.pos_of_finrank_lt_mul p.coe_nonneg hsp).le
     (fun α β hα hβ ↦
-      hα.exists_memSobolev_bilin_of_one_le hp hs hsp (ContinuousLinearMap.mul ℂ ℂ) hβ)
+      hα.exists_memSobolev_complexBilin hp hsp (ContinuousLinearMap.mul ℂ ℂ) hβ)
     (fun φ w v hw hv ↦ hv ▸ hw.smulLeftCLM_schwartzMap (by exact_mod_cast hp) ENNReal.coe_ne_top φ)
     ha hb hg ha' hb'
 

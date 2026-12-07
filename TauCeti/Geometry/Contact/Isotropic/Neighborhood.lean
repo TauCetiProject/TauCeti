@@ -37,12 +37,13 @@ its germ form
 given linear maps `C q : T_(i q) M → T_(j q) N`, smooth along `Q`, which map `L_q` into the Levi
 orthogonal of `j` and are conformal there, `dβ(C q v, C q w) = c q dα(v, w)` for a smooth
 positive function `c`, there is a partial diffeomorphism `φ` from a neighbourhood of `i(Q)` with
-`φ ∘ i = j` which pulls `β` back to a positive multiple of `α`. Only the values of `C` on the
-Levi orthogonals are used. A lift to the Levi orthogonals of a smooth conformally symplectic
-isomorphism of conformal symplectic normal bundles over the identity of `Q` is such a `C`; the
-factor `c` is the identification of the contact lines `TM ⧸ ker α` and `TN ⧸ ker β` read in the
-trivializations given by `α` and `β`. Neither `Q` nor `M` need be compact. The theorem does not
-claim that `φ` induces the map of `C` on conformal symplectic normal spaces.
+`φ ∘ i = j` which pulls `β` back to a positive multiple of `α`, equal to `c q • α` at `i q`. Only
+the values of `C` on the Levi orthogonals are used. A lift to the Levi orthogonals of a smooth
+conformally symplectic isomorphism of conformal symplectic normal bundles over the identity of `Q`
+is such a `C`; the factor `c` is the identification of the contact lines `TM ⧸ ker α` and
+`TN ⧸ ker β` read in the trivializations given by `α` and `β`, and `φ` induces exactly this
+identification of the contact lines along `Q`. Neither `Q` nor `M` need be compact. The theorem does
+not claim that `φ` induces the map of `C` on conformal symplectic normal spaces.
 
 **The ambient extension.** By the neighbourhood theorem with prescribed first-order data
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_mpullback_eq_smul`) it suffices to
@@ -76,7 +77,7 @@ the ambient extension in the coisotropic embedding theorem
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isHorizontalMap`:
   isotropic embeddings whose Levi orthogonals are related by a smooth conformal map have
   neighbourhood germs related by a partial diffeomorphism pulling `β` back to a
-  positive multiple of `α`.
+  positive multiple of `α`, which induces the conformal factor on the contact lines.
 
 ## References
 
@@ -830,7 +831,8 @@ lift of a smooth conformally symplectic isomorphism of conformal symplectic norm
 identity of `Q` is such a `C`, with `c` the factor on the contact lines trivialized by `α` and `β`.
 Then there is a partial diffeomorphism `φ` from `M` to `N` whose
 source contains `i(Q)`, with `φ ∘ i = j`, which pulls `β` back to a positive multiple of `α` at
-every point of its source. Neither `Q` nor `M` need be compact. -/
+every point of its source, and to exactly `c q • α` at `i q`. So `φ` induces the prescribed
+identification `c` of the contact lines along `Q`. Neither `Q` nor `M` need be compact. -/
 theorem exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isHorizontalMap
     (i : SmoothEmbedding J I ∞ Q M) (j : SmoothEmbedding J K ∞ Q N)
     (hi : IsHorizontalMap J α.kerDistribution i) (hj : IsHorizontalMap J β.kerDistribution j)
@@ -848,7 +850,8 @@ theorem exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isHorizontalMap
       (∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, w] = 0) →
         mextDeriv β.val (j q) ![C q v, C q w] = c q * mextDeriv α.val (i q) ![v, w]) :
     ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = j ∧
-      ∀ x ∈ φ.source, ∃ h : ℝ, 0 < h ∧ TauCeti.mpullback I K φ β.val x = h • α.val x := by
+      (∀ x ∈ φ.source, ∃ h : ℝ, 0 < h ∧ TauCeti.mpullback I K φ β.val x = h • α.val x) ∧
+      ∀ q, TauCeti.mpullback I K φ β.val (i q) = c q • α.val (i q) := by
   -- Auxiliary smooth Riemannian metrics on `M` and `N`.
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace G := K.locallyCompactSpace

@@ -194,8 +194,9 @@ theorem typeABoxDifferential_typeABoxDifferential_of_act_eq_zero [CharP R 2]
 /-! ### Bounded type `D` structures -/
 
 /-- Path sums of `f` along the coefficients of `N`, with maps `L` applied, evaluate `f` on `δⁿ`. -/
-theorem ungradedMatrixAct_map_coeff_apply (N : TypeDStructure d ι X) {n : ℕ}
-    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)) (L : Fin n → A →ₗ[R] A)
+theorem ungradedMatrixAct_map_coeff_apply {M' : Type*} [AddCommGroup M'] [Module R M']
+    (N : TypeDStructure d ι X) {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) (L : Fin n → A →ₗ[R] A)
     (φ : X → M) (z : X) : ungradedMatrixAct X n f (fun l => N.coeff.map (L l)) φ z =
       ∑ x, PiTensorProduct.lift (f.compLinearMap L) (N.iteratedCoeff n x z) (φ x) := by
   rw [ungradedMatrixAct_apply, ← Finset.sum_filter]
@@ -204,8 +205,9 @@ theorem ungradedMatrixAct_map_coeff_apply (N : TypeDStructure d ι X) {n : ℕ}
 
 /-- If the iterate `δⁿ` of `N` vanishes, so do the path sums of every multilinear map `f` on every
 tuple of copies of the coefficient matrix of `N` and of its derivative. -/
-theorem ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero (N : TypeDStructure d ι X) {n : ℕ}
-    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M))
+theorem ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero {M' : Type*} [AddCommGroup M']
+    [Module R M'] (N : TypeDStructure d ι X) {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
     (hn : ∀ x z, N.iteratedCoeff n x z = 0) {F : Fin n → Matrix X X A}
     (hF : ∀ l, F l = N.coeff ∨ F l = N.coeff.map d) : ungradedMatrixAct X n f F = 0 := by
   classical

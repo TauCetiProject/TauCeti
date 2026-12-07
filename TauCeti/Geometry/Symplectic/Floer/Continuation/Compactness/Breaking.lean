@@ -250,7 +250,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_co
   have hend (k : ℕ) :=
     floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_Ici_one hω hJt hJ₁ (hfl k)
       (hint k) (hE k)
-  exact h hR hu hper (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1) fun k ↦ (hend k).2.2
+  exact h hR (sub_one_lt 1) (fun k ↦ (hu k).contMDiffOn) hper (fun k ↦ (hend k).1)
+    (fun k ↦ (hend k).2.1) fun k ↦ (hend k).2.2
 
 /-- **At their positive end, continuation cylinders in a closed manifold break off a Floer cylinder
 of `H₁` between two orbits.** Under the hypotheses of
@@ -316,7 +317,8 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_contin
   have hend (k : ℕ) :=
     floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_Ici_one hω hJt hJ₁ (hfl k)
       (hint k) (hE k)
-  exact h hR hu hper (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1) fun k ↦ (hend k).2.2
+  exact h hR (sub_one_lt 1) (fun k ↦ (hu k).contMDiffOn) hper (fun k ↦ (hend k).1)
+    (fun k ↦ (hend k).2.1) fun k ↦ (hend k).2.2
 
 /-- **At their negative end, continuation cylinders in a closed manifold break off a Floer cylinder
 of `H₀`.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, let `H₀` and
@@ -388,8 +390,9 @@ theorem
   have hend (k : ℕ) :=
     floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_comp_neg_Ici_zero hω hH₀per
       hH₁per hJt hJ₀ (hper k) (hfl k) (hint k) (hE k)
-  exact h hR (u := fun k w ↦ u k (-w)) (fun k ↦ (hu k).comp contDiff_neg.contMDiff)
-    (fun k ↦ (hend k).2.2.2) (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1) fun k ↦ (hend k).2.2.1
+  exact h hR (u := fun k w ↦ u k (-w)) (sub_one_lt 0)
+    (fun k ↦ ((hu k).comp contDiff_neg.contMDiff).contMDiffOn) (fun k ↦ (hend k).2.2.2)
+    (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1) fun k ↦ (hend k).2.2.1
 
 /-- **At their negative end, continuation cylinders in a closed manifold break off a Floer cylinder
 of `H₀` between two orbits.** Under the hypotheses of
@@ -462,7 +465,8 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_neg_add_co
   have hend (k : ℕ) :=
     floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_comp_neg_Ici_zero hω hH₀per
       hH₁per hJt hJ₀ (hper k) (hfl k) (hint k) (hE k)
-  exact h hR (u := fun k w ↦ u k (-w)) (fun k ↦ (hu k).comp contDiff_neg.contMDiff)
-    (fun k ↦ (hend k).2.2.2) (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1) fun k ↦ (hend k).2.2.1
+  exact h hR (u := fun k w ↦ u k (-w)) (sub_one_lt 0)
+    (fun k ↦ ((hu k).comp contDiff_neg.contMDiff).contMDiffOn) (fun k ↦ (hend k).2.2.2)
+    (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1) fun k ↦ (hend k).2.2.1
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

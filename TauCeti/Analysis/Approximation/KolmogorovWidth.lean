@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Order.Filter.AtTopBot.Basic
 
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.Topology.MetricSpace.Bounded
-import TauCeti.Analysis.Normed.Module.FiniteSpan
+import TauCeti.Analysis.Normed.Module.InfDist
 
 /-!
 # Kolmogorov widths and the weak greedy algorithm
@@ -137,6 +138,14 @@ theorem exists_lt_of_kolmogorovWidth_lt {K : Set V} {n : ℕ} {c : ℝ}
   obtain ⟨W, hW⟩ := exists_lt_of_ciInf_lt h
   exact ⟨W.val, W.prop, hW⟩
 
+/-- If the width of a bounded set `K` is less than `c`, some subspace of rank at most `n` is
+within distance less than `c` of every point of `K`. -/
+theorem exists_forall_infDist_lt_of_kolmogorovWidth_lt {K : Set V} (hK : Bornology.IsBounded K)
+    {n : ℕ} {c : ℝ} (h : kolmogorovWidth K n < c) :
+    ∃ W : Submodule ℝ V, Module.rank ℝ W ≤ n ∧ ∀ v ∈ K, infDist v (W : Set V) < c := by
+  obtain ⟨W, hW, hc⟩ := exists_lt_of_kolmogorovWidth_lt h
+  exact ⟨W, hW, fun v hv ↦ (hK.infDist_le_iSup_infDist hv W).trans_lt hc⟩
+
 /-- The Kolmogorov widths are nonincreasing in `n`. -/
 theorem antitone_kolmogorovWidth (K : Set V) : Antitone (kolmogorovWidth K) := fun _ _ hmn ↦
   le_kolmogorovWidth fun _ hW ↦ kolmogorovWidth_le (hW.trans (by exact_mod_cast hmn))
@@ -208,6 +217,11 @@ theorem rank_greedySpace_le (g : ℕ → V) (n : ℕ) : Module.rank ℝ (greedyS
   rw [greedySpace_def, ← Finset.coe_range, ← Finset.coe_image]
   exact (rank_span_finset_le _).trans (by exact_mod_cast Finset.card_image_le.trans (by simp))
 
+/-- The greedy spaces are finite-dimensional. -/
+instance finiteDimensional_greedySpace (g : ℕ → V) (n : ℕ) :
+    FiniteDimensional ℝ (greedySpace g n) :=
+  FiniteDimensional.span_of_finite ℝ ((finite_Iio n).image g)
+
 /-- The greedy errors are nonnegative. -/
 theorem greedyError_nonneg (K : Set V) (g : ℕ → V) (n : ℕ) : 0 ≤ greedyError K g n :=
   Real.iSup_nonneg fun _ ↦ infDist_nonneg
@@ -215,11 +229,8 @@ theorem greedyError_nonneg (K : Set V) (g : ℕ → V) (n : ℕ) : 0 ≤ greedyE
 /-- The distance of a point of a bounded set to the greedy space is at most the greedy error. -/
 theorem infDist_le_greedyError {K : Set V} (hK : Bornology.IsBounded K) {v : V}
     (hv : v ∈ K) (g : ℕ → V) (n : ℕ) :
-    infDist v (greedySpace g n : Set V) ≤ greedyError K g n := by
-  obtain ⟨C, hC⟩ := hK.exists_norm_le
-  refine le_ciSup (f := fun v : K ↦ infDist (v : V) (greedySpace g n : Set V)) ⟨C, ?_⟩ ⟨v, hv⟩
-  rintro _ ⟨w, rfl⟩
-  exact (Submodule.infDist_le_norm _ _).trans (hC w w.prop)
+    infDist v (greedySpace g n : Set V) ≤ greedyError K g n :=
+  hK.infDist_le_iSup_infDist hv _
 
 /-- A nonnegative pointwise bound on distances to the greedy space bounds the greedy error. -/
 theorem greedyError_le {K : Set V} {g : ℕ → V} {n : ℕ} {c : ℝ} (hc : 0 ≤ c)
