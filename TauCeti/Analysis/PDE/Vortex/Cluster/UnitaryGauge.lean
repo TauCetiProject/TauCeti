@@ -738,10 +738,11 @@ theorem exists_norm_gaugeTransform_sub_mulField_le_mul_exp (m₁ m₂ : ℕ) {c 
   -- The connection part: `‖∇ |h|²‖ ≤ ‖D log |h|²‖ ≤ KD ε`, and `|h|² ≥ 1 / 2`.
   have hgrad : ‖∇ (fun w ↦ ‖h w‖ ^ 2) z‖ ≤ max KD 0 * ε := by
     rw [norm_gradient_eq_norm_fderiv]
-    exact (norm_fderiv_le_norm_fderiv_log ((hh.differentiable (by norm_num) z).norm_sq ℝ)
-      (pow_pos (norm_pos_iff.2 (hh₀ z)) 2) hup).trans <| (hKD x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol
-        hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hh hh₀ hα δ (le_of_max_le_left hδ₀δ) hδ
-          z).trans (mul_le_mul_of_nonneg_right (le_max_left KD 0) hε)
+    exact (norm_fderiv_le_norm_fderiv_log (fun w ↦ ‖h w‖ ^ 2) z
+      (pow_pos (norm_pos_iff.2 (hh₀ z)) 2).ne' (by simpa using hup)).trans <|
+      (hKD x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hh hh₀ hα
+        δ (le_of_max_le_left hδ₀δ) hδ z).trans
+        (mul_le_mul_of_nonneg_right (le_max_left KD 0) hε)
   have hcon : ‖∇ (fun w ↦ ‖h w‖ ^ 2) z‖ ^ 2 / ‖h z‖ ^ 2 ≤ 2 * (max KD 0 * ε) ^ 2 := by
     rw [div_le_iff₀ (by linarith)]
     nlinarith [pow_le_pow_left₀ (norm_nonneg _) hgrad 2,
@@ -906,7 +907,8 @@ private theorem exists_norm_fderiv_laplacian_log_norm_sq_le_mul_exp (m₁ m₂ :
         (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) z)).trans ?_
   -- `|D |h|²| ≤ |D log |h|²|`, as `|h|² ≤ 1`.
   have hDg : ‖fderiv ℝ g z‖ ≤ max KD 0 * ε :=
-    (norm_fderiv_le_norm_fderiv_log hdg (pow_pos (norm_pos_iff.2 (hh₀ z)) 2) hgup).trans <|
+    (norm_fderiv_le_norm_fderiv_log g z (pow_pos (norm_pos_iff.2 (hh₀ z)) 2).ne'
+      (by simpa [g] using hgup)).trans <|
       (hKD x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hh hh₀ hα
         δ (le_of_max_le_left hδ₀δ) hδ z).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hε)
   -- The two overlap terms, the second with the roles of the clusters exchanged.
