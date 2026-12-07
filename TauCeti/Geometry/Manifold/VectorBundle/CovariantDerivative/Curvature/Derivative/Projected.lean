@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Projected
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
+import TauCeti.Analysis.Normed.Group.FiniteSum
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -340,20 +341,6 @@ private theorem norm_hom_hom_add_sub_sub_le {x : M} {c₁ c₂ : ℝ}
       exacts [hDA w u v, hAD w v u, hDA w v u, hAD w u v]
     _ = 4 * c₁ * c₂ * ‖w‖ * ‖u‖ * ‖v‖ * ‖a‖ := by ring
 
-/-- Summing pointwise bounds `|f i - Q (g i)| ≤ C`, for an operator `Q` of norm at most one,
-gives `|∑ᵢ f i| ≤ |∑ᵢ g i| + n C`, where `n` is the number of terms. -/
-private theorem norm_sum_le_norm_sum_add_card_mul {W : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] {ι : Type*} [Fintype ι] {Q : W →L[ℝ] W} (hQ : ∀ y, ‖Q y‖ ≤ ‖y‖)
-    {f g : ι → W} {C : ℝ} (h : ∀ i, ‖f i - Q (g i)‖ ≤ C) :
-    ‖∑ i, f i‖ ≤ ‖∑ i, g i‖ + Fintype.card ι * C := by
-  calc ‖∑ i, f i‖ = ‖Q (∑ i, g i) + ∑ i, (f i - Q (g i))‖ := by
-        rw [map_sum, ← Finset.sum_add_distrib]
-        simp only [add_sub_cancel]
-    _ ≤ ‖∑ i, g i‖ + ∑ _i : ι, C :=
-      (norm_add_le _ _).trans (add_le_add (hQ _)
-        ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ h i)))
-    _ = _ := by simp
-
 variable (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
     (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)))
   (hPP : ∀ y a, P y (P y a) = P y a) {x : M}
@@ -451,8 +438,9 @@ theorem norm_sum_derivCurvatureTensor_projected_le_of_apply_eq_self {ι : Type*}
   have h (i : ι) := norm_derivCurvatureTensor_projected_sub_le_of_apply_eq_self cov covT hP hPP
     hPadj hR hP₁ hP₂ (b i) u (b i) ha
   simp only [b.orthonormal.1, mul_one] at h
-  refine (norm_sum_le_norm_sum_add_card_mul (Q := P x)
-    (C := (2 * K * c₁ + 4 * c₁ * c₂) * ‖u‖ * ‖a‖) hPs.norm_apply_le h).trans_eq (by ring)
+  refine (TauCeti.norm_sum_le_norm_sum_add_card_mul (Q := P x)
+    (C := (2 * K * c₁ + 4 * c₁ * c₂) * ‖u‖ * ‖a‖) hPs.norm_apply_le fun i _ ↦ h i).trans_eq
+    (by rw [Finset.card_univ]; ring)
 
 /-- **The divergence of the curvature of the projected connection on the kernel of `P`.** Under
 the hypotheses of `CovariantDerivative.norm_derivCurvatureTensor_projected_sub_le_of_apply_eq_self`,
@@ -473,9 +461,9 @@ theorem norm_sum_derivCurvatureTensor_projected_le_of_apply_eq_zero {ι : Type*}
   have h (i : ι) := norm_derivCurvatureTensor_projected_sub_le_of_apply_eq_zero cov covT hP hPP
     hPadj hR hP₁ hP₂ (b i) u (b i) ha
   simp only [b.orthonormal.1, mul_one] at h
-  refine (norm_sum_le_norm_sum_add_card_mul (Q := 1 - P x)
+  refine (TauCeti.norm_sum_le_norm_sum_add_card_mul (Q := 1 - P x)
     (C := (2 * K * c₁ + 4 * c₁ * c₂) * ‖u‖ * ‖a‖) (fun y ↦ by simpa using hPs.norm_sub_apply_le y)
-    (fun i ↦ by simpa using h i)).trans_eq (by ring)
+    (fun i _ ↦ by simpa using h i)).trans_eq (by rw [Finset.card_univ]; ring)
 
 end Bound
 
