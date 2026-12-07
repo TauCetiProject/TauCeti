@@ -203,7 +203,6 @@ theorem blockTriangular_one_add_lowerMask (ε' : n → ℤˣ) (o : n → ℤ) (Z
 
 omit [Fintype n] in
 /-- The diagonal entries of `1 + lowerMask ε' o Z` are `1`. -/
-@[simp]
 theorem one_add_lowerMask_apply_self (ε' : n → ℤˣ) (o : n → ℤ) (Z : Matrix n n ℂ) (i : n) :
     (1 + lowerMask ε' o Z) i i = 1 := by
   simp
