@@ -96,7 +96,7 @@ theorem modularPolynomialPlaneCompactifiedEquiv_X :
       (Ideal.Quotient.mk (modularPolynomialPlaneIdeal n) (C X)) =
       Subgroup.compactifiedQuotientComap (Gamma0 n).map_sl2zToPSL2R_le_range_psl2zToPSL2R
         jMeromorphicFunction := by
-  apply (show Function.Injective resH from (resH).injective)
+  apply_fun resH using (resH).injective
   rw [compactifiedQuotientUpperHalfPlaneComap_modularPolynomialPlaneCompactifiedEquiv_mk n (C X),
     aevalAeval_X]
   apply MeromorphicFunction.ext
@@ -109,7 +109,7 @@ theorem modularPolynomialPlaneCompactifiedEquiv_Y :
     modularPolynomialPlaneCompactifiedEquiv n
       (Ideal.Quotient.mk (modularPolynomialPlaneIdeal n) Y) =
       scaledJMeromorphicFunction n := by
-  apply (show Function.Injective resH from (resH).injective)
+  apply_fun resH using (resH).injective
   rw [compactifiedQuotientUpperHalfPlaneComap_modularPolynomialPlaneCompactifiedEquiv_mk n Y,
     aevalAeval_Y]
   apply MeromorphicFunction.ext
