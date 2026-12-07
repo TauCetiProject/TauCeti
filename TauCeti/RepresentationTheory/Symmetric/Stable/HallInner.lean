@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.RepresentationTheory.Symmetric.Specht.Extremes
 
 /-!
@@ -127,12 +128,10 @@ cycle type `ρ`. -/
 @[simp]
 theorem stableHallInner_stableEsymm_stablePsumPart (ρ : n.Partition) :
     stableHallInner R n (stableEsymm R n) (stablePsumPart R ρ) = (-1) ^ (n - ρ.parts.card) := by
-  have h : n + ρ.parts.card = n - ρ.parts.card + 2 * ρ.parts.card := by
-    have := ρ.card_parts_le
-    omega
   rw [stableHallInner_comm, ← stableSchur_ones, stableHallInner_stablePsumPart_stableSchur,
-    spechtCharValue_ones, h, pow_add, pow_mul, neg_one_sq, one_pow, mul_one, Int.cast_pow,
-    Int.cast_neg, Int.cast_one]
+    spechtCharValue_ones]
+  push_cast
+  rw [add_comm, neg_one_pow_add_eq_sub ρ.card_parts_le]
 
 /-- **The power-sum expansion of a symmetric function**: over a `ℚ`-algebra,
 `f = ∑_μ z_μ⁻¹ ⟨f, p_μ⟩ p_μ` for every symmetric function `f` of degree `n`. It is the

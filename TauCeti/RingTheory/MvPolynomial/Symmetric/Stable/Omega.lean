@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -333,13 +334,10 @@ theorem omega_of_stablePsumPart (μ : n.Partition) :
         ← pow_add]
       congr 1
       ring
-  have hn : n + μ.parts.card = n - μ.parts.card + 2 * μ.parts.card := by
-    have := μ.card_parts_le
-    omega
   rw [of_stablePsumPart, map_multiset_prod, Multiset.map_pmap]
   simp only [omega_of_stablePsum, Multiset.pmap_eq_map_attach, Multiset.prod_map_mul,
     Multiset.attach_map_val' _ fun i => (-1 : SymmetricFunction R) ^ (i + 1)]
-  rw [hsign, μ.parts_sum, hn, pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
+  rw [hsign, μ.parts_sum, add_comm, neg_one_pow_add_eq_sub μ.card_parts_le]
 
 end CommRing
 

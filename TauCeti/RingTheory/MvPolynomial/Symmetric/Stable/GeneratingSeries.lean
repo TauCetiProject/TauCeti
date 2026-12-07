@@ -226,10 +226,14 @@ private theorem derivative_mk_smul_of_stablePsum (c : ℕ → R) :
       PowerSeries.mk fun n => c (n + 1) • of _ (n + 1) (stablePsum R n.succ_ne_zero) := by
   refine PowerSeries.ext fun n => ?_
   have hn : ((n + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr n.succ_ne_zero
+  -- The point: the factor `n + 1` from differentiating cancels the `(n + 1)⁻¹`.
+  have hc :
+      ((n + 1 : ℕ) : R) * (c (n + 1) * algebraMap ℚ R ((n + 1 : ℕ) : ℚ)⁻¹) = c (n + 1) := by
+    rw [← map_natCast (algebraMap ℚ R), mul_left_comm _ (c (n + 1)), ← map_mul,
+      mul_inv_cancel₀ hn, map_one, mul_one]
   have hcast : (n : SymmetricFunction R) + 1 = algebraMap R _ ((n + 1 : ℕ) : R) := by simp
   simp only [coeff_derivative, coeff_mk, Nat.succ_ne_zero, ↓reduceDIte]
-  rw [mul_comm, hcast, ← Algebra.smul_def, smul_smul, ← map_natCast (algebraMap ℚ R),
-    mul_left_comm, ← map_mul, mul_inv_cancel₀ hn, map_one, mul_one]
+  rw [hcast, ← Algebra.commutes, ← Algebra.smul_def, smul_smul, hc]
 
 /-- **`H(t) = exp (∑_{k ≥ 1} pₖ tᵏ / k)`** over a `ℚ`-algebra. -/
 theorem hsymmSeries_eq_subst_exp :
