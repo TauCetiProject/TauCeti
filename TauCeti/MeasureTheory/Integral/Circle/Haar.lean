@@ -19,8 +19,8 @@ transport: a Haar integral of `g` equals the circle average of `g ∘ Complex.ar
 circle. These comparisons let results such as the Poisson integral formula be read as statements
 about integrals over the additive circle. In particular the mean value property and the Cauchy
 integral formula become statements about Haar integrals over any positive-period additive circle
-(`integral_haarAddCircle_comp_toCircle_eq_apply`,
-`integral_haarAddCircle_comp_toCircle_smul_div_eq_apply`).
+(`DiffContOnCl.integral_haarAddCircle_comp_toCircle`,
+`DiffContOnCl.integral_haarAddCircle_comp_toCircle_smul_div`).
 -/
 
 public section
@@ -51,30 +51,6 @@ theorem integral_haarAddCircle_comp_toCircle {T : ℝ} [Fact (0 < T)]
   congr 1
   field_simp
 
-/-- **Mean value property on the additive circle.** If `f` is complex differentiable on the open
-disc of center `c` and radius `|R|` and continuous on its closure, then its normalized Haar
-integral over the circle `t ↦ R * toCircle t + c` is its value at the center. -/
-theorem integral_haarAddCircle_comp_toCircle_eq_apply {T : ℝ} [Fact (0 < T)]
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-    {f : ℂ → E} {c : ℂ} {R : ℝ} (hf : DiffContOnCl ℂ f (Metric.ball c |R|)) :
-    (∫ t : AddCircle T, f (R * (toCircle t : ℂ) + c) ∂haarAddCircle) = f c := by
-  rw [integral_haarAddCircle_comp_toCircle]
-  exact hf.circleAverage
-
-/-- **Cauchy integral formula on the additive circle.** If `f` is complex differentiable on the
-open disc of center `c` and radius `|R|` and continuous on its closure, then for every `w` in the
-disc, the normalized Haar integral over the circle `z = R * toCircle t + c` of
-`((z - c) / (z - w)) • f z` is `f w`; here `z - c = R * toCircle t`. -/
-theorem integral_haarAddCircle_comp_toCircle_smul_div_eq_apply {T : ℝ} [Fact (0 < T)]
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-    {f : ℂ → E} {c w : ℂ} {R : ℝ} (hf : DiffContOnCl ℂ f (Metric.ball c |R|))
-    (hw : w ∈ Metric.ball c |R|) :
-    (∫ t : AddCircle T, ((R * (toCircle t : ℂ)) / (R * (toCircle t : ℂ) + c - w)) •
-      f (R * (toCircle t : ℂ) + c) ∂haarAddCircle) = f w := by
-  simpa only [add_sub_cancel_right] using
-    (integral_haarAddCircle_comp_toCircle (T := T) (fun z ↦ ((z - c) / (z - w)) • f z) c R).trans
-      (hf.circleAverage_smul_div hw)
-
 local instance : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
 /-- On the unit circle, `AddCircle.toCircle` inverts `Complex.arg`. -/
@@ -101,3 +77,33 @@ theorem integral_haarAddCircle_eq_circleAverage_arg
   simpa [toCircle_apply_mk, circleMap] using (Circle.exp_arg (Circle.exp θ)).symm
 
 end AddCircle
+
+namespace DiffContOnCl
+
+open AddCircle
+
+/-- **Mean value property on the additive circle.** If `f` is complex differentiable on the open
+disc of center `c` and radius `|R|` and continuous on its closure, then its normalized Haar
+integral over the circle `t ↦ R * toCircle t + c` is its value at the center. -/
+theorem integral_haarAddCircle_comp_toCircle {T : ℝ} [Fact (0 < T)]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    {f : ℂ → E} {c : ℂ} {R : ℝ} (hf : DiffContOnCl ℂ f (Metric.ball c |R|)) :
+    (∫ t : AddCircle T, f (R * (toCircle t : ℂ) + c) ∂haarAddCircle) = f c := by
+  rw [AddCircle.integral_haarAddCircle_comp_toCircle]
+  exact hf.circleAverage
+
+/-- **Cauchy integral formula on the additive circle.** If `f` is complex differentiable on the
+open disc of center `c` and radius `|R|` and continuous on its closure, then for every `w` in the
+disc, the normalized Haar integral over the circle `z = R * toCircle t + c` of
+`((z - c) / (z - w)) • f z` is `f w`; here `z - c = R * toCircle t`. -/
+theorem integral_haarAddCircle_comp_toCircle_smul_div {T : ℝ} [Fact (0 < T)]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    {f : ℂ → E} {c w : ℂ} {R : ℝ} (hf : DiffContOnCl ℂ f (Metric.ball c |R|))
+    (hw : w ∈ Metric.ball c |R|) :
+    (∫ t : AddCircle T, ((R * (toCircle t : ℂ)) / (R * (toCircle t : ℂ) + c - w)) •
+      f (R * (toCircle t : ℂ) + c) ∂haarAddCircle) = f w := by
+  simpa only [add_sub_cancel_right] using
+    (AddCircle.integral_haarAddCircle_comp_toCircle (T := T)
+      (fun z ↦ ((z - c) / (z - w)) • f z) c R).trans (hf.circleAverage_smul_div hw)
+
+end DiffContOnCl
