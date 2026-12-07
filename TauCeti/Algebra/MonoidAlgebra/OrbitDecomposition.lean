@@ -24,13 +24,13 @@ subscheme of `F`.
 
 Over a semifield `K`, the points with a given support face `F` are the characters of `F`
 with values in the units of `K`: such a character `ψ` extends by zero outside `F` to the point
-`AddMonoidAlgebra.facePoint F ψ`, and every point is obtained in this way from its support face
-(`AddMonoidAlgebra.faceStratumEquiv`). So the points of `Spec R[M]` are the disjoint union over the
-faces `F` of `M` of the character groups of the faces (`AddMonoidAlgebra.pointEquivSigma`).
+`SaturatedAddSubmonoid.facePoint F ψ`, and every point is obtained in this way from its support
+face (`AddMonoidAlgebra.faceStratumEquiv`). So the points of `Spec R[M]` are the disjoint union over
+the faces `F` of `M` of the character groups of the faces (`AddMonoidAlgebra.pointEquivSigma`).
 
 The characters of `M` with values in `Kˣ`, the `K`-points of the torus `Spec R[gp M]`, act on the
-points by multiplying the values on monomials (`AddMonoidAlgebra.smul_apply_single`), and the
-action preserves support faces. When `M` is cancellative and `Kˣ` is a divisible group, for
+points by multiplying the values on monomials (`AddMonoidAlgebra.smul_algHom_apply_single`), and
+the action preserves support faces. When `M` is cancellative and `Kˣ` is a divisible group, for
 instance when `K` is an algebraically closed field, every character of a face extends to a
 character of `M`. So the torus acts transitively on the points with a given support face, and these
 are exactly the torus orbits (`AddMonoidAlgebra.orbit_eq_faceStratum`). This is the decomposition of
@@ -40,8 +40,8 @@ normality or finite generation hypothesis.
 ## Main definitions
 
 * `AddMonoidAlgebra.supportFace φ`: the face of the exponents whose monomial does not vanish at `φ`.
-* `AddMonoidAlgebra.facePoint F ψ`: the point extending a unit-valued character `ψ` of the face `F`
-  by zero.
+* `SaturatedAddSubmonoid.facePoint F ψ`: the point extending a unit-valued character `ψ` of the
+  face `F` by zero.
 * `AddMonoidAlgebra.faceStratum R K F`: the points with support face `F`.
 * `AddMonoidAlgebra.faceStratumEquiv R K F`: the points with support face `F` are the unit-valued
   characters of `F`.
@@ -97,7 +97,8 @@ theorem mem_supportFace {φ : AddMonoidAlgebra R M →ₐ[R] K} {a : M} :
 /-- A monomial outside the support face of a point vanishes there. -/
 theorem apply_single_eq_zero_of_notMem {φ : AddMonoidAlgebra R M →ₐ[R] K} {a : M} (r : R)
     (ha : a ∉ supportFace φ) : φ (single a r) = 0 := by
-  rw [← mul_one r, ← smul_eq_mul, ← smul_single, map_smul, not_not.mp ha, smul_zero]
+  rw [← mul_one r, ← smul_eq_mul, ← smul_single, map_smul,
+    not_not.mp (mem_supportFace.not.mp ha), smul_zero]
 
 /-- A point lies on the zero locus of the face ideal of a submonoid `F` exactly when its support
 face is contained in `F`: the closed face subscheme of a face `F` consists of the points whose
@@ -111,60 +112,61 @@ theorem faceIdeal_le_ker_iff (φ : AddMonoidAlgebra R M →ₐ[R] K) (F : AddSub
 
 end SupportFace
 
+end AddMonoidAlgebra
+
 /-! ### The point attached to a character of a face -/
 
-section FacePoint
+namespace SaturatedAddSubmonoid
 
-variable [CommSemiring K] [Algebra R K]
+open AddMonoidAlgebra Multiplicative
 
-open scoped Classical in
-/-- The character of `M` extending a unit-valued character `ψ` of a face `F` by zero outside `F`. -/
-private noncomputable def faceCharacter (F : SaturatedAddSubmonoid M) (ψ : Multiplicative F →* Kˣ) :
-    Multiplicative M →* K where
-  toFun a := if h : a.toAdd ∈ F then ψ (ofAdd ⟨a.toAdd, h⟩) else 0
-  map_one' := by
-    simp only [toAdd_one, zero_mem F, ↓reduceDIte]
-    exact congrArg Units.val (map_one ψ)
-  map_mul' a b := by
-    rw [toAdd_mul]
-    by_cases ha : a.toAdd ∈ F <;> by_cases hb : b.toAdd ∈ F
-    · simp only [ha, hb, add_mem ha hb, ↓reduceDIte, ← Units.val_mul, ← map_mul]
-      rfl
-    all_goals
-      have hab : a.toAdd + b.toAdd ∉ F := fun h ↦ by
-        have := F.addSaturated.add_mem_iff.mp h
-        tauto
-      simp [ha, hb, hab]
+variable {R M K : Type*} [CommSemiring R] [AddCommMonoid M] [CommSemiring K] [Algebra R K]
 
 /-- The point of `Spec R[M]` extending a unit-valued character `ψ` of a face `F` by zero: it sends
-`single a r` to `r • ψ a` for `a ∈ F` and to `0` otherwise. -/
+`single a r` to `r • ψ a` for `a ∈ F` and to `0` otherwise. It is the restriction to the face
+followed by the point of `Spec R[F]` given by `ψ`. -/
 noncomputable def facePoint (F : SaturatedAddSubmonoid M) (ψ : Multiplicative F →* Kˣ) :
     AddMonoidAlgebra R M →ₐ[R] K :=
-  lift R K M (faceCharacter F ψ)
+  (lift R K F ((Units.coeHom K).comp ψ)).comp (F.faceRestriction F.addSaturated R)
 
 /-- The point attached to a character `ψ` of a face takes the value `r • ψ a` at `single a r` for
 `a` in the face. -/
+@[simp]
+theorem facePoint_single_coe (F : SaturatedAddSubmonoid M) (ψ : Multiplicative F →* Kˣ) (a : F)
+    (r : R) : F.facePoint ψ (single (a : M) r) = r • (ψ (ofAdd a) : K) := by
+  simp [facePoint, F.faceRestriction_single_mem F.addSaturated a r, lift_single]
+
+/-- The form of `SaturatedAddSubmonoid.facePoint_single_coe` for an element `a` of `M` with a
+proof that it lies in the face. -/
 theorem facePoint_single_of_mem (F : SaturatedAddSubmonoid M) (ψ : Multiplicative F →* Kˣ)
     {a : M} (ha : a ∈ F) (r : R) :
-    facePoint F ψ (single a r) = r • (ψ (ofAdd ⟨a, ha⟩) : K) := by
-  simp [facePoint, faceCharacter, ha]
+    F.facePoint ψ (single a r) = r • (ψ (ofAdd ⟨a, ha⟩) : K) :=
+  F.facePoint_single_coe ψ ⟨a, ha⟩ r
 
 /-- The point attached to a character of a face vanishes on the monomials outside the face. -/
+@[simp]
 theorem facePoint_single_of_notMem (F : SaturatedAddSubmonoid M) (ψ : Multiplicative F →* Kˣ)
     {a : M} (ha : a ∉ F) (r : R) :
-    facePoint F ψ (single a r) = 0 := by
-  simp [facePoint, faceCharacter, ha]
+    F.facePoint ψ (single a r) = 0 := by
+  rw [facePoint, AlgHom.comp_apply, F.faceRestriction_single_of_notMem F.addSaturated ha,
+    map_zero]
 
 /-- The support face of the point attached to a character of a face is that face. -/
 @[simp]
 theorem supportFace_facePoint [NoZeroDivisors K] [Nontrivial K] (F : SaturatedAddSubmonoid M)
-    (ψ : Multiplicative F →* Kˣ) : supportFace (facePoint (R := R) F ψ) = F := by
+    (ψ : Multiplicative F →* Kˣ) : supportFace (F.facePoint (R := R) ψ) = F := by
   refine SaturatedAddSubmonoid.ext' fun a ↦ ?_
   by_cases ha : a ∈ F
-  · simp [facePoint_single_of_mem F ψ ha, ha]
-  · simp [facePoint_single_of_notMem F ψ ha, ha]
+  · simp [F.facePoint_single_of_mem ψ ha, ha]
+  · simp [F.facePoint_single_of_notMem ψ ha, ha]
 
-end FacePoint
+end SaturatedAddSubmonoid
+
+namespace AddMonoidAlgebra
+
+open Multiplicative SaturatedAddSubmonoid
+
+variable {R M K : Type*} [CommSemiring R] [AddCommMonoid M]
 
 /-! ### The decomposition of the points by their support faces -/
 
@@ -196,15 +198,15 @@ noncomputable def faceStratumEquiv (F : SaturatedAddSubmonoid M) :
       map_one' := Units.ext <| by simp [← one_def]
       map_mul' a b := Units.ext <| by
         simp [← map_mul, single_mul_single] }
-  invFun ψ := ⟨facePoint F ψ, supportFace_facePoint F ψ⟩
+  invFun ψ := ⟨F.facePoint ψ, F.supportFace_facePoint ψ⟩
   left_inv φ := Subtype.ext <| algHom_ext (fun a ↦ by
     by_cases ha : a ∈ F
-    · simp [facePoint_single_of_mem F _ ha]
-    · rw [facePoint_single_of_notMem F _ ha,
+    · simp [F.facePoint_single_of_mem _ ha]
+    · rw [F.facePoint_single_of_notMem _ ha,
         apply_single_eq_zero_of_notMem _ (by rwa [mem_faceStratum.mp φ.property])])
     (Subsingleton.elim _ _)
   right_inv ψ := MonoidHom.ext fun a ↦ Units.ext <| by
-    simp [facePoint_single_of_mem F ψ a.toAdd.property]
+    simp
 
 /-- The character attached to a point with support face `F` is its value on the monomials of `F`. -/
 @[simp]
@@ -217,7 +219,7 @@ theorem coe_faceStratumEquiv_apply (F : SaturatedAddSubmonoid M) (φ : faceStrat
 @[simp]
 theorem coe_faceStratumEquiv_symm_apply (F : SaturatedAddSubmonoid M)
     (ψ : Multiplicative F →* Kˣ) :
-    ((faceStratumEquiv R K F).symm ψ : AddMonoidAlgebra R M →ₐ[R] K) = facePoint F ψ :=
+    ((faceStratumEquiv R K F).symm ψ : AddMonoidAlgebra R M →ₐ[R] K) = F.facePoint ψ :=
   (rfl)
 
 variable (R M K) in
@@ -238,7 +240,7 @@ theorem pointEquivSigma_apply_fst (φ : AddMonoidAlgebra R M →ₐ[R] K) :
 /-- A face and a character of it correspond to the point extending the character by zero. -/
 @[simp]
 theorem pointEquivSigma_symm_apply (F : SaturatedAddSubmonoid M) (ψ : Multiplicative F →* Kˣ) :
-    (pointEquivSigma R M K).symm ⟨F, ψ⟩ = facePoint F ψ :=
+    (pointEquivSigma R M K).symm ⟨F, ψ⟩ = F.facePoint ψ :=
   (rfl)
 
 end Stratum
@@ -256,16 +258,15 @@ noncomputable instance instSMulAlgHom :
     SMul (Multiplicative M →* Kˣ) (AddMonoidAlgebra R M →ₐ[R] K) where
   smul t φ := lift R K M ((Units.coeHom K).comp t * (lift R K M).symm φ)
 
-theorem smul_def (t : Multiplicative M →* Kˣ) (φ : AddMonoidAlgebra R M →ₐ[R] K) :
+theorem smul_algHom_def (t : Multiplicative M →* Kˣ) (φ : AddMonoidAlgebra R M →ₐ[R] K) :
     t • φ = lift R K M ((Units.coeHom K).comp t * (lift R K M).symm φ) :=
   rfl
 
 @[simp]
-theorem smul_apply_single (t : Multiplicative M →* Kˣ) (φ : AddMonoidAlgebra R M →ₐ[R] K)
+theorem smul_algHom_apply_single (t : Multiplicative M →* Kˣ) (φ : AddMonoidAlgebra R M →ₐ[R] K)
     (a : M) (r : R) : (t • φ) (single a r) = t (ofAdd a) * φ (single a r) := by
-  rw [smul_def, lift_single, MonoidHom.mul_apply, lift_symm_apply, MonoidHom.comp_apply,
-    Units.coeHom_apply, toAdd_ofAdd, ← mul_smul_comm, ← map_smul, smul_single, smul_eq_mul,
-    mul_one]
+  rw [smul_algHom_def]
+  simp [lift_single, ← mul_smul_comm, ← map_smul, smul_single]
 
 noncomputable instance instMulActionAlgHom :
     MulAction (Multiplicative M →* Kˣ) (AddMonoidAlgebra R M →ₐ[R] K) where
@@ -298,14 +299,14 @@ theorem exists_smul_eq_of_supportFace_eq {φ φ' : AddMonoidAlgebra R M →ₐ[R
   -- Extend the quotient of the characters of `φ'` and `φ` on `F` to a character of `M`.
   obtain ⟨t, ht⟩ := MonoidHom.exists_comp_eq_of_injective_of_rootableBy
     (f := (F.toAddSubmonoid.subtype).toMultiplicative)
-    (fun a b hab ↦ Subtype.ext (congrArg toAdd hab)) (c' / c)
+    (fun a b hab ↦ by simpa using hab) (c' / c)
   refine ⟨t, algHom_ext (fun a ↦ ?_) (Subsingleton.elim _ _)⟩
-  rw [smul_apply_single]
+  rw [smul_algHom_apply_single]
   by_cases ha : a ∈ F
   · let b : Multiplicative F := ofAdd ⟨a, ha⟩
-    have htb : t (ofAdd a) = c' b / c b := DFunLike.congr_fun ht b
+    have htb : t (ofAdd a) = c' b / c b := by simpa [b] using DFunLike.congr_fun ht b
     rw [htb, Units.val_div_eq_div_val, coe_faceStratumEquiv_apply, coe_faceStratumEquiv_apply]
-    exact div_mul_cancel₀ _ ha
+    exact div_mul_cancel₀ _ (mem_supportFace.mp ha)
   · rw [apply_single_eq_zero_of_notMem _ ha, apply_single_eq_zero_of_notMem _ (by rwa [← h]),
       mul_zero]
 
