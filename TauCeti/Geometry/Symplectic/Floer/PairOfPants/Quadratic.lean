@@ -41,6 +41,14 @@ operators at its ends.
   Fredholm (`isFredholm_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq`) and hence
   onto (`surjective_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq`), so its index
   is the dimension of its kernel.
+* **The end data.** In the positive end chart of the end `q` the end Hamiltonian is
+  `(±c_q / 2) ‖y‖²` (`TauCeti.SymplecticForm.positiveEndHamiltonian_div_two_mul_norm_sq`), with
+  the constant orbit `0`, nondegenerate for `c_q ∉ 2πℤ`
+  (`TauCeti.SymplecticForm.isNondegenerateFixedPt_zero_positiveEndHamiltonian_div_two_mul_norm_sq`),
+  and a map vanishing near a point solves there the Floer equation of the model
+  (`isComplexLinearMap_perturbedFDeriv_pairOfPants_div_two_mul_norm_sq_of_eventuallyEq_zero` in
+  the namespace `TauCeti.SymplecticForm`). These are the end hypotheses of the invariance of the
+  index under the data over the core, for data that agree with the model on the ends.
 
 **Proof of the vanishing.** An element of `L²` orthogonal to the range of `D` is a covector field
 `η` on `S`, of class `C²`, annihilated by the formal adjoint `D^*`
@@ -75,7 +83,7 @@ public section
 noncomputable section
 
 open Complex Real Function Set Filter MeasureTheory
-open scoped Topology InnerProductSpace ENNReal
+open scoped Topology InnerProductSpace ENNReal Manifold
 
 namespace TauCeti.SymplecticForm
 
@@ -416,8 +424,9 @@ private theorem contDiff_div_two_mul_norm_sq (c : Puncture → ℝ) (q : Punctur
   contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- In the positive end chart of the end `q`, the end Hamiltonian is `(±c_q / 2) ‖y‖²`. -/
-private theorem positiveEndHamiltonian_div_two_mul_norm_sq (c : Puncture → ℝ) (q : Puncture) :
+/-- In the positive end chart of the end `q`, the end Hamiltonian of the quadratic Hamiltonians
+`(c_q / 2) ‖y‖²` is `(±c_q / 2) ‖y‖²`, with the sign of the end. -/
+theorem positiveEndHamiltonian_div_two_mul_norm_sq (c : Puncture → ℝ) (q : Puncture) :
     positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q =
       fun _ y ↦ q.endSign * c q / 2 * ‖y‖ ^ 2 := by
   funext t y
@@ -425,11 +434,12 @@ private theorem positiveEndHamiltonian_div_two_mul_norm_sq (c : Puncture → ℝ
   ring
 
 omit [FiniteDimensional ℂ F] in
-/-- The perturbation data of the model operator are smooth on `S`, jointly in the point of `S`
-and the target point. -/
-private theorem contDiffAt_uncurry_modelPerturbation (c : Puncture → ℝ) (v : ℂ) {n : ℕ∞}
-    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : F) :
-    ContDiffAt ℝ n (uncurry (modelPerturbation c v)) (z, x) := by
+/-- The pair-of-pants perturbation of the quadratic Hamiltonians `(c_q / 2) ‖y‖²`, evaluated on a
+tangent vector `v` of `S`, is smooth on `S`, jointly in the point of `S` and the target point. -/
+theorem contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq (c : Puncture → ℝ) (v : ℂ)
+    {n : ℕ∞} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : F) :
+    ContDiffAt ℝ n (uncurry fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+      (equivRealProdCLM.symm z) x v) (z, x) := by
   have hP := contDiffAt_pairOfPantsPerturbation_prod (n := n)
     (H := fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) (fun _ ↦ fun _ ↦ rfl)
     (fun q ↦ contDiff_div_two_mul_norm_sq c q) hz x
@@ -458,23 +468,71 @@ theorem perturbedFDeriv_pairOfPants_div_two_mul_norm_sq (c : Puncture → ℝ) (
   rw [perturbedFDeriv_fun_const, neg_eq_zero]
   ext <;> simp [hamiltonianOneForm_apply, h]
 
-/-- The constant map `0` is complex-linear for the model data, at every point. -/
-private theorem isComplexLinearMap_perturbedFDeriv_model (c : Puncture → ℝ) (z : ℝ × ℝ) :
+/-- A map that vanishes near a point solves there the Floer equation of the pair-of-pants
+perturbation of the Hamiltonians `(c_q / 2) ‖y‖²`, for the standard complex structure, as the
+constant map `0` does. -/
+theorem isComplexLinearMap_perturbedFDeriv_pairOfPants_div_two_mul_norm_sq_of_eventuallyEq_zero
+    (c : Puncture → ℝ) {u : ℝ × ℝ → F} {z : ℝ × ℝ} (h : u =ᶠ[𝓝 z] fun _ ↦ 0) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (AlmostComplexStructure.ofComplexModule F)
-      ((imInnerSymplecticForm F).perturbedFDeriv (modelPerturbation c 1) (modelPerturbation c I)
-        (fun _ ↦ 0) z : ℝ × ℝ →ₗ[ℝ] F) := by
-  rw [perturbedFDeriv_pairOfPants_div_two_mul_norm_sq, ContinuousLinearMap.toLinearMap_zero]
+      ((imInnerSymplecticForm F).perturbedFDeriv
+        (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+          (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+          (equivRealProdCLM.symm z) x I)
+        u z : ℝ × ℝ →ₗ[ℝ] F) := by
+  rw [perturbedFDeriv_congr_of_eventuallyEq _ _ _ h,
+    perturbedFDeriv_pairOfPants_div_two_mul_norm_sq, ContinuousLinearMap.toLinearMap_zero]
   exact isComplexLinearMap_zero _ _
 
-/-- Along the constant orbit `0`, the slice defect of the end Hamiltonian vanishes. -/
-private theorem sliceDefect_model (c : Puncture → ℝ) (q : Puncture) (ζ : ℝ × ℝ) :
-    sliceDefect (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField
-      (positiveEndHamiltonian (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) q t))
-      ((fun _ ↦ (0 : F)) ∘ positiveEndChart q) ζ = 0 := by
-  rw [sliceDefect_def, positiveEndHamiltonian_div_two_mul_norm_sq,
+/-! ### The end data of the model -/
+
+/-- The constant orbit `0` is a one-periodic orbit of the end Hamiltonian `(±c_q / 2) ‖y‖²` of
+the quadratic Hamiltonians at every end `q`. -/
+theorem hasDerivAt_zero_positiveEndHamiltonian_div_two_mul_norm_sq (c : Puncture → ℝ)
+    (q : Puncture) (t : ℝ) :
+    HasDerivAt (fun _ ↦ (0 : F)) ((imInnerSymplecticForm F).hamiltonianVectorField
+      (positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q t) 0) t := by
+  rw [positiveEndHamiltonian_div_two_mul_norm_sq,
     hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-  simp [Function.comp_def]
+  simpa using hasDerivAt_const t (0 : F)
+
+/-- The end Hamiltonians `(±c_q / 2) ‖y‖²` of the quadratic Hamiltonians have Lipschitz
+suspensions. -/
+theorem lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_div_two_mul_norm_sq
+    (c : Puncture → ℝ) (q : Puncture) :
+    LipschitzWith (2 * ‖q.endSign * c q / 2‖₊)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
+        (positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q)) := by
+  rw [positiveEndHamiltonian_div_two_mul_norm_sq]
+  exact lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq _
+
+/-- If `c_q ∉ 2πℤ`, the constant orbit `0` of the end Hamiltonian `(±c_q / 2) ‖y‖²` of the
+quadratic Hamiltonians at the end `q` is nondegenerate. -/
+theorem isNondegenerateFixedPt_zero_positiveEndHamiltonian_div_two_mul_norm_sq
+    {c : Puncture → ℝ} (hc' : ∀ q (k : ℤ), c q ≠ 2 * π * k) (q : Puncture) :
+    IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow
+        (positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q)
+        (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_div_two_mul_norm_sq
+          c q) 0 1) 0 := by
+  have h := isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (G := F)
+    (q.endSign * c q / 2) (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq _)
+    (s := 0) (t := 1) fun k hk ↦ by
+      rcases q.endSign_eq_one_or_eq_neg_one with hq | hq <;> rw [hq] at hk
+      · exact hc' q k (by linarith)
+      · exact hc' q (-k) (by push_cast; linarith)
+  convert h using 3
+  rw [positiveEndHamiltonian_div_two_mul_norm_sq]
+
+/-- A map of the end cylinder that vanishes near a point has vanishing slice defect there for the
+end Hamiltonian `(±c_q / 2) ‖y‖²` of the quadratic Hamiltonians. -/
+theorem sliceDefect_positiveEndHamiltonian_div_two_mul_norm_sq_eq_zero_of_eventuallyEq_zero
+    (c : Puncture → ℝ) (q : Puncture) {v : ℝ × ℝ → F} {ζ : ℝ × ℝ} (h : v =ᶠ[𝓝 ζ] fun _ ↦ 0) :
+    sliceDefect (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField
+      (positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q t)) v ζ = 0 :=
+  sliceDefect_eq_zero_of_eventuallyEq (x := fun _ ↦ 0)
+    (hasDerivAt_zero_positiveEndHamiltonian_div_two_mul_norm_sq c q ζ.2) h
 
 /-- The coefficient field of the quadratic model operator on conformal jets is essentially
 bounded. -/
@@ -485,12 +543,17 @@ private theorem memLp_floerConformalJetCoeff_model (c : Puncture → ℝ) :
   memLp_floerConformalJetCoeff_pairOfPants (imInnerSymplecticForm F)
     (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl) (fun q ↦ contDiff_div_two_mul_norm_sq c q)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ ↦ contDiffAt_const)
-    (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c 1 hz 0)
-    (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c I hz 0) contDiffOn_const
+    (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c 1 hz 0)
+    (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c I hz 0)
+    contDiffOn_const
     (Jq := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const) le_rfl
     (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ ⟨rfl, rfl⟩)
-    (fun _ ζ _ ↦ isComplexLinearMap_perturbedFDeriv_model c _) (Cu := 0) (Cδ := 0)
-    (fun _ _ _ _ ↦ by simp) (fun q ζ _ _ ↦ by rw [sliceDefect_model, norm_zero])
+    (fun _ _ _ ↦
+      isComplexLinearMap_perturbedFDeriv_pairOfPants_div_two_mul_norm_sq_of_eventuallyEq_zero c
+        EventuallyEq.rfl) (Cu := 0) (Cδ := 0)
+    (fun _ _ _ _ ↦ by simp) (fun q ζ _ _ ↦ by
+      rw [sliceDefect_positiveEndHamiltonian_div_two_mul_norm_sq_eq_zero_of_eventuallyEq_zero c q
+        (v := (fun _ ↦ (0 : F)) ∘ positiveEndChart q) EventuallyEq.rfl, norm_zero])
 
 /-- **The cokernel of the quadratic model pair of pants vanishes.** Let `F` be a
 finite-dimensional complex inner product space with the symplectic form `Im ⟪·, ·⟫` and the complex
@@ -521,8 +584,8 @@ theorem denseRange_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq
     obtain ⟨η, hηc, hηae, hD⟩ := exists_contDiffOn_ae_eq_forall_floerLinearizationAdjoint_eq_zero
       isWeight_cylindricalWeight (fun _ _ ↦ contDiffAt_const)
       (fun _ _ ↦ by ext v; simp [AlmostComplexStructure.ofComplexModule_apply, smul_smul])
-      (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c 1 hz 0)
-      (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c I hz 0)
+      (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c 1 hz 0)
+      (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c I hz 0)
       (fun _ _ ↦ contDiffAt_const) (memLp_floerConformalJetCoeff_model c) hh
     have hη (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : DifferentiableAt ℝ η z :=
       ((hηc.contDiffAt (hU.mem_nhds hz)).differentiableAt two_ne_zero)
@@ -549,34 +612,29 @@ theorem isFredholm_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq
       (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
         (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).IsFredholm := by
-  have hX (q : Puncture) := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F)
-    (q.endSign * c q / 2)
   -- The constant map `0` is a pair of pants asymptotic to the nondegenerate origin at each end.
   refine isFredholm_floerConformalSobolevOperator_pairOfPants (imInnerSymplecticForm F)
     (fun _ _ ↦ imInnerSymplecticForm_apply _ _) (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl)
     (fun q ↦ contDiff_div_two_mul_norm_sq c q)
-    (fun q ↦ by rw [positiveEndHamiltonian_div_two_mul_norm_sq]; exact hX q)
-    (x := fun _ _ ↦ 0) (fun q t ↦ by
-      rw [positiveEndHamiltonian_div_two_mul_norm_sq,
-        hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-      simpa using hasDerivAt_const t (0 : F)) (fun _ _ ↦ rfl) (fun q ↦ ?_)
+    (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_div_two_mul_norm_sq c)
+    (x := fun _ _ ↦ 0) (hasDerivAt_zero_positiveEndHamiltonian_div_two_mul_norm_sq c)
+    (fun _ _ ↦ rfl) (isNondegenerateFixedPt_zero_positiveEndHamiltonian_div_two_mul_norm_sq hc')
     (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const)
     (fun _ _ ↦ imInnerSymplecticForm_compatible) (fun _ ↦ contDiff_const) (R₁ := 2)
     (fun _ _ _ ↦ rfl) (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ contDiffAt_const)
-    (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c 1 hz 0)
-    (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c I hz 0) (fun _ _ ↦ contDiffAt_const)
+    (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c 1 hz 0)
+    (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c I hz 0)
+    (fun _ _ ↦ contDiffAt_const)
     (fun _ _ ↦ imInnerSymplecticForm_compatible)
-    (fun _ z _ _ ↦ isComplexLinearMap_perturbedFDeriv_model c z)
-    (fun _ ↦ tendsto_const_nhds.tendstoUniformlyOn_const _) (fun q ↦ ?_)
-  · have h := isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero
-      (G := F) (q.endSign * c q / 2) (hX q) (s := 0) (t := 1) fun k hk ↦ by
-        rcases q.endSign_eq_one_or_eq_neg_one with hq | hq <;> rw [hq] at hk
-        · exact hc' q k (by linarith)
-        · exact hc' q (-k) (by push_cast; linarith)
-    convert h using 3
-    rw [positiveEndHamiltonian_div_two_mul_norm_sq]
-  · simp only [sliceDefect_model]
-    exact tendsto_const_nhds.tendstoUniformlyOn_const _
+    (fun _ _ _ _ ↦
+      isComplexLinearMap_perturbedFDeriv_pairOfPants_div_two_mul_norm_sq_of_eventuallyEq_zero c
+        EventuallyEq.rfl)
+    (fun _ ↦ tendsto_const_nhds.tendstoUniformlyOn_const _) fun q ↦ ?_
+  have h (ζ : ℝ × ℝ) :=
+    sliceDefect_positiveEndHamiltonian_div_two_mul_norm_sq_eq_zero_of_eventuallyEq_zero c q
+      (v := (fun _ ↦ (0 : F)) ∘ positiveEndChart q) (ζ := ζ) EventuallyEq.rfl
+  simp only [h]
+  exact tendsto_const_nhds.tendstoUniformlyOn_const _
 
 /-- **The quadratic model pair of pants is onto.** If `c_q ≤ 0` on the input ends at `0` and `1`,
 `c_q ≥ -2π` on the output end at `∞`, and no `c_q` is a multiple of `2π`, the realization
