@@ -121,7 +121,9 @@ theorem exists_linearIsometry_lp_isotropicComplexStableMeasure [Fact (1 ≤ p)] 
   -- `RCLike.ofReal` on `ℂ` is the coercion `ℝ → ℂ`, so the general statement applies verbatim.
   exact exists_linearIsometry_lp_of_norm_sum_smul (𝕜 := ℂ)
     (c := (eLpNorm id p (isotropicComplexStableMeasure q.toReal)).toReal) g hc fun s a ↦ by
-    rw [norm_sum_smul_isotropicComplexStableMeasure hα g hInd hLaw s a, one_div]
+    rw [norm_sum_smul_isotropicComplexStableMeasure hα (σ := 1) g s (hInd.restrict s)
+      (fun i _ ↦ by simpa using hLaw i) a, one_div]
+    simp only [Pi.one_apply, NNReal.coe_one, mul_one]
 
 end TauCeti.Probability
 
