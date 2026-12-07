@@ -10,15 +10,19 @@ public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import Mathlib.RingTheory.Polynomial.Vieta
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.MvPolynomial.ContDiff
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
+public import TauCeti.RingTheory.Polynomial.Resultant.Subdiscriminant
 
 /-!
-# Regularity of the Sylvester matrix and of the discriminant
+# Regularity of the Sylvester matrix, of the discriminant and of the subdiscriminants
 
 The entries of the Sylvester matrix of two polynomials are coefficients of those polynomials or
 zero, and the discriminant of a monic polynomial is, up to sign, the determinant of the Sylvester
 matrix of the polynomial and its derivative. So for polynomials whose coefficients depend `C^n` on
-a parameter, the Sylvester matrix and the discriminant depend `C^n` on it as well.
+a parameter, the Sylvester matrix and the discriminant depend `C^n` on it as well. The
+subdiscriminants of the roots (`Multiset.subdiscr`) are polynomials with integer coefficients in
+the elementary symmetric functions of the roots, hence `C^n` in the coefficients too.
 
 ## Main results
 
@@ -28,6 +32,8 @@ a parameter, the Sylvester matrix and the discriminant depend `C^n` on it as wel
   degree with `C^n` coefficients is `C^n`.
 * `TauCeti.contDiffOn_discr_prod_X_sub_C`: if `b_j(y) = e_j(R(y))` are `C^n`, then the discriminant
   of `∏_{w ∈ R(y)} (X - w)` is `C^n`.
+* `TauCeti.contDiffOn_subdiscr`: under the same hypotheses, every subdiscriminant of `R(y)` is
+  `C^n`.
 -/
 
 public section
@@ -104,5 +110,20 @@ theorem contDiffOn_discr_prod_X_sub_C [Nontrivial 𝔸] {m : ℕ} {b : ℕ → E
   exact contDiffOn_discr_of_monic (fun y _ ↦ monic_multisetProd_X_sub_C (R y))
     (fun y hy ↦ by rw [natDegree_multiset_prod_X_sub_C_eq_card, (hR y hy).1])
     fun k ↦ (hcd k).congr fun y hy ↦ hPc y hy k
+
+/-- **Regularity of the subdiscriminants in the roots.** If `b₁, …, b_m` are `C^n` on `s` and
+`b_j(y) = e_j(R(y))` for a multiset `R(y)` of `m` points, then every subdiscriminant of `R(y)` is
+`C^n` on `s`: it is a polynomial with integer coefficients in the `e_j(R(y))`
+(`Multiset.exists_subdiscr_eq_aeval_esymm`). -/
+theorem contDiffOn_subdiscr {m : ℕ} {b : ℕ → E → 𝔸} {R : E → Multiset 𝔸}
+    (hb : ∀ j ∈ Icc 1 m, ContDiffOn 𝕜 n (b j) s)
+    (hR : ∀ y ∈ s, Multiset.card (R y) = m ∧ ∀ j ∈ Icc 1 m, b j y = (R y).esymm j) (d : ℕ) :
+    ContDiffOn 𝕜 n (fun y ↦ (R y).subdiscr d) s := by
+  obtain ⟨q, hq⟩ := Multiset.exists_subdiscr_eq_aeval_esymm 𝔸 m d
+  refine (ContDiffOn.aeval_mvPolynomial (f := fun y (i : Fin m) ↦ b (i + 1) y)
+    (fun i ↦ hb _ (mem_Icc.2 ⟨by omega, by omega⟩)) q).congr fun y hy ↦ ?_
+  rw [hq _ (hR y hy).1]
+  congr 2 with i
+  exact ((hR y hy).2 _ (mem_Icc.2 ⟨by omega, by omega⟩)).symm
 
 end TauCeti
