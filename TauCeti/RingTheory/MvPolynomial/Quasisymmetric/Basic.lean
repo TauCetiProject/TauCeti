@@ -40,6 +40,7 @@ components of a quasisymmetric polynomial are quasisymmetric as well.
 
 ## Main results
 
+* `MvPolynomial.isQuasisymmetric_iff`: the defining condition, for downstream use.
 * `MvPolynomial.isQuasisymmetric_iff_coeff_mapDomain`: the condition also holds for exponents that
   are allowed to vanish.
 * `MvPolynomial.isQuasisymmetric_iff_killCompl`: the form through `MvPolynomial.killCompl`.
@@ -75,6 +76,14 @@ every order embedding `φ : Fin k ↪o σ`, that is, for every strictly increasi
 def IsQuasisymmetric (p : MvPolynomial σ R) : Prop :=
   ∀ (k : ℕ) (a : Fin k → ℕ), (∀ i, 0 < a i) → ∀ φ ψ : Fin k ↪o σ,
     p.coeff (∑ i, single (φ i) (a i)) = p.coeff (∑ i, single (ψ i) (a i))
+
+/-- The defining condition of `MvPolynomial.IsQuasisymmetric`: for positive exponents
+`a : Fin k → ℕ`, the coefficient of `∏ᵢ x_(φ i)^(aᵢ)` does not depend on the order embedding
+`φ : Fin k ↪o σ`. -/
+theorem isQuasisymmetric_iff {p : MvPolynomial σ R} :
+    p.IsQuasisymmetric ↔ ∀ (k : ℕ) (a : Fin k → ℕ), (∀ i, 0 < a i) → ∀ φ ψ : Fin k ↪o σ,
+      p.coeff (∑ i, single (φ i) (a i)) = p.coeff (∑ i, single (ψ i) (a i)) :=
+  Iff.rfl
 
 /-- **Quasisymmetry with vanishing exponents**: a polynomial is quasisymmetric exactly when, for
 every exponent vector `s` on `Fin k`, whose entries may vanish, the coefficients at
