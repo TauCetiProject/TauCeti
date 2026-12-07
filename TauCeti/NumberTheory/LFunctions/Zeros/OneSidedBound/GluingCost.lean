@@ -35,13 +35,13 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
 
 /-- The logarithm of the residue-vector multiplicity cap for gluing the double lifts, using
-one vector of the final definite rank per place and per double lift, is at most `x⁶⁰`.
+one vector of the final definite rank per place and per double lift, is at most `x²³`.
 Using the final rank gives an upper bound for the count with the individual middle ranks. -/
 theorem log_gluingMultiplicityCap_le :
     let m := (2 : ℕ) ^ D.e
     let r := (3 : ℕ) ^ D.e'
     let n := r + 1 - m + m * (5 * r + 1)
-    log ((D.N : ℝ) ^ (D.levelPrimePlaces.card * (m / 2) * n)) ≤ (x : ℝ) ^ 60 := by
+    log ((D.N : ℝ) ^ (D.levelPrimePlaces.card * (m / 2) * n)) ≤ (x : ℝ) ^ 23 := by
   intro m r n
   have hx := D.three_pow_eight_le_cutoff
   have hx₃₀ : (30 : ℝ) ≤ x := by exact_mod_cast (by omega : 30 ≤ x)
@@ -62,6 +62,5 @@ theorem log_gluingMultiplicityCap_le :
   calc
     _ ≤ (x : ℝ) ^ 12 * x * (x : ℝ) ^ 7 * (x : ℝ) ^ 3 := by gcongr
     _ = (x : ℝ) ^ 23 := by ring
-    _ ≤ _ := pow_le_pow_right₀ (by linarith) (by decide)
 
 end TauCeti.OneSidedBound.AdmissibleData
