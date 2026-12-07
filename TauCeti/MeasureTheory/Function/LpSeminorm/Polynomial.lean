@@ -28,7 +28,7 @@ public noncomputable section
 namespace MeasureTheory
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ]
-  {R : Type*} [NormedRing R] [NormMulClass R] [ProperSpace R] {q : ℝ≥0∞}
+  {R : Type*} [NormedRing R] [NormMulClass R] [ProperSpace R] {q : ENNReal}
 
 /-- A polynomial of degree at most `n` preserves `Lᑫ` membership on the `n`-th moment class.
 No nontrivial-ring, nonzero-polynomial, or positive-degree hypothesis is needed. -/
@@ -59,7 +59,7 @@ theorem AEStronglyMeasurable.memLp_polynomial_eval_iff_pow_natDegree {f : X → 
     by_cases hp0 : p = 0
     · simpa [hp0] using (memLp_const (1 : R) (p := q) (μ := μ))
     rcases subsingleton_or_nontrivial R with _ | _
-    · exact False.elim (hp0 (Polynomial.ext fun _ ↦ Subsingleton.elim _ _))
+    · exact False.elim (hp0 (AddMonoidAlgebra.ext (funext fun _ ↦ Subsingleton.elim _ _)))
     obtain ⟨C, _, hC⟩ := Polynomial.exists_norm_eval_le_mul_one_add_norm_eval
       (A := Polynomial.X ^ p.natDegree) (Q := p)
       (by rw [Polynomial.degree_X_pow, Polynomial.degree_eq_natDegree hp0])
