@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 import TauCeti.NumberTheory.ModularForms.ThetaLift.MarkedBudget
 
 /-!
