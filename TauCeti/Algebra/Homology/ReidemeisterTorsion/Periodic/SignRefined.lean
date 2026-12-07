@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Basic
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -58,7 +59,9 @@ along `A → Q → Q ⧸ m`, as for the componentwise torsion
 element `ε` with `ε * ε = 1`, a sign in each component
 (`HomologicalComplex.exists_componentwiseSignRefinedParityTorsion_eq_mul`), and has the same
 zero pattern, normalization, field case, naturality, basis-change formula and invariance under
-isomorphisms.
+isomorphisms. Hence an identity between componentwise sign-refined torsions up to a sign of `ℤ`
+gives the same identity between componentwise torsions up to such an element `ε`
+(`HomologicalComplex.exists_componentwiseParityTorsion_eq_mul_of_signRefined`).
 
 ## Main definitions
 
@@ -91,6 +94,9 @@ isomorphisms.
   `HomologicalComplex.componentwiseSignRefinedParityTorsion_eq_mul_det`: the components, zero
   pattern, field case, naturality and basis-change formula of the componentwise sign-refined
   torsion.
+* `HomologicalComplex.exists_componentwiseSignRefinedParityTorsion_eq_mul`,
+  `HomologicalComplex.exists_componentwiseParityTorsion_eq_mul_of_signRefined`: the componentwise
+  sign-refined torsion is the componentwise torsion up to a componentwise sign.
 * `HomologicalComplex.componentwiseSignRefinedParityTorsion_eq_of_toMatrix_eq`,
   `HomologicalComplex.componentwiseSignRefinedParityTorsion_reindex`,
   `HomologicalComplex.componentwiseSignRefinedParityTorsion_map`: invariance under a change of
@@ -358,6 +364,28 @@ theorem exists_componentwiseSignRefinedParityTorsion_eq_mul :
   IsArtinianRing.exists_mul_self_eq_one_and_eq_mul _ fun m ↦ by
     rw [mk_componentwiseSignRefinedParityTorsion, mk_componentwiseParityTorsion,
       signRefinedParityTorsion_def]
+
+/-- A sign-refined torsion identity up to a global sign gives the torsion identity up to an
+element `ε` with `ε * ε = 1`: if `τ'(C) = ±x · τ'(C')` for based two-periodic complexes `C` and
+`C'`, then `τ(C) = ε · x · τ(C')`, since each sign-refined torsion is such an element times the
+torsion. -/
+theorem exists_componentwiseParityTorsion_eq_mul_of_signRefined
+    {C' : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))} {n' : ZMod 2 → ℕ}
+    {c' : ∀ i, Basis (Fin (n' i)) A (C'.X i)} {x : Q}
+    (h : ∃ s : ℤˣ, C.componentwiseSignRefinedParityTorsion c f =
+      ((s : ℤ) : Q) * x * C'.componentwiseSignRefinedParityTorsion c' f) :
+    ∃ ε : Q, ε * ε = 1 ∧
+      C.componentwiseParityTorsion c f = ε * x * C'.componentwiseParityTorsion c' f := by
+  obtain ⟨s, h⟩ := h
+  obtain ⟨ε, hε, hC⟩ := exists_componentwiseSignRefinedParityTorsion_eq_mul (C := C) (c := c)
+    (f := f)
+  obtain ⟨ε', hε', hC'⟩ := exists_componentwiseSignRefinedParityTorsion_eq_mul (C := C')
+    (c := c') (f := f)
+  rw [hC, hC'] at h
+  refine ⟨ε * s * ε', ?_, ?_⟩
+  · linear_combination ((s : ℤ) : Q) * ((s : ℤ) : Q) * ε' * ε' * hε +
+      ε' * ε' * Int.cast_units_mul_self (R := Q) s + hε'
+  · linear_combination ε * h - C.componentwiseParityTorsion c f * hε
 
 /-- In a field `F`, the componentwise sign-refined torsion along `f : A →+* F` is the sign-refined
 torsion of the coordinate base change of `C` along `f`. -/
