@@ -201,7 +201,9 @@ private theorem continuous_quotientLift_of_compactLifts
   obtain ⟨x, hxL, rfl⟩ := hcover hq
   have hxM : x ∈ M := ⟨hxL, ⟨QuotientGroup.mk x, hq,
     ContinuousMonoidHom.quotientLift_mk _ _ _ _⟩⟩
-  simpa only [ContinuousMonoidHom.quotientLift_mk] using hχ' hxM
+  change ContinuousMonoidHom.quotientLift χ'.val H _ (QuotientGroup.mk x) ∈ U
+  rw [ContinuousMonoidHom.quotientLift_mk]
+  exact hχ' hxM
 
 /-- Precomposition identifies quotient characters homeomorphically with characters trivial on
 the normal subgroup, whenever compact sets in the quotient admit compact lifts. -/
@@ -211,16 +213,34 @@ def pontryaginDualQuotientEquivAnnihilator
     PontryaginDual (G ⧸ H) ≃ₜ* H.pontryaginAnnihilator := by
   let e : PontryaginDual (G ⧸ H) ≃ H.pontryaginAnnihilator :=
     (quotientContinuousMonoidHomEquiv (H := Circle) H).trans
-      (Equiv.subtypeEquivRight fun f ↦ by
+      (Equiv.subtypeEquivRight
+        (p := fun f : G →ₜ* Circle ↦ H ≤ (f : G →* Circle).ker)
+        (q := fun f : G →ₜ* Circle ↦ (show PontryaginDual G from f) ∈ H.pontryaginAnnihilator)
+        fun f ↦ by
         simp only [mem_pontryaginAnnihilator, MonoidHom.mem_ker,
           ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass])
+  have he (χ : PontryaginDual (G ⧸ H)) :
+      (e χ : PontryaginDual G) = PontryaginDual.map (quotientMkContinuousMonoidHom H) χ := by
+    apply PontryaginDual.ext
+    intro x
+    dsimp only [e, Equiv.trans_apply, Equiv.subtypeEquivRight_apply]
+    have h := congrArg (fun f : G →ₜ* Circle ↦ f x)
+      (quotientContinuousMonoidHomEquiv_apply_coe H χ)
+    simpa only [ContinuousMonoidHom.comp_apply, PontryaginDual.map_apply] using h
+  have hei (χ : H.pontryaginAnnihilator) : e.symm χ =
+      ContinuousMonoidHom.quotientLift χ.val H
+        (fun x hx ↦ MonoidHom.mem_ker.mpr (mem_pontryaginAnnihilator.mp χ.property x hx)) := by
+    dsimp only [e, Equiv.trans_symm, Equiv.trans_apply, Equiv.subtypeEquivRight_symm]
+    exact quotientContinuousMonoidHomEquiv_symm_apply H _
   exact { e with
     map_mul' := fun χ ψ ↦ by
       apply Subtype.ext
       ext x
-      simp [e]
-    continuous_toFun := (PontryaginDual.map (quotientMkContinuousMonoidHom H)).continuous.subtype_mk _
-    continuous_invFun := continuous_quotientLift_of_compactLifts H hcompact }
+      simp only [he, PontryaginDual.mul_apply, PontryaginDual.map_apply]
+    continuous_toFun := ((PontryaginDual.map (quotientMkContinuousMonoidHom H)).continuous.subtype_mk
+      (fun χ ↦ (e χ).property)).congr fun χ ↦ Subtype.ext (he χ).symm
+    continuous_invFun := (continuous_quotientLift_of_compactLifts H hcompact).congr fun χ ↦
+      (hei χ).symm }
 
 /-- Applying the quotient-dual equivalence and coercing to the ambient dual is precomposition
 with the quotient projection. -/
@@ -231,7 +251,13 @@ theorem coe_pontryaginDualQuotientEquivAnnihilator_apply
     (χ : PontryaginDual (G ⧸ H)) :
     (H.pontryaginDualQuotientEquivAnnihilator hcompact χ : PontryaginDual G) =
       PontryaginDual.map (quotientMkContinuousMonoidHom H) χ := by
-  exact quotientContinuousMonoidHomEquiv_apply_coe H χ
+  dsimp only [pontryaginDualQuotientEquivAnnihilator]
+  apply PontryaginDual.ext
+  intro x
+  have h := congrArg (fun f : G →ₜ* Circle ↦ f x)
+    (quotientContinuousMonoidHomEquiv_apply_coe H χ)
+  simpa only [Equiv.trans_apply, Equiv.subtypeEquivRight_apply,
+    ContinuousMonoidHom.comp_apply, PontryaginDual.map_apply] using h
 
 /-- A lifted quotient character evaluates on a coset by evaluating on its representative. -/
 @[simp]
@@ -240,7 +266,11 @@ theorem pontryaginDualQuotientEquivAnnihilator_symm_apply_mk
       ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L)
     (χ : H.pontryaginAnnihilator) (x : G) :
     (H.pontryaginDualQuotientEquivAnnihilator hcompact).symm χ (x : G ⧸ H) = χ.val x :=
-  ContinuousMonoidHom.quotientLift_mk _ _ _ _
+    by
+  dsimp only [pontryaginDualQuotientEquivAnnihilator]
+  rw [Equiv.trans_symm, Equiv.trans_apply]
+  rw [quotientContinuousMonoidHomEquiv_symm_apply]
+  exact ContinuousMonoidHom.quotientLift_mk _ _ _ _
 
 end Quotient
 
