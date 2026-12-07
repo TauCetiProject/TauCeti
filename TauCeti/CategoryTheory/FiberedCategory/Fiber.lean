@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Cartesian
+public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.HomLift
@@ -22,7 +23,8 @@ ambient category (`Fiber.homOfLift`), shows that morphisms of a fiber into the d
 cartesian morphism are determined by their composites with it (`Fiber.hom_ext_of_isCartesian`),
 and gives the isomorphism in a fiber between the domains of two cartesian morphisms over the same
 base morphism with the same codomain (`Fiber.isoOfIsCartesian`), lifting Mathlib's
-`IsCartesian.domainUniqueUpToIso` to the fiber.
+`IsCartesian.domainUniqueUpToIso` to the fiber, together with the dual cocartesian statements
+(`Fiber.hom_ext_of_isCocartesian`, `Fiber.isoOfIsCocartesian`).
 
 The section on opposite categories defines the mutually inverse functors `Fiber.opFunctor` and
 `Fiber.unopFunctor` and packages them into the canonical equivalence
@@ -126,6 +128,61 @@ lemma fiberInclusion_map_isoOfIsCartesian_id_hom (φ' : fiberInclusion.obj a ⟶
 end isoOfIsCartesian
 
 end Cartesian
+
+section Cocartesian
+
+open Category
+
+variable {𝒮 : Type*} {𝒳 : Type*} [Category* 𝒮] [Category* 𝒳] {p : 𝒳 ⥤ 𝒮} {R S : 𝒮}
+
+/-- Morphisms in the fibre over `S` out of the codomain of a cocartesian morphism are determined by
+their composites with it. -/
+lemma hom_ext_of_isCocartesian {a : 𝒳} {b c : Fiber p S} (f : R ⟶ S)
+    (φ : a ⟶ fiberInclusion.obj b) [IsCocartesian p f φ] {ψ ψ' : b ⟶ c}
+    (h : φ ≫ fiberInclusion.map ψ = φ ≫ fiberInclusion.map ψ') : ψ = ψ' :=
+  hom_ext (IsCocartesian.ext p f φ _ _ h)
+
+/-- The isomorphism in the fibre over `S` between the codomains of two cocartesian morphisms over
+`f : R ⟶ S` with the same domain. -/
+noncomputable def isoOfIsCocartesian {a : 𝒳} {b c : Fiber p S} (f : R ⟶ S)
+    (φ : a ⟶ fiberInclusion.obj b) (ψ : a ⟶ fiberInclusion.obj c) [IsCocartesian p f φ]
+    [IsCocartesian p f ψ] : b ≅ c where
+  hom := homOfLift (IsCocartesian.map p f φ ψ)
+  inv := homOfLift (IsCocartesian.map p f ψ φ)
+  hom_inv_id := hom_ext_of_isCocartesian f φ (by simp)
+  inv_hom_id := hom_ext_of_isCocartesian f ψ (by simp)
+
+section isoOfIsCocartesian
+
+variable {a : 𝒳} {b c : Fiber p S} (f : R ⟶ S) (φ : a ⟶ fiberInclusion.obj b)
+  (ψ : a ⟶ fiberInclusion.obj c) [IsCocartesian p f φ] [IsCocartesian p f ψ]
+
+@[reassoc (attr := simp)]
+lemma isoOfIsCocartesian_hom_fac : φ ≫ fiberInclusion.map (isoOfIsCocartesian f φ ψ).hom = ψ :=
+  IsCocartesian.fac p f φ ψ
+
+@[reassoc (attr := simp)]
+lemma isoOfIsCocartesian_inv_fac : ψ ≫ fiberInclusion.map (isoOfIsCocartesian f φ ψ).inv = φ :=
+  IsCocartesian.fac p f ψ φ
+
+/-- A form of `isoOfIsCocartesian_hom_fac` for a composite cocartesian morphism, in the shape
+produced by reassociating. -/
+@[reassoc]
+lemma isoOfIsCocartesian_hom_fac_comp {d : 𝒳} (φ₁ : a ⟶ d) (φ₂ : d ⟶ fiberInclusion.obj b)
+    [IsCocartesian p f (φ₁ ≫ φ₂)] :
+    φ₁ ≫ φ₂ ≫ fiberInclusion.map (isoOfIsCocartesian f (φ₁ ≫ φ₂) ψ).hom = ψ :=
+  (Category.assoc _ _ _).symm.trans (isoOfIsCocartesian_hom_fac f (φ₁ ≫ φ₂) ψ)
+
+@[simp]
+lemma fiberInclusion_map_isoOfIsCocartesian_id_inv {a b : Fiber p S} (f : R ⟶ S)
+    (φ' : fiberInclusion.obj a ⟶ fiberInclusion.obj b) [IsCocartesian p f φ']
+    [IsCocartesian p f (𝟙 (fiberInclusion.obj a))] :
+    fiberInclusion.map (isoOfIsCocartesian f φ' (𝟙 _)).inv = φ' :=
+  (id_comp _).symm.trans (isoOfIsCocartesian_inv_fac f φ' (𝟙 _))
+
+end isoOfIsCocartesian
+
+end Cocartesian
 
 section Opposite
 
