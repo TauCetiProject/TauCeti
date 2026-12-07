@@ -39,8 +39,6 @@ of odd degree has square zero (`TauCeti.TateCohomology.cupMul_self_eq_zero`).
 * `TauCeti.TateCohomology.cupMul_assoc`: the product is associative.
 * `TauCeti.TateCohomology.cupMul_comm`: for commutative `R` the product is graded commutative,
   `x y = (-1)^(p q) y x`.
-* `TauCeti.TateCohomology.eq_zero_of_zsmul_eq_zero`: multiplication by an integer that is a unit
-  of `R` is injective on Tate cohomology.
 * `TauCeti.TateCohomology.cupMul_self_eq_zero`: if `2` is a unit of `R`, then `x x = 0` for `x`
   of odd degree.
 
@@ -241,25 +239,6 @@ theorem cupMul_assoc {p q s r₁ r₂ r : ℤ} (h₁ : p + q = r₁) (h₂ : q +
     Rep.whiskerRight_trivialMul_trivialMul, Functor.map_comp, ModuleCat.comp_apply, cup_assoc,
     Functor.map_comp, ModuleCat.comp_apply, ← cup_map_right, cupMul_apply, cupMul_apply]
 
-/-- If the integer `m` is a unit of `R`, then multiplication by `m` is injective on
-`Ĥʳ(G, R)`. -/
-theorem eq_zero_of_zsmul_eq_zero {m : ℤ} (hm : IsUnit (m : R)) {r : ℤ}
-    {x : tateCohomology (Rep.trivial k G R) r} (h : m • x = 0) : x = 0 := by
-  -- Multiplication by `m⁻¹` on the coefficients induces an inverse of multiplication by `m`.
-  obtain ⟨c, hc⟩ := hm
-  let φ : Rep.trivial k G R ⟶ Rep.trivial k G R :=
-    (Rep.trivialFunctor k G).map (ModuleCat.ofHom (LinearMap.mulLeft k (c⁻¹ : Rˣ).val))
-  have hφ : m • φ = 𝟙 _ := by
-    ext a
-    have ha : (m : R) * ((c⁻¹ : Rˣ) * a) = a := by rw [← mul_assoc, ← hc, Units.mul_inv, one_mul]
-    simpa [φ, Rep.zsmul_hom, zsmul_eq_mul] using ha
-  calc x = (tateCohomologyFunctor r).map (m • φ) x := by
-        rw [hφ, CategoryTheory.Functor.map_id, ModuleCat.id_apply]
-    _ = (tateCohomologyFunctor r).map φ (m • x) := by
-        rw [Functor.map_zsmul, map_zsmul]
-        exact LinearMap.congr_fun (ModuleCat.hom_zsmul m _) _
-    _ = 0 := by rw [h, map_zero]
-
 section CommRing
 
 variable {R : Type u} [CommRing R] [Algebra k R]
@@ -276,14 +255,17 @@ theorem cupMul_comm {p q r : ℤ} (h : p + q = r) (x : tateCohomology (Rep.trivi
 class `x` of odd degree. -/
 theorem cupMul_self_eq_zero (h2 : IsUnit (2 : R)) {p r : ℤ} (hp : Odd p) (h : p + p = r)
     (x : tateCohomology (Rep.trivial k G R) p) : cupMul R p p r h x x = 0 := by
-  -- Graded commutativity gives `x x = -x x`, so `2 • x x = 0`.
-  refine eq_zero_of_zsmul_eq_zero (m := 2) (by exact_mod_cast h2) ?_
+  -- Graded commutativity gives `x x = -x x`, so `2 • x x = 0`; `2` acts bijectively on `R`,
+  -- hence on its Tate cohomology.
   have hneg : cupMul R p p r h x x = -cupMul R p p r h x x := by
     conv_lhs => rw [cupMul_comm]
     rw [Int.negOnePow_odd _ (hp.mul hp), Units.neg_smul, one_smul]
-  rw [two_zsmul]
-  nth_rewrite 2 [hneg]
-  exact add_neg_cancel _
+  refine (smul_bijective (2 : k) (Rep.trivial k G R) ?_ r).1 ?_
+  · simpa only [two_smul, smul_eq_mul, two_mul] using h2.smul_bijective (β := R)
+  · beta_reduce
+    rw [smul_zero, two_smul]
+    nth_rewrite 2 [hneg]
+    exact add_neg_cancel _
 
 end CommRing
 
