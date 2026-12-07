@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Hellinger.Basic
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
@@ -27,8 +28,6 @@ and `(√p + √q)² ≤ 2 (p + q)` give the bound. The squared Hellinger distan
 ## Main results
 
 * `TauCeti.norm_integral_sub_integral_le`: the bound above.
-* `TauCeti.memLp_sqrt_rnDeriv_add_mul_norm_and_integral_sq_le`: the weight `(√p + √q) ‖f‖` of
-  the proof is square-integrable, with `∫ ((√p + √q) ‖f‖)² ≤ 2 (E^μ ‖f‖² + E^{μ'} ‖f‖²)`.
 
 ## References
 
@@ -50,9 +49,9 @@ variable {X : Type*} [MeasurableSpace X]
 /-- For σ-finite `μ`, `μ'` with densities `p`, `q` relative to `μ + μ'` and `f` square-integrable
 under both, `(√p + √q) ‖f‖` is square-integrable under `μ + μ'`, with
 `∫ ((√p + √q) ‖f‖)² d(μ + μ') ≤ 2 (∫ ‖f‖² dμ + ∫ ‖f‖² dμ')`, since `(√p + √q)² ≤ 2 (p + q)`. -/
-theorem memLp_sqrt_rnDeriv_add_mul_norm_and_integral_sq_le {W : Type*} [NormedAddCommGroup W]
-    {μ μ' : Measure X} [SigmaFinite μ] [SigmaFinite μ'] {f : X → W} (hf : MemLp f 2 μ)
-    (hf' : MemLp f 2 μ') :
+private theorem memLp_sqrt_rnDeriv_add_mul_norm_and_integral_sq_le {W : Type*}
+    [NormedAddCommGroup W] {μ μ' : Measure X} [SigmaFinite μ] [SigmaFinite μ'] {f : X → W}
+    (hf : MemLp f 2 μ) (hf' : MemLp f 2 μ') :
     MemLp (fun x ↦ (√(μ.rnDeriv (μ + μ') x).toReal + √(μ'.rnDeriv (μ + μ') x).toReal) * ‖f x‖)
         2 (μ + μ') ∧
       ∫ x, ((√(μ.rnDeriv (μ + μ') x).toReal + √(μ'.rnDeriv (μ + μ') x).toReal) * ‖f x‖) ^ 2
@@ -119,11 +118,8 @@ theorem norm_integral_sub_integral_le {W : Type*} [NormedAddCommGroup W] [Normed
       ∫ x, |√(p x) - √(q x)| * ((√(p x) + √(q x)) * ‖f x‖) ∂(μ + μ') := by
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
     beta_reduce
-    have hpq : p x - q x = (√(p x) - √(q x)) * (√(p x) + √(q x)) := by
-      rw [mul_comm, ← sq_sub_sq, Real.sq_sqrt ENNReal.toReal_nonneg,
-        Real.sq_sqrt ENNReal.toReal_nonneg]
-    rw [norm_smul, Real.norm_eq_abs, hpq, abs_mul,
-      abs_of_nonneg (add_nonneg (Real.sqrt_nonneg (p x)) (Real.sqrt_nonneg (q x))), mul_assoc]
+    rw [norm_smul, Real.norm_eq_abs, ← Real.abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt _ _
+      ENNReal.toReal_nonneg ENNReal.toReal_nonneg, mul_assoc]
   have hH : ∫ x, |√(p x) - √(q x)| ^ 2 ∂(μ + μ') = sqHellinger μ μ' := by
     simp only [sq_abs]
     exact (sqHellinger_eq_integral hμ hμ').symm

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
@@ -33,6 +34,9 @@ every `ε > 0`: with `ε = α`, `Z(y) ≤ e^{-M} ∫ exp(α ‖u‖²) dμ₀`.
 ## Main results
 
 * `TauCeti.evidence_pos`: the evidence is positive.
+* `TauCeti.bayesPosterior_apply`: the posterior mass of a measurable set.
+* `TauCeti.bayesPosterior_eq_tilted`: for a measurable potential, the posterior is Mathlib's
+  tilted measure `μ₀.tilted (-Φ(·; y))`, so the `Measure.tilted` API applies to it.
 * `TauCeti.isProbabilityMeasure_bayesPosterior_iff`: the posterior is a probability measure
   exactly when the evidence is finite.
 * `TauCeti.bayesPosterior_eq_zero`: the junk value `0` of the posterior when `Z(y) = ∞`.
@@ -68,11 +72,13 @@ theorem likelihood_def (Φ : X → Y → ℝ) (y : Y) (u : X) :
   (rfl)
 
 /-- The likelihood is positive. -/
+@[simp]
 theorem likelihood_pos (Φ : X → Y → ℝ) (y : Y) (u : X) : 0 < likelihood Φ y u := by
   rw [likelihood_def]
   exact ENNReal.ofReal_pos.2 (Real.exp_pos _)
 
 /-- The likelihood is finite. -/
+@[simp]
 theorem likelihood_ne_top (Φ : X → Y → ℝ) (y : Y) (u : X) : likelihood Φ y u ≠ ∞ := by
   rw [likelihood_def]
   exact ENNReal.ofReal_ne_top
@@ -112,26 +118,72 @@ theorem evidence_pos {μ₀ : Measure X} (hμ₀ : μ₀ ≠ 0) {Φ : X → Y �
     Function.support_eq_univ fun u ↦ (likelihood_pos Φ y u).ne']
   exact Measure.measure_univ_pos.2 hμ₀
 
+/-- The posterior mass `Z(y)⁻¹ ∫_s exp(-Φ(u; y)) dμ₀(u)` of a measurable set `s`. -/
+theorem bayesPosterior_apply (μ₀ : Measure X) (Φ : X → Y → ℝ) (y : Y) {s : Set X}
+    (hs : MeasurableSet s) :
+    bayesPosterior μ₀ Φ y s = (evidence μ₀ Φ y)⁻¹ * ∫⁻ u in s, likelihood Φ y u ∂μ₀ := by
+  rw [bayesPosterior_def, smul_apply, withDensity_apply _ hs, smul_eq_mul]
+
 /-- The total mass `Z(y)⁻¹ Z(y)` of the posterior. -/
 theorem bayesPosterior_univ (μ₀ : Measure X) (Φ : X → Y → ℝ) (y : Y) :
     bayesPosterior μ₀ Φ y Set.univ = (evidence μ₀ Φ y)⁻¹ * evidence μ₀ Φ y := by
-  rw [bayesPosterior_def, smul_apply, withDensity_apply _ MeasurableSet.univ,
-    Measure.restrict_univ, evidence_def, smul_eq_mul]
+  rw [bayesPosterior_apply _ _ _ MeasurableSet.univ, Measure.restrict_univ, evidence_def]
 
 /-- The junk value: if the evidence is infinite, the posterior is the zero measure. -/
 theorem bayesPosterior_eq_zero {μ₀ : Measure X} {Φ : X → Y → ℝ} {y : Y}
     (h : evidence μ₀ Φ y = ∞) : bayesPosterior μ₀ Φ y = 0 := by
   rw [bayesPosterior_def, h, ENNReal.inv_top, zero_smul]
 
+/-- For a measurable `Φ(·; y)`, the likelihood `exp(-Φ(·; y))` is integrable exactly when the
+evidence is finite. -/
+theorem integrable_exp_neg_iff_evidence_ne_top {μ₀ : Measure X} {Φ : X → Y → ℝ} {y : Y}
+    (hm : Measurable fun u ↦ Φ u y) :
+    Integrable (fun u ↦ Real.exp (-Φ u y)) μ₀ ↔ evidence μ₀ Φ y ≠ ∞ := by
+  rw [evidence_def, ← lt_top_iff_ne_top]
+  simp only [likelihood_def]
+  rw [← hasFiniteIntegral_iff_ofReal (ae_of_all _ fun u ↦ (Real.exp_pos _).le)]
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨(Real.measurable_exp.comp hm.neg).aestronglyMeasurable, h⟩⟩
+
+/-- If `Φ(·; y)` is measurable and the evidence is finite, the evidence is the Bochner integral
+`∫ exp(-Φ(u; y)) dμ₀(u)`. -/
+theorem evidence_eq_ofReal_integral {μ₀ : Measure X} {Φ : X → Y → ℝ} {y : Y}
+    (hm : Measurable fun u ↦ Φ u y) (hZ : evidence μ₀ Φ y ≠ ∞) :
+    evidence μ₀ Φ y = ENNReal.ofReal (∫ u, Real.exp (-Φ u y) ∂μ₀) := by
+  rw [ofReal_integral_eq_lintegral_ofReal ((integrable_exp_neg_iff_evidence_ne_top hm).2 hZ)
+    (ae_of_all _ fun u ↦ (Real.exp_pos _).le), evidence_def]
+  simp only [likelihood_def]
+
+/-- **The posterior is a tilted prior.** If `Φ(·; y)` is measurable, the posterior is Mathlib's
+exponentially tilted measure `μ₀.tilted (-Φ(·; y))`; when the evidence is infinite, both are the
+zero measure. -/
+theorem bayesPosterior_eq_tilted {μ₀ : Measure X} {Φ : X → Y → ℝ} {y : Y}
+    (hm : Measurable fun u ↦ Φ u y) :
+    bayesPosterior μ₀ Φ y = μ₀.tilted (fun u ↦ -Φ u y) := by
+  by_cases hZ : evidence μ₀ Φ y = ∞
+  · rw [bayesPosterior_eq_zero hZ, tilted_of_not_integrable
+      fun h ↦ (integrable_exp_neg_iff_evidence_ne_top hm).1 h hZ]
+  rcases eq_or_ne μ₀ 0 with rfl | hμ₀
+  · simp [bayesPosterior_def]
+  have hZr := evidence_eq_ofReal_integral hm hZ
+  have hpos : 0 < ∫ u, Real.exp (-Φ u y) ∂μ₀ :=
+    ENNReal.ofReal_pos.1 (hZr ▸ evidence_pos hμ₀ hm)
+  ext s hs
+  rw [bayesPosterior_apply _ _ _ hs, tilted_apply' _ _ hs, hZr,
+    ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hpos).ne')]
+  refine setLIntegral_congr_fun hs fun u _ ↦ ?_
+  rw [likelihood_def, ENNReal.ofReal_div_of_pos hpos, div_eq_mul_inv, mul_comm]
+
 /-- For a nonzero prior and a measurable potential `Φ(·; y)`, the posterior is a probability
 measure exactly when the evidence is finite. -/
 theorem isProbabilityMeasure_bayesPosterior_iff {μ₀ : Measure X} (hμ₀ : μ₀ ≠ 0)
     {Φ : X → Y → ℝ} {y : Y} (hm : Measurable fun u ↦ Φ u y) :
     IsProbabilityMeasure (bayesPosterior μ₀ Φ y) ↔ evidence μ₀ Φ y ≠ ∞ := by
-  refine ⟨fun h hZ ↦ ?_, fun hZ ↦ ⟨?_⟩⟩
+  refine ⟨fun h hZ ↦ ?_, fun hZ ↦ ?_⟩
   · rw [bayesPosterior_eq_zero hZ] at h
     simpa using h.measure_univ
-  · rw [bayesPosterior_univ, ENNReal.inv_mul_cancel (evidence_pos hμ₀ hm).ne' hZ]
+  · have : NeZero μ₀ := ⟨hμ₀⟩
+    rw [bayesPosterior_eq_tilted hm]
+    exact isProbabilityMeasure_tilted ((integrable_exp_neg_iff_evidence_ne_top hm).2 hZ)
 
 /-- **The posterior is a probability measure.** If the prior is nonzero and has a Gaussian
 tail `∫ exp(α ‖u‖²) dμ₀ < ∞` for some `α > 0`, and `Φ(·; y)` is measurable with
