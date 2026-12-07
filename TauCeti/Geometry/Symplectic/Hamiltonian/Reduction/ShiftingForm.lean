@@ -67,9 +67,6 @@ submersion is injective.
 
 All results are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
-* `IsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField`: the pointwise identity
-  `σ(d(g •)(ξ_M + v), d(g •)(η_M + w)) = μ(x) ⁅ξ, η⁆ + ⟨dμ_x(w), ξ⟩ - ⟨dμ_x(v), η⟩ + σ(v, w)`,
-  wherever the moment cocycle vanishes at `x`.
 * `mpullback_smul_eq_prod_leftInvariantKirillovForm`: the shifting identity
   `a^* σ = pr_G^* σ_c + pr_Z^* (i^* σ)` on `G × Z`.
 * `mpullback_smul_prodMk_prod_neg_leftInvariantKirillovForm`: equivalently, the map
@@ -111,36 +108,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 namespace IsMomentMap
-
-/-- **The shifting identity at a point.** Let `g` act by a symplectomorphism. Then for
-`ξ, η ∈ 𝔤` and `v, w ∈ T_x M`,
-`σ(d(g •)(ξ_M + v), d(g •)(η_M + w)) = μ(x) ⁅ξ, η⁆ + ⟨dμ_x(w), ξ⟩ - ⟨dμ_x(v), η⟩ + σ(v, w)`:
-the orbit directions pair through the Kirillov form of `μ(x)`, and pair with `v` and `w` through
-`dμ_x`, so they are `σ`-orthogonal to the level of `μ`. Only the vanishing of the moment cocycle at
-`x` is needed, not equivariance of `μ`. -/
-theorem eval₂_mfderiv_smul_add_fundamentalVectorField
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {g : G}
-    (hg : SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    {x : M} (hc : σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ x = 0)
-    (ξ η : GroupLieAlgebra I G) (v w : TangentSpace I' x) :
-    σ.eval₂ (g • x)
-        (mfderiv I' I' (fun y : M ↦ g • y) x (fundamentalVectorField I' ξ x + v))
-        (mfderiv I' I' (fun y : M ↦ g • y) x (fundamentalVectorField I' η x + w)) =
-      μ x ⁅ξ, η⁆ + h.differential x w ξ - h.differential x v η + σ.eval₂ x v w := by
-  -- The cross terms are `⟨dμ_x w, ξ⟩` and `-⟨dμ_x v, η⟩`.
-  have hcross (ζ : GroupLieAlgebra I G) (u : TangentSpace I' x) :
-      σ.eval₂ x (fundamentalVectorField I' ζ x) u = h.differential x u ζ := by
-    rw [← InfinitesimalAction.fundamental_apply, ← h.differential_apply_eq_eval₂]
-  have horbit : σ.eval₂ x (fundamentalVectorField I' ξ x) (fundamentalVectorField I' η x) =
-      μ x ⁅ξ, η⁆ := by
-    simpa only [InfinitesimalAction.fundamental_apply] using
-      momentCocycle_eq_zero_iff.1 hc ξ η
-  rw [← SmoothForm.eval₂_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) g), hg,
-    SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right,
-    SmoothBundleForm.eval₂_add_right, horbit, hcross ξ w,
-    SmoothBundleForm.eval₂_swap σ x v, hcross η v]
-  ring
 
 variable {EZ HZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [TopologicalSpace HZ]
   {IZ : ModelWithCorners ℝ EZ HZ} {Z : Type*} [TopologicalSpace Z] [ChartedSpace HZ Z]

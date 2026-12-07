@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Groupoid.Cotangent
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
-import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ShiftingForm
 
 /-!
 # Hamiltonian actions as actions of the cotangent groupoid
