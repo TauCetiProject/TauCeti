@@ -95,17 +95,6 @@ private noncomputable def serreMapModN (q n : ℕ) :
   ModN.map ((v.serreMap t ht).toAddMonoidHom.toIntLinearMap.restrict
     fun _ hx ↦ by simpa using v.serreMap_mem_degree t ht hx).toAddMonoidHom q
 
-/-- The map `K_{n+1}ᴹ(F) / q → K_{n+1}ᴹ(k) / q × K_nᴹ(k) / q` induced by `(λ_t, ∂_v)`. -/
-private noncomputable def milnorSpecializationResidueModN (q n : ℕ) :
-    ModN (degree F (n + 1)) q →ₗ[ZMod q]
-      ModN (degree (IsLocalRing.ResidueField v.valuationSubring) (n + 1)) q ×
-        ModN (degree (IsLocalRing.ResidueField v.valuationSubring) n) q :=
-  -- As in `serreMapModN`, `simpa` states the membership proofs for `toIntLinearMap` itself.
-  (ModN.map ((v.milnorSpecialization t ht).toAddMonoidHom.toIntLinearMap.restrict
-      fun _ hx ↦ by simpa using v.milnorSpecialization_mem_degree t ht hx).toAddMonoidHom q).prod
-    (ModN.map ((v.milnorResidue t ht).toIntLinearMap.restrict
-      fun _ hx ↦ by simpa using v.milnorResidue_mem_degree t ht hx).toAddMonoidHom q)
-
 variable [HenselianRing v.valuationSubring (IsLocalRing.maximalIdeal v.valuationSubring)] {q : ℕ}
   (hq : (q : IsLocalRing.ResidueField v.valuationSubring) ≠ 0)
 include hq
@@ -163,38 +152,19 @@ theorem serreMapModNEquiv_mkQ (n : ℕ) (x : degree F n) :
       ModN.mkQ q ⟨v.serreMap t ht x, v.serreMap_mem_degree t ht x.property⟩ := by
   simp [serreMapModNEquiv, serreMapModN, LinearMap.restrict_apply]
 
-private theorem bijective_milnorSpecializationResidueModN (n : ℕ) :
-    Function.Bijective (v.milnorSpecializationResidueModN t ht q n) := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun c hc ↦ ?_, fun ⟨c₁, c₂⟩ ↦ ?_⟩
-  · -- Both components of `d_t x` are divisible by `q`, hence so is `x`.
-    obtain ⟨x, rfl⟩ : ∃ x, ModN.mkQ q x = c := Submodule.mkQ_surjective _ c
-    simp only [milnorSpecializationResidueModN, LinearMap.prod_apply, Function.prod_apply,
-      ModN.map_mkQ, Prod.mk_eq_zero, ModN.mkQ_eq_zero_iff] at hc
-    obtain ⟨⟨⟨a, ha⟩, hax⟩, ⟨b, hb⟩, hbx⟩ := hc
-    obtain ⟨y, hy, hyx⟩ := (v.exists_nsmul_eq_serreMap_iff t ht hq x.property).1
-      ⟨⟨a, b⟩, SerreAlgebra.mem_degree_succ.2 ⟨ha, hb⟩, by
-        ext
-        · simpa [← milnorSpecialization_apply] using congrArg Subtype.val hax
-        · simpa [← milnorResidue_apply] using congrArg Subtype.val hbx⟩
-    exact ModN.mkQ_eq_zero_iff.2 ⟨⟨y, hy⟩, Subtype.ext (by simpa using hyx)⟩
-  · obtain ⟨a, rfl⟩ : ∃ a, ModN.mkQ q a = c₁ := Submodule.mkQ_surjective _ c₁
-    obtain ⟨b, rfl⟩ : ∃ b, ModN.mkQ q b = c₂ := Submodule.mkQ_surjective _ c₂
-    obtain ⟨x, hx, hxz⟩ := v.serreMap_surjOn_degree t ht (n + 1)
-      (SerreAlgebra.mem_degree_succ.2 ⟨a.property, b.property⟩ : (⟨a, b⟩ : SerreAlgebra _) ∈ _)
-    refine ⟨ModN.mkQ q ⟨x, hx⟩, ?_⟩
-    simp [milnorSpecializationResidueModN, LinearMap.restrict_apply, milnorSpecialization_apply,
-      milnorResidue_apply, hxz]
-
 /-- **Rigidity of Milnor K-theory** in positive degrees: if the valuation ring of `v` is
 henselian, for instance complete, and `q` is invertible in the residue field `k`, the
 specialization `λ_t` and the residue `∂_v` induce an isomorphism
 `K_{n+1}ᴹ(F) / q ≃ K_{n+1}ᴹ(k) / q × K_nᴹ(k) / q`
-(`Valuation.milnorSpecializationResidueModNEquiv_mkQ`). -/
+(`Valuation.milnorSpecializationResidueModNEquiv_mkQ`). It is `Valuation.serreMapModNEquiv` in
+degree `n + 1`, read through `L(k)_{n+1} ≃ K_{n+1}ᴹ(k) × K_nᴹ(k)`
+(`TauCeti.SerreAlgebra.degreeSuccEquiv`). -/
 noncomputable def milnorSpecializationResidueModNEquiv (n : ℕ) :
     ModN (degree F (n + 1)) q ≃ₗ[ZMod q]
       ModN (degree (IsLocalRing.ResidueField v.valuationSubring) (n + 1)) q ×
         ModN (degree (IsLocalRing.ResidueField v.valuationSubring) n) q :=
-  LinearEquiv.ofBijective _ (v.bijective_milnorSpecializationResidueModN t ht hq n)
+  (v.serreMapModNEquiv t ht hq (n + 1)).trans <|
+    (ModN.congr (SerreAlgebra.degreeSuccEquiv n).toAddEquiv q).trans (ModN.prodLinearEquiv _ _ q)
 
 /-- The rigidity isomorphism sends the class of `x ∈ K_{n+1}ᴹ(F)` to the classes of `λ_t x` and
 `∂_v x`. -/
@@ -204,7 +174,8 @@ theorem milnorSpecializationResidueModNEquiv_mkQ (n : ℕ) (x : degree F (n + 1)
       (ModN.mkQ q ⟨v.milnorSpecialization t ht x,
           v.milnorSpecialization_mem_degree t ht x.property⟩,
         ModN.mkQ q ⟨v.milnorResidue t ht x, v.milnorResidue_mem_degree t ht x.property⟩) := by
-  simp [milnorSpecializationResidueModNEquiv, milnorSpecializationResidueModN,
-    LinearMap.restrict_apply]
+  simp only [milnorSpecializationResidueModNEquiv, LinearEquiv.trans_apply, serreMapModNEquiv_mkQ,
+    ModN.congr_mkQ, LinearEquiv.coe_toAddEquiv, ModN.prodLinearEquiv_mkQ]
+  congr 2 <;> ext <;> simp [milnorSpecialization_apply, milnorResidue_apply]
 
 end Valuation

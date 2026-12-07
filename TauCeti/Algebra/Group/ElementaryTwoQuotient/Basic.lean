@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.FreeModule.ModN
 public import TauCeti.Algebra.Group.PowMonoidHom
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.FreeModule.ModN
 
 /-!
 # The maximal elementary-2 quotient `G / G²` of a commutative group
@@ -50,7 +51,8 @@ names around it. The cardinality identity is still expressed through the squarin
   universal property for maps out of `G/G²`, inherited from `ModN.liftEquiv`, with
   `TauCeti.elementaryTwoQuotientLinearLiftEquiv_symm_mk` as its computation rule.
 * `TauCeti.elementaryTwoQuotientMap` and `TauCeti.elementaryTwoQuotientCongr`: transport along
-  homomorphisms and equivalences of commutative groups.
+  homomorphisms and equivalences of commutative groups, the case `n = 2` of `ModN.map` and
+  `ModN.congr`.
 * `TauCeti.elementaryTwoQuotientMap_apply_eq_self_of_isSquare_div`,
   `TauCeti.elementaryTwoQuotientMap_apply_eq_self_of_apply_eq_inv`, and
   `TauCeti.elementaryTwoQuotientCongr_apply_eq_self_of_apply_eq_inv`: inversion acts trivially on
@@ -212,31 +214,13 @@ variable {H : Type*} [CommGroup H]
 quotients. -/
 noncomputable def elementaryTwoQuotientMap (f : G →* H) :
     ElementaryTwoQuotient G →ₗ[ZMod 2] ElementaryTwoQuotient H :=
-  (TauCeti.elementaryTwoQuotientLinearLiftEquiv (G := G) (H := ElementaryTwoQuotient H)).symm
-    ⟨{ toFun := fun g => elementaryTwoQuotientMk (f (Additive.toMul g))
-       map_zero' := by
-        -- The source is written additively as `Additive G`; expose its multiplicative zero.
-        change elementaryTwoQuotientMk (f 1) = 0
-        simp
-       map_add' := by
-        intro g h
-        -- The source addition is multiplication in `G`, so the quotient map is additive.
-        change elementaryTwoQuotientMk (f (Additive.toMul (g + h))) =
-          elementaryTwoQuotientMk (f (Additive.toMul g)) +
-            elementaryTwoQuotientMk (f (Additive.toMul h))
-        simp },
-      fun g => by
-        -- `G/G²` is killed by `2` because the square of any representative maps to zero.
-        change 2 • elementaryTwoQuotientMk (f (Additive.toMul g)) = 0
-        rw [← elementaryTwoQuotientMk_pow]
-        exact (elementaryTwoQuotientMk_eq_zero_iff _).2
-          ⟨f (Additive.toMul g), by rw [pow_two]⟩⟩
+  ModN.map (MonoidHom.toAdditive f) 2
 
 /-- The induced map on `G/G²` sends the class of `g` to the class of `f g`. -/
 @[simp] theorem elementaryTwoQuotientMap_mk (f : G →* H) (g : G) :
     elementaryTwoQuotientMap f (elementaryTwoQuotientMk g) =
       elementaryTwoQuotientMk (f g) := by
-  rfl
+  simp [elementaryTwoQuotientMap, elementaryTwoQuotientMk, elementaryTwoQuotientMkAdd]
 
 /-- A surjective homomorphism of commutative groups induces a surjective map on their maximal
 elementary-2 quotients. -/
@@ -286,46 +270,43 @@ variable {K : Type*} [CommGroup K]
 /-- A multiplicative equivalence of commutative groups induces a `ZMod 2`-linear equivalence of
 their maximal elementary-2 quotients. -/
 noncomputable def elementaryTwoQuotientCongr (e : G ≃* H) :
-    ElementaryTwoQuotient G ≃ₗ[ZMod 2] ElementaryTwoQuotient H where
-  toLinearMap := elementaryTwoQuotientMap e.toMonoidHom
-  invFun := elementaryTwoQuotientMap e.symm.toMonoidHom
-  left_inv x := by
-    obtain ⟨g, rfl⟩ := elementaryTwoQuotientMk_surjective (G := G) x
-    simp
-  right_inv x := by
-    obtain ⟨h, rfl⟩ := elementaryTwoQuotientMk_surjective (G := H) x
-    simp
+    ElementaryTwoQuotient G ≃ₗ[ZMod 2] ElementaryTwoQuotient H :=
+  ModN.congr (MulEquiv.toAdditive e) 2
 
 /-- The induced equivalence on `G/G²` sends the class of `g` to the class of `e g`. -/
 @[simp] theorem elementaryTwoQuotientCongr_mk (e : G ≃* H) (g : G) :
     elementaryTwoQuotientCongr e (elementaryTwoQuotientMk g) = elementaryTwoQuotientMk (e g) := by
-  exact elementaryTwoQuotientMap_mk e.toMonoidHom g
+  simp [elementaryTwoQuotientCongr, elementaryTwoQuotientMk, elementaryTwoQuotientMkAdd]
 
 /-- The inverse induced equivalence on `G/G²` sends the class of `h` to the class of `e.symm h`. -/
 @[simp] theorem elementaryTwoQuotientCongr_symm_mk (e : G ≃* H) (h : H) :
     (elementaryTwoQuotientCongr e).symm (elementaryTwoQuotientMk h) =
       elementaryTwoQuotientMk (e.symm h) := by
-  exact elementaryTwoQuotientMap_mk e.symm.toMonoidHom h
+  simp [elementaryTwoQuotientCongr, elementaryTwoQuotientMk, elementaryTwoQuotientMkAdd]
 
 /-- The identity equivalence induces the identity equivalence on the elementary-2 quotient. -/
 @[simp] theorem elementaryTwoQuotientCongr_refl_apply (x : ElementaryTwoQuotient G) :
-    elementaryTwoQuotientCongr (MulEquiv.refl G) x = x :=
-  elementaryTwoQuotientMap_id_apply x
+    elementaryTwoQuotientCongr (MulEquiv.refl G) x = x := by
+  obtain ⟨g, rfl⟩ := elementaryTwoQuotientMk_surjective (G := G) x
+  simp
 
 /-- Induced equivalences on elementary-2 quotients compose functorially. -/
 @[simp] theorem elementaryTwoQuotientCongr_trans_apply (e : G ≃* H) (e' : H ≃* K)
     (x : ElementaryTwoQuotient G) :
     elementaryTwoQuotientCongr (e.trans e') x =
-      elementaryTwoQuotientCongr e' (elementaryTwoQuotientCongr e x) :=
-  elementaryTwoQuotientMap_comp_apply e.toMonoidHom e'.toMonoidHom x
+      elementaryTwoQuotientCongr e' (elementaryTwoQuotientCongr e x) := by
+  obtain ⟨g, rfl⟩ := elementaryTwoQuotientMk_surjective (G := G) x
+  simp
 
 /-- A multiplicative automorphism that acts pointwise by inversion induces the identity on the
 maximal elementary-2 quotient. In genus theory this applies to the action of quadratic
 conjugation on `Cl(K)/Cl(K)²`. -/
 theorem elementaryTwoQuotientCongr_apply_eq_self_of_apply_eq_inv (e : G ≃* G)
     (he : ∀ g, e g = g⁻¹) (x : ElementaryTwoQuotient G) :
-    elementaryTwoQuotientCongr e x = x :=
-  elementaryTwoQuotientMap_apply_eq_self_of_apply_eq_inv e.toMonoidHom he x
+    elementaryTwoQuotientCongr e x = x := by
+  obtain ⟨g, rfl⟩ := elementaryTwoQuotientMk_surjective (G := G) x
+  rw [elementaryTwoQuotientCongr_mk, ← MulEquiv.coe_toMonoidHom, ← elementaryTwoQuotientMap_mk]
+  exact elementaryTwoQuotientMap_apply_eq_self_of_apply_eq_inv e.toMonoidHom he _
 
 variable (G)
 

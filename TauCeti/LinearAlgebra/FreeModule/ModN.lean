@@ -16,7 +16,8 @@ For a `ℤ`-basis `b` of a free `ℤ`-module `G` and `n ≠ 0`, Mathlib's `ModN.
 that the coordinates of the class of `v` in this basis are the coordinates of `v` in `b`, reduced
 modulo `n`, and shows that `ModN · n` commutes `ZMod n`-linearly with binary and arbitrary indexed
 products of additive commutative groups. An additive homomorphism `f : G →+ H` induces a
-`ZMod n`-linear map `ModN G n → ModN H n`.
+`ZMod n`-linear map `ModN G n → ModN H n`, and an additive equivalence a `ZMod n`-linear
+equivalence.
 
 ## Main definitions and statements
 
@@ -28,6 +29,8 @@ products of additive commutative groups. An additive homomorphism `f : G →+ H`
 * `ModN.piLinearEquiv`: `ModN (∀ i, G i) n ≃ₗ[ZMod n] ∀ i, ModN (G i) n`.
 * `ModN.map`, `ModN.map_mkQ`: the `ZMod n`-linear map `G / nG → H / nH` induced by `f : G →+ H`,
   sending the class of `x` to the class of `f x`.
+* `ModN.congr`, `ModN.congr_mkQ`, `ModN.congr_symm_mkQ`: the `ZMod n`-linear equivalence
+  `G / nG ≃ H / nH` induced by `e : G ≃+ H`.
 * `ModN.mkQ_eq_zero_iff`: the class of `x` vanishes exactly when `x` is divisible by `n`.
 -/
 
@@ -172,6 +175,30 @@ theorem map_mkQ {G H : Type*} [AddCommGroup G] [AddCommGroup H] (f : G →+ H) (
   -- Mathlib has no computation lemma for `ModN.liftEquiv'`: its inverse is a
   -- `QuotientAddGroup.lift`, which computes on classes by definition.
   (rfl)
+
+/-- The `ZMod n`-linear equivalence `G / nG ≃ H / nH` induced by an additive equivalence
+`e : G ≃+ H` (`ModN.congr_mkQ`), with inverse induced by `e.symm` (`ModN.congr_symm_mkQ`). -/
+noncomputable def congr {G H : Type*} [AddCommGroup G] [AddCommGroup H] (e : G ≃+ H) (n : ℕ) :
+    ModN G n ≃ₗ[ZMod n] ModN H n :=
+  LinearEquiv.ofLinearMap (map e.toAddMonoidHom n) (map e.symm.toAddMonoidHom n)
+    (LinearMap.ext fun c ↦ by
+      obtain ⟨y, rfl⟩ : ∃ y, mkQ n y = c := Submodule.mkQ_surjective _ c
+      simp)
+    (LinearMap.ext fun c ↦ by
+      obtain ⟨x, rfl⟩ : ∃ x, mkQ n x = c := Submodule.mkQ_surjective _ c
+      simp)
+
+/-- `ModN.congr e n` sends the class of `x` to the class of `e x`. -/
+@[simp]
+theorem congr_mkQ {G H : Type*} [AddCommGroup G] [AddCommGroup H] (e : G ≃+ H) (n : ℕ) (x : G) :
+    congr e n (mkQ n x) = mkQ n (e x) := by
+  simp [congr]
+
+/-- The inverse of `ModN.congr e n` sends the class of `y` to the class of `e.symm y`. -/
+@[simp]
+theorem congr_symm_mkQ {G H : Type*} [AddCommGroup G] [AddCommGroup H] (e : G ≃+ H) (n : ℕ)
+    (y : H) : (congr e n).symm (mkQ n y) = mkQ n (e.symm y) := by
+  simp [congr]
 
 /-- The class of `x` in `G / nG` vanishes exactly when `x` is divisible by `n`. -/
 theorem mkQ_eq_zero_iff {G : Type*} [AddCommGroup G] {n : ℕ} {x : G} :
