@@ -1,0 +1,229 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Order.CompleteLattice.MulticoequalizerDiagram
+public import TauCeti.Topology.Sheaves.CoverSystems
+public import TauCeti.Topology.Sheaves.KSheaf.ShortExact
+
+/-!
+# The augmented Čech complex of a finite family of compact sets
+
+Let `F` be a K-presheaf of cochain complexes on a Hausdorff space `X` and let `W 0, …, W (n - 1)`
+be compact subsets of `X`. Restricting to `M ∩ -` is an operation on K-presheaves, and the
+restriction maps `F(K) ⟶ F(M ∩ K)` form a morphism `F ⟶ F(M ∩ -)`
+(`TopCat.KPresheaf.infRestriction`). The *Čech cone* of `F` along `W`
+(`TopCat.KPresheaf.cechCone`) is the iterated mapping cone of these restrictions: for `n = 0` it is
+`F`, and for `n + 1` members it is the mapping cone of the restriction
+`F_{W'} ⟶ F_{W'}(W 0 ∩ -)` of the Čech cone along the remaining members `W' = W 1, …, W n`.
+Unfolding the mapping cones, its value at a compact set `Y` is, in degree `k`, the direct sum over
+the subsets `s ⊆ {0, …, n - 1}` of `F(Y ∩ ⋂_{i ∈ s} W i)` in degree `k + n - #s`, with the
+differential of `F` and the alternating restrictions: up to the shift by `n` and signs, it is the
+total complex of the augmented ordered Čech complex
+`F(Y) ⟶ ⨁ᵢ F(Y ∩ W i) ⟶ ⨁_{i < j} F(Y ∩ W i ∩ W j) ⟶ ⋯` of the family `Y ∩ W i`, oriented by the
+order of the indices.
+
+**The augmented Čech complex of a finite compact cover is acyclic**
+(`TopCat.KPresheaf.acyclic_cechCone_obj`). If `F` satisfies the first two homotopy K-sheaf axioms
+of Pardon (Definition A.2.5), that is, `F(∅)` is acyclic and the Mayer–Vietoris map of every
+bicartesian square of compact sets is a quasi-isomorphism, then the Čech cone of `F` along `W` is
+acyclic at every compact set `Y ⊆ ⋃ᵢ W i`. This is the heart of Pardon's Proposition A.4.14, by
+which the global sections of such a complex compute its Čech hypercohomology for finite compact
+covers; in particular the Čech cone along a finite compact cover of a compact space is acyclic at
+`X` (`TopCat.KPresheaf.acyclic_cechCone_obj_top`).
+
+The proof is an induction on the number of members, for all compact sets `Y` at once. The
+Mayer–Vietoris axiom passes to the restrictions `F(M ∩ -)`, since intersecting with `M`
+preserves bicartesian squares in the distributive lattice of compact sets, and to mapping cones
+(`TopCat.KPresheaf.quasiIso_mayerVietorisDesc_mappingConeFunctor`), so every Čech cone `G` of `F`
+satisfies it (`TopCat.KPresheaf.quasiIso_mayerVietorisDesc_cechCone`). Write
+`L = W 1 ∪ ⋯ ∪ W n`. For `Y ⊆ W 0 ∪ L` the square of `W 0 ∩ Y` and `L ∩ Y` is bicartesian with
+union `Y`, and by induction the Čech cone `G` along `W 1, …, W n` is acyclic at `L ∩ Y` and at
+`W 0 ∩ L ∩ Y`. The Mayer–Vietoris axiom of `G` for this square then makes the restriction
+`G(Y) ⟶ G(W 0 ∩ Y)` a quasi-isomorphism (`TopCat.KPresheaf.quasiIso_map_of_bicartSq`), so its
+mapping cone, the Čech cone along `W` at `Y`, is acyclic.
+
+## Main definitions
+
+* `TopCat.KPresheaf.restrictInf F M`: the restriction `K ↦ F(M ∩ K)` of `F` to the intersections
+  with `M`, with the restriction maps `TopCat.KPresheaf.infRestriction F M : F ⟶ F(M ∩ -)`.
+* `TopCat.KPresheaf.cechCone F W`: the iterated mapping cone of the restrictions of `F` to the
+  members of a finite family `W` of compact sets.
+
+## Main results
+
+* `TopCat.KPresheaf.quasiIso_mayerVietorisDesc_restrictInf`,
+  `TopCat.KPresheaf.quasiIso_mayerVietorisDesc_cechCone`: the Mayer–Vietoris axiom passes to the
+  restrictions `F(M ∩ -)` and to Čech cones.
+* `TopCat.KPresheaf.acyclic_cechCone_obj`: the Čech cone along `W` is acyclic on the compact sets
+  covered by `W`.
+
+## References
+
+* J. Pardon, *An algebraic approach to virtual fundamental cycles on moduli spaces of
+  pseudo-holomorphic curves*, Geom. Topol. 20 (2016), arXiv:1309.2370v6, Appendix A,
+  Definition A.2.5, Definition A.4.10 and Proposition A.4.14.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits Opposite TopologicalSpace HomologicalComplex CochainComplex
+
+universe w v u
+
+namespace TopCat.KPresheaf
+
+variable {X : TopCat.{w}} [T2Space X]
+
+/-! ### Restriction to the intersections with a compact set -/
+
+section Restriction
+
+variable {A : Type*} [Category* A] (F : KPresheaf A X) (M : Compacts X)
+
+/-- The restriction `K ↦ F(M ∩ K)` of a K-presheaf `F` to the intersections with a compact set
+`M`. -/
+abbrev restrictInf : KPresheaf A X :=
+  -- `Monotone.functor` reads the function off the type of its proof, so `show` states it.
+  (show Monotone fun K : Compacts X ↦ M ⊓ K from fun _ _ h ↦ inf_le_inf_left M h).functor.op ⋙ F
+
+/-- The restriction maps `F(K) ⟶ F(M ∩ K)` from a compact set `K` to its intersection with `M`, as
+a morphism `F ⟶ F(M ∩ -)` of K-presheaves. -/
+def infRestriction : F ⟶ F.restrictInf M where
+  app K := F.map (opHomOfLE (inf_le_right : M ⊓ K.unop ≤ K.unop))
+  naturality K K' f := by
+    simp only [Functor.comp_map, ← F.map_comp]
+    -- morphisms of compact sets are proofs of inclusion
+    rfl
+
+@[simp]
+theorem infRestriction_app (K : (Compacts X)ᵒᵖ) :
+    (F.infRestriction M).app K = F.map (opHomOfLE (inf_le_right : M ⊓ K.unop ≤ K.unop)) :=
+  (rfl)
+
+end Restriction
+
+variable {C : Type u} [Category.{v} C] [Abelian C]
+
+/-- The Mayer–Vietoris axiom passes from `F` to its restriction `F(M ∩ -)`: the Mayer–Vietoris
+map of `F(M ∩ -)` for a bicartesian square is that of `F` for the intersections with `M`, which
+form a bicartesian square since the lattice of compact sets is distributive. -/
+theorem quasiIso_mayerVietorisDesc_restrictInf {F : KPresheaf (CochainComplex C ℤ) X}
+    (M : Compacts X) {K₁ K₂ K₃ K₄ : Compacts X} (h : Lattice.BicartSq K₁ K₂ K₃ K₄)
+    [hF : QuasiIso (F.mayerVietorisDesc (h.inf_left M))] :
+    QuasiIso ((F.restrictInf M).mayerVietorisDesc h) := by
+  -- The Mayer–Vietoris map of `F(M ∩ -)` is, by definition of the composite functor, that of
+  -- `F` at the intersections with `M`.
+  rw [F.mayerVietorisDesc_eq_desc] at hF
+  rw [mayerVietorisDesc_eq_desc]
+  exact hF
+
+/-! ### Čech cones -/
+
+section CechCone
+
+variable (F : KPresheaf (CochainComplex C ℤ) X)
+
+/-- The **Čech cone** of `F` along a finite family `W` of compact sets: `F` itself for the empty
+family, and otherwise the mapping cone of the restriction `G ⟶ G(W 0 ∩ -)` of the Čech cone `G`
+along the remaining members `W 1, …, W n`. Its value at a compact set `Y` is, up to a shift by the
+number of members and signs, the total complex of the augmented ordered Čech complex of the
+family `Y ∩ W i`. -/
+def cechCone : {n : ℕ} → (Fin n → Compacts X) → KPresheaf (CochainComplex C ℤ) X
+  | 0, _ => F
+  | _ + 1, W => NatTrans.mappingConeFunctor ((cechCone (Fin.tail W)).infRestriction (W 0))
+
+/-- The Čech cone along the empty family is `F`. -/
+@[simp]
+theorem cechCone_zero (W : Fin 0 → Compacts X) : F.cechCone W = F :=
+  (rfl)
+
+/-- The Čech cone along `W 0, …, W n` is the mapping cone of the restriction of the Čech cone
+along `W 1, …, W n` to the intersections with `W 0`. -/
+theorem cechCone_succ {n : ℕ} (W : Fin (n + 1) → Compacts X) :
+    F.cechCone W =
+      NatTrans.mappingConeFunctor ((F.cechCone (Fin.tail W)).infRestriction (W 0)) :=
+  (rfl)
+
+variable {F}
+
+/-- **The Mayer–Vietoris axiom passes to Čech cones.** If the Mayer–Vietoris map of `F` for every
+bicartesian square of compact sets is a quasi-isomorphism, then so is that of the Čech cone of `F`
+along any finite family of compact sets. -/
+theorem quasiIso_mayerVietorisDesc_cechCone
+    (hF : ∀ ⦃K₁ K₂ K₃ K₄ : Compacts X⦄ (h : Lattice.BicartSq K₁ K₂ K₃ K₄),
+      QuasiIso (F.mayerVietorisDesc h)) :
+    ∀ {n : ℕ} (W : Fin n → Compacts X) ⦃K₁ K₂ K₃ K₄ : Compacts X⦄
+      (h : Lattice.BicartSq K₁ K₂ K₃ K₄), QuasiIso ((F.cechCone W).mayerVietorisDesc h)
+  | 0, W => fun _ _ _ _ h ↦ by
+    rw [cechCone_zero]
+    exact hF h
+  | n + 1, W => fun _ _ _ _ h ↦ by
+    have hG := quasiIso_mayerVietorisDesc_cechCone hF (Fin.tail W)
+    have := hG h
+    have := hG (h.inf_left (W 0))
+    have := quasiIso_mayerVietorisDesc_restrictInf (F := F.cechCone (Fin.tail W)) (W 0) h
+    rw [cechCone_succ]
+    exact quasiIso_mayerVietorisDesc_mappingConeFunctor _ h
+
+/-- **The augmented Čech complex of a finite compact cover is acyclic** (the heart of Pardon,
+Proposition A.4.14). Let `F` be a K-presheaf of cochain complexes such that `F(∅)` is acyclic and
+the Mayer–Vietoris map of every bicartesian square of compact sets is a quasi-isomorphism, the
+first two homotopy K-sheaf axioms. Then for every finite family `W` of compact sets the Čech cone
+of `F` along `W` is acyclic at every compact set `Y` covered by the members of `W`. -/
+theorem acyclic_cechCone_obj (h₀ : (F.obj (op ⊥)).Acyclic)
+    (hF : ∀ ⦃K₁ K₂ K₃ K₄ : Compacts X⦄ (h : Lattice.BicartSq K₁ K₂ K₃ K₄),
+      QuasiIso (F.mayerVietorisDesc h)) :
+    ∀ {n : ℕ} (W : Fin n → Compacts X) (Y : Compacts X), (Y : Set X) ⊆ ⋃ i, (W i : Set X) →
+      ((F.cechCone W).obj (op Y)).Acyclic
+  | 0, W, Y, hY => by
+    -- `Y` is covered by the empty family, so it is empty
+    obtain rfl : Y = ⊥ := by
+      ext x
+      simpa using fun hx ↦ hY hx
+    rw [cechCone_zero]
+    exact h₀
+  | n + 1, W, Y, hY => by
+    let G := F.cechCone (Fin.tail W)
+    -- the union `L` of the remaining members, and the square of `W 0 ∩ Y` and `L ∩ Y`
+    let L : Compacts X := Finset.univ.sup (Fin.tail W)
+    have hmemL (x : X) : x ∈ (L : Set X) ↔ x ∈ ⋃ i, (Fin.tail W i : Set X) := by
+      simp [L, Compacts.coe_finset_sup, Finset.sup_set_eq_biUnion]
+    have hL (Z : Compacts X) (hZ : Z ≤ L) : (Z : Set X) ⊆ ⋃ i, (Fin.tail W i : Set X) :=
+      fun x hx ↦ (hmemL x).1 (hZ hx)
+    have hsq : Lattice.BicartSq ((W 0 ⊓ Y) ⊓ (L ⊓ Y)) (W 0 ⊓ Y) (L ⊓ Y) Y := by
+      refine ⟨?_, rfl⟩
+      rw [← inf_sup_right, inf_eq_right]
+      intro x hx
+      obtain ⟨i, hxi⟩ := Set.mem_iUnion.1 (hY hx)
+      refine Fin.cases (fun hx0 ↦ Or.inl hx0) (fun i hxi ↦ Or.inr ?_) i hxi
+      exact (hmemL x).2 (Set.mem_iUnion.2 ⟨i, hxi⟩)
+    have := quasiIso_mayerVietorisDesc_cechCone hF (Fin.tail W) hsq
+    -- by induction `G` is acyclic at `L ∩ Y` and at `W 0 ∩ Y ∩ (L ∩ Y)`, both contained in `L`
+    have h₃ := acyclic_cechCone_obj h₀ hF (Fin.tail W) (L ⊓ Y) (hL _ inf_le_left)
+    have h₁ := acyclic_cechCone_obj h₀ hF (Fin.tail W) ((W 0 ⊓ Y) ⊓ (L ⊓ Y))
+      (hL _ (inf_le_right.trans inf_le_left))
+    have hq : QuasiIso (G.map (opHomOfLE hsq.le₂₄)) := G.quasiIso_map_of_bicartSq hsq h₃ h₁
+    rw [cechCone_succ]
+    exact (quasiIso_iff_acyclic_mappingCone _).1 hq
+
+/-- On a compact Hausdorff space, the Čech cone of `F` along the members of a finite compact cover
+is acyclic at `X`, when `F(∅)` is acyclic and the Mayer–Vietoris map of every bicartesian square of
+compact sets is a quasi-isomorphism. -/
+theorem acyclic_cechCone_obj_top [CompactSpace X] (h₀ : (F.obj (op ⊥)).Acyclic)
+    (hF : ∀ ⦃K₁ K₂ K₃ K₄ : Compacts X⦄ (h : Lattice.BicartSq K₁ K₂ K₃ K₄),
+      QuasiIso (F.mayerVietorisDesc h))
+    (U : TauCeti.Topology.FiniteCompactCover X) :
+    ((F.cechCone fun i ↦ U.compacts ⟨i⟩).obj (op ⊤)).Acyclic :=
+  acyclic_cechCone_obj h₀ hF _ ⊤ fun x _ ↦ by
+    obtain ⟨i, hx⟩ := Set.mem_iUnion.1 (U.iUnion_eq_univ ▸ Set.mem_univ x)
+    exact Set.mem_iUnion.2 ⟨i.down, hx⟩
+
+end CechCone
+
+end TopCat.KPresheaf

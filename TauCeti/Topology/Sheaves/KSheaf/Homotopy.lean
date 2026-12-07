@@ -58,6 +58,9 @@ that every compact set has a compact neighbourhood.
 * `TopCat.KPresheaf.isPullback_homologyMap`: where `mayerVietorisDesc` is a quasi-isomorphism,
   the cohomology squares are pullbacks in the degree above a degree where `F(K₂ ∩ K₃)` has no
   cohomology.
+* `TopCat.KPresheaf.quasiIso_map_of_bicartSq`: where `mayerVietorisDesc` is a quasi-isomorphism
+  and `F(K₃)` and `F(K₂ ∩ K₃)` are acyclic, the restriction `F(K₂ ∪ K₃) ⟶ F(K₂)` is a
+  quasi-isomorphism.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_bicartSq`: the Mayer–Vietoris step for vanishing
   cohomology.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_mem_nhds`: vanishing of cohomology below a
@@ -246,6 +249,23 @@ theorem isPullback_homologyMap {K₁ K₂ K₃ K₄ : Compacts X} (h : Lattice.B
         simp [S, he, ψ, ← homologyMap_comp, biprod.desc_eq, homologyMap_add]))).1
     ⟨hex, hφ⟩
   exact IsPullback.of_isLimit (sq.isLimitEquivIsLimitKernelFork.symm hS.fIsKernel)
+
+/-- **The Mayer–Vietoris step.** Let `K₁ = K₂ ∩ K₃` and `K₄ = K₂ ∪ K₃` be compact sets. If the
+Mayer–Vietoris map of `F` for this square is a quasi-isomorphism and `F(K₃)` and `F(K₁)` are
+acyclic, then the restriction `F(K₄) ⟶ F(K₂)` is a quasi-isomorphism. -/
+theorem quasiIso_map_of_bicartSq {K₁ K₂ K₃ K₄ : Compacts X} (h : Lattice.BicartSq K₁ K₂ K₃ K₄)
+    [QuasiIso (F.mayerVietorisDesc h)] (h₃ : (F.obj (op K₃)).Acyclic)
+    (h₁ : (F.obj (op K₁)).Acyclic) : QuasiIso (F.map (opHomOfLE h.le₂₄)) := by
+  rw [quasiIso_iff]
+  intro j
+  rw [quasiIsoAt_iff_isIso_homologyMap]
+  -- the square of cohomology groups in degree `j` is a pullback, whose bottom map is a map
+  -- between zero objects
+  have hsq := F.isPullback_homologyMap h (sub_add_cancel j 1) (h₁ (j - 1))
+  have : IsIso (homologyMap (F.map (opHomOfLE h.le₁₃)) j) :=
+    isIso_of_source_target_iso_zero _ ((h₃ j).isZero_homology.isoZero)
+      ((h₁ j).isZero_homology.isoZero)
+  exact hsq.isIso_fst_of_isIso
 
 section Vanishing
 
