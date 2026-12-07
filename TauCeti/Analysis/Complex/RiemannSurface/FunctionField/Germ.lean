@@ -63,6 +63,15 @@ theorem toChartGerm_apply (x : X) (f : MeromorphicFunction X) :
       ((meromorphicAt_def _ _).1 (f.meromorphicAt_finitePart x)) :=
   (rfl)
 
+/-- Reindex a chart germ along an equality identifying the coordinate of its centre. -/
+theorem cast_toChartGerm (x : X) (f : MeromorphicFunction X) {a : ℂ}
+    (ha : chartAt ℂ x x = a) :
+    AlgEquiv.cast (R := ℂ) (A := fun b ↦ meromorphicGerms ℂ b) ha (toChartGerm x f) =
+      meromorphicGerms.mk (f.finitePart ∘ (chartAt ℂ x).symm)
+        (ha ▸ (meromorphicAt_def _ _).1 (f.meromorphicAt_finitePart x)) := by
+  subst a
+  exact toChartGerm_apply x f
+
 @[simp]
 theorem coe_toChartGerm (x : X) (f : MeromorphicFunction X) :
     (toChartGerm x f : Germ (𝓝[≠] (chartAt ℂ x x)) ℂ) =
