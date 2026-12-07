@@ -63,8 +63,8 @@ points, pairs and chords as `Z` (`TauCeti.PointedMatchedCircle.genusOne_reverse_
 
 ## Main results
 
-* `TauCeti.StrandsAlgebra.lTensorFinite_torusRho₃Rho₂TypeA`,
-  `TauCeti.StrandsAlgebra.lTensorFinite_torusRho₂Rho₁TypeA`: the finiteness
+* `TauCeti.StrandsAlgebra.lTensorFinite_torusIdentityTypeDD_torusRho₃Rho₂TypeA`,
+  `TauCeti.StrandsAlgebra.lTensorFinite_torusIdentityTypeDD_torusRho₂Rho₁TypeA`: the finiteness
   `TauCeti.TypeDStructure.LTensorFinite` under which the box tensor products are defined, the
   hypothesis of the general results on `TauCeti.TypeDStructure.typeABoxTypeD`.
 * `TauCeti.StrandsAlgebra.card_torusRho₃Rho₂BoxIdentityTypeD`,
@@ -219,7 +219,7 @@ private theorem typeABoxTypeD_torusIdentityTypeDD_coeff {k i j : Fin 4} {hki : k
 /-- Along the identity type `DD` bimodule, the operations of the matrix module of `A(-Z) ⊗ R` for
 the solid-torus module `torusRho₃Rho₂TypeA` vanish from arity four on: they read `ρ₂₃`, which no
 coefficient involves. -/
-theorem lTensorFinite_torusRho₃Rho₂TypeA :
+theorem lTensorFinite_torusIdentityTypeDD_torusRho₃Rho₂TypeA :
     (torusIdentityTypeDD R).LTensorFinite
       (isUngradedDGAlgebra_matchedSummandDifferential (M := genusOne.reverse.pair) 1)
       (torusRho₃Rho₂TypeA R) := by
@@ -242,7 +242,7 @@ def torusRho₃Rho₂BoxIdentityTypeD :
   (torusIdentityTypeDD R).typeABoxTypeD
     (isUngradedDGAlgebra_matchedSummandDifferential (M := genusOne.reverse.pair) 1)
     (isStrictlyUnital_torusRho₃Rho₂TypeA R)
-    (lTensorFinite_torusRho₃Rho₂TypeA R) (fun _ => by simp)
+    (lTensorFinite_torusIdentityTypeDD_torusRho₃Rho₂TypeA R) (fun _ => by simp)
     (isIdempotentElem_oneStrandIdem _) (fun _ => by simp) (bM := Module.Basis.singleton Unit R)
     (fun _ s => by simp [torusRho₃Rho₂TypeA_eq_threePointTypeA, eq_comm])
 
@@ -294,7 +294,7 @@ theorem torusRho₃Rho₂BoxIdentityTypeD_coeff
 /-- Along the identity type `DD` bimodule, the operations of the matrix module of `A(-Z) ⊗ R` for
 the solid-torus module `torusRho₂Rho₁TypeA` vanish from arity four on: they read `ρ₁₂`, which no
 coefficient involves. -/
-theorem lTensorFinite_torusRho₂Rho₁TypeA :
+theorem lTensorFinite_torusIdentityTypeDD_torusRho₂Rho₁TypeA :
     (torusIdentityTypeDD R).LTensorFinite
       (isUngradedDGAlgebra_matchedSummandDifferential (M := genusOne.reverse.pair) 1)
       (torusRho₂Rho₁TypeA R) := by
@@ -317,7 +317,7 @@ def torusRho₂Rho₁BoxIdentityTypeD :
   (torusIdentityTypeDD R).typeABoxTypeD
     (isUngradedDGAlgebra_matchedSummandDifferential (M := genusOne.reverse.pair) 1)
     (isStrictlyUnital_torusRho₂Rho₁TypeA R)
-    (lTensorFinite_torusRho₂Rho₁TypeA R) (fun _ => by simp)
+    (lTensorFinite_torusIdentityTypeDD_torusRho₂Rho₁TypeA R) (fun _ => by simp)
     (isIdempotentElem_oneStrandIdem _) (fun _ => by simp) (bM := Module.Basis.singleton Unit R)
     (fun _ s => by simp [torusRho₂Rho₁TypeA_eq_threePointTypeA, eq_comm])
 
