@@ -101,15 +101,15 @@ identity that keeps both, and are derived from it. Let the curvature satisfy
 `Δ (B(v, v)) = (r / 2) |α|² B(v, v) - r |∇_v α|² + R(v)`
 
 (`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_hermitianBarrierRemainder`),
-where, with `δ = ∂bar_a α (v)` read as a function of the point and `q'` the polarization of `q`,
+where, with `θ = ∂bar_a α (v)` read as a function of the point and `q'` the polarization of `q`,
 the remainder `R(v)` (`TauCeti.SeibergWitten.hermitianBarrierRemainder`) is
 
-`-r (Re (conj α (∇_v δ - i ∇_{J v} δ)) - 2 Re (conj (∇_v α) δ) + 2 |δ|²)`
+`-r (Re (conj α (∇_v θ - i ∇_{J v} θ)) - 2 Re (conj (∇_v α) θ) + 2 |θ|²)`
 `  + (r / 4) (D² |β|² (v, v) + D² |β|² (J v, J v)) + (d δ (r q'(α u₀, β) + η))(v, J v)`.
 
 No Dirac equation is assumed. The proof splits `q(α u₀ + β) = ((|α|² - |β|²) / 4) ω + q'(α u₀, β)`
 (`TauCeti.SeibergWitten.coe_quadraticTwoForm_add_of_cliffordProjection`) and expresses the second
-derivatives of `|α|²` along `v` and `J v` through `∇_v α` and `δ`
+derivatives of `|α|²` along `v` and `J v` through `∇_v α` and `θ`
 (`TauCeti.SeibergWitten.fderiv_fderiv_norm_sq_add_eq`). When `β = 0` and `∂bar_a α = 0` near the
 point, `R(v)` is the forcing term `(d δ η)(v, J v)`
 (`TauCeti.SeibergWitten.hermitianBarrierRemainder_eq_of_covariantDBar_eq_zero`). From `R(v) ≤ k`
@@ -193,14 +193,14 @@ variable [FiniteDimensional ℝ V] {J : AlmostComplexStructure V}
   {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → ℂ} {x : V}
 
 /-- **Second derivatives of `|α|²` along a complex line.** For a section `α` that is `C²` at `x`
-and a connection form `b` differentiable at `x`, write `δ = ∂bar_a α (v)` for the value of
+and a connection form `b` differentiable at `x`, write `θ = ∂bar_a α (v)` for the value of
 `∂bar_a α` on a vector `v`, as a function of the point. Then along `v`,
 
 `D² |α|² (v, v) + D² |α|² (J v, J v) = 4 |∇_v α|² + 2 db(v, J v) |α|²`
-`  + 4 Re (conj α (∇_v δ - i ∇_{J v} δ)) - 8 Re (conj (∇_v α) δ) + 8 |δ|²`.
+`  + 4 Re (conj α (∇_v θ - i ∇_{J v} θ)) - 8 Re (conj (∇_v α) θ) + 8 |θ|²`.
 
-The relation `∇_{J v} α = i ∇_v α - 2 i δ`, together with the curvature of the covariant
-derivative, gives `∇_{J v} ∇_{J v} α = -∇_v ∇_v α + db(v, J v) α + 2 (∇_v δ - i ∇_{J v} δ)`. -/
+The relation `∇_{J v} α = i ∇_v α - 2 i θ`, together with the curvature of the covariant
+derivative, gives `∇_{J v} ∇_{J v} α = -∇_v ∇_v α + db(v, J v) α + 2 (∇_v θ - i ∇_{J v} θ)`. -/
 theorem fderiv_fderiv_norm_sq_add_eq (hα : ContDiffAt ℝ 2 α x) (hb : DifferentiableAt ℝ b x)
     (v : V) :
     fderiv ℝ (fderiv ℝ fun y ↦ ‖α y‖ ^ 2) x v v +
@@ -266,7 +266,7 @@ vector `v`,
 
 `D² |α|² (v, v) + D² |α|² (J v, J v) = 4 |∇_v α|² + 2 db(v, J v) |α|²`.
 
-This is `TauCeti.SeibergWitten.fderiv_fderiv_norm_sq_add_eq` with `δ = 0` near `x`. -/
+This is `TauCeti.SeibergWitten.fderiv_fderiv_norm_sq_add_eq` with `θ = 0` near `x`. -/
 theorem fderiv_fderiv_norm_sq_add_eq_of_covariantDBar_eq_zero (hα : ContDiffAt ℝ 2 α x)
     (hb : DifferentiableAt ℝ b x) (hdbar : ∀ᶠ y in 𝓝 x, covariantDBar J b α y = 0) (v : V) :
     fderiv ℝ (fderiv ℝ fun y ↦ ‖α y‖ ^ 2) x v v +
@@ -353,12 +353,12 @@ section OffCanonicalLine
 variable {β : V → positiveHalfSpinors o ρ} {η : V → ⋀[ℝ]^2 V}
 
 /-- The remainder of the barrier identity for the Hermitian part of the curvature off the
-canonical line: with `δ = ∂bar_a α (v)` read as a function of the point,
+canonical line: with `θ = ∂bar_a α (v)` read as a function of the point,
 
-`R(v) = -r (Re (conj α (∇_v δ - i ∇_{J v} δ)) - 2 Re (conj (∇_v α) δ) + 2 |δ|²)`
+`R(v) = -r (Re (conj α (∇_v θ - i ∇_{J v} θ)) - 2 Re (conj (∇_v α) θ) + 2 |θ|²)`
 `  + (r / 4) (D² |β|² (v, v) + D² |β|² (J v, J v)) + (d δ (r q'(α u₀, β) + η))(v, J v)`
 
-at `x`, where `q'` is the polarization of `q` and `δ` in the last term is the codifferential. It is
+at `x`, where `q'` is the polarization of `q` and `δ` is the codifferential. It is
 the difference between `Δ (B(v, v))` and `(r / 2) |α|² B(v, v) - r |∇_v α|²`
 (`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_hermitianBarrierRemainder`). -/
 noncomputable def hermitianBarrierRemainder (hkl : 2 + 2 = finrank ℝ V)
