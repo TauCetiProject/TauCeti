@@ -10,8 +10,9 @@ public import Mathlib.Topology.MetricSpace.HausdorffDimension
 /-!
 # Natural-index Hausdorff nullity
 
-Mathlib states nullity below Hausdorff dimension using an `NNReal` measure index. This lemma
-exposes the same result for a natural index, with the coercion in the measure handled explicitly.
+Hausdorff measure vanishes when its index is strictly greater than the set’s Hausdorff dimension.
+Mathlib states this with an `NNReal` measure index. This lemma exposes the same result for a natural
+index, with the coercion in the measure handled explicitly.
 -/
 
 public section
