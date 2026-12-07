@@ -212,6 +212,9 @@ theorem X_pow_mul_charpoly_fromBlocks_zero_zero {κ : Type*} [Fintype κ] [Decid
   let A := fromBlocks 0 B C 0
   let b : ι ⊕ κ → ZMod 2 := Sum.elim 0 1
   have hM : ∀ r c, b r ≠ b c + 1 → A r c = 0 := by
+    -- On each diagonal block, `fromBlocks` reduces through `Matrix.of` to the zero entry.
+    -- Off the diagonal, `Sum.elim` reduces `b` to `0` and `1`; in `ZMod 2`, both
+    -- `0 = 1 + 1` and `1 = 0 + 1` hold definitionally, contradicting `h`.
     rintro (p | l) (q | m) h
     · rfl
     · exact (h rfl).elim
