@@ -358,11 +358,12 @@ private theorem sum_smul_apply_quantizeSchwartzValue_eq_sum_sum {d e : ℕ}
     hop _ (fun z hz η ↦ Symbol.coefficient_map_eq_zero_of_coefficient_eq_zero _ (haK z hz η)) _ v
       hvw, Symbol.quantizeSchwartzValue_sum_right, Finset.smul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [Amplitude.quantizeSchwartzValue_leftSymbol]
+  rw [Amplitude.quantizeSchwartzValue_leftSymbol, ← Complex.coe_smul]
   refine (quantizeAmplitudeValue_eq_smul_of_forall (α l (x, p)) fun z ξ ↦ ?_).symm
   rw [ClassicalSymbol.toAmplitude_compAmplitudeFamily, Symbol.coefficient_compAmplitudeFamily,
     Symbol.coefficient_compAmplitudeFamily, hw]
-  simp [entryWeight, Symbol.compCompMap_apply, smul_smul, mul_comm, mul_assoc, mul_left_comm]
+  simp [entryWeight, Symbol.compCompMap_apply, Complex.coe_smul, smul_smul, mul_comm, mul_assoc,
+    mul_left_comm]
 
 end FibreMaps
 
@@ -427,7 +428,7 @@ theorem ClassicalSymbol.exists_integral_apply_quantizeSchwartzValue_comp_eq
     have hdiag (y : Y) := a.coefficient_term_zero_compAmplitudeFamily_self haK hκ hM hg hgc hgM
       (hg₁ _ ⟨y, rfl⟩) (hM₁ _ ⟨y, rfl⟩) x ξ
     simp only [ClassicalSymbol.coefficient_term_compAmplitudeFamily,
-      ← ClassicalSymbol.coefficient_principal] at hdiag
+      ClassicalSymbol.coefficient_principal] at hdiag
     have hθx : θ x * ψ x = ψ x := by
       rcases eq_or_ne (ψ x) 0 with h | h <;> simp [h, hθψ]
     rw [hb, ← integral_smul]
@@ -436,13 +437,13 @@ theorem ClassicalSymbol.exists_integral_apply_quantizeSchwartzValue_comp_eq
           (ψ x • a.principal.coefficient (κ (ι y) x,
             ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ (ι y)) x)) ξ)) :=
         Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ by
-          rw [ClassicalSymbol.coefficient_term_compAmplitudeFamily, ClassicalSymbol.term_map,
-            HomogeneousSymbol.coefficient_map, ← ClassicalSymbol.coefficient_principal, ← hdiag,
-            map_smul, entryWeight, Pi.mul_apply, mul_smul]
+          simp [ClassicalSymbol.term_map, entryWeight, mul_smul, ← hdiag]
       _ = _ := by
-        simp only [← hαA, ← hβB, Symbol.sum_comp_comp_sum, Finset.smul_sum, map_smul, smul_smul]
-        exact Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ congrArg (· • _)
-          (by linear_combination α l (x, ι y) * β k (x, ι y) * hθx)
+        simp only [← hαA, ← hβB, Symbol.compCompMap_apply, ContinuousLinearMap.finsetSum_comp,
+          ContinuousLinearMap.comp_finsetSum, ContinuousLinearMap.smul_comp,
+          ContinuousLinearMap.comp_smul, Finset.smul_sum, smul_smul]
+        exact Finset.sum_comm.trans <| Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl
+          fun l _ ↦ congrArg (· • _) (by linear_combination α l (x, ι y) * β k (x, ι y) * hθx)
   rw [show (fun y ↦ A (x, ι y) (quantizeSchwartzValue a.toSymbol.coefficient (v y)
       (κ (ι y) x))) = fun y ↦ ∑ l, ∑ k, quantizeAmplitudeValue ((a.map (Symbol.compCompMap (E l)
         (F k))).compAmplitudeFamily hκ hM (contDiff_entryWeight (hα l) hθ (hβ k) hg)

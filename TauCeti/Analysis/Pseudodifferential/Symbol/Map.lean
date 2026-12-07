@@ -26,9 +26,7 @@ of a complex-linear map (`TauCeti.Symbol.entryMapL`,
 `T` has norm at most `‖ℓ‖ ‖e‖ ‖T‖` (`TauCeti.Symbol.norm_entryMap_apply_le`). The entries along a
 basis of a matrix symbol conjugated by the coordinates in that basis are its matrix entries
 (`TauCeti.Symbol.map_arrowCongr_map_entryMap_basis`). Composition `T ↦ L ∘ T ∘ K` with fixed maps
-of the fibres is `TauCeti.Symbol.compCompMap`, and composition with finite sums `∑ α_l L_l` and
-`∑ β_k K_k` of fixed maps is the sum of the entries `α_l β_k L_l ∘ T ∘ K_k`
-(`TauCeti.Symbol.sum_comp_comp_sum`).
+of the fibres is `TauCeti.Symbol.compCompMap`.
 
 The image of a symbol with estimates uniform in the position, or with compact spatial support, has
 the same property (`TauCeti.Symbol.IsUniform.map`, `TauCeti.Symbol.HasCompactSpatialSupport.map`),
@@ -133,17 +131,6 @@ def compCompMap (L : W →L[ℂ] W') (K : V' →L[ℂ] V) : (V →L[ℂ] W) →L
 theorem compCompMap_apply (L : W →L[ℂ] W') (K : V' →L[ℂ] V) (T : V →L[ℂ] W) :
     compCompMap L K T = L ∘L T ∘L K :=
   (rfl)
-
-/-- Composing an operator `T` on both sides with finite sums `∑ α_l L_l` and `∑ β_k K_k` of fixed
-maps is the sum of the entries `L_l ∘ T ∘ K_k` with the products `α_l β_k` of the coefficients. -/
-theorem sum_comp_comp_sum {d e : ℕ} (L : Fin d → W →L[ℂ] W') (K : Fin e → V' →L[ℂ] V)
-    (α : Fin d → ℝ) (β : Fin e → ℝ) (T : V →L[ℂ] W) :
-    (∑ l, α l • L l) ∘L T ∘L ∑ k, β k • K k =
-      ∑ l, ∑ k, (α l * β k) • compCompMap (L l) (K k) T := by
-  ext w
-  simp only [compCompMap_apply, sum_apply, smul_apply, ContinuousLinearMap.comp_apply, map_sum,
-    ContinuousLinearMap.map_smul_of_tower, smul_smul]
-  exact Finset.sum_comm
 
 /-- The complex-linear map `T ↦ ℓ ∘ T ∘ e` of coefficients, sending an operator `V →L[ℂ] W` to
 the scalar entry determined by a vector `e ∈ V` and a functional `ℓ` on `W`.
