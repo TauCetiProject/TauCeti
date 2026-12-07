@@ -847,6 +847,16 @@ theorem IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter {X Y : Type*}
   gcongr
   exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
 
+/-- A map that is constant near each point of a compact set `K` is Hölder on `K` with every
+exponent, including exponents above one. Compare
+`LocallyLipschitzOn.exists_holderOnWith_of_isCompact`, which needs the exponent to be at most
+one. -/
+theorem IsCompact.exists_holderOnWith_of_forall_eventuallyEq {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {K : Set X} (hK : IsCompact K) {f : X → Y}
+    (hf : ∀ x ∈ K, f =ᶠ[𝓝 x] fun _ ↦ f x) (α : ℝ≥0) : ∃ C : ℝ≥0, HolderOnWith C α f K :=
+  hK.exists_holderOnWith_of_forall_mem_nhds_inter subset_rfl fun x hx ↦
+    ⟨_, hf x hx, 0, fun y hy z hz ↦ by simp [show f y = f x from hy.1, show f z = f x from hz.1]⟩
+
 namespace TauCeti
 
 /-- **Dyadic sums of smooth pieces are Hölder.** For `0 < α < 1` there is `C` such that, if the
