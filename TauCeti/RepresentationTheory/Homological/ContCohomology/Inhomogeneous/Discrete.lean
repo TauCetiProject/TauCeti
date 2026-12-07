@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.Comparison
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.FinCochain
 
 import TauCeti.Data.Fin.Basic
 
@@ -24,9 +25,9 @@ the explicit groups `H1` and `H2` and their comparisons `cochainEquiv0`, `cochai
 degrees `0`, `1` and `2`, so that a cocycle of the inhomogeneous complex can be read in the explicit
 model and conversely.
 
-The degree-`n` coordinates `finCochainEquiv0`, `finCochainEquiv1` and `finCochainEquiv2` identify
-`M`, `C¹(G, M)` and `C²(G, M)` with `C(G⁰, M)`, `C(G¹, M)` and `C(G², M)`, reading a function of
-`n` group elements as a function of an `n`-tuple. Their evaluation lemmas are restated, as
+The degree-`n` coordinates `finCochainEquiv0`, `finCochainEquiv1` and `finCochainEquiv2` of
+`ContCohomology/LowDegree/FinCochain.lean` identify `M`, `C¹(G, M)` and `C²(G, M)` with
+`C(G⁰, M)`, `C(G¹, M)` and `C(G², M)`. Their evaluation lemmas are restated, as
 `finCochainEquiv0_apply_ofDiscreteModule`, `finCochainEquiv1_apply_ofDiscreteModule` and
 `finCochainEquiv2_apply_ofDiscreteModule`, for cochains valued in the carrier of
 `ofDiscreteModule R G M`, which is only semireducibly `M`. Through them:
@@ -59,75 +60,6 @@ namespace TauCeti
 
 namespace ContCohomology
 
-section Coordinates
-
-variable (G : Type*) [TopologicalSpace G]
-  (M : Type*) [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-
-/-- Degree-zero cochains: an element `m` is the constant function on the one-point space `G⁰`. -/
-def finCochainEquiv0 : M ≃+ C(Fin 0 → G, M) where
-  toFun m := ContinuousMap.const _ m
-  invFun f := f Fin.elim0
-  left_inv _ := (rfl)
-  right_inv f := by
-    ext g
-    rw [ContinuousMap.const_apply, Subsingleton.elim g Fin.elim0]
-  map_add' _ _ := (rfl)
-
-/-- `finCochainEquiv0` sends `m` to the constant function with value `m`. -/
-@[simp]
-theorem finCochainEquiv0_apply (m : M) (g : Fin 0 → G) : finCochainEquiv0 G M m g = m := (rfl)
-
-/-- The inverse of `finCochainEquiv0` evaluates at the empty tuple. -/
-@[simp]
-theorem finCochainEquiv0_symm_apply (f : C(Fin 0 → G, M)) :
-    (finCochainEquiv0 G M).symm f = f Fin.elim0 := (rfl)
-
-/-- Degree-one cochains: a continuous `c : G → M` is the continuous function `g ↦ c (g 0)` on
-`G¹ = Fin 1 → G`. -/
-def finCochainEquiv1 : C1 G M ≃+ C(Fin 1 → G, M) where
-  toFun c := ⟨fun g ↦ c.val (g 0), (mem_C1_iff.mp c.property).comp (continuous_apply 0)⟩
-  invFun f := ⟨fun g ↦ f fun _ ↦ g, mem_C1_iff.mpr (by fun_prop)⟩
-  left_inv _ := (rfl)
-  right_inv f := by
-    ext g
-    exact congrArg f (funext fun i ↦ congrArg g (Subsingleton.elim 0 i))
-  map_add' _ _ := (rfl)
-
-/-- `finCochainEquiv1` sends `c` to `g ↦ c (g 0)`. -/
-@[simp]
-theorem finCochainEquiv1_apply (c : C1 G M) (g : Fin 1 → G) :
-    finCochainEquiv1 G M c g = c.val (g 0) := (rfl)
-
-/-- The inverse of `finCochainEquiv1` evaluates at constant `1`-tuples. -/
-@[simp]
-theorem finCochainEquiv1_symm_apply (f : C(Fin 1 → G, M)) (g : G) :
-    ((finCochainEquiv1 G M).symm f).val g = f fun _ ↦ g := (rfl)
-
-/-- Degree-two cochains: a continuous `c : G × G → M` is the continuous function
-`g ↦ c (g 0, g 1)` on `G² = Fin 2 → G`. -/
-def finCochainEquiv2 : C2 G M ≃+ C(Fin 2 → G, M) where
-  toFun c := ⟨fun g ↦ c.val (g 0, g 1),
-    (mem_C2_iff.mp c.property).comp ((continuous_apply 0).prodMk (continuous_apply 1))⟩
-  invFun f := ⟨fun p ↦ f ![p.1, p.2], mem_C2_iff.mpr (by fun_prop)⟩
-  left_inv _ := (rfl)
-  right_inv f := by
-    ext g
-    exact congrArg f (by ext i; fin_cases i <;> rfl)
-  map_add' _ _ := (rfl)
-
-/-- `finCochainEquiv2` sends `c` to `g ↦ c (g 0, g 1)`. -/
-@[simp]
-theorem finCochainEquiv2_apply (c : C2 G M) (g : Fin 2 → G) :
-    finCochainEquiv2 G M c g = c.val (g 0, g 1) := (rfl)
-
-/-- The inverse of `finCochainEquiv2` evaluates at the pair `![g, h]`. -/
-@[simp]
-theorem finCochainEquiv2_symm_apply (f : C(Fin 2 → G, M)) (p : G × G) :
-    ((finCochainEquiv2 G M).symm f).val p = f ![p.1, p.2] := (rfl)
-
-end Coordinates
-
 section OfDiscreteModule
 
 variable {R : Type*} [Ring R] [TopologicalSpace R]
@@ -143,19 +75,19 @@ variable {R : Type*} [Ring R] [TopologicalSpace R]
 @[simp]
 theorem finCochainEquiv0_apply_ofDiscreteModule (m : M) (g : Fin 0 → G) :
     DFunLike.coe (F := C(Fin 0 → G, (ofDiscreteModule R G M).V)) (finCochainEquiv0 G M m) g =
-      m := (rfl)
+      m := finCochainEquiv0_apply G M m g
 
 /-- `finCochainEquiv1_apply` for cochains valued in the carrier of `ofDiscreteModule R G M`. -/
 @[simp]
 theorem finCochainEquiv1_apply_ofDiscreteModule (c : C1 G M) (g : Fin 1 → G) :
     DFunLike.coe (F := C(Fin 1 → G, (ofDiscreteModule R G M).V)) (finCochainEquiv1 G M c) g =
-      c.val (g 0) := (rfl)
+      c.val (g 0) := finCochainEquiv1_apply G M c g
 
 /-- `finCochainEquiv2_apply` for cochains valued in the carrier of `ofDiscreteModule R G M`. -/
 @[simp]
 theorem finCochainEquiv2_apply_ofDiscreteModule (c : C2 G M) (g : Fin 2 → G) :
     DFunLike.coe (F := C(Fin 2 → G, (ofDiscreteModule R G M).V)) (finCochainEquiv2 G M c) g =
-      c.val (g 0, g 1) := (rfl)
+      c.val (g 0, g 1) := finCochainEquiv2_apply G M c g
 
 end OfDiscreteModule
 
