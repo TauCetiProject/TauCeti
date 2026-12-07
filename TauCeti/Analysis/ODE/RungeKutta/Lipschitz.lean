@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.Analysis.ODE.OneStep.Convergence
 public import TauCeti.Analysis.ODE.RungeKutta.Basic
+import Mathlib.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -78,33 +80,6 @@ theorem explicitLipschitzConst_eq_sum (L h : ℝ) :
       L * ∑ i, |T.b i| * ∑ m ∈ range s, (h * L) ^ m * (T.A.map abs ^ m *ᵥ 1) i := by
   simp [explicitLipschitzConst_def, Matrix.sum_mulVec, Matrix.smul_mulVec]
 
-/-- The powers of `|A|` have nonnegative row sums. -/
-private theorem abs_pow_mulVec_one_nonneg (m : ℕ) (i : Fin s) :
-    0 ≤ (T.A.map abs ^ m *ᵥ 1) i := by
-  induction m generalizing i with
-  | zero => simp
-  | succ m ih =>
-    rw [pow_succ', ← Matrix.mulVec_mulVec]
-    generalize T.A.map abs ^ m *ᵥ 1 = u at ih ⊢
-    simp only [Matrix.mulVec, dotProduct, Matrix.map_apply]
-    exact sum_nonneg fun j _ ↦ mul_nonneg (abs_nonneg _) (ih j)
-
-/-- If every absolute row sum of `A` is at most `α`, every row sum of `|A|^m` is at most `α^m`. -/
-private theorem abs_pow_mulVec_one_le {α : ℝ} (hα : ∀ i, ∑ j, |T.A i j| ≤ α) (m : ℕ) (i : Fin s) :
-    (T.A.map abs ^ m *ᵥ 1) i ≤ α ^ m := by
-  induction m generalizing i with
-  | zero => simp
-  | succ m ih =>
-    have hα₀ : 0 ≤ α := (sum_nonneg fun j _ ↦ abs_nonneg (T.A i j)).trans (hα i)
-    rw [pow_succ', ← Matrix.mulVec_mulVec, pow_succ']
-    generalize T.A.map abs ^ m *ᵥ 1 = u at ih ⊢
-    simp only [Matrix.mulVec, dotProduct, Matrix.map_apply]
-    calc ∑ j, |T.A i j| * u j ≤ ∑ j, |T.A i j| * α ^ m :=
-          sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (ih j) (abs_nonneg _)
-      _ ≤ α * α ^ m := by
-          rw [← sum_mul]
-          exact mul_le_mul_of_nonneg_right (hα i) (pow_nonneg hα₀ m)
-
 variable {T}
 
 /-- The constant `T.explicitLipschitzConst L h` is nonnegative for `L ≥ 0` and `h ≥ 0`. -/
@@ -112,7 +87,9 @@ theorem explicitLipschitzConst_nonneg {L h : ℝ} (hL : 0 ≤ L) (hh : 0 ≤ h) 
     0 ≤ T.explicitLipschitzConst L h := by
   rw [explicitLipschitzConst_eq_sum]
   exact mul_nonneg hL <| sum_nonneg fun i _ ↦ mul_nonneg (abs_nonneg _) <| sum_nonneg fun m _ ↦
-    mul_nonneg (pow_nonneg (mul_nonneg hh hL) m) (T.abs_pow_mulVec_one_nonneg m i)
+    mul_nonneg (pow_nonneg (mul_nonneg hh hL) m) <|
+      dotProduct_nonneg_of_nonneg (Matrix.pow_apply_nonneg (fun _ _ ↦ abs_nonneg _) m i)
+        fun _ ↦ zero_le_one
 
 variable (T) in
 /-- For `L ≥ 0` the constant `T.explicitLipschitzConst L h` is nondecreasing in the step `h ≥ 0`.
@@ -122,8 +99,9 @@ theorem monotoneOn_explicitLipschitzConst {L : ℝ} (hL : 0 ≤ L) :
   intro h hh h' _ hhh'
   simp only [explicitLipschitzConst_eq_sum]
   refine mul_le_mul_of_nonneg_left (sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
-    (sum_le_sum fun m _ ↦ mul_le_mul_of_nonneg_right ?_ (T.abs_pow_mulVec_one_nonneg m i))
-    (abs_nonneg _)) hL
+    (sum_le_sum fun m _ ↦ mul_le_mul_of_nonneg_right ?_ <|
+      dotProduct_nonneg_of_nonneg (Matrix.pow_apply_nonneg (fun _ _ ↦ abs_nonneg _) m i)
+        fun _ ↦ zero_le_one) (abs_nonneg _)) hL
   exact pow_le_pow_left₀ (mul_nonneg (Set.mem_Ici.mp hh) hL) (mul_le_mul_of_nonneg_right hhh' hL) m
 
 /-- If every absolute row sum `∑ j, |A i j|` is at most `α`, then
@@ -135,25 +113,12 @@ theorem explicitLipschitzConst_le_of_sum_abs_le {L h α : ℝ} (hL : 0 ≤ L) (h
   refine mul_le_mul_of_nonneg_left (sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
     (sum_le_sum fun m _ ↦ ?_) (abs_nonneg _)) hL
   rw [mul_pow (h * L) α]
-  exact mul_le_mul_of_nonneg_left (T.abs_pow_mulVec_one_le hα m i)
+  exact mul_le_mul_of_nonneg_left (Matrix.map_abs_pow_mulVec_one_apply_le hα m i)
     (pow_nonneg (mul_nonneg hh hL) m)
 
 /-! ### The Lipschitz bound -/
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E → E} {L : ℝ≥0}
-
-/-- The geometric series `S = ∑ m < s, N^m` of a strictly lower triangular matrix `N` satisfies
-`S = 1 + N S`. -/
-private theorem geom_sum_eq_one_add_mul {N : Matrix (Fin s) (Fin s) ℝ}
-    (hN : ∀ i j, i ≤ j → N i j = 0) :
-    ∑ m ∈ range s, N ^ m = 1 + N * ∑ m ∈ range s, N ^ m := by
-  have hNs : N ^ s = 0 := by
-    simpa using Matrix.pow_card_eq_zero_of_apply_eq_zero_of_le (b := OrderDual.toDual) (M := N)
-      fun i j hij ↦ hN i j (OrderDual.toDual_le_toDual.mp hij)
-  have h := mul_neg_geom_sum N s
-  rw [hNs, sub_zero, sub_mul, one_mul] at h
-  rw [← h]
-  abel
 
 /-- **Stage differences of an explicit method.** If `f` is `L`-Lipschitz in the state, the stage
 vectors of an explicit tableau at two points `y` and `y'` satisfy
@@ -173,7 +138,8 @@ theorem norm_stages_sub_le_of_isExplicit (hT : T.IsExplicit) (hf : ∀ t, Lipsch
   -- The row sums `u` of `∑ m < s, N^m` solve `u = 𝟙 + N u`.
   obtain ⟨u, hu⟩ : ∃ u : Fin s → ℝ, (∑ m ∈ range s, N ^ m) *ᵥ 1 = u := ⟨_, rfl⟩
   have hu_eq (i : Fin s) : u i = 1 + ∑ j, N i j * u j := by
-    have := congrArg (· *ᵥ (1 : Fin s → ℝ)) (geom_sum_eq_one_add_mul hNA)
+    have := congrArg (· *ᵥ (1 : Fin s → ℝ)) <| Fintype.card_fin s ▸
+      Matrix.geom_sum_card_eq_one_add_mul_of_apply_eq_zero_of_le (b := OrderDual.toDual) hNA
     simp only [Matrix.add_mulVec, Matrix.one_mulVec, ← Matrix.mulVec_mulVec, hu] at this
     simpa [Matrix.mulVec, dotProduct] using congrFun this i
   rw [hu]
