@@ -22,7 +22,7 @@ sphere, the based sphere `TauCeti.riemannSphereSquare` of degree one with the co
 In the Floer theory of the identity of `S²` the Conley–Zehnder index on the universal cover of the
 component of the constant loop at `∞` changes under recapping by `A` by twice the Chern number,
 `2 ψ_c(A) = 4`, the index shift of a cap change by a sphere in capped Floer theory
-(`universalCoverConleyZehnderIndex_seamedSphereLoop_riemannSphereSquare_smul` in
+(`universalCoverConleyZehnderIndex_sphereLoopClass_riemannSphereSquare_smul` in
 `TauCeti.Examples.RiemannSphereTransgression`).
 This holds for every reference cylinder, seamed frame along the constant loop and family `Φ` of
 symplectic maps along the generator. The index shift is even: it is not the Chern number `2`
@@ -67,7 +67,7 @@ Riemann sphere with its Fubini–Study form and the constant reference loop at `
 sphere `p` raises the Conley–Zehnder index by `2 c₁(TS²)[S²] = 4`, for every reference cylinder,
 seamed symplectic frame along the constant loop and family `Φ` of symplectic maps along the
 generator `γ`. -/
-theorem universalCoverConleyZehnderIndex_seamedSphereLoop_riemannSphereSquare_smul
+theorem universalCoverConleyZehnderIndex_sphereLoopClass_riemannSphereSquare_smul
     (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
     [Fact (finrank ℝ (Fin (finrank ℝ ℂ) → ℝ) = 2 * finrank ℂ G)]
     {γ : SeamedPath (Diffeomorph.refl 𝓘(ℝ, ℂ) (OnePoint ℂ) ∞).toHomeomorph.symm}
@@ -104,15 +104,16 @@ theorem universalCoverConleyZehnderIndex_seamedSphereLoop_riemannSphereSquare_sm
         pathComponent _) ⁻¹' {⟨γ, hu.mem_pathComponent⟩}) :
     hu.universalCoverConleyZehnderIndex (SmoothForm.mpullback_refl OnePoint.fubiniStudyForm)
         OnePoint.isSymplectic_fubiniStudyForm.isNondegenerate G hD hDσ hφ₀ hφ₀₁ hΦ hΦσ
-        ⟨Floer.seamedSphereLoop (Diffeomorph.refl 𝓘(ℝ, ℂ) (OnePoint ℂ) ∞)
-            (SmoothMappingTorus.isFixedPt_refl_symm OnePoint.infty) riemannSphereSquare •
+        ⟨SeamedPath.sphereLoopClass
+            (SmoothMappingTorus.isFixedPt_refl_symm (I := 𝓘(ℝ, ℂ)) OnePoint.infty)
+            riemannSphereSquare •
           (e : UniversalCover (pathComponentSelf (SeamedPath.const OnePoint.infty
             (SmoothMappingTorus.isFixedPt_refl_symm (I := 𝓘(ℝ, ℂ)) OnePoint.infty)))), by
           rw [Set.mem_preimage, UniversalCover.proj_smul]
           exact e.property⟩ =
       hu.universalCoverConleyZehnderIndex (SmoothForm.mpullback_refl OnePoint.fubiniStudyForm)
         OnePoint.isSymplectic_fubiniStudyForm.isNondegenerate G hD hDσ hφ₀ hφ₀₁ hΦ hΦσ e + 4 := by
-  rw [Floer.IsSmoothReferenceCylinder.universalCoverConleyZehnderIndex_seamedSphereLoop_smul,
+  rw [Floer.IsSmoothReferenceCylinder.universalCoverConleyZehnderIndex_sphereLoopClass_smul,
     OnePoint.firstChernHom_fubiniStudyForm_apply_mk_riemannSphereSquare]
   norm_num
 
