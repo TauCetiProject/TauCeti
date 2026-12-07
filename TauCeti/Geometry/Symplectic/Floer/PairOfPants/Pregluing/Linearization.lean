@@ -801,16 +801,17 @@ private theorem tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff
   exact hs t ht
 
 /-- The rotated coefficient field `(a' + b' J_t(v)) ∘ D_v` of the end chart along a map `v`, along
-which the coefficient field `D_v` on jets of the end datum is bounded by `B_v`, is bounded by
+which the coefficient field `D_v` on jets of a cylinder datum `K` (for instance the end datum
+`(s, t) ↦ H'_q(t)`, or a continuation homotopy) is bounded by `B_v`, is bounded by
 `(1 + B_v) B_v`. -/
-private theorem norm_endModelRotation_comp_floerJetCoeff_le (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} {q : Puncture} {Jq : ℝ → V → AlmostComplexStructure V}
+theorem norm_endModelRotation_comp_floerJetCoeff_le (ω : SymplecticForm V)
+    {q : Puncture} {K : ℝ × ℝ → V → ℝ} {Jq : ℝ → V → AlmostComplexStructure V}
     {v : ℝ × ℝ → V}
     {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ‖ ≤ Bv) (ζ : ℝ × ℝ) :
+      (fun _ _ ↦ 0) K v ζ‖ ≤ Bv) (ζ : ℝ × ℝ) :
     ‖(endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
       (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)‖ ≤ (1 + Bv) * Bv := by
+        (fun _ _ ↦ 0) K v ζ)‖ ≤ (1 + Bv) * Bv := by
   have hBv : 0 ≤ Bv := (norm_nonneg _).trans (hvB 0)
   have hJb : ‖(Jq ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
     (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)

@@ -261,15 +261,11 @@ private theorem memLp_and_ae_norm_floerConformalJetCoeff_preglueEnd_continuation
   have hGq (t : ℝ) : ContDiff ℝ 2 (G q t) := (hGs q).comp (contDiff_prodMk_right t)
   have hHq (t : ℝ) : ContDiff ℝ 2 (H q t) := (hHs q).comp (contDiff_prodMk_right t)
   -- The rotated field of the continuation cylinder is bounded by `(1 + B_v) B_v`.
-  have hBv : 0 ≤ Bv := (norm_nonneg _).trans (hvB 0)
   have hNB (ζ : ℝ × ℝ) : ‖(endModelRotation q Jq ζ).comp
       (ω.floerJetCoeff (fun p _ ↦ (Jq p.2).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) v ζ)‖ ≤
-      (1 + Bv) * Bv := by
-    have hJb : ‖(Jq ζ.2).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
-      (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)
-    exact (opNorm_comp_le _ _).trans (mul_le_mul ((norm_endModelRotation_le _ _ _).trans
-      (by linarith)) (hvB ζ) (norm_nonneg _) (by linarith))
+      (1 + Bv) * Bv :=
+    norm_endModelRotation_comp_floerJetCoeff_le ω (Jq := fun t _ ↦ Jq t) hvB ζ
   have hc := ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight
     (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (fun z hz ↦ hJ z hz _)
     (fun z hz ↦ contDiffAt_uncurry_pairOfPantsContinuationPerturbation hG hH hGs hHs
