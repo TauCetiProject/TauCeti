@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.LocallyBijective
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -33,7 +34,9 @@ localizations. The proof follows that of
 * `AlgebraicGeometry.Scheme.Modules.bijective_tensorObj_unit_app`: the sheafification unit
   `Γ(M, U) ⊗[Γ(X, U)] Γ(N, U) → Γ(sheafification (M ⊗ N), U)` is bijective;
 * `AlgebraicGeometry.Scheme.Modules.bijective_μ_sectionsFunctor`: the tensor map
-  `Γ(M, U) ⊗[Γ(X, U)] Γ(N, U) → Γ(M ⊗ N, U)` of the sections functor is bijective.
+  `Γ(M, U) ⊗[Γ(X, U)] Γ(N, U) → Γ(M ⊗ N, U)` of the sections functor is bijective;
+* `AlgebraicGeometry.Scheme.Modules.sections_tensorObj_induction`: hence the sections of `M ⊗ N`
+  over `U` are sums of tensors `t ⊗ e` of sections.
 
 ## References
 
@@ -155,5 +158,16 @@ theorem bijective_μ_sectionsFunctor (hU : IsAffineOpen U) :
   exact ((TauCeti.PresheafOfModulesOfCommRing.evaluation (op U)).mapIso
     ((SheafOfModules.forget _).mapIso
       (SheafOfModules.tensorUnderlyingIso (R := X.sheaf) M N).symm)).toLinearEquiv.bijective.comp hu
+
+/-- **Induction on sections of tensor products over affine opens.** For quasi-coherent `M` and
+`N` and an affine open `U`, a property of the sections of `M ⊗ N` over `U` that holds for every
+tensor `t ⊗ e` of sections and is closed under addition holds for every section. -/
+theorem sections_tensorObj_induction (hU : IsAffineOpen U) {p : Γ(M ⊗ N, U) → Prop}
+    (s : Γ(M ⊗ N, U)) (add : ∀ x y, p x → p y → p (x + y))
+    (tmul : ∀ (e : Γ(N, U)) (t : Γ(M, U)), p (tmulRight M e t)) : p s := by
+  obtain ⟨x, rfl⟩ := (bijective_μ_sectionsFunctor M N hU).2 s
+  induction x using TensorProduct.inductionOn with
+  | tmul t e => exact tmulRight_apply M e t ▸ tmul e t
+  | add x y hx hy => rw [map_add]; exact add _ _ hx hy
 
 end AlgebraicGeometry.Scheme.Modules
