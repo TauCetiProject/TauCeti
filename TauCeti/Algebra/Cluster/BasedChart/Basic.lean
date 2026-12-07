@@ -157,6 +157,53 @@ theorem map_map (M : BasedChart u Λ B) (f : B →ₐ[R] C) (hf : Function.Injec
   ext a
   simp [map]
 
+/-- Rescale a based chart by a character of scalar units. -/
+noncomputable def scale (M : BasedChart u Λ B) (χ : Multiplicative L →* Rˣ) :
+    BasedChart u Λ B where
+  monomial a := Units.map (algebraMap R B) (χ (Multiplicative.ofAdd a)) * M.monomial a
+  monomial_zero := by simp
+  monomial_mul a b := by
+    apply Units.ext
+    simp only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def,
+      smul_mul_assoc, Algebra.mul_smul_comm, M.val_monomial_mul, smul_smul, ofAdd_add, map_mul]
+    rw [mul_left_comm (χ (Multiplicative.ofAdd b) : R), ← mul_assoc]
+  linearIndependent := by
+    have hfun : (fun a ↦
+        ((Units.map (algebraMap R B) (χ (Multiplicative.ofAdd a)) * M.monomial a : Bˣ) : B)) =
+        (fun a ↦ χ (Multiplicative.ofAdd a)) • (fun a ↦ (M.monomial a : B)) := by
+      funext a
+      simp [Units.smul_def, Algebra.smul_def]
+    rw [hfun]
+    exact M.linearIndependent.units_smul _
+
+/-- Rescaling multiplies each normalized monomial by the corresponding scalar unit. -/
+@[simp]
+theorem scale_monomial (M : BasedChart u Λ B) (χ : Multiplicative L →* Rˣ) (a : L) :
+    (M.scale χ).monomial a =
+      Units.map (algebraMap R B) (χ (Multiplicative.ofAdd a)) * M.monomial a :=
+  (rfl)
+
+/-- Rescaling by the trivial character fixes the chart. -/
+@[simp]
+theorem scale_one (M : BasedChart u Λ B) : M.scale 1 = M := by
+  ext a
+  simp
+
+/-- Rescaling respects multiplication of characters. -/
+@[simp]
+theorem scale_scale (M : BasedChart u Λ B) (χ ψ : Multiplicative L →* Rˣ) :
+    (M.scale χ).scale ψ = M.scale (ψ * χ) := by
+  ext a
+  simp [mul_assoc]
+
+/-- Rescaling commutes with injective ambient transport. -/
+@[simp]
+theorem scale_map (M : BasedChart u Λ B) (χ : Multiplicative L →* Rˣ)
+    (f : B →ₐ[R] C) (hf : Function.Injective f) :
+    (M.map f hf).scale χ = (M.scale χ).map f hf := by
+  ext a
+  simp [f.commutes]
+
 /-- Two chart monomials commute up to the scalar `u ^ (Λ(a, b) - Λ(b, a))`. -/
 theorem val_monomial_mul_monomial_eq_smul_mul_sub (M : BasedChart u Λ B) (a b : L) :
     (M.monomial a : B) * M.monomial b =
