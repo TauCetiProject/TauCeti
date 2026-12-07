@@ -52,6 +52,7 @@ variable {V W : Type*} [AddCommGroup V] [Module ℚ V] [AddCommGroup W] [Module 
 /-- The positive index of a rational quadratic form at the real place of `ℚ` is its positive
 index over `ℚ`: the real embedding of `ℚ` preserves the signs of the coefficients of a diagonal
 form. -/
+@[simp]
 theorem realPositiveIndex_eq_sigPos_rat [FiniteDimensional ℚ V] (Q : QuadraticForm ℚ V)
     (w : {w : InfinitePlace ℚ // w.IsReal}) : Q.realPositiveIndex w = sigPos Q := by
   obtain ⟨a, ha⟩ := Q.equivalent_weightedSumSquares
@@ -61,6 +62,7 @@ theorem realPositiveIndex_eq_sigPos_rat [FiniteDimensional ℚ V] (Q : Quadratic
 
 /-- The negative index of a rational quadratic form at the real place of `ℚ` is its negative
 index over `ℚ`. -/
+@[simp]
 theorem realNegativeIndex_eq_sigNeg_rat [FiniteDimensional ℚ V] (Q : QuadraticForm ℚ V)
     (w : {w : InfinitePlace ℚ // w.IsReal}) : Q.realNegativeIndex w = sigNeg Q := by
   obtain ⟨a, ha⟩ := Q.equivalent_weightedSumSquares

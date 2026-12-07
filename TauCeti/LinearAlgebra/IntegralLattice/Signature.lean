@@ -271,12 +271,6 @@ theorem isDegenerate_iff_not_nondegenerate : L.IsDegenerate ↔ ¬L.form.Nondege
   have := L.finiteDimensional
   simp only [IsDegenerate, radical, LinearMap.BilinForm.nondegenerate_iff_ker_eq_bot]
 
-/-- A lattice is nondegenerate exactly when its null index vanishes. -/
-theorem isNondegenerate_iff_sigNull_eq_zero : L.IsNondegenerate ↔ L.sigNull = 0 := by
-  rw [← Nat.le_zero, ← not_lt, ← isDegenerate_iff_sigNull_pos, isDegenerate_iff_not_nondegenerate,
-    not_not]
-  exact ⟨fun h ↦ h.nondegenerate, fun h ↦ ⟨h⟩⟩
-
 /-- A lattice is degenerate exactly when its radical contains a nonzero vector. -/
 @[grind =]
 theorem isDegenerate_iff_exists_mem_radical_ne_zero :

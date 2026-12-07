@@ -119,8 +119,8 @@ theorem exists_form_equivalent_not_sameGenus :
     classical
     simp [M, Matrix.toBilin_apply, Fin.sum_univ_two]
     ring
-  refine ⟨hyperbolicPlane, M, (isNondegenerate_iff_sigNull_eq_zero _).mpr ?_, ⟨?_⟩, fun h ↦ ?_⟩
-  · simpa using congrArg (fun s ↦ s.2.1) hyperbolicPlane_signature
+  refine ⟨hyperbolicPlane, M, ⟨hyperbolicPlane.determinant_ne_zero_iff.mp (by simp)⟩, ⟨?_⟩,
+    fun h ↦ ?_⟩
   · -- `x ↦ (x₀ + x₁ / 2, x₀ - x₁ / 2)` carries the form `x₀ y₁ + x₁ y₀` of `U` to `x₀ y₀ - x₁ y₁`.
     let e : (Fin 2 → ℚ) ≃ₗ[ℚ] (Fin 2 → ℚ) :=
       .ofLinearMap (mulVecLin !![1, 1 / 2; 1, -1 / 2]) (mulVecLin !![1 / 2, 1 / 2; 1, -1])
