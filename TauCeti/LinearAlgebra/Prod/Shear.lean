@@ -13,20 +13,28 @@ import Mathlib.Tactic.Abel
 # Block upper triangular endomorphisms and shears of products
 
 For modules `V` and `W` over a semiring `R`, this file defines the block upper triangular
-endomorphism `(v, w) ↦ (a v + x w, b w)` of `V × W` (`Module.End.blockTriangular`) and the shear
-automorphism `(v, w) ↦ (v + s w, w)` (`LinearMap.shear`), and records the group laws of shears
-and how shears conjugate the upper right block of a block upper triangular endomorphism.
+endomorphism `(v, w) ↦ (a v + x w, b w)` of `V × W` (`Module.End.blockTriangular`), its unit
+version when the diagonal blocks are units (`Module.End.blockTriangularUnit`), and the shear
+automorphism `(v, w) ↦ (v + s w, w)` (`LinearMap.shear`), and records the composition and inverse
+laws of block upper triangular maps, the group laws of shears, and how shears conjugate the upper
+right block of a block upper triangular endomorphism.
 
 ## Main definitions
 
 * `Module.End.blockTriangular a b x`: the block upper triangular endomorphism
   `(v, w) ↦ (a v + x w, b w)` of `V × W`.
+* `Module.End.blockTriangularUnit a b x`: the unit of `Module.End R (V × W)` with unit diagonal
+  blocks `a`, `b` and upper right block `x`.
 * `LinearMap.shear s`: the linear automorphism `(v, w) ↦ (v + s w, w)` of `V × W`.
 
 ## Main results
 
 * `Module.End.blockTriangular_eq_one_iff`: `blockTriangular a b x = 1` if and only if `a = 1`,
   `b = 1`, and `x = 0`.
+* `Module.End.blockTriangular_mul`: composition of block upper triangular endomorphisms is block
+  upper triangular.
+* `Module.End.coe_inv_blockTriangularUnit`: the inverse of `blockTriangularUnit a b x` has blocks
+  `a⁻¹`, `b⁻¹`, and `-(a⁻¹ ∘ₗ x ∘ₗ b⁻¹)`.
 * `LinearMap.shear_blockTriangular`: the shear by `s` conjugates the block map with upper right
   block `a ∘ s - s ∘ b + y` to the one with upper right block `y`.
 * `LinearMap.shear_zero`, `LinearMap.shear_trans_shear`, `LinearMap.shear_symm`: the shear by `0`
