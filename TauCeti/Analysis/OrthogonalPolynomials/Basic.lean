@@ -50,6 +50,7 @@ Laguerre and Hermite polynomials are the monic orthogonal polynomials of particu
 
 ## Main results
 
+* `pairing_X_mul`: multiplication by `x` is symmetric, `⟨x p, q⟩ = ⟨p, x q⟩`.
 * `pairing_self_eq_zero_iff`: for finite moments, `⟨q, q⟩ = 0` iff `q` vanishes on the support.
 * `pairing_self_pos_of_natDegree_lt`: `⟨q, q⟩ > 0` for nonzero `q` whose degree is less than
   the number of points of the support; `IsOrthogonalityMeasure.pairing_self_pos` is the case of
@@ -154,6 +155,12 @@ theorem pairing_neg_left (μ : Measure ℝ) (p q : ℝ[X]) :
 theorem pairing_neg_right (μ : Measure ℝ) (p q : ℝ[X]) :
     pairing μ p (-q) = -pairing μ p q := by
   rw [pairing_comm, pairing_neg_left, pairing_comm]
+
+/-- Multiplication by `x` is symmetric for the pairing: `⟨x p, q⟩ = ⟨p, x q⟩`, without a moment
+hypothesis. -/
+theorem pairing_X_mul (μ : Measure ℝ) (p q : ℝ[X]) :
+    pairing μ (X * p) q = pairing μ p (X * q) := by
+  simp only [pairing_def, eval_mul, eval_X, mul_assoc, mul_left_comm]
 
 theorem pairing_self_nonneg (μ : Measure ℝ) (q : ℝ[X]) : 0 ≤ pairing μ q q :=
   integral_nonneg fun _ => mul_self_nonneg _

@@ -45,6 +45,8 @@ Specifically:
   `Metric.closedBall 0 1` for `2 ≤ n`.
 * `TauCeti.Polylog.continuousWithinAt_polylog_im_nonpos`: continuity of `polylog n` within the
   closed lower half-plane `{w | w.im ≤ 0}` for `z ≠ 1 ∨ 2 ≤ n`.
+* `TauCeti.Polylog.continuous_polylog_ofReal`: for `2 ≤ n`, `x ↦ polylog n x` is continuous on the
+  whole real line, the cut `(1, ∞)` included.
 
 ## References
 
@@ -143,5 +145,13 @@ theorem continuousWithinAt_polylog_im_nonpos (n : ℤ) {z : ℂ} (hz : z ≠ 1 �
       filter_upwards [ae_restrict_mem measurableSet_Ioc,
         ae_restrict_of_ae (ae_one_sub_ofReal_mul_ne_zero z)] with t ht htz
       exact (continuousWithinAt_log_one_sub_ofReal_mul_im_nonpos ht.1.le htz).tendsto
+
+/-- For every integer weight `n ≥ 2`, `x ↦ polylog n x` is continuous on the whole real line: on
+the cut `(1, ∞)` its values are the boundary values from the lower half-plane, which contains the
+real line. -/
+theorem continuous_polylog_ofReal {n : ℤ} (hn : 2 ≤ n) : Continuous fun x : ℝ ↦ polylog n x :=
+  ContinuousOn.comp_continuous (s := {w : ℂ | w.im ≤ 0})
+    (fun _ _ ↦ continuousWithinAt_polylog_im_nonpos n (Or.inr hn)) Complex.continuous_ofReal
+    fun _ ↦ by simp
 
 end TauCeti.Polylog
