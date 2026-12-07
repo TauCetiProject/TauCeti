@@ -39,11 +39,12 @@ for the bilinear map `L_n` sending `(a, B)` to the multilinear map `m ↦ L a (B
 
 For a compactly supported `C^N` factor,
 `HasCompactSupport.iteratedFDeriv_convolution_right` computes the `n`-th derivative for `n ≤ N`
-on that factor, without a domination assumption. When the other factor is integrable and the
-compactly supported factor is `C¹`, the `L¹`–`L∞` pairing bounds the derivative of the convolution
-by `‖L‖ * (∫ ‖f‖) * ⨆ ‖D g‖` (or symmetrically with the factors swapped), making the convolution
-globally Lipschitz without any boundedness assumption on the integrable factor or local finiteness
-of the measure.
+on that factor, without a domination assumption. Applied to directions `v`, this is the
+convolution with the iterated directional derivative `∂^v` of that factor. When the other factor
+is integrable and the compactly supported factor is `C¹`, the `L¹`–`L∞` pairing bounds the
+derivative of the convolution by `‖L‖ * (∫ ‖f‖) * ⨆ ‖D g‖` (or symmetrically with the factors
+swapped), making the convolution globally Lipschitz without any boundedness assumption on the
+integrable factor or local finiteness of the measure.
 
 For a compactly supported `C¹` factor `g`, the file also records the directional form
 `∂ᵥ (f ⋆ g) = f ⋆ ∂ᵥ g` of Mathlib's rule `HasCompactSupport.hasFDerivAt_convolution_right`, in
@@ -78,6 +79,9 @@ kernel allows, hence Lipschitz.
   directional derivative `∂ᵥ (f ⋆ g) = f ⋆ ∂ᵥ g`.
 * `HasCompactSupport.fderiv_convolution_left_apply`: for `f` compactly supported, the
   directional derivative falls on the kernel, `∂ᵥ (f ⋆ g) = ∂ᵥ f ⋆ g`.
+* `HasCompactSupport.iteratedFDeriv_convolution_right_apply`,
+  `HasCompactSupport.iteratedFDeriv_convolution_left_apply`: the iterated directional derivatives
+  `∂^v (f ⋆ g)` are `f ⋆ ∂^v g`, respectively `∂^v f ⋆ g`, on the compactly supported factor.
 * `HasCompactSupport.fderiv_fderiv_convolution_right_apply`: the same for two directional
   derivatives, `∂ᵥ ∂ᵥ' (f ⋆ g) = f ⋆ ∂ᵥ ∂ᵥ' g`.
 * `HasCompactSupport.fderiv_convolution_left_apply_le`: mollifying by a nonnegative kernel of
@@ -389,6 +393,34 @@ theorem _root_.HasCompactSupport.fderiv_fderiv_convolution_right_apply (hcg : Ha
   have h₁ : (fun y => fderiv ℝ (f ⋆[L, μ] g) y w) = f ⋆[L, μ] fun y => fderiv ℝ g y w :=
     funext fun y => hcg.fderiv_convolution_right_apply L hf (hg.of_le (by norm_num)) y w
   rw [h₁, hcw.fderiv_convolution_right_apply L hf hfw x v]
+
+/-- **Iterated directional derivatives of a convolution.** If `f` is locally integrable and `g` is
+`C^N` with compact support, then for `n ≤ N` the `n`-th derivative of `f ⋆ g` applied to the
+directions `v` is the convolution of `f` with the corresponding iterated derivative of `g`. -/
+theorem _root_.HasCompactSupport.iteratedFDeriv_convolution_right_apply
+    (hcg : HasCompactSupport g) (hf : LocallyIntegrable f μ) (hg : ContDiff ℝ N g) {n : ℕ}
+    (hn : n ≤ N) (x : G) (v : Fin n → G) :
+    iteratedFDeriv ℝ n (f ⋆[L, μ] g) x v =
+      (f ⋆[L, μ] fun y => iteratedFDeriv ℝ n g y v) x := by
+  have hex := (hcg.iteratedFDeriv n).convolutionExists_right
+    ((compContinuousMultilinearMapL ℝ (fun _ : Fin n => G) E' F).comp L) hf
+    (hg.continuous_iteratedFDeriv (by exact_mod_cast hn)) x
+  rw [hcg.iteratedFDeriv_convolution_right L hf hg hn, convolution_def,
+    ContinuousMultilinearMap.integral_apply hex, convolution_def]
+  simp only [ContinuousLinearMap.comp_apply, compContinuousMultilinearMapL_apply,
+    ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply]
+
+/-- **Iterated directional derivatives of a convolution, on the kernel.** If `f` is `C^N` with
+compact support and `g` is locally integrable, then for `n ≤ N` the `n`-th derivative of `f ⋆ g`
+applied to the directions `v` is the convolution of the corresponding iterated derivative of `f`
+with `g`. -/
+theorem _root_.HasCompactSupport.iteratedFDeriv_convolution_left_apply [μ.IsNegInvariant]
+    (hcf : HasCompactSupport f) (hf : ContDiff ℝ N f) (hg : LocallyIntegrable g μ) {n : ℕ}
+    (hn : n ≤ N) (x : G) (v : Fin n → G) :
+    iteratedFDeriv ℝ n (f ⋆[L, μ] g) x v =
+      ((fun y => iteratedFDeriv ℝ n f y v) ⋆[L, μ] g) x := by
+  rw [← convolution_flip, hcf.iteratedFDeriv_convolution_right_apply L.flip hg hf hn,
+    convolution_flip]
 
 section Mollifier
 

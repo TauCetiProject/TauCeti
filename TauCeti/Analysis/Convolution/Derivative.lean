@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Young
 
 /-!
@@ -20,7 +21,9 @@ the derivative falls on the kernel, `‖D(f ⋆[L] g)‖_p ≤ ‖L‖ ‖Df‖�
 (`HasCompactSupport.eLpNorm_fderiv_convolution_left_le`). So mollification with a fixed kernel
 turns convergence in `Lᵖ` into convergence in `W^{1,p}`. The constant is finite, so
 `g ↦ D(f ⋆[L] g)` is bounded on `Lᵖ`
-(`HasCompactSupport.exists_eLpNorm_fderiv_convolution_left_le`).
+(`HasCompactSupport.exists_eLpNorm_fderiv_convolution_left_le`). For a smooth kernel the same
+argument applies to derivatives of every order: each derivative of `f ⋆[L] g` lies in `Lᵖ`
+(`HasCompactSupport.memLp_iteratedFDeriv_convolution_left`).
 -/
 
 public section
@@ -61,3 +64,17 @@ theorem HasCompactSupport.exists_eLpNorm_fderiv_convolution_left_le
     ((hf.continuous_fderiv one_ne_zero).memLp_of_hasCompactSupport
       (hfc.fderiv ℝ)).eLpNorm_ne_top with K hK
   exact ⟨K, fun g hg ↦ hK ▸ hfc.eLpNorm_fderiv_convolution_left_le L hf hp hg⟩
+
+/-- **Derivatives of a convolution with a compactly supported smooth kernel lie in `Lᵖ`.** If `f`
+is `C^N` with compact support and `g ∈ Lᵖ` for `1 ≤ p ≤ ∞`, then for `n ≤ N` the `n`-th derivative
+of `f ⋆[L] g` lies in `Lᵖ`. -/
+theorem HasCompactSupport.memLp_iteratedFDeriv_convolution_left {N : ℕ∞} {g : G → E'}
+    (hfc : HasCompactSupport f) (hf : ContDiff ℝ N f) {n : ℕ} (hn : n ≤ N) (hp : 1 ≤ p)
+    (hg : MemLp g p μ) : MemLp (iteratedFDeriv ℝ n (f ⋆[L, μ] g)) p μ := by
+  have hint : Integrable (iteratedFDeriv ℝ n f) μ :=
+    (hf.continuous_iteratedFDeriv (by exact_mod_cast hn)).integrable_of_hasCompactSupport
+      (hfc.iteratedFDeriv n)
+  -- The derivatives fall on `f`, so this is Young's inequality for the kernel `Dⁿ f`.
+  rw [← convolution_flip, hfc.iteratedFDeriv_convolution_right _ (hg.locallyIntegrable hp) hf hn,
+    ← convolution_flip]
+  exact hint.memLp_convolution _ hg hp
