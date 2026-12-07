@@ -72,12 +72,9 @@ def associatorNatIso (a b c d : B) :
         Functor.uncurry.obj (precomposing a b d) :=
   NatIso.ofComponents (fun x => α_ x.1.1 x.1.2 x.2) (by
     intro X Y η
-    -- Uncurrying maps a pair of 2-cells to their horizontal composite.
-    -- Expose these maps to apply associator naturality in each argument.
-    change ((η.1.1 ▷ X.1.2 ≫ Y.1.1 ◁ η.1.2) ▷ X.2 ≫
-      (Y.1.1 ≫ Y.1.2) ◁ η.2) ≫ (α_ Y.1.1 Y.1.2 Y.2).hom =
-        (α_ X.1.1 X.1.2 X.2).hom ≫
-          (η.1.1 ▷ (X.1.2 ≫ X.2) ≫ Y.1.1 ◁ (η.1.2 ▷ X.2 ≫ Y.1.2 ◁ η.2))
+    -- Evaluate the horizontal-composition maps through their projection lemmas.
+    simp only [Functor.comp_map, Functor.uncurry_obj_map, precomposing_map_app,
+      precomp_map, Functor.prod_map, prod.associator_map, Functor.id_map]
     simp only [comp_whiskerRight, whiskerLeft_comp, Category.assoc,
       associator_naturality_right, associator_naturality_middle_assoc,
       associator_naturality_left_assoc])

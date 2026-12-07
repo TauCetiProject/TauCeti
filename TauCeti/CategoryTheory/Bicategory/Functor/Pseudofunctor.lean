@@ -41,10 +41,9 @@ def mapCompNatIso (a b c : B) :
         Functor.uncurry.obj (precomposing (F.obj a) (F.obj b) (F.obj c)) :=
   NatIso.ofComponents (fun x => F.mapComp x.1 x.2) (by
     intro X Y η
-    -- Uncurrying is horizontal composition; the hom-functor acts by F.map₂.
-    -- Expose these maps before applying the pseudofunctor whiskering equations.
-    change F.map₂ (η.1 ▷ X.2 ≫ Y.1 ◁ η.2) ≫ (F.mapComp Y.1 Y.2).hom =
-      (F.mapComp X.1 X.2).hom ≫ (F.map₂ η.1 ▷ F.map X.2 ≫ F.map Y.1 ◁ F.map₂ η.2)
+    -- Evaluate the horizontal maps and the pseudofunctor's hom-functor map.
+    simp only [Functor.comp_map, Functor.uncurry_obj_map, precomposing_map_app,
+      precomp_map, Functor.prod_map, PrelaxFunctor.mapFunctor_map]
     rw [F.map₂_comp, F.map₂_whisker_left, F.map₂_whisker_right]
     simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id])
 
