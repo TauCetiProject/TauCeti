@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Integral
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -55,9 +57,11 @@ every conjugate `g GL_n(ℤ_p) g⁻¹` contains the principal congruence subgrou
 * `HeckeRing.GLn.padicScalarElem`: the central coset `[K (p I) K]` in the integral local Hecke
   ring, over any coefficient semiring.
 * `HeckeRing.GLn.padicOpenSubgroup p`: the subgroup `GL_n(ℤ_p)` of `GL_n(ℚ_[p])`, packaged
-  as an open subgroup; it is compact (`HeckeRing.GLn.isCompact_padicOpenSubgroup`), and
-  membership in it is membership in `integralGL ℤ_[p] ℚ_[p] n`
-  (`HeckeRing.GLn.mem_padicOpenSubgroup`).
+  as an open subgroup, and `HeckeRing.GLn.padicCompactOpenSubgroup p`: the same subgroup
+  packaged as a compact open subgroup; membership in it is membership in
+  `integralGL ℤ_[p] ℚ_[p] n` (`HeckeRing.GLn.mem_padicOpenSubgroup`).
+* `HeckeRing.GLn.integralGL_normValuationSubring_eq`: the integral points at the norm
+  valuation subring of `ℚ_[p]` are the integral points at `ℤ_[p]`.
 
 ## Main results
 
@@ -378,17 +382,40 @@ theorem mem_padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     g ∈ padicOpenSubgroup (n := n) p ↔ g ∈ integralGL ℤ_[p] ℚ_[p] n := by
   rw [← OpenSubgroup.mem_toSubgroup, coe_padicOpenSubgroup]
 
-/-- The open subgroup `padicOpenSubgroup p` is compact. -/
-theorem isCompact_padicOpenSubgroup {n : Type u} [Fintype n]
-    [DecidableEq n] (p : ℕ) [Fact p.Prime] :
-    IsCompact (padicOpenSubgroup (n := n) p : Set (GL n ℚ_[p])) :=
-  TauCeti.GLPadicInt.isCompact n p
+/-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, packaged as a compact open subgroup:
+`padicOpenSubgroup p` together with its compactness. Its underlying open subgroup is
+`padicOpenSubgroup p`, its compactness is `TauCeti.CompactOpenSubgroup.isCompact`, and the
+subtype of its underlying subgroup is a compact space by
+`TauCeti.CompactOpenSubgroup.compactSpace_toSubgroup`. The definition is `@[expose]`d so
+downstream modules retain the definitional equality between the packaged subgroup and
+`padicOpenSubgroup p`, which the `.isCompact` transport at the use sites relies on. -/
+@[expose]
+noncomputable def padicCompactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] : TauCeti.CompactOpenSubgroup (GL n ℚ_[p]) where
+  toOpenSubgroup := padicOpenSubgroup (n := n) p
+  isCompact' := by exact TauCeti.GLPadicInt.isCompact n p
 
-/-- The subtype of `padicOpenSubgroup p` is a compact space. -/
+/-- The subtype of `padicOpenSubgroup p` is a compact space. This is the packaged subgroup's
+own compact-space instance (`TauCeti.CompactOpenSubgroup.compactSpace_toSubgroup` of
+`padicCompactOpenSubgroup p`), transported to the subtype of the underlying open subgroup:
+the packaged instance is stated for the subtype of the underlying *subgroup*, and
+typeclass resolution does not fire it for the open subgroup's subtype, although the two
+subtypes are definitionally equal. -/
 instance instCompactSpacePadicOpenSubgroup {n : Type u} [Fintype n]
     [DecidableEq n] (p : ℕ) [Fact p.Prime] :
     CompactSpace ↥(padicOpenSubgroup (n := n) p) :=
-  isCompact_iff_compactSpace.mp (isCompact_padicOpenSubgroup p)
+  TauCeti.CompactOpenSubgroup.compactSpace_toSubgroup
+    (U := padicCompactOpenSubgroup (n := n) p)
+
+/-- The integral points of `GL n ℚ_[p]` at the norm valuation subring of `ℚ_[p]` are the
+integral points at `ℤ_[p]`. The two subgroups are definitionally equal: the carrier of the
+norm valuation subring is definitionally `ℤ_[p]`, so this is proved by `rfl`; the lemma
+exists so that transports between the two forms can cite the identification explicitly
+instead of relying on the definitional unfolding. -/
+theorem integralGL_normValuationSubring_eq {n : Type u} [Fintype n] [DecidableEq n] :
+    integralGL (NormedField.valuation (K := ℚ_[p])).valuationSubring ℚ_[p] n =
+      integralGL ℤ_[p] ℚ_[p] n :=
+  rfl
 
 end PadicInfrastructure
 
