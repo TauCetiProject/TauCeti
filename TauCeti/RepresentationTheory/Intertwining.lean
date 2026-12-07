@@ -665,6 +665,11 @@ def IntertwiningMap.dualMap (f : IntertwiningMap ρ σ) : IntertwiningMap σ.dua
   f.toLinearMap.dualMap.intertwiningMap_of_isIntertwiningMap σ.dual ρ.dual
     (IsIntertwiningMap.dualMap ⟨f.isIntertwining⟩).isIntertwining
 
+/-- The underlying linear map of the intertwining transpose is the algebraic transpose. -/
+@[simp]
+theorem IntertwiningMap.toLinearMap_dualMap (f : IntertwiningMap ρ σ) :
+    f.dualMap.toLinearMap = f.toLinearMap.dualMap := (rfl)
+
 @[simp]
 theorem IntertwiningMap.dualMap_apply_apply (f : IntertwiningMap ρ σ) (φ : Module.Dual A W)
     (v : V) : f.dualMap φ v = φ (f v) :=

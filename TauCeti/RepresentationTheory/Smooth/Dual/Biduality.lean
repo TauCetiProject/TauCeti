@@ -122,6 +122,20 @@ theorem smoothDualInvariantsEquiv_symm_apply (l : Dual A (invariants (ρ.comp U.
   simp only [smoothDualInvariantsEquiv, LinearEquiv.symm_trans_apply,
     smoothDualInvariantsEquivAlgebraic_symm_apply, dualInvariantsEquivOfProjection_symm_apply]
 
+variable {W : Type*} [AddCommGroup W] [Module A W]
+  {σ : Representation A G W} [IsSmooth σ] in
+/-- Under the fixed-space dual equivalence, restriction of a fixed smooth functional along an
+intertwining map is precomposition by its map on fixed vectors. -/
+theorem smoothDualInvariantsEquiv_invariantsMap_smoothDualMap (f : IntertwiningMap ρ σ)
+    (l : invariants (V := σ.dual.smoothVectors.toSubmodule)
+      (σ.smoothDual.comp U.toSubgroup.subtype)) :
+    ρ.smoothDualInvariantsEquiv U hU
+        ((f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap l) =
+      (f.res U.toSubgroup.subtype).invariantsMap.dualMap
+        (σ.smoothDualInvariantsEquiv U hU l) := by
+  ext v
+  simp
+
 /-- For a smooth representation and a compact open subgroup `U` of pro-order invertible in the
 coefficient ring, the `U`-fixed smooth bidual vectors identify with the algebraic bidual of the
 `U`-fixed vectors. Under this equivalence the two evaluation maps agree. -/

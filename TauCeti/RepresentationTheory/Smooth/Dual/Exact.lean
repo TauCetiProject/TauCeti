@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
-import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
 # Exactness of the smooth dual
 
-The fixed-space dual comparison commutes with intertwining maps. Over a field,
-linear functionals extend across an injective map of fixed spaces. Extending at a
-compact open subgroup of invertible pro-order gives a smooth extension, so the
-smooth transpose of an injective intertwining map is surjective.
+The smooth dual carries a right exact pair to an exact pair over any commutative ring.
+Over a field, the smooth transpose of an injective intertwining map into a smooth representation
+is surjective when compact open subgroups of invertible pro-order are cofinal. Consequently,
+short exact sequences dualize to short exact sequences under these hypotheses.
+
+The local extension theorem extends a fixed functional at one compact open subgroup of
+invertible pro-order. The fixed-space dual comparison used here commutes with intertwining maps,
+as recorded in `Representation.smoothDualInvariantsEquiv_invariantsMap_smoothDualMap`.
 
 ## References
 
@@ -30,25 +33,11 @@ variable {A G V W : Type*} [CommRing A] [Group G] [TopologicalSpace G]
   [AddCommGroup W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
   [IsSmooth ρ] [IsSmooth σ]
 
-/-- Restriction of fixed smooth functionals commutes with the transpose of an intertwining map.
-Under the fixed-space dual equivalence this is precomposition by the map on fixed vectors. -/
-theorem smoothDualInvariantsEquiv_naturality (f : IntertwiningMap ρ σ)
-    (U : OpenSubgroup G) [CompactSpace U] (hU : TauCeti.HasUnitProOrder A U)
-    (l : invariants (V := σ.dual.smoothVectors.toSubmodule)
-      (σ.smoothDual.comp U.toSubgroup.subtype)) :
-    ρ.smoothDualInvariantsEquiv U hU
-        ((f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap l) =
-      (f.res U.toSubgroup.subtype).invariantsMap.dualMap
-        (σ.smoothDualInvariantsEquiv U hU l) := by
-  ext v
-  simp
-
 variable {X : Type*} [AddCommGroup X] [Module A X] {τ : Representation A G X}
 
 omit [IsSmooth ρ] [IsSmooth σ] in
-/-- The smooth dual carries a right exact pair of representations to an exact pair. A functional
-killing the first image descends along the surjection; its stabilizer stays open because the
-transpose of that surjection is injective. No field or averaging hypothesis is needed. -/
+/-- For an exact pair `f : ρ → σ` and a surjective `g : σ → τ`, the smooth transposes
+`g.smoothDualMap` and `f.smoothDualMap` form an exact pair over any commutative ring. -/
 theorem IntertwiningMap.smoothDualMap_exact (f : IntertwiningMap ρ σ)
     (g : IntertwiningMap σ τ) (hfg : Function.Exact f g) (hg : Function.Surjective g) :
     Function.Exact g.smoothDualMap f.smoothDualMap := by
@@ -66,12 +55,9 @@ theorem IntertwiningMap.smoothDualMap_exact (f : IntertwiningMap ρ σ)
       rw [IntertwiningMap.dualMap_apply_apply]
       exact LinearMap.equivOfSurjective_apply hg hker
     have hi : Function.Injective g.dualMap := by
-      intro a b h
-      apply LinearMap.dualMap_injective_of_surjective hg
-      ext w
-      simpa only [LinearMap.dualMap_apply, IntertwiningMap.dualMap_apply_apply,
-        IntertwiningMap.toLinearMap_apply] using
-        congrArg (fun l ↦ l w) h
+      change Function.Injective g.dualMap.toLinearMap
+      rw [IntertwiningMap.toLinearMap_dualMap]
+      exact LinearMap.dualMap_injective_of_surjective hg
     have hsm : m ∈ τ.dual.smoothVectors := by
       rw [mem_smoothVectors_iff, ← g.dualMap.stabilizer_apply_of_injective hi, hm]
       exact mem_smoothVectors_iff.mp (Subrepresentation.mem_toSubmodule.mp l.property)
@@ -92,7 +78,7 @@ variable {k V W : Type*} [Field k] [AddCommGroup V] [Module k V]
 omit [IsSmooth ρ] in
 /-- A smooth functional fixed by a compact open subgroup of invertible pro-order extends
 smoothly across an injective intertwining map. Only that subgroup must admit averaging. -/
-theorem IntertwiningMap.exists_smoothDualMap_eq_of_invariants (f : IntertwiningMap ρ σ)
+theorem IntertwiningMap.exists_smoothDualMap_eq_of_mem_invariants (f : IntertwiningMap ρ σ)
     (hf : Function.Injective f) (U : OpenSubgroup G) [CompactSpace U]
     (hU : TauCeti.HasUnitProOrder k U) (l : ρ.dual.smoothVectors.toSubmodule)
     (hl : l ∈ invariants (ρ.smoothDual.comp U.toSubgroup.subtype)) :
@@ -109,7 +95,7 @@ theorem IntertwiningMap.exists_smoothDualMap_eq_of_invariants (f : IntertwiningM
   refine ⟨mU.val, ?_⟩
   have heq : (f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap mU = lU := by
     apply (ρ.smoothDualInvariantsEquiv U hU).injective
-    rw [smoothDualInvariantsEquiv_naturality]
+    rw [smoothDualInvariantsEquiv_invariantsMap_smoothDualMap]
     simpa [mU, fU] using hm
   simpa only [coe_invariantsMap_apply, IntertwiningMap.coe_res, lU] using
     congrArg Subtype.val heq
@@ -117,14 +103,14 @@ theorem IntertwiningMap.exists_smoothDualMap_eq_of_invariants (f : IntertwiningM
 omit [IsSmooth ρ] in
 /-- The smooth transpose of an injective intertwining map into a smooth representation is
 surjective when compact open subgroups of invertible pro-order form a neighbourhood basis. -/
-theorem IntertwiningMap.smoothDualMap_surjective (f : IntertwiningMap ρ σ)
+theorem IntertwiningMap.smoothDualMap_surjective_of_injective (f : IntertwiningMap ρ σ)
     (hf : Function.Injective f) (hG : TauCeti.HasCofinalUnitProOrder k G) :
     Function.Surjective f.smoothDualMap := by
   intro l
   obtain ⟨U, hUc, hU, hfix⟩ := hG.exists_openSubgroup_subset
     ((IsSmooth.isOpen_stabilizer (ρ := ρ.smoothDual) l).mem_nhds (Subgroup.one_mem _))
   let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
-  exact f.exists_smoothDualMap_eq_of_invariants hf U hU l
+  exact f.exists_smoothDualMap_eq_of_mem_invariants hf U hU l
     (mem_invariants_comp_subtype_iff.mpr hfix)
 
 variable {X : Type*} [AddCommGroup X] [Module k X] {τ : Representation k G X}
@@ -132,19 +118,13 @@ variable {X : Type*} [AddCommGroup X] [Module k X] {τ : Representation k G X}
 omit [IsSmooth ρ] in
 /-- A short exact sequence of smooth representations over a field dualizes to a short exact
 sequence when compact open subgroups of invertible pro-order form a neighbourhood basis. -/
-theorem IntertwiningMap.shortExact_smoothDual (f : IntertwiningMap ρ σ)
+theorem IntertwiningMap.smoothDualMap_shortExact (f : IntertwiningMap ρ σ)
     (g : IntertwiningMap σ τ) (hf : Function.Injective f) (hfg : Function.Exact f g)
     (hg : Function.Surjective g) (hG : TauCeti.HasCofinalUnitProOrder k G) :
     Function.Injective g.smoothDualMap ∧ Function.Exact g.smoothDualMap f.smoothDualMap ∧
       Function.Surjective f.smoothDualMap := by
-  refine ⟨?_, f.smoothDualMap_exact g hfg hg, f.smoothDualMap_surjective hf hG⟩
-  intro x y h
-  apply Subtype.ext
-  apply LinearMap.dualMap_injective_of_surjective hg
-  ext w
-  simpa only [LinearMap.dualMap_apply, IntertwiningMap.smoothDualMap_apply_coe,
-    IntertwiningMap.toLinearMap_apply] using
-    congrArg (fun a ↦ a.val w) h
+  exact ⟨g.smoothDualMap_injective_of_surjective hg, f.smoothDualMap_exact g hfg hg,
+    f.smoothDualMap_surjective_of_injective hf hG⟩
 
 end Field
 
