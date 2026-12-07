@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Normed.Algebra.Spectrum
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Strictly accretive complex matrices
@@ -83,13 +84,6 @@ theorem isStrictlyAccretive_iff_posDef : A.IsStrictlyAccretive ↔ (A + Aᴴ).Po
 /-- Every positive definite complex matrix is strictly accretive. -/
 theorem PosDef.isStrictlyAccretive (hA : A.PosDef) : A.IsStrictlyAccretive :=
   isStrictlyAccretive_iff_posDef.mpr (hA.add hA.conjTranspose)
-
-/-- The quadratic form of `A + Aᴴ` is the quadratic form of `A` plus its conjugate, that is
-`2 Re (v* A v)`. -/
-private theorem star_dotProduct_add_conjTranspose_mulVec [Fintype ι] (A : Matrix ι ι ℂ)
-    (v : ι → ℂ) : star v ⬝ᵥ (A + Aᴴ) *ᵥ v = star v ⬝ᵥ A *ᵥ v + star (star v ⬝ᵥ A *ᵥ v) := by
-  rw [add_mulVec, dotProduct_add, mulVec_conjTranspose, dotProduct_star, ← dotProduct_mulVec,
-    star_star]
 
 /-- Every strictly accretive matrix has nonzero determinant. -/
 theorem IsStrictlyAccretive.det_ne_zero [Fintype ι] [DecidableEq ι] (hA : A.IsStrictlyAccretive) :

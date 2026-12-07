@@ -177,19 +177,15 @@ private theorem one_sub_div_add_one {s : ℝ} (hs : 0 < s) : 1 - s / (s + 1) = (
 private theorem one_sub_div_rpow_mem_Icc {s α : ℝ} (hs : 0 < s) (hα0 : 0 ≤ α) (hα1 : α ≤ 1) :
     0 ≤ 1 - (s / (s + 1)) ^ α ∧ 1 - (s / (s + 1)) ^ α ≤ (s + 1)⁻¹ := by
   obtain ⟨hq0, hq1⟩ := div_add_one_mem_Ioc hs
-  have hle : s / (s + 1) ≤ (s / (s + 1)) ^ α := by
-    simpa using Real.rpow_le_rpow_of_exponent_ge hq0 hq1 hα1
-  have hsub := one_sub_div_add_one hs
-  exact ⟨by linarith [Real.rpow_le_one hq0.le hq1 hα0], by linarith⟩
+  exact ⟨by linarith [Real.rpow_le_one hq0.le hq1 hα0], by
+    linarith [Real.self_le_rpow_of_le_one hq0.le hq1 hα1, one_sub_div_add_one hs]⟩
 
 /-- For `s > 0` and `α ≥ 1`, `1 / (s + 1) ≤ 1 - (s / (s + 1)) ^ α`, since
 `(s / (s + 1)) ^ α ≤ s / (s + 1)`. -/
 private theorem inv_le_one_sub_div_rpow {s α : ℝ} (hs : 0 < s) (hα : 1 ≤ α) :
     (s + 1)⁻¹ ≤ 1 - (s / (s + 1)) ^ α := by
   obtain ⟨hq0, hq1⟩ := div_add_one_mem_Ioc hs
-  have hle : (s / (s + 1)) ^ α ≤ s / (s + 1) := by
-    simpa using Real.rpow_le_rpow_of_exponent_ge hq0 hq1 hα
-  linarith [one_sub_div_add_one hs]
+  linarith [Real.rpow_le_self_of_le_one hq0.le hq1 hα, one_sub_div_add_one hs]
 
 /-- The power schedule `γ t = c (t + 1) ^ (-α)` with `c > 0` and `0 < α < 1` is slowly
 decaying: its relative decrement is at most `1 / (t + 2)`, which is `o((t + 1) ^ (-α))`. -/
