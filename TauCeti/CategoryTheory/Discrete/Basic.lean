@@ -17,9 +17,12 @@ between two objects, which then are equal.
 
 * `CategoryTheory.IsDiscrete.nonempty_hom_iff`: in a discrete category there is a morphism
   between two objects if and only if they are equal.
-* `CategoryTheory.IsDiscrete.naturality`, `CategoryTheory.IsDiscrete.natIso`: every family of
-  morphisms between two functors out of a discrete category is natural, so a family of
-  isomorphisms is a natural isomorphism.
+* `CategoryTheory.Functor.map_eq_eqToHom_of_isDiscrete`: a functor out of a discrete category
+  sends every morphism to an `eqToHom`.
+* `CategoryTheory.IsDiscrete.naturality`, `CategoryTheory.IsDiscrete.natTrans`,
+  `CategoryTheory.IsDiscrete.natIso`: every family of morphisms between two functors out of a
+  discrete category is natural, so it is a natural transformation, and a family of isomorphisms is
+  a natural isomorphism.
 * `CategoryTheory.IsDiscrete.equivalenceOfEquiv`: a discrete category whose objects are in
   bijection with a type `α` is equivalent to `Discrete α`.
 * `CategoryTheory.isDiscrete_ulift`: lifting the objects of a discrete category to a larger
@@ -46,6 +49,21 @@ lemma IsDiscrete.naturality {D E : Type*} [Category* D] [Category* E] [IsDiscret
   obtain rfl := IsDiscrete.eq_of_hom φ
   obtain rfl := Subsingleton.elim φ (𝟙 a)
   simp
+
+/-- A functor out of a discrete category sends every morphism to an `eqToHom`. -/
+lemma Functor.map_eq_eqToHom_of_isDiscrete {D E : Type*} [Category* D] [Category* E]
+    [IsDiscrete D] (P : D ⥤ E) {a b : D} (φ : a ⟶ b) :
+    P.map φ = eqToHom (congrArg P.obj (IsDiscrete.eq_of_hom φ)) := by
+  obtain rfl := IsDiscrete.eq_of_hom φ
+  obtain rfl := Subsingleton.elim φ (𝟙 a)
+  simp
+
+/-- The natural transformation between two functors out of a discrete category given by a family
+of morphisms; naturality is automatic by `IsDiscrete.naturality`. -/
+@[expose, simps] def IsDiscrete.natTrans {D E : Type*} [Category* D] [Category* E] [IsDiscrete D]
+    {G H : D ⥤ E} (app : ∀ a, G.obj a ⟶ H.obj a) : G ⟶ H where
+  app := app
+  naturality _ _ φ := IsDiscrete.naturality app φ
 
 /-- The natural isomorphism between two functors out of a discrete category given by a family of
 isomorphisms; naturality is automatic by `IsDiscrete.naturality`. -/

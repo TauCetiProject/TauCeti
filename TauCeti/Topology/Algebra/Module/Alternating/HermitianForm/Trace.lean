@@ -105,7 +105,7 @@ theorem nsmul_pairedWedge_wedgePow_eq_sum_smul {m : ℕ} (hm : finrank ℂ E = m
   have e₂ : ω.wedgePow (m + 1) B = (m + 1).factorial := by
     rw [hB, wedgePow_apply_finProdFinEquiv ω f h₀₀ h₀₁]
   ext v
-  rw [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply,
+  rw [smul_apply, smul_apply,
     apply_eq_det_mul _ B v, apply_eq_det_mul (ω.wedgePow (m + 1)) B v, e₁, e₂, smul_eq_mul,
     smul_eq_mul, Nat.factorial_succ]
   push_cast

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Chain
-import TauCeti.LinearAlgebra.RootSystem.InvariantForm.RootString
+import TauCeti.LinearAlgebra.RootSystem.Chain
 
 /-!
 # Double root chains
@@ -105,10 +105,8 @@ theorem root_add_root_notMem_range_root_of_chainBotCoeff_eq_zero_of_chainTopCoef
     {α β γ : ι} (hγ : P.root γ = P.root α + P.root β)
     (hbot : P.chainBotCoeff α β = 0) (htop : P.chainTopCoeff α β = 2) :
     P.root β + P.root γ ∉ Set.range P.root := by
-  have hli : LinearIndependent R ![P.root α, P.root β] := by
-    by_contra hli
-    have := P.chainTopCoeff_of_not_linearIndependent hli
-    omega
+  have hli : LinearIndependent R ![P.root α, P.root β] :=
+    linearIndependent_of_chainTopCoeff_ne_zero (by omega)
   have hrev := P.chainTopCoeff_eq_one_of_chainBotCoeff_eq_zero_of_chainTopCoeff_eq_two
     hbot htop
   have htwo : P.root α + 2 • P.root β ∉ Set.range P.root := by

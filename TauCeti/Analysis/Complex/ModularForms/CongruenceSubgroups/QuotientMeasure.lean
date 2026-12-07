@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
 # The hyperbolic measure on the quotient `Γ \ ℍ`
@@ -188,17 +189,8 @@ theorem quotientVolume_Gamma0_univ {N : ℕ} [NeZero N] :
 theorem quotientVolume_Gamma0_univ_eq_mul_prod {N : ℕ} [NeZero N] :
     (Gamma0 N).quotientVolume univ =
       ENNReal.ofReal (Real.pi / 3 * N * ∏ p ∈ N.primeFactors, (1 + (p : ℝ)⁻¹)) := by
-  have hp0 {p : ℕ} (hp : p ∈ N.primeFactors) : (p : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero
-  have hprod : (∏ p ∈ N.primeFactors, (p : ℝ)) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun _ ↦ hp0
-  have hindex : ((Gamma0 N).index : ℝ) = N * ∏ p ∈ N.primeFactors, (1 + (p : ℝ)⁻¹) := by
-    have h := congrArg (Nat.cast (R := ℝ)) (Gamma0_index_mul_prod_primeFactors (N := N))
-    push_cast at h
-    rw [eq_div_of_mul_eq hprod h, mul_div_assoc, ← Finset.prod_div_distrib]
-    refine congrArg _ (Finset.prod_congr rfl fun p hp ↦ ?_)
-    field_simp [hp0 hp]
   rw [quotientVolume_Gamma0_univ, ← ENNReal.ofReal_natCast,
-    ← ENNReal.ofReal_mul (Nat.cast_nonneg _), hindex]
+    ← ENNReal.ofReal_mul (Nat.cast_nonneg _), Gamma0_index_eq_mul_prod_one_add_inv]
   ring_nf
 
 end CongruenceSubgroup

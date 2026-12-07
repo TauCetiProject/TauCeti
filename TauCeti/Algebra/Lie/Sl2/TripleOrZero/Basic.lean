@@ -29,6 +29,11 @@ with no condition on the image of the Cartan element: the homomorphism
 `H = E₀₀ - E₁₁` to `e`, `f`, `h`, and `TauCeti.sl2TripleOrZeroEquivLieHom` is the resulting
 bijection. This is the map along which a representation of `L` restricts to `sl₂`; the zero triple
 gives the zero homomorphism, along which every representation restricts to a trivial one.
+Use `LieRingModule.compLieHom` for the restricted action and `LieModule.compLieHom` for its
+scalar compatibility. On morphisms, use `LieModuleHom.compLieHom` from
+`TauCeti.Algebra.Lie.Faithful` with `t.toLieHom K`. For the standard triple, the action is unchanged
+by `IsSl2TripleOrZero.toLieHom_isSl2TripleOrZero_single` and `LieRingModule.compLieHom_id`. On the
+restricted action, `E₀₀ - E₁₁` acts by `h` (`IsSl2TripleOrZero.toEnd_compLieHom_singleSubSingle`).
 
 ## Main definitions
 
@@ -306,6 +311,16 @@ theorem toLieHom_eq_zero_iff : t.toLieHom K = 0 ↔ h = 0 ∧ e = 0 ∧ f = 0 :=
     · rw [← t.toLieHom_single_one_zero K, h0, zero_apply]
   · rintro ⟨rfl, rfl, rfl⟩
     exact toLieHom_zero K
+
+/-- On the restriction of an `L`-module `M` to `sl (Fin 2) K` along the homomorphism of a
+zero-inclusive triple, the Cartan element `E₀₀ - E₁₁` acts by `h`. -/
+theorem toEnd_compLieHom_singleSubSingle (M : Type*) [AddCommGroup M] [Module K M]
+    [LieRingModule L M] [LieModule K L M] :
+    letI := LieRingModule.compLieHom M (t.toLieHom K)
+    haveI := LieModule.compLieHom (R := K) M (t.toLieHom K)
+    LieModule.toEnd K (SpecialLinear.sl (Fin 2) K) M (SpecialLinear.singleSubSingle 0 1 1) =
+      LieModule.toEnd K L M h :=
+  LinearMap.ext fun m ↦ by simp [LieRingModule.compLieHom_apply]
 
 end IsSl2TripleOrZero
 

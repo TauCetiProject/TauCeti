@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Infinity.Parallel
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Infinity.SimpleBoundary
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Analysis.Complex.HorizontalStrip
 
 /-!

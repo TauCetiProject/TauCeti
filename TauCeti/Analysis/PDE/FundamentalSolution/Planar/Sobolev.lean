@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Basic
 public import TauCeti.Analysis.PDE.FundamentalSolution.Sobolev
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 
 /-!
@@ -30,6 +31,15 @@ logarithmic kernel and its derivative are locally integrable
 `TauCeti.locallyIntegrable_fderiv_planarNewtonianKernel`), integration by parts against it holds
 across the pole (`TauCeti.integral_planarNewtonianKernel_sub_mul_fderiv_eq_neg_fderiv_mul`), and
 `-ΔG = δ` (`TauCeti.integral_laplacian_mul_planarNewtonianKernel_sub`).
+
+On a two-dimensional inner product space `E` identified with `ℂ` by a linear isometry `e`, such as
+`ℝ²`, the kernel `G ∘ e` has the same properties: its derivative is locally integrable
+(`TauCeti.locallyIntegrable_fderiv_planarNewtonianKernel_comp`) and integration by parts against it
+holds across the pole (`TauCeti.integral_fderiv_mul_planarNewtonianKernel_comp_sub`), by the change
+of variables `e`. So for `1 ≤ p` and `f ∈ Lᵖ(E)` with compact support the potential `(G ∘ e) ⋆ f`
+lies in `W^{1,p}(U)` on every bounded open set `U`, with weak gradient `D(G ∘ e) ⋆ f`
+(`TauCeti.exists_w1p_value_gradient_ae_eq_planarNewtonianKernel_comp_convolution`); this is the
+regularity in which its trace on the boundary of a Lipschitz domain is defined.
 
 ## References
 
@@ -67,5 +77,61 @@ theorem exists_wkp_two_value_ae_eq_planarNewtonianKernel_convolution {p : ENNRea
           v t)
     (fun _ hφ hφc t ↦ integral_laplacian_mul_planarNewtonianKernel_sub (hφ.of_le (by simp)) hφc t)
     hp hp_top hf hfc hU
+
+/-! ### In the coordinates of a linear isometry -/
+
+section LinearIsometryEquiv
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] (e : E ≃ₗᵢ[ℝ] ℂ)
+
+/-- The derivative of the planar Newtonian kernel in the coordinates of a linear isometry
+`e : E ≃ ℂ` is locally integrable. -/
+theorem locallyIntegrable_fderiv_planarNewtonianKernel_comp :
+    LocallyIntegrable (fderiv ℝ (planarNewtonianKernel ∘ e)) := by
+  have h := locallyIntegrable_fderiv_planarNewtonianKernel
+  rw [← e.measurePreserving.map_eq] at h
+  refine ((locallyIntegrable_map_homeomorph e.toHomeomorph).1 h).mono
+    (measurable_fderiv ℝ _).aestronglyMeasurable (Filter.Eventually.of_forall fun x ↦ ?_)
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
+  rw [LinearIsometryEquiv.comp_right_fderiv_apply, ← e.norm_map v]
+  exact (fderiv ℝ planarNewtonianKernel (e x)).le_opNorm (e v)
+
+/-- **Integration by parts against the planar Newtonian kernel in isometric coordinates.** For a
+linear isometry `e : E ≃ ℂ` and a `C¹` function `g` with compact support on `E`,
+`∫ ∂ᵥg (x) (G ∘ e)(x - t) dx = -∫ g(x) ∂ᵥ(G ∘ e)(x - t) dx`, although `G ∘ e` is singular at the
+origin. -/
+theorem integral_fderiv_mul_planarNewtonianKernel_comp_sub {g : E → ℝ} (hg : ContDiff ℝ 1 g)
+    (hc : HasCompactSupport g) (v t : E) :
+    ∫ x, fderiv ℝ g x v * (planarNewtonianKernel ∘ e) (x - t) =
+      -∫ x, g x * fderiv ℝ (planarNewtonianKernel ∘ e) (x - t) v := by
+  have h := integral_planarNewtonianKernel_sub_mul_fderiv_eq_neg_fderiv_mul
+    (hg.comp e.symm.contDiff) (hc.comp_homeomorph e.symm.toHomeomorph) (e v) (e t)
+  rw [← integral_comp e, ← integral_comp e] at h
+  have hd (x : E) : fderiv ℝ (g ∘ e.symm) (e x) (e v) = fderiv ℝ g x v := by
+    rw [LinearIsometryEquiv.comp_right_fderiv_apply, e.symm_apply_apply, e.symm_apply_apply]
+  simp only [hd, Function.comp_apply, e.symm_apply_apply, ← map_sub] at h
+  simp only [Function.comp_apply, LinearIsometryEquiv.comp_right_fderiv_apply]
+  simpa only [mul_comm] using h
+
+/-- **The planar Newtonian potential of `Lᵖ` data in isometric coordinates lies in `W^{1,p}_loc`.**
+Let `e : E ≃ ℂ` be a linear isometry, let `1 ≤ p` and let `f ∈ Lᵖ(E)` have compact support. On
+every bounded open set `U ⊆ E`, the Newtonian potential `(G ∘ e) ⋆ f` is the value of an element `u`
+of `W^{1,p}(U)` whose weak gradient is the potential `D(G ∘ e) ⋆ f` of the derivative of the
+kernel. -/
+theorem exists_w1p_value_gradient_ae_eq_planarNewtonianKernel_comp_convolution {p : ENNReal}
+    [Fact (1 ≤ p)] {f : E → ℝ} (hf : MemLp f p) (hfc : HasCompactSupport f) {U : Opens E}
+    (hU : Bornology.IsBounded (U : Set E)) :
+    ∃ u : W1p volume U p, W1p.value u =ᵐ[volume.restrict U] (planarNewtonianKernel ∘ e) ⋆ f ∧
+      W1p.gradient u =ᵐ[volume.restrict U] fun x ↦ (InnerProductSpace.toDual ℝ E).symm
+        ((fderiv ℝ (planarNewtonianKernel ∘ e) ⋆[(ContinuousLinearMap.lsmul ℝ ℝ).flip, volume] f)
+          x) :=
+  exists_w1p_value_gradient_ae_eq_convolution (locallyIntegrable_planarNewtonianKernel_comp e)
+    (locallyIntegrable_fderiv_planarNewtonianKernel_comp e)
+    (fun _ hg hgc v t ↦
+      integral_fderiv_mul_planarNewtonianKernel_comp_sub e (hg.of_le (by simp)) hgc v t)
+    hf hfc hU
+
+end LinearIsometryEquiv
 
 end TauCeti

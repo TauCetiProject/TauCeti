@@ -580,7 +580,7 @@ theorem coe_lieSubalgebraOfSubgroupMapConjEquiv_symm_apply (K : Subgroup G) (g :
     ((lieSubalgebraOfSubgroupMapConjEquiv K g).symm X : LeftInvariantDerivation I G) =
       Ad (I := I) g⁻¹ X :=
   (LieEquiv.ofSubalgebras_symm_apply _ _ _ (lieSubalgebraOfSubgroup_map_conj g).symm X).trans
-    (by rw [Ad_inv])
+    (by rw [map_inv, LieEquiv.coe_inv])
 
 /-- **Conjugation transports the kernel of the exponential.** For `X` in the Lie algebra of `K`,
 `exp(Ad g X) = 1` exactly when `exp X = 1`. So `Ad g` carries the period lattice

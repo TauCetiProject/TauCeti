@@ -155,6 +155,19 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {R : S
 lemma toSubmodule_top : (⊤ : M.Submodule).toSubmodule = ⊤ := by
   rw [← sInf_empty, toSubmodule_sInf, Set.image_empty, sInf_empty]
 
+/-- The zero submodule of a sheaf of modules has only zero sections. -/
+@[simp]
+lemma toSubmodule_bot : (⊥ : M.Submodule).toSubmodule = ⊥ := by
+  -- the zero submodule of the underlying presheaf is local, since a locally zero section of the
+  -- sheaf `M` is zero
+  let Z : M.Submodule :=
+    { toSubmodule := ⊥
+      isSheaf := fun U s hs ↦ by
+        refine (Submodule.mem_bot _).mpr (M.isSheaf.isSeparated _ _ hs s 0 fun V f hf ↦ ?_)
+        rw [map_zero]
+        exact (Submodule.mem_bot (R.obj.obj (op V))).mp hf }
+  exact le_bot_iff.mp (le_iff.mp (bot_le (a := Z)))
+
 end SheafOfModules.Submodule
 
 namespace PresheafOfModules.Submodule

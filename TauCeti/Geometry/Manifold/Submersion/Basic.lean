@@ -202,6 +202,17 @@ theorem codChart_extend_apply {y : M} (hy : y ∈ h.domChart.source) :
   have := h.writtenInCharts ((h.domChart.extend I).map_source hy')
   simpa only [comp_apply, (h.domChart.extend I).left_inv hy', projection_apply] using this
 
+/-- Two points in the source chart of a submersion have the same image under `f` exactly
+when their first normal-form coordinates agree. -/
+theorem apply_eq_iff_equiv_fst_eq {y z : M}
+    (hy : y ∈ h.domChart.source) (hz : z ∈ h.domChart.source) :
+    f y = f z ↔ (h.equiv (h.domChart.extend I y)).1 = (h.equiv (h.domChart.extend I z)).1 := by
+  rw [← h.projection_apply, ← h.projection_apply, ← h.codChart_extend_apply hy,
+    ← h.codChart_extend_apply hz]
+  exact ⟨congrArg _, fun heq ↦ (h.codChart.extend J).injOn
+    (by simpa using h.source_subset_preimage_source hy)
+    (by simpa using h.source_subset_preimage_source hz) heq⟩
+
 private theorem isInvertible_mfderiv_codChart_extend (hn : n ≠ 0) {y : M}
     (hy : y ∈ h.domChart.source) :
     (mfderiv J 𝓘(𝕜, E'') (h.codChart.extend J) (f y)).IsInvertible :=
@@ -281,13 +292,56 @@ theorem mfderiv_eq_zero_iff (hn : n ≠ 0) {y : M} (hy : y ∈ h.domChart.source
   rw [← (h.isInvertible_mfderiv_codChart_extend hn hy).injective.eq_iff, map_zero, hv]
   exact iff_of_eq (congrArg (· = 0) (h.projection_apply _))
 
+/-- The kernel of the derivative at the center of a submersion chart is continuously linearly
+equivalent to its complement coordinate, with the chart differential carrying it to that
+coordinate. -/
+theorem exists_continuousLinearEquiv_ker (hn : n ≠ 0) :
+    ∃ L : LinearMap.ker (R := 𝕜) (R₂ := 𝕜) (M := E) (M₂ := E'')
+        (ContinuousLinearMap.toLinearMap (mfderiv I J f x)) ≃L[𝕜] F,
+      ∀ v, h.equiv (mfderiv I 𝓘(𝕜, E) (h.domChart.extend I) x (Subtype.val v)) =
+        (0, L v) := by
+  let D : E →L[𝕜] E := mfderiv I 𝓘(𝕜, E) (h.domChart.extend I) x
+  obtain ⟨A, hA⟩ : D.IsInvertible := h.isInvertible_mfderiv_domChart_extend hn h.mem_domChart_source
+  let B := A.trans h.equiv
+  let kerD := LinearMap.ker (R := 𝕜) (R₂ := 𝕜) (M := E) (M₂ := E'')
+    (ContinuousLinearMap.toLinearMap (mfderiv I J f x))
+  have hB (v : E) : B v = h.equiv (mfderiv I 𝓘(𝕜, E) (h.domChart.extend I) x v) := by
+    have hv : B v = h.equiv (D v) := by
+      simp only [B, ContinuousLinearEquiv.trans_apply, ← hA, ContinuousLinearEquiv.coe_coe]
+    exact hv
+  have hker (v : E) : v ∈ kerD ↔ (B v).1 = 0 := by
+    rw [hB]
+    exact LinearMap.mem_ker.trans (h.mfderiv_eq_zero_iff hn h.mem_domChart_source v)
+  let p := (ContinuousLinearMap.snd 𝕜 E'' F).comp
+    (B.toContinuousLinearMap.comp (Submodule.subtypeL kerD))
+  let i := (B.symm.toContinuousLinearMap.comp (ContinuousLinearMap.inr 𝕜 E'' F)).codRestrict
+    kerD (fun w ↦ (hker _).2 (by simp))
+  have hp (v : kerD) : p v = (B (v : E)).2 := by
+    simp only [p, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd',
+      ContinuousLinearEquiv.coe_coe, Submodule.subtypeL_apply]
+  have hi (w : F) : i w = B.symm (0, w) := by
+    simp only [i, ContinuousLinearMap.coe_codRestrict_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.inr_apply]
+  have hpi : p.comp i = ContinuousLinearMap.id 𝕜 F := by
+    ext w
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, hp, hi,
+      B.apply_symm_apply]
+  have hip : i.comp p = ContinuousLinearMap.id 𝕜 kerD := by
+    ext v
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, hi, hp]
+    have hv : (0, (B (v : E)).2) = B v := Prod.ext ((hker _).1 v.property).symm rfl
+    exact (congrArg B.symm hv).trans (B.symm_apply_apply v)
+  refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap p i hpi hip, fun v ↦ ?_⟩
+  have hL := congrFun (ContinuousLinearEquiv.coe_ofContinuousLinearMap p i hpi hip) v
+  exact (hB v.val).symm.trans (Prod.ext ((hker _).1 v.property) (hL.trans (hp v)).symm)
+
 /-- The retargeted domain chart on `M`, conjugating the lifted codomain chart transition
 `h.codChart → ψ` through `h.domChart` and `I`. -/
 private noncomputable def retargetDomChart [I.Boundaryless] [J.Boundaryless]
     (h : IsSubmersionAtOfComplement F I J n f x) (ψ : OpenPartialHomeomorph N G) :
     OpenPartialHomeomorph M H :=
   ((h.domChart.transHomeomorph I.toHomeomorph).trans
-    (h.equiv.liftCodTransition
+    (h.equiv.toHomeomorph.liftCodTransition
       ((h.codChart.extendTrans J (Homeomorph.refl E'')).symm ≫ₕ
         ψ.extendTrans J (Homeomorph.refl E'')))).transHomeomorph I.toHomeomorph.symm
 
@@ -299,15 +353,17 @@ private theorem retargetDomChart_mem_maximalAtlas [I.Boundaryless] [J.Boundaryle
     ψ.extendTrans J (Homeomorph.refl E'')
   have hτ : ContMDiffOn 𝓘(𝕜, E'') 𝓘(𝕜, E'') n τ τ.source :=
     ((OpenPartialHomeomorph.contDiffOn_extendTrans_comp_symm J h.codChart_mem_maximalAtlas hψ
-      contDiff_id contDiff_id).congr fun _ _ ↦ OpenPartialHomeomorph.trans_apply _ _).contMDiffOn
+      contDiff_id.contDiffOn contDiff_id.contDiffOn).congr fun _ _ ↦
+        OpenPartialHomeomorph.trans_apply _ _).contMDiffOn
   have hτ_symm : ContMDiffOn 𝓘(𝕜, E'') 𝓘(𝕜, E'') n τ.symm τ.symm.source := by
     rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.symm_symm]
     exact ((OpenPartialHomeomorph.contDiffOn_extendTrans_comp_symm J hψ
-      h.codChart_mem_maximalAtlas contDiff_id contDiff_id).congr fun _ _ ↦
+      h.codChart_mem_maximalAtlas contDiff_id.contDiffOn contDiff_id.contDiffOn).congr fun _ _ ↦
         OpenPartialHomeomorph.trans_apply _ _).contMDiffOn
   exact TauCeti.conj_mem_maximalAtlas h.domChart_mem_maximalAtlas
-    (h.equiv.liftCodTransition_mem_maximalAtlas
-      (τ.mem_maximalAtlas_of_contMDiffOn hτ hτ_symm))
+    (h.equiv.toHomeomorph.liftCodTransition_mem_maximalAtlas
+      (τ.mem_maximalAtlas_of_contMDiffOn hτ hτ_symm)
+      h.equiv.contDiff.contDiffOn h.equiv.symm.contDiff.contDiffOn)
 
 private theorem codChart_extendTrans_symm_equiv_fst [J.Boundaryless]
     (h : IsSubmersionAtOfComplement F I J n f x) {z : M} (hz : z ∈ h.domChart.source) :
@@ -325,7 +381,7 @@ private theorem mem_retargetDomChart_source_iff' [I.Boundaryless] [J.Boundaryles
             ψ.extendTrans J (Homeomorph.refl E'')).source := by
   simp only [retargetDomChart, OpenPartialHomeomorph.transHomeomorph_source,
     OpenPartialHomeomorph.trans_source, Set.mem_inter_iff, Set.mem_preimage,
-    ContinuousLinearEquiv.mem_liftCodTransition_source_iff,
+    Homeomorph.mem_liftCodTransition_source_iff, ContinuousLinearEquiv.coe_toHomeomorph,
     OpenPartialHomeomorph.transHomeomorph_apply, ModelWithCorners.toHomeomorph_apply,
     OpenPartialHomeomorph.extend_coe, Function.comp_apply]
 
@@ -341,7 +397,7 @@ private theorem mem_retargetDomChart_source_iff [I.Boundaryless] [J.Boundaryless
 private theorem retargetDomChart_extend_apply [I.Boundaryless] [J.Boundaryless]
     (h : IsSubmersionAtOfComplement F I J n f x) (ψ : OpenPartialHomeomorph N G) (z : M) :
     (retargetDomChart h ψ).extend I z =
-      h.equiv.liftCodTransition
+      h.equiv.toHomeomorph.liftCodTransition
         ((h.codChart.extendTrans J (Homeomorph.refl E'')).symm ≫ₕ
           ψ.extendTrans J (Homeomorph.refl E''))
         (h.domChart.extend I z) := by
@@ -364,7 +420,8 @@ theorem exists_domChart_of_codChart [I.Boundaryless] [J.Boundaryless] [IsManifol
   · exact fun z hz ↦ ((mem_retargetDomChart_source_iff h ψ z).1 hz).2
   · intro z hz
     have hzd : z ∈ h.domChart.source := ((mem_retargetDomChart_source_iff h ψ z).1 hz).1
-    rw [retargetDomChart_extend_apply, ContinuousLinearEquiv.liftCodTransition_apply_fst,
+    rw [retargetDomChart_extend_apply, ← ContinuousLinearEquiv.coe_toHomeomorph,
+      Homeomorph.liftCodTransition_apply_fst, ContinuousLinearEquiv.coe_toHomeomorph,
       OpenPartialHomeomorph.trans_apply, codChart_extendTrans_symm_equiv_fst h hzd]
     simp
 

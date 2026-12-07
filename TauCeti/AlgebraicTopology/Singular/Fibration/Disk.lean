@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.SubspaceCompl
 public import TauCeti.AlgebraicTopology.Singular.Triple
 public import TauCeti.Analysis.Convex.Star
 public import TauCeti.Topology.Category.TopCat.Fiber
-public import TauCeti.Topology.Homotopy.PuncturedStarConvex
+public import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # Homology of a Serre fibration over a disk, relative to the boundary sphere

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.GainFactor
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AllowedLoss
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SmallNonsplitPrimes
 
 /-!
 # The logarithmic budget for prime-gain normalization
@@ -27,16 +28,6 @@ public section
 open Finset
 
 namespace TauCeti.OneSidedBound
-
-/-- The primes below `X` that are inert or ramified for the Legendre symbol modulo `d`. -/
-def smallNonsplitPrimes (d : ℕ) [Fact d.Prime] (X : ℕ) : Finset Nat.Primes :=
-  ((Nat.primesBelow X).filter fun p : ℕ ↦ legendreSym d p ≠ 1).subtype Nat.Prime
-
-/-- A prime is in the normalization's small-prime set exactly when it is below the
-cutoff and its Legendre symbol is not one. -/
-@[simp] theorem mem_smallNonsplitPrimes {d : ℕ} [Fact d.Prime] {X : ℕ} {p : Nat.Primes} :
-    p ∈ smallNonsplitPrimes d X ↔ p.val < X ∧ legendreSym d p.val ≠ 1 := by
-  exact (Finset.mem_subtype (a := p)).trans (by simp [Nat.mem_primesBelow, p.property])
 
 /-- If each loss in the normalizing product is bounded by the allowed loss for the chain,
 its total contribution to the real logarithm costs at most `f * (x * b) * log b ^ 3`.

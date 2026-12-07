@@ -145,7 +145,7 @@ private theorem tendsto_div_nhdsGT (hpole : q.rootMultiplicity a < p.rootMultipl
       ((p * q).derivSignRight a = -1 →
         Tendsto (fun x ↦ q.eval x / p.eval x) (𝓝[>] a) atBot) := by
   have hp : p ≠ 0 := (rootMultiplicity_pos'.1 (Nat.zero_lt_of_lt hpole)).1
-  have hh := TauCeti.tendsto_inv_pow_sub_nhdsGT (a := a) (Nat.sub_ne_zero_of_lt hpole)
+  have hh := (TauCeti.tendsto_inv_pow_sub_nhdsGT_iff (a := a)).2 (Nat.sub_ne_zero_of_lt hpole)
   have hg := (tendsto_cofactorDiv hp q a).mono_left (nhdsWithin_le_nhds (s := Ioi a))
   have hf : (fun x ↦ ((x - a) ^ (p.rootMultiplicity a - q.rootMultiplicity a))⁻¹ *
       cofactorDiv p q a x) =ᶠ[𝓝[>] a] fun x ↦ q.eval x / p.eval x := by
@@ -166,7 +166,7 @@ private theorem tendsto_div_nhdsLT (hpole : q.rootMultiplicity a < p.rootMultipl
       (p * q).derivSignLeft a := by
     rw [sign_mul, sign_pow, sign_neg (neg_one_lt_zero), sign_cofactorDiv,
       derivSignLeft_mul_eq hpole hq]
-  have hh := TauCeti.tendsto_inv_pow_sub_nhdsLT (a := a) (Nat.sub_ne_zero_of_lt hpole)
+  have hh := (TauCeti.tendsto_inv_pow_sub_nhdsLT_iff (a := a)).2 (Nat.sub_ne_zero_of_lt hpole)
   have hg := tendsto_const_nhds (x := ((-1 : R) ^ (p.rootMultiplicity a - q.rootMultiplicity a)))
     |>.mul ((tendsto_cofactorDiv hp q a).mono_left (nhdsWithin_le_nhds (s := Iio a)))
   have hf : (fun x ↦ ((a - x) ^ (p.rootMultiplicity a - q.rootMultiplicity a))⁻¹ *

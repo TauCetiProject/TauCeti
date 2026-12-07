@@ -75,11 +75,17 @@ theorem totalSpaceMap_proj (f : F →[G] F') (v : TotalSpace F (AssociatedBundle
     (totalSpaceMap f v).proj = v.proj :=
   (rfl)
 
+/-- On a base point and an associated fibre value, the total-space map acts only on the fibre. -/
 @[simp]
+theorem totalSpaceMap_mk' (f : F →[G] F') {b : B} (v : AssociatedBundle G P F b) :
+    totalSpaceMap f (TotalSpace.mk' F b v) = TotalSpace.mk' F' b (map f v) :=
+  (rfl)
+
+/-- In a principal frame, the total-space map applies the model map to the representative. -/
 theorem totalSpaceMap_mk (f : F →[G] F') {b : B} (p : P b) (v : F) :
     totalSpaceMap f (⟨b, mk G p v⟩ : TotalSpace F (AssociatedBundle G P F)) =
       ⟨b, mk G p (f v)⟩ := by
-  simp [totalSpaceMap]
+  rw [totalSpaceMap_mk', map_mk]
 
 /-- In each preferred chart the induced map is the original equivariant map on the fibre. -/
 theorem trivializationAt_totalSpaceMap (f : F →[G] F') {b b' : B}

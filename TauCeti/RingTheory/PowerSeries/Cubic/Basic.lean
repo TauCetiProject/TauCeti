@@ -66,6 +66,13 @@ theorem existsUnique_cubic_series (a : R) :
     linear_combination -hp
   exact ⟨x, ⟨hx.2, he⟩, fun x' hx' ↦ eq_of_cubic_series hx'.1 hx.2 (by simp) hx'.2 he⟩
 
+/-- Substituting `y` for `X` preserves the cubic equation for a coordinate series `F`. -/
+theorem cubic_equation_subst {a : R} {F y : R⟦X⟧} (hy : HasSubst y)
+    (hF : X ^ 2 + C a * F * X = F ^ 3 + F) :
+    y ^ 2 + C a * F.subst y * y = (F.subst y) ^ 3 + F.subst y := by
+  simpa only [subst_add hy, subst_mul hy, subst_pow hy, subst_X hy, subst_C, ← C_apply] using
+    congrArg (fun f : R⟦X⟧ ↦ f.subst y) hF
+
 /-- Every solution of the normalized cubic with zero constant coordinates is obtained by
 substituting `y` into a series over the ring containing `a`. This expresses integrality
 in the parameter `y` without requiring that `y` itself have integral coefficients. -/
@@ -78,11 +85,7 @@ theorem _root_.RingHom.exists_map_subst_eq_of_cubic_series {S : Type*} [CommRing
   have hs := HasSubst.of_constantCoeff_zero' hy
   have hm : X ^ 2 + C (φ a) * f.map φ * X = f.map φ ^ 3 + f.map φ := by
     simpa only [map_add, map_mul, map_pow, map_X, map_C] using congrArg (map φ) he
-  have heq : y ^ 2 + C (φ a) * (f.map φ).subst y * y =
-      (f.map φ).subst y ^ 3 + (f.map φ).subst y := by
-    simpa only [subst_add hs, subst_mul hs, subst_pow hs, subst_X hs, subst_C, ← C_apply] using
-      congrArg (fun g : S⟦X⟧ ↦ g.subst y) hm
-  refine ⟨f, hf, he, eq_of_cubic_series ?_ hx hy heq h⟩
+  refine ⟨f, hf, he, eq_of_cubic_series ?_ hx hy (cubic_equation_subst hs hm) h⟩
   rw [constantCoeff_eq]
   exact constantCoeff_subst_eq_zero hy _ (by
     rw [← coeff_zero_eq_constantCoeff_apply, coeff_map,

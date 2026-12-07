@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.Fredholm.ContinuousFamily
 public import TauCeti.Analysis.Fredholm.Criteria
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ContinuousQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.DirectSum
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 
 /-!
 # The index of an elliptic operator between vector bundles
@@ -33,7 +35,9 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
   perturbations keep the index (`ContinuousLinearMap.index_add_of_isCompactOperator`). In
   particular the index depends only on the principal symbol `σ_m(P)(x, ξ) : E_x → F_x`
   (`index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq` in
-  `TauCeti.IsSectionClassicalElliptic`).
+  `TauCeti.IsSectionClassicalElliptic`). On smooth sections, where the index involves no chart and
+  frame data, `P + R` and `P` have the same index for `R` of order `m - 1`
+  (`TauCeti.IsSectionClassicalElliptic.index_add_of_mem_sub_one`).
 * **The index is additive under composition.** For elliptic `P : Γ(E) → Γ(F)` of order `m` and
   `S : Γ(F) → Γ(G)` of order `m'`, the extension of `S ∘ P` is the composition of those of `S` and
   `P` (`TauCeti.sectionChartSobolevExtension_comp_of_mem`), so its index is the sum of their
@@ -80,13 +84,32 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
   in `y` in operator norm. So two operators whose principal symbols are joined by such a family
   over a preconnected space, for instance over `[0, 1]`, have the same index
   (`TauCeti.index_sectionChartSobolevExtension_eq_of_homotopy`), which is (6.2) of Atiyah and
-  Singer.
+  Singer. A family whose readings are jointly smooth in the parameter, the position and the
+  nonzero frequency is such a family
+  (`Bundle.Trivialization.continuous_chartHomogeneousSymbol_of_contDiffOn`),
+  so the index is invariant along jointly smooth homotopies of elliptic symbols
+  (`TauCeti.index_sectionChartSobolevExtension_eq_of_contDiffOn_homotopy`).
+* **The index is additive under direct sums.** The index of an elliptic operator is its index
+  `dim ker P - dim (Γ(F) ⧸ P Γ(E))` on smooth sections
+  (`TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_eq_index`), and on smooth
+  sections the direct sum `[[P, 0], [0, P₂]] : Γ(E ×ᵇ E₂) → Γ(F ×ᵇ F₂)` of elliptic operators of
+  the same order is the product map `P × P₂`
+  (`ContMDiffSection.blockLinearMap_zero₁₂_zero₂₁_eq_prodMap`), whose kernel and cokernel are the
+  products of those of `P` and `P₂` (`ContMDiffSection.index_blockLinearMap_zero₁₂_zero₂₁`). So the
+  index of the direct sum is the sum of the indices
+  (`index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁` in
+  `TauCeti.IsSectionClassicalElliptic`), for any chart and frame data of the six bundles. Adding a
+  summand `P₂` that is bijective on smooth sections keeps the index
+  (`index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁_of_bijective` in
+  `TauCeti.IsSectionClassicalElliptic`).
 
 ## Main results
 
 * `TauCeti.IsSectionClassicalElliptic.isFredholm_sectionChartSobolevExtension_add_of_mem`,
   `TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_add_of_mem`:
   perturbations of lower order keep the Fredholm property and the index.
+* `TauCeti.IsSectionClassicalElliptic.index_add_of_mem_sub_one`: on smooth sections, perturbations
+  of order one lower keep the index.
 * `index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq` in
   `TauCeti.IsSectionClassicalElliptic`: elliptic operators with the same principal symbol have the
   same index.
@@ -111,6 +134,13 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
   `TauCeti`, `TauCeti.index_sectionChartSobolevExtension_eq_of_homotopy`: the index is locally
   constant along continuous families of elliptic principal symbols, so it is invariant under their
   homotopies.
+* `TauCeti.index_sectionChartSobolevExtension_eq_of_contDiffOn_homotopy`: the index is invariant
+  under jointly smooth homotopies of elliptic principal symbols.
+* `index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁` in
+  `TauCeti.IsSectionClassicalElliptic`: the index of a direct sum is the sum of the indices.
+* `index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁_of_bijective` in
+  `TauCeti.IsSectionClassicalElliptic`: stabilization by an operator bijective on smooth sections
+  keeps the index.
 
 ## References
 
@@ -192,6 +222,32 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_add_of_mem
     (isCompactOperator_sectionChartSobolevExtension_of_mem hR hψ hρψ (by linarith))
 
 end Perturbation
+
+/-- **On smooth sections, perturbations of order one lower keep the index.** On a compact manifold,
+if `P : Γ(E) → Γ(F)` is an elliptic classical pseudodifferential operator of order `m` and
+`R : Γ(E) → Γ(F)` a classical pseudodifferential operator of order `m - 1`, then `P + R` and `P`
+have the same index `dim ker - dim (Γ(F) ⧸ range)` on smooth sections. -/
+theorem IsSectionClassicalElliptic.index_add_of_mem_sub_one
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators (m - 1)) :
+    (P + R).index = P.index := by
+  -- Chart and frame data of `E` and `F` whose chart cutoffs add up to `1`.
+  obtain ⟨N, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := V) (V := E)
+  obtain ⟨N', c', φ, χ, hφ, hχ, hχφ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := W) (V := F)
+  have hPR : P + R ∈ sectionClassicalPseudodifferentialOperators m :=
+    add_mem hP (sectionClassicalPseudodifferentialOperators_le 1 (by simp) hR)
+  rw [← ((isSectionClassicalElliptic_add_iff hR).2 hPe).index_sectionChartSobolevExtension_eq_index
+      (t := fun i ↦ trivializationAt V E (c i)) (hρ := hρ) (b := Module.finBasis ℂ V)
+      (t' := fun j ↦ trivializationAt W F (c' j)) (hχ := hχ) (b' := Module.finBasis ℂ W) hPR hψ
+      hρψ hφ hχφ 0,
+    ← hPe.index_sectionChartSobolevExtension_eq_index (t := fun i ↦ trivializationAt V E (c i))
+      (hρ := hρ) (b := Module.finBasis ℂ V) (t' := fun j ↦ trivializationAt W F (c' j)) (hχ := hχ)
+      (b' := Module.finBasis ℂ W) hP hψ hρψ hφ hχφ 0]
+  exact hPe.index_sectionChartSobolevExtension_add_of_mem hP hR (by linarith) hψ hρψ hφ hχφ 0
 
 namespace IsSectionClassicalElliptic
 
@@ -333,21 +389,11 @@ theorem isLocallyConstant_index_sectionChartSobolevExtension_sum_smul {Y N : Typ
     (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ) :
     IsLocallyConstant fun y ↦
       (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (∑ k, f k y • A k) s
-        (s - m)).index := by
-  -- The extension of `∑ₖ fₖ(y) Aₖ` is `∑ₖ fₖ(y) • (extension of Aₖ)`, continuous in `y`.
-  have hext : ∀ y, sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b'
-      (∑ k, f k y • A k) s (s - m) =
-        ∑ k, f k y • sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (A k) s
-          (s - m) := fun y ↦ by
-    rw [sectionChartSobolevExtension_sum_of_mem _
-      (fun k _ ↦ Submodule.smul_mem _ _ (hA k)) hψ hρψ le_rfl]
-    exact Finset.sum_congr rfl fun k _ ↦
-      sectionChartSobolevExtension_smul_of_mem _ (hA k) hψ hρψ le_rfl
-  have hmem : ∀ y, ∑ k, f k y • A k ∈ sectionClassicalPseudodifferentialOperators m := fun y ↦
-    Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (hA k)
-  simp_rw [hext]
-  exact Continuous.isLocallyConstant_index (by fun_prop) fun y ↦
-    hext y ▸ (hAe y).isFredholm_sectionChartSobolevExtension (hmem y) hψ hρψ hφ hχφ s
+        (s - m)).index :=
+  Continuous.isLocallyConstant_index
+    (continuous_sectionChartSobolevExtension_sum_smul hA hf hψ hρψ le_rfl) fun y ↦
+      (hAe y).isFredholm_sectionChartSobolevExtension
+        (Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (hA k)) hψ hρψ hφ hχφ s
 
 /-- **Homotopy invariance of the index along a segment.** On a compact manifold, let
 `P, R : Γ(E) → Γ(F)` be classical pseudodifferential operators of order `m` whose principal symbols
@@ -374,12 +420,9 @@ theorem index_sectionChartSobolevExtension_eq_of_segment
     Fin.forall_fin_two.2 ⟨hP, hR⟩
   have hsum : ∀ τ, ∑ k, f k τ • A k = (1 - ((τ : ℝ) : ℂ)) • P + ((τ : ℝ) : ℂ) • R := fun τ ↦ by
     simp [Fin.sum_univ_two, f, A]
-  have hAe : ∀ τ, IsSectionClassicalElliptic m (∑ k, f k τ • A k) := fun τ ↦
-    isSectionClassicalElliptic_iff.2 fun x ↦ isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ by
-      rw [hsum, sectionClassicalPrincipalSymbol_add (Submodule.smul_mem _ _ hP)
-        (Submodule.smul_mem _ _ hR), sectionClassicalPrincipalSymbol_smul hP,
-        sectionClassicalPrincipalSymbol_smul hR]
-      exact h τ τ.property x ξ hξ
+  have hAe : ∀ τ, IsSectionClassicalElliptic m (∑ k, f k τ • A k) := fun τ ↦ by
+    rw [hsum]
+    exact (isSectionClassicalElliptic_smul_add_smul_iff hP hR _ _).2 (h τ τ.property)
   have hf : ∀ k, Continuous (f k) := Fin.forall_fin_two.2
     ⟨by simp only [f, Matrix.cons_val_zero]; fun_prop,
       by simp only [f, Matrix.cons_val_one, Matrix.cons_val_fin_one]; fun_prop⟩
@@ -665,6 +708,176 @@ theorem index_sectionChartSobolevExtension_eq_of_homotopy [PreconnectedSpace X]
   exact ((hAe y₁).index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq
     (hA y₁) hR (fun x ξ ↦ by rw [hAa, hRa]) hψ hρψ hφ hχφ s).symm
 
+omit [CompactSpace M] in
+/-- **Homotopy invariance of the index along jointly smooth families of symbols.** On a compact
+manifold, let `p ↦ c p` be a family of smooth positively homogeneous `Hom(E, F)`-valued symbols of
+degree `m` on the cotangent bundle, indexed by a real normed space, whose readings
+`χ(x) ψ(x) ℓ(t'ₓ (c_p(x, ξ) (t⁻¹ₓ v)))` in all trivializations, read in every chart `e₀` of the
+maximal atlas, are jointly smooth in the parameter `p`, the position and the nonzero frequency.
+If the `c p` are bijective at every nonzero covector for `p` in a preconnected set `S`, for instance
+a segment, and classical pseudodifferential operators `P, R : Γ(E) → Γ(F)` of order `m` have
+principal symbols `c p₀` and `c p₁` for `p₀, p₁ ∈ S`, then their extensions to
+`H^s(M; E) → H^{s - m}(M; F)` have the same index. -/
+theorem index_sectionChartSobolevExtension_eq_of_contDiffOn_homotopy {Y : Type*}
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    {c : Y → sectionHomogeneousCotangentSymbols n V E W F m}
+    (hc : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+      (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+      (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
+      (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport χ₀ ⊆ t₀'.baseSet)
+      (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
+      (_ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M),
+      ContDiffOn ℝ ∞ (fun q : Y × CoordinateSpace n × CoordinateSpace n ↦
+        chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) * ℓ (t₀'.continuousLinearMapAt ℂ x
+          ((c q.1 : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
+            x ξ (t₀.symm x v)))) e₀ q.2)
+        (Set.univ ×ˢ (e₀.target ×ˢ {η | η ≠ 0})))
+    {S : Set Y} (hS : IsPreconnected S)
+    (hce : ∀ p ∈ S, ∀ x ξ, ξ ≠ 0 → Function.Bijective
+      ((c p : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) x ξ))
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m) {p₀ p₁ : Y} (hp₀ : p₀ ∈ S)
+    (hp₁ : p₁ ∈ S) (hPc : sectionClassicalPrincipalSymbol m P = c p₀)
+    (hRc : sectionClassicalPrincipalSymbol m R = c p₁)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ) :
+    (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).index =
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' R s (s - m)).index := by
+  -- Restricted to `S`, the family is continuous in every localized chart reading.
+  have := isPreconnected_iff_preconnectedSpace.1 hS
+  exact index_sectionChartSobolevExtension_eq_of_homotopy (a := fun p : S ↦ c p)
+    (fun t₀ _ ψ₀ hψ₀ v t₀' _ χ₀ hχ₀ ℓ e₀ he₀ θ₀ ↦
+      (t₀.continuous_chartHomogeneousSymbol_of_contDiffOn ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀
+        (hc t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀) θ₀).comp
+        continuous_subtypeVal) (fun p ↦ hce p p.property) hP hR
+    (y₀ := ⟨p₀, hp₀⟩) (y₁ := ⟨p₁, hp₁⟩) hPc hRc hψ hρψ hφ hχφ s
+
 end Homotopy
+
+/-! ### Direct sums -/
+
+section DirectSum
+
+variable {V₂ : Type*} [NormedAddCommGroup V₂] [NormedSpace ℂ V₂] [FiniteDimensional ℂ V₂]
+  {E₂ : M → Type*} [TopologicalSpace (TotalSpace V₂ E₂)] [∀ x, AddCommGroup (E₂ x)]
+  [∀ x, Module ℝ (E₂ x)] [∀ x, Module ℂ (E₂ x)] [∀ x, TopologicalSpace (E₂ x)]
+  [FiberBundle V₂ E₂] [VectorBundle ℝ V₂ E₂] [VectorBundle ℂ V₂ E₂]
+  [ContMDiffVectorBundle ∞ V₂ E₂ 𝓘(ℝ, CoordinateSpace n)]
+  {W₂ : Type*} [NormedAddCommGroup W₂] [NormedSpace ℂ W₂] [FiniteDimensional ℂ W₂]
+  {F₂ : M → Type*} [TopologicalSpace (TotalSpace W₂ F₂)] [∀ x, AddCommGroup (F₂ x)]
+  [∀ x, Module ℝ (F₂ x)] [∀ x, Module ℂ (F₂ x)] [∀ x, TopologicalSpace (F₂ x)]
+  [FiberBundle W₂ F₂] [VectorBundle ℝ W₂ F₂] [VectorBundle ℂ W₂ F₂]
+  [ContMDiffVectorBundle ∞ W₂ F₂ 𝓘(ℝ, CoordinateSpace n)]
+  {P₂ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₂, E₂⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W₂, F₂⟯}
+  {κ₂ ι₂ ν₂ μ₂ : Type*} [Fintype κ₂] [Fintype ι₂] [Fintype ν₂] [Fintype μ₂]
+  {e₂ : κ₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {he₂ : ∀ i, e₂ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+  {ψ₂ : ∀ i, 𝓓(⟨(e₂ i).target, (e₂ i).open_target⟩, ℝ)} {t₂ : κ₂ → Trivialization V₂ (π V₂ E₂)}
+  [∀ i, MemTrivializationAtlas (t₂ i)] {ρ₂ : κ₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+  {hρ₂ : ∀ i, tsupport (ρ₂ i) ⊆ (t₂ i).baseSet} {b₂ : Module.Basis ι₂ ℂ V₂}
+  {e₂' : ν₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {he₂' : ∀ j, e₂' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+  {φ₂ : ∀ j, 𝓓(⟨(e₂' j).target, (e₂' j).open_target⟩, ℝ)}
+  {t₂' : ν₂ → Trivialization W₂ (π W₂ F₂)} [∀ j, MemTrivializationAtlas (t₂' j)]
+  {χ₂ : ν₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+  {hχ₂ : ∀ j, tsupport (χ₂ j) ⊆ (t₂' j).baseSet} {b₂' : Module.Basis μ₂ ℂ W₂}
+  {κ₃ ι₃ ν₃ μ₃ : Type*} [Fintype κ₃] [Fintype ι₃] [Fintype ν₃] [Fintype μ₃]
+  {e₃ : κ₃ → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {he₃ : ∀ i, e₃ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+  {ψ₃ : ∀ i, 𝓓(⟨(e₃ i).target, (e₃ i).open_target⟩, ℝ)}
+  {t₃ : κ₃ → Trivialization (V × V₂) (π (V × V₂) (E ×ᵇ E₂))}
+  [∀ i, MemTrivializationAtlas (t₃ i)] {ρ₃ : κ₃ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+  {hρ₃ : ∀ i, tsupport (ρ₃ i) ⊆ (t₃ i).baseSet} {b₃ : Module.Basis ι₃ ℂ (V × V₂)}
+  {e₃' : ν₃ → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {he₃' : ∀ j, e₃' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+  {φ₃ : ∀ j, 𝓓(⟨(e₃' j).target, (e₃' j).open_target⟩, ℝ)}
+  {t₃' : ν₃ → Trivialization (W × W₂) (π (W × W₂) (F ×ᵇ F₂))}
+  [∀ j, MemTrivializationAtlas (t₃' j)] {χ₃ : ν₃ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+  {hχ₃ : ∀ j, tsupport (χ₃ j) ⊆ (t₃' j).baseSet} {b₃' : Module.Basis μ₃ ℂ (W × W₂)}
+
+namespace IsSectionClassicalElliptic
+
+/-- **The index is additive under direct sums.** On a compact manifold, let `P : Γ(E) → Γ(F)` and
+`P₂ : Γ(E₂) → Γ(F₂)` be elliptic classical pseudodifferential operators of order `m`. The extension
+of their direct sum `[[P, 0], [0, P₂]] : Γ(E ×ᵇ E₂) → Γ(F ×ᵇ F₂)` to
+`H^s(M; E ×ᵇ E₂) → H^{s - m}(M; F ×ᵇ F₂)` has index the sum of the indices of the extensions of
+`P` to `H^{s₁}(M; E) → H^{s₁ - m}(M; F)` and of `P₂` to `H^{s₂}(M; E₂) → H^{s₂ - m}(M; F₂)`, for
+all real `s`, `s₁`, `s₂` and all chart and frame data of the six bundles. -/
+theorem index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hP₂ : P₂ ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP₂e : IsSectionClassicalElliptic m P₂)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
+    (hψ₂ : ∀ x, ∑ i, (e₂ i).cutoffPullback (he₂ i) (ψ₂ i) 1 x = 1)
+    (hρψ₂ : ∀ i, ∀ y ∈ tsupport (ψ₂ i), ρ₂ i ((e₂ i).symm y) = 1)
+    (hφ₂ : ∀ x, ∑ j, (e₂' j).cutoffPullback (he₂' j) (φ₂ j) 1 x = 1)
+    (hχφ₂ : ∀ j, ∀ y ∈ tsupport (φ₂ j), χ₂ j ((e₂' j).symm y) = 1)
+    (hψ₃ : ∀ x, ∑ i, (e₃ i).cutoffPullback (he₃ i) (ψ₃ i) 1 x = 1)
+    (hρψ₃ : ∀ i, ∀ y ∈ tsupport (ψ₃ i), ρ₃ i ((e₃ i).symm y) = 1)
+    (hφ₃ : ∀ x, ∑ j, (e₃' j).cutoffPullback (he₃' j) (φ₃ j) 1 x = 1)
+    (hχφ₃ : ∀ j, ∀ y ∈ tsupport (φ₃ j), χ₃ j ((e₃' j).symm y) = 1) (s s₁ s₂ : ℝ) :
+    (sectionChartSobolevExtension he₃ ψ₃ t₃ ρ₃ hρ₃ b₃ he₃' φ₃ t₃' χ₃ hχ₃ b₃'
+        (ContMDiffSection.blockLinearMap P 0 0 P₂) s (s - m)).index =
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s₁ (s₁ - m)).index +
+        (sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' P₂ s₂
+          (s₂ - m)).index := by
+  have hD := blockLinearMap_zero₁₂_zero₂₁_mem_sectionClassicalPseudodifferentialOperators_iff.2
+    ⟨hP, hP₂⟩
+  have hDe := (isSectionClassicalElliptic_blockLinearMap_zero₁₂_zero₂₁_iff hP hP₂).2 ⟨hPe, hP₂e⟩
+  -- On smooth sections the direct sum is the product map, whose kernel and cokernel are finite.
+  have := hPe.finiteDimensional_ker hP
+  have := hP₂e.finiteDimensional_ker hP₂
+  have := hPe.finiteDimensional_coker hP
+  have := hP₂e.finiteDimensional_coker hP₂
+  rw [hDe.index_sectionChartSobolevExtension_eq_index hD hψ₃ hρψ₃ hφ₃ hχφ₃ s,
+    hPe.index_sectionChartSobolevExtension_eq_index hP hψ hρψ hφ hχφ s₁,
+    hP₂e.index_sectionChartSobolevExtension_eq_index hP₂ hψ₂ hρψ₂ hφ₂ hχφ₂ s₂,
+    ContMDiffSection.index_blockLinearMap_zero₁₂_zero₂₁]
+
+/-- **Stabilization keeps the index.** On a compact manifold, let `P : Γ(E) → Γ(F)` and
+`P₂ : Γ(E₂) → Γ(F₂)` be elliptic classical pseudodifferential operators of order `m`, with `P₂`
+bijective on smooth sections. The extension of the direct sum
+`[[P, 0], [0, P₂]] : Γ(E ×ᵇ E₂) → Γ(F ×ᵇ F₂)` to `H^s(M; E ×ᵇ E₂) → H^{s - m}(M; F ×ᵇ F₂)` has the
+index of the extension of `P` to `H^{s₁}(M; E) → H^{s₁ - m}(M; F)`, for all real `s` and `s₁`. -/
+theorem index_sectionChartSobolevExtension_blockLinearMap_zero₁₂_zero₂₁_of_bijective
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hP₂ : P₂ ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP₂e : IsSectionClassicalElliptic m P₂) (hb : Function.Bijective P₂)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
+    (hψ₃ : ∀ x, ∑ i, (e₃ i).cutoffPullback (he₃ i) (ψ₃ i) 1 x = 1)
+    (hρψ₃ : ∀ i, ∀ y ∈ tsupport (ψ₃ i), ρ₃ i ((e₃ i).symm y) = 1)
+    (hφ₃ : ∀ x, ∑ j, (e₃' j).cutoffPullback (he₃' j) (φ₃ j) 1 x = 1)
+    (hχφ₃ : ∀ j, ∀ y ∈ tsupport (φ₃ j), χ₃ j ((e₃' j).symm y) = 1) (s s₁ : ℝ) :
+    (sectionChartSobolevExtension he₃ ψ₃ t₃ ρ₃ hρ₃ b₃ he₃' φ₃ t₃' χ₃ hχ₃ b₃'
+        (ContMDiffSection.blockLinearMap P 0 0 P₂) s (s - m)).index =
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s₁ (s₁ - m)).index := by
+  have hD := blockLinearMap_zero₁₂_zero₂₁_mem_sectionClassicalPseudodifferentialOperators_iff.2
+    ⟨hP, hP₂⟩
+  have hDe := (isSectionClassicalElliptic_blockLinearMap_zero₁₂_zero₂₁_iff hP hP₂).2 ⟨hPe, hP₂e⟩
+  -- On smooth sections the direct sum is the product of `P` and of the bijection `P₂`.
+  have := hPe.finiteDimensional_ker hP
+  have := hPe.finiteDimensional_coker hP
+  have : FiniteDimensional ℂ (LinearMap.ker P₂) := by
+    rw [LinearMap.ker_eq_bot.2 hb.1]
+    infer_instance
+  have : FiniteDimensional ℂ
+      (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W₂, F₂⟯ ⧸ LinearMap.range P₂) := by
+    rw [LinearMap.range_eq_top.2 hb.2]
+    infer_instance
+  rw [hDe.index_sectionChartSobolevExtension_eq_index hD hψ₃ hρψ₃ hφ₃ hχφ₃ s,
+    hPe.index_sectionChartSobolevExtension_eq_index hP hψ hρψ hφ hχφ s₁,
+    ContMDiffSection.index_blockLinearMap_zero₁₂_zero₂₁, LinearMap.index_of_bijective hb, add_zero]
+
+end IsSectionClassicalElliptic
+
+end DirectSum
 
 end TauCeti

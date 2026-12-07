@@ -54,26 +54,25 @@ theorem exists_valuation_jetPairing_prod_schurMatrix_le_valuation_jetPairing_pro
       (fun j ↦ MvPolynomial.map (residue v.valuationSubring) (P s j)) := by
     simpa only [P, map_bideterminant] using
       linearIndependent_bideterminant_ssytFilling (ResidueField v.valuationSubring) N (μ s) (hμ s)
-  let L : MvPolynomial σ K →ₗ[K] K := jetPairing.flip F
-  obtain ⟨x, hx⟩ := v.exists_map_sum_mul_prod_eval_eq_sup P hP
-    (fun j ↦ L (∏ s, schurMatrix (μ s) (Z s) (T s) (j s)))
+  let c (j : ∀ s, BoundedSSYT N (μ s)) :=
+    jetPairing (∏ s, schurMatrix (μ s) (Z s) (T s) (j s)) F
+  obtain ⟨x, hx⟩ := v.exists_map_sum_mul_prod_eval_eq_sup P hP c
   let Y (s : S) := Matrix.of fun a b ↦ x s (a, b)
   refine ⟨Y, fun U ↦ ?_⟩
-  rw [prod_evalVector_mul_eq_sum μ hμ Z]
+  rw [← congrFun (kroneckerPi_schurMatrix_mulVec_prod_evalVector hμ Z
+    (fun s ↦ (Y s).map (C.comp v.valuationSubring.subtype))) T]
   have heval (s : S) (j : BoundedSSYT N (μ s)) :
       evalVector (μ s) (hμ s) ((Y s).map ((C (σ := σ)).comp v.valuationSubring.subtype)) j =
         C (eval (x s) (P s j) : K) := by
     rw [evalVector_map, Function.comp_apply, evalVector_apply]
     simp only [Y, Matrix.of_apply, Prod.mk.eta, RingHom.comp_apply,
       ValuationSubring.subtype_apply, P]
-  simp only [heval, ← map_prod, mul_comm _ (C _), ← smul_eq_C_mul]
-  have hU := Finset.le_sup (f := fun j : ∀ s, BoundedSSYT N (μ s) ↦
-    v (L (∏ s, schurMatrix (μ s) (Z s) (T s) (j s)))) (Finset.mem_univ U)
+  simp only [Matrix.mulVec, dotProduct, Matrix.kroneckerPi_apply, heval, ← map_prod,
+    mul_comm _ (C _), ← smul_eq_C_mul]
+  have hU := Finset.le_sup (f := fun j ↦ v (c j)) (Finset.mem_univ U)
   rw [← hx] at hU
   refine hU.trans (le_of_eq (congrArg v ?_))
-  refine Eq.trans ?_ (map_sum L (fun j : ∀ s, BoundedSSYT N (μ s) ↦
-    (∏ s, (eval (x s) (P s (j s)) : K)) •
-      ∏ s, schurMatrix (μ s) (Z s) (T s) (j s)) Finset.univ).symm
-  simp only [map_smul, smul_eq_mul, mul_comm]
+  conv_rhs => rw [← LinearMap.flip_apply, map_sum]
+  simp only [map_smul, smul_eq_mul, LinearMap.flip_apply, c, mul_comm]
 
 end TauCeti.DualWeylModule

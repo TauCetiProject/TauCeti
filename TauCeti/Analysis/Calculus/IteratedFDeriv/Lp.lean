@@ -17,8 +17,10 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # Iterated derivative seminorms: linear changes of variables and the Euclidean Hessian
@@ -27,7 +29,12 @@ Composing a vector-valued function with a linear automorphism `e` multiplies the
 of its `i`-th derivative by at most `‖e‖ ^ i * |det e|^(-1 / p)`. The estimate compares a set
 with its preimage under `e`, works against any additive Haar measure on a finite-dimensional
 real normed space, and requires no differentiability of the function. Only the derivative of
-the composite must be a.e. strongly measurable on the preimage.
+the composite must be a.e. strongly measurable on the preimage. Against any measure, the `i`-th
+derivative of `f ∘ e` is in `Lᵖ` exactly when that of `f` read through `e` is, and their real
+`Lᵖ` norms differ by at most the factors `‖e‖ ^ i` and `‖e⁻¹‖ ^ i`
+(`ContinuousLinearEquiv.memLp_iteratedFDeriv_comp_right_iff`,
+`ContinuousLinearEquiv.lpNorm_iteratedFDeriv_comp_right_le`,
+`ContinuousLinearEquiv.lpNorm_iteratedFDeriv_le_pow_mul_lpNorm_iteratedFDeriv_comp_right`).
 
 For a finite-dimensional real normed space it also records finiteness and change-of-variables
 bounds for iterated derivatives of a `Cᵏ` function on bounded sets. The `Lᵖ` norm of `Dᵏu` on a
@@ -47,18 +54,22 @@ the `1/p`-th power of the measure of the ball times `(card ι)² B`
 
 The iterated derivatives of order at most `k` of a compactly supported `C^k` function are in every
 `Lᵖ`, also when evaluated on fixed directions (`ContDiff.memLp_iteratedFDeriv_of_hasCompactSupport`,
-`ContDiff.memLp_iteratedFDeriv_apply_of_hasCompactSupport`), and those of sums, differences and
-constant multiples of `C^k` functions are in `Lᵖ` when those of the functions are
+`ContDiff.memLp_iteratedFDeriv_apply_of_hasCompactSupport`). On a proper space, those of a `C^k`
+function are in every `Lᵖ` of a measure restricted to a bounded set of finite measure
+(`ContDiff.memLp_iteratedFDeriv_restrict_of_isBounded_of_measure_ne_top`), and those of sums,
+differences and constant multiples of `C^k` functions are in `Lᵖ` when those of the functions are
 (`ContDiff.memLp_iteratedFDeriv_add`, `ContDiff.memLp_iteratedFDeriv_sub`,
 `MeasureTheory.MemLp.iteratedFDeriv_const_smul`). For a continuous bilinear map `B`,
 the Leibniz rule and Hölder's inequality bound the `Lᵖ` norm of `D^k (B (u, v))` by a binomial sum
 of products of `Lᵠ` norms of `D^i u` and `Lʳ` norms of `D^(k-i) v`
 (`ContinuousLinearMap.eLpNorm_iteratedFDeriv_le_of_bilinear`). The derivative of the `k`-th
 derivative has the `Lᵖ` norm of the `(k + 1)`-th derivative, for any function and any measure
-(`TauCeti.eLpNorm_fderiv_iteratedFDeriv`, `TauCeti.lpNorm_fderiv_iteratedFDeriv`), and the zeroth
-derivative has the `Lᵖ` norm of the function and lies in `Lᵖ` exactly when the function does
-(`TauCeti.eLpNorm_iteratedFDeriv_zero`, `TauCeti.lpNorm_iteratedFDeriv_zero`,
-`TauCeti.memLp_iteratedFDeriv_zero_iff`).
+(`TauCeti.eLpNorm_fderiv_iteratedFDeriv`, `TauCeti.lpNorm_fderiv_iteratedFDeriv`), so the
+derivatives of a directional derivative `y ↦ Df(y) v` are in `Lᵖ` with those of `f`
+(`MeasureTheory.MemLp.iteratedFDeriv_fderiv_apply`), and the zeroth
+derivative has the `Lᵖ` norm of the function and lies in `Lᵖ`, or is integrable, exactly when
+the function does (`TauCeti.eLpNorm_iteratedFDeriv_zero`, `TauCeti.lpNorm_iteratedFDeriv_zero`,
+`TauCeti.memLp_iteratedFDeriv_zero_iff`, `TauCeti.integrable_iteratedFDeriv_zero_iff`).
 -/
 
 public section
@@ -85,6 +96,65 @@ theorem eLpNorm_iteratedFDeriv_comp_right_restrict_preimage_le (e : E ≃L[ℝ] 
   rw [← Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage]
   exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul hm
     (ae_of_all _ fun y => e.norm_iteratedFDeriv_comp_right_le f y i) p
+
+section Measure
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E G F : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] {m : MeasurableSpace G} {μ : Measure G} {p : ℝ≥0∞}
+
+/-- Under a linear change of variables `e`, the `i`-th derivative of `f ∘ e` is in `Lᵖ` exactly
+when the `i`-th derivative of `f` read through `e` is, for any measure: each is the other
+precomposed with `e` or `e⁻¹` in every slot. No differentiability of `f` is needed. -/
+theorem memLp_iteratedFDeriv_comp_right_iff (e : G ≃L[𝕜] E) (f : E → F) (i : ℕ) :
+    MemLp (iteratedFDeriv 𝕜 i (f ∘ e)) p μ ↔ MemLp (fun x ↦ iteratedFDeriv 𝕜 i f (e x)) p μ := by
+  have hΦ : iteratedFDeriv 𝕜 i (f ∘ e) = fun x ↦
+      ContinuousMultilinearMap.compContinuousLinearMapL (F := F)
+        (fun _ : Fin i ↦ (e : G →L[𝕜] E)) (iteratedFDeriv 𝕜 i f (e x)) :=
+    funext fun x ↦ e.iteratedFDeriv_comp_right f x i
+  have hΨ : (fun x ↦ iteratedFDeriv 𝕜 i f (e x)) = fun x ↦
+      ContinuousMultilinearMap.compContinuousLinearMapL (F := F)
+        (fun _ : Fin i ↦ (e.symm : E →L[𝕜] G)) (iteratedFDeriv 𝕜 i (f ∘ e) x) := by
+    funext x
+    have hf : (f ∘ e) ∘ e.symm = f := funext fun z ↦ by simp
+    have := e.symm.iteratedFDeriv_comp_right (f ∘ e) (e x) i
+    rw [hf, e.symm_apply_apply] at this
+    exact this
+  constructor
+  · intro hA
+    rw [hΨ]
+    exact ContinuousLinearMap.comp_memLp' _ hA
+  · intro hB
+    rw [hΦ]
+    exact ContinuousLinearMap.comp_memLp' _ hB
+
+/-- Under a linear change of variables `e`, the real `Lᵖ` norm of `Dⁱ(f ∘ e)` is at most `‖e‖ⁱ`
+times that of `Dⁱf` read through `e`, for any measure. No differentiability of `f` is needed. -/
+theorem lpNorm_iteratedFDeriv_comp_right_le (e : G ≃L[𝕜] E) (f : E → F) (i : ℕ) :
+    lpNorm (iteratedFDeriv 𝕜 i (f ∘ e)) p μ ≤
+      ‖(e : G →L[𝕜] E)‖ ^ i * lpNorm (fun x ↦ iteratedFDeriv 𝕜 i f (e x)) p μ := by
+  by_cases hB : MemLp (fun x ↦ iteratedFDeriv 𝕜 i f (e x)) p μ
+  · exact lpNorm_le_mul_lpNorm_of_ae_le_mul
+      ((e.memLp_iteratedFDeriv_comp_right_iff f i).2 hB).aestronglyMeasurable hB
+      (ae_of_all _ fun x ↦ e.norm_iteratedFDeriv_comp_right_le f x i)
+  · rw [lpNorm_of_not_memLp (mt (e.memLp_iteratedFDeriv_comp_right_iff f i).1 hB),
+      lpNorm_of_not_memLp hB, mul_zero]
+
+/-- Under a linear change of variables `e`, the real `Lᵖ` norm of `Dⁱf` read through `e` is at
+most `‖e⁻¹‖ⁱ` times that of `Dⁱ(f ∘ e)`, for any measure. No differentiability of `f` is
+needed. -/
+theorem lpNorm_iteratedFDeriv_le_pow_mul_lpNorm_iteratedFDeriv_comp_right (e : G ≃L[𝕜] E)
+    (f : E → F) (i : ℕ) :
+    lpNorm (fun x ↦ iteratedFDeriv 𝕜 i f (e x)) p μ ≤
+      ‖(e.symm : E →L[𝕜] G)‖ ^ i * lpNorm (iteratedFDeriv 𝕜 i (f ∘ e)) p μ := by
+  by_cases hA : MemLp (iteratedFDeriv 𝕜 i (f ∘ e)) p μ
+  · exact lpNorm_le_mul_lpNorm_of_ae_le_mul
+      ((e.memLp_iteratedFDeriv_comp_right_iff f i).1 hA).aestronglyMeasurable hA
+      (ae_of_all _ fun x ↦ e.norm_iteratedFDeriv_le_pow_mul_norm_iteratedFDeriv_comp_right f x i)
+  · rw [lpNorm_of_not_memLp (mt (e.memLp_iteratedFDeriv_comp_right_iff f i).2 hA),
+      lpNorm_of_not_memLp hA, mul_zero]
+
+end Measure
 
 end ContinuousLinearEquiv
 
@@ -135,8 +205,8 @@ theorem toReal_eLpNorm_iteratedFDeriv_two_comp_le [μ.IsAddHaarMeasure]
   have hv : ContDiffOn ℝ 2 (u ∘ e) (e ⁻¹' U) :=
     hu.comp (e : E →L[ℝ] E).contDiff.contDiffOn (mapsTo_preimage _ _)
   have hdet : |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ≤ lam ^ (-((Module.finrank ℝ E : ℝ) / 2)) := by
-    have h2 := (e.symm : E →L[ℝ] E).abs_det_le_opNorm_pow
-    rw [e.det_coe_symm] at h2
+    have h2 := (e.symm : E →L[ℝ] E).norm_det_le_opNorm_pow
+    rw [Real.norm_eq_abs, e.det_coe_symm] at h2
     refine h2.trans ((pow_le_pow_left₀ (norm_nonneg _) hesn _).trans_eq ?_)
     rw [Real.sqrt_eq_rpow, ← Real.rpow_neg hlam.le, ← Real.rpow_natCast, ← Real.rpow_mul hlam.le]
     ring_nf
@@ -230,6 +300,25 @@ theorem ContDiff.memLp_iteratedFDeriv_apply_of_hasCompactSupport (hn : n ≤ N)
 
 end CompactSupport
 
+section BoundedSet
+
+open MeasureTheory
+open scoped ENNReal
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [ProperSpace E] [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {N : WithTop ℕ∞} {n : ℕ} {u : E → F}
+
+/-- On a proper space, the iterated derivatives of order at most `N` of a `C^N` function are in
+every `Lᵖ` of a measure restricted to a bounded set of finite measure, without requiring the set
+to be measurable. -/
+theorem ContDiff.memLp_iteratedFDeriv_restrict_of_isBounded_of_measure_ne_top (hn : n ≤ N)
+    (hu : ContDiff 𝕜 N u) {T : Set E} (hT : Bornology.IsBounded T) (hμT : μ T ≠ ∞) (p : ℝ≥0∞) :
+    MemLp (iteratedFDeriv 𝕜 n u) p (μ.restrict T) :=
+  (hu.continuous_iteratedFDeriv hn).memLp_restrict_of_isBounded_of_measure_ne_top hT hμT p
+
+end BoundedSet
+
 section Algebra
 
 open MeasureTheory
@@ -292,6 +381,11 @@ theorem memLp_iteratedFDeriv_zero_iff {f : E → F} {p : ENNReal} {μ : Measure 
     MemLp (iteratedFDeriv 𝕜 0 f) p μ ↔ MemLp f p μ := by
   rw [memLp_iff, memLp_iff, eLpNorm_iteratedFDeriv_zero]
 
+/-- The zeroth derivative of a function is integrable exactly when the function is. -/
+theorem integrable_iteratedFDeriv_zero_iff {f : E → F} {μ : Measure E} :
+    Integrable (iteratedFDeriv 𝕜 0 f) μ ↔ Integrable f μ := by
+  rw [← memLp_one_iff_integrable, ← memLp_one_iff_integrable, memLp_iteratedFDeriv_zero_iff]
+
 /-- The derivative of the `n`-th derivative has the `eLpNorm` of the `(n + 1)`-th derivative:
 `‖D(Dⁿ f)‖_p = ‖Dⁿ⁺¹ f‖_p`, since the two differ by a linear isometry equivalence. -/
 theorem eLpNorm_fderiv_iteratedFDeriv (f : E → F) (n : ℕ) (p : ENNReal) (μ : Measure E) :
@@ -318,6 +412,22 @@ theorem memLp_iteratedFDeriv_fderiv_iff {f : E → F} {n : ℕ} {p : ENNReal} {�
   rw [h]
   exact (L.lipschitzWith.memLp_comp_iff_of_antilipschitz L.antilipschitzWith
     L.toLinearEquiv.map_zero).symm
+
+/-- The `n`-th derivative of a directional derivative `y ↦ Df(y) v` is in `Lᵖ` when the
+`(n + 1)`-th derivative of a `Cⁿ⁺¹` function `f` is. -/
+theorem _root_.MeasureTheory.MemLp.iteratedFDeriv_fderiv_apply {f : E → F} {n : ℕ}
+    {p : ENNReal} {μ : Measure E} (hfm : MemLp (iteratedFDeriv 𝕜 (n + 1) f) p μ)
+    (hf : ContDiff 𝕜 (n + 1) f) (v : E) :
+    MemLp (iteratedFDeriv 𝕜 n (fun y ↦ fderiv 𝕜 f y v)) p μ := by
+  -- `Dⁿ (y ↦ Df(y) v)` is `Dⁿ (Df)` followed by evaluation at `v`.
+  set A := ContinuousLinearMap.apply 𝕜 F v
+  have hD : iteratedFDeriv 𝕜 n (fun y ↦ fderiv 𝕜 f y v) =
+      fun x ↦ A.compContinuousMultilinearMap (iteratedFDeriv 𝕜 n (fderiv 𝕜 f) x) := by
+    funext x
+    exact A.iteratedFDeriv_comp_left (hf.fderiv_right le_rfl).contDiffAt le_rfl
+  rw [hD]
+  exact (ContinuousLinearMap.compContinuousMultilinearMapL 𝕜 (fun _ : Fin n ↦ E) (E →L[𝕜] F) F
+    A).comp_memLp' (memLp_iteratedFDeriv_fderiv_iff.2 hfm)
 
 end TauCeti
 

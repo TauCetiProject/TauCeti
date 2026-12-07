@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Kernel.IonescuTulcea.PartialTraj
+public import TauCeti.Probability.MarkovChain.ChainPath
 public import TauCeti.Probability.DenoisingDiffusion.NoiseKernel
 
 /-!
@@ -14,9 +14,9 @@ public import TauCeti.Probability.DenoisingDiffusion.NoiseKernel
 A noise schedule `β : ℕ → ℝ` assigns to each step `t ≥ 1` a noise level `β t ∈ [0, 1]`. The
 forward chain of a denoising diffusion model starts from a law `μ₀` on `EuclideanSpace ℝ ι` and
 moves from the state at time `n` to the state at time `n + 1` by the noising kernel
-`noiseKernel (1 - β (n + 1))`. Its path law up to a horizon `T` is built with Mathlib's
-`ProbabilityTheory.Kernel.partialTraj`, on paths indexed by `Finset.Iic T`, which are evaluated at
-a fixed time with `TauCeti.Probability.pathEval`.
+`noiseKernel (1 - β (n + 1))`. Its path law up to a horizon `T` is the specialization of
+`TauCeti.Probability.chainPath` to these kernels, on paths indexed by `Finset.Iic T`, which are
+evaluated at a fixed time with `TauCeti.Probability.pathEval`.
 
 Since composing noising kernels multiplies their signal levels, the state at time `t` given the
 initial state `x₀` is `noiseKernel (alphaBar β t) x₀`, where `alphaBar β t` is the product of the
@@ -26,7 +26,6 @@ marginals of the path law and for the joint law of the initial and the time-`t` 
 ## Main definitions
 
 * `TauCeti.Probability.alphaBar`: the cumulative signal level `∏_{s=1}^t (1 - β s)`.
-* `TauCeti.Probability.forwardStep`: the step kernel of the forward chain on paths.
 * `TauCeti.Probability.forwardPath`: the law of the forward chain on paths up to time `T`.
 * `TauCeti.Probability.forwardMarginal`: the law `noiseKernel (alphaBar β t) ∘ₘ μ₀`.
 
@@ -129,41 +128,16 @@ end AlphaBar
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The step kernel of the forward chain from time `n` to time `n + 1`: it noises the state at
-time `n` with signal level `1 - β (n + 1)`. -/
-noncomputable def forwardStep (β : ℕ → ℝ) (n : ℕ) :
-    Kernel (Iic n → EuclideanSpace ℝ ι) (EuclideanSpace ℝ ι) :=
-  (noiseKernel (1 - β (n + 1))).comap (pathEval n le_rfl) (measurable_pathEval n le_rfl)
-
-/-- Unfolding lemma for `forwardStep`. -/
-theorem forwardStep_def (β : ℕ → ℝ) (n : ℕ) :
-    forwardStep (ι := ι) β n =
-      (noiseKernel (1 - β (n + 1))).comap (pathEval n le_rfl) (measurable_pathEval n le_rfl) :=
-  (rfl)
-
-/-- The forward step at a path noises the state at its last time. -/
-@[simp]
-theorem forwardStep_apply (β : ℕ → ℝ) (n : ℕ) (x : Iic n → EuclideanSpace ℝ ι) :
-    forwardStep β n x = noiseKernel (1 - β (n + 1)) (pathEval n le_rfl x) :=
-  (rfl)
-
-instance (β : ℕ → ℝ) (n : ℕ) : IsMarkovKernel (forwardStep (ι := ι) β n) := by
-  rw [forwardStep_def]
-  infer_instance
-
 /-- The law of the forward chain on paths up to time `T`, started from the law `μ₀`: the initial
 state is drawn from `μ₀`, and the state at time `n + 1` from `noiseKernel (1 - β (n + 1))` at the
 state at time `n`. -/
 noncomputable def forwardPath (μ₀ : Measure (EuclideanSpace ℝ ι)) (β : ℕ → ℝ) (T : ℕ) :
     Measure (Iic T → EuclideanSpace ℝ ι) :=
-  Kernel.partialTraj (X := fun _ ↦ EuclideanSpace ℝ ι) (forwardStep β) 0 T ∘ₘ
-    μ₀.map (fun x (_ : Iic 0) ↦ x)
+  chainPath μ₀ (fun n ↦ noiseKernel (1 - β (n + 1))) T
 
 /-- Unfolding lemma for `forwardPath`. -/
 theorem forwardPath_def (μ₀ : Measure (EuclideanSpace ℝ ι)) (β : ℕ → ℝ) (T : ℕ) :
-    forwardPath μ₀ β T =
-      Kernel.partialTraj (X := fun _ ↦ EuclideanSpace ℝ ι) (forwardStep β) 0 T ∘ₘ
-        μ₀.map (fun x (_ : Iic 0) ↦ x) :=
+    forwardPath μ₀ β T = chainPath μ₀ (fun n ↦ noiseKernel (1 - β (n + 1))) T :=
   (rfl)
 
 instance (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsProbabilityMeasure μ₀] (β : ℕ → ℝ) (T : ℕ) :
@@ -211,38 +185,24 @@ theorem forwardMarginal_stdGaussian {β : ℕ → ℝ} (hβ : ∀ s, 1 ≤ s →
 
 /-! ### Marginals of the path law -/
 
-/-- Started at a path `y` of length one, the forward chain is at time `t` distributed as
-`noiseKernel (alphaBar β t) (y 0)`. -/
-private theorem partialTraj_forwardStep_map_eval {β : ℕ → ℝ}
-    (hβ : ∀ s, 1 ≤ s → 0 ≤ β s ∧ β s ≤ 1) {T t : ℕ} (ht : t ≤ T) :
-    (Kernel.partialTraj (X := fun _ ↦ EuclideanSpace ℝ ι) (forwardStep β) 0 T).map
-        (pathEval t ht) =
-      (noiseKernel (alphaBar β t)).comap (pathEval 0 le_rfl) (measurable_pathEval 0 le_rfl) := by
-  rw [Kernel.partialTraj_map_pathEval]
-  clear ht T
+/-- The recursive marginals for the noising kernels have the closed Gaussian form. -/
+theorem chainMarginal_noiseKernel (μ₀ : Measure (EuclideanSpace ℝ ι)) {β : ℕ → ℝ}
+    (hβ : ∀ s, 1 ≤ s → 0 ≤ β s ∧ β s ≤ 1) (t : ℕ) :
+    chainMarginal μ₀ (fun n ↦ noiseKernel (1 - β (n + 1))) t = forwardMarginal μ₀ β t := by
   induction t with
-  | zero =>
-    rw [Kernel.partialTraj_self, Kernel.id_map, alphaBar_zero, noiseKernel_one, Kernel.id_comap]
-  | succ t ih =>
-    have hb := hβ (t + 1) (by lia)
-    -- One more step composes the last noising kernel with the `t`-step kernel.
-    rw [Kernel.partialTraj_succ_eq_comp (Nat.zero_le t), Kernel.map_comp,
-      Kernel.partialTraj_succ_map_pathEval, forwardStep_def,
-      ← Kernel.comp_map _ _ (by fun_prop), ih,
-      ← Kernel.comp_deterministic_eq_comap, ← Kernel.comp_deterministic_eq_comap,
-      ← Kernel.comp_assoc,
-      noiseKernel_comp (alphaBar_le_one hβ t) (sub_nonneg.2 hb.2) (sub_le_self _ hb.1),
-      alphaBar_succ]
+  | zero => rw [chainMarginal_zero, forwardMarginal_zero]
+  | succ t ih => rw [chainMarginal_succ, ih, forwardMarginal_succ μ₀ hβ]
 
 /-- Pushing the forward path law along `f` integrates the pushed-forward trajectory kernel,
 started at the constant path, against `μ₀`. -/
 private theorem forwardPath_map_eq_bind (μ₀ : Measure (EuclideanSpace ℝ ι)) (β : ℕ → ℝ) (T : ℕ)
     {γ : Type*} [MeasurableSpace γ] {f : (Iic T → EuclideanSpace ℝ ι) → γ} (hf : Measurable f)
     (κ : Kernel (EuclideanSpace ℝ ι) γ)
-    (hκ : (Kernel.partialTraj (X := fun _ ↦ EuclideanSpace ℝ ι) (forwardStep β) 0 T).map f =
+    (hκ : (Kernel.partialTraj (X := fun _ ↦ EuclideanSpace ℝ ι)
+        (chainStep (fun n ↦ noiseKernel (1 - β (n + 1)))) 0 T).map f =
       κ.comap (pathEval 0 le_rfl) (measurable_pathEval 0 le_rfl)) :
     (forwardPath μ₀ β T).map f = κ ∘ₘ μ₀ := by
-  rw [forwardPath_def, Measure.map_comp _ _ hf, hκ, Kernel.coe_comap,
+  rw [forwardPath_def, chainPath_def, Measure.map_comp _ _ hf, hκ, Kernel.coe_comap,
     Measure.bind_map (by fun_prop) (by fun_prop)]
   simp only [Function.comp_apply, pathEval_apply]
 
@@ -250,16 +210,15 @@ private theorem forwardPath_map_eq_bind (μ₀ : Measure (EuclideanSpace ℝ ι)
 @[simp]
 theorem forwardPath_map_eval_zero (μ₀ : Measure (EuclideanSpace ℝ ι)) (β : ℕ → ℝ) (T : ℕ) :
     (forwardPath μ₀ β T).map (pathEval 0 (Nat.zero_le T)) = μ₀ := by
-  rw [forwardPath_map_eq_bind μ₀ β T (by fun_prop) Kernel.id
-    (by rw [Kernel.partialTraj_map_pathEval_left, Kernel.id_comap]), Measure.id_comp]
+  rw [forwardPath_def, chainPath_map_pathEval, chainMarginal_zero]
 
 /-- **The marginals of the forward chain.** For a noise schedule with levels in `[0, 1]`, the state
 at time `t ≤ T` of the forward chain started from `μ₀` has law
 `forwardMarginal μ₀ β t = noiseKernel (alphaBar β t) ∘ₘ μ₀`. -/
 theorem forwardPath_map_eval (μ₀ : Measure (EuclideanSpace ℝ ι)) {β : ℕ → ℝ}
     (hβ : ∀ s, 1 ≤ s → 0 ≤ β s ∧ β s ≤ 1) {T t : ℕ} (ht : t ≤ T) :
-    (forwardPath μ₀ β T).map (pathEval t ht) = forwardMarginal μ₀ β t :=
-  forwardPath_map_eq_bind μ₀ β T (by fun_prop) _ (partialTraj_forwardStep_map_eval hβ ht)
+    (forwardPath μ₀ β T).map (pathEval t ht) = forwardMarginal μ₀ β t := by
+  rw [forwardPath_def, chainPath_map_pathEval, chainMarginal_noiseKernel μ₀ hβ]
 
 /-- **The `t`-step transition of the forward chain.** For a noise schedule with levels in `[0, 1]`,
 the joint law of the states at times `0` and `t ≤ T` of the forward chain started from `μ₀` is
@@ -272,7 +231,8 @@ theorem forwardPath_map_eval_zero_eval (μ₀ : Measure (EuclideanSpace ℝ ι))
   rw [Measure.compProd_eq_comp_prod]
   refine forwardPath_map_eq_bind μ₀ β T (by fun_prop) _ ?_
   ext1 y
-  set P := Kernel.partialTraj (X := fun _ ↦ EuclideanSpace ℝ ι) (forwardStep β) 0 T y with hP
+  set P := Kernel.partialTraj (X := fun _ ↦ EuclideanSpace ℝ ι)
+    (chainStep (fun n ↦ noiseKernel (1 - β (n + 1)))) 0 T y with hP
   -- Under `P` the initial state is almost surely `y 0`.
   have h0 : P.map (pathEval 0 (Nat.zero_le T)) = Measure.dirac (pathEval 0 le_rfl y) := by
     rw [hP, ← Kernel.map_apply _ (by fun_prop), Kernel.partialTraj_map_pathEval_left,
@@ -283,8 +243,8 @@ theorem forwardPath_map_eval_zero_eval (μ₀ : Measure (EuclideanSpace ℝ ι))
     rw [h0, ae_dirac_eq]
     exact Filter.eventually_pure.2 rfl
   have ht' : P.map (pathEval t ht) = noiseKernel (alphaBar β t) (pathEval 0 le_rfl y) := by
-    rw [hP, ← Kernel.map_apply _ (by fun_prop), partialTraj_forwardStep_map_eval hβ ht,
-      Kernel.comap_apply]
+    rw [hP, partialTraj_chainStep_map_pathEval, chainMarginal_noiseKernel _ hβ,
+      forwardMarginal_def, Measure.dirac_bind (by fun_prop)]
   rw [Kernel.map_apply _ (by fun_prop), Kernel.comap_apply, Kernel.prod_apply, Kernel.id_apply,
     Measure.dirac_prod, ← ht', Measure.map_map (by fun_prop) (by fun_prop)]
   exact Measure.map_congr (hae.mono fun x hx ↦ by simp only [Function.comp_apply, hx])

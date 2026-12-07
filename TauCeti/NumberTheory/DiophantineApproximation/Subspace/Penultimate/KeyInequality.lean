@@ -262,7 +262,7 @@ theorem exists_forall_zero_le_logHeight_add [DecidableEq ι] [DecidableEq κ]
   set X : AbsoluteValue K ℝ → ℝ := fun v ↦ (∑ h, (d h : ℝ)) * γ v +
     (D * (μ * ∑ i, c v i + Δ * ∑ i, |c v i|) + (∑ i, |c v i|) * ∑ h, e h)
   have hmain := one_le_mulHeight_mul_prod_of_apply_le (x := fun s : R.support ↦ R.coeff s) hne
-    S₀ (fun v ↦ Real.exp (X v))
+    S₀ (fun v ↦ Real.exp (X v.val)) (fun v ↦ Real.exp (X v.val))
     (fun v ↦ apply_eval_le_exp_mul v.val (hLInf v) hd hR hd' (hbandInf v) hβ hD hQ hr (hxInf v))
     (fun v hv ↦ apply_eval_le_exp_mul v.val (hLFin v hv) hd hR hd' (hbandFin v hv) hβ hD hQ hr
       fun h i ↦ ((mem_approxModule.1 (hxFin h)).1 v hv i).trans_eq (by rw [abs_of_pos (hQ h)])

@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.MeasureTheory.Group.Integral
 public import TauCeti.Algebra.Group.AddSubgroup.CharacterAnnihilator
 import TauCeti.Analysis.Fourier.CharacterAnnihilator
-import TauCeti.MeasureTheory.Group.CosetAverage
+import TauCeti.MeasureTheory.Group.Coset.Average
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 
 /-!
@@ -34,6 +34,9 @@ normalization is assumed here beyond what each statement uses.
 
 ## Main results
 
+* `QuadraticMap.le_characterAnnihilator_polarBilin`: `L ≤ L⊥` when `ψ ∘ Q` is trivial on `L`.
+* `QuadraticMap.char_apply_add_of_mem_characterAnnihilator`: `ψ ∘ Q` is invariant under `L` on `L⊥`
+  when it is trivial on `L`.
 * `QuadraticMap.setIntegral_char_polar_eq_zero`: `∫_M ψ (B v m) dm = 0` for `v ∉ M⊥`.
 * `QuadraticMap.setIntegral_char_polar_eq_indicator`: `∫_M ψ (B v m) dm` is `vol M` for `v ∈ M⊥`
   and `0` otherwise.
@@ -52,6 +55,28 @@ open MeasureTheory Set Filter
 open scoped ENNReal
 
 namespace QuadraticMap
+
+section CommGroup
+
+variable {R V M : Type*} [CommRing R] [AddCommGroup V] [Module R V] [CommGroup M]
+  {ψ : AddChar R M} {Q : QuadraticMap R V R} {L : AddSubgroup V}
+
+/-- If `ψ ∘ Q` is trivial on a subgroup `L`, then `L` lies in its annihilator for `ψ ∘ B_Q`. -/
+theorem le_characterAnnihilator_polarBilin (hQL : ∀ x ∈ L, ψ (Q x) = 1) :
+    L ≤ L.characterAnnihilator ψ (polarBilin Q) := fun x hx ↦ by
+  refine AddSubgroup.mem_characterAnnihilator.mpr fun u hu ↦ ?_
+  simp [polar, AddChar.map_sub_eq_div, hQL _ (L.add_mem hu hx), hQL u hu, hQL x hx]
+
+/-- If `ψ ∘ Q` is trivial on a subgroup `L`, then on the annihilator of `L` for the polar form,
+`ψ ∘ Q` is invariant under translation by `L`. -/
+theorem char_apply_add_of_mem_characterAnnihilator (hQL : ∀ l ∈ L, ψ (Q l) = 1) {x l : V}
+    (hx : x ∈ L.characterAnnihilator ψ (polarBilin Q)) (hl : l ∈ L) :
+    ψ (Q (x + l)) = ψ (Q x) := by
+  have hlx := AddSubgroup.mem_characterAnnihilator.mp hx l hl
+  rw [polarBilin_apply_apply, polar_comm] at hlx
+  simp [QuadraticMap.map_add, AddChar.map_add_eq_mul, hQL l hl, hlx]
+
+end CommGroup
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [MeasurableSpace V]
   (ψ : AddChar R Circle) (Q : QuadraticMap R V R) (μ : Measure V)

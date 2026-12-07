@@ -76,6 +76,8 @@ changes (`TauCeti.IsNashAt.exists_continuousLinearEquiv_analyticOrderAt_ne_top`)
 
 * `TauCeti.IsNashAt.exists_continuousLinearEquiv_analyticOrderAt_ne_top`: general-position linear
   change of coordinates making a non-identically-zero Nash germ regular in the vertical variable.
+* `TauCeti.isNashAt_weierstrassPreparation_coeff`: the coefficients of any real analytic
+  Weierstrass preparation of a Nash germ are Nash germs.
 * `TauCeti.IsNashAt.exists_weierstrassPreparation`: **Nash Weierstrass preparation theorem.**
 * `TauCeti.IsNashAt.exists_weierstrassDivision_monicOfCoeff`,
   `TauCeti.IsNashAt.exists_weierstrassDivision`: **Nash Weierstrass division theorems.**
@@ -419,9 +421,12 @@ private theorem isSemialgebraic_rootCluster_branch {d : ℕ} {V : Set (σ ⊕ Un
   exact ⟨fun ⟨hx, y, hy⟩ ↦ ⟨hx, y, ⟨⟨⟨hy.1, hy.2.1⟩, hy.2.2.1⟩, hy.2.2.2⟩⟩,
     fun ⟨hx, y, ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩⟩ ↦ ⟨hx, y, h1, h2, h3, h4⟩⟩
 
-/-- The lower coefficients of the real analytic Weierstrass preparation of a Nash germ are Nash
-germs. -/
-private theorem isNashAt_weierstrassPreparation_coeff {d : ℕ}
+/-- The lower coefficients of every real analytic Weierstrass preparation of a Nash germ are Nash
+germs: if a Nash germ `f` at `(x₀, t₀)` agrees near that point with `P_x (t - t₀) * u (x, t)`, where
+`P_x = TauCeti.Polynomial.monicOfCoeff (c · x)` has coefficients analytic at `x₀` and vanishing
+there, and `u` is analytic and nonvanishing at `(x₀, t₀)`, then each `c i` is a Nash germ at
+`x₀`. -/
+theorem isNashAt_weierstrassPreparation_coeff {d : ℕ}
     {f : (σ ⊕ Unit → ℝ) → ℝ} {x₀ : σ → ℝ} {t₀ : ℝ}
     {c : Fin d → (σ → ℝ) → ℝ} {u : (σ → ℝ) × ℝ → ℝ}
     (hf : IsNashAt f (Sum.elim x₀ (fun _ ↦ t₀)))

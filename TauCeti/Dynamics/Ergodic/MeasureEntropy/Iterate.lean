@@ -113,7 +113,7 @@ theorem partitionEntropyRate_iteratedPartitionLabel_le [IsZeroOrProbabilityMeasu
     intro n
     have := countablePartitionEntropy_le_iteratedPartitionLabel (μ := μ) T a n.succ_pos
     rw [htop, top_le_iff] at this
-    exact ENNReal.div_eq_top.2 (Or.inr ⟨this, by simp⟩)
+    exact ENNReal.div_eq_top_iff.2 (Or.inr ⟨this, by simp⟩)
   set C := countablePartitionEntropy μ (iteratedPartitionLabel T a N)
   have hC : C ≠ ∞ := ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.natCast_ne_top N) hfin)
     (countablePartitionEntropy_iteratedPartitionLabel_le_mul hT ha N)

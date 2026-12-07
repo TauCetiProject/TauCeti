@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.WittVector.PadicConstants
 
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
-import Mathlib.RingTheory.AdicCompletion.Functoriality
+import TauCeti.RingTheory.WittVector.Complete
 
 /-!
 # Scalar Artin–Schreier–Witt equations
@@ -31,8 +31,9 @@ Frobenius descent.
 adapted from `New.Period.Witt.exists_map_sub_mul_map_eq` and
 `New.Period.Witt.artin_schreier_witt` (file `src/Lib/PadicHodge/PeriodRings/Ainf.lean`)
 in grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0,
-Copyright 2026 Anthropic, PBC). The lifting proof uses Mathlib's adic surjectivity criterion;
-the finite-level exact sequence is developed here using the canonical p-adic constants.
+Copyright 2026 Anthropic, PBC). The lifting step is the adic surjectivity criterion
+`TauCeti.WittVector.surjective_of_surjective_constantCoeff_comp`; the finite-level exact sequence is
+developed here using the canonical p-adic constants.
 The generalisation to absolutely integrally closed perfect rings follows grh-lean: the
 polynomial-root step follows `New.Variety.IsAbsIntegrallyClosed.exists_pow_sub_mul_eq`
 (file `src/Lib/General/Algebra/AbsIntegrallyClosed.lean`), taking the root from
@@ -62,25 +63,13 @@ coefficient of `s`. -/
 theorem surjective_map_sub_mul_map (s : WittVector p k) (F G : k →+* k)
     (h : Function.Surjective fun x ↦ F x - constantCoeff s * G x) :
     Function.Surjective fun b : WittVector p k ↦ map F b - s * map G b := by
-  let I : Ideal ℤ := Ideal.span {(p : ℤ)}
-  have hI : I.map (algebraMap ℤ (WittVector p k)) = Ideal.span {(p : WittVector p k)} := by
-    simp [I, Ideal.map_span]
-  have : IsAdicComplete I (WittVector p k) :=
-    (IsAdicComplete.map_algebraMap_iff (R := ℤ) (S := WittVector p k) I (WittVector p k)).mp
-      (hI ▸ inferInstance)
-  let f : WittVector p k →ₗ[ℤ] WittVector p k :=
-    ((map F).toAddMonoidHom -
-      (AddMonoidHom.mulLeft s).comp (map G).toAddMonoidHom).toIntLinearMap
-  apply surjective_of_mkQ_comp_surjective (I := I) (f := f)
-  intro y
-  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective (I • ⊤) y
-  obtain ⟨t, ht⟩ := h (constantCoeff x)
+  refine TauCeti.WittVector.surjective_of_surjective_constantCoeff_comp
+    ((map F).toAddMonoidHom - (AddMonoidHom.mulLeft s).comp (map G).toAddMonoidHom) fun y ↦ ?_
+  obtain ⟨t, ht⟩ := h y
   refine ⟨teichmuller p t, ?_⟩
-  apply (Submodule.Quotient.eq _).2
-  rw [Ideal.smul_top_eq_map, hI]
-  simp only [Submodule.restrictScalars_mem]
-  rw [← ker_constantCoeff, RingHom.mem_ker]
-  simpa [f, map_sub, map_mul, sub_eq_zero] using ht
+  simp only [Function.comp_apply, AddMonoidHom.sub_apply, AddMonoidHom.coe_comp,
+    AddMonoidHom.coe_mulLeft, map_sub, map_mul]
+  simpa using ht
 
 /-- Every scalar Artin–Schreier–Witt equation `φ(y) - s * y = a` is solvable over a perfect
 ring of characteristic `p` in which every monic polynomial of positive degree has a root, for

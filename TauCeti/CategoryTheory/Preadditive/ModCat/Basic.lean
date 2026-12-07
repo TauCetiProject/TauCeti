@@ -143,6 +143,18 @@ theorem yonedaHomEquiv_comp {X : C} {M N : ModCat.{v} C} (f : (yoneda C).obj X �
     (g : M ⟶ N) : yonedaHomEquiv (f ≫ g) = g.hom.app (op X) (yonedaHomEquiv f) :=
   preadditiveYonedaHomEquiv_comp f.hom g.hom
 
+/-- Evaluating the Yoneda image of an arrow recovers that arrow. -/
+@[simp↓] -- Evaluate before simplifying the lifted Yoneda map.
+theorem yonedaHomEquiv_yoneda_map {X Y : C} (f : X ⟶ Y) :
+    yonedaHomEquiv ((yoneda C).map f) = f :=
+  preadditiveYonedaHomEquiv_yoneda_map f
+
+/-- The inverse Yoneda equivalence for modules is natural in the representing object. -/
+theorem yonedaHomEquiv_symm_naturality_left {M : ModCat.{v} C} {X Y : C}
+    (f : X ⟶ Y) (x : M.obj.obj (op Y)) :
+    (yoneda C).map f ≫ yonedaHomEquiv.symm x = yonedaHomEquiv.symm (M.obj.map f.op x) :=
+  ObjectProperty.hom_ext _ (preadditiveYonedaHomEquiv_symm_naturality_left f x)
+
 /-- The representable modules separate morphisms of modules in `ModCat.{v} C`, where `v` is the
 universe of the morphisms of `C`: the representables take values in `AddCommGrpCat.{v}`. An
 element `x` of a module `F` at `X` is the value of `yonedaHomEquiv` on the morphism

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Taylor
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.UniformSpace.HeineCantor
@@ -28,7 +29,10 @@ The file provides:
   sufficiently small, uniformly over expansion points in the set.
 * **Size of the remainder.** From the Lagrange form of the remainder, if `|f⁽ⁿ⁺¹⁾| ≤ M` between
   `x₀` and `x`, then `|f x - T(x)| ≤ M |x - x₀|ⁿ⁺¹ / (n+1)!`, where `T` is the Taylor polynomial
-  of order `n` expanded at `x₀`.
+  of order `n` expanded at `x₀`. The same bound holds in a real normed space, with derivatives
+  taken within an interval `[a, b]` and the expansion at `a`. For `f` of
+  class `C^(n+1)` within a convex set at `x₀`, the
+  remainder is `O((x - x₀)ⁿ⁺¹)` as `x → x₀` within the set, also when `x₀` is only in its closure.
 * **Sign of the remainder.** As a function of the expansion point, the derivative of
   `x₀ ↦ taylorWithinEval f n s x₀ x` is `(x - x₀)ⁿ / n! · f⁽ⁿ⁺¹⁾(x₀)`. If `(-1)ⁿ f⁽ⁿ⁺¹⁾ ≥ 0`
   on `(x, y)`, this derivative is nonnegative there, so the Taylor polynomial of order `n`
@@ -61,6 +65,8 @@ function divided by its parameter is completely monotone.
   an entire interval containing it.
 * `TauCeti.abs_sub_taylorWithinEval_le`: a bound on the Taylor remainder when the next derivative
   is bounded, with the error proportional to `|x - x₀|^(n+1)`.
+* `TauCeti.taylor_isBigO`: for `f` of class `C^(n+1)` within a convex set at `x₀` (not
+  necessarily in the set), the Taylor remainder of order `n` is `O((x - x₀)^(n+1))` within the set.
 * `TauCeti.le_taylorWithinEval_of_neg_one_pow_mul_iteratedDerivWithin_nonneg`: if
   `(-1)ⁿ f⁽ⁿ⁺¹⁾ ≥ 0` on `(x, y)`, then `f x` is at most the Taylor polynomial of order `n` at `y`,
   evaluated at `x`.
@@ -109,6 +115,105 @@ theorem abs_sub_taylorWithinEval_le {f : ℝ → ℝ} {n : ℕ} {M x₀ x : ℝ}
   rw [hfy, abs_div, abs_mul, abs_pow, Nat.abs_cast]
   gcongr
   exact hM y hy
+
+/-- **Taylor's theorem with a sharp bound on the remainder on an interval.** If `f`, with values
+in a real normed space, is `C^(n+1)` on `[a, b]` and the `(n+1)`st derivative within `[a, b]` has
+norm at most `C` there, then for `x ∈ [a, b]` the Taylor polynomial of order `n` about `a`
+approximates `f x` with error at most `C * (x - a)^(n+1) / (n+1)!`. Mathlib's
+`taylor_mean_remainder_bound` has `n!` in place of `(n+1)!`; no completeness is needed. -/
+theorem norm_sub_taylorWithinEval_Icc_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {a b C x : ℝ} {n : ℕ}
+    (hf : ContDiffOn ℝ (n + 1) f (Icc a b)) (hx : x ∈ Icc a b)
+    (hC : ∀ y ∈ Icc a b, ‖iteratedDerivWithin (n + 1) f (Icc a b) y‖ ≤ C) :
+    ‖f x - taylorWithinEval f n (Icc a b) a x‖ ≤ C * (x - a) ^ (n + 1) / (n + 1)! := by
+  rcases eq_or_lt_of_le (hx.1.trans hx.2) with rfl | hab
+  · rw [Icc_self, mem_singleton_iff] at hx
+    simp [hx]
+  have hf' : DifferentiableOn ℝ (iteratedDerivWithin n f (Icc a b)) (Icc a b) :=
+    hf.differentiableOn_iteratedDerivWithin (mod_cast n.lt_succ_self) (uniqueDiffOn_Icc hab)
+  have hI : Icc a x ⊆ Icc a b := Icc_subset_Icc_right hx.2
+  -- the Taylor polynomial at the moving centre `s`, evaluated at `x`, minus its value at `s = a`
+  set g : ℝ → E := fun s ↦
+    taylorWithinEval f n (Icc a b) s x - taylorWithinEval f n (Icc a b) a x
+  have hg (s : ℝ) (hs : s ∈ Icc a x) : HasDerivWithinAt g
+      (((n ! : ℝ)⁻¹ * (x - s) ^ n) • iteratedDerivWithin (n + 1) f (Icc a b) s) (Icc a x) s :=
+    ((hasDerivWithinAt_taylorWithinEval_at_Icc x hab (hI hs) hf.of_succ hf').mono hI).sub_const _
+  -- the comparison function `B s = C ((x - a)^(n+1) - (x - s)^(n+1)) / (n+1)!`
+  have hB (s : ℝ) : HasDerivAt (fun s ↦ C * ((x - a) ^ (n + 1) - (x - s) ^ (n + 1)) / (n + 1)!)
+      (C * (x - s) ^ n / n !) s := by
+    convert (((((hasDerivAt_id' s).const_sub x).fun_pow (n + 1)).const_sub
+      ((x - a) ^ (n + 1))).const_mul C).div_const ((n + 1)! : ℝ) using 1
+    rw [Nat.add_sub_cancel, Nat.factorial_succ]
+    push_cast
+    field_simp
+  have hbound (s : ℝ) (hs : s ∈ Ico a x) :
+      ‖((n ! : ℝ)⁻¹ * (x - s) ^ n) • iteratedDerivWithin (n + 1) f (Icc a b) s‖ ≤
+        C * (x - s) ^ n / n ! := by
+    have hxs : 0 ≤ x - s := sub_nonneg.2 hs.2.le
+    rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_comm]
+    calc ‖iteratedDerivWithin (n + 1) f (Icc a b) s‖ * ((n ! : ℝ)⁻¹ * (x - s) ^ n)
+        ≤ C * ((n ! : ℝ)⁻¹ * (x - s) ^ n) := by
+          gcongr
+          exact hC s (hI (Ico_subset_Icc_self hs))
+      _ = C * (x - s) ^ n / n ! := by ring
+  have key := image_norm_le_of_norm_deriv_right_le_deriv_boundary
+    (fun s hs ↦ (hg s hs).continuousWithinAt)
+    (fun s hs ↦ (hg s (Ico_subset_Icc_self hs)).mono_of_mem_nhdsWithin
+      (Icc_mem_nhdsGE_of_mem hs))
+    (by simp [g]) hB hbound (right_mem_Icc.2 hx.1)
+  simpa [g, taylorWithinEval_self] using key
+
+/-- **Taylor's theorem with a big-O remainder.** If `f` is `C^(n+1)` within a convex set `s` at a
+point `x₀`, then `f x - taylorWithinEval f n s x₀ x = O((x - x₀)^(n+1))` as `x → x₀` within `s`.
+The point `x₀` need not lie in `s`, so `s` may be an open interval with endpoint `x₀`. Mathlib's
+`taylor_isLittleO` gives `o((x - x₀)^n)` for `f` of class `C^n` on `s`. -/
+theorem taylor_isBigO {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
+    {x₀ : ℝ} {n : ℕ} {s : Set ℝ} (hs : Convex ℝ s) (hf : ContDiffWithinAt ℝ (n + 1) f s x₀) :
+    (fun x ↦ f x - taylorWithinEval f n s x₀ x) =O[𝓝[s] x₀] fun x ↦ (x - x₀) ^ (n + 1) := by
+  -- away from the closure of `s` the filter is `⊥`
+  by_cases hcl : x₀ ∈ closure s
+  swap
+  · simp [notMem_closure_iff_nhdsWithin_eq_bot.1 hcl]
+  -- otherwise work on the convex set `s' = insert x₀ s`, which gives the same Taylor polynomial
+  set s' := insert x₀ s
+  have hs' : Convex ℝ s' := Real.convex_iff_isPreconnected.2 <|
+    (Real.convex_iff_isPreconnected.1 hs).subset_closure (subset_insert _ _)
+      (insert_subset hcl subset_closure)
+  have hx₀s : x₀ ∈ s' := mem_insert _ _
+  replace hf : ContDiffWithinAt ℝ (n + 1) f s' x₀ := contDiffWithinAt_insert_self.2 hf
+  have hs's (k : ℕ) (x : ℝ) : taylorWithinEval f k s' x₀ x = taylorWithinEval f k s x₀ x := by
+    simp only [s', taylorWithinEval, taylorWithin, taylorCoeffWithin,
+      iteratedDerivWithin_eq_iteratedFDerivWithin, iteratedFDerivWithin_insert]
+  suffices h : (fun x ↦ f x - taylorWithinEval f n s' x₀ x) =O[𝓝[s'] x₀]
+      fun x ↦ (x - x₀) ^ (n + 1) by
+    simpa only [hs's] using h.mono (nhdsWithin_mono _ (subset_insert x₀ s))
+  -- `f` is `C^(n+1)` on the convex neighbourhood `t = s' ∩ ball x₀ r` of `x₀` in `s'`
+  obtain ⟨u, hu, hx₀u, hfu⟩ := hf.contDiffOn' le_rfl (by simp)
+  obtain ⟨r, hr, hru⟩ := Metric.isOpen_iff.1 hu x₀ hx₀u
+  set t := s' ∩ Metric.ball x₀ r
+  have hft : ContDiffOn ℝ (n + 1) f t :=
+    hfu.mono (by rw [insert_eq_of_mem hx₀s]; exact inter_subset_inter_right _ hru)
+  have hball : Metric.ball x₀ r ∈ 𝓝 x₀ := Metric.ball_mem_nhds x₀ hr
+  -- near `x₀` the sets `t` and `s'` agree, so they give the same Taylor polynomial at `x₀`
+  have hts : t =ᶠ[𝓝 x₀] s' := by
+    filter_upwards [hball] with y hy
+    exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hy⟩⟩
+  have htaylor (k : ℕ) (x : ℝ) : taylorWithinEval f k t x₀ x = taylorWithinEval f k s' x₀ x := by
+    simp only [taylorWithinEval, taylorWithin, taylorCoeffWithin,
+      iteratedDerivWithin_eq_iteratedFDerivWithin, iteratedFDerivWithin_congr_set hts]
+  rw [← nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds hball)]
+  set c : ℝ := ((n + 1 : ℝ) * n !)⁻¹
+  set d : E := iteratedDerivWithin (n + 1) f t x₀
+  -- the term of order `n + 1` of the Taylor polynomial is `O((x - x₀)^(n+1))`
+  have hterm : (fun x ↦ (c * (x - x₀) ^ (n + 1)) • d) =O[𝓝[t] x₀]
+      fun x ↦ (x - x₀) ^ (n + 1) :=
+    Asymptotics.IsBigO.of_bound (|c| * ‖d‖) (Eventually.of_forall fun x ↦ by
+      rw [norm_smul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+      exact le_of_eq (by ring))
+  refine ((taylor_isLittleO (hs'.inter (convex_ball x₀ r)) ⟨hx₀s, Metric.mem_ball_self hr⟩
+    (n := n + 1) (mod_cast hft)).isBigO.add hterm).congr_left fun x ↦ ?_
+  rw [taylorWithinEval_succ, htaylor]
+  abel
 
 /-- The quadratic Taylor polynomial on the whole line, written using ordinary derivatives.
 No regularity hypothesis is needed for this algebraic identity. -/

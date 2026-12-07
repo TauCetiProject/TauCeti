@@ -137,7 +137,7 @@ private theorem ae_le_matrixBilinearForm_sub {K : ℝ}
     ae_restrict_mem Omega.isOpen.measurableSet] with x hw hw' hgw hgw' hxK hxΩ
   set w := u - v - d
   have hgrad : W1p.gradient u x = W1p.gradient w x + W1p.gradient d x + W1p.gradient v x := by
-    rw [W1p.gradient_sub, W1p.gradient_sub, hgw, Pi.sub_apply, hgw', Pi.sub_apply]
+    rw [map_sub, map_sub, hgw, Pi.sub_apply, hgw', Pi.sub_apply]
     abel
   have hval : W1p.value u x - W1p.value v x = W1p.value w x + W1p.value d x := by
     rw [hw, Pi.sub_apply, hw', Pi.sub_apply]
@@ -272,7 +272,7 @@ theorem mul_norm_gradient_sub_sq_le_energyFormH1_quasilinear_sub {P K : ℝ}
     (lam - L * K * P) * ‖W1p.gradient (u - v)‖ ^ 2 ≤
       energyFormH1 (fun x ↦ A x (W1p.value u x)) 0 0 u (u - v) -
         energyFormH1 (fun x ↦ A x (W1p.value v x)) 0 0 v (u - v) := by
-  simpa [W1p.gradient_zero, W1p.value_zero] using
+  simpa using
     mul_norm_gradient_sub_sub_sq_le_energyFormH1_quasilinear_sub_add (d := 0) hA hlip hL hK
       hpoincare hAu hAv hvK (by simpa using huv)
 

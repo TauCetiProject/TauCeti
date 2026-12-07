@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Character
 import TauCeti.NumberTheory.DirichletCharacter.ArithmeticFunction
 import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
-import TauCeti.RingTheory.ClassGroup.Basic
 
 /-!
 # Small split primes in imaginary quadratic fields
@@ -69,7 +68,7 @@ private theorem natAbs_discr_le_four_mul_absNorm_pow_classNumber (hK : finrank �
     [h𝔮 : 𝔮.IsPrime] (hne : 𝔭 ≠ 𝔮) (hp𝔭𝔮 : span {(p : 𝓞 K)} = 𝔭 * 𝔮) :
     (discr K).natAbs ≤ 4 * absNorm 𝔭 ^ classNumber K := by
   have hprinc : (𝔭 ^ classNumber K).IsPrincipal := by
-    simpa [classNumber, Nat.card_eq_fintype_card] using isPrincipal_pow_natCard_classGroup 𝔭
+    simpa [classNumber, Nat.card_eq_fintype_card] using ClassGroup.isPrincipal_pow_card 𝔭
   set z := Submodule.IsPrincipal.generator (𝔭 ^ classNumber K)
   have hspan : span {z} = 𝔭 ^ classNumber K := span_singleton_generator _
   have hz : (z : K) ∉ (algebraMap ℚ K).range := by

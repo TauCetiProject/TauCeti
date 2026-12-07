@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
-public import Mathlib.RingTheory.SimpleModule.IsAlgClosed
 public import TauCeti.Algebra.Algebra.PPowerCommutator.Split
 public import TauCeti.GroupTheory.OrderOfElement.PPart.Section
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basic
@@ -14,7 +13,6 @@ import Mathlib.Algebra.Group.ConjFinite
 import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.RingTheory.Artinian.Ring
 import TauCeti.Algebra.Group.Conj
 import TauCeti.Algebra.MonoidAlgebra.NotReduced
 import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -54,9 +52,6 @@ when `k` is algebraically closed.
 * `TauCeti.card_eq_card_pRegularConjClasses_of_algEquiv_pi_matrix`: if
   `k[G] / rad k[G] ≅ ∏_{i ∈ ι} M_{n_i}(k)` with every `n_i ≥ 1`, then `|ι|` is the number of
   `p`-regular conjugacy classes.
-* `TauCeti.exists_algEquiv_pi_matrix_card_eq_card_pRegularConjClasses`: over an algebraically
-  closed field of characteristic `p`, `k[G] / rad k[G]` is a product of as many matrix algebras over
-  `k` as `G` has `p`-regular conjugacy classes.
 
 ## References
 
@@ -221,29 +216,12 @@ Proposition 9.3.3): if `k` is a field of characteristic `p` and
 `k[G] / rad k[G] ≅ ∏_{i ∈ ι} M_{n_i}(k)` with every `n_i` nonempty, then `|ι|` is the number of
 `p`-regular conjugacy classes of `G`. -/
 theorem card_eq_card_pRegularConjClasses_of_algEquiv_pi_matrix [Finite G] {ι : Type*} [Fintype ι]
-    {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] [∀ i, Nonempty (n i)]
+    {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, Nonempty (n i)]
     (e : (MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G)) ≃ₐ[k]
       Π i, Matrix (n i) (n i) k) :
     Fintype.card ι = Nat.card (pRegularConjClasses p G) := by
+  classical
   rw [← finrank_quotient_pPowerCommutatorSubmodule_of_algEquiv_pi_matrix p k e,
     finrank_quotient_pPowerCommutatorSubmodule_monoidAlgebra]
-
-include hp in
-/-- Over an algebraically closed field `k` of characteristic `p`, `k[G] / rad k[G]` is a product
-of as many matrix algebras over `k` as the finite group `G` has `p`-regular conjugacy classes. -/
-theorem exists_algEquiv_pi_matrix_card_eq_card_pRegularConjClasses [IsAlgClosed k] [Finite G] :
-    ∃ d : Fin (Nat.card (pRegularConjClasses p G)) → ℕ, (∀ i, NeZero (d i)) ∧
-      Nonempty ((MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G)) ≃ₐ[k]
-        Π i, Matrix (Fin (d i)) (Fin (d i)) k) := by
-  have := IsArtinianRing.of_finite k (MonoidAlgebra k G)
-  have : FiniteDimensional k (MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G)) :=
-    Module.Finite.of_surjective (Ideal.Quotient.mkₐ k _).toLinearMap
-      (Ideal.Quotient.mkₐ_surjective k _)
-  obtain ⟨m, d, hd, ⟨e⟩⟩ := IsSemisimpleRing.exists_algEquiv_pi_matrix_of_isAlgClosed k
-    (MonoidAlgebra k G ⧸ Ring.jacobson (MonoidAlgebra k G))
-  have hm : m = Nat.card (pRegularConjClasses p G) := by
-    rw [← card_eq_card_pRegularConjClasses_of_algEquiv_pi_matrix p k e, Fintype.card_fin]
-  subst hm
-  exact ⟨d, hd, ⟨e⟩⟩
 
 end TauCeti

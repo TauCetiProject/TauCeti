@@ -10,8 +10,9 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.Algebra.MvPolynomial.Equiv
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.MvPowerSeries.Order
@@ -39,6 +40,8 @@ order at most its total degree, so finitely many derivatives suffice. Over a rin
 polynomials into `p` can only increase the order at corresponding points. Renaming the variables
 along an injective map does not change it.
 The Taylor shift itself preserves the degree in each variable (`MvPolynomial.degreeOf_taylor`).
+Over a commutative ring and a finite type `σ`, the Taylor shift at `a` is the action of the
+translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_smul_eq_taylor`).
 
 ## Main definitions
 
@@ -74,6 +77,8 @@ The Taylor shift itself preserves the degree in each variable (`MvPolynomial.deg
 * `MvPolynomial.coeff_single_one_taylor`, `MvPolynomial.homogeneousComponent_one_taylor`: the
   linear Taylor coefficients of `p` at `a` are the values `(∂p/∂Xᵢ)(a)` of its partial
   derivatives, so the linear part of `p(a + Y)` is the differential `∑ᵢ (∂p/∂Xᵢ)(a) Yᵢ`.
+* `MvPolynomial.aeval_comp_taylor`, `MvPolynomial.aeval_taylor`: evaluating `taylor a p` at `x`
+  evaluates `p` at the shifted point `x + a`.
 * `MvPolynomial.taylor_rename`: Taylor shifts commute with renaming the variables.
 * `MvPolynomial.taylor_aeval`: the Taylor shift of a substitution `p(g)` at `b` substitutes the
   Taylor shifts of the `g i` at `b`, without their constant terms, into the Taylor shift of `p`
@@ -123,6 +128,17 @@ theorem taylor_X (a : σ → R) (i : σ) : taylor a (X i) = X i + C (a i) :=
 
 theorem taylor_C (a : σ → R) (r : R) : taylor a (C r) = C r :=
   aeval_C _ _
+
+/-- Evaluating a Taylor shift at `x` is evaluating at the shifted point `x + a`. -/
+theorem aeval_comp_taylor {S : Type*} [CommSemiring S] [Algebra R S] (x : σ → S) (a : σ → R) :
+    (aeval x).comp (taylor a) = aeval fun i ↦ x i + algebraMap R S (a i) :=
+  algHom_ext fun i ↦ by simp
+
+@[simp]
+theorem aeval_taylor {S : Type*} [CommSemiring S] [Algebra R S] (x : σ → S) (a : σ → R)
+    (p : MvPolynomial σ R) :
+    aeval x (taylor a p) = aeval (fun i ↦ x i + algebraMap R S (a i)) p := by
+  rw [← AlgHom.comp_apply, aeval_comp_taylor]
 
 /-- Taylor shifts commute with coefficient maps, with the center mapped along the same
 homomorphism. -/
@@ -367,6 +383,13 @@ theorem taylor_aeval (g : σ → MvPolynomial τ R) (b : τ → R) (p : MvPolyno
   congr 1
   ext i : 1
   simp [taylor]
+
+/-- The translation by `t` acts on polynomials as the Taylor shift at `-t`. -/
+theorem constVAdd_smul_eq_taylor [Fintype σ] [DecidableEq σ] (t : σ → R) (p : MvPolynomial σ R) :
+    AffineEquiv.constVAdd R (σ → R) t • p = taylor (-t) p := by
+  rw [affineEquiv_smul_def]
+  refine AlgHom.congr_fun (MvPolynomial.algHom_ext fun i ↦ ?_) p
+  rw [← affineEquiv_smul_def, constVAdd_smul_X, taylor_X, Pi.neg_apply, map_neg, sub_eq_add_neg]
 
 end TaylorRing
 

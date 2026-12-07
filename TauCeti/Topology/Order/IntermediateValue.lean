@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Topology.Order.Compact
 import TauCeti.Topology.Order.ProjIcc
+import TauCeti.Topology.Separation.InvFunOn
 
 /-!
 # Order consequences of the intermediate value theorem
@@ -25,6 +27,8 @@ uniform order statements:
 * `IsPreconnected.forall_le_or_forall_ge`: a continuous function on `s` which never takes a value
   in the open interval `Ioo a b`, with `a < b`, lies below `a` on all of `s` or above `b` on all
   of `s`.
+* `IsPreconnected.forall_le_neg_or_forall_le_of_le_abs`: a continuous function on `s` whose
+  absolute value is at least `μ > 0` lies below `-μ` on all of `s` or above `μ` on all of `s`.
 * `ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs` and its antitone counterpart: a continuous
   function whose absolute value is monotone on a preconnected subset of a linearly ordered space
   has constant weak sign.
@@ -38,6 +42,9 @@ A continuous function on `Ioo a b` which lies above `c` just to the right of `a`
 over a densely ordered domain it takes the value `c` there,
 `ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`.
 
+A continuous function on `[a, b]` which starts at or below a level and finishes above it has
+a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`.
+
 If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point of
 `[a, b)` adherent to both `P` and `N` is followed by a segment contained in `N`,
 `TauCeti.exists_mem_closure_inter_closure_Ioc_subset`; the mirror image is
@@ -49,7 +56,9 @@ A continuous function with values in `Icc l u` near `a⁺` that tends neither to
 in small balls takes intermediate values at arbitrarily small radii unless it tends to `0` or `1`.
 
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
-neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`.
+neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
+`invFunOn f (Icc a b)` of a continuous, strictly increasing `f` is continuous on `[f a, f b]`,
+`StrictMonoOn.continuousOn_invFunOn_Icc`.
 
 A continuous antiperiodic function, `f (x + c) = -f x`, vanishes somewhere on `[[a, a + c]]` for
 every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`.
@@ -59,6 +68,27 @@ public section
 
 open Filter Set
 open scoped Topology
+
+/-- If a continuous function starts at or below `c` and ends above it, there is a point
+where it equals `c` and stays at or above `c` for the rest of the interval. -/
+theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
+    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : f a ≤ c) (hb : c < f b) :
+    ∃ t ∈ Icc a b, f t = c ∧ ∀ s ∈ Icc t b, c ≤ f s := by
+  let S := Icc a b ∩ f ⁻¹' Iic c
+  have hS : IsCompact S := isCompact_Icc.of_isClosed_subset
+    (hf.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic) inter_subset_left
+  obtain ⟨t, ht, hmax⟩ := hS.exists_isGreatest ⟨a, left_mem_Icc.2 hab, ha⟩
+  have hsub : Icc t b ⊆ Icc a b := Icc_subset_Icc_left ht.1.1
+  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc ht.1.2 (hf.mono hsub) ⟨ht.2, hb.le⟩
+  have hut : u ≤ t := hmax ⟨hsub hu, huc.le⟩
+  have htc : f t = c := le_antisymm hut hu.1 ▸ huc
+  refine ⟨t, ht.1, htc, fun s hs ↦ ?_⟩
+  by_contra! hsc
+  have hst : s = t := le_antisymm (hmax ⟨hsub hs, hsc.le⟩) hs.1
+  rw [hst, htc] at hsc
+  exact lt_irrefl _ hsc
 
 variable {X α : Type*} [TopologicalSpace X] [LinearOrder α] [TopologicalSpace α]
   [OrderClosedTopology α] {s : Set X}
@@ -116,6 +146,13 @@ theorem IsPreconnected.forall_le_or_forall_ge (hs : IsPreconnected s)
   exact (isPreconnected_iff_subset_of_disjoint_closed.1 (hs.image f hf) _ _ isClosed_Iic
     isClosed_Ici hcover hdisj).imp (fun h x hx ↦ h (mem_image_of_mem f hx))
     fun h x hx ↦ h (mem_image_of_mem f hx)
+
+/-- A continuous function on a preconnected set whose absolute value is at least `μ > 0` there lies
+below `-μ` on the whole set or above `μ` on the whole set. -/
+theorem IsPreconnected.forall_le_neg_or_forall_le_of_le_abs [AddCommGroup α]
+    [IsOrderedAddMonoid α] (hs : IsPreconnected s) {f : X → α} (hf : ContinuousOn f s) {μ : α}
+    (hμ : 0 < μ) (h : ∀ x ∈ s, μ ≤ |f x|) : (∀ x ∈ s, f x ≤ -μ) ∨ ∀ x ∈ s, μ ≤ f x :=
+  hs.forall_le_or_forall_ge hf (neg_lt_self hμ) fun x hx hx' ↦ (h x hx).not_gt (abs_lt.2 hx')
 
 /-- A continuous function whose absolute value is monotone on a preconnected subset of a
 linearly ordered space has constant weak sign. -/
@@ -319,3 +356,19 @@ theorem exists_mem_closure_inter_closure_Ico_subset [ConditionallyCompleteLinear
   exact hN (a := OrderDual.toDual t) ⟨ht.2, ht.1⟩
 
 end TauCeti
+
+/-- The inverse `invFunOn f (Icc a b)` of a function continuous and strictly increasing on `[a, b]`
+is continuous on `[f a, f b]`. -/
+theorem StrictMonoOn.continuousOn_invFunOn_Icc {α β : Type*} [ConditionallyCompleteLinearOrder α]
+    [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α] [LinearOrder β] [TopologicalSpace β]
+    [OrderTopology β] {f : α → β} {a b : α} (hf : StrictMonoOn f (Icc a b))
+    (hcont : ContinuousOn f (Icc a b)) :
+    ContinuousOn (Function.invFunOn f (Icc a b)) (Icc (f a) (f b)) := by
+  have : Nonempty α := ⟨a⟩
+  rcases le_or_gt a b with hab | hba
+  · have h := hcont.continuousOn_invFunOn_image_of_isCompact isCompact_Icc subset_rfl hf.injOn
+      (by simp)
+    rwa [hcont.image_Icc_of_monotoneOn hab hf.monotoneOn] at h
+  · -- On an empty interval the inverse is constant.
+    refine continuousOn_const.congr fun y _ ↦ Function.invFunOn_neg ?_
+    simp [Icc_eq_empty hba.not_ge]

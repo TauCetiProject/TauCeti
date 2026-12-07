@@ -266,7 +266,8 @@ private theorem range_mulVecLin_consMatrix (g : R) (n : Fin r → R)
     rfl
   rw [Matrix.range_mulVecLin, Matrix.range_mulVecLin, h_col, Fin.range_cons, span_insert, map_sup,
     map_span, Set.image_singleton, ← map_comp, map_span, ← Set.range_comp]
-  simp only [LinearEquiv.coe_coe, LinearMap.coe_comp, Function.comp_def, LinearMap.inr_apply]
+  simp only [LinearEquiv.coe_toLinearMap, LinearMap.coe_comp, Function.comp_def,
+      LinearMap.inr_apply]
 
 /-- **A triangular basis of a submodule of finite index.** Let `R` be a commutative ring whose
 ideals of finite index are principal, and `M` a submodule of finite index of `R^r`. Then `M` is

@@ -37,7 +37,10 @@ topologies of uniform convergence on compact sets of tests, it satisfies `∂ �
 (`TauCeti.Current.boundaryCLM_comp_boundaryCLM`), and it is local: a current vanishing on a set has
 boundary vanishing there (`TauCeti.Current.isVanishingOn_boundaryCLM`), so
 `supp ∂T ⊆ supp T` (`TauCeti.Current.dsupport_boundaryCLM_subset`). None of this needs an
-orientation or a metric.
+orientation or a metric. The supports of `0`, `T + S`, `-T` and `a • T` are controlled as for
+distributions (`TauCeti.Current.dsupport_zero`, `TauCeti.Current.dsupport_add_subset`,
+`TauCeti.Current.dsupport_neg`, `TauCeti.Current.dsupport_smul_subset`,
+`TauCeti.Current.dsupport_smul_of_ne_zero`).
 
 The currents and their boundaries form a native `ℕ`-indexed chain complex
 (`TauCeti.Current.chainComplex`): its differential out of degree zero vanishes, so a `0`-current
@@ -196,6 +199,13 @@ theorem extDerivCLM_apply_eq_zero_of_eventually_eq_zero {s : TestForm I M k} {x 
     mextDeriv_congr_of_eventuallyEq (η := 0) (hs.mono fun _ hy ↦ formEquiv_apply_eq_zero_iff.2 hy),
     mextDeriv_zero, Pi.zero_apply]
 
+/-- The exterior derivative of the test zero-form of `χ` vanishes where `χ` is locally
+constant. -/
+theorem extDerivCLM_ofFunction_apply_eq_zero {χ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupport χ)
+    {x : M} {r : ℝ} (h : ⇑χ =ᶠ[𝓝 x] fun _ ↦ r) : extDerivCLM (ofFunction χ hχ) x = 0 := by
+  rw [← formEquiv_apply_eq_zero_iff, formEquiv_extDerivCLM_apply, coe_formEquiv_ofFunction]
+  exact mextDeriv_ofFunction_eq_zero_of_eventuallyEq_const h
+
 /-- The exterior derivative does not enlarge the support of a test form. -/
 theorem tsupport_extDerivCLM_subset (s : TestForm I M k) :
     closure {x | extDerivCLM s x ≠ 0} ⊆ closure {x | s x ≠ 0} := by
@@ -241,6 +251,16 @@ theorem formEquiv_extDerivWedgeCLM_apply (ρ : C^∞⟮I, M; ℝ⟯) (s : TestFo
   rw [extDerivWedgeCLM, formEquiv_smoothFormOperatorCLM_apply, SmoothForm.extDerivWedgeₗ_apply,
     SmoothBundleForm.coe_ofContMDiffSection]
 
+/-- `dρ ∧ s` vanishes wherever `s` does. -/
+theorem tsupport_extDerivWedgeCLM_subset (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) :
+    closure {x | extDerivWedgeCLM ρ s x ≠ 0} ⊆ closure {x | s x ≠ 0} := by
+  refine closure_mono fun x hx hs ↦ hx ?_
+  rw [← formEquiv_apply_eq_zero_iff]
+  ext v
+  rw [formEquiv_extDerivWedgeCLM_apply, RoughForm.wedge_apply,
+    (formEquiv_apply_eq_zero_iff (s := s)).2 hs]
+  simp
+
 /-- **The Leibniz rule** `d (ρ s) = dρ ∧ s + ρ ds` for a smooth function `ρ` times a test form
 `s`. -/
 theorem extDerivCLM_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) :
@@ -250,15 +270,40 @@ theorem extDerivCLM_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k)
   ext x v
   have h := mextDeriv_fun_smul (ρ.contMDiff.mdifferentiableAt (by simp))
     ((formEquiv s).contMDiff.mdifferentiableAt (by simp)) v
-  rw [map_add, BundleTest.add_apply, ContinuousAlternatingMap.add_apply]
+  rw [map_add, BundleTest.add_apply, add_apply]
   simp only [formEquiv_extDerivCLM_apply, formEquiv_smulLeftCLM, formEquiv_extDerivWedgeCLM_apply,
-    BundleTest.smulLeftCLM_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    BundleTest.smulLeftCLM_apply, smul_apply, smul_eq_mul]
   -- The two sides differ only in the differentiated form, `ρ s` against `y ↦ ρ y • s y`.
   rwa [funext (BundleTest.smulLeftCLM_apply ρ (formEquiv s))]
 
 end TestForm
 
 namespace Current
+
+/-- The zero current has empty support. -/
+theorem dsupport_zero : BundleTest.dsupport (0 : Current I M k) = ∅ := by
+  rw [FunLike.coe_zero, BundleTest.dsupport_zero]
+
+/-- The support of a sum of currents lies in the union of their supports. -/
+theorem dsupport_add_subset (T S : Current I M k) :
+    BundleTest.dsupport (T + S) ⊆ BundleTest.dsupport T ∪ BundleTest.dsupport S := by
+  rw [FunLike.coe_add]
+  exact BundleTest.dsupport_add_subset T S
+
+/-- A scalar multiple of a current is supported in the support of the current. -/
+theorem dsupport_smul_subset (a : ℝ) (T : Current I M k) :
+    BundleTest.dsupport (a • T) ⊆ BundleTest.dsupport T := by
+  rw [FunLike.coe_smul]
+  exact BundleTest.dsupport_smul_subset a T
+
+/-- Negating a current does not change its support. -/
+theorem dsupport_neg (T : Current I M k) : BundleTest.dsupport (-T) = BundleTest.dsupport T := by
+  rw [FunLike.coe_neg, BundleTest.dsupport_neg]
+
+/-- A nonzero scalar multiple of a current has the same support as the current. -/
+theorem dsupport_smul_of_ne_zero {a : ℝ} (ha : a ≠ 0) (T : Current I M k) :
+    BundleTest.dsupport (a • T) = BundleTest.dsupport T := by
+  rw [FunLike.coe_smul, BundleTest.dsupport_smul_of_ne_zero ha]
 
 variable [I.Boundaryless] [T2Space M] [LindelofSpace M]
 
@@ -280,7 +325,7 @@ theorem boundaryCLM_boundaryCLM (T : Current I M (k + 2)) :
     boundaryCLM (boundaryCLM T) = 0 := by
   ext s
   rw [boundaryCLM_apply, boundaryCLM_apply, TestForm.extDerivCLM_extDerivCLM, map_zero]
-  exact (_root_.zero_apply _).symm
+  exact (_root_.zero_apply (F := Current I M k) s).symm
 
 /-- **`∂ ∘ ∂ = 0`** on currents, as an identity of continuous linear maps. -/
 @[simp]

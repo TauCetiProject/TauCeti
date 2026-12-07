@@ -31,6 +31,9 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 -- This import is private: the standard orthonormal basis is used only inside the proof of
 -- `HasWeakLineDerivOn.integral_inner_lineDeriv_eq_neg`.
 import Mathlib.Analysis.InnerProductSpace.PiL2
+-- This import is private: the exponent comparison `exists_eLpNorm_le_mul_eLpNorm_of_le` is used
+-- only inside the proof of `exists_forall_hasWeakFDerivOn_eLpNorm_le_of_le`.
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Weak derivatives on an open set
@@ -160,6 +163,8 @@ weaken them for no gain.
   `Ω`.
 * `TauCeti.HasWeakLineDerivOn.mono` and `TauCeti.HasWeakFDerivOn.mono`: a weak derivative on `Ω`
   is one on every smaller open set.
+* `TauCeti.exists_forall_hasWeakFDerivOn_eLpNorm_le_of_le`: on an open set of finite measure, a
+  common `Lᵖ` bound for weak derivatives of a family gives a common `Lᵠ` bound for every `q ≤ p`.
 * `TauCeti.HasWeakLineDerivOn.congr_ae` and `.congr_ae_deriv`, together with their
   `TauCeti.HasWeakFDerivOn` counterparts: the notion only sees the function and its weak
   derivative up to almost-everywhere equality on `Ω`.
@@ -205,8 +210,9 @@ weaken them for no gain.
   the whole space against every smooth function with compact support makes `U` a weak derivative
   of `u` on every open set, which is how a function with an integrable singularity, such as a
   fundamental solution, is shown to be weakly differentiable.
-* `TauCeti.hasWeakLineDerivOn_const`: against an additive Haar measure on a finite-dimensional
-  `E` with its Borel σ-algebra and for complete `F`, a constant has weak derivative `0`.
+* `TauCeti.hasWeakLineDerivOn_const` and `TauCeti.hasWeakFDerivOn_const`: against an additive Haar
+  measure on a finite-dimensional `E` with its Borel σ-algebra and for complete `F`, a constant
+  has weak derivative `0`.
 * `TauCeti.hasWeakFDerivOn_of_eqOn_continuousLinearMap`: under the same assumptions, a map that
   agrees on `Ω` with a continuous linear map `A` has the constant weak derivative `A`.
 * `TauCeti.HasWeakFDerivOn.locallyIntegrableOn_gradient`: in finite dimension, a weak gradient is
@@ -236,7 +242,7 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory TopologicalSpace
+open _root_.MeasureTheory TopologicalSpace
 open scoped ContDiff Distributions
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -353,6 +359,19 @@ theorem HasWeakLineDerivOn.mono {Ω' : Opens E} (h : HasWeakLineDerivOn μ Ω u 
 /-- A weak Fréchet derivative on `Ω` is one on every smaller open set. -/
 theorem HasWeakFDerivOn.mono {U : E → E →L[ℝ] F} {Ω' : Opens E} (h : HasWeakFDerivOn μ Ω u U)
     (hΩ : Ω' ≤ Ω) : HasWeakFDerivOn μ Ω' u U := fun v => (h v).mono hΩ
+
+open scoped ENNReal NNReal in
+/-- On an open set `Ω` of finite measure, a bound in `Lᵖ(Ω)` for weak derivatives of a family of
+functions gives one in `Lᵠ(Ω)` for every `q ≤ p`. -/
+theorem exists_forall_hasWeakFDerivOn_eLpNorm_le_of_le {p q : ℝ≥0∞} (hqp : q ≤ p)
+    (hΩ : μ Ω ≠ (∞ : ℝ≥0∞)) {ι : Type*} {w : ι → E → F} {c : ℝ≥0}
+    (hc : ∀ i, ∃ U, HasWeakFDerivOn μ Ω (w i) U ∧ eLpNorm U p (μ.restrict Ω) ≤ c) :
+    ∃ c' : ℝ≥0, ∀ i, ∃ U, HasWeakFDerivOn μ Ω (w i) U ∧ eLpNorm U q (μ.restrict Ω) ≤ c' := by
+  have : IsFiniteMeasure (μ.restrict Ω) := isFiniteMeasure_restrict.2 hΩ
+  obtain ⟨c', hc'⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := μ.restrict Ω) (E := E →L[ℝ] F) hqp
+  refine ⟨c' * c, fun i => ?_⟩
+  obtain ⟨U, hU, hUc⟩ := hc i
+  exact ⟨U, hU, (hc' U).trans (by push_cast; gcongr)⟩
 
 /-- Every direction of a weak Fréchet derivative is a weak directional derivative. -/
 theorem HasWeakFDerivOn.hasWeakLineDerivOn {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn μ Ω u U)
@@ -934,6 +953,12 @@ theorem hasWeakLineDerivOn_const (c : F) :
     HasWeakLineDerivOn μ Ω (fun _ => c) (fun _ => 0) v :=
   hasWeakLineDerivOn_of_hasLineDerivAt (locallyIntegrableOn_const c) locallyIntegrableOn_zero
     fun x _ => (hasFDerivAt_const c x).hasLineDerivAt v
+
+/-- A constant function has weak Fréchet derivative zero against an additive Haar measure. -/
+theorem hasWeakFDerivOn_const (c : F) :
+    HasWeakFDerivOn μ Ω (fun _ ↦ c) (fun _ ↦ 0) := fun v ↦ by
+  simpa only [zero_apply] using
+    hasWeakLineDerivOn_const (μ := μ) (Ω := Ω) (v := v) c
 
 /-- **A classical Fréchet derivative is a weak one.** If `u` is differentiable at every point of
 the open set `Ω`, and `fderiv ℝ u` is locally integrable on `Ω`, then `fderiv ℝ u` is a weak

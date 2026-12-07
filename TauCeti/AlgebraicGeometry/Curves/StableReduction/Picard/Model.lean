@@ -81,12 +81,10 @@ theorem map_specialFiberMultidegree_range_verticalLineBundleLinear :
         (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R)))).map
         (M.toBase.specialFiberMultidegree hX
           (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R))
-          M.toBase.specialFiberCohomologyFiniteDimensional_zero
           hC.finiteDimensional_one).toIntLinearMap =
       (𝒯ₘ).principalDivisors :=
   M.toBase.map_specialFiberMultidegree_range_verticalLineBundleLinear hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint
 
 /-- Vertical combinations of special-fibre components of `M` map to `0` under
@@ -98,7 +96,6 @@ theorem map_specialFiberMultidegree_range_verticalLineBundleLinear :
   rw [M.totalPicSpecialization_def hX hC]
   exact M.toBase.totalSpecialFiberPicSpecialization_comp_verticalLineBundleLinear hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint
 
 /-- Pointwise form of `M.totalPicSpecialization_comp_verticalLineBundleLinear`. -/
@@ -117,14 +114,12 @@ theorem ker_totalPicSpecialization :
     LinearMap.ker (M.totalPicSpecialization hX hC).toIntLinearMap =
       LinearMap.ker (M.toBase.specialFiberMultidegree hX
           (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R))
-          M.toBase.specialFiberCohomologyFiniteDimensional_zero
           hC.finiteDimensional_one).toIntLinearMap ⊔
         LinearMap.range (M.toBase.verticalLineBundleLinear
           (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R))) := by
   rw [M.totalPicSpecialization_def hX hC]
   exact M.toBase.ker_totalSpecialFiberPicSpecialization hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint
 
 /-- **Pointwise kernel characterization of `M.totalPicSpecialization`**: a class `a` on `M.total`
@@ -142,7 +137,6 @@ theorem totalPicSpecialization_ofMul_eq_zero_iff (a : LineBundleClass M.total) :
   rw [M.totalPicSpecialization_def hX hC]
   exact M.toBase.totalSpecialFiberPicSpecialization_ofMul_eq_zero_iff hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint a
 
 /-- The multiplicity vector `i ↦ ((𝒯ₘ).multiplicity i : ℤ)` of `M` lies in
@@ -153,7 +147,6 @@ theorem multiplicity_mem_ker_verticalLineBundleLinear :
         (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R))) :=
   M.toBase.multiplicity_mem_ker_verticalLineBundleLinear _
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
 
 /-- Every vertical divisor linearly equivalent to zero on `M.total` lies in
 `ker T.intersection.vecMulLinear`. -/
@@ -163,7 +156,6 @@ theorem ker_verticalLineBundleLinear_le_ker_vecMulLinear_intersection :
       LinearMap.ker (𝒯ₘ).intersection.vecMulLinear :=
   M.toBase.ker_verticalLineBundleLinear_le_ker_vecMulLinear_intersection hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint
 
 /-- Any `v ∈ ker verticalLineBundleLinear` satisfies `mⱼ vᵢ = mᵢ vⱼ` for all `i, j`. -/
@@ -174,7 +166,6 @@ theorem multiplicity_mul_eq_of_mem_ker_verticalLineBundleLinear {v : (𝒯ₘ).C
     ((𝒯ₘ).multiplicity j : ℤ) * v i = ((𝒯ₘ).multiplicity i : ℤ) * v j :=
   M.toBase.multiplicity_mul_eq_of_mem_ker_verticalLineBundleLinear hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint hv i j
 
 include hX hC in
@@ -185,7 +176,6 @@ theorem finrank_ker_verticalLineBundleLinear :
       1 :=
   M.toBase.finrank_ker_verticalLineBundleLinear hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint
 
 /-- If the component multiplicities of `M.numericalType` are coprime (`gcd = 1`),
@@ -197,7 +187,6 @@ theorem ker_verticalLineBundleLinear_eq_span_of_gcd_eq_one
       Submodule.span ℤ {fun i ↦ ((𝒯ₘ).multiplicity i : ℤ)} :=
   M.toBase.ker_verticalLineBundleLinear_eq_span_of_gcd_eq_one hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint hgcd
 
 /-- If some component of `M.numericalType` has multiplicity `1`, `ker verticalLineBundleLinear`
@@ -209,7 +198,6 @@ theorem ker_verticalLineBundleLinear_eq_span_of_multiplicity_eq_one
       Submodule.span ℤ {fun i ↦ ((𝒯ₘ).multiplicity i : ℤ)} :=
   M.toBase.ker_verticalLineBundleLinear_eq_span_of_multiplicity_eq_one hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint hi₀
 
 /-- When `M_s` is reduced, `ker verticalLineBundleLinear` consists of constant tuples. -/
@@ -220,7 +208,6 @@ theorem mem_ker_verticalLineBundleLinear_iff_of_isReduced
       ∃ c : ℤ, v = fun _ ↦ c :=
   M.toBase.mem_ker_verticalLineBundleLinear_iff_of_isReduced hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
-    TauCeti.IsDiscreteValuationRing.isSMulRegular_exists_irreducible_choose
     M.isPreconnected_preimage_closedPoint v
 
 end ModelPicard

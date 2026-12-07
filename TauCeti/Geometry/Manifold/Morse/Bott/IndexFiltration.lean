@@ -196,6 +196,15 @@ noncomputable def indexSpectralSequenceFirstPageXIsoX (pq : ℤ × ℤ) (n : ℤ
   B.spectralSequenceFirstPageXIsoX _ _ hboundary hpushforward Int.cast_mono hB pq n hn
     (B.natCast_rank_eq_of_mem_indexBand pq.2)
 
+/-- The identification of the first page of the index spectral sequence of Bott data with zero
+boundary with the chains of the bands is that of the critical-value spectral sequence for a single
+value per band (`TauCeti.BottChainData.spectralSequenceFirstPageXIsoX`). -/
+theorem indexSpectralSequenceFirstPageXIsoX_def (pq : ℤ × ℤ) (n : ℤ) (hn : pq.1 + pq.2 = -n) :
+    B.indexSpectralSequenceFirstPageXIsoX hboundary hpushforward hrank hB pq n hn =
+      B.spectralSequenceFirstPageXIsoX _ _ hboundary hpushforward Int.cast_mono hB pq n hn
+        (B.natCast_rank_eq_of_mem_indexBand pq.2) :=
+  (rfl)
+
 /-- **The first differential of the index spectral sequence of Bott data with zero boundary.**
 Under the identifications of the first page with the chains of the bands
 (`TauCeti.BottChainData.indexSpectralSequenceFirstPageXIsoX`), the differential from `pq` to

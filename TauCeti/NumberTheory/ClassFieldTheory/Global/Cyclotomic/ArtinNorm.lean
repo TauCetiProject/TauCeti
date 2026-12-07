@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Norm.Units
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.NumberTheory.NumberField.Global.Places.Semilocal
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 
 /-!

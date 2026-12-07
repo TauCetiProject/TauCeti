@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.GradedCochainComplex
+import TauCeti.Algebra.Module.GradedModule.Internal
 
 /-!
 # Quasi-isomorphisms of complexes of modules, on elements
@@ -28,7 +29,9 @@ conditions in all degrees combine into one statement about homogeneous elements
 (`TauCeti.quasiIso_gradedCochainComplexHom_iff`): every relative cycle `(x, y)`, with `dM x = 0`
 and `f x = dN y`, is a relative boundary `(dM u, f u + dN v)`. This is the acyclicity of the
 mapping cone of `f`, written without constructing the cone, and it is the form in which a
-quasi-isomorphism can be propagated along a filtration one generator degree at a time.
+quasi-isomorphism can be propagated along a filtration one generator degree at a time. When the
+gradings come with decompositions, the same condition may be asked of all elements rather than
+homogeneous ones (`TauCeti.quasiIso_gradedCochainComplexHom_iff_forall_exists`).
 
 ## Main results
 
@@ -42,6 +45,8 @@ quasi-isomorphism can be propagated along a filtration one generator degree at a
   quasi-isomorphism.
 * `TauCeti.quasiIso_gradedCochainComplexHom_iff`: quasi-isomorphisms of graded cochain complexes
   are the maps whose relative cycles are relative boundaries.
+* `TauCeti.quasiIso_gradedCochainComplexHom_iff_forall_exists`: the same on all elements, for
+  gradings with decompositions.
 -/
 
 public section
@@ -296,5 +301,26 @@ theorem quasiIso_gradedCochainComplexHom_iff (f : M →ₗ[R] N)
         ∃ u ∈ ℳ n, ∃ v ∈ 𝒩 (n - 1), dM u = x ∧ f u + dN v = y := by
   exact ⟨exists_relative_boundary_of_quasiIso_gradedCochainComplexHom f hf hcomm,
     quasiIso_gradedCochainComplexHom_of_exists_relative_boundary f hf hcomm⟩
+
+/-- **Quasi-isomorphisms of graded cochain complexes, on elements.** For gradings with
+decompositions, the cochain map induced by a degree-preserving map `f` commuting with the
+differentials is a quasi-isomorphism exactly when every relative cycle `(x, y)`, homogeneous or
+not, with `dM x = 0` and `f x = dN y`, is a relative boundary `(dM u, f u + dN v)`. A relative
+cycle splits into homogeneous ones
+(`TauCeti.exists_differential_eq_and_add_eq_of_forall_homogeneous`), and the homogeneous
+components of a relative boundary in the right degrees are again one
+(`TauCeti.exists_mem_relative_boundary_of_forall_exists`). -/
+theorem quasiIso_gradedCochainComplexHom_iff_forall_exists [DirectSum.Decomposition ℳ]
+    [DirectSum.Decomposition 𝒩] (f : M →ₗ[R] N) (hf : LinearMap.IsHomogeneous f ℳ 𝒩 0)
+    (hcomm : ∀ p (x : ℳ p), dN (f x) = f (dM x)) :
+    QuasiIso (gradedCochainComplexHom (hdeg := hdeg) (hsq := hsq) (hdegN := hdegN)
+        (hsqN := hsqN) f hf hcomm) ↔
+      ∀ x y, dM x = 0 → f x = dN y → ∃ u v, dM u = x ∧ f u + dN v = y := by
+  refine (quasiIso_gradedCochainComplexHom_iff f hf hcomm).trans
+    ⟨fun h _ _ ↦ exists_differential_eq_and_add_eq_of_forall_homogeneous hdeg hdegN hf
+      fun n x hx y hy hdx hxy ↦ ?_,
+      fun h _ _ _ ↦ exists_mem_relative_boundary_of_forall_exists hdeg hdegN hf h⟩
+  obtain ⟨u, -, v, -, huv⟩ := h (n - 1) x y (by rwa [sub_add_cancel]) hy hdx hxy
+  exact ⟨u, v, huv⟩
 
 end TauCeti
