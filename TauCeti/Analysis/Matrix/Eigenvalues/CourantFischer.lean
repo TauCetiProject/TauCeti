@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.InnerProductSpace.CourantFischer
 public import TauCeti.Analysis.Matrix.EuclideanLin
+public import TauCeti.Analysis.Matrix.Order
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
@@ -34,8 +34,6 @@ whose sorted eigenvalues are by definition those of `A`.
 * `Matrix.IsHermitian.eigenvalues₀_eq_iInf_iSup`: the min-max form.
 * `Matrix.IsHermitian.eigenvalues₀_le_eigenvalues₀_of_forall_re_le`: domination of the quadratic
   forms gives domination of the sorted eigenvalues.
-* `Matrix.IsHermitian.of_le`: a matrix above a Hermitian matrix in the Loewner order is
-  Hermitian.
 * `Matrix.IsHermitian.eigenvalues₀_le_eigenvalues₀_of_le`: Loewner monotonicity.
 
 ## References
@@ -89,12 +87,6 @@ theorem IsHermitian.eigenvalues₀_le_eigenvalues₀_of_forall_re_le (hA : A.IsH
   rw [hA.eigenvalues₀_eq_eigenvalues, hB.eigenvalues₀_eq_eigenvalues]
   refine LinearMap.IsSymmetric.eigenvalue_mono _ _ _ (fun x ↦ ?_) k
   simpa only [re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec] using h x.ofLp
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- A matrix above a Hermitian matrix in the Loewner order is Hermitian: `B = A + (B - A)` with
-`B - A` positive semidefinite. -/
-theorem IsHermitian.of_le (hA : A.IsHermitian) (h : A ≤ B) : B.IsHermitian := by
-  simpa only [add_sub_cancel] using hA.add (le_iff.1 h).isHermitian
 
 /-- **Loewner monotonicity of the sorted eigenvalues.** If `A ≤ B` in the Loewner order, that is
 `B - A` is positive semidefinite, then `λₖ(A) ≤ λₖ(B)` for every `k` (Horn–Johnson,

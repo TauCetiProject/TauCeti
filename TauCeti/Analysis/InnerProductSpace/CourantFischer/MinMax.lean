@@ -23,6 +23,8 @@ negated in reverse order (`LinearMap.IsSymmetric.eigenvalues_neg`).
 
 ## Main results
 
+* `LinearMap.IsSymmetric.re_inner_apply_self_le_eigenvalues_zero_mul_norm_sq`: the Rayleigh
+  bound `re ⟪T x, x⟫ ≤ λ₀ ‖x‖²` by the largest eigenvalue.
 * `LinearMap.IsSymmetric.exists_unit_vector_eigenvalue_le_re_inner`: every subspace of
   dimension `n - k` contains a unit vector `x` with `λₖ ≤ re ⟪T x, x⟫`.
 * `LinearMap.IsSymmetric.exists_submodule_forall_unit_re_inner_le_eigenvalue`: some subspace of
@@ -46,6 +48,22 @@ namespace LinearMap.IsSymmetric
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [FiniteDimensional 𝕜 E] {n : ℕ} {T : E →ₗ[𝕜] E}
 
+/-- **Rayleigh bound by the largest eigenvalue.** For every vector `x`,
+`re ⟪T x, x⟫ ≤ λ₀ ‖x‖²`, where `λ₀` is the largest eigenvalue of `T`. -/
+theorem re_inner_apply_self_le_eigenvalues_zero_mul_norm_sq (hT : T.IsSymmetric)
+    (hn : finrank 𝕜 E = n) (h0 : 0 < n) (x : E) :
+    RCLike.re ⟪T x, x⟫_𝕜 ≤ hT.eigenvalues hn ⟨0, h0⟩ * ‖x‖ ^ 2 := by
+  -- In the eigenbasis `b` the Rayleigh form is `∑ᵢ λᵢ ‖b.repr x i‖²` and `λᵢ ≤ λ₀`.
+  set b := hT.eigenvectorBasis hn
+  calc RCLike.re ⟪T x, x⟫_𝕜 = ∑ i, hT.eigenvalues hn i * ‖b.repr x i‖ ^ 2 :=
+        hT.re_inner_apply_self_eq_sum_eigenvalues_mul_sq hn x
+    _ ≤ ∑ i, hT.eigenvalues hn ⟨0, h0⟩ * ‖b.repr x i‖ ^ 2 :=
+        Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right
+          (hT.eigenvalues_antitone hn (Fin.le_iff_val_le_val.mpr (Nat.zero_le i))) (sq_nonneg _)
+    _ = hT.eigenvalues hn ⟨0, h0⟩ * ‖x‖ ^ 2 := by
+        rw [← Finset.mul_sum]
+        simp only [b.repr_apply_apply, b.sum_sq_norm_inner_right]
+
 /-- **Courant–Fischer, lower direction for the min-max form.** Every subspace `V` of dimension
 `n - k` contains a unit vector `x` with `λₖ(T) ≤ re ⟪T x, x⟫`. -/
 theorem exists_unit_vector_eigenvalue_le_re_inner (hT : T.IsSymmetric) (hn : finrank 𝕜 E = n)
@@ -53,9 +71,7 @@ theorem exists_unit_vector_eigenvalue_le_re_inner (hT : T.IsSymmetric) (hn : fin
     ∃ x ∈ V, ‖x‖ = 1 ∧ hT.eigenvalues hn k ≤ RCLike.re ⟪T x, x⟫_𝕜 := by
   obtain ⟨x, hxV, hx, hle⟩ := hT.neg.exists_unit_vector_re_inner_le_eigenvalue hn k.rev V
     (by rw [hV, Fin.val_rev]; omega)
-  refine ⟨x, hxV, hx, ?_⟩
-  rw [hT.eigenvalues_neg, Fin.rev_rev, LinearMap.neg_apply, inner_neg_left, map_neg] at hle
-  linarith
+  exact ⟨x, hxV, hx, by simpa [hT.eigenvalues_neg] using hle⟩
 
 /-- **Courant–Fischer, upper direction for the min-max form.** Some subspace `V` of dimension
 `n - k` satisfies `re ⟪T x, x⟫ ≤ λₖ(T)` for all its unit vectors `x`. -/
@@ -64,10 +80,8 @@ theorem exists_submodule_forall_unit_re_inner_le_eigenvalue (hT : T.IsSymmetric)
     ∃ V : Submodule 𝕜 E, finrank 𝕜 V = n - k ∧
       ∀ x ∈ V, ‖x‖ = 1 → RCLike.re ⟪T x, x⟫_𝕜 ≤ hT.eigenvalues hn k := by
   obtain ⟨V, hV, hle⟩ := hT.neg.exists_submodule_forall_unit_eigenvalue_le_re_inner hn k.rev
-  refine ⟨V, by rw [hV, Fin.val_rev]; omega, fun x hxV hx ↦ ?_⟩
-  have h := hle x hxV hx
-  rw [hT.eigenvalues_neg, Fin.rev_rev, LinearMap.neg_apply, inner_neg_left, map_neg] at h
-  linarith
+  exact ⟨V, by rw [hV, Fin.val_rev]; omega,
+    fun x hxV hx ↦ by simpa [hT.eigenvalues_neg] using hle x hxV hx⟩
 
 /-- **Courant–Fischer min-max equality.** The `k`-th (decreasingly sorted) eigenvalue of a
 symmetric operator on a space of dimension `n` is the infimum, over the subspaces `V` of
@@ -85,11 +99,7 @@ theorem eigenvalues_eq_iInf_iSup_re_inner (hT : T.IsSymmetric) (hn : finrank �
         RCLike.re ⟪T (x : E), (x : E)⟫_𝕜) := by
     refine ⟨hT.eigenvalues hn ⟨0, k.pos⟩, ?_⟩
     rintro _ ⟨x, rfl⟩
-    have h := hT.re_inner_apply_self_le_of_mem_spanIndices hn (s := Set.univ)
-      (c := hT.eigenvalues hn ⟨0, k.pos⟩)
-      (fun i _ ↦ hT.eigenvalues_antitone hn (Fin.mk_le_mk.mpr (Nat.zero_le i)))
-      ((OrthonormalBasis.mem_spanIndices_iff _).mpr (by simp) : (x : E) ∈ _)
-    rwa [x.property.2, one_pow, mul_one] at h
+    simpa [x.property.2] using hT.re_inner_apply_self_le_eigenvalues_zero_mul_norm_sq hn k.pos x
   -- Every inner supremum is at least `λₖ`.
   have hlower (V : {V : Submodule 𝕜 E // finrank 𝕜 V = n - k}) :
       hT.eigenvalues hn k ≤ ⨆ x : {x : E // x ∈ (V : Submodule 𝕜 E) ∧ ‖x‖ = 1},

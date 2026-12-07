@@ -24,7 +24,8 @@ This is the compactness behind fixed-point arguments on sets of matrices such as
 `{S | α • 1 ≤ S ≤ β • 1}`, which are also convex.
 
 Reindexing rows and columns along one equivalence preserves and reflects the Loewner order.
-Congruence by a rectangular matrix preserves the Loewner order.
+Congruence by a rectangular matrix preserves the Loewner order, and a matrix above a Hermitian
+matrix is Hermitian.
 
 ## Main statements
 
@@ -32,6 +33,8 @@ Congruence by a rectangular matrix preserves the Loewner order.
 * `Matrix.submatrix_le_submatrix_iff`: `A.submatrix e e ≤ B.submatrix e e ↔ A ≤ B` for an
   equivalence `e`.
 * `Matrix.conjTranspose_mul_mul_le_conjTranspose_mul_mul`: rectangular congruence is monotone.
+* `Matrix.IsHermitian.of_le`: a matrix above a Hermitian matrix in the Loewner order is
+  Hermitian.
 -/
 
 public section
@@ -46,6 +49,12 @@ theorem conjTranspose_mul_mul_le_conjTranspose_mul_mul {m n 𝕜 : Type*} [RCLik
     Vᴴ * A * V ≤ Vᴴ * B * V := by
   simpa only [le_iff, Matrix.mul_sub, Matrix.sub_mul] using
     (le_iff.mp h).conjTranspose_mul_mul_same V
+
+/-- A matrix above a Hermitian matrix in the Loewner order is Hermitian: `B = A + (B - A)` with
+`B - A` positive semidefinite. -/
+theorem IsHermitian.of_le {n 𝕜 : Type*} [RCLike 𝕜] {A B : Matrix n n 𝕜} (hA : A.IsHermitian)
+    (h : A ≤ B) : B.IsHermitian := by
+  simpa only [add_sub_cancel] using hA.add (le_iff.1 h).isHermitian
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Finite n]
 

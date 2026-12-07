@@ -258,9 +258,7 @@ theorem cfc_le_cfc_of_card_le {ι : Type*} [Fintype ι] [DecidableEq ι]
   -- `B - A` is positive semidefinite, hence Hermitian.
   have hBA := (le_iff.1 hAB).isHermitian
   by_cases hA : A.IsHermitian
-  · -- `B = A + (B - A)` is Hermitian.
-    exact (hf.of_le hι).cfc_le_cfc_of_card_eq rfl hA
-      (add_sub_cancel A B ▸ hA.add hBA) hAI hBI hAB
+  · exact (hf.of_le hι).cfc_le_cfc_of_card_eq rfl hA (hA.of_le hAB) hAI hBI hAB
   · -- `A = B - (B - A)`, so `B` is not Hermitian either, and both sides are `0`.
     have hB : ¬ B.IsHermitian := fun hB ↦ hA (sub_sub_cancel B A ▸ hB.sub hBA)
     rw [cfc_apply_of_not_predicate A (mt isHermitian_iff_isSelfAdjoint.2 hA),
