@@ -458,17 +458,6 @@ theorem eq_zero_of_twistedDifferential_eq_smul_hopfSphere2
 
 /-! ### The component at the maximum -/
 
-omit [Fintype (criticalPoints (𝓡 2) (sphereHeight v))] in
-include hp hq in
-/-- The north pole is the only critical point of maximal index. -/
-private theorem eq_of_manifoldMorseIndex_eq_finrank (z : criticalPoints (𝓡 2) (sphereHeight v))
-    (hz : manifoldMorseIndex (𝓡 2) (sphereHeight v) z = finrank ℝ (EuclideanSpace ℝ (Fin 2))) :
-    z = p := by
-  rcases eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq z with rfl | rfl
-  · rfl
-  · rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq, finrank_euclideanSpace_fin] at hz
-    omega
-
 /-- The DG Morse complex with coefficients in `C_*(F')`. -/
 local notation "𝒦" => hX.dgMorseComplex (isMorse_sphereHeight v) hdense hθ hc S 𝓕
 
@@ -598,7 +587,8 @@ theorem indexToTopColumnEInfty_ne_zero_hopfSphere2 {α : (𝒦).homology (-3)} (
   rw [Ne, hX.indexToTopColumnEInfty_eq_zero_iff_dgMorseMaxComponent_eq_zero
     (isMorse_sphereHeight v) hdense hθ hc S 𝓕
     ((manifoldMorseIndex_sphereHeight_of_coe_eq_self hp).trans finrank_euclideanSpace_fin.symm)
-    (eq_of_manifoldMorseIndex_eq_finrank hp hq)]
+    (fun _ hz ↦ eq_of_manifoldMorseIndex_sphereHeight_eq hp two_ne_zero
+      (hz.trans finrank_euclideanSpace_fin))]
   exact fun h0 ↦ hα ((bijective_dgMorseMaxComponent_hopfSphere2 hp hq).1
     (h0.trans (map_zero _).symm))
 
