@@ -44,19 +44,32 @@ open scoped Real Topology
 
 namespace TauCeti
 
+/-- Integrability on `(a, ∞)` survives translating the function by `c ≥ 0`. -/
+private theorem integrableOn_Ioi_comp_add_of_nonneg {E : Type*} [NormedAddCommGroup E] {f : ℝ → E}
+    {a c : ℝ} (hc : 0 ≤ c) (hf : IntegrableOn f (Ioi a)) :
+    IntegrableOn (fun t => f (t + c)) (Ioi a) := by
+  have hind := ((integrable_indicator_iff measurableSet_Ioi).2 hf).comp_add_right c
+  refine hind.integrableOn.congr_fun (fun t ht => ?_) measurableSet_Ioi
+  have hmem : t + c ∈ Ioi a := by
+    simp only [Set.mem_Ioi] at ht ⊢
+    linarith
+  simp [Set.indicator_of_mem hmem]
+
+/-- For `a < t` with `0 < a`, the translate `t + π / 2` is at most `(1 + π / (2 a)) t`. -/
+private theorem add_pi_div_two_le_mul {a t : ℝ} (ha : 0 < a) (ht : a < t) :
+    t + π / 2 ≤ (1 + π / (2 * a)) * t := by
+  have hpi := Real.pi_pos
+  have : π / 2 ≤ π / (2 * a) * t := by
+    rw [div_mul_eq_mul_div, div_le_div_iff₀ two_pos (by positivity)]
+    nlinarith
+  linarith
+
 /-- `cos t / t` is not absolutely integrable on `(a, ∞)` for `a > 0`. -/
 theorem not_integrableOn_Ioi_cos_div {a : ℝ} (ha : 0 < a) :
     ¬ IntegrableOn (fun t : ℝ => Real.cos t / t) (Ioi a) := by
   intro hcos
-  have hpi := Real.pi_pos
-  have hshift : IntegrableOn (fun t : ℝ => Real.cos (t + π / 2) / (t + π / 2)) (Ioi a) := by
-    have hind := ((integrable_indicator_iff measurableSet_Ioi).2 hcos).comp_add_right (π / 2)
-    refine hind.integrableOn.congr_fun (fun t ht => ?_) measurableSet_Ioi
-    have ht1 : a < t := ht
-    have hmem : t + π / 2 ∈ Ioi a := by
-      simp only [Set.mem_Ioi]
-      linarith
-    simp [Set.indicator_of_mem hmem]
+  have hshift : IntegrableOn (fun t : ℝ => Real.cos (t + π / 2) / (t + π / 2)) (Ioi a) :=
+    integrableOn_Ioi_comp_add_of_nonneg (f := fun t : ℝ => Real.cos t / t) (by positivity) hcos
   have hsin : IntegrableOn (fun t : ℝ => |Real.sin t| / t) (Ioi a) := by
     refine Integrable.mono' (hshift.norm.const_mul (1 + π / (2 * a))) ?_ ?_
     · refine ContinuousOn.aestronglyMeasurable (fun t ht => ?_) measurableSet_Ioi
@@ -66,11 +79,7 @@ theorem not_integrableOn_Ioi_cos_div {a : ℝ} (ha : 0 < a) :
       have ht1 : a < t := ht
       have ht0 : 0 < t := ha.trans ht1
       have htp : 0 < t + π / 2 := by positivity
-      have hC : t + π / 2 ≤ (1 + π / (2 * a)) * t := by
-        have : π / 2 ≤ π / (2 * a) * t := by
-          rw [div_mul_eq_mul_div, div_le_div_iff₀ two_pos (by positivity)]
-          nlinarith
-        linarith
+      have hC := add_pi_div_two_le_mul ha ht1
       simp only [Real.cos_add_pi_div_two, norm_div, norm_neg, Real.norm_eq_abs, abs_abs,
         abs_of_pos ht0, abs_of_pos htp]
       rw [mul_div_assoc', div_le_div_iff₀ ht0 htp]
@@ -119,12 +128,9 @@ theorem not_integrableOn_Ioi_sin_sq_div {a : ℝ} (ha : 0 < a) :
   have hpi := Real.pi_pos
   -- The translate by `π / 2` is `cos² t / (t + π / 2)`.
   have hshift : IntegrableOn (fun t : ℝ => Real.cos t ^ 2 / (t + π / 2)) (Ioi a) := by
-    have hind := ((integrable_indicator_iff measurableSet_Ioi).2 hsin).comp_add_right (π / 2)
-    refine hind.integrableOn.congr_fun (fun t ht => ?_) measurableSet_Ioi
-    have hmem : t + π / 2 ∈ Ioi a := by
-      simp only [Set.mem_Ioi] at ht ⊢
-      linarith
-    simp [Set.indicator_of_mem hmem, Real.sin_add_pi_div_two]
+    simpa only [Real.sin_add_pi_div_two] using
+      integrableOn_Ioi_comp_add_of_nonneg (f := fun t : ℝ => Real.sin t ^ 2 / t)
+        (by positivity : (0 : ℝ) ≤ π / 2) hsin
   -- `t⁻¹ ≤ C (sin² t / t + cos² t / (t + π / 2))` with `C = 1 + π / (2 a)`, since
   -- `sin² t + cos² t = 1` and `t + π / 2 ≤ C t`.
   refine not_integrableOn_Ioi_inv (a := a) ?_
@@ -135,11 +141,7 @@ theorem not_integrableOn_Ioi_sin_sq_div {a : ℝ} (ha : 0 < a) :
     have ht1 : a < t := ht
     have ht0 : 0 < t := ha.trans ht1
     have htp : 0 < t + π / 2 := by positivity
-    have hC : t + π / 2 ≤ (1 + π / (2 * a)) * t := by
-      have : π / 2 ≤ π / (2 * a) * t := by
-        rw [div_mul_eq_mul_div, div_le_div_iff₀ two_pos (by positivity)]
-        nlinarith
-      linarith
+    have hC := add_pi_div_two_le_mul ha ht1
     have hsc : Real.sin t ^ 2 / (t + π / 2) ≤ Real.sin t ^ 2 / t :=
       div_le_div_of_nonneg_left (sq_nonneg _) ht0 (by linarith)
     rw [Real.norm_eq_abs, abs_inv, abs_of_pos ht0, Pi.add_apply]
@@ -149,6 +151,6 @@ theorem not_integrableOn_Ioi_sin_sq_div {a : ℝ} (ha : 0 < a) :
       _ = (1 + π / (2 * a)) * (Real.sin t ^ 2 / (t + π / 2) + Real.cos t ^ 2 / (t + π / 2)) := by
           rw [← add_div, Real.sin_sq_add_cos_sq, mul_one_div]
       _ ≤ (1 + π / (2 * a)) * (Real.sin t ^ 2 / t + Real.cos t ^ 2 / (t + π / 2)) := by
-          gcongr
+          exact mul_le_mul_of_nonneg_left (add_le_add_left hsc _) (by positivity)
 
 end TauCeti

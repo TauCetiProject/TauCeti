@@ -110,9 +110,9 @@ private theorem sin_sq_div_le_norm_rpow_smul_fourier_indicator_Icc_sq {a b η : 
   have hpos : 0 < 1 + ‖η‖ ^ 2 := by positivity
   -- `η ≤ ⟨η⟩ = ((1 + η²) ^ (1 / 4)) ^ 2`.
   have hη_le : η ≤ ((1 + ‖η‖ ^ 2) ^ ((1 / 2 : ℝ) / 2)) ^ 2 := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hpos.le, Real.norm_eq_abs, sq_abs]
-    norm_num
-    rw [← Real.sqrt_eq_rpow]
+    have hexp : (1 / 2 : ℝ) / 2 * ((2 : ℕ) : ℝ) = 1 / 2 := by norm_num
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hpos.le, hexp, ← Real.sqrt_eq_rpow, Real.norm_eq_abs,
+      sq_abs]
     exact Real.le_sqrt_of_sq_le (by linarith)
   -- The Fourier transform has modulus `(b - a) |sinc (c η)|`.
   have h𝓕 : ‖𝓕 ((Icc a b).indicator (1 : ℝ → ℂ)) η‖ = (b - a) * |Real.sinc (c * η)| := by
