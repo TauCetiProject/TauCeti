@@ -15,7 +15,7 @@ public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.G
 For the golden ratio `φ` every partial quotient is `1`, the convergent denominators are the
 Fibonacci numbers `qₖ = Fₖ₊₁` and the absolute errors are `|eₖ| = φ⁻¹ ^ (k + 1)`. For
 `Fₖ₊₂ < N ≤ Fₖ₊₃`, that is `qₖ₊₁ < N ≤ qₖ₊₂`, the integer `m = (N - 1 - qₖ) / qₖ₊₁` of
-`TauCeti.Rotation.gaps_toFinset_subset_of_convDen_lt` vanishes, because `qₖ₊₂ = qₖ₊₁ + qₖ`, and
+`TauCeti.Rotation.gaps_eq_replicate_of_convDen_lt` vanishes, because `qₖ₊₂ = qₖ₊₁ + qₖ`, and
 the return indices are `Fₖ₊₂` and `Fₖ₊₁`. So the first `N` points of the golden rotation cut the
 circle into `N - Fₖ₊₂` gaps `φ⁻¹ ^ (k + 2)`, `N - Fₖ₊₁` gaps `φ⁻¹ ^ (k + 1)` and `Fₖ₊₃ - N` gaps
 `φ⁻¹ ^ k = φ⁻¹ ^ (k + 1) + φ⁻¹ ^ (k + 2)`.
@@ -75,29 +75,14 @@ theorem gaps_goldenRatio (hlo : Nat.fib (k + 2) < N) (hup : N ≤ Nat.fib (k + 3
     rw [Real.convDen_goldenRatio, Real.convDen_goldenRatio]
     -- The divisor is `Nat.fib (k + 1 + 1)`, which `omega` would treat as a new atom.
     exact Nat.div_eq_of_lt (show N - 1 - Nat.fib (k + 1) < Nat.fib (k + 2) by omega)
-  have h2 : 2 ≤ #(orbitFract φ N) := by
-    rw [card_orbitFract_of_irrational goldenRatio_irrational]
-    omega
   have e₀ : |Real.convErr φ k| = φ⁻¹ ^ (k + 1) := by
     rw [Real.abs_convErr_goldenRatio, inv_goldenRatio]
   have e₁ : |Real.convErr φ (k + 1)| = φ⁻¹ ^ (k + 2) := by
     rw [Real.abs_convErr_goldenRatio, inv_goldenRatio]
-  have hsum := inv_goldenRatio_pow_add_two_add_pow_add_one k
-  rw [gaps_eq_replicate_add h2, card_orbitFract_of_irrational goldenRatio_irrational]
-  rcases k.even_or_odd with heven | hodd
-  · rw [etaPos_eq_abs_convErr_sub_mul_of_even hlo' hup' heven,
-      etaNeg_eq_abs_convErr_succ_of_even hlo' hup' heven,
-      returnPos_eq_convDen_add_mul_of_even hlo' hup' heven,
-      returnNeg_eq_convDen_succ_of_even hlo' hup' heven, hm]
-    simp only [Nat.cast_zero, zero_mul, sub_zero, add_zero, e₀, e₁, Real.convDen_goldenRatio,
-      add_comm (φ⁻¹ ^ (k + 1)), hsum, ← hfib]
-    abel
-  · rw [etaPos_eq_abs_convErr_succ_of_odd hlo' hup' hodd,
-      etaNeg_eq_abs_convErr_sub_mul_of_odd hlo' hup' hodd,
-      returnPos_eq_convDen_succ_of_odd hlo' hup' hodd,
-      returnNeg_eq_convDen_add_mul_of_odd hlo' hup' hodd, hm]
-    simp only [Nat.cast_zero, zero_mul, sub_zero, add_zero, e₀, e₁, Real.convDen_goldenRatio,
-      hsum, add_comm (Nat.fib (k + 2)), ← hfib]
+  rw [gaps_eq_replicate_of_convDen_lt hlo' hup', hm]
+  simp only [Nat.cast_zero, zero_mul, sub_zero, add_zero, zero_add, one_mul, e₀, e₁,
+    Real.convDen_goldenRatio, add_comm (φ⁻¹ ^ (k + 1)), inv_goldenRatio_pow_add_two_add_pow_add_one,
+    ← hfib]
 
 /-- For `Fₖ₊₂ < N ≤ Fₖ₊₃`, the gap lengths of the golden rotation are `φ⁻¹ ^ (k + 2)` and
 `φ⁻¹ ^ (k + 1)`, together with `φ⁻¹ ^ k` unless `N = Fₖ₊₃`. -/
