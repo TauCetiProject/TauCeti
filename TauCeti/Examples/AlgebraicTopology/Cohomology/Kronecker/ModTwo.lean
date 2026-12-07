@@ -12,11 +12,10 @@ public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Cohomology.Basic
 # Mod-two classes of the real projective plane on integral classes
 
 The evaluation `⟨w, ρ -⟩ : H₂(X; ℤ) →+ ℤ/2` of a mod-two class `w ∈ H²(X; 𝔽₂)` on integral classes
-(`TopCat.modTwoKronecker`) determines `w` when multiplication by two is injective on `H₁(X; ℤ)`
-(`TopCat.modTwoKronecker_injective`). On the real projective plane `RP²` this fails: `H₂(RP²; ℤ)`
-vanishes, so every evaluation is zero, while `H²(RP²; 𝔽₂)` has rank one. So the evaluation does not
-determine the class, and the hypothesis of `TopCat.modTwoKronecker_injective` cannot be dropped;
-here `H₁(RP²; ℤ) ≅ ℤ/2` has two-torsion.
+(`TopCat.modTwoKronecker`) determines `w` exactly when multiplication by two is injective on
+`H₁(X; ℤ)` (`TopCat.injective_modTwoKronecker_succ_iff`). On the real projective plane `RP²` this
+fails, as `H₁(RP²; ℤ) ≅ ℤ/2` has two-torsion. Here it is seen directly: `H₂(RP²; ℤ)` vanishes, so
+every evaluation is zero, while `H²(RP²; 𝔽₂)` has rank one.
 
 In particular, on `RP²` the torus sign `(-1) ^ ⟨w, Γ_*[T²]⟩` of every mod-two class `w`, including
 the nonzero second Stiefel–Whitney class of `RP²`, is trivial.
