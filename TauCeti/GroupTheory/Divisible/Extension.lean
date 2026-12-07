@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Divisible
 import Mathlib.Algebra.Category.Grp.Injective
 import TauCeti.GroupTheory.Divisible.Basic
+import TauCeti.GroupTheory.MonoidLocalization.GrothendieckGroup
 
 /-!
 # Extending homomorphisms into divisible groups
@@ -17,6 +18,12 @@ if and only if it kills the kernel of that map. This is Baer's criterion
 (`Module.Baer.of_divisible`), applied after descent to the image
 (`AddMonoidHom.exists_comp_eq_iff_ker_le_ker_of_divisibleBy`), and its multiplicative form
 (`MonoidHom.exists_comp_eq_iff_ker_le_ker_of_rootableBy`).
+
+The domain of an injective map need not be a group: a homomorphism from a commutative monoid into a
+divisible commutative group extends along every injective homomorphism into a cancellative
+commutative monoid (`AddMonoidHom.exists_comp_eq_of_injective_of_divisibleBy` and
+`MonoidHom.exists_comp_eq_of_injective_of_rootableBy`). Both monoids are replaced by their
+Grothendieck groups, between which the induced map is again injective.
 -/
 
 public section
@@ -39,6 +46,25 @@ theorem exists_comp_eq_iff_ker_le_ker_of_divisibleBy {H G A : Type*} [AddGroup H
   refine ⟨F, AddMonoidHom.ext fun x ↦ ?_⟩
   simpa using DFunLike.congr_fun hF (f.rangeRestrict x)
 
+open Algebra GrothendieckAddGroup in
+/-- A homomorphism `χ` from a commutative monoid into a divisible additive commutative group
+extends along every injective homomorphism `f` into a cancellative commutative monoid. -/
+theorem exists_comp_eq_of_injective_of_divisibleBy {M N A : Type*} [AddCommMonoid M]
+    [AddCommMonoid N] [IsCancelAdd N] [AddCommGroup A] [DivisibleBy A ℤ] {f : M →+ N}
+    (hf : Function.Injective f) (χ : M →+ A) : ∃ ψ : N →+ A, ψ.comp f = χ := by
+  -- The map induced by `f` on Grothendieck groups is injective, so `lift χ` extends along it.
+  let g : GrothendieckAddGroup M →+ GrothendieckAddGroup N := lift (of.comp f)
+  obtain ⟨ψ, hψ⟩ := (g.exists_comp_eq_iff_ker_le_ker_of_divisibleBy (lift χ)).2 fun x hx ↦ by
+    obtain ⟨a, b, hab⟩ := exists_add_of_eq_of x
+    have hg := congrArg g hab
+    rw [map_add, AddMonoidHom.mem_ker.mp hx, zero_add, lift_of, lift_of] at hg
+    obtain rfl := hf (of_injective hg)
+    rw [add_eq_right] at hab
+    rw [AddMonoidHom.mem_ker, hab, map_zero]
+  refine ⟨ψ.comp of, AddMonoidHom.ext fun m ↦ ?_⟩
+  have := DFunLike.congr_fun hψ (of m)
+  rwa [AddMonoidHom.comp_apply, lift_of, lift_of] at this
+
 end AddMonoidHom
 
 namespace MonoidHom
@@ -54,6 +80,17 @@ theorem exists_comp_eq_iff_ker_le_ker_of_rootableBy {H G A : Type*} [Group H] [C
   let : DivisibleBy (Additive A) ℤ := AddGroup.divisibleByIntOfDivisibleByNat _
   obtain ⟨F, hF⟩ := (f.toAdditive.exists_comp_eq_iff_ker_le_ker_of_divisibleBy χ.toAdditive).2
     fun x hx ↦ h hx
+  exact ⟨MonoidHom.toAdditive.symm F, MonoidHom.ext fun x ↦
+    congrArg Additive.toMul (DFunLike.congr_fun hF (Additive.ofMul x))⟩
+
+/-- A homomorphism `χ` from a commutative monoid into a divisible commutative group extends along
+every injective homomorphism `f` into a cancellative commutative monoid. -/
+theorem exists_comp_eq_of_injective_of_rootableBy {M N A : Type*} [CommMonoid M] [CommMonoid N]
+    [IsCancelMul N] [CommGroup A] [RootableBy A ℕ] {f : M →* N} (hf : Function.Injective f)
+    (χ : M →* A) : ∃ ψ : N →* A, ψ.comp f = χ := by
+  let : DivisibleBy (Additive A) ℤ := AddGroup.divisibleByIntOfDivisibleByNat _
+  obtain ⟨F, hF⟩ := AddMonoidHom.exists_comp_eq_of_injective_of_divisibleBy
+    (f := f.toAdditive) hf χ.toAdditive
   exact ⟨MonoidHom.toAdditive.symm F, MonoidHom.ext fun x ↦
     congrArg Additive.toMul (DFunLike.congr_fun hF (Additive.ofMul x))⟩
 
