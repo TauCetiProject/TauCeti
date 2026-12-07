@@ -136,36 +136,12 @@ theorem SameGenus.oddPadicSymbol_eq {L : IntegralLattice V} {M : IntegralLattice
     (hp : p ≠ 2) (h : L.SameGenus M) : L.oddPadicSymbol p = M.oddPadicSymbol p :=
   oddPadicSymbol_eq_of_equivalent hp (h.localIntegralForm_equivalent p)
 
-/-- The localized form of the rank-one lattice `⟨p ^ i * u⟩`, with `p ∤ u`, is `p ^ i` times the
-unimodular form with Gram matrix `(u)` in the base change of a basis, so it is `p ^ i`-modular. -/
-private theorem rankOne_pow_mul_aux (i : ℕ) {u : ℤ} (hu : ¬(p : ℤ) ∣ u) :
-    ∃ (b : Module.Basis (Fin 1) ℤ_[p] ((rankOne ((p : ℤ) ^ i * u)).LocalCarrier p))
-      (C : LinearMap.BilinForm ℤ_[p] ((rankOne ((p : ℤ) ^ i * u)).LocalCarrier p)),
-      (p : ℤ_[p]) ^ i • C = (rankOne ((p : ℤ) ^ i * u)).localIntegralForm p ∧
-        (C.toMatrix b).det = u ∧ IsUnit (u : ℤ_[p]) ∧
-        ((rankOne ((p : ℤ) ^ i * u)).localIntegralForm p).IsModular ((p : ℤ_[p]) ^ i) := by
-  let L := rankOne ((p : ℤ) ^ i * u)
-  let b := (Module.finBasisOfFinrankEq ℤ L (finrank_rankOne _)).baseChange ℤ_[p]
-  have hb (j k : Fin 1) :
-      L.localIntegralForm p (b j) (b k) =
-        (p : ℤ_[p]) ^ i * Matrix.of (fun _ _ ↦ (u : ℤ_[p])) j k := by
-    rw [L.localIntegralForm_baseChange_apply_of_unique, rankOne_determinant, Matrix.of_apply,
-      Int.cast_mul, Int.cast_pow, Int.cast_natCast]
-  set C := Matrix.toBilin b (Matrix.of fun _ _ ↦ (u : ℤ_[p]))
-  have hC : (p : ℤ_[p]) ^ i • C = L.localIntegralForm p :=
-    LinearMap.BilinForm.ext_basis b fun j k ↦ by
-      rw [Subsingleton.elim j 0, Subsingleton.elim k 0]
-      simp [C, hb]
-  have hdetC : (C.toMatrix b).det = u := by simp [C, Matrix.det_unique]
-  have hu' : IsUnit (u : ℤ_[p]) := PadicInt.isUnit_intCast_iff.mpr hu
-  exact ⟨b, C, hC, hdetC, hu', b.isModular_of_isUnit_det hb (by simpa using hu')⟩
-
 /-- **The `p`-adic symbol of `⟨p ^ i * u⟩`.** At an odd prime `p`, the rank-one lattice
 `⟨p ^ i * u⟩` with `p ∤ u` has a single constituent, of rank one and scale `p ^ i`. -/
 theorem oddPadicSymbol_rankOne_pow_mul_ranks (hp : p ≠ 2) (i : ℕ) {u : ℤ}
     (hu : ¬(p : ℤ) ∣ u) :
     ((rankOne ((p : ℤ) ^ i * u)).oddPadicSymbol p).ranks = Finsupp.single i 1 := by
-  obtain ⟨-, -, -, -, -, hmod⟩ := rankOne_pow_mul_aux i hu
+  have hmod := isModular_localIntegralForm_rankOne_pow_mul p i hu
   rw [oddPadicSymbol_eq hp hmod.isJordanSplitting,
     LinearMap.BilinForm.IsJordanSplitting.oddPadicSymbol_ranks, hmod.ranks_isJordanSplitting,
     Module.finrank_baseChange, finrank_rankOne]
@@ -176,7 +152,17 @@ theorem oddPadicSymbol_rankOne_pow_mul_sign_eq_true_iff (hp : p ≠ 2) (i : ℕ)
     (hu : ¬(p : ℤ) ∣ u) {j : ℕ} :
     ((rankOne ((p : ℤ) ^ i * u)).oddPadicSymbol p).sign j = true ↔
       j = i ∧ legendreSym p u = -1 := by
-  obtain ⟨b, C, hC, hdet, hu', hmod⟩ := rankOne_pow_mul_aux i hu
+  have hmod := isModular_localIntegralForm_rankOne_pow_mul p i hu
+  have hu' : IsUnit (u : ℤ_[p]) := PadicInt.isUnit_intCast_iff.mpr hu
+  -- The unimodular rescaling has Gram matrix `(u)` in the base change of a basis.
+  let b := (Module.finBasisOfFinrankEq ℤ _ (finrank_rankOne ((p : ℤ) ^ i * u))).baseChange ℤ_[p]
+  let C := Matrix.toBilin b (Matrix.of fun _ _ ↦ (u : ℤ_[p]))
+  have hC : (p : ℤ_[p]) ^ i • C = (rankOne ((p : ℤ) ^ i * u)).localIntegralForm p :=
+    LinearMap.BilinForm.ext_basis b fun j k ↦ by
+      simp only [C, b, LinearMap.smul_apply, Matrix.toBilin_apply_basis,
+        localIntegralForm_baseChange_apply_of_unique, rankOne_determinant]
+      simp
+  have hdet : (C.toMatrix b).det = u := by simp [C, Matrix.det_unique]
   rw [oddPadicSymbol_eq hp hmod.isJordanSplitting,
     hmod.oddPadicSymbol_sign_eq_true_iff (mem_nonZeroDivisors_of_ne_zero
       PadicInt.irreducible_p.ne_zero) hC b, hdet, PadicInt.isSquare_iff_isSquare_toZMod hp hu',

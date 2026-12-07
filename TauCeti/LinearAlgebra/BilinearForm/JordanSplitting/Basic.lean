@@ -75,6 +75,9 @@ dyadic constituent of type II between constituents of type II
   of `B` with respect to `π`.
 * `LinearMap.BilinForm.IsJordanSplitting.ranks`: the finitely supported ranks of the
   constituents of a Jordan splitting.
+* `LinearMap.BilinForm.IsJordanSplitting.constituentForm`: the unimodular rescaling of a
+  constituent, unique when `π` is a non-zero-divisor
+  (`LinearMap.BilinForm.IsJordanSplitting.eq_constituentForm_iff`).
 
 ## Main results
 
@@ -251,11 +254,38 @@ theorem IsJordanSplitting.ranks_apply [Nontrivial R] [Module.Finite R M] {π : R
     h.ranks i = finrank R (N i) := by
   rw [ranks, Finsupp.ofSupportFinite_coe]
 
+/-- The **unimodular rescaling** of the `i`-th constituent of a Jordan splitting: a perfect
+pairing `h.constituentForm i` with `π ^ i • h.constituentForm i = B.restrict (N i)`. It is the
+unique such form when `π` is a non-zero-divisor
+(`LinearMap.BilinForm.IsJordanSplitting.eq_constituentForm_iff`). -/
+noncomputable def IsJordanSplitting.constituentForm {π : R} {N : ℕ → Submodule R M}
+    (h : B.IsJordanSplitting π N) (i : ℕ) : BilinForm R (N i) :=
+  (isModular_def.mp (h.isModular i)).choose
+
+/-- The `i`-th constituent form rescales by `π ^ i` to `B.restrict (N i)`. -/
+theorem IsJordanSplitting.pow_smul_constituentForm {π : R} {N : ℕ → Submodule R M}
+    (h : B.IsJordanSplitting π N) (i : ℕ) : π ^ i • h.constituentForm i = B.restrict (N i) :=
+  (isModular_def.mp (h.isModular i)).choose_spec.1
+
+/-- The constituent form of a Jordan splitting is a perfect pairing. -/
+theorem IsJordanSplitting.isPerfPair_constituentForm {π : R} {N : ℕ → Submodule R M}
+    (h : B.IsJordanSplitting π N) (i : ℕ) : (h.constituentForm i).IsPerfPair :=
+  (isModular_def.mp (h.isModular i)).choose_spec.2
+
 end Basic
 
 section Modular
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
+
+/-- When `π` is a non-zero-divisor, the constituent form is the only rescaling: `C` equals
+`h.constituentForm i` if and only if `π ^ i • C = B.restrict (N i)`. -/
+theorem IsJordanSplitting.eq_constituentForm_iff {π : R} {N : ℕ → Submodule R M}
+    (h : B.IsJordanSplitting π N) (hπ : π ∈ nonZeroDivisors R) {i : ℕ}
+    {C : BilinForm R (N i)} : π ^ i • C = B.restrict (N i) ↔ C = h.constituentForm i :=
+  ⟨fun hC ↦ eq_of_smul_eq (isRegular_iff_mem_nonZeroDivisors.mpr (pow_mem hπ i)).left hC
+      (h.pow_smul_constituentForm i),
+    fun hC ↦ hC ▸ h.pow_smul_constituentForm i⟩
 
 /-- **A modular form is its own Jordan splitting.** A `π ^ i`-modular form has the Jordan
 splitting whose constituent of index `i` is the whole module and whose other constituents are

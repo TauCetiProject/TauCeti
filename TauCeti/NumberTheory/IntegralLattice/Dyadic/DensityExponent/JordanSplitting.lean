@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Parity
+public import TauCeti.NumberTheory.IntegralLattice.JordanSplitting
 public import TauCeti.NumberTheory.IntegralLattice.Dyadic.DensityExponent.Basic
 public import TauCeti.NumberTheory.IntegralLattice.Genus
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
@@ -265,18 +266,16 @@ the generator has self-pairing not divisible by `2 ^ (i + 1)`. -/
 theorem dyadicJordanProfile_rankOne_two_pow_mul (i : ℕ) {u : ℤ} (hu : Odd u) :
     (rankOne (2 ^ i * u)).dyadicJordanProfile = DyadicJordanProfile.unaryTypeI i := by
   classical
-  have hu' : IsUnit (u : ℤ_[2]) := PadicInt.isUnit_intCast_iff.mpr fun h ↦
+  have hu2 : ¬((2 : ℕ) : ℤ) ∣ u := fun h ↦
     Int.not_even_iff_odd.mpr hu (even_iff_two_dvd.mpr (by exact_mod_cast h))
+  have hu' : IsUnit (u : ℤ_[2]) := PadicInt.isUnit_intCast_iff.mpr hu2
   let L := rankOne (2 ^ i * u)
   let b := (Module.finBasisOfFinrankEq ℤ L (finrank_rankOne _)).baseChange ℤ_[2]
   have hb (j k : Fin 1) : L.localIntegralForm 2 (b j) (b k) = 2 ^ i * u := by
     rw [L.localIntegralForm_baseChange_apply_of_unique, rankOne_determinant, Int.cast_mul,
       Int.cast_pow, Int.cast_ofNat]
-  have hb' (j k : Fin 1) :
-      L.localIntegralForm 2 (b j) (b k) = 2 ^ i * Matrix.of (fun _ _ ↦ (u : ℤ_[2])) j k := by
-    rw [hb, Matrix.of_apply]
-  have hmod : (L.localIntegralForm 2).IsModular (2 ^ i) :=
-    b.isModular_of_isUnit_det hb' (by simpa using hu')
+  have hmod : (L.localIntegralForm 2).IsModular (2 ^ i) := by
+    simpa only [Nat.cast_ofNat] using isModular_localIntegralForm_rankOne_pow_mul 2 i hu2
   rw [dyadicJordanProfile_eq hmod.isJordanSplitting]
   ext j
   · rw [LinearMap.BilinForm.IsJordanSplitting.dyadicJordanProfile_ranks,

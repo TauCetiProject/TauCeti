@@ -15,9 +15,10 @@ import TauCeti.RingTheory.Henselian.SquareClasses
 # The unit determinant of a Jordan constituent
 
 Let `N` be a Jordan splitting of a bilinear form `B` with respect to `π`. The form on the
-constituent `N i` is `π ^ i • C` for a perfect pairing `C`, its unimodular rescaling, unique when
-`π` is a non-zero-divisor. The Gram determinant of `C` is a unit, determined by `C` up to the square
-of a unit. So whether it is a square does not depend on the basis
+constituent `N i` is `π ^ i • C` for a perfect pairing `C`, its unimodular rescaling
+(`LinearMap.BilinForm.IsJordanSplitting.constituentForm`), unique when `π` is a
+non-zero-divisor. The Gram determinant of `C` is a unit, determined by `C` up to the square of a
+unit. So whether it is a square does not depend on the basis
 (`LinearMap.BilinForm.IsJordanSplitting.IsSquareUnitDet`, characterized by
 `LinearMap.BilinForm.IsJordanSplitting.isSquareUnitDet_iff`).
 
@@ -70,14 +71,14 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm
   {N : ℕ → Submodule R M}
 
 /-- The `i`-th constituent of a Jordan splitting `N` of `B` with respect to `π` has **square unit
-determinant** when its unimodular rescaling, a perfect pairing `C` with
-`π ^ i • C = B.restrict (N i)`, has a square Gram determinant in some finite basis.
+determinant** when its unimodular rescaling `h.constituentForm i`, with
+`π ^ i • h.constituentForm i = B.restrict (N i)`, has a square Gram determinant in some finite
+basis.
 
-When `π` is a non-zero-divisor, `C` is unique and the condition holds in every finite basis
-(`LinearMap.BilinForm.IsJordanSplitting.isSquareUnitDet_iff`). -/
+When `π` is a non-zero-divisor, the condition holds in every finite basis and may be tested on
+any rescaling (`LinearMap.BilinForm.IsJordanSplitting.isSquareUnitDet_iff`). -/
 def IsJordanSplitting.IsSquareUnitDet (h : B.IsJordanSplitting π N) (i : ℕ) : Prop :=
-  ∃ (n : ℕ) (b : Basis (Fin n) R (N i)),
-    IsSquare (((isModular_def.mp (h.isModular i)).choose).toMatrix b).det
+  ∃ (n : ℕ) (b : Basis (Fin n) R (N i)), IsSquare ((h.constituentForm i).toMatrix b).det
 
 /-- **The unit determinant square class does not depend on choices.** If `π` is a
 non-zero-divisor, then the `i`-th constituent has square unit determinant exactly when the
@@ -87,9 +88,7 @@ theorem IsJordanSplitting.isSquareUnitDet_iff (h : B.IsJordanSplitting π N)
     (hπ : π ∈ nonZeroDivisors R) {i : ℕ} {C : BilinForm R (N i)}
     (hC : π ^ i • C = B.restrict (N i)) {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Basis ι R (N i)) : h.IsSquareUnitDet i ↔ IsSquare (C.toMatrix b).det := by
-  obtain rfl : (isModular_def.mp (h.isModular i)).choose = C :=
-    eq_of_smul_eq (isRegular_iff_mem_nonZeroDivisors.mpr (pow_mem hπ i)).left
-      (isModular_def.mp (h.isModular i)).choose_spec.1 hC
+  rw [(h.eq_constituentForm_iff hπ).mp hC]
   exact ⟨fun ⟨_, c, hc⟩ ↦ (isSquare_det_toMatrix_iff c b).mp hc, fun hb ↦
     ⟨_, b.reindex (Fintype.equivFin ι), (isSquare_det_toMatrix_iff _ b).mpr hb⟩⟩
 
@@ -135,8 +134,10 @@ theorem IsJordanSplitting.equivalent_restrict_iff_finrank_eq_and_isSquareUnitDet
   have := h.free i; have := h'.free i; have := h.finite i; have := h'.finite i
   have hπ₀ := mem_nonZeroDivisors_of_ne_zero hπ
   have hπi : π ^ i ∈ nonZeroDivisors R := pow_mem hπ₀ i
-  obtain ⟨C, hC, -⟩ := isModular_def.mp (h.isModular i)
-  obtain ⟨C', hC', -⟩ := isModular_def.mp (h'.isModular i)
+  set C := h.constituentForm i
+  set C' := h'.constituentForm i
+  have hC : π ^ i • C = B.restrict (N i) := h.pow_smul_constituentForm i
+  have hC' : π ^ i • C' = B'.restrict (N' i) := h'.pow_smul_constituentForm i
   have hreg := IsSMulRegular.of_ne_zero (M := R) (pow_ne_zero i hπ)
   have hCs : C.IsSymm := hreg.isSymm_smul_iff.mp (hC ▸ hB.restrict (N i))
   have hC's : C'.IsSymm := hreg.isSymm_smul_iff.mp (hC' ▸ hB'.restrict (N' i))
