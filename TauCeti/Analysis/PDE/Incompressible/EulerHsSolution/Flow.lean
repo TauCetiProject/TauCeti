@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.CauchyFormula
 public import TauCeti.Analysis.PDE.Incompressible.Circulation
 public import TauCeti.Analysis.PDE.Incompressible.EulerHsSolution
+public import TauCeti.Dynamics.Flow.TwoTime
 public import TauCeti.Dynamics.Flow.Volume
 
 /-!
@@ -31,17 +32,22 @@ into the classical regularity of the velocity on `[a, b] × E`:
 These are the hypotheses of the classical theory of particle trajectories. An `Hˢ` solution
 therefore has a unique flow on the whole interval `[a, b]`, starting at the identity at time `a`
 (`TauCeti.IsEulerHsSolution.exists_isFlowOn`, `TauCeti.IsEulerHsSolution.eqOn_of_isFlowOn`),
-with Jacobian determinant `1`, so each time map preserves volume. The vorticity is transported by
-this flow: Cauchy's formula holds in every dimension and takes its classical forms in `ℝ³` and in
-the plane, and Kelvin's theorem holds for loops carried by the flow. In the plane the scalar
-vorticity is constant along trajectories, so the distribution of the vorticity, the integral
-`∫ Φ(ω)` of every function of it and every `L^q` norm of it are conserved.
+with Jacobian determinant `1`, so each time map preserves volume. The same holds for the two-time
+flow `Y t s`, which starts at the identity at every time `s ∈ [a, b]`. The vorticity is
+transported by the flow: Cauchy's formula holds in every dimension and takes its classical forms
+in `ℝ³` and in the plane, and Kelvin's theorem holds for loops carried by the flow. In the plane
+the scalar vorticity is constant along trajectories, so the distribution of the vorticity, the
+integral `∫ Φ(ω)` of every function of it and every `L^q` norm of it are conserved.
 
 ## Main results
 
 * `TauCeti.IsEulerHsSolution.exists_isFlowOn` and `TauCeti.IsEulerHsSolution.eqOn_of_isFlowOn`:
   the flow exists on `[a, b]` and is unique.
 * `TauCeti.IsEulerHsSolution.measurePreserving`: each time map of the flow preserves volume.
+* `TauCeti.IsEulerHsSolution.exists_isTwoTimeFlowOn`,
+  `TauCeti.IsEulerHsSolution.eq_of_isTwoTimeFlowOn`: the two-time flow `(t, s, x) ↦ Y t s x`
+  exists on `[a, b]` and is unique;
+  `TauCeti.IsEulerHsSolution.measurePreserving_twoTimeFlow`: each of its maps preserves volume.
 * `TauCeti.IsEulerHsSolution.adjoint_comp_vorticity_comp_fderiv`: Cauchy's vorticity formula.
 * `TauCeti.IsEulerHsSolution.eq_fderiv_apply_of_vorticity_eq`: Cauchy's formula in `ℝ³`,
   `ω(X t x, t) = DX_t(x) ω(x, a)`.
@@ -175,6 +181,49 @@ theorem measurePreserving (h : IsEulerHsSolution hs a b u p) (hX : IsFlowOn u X 
   obtain ⟨K, hK⟩ := h.exists_lipschitzWith
   exact hX.measurePreserving h.continuousOn_velocity hK h.differentiable_velocity
     h.continuousOn_fderiv h.trace_fderiv_eq_zero ht μ
+
+/-! ### The two-time flow -/
+
+/-- **The two-time flow of an `Hˢ` solution.** The velocity of an `Hˢ` solution of the Euler
+equations on `[a, b]` has a two-time flow on `[a, b]`: `Y t s x` is the position at time `t` of the
+particle at `x` at time `s`, for all `s, t ∈ [a, b]`, jointly continuous in `(t, s, x)`. -/
+theorem exists_isTwoTimeFlowOn (h : IsEulerHsSolution hs a b u p) :
+    ∃ Y : ℝ → ℝ → E → E, IsTwoTimeFlowOn u Y a b ∧
+      Continuous fun q : ℝ × ℝ × E ↦ Y q.1 q.2.1 q.2.2 := by
+  obtain ⟨K, hK⟩ := h.exists_lipschitzWith
+  exact TauCeti.exists_isTwoTimeFlowOn h.continuousOn_velocity hK
+
+/-- The two-time flow of an `Hˢ` solution is unique on `[a, b]`. -/
+theorem eq_of_isTwoTimeFlowOn (h : IsEulerHsSolution hs a b u p) {Y Z : ℝ → ℝ → E → E}
+    (hY : IsTwoTimeFlowOn u Y a b) (hZ : IsTwoTimeFlowOn u Z a b) {s t : ℝ} (hs : s ∈ Icc a b)
+    (ht : t ∈ Icc a b) (x : E) : Y t s x = Z t s x := by
+  obtain ⟨K, hK⟩ := h.exists_lipschitzWith
+  exact hY.eq h.continuousOn_velocity hK hZ hs ht x
+
+/-- The time maps of the two-time flow of an `Hˢ` solution compose: `Y t s ∘ Y s r = Y t r`. -/
+theorem twoTimeFlow_trans (h : IsEulerHsSolution hs a b u p) {Y : ℝ → ℝ → E → E}
+    (hY : IsTwoTimeFlowOn u Y a b) {r s t : ℝ} (hr : r ∈ Icc a b) (hs : s ∈ Icc a b)
+    (ht : t ∈ Icc a b) (x : E) : Y t s (Y s r x) = Y t r x := by
+  obtain ⟨K, hK⟩ := h.exists_lipschitzWith
+  exact hY.trans h.continuousOn_velocity hK hs hr ht x
+
+/-- The two-time flow of an `Hˢ` solution has Jacobian determinant `1`, since the velocity is
+divergence-free. -/
+theorem det_fderiv_twoTimeFlow_eq_one (h : IsEulerHsSolution hs a b u p)
+    {Y : ℝ → ℝ → E → E} (hY : IsTwoTimeFlowOn u Y a b) {s t : ℝ} (hs : s ∈ Icc a b)
+    (ht : t ∈ Icc a b) (x : E) : (fderiv ℝ (Y t s) x).det = 1 := by
+  obtain ⟨K, hK⟩ := h.exists_lipschitzWith
+  exact hY.det_fderiv_eq_one h.continuousOn_velocity hK h.differentiable_velocity
+    h.continuousOn_fderiv h.trace_fderiv_eq_zero hs ht x
+
+/-- **The two-time flow of an `Hˢ` solution preserves volume.** Each map `Y t s`, for
+`s, t ∈ [a, b]`, preserves every additive Haar measure. -/
+theorem measurePreserving_twoTimeFlow (h : IsEulerHsSolution hs a b u p)
+    {Y : ℝ → ℝ → E → E} (hY : IsTwoTimeFlowOn u Y a b) {s t : ℝ} (hs : s ∈ Icc a b)
+    (ht : t ∈ Icc a b) (μ : Measure E) [μ.IsAddHaarMeasure] : MeasurePreserving (Y t s) μ μ := by
+  obtain ⟨K, hK⟩ := h.exists_lipschitzWith
+  exact hY.measurePreserving h.continuousOn_velocity hK h.differentiable_velocity
+    h.continuousOn_fderiv h.trace_fderiv_eq_zero hs ht μ
 
 /-! ### Transport of vorticity -/
 

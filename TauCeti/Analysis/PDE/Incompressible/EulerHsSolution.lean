@@ -302,7 +302,7 @@ private theorem inner_inclusionLp_eq_zero (hs : (finrank ℝ E : ℝ) / 2 + 1 < 
 represent divergence-free real fields `U₁, U₂`, and let `w₁', w₂' ∈ H^{s-1}` represent
 `-((Uᵢ·∇)Uᵢ + ∇qᵢ)` for differentiable `qᵢ`. Then, with `W = U₁ - U₂`, the `L²` inner product of
 `w₁ - w₂` and `w₁' - w₂'` is `-∫ ⟪W, (W·∇)U₂⟫`. -/
-private theorem inner_inclusionLp_sub_eq (hs : (finrank ℝ E : ℝ) / 2 + 1 < s)
+theorem inner_inclusionLp_sub_eq_neg_integral_inner (hs : (finrank ℝ E : ℝ) / 2 + 1 < s)
     {w₁ w₂ : H^{s}(E, WithLp 2 (Complexification E))}
     {w₁' w₂' : H^{s - 1}(E, WithLp 2 (Complexification E))} {U₁ U₂ : E → E} {q₁ q₂ : E → ℝ}
     (hw₁ : ∀ x, BesselPotentialSpace.toZeroAtInfty (by linarith) w₁ x =
@@ -804,9 +804,10 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
       ring
   have hle (τ : ℝ) (hτ : τ ∈ Icc a t) :
       2 * (⟪g τ, g' τ⟫_ℂ).re ≤ 2 * lpNorm (fderiv ℝ (v τ)) ∞ volume * ‖g τ‖ ^ 2 := by
-    rw [inner_inclusionLp_sub_eq hs (hu₁ τ hτ) (hv₂ τ hτ) (heq₁ τ hτ) (heq₂ τ hτ)
-      (hu.trace_fderiv_eq_zero τ hτ) (hv.trace_fderiv_eq_zero τ hτ) (hu.differentiable τ hτ)
-      (hv.differentiable τ hτ), Complex.ofReal_re, ← inner_self_eq_norm_sq (𝕜 := ℂ),
+    rw [inner_inclusionLp_sub_eq_neg_integral_inner hs (hu₁ τ hτ) (hv₂ τ hτ) (heq₁ τ hτ)
+      (heq₂ τ hτ) (hu.trace_fderiv_eq_zero τ hτ) (hv.trace_fderiv_eq_zero τ hτ)
+      (hu.differentiable τ hτ) (hv.differentiable τ hτ), Complex.ofReal_re,
+      ← inner_self_eq_norm_sq (𝕜 := ℂ),
       inner_inclusionLp_eq_integral_inner hs₀
         (coeFn_inclusionLp_ae_eq_complexificationOfReal hs₀ (hrep τ hτ)) (hrep τ hτ)]
     simp only [RCLike.re_to_complex, Complex.ofReal_re, Pi.sub_apply, real_inner_self_eq_norm_sq]
