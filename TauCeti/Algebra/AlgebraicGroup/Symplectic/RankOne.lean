@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RankOne
 # `Sp₂ = SL₂`
 
 For `2 × 2` matrices, `X J Xᵀ = det(X) J`
-(`TauCeti.mul_JFin_one_mul_transpose_eq_det_smul`), where `J = JFin 1` is the standard
+(`Matrix.mul_JFin_one_mul_transpose_eq_det_smul`), where `J = JFin 1` is the standard
 alternating form. So the entries of `X J Xᵀ - J` generate the same ideal of the coordinate algebra
 of `GL₂` as `det X - 1`, and the symplectic subgroup scheme `Sp₂` of `GL₂` is the special linear
 group scheme `SL₂`, as subgroup schemes of `GL₂`.
@@ -43,7 +43,7 @@ theorem definingHopfIdeal_one : definingHopfIdeal R 1 = SpecialLinear.definingHo
   have hrel : ConstantForm.relationMatrix R (1 + 1) (JFin 1 R) =
       ((GeneralLinear.determinantGroupLike R 2 : GeneralLinear.coordinateHopfAlgebra R 2) - 1) •
         JFin 1 (GeneralLinear.coordinateHopfAlgebra R 2) := by
-    rw [ConstantForm.relationMatrix_def, JFin_map, mul_JFin_one_mul_transpose_eq_det_smul,
+    rw [ConstantForm.relationMatrix_def, JFin_map, Matrix.mul_JFin_one_mul_transpose_eq_det_smul,
       GeneralLinear.det_genericMatrix, sub_smul, one_smul]
   have hspan : (definingHopfIdeal R 1).toIdeal = (SpecialLinear.definingHopfIdeal R 2).toIdeal := by
     rw [ConstantForm.definingHopfIdeal_toIdeal, SpecialLinear.definingHopfIdeal_toIdeal]

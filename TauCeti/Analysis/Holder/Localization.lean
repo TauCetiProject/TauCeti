@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Holder.Leibniz
 public import TauCeti.Analysis.Holder.Iterated
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.MetricSpace.Thickening
@@ -34,6 +35,9 @@ the derivatives of the two factors, and on
 `TauCeti.dist_iteratedFDeriv_cutoff_smul_le_of_forall_mem_tsupport`, which reduces a Hölder
 bound for the cutoff product to pairs of points the first of which lies in the support of `χ`.
 
+On a proper space, a compactly supported `C^{k+1}` cutoff times a `C^k` map with globally
+`β`-Hölder `k`-th derivative lies in `C_b^{k,β}` (`TauCeti.CkHolderSpace.exists_coe_eq_smul`).
+
 On a finite-dimensional space, a smooth bump turns a `C¹` map whose derivative is `α`-Hölder on the
 whole space into one that agrees with it on a given ball and whose derivative is bounded and
 `β`-Hölder on the whole space for every `β ≤ min α 1`
@@ -50,18 +54,18 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The cutoff product has a bounded derivative of every available order, with the binomial
-Leibniz bound. The source function is unrestricted outside the open set. -/
+/-- The binomial Leibniz bound for a cutoff product only uses bounds on the derivatives of the
+source function on the support of the cutoff. -/
 theorem norm_iteratedFDeriv_cutoff_smul_le {k j : ℕ} {s : Set E} {f : E → F} {χ : E → ℝ}
     {M N : ℝ≥0} (hf : ContDiffOn ℝ k f s) (hχ : ContDiff ℝ k χ) (hs : IsOpen s)
     (hχs : tsupport χ ⊆ s) (hj : j ≤ k)
-    (hfb : ∀ i ≤ k, ∀ x ∈ s, ‖iteratedFDeriv ℝ i f x‖ ≤ M)
+    (hfb : ∀ i ≤ k, ∀ x ∈ tsupport χ, ‖iteratedFDeriv ℝ i f x‖ ≤ M)
     (hχb : ∀ i ≤ k, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ N) (x : E) :
     ‖iteratedFDeriv ℝ j (fun y => χ y • f y) x‖ ≤ (2 : ℝ)^j * N * M := by
-  by_cases hx : x ∈ s
+  by_cases hx : x ∈ tsupport χ
   · have hjorder : (j : WithTop ℕ∞) ≤ k := by exact_mod_cast hj
-    have h := norm_iteratedFDerivWithin_smul_le hχ.contDiffOn hf hs.uniqueDiffOn hx hjorder
-    simp_rw [iteratedFDerivWithin_of_isOpen _ hs hx] at h
+    have h := norm_iteratedFDerivWithin_smul_le hχ.contDiffOn hf hs.uniqueDiffOn (hχs hx) hjorder
+    simp_rw [iteratedFDerivWithin_of_isOpen _ hs (hχs hx)] at h
     refine h.trans ?_
     calc
       _ ≤ ∑ i ∈ Finset.range (j + 1), (j.choose i : ℝ) * N * M := by
@@ -75,7 +79,7 @@ theorem norm_iteratedFDeriv_cutoff_smul_le {k j : ℕ} {s : Set E} {f : E → F}
         congr 2
         exact_mod_cast Nat.sum_range_choose j
   · have h0 : (fun y => χ y • f y) =ᶠ[𝓝 x] 0 := by
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 fun h => hx (hχs h)] with y hy
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hx] with y hy
       simp [hy]
     rw [(h0.iteratedFDeriv (𝕜 := ℝ) j).self_of_nhds]
     have hnonneg : (0 : ℝ) ≤ 2^j * N * M := by positivity
@@ -193,7 +197,8 @@ theorem holderWith_iteratedFDeriv_cutoff_smul_of_thickening_subset {k : ℕ} {s 
     exact holderOnWith_iteratedFDeriv_smul_of_convex (hf.mono hB) hχ isOpen_ball
       (convex_ball x δ) hα (fun j hj y hy ↦ hfb j hj y (hB hy)) hχb (hfH.mono hB)
   have hbd : ∀ x, ‖iteratedFDeriv ℝ k (fun x ↦ χ x • f x) x‖ ≤ (2 : ℝ) ^ k * N * M :=
-    norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hts le_rfl hfb
+    norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hts le_rfl
+      (fun i hi y hy ↦ hfb i hi y (hts hy))
       (fun i hi ↦ hχb i (by omega))
   have h := HolderOnWith.of_dist_lt_of_dist_le (s := univ) (r := α) (D := 2 * 2 ^ k * N * M) hδ
     (K := (2 : ℝ≥0) ^ k * N * (H + 6 * M))
@@ -282,7 +287,8 @@ noncomputable def cutoff : CkHolderSpace k α E F :=
   ofContDiff (fun x => χ x • f x)
     (hf.contDiff_smul_of_tsupport_subset hs (hχ.of_le (by simp)).contDiffOn hχs)
     (fun j hj => ⟨(2 : ℝ)^j * N * M,
-      norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hχs hj hfb
+      norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hχs hj
+        (fun i hi y hy ↦ hfb i hi y (hχs hy))
         (fun i hi => hχb i (by omega))⟩)
     ⟨_, holderWith_iteratedFDeriv_cutoff_smul hf hχ hs hc hχs hα hfb hχb hfH⟩
 
@@ -299,8 +305,8 @@ theorem norm_iteratedFDeriv_cutoff_le {j : ℕ} (hj : j ≤ k) (x : E) :
     ‖_root_.iteratedFDeriv ℝ j (cutoff hf hχ hs hc hχs hα hfb hχb hfH) x‖ ≤
       (2 : ℝ)^j * N * M := by
   rw [coe_cutoff]
-  exact norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hχs hj hfb
-    (fun i hi => hχb i (by omega)) x
+  exact norm_iteratedFDeriv_cutoff_smul_le hf (hχ.of_le (by simp)) hs hχs hj
+    (fun i hi y hy ↦ hfb i hi y (hχs hy)) (fun i hi => hχb i (by omega)) x
 
 /-- The complete native supremum-plus-top-seminorm is controlled by local data. -/
 theorem norm_cutoff_le : ‖cutoff hf hχ hs hc hχs hα hfb hχb hfH‖ ≤
@@ -354,5 +360,24 @@ theorem iteratedFDeriv_cutoff_eq {x : E} (hχone : χ =ᶠ[𝓝 x] 1) (j : ℕ) 
   exact (h.iteratedFDeriv ℝ j).self_of_nhds
 
 end CkHolderSpace
+
+/-- **A cutoff times a `C^{k,β}` map lies in `C_b^{k,β}`.** For `β ≤ 1`, a `C^k` map `f` on a
+proper space whose `k`-th derivative is `β`-Hölder, and a compactly supported `C^{k+1}` function
+`χ`, the map `x ↦ χ(x) • f(x)` lies in `C_b^{k,β}`. -/
+theorem CkHolderSpace.exists_coe_eq_smul [ProperSpace E] (k : ℕ) {C β : ℝ≥0} (hβ : β ≤ 1)
+    {f : E → F} {χ : E → ℝ} (hf : ContDiff ℝ k f)
+    (hD : HolderWith C β (_root_.iteratedFDeriv ℝ k f))
+    (hχ : ContDiff ℝ (k + 1) χ) (hχc : HasCompactSupport χ) :
+    ∃ g : CkHolderSpace k β E F, ⇑g = fun x ↦ χ x • f x := by
+  obtain ⟨R, hR⟩ := hχc.isCompact.isBounded.subset_ball (0 : E)
+  obtain ⟨M, -, hM⟩ := hf.contDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen
+    isOpen_univ (isCompact_closedBall (0 : E) R) (subset_univ _)
+  obtain ⟨N, -, hN⟩ := hχc.exists_bound_iteratedFDeriv_of_contDiff (n := k + 1)
+    (by exact_mod_cast hχ)
+  exact ⟨CkHolderSpace.cutoff (M := M.toNNReal) (N := N.toNNReal) hf.contDiffOn
+    hχ isOpen_ball (convex_ball 0 R) hR hβ
+    (fun i hi x hx ↦ (hM i hi x (ball_subset_closedBall hx)).trans (Real.le_coe_toNNReal M))
+    (fun i hi x ↦ (hN i hi x).trans (Real.le_coe_toNNReal N)) (hD.holderOnWith _),
+    CkHolderSpace.coe_cutoff ..⟩
 
 end TauCeti

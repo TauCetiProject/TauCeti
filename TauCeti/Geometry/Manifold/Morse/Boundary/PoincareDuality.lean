@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.DualOrientation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 import TauCeti.Algebra.Homology.CochainComplex.Antidiagonal
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Poincaré duality for the integral Morse complex
@@ -22,9 +23,10 @@ manifolds. The opposite function `-f`, with the pseudo-gradient `-X` and the dua
 identity of boundary maps into an identification of complexes and of their (co)homology.
 
 The integral Morse cochain complex of `f`, and with it every complex and duality statement below,
-is built under the hypothesis `hsq` that the integral Morse boundary of `f` squares to zero. That
-hypothesis, which needs the orientations of the compactified spaces of index-two trajectories, is
-not proved in the library yet, so the results here are conditional on it.
+is built under the hypothesis `hsq` that the integral Morse boundary of `f` squares to zero. For a
+Morse–Smale pseudo-gradient that hypothesis holds: it is discharged by
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential`.
 
 * **`∂² = 0` for `-f`.** The Morse boundary of `-f` squares to zero exactly when that of `f` does
   (`IsMorseSmale.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_iff`, in
@@ -198,22 +200,21 @@ theorem bijective_signedCochainToNegChain {i k : ℕ} (hik : i + k = finrank ℝ
     Function.Bijective (hf.signedCochainToNegChain R i k) := by
   have := hf.neg.finite_criticalPoints.to_subtype
   set e := hf.criticalPointsIndexNegEquiv ((add_comm k i).trans hik)
-  have hε : (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R) * (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R) =
-      1 := by
-    rw [← Int.cast_mul, ← mul_pow, neg_one_mul, neg_neg, one_pow, Int.cast_one]
   refine ⟨fun a b hab ↦ Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_, fun c ↦ ?_⟩
   · -- The values of `a` and `b` at `p` are recovered from the coefficients at `p` read as a
     -- critical point of `-f`, since the sign squares to `1`.
     have h := DFunLike.congr_fun hab (e.symm p)
     rw [signedCochainToNegChain_apply_of_add_eq hf hik,
       signedCochainToNegChain_apply_of_add_eq hf hik, e.apply_symm_apply] at h
-    simpa only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_assoc, hε, mul_one] using
+    simpa only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_assoc, ← Int.cast_mul,
+      neg_one_pow_mul_neg_one_pow, Int.cast_one, mul_one] using
       congrArg (· * (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R)) h
   · -- The cochain with values `c q * (-1) ^ ((i + 1).choose 2)` is sent to `c`.
     refine ⟨Finsupp.linearCombination ℤ
       fun p ↦ c (e.symm p) * (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R), Finsupp.ext fun q ↦ ?_⟩
     rw [signedCochainToNegChain_apply_of_add_eq hf hik, Finsupp.linearCombination_single, one_smul,
-      e.symm_apply_apply, mul_assoc, hε, mul_one]
+      e.symm_apply_apply, mul_assoc, ← Int.cast_mul, neg_one_pow_mul_neg_one_pow, Int.cast_one,
+      mul_one]
 
 end IsMorse
 
@@ -249,14 +250,8 @@ theorem IsMorseSmale.signedCochainToNegChain_comp_signedMorseBoundaryAt (hMS : h
       exact P.property
     -- The value of `a` on the boundary of `P` is the sum of its values at the critical points `q`
     -- of index `i` weighted by the boundary coefficients from `P` to `q`.
-    have ha : a (hX.signedMorseBoundaryAt 𝔬 hf ℤ i (Finsupp.single P 1)) =
-        ∑ q, a (Finsupp.single q 1) * (hX.signedMorseBoundaryCoeff 𝔬 P q : R) := by
-      conv_lhs => rw [← Finsupp.univ_sum_single (hX.signedMorseBoundaryAt 𝔬 hf ℤ i _)]
-      rw [map_sum]
-      refine Finset.sum_congr rfl fun q _ ↦ ?_
-      rw [signedMorseBoundaryAt_single_apply, one_mul, Int.cast_id, ← Finsupp.smul_single_one,
-        map_zsmul, zsmul_eq_mul']
-    rw [hf.signedCochainToNegChain_apply_of_add_eq (by omega), LinearMap.comp_apply, ha,
+    rw [hf.signedCochainToNegChain_apply_of_add_eq (by omega), LinearMap.comp_apply,
+      apply_signedMorseBoundaryAt_single, finsum_eq_sum_of_fintype,
       signedMorseBoundaryAt_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _, Finset.sum_mul]
     refine Fintype.sum_equiv e.symm _ _ fun q ↦ ?_
     rw [hf.signedCochainToNegChain_apply_of_add_eq (by omega), e.apply_symm_apply,
@@ -270,7 +265,7 @@ theorem IsMorseSmale.signedCochainToNegChain_comp_signedMorseBoundaryAt (hMS : h
     have hq' : Set.equivOfEq criticalPoints_neg (e.symm q).val = q.val := by
       ext
       simp [e]
-    rw [hP', hq', hP, Nat.choose_succ_succ' (i + 1), Nat.choose_one_right, pow_add]
+    rw [hP', hq', hP, neg_one_pow_add_one_choose_two (i + 1)]
     ring
   · rw [hf.signedCochainToNegChain_eq_zero (by omega), hf.signedCochainToNegChain_eq_zero hik,
       LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
@@ -298,8 +293,8 @@ theorem IsMorseSmale.signedMorseCochainComplex_d_comp_ofHom_signedCochainToNegCh
 for `i + k = n`, reading integral cochains of `f` as chains of `-f` identifies the Morse cohomology
 of `f` with coefficients in `R` in degree `i` with the Morse homology of `-f`, for the
 pseudo-gradient `-X` and the dual orientation data, with coefficients in `R` in degree `k`.
-This is conditional on the hypothesis `hsq` that the integral Morse boundary of `f` squares to
-zero, which builds both complexes and is not proved in the library yet. -/
+Both complexes are built from the hypothesis `hsq` that the integral Morse boundary of `f` squares
+to zero, which `IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary` provides. -/
 noncomputable def IsMorseSmale.signedMorseCohomologyEquivNegHomology {i k : ℕ}
     (hik : i + k = finrank ℝ E) :
     (hX.signedMorseCochainComplex 𝔬 hf R hsq).homology i ≃ₗ[R]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Acceleration
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # Regularity of covariant differentiation along curves

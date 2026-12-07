@@ -10,12 +10,12 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Basic.Sign.Basic
+public import TauCeti.Analysis.Fredholm.DeterminantLine.Reduction
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.Transvection.Basic
 import Mathlib.Topology.Instances.Sign
@@ -26,6 +26,9 @@ import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.Analysis.Normed.Operator.Bordered
+import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.LinearMap.Bordered
 
 /-!
@@ -56,6 +59,17 @@ neighbourhood `U` of `0` such that for `s` near `t`
 * if `κ (s - t) < 0`, then the zeros of `f s` in `U` are exactly `0`, `x₀` and `σ x₀` for some
   `x₀` with `σ x₀ ≠ x₀`.
 
+**Orientations in Banach spaces.** In infinite dimensions the sign of a nondegenerate zero `x`
+of `f s` is read off an orientation of the Fredholm determinant line of `D(f s)_x`. Let `o` be a
+continuous orientation (`TauCeti.IsDetLineCoherentOn`) of the determinant lines of the
+derivatives `D(f s)_x` over a neighbourhood of `(t, 0)`, and say that a zero `x` with `D(f s)_x`
+bijective has the sign with which `o (s, x)` reads in the trivialization given by bijectivity
+(`LinearMap.detLineEquivOfBijective`). Then there is a sign `ε ≠ 0` such that for `s` near `t`
+(`TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_isDetLineCoherentOn`)
+
+* for `s ≠ t` the trivial zero is nondegenerate, of sign `ε · sign (κ (s - t))`;
+* when `κ (s - t) < 0`, the two nontrivial zeros `x₀` and `σ x₀` are nondegenerate, of sign `ε`.
+
 **Odd families of a finite-dimensional space.** When `F = E` is finite-dimensional and
 `σ = τ = -1`, so that `f s` is odd, the hypotheses on `σ`, `τ`, `v` and `φ` hold automatically,
 `D²(f t)₀ = 0` allows `w = 0`, and Jacobian signs are defined. Then there is moreover a sign
@@ -75,7 +89,7 @@ be such a family of Fredholm maps between Banach spaces of sections, equivariant
 transformation of the double cover, with the trivial zero the doubly covered torus and the orbit
 `{x₀, σ x₀}` a single embedded torus in twice its class; the change of the orbit count would then
 be what Taubes's four-twist weights of the tori account for. This file does not set up that
-deformation problem, and in infinite dimensions it does not compare orientations. The
+deformation problem. The
 one-dimensional case is `TauCeti.eventually_pitchfork`; the fold point, where a pair of zeros of
 opposite signs is born, is `TauCeti.exists_mem_nhds_setOf_apply_eq_zero_eq_pair`.
 
@@ -99,6 +113,13 @@ dimensions, with `M = D(f s) - (φ ∘ D(f s)) ⊗ c + ℓ ⊗ c` the derivative
 and `det M` has a constant sign near `(t, 0)`. So the Jacobian signs of the zeros of `f s` are
 `ε` times the signs of `∂ₐ h` at the corresponding zeros of `h s`.
 
+In Banach spaces the orientation `o` is read in the kernel chart of `D(f t)₀` with stabilizer the
+line through `c` and kernel coordinate `ℓ`. At `X s a`, the equation `D(f s) e + w • c = 0` forces
+`∂ₐ h (s, a) · ℓ e + w = 0`, since `D(f s) (∂ₐ X) = ∂ₐ h • c` and `ℓ (∂ₐ X) = 1`. So
+multiplication by `∂ₐ h (s, a)` is a reduction of `D(f s)` at `X s a`, and the orientation sign
+there is a fixed sign times the sign of `∂ₐ h`
+(`TauCeti.IsDetLineCoherentOn.exists_eventually_sign_detLineEquivOfBijective_eq`).
+
 ## Main results
 
 * `TauCeti.exists_contDiffAt_apply_eq_smul_of_equivariant`: the Lyapunov–Schmidt reduction of an
@@ -107,6 +128,8 @@ and `det M` has a constant sign near `(t, 0)`. So the Jacobian signs of the zero
   reduced function at `(t, 0)`, which identify the pitchfork coefficients.
 * `TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_equivariant`: the zeros of an
   equivariant family of maps between Banach spaces near a pitchfork point.
+* `TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_isDetLineCoherentOn`: their
+  orientations, for a continuous orientation of the determinant lines of the derivatives.
 * `TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork`: the zeros of an odd family of maps of
   a finite-dimensional space near a pitchfork point, and their Jacobian signs.
 * `TauCeti.exists_mem_nhds_finsum_sign_det_fderiv_eq_pitchfork`: the signed counts of all zeros
@@ -710,6 +733,29 @@ theorem exists_contDiffAt_apply_eq_smul_of_equivariant (hf : ContDiffAt ℝ 3 (u
     simp only [hz0, map_zero, zero_smul, sub_zero, zero_add] at h
     exact congrArg Prod.snd h
 
+/-- **The reduction of an equivariant family with odd normalizers.** In the setting of
+`TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_equivariant`, with `v ≠ 0` and `φ ≠ 0`,
+there are `c` with `φ c = 1` and `τ c = -c` and `ℓ` with `ℓ v = 1` and `ℓ ∘ σ = -ℓ`, and with
+them the reduced map `X` of `TauCeti.exists_contDiffAt_apply_eq_smul_of_equivariant`. -/
+private theorem exists_reduction_of_equivariant (hf : ContDiffAt ℝ 3 (uncurry f) (t, 0))
+    (h0 : ∀ᶠ s in 𝓝 t, f s 0 = 0) {σ : E →L[ℝ] E} {τ : F →L[ℝ] F} (hσ : Involutive σ)
+    (hτ : Involutive τ) (hfσ : ∀ᶠ p in 𝓝 (t, (0 : E)), f p.1 (σ p.2) = τ (f p.1 p.2)) {v : E}
+    (hker : LinearMap.ker (fderiv ℝ (f t) 0 : E →ₗ[ℝ] F) = ℝ ∙ v) (hσv : σ v = -v)
+    {φ : StrongDual ℝ F}
+    (hrange : LinearMap.range (fderiv ℝ (f t) 0 : E →ₗ[ℝ] F) = LinearMap.ker (φ : F →ₗ[ℝ] ℝ))
+    (hφτ : ∀ y, φ (τ y) = -φ y) (hv : v ≠ 0) (hφ0 : (φ : F →ₗ[ℝ] ℝ) ≠ 0) :
+    ∃ (c : F) (ℓ : StrongDual ℝ E), φ c = 1 ∧ ℓ v = 1 ∧
+      ∃ X : ℝ → ℝ → E, ContDiffAt ℝ 3 (uncurry X) (t, 0) ∧ X t 0 = 0 ∧
+        (∀ᶠ s in 𝓝 t, X s 0 = 0) ∧
+        (∀ᶠ p in 𝓝 (t, (0 : ℝ)), f p.1 (X p.1 p.2) = φ (f p.1 (X p.1 p.2)) • c ∧
+          ℓ (X p.1 p.2) = p.2 ∧ X p.1 (-p.2) = σ (X p.1 p.2)) ∧
+        ∃ N ∈ 𝓝 (t, (0 : E)), ∀ z ∈ N, f z.1 z.2 = 0 → X z.1 (ℓ z.2) = z.2 := by
+  obtain ⟨c, hc, hτc⟩ := Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive
+    (g := (τ : F →ₗ[ℝ] F)) hτ (φ := (φ : F →ₗ[ℝ] ℝ)) hφτ hφ0
+  obtain ⟨ℓ, hℓ, hℓσ⟩ := SeparatingDual.exists_eq_one_and_apply_eq_neg_of_involutive hσ hv hσv
+  exact ⟨c, ℓ, hc, hℓ,
+    exists_contDiffAt_apply_eq_smul_of_equivariant hf h0 hfσ hker hrange hℓ hℓσ hc hτc⟩
+
 /-- **The pitchfork of an equivariant family for a positive cubic coefficient.** This is
 `TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_equivariant` under the additional
 assumption `0 < φ (D³(f t)₀ (v, v, v)) - 3 φ (D²(f t)₀ (w, v))`; the general case applies it to
@@ -737,24 +783,10 @@ private theorem exists_mem_nhds_pitchfork_of_equivariant_of_pos
         ∃ x₀, σ x₀ ≠ x₀ ∧ {x ∈ U | f s x = 0} = {0, x₀, σ x₀}) := by
   have hφ (y : E) : φ (fderiv ℝ (f t) 0 y) = 0 :=
     LinearMap.mem_ker.1 (hrange ▸ LinearMap.mem_range_self _ y)
-  -- Auxiliary vectors and functionals, odd under the symmetries: `φ c = 1`, `τ c = -c`,
-  -- `ℓ v = 1` and `ℓ ∘ σ = -ℓ`.
-  have hv0 : v ≠ 0 := by rintro rfl; simp at hγ
-  obtain ⟨c₀, hc₀⟩ : ∃ c₀, φ c₀ = 1 := by
-    obtain ⟨y, hy⟩ : ∃ y, φ y ≠ 0 := by
-      by_contra! h
-      exact hβ (h _)
-    exact ⟨(φ y)⁻¹ • y, by simp [hy]⟩
-  set c : F := (2 : ℝ)⁻¹ • (c₀ - τ c₀)
-  have hc : φ c = 1 := by simp only [c, map_smul, map_sub, hφτ, hc₀]; norm_num
-  have hτc : τ c = -c := by simp only [c, map_smul, map_sub, hτ c₀]; module
-  obtain ⟨ℓ₀, hℓ₀⟩ := SeparatingDual.exists_eq_one (R := ℝ) hv0
-  set ℓ : StrongDual ℝ E := (2 : ℝ)⁻¹ • (ℓ₀ - ℓ₀.comp σ)
-  have hℓ : ℓ v = 1 := by simp [ℓ, hσv, hℓ₀]; norm_num
-  have hℓσ (x : E) : ℓ (σ x) = -ℓ x := by simp [ℓ, hσ x]; ring
   -- Reduce to the scalar family `a ↦ φ (f s (X s a))`.
-  obtain ⟨X, hX, hX0, hXs0, hev, N, hN, hNX⟩ :=
-    exists_contDiffAt_apply_eq_smul_of_equivariant hf h0 hfσ hker hrange hℓ hℓσ hc hτc
+  obtain ⟨c, ℓ, hc, hℓ, X, hX, hX0, hXs0, hev, N, hN, hNX⟩ :=
+    exists_reduction_of_equivariant hf h0 hσ hτ hfσ hker hσv hrange hφτ
+      (by rintro rfl; simp at hγ) (fun h ↦ hβ (LinearMap.congr_fun h _))
   obtain ⟨U, hU, hUs⟩ := exists_mem_nhds_of_reduction_of_pos hf hfσ hker hφ hφτ hℓ hw hγ hβ hc
     hX hX0 hXs0 hev hN hNX (Q := fun _ ↦ True) (by simp)
   exact ⟨U, hU, hUs.mono fun s hs ↦ ⟨hs.2.2.2.1, fun hlt ↦
@@ -805,6 +837,195 @@ theorem exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_equivariant
     simpa only [neg_apply, e] using h
   · exact exists_mem_nhds_pitchfork_of_equivariant_of_pos hf h0 hσ hτ hfσ hker hσv hrange hφτ hw
       hγ (right_ne_zero_of_mul hκ)
+
+/-! ### Orientations of the zeros -/
+
+/-- **The orientation signs of the reduction.** In the setting of
+`TauCeti.exists_contDiffAt_apply_eq_smul_of_equivariant`, let `o` be a continuous orientation of
+the determinant lines of `p ↦ D(f p.1)_{p.2}` on a neighbourhood of `(t, 0)`. Near `(t, 0)`,
+`D(f s)` is bijective at `X s a` when the `a`-derivative of `φ (f s (X s a))` is nonzero, and `o`
+then reads at `(s, X s a)` with a fixed nonzero sign times the sign of that derivative. -/
+private theorem exists_eventually_sign_detLineEquivOfBijective_fderiv_eq
+    (hf : ContDiffAt ℝ 3 (uncurry f) (t, 0)) {X : ℝ → ℝ → E}
+    (hX : ContDiffAt ℝ 3 (uncurry X) (t, 0)) (hX0 : X t 0 = 0) {v : E}
+    (hker : LinearMap.ker (fderiv ℝ (f t) 0 : E →ₗ[ℝ] F) = ℝ ∙ v) {φ : StrongDual ℝ F}
+    (hrange : LinearMap.range (fderiv ℝ (f t) 0 : E →ₗ[ℝ] F) = LinearMap.ker (φ : F →ₗ[ℝ] ℝ))
+    {ℓ : StrongDual ℝ E} (hℓ : ℓ v = 1) {c : F} (hc : φ c = 1)
+    (hev : ∀ᶠ p in 𝓝 (t, (0 : ℝ)), f p.1 (X p.1 p.2) = φ (f p.1 (X p.1 p.2)) • c ∧
+      ℓ (X p.1 p.2) = p.2)
+    {o : ∀ p : ℝ × E, (fderiv ℝ (f p.1) p.2 : E →ₗ[ℝ] F).detLine} {W : Set (ℝ × E)}
+    (hW : W ∈ 𝓝 (t, (0 : E)))
+    (ho : IsDetLineCoherentOn (fun p : ℝ × E ↦ fderiv ℝ (f p.1) p.2) o W) :
+    ∃ ε : SignType, ε ≠ 0 ∧ ∀ᶠ p : ℝ × ℝ in 𝓝 (t, 0),
+      (deriv (fun a ↦ φ (f p.1 (X p.1 a))) p.2 ≠ 0 →
+        Bijective (fderiv ℝ (f p.1) (X p.1 p.2))) ∧
+      ∀ hb : Bijective (fderiv ℝ (f p.1) (X p.1 p.2)),
+        SignType.sign ((fderiv ℝ (f p.1) (X p.1 p.2) : E →ₗ[ℝ] F).detLineEquivOfBijective hb
+          (o (p.1, X p.1 p.2))) =
+          ε * SignType.sign (deriv (fun a ↦ φ (f p.1 (X p.1 a))) p.2) := by
+  set T : ℝ × E → E →L[ℝ] F := fun p ↦ fderiv ℝ (f p.1) p.2
+  set D₂ : ℝ →L[ℝ] F := (ContinuousLinearMap.id ℝ ℝ).smulRight c
+  have hTc : ContinuousAt T (t, 0) := by
+    have h : ContDiffAt ℝ 3 (uncurry fun (p : ℝ × E) (x : E) ↦ f p.1 x) ((t, (0 : E)), (0 : E)) :=
+      hf.comp ((t, (0 : E)), (0 : E)) (contDiffAt_fst.fst.prodMk contDiffAt_snd)
+    exact (h.fderiv (contDiffAt_snd (n := 2)) (by norm_num)).continuousAt
+  -- The block bordering by `c` and `ℓ` is a kernel chart at `(t, 0)`, hence near it, and it
+  -- reads the orientation signs.
+  have hchart : ∀ᶠ q in 𝓝 (t, (0 : E)),
+      (((T q).coprod D₂).prod (ℓ ∘L ContinuousLinearMap.fst ℝ E ℝ)).IsInvertible :=
+    hTc.eventually_isInvertible_coprod_smulRight_prod hker hrange hℓ hc
+  have h₀ := hchart.self_of_nhds
+  obtain ⟨ε, hε, hsgn⟩ :=
+    ho.exists_eventually_sign_detLineEquivOfBijective_eq (mem_of_mem_nhds hW)
+      hTc.continuousWithinAt h₀
+  rw [nhdsWithin_eq_nhds.2 hW] at hsgn
+  refine ⟨ε, hε, ?_⟩
+  filter_upwards [(tendsto_prodMk_reduction hX.continuousAt hX0).eventually (hsgn.and hchart),
+    eventually_hasDerivAt_reduction hf hX hX0 hev] with p ⟨hp, hpc⟩ ⟨hh, hD, hℓu⟩
+  rw [hh.deriv]
+  set u := deriv (X p.1) p.2
+  set a := φ (fderiv ℝ (f p.1) (X p.1 p.2) u)
+  refine ⟨fun ha ↦ LinearMap.bijective_of_bijective_coprod_smulRight_prod (ℓ := (ℓ : E →ₗ[ℝ] ℝ))
+    hpc.bijective hD hℓu ha.isUnit, fun hb ↦ ?_⟩
+  -- The reduction to multiplication by `a`, read through the injective bordered chart.
+  have hK : ∀ e w, fderiv ℝ (f p.1) (X p.1 p.2) e + D₂ w = 0 →
+      (a • ContinuousLinearMap.id ℝ ℝ) (ℓ e) + w = 0 := by
+    intro e w hew
+    have hw := LinearMap.eq_neg_mul_of_injective_coprod_smulRight_prod (ℓ := (ℓ : E →ₗ[ℝ] ℝ))
+      hpc.injective hD hℓu (h := e) (r := w) (by simpa [D₂] using hew)
+    simp [hw, mul_comm]
+  simp [hp hb _ hK]
+
+/-- **The orientations at a pitchfork for a positive cubic coefficient.** This is
+`TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_isDetLineCoherentOn` under the
+additional assumption `0 < φ (D³(f t)₀ (v, v, v)) - 3 φ (D²(f t)₀ (w, v))`; the general case
+applies it to `φ` or `-φ`. -/
+private theorem exists_mem_nhds_pitchfork_of_isDetLineCoherentOn_of_pos
+    (hf : ContDiffAt ℝ 3 (uncurry f) (t, 0)) (h0 : ∀ᶠ s in 𝓝 t, f s 0 = 0)
+    {σ : E →L[ℝ] E} {τ : F →L[ℝ] F} (hσ : Involutive σ) (hτ : Involutive τ)
+    (hfσ : ∀ᶠ p in 𝓝 (t, (0 : E)), f p.1 (σ p.2) = τ (f p.1 p.2)) {v : E}
+    (hker : LinearMap.ker (fderiv ℝ (f t) 0 : E →ₗ[ℝ] F) = ℝ ∙ v) (hσv : σ v = -v)
+    {φ : StrongDual ℝ F}
+    (hrange : LinearMap.range (fderiv ℝ (f t) 0 : E →ₗ[ℝ] F) = LinearMap.ker (φ : F →ₗ[ℝ] ℝ))
+    (hφτ : ∀ y, φ (τ y) = -φ y) {w : E}
+    (hw : fderiv ℝ (f t) 0 w = fderiv ℝ (fderiv ℝ (f t)) 0 v v)
+    (hγ : 0 < φ (fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) 0 v v v) -
+      3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v))
+    (hβ : φ (deriv (fun r ↦ fderiv ℝ (f r) 0 v) t) ≠ 0)
+    {o : ∀ p : ℝ × E, (fderiv ℝ (f p.1) p.2 : E →ₗ[ℝ] F).detLine} {W : Set (ℝ × E)}
+    (hW : W ∈ 𝓝 (t, (0 : E)))
+    (ho : IsDetLineCoherentOn (fun p : ℝ × E ↦ fderiv ℝ (f p.1) p.2) o W) :
+    ∃ ε : SignType, ε ≠ 0 ∧ ∃ U ∈ 𝓝 (0 : E), ∀ᶠ s in 𝓝 t,
+      (s ≠ t → ∃ hb : Bijective (fderiv ℝ (f s) 0),
+        SignType.sign ((fderiv ℝ (f s) 0 : E →ₗ[ℝ] F).detLineEquivOfBijective hb (o (s, 0))) =
+          ε * SignType.sign ((φ (fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) 0 v v v) -
+            3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v)) *
+            φ (deriv (fun r ↦ fderiv ℝ (f r) 0 v) t) * (s - t))) ∧
+      (0 ≤ (φ (fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) 0 v v v) -
+          3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v)) *
+          φ (deriv (fun r ↦ fderiv ℝ (f r) 0 v) t) * (s - t) →
+        {x ∈ U | f s x = 0} = {0}) ∧
+      ((φ (fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) 0 v v v) -
+          3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v)) *
+          φ (deriv (fun r ↦ fderiv ℝ (f r) 0 v) t) * (s - t) < 0 →
+        ∃ x₀, σ x₀ ≠ x₀ ∧ {x ∈ U | f s x = 0} = {0, x₀, σ x₀} ∧
+          (∃ hb : Bijective (fderiv ℝ (f s) x₀),
+            SignType.sign ((fderiv ℝ (f s) x₀ : E →ₗ[ℝ] F).detLineEquivOfBijective hb
+              (o (s, x₀))) = ε) ∧
+          ∃ hb : Bijective (fderiv ℝ (f s) (σ x₀)),
+            SignType.sign ((fderiv ℝ (f s) (σ x₀) : E →ₗ[ℝ] F).detLineEquivOfBijective hb
+              (o (s, σ x₀))) = ε) := by
+  have hφ (y : E) : φ (fderiv ℝ (f t) 0 y) = 0 :=
+    LinearMap.mem_ker.1 (hrange ▸ LinearMap.mem_range_self _ y)
+  -- Reduce to the scalar family `a ↦ φ (f s (X s a))`, whose derivative signs give the
+  -- orientation signs.
+  obtain ⟨c, ℓ, hc, hℓ, X, hX, hX0, hXs0, hev, N, hN, hNX⟩ :=
+    exists_reduction_of_equivariant hf h0 hσ hτ hfσ hker hσv hrange hφτ
+      (by rintro rfl; simp at hγ) (fun h ↦ hβ (LinearMap.congr_fun h _))
+  obtain ⟨ε, hε, hQ⟩ := exists_eventually_sign_detLineEquivOfBijective_fderiv_eq hf hX hX0 hker
+    hrange hℓ hc (hev.mono fun p hp ↦ ⟨hp.1, hp.2.1⟩) hW ho
+  obtain ⟨U, hU, hUs⟩ := exists_mem_nhds_of_reduction_of_pos hf hfσ hker hφ hφτ hℓ hw hγ hβ hc
+    hX hX0 hXs0 hev hN hNX hQ
+  refine ⟨ε, hε, U, hU, hUs.mono fun s hs ↦ ?_⟩
+  obtain ⟨hs0, hQ0, hsign, hle, hlt⟩ := hs
+  rw [hs0] at hQ0
+  refine ⟨fun hst ↦ ?_, hle, fun hneg ↦ ?_⟩
+  · -- For `s ≠ t` the trivial zero has nonzero reduced derivative, of the sign of `κ (s - t)`.
+    have hd : deriv (fun a ↦ φ (f s (X s a))) 0 ≠ 0 := by
+      rw [← sign_ne_zero, hsign, sign_ne_zero]
+      exact mul_ne_zero (mul_ne_zero hγ.ne' hβ) (sub_ne_zero.2 hst)
+    exact ⟨hQ0.1 hd, by rw [hQ0.2, hsign]⟩
+  · -- The nontrivial zeros `X s a₀` and `X s (-a₀) = σ (X s a₀)` have positive reduced
+    -- derivative.
+    obtain ⟨a₀, hne, hset, hX', hQ₁, hQ₂, hpos, hdeq⟩ := hlt hneg
+    rw [hX'] at hQ₂
+    refine ⟨X s a₀, hne, hset, ⟨hQ₁.1 hpos.ne', by rw [hQ₁.2, sign_pos hpos, mul_one]⟩,
+      hQ₂.1 (hdeq ▸ hpos.ne'), by rw [hQ₂.2, hdeq, sign_pos hpos, mul_one]⟩
+
+/-- **The orientations of the zeros at a pitchfork of an equivariant family.** Let `f s : E → F`
+be a one-parameter family of maps between real Banach spaces satisfying the hypotheses of
+`TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_equivariant`, with
+`κ = (φ (D³(f t)₀ (v, v, v)) - 3 φ (D²(f t)₀ (w, v))) · φ (∂ₛ D(f s)₀ v) ≠ 0`, and let `o` be a
+continuous orientation (`TauCeti.IsDetLineCoherentOn`) of the determinant lines of the
+derivatives `D(f s)_x` over a neighbourhood of `(t, 0)`. At a zero `x` with `D(f s)_x` bijective,
+the sign of `x` is the sign with which `o (s, x)` reads in the trivialization of the determinant
+line given by bijectivity (`LinearMap.detLineEquivOfBijective`). There are a sign `ε ≠ 0` and a
+neighbourhood `U` of `0` such that for every `s` near `t`:
+
+* for `s ≠ t` the trivial zero `0` is nondegenerate, of sign `ε · sign (κ (s - t))`;
+* if `κ (s - t) ≥ 0`, then `0` is the only zero of `f s` in `U`;
+* if `κ (s - t) < 0`, then the zeros of `f s` in `U` are exactly `0`, `x₀` and `σ x₀` for some
+  `x₀` with `σ x₀ ≠ x₀`, and `x₀` and `σ x₀` are both nondegenerate, of sign `ε`, opposite to
+  that of `0`.
+
+So the signed count of all zeros in `U` is `ε` on both sides of `t`, while the orbit
+`{x₀, σ x₀}` born on one side carries the sign that the trivial zero has on the other side. This
+replaces the Jacobian signs of the finite-dimensional
+`TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork` by orientations of Fredholm determinant
+lines, as needed for the deformation problem of a doubly covered torus. -/
+theorem exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_isDetLineCoherentOn
+    (hf : ContDiffAt ℝ 3 (uncurry f) (t, 0)) (h0 : ∀ᶠ s in 𝓝 t, f s 0 = 0)
+    {σ : E →L[ℝ] E} {τ : F →L[ℝ] F} (hσ : Involutive σ) (hτ : Involutive τ)
+    (hfσ : ∀ᶠ p in 𝓝 (t, (0 : E)), f p.1 (σ p.2) = τ (f p.1 p.2)) {v : E}
+    (hker : LinearMap.ker (fderiv ℝ (f t) 0 : E →ₗ[ℝ] F) = ℝ ∙ v) (hσv : σ v = -v)
+    {φ : StrongDual ℝ F}
+    (hrange : LinearMap.range (fderiv ℝ (f t) 0 : E →ₗ[ℝ] F) = LinearMap.ker (φ : F →ₗ[ℝ] ℝ))
+    (hφτ : ∀ y, φ (τ y) = -φ y) {w : E}
+    (hw : fderiv ℝ (f t) 0 w = fderiv ℝ (fderiv ℝ (f t)) 0 v v)
+    (hκ : (φ (fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) 0 v v v) -
+      3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v)) * φ (deriv (fun r ↦ fderiv ℝ (f r) 0 v) t) ≠ 0)
+    {o : ∀ p : ℝ × E, (fderiv ℝ (f p.1) p.2 : E →ₗ[ℝ] F).detLine} {W : Set (ℝ × E)}
+    (hW : W ∈ 𝓝 (t, (0 : E)))
+    (ho : IsDetLineCoherentOn (fun p : ℝ × E ↦ fderiv ℝ (f p.1) p.2) o W) :
+    ∃ ε : SignType, ε ≠ 0 ∧ ∃ U ∈ 𝓝 (0 : E), ∀ᶠ s in 𝓝 t,
+      (s ≠ t → ∃ hb : Bijective (fderiv ℝ (f s) 0),
+        SignType.sign ((fderiv ℝ (f s) 0 : E →ₗ[ℝ] F).detLineEquivOfBijective hb (o (s, 0))) =
+          ε * SignType.sign ((φ (fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) 0 v v v) -
+            3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v)) *
+            φ (deriv (fun r ↦ fderiv ℝ (f r) 0 v) t) * (s - t))) ∧
+      (0 ≤ (φ (fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) 0 v v v) -
+          3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v)) *
+          φ (deriv (fun r ↦ fderiv ℝ (f r) 0 v) t) * (s - t) →
+        {x ∈ U | f s x = 0} = {0}) ∧
+      ((φ (fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) 0 v v v) -
+          3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v)) *
+          φ (deriv (fun r ↦ fderiv ℝ (f r) 0 v) t) * (s - t) < 0 →
+        ∃ x₀, σ x₀ ≠ x₀ ∧ {x ∈ U | f s x = 0} = {0, x₀, σ x₀} ∧
+          (∃ hb : Bijective (fderiv ℝ (f s) x₀),
+            SignType.sign ((fderiv ℝ (f s) x₀ : E →ₗ[ℝ] F).detLineEquivOfBijective hb
+              (o (s, x₀))) = ε) ∧
+          ∃ hb : Bijective (fderiv ℝ (f s) (σ x₀)),
+            SignType.sign ((fderiv ℝ (f s) (σ x₀) : E →ₗ[ℝ] F).detLineEquivOfBijective hb
+              (o (s, σ x₀))) = ε) := by
+  rcases (left_ne_zero_of_mul hκ).lt_or_gt with hγ | hγ
+  · -- For a negative cubic coefficient use `-φ`, which leaves the product `κ` unchanged.
+    have h := exists_mem_nhds_pitchfork_of_isDetLineCoherentOn_of_pos hf h0 hσ hτ hfσ hker hσv
+      (φ := -φ) (by rw [hrange]; ext; simp) (by simp [hφτ]) hw (by simp only [neg_apply]; linarith)
+      (by simpa using right_ne_zero_of_mul hκ) hW ho
+    have e (a b d x : ℝ) : (-a - 3 * -b) * -d * x = (a - 3 * b) * d * x := by ring
+    simpa only [neg_apply, e] using h
+  · exact exists_mem_nhds_pitchfork_of_isDetLineCoherentOn_of_pos hf h0 hσ hτ hfσ hker hσv hrange
+      hφτ hw hγ (right_ne_zero_of_mul hκ) hW ho
 
 end Reduction
 

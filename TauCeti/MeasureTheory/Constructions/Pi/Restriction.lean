@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
-# Permutations of restricted product measures
+# Restrictions of finite product measures
 
 For a finite product with equal factors, permutations of the coordinates preserve
 product measure restricted to sets invariant under the permutation.
+For Lebesgue volume restricted to a closed coordinate box, almost every point
+belongs to the open box (`TauCeti.ae_restrict_Icc_mem_pi_Ioo`).
 -/
 
 public section
@@ -41,3 +44,15 @@ theorem measurePreserving_piCongrLeft_restrict (μ : Measure A) [SigmaFinite μ]
   simpa only [hpre] using hf.restrict_preimage_emb f.measurableEmbedding s
 
 end MeasureTheory
+
+namespace TauCeti
+
+open MeasureTheory
+
+/-- Almost every point for volume restricted to a closed coordinate box lies in the open box. -/
+theorem ae_restrict_Icc_mem_pi_Ioo {ι : Type*} [Fintype ι] {a b : ι → ℝ} :
+    ∀ᵐ x ∂volume.restrict (Icc a b), x ∈ pi univ (fun i ↦ Ioo (a i) (b i)) := by
+  rw [volume_pi, ← Measure.restrict_congr_set Measure.univ_pi_Ioo_ae_eq_Icc]
+  exact ae_restrict_mem (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo)
+
+end TauCeti

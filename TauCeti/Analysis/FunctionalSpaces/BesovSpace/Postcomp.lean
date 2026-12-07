@@ -23,6 +23,8 @@ spaces.
 
 * `TemperedDistribution.MemBesov.postcomp`: `L` maps `B^s_{p,q}(E, F)` into `B^s_{p,q}(E, G)` at the
   level of tempered distributions.
+* `TemperedDistribution.memBesov_iff_forall_postcomp_coord`: for finite-dimensional `F`, `u` lies in
+  `B^s_{p,q}(E, F)` exactly when its coordinates in a basis do.
 * `TauCeti.BesovSpace.postcomp`: the induced operator `B^s_{p,q}(E, F) →L[ℂ] B^s_{p,q}(E, G)`, of
   norm at most `‖L‖` (`TauCeti.BesovSpace.norm_postcomp_le`).
 * `TauCeti.BesovSpace.postcompEquiv`: the isomorphism `B^s_{p,q}(E, F) ≃L[ℂ] B^s_{p,q}(E, G)`
@@ -61,6 +63,20 @@ theorem MemBesov.postcomp {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0�
   gcongr
   exact L.norm_compLp_le (f j)
 
+/-- **Besov regularity is tested on coordinates.** For a basis `(e_j)` of a finite-dimensional `F`
+with coordinate functionals `(c_j)`, a tempered distribution `u` with values in `F` lies in
+`B^s_{p,q}(E, F)` exactly when each coordinate `ψ ↦ c_j (u ψ)` lies in `B^s_{p,q}(E, ℂ)`. -/
+theorem memBesov_iff_forall_postcomp_coord [FiniteDimensional ℂ F] {ι : Type*}
+    (b : Module.Basis ι ℂ F) {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    {u : 𝓢'(E, F)} :
+    u.MemBesov φ s p q ↔
+      ∀ j, MemBesov φ s p q
+        (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) (b.coord j).toContinuousLinearMap u) := by
+  refine ⟨fun hu j ↦ hu.postcomp _, fun h ↦ ?_⟩
+  have := FiniteDimensional.fintypeBasisIndex b
+  rw [← PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord b u]
+  exact MemBesov.sum fun j _ ↦ (h j).postcomp _
+
 end TemperedDistribution
 
 namespace TauCeti.BesovSpace
@@ -74,7 +90,7 @@ variable [CompleteSpace F] [CompleteSpace G] [CompleteSpace H]
 private theorem norm_postcomp_le_aux (L : F →L[ℂ] G) (u : BesovSpace F φ s p q) :
     ‖(u.memBesov_toDistr.postcomp L).toBesovSpace‖ ≤ ‖L‖ * ‖u‖ := by
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_block
-    (F' := G) (φ' := φ) (p' := p) (s' := s) (norm_nonneg L) u
+    (F' := G) (φ' := φ) (p' := p) (s' := s) u
     (w := (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u.toDistr : 𝓢'(E, G)))
     (fun j ↦ L.compLp (u.block j))
     (fun j ↦ littlewoodPaleyBlock_postcomp_eq_compLp L (coe_block u j).symm)

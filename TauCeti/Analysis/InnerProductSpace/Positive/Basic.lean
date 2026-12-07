@@ -12,17 +12,22 @@ import Mathlib.LinearAlgebra.Center
 /-!
 # Elementary inequalities for positive operators
 
-For a positive operator `T` on a possibly infinite-dimensional Hilbert space, `1 + T` is
-invertible (`ContinuousLinearMap.IsPositive.isUnit_one_add`), because
-`re ⟪(1 + T) x, x⟫ ≥ ‖x‖²` bounds it below. This applies in particular to `T = X†X`, which makes
-`(1 + X†X)⁻¹` available in formulas such as the orthogonal projection onto a graph subspace.
+For a positive operator `T` on a possibly infinite-dimensional Hilbert space and real `α > 0`,
+`α • 1 + T` is invertible (`ContinuousLinearMap.IsPositive.isUnit_smul_one_add`), because
+`re ⟪(α • 1 + T) x, x⟫ ≥ α ‖x‖²` bounds it below. This applies in particular to `T = X†X`,
+which makes `(1 + X†X)⁻¹` available in formulas such as the orthogonal projection onto a
+graph subspace.
 
 The quadratic form of a positive endomorphism `A` controls its off-diagonal entries,
 `2 re ⟪x, A y⟫ ≤ re ⟪x, A x⟫ + re ⟪y, A y⟫`
-(`LinearMap.IsPositive.two_mul_re_inner_le`). A positive endomorphism with trace zero is zero
-(`LinearMap.IsPositive.trace_eq_zero_iff`), so endomorphisms `S ≤ T` with the same trace are
-equal (`LinearMap.eq_of_le_of_trace_eq`); in particular symmetric endomorphisms `S ≤ T` with the
-same eigenvalues are equal (`LinearMap.IsSymmetric.eq_of_re_inner_le_of_eigenvalues_eq`).
+(`LinearMap.IsPositive.two_mul_re_inner_le`), and if `-K ≤ A ≤ K`, then
+`2 |re ⟪x, A y⟫| ≤ re ⟪x, K x⟫ + re ⟪y, K y⟫`
+(`LinearMap.two_mul_abs_re_inner_le_of_isPositive_add_of_isPositive_sub`).
+
+A positive endomorphism with trace zero is zero (`LinearMap.IsPositive.trace_eq_zero_iff`), so
+endomorphisms `S ≤ T` with the same trace are equal (`LinearMap.eq_of_le_of_trace_eq`); in
+particular symmetric endomorphisms `S ≤ T` with the same eigenvalues are equal
+(`LinearMap.IsSymmetric.eq_of_re_inner_le_of_eigenvalues_eq`).
 
 An operator `D` between real or complex Hilbert spaces satisfies `D D† ≤ 1` in the Loewner
 order exactly when it is a contraction (`ContinuousLinearMap.self_comp_adjoint_le_one_iff`), so
@@ -64,6 +69,20 @@ theorem IsPositive.two_mul_re_inner_le {A : E →ₗ[𝕜] E} (hA : A.IsPositive
     rw [← hA.isSymmetric x y, ← inner_conj_symm, RCLike.conj_re]
   simp only [map_sub, inner_sub_left, inner_sub_right] at h
   linarith
+
+/-- If `K + A` and `K - A` are positive, the quadratic form of `K` controls the off-diagonal
+entries of `A`: `2 |re ⟪x, A y⟫| ≤ re ⟪x, K x⟫ + re ⟪y, K y⟫`. In the Loewner order of bounded
+operators, the hypothesis is `-K ≤ A ≤ K`. -/
+theorem two_mul_abs_re_inner_le_of_isPositive_add_of_isPositive_sub {A K : E →ₗ[𝕜] E}
+    (h₁ : (K + A).IsPositive) (h₂ : (K - A).IsPositive) (x y : E) :
+    2 * |RCLike.re ⟪x, A y⟫_𝕜| ≤ RCLike.re ⟪x, K x⟫_𝕜 + RCLike.re ⟪y, K y⟫_𝕜 := by
+  have a₁ := h₁.two_mul_re_inner_le x y
+  have a₂ := h₁.two_mul_re_inner_le x (-y)
+  have a₃ := h₂.two_mul_re_inner_le x y
+  have a₄ := h₂.two_mul_re_inner_le x (-y)
+  simp only [LinearMap.add_apply, LinearMap.sub_apply, map_neg, inner_add_right, inner_sub_right,
+    inner_neg_right, inner_neg_left, map_add, map_sub] at a₁ a₂ a₃ a₄
+  rcases abs_cases (RCLike.re ⟪x, A y⟫_𝕜) with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;> linarith
 
 /-- A positive endomorphism of a finite-dimensional space has trace zero iff it is zero: its
 eigenvalues are nonnegative and sum to the trace. -/
@@ -137,6 +156,37 @@ theorem smul_one_nonneg_iff [Nontrivial E] {c : 𝕜} :
     0 ≤ c • (1 : E →L[𝕜] E) ↔ 0 ≤ c := by
   simpa only [nonneg_iff_isPositive] using
     isPositive_one.isPositive_smul_iff (E := E) (𝕜 := 𝕜) one_ne_zero (α := c)
+
+/-- An operator bounded below by a nonnegative real multiple of `1` is positive. -/
+theorem IsPositive.of_smul_one_le {c : ℝ} (hc : 0 ≤ c) {T : E →L[𝕜] E}
+    (hT : (c : 𝕜) • (1 : E →L[𝕜] E) ≤ T) : T.IsPositive :=
+  nonneg_iff_isPositive.mp <|
+    (smul_nonneg (RCLike.ofReal_nonneg.mpr hc) (nonneg_iff_isPositive.mpr isPositive_one)).trans hT
+
+/-- If `T ≤ b • 1` with `b ≤ 1`, then `1 - T` is positive. -/
+theorem IsPositive.one_sub_of_le_smul_one {b : ℝ} (hb : b ≤ 1) {T : E →L[𝕜] E}
+    (hT : T ≤ (b : 𝕜) • (1 : E →L[𝕜] E)) : (1 - T).IsPositive := by
+  have h1 : (0 : E →L[𝕜] E) ≤ 1 := nonneg_iff_isPositive.mpr isPositive_one
+  refine le_def.mp (hT.trans ?_)
+  have hb' : (b : 𝕜) ≤ 1 := by
+    simpa only [RCLike.ofReal_one] using (RCLike.ofReal_le_ofReal (K := 𝕜)).mpr hb
+  simpa only [one_smul] using smul_le_smul_of_nonneg_right hb' h1
+
+/-- A Loewner lower bound `c • 1 ≤ T` gives the quadratic-form lower bound
+`c ‖v‖² ≤ Re ⟪T v, v⟫`. -/
+theorem mul_norm_sq_le_re_inner_of_smul_one_le {c : ℝ} {T : E →L[𝕜] E}
+    (hT : (c : 𝕜) • (1 : E →L[𝕜] E) ≤ T) (v : E) :
+    c * ‖v‖ ^ 2 ≤ RCLike.re ⟪T v, v⟫_𝕜 := by
+  simpa [inner_sub_left, inner_smul_left, inner_self_eq_norm_sq_to_K] using
+    (le_def.mp hT).re_inner_nonneg_left v
+
+/-- A Loewner upper bound `T ≤ c • 1` gives the quadratic-form upper bound
+`Re ⟪T v, v⟫ ≤ c ‖v‖²`. -/
+theorem re_inner_le_mul_norm_sq_of_le_smul_one {c : ℝ} {T : E →L[𝕜] E}
+    (hT : T ≤ (c : 𝕜) • (1 : E →L[𝕜] E)) (v : E) :
+    RCLike.re ⟪T v, v⟫_𝕜 ≤ c * ‖v‖ ^ 2 := by
+  simpa [inner_sub_left, inner_smul_left, inner_self_eq_norm_sq_to_K] using
+    (le_def.mp hT).re_inner_nonneg_left v
 
 /-- Left multiplication `a ↦ T * a` on `E →L[𝕜] E` preserves the Loewner positive cone if and only
 if `T = c • 1` for some nonnegative scalar `c : 𝕜`. -/
@@ -276,16 +326,22 @@ theorem pow_le_pow_of_le_one {T : E →L[𝕜] E} (h0 : 0 ≤ T) (h1 : T ≤ 1) 
 
 variable [CompleteSpace E]
 
-/-- On a complete space, `1 + T` is invertible for every positive operator `T`, since
-`re ⟪(1 + T) x, x⟫ = ‖x‖² + re ⟪T x, x⟫ ≥ ‖x‖²`. For instance `1 + X†X` is invertible, by
-`ContinuousLinearMap.isPositive_adjoint_comp_self`. -/
+/-- On a complete space, `α • 1 + T` is invertible for every positive operator `T` and
+real `α > 0`, since its quadratic form is bounded below by `α ‖x‖²`. -/
+theorem IsPositive.isUnit_smul_one_add {T : E →L[𝕜] E} (hT : T.IsPositive) {α : ℝ}
+    (hα : 0 < α) : IsUnit ((α : 𝕜) • 1 + T) := by
+  refine isUnit_of_forall_le_norm_inner_map _ (c := ⟨α, hα.le⟩) hα fun x => ?_
+  calc ‖x‖ ^ 2 * α ≤ RCLike.re ⟪((α : 𝕜) • 1 + T) x, x⟫_𝕜 := by
+        simp only [add_apply, smul_apply, one_apply_eq_self, inner_add_left,
+          inner_smul_left, inner_self_eq_norm_sq_to_K, map_add,
+          RCLike.conj_ofReal, RCLike.re_ofReal_mul, RCLike.re_ofReal_pow]
+        linarith [hT.re_inner_nonneg_left x]
+    _ ≤ ‖⟪((α : 𝕜) • 1 + T) x, x⟫_𝕜‖ := RCLike.re_le_norm _
+
+/-- On a complete space, `1 + T` is invertible for every positive operator `T`. For instance
+`1 + X†X` is invertible, by `ContinuousLinearMap.isPositive_adjoint_comp_self`. -/
 theorem IsPositive.isUnit_one_add {T : E →L[𝕜] E} (hT : T.IsPositive) : IsUnit (1 + T) := by
-  refine isUnit_of_forall_le_norm_inner_map _ one_pos fun x => ?_
-  rw [NNReal.coe_one, mul_one]
-  calc ‖x‖ ^ 2 ≤ RCLike.re ⟪(1 + T) x, x⟫_𝕜 := by
-        rw [add_apply, one_apply_eq_self, inner_add_left, map_add, inner_self_eq_norm_sq]
-        exact le_add_of_nonneg_right (hT.re_inner_nonneg_left x)
-    _ ≤ ‖⟪(1 + T) x, x⟫_𝕜‖ := RCLike.re_le_norm _
+  simpa using hT.isUnit_smul_one_add zero_lt_one
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 

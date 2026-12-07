@@ -11,11 +11,12 @@ public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frob
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
 
 /-!
-# Frobenius seminorm of the polar factor
+# Frobenius and nuclear seminorms of the polar factor
 
-The squared Frobenius seminorm of the canonical polar factor equals the rank of the map.
-Adding a block from the kernel to the orthogonal complement of the range increases this
-squared seminorm by the squared Frobenius seminorm of the block.
+The squared Frobenius seminorm and the nuclear seminorm of the canonical polar factor both equal
+the rank of the map, since its singular values are `1`, repeated `rank A` times, followed by zeros.
+Adding a block from the kernel to the orthogonal complement of the range increases the squared
+Frobenius seminorm by the squared Frobenius seminorm of the block.
 -/
 
 public section
@@ -40,6 +41,14 @@ theorem _root_.LinearMap.sq_frobenius_polarFactor (A : E →ₗ[𝕜] F) :
   rw [U.range_adjoint_comp_self, U.finrank_range_adjoint, A.range_polarFactor] at htr
   rw [htr] at h
   exact_mod_cast h.symm
+
+/-- The nuclear seminorm of the polar factor is the rank of the original map. -/
+theorem _root_.LinearMap.nuclear_polarFactor (A : E →ₗ[𝕜] F) :
+    nuclear 𝕜 E F A.polarFactor = finrank 𝕜 (LinearMap.range A) := by
+  rw [nuclear_apply, Finsupp.sum, support_singularValues, A.range_polarFactor,
+    Finset.sum_congr rfl (g := fun _ ↦ (1 : ℝ)) fun i hi ↦ by
+      simp [A.singularValues_polarFactor, Finset.mem_range.1 hi]]
+  simp
 
 /-- The squared Frobenius seminorm of the polar factor plus an orthogonal kernel block is the
 rank of the original map plus the squared Frobenius seminorm of that block. -/

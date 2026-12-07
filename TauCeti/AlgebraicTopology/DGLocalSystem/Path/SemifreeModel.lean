@@ -66,6 +66,7 @@ together have one generator for each cell of `B`
 ## Main definitions
 
 * `TauCeti.cellPathChain H R τ n j`: the chain of the `n`-cell `j` in the based path space.
+* `TauCeti.zeroCellPath τ q`: the chosen path to a `0`-cell, as a path to the point of the cell.
 * `TauCeti.brownModel H R τ hC`: a choice of Brown's model of `C_*(P_b B; R)`.
 * `TauCeti.pathComponentBrownModel H R hC`: Brown's model on the cells of the path component of
   `b`, for a CW complex that need not be path connected.
@@ -131,12 +132,19 @@ omit [T2Space B] in
 theorem cellPathChain_succ (m : ℕ) (j : cell C (m + 1)) :
     cellPathChain H R τ (m + 1) j = cellSectionPathChain (H := H) (R := R) (τ (m + 1)) j := (rfl)
 
-/-- The chosen path to the centre of a `0`-cell, as a path to the point of the cell. -/
-private def zeroCellPath (q : cell C 0) : MoorePathBetween B b (zeroCellPoint C q) :=
-  (τ 0 q).cast rfl (by rw [coe_zeroCellPoint, Subsingleton.elim (0 : Fin 0 → ℝ) ![]])
+/-- The chosen path to the centre of a `0`-cell, ending at the centre `zeroCellCenter C q` read as a
+point of the zero-skeleton. -/
+def zeroCellPath (q : cell C 0) : MoorePathBetween B b (zeroCellCenter C q) :=
+  (τ 0 q).cast rfl (coe_zeroCellCenter q)
+
+/-- The chosen path to a `0`-cell is the chosen path to its centre. -/
+@[simp]
+theorem toMoorePath_zeroCellPath (q : cell C 0) :
+    (zeroCellPath τ q).toMoorePath = (τ 0 q).toMoorePath := by
+  rw [zeroCellPath, MoorePathBetween.toMoorePath_cast]
 
 /-- The chain of a `0`-cell is the point chain of the path to the point of the cell. -/
-private theorem cellPathChain_zero_eq (q : cell C 0) :
+theorem cellPathChain_zero_eq (q : cell C 0) :
     cellPathChain H R τ 0 q = cubicalChainModuleLinearMap (G' := H) R
       (MoorePathBetween.toMoorePathFrom b _) (pathChainPoint R (zeroCellPath τ q)) := by
   -- Changing the end point along an equality `c = map 0 q 0` with `c` free is the identity.

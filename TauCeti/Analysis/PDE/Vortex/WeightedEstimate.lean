@@ -11,6 +11,8 @@ public import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.SoftMin
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.Truncation
 import TauCeti.Analysis.PDE.Vortex.DerivativeDecay
+import TauCeti.Analysis.PDE.Vortex.Gauge.IntegrationByParts
+import TauCeti.Analysis.PDE.Vortex.Gauge.Symbol
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Sqrt
@@ -117,6 +119,8 @@ All in the namespace `TauCeti.Vortex`:
   `exists_integral_exp_mul_infDist_sq_mul_norm_sq_gaugeFixedAdjoint_le_mul_integral`: the same
   estimates with weights `exp(c d_D)` centred on the zeros, with constants depending only on `m`
   and `c`, uniformly over the moduli space.
+* `integral_norm_sq_gaugeFixedOperator_fun_smul_le`: the integrated Leibniz bound
+  `∫ |L_x (w y)|² ≤ 2 ∫ w² |L_x y|² + 2 c² ∫ w² |y|²` for weights with `|dw| ≤ |c| |w|`.
 * `exists_integral_gaugeFixedGradientDensity_fun_smul_le`: the weighted Gårding inequality.
 * `exists_integral_gaugeFixedGradientDensity_exp_smul_gaugeFixedAdjoint_le` and
   `exists_integral_norm_fderiv_sq_exp_smul_gaugeFixedAdjoint_le`: the weighted covariant and
@@ -633,12 +637,6 @@ theorem exists_integral_exp_mul_norm_sq_gaugeFixedAdjoint_le_mul_integral_exp_mu
 
 /-! ### Weights centred on the zeros, uniformly over the moduli space -/
 
-/-- A vortex with the degree-`m` end framing has at most `m` distinct zeros. -/
-private theorem card_toFinset_le_of_tendsto {m : ℕ} {D : Multiset ℂ}
-    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
-    (hD : IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z)) : D.toFinset.card ≤ m :=
-  (Multiset.toFinset_card_le D).trans (hD.card_eq_of_tendsto_mul_inv_pow hframe).le
-
 /-- At a vortex with the degree-`m` end framing and zero divisor `D`, let `16 m < C`, `a < 1 / 4`
 and `ρ = √(m C / (1 - 4a))`. Wherever the soft distance to the zeros differs from `√b + ρ` by more
 than `ρ + log m`, every zero is at distance at least `ρ` and the mass `|α|² / 4` is at least `a`. -/
@@ -650,15 +648,10 @@ private theorem le_mass_of_lt_abs_softMinDist_sub (hx : ContDiff ℝ ∞ x)
     (hz : √(m * C / (1 - 4 * a)) + Real.log m <
       |softMinDist b D.toFinset z - (√b + √(m * C / (1 - 4 * a)))|) :
     a ≤ x z 2 ^ 2 + x z 3 ^ 2 := by
-  have := one_sub_lt_normSq_of_forall_le_norm_sub hx hsol hframe hD hC ha (z := z) fun a' ha' ↦ by
-    have hs : D.toFinset.Nonempty := ⟨a', Multiset.mem_toFinset.2 ha'⟩
-    -- The soft distance is at least `√b - log m`, so it exceeds `√b + ρ`.
-    have h₁ := sqrt_sub_log_card_le_softMinDist (b := b) (z := z) hs
-    have hk : Real.log D.toFinset.card ≤ Real.log m := Real.log_le_log
-      (by exact_mod_cast hs.card_pos) (by exact_mod_cast card_toFinset_le_of_tendsto hframe hD)
-    refine le_norm_sub_of_sqrt_add_le_softMinDist (b := b) ?_ (Multiset.mem_toFinset.2 ha')
-    rcases lt_abs.1 hz with h | h <;>
-      linarith [Real.sqrt_nonneg (m * C / (1 - 4 * a)), Real.log_natCast_nonneg m]
+  have := one_sub_lt_normSq_of_forall_le_norm_sub hx hsol hframe hD hC ha (z := z) fun a' ha' ↦
+    le_norm_sub_of_lt_abs_softMinDist_sub (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
+      hz
+      (Multiset.mem_toFinset.2 ha')
   linarith
 
 /-- **Weighted coercivity of `L_x L_x*` with weights centred on the zeros.** For every degree `m`
@@ -724,8 +717,9 @@ theorem exists_pos_forall_mul_integral_sq_mul_norm_sq_le_gaugeFixedOperator_of_s
   · exact (hdV₂ z).trans (mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (sq_nonneg c)
       (pow_le_one₀ (norm_nonneg _) (norm_fderiv_softMinDist_le_one hb _ z))) (sq_nonneg _))
   · -- Where `θ` is not `π / 2`, `Φ ≤ √b + r₁ + R₂` and the gradient of `Φ` is at most `ε`.
-    have hΦS : ‖fderiv ℝ Φ z‖ ≤ ε := hflat _ (card_toFinset_le_of_tendsto hframe hD) z (by
-      simp only [Set.mem_ofPred_eq, s₀, r₁] at hz ⊢; linarith)
+    have hΦS : ‖fderiv ℝ Φ z‖ ≤ ε :=
+      hflat _ (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe) z (by
+        simp only [Set.mem_ofPred_eq, s₀, r₁] at hz ⊢; linarith)
     exact (hdV₂ z).trans (mul_le_mul_of_nonneg_right ((mul_le_of_le_one_left (sq_nonneg _)
       (by linarith)).trans (sq_le_div_sixteen_of_le_sqrt_div_four (norm_nonneg _) hm.le hΦS))
       (sq_nonneg _))
@@ -763,7 +757,8 @@ theorem exists_integral_exp_mul_infDist_sq_mul_norm_sq_le_mul_integral_gaugeFixe
   have hx₁ : ContDiff ℝ 1 x := hx.of_le (by simp)
   -- The two weights are comparable, since the soft minimum is within `√b + log m` of the
   -- distance to the zeros.
-  have hcmp := abs_softMinDist_sub_infDist_le hb.le (card_toFinset_le_of_tendsto hframe hD)
+  have hcmp :=
+    abs_softMinDist_sub_infDist_le hb.le (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
   have hw : Continuous fun z ↦ Real.exp (c * Metric.infDist z (D.toFinset : Set ℂ)) :=
     (continuous_const.mul (Metric.continuous_infDist_pt _)).rexp
   have hV : Continuous fun z ↦ Real.exp (c * softMinDist b D.toFinset z) :=
@@ -822,7 +817,8 @@ theorem exists_integral_exp_mul_infDist_sq_mul_norm_sq_gaugeFixedAdjoint_le_mul_
   have hA := integral_sq_mul_norm_sq_gaugeFixedAdjoint_le_add (μ := μ) hx₁ hη hηc hW
     (norm_fderiv_exp_mul_softMinDist_sq_le one_pos _ c)
   -- The comparison of the weights.
-  have hcmp := abs_softMinDist_sub_infDist_le zero_le_one (card_toFinset_le_of_tendsto hframe hD)
+  have hcmp :=
+    abs_softMinDist_sub_infDist_le zero_le_one (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
   rw [Real.sqrt_one] at hcmp
   have hle {F : ℂ → EuclideanSpace ℝ (Fin 4)} (hF : Continuous F) (hFs : HasCompactSupport F) :=
     integral_mul_norm_sq_le_mul_of_le (ν := μ) (w := fun z ↦ W z ^ 2) (fun z ↦ sq_nonneg _)
@@ -854,6 +850,33 @@ theorem exists_integral_exp_mul_infDist_sq_mul_norm_sq_gaugeFixedAdjoint_le_mul_
 
 /-! ### Weighted gradient estimates -/
 
+/-- **The integrated Leibniz bound for `L_x` under a weight.** For a continuous `x`, a `C¹`
+weight `w` with `|dw| ≤ |c| |w|` and a compactly supported `C¹` variation `y`,
+
+`∫ |L_x (w y)|² ≤ 2 ∫ w² |L_x y|² + 2 c² ∫ w² |y|²`. -/
+theorem integral_norm_sq_gaugeFixedOperator_fun_smul_le (hx : Continuous x) {c : ℝ}
+    (hw : ContDiff ℝ 1 w) (hdw : ∀ z, ‖fderiv ℝ w z‖ ^ 2 ≤ c ^ 2 * w z ^ 2)
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : ContDiff ℝ 1 y) (hyc : HasCompactSupport y) :
+    ∫ z, ‖gaugeFixedOperator x (fun t ↦ w t • y t) z‖ ^ 2 ∂μ ≤
+      2 * ∫ z, w z ^ 2 * ‖gaugeFixedOperator x y z‖ ^ 2 ∂μ +
+        2 * c ^ 2 * ∫ z, w z ^ 2 * ‖y z‖ ^ 2 ∂μ := by
+  have hwy := hw.continuous.integrable_sq_mul_norm_sq_of_hasCompactSupport (μ := μ)
+    hy.continuous hyc
+  have hwL := hw.continuous.integrable_sq_mul_norm_sq_of_hasCompactSupport (μ := μ)
+    (continuous_gaugeFixedOperator hx hy)
+    (hasCompactSupport_gaugeFixedOperator hyc)
+  rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hwL.const_mul _)
+    (hwy.const_mul _)]
+  refine integral_mono ((continuous_gaugeFixedOperator hx
+    (hw.smul hy)).integrable_norm_sq_of_hasCompactSupport
+      (hasCompactSupport_gaugeFixedOperator (hyc.smul_left (f := w))))
+    ((hwL.const_mul _).add (hwy.const_mul _)) fun z ↦ ?_
+  -- Pointwise, `|L_x (w y)|² ≤ 2 w² |L_x y|² + 2 c² w² |y|²` by the Leibniz rule.
+  refine (norm_sq_gaugeFixedOperator_fun_smul_le x (hw.differentiable (by norm_num) z)
+    (hy.differentiable (by norm_num) z)).trans ?_
+  have := mul_le_mul_of_nonneg_right (hdw z) (sq_nonneg ‖y z‖)
+  nlinarith
+
 /-- **The weighted Gårding inequality at a plane vortex.** Let `x` be a `C¹` solution of the
 vortex equation with `|α| → 1` and `∇₁ α → 0` at infinity. There is a constant `K ≥ 0`,
 depending only on the vortex, such that for every `C²` weight `w` with `|dw| ≤ |c| |w|` and every
@@ -879,30 +902,12 @@ theorem exists_integral_gaugeFixedGradientDensity_fun_smul_le
   set v : ℂ → EuclideanSpace ℝ (Fin 4) := fun t ↦ w t • y t
   have hv : ContDiff ℝ 2 v := hw.smul hy
   have hvc : HasCompactSupport v := hyc.smul_left (f := w)
-  have hLy : Continuous (gaugeFixedOperator x y) :=
-    continuous_gaugeFixedOperator hx.continuous (hy.of_le (by norm_num))
-  have hLyc : HasCompactSupport (gaugeFixedOperator x y) := hasCompactSupport_gaugeFixedOperator hyc
   have hnv (z : ℂ) : ‖v z‖ ^ 2 = w z ^ 2 * ‖y z‖ ^ 2 := by
     simp [v, norm_smul, mul_pow]
-  -- Pointwise, `|L_x (w y)|² ≤ 2 w² |L_x y|² + 2 c² w² |y|²` by the Leibniz rule.
-  have hpt (z : ℂ) : ‖gaugeFixedOperator x v z‖ ^ 2 ≤
-      2 * (w z ^ 2 * ‖gaugeFixedOperator x y z‖ ^ 2) + 2 * c ^ 2 * (w z ^ 2 * ‖y z‖ ^ 2) := by
-    refine (norm_sq_gaugeFixedOperator_fun_smul_le x (hw.differentiable (by norm_num) z)
-      (hy.differentiable (by norm_num) z)).trans ?_
-    have := mul_le_mul_of_nonneg_right (hdw z) (sq_nonneg ‖y z‖)
-    nlinarith
   have hwy := hw.continuous.integrable_sq_mul_norm_sq_of_hasCompactSupport (μ := μ)
     hy.continuous hyc
-  have hwL := hw.continuous.integrable_sq_mul_norm_sq_of_hasCompactSupport (μ := μ) hLy hLyc
-  have hL : ∫ z, ‖gaugeFixedOperator x v z‖ ^ 2 ∂μ ≤
-      2 * ∫ z, w z ^ 2 * ‖gaugeFixedOperator x y z‖ ^ 2 ∂μ +
-        2 * c ^ 2 * ∫ z, w z ^ 2 * ‖y z‖ ^ 2 ∂μ := by
-    rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hwL.const_mul _)
-      (hwy.const_mul _)]
-    refine integral_mono ?_ ((hwL.const_mul _).add (hwy.const_mul _)) hpt
-    exact (continuous_gaugeFixedOperator hx.continuous
-      (hv.of_le (by norm_num))).integrable_norm_sq_of_hasCompactSupport
-        (hasCompactSupport_gaugeFixedOperator hvc)
+  have hL := integral_norm_sq_gaugeFixedOperator_fun_smul_le (μ := μ) hx.continuous
+    (hw.of_le (by norm_num)) hdw (hy.of_le (by norm_num)) hyc
   -- The mass of `w y` on the disc is at most its total mass.
   have hB : K * ∫ z in Metric.closedBall 0 R, ‖v z‖ ^ 2 ∂μ ≤
       max K 0 * ∫ z, w z ^ 2 * ‖y z‖ ^ 2 ∂μ := by

@@ -11,6 +11,7 @@ import TauCeti.NumberTheory.LocalField.Monogenic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 import TauCeti.RingTheory.Polynomial.Eisenstein.Minpoly
 import TauCeti.NumberTheory.LocalField.Different.Eisenstein
 import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing

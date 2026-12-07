@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.Orientation.Cover
+public import TauCeti.Topology.VectorBundle.Orientation.Cover.Fiberwise
 public import TauCeti.Topology.VectorBundle.Thom.QuotientCovering.Basic
 
 /-!
@@ -19,7 +20,10 @@ involution is continuous. The projection `B' → B` is then
 the quotient map of this action in the strong sense of Mathlib's `IsQuotientCoveringMap`: its
 fibres are the orbits, and every point has a neighbourhood disjoint from its image under the deck
 involution, namely its sheet in a trivialization
-(`TauCeti.VectorBundleOrientationCover.isQuotientCoveringMap_proj`).
+(`TauCeti.VectorBundleOrientationCover.isQuotientCoveringMap_proj`). The map of orientation double
+covers induced by a fibrewise isomorphism of bundles (`TauCeti.VectorBundleOrientationCover.map`)
+commutes with the deck involutions, so it is equivariant for these actions
+(`TauCeti.VectorBundleOrientationCover.map_units_smul`).
 
 Pull `E` back to `B'`. A point of the total space `E'` of the pullback is a point `p` of the cover
 and a vector of the fibre of `E` over the base point of `p`; since the action fixes base points,
@@ -62,6 +66,8 @@ homology of `(E', E'₀)` fixed by `ℤˣ`, by the transfer of a finite quotient
 
 * `TauCeti.VectorBundleOrientationCover.isQuotientCoveringMap_proj`: the orientation double cover
   is the quotient of a free action of `ℤˣ` by deck transformations.
+* `TauCeti.VectorBundleOrientationCover.map_units_smul`: the map of orientation double covers
+  induced by a fibrewise isomorphism is equivariant.
 * `Bundle.Pullback.isQuotientCoveringMap_lift` (in `TauCeti.Topology.FiberBundle.Pullback`): the
   pullback of a quotient covering map along the projection of a bundle is a quotient covering map.
 * `TauCeti.VectorBundleOrientationCover.isQuotientCoveringMap_lift`: the total space of the bundle
@@ -166,6 +172,25 @@ theorem isQuotientCoveringMap_proj [Fintype ι] [FiniteDimensional ℝ F]
     exacts [⟨1, one_smul ℤˣ _⟩, ⟨-1, neg_one_smul_eq_deck _⟩]
   · rintro ⟨u, rfl⟩
     exact proj_smul u q
+
+section Map
+
+variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  {E' : B' → Type*} [TopologicalSpace (TotalSpace F' E')] [∀ b, AddCommMonoid (E' b)]
+  [∀ b, Module ℝ (E' b)] [∀ b, TopologicalSpace (E' b)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
+  [Fintype ι] {g : C(B', B)} {φ : ∀ b', E' b' ≃L[ℝ] E (g b')} (hι : Fintype.card ι = finrank ℝ F')
+  (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F (g v.proj) (φ v.proj v.snd))
+
+/-- The map of orientation double covers induced by a fibrewise isomorphism is equivariant for the
+actions of `ℤˣ`: it commutes with the deck involutions (`map_deck`). -/
+@[simp]
+theorem map_units_smul (u : ℤˣ) (p : VectorBundleOrientationCover F' E' ι) :
+    map hι hφ (u • p) = u • map hι hφ p := by
+  rcases Int.units_eq_one_or u with rfl | rfl
+  · rw [one_smul, one_smul]
+  · rw [neg_one_smul_eq_deck, neg_one_smul_eq_deck, map_deck]
+
+end Map
 
 /-- The units `ℤˣ` act on the total space of the bundle pulled back to the orientation double
 cover through their action on the cover, keeping the vector: the fibre over `u • p` is the fibre

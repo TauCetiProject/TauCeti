@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.Different
+public import Mathlib.RingTheory.DedekindDomain.Factorization
 
 /-!
 # The different ideal
@@ -18,6 +19,7 @@ and transport it along automorphisms and compatible ring equivalences. The diffe
 extension is the unit ideal, which is used to compute the relative discriminant of the identity
 extension. The trace criterion `TauCeti.dvd_differentIdeal_iff_forall_intTrace_mem` decides when an
 `I * Q = p · B` divides the different ideal of an extension of Dedekind domains.
+The automorphisms of `L / K` preserve the different and the codifferent as fractional ideals of `L`.
 The multiplicity lemmas express divisibility by powers of an ideal and Dedekind's universal
 `e - 1` bound as bounds on the different exponent.
 For finite separable fraction-field extensions, the different is nonzero. When it is principal,
@@ -27,9 +29,12 @@ the complementary-module quotient. Whenever compatible ring homomorphisms `S →
 `L →+* L'` transport the submodule trace dual of `S / R` to a generating set of that of `S' / R'`,
 extending the fractional-ideal trace dual and the different ideal along `S →+* S'` yields those of
 `S' / R'`. Finally, `FractionalIdeal.dualEquiv` packages `FractionalIdeal.dual` as an involutive
-permutation of the invertible fractional ideals, and
+permutation of the invertible fractional ideals,
+`FractionalIdeal.coe_mk0_dual_one_mul_inv` writes the trace dual of `I` as `𝔇⁻¹ I⁻¹` with
+`𝔇⁻¹ = Units.mk0 (dual R K 1) _`,
 `FractionalIdeal.trace_mem_range_of_mem_dual_one` records that an element of the trace dual of one
-has its trace in the base ring.
+has its trace in the base ring, and `FractionalIdeal.count_dual_one_eq_neg_count_differentIdeal`
+that its `v`-adic order is minus that of the different.
 -/
 
 public section
@@ -65,9 +70,9 @@ theorem ramificationIdx_sub_one_le_multiplicity_differentIdeal (P : Ideal B) [P.
   · simp [Ideal.eq_bot_of_under_eq_bot hp]
   have := (Ideal.IsPrime.under A P).isMaximal hp
   rw [← pow_dvd_differentIdeal_iff_le_multiplicity A Ideal.IsPrime.ne_top',
-    ← Ideal.ramificationIdx'_eq_ramificationIdx (P.under A) P hp]
-  exact pow_sub_one_dvd_differentIdeal A P _ hp
-    (Ideal.dvd_iff_le.mpr (Ideal.le_pow_ramificationIdx' (p := P.under A) (P := P)))
+    Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity (P.under A) P
+      (Ideal.map_ne_bot_of_ne_bot hp)]
+  exact pow_sub_one_dvd_differentIdeal A P _ hp (pow_multiplicity_dvd _ _)
 
 end Multiplicity
 
@@ -254,6 +259,31 @@ theorem galRestrict_apply_mem_differentIdeal_iff [IsDedekindDomain S] [IsTorsion
   refine Submodule.mem_one.mpr ⟨galRestrict R K L S τ b, ?_⟩
   rw [algebraMap_galRestrict_apply, hb, map_mul, AlgEquiv.apply_symm_apply,
     algebraMap_galRestrict_apply]
+
+omit [IsFractionRing S L] in
+/-- An automorphism of `L / K` preserves the different ideal of `S / R`, viewed as a fractional
+ideal of `L`. -/
+theorem _root_.AlgEquiv.apply_mem_coeIdeal_differentIdeal_iff [IsDedekindDomain S]
+    [IsTorsionFree R S] (σ : Gal(L/K)) {x : L} :
+    σ x ∈ (differentIdeal R S : FractionalIdeal S⁰ L) ↔
+      x ∈ (differentIdeal R S : FractionalIdeal S⁰ L) := by
+  suffices h : ∀ (τ : Gal(L/K)) (z : L), z ∈ (differentIdeal R S : FractionalIdeal S⁰ L) →
+      τ z ∈ (differentIdeal R S : FractionalIdeal S⁰ L) from
+    ⟨fun hx ↦ by simpa using h σ.symm _ hx, h σ x⟩
+  intro τ z hz
+  obtain ⟨r, hr, rfl⟩ := (FractionalIdeal.mem_coeIdeal _).mp hz
+  exact (FractionalIdeal.mem_coeIdeal _).mpr ⟨galRestrict R K L S τ r,
+    galRestrict_apply_mem_differentIdeal_iff.mpr hr, algebraMap_galRestrict_apply R τ r⟩
+
+/-- An automorphism of `L / K` preserves the codifferent of `S / R`, the inverse of the different
+ideal as a fractional ideal of `L`. -/
+theorem _root_.AlgEquiv.apply_mem_inv_coeIdeal_differentIdeal_iff [IsDedekindDomain S]
+    [IsTorsionFree R S] (σ : Gal(L/K)) {x : L} :
+    σ x ∈ (differentIdeal R S : FractionalIdeal S⁰ L)⁻¹ ↔
+      x ∈ (differentIdeal R S : FractionalIdeal S⁰ L)⁻¹ := by
+  rw [coeIdeal_differentIdeal R K L S, inv_inv, ← FractionalIdeal.mem_coeToSubmodule,
+    ← FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.coeToSubmodule_dual_one]
+  exact apply_mem_traceDual_one_iff
 
 section Extension
 
@@ -460,6 +490,14 @@ theorem trace_mem_range_of_mem_dual_one {x : L} (hx : x ∈ dual R K (1 : Fracti
     Algebra.trace K L x ∈ (algebraMap R K).range := by
   simpa using (mem_dual one_ne_zero).1 hx 1 (one_mem_one _)
 
+/-- The `v`-adic order of the trace dual of one (the inverse different) is minus the `v`-adic order
+of the different ideal. -/
+theorem count_dual_one_eq_neg_count_differentIdeal [IsTorsionFree R S]
+    (v : IsDedekindDomain.HeightOneSpectrum S) :
+    count L v (dual R K (1 : FractionalIdeal S⁰ L)) =
+      -count L v (differentIdeal R S : FractionalIdeal S⁰ L) := by
+  rw [coeIdeal_differentIdeal R K L S, count_inv, neg_neg]
+
 section DualEquiv
 
 /-- In a finite separable extension of fraction fields of Dedekind domains, the trace dual
@@ -496,6 +534,16 @@ theorem dualEquiv_eq_mul_inv (I : (FractionalIdeal S⁰ L)ˣ) :
   Units.ext <| by
     rw [Units.val_mul, coe_dualEquiv, coe_dualEquiv, Units.val_one, Units.val_inv_eq_inv_val,
       dual_eq_mul_inv]
+
+/-- The trace dual of an invertible fractional ideal `I` is `𝔇⁻¹ I⁻¹`, with the inverse different
+`𝔇⁻¹ = dual R K 1` written as the unit `Units.mk0 (dual R K 1) _`. This is
+`FractionalIdeal.dualEquiv_eq_mul_inv` read in `FractionalIdeal S⁰ L`, in the form that applies
+outside this file, where `dualEquiv` does not unfold to `Units.mk0`. -/
+theorem coe_mk0_dual_one_mul_inv (I : (FractionalIdeal S⁰ L)ˣ) :
+    ((Units.mk0 (dual R K (1 : FractionalIdeal S⁰ L)) (dual_ne_zero R K one_ne_zero) * I⁻¹ :
+        (FractionalIdeal S⁰ L)ˣ) : FractionalIdeal S⁰ L) =
+      dual R K (I : FractionalIdeal S⁰ L) := by
+  rw [Units.val_mul, Units.val_mk0, Units.val_inv_eq_inv_val, ← dual_eq_mul_inv]
 
 /-- The trace dual of `I⁻¹` is the inverse different `dualEquiv R K 1` times `I`. -/
 theorem dualEquiv_inv (I : (FractionalIdeal S⁰ L)ˣ) :

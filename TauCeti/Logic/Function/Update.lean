@@ -17,6 +17,8 @@ functions is updated at a point inside or outside `S`. These are the steps that 
 coordinate in and out of a comparison of tuples, as in the matrix entries of operators acting on
 finitely many coordinates of a tuple. It also describes the fibres of `Function.update id b a`,
 the map that sends `b` to `a` and fixes every other point.
+Applying an involution at one coordinate of a dependent function is itself an involution
+(`Function.Involutive.update`).
 
 ## Main results
 
@@ -34,8 +36,12 @@ the map that sends `b` to `a` and fixes every other point.
 * `Function.update_id_apply_eq_update_id_apply_iff`, `Function.update_id_swap_apply`: two points
   have the same image under `Function.update id b a` exactly when they agree up to
   `Equiv.swap a b`.
+* `Function.eq_or_swap_eq_of_update_id_eq`: the two identified points form the only distinct
+  pair with the same image under `Function.update id b a`, up to reversal.
 * `Function.comp_update_id_eq_self_iff`: a map factors through `Function.update id b a` if and
   only if it assigns the same value to `a` and `b`.
+* `Function.update_apply_of_heq`: at a point equal to `a`, `Function.update f a v` takes the value
+  equal to `v` up to the equality of the points.
 * `Function.Embedding.update_id_comp_eq_update_id_comp_iff`: two embeddings have the same
   composite with `Function.update id b a` exactly when they agree up to `Equiv.swap a b`.
 -/
@@ -54,6 +60,11 @@ theorem forall_notMem_iff_forall_notMem_insert {s : Finset α} {a : α} {p : α 
 end Finset
 
 namespace Function
+
+/-- Applying an involution at one coordinate of a dependent function is an involution. -/
+theorem Involutive.update {β : α → Type*} {a : α} {f : β a → β a}
+    (hf : Involutive f) : Involutive (fun g : ∀ a, β a ↦ update g a (f (g a))) := fun g ↦ by
+  simp only [update_self, update_idem, hf (g a), update_eq_self]
 
 variable {β : α → Type*} {S : Finset α} {a : α} {f g : ∀ x, β x} {b : β a}
 
@@ -107,6 +118,17 @@ theorem update_id_apply_eq_update_id_apply_iff {x y : α} :
   simp only [update_apply, id_eq, Equiv.swap_apply_def]
   split_ifs <;> grind
 
+/-- Identifying `j` with `i` can identify two distinct indices only when they are `i` and `j`. -/
+theorem eq_or_swap_eq_of_update_id_eq {i j k l : α} (hkl : k ≠ l)
+    (h : update id j i l = update id j i k) :
+    (i, j) = (k, l) ∨ (i, j).swap = (k, l) := by
+  have hl := (update_id_apply_eq_update_id_apply_iff.mp h).resolve_left hkl.symm
+  have hk : k = i ∨ k = j := (Equiv.swap_apply_ne_self_iff.mp
+    (fun he ↦ hkl (he.symm.trans hl.symm))).2
+  rcases hk with rfl | rfl
+  · exact Or.inl (by simp [hl])
+  · exact Or.inr (by simp [hl])
+
 /-- `update id b a` is invariant under swapping `a` and `b`. -/
 @[simp]
 theorem update_id_swap_apply (x : α) :
@@ -119,6 +141,14 @@ theorem update_id_swap_apply (x : α) :
 theorem comp_update_id_eq_self_iff {β : Sort*} {x : α → β} :
     x ∘ update id b a = x ↔ x a = x b := by
   rw [comp_update, comp_id, update_eq_self_iff]
+
+/-- At a point `b` equal to `a`, the dependent function `update f a v` takes the value `w` that
+equals `v` up to the equality `a = b` of the points. This is the `HEq` form of `update_self`, for
+families whose values at `a` and `b` lie in types that are only propositionally equal. -/
+theorem update_apply_of_heq {β : α → Sort*} (f : ∀ x, β x) (h : a = b) {v : β a} {w : β b}
+    (hvw : v ≍ w) : update f a v b = w := by
+  subst h
+  rw [update_self, eq_of_heq hvw]
 
 end Function
 

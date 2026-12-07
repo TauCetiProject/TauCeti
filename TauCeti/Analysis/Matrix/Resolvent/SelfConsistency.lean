@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.Resolvent.LeaveOneOut
 public import TauCeti.Analysis.Matrix.Resolvent.RankBound
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -102,12 +101,7 @@ theorem norm_trace_inv_sub_smul_one_sub_trace_minorResolvent_le (hA : A.IsHermit
     rw [hblock, hinv (iff_of_true hu (hB.isUnit_sub_smul_one_of_im_ne_zero hz))]
     simp [Matrix.trace, Fintype.sum_sum_type, inv_subsingleton, smul_one_eq_diagonal]
   have h := (hA.submatrix e).norm_trace_inv_sub_smul_one_sub_le_rank hC hz
-  have hreindex : (A.submatrix e e - z • 1)⁻¹.trace = (A - z • 1)⁻¹.trace := by
-    have hshift : (A - z • 1).submatrix e e = A.submatrix e e - z • 1 := by
-      simp only [submatrix_sub, submatrix_smul, Pi.sub_apply, Pi.smul_apply, submatrix_one_equiv]
-    rw [← hshift, inv_submatrix_equiv]
-    exact trace_reindex_self e.symm _
-  rw [hreindex, htrace] at h
+  rw [trace_inv_submatrix_equiv_self_sub_smul_one, htrace] at h
   rw [minorResolvent_def]
   calc
     _ ≤ ‖(A - z • 1)⁻¹.trace - ((-z)⁻¹ + (B - z • 1)⁻¹.trace)‖ + ‖(-z)⁻¹‖ := by

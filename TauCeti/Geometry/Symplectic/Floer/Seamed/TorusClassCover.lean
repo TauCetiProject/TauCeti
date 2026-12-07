@@ -349,6 +349,19 @@ theorem TorusClassCover.vsub_mk {γ : pathComponent γ₀}
       seamedTorusClass γ₀ (Additive.ofMul a) :=
   deckAdditiveKerEquiv_vsub_mk _ _ (seamedTorusClass_surjective γ₀) a e h₁ h₂
 
+/-- The difference of two points of a fibre of the torus-class cover is the torus class of a loop
+`a` as soon as the point of the universal cover over the first is the translate by `a` of the point
+over the second. -/
+theorem TorusClassCover.vsub_mk_of_eq_smul {γ : pathComponent γ₀}
+    (a : HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))
+    {e e' : UniversalCover (pathComponentSelf γ₀)}
+    (he : e' = HomotopyGroup.pi1MulEquivFundamentalGroup a • e)
+    (h₁ : (Quotient.mk'' e' : TorusClassCover γ₀) ∈ torusClassCoverProj γ₀ ⁻¹' {γ})
+    (h₂ : (Quotient.mk'' e : TorusClassCover γ₀) ∈ torusClassCoverProj γ₀ ⁻¹' {γ}) :
+    (⟨_, h₁⟩ : torusClassCoverProj γ₀ ⁻¹' {γ}) -ᵥ ⟨_, h₂⟩ =
+      seamedTorusClass γ₀ (Additive.ofMul a) :=
+  deckAdditiveKerEquiv_vsub_mk_of_eq_smul _ _ (seamedTorusClass_surjective γ₀) a he h₁ h₂
+
 /-- **The torus-class cover covers the reference-cylinder cover** of every pair of transgressions
 `(Iω, Ic)`: there is a covering map between them over the path component of `γ₀`, matching the
 distinguished points. -/

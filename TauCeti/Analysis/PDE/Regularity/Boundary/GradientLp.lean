@@ -13,9 +13,10 @@ import TauCeti.Analysis.PDE.EnergyForm.Antisymmetric
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.EnergyForm.HyperplaneReflection
 import TauCeti.Analysis.PDE.Ellipticity.ConormalShear
+import TauCeti.Analysis.PDE.Ellipticity.Perturbation
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.Boundary.SmallMeanOscillation
-import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
+import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Regularity
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -41,10 +42,12 @@ ellipticity constants
 This is the form a frozen-coefficient argument at a boundary point uses: for continuous
 coefficients, `a` is close to its value at the point on a small half-ball, and that value can be
 
-The estimate also holds near a flat portion `∂Ω ∩ B(y₀, 2R)` of the boundary of any open `Ω`,
-for local solutions vanishing there and coefficients close to an elliptic matrix on `B(y₀, R)`
-(`TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le`). This is the step
-from frozen coefficients at a boundary point to the estimate on domains flattened by charts.
+Near a flat portion `∂Ω ∩ B(y₀, 2R)` of the boundary of any open `Ω`, for local solutions
+`u ∈ H¹(Ω)` vanishing there and coefficients close to an elliptic matrix on `B(y₀, R)`, the
+integrability is a conclusion rather than an assumption: `G ∈ Lᵖ` gives `∇u ∈ Lᵖ` on a smaller
+half-ball, with the local estimate
+(`TauCeti.PDE.exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le`). This is the step
+from frozen coefficients at a boundary point to regularity on domains flattened by charts.
 
 ## The argument
 
@@ -60,8 +63,8 @@ For a reflection-invariant `A`, `A = R A R` with `R` the linear part of the refl
 boundary hyperplane, the odd reflection `w - w ∘ ρ` solves an equation in the whole ball with the
 reflected coefficient (`TauCeti.PDE.reflectPrincipal`) and the reflected datum
 `G' = 1_H G - 1_H (R G) ∘ ρ`; the reflected coefficient is within `δ` of `A` everywhere
-(`TauCeti.PDE.norm_matrixBilinearForm_reflectPrincipal_sub_le`), and the interior estimate
-`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le` applies. A general
+(`TauCeti.PDE.norm_matrixBilinearForm_reflectPrincipal_sub_le`), and interior regularity
+`TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_norm_sub_le` applies. A general
 elliptic `A` is reduced to this case in two steps.
 
 * The constant antisymmetric part `K = (A - Aᵀ) / 2` does not change the energy form against
@@ -139,14 +142,8 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero {p : �
   classical
   -- Replace `a` by `A` off `s ∩ H`, where `∇u` vanishes.
   set b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := (s ∩ H).piecewise a (fun _ => A) with hbdef
-  have hbA (y : E) : ‖matrixBilinearForm (b y) - matrixBilinearForm A‖ ≤ min δ 1 := by
-    by_cases hy : y ∈ s ∩ H
-    · rw [hbdef, piecewise_eq_of_mem _ _ _ hy]
-      exact hsA y hy.1 hy.2
-    · rw [hbdef, piecewise_eq_of_notMem _ _ _ hy]
-      refine ContinuousLinearMap.opNorm_le_bound₂ _ hm fun η ξ => ?_
-      simp only [FunLike.coe_sub, Pi.sub_apply, sub_self, zero_apply, norm_zero]
-      positivity
+  have hbA (y : E) : ‖matrixBilinearForm (b y) - matrixBilinearForm A‖ ≤ min δ 1 :=
+    norm_matrixBilinearForm_piecewise_sub_le (s := s ∩ H) hm (fun y hy => hsA y hy.1 hy.2) y
   -- `u` solves the equation with `b`, which agrees with `a` where `∇u` does not vanish.
   have hub (v : W1p0 volume H 2) :
       energyFormH1 b 0 0 (W1p.restrictL (le_top : H ≤ ⊤) u) (v : W1p volume H 2) =
@@ -163,7 +160,7 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero {p : �
   refine h (a := b) hν hH
     (ham.restrict.piecewise (hs.inter H.isOpen.measurableSet).nullMeasurableSet
       aestronglyMeasurable_const) (fun x _ => ?_) (fun c r _ _ => ⟨A, ?_, ?_⟩) u G hu0
-    (fun φ => ?_) hgp hGp
+    (energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_of_forall_w1p0 hub) hgp hGp
   · -- `b x` is within `1` of `A`, whose form has norm at most `Λ`.
     exact hA.opNorm_matrixBilinearForm_le_add (mem_univ 0) ((hbA x).trans (min_le_right _ _))
   · exact (hA.mono_set (subset_univ _)).mono_constants hA.pos le_rfl (by linarith)
@@ -172,11 +169,6 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero {p : �
       ((norm_setAverage_le_of_norm_le_const hm fun x _ => ?_).trans (min_le_left _ _))
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
     exact hbA x
-  · -- Test functions lie in `H¹₀(H)`, and their gradients are the classical ones.
-    rw [hub ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩]
-    refine integral_congr_ae ?_
-    filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) (Omega := H) 2 φ] with x hx
-    rw [W1p.gradient_ofTestFunctionₗ, hx]
 
 /-! ### Near a flat boundary portion -/
 
@@ -184,17 +176,6 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero {p : �
 private theorem mapsTo_hyperplaneReflection_top (ν : E) (c₀ : ℝ) :
     MapsTo (hyperplaneReflection ν c₀) ((⊤ : Opens E) : Set E) ((⊤ : Opens E) : Set E) :=
   fun _ _ => trivial
-
-/-- A coefficient field within `δ ≥ 0` of a matrix `A` everywhere has mean deviation at most `δ`
-from `A` on every ball. -/
-private theorem setAverage_norm_matrixBilinearForm_sub_le
-    {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {δ : ℝ} (hδ : 0 ≤ δ) (h : ∀ x, ‖matrixBilinearForm (b x) - matrixBilinearForm A‖ ≤ δ)
-    (c : E) (r : ℝ) : ⨍ x in ball c r, ‖matrixBilinearForm (b x) - matrixBilinearForm A‖ ≤ δ :=
-  (Real.le_norm_self _).trans
-    (norm_setAverage_le_of_norm_le_const hδ fun x _ => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-      exact h x)
 
 /-- The odd reflection `u - u ∘ ρ` of a weak solution `u` of `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` in `U ∩ H`
 vanishing on `U ∖ H`, for an open `U` mapped into itself by `ρ`, solves `-∂ᵢ(a'ⁱʲ ∂ⱼw) = -div G'` in
@@ -440,7 +421,9 @@ private theorem aestronglyMeasurable_pullbackPrincipal_shear {e w : E} (hew : �
 /-- **The conormal shear of a symmetric elliptic matrix.** Let `A` be symmetric and uniformly
 elliptic with constants `λ, Λ`, let `ν ≠ 0` and let `s` be the conormal shear vector of `A` and
 `ν`. Then `⟪ν, -s⟫ = 0`, the shear `T x = x - ⟪ν, x⟫ s` and its inverse `Φ` have norm at most
-`1 + |Λ / λ|`, and the matrix `A` transformed by `Φ` is invariant under the reflection in `ν⊥`. -/
+`1 + |Λ / λ|`, and the matrix `A` transformed by `Φ` is invariant under the reflection in `ν⊥`.
+This collects the facts of `TauCeti.Analysis.PDE.Ellipticity.ConormalShear` in the form used
+below. -/
 private theorem conormalShearVector_spec {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {lam Lam : ℝ} {ν : E} (hν : ν ≠ 0) (hA : UniformlyEllipticOn univ (fun _ : E => A) lam Lam)
     (hAs : A.IsSymm) :
@@ -453,19 +436,17 @@ private theorem conormalShearVector_spec {A : Matrix (Fin (n + 1)) (Fin (n + 1))
         matrixBilinearForm
           (pullbackPrincipal (transvectionL ν (-(-conormalShearVector A ν))) (fun _ => A) 0)
           η ξ := by
-  have hq : matrixBilinearForm A ν ν ≠ 0 := by
-    have h := hA.lower_bound (mem_univ 0) ν
-    rw [Matrix.toQuadraticForm'_apply, ← matrixBilinearForm_apply] at h
-    exact (lt_of_lt_of_le (by have := hA.pos; have := norm_pos_iff.2 hν; positivity) h).ne'
-  have hκs : 1 + ‖ν‖ * ‖-conormalShearVector A ν‖ ≤ 1 + |Lam / lam| := by
-    rw [norm_neg]
-    linarith [le_abs_self (Lam / lam), norm_mul_norm_conormalShearVector_le hA.pos hν
-      (hA.lower_bound (mem_univ 0)) (hA.upper_bound (mem_univ 0))]
-  exact ⟨inner_neg_right_eq_zero (inner_conormalShearVector_right_eq_zero hν hq),
-    (norm_transvectionL_le ν _).trans hκs, (norm_transvectionL_le ν _).trans (by rwa [norm_neg]),
+  have hq := (matrixBilinearForm_self_pos hA.pos hν (hA.lower_bound (mem_univ 0))).ne'
+  have hκ : 1 + Lam / lam ≤ 1 + |Lam / lam| := by linarith [le_abs_self (Lam / lam)]
+  refine ⟨inner_neg_right_eq_zero (inner_conormalShearVector_right_eq_zero hν hq),
+    (norm_transvectionL_neg_conormalShearVector_right_le hA.pos hν (hA.lower_bound (mem_univ 0))
+      (hA.upper_bound (mem_univ 0))).trans hκ, ?_,
     matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq hν hq
       (fun η ξ => by rw [← matrixBilinearForm_transpose_apply, hAs.eq])
       (by rw [ContinuousLinearMap.fderiv, neg_neg])⟩
+  rw [neg_neg]
+  exact (norm_transvectionL_conormalShearVector_right_le hA.pos hν (hA.lower_bound (mem_univ 0))
+    (hA.upper_bound (mem_univ 0))).trans hκ
 
 /-- The open half-ball `B(y₀, R) ∩ H`, as an infimum of open sets, is the intersection of the ball
 with `H`. -/
@@ -473,9 +454,10 @@ private theorem coe_ball_inf (y₀ : E) (R : ℝ) (H : Opens E) :
     (((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H : Opens E) : Set E) = ball y₀ R ∩ H := by
   rw [Opens.coe_inf, Opens.coe_mk]
 
-/-- The `W^{1,p}` estimate on a half-ball centred on the boundary hyperplane, for coefficients close
+/-- `W^{1,p}` regularity on a half-ball centred on the boundary hyperplane, for coefficients close
 to a reflection-invariant elliptic matrix: `w ∈ H¹(B(y₀, R))` vanishes off `H` and solves the
-equation in `B(y₀, R) ∩ H`, tested against `H¹₀(B(y₀, R) ∩ H)`. -/
+equation in `B(y₀, R) ∩ H`, tested against `H¹₀(B(y₀, R) ∩ H)`. The bound is finite as soon as
+`G ∈ Lᵖ`, since `∇w ∈ L²`. -/
 private theorem exists_eLpNorm_gradient_ball_inter_le_of_reflection {p : ℝ≥0∞} (hp : 2 < p)
     (hp_top : p ≠ ∞) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
@@ -494,17 +476,15 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_reflection {p : ℝ≥0
               (v : W1p volume ((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H) 2) =
                 ∫ x in (⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H, ⟪G x, W1p.gradient
                   (v : W1p volume ((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H) 2) x⟫_ℝ) →
-          MemLp (W1p.value w) p (volume.restrict (ball y₀ R ∩ H)) →
-          MemLp (W1p.gradient w) p (volume.restrict (ball y₀ R ∩ H)) →
           MemLp G p (volume.restrict (ball y₀ R ∩ H)) →
           eLpNorm (W1p.gradient w) p (volume.restrict (ball y₀ (R / 2) ∩ H)) ≤
             C * (eLpNorm G p (volume.restrict (ball y₀ R ∩ H)) +
               volume (ball y₀ R) ^ (p.toReal⁻¹ - 2⁻¹) *
                 eLpNorm (W1p.gradient w) 2 (volume.restrict (ball y₀ R ∩ H))) := by
   obtain ⟨C₀, δ₀, hδ₀, hint⟩ :=
-    exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le (n := n) hp hp_top lam (Lam + 1)
+    exists_memLp_gradient_ball_and_eLpNorm_le_of_norm_sub_le (n := n) hp hp_top lam Lam
   refine ⟨2 * C₀, min δ₀ 1, lt_min hδ₀ one_pos, ?_⟩
-  intro H ν y₀ c₀ R a A hν hH hy₀ hR ham hA hAinv ha w G hw0 hweq hvw hgw hGp
+  intro H ν y₀ c₀ R a A hν hH hy₀ hR ham hA hAinv ha w G hw0 hweq hGp
   classical
   let B : Opens E := ⟨ball y₀ R, isOpen_ball⟩
   have hBρ : MapsTo (hyperplaneReflection ν c₀) B B := mapsTo_hyperplaneReflection_ball hy₀ R
@@ -513,14 +493,9 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_reflection {p : ℝ≥0
   -- The coefficient `a` on `B ∩ H` and `A` elsewhere, and its reflection.
   set a' := ((B : Set E) ∩ H).piecewise a (fun _ => A) with ha'def
   have ha'A (y : E) (_ : c₀ ≤ ⟪y, ν⟫_ℝ) :
-      ‖matrixBilinearForm (a' y) - matrixBilinearForm A‖ ≤ min δ₀ 1 := by
-    by_cases hy : y ∈ (B : Set E) ∩ H
-    · rw [ha'def, piecewise_eq_of_mem _ _ _ hy]
-      exact ha y hy.1 hy.2
-    · rw [ha'def, piecewise_eq_of_notMem _ _ _ hy]
-      refine ContinuousLinearMap.opNorm_le_bound₂ _ (lt_min hδ₀ one_pos).le fun η ξ => ?_
-      simp only [FunLike.coe_sub, Pi.sub_apply, sub_self, zero_apply, norm_zero]
-      positivity
+      ‖matrixBilinearForm (a' y) - matrixBilinearForm A‖ ≤ min δ₀ 1 :=
+    norm_matrixBilinearForm_piecewise_sub_le (s := (B : Set E) ∩ H) (lt_min hδ₀ one_pos).le
+      (fun y hy => ha y hy.1 hy.2) y
   have hãA := norm_matrixBilinearForm_reflectPrincipal_sub_le hν hAinv ha'A
   have hãbd (x : E) : ‖matrixBilinearForm (reflectPrincipal ν c₀ a' x)‖ ≤ Lam + 1 :=
     hA.opNorm_matrixBilinearForm_le_add (mem_univ 0) ((hãA x).trans (min_le_right _ _))
@@ -545,8 +520,6 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_reflection {p : ℝ≥0
   -- The odd reflection `w - w ∘ ρ` of `w` and the reflected datum.
   have hle : volume.restrict ((B : Set E) ∩ H) ≤ volume.restrict (B : Set E) :=
     Measure.restrict_mono inter_subset_left le_rfl
-  obtain ⟨hwrv, hwrg, -⟩ := W1p.memLp_sub_compHyperplaneReflectionL ENNReal.ofNat_ne_top hν hH
-    hBρ (one_le_two.trans hp.le) hw0 hvw hgw
   obtain ⟨-, -, hwrg2⟩ := W1p.memLp_sub_compHyperplaneReflectionL ENNReal.ofNat_ne_top hν hH hBρ
     one_le_two hw0 ((Lp.memLp (W1p.value w)).mono_measure hle)
     ((Lp.memLp (W1p.gradient w)).mono_measure hle)
@@ -555,18 +528,11 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_reflection {p : ℝ≥0
       (one_le_two.trans hp.le) H.isOpen.measurableSet measurableSet_ball hBρ
       (ℝ ∙ ν)ᗮ.reflection.toLinearIsometry hGp
   simp only [LinearIsometryEquiv.coe_toLinearIsometry] at hGrp hGrle
-  -- The interior estimate for the odd reflection on `B`; its coefficient is within `δ₀` of `A`.
-  have hosc (c : E) (r : ℝ) (_ : 0 < r) (_ : r ≤ 4 * R) :
-      ∃ A' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-        UniformlyEllipticOn (ball c r) (fun _ => A') lam (Lam + 1) ∧
-          ⨍ x in ball c r, ‖matrixBilinearForm (reflectPrincipal ν c₀ a' x) -
-            matrixBilinearForm A'‖ ≤ δ₀ := by
-    refine ⟨A, (hA.mono_set (subset_univ _)).mono_constants hA.pos le_rfl (by linarith), ?_⟩
-    exact setAverage_norm_matrixBilinearForm_sub_le hδ₀.le
-      (fun x => (hãA x).trans (min_le_left _ _)) c r
-  have hmain := hint hãm hãbd hosc (Ω := B) (x₀ := y₀) hR le_rfl subset_rfl _ _
+  -- Interior regularity for the odd reflection on `B`; its coefficient is within `δ₀` of `A`.
+  have hmain := (hint (Ω := B) (x₀ := y₀) hR subset_rfl hãm.restrict hA
+    (fun x _ => (hãA x).trans (min_le_left _ _)) _ _
     (energyFormH1_reflectPrincipal_sub_compHyperplaneReflectionL_eq hν hH hBρ hãm.restrict hãbd
-      hw0 hweq' (by simpa only [B, Opens.coe_mk] using hGp.mono_exponent hp.le)) hwrv hwrg hGrp
+      hw0 hweq' (by simpa only [B, Opens.coe_mk] using hGp.mono_exponent hp.le)) hGrp).2
   -- On `B(y₀, R/2) ∩ H`, the gradient of the odd reflection is that of `w`.
   have hgw' : W1p.gradient w =ᵐ[volume.restrict (ball y₀ (R / 2) ∩ H)]
       W1p.gradient (w - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hBρ w) :=
@@ -615,8 +581,6 @@ private theorem exists_shear_ball {H : Opens E} {ν y₀ s : E} {c₀ R : ℝ} {
           ∫ x in (⟨ball (transvectionL ν (-s) y₀) (R / κ), isOpen_ball⟩ : Opens E) ⊓ H,
             ⟪pullbackDrift (transvectionL ν (-(-s))) G x, W1p.gradient (v : W1p volume
               ((⟨ball (transvectionL ν (-s) y₀) (R / κ), isOpen_ball⟩ : Opens E) ⊓ H) 2) x⟫_ℝ) ∧
-      W1p.value w₁ =ᵐ[volume.restrict (ball (transvectionL ν (-s) y₀) (R / κ))]
-        (fun x => W1p.value w (transvectionL ν (-(-s)) x)) ∧
       W1p.gradient w₁ =ᵐ[volume.restrict (ball (transvectionL ν (-s) y₀) (R / κ))]
         (fun x => (transvectionL ν (-(-s))).adjoint
           (W1p.gradient w (transvectionL ν (-(-s)) x))) := by
@@ -640,7 +604,7 @@ private theorem exists_shear_ball {H : Opens E} {ν y₀ s : E} {c₀ R : ℝ} {
         using hy.1,
       (transvectionL_mem_iff hH hνs y).2 hy.2⟩
   set w' := shearCompOnL ν (-s) hνs hU'B w
-  refine ⟨W1p.restrictL hB₁U' w', ?_, fun v => ?_, ?_, ?_⟩
+  refine ⟨W1p.restrictL hB₁U' w', ?_, fun v => ?_, ?_⟩
   · have hq := (measurePreserving_transvectionL volume
       (inner_neg_right_eq_zero hνs)).quasiMeasurePreserving.restrict (s := B₁) (t := ball y₀ R)
         fun x hx => by
@@ -661,9 +625,6 @@ private theorem exists_shear_ball {H : Opens E} {ν y₀ s : E} {c₀ R : ℝ} {
     rw [W1p.restrictL_restrictL, ← W1p.restrictL_restrictL (inf_le_left : U' ⊓ H ≤ U') hV,
       energyFormH1_restrictL, heq, h]
     simp only [B₁, Opens.coe_inf]
-  · filter_upwards [W1p.value_restrictL_ae hB₁U' w', ae_restrict_of_ae_restrict_of_subset
-      (SetLike.coe_subset_coe.mpr hB₁U') (value_shearCompOnL_ae hνs hU'B w)] with x h1 h2
-    rw [h1, h2]
   · filter_upwards [W1p.gradient_restrictL_ae hB₁U' w', ae_restrict_of_ae_restrict_of_subset
       (SetLike.coe_subset_coe.mpr hB₁U') (gradient_shearCompOnL_ae hνs hU'B w)] with x h1 h2
     rw [h1, h2]
@@ -719,8 +680,6 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_isSymm {p : ℝ≥0∞}
               (v : W1p volume ((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H) 2) =
                 ∫ x in (⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H, ⟪G x, W1p.gradient
                   (v : W1p volume ((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H) 2) x⟫_ℝ) →
-          MemLp (W1p.value w) p (volume.restrict (ball y₀ R ∩ H)) →
-          MemLp (W1p.gradient w) p (volume.restrict (ball y₀ R ∩ H)) →
           MemLp G p (volume.restrict (ball y₀ R ∩ H)) →
           eLpNorm (W1p.gradient w) p (volume.restrict (ball y₀ (θ * R) ∩ H)) ≤
             C * (eLpNorm G p (volume.restrict (ball y₀ R ∩ H)) +
@@ -734,7 +693,7 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_isSymm {p : ℝ≥0∞}
     hp_top (lam / (κ : ℝ) ^ 2) ((κ : ℝ) ^ (n + 1) * (κ : ℝ) ^ 2 * Lam)
   refine ⟨κ * C₀ * κ ^ (n + 2), δ₀ / (κ : ℝ) ^ 2, (2 * (κ : ℝ) ^ 2)⁻¹,
     div_pos hδ₀ (pow_pos hκ 2), by positivity, ?_⟩
-  intro H ν y₀ c₀ R a A hν hH hy₀ hR ham hA hAs ha w G hw0 hweq hvw hgw hGp
+  intro H ν y₀ c₀ R a A hν hH hy₀ hR ham hA hAs ha w G hw0 hweq hGp
   -- The shear `Φ x = x + ⟪ν, x⟫ s` along the conormal shear vector `s`, with inverse `T`.
   obtain ⟨hνs, hT, hΦ, hÃinv⟩ := conormalShearVector_spec hν hA hAs
   rw [← hκdef] at hT hΦ
@@ -753,17 +712,12 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_isSymm {p : ℝ≥0∞}
   have hBm := (measurableSet_ball (x := y₀) (ε := R)).inter H.isOpen.measurableSet
   have hΦmp := measurePreserving_transvectionL volume (inner_neg_right_eq_zero hνs)
   -- The sheared problem.
-  obtain ⟨w₁, hw0₁, hweq₁, hv₁, hg₁⟩ := exists_shear_ball hH hνs hΦ w hw0 hweq
+  obtain ⟨w₁, hw0₁, hweq₁, hg₁⟩ := exists_shear_ball hH hνs hΦ w hw0 hweq
   have hgle (q : ℝ≥0∞) : eLpNorm (W1p.gradient w₁) q
       (volume.restrict (ball (transvectionL ν (-s) y₀) (R / κ) ∩ H)) ≤
         κ * eLpNorm (W1p.gradient w) q (volume.restrict (ball y₀ R ∩ H)) :=
     (eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset inter_subset_left hg₁)).trans_le
       (hΦmp.eLpNorm_clm_comp_restrict_le_of_mapsTo hBm hmaps hΦa _ q)
-  have hvle : eLpNorm (W1p.value w₁) p
-      (volume.restrict (ball (transvectionL ν (-s) y₀) (R / κ) ∩ H)) ≤
-        eLpNorm (W1p.value w) p (volume.restrict (ball y₀ R ∩ H)) :=
-    (eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset inter_subset_left hv₁)).trans_le
-      (hΦmp.eLpNorm_comp_restrict_le_of_mapsTo hBm hmaps _ p)
   obtain ⟨hGp₁, hGle⟩ := pullbackDrift_shear_memLp hνs hBm hmaps hGp hT
   -- The reflection-invariant estimate for `w₁`, whose coefficient is within `δ₀` of the
   -- sheared matrix.
@@ -774,9 +728,7 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_isSymm {p : ℝ≥0∞}
     exact norm_matrixBilinearForm_pullbackPrincipal_shear_sub_le hνs hκ hT
       (ha _ (hmaps ⟨hx, hxH⟩).1 (hmaps ⟨hx, hxH⟩).2) 0
   have hmain := hcore hν hH hy₁ hR₁ (aestronglyMeasurable_pullbackPrincipal_shear hνs hmaps ham)
-    (uniformlyEllipticOn_pullbackPrincipal_shear hνs hA hT hΦ) hÃinv hclose w₁ _ hw0₁ hweq₁
-    (hvle.trans_lt hvw.eLpNorm_lt_top)
-    ((hgle p).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hgw.eLpNorm_lt_top)) hGp₁
+    (uniformlyEllipticOn_pullbackPrincipal_shear hνs hA hT hΦ) hÃinv hclose w₁ _ hw0₁ hweq₁ hGp₁
   -- Back along the shear, from `B(T y₀, R/(2κ))` to `B(y₀, θ R)`, `θ = 1/(2κ²)`.
   have hθR : (2 * (κ : ℝ) ^ 2)⁻¹ * R = R / κ / 2 / κ := by field_simp
   rw [hθR]
@@ -825,8 +777,6 @@ private theorem exists_eLpNorm_gradient_ball_inter_le {p : ℝ≥0∞} (hp : 2 <
               (v : W1p volume ((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H) 2) =
                 ∫ x in (⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H, ⟪G x, W1p.gradient
                   (v : W1p volume ((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H) 2) x⟫_ℝ) →
-          MemLp (W1p.value w) p (volume.restrict (ball y₀ R ∩ H)) →
-          MemLp (W1p.gradient w) p (volume.restrict (ball y₀ R ∩ H)) →
           MemLp G p (volume.restrict (ball y₀ R ∩ H)) →
           eLpNorm (W1p.gradient w) p (volume.restrict (ball y₀ (θ * R) ∩ H)) ≤
             C * (eLpNorm G p (volume.restrict (ball y₀ R ∩ H)) +
@@ -835,7 +785,7 @@ private theorem exists_eLpNorm_gradient_ball_inter_le {p : ℝ≥0∞} (hp : 2 <
   obtain ⟨C, δ, θ, hδ, hθ, h⟩ :=
     exists_eLpNorm_gradient_ball_inter_le_of_isSymm (n := n) hp hp_top lam Lam
   refine ⟨C, min δ 1, θ, lt_min hδ one_pos, hθ, ?_⟩
-  intro H ν y₀ c₀ R a A hν hH hy₀ hR ham hA ha w G hw0 hweq hvw hgw hGp
+  intro H ν y₀ c₀ R a A hν hH hy₀ hR ham hA ha w G hw0 hweq hGp
   set K := A - coefficientSymmetricPart A with hK
   have hKt : Matrix.transpose (-K) = -(-K) := by
     rw [Matrix.transpose_neg, hK, transpose_sub_coefficientSymmetricPart_eq_neg]
@@ -845,7 +795,7 @@ private theorem exists_eLpNorm_gradient_ball_inter_le {p : ℝ≥0∞} (hp : 2 <
       ((ha x hx.1 hx.2).trans (min_le_right _ _))
   refine h (a := fun x => a x + -K) hν hH hy₀ hR (ham.add aestronglyMeasurable_const)
     hA.coefficientSymmetricPart (coefficientSymmetricPart_isSymm A) (fun y hy hyH => ?_) w G hw0
-    (fun v => ?_) hvw hgw hGp
+    (fun v => ?_) hGp
   · rw [← matrixBilinearForm_sub,
       show a y + -K - coefficientSymmetricPart A = a y - A by rw [hK]; abel,
       matrixBilinearForm_sub]
@@ -855,9 +805,10 @@ private theorem exists_eLpNorm_gradient_ball_inter_le {p : ℝ≥0∞} (hp : 2 <
 /-- **Extension across a flat boundary portion.** Let `Ω ∩ B(y₀, 2R) = H ∩ B(y₀, 2R)` and let
 `u ∈ H¹(Ω)` vanish on the flat boundary portion `∂Ω ∩ B(y₀, 2R)`, in the sense that `χ u ∈ H¹₀(Ω)`
 for every smooth `χ` compactly supported in `B(y₀, 2R)`. Then there is `w ∈ H¹(B(y₀, R))` vanishing
-off `H` and agreeing with `u` on `B(y₀, R) ∩ H`. If `u` solves `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in
-`Ω`, tested against test functions, with `a` bounded and `G ∈ L²` on `B(y₀, R) ∩ H`, then `w` solves
-the same equation in `B(y₀, R) ∩ H`, tested against `H¹₀(B(y₀, R) ∩ H)`. -/
+off `H` whose gradient agrees with that of `u` on `B(y₀, R) ∩ H`. If `u` solves
+`-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, tested against test functions, with `a` bounded and `G ∈ L²`
+on `B(y₀, R) ∩ H`, then `w` solves the same equation in `B(y₀, R) ∩ H`, tested against
+`H¹₀(B(y₀, R) ∩ H)`. -/
 private theorem exists_w1p_ball_forall_energyFormH1_eq {Ω H : Opens E} {y₀ : E} {R Lam : ℝ}
     (hR : 0 < R) (hΩ : (Ω : Set E) ∩ ball y₀ (2 * R) = (H : Set E) ∩ ball y₀ (2 * R))
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hLam : 0 ≤ Lam)
@@ -877,7 +828,6 @@ private theorem exists_w1p_ball_forall_energyFormH1_eq {Ω H : Opens E} {y₀ : 
           (v : W1p volume ((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H) 2) =
             ∫ x in (⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H, ⟪G x, W1p.gradient
               (v : W1p volume ((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H) 2) x⟫_ℝ) ∧
-      W1p.value w =ᵐ[volume.restrict (ball y₀ R ∩ H)] W1p.value u ∧
       W1p.gradient w =ᵐ[volume.restrict (ball y₀ R ∩ H)] W1p.gradient u := by
   set B : Opens E := ⟨ball y₀ R, isOpen_ball⟩ with hB
   have hBR : ball y₀ R ⊆ ball y₀ (2 * R) := ball_subset_ball (by linarith)
@@ -904,45 +854,26 @@ private theorem exists_w1p_ball_forall_energyFormH1_eq {Ω H : Opens E} {y₀ : 
       ae_restrict_mem (B ⊓ H).isOpen.measurableSet] with x h1 h2 h3 h4 hx
     rw [h1, h2, h3, indicator_of_mem (hBΩ hx), h4, hψ1 (ball_subset_closedBall hx.1),
       Pi.one_apply, one_mul]
-  refine ⟨w, ?_, fun v => ?_, ?_, ?_⟩
+  refine ⟨w, ?_, fun v => ?_, ?_⟩
   · filter_upwards [hw, ae_restrict_mem measurableSet_ball] with x h1 hxB hxH
     rw [h1, indicator_of_notMem fun hxΩ => hxH ((hmem x (hBR hxB)).1 hxΩ)]
   · have h := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hBΩ
       (memLp_energyIntegrand_zero_zero_of_norm_le hLam (by rwa [hB, coe_ball_inf])
-        fun x hx => hbd x hx.1 hx.2) (f := 0) (fun φ => by rw [hu φ]; simp)
-      (by rwa [hB, coe_ball_inf] : MemLp G 2 _) MemLp.zero v
+        fun x hx => hbd x hx.1 hx.2) (G := G) (f := 0) (fun φ => by rw [hu φ]; simp) (c := 0)
+      (by simpa only [sub_zero] using (by rwa [hB, coe_ball_inf] : MemLp G 2 _)) MemLp.zero v
     rw [hwu, h]
-    simp only [Pi.zero_apply, zero_mul, integral_zero, zero_sub, inner_neg_left, integral_neg,
-      neg_neg]
+    simp only [Pi.zero_apply, zero_mul, integral_zero, zero_sub, sub_zero, inner_neg_left,
+      integral_neg, neg_neg]
     simp only [Opens.coe_inf]
-  · filter_upwards [W1p.value_restrictL_ae inf_le_left w, W1p.value_restrictL_ae hBΩ u]
-      with x h1 h2
-    rw [← h1, hwu, h2]
   · filter_upwards [W1p.gradient_restrictL_ae inf_le_left w, W1p.gradient_restrictL_ae hBΩ u]
       with x h1 h2
     rw [← h1, hwu, h2]
 
-/-- **The local `W^{1,p}` estimate near a flat boundary portion.** Let `2 < p < ∞` and
-`0 < λ ≤ Λ`. There are constants `C`, `δ > 0` and `θ > 0`, depending only on `n`, `p`, `λ` and
-`Λ`, with the following property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `y₀` lie on its
-boundary hyperplane, and let `Ω` be open with `Ω ∩ B(y₀, 2R) = H ∩ B(y₀, 2R)`, so that inside
-`B(y₀, 2R)` the boundary of `Ω` is flat. Let `A` be a constant matrix, uniformly elliptic with
-constants `λ, Λ` and not necessarily symmetric, and let `a` be measurable on `Ω ∩ B(y₀, R)` with
-bilinear form within `δ` of that of `A`, in operator norm, there. Let `u ∈ H¹(Ω)` solve
-`-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, tested against test functions, and vanish on the flat
-boundary portion: `χ u ∈ H¹₀(Ω)` for every smooth `χ` compactly supported in `B(y₀, 2R)`. If `u`,
-`∇u` and `G` lie in `Lᵖ(Ω ∩ B(y₀, R))`, then
-
-`‖∇u‖_{Lᵖ(Ω ∩ B(y₀, θR))} ≤`
-`  C (‖G‖_{Lᵖ(Ω ∩ B(y₀, R))} + |B(y₀, R)|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B(y₀, R))})`.
-
-Nothing is assumed about the rest of `∂Ω`, nor about `a` away from `B(y₀, R) ∩ H`. For coefficients
-continuous up to the flat boundary portion, `A` can be their value at `y₀` and `R` small. This is
-the boundary counterpart of the interior estimate
-`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le`. -/
-theorem exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le {p : ℝ≥0∞} (hp : 2 < p)
-    (hp_top : p ≠ ∞) (lam Lam : ℝ) :
-    ∃ C : ℝ≥0, ∃ δ θ : ℝ, 0 < δ ∧ 0 < θ ∧
+/-- Local `W^{1,p}` regularity near a flat boundary portion, for `ν ≠ 0` and `0 < R`: the odd
+reflection reduces it to the estimate on a half-ball, applied to the extension of `u` by zero. -/
+private theorem exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le_of_pos {p : ℝ≥0∞}
+    (hp : 2 < p) (hp_top : p ≠ ∞) (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ θ : ℝ, 0 < δ ∧ 0 < θ ∧ θ ≤ 1 ∧
       ∀ {Ω H : Opens E} {ν y₀ : E} {c₀ R : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
         {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
         ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ⟪y₀, ν⟫_ℝ = c₀ → 0 < R →
@@ -957,16 +888,15 @@ theorem exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le {p : �
             tsupport χ ⊆ ball y₀ (2 * R) → ∃ v : W1p0 volume Ω 2,
               W1p.value (v : W1p volume Ω 2) =ᵐ[volume.restrict Ω]
                 fun x => χ x * W1p.value u x) →
-          MemLp (W1p.value u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) →
-          MemLp (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) →
           MemLp G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) →
-          eLpNorm (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ (θ * R))) ≤
-            C * (eLpNorm G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) +
-              volume (ball y₀ R) ^ (p.toReal⁻¹ - 2⁻¹) *
-                eLpNorm (W1p.gradient u) 2 (volume.restrict ((Ω : Set E) ∩ ball y₀ R))) := by
+          MemLp (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ (θ * R))) ∧
+            eLpNorm (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ (θ * R))) ≤
+              C * (eLpNorm G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) +
+                volume (ball y₀ R) ^ (p.toReal⁻¹ - 2⁻¹) *
+                  eLpNorm (W1p.gradient u) 2 (volume.restrict ((Ω : Set E) ∩ ball y₀ R))) := by
   obtain ⟨C, δ, θ, hδ, hθ, h⟩ := exists_eLpNorm_gradient_ball_inter_le (n := n) hp hp_top lam Lam
-  refine ⟨C, min δ 1, min θ 1, lt_min hδ one_pos, lt_min hθ one_pos, ?_⟩
-  intro Ω H ν y₀ c₀ R a A hν hH hy₀ hR hΩ ham hA ha u G hu hu0 hvp hgp hGp
+  refine ⟨C, min δ 1, min θ 1, lt_min hδ one_pos, lt_min hθ one_pos, min_le_right _ _, ?_⟩
+  intro Ω H ν y₀ c₀ R a A hν hH hy₀ hR hΩ ham hA ha u G hu hu0 hGp
   -- Inside `B(y₀, 2R)`, `Ω` is the half-space.
   have hinter {r : ℝ} (hr : r ≤ 2 * R) : (Ω : Set E) ∩ ball y₀ r = ball y₀ r ∩ H := by
     have hsub := ball_subset_ball (x := y₀) hr
@@ -974,23 +904,102 @@ theorem exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le {p : �
           rw [inter_assoc, inter_eq_right.2 hsub]
       _ = (H : Set E) ∩ ball y₀ (2 * R) ∩ ball y₀ r := by rw [hΩ]
       _ = ball y₀ r ∩ H := by rw [inter_assoc, inter_eq_right.2 hsub, inter_comm]
-  rw [hinter (r := R) (by linarith)] at ham hvp hgp hGp ⊢
+  rw [hinter (r := R) (by linarith)] at ham hGp ⊢
   rw [hinter (r := min θ 1 * R) (by nlinarith [min_le_right θ 1])]
   have := isFiniteMeasure_restrict_ball_inter volume y₀ R H
-  obtain ⟨w, hw0, hweq, hwv, hwg⟩ := exists_w1p_ball_forall_energyFormH1_eq hR hΩ
+  obtain ⟨w, hw0, hweq, hwg⟩ := exists_w1p_ball_forall_energyFormH1_eq hR hΩ
     (by linarith [hA.upper_nonneg] : (0 : ℝ) ≤ Lam + 1) ham
     (fun x hx hxH =>
       hA.opNorm_matrixBilinearForm_le_add (mem_univ 0) ((ha x hx hxH).trans (min_le_right _ _)))
     u hu hu0 (hGp.mono_exponent hp.le)
   have hmain := h hν hH hy₀ hR ham hA (fun x hx hxH => (ha x hx hxH).trans (min_le_left _ _))
-    w G hw0 hweq (hvp.ae_eq hwv.symm) (hgp.ae_eq hwg.symm) hGp
+    w G hw0 hweq hGp
   rw [eLpNorm_congr_ae hwg] at hmain
-  refine (eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset
-    (inter_subset_inter_left _ (ball_subset_ball ?_)) hwg.symm)).trans_le
-    ((eLpNorm_mono_measure _ (Measure.restrict_mono
-      (inter_subset_inter_left _ (ball_subset_ball ?_)) le_rfl)).trans hmain)
-  · nlinarith [min_le_right θ 1]
-  · nlinarith [min_le_left θ 1]
+  -- The bound implies `∇u ∈ Lᵖ`: its right-hand side is finite, since `G ∈ Lᵖ` and `∇u ∈ L²`.
+  refine (and_iff_right_of_imp fun hle => memLp_iff.2 (hle.trans_lt ?_)).2 ?_
+  · refine (eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset
+      (inter_subset_inter_left _ (ball_subset_ball ?_)) hwg.symm)).trans_le
+      ((eLpNorm_mono_measure _ (Measure.restrict_mono
+        (inter_subset_inter_left _ (ball_subset_ball ?_)) le_rfl)).trans hmain)
+    · nlinarith [min_le_right θ 1]
+    · nlinarith [min_le_left θ 1]
+  · have hW : volume (ball y₀ R) ^ (p.toReal⁻¹ - 2⁻¹) ≠ ∞ :=
+      ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos volume y₀ hR).ne' measure_ball_lt_top.ne
+    have hsub : ball y₀ R ∩ H ⊆ (Ω : Set E) := by
+      rw [← hinter (r := R) (by linarith)]
+      exact inter_subset_left
+    have hg2 : eLpNorm (W1p.gradient u) 2 (volume.restrict (ball y₀ R ∩ H)) ≠ ∞ :=
+      ((eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl)).trans_lt
+        (Lp.eLpNorm_lt_top _)).ne
+    have hGfin := hGp.eLpNorm_ne_top
+    finiteness
+
+/-- **Local `W^{1,p}` regularity near a flat boundary portion.** Let `2 < p < ∞` and
+`0 < λ ≤ Λ`. There are constants `C`, `δ > 0` and `0 < θ ≤ 1`, depending only on `n`, `p`, `λ`
+and `Λ`, with the following property. Let `H = {x | c₀ < ⟪x, ν⟫}`, let `y₀` lie on its boundary
+hyperplane, and let `Ω` be open with `Ω ∩ B(y₀, 2R) = H ∩ B(y₀, 2R)`, so that inside
+`B(y₀, 2R)` the boundary of `Ω` is flat. Let `A` be a constant matrix, uniformly elliptic with
+constants `λ, Λ` and not necessarily symmetric, and let `a` be measurable on `Ω ∩ B(y₀, R)` with
+bilinear form within `δ` of that of `A`, in operator norm, there. Let `u ∈ H¹(Ω)` solve
+`-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, tested against test functions, and vanish on the flat
+boundary portion: `χ u ∈ H¹₀(Ω)` for every smooth `χ` compactly supported in `B(y₀, 2R)`. If
+`G ∈ Lᵖ(Ω ∩ B(y₀, R))`, then `∇u ∈ Lᵖ(Ω ∩ B(y₀, θR))` and
+
+`‖∇u‖_{Lᵖ(Ω ∩ B(y₀, θR))} ≤`
+`  C (‖G‖_{Lᵖ(Ω ∩ B(y₀, R))} + |B(y₀, R)|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B(y₀, R))})`.
+
+Nothing is assumed about the integrability of `u` or `∇u` beyond `u ∈ H¹(Ω)`, about the rest of
+`∂Ω`, nor about `a` away from `B(y₀, R) ∩ H`. For coefficients continuous up to the flat boundary
+portion, `A` can be their value at `y₀` and `R` small. This is the boundary counterpart of the
+interior statement `TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_norm_sub_le`. For
+`ν = 0` or `R ≤ 0` the set `Ω ∩ B(y₀, θR)` is empty, so these cases need no hypothesis. -/
+theorem exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le {p : ℝ≥0∞} (hp : 2 < p)
+    (hp_top : p ≠ ∞) (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ θ : ℝ, 0 < δ ∧ 0 < θ ∧ θ ≤ 1 ∧
+      ∀ {Ω H : Opens E} {ν y₀ : E} {c₀ R : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
+        (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ⟪y₀, ν⟫_ℝ = c₀ →
+        (Ω : Set E) ∩ ball y₀ (2 * R) = (H : Set E) ∩ ball y₀ (2 * R) →
+        AEStronglyMeasurable a (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) →
+        UniformlyEllipticOn univ (fun _ : E => A) lam Lam →
+        (∀ x ∈ ball y₀ R, x ∈ H → ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ) →
+        ∀ (u : W1p volume Ω 2) (G : E → E),
+          (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+            ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) →
+          (∀ χ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+            tsupport χ ⊆ ball y₀ (2 * R) → ∃ v : W1p0 volume Ω 2,
+              W1p.value (v : W1p volume Ω 2) =ᵐ[volume.restrict Ω]
+                fun x => χ x * W1p.value u x) →
+          MemLp G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) →
+          MemLp (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ (θ * R))) ∧
+            eLpNorm (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ (θ * R))) ≤
+              C * (eLpNorm G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) +
+                volume (ball y₀ R) ^ (p.toReal⁻¹ - 2⁻¹) *
+                  eLpNorm (W1p.gradient u) 2 (volume.restrict ((Ω : Set E) ∩ ball y₀ R))) := by
+  obtain ⟨C, δ, θ, hδ, hθ, hθ1, h⟩ :=
+    exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le_of_pos (n := n) hp hp_top lam
+      Lam
+  refine ⟨C, δ, θ, hδ, hθ, hθ1, ?_⟩
+  intro Ω H ν y₀ c₀ R a A hH hy₀ hΩ ham hA ha u G hu hu0 hGp
+  by_cases hpos : ν ≠ 0 ∧ 0 < R
+  · exact h hpos.1 hH hy₀ hpos.2 hΩ ham hA ha u G hu hu0 hGp
+  -- Otherwise `Ω ∩ B(y₀, θR)` is empty: the ball is empty for `R ≤ 0`, and `H` is for `ν = 0`.
+  have hempty : (Ω : Set E) ∩ ball y₀ (θ * R) = ∅ := by
+    rcases le_or_gt R 0 with hR | hR
+    · rw [ball_eq_empty.2 (mul_nonpos_of_nonneg_of_nonpos hθ.le hR), inter_empty]
+    have hν : ν = 0 := by_contra fun hν => hpos ⟨hν, hR⟩
+    have hH0 : (H : Set E) = ∅ := eq_empty_of_forall_notMem fun x hx => by
+      have h := (hH x).1 hx
+      rw [hν, inner_zero_right] at h
+      rw [hν, inner_zero_right] at hy₀
+      exact h.ne hy₀.symm
+    refine subset_empty_iff.1 fun x hx => ?_
+    have hx' : x ∈ (Ω : Set E) ∩ ball y₀ (2 * R) :=
+      ⟨hx.1, ball_subset_ball (by nlinarith) hx.2⟩
+    rw [hΩ, hH0, empty_inter] at hx'
+    exact hx'
+  rw [hempty, Measure.restrict_empty, eLpNorm_measure_zero]
+  exact ⟨by simp [memLp_iff], zero_le⟩
 
 end PDE
 

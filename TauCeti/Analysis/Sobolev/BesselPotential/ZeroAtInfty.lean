@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.ContDiffMapSupportedIn
+public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
@@ -29,6 +30,11 @@ bounded operators.
   `s > n / 2`, sending `u` to its continuous representative, and `BesselPotentialSpace.toBCF` is
   the same embedding into the bounded continuous functions. Its image is `C^k` for
   `s > k + n / 2`, with derivatives of order at most `k` bounded by a constant times `‖u‖_{H^s}`.
+  The value `u x` of the continuous representative is jointly continuous in `u` and `x`
+  (`BesselPotentialSpace.continuous_toZeroAtInfty_apply`). For `s > 1 + n / 2` the continuous
+  representative of `u` is moreover Lipschitz, with constant a multiple of `‖u‖_{H^s}`
+  (`BesselPotentialSpace.exists_lipschitzWith_toZeroAtInfty`), and its derivative at `x` is
+  jointly continuous in `u` and `x` (`BesselPotentialSpace.continuous_fderiv_toZeroAtInfty`).
   It turns multiplication by a Schwartz function `φ` into pointwise multiplication
   (`BesselPotentialSpace.toZeroAtInfty_smulLeftCLM_apply`). A continuous function representing
   `u` is bounded by the sup norm of this embedding
@@ -62,6 +68,7 @@ noncomputable section
 
 open MeasureTheory Module Set TemperedDistribution Filter TopologicalSpace
 open scoped SchwartzMap BesselPotentialSpace ZeroAtInfty Distributions BoundedContinuousFunction
+open scoped ContDiff NNReal
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -118,6 +125,14 @@ def toZeroAtInfty (hs : finrank ℝ E < 2 * s) : H^{s}(E, F) →L[ℂ] C₀(E, F
     simpa using hbound u (toZeroAtInftyₗ hs u).continuous
       (coeFn_inclusionLp_ae_eq_toZeroAtInftyₗ h0 hs u) 0 le_rfl x
 
+/-- Above the continuous Sobolev embedding threshold, point evaluation of any coordinate is
+continuous on the product of Bessel-potential spaces. -/
+theorem continuous_toZeroAtInfty_piLp_apply {ι : Type*}
+    (hs : finrank ℝ E < 2 * s) (i : ι) (x : E) :
+    Continuous fun u : PiLp 2 (fun _ : ι ↦ H^{s}(E, F)) ↦ toZeroAtInfty hs (u i) x :=
+  ((ZeroAtInftyContinuousMap.evalCLM ℂ x ∘L toZeroAtInfty hs).continuous.comp
+    (PiLp.continuous_apply 2 _ i)).congr fun _ ↦ by simp
+
 section ZeroAtInfty
 
 variable {hs : finrank ℝ E < 2 * s}
@@ -155,6 +170,14 @@ by `toZeroAtInfty`. -/
 theorem coe_toBCF (u : H^{s}(E, F)) : ⇑(toBCF hs u) = ⇑(toZeroAtInfty hs u) := by
   ext x
   simp [toBCF]
+
+variable (hs) in
+/-- The continuous representative `u x` of `u ∈ H^s`, `s > dim E / 2`, is jointly continuous in
+`u` and `x`. -/
+theorem continuous_toZeroAtInfty_apply :
+    Continuous fun q : H^{s}(E, F) × E ↦ toZeroAtInfty hs q.1 q.2 :=
+  (continuous_eval.comp ((toBCF (F := F) hs).continuous.prodMap continuous_id)).congr
+    fun q ↦ by simp
 
 /-- The tempered distribution `u ∈ H^s`, `s > dim E / 2`, is integration against its Sobolev
 embedding. -/
@@ -241,6 +264,28 @@ theorem contDiff_toZeroAtInfty {k : ℕ} (hk : finrank ℝ E + 2 * k < 2 * s) (u
   exact MemSobolev.contDiff_of_ae_eq (by linarith) (memSobolev_inclusionLp h0 u)
     (toZeroAtInfty _ u).continuous (coeFn_inclusionLp_ae_eq_toZeroAtInfty h0 u)
 
+/-- If an indexed family has the same underlying distributions in every higher Sobolev order,
+one common order has smooth continuous representatives in all coordinates. -/
+theorem exists_contDiff_toZeroAtInfty_of_forall_toDistr_eq {ι : Type*}
+    (u : ι → H^{s}(E, F)) (v : (t : ℝ) → s ≤ t → ι → H^{t}(E, F))
+    (hv : ∀ t h i, (v t h i).toDistr = (u i).toDistr) :
+    ∃ (t : ℝ) (hst : s ≤ t) (ht : finrank ℝ E < 2 * t),
+      ∀ i, ContDiff ℝ ∞ (toZeroAtInfty ht (v t hst i)) := by
+  let T (k : ℕ) : ℝ := max s (finrank ℝ E + k + 1)
+  have hst (k : ℕ) : s ≤ T k := le_max_left _ _
+  have hTk (k : ℕ) : finrank ℝ E + 2 * (k : ℝ) < 2 * T k := by
+    have hle := le_max_right s ((finrank ℝ E : ℝ) + k + 1)
+    have hdim : (0 : ℝ) ≤ finrank ℝ E := Nat.cast_nonneg _
+    dsimp only [T]
+    linarith [hle, hdim]
+  have hT (k : ℕ) : (finrank ℝ E : ℝ) < 2 * T k := by
+    have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg _
+    linarith [hTk k, hk]
+  refine ⟨T 0, hst 0, hT 0, fun i ↦ contDiff_infty.2 fun k ↦ ?_⟩
+  rw [toZeroAtInfty_congr (hr := hT k) (v := v (T k) (hst k) i)
+    ((hv (T 0) (hst 0) i).trans (hv (T k) (hst k) i).symm)]
+  exact contDiff_toZeroAtInfty (hTk k) _
+
 /-- **The quantitative Sobolev embedding into `C^k`.** For `s > k + dim E / 2` there is a
 constant `C` such that the derivatives of order at most `k` of the Sobolev embedding of every
 `u ∈ H^s` are bounded by `C ‖u‖_{H^s}`. -/
@@ -253,6 +298,32 @@ theorem exists_norm_iteratedFDeriv_toZeroAtInfty_le {k : ℕ}
     (by linarith)
   exact ⟨C, hC, fun u ↦ hbound u (toZeroAtInfty _ u).continuous
     (coeFn_inclusionLp_ae_eq_toZeroAtInfty h0 u)⟩
+
+/-- **The Sobolev embedding into Lipschitz functions.** For `s > 1 + dim E / 2` there is a
+constant `C` such that the Sobolev embedding of every `u ∈ H^s` is `C ‖u‖_{H^s}`-Lipschitz. -/
+theorem exists_lipschitzWith_toZeroAtInfty (hs : finrank ℝ E + 2 < 2 * s) :
+    ∃ C : ℝ≥0, ∀ u : H^{s}(E, F), LipschitzWith (C * ‖u‖₊) (toZeroAtInfty (by linarith) u) := by
+  have hk : finrank ℝ E + 2 * ((1 : ℕ) : ℝ) < 2 * s := by push_cast; linarith
+  obtain ⟨C, hC, hbound⟩ := exists_norm_iteratedFDeriv_toZeroAtInfty_le (F := F) hk
+  refine ⟨C.toNNReal, fun u ↦ lipschitzWith_of_nnNorm_fderiv_le
+    ((contDiff_toZeroAtInfty hk u).differentiable one_ne_zero) fun x ↦ ?_⟩
+  rw [← NNReal.coe_le_coe]
+  simpa [hC] using hbound u 1 le_rfl x
+
+/-- **The derivative of the Sobolev embedding is jointly continuous.** For `s > 1 + dim E / 2`,
+the derivative at `x` of the Sobolev embedding of `u ∈ H^s` is jointly continuous in `u` and
+`x`. -/
+theorem continuous_fderiv_toZeroAtInfty (hs : finrank ℝ E + 2 < 2 * s) :
+    Continuous fun q : H^{s}(E, F) × E ↦ fderiv ℝ (toZeroAtInfty (by linarith) q.1) q.2 := by
+  have hk : finrank ℝ E + 2 * ((1 : ℕ) : ℝ) < 2 * s := by push_cast; linarith
+  obtain ⟨C, hC, hbound⟩ := exists_norm_iteratedFDeriv_toZeroAtInfty_le (F := F) hk
+  have hd (u : H^{s}(E, F)) : Differentiable ℝ (toZeroAtInfty (by linarith) u) :=
+    (contDiff_toZeroAtInfty hk u).differentiable one_ne_zero
+  refine continuous_prod_of_continuous_lipschitzWith _ C.toNNReal
+    (fun u ↦ (contDiff_toZeroAtInfty hk u).continuous_fderiv one_ne_zero) fun x ↦ ?_
+  refine LipschitzWith.of_dist_le_mul fun u v ↦ ?_
+  rw [dist_eq_norm, ← fderiv_sub (hd u x) (hd v x)]
+  simpa [dist_eq_norm, hC] using hbound (u - v) 1 le_rfl x
 
 /-! ### The embedding into `C^k` functions with a fixed compact support -/
 

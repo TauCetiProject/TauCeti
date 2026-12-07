@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.Normed.Lp.Finsupp
 import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
@@ -33,7 +35,11 @@ addition adds them on the common domain (`HilbertBasis.diagonalPMap_add_diagonal
 kernel is the closed span of the basis vectors `b i` with `c i = 0`
 (`HilbertBasis.ker_diagonalPMap`), and its `finrank` is the number `Nat.card {i | c i = 0}` of
 these indices, which is `0` when infinitely many coefficients vanish
-(`HilbertBasis.finrank_ker_diagonalPMap`).
+(`HilbertBasis.finrank_ker_diagonalPMap`). A bounded operator which only connects basis vectors
+`b j` to basis vectors `b i` with `c i = d j` maps the graph of `b.diagonalPMap d` into that of
+`b.diagonalPMap c` (`HilbertBasis.map_mem_graph_diagonalPMap`). Two diagonal operators `A` and `B`
+with real coefficients satisfy `⟪A u, B v⟫ = ⟪B u, A v⟫` on their common domain
+(`HilbertBasis.inner_eq_inner_of_mem_graph_diagonalPMap`).
 
 Diagonal operators are the functional calculus of operators with a Hilbert basis of eigenvectors.
 If a closed symmetric operator `A`, for instance a self-adjoint one, has a Hilbert basis `b` of
@@ -72,7 +78,16 @@ so `f` only enters through its values `f (λ i)` at the eigenvalues.
   and `HilbertBasis.diagonalPMap_eq_toPMap` identifies it with the bounded diagonal operator.
 * `HilbertBasis.isClosed_diagonalPMap`: diagonal operators are closed.
 * `HilbertBasis.mem_ker_diagonalPMap_iff`, `HilbertBasis.ker_diagonalPMap` and
-  `HilbertBasis.finrank_ker_diagonalPMap`: the kernel and its dimension.
+  `HilbertBasis.finrank_ker_diagonalPMap`: the kernel and its dimension;
+  `HilbertBasis.ker_diagonalPMap_eq_span`,
+  `HilbertBasis.finiteDimensional_ker_diagonalPMap_of_finite` and
+  `HilbertBasis.finite_setOf_eq_zero_of_finiteDimensional_ker`: a kernel is
+  finite-dimensional exactly when finitely many coefficients vanish, and is then the span of the
+  corresponding basis vectors.
+* `HilbertBasis.apply_mem_ker_diagonalPMap`, `HilbertBasis.apply_mem_ker_diagonalPMap_of_eq_neg`
+  and `HilbertBasis.trace_restrict_ker_diagonalPMap`: bounded operators preserving the kernel, in
+  particular those anticommuting with the operator, and their trace on a finite-dimensional
+  kernel.
 * `HilbertBasis.adjoint_diagonalPMap`, `HilbertBasis.isSelfAdjoint_diagonalPMap`: the adjoint of
   `b.diagonalPMap c` is `b.diagonalPMap (star c)`, so diagonal operators are self-adjoint for
   self-adjoint coefficient families.
@@ -80,6 +95,10 @@ so `f` only enters through its values `f (λ i)` at the eigenvalues.
 * `HilbertBasis.diagonalPMap_apply_mem_diagonalPMap_domain_iff`,
   `HilbertBasis.diagonalPMap_apply_diagonalPMap_apply`,
   `HilbertBasis.diagonalPMap_add_diagonalPMap_le`: composition and sum of diagonal operators.
+* `HilbertBasis.map_mem_graph_diagonalPMap`, `HilbertBasis.map_neg_mem_graph_diagonalPMap`: bounded
+  operators intertwining two diagonal operators, and anticommuting with one.
+* `HilbertBasis.inner_eq_inner_of_mem_graph_diagonalPMap`: `⟪A u, B v⟫ = ⟪B u, A v⟫` for two
+  diagonal operators `A` and `B` with real coefficients.
 * `LinearPMap.IsFormalAdjoint.le_diagonalPMap`, `LinearPMap.IsClosed.diagonalPMap_le` and
   `LinearPMap.IsFormalAdjoint.eq_diagonalPMap`: a symmetric operator with a Hilbert basis of
   eigenvectors is contained in, a closed one contains, and a closed symmetric one, in particular a
@@ -308,6 +327,56 @@ theorem diagonalPMap_add_diagonalPMap_le :
     rw [LinearPMap.add_apply, inner_add_right, inner_diagonalPMap_apply, inner_diagonalPMap_apply,
       Pi.add_apply, add_mul]
 
+variable {c d} in
+/-- **Bounded operators intertwining diagonal operators.** If a bounded operator `K` only connects a
+basis vector `b j` to basis vectors `b i` with `c i = d j`, that is `⟪b i, K (b j)⟫ = 0` unless
+`c i = d j`, then `K` maps the graph of `b.diagonalPMap d` into the graph of `b.diagonalPMap c`:
+`K` maps the domain of `b.diagonalPMap d` into that of `b.diagonalPMap c`, and
+`b.diagonalPMap c (K x) = K (b.diagonalPMap d x)`. -/
+theorem map_mem_graph_diagonalPMap (K : E →L[𝕜] E)
+    (hK : ∀ i j, ⟪b i, K (b j)⟫_𝕜 ≠ 0 → c i = d j) {x y : E}
+    (hxy : (x, y) ∈ (b.diagonalPMap d).graph) : (K x, K y) ∈ (b.diagonalPMap c).graph := by
+  rw [mem_graph_diagonalPMap_iff] at hxy ⊢
+  intro i
+  have hy := b.hasSum_inner_mul_inner_apply K (b i) y
+  simp only [hxy] at hy
+  refine hy.unique ((b.hasSum_inner_mul_inner_apply K (b i) x).mul_left (c i) |>.congr_fun
+    fun j ↦ ?_)
+  by_cases h : ⟪b i, K (b j)⟫_𝕜 = 0
+  · simp [h]
+  · rw [hK i j h]
+    ring
+
+variable {c} in
+/-- **Bounded operators anticommuting with a diagonal operator.** If a bounded operator `K` only
+connects a basis vector `b j` to basis vectors `b i` with `c i = -c j`, then it anticommutes with
+`b.diagonalPMap c`: if `(x, y)` lies on its graph, so does `(K x, -K y)`. -/
+theorem map_neg_mem_graph_diagonalPMap (K : E →L[𝕜] E)
+    (hK : ∀ i j, ⟪b i, K (b j)⟫_𝕜 ≠ 0 → c i = -c j) {x y : E}
+    (hxy : (x, y) ∈ (b.diagonalPMap c).graph) : (K x, -K y) ∈ (b.diagonalPMap c).graph := by
+  have h' : (x, -y) ∈ (b.diagonalPMap (-c)).graph := by
+    rw [mem_graph_diagonalPMap_iff] at hxy ⊢
+    intro i
+    rw [inner_neg_right, hxy, Pi.neg_apply, neg_mul]
+  rw [← _root_.map_neg]
+  exact b.map_mem_graph_diagonalPMap K (fun i j hij ↦ by rw [hK i j hij, Pi.neg_apply]) h'
+
+/-- Pairing the images of two vectors under two diagonal operators with real coefficients in
+opposite orders gives the same result: `⟪A u, B v⟫ = ⟪B u, A v⟫` for `A = b.diagonalPMap e` and
+`B = b.diagonalPMap e'`. -/
+theorem inner_eq_inner_of_mem_graph_diagonalPMap (e e' : ι → ℝ) {u v a β a' β' : E}
+    (ha : (u, a) ∈ (b.diagonalPMap fun i ↦ (e i : 𝕜)).graph)
+    (hβ : (u, β) ∈ (b.diagonalPMap fun i ↦ (e' i : 𝕜)).graph)
+    (ha' : (v, a') ∈ (b.diagonalPMap fun i ↦ (e i : 𝕜)).graph)
+    (hβ' : (v, β') ∈ (b.diagonalPMap fun i ↦ (e' i : 𝕜)).graph) :
+    ⟪a, β'⟫_𝕜 = ⟪β, a'⟫_𝕜 := by
+  rw [mem_graph_diagonalPMap_iff] at ha hβ ha' hβ'
+  rw [← b.tsum_inner_mul_inner a β', ← b.tsum_inner_mul_inner β a']
+  refine tsum_congr fun i ↦ ?_
+  rw [← inner_conj_symm, ha, ← inner_conj_symm β, hβ, hβ', ha']
+  simp only [map_mul, RCLike.conj_ofReal]
+  ring
+
 /-- A diagonal operator is closed: its graph is cut out by the closed conditions
 `⟪b i, y⟫ = c i * ⟪b i, x⟫` (`HilbertBasis.mem_graph_diagonalPMap_iff`). -/
 theorem isClosed_diagonalPMap : (b.diagonalPMap c).IsClosed := by
@@ -350,14 +419,42 @@ theorem ker_diagonalPMap :
     exact b.orthonormal.inner_eq_zero fun hji ↦ hj (hji ▸ hi)
   · exact (b.isClosed_diagonalPMap c).isClosed_ker
 
+/-- The kernel of a diagonal operator with finitely many vanishing coefficients is the span of the
+basis vectors `b i` with `c i = 0`. -/
+theorem ker_diagonalPMap_eq_span (h : {i | c i = 0}.Finite) :
+    (b.diagonalPMap c).ker = Submodule.span 𝕜 (b '' {i | c i = 0}) := by
+  have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (b '' {i | c i = 0})) :=
+    FiniteDimensional.span_of_finite 𝕜 (h.image _)
+  rw [ker_diagonalPMap,
+    (Submodule.span 𝕜 _).isClosed_of_finiteDimensional.submodule_topologicalClosure_eq]
+
+/-- A diagonal operator with finitely many vanishing coefficients has a finite-dimensional kernel,
+spanned by the basis vectors `b i` with `c i = 0`. -/
+theorem finiteDimensional_ker_diagonalPMap_of_finite (h : {i | c i = 0}.Finite) :
+    FiniteDimensional 𝕜 (b.diagonalPMap c).ker := by
+  rw [ker_diagonalPMap_eq_span b c h]
+  exact FiniteDimensional.span_of_finite 𝕜 (h.image _)
+
+/-- A diagonal operator with a finite-dimensional kernel has only finitely many vanishing
+coefficients: the basis vectors `b i` with `c i = 0` are linearly independent vectors of the
+kernel. -/
+theorem finite_setOf_eq_zero_of_finiteDimensional_ker [FiniteDimensional 𝕜 (b.diagonalPMap c).ker] :
+    {i | c i = 0}.Finite := by
+  have hli : LinearIndependent 𝕜 fun i : {i | c i = 0} ↦
+      (⟨b i, (b.mem_ker_diagonalPMap_iff c).2 fun j hj ↦
+        b.orthonormal.inner_eq_zero fun hji ↦ hj (hji ▸ i.property)⟩ :
+        (b.diagonalPMap c).ker) :=
+    LinearIndependent.of_comp (b.diagonalPMap c).ker.subtype
+      (b.orthonormal.linearIndependent.comp _ Subtype.val_injective)
+  have := hli.finite
+  exact Set.toFinite _
+
 /-- **The dimension of the kernel of a diagonal operator** is the number of indices `i` with
 `c i = 0`. Both sides are `0` when there are infinitely many such indices. -/
 theorem finrank_ker_diagonalPMap :
     Module.finrank 𝕜 (b.diagonalPMap c).ker = Nat.card {i | c i = 0} := by
   rcases finite_or_infinite {i | c i = 0} with hZ | hZ
   · have : Fintype {i | c i = 0} := Fintype.ofFinite _
-    have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (b '' {i | c i = 0})) :=
-      FiniteDimensional.span_of_finite 𝕜 ((Set.toFinite _).image b)
     rw [ker_diagonalPMap,
       (Submodule.span 𝕜 _).isClosed_of_finiteDimensional.submodule_topologicalClosure_eq,
       Set.image_eq_range, Nat.card_eq_fintype_card]
@@ -365,14 +462,49 @@ theorem finrank_ker_diagonalPMap :
   · -- Infinitely many orthonormal vectors lie in the kernel, so it is infinite-dimensional.
     rw [Nat.card_eq_zero_of_infinite]
     refine Module.finrank_of_not_finite fun hfin ↦ ?_
-    have hmem (i : {i | c i = 0}) : b i ∈ (b.diagonalPMap c).ker := by
-      rw [ker_diagonalPMap]
-      exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨i, i.property, rfl⟩)
-    have : Finite {i | c i = 0} :=
-      LinearIndependent.finite (f := fun i ↦ (⟨b i, hmem i⟩ : (b.diagonalPMap c).ker)) <|
-        LinearIndependent.of_comp (b.diagonalPMap c).ker.subtype
-          (b.orthonormal.linearIndependent.comp _ Subtype.val_injective)
+    have := (b.finite_setOf_eq_zero_of_finiteDimensional_ker c).to_subtype
     exact not_finite {i | c i = 0}
+
+variable {b c} in
+/-- **Bounded operators preserving the kernel of a diagonal operator.** If a bounded operator `K`
+only connects basis vectors `b j` with `c j = 0` to basis vectors `b i` with `c i = 0`, then it maps
+the kernel of `b.diagonalPMap c` into itself. -/
+theorem apply_mem_ker_diagonalPMap (K : E →L[𝕜] E)
+    (hK : ∀ i j, ⟪b i, K (b j)⟫_𝕜 ≠ 0 → c j = 0 → c i = 0) {x : E}
+    (hx : x ∈ (b.diagonalPMap c).ker) : K x ∈ (b.diagonalPMap c).ker := by
+  rw [mem_ker_diagonalPMap_iff] at hx ⊢
+  intro i hi
+  refine (b.hasSum_inner_mul_inner_apply K (b i) x).unique ?_
+  convert hasSum_zero with j
+  by_cases hj : c j = 0
+  · rw [show ⟪b i, K (b j)⟫_𝕜 = 0 from by_contra fun h ↦ hi (hK i j h hj), mul_zero]
+  · rw [hx j hj, zero_mul]
+
+variable {b c} in
+/-- A bounded operator `K` that only connects a basis vector `b j` to basis vectors `b i` with
+`c i = -c j`, so anticommuting with `b.diagonalPMap c`, maps its kernel into itself. -/
+theorem apply_mem_ker_diagonalPMap_of_eq_neg (K : E →L[𝕜] E)
+    (hK : ∀ i j, ⟪b i, K (b j)⟫_𝕜 ≠ 0 → c i = -c j) {x : E}
+    (hx : x ∈ (b.diagonalPMap c).ker) : K x ∈ (b.diagonalPMap c).ker :=
+  apply_mem_ker_diagonalPMap K (fun i j h hj ↦ by rw [hK i j h, hj, neg_zero]) hx
+
+variable {b c} in
+/-- **The trace on the kernel of a diagonal operator.** If `s` is the finite set of indices `i` with
+`c i = 0`, the trace of an operator `K` preserving the kernel of `b.diagonalPMap c`, restricted to
+it, is `∑ i ∈ s, ⟪b i, K (b i)⟫`: the `b i` with `i ∈ s` form an orthonormal basis of the kernel. -/
+theorem trace_restrict_ker_diagonalPMap {s : Finset ι} (hs : ∀ i, i ∈ s ↔ c i = 0)
+    (K : E →ₗ[𝕜] E) (hK : ∀ x ∈ (b.diagonalPMap c).ker, K x ∈ (b.diagonalPMap c).ker) :
+    LinearMap.trace 𝕜 (b.diagonalPMap c).ker (K.restrict hK) = ∑ i ∈ s, ⟪b i, K (b i)⟫_𝕜 := by
+  classical
+  have hset : {i | c i = 0} = s := Set.ext fun i ↦ (hs i).symm
+  -- The `b i` with `i ∈ s` form an orthonormal basis of the kernel.
+  have hspan : Submodule.span 𝕜 (s.image b : Set E) = (b.diagonalPMap c).ker := by
+    rw [Finset.coe_image, ← hset, ker_diagonalPMap_eq_span b c (hset ▸ s.finite_toSet)]
+  rw [LinearMap.trace_eq_sum_inner _
+    ((OrthonormalBasis.span b.orthonormal s).map (LinearIsometryEquiv.ofEq _ _ hspan))]
+  simp only [OrthonormalBasis.map_apply, Submodule.coe_inner, LinearMap.coe_restrict_apply,
+    LinearIsometryEquiv.coe_ofEq_apply, OrthonormalBasis.span_apply]
+  exact Finset.sum_coe_sort s fun i ↦ ⟪b i, K (b i)⟫_𝕜
 
 variable [CompleteSpace E]
 

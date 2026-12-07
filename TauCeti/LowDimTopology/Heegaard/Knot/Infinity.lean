@@ -58,9 +58,9 @@ supported on the cells `[x, i, j]` with `(i, j) ∈ S`
 (`knotInfinityFiltration_le_comap_knotInfinityDifferential`), and the differential descends to the
 quotient (`TauCeti.HeegaardRegionSystem.knotInfinityQuotientDifferential`). The shift by `(a, b)`
 moves the filtration by `(a, b)` (`knotInfinityShift_mem_knotInfinityFiltration_iff`). Intersected
-with `CFK^∞`, the set `S = {(i, j) | i < 0}` gives the subcomplex `C{i < 0}` and the quotient
-`C{i ≥ 0}` of Ozsváth and Szabó, from which the minus and plus flavors are cut out; that
-intersection is not formed here.
+with `CFK^∞`, the sets `S = {(i, j) | i ≤ k}` give the subcomplexes and quotients from which the
+minus, plus and hat flavors are cut out; they are identified with `CF⁻`, `CF⁺` and `CF̂` in
+`TauCeti.LowDimTopology.Heegaard.Knot.Flavor`.
 
 **The Alexander grading and the ambient complex.** For an Alexander grading `A` of the generators,
 `A(x) - A(y) = n_z(D) - n_w(D)` for every domain `D` from `x` to `y`
@@ -161,7 +161,7 @@ theorem knotInfinityLift_single_monomial (x : H.Generator) (m : Fin 2 →₀ ℕ
       a • (Finsupp.basis fun _ : H.Generator => basisMonomials (Fin 2) (ZMod 2)) ⟨x, m⟩ := by
     simp [Finsupp.smul_single, smul_monomial]
   rw [h, map_smul]
-  simp only [knotInfinityLift, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [knotInfinityLift, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     Module.Basis.repr_self, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single,
     Finsupp.smul_single, smul_eq_mul, mul_one]
 
@@ -414,8 +414,11 @@ theorem knotInfinityFiltration_le_comap_knotInfinityDifferential {S : Set (ℤ �
 variable (H) in
 /-- The differential of the quotient of the full infinity knot complex by the subcomplex over a
 lower set `S` of filtration levels, induced by the infinity knot differential. For
-`S = {(i, j) | i < 0}`, intersecting with `CFK^∞` would give the complex `C{i ≥ 0}` of Ozsváth and
-Szabó; that intersection is not formed here. -/
+`S = {(i, j) | i ≤ 0}`, intersecting with `CFK^∞` would give the complex `C{i > 0}`; that
+intersection is not formed here. `TauCeti.LowDimTopology.Heegaard.Knot.Flavor` instead identifies
+`C{i > 0} = CFK^∞ / C{i ≤ 0}` with `CF⁺` through the surjection
+`TauCeti.HeegaardRegionSystem.knotInfinityPlusMap` and its kernel
+(`TauCeti.HeegaardRegionSystem.ker_knotInfinityPlusMap`). -/
 noncomputable def knotInfinityQuotientDifferential (χ : Region → ℤ) (w z : Basepoint)
     {S : Set (ℤ × ℤ)} (hS : IsLowerSet S) :
     ((H.Generator × ℤ × ℤ →₀ ZMod 2) ⧸ H.knotInfinityFiltration S) →ₗ[ZMod 2]
@@ -449,6 +452,14 @@ theorem mem_knotInfinityAlexanderSubmodule_iff {A : H.Generator → ℤ}
     {c : H.Generator × ℤ × ℤ →₀ ZMod 2} :
     c ∈ H.knotInfinityAlexanderSubmodule A ↔ ∀ g ∈ c.support, g.2.2 - g.2.1 = A g.1 :=
   Iff.rfl
+
+/-- Every cell of the support of a chain of `CFK^∞` for the Alexander grading `A` is determined by
+its generator `x` and first index `i`: it is the cell `[x, i, A(x) + i]`. -/
+theorem eq_of_mem_knotInfinityAlexanderSubmodule {A : H.Generator → ℤ}
+    {c : H.Generator × ℤ × ℤ →₀ ZMod 2} (hc : c ∈ H.knotInfinityAlexanderSubmodule A)
+    {g : H.Generator × ℤ × ℤ} (hg : g ∈ c.support) : g = (g.1, g.2.1, A g.1 + g.2.1) := by
+  have hgA : g.2.2 - g.2.1 = A g.1 := mem_knotInfinityAlexanderSubmodule_iff.mp hc g hg
+  ext <;> simp; omega
 
 /-- The shifts by `(a, a)`, in particular the action of `U` of Ozsváth and Szabó, preserve
 `CFK^∞`. -/
@@ -632,7 +643,8 @@ theorem knotInfinityAlexanderLift_single_C_mul_T (x : H.Generator) (k : ℤ) (a 
       Finsupp.single (x, -k, A x - k) a := by
   rw [← single_eq_C_mul_T]
   simp only [knotInfinityAlexanderLift, Finsupp.lsum_single, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.coeff_single,
+    LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply,
+        AddMonoidAlgebra.coeff_single,
     Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
 
 /-- The inverse of forgetting the second index sends `U ^ k x` to `[x, -k, A(x) - k]`. -/

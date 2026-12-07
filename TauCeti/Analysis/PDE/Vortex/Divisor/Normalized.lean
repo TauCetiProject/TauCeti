@@ -785,7 +785,7 @@ private theorem contDiff_redSol_sub (c c₀ : Fin m → ℂ) :
   ((contDiff_reducedSolution _).sub (contDiff_reducedSolution _)).of_le (by simp)
 
 /-- The coordinates of the normalized vortex have bounded derivatives. -/
-private theorem exists_bound_iteratedFDeriv_normalizedVortex (hm : 0 < m) (c₀ : Fin m → ℂ)
+theorem exists_bound_iteratedFDeriv_normalizedVortex (hm : 0 < m) (c₀ : Fin m → ℂ)
     (j : Fin 4) (n : ℕ) :
     ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ normalizedVortex c₀ z j) z‖ ≤ C :=
   exists_norm_iteratedFDeriv_le_of_forall_mem_framedFieldSpace (f := ContDiffBump.mk 1 2

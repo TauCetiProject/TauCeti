@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Span.Defs
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Stabilising ranges of iterates
@@ -18,6 +19,10 @@ span the module. Unlike Mathlib's `LinearMap.eventually_codisjoint_ker_pow_range
 hypothesis is needed: it only serves to make the chain stop. If the kernel chain has also
 stopped, the endomorphism restricts to a bijection on the stable range, giving the invertible
 part of the Fitting splitting without finite-length assumptions.
+
+For linear maps `i : N →ₗ[R] M` and `q : M →ₗ[R] N`, surjectivity of `q.comp i` makes the kernel
+and range of `i.comp q` codisjoint (`LinearMap.codisjoint_ker_range_comp_of_surjective`), and
+bijectivity makes them complementary (`LinearMap.isCompl_ker_range_comp_of_bijective`).
 -/
 
 public section
@@ -32,18 +37,14 @@ variable [Semiring R] [AddCommMonoid M] [Module R M] {f : Module.End R M} {n : �
 
 /-- An endomorphism preserves the kernel of each of its powers. -/
 theorem mapsTo_ker_pow (f : Module.End R M) (n : ℕ) :
-    Set.MapsTo f (ker (f ^ n)) (ker (f ^ n)) := by
-  intro x hx
-  apply mem_ker.mpr
-  have hcomm : (f ^ n) (f x) = f ((f ^ n) x) :=
-    LinearMap.congr_fun (Commute.self_pow f n).eq.symm x
-  rw [hcomm, mem_ker.mp hx, map_zero]
+    Set.MapsTo f (ker (f ^ n)) (ker (f ^ n)) := fun _ ↦
+  SemiconjBy.apply_eq_zero (Commute.self_pow f n)
 
 /-- An endomorphism preserves the range of each of its powers. -/
 theorem mapsTo_range_pow (f : Module.End R M) (n : ℕ) :
     Set.MapsTo f (range (f ^ n)) (range (f ^ n)) := by
   rintro x ⟨y, rfl⟩
-  exact ⟨f y, LinearMap.congr_fun (Commute.self_pow f n).eq.symm y⟩
+  exact ⟨f y, ((Commute.self_pow f n).apply_apply y).symm⟩
 
 /-- Restricting an endomorphism to the kernel of its `n`th power gives an endomorphism
 annihilated by the same power. -/
@@ -68,7 +69,7 @@ end AddCommMonoid
 
 section AddCommGroup
 
-variable [Semiring R] [AddCommGroup M] [Module R M] {f : Module.End R M} {n : ℕ}
+variable {N : Type*} [Semiring R] [AddCommGroup M] [Module R M] {f : Module.End R M} {n : ℕ}
 
 /-- If the range of `f ^ 2` equals that of `f`, the kernel and the range of `f` together span the
 module. -/
@@ -78,6 +79,28 @@ theorem codisjoint_ker_range_of_range_sq_eq (h : range (f ^ 2) = range f) :
   obtain ⟨z, hz⟩ : f x ∈ range (f ^ 2) := h ▸ mem_range_self f x
   rw [sq, mul_apply_eq_comp] at hz
   exact ⟨x - f z, f z, by simp [hz], mem_range_self f z, sub_add_cancel x _⟩
+
+/-- Surjectivity of `q.comp i` makes the kernel and range of `i.comp q` codisjoint. -/
+theorem codisjoint_ker_range_comp_of_surjective [AddCommMonoid N] [Module R N]
+    (i : N →ₗ[R] M) (q : M →ₗ[R] N) (h : Function.Surjective (q.comp i)) :
+    Codisjoint (ker (i.comp q)) (range (i.comp q)) := by
+  apply codisjoint_ker_range_of_range_sq_eq
+  have hcomp : Function.Surjective (q ∘ i) := by simpa only [coe_comp] using h
+  have hq : range q = ⊤ := range_eq_top_of_surjective q hcomp.of_comp
+  rw [sq, Module.End.mul_eq_comp, ← comp_assoc q i (i.comp q), comp_assoc i q i]
+  simp only [range_comp_of_range_eq_top _ hq,
+    range_comp_of_range_eq_top _ (range_eq_top_of_surjective _ h)]
+
+/-- Bijectivity of `q.comp i` makes the kernel and range of `i.comp q` complementary. -/
+theorem isCompl_ker_range_comp_of_bijective [AddCommMonoid N] [Module R N]
+    (i : N →ₗ[R] M) (q : M →ₗ[R] N) (h : Function.Bijective (q.comp i)) :
+    IsCompl (ker (i.comp q)) (range (i.comp q)) := by
+  refine ⟨Submodule.disjoint_def.mpr ?_, i.codisjoint_ker_range_comp_of_surjective q h.surjective⟩
+  rintro x hx ⟨y, rfl⟩
+  have hinj : Function.Injective (q ∘ i) := by simpa only [coe_comp] using h.injective
+  have hz : (q.comp i) (q y) = (q.comp i) 0 :=
+    hinj.of_comp (by simpa only [comp_apply, map_zero] using mem_ker.mp hx)
+  rw [comp_apply, h.injective hz, map_zero]
 
 /-- If the range of `f ^ (n + 1)` equals that of `f ^ n`, the kernel and the range of `f ^ n`
 together span the module. -/

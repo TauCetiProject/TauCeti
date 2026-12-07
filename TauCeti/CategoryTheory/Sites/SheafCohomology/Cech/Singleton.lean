@@ -52,6 +52,11 @@ theorem singletonCechFace_π {n : ℕ} (m : Fin (n + 2)) (i : Fin (n + 1)) :
       Pi.π (fun _ : Fin (n + 2) ↦ U) (m.succAbove i) :=
   Pi.lift_comp_π _ _
 
+/-- The singleton coface is the map of finite powers selecting the coordinates `m.succAbove i`. -/
+theorem singletonCechFace_eq_lift {n : ℕ} (m : Fin (n + 2)) :
+    singletonCechFace U m = Pi.lift fun i ↦ Pi.π (fun _ : Fin (n + 2) ↦ U) (m.succAbove i) :=
+  Pi.hom_ext _ _ fun i ↦ by rw [singletonCechFace_π, Pi.lift_comp_π]
+
 /-- Passing to singleton coordinates takes the Čech differential to the alternating face sum. -/
 @[reassoc]
 theorem singletonCech_d_comp_termIso_hom (n : ℕ) :

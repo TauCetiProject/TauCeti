@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.GaussSum
 public import TauCeti.NumberTheory.HyperKloosterman.Basic
 import Mathlib.NumberTheory.MulChar.Lemmas
+import TauCeti.NumberTheory.GaussSum.Basic
 import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
@@ -31,6 +32,14 @@ with `χ = 1` is real, and the sum with a quadratic `χ` is real or purely imagi
 hyper-Kloosterman sum `TauCeti.hyperKloosterman R 2 ψ (a b)`, through the bijection
 `x ↦ (a x, b x⁻¹)` from `Rˣ` onto the pairs of units with product `a b`.
 
+Summed against a multiplicative character `θ` in the second frequency, the Kloosterman sum is a
+product of two Gauss sums, `∑_{b ∈ Rˣ} θ(b) K(χ, ψ; a, b) = g(θ, ψ) g(χ θ, ψ_a)` with
+`ψ_a = ψ.mulShift a`. For a unit `x`, the sum over `b` is `K(θ, ψ; x⁻¹, 0) = θ(x) g(θ, ψ)`, the
+evaluation of `TauCeti.kloostermanSum_unit_zero`: it is the shifted Gauss sum `g(θ, ψ_{x⁻¹})`,
+and Mathlib's `gaussSum_mulShift_eq` removes the shift. Fourier inversion of this transform on
+`Rˣ` expresses the Kloosterman sum through Gauss sums
+(`TauCeti.NumberTheory.KloostermanSum.GaussExpansion`).
+
 ## Main definitions
 
 * `TauCeti.kloostermanSum χ ψ a b`: the Kloosterman sum `∑_{x ∈ Rˣ} χ(x) ψ(a x + b x⁻¹)`.
@@ -40,6 +49,8 @@ hyper-Kloosterman sum `TauCeti.hyperKloosterman R 2 ψ (a b)`, through the bijec
 * `TauCeti.kloostermanSum_zero_right`: `K(χ, ψ; a, 0)` is the Gauss sum of `χ` and `ψ.mulShift a`.
 * `TauCeti.kloostermanSum_unit_zero`, `TauCeti.kloostermanSum_zero_unit`: for a unit `u`,
   `K(χ; u, 0) = χ⁻¹(u) g(χ, ψ)` and `K(χ; 0, u) = χ(u) g(χ⁻¹, ψ)`.
+* `TauCeti.sum_mulChar_mul_kloostermanSum`: the multiplicative transform in the second frequency,
+  `∑_{b ∈ Rˣ} θ(b) K(χ, ψ; a, b) = g(θ, ψ) g(χ θ, ψ_a)`.
 * `TauCeti.kloostermanSum_one_zero_right`: over a finite field, with values in a domain,
   `K(1; a, 0) = -1` for `a ≠ 0` and `ψ ≠ 1`.
 * `TauCeti.kloostermanSum_inv_comm`: `K(χ⁻¹; b, a) = K(χ; a, b)`.
@@ -93,6 +104,13 @@ theorem kloostermanSum_def [Fintype Rˣ] (χ : MulChar R R') (ψ : AddChar R R')
     kloostermanSum χ ψ a b = ∑ x : Rˣ, χ x * ψ (a * x + b * ↑x⁻¹) := by
   unfold kloostermanSum
   congr!
+
+/-- Shifting the additive character by `u` multiplies both frequencies by `u`. -/
+theorem kloostermanSum_mulShift (χ : MulChar R R') (ψ : AddChar R R') (u a b : R) :
+    kloostermanSum χ (ψ.mulShift u) a b = kloostermanSum χ ψ (u * a) (u * b) := by
+  classical
+  let := Fintype.ofFinite R
+  simp only [kloostermanSum_def, AddChar.mulShift_apply, mul_add, mul_assoc]
 
 /-- **Symmetry.** The substitution `x ↦ x⁻¹` gives `K(χ⁻¹; b, a) = K(χ; a, b)`. -/
 theorem kloostermanSum_inv_comm (χ : MulChar R R') (ψ : AddChar R R') (a b : R) :
@@ -211,7 +229,7 @@ units vanish because `χ` does. -/
 theorem kloostermanSum_zero_right [Fintype R] (χ : MulChar R R') (ψ : AddChar R R') (a : R) :
     kloostermanSum χ ψ a 0 = gaussSum χ (ψ.mulShift a) := by
   classical
-  rw [kloostermanSum_def, gaussSum, MulChar.sum_mul_eq_sum_units]
+  rw [kloostermanSum_def, MulChar.gaussSum_eq_sum_units]
   simp [AddChar.mulShift_apply]
 
 /-- For a unit `u`, `K(χ; u, 0) = χ⁻¹(u) g(χ, ψ)`. -/
@@ -225,6 +243,27 @@ theorem kloostermanSum_zero_unit [Fintype R] (χ : MulChar R R') (ψ : AddChar R
   calc kloostermanSum χ ψ 0 u
       = kloostermanSum χ⁻¹ ψ u 0 := (kloostermanSum_inv_comm χ ψ 0 u).symm
     _ = χ u * gaussSum χ⁻¹ ψ := by simpa only [inv_inv] using kloostermanSum_unit_zero χ⁻¹ ψ u
+
+/-- **The multiplicative transform in the second frequency.** For characters `χ`, `θ` and `ψ`,
+`∑_{b ∈ Rˣ} θ(b) K(χ, ψ; a, b) = g(θ, ψ) g(χ θ, ψ_a)`, where `ψ_a = ψ.mulShift a`. -/
+theorem sum_mulChar_mul_kloostermanSum [Fintype R] [Fintype Rˣ] (χ θ : MulChar R R')
+    (ψ : AddChar R R') (a : R) :
+    ∑ b : Rˣ, θ b * kloostermanSum χ ψ a b = gaussSum θ ψ * gaussSum (χ * θ) (ψ.mulShift a) := by
+  -- Exchange the two sums: for a unit `x`, the sum over `b` is the Gauss sum `g(θ, ψ_{x⁻¹})`.
+  calc ∑ b : Rˣ, θ b * kloostermanSum χ ψ a b
+      = ∑ x : Rˣ, χ x * ψ (a * x) * gaussSum θ (ψ.mulShift ↑x⁻¹) := by
+        simp_rw [MulChar.gaussSum_eq_sum_units, AddChar.mulShift_apply, kloostermanSum_def,
+          mul_sum, AddChar.map_add_eq_mul]
+        rw [sum_comm]
+        exact sum_congr rfl fun x _ ↦ sum_congr rfl fun b _ ↦ by rw [mul_comm (b : R)]; ring
+    -- Removing the shift, `g(θ, ψ_{x⁻¹}) = θ(x) g(θ, ψ)`.
+    _ = ∑ x : Rˣ, (χ * θ) x * ψ.mulShift a x * gaussSum θ ψ := by
+        refine sum_congr rfl fun x _ ↦ ?_
+        rw [gaussSum_mulShift_eq, MulChar.inv_apply_coe, inv_inv, MulChar.mul_apply,
+          AddChar.mulShift_apply]
+        ring
+    _ = gaussSum θ ψ * gaussSum (χ * θ) (ψ.mulShift a) := by
+        rw [← sum_mul, mul_comm, MulChar.gaussSum_eq_sum_units (χ * θ)]
 
 /-- Over a finite field, with values in a domain, `K(1; a, 0) = -1` for `a ≠ 0` and a nontrivial
 `ψ`. -/

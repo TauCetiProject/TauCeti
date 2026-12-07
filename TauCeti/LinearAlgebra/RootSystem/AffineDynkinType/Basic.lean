@@ -695,6 +695,11 @@ lemma marks_pos {t : AffineDynkinType} (i : Fin t.nodes) : 0 < t.marks i := by
   | E7 => revert i; decide
   | E8 => revert i; decide
 
+/-- The marks are positive, so each is the cast of its natural-number truncation. -/
+theorem natCast_toNat_marks (t : AffineDynkinType) (i : Fin t.nodes) :
+    ((t.marks i).toNat : ℤ) = t.marks i :=
+  Int.toNat_of_nonneg (marks_pos i).le
+
 /-- The marks are normalized to be `1` at the affine node. -/
 @[simp] lemma marks_affineNode (t : AffineDynkinType) : t.marks t.affineNode = 1 := by
   cases t with

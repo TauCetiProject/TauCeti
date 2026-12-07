@@ -15,10 +15,12 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Topology.Order.Interval.Basic
+import TauCeti.MeasureTheory.Function.Monotone
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Weak derivatives on an interval
@@ -62,6 +64,8 @@ theorem, turns `∫ φ' t • ∫ s in α..t, u' s` into `-∫ φ s • u' s`. T
   is weakly differentiable, with weak derivative the function.
 * `TauCeti.hasWeakLineDerivOn_intervalIntegral_left`: the same for the primitive from the left
   endpoint of the interval, when the function is integrable on the whole interval.
+* `TauCeti.hasWeakLineDerivOn_of_intervalIntegral_test`: interval integration against smooth
+  tests with support in the open interval gives the weak derivative there.
 * `TauCeti.HasWeakLineDerivOn.exists_ae_eq_const`: a function with weak derivative `0` on an
   interval is almost everywhere constant there.
 * `TauCeti.HasWeakLineDerivOn.exists_ae_eq_add_intervalIntegral` and
@@ -75,11 +79,17 @@ theorem, turns `∫ φ' t • ∫ s in α..t, u' s` into `-∫ φ s • u' s`. T
   the function has a representative continuous on the closed interval.
 * `TauCeti.HasWeakLineDerivOn.eq_of_ae_eq_const_Ioo`: a weakly differentiable function has no
   jump; if it is almost everywhere constant on each side of a point, the two constants agree.
+  `TauCeti.HasWeakLineDerivOn.eq_of_ae_eq_const_of_mem` is the same on any open set.
 * `TauCeti.HasWeakLineDerivOn.integral_eq_sub`: the fundamental theorem of calculus for such a
   continuous representative.
+* `TauCeti.HasWeakLineDerivOn.continuousOn_of_monotoneOn` and
+  `TauCeti.HasWeakLineDerivOn.continuousOn_of_antitoneOn`: a monotone or antitone real function
+  with a weak derivative on an open interval is continuous there, so it is its own continuous
+  representative.
 * `TauCeti.HasWeakLineDerivOn.absolutelyContinuousOnInterval` and
   `TauCeti.HasWeakLineDerivOn.ae_hasDerivAt`: absolute continuity and identification of the
-  classical derivative of a continuous representative.
+  classical derivative of a continuous representative;
+  `TauCeti.HasWeakLineDerivOn.ae_hasDerivAt_top` is the identification on the whole line.
 * `TauCeti.HasWeakLineDerivOn.integral_eq_zero_iff_exists_absolutelyContinuousOnInterval`:
   zero integral of the weak derivative characterizes matching endpoint traces.
 * `TauCeti.HasWeakLineDerivOn.integral_deriv_smul_eq_sub`: integration by parts against a `C¹`
@@ -200,6 +210,35 @@ theorem hasWeakLineDerivOn_intervalIntegral_left (hu' : IntegrableOn u' (Ioo a b
     (hsub ht₀))) (hint.mono_set (uIcc_subset_uIcc (hsub ht₀) (hsub ht)))
 
 end Primitive
+
+section Tests
+
+open scoped ContDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- Interval integration against all compactly supported smooth tests gives the native weak
+line derivative on the open interval. -/
+theorem hasWeakLineDerivOn_of_intervalIntegral_test {a b : ℝ} (hab : a ≤ b)
+    (P Q : ℝ → E) (hP : IntervalIntegrable P volume a b)
+    (hQ : IntervalIntegrable Q volume a b)
+    (hweak : ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ →
+      tsupport φ ⊆ Ioo a b → (∫ s in a..b, deriv φ s • P s) =
+        -(∫ s in a..b, φ s • Q s)) :
+    HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ P Q 1 := by
+  apply hasWeakLineDerivOn_iff_testFunction.mpr
+  refine ⟨inferInstance,
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).mp hP).locallyIntegrableOn,
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).mp hQ).locallyIntegrableOn, ?_⟩
+  intro φ
+  rw [← setIntegral_lineDeriv_smul_eq_integral_lineDeriv_smul φ,
+    ← setIntegral_smul_eq_integral_smul φ]
+  have ht := hweak φ φ.contDiff φ.tsupport_subset
+  rw [intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo,
+    intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo] at ht
+  simpa only [lineDeriv_one, TopologicalSpace.Opens.coe_mk] using ht
+
+end Tests
 
 /-! ### The fundamental theorem of calculus -/
 
@@ -337,6 +376,25 @@ theorem HasWeakLineDerivOn.eq_of_ae_eq_const_Ioo
   rw [← side hc' (Icc_subset_Icc_right hc''.le) hv₀ (right_mem_Icc.2 hc'.le),
     side hc'' (Icc_subset_Icc_left hc'.le) hv₁ (left_mem_Icc.2 hc''.le)]
 
+/-- **A weakly differentiable function has no jump, on any open set.** Let `u` have a weak
+derivative on an open set `Ω ⊆ ℝ` containing `c`, and let `δ > 0`. If `u` is almost everywhere
+equal to `y₀` on `(c - δ, c)` and to `y₁` on `(c, c + δ)`, then `y₀ = y₁`. -/
+theorem HasWeakLineDerivOn.eq_of_ae_eq_const_of_mem {Ω : Opens ℝ}
+    (h : HasWeakLineDerivOn volume Ω u u' 1) {c : ℝ} (hc : c ∈ Ω) {δ : ℝ} (hδ : 0 < δ)
+    {y₀ y₁ : F} (h₀ : ∀ᵐ t ∂volume.restrict (Ioo (c - δ) c), u t = y₀)
+    (h₁ : ∀ᵐ t ∂volume.restrict (Ioo c (c + δ)), u t = y₁) : y₀ = y₁ := by
+  -- Shrink to an interval `(c - r, c + r) ⊆ Ω` with `r ≤ δ` and apply the interval version.
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 Ω.isOpen c hc
+  have hr : 0 < min ε δ := lt_min hε hδ
+  have hrε : min ε δ ≤ ε := min_le_left ε δ
+  have hl : c - δ ≤ c - min ε δ := by linarith [min_le_right ε δ]
+  have hr' : c + min ε δ ≤ c + δ := by linarith [min_le_right ε δ]
+  have hsub : (⟨Ioo (c - min ε δ) (c + min ε δ), isOpen_Ioo⟩ : Opens ℝ) ≤ Ω := fun x hx =>
+    hball (by rw [Real.ball_eq_Ioo]; exact ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+  refine (h.mono hsub).eq_of_ae_eq_const_Ioo (by linarith) (by linarith) ?_ ?_
+  · exact ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_left hl) h₀
+  · exact ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right hr') h₁
+
 /-- **The fundamental theorem of calculus for a continuous representative.** Let `u'` be the weak
 derivative of `u` on `Ioo a b`, integrable on `Ioo a b`, and let `v` be continuous on `Icc a b`
 and equal to `u` almost everywhere on `Ioo a b`. Then `∫ r in s..t, u' r = v t - v s` for all
@@ -425,6 +483,45 @@ theorem HasWeakLineDerivOn.ae_hasDerivAt
   obtain ⟨n, hn1, hn2⟩ := ((hca.eventually_lt_const htIoc.1).and
     (hdb.eventually_const_lt htlt)).exists
   exact ht n (by rw [uIoc_of_le (hcd n n).le]; exact ⟨hn1, hn2.le⟩)
+
+/-- The classical derivative of a continuous representative of a function with a weak derivative
+on the whole line agrees almost everywhere with the weak derivative. -/
+theorem HasWeakLineDerivOn.ae_hasDerivAt_top (h : HasWeakLineDerivOn volume ⊤ u u' 1)
+    (hv : Continuous v) (hae : u =ᵐ[volume] v) : ∀ᵐ t, HasDerivAt v (u' t) t := by
+  have hn (n : ℕ) : ∀ᵐ t, t ∈ uIoc (-(n : ℝ)) n → HasDerivAt v (u' t) t :=
+    (h.mono (Ω' := ⟨Ioo (-(n : ℝ)) n, isOpen_Ioo⟩) le_top).ae_hasDerivAt hv.continuousOn
+      (ae_restrict_of_ae hae) (neg_le_self n.cast_nonneg)
+  filter_upwards [ae_all_iff.2 hn] with t ht
+  obtain ⟨n, hn⟩ := exists_nat_gt |t|
+  refine ht n ?_
+  rw [uIoc_of_le (neg_le_self n.cast_nonneg)]
+  exact ⟨neg_lt_of_abs_lt hn, (le_abs_self t).trans hn.le⟩
+
+/-- **A monotone weakly differentiable function is continuous.** A real function that is monotone
+on an open interval and has a weak derivative there is continuous on that interval. -/
+theorem HasWeakLineDerivOn.continuousOn_of_monotoneOn {w w' : ℝ → ℝ}
+    (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ w w' 1) (hw : MonotoneOn w (Ioo a b)) :
+    ContinuousOn w (Ioo a b) := by
+  intro r hr
+  -- Around `r`, `w` agrees almost everywhere with a continuous representative, hence everywhere,
+  -- since a monotone function has no removable discontinuities.
+  obtain ⟨c, hac, hcr⟩ := exists_between hr.1
+  obtain ⟨d, hrd, hdb⟩ := exists_between hr.2
+  have hsub : Ioo c d ⊆ Ioo a b := Ioo_subset_Ioo hac.le hdb.le
+  obtain ⟨v, hv, hwv⟩ := (h.mono (Ω' := ⟨Ioo c d, isOpen_Ioo⟩) hsub).exists_continuousOn_ae_eq
+    ((h.locallyIntegrableOn_deriv.integrableOn_compact_subset (Icc_subset_Ioo hac hdb)
+      isCompact_Icc).mono_set Ioo_subset_Icc_self)
+  have heq : EqOn w v (Ioo c d) :=
+    (hw.mono hsub).eqOn_of_ae_eq (hv.mono Ioo_subset_Icc_self) hwv
+  exact ((hv.continuousAt (Icc_mem_nhds hcr hrd)).congr
+    (eventuallyEq_of_mem (Ioo_mem_nhds hcr hrd) heq).symm).continuousWithinAt
+
+/-- **An antitone weakly differentiable function is continuous.** A real function that is
+antitone on an open interval and has a weak derivative there is continuous on that interval. -/
+theorem HasWeakLineDerivOn.continuousOn_of_antitoneOn {w w' : ℝ → ℝ}
+    (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ w w' 1) (hw : AntitoneOn w (Ioo a b)) :
+    ContinuousOn w (Ioo a b) := by
+  simpa using (h.neg.continuousOn_of_monotoneOn hw.neg).neg
 
 /-- The integral of an integrable weak derivative is zero exactly when the Sobolev function
 has an absolutely continuous representative whose endpoint values agree. -/

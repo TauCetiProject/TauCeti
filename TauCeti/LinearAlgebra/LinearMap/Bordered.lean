@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.End
+public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Span.Defs
 import Mathlib.LinearAlgebra.Span.Basic
@@ -20,6 +21,12 @@ the kernel, and `c` spans a complement of the range. This is the derivative of t
 Lyapunov–Schmidt reduction at a point where the linearization has one-dimensional kernel and
 cokernel.
 
+The same data border `D` to the block map `(h, r) ↦ (D h + r • c, ℓ h)` from `M × R` to `N × R`,
+which is bijective as well. It stabilizes `D` by the line through `c` and reads the solutions of
+`D h + r • c = 0` through the coordinate `ℓ`; for an operator between Banach spaces it is a kernel
+chart of the Fredholm determinant line. Conversely, if the block map of some `T` is bijective and
+`T u = a • c` with `ℓ u = 1` and `a` a unit, then `T` itself is bijective.
+
 ## Main results
 
 * `LinearMap.injective_add_smulRight`: `D + ℓ ⊗ c` is injective when `ker D` is the line through
@@ -27,6 +34,12 @@ cokernel.
 * `LinearMap.surjective_add_smulRight`: `D + ℓ ⊗ c` is onto when `D v = 0`, `range D = ker φ`,
   `ℓ v = 1` and `φ c = 1`.
 * `LinearMap.bijective_add_smulRight`: both together.
+* `LinearMap.bijective_coprod_smulRight_prod`: the block map `(h, r) ↦ (D h + r • c, ℓ h)` is
+  bijective under the same hypotheses.
+* `LinearMap.eq_neg_mul_of_injective_coprod_smulRight_prod`: if the block map of `T` is injective
+  and `T u = a • c` with `ℓ u = 1`, then every solution of `T h + r • c = 0` has `r = -(ℓ h * a)`.
+* `LinearMap.bijective_of_bijective_coprod_smulRight_prod`: a map whose block map is bijective
+  and which sends a vector `u` with `ℓ u = 1` to a unit multiple of `c` is bijective.
 -/
 
 public section
@@ -71,5 +84,58 @@ theorem bijective_add_smulRight (hker : ker D = R ∙ v) (hrange : range D = ker
   ⟨injective_add_smulRight hker (fun y ↦ mem_ker.1 (hrange ▸ mem_range_self D y)) hℓ hc,
     surjective_add_smulRight (mem_ker.1 (hker ▸ Submodule.mem_span_singleton_self v)) hrange hℓ
       hc⟩
+
+/-- **The block bordering of a map with one-dimensional kernel and cokernel.** If the kernel of
+`D` is the line through `v`, the range of `D` is the kernel of `φ`, `ℓ v = 1` and `φ c = 1`, then
+`(h, r) ↦ (D h + r • c, ℓ h)` is bijective. -/
+theorem bijective_coprod_smulRight_prod (hker : ker D = R ∙ v) (hrange : range D = ker φ)
+    (hℓ : ℓ v = 1) (hc : φ c = 1) :
+    Bijective ((D.coprod ((LinearMap.id : R →ₗ[R] R).smulRight c)).prod (ℓ ∘ₗ fst R M R)) := by
+  have hDv : D v = 0 := mem_ker.1 (hker ▸ Submodule.mem_span_singleton_self v)
+  refine ⟨(injective_iff_map_eq_zero _).2 fun ⟨h, r⟩ hz ↦ ?_, fun ⟨z, b⟩ ↦ ?_⟩
+  · simp only [coe_prod, Function.prod_apply, coprod_apply, smulRight_apply, id_apply, comp_apply,
+      fst_apply, Prod.mk_eq_zero] at hz
+    -- `φ` kills the range of `D`, so `r = 0`; then `h` is a multiple of `v` with `ℓ h = 0`.
+    have hφD : φ (D h) = 0 := mem_ker.1 (hrange ▸ mem_range_self D h)
+    obtain rfl : r = 0 := by simpa [hφD, hc] using congrArg φ hz.1
+    have hh : h ∈ ker D := by simpa using hz.1
+    rw [hker, Submodule.mem_span_singleton] at hh
+    obtain ⟨a, rfl⟩ := hh
+    obtain rfl : a = 0 := by simpa [hℓ] using hz.2
+    simp
+  · -- `z - φ z • c` lies in the kernel of `φ`, the range of `D`.
+    obtain ⟨h₀, hh₀⟩ : z - φ z • c ∈ range D := by
+      rw [hrange, mem_ker]
+      simp [hc]
+    refine ⟨(h₀ + (b - ℓ h₀) • v, φ z), Prod.ext ?_ ?_⟩
+    · simp [hDv, hh₀]
+    · simp [hℓ]
+
+/-- **Solutions read through the block bordering.** If `(h, r) ↦ (T h + r • c, ℓ h)` is injective
+and `T u = a • c` for some `u` with `ℓ u = 1`, then every solution of `T h + r • c = 0` has
+`r = -(ℓ h * a)`: right multiplication by `a` reduces `T`. -/
+theorem eq_neg_mul_of_injective_coprod_smulRight_prod {T : M →ₗ[R] N}
+    (hT : Injective ((T.coprod ((LinearMap.id : R →ₗ[R] R).smulRight c)).prod (ℓ ∘ₗ fst R M R)))
+    {u : M} {a : R} (hu : T u = a • c) (hℓu : ℓ u = 1) {h : M} {r : R} (hhr : T h + r • c = 0) :
+    r = -(ℓ h * a) := by
+  -- The block map sends both `(h, r)` and `(ℓ h • u, -(ℓ h a))` to `(0, ℓ h)`.
+  have h₁ := hT (a₁ := (h, r)) (a₂ := (ℓ h • u, -(ℓ h * a))) (by simp [hu, hhr, hℓu, smul_smul])
+  exact congrArg Prod.snd h₁
+
+/-- **Bijectivity from the block bordering.** If `(h, r) ↦ (T h + r • c, ℓ h)` is bijective and
+`T u = a • c` for some `u` with `ℓ u = 1` and a unit `a`, then `T` is bijective. -/
+theorem bijective_of_bijective_coprod_smulRight_prod {T : M →ₗ[R] N}
+    (hT : Bijective ((T.coprod ((LinearMap.id : R →ₗ[R] R).smulRight c)).prod (ℓ ∘ₗ fst R M R)))
+    {u : M} {a : R} (hu : T u = a • c) (hℓu : ℓ u = 1) (ha : IsUnit a) : Bijective T := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun h hh ↦ ?_, fun z ↦ ?_⟩
+  · -- `(h, 0)` solves the bordered equation, so `ℓ h * a = 0`; hence the block map kills it.
+    have h₀ := eq_neg_mul_of_injective_coprod_smulRight_prod hT.1 hu hℓu (h := h) (r := 0)
+      (by simpa using hh)
+    have hℓh : ℓ h = 0 := ha.mul_left_eq_zero.1 (neg_eq_zero.1 h₀.symm)
+    exact congrArg Prod.fst (hT.1 (a₁ := (h, 0)) (a₂ := 0) (by simp [hh, hℓh]))
+  · obtain ⟨⟨h, r⟩, hhr⟩ := hT.2 (z, 0)
+    have hz : T h + r • c = z := by simpa using congrArg Prod.fst hhr
+    refine ⟨h + (r * ↑ha.unit⁻¹) • u, ?_⟩
+    rw [map_add, map_smul, hu, smul_smul, mul_assoc, IsUnit.val_inv_mul, mul_one, hz]
 
 end LinearMap

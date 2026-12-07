@@ -5,20 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.Degree
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Finiteness
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.SerreDuality
 public import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
+import TauCeti.AlgebraicGeometry.Curves.Genus.Normalization
+import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
 import TauCeti.AlgebraicGeometry.Curves.Smooth
 import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rational
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.AlgebraicGeometry.Scheme.Place.Proper
 import TauCeti.FieldTheory.FunctionField.Consequences.SeparablePlace
 
@@ -40,8 +44,13 @@ of degree one on `X` is a divisor of degree one of `k(X)`, so the function field
 `k(t) ≃ k(X)` then induces an isomorphism `X ≅ ℙ¹_k` over `k`
 (`AlgebraicGeometry.Scheme.isoProjectiveLine`).
 
-Genus zero alone does not suffice: the function field of a conic without rational points has genus
-zero but no divisor of degree one
+Over an algebraically closed field no regularity hypothesis is needed: a curve of arithmetic genus
+zero is regular, because normalization cannot lower its genus
+(`AlgebraicGeometry.Scheme.isRegular_of_genus_eq_zero`), and it has a rational point. So a curve
+over an algebraically closed field has genus zero exactly when it is the projective line.
+
+Over an arbitrary field, genus zero alone does not suffice: the function field of a conic without
+rational points has genus zero but no divisor of degree one
 (`TauCeti.not_exists_divisor_degree_eq_one_of_sq_add_sq_add_one_eq_zero`).
 
 It does suffice after a separable extension of degree at most two, for smooth curves. Let `X` be a
@@ -63,6 +72,9 @@ integral and of genus zero, and it has a `K`-rational point, so it is `ℙ¹_K`.
 * `AlgebraicGeometry.Scheme.exists_iso_projectiveLine_of_genus_eq_zero_of_section`: a regular
   proper curve of genus zero with a `k`-rational point is isomorphic to `ℙ¹_k`, with no hypothesis
   on the constants.
+* `AlgebraicGeometry.Scheme.finrank_cohomology_one_trivial_eq_zero_iff_exists_iso_projectiveLine`:
+  over an algebraically closed field, a curve has genus zero if and only if it is isomorphic to
+  `ℙ¹_k` over `k`.
 * `AlgebraicGeometry.Scheme.exists_iso_projectiveLine_of_isPullback_of_genus_eq_zero`: a smooth
   proper geometrically integral curve of genus zero becomes `ℙ¹_K` over every extension `K` in which
   it has a point.
@@ -79,6 +91,11 @@ integral and of genus zero, and it has a `K`-rational point, so it is `ℙ¹_K`.
   the case of genus zero.
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Corollary I.6.12 and
   Example IV.1.3.5.
+* [The Stacks Project, Section 53.10](https://stacks.math.columbia.edu/tag/0C6L), curves of genus
+  zero.
+* The case of an algebraically closed field is adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/Curves/GenusZero.lean`.
 -/
 
 public section
@@ -144,6 +161,33 @@ theorem exists_iso_projectiveLine_of_genus_eq_zero_of_section
 
 end AlgebraicGeometry.Scheme
 
+/-! ### Curves of genus zero over an algebraically closed field -/
+
+namespace AlgebraicGeometry.Scheme
+
+universe u
+
+variable {k : Type u} [Field k] [IsAlgClosed k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  [X.IsCurveOver k]
+
+/-- **Curves of genus zero over an algebraically closed field.** A curve `X` over an algebraically
+closed field `k` has arithmetic genus zero, `dim_k H¹(X, 𝒪_X) = 0`, if and only if it is
+isomorphic to `ℙ¹_k` over `k`. No regularity is assumed: a curve of genus zero is regular
+(`AlgebraicGeometry.Scheme.isRegular_of_genus_eq_zero`). -/
+theorem finrank_cohomology_one_trivial_eq_zero_iff_exists_iso_projectiveLine :
+    finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0 ↔
+      ∃ e : X ≅ projectiveLine k, e.hom.IsOver (Spec (.of k)) := by
+  refine ⟨fun h ↦ ?_, fun ⟨e, _⟩ ↦ ?_⟩
+  · have := X.isRegular_of_genus_eq_zero ((genus_def k X).trans h)
+    have : IsNoetherian X := IsCurveOver.isNoetherian k X
+    obtain ⟨p, hp, -⟩ := isOpen_univ.isLocallyClosed.exists_rationalPoint_mem
+      (X ↘ Spec (.of k)) Set.univ_nonempty
+    exact X.exists_iso_projectiveLine_of_genus_eq_zero_of_section h hp
+  · rw [e.hom.finrank_cohomology_trivial_of_isIso k 1]
+    exact Module.finrank_zero_of_subsingleton
+
+end AlgebraicGeometry.Scheme
+
 /-! ### Smooth curves of genus zero over a separable extension of degree at most two -/
 
 namespace AlgebraicGeometry.Scheme
@@ -198,9 +242,6 @@ theorem exists_finrank_residueField_le_two_and_isSeparable_of_genus_eq_zero
   have := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
   have := IsCurveOver.of_smooth k X
-  have := isDiscreteValuationRing_stalk_of_smooth (X := X) k
-  have hdim := IsCurveOver.coheight_le_one (k := k) (X := X)
-  have hex := IsCurveOver.valuativeCriterion_existence k X
   have hF := IsCurveOver.isFunctionField (k := k) (X := X)
   have hk : IsIntegrallyClosedIn k X.functionField :=
     isIntegrallyClosedIn_functionField_of_geometricallyIntegral
@@ -210,13 +251,10 @@ theorem exists_finrank_residueField_le_two_and_isSeparable_of_genus_eq_zero
   -- sheaf `Ω_{X/k}`, so `k(X)` has a separating element.
   have := isInvertible_relativeDifferentials (X := X) k
   obtain ⟨t, -, _⟩ := exists_transcendental_and_isSeparable_adjoin_of_isInvertible hF
-  obtain ⟨P, hP, hsep⟩ := exists_place_degree_le_two_and_isSeparable_of_genus_eq_zero hF hk hgF t
+  obtain ⟨P, hP, _⟩ := exists_place_degree_le_two_and_isSeparable_of_genus_eq_zero hF hk hgF t
   -- The place is the place of a closed point, whose residue field is that of the place.
-  obtain ⟨x, rfl⟩ := CodimensionOnePoint.toPlace_surjective (k := k) hex hdim P
-  let e := X.toPlaceResidueFieldAlgEquiv (k := k) (x : X)
-  have := (X.toPlace (k := k) (x : X)).finiteDimensional_residueField hF
-  refine ⟨x, e.symm.toLinearEquiv.finiteDimensional, ?_, AlgEquiv.Algebra.isSeparable e.symm⟩
-  rwa [← Scheme.toPlace_degree]
+  obtain ⟨x, h₁, h₂, h₃⟩ := X.exists_finrank_residueField_eq_degree_and_isSeparable P
+  exact ⟨x, h₁, h₂ ▸ hP, h₃⟩
 
 /-- **A smooth curve of genus zero becomes the projective line over a separable extension of
 degree at most two.** Let `X` be a smooth proper geometrically integral curve over `k` with

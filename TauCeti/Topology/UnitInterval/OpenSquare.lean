@@ -9,8 +9,8 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Topology.UnitInterval
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Normed.Module.Connected
-import TauCeti.Topology.Homotopy.HomotopyEquiv
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # The open unit square

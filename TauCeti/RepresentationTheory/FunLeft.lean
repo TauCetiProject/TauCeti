@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.RepresentationTheory.Stabilizer
 import Mathlib.Algebra.FiniteSupport.Basic
+import Mathlib.Algebra.Module.BigOperators
+import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
 # Representations on functions and averaging with a cutoff function
@@ -20,7 +23,13 @@ the representation `Representation.funLeft ρ X`. For the trivial action on `A` 
 translation of functions on a `G`-space. Through `Finsupp.lift` it is isomorphic to
 `Representation.linHom (Representation.ofMulAction k G X) ρ`; the function model is the one on
 which a weight `c : X → k` acts pointwise. A function is invariant exactly when
-`φ (g • x) = ρ g (φ x)` for all `g` and `x` (`Representation.mem_invariants_funLeft_iff`).
+`φ (g • x) = ρ g (φ x)` for all `g` and `x` (`Representation.mem_invariants_funLeft_iff`): the
+invariant functions are the equivariant maps from `X` into `A`, or the sections of the bundle
+`X × A → X` that commute with the diagonal action. The value of an invariant function at `x` is
+fixed by the stabilizer of `x` (`Representation.stabilizer_le_stabilizer_apply`), and every vector
+fixed by the stabilizer is such a value (`Representation.map_proj_invariants_funLeft`). For
+`X = G ⧸ H` this is the set-level form of the identification of `Hom_G(k[G ⧸ H], A)` with the
+`H`-invariants of `A` (`TauCeti.quotientHomEquivInvariants`).
 
 A function `c : X → k` whose translates sum to one, `∑ᶠ g, c (g • x) = 1` for every `x`, such as
 a cutoff function of a proper action of a discrete group, replaces the normalized group sum of a
@@ -32,14 +41,25 @@ group and the constant function `|G|⁻¹` it is the average over the group, the
 `Representation.averageMap`. The hypothesis on `c` forces each sum to have finitely many nonzero
 terms (`hasFiniteSupport_of_finsum_eq_one`).
 
+For a finite group and a weight `u : X → ℤ` whose translates add up to `c`,
+`∑_{g ∈ G} u (g • x) = c` for every `x`, the operator `Ψ` multiplying a function pointwise by `u`
+has conjugates adding up to `c`: `∑_g g⁻¹ Ψ g = c`
+(`Representation.sum_funLeft_inv_comp_piMap_comp_funLeft`). This is the hypothesis of the
+version of Higman's criterion up to `c`. Such weights are characterised in
+`TauCeti.MulAction.exists_sum_smul_eq_iff`.
+
 ## Main declarations
 
 * `Representation.funLeft ρ X`: the representation of `G` on `X → A`.
 * `Representation.mem_invariants_funLeft_iff`: the invariant functions.
+* `Representation.map_proj_invariants_funLeft`: the values at `x` of the invariant functions are
+  the invariants of the stabilizer of `x`.
 * `Representation.cutoffAverage`: the average of a function against a function `c` whose
   translates sum to one.
 * `Representation.isProj_cutoffAverage`: the cutoff average is a projection onto the invariants.
 * `Representation.cutoffAverage_comp`: naturality for pullback along equivariant maps.
+* `Representation.sum_funLeft_inv_comp_piMap_comp_funLeft`: the conjugates of multiplication by a
+  weight whose translates add up to `c` add up to `c`.
 
 ## References
 
@@ -138,6 +158,39 @@ theorem mem_invariants_funLeft_iff {φ : X → A} :
   · simpa using (h g (g • x)).symm
   · rw [← h, smul_inv_smul]
 
+/-- The value at `x` of an invariant function is fixed by the stabilizer of `x`. -/
+theorem stabilizer_le_stabilizer_apply {φ : X → A} (hφ : φ ∈ (ρ.funLeft X).invariants) (x : X) :
+    MulAction.stabilizer G x ≤ ρ.stabilizer (φ x) := fun g hg ↦ by
+  rw [mem_stabilizer, ← (mem_invariants_funLeft_iff ρ).1 hφ, MulAction.mem_stabilizer_iff.1 hg]
+
+/-- The values at `x` of the invariant functions `X → A` are exactly the vectors fixed by the
+stabilizer of `x`. An invariant vector `w` is the value of the function sending `g • x` to
+`ρ g w` and vanishing off the orbit of `x`. -/
+theorem map_proj_invariants_funLeft (x : X) :
+    (ρ.funLeft X).invariants.map (LinearMap.proj x) =
+      invariants (ρ.comp (MulAction.stabilizer G x).subtype) := by
+  classical
+  ext w
+  refine ⟨?_, fun hw ↦ ?_⟩
+  · rintro ⟨φ, hφ, rfl⟩
+    exact mem_invariants_comp_subtype_iff.2 (stabilizer_le_stabilizer_apply ρ hφ x)
+  have hw' := mem_invariants_comp_subtype_iff.1 hw
+  have hfac : (fun g : G ↦ ρ g w).FactorsThrough (· • x) := fun g h hgh ↦ by
+    dsimp only at hgh ⊢
+    have : g⁻¹ * h ∈ MulAction.stabilizer G x := by
+      rw [MulAction.mem_stabilizer_iff, mul_smul, ← hgh, inv_smul_smul]
+    conv_lhs => rw [← mem_stabilizer.1 (hw' this)]
+    rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+  let φ : X → A := extend (· • x) (fun g ↦ ρ g w) 0
+  have hφ (g : G) : φ (g • x) = ρ g w := hfac.extend_apply 0 g
+  refine ⟨φ, (mem_invariants_funLeft_iff ρ).2 fun h y ↦ ?_, by simpa using hφ 1⟩
+  by_cases hy : ∃ g : G, g • x = y
+  · obtain ⟨g, rfl⟩ := hy
+    rw [smul_smul, hφ, hφ, map_mul, mul_apply_eq_comp]
+  · have hy' : ¬∃ g : G, g • x = h • y := fun ⟨g, hg⟩ ↦
+      hy ⟨h⁻¹ * g, by rw [mul_smul, hg, inv_smul_smul]⟩
+    simp only [φ, extend_apply' _ _ _ hy, extend_apply' _ _ _ hy', Pi.zero_apply, map_zero]
+
 /-- **The cutoff average is a projection onto the invariants.** Its values are invariant
 functions, and it fixes every invariant function. -/
 theorem isProj_cutoffAverage {c : X → k} (hc : ∀ x, ∑ᶠ g : G, c (g • x) = 1) :
@@ -157,5 +210,24 @@ theorem isProj_cutoffAverage {c : X → k} (hc : ∀ x, ∑ᶠ g : G, c (g • x
     rw [← finsum_smul' (hasFiniteSupport_of_finsum_eq_one (hc x)), hc, one_smul]
 
 end Ring
+
+section Weight
+
+variable {k G A : Type*} [Semiring k] [Group G] [Fintype G] [AddCommGroup A] [Module k A]
+variable (ρ : Representation k G A) {X : Type*} [MulAction G X]
+
+/-- **Conjugates of multiplication by a weight.** If `u : X → ℤ` satisfies
+`∑_g u (g • x) = c` for every `x`, the operator `Ψ` multiplying a function `X → A` pointwise by
+`u` satisfies `∑_g g⁻¹ Ψ g = c` for the representation `Representation.funLeft ρ X`. -/
+theorem sum_funLeft_inv_comp_piMap_comp_funLeft {u : X → ℤ} {c : ℤ}
+    (hu : ∀ x, ∑ g : G, u (g • x) = c) :
+    ∑ g : G, ρ.funLeft X g⁻¹ ∘ₗ LinearMap.piMap (fun x ↦ u x • (LinearMap.id : A →ₗ[k] A)) ∘ₗ
+      ρ.funLeft X g = c • LinearMap.id := by
+  ext φ x
+  simp only [LinearMap.coe_sum, Finset.sum_apply, LinearMap.comp_apply, funLeft_apply,
+    LinearMap.coe_piMap, Pi.map_apply, inv_inv, inv_smul_smul, LinearMap.smul_apply,
+    LinearMap.id_apply, map_zsmul, inv_self_apply, ← Finset.sum_smul, hu, Pi.smul_apply]
+
+end Weight
 
 end Representation

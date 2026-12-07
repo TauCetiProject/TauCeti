@@ -224,7 +224,7 @@ theorem congruenceModuleMap_congruenceModuleMk (f : M →ₗ[A] N) (m : M) :
       (φ.congruenceModuleMk_surjective M)).symm (φ.congruenceModuleMk M m) =
         Submodule.Quotient.mk m := by
     rw [LinearEquiv.symm_apply_eq, LinearMap.quotKerEquivOfSurjective_apply_mk]
-  simp only [congruenceModuleMap, LinearMap.comp_apply, LinearEquiv.coe_coe, this]
+  simp only [congruenceModuleMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, this]
   exact liftQ_apply _ _ _
 
 @[simp]

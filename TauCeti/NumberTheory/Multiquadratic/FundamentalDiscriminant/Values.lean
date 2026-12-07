@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Character
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.OfSquarefree
+public import TauCeti.NumberTheory.LegendreSymbol.DiscriminantValue
 import Mathlib.Tactic.NormNum.LegendreSymbol
 import TauCeti.Algebra.Group.Even
 import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
@@ -17,10 +18,10 @@ import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
 The primitive character `fundamentalDiscriminantChar D hD` is the Kronecker character
 `TauCeti.kroneckerChar` of `D`. At an odd natural number `n` its value is `jacobiSym D n`, including
 zero when `n` is not coprime to `D`. At even arguments the Jacobi symbol need not agree with the
-character. Since `fundamentalDiscriminant d` differs from `d` by `1` or `4`, its Jacobi symbol and
-quadratic-residue status modulo odd arguments, as well as its Legendre symbol at odd primes,
-coincide with those of `d`; so for squarefree `d` the character of `fundamentalDiscriminant d`
-takes the value `legendreSym p d` at every odd prime `p`.
+character. Since `fundamentalDiscriminant d` differs from `d` by `1` or `4`, its Kronecker and
+Jacobi symbols and quadratic-residue status modulo odd arguments, as well as its Legendre symbol at
+odd primes, coincide with those of `d`; so for squarefree `d` the character of
+`fundamentalDiscriminant d` takes the value `legendreSym p d` at every odd prime `p`.
 At odd arguments `D` may likewise be replaced by its squarefree part `d`, since `D` is `d` or
 `4 * d`; so the character is the Jacobi symbol `(d / n)` of the radicand of its quadratic field.
 
@@ -52,6 +53,19 @@ theorem jacobiSym_fundamentalDiscriminant (d : ℤ) {n : ℕ} (hn : Odd n) :
     · exact isCoprime_one_left
     · exact Nat.isCoprime_iff_coprime.mpr hn.coprime_two_left
   rw [← hcd, jacobiSym_sq_mul_of_isCoprime hcop]
+
+/-- At an odd integer `n`, `fundamentalDiscriminant d` has the same Kronecker symbol as `d`,
+since the two differ by the square `1` or `4` of an integer prime to `n`. -/
+theorem kroneckerSym_fundamentalDiscriminant (d : ℤ) {n : ℤ} (hn : Odd n) :
+    kroneckerSym (fundamentalDiscriminant d) n = kroneckerSym d n := by
+  obtain ⟨c, hc, hcd⟩ := exists_sq_mul_eq_fundamentalDiscriminant d
+  have hc0 : c ≠ 0 := by rcases hc with rfl | rfl <;> norm_num
+  have hcn : c.gcd n = 1 := by
+    rcases hc with rfl | rfl
+    · exact Int.gcd_one_left n
+    · obtain ⟨k, rfl⟩ := hn
+      exact Int.isCoprime_iff_gcd_eq_one.mp ⟨-k, 1, by ring⟩
+  rw [← hcd, mul_comm, kroneckerSym_mul_sq hc0 hcn]
 
 /-- At an odd prime `p`, `fundamentalDiscriminant d` has the same Legendre symbol as `d`,
 including `0` at primes dividing `d`. -/
@@ -211,5 +225,21 @@ example (h12 : Int.IsFundamentalDiscr 12) :
   have h := fundamentalDiscriminantChar_natCast_eq_jacobiSym h12 (by decide : Odd 9)
   norm_num at h ⊢
   exact h
+
+/-- **The real discriminant character and the discriminant Dirichlet character.** For a
+fundamental discriminant `D ≠ 1`, the zero-extended real character `discriminantValue D` on the
+natural numbers is the discriminant character of modulus `|D|` at the class of `n`. For `D = 1`
+the two differ at `n = 0`. -/
+theorem discriminantValue_eq_fundamentalDiscriminantChar {D : ℤ} (hD : Int.IsFundamentalDiscr D)
+    (h1 : D ≠ 1) (n : ℕ) :
+    discriminantValue D n = (fundamentalDiscriminantChar D hD (n : ZMod D.natAbs) : ℤ) := by
+  have habs : D.natAbs ≠ 1 := mt hD.natAbs_eq_one_iff.1 h1
+  rw [discriminantValue_eq_kroneckerSym habs, ← fundamentalDiscriminantChar_intCast hD n,
+    Int.cast_natCast]
+
+/-- `χ_1(0) = 0`, whereas the character of modulus one is `1` at the class of `0`: fundamentality
+alone does not give the comparison. -/
+example : discriminantValue 1 0 = 0 ∧ (1 : DirichletCharacter ℤ 1) ((0 : ℕ) : ZMod 1) = 1 :=
+  ⟨discriminantValue_zero 1, MulChar.one_apply (isUnit_of_subsingleton _)⟩
 
 end TauCeti.Multiquadratic

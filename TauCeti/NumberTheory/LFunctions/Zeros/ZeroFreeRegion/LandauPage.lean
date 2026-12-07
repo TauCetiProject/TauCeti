@@ -138,6 +138,44 @@ private theorem landauPage_contradiction {t β γ E : ℝ} (ht : 0 < t)
   rw [div_eq_mul_inv] at hupper
   linarith [inv_pos.mpr ht]
 
+/-- At a common modulus `q`, two distinct Dirichlet characters, the second quadratic, cannot
+both have real zeros at or above `1 - c / log q` for one absolute `c > 0`. The characters need
+not be primitive. -/
+theorem exists_min_lt_one_sub_div_log_level_of_real_zeros :
+    ∃ c : ℝ, 0 < c ∧ ∀ {q : ℕ} [NeZero q] {χ ψ : DirichletCharacter ℂ q}, χ ≠ ψ →
+      ψ.IsQuadratic → ∀ {β γ : ℝ},
+      0 < meromorphicOrderAt χ.LFunction (β : ℂ) →
+      0 < meromorphicOrderAt ψ.LFunction (γ : ℂ) →
+      min β γ < 1 - c / Real.log q := by
+  obtain ⟨C, hC, hbound⟩ := exists_inv_sub_add_inv_sub_le_of_real_zeros
+  let a : ℝ := 1 / (4 * (C + 1))
+  have ha : 0 < a := by dsimp [a]; positivity
+  refine ⟨a / 4, by positivity, fun {q} _ {χ ψ} hne hψ {β γ} hzχ hzψ ↦ ?_⟩
+  have hq : 1 < q := by
+    by_contra! h
+    have he : q = 1 := Nat.le_antisymm h (NeZero.pos q)
+    subst q
+    exact hne (Subsingleton.elim _ _)
+  let L := Real.log (q : ℝ)
+  have hL : 0 < L := Real.log_pos (by exact_mod_cast hq)
+  let t := a / L
+  have ht : 0 < t := div_pos ha hL
+  by_contra! h
+  have hs : a / 4 / Real.log q = t / 4 := by dsimp [t, L]; ring
+  rw [hs, le_min_iff] at h
+  obtain ⟨hβ, hγ⟩ := h
+  have hsum := hbound hne hψ hzχ hzψ (σ := 1 + t) (by linarith)
+  obtain ⟨hzβ, hpβ⟩ := (χ.meromorphicOrderAt_LFunction_pos_iff).mp hzχ
+  obtain ⟨hzγ, hpγ⟩ := (ψ.meromorphicOrderAt_LFunction_pos_iff).mp hzψ
+  rw [add_sub_cancel_left] at hsum
+  refine landauPage_contradiction ht hβ hγ
+    (by simpa using χ.re_lt_one_of_LFunction_eq_zero hpβ hzβ)
+    (by simpa using ψ.re_lt_one_of_LFunction_eq_zero hpγ hzγ) ?_ hsum
+  have hta : t * L = a := div_mul_cancel₀ a hL.ne'
+  have ha' : a * (4 * (C + 1)) = 1 := div_mul_cancel₀ _ (by positivity)
+  calc C * L * t = C * a := by rw [← hta]; ring
+       _ ≤ 1 / 4 := by nlinarith
+
 /-- **Landau–Page two-real-zero inequality.** Two distinct primitive characters, the second
 quadratic, cannot both have real zeros at or above `1 - c / log (q₁ q₂)`, for one absolute
 `c > 0`. Here `q₁` and `q₂` are their conductors, and a pole is not counted as a zero. -/
@@ -147,10 +185,9 @@ theorem exists_min_lt_one_sub_div_log_of_real_zeros :
       0 < meromorphicOrderAt χ.character.LFunction (β : ℂ) →
       0 < meromorphicOrderAt ψ.character.LFunction (γ : ℂ) →
       min β γ < 1 - c / Real.log ((χ.level : ℝ) * (ψ.level : ℝ)) := by
-  obtain ⟨C, hC, hbound⟩ := exists_inv_sub_add_inv_sub_le_of_real_zeros
-  let a : ℝ := min (Real.log 2 / 2) (1 / (4 * (C + 1)))
-  have ha : 0 < a := lt_min (by positivity) (by positivity)
-  refine ⟨a / 4, by positivity, fun {χ ψ} hne hψ {β γ} hzχ hzψ ↦ ?_⟩
+  obtain ⟨c₀, hc₀, hlevel⟩ := exists_min_lt_one_sub_div_log_level_of_real_zeros
+  let c := min c₀ (Real.log 2 / 2)
+  refine ⟨c, lt_min hc₀ (by positivity), fun {χ ψ} hne hψ {β γ} hzχ hzψ ↦ ?_⟩
   let q : ℕ := (χ.level : ℕ) * (ψ.level : ℕ)
   have : NeZero q := ⟨mul_ne_zero (NeZero.ne _) (NeZero.ne _)⟩
   let dχ : (χ.level : ℕ) ∣ q := dvd_mul_right _ _
@@ -163,39 +200,25 @@ theorem exists_min_lt_one_sub_div_log_of_real_zeros :
     have : Subsingleton (DirichletCharacter ℂ q) := he ▸ inferInstanceAs
       (Subsingleton (DirichletCharacter ℂ 1))
     exact hlifts (Subsingleton.elim _ _)
-  let L := Real.log (q : ℝ)
-  have hL₂ : Real.log 2 ≤ L := Real.log_le_log (by norm_num) (by exact_mod_cast hq)
-  have hL : 0 < L := (Real.log_pos (by norm_num)).trans_le hL₂
-  let t := a / L
-  have ht : 0 < t := div_pos ha hL
-  have ht₂ : t ≤ 1 / 2 := (div_le_iff₀ hL).mpr (by
-    have := min_le_left (Real.log 2 / 2) (1 / (4 * (C + 1)))
-    linarith)
-  have hcast : Real.log ((χ.level : ℝ) * (ψ.level : ℝ)) = L := by simp [L, q]
+  have hlog₂ : Real.log 2 ≤ Real.log (q : ℝ) :=
+    Real.log_le_log (by norm_num) (by exact_mod_cast hq)
+  have hlog : 0 < Real.log (q : ℝ) := (Real.log_pos (by norm_num)).trans_le hlog₂
+  have hc : c / Real.log (q : ℝ) ≤ 1 / 2 := (div_le_iff₀ hlog).mpr (by
+    linarith [min_le_right c₀ (Real.log 2 / 2)])
+  have hcast : Real.log ((χ.level : ℝ) * (ψ.level : ℝ)) = Real.log (q : ℝ) := by simp [q]
   rw [hcast]
   by_contra! h
-  have hs : a / 4 / L = t / 4 := by dsimp [t]; ring
-  rw [hs, le_min_iff] at h
-  obtain ⟨hβ, hγ⟩ := h
-  have hβ₀ : 0 < β := by linarith
-  have hγ₀ : 0 < γ := by linarith
+  rw [le_min_iff] at h
+  have hβ : 0 < β := by linarith [h.1]
+  have hγ : 0 < γ := by linarith [h.2]
   have hχz : 0 < meromorphicOrderAt (changeLevel dχ χ.character).LFunction (β : ℂ) := by
-    rw [χ.character.meromorphicOrderAt_LFunction_changeLevel dχ (by simpa using hβ₀.ne')]
-    exact hzχ
+    rwa [χ.character.meromorphicOrderAt_LFunction_changeLevel dχ (by simpa using hβ.ne')]
   have hψz : 0 < meromorphicOrderAt (changeLevel dψ ψ.character).LFunction (γ : ℂ) := by
-    rw [ψ.character.meromorphicOrderAt_LFunction_changeLevel dψ (by simpa using hγ₀.ne')]
-    exact hzψ
-  have hsum := hbound hlifts (hψ.changeLevel dψ) hχz hψz (σ := 1 + t) (by linarith)
-  obtain ⟨hzβ, hpβ⟩ := (χ.character.meromorphicOrderAt_LFunction_pos_iff).mp hzχ
-  obtain ⟨hzγ, hpγ⟩ := (ψ.character.meromorphicOrderAt_LFunction_pos_iff).mp hzψ
-  rw [add_sub_cancel_left] at hsum
-  refine landauPage_contradiction ht hβ hγ
-    (by simpa using χ.character.re_lt_one_of_LFunction_eq_zero hpβ hzβ)
-    (by simpa using ψ.character.re_lt_one_of_LFunction_eq_zero hpγ hzγ) ?_ hsum
-  have ha' : a ≤ 1 / (4 * (C + 1)) := min_le_right ..
-  have hta : t * L = a := div_mul_cancel₀ a hL.ne'
-  have := (le_div_iff₀ (by positivity : 0 < 4 * (C + 1))).mp ha'
-  calc C * L * t = C * a := by rw [← hta]; ring
-       _ ≤ 1 / 4 := by nlinarith
+    rwa [ψ.character.meromorphicOrderAt_LFunction_changeLevel dψ (by simpa using hγ.ne')]
+  have hwidth : c / Real.log (q : ℝ) ≤ c₀ / Real.log (q : ℝ) :=
+    div_le_div_of_nonneg_right (min_le_left _ _) hlog.le
+  have hmin : 1 - c₀ / Real.log (q : ℝ) ≤ min β γ :=
+    (sub_le_sub_left hwidth 1).trans (le_min h.1 h.2)
+  exact (not_lt_of_ge hmin) (hlevel hlifts (hψ.changeLevel dψ) hχz hψz)
 
 end TauCeti.LFunctions

@@ -10,7 +10,9 @@ public import Mathlib.Data.Finsupp.SMul
 public import Mathlib.NumberTheory.HeckeRing.Defs
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.GroupTheory.DoubleCoset.RightCoset
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.Coset.RightCosetFamily
 
 /-!
 # Hecke rings: the double coset API
@@ -92,8 +94,6 @@ degree section is instead ported from the AINTLIB `LeanModularForms` project
   `DoubleCoset.op_mul_out_inv_smul_injective`: Shimura's decomposition `Γ₁gΓ₂ = ⊔ᵥ Γ₁(gτᵥ⁻¹)`
   into *right* cosets, indexed without repetition by `DecompQuotient Γ₂ Γ₁ g⁻¹` — the mirror of
   `DoubleCoset.doubleCoset_eq_iUnion_leftCosets` and `mk_out_mul_injective`.
-* `DoubleCoset.doubleCoset_eq_iUnion_rightCosets_of_forall_exists`: a criterion for a supplied
-  family of right-coset representatives to cover a double coset.
 * `DoubleCoset.rightCosetRep_mem`, `DoubleCoset.exists_mem_out_mul_inv_eq_mul_rightCosetRep` and
   `DoubleCoset.exists_bijective_rightCosetRep_smul_eq`: the representatives `δ τᵥ⁻¹` lie in any
   submonoid containing `δ` and `Γ₂`; an element `δ h₂⁻¹` of the double coset is a `Γ₁`-multiple of
@@ -199,6 +199,15 @@ lemma mem_toSet_iff {D : HeckeCoset Δ H₁ H₂} {g : Δ} : (g : G) ∈ D.toSet
   · rintro rfl
     rw [toSet_mk]
     exact mem_doubleCoset_self H₁ H₂ _
+
+/-- The chosen representative of a double coset `D` lies in the double coset of `g : Δ` exactly
+when `D` is the double coset of `g`.
+
+This is `mem_toSet_iff` read at the representative of `D` instead of at `g`. -/
+-- Not `@[simp]`, for the same reason as `mem_toSet_iff`.
+lemma rep_mem_doubleCoset_iff (D : HeckeCoset Δ H₁ H₂) (g : Δ) :
+    (D.rep : G) ∈ doubleCoset (g : G) H₁ H₂ ↔ mk H₁ H₂ g = D := by
+  rw [← toSet_mk, mem_toSet_iff, mk_rep, eq_comm]
 
 /-- A double coset is determined by its underlying set.
 
@@ -323,12 +332,12 @@ end Map
 protected lemma induction {motive : HeckeCoset Δ H₁ H₂ → Prop}
     (h : ∀ g : Δ, motive (mk H₁ H₂ g)) :
     ∀ D, motive D :=
-  Quotient.ind' h
+  Quotient.ind h
 
 /-- Two-argument induction for double cosets. -/
 protected lemma induction₂ {motive : HeckeCoset Δ H₁ H₂ → HeckeCoset Δ H₁ H₂ → Prop}
     (h : ∀ g₁ g₂ : Δ, motive (mk H₁ H₂ g₁) (mk H₁ H₂ g₂)) : ∀ D₁ D₂, motive D₁ D₂ := fun D₁ D₂ ↦
-  Quotient.inductionOn₂' D₁ D₂ h
+  Quotient.inductionOn₂ D₁ D₂ h
 
 variable {H : Subgroup G}
 
@@ -652,31 +661,6 @@ lemma doubleCoset_eq_iUnion_rightCosets (Γ₁ Γ₂ : Subgroup G) (g : G) :
     simpa [mul_assoc] using h
   · exact Set.subset_iUnion_of_subset ((v.out)⁻¹) (le_of_eq (by simp))
 
-/-- **A right-coset decomposition criterion.** Suppose every product `a * g` with `g ∈ Γ₂`
-factors as `d * rep i` with `d ∈ Γ₁`, and conversely every `rep i` equals `a * g` for some
-`g ∈ Γ₂`. Then the double coset `Γ₁ a Γ₂` is the union of the right cosets
-`Γ₁ · rep i`.
-
-This criterion proves coverage only; injectivity of the representative family is a separate
-property. -/
-lemma doubleCoset_eq_iUnion_rightCosets_of_forall_exists {ι : Type*} (Γ₁ Γ₂ : Subgroup G)
-    (a : G) (rep : ι → G)
-    (hforward : ∀ g : G, g ∈ Γ₂ → ∃ (i : ι) (d : G), d ∈ Γ₁ ∧ a * g = d * rep i)
-    (hreverse : ∀ i : ι, ∃ g : G, g ∈ Γ₂ ∧ a * g = rep i) :
-    doubleCoset a Γ₁ Γ₂ = ⋃ i : ι, MulOpposite.op (rep i) • (Γ₁ : Set G) := by
-  refine Set.Subset.antisymm (fun x hx ↦ ?_) (Set.iUnion_subset fun i x hx ↦ ?_)
-  · obtain ⟨g₁, hg₁, g₂, hg₂, rfl⟩ := mem_doubleCoset.mp hx
-    obtain ⟨i, d, hd, heq⟩ := hforward g₂ hg₂
-    refine Set.mem_iUnion.mpr ⟨i, (mem_rightCoset_iff _).mpr ?_⟩
-    have hx' : g₁ * a * g₂ * (rep i)⁻¹ = g₁ * d := by
-      rw [mul_assoc g₁, heq, mul_assoc, mul_inv_cancel_right]
-    rw [hx']
-    exact Γ₁.mul_mem hg₁ hd
-  · obtain ⟨g, hg, hgeq⟩ := hreverse i
-    refine mem_doubleCoset.mpr ⟨x * (rep i)⁻¹, (mem_rightCoset_iff _).mp hx,
-      g, hg, ?_⟩
-    rw [mul_assoc, hgeq, inv_mul_cancel_right]
-
 /-- The right cosets of `doubleCoset_eq_iUnion_rightCosets` are pairwise distinct, so that union
 is a partition and the sum of a `Γ₁`-invariant function over it counts each coset once. -/
 lemma op_mul_out_inv_smul_injective (Γ₁ Γ₂ : Subgroup G) (g : G) :
@@ -844,29 +828,10 @@ theorem exists_bijective_rightCosetRep_smul_eq {Γ₁ Γ₂ : Subgroup G} (D : H
     ∃ φ : ι → DecompQuotient Γ₂ Γ₁ (D.out : G)⁻¹, Function.Bijective φ ∧
       ∀ i, MulOpposite.op (a i) • (Γ₁ : Set G) =
         MulOpposite.op (rightCosetRep D (φ i)) • (Γ₁ : Set G) := by
-  classical
-  -- Mathlib's own lemma; stated for a submonoid, so `Γ₁` is passed through `toSubmonoid`.
-  have hself : ∀ x : G, x ∈ MulOpposite.op x • (Γ₁ : Set G) := fun x ↦
-    mem_own_rightCoset Γ₁.toSubmonoid x
-  -- Each family's cosets occur in the other: every `aᵢ` lies in the double coset, and every
-  -- chosen representative lies in some `Γ₁ aᵢ`, two right cosets that meet being equal.
-  choose φ hφ using fun i ↦ exists_rightCosetRep_smul_eq D
-    (hcover ▸ Set.mem_iUnion_of_mem i (hself (a i)))
-  have key' : ∀ v, ∃ i, MulOpposite.op (rightCosetRep D v) • (Γ₁ : Set G) =
-      MulOpposite.op (a i) • (Γ₁ : Set G) := by
-    intro v
-    have hmem := rightCosetRep_mem_doubleCoset D v
-    rw [hcover] at hmem
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hmem
-    exact ⟨i, (rightCoset_eq_iff Γ₁).mpr (by simpa using inv_mem ((mem_rightCoset_iff _).mp hi))⟩
-  -- Indices with the same image under `φ` name the same coset of the family `(aᵢ)`, which `hinj`
-  -- then identifies; stated separately so that `hinj` is applied to this equality itself.
-  have hcoset : ∀ i j, φ i = φ j → MulOpposite.op (a i) • (Γ₁ : Set G) =
-      MulOpposite.op (a j) • (Γ₁ : Set G) := fun i j hij ↦ by
-    rw [hφ i, hφ j, hij]
-  refine ⟨φ, ⟨fun i j hij ↦ hinj (hcoset i j hij), fun v ↦ ?_⟩, hφ⟩
-  obtain ⟨i, hi⟩ := key' v
-  exact ⟨i, (op_rightCosetRep_smul_injective D (hi.trans (hφ i))).symm⟩
+  obtain ⟨e, he⟩ := Subgroup.exists_equiv_rightCoset_eq_of_iUnion_eq
+    (hcover.symm.trans (doubleCoset_eq_iUnion_rightCosetRep D)) hinj
+    (op_rightCosetRep_smul_injective D)
+  exact ⟨e, e.bijective, fun i ↦ (he i).symm⟩
 
 /-- **Each fibre of the naming map has `m` elements.** Let `g` name, for each index `i`, the
 right coset that `aᵢ` lies in — `Γ₁ aᵢ = Γ₁ (rightCosetRep D (g i))` — and let every right coset

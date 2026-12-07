@@ -177,12 +177,14 @@ def specialRescaleIso (n : ℕ) (a : Eˣ) :
     Iso (special q n hdeg hq) ((special q n hdeg hq).rescale a) where
   toRepresentationEquiv := .mk (monomialEquiv (fun i : Fin n ↦ a ^ (i : ℕ)) (.refl _)) fun w ↦ by
     refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, monomialEquiv_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+        monomialEquiv_apply,
       Equiv.refl_symm, Equiv.refl_apply, rescale_r, special_r_apply]
     ring
   comp_N := by
     refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
-    simp only [LinearMap.comp_apply, Representation.Equiv.toLinearMap_mk', LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, Representation.Equiv.toLinearMap_mk',
+        LinearEquiv.coe_toLinearMap,
       rescale_N, special_N, LinearMap.smul_apply, Pi.smul_apply, smul_eq_mul]
     simp only [monomialEquiv_apply, Equiv.refl_symm, Equiv.refl_apply, Units.val_pow_eq_pow_val,
       finShift_apply]

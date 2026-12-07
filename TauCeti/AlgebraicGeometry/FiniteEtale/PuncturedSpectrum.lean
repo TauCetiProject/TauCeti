@@ -131,7 +131,7 @@ theorem restrictPunctured_faithful_iff :
   have h01 := congrArg (fun g : A ⟶ B ↦ g.hom.hom) (Quiver.Hom.op_inj
     (e.functor.map_injective ((restrictPunctured R).map_injective (hsub _ _)) :
       (f 0).op = (f 1).op))
-  exact zero_ne_one (Pi.evalAlgHom_injective R (Fin 2) h01)
+  exact zero_ne_one (Pi.evalAlgHom_injective R (Fin 2) R h01)
 
 /-- Restriction of finite étale schemes to the punctured spectrum is faithful for a Noetherian
 local ring of positive depth, including nonreduced rings. -/
@@ -275,7 +275,6 @@ abbrev restrictPuncturedQuotient {A : Type u} [CommRing A] [IsLocalRing A] (I : 
     [IsLocalRing (A ⧸ I)] :
     TauCeti.FiniteEtaleScheme (puncturedSpectrum A).toScheme ⥤
       TauCeti.FiniteEtaleScheme (puncturedSpectrum (A ⧸ I)).toScheme :=
-  pullbackPunctured (radical_map_maximalIdeal_of_surjective
-    (Ideal.Quotient.algebraMap_eq I ▸ Ideal.Quotient.mk_surjective))
+  pullbackPunctured (radical_map_maximalIdeal_quotient I)
 
 end TauCeti.IsLocalRing

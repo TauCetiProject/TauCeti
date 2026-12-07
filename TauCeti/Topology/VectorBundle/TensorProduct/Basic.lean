@@ -19,7 +19,8 @@ Given finite-rank vector bundles `E₁` and `E₂` over `B` with model fibres `F
 complete nontrivially normed field `𝕜`, this file constructs the `VectorBundle` structure on
 `fun x ↦ E₁ x ⊗[𝕜] E₂ x`, modelled on `TauCeti.ProjectiveTensor 𝕜 F₁ F₂`, together with induced
 trivializations (`Bundle.Trivialization.tensorProduct`), coordinate expressions
-(`TensorProduct.inCoordinates`), and continuity of `TauCeti.bundleTmul` and pure-tensor sections.
+(`TensorProduct.inCoordinates`), the fibrewise pure-tensor maps `TauCeti.bundleTmul` and
+`TauCeti.bundleTmulRight`, and continuity of `TauCeti.bundleTmul` and pure-tensor sections.
 
 Each fibre `E₁ x ⊗[𝕜] E₂ x` is assumed to carry `IsModuleTopology 𝕜 (E₁ x ⊗[𝕜] E₂ x)`; opening
 `TauCeti.ModuleTopology` equips every `M ⊗[𝕜] N` with `moduleTopology 𝕜 (M ⊗[𝕜] N)` by default.
@@ -67,7 +68,7 @@ theorem inCoordinates_eq {x₀ x : B₁} {y₀ y : B₂} (hx : x ∈ (trivializa
     inCoordinates F₁ E₁ F₂ E₂ x₀ x y₀ y u =
       ⟨_root_.TensorProduct.map ((trivializationAt F₁ E₁ x₀).linearEquivAt 𝕜 x hx).toLinearMap
         ((trivializationAt F₂ E₂ y₀).linearEquivAt 𝕜 y hy).toLinearMap u⟩ := by
-  simp only [inCoordinates, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [inCoordinates, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TauCeti.ProjectiveTensor.linearEquiv_symm_apply,
     Trivialization.linearMapAt_def_of_mem _ hx, Trivialization.linearMapAt_def_of_mem _ hy]
 
@@ -287,7 +288,29 @@ instance Bundle.TensorProduct.memTrivializationAtlas :
     MemTrivializationAtlas (e₁.tensorProduct 𝕜 e₂ : Trivialization PF₁F₂ (π PF₁F₂ TE₁E₂)) where
   out := ⟨_, ⟨e₁, e₂, inferInstance, inferInstance, rfl⟩, rfl⟩
 
+omit he₁ he₂ in
+/-- **The atlas of `E₁ ⊗ E₂`.** Every atlas trivialization of the tensor-product bundle is the
+tensor product of atlas trivializations of `E₁` and `E₂`. -/
+theorem Bundle.TensorProduct.exists_eq_tensorProduct (e : Trivialization PF₁F₂ (π PF₁F₂ TE₁E₂))
+    [he : MemTrivializationAtlas e] :
+    ∃ (t₁ : Trivialization F₁ (π F₁ E₁)) (_ : MemTrivializationAtlas t₁)
+      (t₂ : Trivialization F₂ (π F₂ E₂)) (_ : MemTrivializationAtlas t₂),
+      e = t₁.tensorProduct 𝕜 t₂ := by
+  obtain ⟨e₀, he₀, rfl⟩ := he.out
+  obtain ⟨t₁, t₂, h₁, h₂, rfl⟩ := (mem_pretrivializationAtlas_iff ..).1 he₀
+  exact ⟨t₁, h₁, t₂, h₂, rfl⟩
+
 variable {𝕜 e₁ e₂}
+
+/-- Every trivialization in the atlas of the tensor-product bundle is the tensor product
+`Bundle.Trivialization.tensorProduct` of two atlas trivializations. -/
+theorem Bundle.TensorProduct.exists_eq_tensorProduct_of_memTrivializationAtlas
+    {e : Trivialization PF₁F₂ (π PF₁F₂ TE₁E₂)} (he : MemTrivializationAtlas e) :
+    ∃ (e₁ : Trivialization F₁ (π F₁ E₁)) (e₂ : Trivialization F₂ (π F₂ E₂))
+      (_ : MemTrivializationAtlas e₁) (_ : MemTrivializationAtlas e₂),
+        e = e₁.tensorProduct 𝕜 e₂ := by
+  obtain ⟨_, ⟨e₁, e₂, h₁, h₂, rfl⟩, rfl⟩ := he.out
+  exact ⟨e₁, e₂, h₁, h₂, rfl⟩
 
 @[simp] theorem Bundle.Trivialization.baseSet_tensorProduct :
     (e₁.tensorProduct 𝕜 e₂).baseSet = e₁.baseSet ∩ e₂.baseSet := (rfl)
@@ -423,6 +446,19 @@ def bundleTmul (x : B) : E₁ x →L[𝕜] E₂ x →L[𝕜] (E₁ x ⊗[𝕜] E
 
 @[simp] theorem bundleTmul_apply (x : B) (v : E₁ x) (w : E₂ x) :
     bundleTmul F₁ F₂ (E₁ := E₁) (E₂ := E₂) x v w = v ⊗ₜ[𝕜] w := by simp [bundleTmul]
+
+variable (F₁) in
+/-- Right multiplication by a fixed vector `w` of `E₂ x`: the fibrewise continuous linear map
+`v ↦ v ⊗ₜ w` from `E₁ x` to `E₁ x ⊗[𝕜] E₂ x`, continuous since `E₁ x` is finite-dimensional. -/
+def bundleTmulRight (x : B) (w : E₂ x) : E₁ x →L[𝕜] (E₁ x ⊗[𝕜] E₂ x) :=
+  letI := FiberBundle.t2Space F₁ E₁ x
+  letI := VectorBundle.finiteDimensional 𝕜 F₁ E₁ x
+  LinearMap.toContinuousLinearMap ((_root_.TensorProduct.mk 𝕜 (E₁ x) (E₂ x)).flip w)
+
+omit [∀ x, TopologicalSpace (E₂ x)] [∀ x, IsTopologicalAddGroup (E₂ x)]
+  [∀ x, ContinuousSMul 𝕜 (E₂ x)] in
+@[simp] theorem bundleTmulRight_apply (x : B) (w : E₂ x) (v : E₁ x) :
+    bundleTmulRight F₁ (E₁ := E₁) x w v = v ⊗ₜ[𝕜] w := by simp [bundleTmulRight]
 
 /-- In preferred coordinates around `a`, `bundleTmul` is the constant operator
 `ProjectiveTensor.tmulL 𝕜 F₁ F₂`. -/

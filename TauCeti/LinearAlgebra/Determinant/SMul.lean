@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.LinearAlgebra.Basis.Semilinear
 
@@ -19,6 +21,8 @@ Let `V` be a module over a commutative ring `E` with a commuting action of a sem
 ## Main definitions
 
 * `TauCeti.smulDet E k V`: the monoid homomorphism `a ↦ det_E(a | V)`.
+* `TauCeti.baseChangeModule C k E V`: the action of `E` on `k ⊗_C V` through `V`.
+* `TauCeti.baseChangeBasis κ β`: the basis `κ_i ⊗ β_j` of `k ⊗_C V` over `E`.
 
 ## Main results
 
@@ -29,9 +33,23 @@ Let `V` be a module over a commutative ring `E` with a commuting action of a sem
   `det_E(a | V) = c ^ dim_E V`.
 * `TauCeti.smulDet_prod`: the determinant on `V × W` is the product of the determinants, since
   `a` acts on `V × W` componentwise (`DistribSMul.toLinearMap_prod`).
+
+## Base change
+
+Let `V` be a module over `E` with a commuting action of a commutative ring `C`, and `k` a
+commutative `C`-algebra. Then `E` acts on `k ⊗_C V` through `V` (`TauCeti.baseChangeToModuleEnd`,
+the module structure `TauCeti.baseChangeModule`), commuting with `k`, and a basis `κ` of `k` over
+`C` and a basis `β` of `V` over `E` give the basis `κ_i ⊗ β_j` of `k ⊗_C V` over `E`
+(`TauCeti.baseChangeBasis`). In it the identity
+`det_E(a | k ⊗_C V) = det_E(Nm_{k/C}(a) | V)` is computed (`TauCeti.smulDet_baseChange`, in
+`TauCeti.LinearAlgebra.Determinant.SMul.BaseChange.Norm`). If `C`, `k`, `E` and `V` are
+compatible algebras and modules over a further ring `F`, the action of `F` on `k ⊗_C V` through
+`k` forms a scalar tower with that of `E` (`TauCeti.isScalarTower_baseChangeModule`).
 -/
 
 public section
+
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -122,5 +140,121 @@ theorem smulDet_eq_symm_apply_of_map_smul {V' : Type*} [AddCommGroup V'] [Module
       exact H ⟨_, ⟨(b.mapₛₗ eE.symm).reindexFinsetRange⟩⟩
     classical
     simp [LinearMap.coe_det, H, H']
+
+section BaseChange
+
+variable (C k E V : Type*) [CommRing C] [CommRing k] [Algebra C k] [CommRing E]
+  [AddCommGroup V] [Module E V] [Module C V] [SMulCommClass E C V]
+
+/-- `E` acts on `k ⊗_C V` through `V`: `c (x ⊗ v) = x ⊗ c v`. This is the action of `E` on `V`
+(`Module.toModuleEnd`) followed by the base change `Module.End.baseChangeHom`. -/
+noncomputable def baseChangeToModuleEnd : E →+* Module.End k (k ⊗[C] V) :=
+  (Module.End.baseChangeHom C k V).toRingHom.comp (Module.toModuleEnd C V)
+
+@[simp]
+theorem baseChangeToModuleEnd_apply (c : E) :
+    baseChangeToModuleEnd C k E V c = (DistribSMul.toLinearMap C V c).baseChange k :=
+  (rfl)
+
+/-- The module structure of `k ⊗_C V` over `E` given by `TauCeti.baseChangeToModuleEnd`. -/
+noncomputable abbrev baseChangeModule : Module E (k ⊗[C] V) :=
+  Module.compHom _ (baseChangeToModuleEnd C k E V)
+
+attribute [local instance] baseChangeModule
+
+theorem smulCommClass_baseChangeModule : SMulCommClass E k (k ⊗[C] V) :=
+  SMul.comp.smulCommClass (α := k ⊗[C] V) (β := k) (baseChangeToModuleEnd C k E V)
+
+attribute [local instance] smulCommClass_baseChangeModule
+
+variable {C k E V}
+
+/-- Under `TauCeti.baseChangeModule`, `c ∈ E` acts on `k ⊗_C V` as the base change of its action
+on `V`. -/
+theorem toLinearMap_baseChangeModule (c : E) :
+    DistribSMul.toLinearMap k (k ⊗[C] V) c = (DistribSMul.toLinearMap C V c).baseChange k := by
+  rw [DistribSMul.toLinearMap_compHom, baseChangeToModuleEnd_apply]
+
+@[simp]
+theorem baseChangeModule_smul_tmul (c : E) (x : k) (v : V) :
+    c • (x ⊗ₜ[C] v) = x ⊗ₜ[C] (c • v) := by
+  rw [← DistribSMul.toLinearMap_apply k, toLinearMap_baseChangeModule]
+  simp
+
+/-- The coordinates `k ⊗_C V ≃ (ι →₀ V)` in a basis `κ` of `k` over `C`, that is
+`TensorProduct.equivFinsuppOfBasisLeft κ`, are `E`-linear. -/
+noncomputable def baseChangeFinsuppEquiv {ι : Type*} [DecidableEq ι] (κ : Module.Basis ι C k) :
+    k ⊗[C] V ≃ₗ[E] (ι →₀ V) :=
+  { TensorProduct.equivFinsuppOfBasisLeft κ with
+    map_smul' c z := by
+      induction z using TensorProduct.inductionOn with
+      | add x y hx hy =>
+        simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
+          smul_add, map_add] at hx hy ⊢
+        rw [hx, hy]
+      | tmul x v =>
+        ext i
+        simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
+          baseChangeModule_smul_tmul, TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply,
+          Finsupp.smul_apply, RingHom.id_apply]
+        exact (smul_comm c (κ.repr x i) v).symm }
+
+@[simp]
+theorem baseChangeFinsuppEquiv_apply {ι : Type*} [DecidableEq ι] (κ : Module.Basis ι C k)
+    (z : k ⊗[C] V) :
+    baseChangeFinsuppEquiv (E := E) κ z = TensorProduct.equivFinsuppOfBasisLeft κ z :=
+  (rfl)
+
+@[simp]
+theorem baseChangeFinsuppEquiv_symm_apply {ι : Type*} [DecidableEq ι] (κ : Module.Basis ι C k)
+    (f : ι →₀ V) :
+    (baseChangeFinsuppEquiv (E := E) κ).symm f =
+      (TensorProduct.equivFinsuppOfBasisLeft κ).symm f :=
+  (rfl)
+
+open scoped Classical in
+/-- The basis `κ_i ⊗ β_j` of `k ⊗_C V` over `E` (`TauCeti.baseChangeBasis_apply`). -/
+noncomputable def baseChangeBasis {ι n : Type*} (κ : Module.Basis ι C k)
+    (β : Module.Basis n E V) : Module.Basis (ι × n) E (k ⊗[C] V) :=
+  ((Finsupp.basis fun _ ↦ β).reindex (Equiv.sigmaEquivProd _ _)).map
+    (baseChangeFinsuppEquiv κ).symm
+
+@[simp]
+theorem baseChangeBasis_apply {ι n : Type*} (κ : Module.Basis ι C k) (β : Module.Basis n E V)
+    (i : ι) (j : n) : baseChangeBasis κ β (i, j) = κ i ⊗ₜ[C] β j := by
+  classical
+  simp [baseChangeBasis, TensorProduct.equivFinsuppOfBasisLeft_symm_apply]
+
+@[simp]
+theorem baseChangeBasis_repr_tmul {ι n : Type*} (κ : Module.Basis ι C k)
+    (β : Module.Basis n E V) (x : k) (v : V) (i : ι) (j : n) :
+    (baseChangeBasis κ β).repr (x ⊗ₜ[C] v) (i, j) = β.repr (κ.repr x i • v) j := by
+  classical
+  simp [baseChangeBasis]
+
+end BaseChange
+
+section BaseChangeScalarTower
+
+variable {F C k E V : Type*} [CommRing F] [CommRing C] [CommRing k] [CommRing E] [Algebra F C]
+  [Algebra F k] [Algebra C k] [IsScalarTower F C k] [Algebra F E] [AddCommGroup V] [Module E V]
+  [Module C V] [SMulCommClass E C V] [Module F V] [IsScalarTower F E V] [IsScalarTower F C V]
+
+-- `TauCeti.baseChangeModule` would also give a second `F`-module structure on `k ⊗_C V`, through
+-- `V`; at low priority, `F` acts through `k` (`TensorProduct.leftModule`).
+attribute [local instance 100] baseChangeModule
+
+/-- The `F`-module structure of `k ⊗_C V` coming from `k` is compatible with the action of `E`
+through `V` (`TauCeti.baseChangeModule`). -/
+theorem isScalarTower_baseChangeModule : IsScalarTower F E (k ⊗[C] V) where
+  smul_assoc t c w := by
+    induction w with
+    | add x y hx hy => simp only [smul_add, hx, hy]
+    | tmul x v =>
+      -- Both sides are `algebraMap F C t • (x ⊗ c v)`, moving `t` across the tensor sign.
+      simp only [baseChangeModule_smul_tmul, smul_assoc, TensorProduct.smul_tmul',
+        ← algebraMap_smul C t x, ← algebraMap_smul C t (c • v), TensorProduct.smul_tmul]
+
+end BaseChangeScalarTower
 
 end TauCeti

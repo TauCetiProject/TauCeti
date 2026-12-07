@@ -125,7 +125,7 @@ that lets a statement about `CliffordAlgebra.changeFormAux` be read off one abou
 theorem paritySwapEquiv_toLinearMap (h : IsUnit (Q e - B e e)) :
     (paritySwapEquiv h).toLinearMap = changeFormAux Q B e := by
   ext x
-  rw [LinearEquiv.coe_coe, paritySwapEquiv_apply]
+  rw [LinearEquiv.coe_toLinearMap, paritySwapEquiv_apply]
 
 /-- The inverse of `CliffordAlgebra.paritySwapEquiv` is the same operator rescaled by the inverse
 of the unit it squares to. -/
@@ -165,7 +165,7 @@ theorem coe_evenOddEquivAddOne_apply (h : IsUnit (Q e - B e e)) (i : ZMod 2) (x 
     (evenOddEquivAddOne h i x : CliffordAlgebra Q)
       = changeFormAux Q B e (x : CliffordAlgebra Q) := by
   rw [evenOddEquivAddOne, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    Submodule.coe_equivMapOfInjective_apply, LinearEquiv.coe_coe, paritySwapEquiv_apply]
+    Submodule.coe_equivMapOfInjective_apply, LinearEquiv.coe_toLinearMap, paritySwapEquiv_apply]
 
 /-- The inverse of the isomorphism between the two halves of the grading is the parity-swapping
 operator rescaled by the inverse of the unit it squares to, read inside the Clifford algebra. -/

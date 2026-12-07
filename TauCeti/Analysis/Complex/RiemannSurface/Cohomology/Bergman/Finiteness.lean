@@ -86,10 +86,10 @@ theorem exists_finset_forall_cocycles₁_eq_add_smul_sub
             (subset_source_of_le hW fun i ↦ subset_closure.trans (hW'W i)))),
           ∃ η : (i : ι) → bergmanSpace ℂ ((e i).imageOpens (W'' i)),
             ∀ i j, ∀ x ∈ W'' i ⊓ W'' j,
-              BergmanSpace.representative (ξ.val i j) (e i x) =
-                BergmanSpace.representative (b.val i j) (e i x) +
-                  g i j x • BergmanSpace.representative (η j) (e j x) -
-                    BergmanSpace.representative (η i) (e i x) := by
+              WeightedBergmanSpace.representative (ξ.val i j) (e i x) =
+                WeightedBergmanSpace.representative (b.val i j) (e i x) +
+                  g i j x • WeightedBergmanSpace.representative (η j) (e j x) -
+                    WeightedBergmanSpace.representative (η i) (e i x) := by
   have := Fintype.ofFinite ι
   have h' (i : ι) : W' i ≤ W i := subset_closure.trans (hW'W i)
   have h'' (i : ι) : W'' i ≤ W' i := subset_closure.trans (hIW i)
@@ -120,8 +120,8 @@ theorem exists_finset_forall_cocycles₁_eq_add_smul_sub
     ⟨h'' i hx.1, h'' j hx.2⟩
   simp only [Submodule.coe_add, Submodule.coe_sub, Pi.add_apply, Pi.sub_apply,
     ContinuousLinearMap.comp_apply, coe_middleProjection, coe_restrictCocycles₁,
-    coe_outerProjection, restrictCochains₁_apply, BergmanSpace.representative_add _ _ hx',
-    BergmanSpace.representative_sub _ _ hx', BergmanSpace.representative_restrict _ _ hx',
+    coe_outerProjection, restrictCochains₁_apply, WeightedBergmanSpace.representative_add _ _ hx',
+    WeightedBergmanSpace.representative_sub _ _ hx', BergmanSpace.representative_restrict _ _ hx',
     ht i j x hx, smul_eq_mul]
   ring
 
@@ -152,7 +152,7 @@ theorem exists_finset_forall_cocycle_eq_add_smul_sub
             (subset_source_of_le hW fun i ↦ subset_closure.trans (hW'W i)))),
           ∃ η : ι → X → ℂ, (∀ i, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (η i) (W'' i)) ∧
             ∀ i j, ∀ x ∈ W'' i ⊓ W'' j,
-              ζ i j x = BergmanSpace.representative (b.val i j) (e i x) +
+              ζ i j x = WeightedBergmanSpace.representative (b.val i j) (e i x) +
                 g i j x • η j x - η i x := by
   have h' (i : ι) : W' i ≤ W i := subset_closure.trans (hW'W i)
   have h'' (i : ι) : W'' i ≤ W' i := subset_closure.trans (hIW i)
@@ -178,7 +178,7 @@ theorem exists_finset_forall_cocycle_eq_add_smul_sub
     (fun i ↦ (hW'W i).trans (subset_closure.trans (hWU i))) (fun i ↦ (hW'W i).trans (hW i))
     ζ' hζ' hζ'c
   obtain ⟨b, hb, η, hbη⟩ := hs ⟨Z, hZc⟩
-  refine ⟨b, hb, fun i ↦ BergmanSpace.representative (η i) ∘ e i - η₀ i, fun i ↦ ?_,
+  refine ⟨b, hb, fun i ↦ WeightedBergmanSpace.representative (η i) ∘ e i - η₀ i, fun i ↦ ?_,
     fun i j x hx ↦ ?_⟩
   · exact (mdifferentiableOn_representative_comp_chart (he i)
       (fun x hx ↦ hW i (h' i (h'' i hx))) (η i)).sub (hη₀ i)
@@ -339,7 +339,7 @@ theorem finite_homology_one_cechComplex_holomorphicSectionSheaf [T2Space X] [Fin
         (restrictCocycles₁ g hW' h'' ξ).property
   have hΦ (ξ : cocycles₁ g hW') (i j : ι) (x : ↥(W'' i ⊓ W'' j)) :
       q i ((τ i).continuousLinearMapAt ℂ x ((Φ ξ).val i j x)) =
-        BergmanSpace.representative (ξ.val i j) (e i x) := by
+        WeightedBergmanSpace.representative (ξ.val i j) (e i x) := by
     simp only [Φ, LinearMap.codRestrict_apply, LinearMap.comp_apply, Submodule.subtype_apply,
       ContinuousLinearMap.coe_coe, coe_restrictCocycles₁, toBundleSections₁_apply]
     refine ((τ i).bergmanSection_coordinate_self (q i) (hτa i) (he i) _ _ _ x).trans ?_

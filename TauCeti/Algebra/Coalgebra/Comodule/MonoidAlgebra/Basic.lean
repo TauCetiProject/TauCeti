@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
@@ -277,7 +278,7 @@ private theorem totalSum_comp_tensorCoeffEquiv :
         (Coalgebra.counit (R := R) (A := MonoidAlgebra R G)).lTensor V := by
   classical
   refine TensorProduct.ext' fun v x => ?_
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.lTensor_tmul, TensorProduct.rid_tmul, counit_eq_sum, totalSum_apply,
     tensorCoeffEquiv_tmul]
   rw [Finsupp.sum_mapRange_index (fun _ => rfl), Finsupp.sum, Finsupp.sum, Finset.sum_smul]
@@ -757,10 +758,8 @@ dimension of the `g`-weight space is the number of basis vectors of weight `g`. 
 theorem _root_.Module.Basis.finrank_comoduleWeightSpace_eq_card {ι : Type*}
     (b : Basis ι k V) (wt : ι → G) (hb : ∀ i, b i ∈ weightSpace k G V (wt i)) (g : G) :
     finrank k (weightSpace k G V g) = Nat.card {i // wt i = g} := by
-  have hli : LinearIndepOn k id (b '' {i | wt i = g}) :=
-    b.linearIndependent.linearIndepOn_id.mono (Set.image_subset_range _ _)
-  rw [b.comoduleWeightSpace_eq_span wt hb g, finrank_span_set_eq_ncard hli,
-    Set.ncard_image_of_injective _ b.injective, ← Nat.card_coe_set_eq]
+  rw [b.comoduleWeightSpace_eq_span wt hb g, b.linearIndependent.finrank_span_image,
+    ← Nat.card_coe_set_eq]
   rfl
 
 end WeightBasis

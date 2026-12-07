@@ -84,36 +84,6 @@ noncomputable abbrev realPointsFunctor : StarModuleCat.{u} ℂ ⥤ ModuleCat.{u}
     {V V' : StarModuleCat.{u} ℂ} (f : V ⟶ V') (v : realPointsFunctor.obj V) :
     ((realPointsFunctor.map f).hom v : V') = f.hom v := rfl
 
-/-- A real module is canonically the fixed points of its complexification. -/
-noncomputable def _root_.ModuleCat.realPointsComplexificationEquiv (W : ModuleCat.{u} ℝ) :
-    W ≃ₗ[ℝ] realPointsFunctor.obj (complexificationFunctor.obj W) :=
-  LinearEquiv.ofLinearMap
-    ((TensorProduct.mk ℝ ℂ W 1).codRestrict _ (fun w => by
-      apply mem_realPoints.mpr
-      simpa only [LinearEquiv.coe_coe, starLinearEquiv_apply, TensorProduct.mk_apply, map_one]
-        using W.star_complexificationFunctor_obj_tmul (1 : ℂ) w))
-    ((realPart W).comp (Submodule.subtype _))
-    (by
-      apply LinearMap.ext
-      intro v
-      apply Subtype.ext
-      -- The functor's bundled module instances prevent simp from matching comp_apply.
-      change (1 : ℂ) ⊗ₜ[ℝ] realPart W (v : ℂ ⊗[ℝ] W) = (v : ℂ ⊗[ℝ] W)
-      obtain ⟨w, hw⟩ := (tmulConj_eq_self_iff W (v : ℂ ⊗[ℝ] W)).mp
-        (map_coe_realPoints v)
-      simp [hw])
-    (by ext w; exact realPart_one_tmul W w)
-
-/-- The unit embeds a real vector as a tensor with scalar one. -/
-@[simp] theorem _root_.ModuleCat.realPointsComplexificationEquiv_apply
-    (W : ModuleCat.{u} ℝ) (w : W) :
-    (W.realPointsComplexificationEquiv w : ℂ ⊗[ℝ] W) = 1 ⊗ₜ[ℝ] w := (rfl)
-
-/-- The inverse unit reads off the real part of a fixed tensor. -/
-@[simp] theorem _root_.ModuleCat.realPointsComplexificationEquiv_symm_apply
-    (W : ModuleCat.{u} ℝ) (v : realPointsFunctor.obj (complexificationFunctor.obj W)) :
-    W.realPointsComplexificationEquiv.symm v = realPart W (v : ℂ ⊗[ℝ] W) := (rfl)
-
 -- These typed proofs keep the opaque star-linear equivalence and the chosen tensor star
 -- visible to rewriting, rather than leaving proof arguments typed only up to unfolding.
 private theorem starLinearEquiv_involutive (V : StarModuleCat.{u} ℂ) :
@@ -153,22 +123,23 @@ complexification. -/
 noncomputable def complexificationUnitIso :
     𝟭 (ModuleCat.{u} ℝ) ≅ complexificationFunctor ⋙ realPointsFunctor :=
   NatIso.ofComponents
-    (fun W => W.realPointsComplexificationEquiv.toModuleIso)
+    (fun W => (complexificationRealPointsEquiv W).toModuleIso)
     (fun {W W'} f => by
       ext w
       apply Subtype.ext
       -- The component isomorphisms hide the subtype coercions from simp matching.
-      change (W'.realPointsComplexificationEquiv (f.hom w) : ℂ ⊗[ℝ] W') =
-        (complexificationFunctor.map f).hom (W.realPointsComplexificationEquiv w)
-      rw [W'.realPointsComplexificationEquiv_apply, W.realPointsComplexificationEquiv_apply]
+      change (complexificationRealPointsEquiv W' (f.hom w) : ℂ ⊗[ℝ] W') =
+        (complexificationFunctor.map f).hom (complexificationRealPointsEquiv W w)
+      rw [coe_complexificationRealPointsEquiv_apply, coe_complexificationRealPointsEquiv_apply]
       exact (complexificationFunctor_map_tmul f 1 w).symm)
 
 @[simp] theorem _root_.ModuleCat.complexificationUnitIso_hom_app_hom (W : ModuleCat.{u} ℝ) :
-    (complexificationUnitIso.hom.app W).hom = W.realPointsComplexificationEquiv.toLinearMap :=
+    (complexificationUnitIso.hom.app W).hom = (complexificationRealPointsEquiv W).toLinearMap :=
   (rfl)
 
 @[simp] theorem _root_.ModuleCat.complexificationUnitIso_inv_app_hom (W : ModuleCat.{u} ℝ) :
-    (complexificationUnitIso.inv.app W).hom = W.realPointsComplexificationEquiv.symm.toLinearMap :=
+    (complexificationUnitIso.inv.app W).hom =
+      (complexificationRealPointsEquiv W).symm.toLinearMap :=
   (rfl)
 
 /-- The natural identification of a conjugate module with the complexification of
@@ -218,7 +189,9 @@ includes naturality and both triangle identities. -/
       complexificationFunctor_map_tmul,
       StarModuleCat.complexificationRealPointsIso_hom_tmul,
       ModuleCat.complexificationUnitIso_hom_app_hom]
-    simp [W.realPointsComplexificationEquiv_apply, TensorProduct.smul_tmul']
+    -- The functor's carrier hides the subtype coercion from rewriting.
+    refine (congrArg (z • ·) (coe_complexificationRealPointsEquiv_apply (W := W) w)).trans ?_
+    simp [TensorProduct.smul_tmul']
 
 @[simp] theorem complexDescent_functor :
     complexDescent.functor = complexificationFunctor := rfl

@@ -194,7 +194,7 @@ theorem exists_mul_eq_mul_of_trace_eq_of_forall_eq_zero_of_forall_mul_mul_eq_zer
     (φ : B →ₐ[k] Matrix n n k) (htr : ∀ g, (r g : Matrix n n k).trace = (φ (ρ g)).trace) :
     ∃ Q : GL n k, ∀ g, (r g : Matrix n n k) * Q = Q * φ (ρ g) := by
   have hlin (M : Matrix n n k) : Matrix.toLinAlgEquiv' M = Matrix.toLin' M :=
-    LinearMap.ext fun v ↦ by simp [Matrix.toLinAlgEquiv'_apply, Matrix.toLin'_apply]
+    LinearMap.ext fun v ↦ by simp [Matrix.toLinAlgEquiv'_apply]
   obtain ⟨e⟩ :=
     (Representation.ofGL r).nonempty_equiv_of_trace_eq_of_forall_eq_zero_of_forall_mul_mul_eq_zero
       ρ hρ (Matrix.toLinAlgEquiv'.toAlgHom.comp φ) fun g ↦ by simp [hlin, htr g]

@@ -8,12 +8,12 @@ module
 public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 import Mathlib.Algebra.Field.Shrink
-import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Algebra.Ring.Shrink
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.Tactic.NormNum.IsSquare
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.NumberTheory.ClassFieldTheory.Global.HasseNorm.Basic
+import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 import TauCeti.NumberTheory.QuadraticForm.Global.Transport.Basic
 import TauCeti.RingTheory.Norm.Quadratic
 
@@ -60,7 +60,6 @@ private theorem exists_sq_sub_mul_sq_iff_forall_completion_zero
         algebraMap K₀ w.Completion (a : K₀) =
           x ^ 2 - algebraMap K₀ w.Completion d * y ^ 2 := by
   have : Fact (¬ IsSquare d) := ⟨hd⟩
-  have : NumberField (QuadraticAlgebra K₀ d 0) := NumberField.of_module_finite K₀ _
   have : Algebra.IsQuadraticExtension K₀ (QuadraticAlgebra K₀ d 0) :=
     ⟨QuadraticAlgebra.finrank_eq_two d 0⟩
   have hθ : (QuadraticAlgebra.omega : QuadraticAlgebra K₀ d 0) ∉

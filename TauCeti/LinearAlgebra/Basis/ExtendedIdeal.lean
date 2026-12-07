@@ -5,12 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
-public import Mathlib.RingTheory.TensorProduct.Quotient
+public import Mathlib.LinearAlgebra.TensorProduct.Quotient
+public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
+public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+public import Mathlib.RingTheory.Ideal.Over
+public import Mathlib.RingTheory.Nakayama
+public import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.LinearAlgebra.Matrix.ToLin
-import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Coefficient matrices modulo an extended ideal
@@ -36,6 +43,8 @@ determinant of an `A`-valued matrix coordinatewise.
 
 ## Main definitions
 
+* `Module.Basis.quotientEquiv`: coordinates modulo an extended ideal in an algebra that may
+  be noncommutative, as a linear equivalence over the original scalar ring.
 * `Module.Basis.quotient`: the basis of `A ⧸ J A` over `R ⧸ J` given by the classes of a basis of
   `A` over `R`.
 
@@ -44,6 +53,18 @@ determinant of an `A`-valued matrix coordinatewise.
 * `LinearMap.apply_sum_smul_mem_map_algebraMap_iff`: `φ (∑ j, x j • v j) ∈ J A` exactly when every
   row of the coefficient matrix applied to `x` lies in `J`.
 * `Module.Basis.quotient_repr_mk`: the coordinates of a class are the classes of the coordinates.
+* `Module.Basis.quotientEquiv_symm_single_mk`: a single residue coordinate represents a scalar
+  multiple of a basis vector, including in noncommutative algebras.
+* `Module.Basis.linearIndependent_mk_smul_top`: for a module `M` with a basis, not necessarily
+  an algebra, the classes of the basis vectors are linearly independent over `R ⧸ J` in
+  `M ⧸ J M`.
+* `Module.Basis.span_mk_smul_top`: the classes of the basis vectors span `M ⧸ J M` over
+  `R ⧸ J`.
+* `Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange`: reducing a linear
+  combination modulo `J M` gives the combination over `R ⧸ J` of the reductions, with the
+  coefficients reduced modulo `J`.
+* `Module.Basis.liftOfLeJacobson`: conversely, for `J` in the Jacobson radical and `M` finite free,
+  lifts to `M` of a basis of `M ⧸ J M` over `R ⧸ J` form a basis of `M`.
 * `LinearMap.toMatrix_quotient`: the coefficient matrix of a reduction of `φ` is the entrywise
   reduction of the coefficient matrix of `φ`.
 
@@ -80,33 +101,185 @@ end LinearMap
 
 namespace Module.Basis
 
+section QuotientEquiv
+
+variable [CommRing R] [Ring A] [Algebra R A]
+
+/-- Coordinates modulo an extended scalar ideal are finitely supported families of scalar
+residue classes. The algebra need not be commutative, and the equivalence is linear over `R`. -/
+noncomputable def quotientEquiv (b : Basis ι R A) (J : Ideal R) :
+    (A ⧸ J.map (algebraMap R A)) ≃ₗ[R] (ι →₀ R ⧸ J) :=
+  (Submodule.quotEquivOfEqRestrictScalars (J • (⊤ : Submodule R A))
+      (J.map (algebraMap R A)) (Ideal.smul_top_eq_restrictScalars_map J)).symm ≪≫ₗ
+    (TensorProduct.quotTensorEquivQuotSMul A J).symm ≪≫ₗ
+      (b.baseChange (R ⧸ J)).repr.restrictScalars R
+
+/-- The quotient coordinates of a representative are its original coordinates reduced
+modulo the scalar ideal. -/
+@[simp]
+theorem quotientEquiv_mk (b : Basis ι R A) (J : Ideal R) (x : A) (i : ι) :
+    b.quotientEquiv J (Ideal.Quotient.mk _ x) i =
+      Ideal.Quotient.mk J (b.repr x i) := by
+  simp only [quotientEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply]
+  rw [← Ideal.Quotient.mk_eq_mk, Submodule.quotEquivOfEqRestrictScalars_symm_mk
+      (J • (⊤ : Submodule R A))
+      (J.map (algebraMap R A)) (Ideal.smul_top_eq_restrictScalars_map J) x,
+    TensorProduct.quotTensorEquivQuotSMul_symm_mk, baseChange_repr_tmul]
+  simp [Algebra.smul_def]
+
+/-- A single residue coefficient corresponds to the class of the scalar multiple of its
+basis vector, also when the algebra is noncommutative. -/
+@[simp↓]
+theorem quotientEquiv_symm_single_mk (b : Basis ι R A) (J : Ideal R) (i : ι) (r : R) :
+    (b.quotientEquiv J).symm (Finsupp.single i (Ideal.Quotient.mk J r)) =
+      Ideal.Quotient.mk _ (r • b i) := by
+  classical
+  apply (b.quotientEquiv J).injective
+  ext j
+  by_cases h : i = j <;> simp [h]
+
+/-- Reduction along an inclusion of scalar ideals reduces each coordinate by the scalar
+quotient map. -/
+@[simp]
+theorem quotientEquiv_factor (b : Basis ι R A) {J K : Ideal R} (h : J ≤ K)
+    (x : A ⧸ J.map (algebraMap R A)) (i : ι) :
+    b.quotientEquiv K (Ideal.Quotient.factor (Ideal.map_mono h) x) i =
+      Ideal.Quotient.factor h (b.quotientEquiv J x i) := by
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simp only [Ideal.Quotient.factor_mk, quotientEquiv_mk]
+
+end QuotientEquiv
+
 section Quotient
 
 variable [CommRing R] [CommRing A] [Algebra R A]
 
 /-- **Reduction of a basis modulo an extended ideal.** For an arbitrary ideal `J` of `R`, the
-classes of a basis of `A` over `R` form a basis of `A ⧸ J A` over `R ⧸ J`: the base change of `b`
-to `R ⧸ J`, transported along `Algebra.TensorProduct.quotIdealMapEquivQuotTensor`. -/
+classes of a basis of `A` over `R` form a basis of `A ⧸ J A` over `R ⧸ J`, using the quotient
+coordinates `Basis.quotientEquiv`. -/
 noncomputable def quotient (b : Basis ι R A) (J : Ideal R) :
     Basis ι (R ⧸ J) (A ⧸ J.map (algebraMap R A)) :=
-  (b.baseChange (R ⧸ J)).map
-    (Algebra.TensorProduct.quotIdealMapEquivQuotTensor A J).symm.toLinearEquiv
-
-@[simp]
-theorem quotient_apply (b : Basis ι R A) (J : Ideal R) (i : ι) :
-    b.quotient J i = Ideal.Quotient.mk _ (b i) := by
-  simp [quotient, AlgEquiv.symm_apply_eq]
+  .ofRepr ((b.quotientEquiv J).extendScalarsOfSurjective Ideal.Quotient.mk_surjective)
 
 /-- The coordinates of the class of `x` in `b.quotient J` are the classes of the coordinates of
 `x` in `b`. -/
 @[simp]
 theorem quotient_repr_mk (b : Basis ι R A) (J : Ideal R) (x : A) (i : ι) :
     (b.quotient J).repr (Ideal.Quotient.mk _ x) i = Ideal.Quotient.mk J (b.repr x i) := by
-  simp [quotient, Algebra.smul_def]
+  rw [quotient, LinearEquiv.extendScalarsOfSurjective_apply]
+  exact b.quotientEquiv_mk J x i
+
+@[simp]
+theorem quotient_apply (b : Basis ι R A) (J : Ideal R) (i : ι) :
+    b.quotient J i = Ideal.Quotient.mk _ (b i) := by
+  simp only [quotient, Basis.coe_ofRepr, LinearEquiv.extendScalarsOfSurjective_symm,
+    LinearEquiv.extendScalarsOfSurjective_apply]
+  simpa only [map_one, one_smul] using b.quotientEquiv_symm_single_mk J i (1 : R)
 
 end Quotient
 
+section QuotientSMulTop
+
+variable {M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+
+/-- The classes of a basis of a module `M` over `R` are linearly independent over `R ⧸ J` in
+`M ⧸ J M`, for every two-sided ideal `J` of `R`. -/
+theorem linearIndependent_mk_smul_top (b : Basis ι R M) (J : Ideal R) [J.IsTwoSided] :
+    LinearIndependent (R ⧸ J)
+      (fun i ↦ Submodule.Quotient.mk (p := J • (⊤ : Submodule R M)) (b i)) := by
+  classical
+  refine linearIndependent_iff'.2 fun s g hg i hi ↦ ?_
+  -- Lift the coefficients to `R`; the relation then says that a combination lies in `J M`.
+  let r := Function.surjInv (Ideal.Quotient.mk_surjective (I := J))
+  have hr (j : ι) : Ideal.Quotient.mk J (r (g j)) = g j :=
+    Function.surjInv_eq (Ideal.Quotient.mk_surjective (I := J)) (g j)
+  have hmem : ∑ j ∈ s, r (g j) • b j ∈ J • (⊤ : Submodule R M) := by
+    rw [← Submodule.Quotient.mk_eq_zero, ← hg, ← Submodule.mkQ_apply, map_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Submodule.mkQ_apply, ← Module.Quotient.mk_smul_mk, hr]
+  -- Coordinate `i` of `∑ j ∈ s, r (g j) • b j` is `r (g i)`, so `r (g i) ∈ J`.
+  have hi' : r (g i) ∈ J := by
+    simpa [Finsupp.single_apply, hi] using b.mem_smul_top_iff.1 hmem i
+  rw [← hr i]
+  exact Ideal.Quotient.eq_zero_iff_mem.2 hi'
+
+/-- The classes of a basis of a module `M` over `R` span `M ⧸ J M` over `R ⧸ J`, for every
+two-sided ideal `J` of `R`. -/
+theorem span_mk_smul_top (b : Basis ι R M) (J : Ideal R) [J.IsTwoSided] :
+    Submodule.span (R ⧸ J)
+      (Set.range fun i ↦ Submodule.Quotient.mk (p := J • (⊤ : Submodule R M)) (b i)) = ⊤ := by
+  refine eq_top_iff.2 fun x _ ↦ Submodule.span_le_restrictScalars R (R ⧸ J) _ ?_
+  -- Over `R`, the classes span the image of the span of `b`, which is everything.
+  have hrange : (Set.range fun i ↦ Submodule.Quotient.mk (p := J • (⊤ : Submodule R M)) (b i)) =
+      (J • ⊤ : Submodule R M).mkQ '' Set.range b := by
+    rw [← Set.range_comp]
+    simp [Function.comp_def, Submodule.mkQ_apply]
+  rw [hrange, ← Submodule.map_span, b.span_eq, Submodule.map_top, Submodule.range_mkQ]
+  trivial
+
+end QuotientSMulTop
+
+section LiftOfLeJacobson
+
+variable {M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {J : Ideal R}
+
+variable [Module.Free R M] [Module.Finite R M]
+
+/-- **Lifting a basis modulo an ideal in the Jacobson radical.** Let `J` lie in the Jacobson
+radical of `R` and let `M` be finite free over `R`. A family `v` in `M` whose classes form a basis
+`b` of `M ⧸ J M` over `R ⧸ J` is a basis of `M`. -/
+noncomputable def liftOfLeJacobson (hJ : J ≤ Ring.jacobson R)
+    (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M))) (v : ι → M)
+    (hv : ∀ i, Submodule.Quotient.mk (v i) = b i) : Basis ι R M :=
+  have hspan : Submodule.span R (Set.range v) = ⊤ := by
+    rw [← Finsupp.range_linearCombination, LinearMap.range_eq_top]
+    refine LinearMap.surjective_of_surjective_comp_mkQ _ J hJ ?_
+    rw [← LinearMap.range_eq_top, LinearMap.range_comp, Finsupp.range_linearCombination,
+      Submodule.map_mkQ_span_eq_restrictScalars_span hv, b.span_eq, Submodule.restrictScalars_top]
+  Basis.mk (v := v) (by
+    rcases subsingleton_or_nontrivial (R ⧸ J) with _ | _
+    · have := Ideal.subsingleton_of_le_jacobson hJ
+      exact linearIndependent_of_subsingleton
+    have : Nontrivial R := (Ideal.Quotient.mk J).domain_nontrivial
+    have := Module.Finite.finite_basis b
+    have := Fintype.ofFinite ι
+    let bM := Module.Free.chooseBasis R M
+    refine linearIndependent_of_top_le_span_of_card_eq_finrank hspan.ge ?_
+    rw [Module.finrank_eq_card_chooseBasisIndex, ← Module.finrank_eq_card_basis b,
+      Module.finrank_eq_card_basis
+        (Basis.mk (bM.linearIndependent_mk_smul_top J) (bM.span_mk_smul_top J).ge)])
+    hspan.ge
+
+@[simp]
+theorem coe_liftOfLeJacobson (hJ : J ≤ Ring.jacobson R)
+    (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M))) (v : ι → M)
+    (hv : ∀ i, Submodule.Quotient.mk (v i) = b i) : ⇑(liftOfLeJacobson hJ b v hv) = v := by
+  rw [liftOfLeJacobson, Basis.coe_mk]
+
+theorem liftOfLeJacobson_apply (hJ : J ≤ Ring.jacobson R)
+    (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M))) (v : ι → M)
+    (hv : ∀ i, Submodule.Quotient.mk (v i) = b i) (i : ι) : liftOfLeJacobson hJ b v hv i = v i := by
+  rw [coe_liftOfLeJacobson]
+
+end LiftOfLeJacobson
+
 end Module.Basis
+
+namespace Submodule.Quotient
+
+variable {S M ι : Type*} [CommRing S] [AddCommGroup M] [Module S M] {J : Ideal S}
+
+/-- Reducing a linear combination of `v` modulo `J M` gives the linear combination over `S ⧸ J`
+of the reductions `b` of `v`, with the coefficients reduced modulo `J`. -/
+theorem mk_linearCombination_eq_linearCombination_mapRange {v : ι → M}
+    {b : ι → M ⧸ J • (⊤ : Submodule S M)} (hv : ∀ i, Submodule.Quotient.mk (v i) = b i)
+    (c : ι →₀ S) :
+    Submodule.Quotient.mk (Finsupp.linearCombination S v c) =
+      Finsupp.linearCombination (S ⧸ J) b (c.mapRange (Ideal.Quotient.mk J) (map_zero _)) := by
+  simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index, ← mkQ_apply, map_finsuppSum,
+    ← hv]
+
+end Submodule.Quotient
 
 namespace LinearMap
 

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.Polyhedron.Simplex
 public import TauCeti.Analysis.Convex.SimplicialComplex.Subdivision
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Analysis.Convex.SimplicialComplex.Arrangement
+import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Analysis.Convex.SimplicialComplex.Carrier
 import TauCeti.Analysis.Convex.SimplicialComplex.Neighborhood
 import TauCeti.Topology.PL.Compact
@@ -77,9 +78,7 @@ theorem _root_.TauCeti.IsPLOn.exists_isSubdivision_eqOn (hf : IsPLOn f K.space)
     (hK : K.faces.Finite) :
     ∃ K' : SimplicialComplex ℝ E, K'.IsSubdivision K ∧ K'.faces.Finite ∧
       ∀ s ∈ K'.faces, ∃ A : E →ᴬ[ℝ] F, EqOn f A (convexHull ℝ (s : Set E)) := by
-  have hcpt : IsCompact K.space := by
-    rw [space]
-    exact hK.isCompact_biUnion fun s _ => s.finite_toSet.isCompact_convexHull (𝕜 := ℝ)
+  have hcpt : IsCompact K.space := isCompact_space_of_finite hK
   obtain ⟨n, C, A, hC, hcov, heq⟩ :=
     isPiecewiseAffineOn_iff.1 (hf.isPiecewiseAffineOn_of_isCompact_of_finiteDimensional hcpt)
   obtain ⟨K', hK'K, hK'f, hsub⟩ := exists_isSubdivision_convexHull_subset_of_inter_nonempty hK hC

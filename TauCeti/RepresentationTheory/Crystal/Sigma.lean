@@ -25,6 +25,9 @@ which the root operators act within each summand. It is the coproduct for strict
 * `TauCeti.NormalCrystal.StrictHom.sigmaElim_comp_sigmaMk`,
   `TauCeti.NormalCrystal.StrictHom.sigma_ext`: the universal property of the direct sum.
 
+In the category of normal crystals this is the coproduct
+`TauCeti.NormalCrystalCat.isColimitSigmaCofan`.
+
 ## References
 
 * M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.

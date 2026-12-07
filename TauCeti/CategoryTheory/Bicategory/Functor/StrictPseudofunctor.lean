@@ -8,11 +8,15 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
 /-!
-# Extensionality for strict 2-functors
+# Extensionality and reflection of strictness for strict 2-functors
 
 A strict pseudofunctor is determined by its actions on objects, arrows and 2-cells:
 its comparison isomorphisms are forced by strictness. This lets strict inverse laws
 be proved from the underlying maps, without comparing redundant coherence data.
+
+A strict 2-functor faithful on 2-cells reflects the required equalities of coherence
+isomorphisms once the source arrow laws are known. Injectivity on arrows suffices
+to reflect those laws from a strict target bicategory as well.
 -/
 
 public section
@@ -61,5 +65,64 @@ theorem hext {F G : StrictPseudofunctor B C}
     exact eq_of_heq (h_map₂ α)
   cases h₂
   rfl
+
+open Bicategory
+
+/-- A locally faithful strict 2-functor into a strict bicategory reflects the
+coherence equalities when composition of source arrows is strictly unital and associative. -/
+theorem strict_of_faithful (F : StrictPseudofunctor B C)
+    (hi : ∀ {a b : B} (f : a ⟶ b), 𝟙 a ≫ f = f)
+    (hr : ∀ {a b : B} (f : a ⟶ b), f ≫ 𝟙 b = f)
+    (ha : ∀ {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d),
+      (f ≫ g) ≫ h = f ≫ g ≫ h)
+    [∀ a b, (F.mapFunctor a b).Faithful] [Bicategory.Strict C] : Bicategory.Strict B := by
+  refine ⟨hi, hr, ha, ?_, ?_, ?_⟩
+  · intro a b f
+    apply Iso.ext
+    apply (F.mapFunctor a b).map_injective
+    simp [PrelaxFunctor.mapFunctor, F.map₂_left_unitor, F.mapComp_eq_eqToIso,
+      F.mapId_eq_eqToIso, Bicategory.Strict.leftUnitor_eqToIso,
+      PrelaxFunctor.map₂_eqToHom]
+  · intro a b f
+    apply Iso.ext
+    apply (F.mapFunctor a b).map_injective
+    simp [PrelaxFunctor.mapFunctor, F.map₂_right_unitor, F.mapComp_eq_eqToIso,
+      F.mapId_eq_eqToIso, Bicategory.Strict.rightUnitor_eqToIso,
+      PrelaxFunctor.map₂_eqToHom]
+  · intro a b c d f g h
+    apply Iso.ext
+    apply (F.mapFunctor a d).map_injective
+    simp [PrelaxFunctor.mapFunctor, F.map₂_associator, F.mapComp_eq_eqToIso,
+      Bicategory.Strict.associator_eqToIso, PrelaxFunctor.map₂_eqToHom]
+
+/-- An arrow-injective, locally faithful strict 2-functor into a strict bicategory
+reflects strictness, including the equality of all coherence maps with equality maps. -/
+theorem strict_of_injective (F : StrictPseudofunctor B C)
+    (hinj : ∀ a b, Function.Injective (F.map (X := a) (Y := b)))
+    [∀ a b, (F.mapFunctor a b).Faithful] [Bicategory.Strict C] : Bicategory.Strict B := by
+  have hi {a b : B} (f : a ⟶ b) : 𝟙 a ≫ f = f :=
+    hinj a b (by rw [F.map_comp, F.map_id, Bicategory.Strict.id_comp])
+  have hr {a b : B} (f : a ⟶ b) : f ≫ 𝟙 b = f :=
+    hinj a b (by rw [F.map_comp, F.map_id, Bicategory.Strict.comp_id])
+  have ha {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+      (f ≫ g) ≫ h = f ≫ g ≫ h :=
+    hinj a d (by simp only [F.map_comp, Bicategory.Strict.assoc])
+  exact F.strict_of_faithful hi hr ha
+
+/-- A strict 2-functor with a strict left inverse reflects strictness of its target.
+The inverse identity is an equality of functors, including their object and arrow maps;
+a bicategorical equivalence alone does not reflect strictness. -/
+theorem strict_of_comp_eq_id (F : StrictPseudofunctor B C) (G : StrictPseudofunctor C B)
+    (hFG : F.comp G = id B) [Bicategory.Strict C] : Bicategory.Strict B := by
+  have hm {a b : B} (f : a ⟶ b) : HEq (G.map (F.map f)) f :=
+    congr_arg_heq (fun K : StrictPseudofunctor B B ↦ K.map f) hFG
+  have h₂ {a b : B} {f g : a ⟶ b} (α : f ⟶ g) : HEq (G.map₂ (F.map₂ α)) α :=
+    congr_arg_heq (fun K : StrictPseudofunctor B B ↦ K.map₂ α) hFG
+  let (a b : B) : (F.mapFunctor a b).Faithful :=
+    { map_injective := fun {f g} α β h ↦ eq_of_heq
+        ((h₂ α).symm.trans ((congr_arg_heq (fun σ ↦ G.map₂ σ) h).trans (h₂ β))) }
+  apply F.strict_of_injective
+  intro a b f g h
+  exact eq_of_heq ((hm f).symm.trans ((heq_of_eq (congrArg G.map h)).trans (hm g)))
 
 end CategoryTheory.StrictPseudofunctor

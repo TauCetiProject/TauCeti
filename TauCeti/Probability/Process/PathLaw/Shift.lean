@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.PathLaw.Basic
+public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.Process.HittingTime
+public import Mathlib.Dynamics.BirkhoffSum.Average
 import Mathlib.Dynamics.FixedPoints.Basic
 
 /-!
@@ -13,7 +16,9 @@ import Mathlib.Dynamics.FixedPoints.Basic
 
 This file records the elementary path-space API for iterating the one-sided shift
 `TauCeti.Probability.shift`: the shift-invariant σ-algebra on path space is built on them, as are
-comparisons of finite-dimensional path laws after discarding an initial block.
+comparisons of finite-dimensional path laws after discarding an initial block. Under the action
+of the iterates of the shift, `n` reindexes coordinates by `k ↦ k + n`
+(`iterateMulAct_shift_smul_eq_comp`).
 
 It also records how *shift-fixed sets* behave under time reindexing:
 `preimage_reindex_eq_of_preimage_shift_eq_of_eventually_add` shows that a reindexing which is
@@ -22,6 +27,17 @@ beyond the altered prefix the reindexing agrees with a fixed shift iterate. That
 set-theoretic statement — it assumes no measurability — and it is what lets a block argument move
 an invariant event through a reindexing; the complementary fact, that a contractable law is
 preserved by such a reindexing, needs strict monotonicity and lives with `ContractableLaw`.
+
+Along the shift, the Birkhoff average of an observable of the coordinate `r` is the average of
+that observable over the coordinates `r, r + 1, …` (`birkhoffAverage_shift_comp_eval`).
+
+A process whose path law the shift preserves is stationary; in particular its coordinates are
+identically distributed (`identDistrib_of_measurePreserving_shift`).
+
+Hitting times of the coordinate process commute with the shift up to a delay of one step:
+entrance after time `m + 1` is entrance after time `m` by the shifted path, plus one
+(`hittingAfter_coord_succ`). This is the pathwise identity behind first-step analysis of Markov
+chains.
 
 The shift-specialized statements reuse the general time-reindexing path-law lemmas
 (`measurable_reindex`, `map_reindex_pathLaw`, `map_reindex_prefixProj_pathLaw`) from
@@ -59,6 +75,15 @@ theorem shift_iterate_eq_reindex (n : ℕ) :
   funext x k
   simp
 
+omit [MeasurableSpace α] in
+/-- Under the action of the iterates of the one-sided shift, `n` reindexes coordinates by
+`k ↦ k + n`. -/
+theorem iterateMulAct_shift_smul_eq_comp (n : IterateMulAct (shift α)) (x : ℕ → α) :
+    n • x = x ∘ fun k => k + n.val := by
+  obtain ⟨n⟩ := n
+  ext k
+  simp only [IterateMulAct.mk_smul, shift_iterate_apply, Function.comp_apply]
+
 /-- Every iterate of the one-sided path-space shift is measurable. -/
 theorem measurable_shift_iterate (n : ℕ) : Measurable ((shift α)^[n]) :=
   measurable_shift.iterate n
@@ -68,6 +93,26 @@ measure on path space. -/
 theorem aemeasurable_shift_iterate (n : ℕ) (μ : Measure (ℕ → α)) :
     AEMeasurable ((shift α)^[n]) μ :=
   (measurable_shift_iterate n).aemeasurable
+
+omit [MeasurableSpace α] in
+/-- Along the one-sided shift, the Birkhoff average of an observable `f` of the coordinate `r` is
+the average of `f` over the coordinates `r, r + 1, …, r + n - 1`. -/
+theorem birkhoffAverage_shift_comp_eval {R M : Type*} [DivisionSemiring R] [AddCommMonoid M]
+    [Module R M] (f : α → M) (r n : ℕ) (x : ℕ → α) :
+    birkhoffAverage R (shift α) (fun y ↦ f (y r)) n x =
+      (n : R)⁻¹ • ∑ j ∈ Finset.range n, f (x (r + j)) := by
+  simp only [birkhoffAverage, birkhoffSum, shift_iterate_apply]
+
+/-- The zeroth coordinates of the shift iterates generate the product σ-algebra on path space:
+the zeroth coordinate after `k` shifts is the `k`th coordinate. -/
+theorem iSup_comap_shift_iterate_apply_zero :
+    ⨆ k : ℕ, MeasurableSpace.comap (fun x : ℕ → α ↦ (shift α)^[k] x 0) ‹MeasurableSpace α› =
+      MeasurableSpace.pi := by
+  refine le_antisymm (iSup_le fun k ↦
+    ((measurable_pi_apply 0).comp (measurable_shift_iterate k)).comap_le) ?_
+  rw [MeasurableSpace.pi]
+  refine iSup_le fun k ↦ le_iSup_of_le k ?_
+  rw [show (fun x : ℕ → α ↦ (shift α)^[k] x 0) = fun x ↦ x k from funext fun x ↦ by simp]
 
 omit [MeasurableSpace α] in
 /-- A finite prefix after `n` shifts is the block of coordinates `n, …, n + m - 1`. -/
@@ -105,6 +150,25 @@ theorem map_prefixProj_shift_iterate_pathLaw_apply (μ : Measure Ω) {X : ℕ �
     ((pathLaw μ X).map ((shift α)^[n])).map (prefixProj α m) s =
       blockLaw μ X (fun i : Fin m => i.val + n) s := by
   rw [map_prefixProj_shift_iterate_pathLaw μ hX n m]
+
+/-- **The coordinates of a stationary process are identically distributed.** If the one-sided
+shift preserves the path law of `X`, then every `X n` has the law of `X 0`. -/
+theorem identDistrib_of_measurePreserving_shift {μ : Measure Ω} {X : ℕ → Ω → α}
+    (hX : ∀ i, AEMeasurable (X i) μ)
+    (hshift : MeasurePreserving (shift α) (pathLaw μ X) (pathLaw μ X)) (n : ℕ) :
+    ProbabilityTheory.IdentDistrib (X n) (X 0) μ μ where
+  aemeasurable_fst := hX n
+  aemeasurable_snd := hX 0
+  map_eq := by
+    have hcoord (i : ℕ) : μ.map (X i) = (pathLaw μ X).map fun x ↦ x i := by
+      rw [pathLaw_def, AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply i).aemeasurable
+        (AEMeasurable.of_eval hX)]
+      rfl
+    -- The `n`-th coordinate is the `0`-th coordinate after `n` shifts.
+    rw [hcoord, hcoord]
+    conv_rhs => rw [← (hshift.iterate n).map_eq,
+      Measure.map_map (measurable_pi_apply 0) (measurable_shift_iterate n)]
+    simp only [Function.comp_def, shift_iterate_apply, zero_add]
 
 omit [MeasurableSpace α] in
 /-- **Shift-fixed sets are fixed by an eventually-translating reindexing.** If `φ` is eventually
@@ -179,6 +243,29 @@ theorem comp_reindex_apply_eq_of_comp_shift_eq_of_eventually_add {m C : ℕ} {φ
     rfl
   simpa using hx
 
+omit [MeasurableSpace α] in
+/-- Entrance into `s` after time `m + 1` by a path is entrance after time `m` by the path shifted
+by one step, delayed by one step. Both sides are `⊤` when the path never enters `s` after time
+`m + 1`. -/
+theorem hittingAfter_coord_succ (s : Set α) (m : ℕ) (x : ℕ → α) :
+    hittingAfter (fun n (x : ℕ → α) => x n) s (m + 1) x =
+      hittingAfter (fun n (x : ℕ → α) => x n) s m (shift α x) + 1 := by
+  refine eq_of_forall_ge_iff fun c => ?_
+  induction c using WithTop.recTopCoe with
+  | top => simp
+  | coe i =>
+    rw [hittingAfter_le_iff]
+    cases i with
+    | zero =>
+      simp only [Set.mem_Icc, nonpos_iff_eq_zero]
+      refine ⟨fun ⟨_, hj, _⟩ => absurd (hj.1.trans_eq hj.2) m.not_succ_le_zero,
+        fun h => absurd h (not_le.2 (lt_of_lt_of_le (by simp) le_add_self))⟩
+    | succ i =>
+      rw [WithTop.coe_add, WithTop.coe_one, WithTop.add_le_add_iff_right WithTop.one_ne_top,
+        hittingAfter_le_iff]
+      refine ⟨fun ⟨j, hj, hjs⟩ => ⟨j - 1, ⟨by grind, by grind⟩, ?_⟩,
+        fun ⟨j, hj, hjs⟩ => ⟨j + 1, ⟨by grind, by grind⟩, hjs⟩⟩
+      rwa [shift_apply, Nat.sub_add_cancel (by grind)]
 
 end Probability
 

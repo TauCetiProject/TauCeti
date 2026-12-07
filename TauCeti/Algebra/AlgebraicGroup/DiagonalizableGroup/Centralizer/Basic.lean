@@ -460,7 +460,7 @@ private theorem exists_mapDomain_eq_of_forall_mem_kerOfSurjective
     fun y hy ↦ hg y (HopfIdeal.mem_toIdeal.mp hy)) x
   rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] at hlift
   simp only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-    BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom, he]
+    BialgEquiv.coe_toBialgHom, he]
   exact hlift
 
 /-- **The centralizer is the whole group exactly when the diagonalizable subgroup is central.**

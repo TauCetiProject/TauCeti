@@ -54,6 +54,9 @@ and `LinearPMap.topologicalClosure_range_adjoint_eq_orthogonal_ker`, in
   `LinearPMap.isOrtho_topologicalClosure_range_harmonicSpace`,
   `LinearPMap.isOrtho_harmonicSpace_topologicalClosure_range_adjoint` and
   `LinearPMap.isOrtho_topologicalClosure_range_topologicalClosure_range_adjoint`.
+* `LinearPMap.range_sup_harmonicSpace_of_isClosed` and
+  `LinearPMap.range_sup_harmonicSpace_sup_range_adjoint_of_isClosed`: when the ranges are closed,
+  the two decompositions hold without closures.
 * `LinearPMap.dense_adjoint_domain_inf_domain`: for a complex, `dom d₀† ∩ dom d₁`, the domain on
   which the compactness property is stated, is dense.
 * `LinearPMap.compactProperty_iff_tendsto_subseq`: the compactness property in terms of
@@ -204,6 +207,32 @@ theorem topologicalClosure_range_sup_harmonicSpace_sup_topologicalClosure_range_
   rw [topologicalClosure_range_sup_harmonicSpace hd₀ hc₁ hcomplex,
     topologicalClosure_range_adjoint_eq_orthogonal_ker hc₁ hd₁]
   exact Submodule.sup_orthogonal_of_hasOrthogonalProjection
+
+/-- **The Hodge decomposition of the closed vectors, for closed range.** In a complex
+`range d₀ ≤ ker d₁`, with `d₀` densely defined with closed range and `d₁` closed, the kernel of
+`d₁` is the sum of the range of `d₀` and the harmonic space. -/
+theorem range_sup_harmonicSpace_of_isClosed [CompleteSpace F] (hd₀ : Dense (d₀.domain : Set E))
+    (hc₁ : d₁.IsClosed) (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker)
+    (hR : _root_.IsClosed (LinearMap.range d₀.toFun : Set F)) :
+    LinearMap.range d₀.toFun ⊔ harmonicSpace d₀ d₁ = d₁.ker := by
+  have := topologicalClosure_range_sup_harmonicSpace hd₀ hc₁ hcomplex
+  rwa [hR.submodule_topologicalClosure_eq] at this
+
+/-- **The Hodge decomposition, for closed ranges.** In a complex `range d₀ ≤ ker d₁`, with `d₀`
+densely defined and `d₁` closed and densely defined, both with closed range, `F` is the sum of the
+range of `d₀`, the harmonic space and the range of `d₁†`. The three summands are pairwise
+orthogonal. The range of `d₁†` is closed along with that of `d₁` by the closed range theorem
+`isClosed_range_adjoint_iff`. -/
+theorem range_sup_harmonicSpace_sup_range_adjoint_of_isClosed [CompleteSpace F] [CompleteSpace G]
+    (hd₀ : Dense (d₀.domain : Set E)) (hc₁ : d₁.IsClosed) (hd₁ : Dense (d₁.domain : Set F))
+    (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker)
+    (hR₀ : _root_.IsClosed (LinearMap.range d₀.toFun : Set F))
+    (hR₁ : _root_.IsClosed (LinearMap.range d₁.toFun : Set G)) :
+    LinearMap.range d₀.toFun ⊔ harmonicSpace d₀ d₁ ⊔ LinearMap.range d₁†.toFun = ⊤ := by
+  have := topologicalClosure_range_sup_harmonicSpace_sup_topologicalClosure_range_adjoint hd₀ hc₁
+    hd₁ hcomplex
+  rwa [hR₀.submodule_topologicalClosure_eq,
+    ((isClosed_range_adjoint_iff hc₁ hd₁).2 hR₁).submodule_topologicalClosure_eq] at this
 
 /-- In a complex, `v - P v` lies in the kernel of `d₀†`, where `P` is the orthogonal projection
 onto the closed subspace `ker d₁`: `(ker d₁)ᗮ ≤ (range d₀)ᗮ = ker d₀†`. -/

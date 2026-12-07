@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Connected
 public import TauCeti.Topology.VectorBundle.Complex.RelativeClutching
+import TauCeti.Topology.VectorBundle.FiberCast
 
 /-!
 # The clutching number of a complex vector bundle over a torus
@@ -52,6 +53,16 @@ boundary circle.
   frames that agree on their common boundary loops.
 * **Homotopy invariance.** Homotopic maps of the torus, through maps of the torus, have the same
   clutching number (`TauCeti.torusClutchingNumber_eq_of_homotopy`).
+* **Transposition.** Exchanging the two coordinates of the torus, `(s, t) ↦ u (t, s)`, reverses its
+  orientation and negates the clutching number (`TauCeti.torusClutchingNumber_comp_squareSwap`):
+  read through the transposition, a torus frame is again a torus frame, and the degree around the
+  boundary of the square changes sign (`TauCeti.squareBoundaryDegree_comp_squareSwap`).
+* **Additivity.** If `w₁` and `w₂` are maps of the torus with the same bottom edge, the map `w`
+  running through `w₁` and then `w₂` in the second coordinate has clutching number the sum of
+  theirs (`TauCeti.torusClutchingNumber_eq_add`). Frames over the two squares that agree with a
+  common frame on their bottom and top edges (`TauCeti.exists_frame_bottom_eq_top_eq`) glue to a
+  frame over the square of `w`, and the winding of the determinant across its vertical edges is
+  the sum of the windings across the two halves.
 * **Spheres.** A sphere `p`, a map of the square sending its boundary to a point, is a map of the
   torus, and its torus clutching number is its clutching number
   (`TauCeti.torusClutchingNumber_eq_clutchingNumber`). This is the value of `c₁` on the torus
@@ -87,7 +98,14 @@ homotopy classes of loops.
 * `TauCeti.torusClutchingNumber_mul_two_pi_eq_of_frame`: the torus clutching number from a frame
   over the square that differs across the vertical edges by a loop `k` of automorphisms, minus the
   winding of `det k`.
+* `TauCeti.torusClutchingNumber_eq_zero_of_frame`: the value `0` from a frame over the square that
+  takes the same values on opposite edges.
 * `TauCeti.torusClutchingNumber_eq_of_homotopy`: homotopy invariance.
+* `TauCeti.IsTorusFrame.comp_squareSwap`, `TauCeti.torusClutchingNumber_comp_squareSwap`: torus
+  frames and clutching numbers under the transposition of the torus.
+* `TauCeti.exists_frame_bottom_eq_top_eq`: frames over the square with a prescribed bottom and
+  top edge.
+* `TauCeti.torusClutchingNumber_eq_add`: additivity under concatenation.
 * `TauCeti.torusClutchingNumber_eq_clutchingNumber`: comparison with spheres.
 * `TauCeti.IsTorusFrame.map`: bundle maps carry torus frames to torus frames.
 * `TauCeti.torusClutchingNumber_map_of_continuousLinearEquiv`,
@@ -118,9 +136,6 @@ variable {X : Type*} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 variable [TopologicalSpace X] [FiniteDimensional ℂ F]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
   [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)]
-
-/-- The finite-dimensional model fibre is complete, as `TauCeti.exists_continuous_frame` needs. -/
-private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
 
 /-! ### Torus frames -/
 
@@ -160,25 +175,15 @@ clutching number. -/
 theorem IsTorusFrame.relativeClutchingNumber_eq {u : C(Fin 2 → I, X)}
     {τ τ' : ∀ y, F ≃L[ℂ] E (u y)} (hτ : IsTorusFrame u τ) (hτ' : IsTorusFrame u τ') :
     relativeClutchingNumber u τ = relativeClutchingNumber u τ' := by
-  obtain ⟨φ, hφ⟩ := exists_continuous_frame (𝕜 := ℂ) (F := F) (E := E) (map_continuous u)
   -- The transition from `τ` to `τ'` agrees on opposite edges, so its degree vanishes.
-  have hper : squareBoundaryDegree (fun y ↦ ((τ' y).trans (τ y).symm).normalizedDet) = 0 :=
+  rw [relativeClutchingNumber_eq_add_squareBoundaryDegree u hτ.continuousOn hτ'.continuousOn,
     squareBoundaryDegree_eq_zero_of_periodic
       (continuousOn_normalizedDet_trans_symm hτ.continuousOn hτ'.continuousOn)
       (fun t ↦ by
         rw [frame_trans_symm_eq_of_totalSpaceMk'_eq (hτ'.right_eq_left t) (hτ.right_eq_left t)])
       fun s ↦ by
-        rw [frame_trans_symm_eq_of_totalSpaceMk'_eq (hτ'.top_eq_bottom s) (hτ.top_eq_bottom s)]
-  have h : (fun y ↦ ((τ' y).trans (φ y).symm).normalizedDet) =
-      (fun y ↦ ((τ' y).trans (τ y).symm).normalizedDet) *
-        fun y ↦ ((τ y).trans (φ y).symm).normalizedDet :=
-    funext fun y ↦
-      (ContinuousLinearEquiv.normalizedDet_trans_symm_mul_trans (τ' y) (τ y) (φ y).symm).symm
-  rw [relativeClutchingNumber_eq_squareBoundaryDegree u τ hφ,
-    relativeClutchingNumber_eq_squareBoundaryDegree u τ' hφ, h,
-    squareBoundaryDegree_mul
-      (continuousOn_normalizedDet_trans_symm hτ.continuousOn hτ'.continuousOn)
-      (continuousOn_normalizedDet_trans_symm hφ.continuousOn hτ.continuousOn), hper, zero_add]
+        rw [frame_trans_symm_eq_of_totalSpaceMk'_eq (hτ'.top_eq_bottom s) (hτ.top_eq_bottom s)],
+    add_zero]
 
 /-! ### Existence of torus frames -/
 
@@ -236,6 +241,62 @@ theorem exists_twisted_boundary {A B : I × I → F ≃L[ℂ] F}
       fun q hq ↦ by simp [hψT hq]
   · simp [hψR (by simp : (r, ![1, t]).2 0 = 1), hψL (by simp : (r, ![0, t]).2 0 = 0)]
   · simp [hψT (by simp : (r, ![s, 1]).2 1 = 1), hψB (by simp : (r, ![s, 0]).2 1 = 0)]
+
+/-- **Automorphisms along the boundary of the square with prescribed vertical edges.** Given
+continuous families `A₀`, `A₁` and `C` of automorphisms of `F` with `A₀ 1 = C 0 ∘ A₀ 0` and
+`A₁ 1 = C 1 ∘ A₁ 0`, there are automorphisms `ψ y` along the boundary of the square, continuous on
+`∂I²`, equal to `A₀` on the left edge and to `A₁` on the right edge, with
+`ψ (s, 1) = C s ∘ ψ (s, 0)`. On the bottom edge they are a path from `A₀ 0` to `A₁ 0`. -/
+theorem exists_boundary_automorphisms_eq_left_right {A₀ A₁ C : I → F ≃L[ℂ] F}
+    (hA₀c : Continuous fun t ↦ (A₀ t : F →L[ℂ] F)) (hA₁c : Continuous fun t ↦ (A₁ t : F →L[ℂ] F))
+    (hCc : Continuous fun s ↦ (C s : F →L[ℂ] F)) (hA₀C : A₀ 1 = (A₀ 0).trans (C 0))
+    (hA₁C : A₁ 1 = (A₁ 0).trans (C 1)) :
+    ∃ ψ : (Fin 2 → I) → F ≃L[ℂ] F,
+      ContinuousOn (fun y ↦ (ψ y : F →L[ℂ] F)) (Cube.boundary (Fin 2)) ∧
+        (∀ t, ψ ![0, t] = A₀ t) ∧ (∀ t, ψ ![1, t] = A₁ t) ∧
+          ∀ s, ψ ![s, 1] = (ψ ![s, 0]).trans (C s) := by
+  -- A path of automorphisms from `A₀ 0` to `A₁ 0`.
+  obtain ⟨Q, hQc, hQ0, hQ1⟩ :=
+    ContinuousLinearEquiv.exists_continuous_path_refl ((A₁ 0).trans (A₀ 0).symm)
+  set P : I → F ≃L[ℂ] F := fun s ↦ (Q s).trans (A₀ 0)
+  have hPc : Continuous fun s ↦ (P s : F →L[ℂ] F) :=
+    (continuous_const (y := (A₀ 0 : F →L[ℂ] F))).clm_comp hQc
+  have hP0 : P 0 = A₀ 0 := by
+    ext v
+    simp [P, hQ0]
+  have hP1 : P 1 = A₁ 0 := by
+    ext v
+    simp [P, hQ1]
+  classical
+  -- `P` on the bottom edge, `A₀` on the left edge, `A₁` on the right edge and `P` followed by `C`
+  -- on the top edge.
+  let ψ (y : Fin 2 → I) : F ≃L[ℂ] F :=
+    if y 1 = 0 then P (y 0)
+    else if y 0 = 0 then A₀ (y 1)
+    else if y 0 = 1 then A₁ (y 1)
+    else (P (y 0)).trans (C (y 0))
+  have hψB : EqOn ψ (fun y ↦ P (y 0)) {y | y 1 = 0} := fun y (hy : y 1 = 0) ↦ by simp [ψ, hy]
+  have hψL : EqOn ψ (fun y ↦ A₀ (y 1)) {y | y 0 = 0} := fun y (hy : y 0 = 0) ↦ by
+    by_cases h1 : y 1 = 0 <;> simp [ψ, h1, hy, hP0]
+  have hψR : EqOn ψ (fun y ↦ A₁ (y 1)) {y | y 0 = 1} := fun y (hy : y 0 = 1) ↦ by
+    by_cases h1 : y 1 = 0 <;> simp [ψ, h1, hy, hP1]
+  have hψT : EqOn ψ (fun y ↦ (P (y 0)).trans (C (y 0))) {y | y 1 = 1} := fun y (hy : y 1 = 1) ↦ by
+    by_cases h0 : y 0 = 0
+    · simp [ψ, hy, h0, hP0, hA₀C]
+    · by_cases h1 : y 0 = 1
+      · simp [ψ, hy, h1, hP1, hA₁C]
+      · simp [ψ, hy, h0, h1]
+  have h0 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 0 := by fun_prop
+  have h1 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 1 := by fun_prop
+  have hψc := continuousOn_boundary_of_edges (P := Unit) (g := fun q ↦ (ψ q.2 : F →L[ℂ] F))
+    ((hPc.comp h0).continuousOn.congr fun q hq ↦ by simp [hψB hq])
+    ((hA₀c.comp h1).continuousOn.congr fun q hq ↦ by simp [hψL hq])
+    ((hA₁c.comp h1).continuousOn.congr fun q hq ↦ by simp [hψR hq])
+    ((((hCc.comp h0).clm_comp (hPc.comp h0)).continuousOn).congr fun q hq ↦ by simp [hψT hq])
+  refine ⟨ψ, hψc.comp (continuous_const (y := ()).prodMk continuous_id).continuousOn
+    fun y hy ↦ ⟨mem_univ _, hy⟩, fun t ↦ hψL (by simp), fun t ↦ hψR (by simp), fun s ↦ ?_⟩
+  rw [hψT (by simp : ![s, (1 : I)] 1 = 1), hψB (by simp : ![s, (0 : I)] 1 = 0)]
+  simp
 
 /-- **Torus frames along homotopies.** Let `H : I × I² → X` be a homotopy through maps of the
 torus: each `H (r, ·)` agrees on opposite edges of the square. Then there is a family `T` of frames
@@ -322,6 +383,56 @@ theorem torusClutchingNumber_eq_zero_of_not_periodic {u : C(Fin 2 → I, X)}
     (h : ¬((∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0])) :
     torusClutchingNumber F E u = 0 :=
   dite_eq_right fun ⟨_, hτ⟩ ↦ h ⟨hτ.apply_right_eq_left, hτ.apply_top_eq_bottom⟩
+
+/-! ### Transposing the torus -/
+
+omit [FiniteDimensional ℂ F] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+  [VectorBundle ℂ F E] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)] in
+/-- A frame along a map of the square takes the same point of the total space at equal points of
+the square. -/
+private theorem totalSpaceMk_congr {u : C(Fin 2 → I, X)} (τ : ∀ y, F ≃L[ℂ] E (u y))
+    {y y' : Fin 2 → I} (h : y = y') (v : F) :
+    TotalSpace.mk' F (u y) (τ y v) = TotalSpace.mk' F (u y') (τ y' v) := by
+  subst h
+  rfl
+
+omit [FiniteDimensional ℂ F] [FiberBundle F E] [VectorBundle ℂ F E]
+  [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)] in
+open SingularCube in
+/-- A torus frame along `u`, read through the transposition `(s, t) ↦ (t, s)` of the square, is a
+torus frame along the transposed map: the transposition exchanges the two pairs of opposite
+edges. -/
+theorem IsTorusFrame.comp_squareSwap {u : C(Fin 2 → I, X)} {τ : ∀ y, F ≃L[ℂ] E (u y)}
+    (hτ : IsTorusFrame u τ) : IsTorusFrame (u.comp squareSwap) fun y ↦ τ (squareSwap y) where
+  continuousOn := hτ.continuousOn.comp (squareSwap.continuous.prodMap continuous_id).continuousOn
+    fun _ hq ↦ ⟨squareSwap_mem_boundary.2 hq.1, mem_univ _⟩
+  right_eq_left t v := (totalSpaceMk_congr τ (by simp : squareSwap ![1, t] = ![t, 1]) v).trans
+    ((hτ.top_eq_bottom t v).trans
+      (totalSpaceMk_congr τ (by simp : squareSwap ![0, t] = ![t, 0]) v).symm)
+  top_eq_bottom s v := (totalSpaceMk_congr τ (by simp : squareSwap ![s, 1] = ![1, s]) v).trans
+    ((hτ.right_eq_left s v).trans
+      (totalSpaceMk_congr τ (by simp : squareSwap ![s, 0] = ![0, s]) v).symm)
+
+open SingularCube in
+/-- **Transposing the torus reverses the clutching number.** The map `(s, t) ↦ u (t, s)` of the
+torus has clutching number minus that of `u`: the transposition reverses the orientation of the
+torus, so `c₁` changes sign on it. -/
+theorem torusClutchingNumber_comp_squareSwap (u : C(Fin 2 → I, X)) :
+    torusClutchingNumber F E (u.comp squareSwap) = -torusClutchingNumber F E u := by
+  by_cases hu : (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]
+  · obtain ⟨τ, hτ⟩ := exists_isTorusFrame (F := F) (E := E) u hu.1 hu.2
+    obtain ⟨φ, hφ⟩ := exists_continuous_frame (𝕜 := ℂ) (F := F) (E := E) (map_continuous u)
+    -- Both clutching numbers are degrees of the same transition, read through the transposition.
+    rw [hτ.comp_squareSwap.torusClutchingNumber_eq, hτ.torusClutchingNumber_eq,
+      relativeClutchingNumber_eq_squareBoundaryDegree _ _ hφ,
+      relativeClutchingNumber_eq_squareBoundaryDegree (u.comp squareSwap) _
+        (φ := fun y ↦ φ (squareSwap y)) (hφ.comp (squareSwap.continuous.prodMap continuous_id))]
+    exact squareBoundaryDegree_comp_squareSwap fun y ↦ ((τ y).trans (φ y).symm).normalizedDet
+  · have hu' : ¬((∀ t, u.comp squareSwap ![1, t] = u.comp squareSwap ![0, t]) ∧
+        ∀ s, u.comp squareSwap ![s, 1] = u.comp squareSwap ![s, 0]) := fun h ↦
+      hu ⟨fun t ↦ by simpa using h.2 t, fun s ↦ by simpa using h.1 s⟩
+    rw [torusClutchingNumber_eq_zero_of_not_periodic hu,
+      torusClutchingNumber_eq_zero_of_not_periodic hu', neg_zero]
 
 /-! ### The clutching number from a frame over the square -/
 
@@ -421,6 +532,21 @@ theorem torusClutchingNumber_mul_two_pi_eq_of_frame {w : C(Fin 2 → I, X)}
   rw [hτ.torusClutchingNumber_eq, relativeClutchingNumber_eq_squareBoundaryDegree w _ hΨ, hΓ]
   exact squareBoundaryDegree_normalizedDet_mul_two_pi_eq hψc hψR hψT hθ hθk
 
+/-- **A frame over the square without monodromy gives torus clutching number `0`.** If `Ψ` is a
+continuous frame of `E` along a map `w` of the square that takes the same values on opposite edges,
+then the torus clutching number of `w` vanishes. -/
+theorem torusClutchingNumber_eq_zero_of_frame {w : C(Fin 2 → I, X)} {Ψ : ∀ y, F ≃L[ℂ] E (w y)}
+    (hΨ : Continuous fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (w q.1) (Ψ q.1 q.2))
+    (hR : ∀ t v, TotalSpace.mk' F (w ![1, t]) (Ψ ![1, t] v) =
+      TotalSpace.mk' F (w ![0, t]) (Ψ ![0, t] v))
+    (hT : ∀ s v, TotalSpace.mk' F (w ![s, 1]) (Ψ ![s, 1] v) =
+      TotalSpace.mk' F (w ![s, 0]) (Ψ ![s, 0] v)) :
+    torusClutchingNumber F E w = 0 := by
+  have h := torusClutchingNumber_mul_two_pi_eq_of_frame hΨ
+    (k := fun _ ↦ ContinuousLinearEquiv.refl ℂ F) hR hT continuous_const (θ := fun _ ↦ 0)
+    fun _ ↦ by rw [ContinuousLinearEquiv.normalizedDet_refl, Circle.exp_zero]
+  simpa [Real.pi_ne_zero] using h
+
 /-- **Homotopy invariance.** If `H : I × I² → X` is a homotopy through maps of the torus, the two
 ends `H (0, ·)` and `H (1, ·)` have the same torus clutching number. -/
 theorem torusClutchingNumber_eq_of_homotopy (H : C(I × (Fin 2 → I), X))
@@ -429,6 +555,258 @@ theorem torusClutchingNumber_eq_of_homotopy (H : C(I × (Fin 2 → I), X))
   obtain ⟨T, hTc, hT'⟩ := exists_isTorusFrame_homotopy (F := F) (E := E) H hR hT
   rw [(hT' 0).torusClutchingNumber_eq, (hT' 1).torusClutchingNumber_eq]
   exact relativeClutchingNumber_eq_of_homotopy H hTc
+
+/-! ### Concatenation -/
+
+/-- **Frames over the square with a prescribed bottom and top.** Let `w` be a map of the square
+whose top and bottom edges agree, `w (s, 1) = w (s, 0)`, and let `τ` be a continuous frame of `E`
+along the bottom edge. Then some continuous frame of `E` along `w` is `τ` on the bottom edge and,
+read as points of the total space, on the top edge. -/
+theorem exists_frame_bottom_eq_top_eq {w : C(Fin 2 → I, X)} (hT : ∀ s, w ![s, 1] = w ![s, 0])
+    {τ : ∀ s : I, F ≃L[ℂ] E (w ![s, 0])}
+    (hτ : Continuous fun q : I × F ↦ TotalSpace.mk' F (w ![q.1, 0]) (τ q.1 q.2)) :
+    ∃ Ψ : ∀ y, F ≃L[ℂ] E (w y),
+      (Continuous fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (w q.1) (Ψ q.1 q.2)) ∧
+      (∀ s v, TotalSpace.mk' F (w ![s, 0]) (Ψ ![s, 0] v) =
+        TotalSpace.mk' F (w ![s, 0]) (τ s v)) ∧
+      ∀ s v, TotalSpace.mk' F (w ![s, 1]) (Ψ ![s, 1] v) = TotalSpace.mk' F (w ![s, 0]) (τ s v) := by
+  have : ContractibleSpace I := (convex_Icc (0 : ℝ) 1).contractibleSpace ⟨0, by simp⟩
+  obtain ⟨Φ, hΦ⟩ := exists_continuous_frame (𝕜 := ℂ) (F := F) (E := E) (map_continuous w)
+  have hedge (j : I) :
+      Continuous fun q : I × F ↦ TotalSpace.mk' F (w ![q.1, j]) (Φ ![q.1, j] q.2) :=
+    hΦ.comp ((by fun_prop : Continuous fun s : I ↦ ![s, j]).prodMap continuous_id)
+  -- `Φ ∘ A` is `τ` along the bottom edge, and `Φ ∘ T` on the top edge is `Φ` on the bottom edge.
+  obtain ⟨A, hAc, hA⟩ := exists_continuous_transition_of_continuous_frame
+    (f := fun s : I ↦ w ![s, 0]) (g := fun s ↦ w ![s, 0]) (fun _ ↦ rfl) (φ := τ)
+    (ψ := fun s ↦ Φ ![s, 0]) hτ (hedge 0)
+  obtain ⟨T, hTc, hT'⟩ := exists_continuous_transition_of_continuous_frame
+    (f := fun s : I ↦ w ![s, 0]) (g := fun s ↦ w ![s, 1]) (fun s ↦ (hT s).symm)
+    (φ := fun s ↦ Φ ![s, 0]) (ψ := fun s ↦ Φ ![s, 1]) (hedge 0) (hedge 1)
+  -- Paths `P s` of automorphisms from the identity to `T s`, continuous in `s`; the frame is
+  -- `Φ ∘ P ∘ A`, which interpolates between `Φ ∘ A` at the bottom and `Φ ∘ T ∘ A` at the top.
+  obtain ⟨P, hPc, hP0, hP1⟩ := ContinuousLinearEquiv.exists_continuous_path_refl_family hTc
+  refine ⟨fun y ↦ ((A (y 0)).trans (P (y 0) (y 1))).trans (Φ y), ?_, fun s v ↦ ?_,
+    fun s v ↦ ?_⟩
+  · exact hΦ.comp (continuous_fst.prodMk ((hPc.comp
+      (by fun_prop : Continuous fun q : (Fin 2 → I) × F ↦ (q.1 0, q.1 1))).clm_apply
+        ((hAc.comp (by fun_prop : Continuous fun q : (Fin 2 → I) × F ↦ q.1 0)).clm_apply
+          continuous_snd)))
+  · simpa [hP0] using hA s v
+  · simpa [hP1] using (hT' s (A s v)).trans (hA s v)
+
+omit [FiniteDimensional ℂ F] [FiberBundle F E] [VectorBundle ℂ F E]
+  [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)] in
+/-- The frame over the square of the concatenation `w` of two maps of the square, `w₁` with the
+second coordinate run at double speed on `t ≤ 1/2` and then `w₂` on `t ≥ 1/2`, glued from frames
+`Ψ₁` and `Ψ₂` along them that agree where the top edge of `w₁` meets the bottom edge of `w₂`. -/
+private theorem exists_frame_concat {w w₁ w₂ : C(Fin 2 → I, X)}
+    (hw₁ : ∀ y : Fin 2 → I, (y 1 : ℝ) ≤ 1 / 2 →
+      w y = w₁ ![y 0, projIcc 0 1 zero_le_one (2 * y 1)])
+    (hw₂ : ∀ y : Fin 2 → I, 1 / 2 ≤ (y 1 : ℝ) →
+      w y = w₂ ![y 0, projIcc 0 1 zero_le_one (2 * y 1 - 1)])
+    {Ψ₁ : ∀ y, F ≃L[ℂ] E (w₁ y)} {Ψ₂ : ∀ y, F ≃L[ℂ] E (w₂ y)}
+    (hΨ₁c : Continuous fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (w₁ q.1) (Ψ₁ q.1 q.2))
+    (hΨ₂c : Continuous fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (w₂ q.1) (Ψ₂ q.1 q.2))
+    (hmid : ∀ s v, TotalSpace.mk' F (w₁ ![s, 1]) (Ψ₁ ![s, 1] v) =
+      TotalSpace.mk' F (w₂ ![s, 0]) (Ψ₂ ![s, 0] v)) :
+    ∃ Ψ : ∀ y, F ≃L[ℂ] E (w y),
+      (Continuous fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (w q.1) (Ψ q.1 q.2)) ∧
+      (∀ y : Fin 2 → I, (y 1 : ℝ) ≤ 1 / 2 → ∀ v, TotalSpace.mk' F (w y) (Ψ y v) =
+        TotalSpace.mk' F (w₁ ![y 0, projIcc 0 1 zero_le_one (2 * y 1)])
+          (Ψ₁ ![y 0, projIcc 0 1 zero_le_one (2 * y 1)] v)) ∧
+      ∀ y : Fin 2 → I, 1 / 2 ≤ (y 1 : ℝ) → ∀ v, TotalSpace.mk' F (w y) (Ψ y v) =
+        TotalSpace.mk' F (w₂ ![y 0, projIcc 0 1 zero_le_one (2 * y 1 - 1)])
+          (Ψ₂ ![y 0, projIcc 0 1 zero_le_one (2 * y 1 - 1)] v) := by
+  -- The points `a y` and `b y` of the squares of `w₁` and `w₂` that `w` runs through at `y`.
+  set a : (Fin 2 → I) → Fin 2 → I := fun y ↦ ![y 0, projIcc 0 1 zero_le_one (2 * y 1)]
+  set b : (Fin 2 → I) → Fin 2 → I := fun y ↦ ![y 0, projIcc 0 1 zero_le_one (2 * y 1 - 1)]
+  have hmid' (y : Fin 2 → I) (hy : (y 1 : ℝ) = 1 / 2) (v : F) :
+      TotalSpace.mk' F (w₁ (a y)) (Ψ₁ (a y) v) = TotalSpace.mk' F (w₂ (b y)) (Ψ₂ (b y) v) := by
+    have ha : a y = ![y 0, 1] := by
+      simp only [a, hy]
+      norm_num
+    have hb : b y = ![y 0, 0] := by
+      simp only [b, hy]
+      norm_num
+    rw [ha, hb]
+    exact hmid (y 0) v
+  let Ψ : ∀ y, F ≃L[ℂ] E (w y) := fun y ↦
+    if hy : (y 1 : ℝ) ≤ 1 / 2 then (Ψ₁ (a y)).trans (fiberCast (hw₁ y hy).symm)
+    else (Ψ₂ (b y)).trans (fiberCast (hw₂ y (le_of_not_ge hy)).symm)
+  have hΨ₁ (y : Fin 2 → I) (hy : (y 1 : ℝ) ≤ 1 / 2) (v : F) :
+      TotalSpace.mk' F (w y) (Ψ y v) = TotalSpace.mk' F (w₁ (a y)) (Ψ₁ (a y) v) := by
+    simp only [Ψ, dite_eq_left hy, ContinuousLinearEquiv.trans_apply, mk_fiberCast]
+  have hΨ₂ (y : Fin 2 → I) (hy : 1 / 2 ≤ (y 1 : ℝ)) (v : F) :
+      TotalSpace.mk' F (w y) (Ψ y v) = TotalSpace.mk' F (w₂ (b y)) (Ψ₂ (b y) v) := by
+    by_cases hy' : (y 1 : ℝ) ≤ 1 / 2
+    · rw [hΨ₁ y hy' v]
+      exact hmid' y (le_antisymm hy' hy) v
+    · simp only [Ψ, dite_eq_right hy', ContinuousLinearEquiv.trans_apply, mk_fiberCast]
+  refine ⟨Ψ, ?_, hΨ₁, hΨ₂⟩
+  have h : (fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (w q.1) (Ψ q.1 q.2)) = fun q ↦
+      if (q.1 1 : ℝ) ≤ 1 / 2 then TotalSpace.mk' F (w₁ (a q.1)) (Ψ₁ (a q.1) q.2)
+      else TotalSpace.mk' F (w₂ (b q.1)) (Ψ₂ (b q.1) q.2) := by
+    funext q
+    split_ifs with hq
+    · exact hΨ₁ q.1 hq q.2
+    · exact hΨ₂ q.1 (le_of_not_ge hq) q.2
+  rw [h]
+  exact Continuous.if_le
+    (hΨ₁c.comp (((by fun_prop : Continuous a).comp continuous_fst).prodMk continuous_snd))
+    (hΨ₂c.comp (((by fun_prop : Continuous b).comp continuous_fst).prodMk continuous_snd))
+    (by fun_prop) continuous_const fun q hq ↦ hmid' q.1 hq q.2
+
+/-- The clutching number of a torus `w'` read off a frame `Ψ` of a map `w` of the square that
+runs through `w'` along a reparametrization `r` of the second coordinate: if `Ψ` differs across
+the vertical edges by `k` and agrees with a frame `Ψ'` along `w'` at the points `(j, r t)` and
+`(j, t)` of these edges, and `Ψ'` takes the same values on the top and bottom edges, then `2π`
+times the torus clutching number of `w'` is `θ (r 0) - θ (r 1)` for every lift `θ` of `det k`. -/
+private theorem torusClutchingNumber_mul_two_pi_eq_of_reparam {w w' : C(Fin 2 → I, X)}
+    {Ψ : ∀ y, F ≃L[ℂ] E (w y)} {Ψ' : ∀ y, F ≃L[ℂ] E (w' y)}
+    (hΨ' : Continuous fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (w' q.1) (Ψ' q.1 q.2))
+    (hT : ∀ s v, TotalSpace.mk' F (w' ![s, 1]) (Ψ' ![s, 1] v) =
+      TotalSpace.mk' F (w' ![s, 0]) (Ψ' ![s, 0] v))
+    {k : I → F ≃L[ℂ] F}
+    (hk : ∀ t v, TotalSpace.mk' F (w ![0, t]) (Ψ ![0, t] (k t v)) =
+      TotalSpace.mk' F (w ![1, t]) (Ψ ![1, t] v))
+    {r : I → I} (hr : Continuous r)
+    (hrel : ∀ j t v, TotalSpace.mk' F (w ![j, r t]) (Ψ ![j, r t] v) =
+      TotalSpace.mk' F (w' ![j, t]) (Ψ' ![j, t] v))
+    {θ : I → ℝ} (hθ : Continuous θ) (hθk : ∀ t, Circle.exp (θ t) = (k t).normalizedDet) :
+    (torusClutchingNumber F E w' : ℝ) * (2 * Real.pi) = θ (r 0) - θ (r 1) :=
+  torusClutchingNumber_mul_two_pi_eq_of_frame hΨ' (k := fun t ↦ k (r t))
+    (fun t v ↦ by rw [← hrel, ← hrel, hk]) hT (hθ.comp hr) fun t ↦ hθk (r t)
+
+/-- The frames of the concatenation `w` of two maps of the torus `w₁` and `w₂` with a common bottom
+edge, `w₁` with the second coordinate run at double speed on `t ≤ 1/2` and then `w₂` on
+`t ≥ 1/2`: frames `Ψ₁` and `Ψ₂` along `w₁` and `w₂` that take the same values on their top and
+bottom edges, and a frame `Ψ` along `w` that takes the same values on its top and bottom edges and
+is `Ψ₁` on the half `t ≤ 1/2` and `Ψ₂` on the half `t ≥ 1/2`. -/
+private theorem exists_frames_concat {w w₁ w₂ : C(Fin 2 → I, X)}
+    (hT₂ : ∀ s, w₂ ![s, 1] = w₂ ![s, 0]) (h₂₁ : ∀ s, w₂ ![s, 0] = w₁ ![s, 0])
+    (hw₁ : ∀ y : Fin 2 → I, (y 1 : ℝ) ≤ 1 / 2 →
+      w y = w₁ ![y 0, projIcc 0 1 zero_le_one (2 * y 1)])
+    (hw₂ : ∀ y : Fin 2 → I, 1 / 2 ≤ (y 1 : ℝ) →
+      w y = w₂ ![y 0, projIcc 0 1 zero_le_one (2 * y 1 - 1)]) :
+    ∃ (Ψ : ∀ y, F ≃L[ℂ] E (w y)) (Ψ₁ : ∀ y, F ≃L[ℂ] E (w₁ y)) (Ψ₂ : ∀ y, F ≃L[ℂ] E (w₂ y)),
+      (Continuous fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (w q.1) (Ψ q.1 q.2)) ∧
+      (Continuous fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (w₁ q.1) (Ψ₁ q.1 q.2)) ∧
+      (Continuous fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (w₂ q.1) (Ψ₂ q.1 q.2)) ∧
+      (∀ s v, TotalSpace.mk' F (w ![s, 1]) (Ψ ![s, 1] v) =
+        TotalSpace.mk' F (w ![s, 0]) (Ψ ![s, 0] v)) ∧
+      (∀ s v, TotalSpace.mk' F (w₁ ![s, 1]) (Ψ₁ ![s, 1] v) =
+        TotalSpace.mk' F (w₁ ![s, 0]) (Ψ₁ ![s, 0] v)) ∧
+      (∀ s v, TotalSpace.mk' F (w₂ ![s, 1]) (Ψ₂ ![s, 1] v) =
+        TotalSpace.mk' F (w₂ ![s, 0]) (Ψ₂ ![s, 0] v)) ∧
+      (∀ y : Fin 2 → I, (y 1 : ℝ) ≤ 1 / 2 → ∀ v, TotalSpace.mk' F (w y) (Ψ y v) =
+        TotalSpace.mk' F (w₁ ![y 0, projIcc 0 1 zero_le_one (2 * y 1)])
+          (Ψ₁ ![y 0, projIcc 0 1 zero_le_one (2 * y 1)] v)) ∧
+      ∀ y : Fin 2 → I, 1 / 2 ≤ (y 1 : ℝ) → ∀ v, TotalSpace.mk' F (w y) (Ψ y v) =
+        TotalSpace.mk' F (w₂ ![y 0, projIcc 0 1 zero_le_one (2 * y 1 - 1)])
+          (Ψ₂ ![y 0, projIcc 0 1 zero_le_one (2 * y 1 - 1)] v) := by
+  have : ContractibleSpace I := (convex_Icc (0 : ℝ) 1).contractibleSpace ⟨0, by simp⟩
+  -- The middle line of `w` is both the top edge of `w₁` and the bottom edge of `w₂`, so the top
+  -- and bottom edges of `w₁` agree.
+  have hT₁ (s : I) : w₁ ![s, 1] = w₁ ![s, 0] := by
+    obtain ⟨m, hm⟩ : ∃ m : I, (m : ℝ) = 1 / 2 := ⟨⟨1 / 2, by norm_num, by norm_num⟩, rfl⟩
+    have e₁ : projIcc (0 : ℝ) 1 zero_le_one (2 * m) = 1 := Subtype.ext (by rw [hm]; norm_num)
+    have e₀ : projIcc (0 : ℝ) 1 zero_le_one (2 * m - 1) = 0 :=
+      Subtype.ext (by rw [hm]; norm_num)
+    have h₁ := hw₁ ![s, m] hm.le
+    have h₂ := hw₂ ![s, m] hm.ge
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, e₁] at h₁
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, e₀] at h₂
+    exact h₁.symm.trans (h₂.trans (h₂₁ s))
+  -- A frame `τ` along the common bottom edge, frames `Ψ₁` and `Ψ₂` over the squares of `w₁` and
+  -- `w₂` that are `τ` on their bottom and top edges, and the frame `Ψ` along `w` glued from them.
+  obtain ⟨τ, hτ⟩ := exists_continuous_frame (𝕜 := ℂ) (F := F) (E := E)
+    (f := fun s : I ↦ w₁ ![s, 0]) (by fun_prop)
+  obtain ⟨Ψ₁, hΨ₁c, hΨ₁B, hΨ₁T⟩ := exists_frame_bottom_eq_top_eq hT₁ hτ
+  obtain ⟨Ψ₂, hΨ₂c, hΨ₂B, hΨ₂T⟩ := exists_frame_bottom_eq_top_eq (w := w₂) hT₂
+    (τ := fun s ↦ (τ s).trans (fiberCast (h₂₁ s).symm))
+    (hτ.congr fun q ↦ by simp [mk_fiberCast])
+  obtain ⟨Ψ, hΨc, hΨ₁, hΨ₂⟩ := exists_frame_concat hw₁ hw₂ hΨ₁c hΨ₂c fun s v ↦ by
+    rw [hΨ₁T, hΨ₂B]
+    simp [mk_fiberCast]
+  refine ⟨Ψ, Ψ₁, Ψ₂, hΨc, hΨ₁c, hΨ₂c, fun s v ↦ ?_, fun s v ↦ (hΨ₁T s v).trans (hΨ₁B s v).symm,
+    fun s v ↦ (hΨ₂T s v).trans (hΨ₂B s v).symm, hΨ₁, hΨ₂⟩
+  -- On the top edge `Ψ` is `Ψ₂` on its top edge, on the bottom edge `Ψ₁` on its bottom edge, and
+  -- both are `τ` there.
+  have hmk₁ {y y' : Fin 2 → I} (h : y = y') (v : F) :
+      TotalSpace.mk' F (w₁ y) (Ψ₁ y v) = TotalSpace.mk' F (w₁ y') (Ψ₁ y' v) := by
+    subst h
+    rfl
+  have hmk₂ {y y' : Fin 2 → I} (h : y = y') (v : F) :
+      TotalSpace.mk' F (w₂ y) (Ψ₂ y v) = TotalSpace.mk' F (w₂ y') (Ψ₂ y' v) := by
+    subst h
+    rfl
+  rw [hΨ₂ _ (by norm_num), hΨ₁ _ (by norm_num), hmk₂ (y' := ![s, 1]) (by norm_num),
+    hmk₁ (y' := ![s, 0]) (by norm_num), hΨ₂T, hΨ₁B]
+  simp [mk_fiberCast]
+
+/-- **Additivity under concatenation.** Let `w₁` and `w₂` be maps of the torus with the same bottom
+edge, `w₂ (s, 0) = w₁ (s, 0)`, and let `w` run through `w₁` and then `w₂` in the second coordinate,
+each at double speed: `w (s, t) = w₁ (s, 2t)` for `t ≤ 1/2` and `w (s, t) = w₂ (s, 2t - 1)` for
+`t ≥ 1/2`. Then the torus clutching number of `w` is the sum of those of `w₁` and `w₂`. -/
+theorem torusClutchingNumber_eq_add {w w₁ w₂ : C(Fin 2 → I, X)}
+    (hR₁ : ∀ t, w₁ ![1, t] = w₁ ![0, t]) (hR₂ : ∀ t, w₂ ![1, t] = w₂ ![0, t])
+    (hT₂ : ∀ s, w₂ ![s, 1] = w₂ ![s, 0]) (h₂₁ : ∀ s, w₂ ![s, 0] = w₁ ![s, 0])
+    (hw₁ : ∀ y : Fin 2 → I, (y 1 : ℝ) ≤ 1 / 2 →
+      w y = w₁ ![y 0, projIcc 0 1 zero_le_one (2 * y 1)])
+    (hw₂ : ∀ y : Fin 2 → I, 1 / 2 ≤ (y 1 : ℝ) →
+      w y = w₂ ![y 0, projIcc 0 1 zero_le_one (2 * y 1 - 1)]) :
+    torusClutchingNumber F E w = torusClutchingNumber F E w₁ + torusClutchingNumber F E w₂ := by
+  obtain ⟨Ψ, Ψ₁, Ψ₂, hΨc, hΨ₁c, hΨ₂c, hΨT, hΨ₁T, hΨ₂T, hΨ₁, hΨ₂⟩ :=
+    exists_frames_concat (F := F) (E := E) hT₂ h₂₁ hw₁ hw₂
+  -- `Ψ` differs across the vertical edges of `w` by `k`, with a lift `θ` of `det k`.
+  have hR (t : I) : w ![1, t] = w ![0, t] := by
+    rcases le_total (t : ℝ) (1 / 2) with ht | ht
+    · rw [hw₁ _ ht, hw₁ _ ht]
+      exact hR₁ _
+    · rw [hw₂ _ ht, hw₂ _ ht]
+      exact hR₂ _
+  have hedge (j : I) :
+      Continuous fun q : I × F ↦ TotalSpace.mk' F (w ![j, q.1]) (Ψ ![j, q.1] q.2) :=
+    hΨc.comp ((by fun_prop : Continuous fun t : I ↦ ![j, t]).prodMap continuous_id)
+  obtain ⟨k, hkc, hk⟩ := exists_continuous_transition_of_continuous_frame
+    (f := fun t : I ↦ w ![1, t]) (g := fun t ↦ w ![0, t]) hR (φ := fun t ↦ Ψ ![1, t])
+    (ψ := fun t ↦ Ψ ![0, t]) (hedge 1) (hedge 0)
+  obtain ⟨θ, hθ⟩ :=
+    Circle.exists_lift (⟨⟨fun t ↦ (k t).normalizedDet, hkc.normalizedDet⟩, rfl, rfl⟩ : Path _ _)
+  have hθ' (t : I) : Circle.exp (θ t) = (k t).normalizedDet := hθ t
+  have hw := torusClutchingNumber_mul_two_pi_eq_of_frame hΨc (k := k)
+    (fun t v ↦ (hk t v).symm) hΨT θ.continuous hθ'
+  -- `w` runs through `w₁ (·, t)` at time `t / 2` and through `w₂ (·, t)` at time `(1 + t) / 2`.
+  have hh₁ (t : I) : ((projIcc 0 1 zero_le_one ((t : ℝ) / 2) : I) : ℝ) = t / 2 :=
+    congrArg Subtype.val (projIcc_of_mem _
+      ⟨by linarith [unitInterval.nonneg t], by linarith [unitInterval.le_one t]⟩)
+  have hh₂ (t : I) : ((projIcc 0 1 zero_le_one ((1 + t : ℝ) / 2) : I) : ℝ) = (1 + t) / 2 :=
+    congrArg Subtype.val (projIcc_of_mem _
+      ⟨by linarith [unitInterval.nonneg t], by linarith [unitInterval.le_one t]⟩)
+  have hw₁' := torusClutchingNumber_mul_two_pi_eq_of_reparam hΨ₁c hΨ₁T hk
+    (r := fun t ↦ projIcc 0 1 zero_le_one ((t : ℝ) / 2)) (by fun_prop) (fun j t v ↦ by
+      rw [hΨ₁ _ (by simp [hh₁]; linarith [unitInterval.le_one t])]
+      exact congrArg (fun y ↦ TotalSpace.mk' F (w₁ y) (Ψ₁ y v)) (by simp [hh₁, mul_div_cancel₀]))
+    θ.continuous hθ'
+  have hr₂ (t : I) :
+      projIcc 0 1 zero_le_one (2 * (projIcc 0 1 zero_le_one ((1 + t : ℝ) / 2) : ℝ) - 1) = t := by
+    rw [hh₂, show 2 * ((1 + (t : ℝ)) / 2) - 1 = t by ring, projIcc_val]
+  have hw₂' := torusClutchingNumber_mul_two_pi_eq_of_reparam hΨ₂c hΨ₂T hk
+    (r := fun t ↦ projIcc 0 1 zero_le_one ((1 + t : ℝ) / 2)) (by fun_prop) (fun j t v ↦ by
+      rw [hΨ₂ _ (by simp [hh₂]; linarith [unitInterval.nonneg t])]
+      exact congrArg (fun s ↦ TotalSpace.mk' F (w₂ ![j, s]) (Ψ₂ ![j, s] v)) (hr₂ t))
+    θ.continuous hθ'
+  -- The three lifts telescope: the times are `0`, `1/2` and `1`.
+  have e₀ : projIcc 0 1 zero_le_one (((0 : I) : ℝ) / 2) = 0 := Subtype.ext (by norm_num)
+  have e₁ : projIcc 0 1 zero_le_one (((1 : I) : ℝ) / 2) =
+      projIcc 0 1 zero_le_one ((1 + ((0 : I) : ℝ)) / 2) := congrArg _ (by norm_num)
+  have e₂ : projIcc 0 1 zero_le_one ((1 + ((1 : I) : ℝ)) / 2) = 1 := Subtype.ext (by norm_num)
+  have h : (torusClutchingNumber F E w : ℝ) =
+      torusClutchingNumber F E w₁ + torusClutchingNumber F E w₂ := by
+    refine mul_right_cancel₀ (by positivity : (2 * Real.pi) ≠ 0) ?_
+    rw [hw, add_mul, hw₁', hw₂', e₀, e₁, e₂]
+    ring
+  exact_mod_cast h
 
 /-- **Comparison with spheres.** A sphere `p` based at `x`, which sends the boundary of the square
 to `x`, is a map of the torus, and its torus clutching number is its clutching number: the frame of

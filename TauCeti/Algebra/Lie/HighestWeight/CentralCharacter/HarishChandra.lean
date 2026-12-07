@@ -397,7 +397,7 @@ private theorem vermaCoeff_cyclicMk_mul_mul (f : U (negativeNilradical H b)) (h 
       ← UniversalEnvelopingAlgebra.smul_cyclicMk, algebraMap_smul,
       universalEnvelopingEquivVermaModule_apply, UniversalEnvelopingAlgebra.smul_cyclicGenerator]
   rw [hL, cartanProjection_mul_mul, map_smul, map_smul]
-  simp only [vermaCoeff, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [vermaCoeff, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.symm_apply_apply, smul_eq_mul]
   ring
 
@@ -431,7 +431,7 @@ theorem vermaCentralCharacter_eq_lift_cartanProjection (z : Subalgebra.center K 
     UniversalEnvelopingAlgebra.smul_cyclicGenerator] at hz
   have hv : vermaCoeff b lam (vermaGenerator b lam) = 1 := by
     rw [vermaCoeff, LinearMap.comp_apply, ← universalEnvelopingEquivVermaModule_one,
-      LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply, Bialgebra.counit_one]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Bialgebra.counit_one]
   have hcoeff := congrArg (vermaCoeff b lam) hz
   rw [vermaCoeff_cyclicMk, map_smul, hv, smul_eq_mul, mul_one, cartanEval_apply] at hcoeff
   exact hcoeff.symm

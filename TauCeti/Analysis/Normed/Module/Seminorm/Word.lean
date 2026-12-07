@@ -47,6 +47,8 @@ word seminorms `ContRepresentation.wordSeminorm` along a family `X` of Lie algeb
   `P^D_k(A x) ≤ (∑ i, ‖c i‖) P^D_{k+1}(x)`.
 * `Seminorm.endWordSeminorm_le_of_eq_sum`: if `D' j = ∑ i, c j i • D i`, then
   `P^{D'}_k ≤ (1 + ∑ j, ∑ i, ‖c j i‖)^k P^D_k`.
+* `Seminorm.endWordSeminorm_subfamily_le`: if `D' j = D (a j)`, then `P^{D'}_k ≤ N P^D_k`, where
+  `N` is the number of words of length at most `k` along `D'`.
 
 ## References
 
@@ -233,6 +235,21 @@ theorem endWordSeminorm_apply_le_of_eq_sum (p : Seminorm 𝕜 M) (D : ι → Mod
 /-! ### Comparison of two families -/
 
 variable [Fintype κ]
+
+/-- **Word seminorms along a subfamily.** If `D' j = D (a j)` for every `j`, then
+`P^{D'}_k ≤ N P^D_k`, where `N` is the number of words in `κ` of length at most `k`: each word
+`w` in `κ` gives the word `a ∘ w` in `ι` of the same length. -/
+theorem endWordSeminorm_subfamily_le (p : Seminorm 𝕜 M) (D : ι → Module.End 𝕜 M) (a : κ → ι)
+    (k : ℕ) (x : M) :
+    p.endWordSeminorm (fun j ↦ D (a j)) k x ≤
+      (Fintype.card (BoundedWord κ k) : ℝ) * p.endWordSeminorm D k x := by
+  rw [endWordSeminorm_apply, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
+  refine Finset.sum_le_sum fun w _ ↦ ?_
+  rw [endWordSeminorm_apply]
+  have h := Finset.single_le_sum (f := fun w' : BoundedWord ι k ↦
+    p (((List.ofFn w'.2).map D).prod x)) (fun _ _ ↦ apply_nonneg _ _)
+    (Finset.mem_univ ⟨w.1, a ∘ w.2⟩)
+  simpa only [List.ofFn_comp', List.map_map, Function.comp_def] using h
 
 /-- **Comparison of the word seminorms along two families of operators.** If
 `D' j = ∑ i, c j i • D i` for every `j`, then `P^{D'}_k ≤ (1 + ∑ j, ∑ i, ‖c j i‖)^k P^D_k`. -/

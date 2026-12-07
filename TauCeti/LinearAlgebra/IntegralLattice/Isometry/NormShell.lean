@@ -59,7 +59,7 @@ theorem normShellHom_injective (n : ℚ)
   have heq : (e : V ≃ₗ[ℚ] V).toLinearMap = (f : V ≃ₗ[ℚ] V).toLinearMap := by
     apply LinearMap.ext_on hspan
     rintro _ ⟨x, hx, rfl⟩
-    simpa only [LinearEquiv.coe_coe, coe_toLinearEquiv, coe_normShellHom_apply] using
+    simpa only [LinearEquiv.coe_toLinearMap, coe_toLinearEquiv, coe_normShellHom_apply] using
       congrArg (fun p : Equiv.Perm (L.vectorsOfNorm n) ↦ ((p ⟨x, hx⟩ : L) : V)) hef
   exact Isometry.ext fun x ↦ LinearMap.congr_fun heq x
 

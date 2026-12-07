@@ -115,6 +115,15 @@ theorem continuous_perronIntegrand (hx : x ≠ 0) (hc : c ≠ 0) :
     continuous_iff_continuousAt.2 fun _ => continuousAt_const_cpow (mod_cast hx)
   exact (hcpow.comp hline).div hline fun t => Complex.ofReal_add_mul_I_ne_zero hc t
 
+/-- Differentiation in the nonzero cutoff `x` cancels the denominator of the Perron integrand
+at any nonzero point `s = c + it`, leaving `x ^ (s - 1)`. -/
+theorem hasDerivAt_perronIntegrand {t : ℝ} (hx : x ≠ 0) (hs : (c : ℂ) + t * I ≠ 0) :
+    HasDerivAt (fun y ↦ perronIntegrand y c t) ((x : ℂ) ^ ((c : ℂ) + t * I - 1)) x := by
+  simp_rw [perronIntegrand_def]
+  simpa [sub_add_cancel] using
+    (hasDerivAt_ofReal_cpow_const' (r := (c : ℂ) + t * I - 1) hx
+      (by rwa [ne_eq, sub_eq_neg_self]))
+
 /-- The Perron integrand is integrable over every bounded piece of a vertical line off the
 imaginary axis. -/
 theorem intervalIntegrable_perronIntegrand (hx : x ≠ 0) (hc : c ≠ 0) (a b : ℝ) :

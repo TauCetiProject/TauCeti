@@ -5,7 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.Algebra.Polynomial.Basis
+import Mathlib.Algebra.Ring.Regular
+import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import Mathlib.RingTheory.PowerSeries.Trunc
 import Mathlib.Tactic.LinearCombination
 
@@ -42,10 +48,16 @@ coefficients `map f` acts on the constant coefficient.
   polynomial of degree less than `d₀`.
 * `PowerSeries.coeff_neg_X_pow_mul`: the `Xᵏ`-coefficient of `(-X) ^ n * f` is
   `(-1) ^ n * coeff (k - n) f` for `n ≤ k` and `0` otherwise.
+* `PowerSeries.not_finite`: over a nontrivial commutative ring `R`, `R⟦X⟧` is not a finite
+  `R`-module.
+* `PowerSeries.algebraMap_polynomial_powerSeries`: `algebraMap R[X] R⟦X⟧` is the canonical
+  polynomial-to-power-series coercion.
 * `Polynomial.coeff_coe_eq_zero_of_degree_lt`: a polynomial of degree less than `s`, viewed as a
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
   commutes with finite sums, and a polynomial acts on power series by multiplication.
+* `Polynomial.isRegular_coe_of_ne_zero`: over a ring without zero divisors, a nonzero polynomial
+  is a nonzerodivisor in the power series ring.
 -/
 
 public section
@@ -148,6 +160,12 @@ theorem constantCoeff_map (f : R →+* S) (φ : R⟦X⟧) :
     constantCoeff (map f φ) = f (constantCoeff φ) := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply]
 
+/-- Changing coefficients sends multiplication by a scalar to multiplication by its image. -/
+@[simp]
+theorem map_smul_eq_smul_map (f : R →+* S) (r : R) (φ : R⟦X⟧) :
+    map f (r • φ) = f r • map f φ := by
+  simp only [smul_eq_C_mul, map_mul, map_C]
+
 end Map
 
 section OneSubX
@@ -223,6 +241,21 @@ theorem coeff_neg_X_pow_mul (k n : ℕ) (f : R⟦X⟧) :
 
 end CoeffRing
 
+/-- Rewriting `algebraMap R[X] R⟦X⟧` as the canonical polynomial-to-power-series coercion. -/
+@[simp]
+theorem algebraMap_polynomial_powerSeries {R : Type*} [CommSemiring R] (p : Polynomial R) :
+    algebraMap (Polynomial R) R⟦X⟧ p = (p : R⟦X⟧) := by
+  simp [PowerSeries.algebraMap_apply']
+
+/-- Over a nontrivial commutative ring `R`, the power series `R⟦X⟧` are not finite as an
+`R`-module: the monomials `X ^ n` are linearly independent. This is the power-series analogue of
+`Polynomial.not_finite`. -/
+theorem not_finite {R : Type*} [CommRing R] [Nontrivial R] : ¬ Module.Finite R R⟦X⟧ := fun _ ↦
+  Module.Finite.not_linearIndependent_of_infinite _
+    ((Polynomial.basisMonomials R).linearIndependent.map'
+      (Polynomial.coeToPowerSeries.algHom R).toLinearMap
+      (LinearMap.ker_eq_bot.mpr (Polynomial.coe_injective R)))
+
 end PowerSeries
 
 namespace Polynomial
@@ -250,5 +283,11 @@ theorem smul_eq_coe_mul {R : Type*} [CommSemiring R] (p : R[X]) (φ : R⟦X⟧) 
     p • φ = (p : R⟦X⟧) * φ := by
   rw [Algebra.smul_def, PowerSeries.algebraMap_apply', Algebra.algebraMap_self, PowerSeries.map_id,
     id_eq]
+
+/-- Over a ring without zero divisors, a nonzero polynomial is a nonzerodivisor in the power series
+ring. -/
+theorem isRegular_coe_of_ne_zero {R : Type*} [Ring R] [NoZeroDivisors R] {p : R[X]} (hp : p ≠ 0) :
+    IsRegular (p : R⟦X⟧) :=
+  IsRegular.of_ne_zero' (by rwa [Ne, coe_eq_zero_iff])
 
 end Polynomial

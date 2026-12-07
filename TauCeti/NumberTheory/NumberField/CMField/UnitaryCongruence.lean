@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.UnitaryCongruence
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Unitary matrices over a CM field congruent to one modulo a large ideal
@@ -27,8 +27,6 @@ trace `tr (γ - 1) = -2` lies in `I` and `N(I) = 4 = (2 · 1)²`.
 
 ## Main results
 
-* `NumberField.IsCMField.map_mem_unitaryGroup`: a matrix with `γᴴ γ = 1` is unitary at every
-  complex embedding.
 * `NumberField.IsCMField.eq_one_of_trace_sub_one_mem`,
   `NumberField.IsCMField.eq_one_of_conj_sub_one_mem_completedIdeal`: `γ = 1` when `tr (γ - 1)`
   lies in `I`, or when `x⁻¹ γ x ≡ 1` modulo `IÔ`.
@@ -54,20 +52,14 @@ namespace NumberField.IsCMField
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
   [DecidableEq n]
 
-/-- Over a CM field `E`, a matrix `γ` with `γᴴ γ = 1` is unitary at every complex embedding,
-since complex embeddings commute with complex conjugation. -/
-theorem map_mem_unitaryGroup {γ : Matrix n n E} (hγ : γᴴ * γ = 1) (φ : E →+* ℂ) :
-    γ.map φ ∈ unitaryGroup n ℂ :=
-  map_mem_unitary φ (fun x ↦ complexEmbedding_complexConj E φ x)
-    (mem_unitaryGroup_iff'.mpr hγ)
-
 /-- **A unitary matrix congruent to one modulo a large ideal is one.** Over a CM field `E`, let
 `γ` be a square matrix of size `n` with `γᴴ γ = 1`. If `tr (γ - 1)` is an element `t` of an
 integral ideal `I` with `N(I) > (2n)^[E:ℚ]`, then `γ = 1`. -/
 theorem eq_one_of_trace_sub_one_mem {γ : Matrix n n E} (hγ : γᴴ * γ = 1) {I : Ideal (𝓞 E)}
     (hI : (2 * Fintype.card n) ^ finrank ℚ E < Ideal.absNorm I) {t : 𝓞 E} (ht : t ∈ I)
     (htr : (t : E) = (γ - 1).trace) : γ = 1 :=
-  eq_one_of_trace_sub_one_mem_of_forall_map_mem_unitaryGroup (map_mem_unitaryGroup hγ) hI ht htr
+  eq_one_of_trace_sub_one_mem_of_archimedean_unitary
+    (fun φ ↦ ⟨1, by simpa using map_mem_unitaryGroup hγ φ⟩) hI ht htr
 
 /-- **Adelic form.** Over a CM field `E`, let `γ` be a square matrix of size `n` with
 `γᴴ γ = 1`, and `I` an integral ideal with `N(I) > (2n)^[E:ℚ]`. If `x⁻¹ γ x ≡ 1` modulo `IÔ` for
@@ -80,8 +72,8 @@ theorem eq_one_of_conj_sub_one_mem_completedIdeal {γ : Matrix n n E} (hγ : γ�
       (((x⁻¹ : GL n 𝔸ᶠ[𝓞 E, E]) : Matrix n n 𝔸ᶠ[𝓞 E, E]) *
         γ.map (algebraMap E 𝔸ᶠ[𝓞 E, E]) * (x : Matrix n n 𝔸ᶠ[𝓞 E, E]) - 1) i j) :
     γ = 1 :=
-  eq_one_of_conj_sub_one_mem_completedIdeal_of_forall_map_mem_unitaryGroup
-    (map_mem_unitaryGroup hγ) hI x hx
+  eq_one_of_conj_sub_one_mem_completedIdeal_of_archimedean_unitary
+    (fun φ ↦ ⟨1, by simpa using map_mem_unitaryGroup hγ φ⟩) hI x hx
 
 /-- **Trivial intersections.** Over a CM field `E`, let `I` be an integral ideal with
 `N(I) > (2n)^[E:ℚ]` and `L` a subgroup of `GL_n(𝔸_f)` all of whose elements are congruent to `1`

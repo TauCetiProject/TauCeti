@@ -183,11 +183,17 @@ theorem mgradient_eq_zero_of_notMem_tsupport (hx : x ∉ tsupport f) :
     ((notMem_tsupport_iff_eventuallyEq.1 hx).mvfderiv_eq.trans mvfderiv_zero)
 
 variable (I) in
+/-- The gradient's topological support lies in the topological support of the scalar function. -/
+theorem tsupport_mgradient_subset : tsupport (α := E) (mgradient I f) ⊆ tsupport f :=
+  closure_minimal (fun _ hx ↦ by_contra fun h ↦ hx (mgradient_eq_zero_of_notMem_tsupport h))
+    (isClosed_tsupport f)
+
+variable (I) in
 /-- The gradient of a compactly supported function is compactly supported, since it vanishes off
 the support of the function. -/
 protected theorem _root_.HasCompactSupport.mgradient (hf : HasCompactSupport f) :
     HasCompactSupport (β := E) (mgradient I f) :=
-  hf.mono' fun _ hx ↦ by_contra fun h ↦ hx (mgradient_eq_zero_of_notMem_tsupport h)
+  hf.isCompact.of_isClosed_subset (isClosed_tsupport _) (tsupport_mgradient_subset I)
 
 /-- Pairing the gradient of a compactly supported function with any vector field gives a
 compactly supported scalar function. No differentiability assumption is needed. -/
@@ -216,12 +222,25 @@ theorem mgradient_add_const (f : M → ℝ) (a : ℝ) :
   funext x
   rw [mgradient_def, mgradient_def, mvfderiv_add_const]
 
+/-- Subtracting a constant does not change the gradient, without a differentiability
+assumption. -/
+@[simp]
+theorem mgradient_sub_const (f : M → ℝ) (a : ℝ) :
+    mgradient I (fun x ↦ f x - a) = mgradient I f := by
+  funext x
+  rw [mgradient_def, mgradient_def, mvfderiv_sub_const]
+
+/-- The gradient is additive at a point where both functions are differentiable. -/
+theorem mgradient_add_apply {g : M → ℝ} (hf : MDifferentiableAt I 𝓘(ℝ) f x)
+    (hg : MDifferentiableAt I 𝓘(ℝ) g x) :
+    mgradient I (f + g) x = mgradient I f x + mgradient I g x := by
+  simp [mgradient, mvfderiv_add hf hg]
+
 /-- The gradient is additive on differentiable functions. -/
 theorem mgradient_add {g : M → ℝ} (hf : MDifferentiable I 𝓘(ℝ) f)
     (hg : MDifferentiable I 𝓘(ℝ) g) :
-    mgradient I (f + g) = mgradient I f + mgradient I g := by
-  funext x
-  simp [mgradient, mvfderiv_add (hf x) (hg x)]
+    mgradient I (f + g) = mgradient I f + mgradient I g :=
+  funext fun x ↦ mgradient_add_apply (hf x) (hg x)
 
 /-- The gradient is additive near a point where both functions are differentiable nearby. -/
 theorem mgradient_add_eventuallyEq {g : M → ℝ}
@@ -229,10 +248,7 @@ theorem mgradient_add_eventuallyEq {g : M → ℝ}
     (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt I 𝓘(ℝ) g y) :
     ∀ᶠ y in 𝓝 x, mgradient I (f + g) y = (mgradient I f + mgradient I g) y := by
   filter_upwards [hf, hg] with y hfy hgy
-  apply ext_inner_right ℝ
-  intro v
-  rw [Pi.add_apply, inner_add_left, inner_mgradient, inner_mgradient, inner_mgradient,
-    mvfderiv_add hfy hgy, add_apply]
+  exact mgradient_add_apply hfy hgy
 
 /-- The gradient satisfies the scalar product rule at a point where both factors are
 differentiable. -/

@@ -369,7 +369,7 @@ theorem surjective_coprod_of_coprod_comp_eq
   obtain ⟨x, hx⟩ := h (e₂.symm y)
   refine ⟨Ψ x, ?_⟩
   have := LinearMap.congr_fun hΨ x
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, coe_coe] at this
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, coe_coe] at this
   rw [this, hx, LinearEquiv.apply_symm_apply]
 
 /-- In a commuting square of stabilized operators with parameter component `eΛ`, the isomorphism
@@ -383,10 +383,10 @@ theorem quotientEquiv_mkQ_of_coprod_comp_eq
     Submodule.Quotient.equiv _ _ e₂ hr ((D₁ : E →ₗ[𝕜] F).range.mkQ (D₂ l)) =
       (D₁' : E' →ₗ[𝕜] F').range.mkQ (D₂' (eΛ l)) := by
   have hl := LinearMap.congr_fun hΨ (0, l)
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, coe_coe,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, coe_coe,
     coprod_apply, map_zero, zero_add, hΨ₂] at hl
   rw [Submodule.Quotient.equiv_apply, Submodule.mkQ_apply, Submodule.mkQ_apply,
-    Submodule.mapQ_apply, LinearEquiv.coe_coe, ← hl, Submodule.Quotient.eq]
+    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, ← hl, Submodule.Quotient.eq]
   exact ⟨(Ψ (0, l)).1, by simp⟩
 
 variable [FiniteDimensional 𝕜 D₁.ker] [FiniteDimensional 𝕜 Λ] [FiniteDimensional 𝕜 D₁'.ker]

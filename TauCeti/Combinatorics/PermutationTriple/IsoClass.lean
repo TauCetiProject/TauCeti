@@ -101,6 +101,14 @@ theorem coe_smul (τ : Perm (Fin n)) (t : ConnectedTriple n) :
     ((τ • t : ConnectedTriple n) : PermutationTriple n) = τ • (t : PermutationTriple n) :=
   (rfl)
 
+/-- No connected permutation triple has degree zero. -/
+instance : IsEmpty (ConnectedTriple 0) := ⟨fun t => t.property.ne_zero rfl⟩
+
+/-- There is a unique connected permutation triple of degree one. -/
+instance : Unique (ConnectedTriple 1) where
+  default := ⟨1, PermutationTriple.isConnected_iff.2 ⟨one_ne_zero, inferInstance⟩⟩
+  uniq t := Subtype.ext (Subsingleton.elim t.val 1)
+
 end ConnectedTriple
 
 /-- Isomorphism classes of connected permutation triples of degree `n`. -/
@@ -201,6 +209,18 @@ instance : DecidableEq (ConnectedIsoClass n) := fun c c' =>
 
 instance : Fintype (ConnectedIsoClass n) := Fintype.ofSurjective mk mk_surjective
 
+/-- There are no connected isomorphism classes of permutation triples in degree zero. -/
+instance : IsEmpty (ConnectedIsoClass 0) :=
+  inferInstanceAs (IsEmpty (MulAction.orbitRel.Quotient (Perm (Fin 0)) (ConnectedTriple 0)))
+
+/-- Up to simultaneous relabeling there is a unique connected permutation triple of degree one. -/
+instance : Unique (ConnectedIsoClass 1) :=
+  inferInstanceAs (Unique (MulAction.orbitRel.Quotient (Perm (Fin 1)) (ConnectedTriple 1)))
+
+/-- Every degree admitting a connected isomorphism class is nonzero. -/
+theorem ne_zero (c : ConnectedIsoClass n) : n ≠ 0 :=
+  Quotient.ind (motive := fun _ => n ≠ 0) (fun t => t.property.ne_zero) c
+
 /-! ### The connected triples of a class, as a finset -/
 
 /-- The connected triples in an isomorphism class, as a finset: the relabeling orbit of any
@@ -281,7 +301,7 @@ theorem mk_smul (τ : Perm (Fin n)) (t : ConnectedTriple n) (i : Fin n) :
 
 theorem mk_surjective (c : MarkedIsoClass n) :
     ∃ (t : ConnectedTriple n) (i : Fin n), mk t i = c :=
-  Quotient.inductionOn' c fun ti => ⟨ti.1, ti.2, rfl⟩
+  Quotient.inductionOn c fun ti => ⟨ti.1, ti.2, rfl⟩
 
 /-- Equality of marked classes is decidable: on representatives, search through the finitely many
 relabelings. -/

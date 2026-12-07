@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
@@ -75,7 +76,8 @@ The basic structure of these groups is recorded here.
 ## Main results
 
 * `Matrix.mem_unitaryGroupOf_iff_forall_dotProduct`: membership as preservation of the
-  form.
+  form; `Matrix.dotProduct_mulVec_inv_mulVec_of_mulVec_eq`: an isometry fixing `v` fixes
+  `⟨v, ·⟩` along its inverse.
 * `Matrix.specialIsometryGroup_starRingEnd_eq_comap_unitaryGroupOf`: the determinant-one elements
   of `unitaryGroupOf A` are the special isometry group of the form.
 * `Matrix.mem_unitaryGroupOf_iff'`: membership as the equation `g * A⁻¹ * star g = A⁻¹`.
@@ -132,6 +134,16 @@ theorem mem_unitaryGroupOf_iff_forall_dotProduct {g : GL n R} :
   simp only [← star_dotProduct_conjTranspose_mul_mul_mulVec, ← star_eq_conjTranspose] at h
   ext i j
   simpa [mulVec_single_one, Pi.star_single] using h (Pi.single i 1) (Pi.single j 1)
+
+/-- An isometry `g` of the form that fixes `v` leaves `⟨v, ·⟩` unchanged along `g⁻¹`:
+`⟨v, g⁻¹ w⟩ = ⟨v, w⟩`, where `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/
+theorem dotProduct_mulVec_inv_mulVec_of_mulVec_eq {g : GL n R} (hg : g ∈ unitaryGroupOf A)
+    {v : n → R} (hv : (g : Matrix n n R) *ᵥ v = v) (w : n → R) :
+    star v ⬝ᵥ A *ᵥ (((g⁻¹ : GL n R) : Matrix n n R) *ᵥ w) = star v ⬝ᵥ A *ᵥ w := by
+  -- Apply the isometry `g` to the pair `(v, g⁻¹ w)`.
+  have key := mem_unitaryGroupOf_iff_forall_dotProduct.1 hg v (((g⁻¹ : GL n R) : Matrix n n R) *ᵥ w)
+  rw [hv, GeneralLinearGroup.mulVec_inv_mulVec] at key
+  exact key.symm
 
 /-- The determinant-one elements of `unitaryGroupOf A` form Tau Ceti's special isometry group
 `Matrix.specialIsometryGroup A (starRingEnd R)` of the `star`-sesquilinear form: the two defining
@@ -413,6 +425,16 @@ theorem star_diagonal_mul_indefiniteDiagonal_mul_diagonal_eq_iff {d : p ⊕ q �
   rcases i with i | i <;> simp [neg_eq_iff_eq_neg]
 
 namespace indefiniteUnitaryGroup
+
+/-- The identity element of the indefinite unitary group has the identity matrix. -/
+theorem val_one :
+    ((1 : indefiniteUnitaryGroup p q R).val : Matrix (p ⊕ q) (p ⊕ q) R) = 1 := by
+  rw [Subgroup.coe_one, GeneralLinearGroup.coe_one]
+
+/-- Multiplication in the indefinite unitary group is matrix multiplication on the values. -/
+theorem val_mul (g h : indefiniteUnitaryGroup p q R) :
+    ((g * h).val : Matrix (p ⊕ q) (p ⊕ q) R) = (g.val : Matrix (p ⊕ q) (p ⊕ q) R) * h.val := by
+  rw [Subgroup.coe_mul, GeneralLinearGroup.coe_mul]
 
 variable (p q R) in
 /-- The **block-diagonal embedding** `(A, D) ↦ diag(A, D)` of `U(p) × U(q)` in `U(p, q)`. Its

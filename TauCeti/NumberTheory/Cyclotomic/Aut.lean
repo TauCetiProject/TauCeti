@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
@@ -130,6 +131,17 @@ theorem algebraMap_autEquivPow_symm_unitsMap_apply {F K L : Type*} [Field F] [Co
     MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply, map_pow]
   refine pow_eq_pow_of_modEq ?_ hbm
   rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val, ZMod.natCast_val, ZMod.unitsMap_val]
+
+/-- A cyclotomic automorphism sends an `n`th root of unity to its `a`th power for any
+integer representative `a` of the automorphism's residue class. -/
+theorem autEquivPow_symm_apply_eq_zpow [NeZero n] {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [IsCyclotomicExtension {n} K L] (h : Irreducible (cyclotomic n K))
+    {u : (ZMod n)ˣ} {a : ℤ} (hu : (u : ZMod n) = a) {ζ : L} (hζ : ζ ^ n = 1) :
+    (autEquivPow L h).symm u ζ = ζ ^ a := by
+  rw [autEquivPow_apply_of_pow_eq_one L h _ hζ, MulEquiv.apply_symm_apply, ← zpow_natCast]
+  apply TauCeti.zpow_eq_zpow_of_modEq hζ
+  apply (ZMod.intCast_eq_intCast_iff _ _ _).mp
+  simpa only [Int.cast_natCast, ZMod.natCast_zmod_val] using hu
 
 end IsCyclotomicExtension
 

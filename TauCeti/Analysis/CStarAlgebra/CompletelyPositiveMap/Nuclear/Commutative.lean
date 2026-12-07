@@ -13,7 +13,9 @@ import Mathlib.Analysis.RCLike.ContinuousMap
 import Mathlib.Topology.PartitionOfUnity
 import Mathlib.Topology.ContinuousMap.StarOrdered
 import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Nuclear.Unitization
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Commutative C⋆-algebras are nuclear
@@ -30,7 +32,10 @@ nuclear algebra `M_t(ℂ)`.
 
 Through the Gelfand transform every commutative unital C⋆-algebra is nuclear
 (`TauCeti.CStarAlgebra.isNuclear_of_commCStarAlgebra`). In particular the identity of `C[0,1]`
-is a nuclear completely positive map.
+is a nuclear completely positive map. Since the unitization of a commutative C⋆-algebra is
+commutative and unital, and a C⋆-algebra with nuclear unitization is nuclear, every commutative
+C⋆-algebra, unital or not, is nuclear
+(`TauCeti.CStarAlgebra.isNuclear_of_nonUnitalCommCStarAlgebra`).
 
 ## Main declarations
 
@@ -41,6 +46,8 @@ is a nuclear completely positive map.
   `X`.
 * `TauCeti.CStarAlgebra.isNuclear_of_commCStarAlgebra`: commutative unital C⋆-algebras are
   nuclear.
+* `TauCeti.CStarAlgebra.isNuclear_of_nonUnitalCommCStarAlgebra`: commutative C⋆-algebras are
+  nuclear, unital or not.
 
 ## References
 
@@ -123,7 +130,7 @@ instance isNuclear_continuousMap : IsNuclear C(X, ℂ) := by
   let e : C(X, ℂ) →⋆ₐ[ℂ] CStarMatrix t t ℂ := (CStarMatrix.diagonalStarAlgHom ℂ t ℂ).comp
     ⟨AlgHom.pi fun k : t ↦ ContinuousMap.evalAlgHom ℂ ℂ (k : X), fun _ ↦ by ext; simp⟩
   let α : C(X, ℂ) →CP CStarMatrix t t ℂ :=
-    CompletelyPositiveMapClass.toCompletelyPositiveLinearMap e
+    CompletelyPositiveMap.ofClass e
   have hα (f : C(X, ℂ)) : ‖α f‖ ≤ ‖f‖ := NonUnitalStarAlgHom.norm_apply_le e f
   have he (f : C(X, ℂ)) (k : t) : α f k k = f k := by
     simp [α, e]
@@ -149,5 +156,12 @@ instance isNuclear_continuousMap : IsNuclear C(X, ℂ) := by
 instance isNuclear_of_commCStarAlgebra (A : Type*) [CommCStarAlgebra A] [PartialOrder A]
     [StarOrderedRing A] : IsNuclear A :=
   .of_starAlgEquiv (gelfandStarTransform A)
+
+/-- **Commutative C⋆-algebras are nuclear**, unital or not: the unitization of a commutative
+C⋆-algebra is commutative and unital (`TauCeti.CStarAlgebra.isNuclear_of_commCStarAlgebra`). -/
+instance isNuclear_of_nonUnitalCommCStarAlgebra (B : Type*) [NonUnitalCommCStarAlgebra B]
+    [PartialOrder B] [StarOrderedRing B] : IsNuclear B := by
+  have : IsNuclear B⁺¹ := isNuclear_of_commCStarAlgebra B⁺¹
+  exact .of_unitization
 
 end TauCeti.CStarAlgebra

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Products.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 
 /-!
 # Units of the endomorphism monoid of a functor
@@ -18,7 +20,17 @@ Evaluation at `X` is a group homomorphism `(End F)ˣ →* Aut (F.obj X)`
 (`CategoryTheory.NatTrans.unitsEndEval`).
 
 The action `Functor.mapAut` of a composite functor on automorphisms is the composite of the
-actions (`CategoryTheory.Functor.comp_mapAut`).
+actions (`CategoryTheory.Functor.comp_mapAut`). The monoid homomorphism `Functor.mapEnd X` is the
+functor's action on `X ⟶ X` read through `End.homEquiv`
+(`CategoryTheory.Functor.coe_mapEnd_eq_comp`), so it is injective, surjective or bijective exactly
+when the functor is so on `X ⟶ X`
+(`CategoryTheory.Functor.mapEnd_injective_iff`, `CategoryTheory.Functor.mapEnd_surjective_iff`,
+`CategoryTheory.Functor.mapEnd_bijective_iff`).
+
+An object with more than one endomorphism is nonzero (`TauCeti.not_isZero_of_nontrivial_end`), and
+conversely a nonzero object in a category with zero morphisms has more than one endomorphism
+(`TauCeti.nontrivial_end_of_not_isZero`). A zero object has a single endomorphism
+(`CategoryTheory.Limits.IsZero.subsingleton_end`).
 -/
 
 public section
@@ -79,4 +91,65 @@ theorem comp_mapAut (G : C ⥤ D) (H : D ⥤ E) (y : C) (b : Aut y) :
     (G ⋙ H).mapAut y b = H.mapAut (G.obj y) (G.mapAut y b) :=
   Aut.ext (Iso.ext (by simp))
 
+/-- The induced monoid homomorphism on `End X` is the functor's action on `X ⟶ X`, read through
+the bijection `End.homEquiv` on both sides. -/
+theorem coe_mapEnd_eq_comp (F : C ⥤ D) (X : C) :
+    ⇑(F.mapEnd X) = End.homEquiv.symm ∘ (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) ∘
+      End.homEquiv :=
+  rfl
+
+/-- The induced monoid homomorphism on `End X` is injective exactly when the functor is injective
+on the endomorphisms of `X`, as it is for a faithful functor. -/
+@[simp]
+theorem mapEnd_injective_iff (F : C ⥤ D) (X : C) :
+    Function.Injective (F.mapEnd X) ↔
+      Function.Injective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
+  rw [coe_mapEnd_eq_comp]
+  exact (End.homEquiv.symm.comp_injective _).trans (End.homEquiv.injective_comp F.map)
+
+/-- The induced monoid homomorphism on `End X` is surjective exactly when the functor is
+surjective on the endomorphisms of `X`, as it is for a full functor. -/
+@[simp]
+theorem mapEnd_surjective_iff (F : C ⥤ D) (X : C) :
+    Function.Surjective (F.mapEnd X) ↔
+      Function.Surjective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
+  rw [coe_mapEnd_eq_comp]
+  exact (End.homEquiv.symm.comp_surjective _).trans (End.homEquiv.surjective_comp F.map)
+
+/-- The induced monoid homomorphism on `End X` is bijective exactly when the functor is bijective
+on the endomorphisms of `X`. -/
+@[simp]
+theorem mapEnd_bijective_iff (F : C ⥤ D) (X : C) :
+    Function.Bijective (F.mapEnd X) ↔
+      Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) :=
+  and_congr (F.mapEnd_injective_iff X) (F.mapEnd_surjective_iff X)
+
+/-- The fully faithful automorphism equivalence acts by the functor on automorphisms. -/
+@[simp]
+theorem FullyFaithful.autMulEquivOfFullyFaithful_apply {G : C ⥤ D} (hG : G.FullyFaithful)
+    (x : C) (a : Aut x) : hG.autMulEquivOfFullyFaithful x a = G.mapAut x a :=
+  (rfl)
+
 end CategoryTheory.Functor
+
+/-- A zero object has only one endomorphism. -/
+theorem CategoryTheory.Limits.IsZero.subsingleton_end {C : Type*} [Category* C] {X : C}
+    (hX : IsZero X) : Subsingleton (End X) :=
+  ⟨fun f g ↦ End.ext (hX.eq_of_src f.asHom g.asHom)⟩
+
+namespace TauCeti
+
+open CategoryTheory CategoryTheory.Limits
+
+/-- An object with more than one endomorphism is nonzero. -/
+theorem not_isZero_of_nontrivial_end {C : Type*} [Category* C] {X : C} [Nontrivial (End X)] :
+    ¬ IsZero X :=
+  fun hX ↦ not_subsingleton (End X) hX.subsingleton_end
+
+/-- In a category with zero morphisms, a nonzero object has more than one endomorphism. -/
+theorem nontrivial_end_of_not_isZero {C : Type*} [Category* C] [HasZeroMorphisms C] {X : C}
+    (hX : ¬ IsZero X) : Nontrivial (End X) :=
+  have : Nontrivial (X ⟶ X) := nontrivial_of_ne (𝟙 X) 0 (mt (IsZero.iff_id_eq_zero X).mpr hX)
+  End.homEquiv.nontrivial
+
+end TauCeti

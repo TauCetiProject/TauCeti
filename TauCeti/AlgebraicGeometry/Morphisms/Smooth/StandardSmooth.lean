@@ -45,6 +45,8 @@ relative dimension `n` over the terminal scheme.
   `SmoothOfRelativeDimension.terminal_from_Spec_ulift`: if `R` is standard smooth of relative
   dimension `n` over `ℤ`, then `Spec R` (and `Spec (ULift R)`) is smooth of relative dimension `n`
   over the terminal scheme.
+* `TauCeti.AlgebraicGeometry.smooth_baseRingToStructurePresheaf_app`: for a scheme smooth over
+  `Spec R`, the ring of functions on an affine open is a smooth `R`-algebra.
 
 ## References
 
@@ -203,7 +205,7 @@ theorem terminal_from_Spec_ulift {R : Type v} [CommRing R] [Algebra ℤ R] (n : 
     [Algebra.IsStandardSmoothOfRelativeDimension n ℤ R] :
     SmoothOfRelativeDimension n (terminal.from (Spec (.of (ULift.{u} R)))) := by
   have : Algebra.IsStandardSmoothOfRelativeDimension n ℤ (ULift.{u} R) :=
-    .of_algEquiv n ULift.algEquiv.symm
+    .of_algEquiv n (.ofCommutes ULift.ringEquiv.symm fun _ ↦ by simp only [eq_intCast, map_intCast])
   exact terminal_from_Spec (.of (ULift.{u} R)) n
 
 end AlgebraicGeometry.SmoothOfRelativeDimension
@@ -228,5 +230,14 @@ lemma exists_isStandardSmoothOfRelativeDimension (n : ℕ)
   rw [Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.hom_comp]
   exact (isStandardSmoothOfRelativeDimension_respectsIso (n := n)).right _
     (Scheme.ΓSpecIso (.of R)).symm.commRingCatIsoToRingEquiv h
+
+/-- For a scheme smooth over `Spec R`, the ring of functions on any affine open is a smooth
+`R`-algebra: the base-ring map `R → Γ(X, U)` is smooth. -/
+lemma smooth_baseRingToStructurePresheaf_app [Smooth (X ↘ Spec (.of R))] {U : X.Opens}
+    (hU : IsAffineOpen U) : ((X.baseRingToStructurePresheaf R).app (op U)).hom.Smooth := by
+  rw [Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.hom_comp]
+  exact (RingHom.Smooth.of_bijective
+    (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).inv)).comp
+      ((X ↘ Spec (.of R)).smooth_appLE (isAffineOpen_top _) hU le_top)
 
 end TauCeti.AlgebraicGeometry

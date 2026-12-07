@@ -32,6 +32,8 @@ is the subfield dictionary of
   `IntermediateField.liftOrderIso_apply` and `IntermediateField.liftOrderIso_symm_apply` giving
   its two directions as `lift` and `restrict`.
 * `IntermediateField.restrict_sup`: `restrict` preserves composita.
+* `IntermediateField.restrict_sup_restrict_eq_top`: inside `L₁ ⊔ L₂`, the
+  restrictions of `L₁` and `L₂` have compositum `⊤`.
 -/
 
 public section
@@ -78,6 +80,12 @@ to `E` gives the compositum of their restrictions. -/
 theorem restrict_sup {L₁ L₂ : IntermediateField F L} (h₁ : L₁ ≤ E) (h₂ : L₂ ≤ E) :
     restrict (sup_le h₁ h₂) = restrict h₁ ⊔ restrict h₂ :=
   lift_injective E (by rw [lift_sup, lift_restrict, lift_restrict, lift_restrict])
+
+/-- **Two intermediate fields generate their compositum.** Restricted to `L₁ ⊔ L₂`, the fields
+`L₁` and `L₂` have compositum `⊤`. -/
+theorem restrict_sup_restrict_eq_top (L₁ L₂ : IntermediateField F L) :
+    restrict (le_sup_left : L₁ ≤ L₁ ⊔ L₂) ⊔ restrict (le_sup_right : L₂ ≤ L₁ ⊔ L₂) = ⊤ :=
+  lift_injective _ (by rw [lift_sup, lift_restrict, lift_restrict, lift_top])
 
 end IntermediateField
 

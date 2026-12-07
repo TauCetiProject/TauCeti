@@ -10,13 +10,17 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Probability.HasLaw
 import Mathlib.LinearAlgebra.Matrix.RowCol
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
 # Product laws and independence for random matrices
 
 For a matrix with independent entries, replacing a column by zero leaves a matrix independent
 of the removed column. This formulation preserves the original matrix dimensions, making it
-convenient for leave-one-column-out covariance constructions. The index types need not be finite.
+convenient for leave-one-column-out covariance constructions. Likewise, for a matrix with
+independent rows, replacing a row by zero leaves a matrix independent of the removed row, which
+is the form used when conditioning on all rows but one. Adding a constant matrix keeps the rows
+independent. The index types need not be finite.
 
 For finite index types, `TauCeti.Probability.hasLaw_map_pi_matrix_iff` characterizes reshaped
 product laws by entry independence and marginal laws.
@@ -56,6 +60,26 @@ theorem indepFun_updateCol_zero {Ω p n R : Type*}
     by_cases h : j = k <;> simp [f, h]
   simpa only [Function.comp_def, hleft, g] using h
 
+/-- Zeroing a row of a matrix with independent rows makes it independent of that row.
+Almost-everywhere measurability of the entire matrix suffices, even for infinite index types. -/
+theorem indepFun_updateRow_zero {Ω m n R : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace R] [Zero R] [DecidableEq m]
+    {P : Measure Ω} {X : Ω → Matrix m n R}
+    (hind : iIndepFun (fun i ω ↦ (X ω).row i) P) (hX : AEMeasurable X P) (k : m) :
+    IndepFun (fun ω ↦ (X ω).updateRow k 0) (fun ω ↦ X ω k) P := by
+  let f (g : {i // i ≠ k} → n → R) : Matrix m n R := fun i ↦ if h : i = k then 0 else g ⟨i, h⟩
+  have hf : Measurable f := by
+    refine measurable_pi_iff.2 fun i ↦ ?_
+    by_cases h : i = k
+    · simpa only [f, h, ↓reduceDIte] using (measurable_const (a := (0 : n → R)))
+    · simpa only [f, h, ↓reduceDIte] using (measurable_pi_apply (⟨i, h⟩ : {i // i ≠ k}))
+  have h := (hind.indepFun_compl_singleton
+    (fun i ↦ (measurable_pi_apply i).comp_aemeasurable hX) k).comp hf measurable_id
+  have hleft (ω : Ω) : f (fun i ↦ X ω i) = (X ω).updateRow k 0 := by
+    ext i j
+    by_cases h : i = k <;> simp [f, h]
+  simpa only [Function.comp_def, Matrix.row_def, hleft, id_eq] using h
+
 /-- The rows of a matrix with mutually independent entries are mutually independent
 as random vectors, even for infinite index types. The entry maps only need to be almost
 everywhere measurable. -/
@@ -84,6 +108,15 @@ theorem matrix_row {Ω m n R : Type*} [MeasurableSpace Ω]
       (Measure.pi fun i ↦ Measure.pi (μ i)) P :=
     (TauCeti.measurePreserving_piCurry μ).hasLaw.comp hflat
   exact (TauCeti.Probability.hasLaw_pi_iff.mp hrows).1
+
+/-- Adding a constant matrix `M` to a random matrix with mutually independent rows leaves its
+rows mutually independent, even for infinite index types. -/
+theorem row_add {Ω m n R : Type*} [MeasurableSpace Ω] [MeasurableSpace R] [Add R]
+    [MeasurableAdd R] {P : Measure Ω} {X : Ω → Matrix m n R}
+    (hind : iIndepFun (fun i ω ↦ (X ω).row i) P) (M : Matrix m n R) :
+    iIndepFun (fun i ω ↦ (M + X ω).row i) P := by
+  simpa [Matrix.row_add, Function.comp_def] using
+    hind.comp (fun i y ↦ M.row i + y) fun i ↦ measurable_const_add _
 
 /-- The columns of a matrix with mutually independent entries are mutually independent
 as random vectors, even for infinite index types. The entry maps only need to be almost

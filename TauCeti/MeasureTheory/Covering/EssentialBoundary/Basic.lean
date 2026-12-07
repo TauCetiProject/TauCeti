@@ -61,12 +61,17 @@ interior.
 * `TauCeti.HasDensityAt μ s x d`: the set `s` has density `d` at `x` with respect to `μ`.
 * `TauCeti.essentialInterior`, `TauCeti.essentialExterior`, `TauCeti.essentialBoundary`.
 * `TauCeti.essentialInterior_congr_ae` and its companions: invariance under null modification.
+* `TauCeti.hasDensityAt_congr_of_eventuallyEq` and its companions: densities and the essential
+  interior, exterior and boundary at `x` only depend on the set near `x`.
 * `TauCeti.essentialInterior_compl` and `TauCeti.essentialBoundary_compl`: complements.
 * `TauCeti.essentialBoundary_union_subset` and `TauCeti.essentialBoundary_inter_subset`.
 * `TauCeti.essentialInterior_preimage_add_right` and its companions: for a translation-invariant
   measure, the three sets commute with translations.
 * `TauCeti.interior_subset_essentialInterior`, `TauCeti.essentialInterior_subset_closure` and
   `TauCeti.essentialBoundary_subset_frontier`: comparison with the topological notions.
+* `TauCeti.subset_essentialInterior_of_measure_sdiff_eq_zero` and
+  `TauCeti.subset_essentialExterior_of_measure_inter_eq_zero`: an open set on which `s` is conull
+  (null) lies in the essential interior (exterior) of `s`.
 * `TauCeti.sum_eq_one_of_hasDensityAt`: for a locally finite measure that charges every open set,
   the densities at a point of the cells of a finite almost disjoint partition add up to `1`.
 * `TauCeti.essentialInterior_ae_eq` and `TauCeti.measure_essentialBoundary`: Lebesgue's density
@@ -127,6 +132,18 @@ theorem congr_ae (h : HasDensityAt μ s x d) (hst : s =ᵐ[μ] t) : HasDensityAt
   have hm (r : ℝ) : μ (s ∩ closedBall x r) = μ (t ∩ closedBall x r) :=
     measure_congr (hst.inter Filter.EventuallyEqSet.rfl)
   simpa only [HasDensityAt, hm] using h
+
+/-- **Densities are local.** If `s` and `t` agree near `x`, they have the same densities at
+`x`. -/
+theorem congr_of_eventuallyEq (h : HasDensityAt μ s x d) (hst : s =ᶠ[𝓝 x] t) :
+    HasDensityAt μ t x d := by
+  obtain ⟨ε, hε, hεst⟩ := Metric.eventually_nhds_iff.mp hst.mem_iff
+  refine hasDensityAt_iff.mpr ((hasDensityAt_iff.mp h).congr' ?_)
+  filter_upwards [Ioo_mem_nhdsGT hε] with r hr
+  have heq : s ∩ closedBall x r = t ∩ closedBall x r := by
+    ext y
+    exact and_congr_left fun hy ↦ hεst ((mem_closedBall.mp hy).trans_lt (mem_Ioo.mp hr).2)
+  rw [heq]
 
 /-- A positive density forces closed balls of small positive radius around the point to have
 positive finite measure: otherwise the proportions vanish. -/
@@ -198,6 +215,12 @@ theorem hasDensityAt_compl_one_iff (hs : NullMeasurableSet s μ)
 /-- Densities only depend on the set up to `μ`-null sets. -/
 theorem hasDensityAt_congr_ae (hst : s =ᵐ[μ] t) : HasDensityAt μ s x d ↔ HasDensityAt μ t x d :=
   ⟨fun h => h.congr_ae hst, fun h => h.congr_ae hst.symm⟩
+
+/-- **Densities are local.** If `s` and `t` agree near `x`, they have the same densities at
+`x`. -/
+theorem hasDensityAt_congr_of_eventuallyEq (hst : s =ᶠ[𝓝 x] t) :
+    HasDensityAt μ s x d ↔ HasDensityAt μ t x d :=
+  ⟨fun h => h.congr_of_eventuallyEq hst, fun h => h.congr_of_eventuallyEq hst.symm⟩
 
 /-- Small closed balls around a point either all have positive finite measure, or every set has
 density zero at the point: the measures of the closed balls increase with the radius, so either
@@ -281,6 +304,33 @@ theorem essentialBoundary_congr_ae (h : s =ᵐ[μ] t) :
     essentialBoundary μ s = essentialBoundary μ t := by
   rw [essentialBoundary_def, essentialBoundary_def, essentialInterior_congr_ae h,
     essentialExterior_congr_ae h]
+
+/-- **The essential interior is local.** If `s` and `t` agree near `x`, then `x` is in the
+essential interior of `s` exactly when it is in that of `t`. -/
+theorem mem_essentialInterior_congr_of_eventuallyEq (hst : s =ᶠ[𝓝 x] t) :
+    x ∈ essentialInterior μ s ↔ x ∈ essentialInterior μ t :=
+  hasDensityAt_congr_of_eventuallyEq hst
+
+/-- **The essential exterior is local.** If `s` and `t` agree near `x`, then `x` is in the
+essential exterior of `s` exactly when it is in that of `t`. -/
+theorem mem_essentialExterior_congr_of_eventuallyEq (hst : s =ᶠ[𝓝 x] t) :
+    x ∈ essentialExterior μ s ↔ x ∈ essentialExterior μ t :=
+  hasDensityAt_congr_of_eventuallyEq hst
+
+/-- **The essential boundary is local.** If `s` and `t` agree near `x`, then `x` is an essential
+boundary point of `s` exactly when it is one of `t`. -/
+theorem mem_essentialBoundary_congr_of_eventuallyEq (hst : s =ᶠ[𝓝 x] t) :
+    x ∈ essentialBoundary μ s ↔ x ∈ essentialBoundary μ t := by
+  rw [mem_essentialBoundary, mem_essentialBoundary,
+    mem_essentialInterior_congr_of_eventuallyEq hst,
+    mem_essentialExterior_congr_of_eventuallyEq hst]
+
+/-- For a neighbourhood `U` of `x`, the set `s ∩ U` has `x` as an essential boundary point exactly
+when `s` does. -/
+theorem mem_essentialBoundary_inter_iff_of_mem_nhds {U : Set α} (hU : U ∈ 𝓝 x) :
+    x ∈ essentialBoundary μ (s ∩ U) ↔ x ∈ essentialBoundary μ s := by
+  refine mem_essentialBoundary_congr_of_eventuallyEq (inter_eventuallyEqSet_left.mpr ?_)
+  filter_upwards [hU] with y hy _ using hy
 
 /-! ### Monotonicity, unions and intersections -/
 
@@ -416,6 +466,13 @@ theorem compl_closure_subset_essentialExterior : (closure s)ᶜ ⊆ essentialExt
   rw [(disjoint_left.2 fun y hys hy => hεs (closedBall_subset_ball hr.2 hy)
     (subset_closure hys)).inter_eq, measure_empty, ENNReal.zero_div]
 
+/-- An open set on which `s` is null lies in the essential exterior of `s`. -/
+theorem subset_essentialExterior_of_measure_inter_eq_zero {U : Set α} (hU : IsOpen U)
+    (h : μ (s ∩ U) = 0) : U ⊆ essentialExterior μ s := by
+  rw [← essentialExterior_congr_ae (sdiff_ae_eq_self.2 h)]
+  refine fun x hx => compl_closure_subset_essentialExterior fun hcl => ?_
+  exact closure_minimal (sdiff_subset_compl _ _) hU.isClosed_compl hcl hx
+
 /-- The essential interior of `s` lies in its closure. -/
 theorem essentialInterior_subset_closure : essentialInterior μ s ⊆ closure s := fun _ hx =>
   not_not.1 fun hcl => disjoint_left.1 disjoint_essentialInterior_essentialExterior hx
@@ -449,6 +506,13 @@ variable [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
 charges every open set. -/
 theorem interior_subset_essentialInterior : interior s ⊆ essentialInterior μ s := fun x hx =>
   mem_essentialInterior_of_mem_interior (eventually_measure_closedBall_ne_zero_ne_top μ x) hx
+
+/-- An open set on which `s` is conull lies in the essential interior of `s`, for a locally finite
+measure that charges every open set. -/
+theorem subset_essentialInterior_of_measure_sdiff_eq_zero {U : Set α} (hU : IsOpen U)
+    (h : μ (U \ s) = 0) : U ⊆ essentialInterior μ s := by
+  rw [← essentialInterior_congr_ae (union_ae_eq_left_iff_ae_subset.2 (ae_subset.2 h))]
+  exact (hU.subset_interior_iff.2 subset_union_right).trans interior_subset_essentialInterior
 
 /-- The essential exterior of `s` lies in the complement of its interior. -/
 theorem essentialExterior_subset_compl_interior : essentialExterior μ s ⊆ (interior s)ᶜ :=

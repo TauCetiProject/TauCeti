@@ -285,6 +285,13 @@ theorem hom_ext {A : Type*} [Semiring A] [Algebra ℂ A] {F G : OqSL2 q →ₐ[�
   funext g
   cases g <;> assumption
 
+/-- Two algebra maps from `OqSL2 q` agreeing on every entry of its fundamental matrix are
+equal. -/
+theorem hom_ext_fundamentalMatrix {A : Type*} [Semiring A] [Algebra ℂ A]
+    {F G : OqSL2 q →ₐ[ℂ] A}
+    (h : ∀ i j, F (fundamentalMatrix q i j) = G (fundamentalMatrix q i j)) : F = G :=
+  hom_ext (h 0 0) (h 0 1) (h 1 0) (h 1 1)
+
 /-- Algebra maps from `OqSL2 q` are equivalent to tuples satisfying its defining relations. -/
 def liftEquiv : (OqSL2 q →ₐ[ℂ] A) ≃ GeneratorTuple q A where
   toFun F :=

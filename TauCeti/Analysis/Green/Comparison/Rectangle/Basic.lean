@@ -171,7 +171,7 @@ theorem integralTopForm_rectangle_areaForm {a b c d : ℝ}
     change (f (L x) • manifoldAreaForm (L x))
       (fun i ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) (L x)).symm
         (fderiv ℝ L x (![(1, 0), (0, 1)] i))) = _
-    rw [L.hasFDerivAt.fderiv, ContinuousAlternatingMap.smul_apply,
+    rw [L.hasFDerivAt.fderiv, smul_apply,
       manifoldAreaForm_apply]
     simp only [ContinuousLinearEquiv.apply_symm_apply, smul_eq_mul]
     -- The two canonical tangent equivalences cancel; expose the resulting scalar coefficient.
@@ -217,7 +217,7 @@ theorem _root_.ContinuousOn.integrableTopForm_rectangle_areaForm {a b c d : ℝ}
     fun x ↦ f (⟨x.1, x.2⟩ : ℂ) • mpullback ((𝓡∂ 1).prod (𝓡∂ 1)) 𝓘(ℝ, ℂ)
       (fun x : Icc a b × Icc c d ↦ (⟨x.1, x.2⟩ : ℂ)) manifoldAreaForm x := by
     ext x v
-    simp only [mpullback_apply, ContinuousAlternatingMap.smul_apply]
+    simp only [mpullback_apply, smul_apply]
   rw [he]
   exact hform.integrableTopForm (isClosed_tsupport _).isCompact
     (((EuclideanSpace.basisFun (Fin 1) ℝ).toBasis.prod

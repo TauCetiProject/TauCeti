@@ -24,7 +24,8 @@ Marcinkiewicz). This file records its elementary arithmetic.
 
 * `TauCeti.inv_eq_ofReal_of_inv_eq`: `1 / s` is the real convex combination of `1 / s₀` and
   `1 / s₁`.
-* `TauCeti.inv_toReal_eq_of_inv_eq`: the same relation between the real exponents.
+* `TauCeti.inv_toReal_eq_of_inv_eq`: the same relation between the real exponents, and
+  `TauCeti.inv_eq_of_inv_toReal_eq` its converse for nonzero exponents.
 * `TauCeti.exists_inv_eq_ofReal_mul_inv_of_inv_eq`: for `s < ∞`, `1 / s₀ = r(0) / s` and
   `1 / s₁ = r(1) / s` for an affine `r ≥ 0` on `[0, 1]` with `r(θ) = 1`.
 * `TauCeti.mem_uIcc_of_inv_eq`: `s` lies between `s₀` and `s₁`.
@@ -37,6 +38,8 @@ Marcinkiewicz). This file records its elementary arithmetic.
   `0 ≤ t ≤ 1` are `(1 + (t - θ) κ) / s` for a fixed slope `κ`, with nonnegative factor.
 * `TauCeti.exists_inv_eq_of_inv_lt_inv_add`: an exponent `q ≥ p` with `1/p - 1/q < ν` is
   interpolated, with `θ < 1`, between `p` and a finite `s` with `1/p - 1/s < ν`.
+* `TauCeti.exists_inv_eq_and_mem_Icc_two_of_two_lt`: for `2 < p` and `0 < θ < 1`, the exponent
+  `q` with `1/q = θ/2 + (1 - θ)/p` lies in `[2, p]`, with `1/q - 1/p = θ (1/2 - 1/p) < θ`.
 -/
 
 public section
@@ -69,6 +72,19 @@ theorem inv_toReal_eq_of_inv_eq (hs₀ : s₀ ≠ 0) (hs₁ : s₁ ≠ 0) (hθ :
   have h2 : 0 ≤ θ := hθ.1
   rwa [ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_inv, ENNReal.toReal_inv,
     ENNReal.toReal_inv] at h
+
+/-- Conversely to `TauCeti.inv_toReal_eq_of_inv_eq`, nonzero exponents whose real exponents
+satisfy `1 / s = (1 - θ) / s₀ + θ / s₁`, with `∞` read as `0`, satisfy the same relation in
+`ℝ≥0∞`. -/
+theorem inv_eq_of_inv_toReal_eq (hs : s ≠ 0) (hs₀ : s₀ ≠ 0) (hs₁ : s₁ ≠ 0)
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (h : s.toReal⁻¹ = (1 - θ) * s₀.toReal⁻¹ + θ * s₁.toReal⁻¹) :
+    s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹ := by
+  have hinv (x : ℝ≥0∞) (hx : x ≠ 0) : x⁻¹ = ENNReal.ofReal x.toReal⁻¹ := by
+    rw [← ENNReal.toReal_inv, ENNReal.ofReal_toReal (ENNReal.inv_ne_top.2 hx)]
+  have h1 : 0 ≤ 1 - θ := sub_nonneg.2 hθ.2
+  rw [hinv s hs, hinv s₀ hs₀, hinv s₁ hs₁, ← ENNReal.ofReal_mul h1, ← ENNReal.ofReal_mul hθ.1,
+    ← ENNReal.ofReal_add (mul_nonneg h1 (inv_nonneg.2 ENNReal.toReal_nonneg))
+      (mul_nonneg hθ.1 (inv_nonneg.2 ENNReal.toReal_nonneg)), h]
 
 /-- For a finite interpolated exponent `1 / s = (1 - θ) / s₀ + θ / s₁`, there is a slope `k` with
 `1 / s₀ = (1 - θ k) / s` and `1 / s₁ = (1 + (1 - θ) k) / s`, both factors nonnegative. These are
@@ -265,5 +281,33 @@ theorem exists_inv_eq_of_inv_lt_inv_add {p q ν : ℝ≥0∞} (hq₁ : 1 ≤ q) 
       ← ENNReal.ofReal_add (mul_nonneg (by linarith) (by linarith)) (mul_nonneg hθ0 hc0.le)]
     congr 1
     linear_combination hθ
+
+/-- **An exponent in `[2, p]`.** For `2 < p` and `0 < θ < 1`, the exponent `q` with
+`1/q = θ/2 + (1 - θ)/p` lies in `[2, p]`, and `δ = 1/q - 1/p = θ (1/2 - 1/p)` satisfies `δ < θ`.
+Through `q` the `L^q` norm of a function is interpolated between its `L²` and `Lᵖ` norms,
+`‖f‖_q ≤ ‖f‖₂^θ ‖f‖_p^(1-θ)`, while `δ` measures the gain of integrability from `q` to `p`;
+`δ < θ` keeps it below the Sobolev threshold `1/n` once `θ ≤ 1/n`. -/
+theorem exists_inv_eq_and_mem_Icc_two_of_two_lt {p : ℝ≥0∞} (hp : 2 < p) (hθ0 : 0 < θ)
+    (hθ1 : θ < 1) :
+    ∃ q : ℝ≥0∞, q⁻¹ = ENNReal.ofReal θ * 2⁻¹ + ENNReal.ofReal (1 - θ) * p⁻¹ ∧
+      q ∈ Set.Icc 2 p ∧ q.toReal⁻¹ - p.toReal⁻¹ = θ * (2⁻¹ - p.toReal⁻¹) ∧
+      θ * (2⁻¹ - p.toReal⁻¹) < θ := by
+  have hθI : θ ∈ Set.Icc (0 : ℝ) 1 := ⟨hθ0.le, hθ1.le⟩
+  set q : ℝ≥0∞ := (ENNReal.ofReal θ * 2⁻¹ + ENNReal.ofReal (1 - θ) * p⁻¹)⁻¹
+  have hqinv : q⁻¹ = ENNReal.ofReal θ * 2⁻¹ + ENNReal.ofReal (1 - θ) * p⁻¹ := inv_inv _
+  have hqinv' : q⁻¹ = ENNReal.ofReal (1 - θ) * p⁻¹ + ENNReal.ofReal θ * 2⁻¹ := by
+    rw [hqinv, add_comm]
+  have hq2p : q ∈ Set.Icc 2 p := by
+    have h := mem_uIcc_of_inv_eq hθI hqinv'
+    rwa [Set.uIcc_of_ge hp.le] at h
+  have hqδ : q.toReal⁻¹ - p.toReal⁻¹ = θ * (2⁻¹ - p.toReal⁻¹) := by
+    have h := inv_eq_ofReal_of_inv_eq (zero_lt_two.trans hp).ne' two_ne_zero hθI hqinv'
+    rw [← ENNReal.toReal_inv q, h, ENNReal.toReal_ofReal (add_nonneg
+      (mul_nonneg (by linarith) ENNReal.toReal_nonneg) (mul_nonneg hθ0.le ENNReal.toReal_nonneg))]
+    simp only [ENNReal.toReal_inv, ENNReal.toReal_ofNat]
+    ring
+  have hp0 : 0 ≤ p.toReal⁻¹ := by positivity
+  refine ⟨q, hqinv, hq2p, hqδ, ?_⟩
+  nlinarith
 
 end TauCeti

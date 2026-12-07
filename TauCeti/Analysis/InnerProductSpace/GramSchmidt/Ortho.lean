@@ -41,6 +41,8 @@ Projection onto the span of a finite family is the sum of the rank-one operators
 normalized Gram-Schmidt vectors, including any zero vectors. This gives a formula that
 continues to hold when the input family loses rank.
 
+Linear isometries commute with the Gram-Schmidt process, normalized or not.
+
 ## Main results
 
 * `Module.Basis.repr_gramSchmidt_self_eq_one` — the Gram-Schmidt process leaves the coefficient of a
@@ -52,6 +54,10 @@ continues to hold when the input family loses rank.
   a family of vectors depending continuously on a parameter, up to the index, is continuous at
   every parameter where the relevant initial segment of the family is linearly independent, with
   `ContinuousAt`, `ContinuousOn` and `Continuous` variants for the normalized process.
+* `TauCeti.inner_gramSchmidt_eq_inner_of_inner_eq_zero`, `TauCeti.norm_gramSchmidt_le_norm`,
+  `TauCeti.norm_gramSchmidt_mem_Icc_of_inner_eq_zero` — pairing with a vector orthogonal to the
+  earlier inputs is unchanged by Gram-Schmidt, giving a lower norm bound; the original input
+  always gives an upper norm bound.
 * `InnerProductSpace.inner_gramSchmidt_eq_norm_sq`,
   `InnerProductSpace.inner_gramSchmidtNormed_eq_norm`,
   `InnerProductSpace.inner_gramSchmidtOrthonormalBasis_eq_norm`,
@@ -61,6 +67,8 @@ continues to hold when the input family loses rank.
   `gramSchmidtOrthonormalBasis` is the product of the residual norms.
 * `ContDiffWithinAt.gramSchmidt`, `ContDiffWithinAt.gramSchmidtNormed` — the corresponding real
   smoothness statements, with at-point, on-set and global versions for the normalized process.
+* `LinearIsometry.map_gramSchmidt`, `LinearIsometry.map_gramSchmidtNormed` — a linear isometry
+  maps the (normalized) Gram-Schmidt frame of a family to that of its image.
 -/
 
 public section
@@ -86,7 +94,55 @@ theorem _root_.Module.Basis.repr_gramSchmidt_self_eq_one (b : Basis ι 𝕜 E) (
   · exact h.symm
   · rw [gramSchmidt_triangular (Finset.mem_Iio.mp hj) b, mul_zero]
 
+/-- Pairing with a vector orthogonal to the earlier inputs is unchanged by Gram–Schmidt. -/
+theorem inner_gramSchmidt_eq_inner_of_inner_eq_zero {f : ι → E} {i : ι} {u : E}
+    (hu : ∀ j < i, inner 𝕜 u (f j) = 0) :
+    inner 𝕜 u (gramSchmidt 𝕜 f i) = inner 𝕜 u (f i) := by
+  have hspan : (Submodule.span 𝕜 (f '' Set.Iio i)) ⟂ Submodule.span 𝕜 {u} := by
+    rw [Submodule.isOrtho_span]
+    rintro _ ⟨j, hj, rfl⟩ _ rfl
+    exact inner_eq_zero_symm.mp (hu j hj)
+  have h (j : ι) (hj : j ∈ Finset.Iio i) : inner 𝕜 u (gramSchmidt 𝕜 f j) = 0 := by
+    refine hspan ?_ u (Submodule.mem_span_singleton_self u)
+    rw [← span_gramSchmidt_Iio 𝕜 f i]
+    exact Submodule.subset_span ⟨j, Finset.mem_Iio.mp hj, rfl⟩
+  have he := congrArg (inner 𝕜 u) (gramSchmidt_def'' 𝕜 f i)
+  simp only [inner_add_right, inner_sum, inner_smul_right] at he
+  rw [Finset.sum_eq_zero (fun j hj ↦ by rw [h j hj, mul_zero]), add_zero] at he
+  exact he.symm
+
 end TauCeti
+
+namespace LinearIsometry
+
+open InnerProductSpace Finset
+
+variable {𝕜 E F ι : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+  [LinearOrder ι] [LocallyFiniteOrderBot ι]
+
+/-- Applying a linear isometry to a family commutes with its Gram-Schmidt process. -/
+@[simp]
+theorem map_gramSchmidt (L : E →ₗᵢ[𝕜] F) (v : ι → E) (i : ι) :
+    L (gramSchmidt 𝕜 v i) = gramSchmidt 𝕜 (L ∘ v) i := by
+  symm
+  induction i using WellFoundedLT.induction with
+  | ind i ih =>
+    simp only [gramSchmidt_def 𝕜 (L ∘ v) i, gramSchmidt_def 𝕜 v i, Function.comp_apply,
+      Submodule.starProjection_singleton, map_sub, map_sum, map_smul]
+    congr 1
+    apply sum_congr rfl
+    intro j hj
+    rw [ih j (mem_Iio.mp hj), L.norm_map, L.inner_map_map]
+
+/-- Linear isometries also commute with the normalized Gram-Schmidt process. -/
+@[simp]
+theorem map_gramSchmidtNormed (L : E →ₗᵢ[𝕜] F) (v : ι → E) (i : ι) :
+    L (gramSchmidtNormed 𝕜 v i) = gramSchmidtNormed 𝕜 (L ∘ v) i := by
+  simp only [gramSchmidtNormed, ← L.map_gramSchmidt, L.norm_map, map_smul]
+
+end LinearIsometry
 
 namespace InnerProductSpace
 
@@ -99,11 +155,29 @@ attribute [local instance] IsWellOrder.toHasWellFounded
 @[simp]
 theorem inner_gramSchmidt_eq_norm_sq (f : ι → E) (j : ι) :
     inner 𝕜 (gramSchmidt 𝕜 f j) (f j) = (‖gramSchmidt 𝕜 f j‖ : 𝕜) ^ 2 := by
-  have h := congrArg (fun w ↦ inner 𝕜 (gramSchmidt 𝕜 f j) w) (gramSchmidt_def'' 𝕜 f j)
-  simp only [inner_add_right, inner_sum, inner_smul_right] at h
-  rw [Finset.sum_eq_zero (fun i hi ↦ ?_), add_zero] at h
-  · simpa only [inner_self_eq_norm_sq_to_K] using h
-  · rw [gramSchmidt_orthogonal 𝕜 f (ne_of_gt (Finset.mem_Iio.mp hi)), mul_zero]
+  simpa only [inner_self_eq_norm_sq_to_K] using
+    (TauCeti.inner_gramSchmidt_eq_inner_of_inner_eq_zero
+      (u := gramSchmidt 𝕜 f j) (fun i hi ↦ gramSchmidt_inv_triangular 𝕜 f hi)).symm
+
+/-- The length of a Gram–Schmidt residual is at most the length of its original input. -/
+theorem _root_.TauCeti.norm_gramSchmidt_le_norm {f : ι → E} {i : ι} :
+    ‖gramSchmidt 𝕜 f i‖ ≤ ‖f i‖ := by
+  by_cases h : gramSchmidt 𝕜 f i = 0
+  · simp [h]
+  · have hb := norm_inner_le_norm (𝕜 := 𝕜) (gramSchmidt 𝕜 f i) (f i)
+    rw [inner_gramSchmidt_eq_norm_sq, norm_pow, RCLike.norm_of_nonneg (norm_nonneg _),
+      sq] at hb
+    exact le_of_mul_le_mul_left hb (norm_pos_iff.mpr h)
+
+/-- A triangular test pairing bounds a Gram–Schmidt residual from below, while the original
+input bounds it from above. The lower bound is zero for the zero test vector. -/
+theorem _root_.TauCeti.norm_gramSchmidt_mem_Icc_of_inner_eq_zero {f : ι → E} {i : ι} {u : E}
+    (hu : ∀ j < i, inner 𝕜 u (f j) = 0) :
+    ‖gramSchmidt 𝕜 f i‖ ∈ Set.Icc (‖inner 𝕜 u (f i)‖ / ‖u‖) ‖f i‖ := by
+  refine ⟨?_, TauCeti.norm_gramSchmidt_le_norm⟩
+  rw [← TauCeti.inner_gramSchmidt_eq_inner_of_inner_eq_zero hu]
+  exact div_le_of_le_mul₀ (norm_nonneg _) (norm_nonneg _) (by
+    simpa only [mul_comm] using norm_inner_le_norm (𝕜 := 𝕜) u (gramSchmidt 𝕜 f i))
 
 /-- The normalized Gram–Schmidt vector paired with its original input has residual norm. -/
 @[simp]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 
@@ -224,6 +224,11 @@ theorem ker_mk (k : ℕ) :
       (exactForms I M k).comap (closedForms I M k).subtype := by
   ext φ
   exact mk_eq_zero_iff I k φ
+
+/-- Two closed forms have the same class precisely when they differ by an exact form. -/
+theorem mk_eq_mk_iff (k : ℕ) (φ ψ : closedForms I M k) :
+    mk I k φ = mk I k ψ ↔ φ.val - ψ.val ∈ exactForms I M k := by
+  rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff, Submodule.coe_sub]
 
 end deRhamCohomology
 

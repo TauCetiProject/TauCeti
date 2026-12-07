@@ -11,11 +11,11 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Centers
 /-!
 # The full gap of the theta-lift grid parameters
 
-The separation bound needed for inserting a block reserves space for its length. To bound
-only the gap between oppositely signed entries, it suffices to stay away from each omitted
-center. On the enlarged grid, shifting the comparison threshold by one absorbs the shift of
-the doubled stem and leaves every sign comparison unchanged. This gives the full gap for
-both grids, independent of the subset of inserted blocks.
+Parameters of both theta-lift grid center systems satisfy `HasGap (2 * g)` for any subset of
+inserted blocks. This full gap, stronger than the gap supplied by separation alone, is used to
+construct discrete-series cusp types for the spaces of forms, including the target forms on the
+base node. The proof compares oppositely signed entries to an omitted center, shifting its
+threshold by one on the enlarged grid to match the shift of the doubled stem.
 
 The full-gap statement is `New.Data.hasGap_gridParam` in `New/UpperBound/Objects/Parameters.lean`
 of [lsernau/grh-lean][short-proof].
@@ -57,8 +57,10 @@ private theorem le_abs_sub_shifted_center_of_mem_block (ht : t < 2 * g)
     {c c' : Fin m ⊕ Fin m} (hne : c' ≠ c) {y : ℤ}
     (hy : y ∈ centeredBlock ((𝒦).center c') ((𝒦).length c')) :
     (2 : ℤ) * g ≤ |y - (2 * (𝒦).center c + enlarged.toNat)| := by
-  have hshift : enlarged.toNat ≤ 1 := by cases enlarged <;> decide
-  have hlen : (𝒦).length c' ≤ t + 1 := by cases c' <;> simp <;> omega
+  have hshift := Bool.toNat_le enlarged
+  have hlen : (𝒦).length c' ≤ t + 1 := by
+    cases c' <;> simp only [thetaGridCenterSystem_length_inl, thetaGridCenterSystem_length_inr] <;>
+      omega
   have hy' := (mem_doubledBlock.mp (mem_centeredBlock.mp hy)).1
   have hcent := le_abs_sub_thetaGridCenterSystem_center (k := k) (κ := κ) (t := t)
     (g := g) (enlarged := enlarged) hne
@@ -79,7 +81,7 @@ private theorem flips_iff_shifted (hg : 0 < g) (c : Fin m ⊕ Fin m) {y : ℤ}
     (𝒦).Flips c y ↔
       (𝒦).kind c = .up ∧ 2 * (𝒦).center c + enlarged.toNat < y ∨
       (𝒦).kind c = .down ∧ y < 2 * (𝒦).center c + enlarged.toNat := by
-  have hshift : enlarged.toNat ≤ 1 := by cases enlarged <;> decide
+  have hshift := Bool.toNat_le enlarged
   have hy' := le_abs'.mp hy
   have hup : 2 * (𝒦).center c < y ↔ 2 * (𝒦).center c + enlarged.toNat < y := by omega
   have hdown : y < 2 * (𝒦).center c ↔ y < 2 * (𝒦).center c + enlarged.toNat := by omega
@@ -111,7 +113,8 @@ theorem CenterSystem.IsParam.hasGap_thetaGridCenterSystem {ι : Type*} [Fintype 
   have hg : 0 < g := by omega
   rw [flips_iff_shifted hg c hi, flips_iff_shifted hg c hj] at hflips
   rw [le_abs'] at hi hj ⊢
-  cases hkind : (𝒦).kind c <;> simp [hkind] at hflips <;> omega
+  cases hkind : (𝒦).kind c <;>
+    simp only [hkind, true_and, reduceCtorEq, false_and, or_false, false_or] at hflips <;> omega
 
 end
 

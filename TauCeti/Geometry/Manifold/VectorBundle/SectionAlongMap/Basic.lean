@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -22,7 +23,11 @@ space. A section continuous into the total space has a continuous coordinate rea
 trivialization containing the image point. For a differentiable base map, differentiability of
 the total-space section at a point is equivalent to differentiability of its coordinate reading
 in any trivialization containing the image point. The corresponding equivalences within a set
-hold both for differentiability and for higher manifold regularity. A differentiable coordinate
+hold both for differentiability and for higher manifold regularity. On a boundaryless source, a
+`C^n` section read through an inverse chart is `C^n` in the ordinary sense
+(`TauCeti.Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm`), and a differentiable one is
+differentiable
+(`TauCeti.Manifold.differentiableAt_sectionCoord_comp_extChartAt_symm`). A differentiable coordinate
 reading has differentiable coordinates in any basis of the model fibre
 (`TauCeti.Manifold.mdifferentiableAt_repr_sectionCoord`). On the base set, a section
 expands in the local frame of a model-fibre basis with coefficients read from its coordinate
@@ -49,11 +54,13 @@ variable
 variable {N : Type*} (γ : N → M) (W : ∀ t, V (γ t))
 
 variable (𝕜) in
-/-- The model-fibre reading of a section `W` along `γ` in the vector-bundle trivialization
-centred at `x`. The continuous linear map is defined everywhere, carrying Mathlib's junk value
-`0` at parameters with `γ t` outside `(trivializationAt F V x).baseSet`. -/
-def sectionCoord (x : M) (t : N) : F :=
-  (trivializationAt F V x).continuousLinearMapAt 𝕜 (γ t) (W t)
+/-- The model-fibre reading of sections along `γ`: `sectionCoord 𝕜 γ W x t` reads `W t` in the
+vector-bundle trivialization centred at `x`. The reading is defined everywhere, carrying
+Mathlib's junk value `0` at parameters with `γ t` outside `(trivializationAt F V x).baseSet`, and
+is `𝕜`-linear in the section `W`. -/
+def sectionCoord : (∀ t, V (γ t)) →ₗ[𝕜] M → N → F :=
+  LinearMap.pi fun x ↦ LinearMap.piMap fun t ↦
+    ((trivializationAt F V x).continuousLinearMapAt 𝕜 (γ t)).toLinearMap
 
 /-- The defining formula for the coordinate reading of a section along a map. -/
 @[simp]
@@ -67,93 +74,46 @@ theorem sectionCoord_apply (x : M) (t : N) :
 theorem sectionCoord_fun_add (W' : ∀ t, V (γ t)) (x : M) :
     sectionCoord 𝕜 (F := F) γ (fun t ↦ W t + W' t) x =
       sectionCoord 𝕜 (F := F) γ W x + sectionCoord 𝕜 (F := F) γ W' x := by
-  funext t
-  exact map_add _ _ _
+  rw [← Pi.add_def, map_add, Pi.add_apply]
 
 /-- Coordinate reading commutes with pointwise subtraction of sections along a map. -/
 @[simp]
 theorem sectionCoord_fun_sub (W' : ∀ t, V (γ t)) (x : M) :
     sectionCoord 𝕜 (F := F) γ (fun t ↦ W t - W' t) x =
       sectionCoord 𝕜 (F := F) γ W x - sectionCoord 𝕜 (F := F) γ W' x := by
-  funext t
-  exact map_sub _ _ _
+  rw [← Pi.sub_def, map_sub, Pi.sub_apply]
 
 /-- Coordinate reading commutes with finite sums of sections along a map. -/
 @[simp]
 theorem sectionCoord_fun_sum {ι : Type*} (A : Finset ι) (U : ι → ∀ t, V (γ t)) (x : M) :
     sectionCoord 𝕜 (F := F) γ (fun t ↦ ∑ i ∈ A, U i t) x =
       fun t ↦ ∑ i ∈ A, sectionCoord 𝕜 (F := F) γ (U i) x t := by
-  classical
-  funext t
-  simp only [sectionCoord_apply, map_sum]
+  rw [← Finset.sum_fn, map_sum, Finset.sum_apply, Finset.sum_fn]
 
 /-- Coordinate reading commutes with pointwise scalar multiplication of a section along a map. -/
 @[simp]
 theorem sectionCoord_fun_smul (f : N → 𝕜) (x : M) :
     sectionCoord 𝕜 (F := F) γ (fun t ↦ f t • W t) x = f • sectionCoord 𝕜 (F := F) γ W x := by
-  funext t
-  exact map_smul _ _ _
+  ext t
+  simp only [sectionCoord_apply, Pi.smul_apply', map_smul]
+
+/-- Coordinate reading commutes with pointwise scalar multiplication of Pi sections. -/
+@[simp]
+theorem sectionCoord_smul (f : N → 𝕜) (x : M) :
+    sectionCoord 𝕜 (F := F) γ (f • W) x = f • sectionCoord 𝕜 (F := F) γ W x :=
+  sectionCoord_fun_smul γ W f x
 
 /-- Coordinate reading commutes with negation. -/
 @[simp]
 theorem sectionCoord_fun_neg (x : M) :
     sectionCoord 𝕜 (F := F) γ (fun t ↦ -W t) x = -sectionCoord 𝕜 (F := F) γ W x := by
-  funext t
-  exact map_neg _ _
+  rw [← Pi.neg_def, map_neg, Pi.neg_apply]
 
-/-- Coordinate reading commutes with addition of Pi sections. -/
+/-- The zero section along a map, written as a function, has zero coordinate reading. -/
 @[simp]
-theorem sectionCoord_add (W' : ∀ t, V (γ t)) (x : M) :
-    sectionCoord 𝕜 (F := F) γ (W + W') x =
-      sectionCoord 𝕜 (F := F) γ W x + sectionCoord 𝕜 (F := F) γ W' x := by
-  ext t
-  simp only [sectionCoord_apply, Pi.add_apply, map_add]
-
-/-- Coordinate reading commutes with subtraction of Pi sections. -/
-@[simp]
-theorem sectionCoord_sub (W' : ∀ t, V (γ t)) (x : M) :
-    sectionCoord 𝕜 (F := F) γ (W - W') x =
-      sectionCoord 𝕜 (F := F) γ W x - sectionCoord 𝕜 (F := F) γ W' x := by
-  ext t
-  simp only [sectionCoord_apply, Pi.sub_apply, map_sub]
-
-/-- Coordinate reading commutes with negation of Pi sections. -/
-@[simp]
-theorem sectionCoord_neg (x : M) :
-    sectionCoord 𝕜 (F := F) γ (-W) x =
-      -sectionCoord 𝕜 (F := F) γ W x := by
-  ext t
-  simp only [sectionCoord_apply, Pi.neg_apply, map_neg]
-
-/-- Coordinate reading commutes with pointwise scalar multiplication of Pi sections. -/
-@[simp]
-theorem sectionCoord_smul (f : N → 𝕜) (x : M) :
-    sectionCoord 𝕜 (F := F) γ (f • W) x =
-      f • sectionCoord 𝕜 (F := F) γ W x := by
-  ext t
-  simp only [sectionCoord_apply, Pi.smul_apply', map_smul]
-
-/-- Coordinate reading commutes with finite sums of Pi sections. -/
-@[simp]
-theorem sectionCoord_sum {ι : Type*} (A : Finset ι) (U : ι → ∀ t, V (γ t)) (x : M) :
-    sectionCoord 𝕜 (F := F) γ (∑ i ∈ A, U i) x =
-      ∑ i ∈ A, sectionCoord 𝕜 (F := F) γ (U i) x := by
-  ext t
-  simp only [sectionCoord_apply, Finset.sum_apply, map_sum]
-
-/-- Coordinate reading commutes with multiplication by a constant scalar. -/
-@[simp]
-theorem sectionCoord_const_smul (c : 𝕜) (x : M) :
-    sectionCoord 𝕜 (F := F) γ (c • W) x = c • sectionCoord 𝕜 (F := F) γ W x := by
-  funext t
-  exact map_smul _ _ _
-
-/-- The zero section along a map has zero coordinate reading. -/
-@[simp, to_fun (attr := simp) sectionCoord_fun_zero]
-theorem sectionCoord_zero (x : M) :
-    sectionCoord 𝕜 (F := F) γ (0 : ∀ t, V (γ t)) x = (0 : N → F) := by
-  funext t
-  exact map_zero _
+theorem sectionCoord_fun_zero (x : M) :
+    sectionCoord 𝕜 (F := F) γ (fun t ↦ (0 : V (γ t))) x = 0 := by
+  rw [← Pi.zero_def, map_zero, Pi.zero_apply]
 
 /-- The coordinate reading of a reparametrized section is the composition of its reading with the
 reparametrizing function. -/
@@ -176,6 +136,13 @@ theorem symmL_sectionCoord_self (t : N) :
     (trivializationAt F V (γ t)).symmL 𝕜 (γ t)
       (sectionCoord 𝕜 (F := F) γ W (γ t) t) = W t :=
   symmL_sectionCoord γ W (γ t) t (FiberBundle.mem_baseSet_trivializationAt F V (γ t))
+
+/-- A section along a map is determined by its coordinate readings. -/
+theorem sectionCoord_injective : Function.Injective (sectionCoord 𝕜 (F := F) (V := V) γ) := by
+  intro W W' h
+  funext t
+  rw [← symmL_sectionCoord_self (𝕜 := 𝕜) (F := F) γ W t,
+    ← symmL_sectionCoord_self (𝕜 := 𝕜) (F := F) γ W' t, h]
 
 /-! ### Local-frame expansion -/
 
@@ -323,5 +290,43 @@ theorem contMDiffWithinAt_sectionCoord_iff {n : ℕ∞ω} {s : Set N} {x : M} {t
     (e.coe_mem_source.mpr hx)]
   exact ⟨fun h ↦ ⟨hγ, h.congr_of_eventuallyEq heq.symm heq₀.symm⟩,
     fun h ↦ h.2.congr_of_eventuallyEq heq heq₀⟩
+
+omit [ContMDiffVectorBundle 1 F V I] in
+/-- A section of class `C^n` at `t` into the total space has a coordinate reading of class `C^n`
+at `t` whenever the image point belongs to the trivialization base set. -/
+theorem contMDiffAt_sectionCoord {n : ℕ∞ω} {x : M} {t : N} [ContMDiffVectorBundle n F V I]
+    (h : ContMDiffAt J (I.prod 𝓘(𝕜, F)) n (fun r ↦ TotalSpace.mk' F (γ r) (W r)) t)
+    (hx : γ t ∈ (trivializationAt F V x).baseSet) :
+    ContMDiffAt J 𝓘(𝕜, F) n (sectionCoord 𝕜 (F := F) γ W x) t := by
+  rw [← contMDiffWithinAt_univ] at h ⊢
+  exact (contMDiffWithinAt_sectionCoord_iff γ W
+    ((Bundle.contMDiffAt_proj V).comp_contMDiffWithinAt t h) hx).2 h
+
+omit [ContMDiffVectorBundle 1 F V I] in
+/-- On a boundaryless source, a section along `γ` that is `C^n` into the total space at the
+point over `z` has a `C^n` coordinate reading at `z` when parametrized by the inverse chart at
+`p`, in any trivialization whose base set contains the image point. -/
+theorem contDiffAt_sectionCoord_comp_extChartAt_symm {n : ℕ∞ω} [ContMDiffVectorBundle n F V I]
+    [IsManifold J n N] [J.Boundaryless] {x : M} {p : N} {z : E'}
+    (hz : z ∈ (extChartAt J p).target)
+    (hW : ContMDiffAt J (I.prod 𝓘(𝕜, F)) n
+      (fun r ↦ TotalSpace.mk' F (γ r) (W r)) ((extChartAt J p).symm z))
+    (hx : γ ((extChartAt J p).symm z) ∈ (trivializationAt F V x).baseSet) :
+    ContDiffAt 𝕜 n (sectionCoord 𝕜 (F := F) γ W x ∘ (extChartAt J p).symm) z :=
+  (contMDiffAt_sectionCoord γ W hW hx).contDiffAt_comp_extChartAt_symm_of_mem_target hz
+
+/-- On a boundaryless source, a section along `γ` that is differentiable into the total space at
+the point over `z` has a differentiable coordinate reading at `z` when parametrized by the inverse
+chart at `p`, in any trivialization whose base set contains the image point. -/
+theorem differentiableAt_sectionCoord_comp_extChartAt_symm [IsManifold J 1 N] [J.Boundaryless]
+    {x : M} {p : N} {z : E'} (hz : z ∈ (extChartAt J p).target)
+    (hW : MDifferentiableAt J (I.prod 𝓘(𝕜, F))
+      (fun r ↦ TotalSpace.mk' F (γ r) (W r)) ((extChartAt J p).symm z))
+    (hx : γ ((extChartAt J p).symm z) ∈ (trivializationAt F V x).baseSet) :
+    DifferentiableAt 𝕜 (sectionCoord 𝕜 (F := F) γ W x ∘ (extChartAt J p).symm) z := by
+  have h := (mdifferentiableAt_sectionCoord γ W hW hx).comp_mdifferentiableWithinAt z
+    (mdifferentiableWithinAt_extChartAt_symm hz)
+  rw [J.range_eq_univ, mdifferentiableWithinAt_univ] at h
+  exact h.differentiableAt
 
 end TauCeti.Manifold

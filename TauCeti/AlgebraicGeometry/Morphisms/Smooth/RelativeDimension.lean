@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.RingTheory.Smooth.KrullDimension
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # The relative dimension of smooth morphisms
@@ -41,6 +42,9 @@ subsets of a Jacobson scheme, so they contain closed points.
   irreducible `k`-scheme of dimension `n` is smooth of relative dimension `n`;
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_of_smoothOfRelativeDimension`: conversely,
   a nonempty scheme smooth of relative dimension `n` over `k` has dimension `n`;
+* `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_of_smooth_comp_toField`:
+  the relative dimension of a smooth map between smooth irreducible schemes over a field
+  is the difference of their dimensions;
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_one_of_isFunctionField`: a smooth curve is
   smooth of relative dimension one;
 * `TauCeti.AlgebraicGeometry.relativeDimensionLE_of_smoothOfRelativeDimension`: over any base,
@@ -176,3 +180,37 @@ instance relativeDimensionLE_of_smoothOfRelativeDimension {X Y : Scheme.{u}}
         h n hSmooth).le
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry
+
+/-- **The relative dimension of a smooth map between irreducible varieties.** The relative
+dimension is the difference of the absolute dimensions. The source and target need not be
+separated or quasi-compact. -/
+theorem smoothOfRelativeDimension_of_smooth_comp_toField {k : Type u} [Field k]
+    {X Y : Scheme.{u}} [IrreducibleSpace X] [IrreducibleSpace Y] (f : X ⟶ Y) [Smooth f]
+    (q : Y ⟶ Spec (.of k)) [Smooth q] {m n : ℕ}
+    (hX : topologicalKrullDim X = m) (hY : topologicalKrullDim Y = n) :
+    n ≤ m ∧ SmoothOfRelativeDimension (m - n) f := by
+  have : SmoothOfRelativeDimension n q := smoothOfRelativeDimension_of_topologicalKrullDim_eq q hY
+  have localDim (x : X) :
+      ∃ (V : X.Opens) (d : ℕ), x ∈ V ∧ d + n = m ∧
+        SmoothOfRelativeDimension d (V.ι ≫ f) := by
+    obtain ⟨V, d, hx, hV⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
+    have : Nonempty V := ⟨⟨x, hx⟩⟩
+    have hcomp : SmoothOfRelativeDimension (d + n) ((V.ι ≫ f) ≫ q) := inferInstance
+    have hdim : topologicalKrullDim V = topologicalKrullDim X :=
+      topologicalKrullDim_eq_of_isOpenEmbedding_of_locallyOfFiniteType (f ≫ q)
+        V.ι.isOpenEmbedding
+    rw [topologicalKrullDim_eq_of_smoothOfRelativeDimension ((V.ι ≫ f) ≫ q) (n := d + n),
+      hX] at hdim
+    exact ⟨V, d, hx, by exact_mod_cast hdim, hV⟩
+  obtain ⟨x⟩ : Nonempty X := inferInstance
+  obtain ⟨_, d, -, hdim, -⟩ := localDim x
+  refine ⟨by omega, IsZariskiLocalAtSource.of_forall_exists_ι_comp fun y ↦ ?_⟩
+  obtain ⟨V, e, hy, he, hV⟩ := localDim y
+  obtain rfl : e = m - n := by omega
+  exact ⟨V, hy, hV⟩
+
+end AlgebraicGeometry.Scheme.Hom

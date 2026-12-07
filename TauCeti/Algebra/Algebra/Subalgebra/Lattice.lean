@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 /-!
 # Supplements to the lattice of subalgebras
 
-This file collects six small facts about subalgebras that Mathlib's
+This file collects eight small facts about subalgebras that Mathlib's
 `Mathlib.Algebra.Algebra.Subalgebra.Lattice` does not state.
 
 For an injective `algebraMap R A`, `Algebra.botEquivOfInjective` identifies the bottom subalgebra
@@ -25,6 +25,9 @@ creates nothing beyond its span: the products that `Algebra.adjoin` forms lie in
 If a set `s` generates `A` as an `R`-algebra, then its image under an algebra map `f : A →ₐ[R] B`
 generates the range of `f`.
 
+The members `f i` of a family, viewed as elements of the subalgebra `Algebra.adjoin R (Set.range f)`
+that they generate, generate that subalgebra.
+
 Restricting a linear map whose image generates an algebra to a spanning family of submodules still
 yields an algebra-generating image.
 
@@ -35,6 +38,9 @@ element of a set `s ⊆ B` is stable under the action of every element of the su
 
 The bottom subalgebra `⊥`, the image of the scalars, is commutative.
 
+In a commutative semiring without zero divisors, ambient divisibility descends to the saturation of
+a subalgebra by its nonzerodivisors.
+
 ## Main results
 
 * `Algebra.algebraMap_botEquivOfInjective`: `algebraMap R A (botEquivOfInjective h x) = x` for
@@ -43,11 +49,22 @@ The bottom subalgebra `⊥`, the image of the scalars, is commutative.
   as a submodule, is `Submodule.span R (M : Set A)`.
 * `Algebra.adjoin_image_eq_range`: if `Algebra.adjoin R s = ⊤`, then
   `Algebra.adjoin R (f '' s) = f.range`.
+* `Algebra.adjoin_range_subtype_mk_eq_top`: the elements `⟨f i, _⟩` generate
+  `Algebra.adjoin R (Set.range f)`.
 * `TauCeti.Algebra.adjoin_range_sigma_eq_top`: restricting a linear map with algebra-generating
   range to a spanning family of submodules still has algebra-generating range.
 * `Submodule.smul_mem_of_mem_adjoin`: an `R`-submodule stable under the action of `s` is stable
   under the action of `Algebra.adjoin R s`.
 * `Subalgebra.isMulCommutative_bot`: the instance `IsMulCommutative (⊥ : Subalgebra R A)`.
+* `Subalgebra.dvd_saturation_of_coe_dvd`: in a commutative semiring without zero divisors, ambient
+  divisibility descends to the saturation of a subalgebra by its nonzerodivisors.
+
+## Provenance
+
+`Subalgebra.dvd_saturation_of_coe_dvd` is adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/PadicComparison/Descent/AlmostDescent.lean` (`valuationRing_saturation_range`).
 -/
 
 public section
@@ -80,6 +97,16 @@ generates the range of `f`. -/
 theorem adjoin_image_eq_range {B : Type*} [Semiring B] [Algebra R B] (f : A →ₐ[R] B) {s : Set A}
     (hs : adjoin R s = ⊤) : adjoin R (f '' s) = f.range := by
   rw [adjoin_image, hs, map_top]
+
+/-- The members `f i` of a family generate the subalgebra `Algebra.adjoin R (Set.range f)`, also
+when viewed as elements of it. -/
+theorem adjoin_range_subtype_mk_eq_top {ι : Type*} (f : ι → A) :
+    adjoin R (Set.range fun i ↦
+      (⟨f i, subset_adjoin (Set.mem_range_self i)⟩ : adjoin R (Set.range f))) = ⊤ := by
+  rw [← adjoin_adjoin_coe_preimage]
+  congr 1
+  ext x
+  simp [Subtype.ext_iff, eq_comm]
 
 end Algebra
 
@@ -130,5 +157,23 @@ instance isMulCommutative_bot : IsMulCommutative (⊥ : Subalgebra R A) :=
   Algebra.adjoin_empty R A ▸ Algebra.isMulCommutative_adjoin R (by simp)
 
 end Subalgebra
+
+/-- In a commutative semiring without zero divisors, divisibility in the ambient semiring descends
+to divisibility in the saturation of a subalgebra by its nonzerodivisors. -/
+theorem Subalgebra.dvd_saturation_of_coe_dvd {S A : Type*} [CommSemiring S] [CommSemiring A]
+    [NoZeroDivisors A] [Algebra S A] (T : Subalgebra S A)
+    {y z : T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left}
+    (hyz : (y : A) ∣ (z : A)) : y ∣ z := by
+  obtain ⟨w, hw⟩ := hyz
+  obtain rfl | hy := eq_or_ne y 0
+  · exact ⟨0, Subtype.ext (by simpa using hw)⟩
+  · obtain ⟨v, ⟨hvT, hvnzd⟩, hvy⟩ := y.property
+    have hmem : v * (y : A) * w ∈ T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left := by
+      rw [mul_assoc, ← hw]
+      exact mul_mem (T.le_saturation hvT) z.property
+    have hwV : w ∈ T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left :=
+      T.mem_saturation_of_mul_mem_left hmem
+        ⟨hvy, mul_mem hvnzd (mem_nonZeroDivisors_of_ne_zero (Subtype.coe_ne_coe.mpr hy))⟩
+    exact ⟨⟨w, hwV⟩, Subtype.ext hw⟩
 
 end

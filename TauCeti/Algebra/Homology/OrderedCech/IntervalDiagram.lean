@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Homology.OrderedCech.Cone
 public import TauCeti.Algebra.Homology.TotalComplex.Additive
 public import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.Order.Extension.Linear
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Interval diagrams and their flag totals
@@ -56,15 +57,20 @@ The two results are Pardon's Lemmas A.7.4 and A.7.3.
   (`HomologicalComplex.quasiIso_of_isColimit_cofan`), and the comparison of total complexes with
   quasi-isomorphic rows (`HomologicalComplex₂.quasiIso_total_map_of_rows`) applies to the flipped
   bicomplexes.
-* **The top value computes the total** (`IntervalDiagram.quasiIso_topι`). On a finite poset with a
-  greatest element `⊤`, if every arrow `A[s, t] ⟶ A[s, t']` shrinking an interval at its upper end
-  is a quasi-isomorphism, then the inclusion `IntervalDiagram.topι A` of `A[⊤, ⊤]` in the total,
-  as the summand of the one-vertex flag `⊤`, is a quasi-isomorphism. The upper extension
-  `IntervalDiagram.upper A : [s, t] ↦ A[s, ⊤]` maps to `A` by such arrows
-  (`IntervalDiagram.upperMap`), so its total is quasi-isomorphic to that of `A` by the first
-  result. In the upper extension, adjoining `⊤` to a flag does not change its value, so its flag
-  complex is the ordered Čech complex of a cone with vertex `⊤`, and `σ ↦ ± (σ ∪ {⊤})` contracts
-  every row of its flag bicomplex onto `A[⊤, ⊤]`
+* **A greatest value computes the total** (`IntervalDiagram.quasiIso_vertexι`). Let `T ⊆ S` be
+  order-connected with a greatest element `m`, and let `A` be acyclic on the intervals not
+  contained in `T`. If every arrow `A[s, t] ⟶ A[s, t']` shrinking an interval in `T` at its upper
+  end is a quasi-isomorphism, then the inclusion `IntervalDiagram.vertexι A m` of `A[m, m]` in the
+  total, as the summand of the one-vertex flag `m`, is a quasi-isomorphism. For `T = S` with a
+  greatest element `⊤` this is Pardon's Lemma A.7.3 (`IntervalDiagram.quasiIso_vertexι_top`); the
+  relative form computes the total of a diagram that is acyclic away from `T`, such as the stalk
+  at a point of a diagram of sheaves supported on the members of an open cover. The cone diagram,
+  `[s, t] ↦ A[s, m]` on the intervals in `T` and zero elsewhere, maps to `A` by the arrows
+  `A[s, m] ⟶ A[s, t]` on the intervals in `T` and by the zero map into an acyclic complex
+  elsewhere. Both are quasi-isomorphisms, so its total is quasi-isomorphic to that of `A` by the
+  first result. In the cone diagram, adjoining `m` to a flag does not change its value, so its
+  flag complex is the ordered Čech complex of a cone with vertex `m`, and `σ ↦ ± (σ ∪ {m})`
+  contracts every row of its flag bicomplex onto `A[m, m]`
   (`CategoryTheory.Functor.orderedCechHomotopyEquivOfVertex`).
 
 ## Main definitions
@@ -80,13 +86,17 @@ The two results are Pardon's Lemmas A.7.4 and A.7.3.
   induced on it by maps of interval diagrams, together the functor
   `TauCeti.IntervalDiagram.totalFunctor`, isomorphic to the total complex of the flipped flag
   complex (`TauCeti.IntervalDiagram.totalFunctorIsoFlip`).
-* `TauCeti.IntervalDiagram.topι`: the inclusion of `A[⊤, ⊤]` in the total.
+* `TauCeti.IntervalDiagram.vertexι`: the inclusion of the value `A[m, m]` in the total.
+* `TauCeti.IntervalDiagram.totalDesc`: the chain map from the total to the point of a cocone over
+  `A`, given by the legs on the one-vertex flags and by zero on the longer flags. Pardon's global
+  trace of an implicit atlas is of this form.
 
 ## Main results
 
 * `TauCeti.IntervalDiagram.flagComplexι_d`: the alternating deletion differential.
 * `TauCeti.IntervalDiagram.quasiIso_totalMap`: Pardon, Lemma A.7.4.
-* `TauCeti.IntervalDiagram.quasiIso_topι`: Pardon, Lemma A.7.3.
+* `TauCeti.IntervalDiagram.quasiIso_vertexι`, `TauCeti.IntervalDiagram.quasiIso_vertexι_top`:
+  Pardon, Lemma A.7.3.
 
 ## References
 
@@ -190,6 +200,50 @@ namespace IntervalDiagram
 
 variable {S : Type w} [PartialOrder S] {C : Type u} [Category.{v} C]
 
+section PropCoprod
+
+/-! ### Coproducts over the proofs of a proposition
+
+The values of an interval diagram on the flags and of the cone diagram below are coproducts indexed
+by the proofs of a proposition: the object itself if the proposition holds, and the empty coproduct
+otherwise. -/
+
+variable [HasCoproducts.{w} C] {P : Prop}
+
+/-- The coproduct of the objects `X h` over the proofs `h` of a proposition `P`. -/
+private abbrev propCoprod (X : P → C) : C :=
+  ∐ fun h : ULift.{w} (PLift P) ↦ X h.down.down
+
+/-- The inclusion of `X h` in the coproduct over the proofs of `P`. -/
+private def propCoprodι (X : P → C) (h : P) : X h ⟶ propCoprod X :=
+  Sigma.ι (fun h : ULift.{w} (PLift P) ↦ X h.down.down) ⟨⟨h⟩⟩
+
+private lemma propCoprod_hom_ext {X : P → C} {Y : C} {f g : propCoprod X ⟶ Y}
+    (h : ∀ h : P, propCoprodι X h ≫ f = propCoprodι X h ≫ g) : f = g :=
+  Sigma.hom_ext _ _ fun h' ↦ h h'.down.down
+
+/-- The morphism out of the coproduct over the proofs of `P` given on each `X h`. -/
+private def propCoprodDesc {X : P → C} {Y : C} (f : ∀ h : P, X h ⟶ Y) : propCoprod X ⟶ Y :=
+  Sigma.desc fun h ↦ f h.down.down
+
+@[reassoc (attr := simp)]
+private lemma propCoprodι_propCoprodDesc {X : P → C} {Y : C} (f : ∀ h : P, X h ⟶ Y) (h : P) :
+    propCoprodι X h ≫ propCoprodDesc f = f h :=
+  Sigma.ι_comp_desc (fun h : ULift.{w} (PLift P) ↦ f h.down.down) ⟨⟨h⟩⟩
+
+/-- If `P` holds, the inclusion of `X h` in the coproduct over the proofs of `P` is an
+isomorphism. -/
+private lemma isIso_propCoprodι (X : P → C) (h : P) : IsIso (propCoprodι X h) :=
+  ⟨propCoprodDesc (Y := X h) fun _ ↦ 𝟙 _, by simp, propCoprod_hom_ext fun h' ↦ by
+    rw [propCoprodι_propCoprodDesc_assoc, Category.id_comp, Category.comp_id]⟩
+
+/-- If `P` fails, the coproduct over the proofs of `P` is a zero object. -/
+private lemma isZero_propCoprod [HasZeroMorphisms C] {X : P → C} (h : ¬ P) :
+    IsZero (propCoprod X) :=
+  (IsZero.iff_id_eq_zero _).2 (propCoprod_hom_ext fun h' ↦ (h h').elim)
+
+end PropCoprod
+
 section Flags
 
 variable [HasCoproducts.{w} C]
@@ -198,38 +252,36 @@ variable [HasCoproducts.{w} C]
 `s₀ < ⋯ < sₚ`, and the empty coproduct otherwise. It is a coproduct indexed by the proofs that
 `s` is a flag. -/
 def flagObj (A : IntervalDiagram S C) (s : Finset (LinearExtension S)) : C :=
-  ∐ fun h : ULift.{w} (PLift (IsFlag s)) ↦ A.obj (op (flagInterval h.down.down))
+  propCoprod fun hs : IsFlag s ↦ A.obj (op (flagInterval hs))
 
 /-- The inclusion of `A[s₀, sₚ]` in `IntervalDiagram.flagObj A s` for a flag `s`. -/
 def flagObjι (A : IntervalDiagram S C) {s : Finset (LinearExtension S)} (hs : IsFlag s) :
     A.obj (op (flagInterval hs)) ⟶ A.flagObj s :=
-  Sigma.ι (fun h : ULift.{w} (PLift (IsFlag s)) ↦ A.obj (op (flagInterval h.down.down))) ⟨⟨hs⟩⟩
+  propCoprodι (fun hs : IsFlag s ↦ A.obj (op (flagInterval hs))) hs
 
 /-- Morphisms out of `IntervalDiagram.flagObj A s` are determined on the summand of a flag. -/
 @[ext]
 lemma flagObj_hom_ext (A : IntervalDiagram S C) {s : Finset (LinearExtension S)} {Y : C}
     {f g : A.flagObj s ⟶ Y} (h : ∀ hs : IsFlag s, A.flagObjι hs ≫ f = A.flagObjι hs ≫ g) :
     f = g :=
-  Sigma.hom_ext _ _ fun hs ↦ h hs.down.down
+  propCoprod_hom_ext (X := fun hs : IsFlag s ↦ A.obj (op (flagInterval hs))) h
 
 /-- The morphism out of `IntervalDiagram.flagObj A s` given on the summand of a flag. -/
 def flagObjDesc (A : IntervalDiagram S C) {s : Finset (LinearExtension S)} {Y : C}
     (f : ∀ hs : IsFlag s, A.obj (op (flagInterval hs)) ⟶ Y) : A.flagObj s ⟶ Y :=
-  Sigma.desc fun h ↦ f h.down.down
+  propCoprodDesc f
 
 @[reassoc (attr := simp)]
 lemma flagObjι_flagObjDesc (A : IntervalDiagram S C) {s : Finset (LinearExtension S)} {Y : C}
     (f : ∀ hs : IsFlag s, A.obj (op (flagInterval hs)) ⟶ Y) (hs : IsFlag s) :
     A.flagObjι hs ≫ A.flagObjDesc f = f hs :=
-  Sigma.ι_comp_desc (fun h : ULift.{w} (PLift (IsFlag s)) ↦ f h.down.down) ⟨⟨hs⟩⟩
+  propCoprodι_propCoprodDesc f hs
 
 /-- On a flag `s` the summand inclusion `A[s₀, sₚ] ⟶ IntervalDiagram.flagObj A s` is an
 isomorphism, as the coproduct is indexed by the proofs that `s` is a flag. -/
 instance isIso_flagObjι (A : IntervalDiagram S C) {s : Finset (LinearExtension S)}
     (hs : IsFlag s) : IsIso (A.flagObjι hs) :=
-  ⟨A.flagObjDesc (Y := A.obj (op (flagInterval hs))) fun _ ↦ 𝟙 _, by simp, by
-    ext hs'
-    rw [flagObjι_flagObjDesc_assoc, Category.id_comp, Category.comp_id]⟩
+  isIso_propCoprodι (fun hs : IsFlag s ↦ A.obj (op (flagInterval hs))) hs
 
 variable [HasZeroMorphisms C]
 
@@ -538,149 +590,28 @@ lemma totalFunctorIsoFlip_inv_app (A : IntervalDiagram S (ChainComplex D ℕ)) :
 
 end Total
 
-section Upper
-
-variable [OrderTop S]
-
-/-- The interval `[s, ⊤]` with the same lower end as `I = [s, t]`. -/
-def upperInterval (I : NonemptyInterval S) : NonemptyInterval S :=
-  ⟨(I.fst, ⊤), le_top⟩
-
-@[simp]
-lemma upperInterval_fst (I : NonemptyInterval S) : (upperInterval I).fst = I.fst := (rfl)
-
-@[simp]
-lemma upperInterval_snd (I : NonemptyInterval S) : (upperInterval I).snd = ⊤ := (rfl)
-
-lemma upperInterval_mono {I J : NonemptyInterval S} (h : I ≤ J) :
-    upperInterval I ≤ upperInterval J :=
-  NonemptyInterval.le_def.2 ⟨(NonemptyInterval.le_def.1 h).1, le_rfl⟩
-
-lemma le_upperInterval (I : NonemptyInterval S) : I ≤ upperInterval I :=
-  NonemptyInterval.le_def.2 ⟨le_rfl, le_top⟩
-
-lemma upperInterval_le_upperInterval_iff {I J : NonemptyInterval S} :
-    upperInterval J ≤ upperInterval I ↔ I.fst ≤ J.fst := by
-  simp [NonemptyInterval.le_def, upperInterval]
-
-/-- The interval diagram `[s, t] ↦ A[s, ⊤]`, whose arrows `A[s, ⊤] ⟶ A[s', ⊤]` are those of `A`.
-Its arrows between intervals with the same lower end are identities. -/
-abbrev upper (A : IntervalDiagram S C) : IntervalDiagram S C where
-  obj I := A.obj (op (upperInterval I.unop))
-  map f := A.map (homOfLE (upperInterval_mono (leOfHom f.unop))).op
-  map_id _ := by simp
-  map_comp _ _ := by rw [← A.map_comp, ← op_comp, homOfLE_comp]
-
-/-- The map `A[s, ⊤] ⟶ A[s, t]` from the upper extension of `A` to `A`. -/
-def upperMap (A : IntervalDiagram S C) : A.upper ⟶ A where
-  app I := A.map (homOfLE (le_upperInterval I.unop)).op
-  naturality _ _ _ := by
-    simp only [← A.map_comp]
-    -- Morphisms in the poset of intervals are unique, so `congr 1` closes the goal.
-    congr 1
-
-@[simp]
-lemma upperMap_app (A : IntervalDiagram S C) (I : (NonemptyInterval S)ᵒᵖ) :
-    A.upperMap.app I = A.map (homOfLE (le_upperInterval I.unop)).op := (rfl)
-
-end Upper
-
-section Cone
-
-/-! ### The cone on the top vertex
-
-For the upper extension `B = IntervalDiagram.upper A` of an interval diagram, adjoining the top
-vertex `⊤` to a flag `σ` does not change `B[σ₀, σₚ] = A[σ₀, ⊤]`. So the flag complex of `B` is the
-ordered Čech complex of a cone with vertex `⊤`, which is chain homotopy equivalent to its value on
-the one-vertex flag `⊤` (`CategoryTheory.Functor.orderedCechHomotopyEquivOfVertex`). -/
-
-variable [Preadditive C] [HasCoproducts.{w} C] [OrderTop S] (A : IntervalDiagram S C)
-
-/-- The top vertex, as an element of the linear extension. -/
-private abbrev topVertex : LinearExtension S := toLinearExtension (⊤ : S)
-
-private lemma IsFlag.insert_topVertex {σ : Finset (LinearExtension S)} (hσ : IsFlag σ) :
-    IsFlag (insert (topVertex (S := S)) σ) where
-  nonempty := insert_nonempty _ _
-  total a ha b hb := by
-    rw [mem_insert] at ha hb
-    rcases ha with rfl | ha <;> rcases hb with rfl | hb
-    · exact Or.inl le_rfl
-    · exact Or.inr (by simp)
-    · exact Or.inl (by simp)
-    · exact hσ.total a ha b hb
-
-/-- Adjoining `⊤` to a flag does not lower the least vertex. -/
-private lemma upper_le_of_subset_insert {σ τ : Finset (LinearExtension S)} (hσ : IsFlag σ)
-    (hτ : IsFlag τ) (h : τ ⊆ insert topVertex σ) :
-    upperInterval (flagInterval hτ) ≤ upperInterval (flagInterval hσ) := by
-  rw [upperInterval_le_upperInterval_iff, flagInterval_fst, flagInterval_fst]
-  rcases mem_insert.1 (h (τ.min'_mem hτ.nonempty)) with hm | hm
-  · simp [hm]
-  · exact hσ.min'_le hm
-
-/-- The arrow `A[s, ⊤] ⟶ A[s', ⊤]` of the upper extension for `s ≤ s'`. -/
-private def coef {I J : NonemptyInterval S} (h : upperInterval J ≤ upperInterval I) :
-    A.upper.obj (op I) ⟶ A.upper.obj (op J) :=
-  A.map (homOfLE h).op
-
-omit [Preadditive C] [HasCoproducts.{w} C] in
-@[reassoc]
-private lemma coef_comp {I J K : NonemptyInterval S} (h : upperInterval J ≤ upperInterval I)
-    (h' : upperInterval K ≤ upperInterval J) :
-    coef A h ≫ coef A h' = coef A (h'.trans h) := by
-  rw [coef, coef, coef, ← A.map_comp, ← op_comp, homOfLE_comp]
-
-omit [Preadditive C] [HasCoproducts.{w} C] in
-private lemma upper_map_eq_coef {I J : NonemptyInterval S} (h : J ≤ I) :
-    A.upper.map (homOfLE h).op = coef A (upperInterval_mono h) := (rfl)
-
-omit [Preadditive C] [HasCoproducts.{w} C] in
-private lemma coef_refl {I : NonemptyInterval S} (h : upperInterval I ≤ upperInterval I) :
-    coef A h = 𝟙 _ := by
-  simp [coef]
-
-/-- Restricting the upper extension from `σ ∪ {⊤}` to a nonempty set `σ` of vertices is an
-isomorphism: both are flags or neither is, with the same least vertex. -/
-private lemma isIso_upper_flagFunctor_map (σ : Finset (LinearExtension S)) (hσ : σ.Nonempty) :
-    IsIso (A.upper.flagFunctor.map (homOfLE (subset_insert topVertex σ)).op) := by
-  refine ⟨A.upper.flagObjDesc fun hσ' ↦ coef A
-      (upper_le_of_subset_insert hσ' hσ'.insert_topVertex subset_rfl) ≫
-    A.upper.flagObjι hσ'.insert_topVertex, ?_, ?_⟩
-  · ext hs
-    have hσ' := hs.mono (subset_insert _ _) hσ
-    rw [flagObjι_flagObjDesc_assoc, flagRestrict_of_isFlag _ hs _ hσ',
-      Category.assoc, flagObjι_flagObjDesc, upper_map_eq_coef, coef_comp_assoc, coef_refl,
-      Category.id_comp, Category.comp_id]
-  · ext hσ'
-    rw [flagObjι_flagObjDesc_assoc, Category.assoc, flagObjι_flagObjDesc,
-      flagRestrict_of_isFlag _ _ _ hσ', upper_map_eq_coef, coef_comp_assoc, coef_refl,
-      Category.id_comp, Category.comp_id]
-
-end Cone
-
-
-section Top
+section Vertex
 
 variable {D : Type u} [Category.{v} D] [Preadditive D] [HasFiniteCoproducts D]
-  [HasCoproducts.{w} D] [OrderTop S]
+  [HasCoproducts.{w} D]
 
-lemma flagInterval_singleton_top :
-    flagInterval (IsFlag.singleton (toLinearExtension (⊤ : S))) = NonemptyInterval.pure ⊤ := by
+/-- The interval of the one-vertex flag `m` is the one-point interval `[m, m]`. -/
+lemma flagInterval_singleton_toLinearExtension (m : S) :
+    flagInterval (IsFlag.singleton (toLinearExtension m)) = NonemptyInterval.pure m := by
   simp
 
-/-- The inclusion of `A[⊤, ⊤]` as the summand of the one-vertex flag `⊤` in the column `0` of the
+/-- The inclusion of `A[m, m]` as the summand of the one-vertex flag `m` in the column `0` of the
 flag complex. -/
-private def topFlagι (A : IntervalDiagram S (ChainComplex D ℕ)) :
-    A.obj (op (NonemptyInterval.pure ⊤)) ⟶ A.flagComplex.X 0 :=
-  A.map (homOfLE flagInterval_singleton_top.le).op ≫
-    A.flagComplexι (IsFlag.singleton (toLinearExtension (⊤ : S))) (card_singleton _)
+private def vertexFlagι (A : IntervalDiagram S (ChainComplex D ℕ)) (m : S) :
+    A.obj (op (NonemptyInterval.pure m)) ⟶ A.flagComplex.X 0 :=
+  A.map (homOfLE (flagInterval_singleton_toLinearExtension m).le).op ≫
+    A.flagComplexι (IsFlag.singleton (toLinearExtension m)) (card_singleton _)
 
-/-- The inclusion of `A[⊤, ⊤]` in the total of an interval diagram on a poset with a greatest
-element, as the summand of the one-vertex flag `⊤`. -/
-def topι (A : IntervalDiagram S (ChainComplex D ℕ)) :
-    A.obj (op (NonemptyInterval.pure ⊤)) ⟶ A.total where
-  f q := (topFlagι A).f q ≫
+/-- The inclusion of `A[m, m]` in the total of an interval diagram, as the summand of the
+one-vertex flag `m`. -/
+def vertexι (A : IntervalDiagram S (ChainComplex D ℕ)) (m : S) :
+    A.obj (op (NonemptyInterval.pure m)) ⟶ A.total where
+  f q := (vertexFlagι A m).f q ≫
     HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 0 q q (zero_add q)
   comm' := by
     rintro _ q rfl
@@ -688,28 +619,314 @@ def topι (A : IntervalDiagram S (ChainComplex D ℕ)) :
       HomologicalComplex₂.ι_D₁, HomologicalComplex₂.ι_D₂,
       HomologicalComplex₂.d₁_eq_zero _ _ _ _ _ (by simp), zero_add,
       HomologicalComplex₂.d₂_eq _ _ 0 (ComplexShape.down_mk _ _ rfl) q (by simp),
-      ← Category.assoc, ← (topFlagι A).comm]
+      ← Category.assoc, ← (vertexFlagι A m).comm]
     simp
 
-lemma topι_f (A : IntervalDiagram S (ChainComplex D ℕ)) (q : ℕ) :
-    A.topι.f q = (A.map (homOfLE flagInterval_singleton_top.le).op ≫
-      A.flagComplexι (IsFlag.singleton (toLinearExtension (⊤ : S))) (card_singleton _)).f q ≫
+lemma vertexι_f (A : IntervalDiagram S (ChainComplex D ℕ)) (m : S) (q : ℕ) :
+    (A.vertexι m).f q = (A.map (homOfLE (flagInterval_singleton_toLinearExtension m).le).op ≫
+      A.flagComplexι (IsFlag.singleton (toLinearExtension m)) (card_singleton _)).f q ≫
         HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 0 q q (zero_add q) :=
   (rfl)
 
-/-- The inclusion of the top value in the total is natural in the interval diagram. -/
+/-- The inclusion of the value on a one-point interval in the total is natural in the interval
+diagram. -/
 @[reassoc (attr := simp)]
-lemma topι_totalMap {A B : IntervalDiagram S (ChainComplex D ℕ)} (α : A ⟶ B) :
-    A.topι ≫ totalMap α = α.app (op (NonemptyInterval.pure ⊤)) ≫ B.topι := by
-  -- `topι` is `topFlagι` followed by the inclusion of column `0` in the total.
-  have h : topFlagι A ≫ (flagComplexMap α).f 0 =
-      α.app (op (NonemptyInterval.pure ⊤)) ≫ topFlagι B := by
-    simp [topFlagι]
+lemma vertexι_totalMap {A B : IntervalDiagram S (ChainComplex D ℕ)} (α : A ⟶ B) (m : S) :
+    A.vertexι m ≫ totalMap α = α.app (op (NonemptyInterval.pure m)) ≫ B.vertexι m := by
+  -- `vertexι` is `vertexFlagι` followed by the inclusion of column `0` in the total.
+  have h : vertexFlagι A m ≫ (flagComplexMap α).f 0 =
+      α.app (op (NonemptyInterval.pure m)) ≫ vertexFlagι B m := by
+    simp [vertexFlagι]
   ext q : 1
-  simp only [HomologicalComplex.comp_f, topι, Category.assoc, ιTotal_totalMap]
+  simp only [HomologicalComplex.comp_f, vertexι, Category.assoc, ιTotal_totalMap]
   rw [← HomologicalComplex.comp_f_assoc, h, HomologicalComplex.comp_f_assoc]
 
-end Top
+end Vertex
+
+section Cone
+
+/-! ### The cone on a greatest vertex
+
+Let `T ⊆ S` be order-connected with a greatest element `m`. The *cone diagram* of an interval
+diagram `A` sends an interval `[s, t]` inside `T` to `A[s, m]`, and every other interval to the
+empty coproduct. It maps to `A` by the arrows `A[s, m] ⟶ A[s, t]` on the intervals in `T`, and by
+zero elsewhere. Adjoining `m` to a flag does not change its value in the cone diagram, so its flag
+complex is the ordered Čech complex of a cone with vertex `m`, which is chain homotopy equivalent to
+its value on the one-vertex flag `m` (`CategoryTheory.Functor.orderedCechHomotopyEquivOfVertex`). -/
+
+variable [HasCoproducts.{w} C] (A : IntervalDiagram S C) {T : Set S} {m : S}
+
+/-- An interval lies in `T` if both of its ends do. -/
+private def IsIn (T : Set S) (I : NonemptyInterval S) : Prop :=
+  I.fst ∈ T ∧ I.snd ∈ T
+
+/-- A subinterval of an interval in an order-connected set lies in it. -/
+private lemma IsIn.mono (hT : T.OrdConnected) {I J : NonemptyInterval S} (h : I ≤ J)
+    (hJ : IsIn T J) : IsIn T I := by
+  obtain ⟨h₁, h₂⟩ := NonemptyInterval.le_def.1 h
+  exact ⟨hT.out hJ.1 hJ.2 ⟨h₁, I.fst_le_snd.trans h₂⟩,
+    hT.out hJ.1 hJ.2 ⟨h₁.trans I.fst_le_snd, h₂⟩⟩
+
+/-- Each vertex of a flag whose interval lies in an order-connected set lies in it. -/
+private lemma IsIn.mem_of_mem (hT : T.OrdConnected) {σ : Finset (LinearExtension S)}
+    {hσ : IsFlag σ} (h : IsIn T (flagInterval hσ)) {a : LinearExtension S} (ha : a ∈ σ) :
+    ofLinearExtension a ∈ T :=
+  hT.out h.1 h.2 ⟨hσ.min'_le ha, hσ.le_max' ha⟩
+
+/-- The interval `[s, m]` with the same lower end as an interval `[s, t]` in `T`. -/
+private def coneInterval (hm : IsGreatest T m) {I : NonemptyInterval S} (hI : IsIn T I) :
+    NonemptyInterval S :=
+  ⟨(I.fst, m), hm.2 hI.1⟩
+
+private lemma le_coneInterval (hm : IsGreatest T m) {I : NonemptyInterval S} (hI : IsIn T I) :
+    I ≤ coneInterval hm hI :=
+  NonemptyInterval.le_def.2 ⟨le_rfl, hm.2 hI.2⟩
+
+private lemma coneInterval_mono (hm : IsGreatest T m) {I J : NonemptyInterval S} (h : I ≤ J)
+    (hI : IsIn T I) (hJ : IsIn T J) : coneInterval hm hI ≤ coneInterval hm hJ :=
+  NonemptyInterval.le_def.2 ⟨(NonemptyInterval.le_def.1 h).1, le_rfl⟩
+
+/-- The value of the cone diagram on an interval `I = [s, t]`: `A[s, m]` if `I` lies in `T`, and
+the empty coproduct otherwise. It is a coproduct indexed by the proofs that `I` lies in `T`. -/
+private abbrev coneObj (hm : IsGreatest T m) (I : NonemptyInterval S) : C :=
+  propCoprod fun hI : IsIn T I ↦ A.obj (op (coneInterval hm hI))
+
+/-- The inclusion of `A[s, m]` in the value of the cone diagram on an interval `[s, t]` in `T`. -/
+private abbrev coneObjι (hm : IsGreatest T m) {I : NonemptyInterval S} (hI : IsIn T I) :
+    A.obj (op (coneInterval hm hI)) ⟶ coneObj A hm I :=
+  propCoprodι (fun hI : IsIn T I ↦ A.obj (op (coneInterval hm hI))) hI
+
+/-- The *cone diagram* `[s, t] ↦ A[s, m]` on the intervals in `T`, which is the empty coproduct on
+the other intervals. Its arrows between intervals in `T` are those of `A`. -/
+private def cone (hT : T.OrdConnected) (hm : IsGreatest T m) : IntervalDiagram S C where
+  obj I := coneObj A hm I.unop
+  map {I J} f := propCoprodDesc fun hI ↦
+    A.map (homOfLE (coneInterval_mono hm (leOfHom f.unop) (hI.mono hT (leOfHom f.unop)) hI)).op ≫
+      coneObjι A hm (hI.mono hT (leOfHom f.unop))
+  map_id I := propCoprod_hom_ext fun hI ↦ by simp
+  map_comp f g := propCoprod_hom_ext fun hI ↦ by
+    simp only [propCoprodι_propCoprodDesc, propCoprodι_propCoprodDesc_assoc, Category.assoc,
+      ← A.map_comp_assoc, ← op_comp, homOfLE_comp]
+
+/-- The values of the cone diagram, stated so that proofs rewrite with it instead of unfolding
+`cone`. -/
+private lemma cone_obj (hT : T.OrdConnected) (hm : IsGreatest T m) (I : (NonemptyInterval S)ᵒᵖ) :
+    (cone A hT hm).obj I = coneObj A hm I.unop :=
+  rfl
+
+/-- The arrows of the cone diagram, stated so that proofs rewrite with it instead of unfolding
+`cone`. -/
+private lemma cone_map (hT : T.OrdConnected) (hm : IsGreatest T m)
+    {I J : (NonemptyInterval S)ᵒᵖ} (f : I ⟶ J) :
+    (cone A hT hm).map f = propCoprodDesc fun hI ↦
+      A.map (homOfLE (coneInterval_mono hm (leOfHom f.unop) (hI.mono hT (leOfHom f.unop)) hI)).op ≫
+        coneObjι A hm (hI.mono hT (leOfHom f.unop)) :=
+  rfl
+
+private lemma coneObjι_cone_map (hT : T.OrdConnected) (hm : IsGreatest T m)
+    {I J : NonemptyInterval S} (h : I ≤ J) (hJ : IsIn T J) :
+    coneObjι A hm hJ ≫ (cone A hT hm).map (homOfLE h).op =
+      A.map (homOfLE (coneInterval_mono hm h (hJ.mono hT h) hJ)).op ≫
+        coneObjι A hm (hJ.mono hT h) := by
+  rw [cone_map]
+  exact propCoprodι_propCoprodDesc _ _
+
+/-- The map `A[s, m] ⟶ A[s, t]` from the cone diagram to `A`, which is zero on the intervals not
+in `T`. -/
+private def coneπ (hT : T.OrdConnected) (hm : IsGreatest T m) : cone A hT hm ⟶ A where
+  app I := propCoprodDesc fun hI ↦ A.map (homOfLE (le_coneInterval hm hI)).op
+  naturality I J f := by
+    dsimp only [cone_obj, cone_map]
+    exact propCoprod_hom_ext fun hI ↦ by
+      simp only [propCoprodι_propCoprodDesc_assoc, propCoprodι_propCoprodDesc, Category.assoc,
+        ← A.map_comp]
+      -- Morphisms between intervals are unique.
+      exact congrArg A.map (Quiver.Hom.unop_inj (Subsingleton.elim _ _))
+
+private lemma coneObjι_coneπ_app (hT : T.OrdConnected) (hm : IsGreatest T m)
+    {I : NonemptyInterval S} (hI : IsIn T I) :
+    coneObjι A hm hI ≫ (coneπ A hT hm).app (op I) = A.map (homOfLE (le_coneInterval hm hI)).op := by
+  simp [coneπ]
+
+/-- A flag with all its vertices below `m` stays a flag when `m` is adjoined. -/
+private lemma IsFlag.insert_of_le {σ : Finset (LinearExtension S)} (hσ : IsFlag σ)
+    (h : ∀ a ∈ σ, ofLinearExtension a ≤ m) : IsFlag (insert (toLinearExtension m) σ) where
+  nonempty := insert_nonempty _ _
+  total a ha b hb := by
+    rw [mem_insert] at ha hb
+    rcases ha with ha | ha <;> rcases hb with hb | hb
+    · exact Or.inl (by rw [ha, hb])
+    · exact Or.inr (by simpa [ha] using h b hb)
+    · exact Or.inl (by simpa [hb] using h a ha)
+    · exact hσ.total a ha b hb
+
+/-- The cone diagram vanishes on a set of vertices none of whose flag intervals lies in `T`. -/
+private lemma isZero_cone_flagObj [HasZeroMorphisms C] (hT : T.OrdConnected)
+    (hm : IsGreatest T m) {τ : Finset (LinearExtension S)}
+    (hτ : ∀ hτ : IsFlag τ, ¬ IsIn T (flagInterval hτ)) : IsZero ((cone A hT hm).flagObj τ) :=
+  (IsZero.iff_id_eq_zero _).2 (flagObj_hom_ext _ fun h ↦
+    IsZero.eq_of_src (by rw [cone_obj]; exact isZero_propCoprod (hτ h)) _ _)
+
+/-- Adjoining `m` to a flag `σ` in `T` does not lower its least vertex. -/
+private lemma flagInterval_insert_fst (hm : IsGreatest T m) {σ : Finset (LinearExtension S)}
+    {hσ : IsFlag σ} (hI : IsIn T (flagInterval hσ))
+    (hins : IsFlag (insert (toLinearExtension m) σ)) :
+    (flagInterval hins).fst = (flagInterval hσ).fst := by
+  refine le_antisymm (NonemptyInterval.le_def.1
+    (flagInterval_mono hins hσ (subset_insert _ _))).1 ?_
+  rcases mem_insert.1 (min'_mem _ hins.nonempty) with h | h
+  · rw [flagInterval_fst (s := insert _ σ), h]
+    simpa using hm.2 hI.1
+  · exact hσ.min'_le h
+
+/-- Adjoining `m` to a flag `σ` in `T` gives a flag in `T`. -/
+private lemma IsIn.flagInterval_insert (hT : T.OrdConnected) (hm : IsGreatest T m)
+    {σ : Finset (LinearExtension S)} {hσ : IsFlag σ} (hI : IsIn T (flagInterval hσ))
+    (hins : IsFlag (insert (toLinearExtension m) σ)) : IsIn T (flagInterval hins) := by
+  refine ⟨flagInterval_insert_fst hm hI hins ▸ hI.1, ?_⟩
+  rcases mem_insert.1 (max'_mem _ hins.nonempty) with h | h
+  · rw [flagInterval_snd (s := insert _ σ), h]
+    simpa using hm.1
+  · exact hI.mem_of_mem hT h
+
+variable [HasZeroMorphisms C]
+
+/-- Restricting the cone diagram from `σ ∪ {m}` to a nonempty set `σ` of vertices is an
+isomorphism. If `σ` is a flag in `T`, both have the value `A[σ₀, m]`; otherwise neither is a flag in
+`T`, and both values vanish. -/
+private lemma isIso_cone_flagFunctor_map (hT : T.OrdConnected) (hm : IsGreatest T m)
+    (σ : Finset (LinearExtension S)) (hσ : σ.Nonempty) :
+    IsIso ((cone A hT hm).flagFunctor.map
+      (homOfLE (subset_insert (toLinearExtension m) σ)).op) := by
+  by_cases h : ∃ hσ' : IsFlag σ, IsIn T (flagInterval hσ')
+  · obtain ⟨hσ', hI⟩ := h
+    have hins := hσ'.insert_of_le fun a ha ↦ hm.2 (hI.mem_of_mem hT ha)
+    have hle := flagInterval_mono hins hσ' (subset_insert _ _)
+    have hfst := flagInterval_insert_fst hm hI hins
+    have hI' := hI.flagInterval_insert hT hm hins
+    have : IsIso (homOfLE (coneInterval_mono hm hle (hI'.mono hT hle) hI')) :=
+      homOfLE_isIso_of_eq _ (NonemptyInterval.ext (Prod.ext hfst.symm rfl))
+    have : IsIso (coneObjι A hm hI') := isIso_propCoprodι _ hI'
+    have : IsIso (coneObjι A hm (hI'.mono hT hle)) := isIso_propCoprodι _ _
+    have : IsIso ((cone A hT hm).map (homOfLE hle).op) := by
+      dsimp only [cone_obj]
+      exact IsIso.of_isIso_fac_left (coneObjι_cone_map A hT hm hle hI')
+    have w : (cone A hT hm).flagObjι hins ≫
+        (cone A hT hm).flagFunctor.map (homOfLE (subset_insert (toLinearExtension m) σ)).op =
+          (cone A hT hm).map (homOfLE hle).op ≫ (cone A hT hm).flagObjι hσ' := by
+      rw [flagObjι_flagObjDesc, flagRestrict_of_isFlag _ hins _ hσ']
+    exact IsIso.of_isIso_fac_left w
+  · simp only [not_exists] at h
+    refine IsZero.isIso (isZero_cone_flagObj A hT hm fun hτ hτI ↦ ?_)
+      (isZero_cone_flagObj A hT hm h) _
+    exact h (hτ.mono (subset_insert _ _) hσ)
+      (hτI.mono hT (flagInterval_mono hτ _ (subset_insert _ _)))
+
+end Cone
+
+
+section CoconeDesc
+
+variable {D : Type u} [Category.{v} D] [Preadditive D] [HasCoproducts.{w} D]
+  {A : IntervalDiagram S (ChainComplex D ℕ)}
+
+/-- For a cocone `c` over an interval diagram `A` of chain complexes, the chain map from column `0`
+of the flag complex, the coproduct of the values `A[s, s]` of the one-vertex flags, to the cocone
+point, given on each summand by the leg of `c`. -/
+def flagComplexDescCocone (c : Cocone A) : A.flagComplex.X 0 ⟶ c.pt :=
+  A.flagComplexDesc fun _ hs _ ↦ c.ι.app (op (flagInterval hs))
+
+/-- On the summand `A[s, s]` of a one-vertex flag `s`, the map of column `0` given by the legs of a
+cocone is the leg at `[s, s]`. -/
+@[reassoc (attr := simp)]
+lemma flagComplexι_flagComplexDescCocone (c : Cocone A)
+    {s : Finset (LinearExtension S)} (hs : IsFlag s) (hp : #s = 0 + 1) :
+    A.flagComplexι hs hp ≫ flagComplexDescCocone c = c.ι.app (op (flagInterval hs)) :=
+  A.flagComplexι_flagComplexDesc _ hs hp
+
+/-- The legs of a cocone kill the boundaries of the two-vertex flags: on the summand `A[s₀, s₁]`
+the differential is the difference of the arrows to `A[s₁, s₁]` and `A[s₀, s₀]`, which the legs
+send to the same map. -/
+@[reassoc (attr := simp)]
+lemma flagComplex_d_flagComplexDescCocone (c : Cocone A) :
+    A.flagComplex.d 1 0 ≫ flagComplexDescCocone c = 0 := by
+  refine A.flagComplex_hom_ext fun s hs hp ↦ ?_
+  simp only [A.flagComplexι_d_assoc hs hp, Preadditive.sum_comp, Preadditive.zsmul_comp,
+    Category.assoc, flagComplexι_flagComplexDescCocone, Cocone.w, comp_zero]
+  rw [sum_coe_sort s fun i ↦ (-1 : ℤ) ^ #{j ∈ s | j < i} • c.ι.app (op (flagInterval hs)),
+    sum_neg_one_pow_card_filter_lt_zsmul_eq_zero_of_card_eq_two hp]
+
+variable [HasFiniteCoproducts D]
+
+/-- **The map from the total to the point of a cocone.** A cocone `c` over an interval diagram `A`
+of chain complexes induces a chain map `Tot A ⟶ c.pt`, the augmentation of the total complex
+(`HomologicalComplex₂.totalAugmentation`) by the map of column `0` given by the legs of `c`. On the
+summand `A[s, s]` of a one-vertex flag `s` it is the leg of `c` at `[s, s]`
+(`IntervalDiagram.flagComplexι_f_ιTotal_totalDesc_f`), and it vanishes on the summands of the flags
+with at least two vertices (`IntervalDiagram.ιTotal_totalDesc_f_succ`). -/
+def totalDesc (c : Cocone A) : A.total ⟶ c.pt :=
+  HomologicalComplex₂.totalAugmentation A.flagComplex (flagComplexDescCocone c)
+    (flagComplex_d_flagComplexDescCocone c)
+
+/-- The map from the total to the point of a cocone is the augmentation of the total complex by the
+map of column `0` given by the legs of the cocone. -/
+lemma totalDesc_def (c : Cocone A) :
+    totalDesc c = HomologicalComplex₂.totalAugmentation A.flagComplex (flagComplexDescCocone c)
+      (flagComplex_d_flagComplexDescCocone c) :=
+  (rfl)
+
+/-- Composing the map from the total to the point of a cocone with a chain map `f` out of the point
+gives the map induced by the extended cocone. -/
+@[reassoc]
+lemma totalDesc_comp (c : Cocone A) {X : ChainComplex D ℕ} (f : c.pt ⟶ X) :
+    totalDesc c ≫ f = totalDesc (c.extend f) := by
+  rw [totalDesc_def, totalDesc_def, HomologicalComplex₂.totalAugmentation_comp]
+  congr 1
+  exact A.flagComplex_hom_ext fun s hs hp ↦ by simp
+
+/-- The map from the total to the point of a cocone `c` over `B`, precomposed with the map of totals
+induced by `α : A ⟶ B`, is the map induced by the cocone over `A` obtained by precomposing `c` with
+`α`. -/
+@[reassoc]
+lemma totalMap_totalDesc {B : IntervalDiagram S (ChainComplex D ℕ)} (α : A ⟶ B) (c : Cocone B) :
+    totalMap α ≫ totalDesc c = totalDesc ((Cocone.precompose α).obj c) := by
+  rw [totalMap, totalDesc_def, totalDesc_def, HomologicalComplex₂.total_map_totalAugmentation]
+  congr 1
+  exact A.flagComplex_hom_ext fun s hs hp ↦ by simp
+
+/-- On the summand `A[s, s]` of a one-vertex flag `s`, the map from the total to the point of a
+cocone is the leg of the cocone. -/
+@[reassoc (attr := simp)]
+lemma flagComplexι_f_ιTotal_totalDesc_f (c : Cocone A) {s : Finset (LinearExtension S)}
+    (hs : IsFlag s) (hp : #s = 0 + 1) (q : ℕ) :
+    (A.flagComplexι hs hp).f q ≫
+        HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 0 q q (zero_add q) ≫
+          (totalDesc c).f q =
+      (c.ι.app (op (flagInterval hs))).f q := by
+  rw [totalDesc_def, HomologicalComplex₂.ιTotal_totalAugmentation_f_zero,
+    ← HomologicalComplex.comp_f, flagComplexι_flagComplexDescCocone]
+
+/-- The map from the total to the point of a cocone vanishes on the columns `p + 1` of the flag
+complex, the summands of the flags with at least two vertices. -/
+@[reassoc (attr := simp)]
+lemma ιTotal_totalDesc_f_succ (c : Cocone A) (p q n : ℕ)
+    (h : ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ)
+      (p + 1, q) = n) :
+    HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) (p + 1) q n h ≫
+        (totalDesc c).f n = 0 :=
+  HomologicalComplex₂.ιTotal_totalAugmentation_f_succ _ _ _ p q n h
+
+/-- The map from the total to the point of a cocone restricts on the value `A[m, m]` of a
+one-point interval to the leg of the cocone. -/
+@[reassoc (attr := simp)]
+lemma vertexι_totalDesc (c : Cocone A) (m : S) :
+    A.vertexι m ≫ totalDesc c = c.ι.app (op (NonemptyInterval.pure m)) := by
+  ext q : 1
+  rw [HomologicalComplex.comp_f, vertexι_f, HomologicalComplex.comp_f]
+  simp only [Category.assoc, flagComplexι_f_ιTotal_totalDesc_f]
+  rw [← HomologicalComplex.comp_f, Cocone.w]
+
+end CoconeDesc
 
 section Abelian
 
@@ -751,61 +968,89 @@ theorem quasiIso_totalMap (α : A ⟶ B) [∀ I, QuasiIso (α.app I)] : QuasiIso
       (HomologicalComplex₂.totalFlipIso A.flagComplex (ComplexShape.down ℕ)).hom, hcomm]
   infer_instance
 
-section Top
+section Vertex
 
-variable [OrderTop S]
-
-omit [Finite S] in
-private lemma upper_topι_comp_totalMap_upperMap (A : IntervalDiagram S (ChainComplex D ℕ)) :
-    A.upper.topι ≫ totalMap A.upperMap = A.topι := by
-  ext q : 1
-  rw [HomologicalComplex.comp_f, topι_f, topι_f, Category.assoc, ιTotal_totalMap,
-    ← Category.assoc, ← HomologicalComplex.comp_f, Category.assoc, flagComplexι_flagComplexMap_f,
-    upperMap_app, ← Category.assoc, ← A.map_comp, ← op_comp, homOfLE_comp]
-  -- The intervals `upperInterval (pure ⊤)` and `pure ⊤` are both `[⊤, ⊤]` by definition.
-  rfl
+variable {T : Set S} {m : S}
 
 omit [Finite S] in
-private lemma quasiIso_upper_topι (A : IntervalDiagram S (ChainComplex D ℕ)) :
-    QuasiIso A.upper.topι := by
-  -- The flag complex of the upper extension is the ordered Čech complex of a cone with vertex `⊤`.
-  let e := A.upper.flagFunctor.orderedCechHomotopyEquivOfVertex (toLinearExtension ⊤)
-    (isIso_upper_flagFunctor_map A)
-  have hT := HomologicalComplex₂.quasiIso_totalAugmentation_of_rows e.hom fun q ↦
+/-- The map from the cone diagram to `A` is a quasi-isomorphism on every interval: on an interval
+`[s, t]` in `T` it is the arrow `A[s, m] ⟶ A[s, t]`, and on the other intervals its source vanishes
+and its target is acyclic. -/
+private lemma quasiIso_coneπ_app (A : IntervalDiagram S (ChainComplex D ℕ))
+    (hT : T.OrdConnected) (hm : IsGreatest T m)
+    (hA₀ : ∀ I : NonemptyInterval S, ¬ (I.fst ∈ T ∧ I.snd ∈ T) → (A.obj (op I)).Acyclic)
+    (hA : ∀ ⦃I J : NonemptyInterval S⦄ (h : I ≤ J), I.fst = J.fst → J.fst ∈ T → J.snd ∈ T →
+      QuasiIso (A.map (homOfLE h).op)) (I : (NonemptyInterval S)ᵒᵖ) :
+    QuasiIso ((coneπ A hT hm).app I) := by
+  by_cases hI : IsIn T I.unop
+  · have : IsIso (coneObjι A hm hI) := isIso_propCoprodι _ hI
+    have := hA (le_coneInterval hm hI) rfl hI.1 hm.1
+    refine (quasiIso_iff_comp_left (coneObjι A hm hI) ((coneπ A hT hm).app I)).1 ?_
+    rw [coneObjι_coneπ_app]
+    infer_instance
+  · have h₀ := HomologicalComplex.acyclic_of_isZero ((cone A hT hm).obj I)
+      (by rw [cone_obj]; exact isZero_propCoprod hI)
+    exact ⟨fun i ↦ (quasiIsoAt_iff_exactAt _ i (h₀ i)).2 (hA₀ I.unop hI i)⟩
+
+omit [Finite S] in
+/-- The inclusion of `A[m, m]` in the total of the cone diagram is a quasi-isomorphism: the flag
+complex of the cone diagram is the ordered Čech complex of a cone with vertex `m`. -/
+private lemma quasiIso_cone_vertexι (A : IntervalDiagram S (ChainComplex D ℕ))
+    (hT : T.OrdConnected) (hm : IsGreatest T m) : QuasiIso ((cone A hT hm).vertexι m) := by
+  let e := (cone A hT hm).flagFunctor.orderedCechHomotopyEquivOfVertex (toLinearExtension m)
+    (isIso_cone_flagFunctor_map A hT hm)
+  have hT' := HomologicalComplex₂.quasiIso_totalAugmentation_of_rows e.hom fun q ↦
     ((HomologicalComplex.eval D (ComplexShape.down ℕ) q).mapHomotopyEquiv e).quasiIso_hom
-  -- Through the augmentation, `topι` is the inclusion of `A[⊤, ⊤]` in the value on the flag `⊤`.
-  have hid : A.upper.topι ≫ HomologicalComplex₂.totalAugmentation A.upper.flagComplex _
-      (HomologicalComplex₂.d_comp_f_zero_singleObjXSelf_hom _ e.hom) =
-        A.upper.map (homOfLE flagInterval_singleton_top.le).op ≫
-          A.upper.flagObjι (IsFlag.singleton (toLinearExtension (⊤ : S))) := by
+  -- Through the augmentation, `vertexι` is the inclusion of `A[m, m]` in the value on the flag `m`.
+  have hid : (cone A hT hm).vertexι m ≫ HomologicalComplex₂.totalAugmentation
+      (cone A hT hm).flagComplex _
+        (HomologicalComplex₂.d_comp_f_zero_singleObjXSelf_hom _ e.hom) =
+        (cone A hT hm).map (homOfLE (flagInterval_singleton_toLinearExtension m).le).op ≫
+          (cone A hT hm).flagObjι (IsFlag.singleton (toLinearExtension m)) := by
     ext q : 1
-    rw [HomologicalComplex.comp_f, topι_f, Category.assoc,
+    rw [HomologicalComplex.comp_f, vertexι_f, Category.assoc,
       HomologicalComplex₂.ιTotal_totalAugmentation_f_zero, ← HomologicalComplex.comp_f]
     congr 1
     rw [flagComplexι, Category.assoc, Category.assoc,
       Functor.orderedCechComplexι_orderedCechHomotopyEquivOfVertex_hom_f_zero_assoc,
       Iso.inv_hom_id, Category.comp_id]
-  have := homOfLE_isIso_of_eq flagInterval_singleton_top.le (flagInterval_singleton_top (S := S))
-  rw [← quasiIso_iff_comp_right _ (HomologicalComplex₂.totalAugmentation A.upper.flagComplex _
-    (HomologicalComplex₂.d_comp_f_zero_singleObjXSelf_hom _ e.hom)), hid]
+  have := homOfLE_isIso_of_eq (flagInterval_singleton_toLinearExtension m).le
+    (flagInterval_singleton_toLinearExtension m)
+  rw [← quasiIso_iff_comp_right _ (HomologicalComplex₂.totalAugmentation
+    (cone A hT hm).flagComplex _
+      (HomologicalComplex₂.d_comp_f_zero_singleObjXSelf_hom _ e.hom)), hid]
+  infer_instance
+
+/-- **The value at a greatest vertex computes the total** (Pardon, Lemma A.7.3, relative to an
+order-connected subset). Let `S` be a finite poset, `T ⊆ S` an order-connected subset with a
+greatest element `m`, and `A` an interval diagram of chain complexes on `S` which is acyclic on
+the intervals `[s, t]` not contained in `T` and whose arrows `A[s, t] ⟶ A[s, t']` shrinking an
+interval in `T` at its upper end are quasi-isomorphisms. Then the inclusion of `A[m, m]` in the
+total of `A`, as the summand of the one-vertex flag `m`, is a quasi-isomorphism. -/
+theorem quasiIso_vertexι (A : IntervalDiagram S (ChainComplex D ℕ)) (hT : T.OrdConnected)
+    (hm : IsGreatest T m)
+    (hA₀ : ∀ I : NonemptyInterval S, ¬ (I.fst ∈ T ∧ I.snd ∈ T) → (A.obj (op I)).Acyclic)
+    (hA : ∀ ⦃I J : NonemptyInterval S⦄ (h : I ≤ J), I.fst = J.fst → J.fst ∈ T → J.snd ∈ T →
+      QuasiIso (A.map (homOfLE h).op)) : QuasiIso (A.vertexι m) := by
+  -- The cone diagram maps to `A` by quasi-isomorphisms, and the value at `m` computes its total.
+  have := quasiIso_coneπ_app A hT hm hA₀ hA
+  have := quasiIso_totalMap (coneπ A hT hm)
+  have := quasiIso_cone_vertexι A hT hm
+  rw [← quasiIso_iff_comp_left ((coneπ A hT hm).app (op (NonemptyInterval.pure m))),
+    ← vertexι_totalMap]
   infer_instance
 
 /-- **The top value of an interval diagram computes its total** (Pardon, Lemma A.7.3). Let `S` be a
 finite poset with a greatest element `⊤`, and let `A` be an interval diagram of chain complexes on
 `S` whose arrows `A[s, t] ⟶ A[s, t']` shrinking an interval at its upper end are
 quasi-isomorphisms. Then the inclusion of `A[⊤, ⊤]` in the total of `A` is a quasi-isomorphism. -/
-theorem quasiIso_topι (A : IntervalDiagram S (ChainComplex D ℕ))
+theorem quasiIso_vertexι_top [OrderTop S] (A : IntervalDiagram S (ChainComplex D ℕ))
     (hA : ∀ ⦃I J : NonemptyInterval S⦄ (h : I ≤ J), I.fst = J.fst →
-      QuasiIso (A.map (homOfLE h).op)) : QuasiIso A.topι := by
-  have (I : (NonemptyInterval S)ᵒᵖ) : QuasiIso (A.upperMap.app I) :=
-    hA (le_upperInterval I.unop) rfl
-  have := quasiIso_totalMap A.upperMap
-  have hc : QuasiIso (A.upper.topι ≫ totalMap A.upperMap) := by
-    rw [quasiIso_iff_comp_right]
-    exact quasiIso_upper_topι A
-  exact upper_topι_comp_totalMap_upperMap A ▸ hc
+      QuasiIso (A.map (homOfLE h).op)) : QuasiIso (A.vertexι ⊤) :=
+  quasiIso_vertexι A Set.ordConnected_univ isGreatest_univ
+    (fun _ h ↦ (h ⟨Set.mem_univ _, Set.mem_univ _⟩).elim) fun _ _ h h' _ _ ↦ hA h h'
 
-end Top
+end Vertex
 
 end Abelian
 
