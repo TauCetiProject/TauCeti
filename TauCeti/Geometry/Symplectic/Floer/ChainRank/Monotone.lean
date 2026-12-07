@@ -52,9 +52,10 @@ that
 
 (`TauCeti.Floer.homologyCyclicFloerComplexIso`). For `n = 2 N_C` this is the cyclic PSS comparison
 graded modulo twice the minimal Chern number; when the first Chern number vanishes on spherical
-classes, `n = 0` keeps the integer grading. The specialization exists only on the finite Laurent
-ring: on the Novikov completion `1 - e^B` is a unit for a class `B` of positive valuation, so no
-unital map to `R` sends every monomial to `1`.
+classes, `n = 0` keeps the integer grading. When the area does not vanish on spherical classes, the
+specialization exists only on the finite Laurent ring: on the Novikov completion `1 - e^B` is a
+unit for a class `B` of positive valuation, so no unital map to `R` sends every monomial to `1`
+(`TauCeti.Floer.NovikovRing.comp_ofLaurentPolynomial_ne_eval₂_one`).
 
 Taking `n = 2`, over a field the chain-rank inequality
 (`TauCeti.NovikovModule.sum_finrank_homology_le_card_of_laurentEquiv`) bounds the number of orbits
@@ -213,6 +214,99 @@ private theorem laurentKernelOfMatrix_eq_mapKernelOfMatrix_algebraMap {ι : Type
     (congrArg _ (Matrix.ext fun i k ↦ ?_))
   simp only [Matrix.of_apply, Matrix.map_apply, NovikovSeries.algebraMap_self_apply]
 
+include hn hker in
+/-- Homogeneous counts of index `0` between trivially capped generators are Laurent kernels of
+degree `0` for the degrees modulo `n`. -/
+private theorem isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero
+    {ι₁ ι₀ : Type*} [Finite ι₀] {e₁ : ι₁ → ℤ} {e₀ : ι₀ → ℤ}
+    {X : Matrix ι₁ ι₀ (NovikovSeries R G ωG)}
+    (hX : ∀ i k, ∀ A ∈ (X i k).support, e₀ k + degree ω c (q A) = e₁ i) :
+    IsLaurentKernel (fun p : Σ _ : ι₁, PeriodGroup ω c ↦ (e₁ p.1 : ZMod n))
+      (fun p : Σ _ : ι₀, PeriodGroup ω c ↦ (e₀ p.1 : ZMod n)) 0
+      (mapKernelOfMatrix (P₁ := fun _ ↦ PeriodGroup ω c) (P₀ := fun _ ↦ PeriodGroup ω c)
+        (fun _ ↦ 0) (fun _ ↦ 0) (X.map (coefficientComparison q hq))) :=
+  isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker Int.cast_zero
+    fun i k A hA ↦ by rw [add_zero]; exact hX i k A hA
+
+include hn hker in
+/-- Homogeneous counts of homotopies between trivially capped generators are Laurent kernels of
+degree `-1` for the degrees modulo `n`. -/
+private theorem isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_neg_one
+    {ι₁ ι₀ : Type*} [Finite ι₀] {e₁ : ι₁ → ℤ} {e₀ : ι₀ → ℤ}
+    {X : Matrix ι₁ ι₀ (NovikovSeries R G ωG)}
+    (hX : ∀ i k, ∀ A ∈ (X i k).support, e₀ k + 1 + degree ω c (q A) = e₁ i) :
+    IsLaurentKernel (fun p : Σ _ : ι₁, PeriodGroup ω c ↦ (e₁ p.1 : ZMod n))
+      (fun p : Σ _ : ι₀, PeriodGroup ω c ↦ (e₀ p.1 : ZMod n)) (-1)
+      (mapKernelOfMatrix (P₁ := fun _ ↦ PeriodGroup ω c) (P₀ := fun _ ↦ PeriodGroup ω c)
+        (fun _ ↦ 0) (fun _ ↦ 0) (X.map (coefficientComparison q hq))) :=
+  isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker (ε := -1)
+    (by simp) fun i k A hA ↦ by linarith [hX i k A hA]
+
+/-- The kernel of the Floer image of counts `D` with `D * D = 0` composes with itself to zero on
+the trivially capped generators. -/
+theorem kernelComp_mapKernelOfMatrix_coefficientComparison_self_eq_zero {ι : Type*}
+    [Fintype ι] {D : Matrix ι ι (NovikovSeries R G ωG)} (hDD : D * D = 0)
+    (p p' : Σ _ : ι, PeriodGroup ω c) :
+    kernelComp (mapKernelOfMatrix (fun _ ↦ (0 : PeriodGroup ω c)) (fun _ ↦ 0)
+        (D.map (coefficientComparison q hq)))
+      (mapKernelOfMatrix (fun _ ↦ (0 : PeriodGroup ω c)) (fun _ ↦ 0)
+        (D.map (coefficientComparison q hq))) p p' = 0 := by
+  rw [kernelComp_mapKernelOfMatrix, gradedMatrix_map_mul_map_eq_zero hDD _]; simp
+
+/-- Counts `Ψ` intertwining the Floer counts `D` with the Morse matrix `M` give kernels
+intertwining the Floer kernel with the Laurent extension of `M`. -/
+private theorem kernelComp_mapKernelOfMatrix_coefficientComparison_laurentKernelOfMatrix
+    {ι₁ ι : Type*} [Fintype ι₁] [Fintype ι] [DecidableEq (PeriodGroup ω c)] {M : Matrix ι ι R}
+    {D : Matrix ι₁ ι₁ (NovikovSeries R G ωG)} {Ψ : Matrix ι₁ ι (NovikovSeries R G ωG)}
+    (hΨD : D * Ψ = Ψ * M.map (algebraMap R _)) (p : Σ _ : ι₁, PeriodGroup ω c)
+    (p' : Σ _ : ι, PeriodGroup ω c) :
+    kernelComp (mapKernelOfMatrix (fun _ ↦ (0 : PeriodGroup ω c)) (fun _ ↦ 0)
+        (D.map (coefficientComparison q hq)))
+      (mapKernelOfMatrix (fun _ ↦ (0 : PeriodGroup ω c)) (fun _ ↦ 0)
+        (Ψ.map (coefficientComparison q hq))) p p' =
+    kernelComp (mapKernelOfMatrix (fun _ ↦ (0 : PeriodGroup ω c)) (fun _ ↦ 0)
+        (Ψ.map (coefficientComparison q hq))) (laurentKernelOfMatrix M) p p' := by
+  rw [laurentKernelOfMatrix_eq_mapKernelOfMatrix_algebraMap, kernelComp_mapKernelOfMatrix,
+    kernelComp_mapKernelOfMatrix, map_coefficientComparison_mul_eq_mul_algebraMap q hq hΨD]
+
+/-- Counts `Φ` intertwining the Morse matrix `M` with the Floer counts `D` give kernels
+intertwining the Laurent extension of `M` with the Floer kernel. -/
+private theorem kernelComp_laurentKernelOfMatrix_mapKernelOfMatrix_coefficientComparison
+    {ι₁ ι : Type*} [Fintype ι₁] [Fintype ι] [DecidableEq (PeriodGroup ω c)] {M : Matrix ι ι R}
+    {D : Matrix ι₁ ι₁ (NovikovSeries R G ωG)} {Φ : Matrix ι ι₁ (NovikovSeries R G ωG)}
+    (hΦD : M.map (algebraMap R _) * Φ = Φ * D) (p : Σ _ : ι, PeriodGroup ω c)
+    (p' : Σ _ : ι₁, PeriodGroup ω c) :
+    kernelComp (laurentKernelOfMatrix M)
+      (mapKernelOfMatrix (fun _ ↦ (0 : PeriodGroup ω c)) (fun _ ↦ 0)
+        (Φ.map (coefficientComparison q hq))) p p' =
+    kernelComp (mapKernelOfMatrix (fun _ ↦ (0 : PeriodGroup ω c)) (fun _ ↦ 0)
+        (Φ.map (coefficientComparison q hq)))
+      (mapKernelOfMatrix (fun _ ↦ (0 : PeriodGroup ω c)) (fun _ ↦ 0)
+        (D.map (coefficientComparison q hq))) p p' := by
+  rw [laurentKernelOfMatrix_eq_mapKernelOfMatrix_algebraMap, kernelComp_mapKernelOfMatrix,
+    kernelComp_mapKernelOfMatrix, algebraMap_mul_map_coefficientComparison_eq q hq hΦD]
+
+/-- A homotopy identity `Φ Ψ - 1 = M K + K M` with the Morse matrix `M` gives the corresponding
+identity of kernels with the Laurent extension of `M`. -/
+private theorem kernelComp_sub_ite_eq_laurentKernelOfMatrix {ι₁ ι : Type*} [Fintype ι₁]
+    [Fintype ι] [DecidableEq ι] [DecidableEq (PeriodGroup ω c)] {M : Matrix ι ι R}
+    {Φ : Matrix ι ι₁ (NovikovSeries R G ωG)} {Ψ : Matrix ι₁ ι (NovikovSeries R G ωG)}
+    {K : Matrix ι ι (NovikovSeries R G ωG)}
+    (hΦΨ : Φ * Ψ - 1 = M.map (algebraMap R _) * K + K * M.map (algebraMap R _))
+    (p p' : Σ _ : ι, PeriodGroup ω c) :
+    kernelComp (mapKernelOfMatrix (fun _ ↦ (0 : PeriodGroup ω c)) (fun _ ↦ 0)
+        (Φ.map (coefficientComparison q hq)))
+      (mapKernelOfMatrix (fun _ ↦ (0 : PeriodGroup ω c)) (fun _ ↦ 0)
+        (Ψ.map (coefficientComparison q hq))) p p' - (if p = p' then 1 else 0) =
+    kernelComp (mapKernelOfMatrix (fun _ ↦ (0 : PeriodGroup ω c)) (fun _ ↦ 0)
+        (K.map (coefficientComparison q hq))) (laurentKernelOfMatrix M) p p' +
+      kernelComp (laurentKernelOfMatrix M)
+        (mapKernelOfMatrix (fun _ ↦ (0 : PeriodGroup ω c)) (fun _ ↦ 0)
+          (K.map (coefficientComparison q hq))) p p' := by
+  rw [laurentKernelOfMatrix_eq_mapKernelOfMatrix_algebraMap]
+  exact kernelComp_sub_ite_eq_of_mul_sub_one
+    (map_coefficientComparison_mul_sub_one_algebraMap q hq hΦΨ) p p'
+
 variable {ι₁ ι : Type v} [Fintype ι₁] [Fintype ι] [DecidableEq ι₁] [DecidableEq ι]
   {e₁ : ι₁ → ℤ} {e : ι → ℤ} {M : Matrix ι ι R} (hM : ∀ i k, M i k ≠ 0 → e k = e i + 1)
   (hMM : M * M = 0) {D : Matrix ι₁ ι₁ (NovikovSeries R G ωG)}
@@ -243,7 +337,7 @@ def cyclicFloerComplex : HomologicalComplex (ModuleCat.{max u v} R) (ComplexShap
   cyclicComplex R (fun p : Σ _ : ι₁, PeriodGroup ω c ↦ (e₁ p.1 : ZMod n)) (fun _ _ _ ↦ rfl)
     (mapKernelOfMatrix (fun _ ↦ 0) (fun _ ↦ 0) (D.map (coefficientComparison q hq)))
     (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker Int.cast_one hD)
-    (fun p p' ↦ by rw [kernelComp_mapKernelOfMatrix, gradedMatrix_map_mul_map_eq_zero hDD _]; simp)
+    (kernelComp_mapKernelOfMatrix_coefficientComparison_self_eq_zero q hq hDD)
 
 omit [DecidableEq ι₁] in
 /-- The cyclic Floer complex is the cyclic complex of the kernel of the Floer image of the counts,
@@ -254,8 +348,7 @@ theorem cyclicFloerComplex_def :
         (mapKernelOfMatrix (fun _ ↦ 0) (fun _ ↦ 0) (D.map (coefficientComparison q hq)))
         (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker Int.cast_one
           hD)
-        (fun p p' ↦ by
-          rw [kernelComp_mapKernelOfMatrix, gradedMatrix_map_mul_map_eq_zero hDD _]; simp) :=
+        (kernelComp_mapKernelOfMatrix_coefficientComparison_self_eq_zero q hq hDD) :=
   (rfl)
 
 include hΦ hΨ hK hK' hΦD hΨD hΦΨ hΨΦ in
@@ -275,32 +368,19 @@ def cyclicPSSHomotopyEquiv :
     HomotopyEquiv (cyclicFloerComplex q hq hn hker hD hDD)
       (gradedMatrixComplex (fun i ↦ (e i : ZMod n)) M (gradedMatrix_degree_intCast hM) hMM) := by
   classical
-  have hMκ := laurentKernelOfMatrix_eq_mapKernelOfMatrix_algebraMap (ω := ω) (c := c) M
   exact (cyclicComplexHomotopyEquiv
       (hd₀ := apply_vadd_of_intCast (H := PeriodGroup ω c) (d := fun p ↦ (e p.1 : ZMod n))
         fun _ ↦ rfl)
       (hδ₀ := isLaurentKernel_laurentKernelOfMatrix_of_intCast hM fun _ ↦ rfl)
-      (hδδ₀ := kernelComp_laurentKernelOfMatrix_self_eq_zero hMM)
-      _ _ _ _
-      (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker
-        Int.cast_zero fun i k A hA ↦ by rw [add_zero]; exact hΨ i k A hA)
-      (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker
-        Int.cast_zero fun i k A hA ↦ by rw [add_zero]; exact hΦ i k A hA)
-      (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker (ε := -1)
-        (by simp) fun i k A hA ↦ by linarith [hK' i k A hA])
-      (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker (ε := -1)
-        (by simp) fun i k A hA ↦ by linarith [hK i k A hA])
-      (fun p p' ↦ by
-        rw [hMκ, kernelComp_mapKernelOfMatrix, kernelComp_mapKernelOfMatrix,
-          map_coefficientComparison_mul_eq_mul_algebraMap q hq hΨD])
-      (fun p p' ↦ by
-        rw [hMκ, kernelComp_mapKernelOfMatrix, kernelComp_mapKernelOfMatrix,
-          algebraMap_mul_map_coefficientComparison_eq q hq hΦD])
+      (hδδ₀ := kernelComp_laurentKernelOfMatrix_self_eq_zero hMM) _ _ _ _
+      (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero q hq hn hker hΨ)
+      (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero q hq hn hker hΦ)
+      (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_neg_one q hq hn hker hK')
+      (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_neg_one q hq hn hker hK)
+      (kernelComp_mapKernelOfMatrix_coefficientComparison_laurentKernelOfMatrix q hq hΨD)
+      (kernelComp_laurentKernelOfMatrix_mapKernelOfMatrix_coefficientComparison q hq hΦD)
       (kernelComp_sub_ite_eq_of_mul_sub_one (map_coefficientComparison_mul_sub_one q hq hΨΦ))
-      (by
-        rw [hMκ]
-        exact kernelComp_sub_ite_eq_of_mul_sub_one
-          (map_coefficientComparison_mul_sub_one_algebraMap q hq hΦΨ))).trans
+      (kernelComp_sub_ite_eq_laurentKernelOfMatrix q hq hΦΨ)).trans
     (HomotopyEquiv.ofIso (cyclicComplexLaurentKernelOfMatrixIso R hM (fun _ ↦ rfl) hMM))
 
 include hΦ hΨ hK hK' hΦD hΨD hΦΨ hΨΦ in
@@ -354,30 +434,19 @@ theorem sum_finrank_homology_le_card_of_ker_le (hker : c.ker ≤ ω.ker)
   -- Degrees are even, so the cochain degrees of the capped generators are well defined modulo `2`.
   have h2 : ∀ γ, ((2 : ℕ) : ℤ) ∣ degree ω c γ := fun γ ↦ by
     exact_mod_cast (even_degree ω c γ).two_dvd
-  have hMκ := laurentKernelOfMatrix_eq_mapKernelOfMatrix_algebraMap (ω := ω) (c := c) M
-  refine sum_finrank_homology_le_card_of_laurentEquiv hM hMM
+  exact sum_finrank_homology_le_card_of_laurentEquiv hM hMM
     (d := fun p : Σ _ : ι, PeriodGroup ω c ↦ (e p.1 : ZMod 2)) (fun _ ↦ rfl) a b ha hb
     (fun _ _ _ ↦ rfl)
     (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq h2 hker Int.cast_one hD)
-    (fun p p' ↦ by rw [kernelComp_mapKernelOfMatrix, gradedMatrix_map_mul_map_eq_zero hDD _]; simp)
-    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq h2 hker Int.cast_zero
-      fun i k A hA ↦ by rw [add_zero]; exact hΨ i k A hA)
-    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq h2 hker Int.cast_zero
-      fun i k A hA ↦ by rw [add_zero]; exact hΦ i k A hA)
-    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq h2 hker (ε := -1)
-      (by simp) fun i k A hA ↦ by linarith [hK' i k A hA])
-    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq h2 hker (ε := -1)
-      (by simp) fun i k A hA ↦ by linarith [hK i k A hA])
-    (fun p p' ↦ by
-      rw [hMκ, kernelComp_mapKernelOfMatrix, kernelComp_mapKernelOfMatrix,
-        map_coefficientComparison_mul_eq_mul_algebraMap q hq hΨD])
-    (fun p p' ↦ by
-      rw [hMκ, kernelComp_mapKernelOfMatrix, kernelComp_mapKernelOfMatrix,
-        algebraMap_mul_map_coefficientComparison_eq q hq hΦD])
-    (kernelComp_sub_ite_eq_of_mul_sub_one (map_coefficientComparison_mul_sub_one q hq hΨΦ)) ?_
-  rw [hMκ]
-  exact kernelComp_sub_ite_eq_of_mul_sub_one
-    (map_coefficientComparison_mul_sub_one_algebraMap q hq hΦΨ)
+    (kernelComp_mapKernelOfMatrix_coefficientComparison_self_eq_zero q hq hDD)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero q hq h2 hker hΨ)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero q hq h2 hker hΦ)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_neg_one q hq h2 hker hK')
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_neg_one q hq h2 hker hK)
+    (kernelComp_mapKernelOfMatrix_coefficientComparison_laurentKernelOfMatrix q hq hΨD)
+    (kernelComp_laurentKernelOfMatrix_mapKernelOfMatrix_coefficientComparison q hq hΦD)
+    (kernelComp_sub_ite_eq_of_mul_sub_one (map_coefficientComparison_mul_sub_one q hq hΨΦ))
+    (kernelComp_sub_ite_eq_laurentKernelOfMatrix q hq hΦΨ)
 
 end Field
 

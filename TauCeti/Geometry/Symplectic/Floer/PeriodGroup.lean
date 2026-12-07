@@ -388,6 +388,7 @@ theorem dvd_minChernNumber_iff {m : ℤ} :
 variable {ω c} in
 /-- The minimal Chern number vanishes exactly when the first Chern number vanishes on spherical
 classes. -/
+@[simp]
 theorem minChernNumber_eq_zero_iff : minChernNumber ω c = 0 ↔ c = 0 := by
   rw [← Int.natCast_eq_zero, ← zero_dvd_iff, dvd_minChernNumber_iff]
   simp only [zero_dvd_iff]
@@ -442,6 +443,7 @@ theorem chern_eq_mul_chernEquivInt (hker : c.ker ≤ ω.ker) (hc : c ≠ 0)
     chern_chernEquivInt_symm hker hc (chernEquivInt hker hc γ)
 
 /-- The positive generator has the minimal Chern number as its first Chern number. -/
+@[simp]
 theorem chern_chernEquivInt_symm_one (hker : c.ker ≤ ω.ker) (hc : c ≠ 0) :
     chern ω c ((chernEquivInt hker hc).symm 1) = minChernNumber ω c := by
   obtain ⟨γ, hγ⟩ := exists_chern_eq_minChernNumber ω c
