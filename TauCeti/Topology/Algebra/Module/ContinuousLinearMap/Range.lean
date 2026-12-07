@@ -71,7 +71,7 @@ variable {𝕜 𝕜' E G : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNo
 
 /-- An injective continuous linear map `T` from a Banach space whose range is a complete submodule
 `S` of a Banach space, as an isomorphism onto `S` (by the open mapping theorem). -/
-@[expose] noncomputable def equivOfRangeEq (hT : Function.Injective T)
+noncomputable def equivOfRangeEq (hT : Function.Injective T)
     (h : LinearMap.range (T : E →ₛₗ[σ] G) = S) : E ≃SL[σ] S :=
   (T.equivRange hT (isClosed_range_of_range_eq h)).trans (ContinuousLinearEquiv.ofEq _ _ h)
 
@@ -79,7 +79,7 @@ variable {𝕜 𝕜' E G : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNo
 @[simp]
 theorem coe_equivOfRangeEq_apply (hT : Function.Injective T)
     (h : LinearMap.range (T : E →ₛₗ[σ] G) = S) (x : E) : (equivOfRangeEq hT h x : G) = T x :=
-  rfl
+  (rfl)
 
 end equivOfRangeEq
 
