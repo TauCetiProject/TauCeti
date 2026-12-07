@@ -608,6 +608,36 @@ theorem associatorInv_naturality {a b c d a' b' c' d' : D}
   CellIso.inv_naturality (associatorIso m m' m'') (associatorIso n n' n'') _ _
     (PseudoDoubleCategory.associator_naturality α β γ)
 
+/-- Reassociate a right-nested horizontal pasting by conjugating with associators. -/
+theorem hcomp_hcomp_eq_associatorInv_vcomp {a b c d a' b' c' d' : D}
+    {m : Loose a b} {m' : Loose b c} {m'' : Loose c d}
+    {n : Loose a' b'} {n' : Loose b' c'} {n'' : Loose c' d'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {k : d ⟶ d'}
+    (α : Cell m n f g) (β : Cell m' n' g h) (γ : Cell m'' n'' h k) :
+    hcomp α (hcomp β γ) =
+      vcomp (vcomp (associatorInv m m' m'') (hcomp (hcomp α β) γ)
+          (Category.id_comp _) (Category.id_comp _))
+        (associator n n' n'') (Category.comp_id _) (Category.comp_id _) := by
+  rw [← PseudoDoubleCategory.vcomp_id (hcomp α (hcomp β γ)),
+    ← PseudoDoubleCategory.associatorInv_vcomp n n' n'',
+    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := k),
+    PseudoDoubleCategory.associatorInv_naturality]
+
+/-- Reassociate a left-nested horizontal pasting by conjugating with associators. -/
+theorem hcomp_hcomp_eq_associator_vcomp {a b c d a' b' c' d' : D}
+    {m : Loose a b} {m' : Loose b c} {m'' : Loose c d}
+    {n : Loose a' b'} {n' : Loose b' c'} {n'' : Loose c' d'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {k : d ⟶ d'}
+    (α : Cell m n f g) (β : Cell m' n' g h) (γ : Cell m'' n'' h k) :
+    hcomp (hcomp α β) γ =
+      vcomp (vcomp (associator m m' m'') (hcomp α (hcomp β γ))
+          (Category.id_comp _) (Category.id_comp _))
+        (associatorInv n n' n'') (Category.comp_id _) (Category.comp_id _) := by
+  rw [← PseudoDoubleCategory.vcomp_id (hcomp (hcomp α β) γ),
+    ← PseudoDoubleCategory.associator_vcomp_inv n n' n'',
+    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := k),
+    PseudoDoubleCategory.associator_naturality]
+
 @[simp]
 theorem leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor {a b c d : D}
     {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
@@ -645,6 +675,12 @@ theorem hcomp_unitCell_self {a c : D} (f : a ⟶ c) :
 end PseudoDoubleCategory
 
 /-! ### Hom-categories and bicategorical coherence -/
+
+/-- The hom of a composite globular isomorphism is globular composition of its homs. -/
+theorem GlobularIso.trans_hom {a b : D} {m n p : Loose a b}
+    (α : GlobularIso m n) (β : GlobularIso n p) :
+    (α.trans β : GlobularIso m p).hom = Globular.comp α.hom β.hom := by
+  rw [CellIso.trans_hom, Globular.comp_def]
 
 /-- A globular isomorphism, regarded as an isomorphism in the globular hom-category. -/
 def GlobularIso.toIso {a b : D} {m n : Loose a b} (α : GlobularIso m n) :
@@ -811,7 +847,7 @@ namespace PseudoDoubleCategory
 open scoped CategoryTheory.Bicategory
 
 -- Normalize bicategorical expressions with the public composition and whiskering lemmas.
-attribute [local simp] CategoryStruct.comp CategoryStruct.id
+attribute [local simp] LooseHom.comp_def LooseHom.id_def
   Globular.comp_def Globular.id_def
   Globular.whiskerLeft_def Globular.whiskerRight_def
 
@@ -826,8 +862,15 @@ theorem rightUnitorInv_vcomp_associator {a b c : D} (m : Loose a b) (n : Loose b
   let c' : LooseBicat D := ⟨c⟩
   let m' : a' ⟶ b' := m
   let n' : b' ⟶ c' := n
-  have hb : (ρ_ (m' ≫ n')).inv ≫ (α_ m' n' (𝟙 c')).hom = m' ◁ (ρ_ n').inv := by bicategory
-  simpa [a', b', c', m', n'] using hb
+  have hb : (ρ_ (m' ≫ n')).inv ≫ (α_ m' n' (𝟙 c')).hom = m' ◁ (ρ_ n').inv :=
+    (Bicategory.whiskerLeft_rightUnitor_inv m' n').symm
+  simpa only [a', b', c', m', n',
+    CategoryStruct.comp, CategoryStruct.id, Globular.comp_def, Globular.id_def,
+    LooseBicat.comp_def, LooseBicat.id_def,
+    LooseBicat.leftUnitor_hom, LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom,
+    LooseBicat.rightUnitor_inv, LooseBicat.associator_hom, LooseBicat.associator_inv,
+    LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+    Globular.whiskerLeft_def, Globular.whiskerRight_def] using hb
 
 /-- The inverse left unitor on a composite, followed by the inverse associator,
 is the right whiskering of the inverse left unitor. -/
@@ -838,8 +881,15 @@ theorem leftUnitorInv_vcomp_associatorInv {a b c : D} (m : Loose a b) (n : Loose
   let m' : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩ := m
   let n' : (⟨b⟩ : LooseBicat D) ⟶ ⟨c⟩ := n
   have hb : (λ_ (m' ≫ n')).inv ≫ (α_ (𝟙 (⟨a⟩ : LooseBicat D)) m' n').inv =
-      (λ_ m').inv ▷ n' := by bicategory
-  simpa [m', n'] using hb
+      (λ_ m').inv ▷ n' :=
+    (Bicategory.leftUnitor_inv_whiskerRight m' n').symm
+  simpa only [m', n',
+    CategoryStruct.comp, CategoryStruct.id, Globular.comp_def, Globular.id_def,
+    LooseBicat.comp_def, LooseBicat.id_def,
+    LooseBicat.leftUnitor_hom, LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom,
+    LooseBicat.rightUnitor_inv, LooseBicat.associator_hom, LooseBicat.associator_inv,
+    LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+    Globular.whiskerLeft_def, Globular.whiskerRight_def] using hb
 
 /-- The left and right unitors on the loose identity arrow `looseId a` are equal. -/
 @[simp]
