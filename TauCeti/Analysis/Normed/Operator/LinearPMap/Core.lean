@@ -82,7 +82,7 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
     hlim.snd_nhds.congr fun s ↦ domRestrict_apply rfl
   have hdist (s t : T.domain) : dist (B (w s)) (B (w t)) = dist (A (z s)) (A (z t)) := by
     have h : ‖B (w (s - t))‖ = ‖A (z (s - t))‖ := hnorm (s - t)
-    simpa only [dist_eq_norm, map_sub] using h
+    simpa only [dist_eq_norm, z.map_sub, w.map_sub, B.map_sub, A.map_sub] using h
   have hC : Cauchy (Filter.map (fun s ↦ B (w s)) M) := by
     apply cauchy_map_iff'.mpr
     apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
@@ -109,15 +109,15 @@ theorem domain_eq_and_norm_eq_of_graph_subset_closure [CompleteSpace F]
     (hA : _root_.IsClosed (A.graph : Set (E × F)))
     (hB : _root_.IsClosed (B.graph : Set (E × G)))
     (hnorm : ∀ u : (A.domRestrict D).domain,
-      ‖B ⟨u, domRestrict_le.1 (hdomains ▸ u.property)⟩‖ =
+      ‖B ⟨u, domRestrict_le.1 (hdomains.le u.property)⟩‖ =
         ‖A ⟨u, domRestrict_le.1 u.property⟩‖) :
     A.domain = B.domain ∧ ∀ (x : E) (hx : x ∈ A.domain) (hy : x ∈ B.domain),
       ‖A ⟨x, hx⟩‖ = ‖B ⟨x, hy⟩‖ := by
   have hAB := A.exists_mem_domain_norm_eq_of_graph_subset_closure
-    (fun u hu ↦ domRestrict_le.1 (hdomains ▸ hu)) hD_A hB hnorm
+    (fun u hu ↦ domRestrict_le.1 (hdomains.le hu)) hD_A hB hnorm
   have hBA := B.exists_mem_domain_norm_eq_of_graph_subset_closure
-    (fun u hu ↦ domRestrict_le.1 (hdomains.symm ▸ hu)) hD_B hA
-    (fun u ↦ (hnorm ⟨u, hdomains.symm ▸ u.property⟩).symm)
+    (fun u hu ↦ domRestrict_le.1 (hdomains.ge hu)) hD_B hA
+    (fun u ↦ (hnorm ⟨u, hdomains.ge u.property⟩).symm)
   refine ⟨le_antisymm (fun x hx ↦ (hAB ⟨x, hx⟩).choose)
     (fun x hx ↦ (hBA ⟨x, hx⟩).choose), ?_⟩
   intro x hx _hy
