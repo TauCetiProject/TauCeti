@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Coadjoint.Height.Perfect
 public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere.DoubleCover
 
 import TauCeti.Geometry.Manifold.Morse.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.Morse.ScalarComposition
 
 /-!
 # Heights and Betti numbers of the coadjoint spheres of `SU(2)`

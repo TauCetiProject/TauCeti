@@ -305,24 +305,6 @@ theorem isMorse_neg_iff {I : ModelWithCorners ℝ E H} :
     IsMorse I (-f) ↔ IsMorse I f :=
   ⟨fun h ↦ by simpa using h.neg, IsMorse.neg⟩
 
-/-- Scaling a Morse function by a nonzero constant gives a Morse function. -/
-theorem IsMorse.const_smul {I : ModelWithCorners ℝ E H} (h : IsMorse I f) {c : ℝ}
-    (hc : c ≠ 0) : IsMorse I (c • f) := by
-  rw [IsMorse, isMorseOn_iff] at h ⊢
-  refine ⟨fun x hx ↦ (contDiff_const_smul c).comp_contMDiffWithinAt (h.1 x hx),
-    fun x hx hcrit ↦ ?_⟩
-  rw [isManifoldNondegenerateCriticalPoint_const_smul_iff hc]
-  refine h.2 x hx ?_
-  rwa [Pi.smul_comp, fderiv_const_smul_field, Pi.smul_apply, smul_eq_zero, or_iff_right hc]
-    at hcrit
-
-/-- Being Morse is invariant under scaling the function by a nonzero constant. -/
-@[simp]
-theorem isMorse_const_smul_iff {I : ModelWithCorners ℝ E H} {c : ℝ} (hc : c ≠ 0) :
-    IsMorse I (c • f) ↔ IsMorse I f :=
-  ⟨fun h ↦ by simpa [smul_smul, inv_mul_cancel₀ hc] using h.const_smul (inv_ne_zero hc),
-    fun h ↦ h.const_smul hc⟩
-
 /-- On a normed vector space, a Morse function is exactly a smooth function all of whose critical
 points are nondegenerate in the existing calculus sense. -/
 @[simp]
