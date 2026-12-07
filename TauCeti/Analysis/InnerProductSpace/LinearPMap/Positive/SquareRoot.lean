@@ -86,19 +86,27 @@ theorem _root_.IsSelfAdjoint.inner_positiveSqrt_apply {A : H →ₗ.[ℂ] H}
     inner ℂ y (A.positiveSqrt hA x) =
       ∫ᵛ t, squareRootSymbol t ∂[ContinuousLinearMap.mul ℝ ℂ;
         (A.spectralPVM hA).polarizedComplexMeasure y x] := by
-  -- Rewrite the operator equality in the domain witness and the action together.
-  rw [hA.positiveSqrt_eq_spectralIntegral] at x ⊢
-  exact (A.spectralPVM hA).inner_spectralIntegral_apply measurable_squareRootSymbol x y
+  -- Transport only the domain proof; the underlying Hilbert-space vector is unchanged.
+  have hx : (x : H) ∈ ((A.spectralPVM hA).spectralIntegral squareRootSymbol
+      measurable_squareRootSymbol).domain := by
+    rw [← hA.positiveSqrt_eq_spectralIntegral]
+    exact x.property
+  rw [LinearPMap.congr_fun hA.positiveSqrt_eq_spectralIntegral x.property hx]
+  exact (A.spectralPVM hA).inner_spectralIntegral_apply measurable_squareRootSymbol ⟨x, hx⟩ y
 
 /-- The root has nonnegative diagonal forms without a positivity assumption on `A`. -/
 theorem _root_.IsSelfAdjoint.re_inner_positiveSqrt_apply_nonneg {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (x : (A.positiveSqrt hA).domain) :
     0 ≤ (inner ℂ (A.positiveSqrt hA x) (x : H)).re := by
   rw [hA.isSelfAdjoint_positiveSqrt.isFormalAdjoint x x]
-  -- Rewrite the operator equality in the domain witness and the action together.
-  rw [hA.positiveSqrt_eq_spectralIntegral] at x ⊢
+  -- Transport only the domain proof; the underlying Hilbert-space vector is unchanged.
+  have hx : (x : H) ∈ ((A.spectralPVM hA).spectralIntegral squareRootSymbol
+      measurable_squareRootSymbol).domain := by
+    rw [← hA.positiveSqrt_eq_spectralIntegral]
+    exact x.property
+  rw [LinearPMap.congr_fun hA.positiveSqrt_eq_spectralIntegral x.property hx]
   -- squareRootSymbol_apply identifies the real-valued symbol without changing vectors.
-  exact (A.spectralPVM hA).re_inner_spectralIntegral_ofReal_nonneg measurable_sqrt_max x
+  exact (A.spectralPVM hA).re_inner_spectralIntegral_ofReal_nonneg measurable_sqrt_max ⟨x, hx⟩
     (Eventually.of_forall fun t ↦ Real.sqrt_nonneg _)
 
 /-- The full adjoint product of the root equals the original positive self-adjoint operator. -/
@@ -158,12 +166,16 @@ theorem _root_.IsSelfAdjoint.norm_sq_positiveSqrt_apply {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (x : (A.positiveSqrt hA).domain) :
     ‖A.positiveSqrt hA x‖ ^ 2 =
       (∫⁻ t, ENNReal.ofReal (max t 0) ∂(A.spectralPVM hA).diag x).toReal := by
-  -- Rewrite the same operator equality in the bundled domain and in its action.
-  rw [hA.positiveSqrt_eq_spectralIntegral] at x ⊢
+  -- Transport only the domain proof; the underlying Hilbert-space vector is unchanged.
+  have hx : (x : H) ∈ ((A.spectralPVM hA).spectralIntegral squareRootSymbol
+      measurable_squareRootSymbol).domain := by
+    rw [← hA.positiveSqrt_eq_spectralIntegral]
+    exact x.property
+  rw [LinearPMap.congr_fun hA.positiveSqrt_eq_spectralIntegral x.property hx]
   have hi : Integrable (fun t : ℝ ↦ max t 0) ((A.spectralPVM hA).diag x) := by
     simpa only [norm_squareRootSymbol_sq] using
       ((A.spectralPVM hA).mem_spectralIntegral_domain_iff_integrable_norm_sq
-        measurable_squareRootSymbol (x : H)).1 x.property
+        measurable_squareRootSymbol (x : H)).1 hx
   have hI := ofReal_integral_eq_lintegral_ofReal hi
     (Eventually.of_forall fun t ↦ le_max_right t 0)
   rw [← hI, ENNReal.toReal_ofReal (integral_nonneg fun t ↦ le_max_right t 0),
