@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.Localization.Defs
 public import TauCeti.Algebra.Regular.Submonoid
 public import TauCeti.RingTheory.Localization.Defs
 
+import Mathlib.RingTheory.Localization.LocalizationLocalization
+
 /-!
 # Total quotients of commutative semirings
 
@@ -49,6 +51,46 @@ variable {R : Type*} [CommSemiring R]
 instance : FaithfulSMul R (TotalQuotient R) :=
   (faithfulSMul_iff_algebraMap_injective R _).mpr <|
     IsLocalization.injectiveₛ _ fun _ ↦ mem_regulars.mp
+
+/-- In a total quotient semiring, a base element is a unit exactly when it is regular. -/
+theorem isUnit_algebraMap_iff {S : Type*} [CommSemiring S] [Algebra R S]
+    [IsLocalization (regulars R) S] {a : R} : IsUnit (algebraMap R S a) ↔ IsRegular a := by
+  rw [IsLocalization.algebraMap_isUnit_iff (regulars R)]
+  exact ⟨fun ⟨s, hs, b, hb⟩ ↦ (hb ▸ mem_regulars.mp hs).of_mul_left,
+    fun ha ↦ ⟨a, mem_regulars.mpr ha, dvd_rfl⟩⟩
+
+/-- Localizing at regular elements preserves and reflects regularity of base elements. -/
+theorem isRegular_algebraMap_iff {S : Type*} [CommSemiring S] [Algebra R S]
+    (M : Submonoid R) [IsLocalization M S] (hM : M ≤ regulars R) {a : R} :
+    IsRegular (algebraMap R S a) ↔ IsRegular a := by
+  constructor
+  · intro h
+    apply (Commute.isRegular_iff (Commute.all _)).mpr
+    intro x y hxy
+    apply IsLocalization.injectiveₛ S (fun _ hm ↦ mem_regulars.mp (hM hm))
+    apply h.left
+    simpa only [map_mul] using congrArg (algebraMap R S) hxy
+  · intro h
+    rw [← IsLocalization.toLocalizationMap_apply M S]
+    exact (IsLocalization.toLocalizationMap M S).map_isRegular h
+
+/-- A total quotient semiring of the base is also a total quotient of any localization
+at regular elements, with the compatible algebra maps. -/
+theorem isLocalization_of_isLocalization {S T : Type*} [CommSemiring S] [CommSemiring T]
+    [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+    (M : Submonoid R) [IsLocalization M S] [IsLocalization (regulars R) T]
+    (hM : M ≤ regulars R) : IsLocalization (regulars S) T := by
+  let _ := IsLocalization.isLocalization_of_submonoid_le S T M (regulars R) hM
+  refine IsLocalization.of_le ((regulars R).map (algebraMap R S)) (regulars S) ?_ ?_
+  · rintro _ ⟨a, ha, rfl⟩
+    exact mem_regulars.mpr ((isRegular_algebraMap_iff M hM).mpr (mem_regulars.mp ha))
+  · intro x hx
+    obtain ⟨⟨a, m⟩, hm⟩ := IsLocalization.surj M x
+    have ha : IsRegular a := (isRegular_algebraMap_iff M hM).mp
+      (hm ▸ (mem_regulars.mp hx).mul (IsLocalization.map_units S m).isRegular)
+    rw [← isUnit_algebraMap_iff (S := T), IsScalarTower.algebraMap_apply R S T, ← hm,
+      map_mul, IsUnit.mul_iff] at ha
+    exact ha.1
 
 /-- The total quotient inherits zero-sum-freeness. -/
 instance [Subsingleton (AddUnits R)] : Subsingleton (AddUnits (TotalQuotient R)) :=
