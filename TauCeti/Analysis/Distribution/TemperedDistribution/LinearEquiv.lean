@@ -416,9 +416,7 @@ theorem fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq_of_eq_smul {e : E
     fourierMultiplierCLM F g (compCLMOfContinuousLinearEquiv F e T) =
       compCLMOfContinuousLinearEquiv F e (fourierMultiplierCLM F (fun ξ ↦ g (c • ξ)) T) := by
   have hadj : g ∘ e.adjointEquiv = fun ξ ↦ g (c • ξ) := funext fun ξ ↦ by
-    refine congrArg g (ext_inner_right ℝ fun x ↦ ?_)
-    rw [ContinuousLinearEquiv.adjointEquiv_apply, ContinuousLinearMap.adjoint_inner_left,
-      ContinuousLinearEquiv.coe_coe, he, inner_smul_right, real_inner_smul_left]
+    simp [ContinuousLinearEquiv.adjointEquiv_apply_of_eq_smul he]
   rw [fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq, hadj]
 
 open Distribution in
@@ -432,18 +430,13 @@ theorem isVanishingOn_fourier_compCLMOfContinuousLinearEquiv_of_eq_smul {e : E �
       (Metric.closedBall 0 (c * ρ))ᶜ := by
   -- `𝓕 (e^* T)` is a multiple of the pullback of `𝓕 T` along `(e⁻¹)† = c⁻¹ • id`.
   have hadj (ξ : E) : e.symm.adjointEquiv ξ = c⁻¹ • ξ := by
-    refine ext_inner_right ℝ fun x ↦ ?_
-    have hx : e.symm x = c⁻¹ • x := by
-      rw [ContinuousLinearEquiv.symm_apply_eq, he, smul_inv_smul₀ hc.ne']
-    rw [ContinuousLinearEquiv.adjointEquiv_apply, ContinuousLinearMap.adjoint_inner_left,
-      ContinuousLinearEquiv.coe_coe, hx, inner_smul_right, real_inner_smul_left]
+    simpa using e.symm.adjointEquiv_apply_of_eq_smul (c := c⁻¹) (fun x ↦ by
+      rw [ContinuousLinearEquiv.symm_apply_eq, he, smul_inv_smul₀ hc.ne']) ξ
   have hsub : (Metric.closedBall (0 : E) (c * ρ))ᶜ ⊆
       e.symm.adjointEquiv ⁻¹' (Metric.closedBall 0 ρ)ᶜ := fun ξ hξ ↦ by
-    rw [Set.mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le] at hξ
-    rw [Set.mem_preimage, hadj, Set.mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le,
-      norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hc.le), ← div_eq_inv_mul, lt_div_iff₀ hc,
-      mul_comm]
-    exact hξ
+    simp only [Set.mem_compl_iff, Set.mem_preimage, Metric.mem_closedBall, dist_zero_right,
+      not_le, hadj, norm_smul, norm_inv, Real.norm_of_nonneg hc.le] at hξ ⊢
+    rwa [lt_inv_mul_iff₀ hc]
   intro f hf
   rw [fourier_compCLMOfContinuousLinearEquiv_eq_smul, smul_apply,
     isVanishingOn_compCLMOfContinuousLinearEquiv _ hT f (hf.trans hsub), smul_zero]
