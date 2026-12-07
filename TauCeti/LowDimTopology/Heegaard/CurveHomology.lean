@@ -49,6 +49,8 @@ the class of a cycle in `α ∪ β`, nothing is lost for it.
   its class map `CurveHomology.mk` and universal property `CurveHomology.lift`.
 * `TauCeti.HeegaardRegionSystem.CurveHomology.map`: the homomorphism of curve homology groups
   induced by a map of `1`-chains preserving cycles and relations.
+* `TauCeti.HeegaardRegionSystem.CurveHomology.mapEquiv`: the identification of curve homology
+  groups induced by an identification of `1`-chains matching cycles and relations.
 * `TauCeti.HeegaardRegionSystem.IsConnectingChain`: a `1`-chain made of paths from `x` to `y`
   along `α` and from `y` to `x` along `β`.
 * `TauCeti.HeegaardRegionSystem.epsilon`: the class `ε(x, y)`.
@@ -276,6 +278,45 @@ theorem CurveHomology.map_injective
   exact (CurveHomology.mk_eq_zero_iff H).mpr (hrefl c c.property ha)
 
 end Map
+
+section MapEquiv
+
+variable {n' : ℕ} {Point' : Type*} {Region' : Type*} {Basepoint' : Type*}
+  (H' : HeegaardRegionSystem n' Point' Region' Basepoint')
+  (f : (Point → ℤ) × (Point → ℤ) ≃+ (Point' → ℤ) × (Point' → ℤ))
+  (hcyc : ∀ c, f c ∈ H'.arcCycles ↔ c ∈ H.arcCycles)
+  (hrel : ∀ c, f c ∈ H'.arcRelations ↔ c ∈ H.arcRelations)
+
+/-- An identification of `1`-chains matching the cycles and the relations of two diagrams, such as
+the reading of chains after reversing the orientations of some curves, induces an identification
+of their curve homology groups. -/
+def CurveHomology.mapEquiv : H.CurveHomology ≃+ H'.CurveHomology where
+  toFun := CurveHomology.map H H' f (fun c hc => (hcyc c).mpr hc) fun c hc => (hrel c).mpr hc
+  invFun := CurveHomology.map H' H f.symm.toAddMonoidHom
+    (fun _ hc => (hcyc _).mp (by simpa using hc)) fun _ hc => (hrel _).mp (by simpa using hc)
+  left_inv a := by
+    obtain ⟨c, rfl⟩ := CurveHomology.mk_surjective H a
+    exact congrArg (CurveHomology.mk H) (Subtype.ext (f.symm_apply_apply c))
+  right_inv a := by
+    obtain ⟨c, rfl⟩ := CurveHomology.mk_surjective H' a
+    exact congrArg (CurveHomology.mk H') (Subtype.ext (f.apply_symm_apply c))
+  map_add' := map_add _
+
+/-- The identification sends the class of a cycle to the class of its image. -/
+@[simp]
+theorem CurveHomology.mapEquiv_mk (c : H.arcCycles) :
+    CurveHomology.mapEquiv H H' f hcyc hrel (CurveHomology.mk H c) =
+      CurveHomology.mk H' ⟨f c, (hcyc c).mpr c.property⟩ :=
+  (rfl)
+
+/-- The inverse identification sends the class of a cycle to the class of its preimage. -/
+@[simp]
+theorem CurveHomology.mapEquiv_symm_mk (c : H'.arcCycles) :
+    (CurveHomology.mapEquiv H H' f hcyc hrel).symm (CurveHomology.mk H' c) =
+      CurveHomology.mk H ⟨f.symm c, (hcyc _).mp (by simp)⟩ :=
+  (rfl)
+
+end MapEquiv
 
 end CurveHomology
 
