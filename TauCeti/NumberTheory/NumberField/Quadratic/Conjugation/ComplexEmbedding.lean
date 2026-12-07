@@ -21,8 +21,7 @@ automorphism of a quadratic extension of ℚ induces complex conjugation. It use
 `NumberField.ComplexEmbedding.isConj_quadraticConj_iff` identifies complex conjugation with
 `NumberField.quadraticConj`, the automorphism taking the generator to its negative, exactly
 when the radicand is negative. It combines the characterization with the real and complex
-signature criteria for quadratic presentations. At any nonreal embedding of a quadratic number
-field the two conjugate values give the field norm as the squared complex modulus.
+signature criteria for quadratic presentations.
 -/
 
 public section
@@ -60,24 +59,5 @@ theorem isConj_quadraticConj_iff {K : Type*} [Field K] [NumberField K]
     exact h (IsTotallyReal.complexEmbedding_isReal φ)
   · let := isTotallyComplex_of_minpoly_eq_X_sq_sub_C_of_neg hmin hd
     exact IsTotallyComplex.complexEmbedding_not_isReal φ
-
-/-- At a nonreal embedding of a quadratic number field the field norm is the squared
-complex modulus. -/
-theorem normSq_eq_norm_of_finrank_eq_two {K : Type*} [Field K] [NumberField K]
-    (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ} (hσ : ¬ IsReal σ) (a : K) :
-    Complex.normSq (σ a) = (Algebra.norm ℚ a : ℝ) := by
-  classical
-  have hne : σ ≠ conjugate σ := fun h ↦ hσ (isReal_iff.mpr h.symm)
-  have huniv : ({σ, conjugate σ} : Finset (K →+* ℂ)) = Finset.univ :=
-    Finset.eq_of_subset_of_card_le (Finset.subset_univ _) (by
-      rw [Finset.card_univ, Embeddings.card, hK, Finset.card_pair hne])
-  have hnorm : ((Algebra.norm ℚ a : ℚ) : ℂ) = σ a * conjugate σ a := calc
-    _ = ∏ φ : K →ₐ[ℚ] ℂ, φ a := by
-      simpa only [eq_ratCast] using Algebra.norm_eq_prod_embeddings ℚ ℂ a
-    _ = ∏ φ : K →+* ℂ, φ a :=
-      Fintype.prod_equiv (RingHom.equivRatAlgHom K ℂ).symm _ _ fun _ ↦ rfl
-    _ = _ := by rw [← huniv, Finset.prod_pair hne]
-  apply Complex.ofReal_injective
-  rw [Complex.ofReal_ratCast, hnorm, conjugate_coe_eq, Complex.mul_conj]
 
 end NumberField.ComplexEmbedding

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Chebotarev.Bauer
+public import TauCeti.NumberTheory.Chebotarev.Bauer.Basic
 public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
@@ -29,18 +29,9 @@ open scoped NumberField
 
 namespace IntermediateField
 
-private theorem primesOver_absNorm (v : HeightOneSpectrum (𝓞 ℚ))
-    (L : Type*) [Field L] [NumberField L] :
-    v.asIdeal.primesOver (𝓞 L) =
-      (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}).primesOver (𝓞 L) := by
-  obtain ⟨Q, hQ⟩ : (v.asIdeal.primesOver (𝓞 L)).Nonempty := Set.nonempty_coe_sort.mp inferInstance
-  have := hQ.2
-  have := Rat.HeightOneSpectrum.liesOver_span_absNorm v Q
-  exact (congrArg (fun J : Ideal (𝓞 ℚ) ↦ J.primesOver (𝓞 L)) (Q.over_def v.asIdeal)).trans
-    (Ideal.primesOver_under_ringOfIntegers_rat_eq Q)
-
-/-- The forward Bauer inclusion in terms of ordinary rational primes. -/
-theorem le_of_eventually_rational_split {Ω : Type*} [Field Ω] [CharZero Ω]
+/-- The field `M` lies in the normal field `H` if almost every rational prime splitting
+completely in `H` also splits completely in `M`. -/
+theorem le_of_eventually_splitCompletely_imp_splitCompletely_rat {Ω : Type*} [Field Ω] [CharZero Ω]
     (M H : IntermediateField ℚ Ω) [NumberField M] [NumberField H] [Normal ℚ H]
     (hs : ∀ᶠ p : ℕ in cofinite, p.Prime →
       ((Ideal.span {(p : ℤ)}).primesOver (𝓞 H)).ncard = finrank ℚ H →
@@ -48,7 +39,8 @@ theorem le_of_eventually_rational_split {Ω : Type*} [Field Ω] [CharZero Ω]
   apply (M.le_iff_eventually_splitCompletely_imp_splitCompletely H).mpr
   have he := Rat.HeightOneSpectrum.absNorm_asIdeal_injective.tendsto_cofinite hs
   filter_upwards [he] with v hv
-  rw [primesOver_absNorm v H, primesOver_absNorm v M]
+  rw [Rat.HeightOneSpectrum.primesOver_eq_primesOver_span_absNorm v (𝓞 H),
+    Rat.HeightOneSpectrum.primesOver_eq_primesOver_span_absNorm v (𝓞 M)]
   exact hv (Rat.HeightOneSpectrum.prime_absNorm_asIdeal v)
 
 end IntermediateField

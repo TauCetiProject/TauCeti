@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ComplexMultiplication.IdealClass.Period
-public import TauCeti.NumberTheory.NumberField.Global.Orders.RayClass
+public import TauCeti.NumberTheory.ComplexMultiplication.HomothetyClass
 
 /-!
 # Elliptic invariants of invertible ideal classes
@@ -34,6 +34,13 @@ def picJInvariant (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
     (hσ : ¬ ComplexEmbedding.IsReal σ) (c : Pic O) : ℂ :=
   ((picEquivUnits O c : (IdealClassMonoid O)ˣ) : IdealClassMonoid O).jInvariant hK hσ
 
+/-- The Picard invariant agrees with the ideal-class invariant through the identification of
+the Picard group with the units of the ideal-class monoid. -/
+theorem picJInvariant_def (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
+    (hσ : ¬ ComplexEmbedding.IsReal σ) (c : Pic O) :
+    picJInvariant hK hσ c = (picEquivUnits O c).val.jInvariant hK hσ :=
+  (rfl)
+
 /-- The elliptic invariant of an invertible class is an algebraic integer. -/
 theorem isIntegral_picJInvariant (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
     (hσ : ¬ ComplexEmbedding.IsReal σ) (c : Pic O) :
@@ -51,6 +58,6 @@ theorem picJInvariant_mkPic (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
     (hσ : ¬ ComplexEmbedding.IsReal σ) (I : O.invertibleProperFractionalIdeals) :
     picJInvariant hK hσ (O.mkPic I) =
       O.jInvariant hK hσ ⟨I, I.isUnit.mem_nonZeroDivisors⟩ := by
-  rw [picJInvariant, picEquivUnits_mkPic, coe_unitsMk, jInvariant_mk]
+  rw [picJInvariant_def, picEquivUnits_mkPic, coe_unitsMk, jInvariant_mk]
 
 end TauCeti.GlobalNumberFields.IdealClassMonoid

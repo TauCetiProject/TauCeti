@@ -5,20 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
-public import TauCeti.NumberTheory.ComplexMultiplication.HomothetyClass
-public import TauCeti.NumberTheory.ModularForms.LevelOne.MultiplierModularEquation
+public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Lattice
 public import TauCeti.NumberTheory.ModularForms.LevelOne.SingularModuli
-import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.ComplexEmbedding
-import Mathlib.NumberTheory.NumberField.Norm
-import TauCeti.NumberTheory.NumberField.ComplexEmbedding.IsReal
 
 /-!
 # Quadratic periods of ideal classes
 
 Normalizing an embedded ideal lattice preserves both its elliptic invariant and its
 multiplier ring. A nonreal element of the order then gives an integral quadratic
-equation for the normalized period.
+equation for the normalized period. Cox’s Theorem 11.1(i) follows: the elliptic invariant of a
+nonzero fractional ideal (`NumberFieldOrder.isIntegral_jInvariant`) and the induced invariant of
+its ideal class (`IdealClassMonoid.isIntegral_jInvariant`) are algebraic integers. The companion
+module `TauCeti.NumberTheory.ComplexMultiplication.Ideal.IndexEquation` uses the same normalized
+period to obtain the cyclic modular equation for an order element of squarefree norm.
 
 ## Provenance
 
@@ -40,24 +39,9 @@ namespace TauCeti.GlobalNumberFields.NumberFieldOrder
 variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K}
 variable {σ : K →+* ℂ}
 
-/-- The normalized period of an ideal represents its elliptic invariant and every
-element of the order acts on its period lattice. -/
-theorem exists_jInvariant_eq_j_and_mem_leftOrder (hK : Module.finrank ℚ K = 2)
-    (hσ : ¬ ComplexEmbedding.IsReal σ) (I : O.nonzeroFractionalIdeals) :
-    ∃ τ : ℍ, O.jInvariant hK hσ I = TauCeti.ModularForm.j τ ∧
-      ∀ a : O.toSubalgebra, σ a ∈ τ.periodPair.lattice.leftOrder := by
-  obtain ⟨L, hL⟩ := exists_periodPair_lattice_eq hK hσ (nonZeroDivisors.ne_zero I.property)
-  obtain ⟨u, τ, hτ⟩ := L.exists_lattice_eq_smul_periodPair
-  refine ⟨τ, ?_, fun a ↦ ?_⟩
-  · rw [jInvariant_eq hK hσ I hL, PeriodPair.weierstrassCurve_j_eq_of_lattice_eq_smul hτ,
-      weierstrassCurve_j_periodPair]
-  · have h : σ a ∈ L.lattice.leftOrder.toSubring := by
-      rw [toSubring_leftOrder_lattice_eq_map hL]
-      exact Subring.mem_map.mpr ⟨a, O.order_le_multiplierRing I a.property, rfl⟩
-    simpa only [Subalgebra.mem_toSubring, hτ, PeriodPair.leftOrder_lattice_smul] using h
-
-/-- Every ideal class of an imaginary quadratic order has a quadratic period. -/
-theorem exists_quadratic_jInvariant_eq_j (hK : Module.finrank ℚ K = 2)
+/-- The elliptic invariant of every nonzero fractional ideal of an imaginary quadratic order is
+`j(τ)` for a period satisfying an integral quadratic equation. -/
+theorem exists_jInvariant_eq_j_and_quadratic_period (hK : Module.finrank ℚ K = 2)
     (hσ : ¬ ComplexEmbedding.IsReal σ) (I : O.nonzeroFractionalIdeals) :
     ∃ (τ : ℍ) (a b c : ℤ), O.jInvariant hK hσ I = TauCeti.ModularForm.j τ ∧
       a ≠ 0 ∧ (a : ℂ) * τ ^ 2 + b * τ + c = 0 := by
@@ -81,7 +65,7 @@ order is an algebraic integer (Cox, Theorem 11.1(i)). -/
 theorem isIntegral_jInvariant (hK : Module.finrank ℚ K = 2)
     (hσ : ¬ ComplexEmbedding.IsReal σ) (I : O.nonzeroFractionalIdeals) :
     IsIntegral ℤ (O.jInvariant hK hσ I) := by
-  obtain ⟨τ, a, b, c, hj, ha, hτ⟩ := exists_quadratic_jInvariant_eq_j hK hσ I
+  obtain ⟨τ, a, b, c, hj, ha, hτ⟩ := exists_jInvariant_eq_j_and_quadratic_period hK hσ I
   rw [hj]
   exact TauCeti.ModularForm.isIntegral_j_of_quadratic ha hτ
 
@@ -101,29 +85,3 @@ theorem isIntegral_jInvariant (hK : Module.finrank ℚ K = 2)
   exact NumberFieldOrder.isIntegral_jInvariant hK hσ I
 
 end TauCeti.GlobalNumberFields.IdealClassMonoid
-
-namespace TauCeti.GlobalNumberFields.NumberFieldOrder
-
-variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K}
-variable {σ : K →+* ℂ}
-
-/-- An order element with squarefree field norm gives a cyclic self-isogeny equation
-for the period representing each ideal invariant. -/
-theorem exists_isRoot_cyclicIsogenyPolynomial_of_norm (hK : Module.finrank ℚ K = 2)
-    (hσ : ¬ ComplexEmbedding.IsReal σ) (I : O.nonzeroFractionalIdeals)
-    {n : ℕ} (hn : Squarefree n) {a : 𝓞 K} (ha : a ∈ O.toRingOfIntegers)
-    (hN : Algebra.norm ℤ a = (n : ℤ)) :
-    have : NeZero n := ⟨hn.ne_zero⟩
-    ∃ τ : ℍ, O.jInvariant hK hσ I = TauCeti.ModularForm.j τ ∧
-      (TauCeti.ModularForm.cyclicIsogenyPolynomial n TauCeti.ModularForm.j τ).IsRoot
-        (O.jInvariant hK hσ I) := by
-  have : NeZero n := ⟨hn.ne_zero⟩
-  obtain ⟨τ, hj, hmul⟩ := exists_jInvariant_eq_j_and_mem_leftOrder hK hσ I
-  refine ⟨τ, hj, ?_⟩
-  rw [hj]
-  apply TauCeti.ModularForm.isRoot_cyclicIsogenyPolynomial_j_of_mem_leftOrder hn
-    (hmul ⟨a, O.mem_toRingOfIntegers.mp ha⟩)
-  rw [ComplexEmbedding.normSq_eq_norm_of_finrank_eq_two hK hσ, ← Algebra.coe_norm_int, hN]
-  norm_cast
-
-end TauCeti.GlobalNumberFields.NumberFieldOrder

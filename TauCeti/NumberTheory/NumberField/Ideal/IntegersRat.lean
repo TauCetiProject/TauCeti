@@ -302,6 +302,15 @@ theorem liesOver_of_liesOver_span_absNorm (v : HeightOneSpectrum (𝓞 ℚ)) {S 
     ← Q.over_def (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}), Ideal.map_span,
     Set.image_singleton, map_natCast, absNorm_asIdeal, asIdeal_eq_span_natGenerator]
 
+/-- The primes over a height-one prime of `𝓞 ℚ` are precisely the primes over its
+absolute norm in `ℤ`. -/
+theorem primesOver_eq_primesOver_span_absNorm (v : HeightOneSpectrum (𝓞 ℚ))
+    (S : Type*) [CommRing S] [Algebra (𝓞 ℚ) S] :
+    v.asIdeal.primesOver S = (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}).primesOver S := by
+  ext Q
+  exact and_congr_right fun _ ↦
+    ⟨fun _ ↦ liesOver_span_absNorm v Q, fun _ ↦ liesOver_of_liesOver_span_absNorm v Q⟩
+
 /-- Distinct height-one primes of `𝓞 ℚ` have distinct absolute norms. -/
 theorem absNorm_asIdeal_injective :
     Function.Injective fun v : HeightOneSpectrum (𝓞 ℚ) ↦ Ideal.absNorm v.asIdeal :=
