@@ -28,6 +28,15 @@ of the torus sign of `c` (`TauCeti.RankOneLocalSystem.torusSign`) with the orien
 
 The laws of the two factors combine:
 
+* on the component of a loop `γ` preserving the orientation the twist is `σ_c ⊗ ev₀^* o_M`
+  (`TauCeti.RankOneLocalSystem.viterboTwist_eq_torusSign_mul_pullback_of_orientationSign_eq_one`),
+  and a loop `Λ` of free loops acts on it by `(-1) ^ c(a)`, for the torus class `a` of `Λ`, times
+  the orientation character of the loop traced by the base points
+  (`TauCeti.RankOneLocalSystem.viterboTwist_ρ_apply_of_orientationSign_eq_one`);
+* on the component of a loop reversing the orientation the twist is the torus sign `σ_c`
+  (`TauCeti.RankOneLocalSystem.viterboTwist_eq_torusSign_of_orientationSign_ne_one`), on which `Λ`
+  acts by `(-1) ^ c(a)` alone
+  (`TauCeti.RankOneLocalSystem.viterboTwist_ρ_apply_of_orientationSign_ne_one`);
 * along the constant loops the twist is the orientation local system of `M`,
   `i_M^* η₀ = o_M` (`TauCeti.RankOneLocalSystem.pullback_constMap_viterboTwist`), since the torus
   sign is trivial there;
@@ -62,6 +71,13 @@ The torus sign, and so the twist, is defined for manifolds `M` in the lowest uni
 
 ## Main results
 
+* `TauCeti.RankOneLocalSystem.viterboTwist_eq_torusSign_mul_pullback_of_orientationSign_eq_one`,
+  `TauCeti.RankOneLocalSystem.viterboTwist_eq_torusSign_of_orientationSign_ne_one`: the twist is
+  `σ_c ⊗ ev₀^* o_M` on the component of a loop preserving the orientation and `σ_c` on the
+  component of a loop reversing it.
+* `TauCeti.RankOneLocalSystem.viterboTwist_ρ_apply_of_orientationSign_eq_one`,
+  `TauCeti.RankOneLocalSystem.viterboTwist_ρ_apply_of_orientationSign_ne_one`: its monodromy on
+  each kind of component.
 * `TauCeti.RankOneLocalSystem.pullback_constMap_viterboTwist`: `i_M^* η₀ = o_M`.
 * `TauCeti.RankOneLocalSystem.viterboTwist_ρ_rotationLoop`: the twist is trivial along the rotation
   of every loop.
@@ -118,6 +134,46 @@ theorem viterboTwist_ρ_apply (γ : MooreFreeLoopSpace M)
     (Λ : MooreLoopSpace (MooreFreeLoopSpace M) γ) :
     (viterboTwist R hd c γ).ρ Λ = (torusSign R c γ).ρ Λ * (viterboOrientationTwist R hd γ).ρ Λ := by
   rw [viterboTwist_def, mul_ρ, MonoidHom.mul_apply]
+
+/-! ### The two kinds of components -/
+
+/-- **On the component of a loop preserving the orientation, the Viterbo twist is
+`σ_c ⊗ ev₀^* o_M`.** -/
+theorem viterboTwist_eq_torusSign_mul_pullback_of_orientationSign_eq_one
+    {γ : MooreFreeLoopSpace M} (h : orientationSign hd γ = 1) :
+    viterboTwist R hd c γ =
+      torusSign R c γ *
+        pullback (basepointMap M) (basepointMap_apply γ) (orientation R hd γ.basepoint) := by
+  rw [viterboTwist_def, viterboOrientationTwist_eq_pullback_of_orientationSign_eq_one hd h]
+
+/-- **On the component of a loop reversing the orientation, the Viterbo twist is the torus sign**
+`σ_c`: there the two orientation factors cancel. -/
+theorem viterboTwist_eq_torusSign_of_orientationSign_ne_one {γ : MooreFreeLoopSpace M}
+    (h : orientationSign hd γ ≠ 1) : viterboTwist R hd c γ = torusSign R c γ := by
+  rw [viterboTwist_def, viterboOrientationTwist_eq_one_of_orientationSign_ne_one hd h, mul_one]
+
+/-- **The action on the Viterbo twist on the component of a loop preserving the orientation**: a
+loop `Λ` of free loops acts by `(-1) ^ c(a)`, for the torus class `a` of `Λ`, times the orientation
+character of the loop `ev₀ ∘ Λ` traced by the base points. -/
+theorem viterboTwist_ρ_apply_of_orientationSign_eq_one {γ : MooreFreeLoopSpace M}
+    (h : orientationSign hd γ = 1) (Λ : MooreLoopSpace (MooreFreeLoopSpace M) γ) :
+    (viterboTwist R hd c γ).ρ Λ =
+      Units.map (Int.castRingHom R).toMonoidHom
+        ((-1 : ℤˣ) ^ c (γ.torusClassHom (Additive.ofMul (MooreLoopSpace.fundamentalGroupHom γ Λ))) *
+          orientationCharacter hd γ.basepoint (MooreLoopSpace.fundamentalGroupHom γ.basepoint
+            (MooreLoopSpace.map (basepointMap M) (basepointMap_apply γ) Λ))) := by
+  rw [viterboTwist_ρ_apply, torusSign_ρ_apply, viterboOrientationTwist_ρ_apply, map_mul]
+  simp only [h, ↓reduceIte]
+
+/-- **The action on the Viterbo twist on the component of a loop reversing the orientation**: a
+loop `Λ` of free loops acts by `(-1) ^ c(a)` alone, for the torus class `a` of `Λ`. -/
+theorem viterboTwist_ρ_apply_of_orientationSign_ne_one {γ : MooreFreeLoopSpace M}
+    (h : orientationSign hd γ ≠ 1) (Λ : MooreLoopSpace (MooreFreeLoopSpace M) γ) :
+    (viterboTwist R hd c γ).ρ Λ =
+      Units.map (Int.castRingHom R).toMonoidHom
+        ((-1 : ℤˣ) ^
+          c (γ.torusClassHom (Additive.ofMul (MooreLoopSpace.fundamentalGroupHom γ Λ)))) := by
+  rw [viterboTwist_eq_torusSign_of_orientationSign_ne_one hd c h, torusSign_ρ_apply]
 
 /-- For `c = 0` the Viterbo twist is its orientation part. -/
 @[simp]
