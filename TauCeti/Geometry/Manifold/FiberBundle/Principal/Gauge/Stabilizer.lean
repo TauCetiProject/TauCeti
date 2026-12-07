@@ -139,16 +139,12 @@ private def expGaugeOrbit (t : ℝ) : SmoothForm (IB.prod IG) (ManifoldTotalSpac
 omit [IB.Boundaryless] in
 /-- The curve `t ↦ Φ_{exp(t ξ)}^* A` starts at `A`. -/
 private theorem expGaugeOrbit_zero : expGaugeOrbit A ξ 0 = A := by
-  rw [expGaugeOrbit, SmoothForm.mpullback_congr _ contMDiff_id ?_ A, SmoothForm.mpullback_id,
+  rw [expGaugeOrbit, SmoothForm.mpullback_congr _ contMDiff_id
+    ((congrArg gaugeMap (funext fun y ↦ ?_)).trans gaugeMap_one) A, SmoothForm.mpullback_id,
     LinearMap.id_apply]
   -- `exp(0 X) = 1`, stated in the Lie algebra rather than in the fibres of the trivial bundle where
   -- the values of `ξ` live.
-  have key : ∀ X : GroupLieAlgebra IG G, mulInvariantExp (I := IG) (G := G) ((0 : ℝ) • X) = 1 :=
-    fun X ↦ by rw [zero_smul, mulInvariantExp_zero]
-  funext y
-  rw [gaugeMap_apply]
-  refine (congrArg (fun g : G ↦ op g • y) (key _)).trans ?_
-  rw [op_one, one_smul, id]
+  exact (congrArg _ (zero_smul ℝ (ξ.val y 0 : GroupLieAlgebra IG G))).trans mulInvariantExp_zero
 
 omit [IB.Boundaryless] in
 /-- The curve `t ↦ Φ_{exp(t ξ)}^* A` is the orbit of a one-parameter group: by the law

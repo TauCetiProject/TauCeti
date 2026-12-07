@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Component
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Stabilizer
 import TauCeti.Geometry.Manifold.FiberBundle.LocallyConnected
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
@@ -183,18 +184,17 @@ theorem mem_gaugeStabilizer_mpullback_gaugeMap_iff
     u ∈ gaugeStabilizer (SmoothForm.mpullback (gaugeMap v)
         (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup v.property)) φ) ↔
       v * u * v⁻¹ ∈ gaugeStabilizer φ := by
-  rw [mem_gaugeStabilizer_iff_gaugeDiffeomorph_mem, mem_gaugeStabilizer_iff_gaugeDiffeomorph_mem]
-  -- `Φ_a ∘ Φ_b = Φ_c ∘ Φ_a` whenever `a b = c a`, as `Φ` is a homomorphism.
-  have hsemiconj {a b c : gaugeGroup G P IB IG} (h : a * b = c * a) :
-      Function.Semiconj (gaugeMap (a : ManifoldTotalSpace G P → G)) (gaugeDiffeomorph b)
-        (gaugeDiffeomorph c) := fun x ↦ by
-    rw [← coe_gaugeDiffeomorph a, ← Function.comp_apply (f := gaugeDiffeomorph a),
-      ← Function.comp_apply (f := gaugeDiffeomorph c), ← Diffeomorph.coe_trans,
-      ← Diffeomorph.coe_trans, ← gaugeDiffeomorph_mul, ← gaugeDiffeomorph_mul, h]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← mpullback_gaugeMap_inv_mpullback_gaugeMap v φ]
-    exact SmoothForm.mem_diffeomorphStabilizer_mpullback_of_semiconj _ (hsemiconj (by group)) h
-  · exact SmoothForm.mem_diffeomorphStabilizer_mpullback_of_semiconj _ (hsemiconj (by group)) h
+  -- `Φ_{v u v⁻¹} = Φ_v ∘ Φ_u ∘ Φ_v⁻¹` is the conjugate of `Φ_u` by `Φ_v`, as `Φ` is a homomorphism.
+  have hconj : Diffeomorph.diffCongr (gaugeDiffeomorph v) (gaugeDiffeomorph u) =
+      gaugeDiffeomorph (v * u * v⁻¹) := by
+    ext x
+    rw [← gaugeDiffeomorphHom_apply (v * u * v⁻¹), map_mul, map_mul, map_inv,
+      Diffeomorph.mul_apply, Diffeomorph.mul_apply, Diffeomorph.inv_apply,
+      Diffeomorph.diffCongr_apply_apply, gaugeDiffeomorphHom_apply, gaugeDiffeomorphHom_apply]
+  rw [mem_gaugeStabilizer_iff_gaugeDiffeomorph_mem, mem_gaugeStabilizer_iff_gaugeDiffeomorph_mem,
+    ← hconj]
+  exact (Diffeomorph.diffCongr_mem_diffeomorphStabilizer_iff _
+    (SmoothForm.mpullback_congr _ _ (coe_gaugeDiffeomorph v) φ)).symm
 
 end Stabilizer
 
