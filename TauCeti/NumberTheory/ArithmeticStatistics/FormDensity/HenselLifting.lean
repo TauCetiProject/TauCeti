@@ -10,6 +10,7 @@ public import TauCeti.Data.ZMod.CappedValuation
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.GroupTheory.Index
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Data.Finset.Card
@@ -105,11 +106,9 @@ theorem cappedValuation_aeval_pderiv_eq_of_dvd_sub {r k : ℕ} {F : MvPolynomial
 private theorem aeval_add_smul_eq (F : MvPolynomial σ ℤ) {r k : ℕ} (hk : r ≤ 2 * k)
     (T u : σ → ZMod (p ^ r)) :
     aeval (T + (p : ZMod (p ^ r)) ^ k • u) F =
-      aeval T F + (p : ZMod (p ^ r)) ^ k * ∑ i, aeval T (pderiv i F) * u i := by
-  have h := sq_dvd_aeval_add_smul_sub_sum_pderiv F ((p : ZMod (p ^ r)) ^ k) T u
-  rw [← pow_mul, ZMod.natCast_pow_eq_zero_of_le p (by omega), zero_dvd_iff, sub_sub,
-    sub_eq_zero] at h
-  exact h
+      aeval T F + (p : ZMod (p ^ r)) ^ k * ∑ i, aeval T (pderiv i F) * u i :=
+  aeval_add_smul_of_sq_eq_zero F (by rw [← pow_mul, ZMod.natCast_pow_eq_zero_of_le p (by omega)])
+    T u
 
 /-- **Translation invariance.** If `2δ < m` and `ℓ + δ ≤ m`, the set `R_δ(p ^ m, A; p ^ ℓ)` is a
 union of cosets modulo `p ^ (m - δ)`. -/
@@ -179,40 +178,33 @@ private theorem natCard_ker_red [NeZero p] :
     rw [AddMonoidHom.mem_ker, RingHom.mem_ker, AddMonoidHom.coe_ofClass])).trans
     (ZMod.natCard_ker_castHom (p ^ m) (pow_succ' p m).symm (pow_ne_zero m (NeZero.ne p)))
 
-/-- The additive map `u ↦ c Σᵢ gᵢ uᵢ`. -/
-private noncomputable def mulSum {R : Type*} [CommRing R] (c : R) (g : σ → R) : (σ → R) →+ R :=
-  AddMonoidHom.mk' (fun u ↦ c * ∑ i, g i * u i) fun u v ↦ by
-    simp only [Pi.add_apply, mul_add, sum_add_distrib]
-
-private theorem mulSum_apply {R : Type*} [CommRing R] (c : R) (g u : σ → R) :
-    mulSum c g u = c * ∑ i, g i * u i :=
-  (rfl)
-
 /-- For a vector `g` modulo `p ^ (m + 1)` whose reduction modulo `p ^ m` has capped valuation
 `δ < m`, the values of `u ↦ p ^ (m - δ) Σᵢ gᵢ uᵢ` are exactly the multiples of `p ^ m`. -/
-private theorem range_mulSum_eq_ker_red [hp : Fact p.Prime] (hδ : δ < m)
+private theorem range_mulLeft_dotProduct_eq_ker_red [hp : Fact p.Prime] (hδ : δ < m)
     {g : σ → ZMod (p ^ (m + 1))} (hg : ZMod.cappedValuation (red p m ∘ g) = δ) :
-    (mulSum ((p : ZMod (p ^ (m + 1))) ^ (m - δ)) g).range =
+    ((AddMonoidHom.mulLeft ((p : ZMod (p ^ (m + 1))) ^ (m - δ))).comp
+      (dotProductBilin ℤ ℤ g).toAddMonoidHom).range =
       (red p m : ZMod (p ^ (m + 1)) →+ ZMod (p ^ m)).ker := by
   classical
+  set φ := (AddMonoidHom.mulLeft ((p : ZMod (p ^ (m + 1))) ^ (m - δ))).comp
+    (dotProductBilin ℤ ℤ g).toAddMonoidHom
   obtain ⟨hgdvd, j, hj⟩ := (ZMod.cappedValuation_eq_iff_natCast_pow_dvd_of_lt _ hδ).mp hg
   -- The range lies in the kernel, since `p ^ δ` divides every `gᵢ`.
-  have hle : (mulSum ((p : ZMod (p ^ (m + 1))) ^ (m - δ)) g).range ≤
+  have hle : φ.range ≤
       (red p m : ZMod (p ^ (m + 1)) →+ ZMod (p ^ m)).ker := by
     rintro _ ⟨u, rfl⟩
     obtain ⟨w, hw⟩ : (p : ZMod (p ^ (m + 1))) ^ δ ∣ ∑ i, g i * u i :=
       dvd_sum fun i _ ↦ dvd_mul_of_dvd_left
         ((ZMod.natCast_pow_dvd_castHom_iff hδ.le m.le_succ _).mp (hgdvd i)) _
-    simp [-ZMod.castHom_apply, mulSum_apply, hw, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hδ.le,
+    simp [-ZMod.castHom_apply, φ, dotProduct, hw, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hδ.le,
       ZMod.natCast_pow_eq_zero_of_le p le_rfl]
   -- The range is nonzero: the value at the basis vector `eⱼ` is `p ^ (m - δ) gⱼ ≠ 0`.
-  have hne : (mulSum ((p : ZMod (p ^ (m + 1))) ^ (m - δ)) g).range ≠ ⊥ := by
+  have hne : φ.range ≠ ⊥ := by
     intro hbot
     have h0 : (p : ZMod (p ^ (m + 1))) ^ (m - δ) * g j = 0 := by
-      have hmem : mulSum ((p : ZMod (p ^ (m + 1))) ^ (m - δ)) g (Pi.single j 1) ∈
-          (mulSum ((p : ZMod (p ^ (m + 1))) ^ (m - δ)) g).range := ⟨_, rfl⟩
+      have hmem : φ (Pi.single j 1) ∈ φ.range := ⟨_, rfl⟩
       rw [hbot, AddSubgroup.mem_bot] at hmem
-      simpa [mulSum_apply, Pi.single_apply] using hmem
+      simpa [φ] using hmem
     refine hj ((ZMod.natCast_pow_dvd_castHom_iff hδ m.le_succ _).mpr ?_)
     rw [← ZMod.natCast_zmod_val (g j), ← Nat.cast_pow, ← Nat.cast_mul,
       ZMod.natCast_eq_zero_iff] at h0
@@ -236,13 +228,14 @@ private theorem card_filter_mul_sum_eq [DecidableEq σ] [Fact p.Prime] (hδ : δ
     {y : ZMod (p ^ (m + 1))} (hy : red p m y = 0) :
     p * #{u : σ → ZMod (p ^ (m + 1)) | (p : ZMod (p ^ (m + 1))) ^ (m - δ) * ∑ i, g i * u i = y} =
       p ^ ((m + 1) * Fintype.card σ) := by
-  set φ := mulSum ((p : ZMod (p ^ (m + 1))) ^ (m - δ)) g
-  have hrange := range_mulSum_eq_ker_red hδ hg
+  set φ := (AddMonoidHom.mulLeft ((p : ZMod (p ^ (m + 1))) ^ (m - δ))).comp
+    (dotProductBilin ℤ ℤ g).toAddMonoidHom
+  have hrange := range_mulLeft_dotProduct_eq_ker_red hδ hg
   -- Each fiber of `φ` over a point of its range is a copy of its kernel, of index `p`.
   obtain ⟨u₀, hu₀⟩ : y ∈ φ.range := hrange ▸ AddMonoidHom.mem_ker.mpr hy
   have hidx := AddSubgroup.index_mul_card φ.ker
   rw [AddSubgroup.index_ker, hrange, natCard_ker_red, ← φ.card_fiber_eq_card_ker hu₀] at hidx
-  simpa [Nat.card_eq_fintype_card, Fintype.card_subtype, φ, mulSum_apply, ← pow_mul] using hidx
+  simpa [Nat.card_eq_fintype_card, Fintype.card_subtype, φ, dotProduct, ← pow_mul] using hidx
 
 /-- Above a point of `R_δ(p ^ m, A; p ^ ℓ)`, a proportion `1 / p` of the translations by multiples
 of `p ^ (m - δ)` solve `F = A'` modulo `p ^ (m + 1)`, for every `A' ≡ A` modulo `p ^ m`. -/

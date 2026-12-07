@@ -43,7 +43,9 @@ or ideal-product error: if `xᵢ - tᵢ ∈ I`, `x'ᵢ - tᵢ ∈ I` and `x'ᵢ 
 over any finite set `s` containing the variables of `p` at which `x'` and `t` differ. This is the
 several-variable form of `Polynomial.mul_dvd_eval_sub_eval_sub_mul` and the estimate behind
 Newton's method with an approximately invertible Jacobian. The divisibility estimate holds as well
-at points of an algebra over the coefficient ring, such as the residues of an integer polynomial.
+at points of an algebra over the coefficient ring, such as the residues of an integer polynomial;
+along a direction `d` with `d ^ 2 = 0` it becomes the exact expansion
+`p(a + d b) = p(a) + d ∑ⱼ ∂ⱼp(a) bⱼ`.
 
 Over a commutative ring with `HasUniqueDiv`, a polynomial is uniquely determined by its formal
 partial derivatives and its constant coefficient (`MvPolynomial.pderiv.ext`, inherited from
@@ -104,6 +106,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   over the coefficient ring.
 * `MvPolynomial.sq_dvd_aeval_add_smul_sub_sum_pderiv`: the first-order estimate modulo `d ^ 2`
   along the translates `a + d • b` at points of an algebra over the coefficient ring.
+* `MvPolynomial.aeval_add_smul_of_sq_eq_zero`: the exact first-order expansion
+  `p(a + d b) = p(a) + d ∑ⱼ ∂ⱼp(a) bⱼ` when `d ^ 2 = 0`.
 * `MvPolynomial.pderiv.ext`: over a commutative ring with `HasUniqueDiv`, a polynomial is
   determined by its formal partial derivatives and its constant coefficient.
 * `MvPolynomial.eq_C_constantCoeff_of_forall_pderiv_eq_zero`,
@@ -510,6 +514,16 @@ theorem sq_dvd_aeval_add_smul_sub_sum_pderiv {R S : Type*} [CommSemiring R] [Com
   rw [sq, Finset.mul_sum]
   convert h using 2
   exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- **First-order Taylor expansion along a square-zero direction.** For a polynomial `p` over `R`,
+points `a, b` of a commutative `R`-algebra `S` and `d ∈ S` with `d ^ 2 = 0`,
+`p(a + d b) = p(a) + d ∑ⱼ ∂ⱼp(a) bⱼ`. This is the several-variable form of
+`Polynomial.aeval_add_of_sq_eq_zero`. -/
+theorem aeval_add_smul_of_sq_eq_zero {R S : Type*} [CommSemiring R] [CommRing S] [Algebra R S]
+    [Fintype σ] (p : MvPolynomial σ R) {d : S} (hd : d ^ 2 = 0) (a b : σ → S) :
+    aeval (a + d • b) p = aeval a p + d * ∑ j, aeval a (pderiv j p) * b j := by
+  have h := sq_dvd_aeval_add_smul_sub_sum_pderiv p d a b
+  rwa [hd, zero_dvd_iff, sub_sub, sub_eq_zero] at h
 
 end CommRing
 
