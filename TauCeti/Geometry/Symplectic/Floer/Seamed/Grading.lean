@@ -25,8 +25,9 @@ twice the Chern transgression `ψ_c` under each deck transformation. It descends
 `γ` of the reference-cylinder cover
 (`TauCeti.Floer.IsSmoothReferenceCylinder.referenceCylinderCoverConleyZehnderIndex`): given one
 reference cylinder `u`, a point `e` gets the index through `u` plus twice the second coordinate of
-the class of `Γ` by which `e` differs from the point of `u`. Translating a point by a class `g` of
-`Γ` raises its index by `2 g.2`
+the class of `Γ` by which `e` differs from the point of `u`. At the point of `u` itself it is the
+index through `u` (`referenceCylinderCoverConleyZehnderIndex_toReferenceCylinderCover_self`).
+Translating a point by a class `g` of `Γ` raises its index by `2 g.2`
 (`IsSmoothReferenceCylinder.referenceCylinderCoverConleyZehnderIndex_vadd`), with no hypothesis on
 `Ic`.
 
@@ -39,8 +40,8 @@ loop of seamed paths at `γ₀` is its Chern transgression, and the seam map is 
   (`referenceCylinderCoverConleyZehnderIndex_eq_referenceCylinderCoverConleyZehnderIndex`);
 * it is the descent of the index on the universal cover: at the image of a point of the universal
   cover it is the index there
-  (`IsSmoothReferenceCylinder.referenceCylinderCoverConleyZehnderIndex_mk`). The second of these
-  needs no hypothesis on `D`.
+  (`IsSmoothReferenceCylinder.referenceCylinderCoverConleyZehnderIndex_fiberMk`). The second of
+  these needs no hypothesis on `D`.
 
 The hypothesis on `Ic` is a compatibility between two transgressions. The Chern transgression is
 defined on loops of seamed paths, through the clutching number of the vertical tangent bundle on the
@@ -58,13 +59,17 @@ as the joint kernel defining the cover requires.
 (`IsSmoothReferenceCylinder.referenceCylinderCoverGrading`) is the nearest integer to its index,
 which is the index itself at a nondegenerate seamed orbit
 (`IsSmoothReferenceCylinder.referenceCylinderCoverGrading_eq`). Translating by `g ∈ Γ` raises it by
-`2 g.2`. So on one fibre the grading is well defined modulo the subgroup
-`2 I_c(Γ) ⊆ ℤ` of index shifts (`TauCeti.Floer.seamedIndexPeriodGroup`): its residue in
-`ℤ ⧸ 2 I_c(Γ)` is the same at every point of the fibre
-(`IsSmoothReferenceCylinder.mk_referenceCylinderCoverGrading_eq`): it is a residue grading of the
-generator `γ` itself, modulo the nonnegative generator of `2 I_c(Γ)`. When `Ic` vanishes on `Γ`
-the subgroup is trivial (`TauCeti.Floer.seamedIndexPeriodGroup_eq_bot_iff`) and the grading is an
-integer grading, the same at every point of a fibre
+`2 g.2`. So for a fixed reference cylinder `u` the grading on the fibre over `γ` is well defined
+modulo the subgroup `2 I_c(Γ) ⊆ ℤ` of index shifts (`TauCeti.Floer.seamedIndexPeriodGroup`): its
+residue in `ℤ ⧸ 2 I_c(Γ)` is the same at every point of the fibre
+(`IsSmoothReferenceCylinder.mk_referenceCylinderCoverGrading_eq`). For an arbitrary `Ic` this
+residue may depend on `u`. When `Ic` reads the Chern transgression on the swept tori and
+`D = dφ⁻¹`, the grading does not depend on `u`
+(`IsSmoothReferenceCylinder.referenceCylinderCoverGrading_eq_referenceCylinderCoverGrading`), so the
+residue is a residue grading of the generator `γ` itself, modulo the nonnegative generator of
+`2 I_c(Γ)`. When `Ic` vanishes on `Γ` the subgroup is trivial
+(`TauCeti.Floer.seamedIndexPeriodGroup_eq_bot_iff`), and for a fixed `u` the grading is an integer
+grading, the same at every point of a fibre
 (`IsSmoothReferenceCylinder.referenceCylinderCoverGrading_eq_referenceCylinderCoverGrading_iff`).
 
 ## Main definitions
@@ -83,8 +88,8 @@ integer grading, the same at every point of a fibre
   the index at the point of a reference cylinder is the index through it.
 * `referenceCylinderCoverConleyZehnderIndex_eq_referenceCylinderCoverConleyZehnderIndex`:
   the index does not depend on the reference cylinder used to define it.
-* `IsSmoothReferenceCylinder.referenceCylinderCoverConleyZehnderIndex_mk`: it is the descent of the
-  index on the universal cover.
+* `IsSmoothReferenceCylinder.referenceCylinderCoverConleyZehnderIndex_fiberMk`: it is the descent
+  of the index on the universal cover.
 * `eq_iff_referenceCylinderCoverAction_eq_and_referenceCylinderCoverConleyZehnderIndex_eq`:
   a point of a fibre is determined by its action and its index.
 * `IsSmoothReferenceCylinder.exists_int_referenceCylinderCoverConleyZehnderIndex_eq`,
@@ -92,7 +97,9 @@ integer grading, the same at every point of a fibre
   index is an integer, the grading.
 * `IsSmoothReferenceCylinder.referenceCylinderCoverGrading_vadd`,
   `IsSmoothReferenceCylinder.mk_referenceCylinderCoverGrading_eq`: the recapping law of the grading
-  and its residue modulo `2 I_c(Γ)`.
+  and its residue modulo `2 I_c(Γ)` on a fibre, for a fixed reference cylinder.
+* `IsSmoothReferenceCylinder.referenceCylinderCoverGrading_eq_referenceCylinderCoverGrading`: the
+  grading does not depend on the reference cylinder used to define it.
 
 ## References
 
@@ -126,8 +133,8 @@ variable {F : Type} [TopologicalSpace F] {φ : F ≃ₜ F} (γ₀ : SeamedPath �
 /-- **The index shifts of the period group**, the subgroup `2 I_c(Γ) ⊆ ℤ` of twice the second
 coordinates of the classes of the period group `Γ` of the path component of `γ₀`. Translating a
 point of the reference-cylinder cover by a class `g ∈ Γ` shifts its Conley–Zehnder index by `2 g.2`
-(`TauCeti.Floer.IsSmoothReferenceCylinder.referenceCylinderCoverConleyZehnderIndex_vadd`), so the
-grading of a generator is defined modulo this subgroup. -/
+(`TauCeti.Floer.IsSmoothReferenceCylinder.referenceCylinderCoverConleyZehnderIndex_vadd`), so on a
+fibre the grading defined through one reference cylinder is well defined modulo this subgroup. -/
 def seamedIndexPeriodGroup : AddSubgroup ℤ :=
   (seamedPeriodGroup γ₀ Iω Ic).map (2 • AddMonoidHom.snd ℝ ℤ)
 
@@ -204,6 +211,17 @@ theorem referenceCylinderCoverConleyZehnderIndex_def
         2 * ((e -ᵥ hu.toReferenceCylinderCover Iω Ic : seamedPeriodGroup γ₀ Iω Ic) : ℝ × ℤ).2 :=
   (rfl)
 
+/-- The index at the point of the reference cylinder `u` used to define it is the index of `Φ`
+through `u`. -/
+@[simp]
+theorem referenceCylinderCoverConleyZehnderIndex_toReferenceCylinderCover_self
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u) :
+    hu.referenceCylinderCoverConleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ Iω Ic
+        (hu.toReferenceCylinderCover Iω Ic) =
+      hu.conleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ := by
+  rw [referenceCylinderCoverConleyZehnderIndex_def, vsub_self]
+  simp
+
 /-- **The recapping law on the reference-cylinder cover.** Translating a point of a fibre by a
 class `g` of the period group raises its index by `2 g.2`, twice the second transgression of
 `g`. -/
@@ -273,6 +291,17 @@ theorem referenceCylinderCoverGrading_def
       round (hu.referenceCylinderCoverConleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ Iω Ic e) :=
   (rfl)
 
+/-- The grading at the point of the reference cylinder `u` used to define it is the nearest
+integer to the index of `Φ` through `u`. -/
+@[simp]
+theorem referenceCylinderCoverGrading_toReferenceCylinderCover_self
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u) :
+    hu.referenceCylinderCoverGrading h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ Iω Ic
+        (hu.toReferenceCylinderCover Iω Ic) =
+      round (hu.conleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ) := by
+  rw [referenceCylinderCoverGrading_def,
+    referenceCylinderCoverConleyZehnderIndex_toReferenceCylinderCover_self]
+
 /-- At a nondegenerate seamed orbit the grading of a point of the reference-cylinder cover is its
 Conley–Zehnder index. -/
 theorem referenceCylinderCoverGrading_eq
@@ -311,9 +340,12 @@ theorem referenceCylinderCoverGrading_eq_referenceCylinderCoverGrading_iff
   conv_lhs => rw [← vsub_vadd e' e, referenceCylinderCoverGrading_vadd]
   omega
 
-/-- **The residue grading.** The gradings of the points of a fibre of the reference-cylinder cover
-agree modulo the index shifts `2 I_c(Γ)` of the period group, so the fibre over a generator `γ` has
-a well defined grading in `ℤ ⧸ 2 I_c(Γ)`. -/
+/-- **The residue grading on a fibre.** For a fixed reference cylinder `u`, the gradings of the
+points of the fibre over `γ` of the reference-cylinder cover agree modulo the index shifts
+`2 I_c(Γ)` of the period group, so they have a common residue in `ℤ ⧸ 2 I_c(Γ)`. That residue does
+not depend on `u`, and so is a grading of the generator `γ` itself, when `Ic` reads the Chern
+transgression on the swept tori and `D = dφ⁻¹`
+(`IsSmoothReferenceCylinder.referenceCylinderCoverGrading_eq_referenceCylinderCoverGrading`). -/
 theorem mk_referenceCylinderCoverGrading_eq
     (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
     (e' e : referenceCylinderCoverProj γ₀ Iω Ic ⁻¹' {⟨γ, hu.mem_pathComponent⟩}) :
@@ -404,35 +436,42 @@ theorem referenceCylinderCoverConleyZehnderIndex_eq_referenceCylinderCoverConley
       hΦσ hIc hDφ hu hu']
   rw [referenceCylinderCoverConleyZehnderIndex_def]
 
+include hσ G hIc in
+/-- **The grading of a point of the reference-cylinder cover does not depend on the reference
+cylinder** used to define it, when `Ic` reads the Chern transgression on the swept tori and
+`D = dφ⁻¹`. So neither does its residue modulo `2 I_c(Γ)`
+(`IsSmoothReferenceCylinder.mk_referenceCylinderCoverGrading_eq`), a grading of the generator `γ`
+itself. -/
+theorem referenceCylinderCoverGrading_eq_referenceCylinderCoverGrading
+    (hDφ : ∀ x v, D x v = mfderiv I I φ.symm x v)
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u') :
+    hu.referenceCylinderCoverGrading h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ Iω Ic =
+      hu'.referenceCylinderCoverGrading h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ Iω Ic := by
+  funext e
+  rw [referenceCylinderCoverGrading_def, referenceCylinderCoverGrading_def,
+    referenceCylinderCoverConleyZehnderIndex_eq_referenceCylinderCoverConleyZehnderIndex hσ h G hD
+      hDσ hφ₀ hφ₀₁ hΦ hΦσ hIc hDφ hu hu']
+
 include hIc in
 /-- **The index on the reference-cylinder cover is the descent of the index on the universal
 cover**: at the image of a point `e` of the fibre of the universal cover it is the index at `e`,
 when `Ic` reads the Chern transgression on the swept tori. -/
-theorem referenceCylinderCoverConleyZehnderIndex_mk
+theorem referenceCylinderCoverConleyZehnderIndex_fiberMk
     (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
     (e : (UniversalCover.proj : UniversalCover (pathComponentSelf γ₀) → pathComponent γ₀) ⁻¹'
       {⟨γ, hu.mem_pathComponent⟩}) :
     hu.referenceCylinderCoverConleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ Iω Ic
-        ⟨Quotient.mk'' (e : UniversalCover (pathComponentSelf γ₀)),
-          (subgroupQuotientProj_mk _ _ _).trans (by exact e.property)⟩ =
+        (ReferenceCylinderCover.fiberMk γ₀ Iω Ic e) =
       hu.universalCoverConleyZehnderIndex hσ h G hD hDσ hφ₀ hφ₀₁ hΦ hΦσ e := by
-  obtain ⟨g, hg : g • hu.toUniversalCover = e⟩ := proj_eq_iff_mem_orbit.mp
-    (e.property.trans hu.proj_toUniversalCover.symm :
-      (e : UniversalCover (pathComponentSelf γ₀)).proj = hu.toUniversalCover.proj)
-  have h₂ : (Quotient.mk'' hu.toUniversalCover : ReferenceCylinderCover γ₀ Iω Ic) ∈
-      referenceCylinderCoverProj γ₀ Iω Ic ⁻¹' {⟨γ, hu.mem_pathComponent⟩} :=
-    (subgroupQuotientProj_mk _ _ _).trans hu.proj_toUniversalCover
-  have hcoe : hu.toReferenceCylinderCover Iω Ic = ⟨_, h₂⟩ :=
-    Subtype.ext (coe_toReferenceCylinderCover Iω Ic hu)
-  have hv : (⟨Quotient.mk'' (e : UniversalCover (pathComponentSelf γ₀)),
-        (subgroupQuotientProj_mk _ _ _).trans (by exact e.property)⟩ :
-        referenceCylinderCoverProj γ₀ Iω Ic ⁻¹' {⟨γ, hu.mem_pathComponent⟩}) -ᵥ
-      hu.toReferenceCylinderCover Iω Ic = seamedPeriodClass γ₀ Iω Ic
-        (Additive.ofMul (HomotopyGroup.pi1MulEquivFundamentalGroup.symm g)) := by
-    rw [hcoe]
-    exact ReferenceCylinderCover.vsub_mk_of_eq_smul γ₀ _
-      (by rw [MulEquiv.apply_symm_apply, hg]) _ h₂
-  rw [referenceCylinderCoverConleyZehnderIndex_def, universalCoverConleyZehnderIndex_def, hv,
+  obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp (proj_eq_iff_mem_orbit.mp
+    ((Set.mem_singleton_iff.mp (Set.mem_preimage.mp e.property)).trans
+      hu.proj_toUniversalCover.symm))
+  rw [referenceCylinderCoverConleyZehnderIndex_def, universalCoverConleyZehnderIndex_def,
+    toReferenceCylinderCover_eq_fiberMk,
+    ReferenceCylinderCover.fiberMk_vsub_fiberMk_of_eq_smul γ₀
+      (HomotopyGroup.pi1MulEquivFundamentalGroup.symm g)
+      (by rw [MulEquiv.apply_symm_apply]; exact hg.symm),
     snd_seamedPeriodClass hσ h G hIc, ← hg, fiberShift_smul_self]
 
 end Chern

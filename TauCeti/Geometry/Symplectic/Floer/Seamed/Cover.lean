@@ -288,6 +288,28 @@ variable (Iω Ic) in
 abbrev referenceCylinderCoverProj : ReferenceCylinderCover γ₀ Iω Ic → pathComponent γ₀ :=
   subgroupQuotientProj (pathComponentSelf γ₀) (referenceCylinderCoverSubgroup γ₀ Iω Ic)
 
+variable (Iω Ic) in
+/-- **The image of a point of a fibre of the universal cover**: a point of the universal cover of
+the path component of `γ₀` over `γ` goes to its class, a point of the fibre over `γ` of the
+reference-cylinder cover. -/
+def ReferenceCylinderCover.fiberMk {γ : pathComponent γ₀}
+    (e : (UniversalCover.proj : UniversalCover (pathComponentSelf γ₀) → pathComponent γ₀) ⁻¹'
+      {γ}) :
+    referenceCylinderCoverProj γ₀ Iω Ic ⁻¹' {γ} :=
+  ⟨Quotient.mk'' (e : UniversalCover (pathComponentSelf γ₀)),
+    Set.mem_preimage.mpr (Set.mem_singleton_iff.mpr ((subgroupQuotientProj_mk _ _ _).trans
+      (Set.mem_singleton_iff.mp (Set.mem_preimage.mp e.property))))⟩
+
+/-- The image of a point of a fibre of the universal cover is its class in the reference-cylinder
+cover. -/
+@[simp]
+theorem ReferenceCylinderCover.coe_fiberMk {γ : pathComponent γ₀}
+    (e : (UniversalCover.proj : UniversalCover (pathComponentSelf γ₀) → pathComponent γ₀) ⁻¹'
+      {γ}) :
+    (ReferenceCylinderCover.fiberMk γ₀ Iω Ic e : ReferenceCylinderCover γ₀ Iω Ic) =
+      Quotient.mk'' (e : UniversalCover (pathComponentSelf γ₀)) :=
+  (rfl)
+
 section Covering
 
 variable [LocallyPathConnectedSpace (pathComponent γ₀)]
@@ -447,6 +469,17 @@ theorem ReferenceCylinderCover.vsub_mk_of_eq_smul {γ : pathComponent γ₀}
     (⟨_, h₁⟩ : referenceCylinderCoverProj γ₀ Iω Ic ⁻¹' {γ}) -ᵥ ⟨_, h₂⟩ =
       seamedPeriodClass γ₀ Iω Ic (Additive.ofMul a) :=
   deckAdditiveKerEquiv_vsub_mk_of_eq_smul _ _ (seamedPeriodClass_surjective γ₀) a he h₁ h₂
+
+/-- The images of two points of a fibre of the universal cover differ by the period class of a loop
+`a` as soon as the first is the translate by `a` of the second. -/
+theorem ReferenceCylinderCover.fiberMk_vsub_fiberMk_of_eq_smul {γ : pathComponent γ₀}
+    (a : HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))
+    {e e' : (UniversalCover.proj : UniversalCover (pathComponentSelf γ₀) → pathComponent γ₀) ⁻¹'
+      {γ}}
+    (he : (e' : UniversalCover (pathComponentSelf γ₀)) =
+      HomotopyGroup.pi1MulEquivFundamentalGroup a • (e : UniversalCover (pathComponentSelf γ₀))) :
+    fiberMk γ₀ Iω Ic e' -ᵥ fiberMk γ₀ Iω Ic e = seamedPeriodClass γ₀ Iω Ic (Additive.ofMul a) :=
+  vsub_mk_of_eq_smul γ₀ a he _ _
 
 end Covering
 
