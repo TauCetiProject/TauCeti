@@ -103,6 +103,20 @@ private abbrev IsNondegenerateReturn (X : (x : M) → TangentSpace I x) (t : ℝ
   ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (X x) ≠ 0 ∧
     ¬(returnDerivative X g t x).HasEigenvalue 1
 
+omit [T2Space M] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M] in
+/-- A vector in a set `L` of nonzero tangent vectors is nonzero. -/
+private theorem ne_zero_of_mem_of_subset_zeroSectionCompl {L : Set (TangentBundle I M)}
+    (hL0 : L ⊆ zeroSectionCompl E (TangentSpace (M := M) I)) {x : M} {w : TangentSpace I x}
+    (h : (⟨x, w⟩ : TangentBundle I M) ∈ L) : w ≠ 0 :=
+  (mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I)).1 (hL0 h)
+
+omit [T2Space M] [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- A single `C¹` field, read as a constant family indexed by `ℝ`. -/
+private theorem contMDiff_totalSpace_comp_snd {X : (x : M) → TangentSpace I x}
+    (hX : CMDiff 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M))) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun z : ℝ × M ↦ (⟨z.2, X z.2⟩ : TangentBundle I M)) :=
+  hX.comp contMDiff_snd
+
 /-- The degenerate closed orbits of a `C¹` field with velocity in a closed set form a closed set
 of pairs `(t, x)`. -/
 private theorem isClosed_setOf_not_isNondegenerateReturn {X : (x : M) → TangentSpace I x}
@@ -112,18 +126,15 @@ private theorem isClosed_setOf_not_isNondegenerateReturn {X : (x : M) → Tangen
       ¬IsNondegenerateReturn X y.1 y.2} := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have hc := isCompleteVectorField_of_compactSpace hX
-  -- Read the single field as a constant family indexed by `ℝ`.
-  have hfam : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun z : ℝ × M ↦ (⟨z.2, X z.2⟩ : TangentBundle I M)) :=
-    hX.comp contMDiff_snd
   have hsec : Continuous fun y : ℝ × M ↦ (⟨y.2, X y.2⟩ : TangentBundle I M) :=
     hX.continuous.comp continuous_snd
   refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun y hy ↦ ?_)
   simp only [mem_compl_iff, mem_ofPred_eq, not_and, not_not] at hy
   by_cases hyL : (⟨y.2, X y.2⟩ : TangentBundle I M) ∈ L
   · -- Either `y` is not a closed orbit or it is nondegenerate, and this persists nearby.
-    have h := eventually_returnsNondegenerately (J := 𝓘(ℝ, ℝ)) (v := fun _ ↦ X) hfam (a₀ := 0)
-      (hc.mem_flowDomain y.1 y.2) fun hper ↦ hy hper hyL
+    have h := eventually_returnsNondegenerately (J := 𝓘(ℝ, ℝ)) (v := fun _ ↦ X)
+      (contMDiff_totalSpace_comp_snd hX) (a₀ := 0) (hc.mem_flowDomain y.1 y.2)
+      fun hper ↦ hy hper hyL
     have hslice : Tendsto (fun z : ℝ × M ↦ ((0 : ℝ), z)) (𝓝 y) (𝓝 (0, y)) :=
       tendsto_const_nhds.prodMk_nhds tendsto_id
     filter_upwards [hslice.eventually h] with z hz
@@ -140,14 +151,11 @@ private theorem exists_pos_forall_isNondegenerateReturn {X : (x : M) → Tangent
     ∃ ε > 0, ∀ x, ∀ t ∈ Ioc 0 ε, flowOf X t x = x → (⟨x, X x⟩ : TangentBundle I M) ∈ L →
       IsNondegenerateReturn X t x := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  -- Read the single field as a constant family indexed by `ℝ`.
-  have hfam : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun z : ℝ × M ↦ (⟨z.2, X z.2⟩ : TangentBundle I M)) :=
-    hX.comp contMDiff_snd
   obtain ⟨ε, hε, hεev⟩ := exists_pos_eventually_period_le_of_isCompact_param (J := 𝓘(ℝ, ℝ))
-    (v := fun _ ↦ X) hfam (a₀ := 0) (K := {x | (⟨x, X x⟩ : TangentBundle I M) ∈ L})
+    (v := fun _ ↦ X) (contMDiff_totalSpace_comp_snd hX) (a₀ := 0)
+    (K := {x | (⟨x, X x⟩ : TangentBundle I M) ∈ L})
     (hL.preimage hX.continuous).isCompact
-    fun x hx ↦ (mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I)).1 (hL0 hx)
+    fun _ hx ↦ ne_zero_of_mem_of_subset_zeroSectionCompl hL0 hx
   refine ⟨ε / 2, half_pos hε, fun x t ht hper hxL ↦ absurd ht.2 (not_le.2 ?_)⟩
   exact (half_lt_self hε).trans_le (hεev.self_of_nhds.self_of_nhdsSet x hxL t ht.1
     ((isCompleteVectorField_of_compactSpace hX).mem_flowDomain t x) hper)
@@ -163,7 +171,31 @@ variable {k : ℕ} {ι : Type*} [Fintype ι]
         (extChartAt I (c i)).target) ∈ interior (K i : Set (extChartAt I (c i)).target))
   {L : Set (TangentBundle I M)}
 
+omit [T2Space M] [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- A `C^k` vector field, `k ≥ 1`, is `C¹`. -/
+private theorem contMDiff_one_of_one_le (hk : 1 ≤ k) (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) :
+    CMDiff 1 (fun x ↦ (⟨x, Z x⟩ : TangentBundle I M)) :=
+  Z.contMDiff.of_le (by exact_mod_cast hk)
+
+omit [FiniteDimensional ℝ E] in
+/-- A `C^k` vector field, `k ≥ 1`, on a compact manifold is complete. -/
+private theorem isCompleteVectorField_of_one_le (hk : 1 ≤ k)
+    (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) : IsCompleteVectorField ⇑Z :=
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  isCompleteVectorField_of_compactSpace (contMDiff_one_of_one_le hk Z)
+
 include hK
+
+omit [T2Space M] [CompactSpace M] in
+/-- The `C^k` vector fields, `k ≥ 1`, form a jointly `C¹` family, indexed by themselves. -/
+private theorem contMDiff_totalSpace_eval_one (hk : 1 ≤ k) :
+    letI := finiteAtlasNormedAddCommGroup (𝕜 := ℝ) k e U hU hK
+    letI := finiteAtlasNormedSpace (𝕜 := ℝ) k e U hU hK
+    ContMDiff (𝓘(ℝ, Cₛ^k⟮I; E, TangentSpace (M := M) I⟯).prod I) I.tangent 1
+      (fun z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ × M ↦ (⟨z.2, z.1 z.2⟩ : TangentBundle I M)) := by
+  let := finiteAtlasNormedAddCommGroup (𝕜 := ℝ) k e U hU hK
+  let := finiteAtlasNormedSpace (𝕜 := ℝ) k e U hU hK
+  exact (contMDiff_totalSpace_eval_finiteAtlas k e U hU hK).of_le (by exact_mod_cast hk)
 
 /-- **The step for closed orbits of least period.** Let `Y` be a smooth vector field whose closed
 orbits through points with velocity in the closed set `L` of nonzero vectors, of return time at
@@ -186,8 +218,6 @@ private theorem exists_smooth_forall_isNondegenerateReturn_two_mul
   let := finiteAtlasNormedSpace (𝕜 := ℝ) k e U hU hK
   intro 𝒰 h𝒰
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hL0' {x : M} {w : TangentSpace I x} (h : (⟨x, w⟩ : TangentBundle I M) ∈ L) : w ≠ 0 :=
-    (mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I)).1 (hL0 h)
   have hY1 : CMDiff 1 (fun x ↦ (⟨x, Y x⟩ : TangentBundle I M)) := hY.of_le (by simp)
   have hYc := isCompleteVectorField_of_compactSpace hY1
   -- The degenerate closed orbits of `Y` with return time in `[T, 2 T]` and velocity in `L`.
@@ -226,7 +256,9 @@ private theorem exists_smooth_forall_isNondegenerateReturn_two_mul
     (v := fun (w : Fin n → E) y ↦ Y y + W y w) hfam (a₀ := 0) hQ
     (fun z _ ↦ (isCompleteVectorField_of_compactSpace
       (hfam.apply_param (v := fun (w : Fin n → E) y ↦ Y y + W y w) 0)).mem_flowDomain z.1 z.2)
-    hL (fun z _ _ hzL ↦ by simp only [map_zero, add_zero] at hzL ⊢; exact hL0' hzL)
+    hL (fun z _ _ hzL ↦ by
+      simp only [map_zero, add_zero] at hzL ⊢
+      exact ne_zero_of_mem_of_subset_zeroSectionCompl hL0 hzL)
     (fun z hz hpos hper hzL ↦ by
       simp only [map_zero, add_zero] at hper hzL ⊢
       rcases le_or_gt z.1 T with hzT | hzT
@@ -252,7 +284,8 @@ private theorem exists_smooth_forall_isNondegenerateReturn_two_mul
   rw [hZ] at hper hxL ⊢
   by_cases htx : (t, x) ∈ interior V
   · -- Near the degenerate orbits of `Y`, the parameter `w` is generic.
-    obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) (hL0' hxL) 1
+    obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I)
+      (ne_zero_of_mem_of_subset_zeroSectionCompl hL0 hxL) 1
     exact ⟨g, hg, hgv, hwD t x (hBV ⟨hwB, interior_subset htx⟩)
       ((isCompleteVectorField_of_compactSpace
         (hfam.apply_param (v := fun (w : Fin n → E) y ↦ Y y + W y w) w)).mem_flowDomain t x) hper g
@@ -276,18 +309,13 @@ private theorem eventually_exists_flowOf_eq_of_eqOn_orbit (hk : 1 ≤ k)
   let := finiteAtlasNormedSpace (𝕜 := ℝ) k e U hU hK
   have := completeSpace_finiteAtlas (𝕜 := ℝ) k e U hU hK
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have h1 (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) :
-      CMDiff 1 (fun x ↦ (⟨x, Z x⟩ : TangentBundle I M)) :=
-    Z.contMDiff.of_le (by exact_mod_cast hk)
-  have hc (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) := isCompleteVectorField_of_compactSpace (h1 Z)
-  -- The `C^k` vector fields form a jointly `C¹` family, indexed by themselves.
-  have hev : ContMDiff (𝓘(ℝ, Cₛ^k⟮I; E, TangentSpace (M := M) I⟯).prod I) I.tangent 1
-      (fun z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ × M ↦ (⟨z.2, z.1 z.2⟩ : TangentBundle I M)) :=
-    (contMDiff_totalSpace_eval_finiteAtlas k e U hU hK).of_le (by exact_mod_cast hk)
+  have h1 := contMDiff_one_of_one_le (I := I) (M := M) hk
+  have hc := isCompleteVectorField_of_one_le (I := I) (M := M) hk
   obtain ⟨g, hg, hgv, hnd⟩ := hnd
   have hy : flowOf X t y = y := by
     rw [← flowOf_flowOf_eq_flowOf_iff (h1 X) (hc X) r, hr, hper]
-  filter_upwards [eventually_fst_eq_and_exists_flowOf_eq_snd_param hev
+  filter_upwards [eventually_fst_eq_and_exists_flowOf_eq_snd_param
+    (contMDiff_totalSpace_eval_one (e := e) (hU := hU) hK hk)
     (v := fun (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) x ↦ Z x) (a₀ := X)
     ((hc X).mem_flowDomain _ _) hper hg hgv hnd] with ⟨Z, t', x'⟩ hZ hagree hper'
   dsimp only at hZ hper' ⊢
@@ -378,10 +406,10 @@ private theorem exists_smooth_eqOn_orbit_and_isNondegenerateReturn
   rw [hYa'] at hper ⊢
   have hvx : (⇑Y + a • W) i.2 ≠ 0 := by
     have h0 := hW0 i hi 0 ⟨le_rfl, (hτ i hi).le⟩
-    rw [flowOf_zero] at h0
-    rw [Pi.add_apply, Pi.smul_apply, h0, smul_zero, add_zero,
-      ← flowOf_zero (⇑X) i.2, hYa i hi 0 ⟨le_rfl, (hτ i hi).le⟩, flowOf_zero]
-    exact apply_ne_zero_of_forall_flowOf_ne hX (hτ i hi) (hτmin i hi)
+    have hY0 := hYa i hi 0 ⟨le_rfl, (hτ i hi).le⟩
+    -- `rw` rather than `simp`: the point also occurs in the type `TangentSpace I _` of the values.
+    rw [flowOf_zero] at h0 hY0
+    simpa [h0, hY0] using apply_ne_zero_of_forall_flowOf_ne hX (hτ i hi) (hτmin i hi)
   obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hvx 1
   exact ⟨g, hg, hgv, (hgood a haC B).self_of_nhds t ⟨(hτ i hi).trans_le hτt, htB⟩
     ((isCompleteVectorField_of_compactSpace (hZ.of_le (by simp))).mem_flowDomain _ _) hper g hg
@@ -406,15 +434,13 @@ private theorem exists_smooth_eqOn_orbit_and_forall_isNondegenerateReturn (hk : 
   let := finiteAtlasNormedSpace (𝕜 := ℝ) k e U hU hK
   have := completeSpace_finiteAtlas (𝕜 := ℝ) k e U hU hK
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hev : ContMDiff (𝓘(ℝ, Cₛ^k⟮I; E, TangentSpace (M := M) I⟯).prod I) I.tangent 1
-      (fun z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ × M ↦ (⟨z.2, z.1 z.2⟩ : TangentBundle I M)) :=
-    (contMDiff_totalSpace_eval_finiteAtlas k e U hU hK).of_le (by exact_mod_cast hk)
   -- The fields whose returns of `y.2` at times in `[τ y, B]` are nondegenerate form an open set.
   set Win : ℝ × M → Set Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ := fun y ↦
     {Z | Icc (τ y) B ×ˢ {y.2} ⊆ flowDomain Z ∧ ∀ z ∈ Icc (τ y) B ×ˢ {y.2},
       flowOf Z z.1 z.2 = z.2 → IsNondegenerateReturn Z z.1 z.2}
   have hWin (y : ℝ × M) : IsOpen (Win y) :=
-    isOpen_setOf_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivative hev
+    isOpen_setOf_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivative
+      (contMDiff_totalSpace_eval_one (e := e) (hU := hU) hK hk)
       (v := fun (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) x ↦ Z x)
       (isCompact_Icc.prod isCompact_singleton)
   suffices h : ∀ F' : Finset (ℝ × M), F' ⊆ F → ∀ 𝒱 ∈ 𝓝 X,
@@ -467,24 +493,16 @@ private theorem exists_smooth_forall_isNondegenerateReturn_cover (hk : 1 ≤ k)
   let := finiteAtlasNormedSpace (𝕜 := ℝ) k e U hU hK
   have := completeSpace_finiteAtlas (𝕜 := ℝ) k e U hU hK
   intro 𝒰 h𝒰
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hL0' {x : M} {w : TangentSpace I x} (h : (⟨x, w⟩ : TangentBundle I M) ∈ L) : w ≠ 0 :=
-    (mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I)).1 (hL0 h)
-  have h1 (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) :
-      CMDiff 1 (fun x ↦ (⟨x, Z x⟩ : TangentBundle I M)) :=
-    Z.contMDiff.of_le (by exact_mod_cast hk)
-  have hc (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) := isCompleteVectorField_of_compactSpace (h1 Z)
-  -- The `C^k` vector fields form a jointly `C¹` family, indexed by themselves.
-  have hev : ContMDiff (𝓘(ℝ, Cₛ^k⟮I; E, TangentSpace (M := M) I⟯).prod I) I.tangent 1
-      (fun z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ × M ↦ (⟨z.2, z.1 z.2⟩ : TangentBundle I M)) :=
-    (contMDiff_totalSpace_eval_finiteAtlas k e U hU hK).of_le (by exact_mod_cast hk)
+  have h1 := contMDiff_one_of_one_le (I := I) (M := M) hk
+  have hc := isCompleteVectorField_of_one_le (I := I) (M := M) hk
+  have hev := contMDiff_totalSpace_eval_one (e := e) (hU := hU) hK hk
   -- The points with velocity in `L` form a compact set on which `X` does not vanish, so the
   -- return times of `X` through them are bounded below by some `ε > 0`.
   set KL : Set M := {x | (⟨x, X x⟩ : TangentBundle I M) ∈ L}
   have hKL : IsCompact KL := (hL.preimage (h1 X).continuous).isCompact
   obtain ⟨ε, hε, hεev⟩ := exists_pos_eventually_period_le_of_isCompact_param
     (v := fun (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) x ↦ Z x) hev hKL (a₀ := X)
-    fun x hx ↦ hL0' hx
+    fun _ hx ↦ ne_zero_of_mem_of_subset_zeroSectionCompl hL0 hx
   have hεX : ∀ x ∈ KL, ∀ t > 0, flowOf X t x = x → ε ≤ t := fun x hx t ht hper ↦
     hεev.self_of_nhds.self_of_nhdsSet x hx t ht ((hc X).mem_flowDomain t x) hper
   -- The closed orbits of `X` of return time in `[ε, T]` through `KL` are nondegenerate, hence
@@ -499,7 +517,7 @@ private theorem exists_smooth_forall_isNondegenerateReturn_cover (hk : 1 ≤ k)
       ∀ s ∈ Ioo 0 τ, flowOf X s y.2 ≠ y.2 := fun y hy ↦
     exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne (h1 X)
       (hε.trans_le (hFS y hy).1.1.1) ((hc X).mem_flowDomain _ _) (hFS y hy).2
-      (hL0' (hFS y hy).1.2)
+      (ne_zero_of_mem_of_subset_zeroSectionCompl hL0 (hFS y hy).1.2)
   choose! τ hτ hτper hτmin using hτex
   -- **Isolation.** For every field `Z` near `X` agreeing with `X` along these trajectories,
   -- the closed orbits of `Z` near those of `X` lie on these trajectories.
@@ -529,7 +547,8 @@ private theorem exists_smooth_forall_isNondegenerateReturn_cover (hk : 1 ≤ k)
   have hQ : IsCompact Q := (isCompact_Icc.prod isCompact_univ).diff isOpen_interior
   have husc := eventually_forall_velocity_mem_flowOf_ne hev
     (v := fun (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) x ↦ Z x) (a₀ := X) hQ
-    (fun z _ ↦ (hc X).mem_flowDomain z.1 z.2) hL (fun z _ _ hzL ↦ hL0' hzL)
+    (fun z _ ↦ (hc X).mem_flowDomain z.1 z.2) hL
+    (fun _ _ _ hzL ↦ ne_zero_of_mem_of_subset_zeroSectionCompl hL0 hzL)
     fun z hz hpos hper hzL ↦ hz.2 (hCXV ⟨⟨⟨hεX z.2 hzL z.1 hpos hper, hz.1.1.2⟩, hzL⟩, hper⟩)
   -- **The perturbation**, a dilation along each of these trajectories.
   obtain ⟨Y, ⟨⟨hY𝒰, hYpa⟩, hYusc⟩, hY, hYa, hYw⟩ :=
