@@ -52,7 +52,11 @@ is the Euler–Lagrange equation `d/dt ∂_u ℓ = ∂_y ℓ` of the chart curve
 (`TauCeti.Manifold.chartEulerLagrangeCovector_eq_zero_iff_hasDerivAt`), so the Euler–Lagrange
 covector of `γ` vanishes at `t` exactly when `γ` solves the Euler–Lagrange equations at `t` in any
 one chart around `γ t`
-(`TauCeti.Manifold.eulerLagrangeCovector_eq_zero_iff_hasDerivAt`).
+(`TauCeti.Manifold.eulerLagrangeCovector_eq_zero_iff_hasDerivAt`). With Hamilton's principle
+(`TauCeti.Manifold.isActionStationary_iff_eulerLagrangeCovector_eq_zero`), a `C²` curve is a
+stationary point of the action exactly when, at each time, it solves the Euler–Lagrange equations
+in one chart of our choice around its position
+(`TauCeti.Manifold.isActionStationary_iff_eulerLagrange_extChartAt_of_forall_mem`).
 
 ## Main definitions
 
@@ -67,6 +71,8 @@ one chart around `γ t`
   Euler–Lagrange covector read in an arbitrary chart.
 * `TauCeti.Manifold.eulerLagrangeCovector_eq_zero_iff_hasDerivAt`: the Euler–Lagrange covector
   vanishes exactly when the Euler–Lagrange equations hold in a chart.
+* `TauCeti.Manifold.isActionStationary_iff_eulerLagrange_extChartAt_of_forall_mem`: Hamilton's
+  principle with the Euler–Lagrange equations checked in one chart at each time.
 
 ## References
 
@@ -341,6 +347,29 @@ theorem eulerLagrangeCovector_eq_zero_iff_hasDerivAt (hγ : ContMDiffAt 𝓘(ℝ
   exact (chartEulerLagrangeCovector_eq_zero_iff hγ hL (w₀ := ⟨γ t, 0⟩)
     (mem_extChartAt_source (γ t)) h₀).trans
       (chartEulerLagrangeCovector_eq_zero_iff_hasDerivAt hγ hL h₀)
+
+/-- **Hamilton's principle, one chart at each time.** For `2 ≤ n ≤ ∞`, let `γ` be `C^n` at every
+point of `[a, b]` and let `L` be jointly `C²` at `(t, γ'(t))` for every `t ∈ [a, b]`. Choose, for
+every time `t` strictly between `a` and `b`, a point `w t` of `TM` such that `γ t` lies in the
+source of the extended chart at `(w t).proj`. Then `γ` is a stationary point of the action of `L`
+among `C^n` variations with fixed endpoints between `a` and `b` exactly when, at every such `t`, it
+solves the Euler–Lagrange equations in the chart at `w t`. -/
+theorem isActionStationary_iff_eulerLagrange_extChartAt_of_forall_mem {n : WithTop ℕ∞}
+    (hn : 2 ≤ n) (hn' : n ≤ ∞) {a b : ℝ}
+    (hL : ∀ t ∈ uIcc a b,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L) (t, curveVelocityLift I γ t))
+    (hγ : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ) I n γ t) {w : ℝ → TangentBundle I M}
+    (hw : ∀ t ∈ uIoo a b, γ t ∈ (extChartAt I (w t).proj).source) :
+    IsActionStationary I n L γ a b ↔
+      ∀ t ∈ uIoo a b,
+        HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L s ((extChartAt I.tangent (w t)).symm
+            (extChartAt I (w t).proj (γ s), u))) (deriv (extChartAt I (w t).proj ∘ γ) s))
+          (fderiv ℝ (fun y ↦ L t ((extChartAt I.tangent (w t)).symm
+            (y, deriv (extChartAt I (w t).proj ∘ γ) t))) (extChartAt I (w t).proj (γ t))) t := by
+  rw [isActionStationary_iff_eulerLagrangeCovector_eq_zero hn hn' hL hγ]
+  refine forall₂_congr fun t ht ↦ ?_
+  have ht' := uIoo_subset_uIcc_self ht
+  exact eulerLagrangeCovector_eq_zero_iff_hasDerivAt ((hγ t ht').of_le hn) (hL t ht') (hw t ht)
 
 end Boundaryless
 
