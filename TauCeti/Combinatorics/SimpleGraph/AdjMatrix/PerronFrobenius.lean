@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Irreducible
-import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
+import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
 
 /-!
 # Perron–Frobenius for graphs
@@ -33,8 +33,9 @@ The index of a `k`-regular graph is `SimpleGraph.IsRegularOfDegree.largestEigenv
 
 ## Implementation notes
 
-The nonnegative eigenvector is the entrywise absolute value of a unit eigenvector for `θ₁`: its
-Rayleigh quotient is at least `θ₁`, hence equal to `θ₁`. On at least two vertices the adjacency
+The nonnegative eigenvector comes from the Perron–Frobenius theorem for nonnegative matrices
+(`Matrix.exists_mulVec_eq_smul_of_nonneg`): its eigenvalue `r` is the spectral radius, so
+`θ₁ ≤ |θ₁| ≤ r`, and the Rayleigh bound gives `r ≤ θ₁`. On at least two vertices the adjacency
 matrix of a connected graph is irreducible (`SimpleGraph.isIrreducible_adjMatrix_iff`), and the
 Perron–Frobenius theorem for irreducible matrices
 (`Matrix.IsIrreducible.exists_mulVec_eq_smul`,
@@ -63,26 +64,24 @@ variable (G) in
 with nonnegative entries. -/
 theorem exists_nonneg_mulVec_eq_largestEigenvalue_smul [Nonempty V] :
     ∃ v : V → ℝ, 0 ≤ v ∧ v ≠ 0 ∧ G.adjMatrix ℝ *ᵥ v = G.largestEigenvalue • v := by
-  obtain ⟨u, hu⟩ := (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
-  let i : Fin (Fintype.card V) := ⟨0, Fintype.card_pos⟩
-  let x : V → ℝ := u i
-  have hx : G.adjMatrix ℝ *ᵥ x = G.largestEigenvalue • x := by
-    rw [largestEigenvalue_def, adjEigenvalues_def]
-    exact hu i
-  have hunit : x ⬝ᵥ x = 1 := by
-    simpa only [dotProduct, pow_two, x, u.norm_eq_one, one_mul] using
-      (EuclideanSpace.real_norm_sq_eq (u i)).symm
-  let y : V → ℝ := fun v ↦ |x v|
-  have hy : y ⬝ᵥ y = 1 := by simpa only [dotProduct, y, abs_mul_abs_self] using hunit
-  have hform : |x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x)| ≤ y ⬝ᵥ (G.adjMatrix ℝ *ᵥ y) :=
-    (G.adjMatrix ℝ).abs_dotProduct_mulVec_le_of_abs_le
-      (fun v w ↦ (abs_of_nonneg (G.adjMatrix_apply_nonneg v w)).le) x x
-  rw [hx, dotProduct_smul, smul_eq_mul, hunit, mul_one] at hform
-  refine ⟨y, fun v ↦ abs_nonneg (x v), fun h ↦ by simp [h] at hy, ?_⟩
-  refine (G.dotProduct_mulVec_adjMatrix_eq_largestEigenvalue_mul_iff y).1
-    (le_antisymm (G.dotProduct_mulVec_adjMatrix_le y) ?_)
-  rw [hy, mul_one]
-  exact (le_abs_self _).trans hform
+  have hA : ∀ v w, 0 ≤ G.adjMatrix ℝ v w := G.adjMatrix_apply_nonneg
+  obtain ⟨r, hr, hρ, v, hv, hv0, hAv⟩ := exists_mulVec_eq_smul_of_nonneg hA
+  refine ⟨v, hv, hv0, ?_⟩
+  suffices G.largestEigenvalue = r by rw [this, hAv]
+  refine le_antisymm ?_ ?_
+  · -- `θ₁` lies in the spectrum, so `|θ₁|` is at most the spectral radius `r`.
+    have h : ‖G.largestEigenvalue‖ₑ ≤ spectralRadius ℝ (G.adjMatrix ℝ) := by
+      rw [spectralRadius_eq_of_unital]
+      exact le_iSup₂ (f := fun (k : ℝ) (_ : k ∈ spectrum ℝ (G.adjMatrix ℝ)) ↦ ‖k‖ₑ) _
+        (by rw [largestEigenvalue_def]; exact G.adjEigenvalues_mem_spectrum _)
+    rw [spectralRadius_real_eq_of_nonneg hA, hρ, Real.eNorm_eq_ofReal_abs,
+      ENNReal.ofReal_le_ofReal_iff hr] at h
+    exact (le_abs_self _).trans h
+  · -- `r` has a nonzero eigenvector, so the Rayleigh bound gives `r ≤ θ₁`.
+    have h := G.dotProduct_mulVec_adjMatrix_le v
+    rw [hAv, dotProduct_smul, smul_eq_mul] at h
+    exact le_of_mul_le_mul_right h
+      (by simpa only [star_trivial] using (dotProduct_self_star_pos_iff (v := v)).2 hv0)
 
 /-- **Nonnegative eigenvectors of a connected graph.** If `G` is connected, every nonzero
 nonnegative eigenvector of the adjacency matrix belongs to the largest eigenvalue `θ₁` and has
