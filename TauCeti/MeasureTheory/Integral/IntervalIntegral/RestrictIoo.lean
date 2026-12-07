@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
@@ -26,9 +28,11 @@ measure restricted to `(a, b)`. This file relates such data to interval integral
 * `TauCeti.setIntegral_Ioo_add_setIntegral_Ioo`: an open-interval integral splits at an
   intermediate point;
 * `TauCeti.setIntegral_Ioo_lt_mul_of_monotoneOn`: a nonconstant monotone function on `(p, q)`
-  has a strictly smaller average on `(p, β)` for `p < β < q`.
+  has a strictly smaller average on `(p, β)` for `p < β < q`;
+* `TauCeti.exists_setIntegral_Ioo_eq_mul_of_monotoneOn`: an interior window carries any
+  prescribed fraction `α ∈ [0, 1)` of both the length and the integral.
 
-The open-interval splitting and monotone-average lemmas are adapted from B. Braams, `lean-CKSD`
+The splitting, monotone-average and sliding-window lemmas are adapted from B. Braams, `lean-CKSD`
 (<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Inference/IntervalTestConstruction.lean`.
 -/
 
@@ -79,15 +83,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 theorem setIntegral_Ioo_add_setIntegral_Ioo {h : ℝ → E} {p q : ℝ}
     (hh : IntegrableOn h (Ioo p q)) {β : ℝ} (hpβ : p ≤ β) (hβq : β ≤ q) :
     (∫ v in Ioo p β, h v) + ∫ v in Ioo β q, h v = ∫ v in Ioo p q, h v := by
-  have hi₁ : IntervalIntegrable h volume p β :=
-    (intervalIntegrable_iff_integrableOn_Ioo_of_le hpβ).2
-      (hh.mono_set (Ioo_subset_Ioo le_rfl hβq))
-  have hi₂ : IntervalIntegrable h volume β q :=
-    (intervalIntegrable_iff_integrableOn_Ioo_of_le hβq).2
-      (hh.mono_set (Ioo_subset_Ioo hpβ le_rfl))
-  simpa only [intervalIntegral.integral_of_le hpβ, intervalIntegral.integral_of_le hβq,
-    intervalIntegral.integral_of_le (hpβ.trans hβq), integral_Ioc_eq_integral_Ioo] using
-    intervalIntegral.integral_add_adjacent_intervals hi₁ hi₂
+  rw [hh.setIntegral_Ioo_eq_sub (left_mem_Icc.2 (hpβ.trans hβq)) le_rfl hpβ hβq,
+    hh.setIntegral_Ioo_eq_sub (left_mem_Icc.2 (hpβ.trans hβq)) hpβ hβq le_rfl,
+    hh.setIntegral_Ioo_eq_sub (left_mem_Icc.2 (hpβ.trans hβq)) le_rfl (hpβ.trans hβq) le_rfl]
+  abel
 
 /-- For `h` monotone on `(p, q)` and not almost everywhere constant there, its average over
 `(p, β)` is strictly below its average over `(p, q)` whenever `p < β < q`, stated without
@@ -139,5 +138,61 @@ theorem setIntegral_Ioo_lt_mul_of_monotoneOn {h : ℝ → ℝ} {p q : ℝ}
   refine ae_restrict_of_ae_restrict_of_subset hsub ?_
   rw [ae_restrict_union_iff, ae_restrict_union_iff]
   exact ⟨⟨hae1, hae2⟩, by simp [c]⟩
+
+/-- A monotone integrable function on `(p, q)` has an interior window occupying any prescribed
+fraction `α ∈ [0, 1)` of both the interval length and the integral. -/
+theorem exists_setIntegral_Ioo_eq_mul_of_monotoneOn {h : ℝ → ℝ} {p q : ℝ}
+    (hpq : p < q) (hh : IntegrableOn h (Ioo p q)) (hmono : MonotoneOn h (Ioo p q))
+    {α : ℝ} (hα : α ∈ Ico 0 1) :
+    ∃ a, p < a ∧ a + α * (q - p) < q ∧
+      ∫ v in Ioo a (a + α * (q - p)), h v = α * ∫ v in Ioo p q, h v := by
+  set l := α * (q - p) with hl
+  have hl0 : 0 ≤ l := mul_nonneg hα.1 (sub_pos.mpr hpq).le
+  have hlq : l < q - p := by dsimp [l]; nlinarith [hα.2, hpq]
+  by_cases hnc : ∃ c, ∀ᵐ v ∂volume.restrict (Ioo p q), h v = c
+  · -- Every window works for an almost everywhere constant function; choose the centred one.
+    obtain ⟨c, hc⟩ := hnc
+    have hconst {x y : ℝ} (hx : p ≤ x) (hxy : x ≤ y) (hy : y ≤ q) :
+        ∫ v in Ioo x y, h v = (y - x) * c := by
+      rw [setIntegral_congr_ae measurableSet_Ioo
+        ((ae_restrict_iff' measurableSet_Ioo).1 (ae_restrict_of_ae_restrict_of_subset
+          (Ioo_subset_Ioo hx hy) hc)), setIntegral_const, Real.volume_real_Ioo_of_le hxy,
+        smul_eq_mul]
+    refine ⟨(p + q - l) / 2, by linarith, by linarith, ?_⟩
+    rw [hconst (by linarith) (by linarith) (by linarith), hconst le_rfl hpq.le le_rfl, hl]
+    ring
+  rcases hl0.eq_or_lt with he | hlpos
+  · rw [← he]
+    exact ⟨(p + q) / 2, by linarith, by linarith, by
+      have : α = 0 := (mul_eq_zero.mp he.symm).resolve_right (sub_pos.mpr hpq).ne'
+      simp [this]⟩
+  set H : ℝ → ℝ := fun u ↦
+    (∫ v in p..(u + l), h v ∂volume.restrict (Ioo p q)) -
+      ∫ v in p..u, h v ∂volume.restrict (Ioo p q)
+  have hHc : Continuous H :=
+    ((hh.continuous_primitive p).comp (continuous_id.add continuous_const)).sub
+      (hh.continuous_primitive p)
+  have hHeq (u : ℝ) (hu : p ≤ u) (huq : u + l ≤ q) : H u = ∫ v in Ioo u (u + l), h v := by
+    have hhr : IntegrableOn h (Ioo p q) (volume.restrict (Ioo p q)) := hh.restrict
+    dsimp only [H]
+    rw [← hhr.setIntegral_Ioo_eq_sub (c := p) ⟨le_rfl, hpq.le⟩ hu
+      (by linarith) huq, Measure.restrict_restrict measurableSet_Ioo,
+      inter_eq_left.2 (Ioo_subset_Ioo hu huq)]
+  have hH0 : H p < α * ∫ v in Ioo p q, h v := by
+    rw [hHeq p le_rfl (by linarith)]
+    have he := setIntegral_Ioo_lt_mul_of_monotoneOn hh hmono hnc
+      (β := p + l) ⟨by linarith, by linarith⟩
+    rw [add_sub_cancel_left, hl] at he
+    nlinarith [hpq]
+  have hH1 : α * ∫ v in Ioo p q, h v < H (q - l) := by
+    rw [hHeq (q - l) (by linarith) (by linarith), sub_add_cancel]
+    have hβ : q - l ∈ Ioo p q := ⟨by linarith, by linarith⟩
+    have h1 := setIntegral_Ioo_lt_mul_of_monotoneOn hh hmono hnc hβ
+    have h2 := setIntegral_Ioo_add_setIntegral_Ioo hh hβ.1.le hβ.2.le
+    rw [hl] at h1
+    nlinarith [hpq]
+  obtain ⟨a, ha, hHa⟩ := intermediate_value_Ioo (by linarith : p ≤ q - l)
+    hHc.continuousOn ⟨hH0, hH1⟩
+  exact ⟨a, ha.1, by linarith [ha.2], (hHeq a ha.1.le (by linarith [ha.2])).symm.trans hHa⟩
 
 end TauCeti

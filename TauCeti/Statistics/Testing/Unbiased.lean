@@ -14,7 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Kernel.Disintegration.Map
 import TauCeti.Statistics.ExponentialFamily.LogPartition
-import TauCeti.Statistics.Testing.NeymanPearson
+import TauCeti.Statistics.Testing.NeymanPearson.Basic
 
 /-!
 # Unbiased tests and Neyman structure

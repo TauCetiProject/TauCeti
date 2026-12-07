@@ -8,22 +8,20 @@ module
 public import TauCeti.Probability.Quantile
 public import TauCeti.Statistics.Experiments.Tests
 
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Probability.HasLaw
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
+import TauCeti.MeasureTheory.Integral.Average.Indicator
 
 /-!
-# Interval weights and windows of quantile levels
+# Interval weights from quantile levels
 
 Let `μ` be a probability law on `ℝ` with quantile function `Q = μ.quantile`. By inverse transform
 sampling (`MeasureTheory.Measure.measurePreserving_quantile`) the uniform law on `(0, 1)` is carried
 to `μ` by `Q`, so integrals against `μ` are integrals over levels `v ∈ (0, 1)` of `ψ (Q v)`.
 Restricting to a window `(a, b)` of levels gives an *interval weight*: the randomized interval test
 `TauCeti.intervalTest t (Q a) (Q b) γ₁ γ₂`, equal to `1` strictly between the quantiles, `0`
-outside them, and at the endpoints `Q a`, `Q b` the fraction of the atom of `μ` there that the
-window covers.
-By the intermediate value theorem in the position of the window, for a nondecreasing integrand some
-window of prescribed length `α` carries exactly the fraction `α` of the integral.
+outside them. At a positive-mass endpoint atom, its weight is the fraction covered by the
+window. At zero-mass endpoints the weight is taken to be `0`; its value does not affect the
+integral.
 
 These are the size constructions of two-sided interval tests in one-parameter exponential families.
 
@@ -32,13 +30,10 @@ These are the size constructions of two-sided interval tests in one-parameter ex
 * `TauCeti.exists_integral_intervalTest_mul_eq_setIntegral_quantile`: for `a, b ∈ (0, 1)` there are
   `γ₁, γ₂ ∈ [0, 1]` with `∫ intervalTest t (Q a) (Q b) γ₁ γ₂ · ψ t dμ = ∫_{(a, b)} ψ (Q v) dv` for
   every `μ`-integrable `ψ`.
-* `TauCeti.exists_setIntegral_comp_quantile_eq_mul`: for a nondecreasing `μ`-integrable `f` and
-  `α ∈ [0, 1)`, some window `(a, a + α) ⊆ (0, 1)` has `∫_{(a, a + α)} f (Q v) dv = α ∫ f dμ`.
 
 The proofs are adapted from B. Braams, `lean-CKSD` (<https://github.com/bjbraams/lean-CKSD>), file
 `CKSD/Inference/IntervalTestConstruction.lean`
-(`exists_intervalWeight_integral_eq_setIntegral_quantile` and
-`exists_setIntegral_comp_quantile_eq_mul`).
+(`exists_intervalWeight_integral_eq_setIntegral_quantile`).
 
 ## References
 
@@ -73,20 +68,10 @@ private theorem setIntegral_levelSet_quantile (μ : Measure ℝ) (a b c : ℝ) (
         volume.real (Ioo 0 1 ∩ μ.quantile ⁻¹' {c} ∩ Ioo a b) /
           volume.real (Ioo 0 1 ∩ μ.quantile ⁻¹' {c}) * ψ (μ.quantile v) =
       ∫ v in Ioo 0 1 ∩ μ.quantile ⁻¹' {c}, (Ioo a b).indicator (fun v ↦ ψ (μ.quantile v)) v := by
-  set S := Ioo 0 1 ∩ μ.quantile ⁻¹' {c}
-  have hS : MeasurableSet S := measurableSet_Ioo_inter_quantile_preimage μ c
-  have hSfin : volume S ≠ ∞ := volume_Ioo_inter_quantile_preimage_ne_top μ c
-  rw [setIntegral_indicator measurableSet_Ioo,
-    setIntegral_congr_fun hS (g := fun _ ↦ volume.real (S ∩ Ioo a b) / volume.real S * ψ c)
-      (fun v hv ↦ by simp only [show μ.quantile v = c from hv.2]),
-    setIntegral_congr_fun (hS.inter measurableSet_Ioo) (g := fun _ ↦ ψ c)
-      (fun v hv ↦ by simp only [show μ.quantile v = c from hv.1.2]),
-    setIntegral_const, setIntegral_const, smul_eq_mul, smul_eq_mul]
-  rcases eq_or_ne (volume.real S) 0 with h0 | h0
-  · have : volume.real (S ∩ Ioo a b) = 0 := le_antisymm
-      (h0 ▸ measureReal_mono inter_subset_left hSfin) measureReal_nonneg
-    simp [h0, this]
-  · field_simp
+  exact setIntegral_measureRatio_mul_of_eqOn
+    (measurableSet_Ioo_inter_quantile_preimage μ c) measurableSet_Ioo
+    (volume_Ioo_inter_quantile_preimage_ne_top μ c)
+    (fun v hv ↦ by rw [Set.mem_singleton_iff.mp (Set.mem_preimage.mp hv.2)])
 
 /-- Integrals over the levels `v ∈ (0, 1)` with quantile `Q v ∈ {c₁, c₂}` agree when they agree
 over the two level sets (the second only needed when `c₁ ≠ c₂`). -/
@@ -98,18 +83,25 @@ private theorem setIntegral_inter_preimage_pair_eq (μ : Measure ℝ) {F G : ℝ
       ∫ v in Ioo 0 1 ∩ μ.quantile ⁻¹' {c₂}, G v) :
     ∫ v in Ioo 0 1 ∩ μ.quantile ⁻¹' {c₁, c₂}, F v =
       ∫ v in Ioo 0 1 ∩ μ.quantile ⁻¹' {c₁, c₂}, G v := by
-  rcases eq_or_ne c₁ c₂ with rfl | hne
-  · simpa only [insert_eq_of_mem, mem_singleton_iff] using h₁
-  have hsplit : Ioo 0 1 ∩ μ.quantile ⁻¹' {c₁, c₂} =
-      (Ioo 0 1 ∩ μ.quantile ⁻¹' {c₁}) ∪ (Ioo 0 1 ∩ μ.quantile ⁻¹' {c₂}) := by
-    rw [← inter_union_distrib_left, ← preimage_union, insert_eq]
-  have hdisj : Disjoint (Ioo 0 1 ∩ μ.quantile ⁻¹' {c₁}) (Ioo 0 1 ∩ μ.quantile ⁻¹' {c₂}) :=
-    Set.disjoint_left.2 fun v h1 h2 ↦ hne (h1.2.symm.trans h2.2)
-  have hm := measurableSet_Ioo_inter_quantile_preimage μ c₂
-  rw [hsplit, setIntegral_union hdisj hm (hF.mono_set inter_subset_left)
-      (hF.mono_set inter_subset_left),
-    setIntegral_union hdisj hm (hG.mono_set inter_subset_left)
-      (hG.mono_set inter_subset_left), h₁, h₂ hne]
+  classical
+  let C : Finset ℝ := {c₁, c₂}
+  let S : ℝ → Set ℝ := fun c ↦ Ioo 0 1 ∩ μ.quantile ⁻¹' {c}
+  have hsplit : Ioo 0 1 ∩ μ.quantile ⁻¹' {c₁, c₂} = ⋃ c ∈ C, S c := by
+    ext v
+    simp [C, S, and_or_left]
+  have hdisj : (↑C : Set ℝ).PairwiseDisjoint S :=
+    (Set.pairwiseDisjoint_fiber μ.quantile (↑C)).mono fun _ ↦ inter_subset_right
+  have hm (c : ℝ) (_ : c ∈ C) : MeasurableSet (S c) :=
+    measurableSet_Ioo_inter_quantile_preimage μ c
+  rw [hsplit, integral_biUnion_finset C hm hdisj (fun _ _ ↦ hF.mono_set inter_subset_left),
+    integral_biUnion_finset C hm hdisj (fun _ _ ↦ hG.mono_set inter_subset_left)]
+  refine Finset.sum_congr rfl fun c hc ↦ ?_
+  by_cases hc₁ : c = c₁
+  · subst c
+    exact h₁
+  · have hc₂ : c = c₂ := by simpa [C, hc₁] using hc
+    rw [hc₂]
+    exact h₂ (fun he ↦ hc₁ (hc₂.trans he.symm))
 
 /-- Off the quantile levels `Q a`, `Q b` of the window endpoints, the interval test at `Q v`
 is the indicator of the window `(a, b)` at the level `v`. -/
@@ -135,10 +127,18 @@ private theorem intervalTest_quantile_mul_eq_indicator (μ : Measure ℝ) {a b v
 `a, b ∈ (0, 1)`, there are `γ₁, γ₂ ∈ [0, 1]` such that the interval test
 `t ↦ intervalTest t (Q a) (Q b) γ₁ γ₂` (equal to `1` on `(Q a, Q b)`, to `γ₁` at `Q a`, to `γ₂` at
 `Q b ≠ Q a` and to `0` elsewhere) integrates every `μ`-integrable `ψ` like the window `(a, b)` of
-levels: `∫ intervalTest t (Q a) (Q b) γ₁ γ₂ · ψ t dμ = ∫_{(a, b)} ψ (Q v) dv`. -/
+levels: `∫ intervalTest t (Q a) (Q b) γ₁ γ₂ · ψ t dμ = ∫_{(a, b)} ψ (Q v) dv`.
+The witness equalities specify the covered-mass ratios. At a positive-mass endpoint this is the
+fraction of its quantile fiber covered by the window; at a zero-mass endpoint the ratio is `0`.
+If the endpoints coincide, the existing `intervalTest` convention uses `γ₁`. -/
 theorem exists_integral_intervalTest_mul_eq_setIntegral_quantile (μ : Measure ℝ)
     [IsProbabilityMeasure μ] {a b : ℝ} (ha1 : a ∈ Ioo 0 1) (hb1 : b ∈ Ioo 0 1) :
-    ∃ γ₁ γ₂ : ℝ, γ₁ ∈ Icc 0 1 ∧ γ₂ ∈ Icc 0 1 ∧ ∀ ψ : ℝ → ℝ, Integrable ψ μ →
+    ∃ γ₁ γ₂ : ℝ, γ₁ ∈ Icc 0 1 ∧ γ₂ ∈ Icc 0 1 ∧
+      γ₁ = volume.real (Ioo 0 1 ∩ μ.quantile ⁻¹' {μ.quantile a} ∩ Ioo a b) /
+        volume.real (Ioo 0 1 ∩ μ.quantile ⁻¹' {μ.quantile a}) ∧
+      γ₂ = volume.real (Ioo 0 1 ∩ μ.quantile ⁻¹' {μ.quantile b} ∩ Ioo a b) /
+        volume.real (Ioo 0 1 ∩ μ.quantile ⁻¹' {μ.quantile b}) ∧
+      ∀ ψ : ℝ → ℝ, Integrable ψ μ →
       ∫ t, intervalTest t (μ.quantile a) (μ.quantile b) γ₁ γ₂ * ψ t ∂μ =
         ∫ v in Ioo a b, ψ (μ.quantile v) := by
   have hQm : Measurable μ.quantile := measurable_quantile μ
@@ -149,7 +149,7 @@ theorem exists_integral_intervalTest_mul_eq_setIntegral_quantile (μ : Measure �
   have hγ (c : ℝ) : γ c ∈ Icc 0 1 := ⟨div_nonneg measureReal_nonneg measureReal_nonneg,
     div_le_one_of_le₀ (measureReal_mono inter_subset_left
       (volume_Ioo_inter_quantile_preimage_ne_top μ c)) measureReal_nonneg⟩
-  refine ⟨γ c₁, γ c₂, hγ _, hγ _, fun ψ hψ ↦ ?_⟩
+  refine ⟨γ c₁, γ c₂, hγ _, hγ _, rfl, rfl, fun ψ hψ ↦ ?_⟩
   set I : ℝ → ℝ := fun t ↦ intervalTest t c₁ c₂ (γ c₁) (γ c₂)
   have hIt : IsStatisticalTest I := isStatisticalTest_intervalTest measurable_id _ _ (hγ _) (hγ _)
   have hψQ : IntegrableOn (fun v ↦ ψ (μ.quantile v)) (Ioo 0 1) :=
@@ -174,7 +174,7 @@ theorem exists_integral_intervalTest_mul_eq_setIntegral_quantile (μ : Measure �
       ∫ v in S c, (Ioo a b).indicator (fun v ↦ ψ (μ.quantile v)) v := by
     rw [← setIntegral_levelSet_quantile μ a b c ψ]
     refine setIntegral_congr_fun (measurableSet_Ioo_inter_quantile_preimage μ c) fun v hv ↦ ?_
-    rw [show μ.quantile v = c from hv.2, hIc]
+    rw [Set.mem_singleton_iff.mp (Set.mem_preimage.mp hv.2), hIc]
   have hI₁ : I c₁ = γ c₁ := intervalTest_left _ _ _ _
   rw [← integral_inter_add_sdiff ht hint1, ← integral_inter_add_sdiff ht hint2]
   congr 1
@@ -185,61 +185,5 @@ theorem exists_integral_intervalTest_mul_eq_setIntegral_quantile (μ : Measure �
     simp only [mem_sdiff, mem_preimage, mem_insert_iff, mem_singleton_iff, not_or] at hv
     exact intervalTest_quantile_mul_eq_indicator μ ha1 hb1 hv.1 hv.2.1 hv.2.2 _ _
       (fun v ↦ ψ (μ.quantile v))
-
-/-- **Windows of quantile levels.** For a probability law `μ` on `ℝ` with quantile function `Q`, a
-nondecreasing `μ`-integrable `f` and `α ∈ [0, 1)`, some window `(a, a + α)` of levels inside
-`(0, 1)` satisfies `∫_{(a, a + α)} f (Q v) dv = α ∫ f dμ`. -/
-theorem exists_setIntegral_comp_quantile_eq_mul (μ : Measure ℝ) [IsProbabilityMeasure μ]
-    {f : ℝ → ℝ} (hf : Monotone f) (hfi : Integrable f μ) {α : ℝ} (hα : α ∈ Ico 0 1) :
-    ∃ a, 0 < a ∧ a + α < 1 ∧
-      ∫ v in Ioo a (a + α), f (μ.quantile v) = α * ∫ t, f t ∂μ := by
-  set h : ℝ → ℝ := fun v ↦ f (μ.quantile v)
-  have hmp := measurePreserving_quantile μ
-  have hh : IntegrableOn h (Ioo 0 1) := (hmp.integrable_comp hfi.1).2 hfi
-  have hm : ∫ t, f t ∂μ = ∫ v in Ioo 0 1, h v := (hmp.hasLaw.integral_comp hfi.1).symm
-  by_cases hnc : ∃ c, ∀ᵐ v ∂volume.restrict (Ioo (0 : ℝ) 1), h v = c
-  · -- `f ∘ Q` is almost everywhere constant: every window works, e.g. the centred one.
-    obtain ⟨c, hc⟩ := hnc
-    have hconst {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 1) :
-        ∫ v in Ioo x y, h v = (y - x) * c := by
-      rw [setIntegral_congr_ae measurableSet_Ioo
-        ((ae_restrict_iff' measurableSet_Ioo).1 (ae_restrict_of_ae_restrict_of_subset
-          (Ioo_subset_Ioo hx hy) hc)), setIntegral_const, Real.volume_real_Ioo_of_le hxy,
-        smul_eq_mul]
-    refine ⟨(1 - α) / 2, by linarith [hα.2], by linarith [hα.2], ?_⟩
-    rw [hm, hconst (by linarith [hα.2]) (by linarith [hα.1]) (by linarith [hα.2]),
-      hconst le_rfl zero_le_one le_rfl]
-    ring
-  rcases hα.1.eq_or_lt with rfl | hα0
-  · exact ⟨1 / 2, by norm_num, by norm_num, by simp⟩
-  have hα' : α ∈ Ioo 0 1 := ⟨hα0, hα.2⟩
-  have hmono : MonotoneOn h (Ioo 0 1) := hf.comp_monotoneOn (monotoneOn_quantile μ)
-  set H : ℝ → ℝ := fun u ↦
-    (∫ v in (0 : ℝ)..(u + α), h v ∂volume.restrict (Ioo 0 1)) -
-      ∫ v in (0 : ℝ)..u, h v ∂volume.restrict (Ioo 0 1)
-  have hHc : Continuous H :=
-    ((hh.continuous_primitive 0).comp (continuous_id.add continuous_const)).sub
-      (hh.continuous_primitive 0)
-  have hHeq (u : ℝ) (hu : 0 ≤ u) (hu1 : u + α ≤ 1) : H u = ∫ v in Ioo u (u + α), h v := by
-    simp only [H]
-    rw [intervalIntegral.integral_interval_sub_left
-      (Integrable.intervalIntegrable hh) (Integrable.intervalIntegrable hh),
-      intervalIntegral.integral_of_le (by linarith [hα0] : u ≤ u + α),
-      integral_Ioc_eq_integral_Ioo, Measure.restrict_restrict measurableSet_Ioo,
-      inter_eq_left.2 (Ioo_subset_Ioo hu hu1)]
-  have hH0 : H 0 < α * ∫ t, f t ∂μ := by
-    rw [hHeq 0 le_rfl (by linarith [hα.2]), zero_add, hm]
-    simpa only [sub_zero, one_mul] using
-      setIntegral_Ioo_lt_mul_of_monotoneOn hh hmono hnc hα'
-  have hH1 : α * ∫ t, f t ∂μ < H (1 - α) := by
-    rw [hHeq (1 - α) (by linarith [hα.2]) (by linarith), sub_add_cancel, hm]
-    have hβ : 1 - α ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [hα.2], by linarith [hα0]⟩
-    have h1 := setIntegral_Ioo_lt_mul_of_monotoneOn hh hmono hnc hβ
-    simp only [sub_zero, one_mul] at h1
-    have h2 := setIntegral_Ioo_add_setIntegral_Ioo hh hβ.1.le hβ.2.le
-    linarith
-  obtain ⟨a, ha, hHa⟩ := intermediate_value_Ioo (by linarith [hα.2] : (0 : ℝ) ≤ 1 - α)
-    hHc.continuousOn ⟨hH0, hH1⟩
-  exact ⟨a, ha.1, by linarith [ha.2], (hHeq a ha.1.le (by linarith [ha.2])).symm.trans hHa⟩
 
 end TauCeti

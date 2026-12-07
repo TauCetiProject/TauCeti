@@ -11,7 +11,7 @@ public import TauCeti.Probability.Distributions.Gaussian.NullSets
 public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 
 import TauCeti.Analysis.InnerProductSpace.UnitVector
-import TauCeti.Statistics.Testing.NeymanPearson
+import TauCeti.Statistics.Testing.NeymanPearson.Basic
 
 /-!
 # The Gaussian shift inequality

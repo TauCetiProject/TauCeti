@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-public import TauCeti.Statistics.Testing.NeymanPearson
+public import TauCeti.Statistics.Testing.NeymanPearson.Basic
 import TauCeti.Statistics.Testing.Threshold
 
 /-!

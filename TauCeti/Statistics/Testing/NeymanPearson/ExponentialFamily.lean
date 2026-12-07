@@ -8,19 +8,20 @@ module
 public import TauCeti.Statistics.ExponentialFamily.Basic
 public import TauCeti.Statistics.Experiments.Tests
 
-import TauCeti.Statistics.Testing.NeymanPearson
+import TauCeti.Statistics.Testing.NeymanPearson.Basic
 
 /-!
 # The generalized Neyman–Pearson lemma in one-parameter exponential families
 
 Let `P_η = exponentialFamilyMeasure ν T η` be a one-parameter exponential family with a real
-statistic `T` and a reference measure `ν`, and let `ζ₁`, `ζ₂` lie in the natural parameter space
-(for `θ` outside it, or `ν = 0`, `P_θ = 0` and the comparisons are trivial). Relative to `P_θ`
+statistic `T` and a reference measure `ν`, and let `ζ₁`, `ζ₂` lie in the natural parameter space.
+For `ν ≠ 0` and `θ` in the natural parameter space, relative to `P_θ`
 the densities of `P_{ζ₁}` and `P_{ζ₂}` are multiples of `e^{(ζ₁ - θ) T}` and `e^{(ζ₂ - θ) T}`,
 so the generalized Neyman–Pearson lemma (`TauCeti.integral_le_of_generalized_neyman_pearson`)
 with two side conditions becomes a comparison for tests with the threshold
 `K₁ e^{(ζ₁ - θ) T} + K₂ e^{(ζ₂ - θ) T}`. These are the optimality and level steps of two-sided
-tests in exponential families.
+tests in exponential families. For `ν = 0`, or `θ` outside the natural parameter space,
+`P_θ = 0`; the comparisons treat these zero-measure cases separately.
 
 ## Main results
 
@@ -82,7 +83,10 @@ theorem integral_le_of_exponentialFamily_neyman_pearson {θ ζ₁ ζ₂ : ℝ}
   have hch (ζ : ℝ) (hZζ : 0 < Z ζ) (K : ℝ) (x : X) :
       K * (Z ζ / Z θ) * p ζ x = p θ x * (K * exp ((ζ - θ) * T x)) := by
     simp only [hp, hZ] at hZζ hZθ ⊢
-    rw [show ⟪ζ, T x⟫ = ⟪θ, T x⟫ + (ζ - θ) * T x by simp only [Real.inner_apply]; ring, exp_add]
+    have hdiff : ⟪ζ, T x⟫ = ⟪θ, T x⟫ + (ζ - θ) * T x := by
+      simp only [Real.inner_apply]
+      ring
+    rw [hdiff, exp_add]
     field_simp [hZζ.ne', hZθ.ne']
   simp only [exponentialFamilyMeasure_def, integral_tilted, smul_eq_mul, mul_comm _ (ψ _),
     mul_comm _ (φ _)]

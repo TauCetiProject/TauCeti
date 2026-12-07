@@ -9,6 +9,7 @@ public import TauCeti.Statistics.ExponentialFamily.Basic
 public import TauCeti.Statistics.Experiments.Tests
 
 import Mathlib.Probability.HasLaw
+import TauCeti.Probability.Quantile.Window
 import TauCeti.Analysis.SpecialFunctions.Exp.TwoExponentials
 import TauCeti.Statistics.Testing.Interval.Weight
 import TauCeti.Statistics.Testing.NeymanPearson.ExponentialFamily
@@ -31,7 +32,7 @@ the level follow from the generalized Neyman–Pearson lemma in exponential fami
 (`TauCeti.integral_le_of_exponentialFamily_neyman_pearson`,
 `TauCeti.integral_le_size_of_exponentialFamily_neyman_pearson`), with the likelihood-ratio threshold
 `A e^{β₁ t} + B e^{β₂ t} ≤ 1` on `[c₁, c₂]` and `≥ 1` off `(c₁, c₂)`
-(`Real.exists_mul_exp_add_mul_exp_le_one_of_mem_Icc`).
+(`Real.exists_mul_exp_add_mul_exp_le_one_iff`).
 
 ## Main results
 
@@ -102,7 +103,7 @@ private theorem exists_intervalTest_integral_eq [NeZero ν] (hT : Measurable T) 
     exact (integral_div Z (fun x ↦ exp (d x))).trans (div_self hZ.ne')
   obtain ⟨a, ha0, ha1, ha⟩ := exists_setIntegral_comp_quantile_eq_mul μ₁ hLmono hLi hα
   rw [hL1, mul_one] at ha
-  obtain ⟨γ₁, γ₂, hγ₁, hγ₂, hW⟩ := exists_integral_intervalTest_mul_eq_setIntegral_quantile μ₁
+  obtain ⟨γ₁, γ₂, hγ₁, hγ₂, -, -, hW⟩ := exists_integral_intervalTest_mul_eq_setIntegral_quantile μ₁
     ⟨ha0, by linarith [hα.1]⟩ ⟨by linarith [hα.1], ha1⟩
   set c₁ := μ₁.quantile a
   set c₂ := μ₁.quantile (a + α)
@@ -123,13 +124,12 @@ private theorem exists_intervalTest_integral_eq [NeZero ν] (hT : Measurable T) 
       (hmap.integral_comp (hIm.mul hLm).aestronglyMeasurable).trans ((hW L hLi).trans ha)
 
 /-- The interval test in `T` vanishes where `g ∘ T > 1` and equals `1` where `g ∘ T < 1`, for
-any `g` with `g ≤ 1` on `[c₁, c₂]` and `g ≥ 1` off `(c₁, c₂)`. -/
+any `g` whose sublevel and strict sublevel sets are `[c₁, c₂]` and `(c₁, c₂)`. -/
 private theorem intervalTest_eq_of_le_one_iff {g : ℝ → ℝ} {c₁ c₂ : ℝ} (hc : c₁ ≤ c₂)
-    (hg : ∀ t, (t ∈ Icc c₁ c₂ → g t ≤ 1) ∧ (t ∉ Ioo c₁ c₂ → 1 ≤ g t)) (γ₁ γ₂ t : ℝ) :
+    (hg : ∀ t, (g t ≤ 1 ↔ t ∈ Icc c₁ c₂) ∧ (g t < 1 ↔ t ∈ Ioo c₁ c₂)) (γ₁ γ₂ t : ℝ) :
     (1 < g t → intervalTest t c₁ c₂ γ₁ γ₂ = 0) ∧ (g t < 1 → intervalTest t c₁ c₂ γ₁ γ₂ = 1) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ intervalTest_of_mem_Ioo (by_contra fun ht ↦
-    ((hg t).2 ht).not_gt h) _ _⟩
-  have ht : t ∉ Icc c₁ c₂ := fun ht ↦ ((hg t).1 ht).not_gt h
+  refine ⟨fun h ↦ ?_, fun h ↦ intervalTest_of_mem_Ioo ((hg t).2.mp h) _ _⟩
+  have ht : t ∉ Icc c₁ c₂ := fun ht ↦ h.not_ge ((hg t).1.mpr ht)
   simp only [mem_Icc, not_and_or, not_le] at ht
   refine intervalTest_of_notMem_Ioo (fun h' ↦ ht.elim (·.not_gt h'.1) (·.not_gt h'.2))
     ?_ ?_ _ _ <;> rintro rfl <;> rcases ht with ht | ht <;> linarith [ht, hc]
@@ -148,8 +148,8 @@ private theorem integral_intervalTest_le {η₁ η₂ θ : ℝ}
     (hθη : θ < η₁ ∨ η₂ < θ) :
     ∫ x, intervalTest (T x) c₁ c₂ γ₁ γ₂ ∂exponentialFamilyMeasure ν T θ ≤ α := by
   have reduce (K₁ K₂ A B β₁ β₂ : ℝ)
-      (hg : ∀ t, (t ∈ Icc c₁ c₂ → A * exp (β₁ * t) + B * exp (β₂ * t) ≤ 1) ∧
-        (t ∉ Ioo c₁ c₂ → 1 ≤ A * exp (β₁ * t) + B * exp (β₂ * t)))
+      (hg : ∀ t, (A * exp (β₁ * t) + B * exp (β₂ * t) ≤ 1 ↔ t ∈ Icc c₁ c₂) ∧
+        (A * exp (β₁ * t) + B * exp (β₂ * t) < 1 ↔ t ∈ Ioo c₁ c₂))
       (hw : ∀ t, ∃ w > 0, K₁ * exp ((η₁ - θ) * t) + K₂ * exp ((η₂ - θ) * t) - 1 =
         w * (1 - (A * exp (β₁ * t) + B * exp (β₂ * t)))) :
       ∫ x, intervalTest (T x) c₁ c₂ γ₁ γ₂ ∂exponentialFamilyMeasure ν T θ ≤ α := by
@@ -159,18 +159,16 @@ private theorem integral_intervalTest_le {η₁ η₂ θ : ℝ}
     have h := intervalTest_eq_of_le_one_iff hc hg γ₁ γ₂ (T x)
     exact ⟨fun hlt ↦ h.1 (by nlinarith), fun hlt ↦ h.2 (by nlinarith)⟩
   rcases hθη with hθη | hθη
-  · obtain ⟨A, B, hA, -, hg⟩ := exists_mul_exp_add_mul_exp_le_one_of_mem_Icc
+  · obtain ⟨A, B, hA, -, hg⟩ := exists_mul_exp_add_mul_exp_le_one_iff
       (β₁ := -(η₁ - θ)) (β₂ := (η₂ - θ) - (η₁ - θ)) (by linarith) (by linarith) c₁ c₂
     refine reduce (1 / A) (-B / A) A B _ _ hg fun t ↦ ⟨exp ((η₁ - θ) * t) / A, by positivity, ?_⟩
-    rw [show -(η₁ - θ) * t = -((η₁ - θ) * t) by ring, exp_neg,
-      show ((η₂ - θ) - (η₁ - θ)) * t = (η₂ - θ) * t - (η₁ - θ) * t by ring, exp_sub]
+    simp only [neg_mul, sub_mul, exp_neg, exp_sub]
     field_simp
     ring
-  · obtain ⟨A, B, -, hB, hg⟩ := exists_mul_exp_add_mul_exp_le_one_of_mem_Icc
+  · obtain ⟨A, B, -, hB, hg⟩ := exists_mul_exp_add_mul_exp_le_one_iff
       (β₁ := (η₁ - θ) - (η₂ - θ)) (β₂ := -(η₂ - θ)) (by linarith) (by linarith) c₁ c₂
     refine reduce (-A / B) (1 / B) A B _ _ hg fun t ↦ ⟨exp ((η₂ - θ) * t) / B, by positivity, ?_⟩
-    rw [show -(η₂ - θ) * t = -((η₂ - θ) * t) by ring, exp_neg,
-      show ((η₁ - θ) - (η₂ - θ)) * t = (η₁ - θ) * t - (η₂ - θ) * t by ring, exp_sub]
+    simp only [neg_mul, sub_mul, exp_neg, exp_sub]
     field_simp
     ring
 
@@ -188,7 +186,7 @@ private theorem integral_le_integral_intervalTest {η₁ η₂ θ : ℝ}
     (hψ₂ : ∫ x, ψ x ∂exponentialFamilyMeasure ν T η₂ ≤ α) :
     ∫ x, ψ x ∂exponentialFamilyMeasure ν T θ ≤
       ∫ x, intervalTest (T x) c₁ c₂ γ₁ γ₂ ∂exponentialFamilyMeasure ν T θ := by
-  obtain ⟨A, B, hA, hB, hg⟩ := exists_mul_exp_add_mul_exp_le_one_of_mem_Icc
+  obtain ⟨A, B, hA, hB, hg⟩ := exists_mul_exp_add_mul_exp_le_one_iff
     (β₁ := η₁ - θ) (β₂ := η₂ - θ) (by linarith [hθη.1]) (by linarith [hθη.2]) c₁ c₂
   refine integral_le_of_exponentialFamily_neyman_pearson hη₁ hη₂ A B hφ hψ (fun x ↦ ?_)
     (by rw [hsize₁]; exact mul_le_mul_of_nonneg_left hψ₁ hA.le)
