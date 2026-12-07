@@ -46,7 +46,9 @@ a natural isomorphism of functors on `GrpCat`.
 
 ## Main results
 
+* `TauCeti.classifyingSpaceSingularHomologyIsoGroupHomology_eq`: the case `V = k`.
 * `MonoidHom.classifyingSpaceSingularHomologyIsoGroupHomologyTrivial_hom_naturality`,
+  `MonoidHom.classifyingSpaceSingularHomologyIsoGroupHomologyTrivial_inv_naturality`,
   `MonoidHom.classifyingSpaceSingularHomologyIsoGroupHomology_hom_naturality`,
   `MonoidHom.classifyingSpaceSingularHomologyIsoGroupHomology_inv_naturality`: the isomorphisms
   are natural in the group.
@@ -94,6 +96,13 @@ def classifyingSpaceSingularHomologyIsoGroupHomology (G : Type u) [Group G] (n :
       groupHomology (Rep.trivial k G k) n :=
   classifyingSpaceSingularHomologyIsoGroupHomologyTrivial k k G n
 
+/-- `classifyingSpaceSingularHomologyIsoGroupHomology` is
+`classifyingSpaceSingularHomologyIsoGroupHomologyTrivial` with coefficients `V = k`. -/
+theorem classifyingSpaceSingularHomologyIsoGroupHomology_eq (G : Type u) [Group G] (n : ℕ) :
+    classifyingSpaceSingularHomologyIsoGroupHomology k G n =
+      classifyingSpaceSingularHomologyIsoGroupHomologyTrivial k k G n :=
+  (rfl)
+
 end TauCeti
 
 namespace MonoidHom
@@ -117,55 +126,33 @@ theorem classifyingSpaceSingularHomologyIsoGroupHomologyTrivial_hom_naturality (
         (classifyingSpaceSingularHomologyIsoGroupHomologyTrivial k V H n).hom =
       (classifyingSpaceSingularHomologyIsoGroupHomologyTrivial k V G n).hom ≫
         groupHomology.map φ (A := Rep.trivial k G V) (B := Rep.trivial k H V) (𝟙 _) n := by
-  -- The local system of the trivial representation is constant, naturally along `φ`.
-  have hT := IsQuotientCoveringMap.associatedLocalSystemTrivialIso_hom_naturality_over
-    (E := TopCat.of (universalGSpace G))
-    (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
-    (isQuotientCoveringMap_classifyingSpaceProj G) k V
-    (F := TopCat.of (universalGSpace H))
-    (q := TopCat.ofHom ⟨classifyingSpaceProj H, continuous_classifyingSpaceProj H⟩)
-    (isQuotientCoveringMap_classifyingSpaceProj H) (TopCat.ofHom φ.universalGSpaceMap)
-    (fun g x ↦ φ.universalGSpaceMap_smul g x) (TopCat.ofHom φ.classifyingSpaceMap)
-    (ConcreteCategory.hom_ext _ _ fun x ↦ φ.classifyingSpaceMap_proj x)
-  rw [← classifyingSpaceLocalSystemPullbackIso_def] at hT
-  have hT' := congrArg Iso.inv (Iso.ext
-    (α := φ.classifyingSpaceLocalSystemPullbackIso k (Rep.trivial k H V) ≪≫
-      (pullback (TopCat.ofHom φ.classifyingSpaceMap).hom).mapIso
-        (IsQuotientCoveringMap.associatedLocalSystemTrivialIso (E := TopCat.of (universalGSpace H))
-          (p := TopCat.ofHom ⟨classifyingSpaceProj H, continuous_classifyingSpaceProj H⟩)
-          (isQuotientCoveringMap_classifyingSpaceProj H) k V) ≪≫
-      pullbackConstantIso (TopCat.ofHom φ.classifyingSpaceMap).hom (ModuleCat.of k V))
-    (β := IsQuotientCoveringMap.associatedLocalSystemTrivialIso (E := TopCat.of (universalGSpace G))
-      (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
-      (isQuotientCoveringMap_classifyingSpaceProj G) k V) (by simpa using hT))
-  simp only [Iso.trans_inv, Functor.mapIso_inv, Category.assoc] at hT'
-  -- Singular homology is twisted homology with constant coefficients, naturally in the space.
-  have hS : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj
-        (ModuleCat.of k V)).map (TopCat.ofHom φ.classifyingSpaceMap) ≫
-        (twistedHomologyConstantIso.{u, u, u} (TopCat.of (classifyingSpace H))
-          (ModuleCat.of k V) n).inv =
-      (twistedHomologyConstantIso.{u, u, u} (TopCat.of (classifyingSpace G))
-          (ModuleCat.of k V) n).inv ≫
-        twistedHomologyCoefficientMap
-          (pullbackConstantIso (TopCat.ofHom φ.classifyingSpaceMap).hom (ModuleCat.of k V)).inv n ≫
-        twistedHomologyMap (TopCat.ofHom φ.classifyingSpaceMap)
-          ((constantFunctor (TopCat.of (classifyingSpace H))).obj (ModuleCat.of k V)) n := by
-    rw [Iso.comp_inv_eq, Category.assoc, Category.assoc,
-      twistedHomologyConstantIso_hom_space_naturality.{u, u, u},
-      twistedHomologyCoefficientMap_inv_hom_id_assoc, Iso.inv_hom_id_assoc]
   simp only [classifyingSpaceSingularHomologyIsoGroupHomologyTrivial, Iso.trans_hom, Iso.symm_hom,
     twistedHomologyCoefficientIso_hom, Category.assoc]
-  rw [reassoc_of% hS, reassoc_of% (twistedHomologyMap_naturality.{u, u, u}
-      (TopCat.ofHom φ.classifyingSpaceMap)
-      (IsQuotientCoveringMap.associatedLocalSystemTrivialIso (E := TopCat.of (universalGSpace H))
-        (p := TopCat.ofHom ⟨classifyingSpaceProj H, continuous_classifyingSpaceProj H⟩)
-        (isQuotientCoveringMap_classifyingSpaceProj H) k V).inv n),
+  -- Singular homology is twisted homology with constant coefficients, naturally in the space; the
+  -- constant system is the local system of the trivial representation, naturally along `φ`.
+  rw [twistedHomologyConstantIso_inv_space_naturality_assoc.{u, u, u},
+    reassoc_of% (twistedHomologyMap_naturality.{u, u, u} (TopCat.ofHom φ.classifyingSpaceMap)
+      ((isQuotientCoveringMap_classifyingSpaceProj H).associatedLocalSystemTrivialIso k V).inv n),
     φ.classifyingSpaceTwistedHomologyIsoGroupHomology_hom_pullback k (Rep.trivial k H V) n,
     ← twistedHomologyCoefficientMap_comp_assoc, ← twistedHomologyCoefficientMap_comp_assoc,
-    Category.assoc, hT']
+    Category.assoc, classifyingSpaceLocalSystemPullbackIso_def,
+    IsQuotientCoveringMap.associatedLocalSystemTrivialIso_inv_naturality_over]
   -- What remains differs only by `Rep.res φ (Rep.trivial k H V) = Rep.trivial k G V`, which holds
   -- by definition of the restriction; the existing statements use the same identification.
   rfl
+
+/-- The inverse identification of group homology with the singular homology of the classifying
+space with coefficients in `V` is natural in the group. -/
+@[reassoc]
+theorem classifyingSpaceSingularHomologyIsoGroupHomologyTrivial_inv_naturality (n : ℕ) :
+    groupHomology.map φ (A := Rep.trivial k G V) (B := Rep.trivial k H V) (𝟙 _) n ≫
+        (classifyingSpaceSingularHomologyIsoGroupHomologyTrivial k V H n).inv =
+      (classifyingSpaceSingularHomologyIsoGroupHomologyTrivial k V G n).inv ≫
+        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj
+          (ModuleCat.of k V)).map (TopCat.ofHom φ.classifyingSpaceMap) := by
+  rw [Iso.comp_inv_eq, Category.assoc,
+    φ.classifyingSpaceSingularHomologyIsoGroupHomologyTrivial_hom_naturality k V n,
+    Iso.inv_hom_id_assoc]
 
 end Trivial
 
