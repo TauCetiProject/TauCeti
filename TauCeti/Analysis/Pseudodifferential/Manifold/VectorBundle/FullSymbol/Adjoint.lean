@@ -136,16 +136,16 @@ end OpenPartialHomeomorph
 
 end Integrable
 
+section Locality
+
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
-  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, InnerProductSpace ℝ (E x)] [∀ x, Module ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E]
-  [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
-  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
-  [∀ x, InnerProductSpace ℝ (F x)] [∀ x, Module ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F]
-  [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
+  [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
 
 namespace OpenPartialHomeomorph
 
@@ -156,8 +156,6 @@ variable {e : OpenPartialHomeomorph M (CoordinateSpace n)}
 
 include he
 
-omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] in
 /-- **Localized chart quantizations of a weighted adjoint symbol between bundles.** Let `θ` be a
 cutoff equal to `1` near the support of `φ`, and let `c ∼ ∑ⱼ weightedAdjointTerm a j` be a
 classical symbol with the weighted adjoint expansion of the classical symbol `a` for weights `g` and
@@ -209,6 +207,30 @@ theorem sectionChartQuantization_weightedAdjoint_smulLeft_sub_mem
   refine (Symbol.isSmoothing_smulLeft_weightedAdjoint_sub_of_isAsymptoticSum hg hgi hk hc hθ₁c hp
     hpa).of_coefficient_eq (funext fun q ↦ ?_)
   simp [d, ClassicalSymbol.toSymbol_smulLeft, Symbol.coefficient_smulLeft]
+
+end OpenPartialHomeomorph
+
+end Locality
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)] [∀ x, Module ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E]
+  [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℝ (F x)] [∀ x, Module ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F]
+  [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F]
+
+namespace OpenPartialHomeomorph
+
+variable {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+  (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+
+include he
 
 variable [MeasurableSpace M] [BorelSpace M] {μ : Measure M} {ρ : CoordinateSpace n → ℝ}
 
@@ -395,15 +417,15 @@ private theorem integral_inner_smul_comp_comp_smul_eq (hρ : ContinuousOn ρ e.t
   calc ∫ x, inner ℝ ((e.complexCutoffPullback he ψ 1 •
           (P ∘ₗ (e.complexCutoffPullback he φ 1 • LinearMap.id))) s x) (s' x) ∂μ
       _ = ∫ x, inner ℝ (P (e.complexCutoffPullback he φ 1 • s) x)
-          ((e.complexCutoffPullback he ψ 1 • s') x) ∂μ := integral_congr_ae
-        (Eventually.of_forall fun x ↦ by
-          simp [real_inner_smul_left_eq_real_inner_smul_right (hr ψ x)])
+          ((e.complexCutoffPullback he ψ 1 • s') x) ∂μ := integral_congr_ae (.of_forall
+        (ContMDiffSection.real_inner_smul_function_left_eq_real_inner_smul_function_right (hr ψ)
+          (P (e.complexCutoffPullback he φ 1 • s)) s'))
       _ = ∫ x, inner ℝ ((e.complexCutoffPullback he φ 1 • s) x)
           (Q (e.complexCutoffPullback he ψ 1 • s') x) ∂μ :=
         hPQ.integral_inner_eq (Or.inl (hc φ))
-      _ = _ := integral_congr_ae
-        (Eventually.of_forall fun x ↦ by
-          simp [real_inner_smul_left_eq_real_inner_smul_right (hr φ x)])
+      _ = _ := integral_congr_ae (.of_forall
+        (ContMDiffSection.real_inner_smul_function_left_eq_real_inner_smul_function_right (hr φ)
+          s (Q (e.complexCutoffPullback he ψ 1 • s'))))
 
 /-- **The full symbol of a formal adjoint between bundles.** Let `μ` be a measure on `M` with a
 smooth positive density, reading in the chart `e` as `ρ(y) dy`, and let the fibres of `E` and `F`
