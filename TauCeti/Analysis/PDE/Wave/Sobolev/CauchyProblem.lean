@@ -81,10 +81,11 @@ the whole time axis, with its Strichartz estimate
 `ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_setIntegral_Iio_waveSinPropagator_sub_sq` and
 their companions at the other pairs). Let `U` be the sum of their limits. At each `t ∈ [0, T]` the
 `L^r` distance from `U(t)` to a partial sum is at most the sum of the three distances, which tend to
-`0` in `L^q_t`. The triangle inequality in `L^q_t` needs these distances to be measurable in `t`:
-along a sequence of finite sets the three series converge at almost every `t`
-(`MeasureTheory.exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm`), so the distances are almost
-everywhere limits of the measurable distances between partial sums.
+`0` in `L^q_t` (`MeasureTheory.tendsto_eLpNorm_of_le_sum`). The triangle inequality in `L^q_t` needs
+these distances to be measurable in `t`: along a sequence of finite sets the three series converge
+at almost every `t` (`MeasureTheory.exists_seq_tendsto_ae_zero_of_le_sum`), so the distances are
+almost everywhere limits of the measurable distances between partial sums
+(`TauCeti.aemeasurable_eLpNorm_sub_of_ae_tendsto`).
 
 ## Main declarations
 
@@ -114,20 +115,6 @@ namespace ContDiffBump
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] (φ : ContDiffBump (0 : E))
 
-/-- The `L^r` distances from `U(t)` to the values `A s t` of a family of almost everywhere strongly
-measurable `L²`-valued functions are almost everywhere measurable on `ρ` when `A (ns k) t → U(t)` in
-`L^r` at almost every `t` along a sequence `ns k`. -/
-private theorem aemeasurable_eLpNorm_sub_of_ae_tendsto {ι : Type*} {r : ℝ≥0∞} {ρ : Measure ℝ}
-    {A : ι → ℝ → Lp ℂ 2 (volume : Measure E)} (hA : ∀ s, AEStronglyMeasurable (A s) ρ)
-    {U : ℝ → Lp ℂ r (volume : Measure E)} {ns : ℕ → ι}
-    (hae : ∀ᵐ t ∂ρ, Tendsto (fun k ↦ eLpNorm (⇑(U t) - ⇑(A (ns k) t)) r volume) atTop (𝓝 0))
-    (s : ι) : AEMeasurable (fun t ↦ eLpNorm (⇑(U t) - ⇑(A s t)) r volume) ρ := by
-  refine ENNReal.aemeasurable_of_tendsto
-    (f := fun k t ↦ eLpNorm (⇑(A (ns k) t) - ⇑(A s t)) r volume) (fun k ↦ ?_)
-    (by filter_upwards [hae] with t ht using tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub ht)
-  exact (((hA _).sub (hA s)).aemeasurable_eLpNorm_Lp .rfl r).congr
-    (.of_forall fun t ↦ eLpNorm_congr_ae (Lp.coeFn_sub _ _))
-
 /-- The `L^r` distance from `u₁ + u₂ + u₃ ∈ L^r` to `a₁ + a₂ + a₃ ∈ L²` is at most the sum of the
 distances from `uᵢ` to `aᵢ`. -/
 private theorem eLpNorm_add_add_sub_add_add_le {r : ℝ≥0∞} [Fact (1 ≤ r)]
@@ -143,47 +130,6 @@ private theorem eLpNorm_add_add_sub_add_add_le {r : ℝ≥0∞} [Fact (1 ≤ r)]
     abel
   rw [eLpNorm_congr_ae hsplit]
   exact (eLpNorm_add_le Fact.out).trans (add_le_add_left (eLpNorm_add_le Fact.out) _)
-
-/-- If `e i ≤ e₁ i + e₂ i + e₃ i` almost everywhere and `‖eₖ i‖_q → 0` along a countably generated
-filter for `k = 1, 2, 3`, then along some sequence `e (ns k) → 0` almost everywhere. -/
-private theorem exists_seq_tendsto_ae_zero_of_le_add_add {ι β : Type*} {mβ : MeasurableSpace β}
-    {ρ : Measure β} {q : ℝ≥0∞} (hq : q ≠ 0) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
-    {e e₁ e₂ e₃ : ι → β → ℝ≥0∞} (hle : ∀ᵐ b ∂ρ, ∀ i, e i b ≤ e₁ i b + e₂ i b + e₃ i b)
-    (h₁ : Tendsto (fun i ↦ eLpNorm (e₁ i) q ρ) l (𝓝 0))
-    (h₂ : Tendsto (fun i ↦ eLpNorm (e₂ i) q ρ) l (𝓝 0))
-    (h₃ : Tendsto (fun i ↦ eLpNorm (e₃ i) q ρ) l (𝓝 0)) :
-    ∃ ns : ℕ → ι, ∀ᵐ b ∂ρ, Tendsto (fun k ↦ e (ns k) b) atTop (𝓝 0) := by
-  -- Extract the three almost everywhere convergent subsequences one after the other.
-  obtain ⟨n₁, hn₁, hae₁⟩ := exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm hq h₁
-  obtain ⟨n₂, hn₂, hae₂⟩ := exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm hq (h₂.comp hn₁)
-  obtain ⟨n₃, hn₃, hae₃⟩ :=
-    exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm hq (h₃.comp (hn₁.comp hn₂))
-  refine ⟨fun k ↦ n₁ (n₂ (n₃ k)), ?_⟩
-  filter_upwards [hae₁, hae₂, hae₃, hle] with b hb₁ hb₂ hb₃ hb
-  have hsum := ((hb₁.comp (hn₂.comp hn₃)).add (hb₂.comp hn₃)).add hb₃
-  simp only [add_zero] at hsum
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ ↦ zero_le)
-    fun k ↦ hb _
-
-/-- If the `e i` are almost everywhere measurable, `e i ≤ e₁ i + e₂ i + e₃ i` almost everywhere
-and `‖eₖ i‖_q → 0` for `k = 1, 2, 3`, `1 ≤ q`, then `‖e i‖_q → 0`. -/
-private theorem tendsto_eLpNorm_of_le_add_add {ι β : Type*} {mβ : MeasurableSpace β}
-    {ρ : Measure β} {q : ℝ≥0∞} (hq : 1 ≤ q) {l : Filter ι} {e e₁ e₂ e₃ : ι → β → ℝ≥0∞}
-    (he : ∀ i, AEMeasurable (e i) ρ) (hle : ∀ᵐ b ∂ρ, ∀ i, e i b ≤ e₁ i b + e₂ i b + e₃ i b)
-    (h₁ : Tendsto (fun i ↦ eLpNorm (e₁ i) q ρ) l (𝓝 0))
-    (h₂ : Tendsto (fun i ↦ eLpNorm (e₂ i) q ρ) l (𝓝 0))
-    (h₃ : Tendsto (fun i ↦ eLpNorm (e₃ i) q ρ) l (𝓝 0)) :
-    Tendsto (fun i ↦ eLpNorm (e i) q ρ) l (𝓝 0) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using (h₁.add h₂).add h₃) (fun _ ↦ zero_le) fun i ↦ ?_
-  calc eLpNorm (e i) q ρ ≤ eLpNorm (e₁ i + e₂ i + e₃ i) q ρ :=
-        eLpNorm_mono_eNorm_ae (he i).aestronglyMeasurable (by
-          filter_upwards [hle] with b hb
-          simpa using hb i)
-    _ ≤ eLpNorm (e₁ i + e₂ i) q ρ + eLpNorm (e₃ i) q ρ := eLpNorm_add_le hq
-    _ ≤ eLpNorm (e₁ i) q ρ + eLpNorm (e₂ i) q ρ + eLpNorm (e₃ i) q ρ := by
-        gcongr
-        exact eLpNorm_add_le hq
 
 /-- **Adding three series converging in mixed norm.** Let `A s = A₁ s + A₂ s + A₃ s` almost
 everywhere on `ρ`, for finite sets `s` of scales, with `A ∅ = 0` and each `A s` almost everywhere
@@ -205,18 +151,24 @@ private theorem tendsto_eLpNorm_eLpNorm_add_add_sub {q r : ℝ≥0∞} [Fact (1 
       eLpNorm (fun t ↦ ‖U₁ t + U₂ t + U₃ t‖ₑ) q ρ ≤
         eLpNorm (fun t ↦ ‖U₁ t‖ₑ) q ρ + eLpNorm (fun t ↦ ‖U₂ t‖ₑ) q ρ +
           eLpNorm (fun t ↦ ‖U₃ t‖ₑ) q ρ := by
-  have hle : ∀ᵐ t ∂ρ, ∀ s, eLpNorm (⇑(U₁ t + U₂ t + U₃ t) - ⇑(A s t)) r volume ≤
-      eLpNorm (⇑(U₁ t) - ⇑(A₁ s t)) r volume + eLpNorm (⇑(U₂ t) - ⇑(A₂ s t)) r volume +
-        eLpNorm (⇑(U₃ t) - ⇑(A₃ s t)) r volume := by
+  -- The three distances, indexed by `Fin 3`, dominate the distance to `A s`.
+  let D : Fin 3 → Finset ℤ → ℝ → ℝ≥0∞ := ![fun s t ↦ eLpNorm (⇑(U₁ t) - ⇑(A₁ s t)) r volume,
+    fun s t ↦ eLpNorm (⇑(U₂ t) - ⇑(A₂ s t)) r volume,
+    fun s t ↦ eLpNorm (⇑(U₃ t) - ⇑(A₃ s t)) r volume]
+  have hle : ∀ᵐ t ∂ρ, ∀ s,
+      eLpNorm (⇑(U₁ t + U₂ t + U₃ t) - ⇑(A s t)) r volume ≤ ∑ k, D k s t := by
     filter_upwards [hA] with t ht s
     rw [ht s]
-    exact eLpNorm_add_add_sub_add_add_le _ _ _ _ _ _
+    simpa [D, Fin.sum_univ_three] using eLpNorm_add_add_sub_add_add_le _ _ _ _ _ _
+  have hD : ∀ k ∈ Finset.univ, Tendsto (fun s ↦ eLpNorm (D k s) q ρ) atTop (𝓝 0) := by
+    intro k _
+    fin_cases k
+    exacts [h₁, h₂, h₃]
   -- Along a sequence of finite sets the partial sums converge at almost every `t`, so the
   -- distances to them and the norms are measurable.
-  obtain ⟨ns, hae⟩ := exists_seq_tendsto_ae_zero_of_le_add_add (zero_lt_one.trans_le hq).ne' hle
-    h₁ h₂ h₃
+  obtain ⟨ns, -, hae⟩ := exists_seq_tendsto_ae_zero_of_le_sum (zero_lt_one.trans_le hq).ne' hle hD
   have hem := aemeasurable_eLpNorm_sub_of_ae_tendsto hAm hae
-  refine ⟨tendsto_eLpNorm_of_le_add_add hq hem hle h₁ h₂ h₃, ?_⟩
+  refine ⟨tendsto_eLpNorm_of_le_sum hq hem (fun s ↦ hle.mono fun t ht ↦ ht s) hD, ?_⟩
   have hUm : AEMeasurable (fun t ↦ ‖U₁ t + U₂ t + U₃ t‖ₑ) ρ := by
     refine (hem ∅).congr (.of_forall fun t ↦ ?_)
     simp only [hA₀, Pi.zero_apply, Lp.eNorm_def]

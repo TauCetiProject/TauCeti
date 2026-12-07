@@ -86,6 +86,10 @@ complements have small measure the functions agree with families converging in m
 * `MeasureTheory.exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm`: extended nonnegative functions
   tending to `0` in `Lᵖ` along a countably generated filter tend to `0` almost everywhere along a
   sequence, without any measurability assumption.
+* `MeasureTheory.exists_seq_tendsto_ae_zero_of_le_sum` and
+  `MeasureTheory.tendsto_eLpNorm_of_le_sum`: the same for a family dominated almost everywhere by
+  a finite sum of families tending to `0` in `Lᵖ`, which then tends to `0` in `Lᵖ` itself when it
+  is almost everywhere measurable and `1 ≤ p`.
 * `MeasureTheory.ae_le_of_tendsto_integral_norm_sub_sq`: almost everywhere bounds
   `φ x (f n x) ≤ c n`, for continuous `φ x`, pass to the limit in mean square.
 * `MeasureTheory.tendsto_measure_lt_of_le_add`: vanishing upper tails pass to a function
@@ -532,6 +536,54 @@ theorem exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm {α ι : Type*} [Measurabl
   have h := (ENNReal.continuous_ofReal.tendsto 0).comp ((tendsto_add_atTop_iff_nat K).2 hx)
   simp only [Function.comp_def, ENNReal.ofReal_zero] at h
   exact h.congr fun k ↦ ENNReal.ofReal_toReal (hxf k).ne
+
+/-- **Domination by a finite sum gives an almost everywhere convergent sequence.** If
+`e i ≤ ∑ k ∈ s, f k i` almost everywhere, simultaneously for all `i`, and `‖f k i‖_p → 0` along a
+countably generated filter `l` for every `k ∈ s`, for some `p ≠ 0`, then there is a sequence `ns m`
+tending to `l` along which `e (ns m) → 0` almost everywhere. No measurability is assumed. -/
+theorem exists_seq_tendsto_ae_zero_of_le_sum {α ι κ : Type*} [MeasurableSpace α]
+    {μ : Measure α} {p : ℝ≥0∞} (hp : p ≠ 0) {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {s : Finset κ} {e : ι → α → ℝ≥0∞} {f : κ → ι → α → ℝ≥0∞}
+    (hle : ∀ᵐ x ∂μ, ∀ i, e i x ≤ ∑ k ∈ s, f k i x)
+    (hf : ∀ k ∈ s, Tendsto (fun i ↦ eLpNorm (f k i) p μ) l (𝓝 0)) :
+    ∃ ns : ℕ → ι, Tendsto ns atTop l ∧ ∀ᵐ x ∂μ, Tendsto (fun m ↦ e (ns m) x) atTop (𝓝 0) := by
+  classical
+  -- Extract the almost everywhere convergent sequences of the summands one after the other.
+  have key : ∃ ns : ℕ → ι, Tendsto ns atTop l ∧
+      ∀ k ∈ s, ∀ᵐ x ∂μ, Tendsto (fun m ↦ f k (ns m) x) atTop (𝓝 0) := by
+    clear hle
+    induction s using Finset.induction_on with
+    | empty => exact l.exists_seq_tendsto.imp fun _ h ↦ ⟨h, by simp⟩
+    | insert a s ha ih =>
+      obtain ⟨ns, hns, hae⟩ := ih fun k hk ↦ hf k (Finset.mem_insert_of_mem hk)
+      obtain ⟨n₂, hn₂, hae₂⟩ :=
+        exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm hp ((hf a (s.mem_insert_self a)).comp hns)
+      refine ⟨ns ∘ n₂, hns.comp hn₂, fun k hk ↦ ?_⟩
+      rcases Finset.mem_insert.1 hk with rfl | hk
+      · exact hae₂
+      · filter_upwards [hae k hk] with x hx using hx.comp hn₂
+  obtain ⟨ns, hns, hae⟩ := key
+  refine ⟨ns, hns, ?_⟩
+  filter_upwards [(eventually_all_finset s).2 hae, hle] with x hx hxle
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using tendsto_finsetSum s hx) (fun _ ↦ zero_le) fun m ↦ hxle (ns m)
+
+/-- **Domination by a finite sum preserves convergence to `0` in `Lᵖ`.** If the `e i` are almost
+everywhere measurable, `e i ≤ ∑ k ∈ s, f k i` almost everywhere for every `i`, and
+`‖f k i‖_p → 0` along `l` for every `k ∈ s`, for some `1 ≤ p`, then `‖e i‖_p → 0`. -/
+theorem tendsto_eLpNorm_of_le_sum {α ι κ : Type*} [MeasurableSpace α] {μ : Measure α}
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {l : Filter ι} {s : Finset κ} {e : ι → α → ℝ≥0∞}
+    {f : κ → ι → α → ℝ≥0∞} (he : ∀ i, AEMeasurable (e i) μ)
+    (hle : ∀ i, ∀ᵐ x ∂μ, e i x ≤ ∑ k ∈ s, f k i x)
+    (hf : ∀ k ∈ s, Tendsto (fun i ↦ eLpNorm (f k i) p μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (e i) p μ) l (𝓝 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using tendsto_finsetSum s hf) (fun _ ↦ zero_le) fun i ↦ ?_
+  calc eLpNorm (e i) p μ ≤ eLpNorm (∑ k ∈ s, f k i) p μ :=
+        eLpNorm_mono_eNorm_ae (he i).aestronglyMeasurable (by
+          filter_upwards [hle i] with x hx
+          simpa using hx)
+    _ ≤ ∑ k ∈ s, eLpNorm (f k i) p μ := eLpNorm_sum_le hp
 
 /-- **An `L¹` limit of constants is almost everywhere constant.** If the constants `c n`
 converge in `L¹(μ)` to `v`, for a nonzero measure `μ`, then `v` agrees almost everywhere with a
