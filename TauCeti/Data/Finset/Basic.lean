@@ -15,7 +15,6 @@ public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Finset.Prod
 public import Mathlib.Data.Finset.SymmDiff
 import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.NoncommRing
@@ -38,8 +37,6 @@ import TauCeti.Data.Set.PowersetCard
   of them.
 * `Finset.filter_lt_eq_insert_of_forall_lt` splits the elements of a finite set after `s` into its
   first such element and the elements after a later point.
-* `Fin.card_filter_lt_sub_card_filter_gt` computes `(#{k : Fin N | i < k} : ℤ) - #{k | k < i}` as
-  `(N : ℤ) - 1 - 2 * i`.
 * `Finset.convex_filter_erase_le` shows that the elements of a finite set up to a given point, once
   a lower bound `m` of the set is removed, contain every element of the set between two of them.
 * `Finset.sum_powerset_neg_one_pow_card_of_ring` evaluates the alternating sum over the subsets of
@@ -713,14 +710,6 @@ theorem card_filter_lt_add_card_filter_gt_add_one {α : Type*} [LinearOrder α] 
   have h₂ : {x ∈ s | t < x} = {x ∈ s.erase t | ¬ x < t} := by
     ext x; simp only [mem_filter, mem_erase]; grind
   rw [h₁, h₂]
-
-/-- For `i : Fin N`, the difference between the number of indices strictly above `i` and strictly
-below `i` is `(N : ℤ) - 1 - 2 * i`. -/
-theorem _root_.Fin.card_filter_lt_sub_card_filter_gt {N : ℕ} (i : Fin N) :
-    (#(Finset.univ.filter fun k : Fin N ↦ i < k) : ℤ) -
-      #(Finset.univ.filter fun k : Fin N ↦ k < i) = (N : ℤ) - 1 - 2 * (i : ℤ) := by
-  rw [Finset.filter_lt_eq_Ioi, Finset.filter_gt_eq_Iio, Fin.card_Ioi, Fin.card_Iio]
-  omega
 
 /-- If an integer `d` cancels the cardinality of a finset `s`, then `d + 1` cancels the cardinality
 of `s` with one of its elements removed. -/

@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.To
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Group.Pi.Lemmas
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Finset.Basic
 
 /-!
@@ -45,11 +46,11 @@ the character `t ↦ ∏ i, θ i (t i) * |t i|^((N - 1)/2)`.
   specialization `∏ i, ν (t i) ^ ((N : ℤ) - 1 - 2 * i)`.
 * `TauCeti.borelModulusChar_mulSingle`, `TauCeti.borelModulusChar_mulSingle_fin`: evaluation on a
   single-coordinate torus element `Pi.mulSingle i x`.
-* `TauCeti.borelModulusChar_pow`: `(borelModulusChar ν₀ t) ^ n = borelModulusChar ν t` when
-  `∀ x, ν x = ν₀ x ^ n`.
+* `TauCeti.borelModulusChar_one`, `TauCeti.borelModulusChar_mul`, `TauCeti.borelModulusChar_inv`,
+  `TauCeti.borelModulusChar_pow`: multiplicativity of `borelModulusChar` in the base character `ν`.
 * `TauCeti.shiftedTorusChar_eq_borelModulusChar_mul`: the normalized principal-series
-  factorization
-  `shiftedTorusChar ν θ t = borelModulusChar ν_half t * ∏ i, θ i (t i) * ν_half (t i) ^ (|m| - 1)`.
+  factorization `shiftedTorusChar (ν_half ^ 2) θ t = borelModulusChar ν_half t * ∏ i, θ i (t i) *`
+  `ν_half (t i) ^ (|m| - 1)`.
 
 ## References
 
@@ -137,12 +138,40 @@ theorem borelModulusChar_mulSingle [DecidableEq m] (ν : G →* H) (i : m) (x : 
   · intro hi
     exact absurd (Finset.mem_univ i) hi
 
-/-- When `ν = ν₀ ^ n`, `borelModulusChar ν₀ ^ n = borelModulusChar ν`. -/
-theorem borelModulusChar_pow {ν ν₀ : G →* H} {n : ℕ} (hν : ∀ x, ν x = ν₀ x ^ n) (t : m → G) :
-    borelModulusChar ν₀ t ^ n = borelModulusChar ν t := by
-  rw [borelModulusChar_apply, borelModulusChar_apply, ← Finset.prod_pow]
+/-- The Borel modulus character of the trivial character is trivial. -/
+@[simp]
+theorem borelModulusChar_one :
+    borelModulusChar (m := m) (1 : G →* H) = (1 : (m → G) →* H) := by
+  ext t
+  simp [borelModulusChar_apply]
+
+/-- `TauCeti.borelModulusChar` is multiplicative in the base character `ν`. -/
+@[simp]
+theorem borelModulusChar_mul (ν₁ ν₂ : G →* H) :
+    borelModulusChar (m := m) (ν₁ * ν₂) =
+      borelModulusChar (m := m) ν₁ * borelModulusChar (m := m) ν₂ := by
+  ext t
+  simp only [MonoidHom.mul_apply, borelModulusChar_apply, mul_inv, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun p _ ↦ ?_
-  rw [mul_pow, inv_pow, hν, hν]
+  exact mul_mul_mul_comm _ _ _ _
+
+/-- `TauCeti.borelModulusChar` commutes with inversion of the base character `ν`. -/
+@[simp]
+theorem borelModulusChar_inv (ν : G →* H) :
+    borelModulusChar (m := m) ν⁻¹ = (borelModulusChar (m := m) ν)⁻¹ := by
+  ext t
+  rw [MonoidHom.inv_apply, borelModulusChar_apply, inv_borelModulusChar_apply]
+  refine Finset.prod_congr rfl fun p _ ↦ ?_
+  simp [mul_comm]
+
+/-- `TauCeti.borelModulusChar` commutes with natural powers of the base character `ν`. -/
+@[simp]
+theorem borelModulusChar_pow (ν : G →* H) (n : ℕ) :
+    borelModulusChar (m := m) (ν ^ n) = borelModulusChar (m := m) ν ^ n := by
+  ext t
+  simp only [MonoidHom.pow_apply, borelModulusChar_apply, ← Finset.prod_pow]
+  refine Finset.prod_congr rfl fun p _ ↦ ?_
+  rw [mul_pow, inv_pow]
 
 end BorelModulus
 
@@ -168,12 +197,11 @@ section ShiftedFactorization
 
 variable {m G H : Type*} [Fintype m] [LinearOrder m] [Monoid G] [CommGroup H]
 
-/-- **Normalized principal-series factorization.** When `ν = ν_half ^ 2`, the unnormalized
-principal-series torus character `TauCeti.shiftedTorusChar ν θ` factors as `δ_ℬ^(1/2)` times
+/-- **Normalized principal-series factorization.** The unnormalized principal-series torus character
+`TauCeti.shiftedTorusChar (ν_half ^ 2) θ` factors as `δ_ℬ^(1/2)` times
 `t ↦ ∏ i, θ i (t i) * ν_half (t i) ^ (|m| - 1)`. -/
-theorem shiftedTorusChar_eq_borelModulusChar_mul {ν ν_half : G →* H}
-    (hν : ∀ x, ν x = ν_half x ^ 2) (θ : m → G →* H) (t : m → G) :
-    shiftedTorusChar ν θ t =
+theorem shiftedTorusChar_eq_borelModulusChar_mul (ν_half : G →* H) (θ : m → G →* H) (t : m → G) :
+    shiftedTorusChar (ν_half ^ 2) θ t =
       borelModulusChar ν_half t *
         ∏ i : m, θ i (t i) * ν_half (t i) ^ (Fintype.card m - 1) := by
   rw [shiftedTorusChar_apply, borelModulusChar_eq_prod_zpow, ← Finset.prod_mul_distrib]
@@ -184,7 +212,7 @@ theorem shiftedTorusChar_eq_borelModulusChar_mul {ν ν_half : G →* H}
       ((#(Finset.univ.filter fun k : m ↦ i < k) : ℤ) -
         #(Finset.univ.filter fun k : m ↦ k < i)) + ((Fintype.card m - 1 : ℕ) : ℤ) := by
     omega
-  rw [hν (t i), ← pow_mul, ← zpow_natCast (ν_half (t i)), ← zpow_natCast (ν_half (t i)),
+  rw [MonoidHom.pow_apply, ← pow_mul, ← zpow_natCast (ν_half (t i)), ← zpow_natCast (ν_half (t i)),
     hexp, zpow_add]
   ac_rfl
 
