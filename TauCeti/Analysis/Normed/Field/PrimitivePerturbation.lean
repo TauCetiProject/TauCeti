@@ -45,6 +45,8 @@ no perturbation hypothesis can hold.
 * `TauCeti.norm_primitivePerturbation_apply_sub_lt`: `‖φ(x) - x‖ < α ‖x‖` for nonzero `x`.
 * `TauCeti.primitivePerturbation_unique`: it is the only continuous `K`-isomorphism sending `t`
   to `t'`.
+* `TauCeti.primitivePerturbation_symm`: its inverse is the primitive perturbation from `t'`
+  to `t`.
 
 ## References
 
@@ -64,6 +66,15 @@ namespace TauCeti
 variable {K L M : Type*} [Field K] [NormedField L] [NormedField M] [IsUltrametricDist M]
   [IsAlgClosed M] [Algebra K L] [Algebra K M] [NormedAlgebra L M] [IsScalarTower K L M]
   {t t' : L}
+
+omit [IsUltrametricDist M] [IsAlgClosed M] in
+/-- The image in `M` of the value at `t` of a rational function `u` is the quotient of the values
+of its numerator and denominator at the image of `t`. -/
+private theorem algebraMap_algEquivOfTranscendental (ht : Transcendental K t) (u : RatFunc K) :
+    algebraMap L M (RatFunc.algEquivOfTranscendental t ht u) =
+      aeval (algebraMap L M t) u.num / aeval (algebraMap L M t) u.denom := by
+  rw [RatFunc.algEquivOfTranscendental_apply, map_div₀, aeval_algebraMap_apply,
+    aeval_algebraMap_apply]
 
 section Estimates
 
@@ -112,14 +123,15 @@ private theorem norm_coe_simplePerturbation (x : K⟮t⟯) :
     transcendental_of_algebraicRadius_pos (algebraicRadius_pos h) ⟨_, u.denom_ne_zero, h0⟩
   have key := IsUltrametricDist.norm_div_sub_div_le hden (norm_aeval_sub_aeval_le hM u.num)
     (norm_aeval_sub_aeval_le hM u.denom) (norm_aeval_eq_of_norm_sub_lt hM u.denom)
-  simp only [simplePerturbation, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply,
-    RatFunc.algEquivOfTranscendental_apply]
-  rw [← map_sub, norm_algebraMap'] at key
-  rw [← norm_algebraMap' M (_ - _), ← norm_algebraMap' M (_ / _), ← norm_algebraMap' M (_ / _),
-    map_sub, map_div₀, map_div₀]
-  simp only [← aeval_algebraMap_apply]
-  refine ⟨key, ?_⟩
-  rw [norm_div, norm_div, norm_aeval_eq_of_norm_sub_lt hM, norm_aeval_eq_of_norm_sub_lt hM]
+  have hn : ‖aeval (algebraMap L M t') u.num / aeval (algebraMap L M t') u.denom‖ =
+      ‖aeval (algebraMap L M t) u.num / aeval (algebraMap L M t) u.denom‖ := by
+    rw [norm_div, norm_div, norm_aeval_eq_of_norm_sub_lt hM u.num,
+      norm_aeval_eq_of_norm_sub_lt hM u.denom]
+  rw [← algebraMap_algEquivOfTranscendental (transcendental_right h),
+    ← algebraMap_algEquivOfTranscendental (transcendental_left h)] at key hn
+  simp only [← map_sub, norm_algebraMap'] at key hn
+  simp only [simplePerturbation, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply]
+  exact ⟨key, hn⟩
 
 private theorem norm_coe_simplePerturbation_apply (x : K⟮t⟯) :
     ‖(simplePerturbation h x : L)‖ = ‖(x : L)‖ :=
@@ -191,6 +203,17 @@ theorem primitivePerturbation_unique
     subst hy
     exact hgt.trans (congrArg _ (simplePerturbation_gen h)).symm
   exact congr($this x)
+
+/-- The inverse of the primitive perturbation from `t` to `t'` is the primitive perturbation from
+`t'` to `t`. -/
+theorem primitivePerturbation_symm
+    (h' : ‖t - t'‖ < algebraicRadius K (algebraMap L M t')) :
+    (primitivePerturbation h).symm = primitivePerturbation h' := by
+  refine (primitivePerturbation_unique h' _ ?_ ?_).symm
+  · rw [primitivePerturbation, AlgEquiv.extendTopologicalClosure_symm]
+    fun_prop
+  · rw [AlgEquiv.symm_apply_eq]
+    exact (primitivePerturbation_apply_inclusion_gen h).symm
 
 /-- For `t' = t` the primitive perturbation is the identity. -/
 @[simp]

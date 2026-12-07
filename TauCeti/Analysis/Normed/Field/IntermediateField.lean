@@ -31,7 +31,8 @@ a complete valued field.
   `AlgHom.extendTopologicalClosure_unique`.
 * `AlgEquiv.extendTopologicalClosure`: the extension of a norm-preserving isomorphism
   `A ≃ₐ[K] B` to `A.topologicalClosure ≃ₐ[K] B.topologicalClosure`, with its uniqueness
-  `AlgEquiv.extendTopologicalClosure_unique`.
+  `AlgEquiv.extendTopologicalClosure_unique`; its inverse is the extension of the inverse
+  (`AlgEquiv.extendTopologicalClosure_symm`).
 -/
 
 public section
@@ -68,16 +69,18 @@ private theorem extendClosureRingHom_apply_inclusion (x : A) :
 private theorem continuous_extendClosureRingHom : Continuous (extendClosureRingHom f hf) :=
   IsDenseInducing.continuous_extendRingHom _ _ _
 
+private theorem extendClosureRingHom_algebraMap (r : K) :
+    extendClosureRingHom f hf (algebraMap K A.topologicalClosure r) = algebraMap K E r := by
+  rw [← (inclusion A.le_topologicalClosure).commutes r, extendClosureRingHom_apply_inclusion,
+    f.commutes]
+
 /-- A norm-preserving `K`-algebra map `f : A →ₐ[K] E` from an intermediate field of a normed
 field into a complete normed ring extends to a `K`-algebra map on the topological closure of `A`.
 It is the unique continuous extension (`AlgHom.extendTopologicalClosure_unique`), and it preserves
 norms (`AlgHom.norm_extendTopologicalClosure_apply`). -/
 def extendTopologicalClosure : A.topologicalClosure →ₐ[K] E :=
   { extendClosureRingHom f hf with
-    commutes' := fun r ↦ by
-      change extendClosureRingHom f hf _ = _
-      rw [← (inclusion A.le_topologicalClosure).commutes r,
-        extendClosureRingHom_apply_inclusion, f.commutes] }
+    commutes' := extendClosureRingHom_algebraMap f hf }
 
 @[simp]
 theorem extendTopologicalClosure_apply_inclusion (x : A) :
@@ -115,7 +118,8 @@ namespace AlgEquiv
 variable (e : A ≃ₐ[K] B) (he : ∀ x, ‖(e x : L)‖ = ‖(x : L)‖)
 
 include he in
-private theorem norm_symm_apply (y : B) : ‖(e.symm y : L)‖ = ‖(y : L)‖ := by
+/-- The inverse of a norm-preserving isomorphism of intermediate fields preserves norms. -/
+theorem norm_symm_apply_of_norm_apply (y : B) : ‖(e.symm y : L)‖ = ‖(y : L)‖ := by
   simpa using (he (e.symm y)).symm
 
 include he in
@@ -145,7 +149,8 @@ private theorem extendClosureHom_apply_inclusion (x : A) :
 /-- Extending `e.symm` after `e` gives the identity of the closure of `A`; applied to `e` and to
 `e.symm`, these are the two inverse laws of `AlgEquiv.extendTopologicalClosure`. -/
 private theorem extendClosureHom_symm_comp :
-    (extendClosureHom e.symm (norm_symm_apply e he)).comp (extendClosureHom e he) =
+    (extendClosureHom e.symm (e.norm_symm_apply_of_norm_apply he)).comp
+        (extendClosureHom e he) =
       AlgHom.id K A.topologicalClosure :=
   AlgHom.ext_topologicalClosure (by
       rw [AlgHom.coe_comp]
@@ -158,8 +163,10 @@ complete normed field extends to an isomorphism between their topological closur
 unique continuous such extension (`AlgEquiv.extendTopologicalClosure_unique`), and it preserves
 norms (`AlgEquiv.norm_extendTopologicalClosure_apply`). -/
 def extendTopologicalClosure : A.topologicalClosure ≃ₐ[K] B.topologicalClosure :=
-  AlgEquiv.ofAlgHom (extendClosureHom e he) (extendClosureHom e.symm (norm_symm_apply e he))
-    (extendClosureHom_symm_comp e.symm (norm_symm_apply e he)) (extendClosureHom_symm_comp e he)
+  AlgEquiv.ofAlgHom (extendClosureHom e he)
+    (extendClosureHom e.symm (e.norm_symm_apply_of_norm_apply he))
+    (extendClosureHom_symm_comp e.symm (e.norm_symm_apply_of_norm_apply he))
+    (extendClosureHom_symm_comp e he)
 
 private theorem coe_extendTopologicalClosure_apply (x : A.topologicalClosure) :
     (e.extendTopologicalClosure he x : L) =
@@ -181,6 +188,13 @@ theorem norm_extendTopologicalClosure_apply (x : A.topologicalClosure) :
 @[fun_prop]
 theorem continuous_extendTopologicalClosure : Continuous (e.extendTopologicalClosure he) :=
   (AlgHom.continuous_extendTopologicalClosure _ _).subtype_mk _
+
+/-- The inverse of the extension of `e` is the extension of `e.symm`. -/
+@[simp]
+theorem extendTopologicalClosure_symm :
+    (e.extendTopologicalClosure he).symm =
+      e.symm.extendTopologicalClosure (e.norm_symm_apply_of_norm_apply he) :=
+  (rfl)
 
 /-- A continuous `K`-algebra isomorphism between the topological closures that agrees with `e` on
 `A` is the extension of `e`. -/

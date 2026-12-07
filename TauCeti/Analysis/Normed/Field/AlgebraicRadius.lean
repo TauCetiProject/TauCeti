@@ -157,9 +157,15 @@ theorem norm_aeval_sub_aeval_le (h : ‖t' - t‖ < algebraicRadius K t) (p : K[
   rw [← norm_prod] at hprod
   simp only [Finset.prod_eq_multiset_prod, Multiset.map_univ] at hprod
   have hs := IsAlgClosed.splits q
-  rw [← eval_map_algebraMap, ← eval_map_algebraMap, hs.eval_eq_prod_roots,
-    hs.eval_eq_prod_roots, ← mul_sub, norm_mul, norm_mul, mul_left_comm]
-  exact mul_le_mul_of_nonneg_left hprod (norm_nonneg _)
+  have ht : aeval t p = q.leadingCoeff * (q.roots.map (t - ·)).prod := by
+    rw [← eval_map_algebraMap, hs.eval_eq_prod_roots]
+  have ht' : aeval t' p = q.leadingCoeff * (q.roots.map (t' - ·)).prod := by
+    rw [← eval_map_algebraMap, hs.eval_eq_prod_roots]
+  rw [ht, ht', ← mul_sub]
+  simp only [norm_mul]
+  calc ‖q.leadingCoeff‖ * ‖(q.roots.map (t' - ·)).prod - (q.roots.map (t - ·)).prod‖
+      ≤ ‖q.leadingCoeff‖ * (‖t' - t‖ / r * ‖(q.roots.map (t - ·)).prod‖) := by gcongr
+    _ = ‖t' - t‖ / r * (‖q.leadingCoeff‖ * ‖(q.roots.map (t - ·)).prod‖) := mul_left_comm ..
 
 /-- If `‖t' - t‖ < r_K(t)`, then `t ↦ t'` preserves the norm of every polynomial expression over
 `K`: `‖p(t')‖ = ‖p(t)‖`. -/
