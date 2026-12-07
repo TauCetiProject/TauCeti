@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
+public import Mathlib.CategoryTheory.Widesubcategory
 
 /-!
 # Basic properties of the simplex category
@@ -117,3 +118,18 @@ lemma eqToHom_toOrderHom_val {x y : SimplexCategory} (h : x = y) (i : Fin (x.len
   rfl
 
 end SimplexCategory
+
+namespace CategoryTheory.WideSubcategory
+
+/-- Conjugating a morphism in a wide subcategory of `SimplexCategory` by `eqToHom` preserves
+vertex values, casting the input vertex along the domain equality. -/
+lemma eqToHom_comp_comp_eqToHom_toOrderHom_val
+    {P : MorphismProperty SimplexCategory} [P.IsMultiplicative]
+    {X X' Y Y' : WideSubcategory P}
+    (hX : X' = X) (hY : Y = Y') (f : X ⟶ Y) (j : Fin (X'.obj.len + 1)) :
+    ((eqToHom hX ≫ f ≫ eqToHom hY).hom.toOrderHom j).val =
+      (f.hom.toOrderHom (j.cast (congrArg (fun Z ↦ Z.obj.len + 1) hX))).val := by
+  subst hX hY
+  simp
+
+end CategoryTheory.WideSubcategory

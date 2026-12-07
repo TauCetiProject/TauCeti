@@ -273,6 +273,13 @@ theorem covectorChainToCompleted_apply (x : P.CovectorChain) (C : P.CovectorCube
   (rfl)
 
 omit [DecidableEq V] [Fintype V] in
+/-- The coefficient change reads the coefficients of a finitely supported chain as power series,
+as an identity of functions. -/
+theorem covectorChainToCompleted_eq_coe (x : P.CovectorChain) :
+    P.covectorChainToCompleted x = fun C => (x C : PowerSeries (ZMod 2)) :=
+  funext (P.covectorChainToCompleted_apply x)
+
+omit [DecidableEq V] [Fintype V] in
 /-- The coefficient change sends the chain `a [C]` to the completed chain supported at `C` with
 value `a`. -/
 @[simp]

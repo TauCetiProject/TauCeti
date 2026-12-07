@@ -95,11 +95,12 @@ public section
 
 noncomputable section
 
-open Set Function Filter Real TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
+open Set Function Filter Real MeasureTheory TauCeti.ThricePuncturedSphere
+  TauCeti.ThricePuncturedSphere.Puncture
 
 namespace TauCeti.Floer
 
-open MeasureTheory CylinderSobolev
+open CylinderSobolev
 open StripSobolev (stripMeasure)
 open scoped ENNReal
 
