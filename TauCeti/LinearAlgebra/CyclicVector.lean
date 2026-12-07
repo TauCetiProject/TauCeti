@@ -64,4 +64,9 @@ theorem IsCyclicVector.basis_apply (h : IsCyclicVector R D n v) (i : Fin n) :
     h.basis i = (D^[i.val]) v := by
   simpa only [AddMonoid.End.coe_pow] using congrFun h.coe_basis i
 
+/-- Summing the iterates of a cyclic vector with the cyclic coordinates of `x` recovers `x`. -/
+theorem IsCyclicVector.sum_repr_iterate (h : IsCyclicVector R D n v) (x : M) :
+    ∑ i : Fin n, h.basis.repr x i • (D^[i.val]) v = x := by
+  simpa only [h.basis_apply] using h.basis.sum_repr x
+
 end TauCeti

@@ -47,6 +47,11 @@ def frobeniusEquiv (M : FrobeniusModuleCat (σ : R →+* R)) :
   (ModuleCat.extendScalarsIsoEquivSemilinearEquiv_apply σ M.linearization m).trans
     (M.frobenius_apply m).symm
 
+/-- The Frobenius equivalence and the Frobenius map have the same underlying function. -/
+theorem coe_frobeniusEquiv (M : FrobeniusModuleCat (σ : R →+* R)) :
+    (⇑M.frobeniusEquiv : M.carrier → M.carrier) = M.frobenius :=
+  funext M.frobeniusEquiv_apply
+
 @[simp] theorem toLinearMap_frobeniusEquiv (M : FrobeniusModuleCat (σ : R →+* R)) :
     M.frobeniusEquiv.toLinearMap = M.frobenius :=
   LinearMap.ext (M.frobeniusEquiv_apply)

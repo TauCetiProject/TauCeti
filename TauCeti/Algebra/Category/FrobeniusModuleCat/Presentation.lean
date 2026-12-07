@@ -80,13 +80,11 @@ public theorem coeff_cyclicOperator_zero_ne_zero
   · subst n
     simp
   let : NeZero n := ⟨hn⟩
-  have hcoe : (⇑M.frobeniusEquiv : M.carrier → M.carrier) = M.frobenius :=
-    funext M.frobeniusEquiv_apply
   have hb (i : Fin n) : h.basis i = M.frobeniusEquiv^[i.val] v := by
-    rw [hcoe]
+    rw [M.coe_frobeniusEquiv]
     exact h.basis_apply i
-  rw [coeff_cyclicOperator, dite_eq_left (Nat.pos_of_ne_zero (NeZero.ne n)), ← hcoe,
-    neg_ne_zero]
+  rw [coeff_cyclicOperator, dite_eq_left (Nat.pos_of_ne_zero (NeZero.ne n)),
+    ← M.coe_frobeniusEquiv, neg_ne_zero]
   exact M.frobeniusEquiv.repr_iterate_zero_ne_zero h.basis hb
 
 /-- The Laurent image of the cyclic operator annihilates the chosen cyclic vector. -/
@@ -98,8 +96,7 @@ public theorem coeff_cyclicOperator_zero_ne_zero
   simp only [cyclicOperator, map_sub, _root_.map_sum, SkewPolynomial.toLaurent_monomial,
     sub_smul, Finset.sum_smul, skewLaurentObjAddEquiv_symm_single_natCast_smul,
     AddEquiv.symm_apply_apply, one_smul, map_zero]
-  exact sub_eq_zero.mpr (by
-    simpa only [h.basis_apply] using! (h.basis.sum_repr (M.frobenius^[n] v)).symm)
+  exact sub_eq_zero.mpr (h.sum_repr_iterate (M.frobenius^[n] v)).symm
 
 private theorem eq_zero_of_smul_cyclicVector_of_window
     {M : Diff} {v : M.carrier}
@@ -204,7 +201,7 @@ private theorem surjective_toSpanSingleton_cyclicVector
   apply M.skewLaurentObjAddEquiv.symm.injective
   simp only [LinearMap.toSpanSingleton_apply, _root_.map_sum,
     skewLaurentObjAddEquiv_symm_single_natCast_smul, AddEquiv.symm_apply_apply]
-  simpa only [h.basis_apply] using! h.basis.sum_repr y'
+  exact h.sum_repr_iterate y'
 
 /-- The quotient by the cyclic relation is isomorphic to the module over skew Laurent
 operators. The quotient class of an operator maps to its value on the chosen cyclic vector. -/

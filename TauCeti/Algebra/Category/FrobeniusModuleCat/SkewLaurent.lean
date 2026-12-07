@@ -279,21 +279,15 @@ followed by multiplication by the coefficient. -/
   rw [skewLaurentObjAddEquiv_symm_single_smul, toAdd_one, zero_zsmul, AddAut.zero_apply]
 
 /-- A monomial with natural exponent acts by that iterate of Frobenius followed by scaling. -/
-theorem skewLaurentObjAddEquiv_symm_single_natCast_smul (M : Diff)
+@[simp high] theorem skewLaurentObjAddEquiv_symm_single_natCast_smul (M : Diff)
     (i : ℕ) (a : R) (x : (skewLaurentEquivalence R).functor.obj M) :
     M.skewLaurentObjAddEquiv.symm (single (ofAdd (i : ℤ)) a • x) =
       a • (M.frobenius^[i]) (M.skewLaurentObjAddEquiv.symm x) := by
-  have hp := congrArg Additive.toMul
-    (map_nsmul (AddAut.toPerm M.carrier) i M.frobeniusEquiv.toAddEquiv)
-  rw [toMul_nsmul] at hp
-  have hcoe : (⇑M.frobeniusEquiv.toAddEquiv : M.carrier → M.carrier) = M.frobenius :=
-    funext M.frobeniusEquiv_apply
-  have hiterate :
-      (⇑(i • M.frobeniusEquiv.toAddEquiv) : M.carrier → M.carrier) = M.frobenius^[i] := by
-    rw [← hcoe]
-    exact (congrArg (fun f : Equiv.Perm M.carrier ↦ (f : M.carrier → M.carrier)) hp).trans
-      (Equiv.Perm.coe_pow _ _)
-  rw [skewLaurentObjAddEquiv_symm_single_smul, toAdd_ofAdd, natCast_zsmul, hiterate]
+  rw [skewLaurentObjAddEquiv_symm_single_smul, toAdd_ofAdd, natCast_zsmul,
+    ← M.coe_frobeniusEquiv]
+  congr 1
+  simpa only [AddAut.vadd_def, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply] using
+    (vadd_iterate_apply M.frobeniusEquiv.toAddEquiv i (M.skewLaurentObjAddEquiv.symm x)).symm
 
 /-- The forward equivalence sends a horizontal map to the same map on elements. -/
 @[simp] theorem skewLaurentObjAddEquiv_map {M N : Diff} (f : M ⟶ N) (x : M.carrier) :
