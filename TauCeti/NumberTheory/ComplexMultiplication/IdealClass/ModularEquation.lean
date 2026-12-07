@@ -33,7 +33,7 @@ variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K}
 
 /-- For a conductor-coprime ideal of squarefree norm `n`, the invariants of a Picard class and
 its translate satisfy the level-`n` modular equation. -/
-theorem aevalAeval_picJInvariant_picClass_mul (hK : Module.finrank ℚ K = 2)
+theorem aevalAeval_picJInvariant_picClass_mul_modularPolynomial (hK : Module.finrank ℚ K = 2)
     {σ : K →+* ℂ} (hσ : ¬ ComplexEmbedding.IsReal σ)
     (q : integralIdealsPrimeTo O.conductorModulus) (c : Pic O)
     {n : ℕ} (hn : Squarefree n) (hq : (q : Ideal (𝓞 K)).absNorm = n) :
@@ -52,7 +52,7 @@ theorem aevalAeval_picJInvariant_picClass_mul (hK : Module.finrank ℚ K = 2)
   obtain ⟨τ, hj, hroot⟩ := NumberFieldOrder.exists_isRoot_cyclicIsogenyPolynomial_of_relIndex
     (O := O) (I := ⟨I, I.isUnit.mem_nonZeroDivisors⟩)
     (J := ⟨a * I, (a * I).isUnit.mem_nonZeroDivisors⟩) hK hσ hn hle
-    ((O.relIndex_mul_contractedIdeal q I).trans hq)
+    ((O.relIndex_integralIdealsAwayConductorToInvertible_mul_eq_absNorm q I).trans hq)
   rwa [hj, aevalAeval_j_modularPolynomial]
 
 end TauCeti.GlobalNumberFields.IdealClassMonoid

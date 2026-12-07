@@ -20,9 +20,6 @@ Let `M` be an invertible module over a commutative ring `R`. Tensoring with `M` 
 the cardinality of a finite module `T` (`Module.Invertible.card_tensorProduct`): `T` is a module
 over the finite ring `R / Ann(T)`, over which `M` becomes free of rank one, since the Picard group
 of a ring with finitely many maximal ideals is trivial (Mathlib).
-For an ideal `I` and an invertible submodule `N`, the index of `I • N` in `N` equals the index of
-`I` in `R` (`Submodule.relIndex_smul_of_invertible`). If the quotient ring is infinite, both
-indices are zero.
 
 Consequently the index of the line spanned by a pure tensor is multiplicative
 (`Submodule.cardQuot_span_singleton_tmul`): if `s ∈ L` has trivial annihilator and `L / R s` is
@@ -36,6 +33,11 @@ cardinality `#(L / R s)`.
 
 This is the lattice-index part of the additivity of the Arakelov degree on tensor products of
 hermitian line bundles.
+
+An ideal multiple has the index of the ideal (`Submodule.relIndex_smul_of_invertible`): for an
+ideal `I` and an invertible submodule `N`, the quotient `N / I • N` is `(R / I) ⊗ N`, which has the
+cardinality of `R / I` by `Module.Invertible.card_tensorProduct`. So the index of `I • N` in `N`
+equals the index of `I` in `R`. If the quotient ring is infinite, both indices are zero.
 -/
 
 public section

@@ -37,21 +37,18 @@ theorem exists_injective_reduction_ringClassField {K : IntermediateField ℚ ℂ
       ∀ᶠ p : ℕ in cofinite, ∀ P ∈ (Ideal.span {(p : ℤ)}).primesOver (𝓞 (ringClassField O)),
         Function.Injective (Ideal.Quotient.mk P ∘ j) := by
   let hσ := IsTotallyComplex.complexEmbedding_not_isReal K.val.toRingHom
-  have hmem (c : Pic O) : picJInvariant hK hσ c ∈ e.fieldRange :=
-    adjoin_picJInvariant_le_ringClassField_fieldRange O hK c e
-      (IntermediateField.mem_adjoin_simple_self _ _)
-  choose x hx using fun c ↦ e.mem_fieldRange.mp (hmem c)
-  have hint (c : Pic O) : IsIntegral ℤ (x c) := by
-    apply (isIntegral_algHom_iff (e.restrictScalars ℤ) e.injective).mp
+  have hlift (c : Pic O) : ∃ y : 𝓞 (ringClassField O), e y = picJInvariant hK hσ c := by
+    obtain ⟨x, hx⟩ := e.mem_fieldRange.mp
+      (adjoin_picJInvariant_le_ringClassField_fieldRange O hK c e
+        (IntermediateField.mem_adjoin_simple_self _ _))
+    refine ⟨⟨x, (isIntegral_algHom_iff (e.restrictScalars ℤ) e.injective).mp ?_⟩, hx⟩
     simpa only [AlgHom.restrictScalars_apply, hx] using isIntegral_picJInvariant hK hσ c
-  let j (c : Pic O) : 𝓞 (ringClassField O) := ⟨x c, hint c⟩
-  refine ⟨j, hx, ?_⟩
-  have hj : Function.Injective j := by
-    apply Function.Injective.of_comp (f := fun z : 𝓞 (ringClassField O) ↦ e z)
-    change Function.Injective (fun c ↦ e (x c))
-    simpa only [hx] using picJInvariant_injective (O := O) hK hσ
+  choose j hj using hlift
+  refine ⟨j, hj, ?_⟩
+  have hinj : Function.Injective j := fun a b h ↦
+    picJInvariant_injective (O := O) hK hσ (by rw [← hj a, ← hj b, h])
   have hbad := eventually_cofinite.mp
-    (Ring.HasFiniteQuotients.eventually_injective_quotient_mk_comp hj)
+    (Ring.HasFiniteQuotients.eventually_injective_quotient_mk_comp hinj)
   filter_upwards [(hbad.image fun I ↦ (I.under ℤ).absNorm).eventually_cofinite_notMem]
     with p hp P hP
   by_contra h
