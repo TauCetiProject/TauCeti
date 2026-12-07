@@ -51,6 +51,12 @@ theorem mean_period_zero (f : ℝ → E) : mean 0 f = 0 := by
   rw [mean_eq_smul_integral]
   simp
 
+/-- In a real normed space that is not complete, every period mean is zero, since the Bochner
+integral vanishes there. -/
+theorem mean_of_not_completeSpace (hE : ¬CompleteSpace E) (P : ℝ) (f : ℝ → E) : mean P f = 0 := by
+  rw [mean_eq_smul_integral, intervalIntegral.intervalIntegral_eq_integral_uIoc,
+    integral_of_not_completeSpace hE, smul_zero, smul_zero]
+
 /-- The mean is additive for functions integrable on the period interval. -/
 theorem mean_add {P : ℝ} {f g : ℝ → E}
     (hf : IntervalIntegrable f volume 0 P) (hg : IntervalIntegrable g volume 0 P) :

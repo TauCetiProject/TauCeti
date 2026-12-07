@@ -78,8 +78,7 @@ theorem primitive_period {P : ℝ} {f : ℝ → E} (hf : IntervalIntegrable f vo
   · exact primitive_zero 0 f
   by_cases hE : CompleteSpace E
   swap
-  · rw [primitive_def, intervalIntegral.intervalIntegral_eq_integral_uIoc,
-      integral_of_not_completeSpace hE, smul_zero]
+  · simp [primitive_def, intervalIntegral, integral_of_not_completeSpace hE]
   rw [primitive_def, intervalIntegral.integral_sub hf intervalIntegrable_const,
     intervalIntegral.integral_const, sub_zero, mean_eq_smul_integral, smul_smul,
     mul_inv_cancel₀ hP, one_smul, sub_self]
@@ -130,13 +129,13 @@ theorem norm_primitive_le_of_mean_eq_zero {P M : ℝ} (hP : 0 < P) {f : ℝ → 
     (hM : ∀ s, ‖f s‖ ≤ M) (t : ℝ) : ‖primitive P f t‖ ≤ P * M :=
   norm_primitive_le_of_norm_sub_mean_le hP hp hf (fun s => by simpa [h₀] using hM s) t
 
-/-- A function whose derivative is `f t - mean P f` everywhere is the mean-subtracted primitive
-plus its value at `0`. -/
-theorem eq_primitive_add_of_hasDerivAt [CompleteSpace E] {P : ℝ} {f F : ℝ → E}
-    (hf : Continuous f) (hF : ∀ t, HasDerivAt F (f t - mean P f) t) (t : ℝ) :
+/-- A function whose derivative is `f t - mean P f` everywhere is, at each `t` such that `f` is
+integrable from `0` to `t`, the mean-subtracted primitive plus its value at `0`. -/
+theorem eq_primitive_add_of_hasDerivAt [CompleteSpace E] {P t : ℝ} {f F : ℝ → E}
+    (hf : IntervalIntegrable f volume 0 t) (hF : ∀ t, HasDerivAt F (f t - mean P f) t) :
     F t = primitive P f t + F 0 := by
   rw [primitive_def, intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hF s)
-    ((hf.sub continuous_const).intervalIntegrable 0 t), sub_add_cancel]
+    (hf.sub intervalIntegrable_const), sub_add_cancel]
 
 /-- A continuous `P`-periodic function has a `P`-periodic primitive if and only if its mean
 over `P` vanishes. -/
@@ -146,7 +145,7 @@ theorem exists_periodic_hasDerivAt_iff_mean_eq_zero [CompleteSpace E] {P : ℝ} 
   constructor
   · rintro ⟨F, hF, hFp⟩
     rw [mean_eq_smul_integral, intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hF s)
-      (hf.intervalIntegrable 0 P), ← zero_add P, hFp 0, sub_self, smul_zero]
+      (hf.intervalIntegrable 0 P), hFp.eq, sub_self, smul_zero]
   · intro h₀
     refine ⟨primitive P f, fun t => ?_, primitive_periodic hp (hf.intervalIntegrable 0 P)⟩
     simpa [h₀] using hasDerivAt_primitive P hf t
@@ -187,25 +186,26 @@ theorem mean_centeredPrimitive {P : ℝ} {f : ℝ → E}
   · exact mean_period_zero _
   by_cases hE : CompleteSpace E
   swap
-  · rw [mean_eq_smul_integral, intervalIntegral.intervalIntegral_eq_integral_uIoc,
-      integral_of_not_completeSpace hE, smul_zero, smul_zero]
+  · exact mean_of_not_completeSpace hE _ _
   have h : centeredPrimitive P f = primitive P f - fun _ => mean P (primitive P f) := by
     funext t
     rw [centeredPrimitive_def, Pi.sub_apply]
   rw [h, mean_sub (intervalIntegrable_primitive hf) intervalIntegrable_const, mean_const hP,
     sub_self]
 
-/-- Over a nonzero period, the centered primitive is the unique function with derivative
-`f t - mean P f` everywhere and with mean zero. -/
+/-- Over a nonzero period, for `f` integrable on every bounded interval, the centered primitive
+is the unique function with derivative `f t - mean P f` everywhere and with mean zero. -/
 theorem eq_centeredPrimitive_of_hasDerivAt [CompleteSpace E] {P : ℝ} (hP : P ≠ 0)
-    {f F : ℝ → E} (hf : Continuous f) (hF : ∀ t, HasDerivAt F (f t - mean P f) t)
+    {f F : ℝ → E} (hf : ∀ a b, IntervalIntegrable f volume a b)
+    (hF : ∀ t, HasDerivAt F (f t - mean P f) t)
     (hF₀ : mean P F = 0) : F = centeredPrimitive P f := by
-  have hFQ : F = primitive P f + fun _ => F 0 := funext (eq_primitive_add_of_hasDerivAt hf hF)
+  have hFQ : F = primitive P f + fun _ => F 0 :=
+    funext fun t => eq_primitive_add_of_hasDerivAt (hf 0 t) hF
   have hmean : mean P (primitive P f) + F 0 = 0 := by
-    rw [← mean_const hP (F 0), ← mean_add (intervalIntegrable_primitive (hf.intervalIntegrable 0 P))
+    rw [← mean_const hP (F 0), ← mean_add (intervalIntegrable_primitive (hf 0 P))
       intervalIntegrable_const, ← hFQ, hF₀]
   funext t
-  rw [centeredPrimitive_def, eq_primitive_add_of_hasDerivAt hf hF t,
+  rw [centeredPrimitive_def, eq_primitive_add_of_hasDerivAt (hf 0 t) hF,
     eq_neg_of_add_eq_zero_right hmean, sub_eq_add_neg]
 
 end TauCeti.PeriodicAveraging
