@@ -36,22 +36,21 @@ variable {R E I : Type*} [Ring R] [AddCommGroup E] [Module R E]
 open Classical in
 /-- Evaluate a word of partial endomorphisms, with the rightmost letter acting
 first and `none` recording any failed domain admission. -/
-def applyWord (S : I → E →ₗ.[R] E) : List I → E → Option E
-  | [], x => some x
-  | i :: w, x => (applyWord S w x).bind fun y ↦
-      if hy : y ∈ (S i).domain then some (S i ⟨y, hy⟩) else none
+def applyWord (S : I → E →ₗ.[R] E) (w : List I) (x : E) : Option E :=
+  w.foldrM (fun i y ↦
+    if hy : y ∈ (S i).domain then some (S i ⟨y, hy⟩) else none) x
 
 /-- The empty word acts as the identity on every vector. -/
 @[simp]
 theorem applyWord_nil (S : I → E →ₗ.[R] E) (x : E) : applyWord S [] x = some x := by
-  simp only [applyWord]
+  simp only [applyWord, List.foldrM_nil]
 
 open Classical in
 /-- Evaluate a nonempty word by its suffix, then admit the suffix value to the head domain. -/
 theorem applyWord_cons (S : I → E →ₗ.[R] E) (i : I) (w : List I) (x : E) :
     applyWord S (i :: w) x = (applyWord S w x).bind fun y ↦
       if hy : y ∈ (S i).domain then some (S i ⟨y, hy⟩) else none := by
-  simp only [applyWord]
+  simp only [applyWord, List.foldrM_cons]
 
 open Classical in
 /-- A single letter acts on its operator's domain and is undefined outside it. -/
@@ -146,9 +145,7 @@ with a failed domain admission propagating as `none`. -/
 theorem applyWord_append (S : I → E →ₗ.[R] E) (u v : List I) (x : E) :
     applyWord S (u ++ v) x = (applyWord S v x).bind (applyWord S u) := by
   classical
-  induction u with
-  | nil => simp [applyWord_nil]
-  | cons i u ih => simp only [List.cons_append, applyWord_cons, ih, Option.bind_assoc]
+  exact List.foldrM_append
 
 /-- A concatenated word admits exactly the suffix vectors whose value admits the prefix. -/
 @[simp]
@@ -408,7 +405,8 @@ theorem isInvariant_wordPMap {S : I → E →ₗ.[R] E} {D : Submodule R E}
   intro x hx
   exact applyWord_mem_of_eq_some hinv (applyWord_eq_some_wordPMap S w x) hx
 
-/-- The native restriction of a word to a common invariant submodule is everywhere defined. -/
+/-- If a common invariant submodule lies in every generator domain, the native restriction
+of each word to it is everywhere defined. -/
 theorem wordPMap_restrict_domain_eq_top {S : I → E →ₗ.[R] E} {D : Submodule R E}
     (hD : ∀ i, D ≤ (S i).domain) (hinv : ∀ i, (S i).IsInvariant D) (w : List I) :
     ((wordPMap S w).restrict (isInvariant_wordPMap hinv w).apply_mem).domain = ⊤ := by
