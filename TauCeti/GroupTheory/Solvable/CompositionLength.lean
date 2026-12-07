@@ -48,11 +48,9 @@ theorem GroupCompositionSeries.derivedLength_le_length {G : Type*} [Group G]
         change derivedLength (s i.castSucc) ≤ i.val at ih
         change derivedLength (s i.succ) ≤ i.val + 1
         omega
-    have htop : derivedLength (⊤ : Subgroup G) ≤ s.length := by
-      have hlast : s.toFun (Fin.last s.length) = ⊤ := s.apply_last
-      simpa only [hlast, Fin.val_last] using hterm (Fin.last s.length)
-    exact (derivedLength_le_of_surjective (⊤ : Subgroup G).subtype
-      (by intro x; exact ⟨⟨x, Subgroup.mem_top x⟩, rfl⟩)).trans htop
+    exact (derivedLength_le_of_surjective (s (Fin.last s.length)).subtype
+      (by intro x; exact ⟨⟨x, s.apply_last.symm ▸ Subgroup.mem_top x⟩, rfl⟩)).trans
+      (hterm (Fin.last s.length))
   · rw [derivedLength_eq_zero_of_not_isSolvable hsolv]
     exact Nat.zero_le _
 
