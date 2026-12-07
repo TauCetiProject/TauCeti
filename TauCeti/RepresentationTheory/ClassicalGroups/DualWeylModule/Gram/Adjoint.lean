@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -24,6 +25,14 @@ Hermitian Gram form `star v ⬝ᵥ (G *ᵥ w)`.
 
 ## Main results
 
+* `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix`: single-place matrix
+  contravariance `S_μ(g)ᴴ * G = G * S_μ(gᴴ)`.
+* `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_contravariant` and
+  `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_contravariant`:
+  single- and multi-place contravariance `⟨S(g)ξ, η⟩_G = ⟨ξ, S(gᴴ)η⟩_G`.
+* `TauCeti.DualWeylModule.kroneckerPi_tensorEmbedding_mulVec_injective` and
+  `TauCeti.DualWeylModule.posDef_kroneckerPi_gramMatrix`: injectivity of the multi-place tensor
+  embedding and positive definiteness of the multi-place Weyl Gram matrix.
 * `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix_mul` and
   `TauCeti.DualWeylModule.conjTranspose_submatrix_schurMatrix_mul_gramMatrix_mul`: Hermitian
   adjointness of rectangular Schur matrices for `gramMatrix`, without and with `d` full columns.
@@ -73,6 +82,23 @@ theorem conjTranspose_schurMatrix_mul_gramMatrix_mul {N₁ N₂ : ℕ}
       gramMatrix R N₁ μ * schurMatrix μ (wᴴ * z) := by
   rw [conjTranspose_schurMatrix, ← Matrix.conjTranspose_transpose w,
     ← gramMatrix_mul_schurMatrix (g := wᴴ), Matrix.mul_assoc, ← schurMatrix_mul]
+
+/-- **Single-place matrix contravariance of `gramMatrix`:** `S_μ(g)ᴴ * G = G * S_μ(gᴴ)`. -/
+theorem conjTranspose_schurMatrix_mul_gramMatrix (g : Matrix (Fin N) (Fin N) R) :
+    (schurMatrix μ g)ᴴ * gramMatrix R N μ = gramMatrix R N μ * schurMatrix μ gᴴ := by
+  classical
+  have h := conjTranspose_schurMatrix_mul_gramMatrix_mul (R := R) (μ := μ) g
+    (1 : Matrix (Fin N) (Fin N) R)
+  simpa only [schurMatrix_one, Matrix.mul_one] using h
+
+/-- **Single-place contravariance of the Hermitian Weyl Gram form:** for every square matrix `g`
+over a commutative star ring `R`, `⟨S_μ(g) ξ, η⟩_G = ⟨ξ, S_μ(gᴴ) η⟩_G`. -/
+theorem star_dotProduct_gramMatrix_mulVec_contravariant (g : Matrix (Fin N) (Fin N) R)
+    (ξ η : BoundedSSYT N μ → R) :
+    star (schurMatrix μ g *ᵥ ξ) ⬝ᵥ (gramMatrix R N μ *ᵥ η) =
+      star ξ ⬝ᵥ (gramMatrix R N μ *ᵥ (schurMatrix μ gᴴ *ᵥ η)) := by
+  rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, conjTranspose_schurMatrix_mul_gramMatrix,
+    Matrix.mulVec_mulVec, dotProduct_mulVec]
 
 /-- **Hermitian adjoint formula with full columns split off:** if `ν` is `μ` with `d` columns of
 full height `N` prepended and `e := BoundedSSYT.fullColumnsEquiv hμ hν h`, then
@@ -180,6 +206,70 @@ theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep
   Matrix.star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul
     (fun τ ↦ conjTranspose_schurRep_toUnits_mul_gramMatrix_mul (e τ) (u τ)) v w
 
+/-- **Multi-place contravariance of the Hermitian Weyl Gram form:** for any finite family of square
+matrices `g` over a commutative star ring `R`, `⟨S(g) ξ, η⟩_G = ⟨ξ, S(gᴴ) η⟩_G`. -/
+theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_contravariant
+    {N : Φ → ℕ} {μ : Φ → YoungDiagram} (g : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) R)
+    (ξ η : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
+    star (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)) *ᵥ ξ) ⬝ᵥ
+        (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ η) =
+      star ξ ⬝ᵥ (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ
+        (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)ᴴ) *ᵥ η)) := by
+  have h : (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)))ᴴ *
+      kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) =
+      kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *
+        kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)ᴴ) := by
+    rw [conjTranspose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
+    exact congrArg kroneckerPi (funext fun τ ↦ conjTranspose_schurMatrix_mul_gramMatrix (g τ))
+  rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, h, Matrix.mulVec_mulVec, dotProduct_mulVec]
+
 end MultiPlace
+
+section MultiPlacePosDef
+
+variable {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+
+/-- The multi-place tensor embedding `kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ))` has
+injective `mulVec` over every commutative ring `R`. -/
+theorem kroneckerPi_tensorEmbedding_mulVec_injective [DecidableEq Φ] :
+    Function.Injective (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ))).mulVec := by
+  classical
+  let emb : (∀ τ, BoundedSSYT (N τ) (μ τ)) → (∀ τ, ColumnStrictFilling (N τ) (μ τ)) :=
+    fun T τ ↦ ColumnStrictFilling.ofBoundedSSYT (T τ)
+  have h1 : (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ))).submatrix emb id = 1 := by
+    have hsub : (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ))).submatrix emb id =
+        kroneckerPi (fun τ ↦
+          (tensorEmbedding R (N τ) (μ τ)).submatrix ColumnStrictFilling.ofBoundedSSYT id) := by
+      ext T₁ T₂
+      simp only [submatrix_apply, kroneckerPi_apply, emb, id_eq]
+    rw [hsub]
+    simp only [submatrix_tensorEmbedding_ofBoundedSSYT, kroneckerPi_one]
+  intro v₁ v₂ hv
+  have hsub₁ := submatrix_mulVec_equiv (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ)))
+    v₁ emb (Equiv.refl _)
+  have hsub₂ := submatrix_mulVec_equiv (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ)))
+    v₂ emb (Equiv.refl _)
+  rw [Equiv.coe_refl, h1, one_mulVec] at hsub₁ hsub₂
+  rw [hsub₁, hsub₂]
+  simpa using congrArg (· ∘ emb) hv
+
+/-- **Multi-place positive definiteness of the Weyl Gram matrix:** over any commutative star ring
+with a translation-invariant partial order in which `0 < star x * x` for every `x ≠ 0` (such as
+`ℤ`, `ℚ`, `ℝ`, or `ℂ`), `kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ))` is positive definite. -/
+theorem posDef_kroneckerPi_gramMatrix [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R]
+    (h : ∀ x : R, x ≠ 0 → 0 < star x * x) :
+    (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ))).PosDef := by
+  classical
+  have hG_eq : kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) =
+      (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ)))ᴴ *
+        kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ)) := by
+    rw [conjTranspose_kroneckerPi, ← kroneckerPi_mul]
+    refine congrArg kroneckerPi (funext fun τ ↦ ?_)
+    rw [gramMatrix_def, ← conjTranspose_tensorEmbedding]
+  rw [hG_eq]
+  exact PosDef.conjTranspose_mul_self_of_star_mul_self_pos h _
+    kroneckerPi_tensorEmbedding_mulVec_injective
+
+end MultiPlacePosDef
 
 end TauCeti.DualWeylModule
