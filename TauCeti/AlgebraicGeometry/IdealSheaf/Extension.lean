@@ -49,9 +49,8 @@ variable {X Y : Scheme.{u}}
 (a retrocompact open) restricts to that same closed subscheme, including its nilpotents. -/
 @[simp]
 theorem comap_map_of_isOpenImmersion (I : X.IdealSheafData) (j : X ⟶ Y)
-    [IsOpenImmersion j] [QuasiCompact j] : (I.map j).comap j = I := by
-  have h : IsPullback (𝟙 X) (𝟙 X) j j := .of_vert_isIso_mono ⟨by simp⟩
-  simpa using I.comap_map_of_isPullback_of_flat j h
+    [IsOpenImmersion j] [QuasiCompact j] : (I.map j).comap j = I :=
+  I.comap_map_of_flat_of_mono j
 
 section Image
 
