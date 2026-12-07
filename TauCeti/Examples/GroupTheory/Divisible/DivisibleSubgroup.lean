@@ -24,25 +24,16 @@ namespace TauCeti.Examples.DivisibleSubgroup
 
 open TauCeti.AddCommGroup
 
-example : divisibleSubgroup ℚ = ⊤ :=
-  divisibleSubgroup_eq_top_iff.2 fun n hn x ↦ ⟨x / n, by
-    dsimp only
-    rw [nsmul_eq_mul, mul_div_cancel₀ x (Nat.cast_ne_zero.2 hn)]⟩
+example : divisibleSubgroup ℚ = ⊤ := divisibleSubgroup_eq_top
 
-example : divisibleSubgroup (AddCircle (1 : ℚ)) = ⊤ :=
-  divisibleSubgroup_eq_top_iff.2 fun n hn x ↦ ⟨DivisibleBy.div x (n : ℤ), by
-    dsimp only
-    rw [← natCast_zsmul, DivisibleBy.div_cancel x (Int.natCast_ne_zero.2 hn)]⟩
+example : divisibleSubgroup (AddCircle (1 : ℚ)) = ⊤ := divisibleSubgroup_eq_top
 
 example : divisibleSubgroup ℤ = ⊥ := divisibleSubgroup_int
 
 example : divisibleSubgroup (ZMod 4) = ⊥ := divisibleSubgroup_eq_bot_of_finite
 
 example : divisibleSubgroup (ℚ × ZMod 4) = (⊤ : AddSubgroup ℚ).prod ⊥ := by
-  have hℚ : divisibleSubgroup ℚ = ⊤ := divisibleSubgroup_eq_top_iff.2 fun n hn x ↦ ⟨x / n, by
-    dsimp only
-    rw [nsmul_eq_mul, mul_div_cancel₀ x (Nat.cast_ne_zero.2 hn)]⟩
-  rw [divisibleSubgroup_prod, hℚ, divisibleSubgroup_eq_bot_of_finite]
+  simp
 
 example : (∀ t ∈ (nsmulAddMonoidHom (α := ZMod 4) 2).range, 2 • t = 0) ∧
     (nsmulAddMonoidHom (α := ZMod 4) 2).range ⊓ (nsmulAddMonoidHom (α := ZMod 4) 2).range ≠
