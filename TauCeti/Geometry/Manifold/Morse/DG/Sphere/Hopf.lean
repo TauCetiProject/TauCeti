@@ -165,6 +165,12 @@ local notation "α₀" => cubicalChainModuleLof
 /-- The attaching cycle acting on the point `x₀`, an element of degree `-1` of `C_*(F')`. -/
 local notation "α₁" => op (sphereAttachingChain h k) • α₀
 
+/-- The fibre `F'` of the Hopf map over the pole is nonempty, as the Hopf map is onto. -/
+private theorem nonempty_fiber_hopfSphere2 (h : Fintype.card (Fin 3) = 0 + 3) :
+    Nonempty (MooreReplacement.Fiber hopfSphere2 (spherePolePoint h)) :=
+  let ⟨e, he⟩ := hopfSphere2_surjective (spherePolePoint h)
+  ⟨MooreLiftingFunction.fiberIncl hopfSphere2 (spherePolePoint h) ⟨e, he⟩⟩
+
 /-! ### The two critical points -/
 
 include hp hq
@@ -307,9 +313,7 @@ theorem exists_twistedDifferential_eq_hopfSphere2 {n : ℤ} (hn₀ : n ≠ 0) (h
     {u : criticalPoints (𝓡 2) (sphereHeight v) → 𝓕} (hu : u ∈ T n) (hDu : D u = 0) :
     ∃ w, D w = u := by
   -- A point of the fibre `F'`, over which `H₀(F')` and `H₁(F')` are free of rank one.
-  obtain ⟨e, he⟩ := hopfSphere2_surjective (spherePolePoint h)
-  obtain ⟨x₀⟩ : Nonempty (MooreReplacement.Fiber hopfSphere2 (spherePolePoint h)) :=
-    ⟨MooreLiftingFunction.fiberIncl hopfSphere2 (spherePolePoint h) ⟨e, he⟩⟩
+  obtain ⟨x₀⟩ := nonempty_fiber_hopfSphere2 h
   refine TwistingCocycle.exists_twistedDifferential_eq_of_forall_eq_or_eq 𝔪
     (eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq) (manifoldMorseIndex_lt hp hq)
     (DGRightModuleCat.isDGRightModule 𝓕) (fun α hα hdα w hw ↦ ?_) (fun β hβ hdβ ↦ ?_) hu hDu
@@ -496,43 +500,36 @@ include hp hq in
 `u p` is a boundary is `r [g] + D w` with `r (x₀ · x)` a boundary, so `r = 0` and `u` is a
 boundary. -/
 private theorem injective_dgMorseMaxComponent_hopfSphere2 : Function.Injective μ := by
-  obtain ⟨e, he⟩ := hopfSphere2_surjective (spherePolePoint h)
-  obtain ⟨x₀⟩ : Nonempty (MooreReplacement.Fiber hopfSphere2 (spherePolePoint h)) :=
-    ⟨MooreLiftingFunction.fiberIncl hopfSphere2 (spherePolePoint h) ⟨e, he⟩⟩
+  obtain ⟨x₀⟩ := nonempty_fiber_hopfSphere2 h
   obtain ⟨g, hgT, hDg, hgp⟩ := exists_twistedDifferential_eq_zero_and_apply_eq_hopfSphere2
     (hX := hX) (hdense := hdense) (hθ := hθ) (S := S) hp hq x₀
   refine (injective_iff_map_eq_zero _).2 fun α hα ↦ ?_
-  obtain ⟨z, rfl⟩ := (𝒦).moduleCat_homologyπ_surjective (-3) α
-  have hz : z = (𝒦).moduleCatCyclesMk ((𝒦).iCycles (-3) z) (-3 + 1) (by simp)
-      ((𝒦).moduleCat_d_iCycles_apply (-3) (-3 + 1) z) :=
-    (𝒦).moduleCat_iCycles_injective (-3) (by rw [HomologicalComplex.iCycles_moduleCatCyclesMk])
-  rw [hz, dgMorseMaxComponent_homologyπ_eq_zero_iff] at hα
-  set u := (𝒦e (-3) ((𝒦).iCycles (-3) z) : criticalPoints (𝓡 2) (sphereHeight v) → 𝓕)
-  have hDu : D u = 0 := (twistedCochainComplex_d_eq_zero_iff _ _ _ rfl _).1
-    ((𝒦).moduleCat_d_iCycles_apply (-3) (-3 + 1) z)
+  obtain ⟨z, hz, rfl⟩ := (𝒦).exists_homologyπ_moduleCatCyclesMk_eq (-3 + 1) (by simp) α
+  rw [dgMorseMaxComponent_homologyπ_eq_zero_iff] at hα
+  set u := (𝒦e (-3) z : criticalPoints (𝓡 2) (sphereHeight v) → 𝓕)
+  have hDu : D u = 0 := (twistedCochainComplex_d_eq_zero_iff _ _ _ rfl _).1 hz
   obtain ⟨r, w, hw⟩ := exists_smul_add_twistedDifferential_eq_hopfSphere2 hp hq x₀ hgT hDg hgp
     (SetLike.coe_mem _) hDu
-  obtain ⟨β, hβ⟩ := hα
+  obtain ⟨β, hβ⟩ := LinearMap.mem_range.1 hα
   have hr : r = 0 := by
     refine eq_zero_of_smul_op_sphereAttachingChain_smul_point_mem_range_hopfSphere2 k x₀
       ⟨β - w p, ?_⟩
     have hwp := congrFun hw p
     rw [Pi.add_apply, Pi.smul_apply, hgp, twistedDifferential_apply_left hp hq] at hwp
-    have hβ' : DGRightModuleCat.differential 𝓕 β = u p := hβ
-    rw [map_sub, hβ']
+    rw [map_sub, hβ]
     exact (eq_sub_of_add_eq hwp).symm
   rw [hr, zero_smul, zero_add] at hw
   obtain ⟨y, hy⟩ := mem_range_twistedCochainComplex_d_of_twistedDifferential_eq _ _ _
     (by norm_num : (-4 : ℤ) + 1 = -3) _ hw
-  exact ((𝒦).moduleCat_homologyπ_eq_zero_iff_exists_d_eq (by simp) z).2 ⟨y, hy⟩
+  refine ((𝒦).moduleCat_homologyπ_eq_zero_iff_exists_d_eq (by simp) _).2 ⟨y, ?_⟩
+  rw [HomologicalComplex.iCycles_moduleCatCyclesMk]
+  exact hy
 
 include hp hq in
 /-- The component at the maximum is onto in degree `-3`: a class of `H₁(F')` is `r [x₀ · x]`, the
 component at the maximum of the class of `r g`. -/
 private theorem surjective_dgMorseMaxComponent_hopfSphere2 : Function.Surjective μ := by
-  obtain ⟨e, he⟩ := hopfSphere2_surjective (spherePolePoint h)
-  obtain ⟨x₀⟩ : Nonempty (MooreReplacement.Fiber hopfSphere2 (spherePolePoint h)) :=
-    ⟨MooreLiftingFunction.fiberIncl hopfSphere2 (spherePolePoint h) ⟨e, he⟩⟩
+  obtain ⟨x₀⟩ := nonempty_fiber_hopfSphere2 h
   obtain ⟨g, hgT, hDg, hgp⟩ := exists_twistedDifferential_eq_zero_and_apply_eq_hopfSphere2
     (hX := hX) (hdense := hdense) (hθ := hθ) (S := S) hp hq x₀
   have hM := DGRightModuleCat.isDGRightModule 𝓕
@@ -560,10 +557,10 @@ in total degree `-3`, bijectively onto `H^{-1}(C_*(F')) = H₁(F')`. Both are fr
 the class of a cycle `g` whose coefficient of `p` is `x₀ · x` and on the class of `x₀ · x`
 (`TauCeti.IsAdaptedPseudoGradient.coe_dgMorseMaxComponent_homologyπ_hopfSphere2`). In the
 homological grading it is a map `H₃ → H₁(F')` from the DG Morse homology in the degree of the
-fundamental class of the total space `S³`, the DG Morse form of the shriek map of the inclusion of a
-point of `S²`. It holds for every twisting chain system: unlike the vanishing in the degrees `-1`
-and `-2`, it does not need the Barraud–Cornea entry to be a unit multiple of the attaching
-cycle. -/
+fundamental class of the total space `S³`, which stands in the place of the shriek map of the
+inclusion of a point of `S²`; that identification is not made here. It holds for every twisting
+chain system: unlike the vanishing in the degrees `-1` and `-2`, it does not need the
+Barraud–Cornea entry to be a unit multiple of the attaching cycle. -/
 theorem bijective_dgMorseMaxComponent_hopfSphere2 : Function.Bijective μ :=
   ⟨injective_dgMorseMaxComponent_hopfSphere2 hp hq,
     surjective_dgMorseMaxComponent_hopfSphere2 hp hq⟩
