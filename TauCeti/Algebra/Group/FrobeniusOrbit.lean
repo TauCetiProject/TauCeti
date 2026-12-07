@@ -99,9 +99,8 @@ theorem card_frobeniusOrbit_eq_iff_injOn {q d : ℕ} {a : M} :
     (frobeniusOrbit q d a).card = d ↔
       Set.InjOn (fun i : ℕ ↦ a ^ (q ^ i)) (Finset.range d : Set ℕ) := by
   classical
-  rw [frobeniusOrbit]
-  conv_lhs => rhs; rw [← Finset.card_range d]
-  exact Finset.card_image_iff
+  simpa [frobeniusOrbit] using
+    Finset.card_image_iff (f := fun i : ℕ ↦ a ^ (q ^ i)) (s := Finset.range d)
 
 /-- If `a` is fixed by the `q ^ d`-th power map, then `TauCeti.frobeniusOrbit q d a` is closed
 under raising to the `q`-th power. -/
