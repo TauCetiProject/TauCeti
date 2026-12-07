@@ -99,13 +99,12 @@ theorem mvfderiv_coe_fundamentalVectorField_sphere {W : Type*} [NormedAddCommGro
   have horbit : MDifferentiable (𝓡 1) (𝓡 d) fun u : Circle ↦ u • z :=
     (ContMDiffSMul.contMDiff_smul_const (I := 𝓡 1) (I' := 𝓡 d) (n := ∞) z).mdifferentiable
       (by simp)
-  -- Read in `W`, the orbit map of `z` is the orbit map of `(z : W)` for the linear action.
-  have hcomp : ((↑) : Metric.sphere (0 : W) 1 → W) ∘ (fun u : Circle ↦ u • z) =
-      fun u : Circle ↦ u • (z : W) := by
-    funext u
-    simp [Circle.smul_def]
-  rw [fundamentalVectorField_apply, ← mvfderiv_comp_apply_of_eq 1 (hι _) (horbit 1) (one_smul _ z),
-    hcomp, ← fundamentalLinearMap_apply, fundamentalLinearMap_circle_apply]
+  -- The inclusion is equivariant, so it sends the fundamental vector field of the sphere to that
+  -- of the linear action on `W`.
+  rw [← fundamentalLinearMap_circle_apply, fundamentalLinearMap_apply_eq_fundamentalVectorField,
+    ← mfderiv_fundamentalVectorField_of_map_smul (hι z) (horbit 1)
+      (fun u ↦ by simp [Circle.smul_def]) ξ]
+  rfl
 
 /-- Read in `ℂ`, the velocity of `Circle.exp` at `0` sends `t` to `t i`: the scaled form of the
 generator lemma `TauCeti.mvfderiv_coe_mfderiv_circleExp`. -/
