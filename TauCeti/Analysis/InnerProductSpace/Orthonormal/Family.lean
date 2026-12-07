@@ -30,6 +30,14 @@ identifies the changes of orthonormal frame with the unitary group
 preserves and reflects orthonormality (`TauCeti.orthonormal_sum_smul_iff_of_mem_unitaryGroup`).
 In particular two real orthonormal frames of the same subspace differ by the orthogonal overlap
 matrix `(⟪τ i, τ' j⟫)`, of determinant `±1` (`Orthonormal.det_inner_eq_one_or_eq_neg_one`).
+Two finite orthonormal families with the same span give the same sum `∑ ⟪T x, x⟫` for every linear
+map `T`, the trace of its compression to the span
+(`Orthonormal.sum_inner_apply_self_eq_of_span_eq`).
+
+A `k`-dimensional subspace `U` that meets each member `X j` of an increasing family in dimension
+at least `j + 1` is spanned by an orthonormal family `v` with `v j ∈ X j`
+(`TauCeti.exists_orthonormal_mem_span_eq`): choose the vectors one at a time, each orthogonal to
+the ones before.
 -/
 
 public section
@@ -206,6 +214,26 @@ theorem sum_inner_smul_eq_of_mem_span (hv : Orthonormal 𝕜 v) {x : E}
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun 𝕜).1 hx
   simp_rw [hv.inner_right_fintype]
 
+/-- Two finite orthonormal families with the same span give the same sum of diagonal entries
+`⟪T x, x⟫` of a linear map `T`: both sums are the trace of the compression of `T` to the span. -/
+theorem sum_inner_apply_self_eq_of_span_eq {κ : Type*} [Fintype κ] {w : κ → E}
+    (hv : Orthonormal 𝕜 v) (hw : Orthonormal 𝕜 w)
+    (h : Submodule.span 𝕜 (Set.range v) = Submodule.span 𝕜 (Set.range w)) (T : E →ₗ[𝕜] E) :
+    ∑ i, ⟪T (v i), v i⟫_𝕜 = ∑ j, ⟪T (w j), w j⟫_𝕜 := by
+  have hvw (i : ι) : v i ∈ Submodule.span 𝕜 (Set.range w) := h ▸ Submodule.subset_span ⟨i, rfl⟩
+  have hwv (j : κ) : w j ∈ Submodule.span 𝕜 (Set.range v) := h ▸ Submodule.subset_span ⟨j, rfl⟩
+  calc ∑ i, ⟪T (v i), v i⟫_𝕜 = ∑ i, ∑ j, ⟪w j, v i⟫_𝕜 * ⟪T (v i), w j⟫_𝕜 := by
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [show ⟪T (v i), v i⟫_𝕜 = ⟪T (v i), ∑ j, ⟪w j, v i⟫_𝕜 • w j⟫_𝕜 by
+          rw [hw.sum_inner_smul_eq_of_mem_span (hvw i)]]
+        simp [inner_sum, inner_smul_right]
+    _ = ∑ j, ∑ i, ⟪w j, v i⟫_𝕜 * ⟪T (v i), w j⟫_𝕜 := Finset.sum_comm
+    _ = ∑ j, ⟪T (w j), w j⟫_𝕜 := by
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [show ⟪T (w j), w j⟫_𝕜 = ⟪T (∑ i, ⟪v i, w j⟫_𝕜 • v i), w j⟫_𝕜 by
+          rw [hv.sum_inner_smul_eq_of_mem_span (hwv j)]]
+        simp [map_sum, sum_inner, inner_smul_left, inner_conj_symm]
+
 /-- The overlap matrix `(⟪τ i, τ' j⟫)` of two real orthonormal families with the same index, the
 second in the span of the first, is orthogonal, so its determinant is `±1`. -/
 theorem det_inner_eq_one_or_eq_neg_one {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -251,3 +279,64 @@ theorem OrthonormalBasis.synthesisMapIsometry_orthonormal (b : OrthonormalBasis 
     b.orthonormal.synthesisMapIsometry = b.repr.symm.toLinearIsometry := by
   ext x
   simp [Orthonormal.synthesisMapIsometry_apply, OrthonormalBasis.sum_repr_symm]
+
+namespace TauCeti
+
+open Module (finrank)
+
+/-- If a `k`-dimensional subspace `U` meets each member of an increasing family `X` of `k`
+subspaces in dimension at least `j + 1`, then `U` is spanned by an orthonormal family `v` with
+`v j ∈ X j`. -/
+theorem exists_orthonormal_mem_span_eq :
+    ∀ {k : ℕ} {U : Submodule 𝕜 E} [FiniteDimensional 𝕜 U] {X : Fin k → Submodule 𝕜 E},
+    finrank 𝕜 U = k →
+    Monotone X → (∀ j : Fin k, (j : ℕ) + 1 ≤ finrank 𝕜 (U ⊓ X j : Submodule 𝕜 E)) →
+    ∃ v : Fin k → E, Orthonormal 𝕜 v ∧ (∀ j, v j ∈ X j) ∧
+      Submodule.span 𝕜 (Set.range v) = U
+  | 0, U, _, _, hU, _, _ => ⟨Fin.elim0, by simp [Orthonormal], fun j ↦ j.elim0, by
+      simpa [eq_comm] using hU⟩
+  | k + 1, U, _, X, hU, hX, h => by
+    have h0 := h 0
+    obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := U ⊓ X 0) fun hb ↦ by
+      rw [hb, finrank_bot] at h0
+      simp at h0
+    set v₀ : E := (‖x‖⁻¹ : 𝕜) • x
+    have hv₀ : ‖v₀‖ = 1 := norm_smul_inv_norm hx0
+    have hv₀ne : v₀ ≠ 0 := by rintro h; simp [h] at hv₀
+    have hv₀UX : v₀ ∈ U ⊓ X 0 := Submodule.smul_mem _ _ hx
+    have hLU : 𝕜 ∙ v₀ ≤ U :=
+      (Submodule.span_singleton_le_iff_mem _ _).2 (Submodule.mem_inf.1 hv₀UX).1
+    have hdim := Submodule.finrank_add_inf_finrank_orthogonal hLU
+    rw [finrank_span_singleton hv₀ne] at hdim
+    -- Recurse inside the orthogonal complement of `v₀` in `U`.
+    obtain ⟨v, hvo, hvX, hvspan⟩ := exists_orthonormal_mem_span_eq (U := (𝕜 ∙ v₀)ᗮ ⊓ U)
+      (X := X ∘ Fin.succ) (by omega) (hX.comp Fin.strictMono_succ.monotone) fun j ↦ by
+        have hLX : 𝕜 ∙ v₀ ≤ U ⊓ X j.succ := (Submodule.span_singleton_le_iff_mem _ _).2
+          (Submodule.mem_inf.2 ⟨(Submodule.mem_inf.1 hv₀UX).1,
+            hX (Fin.zero_le _) (Submodule.mem_inf.1 hv₀UX).2⟩)
+        have h1 := Submodule.finrank_add_inf_finrank_orthogonal hLX
+        rw [finrank_span_singleton hv₀ne, ← inf_assoc] at h1
+        have h2 := h j.succ
+        simp only [Fin.val_succ] at h2
+        simp only [Function.comp_apply]
+        omega
+    have hvperp (j : Fin k) : v j ∈ (𝕜 ∙ v₀)ᗮ :=
+      (Submodule.mem_inf.1 (hvspan ▸ Submodule.subset_span ⟨j, rfl⟩ : v j ∈ (𝕜 ∙ v₀)ᗮ ⊓ U)).1
+    refine ⟨Fin.cons v₀ v, ?_, fun j ↦ ?_, ?_⟩
+    · classical
+      rw [orthonormal_iff_ite] at hvo ⊢
+      intro a b
+      refine Fin.cases (Fin.cases ?_ (fun b ↦ ?_) b) (fun a ↦ Fin.cases ?_ (fun b ↦ ?_) b) a
+      · simp [inner_self_eq_norm_sq_to_K, hv₀]
+      · simpa [(Fin.succ_ne_zero b).symm] using
+          Submodule.mem_orthogonal_singleton_iff_inner_right.1 (hvperp b)
+      · simpa [Fin.succ_ne_zero a] using
+          Submodule.mem_orthogonal_singleton_iff_inner_left.1 (hvperp a)
+      · simpa using hvo a b
+    · refine Fin.cases ?_ (fun j ↦ ?_) j
+      · simpa using (Submodule.mem_inf.1 hv₀UX).2
+      · simpa using hvX j
+    · rw [Fin.range_cons, Submodule.span_insert, hvspan]
+      exact Submodule.sup_orthogonal_inf_of_hasOrthogonalProjection hLU
+
+end TauCeti
