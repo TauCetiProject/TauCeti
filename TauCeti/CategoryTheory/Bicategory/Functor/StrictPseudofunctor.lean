@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
-# Extensionality and reflection of strictness for strict 2-functors
+# Extensionality, unitors and reflection of strictness for strict 2-functors
 
 A strict pseudofunctor is determined by its actions on objects, arrows and 2-cells:
 its comparison isomorphisms are forced by strictness. This lets strict inverse laws
 be proved from the underlying maps, without comparing redundant coherence data.
+
+The inverse unitors are preserved up to the equality transports supplied by strictness.
 
 A strict 2-functor faithful on 2-cells reflects the required equalities of coherence
 isomorphisms once the source arrow laws are known. Injectivity on arrows suffices
@@ -67,6 +70,32 @@ theorem hext {F G : StrictPseudofunctor B C}
   rfl
 
 open Bicategory
+
+/-- A strict 2-functor preserves the inverse left unitor up to its strictness transports. -/
+theorem map₂_leftUnitor_inv (F : StrictPseudofunctor B C) {a b : B} (f : a ⟶ b) :
+    F.map₂ (λ_ f).inv =
+      (λ_ (F.map f)).inv ≫
+        eqToHom (Eq.symm (by rw [F.map_comp, F.map_id] :
+          F.map (𝟙 a ≫ f) = 𝟙 (F.obj a) ≫ F.map f)) := by
+  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using
+    F.toPrelaxFunctor.map₂_inv_eq_of_hom (λ_ f) (λ_ (F.map f))
+      (by rw [F.map_comp, F.map_id]) rfl (by
+        simpa only [F.mapId_eq_eqToIso, F.mapComp_eq_eqToIso, eqToIso.hom,
+          eqToHom_whiskerRight, eqToHom_trans_assoc, eqToHom_refl, Category.comp_id] using
+          F.map₂_left_unitor f)
+
+/-- A strict 2-functor preserves the inverse right unitor up to its strictness transports. -/
+theorem map₂_rightUnitor_inv (F : StrictPseudofunctor B C) {a b : B} (f : a ⟶ b) :
+    F.map₂ (ρ_ f).inv =
+      (ρ_ (F.map f)).inv ≫
+        eqToHom (Eq.symm (by rw [F.map_comp, F.map_id] :
+          F.map (f ≫ 𝟙 b) = F.map f ≫ 𝟙 (F.obj b))) := by
+  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using
+    F.toPrelaxFunctor.map₂_inv_eq_of_hom (ρ_ f) (ρ_ (F.map f))
+      (by rw [F.map_comp, F.map_id]) rfl (by
+        simpa only [F.mapId_eq_eqToIso, F.mapComp_eq_eqToIso, eqToIso.hom,
+          whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_refl, Category.comp_id] using
+          F.map₂_right_unitor f)
 
 /-- A locally faithful strict 2-functor into a strict bicategory reflects the
 coherence equalities when composition of source arrows is strictly unital and associative. -/

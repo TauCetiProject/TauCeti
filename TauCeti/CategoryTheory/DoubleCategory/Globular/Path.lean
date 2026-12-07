@@ -77,6 +77,15 @@ def implicitDoubleCategory :
   letI := @unwrappedStrict.{w, v, u} B bicB
   exact GlobularDouble.doubleCategory B
 
+/-- On a nonempty bicategory, the empty-vertical globular path double presentation admits
+no two-directional `Representation`, because it has no vertical generators at all. -/
+theorem isEmpty_representation [Nonempty B] :
+    IsEmpty (implicitDoubleCategory B).Representation := by
+  obtain ⟨a⟩ := ‹Nonempty B›
+  let _inst : IsEmpty (@Quiver.Hom B (GlobularDouble.emptyQuiver B) a a) := ⟨fun h ↦ by cases h⟩
+  exact (implicitDoubleCategory B).isEmpty_representation_of_isEmpty_vertical_hom
+    (@Quiver.Path.nil B (GlobularDouble.emptyQuiver B) a)
+
 variable {B} {a b c : B}
 
 /-- A globular path cell is exactly a 2-cell between the evaluated paths in `B`. -/

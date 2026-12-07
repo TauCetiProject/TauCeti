@@ -199,21 +199,6 @@ theorem map_repIso_inv {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
         (R₂.repIso (F.map ⟨p⟩).edge).inv :=
   congrArg Iso.inv (hF.map_repIso p)
 
-private theorem map_iso_inv_of_hom {B C : Type*} [Bicategory B] [Bicategory C]
-    (F : StrictPseudofunctor B C) {a b : B} {p q : a ⟶ b} (i : p ≅ q)
-    {p' q' : F.obj a ⟶ F.obj b} (hp : F.map p = p') (hq : F.map q = q') (j : p' ≅ q')
-    (h : F.map₂ i.hom = eqToHom hp ≫ j.hom ≫ eqToHom hq.symm) :
-    F.map₂ i.inv = eqToHom hq ≫ j.inv ≫ eqToHom hp.symm := by
-  calc F.map₂ i.inv
-      = (eqToHom hq ≫ j.inv ≫ eqToHom hp.symm) ≫
-          (eqToHom hp ≫ j.hom ≫ eqToHom hq.symm) ≫ F.map₂ i.inv := by
-        simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
-          Iso.inv_hom_id_assoc]
-    _ = (eqToHom hq ≫ j.inv ≫ eqToHom hp.symm) ≫ (F.map₂ i.hom ≫ F.map₂ i.inv) := by
-        rw [h, Category.assoc]
-    _ = eqToHom hq ≫ j.inv ≫ eqToHom hp.symm := by
-        rw [← F.map₂_comp, Iso.hom_inv_id, F.map₂_id, Category.comp_id]
-
 include hF in
 /-- Preservation of the inverse nullary comparison isomorphism. -/
 theorem map_unitIso_inv (a : O₁) :
@@ -222,8 +207,8 @@ theorem map_unitIso_inv (a : O₁) :
           ((F.map_singleton (R₁.unit a)).trans
             (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_unit a)))) ≫
         (R₂.unitIso (F.obj ⟨a⟩).obj).inv ≫ eqToHom (F.map_id ⟨a⟩).symm :=
-  map_iso_inv_of_hom F.toStrictPseudofunctor (R₁.unitIso a) _ _
-    (R₂.unitIso (F.obj ⟨a⟩).obj) (hF.map_unitIso_hom a)
+  F.toStrictPseudofunctor.toPrelaxFunctor.map₂_inv_eq_of_hom (R₁.unitIso a)
+    (R₂.unitIso (F.obj ⟨a⟩).obj) _ _ (hF.map_unitIso_hom a)
 
 include hF in
 /-- Preservation of the inverse binary comparison isomorphism. -/
@@ -238,8 +223,8 @@ theorem map_mulIso_inv {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiv
               (⟨@Quiver.Hom.toPath O₁ H₁ b c g⟩ : (⟨b⟩ : D₁.HorizontalBicategory) ⟶ ⟨c⟩)).trans
             (congrArg₂ (· ≫ ·) (HorizontalGlobular.ext (F.map_singleton f))
               (HorizontalGlobular.ext (F.map_singleton g)))).symm :=
-  map_iso_inv_of_hom F.toStrictPseudofunctor (R₁.mulIso f g) _ _
-    (R₂.mulIso (F.generator f) (F.generator g)) (hF.map_mulIso_hom f g)
+  F.toStrictPseudofunctor.toPrelaxFunctor.map₂_inv_eq_of_hom (R₁.mulIso f g)
+    (R₂.mulIso (F.generator f) (F.generator g)) _ _ (hF.map_mulIso_hom f g)
 
 /-- The identity implicit 2-functor preserves every representation. -/
 protected theorem id (R : D₁.HorizontalRepresentation) :
