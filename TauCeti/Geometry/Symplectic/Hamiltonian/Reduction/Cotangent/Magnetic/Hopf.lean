@@ -55,12 +55,14 @@ the canonical symplectic form of `T*S³`. This is
 **The reduced space.** Read in `ℂ` by the derivative at `1` of the inclusion `ι : Circle → ℂ`,
 an element `ξ` of the Lie algebra of the circle is `s i` for the real number
 `s = Im (ι_* ξ)` (`TauCeti.imCircleLieAlgebra`). Its fundamental vector field for the action
-`z ↦ u z` on `S³` is `z ↦ s i z`, on which `2c λ|S³` takes the value `c s`
-(`TauCeti.smul_sphereContactForm_apply_fundamentalVectorField`). So the level `p(-i z) = c` is the
-level `μ⁻¹(-c Im ∘ ι_*)` of the cotangent moment map, and magnetic cotangent reduction along the
-Hopf map, whose fibres are the circle orbits, identifies the Marsden–Weinstein–Meyer reduced space
-`T*S³ //_c S¹` with `T*S²` (`TauCeti.CotangentBundle.hopfReducedSpaceDiffeomorph`). This
-diffeomorphism carries the reduced symplectic form to `ω + π^* ((c / 2) σ)`
+`z ↦ u z` on `S³` is `z ↦ s i z` (`TauCeti.mvfderiv_coe_fundamentalVectorField_sphere`), on
+which `2c λ|S³` takes the value `c s`
+(`TauCeti.SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_smul`). So the level
+`p(-i z) = c` is the level `μ⁻¹(-c Im ∘ ι_*)` of the cotangent moment map, and magnetic
+cotangent reduction along the Hopf map, whose fibres are the circle orbits, identifies the
+Marsden–Weinstein–Meyer reduced space `T*S³ //_c S¹` with `T*S²`
+(`TauCeti.CotangentBundle.hopfReducedSpaceDiffeomorph`). This diffeomorphism carries the reduced
+symplectic form to `ω + π^* ((c / 2) σ)`
 (`TauCeti.CotangentBundle.mpullback_hopfReducedSpaceDiffeomorph_twistedSymplecticForm`).
 
 ## Main results
@@ -72,8 +74,6 @@ diffeomorphism carries the reduced symplectic form to `ω + π^* ((c / 2) σ)`
 * `TauCeti.notMem_exactForms_of_mpullback_hopfMap_eq_mextDerivₗ`: it is not exact for `c ≠ 0`.
 * magnetic reduction of `T*S³` along the Hopf map at `c`:
   `TauCeti.CotangentBundle.mpullback_magneticReductionMap_hopfMap_comp_symplecticForm_add_mpullback`
-* `TauCeti.smul_sphereContactForm_apply_fundamentalVectorField`: `2c λ|S³` on the fundamental
-  vector fields of the circle action.
 * `TauCeti.CotangentBundle.hopfReducedSpaceDiffeomorph`,
   `TauCeti.CotangentBundle.mpullback_hopfReducedSpaceDiffeomorph_twistedSymplecticForm`: the
   reduced space `T*S³ //_c S¹` is `T*S²` with the twisted form `ω + π^* ((c / 2) σ)`.
@@ -226,23 +226,6 @@ cotangent lift. -/
 local instance contMDiffConstSMulSphere : ContMDiffConstSMul (𝓡 3) ∞ Circle S³ :=
   ContMDiffSMul.contMDiffConstSMul (𝓡 1)
 
-/-- **The Hopf connection on the fundamental vector fields.** For the circle acting on `S³` by
-`z ↦ u z`, the one-form `2c λ|S³` takes the value `c Im (ι_* ξ)` on the fundamental vector field
-of `ξ`, where `ι_* ξ` is the image of `ξ` under the derivative at `1` of the inclusion
-`Circle → ℂ`. -/
-theorem smul_sphereContactForm_apply_fundamentalVectorField
-    (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_ℂ).im) (c : ℝ) (z : S³) (ξ : GroupLieAlgebra (𝓡 1) Circle) :
-    ((2 * c) • Ω.sphereContactForm 3).val z ![fundamentalVectorField (𝓡 3) ξ z] =
-      c * imCircleLieAlgebra ξ := by
-  simp only [SetLike.val_smul, Pi.smul_apply, FunLike.coe_smul, smul_eq_mul]
-  rw [SymplecticForm.sphereContactForm_apply, mvfderiv_coe_fundamentalVectorField_sphere, hΩ,
-    inner_smul_right, inner_self_eq_norm_sq_to_K, norm_eq_of_mem_sphere z,
-    imCircleLieAlgebra_apply]
-  -- Read `ι_* ξ` as a complex number, rather than a tangent vector, so that `x * 1 = x` applies.
-  generalize mvfderiv (𝓡 1) (fun u : Circle ↦ (u : ℂ)) 1 ξ = x
-  simp
-  ring
-
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {n : ℕ}
   {h : (CotangentBundle.symplecticForm (𝓡 3) S³).IsEquivariantMomentMap
     (CotangentBundle.momentMap (𝓡 1) Circle)} {c : ℝ}
@@ -257,7 +240,7 @@ variable (Ω h) in
 moment map `⟨μ(z, p), ξ⟩ = p(ξ_(S³)(z))`. Its level `μ⁻¹(-c Im ∘ ι_*)` consists of the covectors
 `p` at `z` with `p(i z) = -c`, and the reduced space `T*S³ //_c S¹` of this level, with the atlas
 of the Marsden–Weinstein–Meyer theorem, is diffeomorphic to `T*S²`. The orbit of a covector `p` at
-`z` goes to the covector `p'` at `h z` with `p + 2c λ_z = p' ∘ dh_z`
+`z` goes to the covector `p'` at `hopfMap z` with `p + 2c λ_z = p' ∘ d(hopfMap)_z`
 (`TauCeti.CotangentBundle.hopfReducedSpaceDiffeomorph_mk`), and the reduced symplectic form
 corresponds to the twisted form `ω + π^* ((c / 2) σ)` of `T*S²`
 (`TauCeti.CotangentBundle.mpullback_hopfReducedSpaceDiffeomorph_twistedSymplecticForm`). This is
@@ -281,13 +264,17 @@ def CotangentBundle.hopfReducedSpaceDiffeomorph (hΩ : ∀ v w, Ω v w = (⟪v, 
     (α := (2 * c) • Ω.sphereContactForm 3) h
     (fun u ↦ by rw [map_smul, SymplecticForm.mpullback_smul_sphereContactForm hΩ u])
     (fun z ξ ↦ by
-      rw [smul_sphereContactForm_apply_fundamentalVectorField hΩ]
-      simp)
+      -- Read in `ℂ²`, the fundamental vector field of `ξ` at `z` is `(ι_* ξ) z`.
+      simp only [SetLike.val_smul, Pi.smul_apply, FunLike.coe_smul, smul_eq_mul,
+        LinearMap.smul_apply, neg_mul, neg_neg]
+      rw [SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_smul hΩ
+        (mvfderiv_coe_fundamentalVectorField_sphere ξ z), imCircleLieAlgebra_apply]
+      ring)
     hreg hn d isSubmersion_hopfMap hopfMap_surjective
     fun _ _ ↦ hopfMap_eq_hopfMap_iff_exists_smul_eq
 
 /-- **The Hopf reduced space sends the orbit of a covector to its magnetic reduced covector**: the
-covector `p'` at `h z` with `p + 2c λ_z = p' ∘ dh_z`. -/
+covector `p'` at `hopfMap z` with `p + 2c λ_z = p' ∘ d(hopfMap)_z`. -/
 @[simp]
 theorem CotangentBundle.hopfReducedSpaceDiffeomorph_mk (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_ℂ).im)
     (z : h.levelSubMulAction (-c • imCircleLieAlgebra)) :

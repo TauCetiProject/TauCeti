@@ -56,8 +56,9 @@ the `G`-orbits, it identifies `Q ⧸ G` with `B` (`ProperSMul.diffeomorphOfOrbit
 composing with the cotangent lift of that identification gives the symplectomorphism
 `T*Q //₀ G ≅ T*B` (`TauCeti.CotangentBundle.orbitSubmersionReducedSpaceDiffeomorph`). It sends the
 orbit of a covector `p` at `q` to the covector `p'` at `ρ q` with `p = p' ∘ dρ_q`
-(`TauCeti.CotangentBundle.orbitSubmersionReducedSpaceDiffeomorph_mk`), by transport of reduced
-covectors along the identification (`Diffeomorph.cotangent_reductionMap`).
+(`TauCeti.CotangentBundle.orbitSubmersionReducedSpaceDiffeomorph_mk`). It is the case `α = 0`,
+`ν = 0` of magnetic cotangent reduction along an orbit submersion
+(`TauCeti.CotangentBundle.magneticOrbitSubmersionReducedSpaceDiffeomorph`).
 
 The reduced space carries the atlas of the Marsden–Weinstein–Meyer theorem, which is built from a
 proof `h` that `μ` is an equivariant moment map, a proof `hreg` that `0` is a regular value, the
@@ -333,7 +334,9 @@ of a Lie group `G` on `Q`, let `ρ : Q → B` be a surjective smooth submersion 
 `G`-orbits. The reduced space `T*Q //₀ G = μ⁻¹(0) / G_0` of the cotangent bundle at zero, with the
 atlas of the Marsden–Weinstein–Meyer theorem, is diffeomorphic to `T*B`: the orbit of a covector
 `p` at `q` in `μ⁻¹(0)` goes to the unique covector `p'` at `ρ q` with `p = p' ∘ dρ_q`
-(`TauCeti.CotangentBundle.orbitSubmersionReducedSpaceDiffeomorph_mk`). It is cotangent reduction
+(`TauCeti.CotangentBundle.orbitSubmersionReducedSpaceDiffeomorph_mk`). It is the case `α = 0`,
+`ν = 0` of magnetic cotangent reduction along an orbit submersion
+(`TauCeti.CotangentBundle.magneticOrbitSubmersionReducedSpaceDiffeomorph`): cotangent reduction
 at zero (`TauCeti.CotangentBundle.zeroReducedSpaceDiffeomorph`) followed by the cotangent lift of
 the identification `Q ⧸ G ≅ B` induced by `ρ` (`ProperSMul.diffeomorphOfOrbitSubmersion`).
 
@@ -346,11 +349,8 @@ def orbitSubmersionReducedSpaceDiffeomorph :
     MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ IG G).stabilizer 0)
         (h.levelSubMulAction 0) ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)),
         IB.prod 𝓘(ℝ, EB →L[ℝ] ℝ)⟯ CotangentBundle IB B :=
-  haveI := properSMul (IG := IG) (G := G) (I := I) (M := Q)
-  letI := h.orbitRelQuotientChartedSpace 0 hreg hn d
-  letI := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
-  (zeroReducedSpaceDiffeomorph h hreg hn d).trans
-    (ProperSMul.diffeomorphOfOrbitSubmersion IG le_rfl ρ hρ hρsurj hfib).cotangent
+  magneticOrbitSubmersionReducedSpaceDiffeomorph h (α := 0) (ν := 0) (fun _ ↦ map_zero _)
+    (fun _ _ ↦ by simp) hreg hn d hρ hρsurj hfib
 
 /-- **The diffeomorphism of cotangent reduction along an orbit submersion sends the orbit of a
 covector in `μ⁻¹(0)` to its reduced covector along `ρ`**: the unique covector `p'` at `ρ q` with
@@ -363,17 +363,8 @@ theorem orbitSubmersionReducedSpaceDiffeomorph_mk (z : h.levelSubMulAction 0) :
       reductionMap I IB ρ (z : CotangentBundle I Q) := by
   have := properSMul (IG := IG) (G := G) (I := I) (M := Q)
   let := h.orbitRelQuotientChartedSpace 0 hreg hn d
-  let := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
-  have hπ := ProperSMul.isSubmersion_quotientMk (I := IG) (G := G) (I' := I) (M := Q)
-  set q := (z : CotangentBundle I Q).proj
-  rw [orbitSubmersionReducedSpaceDiffeomorph, Diffeomorph.coe_trans, comp_apply,
-    zeroReducedSpaceDiffeomorph_mk]
-  exact Diffeomorph.cotangent_reductionMap _
-    (ProperSMul.diffeomorphOfOrbitSubmersion_comp_mk IG le_rfl ρ hρ hρsurj hfib)
-    ((hπ.contMDiff q).mdifferentiableAt (by simp)) (hπ.hasRightInverse_mfderiv (by simp) q)
-    (hρ.hasRightInverse_mfderiv (by simp) q)
-    ((momentMap_eq_zero_iff_of_ker_eq (ProperSMul.ker_mfderiv_quotientMk q)).1
-      (h.mem_levelSubMulAction.1 z.property))
+  rw [orbitSubmersionReducedSpaceDiffeomorph, magneticOrbitSubmersionReducedSpaceDiffeomorph_mk,
+    magneticReductionMap_zero]
 
 /-- **The reduced covector along an orbit submersion.** The diffeomorphism
 `T*Q //₀ G ≅ T*B` sends the orbit of a covector `p` at `q` in `μ⁻¹(0)` to a covector `p'` at `ρ q`
@@ -419,13 +410,12 @@ theorem mpullback_orbitSubmersionReducedSpaceDiffeomorph_symplecticForm :
   have := h.isManifold_levelSubMulAction hreg hn
   let := h.orbitRelQuotientChartedSpace 0 hreg hn d
   have := h.isManifold_orbitRelQuotient hreg hn d
-  let := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
   intro η hη
-  -- The diffeomorphism is the cotangent lift of `Q ⧸ G ≅ B` after cotangent reduction at zero.
-  refine (SmoothForm.mpullback_mpullback (zeroReducedSpaceDiffeomorph h hreg hn d) _
-    (Diffeomorph.contMDiff _) (Diffeomorph.contMDiff _) _).symm.trans ?_
-  rw [Diffeomorph.mpullback_cotangent_symplecticForm]
-  exact mpullback_zeroReducedSpaceDiffeomorph_symplecticForm hreg hn d η hη
+  -- Without a magnetic term, `β = 0`, the twisted form is the canonical symplectic form.
+  have := mpullback_magneticOrbitSubmersionReducedSpaceDiffeomorph_twistedSymplecticForm (h := h)
+    (hαinv := fun _ ↦ map_zero _) (hα := fun _ _ ↦ by simp) hreg hn d hρ hρsurj hfib
+    (by rw [map_zero, map_zero]) η hη
+  rwa [twistedSymplecticForm_zero] at this
 
 /-- **Cotangent reduction along an orbit submersion: the tautological forms.** Along the orbit
 projection `π : μ⁻¹(0) → T*Q //₀ G`, the diffeomorphism `T*Q //₀ G ≅ T*B` pulls the Liouville form
@@ -447,11 +437,17 @@ theorem mpullback_quotientMk_mpullback_orbitSubmersionReducedSpaceDiffeomorph_li
   have := h.isManifold_levelSubMulAction hreg hn
   let := h.orbitRelQuotientChartedSpace 0 hreg hn d
   have := h.isManifold_orbitRelQuotient hreg hn d
-  let := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
-  refine (congrArg _ (SmoothForm.mpullback_mpullback (zeroReducedSpaceDiffeomorph h hreg hn d) _
-    (Diffeomorph.contMDiff _) (Diffeomorph.contMDiff _) _).symm).trans ?_
-  rw [Diffeomorph.mpullback_cotangent_liouvilleForm]
-  exact mpullback_quotientMk_mpullback_zeroReducedSpaceDiffeomorph_liouvilleForm hreg hn d
+  -- The vertical tangent vectors of `ρ` are the orbit directions, since its fibres are the orbits.
+  have hker := ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion IG hρ
+    fun q q' ↦ eq_comm.trans (hfib q' q)
+  refine (SmoothForm.mpullback_mpullback _ _ _
+    (orbitSubmersionReducedSpaceDiffeomorph h hreg hn d hρ hρsurj hfib).contMDiff _).trans ?_
+  -- The diffeomorphism composed with the orbit projection is the reduction map along `ρ`.
+  convert mpullback_reductionMap_comp_liouvilleForm hρ
+    (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff
+    (fun z ↦ (momentMap_eq_zero_iff_of_ker_eq (hker _)).1 (h.mem_levelSubMulAction.1 z.property))
+    using 3
+  exact funext (orbitSubmersionReducedSpaceDiffeomorph_mk hreg hn d hρ hρsurj hfib)
 
 end OrbitSubmersion
 
