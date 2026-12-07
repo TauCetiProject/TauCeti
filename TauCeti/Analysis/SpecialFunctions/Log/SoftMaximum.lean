@@ -66,7 +66,7 @@ lemma softMaximum_def (β : ℝ) (x : EuclideanSpace ℝ ι) :
 /-- The partition is positive when there is at least one coordinate. -/
 lemma expPartition_pos [Nonempty ι] (β : ℝ) (x : EuclideanSpace ℝ ι) : 0 < expPartition β x := by
   rw [expPartition_def]
-  exact Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty
+  exact Finset.univ.sum_exp_pos Finset.univ_nonempty _
 
 /-- Every normalized exponential weight is nonnegative. -/
 lemma softWeight_nonneg (β : ℝ) (x : EuclideanSpace ℝ ι) (i : ι) : 0 ≤ softWeight β x i := by

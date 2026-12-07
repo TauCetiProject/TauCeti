@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import TauCeti.Analysis.SpecialFunctions.Log.SumExp
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
@@ -64,10 +65,6 @@ variable {ι : Type*} [Fintype ι]
 
 /-! ### The softmax map -/
 
-/-- The softmax denominator `∑ j, exp (z j)` is positive on a nonempty index type. -/
-theorem sum_exp_pos [Nonempty ι] (z : ι → ℝ) : 0 < ∑ j, Real.exp (z j) :=
-  Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty
-
 /-- The softmax map `softmax z i = exp (z i) / ∑ j, exp (z j)`. -/
 def softmax (z : ι → ℝ) : ι → ℝ :=
   fun i ↦ Real.exp (z i) / ∑ j, Real.exp (z j)
@@ -79,16 +76,15 @@ theorem softmax_apply (z : ι → ℝ) (i : ι) :
 
 /-- Every coordinate of the softmax is positive. -/
 theorem softmax_pos (z : ι → ℝ) (i : ι) : 0 < softmax z i := by
-  have : Nonempty ι := ⟨i⟩
   rw [softmax_apply]
-  exact div_pos (Real.exp_pos _) (sum_exp_pos z)
+  exact div_pos (Real.exp_pos _) (Finset.univ.sum_exp_pos ⟨i, Finset.mem_univ i⟩ z)
 
 /-- The coordinates of the softmax on a nonempty index type sum to one. -/
 @[simp]
 theorem sum_softmax [Nonempty ι] (z : ι → ℝ) : ∑ i, softmax z i = 1 := by
   simp_rw [softmax_apply]
   rw [← Finset.sum_div]
-  exact div_self (sum_exp_pos z).ne'
+  exact div_self (Finset.univ.sum_exp_pos Finset.univ_nonempty z).ne'
 
 /-- The softmax does not change when the same constant is added to every score. -/
 @[simp]
@@ -135,8 +131,8 @@ theorem hasFDerivAt_softmax (z : ι → ℝ) :
     HasFDerivAt (softmax : (ι → ℝ) → ι → ℝ)
       (LinearMap.toContinuousLinearMap (toLin' (softmaxJacobian (softmax z)))) z := by
   refine hasFDerivAt_pi'' fun i ↦ ?_
-  have : Nonempty ι := ⟨i⟩
-  have hS : ∑ j, Real.exp (z j) ≠ 0 := (sum_exp_pos z).ne'
+  have hS : ∑ j, Real.exp (z j) ≠ 0 :=
+    (Finset.univ.sum_exp_pos ⟨i, Finset.mem_univ i⟩ z).ne'
   have hnum : HasFDerivAt (fun z : ι → ℝ ↦ Real.exp (z i))
       (Real.exp (z i) • ContinuousLinearMap.proj i) z :=
     (hasFDerivAt_apply i z).exp
