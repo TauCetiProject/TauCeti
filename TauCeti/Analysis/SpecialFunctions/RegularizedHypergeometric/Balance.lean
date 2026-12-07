@@ -139,6 +139,11 @@ theorem not_isWellPoised_nil_left (b : List K) : ¬IsWellPoised [] b := by
 theorem isWellPoised_singleton_iff (u : K) (b : List K) : IsWellPoised [u] b ↔ b = [] := by
   simp [isWellPoised_def]
 
+/-- With no lower parameters, a list is well-poised exactly when it is a singleton. -/
+@[simp]
+theorem isWellPoised_nil_right_iff (a : List K) : IsWellPoised a [] ↔ ∃ u, a = [u] := by
+  simp [isWellPoised_iff_exists_append]
+
 /-- Peeling off the first pair: for a nonempty `a`, the lists `x :: a` and `y :: b` are
 well-poised exactly when `x + y = u + 1` for the last entry `u` of `a`, and `a` and `b` are
 well-poised. -/
@@ -235,6 +240,16 @@ theorem isBalanced_def (k : K) (a b : List K) :
 theorem IsBalanced.length_eq {k : K} {a b : List K} (h : IsBalanced k a b) :
     a.length = b.length + 1 :=
   h.1
+
+/-- The upper sum plus the balance defect equals the lower sum. -/
+theorem IsBalanced.sum_add_eq {k : K} {a b : List K} (h : IsBalanced k a b) :
+    a.sum + k = b.sum :=
+  h.2.2
+
+/-- A balanced pair has a nonpositive integer among its upper parameters. -/
+theorem IsBalanced.exists_neg_natCast_mem {k : K} {a b : List K} (h : IsBalanced k a b) :
+    ∃ n : ℕ, -(n : K) ∈ a :=
+  h.2.1
 
 /-- The empty list of upper parameters is never balanced. -/
 @[simp]
