@@ -160,7 +160,8 @@ private theorem torusTwistSign_eq_finprod_of_relIndex_eq_two_pow
       hν'_eq hμ'_eq hp hp_top φ
   | succ k ih =>
     obtain ⟨ι, hι, hΛ'K, hk₁, hKΛ⟩ :=
-      AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ hΛ hk
+      AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_mul hΛ (pow_ne_zero k two_ne_zero)
+        (by rw [hk, pow_succ'])
     have hK := AddSubgroup.map_subtype_le (H := Λ) ι.ker
     -- The double cover `ℂ ⧸ K`, `K = ker ι`, is a full lattice carrying the pulled-back operator.
     have : DiscreteTopology (ι.ker.map Λ.subtype) := .of_subset ‹DiscreteTopology Λ› hK

@@ -57,10 +57,10 @@ intermediate cover (`AddMonoidHom.finprod_mem_setOf_comp_eq_comp`). A subgroup w
 is divisible by a prime
 `p` lies in the kernel of a nonzero homomorphism to `ℤ/p`
 (`AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`); for `p = 2`, a cover of even degree
-factors through a double cover. More precisely, a subgroup of relative index `p ^ (k + 1)` lies
-in a subgroup of relative index `p` in which it has relative index `p ^ k`
-(`AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ`): a cover of degree
-`2 ^ (k + 1)` factors through a double cover over which it has degree `2 ^ k`.
+factors through a double cover. More precisely, a subgroup of relative index `p * n` lies in a
+subgroup of relative index `p` in which it has relative index `n`
+(`AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_mul`): a cover of degree `2 * n`
+factors through a double cover over which it has degree `n`.
 
 ## Main results
 
@@ -86,9 +86,9 @@ in a subgroup of relative index `p` in which it has relative index `p ^ k`
   kernel of a nonzero `ι` are `0` and `ι`.
 * `AddMonoidHom.domRestrict_ker_eq_domRestrict_ker_iff_zmod_two`: the homomorphisms to `ℤ/2`
   restricting to the kernel of a nonzero `ι` like `χ₀` are `χ₀` and `χ₀ + ι`.
-* `AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ`: for a prime `p`, a
-  subgroup of relative index `p ^ (k + 1)` lies in a subgroup of relative index `p`, in which it
-  has relative index `p ^ k`.
+* `AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_mul`: for a prime `p`, a subgroup
+  of relative index `p * n`, `n ≠ 0`, lies in a subgroup of relative index `p`, in which it has
+  relative index `n`.
 * `AddMonoidHom.setOf_comp_inclusion_map_ker_eq_zmod_two`: the homomorphisms to `ℤ/2` restricting
   to the image of the kernel of a nonzero `ι` like `χ₀` are `χ₀` and `χ₀ + ι`.
 * `AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`: a homomorphism `ker ι → ℤ/2` is a
@@ -342,22 +342,23 @@ theorem domRestrict_ker_eq_domRestrict_ker_iff_zmod_two {ι χ χ₀ : G →+ ZM
     domRestrictHom_apply, domRestrict_ker_eq_zero_iff_zmod_two hι, sub_eq_zero,
     sub_eq_iff_eq_add']
 
-/-- **A cover of degree `p ^ (k + 1)` factors through a cover of degree `p`.** For a prime `p`, if
-`H ≤ L` has relative index `p ^ (k + 1)`, then `H` lies in the image `K` in `A` of the kernel of a
-nonzero homomorphism `ι : L → ℤ/p`, with relative index `p ^ k` in `K`, and `K` has relative index
-`p` in `L`. For `p = 2`, a cover of degree `2 ^ (k + 1)` factors through a double cover. -/
-theorem exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ {A : Type*} [AddCommGroup A]
-    {p : ℕ} [Fact p.Prime] {H L : AddSubgroup A} (hHL : H ≤ L) {k : ℕ}
-    (hk : H.relIndex L = p ^ (k + 1)) :
+/-- **A cover of degree `p * n` factors through a cover of degree `p`.** For a prime `p`, if
+`H ≤ L` has relative index `p * n` with `n ≠ 0`, then `H` lies in the image `K` in `A` of the
+kernel of a nonzero homomorphism `ι : L → ℤ/p`, with relative index `n` in `K`, and `K` has
+relative index `p` in `L`. For `p = 2`, a cover of even degree `2 * n` factors through a double
+cover. -/
+theorem exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_mul {A : Type*} [AddCommGroup A]
+    {p : ℕ} [Fact p.Prime] {H L : AddSubgroup A} (hHL : H ≤ L) {n : ℕ} (hn : n ≠ 0)
+    (hpn : H.relIndex L = p * n) :
     ∃ ι : L →+ ZMod p, ι ≠ 0 ∧ H ≤ ι.ker.map L.subtype ∧
-      H.relIndex (ι.ker.map L.subtype) = p ^ k ∧ (ι.ker.map L.subtype).relIndex L = p := by
+      H.relIndex (ι.ker.map L.subtype) = n ∧ (ι.ker.map L.subtype).relIndex L = p := by
   have hp := (Fact.out : p.Prime).pos
-  have hk' := hk
-  rw [AddSubgroup.relIndex] at hk'
+  have hpn' := hpn
+  rw [AddSubgroup.relIndex] at hpn'
   have : (H.addSubgroupOf L).FiniteIndex :=
-    AddSubgroup.finiteIndex_iff.2 (by rw [hk']; positivity)
+    AddSubgroup.finiteIndex_iff.2 (by rw [hpn']; positivity)
   obtain ⟨ι, hι, hle⟩ := exists_ne_zero_le_ker_zmod_of_dvd_index (p := p)
-    (H := H.addSubgroupOf L) (by rw [hk']; exact dvd_pow_self p (Nat.succ_ne_zero k))
+    (H := H.addSubgroupOf L) (by rw [hpn']; exact dvd_mul_right p n)
   have hHK : H ≤ ι.ker.map L.subtype := fun z hz ↦
     AddSubgroup.mem_map.2 ⟨⟨z, hHL hz⟩, hle (AddSubgroup.mem_addSubgroupOf.2 hz), rfl⟩
   -- The kernel of `ι` has index `p` in `L`, and so has its image in `A`.
@@ -368,7 +369,7 @@ theorem exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ {A : Type*} [AddC
     exact index_ker_zmod hι
   refine ⟨ι, hι, hHK, ?_, hKL⟩
   have h := AddSubgroup.relIndex_mul_relIndex H _ L hHK (AddSubgroup.map_subtype_le _)
-  rw [hKL, hk, pow_succ] at h
+  rw [hKL, hpn, mul_comm p] at h
   exact Nat.eq_of_mul_eq_mul_right hp h
 
 /-- Restricting a homomorphism `χ` on `L` to the image `ι.ker.map L.subtype` of the kernel of `ι`,
@@ -383,7 +384,7 @@ theorem comp_inclusion_map_ker_comp_equivMapOfInjective {A M B : Type*} [AddGrou
 /-- The homomorphisms `L → ℤ/2` with the same restriction as `χ₀` to the image
 `ι.ker.map L.subtype` of the kernel of a nonzero `ι : L → ℤ/2` are `χ₀` and `χ₀ + ι`: the form of
 `AddMonoidHom.domRestrict_ker_eq_domRestrict_ker_iff_zmod_two` for the subgroups of `A` that
-`AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ` produces. -/
+`AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_mul` produces. -/
 theorem setOf_comp_inclusion_map_ker_eq_zmod_two {A : Type*} [AddGroup A]
     {L : AddSubgroup A} {ι : L →+ ZMod 2} (hι : ι ≠ 0) (χ₀ : L →+ ZMod 2) :
     {χ : L →+ ZMod 2 | χ.comp (AddSubgroup.inclusion (AddSubgroup.map_subtype_le ι.ker)) =
