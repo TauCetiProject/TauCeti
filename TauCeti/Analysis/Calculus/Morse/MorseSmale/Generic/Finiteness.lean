@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.MorseSmale.Generic.Example
 public import TauCeti.Analysis.Calculus.Morse.Prod
-import TauCeti.Analysis.Calculus.Deriv.Const
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Calculus.Morse.MorseSmale.Prod
 import TauCeti.Analysis.Calculus.Morse.OneDimensional
 import Mathlib.Analysis.Calculus.MeanValue

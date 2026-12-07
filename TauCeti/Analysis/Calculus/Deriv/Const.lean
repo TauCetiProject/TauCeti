@@ -14,8 +14,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.Const
 A function from `ℝ` to a normed space that is constant on `(-∞, a]` and on `[b, ∞)` has vanishing
 (total) derivative at every point outside `(a, b)`, with no regularity assumption. Similarly, a
 function on `X × 𝕜` that is independent of the last coordinate near a point has zero derivative in
-that coordinate there. The total derivative of a function of one variable vanishes exactly when
-its derivative does.
+that coordinate there.
 
 ## Main results
 
@@ -24,7 +23,6 @@ its derivative does.
   has zero derivative outside `(a, b)`.
 * `TauCeti.deriv_prodMk_eq_zero_of_eventually_eq`: a function on `X × 𝕜` locally independent of
   the last coordinate has zero derivative in that coordinate.
-* `TauCeti.fderiv_eq_zero_iff_deriv_eq_zero`: `fderiv 𝕜 f x = 0` if and only if `deriv f x = 0`.
 -/
 
 public section
@@ -67,13 +65,5 @@ theorem deriv_prodMk_eq_zero_of_eventually_eq {𝕜 F X : Type*} [NontriviallyNo
   have h : (fun s ↦ f (x, s)) =ᶠ[𝓝 t₀] fun _ ↦ f (x, t₀) :=
     ((continuous_const.prodMk continuous_id).tendsto t₀).eventually hf
   rw [h.deriv_eq, deriv_const]
-
-/-- The total derivative of a function of one variable vanishes exactly when its derivative does,
-since `fderiv 𝕜 f x` is `toSpanSingleton 𝕜 (deriv f x)`. -/
-theorem fderiv_eq_zero_iff_deriv_eq_zero {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : 𝕜 → F} {x : 𝕜} :
-    fderiv 𝕜 f x = 0 ↔ deriv f x = 0 := by
-  rw [← toSpanSingleton_deriv]
-  exact ⟨fun h ↦ by simpa using congrArg (· 1) h, fun h ↦ by simp [h]⟩
 
 end TauCeti

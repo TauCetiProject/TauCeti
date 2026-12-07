@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Calculus.Morse.Prod
 -- Private: used only inside proofs.
 import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Calculus.Deriv.Const
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Morse.GradientFlow
 import TauCeti.Analysis.Convex.Deriv
