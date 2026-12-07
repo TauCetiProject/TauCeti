@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Basic
 public import Mathlib.CategoryTheory.Bicategory.Basic
+import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
 # Invertible cells and unit coherence in pseudo double categories
@@ -806,6 +807,39 @@ theorem whiskerRight_def {a b c : LooseBicat D} {m m' : a ⟶ b} (α : m ⟶ m')
 end LooseBicat
 
 namespace PseudoDoubleCategory
+
+open scoped CategoryTheory.Bicategory
+
+-- Normalize bicategorical expressions with the public composition and whiskering lemmas.
+attribute [local simp] CategoryStruct.comp CategoryStruct.id
+  Globular.comp_def Globular.id_def
+  Globular.whiskerLeft_def Globular.whiskerRight_def
+
+/-- The inverse right unitor on a composite, followed by the associator,
+is the left whiskering of the inverse right unitor. -/
+theorem rightUnitorInv_vcomp_associator {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (rightUnitorInv (m ⊙ n)) (associator m n (looseId c))
+        (Category.id_comp _) (Category.id_comp _) =
+      hcomp (cellId m) (rightUnitorInv n) := by
+  let a' : LooseBicat D := ⟨a⟩
+  let b' : LooseBicat D := ⟨b⟩
+  let c' : LooseBicat D := ⟨c⟩
+  let m' : a' ⟶ b' := m
+  let n' : b' ⟶ c' := n
+  have hb : (ρ_ (m' ≫ n')).inv ≫ (α_ m' n' (𝟙 c')).hom = m' ◁ (ρ_ n').inv := by bicategory
+  simpa [a', b', c', m', n'] using hb
+
+/-- The inverse left unitor on a composite, followed by the inverse associator,
+is the right whiskering of the inverse left unitor. -/
+theorem leftUnitorInv_vcomp_associatorInv {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (leftUnitorInv (m ⊙ n)) (associatorInv (looseId a) m n)
+        (Category.id_comp _) (Category.id_comp _) =
+      hcomp (leftUnitorInv m) (cellId n) := by
+  let m' : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩ := m
+  let n' : (⟨b⟩ : LooseBicat D) ⟶ ⟨c⟩ := n
+  have hb : (λ_ (m' ≫ n')).inv ≫ (α_ (𝟙 (⟨a⟩ : LooseBicat D)) m' n').inv =
+      (λ_ m').inv ▷ n' := by bicategory
+  simpa [m', n'] using hb
 
 /-- The left and right unitors on the loose identity arrow `looseId a` are equal. -/
 @[simp]

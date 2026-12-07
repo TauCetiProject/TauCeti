@@ -21,6 +21,14 @@ together with the correspondence between companions of an isomorphism `e : a ≅
   composable tight arrows `f` and `g`.
 * `TauCeti.Companion.toConjointInv` and `TauCeti.Conjoint.toCompanionInv`: mutually inverse
   conversions between companions of `e.hom` and conjoints of `e.inv` for a tight isomorphism `e`.
+
+## References
+
+* M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
+  **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)), §4:
+  composition of companions and companions of isomorphisms.
+* M. Grandis and R. Paré, *Adjoint for double categories*, Cahiers de Topologie et Géométrie
+  Différentielle Catégoriques **45** (2004), no. 3, 193–240, §1.2.
 -/
 
 public section
@@ -36,6 +44,11 @@ section
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
+-- Normalize bicategorical expressions with the public composition and whiskering lemmas.
+attribute [local simp] CategoryStruct.comp CategoryStruct.id
+  Globular.comp_def Globular.id_def
+  Globular.whiskerLeft_def Globular.whiskerRight_def
+
 namespace Companion
 
 /-! ### Composition of companions -/
@@ -49,6 +62,7 @@ private theorem comp_unit_vcomp_counit {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
           (Category.comp_id f) (Category.comp_id (𝟙 c)))
         G.counit rfl (Category.comp_id (𝟙 c)))
       (Category.id_comp _) (Category.comp_id _) = unitCell (f ≫ g) := by
+  -- Reassociate the pasted binding cells so interchange exposes both vertical zigzags.
   rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := f ≫ g)]
   conv_lhs =>
     arg 1
@@ -151,12 +165,7 @@ private theorem comp_unit_hcomp_counit {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
       (((α_ f' (𝟙 b') g').hom ≫ f' ◁ ((λ_ g').hom ≫ (ρ_ g').inv)) ≫
         (α_ f' g' (𝟙 c')).inv)) ≫
       (ρ_ (f' ≫ g')).hom = 𝟙 (f' ≫ g') := by bicategory
-  simpa only [a', b', c', f', g', LooseBicat.comp_def, LooseBicat.id_def, LooseHom.comp_def,
-    LooseHom.id_def, CategoryStruct.comp, CategoryStruct.id, LooseBicat.leftUnitor_hom,
-    LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv,
-    LooseBicat.associator_hom, LooseBicat.associator_inv, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
-    Globular.comp_def, Globular.id_def] using hbicat
+  simpa [a', b', c', f', g'] using hbicat
 
 /-- Composite of companions of composable tight arrows `f` and `g`. -/
 -- Body exposed so consumers can compute `unit`/`counit` types from `(F.comp G).loose`.
@@ -205,6 +214,7 @@ private theorem comp_unit_vcomp_counit {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
           (Category.comp_id (𝟙 c)) (Category.comp_id f))
         G.counit (Category.comp_id (𝟙 c)) rfl)
       (Category.comp_id _) (Category.id_comp _) = unitCell (f ≫ g) := by
+  -- Reassociate the pasted binding cells so interchange exposes both vertical zigzags.
   rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f ≫ g) (g₁₂ := f)]
   conv_lhs =>
     arg 1
@@ -307,12 +317,7 @@ private theorem comp_counit_hcomp_unit {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
       (((α_ g' (𝟙 b') f').inv ≫ ((ρ_ g').hom ≫ (λ_ g').inv) ▷ f') ≫
         (α_ (𝟙 c') g' f').hom)) ≫
       (λ_ (g' ≫ f')).hom = 𝟙 (g' ≫ f') := by bicategory
-  simpa only [a', b', c', g', f', LooseBicat.comp_def, LooseBicat.id_def, LooseHom.comp_def,
-    LooseHom.id_def, CategoryStruct.comp, CategoryStruct.id, LooseBicat.leftUnitor_hom,
-    LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv,
-    LooseBicat.associator_hom, LooseBicat.associator_inv, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
-    Globular.comp_def, Globular.id_def] using hbicat
+  simpa [a', b', c', g', f'] using hbicat
 
 /-- Composite of conjoints of composable tight arrows `f` and `g`. -/
 -- Body exposed so consumers can compute `unit`/`counit` types from `(F.comp G).loose`.
@@ -369,6 +374,8 @@ private theorem Companion.toConjointInv_counit_hcomp_unit {a b : D} (e : a ≅ b
           (vcomp (unitCell e.inv) F.unit (Category.comp_id e.inv) e.inv_hom_id))
         (Category.id_comp _) (Category.id_comp _))
       (leftUnitor F.loose) (Category.id_comp _) (Category.id_comp _) = cellId F.loose := by
+  -- Move the inverse-frame unit cells across the unitors by naturality,
+  -- then apply the companion horizontal zigzag.
   refine Companion.eq_uniqueUpToIso_hom_of_unit F F _ ?_ |>.trans
     (by simp [Companion.uniqueUpToIso_self, CellIso.refl_hom])
   calc
@@ -450,6 +457,8 @@ private theorem Conjoint.toCompanionInv_unit_hcomp_counit {a b : D} (e : a ≅ b
           (vcomp G.counit (unitCell e.inv) (Category.id_comp e.inv) e.hom_inv_id))
         (Category.id_comp _) (Category.id_comp _))
       (rightUnitor G.loose) (Category.id_comp _) (Category.id_comp _) = cellId G.loose := by
+  -- Move the inverse-frame unit cells across the unitors by naturality,
+  -- then apply the conjoint horizontal zigzag.
   refine Conjoint.eq_uniqueUpToIso_hom_of_unit G G _ ?_ |>.trans
     (by simp [Conjoint.uniqueUpToIso_self, CellIso.refl_hom])
   calc

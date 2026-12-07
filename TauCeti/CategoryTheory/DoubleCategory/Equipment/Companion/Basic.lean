@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
+public import Mathlib.CategoryTheory.EqToHom
 
 /-!
 # Companions and conjoints in pseudo double categories
@@ -34,7 +35,8 @@ the corresponding tight and loose zigzag identities.
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
   **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)),
-  Theorem 4.1(iii), equations (4.2)–(4.4), and Proposition 4.16.
+  Theorem 4.1(iii) and equations (4.2)–(4.4). For Proposition 4.16, see
+  `Companion/Pseudofunctor.lean`.
 * M. Grandis and R. Paré, *Adjoint for double categories*, Cahiers de Topologie et Géométrie
   Différentielle Catégoriques **45** (2004), no. 3, 193–240, §1.2.
 -/
@@ -104,6 +106,82 @@ class HasConjoints (D : Type u) [Category.{v} D] [PseudoDoubleCategoryStruct.{u,
   /-- Every tight arrow admits a conjoint. -/
   nonempty_conjoint : ∀ {a b : D} (f : a ⟶ b), Nonempty (Conjoint f)
 
+namespace Companion
+
+/-- Transport a companion along an equality of tight arrows. -/
+-- Body exposed so consumers can compute `unit`/`counit` types from `(F.cast h).loose`.
+@[expose] def cast {a b : D} {f g : a ⟶ b} (F : Companion f) (h : f = g) : Companion g where
+  loose := F.loose
+  counit := F.counit.cast h rfl
+  unit := F.unit.cast rfl h
+  unit_vcomp_counit := by subst h; simp
+  unit_hcomp_counit := by subst h; simp
+
+@[simp]
+theorem cast_loose {a b : D} {f g : a ⟶ b} (F : Companion f) (h : f = g) :
+    (F.cast h).loose = F.loose := (rfl)
+
+@[simp]
+theorem cast_unit {a b : D} {f g : a ⟶ b} (F : Companion f) (h : f = g) :
+    (F.cast h).unit = F.unit.cast rfl h := (rfl)
+
+@[simp]
+theorem cast_counit {a b : D} {f g : a ⟶ b} (F : Companion f) (h : f = g) :
+    (F.cast h).counit = F.counit.cast h rfl := (rfl)
+
+@[simp]
+theorem cast_rfl {a b : D} {f : a ⟶ b} (F : Companion f) : F.cast rfl = F := by
+  cases F; simp [Companion.cast]
+
+@[simp]
+theorem cast_cast {a b : D} {f g k : a ⟶ b} (F : Companion f) (h₁ : f = g) (h₂ : g = k) :
+    (F.cast h₁).cast h₂ = F.cast (h₁.trans h₂) := by
+  subst h₁ h₂; simp
+
+end Companion
+
+/-- A chosen companion of a tight arrow `f`, available whenever `HasCompanions D` holds. -/
+noncomputable def Companion.choose [HasCompanions D] {a b : D} (f : a ⟶ b) : Companion f :=
+  (HasCompanions.nonempty_companion f).some
+
+namespace Conjoint
+
+/-- Transport a conjoint along an equality of tight arrows. -/
+-- Body exposed so consumers can compute `unit`/`counit` types from `(G.cast h).loose`.
+@[expose] def cast {a b : D} {f g : a ⟶ b} (G : Conjoint f) (h : f = g) : Conjoint g where
+  loose := G.loose
+  counit := G.counit.cast rfl h
+  unit := G.unit.cast h rfl
+  unit_vcomp_counit := by subst h; simp
+  counit_hcomp_unit := by subst h; simp
+
+@[simp]
+theorem cast_loose {a b : D} {f g : a ⟶ b} (G : Conjoint f) (h : f = g) :
+    (G.cast h).loose = G.loose := (rfl)
+
+@[simp]
+theorem cast_unit {a b : D} {f g : a ⟶ b} (G : Conjoint f) (h : f = g) :
+    (G.cast h).unit = G.unit.cast h rfl := (rfl)
+
+@[simp]
+theorem cast_counit {a b : D} {f g : a ⟶ b} (G : Conjoint f) (h : f = g) :
+    (G.cast h).counit = G.counit.cast rfl h := (rfl)
+
+@[simp]
+theorem cast_rfl {a b : D} {f : a ⟶ b} (G : Conjoint f) : G.cast rfl = G := by
+  cases G; simp [Conjoint.cast]
+
+@[simp]
+theorem cast_cast {a b : D} {f g k : a ⟶ b} (G : Conjoint f) (h₁ : f = g) (h₂ : g = k) :
+    (G.cast h₁).cast h₂ = G.cast (h₁.trans h₂) := by
+  subst h₁ h₂; simp
+
+end Conjoint
+
+/-- A chosen conjoint of a tight arrow `f`, available whenever `HasConjoints D` holds. -/
+noncomputable def Conjoint.choose [HasConjoints D] {a b : D} (f : a ⟶ b) : Conjoint f :=
+  (HasConjoints.nonempty_conjoint f).some
+
 end Struct
 
 section Lawful
@@ -146,36 +224,6 @@ theorem id_unit (a : D) : (Companion.id a).unit = cellId (looseId a) := (rfl)
 @[simp]
 theorem id_counit (a : D) : (Companion.id a).counit = cellId (looseId a) := (rfl)
 
-/-- Transport a companion along an equality of tight arrows. -/
--- Body exposed so consumers can compute `unit`/`counit` types from `(F.cast h).loose`.
-@[expose] def cast {a b : D} {f g : a ⟶ b} (F : Companion f) (h : f = g) : Companion g where
-  loose := F.loose
-  counit := F.counit.cast h rfl
-  unit := F.unit.cast rfl h
-  unit_vcomp_counit := by subst h; simp
-  unit_hcomp_counit := by subst h; simp
-
-@[simp]
-theorem cast_loose {a b : D} {f g : a ⟶ b} (F : Companion f) (h : f = g) :
-    (F.cast h).loose = F.loose := (rfl)
-
-@[simp]
-theorem cast_unit {a b : D} {f g : a ⟶ b} (F : Companion f) (h : f = g) :
-    (F.cast h).unit = F.unit.cast rfl h := (rfl)
-
-@[simp]
-theorem cast_counit {a b : D} {f g : a ⟶ b} (F : Companion f) (h : f = g) :
-    (F.cast h).counit = F.counit.cast h rfl := (rfl)
-
-@[simp]
-theorem cast_rfl {a b : D} {f : a ⟶ b} (F : Companion f) : F.cast rfl = F := by
-  cases F; simp [Companion.cast]
-
-@[simp]
-theorem cast_cast {a b : D} {f g k : a ⟶ b} (F : Companion f) (h₁ : f = g) (h₂ : g = k) :
-    (F.cast h₁).cast h₂ = F.cast (h₁.trans h₂) := by
-  subst h₁ h₂; simp
-
 /-! ### Uniqueness up to unique globular isomorphism -/
 
 private def uniqueUpToIsoHom {a b : D} {f : a ⟶ b} (F₁ F₂ : Companion f) :
@@ -187,6 +235,7 @@ private def uniqueUpToIsoHom {a b : D} {f : a ⟶ b} (F₁ F₂ : Companion f) :
 private theorem unit_vcomp_uniqueUpToIsoHom {a b : D} {f : a ⟶ b} (F₁ F₂ : Companion f) :
     vcomp F₁.unit (uniqueUpToIsoHom F₁ F₂) (Category.comp_id _) (Category.comp_id _) =
       F₂.unit := by
+  -- Move the unit past the unitor, then interchange exposes the vertical zigzag.
   calc
     vcomp F₁.unit (uniqueUpToIsoHom F₁ F₂) (Category.comp_id _) (Category.comp_id _)
       = vcomp (vcomp (vcomp F₁.unit (leftUnitorInv F₁.loose)
@@ -222,6 +271,7 @@ private theorem unit_vcomp_uniqueUpToIsoHom {a b : D} {f : a ⟶ b} (F₁ F₂ :
 private theorem uniqueUpToIsoHom_vcomp_counit {a b : D} {f : a ⟶ b} (F₁ F₂ : Companion f) :
     vcomp (uniqueUpToIsoHom F₁ F₂) F₂.counit (Category.id_comp _) (Category.id_comp _) =
       F₁.counit := by
+  -- Move the counit past the unitor, then cancel the vertical zigzag by interchange.
   calc
     vcomp (uniqueUpToIsoHom F₁ F₂) F₂.counit (Category.id_comp _) (Category.id_comp _)
       = vcomp (vcomp (leftUnitorInv F₁.loose)
@@ -254,6 +304,8 @@ private theorem eq_uniqueUpToIsoHom_of_unit {a b : D} {f : a ⟶ b} (F₁ F₂ :
     (α : Globular F₁.loose F₂.loose)
     (h : vcomp F₁.unit α (Category.comp_id _) (Category.comp_id _) = F₂.unit) :
     α = uniqueUpToIsoHom F₁ F₂ := by
+  -- Substitute the unit equation, slide the globular cell through the unitors,
+  -- and cancel the horizontal zigzag.
   unfold uniqueUpToIsoHom
   rw [← h, ← PseudoDoubleCategory.vcomp_id F₁.counit,
     PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.comp_id _)
@@ -269,6 +321,8 @@ private theorem eq_uniqueUpToIsoHom_of_counit {a b : D} {f : a ⟶ b} (F₁ F₂
     (α : Globular F₁.loose F₂.loose)
     (h : vcomp α F₂.counit (Category.id_comp _) (Category.id_comp _) = F₁.counit) :
     α = uniqueUpToIsoHom F₁ F₂ := by
+  -- Substitute the counit equation, slide the globular cell through the unitors,
+  -- and cancel the horizontal zigzag.
   unfold uniqueUpToIsoHom
   rw [← h, ← PseudoDoubleCategory.id_vcomp F₂.unit,
     PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
@@ -356,6 +410,8 @@ theorem uniqueUpToIso_cast {a b : D} {f g : a ⟶ b} (F₁ F₂ : Companion f) (
   simp only [cast_unit, Cell.cast_rfl]
   exact unit_vcomp_uniqueUpToIso_hom F₁ F₂
 
+-- The loose endpoints depend on the cast argument, so cast_rfl cannot rewrite
+-- inside this comparison; characterize its hom by the unit instead.
 @[simp]
 theorem uniqueUpToIso_cast_self_left {a b : D} {f : a ⟶ b} (F₁ F₂ : Companion f) (h : f = f) :
     (F₁.cast h).uniqueUpToIso F₂ = F₁.uniqueUpToIso F₂ := by
@@ -371,6 +427,22 @@ theorem uniqueUpToIso_cast_self_right {a b : D} {f : a ⟶ b} (F₁ F₂ : Compa
   refine (eq_uniqueUpToIso_hom_of_unit F₁ (F₂.cast h) (F₁.uniqueUpToIso F₂).hom ?_).symm
   simp only [cast_unit, Cell.cast_rfl]
   exact unit_vcomp_uniqueUpToIso_hom F₁ F₂
+
+/-- Moving a `cast` from the second argument of `uniqueUpToIso` to the first. -/
+theorem uniqueUpToIso_cast_right {a b : D} {f g : a ⟶ b} (h : f = g)
+    (F₁ : Companion f) (F₂ : Companion g) :
+    F₁.uniqueUpToIso (F₂.cast h.symm) = (F₁.cast h).uniqueUpToIso F₂ := by
+  subst h
+  rw [uniqueUpToIso_cast_self_right, uniqueUpToIso_cast_self_left]
+
+/-- Transitivity of `uniqueUpToIso` absorbs an intervening `cast`. -/
+@[simp]
+theorem uniqueUpToIso_trans_cast_right {a b : D} {f g : a ⟶ b} (h : f = g)
+    (F₁ F₂ : Companion f) (F₃ : Companion g) :
+    (F₁.uniqueUpToIso F₂).trans ((F₂.cast h).uniqueUpToIso F₃) =
+      (F₁.cast h).uniqueUpToIso F₃ := by
+  subst h
+  simp
 
 /-- Two companions with the same loose arrow and matching units are equal. -/
 theorem ext_of_unit {a b : D} {f : a ⟶ b} {F₁ F₂ : Companion f}
@@ -405,6 +477,15 @@ theorem ext_of_counit {a b : D} {f : a ⟶ b} {F₁ F₂ : Companion f}
   rw [← h1, PseudoDoubleCategory.vcomp_id] at h2
   dsimp [F₁', F₂'] at h2
   subst h2; rfl
+
+@[simp]
+theorem eqToHom_choose_loose_eq_uniqueUpToIso_hom [HasCompanions D] {a b : D} {f g : a ⟶ b}
+    (h : f = g) :
+    eqToHom (C := LooseHom a b)
+        (congrArg (fun k => ((Companion.choose k).loose : LooseHom a b)) h) =
+      (((Companion.choose f).cast h).uniqueUpToIso (Companion.choose g)).hom := by
+  subst h
+  simp
 
 end Companion
 
@@ -444,36 +525,6 @@ theorem id_unit (a : D) : (Conjoint.id a).unit = cellId (looseId a) := (rfl)
 @[simp]
 theorem id_counit (a : D) : (Conjoint.id a).counit = cellId (looseId a) := (rfl)
 
-/-- Transport a conjoint along an equality of tight arrows. -/
--- Body exposed so consumers can compute `unit`/`counit` types from `(G.cast h).loose`.
-@[expose] def cast {a b : D} {f g : a ⟶ b} (G : Conjoint f) (h : f = g) : Conjoint g where
-  loose := G.loose
-  counit := G.counit.cast rfl h
-  unit := G.unit.cast h rfl
-  unit_vcomp_counit := by subst h; simp
-  counit_hcomp_unit := by subst h; simp
-
-@[simp]
-theorem cast_loose {a b : D} {f g : a ⟶ b} (G : Conjoint f) (h : f = g) :
-    (G.cast h).loose = G.loose := (rfl)
-
-@[simp]
-theorem cast_unit {a b : D} {f g : a ⟶ b} (G : Conjoint f) (h : f = g) :
-    (G.cast h).unit = G.unit.cast h rfl := (rfl)
-
-@[simp]
-theorem cast_counit {a b : D} {f g : a ⟶ b} (G : Conjoint f) (h : f = g) :
-    (G.cast h).counit = G.counit.cast rfl h := (rfl)
-
-@[simp]
-theorem cast_rfl {a b : D} {f : a ⟶ b} (G : Conjoint f) : G.cast rfl = G := by
-  cases G; simp [Conjoint.cast]
-
-@[simp]
-theorem cast_cast {a b : D} {f g k : a ⟶ b} (G : Conjoint f) (h₁ : f = g) (h₂ : g = k) :
-    (G.cast h₁).cast h₂ = G.cast (h₁.trans h₂) := by
-  subst h₁ h₂; simp
-
 /-! ### Uniqueness up to unique globular isomorphism -/
 
 private def uniqueUpToIsoHom {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) :
@@ -485,6 +536,7 @@ private def uniqueUpToIsoHom {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) :
 private theorem unit_vcomp_uniqueUpToIsoHom {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) :
     vcomp G₁.unit (uniqueUpToIsoHom G₁ G₂) (Category.comp_id _) (Category.comp_id _) =
       G₂.unit := by
+  -- Move the unit past the unitor, then interchange exposes the vertical zigzag.
   calc
     vcomp G₁.unit (uniqueUpToIsoHom G₁ G₂) (Category.comp_id _) (Category.comp_id _)
       = vcomp (vcomp (vcomp G₁.unit (rightUnitorInv G₁.loose)
@@ -520,6 +572,7 @@ private theorem unit_vcomp_uniqueUpToIsoHom {a b : D} {f : a ⟶ b} (G₁ G₂ :
 private theorem uniqueUpToIsoHom_vcomp_counit {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) :
     vcomp (uniqueUpToIsoHom G₁ G₂) G₂.counit (Category.id_comp _) (Category.id_comp _) =
       G₁.counit := by
+  -- Move the counit past the unitor, then cancel the vertical zigzag by interchange.
   calc
     vcomp (uniqueUpToIsoHom G₁ G₂) G₂.counit (Category.id_comp _) (Category.id_comp _)
       = vcomp (vcomp (rightUnitorInv G₁.loose)
@@ -552,6 +605,8 @@ private theorem eq_uniqueUpToIsoHom_of_unit {a b : D} {f : a ⟶ b} (G₁ G₂ :
     (α : Globular G₁.loose G₂.loose)
     (h : vcomp G₁.unit α (Category.comp_id _) (Category.comp_id _) = G₂.unit) :
     α = uniqueUpToIsoHom G₁ G₂ := by
+  -- Substitute the unit equation, slide the globular cell through the unitors,
+  -- and cancel the horizontal zigzag.
   unfold uniqueUpToIsoHom
   rw [← h, ← PseudoDoubleCategory.vcomp_id G₁.counit,
     PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.comp_id _)
@@ -567,6 +622,8 @@ private theorem eq_uniqueUpToIsoHom_of_counit {a b : D} {f : a ⟶ b} (G₁ G₂
     (α : Globular G₁.loose G₂.loose)
     (h : vcomp α G₂.counit (Category.id_comp _) (Category.id_comp _) = G₁.counit) :
     α = uniqueUpToIsoHom G₁ G₂ := by
+  -- Substitute the counit equation, slide the globular cell through the unitors,
+  -- and cancel the horizontal zigzag.
   unfold uniqueUpToIsoHom
   rw [← h, ← PseudoDoubleCategory.id_vcomp G₂.unit,
     PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
@@ -654,6 +711,8 @@ theorem uniqueUpToIso_cast {a b : D} {f g : a ⟶ b} (G₁ G₂ : Conjoint f) (h
   simp only [cast_unit, Cell.cast_rfl]
   exact unit_vcomp_uniqueUpToIso_hom G₁ G₂
 
+-- The loose endpoints depend on the cast argument, so cast_rfl cannot rewrite
+-- inside this comparison; characterize its hom by the unit instead.
 @[simp]
 theorem uniqueUpToIso_cast_self_left {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) (h : f = f) :
     (G₁.cast h).uniqueUpToIso G₂ = G₁.uniqueUpToIso G₂ := by
@@ -669,6 +728,22 @@ theorem uniqueUpToIso_cast_self_right {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjo
   refine (eq_uniqueUpToIso_hom_of_unit G₁ (G₂.cast h) (G₁.uniqueUpToIso G₂).hom ?_).symm
   simp only [cast_unit, Cell.cast_rfl]
   exact unit_vcomp_uniqueUpToIso_hom G₁ G₂
+
+/-- Moving a `cast` from the second argument of `uniqueUpToIso` to the first. -/
+theorem uniqueUpToIso_cast_right {a b : D} {f g : a ⟶ b} (h : f = g)
+    (G₁ : Conjoint f) (G₂ : Conjoint g) :
+    G₁.uniqueUpToIso (G₂.cast h.symm) = (G₁.cast h).uniqueUpToIso G₂ := by
+  subst h
+  rw [uniqueUpToIso_cast_self_right, uniqueUpToIso_cast_self_left]
+
+/-- Transitivity of `uniqueUpToIso` absorbs an intervening `cast`. -/
+@[simp]
+theorem uniqueUpToIso_trans_cast_right {a b : D} {f g : a ⟶ b} (h : f = g)
+    (G₁ G₂ : Conjoint f) (G₃ : Conjoint g) :
+    (G₁.uniqueUpToIso G₂).trans ((G₂.cast h).uniqueUpToIso G₃) =
+      (G₁.cast h).uniqueUpToIso G₃ := by
+  subst h
+  simp
 
 /-- Two conjoints with the same loose arrow and matching units are equal. -/
 theorem ext_of_unit {a b : D} {f : a ⟶ b} {G₁ G₂ : Conjoint f}
@@ -703,6 +778,15 @@ theorem ext_of_counit {a b : D} {f : a ⟶ b} {G₁ G₂ : Conjoint f}
   rw [← h1, PseudoDoubleCategory.vcomp_id] at h2
   dsimp [G₁', G₂'] at h2
   subst h2; rfl
+
+@[simp]
+theorem eqToHom_choose_loose_eq_uniqueUpToIso_hom [HasConjoints D] {a b : D} {f g : a ⟶ b}
+    (h : f = g) :
+    eqToHom (C := LooseHom b a)
+        (congrArg (fun k => ((Conjoint.choose k).loose : LooseHom b a)) h) =
+      (((Conjoint.choose f).cast h).uniqueUpToIso (Conjoint.choose g)).hom := by
+  subst h
+  simp
 
 end Conjoint
 
