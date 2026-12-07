@@ -63,6 +63,22 @@ namespace TauCeti.Probability
 
 variable {ι Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {p q : ℝ≥0∞}
 
+/-- A stability exponent `1 ≤ q ≤ 2` lies in `(0, 2]` as a real number. -/
+private theorem toReal_mem_Ioc_zero_two [Fact (1 ≤ q)] (hq : q ≤ 2) : q.toReal ∈ Set.Ioc 0 2 :=
+  ⟨ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
+    (hq.trans_lt ENNReal.ofNat_lt_top).ne,
+    ENNReal.toReal_le_of_le_ofReal zero_le_two (by simpa using hq)⟩
+
+/-- A stability exponent `1 ≤ q < 2` lies in `(0, 2)` as a real number. -/
+private theorem toReal_mem_Ioo_zero_two [Fact (1 ≤ q)] (hq : q < 2) : q.toReal ∈ Set.Ioo 0 2 :=
+  ⟨(toReal_mem_Ioc_zero_two hq.le).1,
+    by simpa using ENNReal.toReal_strict_mono ENNReal.ofNat_ne_top hq⟩
+
+/-- An integrability exponent below a stability exponent `q ≤ 2` stays below it as a real
+number. -/
+private theorem toReal_lt_toReal_of_le_two (hpq : p < q) (hq : q ≤ 2) : p.toReal < q.toReal :=
+  ENNReal.toReal_strict_mono (hq.trans_lt ENNReal.ofNat_lt_top).ne hpq
+
 /-- **Independent stable variables span `ℓ^q`.** Let `1 ≤ p < q ≤ 2`, let `g` be an independent
 family in real `Lᵖ` of symmetric `q`-stable variables of unit scale, and let `c = ‖γ‖ₚ` be the
 `Lᵖ` norm of their common law `γ = stableMeasure q 0 1 0`. Then sending the `i`-th unit vector to
@@ -73,12 +89,9 @@ theorem exists_linearIsometry_lp_stableMeasure [Fact (1 ≤ p)] [Fact (1 ≤ q)]
     ∃ J : lp (fun _ : ι ↦ ℝ) q →ₗᵢ[ℝ] Lp ℝ p P,
       (∀ i, J (lp.single q i 1) = (eLpNorm id p (stableMeasure q.toReal 0 1 0)).toReal⁻¹ • g i) ∧
         Set.range J = closure (Submodule.span ℝ (Set.range g)) := by
-  have hq_top : q ≠ ∞ := (hq.trans_lt ENNReal.ofNat_lt_top).ne
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hpq' : p.toReal < q.toReal := ENNReal.toReal_strict_mono hq_top hpq
-  have hq₀ : 0 < q.toReal := (ENNReal.toReal_nonneg).trans_lt hpq'
-  have hα : q.toReal ∈ Set.Ioc 0 2 := ⟨hq₀, ENNReal.toReal_le_of_le_ofReal zero_le_two
-    (by simpa using hq)⟩
+  have hpq' := toReal_lt_toReal_of_le_two hpq hq
+  have hα := toReal_mem_Ioc_zero_two hq
   have hc := toReal_eLpNorm_id_stableMeasure_pos (β := 0) hα (by simp) 0 one_ne_zero hp₀
     hpq.ne_top hpq'
   -- Over `ℝ`, `RCLike.ofReal` is the identity, so the unit-vector clause of the general statement
@@ -101,11 +114,9 @@ theorem exists_linearIsometry_lp_isotropicComplexStableMeasure [Fact (1 ≤ p)] 
       (∀ i, J (lp.single q i 1) =
         ((eLpNorm id p (isotropicComplexStableMeasure q.toReal)).toReal⁻¹ : ℂ) • g i) ∧
         Set.range J = closure (Submodule.span ℂ (Set.range g)) := by
-  have hq_top : q ≠ ∞ := (hq.trans ENNReal.ofNat_lt_top).ne
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hpq' : p.toReal < q.toReal := ENNReal.toReal_strict_mono hq_top hpq
-  have hα : q.toReal ∈ Set.Ioo 0 2 := ⟨(ENNReal.toReal_nonneg).trans_lt hpq',
-    by simpa using ENNReal.toReal_strict_mono ENNReal.ofNat_ne_top hq⟩
+  have hpq' := toReal_lt_toReal_of_le_two hpq hq.le
+  have hα := toReal_mem_Ioo_zero_two hq
   have hc := toReal_eLpNorm_id_isotropicComplexStableMeasure_pos hα hp₀ hpq.ne_top hpq'
   -- `RCLike.ofReal` on `ℂ` is the coercion `ℝ → ℂ`, so the general statement applies verbatim.
   exact exists_linearIsometry_lp_of_norm_sum_smul (𝕜 := ℂ)
@@ -131,15 +142,12 @@ theorem exists_linearIsometry_lp_Lp_real_of_nullSingleton (ι : Type*) [Countabl
   classical
   rcases h with ⟨hpq, hq⟩ | ⟨rfl, hp⟩
   · rcases hpq.lt_or_eq with hpq | rfl
-    · have hq_top : q ≠ ∞ := (hq.trans_lt ENNReal.ofNat_lt_top).ne
-      have hα : q.toReal ∈ Set.Ioc 0 2 :=
-        ⟨ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' hq_top,
-          ENNReal.toReal_le_of_le_ofReal zero_le_two (by simpa using hq)⟩
+    · have hα := toReal_mem_Ioc_zero_two hq
       have := isProbabilityMeasure_stableMeasure (β := 0) hα (by simp) 1 0
       obtain ⟨g, hind, hlaw⟩ := exists_hasLaw_iIndepFun_Lp_of_nullSingleton P ι
         (stableMeasure q.toReal 0 1 0) (p := p)
         ((memLp_id_stableMeasure_iff hα (by simp) hpq.ne_top).2
-          (Or.inr (Or.inr (ENNReal.toReal_strict_mono hq_top hpq))))
+          (Or.inr (Or.inr (toReal_lt_toReal_of_le_two hpq hq))))
       exact ⟨(exists_linearIsometry_lp_stableMeasure hpq hq g hind hlaw).choose⟩
     · exact exists_linearIsometry_lp_Lp_of_nullSingleton ℝ ι ℝ
         (hq.trans_lt ENNReal.ofNat_lt_top).ne
@@ -158,14 +166,12 @@ theorem exists_linearIsometry_lp_Lp_complex_of_nullSingleton (ι : Type*) [Count
   rcases h with ⟨hpq, hq⟩ | ⟨rfl, hp⟩
   · rcases hpq.lt_or_eq with hpq | rfl
     · rcases hq.lt_or_eq with hq | rfl
-      · have hq_top : q ≠ ∞ := (hq.trans ENNReal.ofNat_lt_top).ne
-        have hpq' : p.toReal < q.toReal := ENNReal.toReal_strict_mono hq_top hpq
-        have hα : q.toReal ∈ Set.Ioo 0 2 := ⟨(ENNReal.toReal_nonneg).trans_lt hpq',
-          by simpa using ENNReal.toReal_strict_mono ENNReal.ofNat_ne_top hq⟩
+      · have hα := toReal_mem_Ioo_zero_two hq
         have := isProbabilityMeasure_isotropicComplexStableMeasure hα
         obtain ⟨g, hind, hlaw⟩ := exists_hasLaw_iIndepFun_Lp_of_nullSingleton P ι
           (isotropicComplexStableMeasure q.toReal) (p := p)
-          (memLp_id_isotropicComplexStableMeasure hα hpq.ne_top hpq')
+          (memLp_id_isotropicComplexStableMeasure hα hpq.ne_top
+            (toReal_lt_toReal_of_le_two hpq hq.le))
         exact ⟨(exists_linearIsometry_lp_isotropicComplexStableMeasure hpq hq g hind
           hlaw).choose⟩
       · exact exists_linearIsometry_lpTwo_Lp_complex_of_nullSingleton P ι hpq.ne_top

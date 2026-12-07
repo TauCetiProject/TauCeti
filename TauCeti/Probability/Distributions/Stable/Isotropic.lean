@@ -143,9 +143,9 @@ private theorem subordinatorScale_rpow (hα : α ∈ Ioo 0 2) (r : ℝ) :
       abs_of_nonneg (by positivity), Real.rpow_two, sq_abs]
     ring
   rw [hs, Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul hc.le,
-    ← Real.rpow_mul (abs_nonneg r), div_mul_div_comm, mul_comm (2 : ℝ) α,
-    div_self (mul_ne_zero hα0 two_ne_zero), Real.rpow_one,
-    show (2 : ℝ) * (α / 2) = α by ring, mul_div_cancel_left₀ _ hc.ne']
+    ← Real.rpow_mul (abs_nonneg r)]
+  field_simp
+  simp [mul_comm]
 
 /-- The isotropic complex stable law is a probability measure for `0 < α < 2`. -/
 theorem isProbabilityMeasure_isotropicComplexStableMeasure (hα : α ∈ Ioo 0 2) :
@@ -324,9 +324,8 @@ theorem eLpNorm_sum_mul_isotropicComplexStableMeasure (hα : α ∈ Ioo 0 2)
     (p : ℝ≥0∞) :
     eLpNorm (fun ω ↦ ∑ i ∈ s, a i * X i ω) p P =
       ((∑ i ∈ s, ‖a i‖₊ ^ α) ^ α⁻¹ : ℝ≥0) * eLpNorm id p (isotropicComplexStableMeasure α) := by
-  rw [(hInd.hasLaw_sum_mul_isotropicComplexStableMeasure hα hLaw a).eLpNorm_eq_enorm_mul_of_map_mul,
-    ← eNorm_norm, Complex.norm_real, Real.norm_of_nonneg (NNReal.coe_nonneg _),
-    Real.eNorm_of_nonneg (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal]
+  rw [(hInd.hasLaw_sum_mul_isotropicComplexStableMeasure hα hLaw a).eLpNorm_eq_enorm_mul_of_map_mul]
+  simp only [eNorm_eq_nnNorm, Complex.nnNorm_real, NNReal.nnNorm_eq]
 
 end ProbabilityTheory.iIndepFun
 
