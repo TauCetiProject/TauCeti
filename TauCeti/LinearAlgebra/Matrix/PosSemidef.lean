@@ -30,6 +30,9 @@ Over any partially ordered star ring in which addition is monotone (`AddLeftMono
 diagonal matrix `fromBlocks A 0 0 D` is positive semidefinite exactly when both of its diagonal
 blocks are; hence, in the Loewner order, two block matrices with the same off-diagonal blocks
 compare exactly when their diagonal blocks do. Neither statement needs finite index types.
+Over `RCLike` scalars, the principal `2 × 2` minors of a positive-semidefinite matrix are
+nonnegative, a row with a zero diagonal entry vanishes, and a congruence by an invertible diagonal
+matrix times a positive real preserves positive semidefiniteness, for any index type.
 
 The results apply in particular to positive-definite kernels, represented directly as matrices,
 but do not depend on Tau Ceti's positive-definite-function theory.
@@ -590,3 +593,50 @@ theorem posSemidef_smul_one_sub_of_pos_eigenvector {ι K : Type*}
     hM.dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector hn hδ heig x
 
 end Matrix.IsSymm
+
+namespace Matrix
+
+variable {n 𝕜 : Type*} [RCLike 𝕜]
+
+/-- The principal `2 × 2` minors of a positive-semidefinite matrix over `𝕜` are nonnegative:
+`M i j * M j i ≤ M i i * M j j`. -/
+theorem PosSemidef.apply_mul_apply_le_apply_mul_apply {M : Matrix n n 𝕜} (hM : M.PosSemidef)
+    (i j : n) : M i j * M j i ≤ M i i * M j j := by
+  have h := (hM.submatrix ![i, j]).det_nonneg
+  rw [det_fin_two] at h
+  simpa using h
+
+/-- A row of a positive-semidefinite matrix over `𝕜` whose diagonal entry is zero vanishes. -/
+theorem PosSemidef.apply_eq_zero_of_apply_self_eq_zero {M : Matrix n n 𝕜} (hM : M.PosSemidef)
+    {i : n} (hi : M i i = 0) (j : n) : M i j = 0 := by
+  have h := hM.apply_mul_apply_le_apply_mul_apply i j
+  rw [hi, zero_mul, ← hM.isHermitian.apply j i, RCLike.star_def, RCLike.mul_conj,
+    ← RCLike.ofReal_pow, ← RCLike.ofReal_zero, RCLike.ofReal_le_ofReal] at h
+  exact norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp (le_antisymm h (by positivity)))
+
+/-- If `N i j = r * (d i * M i j * conj (d j))` with `r > 0` and every `d i ≠ 0`, then `N` is
+positive semidefinite exactly when `M` is: `N` is a congruence of `M` by an invertible diagonal
+matrix. -/
+theorem posSemidef_iff_of_apply_eq_mul_mul_star {M N : Matrix n n 𝕜} {r : ℝ} (hr : 0 < r)
+    {d : n → 𝕜} (hd : ∀ i, d i ≠ 0)
+    (h : ∀ i j, N i j = r * (d i * M i j * starRingEnd 𝕜 (d j))) :
+    N.PosSemidef ↔ M.PosSemidef := by
+  classical
+  have hs : (Real.sqrt r : 𝕜) * Real.sqrt r = r := by
+    rw [← RCLike.ofReal_mul, Real.mul_self_sqrt hr.le]
+  have hs0 : (Real.sqrt r : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hr).ne'
+  rw [posSemidef_iff_submatrix_finset, posSemidef_iff_submatrix_finset (M := M)]
+  refine forall_congr' fun s ↦ ?_
+  have hN : (N.submatrix (↑) (↑) : Matrix s s 𝕜) =
+      diagonal (fun i : s ↦ (Real.sqrt r : 𝕜) * d i) * M.submatrix (↑) (↑) *
+        star (diagonal fun i : s ↦ (Real.sqrt r : 𝕜) * d i) := by
+    ext i j
+    rw [submatrix_apply, h, star_eq_conjTranspose, diagonal_conjTranspose, mul_diagonal,
+      diagonal_mul, submatrix_apply]
+    simp only [Pi.star_apply, RCLike.star_def, map_mul, RCLike.conj_ofReal]
+    linear_combination (d i * M i j * starRingEnd 𝕜 (d j)) * hs.symm
+  rw [hN]
+  exact IsUnit.posSemidef_star_right_conjugate_iff
+    (isUnit_diagonal.mpr (Pi.isUnit_iff.mpr fun i ↦ (mul_ne_zero hs0 (hd i)).isUnit))
+
+end Matrix

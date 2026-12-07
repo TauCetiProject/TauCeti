@@ -32,7 +32,8 @@ Schur step `schurStep`: for `‖γ‖ < 1` and a Schur function `g`, it is a Sch
 
 ## References
 
-* B. Simon, *OPUC on one foot*, Bull. Amer. Math. Soc. 42 (2005), (3.1), p. 7.
+* B. Simon, *OPUC on one foot*, arXiv:math/0502485, version 1 (February 2005), published in
+  Bull. Amer. Math. Soc. 42 (2005): the Schur algorithm (3.1), p. 7.
 -/
 
 public section

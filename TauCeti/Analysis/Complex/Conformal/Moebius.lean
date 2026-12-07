@@ -222,6 +222,21 @@ lemma unitDiscMoebiusFormula_neg_apply_unitDiscMoebiusFormula {a z : ℂ}
   field_simp [hden_comm, hnorm_comm]
   ring_nf
 
+/-- For the scalar Moebius formula `φ(x) = (x - c) / (1 - conj c * x)`, the defect
+`1 - φ(x) * conj (φ(y))` equals `(1 - c * conj c) * (1 - x * conj y)` divided by
+`(1 - conj c * x) * conj (1 - conj c * y)`, where these denominators do not vanish. -/
+lemma one_sub_unitDiscMoebiusFormula_mul_conj_unitDiscMoebiusFormula {c x y : ℂ}
+    (hx : 1 - (starRingEnd ℂ) c * x ≠ 0) (hy : 1 - (starRingEnd ℂ) c * y ≠ 0) :
+    1 - (x - c) / (1 - (starRingEnd ℂ) c * x) *
+        (starRingEnd ℂ) ((y - c) / (1 - (starRingEnd ℂ) c * y)) =
+      (1 - c * (starRingEnd ℂ) c) * (1 - x * (starRingEnd ℂ) y) /
+        ((1 - (starRingEnd ℂ) c * x) * (starRingEnd ℂ) (1 - (starRingEnd ℂ) c * y)) := by
+  have hy' : (starRingEnd ℂ) (1 - (starRingEnd ℂ) c * y) ≠ 0 := (map_ne_zero _).mpr hy
+  simp only [map_div₀, map_sub, map_mul, map_one, Complex.conj_conj] at hy' ⊢
+  have hx' : 1 - x * (starRingEnd ℂ) c ≠ 0 := by rwa [mul_comm]
+  field_simp
+  ring
+
 private lemma unitDiscMoebius_neg_apply_unitDiscMoebius_apply (a z : Complex.UnitDisc) :
     unitDiscMoebius (-a) (unitDiscMoebius a z) = z := by
   ext

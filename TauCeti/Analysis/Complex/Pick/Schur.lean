@@ -28,6 +28,9 @@ The Schur step `schurStep` agrees with a divided difference of the Schwarz–Pic
 (`schurStep_eq_dslope_schwarzPickConjugate`). It is again a Schur function
 (`IsSchurFunction.schurStep`), using divided-difference closure (`IsSchurFunction.dslope_zero`)
 and vanishing at unit modulus (`IsSchurFunction.eqOn_schurStep_zero_of_norm_apply_zero_eq_one`).
+A Schur function composed with a holomorphic self-map of the disc (`IsSchurFunction.comp`), and a
+disc automorphism applied after such a self-map (`isSchurFunction_unitDiscMoebiusFormula_comp`),
+are Schur functions.
 -/
 
 public section
