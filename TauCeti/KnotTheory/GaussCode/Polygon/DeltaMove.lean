@@ -798,20 +798,11 @@ private theorem natCast_add_mem_crossingTimes (hs : poly.IsSimple ℝ) {i j : Fi
     have hur : u = r := lineMap_injective ℝ (hs.hasNondegenerateEdges k)
       (by simpa only [edgePath] using heq)
     rw [hur]
-  · -- Translate the unordered interval without choosing an endpoint order.
-    have hpre : t - (j : ℕ) ∈ (fun u : ℝ ↦ (j : ℕ) + u) ⁻¹'
-        uIcc (((j : ℕ) : ℝ) + s₀) (((j : ℕ) : ℝ) + s₁) := by
-      simpa only [mem_preimage, add_sub_cancel] using htu
-    have hsu : t - (j : ℕ) ∈ uIcc s₀ s₁ := by
-      simpa only [preimage_const_add_uIcc, add_sub_cancel_left] using hpre
-    have hu : t - (j : ℕ) ∈ Ico (0 : ℝ) 1 :=
+  · rw [← Set.image_const_add_uIcc] at htu
+    obtain ⟨s, hsu, rfl⟩ := htu
+    have hu : s ∈ Ico (0 : ℝ) 1 :=
       Ioo_subset_Ico_self (ordConnected_Ioo.uIcc_subset hs₀ hs₁ hsu)
-    have ht' : ((j : ℕ) : ℝ) + (t - (j : ℕ)) ∈ poly.crossingTimes p₀ d := by
-      simpa only [add_sub_cancel] using ht
-    have hparam := hDPj _ hsu ((mem_crossingTimes_natCast_add_iff j hu).1 ht')
-    calc
-      t = ((j : ℕ) : ℝ) + (t - (j : ℕ)) := (add_sub_cancel _ _).symm
-      _ = (j : ℕ) + s₀ := congrArg (fun u : ℝ ↦ (j : ℕ) + u) hparam
+    rw [hDPj _ hsu ((mem_crossingTimes_natCast_add_iff j hu).1 ht)]
 
 /-- A stage of `Polygon.gaussCode_insertVertex_of_crossing`, private to its proof: moving the
 crossing time `j + s₀` of `x'` to the time `j + s₁` of `y'` passes no other crossing time, so it is
