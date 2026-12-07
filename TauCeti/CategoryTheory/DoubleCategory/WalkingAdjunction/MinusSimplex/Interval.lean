@@ -161,6 +161,11 @@ theorem intervalOrdinal_obj_loopPow (n : ℕ) :
     intervalOrdinal.obj ((g ≫ f).loopPow n) = EndpointPreserving.mk n := by
   rw [intervalOrdinal_obj, minusOrdinal_obj_loopPow, cut_obj, unop_op, card_ofCard]
 
+/-- A negative endopath of length `2 * n` gives the interval `[n]`. -/
+theorem intervalOrdinal_obj_of_length {p : minus ⟶ minus} {n : ℕ}
+    (h : p.length = 2 * n) : intervalOrdinal.obj p = EndpointPreserving.mk n := by
+  rw [eq_loopPow_g_f_of_length h, intervalOrdinal_obj_loopPow]
+
 /-- The empty negative endopath `𝟙 minus` maps to the one-vertex interval `⦋0⦌`. -/
 -- Prefer direct normalization over `intervalOrdinal_obj_loopPow` at `n = 0`.
 @[simp high]

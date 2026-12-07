@@ -103,6 +103,13 @@ theorem topOrdinal_obj_eq (p : minus ⟶ plus) :
   -- The TopPreserving wrapper retains the underlying BotPreserving ordinal.
   exact congrArg (fun n ↦ TopPreserving.mk (n / 2)) (length_swapPath p)
 
+/-- A mixed path of length `2 * n + 1` gives the top-preserving ordinal `[n]`. -/
+theorem topOrdinal_obj_of_length {p : minus ⟶ plus} {n : ℕ}
+    (h : p.length = 2 * n + 1) : topOrdinal.obj p = TopPreserving.mk n := by
+  rw [topOrdinal_obj_eq, h]
+  congr 1
+  omega
+
 /-- Exchanging a positive-to-negative path turns its bottom ordinal into the
 top ordinal with the same vertices, as in finite-order adjoint duality. -/
 @[simp]

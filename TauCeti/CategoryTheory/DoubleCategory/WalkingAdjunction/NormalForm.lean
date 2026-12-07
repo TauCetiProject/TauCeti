@@ -340,12 +340,10 @@ private lemma mono_whisker_unit_plus :
     obtain ⟨m, rfl⟩ := eq_loopPow_f_g l
     obtain ⟨k, rfl⟩ := eq_loopPow_f_g_comp_f r
     refine Functor.mono_of_map_heq botOrdinal _ ?_ ?_ (botOrdinal_map_unit_whiskered m k)
-    · rw [← botOrdinal_obj_loopPow_comp_f (m + k)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine botOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_f]
       omega
-    · rw [← botOrdinal_obj_loopPow_comp_f (m + k + 1)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine botOrdinal_obj_of_length ?_
       simp only [length_comp, length_fg_loopPow, length_f, length_g]
       omega
 
@@ -356,24 +354,20 @@ private lemma mono_whisker_unit_minus :
     obtain ⟨m, rfl⟩ := eq_loopPow_g_f_comp_g l
     obtain ⟨k, rfl⟩ := eq_loopPow_f_g r
     refine Functor.mono_of_map_heq topOrdinal _ ?_ ?_ (topOrdinal_map_unit_whiskered m k)
-    · rw [← topOrdinal_obj_loopPow_comp_g (m + k)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine topOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_gf_loopPow, length_g]
       omega
-    · rw [← topOrdinal_obj_loopPow_comp_g (m + k + 1)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine topOrdinal_obj_of_length ?_
       simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
       omega
   | .minus, l, r => by
     obtain ⟨m, rfl⟩ := eq_loopPow_g_f_comp_g l
     obtain ⟨k, rfl⟩ := eq_loopPow_f_g_comp_f r
     refine Functor.mono_of_map_heq intervalOrdinal _ ?_ ?_ (intervalOrdinal_map_unit_whiskered m k)
-    · rw [← intervalOrdinal_obj_loopPow (m + k + 1)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine intervalOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
       omega
-    · rw [← intervalOrdinal_obj_loopPow (m + k + 2)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine intervalOrdinal_obj_of_length ?_
       simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
       omega
 
@@ -413,12 +407,10 @@ private lemma epi_whisker_counit_plus :
     obtain ⟨m, rfl⟩ := eq_loopPow_f_g_comp_f l
     obtain ⟨k, rfl⟩ := eq_loopPow_g_f r
     refine Functor.epi_of_map_heq botOrdinal _ ?_ ?_ (botOrdinal_map_counit_whiskered m k)
-    · rw [← botOrdinal_obj_loopPow_comp_f (m + k + 1)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine botOrdinal_obj_of_length ?_
       simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
       omega
-    · rw [← botOrdinal_obj_loopPow_comp_f (m + k)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine botOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_gf_loopPow, length_f]
       omega
 
@@ -429,12 +421,10 @@ private lemma epi_whisker_counit_minus :
     obtain ⟨m, rfl⟩ := eq_loopPow_g_f l
     obtain ⟨k, rfl⟩ := eq_loopPow_g_f_comp_g r
     refine Functor.epi_of_map_heq topOrdinal _ ?_ ?_ (topOrdinal_map_counit_whiskered m k)
-    · rw [← topOrdinal_obj_loopPow_comp_g (m + k + 1)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine topOrdinal_obj_of_length ?_
       simp only [length_comp, length_gf_loopPow, length_f, length_g]
       omega
-    · rw [← topOrdinal_obj_loopPow_comp_g (m + k)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine topOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_gf_loopPow, length_g]
       omega
   | .minus, l, r => by
@@ -453,12 +443,10 @@ private lemma epi_whisker_counit_minus :
     | succ n =>
       refine Functor.epi_of_map_heq intervalOrdinal _ ?_ ?_
         (intervalOrdinal_map_counit_whiskered hmk)
-      · rw [← intervalOrdinal_obj_loopPow (n + 2)]
-        congr 1; apply WalkingAdjunctionQuiver.length_injective
+      · refine intervalOrdinal_obj_of_length ?_
         simp only [length_comp, length_gf_loopPow, length_f, length_g]
         omega
-      · rw [← intervalOrdinal_obj_loopPow (n + 1)]
-        congr 1; apply WalkingAdjunctionQuiver.length_injective
+      · refine intervalOrdinal_obj_of_length ?_
         simp only [length_comp, length_id, length_gf_loopPow]
         omega
 
@@ -530,12 +518,10 @@ private lemma mem_unitClosure_of_mono_plus_minus {p q : WalkingAdjunction.plus �
     refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _
       botSimplex botOrdinal botOrdinal_comp_botSimplex
       (.unit ((f ≫ g).loopPow (n - i.val)) ((f ≫ g).loopPow i.val ≫ f)) ?_ ?_ ?_
-    · rw [← botOrdinal_obj_loopPow_comp_f n]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine botOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_f]
       omega
-    · rw [← botOrdinal_obj_loopPow_comp_f (n + 1)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine botOrdinal_obj_of_length ?_
       simp only [length_comp, length_fg_loopPow, length_f, length_g]
       omega
     · exact (botOrdinal_map_unit_whiskered (n - i.val) i.val).trans
@@ -555,12 +541,10 @@ private lemma mem_unitClosure_of_mono_minus_plus {p q : WalkingAdjunction.minus 
     refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _
       topSimplex topOrdinal topOrdinal_comp_topSimplex
       (.unit ((g ≫ f).loopPow (n - i.val) ≫ g) ((f ≫ g).loopPow i.val)) ?_ ?_ ?_
-    · rw [← topOrdinal_obj_loopPow_comp_g n]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine topOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_gf_loopPow, length_g]
       omega
-    · rw [← topOrdinal_obj_loopPow_comp_g (n + 1)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine topOrdinal_obj_of_length ?_
       simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
       omega
     · exact (topOrdinal_map_unit_whiskered (n - i.val) i.val).trans
@@ -580,12 +564,10 @@ private lemma mem_unitClosure_of_mono_minus_minus {p q : WalkingAdjunction.minus
     refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _ intervalSimplex intervalOrdinal
       intervalOrdinal_comp_intervalSimplex
       (.unit ((g ≫ f).loopPow (n - i.val) ≫ g) ((f ≫ g).loopPow i.val ≫ f)) ?_ ?_ ?_
-    · rw [← intervalOrdinal_obj_loopPow (n + 1)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine intervalOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
       omega
-    · rw [← intervalOrdinal_obj_loopPow (n + 2)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine intervalOrdinal_obj_of_length ?_
       simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
       omega
     · exact (intervalOrdinal_map_unit_whiskered (n - i.val) i.val).trans
@@ -634,12 +616,10 @@ private lemma mem_counitClosure_of_epi_plus_minus {p q : WalkingAdjunction.plus 
     refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _
       botSimplex botOrdinal botOrdinal_comp_botSimplex
       (.counit ((f ≫ g).loopPow (n - i.val) ≫ f) ((g ≫ f).loopPow i.val)) ?_ ?_ ?_
-    · rw [← botOrdinal_obj_loopPow_comp_f (n + 1)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine botOrdinal_obj_of_length ?_
       simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
       omega
-    · rw [← botOrdinal_obj_loopPow_comp_f n]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine botOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_fg_loopPow, length_gf_loopPow, length_f]
       omega
     · exact (botOrdinal_map_counit_whiskered (n - i.val) i.val).trans
@@ -659,12 +639,10 @@ private lemma mem_counitClosure_of_epi_minus_plus {p q : WalkingAdjunction.minus
     refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _
       topSimplex topOrdinal topOrdinal_comp_topSimplex
       (.counit ((g ≫ f).loopPow (n - i.val)) ((g ≫ f).loopPow i.val ≫ g)) ?_ ?_ ?_
-    · rw [← topOrdinal_obj_loopPow_comp_g (n + 1)]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine topOrdinal_obj_of_length ?_
       simp only [length_comp, length_gf_loopPow, length_f, length_g]
       omega
-    · rw [← topOrdinal_obj_loopPow_comp_g n]
-      congr 1; apply WalkingAdjunctionQuiver.length_injective
+    · refine topOrdinal_obj_of_length ?_
       simp only [length_comp, length_id, length_gf_loopPow, length_g]
       omega
     · exact (topOrdinal_map_counit_whiskered (n - i.val) i.val).trans
@@ -689,9 +667,9 @@ private lemma mem_counitClosure_of_epi_minus_minus {p q : WalkingAdjunction.minu
       refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _ intervalSimplex intervalOrdinal
         intervalOrdinal_comp_intervalSimplex
         (.counit (𝟙 minus) (𝟙 minus)) ?_ ?_ ?_
-      · rw [Strict.id_comp, Strict.comp_id, ← intervalOrdinal_obj_loopPow 1]
-        congr 1; apply WalkingAdjunctionQuiver.length_injective
-        simp only [length_comp, length_gf_loopPow, length_g, length_f]
+      · rw [Strict.id_comp, Strict.comp_id]
+        refine intervalOrdinal_obj_of_length ?_
+        simp only [length_comp, length_g, length_f]
       · rw [Strict.id_comp, Strict.comp_id, intervalOrdinal_obj_id]
       · rw [id_whisker_counit_whisker_id]
         simp only [Functor.map_comp, eqToHom_map, eqToHom_comp_heq_iff,
@@ -703,12 +681,10 @@ private lemma mem_counitClosure_of_epi_minus_minus {p q : WalkingAdjunction.minu
       refine MorphismProperty.mem_multiplicativeClosure_map_of_heq _ intervalSimplex intervalOrdinal
         intervalOrdinal_comp_intervalSimplex
         (.counit ((g ≫ f).loopPow (k + 1 - i.val)) ((g ≫ f).loopPow i.val)) ?_ ?_ ?_
-      · rw [← intervalOrdinal_obj_loopPow (k + 2)]
-        congr 1; apply WalkingAdjunctionQuiver.length_injective
+      · refine intervalOrdinal_obj_of_length ?_
         simp only [length_comp, length_gf_loopPow, length_f, length_g]
         omega
-      · rw [← intervalOrdinal_obj_loopPow (k + 1)]
-        congr 1; apply WalkingAdjunctionQuiver.length_injective
+      · refine intervalOrdinal_obj_of_length ?_
         simp only [length_comp, length_id, length_gf_loopPow]
         omega
       · exact (intervalOrdinal_map_counit_whiskered hmk).trans

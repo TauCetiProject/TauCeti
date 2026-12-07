@@ -105,6 +105,13 @@ theorem botOrdinal_obj_eq (p : plus ⟶ minus) :
   conv_lhs => rw [← hp]
   exact botOrdinal_obj_loopPow_comp_f _
 
+/-- A mixed path of length `2 * n + 1` gives the bottom-preserving ordinal `[n]`. -/
+theorem botOrdinal_obj_of_length {p : plus ⟶ minus} {n : ℕ}
+    (h : p.length = 2 * n + 1) : botOrdinal.obj p = BotPreserving.mk n := by
+  rw [botOrdinal_obj_eq, h]
+  congr 1
+  omega
+
 /-- Interpreting the alternating path indexed by an ordinal recovers that ordinal. -/
 theorem botOrdinal_obj_loopPow_comp_f_obj (X : BotPreserving) :
     botOrdinal.obj ((f ≫ g).loopPow X.obj.len ≫ f) = X := by

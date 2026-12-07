@@ -113,7 +113,7 @@ theorem swapPath_loopPow_f_g (n : ℕ) :
 theorem swapPath_loopPow_f_g_comp_f (n : ℕ) :
     swapPath ((f ≫ g).loopPow n ≫ f) = g ≫ (f ≫ g).loopPow n := by
   rw [swapPath_comp, swapPath_loopPow_f_g, swapPath_f]
-  exact loopPow_g_f_comp_g n
+  exact gf_loopPow_comp_g n
 
 /-- Exchanging the generators sends this alternating path to its opposite-endpoint form. -/
 theorem swapPath_loopPow_g_f_comp_g (n : ℕ) :
