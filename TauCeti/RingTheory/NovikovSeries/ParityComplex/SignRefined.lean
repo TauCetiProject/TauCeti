@@ -62,6 +62,12 @@ unchanged at the death
 field components of `Q` at once. Read backwards, the same identities are those at the birth of the
 pair, with the roles of the two sides exchanged.
 
+When the degrees of the generators lie in the fundamental interval `[0, ψ g)`, replacing `g` by
+`g + k₀`, with `k₀ ∈ ker ψ`, keeps the ranks of the differentials of the parity complex in every
+residue field of `Q`. So it multiplies the sign-refined parity torsion in each residue field by the
+same power of the image of `e^(k₀)` as the parity torsion, with no sign
+(`TauCeti.NovikovSeries.exists_mk_signRefinedParityComplexTorsion_add_ker`).
+
 ## Main definitions
 
 * `TauCeti.NovikovSeries.signRefinedParityComplexTorsion`: the sign-refined parity torsion.
@@ -71,6 +77,8 @@ pair, with the roles of the two sides exchanged.
 * `TauCeti.NovikovSeries.exists_signRefinedParityComplexTorsion_eq_mul`,
   `TauCeti.NovikovSeries.mk_signRefinedParityComplexTorsion_eq_zero_iff`: comparison with the parity
   torsion.
+* `TauCeti.NovikovSeries.exists_mk_signRefinedParityComplexTorsion_add_ker`: replacing `g` by
+  `g + k₀` multiplies each residue component by a power of the image of `e^(k₀)`.
 * `TauCeti.NovikovSeries.exists_signRefinedParityComplexTorsion_eq_of_cancel_odd`,
   `TauCeti.NovikovSeries.exists_signRefinedParityComplexTorsion_eq_of_cancel_even`: the
   sign-refined parity torsion at the death of a pair, up to a global sign.
@@ -175,6 +183,35 @@ theorem signRefinedParityComplexTorsion_zero [Nonempty ι]
     signRefinedParityComplexTorsion ψ g deg 0 hg hψ hD hDD Q = 0 := by
   obtain ⟨ε, -, h⟩ := exists_signRefinedParityComplexTorsion_eq_mul ψ hg hψ hD hDD Q
   rw [h, parityComplexTorsion_zero, mul_zero]
+
+/-! ### Changing the generator -/
+
+-- The sign-refined torsions are compared in the residue fields of `Q`.
+attribute [local instance] Ideal.Quotient.field in
+/-- **Changing the generator `g` by an element of `ker ψ`.** Let the degrees of the generators lie
+in the fundamental interval `[0, ψ g)`. Replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`, multiplies the
+sign-refined parity torsion in each residue field `Q ⧸ m` of `Q` by a power of the image of
+`e^(k₀)`, as it does the parity torsion
+(`TauCeti.NovikovSeries.exists_mk_parityComplexTorsion_add_ker`), with no additional sign: the
+change does not alter the ranks of the differentials of the parity complex there
+(`TauCeti.NovikovSeries.finrank_range_matrixBaseChange_parityComplex_add_ker_d`). -/
+theorem exists_mk_signRefinedParityComplexTorsion_add_ker (hdeg : ∀ i, deg i ∈ Set.Ico 0 (ψ g))
+    (k₀ : ψ.ker) (hg' : ∀ h, ψ (g + k₀) ∣ ψ h) (m : MaximalSpectrum Q) :
+    ∃ r : ℕ, Ideal.Quotient.mk m.asIdeal
+        (signRefinedParityComplexTorsion ψ (g + k₀) deg D hg' hψ hD hDD Q) =
+      Ideal.Quotient.mk m.asIdeal (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q
+        (single k₀ 1)) ^ r *
+        Ideal.Quotient.mk m.asIdeal (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q) := by
+  obtain ⟨r, hr⟩ := exists_mk_parityComplexTorsion_add_ker ψ hg hψ hD hDD Q hdeg k₀ hg' m
+  refine ⟨r, ?_⟩
+  rw [parityComplexTorsion_def, parityComplexTorsion_def, mk_componentwiseParityTorsion,
+    mk_componentwiseParityTorsion] at hr
+  rw [signRefinedParityComplexTorsion_def, signRefinedParityComplexTorsion_def,
+    mk_componentwiseSignRefinedParityTorsion, mk_componentwiseSignRefinedParityTorsion,
+    signRefinedParityTorsion_def, signRefinedParityTorsion_def, hr,
+    finrank_range_matrixBaseChange_parityComplex_add_ker_d ψ hg hψ hD hDD hdeg k₀ hg',
+    finrank_range_matrixBaseChange_parityComplex_add_ker_d ψ hg hψ hD hDD hdeg k₀ hg',
+    mul_left_comm]
 
 /-! ### The death and birth of a pair of generators -/
 

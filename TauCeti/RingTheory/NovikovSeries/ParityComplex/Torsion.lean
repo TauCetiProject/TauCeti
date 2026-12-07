@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Homotop
 public import TauCeti.RingTheory.NovikovSeries.ParityComplex.Basic
 public import TauCeti.RingTheory.NovikovSeries.TorsionClass
 import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Rescale
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The torsion of the finite parity complex of an index-graded Novikov matrix
@@ -64,7 +65,9 @@ the generators of degree `ψ g - 1` by `e^(-k₀)`, and in each residue field of
 torsion by a power of the image of `e^(k₀)`, with an exponent computed in that residue field
 (`TauCeti.NovikovSeries.exists_mk_parityComplexTorsion_add_ker`). This follows from the effect on
 the torsion of a two-periodic complex of rescaling the sources of one differential
-(`HomologicalComplex.exists_parityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal`).
+(`HomologicalComplex.exists_parityTorsion_eq_inv_prod_mul_of_toMatrix_eq_mul_diagonal`). The
+rescaling by units keeps the ranks of the differentials in each residue field
+(`TauCeti.NovikovSeries.finrank_range_matrixBaseChange_parityComplex_add_ker_d`).
 
 Shifting the degrees of all generators by an odd integer exchanges the even and odd generators,
 and replaces the class by its componentwise inverse, which inverts each nonzero field component and
@@ -116,6 +119,8 @@ complexes have the same bases of generators.
   `TauCeti.NovikovSeries.parityComplexTorsionClass_neg_generator`: independence of the sign of `g`.
 * `TauCeti.NovikovSeries.exists_mk_parityComplexTorsion_add_ker`: replacing `g` by `g + k₀`
   multiplies each residue component of the torsion by a power of the image of `e^(k₀)`.
+* `TauCeti.NovikovSeries.finrank_range_matrixBaseChange_parityComplex_add_ker_d`: replacing `g`
+  by `g + k₀` keeps the ranks of the differentials of every coordinate base change.
 * `TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_even`,
   `TauCeti.NovikovSeries.parityComplexTorsionClass_shift_of_odd`: the class under a shift of the
   degrees.
@@ -354,6 +359,36 @@ private theorem toMatrix_matrixBaseChange_parityComplex_add_ker
   rw [toMatrix_matrixBaseChange_d, toMatrix_matrixBaseChange_d]
   simp only [Matrix.map_apply, toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun _ ↦ Fin _) σ,
     parityMatrix_add_ker_of_mem_Ico hg hD hdeg, _root_.map_mul]
+
+/-- **Changing the generator `g` by an element of `ker ψ` keeps the ranks.** When the degrees lie
+in `[0, ψ g)`, replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`, does not change the ranks of the
+differentials of the coordinate base change of the parity complex along any `φ`: their matrices
+differ by the diagonal matrix of the images of the units `e^(-k₀)` and `1`. -/
+theorem finrank_range_matrixBaseChange_parityComplex_add_ker_d
+    (hdeg : ∀ i, deg i ∈ Set.Ico 0 (ψ g)) (k₀ : ψ.ker) (hg' : ∀ h, ψ (g + k₀) ∣ ψ h) {K : Type*}
+    [CommRing K] (φ : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype) →+* K) {n : ZMod 2 → ℕ}
+    (σ : ∀ a, {i // ((deg i : ℤ) : ZMod 2) = a} ≃ Fin (n a)) (a b : ZMod 2) :
+    finrank K (LinearMap.range (((parityComplex ψ (g + k₀) deg D hg' hψ hD hDD).matrixBaseChange
+        (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (σ a)) φ).d a b).hom) =
+      finrank K (LinearMap.range (((parityComplex ψ g deg D hg hψ hD hDD).matrixBaseChange
+        (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (σ a)) φ).d a b).hom) := by
+  classical
+  -- The deck monomial `e^(-k₀)` is a unit, with inverse `e^(k₀)`.
+  have hu : IsUnit (single (-k₀) 1 : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) :=
+    .of_mul_eq_one (single k₀ 1) (by
+      rw [single_mul_single, neg_add_cancel, mul_one, single_zero_one])
+  rw [← LinearMap.rank_toMatrix _ (matrixBaseChangeBasis _ _ φ a) (matrixBaseChangeBasis _ _ φ b),
+    ← LinearMap.rank_toMatrix _ (matrixBaseChangeBasis _ _ φ a) (matrixBaseChangeBasis _ _ φ b)]
+  convert Matrix.rank_mul_eq_left_of_isUnit_det (Matrix.diagonal fun s ↦
+    φ (if deg ((σ a).symm s : ι) = ψ g - 1 then single (-k₀) 1 else 1)) _ ?_ using 2
+  · ext r s
+    rw [toMatrix_matrixBaseChange_parityComplex_add_ker ψ hg hψ hD hDD hdeg k₀ hg',
+      Matrix.mul_diagonal, mul_comm]
+  · rw [Matrix.det_diagonal, IsUnit.prod_univ_iff]
+    intro s
+    split_ifs
+    · exact hu.map φ
+    · simp
 
 /-- **Changing the generator `g` by an element of `ker ψ`.** Let the degrees of the generators lie
 in the fundamental interval `[0, ψ g)`. Replacing `g` by `g + k₀`, with `k₀ ∈ ker ψ`, multiplies the

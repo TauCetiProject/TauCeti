@@ -41,6 +41,8 @@ matrices of its differentials are those of `C` multiplied by the sign `(-1) ^ k`
   dimension.
 * `HomologicalComplex.toMatrix_shift_d`: the matrices of the differentials of a shifted periodic
   complex of modules.
+* `HomologicalComplex.finrank_range_shift_d`: over a field, the differentials of a shifted periodic
+  complex have images of the dimensions of those of the complex.
 -/
 
 public section
@@ -154,5 +156,17 @@ theorem toMatrix_shift_d {p : ℕ} {C : HomologicalComplex (ModuleCat A) (Comple
       ((k.negOnePow : ℤ) • LinearMap.toMatrix (c (i + k)) (c (j + k))
         (C.d (i + k) (j + k)).hom) := by
   rw [TauCeti.PeriodicComplex.shiftFunctor_obj_d', Units.smul_def, ModuleCat.hom_zsmul, map_zsmul]
+
+/-- The differentials of the shift `C⟦k⟧` of a periodic complex of vector spaces have images of the
+same dimensions as the corresponding differentials of `C`, which they are up to the sign
+`(-1) ^ k`. -/
+theorem finrank_range_shift_d {p : ℕ} {F : Type*} [Field F]
+    (C : HomologicalComplex (ModuleCat F) (ComplexShape.up (ZMod p))) (k : ℤ) (i j : ZMod p) :
+    Module.finrank F (LinearMap.range ((C⟦k⟧).d i j).hom) =
+      Module.finrank F (LinearMap.range (C.d (i + k) (j + k)).hom) := by
+  rw [TauCeti.PeriodicComplex.shiftFunctor_obj_d', Units.smul_def, ModuleCat.hom_zsmul,
+    ← Int.cast_smul_eq_zsmul F, LinearMap.range_smul _ _ (by simp)]
+  -- The two sides differ only in the instance paths of the range of the differential.
+  rfl
 
 end HomologicalComplex
