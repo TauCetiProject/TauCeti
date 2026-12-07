@@ -62,9 +62,6 @@ continuous curve on `frontier K`.
   specialisation: for `f` analytic on `U` whose zeros lie in a finite `S`,
   `∮_γ f'/f = 2πi · ∑_{z ∈ S} n_z(γ) · analyticOrderNatAt f z`, the winding-weighted count of the
   zeros of `f` with multiplicity.
-* `TauCeti.Contour.sum_mul_residue_logDeriv` — weighted by a function vanishing at the points of
-  `S` outside `U`, the residues of `f'/f` sum to the orders of `f`: the step from a residue
-  theorem for `logDeriv f` to an argument principle, which the principal-value forms share.
 
 This is the arbitrary-cycle upgrade of the circle argument principle; like the residue theorem it
 rests on, its hypotheses and its proof go through the homology Cauchy theorem.
@@ -90,25 +87,6 @@ open Set
 open scoped Interval
 
 namespace TauCeti.Contour
-
-/-- **The residues of the logarithmic derivative count the orders.** Let `f` be meromorphic of
-order `ord s` at each point `s` of a finite `S` lying in `U`, and let the weights `w` vanish at the
-points of `S` outside `U`. Then
-
-`∑_{s ∈ S} w s · Res_s (f'/f) = ∑_{s ∈ S} w s · ord s`.
-
-With the winding numbers of a curve or a cycle null-homologous in `U` as the weights, this turns
-the residue sum of a residue theorem for `logDeriv f` into the order count of the argument
-principle. -/
-theorem sum_mul_residue_logDeriv {f : ℂ → ℂ} {S : Finset ℂ} {U : Set ℂ} {ord : ℂ → ℤ}
-    {w : ℂ → ℂ} (hmero : ∀ s ∈ S, s ∈ U → MeromorphicAt f s)
-    (hord : ∀ s ∈ S, s ∈ U → meromorphicOrderAt f s = (ord s : WithTop ℤ))
-    (hw : ∀ s ∈ S, s ∉ U → w s = 0) :
-    ∑ s ∈ S, w s * residue (logDeriv f) s = ∑ s ∈ S, w s * (ord s : ℂ) :=
-  Finset.sum_congr rfl fun s hs ↦ by
-    by_cases hsU : s ∈ U
-    · rw [residue_logDeriv_eq_meromorphicOrderAt (hmero s hs hsU) (hord s hs hsU)]
-    · rw [hw s hs hsU, zero_mul, zero_mul]
 
 /-- **The argument principle for an arbitrary null-homologous cycle.** Let `U` be open, `S` a
 finite set collecting every zero and pole of `f` in `U`: `f` is analytic and non-vanishing at each

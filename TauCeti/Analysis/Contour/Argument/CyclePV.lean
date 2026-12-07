@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Contour.HungerbuhlerWasem
-import TauCeti.Analysis.Contour.Argument.Cycle
+public import TauCeti.Analysis.Contour.Residue.LogDeriv
 
 /-!
 # The argument principle for a cycle running through the zeros
