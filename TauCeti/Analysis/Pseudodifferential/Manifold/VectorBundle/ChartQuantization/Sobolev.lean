@@ -39,10 +39,13 @@ on smooth sections. This is the bundle form of the chart quantization
   (`TauCeti.sectionChartSobolevQuantization_toSymbol_eq_sectionChartSobolevExtension`).
 * Its norm is controlled by the operators `Op(Tᵢ)` on the entries, so it is bounded uniformly for
   symbols with uniformly bounded seminorms
-  (`TauCeti.exists_forall_norm_sectionChartSobolevQuantization_le`), and it depends continuously on
-  the symbols (`TauCeti.continuousOn_sectionChartSobolevQuantization`), in particular on the
-  spectral parameter of parameter-dependent symbols, mapped by a continuous linear map of the
-  coefficient spaces, viewed as symbols of any larger order, in the namespace `TauCeti`:
+  (`TauCeti.exists_forall_norm_sectionChartSobolevQuantization_le`), also after mapping them by a
+  continuous linear map of the coefficient spaces
+  (`TauCeti.exists_forall_norm_sectionChartSobolevQuantization_map_le`), and it depends
+  continuously on the symbols (`TauCeti.continuousOn_sectionChartSobolevQuantization`), in
+  particular on the spectral parameter of parameter-dependent symbols, mapped by a continuous
+  linear map of the coefficient spaces and viewed as symbols of any larger order, in the
+  namespace `TauCeti`:
   `continuousOn_sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization_toSymbol`.
 
 ## Main definitions
@@ -61,6 +64,7 @@ on smooth sections. This is the bundle form of the chart quantization
 * `TauCeti.sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization`: raising the order of
   the symbols is following the quantization by an inclusion of Sobolev spaces.
 * `TauCeti.exists_forall_norm_sectionChartSobolevQuantization_le`,
+  `TauCeti.exists_forall_norm_sectionChartSobolevQuantization_map_le`,
   `TauCeti.continuousOn_sectionChartSobolevQuantization`: uniform bounds and continuity in the
   symbols.
 
@@ -359,6 +363,32 @@ theorem exists_forall_norm_sectionChartSobolevQuantization_le {α : Type*}
         Finset.sum_le_sum fun k _ ↦ ?_)⟩
   gcongr
   exact hC i l k a ha
+
+/-- **Uniform bounds for mapped symbols.** Let `Φ : (V₀ →L[ℂ] W₀) →L[ℝ] (V →L[ℂ] W)` be a
+continuous linear map of the coefficient spaces, such as a conjugation. If symbols `Tᵢ(a)` with
+values in `V₀ →L[ℂ] W₀` all vanish at the positions outside a compact set `Kᵢ` and each of their
+seminorms on `Kᵢ` is bounded uniformly in `a ∈ S`, then the chart quantizations on the Sobolev
+scale of their images `Φ(Tᵢ(a))` are bounded uniformly in `a ∈ S`. -/
+theorem exists_forall_norm_sectionChartSobolevQuantization_map_le {α : Type*}
+    {V₀ W₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [NormedAddCommGroup W₀]
+    [NormedSpace ℂ W₀] (Φ : (V₀ →L[ℂ] W₀) →L[ℝ] (V →L[ℂ] W))
+    {T : α → γ → Symbol n V₀ W₀ m} (hT : ∀ a i, (T a i).HasCompactSpatialSupport) {S : Set α}
+    (K : γ → Compacts (CoordinateSpace n))
+    (hTK : ∀ a ∈ S, ∀ i, ∀ x ∉ K i, ∀ ξ, (T a i).coefficient (x, ξ) = 0)
+    (hTb : ∀ i β, BddAbove ((fun a ↦ Symbol.seminorm (K i) β [] (T a i)) '' S)) (r : ℝ) :
+    ∃ C, ∀ a ∈ S, ‖sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀
+      s' χ₀ hχ₀ (fun i ↦ (T a i).map Φ) (fun i ↦ (hT a i).map Φ) r‖ ≤ C := by
+  refine exists_forall_norm_sectionChartSobolevQuantization_le he ψ t ρ hρ b he' φ t' χ hχ b' hc θ
+    ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ (fun a i ↦ (hT a i).map Φ) K
+    (fun a ha i x hx ξ ↦
+      Symbol.coefficient_map_eq_zero_of_coefficient_eq_zero Φ (hTK a ha i x hx ξ))
+    (fun i β ↦ ?_) r
+  -- The seminorms of `Φ(Tᵢ(a))` are at most `‖Φ‖` times those of `Tᵢ(a)`.
+  obtain ⟨C, hC⟩ := hTb i β
+  refine ⟨‖Φ‖ * C, ?_⟩
+  rintro _ ⟨a, ha, rfl⟩
+  exact (Symbol.seminorm_map_le Φ.opNorm_nonneg Φ.le_opNorm _ _ _ _).trans
+    (mul_le_mul_of_nonneg_left (hC ⟨a, ha, rfl⟩) Φ.opNorm_nonneg)
 
 /-- **Continuity in the spectral parameter.** Let `Bᵢ` be parameter-dependent symbols of order `m`
 with values in `V₀ →L[ℂ] W₀` on the spectral parameters `Λ`, vanishing at the positions outside a

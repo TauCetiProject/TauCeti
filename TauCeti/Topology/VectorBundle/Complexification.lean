@@ -318,6 +318,7 @@ theorem trivializationAt_complexification_continuousLinearMapAt (𝕜 : Type*)
        (trivializationAt F E a ⟨x, imaginaryPart (E x) u⟩).2⟩ := by
   rw [← Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hx,
     ← Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hx]
+  simp only [trivializationAt_complexification]
   exact (trivializationAt F E a).continuousLinearMapAt_complexification 𝕜 hx u
 
 /-! #### Continuity characterization and total-space homeomorphisms -/

@@ -256,35 +256,6 @@ private theorem sectionChartSobolevExtension_comp_sectionChartSobolevQuantizatio
   simp only [LinearMap.rangeClosureMap_toRangeClosure]
   rw [← map_smul, ← map_sub, h u, map_add]
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **Uniform bounds.** If matrix symbols `Tᵢ(a)` vanish at the positions outside compact sets `Kᵢ`
-and each of their seminorms on `Kᵢ` is bounded uniformly in `a ∈ S`, then the chart quantizations on
-the Sobolev scale of `ℂ ⊗ V` of the `Tᵢ(a)` conjugated by the coordinates in `b_ℂ` are bounded
-uniformly in `a ∈ S`. -/
-private theorem exists_forall_norm_sectionChartSobolevQuantization_map_le {α : Type*} {m : ℝ}
-    {T : α → κ → Symbol n (ι → ℂ) (ι → ℂ) m} (hT : ∀ a i, (T a i).HasCompactSpatialSupport)
-    {S : Set α} (K : κ → Compacts (CoordinateSpace n))
-    (hTK : ∀ a ∈ S, ∀ i, ∀ x ∉ K i, ∀ ξ, (T a i).coefficient (x, ξ) = 0)
-    (hTb : ∀ i β, BddAbove ((fun a ↦ Symbol.seminorm (K i) β [] (T a i)) '' S))
-    (ψ₀ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (r : ℝ) :
-    ∃ C, ∀ a ∈ S, ‖sectionChartSobolevQuantization he φ (fun i ↦ (t i).complexification) ρ hρ bℂ
-      he φ (fun i ↦ (t i).complexification) ρ hρ bℂ he θ ψ₀ (fun i ↦ (t i).complexification) ρ hρ
-      (fun i ↦ (t i).complexification) ρ hρ (fun i ↦ (T a i).map Ψ) (fun i ↦ (hT a i).map _)
-      r‖ ≤ C := by
-  have hΨ (A : (ι → ℂ) →L[ℂ] (ι → ℂ)) : ‖Ψ A‖ ≤ ‖Ψ‖ * ‖A‖ := (Ψ).le_opNorm A
-  refine exists_forall_norm_sectionChartSobolevQuantization_le he φ _ ρ hρ _ he φ _ ρ hρ _ he θ ψ₀
-    _ ρ hρ _ ρ hρ (fun a i ↦ (hT a i).map _) K
-    (fun a ha i x hx ξ ↦
-      Symbol.coefficient_map_eq_zero_of_coefficient_eq_zero _ (hTK a ha i x hx ξ))
-    (fun i β ↦ ?_) r
-  -- Conjugation multiplies the seminorms by at most the norm of `Ψ`.
-  obtain ⟨C, hC⟩ := hTb i β
-  refine ⟨‖Ψ‖ * C, ?_⟩
-  rintro _ ⟨a, ha, rfl⟩
-  refine (Symbol.seminorm_map_le (ContinuousLinearMap.opNorm_nonneg _) hΨ _ _ _ _).trans ?_
-  gcongr
-  exact hC ⟨a, ha, rfl⟩
-
 open ParameterSymbol in
 /-- **Seeley's resolvent parametrix on the Sobolev scale of a vector bundle.** Let `P` be a real
 differential operator of order at most `2` on the smooth sections of `V` whose geometric principal
@@ -412,12 +383,12 @@ theorem exists_sectionChartSobolevExtension_comp_sectionChartSobolevQuantization
   refine ⟨fun z i ↦ (B i).toSymbol z, hQ, T', hTc, fun z i ↦ rfl, fun r ↦ ?_, fun r ↦ ?_,
     fun r z hz ↦ ?_⟩
   · -- The operators `Op(Tᵢ(z))` are bounded uniformly in `z ∈ Λ`, by the seminorms of `Tᵢ(z)`.
-    refine exists_forall_norm_sectionChartSobolevQuantization_map_le b he t hρ hTc Kψ
-      (fun z _ i x hx ↦ hT'ψ i z x hx) (fun i β ↦ ?_) ψ r
+    refine exists_forall_norm_sectionChartSobolevQuantization_map_le he φ _ ρ hρ _ he φ _ ρ hρ _
+      he θ ψ _ ρ hρ _ ρ hρ Ψ hTc Kψ (fun z _ i x hx ↦ hT'ψ i z x hx) (fun i β ↦ ?_) r
     obtain ⟨C, hC⟩ := hTb i (Kψ i) β []
     refine ⟨C, ?_⟩
     rintro _ ⟨z, hz, rfl⟩
-    simpa [hT', show z ∈ Λ from hz] using hC ⟨⟨z, hz⟩, rfl⟩
+    simpa [hT', SetLike.mem_coe.1 hz] using hC ⟨⟨z, hz⟩, rfl⟩
   · exact continuousOn_sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization_toSymbol
       he φ _ ρ hρ _ he φ _ ρ hρ _ he θ φ _ ρ hρ _ ρ hρ B Ψ (by norm_num) hQ Kψ (fun i z ↦ hBψ i z) r
   · -- On smooth sections this is the parametrix identity on `M`.
