@@ -163,6 +163,16 @@ theorem rectangleIntegral_eq (φ : RoughForm I M F 2) (u : ℝ × ℝ → M) (a 
   funext i
   fin_cases i <;> rfl
 
+/-- The integrand `φ_{f(z)}(∂_s f, ∂_t f)` of the integral over `f` at `z` only depends on the
+germ of `f` at `z`. -/
+theorem apply_mfderiv_congr_of_eventuallyEq (φ : RoughForm I M F 2) {f g : ℝ × ℝ → M}
+    {z : ℝ × ℝ} (h : f =ᶠ[𝓝 z] g) :
+    φ (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (0, 1)] =
+      φ (g z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (0, 1)] :=
+  (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) f φ z (1, 0) (0, 1)).symm.trans
+    ((congrArg (fun η ↦ η ![(1, 0), (0, 1)]) (h.mpullback_eq (I := 𝓘(ℝ, ℝ × ℝ)) φ)).trans
+      (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) g φ z (1, 0) (0, 1)))
+
 /-- The integrand `φ_{f(z)}(∂_s f, ∂_t f)` of the integral over `f` only depends on the germ of
 `f`: on a measurable set near each point of which `f` and `g` agree, the integrands of `f` and `g`
 have the same integral. -/
@@ -170,11 +180,7 @@ theorem setIntegral_apply_mfderiv_congr (φ : RoughForm I M F 2) {f g : ℝ × �
     {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (h : ∀ z ∈ s, f =ᶠ[𝓝 z] g) :
     ∫ z in s, φ (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (0, 1)] =
       ∫ z in s, φ (g z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (0, 1)] :=
-  setIntegral_congr_fun hs fun z hz ↦
-    (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) f φ z (1, 0) (0, 1)).symm.trans
-      ((congrArg (fun η ↦ η ![(1, 0), (0, 1)])
-        ((h z hz).mpullback_eq (I := 𝓘(ℝ, ℝ × ℝ)) φ)).trans
-        (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) g φ z (1, 0) (0, 1)))
+  setIntegral_congr_fun hs fun z hz ↦ apply_mfderiv_congr_of_eventuallyEq φ (h z hz)
 
 /-- For a continuous form `φ` and a `C¹` map `u`, the integral over `u` on a rectangle is, by
 Fubini, the integral of `φ_{u(z)}(∂_s u, ∂_t u)` over the rectangle. -/

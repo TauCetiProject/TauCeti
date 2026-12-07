@@ -647,12 +647,8 @@ theorem RawCap.area_transportAlong_pairOfPantsInputHomotopy (hφ : IsSmoothForm 
     measurableSet_Ioi.prod measurableSet_Icc
   have hvint : IntegrableOn (fun z ↦ φ (v z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0),
       mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)]) (Ici 0 ×ˢ Icc 0 1) :=
-    ((hint.congr_set_ae hae).congr_fun (fun z hz ↦
-      (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) (u ∘ endChart q) φ z (1, 0) (0, 1)).symm.trans
-        ((congrArg (fun η ↦ η ![(1, 0), (0, 1)])
-          ((hnhds z hz).mpullback_eq (I := 𝓘(ℝ, ℝ × ℝ)) φ)).trans
-          (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) v φ z (1, 0) (0, 1)))) hmeas).congr_set_ae
-      hae.symm
+    ((hint.congr_set_ae hae).congr_fun
+      (fun z hz ↦ apply_mfderiv_congr_of_eventuallyEq φ (hnhds z hz)) hmeas).congr_set_ae hae.symm
   have e := RawCap.area_transportAlong_eq_sub_setIntegral hφ hdφ hvd hvp hξ hξp hξΦ hvsrc hvconv
     hvint (pairOfPantsInputHomotopy hu.continuousOn hq hγ).symm
     (pairOfPantsInputHomotopy_symm_apply_of_mem_Ioo hu.continuousOn hq hγ) h' h
