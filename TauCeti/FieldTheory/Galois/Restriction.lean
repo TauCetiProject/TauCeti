@@ -74,6 +74,10 @@ restriction, and conjugation transport properties.
   the image of restriction of scalars.
 * `AlgEquiv.index_range_restrictScalarsHom`: in a finite Galois tower `K ⊆ L ⊆ M`, the image of
   `Gal(M/L)` in `Gal(M/K)` has index `[L : K]`.
+* `MonoidHom.kerEquivOfRestrictNormalHom`: if `f : G →* G'` corresponds to restriction
+  `Gal(M/K) →* Gal(L/K)` under `e : G ≃* Gal(M/K)` and an injective `e' : G' →* Gal(L/K)`, then
+  `e` identifies `f.ker` with `Gal(M/L)`; hence `[M : L] = #f.ker` when `M / K` is Galois
+  (`MonoidHom.finrank_eq_natCard_ker_of_restrictNormalHom`).
 * `AlgEquiv.restrictNormal_mul_restrictScalars`: multiplying by an automorphism of the top field
   over the intermediate one does not change the restriction.
 * `AlgEquiv.restrictNormalHom_of_compatible`: a compatible pair of maps between normal
@@ -537,6 +541,63 @@ theorem AlgEquiv.index_range_restrictScalarsHom [FiniteDimensional K M] [IsGaloi
     (by rw [IsGalois.card_aut_eq_finrank K M, ← Module.finrank_mul_finrank K L M, mul_comm])
 
 end Tower
+
+/-! ### Relative Galois groups from a restriction square -/
+
+section KerEquiv
+
+variable {K L M : Type*} [Field K] [Field L] [Field M] [Algebra K L] [Algebra K M] [Algebra L M]
+  [IsScalarTower K L M] [Normal K L] {G G' : Type*} [Group G] [Group G']
+  (f : G →* G') (e : G ≃* Gal(M/K)) (e' : G' →* Gal(L/K)) (he' : Function.Injective e')
+  (hf : ∀ x, AlgEquiv.restrictNormalHom L (e x) = e' (f x))
+include he' hf
+
+/-- Under `e`, the kernel of `f` maps onto the subgroup `embeddingSubgroup K L M` of `Gal(M/K)`
+fixing `L`. -/
+private theorem MonoidHom.map_ker_eq_embeddingSubgroup :
+    f.ker.map (e : G →* Gal(M/K)) = TauCeti.embeddingSubgroup K L M := by
+  rw [← TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup,
+    AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom K L M]
+  ext σ
+  obtain ⟨x, rfl⟩ := e.surjective σ
+  rw [Subgroup.mem_map, MonoidHom.mem_ker, hf]
+  refine ⟨fun ⟨y, hy, hyx⟩ ↦ ?_, fun hx ↦ ⟨x, ?_, rfl⟩⟩
+  · obtain rfl := e.injective hyx
+    simp [MonoidHom.mem_ker.mp hy]
+  · exact MonoidHom.mem_ker.mpr (he' (hx.trans e'.map_one.symm))
+
+/-- **The relative Galois group of a restriction square.** Let `M / L / K` be a tower with `L / K`
+normal, let `e : G ≃* Gal(M/K)` and let `e' : G' →* Gal(L/K)` be injective. If a hom `f : G →* G'`
+corresponds under `e` and `e'` to restriction `Gal(M/K) →* Gal(L/K)`, then `e` identifies the
+kernel of `f` with `Gal(M/L)`. -/
+noncomputable def MonoidHom.kerEquivOfRestrictNormalHom : f.ker ≃* Gal(M/L) :=
+  ((e.subgroupMap f.ker).trans
+    (MulEquiv.subgroupCongr (f.map_ker_eq_embeddingSubgroup e e' he' hf))).trans
+    (TauCeti.algEquivEquivEmbeddingSubgroup K L M).symm
+
+/-- Restricting scalars of `f.kerEquivOfRestrictNormalHom e e' he' hf x` to `K` recovers `e x`. -/
+@[simp]
+theorem MonoidHom.restrictScalars_kerEquivOfRestrictNormalHom (x : f.ker) :
+    (f.kerEquivOfRestrictNormalHom e e' he' hf x).restrictScalars K = e x := by
+  rw [← TauCeti.coe_algEquivEquivEmbeddingSubgroup_apply K L M]
+  simp [MonoidHom.kerEquivOfRestrictNormalHom]
+
+/-- Pointwise evaluation of `f.kerEquivOfRestrictNormalHom e e' he' hf` agrees with `e`. -/
+@[simp]
+theorem MonoidHom.kerEquivOfRestrictNormalHom_apply (x : f.ker) (y : M) :
+    f.kerEquivOfRestrictNormalHom e e' he' hf x y = e x y := by
+  rw [← AlgEquiv.restrictScalars_apply K, f.restrictScalars_kerEquivOfRestrictNormalHom]
+
+/-- **The relative degree of a restriction square.** In the situation of
+`MonoidHom.kerEquivOfRestrictNormalHom`, if `M / K` is Galois then `[M : L]` is the order of the
+kernel of `f`. When `M / L` is infinite, both sides are `0`. -/
+theorem MonoidHom.finrank_eq_natCard_ker_of_restrictNormalHom [IsGalois K M] :
+    Module.finrank L M = Nat.card f.ker := by
+  rw [← TauCeti.natCard_embeddingSubgroup K L M,
+    ← Nat.card_congr (TauCeti.algEquivEquivEmbeddingSubgroup K L M).toEquiv,
+    Nat.card_congr (f.kerEquivOfRestrictNormalHom e e' he' hf).toEquiv]
+
+end KerEquiv
 
 /-! ### Restriction to a simple normal subextension -/
 
