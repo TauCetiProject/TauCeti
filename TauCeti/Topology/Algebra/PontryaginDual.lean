@@ -205,8 +205,7 @@ private theorem continuous_quotientLift_of_compactLifts
   exact (ContinuousMonoidHom.quotientLift_mk
     (show G →ₜ* Circle from χ'.val) H _ x).symm ▸ hχ' hxM
 
-/-- Precomposition identifies quotient characters homeomorphically with characters trivial on
-the normal subgroup, whenever compact sets in the quotient admit compact lifts. -/
+/-- The native quotient homomorphism equivalence with the dual carrier made explicit. -/
 private def quotientCharacterEquiv : PontryaginDual (G ⧸ H) ≃ H.pontryaginAnnihilator :=
   (quotientContinuousMonoidHomEquiv (H := Circle) H).trans
     ((Equiv.cast (by rfl) : (G →ₜ* Circle) ≃ PontryaginDual G).subtypeEquiv
@@ -249,7 +248,8 @@ def pontryaginDualQuotientEquivAnnihilator
       change (quotientCharacterEquiv H (χ * ψ) : PontryaginDual G) =
         (quotientCharacterEquiv H χ : PontryaginDual G) *
           (quotientCharacterEquiv H ψ : PontryaginDual G)
-      rw [quotientCharacterEquiv_coe, quotientCharacterEquiv_coe, quotientCharacterEquiv_coe]
+      rw [quotientCharacterEquiv_coe, quotientCharacterEquiv_coe,
+        quotientCharacterEquiv_coe]
       exact map_mul _ χ ψ
     continuous_toFun := ((PontryaginDual.map (quotientMkContinuousMonoidHom H)).continuous.subtype_mk
       (fun χ ↦ (quotientCharacterEquiv_coe H χ) ▸ (quotientCharacterEquiv H χ).property)).congr
