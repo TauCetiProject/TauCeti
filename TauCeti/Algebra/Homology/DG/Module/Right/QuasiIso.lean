@@ -52,7 +52,9 @@ roofs `M ← P → N` are Mathlib's right fractions for it.
   nonzero elements is a quasi-isomorphism.
 * `TauCeti.DGRightModuleHom.cohomologyMap_mem_cohomologyGrading`: a morphism preserves the degrees
   of cohomology classes, and a quasi-isomorphism is surjective in each degree
-  (`TauCeti.DGRightModuleHom.IsQuasiIso.exists_mem_cohomologyGrading_cohomologyMap_eq`).
+  (`TauCeti.DGRightModuleHom.IsQuasiIso.exists_mem_cohomologyGrading_cohomologyMap_eq`), so it
+  induces bijections `TauCeti.DGRightModuleHom.cohomologyGradingMap` in each degree
+  (`TauCeti.DGRightModuleHom.IsQuasiIso.bijective_cohomologyGradingMap`).
 * `TauCeti.DGRightModuleHom.IsQuasiIso.bijective_of_differential_eq_zero`,
   `TauCeti.DGRightModuleCat.IsQuasiIso.bijective_of_differential_eq_zero`: a quasi-isomorphism
   between modules with zero differentials is bijective.
@@ -295,6 +297,20 @@ theorem cohomologyMap_mem_cohomologyGrading (f : DGRightModuleHom hM hN) {p : �
     rw [cyclesMap_apply_coe]
     exact GradedFunLike.map_mem f hz)
 
+/-- The map induced on the cohomology of degree `p` by a morphism of DG right modules. -/
+noncomputable def cohomologyGradingMap (f : DGRightModuleHom hM hN) (p : ℤ) :
+    hM.cohomologyGrading p →ₗ[R] hN.cohomologyGrading p where
+  toFun v := ⟨f.cohomologyMap v, f.cohomologyMap_mem_cohomologyGrading v.property⟩
+  map_add' v w := Subtype.ext (map_add _ (v : hM.Cohomology) w)
+  map_smul' r v := Subtype.ext (f.cohomologyMap_smul r v)
+
+/-- The map induced on the cohomology of degree `p` is the map on cohomology. -/
+@[simp]
+theorem coe_cohomologyGradingMap_apply (f : DGRightModuleHom hM hN) (p : ℤ)
+    (v : hM.cohomologyGrading p) :
+    (f.cohomologyGradingMap p v : hN.Cohomology) = f.cohomologyMap v :=
+  (rfl)
+
 /-- **A quasi-isomorphism is surjective in each degree of cohomology**: every class of degree `p`
 of the target is the image of a class of degree `p` of the source. -/
 theorem IsQuasiIso.exists_mem_cohomologyGrading_cohomologyMap_eq {f : DGRightModuleHom hM hN}
@@ -306,6 +322,14 @@ theorem IsQuasiIso.exists_mem_cohomologyGrading_cohomologyMap_eq {f : DGRightMod
   rw [DirectSum.map_decompose_restrict hN.cohomologyGrading hM.cohomologyGrading f.cohomologyMap
     (fun _ _ ↦ f.cohomologyMap_mem_cohomologyGrading) p x,
     DirectSum.decompose_of_mem_same _ hy]
+
+/-- **A quasi-isomorphism is bijective in each degree of cohomology.** -/
+theorem IsQuasiIso.bijective_cohomologyGradingMap {f : DGRightModuleHom hM hN}
+    (hf : f.IsQuasiIso) (p : ℤ) : Function.Bijective (f.cohomologyGradingMap p) := by
+  refine ⟨fun v w hvw ↦ Subtype.ext (((isQuasiIso_iff f).1 hf).1 ?_), fun w ↦ ?_⟩
+  · rw [← coe_cohomologyGradingMap_apply, ← coe_cohomologyGradingMap_apply, hvw]
+  · obtain ⟨v, hv, hfv⟩ := hf.exists_mem_cohomologyGrading_cohomologyMap_eq w.property
+    exact ⟨⟨v, hv⟩, Subtype.ext hfv⟩
 
 end DGRightModuleHom
 
