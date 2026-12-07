@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.HopfModification
 public import TauCeti.AlgebraicTopology.Singular.LefschetzNumber.FixedPoint
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # The Lefschetz–Hopf theorem for simplicial self-maps
@@ -40,8 +41,8 @@ that local degree, the *unit local contribution*.
   is `0`.
 
 In both cases this is `(-1) ^ q` times the diagonal entry of the induced map `f_#` of ordered
-chains at the cell (`AbstractSimplicialComplex.hopfSimplexIndex_realizationMap`), which is
-`sign π` or `0` (`TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding_comp`). Summing over
+chains at the cell (`AbstractSimplicialComplex.intCast_hopfSimplexIndex_realizationMap`), which
+is `sign π` or `0` (`TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding_comp`). Summing over
 the simplices, the index of `|f|` is the alternating sum of the traces of `f_#` over every
 commutative ring
 (`PreAbstractSimplicialComplex.SimplicialMap.`
@@ -57,8 +58,8 @@ the subdivision operator `Sd^r`, which are not treated here.
 
 ## Main results
 
-* `AbstractSimplicialComplex.hopfSimplexIndex_realizationMap`: the index of the Hopf modification
-  of `|f|` on the open simplex of a `q`-cell `c` is `(-1) ^ q (f_#)_(c, c)`.
+* `AbstractSimplicialComplex.intCast_hopfSimplexIndex_realizationMap`: the index of the Hopf
+  modification of `|f|` on the open simplex of a `q`-cell `c` is `(-1) ^ q (f_#)_(c, c)`.
 * `PreAbstractSimplicialComplex.SimplicialMap.`
   `intCast_globalFixedPointIndex_realizationMap_eq_finsum_trace`:
   `i(|f|) = ∑ₙ (-1) ^ n tr (f_# : Cₙ(K; R) → Cₙ(K; R))` over every commutative ring `R`.
@@ -219,12 +220,12 @@ private theorem localDegree_permChartMap (π : Equiv.Perm (Fin (q + 1)))
   set A := permChartMap π
   set L : (Fin q → ℝ) →L[ℝ] Fin q → ℝ := LinearMap.toContinuousLinearMap
     (permChartMatrix π).mulVecLin
-  have hdet : L.det = Equiv.Perm.sign π := by
-    rw [ContinuousLinearMap.det, LinearMap.coe_toContinuousLinearMap, Matrix.det_mulVecLin,
-      det_permChartMatrix]
-  have hdet0 : L.det ≠ 0 := by
-    rw [hdet]
-    rcases Int.units_eq_one_or (Equiv.Perm.sign π) with h | h <;> simp [h]
+  have hdetM : (permChartMatrix π).det ≠ 0 := by
+    rw [det_permChartMatrix]
+    exact Int.cast_ne_zero.2 (Units.ne_zero _)
+  have hLM : L.det = (permChartMatrix π).det := by
+    rw [ContinuousLinearMap.det, LinearMap.coe_toContinuousLinearMap, Matrix.det_mulVecLin]
+  have hdet0 : L.det ≠ 0 := hLM ▸ hdetM
   -- `A` is affine with linear part `L`, and its only point over `c` is `c`.
   have hA : HasFDerivAt A L c := by
     have : (A : (Fin q → ℝ) → Fin q → ℝ) =
@@ -241,16 +242,14 @@ private theorem localDegree_permChartMap (π : Equiv.Perm (Fin (q + 1)))
       have h := hz.trans (permChartMap_barycentre π).symm
       simp only [A, permChartMap, ContinuousMap.coe_mk, add_right_inj] at h
       rw [Matrix.mulVec_sub, h, sub_self]
-    have hdetM : (permChartMatrix π).det ≠ 0 := by
-      rw [det_permChartMatrix]
-      rcases Int.units_eq_one_or (Equiv.Perm.sign π) with h | h <;> simp [h]
     exact sub_eq_zero.1 (Matrix.eq_zero_of_mulVec_eq_zero hdetM hsub)
   -- `G` is `A` restricted to `W`, which contains the fibre of `A` over `c`.
   have hGA : G = A.comp ⟨((↑) : W → Fin q → ℝ), continuous_subtypeVal⟩ :=
     ContinuousMap.ext hG
   rw [hGA, o.localDegree_comap o hn hn (j := ⟨((↑) : W → Fin q → ℝ), continuous_subtypeVal⟩)
       W.isOpenEmbedding' A (by rw [hfib]; exact singleton_subset_iff.2 ⟨⟨c, hcW⟩, rfl⟩),
-    o.localDegree_eq_localIndex o hn hn A hfib, o.localIndex_eq_sign_det hn hA hdet0, hdet]
+    o.localDegree_eq_localIndex o hn hn A hfib, o.localIndex_eq_sign_det hn hA hdet0, hLM,
+    det_permChartMatrix]
   rcases Int.units_eq_one_or (Equiv.Perm.sign π) with h | h <;> simp [h]
 
 end Permutation
@@ -260,24 +259,6 @@ end Permutation
 section SimplicialMap
 
 variable {ι : Type*} [LinearOrder ι] {K : AbstractSimplicialComplex ι}
-
-/-- If the images under `g` of the vertices of an ordered simplex `p` contain all its vertices,
-then `g` permutes them: `g (p j) = p (π j)` for a permutation `π`. -/
-private theorem exists_perm_of_subset_image {q : ℕ} (p : Fin (q + 1) ↪ ι) (g : ι → ι)
-    (h : Finset.univ.map p ⊆ (Finset.univ.map p).image g) :
-    ∃ π : Equiv.Perm (Fin (q + 1)), ∀ j, g (p j) = p (π j) := by
-  have hτ (j : Fin (q + 1)) : ∃ k, g (p k) = p j := by
-    obtain ⟨v, hv, hvj⟩ := Finset.mem_image.1 (h (Finset.mem_map_of_mem p (Finset.mem_univ j)))
-    obtain ⟨k, -, rfl⟩ := Finset.mem_map.1 hv
-    exact ⟨k, hvj⟩
-  choose τ hτ using hτ
-  have hinj : Function.Injective τ := fun j j' hjj' ↦
-    p.injective (by rw [← hτ j, ← hτ j', hjj'])
-  set e := Equiv.ofBijective τ (Finite.injective_iff_bijective.1 hinj)
-  refine ⟨e.symm, fun k ↦ ?_⟩
-  obtain ⟨j, rfl⟩ := e.surjective k
-  rw [Equiv.symm_apply_apply]
-  exact hτ j
 
 variable (f : PreAbstractSimplicialComplex.SimplicialMap K.toPreAbstractSimplicialComplex
   K.toPreAbstractSimplicialComplex)
@@ -352,12 +333,13 @@ private theorem localDegree_chartReading_eq_zero
   refine (o.comap W.isOpenEmbedding').localDegree_eq_zero_of_notMem_range o _
     (Module.finrank_fin_fun ℝ) G fun ⟨z, _⟩ ↦ ?_
   obtain ⟨hz, hpos⟩ := hW.subset z.property
-  refine hπ (exists_perm_of_subset_image p f fun v hv ↦ ?_)
-  obtain ⟨j, -, rfl⟩ := Finset.mem_map.1 hv
+  refine hπ (p.exists_perm_of_range_subset_image f ?_)
+  rintro _ ⟨j, rfl⟩
   have hmem : p j ∈ (f.realizationMap ((openSimplexChart hσ).symm z)).val.support :=
     Finsupp.mem_support_iff.2 (hpos j).ne'
-  rwa [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap,
+  rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap,
     support_openSimplexChart_symm hσ hz] at hmem
+  simpa using hmem
 
 end ChartReading
 
@@ -370,12 +352,14 @@ private theorem tupleChain_apply_self_eq_zero {R : Type*} [Ring R] {q : ℕ}
   by_contra h
   have himage := TauCeti.OrderedSimplicialChain.val_eq_image_of_mem_support_tupleChain
     (Finsupp.mem_support_iff.2 h)
-  refine hπ (exists_perm_of_subset_image c.vertexEmbedding f (le_of_eq ?_))
-  calc Finset.univ.map c.vertexEmbedding = c.val.val := by
-        rw [Finset.map_eq_image, c.image_vertexEmbedding]
-    _ = Finset.univ.image (f ∘ c.vertexEmbedding) := himage
-    _ = (Finset.univ.image c.vertexEmbedding).image f := Finset.image_image.symm
-    _ = (Finset.univ.map c.vertexEmbedding).image f := by rw [Finset.map_eq_image]
+  refine hπ (c.vertexEmbedding.exists_perm_of_range_subset_image f ?_)
+  rintro _ ⟨j, rfl⟩
+  have hj : c.vertexEmbedding j ∈ c.val.val := by
+    rw [← c.image_vertexEmbedding]
+    exact Finset.mem_image_of_mem _ (Finset.mem_univ j)
+  rw [himage] at hj
+  obtain ⟨k, -, hk⟩ := Finset.mem_image.1 hj
+  exact ⟨_, ⟨k, rfl⟩, hk⟩
 
 variable {ε : ℝ} (hε₀ : 0 < ε) (hε : ∀ σ ∈ K, ε * σ.card < 1)
 
@@ -390,7 +374,7 @@ ordered chains, over any ring `R`:
 When `f` permutes the vertices of `c` by `π`, both sides are `(-1) ^ q sign π`: the chart reading
 of `f` on the open simplex is the affine map permuting its vertices, of local degree `sign π` at
 the barycentre. Otherwise both sides vanish. -/
-theorem hopfSimplexIndex_realizationMap [Finite ι] {R : Type*} [Ring R] {q : ℕ}
+theorem intCast_hopfSimplexIndex_realizationMap [Finite ι] {R : Type*} [Ring R] {q : ℕ}
     (c : RealizationCell K q) :
     (hopfSimplexIndex hε₀ hε f.realizationMap c.val.val : R) =
       (-1) ^ q * TauCeti.OrderedSimplicialChain.map R f q (Finsupp.single c 1) c := by
@@ -478,8 +462,8 @@ The index of `|f|` is that of its Hopf modification `ψ`, which is homotopic to 
 of `ψ` is the sum of its indices on the open simplices
 (`AbstractSimplicialComplex.globalFixedPointIndex_hopfModification_eq_sum_hopfSimplexIndex`). On
 the open simplex of an `n`-cell `c` that index is `(-1) ^ n` times the diagonal entry of `f_#` at
-`c` (`AbstractSimplicialComplex.hopfSimplexIndex_realizationMap`), and the trace is the sum of the
-diagonal entries (`TauCeti.trace_hom_orderedSimplicialChainComplex_X_eq_sum`). -/
+`c` (`AbstractSimplicialComplex.intCast_hopfSimplexIndex_realizationMap`), and the trace is the sum
+of the diagonal entries (`TauCeti.trace_hom_orderedSimplicialChainComplex_X_eq_sum`). -/
 theorem intCast_globalFixedPointIndex_realizationMap_eq_finsum_trace (R : Type*) [CommRing R] :
     (f.realizationMap.globalFixedPointIndex : R) = ∑ᶠ n : ℕ, (-1 : R) ^ n *
       LinearMap.trace R _ ((TauCeti.orderedSimplicialChainComplexMap R f).f n).hom := by
@@ -505,7 +489,7 @@ theorem intCast_globalFixedPointIndex_realizationMap_eq_finsum_trace (R : Type*)
   · refine Finset.sum_congr rfl fun n _ ↦ ?_
     rw [TauCeti.trace_hom_orderedSimplicialChainComplex_X_eq_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    rw [hopfSimplexIndex_realizationMap f hε₀ hε c]
+    rw [intCast_hopfSimplexIndex_realizationMap f hε₀ hε c]
     simp [TauCeti.orderedSimplicialChainComplexMap_f]
   · rw [Function.mem_support] at hn
     rw [Finset.coe_range, Set.mem_Iio]
