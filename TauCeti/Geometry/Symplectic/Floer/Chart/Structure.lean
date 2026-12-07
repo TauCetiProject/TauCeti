@@ -98,49 +98,30 @@ theorem exists_chartStructure_tames [I.Boundaryless]
         1 / 2 * ‖v‖ ^ 2 ≤ Jc.symplecticForm hJc v (J₀.chartStructure q L y v) := by
   set φ := extChartAt I q
   have hq : φ q ∈ φ.target := mem_extChartAt_target q
-  let A : AlmostComplexStructure E :=
-    ⟨(Floer.almostComplexInChartAt I q (fun (_ : ℝ × ℝ) x ↦ J₀.almostComplexStructureAt x)
-      (0, φ q)).toLinearMap, LinearMap.ext fun v ↦ by
-        simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, LinearMap.neg_apply,
-          LinearMap.id_apply] using Floer.almostComplexInChartAt_apply_apply hq (0 : ℝ × ℝ) v⟩
-  obtain ⟨Jc, hJc, L, hL⟩ := A.exists_continuousLinearEquiv_euclideanSpace_conj
-  set f := J₀.chartStructure q L
-  set y₀ := L (φ q)
-  -- At `y₀` the structure in the chart is `J_c`.
-  have hcenter (v) : f y₀ v = Jc v := by
-    rw [chartStructure_apply, L.symm_apply_apply]
-    -- `A` is, by definition, the structure read in the chart at `φ q`.
-    exact (hL (L.symm v)).trans (by rw [L.apply_symm_apply])
-  have hopen : IsOpen (L.symm ⁻¹' φ.target) :=
-    (isOpen_extChartAt_target q).preimage L.symm.continuous
-  have hy₀ : y₀ ∈ L.symm ⁻¹' φ.target := by simpa [y₀] using hq
-  have hcont : ContinuousAt f y₀ :=
-    (contDiffOn_chartStructure J₀ q L (n := 0)).continuousOn.continuousAt (hopen.mem_nhds hy₀)
-  have hev : ∀ᶠ y in 𝓝 y₀, y ∈ L.symm ⁻¹' φ.target ∧ dist (f y) (f y₀) < 1 / 2 :=
-    Filter.Eventually.and (hopen.mem_nhds hy₀) (Metric.tendsto_nhds.1 hcont (1 / 2) one_half_pos)
-  obtain ⟨r, hr, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hev
-  refine ⟨Jc, hJc, L, r, ‖f y₀‖ + 1, hr, fun y hy ↦ (hsub hy).1, fun y hy ↦ ?_,
-    fun y hy v ↦ ?_⟩
-  · have h := (hsub hy).2
-    rw [dist_eq_norm] at h
-    linarith [norm_le_norm_add_norm_sub' (f y) (f y₀)]
-  · -- `⟪J_c v, f y v⟫ = ‖v‖² + ⟪J_c v, (f y - f y₀) v⟫`, and the error term is at most `‖v‖² / 2`.
-    have h := (hsub hy).2
-    rw [dist_eq_norm] at h
-    have hJv : ‖Jc v‖ = ‖v‖ := by
-      rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
-        ← real_inner_self_eq_norm_sq, hJc]
-    have herr : |⟪Jc v, (f y - f y₀) v⟫| ≤ ‖v‖ * (1 / 2 * ‖v‖) := by
-      refine (abs_real_inner_le_norm _ _).trans ?_
-      rw [hJv]
-      gcongr
-      exact ((f y - f y₀).le_opNorm v).trans (mul_le_mul_of_nonneg_right h.le (norm_nonneg _))
-    have hsplit : Jc.symplecticForm hJc v (f y v) = ‖v‖ ^ 2 + ⟪Jc v, (f y - f y₀) v⟫ := by
-      rw [AlmostComplexStructure.symplecticForm_apply, sub_apply, hcenter,
-        inner_sub_right, hJc, real_inner_self_eq_norm_sq]
-      ring
-    rw [hsplit]
-    nlinarith [neg_abs_le ⟪Jc v, (f y - f y₀) v⟫]
+  have hopen : IsOpen φ.target := isOpen_extChartAt_target q
+  -- The structure read in the chart is continuous at `φ q`, where it is a complex structure.
+  have hcont : ContinuousAt (fun x ↦ Floer.almostComplexInChartAt I q
+      (fun (_ : ℝ × ℝ) x ↦ J₀.almostComplexStructureAt x) (0, x)) (φ q) :=
+    ((Floer.contDiffOn_almostComplexInChartAt_const J₀ q (Q := ℝ × ℝ) (n := 0)).continuousOn
+      |>.continuousAt (prod_mem_nhds univ_mem (hopen.mem_nhds hq))).comp
+        (continuousAt_const.prodMk continuousAt_id)
+  obtain ⟨Jc, hJc, L, hev⟩ :=
+    AlmostComplexStructure.exists_eventually_half_mul_norm_sq_le_symplecticForm hcont
+      (Floer.almostComplexInChartAt_apply_apply hq 0)
+  have hL : Tendsto L.symm (𝓝 (L (φ q))) (𝓝 (φ q)) := by
+    simpa only [L.symm_apply_apply] using L.symm.continuous.tendsto (L (φ q))
+  have hy₀ : L (φ q) ∈ L.symm ⁻¹' φ.target := by simpa using hq
+  obtain ⟨r, hr, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.1
+    (Filter.Eventually.and ((hopen.preimage L.symm.continuous).mem_nhds hy₀) (hL.eventually hev))
+  refine ⟨Jc, hJc, L, r, ‖J₀.chartStructure q L (L (φ q))‖ + 1, hr, fun y hy ↦ (hsub hy).1,
+    fun y hy ↦ ?_, fun y hy v ↦ ?_⟩
+  · have h : ‖J₀.chartStructure q L y - J₀.chartStructure q L (L (φ q))‖ < 1 / 2 := by
+      rw [chartStructure, chartStructure, L.symm_apply_apply]
+      exact (hsub hy).2.1
+    linarith [norm_le_norm_add_norm_sub' (J₀.chartStructure q L y)
+      (J₀.chartStructure q L (L (φ q)))]
+  · rw [chartStructure_apply]
+    exact (hsub hy).2.2 v
 
 end TauCeti.SmoothAlmostComplexStructure
 
