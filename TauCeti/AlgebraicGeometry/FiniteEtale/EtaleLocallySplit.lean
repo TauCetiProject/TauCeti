@@ -102,7 +102,9 @@ private noncomputable def overSpecPiULiftIso (A : Type u) [CommRing A] (n : ℕ)
     simp only [Over.mk_hom, Functor.mapIso_hom, Iso.op_hom, Scheme.Spec_map, Spec.algebraMap,
       ← Spec.map_comp]
     -- The two ring maps agree since `AlgEquiv.piCongrLeft` is an `A`-algebra map.
-    congr 1)
+    refine congrArg Spec.map ?_
+    ext x
+    simp)
 
 /-- **Finite étale schemes are étale locally trivial.** Every finite étale `S`-scheme becomes a
 trivial cover after base change to an affine étale neighbourhood of any given point of `S`. -/
