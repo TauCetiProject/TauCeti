@@ -156,7 +156,7 @@ variable [FiniteDimensional ℝ V]
 /-- **The Kepler energy–momentum map is proper over the bound values.** For `m, κ > 0` and a set
 `U` of values `(E, ℓ)` with `E < 0` and `ℓ ≠ 0`, for instance an open set of regular bound values,
 the energy–momentum map `(H, L)` of the punctured phase space, restricted to the states over `U`, is
-a proper map onto `U`. -/
+a proper map to `U`. -/
 theorem isProperMap_restrictPreimage_centralForceEnergyMomentum_kepler (hm : 0 < m)
     (hκ : 0 < κ) {U : Set (Fin 2 → ℝ)} (hU : ∀ c ∈ U, c 0 < 0 ∧ c 1 ≠ 0) :
     IsProperMap (U.restrictPreimage

@@ -170,7 +170,7 @@ theorem norm_fst_mem_Icc_and_norm_snd_le_kepler (hm : 0 < m) (hκ : 0 < κ) {E�
       _ = (2 * m * κ / ℓ₀) ^ 2 := by field_simp
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hbound
 
-/-- **The Kepler energy–momentum map is proper over the bound values.** For `m, κ > 0` and a compact
+/-- **States over a compact set of bound values form a compact set.** For `m, κ > 0` and a compact
 set `K` of values `(E, ℓ)` with `E < 0` and `ℓ ≠ 0`, the states off the collision set whose energy
 and angular momentum lie in `K` form a compact set. -/
 theorem isCompact_setOf_centralForceEnergyMomentum_kepler_mem [FiniteDimensional ℝ V] (hm : 0 < m)
