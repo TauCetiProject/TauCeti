@@ -109,7 +109,7 @@ theorem integral_oneForm_comp (hγ : AbsolutelyContinuousOnInterval γ (θ a) (�
 /-- The **contour integral** `∫ t in a..b, deriv γ t • f (γ t)` along an absolutely continuous
 curve `γ` in `ℂ` is preserved by a monotone or antitone absolutely continuous change of parameter,
 with its oriented image interval, when its integrand along `γ` is integrable. -/
-theorem integral_deriv_smul_comp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+theorem integral_deriv_smul_comp_reparam {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
     {γ : ℝ → ℂ} {f : ℂ → G} (hγ : AbsolutelyContinuousOnInterval γ (θ a) (θ b))
     (hθ : AbsolutelyContinuousOnInterval θ a b) (hab : a ≤ b)
     (horder : MonotoneOn θ (Icc a b) ∨ AntitoneOn θ (Icc a b))

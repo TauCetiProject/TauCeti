@@ -13,8 +13,8 @@ import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.SingularPart
 import TauCeti.Data.Finset.Basic
-import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
-import TauCeti.Topology.MetricSpace.Arclength.Basic
+import TauCeti.MeasureTheory.Function.MetricDerivative.ConstantSpeed
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # The Hungerbühler–Wasem generalized residue theorem for contour cycles
@@ -220,8 +220,9 @@ theorem hungerbuhlerWasem_residueTheorem_comp (hU : IsOpen U) (S : Finset ℂ)
   -- interval.
   have hQΓ : ∀ γ ∈ FreeAddCommGroup.support C, ∀ u ∈ uIcc (θ γ γ.a) (θ γ γ.b),
       AnalyticAt ℂ (fun z ↦ ∑ s ∈ T, q s z) (Γ γ u) := fun γ hγ u hu ↦ by
-    obtain ⟨t, ht, rfl⟩ := intermediate_value_uIcc (hθ γ hγ).continuousOn hu
-    simpa only [hγΓ γ hγ ht, Function.comp_apply] using hQγ γ hγ t ht
+    obtain ⟨t, ht, htu⟩ := (hγΓ γ hγ).image_uIcc_subset_image (hθ γ hγ).continuousOn
+      (mem_image_of_mem (Γ γ) hu)
+    exact htu ▸ hQγ γ hγ t ht
   -- The theorem for meromorphic integrands applies to `f` minus those singular parts.
   have hF := hungerbuhlerWasem_residueTheorem_of_meromorphicAt hU S hFd hFm hCU Γ θ hΓ hθ horder
     hγΓ hbase hnull (fun γ hγ ↦ (hA γ hγ).sub_analyticAt fun u hu _ ↦ hQΓ γ hγ u hu)
@@ -338,33 +339,17 @@ theorem hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On (hU : IsOpen U) (S :
     HasCauchyPV C f
       (2 * (Real.pi : ℂ) * Complex.I * ∑ s ∈ S, windingNumber s C * residue f s) := by
   -- Each curve is its arclength parametrization, an immersion, composed with its cumulative
-  -- variation, which runs from `0` to the length.
-  have hθa (γ : AbsolutelyContinuousClosedCurve) :
-      variationOnFromTo (⇑γ) (Icc γ.a γ.b) γ.a γ.a = 0 := variationOnFromTo.self _ _ _
-  have hθb (γ : AbsolutelyContinuousClosedCurve) :
-      variationOnFromTo (⇑γ) (Icc γ.a γ.b) γ.a γ.b = (eVariationOn (⇑γ) (Icc γ.a γ.b)).toReal :=
-    variationOnFromTo.eq_toReal_eVariationOn_Icc _ _ _
-  have ha (γ) (hγC : γ ∈ FreeAddCommGroup.support C) : γ.a ∈ Icc γ.a γ.b :=
-    left_mem_Icc.2 (hab γ hγC)
-  have hlbv (γ) (hγC : γ ∈ FreeAddCommGroup.support C) :=
-    (hγ γ hγC).boundedVariationOn_Icc.locallyBoundedVariationOn
+  -- variation, which runs from `0` to the length (`arclength_factorization`).
   refine hungerbuhlerWasem_residueTheorem_comp hU S hf hmero hCU
     (fun γ ↦ naturalParameterization (⇑γ) (Icc γ.a γ.b) γ.a)
     (fun γ ↦ variationOnFromTo (⇑γ) (Icc γ.a γ.b) γ.a) (fun γ hγC ↦ ?_) (fun γ hγC ↦ ?_)
-    (fun γ hγC ↦ .inl ?_) (fun γ hγC t ht ↦ ?_) hbase hnull (fun γ hγC ↦ ?_) (fun γ hγC ↦ ?_)
-  · rw [hθa, hθb]
-    exact (hγ γ hγC).isPwC1ImmersionOn_naturalParameterization (hZ γ hγC) (hright γ hγC)
-      (hleft γ hγC)
-  · simpa only [uIcc_of_le (hab γ hγC)] using
-      (hγ γ hγC).absolutelyContinuousOnInterval.absolutelyContinuousOnInterval_variationOnFromTo
-  · exact (variationOnFromTo.monotoneOn (hlbv γ hγC) (ha γ hγC)).mono
-      (uIcc_of_le (hab γ hγC)).subset
-  · exact ((hlbv γ hγC).naturalParameterization_variationOnFromTo (ha γ hγC)
-      (uIcc_of_le (hab γ hγC) ▸ ht)).symm
-  · rw [hθa, hθb]
-    exact hA γ hγC
-  · rw [hθa, hθb]
-    exact hB γ hγC
+    (fun γ hγC ↦ .inl ?_) (fun γ hγC ↦ ?_) hbase hnull (fun γ hγC ↦ ?_) (fun γ hγC ↦ ?_)
+  all_goals
+    obtain ⟨hθa, hθb, hθ, hθm, hfactor⟩ :=
+      (hγ γ hγC).absolutelyContinuousOnInterval.arclength_factorization (hab γ hγC)
+    try rw [hθa, hθb]
+  exacts [(hγ γ hγC).isPwC1ImmersionOn_naturalParameterization (hZ γ hγC) (hright γ hγC)
+    (hleft γ hγC), hθ, hθm, hfactor, hA γ hγC, hB γ hγC]
 
 /-- **The generalized residue theorem for a cycle with simple poles whose curves stop**: for `C`
 as in `hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On`, when every prescribed singularity on

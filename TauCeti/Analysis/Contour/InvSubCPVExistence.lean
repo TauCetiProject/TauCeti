@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Contour.PwC1ImmersionOn
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Calculus.OneSidedDerivLimit
 import TauCeti.Analysis.Contour.Chord.QuotientAsymptotics
+import TauCeti.Analysis.Contour.ConditionDischarge
 import TauCeti.Analysis.Contour.Crossing.Finiteness
 import TauCeti.Analysis.Contour.Crossing.PVAggregation
 import TauCeti.Analysis.Contour.Crossing.Windows
@@ -165,12 +166,10 @@ exists: every crossing of `s` is interior. -/
 theorem IsPwC1ImmersionOn.cauchyPVExistsAt_inv_sub_of_closed {γ : ℝ → ℂ} {a b : ℝ} {s : ℂ}
     (h_imm : IsPwC1ImmersionOn γ a b) (hclosed : γ a = γ b) (hs : γ a ≠ s) :
     CauchyPVExistsAt γ a b (fun z => (z - s)⁻¹) s := by
-  have interior {c d : ℝ} (hcd : γ c = γ d) (hc : γ c ≠ s) (t : ℝ) (ht : t ∈ Icc c d)
-      (hts : γ t = s) : t ∈ Ioo c d :=
-    ⟨ht.1.lt_of_ne fun h ↦ hc (h ▸ hts), ht.2.lt_of_ne fun h ↦ hc (hcd.trans (h ▸ hts))⟩
   rcases le_total a b with hab | hba
-  · exact h_imm.cauchyPVExistsAt_inv_sub hab (interior hclosed hs)
-  · exact (h_imm.symm.cauchyPVExistsAt_inv_sub hba (interior hclosed.symm (hclosed ▸ hs))).symm
+  · exact h_imm.cauchyPVExistsAt_inv_sub hab (mem_Ioo_of_closed_of_ne hclosed hs)
+  · exact (h_imm.symm.cauchyPVExistsAt_inv_sub hba
+      (mem_Ioo_of_closed_of_ne hclosed.symm (hclosed ▸ hs))).symm
 
 end TauCeti.Contour
 

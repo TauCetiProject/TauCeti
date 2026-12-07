@@ -23,8 +23,8 @@ import TauCeti.Analysis.Contour.Crossing.Finiteness
 import TauCeti.Analysis.Contour.FlatnessOne
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.SingularPart
-import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
-import TauCeti.Topology.MetricSpace.Arclength.Basic
+import TauCeti.MeasureTheory.Function.MetricDerivative.ConstantSpeed
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # The Hungerbühler–Wasem generalized residue theorem
@@ -209,15 +209,15 @@ theorem PolarPartDecomposition.hasCauchyPV_analyticRemainder_add_residue_sum_of_
   have hγΓ' : EqOn (Γ ∘ θ) γ (uIoo a b) := fun t ht ↦ (hγΓ (uIoo_subset_uIcc_self ht)).symm
   -- `θ` maps `[[a, b]]` onto `[[θ a, θ b]]`, so `Γ` runs in `U`.
   have hΓU (u : ℝ) (hu : u ∈ uIcc (θ a) (θ b)) : Γ u ∈ U := by
-    obtain ⟨t, ht, rfl⟩ := intermediate_value_uIcc hθ.continuousOn hu
-    simpa only [hγΓ ht, Function.comp_apply] using hγU t ht
+    obtain ⟨t, ht, htu⟩ := hγΓ.image_uIcc_subset_image hθ.continuousOn (mem_image_of_mem Γ hu)
+    exact htu ▸ hγU t ht
   have h := decomp.hasCauchyPV_analyticRemainder_add_residue_sum_of_conditions hU h_ord hSU
     hΓ_imm (by rw [hΓa, hΓb, hclosed]) (by rwa [hΓa]) hΓU hA hB
   -- The remainder is continuous along `Γ`, so its contour integral is invariant under the
   -- change of parameter.
   have hint : (∫ t in a..b, deriv γ t • decomp.analyticRemainder (γ t)) =
       ∫ u in θ a..θ b, deriv Γ u • decomp.analyticRemainder (Γ u) := by
-    rw [← hΓ.integral_deriv_smul_comp hθ hab horder' (by
+    rw [← hΓ.integral_deriv_smul_comp_reparam hθ hab horder' (by
       simpa only [Function.comp_apply] using
         hΓ.intervalIntegrable_deriv_of_finiteDimensional.smul_continuousOn
           (decomp.analyticRemainder_differentiableOn.continuousOn.comp hΓ.continuousOn hΓU))]
@@ -368,26 +368,17 @@ theorem hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On {f : ℂ → ℂ} {U
   -- The arclength parametrization `Γ` is a piecewise `C¹` immersion
   -- (`IsPiecewiseC1On.isPwC1ImmersionOn_naturalParameterization`), and `γ` is `Γ` composed with
   -- the cumulative variation `θ`, so `hungerbuhlerWasem_residueTheorem_comp` applies.
+  have hAC := hγ.absolutelyContinuousOnInterval
+  obtain ⟨hθa, hθb, hθ, hθm, hfactor⟩ := hAC.arclength_factorization hab
   set Γ := naturalParameterization γ (Icc a b) a
   set θ := variationOnFromTo γ (Icc a b) a
-  have hAC := hγ.absolutelyContinuousOnInterval
-  have hBV := hγ.boundedVariationOn_Icc
-  have hlbv := hBV.locallyBoundedVariationOn
-  have ha : a ∈ Icc a b := left_mem_Icc.2 hab
-  have hθa : θ a = 0 := variationOnFromTo.self _ _ _
-  have hθb : θ b = (eVariationOn γ (Icc a b)).toReal :=
-    variationOnFromTo.eq_toReal_eVariationOn_Icc γ a b
   have himage : Γ '' uIcc (θ a) (θ b) = γ '' uIcc a b := by
-    rw [hθa, hθb, uIcc_of_le ENNReal.toReal_nonneg, uIcc_of_le hab]
-    exact hBV.image_naturalParameterization_Icc hγ.continuousOn_Icc hab
-  have hfactor : EqOn (Γ ∘ θ) γ (uIoo a b) := fun t ht ↦
-    hlbv.naturalParameterization_variationOnFromTo ha (Ioo_subset_Icc_self (uIoo_of_le hab ▸ ht))
+    rw [hθa, hθb]
+    exact hγ.boundedVariationOn_Icc.image_naturalParameterization_uIcc hγ.continuousOn_Icc hab
   have h := hungerbuhlerWasem_residueTheorem_comp hU S Γ (θ := θ)
     (by rw [hθa, hθb]; exact hγ.isPwC1ImmersionOn_naturalParameterization hZ hright hleft)
-    (by rw [hθa, hθb]
-        exact hBV.naturalParameterization_zero_eq_naturalParameterization_toReal_eVariationOn hab
-          hclosed)
-    (by simpa only [hθa, Γ, hlbv.naturalParameterization_zero ha] using hγa)
+    ((hfactor left_mem_uIcc).symm.trans (hclosed.trans (hfactor right_mem_uIcc)))
+    (by simpa only [hfactor left_mem_uIcc, Function.comp_apply] using hγa)
     (fun t ht ↦ by
       obtain ⟨u, hu, hut⟩ := himage ▸ mem_image_of_mem Γ ht
       exact hut ▸ hγU u hu)
@@ -395,11 +386,11 @@ theorem hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On {f : ℂ → ℂ} {U
     (isNullHomologous_iff.2 fun z hz ↦ by
       rw [hθa, hθb, hAC.windingNumber_naturalParameterization hab]
       exact isNullHomologous_iff.1 hnull z hz)
-    (by rw [hθa, hθb]; exact hA) (by rw [hθa, hθb]; exact hB)
-    (by simpa only [θ, uIcc_of_le hab] using hAC.absolutelyContinuousOnInterval_variationOnFromTo)
-    hab (.inl (variationOnFromTo.monotoneOn hlbv ha))
-  simp only [windingNumber_congr_curve hfactor] at h
-  exact h.congr_curve hfactor
+    (by rw [hθa, hθb]; exact hA) (by rw [hθa, hθb]; exact hB) hθ hab
+    (.inl (uIcc_of_le hab ▸ hθm))
+  have hfactor' : EqOn (Γ ∘ θ) γ (uIoo a b) := fun t ht ↦ (hfactor (uIoo_subset_uIcc_self ht)).symm
+  simp only [windingNumber_congr_curve hfactor'] at h
+  exact h.congr_curve hfactor'
 
 /-- **Half-residue: the winding-`½` on-cycle case of HW Thm 3.3** — the `S = {s}`
 specialisation: when the generalized winding number of the closed, null-homologous immersion
@@ -533,8 +524,7 @@ theorem _root_.TauCeti.IsPiecewiseC1On.conditionAprime_naturalParameterization_o
   refine conditionAprime_of_simple_poles (hγ.isPwC1ImmersionOn_naturalParameterization hZ hright
     hleft) (by rwa [min_eq_left ENNReal.toReal_nonneg,
       hBV.locallyBoundedVariationOn.naturalParameterization_zero (left_mem_Icc.2 hab)]) ?_
-  rwa [uIcc_of_le ENNReal.toReal_nonneg, hBV.image_naturalParameterization_Icc
-    hγ.continuousOn_Icc hab, ← uIcc_of_le hab]
+  rwa [hBV.image_naturalParameterization_uIcc hγ.continuousOn_Icc hab]
 
 /-- Along the arclength parametrization of a continuous curve `γ` in `U` of bounded variation on
 `[a, b]`, **condition (B) is automatic** for `f` holomorphic on `U ∖ S` when every prescribed
@@ -547,10 +537,7 @@ theorem _root_.BoundedVariationOn.conditionB_naturalParameterization_of_simple_p
     (h_simple : ∀ s ∈ S, s ∈ γ '' Set.uIcc a b →
       ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
     ConditionB (naturalParameterization γ (Icc a b) a) 0 (eVariationOn γ (Icc a b)).toReal f := by
-  have himage : naturalParameterization γ (Icc a b) a '' uIcc 0 (eVariationOn γ (Icc a b)).toReal =
-      γ '' uIcc a b := by
-    rw [uIcc_of_le ENNReal.toReal_nonneg, uIcc_of_le hab]
-    exact hγ.image_naturalParameterization_Icc hcont hab
+  have himage := hγ.image_naturalParameterization_uIcc hcont hab
   refine conditionB_of_simple_poles hU (fun u hu ↦ ?_) hf (himage ▸ h_simple)
   obtain ⟨t, ht, htu⟩ := himage ▸ mem_image_of_mem _ hu
   exact htu ▸ hγU t ht
