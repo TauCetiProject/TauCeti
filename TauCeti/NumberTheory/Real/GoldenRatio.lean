@@ -33,7 +33,8 @@ and `q` that are not both zero, which holds because the product is the nonzero i
   `⌊φ⌋ = 1`, `Int.fract φ = φ - 1`, and `φ` is a fixed point of the Gauss map
   `x ↦ (Int.fract x)⁻¹`.
 * `TauCeti.aroots_X_sq_sub_X_sub_one`: the complex roots of `X² - X - 1` are `φ` and `ψ`.
-* `TauCeti.inv_goldenRatio_eq_goldenRatio_sub_one`: `φ⁻¹ = φ - 1`.
+* `TauCeti.inv_goldenRatio_eq_goldenRatio_sub_one`, `TauCeti.inv_goldenRatio_sq`: `φ⁻¹ = φ - 1`
+  and `φ⁻¹ ^ 2 = 1 - φ⁻¹`.
 * `TauCeti.goldenEval_apply`: the evaluation at `φ` sends `a + b ω` to `a + b φ`.
 * `TauCeti.log_goldenRatio_lt_one_half`: `Real.log Real.goldenRatio < 1 / 2`.
 * `TauCeti.one_le_abs_mul_goldenRatio_sub_mul_abs_mul_goldenConj_sub`: for integers `p` and `q`
@@ -54,6 +55,11 @@ open scoped goldenRatio
 /-- The inverse of the golden ratio is `φ⁻¹ = φ - 1`. -/
 theorem inv_goldenRatio_eq_goldenRatio_sub_one : φ⁻¹ = φ - 1 := by
   rw [Real.inv_goldenRatio, ← Real.one_sub_goldenConj]
+  ring
+
+/-- The square of the inverse of the golden ratio is `φ⁻¹ ^ 2 = 1 - φ⁻¹`. -/
+theorem inv_goldenRatio_sq : φ⁻¹ ^ 2 = 1 - φ⁻¹ := by
+  rw [Real.inv_goldenRatio, neg_sq, Real.goldenConj_sq]
   ring
 
 /-- Evaluation of `ℤ[φ] = QuadraticAlgebra ℤ 1 1`, whose generator `ω` satisfies `ω² = 1 + ω`, at

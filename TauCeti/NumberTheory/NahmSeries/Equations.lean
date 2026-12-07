@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.NumberTheory.Real.GoldenRatio
+import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
 # Nahm equations and the Nahm discriminant
@@ -488,15 +489,11 @@ theorem nahmEq_two_goldenRatio_inv : NahmEq !![(2 : ℝ)] fun _ ↦ φ⁻¹ := b
 `x = 1 - φ⁻¹ = φ⁻²`, whose square root is `φ⁻¹`. -/
 theorem nahmEq_half_one_sub_goldenRatio_inv : NahmEq !![(1 / 2 : ℝ)] fun _ ↦ 1 - φ⁻¹ := by
   have h0 : 0 < φ⁻¹ := inv_pos.2 Real.goldenRatio_pos
-  -- `φ⁻¹ ^ 2 = 1 - φ⁻¹`, as `φ⁻¹ = -ψ` and `ψ ^ 2 = ψ + 1` for the conjugate `ψ` of `φ`.
-  have hsq : φ⁻¹ ^ 2 = 1 - φ⁻¹ := by
-    rw [Real.inv_goldenRatio, neg_sq, Real.goldenConj_sq]
-    ring
   refine ⟨fun _ ↦ ⟨sub_pos.2 (inv_lt_one_of_one_lt₀ Real.one_lt_goldenRatio),
     sub_lt_self 1 h0⟩, fun i ↦ ?_⟩
   fin_cases i
   simp only [Fin.prod_univ_one, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_fin_one]
-  rw [← hsq, ← Real.sqrt_eq_rpow, Real.sqrt_sq h0.le, hsq]
+  rw [← inv_goldenRatio_sq, ← Real.sqrt_eq_rpow, Real.sqrt_sq h0.le, inv_goldenRatio_sq]
   ring
 
 /-- The Nahm discriminant of `A = 2` at the golden solution `z = φ⁻¹` is `φ + 2 = (5 + √5) / 2`;

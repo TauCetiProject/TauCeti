@@ -8,8 +8,9 @@ module
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.NumberTheory.Nahm.Clearing
 public import TauCeti.NumberTheory.NahmSeries.PositiveSolution
-import Mathlib.LinearAlgebra.Matrix.Integer
 import Mathlib.Tactic.ComputeDegree
+import TauCeti.LinearAlgebra.Matrix.Integer
+import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
 # The coordinate fields of the positive Nahm solution
@@ -190,14 +191,9 @@ solves the unsigned Nahm equations of a rational matrix `A` at a point where
 `ℚ`. -/
 theorem NahmEq.isIntegral [DecidableEq ι] (h : NahmEq (A.map ((↑) : ℚ → ℝ)) x)
     (hH : (nahmHessian (A.map ((↑) : ℚ → ℝ)) x).det ≠ 0) (i : ι) : IsIntegral ℚ (x i) := by
-  -- Clear the denominators of `A`: `A.num = A.den • A` is integral.
-  have hM : A.num.map ((↑) : ℤ → ℝ) = (A.den : ℝ) • A.map ((↑) : ℚ → ℝ) := by
-    ext j k
-    have hjk : (A.num j k : ℚ) = A.den * A j k := by
-      rw [← A.num_div_den j k, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 A.den_ne_zero)]
-    simpa using congrArg ((↑) : ℚ → ℝ) hjk
   rw [← positiveRootLift_pow A.den_ne_zero (h.pos i).le]
-  exact (h.isIntegral_positiveRootLift hM hH i).pow _
+  -- Clear the denominators of `A`: `A.num = A.den • A` is integral.
+  exact (h.isIntegral_positiveRootLift (Matrix.map_num_eq_den_smul_map A) hH i).pow _
 
 /-- **The positive solution is algebraic.** For a rational matrix `A` that is positive
 semidefinite over `ℝ`, every coordinate of `TauCeti.nahmSolution A` is algebraic over `ℚ`: it is
@@ -403,15 +399,11 @@ theorem nahmSolution_map_half :
 is its positive square root `φ⁻¹`, not `-φ⁻¹`. -/
 theorem positiveRootLift_two_nahmSolution_map_half :
     positiveRootLift 2 (nahmSolution (!![(1 / 2 : ℚ)].map ((↑) : ℚ → ℝ))) = fun _ ↦ φ⁻¹ := by
-  -- `φ⁻¹ ^ 2 = 1 - φ⁻¹`, as `φ⁻¹ = -ψ` and `ψ ^ 2 = ψ + 1` for the conjugate `ψ` of `φ`.
-  have hsq : φ⁻¹ ^ 2 = 1 - φ⁻¹ := by
-    rw [Real.inv_goldenRatio, neg_sq, Real.goldenConj_sq]
-    ring
   rw [nahmSolution_map_half]
   ext
   exact ((eq_positiveRootLift_iff two_ne_zero
     (sub_nonneg.2 (inv_le_one_of_one_le₀ Real.one_lt_goldenRatio.le))
-    (inv_pos.2 Real.goldenRatio_pos).le).2 hsq).symm
+    (inv_pos.2 Real.goldenRatio_pos).le).2 inv_goldenRatio_sq).symm
 
 /-- For `A = 1 / 2` the coherent Nahm field for `d = 2` is the Nahm field: the positive root lift
 `y = φ⁻¹` and the positive solution `x = 1 - φ⁻¹` satisfy `y = 1 - x` and `x = y ^ 2`. -/
@@ -434,12 +426,8 @@ theorem finrank_nahmField_half : Module.finrank ℚ (nahmField !![(1 / 2 : ℚ)]
     simp only [nahmField_def, nahmSolution_map_half, Set.range_const]
   have hmonic : (X ^ 2 - C 3 * X + 1 : ℚ[X]).Monic := by monicity!
   have hroot : aeval ((1 - φ⁻¹ : ℝ) : ℂ) (X ^ 2 - C 3 * X + 1 : ℚ[X]) = 0 := by
-    -- `φ⁻¹ ^ 2 = 1 - φ⁻¹`, as `φ⁻¹ = -ψ` and `ψ ^ 2 = ψ + 1` for the conjugate `ψ` of `φ`.
-    have hsq : φ⁻¹ ^ 2 = 1 - φ⁻¹ := by
-      rw [Real.inv_goldenRatio, neg_sq, Real.goldenConj_sq]
-      ring
     have h : (1 - φ⁻¹) ^ 2 - 3 * (1 - φ⁻¹) + 1 = 0 := by
-      linear_combination hsq
+      linear_combination inv_goldenRatio_sq
     simpa using congrArg ((↑) : ℝ → ℂ) h
   have hint : IsIntegral ℚ ((1 - φ⁻¹ : ℝ) : ℂ) := ⟨_, hmonic, by rwa [← aeval_def]⟩
   rw [hfield, IntermediateField.adjoin.finrank hint]
