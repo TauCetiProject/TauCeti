@@ -49,14 +49,6 @@ universe u
 variable (k : Type u) [Field k] {p : ℕ} [Fact p.Prime] [CharP k p] (a : ℕ)
   (ha : Nat.card k = p ^ a) (G : CommGrp (Over (Spec (CommRingCat.of k))))
 
-/-- On a point `z : T ⟶ G` over `k`, the endomorphism `F ≫ ψ − id` of `G` is `(F_T ≫ z ≫ ψ) / z`,
-where `F_T` is the `q`-power Frobenius of `T`. -/
-private theorem comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom (ψ : G ⟶ G)
-    {T : Over (Spec (CommRingCat.of k))} (z : T ⟶ G.X) :
-    z ≫ (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom =
-      (qPowerFrobeniusOver k a ha T ≫ z ≫ ψ.hom.hom.hom) / z := by
-  simp [GrpObj.comp_div, reassoc_of% comp_qPowerFrobeniusOver]
-
 /-- For every endomorphism `ψ` of a commutative group scheme `G` over a finite field, the
 endomorphism `F ≫ ψ − id` of `G` is formally étale, without any finiteness assumption on `G`; here
 `F` is the `q`-power Frobenius. The Lang map is the case `ψ = id`, and `F ^ n − id` the case
@@ -70,7 +62,7 @@ theorem formallyEtale_qPowerFrobeniusCommGrpHom_comp_sub_id (ψ : G ⟶ G) :
   let L := (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom
   let ψ' := ψ.hom.hom.hom
   have hL {T : Over (Spec (CommRingCat.of k))} (z : T ⟶ G.X) :=
-    comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom k a ha G ψ z
+    comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom k a ha ψ z
   let T' := Over.mk (h ≫ G.X.hom)
   let T := Over.mk (i ≫ h ≫ G.X.hom)
   let j : T ⟶ T' := Over.homMk i

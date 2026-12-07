@@ -145,15 +145,13 @@ theorem surjective_rationalPointsNorm [LocallyOfFinitePresentation G.X.hom]
     exact Category.comp_id _)
   have ht : t ≫ N = toUnit T ≫ y := Over.OverMorphism.ext ht₀
   -- `t` is fixed by the `q ^ n`-power Frobenius of `Spec Ω`: `F ^ n (t) / t = L (N t) = L y = 1`.
-  have hNL : N ≫ (langMap k a ha G).hom.hom.hom =
-      (End.of (qPowerFrobeniusOver k a ha G.X) ^ n).asHom / 𝟙 G.X := by
-    simpa using congrArg (fun f ↦ f.hom.hom.hom) (frobeniusNorm_comp_langMap k a ha G n)
   have hyL : y ≫ (langMap k a ha G).hom.hom.hom = 1 :=
     (exists_comp_langKernelι_iff_comp_langMap k a ha y).1 (exists_comp_langKernelι k a ha y)
   have hfix : (End.of (qPowerFrobeniusOver k a ha T) ^ n).asHom ≫ t = t := by
     have h : t ≫ N ≫ (langMap k a ha G).hom.hom.hom = 1 := by
       rw [reassoc_of% ht, hyL, comp_one]
-    rwa [hNL, GrpObj.comp_div, comp_qPowerFrobeniusOver_pow, Category.comp_id, div_eq_one] at h
+    rwa [frobeniusNorm_hom_hom_hom_comp_langMap_hom_hom_hom, GrpObj.comp_div,
+      comp_qPowerFrobeniusOver_pow, Category.comp_id, div_eq_one] at h
   -- `t` comes from a point `x ∈ G(E)` through an embedding `e : E → Ω` over `k`.
   let e : E →ₐ[k] Ω := IsAlgClosed.lift
   obtain ⟨x, hx⟩ :=
