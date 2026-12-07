@@ -11,7 +11,6 @@ public import Mathlib.Analysis.Complex.Circle
 -- from coefficient vectors, derivatives at roots, reflected polynomials, split polynomials, the
 -- circle (`z * conj z = 1`, its infinitude and `Circle.exp` with its derivative) and the values
 -- of the conjugate reflection.
-import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Algebra.BigOperators.Intervals
@@ -115,6 +114,22 @@ private lemma nonneg_of_forall_ne {n : ℕ} {P : ℂ[X]} (η : ℂ)
     (fun w hw ↦ h w fun h' ↦ mem_compl_singleton_iff.1 hw (Circle.coe_injective (h'.trans hz.symm)))
     continuousOn_const hg.continuousOn (dense_compl_singleton z z)
 
+/-- A function `f : ℝ → ℂ` with `0 ≤ f t` for all `t` (in the `ComplexOrder` scope) and
+`f 0 = 0` has derivative `0` at `0`. -/
+private lemma hasDerivAt_eq_zero_of_nonneg {f : ℝ → ℂ} {f' : ℂ} (hf : HasDerivAt f f' 0)
+    (hnn : ∀ t, 0 ≤ f t) (h0 : f 0 = 0) : f' = 0 := by
+  have hre := IsLocalMin.hasDerivAt_eq_zero (f := fun t ↦ (f t).re) (a := 0)
+    (Filter.Eventually.of_forall fun t ↦ by simpa [h0] using (Complex.nonneg_iff.1 (hnn t)).1)
+    (by simpa only [Function.comp_def, Complex.reCLM_apply] using
+      Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 hf)
+  have him : HasDerivAt (fun t ↦ (f t).im) 0 0 :=
+    (hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun t ↦ (Complex.nonneg_iff.1 (hnn t)).2.symm)
+  have him' : HasDerivAt (fun t ↦ (f t).im) f'.im 0 := by
+    simpa only [Function.comp_def, Complex.imCLM_apply] using
+      Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 hf
+  exact Complex.ext hre (him'.unique him)
+
 /-- A root `ζ` on the circle of a polynomial `P` with `conj z ^ n * P z ≥ 0` on the circle is
 a root of `P /ₘ (X - C ζ)`. -/
 private lemma eval_divByMonic_eq_zero {n : ℕ} {P : ℂ[X]} (ζ : Circle)
@@ -136,18 +151,8 @@ private lemma eval_divByMonic_eq_zero {n : ℕ} {P : ℂ[X]} (ζ : Circle)
   have hnn' : ∀ t, 0 ≤ f t := fun t ↦ by
     simpa only [f, γ, Circle.coe_mul, starRingEnd_apply] using hnn (ζ * Circle.exp t)
   have hf0 : f 0 = 0 := by simp only [f, hγ0, hroot, mul_zero]
-  have hre := IsLocalMin.hasDerivAt_eq_zero (f := fun t ↦ (f t).re) (a := 0)
-    (Filter.Eventually.of_forall fun t ↦ by simpa [hf0] using (Complex.nonneg_iff.1 (hnn' t)).1)
-    (by simpa only [Function.comp_def, Complex.reCLM_apply] using
-      Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 hf)
-  have him : HasDerivAt (fun t ↦ (f t).im) 0 0 :=
-    (hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun t ↦ (Complex.nonneg_iff.1 (hnn' t)).2.symm)
-  have him' : HasDerivAt (fun t ↦ (f t).im) f'.im 0 := by
-    simpa only [Function.comp_def, Complex.imCLM_apply] using
-      Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 hf
-  have h : f' = 0 := Complex.ext hre (him'.unique him)
-  simpa [hf', Circle.coe_ne_zero, Complex.I_ne_zero] using h
+  simpa [hf', Circle.coe_ne_zero, Complex.I_ne_zero] using
+    hasDerivAt_eq_zero_of_nonneg hf hnn' hf0
 
 /-- On the circle, the twisted value of `(X - C η) * ((X - C (conj η)⁻¹) * R)` at index `n + 1` is
 `‖z - η‖ ^ 2` times the twisted value of `C (-(conj η)⁻¹) * R` at index `n`. -/
