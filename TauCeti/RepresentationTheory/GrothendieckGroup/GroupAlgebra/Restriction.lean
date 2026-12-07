@@ -71,6 +71,7 @@ variable (k : Type u) [Ring k] {G H K : Type u} [Monoid G] [Monoid H] [Monoid K]
 `φ : H →* G` with `G` finite, viewing a finitely generated `k[G]`-module as a `k[H]`-module
 through `φ` induces `G₀(k[G]) →+ G₀(k[H])`. When `k` is commutative, on the class of a
 representation `ρ` of `G` it is the class of `ρ ∘ φ` (`TauCeti.resK0_of_asModule`). -/
+@[expose]
 noncomputable def resK0 (φ : H →* G) :
     ExactK0 (finiteModulesExactStructure k[G]) →+ ExactK0 (finiteModulesExactStructure k[H]) :=
   (MonoidAlgebra.mapDomainRingHom k φ).finiteModulesK0Restrict

@@ -63,32 +63,11 @@ theorem resK0_cartanMap (x : ExactK0.{u} (finiteProjectiveModulesExactStructure 
     (E := finiteProjectiveModulesExactStructure k[G])
     (fun hT ↦ by simpa only [finiteProjectiveModulesExactStructure_eq_split,
       ExactStructure.split_conflation] using hT)).surjective x
-  induction y using SplitK0.induction_on with
-  | zero => simp
-  | of P =>
-    rw [ExactK0.fromSplitEquiv_apply, ExactK0.fromSplit_of, cartanMap_of, resK0_of]
-    simp only [resProjK0, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom,
-      Function.comp_apply]
-    rw [ExactK0.fromSplitEquiv_symm_of (fun hT ↦ by
-        simpa only [finiteProjectiveModulesExactStructure_eq_split,
-          ExactStructure.split_conflation] using hT),
-      RingHom.finiteProjectiveModulesK0Restrict_of, ExactK0.fromSplitEquiv_apply,
-      ExactK0.fromSplit_of, cartanMap_of]
-    · refine ExactK0.of_congr (ObjectProperty.isoMk _ ?_)
-      exact (RingHom.finiteModulesRestrictScalarsCompιIso
-          (MonoidAlgebra.mapDomainRingHom k S.subtype)
-          (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)).app
-          ⟨P.obj, (ModuleCat.isFG_iff P.obj).mpr
-            (finiteProjectiveModules_iff.mp P.property).1⟩ ≪≫
-        ((RingHom.finiteProjectiveModulesRestrictScalarsCompιIso
-          (MonoidAlgebra.mapDomainRingHom k S.subtype)
-          (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)
-          (by
-            let := (MonoidAlgebra.mapDomainRingHom k S.subtype).toModule
-            exact Module.Projective.of_basis
-              (MonoidAlgebra.basisCosets k S.subtype S.subtype_injective))).app P).symm
-  | add y₁ y₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-  | neg y h => simp only [map_neg, h]
+  simp only [resProjK0, resK0, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom,
+    Function.comp_apply, AddEquiv.symm_apply_apply]
+  simp only [ExactK0.fromSplitEquiv_apply]
+  exact (RingHom.cartanMap_fromSplit_finiteProjectiveModulesK0Restrict
+    (MonoidAlgebra.mapDomainRingHom k S.subtype) _ _ y).symm
 
 /-- The Cartan map of a group algebra commutes with induction of projective modules:
 inducing a projective `k[S]`-module and then applying the Cartan map of `k[G]` agrees with
@@ -114,20 +93,10 @@ theorem cartanMap_projIndK0 :
   have eG : (Representation.ofModule' (k := k) (G := G)
       (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj)).asModule
       ≃ₗ[k[G]] BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj :=
-    { toFun := id,
-      map_add' := fun _ _ => rfl,
-      map_smul' := fun r x => Representation.asAlgebraHom_ofModule'_apply
-        (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj) r x,
-      invFun := id,
-      left_inv := fun _ => rfl,
-      right_inv := fun _ => rfl }
+    Representation.ofModule'AsModuleEquiv (k := k) (G := G)
+      (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj)
   have eS : (Representation.ofModule' (k := k) (G := S) P.obj).asModule ≃ₗ[k[↥S]] P.obj :=
-    { toFun := id,
-      map_add' := fun _ _ => rfl,
-      map_smul' := fun r x => Representation.asAlgebraHom_ofModule'_apply P.obj r x,
-      invFun := id,
-      left_inv := fun _ => rfl,
-      right_inv := fun _ => rfl }
+    Representation.ofModule'AsModuleEquiv (k := k) (G := S) P.obj
   have hfinAs : Module.Finite k[G] (Representation.ofModule' (k := k) (G := G)
       (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj)).asModule :=
     Module.Finite.equiv eG.symm

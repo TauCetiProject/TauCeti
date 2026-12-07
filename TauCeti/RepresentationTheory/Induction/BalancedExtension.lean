@@ -328,14 +328,10 @@ noncomputable def balancedExtensionEquivIndAsModule :
           Representation.IndV.mk S.subtype (Representation.ofModule' (k := k) (G := S) M) 1 p := by
         simp only [indFwd, BalancedExtension.lift_tmul, one_smul]
         rfl
-      have hsingle11 : (MonoidAlgebra.single (1 : G) (1 : k) : k[G]) = 1 := by
-        have h := congrFun (MonoidAlgebra.coe_algebraMap (R := k) (A := k) (M := G)) (1 : k)
-        simp only [Function.comp_apply, map_one] at h
-        exact h.symm
       change indInv S (indFwd S (BalancedExtension.tmul
           (MonoidAlgebra.mapDomainRingHom k S.subtype) (1 : k[G]) p)) =
         BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k S.subtype) (1 : k[G]) p
-      rw [h1p, indInv_mk, inv_one, hsingle11])
+      rw [h1p, indInv_mk, inv_one, MonoidAlgebra.one_def.symm])
     (by
       have key : ∀ (h : G) (d : k) (m : M),
           (indFwd S ∘ₗ indInvK0 S)
