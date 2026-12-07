@@ -29,8 +29,8 @@ isogenies of elliptic curves:
 * `PowerSeries.subst_map_subtype_injective`: for `y ≠ 0` over a ring without zero divisors,
   `g ↦ g (y)` is injective on `𝒪⟦X⟧`.
 * `PowerSeries.subst_mem_substSubring` and `PowerSeries.rescale_mem_substSubring`: if `h ∈ 𝒪⟦y⟧`
-  has zero constant term, then `g (h) ∈ 𝒪⟦y⟧` for every `g ∈ 𝒪⟦X⟧`; hence `𝒪⟦y⟧` is closed under
-  `f ↦ f (a X)` whenever `y (a X) ∈ 𝒪⟦y⟧`.
+  has nilpotent (for instance zero) constant term, then `g (h) ∈ 𝒪⟦y⟧` for every `g ∈ 𝒪⟦X⟧`;
+  hence `𝒪⟦y⟧` is closed under `f ↦ f (a X)` whenever `y (a X) ∈ 𝒪⟦y⟧`.
 * `PowerSeries.exists_mul_eq_one_of_mem_substSubring`: an element `f ∈ 𝒪⟦y⟧` whose constant term
   is a unit of `𝒪` (in particular, `constantCoeff f = 1`) has an inverse in `𝒪⟦y⟧`.
 * `PowerSeries.rescale_mem_substSubring_of_mul_pow`: over any commutative ring `K`, if
@@ -200,18 +200,23 @@ theorem mem_of_rescale_mul_pow {hy₀ : constantCoeff y = 0} (hy₁ : coeff 1 y 
   mem_of_rescale_mem_substSubring hy₁ hy'₁
     (rescale_mem_substSubring_of_mul_pow hθ hθ' hθ_rescale hy_rescale)
 
-/-- **Substitution stays in `𝒪⟦y⟧`.** If `h ∈ 𝒪⟦y⟧` has zero constant term, then `g (h) ∈ 𝒪⟦y⟧`
-for every `g ∈ 𝒪⟦X⟧`. -/
+/-- **Substitution stays in `𝒪⟦y⟧`.** If `h ∈ 𝒪⟦y⟧` can be substituted (its constant term is
+nilpotent, for instance zero), then `g (h) ∈ 𝒪⟦y⟧` for every `g ∈ 𝒪⟦X⟧`. -/
 theorem subst_mem_substSubring {hy₀ : constantCoeff y = 0} {h : K⟦X⟧}
-    (hh : h ∈ substSubring 𝒪 y hy₀) (hh₀ : constantCoeff h = 0) (g : 𝒪⟦X⟧) :
+    (hh : h ∈ substSubring 𝒪 y hy₀) (hh₀ : HasSubst h) (g : 𝒪⟦X⟧) :
     (g.map 𝒪.subtype).subst h ∈ substSubring 𝒪 y hy₀ := by
   obtain ⟨k, rfl⟩ := mem_substSubring_iff.1 hh
-  -- the representative `k` of `h` has zero constant term as well
-  have hk₀ : constantCoeff k = 0 :=
-    Subtype.ext ((constantCoeff_map_subtype_subst hy₀ k).symm.trans hh₀)
-  have hk : HasSubst k := HasSubst.of_constantCoeff_zero' hk₀
+  -- the representative `k` of `h` has the same constant term, so it can be substituted too
+  -- `HasSubst` is nilpotence of the `MvPowerSeries` constant coefficient, which is
+  -- definitionally the `PowerSeries` one; `h'` and `hkK` restate it with the latter
+  have hk : HasSubst k := by
+    have h' : IsNilpotent (constantCoeff ((k.map 𝒪.subtype).subst y)) := hh₀
+    rw [constantCoeff_map_subtype_subst hy₀] at h'
+    exact (IsNilpotent.map_iff (f := 𝒪.subtype) Subtype.val_injective).1 h'
   have hkK : HasSubst (k.map 𝒪.subtype) :=
-    HasSubst.of_constantCoeff_zero' (by rw [constantCoeff_map, hk₀, map_zero])
+    show IsNilpotent (constantCoeff (k.map 𝒪.subtype)) by
+      rw [constantCoeff_map]
+      exact hk.map 𝒪.subtype
   -- `g (k (y)) = (g (k)) (y)`, and `g (k)` has coefficients in `𝒪`
   -- `map_subst` is stated with `MvPowerSeries.map`, which `PowerSeries.map` unfolds to
   have hmap : PowerSeries.map 𝒪.subtype (g.subst k) =
@@ -227,7 +232,7 @@ theorem rescale_mem_substSubring {hy₀ : constantCoeff y = 0} {a : K}
     rescale a f ∈ substSubring 𝒪 y hy₀ := by
   obtain ⟨g, rfl⟩ := mem_substSubring_iff.1 hf
   rw [rescale_subst (HasSubst.of_constantCoeff_zero' hy₀)]
-  refine subst_mem_substSubring ha ?_ g
+  refine subst_mem_substSubring ha (HasSubst.of_constantCoeff_zero' ?_) g
   rw [constantCoeff_rescale, hy₀]
 
 end CommRing
