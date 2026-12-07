@@ -18,8 +18,8 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 This file defines `Matrix.kroneckerPi`, the Kronecker product of a finite family of matrices
 `A : ∀ s : S, Matrix (a s) (b s) R`, with entries `(β, α) ↦ ∏ s, A s (β s) (α s)`, and records
 its compatibility with matrix multiplication, action and pairings on pure coordinate tensors,
-the identity matrix, entrywise homomorphisms, transpose, conjugate transpose, and the binary
-Kronecker product `⊗ₖ`.
+the identity matrix, entrywise homomorphisms, transpose, conjugate transpose, single-factor
+coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
 
 ## Main definitions
 
@@ -44,6 +44,12 @@ Kronecker product `⊗ₖ`.
   products and Hermitian-form preservation factor coordinatewise through `kroneckerPi`.
 * `Matrix.reindex_kroneckerPi`: reindexing `kroneckerPi` along `Equiv.piCongrRight` pushes
   inside `kroneckerPi`.
+* `Matrix.mul_kroneckerPi_update_one_apply`, `Matrix.kroneckerPi_update_one_mul_apply`,
+  `Matrix.mul_kroneckerPi_update_one_eq_slice_mul_apply`,
+  `Matrix.kroneckerPi_update_one_mul_eq_mul_slice_apply`, and
+  `Matrix.mul_kroneckerPi_update_one_eq_iff_slice`: right/left multiplication and intertwining by
+  a single-factor `kroneckerPi` equal to `1` away from `s₀` act entrywise and slicewise along the
+  `s₀`-th coordinate.
 * `Matrix.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
   recovers the binary Kronecker product `A 0 ⊗ₖ A 1`.
 * `PiTensorProduct.toMatrix_map`: in the product bases, the matrix of a tensor product of linear

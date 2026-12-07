@@ -59,6 +59,9 @@ its determinant twist `(1, 0, -1)` both carry exactly `8` patterns.
 * `TauCeti.GTPattern.card_topRow_three`: the `GL 3` count as a double sum, and
   `TauCeti.GTPattern.card_topRow_three_two_one_zero`,
   `TauCeti.GTPattern.card_topRow_three_one_zero_neg_one`: two worked `GL 3` examples.
+* `TauCeti.mem_interlacingWeights_of_rowLen_split`: splitting the columns of a Young diagram `μ`
+  into `γ` (losing a box) and `κ'` (keeping a box) produces an interlacing shifted highest weight
+  in `interlacingWeights`.
 
 ## References
 
