@@ -76,8 +76,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   orbit.
 * `contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`: an end of a
   solution of finite energy, read through an affine map and the positive end chart, is a Floer
-  half-cylinder with cylindrical data and energy at most that of the solution;
-  `contMDiffOn_and_floer_and_setIntegral_le_positiveEndChart` is its case `A = id`.
+  half-cylinder with cylindrical data and energy at most that of the solution.
 
 ## References
 
@@ -611,55 +610,5 @@ theorem contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndCh
     ((integrableOn_congr_set_ae hae).1 hint) ((setIntegral_congr_set hae).symm.trans_le hle)
   exact ⟨hucomp, fun _ _ ↦ by simp only [comp_apply, positiveEndChart_add_one],
     fun z hz ↦ hufl z (hb.trans_le hz), hint', hle'⟩
-
-omit [CompactSpace M] in
-/-- **An end is a Floer half-cylinder beyond a height.** The case `A = id` of
-`contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`. Let `K` be
-`H_q(t) dt` beyond `T` on the end of `q`, for a period-one `C²` Hamiltonian `H_q`, and let the part
-`s > T` of the positive end chart `φ'_q` of `q` lie in an open set `U`. Let `u` be a `Cⁿ` solution,
-`n ≥ 1`, of the Floer equation for `K` and `J` on `U`, of energy at most `E ≥ 0` there, and let `J`
-be the end structure `J_q(t, x)` beyond `T` in the positive end chart, tamed by `ω`. Then
-`u ∘ φ'_q` is `Cⁿ` on `s > T` and of period one in `t`, and for every `b > T` it solves the Floer
-equation for the end Hamiltonian `H'_q(t) dt` and the structures `J_q(t)` on `s ≥ b`, with
-integrable energy density over the half-strip `[b, ∞) × [0, 1)` and energy at most `E` there. -/
-theorem contMDiffOn_and_floer_and_setIntegral_le_positiveEndChart
-    (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {q : Puncture}
-    {T : ℝ}
-    (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry (H q)))
-    {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hUq : ∀ ζ : ℝ × ℝ, T < ζ.1 → positiveEndChart q ζ ∈ U)
-    {n : WithTop ℕ∞} (hn : 1 ≤ n) {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u U)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJq : ∀ s t x, T ≤ s → J (positiveEndChart q (s, t)) x = Jq t x)
-    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x))
-    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-      (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
-    {E : ℝ} (hE0 : 0 ≤ E)
-    (hE : ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z) ≤ ENNReal.ofReal E)
-    {b : ℝ} (hb : T < b) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (fun z ↦ u (positiveEndChart q z)) (Ioi T ×ˢ univ) ∧
-      (∀ s t, u (positiveEndChart q (s, t + 1)) = u (positiveEndChart q (s, t))) ∧
-      (∀ z, b ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (Jq z.2 (u (positiveEndChart q z)))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-          (fun z ↦ u (positiveEndChart q z)) z).toLinearMap) ∧
-      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-        (fun z ↦ u (positiveEndChart q z))) (Ici b ×ˢ Ico 0 1) ∧
-      ∫ z in Ici b ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
-        (fun w ↦ positiveEndHamiltonian H q w.2) (fun z ↦ u (positiveEndChart q z)) z ≤ E := by
-  have h := hω.contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart
-    (c := 0) (a := 1) one_ne_zero (fun w x hw ↦ by ext; simp [hKH w x hw]) hH hHs hU
-    (fun ζ hζ ↦ by simpa only [realChart_zero_add_one_mul] using hUq ζ hζ) hn hu
-    (fun s t x hs ↦ by simpa only [realChart_zero_add_one_mul] using hJq s t x hs) hJt hfl hE0 hE
-    hb
-  have hcomp : (u ∘ realChart fun w ↦ 0 + 1 * w) ∘ positiveEndChart q =
-      fun z ↦ u (positiveEndChart q z) :=
-    funext fun z ↦ by simp only [comp_apply, realChart_zero_add_one_mul]
-  rwa [hcomp] at h
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

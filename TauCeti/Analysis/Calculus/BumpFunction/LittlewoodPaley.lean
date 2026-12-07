@@ -45,7 +45,9 @@ For the inhomogeneous partition `ψ₀ = φ, ψ₁, ψ₂, …` summing to `1` o
 * `ContDiffBump.littlewoodPaley_eq_zero_of_notMem_Ioc`: if `2^a φ.rOut ≤ ‖ξ‖ ≤ 2^b φ.rIn`, only
   the cutoffs `ψⱼ` with `a < j ≤ b` can be nonzero at `ξ`, and
   `ContDiffBump.exists_finset_eventually_littlewoodPaley_eq_zero`: near every `ξ₀ ≠ 0` only
-  finitely many cutoffs are nonzero.
+  finitely many cutoffs are nonzero, and
+  `ContDiffBump.exists_finset_littlewoodPaley_eq_zero`: at every point only finitely many cutoffs
+  are nonzero.
 * `ContDiffBump.hasSum_littlewoodPaley`: `∑ⱼ ψⱼ ξ = 1` for `ξ ≠ 0`.
 * `ContDiffBump.exists_apply_zpow_inv_smul_mul_littlewoodPaley_eq_zero`: the low-pass symbol
   `φ (2^{-j} ·)` misses the cutoffs `ψ'ₖ` with `k ≥ j + L`.
@@ -266,6 +268,22 @@ theorem exists_finset_eventually_littlewoodPaley_eq_zero {ξ₀ : E} (hξ₀ : �
     (Ioo_mem_nhds ((lt_div_iff₀ φ.rOut_pos).1 ha) hb')] with ξ hξ j hj
   exact φ.littlewoodPaley_eq_zero_of_notMem_Ioc hξ.1.le hξ.2.le hj
 
+/-- **Pointwise finiteness of the cutoffs.** At every point `ξ`, only the cutoffs indexed by a
+finite set of integers can be nonzero, and that set may be taken to be the set of `j` with
+`ψⱼ ξ ≠ 0`. -/
+theorem exists_finset_littlewoodPaley_eq_zero (ξ : E) :
+    ∃ t : Finset ℤ, (∀ j ∉ t, φ.littlewoodPaley j ξ = 0) ∧ ∀ j ∈ t, φ.littlewoodPaley j ξ ≠ 0 := by
+  obtain ⟨t, ht⟩ : ∃ t : Finset ℤ, ∀ j ∉ t, φ.littlewoodPaley j ξ = 0 := by
+    rcases eq_or_ne ξ 0 with rfl | hξ
+    · exact ⟨∅, fun j _ ↦ φ.littlewoodPaley_apply_zero j⟩
+    · exact (φ.exists_finset_eventually_littlewoodPaley_eq_zero hξ).imp fun _ h ↦ h.self_of_nhds
+  refine ⟨t.filter fun j ↦ φ.littlewoodPaley j ξ ≠ 0, fun j hj ↦ ?_, fun j hj ↦ ?_⟩
+  · by_cases hjt : j ∈ t
+    · by_contra h
+      exact hj (Finset.mem_filter.2 ⟨hjt, h⟩)
+    · exact ht j hjt
+  · exact (Finset.mem_filter.1 hj).2
+
 /-- For `ξ ≠ 0`, only the cutoffs `ψⱼ` with `a < j ≤ b` can be nonzero at `ξ`, for suitable
 `a ≤ b`, and on that range they sum to `1`. -/
 private lemma exists_Ioc_littlewoodPaley {ξ : E} (hξ : ξ ≠ 0) :
@@ -366,10 +384,7 @@ theorem sumSqLittlewoodPaley_eq_sum {s : Finset ℤ} {ξ : E}
 /-- The squares `ψⱼ ξ ²` sum to `Ψ ξ` at every `ξ`, with only finitely many nonzero terms. -/
 theorem hasSum_sq_littlewoodPaley (ξ : E) :
     HasSum (fun j ↦ φ.littlewoodPaley j ξ ^ 2) (φ.sumSqLittlewoodPaley ξ) := by
-  obtain ⟨s, hs⟩ : ∃ s : Finset ℤ, ∀ j ∉ s, φ.littlewoodPaley j ξ = 0 := by
-    rcases eq_or_ne ξ 0 with rfl | hξ
-    · exact ⟨∅, fun j _ ↦ φ.littlewoodPaley_apply_zero j⟩
-    · exact (φ.exists_finset_eventually_littlewoodPaley_eq_zero hξ).imp fun _ h ↦ h.self_of_nhds
+  obtain ⟨s, hs, -⟩ := φ.exists_finset_littlewoodPaley_eq_zero ξ
   rw [φ.sumSqLittlewoodPaley_eq_sum hs]
   exact hasSum_sum_of_ne_finset_zero fun j hj ↦ by rw [hs j hj, sq, zero_mul]
 

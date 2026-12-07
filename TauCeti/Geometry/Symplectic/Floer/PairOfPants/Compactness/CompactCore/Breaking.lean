@@ -27,10 +27,9 @@ Read the end `q` in its positive end chart `φ'_q` (`TauCeti.Floer.positiveEndCh
 height `2` of the end the datum `K + δ` is the cylindrical datum `H_q(t) dt`
 (`TauCeti.Floer.exists_eq_pairOfPantsPerturbation_add`), and the part `s > 0` of the end lies in
 `S` (`TauCeti.Floer.positiveEndChart_mem_thricePuncturedSphereReal`). So if beyond the height `T₀`
-the structures are end structures `J'_q(t)` in the positive end chart, the breaking along an end
-lying in the domain beyond a height,
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Breaking`, applies beyond
-`max T₀ 2` with `U = S`: the readings `u ∘ φ'_q` are there Floer half-cylinders of the datum
+the structures are end structures `J'_q(t)` in the positive end chart, the breaking along the ends
+of solutions on `S`, `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Breaking`,
+applies beyond `max T₀ 2`: the readings `u ∘ φ'_q` are there Floer half-cylinders of the datum
 `H'_q(t) dt` of the positive end (`TauCeti.Floer.positiveEndHamiltonian`, which is `H_q` on an
 input end and the reversed Hamiltonian `-H_∞(-t)` on the output end) and of the structures
 `J'_q(t)`, with energy at most that of `u`. The threshold `δ` depends only on the end data, not on
@@ -84,7 +83,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] [NormedAddCommGroup F] [NormedSpace ℝ F] {ω : SmoothTwoForm I M}
+  [IsManifold I (⊤ : ℕ∞) M] [NormedAddCommGroup F] [NormedSpace ℝ F] {ω : SmoothTwoForm I M}
   {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
@@ -169,17 +168,15 @@ theorem
           (fun w ↦ positiveEndHamiltonian H q w.2) v y ≤ E₀ := by
   -- Breaking of Floer half-cylinders for the data `H'_q(t) dt` and `J'_q(t)` of the positive end.
   obtain ⟨δ, hδ, h1⟩ :=
-    exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_comp_positiveEndChart_of_lt
+    exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_positiveEndChart
       hω hH hHs hJq hJqt hJqp he he_inj
   refine ⟨δ, hδ, fun T₀ D δs δt u J R E₀ hcore hs ht hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- The perturbed data as one-forms on `ℂ`, equal to `H_q(t) dt` beyond the height `2`; beyond
-  -- `max T₀ 2` the structures are `J'_q`, and the end lies in `S`.
+  -- `max T₀ 2` the structures are `J'_q`.
   choose K hK1 hKI hKH using fun k ↦ exists_eq_pairOfPantsPerturbation_add hcore (hs k) (ht k)
-  exact h1 (fun k w x hw ↦ hKH k w x ((le_max_right T₀ 2).trans hw))
-    (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) isOpen_thricePuncturedSphereReal
-    (fun ζ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal
-      ((lt_max_of_lt_right two_pos).trans hζ))
-    hR hu (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hE0 (fun k ↦ by rw [hK1 k, hKI k]; exact hE k)
+  exact h1 (T₀ := max T₀ 2) (fun k w x hw ↦ hKH k w x ((le_max_right T₀ 2).trans hw))
+    (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) hR hu
+    (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hE0 (fun k ↦ by rw [hK1 k, hKI k]; exact hE k)
 
 /-- **The translated ends of pairs of pants with core perturbations converge to a Floer cylinder
 between two orbits.** Under the hypotheses of
@@ -255,16 +252,14 @@ theorem
             ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (x t)) := by
   -- Breaking of Floer half-cylinders for the data `H'_q(t) dt` and `J'_q(t)` of the positive end.
   obtain ⟨δ, hδ, h1⟩ :=
-    exists_pos_forall_exists_mem_periodicSolutions_off_translates_comp_positiveEndChart_of_lt
+    exists_pos_forall_exists_mem_periodicSolutions_off_translates_positiveEndChart
       hω hH hHs hJq hJqt hJqp he he_inj hde hnd
   refine ⟨δ, hδ, fun T₀ D δs δt u J R E₀ hcore hs ht hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- The perturbed data as one-forms on `ℂ`, equal to `H_q(t) dt` beyond the height `2`; beyond
-  -- `max T₀ 2` the structures are `J'_q`, and the end lies in `S`.
+  -- `max T₀ 2` the structures are `J'_q`.
   choose K hK1 hKI hKH using fun k ↦ exists_eq_pairOfPantsPerturbation_add hcore (hs k) (ht k)
-  exact h1 (fun k w x hw ↦ hKH k w x ((le_max_right T₀ 2).trans hw))
-    (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) isOpen_thricePuncturedSphereReal
-    (fun ζ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal
-      ((lt_max_of_lt_right two_pos).trans hζ))
-    hR hu (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hE0 (fun k ↦ by rw [hK1 k, hKI k]; exact hE k)
+  exact h1 (T₀ := max T₀ 2) (fun k w x hw ↦ hKH k w x ((le_max_right T₀ 2).trans hw))
+    (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) hR hu
+    (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hE0 (fun k ↦ by rw [hK1 k, hKI k]; exact hE k)
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

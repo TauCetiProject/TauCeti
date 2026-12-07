@@ -18,7 +18,8 @@ the image of `Multiset.range n` under `g` (`Fin.univ_val_map_eq_map_range`). Thi
 analogue of `Fin.prod_univ_eq_prod_range`, and lets a statement about a family indexed by `Fin n`
 be compared with one about an initial segment of `ℕ` without passing through lists. The multiset
 of values of a family indexed by `Fin (m + n)` splits into those of its first `m` and its last `n`
-entries (`Fin.univ_val_map_add`), the multiset analogue of `Fin.sum_univ_add`.
+entries (`Fin.univ_val_map_add`), the multiset analogue of `Fin.sum_univ_add`. The final
+segments `{i : Fin n | k ≤ i}` have `n - k` elements (`Fin.card_filter_le_val`).
 
 It also records that the cardinality of a nonempty `Fin n`, cast into a group with zero, is a unit
 as soon as `n` is invertible whenever it is nonzero (`TauCeti.isUnit_card_fin`).
@@ -28,6 +29,8 @@ The nonzero cast condition for the cardinality follows from that for `n`
 -/
 
 public section
+
+open Finset
 
 namespace Fin
 
@@ -44,6 +47,20 @@ theorem univ_val_map_add {α : Type*} {m n : ℕ} (f : Fin (m + n) → α) :
     Finset.univ.val.map f = Finset.univ.val.map (fun i : Fin m ↦ f (i.castAdd n)) +
       Finset.univ.val.map (fun j : Fin n ↦ f (j.natAdd m)) := by
   simp [univ_val_map, List.ofFn_add, castAdd]
+
+/-- In `Fin n`, the number of elements `i` with `k ≤ i` is `n - k`. -/
+theorem card_filter_le_val (n k : ℕ) : #{i : Fin n | k ≤ (i : ℕ)} = n - k := by
+  have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin n)))
+    (fun i => (i : ℕ) < k)
+  rw [card_filter_val_lt, Finset.card_univ, Fintype.card_fin,
+    Finset.filter_congr (q := fun i : Fin n => k ≤ (i : ℕ)) (fun i _ => by omega)] at h
+  omega
+
+/-- In `Fin n`, the number of elements `i` with `n ≤ i + k` is `min n k`. -/
+theorem card_filter_le_val_add (n k : ℕ) : #{i : Fin n | n ≤ (i : ℕ) + k} = min n k := by
+  rw [Finset.filter_congr (q := fun i : Fin n => n - k ≤ (i : ℕ)) (fun i _ => by omega),
+    card_filter_le_val]
+  omega
 
 end Fin
 
