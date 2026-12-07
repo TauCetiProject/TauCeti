@@ -201,24 +201,26 @@ period `2 d N`. -/
 theorem expand_laurentQExpansion_modularLambda (N d : ℕ+) :
     LaurentSeries.expand ℂ d
         (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) fun τ : ℍ ↦ modularLambda τ) =
-      TauCeti.UpperHalfPlane.laurentQExpansion (2 * ((d * N : ℕ+) : ℕ))
+      TauCeti.UpperHalfPlane.laurentQExpansion (2 * ((d : ℕ) * N))
         fun τ : ℍ ↦ modularLambda τ := by
-  rw [laurentQExpansion_modularLambda, laurentQExpansion_modularLambda, map_mul, map_ofNat,
-    LaurentSeries.expand_expand]
+  rw [← Nat.cast_mul, ← PNat.mul_coe, laurentQExpansion_modularLambda,
+    laurentQExpansion_modularLambda, map_mul, map_ofNat, LaurentSeries.expand_expand]
 
 /-- **Raising the level.** The substitution `t ↦ t ^ d` maps `lambdaField N` onto
 `lambdaField (d N)`; since the substitution is injective, the two fields are isomorphic, see
 `lambdaFieldExpandEquiv`. -/
 theorem map_expand_lambdaField (N d : ℕ+) :
-    (lambdaField N).map (LaurentSeries.expand ℂ d).toRingHom = lambdaField (d * N : ℕ+) := by
+    (lambdaField N).map (LaurentSeries.expand ℂ d).toRingHom = lambdaField ((d : ℕ) * N) := by
   rw [lambdaField, lambdaField, RingHom.map_field_closure, Set.image_singleton]
-  exact congrArg (fun x ↦ Subfield.closure {x}) (expand_laurentQExpansion_modularLambda N d)
+  exact congrArg (fun x ↦ Subfield.closure {x}) <| by
+    rw [Nat.cast_mul]
+    exact expand_laurentQExpansion_modularLambda N d
 
 /-- **The level-change isomorphism.** The substitution `t ↦ t ^ d` as an isomorphism from
 `lambdaField N` onto `lambdaField (d N)`. -/
-def lambdaFieldExpandEquiv (N d : ℕ+) : lambdaField N ≃+* lambdaField (d * N) :=
+def lambdaFieldExpandEquiv (N d : ℕ+) : lambdaField N ≃+* lambdaField ((d : ℕ) * N) :=
   ((lambdaField N).toSubring.equivMapOfInjective _ (LaurentSeries.expand_injective d)).trans
-    (RingEquiv.subfieldCongr ((map_expand_lambdaField N d).trans (by rw [PNat.mul_coe])))
+    (RingEquiv.subfieldCongr (map_expand_lambdaField N d))
 
 /-- `lambdaFieldExpandEquiv` substitutes `t ^ d` for `t` in the underlying Laurent series. -/
 @[simp]
