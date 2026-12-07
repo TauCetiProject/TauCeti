@@ -219,6 +219,25 @@ theorem IsSectionProperlySupported.smul (hP : IsSectionProperlySupported P) (c :
   rw [hc]
   exact hP.smul_left _
 
+/-- **Localizing by compactly supported functions gives a properly supported operator between
+bundles.** For compactly supported smooth functions `f` and `g`, the operator `s ↦ f · P (g s)` is
+properly supported, for every operator `P`: its outputs are supported in the support of `f`, and it
+only depends on its input on the support of `g`. -/
+theorem isSectionProperlySupported_smul_comp_comp_smul
+    {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
+    (hg : HasCompactSupport g) : IsSectionProperlySupported (f • (P ∘ₗ (g • LinearMap.id))) :=
+  isSectionProperlySupported_iff.2 fun _ _ ↦
+    ⟨tsupport f ∪ tsupport g, hf.isCompact.union hg.isCompact, fun s _ ↦
+      (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra f _).trans
+        (inter_subset_left.trans subset_union_left), fun s hs x _ ↦ by
+      -- `g s = 0`, since `s` vanishes near the support of `g`.
+      have hgs : g • s = 0 := by
+        ext y
+        by_cases hy : y ∈ tsupport g
+        · simp [hs.self_of_nhdsSet y (subset_union_right hy)]
+        · simp [image_eq_zero_of_notMem_tsupport hy]
+      simp [hgs]⟩
+
 /-- **A properly supported operator between bundles only sees its input on a compact set.** For a
 properly supported operator `P` and a compact set `K`, there is a compact set `K'` such that `P u`
 and `P v` agree on `K` whenever the sections `u` and `v` agree on `K'`. This is
