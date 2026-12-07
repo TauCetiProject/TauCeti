@@ -132,26 +132,9 @@ theorem cauchySeq_apply (h : V.IsRelativelyBounded A a b) (z : ℕ → A.domain)
     (hz : CauchySeq (fun n ↦ (z n : E))) (hAz : CauchySeq (fun n ↦ A (z n))) :
     CauchySeq (fun n ↦ V ⟨z n, h.domain_le (z n).property⟩) := by
   rw [cauchySeq_iff_tendsto_dist_atTop_0] at hz hAz ⊢
-  have hu : Tendsto (fun p : ℕ × ℕ ↦ ((z p.1 - z p.2 : A.domain) : E))
-      atTop (𝓝 (0 : E)) := by
-    apply tendsto_zero_iff_norm_tendsto_zero.mpr
-    simpa only [Submodule.coe_sub, dist_eq_norm] using hz
-  have hAu : Tendsto (fun p : ℕ × ℕ ↦ A (z p.1 - z p.2)) atTop (𝓝 (A 0)) := by
-    rw [map_zero]
-    apply tendsto_zero_iff_norm_tendsto_zero.mpr
-    simpa only [map_sub, dist_eq_norm] using hAz
-  have hV := h.tendsto_apply (x := 0) hu hAu
-  have hzero : (⟨(0 : A.domain), h.domain_le (0 : A.domain).property⟩ : V.domain) = 0 := by
-    apply Subtype.ext
-    simp only [Submodule.coe_zero]
-  have hdiff : (fun p : ℕ × ℕ ↦ V
-      ⟨((z p.1 - z p.2 : A.domain) : E), h.domain_le (z p.1 - z p.2).property⟩) =
-      (fun p : ℕ × ℕ ↦ V (⟨z p.1, h.domain_le (z p.1).property⟩ -
-        ⟨z p.2, h.domain_le (z p.2).property⟩)) := by
-    funext p
-    exact congrArg V (Subtype.ext (by simp only [Submodule.coe_sub]))
-  rw [hdiff, hzero, map_zero] at hV
-  simpa only [dist_eq_norm, ← map_sub, norm_zero] using hV.norm
+  exact squeeze_zero (fun _ ↦ dist_nonneg)
+    (fun p ↦ by simpa only [dist_eq_norm] using h.norm_sub_apply_le (z p.1) (z p.2))
+    (by simpa [dist_eq_norm] using (hz.const_mul a).add (hAz.const_mul b))
 
 /-- Relative bounds add under the sum of two partial linear maps. -/
 theorem add (hV : V.IsRelativelyBounded A a b) (hW : W.IsRelativelyBounded A a' b') :
